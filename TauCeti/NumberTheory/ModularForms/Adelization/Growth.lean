@@ -169,7 +169,7 @@ theorem IsAdelicLift.hasModerateGrowth
   obtain ⟨C, hC0, hC⟩ := exists_bound_mul_ofFinite_of_mem_range_integralGL hJ hdet hη
     hf h (fun q ↦ by
       simpa only [ModularForm.rat_slash] using
-        isBoundedAtImInfty_rat_slash_of_forall_SL2Z H q)
+        UpperHalfPlane.isBoundedAtImInfty_rat_slash_of_forall_SL2Z H q)
   refine hasModerateGrowth_iff.mpr ⟨2 * (|(k : ℝ)| / 2), by positivity, C, hC0, fun x ↦ ?_⟩
   obtain ⟨γ, g, u, hg, rfl⟩ := exists_ofRat_mul_ofReal_mul_ofFinite_eq
     (isOpenEmbedding_integralGL ℚ (Fin 2) (R := ℤ)).isOpen_range
