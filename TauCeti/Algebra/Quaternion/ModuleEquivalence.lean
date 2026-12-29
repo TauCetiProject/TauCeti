@@ -200,12 +200,9 @@ private def restrictHamiltonLinearIso :
   have hc (z : ℂ) (x : X.space) :
       (z : ℍ) • X.toHamilton x = X.toHamilton (z • x) :=
     actionOfConjLinear_coeComplex X.j (square X) z x
-  let f : (restrictHamilton.obj X.toHamiltonModule).space →ₗ[ℂ] X.space :=
-    { toFun := X.toHamilton.symm
-      map_add' := map_add _
-      map_smul' := fun z x ↦ (complex_smul X.toHamiltonModule z x).symm.trans (hc z x) }
-  let e := LinearEquiv.ofBijective f X.toHamilton.symm.bijective
-  exact e.toModuleIso
+  let e : (restrictHamilton.obj X.toHamiltonModule).space ≃+ X.space := X.toHamilton.symm
+  exact (e.toLinearEquiv (R := ℂ) fun z x ↦
+    (complex_smul X.toHamiltonModule z x).symm.trans (hc z x)).toModuleIso
 
 /-- The comparison of complex modules intertwines the quaternionic operators. -/
 private theorem restrictHamiltonLinearIso_comm
