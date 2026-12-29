@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Finsupp.Defs
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
+public import Mathlib.LinearAlgebra.Reflection
 import Mathlib.Data.Finsupp.NeLocus
 import Mathlib.Order.Preorder.Finite
 
@@ -18,11 +19,13 @@ coefficient at `a` to `s a` (summed on fibres). This file records that the power
 endomorphism `Finsupp.lmapDomain M R f` induced by `f : α → α` are induced by the iterates of
 `f`, together with injectivity results over a commutative semiring `R`. Over a ring,
 subtracting a transposition of the coordinates gives a multiple of the corresponding basis
-difference. For coefficients in an additive group, the kernel of `Finsupp.lmapDomain M R f` is
-spanned by the differences of basis vectors whose indices `f` identifies; if `f` is the quotient map
-of a relation `r`, the differences of basis vectors at pairs related by `r` itself already span. A
-linear map vanishing in some coordinate on the basis vectors indexed by a set `s` vanishes there on
-every push-forward of a finitely supported function on `s`.
+difference, and over a commutative ring the transposition of the coordinates `a` and `b` is the
+pre-reflection in the root `e_a - e_b` with coroot `e_a^* - e_b^*`. For coefficients in an
+additive group, the kernel of `Finsupp.lmapDomain M R f` is spanned by the differences of basis
+vectors whose indices `f` identifies; if `f` is the quotient map of a relation `r`, the differences
+of basis vectors at pairs related by `r` itself already span. A linear map vanishing in some
+coordinate on the basis vectors indexed by a set `s` vanishes there on every push-forward of a
+finitely supported function on `s`.
 
 * For an injective inflationary shift `s : α → α` (`∀ a, a ≤ s a`) and `a + b = 1`, the
   combination `a • id + b • lmapDomain M R s` is injective when `M` is additively cancellative.
@@ -34,6 +37,8 @@ every push-forward of a finitely supported function on `s`.
 
 * `Finsupp.lmapDomain_pow`: `lmapDomain M R f ^ n = lmapDomain M R f^[n]`.
 * `Finsupp.smul_id_add_smul_lmapDomain_injective`.
+* `Module.preReflection_single_sub_single`: the pre-reflection in `e_a - e_b` with coroot
+  `e_a^* - e_b^*` is the transposition of the coordinates `a` and `b`.
 * `Finsupp.ker_lmapDomain`: the kernel of `lmapDomain M R f` is spanned by the differences
   `single a m - single b m` with `f a = f b`.
 * `Finsupp.span_single_sub_single_eq_ker_lmapDomain`: the differences `single a 1 - single b 1` with
@@ -167,6 +172,20 @@ theorem sub_lmapDomain_swap_mem_span {R σ : Type*} [Ring R] [DecidableEq σ]
   · simp [lmapDomain_apply, mapDomain_equiv_apply, Ne.symm h]
   · simp [lmapDomain_apply, mapDomain_equiv_apply, hi, hj,
       Equiv.swap_apply_of_ne_of_ne]
+
+/-- The pre-reflection of `ι →₀ R` in the root `e_a - e_b` with coroot `e_a^* - e_b^*` permutes
+the coordinates by the transposition of `a` and `b`. For `a = b` both sides are the identity. -/
+theorem _root_.Module.preReflection_single_sub_single {R ι : Type*} [CommRing R] [DecidableEq ι]
+    (a b : ι) :
+    Module.preReflection (single a 1 - single b 1 : ι →₀ R)
+        (FunLike.evalLinearMap R (ι →₀ R) a - FunLike.evalLinearMap R (ι →₀ R) b) =
+      lmapDomain R R (Equiv.swap a b) := by
+  ext c j
+  simp only [LinearMap.comp_apply, lsingle_apply, Module.preReflection_apply, LinearMap.sub_apply,
+    FunLike.evalLinearMap_apply, lmapDomain_apply, mapDomain_single, FunLike.coe_sub,
+    FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, single_apply,
+    Equiv.swap_apply_def]
+  split_ifs <;> grind
 
 /-- **The kernel of a relabelling.** For coefficients in an additive group `M`, the kernel of the
 linear map induced by an index map `f : α → β` is spanned by the differences
