@@ -31,17 +31,19 @@ the upper word.
 
 ## Main statements
 
-In the statements, `u` is the lower or the upper mechanical word of slope `α` and intercept `ρ`.
+All declarations are in the namespace `TauCeti.MechanicalWord`. In the statements, `u` is the lower
+or the upper mechanical word of slope `α` and intercept `ρ`.
 
-* `TauCeti.range_factor_eq_image_orbitFract`: the factors of length `n` of `u` are the first `n`
+* `range_factor_eq_image_orbitFract`: the factors of length `n` of `u` are the first `n`
   letters of the lower mechanical words with intercepts in `orbitFract (-α) (n + 1)`.
-* `TauCeti.abs_occurrenceCount_sub_mul_le`: among the first `N + 1` positions, the factor attached
+* `abs_occurrenceCount_sub_mul_le`: among the first `N + 1` positions, the factor attached
   to a point with gap `g` occurs at `(N + 1) g` of them, up to an error of at most `2 n`.
-* `TauCeti.tendsto_occurrenceCount_div`: the frequency of this factor exists and is `g`.
-* `TauCeti.map_frequency_orbitFract`: the frequencies, listed over the points, are the multiset
+* `tendsto_occurrenceCount_div`: the frequency of this factor exists and is `g`.
+* `tendsto_occurrenceCount_div_frequency`: every finite word has a frequency in `u`.
+* `map_frequency_orbitFract`: the frequencies, listed over the points, are the multiset
   `gaps (-α) (n + 1)`.
-* `TauCeti.ncard_image_frequency_range_factor_le_three` and
-  `TauCeti.image_frequency_range_factor_eq_of_ncard_eq_three`: there are at most three different
+* `ncard_image_frequency_range_factor_le_three` and
+  `image_frequency_range_factor_eq_of_ncard_eq_three`: there are at most three different
   frequencies, and if there are three, one is the sum of the other two.
 
 ## The proof
@@ -68,7 +70,7 @@ public section
 open Filter Finset Function
 open scoped Topology
 
-namespace TauCeti
+namespace TauCeti.MechanicalWord
 
 open Rotation
 
@@ -216,18 +218,6 @@ end IsCut
 
 /-! ### Factors and frequencies -/
 
-/-- Every point of a finite set has a gap to the next point of the set, or to `1`. -/
-private theorem exists_gap (O : Finset ℝ) (ht : t ∈ O) :
-    ∃ g, (∃ z, IsLeast ((O : Set ℝ) ∩ Set.Ioi t) z ∧ g = z - t) ∨
-      (IsGreatest (O : Set ℝ) t ∧ g = 1 - t) := by
-  by_cases h : IsGreatest (O : Set ℝ) t
-  · exact ⟨_, Or.inr ⟨h, rfl⟩⟩
-  · obtain ⟨x, hx, htx⟩ : ∃ x ∈ O, t < x := by
-      simpa [IsGreatest, mem_upperBounds, ht] using h
-    have hz := isLeast_min' (O.filter (t < ·)) ⟨x, mem_filter.2 ⟨hx, htx⟩⟩
-    rw [coe_filter] at hz
-    exact ⟨_, Or.inl ⟨_, hz, rfl⟩⟩
-
 /-- **Occurrences of a factor, with a bounded error.** Let `u` be the lower or the upper mechanical
 word of slope `α` and intercept `ρ`, and let `g` be the gap from the point `t` of
 `orbitFract (-α) (n + 1)` to the next point, or to `1` if `t` is the largest one. The first `n`
@@ -316,27 +306,26 @@ theorem range_factor_eq_image_orbitFract
         ⟨fun h ↦ ht.2 (mem_coe.2 (mem_filter.2 ⟨hc, h⟩)), fun h ↦ (hJ i).1 h htO.2⟩) k
         (List.mem_range.1 hk)⟩
   · rintro _ ⟨t, ht, rfl⟩
-    obtain ⟨g, hg⟩ := exists_gap _ (mem_coe.1 ht)
-    have hpos : 0 < g := pos_of_mem_gaps (mem_gaps_iff_exists.2 ⟨t, ht, hg⟩)
-    obtain ⟨N, hN⟩ := ((tendsto_occurrenceCount_div hu ht hg).eventually_const_lt hpos).exists
+    obtain ⟨g, hgap, hg⟩ := exists_mem_gaps_of_mem_orbitFract (mem_coe.1 ht)
+    obtain ⟨N, hN⟩ :=
+      ((tendsto_occurrenceCount_div hu ht hg).eventually_const_lt (pos_of_mem_gaps hgap)).exists
     obtain ⟨i, -, hi⟩ := occurrenceCount_pos_iff.1
       (Nat.cast_pos.1 ((div_pos_iff_of_pos_right (by positivity)).1 hN))
     exact ⟨i, by simpa using hi⟩
 
-/-- For every point `t` of `orbitFract (-α) (n + 1)`, the first `n` letters of the lower mechanical
-word of slope `α` and intercept `t` have a frequency in the lower and the upper mechanical words of
-slope `α`. -/
+/-- Every finite word `w` has a frequency in the lower and the upper mechanical words of slope `α`.
+For the words attached to the points of `orbitFract (-α) (n + 1)`, `tendsto_occurrenceCount_div`
+gives the value; the words of length `n` that are not among them do not occur. -/
 theorem tendsto_occurrenceCount_div_frequency
     (hu : (∀ n : ℕ, u n = ⌊((n : ℝ) + 1) * α + ρ⌋ - ⌊(n : ℝ) * α + ρ⌋) ∨
-      ∀ n : ℕ, u n = ⌈((n : ℝ) + 1) * α + ρ⌉ - ⌈(n : ℝ) * α + ρ⌉)
-    (ht : t ∈ orbitFract (-α) (n + 1)) :
-    Tendsto (fun N : ℕ ↦ (occurrenceCount u ((List.range n).map
-      fun k : ℕ ↦ ⌊((k : ℝ) + 1) * α + t⌋ - ⌊(k : ℝ) * α + t⌋) N : ℝ) / (N + 1)) atTop
-      (𝓝 (frequency u ((List.range n).map
-        fun k : ℕ ↦ ⌊((k : ℝ) + 1) * α + t⌋ - ⌊(k : ℝ) * α + t⌋))) := by
-  obtain ⟨g, hg⟩ := exists_gap _ ht
-  have h := tendsto_occurrenceCount_div hu ht hg
-  rwa [frequency_eq_of_tendsto h]
+      ∀ n : ℕ, u n = ⌈((n : ℝ) + 1) * α + ρ⌉ - ⌈(n : ℝ) * α + ρ⌉) (w : List ℤ) :
+    Tendsto (fun N : ℕ ↦ (occurrenceCount u w N : ℝ) / (N + 1)) atTop (𝓝 (frequency u w)) := by
+  by_cases h : w ∈ Set.range fun i : ℕ ↦ (List.range w.length).map fun k ↦ u (i + k)
+  · rw [range_factor_eq_image_orbitFract hu] at h
+    obtain ⟨t, ht, hw⟩ := h
+    obtain ⟨g, -, hg⟩ := exists_mem_gaps_of_mem_orbitFract (mem_coe.1 ht)
+    exact tendsto_frequency ⟨g, hw ▸ tendsto_occurrenceCount_div hu ht hg⟩
+  · exact tendsto_frequency ⟨0, by simp [occurrenceCount_eq_zero_of_notMem_range h]⟩
 
 /-- **The frequencies of the factors are the gaps.** Let `u` be the lower or the upper mechanical
 word of slope `α` and any intercept. The frequencies in `u` of the first `n` letters of the lower
@@ -389,4 +378,4 @@ theorem image_frequency_range_factor_eq_of_ncard_eq_three
   rw [image_frequency_range_factor hu, toFinset_gaps_eq_of_card_eq_three h]
   simp
 
-end TauCeti
+end TauCeti.MechanicalWord

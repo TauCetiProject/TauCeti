@@ -35,7 +35,7 @@ open scoped goldenRatio
 
 namespace TauCeti.MechanicalFrequencyExamples
 
-open Rotation
+open MechanicalWord Rotation
 
 variable {α ρ : ℝ} {u : ℕ → ℤ}
 
@@ -74,23 +74,15 @@ example (hu : (∀ n : ℕ, u n = ⌊((n : ℝ) + 1) * (1 / 2) + ρ⌋ - ⌊(n :
   norm_num [List.range_succ] at h ⊢
   exact h
 
-/-- The points `{-k (2 - φ)}` of the slope of the Fibonacci word are the points `{k φ}` of the
-golden rotation, so the gaps are the same. -/
-theorem gaps_neg_two_sub_goldenRatio (N : ℕ) : gaps (-(2 - φ)) N = gaps φ N := by
-  have h : orbitFract (-(2 - φ)) N = orbitFract φ N := by
-    ext x
-    have hk (k : ℕ) : Int.fract (k * -(2 - φ)) = Int.fract (k * φ) := by
-      rw [show (k : ℝ) * -(2 - φ) = k * φ - (2 * k : ℕ) by push_cast; ring, Int.fract_sub_natCast]
-    simp only [mem_orbitFract, hk]
-  rw [gaps_eq_coe, gaps_eq_coe, h]
-
 /-- **Check.** The factors of length `2` of a mechanical word of slope `2 - φ`, such as the
 Fibonacci word, have two different frequencies, `φ⁻¹ ^ 3` and `φ⁻¹ ^ 2`. -/
 example (hu : (∀ n : ℕ, u n = ⌊((n : ℝ) + 1) * (2 - φ) + ρ⌋ - ⌊(n : ℝ) * (2 - φ) + ρ⌋) ∨
       ∀ n : ℕ, u n = ⌈((n : ℝ) + 1) * (2 - φ) + ρ⌉ - ⌈(n : ℝ) * (2 - φ) + ρ⌉) :
     frequency u '' (Set.range fun i : ℕ ↦ (List.range 2).map fun k ↦ u (i + k)) =
       {φ⁻¹ ^ 3, φ⁻¹ ^ 2} := by
-  rw [image_frequency_range_factor hu, gaps_neg_two_sub_goldenRatio,
+  -- The points `{-k (2 - φ)}` are the points `{k φ}` of the golden rotation, with the same gaps.
+  have hφ : -(2 - φ) = φ + (-2 : ℤ) := by push_cast; ring
+  rw [image_frequency_range_factor hu, hφ, gaps_add_intCast,
     gaps_goldenRatio_toFinset (k := 1) (by decide) (by decide)]
   simp [Nat.fib_add_two]
 
@@ -100,7 +92,8 @@ example (hu : (∀ n : ℕ, u n = ⌊((n : ℝ) + 1) * (2 - φ) + ρ⌋ - ⌊(n 
       ∀ n : ℕ, u n = ⌈((n : ℝ) + 1) * (2 - φ) + ρ⌉ - ⌈(n : ℝ) * (2 - φ) + ρ⌉) :
     frequency u '' (Set.range fun i : ℕ ↦ (List.range 3).map fun k ↦ u (i + k)) =
       {φ⁻¹ ^ 4, φ⁻¹ ^ 3, φ⁻¹ ^ 2} := by
-  rw [image_frequency_range_factor hu, gaps_neg_two_sub_goldenRatio,
+  have hφ : -(2 - φ) = φ + (-2 : ℤ) := by push_cast; ring
+  rw [image_frequency_range_factor hu, hφ, gaps_add_intCast,
     gaps_goldenRatio_toFinset (k := 2) (by decide) (by decide)]
   simp [Nat.fib_add_two]
 
@@ -110,8 +103,9 @@ example (hu : (∀ n : ℕ, u n = ⌊((n : ℝ) + 1) * (2 - φ) + ρ⌋ - ⌊(n 
       ∀ n : ℕ, u n = ⌈((n : ℝ) + 1) * (2 - φ) + ρ⌉ - ⌈(n : ℝ) * (2 - φ) + ρ⌉) (n i j : ℕ) :
     frequency u ((List.range n).map fun k ↦ u (i + k)) ≤
       φ ^ 2 * frequency u ((List.range n).map fun k ↦ u (j + k)) := by
+  have hφ : -(2 - φ) = φ + (-2 : ℤ) := by push_cast; ring
   have key (i : ℕ) : frequency u ((List.range n).map fun k ↦ u (i + k)) ∈ gaps φ (n + 1) := by
-    rw [← gaps_neg_two_sub_goldenRatio, ← Multiset.mem_toFinset, ← Finset.mem_coe,
+    rw [← gaps_add_intCast φ (-2), ← hφ, ← Multiset.mem_toFinset, ← Finset.mem_coe,
       ← image_frequency_range_factor hu]
     exact Set.mem_image_of_mem _ ⟨i, rfl⟩
   exact gaps_goldenRatio_le_sq_mul _ _ (key i) _ (key j)
