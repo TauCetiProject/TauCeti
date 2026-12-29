@@ -9,9 +9,12 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.ModuleSections
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
+import Mathlib.RingTheory.AdicCompletion.Functoriality
+import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
 import TauCeti.AlgebraicGeometry.AdicThickeningSystem.InfinitesimalFiberSections
 import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
+import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Noetherian
 
@@ -79,13 +82,11 @@ private noncomputable def infinitesimalFiberSectionsQuotientMap (n : ℕ) :
     .of_algebraMap_smul fun r s ↦ (base_smul_globalSections_eq_baseRingToStructurePresheaf_smul
       R X M r s).symm
   have : IsScalarTower S Γ(Y, U) N := .of_algebraMap_smul fun _ _ ↦ rfl
-  refine ((J ^ (n + 1) • ⊤ : Submodule R Γ(M, ⊤)).liftQ
-    (g.pullbackSectionsBaseLinear M ⊤ sq) (Submodule.smul_le.mpr ?_)).toAddMonoidHom
-  intro r hr s _
-  have hr' : algebraMap R S r = 0 := by
-    rw [Ideal.Quotient.algebraMap_eq]
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr hr
-  rw [LinearMap.mem_ker, _root_.map_smul, ← algebraMap_smul S r, hr', zero_smul]
+  have hI : J ^ (n + 1) ≤ Module.annihilator R N :=
+    (Module.isTorsionBySet_iff_subset_annihilator R N).mp
+      ((J ^ (n + 1)).isTorsionBySet_of_isScalarTower N)
+  exact ((TauCeti.linearMapQuotientSMulTopEquiv R Γ(M, ⊤) hI).symm
+    (g.pullbackSectionsBaseLinear M ⊤ sq)).toAddMonoidHom
 
 @[simp]
 private theorem infinitesimalFiberSectionsQuotientMap_mk (n : ℕ) (s : Γ(M, ⊤)) :
@@ -93,9 +94,9 @@ private theorem infinitesimalFiberSectionsQuotientMap_mk (n : ℕ) (s : Γ(M, �
       (M.toFormalSections K s).val n := by
   rw [coe_toFormalSections_apply, Hom.pullbackSectionsLE_top]
   dsimp only [infinitesimalFiberSectionsQuotientMap]
-  -- The lift carries local scalar instances for sections over the preimage of `⊤`.
+  -- The quotient equivalence carries local scalar instances for sections over the preimage of `⊤`.
   -- The goal uses sections over `⊤`, where instance search cannot recover these instances.
-  erw [LinearMap.toAddMonoidHom_coe, Submodule.liftQ_apply]
+  erw [LinearMap.toAddMonoidHom_coe, TauCeti.linearMapQuotientSMulTopEquiv_symm_apply_mk]
   exact @Hom.pullbackSectionsBaseLinear_apply ..
 
 private noncomputable def completedSectionsToFormalSectionsComponent (n : ℕ) :
@@ -164,20 +165,12 @@ private theorem pullbackSections_completedSection_eq_of_eval_eq
     iY.pullbackSections N ⊤ (e x) =
       iY.pullbackSections N ⊤ (e (AdicCompletion.of J Γ(M, ⊤) s)) := by
   dsimp only
-  have hm : x - AdicCompletion.of J Γ(M, ⊤) s ∈
-      J ^ (n + 1) • (⊤ : Submodule R (AdicCompletion J Γ(M, ⊤))) :=
-    SModEq.sub_mem.mp (J.fg_of_isNoetherianRing.smodEq_of_eval_eq Γ(M, ⊤) hs.symm)
-  have hm' : x - AdicCompletion.of J Γ(M, ⊤) s ∈
-      Jhat ^ (n + 1) • (⊤ : Submodule Rhat (AdicCompletion J Γ(M, ⊤))) := by
-    rw [← Submodule.restrictScalars_mem R, ← Ideal.map_pow, Ideal.smul_restrictScalars]
-    exact hm
-  have he := Submodule.smul_top_le_comap_smul_top (Jhat ^ (n + 1)) e.toLinearMap hm'
-  have hq := (Submodule.Quotient.eq (Jhat ^ (n + 1) •
-    (⊤ : Submodule Rhat Γ(N, ⊤)))).mpr
-    (show e x - e (AdicCompletion.of J Γ(M, ⊤) s) ∈
-        Jhat ^ (n + 1) • (⊤ : Submodule Rhat Γ(N, ⊤)) by
-      rw [← map_sub]
-      exact he)
+  have hm : x ≡ AdicCompletion.of J Γ(M, ⊤) s
+      [SMOD (Jhat ^ (n + 1) • ⊤ : Submodule Rhat (AdicCompletion J Γ(M, ⊤)))] := by
+    rw [← SModEq.restrictScalars R, ← Ideal.map_pow, Ideal.smul_restrictScalars]
+    exact J.fg_of_isNoetherianRing.smodEq_of_eval_eq Γ(M, ⊤) hs.symm
+  have hq := congrArg (LinearMap.reduceModIdeal (Jhat ^ (n + 1)) e.toLinearMap) (SModEq.def.mp hm)
+  simp only [LinearMap.reduceModIdeal_apply, LinearEquiv.coe_toLinearMap] at hq
   have h := congrArg (infinitesimalFiberSectionsQuotientMap N Jhat n) hq
   rw [infinitesimalFiberSectionsQuotientMap_mk, infinitesimalFiberSectionsQuotientMap_mk,
     coe_toFormalSections_apply, coe_toFormalSections_apply, Hom.pullbackSectionsLE_top,

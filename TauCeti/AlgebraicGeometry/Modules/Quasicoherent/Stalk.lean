@@ -123,11 +123,8 @@ theorem finrank_stalk_of_basis [M.IsQuasicoherent] (hU : IsAffineOpen U) {ι : T
 end Affine
 
 /-- Every stalk of a finite-type `𝒪_X`-module is finite over `𝒪_{X,x}`. -/
-instance finite_stalk {X : Scheme.{u}} (M : X.Modules) [hM : M.IsFiniteType]
-    (x : X) : Module.Finite (X.presheaf.stalk x) (M.presheaf.stalk x) := by
-  obtain ⟨U, hx, n, s, hs⟩ :=
-    (SheafOfModules.isFiniteType_iff_exists_span_germ_eq_top (R := X.sheaf) (M := M)).mp hM x
-  exact Module.Finite.of_fg_top <|
-    (hs x hx) ▸ Submodule.fg_span (Set.finite_range fun i : Fin n ↦ M.presheaf.germ U x hx (s i))
+instance finite_stalk {X : Scheme.{u}} (M : X.Modules) [M.IsFiniteType]
+    (x : X) : Module.Finite (X.presheaf.stalk x) (M.presheaf.stalk x) :=
+  SheafOfModules.finite_stalk (R := X.sheaf) M x
 
 end AlgebraicGeometry.Scheme.Modules
