@@ -20,14 +20,11 @@ ring `B` has to be a domain, flat over `F`, and an algebra over a field `K` unde
 satisfy invariant-fraction divisibility along `l`: if `c ≠ 0` and `(g • b) * c = b * (g • c)` for
 `l`-almost every `g`, then `c` divides `b`.
 
-## Main results
-
-Both results are for `B` as above.
+## Main result
 
 * `Representation.periodComparisonFilter_surjective_of_jointly_injective`: a representation with
   finitely many jointly injective linear maps to `l`-admissible representations, each equivariant at
   `l`-almost every `g`, is `l`-admissible.
-* `Representation.periodComparisonFilter_surjective_of_injective`: the case of one injective map.
 
 ## References
 
@@ -74,17 +71,5 @@ theorem periodComparisonFilter_surjective_of_jointly_injective {κ : Type*} [Fin
   exact TauCeti.span_fixed_eq_top_of_retraction (σ := ρ.periodAction B)
     (τ := fun i ↦ (τ i).periodAction B) hfrac h (fun i ↦ (f i).baseChange B)
     (fun i x ↦ (hf i).mono fun g hg ↦ (periodAction_baseChange_apply_of_forall hg x).symm) Ψ hΨ
-
-include K in
-/-- **Admissibility along `l` passes to subrepresentations**: the case of one injective map of
-`periodComparisonFilter_surjective_of_jointly_injective`, under the same hypotheses on `B`. -/
-theorem periodComparisonFilter_surjective_of_injective {W : Type*} [AddCommGroup W] [Module F W]
-    {τ : Representation F G W}
-    (hfrac : ∀ ⦃b c : B⦄, c ≠ 0 → (∀ᶠ g in l, (g • b) * c = b * (g • c)) → c ∣ b)
-    (f : V →ₗ[F] W) (hf : ∀ᶠ g in l, ∀ v, f (ρ g v) = τ g (f v)) (hinj : Function.Injective f)
-    (h : Function.Surjective (τ.periodComparisonFilter B E l)) :
-    Function.Surjective (ρ.periodComparisonFilter B E l) :=
-  periodComparisonFilter_surjective_of_jointly_injective K (κ := Unit) hfrac (fun _ ↦ f)
-    (fun _ ↦ hf) (fun _ _ hxy ↦ hinj (by simpa using congrFun hxy ())) fun _ ↦ h
 
 end Representation
