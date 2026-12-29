@@ -1,0 +1,109 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.Frobenius
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Basic
+public import TauCeti.NumberTheory.Chebotarev.FrobeniusPrimeSet
+public import Mathlib.Analysis.Complex.Circle
+import Mathlib.Analysis.Normed.Ring.Finite
+import TauCeti.Topology.Algebra.Group.LocallyConstant
+public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+
+/-!
+# Hecke characters from global reciprocity
+
+Pullback identifies circle-valued Galois characters with Hecke characters trivial
+on the Artin kernel. At unramified places a prime idele evaluates at arithmetic Frobenius.
+-/
+
+public noncomputable section
+
+namespace TauCeti
+
+open ClassFieldTheory GlobalNumberFields IsDedekindDomain
+open _root_.NumberField _root_.NumberField.Chebotarev
+open scoped _root_.NumberField
+
+variable {K : Type} [Field K] [NumberField K]
+
+section Pullback
+
+variable {L : Type*} [Field L] [NumberField L] [Algebra K L] [IsAbelianGalois K L]
+
+/-- Pull a circle-valued character back along global Artin reciprocity. The kernel
+contains the open norm subgroup, so the result is a continuous Hecke character. -/
+def GlobalNumberFields.HeckeCharacter.ofArtin (χ : Gal(L/K) →* Circle) : HeckeCharacter K :=
+  ⟨(Circle.toUnits.comp χ).comp (ideleClassArtinMap K L),
+    MonoidHom.continuous_of_isOpen_ker _
+      (MonoidHom.isOpen_ker_comp_left (isOpen_ker_ideleClassArtinMap K L)
+        (Circle.toUnits.comp χ))⟩
+
+/-- Evaluation of the Hecke character attached to a Galois character. -/
+@[simp]
+theorem GlobalNumberFields.HeckeCharacter.ofArtin_apply (χ : Gal(L/K) →* Circle)
+    (c : IdeleClassGroup (𝓞 K) K) :
+    (HeckeCharacter.ofArtin χ c : ℂ) = χ (ideleClassArtinMap K L c) := by
+  rw [HeckeCharacter.ofArtin, ContinuousMonoidHom.coe_mk, MonoidHom.comp_apply,
+    MonoidHom.comp_apply, Circle.toUnits_apply, Units.val_mk0]
+
+/-- The degree of the extension is a common exponent for the Artin pullbacks. -/
+theorem GlobalNumberFields.HeckeCharacter.isFiniteOrder_ofArtin (χ : Gal(L/K) →* Circle) :
+    (HeckeCharacter.ofArtin χ).IsFiniteOrder := by
+  refine (HeckeCharacter.isFiniteOrder_iff _).mpr ⟨Nat.card Gal(L/K), Nat.card_pos, ?_⟩
+  intro c
+  change (Circle.toUnits.comp χ) (ideleClassArtinMap K L c) ^ Nat.card Gal(L/K) = 1
+  rw [← map_pow, pow_card_eq_one', map_one]
+
+/-- Surjectivity of reciprocity gives uniqueness of the Galois character. -/
+theorem GlobalNumberFields.HeckeCharacter.ofArtin_injective :
+    Function.Injective (HeckeCharacter.ofArtin (K := K) (L := L)) := by
+  intro χ ψ h
+  refine MonoidHom.ext fun σ ↦ Circle.ext ?_
+  obtain ⟨c, rfl⟩ := ideleClassArtinMap_surjective K L σ
+  rw [← HeckeCharacter.ofArtin_apply, ← HeckeCharacter.ofArtin_apply, h]
+
+/-- A Hecke character comes from the extension precisely when it kills the Artin kernel.
+The descended character is automatically unitary because the Galois group is finite. -/
+theorem GlobalNumberFields.HeckeCharacter.mem_range_ofArtin_iff {μ : HeckeCharacter K} :
+    μ ∈ Set.range (HeckeCharacter.ofArtin (K := K) (L := L)) ↔
+      (ideleClassArtinMap K L).ker ≤ (μ : IdeleClassGroup (𝓞 K) K →* ℂˣ).ker := by
+  constructor
+  · rintro ⟨χ, rfl⟩ c hc
+    change (Circle.toUnits.comp χ) (ideleClassArtinMap K L c) = 1
+    rw [MonoidHom.mem_ker.mp hc, map_one]
+  · intro h
+    let ψ := (ideleClassArtinMap K L).liftOfSurjective (ideleClassArtinMap_surjective K L)
+      ⟨(μ : IdeleClassGroup (𝓞 K) K →* ℂˣ), h⟩
+    let g := (Units.coeHom ℂ).comp ψ
+    let χ : Gal(L/K) →* Circle := g.codRestrict (Submonoid.unitSphere ℂ) fun σ ↦
+      mem_sphere_zero_iff_norm.2 (g.isOfFinOrder (isOfFinOrder_of_finite σ)).norm_eq_one
+    refine ⟨χ, ContinuousMonoidHom.ext fun c ↦ Units.ext ?_⟩
+    rw [HeckeCharacter.ofArtin_apply]
+    change (ψ (ideleClassArtinMap K L c) : ℂ) = _
+    have he : ψ (ideleClassArtinMap K L c) = μ c :=
+      MonoidHom.liftOfRightInverse_comp_apply _ _ _ _ c
+    rw [he]
+
+end Pullback
+
+variable {L : Type} [Field L] [NumberField L] [Algebra K L] [IsAbelianGalois K L]
+
+/-- At an unramified prime the Artin pullback evaluates to the character value on
+any representative of the arithmetic Frobenius class. -/
+theorem GlobalNumberFields.HeckeCharacter.ofArtin_primeIdeleClass
+    {v : HeightOneSpectrum (𝓞 K)} {σ : Gal(L/K)}
+    (hv : v ∈ frobeniusPrimeSet K L (ConjClasses.mk σ)) (χ : Gal(L/K) →* Circle) :
+    (HeckeCharacter.ofArtin χ (primeIdeleClass K v) : ℂ) = χ σ := by
+  obtain ⟨⟨Q, hQ⟩, hσ⟩ := exists_isArithFrobAt_of_mem_frobeniusPrimeSet_mk hv
+  have := hQ.1
+  have := hQ.2
+  have := isUnramifiedAt_of_mem_frobeniusPrimeSet hv Q
+  have he := _root_.NumberField.isArithFrobAt_eq_of_isUnramifiedAt
+    (ideleClassArtinMap_isArithFrobAt L v Q) hσ
+  rw [HeckeCharacter.ofArtin_apply, he]
+
+end TauCeti

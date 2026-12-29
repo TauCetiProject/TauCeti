@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.Frobenius
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Basic
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Artin
 public import TauCeti.RepresentationTheory.Langlands.FrobeniusSatake
-public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Recovery of Hecke character blocks by global reciprocity
@@ -35,51 +33,7 @@ open scoped _root_.NumberField
 
 variable {K : Type} [Field K] [NumberField K]
 
-section Pullback
-
-variable {L : Type*} [Field L] [NumberField L] [Algebra K L] [IsAbelianGalois K L]
-
-/-- Pull a circle-valued character back along global Artin reciprocity. The kernel
-contains the open norm subgroup, so the result is a continuous Hecke character. -/
-def GlobalNumberFields.HeckeCharacter.ofArtin (χ : Gal(L/K) →* Circle) : HeckeCharacter K :=
-  ⟨(Circle.toUnits.comp χ).comp (ideleClassArtinMap K L),
-    MonoidHom.continuous_of_isOpen_ker _ (Subgroup.isOpen_mono
-      (((ideleClassArtinMap K L).ker_le_comap _).trans_eq (MonoidHom.comap_ker _ _))
-      (isOpen_ker_ideleClassArtinMap K L))⟩
-
-/-- Evaluation of the Hecke character attached to a Galois character. -/
-@[simp]
-theorem GlobalNumberFields.HeckeCharacter.ofArtin_apply (χ : Gal(L/K) →* Circle)
-    (c : IdeleClassGroup (𝓞 K) K) :
-    (HeckeCharacter.ofArtin χ c : ℂ) = χ (ideleClassArtinMap K L c) := by
-  rw [HeckeCharacter.ofArtin, ContinuousMonoidHom.coe_mk, MonoidHom.comp_apply,
-    MonoidHom.comp_apply, Circle.toUnits_apply, Units.val_mk0]
-
-/-- The degree of the extension is a common exponent for the Artin pullbacks. -/
-theorem GlobalNumberFields.HeckeCharacter.isFiniteOrder_ofArtin (χ : Gal(L/K) →* Circle) :
-    (HeckeCharacter.ofArtin χ).IsFiniteOrder := by
-  refine (HeckeCharacter.isFiniteOrder_iff _).mpr ⟨Nat.card Gal(L/K), Nat.card_pos, ?_⟩
-  intro c
-  change (Circle.toUnits.comp χ) (ideleClassArtinMap K L c) ^ Nat.card Gal(L/K) = 1
-  rw [← map_pow, pow_card_eq_one', map_one]
-
-end Pullback
-
 variable {L : Type} [Field L] [NumberField L] [Algebra K L] [IsAbelianGalois K L]
-
-/-- At an unramified prime the Artin pullback evaluates to the character value on
-any representative of the arithmetic Frobenius class. -/
-theorem GlobalNumberFields.HeckeCharacter.ofArtin_primeIdeleClass
-    {v : HeightOneSpectrum (𝓞 K)} {σ : Gal(L/K)}
-    (hv : v ∈ frobeniusPrimeSet K L (ConjClasses.mk σ)) (χ : Gal(L/K) →* Circle) :
-    (HeckeCharacter.ofArtin χ (primeIdeleClass K v) : ℂ) = χ σ := by
-  obtain ⟨⟨Q, hQ⟩, hσ⟩ := exists_isArithFrobAt_of_mem_frobeniusPrimeSet_mk hv
-  have := hQ.1
-  have := hQ.2
-  have := isUnramifiedAt_of_mem_frobeniusPrimeSet hv Q
-  have he := _root_.NumberField.isArithFrobAt_eq_of_isUnramifiedAt
-    (ideleClassArtinMap_isArithFrobAt L v Q) hσ
-  rw [HeckeCharacter.ofArtin_apply, he]
 
 namespace Langlands
 
@@ -93,23 +47,36 @@ def heckeSatake (v : HeightOneSpectrum (𝓞 K)) (s : Multiset (HeckeCharacter K
   (isobaricTwists s).map fun p =>
     (p.1 (primeIdeleClass K v) : ℂ) * (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ p.2
 
+/-- Evaluate the twists of the parameter at the chosen prime idele. -/
+theorem heckeSatake_def (v : HeightOneSpectrum (𝓞 K)) (s : Multiset (HeckeCharacter K × ℕ)) :
+    heckeSatake v s = (isobaricTwists s).map fun p =>
+      (p.1 (primeIdeleClass K v) : ℂ) * (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ p.2 := (rfl)
+
+/-- An eigenvalue comes from a twist of one of the constituent blocks. -/
+@[simp]
+theorem mem_heckeSatake {v : HeightOneSpectrum (𝓞 K)} {z : ℂ}
+    {s : Multiset (HeckeCharacter K × ℕ)} :
+    z ∈ heckeSatake v s ↔ ∃ χ k, (∃ n, (χ, n) ∈ s ∧ k ∈ twistString n) ∧
+      (χ (primeIdeleClass K v) : ℂ) * (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ k = z := by
+  simp only [heckeSatake_def, Multiset.mem_map, Prod.exists, mem_isobaricTwists]
+
 /-- The empty sum has empty spectrum at every prime. -/
 @[simp]
 theorem heckeSatake_zero (v : HeightOneSpectrum (𝓞 K)) : heckeSatake v 0 = 0 := by
-  simp [heckeSatake]
+  simp [heckeSatake_def]
 
 /-- Direct sums of parameters concatenate the local spectra, retaining multiplicities. -/
 @[simp]
 theorem heckeSatake_add (v : HeightOneSpectrum (𝓞 K)) (s t : Multiset (HeckeCharacter K × ℕ)) :
     heckeSatake v (s + t) = heckeSatake v s + heckeSatake v t := by
-  simp [heckeSatake]
+  simp [heckeSatake_def]
 
 /-- A single Hecke block contributes the prime idele value times its twist string. -/
 @[simp]
 theorem heckeSatake_singleton (v : HeightOneSpectrum (𝓞 K)) (p : HeckeCharacter K × ℕ) :
     heckeSatake v {p} = (twistString p.2).map fun k =>
       (p.1 (primeIdeleClass K v) : ℂ) * (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ k := by
-  simp [heckeSatake, Multiset.map_map]
+  simp [heckeSatake_def, Multiset.map_map]
 
 /-- Each block contributes its character value times the powers in its twist string. -/
 @[simp]
@@ -134,7 +101,7 @@ theorem heckeSatake_map_ofArtin {v : HeightOneSpectrum (𝓞 K)} {σ : Gal(L/K)}
     (s : Multiset ((Gal(L/K) →* Circle) × ℕ)) :
     heckeSatake v (s.map (Prod.map HeckeCharacter.ofArtin id)) =
       characterSatake σ (Real.sqrt (Ideal.absNorm v.asIdeal)) s := by
-  simp only [heckeSatake, characterSatake_def, isobaricTwists_def,
+  simp only [heckeSatake_def, characterSatake_def, isobaricTwists_def,
     Multiset.map_bind, Multiset.bind_map, Multiset.map_map,
     Function.comp_def, Prod.map_fst, Prod.map_snd, id_eq,
     HeckeCharacter.ofArtin_primeIdeleClass hv]
@@ -162,19 +129,16 @@ theorem eq_of_eventually_heckeSatake_eq {s t : Multiset (HeckeCharacter K × ℕ
     (ht : ∀ p ∈ t, p.1 ∈ Set.range (HeckeCharacter.ofArtin (K := K) (L := L)))
     (h : ∀ᶠ v : HeightOneSpectrum (𝓞 K) in cofinite, heckeSatake v s = heckeSatake v t) :
     s = t := by
-  have lift (u : Multiset (HeckeCharacter K × ℕ))
-      (hu : ∀ p ∈ u, p.1 ∈ Set.range (HeckeCharacter.ofArtin (K := K) (L := L))) :
-      ∃ a : Multiset ((Gal(L/K) →* Circle) × ℕ),
-        a.map (Prod.map HeckeCharacter.ofArtin id) = u := by
-    induction u using Multiset.induction_on with
-    | empty => exact ⟨0, map_zero _⟩
-    | cons p u ih =>
-      obtain ⟨χ, hχ⟩ := hu p (mem_cons_self _ _)
-      obtain ⟨a, rfl⟩ := ih fun q hq => hu q (mem_cons_of_mem hq)
-      exact ⟨(χ, p.2) ::ₘ a, by rw [map_cons]; simp [hχ]⟩
-  obtain ⟨a, rfl⟩ := lift s hs
-  obtain ⟨b, rfl⟩ := lift t ht
-  rw [eq_of_eventually_heckeSatake_map_ofArtin_eq h]
+  let f := HeckeCharacter.ofArtin (K := K) (L := L)
+  let P := fun p : HeckeCharacter K × ℕ ↦ p.1 ∈ Set.range f
+  let : CanLift (HeckeCharacter K × ℕ) ((Gal(L/K) →* Circle) × ℕ) (Prod.map f id) P :=
+    ⟨by
+      rintro ⟨μ, n⟩ ⟨χ, rfl⟩
+      exact ⟨(χ, n), rfl⟩⟩
+  obtain ⟨a, rfl⟩ := (Multiset.canLift (Prod.map f id) P).prf s hs
+  obtain ⟨b, rfl⟩ := (Multiset.canLift (Prod.map f id) P).prf t ht
+  exact congrArg (Multiset.map (Prod.map f id))
+    (eq_of_eventually_heckeSatake_map_ofArtin_eq h)
 
 end Langlands
 
