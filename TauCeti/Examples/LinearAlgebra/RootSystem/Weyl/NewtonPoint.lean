@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Examples.LinearAlgebra.RootSystem.HodgeInvariants
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.NewtonPoint
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Dominance
 
 /-!
 # Newton points in Iwahori–Weyl groups: `GL₂` and a norm-one torus
@@ -77,11 +78,8 @@ example : (diagonalRootBase.{0} 1).dominantNewtonPoint (.id _)
     ext ⟨i⟩
     fin_cases i <;> simp [glTwoCocharacter]
   have hdom : (1 : ULift.{0} (Fin 2) → ℤ) ∈
-      dominantChamber (diagonalRootDatum.{0} 2).flip (diagonalRootBase.{0} 1).flip := by
-    refine (mem_dominantChamber _ _ _).mpr fun p _ ↦ ?_
-    simp only [coroot', flip_toLinearMap, LinearMap.flip_flip, flip_coroot]
-    rw [← root', diagonalRootDatum_root'_apply]
-    simp
+      dominantChamber (diagonalRootDatum.{0} 2).flip (diagonalRootBase.{0} 1).flip :=
+    mem_dominantChamber_flip_diagonalRootBase_iff.2 antitone_const
   rw [Base.dominantNewtonPoint_eq_tmul _ h, dominantRepresentative_eq_self_iff.mpr hdom,
     Nat.cast_ofNat, one_div]
 
