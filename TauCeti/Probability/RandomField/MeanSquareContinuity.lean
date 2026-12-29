@@ -11,6 +11,9 @@ public import Mathlib.Probability.Moments.Covariance
 public import TauCeti.Probability.RandomField.CanonicalDist
 public import TauCeti.Probability.RandomField.CenteredLp
 public import TauCeti.Probability.RandomField.Stationary
+import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.MeasureTheory.Function.Lp.Const
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
 
 /-!
@@ -129,10 +132,9 @@ theorem IsMeanSquareContinuous.continuous_integral [IsFiniteMeasure P]
     (h : IsMeanSquareContinuous Z P) (hZ : IsSecondOrderField Z P) :
     Continuous fun t ↦ P[Z t] := by
   -- The mean is the `L²(P)` inner product with the constant `1`.
-  have hmean (t : T) : P[Z t] = inner ℝ
-      (indicatorConstLp 2 MeasurableSet.univ (measure_ne_top P _) (1 : ℝ))
-      ((hZ.memLp t).toLp (Z t)) := by
-    rw [L2.inner_indicatorConstLp_one, setIntegral_univ]
+  have hmean (t : T) :
+      P[Z t] = inner ℝ (Lp.const 2 P (1 : ℝ)) ((hZ.memLp t).toLp (Z t)) := by
+    rw [L2.inner_const_one]
     exact integral_congr_ae (hZ.memLp t).coeFn_toLp.symm
   simp_rw [hmean]
   exact continuous_const.inner (hZ.isMeanSquareContinuous_iff_continuous_toLp.1 h)
@@ -142,20 +144,17 @@ second-order field is continuous into `L²(P; ℂ)`. -/
 theorem IsSecondOrderField.continuous_centeredLp [IsFiniteMeasure P]
     (hZ : IsSecondOrderField Z P) (hc : IsMeanSquareContinuous Z P) :
     Continuous hZ.centeredLp := by
-  have h (t : T) : hZ.centeredLp t = Complex.ofRealCLM.compLpL 2 P
-      ((hZ.memLp t).toLp (Z t) - Lp.constL 2 P ℝ P[Z t]) := by
+  have h (t : T) : hZ.centeredLp t =
+      Lp.ofRealLI ℂ 2 P ((hZ.memLp t).toLp (Z t) - Lp.const 2 P P[Z t]) := by
     refine Lp.ext ?_
     filter_upwards [hZ.coeFn_centeredLp t, (hZ.memLp t).coeFn_toLp,
-      Complex.ofRealCLM.coeFn_compLpL (p := 2) (μ := P)
-        ((hZ.memLp t).toLp (Z t) - Lp.constL 2 P ℝ P[Z t]),
-      Lp.coeFn_sub ((hZ.memLp t).toLp (Z t)) (Lp.constL 2 P ℝ P[Z t]),
-      Lp.coeFn_const (p := 2) (μ := P) P[Z t]] with ω h₁ h₂ h₃ h₄ h₅
-    rw [h₁, h₃, h₄, Pi.sub_apply, h₂, Lp.constL_apply, h₅]
-    rfl
+      Lp.coeFn_ofRealLI (𝕜 := ℂ) ((hZ.memLp t).toLp (Z t) - Lp.const 2 P P[Z t]),
+      Lp.coeFn_sub_const ((hZ.memLp t).toLp (Z t)) P[Z t]] with ω h₁ h₂ h₃ h₄
+    rw [h₁, h₃, h₄, h₂, RCLike.ofReal_eq_complex_ofReal]
   rw [funext h]
-  exact (ContinuousLinearMap.continuous _).comp <|
+  exact (Lp.ofRealLI ℂ 2 P).continuous.comp <|
     (hZ.isMeanSquareContinuous_iff_continuous_toLp.1 hc).sub <|
-      (ContinuousLinearMap.continuous _).comp (hc.continuous_integral hZ)
+      (Lp.constL 2 P ℝ).continuous.comp (hc.continuous_integral hZ)
 
 namespace IsMeanSquareContinuous
 
