@@ -218,13 +218,7 @@ theorem exists_entire_rieszPairing_two_eq_zero (hodd : Odd (finrank ℝ E))
       F 2 = 0 := by
   have hd := differentiable_integral_rieszFunction_mul_of_disjoint (ν := ν) hφ hc hcone
   refine ⟨_, hd, fun _ _ ↦ rfl, ?_⟩
-  have hzero : rieszConst (finrank ℝ E) 2 = 0 := by
-    obtain ⟨k, hk⟩ := hodd
-    refine (rieszConst_eq_zero_iff _ _).mpr (.inr ⟨k - 1, ?_⟩)
-    have he : finrank ℝ E = 3 + 2 * (k - 1) := by omega
-    rw [he]
-    push_cast
-    ring
-  exact eq_zero_of_rieszConst_eq_zero_of_disjoint (ν := ν) hφ hc hcone hd (fun _ _ ↦ rfl) hzero
+  exact eq_zero_of_rieszConst_eq_zero_of_disjoint (ν := ν) hφ hc hcone hd (fun _ _ ↦ rfl)
+    (rieszConst_two hodd h3)
 
 end TauCeti.Minkowski

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Wave.Riesz.ValueAtZero
 public import TauCeti.Analysis.PDE.Wave.TestFunction
 public import TauCeti.Analysis.Distribution.LinearEquiv
 public import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Prod
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 
 /-!
 # Minkowski Riesz distributions
@@ -43,13 +44,13 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-- The Riesz pairing is continuous in the test function at every order. -/
 theorem continuous_rieszPairing (α : ℂ) :
     Continuous fun φ : 𝓓((⊤ : Opens (ℝ × E)), ℂ) ↦ rieszPairing μ α φ := by
-  obtain ⟨k, hk⟩ := exists_nat_gt ((finrank ℝ E : ℝ) - α.re)
-  have h : (finrank ℝ E : ℝ) - 1 < α.re + 2 * k := by
-    linarith [Nat.cast_nonneg (α := ℝ) k]
+  let k := ⌈(finrank ℝ E : ℝ) - α.re⌉₊
+  have h : (finrank ℝ E : ℝ) - 1 < α.re + 2 * k := lt_re_add_two_mul_ceil α
   have hi := locallyIntegrable_rieszFunction (E := E) (μ := μ) (α := α + 2 * k)
     (by simpa using h)
   let T := Distribution.ofFun (⊤ : Opens (ℝ × E)) (rieszFunction (α + 2 * k)) (volume.prod μ) ⊤
-  refine (T.complexPairing.continuous.comp (dAlembertianCLM.continuous.iterate k)).congr fun φ ↦ ?_
+  refine (T.complexPairing.continuous.comp
+    ((dAlembertianCLM ℂ).continuous.iterate k)).congr fun φ ↦ ?_
   rw [Function.comp_apply, rieszPairing_eq_integral_iterate φ.contDiff φ.hasCompactSupport h]
   unfold T
   rw [Distribution.complexPairing_ofFun (hi.locallyIntegrableOn _), coe_iterate_dAlembertianCLM]
@@ -70,10 +71,18 @@ def rieszDistribution (α : ℂ) : 𝓓'((⊤ : Opens (ℝ × E)), ℂ) where
       (postcompCLM ofRealCLM φ).hasCompactSupport _ _
   cont := (continuous_rieszPairing μ α).comp (postcompCLM ofRealCLM).continuous
 
+/-- The future distribution pairs a real test function through the complex test function
+obtained by postcomposition with `ofRealCLM`. -/
+theorem rieszDistribution_apply_eq_rieszPairing_postcompCLM (α : ℂ)
+    (φ : 𝓓((⊤ : Opens (ℝ × E)), ℝ)) :
+    rieszDistribution μ α φ = rieszPairing μ α (postcompCLM ofRealCLM φ) :=
+  (rfl)
+
 /-- Evaluation on real tests uses their inclusion into the complex test functions. -/
 theorem rieszDistribution_apply (α : ℂ) (φ : 𝓓((⊤ : Opens (ℝ × E)), ℝ)) :
-    rieszDistribution μ α φ = rieszPairing μ α (fun p ↦ (φ p : ℂ)) :=
-  (rfl)
+    rieszDistribution μ α φ = rieszPairing μ α (fun p ↦ (φ p : ℂ)) := by
+  simp only [rieszDistribution_apply_eq_rieszPairing_postcompCLM, postcompCLM_apply,
+    Function.comp_def, ofRealCLM_apply]
 
 /-- Evaluation on complex tests recovers the entire continuation. -/
 @[simp]
@@ -82,14 +91,12 @@ theorem complexPairing_rieszDistribution (α : ℂ) (φ : 𝓓((⊤ : Opens (ℝ
   let u := postcompCLM ofRealCLM (postcompCLM reCLM φ)
   let v := postcompCLM ofRealCLM (postcompCLM imCLM φ)
   have he : ⇑u + I • ⇑v = ⇑φ := by
-    funext p
-    simp [u, v, mul_comm I]
-  rw [Distribution.complexPairing_apply]
-  conv_rhs =>
-    rw [← he, rieszPairing_add (ψ := I • ⇑v) u.contDiff u.hasCompactSupport
+    simpa only [FunLike.coe_add, FunLike.coe_smul, u, v] using
+      congrArg (fun ψ : 𝓓((⊤ : Opens (ℝ × E)), ℂ) ↦ ⇑ψ) (postcompCLM_re_add_I_smul_im φ)
+  simp only [Distribution.complexPairing_apply, rieszDistribution_apply_eq_rieszPairing_postcompCLM]
+  rw [← he, rieszPairing_add (ψ := I • ⇑v) u.contDiff u.hasCompactSupport
       (v.contDiff.const_smul I) v.hasCompactSupport.smul_left,
-      rieszPairing_const_smul v.contDiff v.hasCompactSupport]
-  rfl
+    rieszPairing_const_smul v.contDiff v.hasCompactSupport]
 
 /-- In the half-plane of local integrability the distribution is induced by the Riesz function. -/
 theorem rieszDistribution_eq_ofFun {α : ℂ} (hα : (finrank ℝ E : ℝ) - 1 < α.re) :
@@ -127,22 +134,28 @@ theorem rieszDistribution_zero :
 @[simp]
 theorem rieszDistribution_add_two_dAlembertianCLM (α : ℂ)
     (φ : 𝓓((⊤ : Opens (ℝ × E)), ℝ)) :
-    rieszDistribution μ (α + 2) (dAlembertianCLM φ) = rieszDistribution μ α φ := by
-  rw [← Distribution.complexPairing_postcompCLM_ofRealCLM,
-    ← dAlembertianCLM_postcompCLM, complexPairing_rieszDistribution, coe_dAlembertianCLM,
-    rieszPairing_add_two_dAlembertian (postcompCLM ofRealCLM φ).contDiff
-      (postcompCLM ofRealCLM φ).hasCompactSupport, rieszDistribution_apply]
-  rfl
+    rieszDistribution μ (α + 2) (dAlembertianCLM ℝ φ) = rieszDistribution μ α φ := by
+  simp only [rieszDistribution_apply_eq_rieszPairing_postcompCLM,
+    ← dAlembertianCLM_postcompCLM, coe_dAlembertianCLM]
+  exact rieszPairing_add_two_dAlembertian (postcompCLM ofRealCLM φ).contDiff
+    (postcompCLM ofRealCLM φ).hasCompactSupport α
 
 /-- The past Riesz distribution, transported by time reflection. -/
 def pastRieszDistribution (α : ℂ) : 𝓓'((⊤ : Opens (ℝ × E)), ℂ) :=
   Distribution.transportCLM (LinearIsometryEquiv.negFst ℝ ℝ E).toContinuousLinearEquiv
     (by exact mapsTo_univ _ _) (rieszDistribution μ α)
 
+/-- The past family is the transport of the future family by time reflection. -/
+theorem pastRieszDistribution_def (α : ℂ) :
+    pastRieszDistribution μ α =
+      Distribution.transportCLM (LinearIsometryEquiv.negFst ℝ ℝ E).toContinuousLinearEquiv
+        (by exact mapsTo_univ _ _) (rieszDistribution μ α) :=
+  (rfl)
+
 /-- Test the past distribution by reversing time in the test function. -/
 theorem pastRieszDistribution_apply (α : ℂ) (φ : 𝓓((⊤ : Opens (ℝ × E)), ℝ)) :
     pastRieszDistribution μ α φ = rieszPairing μ α (fun p ↦ (φ (-p.1, p.2) : ℂ)) := by
-  simp [pastRieszDistribution, rieszDistribution_apply, LinearIsometryEquiv.negFst_apply]
+  simp [pastRieszDistribution_def, rieszDistribution_apply, LinearIsometryEquiv.negFst_apply]
 
 /-- The complex-linear extension of the past distribution is the continued pairing on
 the time-reversed test function. -/
@@ -150,7 +163,7 @@ the time-reversed test function. -/
 theorem complexPairing_pastRieszDistribution (α : ℂ) (φ : 𝓓((⊤ : Opens (ℝ × E)), ℂ)) :
     (pastRieszDistribution μ α).complexPairing φ =
       rieszPairing μ α (fun p ↦ φ (-p.1, p.2)) := by
-  rw [pastRieszDistribution, Distribution.complexPairing_transportCLM,
+  rw [pastRieszDistribution_def, Distribution.complexPairing_transportCLM,
     complexPairing_rieszDistribution]
   congr 1
   funext p
@@ -174,16 +187,17 @@ theorem pastRieszDistribution_zero :
     pastRieszDistribution (volume : Measure E) 0 = Distribution.mapCLM ofRealCLM
       (Distribution.delta 0) := by
   ext φ
-  simp [pastRieszDistribution]
+  simp [pastRieszDistribution_def]
   rfl
 
 /-- Transposing the wave operator also lowers the order of the past family by two. -/
 @[simp]
 theorem pastRieszDistribution_add_two_dAlembertianCLM (α : ℂ)
     (φ : 𝓓((⊤ : Opens (ℝ × E)), ℝ)) :
-    pastRieszDistribution μ (α + 2) (dAlembertianCLM φ) = pastRieszDistribution μ α φ := by
-  rw [pastRieszDistribution, pastRieszDistribution, Distribution.transportCLM_apply,
-    Distribution.transportCLM_apply, ← rieszDistribution_add_two_dAlembertianCLM μ α]
+    pastRieszDistribution μ (α + 2) (dAlembertianCLM ℝ φ) = pastRieszDistribution μ α φ := by
+  rw [pastRieszDistribution_def, pastRieszDistribution_def,
+    Distribution.transportCLM_apply, Distribution.transportCLM_apply,
+    ← rieszDistribution_add_two_dAlembertianCLM μ α]
   congr 1
   ext p
   rw [ContinuousLinearEquiv.transportTestFunction_apply, coe_dAlembertianCLM,
@@ -199,16 +213,8 @@ theorem pastRieszDistribution_add_two_dAlembertianCLM (α : ℂ)
 theorem dsupport_pastRieszDistribution (α : ℂ) :
     Distribution.dsupport (pastRieszDistribution μ α) =
       (fun p : ℝ × E ↦ (-p.1, p.2)) ⁻¹' Distribution.dsupport (rieszDistribution μ α) := by
-  let e := (LinearIsometryEquiv.negFst ℝ ℝ E).toContinuousLinearEquiv
-  have h : MapsTo e.symm (⊤ : Opens (ℝ × E)) (⊤ : Opens (ℝ × E)) := mapsTo_univ _ _
-  have he : (⇑e) = fun p ↦ (-p.1, p.2) := by funext p; simp [e]
-  rw [pastRieszDistribution, ← he]
-  refine subset_antisymm (Distribution.dsupport_transportCLM_subset e _ (rieszDistribution μ α)) ?_
-  have hs := Distribution.dsupport_transportCLM_subset e.symm h
-    (Distribution.transportCLM e (Ω' := ⊤) (by exact mapsTo_univ _ _) (rieszDistribution μ α))
-  rw [Distribution.transportCLM_symm_transportCLM] at hs
-  intro p hp
-  have hmem := mem_preimage.mp (hs (a := e p) hp)
-  rwa [e.symm_apply_apply] at hmem
+  rw [pastRieszDistribution_def, Distribution.dsupport_transportCLM _ _ (mapsTo_univ _ _)]
+  ext p
+  simp [LinearIsometryEquiv.negFst_apply]
 
 end TauCeti.Minkowski

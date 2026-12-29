@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Wave.Riesz.Distribution
-import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Topology.Algebra.Support
@@ -136,10 +136,8 @@ private theorem mem_dsupport_rieszDistribution_of_lt_re
 theorem dsupport_rieszDistribution_of_rieszConst_ne_zero
     (hc : rieszConst (finrank ℝ E) α ≠ 0) :
     dsupport (rieszDistribution μ α) = {p : ℝ × E | ‖p.2‖ ≤ p.1} := by
-  obtain ⟨k, hk⟩ := exists_nat_gt ((finrank ℝ E : ℝ) - α.re)
-  have h : (finrank ℝ E : ℝ) - 1 < α.re + 2 * k := by
-    linarith [Nat.cast_nonneg (α := ℝ) k]
-  clear hk
+  have h := lt_re_add_two_mul_ceil (E := E) α
+  generalize ⌈(finrank ℝ E : ℝ) - α.re⌉₊ = k at h
   induction k generalizing α with
   | zero =>
     simp only [Nat.cast_zero, mul_zero, add_zero] at h
@@ -178,8 +176,8 @@ private theorem rieszPairing_finrank_add_one_fderiv {φ : ℝ × E → ℂ}
     ← integral_neg]
   refine integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
   have hder (t : ℝ) : deriv (fun s ↦ φ (s, x)) t = fderiv ℝ φ (t, x) (1, 0) :=
-    ((hφ.differentiable (by simp) (t, x)).hasFDerivAt.comp_hasDerivAt t
-      ((hasDerivAt_id' t).prodMk (hasDerivAt_const t x))).deriv
+    (hasDerivAt_parameterCurve (hφ.differentiable (by simp) (t, x))).deriv.trans
+      (timeFDeriv_apply φ t x)
   have hslice : ContDiff ℝ 1 (fun s ↦ φ (s, x)) :=
     (hφ.of_le (by simp)).comp (contDiff_id.prodMk contDiff_const)
   dsimp only
@@ -274,17 +272,11 @@ theorem dsupport_rieszDistribution_of_rieszConst_eq_zero
 future Riesz distribution has support exactly the future light cone. -/
 theorem dsupport_rieszDistribution_two (hodd : Odd (finrank ℝ E)) (h3 : 3 ≤ finrank ℝ E) :
     dsupport (rieszDistribution μ 2) = {p : ℝ × E | ‖p.2‖ = p.1} := by
-  apply dsupport_rieszDistribution_of_rieszConst_eq_zero
-  · obtain ⟨_ | k, hk⟩ := hodd
-    · omega
-    refine (rieszConst_eq_zero_iff _ _).mpr (.inr ⟨k, ?_⟩)
-    rw [hk]
-    push_cast
-    ring
-  · intro k hk
-    have hr := congrArg re hk
-    simp at hr
-    linarith [Nat.cast_nonneg (α := ℝ) k]
+  refine dsupport_rieszDistribution_of_rieszConst_eq_zero μ (rieszConst_two hodd h3) ?_
+  intro k hk
+  have hr := congrArg re hk
+  simp at hr
+  linarith [Nat.cast_nonneg (α := ℝ) k]
 
 /-- The past distribution at nonpositive even orders is supported at the origin alone. -/
 @[simp]

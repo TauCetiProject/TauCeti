@@ -86,7 +86,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- The exponent `k = ⌈n - Re α⌉₊` in the definition of `TauCeti.Minkowski.rieszPairing` brings
 `α + 2k` into the half-plane of local integrability. -/
-private theorem lt_re_add_two_mul_ceil (α : ℂ) :
+theorem lt_re_add_two_mul_ceil (α : ℂ) :
     (finrank ℝ E : ℝ) - 1 < α.re + 2 * ⌈(finrank ℝ E : ℝ) - α.re⌉₊ := by
   linarith [Nat.le_ceil ((finrank ℝ E : ℝ) - α.re),
     (Nat.cast_nonneg _ : (0 : ℝ) ≤ ⌈(finrank ℝ E : ℝ) - α.re⌉₊)]
