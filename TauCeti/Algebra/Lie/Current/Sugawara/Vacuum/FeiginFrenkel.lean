@@ -25,7 +25,7 @@ free on `ℓ` generators, for the rank `ℓ` of `L`.
 algebra `S(L)^L` of invariant functions on `L*`. If `𝔷` contains states `zᵢ` whose symbols are the
 functions `Pᵢ(A(0))` on the arcs `A(u) ∈ L*⟦u⟧`, then `𝔷` is the free commutative differential
 algebra on the `zᵢ`
-(`TauCeti.CurrentAlgebra.lift_centerDerivation_bijective_of_bijective_aeval`). The theorem of Feigin
+(`LieSubalgebra.lift_centerDerivation_bijective_of_bijective_aeval`). The theorem of Feigin
 and Frenkel is thus reduced to the existence of these states, which is not proved here.
 
 **The quadratic state.** The state `S₋₂|0⟩` has as symbol the quadratic Casimir element of `S(L)`,
@@ -40,7 +40,7 @@ The counterpart for the center of the completed enveloping algebra is in
 
 ## Main results
 
-* `TauCeti.CurrentAlgebra.lift_centerDerivation_bijective_of_bijective_aeval`: central states with
+* `LieSubalgebra.lift_centerDerivation_bijective_of_bijective_aeval`: central states with
   the symbols `Pᵢ(A(0))` generate the center freely as a commutative differential algebra.
 * `TauCeti.CurrentAlgebra.hasVacuumSymbol_sugawaraVacuum`: the symbol of `S₋₂|0⟩`.
 * `TauCeti.CurrentAlgebra.lift_sugawaraVacuum_injective`: at the critical level `S₋₂|0⟩` generates
@@ -84,7 +84,7 @@ let `Pᵢ` be polynomial generators of the algebra `S(L)^L` of invariant functio
 are central states of the affine vertex algebra whose symbols are the functions `Pᵢ(A(0))` on the
 arcs `A(u) ∈ L*⟦u⟧`, then the center is the free commutative differential algebra on the `zᵢ`, for
 the derivation given by translation. -/
-theorem lift_centerDerivation_bijective_of_bijective_aeval {ι : Type*}
+theorem _root_.LieSubalgebra.lift_centerDerivation_bijective_of_bijective_aeval {ι : Type*}
     {P : ι → SymmetricAlgebra.lieInvariants K L L}
     (hP : Function.Bijective (MvPolynomial.aeval (R := K) P)) {d : ι → ℕ}
     {z : ι → (vacuumFormalVertexAxioms Φ hΦ hΦs a).center}

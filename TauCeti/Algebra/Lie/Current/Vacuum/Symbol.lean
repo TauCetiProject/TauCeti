@@ -42,6 +42,8 @@ its center is a commutative algebra for the product `u₍₋₁₎ v`.
 ## Main results
 
 * `TauCeti.CurrentAlgebra.HasVacuumSymbol.unique`: uniqueness of symbols.
+* `TauCeti.CurrentAlgebra.hasVacuumSymbol_add_one_zero_iff`: the symbol in degree `n + 1` vanishes
+  exactly when there is a symbol in degree `n`.
 * `TauCeti.CurrentAlgebra.HasVacuumSymbol.envelopingι_smul`: symbols and creation operators.
 * `TauCeti.CurrentAlgebra.HasVacuumSymbol.translation`: symbols and translation.
 * `TauCeti.CurrentAlgebra.HasVacuumSymbol.centerToEnd`: symbols and the action of the center.
@@ -108,19 +110,26 @@ theorem hasVacuumSymbol_iff : HasVacuumSymbol Φ hΦ hΦs a n v G ↔
   simp only [HasVacuumSymbol, LieSubalgebra.hasSymbol_iff, AlgHom.comp_apply, Algebra.lsmul_coe,
     AlgEquiv.eq_symm_apply]
 
-/-- The annihilator of the vacuum in `U(ĝ)` lies in the left ideal defining the induced module. -/
-private theorem mem_of_vacuumAction_eq_zero (u : UniversalEnvelopingAlgebra K E)
-    (hu : vacuumAction Φ hΦ hΦs a u (vacuum Φ hΦ hΦs a) = 0) :
-    u ∈ Submodule.span (UniversalEnvelopingAlgebra K E) (Set.range fun x : B 0 ↦
-      UniversalEnvelopingAlgebra.ι K (x : E) -
-        algebraMap K (UniversalEnvelopingAlgebra K E) (orderCharacter Φ hΦ hΦs a 0 x)) :=
-  (mk_mem_orderLeftIdeal_iff Φ hΦ hΦs a).1 (smul_vacuum_eq_zero_iff.1 hu)
+private theorem vacuumAction_apply (u : UniversalEnvelopingAlgebra K E) (v : V) :
+    vacuumAction Φ hΦ hΦs a u v = CentralQuotient.mk (centralElement c) a u • v := by
+  rw [AlgHom.comp_apply, Algebra.lsmul_coe]
+
+/-- The annihilator of the vacuum in `U(ĝ)` is the left ideal defining the induced module. -/
+private theorem vacuumAction_vacuum_eq_zero_iff (u : UniversalEnvelopingAlgebra K E) :
+    vacuumAction Φ hΦ hΦs a u (vacuum Φ hΦ hΦs a) = 0 ↔
+      u ∈ Submodule.span (UniversalEnvelopingAlgebra K E) (Set.range fun x : B 0 ↦
+        UniversalEnvelopingAlgebra.ι K (x : E) -
+          algebraMap K (UniversalEnvelopingAlgebra K E) (orderCharacter Φ hΦ hΦs a 0 x)) := by
+  rw [vacuumAction_apply, smul_vacuum_eq_zero_iff, ← mk_mem_orderLeftIdeal_iff Φ hΦ hΦs a,
+    Nat.cast_zero]
 
 private theorem commute_vacuumAction_centerToEnd [CharZero K] (u : UniversalEnvelopingAlgebra K E)
     (z : (vacuumFormalVertexAxioms Φ hΦ hΦs a).center) :
     Commute (vacuumAction Φ hΦ hΦs a u)
       ((vacuumFormalVertexAxioms Φ hΦ hΦs a).centerToEnd z) :=
-  LinearMap.ext fun v ↦ (centerToEnd_smul z (CentralQuotient.mk (centralElement c) a u) v).symm
+  (commute_iff_eq _ _).2 <| LinearMap.ext fun v ↦ by
+    rw [mul_apply_eq_comp, mul_apply_eq_comp, vacuumAction_apply, vacuumAction_apply,
+      centerToEnd_smul]
 
 /-- Every state has a symbol in some degree. -/
 theorem exists_hasVacuumSymbol (v : V) : ∃ n G, HasVacuumSymbol Φ hΦ hΦs a n v G := by
@@ -128,6 +137,20 @@ theorem exists_hasVacuumSymbol (v : V) : ∃ n G, HasVacuumSymbol Φ hΦ hΦs a 
   obtain ⟨u, rfl⟩ := CentralQuotient.mk_surjective (centralElement c) a u
   obtain ⟨n, hn⟩ := exists_mem_pbwFiltration K E u
   exact ⟨n, _, hasVacuumSymbol_iff.2 ⟨⟨u, hn⟩, rfl, rfl⟩⟩
+
+/-- Only the zero state has the symbol `0` in degree `0`. -/
+@[simp]
+theorem hasVacuumSymbol_zero_zero_iff : HasVacuumSymbol Φ hΦ hΦs a 0 v 0 ↔ v = 0 := by
+  rw [HasVacuumSymbol, map_zero, LieSubalgebra.hasSymbol_zero_zero_iff]
+
+/-- **Vanishing of symbols.** A state has the symbol `0` in degree `n + 1` exactly when it has a
+symbol in degree `n`. -/
+theorem hasVacuumSymbol_add_one_zero_iff :
+    HasVacuumSymbol Φ hΦ hΦs a (n + 1) v 0 ↔ ∃ G, HasVacuumSymbol Φ hΦ hΦs a n v G := by
+  simp only [HasVacuumSymbol]
+  rw [map_zero, (orderCharacter Φ hΦ hΦs a 0).hasSymbol_add_one_zero_iff
+    fun u ↦ (vacuumAction_vacuum_eq_zero_iff u).2,
+    (orderExtensionArcEquiv Φ hΦ hΦs 0).symm.surjective.exists]
 
 namespace HasVacuumSymbol
 
@@ -146,26 +169,31 @@ theorem zero : HasVacuumSymbol Φ hΦ hΦs a n 0 0 := by
 /-- Symbols in a fixed degree add. -/
 theorem add (h : HasVacuumSymbol Φ hΦ hΦs a n v G) (h' : HasVacuumSymbol Φ hΦ hΦs a n v' G') :
     HasVacuumSymbol Φ hΦ hΦs a n (v + v') (G + G') := by
-  rw [HasVacuumSymbol, map_add]
-  exact LieSubalgebra.HasSymbol.add h h'
+  rw [HasVacuumSymbol] at h h' ⊢
+  rw [map_add]
+  exact h.add h'
 
 /-- Symbols in a fixed degree are compatible with scalars. -/
 theorem smul (r : K) (h : HasVacuumSymbol Φ hΦ hΦs a n v G) :
     HasVacuumSymbol Φ hΦ hΦs a n (r • v) (r • G) := by
-  rw [HasVacuumSymbol, map_smul]
-  exact LieSubalgebra.HasSymbol.smul r h
+  rw [HasVacuumSymbol] at h ⊢
+  rw [map_smul]
+  exact h.smul r
 
 /-- In larger degrees the symbol is zero. -/
 theorem of_lt {k : ℕ} (h : HasVacuumSymbol Φ hΦ hΦs a k v G) (hk : k < n) :
     HasVacuumSymbol Φ hΦ hΦs a n v 0 := by
-  rw [HasVacuumSymbol, map_zero]
-  exact LieSubalgebra.HasSymbol.of_lt h hk
+  rw [HasVacuumSymbol] at h ⊢
+  rw [map_zero]
+  exact h.of_lt hk
 
 /-- **Uniqueness.** A state has at most one symbol in each degree. -/
 theorem unique (h : HasVacuumSymbol Φ hΦ hΦs a n v G) (h' : HasVacuumSymbol Φ hΦ hΦs a n v G') :
-    G = G' :=
-  (orderExtensionArcEquiv Φ hΦ hΦs 0).symm.injective <|
-    (orderCharacter Φ hΦ hΦs a 0).hasSymbol_unique mem_of_vacuumAction_eq_zero h h'
+    G = G' := by
+  rw [HasVacuumSymbol] at h h'
+  exact (orderExtensionArcEquiv Φ hΦ hΦs 0).symm.injective <|
+    (orderCharacter Φ hΦ hΦs a 0).hasSymbol_unique
+      (fun u ↦ (vacuumAction_vacuum_eq_zero_iff u).1) h h'
 
 /-- **Translation acts on symbols by the canonical derivation of the arc algebra.** -/
 theorem translation (h : HasVacuumSymbol Φ hΦ hΦs a n v G) :
@@ -183,13 +211,9 @@ theorem translation (h : HasVacuumSymbol Φ hΦ hΦs a n v G) :
 theorem sum {σ : Type*} (t : Finset σ) {v : σ → V} {G : σ → 𝒜}
     (h : ∀ i ∈ t, HasVacuumSymbol Φ hΦ hΦs a n (v i) (G i)) :
     HasVacuumSymbol Φ hΦ hΦs a n (∑ i ∈ t, v i) (∑ i ∈ t, G i) := by
-  classical
-  induction t using Finset.induction_on with
-  | empty => simpa using zero Φ hΦ hΦs a n
-  | insert i t hi ih =>
-    rw [Finset.sum_insert hi, Finset.sum_insert hi]
-    exact (h i (Finset.mem_insert_self i t)).add
-      (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj))
+  simp only [HasVacuumSymbol] at h ⊢
+  rw [map_sum]
+  exact .sum t h
 
 /-- **Creation operators act on symbols by multiplication.** For `m < 0` the mode `x tᵐ` multiplies
 the symbol by the jet coordinate `x⁽⁻¹⁻ᵐ⁾`. -/
@@ -197,14 +221,15 @@ theorem envelopingι_smul (h : HasVacuumSymbol Φ hΦ hΦs a n v G) (x : L) {m :
     HasVacuumSymbol Φ hΦ hΦs a (1 + n)
       (envelopingι c a (HahnSeries.single m (1 : K) ⊗ₜ[K] x) • v)
       (jetCoord K ⊤ (SymmetricAlgebra.ι K L x) (-1 - m).toNat * G) := by
-  obtain ⟨w, rfl, rfl⟩ := hasVacuumSymbol_iff.1 h
-  refine hasVacuumSymbol_iff.2 ⟨⟨_, mul_mem_pbwFiltration K E
-    (ι_mem_pbwFiltration_one K E (ofProd c (HahnSeries.single m (1 : K) ⊗ₜ[K] x, 0)))
-    w.property⟩, ?_, ?_⟩
-  · rw [map_mul, mul_smul, envelopingι_apply, CentralQuotient.ι_apply]
-  · rw [pbwSymbol_mul (u := ⟨_, ι_mem_pbwFiltration_one K E _⟩), pbwSymbol_ι, map_mul, map_mul,
-      SymmetricAlgebra.map_apply_ι, orderExtensionArcEquiv_ι_mkQ Φ hΦ hΦs (by simpa using hm)]
+  have hx : orderExtensionArcEquiv Φ hΦ hΦs 0 (SymmetricAlgebra.ι K _ ((B 0).toSubmodule.mkQ
+      (ofProd c (HahnSeries.single m (1 : K) ⊗ₜ[K] x, 0)))) =
+        jetCoord K ⊤ (SymmetricAlgebra.ι K L x) (-1 - m).toNat := by
+    rw [orderExtensionArcEquiv_ι_mkQ Φ hΦ hΦs (by simpa using hm)]
     simp
+  rw [HasVacuumSymbol] at h ⊢
+  rw [map_mul, ← hx, AlgEquiv.symm_apply_apply, envelopingι_apply, CentralQuotient.ι_apply,
+    ← vacuumAction_apply]
+  exact h.ι_apply _
 
 variable [CharZero K]
 
@@ -214,9 +239,9 @@ theorem centerToEnd {k : ℕ} {z : (vacuumFormalVertexAxioms Φ hΦ hΦs a).cent
     (hz : HasVacuumSymbol Φ hΦ hΦs a k z G) (h : HasVacuumSymbol Φ hΦ hΦs a n v G') :
     HasVacuumSymbol Φ hΦ hΦs a (n + k) ((vacuumFormalVertexAxioms Φ hΦ hΦs a).centerToEnd z v)
       (G' * G) := by
-  rw [HasVacuumSymbol, map_mul]
-  refine LieSubalgebra.HasSymbol.apply (fun u ↦ commute_vacuumAction_centerToEnd u z) h ?_
-  rwa [centerToEnd_vacuum]
+  rw [HasVacuumSymbol] at hz h ⊢
+  rw [map_mul]
+  exact h.apply (fun u ↦ commute_vacuumAction_centerToEnd u z) (by rwa [centerToEnd_vacuum])
 
 /-- **Symbols of central states are invariant**: they are functions on the arcs of `L*` which are
 invariant under the formal currents `L⟦u⟧`. -/
@@ -230,13 +255,12 @@ theorem mem_currentInvariants (h : HasVacuumSymbol Φ hΦ hΦs a n v G)
   have hι (v : V) : vacuumAction Φ hΦ hΦs a (UniversalEnvelopingAlgebra.ι K
       (ofProd c (HahnSeries.single (k : ℤ) (1 : K) ⊗ₜ[K] x, 0))) v =
         envelopingι c a (HahnSeries.single (k : ℤ) (1 : K) ⊗ₜ[K] x) • v := by
-    simp [envelopingι_apply, CentralQuotient.ι_apply]
+    rw [vacuumAction_apply, envelopingι_apply, CentralQuotient.ι_apply]
   -- the mode `x tᵏ` kills the vacuum and the central state `v`
   refine (orderCharacter Φ hΦ hΦs a 0).map_mkQ_lieModuleDerivation_pbwSymbol_eq_zero_of_commute
-    mem_of_vacuumAction_eq_zero (φ := 0) (fun _ ↦ Commute.zero_right _) ?_ w ?_
+    (fun u ↦ (vacuumAction_vacuum_eq_zero_iff u).1) (φ := 0) (fun _ ↦ Commute.zero_right _) ?_ w ?_
   · rw [hι, envelopingι_smul_vacuum hx, LinearMap.zero_apply]
-  · have hw' : vacuumAction Φ hΦ hΦs a w (CurrentAlgebra.vacuum Φ hΦ hΦs a) = v := hw
-    rw [hw', hι, LinearMap.zero_apply]
+  · rw [vacuumAction_apply, hw, hι, LinearMap.zero_apply]
     exact ((mem_center_vacuumFormalVertexAxioms_iff_forall_envelopingι_smul_eq_zero
       Φ hΦ hΦs a v).1 hv _ hx).symm
 
@@ -253,16 +277,24 @@ local notation "∂" => ArcAlgebra.differential K (SymmetricAlgebra K L)
 variable {σ : Type*} {d : σ → ℕ} {z : σ → (vacuumFormalVertexAxioms Φ hΦ hΦs a).center}
   {G : σ → ArcAlgebra K (SymmetricAlgebra K L)}
 
+/-- The symbols of a central state, as symbols of its action on the vacuum. -/
+private theorem hasSymbol_centerToEnd_vacuum_iff {n : ℕ}
+    {z : (vacuumFormalVertexAxioms Φ hΦ hΦs a).center} {G : 𝒜} :
+    (B 0).HasSymbol (vacuumAction Φ hΦ hΦs a) (vacuum Φ hΦ hΦs a) n
+        ((vacuumFormalVertexAxioms Φ hΦ hΦs a).centerToEnd z (vacuum Φ hΦ hΦs a))
+        ((orderExtensionArcEquiv Φ hΦ hΦs 0).symm G) ↔ HasVacuumSymbol Φ hΦ hΦs a n z G := by
+  rw [HasVacuumSymbol, centerToEnd_vacuum]
+
 /-- **Independence of central states.** Central states with algebraically independent symbols are
 algebraically independent in the center of the affine vertex algebra. -/
-theorem algebraicIndependent_center_of_hasVacuumSymbol
+theorem algebraicIndependent_of_hasVacuumSymbol
     (hz : ∀ i, HasVacuumSymbol Φ hΦ hΦs a (d i) (z i) (G i)) (hG : AlgebraicIndependent K G) :
     AlgebraicIndependent K z := by
   rw [algebraicIndependent_iff]
   intro p hp
   refine ((orderCharacter Φ hΦ hΦs a 0).aeval_apply_eq_zero_iff_of_algebraicIndependent
-    mem_of_vacuumAction_eq_zero commute_vacuumAction_centerToEnd (d := d)
-    (fun i ↦ (centerToEnd_vacuum (z i)).symm ▸ hz i)
+    (fun u ↦ (vacuumAction_vacuum_eq_zero_iff u).1) commute_vacuumAction_centerToEnd (d := d)
+    (fun i ↦ hasSymbol_centerToEnd_vacuum_iff.2 (hz i))
     (hG.map' (orderExtensionArcEquiv Φ hΦ hΦs 0).symm.injective
       (f := (orderExtensionArcEquiv Φ hΦ hΦs 0).symm.toAlgHom))).1 ?_
   rw [hp, map_zero, LinearMap.zero_apply]
@@ -270,7 +302,7 @@ theorem algebraicIndependent_center_of_hasVacuumSymbol
 /-- **Generation of the center.** If the symbols of a family of central states generate the
 functions on arcs invariant under the formal currents, then the states generate the center of the
 affine vertex algebra. -/
-theorem adjoin_center_eq_top_of_hasVacuumSymbol
+theorem adjoin_range_eq_top_of_hasVacuumSymbol
     (hz : ∀ i, HasVacuumSymbol Φ hΦ hΦs a (d i) (z i) (G i))
     (hG : ArcAlgebra.currentInvariants (SymmetricAlgebra.lieModuleDerivation K L L) ≤
       Algebra.adjoin K (Set.range G)) :
@@ -282,15 +314,16 @@ theorem adjoin_center_eq_top_of_hasVacuumSymbol
       (vacuumAction Φ hΦ hΦs a) (vacuum Φ hΦ hΦs a) n
         ((vacuumFormalVertexAxioms Φ hΦ hΦs a).centerToEnd y (vacuum Φ hΦ hΦs a)) s) :
       s ∈ Algebra.adjoin K (Set.range fun i ↦ (orderExtensionArcEquiv Φ hΦ hΦs 0).symm (G i)) := by
-    rw [centerToEnd_vacuum, ← (orderExtensionArcEquiv Φ hΦ hΦs 0).symm_apply_apply s] at hs
+    rw [← (orderExtensionArcEquiv Φ hΦ hΦs 0).symm_apply_apply s,
+      hasSymbol_centerToEnd_vacuum_iff] at hs
     have h := (Subalgebra.mem_map (f := (orderExtensionArcEquiv Φ hΦ hΦs 0).symm.toAlgHom)).2
-      ⟨_, hG (HasVacuumSymbol.mem_currentInvariants hs y.property), rfl⟩
+      ⟨_, hG (hs.mem_currentInvariants y.property), rfl⟩
     rw [AlgHom.map_adjoin, ← Set.range_comp] at h
     simpa [Function.comp_def] using h
   obtain ⟨p, hp⟩ := (orderCharacter Φ hΦ hΦs a 0).exists_apply_eq_aeval_apply_of_forall_mem_adjoin
-    (fun u hu ↦ smul_vacuum_eq_zero_iff.2 ((mk_mem_orderLeftIdeal_iff Φ hΦ hΦs a).2 hu))
-    commute_vacuumAction_centerToEnd (d := d) (fun i ↦ (centerToEnd_vacuum (z i)).symm ▸ hz i)
-    key y (hu.trans (centerToEnd_vacuum y).symm)
+    (fun u ↦ (vacuumAction_vacuum_eq_zero_iff u).2)
+    commute_vacuumAction_centerToEnd (d := d) (fun i ↦ hasSymbol_centerToEnd_vacuum_iff.2 (hz i))
+    key y (u := u) (by rw [vacuumAction_apply, hu, centerToEnd_vacuum])
   rw [centerToEnd_vacuum, centerToEnd_vacuum] at hp
   rw [Subtype.ext hp, Algebra.adjoin_range_eq_range_aeval]
   exact ⟨p, rfl⟩
@@ -317,7 +350,7 @@ theorem lift_centerDerivation_injective
     Function.Injective (DifferentialPolynomial.lift
       (vacuumFormalVertexAxioms Φ hΦ hΦs a).centerDerivation z) :=
   DifferentialPolynomial.lift_injective_iff.2 <|
-    algebraicIndependent_center_of_hasVacuumSymbol (d := fun p : σ × ℕ ↦ d p.1)
+    algebraicIndependent_of_hasVacuumSymbol (d := fun p : σ × ℕ ↦ d p.1)
       (fun p ↦ (hz p.1).iterate_centerDerivation p.2) hG
 
 /-- **Differential generators of the center.** Let `zᵢ` be central states with symbols `Gᵢ`. If the
@@ -330,7 +363,7 @@ theorem lift_centerDerivation_surjective
     Function.Surjective (DifferentialPolynomial.lift
       (vacuumFormalVertexAxioms Φ hΦ hΦs a).centerDerivation z) := by
   rw [← AlgHom.range_eq_top, DifferentialPolynomial.range_lift]
-  exact adjoin_center_eq_top_of_hasVacuumSymbol (d := fun p : σ × ℕ ↦ d p.1)
+  exact adjoin_range_eq_top_of_hasVacuumSymbol (d := fun p : σ × ℕ ↦ d p.1)
     (fun p ↦ (hz p.1).iterate_centerDerivation p.2) hG
 
 variable {P : σ → SymmetricAlgebra K L}
