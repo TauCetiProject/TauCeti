@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.EulerCharacteristic.MorseInequalities
 public import TauCeti.Algebra.Homology.ModuleCat.Finrank
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Singular
+public import TauCeti.AlgebraicTopology.Cellular.Lacunary
 public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 
 /-!
@@ -195,25 +196,14 @@ many cells both sides are zero. -/
 theorem bettiNumber_eq_natCard_cell_of_forall_odd_isEmpty
     (hodd : ∀ i, Odd i → IsEmpty (cell C i)) (n : ℕ) :
     bettiNumber k C n = Nat.card (cell C n) := by
-  let K := cellularChainComplex C (ModuleCat.of k k)
-  -- Every cellular differential vanishes, since its source or its target has odd degree.
-  have hd (i j : ℕ) : K.d i j = 0 := by
-    by_cases hij : j + 1 = i
-    · have hX (l : ℕ) (hl : Odd l) : Limits.IsZero (K.X l) := by
-        have := hodd l hl
-        rw [cellularChainComplex_X]
-        exact isZero_cellularChainGroup C l _
-      rcases Nat.even_or_odd j with hj | hj
-      · exact (hX i (hij ▸ hj.add_one)).eq_of_src _ _
-      · exact (hX j hj).eq_of_tgt _ _
-    · exact K.shape i j hij
-  have := K.isIso_homologyπ _ n rfl (hd _ n)
-  have := K.isIso_iCycles n _ rfl (hd n _)
+  -- Of two consecutive dimensions one is odd, so the lacunary principle applies in every degree.
+  have h (i : ℕ) : IsEmpty (cell C i) ∨ IsEmpty (cell C (i + 1)) :=
+    (Nat.even_or_odd i).symm.imp (hodd i) fun hi ↦ hodd _ hi.add_one
+  let e := cellularHomologyIsoSigma C (ModuleCat.of k k) n (h n) (by rintro m rfl; exact h m) ≪≫
+    (cellularChainGroupIso C _ n).symm
   rw [bettiNumber_def, finrank_singularHomology_eq_complexBasePair,
-    ← (cellularSingularHomologyIso C _ n).toLinearEquiv.finrank_eq,
-    ← (asIso (K.homologyπ n)).toLinearEquiv.finrank_eq,
-    (asIso (K.iCycles n)).toLinearEquiv.finrank_eq, finrank_cellularChainComplex_X, finrank_self,
-    mul_one]
+    ← (cellularSingularHomologyIso C _ n).toLinearEquiv.finrank_eq, e.toLinearEquiv.finrank_eq,
+    finrank_cellularChainGroup, finrank_self, mul_one]
 
 end Absolute
 

@@ -160,11 +160,8 @@ theorem exists_lerayHirsch_torusBorel_bijective_of_surjective
         (∀ d ≤ m, LinearIndependent k (b d) ∧ ⊤ ≤ Submodule.span k (Set.range (b d))) →
         Function.Bijective (TopCat.lerayHirsch
           (projHom (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n)) M) m e) := by
-  refine ⟨fun d i ↦ Function.surjInv (hsurj d) (b d i),
-    fun d i ↦ Function.surjInv_eq (hsurj d) (b d i),
-    fun m hM hb ↦ lerayHirsch_torusBorel_bijective m hM _ x₀ (fun d hd ↦ ?_) m le_rfl⟩
-  simp only [Function.surjInv_eq (hsurj d)]
-  exact hb d hd
+  simp only [torusBorelFiberInclusion_eq_fiberInclusion] at hsurj ⊢
+  exact exists_lerayHirsch_bijective_of_surjective b _ hsurj
 
 /-- **Leray–Hirsch classes restrict to the previous stage.** Let `e d : ι' d → Hᵈ(ETₙ₊₁ ×_T M; k)`
 be classes restricting, along the fibre inclusion `v ↦ [x₀, v]` of `ETₙ₊₁ ×_T M` at the image of

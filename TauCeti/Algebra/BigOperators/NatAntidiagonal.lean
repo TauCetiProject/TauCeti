@@ -328,10 +328,8 @@ theorem sum_sum_antidiagonal_le_sum [AddCommMonoid M] [PartialOrder M] [Canonica
     (hf : ∀ x ∉ T, f x = 0) :
     ∑ m ∈ s, ∑ x ∈ antidiagonal m, f x ≤ ∑ x ∈ T, f x := by
   rw [← sum_biUnion fun _ _ _ _ h ↦ disjoint_left.2 fun x hx hy ↦
-    h ((mem_antidiagonal.1 hx).symm.trans (mem_antidiagonal.1 hy)),
-    ← sum_filter_add_sum_filter_not _ (· ∈ T), sum_eq_zero fun x hx ↦ hf x (mem_filter.1 hx).2,
-    add_zero]
-  exact sum_le_sum_of_subset fun x hx ↦ (mem_filter.1 hx).2
+    h ((mem_antidiagonal.1 hx).symm.trans (mem_antidiagonal.1 hy))]
+  exact sum_le_sum_of_ne_zero fun x _ hx ↦ not_imp_comm.1 (hf x) hx
 
 /-- **A sum over a finite set is bounded by the sum over the antidiagonals it meets.** If every
 `(i, j)` in `T` has `i + j ∈ s`, the sum of `f` over `T` is at most its sum over the antidiagonals

@@ -11,8 +11,8 @@ public import TauCeti.AlgebraicTopology.Singular.Kunneth.Basic
 /-!
 # The Betti numbers of a product
 
-Over a field `k`, if the homology of `X` and of `Y` is finite-dimensional in every degree, then so
-is that of `X × Y`, and
+Over a nontrivial commutative ring `k`, such as a field or `ℤ`, if the homology of `X` and of `Y` is
+free of finite rank in every degree, then so is that of `X × Y`, and
 
 `b_n(X × Y) = ∑_{p + q = n} b_p(X) b_q(Y)`.
 
@@ -21,7 +21,7 @@ instead of `k ⊗ k`.
 
 ## Main results
 
-* `TauCeti.finite_singularHomology_prod`: the homology of a product is finite-dimensional.
+* `TauCeti.finite_singularHomology_prod`: the homology of a product is finitely generated.
 * `TauCeti.bettiNumber_prod`: the Betti numbers of a product.
 
 ## References
@@ -40,7 +40,7 @@ open AlgebraicTopology CategoryTheory MonoidalCategory
 
 namespace TauCeti
 
-variable (k : Type w) [Field k] (X Y : Type w) [TopologicalSpace X] [TopologicalSpace Y]
+variable (k : Type w) [CommRing k] (X Y : Type w) [TopologicalSpace X] [TopologicalSpace Y]
 
 /-- The homology of the product with coefficients in `k ⊗ k` and in `k`. -/
 private def singularHomologyProdLinearEquiv (n : ℕ) :
@@ -53,21 +53,26 @@ private def singularHomologyProdLinearEquiv (n : ℕ) :
   (((singularHomologyFunctor (ModuleCat.{w} k) n).mapIso
     (λ_ (ModuleCat.of k k))).app (TopCat.of X ⊗ TopCat.of Y)).toLinearEquiv
 
-variable [∀ p, Module.Finite k (((singularHomologyFunctor (ModuleCat.{w} k) p).obj
+variable [∀ p, Module.Free k (((singularHomologyFunctor (ModuleCat.{w} k) p).obj
+    (ModuleCat.of k k)).obj (TopCat.of X))]
+  [∀ q, Module.Free k (((singularHomologyFunctor (ModuleCat.{w} k) q).obj
+    (ModuleCat.of k k)).obj (TopCat.of Y))]
+  [∀ p, Module.Finite k (((singularHomologyFunctor (ModuleCat.{w} k) p).obj
     (ModuleCat.of k k)).obj (TopCat.of X))]
   [∀ q, Module.Finite k (((singularHomologyFunctor (ModuleCat.{w} k) q).obj
     (ModuleCat.of k k)).obj (TopCat.of Y))]
 
-/-- Over a field, the homology of a product of two spaces with finite-dimensional homology is
-finite-dimensional. -/
+/-- The homology of a product of two spaces with free homology of finite rank is finitely generated.
+It is also free, by `TopCat.free_singularHomology_tensor_unit`. -/
 theorem finite_singularHomology_prod (n : ℕ) :
     Module.Finite k (((singularHomologyFunctor (ModuleCat.{w} k) n).obj (ModuleCat.of k k)).obj
       (TopCat.of (X × Y))) :=
   Module.Finite.equiv (singularHomologyProdLinearEquiv k X Y n)
 
-/-- **The Betti numbers of a product.** Over a field, if `X` and `Y` have finite-dimensional
-homology, then `b_n(X × Y) = ∑_{p + q = n} b_p(X) b_q(Y)`. -/
-theorem bettiNumber_prod (n : ℕ) :
+/-- **The Betti numbers of a product.** Over a nontrivial commutative ring, if `X` and `Y` have free
+homology of finite rank, for instance finite-dimensional homology over a field, then
+`b_n(X × Y) = ∑_{p + q = n} b_p(X) b_q(Y)`. -/
+theorem bettiNumber_prod [Nontrivial k] (n : ℕ) :
     bettiNumber k (X × Y) n =
       ∑ x ∈ Finset.antidiagonal n, bettiNumber k X x.1 * bettiNumber k Y x.2 := by
   simp only [bettiNumber_def]

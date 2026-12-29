@@ -35,7 +35,9 @@ when the total space of `P` is path connected, the hypothesis on the classes nee
 along a single fibre inclusion only
 (`TauCeti.AssociatedBundle.lerayHirsch_bijective_of_fiberInclusion`). This is the form in which
 the theorem applies to Borel constructions `EG ×_G F`, whose principal total spaces are highly
-connected.
+connected. If moreover restriction along that fibre inclusion is surjective on cohomology, every
+basis of `H^*(F; k)` lifts to such classes
+(`TauCeti.AssociatedBundle.exists_lerayHirsch_bijective_of_surjective`).
 
 ## Main results
 
@@ -46,6 +48,9 @@ connected.
 * `TauCeti.AssociatedBundle.lerayHirsch_bijective_of_fiberInclusion`: the same, with the basis
   hypothesis along one fibre inclusion, when the total space of the principal bundle is path
   connected.
+* `TauCeti.AssociatedBundle.exists_lerayHirsch_bijective_of_surjective`: if every class of the
+  fibre extends, every basis of the cohomology of `F` has lifts for which the Leray–Hirsch map is
+  bijective.
 
 ## References
 
@@ -152,5 +157,34 @@ theorem lerayHirsch_bijective_of_fiberInclusion [CompactSpace B]
   lerayHirsch_bijective_of_forall_fiberInclusion n hF e fun p d hd ↦ by
     rw [singularCohomologyMap_fiberInclusion_eq_of_joined (PathConnectedSpace.joined p p₀)]
     exact he d hd
+
+/-- **The Leray–Hirsch theorem when every class of the fibre extends.** Let `P` be a principal
+`G`-bundle over a compact base whose total space is path connected, and `F` a space with a
+continuous action of `G` whose homology `H_d(F; k)` is projective. Suppose that restriction along
+the fibre inclusion `v ↦ [p₀, v]` of one frame `p₀` is surjective on cohomology. Then every family
+of classes `b d : ι d → Hᵈ(F; k)` has lifts `e d` to classes of `P ×_G F` for which the
+Leray–Hirsch map `(a_{d,i}) ↦ ∑ π^* a_{d,i} ⌣ e_{d,i}` is bijective in every degree `m` such that,
+for `d ≤ m`, the homology `H_d(F; k)` is finitely generated and `b d` is a basis of `Hᵈ(F; k)`. -/
+theorem exists_lerayHirsch_bijective_of_surjective [CompactSpace B]
+    [PathConnectedSpace (TotalSpace G P)]
+    (b : ∀ d, ι d → (TopCat.of F).singularCohomology (𝟙_ (ModuleCat.{w} k)) k
+      (𝟙_ (ModuleCat.{w} k)) d)
+    (p₀ : TotalSpace G P)
+    (hsurj : ∀ d, Function.Surjective (TopCat.singularCohomologyMap
+      (R := 𝟙_ (ModuleCat.{w} k)) (k := k) (M := 𝟙_ (ModuleCat.{w} k))
+      (TopCat.ofHom (fiberInclusion G F p₀)) d)) :
+    ∃ e : ∀ d, ι d → (TopCat.of (TotalSpace F (AssociatedBundle G P F))).singularCohomology
+        (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) d,
+      (∀ d i, TopCat.singularCohomologyMap (TopCat.ofHom (fiberInclusion G F p₀)) d
+        (e d i) = b d i) ∧
+      ∀ m, (∀ d ≤ m, Module.Finite k (((AlgebraicTopology.singularHomologyFunctor
+          (ModuleCat.{w} k) d).obj (𝟙_ (ModuleCat.{w} k))).obj (TopCat.of F))) →
+        (∀ d ≤ m, LinearIndependent k (b d) ∧ ⊤ ≤ Submodule.span k (Set.range (b d))) →
+        Function.Bijective (TopCat.lerayHirsch (projHom G P F) m e) := by
+  refine ⟨fun d i ↦ Function.surjInv (hsurj d) (b d i),
+    fun d i ↦ Function.surjInv_eq (hsurj d) (b d i),
+    fun m hF hb ↦ lerayHirsch_bijective_of_fiberInclusion m hF _ p₀ (fun d hd ↦ ?_) m le_rfl⟩
+  simp only [Function.surjInv_eq (hsurj d)]
+  exact hb d hd
 
 end TauCeti.AssociatedBundle
