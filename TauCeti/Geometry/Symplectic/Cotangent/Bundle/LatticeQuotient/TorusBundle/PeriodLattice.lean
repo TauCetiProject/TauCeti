@@ -7,12 +7,13 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.TorusBundle.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lattice
+public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 import TauCeti.Geometry.Manifold.FiberBundle.Basic
 import TauCeti.Geometry.Manifold.Flow.Diffeomorph
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
 import TauCeti.Geometry.Symplectic.Cotangent.Bundle.VerticalFlow
+import TauCeti.Geometry.Symplectic.Hamiltonian.CanonicalTransformation
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
@@ -50,9 +51,10 @@ for the smooth field identifies every solution with the projected line. If `g` h
 at `x`, Lean sets `dg_x = 0`. Pulling back through the quotient map shows that the Hamiltonian
 field vanishes throughout the fibre in this case.
 
-The unconditional chain rule for local diffeomorphisms identifies the Hamiltonian fields under
-a symplectomorphism over `B`. Pulling a solution back by its inverse reduces uniqueness to the
-same calculation on `T*B/Λ`, without any fibration hypothesis on the target projection.
+A `C^n` symplectomorphism over `B` with `n ≠ 0` identifies the Hamiltonian fields
+(`TauCeti.SmoothTwoForm.IsSymplectomorphism.mfderiv_hamiltonianVectorField_comp`). Pulling a
+solution back by its inverse reduces uniqueness to the same calculation on `T*B/Λ`, without any
+fibration hypothesis on the target projection.
 
 For a boundaryless base model, a covector `β` at `b` acts on the fibre by `[b, p] ↦ [b, p - β]`
 (`TauCeti.CotangentBundle.TorusBundle.coe_fiberAction_mk`), which fixes a point exactly when
@@ -65,7 +67,7 @@ For a boundaryless base model, a covector `β` at `b` acts on the fibre by `[b, 
   `[x, p - t dg_x]` for any `g`, with `dg_x = 0` at points of nondifferentiability.
 * `TauCeti.CotangentBundle.TorusBundle.flowOf_hamiltonianVectorField_comp_proj_eq_iff`: this flow
   fixes a class over `x` at time `t` exactly when `t dg_x ∈ Λ x`. The same criterion holds after
-  any symplectomorphism over the base
+  any positive-order symplectomorphism over the base
   (`TauCeti.CotangentBundle.TorusBundle.flowOf_hamiltonianVectorField_comp_apply_eq_iff`).
 * `TauCeti.CotangentBundle.TorusBundle.coe_fiberAction_mk`: a covector `β` at `b` acts on the
   fibre over `b` by `[b, p] ↦ [b, p - β]`.
@@ -275,16 +277,17 @@ end Projection
 
 variable [Finite ι]
 
-/-- A symplectomorphism over the base transports the fixed-point criterion. No fibration data
-on `ρ` or boundary assumptions on either model are needed. Where `g` has no derivative, the
-pullback field vanishes along the fibre, in agreement with `dg_b = 0`. -/
+/-- A `C^n` symplectomorphism over the base with `n ≠ 0` transports the fixed-point criterion.
+No fibration data on `ρ` or boundary assumptions on either model are needed. Where `g` has no
+derivative, the pullback field vanishes along the fibre, in agreement with `dg_b = 0`. -/
 theorem flowOf_hamiltonianVectorField_comp_apply_eq_iff
     {F H' M : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
     {J : ModelWithCorners ℝ F H'} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold J ∞ M]
     [T2Space M] {σ : SmoothTwoForm J M} {ρ : M → B}
-    {Ψ : TorusBundle Λ hc.isSmoothLatticeFamily ≃ₘ⟮I.prod 𝓘(ℝ, E →L[ℝ] ℝ), J⟯ M}
+    {n : ℕ∞ω} {Ψ : TorusBundle Λ hc.isSmoothLatticeFamily ≃ₘ^n⟮I.prod 𝓘(ℝ, E →L[ℝ] ℝ), J⟯ M}
+    (hn : n ≠ 0)
     (hΨρ : ∀ y, ρ (Ψ y) = proj hc.isSmoothLatticeFamily y)
-    (hΨσ : SmoothForm.mpullback Ψ Ψ.contMDiff σ = symplecticForm hc.isSmoothLatticeFamily hc)
+    (hΨσ : (symplecticForm hc.isSmoothLatticeFamily hc).IsSymplectomorphism σ Ψ)
     {b : B} (g : B → ℝ)
     {y : TorusBundle Λ hc.isSmoothLatticeFamily}
     (hy : proj hc.isSmoothLatticeFamily y = b) (t : ℝ) :
@@ -295,31 +298,18 @@ theorem flowOf_hamiltonianVectorField_comp_apply_eq_iff
     have hs : Function.LeftInverse ρ s := fun b ↦ (hΨρ _).trans (proj_mk _ _)
     exact T2Space.of_injective_continuous hs.injective <|
       Ψ.continuous.comp ((continuous_mk _).comp (Trivialization.continuous_zeroSection ℝ))
-  have : FiniteDimensional ℝ F :=
-    ((Ψ.symm.isLocalDiffeomorph (Ψ y)).finiteDimensional_iff (by simp)).2 inferInstance
   let hΛ := hc.isSmoothLatticeFamily
-  have hω := (isSymplectic_symplecticForm hΛ hc).isNondegenerate
-  have hσ : σ.IsNondegenerate := (Ψ.isLocalDiffeomorph.isNondegenerate_mpullback_iff
-    Ψ.surjective).1 (by rw [hΨσ]; exact hω)
-  have hcomp : g ∘ proj hΛ = (g ∘ ρ) ∘ Ψ := funext fun x ↦ congrArg g (hΨρ x).symm
-  -- The local diffeomorphism chain rule also covers nondifferentiable Hamiltonians.
-  have hXY (x : TorusBundle Λ hΛ) :
-      mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) J Ψ x
-        ((symplecticForm hΛ hc).hamiltonianVectorField (g ∘ proj hΛ) x) =
-      σ.hamiltonianVectorField (g ∘ ρ) (Ψ x) := by
-    refine hω.map_hamiltonianVectorField_of_eval₂ hσ
-      ((Ψ.isLocalDiffeomorph.isInvertible_mfderiv (by simp) x).surjective _)
-      (fun u v ↦ by rw [← hΨσ, SmoothForm.eval₂_mpullback Ψ Ψ.contMDiff]) ?_
-    intro u
-    rw [hcomp, (Ψ.isLocalDiffeomorph x).mvfderiv_comp (by simp), ContinuousLinearMap.comp_apply]
+  have hcomp : (g ∘ ρ) ∘ Ψ = g ∘ proj hΛ := funext fun x ↦ congrArg g (hΨρ x)
+  have hXY := hΨσ.mfderiv_hamiltonianVectorField_comp hn (g ∘ ρ)
+  rw [hcomp] at hXY
   obtain ⟨z, rfl⟩ := mk_surjective hΛ y
   obtain ⟨ht, he⟩ := flowOf_hamiltonianVectorField_comp_proj_mk hc g z t
-  have ht' := (Ψ.mem_flowDomain_apply_iff (by simp) hXY).2 ht
+  have ht' := (Ψ.mem_flowDomain_apply_iff hn hXY).2 ht
   obtain ⟨γ, a, c, hγ, hy₀, h0, htc, heγ⟩ :=
     exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp ht')
   -- Pull the selected solution back to the torus bundle, where uniqueness is known.
-  have hδ := hγ.map_of_mfderiv_eq (fun _ _ ↦ Ψ.symm.mdifferentiable (by simp) _)
-    (fun _ _ ↦ Ψ.mfderiv_symm_apply_eq_of_mfderiv_apply_eq (by simp) hXY _)
+  have hδ := hγ.map_of_mfderiv_eq (fun _ _ ↦ Ψ.symm.mdifferentiable hn _)
+    (fun _ _ ↦ Ψ.mfderiv_symm_apply_eq_of_mfderiv_apply_eq hn hXY _)
   have hδ₀ : (Ψ.symm ∘ γ) 0 = mk hΛ z :=
     (congrArg Ψ.symm hy₀).trans (Ψ.symm_apply_apply _)
   have hδt := eq_mk_of_isMIntegralCurveOn_comp_proj hc hδ isPreconnected_Ioo h0 hδ₀ htc
@@ -348,8 +338,9 @@ theorem exists_diffeomorph_iff_eq :
   refine ⟨fun ⟨Ψ, hΨπ, hΨσ⟩ ↦ funext fun b ↦ AddSubgroup.ext fun β ↦ ?_, ?_⟩
   · obtain ⟨g, -, hg⟩ := exists_contMDiffMap_mvfderiv_eq (I := I) b (0 : ℝ) β
     have hp : proj hΛ (mk hΛ ⟨b, 0⟩) = b := proj_mk hΛ _
-    have hfix := (flowOf_hamiltonianVectorField_comp_apply_eq_iff hc hΨπ hΨσ g hp 1).symm.trans
-      (flowOf_hamiltonianVectorField_comp_proj_eq_iff hc' g ((hΨπ _).trans hp) 1)
+    have hfix := (flowOf_hamiltonianVectorField_comp_apply_eq_iff hc (by simp) hΨπ
+      (SmoothTwoForm.isSymplectomorphism_iff_mpullback_eq.2 hΨσ) g hp 1).symm.trans
+        (flowOf_hamiltonianVectorField_comp_proj_eq_iff hc' g ((hΨπ _).trans hp) 1)
     rw [one_smul, hg] at hfix
     exact hfix
   rintro rfl

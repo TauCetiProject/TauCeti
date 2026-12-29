@@ -109,7 +109,7 @@ theorem eq_periodLatticeFamily_of_torusBundle
       (TorusBundle.mk hc.isSmoothLatticeFamily ⟨b, 0⟩) = b := TorusBundle.proj_mk _ _
   refine Iff.trans ?_ (h.mem_periodLattice_iff_flowOf_eq hσc b hg ⟨_, (hΨπ _).trans hp⟩).symm
   have hfix := (TorusBundle.flowOf_hamiltonianVectorField_comp_apply_eq_iff
-    hc hΨπ hΨσ g hp 1).symm
+    hc (by simp) hΨπ (SmoothTwoForm.isSymplectomorphism_iff_mpullback_eq.2 hΨσ) g hp 1).symm
   rw [one_smul, hg] at hfix
   exact hfix
 

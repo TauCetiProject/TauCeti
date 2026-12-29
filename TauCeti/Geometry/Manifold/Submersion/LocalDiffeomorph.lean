@@ -9,10 +9,12 @@ public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.Submersion
 public import Mathlib.Topology.OpenPartialHomeomorph.Composition
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+public import TauCeti.Topology.Sets.OpenCover
 import all Mathlib.Geometry.Manifold.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.Boundary.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.Submersion.Basic
+import TauCeti.Topology.Maps.LocalSections
 
 /-!
 # Composing submersions with local diffeomorphisms
@@ -46,9 +48,12 @@ lift of the map to the covering manifold.
   subset preserves the complement.
 * `IsLocalDiffeomorph.isSubmersionOfComplement_comp_iff`: precomposing with a surjective local
   diffeomorphism neither creates nor destroys being a submersion with complement `F`.
-* `Manifold.IsSubmersion.isOpenMap_of_ne_zero`: for positive regularity the normal-form charts
-  are local diffeomorphisms preserving interior points, so submersions with boundaryless source
-  are open even when the model has boundary.
+* `Manifold.IsSubmersionAt.exists_contMDiffOn_section_of_isInteriorPoint`: the source chart
+  of a positive-order submersion is a local diffeomorphism preserving interior points, so there
+  is a local section through each interior point even when the model has boundary.
+* `Manifold.IsSubmersion.isOpenMap_of_ne_zero`,
+  `Manifold.IsSubmersion.exists_isOpenCover_contMDiffOn_section_of_ne_zero`: a positive-order
+  submersion with boundaryless source is open and, if surjective, has sections on an open cover.
 * `Manifold.IsSubmersion.isLocalDiffeomorph_iff_finrank_eq`: a submersion with boundaryless
   source is a local diffeomorphism exactly when source and target have the same dimension.
 * `IsLocalDiffeomorphAt.isSubmersionAtOfComplement_comp_iff`: precomposing with a local
@@ -275,40 +280,63 @@ theorem restrictPreimage (hf : IsSubmersionOfComplement F I J n f) (V : Opens N)
 
 end Manifold.IsSubmersionOfComplement
 
-namespace Manifold.IsSubmersion
+namespace Manifold
 
 open scoped Manifold ContDiff
 
-open Filter Set Topology in
-/-- A positive-order submersion out of a boundaryless manifold is open. Its source chart
-takes each point to the interior of the model range, where the normal-form projection is
-open. For a boundaryless model, `Manifold.IsSubmersion.isOpenMap` also covers order zero. -/
-theorem isOpenMap_of_ne_zero
-    {𝕜 E F H G M N : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-    [TopologicalSpace H] [TopologicalSpace G]
-    {I : ModelWithCorners 𝕜 E H} {J : ModelWithCorners 𝕜 F G}
-    [TopologicalSpace M] [ChartedSpace H M] [BoundarylessManifold I M]
-    [TopologicalSpace N] [ChartedSpace G N] {n : ℕ∞ω} {f : M → N}
-    (h : IsSubmersion I J n f) (hn : n ≠ 0) : IsOpenMap f := by
-  refine isOpenMap_iff_nhds_le.2 fun x ↦ ?_
-  let a := (h.isSubmersionAt x).isSubmersionAtOfComplement_complement
-  have hx := a.mem_domChart_source
-  have hI := (TauCeti.ModelWithCorners.isInteriorPoint_iff_mem_interior_range hn
-    a.domChart_mem_maximalAtlas hx).1 BoundarylessManifold.isInteriorPoint
-  have hJ := a.codChart.extend_source_mem_nhds (I := J) a.mem_codChart_source
-  refine (map_le_map_iff_of_injOn hJ (h.contMDiff.continuous.continuousAt hJ)
-    (a.codChart.extend J).injOn).1 ?_
-  have heq : a.codChart.extend J ∘ f =ᶠ[𝓝 x] a.projection ∘ a.domChart.extend I :=
-    (a.domChart.open_source.eventually_mem hx).mono fun _ hy ↦ a.codChart_extend_apply hy
-  have hp : IsOpenMap a.projection := by
-    rw [show ⇑a.projection = Prod.fst ∘ a.equiv from funext a.projection_apply]
-    exact isOpenMap_fst.comp a.equiv.isOpenMap
-  rw [map_map, map_congr heq, ← map_map,
-    a.domChart.map_extend_nhds_of_mem_interior_range hx hI]
-  refine (a.codChart.continuousAt_extend a.mem_codChart_source).tendsto.trans ?_
-  rw [a.codChart_extend_apply hx]
-  exact isOpenMap_iff_nhds_le.1 hp _
+section LocalSections
+
+open Filter Set TopologicalSpace Topology
+
+variable {𝕜 E F H G M N : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [TopologicalSpace H] [TopologicalSpace G]
+  {I : ModelWithCorners 𝕜 E H} {J : ModelWithCorners 𝕜 F G}
+  [TopologicalSpace M] [ChartedSpace H M] [TopologicalSpace N] [ChartedSpace G N]
+  {n : ℕ∞ω} {f : M → N}
+
+/-- A `C^n` submersion at an interior point `x` admits a local `C^n` section through `x` when
+`n ≠ 0`. Its normal-form chart is a local diffeomorphism preserving interior points. -/
+theorem IsSubmersionAt.exists_contMDiffOn_section_of_isInteriorPoint {x : M}
+    (h : IsSubmersionAt I J n f x) (hn : n ≠ 0) (hx : I.IsInteriorPoint x) :
+    ∃ U : Set N, IsOpen U ∧ f x ∈ U ∧ ∃ s : N → M, s (f x) = x ∧ ContMDiffOn J I n s U ∧
+      ∀ y ∈ U, f (s y) = y := by
+  let a := h.isSubmersionAtOfComplement_complement
+  exact a.exists_contMDiffOn_section
+    ((TauCeti.ModelWithCorners.isInteriorPoint_iff_mem_interior_range hn
+      a.domChart_mem_maximalAtlas a.mem_domChart_source).1 hx)
+
+variable [BoundarylessManifold I M]
+
+/-- A positive-order submersion out of a boundaryless manifold is open, since it has local
+sections through every point. For a boundaryless model, `Manifold.IsSubmersion.isOpenMap`
+also covers order zero. -/
+theorem IsSubmersion.isOpenMap_of_ne_zero (h : IsSubmersion I J n f) (hn : n ≠ 0) :
+    IsOpenMap f := by
+  refine .of_local_sections fun x ↦ ?_
+  obtain ⟨U, hU, hxU, s, hsx, hs, hfs⟩ :=
+    (h.isSubmersionAt x).exists_contMDiffOn_section_of_isInteriorPoint hn
+      BoundarylessManifold.isInteriorPoint
+  exact ⟨s, hs.continuousOn.continuousAt (hU.mem_nhds hxU), hsx,
+    eventually_of_mem (hU.mem_nhds hxU) hfs⟩
+
+/-- A surjective `C^n` submersion with `n ≠ 0` and boundaryless source has local `C^n` sections
+over an open cover of the target. For a boundaryless model,
+`Manifold.IsSubmersion.exists_isOpenCover_contMDiffOn_section` also covers order zero. -/
+theorem IsSubmersion.exists_isOpenCover_contMDiffOn_section_of_ne_zero
+    (h : IsSubmersion I J n f) (hn : n ≠ 0) (hsurj : Function.Surjective f) :
+    ∃ (U : N → Opens N) (s : N → N → M), IsOpenCover U ∧
+      (∀ i, ContMDiffOn J I n (s i) (U i)) ∧ ∀ i, ∀ y ∈ U i, f (s i y) = y := by
+  choose U hU hxU s _ hs hfs using fun x ↦
+    (h.isSubmersionAt x).exists_contMDiffOn_section_of_isInteriorPoint hn
+      BoundarylessManifold.isInteriorPoint
+  choose g hg using hsurj
+  exact ⟨fun y ↦ ⟨U (g y), hU _⟩, s ∘ g, IsOpenCover.of_forall_exists_mem
+    fun y ↦ ⟨y, mem_of_eq_of_mem (hg y).symm (hxU (g y))⟩, fun _ ↦ hs _, fun _ ↦ hfs _⟩
+
+end LocalSections
+
+namespace IsSubmersion
 
 open Module
 
@@ -344,4 +372,6 @@ theorem isLocalDiffeomorph_iff_finrank_eq [Nonempty M] (h : IsSubmersion I J n f
   exact ((hf x).mfderivToContinuousLinearEquiv
     (zero_lt_one.trans_le hn).ne').toLinearEquiv.finrank_eq
 
-end Manifold.IsSubmersion
+end IsSubmersion
+
+end Manifold

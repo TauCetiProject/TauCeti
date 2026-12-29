@@ -40,8 +40,9 @@ surjective, it has a continuous right inverse since the projection `u ↦ (L u).
 (`Manifold.IsSubmersionAt.hasRightInverse_mfderiv`; Mathlib lists this as a TODO), and its kernel
 is the preimage under `dφ` of the fixed subspace `L⁻¹ (0 × F)` of the model space.
 
-When the model of the source has no boundary, a submersion at `x` has a `C^n` local section through
-`x` over an open neighbourhood of `f x`, read off from the normal-form charts
+If the normal-form chart of a submersion at `x` sends `x` into the interior of the model range,
+there is a `C^n` local section through `x` over an open neighbourhood of `f x`. In particular,
+this holds whenever the model of the source has no boundary
 (`Manifold.IsSubmersionAt.exists_contMDiffOn_section`). These sections can be chosen through every
 point `y` near `x` at once, jointly smooth in `y`
 (`Manifold.IsSubmersionAt.exists_contMDiffOn_uncurry_section`). Consequently smoothness descends
@@ -538,14 +539,17 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {N : Type*} [TopologicalSpace N] [ChartedSpace G N]
   {n : ℕ∞ω} {f : M → N} {x : M}
 
-/-- **Smooth families of local sections of a submersion.** If `f` is a `C^n` submersion at `x` and
-the model of `M` has no boundary, there is a family of maps `s y : N → M`, jointly `C^n` in `(y, w)`
-on an open neighbourhood `W` of `(x, f x)`, such that `f (s y w) = w` on `W` and `s y (f y) = y`
-for `y` near `x`. So each `s y` is a local section of `f` through `y`, depending smoothly on `y`.
+/-- **Smooth families of local sections of a submersion.** Suppose the source chart of a `C^n`
+submersion at `x` sends `x` into the interior of the model range. There is a family of maps
+`s y : N → M`, jointly `C^n` in `(y, w)` on an open neighbourhood `W` of `(x, f x)`, such that
+`f (s y w) = w` on `W` and `s y (f y) = y` for `y` near `x`. So each `s y` is a local section
+of `f` through `y`, depending smoothly on `y`.
 In the normal-form charts `φ` and `ψ` it is `s y w = φ⁻¹ (L⁻¹ (ψ w, c y))`, where `c y` is the
 second component of `L (φ y)`. -/
-theorem IsSubmersionAtOfComplement.exists_contMDiffOn_uncurry_section [I.Boundaryless]
-    (h : IsSubmersionAtOfComplement F I J n f x) :
+theorem IsSubmersionAtOfComplement.exists_contMDiffOn_uncurry_section
+    (h : IsSubmersionAtOfComplement F I J n f x)
+    (hx : I (h.domChart x) ∈ interior (range I) := by
+      simp only [ModelWithCorners.range_eq_univ, interior_univ, Set.mem_univ]) :
     ∃ W : Set (M × N), IsOpen W ∧ (x, f x) ∈ W ∧ ∃ s : M → N → M,
       ContMDiffOn (I.prod J) I n (uncurry s) W ∧ (∀ p ∈ W, f (s p.1 p.2) = p.2) ∧
       ∀ᶠ y in 𝓝 x, s y (f y) = y := by
@@ -565,14 +569,17 @@ theorem IsSubmersionAtOfComplement.exists_contMDiffOn_uncurry_section [I.Boundar
   have hgy {y : M} (hy : y ∈ h.domChart.source) : g (y, f y) = e y := by
     simp only [hg_def, c, h.codChart_extend_apply hy, projection_apply, Prod.mk.eta,
       ContinuousLinearEquiv.symm_apply_apply, e]
-  refine ⟨S ∩ g ⁻¹' e.target, hg.continuousOn.isOpen_inter_preimage
-      (h.domChart.open_source.prod h.codChart.open_source) h.domChart.isOpen_extend_target,
+  refine ⟨S ∩ g ⁻¹' interior e.target, hg.continuousOn.isOpen_inter_preimage
+      (h.domChart.open_source.prod h.codChart.open_source) isOpen_interior,
     ⟨⟨h.mem_domChart_source, h.mem_codChart_source⟩, ?_⟩, fun y w ↦ e.symm (g (y, w)), ?_, ?_, ?_⟩
   · rw [mem_preimage, hgy h.mem_domChart_source]
-    exact e.map_source (by rw [OpenPartialHomeomorph.extend_source]; exact h.mem_domChart_source)
+    exact h.domChart.mem_interior_extend_target (h.domChart.map_source h.mem_domChart_source) hx
   · exact (contMDiffOn_extend_symm h.domChart_mem_maximalAtlas).comp (hg.mono inter_subset_left)
-      fun p hp ↦ by rw [← OpenPartialHomeomorph.extend_target']; exact hp.2
-  · rintro p ⟨hp, hpt⟩
+      fun p hp ↦ by
+        rw [← OpenPartialHomeomorph.extend_target']
+        exact (show g p ∈ e.target from interior_subset hp.2)
+  · rintro p ⟨hp, hpi⟩
+    have hpt : g p ∈ e.target := interior_subset hpi
     have hsp : e.symm (g p) ∈ h.domChart.source := by
       rw [← h.domChart.extend_source (I := I)]
       exact e.map_target hpt
@@ -585,16 +592,18 @@ theorem IsSubmersionAtOfComplement.exists_contMDiffOn_uncurry_section [I.Boundar
     rw [hgy hy]
     exact e.left_inv (by rw [OpenPartialHomeomorph.extend_source]; exact hy)
 
-/-- **Local sections of a submersion.** If `f` is a `C^n` submersion at `x` and the model of `M`
-has no boundary, then over an open neighbourhood `U` of `f x` there is a `C^n` section of `f`
-through `x`: a map `s` with `s (f x) = x`, `f (s y) = y` for `y ∈ U`, and `C^n` on `U`. It is the
+/-- **Local sections of a submersion.** Suppose the source chart of a `C^n` submersion at `x`
+sends `x` into the interior of the model range. Then over an open neighbourhood `U` of `f x`
+there is a `C^n` section `s` with `s (f x) = x` and `f (s y) = y` for `y ∈ U`. It is the
 member through `x` of the family of
 `Manifold.IsSubmersionAtOfComplement.exists_contMDiffOn_uncurry_section`. -/
-theorem IsSubmersionAtOfComplement.exists_contMDiffOn_section [I.Boundaryless]
-    (h : IsSubmersionAtOfComplement F I J n f x) :
+theorem IsSubmersionAtOfComplement.exists_contMDiffOn_section
+    (h : IsSubmersionAtOfComplement F I J n f x)
+    (hx : I (h.domChart x) ∈ interior (range I) := by
+      simp only [ModelWithCorners.range_eq_univ, interior_univ, Set.mem_univ]) :
     ∃ U : Set N, IsOpen U ∧ f x ∈ U ∧ ∃ s : N → M, s (f x) = x ∧ ContMDiffOn J I n s U ∧
       ∀ y ∈ U, f (s y) = y := by
-  obtain ⟨W, hW, hxW, s, hs, hfs, hsx⟩ := h.exists_contMDiffOn_uncurry_section
+  obtain ⟨W, hW, hxW, s, hs, hfs, hsx⟩ := h.exists_contMDiffOn_uncurry_section hx
   exact ⟨Prod.mk x ⁻¹' W, hW.preimage (Continuous.prodMk_right x), hxW, s x, hsx.self_of_nhds,
     hs.comp (contMDiffOn_const.prodMk contMDiffOn_id) fun _ hw ↦ hw,
     fun w hw ↦ hfs (x, w) hw⟩
