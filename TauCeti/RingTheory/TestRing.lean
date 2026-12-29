@@ -177,8 +177,7 @@ theorem preValuationRing_of_isLocalRing [IsTestRing A] [IsLocalRing A] : PreValu
 ideals are totally ordered. -/
 theorem isDomain_of_isLocalRing [IsTestRing A] [IsLocalRing A] : IsDomain A :=
   have := preValuationRing_of_isLocalRing (A := A)
-  have : (⊥ : Ideal A).IsPrime := Ideal.isRadical_bot.isPrime_of_ne_top bot_ne_top
-  IsDomain.of_bot_isPrime A
+  PreValuationRing.isDomain_of_isReduced A
 
 end IsTestRing
 

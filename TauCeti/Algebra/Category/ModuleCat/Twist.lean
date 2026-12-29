@@ -278,6 +278,15 @@ lemma smul_twistElem (c : Discrete H) {X : ModuleCat.{v} A} (t : A) (x : X) :
     t • a.twistElem c x = a.twistElem c ((a c.as).symm t • x) :=
   ModuleCat.restrictScalars.smul_def ((a c.as).symm : A →+* A) t x
 
+/-- A morphism out of the twist by `c` is semilinear for the automorphism `a c.as`
+on the original module. -/
+lemma hom_twistElem_smul (c : Discrete H) {X Y : ModuleCat.{v} A} :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    ∀ (u : c ⊙ₗ X ⟶ Y) (t : A) (x : X),
+      u.hom (a.twistElem c (t • x)) = a c.as t • u.hom (a.twistElem c x) := by
+  intro u t x
+  rw [← map_smul, smul_twistElem, RingEquiv.symm_apply_apply]
+
 /-- The twist of a morphism acts on twisted elements as the morphism. -/
 @[simp]
 lemma actionHomRight_hom_twistElem (c : Discrete H) {X Y : ModuleCat.{v} A} (g : X ⟶ Y)

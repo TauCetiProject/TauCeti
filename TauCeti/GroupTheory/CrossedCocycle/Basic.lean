@@ -48,6 +48,8 @@ Related files:
 * `TauCeti.CrossedCocycle.instMulAction`: the gauge action of `H`.
 * `TauCeti.CrossedCocycle.GaugeClass`: gauge orbits of crossed cocycles.
 * `TauCeti.CrossedCocycle.comap`: restriction along a monoid homomorphism.
+* `TauCeti.CrossedCocycle.comapOfEq`: restriction along `f`, for an action that is equal to the
+  pulled-back action `α.comp f`.
 * `TauCeti.CrossedCocycle.map`: change of coefficients along an equivariant homomorphism.
 * `TauCeti.CrossedCocycle.mapEquiv`: change of coefficients along an equivariant isomorphism.
 * `TauCeti.CrossedCocycle.instCommGroup`: the pointwise commutative group structure, for values in a
@@ -67,6 +69,8 @@ Related files:
 * `TauCeti.CrossedCocycle.map_smul`: change of coefficients commutes with gauge.
 * `TauCeti.CrossedCocycle.map_id` and `TauCeti.CrossedCocycle.map_map`: change of coefficients
   is functorial.
+* `TauCeti.CrossedCocycle.comapOfEq_id` and `TauCeti.CrossedCocycle.comapOfEq_comapOfEq`:
+  restriction for equal actions is functorial.
 
 ## References
 
@@ -221,6 +225,12 @@ theorem eq_smul_iff {c c' : CrossedCocycle α} {h : H} :
 theorem eq_smul_one_iff {c : CrossedCocycle α} {h : H} :
     c = h • (1 : CrossedCocycle α) ↔ ∀ γ, c γ * α γ h = h := by
   simp only [eq_smul_iff, one_apply, mul_one]
+
+/-- If `σ` acts trivially, then the gauge transform of a crossed cocycle `c` by its value `c σ` is
+the conjugate of `c` by `σ`. -/
+theorem apply_smul_apply_of_eq_one {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} (c : CrossedCocycle α)
+    {σ : Γ} (hσ : α σ = 1) (γ : Γ) : (c σ • c) γ = c (σ * γ * σ⁻¹) := by
+  simp [apply_mul, apply_inv, hσ, mul_assoc]
 
 /-- Gauge is an action of `H` on crossed cocycles. -/
 instance instMulAction : MulAction H (CrossedCocycle α) where
@@ -419,6 +429,94 @@ theorem comap_injective {f : Δ →* Γ} (hf : Function.Surjective f) :
 theorem comap_map {K : Type*} [Group K] {β : Γ →* MulAut K} (c : CrossedCocycle α)
     (f : Δ →* Γ) (u : H →* K) (hu : ∀ γ x, u (α γ x) = β γ (u x)) :
     (c.map u hu).comap f = (c.comap f).map u (fun δ x ↦ hu (f δ) x) :=
+  ext fun δ ↦ by simp
+
+/-- Restriction along `f`, as a crossed cocycle for an action `β` that is equal to the pulled-back
+action `α.comp f`. -/
+def comapOfEq (c : CrossedCocycle α) (f : Δ →* Γ) {β : Δ →* MulAut H} (h : α.comp f = β) :
+    CrossedCocycle β :=
+  (c.comap f).map (MonoidHom.id H) fun δ x ↦ by simp [← h]
+
+@[simp]
+theorem comapOfEq_apply (c : CrossedCocycle α) (f : Δ →* Γ) {β : Δ →* MulAut H}
+    (h : α.comp f = β) (δ : Δ) : c.comapOfEq f h δ = c (f δ) := by
+  simp [comapOfEq]
+
+/-- For the action `α.comp f` itself, `comapOfEq` is `comap`. -/
+@[simp]
+theorem comapOfEq_rfl (c : CrossedCocycle α) (f : Δ →* Γ) : c.comapOfEq f rfl = c.comap f :=
+  ext fun δ ↦ by simp
+
+/-- The kernel of a restriction for an equal action is the preimage of the kernel. -/
+@[simp]
+theorem ker_comapOfEq {Γ Δ : Type*} [Group Γ] [Group Δ] {α : Γ →* MulAut H} (c : CrossedCocycle α)
+    (f : Δ →* Γ) {β : Δ →* MulAut H} (h : α.comp f = β) :
+    (c.comapOfEq f h).ker = c.ker.comap f := by
+  ext
+  simp
+
+/-- Restriction along the identity does nothing. This is not a `simp` lemma, because `simp` proves
+it with `comapOfEq_rfl` and `comap_id`. -/
+theorem comapOfEq_id (c : CrossedCocycle α) (h : α.comp (MonoidHom.id Γ) = α) :
+    c.comapOfEq (MonoidHom.id Γ) h = c :=
+  ext fun γ ↦ by simp
+
+/-- Successive restrictions for equal actions agree with the restriction along the composite. -/
+@[simp]
+theorem comapOfEq_comapOfEq (c : CrossedCocycle α) (f : Δ →* Γ) {β : Δ →* MulAut H}
+    (h : α.comp f = β) (g : Θ →* Δ) {β' : Θ →* MulAut H} (h' : β.comp g = β') :
+    (c.comapOfEq f h).comapOfEq g h' =
+      c.comapOfEq (f.comp g) (by rw [← MonoidHom.comp_assoc, h, h']) :=
+  ext fun θ ↦ by simp
+
+/-- A restriction, followed by a restriction for an equal action, is the restriction for the equal
+action along the composite. -/
+@[simp]
+theorem comapOfEq_comap (c : CrossedCocycle α) (f : Δ →* Γ) (g : Θ →* Δ) {β : Θ →* MulAut H}
+    (h : (α.comp f).comp g = β) :
+    (c.comap f).comapOfEq g h = c.comapOfEq (f.comp g) (by rw [← MonoidHom.comp_assoc, h]) :=
+  ext fun θ ↦ by simp
+
+/-- A restriction for an equal action, followed by a restriction, is the restriction for the equal
+action along the composite. -/
+@[simp]
+theorem comap_comapOfEq (c : CrossedCocycle α) (f : Δ →* Γ) {β : Δ →* MulAut H}
+    (h : α.comp f = β) (g : Θ →* Δ) :
+    (c.comapOfEq f h).comap g = c.comapOfEq (f.comp g) (by rw [← MonoidHom.comp_assoc, h]) :=
+  ext fun θ ↦ by simp
+
+/-- The restriction of the unit crossed cocycle for an equal action is the unit. -/
+@[simp]
+theorem one_comapOfEq (f : Δ →* Γ) {β : Δ →* MulAut H} (h : α.comp f = β) :
+    (1 : CrossedCocycle α).comapOfEq f h = 1 :=
+  ext fun δ ↦ by simp
+
+/-- The restriction along the trivial homomorphism for an equal action is the unit. -/
+@[simp]
+theorem comapOfEq_one (c : CrossedCocycle α) {β : Δ →* MulAut H}
+    (h : α.comp (1 : Δ →* Γ) = β) : c.comapOfEq (1 : Δ →* Γ) h = 1 :=
+  ext fun δ ↦ by simp
+
+/-- Restriction for an equal action along a surjective homomorphism is injective. -/
+theorem comapOfEq_injective {f : Δ →* Γ} (hf : Function.Surjective f) {β : Δ →* MulAut H}
+    (h : α.comp f = β) : Function.Injective fun c : CrossedCocycle α ↦ c.comapOfEq f h :=
+  fun c c' hc ↦ ext fun γ ↦ by
+    obtain ⟨δ, rfl⟩ := hf γ
+    simpa using congr($hc δ)
+
+/-- Restriction for an equal action commutes with gauge. -/
+@[simp]
+theorem comapOfEq_smul (c : CrossedCocycle α) (f : Δ →* Γ) {β : Δ →* MulAut H}
+    (h : α.comp f = β) (x : H) : (x • c).comapOfEq f h = x • c.comapOfEq f h :=
+  ext fun δ ↦ by simp [← h]
+
+/-- Restriction for equal actions commutes with equivariant change of coefficients. This is not a
+`simp` lemma, because the action `β` and the proof `h` do not occur in the left side. -/
+theorem comapOfEq_map {K : Type*} [Group K] {α' : Γ →* MulAut K} (c : CrossedCocycle α)
+    (f : Δ →* Γ) {β : Δ →* MulAut H} {β' : Δ →* MulAut K} (h : α.comp f = β)
+    (h' : α'.comp f = β') (u : H →* K) (hu : ∀ γ x, u (α γ x) = α' γ (u x)) :
+    (c.map u hu).comapOfEq f h' =
+      (c.comapOfEq f h).map u (fun δ x ↦ by simp [← h, ← h', hu]) :=
   ext fun δ ↦ by simp
 
 end Restriction

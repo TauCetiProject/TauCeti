@@ -41,6 +41,7 @@ compares the homology sequences of these short exact sequences.
 
 ## Main definitions and results
 
+* `HomologicalComplex₂.verticalHomology`: the complex of vertical homology objects.
 * `HomologicalComplex₂.mono_ιTotal`: the inclusion of a summand into a total complex is a
   monomorphism.
 * `HomologicalComplex₂.hasTotal_down_nat`: first-quadrant bicomplexes have total complexes.
@@ -97,6 +98,20 @@ open CategoryTheory Limits
 universe v u
 
 namespace HomologicalComplex₂
+
+/-- The complex `i ↦ H_q(K.X i)` of the vertical homology objects of a bicomplex, with the
+differential induced by the horizontal differential. -/
+noncomputable abbrev verticalHomology {C : Type*} [Category* C] [Limits.HasZeroMorphisms C]
+    [CategoryWithHomology C] {ι₁ ι₂ : Type*} {c₁ : ComplexShape ι₁} {c₂ : ComplexShape ι₂}
+    (K : HomologicalComplex₂ C c₁ c₂) (q : ι₂) : HomologicalComplex C c₁ :=
+  ((HomologicalComplex.homologyFunctor C c₂ q).mapHomologicalComplex c₁).obj K
+
+/-- Taking vertical homology sends a horizontal differential to its induced homology map. -/
+lemma verticalHomology_d {C : Type*} [Category* C] [Limits.HasZeroMorphisms C]
+    [CategoryWithHomology C] {ι₁ ι₂ : Type*} {c₁ : ComplexShape ι₁} {c₂ : ComplexShape ι₂}
+    (K : HomologicalComplex₂ C c₁ c₂) (q : ι₂) (i j : ι₁) :
+    (K.verticalHomology q).d i j = HomologicalComplex.homologyMap (K.d i j) q := rfl
+
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
 

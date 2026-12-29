@@ -29,10 +29,10 @@ It is computed on representatives. If a chain `c` of `P_b X` has as boundary the
 (`TauCeti.MoorePathFrom.isCubicalRepresentative_cubicalHomologySuspension_of_boundary_eq`). The
 truncation contraction of `P_b X` (`TauCeti.MoorePathFrom.truncateHomotopy`) provides such a chain:
 the cone on the image of `z`, whose cubes are the families of truncations of the loops of `z`, has
-boundary minus that image (`TauCeti.NormalizedCubicalChain.boundary_cone_add_cone_boundary`). Read
+boundary that image (`TauCeti.NormalizedCubicalChain.boundary_cone_add_cone_boundary`). Read
 through the end point, a cube of this cone is the **sweep** of a family `ω` of loops,
 `(t, d) ↦ ω d (t · length (ω d))`, which runs along each loop `ω d` as `t` goes from `0` to `1`
-(`TauCeti.MoorePathFrom.endpoint_cone_apply`). So `s[z]` is minus the class of the sweep of `z`
+(`TauCeti.MoorePathFrom.endpoint_cone_apply`). So `s[z]` is the class of the sweep of `z`
 (`TauCeti.MoorePathFrom.isCubicalRepresentative_cubicalHomologySuspension`).
 
 For the sphere `Sⁿ`, the suspension of the attaching cycle of its top cell is the class of the
@@ -51,7 +51,7 @@ suspension.
 
 * `TauCeti.MoorePathFrom.isCubicalRepresentative_cubicalHomologySuspension_of_boundary_eq`: the
   suspension of `[z]` is represented by the end points of any chain of `P_b X` bounding `z`.
-* `TauCeti.MoorePathFrom.isCubicalRepresentative_cubicalHomologySuspension`: it is minus the class
+* `TauCeti.MoorePathFrom.isCubicalRepresentative_cubicalHomologySuspension`: it is the class
   of the sweep of `z`, the end points of the cone on `z` along the truncation contraction.
 * `TauCeti.MoorePathFrom.endpoint_cone_apply`: the cubes of that cone, read through the end point,
   are the sweeps of the families of loops.
@@ -176,16 +176,16 @@ theorem endpoint_cone_apply {n : ℕ} (c : SingularCube (MoorePathFrom X b) n)
   rw [SingularCube.cone_apply, endpoint_apply, toMoorePath_truncateHomotopy,
     MoorePath.target_truncate]
 
-/-- **The homology suspension is minus the class of the sweep.** For a cycle `z` of the Moore loops
+/-- **The homology suspension is the class of the sweep.** For a cycle `z` of the Moore loops
 at `b`, of positive degree `q + 1`, let `w` be its image in `P_b X`. The cone on `w` along the
-truncation contraction `TauCeti.MoorePathFrom.truncateHomotopy` bounds `-w`, so the end points of
-minus this cone, the sweep of the loops of `z` with the opposite sign
+truncation contraction `TauCeti.MoorePathFrom.truncateHomotopy` bounds `w`, so the end points of
+this cone, the sweep of the loops of `z`
 (`TauCeti.MoorePathFrom.endpoint_cone_apply`), represent the suspension of the class of `z`. -/
 theorem isCubicalRepresentative_cubicalHomologySuspension {q : ℕ}
     (z : ((normalizedCubicalChainComplex k).obj (TopCat.of (MooreLoopSpace X b))).cycles
       (q + 1)) :
     (TopPair.ofSubset ({b} : Set (TopCat.of X))).IsCubicalRepresentative k
-      (-NormalizedCubicalChain.map k (endpoint X b) (q + 2)
+      (NormalizedCubicalChain.map k (endpoint X b) (q + 2)
         (NormalizedCubicalChain.cone k truncateHomotopy (q + 1)
           (NormalizedCubicalChain.map k (MooreLoopSpace.toMoorePathFrom (b := b)) (q + 1)
             ((((normalizedCubicalChainComplex k).obj (TopCat.of (MooreLoopSpace X b))).iCycles
@@ -211,9 +211,7 @@ theorem isCubicalRepresentative_cubicalHomologySuspension {q : ℕ}
       ((((normalizedCubicalChainComplex k).obj (TopCat.of (MooreLoopSpace X b))).iCycles
         (q + 1)).hom z))
   rw [hw, map_zero, add_zero] at hcone
-  rw [← map_neg]
-  exact isCubicalRepresentative_cubicalHomologySuspension_of_boundary_eq z
-    ((map_neg _ _).trans ((congrArg Neg.neg hcone).trans (neg_neg _)))
+  exact isCubicalRepresentative_cubicalHomologySuspension_of_boundary_eq z hcone
 
 end MoorePathFrom
 

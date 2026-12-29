@@ -37,7 +37,9 @@ supports
 
 `⋯ ⟶ H_Zⁿ(W, F) ⟶ H_Sⁿ(W, F) ⟶ H_Sⁿ(W ∖ Z, F) ⟶ H_Zⁿ⁺¹(W, F) ⟶ ⋯`,
 
-whose first map enlarges the support and whose second map is restriction to `W ∖ Z`.
+whose first map enlarges the support and whose second map is restriction to `W ∖ Z`. When
+`H_Zⁿ(W, F)` and `H_Zⁿ⁺¹(W, F)` vanish, restriction is an isomorphism
+`H_Sⁿ(W, F) ≃+ H_Sⁿ(W ∖ Z, F)`.
 
 For opens `W' ≤ W`, the inclusion of pairs `(W', W' ∖ S) ⟶ (W, W ∖ S)` induces restriction maps
 `H_Sⁿ(W, F) ⟶ H_Sⁿ(W', F)`, which make `W ↦ H_Sⁿ(W, F)` a presheaf; sheafifying it gives the local
@@ -84,6 +86,8 @@ over `W'` supported in `S` glues with zero on `W ∖ S` to a unique section over
   relative free sheaves `ℤ_{W, W ∖ S}`;
 * `CategoryTheory.Sheaf.supportedHExcisionEquiv`: excision `H_Sⁿ(W, F) ≃+ H_Sⁿ(W', F)` when
   `S ∩ W ⊆ W'`;
+* `CategoryTheory.Sheaf.supportedHRestrictEquiv`: the restriction isomorphism when the
+  adjacent cohomology groups supported in `Z` vanish.
 * `CategoryTheory.Sheaf.supportedHMap` and `CategoryTheory.Sheaf.supportedHδ`: for `Z ≤ S`, the map
   `H_Zⁿ(W, F) ⟶ H_Sⁿ(W, F)` and the connecting map `H_Sⁿ(W ∖ Z, F) ⟶ H_Zⁿ⁺¹(W, F)` of the long
   exact sequence of supports, whose exactness is
@@ -468,6 +472,33 @@ theorem exact_supportedHδ_supportedHMap (hZS : Z ≤ S) (W : Opens X) {n₀ n�
     (supportedHTripleEquiv F hZS W n₁) rfl (map_triple_eq_supportedHMap F hZS W n₁)
     (RelativeExt.exact_tripleδ_map (freeYonedaSheafFunctor _) F (S.complInclusion (W ⊓ Z.compl))
       (Z.complInclusion W) h)
+
+/-- Removing a closed subset `Z ≤ S` does not change cohomology supported in `S` when
+cohomology supported in `Z` vanishes in degrees `n` and `n+1`. -/
+theorem supportedHRestrict_bijective (hZS : Z ≤ S) (W : Opens X) (n : ℕ)
+    [Subsingleton (F.supportedH Z W n)] [Subsingleton (F.supportedH Z W (1 + n))] :
+    Function.Bijective (F.supportedHRestrict S (inf_le_left : W ⊓ Z.compl ≤ W) n) := by
+  constructor
+  · refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
+    obtain ⟨z, hz⟩ := (F.exact_supportedHMap_supportedHRestrict hZS W n x).1 hx
+    rw [Subsingleton.elim z 0, map_zero] at hz
+    exact hz.symm
+  · intro x
+    exact (F.exact_supportedHRestrict_supportedHδ hZS W rfl x).1 (Subsingleton.elim _ _)
+
+/-- The canonical restriction isomorphism after removing a closed subset with vanishing
+cohomology in the two adjacent degrees. -/
+noncomputable def supportedHRestrictEquiv (hZS : Z ≤ S) (W : Opens X) (n : ℕ)
+    [Subsingleton (F.supportedH Z W n)] [Subsingleton (F.supportedH Z W (1 + n))] :
+    F.supportedH S W n ≃+ F.supportedH S (W ⊓ Z.compl) n :=
+  AddEquiv.ofBijective _ (F.supportedHRestrict_bijective hZS W n)
+
+@[simp]
+lemma supportedHRestrictEquiv_apply (hZS : Z ≤ S) (W : Opens X) (n : ℕ)
+    [Subsingleton (F.supportedH Z W n)] [Subsingleton (F.supportedH Z W (1 + n))]
+    (x : F.supportedH S W n) :
+    F.supportedHRestrictEquiv hZS W n x = F.supportedHRestrict S inf_le_left n x :=
+  (rfl)
 
 end supportSequence
 

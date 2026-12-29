@@ -80,28 +80,10 @@ private theorem exists_comp_yOneι_eq_SpecMap_iff_addOrderOf
     (∃ f : Spec (.of F) ⟶ yOne.{u} N, f ≫ yOneι N = Spec.map (CommRingCat.ofHom φ)) ↔
       addOrderOf (Affine.Point.some 0 0 h) = N := by
   subst hW
-  let P := (curveULift.map φ).toEllipticCurveGeomPointsMulEquiv.symm (.ofAdd (.some 0 0 h))
-  have hg := isPullback_toEllipticCurveGeomIso_hom_projModelBaseChange curveULift φ
-  have h₀ := zero_toEllipticCurveGeomIso_hom_projModelBaseChange curveULift φ
-  have hP : P.left ≫ ((toEllipticCurveGeomIso (curveULift.map φ)).hom ≫
-      curveULift.projModelBaseChange φ ≫ (toEllipticCurveGeomIso curveULift).inv) =
-      Spec.map (CommRingCat.ofHom φ) ≫ pointHom.left := by
-    have key : ((curveULift.map φ).projModelPointsEquiv.symm (.some 0 0 h)).val ≫
-        curveULift.projModelBaseChange φ = Spec.map (CommRingCat.ofHom φ) ≫ point := by
-      rw [projModelPointsEquiv_symm_some_projModelBaseChange, point_def,
-        SpecMap_projModelAffinePoint]
-      simp only [map_zero]
-    simp [P, pointHom_def, reassoc_of% key]
-  have hnaive : (curveULift.map φ).toEllipticCurveGeom.IsOfNaiveExactOrder P N ↔
-      P ^ N = 1 ∧ ∀ k : ℕ, 0 < k → k < N →
-        ∀ s, (P ^ k).left s ≠ (curveULift.map φ).toEllipticCurveGeom.zero s := by
-    rw [EllipticCurveGeom.isOfNaiveExactOrder_iff_forall_lt]
-    simp only [EllipticCurveGeom.isEmpty_equalizer_one_iff]
-  rw [EllipticCurveGeom.exists_comp_yOneι_eq_iff_of_isPullback hg h₀ hP N, ← hnaive,
-    EllipticCurveGeom.isOfNaiveExactOrder_iff_orderOf_eq]
-  have hord : orderOf P = addOrderOf (Affine.Point.some 0 0 h) :=
-    (curveULift.map φ).toEllipticCurveGeomPointsMulEquiv.symm.orderOf_eq _
-  exact hord ▸ Iff.rfl
+  rw [exists_comp_yOneι_eq_SpecMap_iff_isOfNaiveExactOrder rfl h.1 N,
+    EllipticCurveGeom.isOfNaiveExactOrder_iff_orderOf_eq,
+    ← (curveULift.map φ).toEllipticCurveGeomPointsMulEquiv.orderOf_eq,
+    toEllipticCurveGeomPointsMulEquiv_affineSection, orderOf_ofAdd_eq_addOrderOf]
 
 /-- **The `F`-points of `Y₁(N)`.** For a field `F` and `N ≥ 1`, the morphism
 `Spec φ : Spec F ⟶ Spec ℤ[A, B][Δ⁻¹]` of a ring homomorphism `φ` factors through `Y₁(N)` exactly
@@ -142,8 +124,7 @@ private theorem yOnePointsFun_injective :
     Function.Injective (yOnePointsFun (F := F) (N := N)) := by
   intro f f' h
   simp only [yOnePointsFun, Subtype.mk.injEq, Prod.mk.injEq] at h
-  have := ringHom_ext_uLift h.1 h.2
-  rwa [← CommRingCat.hom_ext_iff, Spec.preimage_inj, cancel_mono] at this
+  exact yOne_hom_ext h.1 h.2
 
 -- Retain the classifying factorization when choosing the inverse point.
 private theorem exists_yOnePointsFun_preimage
@@ -221,18 +202,13 @@ private theorem base_comp_snd_eq_of_smul_eq {W V : WeierstrassCurve F} [W.IsElli
     rw [Iso.comp_inv_eq, affineSection_left_toEllipticCurveGeomVariableChangeIso_hom]
     congr 1
     simp [← hx, ← hy]
-  have hP' := EllipticCurveGeom.pointsPullback_left_comp
-    (curveULift.isPullback_toEllipticCurveGeomIso_hom_projModelBaseChange φ)
-    (curveULift.zero_toEllipticCurveGeomIso_hom_projModelBaseChange φ) pointHom
-  have hP₀ : (curveULift.map φ).affineSection (equation_curveULift_zero.map φ) =
-      (curveULift.map φ).affineSection h'.1 := by simp
-  rw [pointHom_def, pointsPullback_affineSection, hP₀] at hP'
   obtain ⟨h₁, h₂, h₃⟩ := EllipticCurveGeom.isTatePoint_iff.mp hT
   have := (W.toEllipticCurveGeom.existsUnique_tateNormalForm_curveGeom
     (EllipticCurveGeom.left_comp_structureMap _) h₁ h₂ h₃).unique ⟨hg, h₀, hk⟩
       (y₂ := (_, e.inv ≫ _)) ⟨he.paste_horiz
         (curveULift.isPullback_toEllipticCurveGeomIso_hom_projModelBaseChange φ), by
-          simp [reassoc_of% he₀], by rw [reassoc_of% hP, hP', pointHom_def, Category.id_comp]⟩
+          simp [reassoc_of% he₀], by rw [reassoc_of% hP,
+            affineSection_zero_left_comp_projModelBaseChange, Category.id_comp]⟩
   rw [← EllObj.homProdCurveEquiv_apply_fst]
   exact (congrArg Prod.fst this).trans (Category.id_comp _)
 

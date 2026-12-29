@@ -6,13 +6,38 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.LSeries.PrimesInAP
+public import Mathlib.RingTheory.Localization.Defs
+public import Mathlib.RingTheory.Ideal.Quotient.Defs
 import TauCeti.Analysis.PSeries.Sparse
+import TauCeti.RingTheory.Localization.Int
 
 /-!
-# Avoiding sparse exceptional sets in arithmetic progressions
+# Primes in arithmetic progressions with side conditions
 
 The divergent logarithmically weighted sum over the primes in a reduced residue class
 remains divergent after discarding a set with a power saving in its counting function.
+
+A reduced residue class also contains, up to sign, an odd prime `q` such that `(q - 1) / 2` is not
+divisible by a given natural number `ℓ ≠ 1`: for `ℓ > 1`, of two primes that are opposite modulo
+`2 ℓ`, at most one is congruent to `1` modulo `2 ℓ`. The same holds for the invertible residue
+classes modulo a nonzero ideal of a localization of `ℤ`, since they are represented by integers.
+
+## Main results
+
+* `Nat.infinite_setOf_prime_and_eq_mod_and_notMem_of_ncard_isBigO`: a reduced residue class
+  contains infinitely many primes outside a set with a power saving in its counting function.
+* `Nat.exists_prime_units_mul_modEq_and_not_dvd_half`: a reduced residue class contains `q` or `-q`
+  for an odd prime `q` with `ℓ ∤ (q - 1) / 2`.
+* `Ideal.exists_prime_units_mul_sub_mem_and_not_dvd_half`: the same for an invertible residue class
+  modulo a nonzero ideal of a localization of `ℤ`.
+* `Ideal.exists_prime_gt_and_zmodEq_and_sub_mem`: an invertible residue class modulo a nonzero ideal
+  of a localization of `ℤ` contains arbitrarily large primes that lie in a prescribed reduced
+  residue class of integers modulo `k`, if the two classes are compatible modulo `k`.
+
+## References
+
+* J.-P. Serre, *Le problème des groupes de congruence pour SL2*, Ann. of Math. (2) 92 (1970),
+  489–527, for the choice of a sign in the second and third results.
 -/
 
 public section
@@ -52,4 +77,97 @@ theorem infinite_setOf_prime_and_eq_mod_and_notMem_of_ncard_isBigO
     exact hfinite.subset fun _ hn ↦ ⟨hn.2.1, hn.2.2, hn.1⟩
   exact hf (by simpa [indicator_add_compl_eq_piecewise] using hS.add hSc)
 
+/-- **Primes up to sign with a prescribed non-divisibility.** Let `a` be prime to `m ≠ 0` and let
+`ℓ ≠ 1`. There are an odd prime `q` and a sign `ε` such that `ε q ≡ a` modulo `m` and `ℓ` does not
+divide `(q - 1) / 2`. -/
+theorem exists_prime_units_mul_modEq_and_not_dvd_half {m ℓ : ℕ} (hm : m ≠ 0) (hℓ : ℓ ≠ 1) {a : ℤ}
+    (ha : IsCoprime a m) :
+    ∃ q : ℕ, q.Prime ∧ Odd q ∧ ¬ ℓ ∣ (q - 1) / 2 ∧ ∃ ε : ℤˣ, (ε : ℤ) * q ≡ a [ZMOD m] := by
+  -- for `ℓ = 0` the condition is `q ≥ 3`, which follows from the case `ℓ = 2`
+  wlog hℓ₀ : ℓ ≠ 0 generalizing ℓ
+  · obtain rfl := not_not.1 hℓ₀
+    obtain ⟨q, hq, hodd, h, hε⟩ := this (ℓ := 2) (by simp) (by simp)
+    exact ⟨q, hq, hodd, fun h₀ ↦ h (zero_dvd_iff.1 h₀ ▸ dvd_zero 2), hε⟩
+  have : NeZero m := ⟨hm⟩
+  have : NeZero (m * (2 * ℓ)) := ⟨by positivity⟩
+  -- lift `a` to a unit `v` modulo `2 ℓ m`, and take primes in the classes of `v` and `-v`
+  obtain ⟨v, hv⟩ := ZMod.unitsMap_surjective (dvd_mul_right m (2 * ℓ))
+    ((ZMod.isUnit_intCast_iff_isCoprime a m).2 ha.symm).unit
+  have hva : ZMod.castHom (dvd_mul_right m (2 * ℓ)) (ZMod m) v = a := by
+    simpa [ZMod.unitsMap_def] using congrArg Units.val hv
+  obtain ⟨q₁, hq₁, hp₁, h₁⟩ := Nat.forall_exists_prime_gt_and_eq_mod v.isUnit 2
+  obtain ⟨q₂, hq₂, hp₂, h₂⟩ := Nat.forall_exists_prime_gt_and_eq_mod (-v).isUnit 2
+  have hodd₁ := hp₁.odd_of_ne_two hq₁.ne'
+  have hodd₂ := hp₂.odd_of_ne_two hq₂.ne'
+  by_cases h : ℓ ∣ (q₁ - 1) / 2
+  · refine ⟨q₂, hp₂, hodd₂, fun h' ↦ ?_, -1, ?_⟩
+    · -- `q₁ + q₂ ≡ 0` and `q₁ ≡ q₂ ≡ 1` modulo `2 ℓ` would give `2 ℓ ∣ 2`
+      have h₀ : ((q₁ + q₂ : ℕ) : ZMod (m * (2 * ℓ))) = 0 := by
+        rw [Nat.cast_add, h₁, h₂, Units.val_neg, add_neg_cancel]
+      have h₃ := (dvd_mul_left (2 * ℓ) m).trans ((ZMod.natCast_eq_zero_iff _ _).1 h₀)
+      have h₄ := Nat.dvd_sub h₃ (mul_dvd_mul_left 2 (dvd_add h h'))
+      rw [show q₁ + q₂ - 2 * ((q₁ - 1) / 2 + (q₂ - 1) / 2) = 2 by grind] at h₄
+      have := Nat.le_of_dvd two_pos h₄
+      omega
+    · rw [← ZMod.intCast_eq_intCast_iff, ← hva]
+      have := congrArg (ZMod.castHom (dvd_mul_right m (2 * ℓ)) (ZMod m)) h₂
+      rw [map_natCast, Units.val_neg, map_neg] at this
+      simp [this]
+  · refine ⟨q₁, hp₁, hodd₁, h, 1, ?_⟩
+    rw [← ZMod.intCast_eq_intCast_iff, ← hva, ← h₁]
+    simp
+
 end Nat
+
+namespace Ideal
+
+section IsLocalization
+
+variable {A : Type*} [CommRing A] (M : Submonoid ℤ) [IsLocalization M A] {B : Ideal A}
+include M
+
+/-- **Primes up to sign in a residue class of a localization of `ℤ`.** Let `A` be a localization of
+`ℤ`, let `B` be a nonzero ideal of `A`, let `a` be invertible modulo `B` and let `ℓ ≠ 1`. There are
+an odd prime `q` and a sign `ε` such that `ε q ≡ a` modulo `B` and `ℓ` does not divide
+`(q - 1) / 2`. -/
+theorem exists_prime_units_mul_sub_mem_and_not_dvd_half (hB : B ≠ ⊥) {a : A}
+    (ha : IsUnit (Ideal.Quotient.mk B a)) {ℓ : ℕ} (hℓ : ℓ ≠ 1) :
+    ∃ q : ℕ, q.Prime ∧ Odd q ∧ ¬ ℓ ∣ (q - 1) / 2 ∧ ∃ ε : ℤˣ, ((ε * q : ℤ) : A) - a ∈ B := by
+  obtain ⟨m, hm₀, -, hm⟩ := TauCeti.exists_eq_span_natCast_of_isLocalization_int M hB
+  obtain ⟨z, hz⟩ := TauCeti.exists_intCast_sub_mem_of_isLocalization_int M hB a
+  obtain ⟨q, hq, hodd, hℓq, ε, hε⟩ := Nat.exists_prime_units_mul_modEq_and_not_dvd_half hm₀ hℓ
+    (TauCeti.isCoprime_of_intCast_sub_mem_of_isLocalization_int M hB hm ha hz)
+  refine ⟨q, hq, hodd, hℓq, ε, ?_⟩
+  simpa using B.add_mem ((hm _).2 hε.symm.dvd) hz
+
+/-- **Primes in a residue class of a localization of `ℤ` that meet an integral congruence.** Let
+`A` be a localization of `ℤ`, let `B` be a nonzero ideal of `A` and let `a` be invertible modulo
+`B`. Let `k` be a positive integer and `r` an integer prime to `k` such that `a ≡ r` modulo
+`B + k A`.
+There are arbitrarily large primes `q` such that `q ≡ a` modulo `B` and `q ≡ r` modulo `k`, the
+second congruence being one of integers. -/
+theorem exists_prime_gt_and_zmodEq_and_sub_mem (hB : B ≠ ⊥) {a : A}
+    (ha : IsUnit (Ideal.Quotient.mk B a)) {k : ℕ} (hk : k ≠ 0) {r : ℤ} (hr : IsCoprime r k)
+    (hak : a - r ∈ B ⊔ Ideal.span {(k : A)}) (n : ℕ) :
+    ∃ q > n, q.Prime ∧ q ≡ r [ZMOD k] ∧ (q : A) - a ∈ B := by
+  obtain ⟨m, hm₀, -, hm⟩ := TauCeti.exists_eq_span_natCast_of_isLocalization_int M hB
+  -- write `a = r + b + k y` with `b ∈ B`, and replace `y` by an integer `w` modulo `B`
+  obtain ⟨b, hb, _, hky, hy⟩ := Submodule.mem_sup.1 hak
+  obtain ⟨y, rfl⟩ := Ideal.mem_span_singleton.1 hky
+  obtain ⟨w, hw⟩ := TauCeti.exists_intCast_sub_mem_of_isLocalization_int M hB y
+  have hz : ((r + k * w : ℤ) : A) - a ∈ B := by
+    convert B.sub_mem (B.mul_mem_left (k : A) hw) hb using 1
+    push_cast
+    linear_combination hy
+  obtain ⟨q, hq, hqp, hqz⟩ := Nat.forall_exists_prime_gt_and_zmodEq n (q := m * k) (by positivity)
+    (a := r + k * w) (by
+      push_cast
+      exact (TauCeti.isCoprime_of_intCast_sub_mem_of_isLocalization_int M hB hm ha hz).mul_right
+        (hr.add_mul_left_left w))
+  rw [Nat.cast_mul] at hqz
+  refine ⟨q, hq, hqp, (hqz.of_mul_left _).trans (by simp [Int.ModEq]), ?_⟩
+  simpa using B.add_mem ((hm _).2 (hqz.of_mul_right _).symm.dvd) hz
+
+end IsLocalization
+
+end Ideal

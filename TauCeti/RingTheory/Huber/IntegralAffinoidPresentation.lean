@@ -103,17 +103,14 @@ noetherian.** -/
 theorem isNoetherianRing (P : IntegralAffinoidPresentation K A V A₀) [IsNoetherianRing V] :
     IsNoetherianRing A₀ := by
   obtain ⟨I, hI⟩ : ∃ I : Ideal V, IsAdic I := by
-    obtain _ | ⟨⟨_, rfl⟩⟩ := NormedField.discreteTopology_or_nontriviallyNormedField K
-    · exact ⟨⊥, is_bot_adic_iff.mpr inferInstance⟩
-    have hV : (V : Set K) = Metric.closedBall 0 1 := by
-      ext a
-      simp [P.mem_coeff_iff]
-    obtain ⟨ϖ, hϖ₀, hϖ₁⟩ := NormedField.exists_norm_lt_one K
-    exact ⟨_, V.isAdic_span_singleton_of_isOpen_of_isBounded
-      (hV ▸ IsUltrametricDist.isOpen_closedBall 0 one_ne_zero)
-      (hV ▸ isBounded_closedBall_zero 1)
-      (isPseudoUniformizer_iff_norm_lt_one.mpr ⟨norm_pos_iff.mp hϖ₀, hϖ₁⟩)
-      ((P.mem_coeff_iff ϖ).mpr hϖ₁.le)⟩
+    let _ := IsHuberRing.of_normedField K
+    obtain ⟨Q, hQ⟩ := isUniform_iff_exists_pairOfDefinition_ringOfDefinition_eq.mp
+      (inferInstance : IsUniform K)
+    have hV : V = powerBoundedSubring K := by
+      ext x
+      simp [P.mem_coeff_iff, mem_powerBoundedSubring, isPowerBounded_iff_norm_le_one]
+    rw [hV, ← hQ]
+    exact ⟨_, Q.isAdic_idealOfDefinition⟩
   have := isNoetherianRing_restrictedMvPowerSeriesCompletion_of_isAdic P.numVars hI
   exact isNoetherianRing_of_surjective _ _ P.toRingHom P.toRingHom_surjective
 
@@ -135,23 +132,28 @@ variable (K : Type*) [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
 /-- The closed unit ball of a complete nonarchimedean field has the presentation in zero variables
 over itself, with the identity as coefficient homomorphism. -/
 noncomputable def self :
-    IntegralAffinoidPresentation K K (Subring.unitClosedBall K) (Subring.unitClosedBall K) where
-  mem_coeff_iff _ := Subring.mem_unitClosedBall
-  isOpen := Subring.isOpen_unitClosedBall K
-  isBounded := Subring.coe_unitClosedBall (R := K) ▸ isBounded_closedBall_zero 1
-  numVars := 0
-  coeffHom := RingHom.id _
-  coe_coeffHom _ := rfl
-  toRingHom := weightedEvalHomCompletion (φ := RingHom.id _) (b := ![]) isWeightFamily_one_weight
-    continuousAt_id (isWeightBounded_of_isWeightedVarPowerBounded
-      ((isWeightedVarPowerBounded_iff _ _ _).mpr finZeroElim))
-  continuous_toRingHom := continuous_weightedEvalHomCompletion _ _ _
-  toRingHom_surjective a := ⟨algebraMap _ _ a, by
+    IntegralAffinoidPresentation K K (Subring.unitClosedBall K) (Subring.unitClosedBall K) := by
+  let π : restrictedMvPowerSeriesCompletion 0 (Subring.unitClosedBall K) →+*
+      Subring.unitClosedBall K :=
+    weightedEvalHomCompletion (φ := RingHom.id _) (b := ![]) isWeightFamily_one_weight
+      continuousAt_id (isWeightBounded_of_isWeightedVarPowerBounded
+        ((isWeightedVarPowerBounded_iff _ _ _).mpr finZeroElim))
+  have hπ : Function.LeftInverse π (algebraMap _ _) := by
+    intro a
+    dsimp only [π]
     rw [algebraMap_completion_weightedRestrictedSubring_apply, weightedEvalHomCompletion_coe,
-      weightedEvalHom_weightedC, RingHom.id_apply]⟩
-  toRingHom_algebraMap a := by
-    rw [algebraMap_completion_weightedRestrictedSubring_apply, weightedEvalHomCompletion_coe,
-      weightedEvalHom_weightedC]
+      weightedEvalHom_weightedC, RingHom.id_apply]
+  exact {
+    mem_coeff_iff _ := Subring.mem_unitClosedBall
+    isOpen := Subring.isOpen_unitClosedBall K
+    isBounded := Subring.coe_unitClosedBall (R := K) ▸ isBounded_closedBall_zero 1
+    numVars := 0
+    coeffHom := RingHom.id _
+    coe_coeffHom _ := rfl
+    toRingHom := π
+    continuous_toRingHom := continuous_weightedEvalHomCompletion _ _ _
+    toRingHom_surjective := hπ.surjective
+    toRingHom_algebraMap := hπ }
 
 /-- The presentation of the unit ball over itself has no variables. -/
 @[simp]

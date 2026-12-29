@@ -39,6 +39,8 @@ consequences are developed in `TauCeti.Geometry.Toric.Algebraic.FaceLocalization
   lemma.
 * `TauCeti.Toric.IsLatticeRational.exists_mem_dualSemigroup_inf_ker_eq`: every face is cut out
   by an integral supporting character.
+* `TauCeti.Toric.IsToricCone.exists_mem_dualSemigroup_forall_add_mem`: a single element of the
+  dual semigroup of a toric cone moves any finite set of characters into it.
 * `TauCeti.Toric.exists_mem_dualSemigroup_apply_primitiveGenerator_eq_zero_and_pos`: each ray of a
   toric cone is cut out by a character vanishing at its primitive generator and positive at the
   primitive generators of all other rays.
@@ -145,6 +147,25 @@ theorem IsLatticeRational.exists_mem_dualSemigroup_inf_ker_eq (hi : IsIntegralLa
     exists_mem_dualSemigroup_neg_mem_dualSemigroup_inf_ker_eq hi hσ
       (hσ.of_isFaceOf hτ) h₁ h₂
   exact ⟨m, hm, hcut.trans hστ⟩
+
+/-- Every finite set `H` of integral characters is moved into the dual semigroup of a toric cone
+`σ` by adding a single element `p` of it: `h + p` lies in the dual semigroup for every `h ∈ H`. In
+particular every integral character is a difference of two elements of the dual semigroup. -/
+theorem IsToricCone.exists_mem_dualSemigroup_forall_add_mem (hi : IsIntegralLattice i)
+    (hσ : IsToricCone i σ) (H : Finset (N →+ ℤ)) :
+    ∃ p ∈ dualSemigroup hi σ, ∀ h ∈ H, h + p ∈ dualSemigroup hi σ := by
+  classical
+  -- A character `m` cutting out the zero face of `σ` is positive on `σ ∖ {0}`, so adding a large
+  -- multiple of it makes any character nonnegative on `σ`.
+  obtain ⟨m, hm, hker⟩ :=
+    hσ.rational.exists_mem_dualSemigroup_inf_ker_eq hi hσ.salient.bot_isFaceOf
+  have hn (u : N →+ ℤ) : ∃ n : ℕ, u + n • m ∈ dualSemigroup hi σ :=
+    exists_add_nsmul_mem_dualSemigroup hi hσ.fg hm (by simp [hker])
+  choose n hn using hn
+  refine ⟨(∑ h ∈ H, n h) • m, AddSubmonoid.nsmul_mem _ hm _, fun h hh ↦ ?_⟩
+  obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) hh)
+  rw [hk, add_nsmul, ← add_assoc]
+  exact add_mem (hn h) (AddSubmonoid.nsmul_mem _ hm k)
 
 /-- Every ray `ρ` of a toric cone `σ` is cut out by a character `m` of the dual semigroup: `m`
 vanishes at the primitive generator of `ρ` and is strictly positive at the primitive generator of

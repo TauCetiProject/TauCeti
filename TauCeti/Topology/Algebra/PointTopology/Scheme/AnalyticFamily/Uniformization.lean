@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.PointTopology.Scheme.Group
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.Module.ZLattice.Quotient
+import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
 import TauCeti.LinearAlgebra.Submodule.DirectedUnion
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.Module.DiscreteSubgroup
@@ -79,11 +80,16 @@ nonzero integer `m`.
   `linearLift_comp`) and maps the kernel of the first uniformisation into that of the second
   (`linearLift_mem_ker`), so it restricts to a map of kernels
   (`TauCeti.SchemePointTopology.IsUniformization.latticeMap`, with `latticeMap_id` and
-  `latticeMap_comp`). Both are additive in `g` (`linearLift_mul`, `latticeMap_mul`), and the map
-  of kernels determines the action of `g` on points (`latticeMap_eq_iff`).
+  `latticeMap_comp`). Both are additive in `g` (`linearLift_mul`, `latticeMap_mul`), the inversion
+  of a commutative `A` gives `-1` (`linearLift_inv`, `latticeMap_inv`), and the map of kernels
+  determines the action of `g` on points (`latticeMap_eq_iff`).
 * `TauCeti.SchemePointTopology.IsUniformization.quotientKerEquiv`: for a uniformisation `e` of
   the complex points by a finite-dimensional `V`, the induced isomorphism of topological groups
   `V / ker e ≃ A(ℂ)`.
+* `TauCeti.SchemePointTopology.IsUniformization.isMulCommutative_points`: a uniformised group of
+  points is commutative.
+* `TauCeti.SchemePointTopology.IsUniformization.isOpenQuotientMap`: a uniformisation of the complex
+  points by a finite-dimensional space is an open quotient map.
 * `TauCeti.SchemePointTopology.IsUniformization.isZLattice_toIntSubmodule_ker`,
   `TauCeti.SchemePointTopology.IsUniformization.isZLattice`: the kernel of a uniformisation is a
   full lattice, in the form of `IsZLattice`; for finite-dimensional `V` it is free
@@ -174,11 +180,18 @@ theorem isAnalyticFamilyAt (h : IsUniformization e) (z : V) :
     IsAnalyticFamilyAt (fun z ↦ mapAlgHom (IsScalarTower.toAlgHom k R ℂ) (e z).toMul) z :=
   (h.isAnalyticImmersionAt z).isAnalyticFamilyAt
 
+/-- A uniformisation of the complex points is a family of complex points that is a holomorphic
+immersion at every point. -/
+theorem isAnalyticImmersionAt_toMul {e : V →+ Additive (Points (R := ℂ) A.hom)}
+    (h : IsUniformization e) (z : V) : IsAnalyticImmersionAt (fun z ↦ (e z).toMul) z := by
+  obtain ⟨-, -, -, himm, -⟩ := isUniformization_complex_iff.1 h
+  exact himm z
+
 /-- A uniformisation of the complex points is a family of complex points holomorphic at every
 point. -/
 theorem isAnalyticFamilyAt_toMul {e : V →+ Additive (Points (R := ℂ) A.hom)}
     (h : IsUniformization e) (z : V) : IsAnalyticFamilyAt (fun z ↦ (e z).toMul) z :=
-  ((isUniformization_complex_iff.1 h).2.2.2.1 z).isAnalyticFamilyAt
+  (h.isAnalyticImmersionAt_toMul z).isAnalyticFamilyAt
 
 omit [Algebra k ℂ] [Algebra R ℂ] [IsScalarTower k R ℂ] [NormedSpace ℂ V] in
 /-- The family of points under a homomorphism `e`, for instance a uniformisation, is periodic under
@@ -187,6 +200,12 @@ theorem toMul_add_of_mem {L : Submodule ℤ V} (hL : e.ker = L.toAddSubgroup) {l
     (z : V) : (e (z + l)).toMul = (e z).toMul := by
   have h : e l = 0 := by rwa [← AddMonoidHom.mem_ker, hL, Submodule.mem_toAddSubgroup]
   rw [map_add, h, add_zero]
+
+/-- A uniformised group of points is commutative, being a quotient of a vector space. -/
+theorem isMulCommutative_points (h : IsUniformization e) :
+    IsMulCommutative (Points (R := R) A.hom) :=
+  Function.Surjective.isMulCommutative (M := Multiplicative V)
+    (f := AddMonoidHom.toMultiplicativeLeft e) fun x ↦ h.surjective (.ofMul x)
 
 /-- A `ℤ`-submodule that is the kernel of a uniformisation is discrete. -/
 theorem discreteTopology (h : IsUniformization e) {L : Submodule ℤ V}
@@ -429,6 +448,12 @@ theorem linearLift_zpow (h : IsUniformization e) (h' : IsUniformization e') (g :
     h.linearLift h' (g ^ n) = n • h.linearLift h' g :=
   (h.eq_linearLift h' (g ^ n) fun v ↦ by simp).symm
 
+/-- The linear lift of the inversion of a commutative group scheme is multiplication by `-1`. -/
+@[simp]
+theorem linearLift_inv [IsCommMonObj A] (h : IsUniformization e) :
+    h.linearLift h ι[A] = -LinearMap.id := by
+  simpa [← GrpObj.inv_eq_inv] using h.linearLift_zpow h (𝟙 A) (-1)
+
 /-- A product of homomorphisms induces the sum of the maps of kernels. -/
 @[simp]
 theorem latticeMap_mul (h : IsUniformization e) (h' : IsUniformization e') (g₁ g₂ : A ⟶ B)
@@ -441,6 +466,12 @@ theorem latticeMap_mul (h : IsUniformization e) (h' : IsUniformization e') (g₁
 theorem latticeMap_zpow (h : IsUniformization e) (h' : IsUniformization e') (g : A ⟶ B) (n : ℤ)
     [IsMonHom g] [IsMonHom (g ^ n)] :
     h.latticeMap h' (g ^ n) = n • h.latticeMap h' g :=
+  LinearMap.ext fun x ↦ Subtype.ext (by simp)
+
+/-- The inversion of a commutative group scheme induces multiplication by `-1` on the kernel. -/
+@[simp]
+theorem latticeMap_inv [IsCommMonObj A] (h : IsUniformization e) :
+    h.latticeMap h ι[A] = -LinearMap.id :=
   LinearMap.ext fun x ↦ Subtype.ext (by simp)
 
 /-- **The map of kernels determines the action on points**: two homomorphisms of uniformised group
@@ -506,6 +537,14 @@ theorem quotientKerEquiv_mk [FiniteDimensional ℂ V] {e : V →+ Additive (Poin
   have : T2Space (Additive (Points (R := ℂ) A.hom)) :=
     inferInstanceAs (T2Space (Points (R := ℂ) A.hom))
   simp [quotientKerEquiv]
+
+/-- A uniformisation of the complex points is an open quotient map. -/
+theorem isOpenQuotientMap [FiniteDimensional ℂ V] {e : V →+ Additive (Points (R := ℂ) A.hom)}
+    (h : IsUniformization e) : IsOpenQuotientMap e := by
+  have he : ⇑e = h.quotientKerEquiv ∘ QuotientAddGroup.mk := funext fun v ↦ by simp
+  rw [he]
+  exact h.quotientKerEquiv.toHomeomorph.isOpenQuotientMap.comp
+    QuotientAddGroup.isOpenQuotientMap_mk
 
 /-- **The torsion count of a uniformised group.** If `e` uniformises a commutative group scheme
 `A` by a finite-dimensional space `V`, then for every integer `m` the `Nat.card` of the points of

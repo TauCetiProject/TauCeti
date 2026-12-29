@@ -95,6 +95,15 @@ theorem integrable_exp_mul_sq (hρ : IsAdmissible ρ) (c : ℝ) :
     Integrable (fun φ : ℝ ↦ Real.exp (c * φ ^ 2)) ρ :=
   hρ c
 
+/-- For an admissible measure, a bound on the Bochner integral of `exp (c φ²)` is a bound on its
+lower Lebesgue integral. -/
+theorem lintegral_exp_mul_sq_le_of_integral_le (hρ : IsAdmissible ρ) {c : ℝ} {C : ℝ≥0}
+    (h : ∫ φ, Real.exp (c * φ ^ 2) ∂ρ ≤ C) :
+    ∫⁻ φ, ENNReal.ofReal (Real.exp (c * φ ^ 2)) ∂ρ ≤ C := by
+  rw [← ofReal_integral_eq_lintegral_ofReal (hρ.integrable_exp_mul_sq c)
+    (ae_of_all _ fun _ ↦ (Real.exp_pos _).le)]
+  exact (ENNReal.ofReal_le_ofReal h).trans_eq ENNReal.ofReal_coe_nnreal
+
 /-- An admissible measure is finite: take `c = 0`. -/
 theorem isFiniteMeasure (hρ : IsAdmissible ρ) : IsFiniteMeasure ρ := by
   have h := hρ 0

@@ -116,9 +116,9 @@ theorem coeffLocalizationMap_not_surjective [IsDomain (CycloCompletion R {n | 0 
     [IsLocalization (algebraMapSubmonoid (CycloCompletion R {n | 0 < n}) M) A] :
     ¬Function.Surjective (coeffLocalizationMap M R' {n | 0 < n} A) := by
   intro hsurj
-  have hRH : Function.Injective (algebraMap R (CycloCompletion R {n | 0 < n})) := fun x y h ↦
-    C_injective (fromPoly_injective_of_nontrivial (by simpa [fromPoly_C] using h))
-  have := hRH.isDomain
+  have hRH : Function.Injective (algebraMap R (CycloCompletion R {n | 0 < n})) :=
+    algebraMap_injective_of_nontrivial
+  have : IsDomain R := isDomain_of_isDomain_cycloCompletion {n | 0 < n}
   have hM : (0 : R) ∉ M := fun h ↦ not_isUnit_zero (M₀ := R')
     (by simpa using IsLocalization.map_units R' (⟨0, h⟩ : M))
   -- The source is a domain, as a localization of a domain; the target is not.

@@ -76,6 +76,7 @@ noncomputable abbrev reduction (ρ : ContinuousRep Γ A M) :
 
 /-- **The characteristic polynomial of the reduction** at `g` is the reduction modulo `𝔪_A` of
 the characteristic polynomial of `ρ g`. -/
+@[simp↓]
 theorem charpoly_reduction_apply [Module.Free A M] (ρ : ContinuousRep Γ A M) (g : Γ) :
     (ρ.reduction g).charpoly = (ρ g).charpoly.map (residue A) := by
   rw [charpoly_baseChange_apply, ResidueField.algebraMap_eq]
