@@ -11,7 +11,6 @@ public import Mathlib.Order.Sublattice
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.Topology.Algebra.Group.Basic
 import Mathlib.Data.SetLike.Fintype
-import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Normal subgroups that are open in a given subgroup
@@ -82,7 +81,7 @@ theorem isOpen_subgroupOf_relOpenNormal (N : P.relOpenNormal) :
 theorem isOpen_of_relOpenNormal (hP : IsOpen (P : Set Γ)) (N : P.relOpenNormal) :
     IsOpen ((N : Subgroup Γ) : Set Γ) := by
   rw [← map_subgroupOf_eq_of_le (relOpenNormal_le N)]
-  exact Subgroup.isOpen_map_subtype hP (isOpen_subgroupOf_relOpenNormal N)
+  exact hP.isOpenMap_subtypeVal _ (isOpen_subgroupOf_relOpenNormal N)
 
 /-- Let `P` be an open subgroup of `Γ` and `U` a subgroup such that `P ⊓ U` is normal in `Γ`. Then
 `U` is open exactly when it contains an open subgroup of `P` that is normal in `Γ`. -/

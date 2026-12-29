@@ -77,8 +77,6 @@ series of a profinite group.
 * `Subgroup.index_comap_of_denseRange`: the preimage of an open subgroup under a homomorphism with
   dense range has the same index.
 * `Subgroup.instIsClosedTopologicalClosure`: the topological closure of a subgroup is closed.
-* `Subgroup.isOpen_map_subtype`: an open subgroup of an open subgroup of `G`, mapped into `G`, is
-  open.
 * `Subgroup.isClosed_center`: the center of a Hausdorff group with separately continuous
   multiplication is closed.
 * `Subgroup.isClosed_subgroupOf`: a closed subgroup read inside another subgroup is closed there.
@@ -354,14 +352,6 @@ theorem _root_.DenseRange.exists_conj_mem_of_isOpen [ContinuousMul G] {α : Type
   have hopen := hU.preimage (f := fun v : H ↦ y⁻¹ * (x : G)⁻¹ * (v : G) * y)
     ((continuous_const.mul continuous_subtypeVal).mul continuous_const)
   exact hφ.exists_mem_open hopen ⟨x, by simpa [mul_assoc] using h1⟩
-
-/-- The image in `G` of an open subgroup of an open subgroup `H` of `G` is open. -/
-@[to_additive /-- The image in `G` of an open additive subgroup of an open additive subgroup `H` of
-`G` is open. -/]
-theorem isOpen_map_subtype {H : Subgroup G} (hH : IsOpen (H : Set G)) {S : Subgroup H}
-    (hS : IsOpen (S : Set H)) : IsOpen (S.map H.subtype : Set G) := by
-  rw [coe_map]
-  exact hH.isOpenMap_subtypeVal _ hS
 
 variable [IsTopologicalGroup G]
 

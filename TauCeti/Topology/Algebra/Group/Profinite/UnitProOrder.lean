@@ -401,8 +401,9 @@ theorem HasUnitProOrder.of_isOpen [SeparatelyContinuousMul U] [CompactSpace U]
     HasUnitProOrder A H := by
   intro M
   let M' : Subgroup U := M.toSubgroup.map H.subtype
-  have hM'open : IsOpen (M' : Set U) :=
-    Subgroup.isOpen_map_subtype hH M.toOpenSubgroup.isOpen
+  have hM'open : IsOpen (M' : Set U) := by
+    rw [Subgroup.coe_map]
+    exact hH.isOpenMap_subtypeVal _ M.toOpenSubgroup.isOpen
   have hM'sub : M'.subgroupOf H = M.toSubgroup := by
     rw [Subgroup.subgroupOf, Subgroup.comap_map_eq_self_of_injective Subtype.val_injective]
   have hdvd : Nat.card (H ⧸ M.toSubgroup) ∣ M'.index := by
@@ -811,8 +812,9 @@ theorem _root_.OpenSubgroup.hasCofinalUnitProOrder_iff (U : OpenSubgroup G) :
     have hpre : Subtype.val ⁻¹' s ∈ 𝓝 (1 : U) :=
       continuous_subtypeVal.continuousAt.preimage_mem_nhds hs
     obtain ⟨K', hK'c, hK'u, hK's⟩ := hU (Subtype.val ⁻¹' s) hpre
-    have hKopen : IsOpen ((K'.toSubgroup.map U.toSubgroup.subtype : Subgroup G) : Set G) :=
-      Subgroup.isOpen_map_subtype U.isOpen K'.isOpen
+    have hKopen : IsOpen ((K'.toSubgroup.map U.toSubgroup.subtype : Subgroup G) : Set G) := by
+      rw [Subgroup.coe_map]
+      exact U.isOpen.isOpenMap_subtypeVal _ K'.isOpen
     let K : OpenSubgroup G := ⟨K'.toSubgroup.map U.toSubgroup.subtype, hKopen⟩
     have hcoe : (K : Set G) = Subtype.val '' (K' : Set U) := Subgroup.coe_map _ _
     have hsub : K.toSubgroup.subgroupOf U.toSubgroup = K'.toSubgroup := by

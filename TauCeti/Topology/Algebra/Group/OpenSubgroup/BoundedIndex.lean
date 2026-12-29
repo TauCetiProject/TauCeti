@@ -9,7 +9,6 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import Mathlib.GroupTheory.Coset.Card
 import Mathlib.Topology.Constructions
-import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Groups with finitely many open subgroups of bounded index
@@ -77,7 +76,8 @@ theorem finite_setOf_isOpen_index_le_of_isOpen {V : Subgroup G} (hV : IsOpen (V 
   refine (h.preimage (Subgroup.map_injective V.subtype_injective).injOn).subset ?_
   rintro H ⟨hH, hfin, hn⟩
   refine ⟨?_, ⟨?_⟩, ?_⟩
-  · exact Subgroup.isOpen_map_subtype hV hH
+  · rw [Subgroup.coe_map]
+    exact IsOpen.isOpenMap_subtypeVal hV _ hH
   · rw [Subgroup.index_map_subtype]
     exact mul_ne_zero hfin.index_ne_zero Subgroup.FiniteIndex.index_ne_zero
   · rw [Subgroup.index_map_subtype, mul_comm]

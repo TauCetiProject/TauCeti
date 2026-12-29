@@ -11,7 +11,6 @@ import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Algebra.Group.Subgroup.ModularLaw
 import TauCeti.Topology.Algebra.Group.Generation.Basic
-import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # The Frattini subgroup of a profinite group
@@ -209,7 +208,8 @@ theorem _root_.Subgroup.isOpen_profiniteFrattini_of_isOpen [SeparatelyContinuous
     (N : Subgroup G) [N.Normal] [CompactSpace N] (hN : IsOpen (N : Set G))
     (hΦ : IsOpen (profiniteFrattini N : Set N)) : IsOpen (profiniteFrattini G : Set G) := by
   refine Subgroup.isOpen_mono N.map_subtype_profiniteFrattini_le ?_
-  exact Subgroup.isOpen_map_subtype hN hΦ
+  rw [Subgroup.coe_map, Subgroup.coe_subtype]
+  exact hN.isOpenMap_subtypeVal _ hΦ
 
 /-! ### Non-generators -/
 

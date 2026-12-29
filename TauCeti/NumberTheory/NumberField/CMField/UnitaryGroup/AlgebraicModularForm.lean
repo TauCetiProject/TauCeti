@@ -12,7 +12,6 @@ public import TauCeti.RepresentationTheory.Coinduced.Level
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
-import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Algebraic modular forms on a hermitian space with an adelic frame
@@ -363,8 +362,9 @@ theorem algebraicModularFormsOfLevel_eq_weightSpace {K : Subgroup (finiteAdelicU
     (hχ : IsOpen (χ.ker : Set K)) :
     V.algebraicModularFormsOfLevel ρ K χ =
       weightSpace ((coind V.finiteRationalEmbedding (V.coefficientRep ρ)).comp K.subtype) χ := by
-  have hopen : IsOpen (χ.ker.map K.subtype : Set (finiteAdelicUnitaryGroup E ι)) :=
-    Subgroup.isOpen_map_subtype hK hχ
+  have hopen : IsOpen (χ.ker.map K.subtype : Set (finiteAdelicUnitaryGroup E ι)) := by
+    rw [Subgroup.coe_map, Subgroup.coe_subtype]
+    exact hK.isOpenMap_subtypeVal _ hχ
   rw [algebraicModularFormsOfLevel_def]
   refine inf_eq_right.2 fun φ hφ ↦ (V.mem_algebraicModularForms_iff ρ).2
     ⟨⟨χ.ker.map K.subtype, hopen⟩, fun u hu g ↦ ?_⟩

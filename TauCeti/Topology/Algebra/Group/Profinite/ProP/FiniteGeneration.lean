@@ -8,7 +8,6 @@ module
 public import TauCeti.Topology.Algebra.Group.Generation.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Burnside
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.TopologicallyFinitelyGenerated
-import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Finite generation and the Frattini quotient
@@ -86,7 +85,8 @@ theorem IsTopologicallyFinitelyGenerated.isOpen_map_subtype_proPFrattini
     (hG : IsTopologicallyFinitelyGenerated G) (p : ℕ) (U : OpenSubgroup G) :
     IsOpen ((proPFrattini p U.toSubgroup).map U.toSubgroup.subtype : Set G) := by
   have : CompactSpace U.toSubgroup := isCompact_iff_compactSpace.mp U.isClosed.isCompact
-  exact Subgroup.isOpen_map_subtype U.isOpen ((hG.of_openSubgroup U).isOpen_proPFrattini p)
+  rw [Subgroup.coe_map, Subgroup.coe_subtype]
+  exact U.isOpen.isOpenMap_subtypeVal _ ((hG.of_openSubgroup U).isOpen_proPFrattini p)
 
 /-- The pro-`p` Frattini quotient of a compact topologically finitely generated group is finite.
 Neither primality of `p` nor the pro-`p` condition on the group is needed in this direction. -/

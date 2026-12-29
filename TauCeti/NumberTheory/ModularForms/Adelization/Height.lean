@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Extension
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.NumberTheory.NumberField.Global.Places.Basic
 
 /-!
@@ -262,15 +263,11 @@ private theorem im_smul_I_le {g : GL (Fin 2) ℝ} {B : ℝ} (hB : 0 ≤ B)
   set p := (g⁻¹ : GL (Fin 2) ℝ) 0 0
   set q := (g⁻¹ : GL (Fin 2) ℝ) 1 0
   set D := g.det.val with hD
-  have hdet : D = g 0 0 * g 1 1 - g 0 1 * g 1 0 := by
-    rw [hD, GeneralLinearGroup.val_det_apply, Matrix.det_fin_two]
-  have hmul (i : Fin 2) : g i 0 * p + g i 1 * q = (1 : Matrix (Fin 2) (Fin 2) ℝ) i 0 := by
-    have h := congrArg (fun A : Matrix (Fin 2) (Fin 2) ℝ ↦ A i 0) (Units.mul_inv g)
-    simpa only [Matrix.mul_apply, Fin.sum_univ_two] using h
-  have h0 : g 0 0 * p + g 0 1 * q = 1 := by simpa using hmul 0
-  have h1 : g 1 0 * p + g 1 1 * q = 0 := by simpa using hmul 1
-  have hp : D * p = g 1 1 := by rw [hdet]; linear_combination g 1 1 * h0 - g 0 1 * h1
-  have hq : D * q = -g 1 0 := by rw [hdet]; linear_combination -g 1 0 * h0 + g 0 0 * h1
+  have hadj : !![g 1 1, -g 0 1; -g 1 0, g 0 0] = D • (g⁻¹ : GL (Fin 2) ℝ).val := by
+    rw [← Matrix.adjugate_fin_two, hD, GeneralLinearGroup.val_det_apply]
+    exact Matrix.adjugate_eq_det_smul_of_mul_eq_one (Units.mul_inv g)
+  have hp : D * p = g 1 1 := (congrFun₂ hadj 0 0).symm
+  have hq : D * q = -g 1 0 := (congrFun₂ hadj 1 0).symm
   have hS : g 1 0 ^ 2 + g 1 1 ^ 2 = D ^ 2 * (p ^ 2 + q ^ 2) := by
     linear_combination -(D * p + g 1 1) * hp - (D * q - g 1 0) * hq
   have hSpos : 0 < g 1 0 ^ 2 + g 1 1 ^ 2 := by
