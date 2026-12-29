@@ -14,6 +14,7 @@ public import TauCeti.QuantumGroups.QuantumInteger.Chebyshev
 import Mathlib.Tactic
 import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
 import TauCeti.Algebra.Polynomial.Laurent.Units
+import TauCeti.QuantumGroups.QuantumInteger.Transcendental
 import TauCeti.RingTheory.Polynomial.Chebyshev.Divisibility
 
 /-!
@@ -171,9 +172,10 @@ theorem qInt_add_inv_eq_laurentEval {R : Type*} [CommRing R] (u : Rˣ) (n : ℕ)
 /-- The integral Laurent polynomial `[n]` is a sum of `n` monomials with coefficient one. -/
 theorem laurentQuantumInteger_natCast_eq_sum (n : ℕ) :
     laurentQuantumInteger n = ∑ j ∈ Finset.range n, T (2 * (j : ℤ) + 1 - n) := by
-  refine eq_of_forall_laurentEval_eq fun K _ u hu => ?_
-  simpa only [laurentEval_laurentQuantumInteger hu, map_sum, laurentEval_T,
-    Units.val_zpow_eq_zpow_val] using quantumInteger_natCast_eq_sum hu n
+  refine eq_of_forall_laurentEval_int_eq fun K _ u hu => ?_
+  have hu' := hu.isGenericQuantumParameter.sub_inv_ne_zero
+  simpa only [laurentEval_laurentQuantumInteger hu', map_sum, laurentEval_T,
+    Units.val_zpow_eq_zpow_val] using quantumInteger_natCast_eq_sum hu' n
 
 /-- At a unit `w` of a ring with `w² = 1`, the quantum integer `[m]` is the product of the unit
 `w^(1 - m)` and `m`. -/
@@ -231,8 +233,9 @@ theorem qInt_add_inv_eq_quantumInteger {K : Type*} [Field K] {q : K} (hq : q - q
 theorem laurentQuantumInteger_add (a b : ℤ) :
     laurentQuantumInteger (a + b) =
       T a * laurentQuantumInteger b + T (-b) * laurentQuantumInteger a := by
-  refine eq_of_forall_laurentEval_eq fun K _ u hu => ?_
-  simp only [map_add, map_mul, laurentEval_T, laurentEval_laurentQuantumInteger hu,
+  refine eq_of_forall_laurentEval_int_eq fun K _ u hu => ?_
+  simp only [map_add, map_mul, laurentEval_T,
+    laurentEval_laurentQuantumInteger hu.isGenericQuantumParameter.sub_inv_ne_zero,
     Units.val_zpow_eq_zpow_val, quantumInteger_add]
 
 /-- The subtraction formula `[a - b]_v = [a]_v [b + 1]_v - [a + 1]_v [b]_v`. -/
@@ -240,8 +243,10 @@ theorem laurentQuantumInteger_sub (a b : ℤ) :
     laurentQuantumInteger (a - b) =
       laurentQuantumInteger a * laurentQuantumInteger (b + 1) -
         laurentQuantumInteger (a + 1) * laurentQuantumInteger b := by
-  refine eq_of_forall_laurentEval_eq fun K _ u hu => ?_
-  simp only [map_sub, map_mul, laurentEval_laurentQuantumInteger hu, quantumInteger_sub]
+  refine eq_of_forall_laurentEval_int_eq fun K _ u hu => ?_
+  simp only [map_sub, map_mul,
+    laurentEval_laurentQuantumInteger hu.isGenericQuantumParameter.sub_inv_ne_zero,
+    quantumInteger_sub]
 
 /-- **The product formula for quantum integers**: `[m n]_u = [m]_u [n]_{u^m}` at a unit `u` of a
 ring. -/
