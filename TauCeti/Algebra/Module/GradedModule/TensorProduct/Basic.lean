@@ -228,20 +228,16 @@ theorem map_tensorProduct_induction_on {n : ι} {motive : P → Prop} {z : P}
     (hz : z ∈ ((G.tensorProduct H).map e).piece n)
     (pure : ∀ p q, p + q = n → ∀ x ∈ G.piece p, ∀ y ∈ H.piece q, motive (e (x ⊗ₜ[R] y)))
     (zero : motive 0) (add : ∀ a b, motive a → motive b → motive (a + b)) : motive z := by
-  let C : Submodule R P :=
-    { carrier := {u | ∀ c : R, motive (c • u)}
-      zero_mem' := fun c ↦ by simpa only [smul_zero] using zero
-      add_mem' := fun {a b} ha hb c ↦ by
-        rw [smul_add]
-        exact add _ _ (ha c) (hb c)
-      smul_mem' := fun c a ha d ↦ by
-        rw [smul_smul]
-        exact ha (d * c) }
-  have h : ((G.tensorProduct H).map e).piece n ≤ C := by
-    refine G.map_tensorProduct_piece_le_of_add_eq H e fun p q hpq x hx y hy c ↦ ?_
-    rw [← map_smul, TensorProduct.smul_tmul']
-    exact pure p q hpq _ ((G.piece p).smul_mem c hx) y hy
-  simpa only [one_smul] using h hz (1 : R)
+  let s : Set P := {u | ∃ p q, p + q = n ∧
+    ∃ x ∈ G.piece p, ∃ y ∈ H.piece q, e (x ⊗ₜ[R] y) = u}
+  have h : ((G.tensorProduct H).map e).piece n ≤ Submodule.span R s := by
+    refine G.map_tensorProduct_piece_le_of_add_eq H e fun p q hpq x hx y hy ↦ ?_
+    exact Submodule.subset_span ⟨p, q, hpq, x, hx, y, hy, rfl⟩
+  refine Submodule.closure_induction (p := fun u _ ↦ motive u) zero
+    (fun a b _ _ ↦ add a b) ?_ (h hz)
+  rintro c _ ⟨p, q, hpq, x, hx, y, hy, rfl⟩
+  rw [← map_smul, TensorProduct.smul_tmul']
+  exact pure p q hpq _ ((G.piece p).smul_mem c hx) y hy
 
 end Transport
 
