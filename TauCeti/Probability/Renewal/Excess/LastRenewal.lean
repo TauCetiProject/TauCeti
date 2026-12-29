@@ -119,11 +119,8 @@ theorem measureReal_lastRenewal_eq (hindep : iIndepFun T P)
   -- The `n`-th arrival is independent of the increment which follows it.
   have hterm (n : ℕ) : P (arrival T n ⁻¹' {s} ∩ T n ⁻¹' Ioi (t - s)) =
       (P.map (T 0)).convolutionPower n {s} * P.map (T 0) (Ioi (t - s)) := by
-    have hS : arrival T n = ∑ j ∈ Finset.range n, T j := by
-      ext ω
-      simp [arrival_def]
-    have hind : IndepFun (arrival T n) (T n) P := hS ▸ hindep.indepFun_sum_range_succ₀ hT n
-    rw [hind.measure_inter_preimage_eq_mul _ _ (measurableSet_singleton s) measurableSet_Ioi,
+    rw [(indepFun_arrival hindep hT n).measure_inter_preimage_eq_mul _ _
+        (measurableSet_singleton s) measurableSet_Ioi,
       ← (hasLaw_arrival hindep hid n).map_eq, ← (hid n).map_eq,
       Measure.map_apply_of_aemeasurable (aemeasurable_arrival hT n) (measurableSet_singleton s),
       Measure.map_apply_of_aemeasurable (hT n) measurableSet_Ioi]
