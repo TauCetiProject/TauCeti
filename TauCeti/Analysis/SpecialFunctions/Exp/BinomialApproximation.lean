@@ -24,9 +24,13 @@ Two further bounds are relative to `exp (-(m * u))`, so they stay useful when `m
 a factor `exp (k * u)`: `(1 - u) ^ (m - k) ≤ exp (k * u) * exp (-(m * u))` for `0 ≤ u ≤ 1`
 (`Real.one_sub_pow_sub_le_exp_mul_exp_neg`).
 
-They give two bounds for binomial probabilities with small success probability `u`. The probability
-`(1 - u) ^ (m - 1) + (m - 1) * u * (1 - u) ^ (m - 2)` of at most one success in `m - 1` trials is at
-most `(exp u + exp (2 * u) * (m * u)) * exp (-(m * u))`
+When `m * u` is small, Taylor polynomials of the exponential enclose `(1 - u) ^ m` between explicit
+rational expressions (`Real.one_sub_pow_mem_Icc`), which suits decimal evaluation for large `m`.
+
+The two bounds relative to `exp (-(m * u))` give two bounds for binomial probabilities with small
+success probability `u`. The probability `(1 - u) ^ (m - 1) + (m - 1) * u * (1 - u) ^ (m - 2)` of at
+most one success in `m - 1` trials is at most
+`(exp u + exp (2 * u) * (m * u)) * exp (-(m * u))`
 (`Real.one_sub_pow_add_mul_one_sub_pow_le_mul_exp_neg`), and `m * (1 - u) ^ (m - 1)` differs from
 `m * exp (-(m * u))` by at most `(2 * (m * u) + (m * u) ^ 2) * exp (-(m * u))`
 (`Real.abs_mul_one_sub_pow_sub_mul_exp_neg_le`).
@@ -70,6 +74,37 @@ theorem exp_neg_mul_div_one_sub_le_one_sub_pow {u : ℝ} (hu : u < 1) (m : ℕ) 
   rw [← le_log_iff_exp_le hpos]
   convert one_sub_inv_le_log_of_pos hpos using 1
   field
+
+/-- **A Taylor enclosure of `(1 - u) ^ m`.** Let `u < 1`. If `0 ≤ y₀ ≤ m * u` and
+`m * (u / (1 - u)) ≤ y₁ ≤ 1`, then `(1 - u) ^ m` lies between `exp (-y₁)` and `exp (-y₀)`, and so
+between the cubic Taylor polynomials of these exponentials with the error `y ^ 4 * (5 / 96)` taken
+off or added. -/
+theorem one_sub_pow_mem_Icc {m : ℕ} {u y₀ y₁ : ℝ} (hu : u < 1) (hy₀ : 0 ≤ y₀) (hy : y₀ ≤ m * u)
+    (hy' : m * (u / (1 - u)) ≤ y₁) (hy₁ : y₁ ≤ 1) :
+    (1 - u) ^ m ∈ Set.Icc (1 - y₁ + y₁ ^ 2 / 2 - y₁ ^ 3 / 6 - y₁ ^ 4 * (5 / 96))
+      (1 - y₀ + y₀ ^ 2 / 2 - y₀ ^ 3 / 6 + y₀ ^ 4 * (5 / 96)) := by
+  have hpos : 0 < 1 - u := sub_pos.2 hu
+  have hle : u ≤ u / (1 - u) := by
+    rw [le_div_iff₀ hpos]
+    nlinarith [sq_nonneg u]
+  have hy₀₁ : y₀ ≤ y₁ := (hy.trans (by gcongr)).trans hy'
+  have taylor {y : ℝ} (h₀ : 0 ≤ y) (h₁ : y ≤ 1) := abs_le.1 (exp_bound (x := -y)
+    (by rwa [abs_neg, abs_of_nonneg h₀]) (n := 4) (by norm_num))
+  constructor
+  · have h := (taylor (hy₀.trans hy₀₁) hy₁).1
+    have hexp : exp (-y₁) ≤ (1 - u) ^ m :=
+      (exp_le_exp.2 (neg_le_neg hy')).trans (exp_neg_mul_div_one_sub_le_one_sub_pow hu m)
+    rw [abs_neg, abs_of_nonneg (hy₀.trans hy₀₁)] at h
+    norm_num [Finset.sum_range_succ, Nat.factorial] at h
+    linarith
+  · have h := (taylor hy₀ (hy₀₁.trans hy₁)).2
+    have hexp : (1 - u) ^ m ≤ exp (-y₀) := by
+      refine (pow_le_pow_left₀ hpos.le (one_sub_le_exp_neg u) m).trans ?_
+      rw [← exp_natCast_mul, mul_neg]
+      exact exp_le_exp.2 (neg_le_neg hy)
+    rw [abs_neg, abs_of_nonneg hy₀] at h
+    norm_num [Finset.sum_range_succ, Nat.factorial] at h
+    linarith
 
 /-- A lower bound for `(1 - u) ^ m` relative to `exp (-(m * u))`: the relative error is at most
 `m * u ^ 2`. -/

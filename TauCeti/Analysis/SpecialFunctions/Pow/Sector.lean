@@ -39,6 +39,8 @@ from its principal root is `TauCeti.cpow_inv_cpow_of_arg_mem_Ioc`.
   `0 ≤ β < 1`.
 * `TauCeti.cos_mul_norm_rpow_le_re_cpow` bounds the real part of `z ^ y` below by
   `cos (y π) ‖z‖ ^ y` on the whole plane, for `|y| ≤ 1`.
+* `TauCeti.div_cpow_of_re_nonneg_of_re_pos`: `(x / y) ^ w = x ^ w / y ^ w` for `x` in the closed
+  and `y` in the open right half-plane.
 * `TauCeti.mul_exp_mul_I_cpow_of_arg_eq`: `(z e^{iφ})^s = e^{iφs} z^s` when the principal phase
   of `z e^{iφ}` is `arg z + φ`.
 * `TauCeti.neg_cpow_of_arg_nonpos`, `TauCeti.neg_cpow_of_arg_pos`: `(-z)^s = e^{±iπs} z^s`, with
@@ -251,6 +253,19 @@ theorem eq_zero_or_one_or_neg_one_of_arg_mul_exp_int_mul_pi_mul_I {z : ℂ} {m :
     rintro rfl
     simp only [zero_mul, arg_zero, zero_add] at h
     linarith [Real.pi_pos]
+
+/-- A principal power splits across a quotient `x / y` with `Re x ≥ 0` and `Re y > 0`: the
+arguments of `x` and `y⁻¹` add without crossing the branch cut. The corresponding rule for products
+is `TauCeti.mul_cpow_of_re_pos`. -/
+theorem div_cpow_of_re_nonneg_of_re_pos {x y : ℂ} (hx : 0 ≤ x.re) (hy : 0 < y.re) (w : ℂ) :
+    (x / y) ^ w = x ^ w / y ^ w := by
+  have hax := abs_le.mp (abs_arg_le_pi_div_two_iff.mpr hx)
+  have hay := abs_lt.mp (abs_arg_lt_pi_div_two_iff.mpr (Or.inl hy))
+  have hy' : y.arg ≠ Real.pi := by linarith [Real.pi_pos]
+  have harg : x.arg + y⁻¹.arg ∈ Ioc (-Real.pi) Real.pi := by
+    rw [arg_inv, ite_eq_right hy']
+    constructor <;> linarith
+  rw [div_eq_mul_inv, Complex.mul_cpow harg, inv_cpow _ _ hy', ← div_eq_mul_inv]
 
 end TauCeti
 

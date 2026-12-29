@@ -59,11 +59,11 @@ public section
 
 namespace LinearMap
 
-variable {S M N : Type*} [Ring S] [AddCommGroup M] [Module S M] [AddCommGroup N] [Module S N]
-  (d : M →ₗ[S] M) (hd : d ∘ₗ d = 0) (e : N →ₗ[S] N) (he : e ∘ₗ e = 0)
-  (f : M →ₗ[S] N) (hf : f ∘ₗ d = e ∘ₗ f)
+section DiagonalGeneral
 
-section Diagonal
+variable {S M N : Type*} [Semiring S] [AddCommGroup M] [Module S M]
+  [AddCommMonoid N] [Module S N]
+  (d : M →ₗ[S] M) (e : N →ₗ[S] N) (f : M →ₗ[S] N)
 
 variable {M' N' : Type*} [AddCommGroup M'] [Module S M'] [AddCommGroup N'] [Module S N']
   (d' : M' →ₗ[S] M') (e' : N' →ₗ[S] N') (g : M' →ₗ[S] N')
@@ -87,6 +87,22 @@ theorem sub_eq_of_mappingCone_diagonal_homotopy :
   · simp only [Prod.snd_sub, h₂, map_add, Prod.snd_add]
     erw [LinearMap.neg_apply, map_neg]
     abel
+
+end DiagonalGeneral
+
+variable {S M N : Type*} [Ring S] [AddCommGroup M] [Module S M] [AddCommGroup N] [Module S N]
+  (d : M →ₗ[S] M) (hd : d ∘ₗ d = 0) (e : N →ₗ[S] N) (he : e ∘ₗ e = 0)
+  (f : M →ₗ[S] N) (hf : f ∘ₗ d = e ∘ₗ f)
+
+section Diagonal
+
+variable {M' N' : Type*} [AddCommGroup M'] [Module S M'] [AddCommGroup N'] [Module S N']
+  (d' : M' →ₗ[S] M') (e' : N' →ₗ[S] N') (g : M' →ₗ[S] N')
+  (F G : M × N →ₗ[S] M' × N') (u : M →ₗ[S] M') (v : N →ₗ[S] N')
+  (h₁ : ∀ x, (F x).1 - (G x).1 = d' (u x.1) + u (d x.1))
+  (h₂ : ∀ x, (F x).2 - (G x).2 = e' (v x.2) + v (e x.2) + (v (f x.1) - g (u x.1)))
+
+include h₁ h₂
 
 /-- Diagonally homotopic chain maps between two cones induce equal maps on homology. -/
 theorem homologyMap_mappingCone_eq_of_diagonal_homotopy
