@@ -93,23 +93,6 @@ structure IsMaximalSolution (Γ : ι → ℝ) (z : ℝ → ι → ℂ) (I : Set 
   eq_of_subset : ∀ (J : Set ℝ) (w : ℝ → ι → ℂ), J.OrdConnected → I ⊆ J → IsSolutionOn Γ w J →
     EqOn w z I → J = I
 
-/-- A curve which agrees with a maximal solution on its interval of existence is a maximal solution
-with the same interval. -/
-theorem IsMaximalSolution.congr (h : IsMaximalSolution Γ z I) (hw : EqOn w z I) :
-    IsMaximalSolution Γ w I where
-  isSolutionOn := h.isSolutionOn.congr hw
-  ordConnected := h.ordConnected
-  nonempty := h.nonempty
-  eq_of_subset J y hJ hIJ hy hyw := h.eq_of_subset J y hJ hIJ hy (hyw.trans hw)
-
-/-- A solution for all times is maximal. -/
-theorem IsSolutionOn.isMaximalSolution (h : IsSolutionOn Γ z univ) :
-    IsMaximalSolution Γ z univ where
-  isSolutionOn := h
-  ordConnected := ordConnected_univ
-  nonempty := univ_nonempty
-  eq_of_subset _ _ _ hJ _ _ := univ_subset_iff.1 hJ
-
 /-- The times and configurations on which the point-vortex system is posed. -/
 private def domain (ι : Type*) : Set (ℝ × (ι → ℂ)) :=
   {p | Injective p.2}
@@ -124,14 +107,14 @@ private theorem isOpen_domain [Finite ι] : IsOpen (domain ι) :=
 
 private theorem continuousOn_domain (Γ : ι → ℝ) :
     ContinuousOn (field Γ) (domain ι) :=
-  (analyticOnNhd_velocity Γ).continuousOn.comp continuousOn_snd fun _ hp ↦ hp
+  ode_continuousOn_comp_snd fun _ hx ↦
+    (analyticOnNhd_velocity Γ _ hx).contDiffAt.exists_lipschitzOnWith
 
 private theorem exists_lipschitzOnWith_domain (Γ : ι → ℝ) (p : ℝ × (ι → ℂ)) (hp : p ∈ domain ι) :
     ∃ (K : ℝ≥0) (s : Set (ℝ × (ι → ℂ))), s ∈ 𝓝 p ∧
-      ∀ r, LipschitzOnWith K (fun x ↦ field Γ (r, x)) {x | (r, x) ∈ s} := by
-  obtain ⟨K, U, hU, hK⟩ :=
+      ∀ r, LipschitzOnWith K (fun x ↦ field Γ (r, x)) {x | (r, x) ∈ s} :=
+  ode_lipschitzOnWith_comp_snd
     (analyticOnNhd_velocity Γ _ hp).contDiffAt.exists_lipschitzOnWith
-  exact ⟨K, Prod.snd ⁻¹' U, continuous_snd.continuousAt hU, fun _ ↦ hK⟩
 
 private theorem isSolutionOn_iff_forall_mem_domain :
     IsSolutionOn Γ z s ↔ ∀ t ∈ s, HasDerivWithinAt z (field Γ (t, z t)) s t ∧ (t, z t) ∈ domain ι :=
@@ -149,6 +132,19 @@ theorem isMaximalSolution_iff_isODEMaximalSolution :
     fun h ↦ ⟨isSolutionOn_iff_forall_mem_domain.2 h.hasDerivWithinAt_and_mem, h.ordConnected,
       h.nonempty,
       fun J w hJ hIJ hw ↦ h.eq_of_subset J w hJ hIJ (isSolutionOn_iff_forall_mem_domain.1 hw)⟩⟩
+
+/-- A curve which agrees with a maximal solution on its interval of existence is a maximal solution
+with the same interval. -/
+theorem IsMaximalSolution.congr (h : IsMaximalSolution Γ z I) (hw : EqOn w z I) :
+    IsMaximalSolution Γ w I :=
+  isMaximalSolution_iff_isODEMaximalSolution.2
+    ((isMaximalSolution_iff_isODEMaximalSolution.1 h).congr hw)
+
+/-- A solution for all times is maximal. -/
+theorem IsSolutionOn.isMaximalSolution (h : IsSolutionOn Γ z univ) :
+    IsMaximalSolution Γ z univ :=
+  isMaximalSolution_iff_isODEMaximalSolution.2 <| isODEMaximalSolution_univ fun t ↦
+    ⟨hasDerivWithinAt_univ.1 (h.hasDerivWithinAt t (mem_univ t)), h.injective t (mem_univ t)⟩
 
 /-- **Existence of maximal solutions.** Through every configuration without collisions, at every
 time, passes a maximal solution of the point-vortex system. By
@@ -186,29 +182,14 @@ theorem eq_and_eqOn (h : IsMaximalSolution Γ z I) (hw : IsMaximalSolution Γ w 
 
 /-! ### Collision or escape at a finite endpoint -/
 
-omit [Fintype ι] in
-private theorem isCompact_and_subset_domain {C : Set (ι → ℂ)} (hC : IsCompact C)
-    (hinj : ∀ y ∈ C, Injective y) (b : ℝ) :
-    IsCompact (Metric.closedBall b 1 ×ˢ C) ∧ Metric.closedBall b 1 ×ˢ C ⊆ domain ι :=
-  ⟨(isCompact_closedBall b 1).prod hC, fun p hp ↦ hinj p.2 hp.2⟩
-
-omit [Fintype ι] in
-/-- Near the time `b`, a graph outside `closedBall b 1 ×ˢ C` is a configuration outside `C`. -/
-private theorem eventually_notMem_of_prod {C : Set (ι → ℂ)} {b : ℝ} {l : Filter ℝ} (hl : l ≤ 𝓝 b)
-    (h : ∀ᶠ t in l, (t, z t) ∉ Metric.closedBall b 1 ×ˢ C) : ∀ᶠ t in l, z t ∉ C := by
-  filter_upwards [h, hl (Metric.closedBall_mem_nhds b one_pos)] with t ht htb hzC
-  exact ht ⟨htb, hzC⟩
-
 /-- **Collision or escape at a finite final time.** If the interval of existence ends at the finite
 time `b`, then as `t → b⁻` the configuration leaves every compact set of configurations without
 collisions. -/
 theorem eventually_notMem_nhdsLT (h : IsMaximalSolution Γ z I) {b : ℝ} (hb : IsLUB I b)
     {C : Set (ι → ℂ)} (hC : IsCompact C) (hinj : ∀ y ∈ C, Injective y) :
     ∀ᶠ t in 𝓝[<] b, z t ∉ C :=
-  have hCb := isCompact_and_subset_domain hC hinj b
-  eventually_notMem_of_prod nhdsWithin_le_nhds <|
-    (isMaximalSolution_iff_isODEMaximalSolution.1 h).eventually_notMem_nhdsLT
-      (exists_lipschitzOnWith_domain Γ) isOpen_domain (continuousOn_domain Γ) hb hCb.1 hCb.2
+  (isMaximalSolution_iff_isODEMaximalSolution.1 h).eventually_apply_notMem_nhdsLT
+    (exists_lipschitzOnWith_domain Γ) isOpen_domain (continuousOn_domain Γ) hb hC hinj
 
 /-- **Collision or escape at a finite initial time.** If the interval of existence begins at the
 finite time `a`, then as `t → a⁺` the configuration leaves every compact set of configurations
@@ -216,34 +197,26 @@ without collisions. -/
 theorem eventually_notMem_nhdsGT (h : IsMaximalSolution Γ z I) {a : ℝ} (ha : IsGLB I a)
     {C : Set (ι → ℂ)} (hC : IsCompact C) (hinj : ∀ y ∈ C, Injective y) :
     ∀ᶠ t in 𝓝[>] a, z t ∉ C :=
-  have hCa := isCompact_and_subset_domain hC hinj a
-  eventually_notMem_of_prod nhdsWithin_le_nhds <|
-    (isMaximalSolution_iff_isODEMaximalSolution.1 h).eventually_notMem_nhdsGT
-      (exists_lipschitzOnWith_domain Γ) isOpen_domain (continuousOn_domain Γ) ha hCa.1 hCa.2
+  (isMaximalSolution_iff_isODEMaximalSolution.1 h).eventually_apply_notMem_nhdsGT
+    (exists_lipschitzOnWith_domain Γ) isOpen_domain (continuousOn_domain Γ) ha hC hinj
 
 /-! ### Symmetries -/
 
-/-- Let `e` act on configurations, with left inverse `e'`, and let `φ` be a homeomorphism of the
-time axis. If `e` together with the change of time `φ`, and `e'` together with the inverse change,
-map solutions to solutions, then `e` together with `φ` maps maximal solutions to maximal
-solutions. -/
+/-- The form of `TauCeti.IsODEMaximalSolution.comp_homeomorph` for the point-vortex system: `e` acts
+on configurations, with left inverse `e'`, and `φ` is the change of time. -/
 private theorem transfer {Γ' : κ → ℝ} (h : IsMaximalSolution Γ z I) (φ : ℝ ≃ₜ ℝ)
     {e : (ι → ℂ) → κ → ℂ} {e' : (κ → ℂ) → ι → ℂ} (hee' : LeftInverse e' e)
     (he : ∀ (w : ℝ → ι → ℂ) (s : Set ℝ), IsSolutionOn Γ w s →
       IsSolutionOn Γ' (fun t ↦ e (w (φ t))) (φ ⁻¹' s))
     (he' : ∀ (w : ℝ → κ → ℂ) (s : Set ℝ), IsSolutionOn Γ' w s →
       IsSolutionOn Γ (fun t ↦ e' (w (φ.symm t))) (φ.symm ⁻¹' s)) :
-    IsMaximalSolution Γ' (fun t ↦ e (z (φ t))) (φ ⁻¹' I) := by
-  have hord (ψ : ℝ ≃ₜ ℝ) {s : Set ℝ} (hs : s.OrdConnected) : (ψ ⁻¹' s).OrdConnected :=
-    (ψ.isPreconnected_preimage.2 hs.isPreconnected).ordConnected
-  refine ⟨he z I h.isSolutionOn, hord φ h.ordConnected, h.nonempty.preimage φ.surjective,
-    fun J w hJ hIJ hw hwz ↦ ?_⟩
-  -- Carry the larger solution back, and use the maximality of `z`.
-  have hback := h.eq_of_subset _ _ (hord φ.symm hJ) (fun t ht ↦ hIJ (by simpa using ht))
-    (he' w J hw) fun t ht ↦ by
-      simp only [hwz (x := φ.symm t) (by simpa using ht), φ.apply_symm_apply, hee' _]
-  rw [← hback, ← preimage_comp]
-  simp
+    IsMaximalSolution Γ' (fun t ↦ e (z (φ t))) (φ ⁻¹' I) :=
+  isMaximalSolution_iff_isODEMaximalSolution.2 <|
+    (isMaximalSolution_iff_isODEMaximalSolution.1 h).comp_homeomorph φ hee'
+      (fun w s hw ↦ isSolutionOn_iff_forall_mem_domain.1
+        (he w s (isSolutionOn_iff_forall_mem_domain.2 hw)))
+      fun w s hw ↦ isSolutionOn_iff_forall_mem_domain.1
+        (he' w s (isSolutionOn_iff_forall_mem_domain.2 hw))
 
 /-- **Similarities and changes of the time scale.** If `z` is a maximal solution with circulations
 `Γ`, then for `a ≠ 0` and `c ≠ 0` the curve `t ↦ a z(c t) + b` is a maximal solution with
@@ -255,19 +228,25 @@ theorem affine (h : IsMaximalSolution Γ z I) {a : ℂ} (ha : a ≠ 0) (b : ℂ)
     rw [smul_smul, norm_inv]
     field_simp
     simp
-  refine h.transfer (Homeomorph.mulLeft₀ c hc) (e := fun x j ↦ a * x j + b)
-    (e' := fun x j ↦ a⁻¹ * x j + -(a⁻¹ * b)) (fun x ↦ by ext j; simp [mul_add, ha])
-    (fun w s hw ↦ hw.affine ha b c) fun w s hw ↦ ?_
-  have hback := hw.affine (inv_ne_zero ha) (-(a⁻¹ * b)) c⁻¹
-  rw [hΓ] at hback
-  exact hback
+  have h' := h.transfer (Γ' := (c * ‖a‖ ^ 2) • Γ) (Homeomorph.mulLeft₀ c hc)
+    (e := fun x j ↦ a * x j + b) (e' := fun x j ↦ a⁻¹ * x j + -(a⁻¹ * b))
+    (fun x ↦ by ext j; simp [mul_add, ha])
+    (fun w s hw ↦ by simpa only [Homeomorph.coe_mulLeft₀] using hw.affine ha b c)
+    fun w s hw ↦ by
+      simpa only [Homeomorph.mulLeft₀_symm_apply, hΓ] using
+        hw.affine (inv_ne_zero ha) (-(a⁻¹ * b)) c⁻¹
+  simpa only [Homeomorph.coe_mulLeft₀] using h'
 
 /-- **Time translation.** If `z` is a maximal solution with interval of existence `I`, then
 `t ↦ z (t + τ)` is a maximal solution, existing at the times `t` with `t + τ ∈ I`. -/
 theorem comp_add_const (h : IsMaximalSolution Γ z I) (τ : ℝ) :
-    IsMaximalSolution Γ (fun t ↦ z (t + τ)) ((· + τ) ⁻¹' I) :=
-  h.transfer (Homeomorph.addRight τ) (e := id) (e' := id) (fun _ ↦ rfl)
-    (fun _ _ hw ↦ hw.comp_add_const τ) fun _ _ hw ↦ hw.comp_add_const (-τ)
+    IsMaximalSolution Γ (fun t ↦ z (t + τ)) ((· + τ) ⁻¹' I) := by
+  simpa only [Homeomorph.coe_addRight, id_eq] using
+    h.transfer (Homeomorph.addRight τ) (e := id) (e' := id) (fun _ ↦ rfl)
+      (fun w s hw ↦ by simpa only [Homeomorph.coe_addRight, id_eq] using hw.comp_add_const τ)
+      fun w s hw ↦ by
+        simpa only [Homeomorph.addRight_symm, Homeomorph.coe_addRight, id_eq] using
+          hw.comp_add_const (-τ)
 
 /-- **Translations** map maximal solutions to maximal solutions. -/
 theorem translate (h : IsMaximalSolution Γ z I) (b : ℂ) :

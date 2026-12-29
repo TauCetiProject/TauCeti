@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Incompressible.PointVortex.Maximal
-import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.Analysis.Calculus.FDeriv.Equiv
+import Mathlib.Analysis.Calculus.Deriv.Star
 
 /-!
 # Mirror-symmetric motions of point vortices
@@ -88,36 +87,33 @@ theorem mirrorCirculation_def : mirrorCirculation = ![π, π, -π, -π] :=
 theorem mirrorPairs_castAdd (z : Fin 2 → ℂ) (k : Fin 2) : mirrorPairs z (k.castAdd 2) = z k := by
   fin_cases k <;> simp [mirrorPairs]
 
-/-- Exchanging the pairs, `j ↦ j + 2`, reverses the circulations. -/
+/-- Exchanging mirror images, `j ↦ j + 2`, reverses the circulations. -/
 theorem mirrorCirculation_add_two (j : Fin 4) :
     mirrorCirculation (j + 2) = -mirrorCirculation j := by
   fin_cases j <;> simp [mirrorCirculation]
 
-/-- Exchanging the pairs, `j ↦ j + 2`, reflects the four points in the real axis. -/
+/-- Exchanging mirror images, `j ↦ j + 2`, reflects the four points in the real axis. -/
 theorem mirrorPairs_add_two (z : Fin 2 → ℂ) (j : Fin 4) :
     mirrorPairs z (j + 2) = conj (mirrorPairs z j) := by
   fin_cases j <;> simp [mirrorPairs]
 
-/-- The four points `z₁, z₂, conj z₁, conj z₂` are distinct when `z₁` and `z₂` are off the real axis
-and are neither equal nor mirror images of each other. -/
+/-- The four points `z₁, z₂, conj z₁, conj z₂` are distinct exactly when `z₁` and `z₂` are off
+the real axis and are neither equal nor mirror images of each other. -/
 theorem injective_mirrorPairs_iff {z : Fin 2 → ℂ} :
     Injective (mirrorPairs z) ↔
       (z 0).im ≠ 0 ∧ (z 1).im ≠ 0 ∧ z 0 ≠ z 1 ∧ z 0 ≠ conj (z 1) := by
   refine ⟨fun h ↦ ⟨fun h₀ ↦ ?_, fun h₁ ↦ ?_, fun h₂ ↦ ?_, fun h₃ ↦ ?_⟩, fun ⟨h₀, h₁, h₂, h₃⟩ ↦ ?_⟩
-  · exact absurd (@h 2 0 (conj_eq_iff_im.2 h₀)) (by decide)
-  · exact absurd (@h 3 1 (conj_eq_iff_im.2 h₁)) (by decide)
-  · exact absurd (@h 0 1 h₂) (by decide)
-  · exact absurd (@h 0 3 h₃) (by decide)
+  · exact absurd (@h 2 0 (by simpa [mirrorPairs_def] using conj_eq_iff_im.2 h₀)) (by decide)
+  · exact absurd (@h 3 1 (by simpa [mirrorPairs_def] using conj_eq_iff_im.2 h₁)) (by decide)
+  · exact absurd (@h 0 1 (by simpa [mirrorPairs_def] using h₂)) (by decide)
+  · exact absurd (@h 0 3 (by simpa [mirrorPairs_def] using h₃)) (by decide)
   · have h₀' : conj (z 0) ≠ z 0 := mt conj_eq_iff_im.1 h₀
     have h₁' : conj (z 1) ≠ z 1 := mt conj_eq_iff_im.1 h₁
     have h₂' : conj (z 0) ≠ conj (z 1) := (starRingEnd ℂ).injective.ne h₂
     have h₃' : conj (z 0) ≠ z 1 := fun h ↦ h₃ (by rw [← h, conj_conj])
     intro i j hij
     fin_cases i <;> fin_cases j <;>
-      first
-      | rfl
-      | exact absurd hij (by assumption)
-      | exact absurd hij.symm (by assumption)
+      simp_all [mirrorPairs_def, h₂.symm, h₃.symm, h₀'.symm, h₁'.symm, h₂'.symm, h₃'.symm]
 
 /-- The velocities of the vortices `z₁` and `z₂` of two mirror-symmetric pairs. -/
 theorem velocity_mirrorPairs_castAdd (z : Fin 2 → ℂ) (k : Fin 2) :
@@ -165,10 +161,10 @@ theorem isSolutionOn_mirrorPairs_iff {z : ℝ → Fin 2 → ℂ} {s : Set ℝ} :
         HasDerivWithinAt (fun τ ↦ mirrorPairs (z τ) (i + 2))
           (velocity mirrorCirculation (mirrorPairs (z t)) (i + 2)) s t := by
       simp only [mirrorPairs_add_two, velocity_mirrorPairs_add_two]
-      simpa only [Function.comp_def, ContinuousLinearEquiv.coe_coe, conjCLE_apply] using
-        conjCLE.hasFDerivAt.comp_hasDerivWithinAt t hi
-    fin_cases j
-    exacts [hfst 0, hfst 1, hsnd 0 (hfst 0), hsnd 1 (hfst 1)]
+      simpa only [star_def] using hi.star
+    have hj : ∀ j : Fin 4, ∃ k : Fin 2, j = k.castAdd 2 ∨ j = k.castAdd 2 + 2 := by decide
+    obtain ⟨k, rfl | rfl⟩ := hj j
+    exacts [hfst k, hsnd _ (hfst k)]
 
 /-- **Mirror symmetry of two pairs is preserved.** If a solution with circulations `π, π, -π, -π` on
 an interval has the form `z₁, z₂, conj z₁, conj z₂` at one time, it has this form at all times. -/

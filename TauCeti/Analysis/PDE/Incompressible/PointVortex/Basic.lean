@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Basic
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Analytic.Constructions
+import Mathlib.Analysis.Calculus.Deriv.Star
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Algebra.BigOperators.Finset.Transpose
 import TauCeti.Analysis.Calculus.MeanValue
@@ -261,9 +262,7 @@ theorem reflect (h : IsSolutionOn Γ z s) : IsSolutionOn (-Γ) (fun t j ↦ conj
   hasDerivWithinAt t ht := by
     refine hasDerivWithinAt_pi.2 fun j ↦ ?_
     rw [velocity_neg_left, velocity_conj, Pi.neg_apply, neg_neg]
-    simpa only [Function.comp_def, ContinuousLinearEquiv.coe_coe, conjCLE_apply] using
-      conjCLE.hasFDerivAt.comp_hasDerivWithinAt t
-        (hasDerivWithinAt_pi.1 (h.hasDerivWithinAt t ht) j)
+    simpa only [star_def] using (hasDerivWithinAt_pi.1 (h.hasDerivWithinAt t ht) j).star
 
 /-- **Relabelling.** Relabelling the vortices of a solution, together with their circulations, gives
 a solution. -/
@@ -340,8 +339,12 @@ theorem hasFDerivAt_hamiltonian (Γ : ι → ℝ) {z : ι → ℂ} (hz : Injecti
       (separation j l).hasFDerivAt
   have hsum := ((HasFDerivAt.fun_sum fun j (_ : j ∈ univ) ↦ HasFDerivAt.fun_sum
     fun l (_ : l ∈ univ) ↦ (hterm j l).const_mul (Γ j * Γ l)).const_mul (4 * π)⁻¹).neg
+  rw [funext (hamiltonian_def Γ)]
   refine hsum.congr_fderiv (ContinuousLinearMap.ext fun v ↦ ?_)
-  simpa [separation_apply, -map_sub, -Complex.inner] using sum_sum_inner_eq Γ z v
+  simp only [neg_apply, smul_apply, _root_.sum_apply, sub_apply,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply, innerSL_apply_apply,
+    separation_apply, imCLM_apply, reCLM_apply, smul_eq_mul]
+  exact sum_sum_inner_eq Γ z v
 
 /-- **Hamilton's equation** `Γⱼ xⱼ' = ∂H/∂yⱼ`. -/
 theorem fderiv_hamiltonian_single_I [DecidableEq ι] (Γ : ι → ℝ) {z : ι → ℂ} (hz : Injective z)
@@ -394,7 +397,11 @@ theorem hamiltonian_eq (h : IsSolutionOn Γ z s) (hs : s.OrdConnected) (ht₀ : 
   have hd := (hasFDerivAt_hamiltonian Γ (h.injective τ hτ)).comp_hasDerivWithinAt τ
     (h.hasDerivWithinAt τ hτ)
   refine hd.congr_deriv ?_
-  simp [mul_comm]
+  -- In each summand of `dH(velocity)` the products of the two components cancel.
+  simp only [_root_.sum_apply, smul_apply, sub_apply,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply, imCLM_apply, reCLM_apply,
+    smul_eq_mul]
+  exact sum_eq_zero fun j _ ↦ by ring
 
 /-- **Conservation of the first moment.** The first moment `∑ⱼ Γⱼ zⱼ`, hence the centre of vorticity
 when the total circulation is nonzero, is constant along a solution on an interval. -/

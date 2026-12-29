@@ -29,9 +29,10 @@ interval is a piece of one of them.
 ## Main results
 
 * `TauCeti.PointVortex.IsSolutionOn.hasDerivWithinAt_sub`: the equation for the separation.
-* `TauCeti.PointVortex.isMaximalSolution_rotatingPair` and
+* `TauCeti.PointVortex.rotatingPair`, with `TauCeti.PointVortex.isMaximalSolution_rotatingPair` and
   `TauCeti.PointVortex.IsSolutionOn.eq_rotatingPair`: the rotating pair.
-* `TauCeti.PointVortex.isMaximalSolution_translatingPair` and
+* `TauCeti.PointVortex.translatingPair`, with
+  `TauCeti.PointVortex.isMaximalSolution_translatingPair` and
   `TauCeti.PointVortex.IsSolutionOn.eq_translatingPair`: the translating pair, with
   `TauCeti.PointVortex.norm_velocity_fin_two_of_add_eq_zero` and
   `TauCeti.PointVortex.inner_velocity_sub_eq_zero_of_add_eq_zero` for its speed and direction.
@@ -92,10 +93,9 @@ theorem pairAngularVelocity_def (Γ : Fin 2 → ℝ) (z : Fin 2 → ℂ) :
     pairAngularVelocity Γ z = (Γ 0 + Γ 1) / (2 * π * ‖z 0 - z 1‖ ^ 2) :=
   (rfl)
 
-/-- The motion of the configuration `z₀` turning rigidly about its centre of vorticity
-`(Γ₀ z₀ + Γ₁ z₁) / (Γ₀ + Γ₁)`, which it occupies at time `t₀`, with the angular velocity
-`TauCeti.PointVortex.pairAngularVelocity`. It is the motion of the vortices when
-`Γ₀ + Γ₁ ≠ 0`. -/
+/-- The rigid rotation of a pair of vortices about its centre of vorticity
+`firstMoment Γ z₀ / (Γ₀ + Γ₁)`, with angular velocity `pairAngularVelocity Γ z₀`. The configuration
+at time `t₀` is `z₀`. When `Γ₀ + Γ₁ ≠ 0` this is the motion of the vortices. -/
 def rotatingPair (Γ : Fin 2 → ℝ) (z₀ : Fin 2 → ℂ) (t₀ t : ℝ) (j : Fin 2) : ℂ :=
   firstMoment Γ z₀ / (Γ 0 + Γ 1) + exp ((pairAngularVelocity Γ z₀ * (t - t₀) : ℝ) * I) *
     (z₀ j - firstMoment Γ z₀ / (Γ 0 + Γ 1))
@@ -143,7 +143,8 @@ theorem isMaximalSolution_rotatingPair (hΓ : Γ 0 + Γ 1 ≠ 0) {z₀ : Fin 2 �
   set c := firstMoment Γ z₀ / (Γ 0 + Γ 1) with hc
   set ω := pairAngularVelocity Γ z₀ with hω
   refine IsSolutionOn.isMaximalSolution ⟨fun t _ i j hij ↦ ?_, fun t _ ↦ ?_⟩
-  · exact hz₀ (sub_left_injective (mul_left_cancel₀ (exp_ne_zero _) (add_left_cancel hij)))
+  · rw [rotatingPair_apply, rotatingPair_apply] at hij
+    exact hz₀ (sub_left_injective (mul_left_cancel₀ (exp_ne_zero _) (add_left_cancel hij)))
   refine (hasDerivAt_pi.2 fun j ↦ ?_).hasDerivWithinAt
   -- The configuration at time `t` is the image of `z₀` under a rotation and a translation.
   set e := exp ((ω * (t - t₀) : ℝ) * I)
@@ -159,6 +160,7 @@ theorem isMaximalSolution_rotatingPair (hΓ : Γ 0 + Γ 1 ≠ 0) {z₀ : Fin 2 �
   have hexp : HasDerivAt (fun τ : ℝ ↦ ((ω * (τ - t₀) : ℝ) : ℂ) * I) (ω * I) t := by
     simpa using ((((hasDerivAt_id t).sub_const t₀).const_mul ω).ofReal_comp).mul_const I
   rw [hv]
+  simp only [rotatingPair_apply]
   exact (hexp.cexp.mul_const (z₀ j - c)).const_add c
 
 /-- Every solution with two vortices and `Γ₀ + Γ₁ ≠ 0` on an interval is a piece of a rigid rotation
@@ -199,38 +201,54 @@ theorem inner_velocity_sub_eq_zero_of_add_eq_zero (hΓ : Γ 0 + Γ 1 = 0) (z : F
     ring
   rw [h, ← mul_assoc, real_inner_mul_self_left, re_ofReal_mul, I_re, mul_zero, zero_mul]
 
+/-- The uniform motion of a pair of vortices, each keeping the velocity that it has in the
+configuration `z₀` at time `t₀`. When `Γ₀ + Γ₁ = 0` the two velocities are equal, and this
+translation of the pair is the motion of the vortices. -/
+def translatingPair (Γ : Fin 2 → ℝ) (z₀ : Fin 2 → ℂ) (t₀ t : ℝ) (j : Fin 2) : ℂ :=
+  z₀ j + (t - t₀) • velocity Γ z₀ j
+
+theorem translatingPair_apply (Γ : Fin 2 → ℝ) (z₀ : Fin 2 → ℂ) (t₀ t : ℝ) (j : Fin 2) :
+    translatingPair Γ z₀ t₀ t j = z₀ j + (t - t₀) • velocity Γ z₀ j :=
+  (rfl)
+
+@[simp]
+theorem translatingPair_self (Γ : Fin 2 → ℝ) (z₀ : Fin 2 → ℂ) (t₀ : ℝ) :
+    translatingPair Γ z₀ t₀ t₀ = z₀ := by
+  ext j
+  simp [translatingPair_apply]
+
 /-- **The translating pair.** Two vortices with `Γ₀ + Γ₁ = 0` move for all times along parallel
 lines with the constant velocity `TauCeti.PointVortex.velocity_fin_two_of_add_eq_zero`. -/
 theorem isMaximalSolution_translatingPair (hΓ : Γ 0 + Γ 1 = 0) {z₀ : Fin 2 → ℂ}
     (hz₀ : Injective z₀) (t₀ : ℝ) :
-    IsMaximalSolution Γ (fun t ↦ z₀ + (t - t₀) • velocity Γ z₀) univ := by
+    IsMaximalSolution Γ (translatingPair Γ z₀ t₀) univ := by
   -- Both velocities are equal, so the motion is a translation of the whole configuration.
-  have heq (t : ℝ) : z₀ + (t - t₀) • velocity Γ z₀ =
+  have heq (t : ℝ) : translatingPair Γ z₀ t₀ t =
       fun j ↦ z₀ j + (t - t₀) • velocity Γ z₀ 0 := by
     ext j
-    simp only [Pi.add_apply, Pi.smul_apply, velocity_fin_two_of_add_eq_zero hΓ]
+    simp only [translatingPair_apply, velocity_fin_two_of_add_eq_zero hΓ]
   refine IsSolutionOn.isMaximalSolution ⟨fun t _ ↦ ?_, fun t _ ↦ ?_⟩
   · rw [heq]
     exact (add_left_injective _).comp hz₀
-  · have hd : HasDerivAt (fun t ↦ z₀ + (t - t₀) • velocity Γ z₀) (velocity Γ z₀) t := by
-      simpa using (((hasDerivAt_id t).sub_const t₀).smul_const (velocity Γ z₀)).const_add z₀
-    rw [heq t, velocity_add_const]
-    exact hd.hasDerivWithinAt
+  · rw [heq t, velocity_add_const]
+    refine (hasDerivAt_pi.2 fun j ↦ ?_).hasDerivWithinAt
+    simpa [translatingPair_apply] using
+      (((hasDerivAt_id t).sub_const t₀).smul_const (velocity Γ z₀ j)).const_add (z₀ j)
 
-/-- Every solution with two vortices and `Γ₀ + Γ₁ = 0` on an interval moves with constant
-velocity. -/
+/-- Every solution with two vortices and `Γ₀ + Γ₁ = 0` on an interval is a piece of a translation
+with constant velocity. -/
 theorem IsSolutionOn.eq_translatingPair (h : IsSolutionOn Γ z s) (hs : s.OrdConnected)
     (hΓ : Γ 0 + Γ 1 = 0) (ht₀ : t₀ ∈ s) (ht : t ∈ s) :
-    z t = z t₀ + (t - t₀) • velocity Γ (z t₀) :=
+    z t = translatingPair Γ (z t₀) t₀ t :=
   ((isMaximalSolution_translatingPair hΓ (h.injective t₀ ht₀) t₀).subset_and_eqOn h hs (mem_univ t₀)
-    ht₀ (by simp)).2 ht
+    ht₀ (translatingPair_self _ _ _).symm).2 ht
 
 /-- The distance of two vortices is constant along a solution on an interval. -/
 theorem IsSolutionOn.norm_sub_eq (h : IsSolutionOn Γ z s) (hs : s.OrdConnected) (ht₀ : t₀ ∈ s)
     (ht : t ∈ s) : ‖z t 0 - z t 1‖ = ‖z t₀ 0 - z t₀ 1‖ := by
   by_cases hΓ : Γ 0 + Γ 1 = 0
   · rw [h.eq_translatingPair hs hΓ ht₀ ht]
-    simp only [Pi.add_apply, Pi.smul_apply, velocity_fin_two_of_add_eq_zero hΓ,
+    simp only [translatingPair_apply, velocity_fin_two_of_add_eq_zero hΓ,
       add_sub_add_right_eq_sub]
   · rw [h.eq_rotatingPair hs hΓ ht₀ ht, rotatingPair_apply, rotatingPair_apply,
       add_sub_add_left_eq_sub, ← mul_sub, sub_sub_sub_cancel_right, norm_mul,

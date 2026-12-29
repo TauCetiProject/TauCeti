@@ -199,10 +199,7 @@ theorem div_conj_eq_mul_div_norm_sq (c w : K) : c / conj w = c * w / (‖w‖ : 
 
 /-- Division by the conjugate squares the normalized scalar `z / ‖z‖`, including at zero. -/
 theorem div_conj_eq_div_norm_sq (z : K) : z / conj z = (z / (‖z‖ : K)) ^ 2 := by
-  by_cases hz : z = 0
-  · simp [hz]
-  · rw [div_pow, ← RCLike.mul_conj]
-    field_simp
+  rw [div_conj_eq_mul_div_norm_sq, ← sq, div_pow]
 
 /-- The phase `ω = z / |z|` of a nonzero scalar `z` has `conj ω * ω = 1`. -/
 theorem star_inv_norm_smul_mul_self {z : K} (hz : z ≠ 0) :

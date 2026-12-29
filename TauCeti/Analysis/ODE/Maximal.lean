@@ -111,7 +111,13 @@ set `U ⊆ ℝ × E` of times and states.
   `TauCeti.IsODEMaximalSolution.subset_and_eqOn` and `TauCeti.IsODEMaximalSolution.eq_and_eqOn` are
   the extension property and uniqueness; and
   `TauCeti.IsODEMaximalSolution.eventually_notMem_nhdsLT` and
-  `TauCeti.IsODEMaximalSolution.eventually_notMem_nhdsGT` are the escape at a finite endpoint.
+  `TauCeti.IsODEMaximalSolution.eventually_notMem_nhdsGT` are the escape at a finite endpoint, with
+  `TauCeti.IsODEMaximalSolution.eventually_apply_notMem_nhdsLT` and
+  `TauCeti.IsODEMaximalSolution.eventually_apply_notMem_nhdsGT` for compact sets of states.
+* `TauCeti.IsODEMaximalSolution.comp_homeomorph`: a symmetry of the equation, together with a change
+  of time, maps maximal solutions to maximal solutions.
+* `TauCeti.ode_lipschitzOnWith_comp_snd` and `TauCeti.ode_continuousOn_comp_snd`: the hypotheses of
+  the results above for an autonomous equation `z' = V z`.
 
 ## References
 
@@ -700,6 +706,31 @@ end TauCeti
 
 namespace TauCeti
 
+/-! ### Autonomous equations
+
+A field `V : E → E` on a set `D` of states is the time-dependent field `fun p ↦ V p.2` on
+`Prod.snd ⁻¹' D`, which is open when `D` is. If `V` is Lipschitz near every point of `D`, the
+following two lemmas give the Lipschitz and continuity hypotheses of this file. -/
+
+omit [NormedSpace ℝ E] in
+/-- If `V` is Lipschitz near the state of `p`, the autonomous field `fun p ↦ V p.2` is Lipschitz in
+the state, uniformly in time, near `p`. -/
+theorem ode_lipschitzOnWith_comp_snd {V : E → E} {p : ℝ × E}
+    (hV : ∃ K, ∃ s ∈ 𝓝 p.2, LipschitzOnWith K V s) :
+    ∃ (K : ℝ≥0) (s : Set (ℝ × E)), s ∈ 𝓝 p ∧
+      ∀ r, LipschitzOnWith K (fun x ↦ V x) {x | (r, x) ∈ s} := by
+  obtain ⟨K, s, hs, hK⟩ := hV
+  exact ⟨K, Prod.snd ⁻¹' s, continuousAt_snd hs, fun _ ↦ hK⟩
+
+omit [NormedSpace ℝ E] in
+/-- If `V` is Lipschitz near every point of `D`, the autonomous field `fun p ↦ V p.2` is continuous
+on the times and states with state in `D`. -/
+theorem ode_continuousOn_comp_snd {V : E → E} {D : Set E}
+    (hV : ∀ x ∈ D, ∃ K, ∃ s ∈ 𝓝 x, LipschitzOnWith K V s) :
+    ContinuousOn (fun p : ℝ × E ↦ V p.2) (Prod.snd ⁻¹' D) := fun p hp ↦ by
+  obtain ⟨K, s, hs, hK⟩ := hV p.2 hp
+  exact ((hK.continuousOn.continuousAt hs).comp continuousAt_snd).continuousWithinAt
+
 /-! ### Maximal solutions as a predicate
 
 `TauCeti.odeMaximalSolution` constructs the maximal solution through a given point. Here being
@@ -739,6 +770,42 @@ theorem IsODEMaximalSolution.congr (h : IsODEMaximalSolution V U z I) (hw : EqOn
   ordConnected := h.ordConnected
   nonempty := h.nonempty
   eq_of_subset J y hJ hIJ hy hyw := h.eq_of_subset J y hJ hIJ hy (hyw.trans hw)
+
+/-- A solution for all times is maximal. -/
+theorem isODEMaximalSolution_univ (hz : ∀ t, HasDerivAt z (V (t, z t)) t ∧ (t, z t) ∈ U) :
+    IsODEMaximalSolution V U z univ where
+  hasDerivWithinAt_and_mem t _ := ⟨(hz t).1.hasDerivWithinAt, (hz t).2⟩
+  ordConnected := ordConnected_univ
+  nonempty := univ_nonempty
+  eq_of_subset _ _ _ hJ _ _ := univ_subset_iff.1 hJ
+
+/-- **Symmetries map maximal solutions to maximal solutions.** Let `e` map states to states, of
+possibly another equation `y' t = V' (t, y t)` in `U'`, with left inverse `e'`, and let `φ` be a
+homeomorphism of the time axis. If `w ↦ e ∘ w ∘ φ` maps solutions of the first equation to solutions
+of the second, and `w ↦ e' ∘ w ∘ φ⁻¹` maps solutions of the second to solutions of the first, then
+`w ↦ e ∘ w ∘ φ` maps maximal solutions to maximal solutions. -/
+theorem IsODEMaximalSolution.comp_homeomorph {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {V' : ℝ × F → F} {U' : Set (ℝ × F)} (h : IsODEMaximalSolution V U z I) (φ : ℝ ≃ₜ ℝ)
+    {e : E → F} {e' : F → E} (hee' : Function.LeftInverse e' e)
+    (he : ∀ (w : ℝ → E) (s : Set ℝ),
+      (∀ t ∈ s, HasDerivWithinAt w (V (t, w t)) s t ∧ (t, w t) ∈ U) →
+        ∀ t ∈ φ ⁻¹' s, HasDerivWithinAt (fun t ↦ e (w (φ t))) (V' (t, e (w (φ t)))) (φ ⁻¹' s) t ∧
+          (t, e (w (φ t))) ∈ U')
+    (he' : ∀ (w : ℝ → F) (s : Set ℝ),
+      (∀ t ∈ s, HasDerivWithinAt w (V' (t, w t)) s t ∧ (t, w t) ∈ U') →
+        ∀ t ∈ φ.symm ⁻¹' s, HasDerivWithinAt (fun t ↦ e' (w (φ.symm t)))
+          (V (t, e' (w (φ.symm t)))) (φ.symm ⁻¹' s) t ∧ (t, e' (w (φ.symm t))) ∈ U) :
+    IsODEMaximalSolution V' U' (fun t ↦ e (z (φ t))) (φ ⁻¹' I) := by
+  have hord (ψ : ℝ ≃ₜ ℝ) {s : Set ℝ} (hs : s.OrdConnected) : (ψ ⁻¹' s).OrdConnected :=
+    (ψ.isPreconnected_preimage.2 hs.isPreconnected).ordConnected
+  refine ⟨he z I h.hasDerivWithinAt_and_mem, hord φ h.ordConnected,
+    h.nonempty.preimage φ.surjective, fun J w hJ hIJ hw hwz ↦ ?_⟩
+  -- Carry the larger solution back, and use the maximality of `z`.
+  have hback := h.eq_of_subset _ _ (hord φ.symm hJ) (fun t ht ↦ hIJ (by simpa using ht))
+    (he' w J hw) fun t ht ↦ by
+      simp only [hwz (x := φ.symm t) (by simpa using ht), φ.apply_symm_apply, hee' _]
+  rw [← hback, ← preimage_comp]
+  simp
 
 variable [CompleteSpace E]
   (hVL : ∀ p ∈ U, ∃ (K : ℝ≥0) (s : Set (ℝ × E)), s ∈ 𝓝 p ∧
@@ -825,6 +892,32 @@ theorem eventually_notMem_nhdsGT (h : IsODEMaximalSolution V U z I) (ha : IsGLB 
   filter_upwards [eventually_notMem_nhdsGT_odeMaximalSolution hVL hU hVc ha hC hCU,
     Ioo_mem_nhdsGT (hlt.trans hb)] with t ht hta
   rwa [heq (hsub hta)] at ht
+
+/-- **Escape from compact sets of states at a finite final time.** If the interval of existence of a
+maximal solution ends at the finite time `b`, then as `t → b⁻` the state `z t` eventually leaves
+every compact set `C` of states with `{b} × C ⊆ U`. When `U` does not depend on time, these are the
+compact sets of admissible states. -/
+theorem eventually_apply_notMem_nhdsLT (h : IsODEMaximalSolution V U z I) (hb : IsLUB I b)
+    {C : Set E} (hC : IsCompact C) (hCU : ∀ y ∈ C, (b, y) ∈ U) : ∀ᶠ t in 𝓝[<] b, z t ∉ C := by
+  -- By compactness of `C`, a compact neighbourhood `K` of `b` satisfies `K ×ˢ C ⊆ U`.
+  obtain ⟨K, hK, hKU, hKc⟩ := local_compact_nhds
+    (hC.eventually_forall_of_forall_eventually (P := fun t y ↦ (t, y) ∈ U)
+      fun y hy ↦ hU.mem_nhds (hCU y hy))
+  filter_upwards [h.eventually_notMem_nhdsLT hVL hU hVc hb (hKc.prod hC)
+    fun p hp ↦ hKU hp.1 p.2 hp.2, nhdsWithin_le_nhds hK] with t ht htK htC using ht ⟨htK, htC⟩
+
+/-- **Escape from compact sets of states at a finite initial time.** If the interval of existence of
+a maximal solution begins at the finite time `a`, then as `t → a⁺` the state `z t` eventually leaves
+every compact set `C` of states with `{a} × C ⊆ U`. When `U` does not depend on time, these are the
+compact sets of admissible states. -/
+theorem eventually_apply_notMem_nhdsGT (h : IsODEMaximalSolution V U z I) (ha : IsGLB I a)
+    {C : Set E} (hC : IsCompact C) (hCU : ∀ y ∈ C, (a, y) ∈ U) : ∀ᶠ t in 𝓝[>] a, z t ∉ C := by
+  -- By compactness of `C`, a compact neighbourhood `K` of `a` satisfies `K ×ˢ C ⊆ U`.
+  obtain ⟨K, hK, hKU, hKc⟩ := local_compact_nhds
+    (hC.eventually_forall_of_forall_eventually (P := fun t y ↦ (t, y) ∈ U)
+      fun y hy ↦ hU.mem_nhds (hCU y hy))
+  filter_upwards [h.eventually_notMem_nhdsGT hVL hU hVc ha (hKc.prod hC)
+    fun p hp ↦ hKU hp.1 p.2 hp.2, nhdsWithin_le_nhds hK] with t ht htK htC using ht ⟨htK, htC⟩
 
 end IsODEMaximalSolution
 
