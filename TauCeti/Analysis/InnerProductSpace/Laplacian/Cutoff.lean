@@ -121,11 +121,9 @@ theorem _root_.ContDiff.exists_cutoff_norm_laplacian_mul_le {φ : E → ℝ} (h�
   obtain ⟨χ, hχ, -, hχ1, hχ0, hχd, hχΔ, hχI⟩ := hC r hr
   have hzero (x : E) (hx : 2 * r < dist x p) : (fun y ↦ χ (y - p)) =ᶠ[𝓝 x] fun _ ↦ 0 :=
     (continuous_sub_right p).continuousAt.eventually (hχ0 _ (by rwa [← dist_eq_norm]))
-  have hΔ0 (x : E) (hx : 2 * r < dist x p) : Δ (fun y ↦ χ (y - p) * φ y) x = 0 := by
-    have h : (fun y ↦ χ (y - p) * φ y) =ᶠ[𝓝 x] fun _ ↦ 0 :=
-      (hzero x hx).mono fun y hy ↦ by simp only [hy, zero_mul]
-    rw [(InnerProductSpace.laplacian_congr_nhds h).self_of_nhds,
-      InnerProductSpace.laplacian_const, Pi.zero_apply]
+  have hΔ0 (x : E) (hx : 2 * r < dist x p) : Δ (fun y ↦ χ (y - p) * φ y) x = 0 :=
+    laplacian_of_notMem_tsupport fun h ↦
+      notMem_tsupport_iff_eventuallyEq.2 (hzero x hx) (tsupport_mul_subset_left h)
   have hρ : ContDiff ℝ ∞ fun x ↦ χ (x - p) := hχ.comp (contDiff_id.sub contDiff_const)
   refine ⟨fun x ↦ χ (x - p), hρ, fun x ↦ hχI _,
     (continuous_sub_right p).continuousAt.eventually (hχ1 _ (by simpa using hr)),
@@ -246,9 +244,8 @@ private theorem laplacian_mul_eq_zero_of_lt_or_lt {χ h : E → ℝ} {x : E} {r 
   rcases hx with hx | hx
   · have heq : (fun y ↦ χ y * h y) =ᶠ[𝓝 x] h := (hχ1 hx).mono fun y hy ↦ by simp only [hy, one_mul]
     rw [(laplacian_congr_nhds heq).eq_of_nhds, hΔ, Pi.zero_apply]
-  · have heq : (fun y ↦ χ y * h y) =ᶠ[𝓝 x] fun _ ↦ 0 :=
-      (hχ0 hx).mono fun y hy ↦ by simp only [hy, zero_mul]
-    rw [(laplacian_congr_nhds heq).eq_of_nhds, laplacian_const, Pi.zero_apply]
+  · exact laplacian_of_notMem_tsupport fun h' ↦
+      notMem_tsupport_iff_eventuallyEq.2 (hχ0 hx) (tsupport_mul_subset_left h')
 
 omit [MeasurableSpace E] [BorelSpace E] in
 open Gradient in

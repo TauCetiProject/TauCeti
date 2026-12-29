@@ -95,8 +95,11 @@ private theorem integral_laplacian_smul_eq_of_apply_eq_zero (hE : 2 ≤ Module.f
   have hr1 (j : ℕ) : r j ≤ 1 := (div_le_one (by positivity)).2 (by simp)
   have hr0 : Tendsto r atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
   choose ρ hρ hρ01 hρ1 hρ0 hΔ0 hΔK using fun j ↦ hK (r j) (hr j) (hr1 j)
-  have herr := μ.tendsto_integral_smul_of_norm_le_div_sq hE
-    (by simpa only [ContinuousAt, h0] using hc.continuousAt (Ω.isOpen.mem_nhds hp)) hr hr0 hΔK hΔ0
+  have hu0 : Tendsto u (𝓝 p) (𝓝 0) := by
+    simpa only [ContinuousAt, h0] using hc.continuousAt (Ω.isOpen.mem_nhds hp)
+  have herr := μ.tendsto_integral_smul_of_norm_le_div_sq hE (hu0.mono_left inf_le_left)
+    (.of_forall hr) hr0 (.of_forall fun j ↦ .of_forall (hΔK j))
+    (.of_forall fun j ↦ .of_forall (hΔ0 j))
   have hlim := tendsto_integral_one_sub_smul (measure_singleton p) hr0
     (fun j ↦ (hρ j).continuous.aestronglyMeasurable) hρ01 hρ0 (φ.integrable_smul hΔ)
   refine tendsto_nhds_unique ?_ hlim
