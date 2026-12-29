@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
 
 /-!
@@ -184,23 +185,14 @@ namespace InnerProductSpace
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 variable {ι : Type*} [LinearOrder ι] [LocallyFiniteOrderBot ι]
 
-attribute [local instance] IsWellOrder.toHasWellFounded
-
 /-- Gram–Schmidt commutes with restriction to an initial segment: the residuals of `f ∘ e` are those
 of `f` at the indices in the range of `e`. -/
 @[simp]
 theorem _root_.InitialSeg.gramSchmidt_comp {ι' : Type*} [LinearOrder ι'] [LocallyFiniteOrderBot ι']
     (e : ι ≤i ι') (f : ι' → E) (i : ι) :
     gramSchmidt 𝕜 (f ∘ e) i = gramSchmidt 𝕜 f (e i) := by
-  induction i using WellFoundedLT.induction with
-  | ind i ih =>
-    simp only [gramSchmidt_def 𝕜 _ i, gramSchmidt_def 𝕜 _ (e i), Function.comp_apply]
-    congr 1
-    refine Finset.sum_nbij e (fun j hj ↦ ?_) e.injective.injOn (fun j hj ↦ ?_) fun j hj ↦ by
-      rw [ih j (Finset.mem_Iio.mp hj)]
-    · simpa using hj
-    · rw [Finset.coe_Iio, e.image_Iio]
-      simpa using hj
+  rw [eq_comm, eq_gramSchmidt_iff, Function.comp_apply, Set.image_comp, e.image_Iio,
+    ← eq_gramSchmidt_iff]
 
 /-- Reindexing a family along an order isomorphism commutes with Gram–Schmidt. -/
 @[simp]
