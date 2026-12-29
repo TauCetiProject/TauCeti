@@ -55,7 +55,7 @@ namespace HomologicalComplex
 /-- The identification of the homology of the column `p` of the bicomplex computing group
 hyperhomology with the group homology of `C_p` is natural for the differentials of `C`. -/
 @[reassoc]
-private lemma homologyMap_groupHyperhomologyBicomplex_d (C : ChainComplex (Rep.{u} k G) ℕ)
+lemma homologyMap_groupHyperhomologyBicomplex_d (C : ChainComplex (Rep.{u} k G) ℕ)
     (p p' q : ℕ) :
     homologyMap (C.groupHyperhomologyBicomplex.d p p') q ≫
         (homologyMapIso (C.groupHyperhomologyBicomplexXIso p') q ≪≫

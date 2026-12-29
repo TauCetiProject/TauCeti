@@ -61,8 +61,11 @@ The maps `r ↦ r • [x]` and `m ↦ [x] ⊗ m` are `TauCeti.stabilizerSingleHo
   respect to morphisms of permutation representations, through inclusions of stabilizers.
 * `TauCeti.groupHomology.epi_fixedPointMap_iff`: for a transitive action, the map of a fixed point
   is onto exactly when `f` is so on the homology of the stabilizer.
+  `TauCeti.groupHomology.isIso_fixedPointMap_iff`: the same for isomorphisms.
 * `TauCeti.groupHomology.fixedPointMap_comp_map`: the naturality of the map of a fixed point with
   respect to morphisms sending `[x]` to `[g • y]`.
+* `TauCeti.groupHomology.fixedPointMap_comp_map_res`: its naturality with respect to morphisms along
+  a homomorphism of groups.
 * `TauCeti.groupHomology.map_stabilizerSingleTensorHom_comp_map_permutationAugmentationTensor`:
   followed by the projection `k[X] ⊗ M ⟶ M`, the map of Shapiro's lemma is the map induced by the
   inclusion of the stabilizer.
@@ -282,6 +285,35 @@ theorem epi_fixedPointMap_iff [IsPretransitive G X] (f : H →* G) (x : X)
         (isIntertwiningMap_trivial (R := k) k _).toRes n) := by
   rw [fixedPointMap_def]
   exact epi_comp_iff_of_isIso _ _
+
+/-- For a transitive action, `fixedPointMap k f x` is an isomorphism exactly when `f` induces an
+isomorphism onto the homology of the stabilizer of `x`. -/
+theorem isIso_fixedPointMap_iff [IsPretransitive G X] (f : H →* G) (x : X)
+    (hx : f.range ≤ stabilizer G x) (n : ℕ) :
+    IsIso (fixedPointMap k f x hx n) ↔
+      IsIso (map (f.codRestrict (stabilizer G x) fun h ↦ hx ⟨h, rfl⟩)
+        (isIntertwiningMap_trivial (R := k) k _).toRes n) := by
+  rw [fixedPointMap_def]
+  exact isIso_comp_right_iff _ _
+
+/-- **Naturality in the group and the permutation representation.** Let `F : k[X] ⟶ k[Y]` be a
+morphism of permutation representations along a homomorphism `g : G →* K`, sending `[x]` to `[y]`.
+Then `F` carries the map of the point `x` along `f` to the map of the point `y` along `g ∘ f`. -/
+@[reassoc]
+theorem fixedPointMap_comp_map_res {Y : Type u} [MulAction K Y] (g : G →* K)
+    (F : Rep.ofMulAction k G X ⟶ Rep.res g (Rep.ofMulAction k K Y)) (f : H →* G) {x : X} {y : Y}
+    (hx : f.range ≤ stabilizer G x) (hy : (g.comp f).range ≤ stabilizer K y)
+    (hF : F.hom (MonoidAlgebra.single x 1) = MonoidAlgebra.single y 1) (n : ℕ) :
+    fixedPointMap k f x hx n ≫ map g F n = fixedPointMap k (g.comp f) y hy n := by
+  rw [fixedPointMap_def, fixedPointMap_def, ← map_comp, ← map_comp, ← map_comp]
+  refine map_congr (MonoidHom.ext fun _ ↦ rfl) ?_ n
+  simp only [Rep.hom_comp_toLinearMap, resMap_hom_toLinearMap]
+  apply LinearMap.ext_ring
+  refine (Eq.trans (by simp) hF).trans (Eq.symm ?_)
+  -- restricting the source of `stabilizerSingleHom` does not change its underlying map
+  exact (congrArg (stabilizerSingleHom k K y).hom
+    ((isIntertwiningMap_trivial k _).toRes_hom_apply 1)).trans
+      (stabilizerSingleHom_hom_apply k K y 1)
 
 /-- **Naturality in the permutation representation.** Let `F : k[X] ⟶ k[Y]` be a morphism of
 permutation representations sending `[x]` to `[g • y]`. If `f` fixes `x`, and its conjugate
