@@ -26,6 +26,11 @@ uncompleted divided-power envelope.
   the restriction.
 * `RingHom.ker_eq_topologicalClosure_map_ker_comp`: `ker g` is the closure of the ideal generated
   by the kernel of the restriction.
+
+## Provenance
+
+The approximation argument follows David Loeffler's TauCeti pull request #71554, where it is applied
+to Fontaine's map on `A_cris`.
 -/
 
 public section

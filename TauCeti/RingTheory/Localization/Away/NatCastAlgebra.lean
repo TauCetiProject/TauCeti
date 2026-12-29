@@ -30,6 +30,11 @@ scalars from `R` respects the scalars from `K`. The case used for `p`-adic perio
   by maps respecting the scalars from `R` respect the scalars from `K`.
 * `Localization.isLocalizedModule_toAlgHom_awayNatCast`: `A → A[1/n]` is the localization of `A` at
   the powers of `n`, as a map of `R`-modules.
+
+## Provenance
+
+The scalar structure follows David Loeffler's TauCeti pull request #67228, which puts the
+`ℚ_[p]`-algebra structure on `B⁺_cris`.
 -/
 
 public section

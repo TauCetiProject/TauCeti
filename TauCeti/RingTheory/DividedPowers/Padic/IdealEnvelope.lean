@@ -248,6 +248,14 @@ theorem algebraMap_mem_pdIdeal {x : A} (hx : x ∈ I) :
     algebraMap A D x ∈ pdIdeal p I :=
   augmentationIdeal_le_pdIdeal p I (algebraMap_mem_augmentationIdeal p I hx)
 
+/-- The divided-power ideal contains the image of `I + (p)`. -/
+theorem algebraMap_mem_pdIdeal_of_mem_sup {x : A} (hx : x ∈ I ⊔ span {(p : A)}) :
+    algebraMap A D x ∈ pdIdeal p I := by
+  refine (sup_le (fun _ hy ↦ algebraMap_mem_pdIdeal p I hy) ?_ :
+    I ⊔ span {(p : A)} ≤ (pdIdeal p I).comap (algebraMap A D)) hx
+  rw [span_singleton_le_iff_mem, mem_comap, map_natCast]
+  exact natCast_mem_pdIdeal p I
+
 /-- The presentation identifies the augmentation ideals. -/
 @[simp]
 theorem map_presentation_augmentationIdeal (h : I = span {ξ}) :

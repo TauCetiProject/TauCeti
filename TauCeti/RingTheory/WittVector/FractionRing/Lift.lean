@@ -31,6 +31,11 @@ constructs the extension and records that it is compatible with ring homomorphis
   Frobenius of `W(k)`, then its localization extends the Frobenius of `K(p, k)`.
 * `TauCeti.WittVector.FractionRing.liftAway_injective`: the extension is injective when `p` is not
   nilpotent in `A`.
+
+## Provenance
+
+The construction of the map out of `W(k)[1/p]` and its compatibilities follow David Loeffler's
+TauCeti pull request #69632, which treats the target `B⁺_cris`.
 -/
 
 public section
@@ -92,15 +97,15 @@ theorem awayNatCastMap_liftAway_frobenius [PerfectRing k p] {h : A →+* A} {f :
     (eq_liftAway p fun w ↦ ?_) x).symm
   simp [_root_.WittVector.FractionRing.frobenius_algebraMap, hf]
 
-end CommSemiring
-
 /-- `liftAway p f` is injective when `p` is not nilpotent in `A`. -/
-theorem liftAway_injective {A : Type*} [CommRing A] (f : W k →+* A) (hp : ¬IsNilpotent (p : A)) :
+theorem liftAway_injective (f : W k →+* A) (hp : ¬IsNilpotent (p : A)) :
     Function.Injective (liftAway p f) := by
   have : Nontrivial (Localization.Away (p : A)) := by
     rwa [← not_subsingleton_iff_nontrivial,
       IsLocalization.subsingleton_iff (M := Submonoid.powers (p : A)),
       ← isNilpotent_iff_zero_mem_powers]
   exact (liftAway p f).injective
+
+end CommSemiring
 
 end TauCeti.WittVector.FractionRing

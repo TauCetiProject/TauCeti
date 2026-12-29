@@ -15,6 +15,11 @@ of `D`. A ring homomorphism `g` on `D` that kills `J` has kernel exactly `J` as 
 of `A` killed by `g.comp i` land in `J` (`RingHom.ker_eq_of_ker_comp_le_of_exists_sub_mem`). For
 example, this computes the kernel of the augmentation of a divided-power envelope of `A` from the
 kernel of the map on `A`.
+
+## Provenance
+
+The argument follows David Loeffler's TauCeti pull request #71554, where it is applied to Fontaine's
+map on the divided-power envelope.
 -/
 
 public section

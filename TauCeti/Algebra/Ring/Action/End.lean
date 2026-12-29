@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Algebra.Ring.Action.End
+public import Mathlib.GroupTheory.NoncommCoprod
 
 /-!
 # Endomorphism representations of actions on rings
@@ -27,6 +28,8 @@ like the elements.
 * `TauCeti.map_mul_apply`, `TauCeti.apply_apply_comm`: for a multiplicative map
   `ψ : M →ₙ* (R →+* R)` to the ring endomorphisms, `ψ (m * k) x = ψ m (ψ k x)`, and the
   endomorphisms commute when `M` is commutative.
+* `TauCeti.MulSemiringAction.powProdHom`: a ring endomorphism commuting with the action of `M` gives
+  an action of `ℕ × M`, in which `(n, g)` acts by `f ^ n ∘ g`.
 * `TauCeti.MulSemiringAction.mapAlgEnd` transports an action through a functorial construction
   on ring endomorphisms when the transported action fixes the target scalars.
 * `TauCeti.MulSemiringAction.mem_ker_toRingAut_iff`: membership in the kernel is acting trivially
@@ -59,6 +62,29 @@ theorem toRingHom_mul (g h : M) :
     _root_.MulSemiringAction.toRingHom M S (g * h) =
       (_root_.MulSemiringAction.toRingHom M S g).comp (_root_.MulSemiringAction.toRingHom M S h) :=
   RingHom.ext (mul_smul g h)
+
+/-- A ring endomorphism `f` of `S` which commutes with the action of a monoid `M` gives an action of
+`Multiplicative ℕ × M`, in which `(n, g)` acts by `f ^ n ∘ g`.
+
+The construction is modelled on `WittVector.frobeniusPowSMulHom` in
+`TauCeti/RingTheory/WittVector/Action.lean`, where `f` is the Witt vector Frobenius. -/
+def powProdHom (f : S →+* S) (hf : ∀ (g : M) (x : S), f (g • x) = g • f x) :
+    Multiplicative ℕ × M →* S →+* S :=
+  MonoidHom.noncommCoprod (powersHom (S →+* S) f)
+    { toFun := _root_.MulSemiringAction.toRingHom M S
+      map_one' := toRingHom_one M S
+      map_mul' := toRingHom_mul } fun n g ↦ by
+    rw [powersHom_apply]
+    exact Commute.pow_left (RingHom.ext (hf g)) n.toAdd
+
+/-- `(n, g)` acts through `powProdHom f hf` by `x ↦ f^[n] (g • x)`. -/
+@[simp]
+theorem powProdHom_apply_apply (f : S →+* S) (hf : ∀ (g : M) (x : S), f (g • x) = g • f x)
+    (a : Multiplicative ℕ × M) (x : S) :
+    powProdHom f hf a x = f^[a.1.toAdd] (a.2 • x) := by
+  rw [powProdHom, MonoidHom.noncommCoprod_apply, RingHom.coe_mul, Function.comp_apply,
+    powersHom_apply, RingHom.coe_pow, MonoidHom.coe_mk, OneHom.coe_mk,
+    _root_.MulSemiringAction.toRingHom_apply]
 
 end Monoid
 

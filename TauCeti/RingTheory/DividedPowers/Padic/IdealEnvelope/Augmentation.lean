@@ -43,6 +43,12 @@ positive divided powers. If moreover `f` is surjective, the kernel of the second
 * `TauCeti.periodPDEnvelopeOfIdeal.Completion.augment_map`: naturality in the pair `(A, I)` and
   in `T`.
 
+## Provenance
+
+The extension of `f` to the completed envelope and the computation of its kernel follow David
+Loeffler's TauCeti pull request #71554, which treats Fontaine's map and its kernel; they are stated
+here for an ideal of a `ℤ_[p]`-algebra.
+
 ## References
 
 * J.-M. Fontaine, *Le corps des périodes p-adiques*, Astérisque 223 (1994), §2.2.
@@ -236,10 +242,7 @@ theorem augment_mapOfMem
 /-- The completed augmentation is natural for maps of pairs `(A, I) → (B, J)`. -/
 theorem augment_map (hu : I ≤ J.comap u) (h : g.comp u = v.comp f) (x : Dhat) :
     augment p g hg hq (map p u hu x) = v (augment p f hf hp x) := by
-  refine RingHom.congr_fun (Subalgebra.ringHom_ext_adicCompletion_of_isLocalizationAway D p
-    hq.left.isSMulRegular (f := (augment p g hg hq).comp (map p u hu))
-    (g := v.comp (augment p f hf hp)) fun a ↦ ?_) x
-  simpa using RingHom.congr_fun h a
+  rw [← mapOfMem_eq_map, augment_mapOfMem p f hf hp g hg hq u v _ h]
 
 end Naturality
 

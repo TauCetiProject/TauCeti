@@ -50,9 +50,7 @@ local notation "Phat" => periodPDEnvelopeCompletion p A ξ
 /-- For a generator `ξ` of `I`, the isomorphism obtained by inverting `p` in the presentation of the
 completed envelope of `I` as the completed divided-power envelope of `ξ`.
 
-For Fontaine's kernel this serves TauCetiRoadmap, `PadicPeriodRings/README.md`, §5.1 at
-`ece7efb69`: "Existing generator-dependent constructions are retained as presentations, with their
-maps and lemmas refactored to the canonical carriers." -/
+Roadmap section: PadicPeriodRings §5.1. -/
 def localizationAwayPresentation (h : I = span {ξ}) :
     Localization.Away (p : Dhat) ≃ₐ[A] Localization.Away (p : Phat) :=
   IsLocalization.algEquivOfAlgEquiv (M := .powers (p : Dhat)) (T := .powers (p : Phat)) _ _

@@ -1005,6 +1005,14 @@ theorem TauCeti.Localization.awayNatCastMap_apply_eq_of_comp_eq
   rw [awayNatCastMap_comp, awayNatCastMap_comp] at he
   exact DFunLike.congr_fun he x
 
+open Localization in
+/-- Localizing three rings away from the same natural number preserves a commuting triangle. -/
+theorem TauCeti.Localization.awayNatCastMap_apply_eq_of_comp
+    {R S T : Type*} [CommSemiring R] [CommSemiring S] [CommSemiring T]
+    (n : ℕ) {f : R →+* S} {g : S →+* T} {h : R →+* T} (e : g.comp f = h) (x : Away (n : R)) :
+    awayNatCastMap n g (awayNatCastMap n f x) = awayNatCastMap n h x := by
+  rw [← e, awayNatCastMap_comp, RingHom.comp_apply]
+
 namespace IsLocalization.Away
 
 /-- In a localization `D` of `B` away from `t` with `algebraMap B D t = τ : Dˣ`, every element

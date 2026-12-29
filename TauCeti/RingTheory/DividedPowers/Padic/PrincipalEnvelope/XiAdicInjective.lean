@@ -88,11 +88,9 @@ private theorem dvd_of_mul_dp_mem [IsHausdorff (span {(p : A)}) A]
   obtain ⟨e, he⟩ := mem_span_singleton'.mp hr
   -- Cancel `ξ ^ n`, which is regular because `A` is `p`-adically separated.
   have hcancel : (p : A) ^ r * a - e * ξ = 0 := by
-    refine IsHausdorff.haus (I := span {(p : A)}) inferInstance _ fun k ↦ ?_
-    rw [SModEq.zero, smul_eq_mul, mul_top]
-    refine hreg.mem_span_singleton_pow_of_pow_mul_mem n k ?_
-    convert zero_mem (span {(p : A)} ^ k) using 1
+    refine (hreg.isSMulRegular_right.pow n).right_eq_zero_of_smul ?_
     dsimp only at he
+    rw [smul_eq_mul]
     linear_combination -he
   -- Cancel `p ^ r` modulo `ξ`.
   have h1 := (hreg.isSMulRegular_mk_quotient_span_pow 1).pow r

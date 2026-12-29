@@ -15,9 +15,6 @@ restrict to inverse isomorphisms between the subalgebras fixed by `φA` and `φB
 (`AlgHom.equalizerIdEquivOfFactor`), and `ι` maps the first onto the second
 (`AlgHom.map_equalizer_id_eq_of_factor`). The version for the fixed subrings of ring
 endomorphisms is `RingHom.eqLocusIdEquivOfFactor`.
-
-These results are not in `TauCeti/Algebra/Algebra/Subalgebra/Equalizer.lean` because more than 2700
-modules import that file, directly or indirectly, and only the comparison of period rings uses them.
 -/
 
 public section
