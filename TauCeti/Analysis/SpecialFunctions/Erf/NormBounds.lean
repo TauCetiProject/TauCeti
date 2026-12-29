@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Erf.Complex
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Erf.IntegralRepresentation
+import TauCeti.Analysis.SpecialFunctions.Gaussian.RepeatedIntegral
 
 /-!
 # Bounds for the complex complementary error function
@@ -22,8 +24,8 @@ The second bound gives `erfc z → 0` whenever `Re z → ∞` and `Re z²` stays
 includes the boundary rays `ph z = ±π/4`, on which `e^{−z²}` has modulus one. These are the
 estimates needed to integrate `erfc` over a half-line.
 
-All three come from the half-line integral
-`√π e^{z²} erfc z = ∫₀^∞ e^{−s²/4 − zs} ds`.
+The first is the Gaussian decay of the repeated Gaussian integral `Hh₀(√2 z) = √(π/2) erfc z`. The
+second comes from the half-line integral `√π e^{z²} erfc z = ∫₀^∞ e^{−s²/4 − zs} ds`.
 
 ## Main results
 
@@ -68,23 +70,17 @@ private theorem norm_cexp_neg_sq_div_four_sub_mul (z : ℂ) (s : ℝ) :
   rw [Complex.norm_exp, sub_re, re_mul_ofReal]
   norm_cast
 
-/-- In the closed right half-plane, `|erfc z| ≤ e^{−Re z²}`. -/
+/-- In the closed right half-plane, `|erfc z| ≤ e^{−Re z²}`. This is the case `n = 0` of
+`TauCeti.norm_repeatedGaussianIntegral_le`, at `√2 z`. -/
 theorem norm_erfc_le_exp_neg_sq_re {z : ℂ} (hz : 0 ≤ z.re) : ‖erfc z‖ ≤ Real.exp (-(z ^ 2).re) := by
-  have hint : ‖∫ s in Ioi (0 : ℝ), cexp (-(s : ℂ) ^ 2 / 4 - z * s)‖ ≤ √π := by
-    have hg := integral_gaussian_Ioi (1 / 4)
-    rw [show √(π / (1 / 4)) = 2 * √π by
-      rw [div_div_eq_mul_div, div_one, mul_comm, Real.sqrt_mul (by norm_num),
-        show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq zero_le_two],
-      mul_div_cancel_left₀ _ two_ne_zero] at hg
-    rw [← hg]
-    refine norm_integral_le_of_norm_le
-      (integrable_exp_neg_mul_sq (by norm_num : (0 : ℝ) < 1 / 4)).integrableOn ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with s (hs : 0 < s)
-    rw [norm_cexp_neg_sq_div_four_sub_mul, Real.exp_le_exp]
-    nlinarith [mul_nonneg hz hs.le]
-  have hπ : 0 < √π := Real.sqrt_pos.2 Real.pi_pos
-  rw [norm_erfc_eq, div_mul_eq_mul_div, div_le_iff₀ hπ]
-  gcongr
+  have h := norm_repeatedGaussianIntegral_le 0 (z := √2 * z) (by rw [re_ofReal_mul]; positivity)
+  have hexp : ((√2 * z.im) ^ 2 - (√2 * z.re) ^ 2) / 2 = -(z ^ 2).re := by
+    rw [mul_pow, mul_pow, Real.sq_sqrt zero_le_two, sq z, mul_re]
+    ring
+  rw [repeatedGaussianIntegral_zero_eq_erfc, mul_div_cancel_left₀ _ (ofReal_sqrt_ne_zero two_pos),
+    repeatedGaussianIntegral_zero_zero, ofReal_re, re_ofReal_mul, im_ofReal_mul, hexp, norm_mul,
+    norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _), mul_comm] at h
+  exact le_of_mul_le_mul_right h (by positivity)
 
 /-- In the open right half-plane, `|erfc z| ≤ e^{−Re z²} / (√π Re z)`. -/
 theorem norm_erfc_le_exp_neg_sq_re_div {z : ℂ} (hz : 0 < z.re) :
