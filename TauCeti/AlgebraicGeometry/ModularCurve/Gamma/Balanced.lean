@@ -152,17 +152,6 @@ noncomputable def balancedGammaOneOneIso : balancedGammaOne B 1 ≅ 𝟙_ (Modul
 
 section RelRep
 
-private theorem isPullback_baseChangeFunctorHom (X : EllObj B) (T : Over X.base) :
-    IsPullback (X.baseChangeFunctorHom T).total (X.baseChangeFunctor.obj T).curve.structureMap
-      X.curve.structureMap T.hom := by
-  simpa only [EllObj.baseChangeFunctorHom_base] using (X.baseChangeFunctorHom T).isPullback
-
-private theorem zero_baseChangeFunctorHom (X : EllObj B) (T : Over X.base) :
-    (X.baseChangeFunctor.obj T).curve.zero ≫ (X.baseChangeFunctorHom T).total =
-      T.hom ≫ X.curve.zero :=
-  (X.baseChangeFunctorHom T).zero_total.trans
-    (congrArg (· ≫ X.curve.zero) (EllObj.baseChangeFunctorHom_base T))
-
 variable (X : EllObj B) (β : (gammaOne B N).obj (op X))
 
 /-- For a point `β = P` of exact order `N` on `X = (E/S)`, the scheme over `S` of generators of the
@@ -183,10 +172,16 @@ noncomputable def balancedGammaOneLiftsEquiv (T : Over X.base) :
       (balancedGammaOneToGammaOne B N).app _ α =
         (gammaOne B N).map (X.baseChangeFunctorHom T).op β} ≃ (T ⟶ dualGeneratorScheme X β) :=
   ((balancedGammaOneEquiv _).subtypeEquiv fun α ↦ by
+    refine Iff.trans ?_ (EllipticCurveGeom.eq_pointsPullback_iff _ _).symm
     rw [balancedGammaOneToGammaOne_app_eq_map_iff, EllObj.baseChangeFunctorHom_base]
-    exact (EllipticCurveGeom.eq_pointsPullback_iff _ _).symm).trans
+    -- the two sides are now the same, up to the base of `X.baseChangeFunctor.obj T`, which is
+    -- `T.left` by definition
+    rfl).trans
       (EllipticCurveGeom.BalancedGammaOneStructure.liftsEquiv (T := T)
-        (isPullback_baseChangeFunctorHom X T) (zero_baseChangeFunctorHom X T)
+        ((congrArg (IsPullback _ _ _) (EllObj.baseChangeFunctorHom_base T)).mp
+          (X.baseChangeFunctorHom T).isPullback)
+        ((X.baseChangeFunctorHom T).zero_total.trans
+          (congrArg (· ≫ _) (EllObj.baseChangeFunctorHom_base T)))
         (gammaOneEquiv X β).property)
 
 /-- The correspondence `balancedGammaOneLiftsEquiv` is natural in `T`. -/
@@ -202,9 +197,7 @@ theorem balancedGammaOneLiftsEquiv_map {T T' : Over X.base} (k : T' ⟶ T)
       k ≫ balancedGammaOneLiftsEquiv X β T α :=
   -- the value of the correspondence at `α` is that of `liftsEquiv` at the balanced structure of `α`
   EllipticCurveGeom.BalancedGammaOneStructure.liftsEquiv_pullback
-    (isPullback_baseChangeFunctorHom X T) (zero_baseChangeFunctorHom X T)
-    (gammaOneEquiv X β).property
-    (isPullback_baseChangeFunctorHom X T') (zero_baseChangeFunctorHom X T')
+    _ _ (gammaOneEquiv X β).property _ _
     (X.baseChangeFunctor.map k).isPullback (X.baseChangeFunctor.map k).zero_total
     (congrArg EllObj.Hom.total (EllObj.baseChangeFunctor_map_baseChangeFunctorHom k))
     ⟨balancedGammaOneEquiv _ α.val, (EllipticCurveGeom.eq_pointsPullback_iff _ _).mpr
@@ -255,9 +248,6 @@ for `N ≠ 0`. For an object `X = (E/S)` of `Ell/B`, let `P` be the universal po
 `T ↦ [bal.Γ₁(N)](E_T/T)` on schemes over `S` is represented by the scheme of generators of
 `E[N]/⟨P⟩` over `E.exactOrderScheme N`. No hypothesis is placed on `B`, and `N` need not be
 invertible on it. -/
--- Exposed so that morphisms to the representing scheme are morphisms to the scheme of generators by
--- definition.
-@[expose]
 noncomputable def balancedGammaOneRelRepData : (balancedGammaOne B N).RelRepData :=
   (gammaOneRelRepData B N).ofLifts (balancedGammaOneToGammaOne B N)
     (fun X ↦ dualGeneratorScheme _ ((gammaOneRelRepData B N).universal X))
@@ -272,18 +262,20 @@ theorem balancedGammaOneRelRepData_rep (X : EllObj B) :
     (balancedGammaOneRelRepData B N).rep X =
       Over.mk ((dualGeneratorScheme _ ((gammaOneRelRepData B N).universal X)).hom ≫
         ((gammaOneRelRepData B N).rep X).hom) :=
-  (rfl)
+  RelRepData.ofLifts_rep _ _ _ _ _ _ X
 
 /-- The balanced structure on `E_T` classified by a morphism `t` from `T` to the representing scheme
 is the pull-back of the universal balanced structure along the arrow over `X = (E/S)` with morphism
-of bases `t`. -/
+of bases `t`. Here `t` is regarded as a morphism to the scheme of generators through
+`balancedGammaOneRelRepData_rep`. -/
 theorem balancedGammaOneRelRepData_homEquiv {X : EllObj B} {T : Over X.base}
     (t : T ⟶ (balancedGammaOneRelRepData B N).rep X)
     (f : X.baseChangeFunctor.obj T ⟶
       (X.baseChangeFunctor.obj ((gammaOneRelRepData B N).rep X)).baseChangeFunctor.obj
         (dualGeneratorScheme _ ((gammaOneRelRepData B N).universal X)))
     (hf : f ≫ EllObj.baseChangeFunctorHom _ _ ≫ X.baseChangeFunctorHom _ =
-      X.baseChangeFunctorHom T) (ht : f.base = t.left) :
+      X.baseChangeFunctorHom T)
+    (ht : f.base = (t ≫ eqToHom (balancedGammaOneRelRepData_rep X)).left) :
     ((balancedGammaOneRelRepData B N).representableBy X).homEquiv t =
       (balancedGammaOne B N).map f.op (universalBalancedLift _ _) :=
   RelRepData.ofLifts_homEquiv _ _ _ _ _ _ t f hf ht

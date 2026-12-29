@@ -196,7 +196,7 @@ theorem le_generatorLocus [NeZero N] : I ≤ E.generatorLocus I N := by
 variable (E I N) in
 /-- **The generator scheme is finite** over `S` for `N ≠ 0`: it is a closed subscheme of `V(I)`. -/
 instance isFinite_generatorScheme_hom [NeZero N] : IsFinite (E.generatorScheme I N).hom := by
-  change IsFinite ((E.generatorLocus I N).subschemeι ≫ E.structureMap)
+  dsimp only [generatorScheme, Over.mk_hom]
   rw [← inclusion_subschemeι (E.le_generatorLocus I N), Category.assoc]
   infer_instance
 

@@ -42,8 +42,6 @@ structure given in two steps, the second depending on the first.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.liftsRepresentableBy`: if `𝒬` is represented
   by `U`, then `𝒫` is represented by the base change of `U` to the scheme of lifts of the universal
   `𝒬`-structure.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.fibreRepresentableBy`: an object representing the pairs
-  of a `𝒫`-structure and an arrow to `X` represents the fibre of `𝒫` over `X`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.ofLifts`: relative representability of `𝒫`
   from that of `𝒬` and schemes of lifts of the universal `𝒬`-structures.
 
@@ -267,108 +265,7 @@ theorem homOfNatTrans_base_mem {W W' : MorphismProperty Scheme.{u}} [W.IsStableU
 
 end Representable
 
-end RelRepData
-
 /-! ### Relative representability from schemes of lifts -/
-
-section FibreRepresentableBy
-
-variable {X W : EllObj B} {g : W ⟶ X} {p : W.base ⟶ X.base} (hp : g.base = p)
-
-/-- The arrow `X_T ⟶ W` over `X` given by a morphism from `T` to the base of `W`. -/
-private noncomputable def fibreLift {T : Over X.base} (t : T ⟶ Over.mk p) :
-    X.baseChangeFunctor.obj T ⟶ W :=
-  EllObj.Hom.lift g (X.baseChangeFunctorHom T) t.left
-    ((congrArg (t.left ≫ ·) hp).trans ((Over.w t).trans (EllObj.baseChangeFunctorHom_base T).symm))
-
-private theorem fibreLift_base {T : Over X.base} (t : T ⟶ Over.mk p) :
-    (fibreLift hp t).base = t.left :=
-  EllObj.Hom.lift_base _ _ _ _
-
-private theorem fibreLift_comp {T : Over X.base} (t : T ⟶ Over.mk p) :
-    fibreLift hp t ≫ g = X.baseChangeFunctorHom T :=
-  EllObj.Hom.lift_comp _ _ _ _
-
-private theorem eq_fibreLift {T : Over X.base} {t : T ⟶ Over.mk p}
-    {f : X.baseChangeFunctor.obj T ⟶ W} (hf : f ≫ g = X.baseChangeFunctorHom T)
-    (ht : f.base = t.left) : f = fibreLift hp t :=
-  EllObj.Hom.eq_lift _ _ _ _ _ hf ht
-
-variable (R : (P ⊗ yoneda.obj X ⋙ uliftFunctor.{u + 1}).RepresentableBy W)
-  (hg : (R.homEquiv (𝟙 W)).2 = ⟨g⟩)
-
-include hg in
-private theorem homEquiv_snd {Y : EllObj B} (f : Y ⟶ W) : (R.homEquiv f).2 = ⟨f ≫ g⟩ := by
-  rw [R.homEquiv_eq, Functor.Monoidal.tensorObj_map_apply_snd, hg]
-  rfl
-
-include hg in
-private theorem homEquiv_symm_comp {Y : EllObj B} (α : P.obj (op Y)) (a : Y ⟶ X) :
-    R.homEquiv.symm (α, ⟨a⟩) ≫ g = a := by
-  have h := homEquiv_snd R hg (R.homEquiv.symm (α, ⟨a⟩))
-  rw [Equiv.apply_symm_apply] at h
-  exact (ULift.up_injective h).symm
-
-/-- The morphism from `T` to the base of `W` given by a `𝒫`-structure on `X_T`. -/
-private noncomputable def fibrePoint {T : Over X.base}
-    (α : P.obj (op (X.baseChangeFunctor.obj T))) : T ⟶ Over.mk p :=
-  Over.homMk (R.homEquiv.symm (α, ⟨X.baseChangeFunctorHom T⟩)).base <|
-    (congrArg (_ ≫ ·) hp).symm.trans <|
-      (congrArg EllObj.Hom.base (homEquiv_symm_comp R hg α (X.baseChangeFunctorHom T))).trans
-        (EllObj.baseChangeFunctorHom_base T)
-
-private theorem fibrePoint_left {T : Over X.base} (α : P.obj (op (X.baseChangeFunctor.obj T))) :
-    (fibrePoint hp R hg α).left = (R.homEquiv.symm (α, ⟨X.baseChangeFunctorHom T⟩)).base :=
-  rfl
-
-private theorem fibreLift_fibrePoint {T : Over X.base}
-    (α : P.obj (op (X.baseChangeFunctor.obj T))) :
-    fibreLift hp (fibrePoint hp R hg α) = R.homEquiv.symm (α, ⟨X.baseChangeFunctorHom T⟩) :=
-  (eq_fibreLift hp (homEquiv_symm_comp R hg α _) (fibrePoint_left hp R hg α).symm).symm
-
-private theorem fibrePoint_homEquiv_fibreLift {T : Over X.base} (t : T ⟶ Over.mk p) :
-    fibrePoint hp R hg (R.homEquiv (fibreLift hp t)).1 = t := by
-  have h : R.homEquiv.symm ((R.homEquiv (fibreLift hp t)).1, ⟨X.baseChangeFunctorHom T⟩) =
-      fibreLift hp t := by
-    refine R.homEquiv.symm_apply_eq.mpr (Prod.ext rfl ?_)
-    rw [homEquiv_snd R hg, fibreLift_comp]
-  ext1
-  exact (fibrePoint_left hp R hg _).trans <|
-    (congrArg EllObj.Hom.base h).trans (fibreLift_base hp t)
-
-private theorem fibreLift_naturality {T T' : Over X.base} (k : T ⟶ T') (t : T' ⟶ Over.mk p) :
-    fibreLift hp (k ≫ t) = X.baseChangeFunctor.map k ≫ fibreLift hp t :=
-  (eq_fibreLift hp (by rw [Category.assoc, fibreLift_comp,
-    EllObj.baseChangeFunctor_map_baseChangeFunctorHom]) (by
-      rw [EllObj.comp_base, fibreLift_base, EllObj.baseChangeFunctor_map_base, Over.comp_left]
-      rfl)).symm
-
-/-- **Fibres from simultaneous problems.** Let `W` represent the pairs of a `𝒫`-structure and an
-arrow to `X = (E/S)`, with universal arrow `g : W ⟶ X`. Then the base of `W`, as a scheme over `S`
-through the morphism of bases `p` of `g`, represents the fibre `T ↦ 𝒫(E_T/T)` of `𝒫` over `X`. This
-is the converse of `RelRepData.tensorRepresentableBy`, applied to the problem represented by `X`. -/
-noncomputable def fibreRepresentableBy : (P.fibre X).RepresentableBy (Over.mk p) where
-  homEquiv :=
-    { toFun t := (R.homEquiv (fibreLift hp t)).1
-      invFun α := fibrePoint hp R hg α
-      left_inv t := fibrePoint_homEquiv_fibreLift hp R hg t
-      right_inv α := (congrArg (fun f ↦ (R.homEquiv f).1) (fibreLift_fibrePoint hp R hg α)).trans
-        (congrArg Prod.fst (R.homEquiv.apply_symm_apply _)) }
-  homEquiv_comp k t :=
-    congrArg Prod.fst ((congrArg R.homEquiv (fibreLift_naturality hp k t)).trans
-      (R.homEquiv_comp _ _))
-
-/-- The `𝒫`-structure on `X_T` attached to a morphism `t` from `T` to the base of `W` is the one
-classified by the arrow `X_T ⟶ W` over `X` with morphism of bases `t`. -/
-theorem fibreRepresentableBy_homEquiv {T : Over X.base} (t : T ⟶ Over.mk p)
-    (f : X.baseChangeFunctor.obj T ⟶ W) (hf : f ≫ g = X.baseChangeFunctorHom T)
-    (ht : f.base = t.left) :
-    (fibreRepresentableBy hp R hg).homEquiv t = (R.homEquiv f).1 :=
-  congrArg (fun f ↦ (R.homEquiv f).1) (eq_fibreLift hp hf ht).symm
-
-end FibreRepresentableBy
-
-namespace RelRepData
 
 section OfLifts
 
@@ -389,20 +286,21 @@ every such structure over a scheme `T` over `𝒬_{E/S}` is the pull-back of `ξ
 morphism `T ⟶ Z X`. Then `𝒫` is relatively representable, by the schemes `Z X` regarded as schemes
 over `S`. In contrast to `RelRepData.lifts`, the problem `𝒫` is not assumed relatively
 representable. -/
--- Exposed so that morphisms to the representing scheme are morphisms to `Z X` by definition.
-@[expose, simps rep]
 noncomputable def ofLifts : P.RelRepData where
   rep X := Over.mk ((Z X).hom ≫ (D.rep X).hom)
   representableBy X :=
     fibreRepresentableBy (g := EllObj.baseChangeFunctorHom _ (Z X) ≫ X.baseChangeFunctorHom _)
       (by
         rw [EllObj.comp_base, EllObj.baseChangeFunctorHom_base, EllObj.baseChangeFunctorHom_base]
+        -- the composite is typed over the base of `X.baseChangeFunctor.obj (D.rep X)`, which is
+        -- `(D.rep X).left` by definition
         rfl)
       (representableByBaseChange (φ ▷ (yoneda.obj X ⋙ uliftFunctor.{u + 1}))
         (D.tensorRepresentableBy (.uliftYoneda X))
         (ξ X, ⟨EllObj.baseChangeFunctorHom _ (Z X) ≫ X.baseChangeFunctorHom _⟩)
         (by
           rw [tensorRepresentableBy_homEquiv, Functor.RepresentableBy.uliftYoneda_homEquiv_apply]
+          -- `φ ▷ _` acts on pairs through `φ` in the first component, by definition
           exact Prod.ext (hξ X) rfl)
         (fun T α hα ↦ by
           rw [tensorRepresentableBy_homEquiv,
@@ -414,16 +312,27 @@ noncomputable def ofLifts : P.RelRepData where
               (congrArg Prod.snd hα).symm))
       (by rw [representableByBaseChange_homEquiv, op_id, Functor.map_id_apply])
 
+/-- The representing schemes of `ofLifts` are the schemes `Z X`, regarded as schemes over `S`. -/
+@[simp]
+theorem ofLifts_rep (X : EllObj B) :
+    (D.ofLifts φ Z ξ hξ h).rep X = Over.mk ((Z X).hom ≫ (D.rep X).hom) :=
+  (rfl)
+
 /-- The `𝒫`-structure on `X_T` classified by a morphism `t` to the representing scheme of `ofLifts`
-is the pull-back of `ξ X` along the arrow over `X` with morphism of bases `t`. -/
+is the pull-back of `ξ X` along the arrow over `X` with morphism of bases `t`. Here `t` is regarded
+as a morphism to `Z X` through `ofLifts_rep`. -/
 theorem ofLifts_homEquiv {X : EllObj B} {T : Over X.base}
     (t : T ⟶ (D.ofLifts φ Z ξ hξ h).rep X)
     (f : X.baseChangeFunctor.obj T ⟶
       (X.baseChangeFunctor.obj (D.rep X)).baseChangeFunctor.obj (Z X))
     (hf : f ≫ EllObj.baseChangeFunctorHom _ (Z X) ≫ X.baseChangeFunctorHom _ =
-      X.baseChangeFunctorHom T) (ht : f.base = t.left) :
+      X.baseChangeFunctorHom T)
+    (ht : f.base = (t ≫ eqToHom (D.ofLifts_rep φ Z ξ hξ h X)).left) :
     ((D.ofLifts φ Z ξ hξ h).representableBy X).homEquiv t = P.map f.op (ξ X) := by
-  refine (fibreRepresentableBy_homEquiv _ _ _ t f hf ht).trans ?_
+  -- `ofLifts_rep` holds by definition, so the `eqToHom` in `ht` is an identity
+  have ht' : t ≫ eqToHom (D.ofLifts_rep φ Z ξ hξ h X) = t :=
+    (congrArg (t ≫ ·) (eqToHom_refl _ _)).trans (Category.comp_id t)
+  refine (fibreRepresentableBy_homEquiv _ _ _ t f hf (ht.trans (congrArg _ ht'))).trans ?_
   rw [representableByBaseChange_homEquiv, Functor.Monoidal.tensorObj_map_apply_fst]
 
 variable {D φ Z ξ hξ h} in

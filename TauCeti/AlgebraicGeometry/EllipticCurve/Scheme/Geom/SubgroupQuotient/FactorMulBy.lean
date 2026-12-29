@@ -80,7 +80,7 @@ noncomputable def kerFactorMulBy : Q.toEllipticCurveGeom.carrier.IdealSheafData 
   E.zero.ker.comap (Q.factorMulBy h)
 
 /-- The kernel is the inverse image of the zero section of `E`. -/
-theorem kerFactorMulBy_eq_comap : Q.kerFactorMulBy h = E.zero.ker.comap (Q.factorMulBy h) :=
+theorem kerFactorMulBy_def : Q.kerFactorMulBy h = E.zero.ker.comap (Q.factorMulBy h) :=
   (rfl)
 
 /-- The inverse image in `E` of the kernel of `E/C ⟶ E` is `E[n]`. -/
@@ -138,6 +138,8 @@ private theorem kerFactorMulBy_structureMap_mem {W : MorphismProperty Scheme.{u}
       subschemeMap _ _ _ (E.zero.ker.le_map_comap (Q.factorMulBy h)) ≫
         E.zero.ker.subschemeι ≫ E.structureMap := by
     rw [subschemeMap_subschemeι_assoc, factorMulBy_structureMap]
+    -- the two sides agree by `kerFactorMulBy_def` and `toEllipticCurveGeom_structureMap`, but `rw`
+    -- cannot use the former: the type of the right side depends on the closed subscheme too
     rfl
   rw [hι]
   exact (W.cancel_right_of_respectsIso _ _).mpr
