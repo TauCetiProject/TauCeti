@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Orientation.OpenSubset
 public import TauCeti.Geometry.Manifold.Quasiregular.HilbertSchmidtDistortion
 public import TauCeti.Geometry.Manifold.Quasiregular.InnerDistortion
 public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.Measure.Opens
 import TauCeti.Geometry.Manifold.Quasiregular.ContMDiff
 import TauCeti.Geometry.Manifold.Riemannian.Restriction.Orientation
@@ -286,17 +287,6 @@ theorem hilbertSchmidtDistortion_comp_subtypeVal_le (U : Opens M) :
   rw [hilbertSchmidtDistortion_def, hilbertSchmidtDistortion_def]
   exact weakMFDerivDistortion_comp_subtypeVal_le hilbertSchmidtDistortion_comp_mfderiv_subtypeVal
 
-omit [FiniteDimensional ℝ E] [IsManifold I 1 M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [FiniteDimensional ℝ F] [IsManifold J 1 N]
-  [RiemannianBundle (fun y : N ↦ TangentSpace J y)] [MeasureSpace E] [BorelSpace E]
-  [(volume : Measure E).IsAddHaarMeasure] in
-/-- The differential of `f|_U` is that of `f`, read through the differential of the inclusion. -/
-private theorem mfderiv_comp_subtypeVal {U : Opens M} (x : U) :
-    mfderiv I J (f ∘ ((↑) : U → M)) x =
-      (mfderiv I J f x).comp (mfderiv I I ((↑) : U → M) x) :=
-  ContinuousLinearMap.ext fun v ↦ (Manifold.mfderiv_comp_subtype_val_apply v).trans
-    (congrArg (mfderiv I J f x) (Manifold.mfderiv_subtype_val_apply x v).symm)
-
 /-- For a map `f` that is `C¹` on an open set `U`, the outer distortion of `f|_U` is at most `C`
 exactly when `1 ≤ C` and the pointwise outer distortion of `df_x` is at most `C` at every point `x`
 of `U`. -/
@@ -313,7 +303,7 @@ theorem _root_.ContMDiffOn.outerDistortion_comp_subtypeVal_le_iff
     hf.comp_contMDiff contMDiff_subtypeVal fun x ↦ x.property
   have key (x : U) :=
     outerDistortion_comp_mfderiv_subtypeVal (oM := oM) (oN := oN) x (mfderiv I J f x)
-  simp only [← mfderiv_comp_subtypeVal] at key
+  simp only [← mfderiv_comp_subtype_val] at key
   rw [hfU.outerDistortion_le_iff]
   exact and_congr_right fun _ ↦ ⟨fun h x hx ↦ (key ⟨x, hx⟩).ge.trans (h ⟨x, hx⟩),
     fun h x ↦ (key x).le.trans (h x x.property)⟩
@@ -335,7 +325,7 @@ theorem _root_.ContMDiffOn.innerDistortion_comp_subtypeVal_le_iff
     hf.comp_contMDiff contMDiff_subtypeVal fun x ↦ x.property
   have key (x : U) := congrArg ENNReal.ofReal
     (innerDistortion_comp_mfderiv_subtypeVal (oM := oM) (oN := oN) x (mfderiv I J f x))
-  simp only [← mfderiv_comp_subtypeVal] at key
+  simp only [← mfderiv_comp_subtype_val] at key
   rw [hfU.innerDistortion_le_iff hfK]
   exact and_congr_right fun _ ↦ ⟨fun h x hx ↦ (key ⟨x, hx⟩).ge.trans (h ⟨x, hx⟩),
     fun h x ↦ (key x).le.trans (h x x.property)⟩
