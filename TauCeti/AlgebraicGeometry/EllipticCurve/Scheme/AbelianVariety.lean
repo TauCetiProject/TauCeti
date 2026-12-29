@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Iso
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Product
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.GroupLaw
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Integral
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth.Basic
 
 /-!
 # Elliptic curves as abelian varieties

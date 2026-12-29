@@ -59,7 +59,9 @@ corresponding left ideal carry the whole left ideal there
 (`TauCeti.CurrentAlgebra.orderLeftIdeal_le_comap`). In particular the level comparison
 `TauCeti.CurrentAlgebra.levelEnvelopingEquiv` matches the left ideals of the two levels
 (`TauCeti.CurrentAlgebra.levelEnvelopingEquiv_mem_orderLeftIdeal_iff`), for every level including
-zero.
+zero, and the transport `TauCeti.CurrentAlgebra.envelopingCongr` along an isomorphism of Lie
+algebras matches the left ideals of the two Lie algebras
+(`TauCeti.CurrentAlgebra.envelopingCongr_mem_orderLeftIdeal_iff`).
 
 Over a field the left ideals separate: `⋂_N I_N = 0`
 (`TauCeti.CurrentAlgebra.iInf_orderLeftIdeal`), for every value of `a`, including `a = 0`, and
@@ -697,21 +699,61 @@ end Separation
 
 section Map
 
-variable {Φ Ψ : LinearMap.BilinForm R L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm}
-  {hΨ : Ψ.lieInvariant L} {hΨs : Ψ.IsSymm} {a b : R}
+variable {L' : Type*} [LieRing L'] [LieAlgebra R L'] {Φ : LinearMap.BilinForm R L}
+  {Ψ : LinearMap.BilinForm R L'} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm}
+  {hΨ : Ψ.lieInvariant L'} {hΨs : Ψ.IsSymm} {a b : R}
 
 local notation "cΦ" => twoCocycleOfBilinear R L Φ hΦ hΦs
-local notation "cΨ" => twoCocycleOfBilinear R L Ψ hΨ hΨs
+local notation "cΨ" => twoCocycleOfBilinear R L' Ψ hΨ hΨs
 
 /-- An algebra morphism which carries the currents of order at least `N` into `I_N'` carries the
 whole left ideal `I_N` into `I_N'`. -/
 theorem orderLeftIdeal_le_comap
     {g : CentralQuotient R (centralElement cΨ) b →ₐ[R]
       CentralQuotient R (centralElement cΦ) a} {N N' : ℤ}
-    (hg : ∀ u ∈ orderSubmodule R L N,
+    (hg : ∀ u ∈ orderSubmodule R L' N,
       g (envelopingι cΨ b u) ∈ orderLeftIdeal Φ hΦ hΦs a N') :
     orderLeftIdeal Ψ hΨ hΨs b N ≤ Ideal.comap g (orderLeftIdeal Φ hΦ hΦs a N') :=
   orderLeftIdeal_le_iff.2 hg
+
+/-- An algebra isomorphism which, like its inverse, carries the currents of order at least `N` into
+the left ideal `I_N` matches the left ideals `I_N`. -/
+theorem apply_mem_orderLeftIdeal_iff_of_forall
+    (g : CentralQuotient R (centralElement cΨ) b ≃ₐ[R] CentralQuotient R (centralElement cΦ) a)
+    {N : ℤ} (hg : ∀ u ∈ orderSubmodule R L' N,
+      g (envelopingι cΨ b u) ∈ orderLeftIdeal Φ hΦ hΦs a N)
+    (hg' : ∀ u ∈ orderSubmodule R L N,
+      g.symm (envelopingι cΦ a u) ∈ orderLeftIdeal Ψ hΨ hΨs b N)
+    {x : CentralQuotient R (centralElement cΨ) b} :
+    g x ∈ orderLeftIdeal Φ hΦ hΦs a N ↔ x ∈ orderLeftIdeal Ψ hΨ hΨs b N :=
+  ⟨fun hx ↦ by simpa using orderLeftIdeal_le_comap (g := g.symm.toAlgHom) hg' hx,
+    fun hx ↦ orderLeftIdeal_le_comap (g := g.toAlgHom) hg hx⟩
+
+/-- **Transport along an isomorphism of Lie algebras matches the left ideals.** If an isomorphism
+`e : L' ≃ L` carries the form `Ψ` to the form `Φ`, the isomorphism `envelopingCongr` from
+`U(ĝ_Ψ) / (ι K - a)` to `U(ĝ_Φ) / (ι K - a)` carries each `I_N` onto `I_N`. -/
+@[simp]
+theorem envelopingCongr_mem_orderLeftIdeal_iff (e : L' ≃ₗ⁅R⁆ L)
+    (h : Φ.compl₁₂ (e : L' →ₗ[R] L) (e : L' →ₗ[R] L) = Ψ) {N : ℤ}
+    {x : CentralQuotient R (centralElement cΨ) a} :
+    envelopingCongr hΨ hΨs hΦ hΦs a e h x ∈ orderLeftIdeal Φ hΦ hΦs a N ↔
+      x ∈ orderLeftIdeal Ψ hΨ hΨs a N :=
+  apply_mem_orderLeftIdeal_iff_of_forall _
+    (fun u hu ↦ by
+      rw [envelopingCongr_envelopingι, LieEquiv.baseChange_apply]
+      exact envelopingι_mem_orderLeftIdeal (baseChange_mem_orderSubmodule _ hu))
+    (fun u hu ↦ by
+      rw [envelopingCongr_symm_envelopingι, LieEquiv.baseChange_apply]
+      exact envelopingι_mem_orderLeftIdeal (baseChange_mem_orderSubmodule _ hu))
+
+end Map
+
+section LevelMap
+
+variable {Φ Ψ : LinearMap.BilinForm R L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm}
+  {hΨ : Ψ.lieInvariant L} {hΨs : Ψ.IsSymm}
+
+local notation "cΨ" => twoCocycleOfBilinear R L Ψ hΨ hΨs
 
 /-- **The level comparison matches the left ideals.** If `Ψ = k • Φ`, the isomorphism
 `levelEnvelopingEquiv` from `U(ĝ_Ψ) / (ι K - 1)` to `U(ĝ_Φ) / (ι K - k)` carries each `I_N` onto
@@ -720,14 +762,12 @@ theorem orderLeftIdeal_le_comap
 theorem levelEnvelopingEquiv_mem_orderLeftIdeal_iff {k : R} (h : Ψ = k • Φ) {N : ℤ}
     {x : CentralQuotient R (centralElement cΨ) 1} :
     levelEnvelopingEquiv hΦ hΦs hΨ hΨs h x ∈ orderLeftIdeal Φ hΦ hΦs k N ↔
-      x ∈ orderLeftIdeal Ψ hΨ hΨs 1 N := by
-  let e := levelEnvelopingEquiv hΦ hΦs hΨ hΨs h
-  refine ⟨fun hx ↦ ?_, fun hx ↦ orderLeftIdeal_le_comap (g := e.toAlgHom) (fun u hu ↦ ?_) hx⟩
-  · simpa [e] using orderLeftIdeal_le_comap (g := e.symm.toAlgHom)
-      (fun u hu ↦ by simpa [e] using envelopingι_mem_orderLeftIdeal hu) hx
-  · simpa [e] using envelopingι_mem_orderLeftIdeal hu
+      x ∈ orderLeftIdeal Ψ hΨ hΨs 1 N :=
+  apply_mem_orderLeftIdeal_iff_of_forall _
+    (fun u hu ↦ by simpa using envelopingι_mem_orderLeftIdeal hu)
+    (fun u hu ↦ by simpa using envelopingι_mem_orderLeftIdeal hu)
 
-end Map
+end LevelMap
 
 section LevelComparisonMap
 

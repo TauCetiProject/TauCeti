@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ComplexModule
 public import TauCeti.LinearAlgebra.End.GroupInverse
+import TauCeti.Geometry.Manifold.VectorBundle.Section.CompactSupport.Complexification.Basic
 
 /-!
 # Complexification of differential operators between vector bundles
@@ -19,6 +20,9 @@ At every regularity level, complexification preserves the order filtration of di
 operators. The key identity is that commutators with real functions commute with
 complexification. For a complex multiplier, decompose it into its real part plus `i` times its
 imaginary part and use complex linearity of the commutator in the multiplier.
+
+The complexification of an operator that does not enlarge supports does not enlarge supports
+either (`ContMDiffSection.tsupport_complexifyLinearMap_apply_subset`).
 
 If the complexified operator has a finite-dimensional kernel, so does the original one
 (`ContMDiffSection.finiteDimensional_ker_of_complexifyLinearMap`), and likewise for the cokernel
@@ -122,6 +126,16 @@ theorem imaginaryPartLinearMap_complexifyLinearMap (D : Cₛ^r⟮I; F, V⟯ →�
     imaginaryPartLinearMap I G r' W (complexifyLinearMap D s) =
       D (imaginaryPartLinearMap I F r V s) := by
   simp [complexifyLinearMap_apply]
+
+/-- The complexification of a section operator that does not enlarge supports does not enlarge
+supports either: it acts by the operator on the real and on the imaginary parts. -/
+theorem tsupport_complexifyLinearMap_apply_subset {D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r'⟮I; G, W⟯}
+    (hD : ∀ s, (D s).tsupport ⊆ s.tsupport) (σ : Γℂ⟮F, V; r⟯) :
+    (complexifyLinearMap D σ).tsupport ⊆ σ.tsupport := by
+  rw [tsupport_eq_union_complexificationEquivProd, tsupport_eq_union_complexificationEquivProd]
+  simp only [complexificationEquivProd_apply, realPartLinearMap_complexifyLinearMap,
+    imaginaryPartLinearMap_complexifyLinearMap]
+  exact Set.union_subset_union (hD _) (hD _)
 
 /-- **Complexified operators commute with conjugation**: the complexification of a real operator
 `D` applies `D` to the real and imaginary parts, and conjugation negates the imaginary part. -/

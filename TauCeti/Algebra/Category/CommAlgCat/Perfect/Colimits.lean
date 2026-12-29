@@ -59,14 +59,6 @@ namespace TauCeti.CommAlgCat.PerfectFpAlgCat
 
 variable {p : ℕ} {S : Type u} [CommRing S]
 
-/-- The underlying algebra of an object of `PerfectFpAlgCat p S` is perfect. -/
-instance (A : PerfectFpAlgCat.{u} p S) : PerfectRing A.obj p :=
-  A.property.perfectRing
-
-/-- A perfect algebra is reduced. -/
-instance (A : PerfectFpAlgCat.{u} p S) : IsReduced A.obj :=
-  A.property.isReduced
-
 variable [PerfectRing S p] (hp : (p : S) = 0)
 
 /-- A perfect base ring with `p = 0`, as a perfect algebra over itself. For the ring underlying a
