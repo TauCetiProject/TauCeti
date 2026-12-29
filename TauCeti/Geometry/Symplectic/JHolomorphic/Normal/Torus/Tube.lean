@@ -32,6 +32,8 @@ has a tubular neighbourhood `τ : (ℂ ⧸ Λ) × ℂ → X` with `τ (x, 0) = f
 ## Main results
 
 * `TauCeti.NormallyFramedTorus.normalFraming_I_mul`: the framing is complex linear.
+* `TauCeti.NormallyFramedTorus.mvfderiv_J_apply_of_normalClass_eq`: a function whose derivative
+  along the torus reads the normal class in the framing is complex linear there.
 * `TauCeti.NormallyFramedTorus.contMDiff_normalFraming`: the framing is smooth.
 * `TauCeti.NormallyFramedTorus.exists_isFramedTube`: the torus has a tube with this framing.
 
@@ -99,6 +101,20 @@ theorem normalFraming_I_mul (x : ℂ ⧸ T.lattice) (c : ℂ) :
   rw [normalFraming_apply, normalFraming_apply, mul_smul,
     Bundle.ContinuousComplexStructure.fiberEquiv_I_smul,
     SmoothEmbedding.normalComplexStructure_apply]
+
+variable {T} in
+/-- **A function reading the normal class has complex-linear derivative along the torus.** If the
+derivative of `N : X → ℂ` at a point `f x` of the torus reads the normal class of a tangent vector
+in the framing of `T`, then it is complex linear: `dN (J v) = I dN (v)`. -/
+theorem mvfderiv_J_apply_of_normalClass_eq {N : X → ℂ} {x : ℂ ⧸ T.lattice}
+    (hNc : ∀ v : TangentSpace I' (T.toSmoothEmbedding x),
+      T.toSmoothEmbedding.isImmersion.normalClass x (by simp) v =
+        T.normalFraming x (mvfderiv I' N (T.toSmoothEmbedding x) v))
+    (v : TangentSpace I' (T.toSmoothEmbedding x)) :
+    mvfderiv I' N (T.toSmoothEmbedding x) (J (T.toSmoothEmbedding x) v) =
+      I * mvfderiv I' N (T.toSmoothEmbedding x) v := by
+  refine (T.normalFraming x).injective ?_
+  rw [normalFraming_I_mul, ← hNc, ← hNc, SmoothEmbedding.normalComplexStructureAt_normalClass]
 
 /-- For each `c`, the normal vectors `c e(x)` form a smooth section of the real normal bundle. -/
 theorem contMDiff_normalFraming (c : ℂ) :

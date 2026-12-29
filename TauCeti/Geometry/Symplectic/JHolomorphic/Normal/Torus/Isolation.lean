@@ -211,7 +211,7 @@ theorem eventually_range_subset_of_tendsto [T2Space X] [SecondCountableTopology 
       (atTop ×ˢ 𝓝 z₀)
       (𝓝 ⟨T.toSmoothEmbedding z₀, mfderiv 𝓘(ℝ, ℂ) I' T.toSmoothEmbedding z₀ (1 : ℂ)⟩)) :
     ∀ᶠ n in atTop, range (w n) ⊆ range T.toSmoothEmbedding := by
-  obtain ⟨U, N, hU, hN, hTU, hN₀, -, ho⟩ := T.exists_normalCoordinate
+  obtain ⟨U, N, hU, hN, hTU, hN₀, -, -, ho⟩ := T.exists_normalCoordinate
   obtain ⟨R, hR⟩ := ZSpan.exists_eventually_forall_exists_mem_closure_norm_add_le hp
   have hle (n) : AddSubgroup.closure (range (p n)) ≤ Function.periods (w n) := by
     rw [AddSubgroup.closure_le, range_subset_iff]
