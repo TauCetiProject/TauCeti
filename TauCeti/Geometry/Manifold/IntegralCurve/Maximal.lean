@@ -56,6 +56,8 @@ arbitrary initial time is recovered by translating the parameter with
   point in `TauCeti.eventually_mem_maximalIntegralCurveInterval`.
 * `TauCeti.maximalIntegralCurve_eventuallyEq_of_not_Ici_subset`: if the interval misses a
   nonnegative time, the selected curve eventually equals its initial point, for any field.
+  The analogous result in backward time is
+  `TauCeti.maximalIntegralCurve_eventuallyEq_of_not_Iic_subset`.
 
 For the solution and comparison results below assume a Hausdorff `C¹` manifold unless otherwise
 specified. These results allow boundaries.
@@ -330,6 +332,17 @@ theorem maximalIntegralCurve_eventuallyEq_of_not_Ici_subset
   exact maximalIntegralCurve_eq_of_not_mem fun hsm ↦
     htn (ordConnected_maximalIntegralCurveInterval.out
       (zero_mem_maximalIntegralCurveInterval_of_mem hsm) hsm ⟨ht, hs⟩)
+
+/-- If the interval of existence misses a nonpositive time, the maximal curve is eventually
+constant at its initial point as time tends to negative infinity. -/
+theorem maximalIntegralCurve_eventuallyEq_of_not_Iic_subset
+    (h : ¬ Iic 0 ⊆ maximalIntegralCurveInterval v x) :
+    maximalIntegralCurve v x =ᶠ[atBot] fun _ ↦ x := by
+  obtain ⟨t, ht, htn⟩ := not_subset.1 h
+  filter_upwards [eventually_le_atBot t] with s hs
+  exact maximalIntegralCurve_eq_of_not_mem fun hsm ↦
+    htn (ordConnected_maximalIntegralCurveInterval.out hsm
+      (zero_mem_maximalIntegralCurveInterval_of_mem hsm) ⟨hs, ht⟩)
 
 end TauCeti
 

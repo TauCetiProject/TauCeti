@@ -38,7 +38,7 @@ in the preferred chart at `x₀`
 connected component of its critical set (`momentNormSq_eq_of_isPreconnected`). On compact `M`
 with a `C¹` metric, each forward negative gradient trajectory converges to a critical point
 (`exists_tendsto_maximalIntegralCurve_neg_mgradient`). This only needs the inequality near each
-critical point `x₀` where `f x₀ ≤ f x`. Under the same assumptions the stable stratum of a
+critical point `x₀` where `f x₀ < f x`. Under the same assumptions the stable stratum of a
 compact set of critical points on which `f` is constant strong deformation retracts onto it
 (`exists_strong_deformation_retraction_negGradientStableSet`). These declarations are in the
 namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`. The statements for an arbitrary metric
@@ -336,8 +336,8 @@ theorem exists_tendsto_maximalIntegralCurve_neg_mgradient (x : M) :
     (mapsTo_univ _ _)
     fun y _ ↦ by
       obtain ⟨c, hc, hU⟩ := h.exists_mul_abs_sub_rpow_le_norm_mgradient hσ hG hK hKpos hKG y
-      exact ⟨3 / 4, by norm_num, c, hc, hU.mono fun z hz hle ↦ by
-        rwa [abs_of_nonneg (sub_nonneg.mpr hle)] at hz⟩
+      exact ⟨3 / 4, by norm_num, c, hc, hU.mono fun z hz hlt ↦ by
+        rwa [abs_of_nonneg (sub_nonneg.mpr hlt.le)] at hz⟩
   exact ⟨p, hp.1, hconv⟩
 
 /-- **A stable stratum of the norm square of a nonabelian moment map deformation retracts onto its
@@ -363,10 +363,10 @@ theorem exists_strong_deformation_retraction_negGradientStableSet {C : Set M} (h
     (h.toIsMomentMap.contMDiff_momentNormSq (K := K)).of_le (by simp)
   obtain ⟨c, hc, hloj⟩ :=
     h.exists_mul_abs_sub_rpow_le_norm_mgradient_nhdsSet hσ hG hK hKpos hKG hC hCb
-  -- The one-sided form of the inequality, where `f ≥ b`, taken by the retraction theorem.
-  have hloj' : ∀ᶠ y in 𝓝ˢ C, b ≤ momentNormSq μ K y →
+  -- The one-sided form of the inequality, where `f > b`, taken by the retraction theorem.
+  have hloj' : ∀ᶠ y in 𝓝ˢ C, b < momentNormSq μ K y →
       c * (momentNormSq μ K y - b) ^ (3 / 4 : ℝ) ≤ ‖mgradient I' (momentNormSq μ K) y‖ :=
-    hloj.mono fun y hy hby ↦ by rwa [abs_of_nonneg (sub_nonneg.2 hby)] at hy
+    hloj.mono fun y hy hby ↦ by rwa [abs_of_nonneg (sub_nonneg.2 hby.le)] at hy
   exact exists_strong_deformation_retraction_negGradientStableSet_of_lojasiewicz hf
     (isCompleteVectorField_of_compactSpace (contMDiff_neg_mgradient_one hf)) hC hCb hc
     (by norm_num) hloj' hCcrit

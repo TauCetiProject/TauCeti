@@ -15,10 +15,11 @@ import TauCeti.Analysis.Calculus.Lojasiewicz
 # Finite length of gradient trajectories under a Łojasiewicz inequality
 
 Let `γ` be a negative gradient trajectory of `f : E → ℝ` in a real Hilbert space, so that
-`γ' = -∇f(γ)`, and suppose that along `γ` the values of `f` stay above `b` and satisfy the
+`γ' = -∇f(γ)`. Assume `f` is differentiable along the trajectory, stays at least `b` there,
+and satisfies the
 **Łojasiewicz gradient inequality**
 
-`‖∇f(γ(t))‖ ≥ c (f(γ(t)) - b) ^ θ`,  with `c > 0` and `θ < 1`.
+`‖∇f(γ(t))‖ ≥ c (f(γ(t)) - b) ^ θ` whenever `f(γ(t)) > b`, with `c > 0` and `θ < 1`.
 
 Then `γ` has **finite length**: with `K = c (1 - θ)`,
 
@@ -36,11 +37,13 @@ to be `1 / 2`, so degenerate critical points such as that of `x ↦ x⁴`, for w
 
 ## The argument
 
-Write `e(t) = f(γ(t)) - b ≥ 0` and `g(t) = ‖∇f(γ(t))‖`, so that `e' = -g²` and `c e ^ θ ≤ g`.
+Write `e(t) = f(γ(t)) - b ≥ 0` and `g(t) = ‖∇f(γ(t))‖`, so that `e' = -g²`.
+The inequality `c e ^ θ ≤ g` is needed only where `e > 0`.
 The **Łojasiewicz potential** `Φ(t) = -e(t) ^ (1 - θ) / K` has right derivative
 `e ^ (-θ) g² / c`, which is at least `g`: where `e > 0` this is the chain rule together with the
 gradient inequality, and once `e` vanishes it stays zero, since `e` is antitone and nonnegative,
-so that both `Φ` and `g` vanish from then on. A function whose right derivative dominates `g` grows
+so that both `Φ` and `g` vanish from then on before the right endpoint.
+A function whose right derivative dominates `g` grows
 at least by the integral of `g`, and dominates the displacement of any curve with speed at most
 `g`. These two scalar statements
 (`TauCeti.integral_le_rpow_sub_rpow_of_lojasiewicz` and
@@ -85,40 +88,43 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteS
   {f : E → ℝ} {γ : ℝ → E} {t₀ t₁ b c θ : ℝ}
 
 /-- **Finite length of a gradient trajectory on a compact time interval.** If along a negative
-gradient trajectory `f` stays above `b` and `‖∇f‖ ≥ c (f - b) ^ θ` with `c > 0` and `θ < 1`,
-then its length during `[t₀, t₁]` is at most
+gradient trajectory `f` is differentiable and stays at least `b` on `[t₀, t₁]`, and
+`‖∇f‖ ≥ c (f - b) ^ θ` where `f > b` on `(t₀, t₁)`, with `c > 0` and `θ < 1`, then its length
+during `[t₀, t₁]` is at most
 `((f(γ(t₀)) - b) ^ (1 - θ) - (f(γ(t₁)) - b) ^ (1 - θ)) / (c (1 - θ))`. -/
 theorem integral_norm_gradient_le_of_lojasiewicz (ht : t₀ ≤ t₁)
     (hγ : IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Icc t₀ t₁))
     (hf : ∀ t ∈ Icc t₀ t₁, DifferentiableAt ℝ f (γ t)) (hc : 0 < c) (hθ : θ < 1)
     (hb : ∀ t ∈ Icc t₀ t₁, b ≤ f (γ t))
-    (hL : ∀ t ∈ Ico t₀ t₁, c * (f (γ t) - b) ^ θ ≤ ‖∇ f (γ t)‖) :
+    (hL : ∀ t ∈ Ioo t₀ t₁, b < f (γ t) → c * (f (γ t) - b) ^ θ ≤ ‖∇ f (γ t)‖) :
     ∫ t in t₀..t₁, ‖∇ f (γ t)‖ ≤
       ((f (γ t₀) - b) ^ (1 - θ) - (f (γ t₁) - b) ^ (1 - θ)) / (c * (1 - θ)) :=
   integral_le_rpow_sub_rpow_of_lojasiewicz ht hc hθ
     (fun t ht ↦ (hγ.hasDerivWithinAt_comp_neg_gradient ht (hf t ht)).sub_const b)
-    (fun t ht ↦ sub_nonneg.mpr (hb t ht)) hL
+    (fun t ht ↦ sub_nonneg.mpr (hb t ht)) fun t ht hp ↦ hL t ht (sub_pos.mp hp)
 
 /-- **Displacement of a gradient trajectory on a compact time interval.** Under the hypotheses of
-`IsIntegralCurveOn.integral_norm_gradient_le_of_lojasiewicz`, the trajectory moves by at most
+`IsIntegralCurveOn.integral_norm_gradient_le_of_lojasiewicz`, with the same inequality also
+at `t₀` if `t₀ < t₁` and `f (γ t₀) > b`, the trajectory moves by at most
 `((f(γ(t₀)) - b) ^ (1 - θ) - (f(γ(t₁)) - b) ^ (1 - θ)) / (c (1 - θ))` during `[t₀, t₁]`. -/
 theorem norm_sub_le_of_lojasiewicz (ht : t₀ ≤ t₁)
     (hγ : IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Icc t₀ t₁))
     (hf : ∀ t ∈ Icc t₀ t₁, DifferentiableAt ℝ f (γ t)) (hc : 0 < c) (hθ : θ < 1)
     (hb : ∀ t ∈ Icc t₀ t₁, b ≤ f (γ t))
-    (hL : ∀ t ∈ Ico t₀ t₁, c * (f (γ t) - b) ^ θ ≤ ‖∇ f (γ t)‖) :
+    (hL : ∀ t ∈ Ico t₀ t₁, b < f (γ t) → c * (f (γ t) - b) ^ θ ≤ ‖∇ f (γ t)‖) :
     ‖γ t₁ - γ t₀‖ ≤
       ((f (γ t₀) - b) ^ (1 - θ) - (f (γ t₁) - b) ^ (1 - θ)) / (c * (1 - θ)) :=
   norm_sub_le_rpow_sub_rpow_of_lojasiewicz ht hc hθ
     (fun t ht ↦ (hγ.hasDerivWithinAt_comp_neg_gradient ht (hf t ht)).sub_const b)
-    (fun t ht ↦ sub_nonneg.mpr (hb t ht)) hL hγ fun _ _ ↦ (norm_neg _).le
+    (fun t ht ↦ sub_nonneg.mpr (hb t ht)) (fun t ht hp ↦ hL t ht (sub_pos.mp hp)) hγ
+    fun _ _ ↦ (norm_neg _).le
 
 section Forward
 
 variable (hγ : IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Ici t₀))
   (hf : ∀ t ∈ Ici t₀, DifferentiableAt ℝ f (γ t)) (hc : 0 < c) (hθ : θ < 1)
   (hb : ∀ t ∈ Ici t₀, b ≤ f (γ t))
-  (hL : ∀ t ∈ Ici t₀, c * (f (γ t) - b) ^ θ ≤ ‖∇ f (γ t)‖)
+  (hL : ∀ t ∈ Ici t₀, b < f (γ t) → c * (f (γ t) - b) ^ θ ≤ ‖∇ f (γ t)‖)
 include hγ hf hc hθ hb hL
 
 /-- The length bound on `[t, u] ⊆ [t₀, ∞)`, after discarding the nonnegative final term. -/
@@ -127,7 +133,7 @@ private theorem integral_norm_gradient_le_of_lojasiewicz_of_le {t u : ℝ} (ht :
     ∫ s in t..u, ‖∇ f (γ s)‖ ≤ (f (γ t) - b) ^ (1 - θ) / (c * (1 - θ)) := by
   have hsub : Icc t u ⊆ Ici t₀ := fun s hs ↦ mem_Ici.mpr (ht.trans hs.1)
   refine (integral_norm_gradient_le_of_lojasiewicz htu (hγ.mono hsub) (fun s hs ↦ hf s (hsub hs))
-    hc hθ (fun s hs ↦ hb s (hsub hs)) fun s hs ↦ hL s (hsub (Ico_subset_Icc_self hs))).trans ?_
+    hc hθ (fun s hs ↦ hb s (hsub hs)) fun s hs ↦ hL s (hsub (Ioo_subset_Icc_self hs))).trans ?_
   gcongr
   exact sub_le_self _ (Real.rpow_nonneg (sub_nonneg.mpr (hb u (ht.trans htu))) _)
 
@@ -156,7 +162,7 @@ theorem integrableOn_norm_gradient_Ioi_of_lojasiewicz :
       integral_norm_gradient_le_of_lojasiewicz_of_le hγ hf hc hθ hb hL le_rfl hT
 
 /-- **The Łojasiewicz length bound on a half-line.** A forward negative gradient trajectory along
-which `f ≥ b` and `‖∇f‖ ≥ c (f - b) ^ θ`, with `c > 0` and `θ < 1`, has length at most
+which `f ≥ b` and `‖∇f‖ ≥ c (f - b) ^ θ` where `f > b`, with `c > 0` and `θ < 1`, has length at most
 `(f(γ(t₀)) - b) ^ (1 - θ) / (c (1 - θ))`. -/
 theorem integral_Ioi_norm_gradient_le_of_lojasiewicz :
     ∫ t in Ioi t₀, ‖∇ f (γ t)‖ ≤ (f (γ t₀) - b) ^ (1 - θ) / (c * (1 - θ)) :=
@@ -196,7 +202,7 @@ theorem tendsto_comp_atTop_of_lojasiewicz :
     intro t ht
     have hlo : ε ≤ f (γ t) - b := by linarith [hge t ht]
     have hhi : f (γ t) - b ≤ e₀ := by linarith [hanti (mem_Ici.mpr le_rfl) ht (mem_Ici.mp ht)]
-    refine le_trans (mul_le_mul_of_nonneg_left ?_ hc.le) (hL t ht)
+    refine le_trans (mul_le_mul_of_nonneg_left ?_ hc.le) (hL t ht (ha.trans_le (hge t ht)))
     rcases le_total 0 θ with hθ₀ | hθ₀
     · exact (min_le_left _ _).trans (Real.rpow_le_rpow hεpos.le hlo hθ₀)
     · exact (min_le_right _ _).trans (Real.rpow_le_rpow_of_nonpos (hεpos.trans_le hlo) hhi hθ₀)

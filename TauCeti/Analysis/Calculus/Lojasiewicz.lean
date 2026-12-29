@@ -17,12 +17,13 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 /-!
 # The scalar Łojasiewicz differential inequality
 
-Let `e ≥ 0` have derivative `-g²` on `[a, b]`, and suppose `c e ^ θ ≤ g` with `c > 0` and
-`θ < 1`. Then, with `K = c (1 - θ)`,
+Let `a ≤ b` and let `e ≥ 0` have derivative `-g²` on `[a, b]`. Assume `c e ^ θ ≤ g` for
+`a ≤ t < b` with `e t > 0`, where `c > 0` and `θ < 1`. Then, with `K = c (1 - θ)`,
 
 `∫_a^b g ≤ (e(a) ^ (1 - θ) - e(b) ^ (1 - θ)) / K`,
 
-and any curve whose speed is at most `g` moves by at most the same amount during `[a, b]`.
+and any differentiable curve whose speed is at most `g` on `[a, b)` moves by at most the same
+amount during `[a, b]`. The integral bound only needs the inequality on `(a, b)` where `e > 0`.
 This is the scalar core of Łojasiewicz's finite-length argument for gradient trajectories: there
 `e` is the excess of the function over a critical value and `g` the norm of its gradient. Nothing
 here refers to gradients or to the norm in which `g` is measured; the gradient-flow
@@ -33,15 +34,16 @@ specialization lives in `TauCeti.Analysis.Calculus.Morse.Lojasiewicz`.
 The **Łojasiewicz potential** `Φ(t) = -e(t) ^ (1 - θ) / K` has right derivative
 `e ^ (-θ) g² / c`, which is at least `g`: where `e > 0` this is the chain rule together with the
 inequality `c e ^ θ ≤ g`, and once `e` vanishes it stays zero, since `e` is antitone and
-nonnegative, so that both `Φ` and `g` vanish from then on. A function whose right derivative
-dominates `g` grows at least by the integral of `g`, and dominates the displacement of any curve
-with speed at most `g`.
+nonnegative, so that both `Φ` and `g` vanish from then on up to but excluding `b`. This covers
+`θ = 0` without ever requiring a positive lower bound on `g` at zero energy. A right derivative
+dominating `g` bounds the integral of `g` by the increase of `Φ` and likewise bounds the
+displacement of any curve with speed at most `g`.
 
 ## Main results
 
 * `TauCeti.antitoneOn_of_hasDerivWithinAt_neg_sq`: a function with derivative `-g²` is antitone.
 * `TauCeti.sq_eq_zero_of_hasDerivWithinAt_neg_sq`: once such a nonnegative function vanishes, it
-  stays zero, and `g` vanishes there.
+  stays zero, and `g` vanishes there before the right endpoint.
 * `TauCeti.integral_le_rpow_sub_rpow_of_lojasiewicz`: the scalar finite-length bound.
 * `TauCeti.norm_sub_le_rpow_sub_rpow_of_lojasiewicz`: the scalar displacement bound for a curve
   whose speed is at most `g`.
@@ -119,14 +121,14 @@ private theorem hasDerivWithinAt_lojasiewiczPotential (hθ : θ < 1)
 /-- The right derivative of the Łojasiewicz potential dominates `g`. -/
 private theorem le_lojasiewiczPotential_deriv (hc : 0 < c)
     (he : ∀ t ∈ Icc a b, HasDerivWithinAt e (-g t ^ 2) (Icc a b) t)
-    (he₀ : ∀ t ∈ Icc a b, 0 ≤ e t) (hL : ∀ t ∈ Ico a b, c * e t ^ θ ≤ g t) {t : ℝ}
-    (ht : t ∈ Ico a b) :
+    (he₀ : ∀ t ∈ Icc a b, 0 ≤ e t) {t : ℝ}
+    (ht : t ∈ Ico a b) (hL : 0 < e t → c * e t ^ θ ≤ g t) :
     g t ≤ e t ^ (-θ) * g t ^ 2 / c := by
   rcases (he₀ t (Ico_subset_Icc_self ht)).lt_or_eq with hpos | hzero
   · have hpow : 0 < e t ^ θ := Real.rpow_pos_of_pos hpos θ
-    have hg : 0 < g t := (mul_pos hc hpow).trans_le (hL t ht)
+    have hg : 0 < g t := (mul_pos hc hpow).trans_le (hL hpos)
     rw [Real.rpow_neg hpos.le, le_div_iff₀ hc, inv_mul_eq_div, le_div_iff₀ hpow]
-    nlinarith [mul_le_mul_of_nonneg_left (hL t ht) hg.le]
+    nlinarith [mul_le_mul_of_nonneg_left (hL hpos) hg.le]
   · have hg := (sq_eq_zero_of_hasDerivWithinAt_neg_sq he he₀ ht hzero.symm).1
     rw [hg, pow_eq_zero_iff two_ne_zero |>.mp hg]
     simp
@@ -139,7 +141,8 @@ private theorem continuousOn_lojasiewiczPotential (hθ : θ < 1)
     fun _ _ ↦ Or.inr (sub_pos.mpr hθ).le).neg).div_const _
 
 /-- **The scalar Łojasiewicz finite-length bound.** Let `e ≥ 0` have derivative `-g²` on
-`[a, b]`, and suppose `c e ^ θ ≤ g` with `c > 0` and `θ < 1`. Then
+`[a, b]` with `a ≤ b`. Assume `c e ^ θ ≤ g` when `a < t < b` and `e t > 0`, with `c > 0` and
+`θ < 1`. Then
 `∫_a^b g ≤ (e(a) ^ (1 - θ) - e(b) ^ (1 - θ)) / (c (1 - θ))`.
 
 For a negative gradient trajectory, `e` is the excess of `f` over a critical value and `g` the norm
@@ -147,7 +150,7 @@ of the gradient. No integrability of `g` is assumed: when `g` is not integrable 
 `0`, and the right side is nonnegative. -/
 theorem integral_le_rpow_sub_rpow_of_lojasiewicz (hab : a ≤ b) (hc : 0 < c) (hθ : θ < 1)
     (he : ∀ t ∈ Icc a b, HasDerivWithinAt e (-g t ^ 2) (Icc a b) t)
-    (he₀ : ∀ t ∈ Icc a b, 0 ≤ e t) (hL : ∀ t ∈ Ico a b, c * e t ^ θ ≤ g t) :
+    (he₀ : ∀ t ∈ Icc a b, 0 ≤ e t) (hL : ∀ t ∈ Ioo a b, 0 < e t → c * e t ^ θ ≤ g t) :
     ∫ t in a..b, g t ≤ (e a ^ (1 - θ) - e b ^ (1 - θ)) / (c * (1 - θ)) := by
   by_cases hint : IntegrableOn g (Icc a b)
   · calc ∫ t in a..b, g t
@@ -156,7 +159,7 @@ theorem integral_le_rpow_sub_rpow_of_lojasiewicz (hab : a ≤ b) (hc : 0 < c) (h
             (continuousOn_lojasiewiczPotential hθ he)
             (fun t ht ↦ (hasDerivWithinAt_lojasiewiczPotential hθ he he₀
               (Ioo_subset_Ico_self ht)).mono Ioi_subset_Ici_self) hint
-            fun t ht ↦ le_lojasiewiczPotential_deriv hc he he₀ hL (Ioo_subset_Ico_self ht)
+            fun t ht ↦ le_lojasiewiczPotential_deriv hc he he₀ (Ioo_subset_Ico_self ht) (hL t ht)
       _ = (e a ^ (1 - θ) - e b ^ (1 - θ)) / (c * (1 - θ)) := by ring
   · rw [intervalIntegral.integral_undef fun h ↦ hint
       ((intervalIntegrable_iff_integrableOn_Icc_of_le hab).mp h)]
@@ -166,12 +169,13 @@ theorem integral_le_rpow_sub_rpow_of_lojasiewicz (hab : a ≤ b) (hc : 0 < c) (h
       (mul_pos hc (sub_pos.mpr hθ)).le
 
 /-- **The scalar Łojasiewicz displacement bound.** Let `e ≥ 0` have derivative `-g²` on `[a, b]`,
-and suppose `c e ^ θ ≤ g` with `c > 0` and `θ < 1`. A curve `x` whose velocity has norm at most
-`g` moves by at most `(e(a) ^ (1 - θ) - e(b) ^ (1 - θ)) / (c (1 - θ))` during `[a, b]`. -/
+with `a ≤ b`. Assume `c e ^ θ ≤ g` when `a ≤ t < b` and `e t > 0`, with `c > 0` and `θ < 1`.
+A differentiable curve `x` whose speed is at most `g` on `[a, b)` moves by at most
+`(e(a) ^ (1 - θ) - e(b) ^ (1 - θ)) / (c (1 - θ))` during `[a, b]`. -/
 theorem norm_sub_le_rpow_sub_rpow_of_lojasiewicz {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] {x x' : ℝ → F} (hab : a ≤ b) (hc : 0 < c) (hθ : θ < 1)
     (he : ∀ t ∈ Icc a b, HasDerivWithinAt e (-g t ^ 2) (Icc a b) t)
-    (he₀ : ∀ t ∈ Icc a b, 0 ≤ e t) (hL : ∀ t ∈ Ico a b, c * e t ^ θ ≤ g t)
+    (he₀ : ∀ t ∈ Icc a b, 0 ≤ e t) (hL : ∀ t ∈ Ico a b, 0 < e t → c * e t ^ θ ≤ g t)
     (hx : ∀ t ∈ Icc a b, HasDerivWithinAt x (x' t) (Icc a b) t)
     (hx' : ∀ t ∈ Ico a b, ‖x' t‖ ≤ g t) :
     ‖x b - x a‖ ≤ (e a ^ (1 - θ) - e b ^ (1 - θ)) / (c * (1 - θ)) := by
@@ -185,7 +189,7 @@ theorem norm_sub_le_rpow_sub_rpow_of_lojasiewicz {F : Type*} [NormedAddCommGroup
         (x a))
     (by simp) ((continuousOn_lojasiewiczPotential hθ he).sub continuousOn_const)
     (fun t ht ↦ (hasDerivWithinAt_lojasiewiczPotential hθ he he₀ ht).sub_const (Φ a))
-    (fun t ht ↦ (hx' t ht).trans (le_lojasiewiczPotential_deriv hc he he₀ hL ht))
+    (fun t ht ↦ (hx' t ht).trans (le_lojasiewiczPotential_deriv hc he he₀ ht (hL t ht)))
     (right_mem_Icc.mpr hab)
   refine key.trans (le_of_eq ?_)
   simp only [hΦ]

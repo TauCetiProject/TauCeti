@@ -51,7 +51,7 @@ the local inequalities.
 
 Now let `M` be compact and the metric `C¹`. The maximal integral curve `γ` of `-grad f` through
 any point is defined for all positive time and stays in the compact manifold `M`, and since the
-Łojasiewicz inequality holds near every critical point `p` (it suffices where `f ≥ f p`),
+Łojasiewicz inequality holds near every critical point `p` (it suffices where `f > f p`),
 `γ` converges to a single critical point
 (`TauCeti.SmoothTwoForm.IsMomentMap.exists_tendsto_maximalIntegralCurve_neg_mgradient`), by
 Łojasiewicz's convergence theorem
@@ -230,8 +230,8 @@ theorem exists_tendsto_maximalIntegralCurve_neg_mgradient (x : M) :
     (h.contMDiff_two_norm_apply_sq T) isCompact_univ (mapsTo_univ _ _)
     fun y _ ↦ by
       obtain ⟨c, hc, hU⟩ := h.exists_mul_abs_sub_rpow_le_norm_mgradient hσ hG T y
-      exact ⟨3 / 4, by norm_num, c, hc, hU.mono fun z hz hle ↦ by
-        rwa [abs_of_nonneg (sub_nonneg.mpr hle)] at hz⟩
+      exact ⟨3 / 4, by norm_num, c, hc, hU.mono fun z hz hlt ↦ by
+        rwa [abs_of_nonneg (sub_nonneg.mpr hlt.le)] at hz⟩
   exact ⟨p, hp.1, hconv⟩
 
 variable {C : Set M} {b : ℝ} (hC : IsCompact C) (hCb : ∀ p ∈ C, ‖T (μ p)‖ ^ 2 = b)
@@ -264,11 +264,11 @@ theorem exists_forall_eventually_pathELength_le_and_riemannianEDist_le :
   obtain ⟨c, hc, hloj⟩ := h.exists_mul_abs_sub_rpow_le_norm_mgradient_nhdsSet hσ hG T hC hCb
   refine ⟨c, hc, fun x p hp hcl ↦ ?_⟩
   have hfp : f p = b := hCb p hp
-  have hlojp : ∀ᶠ y in 𝓝 p, f p ≤ f y → c * (f y - f p) ^ (3 / 4 : ℝ) ≤
+  have hlojp : ∀ᶠ y in 𝓝 p, f p < f y → c * (f y - f p) ^ (3 / 4 : ℝ) ≤
       ‖mgradient I' f y‖ := by
     rw [hfp]
-    filter_upwards [nhds_le_nhdsSet hp hloj] with y hy hle
-    rwa [abs_of_nonneg (sub_nonneg.mpr hle)] at hy
+    filter_upwards [nhds_le_nhdsSet hp hloj] with y hy hlt
+    rwa [abs_of_nonneg (sub_nonneg.mpr hlt.le)] at hy
   -- Łojasiewicz's bound `(f (γ t) - b) ^ (1 - 3 / 4) / (c * (1 - 3 / 4))` is the stated one.
   have hbound (e : ℝ) : e ^ (1 - 3 / 4 : ℝ) / (c * (1 - 3 / 4)) = 4 * e ^ (1 / 4 : ℝ) / c := by
     rw [show (1 - 3 / 4 : ℝ) = 1 / 4 by norm_num]
@@ -288,14 +288,14 @@ theorem exists_forall_eventually_pathELength_le_and_riemannianEDist_le :
 private theorem contMDiff_and_isCompleteVectorField_and_exists_lojasiewicz :
     ContMDiff I' 𝓘(ℝ) 2 (fun y ↦ ‖T (μ y)‖ ^ 2) ∧
       IsCompleteVectorField (-mgradient I' (fun y ↦ ‖T (μ y)‖ ^ 2)) ∧
-      ∃ c > 0, ∀ᶠ y in 𝓝ˢ C, b ≤ ‖T (μ y)‖ ^ 2 → c * (‖T (μ y)‖ ^ 2 - b) ^ (3 / 4 : ℝ) ≤
+      ∃ c > 0, ∀ᶠ y in 𝓝ˢ C, b < ‖T (μ y)‖ ^ 2 → c * (‖T (μ y)‖ ^ 2 - b) ^ (3 / 4 : ℝ) ≤
         ‖mgradient I' (fun y ↦ ‖T (μ y)‖ ^ 2) y‖ := by
   have : IsContinuousRiemannianBundle E' (fun x : M ↦ TangentSpace I' x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I') (n := 1)
   have hf : ContMDiff I' 𝓘(ℝ) 2 fun y ↦ ‖T (μ y)‖ ^ 2 := h.contMDiff_two_norm_apply_sq T
   obtain ⟨c, hc, hloj⟩ := h.exists_mul_abs_sub_rpow_le_norm_mgradient_nhdsSet hσ hG T hC hCb
   exact ⟨hf, isCompleteVectorField_of_compactSpace (contMDiff_neg_mgradient_one hf), c, hc,
-    hloj.mono fun y hy hby ↦ by rwa [abs_of_nonneg (sub_nonneg.2 hby)] at hy⟩
+    hloj.mono fun y hy hby ↦ by rwa [abs_of_nonneg (sub_nonneg.2 hby.le)] at hy⟩
 
 /-- **Trapping near a level set of the norm square of a torus moment map.** In the setting of
 `exists_tendsto_maximalIntegralCurve_neg_mgradient`, let `C` be a compact set on which
