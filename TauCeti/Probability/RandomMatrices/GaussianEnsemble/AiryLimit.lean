@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Edge
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Kernel
+import TauCeti.Analysis.SpecialFunctions.Pow.SixthRoot
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -31,8 +32,8 @@ The proof writes the kernel as an integral along the diagonal
 (`TauCeti.sum_hermiteFunction_mul_eq_integral_Ioi`); after the edge rescaling it is
 `½ ∫₀^∞ (χₙ(σ + ζ) φₙ(σ' + ζ) + φₙ(σ + ζ) χₙ(σ' + ζ)) dζ` for the rescaled Hermite functions
 `φₙ`, `χₙ` of indices `n` and `n - 1` at the centre `√(2n)`. Both converge to `Ai` with uniform
-exponential bounds (`TauCeti.tendsto_hermiteFunction_edge`,
-`TauCeti.exists_abs_hermiteFunction_edge_le`). Both limits hold jointly in `n` and the point, so
+exponential bounds (`TauCeti.tendsto_edgeHermiteFunction_self`,
+`TauCeti.exists_abs_edgeHermiteFunction_self_le`). Both limits hold jointly in `n` and the point, so
 dominated convergence, with one majorant for all `(σ, σ')` near `(σ₀, σ₀')`, gives the joint limit
 `∫₀^∞ Ai(σ₀ + ζ) Ai(σ₀' + ζ) dζ = K_Ai(σ₀, σ₀')`; since `K_Ai` is continuous, this joint limit is
 the locally uniform convergence.
@@ -70,7 +71,7 @@ private theorem hermiteKernel_edge_eq_sum {n : ℕ} {r : ℝ} (hr : 0 < r) (h6 :
   have hs : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
   have hs0 : √2 ≠ 0 := Real.sqrt_ne_zero'.2 two_pos
   have hu (t : ℝ) : √((n : ℝ) / 2) * (2 + t * (r ^ 4)⁻¹) = √(2 * n) + t / (√2 * r) := by
-    rw [← h6, sqrt_pow_six_div_two hr.le, sqrt_two_mul_pow_six hr.le]
+    rw [← h6, Real.sqrt_pow_six_div_two hr.le, Real.sqrt_two_mul_pow_six hr.le]
     field_simp
     linear_combination (-(r ^ 4)) * hs
   rw [hermiteKernel_eq_sum, Finset.mul_sum]
@@ -87,8 +88,8 @@ private theorem edge_const_eq {n : ℕ} {r : ℝ} (hr : 0 < r) (h6 : r ^ 6 = n) 
   have hs0 : √2 ≠ 0 := Real.sqrt_ne_zero'.2 two_pos
   have hr2 : √r * √r = r := Real.mul_self_sqrt hr.le
   have h2' : (2 : ℝ) ^ (-(1 / 4 : ℝ)) * 2 ^ (-(1 / 4 : ℝ)) * √2 = 1 := by
-    rw [← sq, two_rpow_neg_one_div_four_sq, inv_mul_cancel₀ hs0]
-  rw [← h6, sqrt_pow_six_div_two hr.le]
+    rw [← sq, Real.rpow_neg_one_div_four_sq zero_le_two, inv_mul_cancel₀ hs0]
+  rw [← h6, Real.sqrt_pow_six_div_two hr.le]
   generalize (2 : ℝ) ^ (-(1 / 4 : ℝ)) = a at h2'
   generalize √r = q at hr2
   field_simp
@@ -106,9 +107,10 @@ private theorem edge_kernel_eq {n : ℕ} (hn : n ≠ 0) (σ σ' : ℝ) :
         edgeHermiteFunction n n (σ + ζ) * edgeHermiteFunction (n - 1) n (σ' + ζ)) := by
   have hn0 : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero hn
   have hr : 0 < (n : ℝ) ^ ((1 : ℝ) / 6) := Real.rpow_pos_of_pos hn0 _
-  have h6 := rpow_one_div_six_pow_six hn0.le
-  simp only [edgeHermiteFunction_def, rpow_one_div_twelve_eq_sqrt hn0.le, Real.rpow_neg hn0.le,
-    rpow_two_div_three_eq_pow_four hn0.le]
+  have h6 : ((n : ℝ) ^ ((1 : ℝ) / 6)) ^ 6 = n := by
+    simpa [one_div] using Real.rpow_inv_natCast_pow hn0.le (by norm_num : (6 : ℕ) ≠ 0)
+  simp only [edgeHermiteFunction_def, Real.rpow_one_div_twelve_eq_sqrt_rpow_one_div_six hn0.le,
+    Real.rpow_neg hn0.le, Real.rpow_two_div_three_eq_rpow_one_div_six_pow_four hn0.le]
   generalize (n : ℝ) ^ ((1 : ℝ) / 6) = r at hr h6 ⊢
   rw [hermiteKernel_edge_eq_sum hr h6, sum_hermiteFunction_mul_eq_integral_Ioi]
   -- the substitution `z = ζ / (√2 r)`
@@ -189,8 +191,8 @@ private theorem tendsto_edgeIntegrand (σ₀ σ₀' ζ : ℝ) :
       (atTop ×ˢ 𝓝 (σ₀' + ζ)) :=
     tendsto_fst.prodMk (((continuous_snd.tendsto _).comp tendsto_snd).add_const ζ)
   have e₁ := (tendsto_edgeHermiteFunction_pred (σ₀ + ζ)).comp h₁
-  have e₂ := (tendsto_hermiteFunction_edge (σ₀' + ζ)).comp h₂
-  have e₃ := (tendsto_hermiteFunction_edge (σ₀ + ζ)).comp h₁
+  have e₂ := (tendsto_edgeHermiteFunction_self (σ₀' + ζ)).comp h₂
+  have e₃ := (tendsto_edgeHermiteFunction_self (σ₀ + ζ)).comp h₁
   have e₄ := (tendsto_edgeHermiteFunction_pred (σ₀' + ζ)).comp h₂
   simp only [Function.comp_def] at e₁ e₂ e₃ e₄
   exact (e₁.mul e₂).add (e₃.mul e₄)

@@ -33,10 +33,10 @@ along all sizes `N`, and convergence in distribution to the law with distributio
 
 Along the even sizes, the squares of the distribution functions converge to `F₁(s)²`
 (`TauCeti.Probability.tendsto_sq_measureReal_hermiteBetaEnsemble_one_even_forall_mul_sub_le`). For
-an odd size `N`, the distribution function of `√N λ_max` lies between those of the sizes `N + 1` and
-`N - 1`, since a GOE matrix is, up to the normalization, a principal submatrix of one of larger size
-(`TauCeti.Probability.measureReal_sqrt_mul_iSup_eigenvalues_gaussianEnsemble_le_of_le`). In the
-edge scaling this compares `s` with thresholds that tend to `s`
+an odd size `N ≥ 3`, the distribution function of `√N λ_max` lies between those of the sizes `N + 1`
+and `N - 1`, since a GOE matrix is, up to the normalization, a principal submatrix of one of larger
+size (`TauCeti.Probability.measureReal_sqrt_mul_iSup_eigenvalues_gaussianEnsemble_le_of_le`). In
+the edge scaling this compares `s` with thresholds that tend to `s`
 (`TauCeti.tendsto_edgeShift_add_one`), and the convergence of the monotone distribution functions to
 the continuous `F₁` also holds with converging thresholds.
 
@@ -220,8 +220,8 @@ private theorem tendsto_edgeDistribution_even_of_tendsto {s : ℝ} {u : ℕ → 
     (.of_forall fun _ ↦ monotone_edgeDistribution _) tendsto_edgeDistribution_even
     continuous_tracyWidomOne.continuousAt).comp (tendsto_id.prodMk hu)
 
-/-- Along the odd sizes the distribution function lies between those of the two neighbouring even
-sizes, at thresholds that converge to `s`. -/
+/-- For odd sizes `N ≥ 3` the distribution function lies between those of the two neighbouring even
+sizes, at thresholds that converge to `s` as `N → ∞`. -/
 private theorem tendsto_edgeDistribution_odd (s : ℝ) :
     Tendsto (fun k : ℕ ↦ edgeDistribution (2 * k + 1) s) atTop (𝓝 (tracyWidomOne s)) := by
   rw [← tendsto_add_atTop_iff_nat 1]
@@ -247,8 +247,7 @@ private theorem tendsto_edgeDistribution (s : ℝ) :
 /-- **The Tracy–Widom limit of the largest GOE eigenvalue** (Tracy–Widom;
 Anderson–Guionnet–Zeitouni, Theorem 3.1.7). The probability that every eigenvalue `λᵢ` of the GOE
 of size `N = n + 1` satisfies `N^{2/3} (λᵢ - 2) ≤ s` tends to `F₁(s)`. -/
-theorem tendsto_measureReal_goeMeasure_forall_mul_sub_orderedEigenvalues_le_tracyWidomOne
-    (s : ℝ) :
+theorem tendsto_measureReal_goeMeasure_forall_mul_sub_orderedEigenvalues_le_tracyWidomOne (s : ℝ) :
     Tendsto (fun n : ℕ ↦ (goeMeasure (n + 1)).real
       {H | ∀ i, ((n : ℝ) + 1) ^ (2 / 3 : ℝ) * (orderedEigenvalues H i - 2) ≤ s})
       atTop (𝓝 (tracyWidomOne s)) := by

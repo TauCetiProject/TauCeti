@@ -13,6 +13,7 @@ import TauCeti.Analysis.Normed.Operator.BoundedLinearMaps
 import TauCeti.Analysis.SpecialFunctions.Airy.Recessive
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Edge
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Integral
+import TauCeti.Analysis.SpecialFunctions.Pow.SixthRoot
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
@@ -253,8 +254,7 @@ private theorem tendsto_edgeDet [CompleteSpace E] {K : ℕ → E →L[ℝ] E} {X
       ((hY.inner h2 (𝕜 := ℝ)).div_const 2)).mul
         ((hl'.div_const 2).sub ((ha.inner h1 (𝕜 := ℝ)).div_const 2)))
 
-/-- The value of the determinant when `W + Z = J` and the two resolvent expressions for `e`
-hold. -/
+/-- The value of the determinant when `W + Z = J` and the two resolvent expressions for `e` hold. -/
 private theorem edgeDet_eq {K : E →L[ℝ] E} (hu : IsUnit (1 - K)) {X W Z J a : E} {p q l e : ℝ}
     (hJ : W + Z = J) (hl : p + q = l) (h1 : e = 1 - l + ⟪a, (1 - K)⁻¹ʳ W⟫)
     (h2 : e = 1 - p - ⟪X, (1 - K)⁻¹ʳ W⟫) : edgeDet K X W Z J a p q 1 l l = e := by
@@ -387,12 +387,12 @@ private theorem sq_measureReal_eq_mul_edgeDet (hm : m ≠ 0) (hc : 0 < c)
   have hlast : A (2 * m - 1) = -L (2 * m - 1) := by
     simp only [A, L, φ]
     rw [integral_Iic_dilatedHermiteFunction, sub_eq_neg_self]
-    exact integral_dilatedHermiteFunction_of_odd c ⟨m - 1, by omega⟩
+    exact integral_dilatedHermiteFunction_eq_zero_of_odd c ⟨m - 1, by omega⟩
   let i₀ : Fin (2 * m) := ⟨2 * m - 1, by omega⟩
   have hi (i : Fin (2 * m)) : (i : ℕ) + 1 = 2 * m ↔ i = i₀ := by
     simp only [Fin.ext_iff, i₀]
     omega
-  rw [sq_measureReal_hermiteBetaEnsemble_one_forall_le hm hc ht, ← det_one_sub_gram_add_eq e hu _
+  rw [sq_measureReal_hermiteBetaEnsemble_one_forall_le hc ht, ← det_one_sub_gram_add_eq e hu _
     (fun i ↦ φ i τ) (fun i ↦ A i) (fun i ↦ L i) i₀ hlast]
   congr 4 <;> ext i j <;> fin_cases j <;> simp [hr, hi, φ, e, A, L]
 
@@ -434,7 +434,7 @@ private theorem sq_measureReal_eq_mul_edgeDetOf (hm : m ≠ 0) (hc : 0 < c)
   have hAg (t : ℝ) : -∫ x in Ioi t, g x =
       κ • ∫ x in Iic (t + b), dilatedHermiteFunction c (2 * m - 1) x := by
     rw [hgL, integral_Iic_dilatedHermiteFunction, smul_eq_mul,
-      integral_dilatedHermiteFunction_of_odd c ⟨m - 1, by omega⟩]
+      integral_dilatedHermiteFunction_eq_zero_of_odd c ⟨m - 1, by omega⟩]
     ring
   have hAf (t : ℝ) : 2 * ((∫ x, f x) / 2) - ∫ x in Ioi t, f x =
       κ • ∫ x in Iic (t + b), dilatedHermiteFunction c (2 * m) x := by
@@ -515,7 +515,7 @@ private theorem det_one_sub_gram_eq (hρ : 0 < ρ) (h6 : ρ ^ 6 = (2 * m : ℕ))
   set c := (√2 * ρ)⁻¹ with hc
   have hc0 : 0 < c := by positivity
   have hs := superexponentialDecay_dilatedHermiteFunction c
-  have hm : √(((2 * m : ℕ) : ℝ) / 2) = ρ ^ 3 / √2 := by rw [← h6, sqrt_pow_six_div_two hρ.le]
+  have hm : √(((2 * m : ℕ) : ℝ) / 2) = ρ ^ 3 / √2 := by rw [← h6, Real.sqrt_pow_six_div_two hρ.le]
   have harg (y : ℝ) : ρ ^ 3 / √2 * (2 + (ρ ^ 4)⁻¹ * y) = c * (y + 2 * ρ ^ 4) := by
     rw [hc]
     field_simp
@@ -559,7 +559,7 @@ private theorem sq_measureReal_eq_mul_edgeDetOf_edgeHermiteFunction (hρ : 0 < �
     simp [hρ.ne'] at h6
   have h2 : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
   have hm' : √(m : ℝ) = ρ ^ 3 / √2 := by
-    rw [← sqrt_pow_six_div_two hρ.le, h6, Nat.cast_mul, Nat.cast_ofNat,
+    rw [← Real.sqrt_pow_six_div_two hρ.le, h6, Nat.cast_mul, Nat.cast_ofNat,
       mul_div_cancel_left₀ _ two_ne_zero]
   have hset : {x : Fin (2 * m) → ℝ | ∀ i, ρ ^ 4 * (x i - 2) ≤ s} =
       {x | ∀ i, x i ≤ 2 + s / ρ ^ 4} := by
@@ -588,7 +588,7 @@ private theorem edgeLimit_edgeHermiteFunction (s : ℝ) :
   obtain ⟨C, N, hC⟩ := exists_abs_edgeHermiteFunction_le s
   have hC' := hN.eventually (eventually_ge_atTop N)
   exact ⟨⟨fun _ ↦ continuous_edgeHermiteFunction _ _,
-      fun t _ ↦ (tendsto_hermiteFunction_edge t).comp (hp t),
+      fun t _ ↦ (tendsto_edgeHermiteFunction_self t).comp (hp t),
       C, hC'.mono fun k hk t ht ↦ (hC _ hk t ht).1⟩,
     ⟨fun _ ↦ continuous_edgeHermiteFunction _ _,
       fun t _ ↦ (tendsto_edgeHermiteFunction_pred t).comp (hp t),
@@ -648,9 +648,9 @@ theorem tendsto_sq_measureReal_hermiteBetaEnsemble_one_even_forall_mul_sub_le (s
   refine (hgue.mul hdet).congr' (hu.mono fun k hk ↦ ?_)
   have h0 : (0 : ℝ) < (2 * (k + 1) : ℕ) := by positivity
   have h1 : ((2 * k + 1 : ℕ) : ℝ) + 1 = (2 * (k + 1) : ℕ) := by push_cast; ring
-  simp only [Function.comp_apply, h1, rpow_two_div_three_eq_pow_four h0.le]
+  simp only [Function.comp_apply, h1, Real.rpow_two_div_three_eq_rpow_one_div_six_pow_four h0.le]
   rw [sq_measureReal_eq_mul_edgeDetOf_edgeHermiteFunction (Real.rpow_pos_of_pos h0 _)
-    (rpow_one_div_six_pow_six h0.le) hk]
+    (by simpa [one_div] using Real.rpow_inv_natCast_pow h0.le (by norm_num : (6 : ℕ) ≠ 0)) hk]
   rfl
 
 end TauCeti.Probability

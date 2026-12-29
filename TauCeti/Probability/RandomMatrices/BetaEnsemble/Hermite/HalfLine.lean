@@ -13,6 +13,7 @@ import TauCeti.LinearAlgebra.Matrix.Pfaffian.Sign
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.Determinant.DeBruijn
 import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Pfaffian
+import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 
 /-!
 # The largest particle of the Hermite ensemble at `β = 1`
@@ -66,10 +67,10 @@ variable {c τ : ℝ} {m : ℕ}
 
 /-! ### The matrix of the derivative -/
 
-/-- The matrix `[∫ φⱼ φ'ₖ]` of the derivative on the first `2m` dilated Hermite functions. -/
+/-- The matrix `[∫ φⱼ φ'ₖ]` of the derivative on the first `2m` dilated Hermite functions. Since
+`φ'ₖ = c √(k / 2) φₖ₋₁ - c √((k + 1) / 2) φₖ₊₁`, it is the transpose of a Jacobi matrix. -/
 private def ladderMatrix (c : ℝ) (m : ℕ) : Matrix (Fin (2 * m)) (Fin (2 * m)) ℝ :=
-  of fun j k ↦ (if (j : ℕ) + 1 = k then c * √((k : ℕ) / 2) else 0) -
-    if (j : ℕ) = k + 1 then c * √(((k : ℕ) + 1) / 2) else 0
+  (jacobiMatrix (fun k ↦ -(c * √(((k : ℝ) + 1) / 2))) 0 (fun k ↦ c * √((k : ℝ) / 2)) (2 * m))ᵀ
 
 /-- The coefficient of the correction by `φ₂ₘ` that cancels the component of `φ'ₖ` outside the span
 of the first `2m` functions: `c √m` for `k = 2m - 1`, and `0` for the other `k`. -/
@@ -82,30 +83,25 @@ private theorem sum_mul_ladderMatrix (c : ℝ) (k : Fin (2 * m)) (x : ℝ) :
     ∑ j : Fin (2 * m), dilatedHermiteFunction c j x * ladderMatrix c m j k =
       deriv (dilatedHermiteFunction c k) x +
         lastCoeff c k * dilatedHermiteFunction c (2 * m) x := by
-  have hk := k.isLt
-  simp only [ladderMatrix, of_apply, mul_sub, Finset.sum_sub_distrib, mul_ite, mul_zero]
-  rw [Fin.sum_univ_eq_sum_range
-      (fun j ↦ if j + 1 = k then dilatedHermiteFunction c j x * (c * √((k : ℕ) / 2)) else 0),
-    Fin.sum_univ_eq_sum_range (fun j ↦
-      if j = k + 1 then dilatedHermiteFunction c j x * (c * √(((k : ℕ) + 1) / 2)) else 0),
-    Finset.sum_ite_eq', deriv_dilatedHermiteFunction]
-  have h1 : (∑ j ∈ Finset.range (2 * m),
-      if j + 1 = k then dilatedHermiteFunction c j x * (c * √((k : ℕ) / 2)) else 0) =
-      c * √((k : ℕ) / 2) * dilatedHermiteFunction c (k - 1) x := by
-    rcases Nat.eq_zero_or_pos (k : ℕ) with h0 | h0
-    · simp [h0]
-    · rw [Finset.sum_eq_single_of_mem ((k : ℕ) - 1) (Finset.mem_range.2 (by omega))
-        fun j _ hj ↦ ite_eq_right (by omega), ite_eq_left (by omega), mul_comm]
-  rw [h1, lastCoeff]
-  by_cases h : (k : ℕ) + 1 = 2 * m
-  · have h2 : (((k : ℕ) : ℝ) + 1) / 2 = m := by
-      have : (((k : ℕ) + 1 : ℕ) : ℝ) = (2 * m : ℕ) := congrArg _ h
-      push_cast at this
-      linarith
-    rw [ite_eq_right (by simp [h]), ite_eq_left h, h2, h]
-    ring
-  · rw [ite_eq_left (Finset.mem_range.2 (by omega)), ite_eq_right h]
-    ring
+  -- The row lemmas for Jacobi matrices take the vector extended by zero.
+  set w : ℕ → ℝ := fun j ↦ if j < 2 * m then dilatedHermiteFunction c j x else 0 with hw
+  have hv : (fun j : Fin (2 * m) ↦ dilatedHermiteFunction c j x) = fun j : Fin (2 * m) ↦ w j :=
+    funext fun j ↦ by simp [hw]
+  have hwn : w (2 * m) = 0 := by simp [hw]
+  change ((fun j : Fin (2 * m) ↦ dilatedHermiteFunction c j x) ᵥ* ladderMatrix c m) k = _
+  rw [ladderMatrix, vecMul_transpose, hv, deriv_dilatedHermiteFunction, lastCoeff]
+  obtain ⟨_ | k, hk⟩ := k
+  · rw [jacobiMatrix_mulVec_apply_zero _ _ _ hwn hk]
+    simp [hw, show 1 < 2 * m by omega, show 1 ≠ 2 * m by omega]
+  · rw [jacobiMatrix_mulVec_apply_succ _ _ _ hwn hk]
+    simp only [hw, show k < 2 * m by omega, Pi.zero_apply, Nat.add_sub_cancel, ↓reduceIte]
+    rcases (show k + 2 < 2 * m ∨ k + 2 = 2 * m by omega) with h | h
+    · rw [ite_eq_left h, ite_eq_right h.ne]
+      ring
+    · have h2 : ((((k + 1 : ℕ) : ℝ) + 1) / 2) = m := by
+        rw [← Nat.cast_add_one, h, Nat.cast_mul, Nat.cast_ofNat, mul_div_cancel_left₀ _ two_ne_zero]
+      rw [ite_eq_right h.not_lt, ite_eq_left h, h2, h]
+      ring
 
 /-- The projections of the `φ'ₖ` are integrable. -/
 private theorem integrable_sum_mul_ladderMatrix (c : ℝ) (k : Fin (2 * m)) :
@@ -217,9 +213,8 @@ set is dilated by `c` instead of the Hermite functions. -/
 private theorem skewGram_mul_ladderMatrix_eq (hc : 0 < c) (B : Set ℝ) :
     skewGram c m B * ladderMatrix c m = skewGram 1 m (c • B) * ladderMatrix 1 m := by
   have h1 : ladderMatrix c m = c • ladderMatrix 1 m := by
-    ext j k
-    simp only [ladderMatrix, of_apply, Matrix.smul_apply, smul_eq_mul, mul_sub, mul_ite, mul_zero,
-      one_mul]
+    simp only [ladderMatrix, ← transpose_smul, smul_jacobiMatrix, Pi.smul_def, Pi.zero_def,
+      smul_eq_mul, mul_neg, mul_zero, one_mul]
   have h2 : skewGram 1 m (c • B) = c • skewGram c m B := by
     ext i j
     have h := Measure.setIntegral_comp_smul_of_pos (volume.prod volume) (fun p : ℝ × ℝ ↦
@@ -243,8 +238,7 @@ def halfLineLeft (c τ : ℝ) (m : ℕ) : Matrix (Fin (2 * m)) (Fin 2) ℝ :=
   of fun i ↦ ![-(∫ x in Iic τ, dilatedHermiteFunction c i x) / 2,
     c * √m * (⟪tailTranslate (dilatedHermiteFunction c i) τ,
       tailTranslate (fun x ↦ ∫ y in Ioi x, dilatedHermiteFunction c (2 * m) y) τ⟫ -
-        (∫ x, dilatedHermiteFunction c (2 * m) x) / 2 *
-          ∫ x in Ioi τ, dilatedHermiteFunction c i x)]
+        (∫ x, dilatedHermiteFunction c (2 * m) x) / 2 * ∫ x in Ioi τ, dilatedHermiteFunction c i x)]
 
 /-- The first column of the left factor. -/
 @[simp]
@@ -355,7 +349,7 @@ private theorem exists_measureReal_forall_mem_eq (m : ℕ) :
 private theorem pfaffian_skewGram_sq (c : ℝ) (m : ℕ) (B : Set ℝ) :
     (skewGram c m B).pfaffian ^ 2 = (skewGram c m B).det := by
   have h : (skewGram c m B)ᵀ = -skewGram c m B :=
-    transpose_of_integral_mul_mul (fun i : Fin (2 * m) ↦ dilatedHermiteFunction c i)
+    transpose_of_integral_mul_mul_eq_neg (fun i : Fin (2 * m) ↦ dilatedHermiteFunction c i)
       fun x y ↦ sign_sub_div_two_swap x y
   exact pfaffian_sq _ h fun i ↦ self_eq_neg.1 (congr_fun₂ h i i)
 
@@ -365,12 +359,13 @@ most `t` is the determinant of `1 - G + L Rᵀ`, where `G = [∫_τ^∞ φᵢ φ
 translates of the first `2m` Hermite functions `φₖ`, dilated by `c`, and the factors `L`
 and `R` have two columns. The determinant of `1 - G` alone is the probability of the corresponding
 event at `β = 2`. -/
-theorem sq_measureReal_hermiteBetaEnsemble_one_forall_le (hm : m ≠ 0) (hc : 0 < c) {t : ℝ}
-    (h : √m * t = c * τ) :
+theorem sq_measureReal_hermiteBetaEnsemble_one_forall_le (hc : 0 < c) {t : ℝ} (h : √m * t = c * τ) :
     (hermiteBetaEnsemble 1 (2 * m)).real {x | ∀ i, x i ≤ t} ^ 2 =
       (1 - gram ℝ (fun i : Fin (2 * m) ↦ tailTranslate (dilatedHermiteFunction c i) τ) +
         halfLineLeft c τ m * (halfLineRight c τ m)ᵀ).det := by
   have := isProbabilityMeasure_hermiteBetaEnsemble one_pos (2 * m)
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp
   have hm0 : √((2 * m : ℕ) / 2) = √(m : ℝ) := by
     rw [Nat.cast_mul, Nat.cast_ofNat, mul_div_cancel_left₀ _ two_ne_zero]
   have hs : 0 < √(m : ℝ) := Real.sqrt_pos.2 (by positivity)

@@ -112,15 +112,15 @@ theorem continuous_meanPrimitive (hf : Integrable f) : Continuous (meanPrimitive
     exact (((continuous_of_discreteTopology (f := fun s : SignType ↦ (s : ℝ))).continuousAt.comp
       h).div_const 2).mul_const _
 
-/-- The half-sign kernel on a set `B`: `∫_B ½ sign(x - y) f(y) dy = ∫_{B ∩ (-∞, x]} f - ½ ∫_B f`. -/
-theorem _root_.MeasureTheory.IntegrableOn.setIntegral_sign_sub_div_two_mul {B : Set ℝ}
-    (hf : IntegrableOn f B) (x : ℝ) :
-    ∫ y in B, (SignType.sign (x - y) : ℝ) / 2 * f y =
-      (∫ y in Iic x ∩ B, f y) - (∫ y in B, f y) / 2 := by
-  have h : ∀ᵐ y ∂volume.restrict B, (SignType.sign (x - y) : ℝ) / 2 * f y =
+/-- The half-sign kernel on a set `B`, for a measure without atoms:
+`∫_B ½ sign(x - y) f(y) dμ(y) = ∫_{B ∩ (-∞, x]} f dμ - ½ ∫_B f dμ`. -/
+theorem _root_.MeasureTheory.IntegrableOn.setIntegral_sign_sub_div_two_mul {μ : Measure ℝ}
+    [NullSingletonClass μ] {B : Set ℝ} (hf : IntegrableOn f B μ) (x : ℝ) :
+    ∫ y in B, (SignType.sign (x - y) : ℝ) / 2 * f y ∂μ =
+      (∫ y in Iic x ∩ B, f y ∂μ) - (∫ y in B, f y ∂μ) / 2 := by
+  have h : ∀ᵐ y ∂μ.restrict B, (SignType.sign (x - y) : ℝ) / 2 * f y =
       (Iic x).indicator f y - f y / 2 := by
-    filter_upwards [ae_restrict_of_ae (compl_mem_ae_iff.2 (measure_singleton (μ := volume) x))]
-      with y hy
+    filter_upwards [ae_restrict_of_ae (compl_mem_ae_iff.2 (measure_singleton (μ := μ) x))] with y hy
     rcases lt_or_gt_of_ne (mt mem_singleton_iff.2 hy) with hyx | hyx
     · rw [indicator_of_mem (mem_Iic.2 hyx.le), sign_pos (sub_pos.2 hyx), SignType.coe_one]
       ring
@@ -136,15 +136,16 @@ theorem _root_.MeasureTheory.Integrable.meanPrimitive_eq_setIntegral_Iic (hf : I
   rw [meanPrimitive_def]
   simpa using hf.integrableOn.setIntegral_sign_sub_div_two_mul (B := univ) x
 
-/-- The product of an integrable function with the primitive `x ↦ ∫_{-∞}^x g` of an integrable
-function is integrable. -/
-theorem _root_.MeasureTheory.Integrable.mul_setIntegral_Iic (hf : Integrable f)
-    (hg : Integrable g) : Integrable fun x ↦ f x * ∫ y in Iic x, g y := by
-  have h (x : ℝ) : ∫ y in Iic x, g y = meanPrimitive g x + (∫ y, g y) / 2 := by
-    rw [hg.meanPrimitive_eq_setIntegral_Iic, sub_add_cancel]
-  simp only [h, mul_add]
-  exact (hf.mul_bdd (continuous_meanPrimitive hg).aestronglyMeasurable
-    (.of_forall fun x ↦ abs_meanPrimitive_le hg x)).add (hf.mul_const _)
+/-- The product of an integrable function with the primitive `x ↦ ∫_{-∞}^x g dν` of a function
+integrable for `ν` is integrable. -/
+theorem _root_.MeasureTheory.Integrable.mul_setIntegral_Iic {μ ν : Measure ℝ} [SFinite ν]
+    (hf : Integrable f μ) (hg : Integrable g ν) :
+    Integrable (fun x ↦ f x * ∫ y in Iic x, g y ∂ν) μ := by
+  refine ((hf.mul_prod hg).indicator
+    (measurableSet_le measurable_snd measurable_fst)).integral_prod_left.congr
+      (.of_forall fun x ↦ ?_)
+  simp only [← integral_const_mul, ← integral_indicator measurableSet_Iic, indicator_apply,
+    mem_ofPred_eq, mem_Iic, mul_ite, mul_zero]
 
 /-- **The mean primitive inverts the derivative**: if `g' = f` and both functions are integrable,
 then the mean primitive of `f` is `g`. -/

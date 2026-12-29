@@ -40,7 +40,7 @@ the partition function of an orthogonal random matrix ensemble into a Pfaffian.
 
 * `MeasureTheory.integrable_det_fromCols_interleave`: the determinant is integrable.
 * `MeasureTheory.integral_det_fromCols_interleave`: de Bruijn's formula for paired columns.
-* `MeasureTheory.transpose_of_integral_mul_mul`: the matrix of the double integrals is
+* `MeasureTheory.transpose_of_integral_mul_mul_eq_neg`: the matrix of the double integrals is
   skew-symmetric.
 * `MeasureTheory.integrable_det_mul_pfaffian`, `MeasureTheory.integral_det_mul_pfaffian`: the
   integrability and de Bruijn's formula for a determinant times a Pfaffian.
@@ -145,7 +145,7 @@ private theorem two_pow_mul_det_mul_pfaffian (φ : Fin (2 * N) → E → 𝕜) {
 omit [SigmaFinite μ] in
 /-- For an antisymmetric kernel `S`, the matrix of the integrals `∫ φ i x * S x y * φ k y ∂(μ × μ)`
 is skew-symmetric. -/
-theorem transpose_of_integral_mul_mul [SFinite μ] {ι : Type*} (φ : ι → E → 𝕜) {S : E → E → 𝕜}
+theorem transpose_of_integral_mul_mul_eq_neg [SFinite μ] {ι : Type*} (φ : ι → E → 𝕜) {S : E → E → 𝕜}
     (hS : ∀ x y, S y x = -S x y) :
     (of fun i k ↦ ∫ p : E × E, φ i p.1 * S p.1 p.2 * φ k p.2 ∂μ.prod μ)ᵀ =
       -of fun i k ↦ ∫ p : E × E, φ i p.1 * S p.1 p.2 * φ k p.2 ∂μ.prod μ := by
@@ -204,7 +204,7 @@ theorem integral_det_mul_pfaffian {S : E → E → 𝕜} (hS : ∀ x y, S y x = 
         (of fun i k ↦ ∫ p : E × E, φ i p.1 * S p.1 p.2 * φ k p.2 ∂μ.prod μ).pfaffian := by
   set A : Matrix (Fin (2 * N)) (Fin (2 * N)) 𝕜 :=
     of fun i k ↦ ∫ p : E × E, φ i p.1 * S p.1 p.2 * φ k p.2 ∂μ.prod μ
-  have hAt : Aᵀ = -A := transpose_of_integral_mul_mul φ hS
+  have hAt : Aᵀ = -A := transpose_of_integral_mul_mul_eq_neg φ hS
   have hterm (σ τ : Equiv.Perm (Fin (2 * N))) : ∫ x : Fin (2 * N) → E, ∏ j,
       (φ (τ (finSumFinInterleaveEquiv N (.inl j))) (x (σ (finSumFinInterleaveEquiv N (.inl j)))) *
         S (x (σ (finSumFinInterleaveEquiv N (.inl j))))

@@ -18,17 +18,17 @@ array `g`. Its entries carry the factor `1 / √n`, so `√n Hₙ(g)` has entrie
 order, is `√m Hₘ(g')` for the corresponding subarray `g'` of `g`.
 
 If the coordinates of `g` are independent with a common law, so are those of `g'`. Since the largest
-eigenvalue does not increase when passing to a principal submatrix, the distribution function of
-`√n λ_max(Hₙ)` decreases with `n`. This compares the ensembles of neighbouring sizes.
+eigenvalue does not increase when passing to a nonempty principal submatrix, the distribution
+function of `√n λ_max(Hₙ)`, `n ≥ 1`, decreases with `n`. This compares neighbouring positive sizes.
 
 ## Main results
 
 * `TauCeti.Probability.sqrt_smul_submatrix_gaussianEnsemble`: a principal submatrix of `√n Hₙ(g)` is
   `√m Hₘ(g')`.
 * `TauCeti.Probability.sqrt_mul_iSup_eigenvalues_gaussianEnsemble_le`:
-  `√m λ_max(Hₘ(g')) ≤ √n λ_max(Hₙ(g))`.
+  `√m λ_max(Hₘ(g')) ≤ √n λ_max(Hₙ(g))` for `m ≥ 1`.
 * `TauCeti.Probability.measureReal_sqrt_mul_iSup_eigenvalues_gaussianEnsemble_le_of_le`: the
-  distribution function of `√n λ_max(Hₙ)` decreases with `n`.
+  distribution function of `√n λ_max(Hₙ)` decreases with `n` for `n ≥ 1`.
 -/
 
 public section
@@ -57,7 +57,7 @@ theorem sqrt_smul_submatrix_gaussianEnsemble (β : ℕ) {f : Fin m → Fin n} (h
     hf.lt_iff_lt, Complex.real_smul]
   rw [mul_inv_cancel_left₀ hn, mul_inv_cancel_left₀ hm]
 
-/-- The largest eigenvalue of `√m Hₘ`, for a subarray of `g` along an increasing map
+/-- For `m ≠ 0`, the largest eigenvalue of `√m Hₘ`, for a subarray of `g` along an increasing map
 `f : Fin m → Fin n`, is at most the largest eigenvalue of `√n Hₙ(g)`. -/
 theorem sqrt_mul_iSup_eigenvalues_gaussianEnsemble_le [NeZero m] (β : ℕ) {f : Fin m → Fin n}
     (hf : StrictMono f) (g : Fin n × Fin n → ℝ) :
@@ -70,7 +70,7 @@ theorem sqrt_mul_iSup_eigenvalues_gaussianEnsemble_le [NeZero m] (β : ℕ) {f :
   simpa only [Function.Embedding.coeFn_mk, submatrix_smul, Pi.smul_apply,
     sqrt_smul_submatrix_gaussianEnsemble β hf g] using h
 
-/-- **The distribution functions of `√n λ_max(Hₙ)` decrease with `n`.** Let `G` and `G'`
+/-- **The distribution functions of `√n λ_max(Hₙ)`, `n ≥ 1`, decrease with `n`.** Let `G` and `G'`
 have independent coordinates with a common law `μ`, for example the standard Gaussian law, and sizes
 `m ≤ n`, `m ≠ 0`. Then `P(√n λ_max(Hₙ) ≤ t) ≤ P(√m λ_max(Hₘ) ≤ t)`. -/
 theorem measureReal_sqrt_mul_iSup_eigenvalues_gaussianEnsemble_le_of_le [NeZero m] (β : ℕ)

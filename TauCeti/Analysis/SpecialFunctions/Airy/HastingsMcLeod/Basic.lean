@@ -612,7 +612,8 @@ local notation "Λ" => fun t : ℝ ↦ ∫ x in Ioi t, Real.airyAi x
 
 /-- The vector `∫ₛ^∞ (1 - ∫ₜ^∞ Ai(x) dx) a_t dt` of `L²(0, ∞)`. The integral converges since `a_t`
 decays superexponentially. The coefficient `1 - ∫ₜ^∞ Ai = ∫_{-∞}^t Ai` tends to `1` as `t → ∞`, so
-it is not in `L²(s, ∞)`, and the vector is not a value of the adjoint of the Airy transform. -/
+it is not in `L²(s, ∞)`, and the integral cannot be read as the value of the `L²` adjoint of the
+Airy transform at this coefficient. -/
 def airyPrimitiveSource (s : ℝ) : L2₊ :=
   ∫ t in Ioi s, (1 - ∫ x in Ioi t, Real.airyAi x) • 𝐚 t
 
@@ -682,29 +683,25 @@ private theorem inner_edgeDeriv (s : ℝ) (f : L2₊) :
   have ha := superexponentialDecay_airyAi.tailTranslate
   have hb := superexponentialDecay_deriv_airyAi.tailTranslate
   set w := wᵣ s
-  have hd (t : ℝ) : HasDerivAt (fun t ↦ (1 - Λ t) * ⟪𝐚 t, f⟫ + ⟪𝐚 t, w⟫ * ⟪𝐚 t, f⟫)
-      ((Real.airyAi t * ⟪𝐚 t, f⟫ + ⟪𝐛 t, w⟫ * ⟪𝐚 t, f⟫) +
-        ((1 - Λ t) * ⟪𝐛 t, f⟫ + ⟪𝐚 t, w⟫ * ⟪𝐛 t, f⟫)) t :=
-    ((((superexponentialDecay_airyAi.hasDerivAt_integral_Ioi t).const_sub 1).mul
-      (hasDerivAt_inner_airyAi f t)).add ((hasDerivAt_inner_airyAi w t).mul
-        (hasDerivAt_inner_airyAi f t))).congr_deriv (by ring)
+  have hu (t : ℝ) : HasDerivAt (fun t ↦ 1 - Λ t + ⟪𝐚 t, w⟫) (Real.airyAi t + ⟪𝐛 t, w⟫) t := by
+    simpa using ((superexponentialDecay_airyAi.hasDerivAt_integral_Ioi t).const_sub 1).fun_add
+      (hasDerivAt_inner_airyAi w t)
+  have hv := hasDerivAt_inner_airyAi f
   have i1 := integrable_airyAi_mul_inner (memLp_tailTranslate_airyAi s) f
   have i2 := integrable_inner_mul_inner (memLp_deriv s) (memLp_tailTranslate_airyAi s) w f
   have i3 := integrable_primitive_mul_inner hb s f
   have i4 := integrable_inner_mul_inner (memLp_tailTranslate_airyAi s) (memLp_deriv s) w f
-  have hl : Tendsto (fun t ↦ (1 - Λ t) * ⟪𝐚 t, f⟫ + ⟪𝐚 t, w⟫ * ⟪𝐚 t, f⟫) atTop (𝓝 0) := by
-    have h0 (f : L2₊) := tendsto_inner ha.tendsto_zero f
-    simpa using ((superexp_tail.tendsto_zero.const_sub 1).mul (h0 f)).add ((h0 w).mul (h0 f))
-  have h := integral_Ioi_of_hasDerivAt_of_tendsto' (a := s) (fun t _ ↦ hd t)
-    ((i1.add i2).add (i3.add i4)) hl
-  have h12 := integral_add i1 i2
-  have h34 := integral_add i3 i4
-  have h1234 := integral_add (i1.add i2) (i3.add i4)
-  simp only [Pi.add_apply] at h1234
-  rw [← inner_airySource] at h12
-  rw [← inner_gramDeriv, ← inner_integral_primitive_smul hb] at h34
+  have h0 (f : L2₊) := tendsto_inner ha.tendsto_zero f
+  have h := integral_Ioi_mul_deriv_eq_deriv_mul (fun t _ ↦ hu t) (fun t _ ↦ hv t)
+    (by simpa only [IntegrableOn, Pi.mul_def, add_mul] using i3.fun_add i4)
+    (by simpa only [IntegrableOn, Pi.mul_def, add_mul] using i1.fun_add i2)
+    ((hu s).continuousAt.mul (hv s).continuousAt).continuousWithinAt
+    (((superexp_tail.tendsto_zero.const_sub 1).add (h0 w)).mul (h0 f))
+  simp only [add_mul, Pi.mul_apply] at h
+  rw [integral_add i3 i4, integral_add i1 i2, ← inner_integral_primitive_smul hb,
+    ← inner_gramDeriv, ← inner_airySource] at h
   rw [edgeDeriv, inner_add_left, edgeValue, real_inner_comm f (gramDeriv s _)]
-  linear_combination h - h12 - h34 - h1234
+  linear_combination h
 
 /-- The resolvent identity `∫ₛ^∞ v a' = -(v(s) ψ + (1 - ∫ₛ^∞ Ai v) φ)`. -/
 private theorem edgeDeriv_eq (s : ℝ) :
