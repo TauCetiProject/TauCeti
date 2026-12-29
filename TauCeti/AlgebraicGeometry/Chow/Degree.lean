@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Chow.PointCycle
+public import TauCeti.AlgebraicGeometry.Curves.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal.Degree
 
@@ -44,6 +45,15 @@ namespace TauCeti.AlgebraicGeometry.Chow
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
   [IsLocallyNoetherian X] [IsProper (X ↘ Spec (.of k))]
+
+omit [IsLocallyNoetherian X] [IsProper (X ↘ Spec (.of k))] in
+variable (X) in
+/-- The generic point of a curve over a field is a point of dimension one. -/
+theorem genericPoint_mem_pointsOfDimension_of_isCurveOver [X.IsCurveOver k] :
+    genericPoint X ∈ pointsOfDimension X 1 := by
+  have h := Scheme.IsCurveOver.topologicalKrullDim_eq_one (X := X) k
+  rw [← (genericPoint_spec X).height_eq_topologicalKrullDim] at h
+  exact mem_pointsOfDimension.mpr ⟨1, by exact_mod_cast h, by norm_num⟩
 
 /-- The cycle of a rational equivalence between zero-cycles on a proper scheme has degree zero.
 The supporting curves may be singular. -/
