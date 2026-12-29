@@ -484,14 +484,6 @@ theorem localEval_normalTube_eq_one_iff (hE : finrank ℝ E = 4)
   fun hΦf ↦ (localEval_normalTube_pos_and_eq_one_iff hE C hn hdim hJ g hg hJg
     ⟨a, by rw [C.coe_toContinuousMap, hgz]⟩ hz hΦf).2 a hgz
 
-/-- An embedded curve `D` with an image other than that of `C` is not contained in `C`. -/
-private theorem not_range_subset_range {C D : EmbeddedPseudoholomorphicCurve J}
-    (hCD : range C.toFun ≠ range D.toFun) :
-    ¬range D.toContinuousMap ⊆ range C.toFun := by
-  rw [coe_toContinuousMap]
-  exact fun h ↦ hCD
-    (D.isEmbeddedPseudoholomorphicImage.eq_of_subset C.isEmbeddedPseudoholomorphicImage h).symm
-
 /-- **Local intersection numbers with an embedded curve are positive.** If the pseudoholomorphic
 map `g` maps finitely many points into the image of the embedded curve `C`, the local evaluation
 along `g`, at each of them, of the Thom class of the complex orientation of the normal bundle of
@@ -554,8 +546,7 @@ theorem exists_forall_ncard_range_inter_range_le_mul_and_intersectionForm_homolo
       (((f.normalComplexStructure infty_ne_zero J hdim hJ).orientation
         Complex.finrank_real_complex).isThomClass_thomClass Complex.finrank_real_complex)
   refine ⟨ε, hε, fun D hCD ↦ ?_, ?_⟩
-  · have hZ := (C.finite_preimage_range_or_range_subset_range D.contMDiff_toContinuousMap
-      D.isPseudoholomorphic_toContinuousMap).resolve_right (not_range_subset_range hCD)
+  · have hZ := C.finite_preimage_range_of_range_ne D hCD
     rw [← coe_toContinuousMap C] at hZ
     have hcard := hεD D.toContinuousMap (complexHomologicalOrientation D.carrier)
       Complex.finrank_real_complex hZ fun _ ↦
@@ -616,8 +607,7 @@ theorem ncard_range_inter_range_le_intersectionForm_homologyClass (hE : finrank 
   rw [← ncard_preimage_range, homologyClass_def D]
   exact C.ncard_preimage_range_le_intersectionForm_mapFundamentalClass hE D.toContinuousMap
     D.contMDiff_toContinuousMap D.isPseudoholomorphic_toContinuousMap
-    ((C.finite_preimage_range_or_range_subset_range D.contMDiff_toContinuousMap
-      D.isPseudoholomorphic_toContinuousMap).resolve_right (not_range_subset_range hCD))
+    (C.finite_preimage_range_of_range_ne D hCD)
 
 /-- **A curve whose self-intersection is its nonzero normal Chern number meets the others
 positively.** On a closed oriented four-manifold with an almost complex structure, if

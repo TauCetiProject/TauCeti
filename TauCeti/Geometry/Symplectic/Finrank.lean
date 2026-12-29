@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.Complex.Finrank
 public import TauCeti.LinearAlgebra.Eigenspace.Anticommute
 public import TauCeti.LinearAlgebra.TotallyReal.Finrank
 import TauCeti.Algebra.Order.Ring.Square
-import TauCeti.Geometry.Symplectic.Complex.Module.Hom
 import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!

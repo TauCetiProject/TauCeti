@@ -364,11 +364,12 @@ theorem localIndex_eq_one_iff_of_cauchyRiemann (hV : finrank ℝ V = 4)
   -- The differentials of `u₀` and `u` are complex linear for the structure `J (u₀ a₀)`.
   let J₀ : AlmostComplexStructure V :=
     { toLinearMap := J (u₀ a₀), square_neg := LinearMap.ext fun v ↦ by simpa using hsq a₀ ha₀ v }
+  have hJ₀ : J₀.toLinearMap = J (u₀ a₀) := rfl
   have hlin {T : ℂ →L[ℝ] V} (hT : T 1 + J (u₀ a₀) (T I) = 0) :
       IsComplexLinearMap (.ofComplexModule ℂ) J₀ (T : ℂ →ₗ[ℝ] V) := by
     refine (LinearMap.isComplexLinearMap_iff_apply_I_eq_toLinearMap_apply_one _ J₀).2 ?_
-    change T I = J (u₀ a₀) (T 1)
-    rw [eq_neg_of_add_eq_zero_left hT, map_neg, hsq a₀ ha₀, neg_neg]
+    rw [hJ₀, ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe,
+      eq_neg_of_add_eq_zero_left hT, map_neg, hsq a₀ ha₀, neg_neg]
   -- `L` is onto, because `L n` and `L (J n)` span `ℂ`.
   have hsurj : Function.Surjective (L : V →ₗ[ℝ] ℂ) := by
     have hli := linearIndependent_pair_iff_im_conj_mul_ne_zero.2 hLn.ne'
@@ -377,12 +378,12 @@ theorem localIndex_eq_one_iff_of_cauchyRiemann (hV : finrank ℝ V = 4)
     rintro - ⟨i, rfl⟩
     fin_cases i
     exacts [⟨n, rfl⟩, ⟨J (u₀ a₀) n, rfl⟩]
-  have hcoe : L.comp (fderiv ℝ u z₀) ≠ 0 ↔
-      (L : V →ₗ[ℝ] ℂ) ∘ₗ (fderiv ℝ u z₀ : ℂ →ₗ[ℝ] V) ≠ 0 :=
-    not_congr ⟨congrArg ContinuousLinearMap.toLinearMap,
-      fun h ↦ ContinuousLinearMap.coe_injective h⟩
-  exact hcoe.trans (J₀.comp_ne_zero_iff_isCompl_range hV (hlin (hCR₀ a₀ ha₀))
-    (hlin (huz₀ ▸ hCR z₀ hz₀)) (fun h ↦ hdu₀ (ContinuousLinearMap.coe_injective h)) hsurj
-    (congrArg ContinuousLinearMap.toLinearMap hL))
+  -- Read the continuous linear maps as linear maps.
+  rw [← ContinuousLinearMap.coe_inj.ne, ContinuousLinearMap.toLinearMap_comp,
+    ContinuousLinearMap.toLinearMap_zero]
+  refine J₀.comp_ne_zero_iff_isCompl_range hV (hlin (hCR₀ a₀ ha₀)) (hlin (huz₀ ▸ hCR z₀ hz₀)) ?_
+    hsurj ?_
+  · rwa [← ContinuousLinearMap.toLinearMap_zero, ContinuousLinearMap.coe_inj.ne]
+  · rw [← ContinuousLinearMap.toLinearMap_comp, hL, ContinuousLinearMap.toLinearMap_zero]
 
 end TauCeti
