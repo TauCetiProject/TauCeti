@@ -8,12 +8,13 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Basic
-import Mathlib.Algebra.Polynomial.Div
+import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.ElementaryPairs
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Moment
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
 import TauCeti.Analysis.SpecialFunctions.Legendre.Orthogonality
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
 import TauCeti.RingTheory.Polynomial.ShiftedLegendre.GeneratingFunction
 
@@ -64,8 +65,8 @@ private theorem integrable_indicator_Ioo {g : ℝ → ℝ} (hg : Continuous g) :
 
 private theorem integral_indicator_Ioo (g : ℝ → ℝ) :
     ∫ y, (Ioo (-1 : ℝ) 1).indicator g y = ∫ y in (-1 : ℝ)..1, g y := by
-  rw [integral_indicator measurableSet_Ioo, intervalIntegral.integral_of_le (by norm_num),
-    integral_Ioc_eq_integral_Ioo]
+  rw [integral_indicator measurableSet_Ioo,
+    TauCeti.intervalIntegral.integral_eq_integral_Ioo_of_le (by norm_num)]
 
 private theorem continuous_legP (k : ℕ) : Continuous fun t : ℝ ↦
     ((shiftedLegendre k).map (Int.castRingHom ℝ)).eval ((1 - t) / 2) :=
@@ -183,9 +184,8 @@ theorem hasHilbertTransformAt_mul_legP (k : ℕ) {p : ℝ[X]} (hp : p.natDegree 
   -- `p = p(x) + (X - x) q` with `deg q < k`, so `∫ q Pₖ = 0`.
   set q := p /ₘ (X - C x)
   have hpq (y : ℝ) : p.eval y - p.eval x = (y - x) * q.eval y := by
-    have h := congrArg (eval y) (modByMonic_add_div p (X - C x))
-    rw [modByMonic_X_sub_C_eq_C_eval, eval_add, eval_mul, eval_C, eval_sub, eval_X, eval_C] at h
-    linear_combination -h
+    simpa [q, modByMonic_X_sub_C_eq_C_eval] using
+      congrArg (eval y) (X_sub_C_mul_divByMonic_eq_sub_modByMonic p x).symm
   have hq : ∫ t in (-1 : ℝ)..1,
       q.eval t * ((shiftedLegendre k).map (Int.castRingHom ℝ)).eval ((1 - t) / 2) = 0 := by
     rcases eq_or_ne p 0 with h | h

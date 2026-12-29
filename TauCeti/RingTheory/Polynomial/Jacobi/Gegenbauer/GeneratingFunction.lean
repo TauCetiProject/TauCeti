@@ -21,6 +21,8 @@ Gegenbauer polynomials. If `2t = w + w'` with `w w' = 1`, then
 
 ## Main results
 
+* `PowerSeries.mul_derivative_binomialPow_one_sub_C_mul_X_add_X_sq`: the differential equation of
+  the formal binomial powers of `1 - 2aX + X²`.
 * `Polynomial.mk_eval_gegenbauer`: the generating function as a formal power series.
 * `Polynomial.eval_gegenbauer_eq_sum_antidiagonal`: Gegenbauer polynomials as a convolution of
   binomial coefficients.
@@ -44,6 +46,20 @@ public section
 
 open Finset
 
+/-- **The differential equation of the formal binomial powers of `1 - 2aX + X²`**:
+`F = (1 - 2aX + X²)^r` satisfies `(1 - 2aX + X²) F' = 2r (X - a) F`. -/
+theorem PowerSeries.mul_derivative_binomialPow_one_sub_C_mul_X_add_X_sq {R A : Type*} [CommRing R]
+    [BinomialRing R] [CommRing A] [Algebra R A] (a : A) (r : R) :
+    (1 - C (2 * a) * X + X ^ 2) *
+        derivative ((1 - C (2 * a) * X + X ^ 2 : PowerSeries A).binomialPow r) =
+      (2 * r) • ((X - C a) * (1 - C (2 * a) * X + X ^ 2 : PowerSeries A).binomialPow r) := by
+  have hQ' : derivative (1 - C (2 * a) * X + X ^ 2 : PowerSeries A) = 2 * (X - C a) := by
+    simp [two_mul]
+    ring
+  rw [mul_derivative_binomialPow (by simp), hQ', mul_comm 2 r, mul_smul, ofNat_smul_eq_nsmul,
+    nsmul_eq_mul, Nat.cast_ofNat]
+  ring_nf
+
 namespace Polynomial
 
 variable {R : Type*} [CommRing R] [Algebra ℚ R] [BinomialRing R]
@@ -55,16 +71,16 @@ theorem mk_eval_gegenbauer (lam x : R) :
       (1 - PowerSeries.C (2 * x) * PowerSeries.X + PowerSeries.X ^ 2).binomialPow (-lam) := by
   set Q : PowerSeries R := 1 - PowerSeries.C (2 * x) * PowerSeries.X + PowerSeries.X ^ 2 with hQdef
   have hQ : PowerSeries.constantCoeff Q = 1 := by simp [Q]
-  have hQ' : PowerSeries.derivative Q = -PowerSeries.C (2 * x) + 2 * PowerSeries.X := by
-    simp [Q, two_mul]
   set F := Q.binomialPow (-lam)
   -- The differential equation of `F`, with the powers of `X` on the left.
   have hode : PowerSeries.derivative F -
         PowerSeries.C (2 * x) * (PowerSeries.X * PowerSeries.derivative F) +
           PowerSeries.X * (PowerSeries.X * PowerSeries.derivative F) =
       PowerSeries.C (2 * lam * x) * F - PowerSeries.C (2 * lam) * (PowerSeries.X * F) := by
-    have h := PowerSeries.mul_derivative_binomialPow hQ (-lam)
-    rw [hQ', PowerSeries.smul_eq_C_mul] at h
+    have h : Q * PowerSeries.derivative F =
+        (2 * -lam) • ((PowerSeries.X - PowerSeries.C x) * F) :=
+      PowerSeries.mul_derivative_binomialPow_one_sub_C_mul_X_add_X_sq x (-lam)
+    rw [PowerSeries.smul_eq_C_mul] at h
     simp only [map_mul, map_neg, map_ofNat] at h hQdef ⊢
     linear_combination h - PowerSeries.derivative F * hQdef
   ext n

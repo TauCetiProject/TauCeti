@@ -12,6 +12,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
 import TauCeti.RingTheory.Polynomial.Jacobi.Gegenbauer.GeneratingFunction
 import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
+import TauCeti.RingTheory.PowerSeries.Primitive
 
 /-!
 # The formal generating function of the Legendre polynomials
@@ -82,23 +83,12 @@ private theorem mul_derivative_mul_mk_legP (z : K) {G I : PowerSeries K}
         PowerSeries.derivative (I * G) =
       (PowerSeries.C z - PowerSeries.X) * (I * G) + 1 := by
   have hsq := mul_mk_legP_sq_eq_one z
-  have hODE := PowerSeries.mul_derivative_binomialPow
-    (f := 1 - PowerSeries.C (2 * z) * PowerSeries.X + PowerSeries.X ^ 2) (by simp) (-(1 / 2) : K)
-  have hQ : PowerSeries.derivative
-      (1 - PowerSeries.C (2 * z) * PowerSeries.X + PowerSeries.X ^ 2 : PowerSeries K) =
-        PowerSeries.C 2 * (PowerSeries.X - PowerSeries.C z) := by
-    simp only [map_mul, map_add, map_sub, Derivation.map_one_eq_zero, Derivation.leibniz,
-      Derivation.leibniz_pow, PowerSeries.derivative_X, PowerSeries.derivative_C, smul_eq_mul,
-      nsmul_eq_mul, Nat.cast_ofNat]
-    rw [map_ofNat PowerSeries.C 2]
-    ring
-  have h2 : PowerSeries.C (-(1 / 2) : K) * PowerSeries.C 2 = -1 := by
-    rw [← map_mul]
-    simp
-  rw [← mk_legP_eq_binomialPow, ← hG, hQ, PowerSeries.smul_eq_C_mul] at hODE
+  have hODE := PowerSeries.mul_derivative_binomialPow_one_sub_C_mul_X_add_X_sq z (-(1 / 2) : K)
+  rw [← mk_legP_eq_binomialPow, ← hG, show (2 * -(1 / 2) : K) = -1 by norm_num, neg_one_smul]
+    at hODE
   rw [← hG] at hsq
   rw [Derivation.leibniz, hI, smul_eq_mul, smul_eq_mul]
-  linear_combination I * hODE + hsq + I * G * (PowerSeries.X - PowerSeries.C z) * h2
+  linear_combination I * hODE + hsq
 
 /-- **The polynomial `Wₙ` as a sum of products of Legendre polynomials** (DLMF 14.7.4):
 `Wₙ(z) = ∑_{j ≤ n} Pⱼ(z) P_{n-j}(z) / (j + 1)`. -/
@@ -109,17 +99,13 @@ theorem legendreW_eq_sum_range_mul (n : ℕ) (z : K) :
   set p : ℕ → K := fun j => ((shiftedLegendre j).map (Int.castRingHom K)).eval ((1 - z) / 2)
     with hp
   set G : PowerSeries K := .mk p
-  set I : PowerSeries K := .mk fun n => p (n - 1) / n
-  have hI : PowerSeries.derivative I = G := by
-    ext n
-    have hn : (n : K) + 1 ≠ 0 := by exact_mod_cast n.succ_ne_zero
-    simp [I, G, PowerSeries.coeff_derivative, hn]
+  set I : PowerSeries K := PowerSeries.primitive G
   -- The sum is the coefficient of `X ^ (n + 1)` in `I * G`.
   have hS (n : ℕ) : PowerSeries.coeff (n + 1) (I * G) =
       ∑ j ∈ range (n + 1), p j * p (n - j) / (j + 1) := by
     rw [PowerSeries.coeff_mul, Nat.sum_antidiagonal_succ, Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    simp [I, G, div_mul_eq_mul_div]
-  have hV := mul_derivative_mul_mk_legP z rfl hI
+    simp [I, G, Algebra.smul_def, div_eq_inv_mul, mul_assoc]
+  have hV := mul_derivative_mul_mk_legP z rfl (PowerSeries.derivative_primitive G)
   have hrec (n : ℕ) : ((n : K) + 3) * PowerSeries.coeff (n + 3) (I * G) =
       (2 * n + 5) * z * PowerSeries.coeff (n + 2) (I * G) -
         ((n : K) + 2) * PowerSeries.coeff (n + 1) (I * G) := by

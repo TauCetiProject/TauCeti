@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Moment
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # Hilbert transforms of the weighted Chebyshev polynomials
@@ -124,7 +125,7 @@ private theorem integral_inv_sub_mul_sqrt_inv (hx : x ∈ Ioo (-1 : ℝ) 1) {a b
       chebyshevPrimitive x b - chebyshevPrimitive x a := by
   have hsub {y : ℝ} (hy : y ∈ Icc a b) : x - y ≠ 0 :=
     sub_ne_zero.2 fun h ↦ hx' (h ▸ hy)
-  rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hab]
+  rw [← TauCeti.intervalIntegral.integral_eq_integral_Ioo_of_le hab]
   refine intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hab ?_ (fun y hy ↦ ?_)
     (intervalIntegrable_inv_sub_mul_sqrt_inv hab ha hb hx')
   · unfold chebyshevPrimitive
@@ -154,8 +155,8 @@ private theorem hilbertTruncated_indicator_sqrt_one_sub_sq_inv (hx : x ∈ Ioo (
       · exact ⟨.inr (by linarith [h.1]), by linarith [h.1], h.2⟩
   have hint {a b : ℝ} (hab : a ≤ b) (ha : -1 ≤ a) (hb : b ≤ 1) (hx' : x ∉ Icc a b) :
       IntegrableOn (fun y ↦ (x - y)⁻¹ * √(1 - y ^ 2)⁻¹) (Ioo a b) :=
-    ((intervalIntegrable_iff_integrableOn_Ioc_of_le hab).1
-      (intervalIntegrable_inv_sub_mul_sqrt_inv hab ha hb hx')).mono_set Ioo_subset_Ioc_self
+    (intervalIntegrable_iff_integrableOn_Ioo_of_le hab).1
+      (intervalIntegrable_inv_sub_mul_sqrt_inv hab ha hb hx')
   have hl : x ∉ Icc (-1) (x - ε) := fun h ↦ by linarith [h.2]
   have hr : x ∉ Icc (x + ε) 1 := fun h ↦ by linarith [h.1]
   have hp₁ : chebyshevPrimitive x 1 = 0 := by
@@ -201,15 +202,15 @@ private theorem integrable_indicator_mul_sqrt_inv {g : ℝ → ℝ} (hg : Contin
     Integrable ((Ioo (-1 : ℝ) 1).indicator fun y ↦ g y / √(1 - y ^ 2)) := by
   have h := Chebyshev.intervalIntegrable_sqrt_one_sub_sq_inv.continuousOn_mul
     hg.continuousOn
-  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le (by norm_num)] at h
+  rw [intervalIntegrable_iff_integrableOn_Ioo_of_le (by norm_num)] at h
   rw [integrable_indicator_iff measurableSet_Ioo]
-  simpa only [Real.sqrt_inv, ← div_eq_mul_inv] using h.mono_set Ioo_subset_Ioc_self
+  simpa only [Real.sqrt_inv, ← div_eq_mul_inv] using h
 
 private theorem integral_indicator_div_sqrt (g : ℝ → ℝ) :
     ∫ y, (Ioo (-1 : ℝ) 1).indicator (fun y ↦ g y / √(1 - y ^ 2)) y =
       ∫ y, g y ∂Chebyshev.measureT := by
   rw [integral_indicator measurableSet_Ioo, Chebyshev.integral_measureT,
-    intervalIntegral.integral_of_le (by norm_num), integral_Ioc_eq_integral_Ioo]
+    TauCeti.intervalIntegral.integral_eq_integral_Ioo_of_le (by norm_num)]
   simp only [Real.sqrt_inv, div_eq_mul_inv]
 
 /-- **The Hilbert transforms of the weighted Chebyshev polynomials of the first kind**
