@@ -14,9 +14,12 @@ import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.Combinatorics.SimpleGraph.Walk.Growth
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
+import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.Geometry.Euclidean.Incenter.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
@@ -40,7 +43,9 @@ by closed facets contained in the frontier. The internal edges of a cell are tho
 the frontier; they span the space as soon as the cell has a vertex off the frontier. In positive
 dimension the closed cells overlap only on null sets, so the cell decomposition gives an additive
 formula for integrals over the domain; this fails in dimension zero, where repeated cells would be
-counted more than once. A point of an open simplex lies in no other closed cell
+counted more than once. In every dimension, `Lᵖ` bounds on the open cells with one constant give the
+bound on the open mesh domain (`TauCeti.SimplicialMesh.norm_le_mul_norm_of_forall_cellOpen`). A
+point of an open simplex lies in no other closed cell
 (`TauCeti.SimplicialMesh.eq_of_mem_interior_of_mem_closedInterior`).
 
 ## References
@@ -53,7 +58,7 @@ counted more than once. A point of an open simplex lies in no other closed cell
 public section
 
 open Set MeasureTheory
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -298,6 +303,11 @@ theorem exists_diam_eq_meshSize [Nonempty (Fin M.numCells)] :
 def SharesFacet (i j : Fin M.numCells) : Prop :=
   (range (M.cell i).points ∩ range (M.cell j).points).ncard = d
 
+/-- Two cells share a facet iff the set of their common vertices has exactly `d` elements. -/
+theorem sharesFacet_iff_ncard_inter (i j : Fin M.numCells) :
+    M.SharesFacet i j ↔ (range (M.cell i).points ∩ range (M.cell j).points).ncard = d :=
+  (Iff.rfl)
+
 theorem sharesFacet_iff_card_inter (i j : Fin M.numCells) :
     M.SharesFacet i j ↔ (M.cellVertices i ∩ M.cellVertices j).card = d := by
   classical
@@ -510,6 +520,15 @@ theorem restrict_domainOpens :
   exact (M.cell i).convex_closedInterior.addHaar_frontier volume
 
 omit [NeZero d] in
+/-- Lebesgue measure on a closed cell is at most Lebesgue measure on the open mesh domain, since the
+boundary of the cell is a null set. -/
+theorem restrict_closedInterior_le (i : Fin M.numCells) :
+    (volume : Measure (EuclideanSpace ℝ (Fin d))).restrict (M.cell i).closedInterior ≤
+      volume.restrict M.domainOpens := by
+  rw [M.restrict_domainOpens]
+  exact Measure.restrict_mono_set _ (M.closedInterior_subset_domain i)
+
+omit [NeZero d] in
 /-- A function is integrable on the mesh region iff it is integrable on every closed cell. -/
 @[simp]
 theorem integrableOn_domain_iff {F : Type*} [NormedAddCommGroup F]
@@ -526,13 +545,21 @@ theorem ae_restrict_domainOpens_iff {s : EuclideanSpace ℝ (Fin d) → Prop} :
   rw [M.restrict_domainOpens, M.domain_eq_iUnion]
   exact ae_restrict_iUnion_iff _ _
 
+/-- In positive dimension, the integral of an integrable function over the mesh region is the sum
+of its integrals over the closed cells. -/
+theorem setIntegral_domain_eq_sum {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : EuclideanSpace ℝ (Fin d) → F} (hf : IntegrableOn f M.domain) :
+    ∫ x in M.domain, f x = ∑ i, ∫ x in (M.cell i).closedInterior, f x := by
+  rw [IntegrableOn, M.restrict_domain] at hf
+  rw [M.restrict_domain, integral_sum_measure hf, tsum_fintype]
+
 /-- In positive dimension, the integral over the open mesh domain is the sum of the integrals over
 the closed cells. -/
 theorem setIntegral_domainOpens_eq_sum {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {f : EuclideanSpace ℝ (Fin d) → F} (hf : IntegrableOn f M.domainOpens) :
     ∫ x in M.domainOpens, f x = ∑ i, ∫ x in (M.cell i).closedInterior, f x := by
-  rw [IntegrableOn, M.restrict_domainOpens, M.restrict_domain] at hf
-  rw [M.restrict_domainOpens, M.restrict_domain, integral_sum_measure hf, tsum_fintype]
+  rw [IntegrableOn, M.restrict_domainOpens] at hf
+  rw [M.restrict_domainOpens, M.setIntegral_domain_eq_sum hf]
 
 open scoped RealInnerProductSpace in
 /-- Compute an L² pairing using any representatives on the individual cells. -/
@@ -553,6 +580,41 @@ summing its integrals on the closed cells, with shared faces counted only up to 
 theorem lintegral_domain_eq_sum (f : EuclideanSpace ℝ (Fin d) → ℝ≥0∞) :
     ∫⁻ x in M.domain, f x = ∑ i, ∫⁻ x in (M.cell i).closedInterior, f x := by
   rw [M.restrict_domain, lintegral_sum_measure, tsum_fintype]
+
+omit [NeZero d] in
+/-- Bounds between two `Lᵖ` classes on the open cells of a mesh, with one constant, give the bound
+on the open mesh domain. -/
+theorem norm_le_mul_norm_of_forall_cellOpen {E F : Type*} [NormedAddCommGroup E]
+    [NormedAddCommGroup F] {p : ℝ≥0∞}
+    {f : Lp E p (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))))}
+    {g : Lp F p (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))))} {c : ℝ}
+    (hc : 0 ≤ c)
+    (h : ∀ i, eLpNorm f p (volume.restrict ((M.cell i).cellOpen : Set _)) ≤
+      ENNReal.ofReal c * eLpNorm g p (volume.restrict ((M.cell i).cellOpen : Set _))) :
+    ‖f‖ ≤ c * ‖g‖ := by
+  lift c to ℝ≥0 using hc
+  simp only [ENNReal.ofReal_coe_nnreal] at h
+  refine Lp.norm_le_mul_norm_of_eLpNorm_le .rfl .rfl ?_
+  rcases eq_or_ne d 0 with rfl | hd
+  · -- In dimension zero the space is a point, so the domain is empty or equal to each open cell.
+    rcases isEmpty_or_nonempty (Fin M.numCells) with hM | ⟨⟨i⟩⟩
+    · have hempty : (M.domainOpens : Set (EuclideanSpace ℝ (Fin 0))) = ∅ := by
+        rw [coe_domainOpens, domain_eq_iUnion, iUnion_of_empty, interior_empty]
+      simp [hempty]
+    · have hcell : ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin 0))) = M.domainOpens :=
+        (Subsingleton.eq_univ_of_nonempty
+          ((M.cell i).cellOpen_nonempty (M.affineSpan_cell_eq_top i))).trans
+        (Subsingleton.eq_univ_of_nonempty (((M.cell i).cellOpen_nonempty
+          (M.affineSpan_cell_eq_top i)).mono (M.cellOpen_le_domainOpens i))).symm
+      simpa only [hcell] using h i
+  have : NeZero d := ⟨hd⟩
+  have hm := M.restrict_domainOpens.trans M.restrict_domain
+  -- Rewrite only the measure of each seminorm, keeping the representatives fixed.
+  simp only [hm]
+  refine eLpNorm_sum_measure_le_mul_of_forall_le _ fun i => ?_
+  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
+    ← (M.cell i).coe_cellOpen]
+  exact h i
 
 end SimplicialMesh
 

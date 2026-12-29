@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Morse.LevelSlice
+import TauCeti.Order.Interval.Set.Basic
 
 /-!
 # Connecting orbits and intermediate level sets
@@ -42,10 +43,7 @@ theorem IsNegativeGradient.bijOn_quotient_mk_unstableSet_inter_stableSet_level
       ((unstableSet φ p ∩ stableSet φ q) ∩ {x | f x = c})
       {a | ∃ x ∈ unstableSet φ p ∩ stableSet φ q,
         (Quotient.mk'' x : AddAction.orbitRel.Quotient ℝ E) = a} := by
-  have hpq : p ≠ q := by
-    intro heq
-    subst q
-    exact (lt_asymm hc.1 hc.2)
+  have hpq : p ≠ q := Set.ne_of_mem_Ioo_apply (Set.mem_Ioo.2 hc)
   refine ⟨?_, ?_, ?_⟩
   · intro x hx
     exact ⟨x, hx.1, rfl⟩

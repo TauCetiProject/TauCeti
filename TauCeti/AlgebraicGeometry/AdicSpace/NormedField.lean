@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AdicSpace.Affinoid.Basic
+public import TauCeti.AlgebraicGeometry.AdicSpace.Affinoid.CompleteAffinoidOpen
+public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.NormedField
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.StronglyNoetherian
 public import TauCeti.RingTheory.Huber.Normed
+public import TauCeti.RingTheory.Huber.Pair.PowerBounded
 public import TauCeti.RingTheory.Huber.Restricted.Noetherian
 
 /-!
@@ -17,6 +19,13 @@ The closed unit ball of a complete nontrivially normed ultrametric field `K` is 
 power-bounded subring. Strong noetherianness makes this pair sheafy, so
 `AdicSpace.ofNormedField K` presents the affinoid adic space `Spa(K, K°)` without an explicit
 pair of definition. Its morphisms can be computed using `AdicSpace.ofPairHomEquiv`.
+
+`Spa(K, K°)` has exactly one point. A continuous ring map `f : L →+* Ω` of such fields induces
+`AdicSpace.comapOfNormedField f : Spa(Ω, Ω°) ⟶ Spa(L, L°)`, contravariantly functorial in `f`
+(`AdicSpace.comapOfNormedField_id`, `AdicSpace.comapOfNormedField_comp`,
+`AdicSpace.comapOfNormedField_comp_comapOfNormedField`). The whole space
+`AdicSpace.normedFieldCompleteAffinoidOpen K` is a complete affinoid open of `Spa(K, K°)`, and on
+these charts the map of affinoid opens induced by `f` is `AdicSpace.comapOfNormedField f`.
 -/
 
 public section
@@ -44,5 +53,64 @@ variable {L Ω E : Type u}
 theorem ofNormedField_comp_right_inj (v : ofNormedField Ω ⟶ ofNormedField E)
     {f g : ofNormedField E ⟶ ofNormedField L} : v ≫ f = v ≫ g ↔ f = g := by
   exact ofPair_comp_right_inj v (ofPairHomEquiv _ _ v).toRingHom.injective
+
+/-- `Spa(L, L°)` has exactly one point, since its points are the points of
+`spa (powerBoundedSubring L)`. -/
+noncomputable instance (L : Type u) [NontriviallyNormedField L] [IsUltrametricDist L]
+    [CompleteSpace L] : Unique (ofNormedField L).obj :=
+  have : Unique (ValuationSpectrum.spa (Pair.powerBounded L).plus) := by
+    rw [Pair.powerBounded_plus]
+    infer_instance
+  (ofPairHomeomorph _ _).toEquiv.unique
+
+/-- The morphism `Spa(Ω, Ω°) ⟶ Spa(L, L°)` induced contravariantly by a continuous ring map
+`f : L →+* Ω`. -/
+noncomputable def comapOfNormedField (f : L →+* Ω) (hf : Continuous f) :
+    ofNormedField Ω ⟶ ofNormedField L :=
+  comapOfPair _ _ (Pair.powerBoundedHom f hf)
+
+/-- The ring map underlying `comapOfNormedField f` is `f`. -/
+@[simp]
+theorem ofPairHomEquiv_comapOfNormedField (f : L →+* Ω) (hf : Continuous f) :
+    (ofPairHomEquiv _ _ (comapOfNormedField f hf)).toRingHom = f := by
+  simp [comapOfNormedField]
+
+/-- The identity of `L` induces the identity of `Spa(L, L°)`. -/
+@[simp]
+theorem comapOfNormedField_id : comapOfNormedField (RingHom.id L) continuous_id = 𝟙 _ :=
+  (congrArg (comapOfPair _ _) (Pair.Hom.ext (by simp))).trans (comapOfPair_id _ _)
+
+/-- `comapOfNormedField` is contravariant: if `k = g ∘ f`, then the morphism induced by `k` is the
+composite of those induced by `g` and by `f`. The composite is given as a separate map `k` so
+that the lemma applies to maps that agree with `g.comp f` only pointwise, such as inclusions of
+intermediate fields. -/
+theorem comapOfNormedField_comp (f : L →+* E) (g : E →+* Ω) (k : L →+* Ω) (hf : Continuous f)
+    (hg : Continuous g) (hk : Continuous k) (h : ∀ x, k x = g (f x)) :
+    comapOfNormedField k hk = comapOfNormedField g hg ≫ comapOfNormedField f hf :=
+  (congrArg (comapOfPair _ _) (Pair.Hom.ext (RingHom.ext (by simpa using h)))).trans
+    (comapOfPair_comp _ _ _ (Pair.powerBoundedHom f hf) (Pair.powerBoundedHom g hg))
+
+/-- The composite of the morphisms induced by `g` and by `f` is induced by `g.comp f`. -/
+@[reassoc (attr := simp)]
+theorem comapOfNormedField_comp_comapOfNormedField (f : L →+* E) (g : E →+* Ω)
+    (hf : Continuous f) (hg : Continuous g) :
+    comapOfNormedField g hg ≫ comapOfNormedField f hf =
+      comapOfNormedField (g.comp f) (hg.comp hf) :=
+  (comapOfNormedField_comp f g _ hf hg _ fun _ ↦ rfl).symm
+
+/-- The whole of `Spa(L, L°)`, as a complete affinoid open of itself, with ring `L`. -/
+noncomputable abbrev normedFieldCompleteAffinoidOpen (L : Type u) [NontriviallyNormedField L]
+    [IsUltrametricDist L] [CompleteSpace L] :
+    PreAdicSpace.CompleteAffinoidOpen (ofNormedField L).obj :=
+  ofPairCompleteAffinoidOpen _ _
+
+/-- On whole charts, the map of complete affinoid opens induced by a continuous ring map `f` is
+`comapOfNormedField f`. -/
+@[reassoc]
+theorem pairComap_normedFieldCompleteAffinoidOpen_comp_hom (f : L →+* Ω) (hf : Continuous f) :
+    (normedFieldCompleteAffinoidOpen L).pairComap (normedFieldCompleteAffinoidOpen Ω)
+        (Pair.powerBoundedHom f hf) ≫ (normedFieldCompleteAffinoidOpen L).hom =
+      (normedFieldCompleteAffinoidOpen Ω).hom ≫ (comapOfNormedField f hf).hom :=
+  pairComap_ofPairCompleteAffinoidOpen_comp_hom _ _ (Pair.powerBoundedHom f hf)
 
 end TauCeti.AdicSpace

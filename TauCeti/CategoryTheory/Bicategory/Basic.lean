@@ -33,6 +33,9 @@ In the same way, `whiskerRight_comp_comp_whiskerLeft_eq` and
 `whiskerLeft_comp_comp_whiskerRight_eq` remove whiskered identity comparisons on both sides of a
 2-cell.
 
+If two isomorphisms are compatible with a 2-cell after whiskering, so are their inverses
+(`whiskerRight_inv_comp_eq_of_whiskerRight_hom_comp_eq`).
+
 The formulas `Iso.inv_whiskerRight_whiskerLeft_eq_leftUnitor` and
 `Iso.whiskerLeft_inv_whiskerRight_eq_rightUnitor` reduce whiskering by an arrow isomorphic to an
 identity to left and right unitors.
@@ -449,6 +452,19 @@ lemma pasteThreeSquaresIso_hom {V' X' H' V₁ X₁ V₂ X₂ K : B} {v' : V' ⟶
     (pasteThreeSquaresIso e i j).hom = (α_ _ _ _).hom ≫ v' ◁ e.hom ≫ (α_ _ _ _).inv ≫
       i.hom ▷ (r ≫ w) ≫ (α_ _ _ _).hom ≫ u ◁ ((α_ _ _ _).inv ≫ j.hom ▷ w ≫ (α_ _ _ _).hom) :=
   (rfl)
+
+/-- If isomorphisms `e₁ : φ ≫ p ≅ ψ ≫ p` and `e₂ : φ ≫ q ≅ ψ ≫ q` are compatible with a `2`-cell
+`γ : p ≫ α ⟶ q ≫ β`, then so are their inverses. -/
+lemma whiskerRight_inv_comp_eq_of_whiskerRight_hom_comp_eq {a b c d e : B} {φ ψ : a ⟶ b}
+    {p : b ⟶ c} {q : b ⟶ d} {α : c ⟶ e} {β : d ⟶ e} (γ : p ≫ α ⟶ q ≫ β)
+    (e₁ : φ ≫ p ≅ ψ ≫ p) (e₂ : φ ≫ q ≅ ψ ≫ q)
+    (w : e₁.hom ▷ α ≫ (α_ _ _ _).hom ≫ ψ ◁ γ ≫ (α_ _ _ _).inv =
+      (α_ _ _ _).hom ≫ φ ◁ γ ≫ (α_ _ _ _).inv ≫ e₂.hom ▷ β) :
+    e₁.inv ▷ α ≫ (α_ _ _ _).hom ≫ φ ◁ γ ≫ (α_ _ _ _).inv =
+      (α_ _ _ _).hom ≫ ψ ◁ γ ≫ (α_ _ _ _).inv ≫ e₂.inv ▷ β := by
+  rw [← cancel_epi (e₁.hom ▷ α), ← cancel_mono (e₂.hom ▷ β)]
+  simp only [Category.assoc, hom_inv_whiskerRight_assoc, inv_hom_whiskerRight, Category.comp_id]
+  exact w.symm
 
 end CategoryTheory.Bicategory
 

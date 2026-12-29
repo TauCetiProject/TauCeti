@@ -7,12 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Uniqueness
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Bruhat.Basic
-import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Field
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Isomorphism
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Bruhat.Decomposition
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Negative
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Positive
-import TauCeti.Algebra.Group.Units.Basic
 
 /-!
 # Weyl translates of the big cell and descent of Chevalley points
@@ -27,13 +23,8 @@ all points can be checked over an algebraic closure. The torus matters here, sin
 adjoint form even a rational torus point may become a product of root elements only after
 extending the field.
 
-The key is that a factorization in `Ω(L)` descends. Its two images over `L ⊗[K] L` have identical
-factors by `bigCellMul_injective`, which holds even when the tensor product has nilpotents.
-We use `mem_steinbergSubsystemSubgroup_iff_exists_list_prod` for existence of ordered root
-coordinates and `list_prod_map_rootSubgroupPoints_inj_of_degree` for uniqueness. Taking the
-height degree and its negative reduces descent of both unipotent factors to descent of scalars.
-Mathlib's `Algebra.IsEffective.of_faithfullyFlat` then gives descent of the big cell for any
-faithfully flat ring extension.
+The key is that a point lies in the big cell exactly when certain minors are units, and a field
+extension detects units (`map_mem_range_bigCellMul_iff_of_isLocalHom`).
 
 For a field map `f : K →+* L`, use `D.map_mem_extendedElementarySubgroup_iff f` to test a
 single point. For a generation theorem `hL : D.extendedElementarySubgroup L = ⊤`, the rewrite
@@ -90,55 +81,6 @@ theorem mem_extendedElementarySubgroup_iff_exists_inv_mul_mem_range_bigCellMul
 
 end Cover
 
-section Equalizer
-
-variable {R S A : Type*} [CommRing R] [CommRing S] [CommRing A]
-variable {f : R →+* S} {i j : S →+* A}
-
-/-- If `f` is injective with image the equalizer of `i` and `j`, a point over `R` lies in the
-big cell exactly when its image over `S` lies in the big cell. -/
-theorem map_mem_range_bigCellMul_iff_of_eqLocus (hinj : Function.Injective f)
-    (hf : Set.range f = i.eqLocus j) {g : D.points R} :
-    (D.pointsPresentation R).map (D.pointsPresentation S) f g ∈ Set.range (D.bigCellMul S) ↔
-      g ∈ Set.range (D.bigCellMul R) := by
-  constructor
-  · rintro ⟨⟨v, s, u⟩, he⟩
-    have hcomp : i.comp f = j.comp f := RingHom.ext fun a => hf.le (Set.mem_range_self a)
-    have heq := (D.pointsPresentation R).map_map_eq_of_comp_eq (D.pointsPresentation S)
-      (D.pointsPresentation A) hcomp g
-    rw [← he, map_bigCellMul, map_bigCellMul,
-      bigCellMul_inj, Prod.mk.injEq, Prod.mk.injEq] at heq
-    obtain ⟨v₀, hv₀, hv⟩ := (D.mem_map_negativePoints_iff_of_eqLocus hf).mpr heq.1
-    obtain ⟨u₀, hu₀, hu⟩ := (D.mem_map_positivePoints_iff_of_eqLocus hf).mpr heq.2.2
-    have lift (b : Sˣ) (hb : Units.map i.toMonoidHom b = Units.map j.toMonoidHom b) :
-        (b : S) ∈ Set.range f := hf.ge (RingHom.mem_eqLocus.mpr (congrArg Units.val hb))
-    have hs (a : Fin t.rank) : ∃ b : Rˣ, Units.map f.toMonoidHom b = s a := by
-      have ha := congrFun heq.2.1 a
-      exact exists_units_map_eq_of_mem_range hinj (lift _ ha)
-        (lift _ (by rw [map_inv, map_inv, ha]))
-    choose s₀ hs₀ using hs
-    refine ⟨(⟨v₀, hv₀⟩, s₀, ⟨u₀, hu₀⟩), (D.pointsPresentation R).map_injective
-      (D.pointsPresentation S) hinj ?_⟩
-    rw [map_bigCellMul, ← he]
-    refine congrArg _ (Prod.ext (Subtype.ext ?_) (Prod.ext (funext hs₀) (Subtype.ext ?_)))
-    · rw [coe_mapNegativePoints_apply]
-      exact hv
-    · rw [coe_mapPositivePoints_apply]
-      exact hu
-  · rintro ⟨x, rfl⟩
-    exact ⟨_, (D.map_bigCellMul f x).symm⟩
-
-/-- **Faithfully flat descent of the big cell.** Existence of a factorization into negative
-unipotent, torus and positive unipotent factors can be checked after faithfully flat base change. -/
-theorem map_mem_range_bigCellMul_iff (R S : Type*) [CommRing R] [CommRing S] [Algebra R S]
-    [Module.FaithfullyFlat R S] {g : D.points R} :
-    (D.pointsPresentation R).map (D.pointsPresentation S) (algebraMap R S) g ∈
-      Set.range (D.bigCellMul S) ↔ g ∈ Set.range (D.bigCellMul R) :=
-  D.map_mem_range_bigCellMul_iff_of_eqLocus (FaithfulSMul.algebraMap_injective R S)
-    (Algebra.IsEffective.of_faithfullyFlat R S).eqLocus_includeLeft_includeRight.symm
-
-end Equalizer
-
 section Fields
 
 variable {K L : Type*} [Field K] [Field L]
@@ -157,9 +99,7 @@ theorem map_mem_extendedElementarySubgroup_iff (f : K →+* L) {g : D.points K} 
     D.mem_extendedElementarySubgroup_iff_exists_inv_mul_mem_range_bigCellMul K rep hrep]
   refine exists_congr fun w => ?_
   rw [coe_weylSubgroupMap, ← map_inv, ← map_mul]
-  -- With this algebra structure, the faithfully flat base change is exactly f.
-  let := f.toAlgebra
-  exact D.map_mem_range_bigCellMul_iff K L
+  exact D.map_mem_range_bigCellMul_iff_of_isLocalHom f
 
 /-- Pulling back the subgroup generated by the roots and torus along a field extension
 recovers the same subgroup over the ground field. -/

@@ -19,6 +19,10 @@ Mathlib's `CategoryTheory.Limits.map_braiding_hom_comp_prodComparison`.
 For the unit objects, `CategoryTheory.Functor.unitPrecomp F` is the morphism from the presheaf
 represented by the unit of the source to the restriction along `F` of the presheaf represented by
 the unit of the target.
+
+A morphism `r : T ⟶ Y ⊗ Z` with second component `z` is `lift y z` for its first component `y`, so
+there is a unique such `r` with a property `P` if and only if there is a unique `y` with
+`P (lift y z)` (`CategoryTheory.CartesianMonoidalCategory.existsUnique_comp_snd_eq_and_iff`).
 -/
 
 public section
@@ -69,3 +73,22 @@ lemma map_braiding_hom_comp_prodComparison (A B : C) :
   ext <;> simp [← Functor.map_comp]
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.CartesianMonoidalCategory
+
+open MonoidalCategory
+
+variable {C : Type*} [Category* C] [CartesianMonoidalCategory C]
+
+/-- The morphisms `r : T ⟶ Y ⊗ Z` with `r ≫ snd Y Z = z` are the morphisms `lift y z`, so there is
+a unique such `r` with a property `P` if and only if there is a unique `y` with `P (lift y z)`. -/
+lemma existsUnique_comp_snd_eq_and_iff {T Y Z : C} (z : T ⟶ Z) (P : (T ⟶ Y ⊗ Z) → Prop) :
+    (∃! r : T ⟶ Y ⊗ Z, r ≫ snd Y Z = z ∧ P r) ↔ ∃! y : T ⟶ Y, P (lift y z) := by
+  have hr {r : T ⟶ Y ⊗ Z} (hr : r ≫ snd Y Z = z) : lift (r ≫ fst Y Z) z = r := by
+    rw [← hr, lift_comp_fst_snd]
+  refine ⟨fun ⟨r, ⟨hz, hP⟩, hu⟩ ↦ ⟨r ≫ fst Y Z, by dsimp only; rwa [hr hz], fun y hy ↦ ?_⟩,
+    fun ⟨y, hy, hu⟩ ↦ ⟨lift y z, ⟨lift_snd _ _, hy⟩, fun r ⟨hz, hP⟩ ↦ ?_⟩⟩
+  · rw [← hu _ ⟨lift_snd _ _, hy⟩, lift_fst]
+  · rw [← hr hz, hu (r ≫ fst Y Z) (by dsimp only; rwa [hr hz])]
+
+end CategoryTheory.CartesianMonoidalCategory

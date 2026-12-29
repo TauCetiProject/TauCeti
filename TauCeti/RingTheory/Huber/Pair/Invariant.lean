@@ -158,9 +158,9 @@ theorem mem_powerBoundedSubring_fixedPoints {x : FixedPoints.subring A G} :
   mem_powerBoundedSubring.trans isPowerBounded_coe_fixedPoints_iff
 
 /-- The fixed subring of a uniform Tate ring under a finite continuous action is uniform. -/
-instance isUniform_fixedPoints [IsUniform A] : IsUniform (FixedPoints.subring A G) := by
-  rw [isUniform_iff_isBounded_powerBoundedSubring, powerBoundedSubring_fixedPoints]
-  exact Subring.isBounded_preimage_subtype _ IsUniform.isBounded_powerBoundedSubring
+instance isUniform_fixedPoints [IsUniform A] : IsUniform (FixedPoints.subring A G) :=
+  have ⟨_, hϖ, hmem⟩ := exists_isPseudoUniformizer_mem_fixedPoints (A := A) G
+  (FixedPoints.subring A G).isUniform_of_isPseudoUniformizer_mem hϖ hmem
 
 end FixedPoints
 
@@ -205,16 +205,10 @@ theorem dvd_powerBoundedSubring_fixedPoints_iff
     {a b : powerBoundedSubring (FixedPoints.subring A G)}
     (ha : IsUnit ((a : FixedPoints.subring A G) : A)) :
     a ∣ b ↔ ∃ c : A, IsPowerBounded c ∧
-      ((b : FixedPoints.subring A G) : A) = (a : FixedPoints.subring A G) * c := by
-  refine ⟨fun ⟨d, hd⟩ ↦ ⟨_, mem_powerBoundedSubring_fixedPoints.mp d.property,
-    by simp [hd]⟩, fun ⟨c, hc, h⟩ ↦ ?_⟩
-  have hcG : c ∈ FixedPoints.subring A G := fun g ↦ ha.mul_left_cancel <|
-    calc ((a : FixedPoints.subring A G) : A) * g • c
-        = g • ((a : FixedPoints.subring A G) * c) := by
-          rw [smul_mul', (a : FixedPoints.subring A G).property g]
-      _ = (b : FixedPoints.subring A G) := by rw [← h, (b : FixedPoints.subring A G).property g]
-      _ = (a : FixedPoints.subring A G) * c := h
-  exact ⟨⟨⟨c, hcG⟩, mem_powerBoundedSubring_fixedPoints.mpr hc⟩, Subtype.ext (Subtype.ext h)⟩
+      ((b : FixedPoints.subring A G) : A) = (a : FixedPoints.subring A G) * c :=
+  have ⟨_, hϖ, hmem⟩ := exists_isPseudoUniformizer_mem_fixedPoints (A := A) G
+  (FixedPoints.subring A G).dvd_powerBoundedSubring_iff hϖ hmem
+    (isUnit_coe_fixedPoints_subring_iff.mp ha)
 
 /-- **The invariant Huber pair** `(Aᴳ, A^{+G})` of a finite group acting by continuous ring
 automorphisms on a Tate ring, where `A^{+G} = A⁺ ∩ Aᴳ`. Neither the order of `G` nor stability of

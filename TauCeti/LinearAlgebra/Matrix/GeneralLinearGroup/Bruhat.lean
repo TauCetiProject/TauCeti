@@ -65,6 +65,9 @@ the Weyl element.
 
 * `TauCeti.GL2Borel.inv_weyl_mul_torusHom_mul_weyl`: conjugating a diagonal matrix by the Weyl
   element swaps its two entries.
+* `TauCeti.GL2Borel.torusHom_mul_weyl`: the same fact, without the inverse of the Weyl element.
+* `TauCeti.GL2Borel.isUnit_apply_one_zero_of_apply_zero_zero_eq_zero`: if the upper-left entry of an
+  element of `GL₂` vanishes, then its lower-left entry is a unit.
 * `TauCeti.GL2Borel.mem_doubleCoset_weyl_iff`: an element of `GL₂` lies in the big cell `B w B`
   exactly when its lower-left entry is a unit, and `TauCeti.GL2Borel.doubleCoset_one_eq`: the
   other cell, the identity double coset, is `B` itself.
@@ -179,6 +182,19 @@ theorem inv_weyl_mul_torusHom_mul_weyl (p : Rˣ × Rˣ) :
   refine Matrix.GeneralLinearGroup.ext fun i j => ?_
   fin_cases i <;> fin_cases j <;>
     simp [Units.val_mul, Matrix.mul_apply, Fin.sum_univ_two]
+
+/-- Moving a diagonal matrix past the Weyl element swaps its two entries. -/
+theorem torusHom_mul_weyl (p : Rˣ × Rˣ) :
+    ((torusHom p : GL2Borel R) : GL (Fin 2) R) * GL2WeylElement R =
+      GL2WeylElement R * ((torusHom (p.2, p.1) : GL2Borel R) : GL (Fin 2) R) := by
+  rw [← inv_weyl_mul_torusHom_mul_weyl, mul_assoc, mul_inv_cancel_left]
+
+/-- The lower-left entry of an invertible matrix whose upper-left entry vanishes is a unit. -/
+theorem isUnit_apply_one_zero_of_apply_zero_zero_eq_zero {g : GL (Fin 2) R} (h : g 0 0 = 0) :
+    IsUnit (g 1 0) := by
+  have hg := (Matrix.isUnit_iff_isUnit_det _).1 g.isUnit
+  rw [Matrix.det_fin_two, h, zero_mul, zero_sub, IsUnit.neg_iff] at hg
+  exact isUnit_of_mul_isUnit_right hg
 
 /-- **The lower-left entry detects the big cell, one direction**: every element of `B w B` has an
 invertible lower-left entry.  The public interface is the two-way

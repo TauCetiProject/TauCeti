@@ -15,7 +15,7 @@ import TauCeti.AlgebraicTopology.Singular.LocalHomology.Sphere
 
 The class `TauCeti.circleFundamentalClass` of the standard loop `t ↦ (cos 2πt, sin 2πt)` of the
 unit circle `S¹ ⊆ ℝ²` generates `H₁(S¹; k)` for every ring `k`
-(`TauCeti.isIso_circleFundamentalClass`): it is minus the Hurewicz class of the standard loop
+(`TauCeti.isIso_circleFundamentalClass`): it is the Hurewicz class of the standard loop
 (`TauCeti.hurewicz_circleGenLoop`), and the standard loop is a homeomorphism off the end points of
 the interval. Since the circle has a fundamental class in the local sense of
 `TauCeti.IsFundamentalClass` (`TauCeti.exists_isFundamentalClass_sphere`), which is a multiple of
@@ -43,13 +43,11 @@ variable (k : Type) [Ring k]
 coefficients in any ring `k`, `TauCeti.circleFundamentalClass` is an isomorphism
 `k ≅ H₁(S¹; k)`. -/
 theorem isIso_circleFundamentalClass : IsIso (circleFundamentalClass (ModuleCat.of k k)) := by
-  have : IsIso (GenLoop.hurewicz (ModuleCat.of k k) circleGenLoop) :=
-    GenLoop.isIso_hurewicz_of_forall_ne _
-      (fun q _ ↦ (circleLoop_surjective q).imp fun _ h ↦ (circleGenLoop_apply _).trans h)
-      (fun _ _ h ↦ eq_or_of_circleLoop_eq
-        ((circleGenLoop_apply _).symm.trans (h.trans (circleGenLoop_apply _))))
-  rw [← neg_neg (circleFundamentalClass (ModuleCat.of k k)), ← hurewicz_circleGenLoop]
-  exact inferInstanceAs (IsIso (-asIso (GenLoop.hurewicz (ModuleCat.of k k) circleGenLoop)).hom)
+  rw [← hurewicz_circleGenLoop]
+  exact GenLoop.isIso_hurewicz_of_forall_ne _
+    (fun q _ ↦ (circleLoop_surjective q).imp fun _ h ↦ (circleGenLoop_apply _).trans h)
+    (fun _ _ h ↦ eq_or_of_circleLoop_eq
+      ((circleGenLoop_apply _).symm.trans (h.trans (circleGenLoop_apply _))))
 
 /-- **The class of the standard loop is a fundamental class of the circle**, with coefficients in
 any ring `k`: its image in the local homology `H₁(S¹, S¹ ∖ {x}; k)` generates it at every point

@@ -64,28 +64,6 @@ variable {n : ℕ}
 
 /-! ### The coordinate line -/
 
-/-- In the chart `X₁ ≠ 0`, the point `[1 : z : 0 : ⋯ : 0]` has the coordinates
-`(z⁻¹, 0, …, 0)`. -/
-private theorem affineChart_one_affineParam_zero_single (z : ℂ) :
-    affineChart 1 (affineParam 0 (Pi.single 0 z : Fin (n + 1) → ℂ)) = Pi.single 0 z⁻¹ := by
-  ext j
-  rw [← affineChart_symm_apply, affineChart_transition]
-  induction j using Fin.cases with
-  | zero => simp
-  | succ j => simp [Fin.succAbove, Fin.lt_def]
-
-private theorem affineParam_zero_single_mem_affineOpen_one {z : ℂ} (hz : z ≠ 0) :
-    affineParam 0 (Pi.single 0 z : Fin (n + 1) → ℂ) ∈ affineOpen 1 := by
-  rw [affineParam_mem_affineOpen_iff]
-  simpa using hz
-
-/-- For `z ≠ 0`, the point `[1 : z : 0 : ⋯ : 0]` is `[z⁻¹ : 1 : 0 : ⋯ : 0]`. -/
-theorem affineParam_zero_single_eq {z : ℂ} (hz : z ≠ 0) :
-    affineParam 0 (Pi.single 0 z : Fin (n + 1) → ℂ) = affineParam 1 (Pi.single 0 z⁻¹) := by
-  rw [← affineChart_one_affineParam_zero_single, ← affineChart_symm_apply (k := 1)]
-  exact ((affineChart 1).left_inv
-    ((affineChart_source 1).symm ▸ affineParam_zero_single_mem_affineOpen_one hz)).symm
-
 variable (n) in
 /-- The **coordinate line** `X₂ = ⋯ = X_m = 0` of `CPⁿ⁺¹`, parametrized by the Riemann sphere:
 `z ↦ [1 : z : 0 : ⋯ : 0]` and `∞ ↦ [0 : 1 : 0 : ⋯ : 0]`. -/

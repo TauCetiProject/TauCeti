@@ -23,8 +23,13 @@ in its one-point compactification. Composition with `f` embeds the càdlàg path
 * `Continuous.measurableEmbedding_cadlagMap`: if `E` is Polish and `f` is continuous and injective,
   composition with `f` is a measurable embedding. In particular the paths of the form `f ∘ x` with
   `x` a càdlàg path in `E` form a Borel set of paths in `F`.
+* `Continuous.measurable_cadlagMap_comp`: if `f` is continuous, `F` is second countable and the open
+  sets of `E` are measurable, the random path `f ∘ X` in `F` is measurable as soon as the values
+  `X t` are.
 * `Continuous.map_cadlagMap_map`: pushing a law of paths forward by composition with `f` and then
   with `g` is pushing it forward by composition with `g ∘ f`.
+  `Continuous.map_cadlagMap_map_comp` is the version for the law of a random path `f ∘ X`, where `X`
+  need only have measurable values.
 * `Topology.IsInducing.tendstoInDistribution_of_isTight_cadlagMap`: for second countable `E`, if
   the laws of the images `f ∘ X i` are tight on the paths in `F`, and the finite-dimensional laws of
   the `X i` converge to those of a random path `Z` in `E`, then `X i → Z` in law on the paths in
@@ -49,6 +54,18 @@ theorem Continuous.measurableEmbedding_cadlagMap {E F : Type*} [PseudoEMetricSpa
     MeasurableEmbedding (Cadlag.map f) :=
   hf.cadlagMap.measurableEmbedding (hinj.cadlagMap hf)
 
+/-- Let `f : E → F` be continuous, with `F` second countable, and let the σ-algebra of `E` contain
+the open sets. If every value `X t` of a random càdlàg path `X` in `E` is measurable, then the
+random path `f ∘ X` is measurable for the Borel σ-algebra of the paths in `F`. The space `E` needs
+neither a distance nor a countability assumption. -/
+theorem Continuous.measurable_cadlagMap_comp {E F Ω : Type*} [TopologicalSpace E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] [PseudoEMetricSpace F] [SecondCountableTopology F]
+    {mΩ : MeasurableSpace Ω} {f : E → F} (hf : Continuous f) {X : Ω → Cadlag E}
+    (hX : ∀ t, Measurable fun ω ↦ X ω t) : Measurable fun ω ↦ Cadlag.map f (X ω) := by
+  borelize F
+  refine Cadlag.measurable_iff_eval.2 fun t ↦ ?_
+  simpa only [Cadlag.map_apply _ hf, comp_def] using hf.measurable.comp (hX t)
+
 /-- For continuous `f : E → F` and `g : F → G`, the image of a measure on the càdlàg paths in `E`
 under composition with `f` and then with `g` is its image under composition with `g ∘ f`. -/
 theorem Continuous.map_cadlagMap_map {E F G : Type*} [PseudoEMetricSpace E] [PseudoEMetricSpace F]
@@ -56,6 +73,18 @@ theorem Continuous.map_cadlagMap_map {E F G : Type*} [PseudoEMetricSpace E] [Pse
     (P : Measure (Cadlag E)) :
     (P.map (Cadlag.map f)).map (Cadlag.map g) = P.map (Cadlag.map (g ∘ f)) := by
   rw [Measure.map_map hg.cadlagMap.measurable hf.cadlagMap.measurable]
+  simp only [comp_def, Cadlag.map_map _ _ hf]
+
+/-- Let `f : E → F` and `g : F → G` be continuous, with `F` second countable, and let the σ-algebra
+of `E` contain the open sets. If every value `X t` of a random càdlàg path `X` in `E` is measurable,
+then the image of the law of `f ∘ X` under composition with `g` is the law of `(g ∘ f) ∘ X`. -/
+theorem Continuous.map_cadlagMap_map_comp {E F G Ω : Type*} [TopologicalSpace E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] [PseudoEMetricSpace F] [SecondCountableTopology F]
+    [PseudoEMetricSpace G] {mΩ : MeasurableSpace Ω} {f : E → F} {g : F → G} (hg : Continuous g)
+    (hf : Continuous f) {X : Ω → Cadlag E} (hX : ∀ t, Measurable fun ω ↦ X ω t) (μ : Measure Ω) :
+    (μ.map fun ω ↦ Cadlag.map f (X ω)).map (Cadlag.map g) =
+      μ.map fun ω ↦ Cadlag.map (g ∘ f) (X ω) := by
+  rw [Measure.map_map hg.cadlagMap.measurable (hf.measurable_cadlagMap_comp hX)]
   simp only [comp_def, Cadlag.map_map _ _ hf]
 
 /-- **Convergence in law from tightness in a larger state space** (Ethier–Kurtz, Chapter 3,

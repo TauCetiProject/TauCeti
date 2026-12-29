@@ -32,6 +32,20 @@ a cone.
 * `CategoryTheory.Over.addActionQuotient.map τ f h`: the morphism `[C/E] ⟶ [C'/E']` induced by an
   equivariant pair, with `CategoryTheory.Over.addActionQuotient.mapId` and
   `CategoryTheory.Over.addActionQuotient.mapComp`.
+* `CategoryTheory.Over.addActionQuotient.isEquivalence_map_app_of_isPullback`: `map τ f h` is an
+  equivalence if the square of `τ ⊗ₘ f` over `f ⊗ₘ f` is cartesian and the action morphism
+  `E' ⊗ C ⟶ C'`, `(g, x) ↦ g +ᵥ f x`, is flat, surjective and locally of finite presentation.
+  This is a sufficient form of the equivalence criterion of Behrend and Fantechi for presentations
+  of cone stacks, with the cartesian condition on the whole square and the action morphism assumed
+  fppf rather than only surjective
+  (`TauCeti.CategoryTheory.AddModObj.actionGroupoid.isEquivalence_map_hom_app_iff`). Surjectivity
+  alone does not suffice: for `E = E' = 0` over a field `k`, the closed immersion of `Spec k[t]`
+  into `Spec k[t, u]/(u², tu)` is surjective with cartesian square, but not an isomorphism.
+
+## References
+
+* K. Behrend and B. Fantechi, *The intrinsic normal cone*, Invent. Math. 128 (1997), §1,
+  Proposition 1.7.
 -/
 
 public noncomputable section
@@ -40,7 +54,7 @@ universe u
 
 open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory Opposite
   Bicategory Pseudofunctor
-open _root_.AlgebraicGeometry (Scheme)
+open _root_.AlgebraicGeometry (Scheme Flat Surjective LocallyOfFinitePresentation)
 open TauCeti.CategoryTheory TauCeti.CategoryTheory.AddModObj
 open scoped Pseudofunctor.StrongTrans MonObj AddMonObj
 
@@ -112,6 +126,26 @@ lemma mapComp_def {E'' C'' : Over S} [AddGrpObj E''] [AddModObj E'' C''] (τ : E
       eqToIso (congrArg (TauCeti.Stack.quotient.map _)
         (actionGroupoid.hom_comp τ f h τ' f' h')) ≪≫ TauCeti.Stack.quotient.mapComp _ _ _ :=
   (rfl)
+
+
+/-- **The equivalence criterion for presentations.** Let `(τ, f)` be an equivariant pair such that
+the square of `τ ⊗ₘ f : E ⊗ C ⟶ E' ⊗ C'` over `f ⊗ₘ f : C ⊗ C ⟶ C' ⊗ C'`, along
+`(e, x) ↦ (x, e +ᵥ x)`, is cartesian, and such that the action morphism `E' ⊗ C ⟶ C'`,
+`(g, x) ↦ g +ᵥ f x`, is flat, surjective and locally of finite presentation. Then the morphism
+`[C/E] ⟶ [C'/E']` induced by `(τ, f)` is an equivalence on every fibre. This is a sufficient form
+of Behrend and Fantechi, Proposition 1.7, with the cartesian condition on the whole square and the
+action morphism assumed fppf rather than only surjective. Surjectivity alone does not suffice: for
+`E = E' = 0` over a field `k`, the closed immersion of the cone `Spec k[t]` into the cone
+`Spec k[t, u]/(u², tu)` is a surjective monomorphism, so its square is cartesian, but it is not an
+isomorphism. -/
+theorem isEquivalence_map_app_of_isPullback (τ : E ⟶ E') [IsAddMonHom τ] (f : C ⟶ C')
+    (h : δ[E,C] ≫ f = (τ ⊗ₘ f) ≫ δ[E',C'])
+    (hf : IsPullback (τ ⊗ₘ f) (lift (snd E C) δ[E,C]) (lift (snd E' C') δ[E',C']) (f ⊗ₘ f))
+    [Flat (E' ◁ f ≫ δ[E',C']).left] [Surjective (E' ◁ f ≫ δ[E',C']).left]
+    [LocallyOfFinitePresentation (E' ◁ f ≫ δ[E',C']).left] (T : Over S) :
+    ((map τ f h).app (.mk (op T))).toFunctor.IsEquivalence :=
+  (actionGroupoid.isEquivalence_map_hom_app_iff _ τ f h).2
+    ⟨hf, Scheme.generate_singleton_mem_fppfTopology_over _⟩ T
 
 end addActionQuotient
 

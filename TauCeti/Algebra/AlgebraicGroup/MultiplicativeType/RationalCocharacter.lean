@@ -257,6 +257,15 @@ theorem cocharacterAverage_eq {σ : L ≃ₐ[k] L} {n : ℕ} (hn : n ≠ 0) {l :
   rw [cocharacterAut] at hl ⊢
   rw [cocharacterAverage, MulEquiv.intDualAverage_eq _ hn hl]
 
+/-- At a positive period of a cocharacter, vanishing of its rational average is equivalent to
+vanishing of its integral orbit sum, with repetitions if the period is nonminimal. -/
+theorem cocharacterAverage_eq_zero_iff_sum_eq_zero {σ : L ≃ₐ[k] L} {n : ℕ} (hn : n ≠ 0)
+    {l : CocharacterGroup k L H} (hl : IsPeriodicPt (cocharacterAut H σ) n l) :
+    cocharacterAverage σ l = 0 ↔
+      ∑ i ∈ Finset.range n, (cocharacterAut H σ)^[i] l = 0 := by
+  rw [cocharacterAut] at hl ⊢
+  rw [cocharacterAverage, MulEquiv.intDualAverage_eq_zero_iff_sum_eq_zero _ hn hl]
+
 /-- The average of a cocharacter `λ` is `0` if `λ` is not periodic under `σ`. -/
 theorem cocharacterAverage_of_notMem_periodicPts {σ : L ≃ₐ[k] L} {l : CocharacterGroup k L H}
     (hl : l ∉ periodicPts (cocharacterAut H σ)) : cocharacterAverage σ l = 0 := by
@@ -363,6 +372,16 @@ theorem mem_periodicPts_cocharacterAut (σ : L ≃ₐ[k] L)
     (l : CocharacterGroup k L H) : l ∈ periodicPts (cocharacterAut H σ) :=
   have ⟨n, hn, h⟩ := exists_isPeriodicPt_groupLike H σ
   ⟨n, Nat.pos_of_ne_zero hn, isPeriodicPt_cocharacterAut h l⟩
+
+/-- A cocharacter has zero average exactly when its class in the integral
+coinvariants of `σ` is torsion. -/
+theorem cocharacterAverage_eq_zero_iff_isOfFinAddOrder (σ : L ≃ₐ[k] L)
+    (l : CocharacterGroup k L H) :
+    cocharacterAverage σ l = 0 ↔
+      IsOfFinAddOrder (Coinvariants.mk (cocharacterAut H σ).zpowersRepresentation l) := by
+  have hp := mem_periodicPts_cocharacterAut (H := H) σ
+  rw [cocharacterAut] at hp ⊢
+  rw [cocharacterAverage, MulEquiv.intDualAverage_eq_zero_iff_isOfFinAddOrder _ hp]
 
 end Periodic
 

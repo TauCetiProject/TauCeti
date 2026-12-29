@@ -16,8 +16,8 @@ In a ring of characteristic zero the integers embed injectively, so the image of
 is nonzero. Consequently an `n`-th root (`n ≠ 0`) of a nonzero integer is itself nonzero; for
 example, a square root of a nonzero integer in a number field. In a domain of characteristic zero,
 a nonzero element `x` is not an integer multiple of `2 x`, since `2 k - 1` is never zero; for
-example, `π ∉ 2π ℤ`. In a field of characteristic zero, a half-odd number `m + 1/2` is not an
-integer, since `2 m + 1` is odd. Even with zero divisors, integer multiples of each nonzero
+example, `π ∉ 2π ℤ`. In a division ring of characteristic zero, a half-odd number `m + 1/2` is
+not an integer, since `2 m + 1` is odd. Even with zero divisors, integer multiples of each nonzero
 element are infinite in number if the additive group is torsion-free.
 
 ## Main results
@@ -54,11 +54,12 @@ theorem self_ne_two_mul_self_mul_intCast {R : Type*} [CommRing R] [IsDomain R] [
   have h₂ : (2 * k - 1 : ℤ) = 0 := by exact_mod_cast (mul_eq_zero.1 h₁).resolve_left hx
   omega
 
-/-- In a field of characteristic zero, the half-odd number `m + 1/2` is not an integer. -/
-theorem intCast_add_one_half_ne_intCast {K : Type*} [Field K] [CharZero K] (m k : ℤ) :
+/-- In a division ring of characteristic zero, the half-odd number `m + 1/2` is not an
+integer. -/
+theorem intCast_add_one_half_ne_intCast {K : Type*} [DivisionRing K] [CharZero K] (m k : ℤ) :
     (m : K) + 1 / 2 ≠ k := fun h ↦ by
-  have h' : (2 * m + 1 : ℤ) = 2 * k := by exact_mod_cast (by linear_combination 2 * h :
-    2 * (m : K) + 1 = 2 * k)
+  have h₂ : (m : K) * 2 + 1 = k * 2 := by rw [← h, add_mul, div_mul_cancel₀ _ two_ne_zero]
+  have h' : (m * 2 + 1 : ℤ) = k * 2 := by exact_mod_cast h₂
   omega
 
 end TauCeti

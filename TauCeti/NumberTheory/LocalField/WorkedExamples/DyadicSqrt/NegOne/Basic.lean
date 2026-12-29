@@ -11,6 +11,8 @@ public import TauCeti.NumberTheory.LocalField.Padic
 public import TauCeti.NumberTheory.LocalField.QuadraticForm.Cup.PadicTwo
 public import TauCeti.FieldTheory.GaloisCohomology.MuTwo.Transfer
 public import TauCeti.FieldTheory.QuadraticForm.StiefelWhitney.Evens.Kummer.Value
+-- Proof-only: `ω` is not in the range of the base ring.
+import TauCeti.Algebra.QuadraticAlgebra.Basic
 
 /-!
 # The dyadic field `ℚ_2(i)` and a nonzero Evens norm
@@ -115,10 +117,7 @@ theorem galoisEvens_oneAddTwoI (σ : DyadicSqrtNegOne →ₐ[ℚ_[2]] SeparableC
         (kummerClass (Units.mk0 (5 : ℚ_[2]) (by norm_num))) := by
   have h := galoisEvens2_kummerClass_one_add σ
     (QuadraticAlgebra.finrank_eq_two (-1 : ℚ_[2]) 0) (-1) (x := i)
-    (by
-      rintro ⟨c, hc⟩
-      have him := congrArg QuadraticAlgebra.im hc
-      simp at him)
+    (QuadraticAlgebra.omega_notMem_range_algebraMap _ _)
     (by simp [QuadraticAlgebra.omega_pow_two_eq_add]) (2 : ℚ_[2]) (by norm_num)
     oneAddTwoI (by simp [map_ofNat])
   have h2 : unitOfInvertible (2 : ℚ_[2]) = Units.mk0 2 two_ne_zero := by
