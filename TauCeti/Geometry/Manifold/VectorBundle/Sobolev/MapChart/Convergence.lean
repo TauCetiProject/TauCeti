@@ -74,34 +74,6 @@ private theorem exists_forall_mem_ball_contDiffAt {Θ : F → G} {a : F} (hΘ : 
     ((hΘ.eventually (by simp)).and (hC.and (hΘ.continuousAt.eventually (closedBall_mem_nhds _ hr))))
   exact ⟨σ, hσ, _, hball⟩
 
-omit [FiniteDimensional ℝ F] in
-/-- The weak derivative of the composite of a `C¹` map `Θ` with bounded derivative and the graph of
-a function `s` with weak derivative `N` in `L^p` is bounded in `L^p` in terms of `N`. -/
-private theorem exists_hasWeakFDerivOn_eLpNorm_le {Ω : Opens ℂ} {W : Set (ℂ × F)} (hW : IsOpen W)
-    {Θ : ℂ × F → G} {C : ℝ≥0} (hΘ : ∀ q ∈ W, ContDiffAt ℝ 1 Θ q ∧ ‖fderiv ℝ Θ q‖ ≤ C) {s : ℂ → F}
-    (hs : ContinuousOn s Ω) (hsW : ∀ z ∈ Ω, (z, s z) ∈ W) {N : ℂ → ℂ →L[ℝ] F}
-    (hw : HasWeakFDerivOn volume Ω s N) :
-    ∃ D : ℂ → ℂ →L[ℝ] G, HasWeakFDerivOn volume Ω (fun z ↦ Θ (z, s z)) D ∧
-      eLpNorm D p (volume.restrict Ω) ≤
-        C * (eLpNorm (fun _ : ℂ ↦ (1 : ℝ)) p (volume.restrict Ω) +
-          eLpNorm N p (volume.restrict Ω)) := by
-  have hΘw := hw.contDiffOn_comp_graph hs hW (fun q hq ↦ (hΘ q hq).1.contDiffWithinAt) hsW
-  refine ⟨_, hΘw, ?_⟩
-  refine (eLpNorm_le_nnreal_smul_eLpNorm_of_ae_le_mul (g := fun z ↦ (1 : ℝ) + ‖N z‖) (c := C)
-    (hΘw.locallyIntegrableOn_deriv.aestronglyMeasurable)
-    ((ae_restrict_mem Ω.isOpen.measurableSet).mono fun z hz ↦ ?_) p).trans ?_
-  · rw [← NNReal.coe_le_coe, NNReal.coe_mul, coe_nnNorm, coe_nnNorm]
-    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
-    gcongr
-    · exact (hΘ _ (hsW z hz)).2
-    · rw [Real.norm_of_nonneg (by positivity), ContinuousLinearMap.opNorm_prod]
-      refine (Prod.norm_mk _ _).le.trans (max_le ?_ (by linarith [norm_nonneg (N z)]))
-      exact ContinuousLinearMap.norm_id_le.trans (by linarith [norm_nonneg (N z)])
-  · rw [ENNReal.smul_def, smul_eq_mul]
-    refine mul_le_mul_right ((eLpNorm_add_le Fact.out).trans ?_) _
-    exact add_le_add le_rfl
-      (eLpNorm_norm _ hw.locallyIntegrableOn_deriv.aestronglyMeasurable).le
-
 omit [ContMDiffVectorBundle 1 F V 𝓘(ℝ, ℂ)] in
 /-- Let `Θ` be a map which is `C¹` at `(z₀, 0)`. On a ball about `z₀`, and for all small `ξ` in
 `W^{1,p}`, the composites `z ↦ Θ (z, ξ z)` are close to `Θ (z₀, 0)`, differ from `z ↦ Θ (z, 0)` by
@@ -156,28 +128,15 @@ theorem exists_eventually_dist_comp_coord_le_and_eLpNorm_weakFDeriv_le
   · have hw : HasWeakFDerivOn volume (⟨ball z₀ ρ, isOpen_ball⟩ : Opens ℂ) s (N ξ) :=
       ((A.sectionChartData.hasWeakFDerivOn_chartValueL volume p i ξ).congr_ae
         (chartValueL_ae_eq_coord_toSection h ξ i)).mono hρi'
-    obtain ⟨D, hD, hDB⟩ := exists_hasWeakFDerivOn_eLpNorm_le (p := p) isOpen_ball
-      (fun q hq ↦ ⟨(hball q hq).1, (hball q hq).2.1⟩)
-      ((A.continuousOn_coord (continuous_toSection h ξ) i).mono hρi') hsW hw
+    obtain ⟨D, hD, hDB⟩ := hw.exists_hasWeakFDerivOn_comp_graph_eLpNorm_le (p := p)
+      ((A.continuousOn_coord (continuous_toSection h ξ) i).mono hρi') isOpen_ball
+      (fun q hq ↦ (hball q hq).1.contDiffWithinAt) (fun q hq ↦ (hball q hq).2.1) hsW
     refine ⟨D, hD, hDB.trans ?_⟩
     rw [ENNReal.coe_toNNReal hB]
     refine mul_le_mul_right (add_le_add le_rfl ?_) _
     refine (eLpNorm_mono_measure _ (Measure.restrict_mono_set _ hρi')).trans ?_
     refine (Lp.eNorm_def (N ξ)).symm.le.trans (eNorm_le_coe.2 (NNReal.coe_le_coe.1 ?_))
     exact (N.le_opNorm _).trans (mul_le_of_le_one_right (norm_nonneg _) hξ1.le)
-
-omit [ContMDiffVectorBundle 1 F V 𝓘(ℝ, ℂ)] in
-/-- In the bundle chart `i`, the coordinates of the continuous representative of `ξ` tend to `0` as
-`ξ` tends to `0` in `W^{1,p}` and the point tends to `z₀`. -/
-theorem tendsto_coord_toSection (h : HasContinuousRepresentatives A volume p 1)
-    {i : Fin A.n} {z₀ : ℂ} (hz₀ : z₀ ∈ A.image i) :
-    Tendsto (fun q : SobolevSection A volume p 1 × ℂ ↦ A.coord i (toSection q.1) q.2)
-      (𝓝 0 ×ˢ 𝓝 z₀) (𝓝 0) := by
-  obtain ⟨K, hK, hKi, hKc⟩ := local_compact_nhds ((A.image i).isOpen.mem_nhds hz₀)
-  obtain ⟨M, hM⟩ := exists_norm_coord_toSection_le h i hKc hKi
-  refine squeeze_zero_norm' ((tendsto_snd.eventually hK).mono fun q hq ↦ hM q.1 q.2 hq) ?_
-  simpa using ((tendsto_norm_zero (E := SobolevSection A volume p 1)).comp tendsto_fst).const_mul
-    (M : ℝ)
 
 end Graph
 

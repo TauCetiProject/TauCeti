@@ -198,8 +198,7 @@ theorem exists_tendsto_isPseudoholomorphic_freezeSmooth (hχ : 0 < eulerChar S)
         fun z ↦ (extChartAt 𝓘(ℝ, W) τ₀ τ,
           (extChartAt I (v x) ∘ (fun x ↦ (f x).2) ∘ (extChartAt 𝓘(ℝ, ℂ) c).symm) z) :=
       funext fun z ↦ by
-        rw [comp_apply, comp_apply, extChartAt_prod]
-        exact congrArg (fun a ↦ (extChartAt 𝓘(ℝ, W) τ₀ a, extChartAt I (v x) (f _).2)) (hf _)
+        simp only [comp_apply, extChartAt_prod, PartialEquiv.prod_coe, hf]
     rw [hf', TauCeti.fderiv_const_prodMk, ← ContinuousLinearMap.comp_assoc,
       ContinuousLinearMap.snd_comp_inr, ContinuousLinearMap.id_comp]
   have hlim := ((ContinuousLinearMap.compL ℝ ℂ (W × E) E

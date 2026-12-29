@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.BundleMap
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Naturality
 import Mathlib.Algebra.FiveLemma
 import TauCeti.Algebra.Module.SnakeLemma
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Exact
 
 /-!
@@ -74,30 +72,6 @@ local instance instVectorBundleRealPullbackFibration (f : C^∞⟮𝓘(ℝ, ℂ)
     VectorBundle ℝ G (J.pullbackComplexStructure f).Fiber :=
   VectorBundle.restrictScalars ℝ ℂ G _
 
-/-- **The differential of a target map intertwines the linearized operators on smooth sections.**
-For a pseudoholomorphic map `g : (N, J) → (N', J')` and a pseudoholomorphic curve `f`,
-`dg ∘ D_f = D_(g ∘ f) ∘ dg` as maps from the smooth sections of `f^*(TN, J)` to the smooth
-`(0,1)`-forms with values in `(g ∘ f)^*(TN', J')`. -/
-theorem smoothZeroOneSectionsMap_comp_linearizedCauchyRiemannSmoothL
-    (hg : IsPseudoholomorphic J J' g) (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f) :
-    smoothZeroOneSectionsMap (targetDifferentialSection G G' g f fun _ ↦ hg.isPseudoholomorphicAt _)
-        (targetDifferentialSection_I_smul G G' _) ∘ₗ linearizedCauchyRiemannSmoothL G hf =
-      linearizedCauchyRiemannSmoothL G' (hg.contMDiffMap_comp hf) ∘ₗ
-        (targetDifferentialSection G G' g f
-          fun _ ↦ hg.isPseudoholomorphicAt _).clmApplyLinearMap.restrictScalars ℝ := by
-  ext ξ x v
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, smoothZeroOneSectionsMap_apply,
-    linearizedCauchyRiemannSmoothL_apply, linearizedCauchyRiemannSmoothL_apply,
-    LinearMap.restrictScalars_apply]
-  have h : ⇑((targetDifferentialSection G G' g f
-      fun _ ↦ hg.isPseudoholomorphicAt _).clmApplyLinearMap ξ) = fun y ↦
-        targetDifferentialSection G G' g f (fun _ ↦ hg.isPseudoholomorphicAt _) y (ξ y) :=
-    funext fun y ↦ by rw [ContMDiffSection.clmApplyLinearMap_apply, ContMDiffSection.clmApply_apply]
-  rw [h]
-  exact (linearizedCauchyRiemannOperator_targetDifferentialSection G G' _
-    (.of_forall hg.isPseudoholomorphicAt) (hf.isPseudoholomorphicAt x)
-    ((ξ.contMDiff x).mdifferentiableAt (by simp)) v).symm
-
 section Exact
 
 variable {E₀ H₀ N₀ : Type*} [NormedAddCommGroup E₀] [NormedSpace ℝ E₀] [FiniteDimensional ℝ E₀]
@@ -107,32 +81,6 @@ variable {E₀ H₀ N₀ : Type*} [NormedAddCommGroup E₀] [NormedSpace ℝ E�
   [Fact (finrank ℝ E₀ = 2 * finrank ℂ G₀)]
   {J₀ : SmoothAlmostComplexStructure I₀ N₀}
   {ι : C^∞⟮I₀, N₀; I, N⟯} {f : C^∞⟮𝓘(ℝ, ℂ), S; I₀, N₀⟯}
-
-omit [IsManifold 𝓘(ℂ) ∞ S] [I.Boundaryless] [I'.Boundaryless] in
-private theorem targetDifferentialSection_hasLeftInverse
-    {f : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯} (hg : ∀ x, IsPseudoholomorphicAt J J' g (f x)) {x : S}
-    (h : Injective (mfderiv I I' g (f x))) :
-    (targetDifferentialSection G G' g f hg x).HasLeftInverse := by
-  have := VectorBundle.finiteDimensional ℝ G' (J'.pullbackComplexStructure (g.comp f)).Fiber x
-  have := FiberBundle.t2Space G' (J'.pullbackComplexStructure (g.comp f)).Fiber x
-  have := FiberBundle.t2Space G (J.pullbackComplexStructure f).Fiber x
-  exact .of_injective_of_finiteDimensional (targetDifferentialSection_injective G G' hg h)
-
-omit [I.Boundaryless] [I'.Boundaryless] in
-private theorem clmApplyLinearMap_targetDifferentialSection_surjective
-    [T2Space S] [SigmaCompactSpace S]
-    {f : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯} (hg : ∀ x, IsPseudoholomorphicAt J J' g (f x))
-    (h : ∀ x, Surjective (mfderiv I I' g (f x))) :
-    Surjective (targetDifferentialSection G G' g f hg).clmApplyLinearMap := by
-  have (x : S) :=
-    VectorBundle.finiteDimensional ℝ G' (J'.pullbackComplexStructure (g.comp f)).Fiber x
-  have (x : S) := FiberBundle.t2Space G' (J'.pullbackComplexStructure (g.comp f)).Fiber x
-  obtain ⟨s, hs, hψs⟩ :=
-    (targetDifferentialSection G G' g f hg).contMDiff.exists_contMDiff_clm_bundle_rightInverse
-      fun x ↦ ContinuousLinearMap.HasRightInverse.of_surjective_of_finiteDimensional
-        (targetDifferentialSection_surjective G G' hg (h x))
-  exact ContMDiffSection.clmApplyLinearMap_surjective _ ⟨s, hs⟩ fun x v ↦
-    DFunLike.congr_fun (hψs x) v
 
 variable [T2Space S] [SigmaCompactSpace S]
   (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J₀ f)
