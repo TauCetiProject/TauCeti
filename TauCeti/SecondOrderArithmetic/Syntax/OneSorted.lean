@@ -418,14 +418,10 @@ noncomputable def presentation :
 /-- The canonical presentation satisfies all the sort axioms. -/
 theorem model_sortTheory :
     (N ⊕ CodedSet M) ⊨ L.sortTheory := by
-  have hN := M.nonempty_carrier
+  have := M.nonempty_carrier
   rw [model_sortTheory_iff]
-  refine ⟨?_, ⟨.inl (Classical.choice hN), ?_⟩, ⟨.inr (Classical.arbitrary _), ?_⟩, ?_, ?_⟩
-  · rintro (x | X) <;>
-      simp [IsOneSortedNum, IsOneSortedSet, (M.presentation L).isNum_iff,
-        (M.presentation L).isSet_iff, Set.mem_range]
-  · exact ⟨_, rfl⟩
-  · exact ⟨_, rfl⟩
+  refine ⟨Set.ext_iff.mp Set.compl_range_inr.symm, Set.range_nonempty Sum.inl,
+    Set.range_nonempty Sum.inr, ?_, ?_⟩
   · rintro _ _ ⟨X, rfl⟩ ⟨Y, rfl⟩ h
     exact congrArg Sum.inr (CodedSet.ext fun x => h (.inl x) ⟨x, rfl⟩)
   · exact fun _ _ _ => ⟨_, rfl⟩
@@ -451,12 +447,9 @@ def oneSortedNumbers : @Substructure L A (L.toOneSorted.reduct A) :=
 def oneSortedModel : Model (L.oneSortedNumbers A) where
   sets := Set.range fun X : {X : A // L.IsOneSortedSet X} =>
     {x : L.oneSortedNumbers A | L.OneSortedMem x.val X.val}
-  nonempty_carrier := by
-    obtain ⟨x, hx⟩ := (L.model_sortTheory_iff.mp h).2.1
-    exact ⟨⟨x, hx⟩⟩
-  nonempty_sets := by
-    obtain ⟨X, hX⟩ := (L.model_sortTheory_iff.mp h).2.2.1
-    exact ⟨_, ⟨X, hX⟩, rfl⟩
+  nonempty_carrier := nonempty_subtype.mpr (L.model_sortTheory_iff.mp h).2.1
+  nonempty_sets := Set.range_nonempty_iff_nonempty.mpr
+    (nonempty_subtype.mpr (L.model_sortTheory_iff.mp h).2.2.1)
 
 /-- The internal sets of the extracted model are exactly those cut out by set elements. -/
 theorem mem_oneSortedModel_sets_iff (S : Set (L.oneSortedNumbers A)) :
@@ -549,12 +542,13 @@ theorem model_toFirstOrder_iff (P : Presentation L M A) :
   simp only [FirstOrder.Language.Theory.model_iff, Set.forall_mem_image, P.realize_sentence]
 
 /-- The canonical presentation is a model of the translation exactly when `M` models `T`. -/
-@[simp] theorem sum_model_toFirstOrder_iff :
+@[simp↓] theorem sum_model_toFirstOrder_iff :
     (N ⊕ CodedSet M) ⊨ T.toFirstOrder ↔ M ⊨ T := by
   rw [model_toFirstOrder_iff (M.presentation L), and_iff_right (M.model_sortTheory L)]
 
 /-- A model of the translated theory yields an extensional model on its number sort. -/
-theorem model_of_model_toFirstOrder (h : A ⊨ T.toFirstOrder) :
+theorem _root_.FirstOrder.Language.Theory.Model.model_of_model_toFirstOrder
+    (h : A ⊨ T.toFirstOrder) :
     letI : A ⊨ L.sortTheory := h.mono sortTheory_subset_toFirstOrder
     L.oneSortedModel A ⊨ T := by
   let : A ⊨ L.sortTheory := h.mono sortTheory_subset_toFirstOrder
@@ -567,14 +561,14 @@ theorem Model.isSatisfiable_toFirstOrder (h : M ⊨ T) :
   exact FirstOrder.Language.Theory.Model.isSatisfiable (N ⊕ CodedSet M)
 
 /-- Satisfiability is preserved and reflected by the one-sorted translation. -/
-@[simp] theorem isSatisfiable_toFirstOrder_iff :
+@[simp↓] theorem isSatisfiable_toFirstOrder_iff :
     T.toFirstOrder.IsSatisfiable ↔ T.IsSatisfiable := by
   constructor
   · rintro ⟨A⟩
     have h := A.is_model
     let : A ⊨ L.sortTheory := h.mono sortTheory_subset_toFirstOrder
     exact isSatisfiable_def.mpr
-      ⟨L.oneSortedNumbers A, inferInstance, L.oneSortedModel A, model_of_model_toFirstOrder h⟩
+      ⟨L.oneSortedNumbers A, inferInstance, L.oneSortedModel A, h.model_of_model_toFirstOrder⟩
   · rw [isSatisfiable_def]
     rintro ⟨N, _, M, h⟩
     exact h.isSatisfiable_toFirstOrder
