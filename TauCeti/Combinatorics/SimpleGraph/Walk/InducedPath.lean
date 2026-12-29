@@ -355,6 +355,50 @@ theorem IsInducedPath.isHole_concat_concat_concat {p : G.Walk u v} (hp : p.IsInd
   obtain ⟨hm, hzu, hzw⟩ := mem_interior.mp hz
   exact hzu (hnx z (by simpa [hzw] using hm) ha)
 
+/-- For an induced three-edge path, an induced antipath between its internal vertices
+closes through the two ends to form a hole of length `r.length + 3` in the complement,
+provided both ends are adjacent to every interior vertex of the antipath. -/
+theorem IsInducedPath.exists_isHole_compl_of_length_eq_three {p : G.Walk u v}
+    (hp : p.IsInducedPath) (hl : p.length = 3)
+    {r : Gᶜ.Walk p.snd p.penultimate} (hr : r.IsInducedPath)
+    (hu : ∀ w ∈ r.interior, G.Adj u w) (hv : ∀ w ∈ r.interior, G.Adj v w) :
+    ∃ (htu : Gᶜ.Adj p.penultimate u) (huv : Gᶜ.Adj u v) (hvs : Gᶜ.Adj v p.snd),
+      (((r.concat htu).concat huv).concat hvs).IsHole := by
+  have hnil : ¬p.Nil := not_nil_iff_lt_length.mpr (by omega)
+  have hus := p.adj_snd hnil
+  have htv := p.adj_penultimate hnil
+  have huv : Gᶜ.Adj v u := Adj.symm ((G.compl_adj _ _).mpr ⟨hp.isPath.nil_iff_eq.not.mp hnil,
+    fun h ↦ by have := hp.adj_iff_length_eq_one.mp h; omega⟩)
+  have hst : G.Adj p.snd p.penultimate := by
+    simpa only [snd, penultimate, hl] using p.adj_getVert_succ (i := 1) (by omega)
+  have hsv : Gᶜ.Adj p.snd v := by
+    have hn := (hp.adj_getVert_iff_succ (i := 1) (by omega) le_rfl).not.mpr (by omega)
+    exact (G.compl_adj _ _).mpr
+      ⟨G.ne_of_adj_of_not_adj hus.symm ((G.compl_adj _ _).mp huv).2, by simpa [snd] using hn⟩
+  have hut : Gᶜ.Adj u p.penultimate := by
+    have hn := (hp.adj_getVert_iff_succ (i := 0) (j := p.length - 1)
+      (by omega) (by omega)).not.mpr (by omega)
+    exact (G.compl_adj _ _).mpr
+      ⟨(G.ne_of_adj_of_not_adj htv ((G.compl_adj _ _).mp huv.symm).2).symm,
+        by simpa [penultimate] using hn⟩
+  have hrpos := not_nil_iff_lt_length.mp (hr.isPath.nil_iff_eq.not.mpr hst.ne)
+  have outside {a b z : V} {q : Gᶜ.Walk a b}
+      (hz : ∀ w ∈ q.interior, G.Adj z w) (ha : Gᶜ.Adj z a) (hb : G.Adj z b) :
+      z ∉ q.support ∧ ∀ w ∈ q.support, Gᶜ.Adj w z → w = a := by
+    refine ⟨fun h ↦ ?_, fun w hw hadj ↦ ?_⟩
+    · rcases mem_support_iff_eq_or_mem_interior.mp h with h | h | h
+      · exact ha.ne h
+      · exact hb.ne h
+      · exact (hz z h).ne rfl
+    · rcases mem_support_iff_eq_or_mem_interior.mp hw with h | rfl | h
+      · exact h
+      · exact (((G.compl_adj _ _).mp hadj.symm).2 hb).elim
+      · exact (((G.compl_adj _ _).mp hadj.symm).2 (hz w h)).elim
+  obtain ⟨hnv, hsv'⟩ := outside (q := r) hv hsv.symm htv.symm
+  obtain ⟨hnu, hut'⟩ := outside (q := r.reverse) (by simpa using hu) hut hus
+  exact ⟨hut.symm, huv.symm, hsv.symm, hr.isHole_concat_concat_concat hrpos
+    hut.symm huv.symm hsv.symm (by simpa using hnu) hnv (by simpa using hut') hsv'⟩
+
 end Walk
 
 /-- Every nonempty finite vertex set contains a longest induced path. -/

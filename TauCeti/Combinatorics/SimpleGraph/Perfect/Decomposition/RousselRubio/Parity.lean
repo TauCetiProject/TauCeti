@@ -145,48 +145,13 @@ private theorem adj_of_even_antipath (hG : G.IsBerge) (hq : q.IsInducedPath)
   exact Nat.not_odd_iff_even.mpr he (by
     simpa [Nat.even_add_one, Nat.odd_add_one] using hG.compl.even_length_of_isHole hc)
 
--- The two ends of the three-edge path miss opposite ends of the antipath.
 private theorem odd_of_three (hG : G.IsBerge) (hp : p.IsInducedPath) (hl : p.length = 3)
     (hu : ∀ w ∈ X, G.Adj u w) (hv : ∀ w ∈ X, G.Adj v w)
     {r : Gᶜ.Walk p.snd p.penultimate} (hr : r.IsInducedPath) (hs : r.interior ⊆ X) :
     Odd r.length := by
-  have hnil : ¬p.Nil := not_nil_iff_lt_length.mpr (by omega)
-  have hus := p.adj_snd hnil
-  have htv := p.adj_penultimate hnil
-  have huv : Gᶜ.Adj v u := Adj.symm ((G.compl_adj _ _).mpr ⟨hp.isPath.nil_iff_eq.not.mp hnil,
-    fun h ↦ by have := hp.adj_iff_length_eq_one.mp h; omega⟩)
-  have hst : G.Adj p.snd p.penultimate := by
-    simpa only [snd, penultimate, hl] using p.adj_getVert_succ (i := 1) (by omega)
-  have hsv : Gᶜ.Adj p.snd v := by
-    have hn := (hp.adj_getVert_iff_succ (i := 1) (by omega) le_rfl).not.mpr (by omega)
-    exact (G.compl_adj _ _).mpr
-      ⟨G.ne_of_adj_of_not_adj hus.symm ((G.compl_adj _ _).mp huv).2, by simpa [snd] using hn⟩
-  have hut : Gᶜ.Adj u p.penultimate := by
-    have hn := (hp.adj_getVert_iff_succ (i := 0) (j := p.length - 1)
-      (by omega) (by omega)).not.mpr (by omega)
-    exact (G.compl_adj _ _).mpr
-      ⟨(G.ne_of_adj_of_not_adj htv ((G.compl_adj _ _).mp huv.symm).2).symm,
-        by simpa [penultimate] using hn⟩
-  have hlr : 2 ≤ r.length := by
-    have h0 : r.length ≠ 0 := fun h ↦ hst.ne (r.eq_of_length_eq_zero h)
-    have h1 : r.length ≠ 1 := fun h ↦ ((G.compl_adj _ _).mp (adj_of_length_eq_one h)).2 hst
-    omega
-  have misses {a b z : V} {q : Gᶜ.Walk a b} (hi : q.interior ⊆ X)
-      (hz : ∀ w ∈ X, G.Adj z w) (ha : Gᶜ.Adj z a) (hb : G.Adj z b) :
-      Misses G {w | w ∈ q.support} a z := by
-    refine ⟨fun h ↦ ?_, ((G.compl_adj _ _).mp ha).2, fun w hw hn ↦ ?_⟩
-    · rcases mem_support_iff_eq_or_mem_interior.mp h with h | h | h
-      · exact ha.ne h
-      · exact hb.ne h
-      · exact (hz z (hi h)).ne rfl
-    · rcases mem_support_iff_eq_or_mem_interior.mp hw with h | rfl | h
-      · exact (hn h).elim
-      · exact hb
-      · exact hz w (hi h)
-  by_contra! he
-  exact ((G.compl_adj _ _).mp huv).2 (hG.adj_of_even_antipath hr hlr
-    (fun _ h ↦ h) he (misses hs hv hsv.symm htv.symm)
-    (by simpa using misses (q := r.reverse) (by simpa) hu hut hus))
+  obtain ⟨_, _, _, hc⟩ := hp.exists_isHole_compl_of_length_eq_three hl hr
+    (fun w hw ↦ hu w (hs hw)) (fun w hw ↦ hv w (hs hw))
+  simpa [Nat.even_add_one, Nat.odd_add_one] using hG.compl.even_length_of_isHole hc
 
 private theorem exists_edge_missing (hp : p.IsPath)
     (hdis : ∀ w ∈ p.support, w ∉ X)
