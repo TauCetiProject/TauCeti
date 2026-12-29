@@ -8,14 +8,16 @@ module
 public import Mathlib.Combinatorics.Matroid.Rank.ENat
 
 /-!
-# Natural-number truncations of the rank function
+# The rank function and its natural-number truncation
 
 This file bounds the natural number `(M.eRk X).toNat`, which serves as the rank of `X` in
 rank-generating invariants of finite matroids such as the Tutte polynomial, and characterises the
-independent and the spanning sets through it. It also describes the loopless matroids of rank zero.
+independent and the spanning sets through it. It also records that a matroid of nonzero rank has a
+nonempty ground set, and describes the loopless matroids of rank zero.
 
 ## Main declarations
 
+* `Matroid.ground_nonempty_of_eRank_ne_zero`: a matroid of nonzero rank has a nonempty ground set.
 * `Matroid.toNat_eRk_le_card`: the rank of a finite set is at most its cardinality.
 * `Matroid.toNat_eRk_mono`: in a matroid of finite rank, the rank read as a natural number is
   monotone.
@@ -38,6 +40,10 @@ public section
 namespace Matroid
 
 variable {α : Type*} (M : Matroid α)
+
+/-- A matroid of nonzero rank has a nonempty ground set. -/
+lemma ground_nonempty_of_eRank_ne_zero (h : M.eRank ≠ 0) : M.E.Nonempty :=
+  Set.ne_empty_iff_nonempty.1 fun hE ↦ h (by simp [ground_eq_empty_iff.1 hE])
 
 /-- The rank of a finite set is at most its cardinality. -/
 lemma toNat_eRk_le_card (A : Finset α) : (M.eRk A).toNat ≤ A.card := by
