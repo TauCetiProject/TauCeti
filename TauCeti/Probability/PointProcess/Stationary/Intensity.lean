@@ -162,14 +162,24 @@ theorem lawIntensity_def (P : Measure (PointMeasure (EuclideanSpace ℝ (Fin d))
     lawIntensity P = ∫⁻ γ, (γ : Measure (EuclideanSpace ℝ (Fin d))) (unitCube d) ∂P :=
   (rfl)
 
+/-- The intensity of the law of a point process is its intensity density on the unit cube. -/
+theorem lawIntensity_map {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {N : Ω → PointMeasure (EuclideanSpace ℝ (Fin d))} (hN : AEMeasurable N P) :
+    lawIntensity (P.map N) = Probability.intensityDensity P
+      (fun ω ↦ (N ω : LocallyFiniteMeasure (EuclideanSpace ℝ (Fin d)))) (unitCube d) := by
+  have h : AEMeasurable (fun ω ↦ (N ω : Measure (EuclideanSpace ℝ (Fin d)))) P :=
+    PointMeasure.measurable_toMeasure.comp_aemeasurable hN
+  rw [lawIntensity_def, Probability.intensityDensity_toLocallyFinite,
+    Measure.intensity_apply h (measurableSet_unitCube d)]
+  exact lintegral_map' ((Measure.measurable_coe (measurableSet_unitCube d)).comp
+    PointMeasure.measurable_toMeasure).aemeasurable hN
+
 /-- The intensity of a law is the intensity density on the unit cube of the identity process
 under the law. -/
 theorem lawIntensity_eq_intensityDensity (P : Measure (PointMeasure (EuclideanSpace ℝ (Fin d)))) :
     lawIntensity P = Probability.intensityDensity P
       (fun γ ↦ (γ : LocallyFiniteMeasure (EuclideanSpace ℝ (Fin d)))) (unitCube d) := by
-  rw [Probability.intensityDensity_toLocallyFinite,
-    Measure.intensity_apply PointMeasure.measurable_toMeasure.aemeasurable
-      (measurableSet_unitCube d), lawIntensity_def]
+  simpa only [Measure.map_id, id_eq] using lawIntensity_map (P := P) aemeasurable_id
 
 /-- The law concentrated at one point measure `γ` has intensity `γ([0, 1)^d)`. -/
 @[simp]

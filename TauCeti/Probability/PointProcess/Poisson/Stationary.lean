@@ -94,10 +94,8 @@ variable {d : ℕ}
 /-- The law of a Poisson process with intensity measure `Λ` has intensity `Λ([0, 1)^d)`. -/
 theorem IsPoissonPointProcess.lawIntensity_map (h : IsPoissonPointProcess P N Λ) :
     lawIntensity (P.map N) = Λ (unitCube d) := by
-  rw [lawIntensity_def]
-  exact (lintegral_map ((Measure.measurable_coe (measurableSet_unitCube d)).comp
-    PointMeasure.measurable_toMeasure) h.measurable).trans
-    (IsPoissonRandomMeasure.lintegral_apply h (measurableSet_unitCube d))
+  rw [TauCeti.lawIntensity_map h.measurable.aemeasurable, intensityDensity_toLocallyFinite,
+    IsPoissonRandomMeasure.intensity_eq h]
 
 /-- The law of a stationary Poisson process with intensity measure `c • volume` on `ℝ^d` has
 intensity `c`. -/
