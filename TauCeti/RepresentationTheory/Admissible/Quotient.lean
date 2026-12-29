@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Admissible
+public import TauCeti.RepresentationTheory.GFinite
 public import Mathlib.RepresentationTheory.Semisimple
+import TauCeti.RepresentationTheory.Subrepresentation.Comap
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 /-!
@@ -16,7 +18,9 @@ Let `ρ` be a representation of a monoid `G` over a field with finite multiplici
 (`Representation.HasFiniteMultiplicities`): `Hom_G(σ, ρ)` is finite-dimensional for every
 irreducible `σ`. This file shows that `Hom_G(σ, ρ)` is then finite-dimensional for every
 finite-dimensional `σ`, irreducible or not, by induction on `dim σ` along an irreducible
-subrepresentation of `σ`. It also shows that quotients of `ρ` have finite multiplicities when `ρ`
+subrepresentation of `σ`. Consequently, if `σ'` is a second action commuting with `ρ`, then a
+`G`-finite vector whose `σ'`-orbit stays in a subrepresentation of `ρ` with finite multiplicities is
+finite for `σ'`. The file also shows that quotients of `ρ` have finite multiplicities when `ρ`
 is semisimple, a quotient of a semisimple representation being isomorphic to a subrepresentation.
 
 Semisimplicity is what the quotient statement needs: maps from an irreducible `σ` to a quotient of
@@ -29,6 +33,8 @@ semisimple, since `K` is compact
 * `Representation.HasFiniteMultiplicities.finiteDimensional_of_finiteDimensional`: into a
   representation with finite multiplicities, the intertwining maps from a finite-dimensional
   representation form a finite-dimensional space.
+* `Representation.HasFiniteMultiplicities.isGFinite_of_commute`: finiteness of the orbits of a
+  commuting action.
 * `Representation.HasFiniteMultiplicities.of_surjective`,
   `Representation.HasFiniteMultiplicities.quotient`: a quotient of a semisimple representation with
   finite multiplicities has finite multiplicities.
@@ -85,6 +91,32 @@ theorem finiteDimensional_of_finiteDimensional (hρ : ρ.HasFiniteMultiplicities
   have : FiniteDimensional k (IntertwiningMap σ ρ ⧸ r.ker) :=
     r.quotKerEquivRange.symm.finiteDimensional
   exact Module.Finite.of_submodule_quotient r.ker
+
+/-- **Finite orbits of a commuting action.** Let `σ` be an action on `V` commuting with `ρ`, and let
+`v` be a `G`-finite vector for `ρ`. If the `σ`-orbit of `v` lies in a subrepresentation `P` of `ρ`
+with finite multiplicities, then it spans a finite-dimensional space. -/
+theorem isGFinite_of_commute {H : Type*} [Monoid H] {σ : Representation k H V}
+    {P : Subrepresentation ρ} (hP : HasFiniteMultiplicities P.toRepresentation)
+    (hc : ∀ g h, Commute (ρ g) (σ h)) {v : V} (hv : ρ.IsGFinite v) (h : ∀ a, σ a v ∈ P) :
+    σ.IsGFinite v := by
+  let W := ρ.cyclicSubrepresentation v
+  have : FiniteDimensional k W.toSubmodule := by
+    rw [toSubmodule_cyclicSubrepresentation]
+    exact (ρ.isGFinite_iff v).1 hv
+  have := hP.finiteDimensional_of_finiteDimensional W.toRepresentation
+  -- `σ a` restricts to an intertwining map from the span `W` of the `ρ`-orbit of `v` to `P`.
+  let s (a : H) : IntertwiningMap ρ ρ := ⟨σ a, fun g ↦ (hc g a).symm⟩
+  have hW (a : H) (w : W.toSubmodule) : σ a w ∈ P.toSubmodule :=
+    Subrepresentation.mem_comap.1 <| cyclicSubrepresentation_le_iff.2
+      (Subrepresentation.mem_comap.2 (h a) : v ∈ P.comap (s a)) w.property
+  let T (a : H) : IntertwiningMap W.toRepresentation P.toRepresentation :=
+    ⟨(σ a ∘ₗ W.toSubmodule.subtype).codRestrict P.toSubmodule (hW a), fun g ↦
+      LinearMap.ext fun w ↦ Subtype.ext congr($((hc g a).symm) (w : V))⟩
+  -- The orbit of `v` is the image of the maps `T a` under evaluation at `v`.
+  exact IsGFinite.of_apply_eq (M := IntertwiningMap W.toRepresentation P.toRepresentation) (u := T)
+    (P.toSubmodule.subtype ∘ₗ
+      LinearMap.applyₗ (⟨v, mem_cyclicSubrepresentation_self v⟩ : W.toSubmodule) ∘ₗ
+        IntertwiningMap.toLinearMapl W.toRepresentation P.toRepresentation) fun _ ↦ rfl
 
 /-- **Quotients of a semisimple representation with finite multiplicities.** The target of a
 surjective intertwining map from a semisimple representation with finite multiplicities has finite

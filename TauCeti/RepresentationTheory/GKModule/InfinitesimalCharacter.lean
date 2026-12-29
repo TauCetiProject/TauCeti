@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.AdjointAction.InnerAutomorphismGroup
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
+public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.CenterFinite
 public import TauCeti.RepresentationTheory.GKModule.Schur
 import TauCeti.Algebra.Lie.UniversalEnveloping.InnerAutomorphism
 
@@ -30,6 +31,8 @@ by the `exp (ad x)` with `ad x` nilpotent; the group `K` need not be connected.
   of `U(𝔤)`.
 * `TauCeti.GKModule.map_centralAction_of_map_eq`: a central element of `U(𝔤)` fixed by `Ad g`
   acts by an operator commuting with `ρ g`.
+* `TauCeti.GKModule.isCenterFinite_apply`: a group `K` preserves the vectors killed by an ideal of
+  finite codimension in `Z(U(𝔤))`.
 * `TauCeti.GKModule.IsIrreducible.exists_hasInfinitesimalCharacter_of_map_eq`: an irreducible
   admissible `(𝔤, K)`-module has an infinitesimal character when `Ad(K)` fixes `Z(U(𝔤))`.
 * `TauCeti.GKModule.IsIrreducible.exists_hasInfinitesimalCharacter_of_trivial`: in particular when
@@ -70,6 +73,23 @@ theorem map_centralAction_of_map_eq (M : GKModule Ad V) {g : K}
     (hz : map k (Ad.toLieHom g) (z : UniversalEnvelopingAlgebra k 𝔤) = z) (v : V) :
     M.ρ g (centralAction k 𝔤 V z v) = centralAction k 𝔤 V z (M.ρ g v) := by
   rw [centralAction_apply, centralAction_apply, map_representation, hz]
+
+/-- **The action of a group `K` preserves finiteness under the centre.** The ideal of `Z(U(𝔤))`
+killing `v` is moved by the automorphism that `Ad a` induces on the centre, so `Ad(K)` need not fix
+the centre. -/
+theorem isCenterFinite_apply {K : Type*} [Group K] {Ad : Representation k K 𝔤} [IsLieAction Ad]
+    (M : GKModule Ad V) {v : V} (hv : IsCenterFinite k 𝔤 v) (a : K) :
+    IsCenterFinite k 𝔤 (M.ρ a v) := by
+  let e : 𝔤 ≃ₗ⁅k⁆ 𝔤 :=
+    { Ad.toLieHom a with
+      invFun := Ad a⁻¹
+      left_inv x := (congrArg (Ad a⁻¹) (Ad.toLieHom_apply a x)).trans (Ad.inv_self_apply a x)
+      right_inv x := (Ad.toLieHom_apply a (Ad a⁻¹ x)).trans (Ad.self_inv_apply a x) }
+  refine hv.map_of_intertwining (M.ρ a) (Subalgebra.centerCongr (mapEquiv k e)).surjective
+    fun z ↦ ?_
+  rw [centralAction_apply, centralAction_apply, map_representation]
+  exact congrArg (fun u ↦ representation k 𝔤 V u (M.ρ a v))
+    (DFunLike.congr_fun (mapEquiv_toAlgHom k e) (z : UniversalEnvelopingAlgebra k 𝔤)).symm
 
 /-- **An irreducible admissible `(𝔤, K)`-module has an infinitesimal character** when the algebra
 endomorphisms of `U(𝔤)` induced by `Ad(K)` fix the centre `Z(U(𝔤))` pointwise. The centre then
