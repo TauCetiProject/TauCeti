@@ -12,6 +12,7 @@ import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.StopIndicator
 import TauCeti.Probability.Process.StoppedValue
 import TauCeti.Probability.Process.SupremumProcess
+import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
 /-!
 # A criterion for a locally integrable supremum
@@ -54,8 +55,9 @@ open ProbabilityTheory TauCeti
 namespace MeasureTheory.IsStronglyProgressive
 
 variable {ι Ω E : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι]
-  [OrderTopology ι] [PolishSpace ι] [MeasurableSpace ι] [BorelSpace ι] {mΩ : MeasurableSpace Ω}
-  {ℱ : Filtration ι mΩ} [ℱ.IsRightContinuous] {P : Measure Ω} [IsFiniteMeasure P]
+  [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
+  {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ} [ℱ.IsRightContinuous] {P : Measure Ω}
+  [IsFiniteMeasure P]
   [∀ t, (P.trim (ℱ.le t)).IsComplete] [NormedAddCommGroup E] {X : ι → Ω → E}
 
 /-- **Local integrability of the supremum.** On a right-continuous filtration with complete trims
@@ -65,6 +67,7 @@ theorem hasLocallyIntegrableSup_of_integrable_stoppedValue
     (hX : IsStronglyProgressive ℱ X) (hc : ∀ᵐ ω ∂P, IsCadlag (X · ω))
     (hint : ∀ (t : ι) τ, IsStoppingTime ℱ τ → (∀ ω, τ ω ≤ t) → Integrable (stoppedValue X τ) P) :
     HasLocallyIntegrableSup X ℱ P := by
+  have := polishSpace_of_compactIccSpace ι
   let ρ (n : ℕ) : Ω → WithTop ι := leastGE (fun t ω ↦ ‖X t ω‖) n
   have hρ : IsLocalizingSequence ℱ ρ P :=
     hX.isLocalizingSequence_leastGE_norm hc Nat.mono_cast tendsto_natCast_atTop_atTop

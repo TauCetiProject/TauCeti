@@ -28,7 +28,8 @@ A local martingale (`ProbabilityTheory.IsLocalMartingale`) is a process which is
 martingale with càdlàg paths, and "locally" is Mathlib's `ProbabilityTheory.Locally`: the process is
 stopped at `τ n` and multiplied by the indicator of `{⊥ < τ n}`, so nothing is assumed of the
 integrability of its initial value. The time index is a conditionally complete linear order with a
-least element whose order topology is Polish, for instance `ℝ≥0`, `ℕ` or a compact interval.
+least element whose order topology is second countable, for instance `ℝ≥0`, `ℕ` or a compact
+interval.
 
 ## Main statements
 
@@ -70,8 +71,9 @@ public section
 open MeasureTheory ProbabilityTheory TauCeti
 
 variable {ι Ω E : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι]
-  [OrderTopology ι] [PolishSpace ι] [MeasurableSpace ι] [BorelSpace ι] {mΩ : MeasurableSpace Ω}
-  {ℱ : Filtration ι mΩ} [ℱ.IsRightContinuous] {P : Measure Ω} [IsFiniteMeasure P]
+  [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
+  {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ} [ℱ.IsRightContinuous] {P : Measure Ω}
+  [IsFiniteMeasure P]
   [∀ t, (P.trim (ℱ.le t)).IsComplete] [NormedAddCommGroup E]
 
 namespace ProbabilityTheory.IsLocalMartingale

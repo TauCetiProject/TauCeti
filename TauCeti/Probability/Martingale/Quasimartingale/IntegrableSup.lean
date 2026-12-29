@@ -42,8 +42,9 @@ open MeasureTheory
 namespace TauCeti.IsQuasimartingale
 
 variable {ι Ω F : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι]
-  [OrderTopology ι] [PolishSpace ι] [MeasurableSpace ι] [BorelSpace ι] {mΩ : MeasurableSpace Ω}
-  {ℱ : Filtration ι mΩ} [ℱ.IsRightContinuous] {P : Measure Ω} [IsFiniteMeasure P]
+  [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
+  {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ} [ℱ.IsRightContinuous] {P : Measure Ω}
+  [IsFiniteMeasure P]
   [∀ t, (P.trim (ℱ.le t)).IsComplete] [NormedAddCommGroup F] [NormedSpace ℝ F] {X : ι → Ω → F}
 
 /-- On a right-continuous filtration with complete trims of a finite measure, a quasimartingale with
