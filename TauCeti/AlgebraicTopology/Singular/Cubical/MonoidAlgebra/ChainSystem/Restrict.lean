@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.Restrict
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.CellChainSystem
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ChainSystem.Homotopy
 
 /-!
@@ -25,7 +26,9 @@ system from the restriction of `S` to `s` to that of `S'` to `t`
 spaces `M x y` restricts to a homotopy between their restrictions
 (`TauCeti.TwistingChainSystem.Homotopy.restrict`), compatibly with the zero homotopy and with
 composites (`TauCeti.TwistingChainSystem.Homotopy.restrict_refl`,
-`TauCeti.TwistingChainSystem.Homotopy.restrict_trans`).
+`TauCeti.TwistingChainSystem.Homotopy.restrict_trans`). A cell chain system over `S`
+(`TauCeti.CellChainSystem`) restricts to one over the restriction of `S`, on the cells of the
+generators of `s` (`TauCeti.CellChainSystem.restrict`).
 
 A twisting cocycle can also be restricted to a set of generators
 (`TauCeti.TwistingCocycle.restrict`). The restriction of the chain system is finer: to evaluate it
@@ -43,6 +46,7 @@ path components of a sublevel, which the trajectories starting there never leave
 * `TauCeti.TwistingChainSystem.Homotopy.restrict`: the restriction of a homotopy of twisting chain
   systems.
 * `TauCeti.ContinuationChainSystem.restrict`: the restriction of a continuation chain system.
+* `TauCeti.CellChainSystem.restrict`: the restriction of a cell chain system.
 
 ## Main results
 
@@ -195,5 +199,31 @@ theorem restrict_chain (T : ContinuationChainSystem κ κ' S S')
   (rfl)
 
 end ContinuationChainSystem
+
+namespace CellChainSystem
+
+variable {U : P → Type*} [∀ x, TopologicalSpace (U x)] {κ : ∀ x y, C(M x y × U y, U x)}
+  {S : TwistingChainSystem ind ι R}
+
+/-- **The restriction of a cell chain system** to a set `s` of generators which the spaces `M x y`
+never leave, `M x y` being empty for `x ∈ s` and `y ∉ s`: the chains of the cells `U x` with
+`x ∈ s`, over the restriction of `S` to `s`. -/
+def restrict (C : CellChainSystem κ S) (hs : ∀ x y, x ∈ s → y ∉ s → IsEmpty (M x y)) :
+    CellChainSystem (P := s) (U := fun x ↦ U x) (fun x y ↦ κ x y) (S.restrict s hs) where
+  chain x := C.chain x
+  mem_graded x := C.mem_graded x
+  differential_chain x := by
+    rw [C.differential_chain, cellChainSum_def, cellChainSum_def]
+    refine Finset.sum_congr_set s _ _ (fun _ _ ↦ rfl) fun y hy ↦ ?_
+    have := hs x y x.property hy
+    rw [Subsingleton.elim (S.chain x y) 0, map_zero, LinearMap.zero_apply]
+
+/-- The chains of a restricted cell chain system are the chains of the system. -/
+@[simp]
+theorem restrict_chain (C : CellChainSystem κ S) (hs : ∀ x y, x ∈ s → y ∉ s → IsEmpty (M x y))
+    (x : s) : (C.restrict s hs).chain x = C.chain x :=
+  (rfl)
+
+end CellChainSystem
 
 end TauCeti

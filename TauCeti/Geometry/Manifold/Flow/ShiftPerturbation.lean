@@ -144,7 +144,8 @@ theorem exists_linearMap_flowOf_add_symm_eq_symm_add [IsManifold I 1 M]
     ⟨hZt hz, interior_subset ((hZU hz).2.resolve_left (not_not.mpr (hZS hz)))⟩
   -- The family `Z` transplanted through `φ`.
   obtain ⟨W, hW, hWφ, hW0⟩ :=
-    φ.exists_contMDiff_mfderiv_apply_apply_eq hmn (hZ.of_le (by simp)) hZc hZt
+    φ.exists_contMDiff_mfderiv_apply_apply_eq hmn
+      (fun _ ↦ (hZ.clm_apply contDiff_const).of_le (by simp)) hZc hZt
   refine ⟨W, hW, ⟨φ.symm '' tsupport Z, image_mono hZV,
     φ.toOpenPartialHomeomorph.isCompact_symm_image_tsupport_of_hasCompactSupport hZc hZt, hW0⟩,
     δ, hδ, fun w z hw hz ↦ ?_⟩

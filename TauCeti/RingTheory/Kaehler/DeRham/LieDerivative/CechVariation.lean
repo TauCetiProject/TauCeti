@@ -17,8 +17,7 @@ face values already lie in a common exterior algebra. This is the local calculat
 for independence of the chosen lifts up to homotopy.
 
 The signed correction is the second term of Katz (1972), p. 45, (3.4.1.5).
-For the Katz–Oda construction see Katz–Oda (1968), §3, Theorem 2, as cited in
-the GaussManinAndKatzPCurvature roadmap, §3.3.
+For the Katz–Oda construction see Katz–Oda (1968), §3, Theorem 2.
 -/
 
 public section

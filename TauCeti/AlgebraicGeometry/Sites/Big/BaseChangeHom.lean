@@ -25,6 +25,9 @@ the expected ones.
 * `AlgebraicGeometry.Scheme.Modules.baseChangeHom_pullbackId_hom_app` and
   `AlgebraicGeometry.Scheme.Modules.baseChangeHom_pullbackComp_inv_app_comp`: the values on the
   comparisons `(𝟙 S)^* M ≅ M` and on composites `(f' ≫ f)^* M ≅ f'^* f^* M ⟶ f'^* N ⟶ N'`.
+* `AlgebraicGeometry.Scheme.Modules.baseChangeHom_id_pullbackId_hom_app` and
+  `AlgebraicGeometry.Scheme.Modules.pullbackId_hom_app_baseChangeHom_app`: over the final
+  `S'`-scheme, `baseChangeHom θ` is `θ`, as morphisms and on sections.
 -/
 
 public section
@@ -52,6 +55,12 @@ lemma baseChangeHom_def (θ : (pullback f).obj M ⟶ N) {Y : Scheme.{u}} (q : Y 
 
 instance (θ : (pullback f).obj M ⟶ N) [IsIso θ] {Y : Scheme.{u}} (q : Y ⟶ S') :
     IsIso (baseChangeHom θ q) := by
+  rw [baseChangeHom_def]
+  infer_instance
+
+/-- Base change of an epimorphism is an epimorphism. -/
+instance epi_baseChangeHom (θ : (pullback f).obj M ⟶ N) [Epi θ] {Y : Scheme.{u}} (q : Y ⟶ S') :
+    Epi (baseChangeHom θ q) := by
   rw [baseChangeHom_def]
   infer_instance
 
@@ -94,6 +103,25 @@ theorem baseChangeHom_pullbackId_hom_app {Y : Scheme.{u}} (q : Y ⟶ S) :
     baseChangeHom ((pullbackId S).hom.app M) q =
       (pullbackCongr (Category.comp_id q)).hom.app M := by
   rw [baseChangeHom_def, ← pullbackComp_id_hom, Iso.inv_hom_id_app_assoc]
+
+/-- Over the final `S'`-scheme, `baseChangeHom θ` is `θ`, through the identifications
+`(𝟙 S' ≫ f)^* M ≅ f^* M` and `(𝟙 S')^* N ≅ N`. -/
+@[reassoc]
+theorem baseChangeHom_id_pullbackId_hom_app (θ : (pullback f).obj M ⟶ N) :
+    baseChangeHom θ (𝟙 S') ≫ (pullbackId S').hom.app N =
+      (pullbackCongr (Category.id_comp f)).hom.app M ≫ θ := by
+  have h : (pullback (𝟙 S')).map θ ≫ (pullbackId S').hom.app N =
+      (pullbackId S').hom.app _ ≫ θ := (pullbackId S').hom.naturality θ
+  rw [baseChangeHom_def, Category.assoc, h, ← cancel_epi ((pullbackComp (𝟙 S') f).hom.app M),
+    Iso.hom_inv_id_app_assoc]
+  simp [pullbackComp_id_left_hom_app, pullbackCongr]
+
+/-- On sections over the final `S'`-scheme, `baseChangeHom θ` is `θ`. -/
+theorem pullbackId_hom_app_baseChangeHom_app (θ : (pullback f).obj M ⟶ N) (U : S'.Opens)
+    (x : Γ((pullback (𝟙 S' ≫ f)).obj M, U)) :
+    ((pullbackId S').hom.app N).app U ((baseChangeHom θ (𝟙 S')).app U x) =
+      θ.app U (((pullbackCongr (Category.id_comp f)).hom.app M).app U x) :=
+  congr($(baseChangeHom_id_pullbackId_hom_app θ).app U x)
 
 /-- The morphism `baseChangeHom` of a composite `(f' ≫ f)^* M ≅ f'^* f^* M ⟶ f'^* N ⟶ N'` is the
 composite of those of `θ` and `θ'`. -/

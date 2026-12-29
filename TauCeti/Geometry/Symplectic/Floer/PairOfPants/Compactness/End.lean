@@ -158,7 +158,8 @@ private theorem isComplexLinearMap_and_integral_le_comp_positiveEndChart_add
     ω.floerEnergyDensity_nonneg (hJqt _ _) (hvfl z hz)
   -- The energy of the translated end over `Ω` is at most the energy of `u` over `S`.
   have hlin := (setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_le hKH hH hHd
-    (hu.differentiableOn (by norm_num)) R hΩ.measurableSet hΩT).trans hE
+    (hu.differentiableOn (by norm_num)) R hΩ.measurableSet
+    fun z hz ↦ prod_mono subset_rfl Ioo_subset_Ico_self (hΩT z hz)).trans hE
   exact ⟨hvfl, integrableOn_and_setIntegral_le_of_setLIntegral_ofReal_le
     ((ω.continuousOn_floerEnergyDensity hΩ (hvC.of_le (by norm_num))
       contDiffOn_const (hKt.of_le (by norm_num)).contDiffOn).aestronglyMeasurable
