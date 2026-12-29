@@ -35,10 +35,12 @@ to `2`, then `m(0) = 1`, and iterating gives the product formula
 function. For the Haar mask `h₀ = h₁ = 1` this function is the indicator of `[0, 1)`, times the
 integral.
 
-If the symbol has a zero of order `N` at `1/2`, that is, `m(ξ) = ((1 + e^{-2πiξ})/2)ᴺ L(ξ)`, the
-first factor contributes the decay `|ξ|^{-N}` to the product, by the telescoping identity
-`(∏_{1 ≤ k ≤ J} (1 + e^{-2πiξ/2ᵏ})) · (1 - e^{-2πiξ/2ᴶ}) = 1 - e^{-2πiξ}`. A bound `Bʳ` for the
-products `L(ξ) L(2ξ) ⋯ L(2ʳ⁻¹ξ)` limits the growth of the rest to `|ξ|^{log₂ B}`.
+If the symbol has a zero of order `N` at `1/2`, in the sense that `|m(ξ)| ≤ |cos (πξ)|ᴺ p(ξ)`, the
+first factor contributes the decay `|ξ|^{-N}` to the product, since
+`∏_{1 ≤ k ≤ J} |cos (πξ/2ᵏ)|` is at most `1 / |2ξ|` for `|2ξ| ≤ 2ᴶ`. A bound `Bʳ` for the products
+`p(ξ) p(2ξ) ⋯ p(2ʳ⁻¹ξ)` limits the growth of the rest to `|ξ|^{log₂ B}`. Only the modulus of the
+symbol enters. For an orthonormal scaling function it is often known explicitly when the symbol
+itself is not: all Daubechies masks of the same order have the same `|m|`.
 
 ## Main definitions
 
@@ -339,44 +341,54 @@ theorem ae_eq_indicator_Ico_of_integral_eq_one {φ : ℝ → ℝ}
 
 section Decay
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {φ : ℝ → E} {N r : ℕ} {L : ℝ → ℂ}
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {φ : ℝ → E} {N r : ℕ} {p : ℝ → ℝ}
 
 /-- The bound `‖φ̂(ξ)‖ ≤ C |2ξ|^{β - N}` at the frequencies with `1 ≤ |2ξ|`, for
-`C = max(1, 2^{rβ}) ∫ ‖φ‖`, if the products `L(ξ) L(2ξ) ⋯ L(2ʳ⁻¹ξ)` are at most `2^{rβ}`. -/
+`C = max(1, 2^{rβ}) ∫ ‖φ‖`, if the products `p(ξ) p(2ξ) ⋯ p(2ʳ⁻¹ξ)` are at most `2^{rβ}`. -/
 private theorem IsRefinable.norm_fourier_le_of_one_le (hφ : IsRefinable s h φ) {β : ℝ}
-    (hr : r ≠ 0) (hm : ∀ ξ, refinementSymbol s h ξ = ((1 + 𝐞 (-ξ)) / 2) ^ N * L ξ)
-    (hL : ∀ ξ, ‖∏ i ∈ range r, L (2 ^ i * ξ)‖ ≤ ((2 : ℝ) ^ β) ^ r) {ξ : ℝ} (hξ : 1 ≤ 2 * |ξ|) :
+    (hr : r ≠ 0) (hm : ∀ ξ, ‖refinementSymbol s h ξ‖ ≤ |Real.cos (π * ξ)| ^ N * p ξ)
+    (hp : ∀ ξ, |∏ i ∈ range r, p (2 ^ i * ξ)| ≤ ((2 : ℝ) ^ β) ^ r) {ξ : ℝ} (hξ : 1 ≤ 2 * |ξ|) :
     ‖𝓕 φ ξ‖ ≤ max (1 ^ β) ((2 ^ r) ^ β) * (∫ x, ‖φ x‖) * (2 * |ξ|) ^ (β - N) := by
   -- Iterate the refinement equation until the frequency is at most `1/2` in modulus.
   have hX : 0 < 2 * |ξ| := one_pos.trans_le hξ
   obtain ⟨q, hq₁, hq₂⟩ := exists_nat_pow_near hξ (one_lt_pow₀ (one_lt_two (α := ℝ)) hr)
-  have hfac : ‖∏ k ∈ range (r * (q + 1)), (1 + (𝐞 (-(ξ / 2 ^ (k + 1))) : ℂ)) / 2‖ ≤
-      (2 * |ξ|)⁻¹ := by
+  have hfac : ∏ k ∈ range (r * (q + 1)), |Real.cos (π * (ξ / 2 ^ (k + 1)))| ≤ (2 * |ξ|)⁻¹ := by
+    have h := Real.norm_prod_one_add_fourierChar_div_two_mul_le (J := r * (q + 1)) (ξ := ξ)
+      (by rw [pow_mul]; exact hq₂.le)
     rw [← one_div, le_div_iff₀ hX]
-    exact Real.norm_prod_one_add_fourierChar_div_two_mul_le (by rw [pow_mul]; exact hq₂.le)
+    simpa only [norm_prod, norm_div, Real.norm_one_add_fourierChar, Complex.norm_two, mul_neg,
+      Real.cos_neg, mul_div_cancel_left₀ _ (two_ne_zero (α := ℝ))] using h
   have hgrow : (((2 : ℝ) ^ β) ^ r) ^ (q + 1) ≤ max (1 ^ β) ((2 ^ r) ^ β) * (2 * |ξ|) ^ β := by
     rw [Real.rpow_pow_comm two_pos.le, Real.rpow_pow_comm (by positivity)]
     refine Real.rpow_le_max_mul_rpow one_pos hX.le (by rw [one_mul]; exact hq₂.le) ?_ β
     rw [pow_succ, mul_comm]
     gcongr
+  have hprod : ‖∏ k ∈ range (r * (q + 1)), refinementSymbol s h (ξ / 2 ^ (k + 1))‖ ≤
+      (2 * |ξ|)⁻¹ ^ N * (((2 : ℝ) ^ β) ^ r) ^ (q + 1) := by
+    rw [norm_prod]
+    refine (prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun k _ ↦ hm _).trans ?_
+    rw [prod_mul_distrib, Finset.prod_pow]
+    refine (mul_le_mul_of_nonneg_left (le_abs_self _) (by positivity)).trans ?_
+    gcongr
+    exact norm_prod_range_mul_div_pow_le (fun x ↦ (Real.norm_eq_abs _).trans_le (hp x)) _ _
   rw [hφ.fourier_eq_prod_smul (r * (q + 1)) ξ, norm_smul]
-  simp only [hm]
-  rw [prod_mul_distrib, Finset.prod_pow, norm_mul, norm_pow]
   calc _ ≤ ((2 * |ξ|)⁻¹ ^ N * (((2 : ℝ) ^ β) ^ r) ^ (q + 1)) * ∫ x, ‖φ x‖ := by
         gcongr
-        · exact norm_prod_range_mul_div_pow_le hL _ _
-        · exact Real.norm_fourier_le_integral_norm _ _
+        exact Real.norm_fourier_le_integral_norm _ _
     _ ≤ ((2 * |ξ|)⁻¹ ^ N * (max (1 ^ β) ((2 ^ r) ^ β) * (2 * |ξ|) ^ β)) * ∫ x, ‖φ x‖ := by gcongr
     _ = _ := by
         rw [Real.rpow_sub hX, Real.rpow_natCast, inv_pow, div_eq_mul_inv]
         ring
 
 /-- **Decay of the Fourier transform of a refinable function.** Suppose that the symbol of the mask
-has the factor `((1 + e^{-2πiξ})/2)ᴺ`, and that the products `L(ξ) L(2ξ) ⋯ L(2ʳ⁻¹ξ)` of `r ≥ 1`
-dilates of the other factor are at most `Bʳ`. Then `|φ̂(ξ)| ≤ C (1 + |ξ|)^{log₂ B - N}`. -/
+satisfies `|m(ξ)| ≤ |cos (πξ)|ᴺ p(ξ)`, and that the products `p(ξ) p(2ξ) ⋯ p(2ʳ⁻¹ξ)` of `r ≥ 1`
+dilates of the other factor are at most `Bʳ` in modulus. Then `‖φ̂(ξ)‖ ≤ C (1 + |ξ|)^{log₂ B - N}`.
+
+For a symbol `m(ξ) = ((1 + e^{-2πiξ})/2)ᴺ L(ξ)` one can take `p = |L|`, since
+`|1 + e^{-2πiξ}| = 2 |cos (πξ)|`. -/
 theorem IsRefinable.exists_norm_fourier_le (hφ : IsRefinable s h φ) {B : ℝ} (hr : r ≠ 0)
-    (hm : ∀ ξ, refinementSymbol s h ξ = ((1 + 𝐞 (-ξ)) / 2) ^ N * L ξ)
-    (hL : ∀ ξ, ‖∏ i ∈ range r, L (2 ^ i * ξ)‖ ≤ B ^ r) :
+    (hm : ∀ ξ, ‖refinementSymbol s h ξ‖ ≤ |Real.cos (π * ξ)| ^ N * p ξ)
+    (hp : ∀ ξ, |∏ i ∈ range r, p (2 ^ i * ξ)| ≤ B ^ r) :
     ∃ C : ℝ, ∀ ξ, ‖𝓕 φ ξ‖ ≤ C * (1 + |ξ|) ^ (Real.logb 2 B - N) := by
   set β := Real.logb 2 B
   have hB : B ^ r ≤ ((2 : ℝ) ^ β) ^ r := by
@@ -390,7 +402,7 @@ theorem IsRefinable.exists_norm_fourier_le (hφ : IsRefinable s h φ) {B : ℝ} 
   have hξ := abs_nonneg ξ
   rw [mul_assoc]
   rcases le_total 1 (2 * |ξ|) with h1 | h1
-  · refine (hφ.norm_fourier_le_of_one_le hr hm (fun ξ ↦ (hL ξ).trans hB) h1).trans ?_
+  · refine (hφ.norm_fourier_le_of_one_le hr hm (fun ξ ↦ (hp ξ).trans hB) h1).trans ?_
     gcongr
     exact Real.rpow_le_max_mul_rpow (by norm_num) (by positivity) (by linarith) (by linarith) _
   · have hone := Real.rpow_le_max_mul_rpow (a := 2 / 3) (b := 2) (x := 1) (y := 1 + |ξ|)

@@ -19,6 +19,7 @@ is `O(1 / |ξ|)`.
 
 ## Main results
 
+* `Real.norm_one_add_fourierChar`: `|1 + e^{2πit}| = 2 |cos (πt)|`.
 * `Real.prod_one_add_fourierChar_mul_one_sub`: the telescoping identity
   `(∏_{1 ≤ k ≤ J} (1 + e^{-2πiξ/2ᵏ})) · (1 - e^{-2πiξ/2ᴶ}) = 1 - e^{-2πiξ}`.
 * `Real.norm_prod_one_add_fourierChar_div_two_mul_le`: the product of the averages
@@ -31,6 +32,15 @@ open Finset
 open scoped FourierTransform
 
 namespace Real
+
+/-- The modulus of `1 + e^{2πit}` is `2 |cos (πt)|`. -/
+theorem norm_one_add_fourierChar (t : ℝ) : ‖1 + (𝐞 t : ℂ)‖ = 2 * |cos (π * t)| := by
+  have h : 1 + (𝐞 t : ℂ) = 2 * Complex.cos ((π * t : ℝ) : ℂ) * Complex.exp ((π * t : ℝ) * .I) := by
+    rw [fourierChar_apply, Complex.two_cos, add_mul, ← Complex.exp_add, ← Complex.exp_add,
+      add_comm (1 : ℂ), ← Complex.exp_zero]
+    congr 2 <;> push_cast <;> ring
+  rw [h, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, norm_mul, Complex.norm_two,
+    ← Complex.ofReal_cos, Complex.norm_real, norm_eq_abs]
 
 /-- The telescoping identity
 `(∏_{1 ≤ k ≤ J} (1 + e^{-2πiξ/2ᵏ})) · (1 - e^{-2πiξ/2ᴶ}) = 1 - e^{-2πiξ}`. -/
