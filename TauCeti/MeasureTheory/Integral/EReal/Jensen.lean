@@ -11,7 +11,6 @@ public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import TauCeti.MeasureTheory.Integral.EReal.Basic
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 import TauCeti.Analysis.Convex.EReal
 import TauCeti.MeasureTheory.Integral.EReal.Bind
 
@@ -19,10 +18,11 @@ import TauCeti.MeasureTheory.Integral.EReal.Bind
 # Jensen's inequality for concave functions from `[0, ∞]` to `[-∞, ∞]`
 
 Let `U : [0, ∞] → [-∞, ∞]` be a continuous function which is real and concave on `(0, ∞)`, for
-instance the logarithm, with `U 0 = -∞` and `U ∞ = ∞`. For a probability measure `μ` and a function
-`f` with values in `[0, ∞]`, this file proves `∫ U (f x) dμ(x) ≤ U (∫ f dμ)`, where the left side is
-the extended integral `MeasureTheory.erealIntegral`. Nothing is assumed about the integrability of
-`f` or of `U ∘ f`, and `f` may take the value `∞`.
+instance the logarithm, with `U 0 = -∞` and `U ∞ = ∞`. For a probability measure `μ` and an almost
+everywhere measurable function `f` with values in `[0, ∞]`, this file proves
+`∫ U (f x) dμ(x) ≤ U (∫ f dμ)`, where the left side is the extended integral
+`MeasureTheory.erealIntegral`. Nothing is assumed about the integrability of `f` or of `U ∘ f`, and
+`f` may take the value `∞`.
 
 A concave function is described here by its real values: `U` is continuous,
 `U (ENNReal.ofReal x) = g x` for `0 < x`, and `g` is concave on `(0, ∞)`.
@@ -30,22 +30,23 @@ A concave function is described here by its real values: `U` is continuous,
 The second part is about randomization. A Markov kernel `κ` with values in `[0, ∞]` gives a random
 number to each observation `a`, and its mean `∫⁻ x, x ∂κ a` is a function of the observation. For a
 concave `U`, replacing the random number with its mean does not decrease the expected value of `U`.
-So, for every set `𝓔` of functions with values in `[0, ∞]`, the greatest expected value of `U` is
-the same for the functions of `𝓔` and for the kernels whose mean is in `𝓔`. In statistics, where `U`
-is a utility and the elements of `𝓔` are the measurable functions which satisfy the constraints
-`∫⁻ X dν ≤ 1` for the measures `ν` of a null hypothesis, this says that randomized e-variables do no
-better than e-variables, and that processing the data does not increase the greatest expected
-utility. For e-variables and their expected logarithm, see Larsson, Ramdas and Ruf.
+So, for every set `𝓔` of measurable functions with values in `[0, ∞]`, the supremum of the expected
+values of `U` is the same for the functions of `𝓔` and for the kernels whose mean is in `𝓔`. In
+statistics, where `U` is a utility and the elements of `𝓔` are the measurable functions which
+satisfy the constraints `∫⁻ X dν ≤ 1` for the measures `ν` of a null hypothesis, this says that
+randomized e-variables do no better than e-variables, and that processing the data does not increase
+the supremum of the expected utilities. For e-variables and their expected logarithm, see Larsson,
+Ramdas and Ruf.
 
 ## Main statements
 
 * `ConcaveOn.erealIntegral_le_map_lintegral`: Jensen's inequality.
 * `MeasureTheory.erealIntegral_log_le_log_lintegral`: Jensen's inequality for the logarithm.
 * `ConcaveOn.erealIntegral_comp_le_erealIntegral_map_lintegral`: Jensen's inequality for a kernel.
-* `ConcaveOn.iSup_erealIntegral_kernel_eq`: randomization does not increase the greatest expected
-  value of a concave function.
-* `ConcaveOn.iSup_erealIntegral_comp_le`: a Markov kernel does not increase the greatest expected
-  value of a concave function.
+* `ConcaveOn.iSup_erealIntegral_kernel_eq`: randomization does not increase the supremum of the
+  expected values of a concave function.
+* `ConcaveOn.iSup_erealIntegral_comp_le`: a Markov kernel does not increase the supremum of the
+  expected values of a concave function.
 
 ## Provenance
 
@@ -66,8 +67,8 @@ public section
 open Filter MeasureTheory ProbabilityTheory Set
 open scoped ENNReal
 
-/-- For a probability measure, the integral of the affine function `a + c f` of `f` is at most
-`a + c ∫ f`, if `∫ f` is finite or `c < 0`. -/
+/-- For a probability measure and an almost everywhere measurable `f`, the integral of the affine
+function `a + c f` of `f` is at most `a + c ∫ f`, if `∫ f` is finite or `c < 0`. -/
 private theorem erealIntegral_coe_add_coe_mul_le {α : Type*} [MeasurableSpace α] {μ : Measure α}
     [IsProbabilityMeasure μ] {f : α → ℝ≥0∞} (hf : AEMeasurable f μ) (a : ℝ) {c : ℝ}
     (h : ∫⁻ x, f x ∂μ ≠ ∞ ∨ c < 0) :
@@ -78,17 +79,14 @@ private theorem erealIntegral_coe_add_coe_mul_le {α : Type*} [MeasurableSpace �
     refine (erealIntegral_eq_bot_iff.2 ?_).trans_le bot_le
     by_contra hfin
     have hle (x : α) : ENNReal.ofReal (-c) * f x ≤
-        (-((a : EReal) + c * f x)).toENNReal + ENNReal.ofReal |a| := by
-      induction f x using ENNReal.recTopCoe with
-      | top => simp [EReal.coe_mul_top_of_neg h]
-      | coe y =>
-        rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (by linarith),
-          EReal.coe_ennreal_ofReal, max_eq_left y.coe_nonneg, ← EReal.coe_mul, ← EReal.coe_add,
-          ← EReal.coe_neg, EReal.real_coe_toENNReal]
-        refine (ENNReal.ofReal_le_ofReal ?_).trans ENNReal.ofReal_add_le
-        linarith [le_abs_self a]
+        (-((a : EReal) + c * f x)).toENNReal + ENNReal.ofReal a := by
+      have hadd : (a : EReal) + -(a + c * f x) = ((-c : ℝ) : EReal) * f x := by
+        rw [← sub_eq_add_neg, EReal.sub_add_cancel_left, EReal.coe_neg, EReal.neg_mul]
+      have hle := EReal.toENNReal_add_le (x := a) (y := -((a : EReal) + c * f x))
+      rw [hadd, EReal.toENNReal_mul' (EReal.coe_ennreal_nonneg _)] at hle
+      simpa [add_comm] using hle
     have hint : ∫⁻ x, ENNReal.ofReal (-c) * f x ∂μ ≤
-        ∫⁻ x, (-((a : EReal) + c * f x)).toENNReal ∂μ + ENNReal.ofReal |a| := by
+        ∫⁻ x, (-((a : EReal) + c * f x)).toENNReal ∂μ + ENNReal.ofReal a := by
       simpa [lintegral_add_right _ measurable_const] using lintegral_mono (μ := μ) hle
     rw [lintegral_const_mul'' _ hf, hm, ENNReal.mul_top (by simpa using h), top_le_iff] at hint
     simp [hfin] at hint
@@ -99,11 +97,11 @@ private theorem erealIntegral_coe_add_coe_mul_le {α : Type*} [MeasurableSpace �
       rw [EReal.coe_add, EReal.coe_mul, EReal.coe_ennreal_toReal hx.ne]
     have hint : Integrable (fun x ↦ a + c * (f x).toReal) μ :=
       (integrable_const a).add (hfi.const_mul c)
-    rw [erealIntegral_congr_ae hae, erealIntegral_coe hint,
-      integral_add (integrable_const a) (hfi.const_mul c), integral_const, integral_const_mul,
-      integral_toReal hf (ae_lt_top' hf hm), EReal.coe_add, EReal.coe_mul,
-      EReal.coe_ennreal_toReal hm]
-    simp
+    have hreal : ∫ x, (a + c * (f x).toReal) ∂μ = a + c * (∫⁻ x, f x ∂μ).toReal := by
+      simp [integral_add (integrable_const a) (hfi.const_mul c), integral_const_mul,
+        integral_toReal hf (ae_lt_top' hf hm)]
+    rw [erealIntegral_congr_ae hae, erealIntegral_coe hint, hreal]
+    simp [EReal.coe_ennreal_toReal hm]
 
 namespace ConcaveOn
 
@@ -113,18 +111,19 @@ section Jensen
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {f : α → ℝ≥0∞}
 
-/-- **Jensen's inequality** for a concave function `U : [0, ∞] → [-∞, ∞]` and a function `f` with
-values in `[0, ∞]`: the integral of `U ∘ f` against a probability measure is at most the value of
-`U` at the integral of `f`. The function `U` is continuous and is given on `(0, ∞)` by a concave
-real function `g`. No integrability is assumed: the integral of `U ∘ f` is an extended integral, and
-the integral of `f` may be infinite. -/
+/-- **Jensen's inequality** for a concave function `U : [0, ∞] → [-∞, ∞]` and an almost everywhere
+measurable function `f` with values in `[0, ∞]`: the integral of `U ∘ f` against a probability
+measure is at most the value of `U` at the integral of `f`. The function `U` is continuous and is
+given on `(0, ∞)` by a concave real function `g`. No integrability is assumed: the integral of
+`U ∘ f` is an extended integral, and the integral of `f` may be infinite. -/
 theorem erealIntegral_le_map_lintegral [IsProbabilityMeasure μ] (hg : ConcaveOn ℝ (Ioi 0) g)
     (hU : Continuous U) (hUg : ∀ x : ℝ, 0 < x → U (ENNReal.ofReal x) = g x)
     (hf : AEMeasurable f μ) :
     erealIntegral μ (fun x ↦ U (f x)) ≤ U (∫⁻ x, f x ∂μ) := by
   rcases eq_or_ne (∫⁻ x, f x ∂μ) 0 with h0 | h0
-  · have hae : (fun x ↦ U (f x)) =ᵐ[μ] fun _ ↦ U 0 :=
-      ((lintegral_eq_zero_iff' hf).1 h0).mono fun x hx ↦ by simp [show f x = 0 from hx]
+  · have hae : (fun x ↦ U (f x)) =ᵐ[μ] fun _ ↦ U 0 := by
+      simpa only [Function.comp_def, Pi.zero_apply] using
+        ((lintegral_eq_zero_iff' hf).1 h0).fun_comp U
     simp [h0, erealIntegral_congr_ae hae]
   rcases eq_or_ne (∫⁻ x, f x ∂μ) ∞ with htop | htop
   · rw [htop]
@@ -165,9 +164,10 @@ section Kernel
 
 variable {α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {μ : Measure α}
 
-/-- **Jensen's inequality for a Markov kernel.** For a concave function `U : [0, ∞] → [-∞, ∞]`, the
-integral of `U ∘ f` against `κ ∘ₘ μ` is at most the integral against `μ` of `U` of the conditional
-mean `a ↦ ∫⁻ b, f b ∂κ a`. -/
+/-- **Jensen's inequality for a Markov kernel.** For a concave function `U : [0, ∞] → [-∞, ∞]` and
+a function `f` with values in `[0, ∞]`, almost everywhere measurable for `κ ∘ₘ μ`, the integral of
+`U ∘ f` against `κ ∘ₘ μ` is at most the integral against `μ` of `U` of the conditional mean
+`a ↦ ∫⁻ b, f b ∂κ a`. -/
 theorem erealIntegral_comp_le_erealIntegral_map_lintegral (hg : ConcaveOn ℝ (Ioi 0) g)
     (hU : Continuous U) (hUg : ∀ x : ℝ, 0 < x → U (ENNReal.ofReal x) = g x)
     {κ : Kernel α β} [IsMarkovKernel κ] {f : β → ℝ≥0∞} (hf : AEMeasurable f (κ ∘ₘ μ)) :
@@ -175,11 +175,11 @@ theorem erealIntegral_comp_le_erealIntegral_map_lintegral (hg : ConcaveOn ℝ (I
   erealIntegral_bind_le_of_ae_le κ.aemeasurable (hU.measurable.comp_aemeasurable hf) <|
     (κ.aemeasurable.ae_of_bind hf).mono fun _ ha ↦ hg.erealIntegral_le_map_lintegral hU hUg ha
 
-/-- **Data processing for the greatest expected value of a concave function.** Let `𝓕` be a set of
-functions on `β`, and let `𝓔` be a set of functions on `α` which contains the conditional means
-`a ↦ ∫⁻ b, Y b ∂κ a` of the elements `Y` of `𝓕` for a Markov kernel `κ`. Then the greatest
-expected value of `U ∘ Y` under `κ ∘ₘ μ`, for `Y ∈ 𝓕`, is at most that of `U ∘ X` under `μ`, for
-`X ∈ 𝓔`. -/
+/-- **Data processing for the supremum of the expected values of a concave function.** Let `κ` be a
+Markov kernel, let `𝓕` be a set of functions on `β` which are almost everywhere measurable for
+`κ ∘ₘ μ`, and let `𝓔` be a set of functions on `α` which contains the conditional means
+`a ↦ ∫⁻ b, Y b ∂κ a` of the elements `Y` of `𝓕`. Then the supremum of the expected values of `U ∘ Y`
+under `κ ∘ₘ μ`, for `Y ∈ 𝓕`, is at most the supremum of those of `U ∘ X` under `μ`, for `X ∈ 𝓔`. -/
 theorem iSup_erealIntegral_comp_le (hg : ConcaveOn ℝ (Ioi 0) g) (hU : Continuous U)
     (hUg : ∀ x : ℝ, 0 < x → U (ENNReal.ofReal x) = g x) {κ : Kernel α β} [IsMarkovKernel κ]
     {𝓔 : Set (α → ℝ≥0∞)} {𝓕 : Set (β → ℝ≥0∞)} (h𝓕 : ∀ Y ∈ 𝓕, AEMeasurable Y (κ ∘ₘ μ))
@@ -190,10 +190,10 @@ theorem iSup_erealIntegral_comp_le (hg : ConcaveOn ℝ (Ioi 0) g) (hU : Continuo
     (hg.erealIntegral_comp_le_erealIntegral_map_lintegral hU hUg (h𝓕 Y hY)).trans
       (le_iSup₂ (f := fun X (_ : X ∈ 𝓔) ↦ erealIntegral μ (fun a ↦ U (X a))) _ (h Y hY))
 
-/-- **Randomization does not increase the greatest expected value of a concave function.** Let `𝓔`
-be a set of measurable functions with values in `[0, ∞]`. The greatest expected value of `U` for the
-Markov kernels to `[0, ∞]` whose mean is in `𝓔` is the greatest expected value of `U ∘ X` for
-`X ∈ 𝓔`. -/
+/-- **Randomization does not increase the supremum of the expected values of a concave function.**
+Let `𝓔` be a set of measurable functions with values in `[0, ∞]`. The supremum of the expected
+values of `U` for the Markov kernels to `[0, ∞]` whose mean is in `𝓔` is the supremum of the
+expected values of `U ∘ X` for `X ∈ 𝓔`. -/
 theorem iSup_erealIntegral_kernel_eq (hg : ConcaveOn ℝ (Ioi 0) g) (hU : Continuous U)
     (hUg : ∀ x : ℝ, 0 < x → U (ENNReal.ofReal x) = g x) (μ : Measure α) {𝓔 : Set (α → ℝ≥0∞)}
     (h𝓔 : ∀ X ∈ 𝓔, Measurable X) :
@@ -218,9 +218,9 @@ end ConcaveOn
 
 namespace MeasureTheory
 
-/-- **Jensen's inequality for the logarithm.** The expected logarithm of a function with values in
-`[0, ∞]` under a probability measure is at most the logarithm of its expectation. No integrability
-is assumed. -/
+/-- **Jensen's inequality for the logarithm.** The expected logarithm of an almost everywhere
+measurable function with values in `[0, ∞]` under a probability measure is at most the logarithm of
+its expectation. No integrability is assumed. -/
 theorem erealIntegral_log_le_log_lintegral {α : Type*} [MeasurableSpace α] {μ : Measure α}
     [IsProbabilityMeasure μ] {f : α → ℝ≥0∞} (hf : AEMeasurable f μ) :
     erealIntegral μ (fun x ↦ ENNReal.log (f x)) ≤ ENNReal.log (∫⁻ x, f x ∂μ) :=

@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Count
 public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.MeasureTheory.Integral.EReal.Jensen
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
-import TauCeti.MeasureTheory.Integral.EReal.Bind
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Topology.UnitInterval.Half
 
@@ -19,13 +17,14 @@ import TauCeti.Topology.UnitInterval.Half
 
 * The integral of an extended-real function against a mixture may be `-∞` while its iterated
   integral is `0`, so `MeasureTheory.erealIntegral_bind` needs an integrability hypothesis.
-* Randomization can increase the greatest expected value of a function which is not concave: for
-  `x ↦ x ^ 2` and the functions bounded by `1`, a fair coin with values `0` and `2` does better than
-  every function.
-* A Markov kernel does not increase the greatest expected logarithm of the functions with integral
-  at most `1` for a set of measures. The inequality can be strict. On two points, the greatest
-  expected logarithm under a fair coin, for the functions of mean at most `1` under a coin of
-  parameter `1 / 4`, is `log (4 / 3) / 2`. It becomes `0` when the two points are merged.
+* Randomization can increase the supremum of the expected values of a function which is not concave:
+  for `x ↦ x ^ 2` and the functions bounded by `1`, a fair coin with values `0` and `2` does better
+  than every function.
+* A Markov kernel does not increase the supremum of the expected logarithms of the measurable
+  functions with integral at most `1` for a set of measures. The inequality can be strict. On two
+  points, the greatest expected logarithm under a fair coin, for the functions of mean at most `1`
+  under a coin of parameter `1 / 4`, is `log (4 / 3) / 2`. It becomes `0` when the two points are
+  merged.
 -/
 
 public section
@@ -55,26 +54,20 @@ theorem erealIntegral_bind_eq_bot_and_iterated_eq_zero :
 
 /-! ### Randomization for a convex function -/
 
-/-- The square is not concave, and randomization increases its greatest expected value among the
-functions bounded by `1`, already on a space with one point. -/
+/-- The square is not concave, and randomization increases the supremum of its expected values among
+the functions bounded by `1`, already on a space with one point. -/
 theorem iSup_erealIntegral_sq_lt_kernel :
     ⨆ X ∈ {X : Unit → ℝ≥0∞ | ∀ a, X a ≤ 1},
         erealIntegral (Measure.dirac ()) (fun a ↦ ((X a ^ 2 : ℝ≥0∞) : EReal)) <
       ⨆ (κ : Kernel Unit ℝ≥0∞) (_ : IsMarkovKernel κ)
         (_ : (fun a ↦ ∫⁻ x, x ∂κ a) ∈ {X : Unit → ℝ≥0∞ | ∀ a, X a ≤ 1}),
         erealIntegral (κ ∘ₘ Measure.dirac ()) (fun x ↦ ((x ^ 2 : ℝ≥0∞) : EReal)) := by
-  -- The integral of a function with values in `[0, ∞]` is the lower integral.
-  have hcoe {α : Type} [MeasurableSpace α] (μ : Measure α) (u : α → ℝ≥0∞) :
-      erealIntegral μ (fun x ↦ (u x : EReal)) = ((∫⁻ x, u x ∂μ : ℝ≥0∞) : EReal) := by
-    have h (x : α) : (-(u x : EReal)).toENNReal = 0 :=
-      EReal.toENNReal_of_nonpos (EReal.neg_le_zero.2 (EReal.coe_ennreal_nonneg _))
-    simp_rw [erealIntegral_def, h]
-    simp
-  simp_rw [hcoe]
   have hleft : ⨆ X ∈ {X : Unit → ℝ≥0∞ | ∀ a, X a ≤ 1},
-      ((∫⁻ a, X a ^ 2 ∂Measure.dirac () : ℝ≥0∞) : EReal) ≤ ((1 : ℝ≥0∞) : EReal) := by
-    refine iSup₂_le fun X hX ↦ EReal.coe_ennreal_le_coe_ennreal_iff.2 ?_
-    simpa using pow_le_one₀ zero_le (hX ())
+      erealIntegral (Measure.dirac ()) (fun a ↦ ((X a ^ 2 : ℝ≥0∞) : EReal)) ≤ 1 := by
+    refine iSup₂_le fun X hX ↦ ?_
+    have h1 : ((X () ^ 2 : ℝ≥0∞) : EReal) ≤ 1 := mod_cast pow_le_one₀ zero_le (hX ())
+    refine (erealIntegral_const (μ := Measure.dirac ()) ((X () ^ 2 : ℝ≥0∞) : EReal)).trans_le ?_
+    simpa using h1
   -- The fair coin with values `2` and `0` has mean `1`, and its square has mean `2`.
   set κ : Kernel Unit ℝ≥0∞ := Kernel.const Unit Ber(2, 0, unitInterval.half)
   have hmean : (fun a ↦ ∫⁻ x, x ∂κ a) ∈ {X : Unit → ℝ≥0∞ | ∀ a, X a ≤ 1} := fun a ↦ by
@@ -82,19 +75,18 @@ theorem iSup_erealIntegral_sq_lt_kernel :
       ENNReal.inv_mul_cancel]
   refine hleft.trans_lt (lt_of_lt_of_le ?_
     (le_iSup_of_le κ <| le_iSup₂_of_le inferInstance hmean le_rfl))
-  rw [EReal.coe_ennreal_lt_coe_ennreal_iff, Measure.lintegral_bind κ.aemeasurable (by fun_prop)]
-  simp only [κ, Kernel.const_apply, lintegral_bernoulliMeasure, unitInterval.toNNReal_half,
-    ENNReal.smul_def, lintegral_dirac]
-  rw [show (2 : ℝ≥0∞) ^ 2 = 2 * 2 from sq 2, smul_eq_mul, ← mul_assoc,
-    ENNReal.coe_inv two_ne_zero, ENNReal.coe_ofNat,
-    ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top]
-  simp
+  have hlt : (1 : EReal) < ((2⁻¹ : ℝ) : EReal) * ((2 : ℝ≥0∞) : EReal) ^ 2 := by
+    rw [← ENNReal.ofReal_ofNat, EReal.coe_ennreal_ofReal, max_eq_left zero_le_two]
+    norm_cast
+    norm_num
+  simpa [κ, erealIntegral_bernoulliMeasure] using hlt
 
 /-! ### Data processing for the logarithm -/
 
-/-- Data processing for expected logarithms: let `S` be a set of measures. The greatest expected
-logarithm under `P` of a measurable function with integral at most `1` for every measure of `S` does
-not increase when a Markov kernel is applied to `P` and to the measures of `S`. -/
+/-- Data processing for expected logarithms: let `S` be a set of measures. The supremum of the
+expected logarithms under `P` of the measurable functions with integral at most `1` for every
+measure of `S` does not increase when a Markov kernel is applied to `P` and to the measures of
+`S`. -/
 theorem iSup_erealIntegral_log_comp_le {α β : Type*} {mα : MeasurableSpace α}
     {mβ : MeasurableSpace β} (P : Measure α) (S : Set (Measure α)) (κ : Kernel α β)
     [IsMarkovKernel κ] :
@@ -108,49 +100,6 @@ theorem iSup_erealIntegral_log_comp_le {α β : Type*} {mα : MeasurableSpace α
   rw [← Measure.lintegral_bind κ.aemeasurable hY.1.aemeasurable]
   exact hY.2 μ hμ
 
-/-- The integral under a fair coin is half of the sum of the two values. -/
-private theorem erealIntegral_fairCoin (h : Bool → EReal) :
-    erealIntegral Ber(true, false, unitInterval.half) h =
-      ((2⁻¹ : ℝ) : EReal) * (h true + h false) := by
-  simp only [erealIntegral_def, lintegral_bernoulliMeasure, unitInterval.symm_half,
-    unitInterval.toNNReal_half, ENNReal.smul_def, smul_eq_mul]
-  generalize h true = x
-  generalize h false = y
-  have h2 : (0 : ℝ) < 2⁻¹ := by norm_num
-  have h2_top : ((2⁻¹ : ℝ≥0) : ℝ≥0∞) * ∞ = ∞ := ENNReal.mul_top (by simp)
-  have htop {a : ℝ≥0∞} (ha : a ≠ ∞) : (⊤ : EReal) - a = ⊤ := by
-    rw [← EReal.coe_ennreal_toReal ha, EReal.top_sub_coe]
-  induction x using EReal.rec with
-  | bot => simp [EReal.coe_mul_bot_of_pos h2]
-  | top =>
-    induction y using EReal.rec with
-    | bot => simp [EReal.coe_mul_bot_of_pos h2]
-    | top => simp [EReal.coe_mul_top_of_pos h2]
-    | coe y =>
-      rw [← EReal.coe_neg, EReal.toENNReal_top, h2_top, top_add, EReal.coe_ennreal_top,
-        htop (by simp [ENNReal.mul_eq_top])]
-      simp [EReal.coe_mul_top_of_pos h2]
-  | coe x =>
-    induction y using EReal.rec with
-    | bot => simp [EReal.coe_mul_bot_of_pos h2]
-    | top =>
-      rw [← EReal.coe_neg, EReal.toENNReal_top, h2_top, add_top, EReal.coe_ennreal_top,
-        htop (by simp [ENNReal.mul_eq_top])]
-      simp [EReal.coe_mul_top_of_pos h2]
-    | coe y =>
-      have hpart (u v : ℝ) : ((((2⁻¹ : ℝ≥0) : ℝ≥0∞) * ENNReal.ofReal u +
-          ((2⁻¹ : ℝ≥0) : ℝ≥0∞) * ENNReal.ofReal v : ℝ≥0∞) : EReal) =
-          ((2⁻¹ * max u 0 + 2⁻¹ * max v 0 : ℝ) : EReal) := by
-        have h2' : (((2⁻¹ : ℝ≥0) : ℝ≥0∞) : EReal) = ((2⁻¹ : ℝ) : EReal) := by
-          rw [← ENNReal.ofReal_coe_nnreal, EReal.coe_ennreal_ofReal]
-          norm_num
-        rw [EReal.coe_ennreal_add, EReal.coe_ennreal_mul, EReal.coe_ennreal_mul, h2']
-        simp [EReal.coe_ennreal_ofReal]
-      rw [← EReal.coe_neg, ← EReal.coe_neg]
-      simp only [EReal.real_coe_toENNReal, hpart]
-      norm_cast
-      linarith [max_zero_sub_eq_self x, max_zero_sub_eq_self y]
-
 /-- For the logarithm and the functions of mean at most `1` under a coin of parameter `1 / 4`, the
 greatest expected value under a fair coin is `log (4 / 3) / 2`. It is attained by the function
 equal to `2` at `true` and to `2 / 3` at `false`. -/
@@ -159,7 +108,13 @@ theorem iSup_erealIntegral_log_coin :
         ∫⁻ b, X b ∂((4⁻¹ : ℝ≥0∞) • Measure.dirac true + (3 / 4 : ℝ≥0∞) • Measure.dirac false) ≤ 1},
         erealIntegral Ber(true, false, unitInterval.half) (fun b ↦ ENNReal.log (X b)) =
       ((Real.log (4 / 3) / 2 : ℝ) : EReal) := by
-  simp only [erealIntegral_fairCoin, ← ENNReal.log_mul_add, lintegral_add_measure,
+  -- The integral under a fair coin is half of the sum of the two values.
+  have hcoin (h : Bool → EReal) : erealIntegral Ber(true, false, unitInterval.half) h =
+      ((2⁻¹ : ℝ) : EReal) * (h true + h false) := by
+    rw [erealIntegral_bernoulliMeasure, EReal.left_distrib_of_nonneg_of_ne_top
+      (EReal.coe_nonneg.2 (by norm_num)) (EReal.coe_ne_top _)]
+    norm_num
+  simp only [hcoin, ← ENNReal.log_mul_add, lintegral_add_measure,
     lintegral_smul_measure, lintegral_dirac, smul_eq_mul, Set.mem_ofPred_eq]
   have hval : ((Real.log (4 / 3) / 2 : ℝ) : EReal) =
       ((2⁻¹ : ℝ) : EReal) * ENNReal.log (ENNReal.ofReal (4 / 3)) := by

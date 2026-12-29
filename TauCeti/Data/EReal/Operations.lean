@@ -56,7 +56,7 @@ from `x ≤ y + δ` for every positive real `δ`.
 * `EReal.coe_add_coe_ennreal_le_coe_add_coe_ennreal_iff` — likewise for an inequality
   `x + I ≤ y + J` with `I`, `J` finite extended nonnegative reals;
 * `EReal.coe_ennreal_sub_le_coe_ennreal_sub_iff` — an inequality `p - q ≤ r - s` between
-  differences of extended nonnegative reals, with `q` and `s` finite, is `p + s ≤ r + q`;
+  differences of extended nonnegative reals, with `s` or `r` finite, is `p + s ≤ r + q`;
 * `EReal.coe_add_le_coe_add_add_coe_of_toReal` — a bound `a + b ≤ a' + b' + c` with `a`, `a'`,
   `c` real follows from the bound on real parts when `b ≠ ⊤` and `b' ≠ ⊥`;
 * `EReal.toENNReal_le_iff` and `EReal.gc_toENNReal_coe` — an extended real is at most
@@ -303,15 +303,15 @@ theorem coe_add_coe_ennreal_le_coe_add_coe_ennreal_iff {x y : ℝ} {I J : ℝ≥
   rw [← coe_ennreal_toReal hI, ← coe_ennreal_toReal hJ, ← coe_add,
     ← coe_add, EReal.coe_le_coe_iff]
 
-/-- For `q` and `s` finite, the inequality `p - q ≤ r - s` between differences of extended
-nonnegative reals, computed in `EReal`, is the inequality `p + s ≤ r + q` in `ℝ≥0∞`. -/
-theorem coe_ennreal_sub_le_coe_ennreal_sub_iff {p q r s : ℝ≥0∞} (hq : q ≠ ∞) (hs : s ≠ ∞) :
+/-- For `s` or `r` finite, the inequality `p - q ≤ r - s` between differences of extended
+nonnegative reals, computed in `EReal`, is the inequality `p + s ≤ r + q` in `ℝ≥0∞`. For
+`r = s = ∞` the right side is true, and the left side is false unless `q = ∞`. -/
+theorem coe_ennreal_sub_le_coe_ennreal_sub_iff {p q r s : ℝ≥0∞} (h : s ≠ ∞ ∨ r ≠ ∞) :
     (p : EReal) - q ≤ (r : EReal) - s ↔ p + s ≤ r + q := by
-  have hs' : (s : EReal) ≠ ⊤ := by simpa
-  have hq' : (q : EReal) ≠ ⊤ := by simpa
-  rw [le_sub_iff_add_le (.inl (coe_ennreal_ne_bot _)) (.inl hs'), sub_eq_add_neg,
+  have h' : (s : EReal) ≠ ⊤ ∨ (r : EReal) ≠ ⊤ := by simpa
+  rw [le_sub_iff_add_le (.inl (coe_ennreal_ne_bot _)) h', sub_eq_add_neg,
     add_right_comm, ← sub_eq_add_neg,
-    sub_le_iff_le_add (.inl (coe_ennreal_ne_bot _)) (.inl hq')]
+    sub_le_iff_le_add (.inl (coe_ennreal_ne_bot _)) (.inr (coe_ennreal_ne_bot _))]
   norm_cast
 
 /-- A bound on real parts lifts to sums of a real and an extended real: if `b ≠ ⊤`, `b' ≠ ⊥` and

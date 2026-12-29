@@ -12,8 +12,9 @@ import TauCeti.Data.EReal.Operations
 /-!
 # Integrals of extended-real functions against a mixture of measures
 
-Let `m : α → Measure β` be a measurable family of measures and let `μ` be a measure on `α`. The
-integral of `f : β → [-∞, ∞]` against the mixture `μ.bind m` is compared here with the iterated
+Let `μ` be a measure on `α`, let `m : α → Measure β` be a family of measures which is almost
+everywhere measurable for `μ`, and let `f : β → [-∞, ∞]` be almost everywhere measurable for the
+mixture `μ.bind m`. The integral of `f` against the mixture is compared here with the iterated
 integral `∫ (∫ f d(m a)) dμ(a)`. For a Markov kernel `κ`, the mixture is the law `κ ∘ₘ μ` of the
 output of `κ` for an input of law `μ`.
 
@@ -25,8 +26,8 @@ finite because of cancellations in the inner integrals.
 ## Main statements
 
 * `MeasureTheory.erealIntegral_bind_le_of_ae_le`: an upper bound for the inner integrals gives an
-  upper bound for the integral against the mixture. No integrability is needed, and no
-  measurability of the bound.
+  upper bound for the integral against the mixture. No integrability is needed, and the bound need
+  not be measurable.
 * `MeasureTheory.erealIntegral_bind_le`: the integral against the mixture is at most the iterated
   integral.
 * `MeasureTheory.erealIntegral_bind`: they are equal if one of the two parts of `f` has finite
@@ -49,9 +50,9 @@ namespace MeasureTheory
 variable {α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {μ : Measure α}
   {m : α → Measure β} {f : β → EReal}
 
-/-- If the integral of `f` against `m a` is at most `g a` for almost every `a`, then the integral of
-`f` against the mixture `μ.bind m` is at most the integral of `g`. The function `g` need not be
-measurable. -/
+/-- Let `m` be almost everywhere measurable for `μ`, and `f` for the mixture `μ.bind m`. If the
+integral of `f` against `m a` is at most `g a` for almost every `a`, then the integral of `f`
+against the mixture is at most the integral of `g`. The function `g` need not be measurable. -/
 theorem erealIntegral_bind_le_of_ae_le (hm : AEMeasurable m μ) (hf : AEMeasurable f (μ.bind m))
     {g : α → EReal} (h : ∀ᵐ a ∂μ, erealIntegral (m a) f ≤ g a) :
     erealIntegral (μ.bind m) f ≤ erealIntegral μ g := by
@@ -69,32 +70,33 @@ theorem erealIntegral_bind_le_of_ae_le (hm : AEMeasurable m μ) (hf : AEMeasurab
     refine le_trans ?_ ha
     rw [erealIntegral_def, sub_eq_add_neg]
     exact le_add_of_nonneg_left (EReal.coe_ennreal_nonneg _)
-  refine (EReal.coe_ennreal_sub_le_coe_ennreal_sub_iff hQ
-    (ne_top_of_le_ne_top hQ (lintegral_mono_ae hneg))).2 ?_
+  refine (EReal.coe_ennreal_sub_le_coe_ennreal_sub_iff
+    (.inl (ne_top_of_le_ne_top hQ (lintegral_mono_ae hneg)))).2 ?_
   calc ∫⁻ a, ∫⁻ b, (f b).toENNReal ∂m a ∂μ + ∫⁻ a, (-g a).toENNReal ∂μ
       ≤ ∫⁻ a, (∫⁻ b, (f b).toENNReal ∂m a + (-g a).toENNReal) ∂μ := le_lintegral_add _ _
     _ ≤ ∫⁻ a, ((g a).toENNReal + ∫⁻ b, (-f b).toENNReal ∂m a) ∂μ := by
       refine lintegral_mono_ae ?_
       filter_upwards [h, hneg, ae_lt_top' hq hQ] with a ha hneg hfin
       rw [erealIntegral_def] at ha
-      refine (EReal.coe_ennreal_sub_le_coe_ennreal_sub_iff hfin.ne
-        (ne_top_of_le_ne_top hfin.ne hneg)).1 (ha.trans ?_)
+      refine (EReal.coe_ennreal_sub_le_coe_ennreal_sub_iff
+        (.inl (ne_top_of_le_ne_top hfin.ne hneg))).1 (ha.trans ?_)
       rcases le_total 0 (g a) with h0 | h0
       · simp [EReal.coe_toENNReal h0, EReal.toENNReal_of_nonpos (EReal.neg_le_zero.2 h0)]
       · simp [EReal.coe_toENNReal (EReal.neg_nonneg.2 h0), EReal.toENNReal_of_nonpos h0]
     _ = ∫⁻ a, (g a).toENNReal ∂μ + ∫⁻ a, ∫⁻ b, (-f b).toENNReal ∂m a ∂μ :=
       lintegral_add_right' _ hq
 
-/-- The integral of an extended-real function against the mixture `μ.bind m` is at most its iterated
-integral. The inequality may be strict if both parts of `f` have infinite integral against the
-mixture; otherwise the two integrals are equal (`MeasureTheory.erealIntegral_bind`). -/
+/-- Let `m` be almost everywhere measurable for `μ`, and `f` for the mixture `μ.bind m`. The
+integral of `f` against the mixture is at most its iterated integral. The inequality may be strict
+if both parts of `f` have infinite integral against the mixture; otherwise the two integrals are
+equal (`MeasureTheory.erealIntegral_bind`). -/
 theorem erealIntegral_bind_le (hm : AEMeasurable m μ) (hf : AEMeasurable f (μ.bind m)) :
     erealIntegral (μ.bind m) f ≤ erealIntegral μ (fun a ↦ erealIntegral (m a) f) :=
   erealIntegral_bind_le_of_ae_le hm hf (ae_of_all _ fun _ ↦ le_rfl)
 
-/-- The integral of an extended-real function against the mixture `μ.bind m` is its iterated
-integral, if the positive part or the negative part of the function has finite integral against the
-mixture. -/
+/-- Let `m` be almost everywhere measurable for `μ`, and `f` for the mixture `μ.bind m`. The
+integral of `f` against the mixture is its iterated integral, if the positive part or the negative
+part of `f` has finite integral against the mixture. -/
 theorem erealIntegral_bind (hm : AEMeasurable m μ) (hf : AEMeasurable f (μ.bind m))
     (hfin : ∫⁻ b, (f b).toENNReal ∂μ.bind m ≠ ∞ ∨ ∫⁻ b, (-f b).toENNReal ∂μ.bind m ≠ ∞) :
     erealIntegral (μ.bind m) f = erealIntegral μ (fun a ↦ erealIntegral (m a) f) := by
