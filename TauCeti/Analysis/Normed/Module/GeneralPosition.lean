@@ -30,9 +30,9 @@ This is the general-position step in approximating maps into `ℝⁿ` by maps mi
 combination of at most `k` points, every `k` of which are linearly independent, is nonzero.
 
 Over a nontrivially normed field `𝕜`, linearly independent families of at most `rank E` vectors
-of a normed space `E` are dense (`TauCeti.dense_setOf_linearIndependent`): moving a family `v` to
-`v + t • w`, for an independent family `w`, makes its determinant in coordinates adapted to `w` a
-monic polynomial in `t`, which has only finitely many roots.
+of a normed space `E` are dense (`TauCeti.dense_setOfPred_linearIndependent`): moving a family
+`v` to `v + t • w`, for an independent family `w`, makes its determinant in coordinates adapted to
+`w` a monic polynomial in `t`, which has only finitely many roots.
 -/
 
 public section
@@ -116,7 +116,7 @@ theorem exists_forall_mem_and_linearIndepOn {ι : Type*} [Finite ι] {k : ℕ}
 /-- **Linearly independent families are dense.** Over a nontrivially normed field `𝕜`, the families
 of vectors of a normed space `E`, indexed by a finite type with at most `rank E` elements, which
 are linearly independent are dense. -/
-theorem dense_setOf_linearIndependent {𝕜 E ι : Type*} [NontriviallyNormedField 𝕜]
+theorem dense_setOfPred_linearIndependent {𝕜 E ι : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι]
     (h : (Fintype.card ι : Cardinal) ≤ Module.rank 𝕜 E) :
     Dense {v : ι → E | LinearIndependent 𝕜 v} := by

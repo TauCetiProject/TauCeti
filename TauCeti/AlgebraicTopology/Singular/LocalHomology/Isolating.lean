@@ -94,8 +94,8 @@ perturbation with sup-norm below `b` on the frontier preserve the oriented count
 * `TauCeti.HomologicalOrientation.exists_le_sum_localDegree_restrict_eq_sum`: overlapping charts
   shrink to charts that see every point exactly once.
 * `TauCeti.HomologicalOrientation.localIndex_pos_of_forall_exists`: a map between normed spaces
-  whose isolated zero is approximated by maps all of whose nearby zeros have positive index has
-  positive local index there.
+  whose isolated zero `q₀` is approximated by maps vanishing at `q₀` all of whose nearby zeros
+  have positive index has positive local index there.
 
 ## References
 

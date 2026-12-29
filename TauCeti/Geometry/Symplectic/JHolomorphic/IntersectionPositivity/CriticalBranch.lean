@@ -89,7 +89,7 @@ private theorem exists_mem_linearIndependent {S : Set ((ℂ × ℂ) × ℂ × �
       continuous_fst.matrixVecCons (continuous_snd.matrixVecCons continuous_const)
     exact (isOpen_setOfPred_linearIndependent.preimage hc).preimage (by fun_prop)
   have hLd : Dense L :=
-    (dense_setOf_linearIndependent (ι := Fin 2) (by simp [one_add_one_eq_two])).preimage
+    (dense_setOfPred_linearIndependent (ι := Fin 2) (by simp [one_add_one_eq_two])).preimage
       ((Homeomorph.addLeft ((a₁, a₂) : (ℂ × ℂ) × ℂ × ℂ)).trans
         Homeomorph.finTwoArrow.symm).isOpenMap
   obtain ⟨v, ⟨hvN, hvL⟩, hvS⟩ := hS.inter_open_nonempty _ (isOpen_interior.inter hLo)
