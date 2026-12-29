@@ -22,6 +22,9 @@ infinity. The convolution acts by `ContinuousLinearMap.lsmul`, and a kernel of m
 preserves the limit. This applies to fixed-bandwidth smoothing, such as the squared-sinc
 smoothing of Delange's model.
 
+`MeasureTheory.tendsto_posConvolution_lsmul_atTop` is the same limit for the convolution on
+`(0, ∞)`, where only the values of the kernel and of the function on `(0, ∞)` enter.
+
 `MeasureTheory.MemLp.tendsto_convolution_cobounded` says that the convolution of `f ∈ Lᵖ` and
 `g ∈ Lᵠ`, for finite conjugate exponents, tends to zero at infinity. Up to a reflection this
 convolution pairs `f` with the translates of `g`, so translates escaping to infinity converge
@@ -39,11 +42,11 @@ namespace MeasureTheory
 
 /-- Convolving an essentially bounded function with an integrable scalar kernel preserves its
 limit at positive infinity up to multiplication by the kernel's integral. -/
-theorem tendsto_convolution_lsmul_atTop {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] {K : ℝ → ℝ} {f : ℝ → E} {c : E} {M : ℝ}
-    (hK : Integrable K) (hf : AEStronglyMeasurable f volume)
+theorem tendsto_convolution_lsmul_atTop {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedSpace 𝕜 E] [IsScalarTower ℝ 𝕜 E] [CompleteSpace E] {K : ℝ → 𝕜}
+    {f : ℝ → E} {c : E} {M : ℝ} (hK : Integrable K) (hf : AEStronglyMeasurable f volume)
     (hM : ∀ᵐ t ∂volume, ‖f t‖ ≤ M) (hc : Tendsto f atTop (𝓝 c)) :
-    Tendsto (K ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] f) atTop (𝓝 ((∫ t, K t) • c)) := by
+    Tendsto (K ⋆[ContinuousLinearMap.lsmul ℝ 𝕜, volume] f) atTop (𝓝 ((∫ t, K t) • c)) := by
   have hlim : ∀ t : ℝ, Tendsto (fun x : ℝ ↦ K t • f (x - t)) atTop (𝓝 (K t • c)) := by
     intro t
     have hshift : Tendsto (fun x : ℝ ↦ x - t) atTop atTop := by
@@ -61,6 +64,25 @@ theorem tendsto_convolution_lsmul_atTop {E : Type*} [NormedAddCommGroup E] [Norm
     (.of_forall hmeas) (.of_forall hbound) (hK.norm.mul_const M) (.of_forall hlim)
   rw [integral_smul_const] at h
   exact h.congr fun x ↦ by simp only [convolution_def, ContinuousLinearMap.lsmul_apply]
+
+/-- Convolving on `(0, ∞)` a function that is essentially bounded there with an integrable scalar
+kernel preserves its limit at infinity up to multiplication by the integral of the kernel over
+`(0, ∞)`. -/
+theorem tendsto_posConvolution_lsmul_atTop {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedSpace 𝕜 E] [IsScalarTower ℝ 𝕜 E] [CompleteSpace E] {K : ℝ → 𝕜}
+    {f : ℝ → E} {c : E} {M : ℝ} (hK : IntegrableOn K (Ioi 0))
+    (hf : AEStronglyMeasurable f (volume.restrict (Ioi 0)))
+    (hM : ∀ᵐ t ∂volume.restrict (Ioi 0), ‖f t‖ ≤ M) (hc : Tendsto f atTop (𝓝 c)) :
+    Tendsto (posConvolution K f (ContinuousLinearMap.lsmul ℝ 𝕜)) atTop
+      (𝓝 ((∫ t in Ioi 0, K t) • c)) := by
+  rw [posConvolution_eq_convolution_indicator _ _ _ volume, ← integral_indicator measurableSet_Ioi]
+  refine tendsto_convolution_lsmul_atTop (M := max M 0) (hK.integrable_indicator measurableSet_Ioi)
+    ((aestronglyMeasurable_indicator_iff measurableSet_Ioi).2 hf) ?_ (hc.congr' ?_)
+  · filter_upwards [(ae_restrict_iff' measurableSet_Ioi).1 hM] with t ht
+    by_cases h : t ∈ Ioi (0 : ℝ)
+    · simpa only [indicator_of_mem h] using (ht h).trans (le_max_left M 0)
+    · simp [indicator_of_notMem h]
+  · filter_upwards [eventually_gt_atTop 0] with t ht using (indicator_of_mem ht f).symm
 
 section HolderConjugate
 
