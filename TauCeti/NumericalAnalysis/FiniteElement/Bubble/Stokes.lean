@@ -8,10 +8,7 @@ module
 public import TauCeti.NumericalAnalysis.FiniteElement.Bubble.Space
 import TauCeti.Analysis.Sobolev.W1p.IntegrationByParts
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Integral.Average.InnerProduct
-import TauCeti.NumericalAnalysis.FiniteElement.BoundaryFacet
-import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial.Lp
 import TauCeti.NumericalAnalysis.FiniteElement.CellwiseEnergy
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.BoundaryValues
 
@@ -44,7 +41,7 @@ linear and quadratic velocities vanish.
 
 public section
 
-open MeasureTheory Set Module
+open MeasureTheory Set
 open scoped ENNReal RealInnerProductSpace
 
 namespace TauCeti.SimplicialMesh
@@ -85,39 +82,6 @@ private theorem exists_pressure_weight {q : H M} {Q : E → ℝ}
           rw [← dist_eq_norm]
           exact (M.cell i).dist_le_cellDiam hxK hy) (norm_nonneg _))) 2
     _ = _ := by rw [setIntegral_const, smul_eq_mul, Pi.mul_apply, id_eq]; ring
-
--- Prescribe the mean of a scalar bubble independently on every cell.
-private theorem exists_bubble_mean (σ : ℝ) :
-    ∃ C > (0 : ℝ), ∀ (M : SimplicialMesh d) (a : Fin M.numCells → ℝ),
-      ∃ v : W1p0 volume M.domainOpens 2,
-        (∃ f ∈ M.bubbleSpace, W1p.value (v : H M) =ᵐ[volume.restrict M.domainOpens] f) ∧
-        (∀ i, ∫ x in K M i, W1p.value (v : H M) x = volume.real (K M i) * a i) ∧
-        ∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball →
-          (M.cell i).cellDiam ^ 2 *
-            ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i) (v : H M))‖ ^ 2 ≤
-          C ^ 2 * (volume.real (K M i) * (a i) ^ 2) := by
-  obtain ⟨C, hC, hstab⟩ :=
-    exists_norm_value_add_mul_norm_gradient_le_of_ae_eq_bubbleCorrection (d := d) (p := 2) σ
-  refine ⟨C + 1, by positivity, fun M a ↦ ?_⟩
-  let w := M.brokenPolyToLp 2 fun i ↦ MvPolynomial.C (a i)
-  have hw (i) : ⇑w =ᵐ[volume.restrict (K M i)] fun _ ↦ a i := by
-    simpa only [polynomialEvalₗ_C] using
-      M.coeFn_brokenPolyToLp 2 (fun j ↦ MvPolynomial.C (a j)) i
-  obtain ⟨v, hv, -⟩ := M.exists_W1p0_of_mem_bubbleSpace (p := 2) (by simp)
-    (M.bubbleCorrection_mem_bubbleSpace w)
-  refine ⟨v, ⟨_, M.bubbleCorrection_mem_bubbleSpace w, hv⟩, fun i ↦ ?_, fun i hi ↦ ?_⟩
-  · rw [integral_congr_ae (ae_mono (M.restrict_closedInterior_le i) hv),
-      M.setIntegral_bubbleCorrection, integral_congr_ae (hw i), setIntegral_const, smul_eq_mul]
-  have hm := (Lp.memLp w).mono_measure (M.restrict_closedInterior_le i)
-  have hb := (le_add_of_nonneg_left (norm_nonneg _)).trans (hstab M v hv i hi hm)
-  have hs : lpNorm w 2 (volume.restrict (K M i)) ^ 2 = volume.real (K M i) * a i ^ 2 := by
-    rw [lpNorm_two_eq_sqrt_integral_norm_sq hm.aestronglyMeasurable, Real.sq_sqrt (by positivity),
-      integral_congr_ae ((hw i).mono fun x hx ↦ congrArg (fun z : ℝ ↦ ‖z‖ ^ 2) hx),
-      setIntegral_const, smul_eq_mul, Real.norm_eq_abs, sq_abs]
-  rw [← hs, ← mul_pow, ← mul_pow]
-  have := (M.cell i).cellDiam_pos
-  exact pow_le_pow_left₀ (by positivity) (hb.trans
-    (mul_le_mul_of_nonneg_right (by linarith) lpNorm_nonneg)) 2
 
 -- Integration by parts pairs each constant pressure gradient with the cell means.
 private theorem setIntegral_div_mul_eq_of_bubble_means {q : H M} {v : Fin d → V M}
@@ -207,81 +171,6 @@ theorem exists_bubble_lift_of_numCells_eq_one (σ : ℝ) :
   rw [hs] at hb he
   exact ⟨v, hv, Real.sqrt_le_iff.mpr ⟨norm_nonneg _, hb⟩, he⟩
 
-omit [NeZero d] in
-/-- On a single simplex, there are `d` independent mean-zero affine pressures. -/
-theorem finrank_ker_integralL_lagrangeSubmoduleW1p_one_of_numCells_eq_one (hM : M.numCells = 1)
-    (p : ℝ≥0∞) [Fact (1 ≤ p)] :
-    finrank ℝ (LinearMap.ker (W1p.integralL.toLinearMap.domRestrict
-      (M.lagrangeSubmoduleW1p 1 M.domainOpens p))) = d := by
-  let : Unique (Fin M.numCells) := by rw [hM]; infer_instance
-  let i : Fin M.numCells := default
-  have hnodes : M.globalNodes 1 = range (M.cell i).points := by
-    rw [← (M.cell i).range_node_one]
-    refine Subset.antisymm ?_ (M.range_node_subset_globalNodes 1 i)
-    intro x hx
-    obtain ⟨j, α, rfl⟩ := (M.mem_globalNodes 1).mp hx
-    rw [Subsingleton.elim j i]
-    exact mem_range_self _
-  have hdim : finrank ℝ (M.lagrangeSubmoduleW1p 1 M.domainOpens p) = d + 1 := by
-    rw [M.finrank_lagrangeSubmoduleW1p one_pos, hnodes,
-      ← Nat.card_congr (Equiv.ofInjective _ (M.cell i).independent.injective), Nat.card_fin]
-  let L : Module.Dual ℝ (M.lagrangeSubmoduleW1p 1 M.domainOpens p) :=
-    W1p.integralL.toLinearMap.domRestrict _
-  have hu : (W1p.const 1 : W1p volume M.domainOpens p) ∈
-      M.lagrangeSubmoduleW1p 1 M.domainOpens p := by
-    let c : polynomialsDegLE (Fin d) 1 := ⟨_, const_mem_polynomialsDegLE _ 1 1⟩
-    refine M.mem_lagrangeSubmoduleW1p_iff.mpr ⟨_, (M.lagrangeOfPolynomial 1 c).property,
-      (W1p.value_const_ae _).trans ?_⟩
-    exact ((M.eqOn_lagrangeOfPolynomial 1 c).mono M.domainOpens_subset_domain).symm.aeEq_restrict
-      M.domainOpens.isOpen.measurableSet
-  have hL : L ≠ 0 := by
-    intro h
-    unfold L at h
-    have hz := LinearMap.congr_fun h ⟨_, hu⟩
-    have hne : (M.domainOpens : Set E).Nonempty :=
-      ((M.cell i).cellOpen_nonempty (M.affineSpan_cell_eq_top i)).mono (M.cellOpen_le_domainOpens i)
-    have hpos := M.domainOpens.isOpen.measure_pos volume hne
-    simp only [LinearMap.domRestrict_apply, ContinuousLinearMap.coe_coe, W1p.integralL_const,
-      mul_one, LinearMap.zero_apply] at hz
-    exact (ENNReal.toReal_pos hpos.ne' (isFiniteMeasure_restrict.mp inferInstance)).ne' hz
-  have hker := Module.Dual.finrank_ker_add_one_of_ne_zero
-    (V₁ := M.lagrangeSubmoduleW1p 1 M.domainOpens p) (f := L) hL
-  rw [hdim] at hker
-  exact Nat.add_right_cancel hker
-
-/-- With at most one simplex, all Lagrange velocities of degree at most `d` with
-zero boundary values vanish. Every node of degree `d` lies on a boundary facet. -/
-theorem lagrangeSubmoduleW1p0_eq_bot_of_numCells_le_one (hM : M.numCells ≤ 1)
-    {k : ℕ} (hk : k ≤ d) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
-    M.lagrangeSubmoduleW1p0 k M.domainOpens p = ⊥ := by
-  refine eq_bot_iff.mpr fun u hu ↦ ?_
-  have hu' := M.lagrangeSubmoduleW1p0_le_of_lagrangeSpace_le (M.lagrangeSpace_mono hk) hu
-  obtain ⟨f, hf, he⟩ := M.mem_lagrangeSubmoduleW1p_iff.mp
-    (M.mem_lagrangeSubmoduleW1p0_iff.mp hu')
-  have hb := M.eqOn_zero_frontier_of_mem_w1p0Submodule (p := p) ⟨f, hf⟩
-    (by rw [(M.coe_lagrangeEquivW1p_eq_iff _ _).mpr he]; exact u.property)
-  have hd := NeZero.pos d
-  have hf0 : (⟨f, hf⟩ : M.lagrangeSpace d) = 0 := by
-    apply (M.lagrangeNodesEquiv d hd).injective
-    ext x
-    rw [map_zero, M.lagrangeNodesEquiv_apply]
-    obtain ⟨i, α, hx⟩ := (M.mem_globalNodes d).mp x.property
-    have ha : ∃ a, α.val a = 0 := by
-      by_contra! h
-      have hle := Finset.sum_le_sum (s := Finset.univ) fun a _ ↦ Nat.one_le_iff_ne_zero.mpr (h a)
-      simp [α.sum_eq] at hle
-    obtain ⟨a, ha⟩ := ha
-    have hface : M.IsBoundaryFacet i a :=
-      M.isBoundaryFacet_iff.mpr fun j hji ↦ (hji (Fin.ext (by omega))).elim
-    apply hb
-    rw [← hx]
-    exact hface.closedInterior_subset_frontier
-      (((M.cell i).node_mem_closedInterior_faceOpposite_iff hd α a).mpr ha)
-  have hf' : f = 0 := congrArg Subtype.val hf0
-  rw [hf'] at he
-  rw [Submodule.mem_bot]
-  exact Subtype.ext (W1p.ext_value_ae (he.trans W1p.value_zero_ae.symm))
-
 /-- **Sharp degree threshold on a single simplex.** A zero-boundary Lagrange velocity
 of degree `k` gives the Stokes inf-sup bound against mean-zero affine pressures exactly
 when `d < k`. In particular the Taylor–Hood pair fails on a single triangle or tetrahedron,
@@ -297,13 +186,13 @@ theorem exists_stokes_infSup_iff_of_numCells_eq_one (hM : M.numCells = 1) (k : �
   constructor
   · rintro ⟨β, hβ, h⟩
     by_contra! hk
-    have hdim := M.finrank_ker_integralL_lagrangeSubmoduleW1p_one_of_numCells_eq_one hM 2
     let S := LinearMap.ker (W1p.integralL.toLinearMap.domRestrict
       (M.lagrangeSubmoduleW1p 1 M.domainOpens 2))
-    have hker : S ≠ ⊥ := by
-      have hn : Nontrivial S := Module.nontrivial_of_finrank_pos (R := ℝ) (M := S)
-        ((NeZero.pos d).trans_eq hdim.symm)
-      exact Submodule.nontrivial_iff_ne_bot.mp hn
+    have hdim : Module.finrank ℝ S = d :=
+      M.finrank_ker_integralL_lagrangeSubmoduleW1p_one_of_numCells_eq_one hM 2
+    have hker : S ≠ ⊥ := fun hS ↦ by
+      rw [hS, finrank_bot] at hdim
+      exact (NeZero.ne d) hdim.symm
     obtain ⟨q, hq, hne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker
     unfold S at hq
     have hz : (∫ x in M.domainOpens, W1p.value (q : H M) x) = 0 := by
