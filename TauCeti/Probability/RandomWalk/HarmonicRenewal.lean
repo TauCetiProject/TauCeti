@@ -69,7 +69,7 @@ property since the walk oscillates.
 * `MeasureTheory.Measure.ladderRenewalMass`: the renewal function with values in `ℝ≥0∞`, and
   `MeasureTheory.Measure.ladderRenewal`, its real version.
 * `MeasureTheory.Measure.ladderRenewalMass_eq_tsum`: the renewal function as a sum over records.
-* `MeasureTheory.Measure.lintegral_killedWalk_ladderRenewalMass`: harmonicity in `ℝ≥0∞`, for a
+* `MeasureTheory.Measure.lintegral_ladderRenewalMass_killedWalk`: harmonicity in `ℝ≥0∞`, for a
   walk that almost surely enters the allowed half-line.
 * `MeasureTheory.Measure.CenteredFiniteVariance.integrable_ladderRenewal_killedWalk`,
   `MeasureTheory.Measure.CenteredFiniteVariance.integral_ladderRenewal_killedWalk`: integrability
@@ -140,28 +140,6 @@ theorem ladderRenewalMass_true_of_pos (hx : 0 < x) :
 private theorem measurableSet_sub_mem_allowed (strict : Bool) (x : ℝ) :
     MeasurableSet {y : ℝ≥0 | x - y ∈ allowed strict} :=
   (measurable_const.sub measurable_coe_nnreal_real) (measurableSet_allowed strict)
-
-private theorem position_nonpos_of_mem_record {w : ℕ → ℝ} (hw : w ∈ record strict n) :
-    position 0 n w ≤ 0 := by
-  rcases n.eq_zero_or_pos with rfl | hn
-  · simp
-  · have h := mem_record.1 hw 0 hn
-    rw [position_zero, sub_zero] at h
-    exact not_lt.1 fun h' ↦ h (Ioi_subset_allowed strict h')
-
-/-- At a positive record time the walk started at zero is outside the allowed half-line. -/
-private theorem record_inter_position_zero_eq_empty (hn : 0 < n) :
-    record strict n ∩ position 0 n ⁻¹' allowed strict = ∅ := by
-  ext w
-  simp only [mem_inter_iff, mem_preimage, mem_empty_iff_false, iff_false, not_and]
-  intro hw
-  simpa using mem_record.1 hw 0 hn
-
-/-- Time zero is a record at which the walk is at its start. -/
-private theorem record_zero_inter_position_eq_univ (hx : x ∈ allowed strict) :
-    record strict 0 ∩ position x 0 ⁻¹' allowed strict = univ := by
-  ext w
-  simp [hx]
 
 /-- The record mass in the definition of the renewal function, as a sum over the record times. -/
 private theorem recordMeasure_setOf_sub_mem_allowed (strict : Bool) (x : ℝ) :
@@ -272,23 +250,9 @@ private theorem measure_lastEntrance (n : ℕ) :
     rwa [position_reversePrefix 0 (by omega), zero_add,
       Nat.sub_sub_self (by have := hj.2; omega)] at this
 
-/-- Time `n` is a record of the walk after the first step exactly when the displacements of the
-original walk to time `n + 1` from the times `1, …, n` are not allowed. -/
-private theorem shift_mem_record_iff {w : ℕ → ℝ} : (fun i ↦ w (i + 1)) ∈ record strict n ↔
-    ∀ j ∈ Icc 1 n, position 0 (n + 1) w - position 0 j w ∉ allowed strict := by
-  have hpos (j : ℕ) : position 0 (j + 1) w = w 0 + position 0 j (fun i ↦ w (i + 1)) := by
-    rw [← position_succ', zero_add, position_eq_add_position_zero]
-  rw [mem_record]
-  refine ⟨fun h j hj ↦ ?_, fun h j hj ↦ ?_⟩
-  · obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by have := hj.1; omega⟩
-    rw [hpos, hpos, add_sub_add_left_eq_sub]
-    exact h i (by have := hj.2; omega)
-  · have := h (j + 1) ⟨by omega, by omega⟩
-    rwa [hpos, hpos, add_sub_add_left_eq_sub] at this
-
 /-- The renewal function after one killed step, expanded in the records of the walk after that
 step. Time `n` of the walk after the step is time `n + 1` of the walk. -/
-private theorem lintegral_killedStep_ladderRenewalMass_eq_tsum [IsProbabilityMeasure μ] (x : ℝ) :
+private theorem lintegral_ladderRenewalMass_killedStep_eq_tsum [IsProbabilityMeasure μ] (x : ℝ) :
     ∫⁻ y, μ.ladderRenewalMass strict y ∂μ.killedStep strict x =
       ∑' n, infinitePi (fun _ : ℕ ↦ μ)
         {w | (∀ j ∈ Icc 1 n, position 0 (n + 1) w - position 0 j w ∉ allowed strict) ∧
@@ -333,7 +297,7 @@ private theorem lintegral_killedStep_ladderRenewalMass_eq_tsum [IsProbabilityMea
 
 /-- The renewal function is harmonic for one killed step, as soon as the walk almost surely enters
 the allowed half-line at a positive time. -/
-theorem lintegral_killedStep_ladderRenewalMass [IsProbabilityMeasure μ]
+theorem lintegral_ladderRenewalMass_killedStep [IsProbabilityMeasure μ]
     (hent : ∀ᵐ w ∂infinitePi fun _ : ℕ ↦ μ, ∃ n, position 0 (n + 1) w ∈ allowed strict)
     (hx : 0 ≤ x) :
     ∫⁻ y, μ.ladderRenewalMass strict y ∂μ.killedStep strict x = μ.ladderRenewalMass strict x := by
@@ -365,7 +329,7 @@ theorem lintegral_killedStep_ladderRenewalMass [IsProbabilityMeasure μ]
       · rintro ⟨h1, h2⟩
         refine ⟨⟨fun j hj ↦ h1 j (by have := hj.2; omega), h2⟩, ?_⟩
         simpa using h1 0 (by omega)
-  rw [lintegral_killedStep_ladderRenewalMass_eq_tsum]
+  rw [lintegral_ladderRenewalMass_killedStep_eq_tsum]
   simp_rw [hsplit]
   rw [tsum_add, tsum_measure_firstEntrance hent]
   by_cases hxB : x ∈ allowed strict
@@ -377,17 +341,10 @@ theorem lintegral_killedStep_ladderRenewalMass [IsProbabilityMeasure μ]
     obtain rfl : x = 0 := le_antisymm (not_lt.1 fun h ↦ hxB (Ioi_subset_allowed strict h)) hx
     simp [a, record_inter_position_zero_eq_empty]
 
-/-- A killed step ends in `[0, ∞)`. -/
-private theorem ae_nonneg_killedStep [SFinite μ] (strict : Bool) (x : ℝ) :
-    ∀ᵐ y ∂μ.killedStep strict x, 0 ≤ y := by
-  rw [killedStep_apply]
-  refine (ae_restrict_mem (measurableSet_allowed strict)).mono fun y hy ↦ ?_
-  exact allowed_subset_Ici strict hy
-
 /-- **Harmonicity of the renewal function**, in `ℝ≥0∞`: if the walk almost surely enters the allowed
 half-line at a positive time, the integral of the renewal function against the killed endpoint
 measure from `x ≥ 0` at any time `n` is its value at `x`. -/
-theorem lintegral_killedWalk_ladderRenewalMass [IsProbabilityMeasure μ]
+theorem lintegral_ladderRenewalMass_killedWalk [IsProbabilityMeasure μ]
     (hent : ∀ᵐ w ∂infinitePi fun _ : ℕ ↦ μ, ∃ n, position 0 (n + 1) w ∈ allowed strict)
     (hx : 0 ≤ x) (n : ℕ) :
     ∫⁻ y, μ.ladderRenewalMass strict y ∂μ.killedWalk strict x n = μ.ladderRenewalMass strict x := by
@@ -396,7 +353,7 @@ theorem lintegral_killedWalk_ladderRenewalMass [IsProbabilityMeasure μ]
   | succ n ih =>
     rw [add_comm, lintegral_killedWalk_add strict x 1 n (measurable_ladderRenewalMass strict),
       killedWalk_one, lintegral_congr_ae ((ae_nonneg_killedStep strict x).mono fun y hy ↦ ih hy),
-      lintegral_killedStep_ladderRenewalMass hent hx]
+      lintegral_ladderRenewalMass_killedStep hent hx]
 
 /-! ### The real renewal function -/
 
@@ -453,23 +410,12 @@ theorem one_le_ladderRenewal (h : μ.CenteredFiniteVariance) (hx : 0 ≤ x) :
     1 ≤ μ.ladderRenewal strict x := by
   simpa using h.monotone_ladderRenewal strict hx
 
-omit [IsProbabilityMeasure μ] in
-/-- A walk with centered increments of finite positive variance almost surely enters the allowed
-half-line at a positive time. -/
-theorem ae_exists_position_mem_allowed (h : μ.CenteredFiniteVariance) (strict : Bool) :
-    ∀ᵐ w ∂infinitePi fun _ : ℕ ↦ μ, ∃ n, position 0 (n + 1) w ∈ allowed strict := by
-  filter_upwards [h.ae_not_bddAbove_range_position 0] with w hw
-  obtain ⟨_, ⟨n, rfl⟩, hn⟩ := not_bddAbove_iff.1 hw 0
-  cases n with
-  | zero => simp at hn
-  | succ n => exact ⟨n, Ioi_subset_allowed strict hn⟩
-
 private theorem lintegral_ofReal_ladderRenewal_killedWalk (h : μ.CenteredFiniteVariance)
     (strict : Bool) (hx : 0 ≤ x) (n : ℕ) :
     ∫⁻ y, ENNReal.ofReal (μ.ladderRenewal strict y) ∂μ.killedWalk strict x n =
       ENNReal.ofReal (μ.ladderRenewal strict x) := by
   simp_rw [h.ofReal_ladderRenewal]
-  exact lintegral_killedWalk_ladderRenewalMass (h.ae_exists_position_mem_allowed strict) hx n
+  exact lintegral_ladderRenewalMass_killedWalk (h.ae_exists_position_mem_allowed strict) hx n
 
 /-- The renewal function is integrable against the killed endpoint measures from `x ≥ 0`. -/
 theorem integrable_ladderRenewal_killedWalk (h : μ.CenteredFiniteVariance) (strict : Bool)
@@ -537,7 +483,7 @@ theorem martingale_ladderRenewal (h : μ.CenteredFiniteVariance) (strict : Bool)
     ext w
     by_cases h1 : w ∈ survives strict x n <;>
       by_cases h2 : position x n w + w n ∈ allowed strict <;>
-      simp [f, X, mem_survives_succ', position_succ, h1, h2, -mem_survives]
+      simp [f, X, mem_survives_succ, position_succ, h1, h2, -mem_survives]
   have hcond := condExp_comp_prodMk_ae_eq_integral_of_indep (pastSteps.le n) hX
     (measurable_pi_apply n)
     ((iIndepFun_eval_infinitePi fun _ : ℕ ↦ μ).indep_comap_drawFiltration
