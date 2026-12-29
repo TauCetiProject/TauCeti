@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 public import TauCeti.Analysis.Convex.InnerApprox
 import TauCeti.Analysis.Convex.LowerEnvelope
+import TauCeti.Analysis.Convex.Prod
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.InnerProductSpace.ProdL2
 import TauCeti.Analysis.InnerProductSpace.Reflection
@@ -115,10 +116,9 @@ private theorem toLp_mem_iff_lowerGraph_lt {Ω : Set (WithLp 2 (ℝ × E))} (hc 
     obtain ⟨t', ht'mem, ht't⟩ :=
       exists_lt_of_csInf_lt ⟨s, toLp_mem_of_norm_lt hball hv⟩ h
     -- The vertical slice of the convex set `Ω` through `v` is convex, hence order-connected.
-    have hslice : Convex ℝ {t : ℝ | WithLp.toLp 2 (t, v) ∈ Ω} := fun t₁ h₁ t₂ h₂ a b ha hb hab ↦ by
-      have h := hc h₁ h₂ ha hb hab
-      rwa [← WithLp.toLp_smul, ← WithLp.toLp_smul, ← WithLp.toLp_add, Prod.smul_mk, Prod.smul_mk,
-        Prod.mk_add_mk, ← add_smul, hab, one_smul] at h
+    have hslice : Convex ℝ {t : ℝ | WithLp.toLp 2 (t, v) ∈ Ω} :=
+      ((hc.linear_preimage (WithLp.linearEquiv 2 ℝ (ℝ × E)).symm.toLinearMap).linear_preimage
+        (LinearEquiv.prodComm ℝ E ℝ).toLinearMap).preimage_prodMk v
     exact hslice.ordConnected.out ht'mem (toLp_mem_of_norm_lt hball hv) ⟨ht't.le, hts⟩
 
 /-- The lower graph of a convex set `Ω` with `ball (s, 0) ρ ⊆ Ω ⊆ closedBall (s, 0) R` is a
@@ -212,11 +212,8 @@ theorem _root_.Convex.exists_isLipschitzChartWith_of_ball_subset_of_subset_close
       have := hsub hz
       rwa [mem_closedBall, ← hsymm, e.symm.dist_map] at this)
   -- A global Lipschitz extension of the graph gives a chart, centred at the frontier point `x`.
-  obtain ⟨ψ, hψ, heq⟩ := hφ.extend_real
-  have hch : Ω.IsLipschitzChart e ψ L ρ (ρ - R / L) :=
-    isLipschitzChart_of_forall_mem_iff hρ (sub_pos.2 hRL) hψ fun z hz ↦ by
-      rw [← heq (mem_ball_zero_iff.2 (mem_normalCylinder.1 hz).2.2)]
-      exact hgraph z hz
+  obtain ⟨ψ, -, hch⟩ :=
+    exists_isLipschitzChart_of_lipschitzOnWith hρ (sub_pos.2 hRL) hφ hgraph
   exact ⟨e, ψ, hex, hch.isLipschitzChartWith (hch.apply_zero_of_mem_frontier hx hex)⟩
 
 /-- **Convex domains are Lipschitz domains.** An open convex set `Ω` with
