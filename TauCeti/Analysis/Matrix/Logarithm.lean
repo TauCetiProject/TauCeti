@@ -12,6 +12,7 @@ public import Mathlib.Analysis.RCLike.Basic
 
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Inverse
+import TauCeti.Analysis.Normed.Algebra.Logarithm.Remainder
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 
 /-!
@@ -29,6 +30,8 @@ Banach-algebra estimates for the logarithm series apply directly.
 ## Main results
 
 * `TauCeti.norm_trace_log_one_add_sub_le`: `‖tr (log (1 + M)) - (tr M - tr (M^2) / 2)‖ ≤ 2 ‖M‖ ^ 3`
+  for `‖M‖ ≤ 1 / 2`.
+* `TauCeti.norm_trace_mul_log_one_add_sub_self_le`: `‖tr (D * (log (1 + M) - M))‖ ≤ ‖D‖ * ‖M‖²`
   for `‖M‖ ≤ 1 / 2`.
 * `TauCeti.det_one_add_eq_exp_trace_log`: `det (1 + M) = exp (tr (log (1 + M)))` for `‖M‖ < 1`.
 
@@ -66,6 +69,17 @@ theorem norm_trace_log_one_add_sub_le {M : Matrix n n 𝕜} (hM : ‖M‖ ≤ 2�
     _ ≤ ‖M‖ * (2 * ‖M‖ ^ 2) := (norm_trace_mul_le_frobenius_norm_mul M R).trans
         (mul_le_mul_of_nonneg_left hR (norm_nonneg _))
     _ = 2 * ‖M‖ ^ 3 := by ring
+
+/-- If `‖M‖ ≤ 1 / 2`, the scalar norm of `tr (D * (log (1 + M) - M))` is at most `‖D‖ * ‖M‖²`,
+where the norms of `D` and `M` are Frobenius norms. -/
+theorem norm_trace_mul_log_one_add_sub_self_le (D : Matrix n n 𝕜) {M : Matrix n n 𝕜}
+    (hM : ‖M‖ ≤ 2⁻¹) : ‖(D * (NormedSpace.log (1 + M) - M)).trace‖ ≤ ‖D‖ * ‖M‖ ^ 2 := by
+  let : NormedAlgebra ℚ (Matrix n n 𝕜) := .restrictScalars ℚ 𝕜 _
+  -- The Frobenius topology used in the normed algebra estimate is definitionally entrywise.
+  have hnorm : ‖NormedSpace.log (1 + M) - M‖ ≤ ‖M‖ ^ 2 :=
+    NormedSpace.norm_log_one_add_sub_self_le hM
+  exact (norm_trace_mul_le_frobenius_norm _ _).trans
+    (mul_le_mul_of_nonneg_left hnorm (norm_nonneg D))
 
 /-- For a square matrix `M` with Frobenius norm `‖M‖ < 1`,
 `det (1 + M) = exp (tr (log (1 + M)))`. -/

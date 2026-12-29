@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Analysis.Normed.Algebra.Logarithm
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Steep
+import TauCeti.Analysis.Matrix.Logarithm
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
@@ -33,6 +36,8 @@ the two Flensted-Jensen coefficients in the Laplace integrand.
 ## Main results
 
 * `TauCeti.DiscreteSeries.phaseDiff_apply`, `phaseDiff_eq_trace`, `subOnePair_mul`: evaluation.
+* `TauCeti.DiscreteSeries.norm_phaseDiff_log_sub_le`: a quadratic bound on the difference between
+  the logarithmic phase and the phase at the shifted matrices.
 * `TauCeti.DiscreteSeries.IsLaplaceDatum.norm_cexp_neg_phase`: `exp (-φ s)` has norm `1`.
 * `TauCeti.DiscreteSeries.IsLaplaceDatum.exists_subOnePair_eq_and_phase_eq_zero`: diagonal lifts.
 
@@ -44,7 +49,9 @@ the two Flensted-Jensen coefficients in the Laplace integrand.
   (`src/New/Appendix/DiscreteSeries/SteepParameters.lean`), with `New.USign ε` replaced by
   `Matrix.unitaryGroupOf` of the diagonal sign matrix, `inclMatrix ℂ σ` by
   `(1 : Matrix n n ℂ).submatrix id σ`, the map `τ : X → m` by an embedding and the additive
-  phase by a bundled homomorphism.
+  phase by a bundled homomorphism. The logarithmic phase comparison follows the phase comparison
+  in `New.DiscreteSeries.IsLaplaceDatum.norm_laplaceIntegrand_le_mul_re_add`
+  (`src/New/Appendix/DiscreteSeries/Periods.lean`).
 -/
 
 public section
@@ -84,6 +91,25 @@ theorem phaseDiff_eq_trace [DecidableEq n] [DecidableEq m] (x : Matrix n n ℂ �
 end phaseDiff
 
 variable [DecidableEq n] [DecidableEq m] {ε : n → ℤˣ} {η : m → ℤˣ}
+
+open scoped Matrix.Norms.Frobenius in
+/-- For matrices within Frobenius distance `1 / 2` of the identity, the logarithmic phase difference
+and the phase difference at the shifted matrices differ by a weighted quadratic error. The latter
+phase is the phase of the datum by `IsLaplaceDatum.phase_eq` below. -/
+theorem norm_phaseDiff_log_sub_le {l : n → ℤ} {k : m → ℤ}
+    {g : Matrix n n ℂ} {g' : Matrix m m ℂ} (hg : ‖g - 1‖ ≤ 2⁻¹) (hg' : ‖g' - 1‖ ≤ 2⁻¹) :
+    let D := diagonal (fun i ↦ (lowestKType ε l i : ℂ))
+    let D' := diagonal (fun i ↦ (lowestKType η k i : ℂ))
+    ‖phaseDiff ε l η k (NormedSpace.log g, NormedSpace.log g') -
+      phaseDiff ε l η k (g - 1, g' - 1)‖ ≤
+        ‖D‖ * ‖g - 1‖ ^ 2 + ‖D'‖ * ‖g' - 1‖ ^ 2 := by
+  intro D D'
+  rw [← map_sub, phaseDiff_eq_trace]
+  simp only [Prod.fst_sub, Prod.snd_sub]
+  refine (norm_sub_le _ _).trans ?_
+  simpa only [add_sub_cancel] using
+    add_le_add (norm_trace_mul_log_one_add_sub_self_le D hg)
+      (norm_trace_mul_log_one_add_sub_self_le D' hg')
 
 section Monoid
 
