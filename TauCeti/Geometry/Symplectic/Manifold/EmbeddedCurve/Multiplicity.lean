@@ -22,18 +22,19 @@ along `g` at `z` of the relative Thom class of `C`. It is `0` unless `z` is an i
 `g⁻¹(C)`. For a `J`-holomorphic `g` it is a positive integer at every isolated point of `g⁻¹(C)`,
 and it is `1` exactly when `g` is transverse to `C` there
 (`TauCeti.EmbeddedPseudoholomorphicCurve.intersectionMultiplicity_eq_one_iff`). So the points at
-which `g` meets `C` without being transverse to it, its **tangencies** with `C`
-(`TauCeti.EmbeddedPseudoholomorphicCurve.tangencySet`), have multiplicity at least `2` when they are
-isolated in `g⁻¹(C)`
-(`TauCeti.EmbeddedPseudoholomorphicCurve.two_le_intersectionMultiplicity_iff`). The critical points
-of `g` lying on `C` are among the tangencies.
+which `g` meets `C` without being transverse to it, its **non-transverse points** on `C`
+(`TauCeti.EmbeddedPseudoholomorphicCurve.nonTransverseSet`), have multiplicity at least `2` when
+they are isolated in `g⁻¹(C)`
+(`TauCeti.EmbeddedPseudoholomorphicCurve.two_le_intersectionMultiplicity_iff`). They comprise the
+tangencies of `g` with `C` and the critical points of `g` lying on `C`.
 
 If `X` and `S` are compact and `g⁻¹(C)` is finite, the multiplicities add up to the intersection
 number `[C] · g_*[S]`, for the orientation of `X` by `J` (`TauCeti.EmbeddedPseudoholomorphicCurve.`
 `intersectionForm_mapFundamentalClass_eq_sum_intersectionMultiplicity`); for an arbitrary
 orientation of `X` and a `J`-holomorphic `g` they add up to `|[C] · g_*[S]|`. So the number of
-points of `g⁻¹(C)` plus the number of tangencies is at most `|[C] · g_*[S]|`, and the number of
-points of `g⁻¹(C)` is equal to `|[C] · g_*[S]|` exactly when there are no tangencies. In particular
+points of `g⁻¹(C)` plus the number of non-transverse points is at most `|[C] · g_*[S]|`, and the
+number of points of `g⁻¹(C)` is equal to `|[C] · g_*[S]|` exactly when there are no non-transverse
+points. In particular
 a curve with `|[C] · g_*[S]| = 1` meets `C` exactly once, and transversely, as opposite leaves of
 the two rulings of a product of two spheres do.
 
@@ -41,8 +42,8 @@ the two rulings of a product of two spheres do.
 
 * `TauCeti.EmbeddedPseudoholomorphicCurve.intersectionMultiplicity`: the intersection multiplicity
   of a map from a Riemann surface with an embedded curve at a point.
-* `TauCeti.EmbeddedPseudoholomorphicCurve.tangencySet`: the points at which a map from a Riemann
-  surface meets an embedded curve without being transverse to it.
+* `TauCeti.EmbeddedPseudoholomorphicCurve.nonTransverseSet`: the points at which a map from a
+  Riemann surface meets an embedded curve without being transverse to it.
 
 ## Main results
 
@@ -55,13 +56,13 @@ In the namespace `TauCeti.EmbeddedPseudoholomorphicCurve`:
 * `intersectionForm_mapFundamentalClass_eq_sum_intersectionMultiplicity`,
   `abs_intersectionForm_mapFundamentalClass_eq_sum_intersectionMultiplicity`: the multiplicities add
   up to the intersection number.
-* `ncard_preimage_range_add_ncard_tangencySet_le_abs_intersectionForm_mapFundamentalClass`:
-  tangencies count at least twice.
+* `ncard_preimage_range_add_ncard_nonTransverseSet_le_abs_intersectionForm_mapFundamentalClass`:
+  non-transverse points count at least twice.
 * `ncard_preimage_range_eq_abs_intersectionForm_mapFundamentalClass_iff`: the intersection number
   counts the intersection points exactly when all of them are transverse.
 * `existsUnique_mem_range_of_abs_intersectionForm_mapFundamentalClass_eq_one`,
-  `tangencySet_eq_empty_of_abs_intersectionForm_mapFundamentalClass_le_one`: a curve of intersection
-  number `±1` with `C` meets it exactly once, transversely.
+  `nonTransverseSet_eq_empty_of_abs_intersectionForm_mapFundamentalClass_le_one`: a curve of
+  intersection number `±1` with `C` meets it exactly once, transversely.
 * `existsUnique_mem_range_inter_range_of_abs_intersectionForm_homologyClass_eq_one`,
   `isCompl_range_mfderiv_of_abs_intersectionForm_homologyClass_le_one`: the same for two embedded
   curves with distinct images.
@@ -90,48 +91,50 @@ variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 namespace EmbeddedPseudoholomorphicCurve
 
-/-! ### Tangencies -/
+/-! ### Non-transverse points -/
 
-section Tangency
+section NonTransverse
 
 variable {H : Type} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {X : Type}
   [TopologicalSpace X] [ChartedSpace H X] [IsManifold I ∞ X] {J : SmoothAlmostComplexStructure I X}
   {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
 
-/-- The **tangencies** of a map `g : S → X` from a surface with an embedded pseudoholomorphic curve
-`C`: the points `z` with `g z` on `C` at which the range of `dg (z)` is not a complement of the
-tangent plane of `C`. In dimension four, these are the points at which `g` meets `C` without being
-transverse to it. They include the critical points of `g` that `g` maps into `C`
-(`TauCeti.EmbeddedPseudoholomorphicCurve.mem_tangencySet_of_mfderiv_eq_zero`). -/
-def tangencySet (C : EmbeddedPseudoholomorphicCurve J) (g : S → X) : Set S :=
+/-- The **non-transverse points** of a map `g : S → X` from a surface on an embedded
+pseudoholomorphic curve `C`: the points `z` with `g z` on `C` at which the range of `dg (z)` is not
+a complement of the tangent plane of `C`. In dimension four, these are the points at which `g` meets
+`C` without being transverse to it: its tangencies with `C`, and the critical points of `g` that `g`
+maps into `C`
+(`TauCeti.EmbeddedPseudoholomorphicCurve.mem_nonTransverseSet_of_mfderiv_eq_zero`). -/
+def nonTransverseSet (C : EmbeddedPseudoholomorphicCurve J) (g : S → X) : Set S :=
   {z | ∃ a, C.toFun a = g z ∧ ¬ IsCompl ((mfderiv 𝓘(ℝ, ℂ) I C.toFun a).range : Submodule ℝ E)
     ((mfderiv 𝓘(ℝ, ℂ) I g z).range : Submodule ℝ E)}
 
-theorem mem_tangencySet_iff {C : EmbeddedPseudoholomorphicCurve J} {g : S → X} {z : S} :
-    z ∈ C.tangencySet g ↔ ∃ a, C.toFun a = g z ∧
+@[simp]
+theorem mem_nonTransverseSet_iff {C : EmbeddedPseudoholomorphicCurve J} {g : S → X} {z : S} :
+    z ∈ C.nonTransverseSet g ↔ ∃ a, C.toFun a = g z ∧
       ¬ IsCompl ((mfderiv 𝓘(ℝ, ℂ) I C.toFun a).range : Submodule ℝ E)
         ((mfderiv 𝓘(ℝ, ℂ) I g z).range : Submodule ℝ E) :=
   Iff.rfl
 
-/-- At a point where `g` meets `C` at `C a`, tangency is tangency to `C` at `a`, because `C` is
-injective. -/
-theorem mem_tangencySet_iff_of_apply_eq {C : EmbeddedPseudoholomorphicCurve J} {g : S → X} {z : S}
-    {a : C.carrier} (ha : C.toFun a = g z) :
-    z ∈ C.tangencySet g ↔ ¬ IsCompl ((mfderiv 𝓘(ℝ, ℂ) I C.toFun a).range : Submodule ℝ E)
+/-- At a point where `g` meets `C` at `C a`, non-transversality to `C` is non-transversality to
+`C` at `a`, because `C` is injective. -/
+theorem mem_nonTransverseSet_iff_of_apply_eq {C : EmbeddedPseudoholomorphicCurve J} {g : S → X}
+    {z : S} {a : C.carrier} (ha : C.toFun a = g z) :
+    z ∈ C.nonTransverseSet g ↔ ¬ IsCompl ((mfderiv 𝓘(ℝ, ℂ) I C.toFun a).range : Submodule ℝ E)
       ((mfderiv 𝓘(ℝ, ℂ) I g z).range : Submodule ℝ E) := by
   refine ⟨fun ⟨b, hb, h⟩ ↦ ?_, fun h ↦ ⟨a, ha, h⟩⟩
   obtain rfl : b = a := C.injective (hb.trans ha.symm)
   exact h
 
-theorem tangencySet_subset_preimage_range (C : EmbeddedPseudoholomorphicCurve J) (g : S → X) :
-    C.tangencySet g ⊆ g ⁻¹' range C.toFun :=
+theorem nonTransverseSet_subset_preimage_range (C : EmbeddedPseudoholomorphicCurve J) (g : S → X) :
+    C.nonTransverseSet g ⊆ g ⁻¹' range C.toFun :=
   fun _ ⟨a, ha, _⟩ ↦ ⟨a, ha⟩
 
 /-- In a manifold of dimension greater than two, a critical point of `g` lying on `C` is a
-tangency. -/
-theorem mem_tangencySet_of_mfderiv_eq_zero (hE : 2 < finrank ℝ E)
+non-transverse point. -/
+theorem mem_nonTransverseSet_of_mfderiv_eq_zero (hE : 2 < finrank ℝ E)
     {C : EmbeddedPseudoholomorphicCurve J} {g : S → X} {z : S} (hz : g z ∈ range C.toFun)
-    (hd : mfderiv 𝓘(ℝ, ℂ) I g z = 0) : z ∈ C.tangencySet g := by
+    (hd : mfderiv 𝓘(ℝ, ℂ) I g z = 0) : z ∈ C.nonTransverseSet g := by
   obtain ⟨a, ha⟩ := hz
   refine ⟨a, ha, fun h ↦ ?_⟩
   have : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
@@ -147,17 +150,17 @@ theorem mem_tangencySet_of_mfderiv_eq_zero (hE : 2 < finrank ℝ E)
   rw [eq_top_of_isCompl_bot h, finrank_top] at h2
   omega
 
-/-- Tangency of two embedded curves is symmetric: the common points at which `D` is tangent to `C`
-are those at which `C` is tangent to `D`. -/
-theorem image_tangencySet_comm (C D : EmbeddedPseudoholomorphicCurve J) :
-    D.toFun '' C.tangencySet D.toFun = C.toFun '' D.tangencySet C.toFun := by
+/-- Transversality of two embedded curves is symmetric: the common points at which `D` is not
+transverse to `C` are those at which `C` is not transverse to `D`. -/
+theorem image_nonTransverseSet_comm (C D : EmbeddedPseudoholomorphicCurve J) :
+    D.toFun '' C.nonTransverseSet D.toFun = C.toFun '' D.nonTransverseSet C.toFun := by
   have key (C D : EmbeddedPseudoholomorphicCurve J) :
-      D.toFun '' C.tangencySet D.toFun ⊆ C.toFun '' D.tangencySet C.toFun := by
+      D.toFun '' C.nonTransverseSet D.toFun ⊆ C.toFun '' D.nonTransverseSet C.toFun := by
     rintro - ⟨z, ⟨a, ha, h⟩, rfl⟩
     exact ⟨a, ⟨z, ha.symm, fun h' ↦ h h'.symm⟩, ha⟩
   exact (key C D).antisymm (key D C)
 
-end Tangency
+end NonTransverse
 
 variable {I : ModelWithCorners ℝ E E} {X : Type} [TopologicalSpace X] [ChartedSpace E X]
   [IsManifold I ∞ X] {J : SmoothAlmostComplexStructure I X}
@@ -245,19 +248,20 @@ theorem intersectionMultiplicity_eq_one_iff {z : S} {a : C.carrier} (ha : C.toFu
   exact localEval_normalTube_eq_one_iff hE C hn hdim (C.mapsTo_tangentRange_toSmoothEmbedding hn) g
     hg hJg ha hz (C.toSmoothEmbedding_tube_zeroSection hn hdim)
 
-/-- **Tangencies have multiplicity at least two.** At an isolated point of `g⁻¹(C)`, the
-intersection multiplicity of a pseudoholomorphic map `g` with `C` is at least `2` if and only if `g`
-is tangent to `C` there, in the sense of `TauCeti.EmbeddedPseudoholomorphicCurve.tangencySet`. -/
+/-- **Non-transverse points have multiplicity at least two.** At an isolated point of `g⁻¹(C)`,
+the intersection multiplicity of a pseudoholomorphic map `g` with `C` is at least `2` if and only if
+`g` is not transverse to `C` there, in the sense of
+`TauCeti.EmbeddedPseudoholomorphicCurve.nonTransverseSet`. -/
 theorem two_le_intersectionMultiplicity_iff {z : S} (hz : ∀ᶠ x in 𝓝[≠] z, g x ∉ range C.toFun) :
-    2 ≤ C.intersectionMultiplicity hE g z ↔ z ∈ C.tangencySet g := by
+    2 ≤ C.intersectionMultiplicity hE g z ↔ z ∈ C.nonTransverseSet g := by
   by_cases hgz : g z ∈ range C.toFun
   · have hpos := (C.intersectionMultiplicity_pos_iff hE hg hJg).2 ⟨hgz, hz⟩
     obtain ⟨a, ha⟩ := hgz
-    rw [mem_tangencySet_iff_of_apply_eq ha,
+    rw [mem_nonTransverseSet_iff_of_apply_eq ha,
       ← C.intersectionMultiplicity_eq_one_iff hE hg hJg ha hz]
     omega
   · rw [C.intersectionMultiplicity_eq_zero_of_notMem hE hgz]
-    exact iff_of_false (by norm_num) fun h ↦ hgz (C.tangencySet_subset_preimage_range g h)
+    exact iff_of_false (by norm_num) fun h ↦ hgz (C.nonTransverseSet_subset_preimage_range g h)
 
 end Multiplicity
 
@@ -333,24 +337,26 @@ section Count
 
 variable [CompactSpace X] [CompactSpace S]
 
-/-- **Tangencies count at least twice.** On a closed oriented four-manifold with an almost complex
+/-- **Non-transverse points count at least twice.** On a closed oriented four-manifold with an
+almost complex
 structure `J`, let `C` be an embedded `J`-holomorphic curve and `g : S → X` a `J`-holomorphic map
 from a compact Riemann surface that maps only finitely many points into `C`. The number of these
-points plus the number of those at which `g` is tangent to `C` is at most `|[C] · g_*[S]|`. -/
-theorem ncard_preimage_range_add_ncard_tangencySet_le_abs_intersectionForm_mapFundamentalClass
+points plus the number of those at which `g` is not transverse to `C` is at most
+`|[C] · g_*[S]|`. -/
+theorem ncard_preimage_range_add_ncard_nonTransverseSet_le_abs_intersectionForm_mapFundamentalClass
     (o : HomologicalOrientation X E 4) {g : C(S, X)} (hg : ContMDiff 𝓘(ℝ, ℂ) I 1 g)
     (hJg : IsPseudoholomorphic (ofComplexManifold ℂ S) J g) (hZ : (g ⁻¹' range C.toFun).Finite) :
-    ((g ⁻¹' range C.toFun).ncard + (C.tangencySet g).ncard : ℤ) ≤
+    ((g ⁻¹' range C.toFun).ncard + (C.nonTransverseSet g).ncard : ℤ) ≤
       |o.intersectionForm hE rfl C.homologyClass
         ((complexHomologicalOrientation S).mapFundamentalClass Complex.finrank_real_complex
           g)| := by
   classical
   have := ChartedSpace.secondCountable_of_sigmaCompact E X
-  have hT : (C.tangencySet g).ncard = {z ∈ hZ.toFinset | z ∈ C.tangencySet g}.card := by
+  have hT : (C.nonTransverseSet g).ncard = {z ∈ hZ.toFinset | z ∈ C.nonTransverseSet g}.card := by
     rw [← ncard_coe_finset]
     congr 1
     ext z
-    simpa using fun hz ↦ C.tangencySet_subset_preimage_range g hz
+    simpa using fun hz ↦ C.nonTransverseSet_subset_preimage_range g hz
   rw [C.abs_intersectionForm_mapFundamentalClass_eq_sum_intersectionMultiplicity hE o hg hJg hZ, hT,
     ncard_eq_toFinset_card _ hZ, Finset.card_filter, Finset.card_eq_sum_ones]
   push_cast
@@ -367,17 +373,17 @@ theorem ncard_preimage_range_add_ncard_tangencySet_le_abs_intersectionForm_mapFu
 transverse.** On a closed oriented four-manifold with an almost complex structure `J`, let `C` be an
 embedded `J`-holomorphic curve and `g : S → X` a `J`-holomorphic map from a compact Riemann surface
 that maps only finitely many points into `C`. The number of these points is `|[C] · g_*[S]|` if and
-only if `g` is nowhere tangent to `C`. -/
+only if `g` is transverse to `C` at each of them. -/
 theorem ncard_preimage_range_eq_abs_intersectionForm_mapFundamentalClass_iff
     (o : HomologicalOrientation X E 4) {g : C(S, X)} (hg : ContMDiff 𝓘(ℝ, ℂ) I 1 g)
     (hJg : IsPseudoholomorphic (ofComplexManifold ℂ S) J g) (hZ : (g ⁻¹' range C.toFun).Finite) :
     ((g ⁻¹' range C.toFun).ncard : ℤ) = |o.intersectionForm hE rfl C.homologyClass
         ((complexHomologicalOrientation S).mapFundamentalClass Complex.finrank_real_complex g)| ↔
-      C.tangencySet g = ∅ := by
+      C.nonTransverseSet g = ∅ := by
   have hle :=
-    C.ncard_preimage_range_add_ncard_tangencySet_le_abs_intersectionForm_mapFundamentalClass
+    C.ncard_preimage_range_add_ncard_nonTransverseSet_le_abs_intersectionForm_mapFundamentalClass
       hE o hg hJg hZ
-  have hTfin := hZ.subset (C.tangencySet_subset_preimage_range g)
+  have hTfin := hZ.subset (C.nonTransverseSet_subset_preimage_range g)
   refine ⟨fun h ↦ (ncard_eq_zero hTfin).1 (by omega), fun h ↦ ?_⟩
   have := ChartedSpace.secondCountable_of_sigmaCompact E X
   rw [C.abs_intersectionForm_mapFundamentalClass_eq_sum_intersectionMultiplicity hE o hg hJg hZ,
@@ -391,26 +397,26 @@ theorem ncard_preimage_range_eq_abs_intersectionForm_mapFundamentalClass_iff
 /-- **Curves of intersection number at most one meet transversely.** On a closed oriented
 four-manifold with an almost complex structure `J`, let `C` be an embedded `J`-holomorphic curve and
 `g : S → X` a `J`-holomorphic map from a compact Riemann surface that maps only finitely many points
-into `C`. If `|[C] · g_*[S]| ≤ 1`, then `g` is nowhere tangent to `C`. -/
-theorem tangencySet_eq_empty_of_abs_intersectionForm_mapFundamentalClass_le_one
+into `C`. If `|[C] · g_*[S]| ≤ 1`, then `g` is transverse to `C` at each of them. -/
+theorem nonTransverseSet_eq_empty_of_abs_intersectionForm_mapFundamentalClass_le_one
     (o : HomologicalOrientation X E 4) {g : C(S, X)} (hg : ContMDiff 𝓘(ℝ, ℂ) I 1 g)
     (hJg : IsPseudoholomorphic (ofComplexManifold ℂ S) J g) (hZ : (g ⁻¹' range C.toFun).Finite)
     (h1 : |o.intersectionForm hE rfl C.homologyClass
       ((complexHomologicalOrientation S).mapFundamentalClass Complex.finrank_real_complex g)| ≤ 1) :
-    C.tangencySet g = ∅ := by
+    C.nonTransverseSet g = ∅ := by
   have hle :=
-    C.ncard_preimage_range_add_ncard_tangencySet_le_abs_intersectionForm_mapFundamentalClass
+    C.ncard_preimage_range_add_ncard_nonTransverseSet_le_abs_intersectionForm_mapFundamentalClass
       hE o hg hJg hZ
-  have hmono := ncard_le_ncard (C.tangencySet_subset_preimage_range g) hZ
-  exact (ncard_eq_zero (hZ.subset (C.tangencySet_subset_preimage_range g))).1 (by omega)
+  have hmono := ncard_le_ncard (C.nonTransverseSet_subset_preimage_range g) hZ
+  exact (ncard_eq_zero (hZ.subset (C.nonTransverseSet_subset_preimage_range g))).1 (by omega)
 
 /-- **A curve of intersection number `±1` meets an embedded curve exactly once.** On a closed
 oriented four-manifold with an almost complex structure `J`, let `C` be an embedded `J`-holomorphic
 curve and `g : S → X` a `J`-holomorphic map from a compact Riemann surface that maps only finitely
 many points into `C`. If `[C] · g_*[S] = ±1`, then `g` maps exactly one point into `C`. By
 `TauCeti.EmbeddedPseudoholomorphicCurve.`
-`tangencySet_eq_empty_of_abs_intersectionForm_mapFundamentalClass_le_one`, it is transverse to `C`
-there. -/
+`nonTransverseSet_eq_empty_of_abs_intersectionForm_mapFundamentalClass_le_one`, it is transverse
+to `C` there. -/
 theorem existsUnique_mem_range_of_abs_intersectionForm_mapFundamentalClass_eq_one
     (o : HomologicalOrientation X E 4) {g : C(S, X)} (hg : ContMDiff 𝓘(ℝ, ℂ) I 1 g)
     (hJg : IsPseudoholomorphic (ofComplexManifold ℂ S) J g) (hZ : (g ⁻¹' range C.toFun).Finite)
@@ -418,8 +424,8 @@ theorem existsUnique_mem_range_of_abs_intersectionForm_mapFundamentalClass_eq_on
       ((complexHomologicalOrientation S).mapFundamentalClass Complex.finrank_real_complex g)| = 1) :
     ∃! z, g z ∈ range C.toFun := by
   have h := (C.ncard_preimage_range_eq_abs_intersectionForm_mapFundamentalClass_iff hE o hg hJg
-    hZ).2 (C.tangencySet_eq_empty_of_abs_intersectionForm_mapFundamentalClass_le_one hE o hg hJg hZ
-      h1.le)
+    hZ).2 (C.nonTransverseSet_eq_empty_of_abs_intersectionForm_mapFundamentalClass_le_one hE o hg
+      hJg hZ h1.le)
   rw [h1] at h
   obtain ⟨z, hz⟩ := ncard_eq_one.1 (by exact_mod_cast h)
   exact ⟨z, (hz.ge (mem_singleton z) : z ∈ g ⁻¹' range C.toFun), fun y hy ↦ hz.le hy⟩
@@ -435,26 +441,27 @@ variable [CompactSpace X] (o : HomologicalOrientation X E 4) (D : EmbeddedPseudo
 
 include hCD
 
-/-- **Tangencies of embedded curves count at least twice.** On a closed oriented four-manifold with
-an almost complex structure, let `C` and `D` be embedded pseudoholomorphic curves with distinct
-images. The number of their common points plus the number of those at which they are tangent is at
-most `|[C] · [D]|`. -/
-theorem ncard_range_inter_range_add_ncard_tangencySet_le_abs_intersectionForm_homologyClass :
-    ((range C.toFun ∩ range D.toFun).ncard + (C.tangencySet D.toFun).ncard : ℤ) ≤
+/-- **Non-transverse common points of embedded curves count at least twice.** On a closed oriented
+four-manifold with an almost complex structure, let `C` and `D` be embedded pseudoholomorphic curves
+with distinct images. The number of their common points plus the number of those at which they are
+not transverse is at most `|[C] · [D]|`. -/
+theorem ncard_range_inter_range_add_ncard_nonTransverseSet_le_abs_intersectionForm_homologyClass :
+    ((range C.toFun ∩ range D.toFun).ncard + (C.nonTransverseSet D.toFun).ncard : ℤ) ≤
       |o.intersectionForm hE rfl C.homologyClass D.homologyClass| := by
   rw [← ncard_preimage_range, D.homologyClass_def, ← D.coe_toContinuousMap]
-  exact C.ncard_preimage_range_add_ncard_tangencySet_le_abs_intersectionForm_mapFundamentalClass hE
+  exact
+    C.ncard_preimage_range_add_ncard_nonTransverseSet_le_abs_intersectionForm_mapFundamentalClass hE
     o D.contMDiff_toContinuousMap D.isPseudoholomorphic_toContinuousMap
     (C.finite_preimage_range_of_range_ne D hCD)
 
 /-- **The intersection number of two embedded curves counts their common points exactly when they
 are transverse.** On a closed oriented four-manifold with an almost complex structure, let `C` and
 `D` be embedded pseudoholomorphic curves with distinct images. They have `|[C] · [D]|` common points
-if and only if they are nowhere tangent. -/
+if and only if they are transverse at each of them. -/
 theorem ncard_range_inter_range_eq_abs_intersectionForm_homologyClass_iff :
     ((range C.toFun ∩ range D.toFun).ncard : ℤ) =
         |o.intersectionForm hE rfl C.homologyClass D.homologyClass| ↔
-      C.tangencySet D.toFun = ∅ := by
+      C.nonTransverseSet D.toFun = ∅ := by
   rw [← ncard_preimage_range, D.homologyClass_def, ← D.coe_toContinuousMap]
   exact C.ncard_preimage_range_eq_abs_intersectionForm_mapFundamentalClass_iff hE o
     D.contMDiff_toContinuousMap D.isPseudoholomorphic_toContinuousMap
@@ -470,11 +477,11 @@ theorem isCompl_range_mfderiv_of_abs_intersectionForm_homologyClass_le_one
     IsCompl ((mfderiv 𝓘(ℝ, ℂ) I C.toFun a).range : Submodule ℝ E)
       ((mfderiv 𝓘(ℝ, ℂ) I D.toFun b).range : Submodule ℝ E) := by
   rw [D.homologyClass_def] at h1
-  have h := C.tangencySet_eq_empty_of_abs_intersectionForm_mapFundamentalClass_le_one hE o
+  have h := C.nonTransverseSet_eq_empty_of_abs_intersectionForm_mapFundamentalClass_le_one hE o
     D.contMDiff_toContinuousMap D.isPseudoholomorphic_toContinuousMap
     (C.finite_preimage_range_of_range_ne D hCD) h1
   rw [coe_toContinuousMap] at h
-  exact not_not.1 ((mem_tangencySet_iff_of_apply_eq hab).not.1 (h ▸ notMem_empty b))
+  exact not_not.1 ((mem_nonTransverseSet_iff_of_apply_eq hab).not.1 (h ▸ notMem_empty b))
 
 /-- **Embedded curves of intersection number `±1` meet in exactly one point.** On a closed oriented
 four-manifold with an almost complex structure, two embedded pseudoholomorphic curves with distinct
