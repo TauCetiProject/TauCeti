@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 import TauCeti.Analysis.Normed.Module.RademacherSum.FourthMoment
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Probability.Distributions.Rademacher.Realization
 
 /-!
@@ -41,10 +42,9 @@ theorem ProbabilityTheory.iIndepFun.integral_sum_mul_pow_four_rademacherMeasure
   have := hε.isProbabilityMeasure
   have hS : MemLp (fun ω ↦ ∑ i, ε i ω * a i) 4 P :=
     memLp_finsetSum _ fun i _ ↦ ((hlaw i).memLp_rademacherMeasure 4).mul_const (a i)
-  have h := hε.eLpNorm_sum_smul_eq_ofReal_rademacherMoment hlaw four_pos a
-  simp only [smul_eq_mul, ENNReal.ofReal_ofNat] at h
-  rw [hS.eLpNorm_eq_integral_rpow_norm (by norm_num) (by norm_num),
-    ENNReal.ofReal_eq_ofReal_iff (by positivity) (rademacherMoment_nonneg _ _)] at h
-  have h' := rademacherMoment_four_pow a
-  rw [← h, ← Real.rpow_natCast, ← Real.rpow_mul (by positivity)] at h'
-  simpa [(by decide : Even 4).pow_abs] using h'
+  have h := congrArg ENNReal.toReal (hε.eLpNorm_sum_smul_eq_ofReal_rademacherMoment hlaw four_pos a)
+  simp only [smul_eq_mul, ENNReal.ofReal_ofNat, toReal_eLpNorm,
+    ENNReal.toReal_ofReal (rademacherMoment_nonneg _ _)] at h
+  have h4 := lpNorm_natCast_pow_eq_integral_norm_pow hS.aestronglyMeasurable four_ne_zero
+  simp only [Real.norm_eq_abs, (by decide : Even 4).pow_abs, Nat.cast_ofNat] at h4
+  rw [← h4, h, rademacherMoment_four_pow]

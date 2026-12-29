@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Independence.Basic
+import Mathlib.Probability.Independence.Process.Basic
 import TauCeti.Probability.Independence.DisjointBlocks
 
 /-!
@@ -90,10 +91,9 @@ theorem indepFun (h : IsDependencyGraph P X N) (A B : Finset ι)
 /-- A dependency graph of a family is a dependency graph of every family that agrees with it
 almost everywhere, index by index. -/
 theorem congr {X' : ι → Ω → ℝ} (h : IsDependencyGraph P X N) (hX : ∀ i, X i =ᵐ[P] X' i) :
-    IsDependencyGraph P X' N := by
-  have hae (C : Finset ι) : (fun ω (c : C) ↦ X c ω) =ᵐ[P] fun ω (c : C) ↦ X' c ω :=
-    (ae_all_iff.2 fun c : C ↦ hX c).mono fun _ hω ↦ funext hω
-  exact ⟨h.1, h.2.1, fun A B hAB ↦ (h.indepFun A B hAB).congr (hae A) (hae B)⟩
+    IsDependencyGraph P X' N :=
+  ⟨h.1, h.2.1, fun A B hAB ↦
+    (h.indepFun A B hAB).process_congr (fun a ↦ hX a) fun b ↦ hX b⟩
 
 /-- Each `X i` is independent of the family `(X j)_{j ∉ N i}` of the variables outside its
 neighbourhood. -/

@@ -46,6 +46,12 @@ bounds the distance from `N(0, v)` to any measure `μ` from below by
   moment.
 * `TauCeti.wassersteinEDist_map_gaussianReal_integral_le`: the law of a square-integrable variable
   `X` is within `√Var(X) + √(2v/π)` of the Gaussian law `N(E X, v)` with the same mean.
+
+## References
+
+* [Tau Ceti PR #73185](https://github.com/TauCetiProject/TauCeti/pull/73185), the source of
+  `TauCeti.wassersteinEDist_gaussianReal_le_ofReal_sqrt_add_integral_abs` and of the proof of
+  `TauCeti.wassersteinEDist_dirac_gaussianReal`.
 -/
 
 public section
