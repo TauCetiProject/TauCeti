@@ -87,6 +87,8 @@ anything built here.
 * `TauCeti.YoungTableau.weylModule_eq_bot_iff`: the two directions combined, the vanishing
   criterion, with `TauCeti.weylModuleOfShape_eq_bot_iff` its shape-indexed form, and
   `TauCeti.nontrivial_weylModuleOfShape_iff` the same criterion as nontriviality.
+* `TauCeti.weylRepOfShape_apply_of_card_eq_zero`: the Weyl module of a shape with no boxes carries
+  the trivial action.
 * `TauCeti.YoungTableau.permTensorActionAlgHom_youngSymmetrizerOver_tensorPowerBasis_eq_zero`:
   the symmetrizer kills a monomial basis vector that repeats a basis index on a column, and
   `...tensorPowerBasis_rowFilling_ne_zero`: it does not kill the one indexed by the row filling.
@@ -409,6 +411,17 @@ theorem weylRepOfShape_apply_coe (μ : YoungDiagram) (g : GL (Fin n) k)
     ((weylRepOfShape k n μ g x : (weylModuleOfShape k n μ).toSubmodule) :
         ⨂[k]^μ.card (Fin n → k)) = tensorPowerRep k n μ.card g x :=
   (rfl)
+
+/-- The Weyl module of a shape with no boxes carries the trivial action. -/
+theorem weylRepOfShape_apply_of_card_eq_zero {μ : YoungDiagram} (hμ : μ.card = 0)
+    (g : GL (Fin n) k) (x : (weylModuleOfShape k n μ).toSubmodule) :
+    weylRepOfShape k n μ g x = x := by
+  refine Subtype.ext ?_
+  rw [weylRepOfShape_apply_coe]
+  have key : ∀ (d : ℕ), d = 0 → ∀ y : ⨂[k]^d (Fin n → k), tensorPowerRep k n d g y = y := by
+    rintro d rfl y
+    rw [Representation.tensorPower_zero_apply, LinearMap.id_apply]
+  exact key _ hμ _
 
 /-- **The projection onto the Weyl module of a shape**: the Young symmetrizer of the
 row-superstandard tableau acting on the tensor power, corestricted to its image.  It intertwines

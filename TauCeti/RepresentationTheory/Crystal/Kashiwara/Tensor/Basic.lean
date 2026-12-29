@@ -45,6 +45,14 @@ on the left factor.
 * `TauCeti.KashiwaraCrystal.tensor_e_of_le`, `TauCeti.KashiwaraCrystal.tensor_e_of_lt`,
   `TauCeti.KashiwaraCrystal.tensor_f_of_lt`, `TauCeti.KashiwaraCrystal.tensor_f_of_le`: the
   tensor product rule on each side of the tie.
+* `TauCeti.KashiwaraCrystal.tensor_e_eq_none_iff`, `TauCeti.KashiwaraCrystal.tensor_f_eq_none_iff`:
+  the vanishing of the root operators on a tensor product. They assume only the two consequences of
+  seminormality that are needed at `b₁` and `b₂`.
+* `TauCeti.KashiwaraCrystal.tensor_ε_of_le`, `TauCeti.KashiwaraCrystal.tensor_φ_of_le`:
+  `εᵢ (b₁ ⊗ b₂) = εᵢ b₁` if `εᵢ b₂ ≤ φᵢ b₁`, and `φᵢ (b₁ ⊗ b₂) = φᵢ b₂` if `φᵢ b₁ ≤ εᵢ b₂`.
+* `TauCeti.KashiwaraCrystal.tensor_ε_of_ge`, `TauCeti.KashiwaraCrystal.tensor_φ_of_ge`:
+  `εᵢ (b₁ ⊗ b₂) = εᵢ b₂ - ⟨wt b₁, hᵢ⟩` if `φᵢ b₁ ≤ εᵢ b₂`, and
+  `φᵢ (b₁ ⊗ b₂) = φᵢ b₁ + ⟨wt b₂, hᵢ⟩` if `εᵢ b₂ ≤ φᵢ b₁`.
 * `TauCeti.KashiwaraCrystal.tensor_assoc`: associativity of the tensor product.
 * `TauCeti.KashiwaraCrystal.tensor_ofWeight_ε`, `TauCeti.KashiwaraCrystal.tensor_ofWeight_φ`,
   `TauCeti.KashiwaraCrystal.tensor_ofWeight_e`, `TauCeti.KashiwaraCrystal.tensor_ofWeight_f`:
@@ -54,7 +62,7 @@ on the left factor.
 
 ## References
 
-* M. Kashiwara, *On crystal bases*, CMS Conf. Proc. 16 (1995), §7.3 and Lemma 7.1.
+* M. Kashiwara, *On crystal bases*, CMS Conf. Proc. 16 (1995), §7.3, Lemma 4.1 and Lemma 7.1.
 -/
 
 public section
@@ -217,6 +225,49 @@ tie). -/
 theorem tensor_f_of_le (h : c.φ i x₁ ≤ d.ε i x₂) :
     (c.tensor d).f i (x₁, x₂) = (d.f i x₂).map (x₁, ·) :=
   ite_eq_right h.not_gt
+
+/-- **Kashiwara's Lemma 4.1**: suppose that `0 ≤ φᵢ b₁`, and that `εᵢ b₂ = 0` if `eᵢ b₂ = 0`. Then
+`eᵢ (b₁ ⊗ b₂) = 0` exactly when `eᵢ b₁ = 0` and `εᵢ b₂ ≤ φᵢ b₁`. Both conditions hold for seminormal
+crystals. -/
+theorem tensor_e_eq_none_iff (hφ : 0 ≤ c.φ i x₁) (he : d.e i x₂ = none → d.ε i x₂ = 0) :
+    (c.tensor d).e i (x₁, x₂) = none ↔ c.e i x₁ = none ∧ d.ε i x₂ ≤ c.φ i x₁ := by
+  by_cases h : d.ε i x₂ ≤ c.φ i x₁
+  · simp [tensor_e_of_le h, h]
+  · have hpos : 0 < d.ε i x₂ := hφ.trans_lt (not_le.1 h)
+    simp [tensor_e_of_lt (not_le.1 h), h, mt he hpos.ne']
+
+/-- Suppose that `φᵢ b₁ = 0` if `fᵢ b₁ = 0`, and that `0 ≤ εᵢ b₂`. Then `fᵢ (b₁ ⊗ b₂) = 0` exactly
+when `fᵢ b₂ = 0` and `φᵢ b₁ ≤ εᵢ b₂`. Both conditions hold for seminormal crystals. -/
+theorem tensor_f_eq_none_iff (hf : c.f i x₁ = none → c.φ i x₁ = 0) (hε : 0 ≤ d.ε i x₂) :
+    (c.tensor d).f i (x₁, x₂) = none ↔ d.f i x₂ = none ∧ c.φ i x₁ ≤ d.ε i x₂ := by
+  by_cases h : c.φ i x₁ ≤ d.ε i x₂
+  · simp [tensor_f_of_le h, h]
+  · have hpos : 0 < c.φ i x₁ := hε.trans_lt (not_le.1 h)
+    simp [tensor_f_of_lt (not_le.1 h), h, mt hf hpos.ne']
+
+/-- If `εᵢ b₂ ≤ φᵢ b₁`, then `εᵢ (b₁ ⊗ b₂) = εᵢ b₁`. -/
+theorem tensor_ε_of_le (h : d.ε i x₂ ≤ c.φ i x₁) : (c.tensor d).ε i (x₁, x₂) = c.ε i x₁ := by
+  rw [tensor_ε]
+  refine max_eq_left ((add_le_add_left h _).trans_eq ?_)
+  rw [c.φ_eq_ε_add, add_assoc, ← WithBot.coe_add, add_neg_cancel, WithBot.coe_zero, add_zero]
+
+/-- If `φᵢ b₁ ≤ εᵢ b₂`, then `φᵢ (b₁ ⊗ b₂) = φᵢ b₂`. -/
+theorem tensor_φ_of_le (h : c.φ i x₁ ≤ d.ε i x₂) : (c.tensor d).φ i (x₁, x₂) = d.φ i x₂ := by
+  rw [tensor_φ]
+  exact max_eq_right ((add_le_add_left h _).trans_eq (d.φ_eq_ε_add i x₂).symm)
+
+/-- If `φᵢ b₁ ≤ εᵢ b₂`, then `εᵢ (b₁ ⊗ b₂) = εᵢ b₂ - ⟨wt b₁, hᵢ⟩`. -/
+theorem tensor_ε_of_ge (h : c.φ i x₁ ≤ d.ε i x₂) : (c.tensor d).ε i (x₁, x₂) =
+    d.ε i x₂ + ((-D.pairing (c.wt x₁) (D.coroot i) : ℤ) : WithBot ℤ) := by
+  rw [tensor_ε]
+  refine max_eq_right (le_trans (Eq.le ?_) (add_le_add_left h _))
+  rw [c.φ_eq_ε_add, add_assoc, ← WithBot.coe_add, add_neg_cancel, WithBot.coe_zero, add_zero]
+
+/-- If `εᵢ b₂ ≤ φᵢ b₁`, then `φᵢ (b₁ ⊗ b₂) = φᵢ b₁ + ⟨wt b₂, hᵢ⟩`. -/
+theorem tensor_φ_of_ge (h : d.ε i x₂ ≤ c.φ i x₁) : (c.tensor d).φ i (x₁, x₂) =
+    c.φ i x₁ + (D.pairing (d.wt x₂) (D.coroot i) : WithBot ℤ) := by
+  rw [tensor_φ]
+  exact max_eq_left ((d.φ_eq_ε_add i x₂).trans_le (add_le_add_left h _))
 
 end Tensor
 

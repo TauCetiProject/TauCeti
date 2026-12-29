@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Curves.Prestable
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Section
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 
 /-!
 # Pointed prestable families of curves
@@ -186,10 +187,8 @@ theorem pullback_marking_snd (g : T ⟶ S) (i : Fin n) :
 projection `X ×_S T ⟶ X`. -/
 theorem isPullback_pullback_marking (g : T ⟶ S) (i : Fin n) :
     IsPullback ((P.pullback g).marking i) g (Limits.pullback.fst P.toBase g) (P.marking i) :=
-  -- Paste with the pullback square of `P.toBase` and `g`; both horizontal composites are
-  -- identities.
-  .of_right (by simpa only [pullback_marking_snd, marking_comp_toBase] using IsPullback.id_horiz g)
-    (P.pullback_marking_fst g i) (IsPullback.of_hasPullback P.toBase g).flip
+  (IsPullback.of_hasPullback P.toBase g).of_sections (P.marking_comp_toBase i)
+    (P.pullback_marking_snd g i) (P.pullback_marking_fst g i)
 
 /-- Reindex the markings of a pointed prestable family along an injection `e : Fin m ↪ Fin n`:
 the `i`th marking of the result is the `e i`th marking of `P`. Reindexing along an equivalence

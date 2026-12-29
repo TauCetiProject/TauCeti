@@ -27,7 +27,8 @@ CAT(0) space is a Hadamard space.
 
 The CN inequality propagates from midpoints to the whole of a geodesic segment: the squared
 distance from a fixed point is strongly convex along every geodesic segment. This is the convexity
-that makes barycenters of probability measures unique in CAT(0) spaces.
+that makes barycenters of probability measures unique in CAT(0) metric spaces (up to distance zero
+in the pseudometric spaces allowed here).
 
 ## Main definitions
 

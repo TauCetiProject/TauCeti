@@ -196,6 +196,10 @@ theorem curveVelocity_maximalGeodesic_zero (p : M) (v : TangentSpace I p) :
   rw [maximalGeodesic_eq_maximalGeodesic_leviCivitaConnection]
   exact (leviCivitaConnection I M).curveVelocity_maximalGeodesic_zero p v
 
+section Comparison
+
+omit [I.Boundaryless]
+
 /-- Every geodesic with initial data `(p, v)` on an open interval around zero agrees there with
 the maximal geodesic. -/
 theorem IsGeodesicCurveOnFrom.eqOn_maximalGeodesic
@@ -228,11 +232,15 @@ theorem IsGeodesicCurveOn.maximalGeodesic_sub_eq {γ : ℝ → M} {a b τ t : �
     (hγ.isGeodesicCurveOnFrom_comp_add_const hτ).eqOn_maximalGeodesic
       ⟨sub_lt_sub_right ht.1 τ, sub_lt_sub_right ht.2 τ⟩
 
+omit [T2Space M] in
 /-- The maximal geodesic with zero initial velocity is the constant curve. -/
 @[simp] theorem maximalGeodesic_zero_velocity (p : M) :
     maximalGeodesic I M p (0 : TangentSpace I p) = fun _ ↦ p := by
-  rw [maximalGeodesic_eq_maximalGeodesic_leviCivitaConnection]
-  exact (leviCivitaConnection I M).maximalGeodesic_zero_velocity p
+  funext t
+  rw [maximalGeodesic_def, (contMDiff_one_geodesicSpray _).maximalIntegralCurve_eq_const_of_eq_zero
+    ((leviCivitaConnection I M).geodesicSpray_zero p)]
+
+end Comparison
 
 /-- Rescaling the initial velocity rescales time along the maximal geodesic:
 `γ_{a v}(t) = γ_v (a t)` for all real `a` and `t`. Where one side is outside its maximal interval
@@ -242,6 +250,10 @@ so is the other, unless `a = 0`, and both take the junk value `p`. -/
   rw [maximalGeodesic_eq_maximalGeodesic_leviCivitaConnection,
     maximalGeodesic_eq_maximalGeodesic_leviCivitaConnection]
   exact (leviCivitaConnection I M).maximalGeodesic_smul p v a t
+
+section Restart
+
+omit [I.Boundaryless]
 
 /-- At every parameter of its maximal interval, the maximal integral curve of the geodesic spray
 through `(p, v)` is the velocity lift of the maximal geodesic. -/
@@ -285,6 +297,8 @@ velocity it has there, translates the maximal interval by `-t`. -/
     geodesicInterval_eq_geodesicInterval_leviCivitaConnection p v,
     maximalGeodesic_eq_maximalGeodesic_leviCivitaConnection p v]
   exact (leviCivitaConnection I M).mem_geodesicInterval_maximalGeodesic_iff ht
+
+end Restart
 
 /-- The unrestricted covariant acceleration of a maximal geodesic vanishes at every point of its
 maximal interval. -/

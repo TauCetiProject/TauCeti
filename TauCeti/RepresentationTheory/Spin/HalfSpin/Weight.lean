@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Spin.Weight
 -- Private: `Module.Basis.exteriorAlgebra_mem_evenOdd_iff` is used only inside proofs, and
 -- `HalfSpin/Basic.lean` imports this module privately too, so it is not available transitively.
 import TauCeti.LinearAlgebra.CliffordAlgebra.Grading
+import TauCeti.Algebra.DirectSum.Internal
 
 /-!
 # The weights of the half-spin summands
@@ -71,6 +72,8 @@ of the number of coordinates.
   vector lies in the half-spin summand selected by the parity of its number of coordinates.**
 * `TauCeti.spinWeightSpace_le_spinPlus_iff` and `TauCeti.spinWeightSpace_le_spinMinus_iff`: the
   same statement for the weight line the basis vector spans.
+* `TauCeti.spinPlusBasis` and `TauCeti.spinMinusBasis`: the exterior basis vectors of even, and of
+  odd, number of coordinates form bases of `S⁺` and of `S⁻`.
 * `TauCeti.iSup_spinWeightSpace_even_eq_spinPlus` and
   `TauCeti.iSup_spinWeightSpace_odd_eq_spinMinus`: **each half-spin summand is the sum of the
   weight lines of its parity**, with `TauCeti.iSup_spinWeightSpace_even_le_spinPlus` and
@@ -181,6 +184,56 @@ theorem basis_mem_spinMinus_iff_basis_erase_mem_spinPlus {s : Finset ι} {i : ι
   omega
 
 end Flip
+
+section Basis
+
+variable {V : Type v} [AddCommGroup V] [Module K V]
+  {Q : QuadraticForm K V} (P : SpinPolarizationData Q)
+  {ι : Type w} [LinearOrder ι] (b : Module.Basis ι K P.W)
+
+/-- **The exterior basis of `S⁺`.** The exterior basis vectors `e_s` indexed by the sets `s` of an
+even number of coordinates form a basis of the even half-spin summand. -/
+noncomputable def spinPlusBasis : Module.Basis {s : Finset ι // Even s.card} K (spinPlus Q P) :=
+  ((b.ExteriorAlgebra.spanImageFiber (fun s ↦ (s.card : ZMod 2)) 0).map
+      (LinearEquiv.ofEq _ _ ((b.span_image_exteriorAlgebra_card_eq 0).trans
+        (spinPlus_def P).symm))).reindex
+    (Equiv.subtypeEquivRight fun _ ↦ ZMod.natCast_eq_zero_iff_even)
+
+/-- The vector of `TauCeti.spinPlusBasis` indexed by `s` is the exterior basis vector `e_s`. -/
+@[simp]
+theorem coe_spinPlusBasis_apply (s : {s : Finset ι // Even s.card}) :
+    (spinPlusBasis P b s : ExteriorAlgebra K P.W) = b.ExteriorAlgebra s := by
+  simp [spinPlusBasis]
+
+/-- The coordinates of an element of `S⁺` in `TauCeti.spinPlusBasis` are its exterior
+coordinates. -/
+@[simp]
+theorem spinPlusBasis_repr_apply (x : spinPlus Q P) (s : {s : Finset ι // Even s.card}) :
+    (spinPlusBasis P b).repr x s = b.ExteriorAlgebra.repr (x : ExteriorAlgebra K P.W) s := by
+  simp [spinPlusBasis]
+
+/-- **The exterior basis of `S⁻`.** The exterior basis vectors `e_s` indexed by the sets `s` of an
+odd number of coordinates form a basis of the odd half-spin summand. -/
+noncomputable def spinMinusBasis : Module.Basis {s : Finset ι // Odd s.card} K (spinMinus Q P) :=
+  ((b.ExteriorAlgebra.spanImageFiber (fun s ↦ (s.card : ZMod 2)) 1).map
+      (LinearEquiv.ofEq _ _ ((b.span_image_exteriorAlgebra_card_eq 1).trans
+        (spinMinus_def P).symm))).reindex
+    (Equiv.subtypeEquivRight fun _ ↦ ZMod.natCast_eq_one_iff_odd)
+
+/-- The vector of `TauCeti.spinMinusBasis` indexed by `s` is the exterior basis vector `e_s`. -/
+@[simp]
+theorem coe_spinMinusBasis_apply (s : {s : Finset ι // Odd s.card}) :
+    (spinMinusBasis P b s : ExteriorAlgebra K P.W) = b.ExteriorAlgebra s := by
+  simp [spinMinusBasis]
+
+/-- The coordinates of an element of `S⁻` in `TauCeti.spinMinusBasis` are its exterior
+coordinates. -/
+@[simp]
+theorem spinMinusBasis_repr_apply (x : spinMinus Q P) (s : {s : Finset ι // Odd s.card}) :
+    (spinMinusBasis P b).repr x s = b.ExteriorAlgebra.repr (x : ExteriorAlgebra K P.W) s := by
+  simp [spinMinusBasis]
+
+end Basis
 
 end Parity
 

@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.MilnorK.Grading
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.RingTheory.Kaehler.PBasis
+import TauCeti.RingTheory.Kaehler.UnramifiedBase
 
 /-!
 # The differential symbol of Milnor K-theory
@@ -58,6 +59,11 @@ because the universal derivation of `k` over `A` has kernel `k ^ p`. Hence on
 * `TauCeti.MilnorK.dlog_mem_exteriorPower`: `dlog` maps `K_nᴹ(R)` into `⋀ⁿ_R Ω[R⁄A]`.
 * `TauCeti.MilnorK.extDeriv_dlog`: every differential symbol is closed.
 * `TauCeti.MilnorK.map_dlog`: naturality along `A`-algebra homomorphisms.
+* `TauCeti.MilnorK.map_kaehlerDifferentialMap_dlog`: compatibility with a change of base ring.
+* `TauCeti.MilnorK.dlog_eq_zero_iff_dlog_eq_zero`: in characteristic `p`, the kernel of `dlog` is
+  the same over all base rings whose image consists of `p`-th powers; hence so is injectivity of
+  `dlogModP` (`TauCeti.MilnorK.injective_dlogModP_iff_injective_dlogModP`), which also passes
+  along ring isomorphisms (`TauCeti.MilnorK.injective_dlogModP_of_ringEquiv`).
 * `TauCeti.MilnorK.dlog_nsmul_eq_zero`: `dlog (n • x) = 0` whenever `n = 0` in `R`.
 * `TauCeti.MilnorK.inverseCartier_dlog`: in characteristic `p`, the inverse Cartier operator fixes
   every differential symbol.
@@ -157,6 +163,27 @@ theorem map_dlog (f : R →ₐ[A] S) (x : MilnorK R) :
       simp
   exact congr($h x)
 
+/-- **Change of base ring**: the canonical map from the forms over `A` to those over an
+`A`-algebra `B` sends the differential symbol over `A` to the differential symbol over `B`. -/
+@[simp]
+theorem map_kaehlerDifferentialMap_dlog (B : Type*) [CommRing B] [Algebra A B] [Algebra B R]
+    [IsScalarTower A B R] (x : MilnorK R) :
+    ExteriorAlgebra.map (KaehlerDifferential.map A B R R) (dlog A x) = dlog B x := by
+  have h : (RingHomClass.toRingHom (ExteriorAlgebra.map (KaehlerDifferential.map A B R R))).comp
+      (dlog A).toRingHom = (dlog B).toRingHom :=
+    ringHom_ext fun a ↦ by simp [KaehlerDifferential.map_D]
+  exact congr($h x)
+
+/-- If the image of `B` in `R` consists of elements with `db = 0` in `Ω[R⁄A]`, the differential
+symbols over `A` and over `B` have the same kernel. -/
+theorem dlog_eq_zero_iff_of_forall_D_algebraMap_eq_zero {B : Type*} [CommRing B] [Algebra A B]
+    [Algebra B R] [IsScalarTower A B R] (h : ∀ b : B, D A R (algebraMap B R b) = 0)
+    (x : MilnorK R) : dlog B x = 0 ↔ dlog A x = 0 := by
+  let e := LinearEquiv.ofBijective _ (map_bijective_of_forall_D_algebraMap_eq_zero A B R h)
+  have hinj : Function.Injective (ExteriorAlgebra.map (KaehlerDifferential.map A B R R)) :=
+    ExteriorAlgebra.map_injective ⟨e.symm.toLinearMap, LinearMap.ext e.symm_apply_apply⟩
+  rw [← map_kaehlerDifferentialMap_dlog (A := A) B, map_eq_zero_iff _ hinj]
+
 /-- The differential symbol kills `n K_*ᴹ(R)` whenever the integer `n` vanishes in `R`; in
 characteristic `p` it factors through `K_*ᴹ(R)/p`. -/
 theorem dlog_nsmul_eq_zero {n : ℕ} (hn : (n : R) = 0) (x : MilnorK R) : dlog A (n • x) = 0 := by
@@ -198,6 +225,18 @@ theorem dlog_eq_zero_iff_exists_nsmul_eq
     rw [← hy]
     have : CharP k p := (expChar_prime_iff k Fact.out).mp ‹_›
     exact dlog_nsmul_eq_zero (CharP.cast_eq_zero k p) y
+
+/-- In a commutative ring `R` of characteristic `p`, the kernel of the differential symbol is the
+same over all base rings whose image consists of `p`-th powers. -/
+theorem dlog_eq_zero_iff_dlog_eq_zero {B R : Type*} [CommRing B] [CommRing R] [CharP R p]
+    [Algebra A R] [Algebra B R] (hA : ∀ r : A, algebraMap A R r ∈ (frobenius R p).range)
+    (hB : ∀ r : B, algebraMap B R r ∈ (frobenius R p).range) (x : MilnorK R) :
+    dlog A x = 0 ↔ dlog B x = 0 := by
+  have hD {a : R} (ha : a ∈ (frobenius R p).range) : D ℤ R a = 0 := by
+    obtain ⟨b, rfl⟩ := ha
+    rw [frobenius_def, (D ℤ R).map_pow_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero R p)]
+  rw [dlog_eq_zero_iff_of_forall_D_algebraMap_eq_zero (A := ℤ) (B := A) fun r ↦ hD (hA r),
+    dlog_eq_zero_iff_of_forall_D_algebraMap_eq_zero (A := ℤ) (B := B) fun r ↦ hD (hB r)]
 
 end CharP
 
@@ -265,6 +304,35 @@ theorem injective_dlogModP_iff {n : ℕ} :
   simp only [Subtype.forall, Subtype.ext_iff, coe_dlogModP_mk, QuotientAddGroup.eq_zero_iff,
     AddMonoidHom.mem_range, nsmulAddMonoidHom_apply, ZeroMemClass.coe_zero, Subtype.exists,
     Submodule.coe_smul_of_tower, exists_prop]
+
+variable {A} in
+/-- In characteristic `p`, injectivity of `K_nᴹ(R)/p → ν(n)` does not depend on the base ring, as
+long as its image consists of `p`-th powers. -/
+theorem injective_dlogModP_iff_injective_dlogModP {B : Type*} [CommRing B] [Algebra B R]
+    (hA : ∀ r : A, algebraMap A R r ∈ (frobenius R p).range)
+    (hB : ∀ r : B, algebraMap B R r ∈ (frobenius R p).range) {n : ℕ} :
+    Function.Injective (dlogModP p A (R := R) n) ↔
+      Function.Injective (dlogModP p B (R := R) n) := by
+  simp only [injective_dlogModP_iff, dlog_eq_zero_iff_dlog_eq_zero hA hB]
+
+variable {A} in
+omit [Algebra A S] in
+/-- Injectivity of the differential symbol modulo `p` passes along a ring isomorphism `R ≃+* S`,
+from any base ring of `R` to any base ring of `S` whose image consists of `p`-th powers. -/
+theorem injective_dlogModP_of_ringEquiv {B : Type*} [CommRing B] [Algebra B S] (e : R ≃+* S)
+    (hB : ∀ r : B, algebraMap B S r ∈ (frobenius S p).range) {n : ℕ}
+    (h : Function.Injective (dlogModP p A (R := R) n)) :
+    Function.Injective (dlogModP p B (R := S) n) := by
+  refine (injective_dlogModP_iff p B).2 fun x hx h0 ↦ ?_
+  have he : map (e : R →+* S) (map (e.symm : S →+* R) x) = x := by
+    rw [map_map, RingEquiv.comp_symm, map_id, RingHom.id_apply]
+  rw [dlog_eq_zero_iff_dlog_eq_zero (B := ℤ) hB (by simp)] at h0
+  obtain ⟨y, hy, hxy⟩ := (injective_dlogModP_iff p A).1 h (map (e.symm : S →+* R) x)
+    (map_mem_degree _ hx) <| by
+      have he' : ((e.symm : S →+* R).toIntAlgHom : S →+* R) = e.symm :=
+        RingHom.ext (RingHom.toIntAlgHom_apply _)
+      rw [← map_kaehlerDifferentialMap_dlog (A := ℤ) A, ← he', ← map_dlog, h0, map_zero, map_zero]
+  exact ⟨map (e : R →+* S) y, map_mem_degree _ hy, by rw [← map_nsmul, hxy, he]⟩
 
 /-- `K_nᴹ(R)/p → ν(n)` is surjective exactly when every logarithmic `n`-form is the differential
 symbol of a class of `K_nᴹ(R)`. -/

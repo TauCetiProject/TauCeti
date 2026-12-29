@@ -90,8 +90,7 @@ embedded pseudoholomorphic curve `C` of any genus it gives the normal index
 `χ(C) + 2 c₁(N)[C]`, which by the adjunction formula is `C · C - κ · C`. On the sphere, for
 `c₁(N)[C] ≥ -1`, it supplies the hypothesis `2 (d + 1) ≤ ind D` of the automatic regularity
 results of `TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Evaluation` and of the
-incidence sign (`TauCeti.IsRealCauchyRiemannOperator.`
-`incidenceSign_of_isComplexLinearOperator_of_le_index`).
+incidence sign (`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_one_of_le_index`).
 
 ## Main results
 

@@ -11,7 +11,7 @@ public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import TauCeti.Geometry.Manifold.Degree.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Basic
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
-import TauCeti.Geometry.Manifold.ContMDiff.ChartCutoff
+import TauCeti.Geometry.Manifold.ContMDiff.Chart.Cutoff
 
 /-!
 # Maps to a sphere with a regular value of one preimage

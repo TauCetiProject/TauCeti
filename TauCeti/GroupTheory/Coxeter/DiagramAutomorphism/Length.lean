@@ -30,6 +30,8 @@ construction of the twisted groups of Lie type, where `e` is a symmetry of a Dyn
   the standard parabolic subgroup of `e '' J`.
 * `CoxeterSystem.isMinimalCosetRep_diagramAut_iff`, `CoxeterSystem.minimalCosetRep_diagramAut`:
   the automorphism carries the minimal coset representatives for `J` to those for `e '' J`.
+* `CoxeterSystem.exists_eq_diagramAut_of_forall_length_eq`: conversely, every automorphism of `W`
+  that preserves lengths is induced by a diagram automorphism.
 -/
 
 public section
@@ -45,6 +47,23 @@ local prefix:100 "ℓ " => cs.length
 @[simp]
 theorem length_diagramAut (w : W) : ℓ (cs.diagramAut e he w) = ℓ w := by
   rw [diagramAut_apply, length_parabolicHom]
+
+omit e he in
+/-- **An automorphism of a Coxeter group that preserves lengths is induced by a diagram
+automorphism.** -/
+theorem exists_eq_diagramAut_of_forall_length_eq (ψ : W ≃* W) (hψ : ∀ w, ℓ (ψ w) = ℓ w) :
+    ∃ (e : B ≃ B) (he : ∀ i i', M (e i) (e i') = M i i'), ψ = cs.diagramAut e he := by
+  have hψ' (w : W) : ℓ (ψ.symm w) = ℓ w := by rw [← hψ, ψ.apply_symm_apply]
+  -- The simple reflections are the elements of length one, so `ψ` and its inverse permute them.
+  choose e he using fun i ↦ cs.length_eq_one_iff.mp ((hψ (cs.simple i)).trans (cs.length_simple i))
+  choose e' he' using fun i ↦
+    cs.length_eq_one_iff.mp ((hψ' (cs.simple i)).trans (cs.length_simple i))
+  have heM (i i') : M (e i) (e i') = M i i' := by
+    simpa only [map_mul, he, cs.orderOf_simple_mul_simple] using
+      MulEquiv.orderOf_eq ψ (cs.simple i * cs.simple i')
+  exact ⟨⟨e, e', fun i ↦ cs.simple_injective (by rw [← he', ← he, ψ.symm_apply_apply]),
+    fun i ↦ cs.simple_injective (by rw [← he, ← he', ψ.apply_symm_apply])⟩, heM,
+    MulEquiv.toMonoidHom_injective (cs.eq_diagramAut_of_forall_apply_simple_eq _ heM ψ he)⟩
 
 /-- The index `e i` is a right descent of the image of `w` under the automorphism induced by a
 diagram automorphism `e` exactly when `i` is a right descent of `w`. -/

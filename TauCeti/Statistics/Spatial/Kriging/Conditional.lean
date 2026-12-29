@@ -12,7 +12,7 @@ import Mathlib.MeasureTheory.Function.FactorsThrough
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.Distributions.Gaussian.Conditional.Residual
-import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.Independence.CondExp
 import TauCeti.Probability.Moments.CondVar
 import TauCeti.Statistics.Spatial.Kriging.Projection

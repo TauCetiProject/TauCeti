@@ -14,7 +14,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.SimpleProcess.LeftStep
 import TauCeti.Topology.Order.Cadlag
-import TauCeti.Topology.Order.LeftStep
+import TauCeti.Topology.Order.LeftStep.Basic
 
 /-!
 # Riemann sums of stochastic integrals

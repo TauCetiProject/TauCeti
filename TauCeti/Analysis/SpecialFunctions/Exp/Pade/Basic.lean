@@ -197,6 +197,27 @@ theorem factorial_mul_eval_padeDen (m n : ℕ) (z : ℂ) :
   rw [padeDen_eq_padeNum_comp_neg_X, eval_comp, eval_neg, eval_X, add_comm m n,
     factorial_mul_eval_padeNum]
 
+open scoped Nat ComplexOrder in
+/-- For `x ≥ 0` the denominator `q` of the `[m/n]` Padé approximant of the exponential is real
+and positive at `-x`, in the order `ComplexOrder`. -/
+theorem eval_padeDen_neg_ofReal_pos (m n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
+    0 < (padeDen m n).eval (-(x : ℂ)) := by
+  have h := factorial_mul_eval_padeDen m n (-(x : ℂ))
+  have hN : ((m + n)! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
+  -- the scaled value `(m + n)! q(-x) = ∑ₖ C(n, k) (m + n - k)! xᵏ` has a positive constant term
+  have hS : (0 : ℝ) < ((m + n)! : ℝ)⁻¹ *
+      ∑ k ∈ Finset.range (n + 1), (n.choose k : ℝ) * (m + n - k)! * x ^ k := by
+    rw [Finset.sum_range_succ']
+    simp only [Nat.choose_zero_right, Nat.cast_one, Nat.sub_zero, pow_zero, mul_one, one_mul]
+    positivity
+  have hq : (padeDen m n).eval (-(x : ℂ)) = ((((m + n)! : ℝ)⁻¹ *
+      ∑ k ∈ Finset.range (n + 1), (n.choose k : ℝ) * (m + n - k)! * x ^ k : ℝ) : ℂ) := by
+    rw [neg_neg] at h
+    push_cast
+    rw [← h, inv_mul_cancel_left₀ hN]
+  rw [hq]
+  exact Complex.zero_lt_real.2 hS
+
 /-! ### The order condition, formally -/
 
 /-- The coefficients of `q_km` through `k + m`, with binomial coefficients. -/

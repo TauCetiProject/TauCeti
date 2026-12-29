@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.LocallyRepresentable.Basic
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Points
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Site
 import TauCeti.Algebra.Category.CommAlgCat.BaseChange
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.LocallyRepresentable.Subfunctor
@@ -39,6 +40,8 @@ perfections of the base changes to `R` of the affine charts of the scheme.
 
 * `TauCeti.FunctorOfPoints.Perfect.IsOpenChart.sieve_mem_perfectZariskiTopology`: charts which
   contain every point over a perfect field cover `F` Zariski-locally.
+* `TauCeti.FunctorOfPoints.Perfect.IsOpenChart.isFieldwiseEmbedding`: open charts are fieldwise
+  embeddings.
 * `TauCeti.FunctorOfPoints.Perfect.isLocallyCorepresentable_of_isCorepresentable`: corepresentable
   functors are locally corepresentable.
 * `TauCeti.FunctorOfPoints.IsLocallyRepresentable.isLocallyCorepresentable_perfect`: schemes
@@ -76,6 +79,17 @@ structure IsOpenChart {E : PerfectFpAlgCat.{u} p R} (x : F.obj E) : Prop where
   exists_ideal {A : PerfectFpAlgCat.{u} p R} (y : F.obj A) : ∃ I : Ideal A.obj,
     ∀ {B : PerfectFpAlgCat.{u} p R} (φ : A ⟶ B),
       (∃ ψ : E ⟶ B, F.map ψ x = F.map φ y) ↔ I.map (φ.hom.hom : A.obj →+* B.obj) = ⊤
+
+/-- An open chart `Hom(E, -) → F` is a fieldwise embedding: whether a point of `F` over a perfect
+field lies in the chart can be tested over any perfect extension field. -/
+theorem IsOpenChart.isFieldwiseEmbedding {E : PerfectFpAlgCat.{u} p R} {x : F.obj E}
+    (hx : IsOpenChart x) : IsFieldwiseEmbedding (coyonedaEquiv.symm x) := by
+  refine .of_exists_ideal (fun K _ φ ψ h ↦ hx.injective ?_) fun y ↦ ?_
+  · rwa [coyonedaEquiv_symm_app_apply, coyonedaEquiv_symm_app_apply] at h
+  · obtain ⟨I, hI⟩ := hx.exists_ideal y
+    refine ⟨⊥, I, fun φ ↦ ?_⟩
+    rw [Set.mem_range, ← hI φ, and_iff_right bot_le]
+    exact exists_congr fun ψ ↦ by rw [coyonedaEquiv_symm_app_apply]
 
 /-- The universal point of a corepresentable subfunctor `V` of `F` is an open chart of `F` when `V`
 is open. -/

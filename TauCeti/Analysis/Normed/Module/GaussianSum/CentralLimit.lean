@@ -316,17 +316,7 @@ theorem ProbabilityTheory.iIndepFun.eLpNorm_sum_smul_gaussianReal_eq_eLpNorm_gau
     (r : ℝ≥0∞) :
     eLpNorm (fun ω ↦ ∑ i, g i ω • x i) r μ =
       eLpNorm (TauCeti.gaussianSumCLM x) r (stdGaussian (EuclideanSpace ℝ ι)) := by
-  borelize E
-  have hlaw : HasLaw (fun ω ↦ WithLp.toLp 2 (fun i ↦ g i ω))
-      (stdGaussian (EuclideanSpace ℝ ι)) μ :=
-    (HasLaw.mk (by fun_prop) map_pi_eq_stdGaussian).fun_comp (hi.hasLaw_pi hg)
-  have hsum : (TauCeti.gaussianSumCLM x) ∘
-      (fun ω ↦ WithLp.toLp 2 (fun i ↦ g i ω)) = fun ω ↦ ∑ i, g i ω • x i := by
-    ext ω
-    simp [TauCeti.gaussianSumCLM_apply]
-  have he := ((hlaw.identDistrib HasLaw.id).comp
-    (TauCeti.gaussianSumCLM x).continuous.measurable).eLpNorm_eq r
-  rwa [hsum, Function.comp_id] at he
+  rw [hi.eLpNorm_sum_smul_eq_lawNorm hg, Measure.lawNorm_gaussianReal]
 
 /-- **Rademacher moment comparisons transfer to Gaussian sums on any realization.** Let `0 < p`.
 If `R_q(y) ≤ C R_p(y)` for every finite family `y` in `E`, then independent standard real Gaussian

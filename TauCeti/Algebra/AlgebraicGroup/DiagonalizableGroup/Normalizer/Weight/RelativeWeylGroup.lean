@@ -8,16 +8,16 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Weight.Multiplicity
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.FixedWeylGroup
-import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
+import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.FixedWeylGroup
 
 /-!
 # Weight multiplicities recognize fixed coweights up to the relative Weyl group
 
-Let `G = Spec H` be a connected affine group of finite type over an algebraically closed field of
-characteristic zero, let `T = D(M)` be a maximal torus of `G`, and let `P` be a root datum with a
-base `b` whose roots are the nontrivial adjoint weights of `T` and whose reflections are induced by
-points of `G` normalizing `T`. Two geometric real coweights of `T` have the same weight
+Let `G = Spec H` be a smooth connected affine group of finite type over an algebraically closed
+field of any characteristic, let `T = D(M)` be a maximal torus of `G`, and let `P` be a root datum
+with a base `b` whose roots are the nontrivial adjoint weights of `T` and whose reflections are
+induced by points of `G` normalizing `T`. Two geometric real coweights of `T` have the same weight
 multiplicities on every finite-dimensional representation of `G` exactly when they are conjugate
 under the Weyl group of `P`
 (`BialgHom.forall_realWeightMultiplicity_eq_iff_exists_weylGroup_smul_eq`).
@@ -55,8 +55,9 @@ namespace BialgHom
 
 universe u v w
 
-variable {k M : Type u} {ι : Type v} {N : Type w} [Field k] [IsAlgClosed k] [CharZero k]
-  {H : FiniteTypeCommHopfAlgCat.{u, u} k} [ConnectedSpace (PrimeSpectrum H)] [AddCommGroup M]
+variable {k M : Type u} {ι : Type v} {N : Type w} [Field k] [IsAlgClosed k]
+  {H : FiniteTypeCommHopfAlgCat.{u, u} k} [IsReduced H] [ConnectedSpace (PrimeSpectrum H)]
+  [AddCommGroup M]
   [AddCommGroup N] {π : H →ₐc[k] MonoidAlgebra k (Multiplicative M)}
   {hπ : Function.Surjective π} {P : RootDatum ι M N}
   (hT : HopfIdeal.IsMaximalTorus k H.obj (HopfIdeal.kerOfSurjective π hπ)) (b : P.Base)
@@ -75,8 +76,8 @@ theorem forall_realWeightMultiplicity_eq_iff_exists_weylGroup_smul_eq :
     (∀ (V : Type u) [AddCommGroup V] [Module k V] [Module.Finite k V] [Comodule k H V] (i : ℤ),
       realWeightMultiplicity V π ν i = realWeightMultiplicity V π ν' i) ↔
       ∃ w : P.weylGroup, ∀ m, ν' (.ofMul (.ofAdd (w • m))) = ν (.ofMul (.ofAdd m)) := by
-  have : Algebra.Smooth k H :=
-    (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k H.obj)
+  have : Algebra.Smooth k H := (smoothCommHopfAlgProperty_iff _).mp
+    (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k H.obj)
   rw [forall_realWeightMultiplicity_eq_iff hT hν hν', weylGroup_eq_map_weylGroup b hroots hrefl]
   -- By definition, `w` acts on `Multiplicative M` through its action on `M`.
   constructor

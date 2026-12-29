@@ -82,6 +82,9 @@ The all-pairs product `List.pairProd c xs` multiplies `c x y` over all ordered p
 in `xs` with `x` preceding `y`, and is permutation-invariant when `c` is symmetric into a
 commutative monoid.
 
+A list of natural numbers with no entry equal to `1` has at most half as many nonzero entries as
+its sum (`List.two_mul_countP_ne_zero_le_sum`).
+
 The row and column inductions adapt `Mei/GroupTheory/Grid.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
@@ -130,6 +133,9 @@ Original copyright (c) 2026 Mei contributors. Original author: Codex.
 * `List.prod_ofFn_eq_mul_pow_mul`: the ordered product of `(g₀, c, …, c, gₙ₊₁)` is `g₀ cⁿ gₙ₊₁`.
 * `List.prod_ofFn_zpow_mul`: `∏ (z ^ mᵢ * xᵢ) = z ^ (∑ mᵢ) * ∏ xᵢ` when `z` commutes with the `xᵢ`.
 * `List.prod_ofFn_mul_mul_inv`: `∏ (uᵢ hᵢ uᵢ₊₁⁻¹) = u₀ (∏ hᵢ) uₙ⁻¹` in a group.
+* `List.alternatingProd_ofFn_of_eq_mul_succ`, `List.alternatingSum_ofFn_of_eq_add_succ`: the
+  alternating product (sum) of the `zᵢ * zᵢ₊₁` (`zᵢ + zᵢ₊₁`) is `z₀` when the last `z` is `1` (`0`),
+  in a commutative group.
 * `List.prod_reverse_ofFn_grid_eq`: local equality of edge products implies equality of the two
   boundary products of a rectangular grid.
 * `List.sum_comp_prod_ofFn`: summing `f (g₀ ⋯ gₘ)` over all tuples in a finite group gives
@@ -138,6 +144,8 @@ Original copyright (c) 2026 Mei contributors. Original author: Codex.
   positions in a list, and its invariance under permutations when `c` is symmetric.
 * `TauCeti.map_list_pairProd`: a monoid homomorphism maps `List.pairProd c` to the pair product of
   the images.
+* `List.two_mul_countP_ne_zero_le_sum`: a list of natural numbers with no entry equal to `1`
+  has at most half as many nonzero entries as its sum.
 * `Units.val_list_prod_map`: the value of a product of units along a list is the product of their
   values.
 -/
@@ -572,6 +580,20 @@ theorem prod_ofFn_mul_mul_inv {G : Type*} [Group G] {n : ℕ} (u : Fin (n + 1) �
       ofFn_succ (f := h), prod_cons]
     simp only [mul_assoc, inv_mul_cancel_left]
 
+/-- **Alternating products telescope.** In a commutative group, if each `f i` is `z i * z (i + 1)`
+and the last `z` is `1`, then the alternating product of the `f i` is `z 0`. -/
+@[to_additive /-- **Alternating sums telescope.** In a commutative additive group, if each `f i` is
+`z i + z (i + 1)` and the last `z` is `0`, then the alternating sum of the `f i` is `z 0`. -/]
+theorem alternatingProd_ofFn_of_eq_mul_succ {G : Type*} [CommGroup G] {n : ℕ} {z : Fin (n + 1) → G}
+    {f : Fin n → G} (hz : z (Fin.last n) = 1) (h : ∀ i, f i = z i.castSucc * z i.succ) :
+    (ofFn f).alternatingProd = z 0 := by
+  induction n with
+  | zero => simpa using hz.symm
+  | succ n ih =>
+    rw [ofFn_succ, alternatingProd_cons,
+      ih (z := fun i ↦ z i.succ) (by simpa using hz) fun i ↦ h i.succ, h 0, Fin.castSucc_zero,
+      mul_div_cancel_right]
+
 /-- If the two routes through each cell of a rectangular grid give the same product,
 then the two routes along its boundary also give the same product. The first edge of
 each route is the rightmost factor. -/
@@ -728,6 +750,18 @@ theorem prod_map_mul_of_mul_eq_smul_mul {R A : Type*} [Monoid R] [Monoid A]
     simp only [mul_assoc]
 
 end PairProd
+
+/-- If no entry of a list of natural numbers is `1`, its nonzero entries are at least `2`, so their
+number is at most half the sum of the list. -/
+theorem two_mul_countP_ne_zero_le_sum {w : List ℕ} (h : ∀ k ∈ w, k ≠ 1) :
+    2 * w.countP (· ≠ 0) ≤ w.sum := by
+  induction w with
+  | nil => simp
+  | cons a w ih =>
+    rw [forall_mem_cons] at h
+    have := ih h.2
+    rw [countP_cons, sum_cons]
+    split_ifs with ha <;> grind
 
 end List
 

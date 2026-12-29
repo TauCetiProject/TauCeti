@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Determinant.SMul
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Representation
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.LinearAlgebra.Determinant.SMul.BaseChange.Norm
+import TauCeti.NumberTheory.NumberField.CMType.Reflex.Representation.Quotient
 
 /-!
 # The reflex norm on rational points
@@ -25,7 +26,8 @@ commute, so `k` acts on `V` by `E`-linear maps, and the **reflex norm**
 `N_{k,Φ}(a) = det_E(a | V)` is a multiplicative map `k → E` (Milne, *Complex Multiplication*,
 p.16). Milne defines `N_{k,Φ} : (k ⊗_ℚ R)ˣ → (E ⊗_ℚ R)ˣ` for a number field `k` and every
 `ℚ`-algebra `R`; this file treats `R = ℚ`. The definition accepts any `k`, but if `[k : ℚ]` is
-infinite then `V` is not finitely generated over `E` and the determinant is the junk value `1`.
+infinite then the determinant is the junk value `1`, since `V` is not finitely generated over `E`
+if `E ≠ 0`.
 
 * `TauCeti.CMType.smulDet_eq_smulDet_of_trace_eq`: any two finite-dimensional representations
   with the type trace have the same determinant of the scalar action `TauCeti.smulDet`.
@@ -35,16 +37,19 @@ infinite then `V` is not finitely generated over `E` and the determinant is the 
   representation with the type trace, so it does not depend on the choice of `V`;
   `TauCeti.CMType.reflexNorm_eq_smulDet_compHom` states this for `E` acting through
   `ρ : E →+* End_k(V)`.
-* `TauCeti.CMType.exists_reflexNorm_eq_smulDet`: `N_{k,Φ}` is the determinant on a representation
-  with the type trace that is finitely generated over `E` exactly when `k` has finite degree.
+* `TauCeti.CMType.exists_reflexNorm_eq_smulDet`: if `E ≠ 0`, `N_{k,Φ}` is the determinant on a
+  representation with the type trace that is finitely generated over `E` exactly when `k` has finite
+  degree.
+* `TauCeti.CMType.exists_free_reflexNorm_eq_smulDet`: for `k` of finite degree, `N_{k,Φ}` is the
+  determinant on a representation that is free of finite rank over `E`.
 * `TauCeti.CMType.reflexNorm_eq_one_of_not_finiteDimensional`: `N_{k,Φ}` is the junk value `1` if
   `k` has infinite degree.
 * `TauCeti.CMType.reflexNorm_apply_of_coe_eq_singleton`: for a one-element type `Φ = {φ}` on a
   number field, `N_Φ(φ c) = c`.
-* `TauCeti.CMType.reflexNorm_apply_eq_reflexNorm_norm`: for a number field `E` and a subfield
-  `k ⊆ ℂ` containing `E*`, `N_{k,Φ} = N_Φ ∘ Nm_{k/E*}`, where `N_Φ = N_{E*,Φ}` (Milne,
-  *Complex Multiplication*, Proposition 1.23). If `V` is the representation of `E` over `E*` with
-  the type trace, then `k ⊗_{E*} V` is a representation over `k` with the type trace
+* `TauCeti.CMType.reflexNorm_apply_eq_reflexNorm_norm`: for a subfield `k ⊆ ℂ` containing `E*`,
+  `N_{k,Φ} = N_Φ ∘ Nm_{k/E*}`, where `N_Φ = N_{E*,Φ}` (Milne, *Complex Multiplication*,
+  Proposition 1.23). If `V` is the representation of `E` over `E*` with the type trace, then
+  `k ⊗_{E*} V` is a representation over `k` with the type trace
   (`TauCeti.CMType.trace_baseChangeModule_eq_typeTrace`), and the determinants over `E` on these
   are compared by `TauCeti.smulDet_baseChange`.
 
@@ -85,9 +90,9 @@ containing the reflex field: `a ↦ det_E(a | V)` on the representation `V` of `
 with the type trace chosen by `TauCeti.CMType.exists_trace_eq_typeTrace`. It is the determinant
 on every such representation (`TauCeti.CMType.reflexNorm_eq_smulDet`).
 
-Milne defines `N_{k,Φ}` for a number field `k`. If `k` has infinite degree over `ℚ`, then `V` is not
-finitely generated over `E`, so `LinearMap.det` and hence `reflexNorm Φ hk` take the junk value
-`1`. -/
+Milne defines `N_{k,Φ}` for a number field `k`. If `k` has infinite degree over `ℚ` and `E ≠ 0`,
+then `V` is not finitely generated over `E`, so `LinearMap.det` and hence `reflexNorm Φ hk` take the
+junk value `1`. -/
 noncomputable def reflexNorm (Φ : CMType E) (hk : Φ.reflexField ≤ k) : k →* E :=
   let n := (Φ.exists_trace_eq_typeTrace hk).choose
   let ρ : E →+* Module.End k (Fin n → k) := (Φ.exists_trace_eq_typeTrace hk).choose_spec.choose
@@ -135,6 +140,68 @@ theorem reflexNorm_eq_smulDet_compHom (Φ : CMType E) (hk : Φ.reflexField ≤ k
   rw [DistribSMul.toLinearMap_compHom]
   exact hρ c
 
+/-- **A representation computing the reflex norm.** For a CM type `Φ` on `E ≠ 0` and a subfield
+`k ⊆ ℂ` containing the reflex field, there is a representation `V` of `E` over `k` with the type
+trace on which `N_{k,Φ}` is the determinant. `V` is finitely generated over `E` exactly when `k`
+has finite degree over `ℚ`. -/
+theorem exists_reflexNorm_eq_smulDet [Nontrivial E] (Φ : CMType E) (hk : Φ.reflexField ≤ k) :
+    ∃ (V : Type) (_ : AddCommGroup V) (_ : Module k V) (_ : Module E V)
+      (_ : SMulCommClass E k V) (_ : FiniteDimensional k V) (_ : Module ℚ V)
+      (_ : IsScalarTower ℚ k V),
+      (∀ c : E, (LinearMap.trace k V (DistribSMul.toLinearMap k V c) : ℂ) = Φ.typeTrace c) ∧
+        (Module.Finite E V ↔ FiniteDimensional ℚ k) ∧ Φ.reflexNorm hk = smulDet E k V := by
+  obtain ⟨n, ρ, hρ⟩ := Φ.exists_trace_eq_typeTrace hk
+  let V := Fin n → k
+  let := Module.compHom V ρ
+  have := SMul.comp.smulCommClass (α := V) (β := k) ρ
+  have : IsScalarTower ℚ E V := ρ.toRatAlgHom.isScalarTower_compHom
+  have hV (c : E) : (LinearMap.trace k V (DistribSMul.toLinearMap k V c) : ℂ) = Φ.typeTrace c := by
+    rw [DistribSMul.toLinearMap_compHom]
+    exact hρ c
+  refine ⟨V, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, inferInstance, hV, ⟨fun hE ↦ ?_, fun hfin ↦ ?_⟩, reflexNorm_eq_smulDet Φ hk V hV⟩
+  · have : Module.Finite ℚ V := Module.Finite.trans E V
+    -- `V ≠ 0`, since the trace of `1` is not zero.
+    obtain ⟨i⟩ : Nonempty (Fin n) := by
+      refine Fin.pos_iff_nonempty.1 (Nat.pos_of_ne_zero fun hn ↦ Φ.typeTrace_one_ne_zero ?_)
+      subst hn
+      simp [← hρ]
+    exact Module.Finite.of_injective (LinearMap.single ℚ (fun _ : Fin n ↦ k) i)
+      (Pi.single_injective (M := fun _ : Fin n ↦ k) i)
+  · have : Module.Finite ℚ V := Module.Finite.trans k V
+    exact Module.Finite.of_restrictScalars_finite ℚ E V
+
+/-- **A free representation computing the reflex norm.** For a subfield `k ⊆ ℂ` of finite degree
+containing the reflex field, there is a representation `V` of `E` over `k` with the type trace that
+is free of finite rank over `E`. Its determinant is `N_{k,Φ}`. -/
+theorem exists_free_reflexNorm_eq_smulDet [FiniteDimensional ℚ k] (Φ : CMType E)
+    (hk : Φ.reflexField ≤ k) :
+    ∃ (V : Type) (_ : AddCommGroup V) (_ : Module k V) (_ : Module E V)
+      (_ : SMulCommClass E k V) (_ : FiniteDimensional k V) (_ : Module ℚ V)
+      (_ : IsScalarTower ℚ k V),
+      (∀ c : E, (LinearMap.trace k V (DistribSMul.toLinearMap k V c) : ℂ) = Φ.typeTrace c) ∧
+        Module.Free E V ∧ Module.Finite E V ∧ Φ.reflexNorm hk = smulDet E k V := by
+  rcases subsingleton_or_nontrivial E with _ | _
+  · -- If `E = 0`, the zero representation has the type trace.
+    refine ⟨PUnit, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
+      inferInstance, inferInstance, fun c ↦ ?_, inferInstance, inferInstance,
+      MonoidHom.ext fun _ ↦ Subsingleton.elim _ _⟩
+    rw [Subsingleton.elim (DistribSMul.toLinearMap k PUnit c) 0, Subsingleton.elim c 0]
+    simp
+  · obtain ⟨V, _, _, _, _, _, _, _, hV, hfin, hN⟩ := Φ.exists_reflexNorm_eq_smulDet hk
+    exact ⟨V, _, _, _, ‹_›, ‹_›, _, ‹_›, hV, Φ.free_of_trace_eq_typeTrace hV, hfin.2 ‹_›, hN⟩
+
+/-- **The junk value of the reflex norm.** If `k` has infinite degree over `ℚ`, the reflex norm is
+`1`. If `E ≠ 0`, the representation with the type trace is nonzero, so it is not finitely generated
+over `E`; if `E = 0`, every two elements of `E` are equal. -/
+theorem reflexNorm_eq_one_of_not_finiteDimensional
+    (hfin : ¬FiniteDimensional ℚ k) (Φ : CMType E) (hk : Φ.reflexField ≤ k) (a : k) :
+    Φ.reflexNorm hk a = 1 := by
+  nontriviality E
+  obtain ⟨V, _, _, _, _, _, _, _, -, hV, hN⟩ := Φ.exists_reflexNorm_eq_smulDet hk
+  have : SMulCommClass k E V := .symm E k V
+  rw [hN, smulDet_apply, LinearMap.det_eq_one_of_not_module_finite (mt hV.1 hfin)]
+
 end FormallyUnramified
 
 section FiniteEmbeddings
@@ -160,56 +227,34 @@ theorem trace_baseChangeModule_eq_typeTrace (Φ : CMType E) {k : IntermediateFie
 
 end FiniteEmbeddings
 
+section FormallyUnramified
+
+variable {E : Type*} [CommRing E] [Algebra ℚ E] [Module.Finite ℚ E]
+  [Algebra.FormallyUnramified ℚ E]
+
+attribute [local instance] baseChangeModule smulCommClass_baseChangeModule in
+/-- **The reflex norm through the norm to the reflex field.** For a subfield `k ⊆ ℂ` containing
+the reflex field `E*`, `N_{k,Φ} = N_Φ ∘ Nm_{k/E*}`, where `N_Φ = N_{E*,Φ}`. If `k` has infinite
+degree, both sides are the junk value `1`. -/
+theorem reflexNorm_apply_eq_reflexNorm_norm (Φ : CMType E) {k : IntermediateField ℚ ℂ}
+    (hk : Φ.reflexField ≤ k) (a : k) :
+    letI := (IntermediateField.inclusion hk).toRingHom.toAlgebra
+    Φ.reflexNorm hk a = Φ.reflexNorm le_rfl (Algebra.norm Φ.reflexField a) := by
+  let := (IntermediateField.inclusion hk).toRingHom.toAlgebra
+  -- The representation `V` of `E` over `E*` with the type trace, and its base change to `k`.
+  obtain ⟨V, _, _, _, _, _, _, _, hV, _, _, -⟩ := Φ.exists_free_reflexNorm_eq_smulDet le_rfl
+  rw [reflexNorm_eq_smulDet Φ hk (k ⊗[Φ.reflexField] V)
+      (Φ.trace_baseChangeModule_eq_typeTrace hk hV),
+    reflexNorm_eq_smulDet Φ le_rfl V hV, smulDet_baseChange]
+
+end FormallyUnramified
+
 section Field
 
 variable {E : Type*} [Field E] [NumberField E]
 
 -- A number field is formally unramified over `ℚ`, so its reflex norm is defined.
 attribute [local instance] Algebra.FormallyUnramified.of_isSeparable
-
-/-- **A representation computing the reflex norm.** For a CM type `Φ` on a number field `E` and a
-subfield `k ⊆ ℂ` containing the reflex field, there is a representation `V` of `E` over `k` with
-the type trace on which `N_{k,Φ}` is the determinant. `V` is finitely generated over `E` exactly
-when `k` has finite degree over `ℚ`. -/
-theorem exists_reflexNorm_eq_smulDet {k : IntermediateField ℚ ℂ} (Φ : CMType E)
-    (hk : Φ.reflexField ≤ k) :
-    ∃ (V : Type) (_ : AddCommGroup V) (_ : Module k V) (_ : Module E V)
-      (_ : SMulCommClass E k V) (_ : FiniteDimensional k V) (_ : Module ℚ V)
-      (_ : IsScalarTower ℚ k V),
-      (∀ c : E, (LinearMap.trace k V (DistribSMul.toLinearMap k V c) : ℂ) = Φ.typeTrace c) ∧
-        (Module.Finite E V ↔ FiniteDimensional ℚ k) ∧ Φ.reflexNorm hk = smulDet E k V := by
-  obtain ⟨n, ρ, hρ⟩ := Φ.exists_trace_eq_typeTrace hk
-  let V := Fin n → k
-  let := Module.compHom V ρ
-  have := SMul.comp.smulCommClass (α := V) (β := k) ρ
-  have : IsScalarTower ℚ E V := ρ.toRatAlgHom.isScalarTower_compHom
-  have hV (c : E) : (LinearMap.trace k V (DistribSMul.toLinearMap k V c) : ℂ) = Φ.typeTrace c := by
-    rw [DistribSMul.toLinearMap_compHom]
-    exact hρ c
-  refine ⟨V, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, inferInstance, hV, ⟨fun hE ↦ ?_, fun hfin ↦ ?_⟩, reflexNorm_eq_smulDet Φ hk V hV⟩
-  · have : Module.Finite ℚ V := Module.Finite.trans E V
-    -- `V ≠ 0`: the type traces of `Φ` and `ιΦ` at `1` add up to `[E : ℚ] ≠ 0`.
-    obtain ⟨i⟩ : Nonempty (Fin n) := by
-      refine Fin.pos_iff_nonempty.1 (Nat.pos_of_ne_zero fun hn ↦ ?_)
-      subst hn
-      have h := Φ.typeTrace_add_typeTrace_star_eq_trace 1
-      rw [typeTrace_star, ← hρ, ← map_one (algebraMap ℚ E), Algebra.trace_algebraMap] at h
-      exact (Module.finrank_pos (R := ℚ) (M := E)).ne' (by simpa using h.symm)
-    exact Module.Finite.of_injective (LinearMap.single ℚ (fun _ : Fin n ↦ k) i)
-      (Pi.single_injective (M := fun _ : Fin n ↦ k) i)
-  · have : Module.Finite ℚ V := Module.Finite.trans k V
-    exact Module.Finite.of_restrictScalars_finite ℚ E V
-
-/-- **The junk value of the reflex norm.** If `k` has infinite degree over `ℚ`, the reflex norm is
-`1`: the representation with the type trace is nonzero, so it is not finitely generated over
-`E`. -/
-theorem reflexNorm_eq_one_of_not_finiteDimensional {k : IntermediateField ℚ ℂ}
-    (hfin : ¬FiniteDimensional ℚ k) (Φ : CMType E) (hk : Φ.reflexField ≤ k) (a : k) :
-    Φ.reflexNorm hk a = 1 := by
-  obtain ⟨V, _, _, _, _, _, _, _, -, hV, hN⟩ := Φ.exists_reflexNorm_eq_smulDet hk
-  have : SMulCommClass k E V := .symm E k V
-  rw [hN, smulDet_apply, LinearMap.det_eq_one_of_not_module_finite (mt hV.1 hfin)]
 
 /-- **The reflex norm of a one-element CM type.** If `Φ = {φ}` is a CM type on a number field, as
 for an imaginary quadratic field, then `N_Φ = N_{E*,Φ}` inverts `φ`: `N_Φ(φ c) = c`. -/
@@ -245,21 +290,6 @@ theorem reflexNorm_apply_of_coe_eq_singleton {Φ : CMType E} {φ : E →+* ℂ}
     rw [hψ, smul_eq_mul, show ψ c = a from Subtype.ext ((hψφ c).trans ha.symm)]
   rw [reflexNorm_eq_smulDet Φ le_rfl Φ.reflexField htrace, smulDet_eq_pow_of_smul_eq hsmul, hdim,
     pow_one]
-
-attribute [local instance] baseChangeModule smulCommClass_baseChangeModule in
-/-- **The reflex norm through the norm to the reflex field.** For a subfield `k ⊆ ℂ` containing
-the reflex field `E*`, `N_{k,Φ} = N_Φ ∘ Nm_{k/E*}`, where `N_Φ = N_{E*,Φ}`. If `k` has infinite
-degree, both sides are the junk value `1`. -/
-theorem reflexNorm_apply_eq_reflexNorm_norm (Φ : CMType E) {k : IntermediateField ℚ ℂ}
-    (hk : Φ.reflexField ≤ k) (a : k) :
-    letI := (IntermediateField.inclusion hk).toRingHom.toAlgebra
-    Φ.reflexNorm hk a = Φ.reflexNorm le_rfl (Algebra.norm Φ.reflexField a) := by
-  let := (IntermediateField.inclusion hk).toRingHom.toAlgebra
-  -- The representation `V` of `E` over `E*` with the type trace, and its base change to `k`.
-  obtain ⟨V, _, _, _, _, _, _, _, hV, -, -⟩ := Φ.exists_reflexNorm_eq_smulDet le_rfl
-  rw [reflexNorm_eq_smulDet Φ hk (k ⊗[Φ.reflexField] V)
-      (Φ.trace_baseChangeModule_eq_typeTrace hk hV),
-    reflexNorm_eq_smulDet Φ le_rfl V hV, smulDet_baseChange]
 
 end Field
 

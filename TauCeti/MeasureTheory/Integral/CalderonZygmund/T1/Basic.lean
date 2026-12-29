@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel.Pair
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
+import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Prod.CompactSupport
@@ -359,25 +360,6 @@ theorem _root_.Function.HasTemperateGrowth.hasOffDiagKernel_smulRight_integralCL
       rw [← integral_mul_const]
       exact integral_congr_ae (ae_of_all _ fun y ↦ by ring)
 
-omit [MeasurableSpace V] in
-/-- The integrand of an off-diagonal kernel representation is jointly continuous and compactly
-supported if the kernel is continuous off the diagonal. -/
-private theorem continuous_and_hasCompactSupport_integrand {f g : 𝓢(V, ℂ)}
-    (hK : ContinuousOn (Function.uncurry K) {p : V × V | p.1 ≠ p.2}) (hf : HasCompactSupport f)
-    (hg : HasCompactSupport g) (hdisj : Disjoint (tsupport f) (tsupport g)) :
-    Continuous (Function.uncurry fun x y ↦ K x y * f y * g x) ∧
-      HasCompactSupport (Function.uncurry fun x y ↦ K x y * f y * g x) := by
-  constructor
-  · simpa only [smul_eq_mul, ← mul_assoc] using
-      hK.continuous_uncurry_smul_smul f.continuous g.continuous hdisj
-  · have h : (Function.uncurry fun x y ↦ K x y * f y * g x) =
-        Function.uncurry K * fun p ↦ g p.1 * f p.2 := by
-      funext p
-      simp only [Function.uncurry_def, Pi.mul_apply]
-      ring
-    rw [h]
-    exact (hasCompactSupport_fst_mul_snd hg hf).mul_left
-
 variable [OpensMeasurableSpace V] [IsFiniteMeasureOnCompacts μ]
 
 /-- If `B` has off-diagonal kernel `K` and `K` is continuous off the diagonal, the transpose
@@ -387,7 +369,8 @@ theorem flip (h : HasOffDiagKernel B K μ)
     HasOffDiagKernel B.flip (fun x y ↦ K y x) μ := by
   refine ⟨fun f g hf hg hdisj ↦ ?_⟩
   rw [LinearMap.flip_apply, h.eq_integral g f hg hf hdisj.symm]
-  have hI := continuous_and_hasCompactSupport_integrand hK hg hf hdisj.symm
+  have hI := hK.continuous_and_hasCompactSupport_kernel_mul_mul g.continuous f.continuous
+    hg hf hdisj.symm
   rw [integral_integral_swap_of_hasCompactSupport hI.1 hI.2]
   exact integral_congr_ae₂ (ae_of_all _ fun x ↦ ae_of_all _ fun y ↦ mul_right_comm _ _ _)
 
@@ -410,8 +393,10 @@ theorem add (h₁ : HasOffDiagKernel B₁ K₁ μ) (h₂ : HasOffDiagKernel B₂
   refine ⟨fun f g hf hg hdisj ↦ ?_⟩
   rw [LinearMap.add_apply, LinearMap.add_apply, h₁.eq_integral f g hf hg hdisj,
     h₂.eq_integral f g hf hg hdisj]
-  have hI₁ := continuous_and_hasCompactSupport_integrand hK₁ hf hg hdisj
-  have hI₂ := continuous_and_hasCompactSupport_integrand hK₂ hf hg hdisj
+  have hI₁ := hK₁.continuous_and_hasCompactSupport_kernel_mul_mul f.continuous g.continuous
+    hf hg hdisj
+  have hI₂ := hK₂.continuous_and_hasCompactSupport_kernel_mul_mul f.continuous g.continuous
+    hf hg hdisj
   rw [← integral_add (hI₁.1.integrable_integral_of_hasCompactSupport_uncurry hI₁.2)
     (hI₂.1.integrable_integral_of_hasCompactSupport_uncurry hI₂.2)]
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
@@ -428,17 +413,6 @@ theorem sub (h₁ : HasOffDiagKernel B₁ K₁ μ) (h₂ : HasOffDiagKernel B₂
   simpa only [sub_eq_add_neg] using h₁.add h₂.neg hK₁ hK₂.neg
 
 end HasOffDiagKernel
-
-/-- Let `η` have compact support and be `1` on `ball x (2 * r)`, and let `tsupport g ⊆ ball x r`.
-Then `g = 0` or `V` is finite-dimensional. -/
-private theorem eq_zero_or_finiteDimensional_of_tsupport_subset_ball {x : V} {r : ℝ}
-    {η g : 𝓢(V, ℂ)} (hηc : HasCompactSupport η) (hη : ∀ y ∈ ball x (2 * r), η y = 1)
-    (hg : tsupport g ⊆ ball x r) : g = 0 ∨ FiniteDimensional ℝ V := by
-  -- In infinite dimension `η = 0`, so `ball x r` is empty.
-  refine (hηc.eq_zero_or_finiteDimensional ℝ η.continuous).imp_left fun h0 ↦
-    SchwartzMap.ext fun u ↦ by_contra fun hu ↦ ?_
-  have h := hg (subset_tsupport g hu)
-  simpa [h0] using hη u (ball_subset_ball (by linarith [pos_of_mem_ball h]) h)
 
 variable [MeasurableSpace V]
 
@@ -604,7 +578,8 @@ private theorem HasOffDiagKernel.integrable_and_apply_eq_integral_prod [FiniteDi
   have hdisj : Disjoint (tsupport φ) (tsupport g) := by
     refine disjoint_right.2 fun x hx ↦ notMem_tsupport_iff_eventuallyEq.2 ?_
     filter_upwards [hU.mem_nhds (hgU hx)] with y hy using hφU y hy
-  have hG' := continuous_and_hasCompactSupport_integrand hK.continuousOn_uncurry hφ hg hdisj
+  have hG' := hK.continuousOn_uncurry.continuous_and_hasCompactSupport_kernel_mul_mul
+    φ.continuous g.continuous hφ hg hdisj
   have hG : Integrable (fun p : V × V ↦ K p.1 p.2 * φ p.2 * g p.1) (μ.prod μ) :=
     hG'.1.integrable_of_hasCompactSupport hG'.2
   exact ⟨hG, by rw [hB.eq_integral φ g hφ hg hdisj, integral_prod _ hG]⟩
@@ -624,7 +599,8 @@ theorem HasOffDiagKernel.pairingOne_eq_pairingOne [OpensMeasurableSpace V]
     (hη₂ : ∀ y ∈ ball x₂ (2 * r₂), η₂ y = 1) (hg₂ : tsupport g ⊆ ball x₂ r₂)
     (hg0 : ∫ x, g x ∂μ = 0) :
     pairingOne B K μ x₁ η₁ g = pairingOne B K μ x₂ η₂ g := by
-  obtain rfl | hV := eq_zero_or_finiteDimensional_of_tsupport_subset_ball hc₁ hη₁ hg₁
+  obtain rfl | hV :=
+    SchwartzMap.eq_zero_or_finiteDimensional_of_tsupport_subset_ball hc₁ hη₁ hg₁
   · rw [pairingOne_zero_right, pairingOne_zero_right]
   have := μ.isLocallyFiniteMeasure_of_measure_closedBall_lt_top fun ρ hρ ↦
     (hμ x₁ ρ hρ).trans_lt (by finiteness)
@@ -780,7 +756,8 @@ theorem add (h₁ : HasPairingOneBMO B₁ K₁ μ A₁) (h₂ : HasPairingOneBMO
     (hμ : ∀ x ρ, 0 < ρ → μ (closedBall x ρ) ≤ D * ENNReal.ofReal (ρ ^ n)) :
     HasPairingOneBMO (B₁ + B₂) (K₁ + K₂) μ (A₁ + A₂) := by
   refine hasPairingOneBMO_iff.2 fun {x r η g} hηc hη hg hg0 ↦ ?_
-  obtain rfl | hV := eq_zero_or_finiteDimensional_of_tsupport_subset_ball hηc hη hg
+  obtain rfl | hV :=
+    SchwartzMap.eq_zero_or_finiteDimensional_of_tsupport_subset_ball hηc hη hg
   · simp
   have := μ.isLocallyFiniteMeasure_of_measure_closedBall_lt_top fun ρ hρ ↦
     (hμ x ρ hρ).trans_lt (by finiteness)

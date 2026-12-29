@@ -14,7 +14,8 @@ public import TauCeti.Topology.FiberBundle.Prod
 `Bundle.Prod.instContMDiffFiberBundle` constructs the smooth product atlas using
 `Trivialization.coordChange_prod`. The component criteria `Bundle.Prod.contMDiffWithinAt_iff`
 and `Bundle.Prod.contMDiff_iff` give the smooth lifting property
-`Bundle.Prod.existsUnique_contMDiff_of_proj_eq`.
+`Bundle.Prod.existsUnique_contMDiff_of_proj_eq`. Pairing two families differentiable at a point
+gives a family differentiable there (`MDifferentiableAt.totalSpaceMk_prodMk`).
 
 See D. Husemoller, *Fibre Bundles*, 3rd ed., Chapter 4, §4.
 -/
@@ -148,6 +149,33 @@ theorem _root_.ContMDiff.totalSpaceMk_prodMk
     ContMDiff IM (IB.prod (IF₁.prod IF₂)) n
       (fun x ↦ homeomorph (F₁ × F₂) (P ×ᵇ Q) ⟨f x, (p x, q x)⟩) :=
   contMDiff_iff.2 ⟨hp, hq⟩
+
+/-- Pairing two total-space families over the same base, each differentiable at a point, is
+differentiable there. -/
+theorem _root_.MDifferentiableAt.totalSpaceMk_prodMk [ContMDiffFiberBundle 1 F₁ P IB IF₁]
+    [ContMDiffFiberBundle 1 F₂ Q IB IF₂]
+    (hp : MDifferentiableAt IM (IB.prod IF₁) (fun x ↦ homeomorph F₁ P ⟨f x, p x⟩) x₀)
+    (hq : MDifferentiableAt IM (IB.prod IF₂) (fun x ↦ homeomorph F₂ Q ⟨f x, q x⟩) x₀) :
+    MDifferentiableAt IM (IB.prod (IF₁.prod IF₂))
+      (fun x ↦ homeomorph (F₁ × F₂) (P ×ᵇ Q) ⟨f x, (p x, q x)⟩) x₀ := by
+  -- The base point and the fibre coordinates in the preferred trivializations at `f x₀` are
+  -- differentiable at `x₀`.
+  have hf : MDifferentiableAt IM IB f x₀ :=
+    ((mdifferentiableAt_proj _).comp x₀ hp).congr_of_eventuallyEq (.of_forall fun x ↦ by simp)
+  have hcP := mdifferentiableAt_trivializationAt_snd hp
+  have hcQ := mdifferentiableAt_trivializationAt_snd hq
+  -- The pair is the `C¹` inverse of the preferred trivialization of the product at `f x₀`
+  -- applied to these coordinates.
+  set e := trivializationAt (F₁ × F₂) (P ×ᵇ Q) (f x₀)
+  have hx₀ : f x₀ ∈ e.baseSet := mem_baseSet_trivializationAt _ _ _
+  have hsymm := ((contMDiffOn_trivialization_symm (n := 1) (IB := IB) (IF := IF₁.prod IF₂)
+    e).contMDiffAt (e.open_target.mem_nhds (e.mem_target
+      (x := (f x₀, (trivializationAt F₁ P (f x₀) ⟨f x₀, p x₀⟩).2,
+        (trivializationAt F₂ Q (f x₀) ⟨f x₀, q x₀⟩).2)).2 hx₀))).mdifferentiableAt one_ne_zero
+  refine (hsymm.comp x₀ (hf.prodMk (hcP.prodMk hcQ))).congr_of_eventuallyEq ?_
+  filter_upwards [hf.continuousAt.preimage_mem_nhds (e.open_baseSet.mem_nhds hx₀)] with x hx
+  exact congrArg (homeomorph (F₁ × F₂) (P ×ᵇ Q))
+    (e.symm_apply_mk_proj (x := ⟨f x, (p x, q x)⟩) (e.mem_source.2 hx)).symm
 
 /-- Two `C^n` maps with the same base projection have a unique `C^n` lift to the fibrewise product
 whose components are the given maps. -/
