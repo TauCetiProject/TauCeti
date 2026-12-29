@@ -72,13 +72,14 @@ about this class.
   (`exists_pos_forall_exists_continuousLinearMap_restrict_ball_apply_ae_eq_smul_sub_of_memVMO`,
   in the namespace `TauCeti`, and the theorem of the same name in `TauCeti.HasStandardKernel` for
   one operator). The constant `A` depends only on `p`, `C`, `δ`, a bound for `‖T‖` and the
-  dimension of `V` (`TauCeti.exists_eLpNorm_smul_sub_le_of_hasStandardKernel`, linearly in a
-  common bound for `‖T‖` and the kernel constant by
-  `TauCeti.exists_eLpNorm_smul_sub_le_mul_of_hasStandardKernel`,
+  dimension of `V` (`TauCeti.exists_eLpNorm_smul_sub_le_of_hasStandardKernel`,
   `TauCeti.exists_continuousLinearMap_apply_ae_eq_smul_sub_of_hasStandardKernel`,
   `TauCeti.exists_eLpNorm_restrict_ball_smul_sub_le_of_hasStandardKernel_of_vmoModulus_le`,
   `TauCeti.exists_continuousLinearMap_restrict_ball_apply_ae_eq_smul_sub_of_hasStandardKernel`).
-  These follow from the commutator theorems on `V`
+  If `‖T‖ ≤ M` and the kernel constant is `C M`, then the `Lᵖ` bound on `V` holds with `A = D M`,
+  where `D` depends only on `p`, `C`, `δ` and `V`
+  (`TauCeti.exists_eLpNorm_smul_sub_le_mul_of_hasStandardKernel`).
+  These theorems follow from the commutator theorems on `V`
   (`TauCeti.exists_eLpNorm_smul_sub_le_of_norm_le_mul_rpow`).
 * **Linear combinations.** If `T₁` and `T₂` have the standard kernels `K₁` and `K₂`, then
   `T₁ + T₂`, `T₁ - T₂`, `c • T₁` and `-T₁` have the kernels `K₁ + K₂`, `K₁ - K₂`, `c • K₁` and `-K₁`
