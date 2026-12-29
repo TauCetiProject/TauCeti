@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Rectangle.Basic
 public import TauCeti.Analysis.Fourier.Multiplier.LowFrequency
+import TauCeti.Analysis.Fourier.Multiplier.OperatorNorm
 
 /-!
 # Shrinking sharp cube projections
@@ -90,9 +91,7 @@ theorem FourierMultiplierBound.exists_rectangleProjection_tendsto_zero
         Tendsto (fun r ↦ P r f) (𝓝 0) (𝓝 0) := by
   have hb (r : ℝ) := h.rectangleProjection_of_hilbert (d := d) hp.le
     (fun _ ↦ -r) (fun _ ↦ r)
-  have he (r : ℝ) := exists_fourierMultiplier_extension hp_top
-    (fun _ ha _ ↦ (hb r).isFourierSymbol.integrable_apply ha)
-    (fun _ ha hap ↦ ((hb r).memLp_and_eLpNorm_le ha hap).2)
+  have he (r : ℝ) := (hb r).exists_continuousLinearMap hp_top
   choose P hnorm hP _ using he
   refine ⟨P, hnorm, hP, fun f ↦ ?_⟩
   exact tendsto_rectangleProjection_zero (fun r ↦ r) tendsto_id hp hp_top

@@ -39,7 +39,8 @@ The sign of `-grad u` is chosen for the signature `(n, 1)`: in Minkowski space
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsOpticalFunctionOn.isNullHypersurface` and
   `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsOpticalFunctionOn.isNormalOn_neg_gradient`:
   codimension-one immersions into the levels of an optical function are null hypersurfaces, and
-  `-grad u` is a null normal of every continuous map into a level.
+  `-grad u` is a null normal of every continuous map into a level. Such a
+  map is only needed near a point, see `IsOpticalFunctionOn.exists_isNormalOn_neg_gradient`.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsOpticalFunctionOn.isNullHypersurface_level`:
   the level sets of an optical function are null hypersurfaces.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsOpticalFunctionOn.isSubmersionAtOfComplement`:
@@ -102,27 +103,39 @@ theorem isRegularPoint {x : M} (hx : x ∈ U) : IsRegularPoint I 𝓘(ℝ) u x :
 
 section Immersion
 
-variable {F : S → M} (hFU : ∀ y, F y ∈ U) (hconst : ∀ y, ∀ᶠ z in 𝓝 y, u (F z) = u (F y))
-include hFU hconst
+variable {F : S → M}
 
 /-- **Levels of optical functions are null.** A codimension-one immersion along which an optical
 function is locally constant is a null hypersurface. -/
-theorem isNullHypersurface (hF : Manifold.IsImmersion J I 1 F)
+theorem isNullHypersurface (hFU : ∀ y, F y ∈ U)
+    (hconst : ∀ y, ∀ᶠ z in 𝓝 y, u (F z) = u (F y)) (hF : Manifold.IsImmersion J I 1 F)
     (hdim : finrank ℝ E' + 1 = finrank ℝ E) : g.IsNullHypersurface J F :=
   ⟨hF, hdim, fun y ↦ (not_restrict_range_mfderiv_nondegenerate_iff
     (hF.mfderiv_injective one_ne_zero y) hdim (hconst y) (hu.mvfderiv_ne_zero _ (hFU y))).mpr
       (hu.eikonal _ (hFU y))⟩
 
-/-- **The null normal of an optical function.** Along a continuous map on which an optical function
-`u` is locally constant, `-grad u` is a normal; it is a null normal when the map is a null
-hypersurface, see `isNullHypersurface`. -/
-theorem isNormalOn_neg_gradient (hF : Continuous F) :
-    g.IsNormalOn J F (fun y ↦ -g.gradient u (F y)) univ := by
-  have h : g.IsNormalOn J F (fun y ↦ g.gradient u (F y)) univ :=
-    isNormalOn_gradient hF.continuousOn (fun y _ ↦ hu.contMDiffAt (hFU y))
-      (fun y _ ↦ hu.mvfderiv_ne_zero _ (hFU y)) fun y _ ↦ hconst y
+/-- **The null normal of an optical function.** Along a map, continuous on `s`, on which an optical
+function `u` is locally constant at the points of `s`, `-grad u` is a normal on `s`; it is a null
+normal when the map is a null hypersurface, see `isNullHypersurface`. -/
+theorem isNormalOn_neg_gradient {s : Set S} (hF : ContinuousOn F s) (hFU : ∀ y ∈ s, F y ∈ U)
+    (hconst : ∀ y ∈ s, ∀ᶠ z in 𝓝 y, u (F z) = u (F y)) :
+    g.IsNormalOn J F (fun y ↦ -g.gradient u (F y)) s := by
+  have h : g.IsNormalOn J F (fun y ↦ g.gradient u (F y)) s :=
+    isNormalOn_gradient hF (fun y hy ↦ hu.contMDiffAt (hFU y hy))
+      (fun y hy ↦ hu.mvfderiv_ne_zero _ (hFU y hy)) hconst
   simpa only [neg_one_smul] using
     h.smul (c := fun _ ↦ -1) continuousOn_const fun _ _ ↦ neg_ne_zero.mpr one_ne_zero
+
+/-- Along a continuous map on which an optical function `u` is constant near `y`, `-grad u` is a
+normal on a neighbourhood of `y`. -/
+theorem exists_isNormalOn_neg_gradient {y : S} (hF : Continuous F) (hFU : F y ∈ U)
+    (hconst : ∀ᶠ z in 𝓝 y, u (F z) = u (F y)) :
+    ∃ s ∈ 𝓝 y, g.IsNormalOn J F (fun z ↦ -g.gradient u (F z)) s := by
+  refine ⟨{z | F z ∈ U ∧ ∀ᶠ w in 𝓝 z, u (F w) = u (F z)}, ?_,
+    hu.isNormalOn_neg_gradient hF.continuousOn (fun _ hz ↦ hz.1) fun _ hz ↦ hz.2⟩
+  filter_upwards [hF.continuousAt.eventually (hu.isOpen.mem_nhds hFU), hconst,
+    eventually_eventually_nhds.mpr hconst] with z hz h h'
+  exact ⟨hz, h'.mono fun w hw ↦ hw.trans h.symm⟩
 
 end Immersion
 
@@ -171,7 +184,8 @@ theorem isNullHypersurface_level :
     .of_forall fun z ↦ z.property.2.trans y.property.2.symm
   refine ⟨hu.isNullHypersurface (fun y ↦ y.property.1) hconst hF
       (by rw [finrank_fin_fun, hn]),
-    hu.isNormalOn_neg_gradient (fun y ↦ y.property.1) hconst hF.contMDiff.continuous⟩
+    hu.isNormalOn_neg_gradient hF.contMDiff.continuous.continuousOn (fun y _ ↦ y.property.1)
+      fun y _ ↦ hconst y⟩
 
 end Boundaryless
 

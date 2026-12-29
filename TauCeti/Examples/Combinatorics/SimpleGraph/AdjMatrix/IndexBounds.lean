@@ -7,7 +7,6 @@ module
 
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.TriangleFree
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
-import TauCeti.Combinatorics.SimpleGraph.Degree
 
 /-!
 # Examples of Nosal's and Hofmeister's bounds
@@ -23,10 +22,7 @@ open Finset SimpleGraph
 example : (cycleGraph 5).largestEigenvalue = 2 ∧ #(cycleGraph 5).edgeFinset = 5 ∧
     (cycleGraph 5).largestEigenvalue ≤ √(#(cycleGraph 5).edgeFinset) := by
   have hreg : (cycleGraph 5).IsRegularOfDegree 2 := fun _ ↦ cycleGraph_degree_three_le
-  have hedge : #(cycleGraph 5).edgeFinset = 5 := by
-    have h := hreg.two_mul_card_edgeFinset
-    simp only [Fintype.card_fin] at h
-    omega
+  have hedge : #(cycleGraph 5).edgeFinset = 5 := card_edgeFinset_cycleGraph (by norm_num)
   exact ⟨by exact_mod_cast hreg.largestEigenvalue_eq, hedge,
     (TauCeti.cliqueFree_three_cycleGraph (by norm_num)).largestEigenvalue_le_sqrt⟩
 

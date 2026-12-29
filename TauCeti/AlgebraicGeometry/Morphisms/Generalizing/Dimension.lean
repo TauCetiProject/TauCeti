@@ -7,9 +7,11 @@ module
 
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.AlgebraicGeometry.Properties
+public import TauCeti.AlgebraicGeometry.Fibers.GenericPoint
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import Mathlib.RingTheory.Ideal.GoingDown
 import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
+import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.RingTheory.KrullDimension.Fiber
 import TauCeti.Topology.KrullDimension.Basic
 
@@ -39,6 +41,8 @@ with an open part of the fibre of `f`, along which coheights agree by
 * `AlgebraicGeometry.Scheme.Hom.coheight_eq_coheight_add_coheight_preimage`: for a generalizing
   morphism, such as a flat one, the codimension of a point is that of its image plus that in its
   fibre.
+* `AlgebraicGeometry.Scheme.Hom.coheight_eq_coheight_apply_iff_isFiberGenericPoint`: hence `x` has
+  the codimension of its image exactly when it is a generic point of its fibre.
 
 ## References
 
@@ -107,5 +111,19 @@ theorem Scheme.Hom.coheight_eq_coheight_add_coheight_preimage [IsLocallyNoetheri
   subst hx'
   exact hV.fromSpec.isOpenEmbedding.isInducing.coheight_subtype_eq
     hV.fromSpec.isOpenEmbedding.generalizingMap hTF rfl
+
+/-- **Codimension at the generic points of the fibres.** For a morphism `f : X ⟶ Y` from a locally
+Noetherian scheme whose underlying map is generalizing, for instance a flat morphism, a point `x`
+has the codimension of `f x` exactly when it is the generic point of an irreducible component of its
+fibre. -/
+theorem Scheme.Hom.coheight_eq_coheight_apply_iff_isFiberGenericPoint [IsLocallyNoetherian X]
+    (f : X ⟶ Y) (hf : GeneralizingMap f) {x : X} :
+    coheight x = coheight (f x) ↔ f.IsFiberGenericPoint x := by
+  have hadd := f.coheight_eq_coheight_add_coheight_preimage hf x
+  have hx : coheight (f x) ≠ ⊤ :=
+    ((le_self_add.trans_eq hadd.symm).trans_lt
+      (TauCeti.AlgebraicGeometry.Scheme.coheight_lt_top x)).ne
+  rw [hadd, ← f.coheight_preimage_eq_zero_iff_isFiberGenericPoint]
+  simp [hx]
 
 end AlgebraicGeometry

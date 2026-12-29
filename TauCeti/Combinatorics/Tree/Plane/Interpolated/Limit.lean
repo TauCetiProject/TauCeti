@@ -12,6 +12,7 @@ public import TauCeti.Combinatorics.Tree.Plane.Interpolated.Height
 public import TauCeti.Combinatorics.Tree.Plane.SimplyGenerated.Basic
 public import TauCeti.MeasureTheory.Measure.Tight.ContinuousMap
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Slutsky
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.StoppedPath
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 
 /-!
@@ -41,12 +42,18 @@ visited at the end.
 
 * `TauCeti.PlaneTree.tendstoInProbability_dist_smul_heightFunction_smul_contourFunction`: the
   uniform distance between the rescaled functions tends to `0` in probability.
+* `TauCeti.PlaneTree.tendstoInProbability_dist_smul_interpolate_contour_smul_contourFunction`: for
+  `c i → 0`, the same for the contour functions and the contours run at speed twice the number of
+  vertices, after a fixed delay.
 * `TauCeti.PlaneTree.tendstoInDistribution_smul_heightFunction_prodMk_smul_contourFunction`: joint
   convergence in distribution.
 * `TauCeti.PlaneTree.isTightMeasureSet_range_map_smul_contourFunction_of_stopAt`: tightness of the
   contour functions from tightness before a time `a ≥ 1/2`.
 * `TauCeti.PlaneTree.tendstoInProbability_dist_stopAt_smul_heightFunction_smul_contourFunction`:
   the comparison before a time `a`, from tightness of the height functions before a time `a' > a`.
+* `TauCeti.PlaneTree.tendstoInProbability_dist_stopAt_smul_heightFunction_smul_interpolate`: the
+  height functions are close to a random sequence before a time `a` if the heights of the vertices,
+  extended by `0` after the last vertex, are close to it up to a time `a' > a`.
 * `TauCeti.PlaneTree.tendstoInProbability_dist_smul_contourFunction_of_forall_stopAt`: the
   contour functions are close on `[0, 1]` to paths that converge in distribution and are close to
   the height functions before every time `a < 1`.
@@ -106,6 +113,21 @@ theorem tendstoInProbability_dist_smul_heightFunction_smul_contourFunction {l : 
   exact ((T i ω).dist_smul_heightFunction_smul_contourFunction_le hδ hω hci hR hmod).trans_lt
     (half_lt_self hε)
 
+/-- **The contour at speed `2 n` follows the contour function.** Let `T i` be random plane trees,
+of any sizes and under any measures, and let `c i → 0`. Run the contour of `T i` at speed twice the
+number of its vertices, after waiting `d` steps at the root. The uniform distance between this path
+and the contour function, both multiplied by `c i`, tends to `0` in probability. -/
+theorem tendstoInProbability_dist_smul_interpolate_contour_smul_contourFunction {l : Filter ι}
+    (hc : Tendsto c l (𝓝 0)) (d : ℕ) :
+    TendstoInProbability μ (fun i ω ↦
+      dist (c i • interpolate (2 * (T i ω).size) fun k ↦ ((T i ω).contour.getD (k - d) 0 : ℝ))
+        (c i • (T i ω).contourFunction)) l 0 := by
+  refine tendstoInProbability_of_ae_dist_le (r := fun i ↦ ‖c i‖ * max (d : ℝ) (2 - d))
+    (by simpa using hc.norm.mul_const _) (.of_forall fun i ↦ .of_forall fun ω ↦ ?_)
+  rw [Real.dist_0_eq_abs, abs_dist]
+  exact (dist_smul_le _ _ _).trans (mul_le_mul_of_nonneg_left
+    ((T i ω).dist_interpolate_contour_contourFunction_le d) (norm_nonneg _))
+
 /-- **Contour functions follow height functions before a fixed time.** Let `T i` be random plane
 trees with at least `n i` vertices, almost surely, and let `n i * c i → ∞`. If the laws of the
 height functions multiplied by `c i` and stopped at the time `a'` are tight, then for every
@@ -129,6 +151,34 @@ theorem tendstoInProbability_dist_stopAt_smul_heightFunction_smul_contourFunctio
   refine ((T i ω).dist_stopAt_smul_heightFunction_smul_contourFunction_le hδ'
     (le_sub_iff_add_le'.1 (min_le_right _ _)) hω hci hR
     fun u v huv ↦ hmod u v (huv.trans_le (min_le_left _ _))).trans_lt (by linarith)
+
+/-- **Height functions before a fixed time from the heights of the vertices.** Let `T i` be random
+plane trees with `n i` vertices, almost surely, with `n i → ∞`, let `W i` be random sequences, for
+instance their Łukasiewicz paths, and let `a < a'`, where `a'` may exceed `1`. Let `H i k` be the
+height of the vertex `k` of `T i` for `k < n i`, and `H i k = 0` for `k ≥ n i`. If for every `ε > 0`
+the probability that `H i k` differs from `(2 / s ^ 2) W i k` by more than `ε √(n i)`, for some
+integer `k ≤ a' n i`, tends to `0`, then the uniform distance on `[0, a]` between the height
+function divided by `√(n i)` and `2 / s` times the interpolation of `W i / (s √(n i))` tends to `0`
+in probability. The hypothesis includes the indices `k ≥ n i` with `k ≤ a' n i`: when `a = 1`, the
+value of the interpolation at the time `1` is given by the index `n i`, which is not a vertex. -/
+theorem tendstoInProbability_dist_stopAt_smul_heightFunction_smul_interpolate {l : Filter ι}
+    (hn : Tendsto n l atTop) (hsize : ∀ᶠ i in l, ∀ᵐ ω ∂μ i, (T i ω).size = n i)
+    {W : ∀ i, Ω i → ℕ → ℝ} {s : ℝ} {a : I} {a' : ℝ} (ha : a < a')
+    (h : ∀ ε > 0, Tendsto (fun i ↦ μ i {ω | ∃ k : ℕ, k ≤ a' * n i ∧
+      ε * √(n i) < |(T i ω).heights.getD k 0 - 2 / s ^ 2 * W i ω k|}) l (𝓝 0)) :
+    TendstoInProbability μ (fun i ω ↦ dist (stopAt a ((√(n i))⁻¹ • (T i ω).heightFunction))
+      (stopAt a ((2 / s) • interpolate (n i) fun k ↦ W i ω k / (s * √(n i))))) l 0 := by
+  have h := tendstoInProbability_dist_stopAt_interpolate (μ := μ) hn
+    (f := fun i ω k ↦ (√(n i))⁻¹ * (T i ω).heights.getD k 0)
+    (g := fun i ω k ↦ 2 / s * (W i ω k / (s * √(n i)))) ha fun ε hε ↦ (h ε hε).congr' ?_
+  · refine h.of_dist_le (hsize.mono fun i hi ↦ hi.mono fun ω hω ↦ ?_)
+    simp only [interpolate_const_mul, heightFunction_eq_interpolate, hω, le_refl]
+  · filter_upwards [hn.eventually_gt_atTop 0] with i hi
+    have hs : 0 < √(n i : ℝ) := Real.sqrt_pos.2 (Nat.cast_pos.2 hi)
+    refine congrArg _ (Set.ext fun ω ↦ exists_congr fun k ↦ and_congr_right fun _ ↦ ?_)
+    have h (H w : ℝ) : (√(n i))⁻¹ * H - 2 / s * (w / (s * √(n i))) =
+        (√(n i))⁻¹ * (H - 2 / s ^ 2 * w) := by ring
+    rw [h, abs_mul, abs_of_pos (inv_pos.2 hs), lt_inv_mul_iff₀ hs, mul_comm (√_)]
 
 end Comparison
 

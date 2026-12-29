@@ -5,13 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Actions
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.GroupTheory.GroupAction.FixedPoints
 public import Mathlib.SetTheory.Cardinal.Finite
 import TauCeti.Dynamics.PeriodicPts.MinimalPeriodCard
 
 /-!
-# Fixed points of an action map raised to a prime exponent
+# Fixed points of an action map
+
+An element of a subgroup has the same fixed points for the action of the subgroup as for the action
+of the whole group (`Subgroup.fixedBy_eq_fixedBy_coe`).
 
 For a prime `p`, passing from `g` to `g ^ p` adds whole orbits of length `p` to the
 fixed points. This constrains the fixed-point count of an element when the counts for
@@ -19,6 +23,13 @@ its powers are known.
 -/
 
 public section
+
+/-- The fixed points of an element of a subgroup, for the action of the subgroup, are its fixed
+points for the action of the whole group. -/
+theorem Subgroup.fixedBy_eq_fixedBy_coe {G : Type*} [Group G] (X : Type*) [MulAction G X]
+    {Γ : Subgroup G} (γ : Γ) : MulAction.fixedBy X γ = MulAction.fixedBy X (γ : G) := by
+  ext x
+  simp only [MulAction.mem_fixedBy, Subgroup.smul_def]
 
 namespace MulAction
 

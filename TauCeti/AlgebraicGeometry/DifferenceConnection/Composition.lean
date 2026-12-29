@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.DifferenceConnection.Relative
+public import TauCeti.AlgebraicGeometry.DifferenceConnection.Relative.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.CategoryTheory.Functor.Basic
 
@@ -274,11 +274,10 @@ variable {σ₁ σ₂ : X ⟶ X} {I₁ I₂ : X.IdealSheafData}
 /-- Pairs of relative difference connections on the same sheaf, with maps horizontal for both
 connections. -/
 abbrev Pair (σ₁ σ₂ : X ⟶ X) (I₁ I₂ : X.IdealSheafData) : Type (u + 1) :=
-  ObjectProperty.FullSubcategory (C :=
-    Inserter (forget σ₁ I₁ ⋙ FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I₂.support.compl))
-      (forget σ₁ I₁ ⋙ FiniteLocallyFreeSheaf.pullback σ₂ ⋙
-        FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I₂.support.compl)))
-    (fun P ↦ IsIso P.hom)
+  Inserter.IsoInserter
+    (forget σ₁ I₁ ⋙ FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I₂.support.compl))
+    (forget σ₁ I₁ ⋙ FiniteLocallyFreeSheaf.pullback σ₂ ⋙
+      FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I₂.support.compl))
 
 /-- Assemble a pair from its first connection and the second connection isomorphism. -/
 abbrev Pair.mk (E : RelativeDifferenceConnection σ₁ I₁)
@@ -385,7 +384,7 @@ abbrev Pair.homMk {P Q : Pair σ₁ σ₂ I₁ I₂} (f : P.fst ⟶ Q.fst)
 @[expose]
 def Pair.forget (σ₁ σ₂ : X ⟶ X) (I₁ I₂ : X.IdealSheafData) :
     Pair σ₁ σ₂ I₁ I₂ ⥤ FiniteLocallyFreeSheaf X :=
-  ObjectProperty.ι _ ⋙ Inserter.proj _ _ ⋙ RelativeDifferenceConnection.forget σ₁ I₁
+  Inserter.IsoInserter.forget _ _ ⋙ RelativeDifferenceConnection.forget σ₁ I₁
 
 /-- The forgetful functor recovers the common underlying sheaf. -/
 @[simp] lemma Pair.forget_obj (P : Pair σ₁ σ₂ I₁ I₂) :

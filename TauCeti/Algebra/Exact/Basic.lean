@@ -28,7 +28,8 @@ An exact pair stays exact when its second map is restricted to a submonoid conta
 map `α` and last map `β` gives the short exact sequence `1 → A/α(A') → C → ker β → 1`
 (`Function.MulExact.quotientLift_shortExact`). `Function.Exact.toMultiplicative` transports an
 exact pair of additive homomorphisms to the multiplicative copies of their source, middle and
-target types.
+target types. The image of the first map of an exact pair absorbs left multiplication when the
+second map is multiplicative (`Function.Exact.mul_apply_mem_range`).
 
 A short exact sequence `1 → A → G → B → 1` of groups gives a bijection `G ≃ B × A`
 (`Function.MulExact.equivProd`, `Function.Exact.equivProd`). Its first component is the map
@@ -132,6 +133,13 @@ theorem quotientLift_shortExact {A' A C B B' : Type*} [Group A'] [Group A] [Grou
   simp only [comp_def, QuotientGroup.lift_mk']
   exact hδ.codRestrict _ _ x
 
+/-- An exact pair of homomorphisms stays exact in additive notation. -/
+theorem toAdditive {M N P : Type*} [MulOneClass M] [MulOneClass N] [MulOneClass P]
+    {f : M →* N} {g : N →* P} (h : MulExact f g) :
+    Exact (MonoidHom.toAdditive f) (MonoidHom.toAdditive g) :=
+  -- The type tag leaves the underlying functions unchanged and interprets one as additive zero.
+  fun y ↦ h y.toMul
+
 section EquivProd
 
 variable {A G B : Type*} [MulOneClass A] [Group G] [Group B] {i : A →* G} {p : G →* B}
@@ -186,6 +194,13 @@ end EquivProd
 end Function.MulExact
 
 namespace Function.Exact
+
+/-- In an exact sequence `M → N → P` whose second map is multiplicative, the image of the first map
+absorbs multiplication by `N` from the left. -/
+theorem mul_apply_mem_range {M N P G : Type*} [Mul N] [MulZeroClass P] [FunLike G N P]
+    [MulHomClass G N P] {f : M → N} {g : G} (h : Exact f g) (n : N) (m : M) :
+    n * f m ∈ Set.range f :=
+  (h _).1 (by rw [map_mul, h.apply_apply_eq_zero, mul_zero])
 
 /-- An exact pair of additive homomorphisms stays exact in multiplicative notation. -/
 theorem toMultiplicative {M N P : Type*} [AddZeroClass M] [AddZeroClass N] [AddZeroClass P]

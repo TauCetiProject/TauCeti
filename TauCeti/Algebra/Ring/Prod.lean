@@ -12,6 +12,10 @@ public import Mathlib.Algebra.Ring.Prod
 /-!
 # Products of rings
 
+Componentwise multiplication gives `A × B` a nonassociative commutative ring structure
+(`Prod.instNonAssocCommRing`) when both factors have one. Commutativity also passes to
+products of nonassociative semirings and to both structures without a unit.
+
 Over a ring with invertible `2`, the half-sum and half-difference of a pair
 have sum and difference equal to that pair (`Prod.invOf_two_mul_add_sub`).
 
@@ -62,3 +66,30 @@ end RingHom
 theorem RingHomInvPair.of_forall_eq_swap {R : Type*} [Semiring R] {σ : R × R →+* R × R}
     (hσ : ∀ x, σ x = x.swap) : RingHomInvPair σ σ :=
   ⟨RingHom.ext fun x ↦ by simp [hσ], RingHom.ext fun x ↦ by simp [hσ]⟩
+
+/-- A product of `NonUnitalNonAssocCommSemiring`s is a `NonUnitalNonAssocCommSemiring`. -/
+instance Prod.instNonUnitalNonAssocCommSemiring {A B : Type*}
+    [NonUnitalNonAssocCommSemiring A] [NonUnitalNonAssocCommSemiring B] :
+    NonUnitalNonAssocCommSemiring (A × B) where
+  __ := Prod.instNonUnitalNonAssocSemiring
+  __ := Prod.commMagma
+
+/-- A product of `NonUnitalNonAssocCommRing`s is a `NonUnitalNonAssocCommRing`. -/
+instance Prod.instNonUnitalNonAssocCommRing {A B : Type*}
+    [NonUnitalNonAssocCommRing A] [NonUnitalNonAssocCommRing B] :
+    NonUnitalNonAssocCommRing (A × B) where
+  __ := Prod.instNonUnitalNonAssocRing
+  __ := Prod.instNonUnitalNonAssocCommSemiring
+
+/-- A product of `NonAssocCommSemiring`s is a `NonAssocCommSemiring`. -/
+instance Prod.instNonAssocCommSemiring {A B : Type*}
+    [NonAssocCommSemiring A] [NonAssocCommSemiring B] : NonAssocCommSemiring (A × B) where
+  __ := Prod.instNonAssocSemiring
+  __ := Prod.instNonUnitalNonAssocCommSemiring
+
+/-- Commutativity of the componentwise product does not require associativity. -/
+instance Prod.instNonAssocCommRing {A B : Type*} [NonAssocCommRing A] [NonAssocCommRing B] :
+    NonAssocCommRing (A × B) where
+  __ := Prod.instNonUnitalNonAssocCommRing
+  __ := Prod.instNonAssocCommSemiring
+  __ := Prod.instAddCommGroupWithOne

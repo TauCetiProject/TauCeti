@@ -83,9 +83,8 @@ private theorem letterEdge_endpoints (y : FreeGroup α) (x : α × Bool) :
     ((letterEdge y x).1 = y ∧ (letterEdge y x).1 * of (letterEdge y x).2 = y * mk [x]) ∨
       ((letterEdge y x).1 = y * mk [x] ∧ (letterEdge y x).1 * of (letterEdge y x).2 = y) := by
   obtain ⟨a, _ | _⟩ := x
-  · have : mk [(a, false)] = (of a)⁻¹ := by simp [of, inv_mk, invRev]
-    simp [letterEdge, this]
-  · simp [letterEdge, of]
+  · simp [letterEdge, mk_eq_inv_of]
+  · simp [letterEdge, mk_eq_of]
 
 /-- Both endpoints of an edge on the path from `y` reading `w` lie within distance `w.length`
 of `y`. -/
@@ -142,27 +141,21 @@ theorem geodesicEdges_of (a : α) : geodesicEdges (of a) = {((1 : FreeGroup α),
 /-- Multiplying by a generator on the right toggles the edge joining `g` and `g * of a`. -/
 theorem geodesicEdges_mul_of (g : FreeGroup α) (a : α) :
     geodesicEdges (g * of a) = symmDiff (geodesicEdges g) {(g, a)} := by
-  by_cases hlast : g.toWord.getLast? = some (a, false)
+  rw [← mk_eq_of]
+  rcases toWord_mul_mk_eq_append_or_eq_append a true g with hw | hw
+  · obtain ⟨hins, hnot⟩ := geodesicEdges_mul_mk_singleton hw
+    have he : letterEdge g (a, true) = (g, a) := by simp [letterEdge]
+    rw [he] at hins hnot
+    rw [hins]
+    ext e
+    by_cases e = (g, a) <;> simp_all [Finset.mem_symmDiff]
   · -- The reduced word of `g` ends with `(of a)⁻¹`, which multiplication by `of a` cancels.
-    set h := g * of a
-    have hinv : mk [(a, false)] = (of a)⁻¹ := by simp [of, inv_mk, invRev]
-    have hg : h * mk [(a, false)] = g := by simp [h, hinv]
-    have hw : (h * mk [(a, false)]).toWord = h.toWord ++ [(a, false)] := by
-      have hh : h.toWord = g.toWord.dropLast := by simp [h, of, toWord_mul_mk_eq, hlast]
-      rw [hg, hh]
-      exact (List.dropLast_append_getLast? _ hlast).symm
-    obtain ⟨hins, hnot⟩ := geodesicEdges_mul_mk_singleton hw
+    set h := g * mk [(a, true)]
+    have hg : h * mk [(a, false)] = g := by simp [h, mk_eq_of, mk_eq_inv_of]
+    obtain ⟨hins, hnot⟩ := geodesicEdges_mul_mk_singleton (g := h) (x := (a, false)) (hg ▸ hw)
     have he : letterEdge h (a, false) = (g, a) := by simp [letterEdge, hg]
     rw [hg, he] at hins
     rw [he] at hnot
-    ext e
-    by_cases e = (g, a) <;> simp_all [Finset.mem_symmDiff]
-  · have hw : (g * mk [(a, true)]).toWord = g.toWord ++ [(a, true)] := by
-      simp [toWord_mul_mk_eq, hlast]
-    obtain ⟨hins, hnot⟩ := geodesicEdges_mul_mk_singleton hw
-    have he : letterEdge g (a, true) = (g, a) := by simp [letterEdge]
-    rw [he] at hins hnot
-    rw [of, hins]
     ext e
     by_cases e = (g, a) <;> simp_all [Finset.mem_symmDiff]
 

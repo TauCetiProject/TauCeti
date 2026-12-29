@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Homology.DG.Algebra.TensorProduct
 public import TauCeti.Algebra.Homology.DG.Algebra.ULift
 public import TauCeti.Algebra.Module.GradedModule.TensorProduct.GradedObject
-public import TauCeti.Algebra.Homology.ModuleCat.Tensor
+public import TauCeti.Algebra.Homology.ModuleCat.Tensor.Basic
 public import TauCeti.Algebra.Homology.Semisimple.Tensor
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 public import TauCeti.RingTheory.GradedAlgebra.TensorProduct.ULift

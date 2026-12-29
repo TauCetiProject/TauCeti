@@ -492,8 +492,8 @@ theorem hasDerivAt_of_hasMFDerivAt_coe_comp {Θ : ℝ → ℝ} {s w : ℝ} (hΘ 
     HasDerivAt Θ w s := by
   -- The quotient map has derivative the identity, which is its own left inverse.
   have h' := HasMFDerivWithinAt.of_comp_of_leftInverse (L := ContinuousLinearMap.id ℝ ℝ)
-    (hasMFDerivAt_coe p (Θ s)) hΘ.continuousWithinAt (s := univ) h.hasMFDerivWithinAt
-    fun _ ↦ rfl
+    (hasMFDerivAt_coe p (Θ s)).hasMFDerivWithinAt hΘ.continuousWithinAt (s := univ)
+    h.hasMFDerivWithinAt fun _ ↦ rfl
   rw [hasMFDerivWithinAt_univ] at h'
   exact hasDerivAt_iff_hasFDerivAt.2
     (hasMFDerivAt_iff_hasFDerivAt.1 (h'.congr_mfderiv (ContinuousLinearMap.id_comp _)))

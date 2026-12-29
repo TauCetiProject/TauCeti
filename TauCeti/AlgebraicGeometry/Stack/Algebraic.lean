@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.EtaleLocal
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Surjective
+public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Smooth
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Diagonal
 
 /-!
@@ -34,6 +35,10 @@ No separation or quasi-compactness condition is imposed on the diagonal.
 
 * `TauCeti.AlgebraicGeometry.SmoothAtlas`: smooth surjective morphisms from a scheme to a
   pseudofunctor on schemes.
+* `TauCeti.AlgebraicGeometry.smoothAtlas_iff_representableProperty`: smooth atlases as the morphisms
+  with one representable property.
+* `TauCeti.AlgebraicGeometry.SmoothAtlas.comp_of_isEquivalence`: composites of smooth atlases with
+  fibrewise equivalences.
 * `TauCeti.AlgebraicGeometry.smoothAtlas_iff_forall_exists`: the description by smooth surjective
   morphisms of schemes.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.smoothAtlas_ofSheafMap_iff`,
@@ -80,8 +85,21 @@ structure SmoothAtlas {X : SchPseudofunctor.{u}} {U : Scheme.{u}}
 
 section SmoothAtlas
 
-variable {X : SchPseudofunctor.{u}} {U : Scheme.{u}}
+variable {X Y : SchPseudofunctor.{u}} {U : Scheme.{u}}
   {a : (StackInGroupoids.ofScheme U).toSchPseudofunctor ⟶ X}
+
+/-- Smooth atlases are the morphisms from schemes with the representable property of being smooth
+and surjective. -/
+theorem smoothAtlas_iff_representableProperty :
+    SmoothAtlas a ↔
+      RepresentableProperty (Spaces.SmoothSpace ⊓ Spaces.SurjectiveOnPoints) a := by
+  rw [representableProperty_inf_iff, Spaces.smoothSpace_def]
+  exact ⟨fun h ↦ ⟨h.smooth, h.surjective⟩, fun h ↦ ⟨h.1, h.2⟩⟩
+
+/-- The composite of a smooth atlas with a fibrewise equivalence is a smooth atlas. -/
+theorem SmoothAtlas.comp_of_isEquivalence (ha : SmoothAtlas a) (ψ : X ⟶ Y)
+    [∀ S, (ψ.app S).toFunctor.IsEquivalence] : SmoothAtlas (a ≫ ψ) :=
+  ⟨ha.smooth.comp_of_isEquivalence ψ, ha.surjective.comp_of_isEquivalence ψ⟩
 
 /-- **Smooth atlases on étale charts.** Let `a : U ⟶ X` be a smooth atlas, `F` an algebraic space
 presenting the base change `T ×_X U` to a scheme `T`, with projection `α : F ⟶ h_T`, and `W ⟶ F` an
@@ -192,8 +210,7 @@ theorem Spaces.EtaleAtlas.smoothAtlas {F : Sheaf Scheme.fppfTopology.{u} (Type u
       (StackInGroupoids.ofSheafMap a) :=
   have : MorphismProperty.ContainsIdentities @Smooth.{u} := ⟨fun _ ↦ inferInstance⟩
   (StackInGroupoids.smoothAtlas_ofSheafMap_iff ⟨U, a.hom, ha⟩ a).2
-    ⟨.of_etale ha.etale, Spaces.SurjectiveOnPoints.iff_surjective_map.2
-      ((Spaces.pointSet.map_surjective_iff ha.relativelyRepresentable).2 ha.surjective)⟩
+    ⟨.of_etale ha.etale, ha.surjectiveOnPoints⟩
 
 /-- A stack in groupoids `X` over schemes is an *algebraic stack* if its diagonal is representable
 by algebraic spaces and it admits a smooth atlas, that is, a smooth surjective morphism `U ⟶ X` from
