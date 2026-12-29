@@ -10,9 +10,9 @@ public import Mathlib.MeasureTheory.Integral.Prod
 /-!
 # Integrability and Fubini for a weighted marginal
 
-For an a.e. strongly measurable real kernel with no cancellation in each relevant section,
+For an a.e. strongly measurable real or complex kernel without cancellation in relevant sections,
 integrability of the marginal acting on a vector-valued test gives integrability on the product.
-The sign can vary between sections. The test need not be measurable where the marginal vanishes.
+The phase can vary between sections. The test need not be measurable where the marginal vanishes.
 
 For s-finite measures, one may then exchange the two integrals. This extends the half-line
 average theorem
@@ -24,18 +24,18 @@ public section
 
 namespace MeasureTheory.AEStronglyMeasurable
 
-/-- Let `K` be a real kernel, a.e. strongly measurable for the product measure.
-For almost every `x` with `f x ≠ 0`, suppose that `K x` is integrable and the absolute value of its
-integral equals the integral of its absolute value.
+/-- Let `K` be a real or complex kernel, a.e. strongly measurable for the product measure.
+For almost every `x` with `f x ≠ 0`, suppose that `K x` is integrable and the norm of its
+integral equals the integral of its norm.
 Then integrability of the marginal acting on `f` implies integrability of `K x y • f x`
 on the product. If `ν` is not s-finite, Mathlib defines `μ.prod ν` to be zero. -/
 theorem integrable_uncurry_smul_of_integrable_integral_smul
     {X Y E : Type*} [MeasurableSpace X] [MeasurableSpace Y]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure X} {ν : Measure Y}
-    {K : X → Y → ℝ} {f : X → E}
+    [NormedAddCommGroup E] {μ : Measure X} {ν : Measure Y}
+    {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 E] {K : X → Y → 𝕜} {f : X → E}
     (hK : AEStronglyMeasurable (Function.uncurry K) (μ.prod ν))
     (hi : ∀ᵐ x ∂μ, f x ≠ 0 → Integrable (K x) ν)
-    (ha : ∀ᵐ x ∂μ, f x ≠ 0 → |∫ y, K x y ∂ν| = ∫ y, |K x y| ∂ν)
+    (ha : ∀ᵐ x ∂μ, f x ≠ 0 → ‖∫ y, K x y ∂ν‖ = ∫ y, ‖K x y‖ ∂ν)
     (hf : Integrable (fun x ↦ (∫ y, K x y ∂ν) • f x) μ) :
     Integrable (Function.uncurry fun x y ↦ K x y • f x) (μ.prod ν) := by
   by_cases hν : SFinite ν
@@ -63,11 +63,11 @@ theorem integrable_uncurry_smul_of_integrable_integral_smul
     by_cases hfx : f x = 0
     · simp [hfx]
     by_cases hx0 : (∫ y, K x y ∂ν) = 0
-    · have hzero : (∫ y, |K x y| ∂ν) = 0 := by
-        rw [← hx.2 hfx, hx0, abs_zero]
-      have he := (integral_eq_zero_iff_of_nonneg (fun t ↦ abs_nonneg (K x t))
-        (hx.1 hfx).abs).mp hzero
-      rw [hxy (he.mono fun _ ht ↦ abs_eq_zero.mp ht), zero_smul, zero_smul]
+    · have hzero : (∫ y, ‖K x y‖ ∂ν) = 0 := by
+        rw [← hx.2 hfx, hx0, norm_zero]
+      have he := (integral_eq_zero_iff_of_nonneg (fun t ↦ norm_nonneg (K x t))
+        (hx.1 hfx).norm).mp hzero
+      rw [hxy (he.mono fun _ ht ↦ norm_eq_zero.mp ht), zero_smul, zero_smul]
     · rw [inv_smul_smul₀ hx0]
   refine (integrable_prod_iff hmeas).mpr ⟨?_, hf.norm.congr ?_⟩
   · filter_upwards [hi] with x hx
@@ -77,7 +77,7 @@ theorem integrable_uncurry_smul_of_integrable_integral_smul
   · filter_upwards [ha] with x hx
     by_cases h : f x = 0
     · simp [h]
-    simp only [Function.uncurry_apply_pair, norm_smul, Real.norm_eq_abs, hx h, integral_mul_const]
+    simp only [Function.uncurry_apply_pair, norm_smul, hx h, integral_mul_const]
 
 end MeasureTheory.AEStronglyMeasurable
 
@@ -98,13 +98,13 @@ theorem Integrable.integral_smul_eq_integral_integral_smul
     simp_rw [integral_smul_const]
   · simp [integral_of_not_completeSpace hE]
 
-/-- Fubini for a signed kernel without cancellation in almost every section where the test
-is nonzero. It suffices to check integrability of the marginal acting on the test. -/
+/-- Fubini for a real or complex kernel without cancellation in almost every section where
+the test is nonzero. It suffices to check integrability of the marginal acting on the test. -/
 theorem AEStronglyMeasurable.integral_smul_eq_integral_integral_smul
-    {K : X → Y → ℝ}
+    {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 E] {K : X → Y → 𝕜}
     (hK : AEStronglyMeasurable (Function.uncurry K) (μ.prod ν))
     (hi : ∀ᵐ x ∂μ, f x ≠ 0 → Integrable (K x) ν)
-    (ha : ∀ᵐ x ∂μ, f x ≠ 0 → |∫ y, K x y ∂ν| = ∫ y, |K x y| ∂ν)
+    (ha : ∀ᵐ x ∂μ, f x ≠ 0 → ‖∫ y, K x y ∂ν‖ = ∫ y, ‖K x y‖ ∂ν)
     (hf : Integrable (fun x ↦ (∫ y, K x y ∂ν) • f x) μ) :
     ∫ x, (∫ y, K x y ∂ν) • f x ∂μ = ∫ y, ∫ x, K x y • f x ∂μ ∂ν :=
   Integrable.integral_smul_eq_integral_integral_smul

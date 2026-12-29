@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.RieszGasKernel.Basic
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
+import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import TauCeti.Analysis.SpecialFunctions.Integrals.ExpPower
 import TauCeti.Analysis.SpecialFunctions.Integrals.Frullani.Exp
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
@@ -28,7 +29,9 @@ against mean-zero tests, giving the same paired formula in all three cases.
 The test may take values in a real normed space, including the complex numbers. For joint
 integrability it suffices that the kernel-weighted test is integrable, with the test vanishing
 at any atom at the pole for nonnegative exponents. No separate measurability of the test is
-required. In an incomplete target space both Bochner integrals in the pairing are zero.
+required. The spatial measure is arbitrary. The test vanishes almost everywhere outside
+a σ-finite set, so Fubini applies after restriction to that set. In an incomplete target
+space both Bochner integrals in the pairing are zero.
 -/
 
 public section
@@ -197,10 +200,28 @@ theorem integrable_compensatedGaussian_smul (hs : -2 < s) (hμ : 0 ≤ s → ∀
     · simp [hz]
     rw [Pi.smul_apply, integral_compensatedGaussian hs (fun h' ↦ h h' hz), smul_smul]
 
+-- For positive exponents the pole condition handles the only zero of the real kernel.
+omit [OpensMeasurableSpace E] in
+private theorem exists_sigmaFinite_support (hμ : 0 ≤ s → ∀ᵐ x ∂μ, f x ≠ 0 → x ≠ 0)
+    (hg : Integrable (fun x ↦ (gasKernel s x).toReal • f x) μ)
+    (hi : s ≤ 0 → Integrable f μ) :
+    ∃ A : Set E, SigmaFinite (μ.restrict A) ∧ ∀ᵐ x ∂μ, x ∉ A → f x = 0 := by
+  rcases le_or_gt s 0 with h | h
+  · obtain ⟨A, hA, hf, hσ⟩ := (hi h).aefinStronglyMeasurable.exists_set_sigmaFinite
+    exact ⟨A, hσ, (ae_restrict_iff' hA.compl).mp hf⟩
+  obtain ⟨A, hA, hf, hσ⟩ := hg.aefinStronglyMeasurable.exists_set_sigmaFinite
+  refine ⟨A, hσ, ?_⟩
+  filter_upwards [hμ h.le, (ae_restrict_iff' hA.compl).mp hf] with x hx hfx hxA
+  by_contra hn
+  have hp : 0 < (gasKernel s x).toReal := by
+    rw [toReal_gasKernel_of_ne_zero h.ne']
+    exact div_pos (Real.rpow_pos_of_pos (norm_pos_iff.mpr (hx hn)) _) h
+  exact smul_ne_zero hp.ne' hn (hfx hxA)
+
 /-- For `-2 < s`, the normalized kernel pairing is a weighted integral of Gaussian pairings.
 Only nonpositive exponents need an integrable test of mean zero. For nonnegative
 exponents, the test must vanish at the pole if the spatial measure charges it. -/
-theorem gaussianConstant_smul_integral_gasKernel_smul [SFinite μ] (hs : -2 < s)
+theorem gaussianConstant_smul_integral_gasKernel_smul (hs : -2 < s)
     (hμ : 0 ≤ s → ∀ᵐ x ∂μ, f x ≠ 0 → x ≠ 0)
     (hg : Integrable (fun x ↦ (gasKernel s x).toReal • f x) μ)
     (hi : s ≤ 0 → Integrable f μ) (h0 : s ≤ 0 → ∫ x, f x ∂μ = 0) :
@@ -214,10 +235,15 @@ theorem gaussianConstant_smul_integral_gasKernel_smul [SFinite μ] (hs : -2 < s)
       by_cases hz : f x = 0
       · simp [hz]
       rw [integral_compensatedGaussian hs (fun h ↦ hx h hz), smul_smul]
-    _ = ∫ t in Ioi (0 : ℝ), ∫ x, compensatedGaussian s ‖x‖ t • f x ∂μ :=
-      Integrable.integral_smul_eq_integral_integral_smul
-        (K := fun x t ↦ compensatedGaussian s ‖x‖ t) (f := f)
-        (integrable_compensatedGaussian_smul hs hμ hg)
+    _ = ∫ t in Ioi (0 : ℝ), ∫ x, compensatedGaussian s ‖x‖ t • f x ∂μ := by
+      obtain ⟨A, hσ, hf⟩ := exists_sigmaFinite_support hμ hg hi
+      have hA (g : E → ℝ) : ∫ x in A, g x • f x ∂μ = ∫ x, g x • f x ∂μ :=
+        setIntegral_eq_integral_of_ae_compl_eq_zero <| hf.mono fun x hx hxA ↦ by
+          rw [hx hxA, smul_zero]
+      have h := Integrable.integral_smul_eq_integral_integral_smul
+        (K := fun x t ↦ compensatedGaussian s ‖x‖ t) (f := f) (μ := μ.restrict A)
+        (integrable_compensatedGaussian_smul hs (fun h ↦ ae_restrict_of_ae (hμ h)) hg.restrict)
+      simpa only [hA] using h
     _ = _ := by
       refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
       simp_rw [compensatedGaussian_apply, mul_smul]

@@ -202,8 +202,8 @@ theorem integrable_rpow_mul_exp_neg_mul_smul_prod (hα : -1 < α)
       integrableOn_rpow_mul_exp_neg_mul_Ioi (a := α + 1) (by linarith) hx
   · filter_upwards with x _
     have h (s : ℝ) (hs : 0 < s) : 0 ≤ s ^ α * exp (-(x * s)) := by positivity
-    rw [abs_of_nonneg (setIntegral_nonneg measurableSet_Ioi h)]
-    exact setIntegral_congr_fun measurableSet_Ioi fun s hs ↦ (abs_of_nonneg (h s hs)).symm
+    rw [Real.norm_of_nonneg (setIntegral_nonneg measurableSet_Ioi h)]
+    exact setIntegral_congr_fun measurableSet_Ioi fun s hs ↦ (Real.norm_of_nonneg (h s hs)).symm
   · refine (hint.smul (Gamma (α + 1))).congr ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with x (hx : 0 < x)
     rw [Pi.smul_apply, integral_rpow_mul_exp_neg_mul_Ioi_eq hα hx, smul_smul, mul_comm]
@@ -262,8 +262,8 @@ theorem integral_smul_eq_setIntegral_Ioi_integral_smul {X : Type*} [MeasurableSp
   refine (integral_congr_ae he).trans ?_
   refine hK.aestronglyMeasurable.integral_smul_eq_integral_integral_smul
     (hKint.mono fun _ hx _ ↦ hx) (.of_forall fun x _ ↦ ?_) (hkf.congr he)
-  rw [abs_of_nonneg (setIntegral_nonneg measurableSet_Ioi (hK₀ x))]
-  exact setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ (abs_of_nonneg (hK₀ x t ht)).symm
+  rw [Real.norm_of_nonneg (setIntegral_nonneg measurableSet_Ioi (hK₀ x))]
+  exact setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ (Real.norm_of_nonneg (hK₀ x t ht)).symm
 
 /-- **The Laplace transform of sine.** For `0 < s`, the Laplace transform of `sin` on the
 positive half-line is `1 / (1 + s ^ 2)`. -/

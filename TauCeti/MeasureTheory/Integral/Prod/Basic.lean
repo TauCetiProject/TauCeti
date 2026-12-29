@@ -609,8 +609,8 @@ theorem _root_.MeasureTheory.Measure.integrable_mul_comp_snd_of_integrable_margi
   refine hg.prod_swap.integrable_uncurry_smul_of_integrable_integral_smul
     (K := fun y x ↦ g (x, y)) (f := w) (hsections.mono fun _ h _ ↦ h) ?_ hmarg
   filter_upwards [Measure.ae_ae_snd_of_ae_prod μ ν hnonneg] with y hy _
-  rw [abs_of_nonneg (integral_nonneg_of_ae hy)]
-  exact integral_congr_ae (hy.mono fun _ hx ↦ (abs_of_nonneg hx).symm)
+  rw [Real.norm_of_nonneg (integral_nonneg_of_ae hy)]
+  exact integral_congr_ae (hy.mono fun _ hx ↦ (Real.norm_of_nonneg hx).symm)
 
 /-- If two integrals over the second factor differ by at most `C` almost everywhere under the
 finite first-factor measure, then the product integrals differ by at most `C` times its mass. -/
