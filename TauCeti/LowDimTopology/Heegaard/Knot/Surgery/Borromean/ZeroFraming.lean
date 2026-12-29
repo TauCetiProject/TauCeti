@@ -9,12 +9,14 @@ public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 public import TauCeti.Algebra.Homology.SquareZero.Cone
 public import TauCeti.LowDimTopology.Heegaard.Knot.Surgery.Borromean.Basic
-import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.CharP.Two
 import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
+import TauCeti.Algebra.DirectSum.Torsion
 import TauCeti.GroupTheory.Perm.OrbitCount.Basic
 import TauCeti.LinearAlgebra.Dimension.Prod
+import TauCeti.LinearAlgebra.FixedSubmodule.Permutation
 import TauCeti.LinearAlgebra.Pi.Map
+import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
 
 /-!
@@ -48,7 +50,8 @@ Hence the homology of the cone is the product of two free modules on the orbits 
 the torsion modules at all `t ≠ 0` (`TauCeti.borromeanSurgeryConeMapZeroHomologyEquiv`). The flip
 fixes `2 ^ g` of the `4 ^ g` monomials, so the rank of the homology is `4 ^ g + 2 ^ g`
 (`TauCeti.finrank_homology_mappingCone_borromeanSurgeryConeMap_zero`). For `g > 0` this is less
-than the rank `2 * 4 ^ g` of `H^*(S¹ × Σ; ℤ)`; for the three-torus, `g = 1`, it is `6`.
+than the rank `2 * 4 ^ g` of the exterior algebra `Λ^* H¹(S¹ × Σ; ℤ)`; for the three-torus,
+`g = 1`, it is `6`.
 
 `𝔻` is the surgery cone of `S¹ × Σ` only for `R = 𝔽₂` (see `TauCeti.borromeanSurgeryConeMap`),
 and only then do these statements concern its Heegaard Floer homology. The integer surgery formula
@@ -311,15 +314,11 @@ private theorem eq_orbitRep_or_borromeanFlip_eq_orbitRep (S : Finset (ι ⊕ ι)
   conv_lhs => rw [h]
   exact borromeanFlip_borromeanFlip _
 
-private theorem charP_powerSeries [CharP R 2] : CharP R⟦X⟧ 2 :=
-  charP_of_injective_ringHom C_injective 2
-
 /-- **The kernel of the summand `v_0 + h_0`** consists, in characteristic two, of the families
 invariant under the flip. -/
 theorem mem_ker_borromeanZeroSurgeryMap_zero_iff [CharP R 2]
     {a : Finset (ι ⊕ ι) → R⟦X⟧} :
     a ∈ ker (borromeanZeroSurgeryMap R ι 0) ↔ ∀ S, a (borromeanFlip S) = a S := by
-  have := charP_powerSeries (R := R)
   rw [mem_ker, funext_iff]
   refine forall_congr' fun S => ?_
   rw [borromeanZeroSurgeryMap_zero_apply, Pi.zero_apply]
@@ -376,7 +375,6 @@ theorem mem_range_borromeanZeroSurgeryMap_zero_iff [CharP R 2]
     b ∈ range (borromeanZeroSurgeryMap R ι 0) ↔
       ∀ S, (borromeanFlip S = S → b S = 0) ∧ (X : R⟦X⟧) ^ (-borromeanAlexander S).toNat * b S =
         X ^ (borromeanAlexander S).toNat * b (borromeanFlip S) := by
-  have := charP_powerSeries (R := R)
   refine ⟨?_, fun hb => ?_⟩
   · rintro ⟨a, rfl⟩ S
     simp only [borromeanZeroSurgeryMap_zero_apply,
@@ -400,7 +398,6 @@ theorem mem_range_borromeanZeroSurgeryMap_zero_iff [CharP R 2]
 
 private theorem ker_orbitCoordinates [CharP R 2] :
     ker (orbitCoordinates R ι) = range (borromeanZeroSurgeryMap R ι 0) := by
-  have := charP_powerSeries (R := R)
   ext b
   rw [mem_range_borromeanZeroSurgeryMap_zero_iff, mem_ker,
     funext_iff, Quotient.forall]
@@ -417,17 +414,15 @@ variable (R ι) in
 private noncomputable def orbitFamily :
     (BorromeanFlipOrbit ι → R⟦X⟧) →ₗ[R⟦X⟧] ℤ → Finset (ι ⊕ ι) → R⟦X⟧ :=
   LinearMap.single R⟦X⟧ (fun _ : ℤ => Finset (ι ⊕ ι) → R⟦X⟧) 0 ∘ₗ
-    LinearMap.funLeft R⟦X⟧ R⟦X⟧ (Quotient.mk _)
+    Submodule.subtype _ ∘ₗ (Equiv.Perm.permutationFixedEquiv borromeanFlip).toLinearMap
 
 private theorem orbitFamily_apply (c : BorromeanFlipOrbit ι → R⟦X⟧) :
     orbitFamily R ι c = Pi.single 0 fun S => c (Quotient.mk _ S) :=
-  (rfl)
+  congrArg (Pi.single 0) (funext fun S => Equiv.Perm.permutationFixedEquiv_apply _ c S)
 
-private theorem orbitFamily_injective : Function.Injective (orbitFamily R ι) := by
-  intro c d h
-  funext o
-  obtain ⟨S, rfl⟩ := Quotient.exists_rep o
-  simpa [orbitFamily_apply] using congrFun (congrFun h 0) S
+private theorem orbitFamily_injective : Function.Injective (orbitFamily R ι) :=
+  (Pi.single_injective 0).comp <| Subtype.val_injective.comp
+    (Equiv.Perm.permutationFixedEquiv borromeanFlip).injective
 
 private theorem range_orbitFamily [CharP R 2] :
     range (orbitFamily R ι) = ker (borromeanSurgeryConeMap R ι 0) := by
@@ -441,14 +436,14 @@ private theorem range_orbitFamily [CharP R 2] :
       exact fun S => congrArg c (borromeanFlipOrbit_mk_borromeanFlip S)
     · rw [Pi.single_eq_of_ne ht]
       exact zero_mem _
-  · have h0 := mem_ker_borromeanZeroSurgeryMap_zero_iff.1 (ha 0)
-    refine ⟨fun o => a 0 o.out, ?_⟩
+  · have h0 := Equiv.Perm.mem_fixedSubmodule_funCongrLeft_iff (R := R⟦X⟧).2
+      (funext (mem_ker_borromeanZeroSurgeryMap_zero_iff.1 (ha 0)))
+    refine ⟨(Equiv.Perm.permutationFixedEquiv borromeanFlip).symm ⟨a 0, h0⟩, ?_⟩
     rw [orbitFamily_apply]
     funext t
     obtain rfl | ht := eq_or_ne t 0
     · rw [Pi.single_eq_same]
-      exact funext fun S => Equiv.Perm.SameCycle.apply_eq_of_apply_eq
-        (Quotient.exact (Quotient.out_eq (Quotient.mk _ S : BorromeanFlipOrbit ι))) h0
+      exact funext fun S => Equiv.Perm.permutationFixedEquiv_symm_apply _ _ S
     · rw [Pi.single_eq_of_ne ht]
       exact (borromeanZeroSurgeryMap_injective ht
         ((mem_ker.1 (ha t)).trans (map_zero _).symm)).symm
@@ -468,7 +463,7 @@ theorem coe_borromeanSurgeryConeMapZeroKerEquiv_symm_apply [CharP R 2]
     (c : BorromeanFlipOrbit ι → R⟦X⟧) :
     ((borromeanSurgeryConeMapZeroKerEquiv R ι).symm c : ℤ → Finset (ι ⊕ ι) → R⟦X⟧) =
       Pi.single 0 fun S => c (Quotient.mk _ S) :=
-  (rfl)
+  orbitFamily_apply c
 
 /-- The coordinate of an element `a` of the kernel of `𝔻` at the orbit of `S` is `a_{0, S}`. -/
 @[simp]
@@ -659,14 +654,10 @@ theorem finrank_homology_mappingCone_borromeanSurgeryConeMap_zero [CharP R 2] :
       (LinearEquiv.prodAssoc R⟦X⟧ _ _ _).symm).finrank_eq,
     Module.finrank_prod_of_isTorsion ?_, Module.finrank_prod_self,
     Module.finrank_fintype_fun_eq_card, ← Nat.card_eq_fintype_card, two_mul_card_borromeanFlipOrbit]
-  intro q
-  refine ⟨⟨X ^ Fintype.card ι, pow_mem MvPowerSeries.X_mem_nonZeroDivisors _⟩,
-    funext fun t => funext fun S => ?_⟩
-  obtain ⟨p, hp⟩ := Submodule.Quotient.mk_surjective _ (q t S)
+  refine fun q => ⟨⟨X ^ Fintype.card ι, pow_mem MvPowerSeries.X_mem_nonZeroDivisors _⟩,
+    funext fun t => Module.isTorsionBy_pi_quotient_span_pow X (fun S => ?_) (x := q t)⟩
   have := borromeanAlexander_le_card S
   have := abs_nonneg (t : ℤ)
-  simp only [Pi.smul_apply, Pi.zero_apply]
-  rw [← hp, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, Ideal.mem_span_singleton]
-  exact (pow_dvd_pow X (by omega)).mul_right p
+  omega
 
 end TauCeti
