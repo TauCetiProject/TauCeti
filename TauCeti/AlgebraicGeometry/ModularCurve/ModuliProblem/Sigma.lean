@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.Ell.Coproduct
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Rep
 import Mathlib.CategoryTheory.RepresentedBy
 import TauCeti.AlgebraicGeometry.Limits.Sigma
+import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 
 /-!
 # Relative representability of coproducts of representable moduli problems
@@ -38,6 +39,8 @@ surjective only over parts of `B` are combined into one which is surjective over
   source pass to the coproduct.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.hasProperty_surjective_sigma`: a jointly
   surjective family has a surjective coproduct.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.hasProperty_quasiCompact_sigma`: a finite
+  family of quasi-compact problems has a quasi-compact coproduct.
 
 ## References
 
@@ -235,5 +238,19 @@ theorem hasProperty_surjective_sigma
     rw [sigma_rep]
     exact Surjective.sigmaDesc_of_union_range_eq_univ
       (Set.eq_univ_of_forall fun s ↦ Set.mem_iUnion.mpr (h X s))
+
+/-- The problem represented by a finite coproduct is quasi-compact over `Ell/B` if the members of
+the family are. -/
+theorem hasProperty_quasiCompact_sigma [Finite ι] (h : ∀ i, (D i).HasProperty @QuasiCompact) :
+    (sigma D R).HasProperty @QuasiCompact :=
+  (hasProperty_iff _).mpr fun X ↦ by
+    rw [sigma_rep]
+    let 𝒰 := sigmaOpenCover fun i ↦ ((D i).rep X).left
+    -- by definition, `𝒰` has the index type of the family and consists of the inclusions
+    have : Finite 𝒰.I₀ := inferInstanceAs (Finite ι)
+    have h𝒰 (i : ι) : 𝒰.f i ≫ (Scheme.sigmaOver fun i ↦ (D i).rep X).hom = ((D i).rep X).hom :=
+      Over.w (Scheme.sigmaOverι (fun i ↦ (D i).rep X) i)
+    exact QuasiCompact.of_openCover _ 𝒰 fun i ↦
+      (congrArg QuasiCompact (h𝒰 i)).mpr ((hasProperty_iff _).mp (h i) X)
 
 end TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData

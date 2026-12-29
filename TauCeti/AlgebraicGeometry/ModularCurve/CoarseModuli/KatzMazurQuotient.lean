@@ -154,7 +154,7 @@ coarse moduli schemes induced by `𝒫 ⟶ 𝒫'` is the categorical quotient by
 theorem isCategoricalQuotient_map {H : Type w} [Monoid H] (K : KatzMazurQuotientData P P' H)
     (C : CoarseModuliData P) (C' : CoarseModuliData P') :
     CategoryTheory.IsCategoricalQuotient (C.mapAut.comp K.act) (C.map C' K.q) := by
-  obtain ⟨Q, U, DQ, ⟨R⟩, he, hs⟩ := exists_representableBy_etale_surjective B
+  obtain ⟨Q, U, DQ, ⟨R⟩, he, hs, _⟩ := exists_representableBy_etale_surjective B
   have hf : DQ.HasProperty @Flat :=
     DQ.hasProperty_iff.mpr fun X ↦ have := DQ.hasProperty_iff.mp he X; inferInstance
   have hl : DQ.HasProperty @LocallyOfFinitePresentation :=
