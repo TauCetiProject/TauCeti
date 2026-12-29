@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
+public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.Kernels
 public import Mathlib.CategoryTheory.Sites.Abelian
+public import Mathlib.CategoryTheory.Sites.Adjunction
 public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Sites.PreservesLocallyBijective
 public import Mathlib.RingTheory.Noetherian.Basic
 public import TauCeti.Algebra.Category.ModuleCat.ForgetCorepresentable
 public import TauCeti.CategoryTheory.Sites.Continuous
+public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 public import TauCeti.CategoryTheory.Sites.Grothendieck
 public import TauCeti.CategoryTheory.Sites.Limits
 public import TauCeti.CategoryTheory.Sites.LocallyBijective
@@ -288,3 +291,100 @@ end Closure
 end Sheaf
 
 end CategoryTheory
+
+namespace RingHom
+
+open CategoryTheory
+
+variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
+  {R S T : Type w} [Ring R] [Ring S] [Ring T]
+  [HasWeakSheafify J (ModuleCat.{w} R)] [HasWeakSheafify J (ModuleCat.{w} S)]
+
+/-- The underlying linear map on regular modules, with the target scalars restricted. -/
+private noncomputable def regularModuleMap (f : R →+* S) :
+    ModuleCat.of R R ⟶ (ModuleCat.restrictScalars.{w} f).obj (ModuleCat.of S S) :=
+  ModuleCat.homMk (AddCommGrpCat.ofHom f.toAddMonoidHom) (fun r ↦ by
+    ext x
+    exact (f.map_mul r x).symm)
+
+/-- A ring homomorphism induces a map of constant sheaves of regular modules, with the
+target viewed over the source ring. This is the coefficient map of HodgeConjecture PR #184,
+`Definitions/AlgebraicGeometry/Hodge/Filtration.lean`. -/
+noncomputable def constantModuleSheafMap (f : R →+* S)
+    [J.HasSheafCompose (ModuleCat.restrictScalars.{w} f)]
+    [J.PreservesSheafification (ModuleCat.restrictScalars.{w} f)] :
+    (constantSheaf J (ModuleCat R)).obj (ModuleCat.of R R) ⟶
+      (sheafCompose J (ModuleCat.restrictScalars.{w} f)).obj
+        ((constantSheaf J (ModuleCat S)).obj (ModuleCat.of S S)) :=
+  (constantSheaf J (ModuleCat R)).map (regularModuleMap f) ≫
+    (constantCommuteCompose J (ModuleCat.restrictScalars.{w} f)).inv.app (ModuleCat.of S S)
+
+/-- A constant section with value `r` is sent to the constant section with value `f r`. -/
+lemma constantModuleSheafMap_app_const (f : R →+* S)
+    [J.HasSheafCompose (ModuleCat.restrictScalars.{w} f)]
+    [J.PreservesSheafification (ModuleCat.restrictScalars.{w} f)] (U : Cᵒᵖ) (r : R) :
+    (f.constantModuleSheafMap J).hom.app U
+        ((toSheafify J ((Functor.const Cᵒᵖ).obj (ModuleCat.of R R))).app U r) =
+      (toSheafify J ((Functor.const Cᵒᵖ).obj (ModuleCat.of S S))).app U (f r) := by
+  have h := toSheafify_comp_constantSheaf_map_hom_assoc J (regularModuleMap f)
+    ((constantCommuteCompose J (ModuleCat.restrictScalars.{w} f)).inv.app (ModuleCat.of S S)).hom
+  rw [toSheafify_comp_constantCommuteCompose_inv_app_hom] at h
+  exact congr($(h).app U r)
+
+/-- For the identity coefficient map the comparison is the identity after identifying
+restriction of scalars along the identity with the identity functor. -/
+lemma constantModuleSheafMap_id
+    [J.HasSheafCompose (𝟭 (ModuleCat.{w} R))]
+    [J.HasSheafCompose (ModuleCat.restrictScalars.{w} (RingHom.id R))]
+    [J.PreservesSheafification (ModuleCat.restrictScalars.{w} (RingHom.id R))] :
+    (RingHom.id R).constantModuleSheafMap J ≫
+      (sheafCompose_map J (ModuleCat.restrictScalarsId.{w} R).hom).app _ =
+    𝟙 ((constantSheaf J (ModuleCat R)).obj (ModuleCat.of R R)) := by
+  apply constantSheaf_hom_ext
+  apply NatTrans.ext
+  funext U
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro r
+  exact constantModuleSheafMap_app_const J (RingHom.id R) U r
+
+/-- Successive changes of coefficients induce the map of the composite ring homomorphism,
+under the canonical identification of restrictions of scalars. -/
+lemma constantModuleSheafMap_comp (f : R →+* S) (g : S →+* T)
+    [HasWeakSheafify J (ModuleCat.{w} T)]
+    [J.HasSheafCompose (ModuleCat.restrictScalars.{w} f)]
+    [J.HasSheafCompose (ModuleCat.restrictScalars.{w} g)]
+    [J.HasSheafCompose (ModuleCat.restrictScalars.{w} (g.comp f))]
+    [J.HasSheafCompose (ModuleCat.restrictScalars.{w} g ⋙ ModuleCat.restrictScalars.{w} f)]
+    [J.PreservesSheafification (ModuleCat.restrictScalars.{w} f)]
+    [J.PreservesSheafification (ModuleCat.restrictScalars.{w} g)]
+    [J.PreservesSheafification (ModuleCat.restrictScalars.{w} (g.comp f))] :
+    (g.comp f).constantModuleSheafMap J ≫
+      (sheafCompose_map J (ModuleCat.restrictScalarsComp.{w} f g).hom).app _ =
+    f.constantModuleSheafMap J ≫
+      (sheafCompose J (ModuleCat.restrictScalars.{w} f)).map (g.constantModuleSheafMap J) := by
+  apply constantSheaf_hom_ext
+  apply NatTrans.ext
+  funext U
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro r
+  have h := constantModuleSheafMap_app_const J (g.comp f) U r
+  have hf := constantModuleSheafMap_app_const J f U r
+  have hg := constantModuleSheafMap_app_const J g U (f r)
+  exact h.trans (hg.symm.trans (congrArg ((g.constantModuleSheafMap J).hom.app U) hf.symm))
+
+/-- In the underlying abelian sheaf the coefficient map still acts on constant sections
+by the additive homomorphism underlying the ring map. -/
+lemma constantModuleSheafMap_forget_app_const (f : R →+* S)
+    [J.HasSheafCompose (ModuleCat.restrictScalars.{w} f)]
+    [J.PreservesSheafification (ModuleCat.restrictScalars.{w} f)]
+    [J.HasSheafCompose (forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w})]
+    (U : Cᵒᵖ) (r : R) :
+    let F := forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w}
+    ((sheafCompose J F).map (f.constantModuleSheafMap J)).hom.app U
+        (F.map ((toSheafify J ((Functor.const Cᵒᵖ).obj (ModuleCat.of R R))).app U) r) =
+      (toSheafify J ((Functor.const Cᵒᵖ).obj (ModuleCat.of S S))).app U (f r) :=
+  constantModuleSheafMap_app_const J f U r
+
+end RingHom

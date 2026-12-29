@@ -123,6 +123,30 @@ theorem constantSheaf_hom_ext {A : D} {F : Sheaf J D} {f g : (constantSheaf J D)
 
 end ConstantPresheafRestriction
 
+section ChangeCoefficients
+
+variable {C : Type*} [Category* C] (J : GrothendieckTopology C)
+  {D B : Type*} [Category* D] [Category* B] [HasWeakSheafify J D] [HasWeakSheafify J B]
+  (F : D ⥤ B) [J.HasSheafCompose F] [J.PreservesSheafification F]
+
+/-- The comparison between the constant sheaf of the changed coefficients and the change
+of coefficients of the constant sheaf sends the canonical constant sections to each other. -/
+@[reassoc]
+lemma toSheafify_comp_constantCommuteCompose_inv_app_hom (M : D) :
+    toSheafify J ((Functor.const Cᵒᵖ).obj (F.obj M)) ≫
+      ((constantCommuteCompose J F).inv.app M).hom =
+    (Functor.constComp Cᵒᵖ M F).inv ≫
+      Functor.whiskerRight (toSheafify J ((Functor.const Cᵒᵖ).obj M)) F := by
+  rw [← cancel_mono ((constantCommuteCompose J F).hom.app M).hom, Category.assoc]
+  rw [← ObjectProperty.FullSubcategory.comp_hom, Iso.inv_hom_id_app,
+    ObjectProperty.FullSubcategory.id_hom]
+  erw [Category.comp_id]
+  rw [constantCommuteCompose_hom_app_hom, Category.assoc, ← Category.assoc
+    (Functor.whiskerRight _ _), sheafComposeIso_inv_fac, ← toSheafify_naturality]
+  rw [Iso.inv_hom_id_assoc]
+
+end ChangeCoefficients
+
 end CategoryTheory
 
 namespace CategoryTheory.Functor
