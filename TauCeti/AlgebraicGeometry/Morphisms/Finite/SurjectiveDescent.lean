@@ -10,6 +10,7 @@ import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.Fibers.Integral
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.Topology.NoetherianSpace.ClosedPoints
 
@@ -18,6 +19,10 @@ import TauCeti.Topology.NoetherianSpace.ClosedPoints
 
 A separated morphism locally of finite type is finite if its composite with a
 surjective morphism is integral (`IsFinite.of_surjective_of_isIntegralHom_comp`).
+
+In a commutative square `p ≫ g = f ≫ i` with `p` surjective and `g` locally of finite type,
+if `p` and `i` are finite, then `g` is finite if and only if `f` is finite
+(`AlgebraicGeometry.IsFinite.iff_of_commSq`).
 
 For an integral composite `T ⟶ Z ⟶ S` as above, the fibres of `T ⟶ S` can be infinite,
 but all their points are closed in those fibres.
@@ -60,5 +65,20 @@ theorem IsFinite.of_surjective_of_isIntegralHom_comp {T Z S : Scheme.{u}} (e : T
     simpa only [mem_closedPoints_iff, Set.image_singleton] using
       p.isClosedMap {t} isClosed_singleton
   exact IsFinite.of_isProper_of_locallyQuasiFinite g
+
+/-- If `p` is surjective, `p` and `i` are finite and `g` is locally of finite type, then
+`g` is finite if and only if `f` is finite in a commutative square. -/
+theorem IsFinite.iff_of_commSq {X Y X' Y' : Scheme.{u}}
+    {p : X ⟶ X'} {i : Y ⟶ Y'} {f : X ⟶ Y} {g : X' ⟶ Y'}
+    [Surjective p] [IsFinite p] [IsFinite i] [LocallyOfFiniteType g]
+    (h : p ≫ g = f ≫ i) : IsFinite g ↔ IsFinite f := by
+  constructor
+  · intro
+    have : IsFinite (f ≫ i) := by rw [← h]; infer_instance
+    exact IsFinite.of_comp f i
+  · intro
+    have : IsFinite (p ≫ g) := by rw [h]; infer_instance
+    have := IsSeparated.of_comp_surjective p g
+    exact IsFinite.of_surjective_of_isIntegralHom_comp p g
 
 end AlgebraicGeometry

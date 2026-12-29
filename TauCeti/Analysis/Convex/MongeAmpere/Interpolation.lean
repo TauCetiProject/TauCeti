@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.MongeAmpere.Decomposition
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import TauCeti.Analysis.InnerProductSpace.Positive.Determinant
 import TauCeti.MeasureTheory.Measure.ChangeOfVariables
 
 /-!
@@ -370,8 +371,7 @@ private theorem exists_map_gradient_restrict_decomposition
     hSm.inter ((measurableSet_singleton 0).compl.preimage
       (ContinuousLinearMap.continuous_det.measurable.comp hH'm))
   have hpos (x : E) (hx : x ∈ Z) : 0 < (H' x).det :=
-    lt_of_le_of_ne ((ContinuousLinearMap.isPositive_toLinearMap_iff _).2 (hS x hx.1).2.1).det_nonneg
-      (Ne.symm hx.2)
+    lt_of_le_of_ne (hS x hx.1).2.1.det_nonneg (Ne.symm hx.2)
   have hinj : InjOn (∇ fun x' => (f x').toReal) Z := by
     have := injOn_gradient_inter_setOf_det_ne_zero hf (H := H') (t := Z)
       fun x hx => ⟨(hS x hx.1).1, (hS x hx.1).2.2⟩

@@ -6,11 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Action.Monoidal
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Drinfeld
 public import TauCeti.CategoryTheory.Monoidal.Rigid.OfEquivalence
 
 /-!
 # Duals of actions on underlying objects
+
+For an exact pairing of group actions, each action is the mate of the inverse of the other
+under the pairing on underlying objects. This uses no rigidity assumption on the target.
 
 For a right rigid monoidal category `V` and a group `H`, Mathlib makes `Action V H` right rigid by
 pulling the right duals of the functor category `SingleObj H ⥤ V` back along the equivalence
@@ -27,6 +31,8 @@ isomorphism of an action is that of its underlying object.
 
 ## Main results
 
+* `Action.ρ_eq_rightMate` and `Action.ρ_eq_leftMate`: the inverse mate formulas for any exact
+  pairing of group actions;
 * `Action.evaluation_hom`: the underlying morphism of `ε_ X Xᘁ` is `ε_ X.V X.Vᘁ`;
 * `Action.coevaluation_hom`: the underlying morphism of `η_ X Xᘁ` is `η_ X.V X.Vᘁ`;
 * `Action.leftEvaluation_hom`, `Action.leftCoevaluation_hom`: the same for the pairing
@@ -38,6 +44,40 @@ isomorphism of an action is that of its underlying object.
 public section
 
 open CategoryTheory MonoidalCategory TauCeti
+
+namespace Action
+
+variable {V : Type*} [Category* V] [MonoidalCategory V] {H : Type*} [Group H]
+
+/-- For an exact pairing of group actions, the second action is the right mate of the
+inverse first action with respect to the pairing on underlying objects. -/
+theorem ρ_eq_rightMate (M N : Action V H) [ExactPairing M N] (y : H) :
+    (N.ρ y).asHom =
+      let p := (forget V H).mapExactPairing M N
+      ExactPairing.rightMate p p (M.ρ y⁻¹).asHom := by
+  let τ : forget V H ⟶ forget V H :=
+    { app := fun X ↦ (X.ρ y⁻¹).asHom
+      naturality := fun _ _ f ↦ (f.comm y⁻¹).symm }
+  let : τ.IsMonoidal :=
+    { unit := by
+        rw [forget_ε, Category.id_comp]
+        exact (congrArg End.asHom (tensorUnit_ρ (V := V) (g := y⁻¹))).trans (End.one_asHom (𝟙_ V))
+      tensor X Y := by
+        rw [forget_μ, Category.id_comp, Category.comp_id]
+        exact tensor_ρ (X := X) (Y := Y) (g := y⁻¹) }
+  -- The inverse of the component at N is the action of y by the definition of ρAut.
+  exact Iso.inv_ext (f := (N.ρAut y).asIso.symm) (NatTrans.app_comp_rightMate_app τ M N)
+
+/-- For an exact pairing of group actions, the first action is the left mate of the
+inverse second action with respect to the pairing on underlying objects. -/
+theorem ρ_eq_leftMate (M N : Action V H) [ExactPairing M N] (y : H) :
+    (M.ρ y).asHom =
+      let p := (forget V H).mapExactPairing M N
+      ExactPairing.leftMate p p (N.ρ y⁻¹).asHom := by
+  rw [ρ_eq_rightMate M N y⁻¹]
+  simp only [inv_inv, ExactPairing.leftMate_rightMate]
+
+end Action
 
 namespace Action
 

@@ -146,20 +146,12 @@ theorem ker_unitLocalPowerClassMap {n : ℕ} (hn : n ≠ 0)
   have : NeZero n := ⟨hn⟩
   ext u
   rw [MonoidHom.mem_ker, unitLocalPowerClassMap_eq_one_iff S T hST hn,
-    Subgroup.mem_subgroupOf, Subgroup.mem_comap, MonoidHom.mem_range]
+    Subgroup.mem_subgroupOf]
   obtain ⟨α, hα⟩ := hroots u.val u.property
   rw [← exists_mem_intermediateField_pow_eq_iff_forall_exists_pow_eq_adicCompletion
     hσ hL hζ havoid
     (fun v ↦ Set.unit_valuation_eq_one S K u fun hv ↦ Set.disjoint_left.mp hST hv v.property) hα]
-  constructor
-  · rintro ⟨β, hβ, hpow⟩
-    have hβ0 : β ≠ 0 := ne_zero_of_pow_eq_algebraMap hpow
-    refine ⟨Units.mk0 (⟨β, hβ⟩ : L)
-      (fun h ↦ hβ0 (congrArg (fun x : L ↦ (x : M)) h)), ?_⟩
-    apply Units.ext
-    exact Subtype.ext hpow
-  · rintro ⟨β, hβ⟩
-    exact ⟨β, (β : L).property, congrArg (fun x : Lˣ ↦ ((x : L) : M)) hβ⟩
+  exact IntermediateField.mem_comap_range_powMonoidHom_iff.symm
 
 open TauCeti.NumberField ValuativeRel in
 /-- **The S-units surject onto the local unit power classes** (Milne VII, Lemma 6.9). Let `K`

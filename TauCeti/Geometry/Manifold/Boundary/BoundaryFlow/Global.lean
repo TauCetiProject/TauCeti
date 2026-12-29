@@ -187,7 +187,8 @@ theorem injOn_forwardIntegralCurve_of_isOutwardPointing_neg
     (hin : ∀ a ∈ (𝓡∂ (n + 1)).boundary M, IsOutwardPointing a (-v a)) :
     InjOn (fun p : M × ℝ ↦ forwardIntegralCurve v p.1 p.2)
       ((𝓡∂ (n + 1)).boundary M ×ˢ Ici 0) := by
-  have h := injOn_flowOut_boundary (W := univ) (Φ := forwardIntegralCurve v) (hv.of_le (by simp))
+  have h := injOn_flowOut_boundary (v := v) (W := univ) (Φ := forwardIntegralCurve v)
+    (fun _ _ _ _ _ ↦ (hv _).of_le (by simp))
     fun x _ t _ _ ↦ ⟨fun _ _ ↦ mem_univ _, forwardIntegralCurve_zero v x,
       (isMIntegralCurveOn_forwardIntegralCurve_of_isOutwardPointing_neg hv hin x).mono
         Icc_subset_Ici_self,

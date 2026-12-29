@@ -157,7 +157,7 @@ theorem continuousAt_jacobian {x : M} (hf : ContMDiffAt I J 1 f x) :
     have hP := contMDiffAt_bilinearForm_pullback (n := 0)
       ((h.contMDiff (f x)).of_le bot_le) hfx
     have hentry := contMDiffWithinAt_bilinearForm_chartLocalFrame
-      (s := Set.univ) (b := id) hP.contMDiffWithinAt i j
+      (s := Set.univ) (b := id) (α := x) (by simp) hP.contMDiffWithinAt i j
     exact (contMDiffWithinAt_univ.1 hentry).continuousAt
   -- The source metric has a strictly positive chart Gram determinant at the chart center.
   let g₀ := g.ofLE (m := 0) bot_le

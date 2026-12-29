@@ -205,8 +205,8 @@ private theorem abs_one_sub_norm_mk_sq_le (x : M) (s : V x) :
       Complex.normSq_mk]
     ring
   have hsplit := (ContinuousLinearMap.isSymmetricProjection_of_apply (hPP x) (hPadj x)
-    ).norm_sq_eq_add_norm_sq s
-  simp only [ContinuousLinearMap.coe_coe, LinearMap.sub_apply, one_apply_eq_self] at hsplit
+    ).norm_sq_eq_add_norm_sub_apply_sq s
+  simp only [ContinuousLinearMap.coe_coe] at hsplit
   rw [hα, hsplit, show 1 - ‖P x s‖ ^ 2 = 1 - (‖P x s‖ ^ 2 + ‖s - P x s‖ ^ 2) + ‖s - P x s‖ ^ 2 by
     ring]
   exact (abs_add_le _ _).trans_eq (by rw [abs_of_nonneg (sq_nonneg ‖s - P x s‖)])

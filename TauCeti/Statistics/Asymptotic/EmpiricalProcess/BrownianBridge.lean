@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Moments.Covariance
-public import TauCeti.MeasureTheory.Measure.BoundedFn
+public import TauCeti.MeasureTheory.Measure.BoundedFn.Basic
 
 /-!
 # Brownian bridge laws on `ℓ^∞(T)`

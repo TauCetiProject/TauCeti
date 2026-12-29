@@ -34,4 +34,11 @@ theorem ofReal_exp_neg_mul_ofReal_exp_mul (a : ℝ) (b : ℝ≥0∞) :
   rw [← mul_assoc, ← ENNReal.ofReal_mul (exp_pos _).le, ← exp_add, neg_add_cancel, exp_zero,
     ENNReal.ofReal_one, one_mul]
 
+/-- A Gaussian weight with nonnegative denominator is at most one, including at zero
+where Lean defines division by zero to be zero. -/
+theorem ofReal_exp_neg_sq_div_le_one (x : ℝ) {s : ℝ} (hs : 0 ≤ s) :
+    ENNReal.ofReal (exp (-(x ^ 2) / s)) ≤ 1 :=
+  ENNReal.ofReal_le_one.mpr (Real.exp_le_one_iff.mpr
+    (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (sq_nonneg _)) hs))
+
 end ENNReal
