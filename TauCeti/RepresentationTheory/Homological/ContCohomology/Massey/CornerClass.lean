@@ -103,6 +103,7 @@ private theorem additiveMultiplicative_symm_quotientCenter_smul
 section CentralCorrection
 
 variable {Γ : Type*} [Monoid Γ] [TopologicalSpace Γ] [ContinuousMul Γ]
+  {R : Type*} [Ring R] {n : ℕ}
   [TopologicalSpace R] [IsTopologicalAddGroup R] [DistribMulAction Γ R] [ContinuousSMul Γ R]
   [NeZero n]
 

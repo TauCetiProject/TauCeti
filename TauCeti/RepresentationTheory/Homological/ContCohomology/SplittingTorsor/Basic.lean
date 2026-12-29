@@ -14,8 +14,9 @@ public import TauCeti.Topology.Algebra.GroupAction.InternalHom.Pointwise
 # The splitting torsor of a short exact sequence of discrete modules
 
 Let `0 → A → B → C → 0` be a short exact sequence of discrete `G`-modules, carried by
-`TauCeti.ContCohomology.DiscreteShortExact`. Its *additive* sections, the additive maps
-`s : C → B` with `proj ∘ s = id`, need not be equivariant. They form a torsor under the group
+`TauCeti.ContCohomology.DiscreteShortExact`, that admits an additive section (this assumption
+underlies the torsor, both splitting classes, and both cup-product formulas below). Its *additive*
+sections, the additive maps `s : C → B` with `proj ∘ s = id`, need not be equivariant. They form a torsor under the group
 `Hom_pt(C, A)` of additive maps `C → A` (two sections differ by a map `C → A`), and `G` acts on
 them by conjugation, `(g • s)(c) = g • s(g⁻¹ • c)`, compatibly with the conjugation action on
 `Hom_pt(C, A)`. The defect of a section from equivariance is the *splitting cocycle*

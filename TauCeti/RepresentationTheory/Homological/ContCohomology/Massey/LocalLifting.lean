@@ -139,7 +139,7 @@ theorem refinedLocalLifting_nonarchimedean (K : Type) [Field K] [ValuativeRel K]
   by_cases hp0 : (p : K) = 0
   · obtain ⟨ρ', hρ', hcomp⟩ :=
       exists_lift_nonarchimedean_of_charP_or_not_mu K p (Or.inl hp0) ρ hρ
-    exact exists_twoBoundary_lift_of_lift hρ' hcomp
+    exact hρ'.exists_twoBoundary_lift_of_lift hcomp
   · by_cases hmu : ∃ ζ : K, IsPrimitiveRoot ζ p
     · obtain ⟨ζ, hζ⟩ := hmu
       have hpU : IsUnit (p : K) := isUnit_iff_ne_zero.2 hp0
@@ -154,7 +154,7 @@ theorem refinedLocalLifting_nonarchimedean (K : Type) [Field K] [ValuativeRel K]
             (ZModModule.char_nsmul_eq_zero p))).2
     · obtain ⟨ρ', hρ', hcomp⟩ :=
         exists_lift_nonarchimedean_of_charP_or_not_mu K p (Or.inr hmu) ρ hρ
-      exact exists_twoBoundary_lift_of_lift hρ' hcomp
+      exact hρ'.exists_twoBoundary_lift_of_lift hcomp
 
 /-- **Refined local lifting over `ℝ`.** Every homomorphism `ρ : G_ℝ → Uₙ₊₁(𝔽_p)/Z` agrees modulo
 `P_(r,s)` with a continuous homomorphism `ρ' : G_ℝ → Uₙ₊₁(𝔽_p)` whenever `r + s + 1 = n`. -/
@@ -188,7 +188,7 @@ theorem refinedLocalLifting_real (p : ℕ) [Fact p.Prime] {n r s : ℕ} (hrs : r
     have hρ1 : ρ = 1 :=
       (Nat.Coprime.subsingleton_monoidHom (n := p ^ k)
         (by rw [natCard_absoluteGaloisGroup_real]; exact hcop) hk).elim ρ 1
-    exact exists_twoBoundary_lift_of_trivial_hom ρ fun g ↦ by simp [hρ1]
+    exact ρ.exists_twoBoundary_lift_of_trivial_hom fun g ↦ by simp [hρ1]
 
 /-- **Refined local lifting** (Harpaz–Wittenberg, Proposition 5.3, extended to `ℝ` and `ℂ`). For
 every local field `K`, every prime `p`, and `r, s : ℕ` with `r + s + 1 = n`, every continuous
@@ -220,7 +220,7 @@ theorem refinedLocalLifting (K : Type) [Field K] (hK : IsLocalField K) (p : ℕ)
     obtain ⟨x, hxb, hxeq⟩ := hx (φ.symm g)
     exact ⟨x, hxb, by simpa [MonoidHom.comp_apply, φ.apply_symm_apply] using hxeq⟩
   · have := e.subsingleton_absoluteGaloisGroup_of_ringEquiv_complex
-    exact exists_twoBoundary_lift_of_trivial_hom ρ fun g ↦ by
+    exact ρ.exists_twoBoundary_lift_of_trivial_hom fun g ↦ by
       rw [Subsingleton.elim g 1, map_one]
 
 /-- **Local Massey vanishing** (Mináč–Tân; Harpaz–Wittenberg, Remark 5.4). For every local field

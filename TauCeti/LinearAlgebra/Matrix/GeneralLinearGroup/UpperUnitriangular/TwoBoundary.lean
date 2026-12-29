@@ -763,6 +763,7 @@ theorem map_twoBoundarySubgroup_le_ker_twoBoundaryConjHom (hrs : r + s < n) :
     (Subgroup.le_centralizer_iff_isMulCommutative.2 (isMulCommutative_twoBoundarySubgroup hrs))
 
 /-- Conjugation by any element of `Uₙ₊₁(R)/Z` preserves the corner subgroup inside `P_(r,s)`. -/
+@[simp]
 theorem twoBoundaryConjHom_map_corner
     (q : upperUnitriangularGroup (Fin (n + 1)) R ⧸
       Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) :
