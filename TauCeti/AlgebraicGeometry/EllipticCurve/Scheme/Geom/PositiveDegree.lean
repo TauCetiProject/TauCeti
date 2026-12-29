@@ -265,16 +265,17 @@ private theorem positiveDegreeCohomology_projModelOver {R : Type u} [CommRing R]
     rfl
   let D : U.left.Opens := ⟨deg ⁻¹' A,
     isLocallyConstant_relativePicardFiberDegree E₀.structureMap U _ A⟩
+  obtain ⟨e⟩ : Nonempty (((InvertibleSheaf.pullback k).obj B).obj ≅ M.obj) := by
+    rw [← LineBundleClass.mk_eq_mk_iff, ← LineBundleClass.pullback_mk, hk]
   -- The image of `Spec R` lies in `D`, as degrees are preserved by base change.
   have hι : Set.range ι ⊆ Set.range D.ι := by
     rintro _ ⟨p, rfl⟩
-    rw [Scheme.Opens.range_ι, SetLike.mem_coe, TopologicalSpace.Opens.mem_mk, Set.mem_preimage]
-    rw [hdeg, ← Hk.eulerDegree_fiber_pullback B p, ← LineBundleClass.eulerDegree_mk,
-      ← LineBundleClass.pullback_mk, ← LineBundleClass.pullback_mk, hk,
-      LineBundleClass.pullback_mk, LineBundleClass.eulerDegree_mk]
+    rw [Scheme.Opens.range_ι, SetLike.mem_coe, TopologicalSpace.Opens.mem_mk, Set.mem_preimage,
+      hdeg, ← Hk.eulerDegree_fiber_pullback B p]
+    let := W.projModelOver.fiberOverSpecResidueField p
+    rw [InvertibleSheaf.eulerDegree_congr _ (M := (InvertibleSheaf.pullback _).obj M)
+      ((Scheme.Modules.pullback (W.projModelOver.fiberι p)).mapIso e)]
     exact hM p
-  obtain ⟨e⟩ : Nonempty (((InvertibleSheaf.pullback k).obj B).obj ≅ M.obj) := by
-    rw [← LineBundleClass.mk_eq_mk_iff, ← LineBundleClass.pullback_mk, hk]
   refine (positiveDegreeCohomology_of_isPullback_of_factors E₀ B D hA (fun t ht ↦ ?_)
     (ι := IsOpenImmersion.lift D.ι ι hι) (by rwa [IsOpenImmersion.lift_fac])).of_iso e
   rw [← hdeg]
