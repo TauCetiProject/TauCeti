@@ -159,7 +159,8 @@ theorem seminorm_apply (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLi
     (f : UniformGrowthStage I H Γ J N) :
     seminorm u f = ⨆ x, ‖(representation ℂ _ (adelicSmoothFunctions I G D) u
       (toSmooth I H Γ J N f)).val x‖ / H x ^ N := by
-  simpa only [seminorm, derivAt_apply] using Seminorm.weightedSup_apply _ _ _ (exists_norm_derivAt_le u) f
+  simpa only [seminorm, derivAt_apply] using
+    Seminorm.weightedSup_apply _ _ _ (exists_norm_derivAt_le u) f
 
 /-- The seminorm `p_u(f)` is a constant in the growth estimate for `R(u) f`. -/
 theorem norm_representation_le (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))

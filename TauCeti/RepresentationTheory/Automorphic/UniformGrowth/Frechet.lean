@@ -92,7 +92,8 @@ private theorem representation_sub_apply
 private theorem exists_tendsto [I.Boundaryless] (hJ : IsOpen (J : Set D)) {n : ℕ}
     (b : Module.Basis (Fin n) ℝ (GroupLieAlgebra I G)) (f : ℕ → UniformGrowthStage I H Γ J N)
     (hf : ∀ w : List (Fin n), ∀ ε > 0, ∃ K, ∀ k ≥ K, ∀ m ≥ K,
-      seminorm (pbwMonomial ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (fun j ↦ 1 ⊗ₜ[ℝ] b j) w) (f k - f m) < ε) :
+      seminorm (pbwMonomial ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (fun j ↦ 1 ⊗ₜ[ℝ] b j) w)
+        (f k - f m) < ε) :
     ∃ h : adelicSmoothFunctions I G D, h.val ∈ level I G J ∧ ∀ w x, Tendsto
       (fun k ↦ (representation ℂ _ (adelicSmoothFunctions I G D)
         (pbwMonomial ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (fun j ↦ 1 ⊗ₜ[ℝ] b j) w)

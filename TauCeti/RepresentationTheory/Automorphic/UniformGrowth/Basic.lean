@@ -22,13 +22,14 @@ For a subgroup `Γ` of `G × D`, the functions of uniform moderate growth which 
 under `Γ` form the space `uniformModerateGrowth I H Γ`. If `Γ` is the group of rational points of a
 reductive group this is the space `𝒯([G])` of Beuzart-Plessis, Chaudouard and Zydor. It is the
 union of the subspaces `uniformGrowthStage I H Γ J N` of functions with a fixed level `J` and a
-fixed exponent `N`. The exponents are arbitrary real numbers; a negative exponent is a condition
-of decay.
+fixed exponent `N`. The exponents are arbitrary real numbers. Without the invariance a negative
+exponent is a condition of decay; with it the stages of negative exponent are zero as soon as `H` is
+unbounded on every orbit `Γ x`.
 
 ## Main definitions
 
 * `TauCeti.adelicSmoothFunctions.uniformGrowth H N`: the functions all of whose derivatives are
-  bounded by multiples of `H ^ N`.
+  `O(H ^ N)` on `G × D`; for `0 ≤ H` this means bounded by multiples of `H ^ N`.
 * `TauCeti.adelicSmoothFunctions.uniformGrowthStage I H Γ J N`: those of level `J` which are left
   invariant under `Γ`.
 * `TauCeti.adelicSmoothFunctions.uniformModerateGrowth I H Γ`: the functions of uniform moderate
@@ -169,7 +170,7 @@ end Translation
 
 variable (I) in
 /-- The smooth functions on `G × D` of level `J` which are left invariant under `Γ` and all of
-whose derivatives are bounded by multiples of `H ^ N`. -/
+whose derivatives are `O(H ^ N)` on `G × D`. -/
 def uniformGrowthStage (H : G × D → ℝ) (Γ : Subgroup (G × D)) (J : Subgroup D) (N : ℝ) :
     Submodule ℂ (adelicSmoothFunctions I G D) :=
   (level I G J).toSubmodule.comap (adelicSmoothFunctions I G D).val.toLinearMap ⊓

@@ -90,11 +90,12 @@ theorem restrictL_apply
     (f : UniformGrowthStage I H Γ J N) : restrictL T hT hb f = restrict T hT f :=
   (rfl)
 
-/-- The constant in a big-O bound of a nonnegative function by a real power of a height. -/
-private theorem exists_le_mul_rpow {a : G × D → ℝ} (ha : ∀ x, 0 ≤ a x)
-    (h : a =O[⊤] fun x ↦ H x ^ N) : ∃ C : ℝ, ∀ x, a x ≤ C * H x ^ N := by
-  simpa only [isBigO_top, Real.norm_of_nonneg (ha _),
-    Real.norm_of_nonneg (Real.rpow_nonneg (H.nonneg _) N)] using h
+/-- The constant in a big-O bound by a real power of a height. -/
+private theorem exists_le_mul_rpow {a : G × D → ℝ} (h : a =O[⊤] fun x ↦ H x ^ N) :
+    ∃ C : ℝ, ∀ x, a x ≤ C * H x ^ N := by
+  obtain ⟨C, hC⟩ := isBigO_top.1 h
+  refine ⟨C, fun x ↦ (Real.le_norm_self _).trans ?_⟩
+  simpa only [Real.norm_of_nonneg (Real.rpow_nonneg (H.nonneg x) N)] using hC x
 
 private theorem seminorm_restrict_id_le {C : ℝ} (h : ∀ x, H x ^ N ≤ C * H' x ^ N')
     (hT : ∀ f ∈ uniformGrowthStage I H Γ J N, LinearMap.id f ∈ uniformGrowthStage I H' Γ' J' N')
@@ -113,7 +114,7 @@ increase of the exponent, and the hypothesis on the weights is
 def inclusion (hΓ : Γ' ≤ Γ) (hJ : J' ≤ J) (h : (fun x ↦ H x ^ N) =O[⊤] fun x ↦ H' x ^ N') :
     UniformGrowthStage I H Γ J N →L[ℂ] UniformGrowthStage I H' Γ' J' N' :=
   restrictL LinearMap.id (uniformGrowthStage_le hΓ hJ h) fun u ↦ by
-    obtain ⟨C, hC⟩ := exists_le_mul_rpow (fun x ↦ Real.rpow_nonneg (H.nonneg x) N) h
+    obtain ⟨C, hC⟩ := exists_le_mul_rpow h
     exact ⟨u, C, seminorm_restrict_id_le hC _ u⟩
 
 @[simp]
@@ -204,19 +205,18 @@ private theorem seminorm_restrict_rightTranslate_le (y : G × D) {C : ℝ}
 
 /-- **Right translation** by `y`, a continuous linear map to the stage of the conjugate level
 `y_f J y_f⁻¹` with the same exponent. -/
-def rightTranslate (y : G × D) :
+protected def rightTranslate (y : G × D) :
     UniformGrowthStage I H Γ J N →L[ℂ] UniformGrowthStage I H Γ (MulAut.conj y.2 • J) N :=
   restrictL (adelicSmoothFunctions.rightTranslate I G D y)
     (fun _ ↦ rightTranslate_mem_uniformGrowthStage y (H.isBigO_mul_rpow N y)) fun u ↦ by
-    obtain ⟨C, hC⟩ := exists_le_mul_rpow (fun x ↦ Real.rpow_nonneg (H.nonneg (x * y)) N)
-      (H.isBigO_mul_rpow N y)
+    obtain ⟨C, hC⟩ := exists_le_mul_rpow (H.isBigO_mul_rpow N y)
     exact ⟨_, C, seminorm_restrict_rightTranslate_le y hC u⟩
 
 @[simp]
 theorem toSmooth_rightTranslate (y : G × D) (f : UniformGrowthStage I H Γ J N) :
-    toSmooth I H Γ (MulAut.conj y.2 • J) N (rightTranslate y f) =
+    toSmooth I H Γ (MulAut.conj y.2 • J) N (UniformGrowthStage.rightTranslate y f) =
       adelicSmoothFunctions.rightTranslate I G D y (toSmooth I H Γ J N f) := by
-  rw [rightTranslate, restrictL_apply, toSmooth_restrict]
+  rw [UniformGrowthStage.rightTranslate, restrictL_apply, toSmooth_restrict]
 
 /-- **The seminorms of a right translate.** If `H (x * y) ^ N ≤ C * H x ^ N` for all `x`, then
 `p_u(R(y) f) ≤ C * p_{Ad(y∞⁻¹) u}(f)`. -/
@@ -224,9 +224,10 @@ theorem seminorm_rightTranslate_le (y : G × D) {C : ℝ}
     (hC : ∀ x, H (x * y) ^ N ≤ C * H x ^ N)
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
     (f : UniformGrowthStage I H Γ J N) :
-    seminorm u (rightTranslate y f) ≤ C * seminorm (UniversalEnvelopingAlgebra.map ℂ
-      ((Lie.tangentAd (I := I) y.1⁻¹).baseChange ℂ).toLieHom u) f := by
-  rw [rightTranslate, restrictL_apply]
+    seminorm u (UniformGrowthStage.rightTranslate y f) ≤
+      C * seminorm (UniversalEnvelopingAlgebra.map ℂ
+        ((Lie.tangentAd (I := I) y.1⁻¹).baseChange ℂ).toLieHom u) f := by
+  rw [UniformGrowthStage.rightTranslate, restrictL_apply]
   exact seminorm_restrict_rightTranslate_le y hC u f
 
 /-- For a submultiplicative height and a nonnegative exponent,
@@ -235,8 +236,9 @@ theorem seminorm_rightTranslate_le_rpow (hN : 0 ≤ N) (y : G × D)
     (hy : ∀ x, H (x * y) ≤ H x * H y)
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
     (f : UniformGrowthStage I H Γ J N) :
-    seminorm u (rightTranslate y f) ≤ H y ^ N * seminorm (UniversalEnvelopingAlgebra.map ℂ
-      ((Lie.tangentAd (I := I) y.1⁻¹).baseChange ℂ).toLieHom u) f :=
+    seminorm u (UniformGrowthStage.rightTranslate y f) ≤
+      H y ^ N * seminorm (UniversalEnvelopingAlgebra.map ℂ
+        ((Lie.tangentAd (I := I) y.1⁻¹).baseChange ℂ).toLieHom u) f :=
   seminorm_rightTranslate_le y (fun x ↦ by
     rw [mul_comm, ← Real.mul_rpow (H.nonneg x) (H.nonneg y)]
     exact Real.rpow_le_rpow (H.nonneg _) (hy x) hN) u f
