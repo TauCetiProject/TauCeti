@@ -86,8 +86,9 @@ theorem eq_zero_of_forall_commute_one_tmul_f {x : U ⊗[K] U} (hx : x ∈ tensor
   refine tensor_eq_zero_of_forall_rTensor_eq_zero
     (fun i => c i ∘ₗ (LinearMap.range g).subtype) ?_ _ fun i => ?_
   · rintro ⟨_, y, rfl⟩ hy
-    exact Subtype.ext (positiveHalf_eq_zero_of_forall_commute_f hq2 hν y.property fun i =>
-      sub_eq_zero.1 (by simpa [c, g] using hy i))
+    have h0 := positiveHalf_eq_zero_of_forall_commute_f hq2 hν y.property fun i =>
+      sub_eq_zero.1 (by simpa [c, g] using hy i)
+    exact Subtype.ext (by simpa [g] using h0)
   · rw [LinearMap.rTensor_comm, LinearMap.lTensor_comp_apply, hg, hc]
     simp [(h i).eq]
 

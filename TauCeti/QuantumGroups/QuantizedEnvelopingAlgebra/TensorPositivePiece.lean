@@ -61,6 +61,7 @@ theorem mem_tensorPositivePiece_iff {ν : ι →₀ ℕ} {x : U ⊗[K] U} :
       ∃ t : U ⊗[K] ℋ ν, ((positiveHalf D q).toLinearMap ∘ₗ (ℋ ν).subtype).lTensor U t = x := by
   rw [tensorPositivePiece, LinearMap.mem_range]
 
+variable (D q) in
 /-- `U ⊗ U⁺_ν` is the tensor product of the submodules `U` and `U⁺_ν` of `U`. -/
 theorem tensorPositivePiece_eq_map₂ (ν : ι →₀ ℕ) : tensorPositivePiece D q ν =
     Submodule.map₂ (TensorProduct.mk K U U) ⊤ ((ℋ ν).map (positiveHalf D q).toLinearMap) := by
@@ -75,6 +76,7 @@ theorem mem_tensorPositivePiece_of_mem_range {ν : ι →₀ ℕ} {S : Submodule
   rw [tensorPositivePiece_eq_map₂]
   exact Submodule.map₂_le_map₂_left le_top hx
 
+variable (D q) in
 /-- `U ⊗ U⁺_ν` is spanned by the `u ⊗ y⁺` for `y` of degree `ν` in the half algebra. -/
 theorem tensorPositivePiece_eq_span (ν : ι →₀ ℕ) : tensorPositivePiece D q ν =
     Submodule.span K {x | ∃ u : U, ∃ y ∈ ℋ ν, u ⊗ₜ[K] positiveHalf D q y = x} := by
@@ -87,8 +89,8 @@ theorem tensorPositivePiece_eq_span (ν : ι →₀ ℕ) : tensorPositivePiece D
 theorem tmul_positiveHalf_mem_tensorPositivePiece (u : U) {ν : ι →₀ ℕ}
     {y : Half (cartanBraiding D q) (cartanBraiding_symm D q)} (hy : y ∈ ℋ ν) :
     u ⊗ₜ[K] positiveHalf D q y ∈ tensorPositivePiece D q ν := by
-  rw [tensorPositivePiece_eq_map₂]
-  exact Submodule.apply_mem_map₂ _ Submodule.mem_top (Submodule.mem_map_of_mem hy)
+  rw [tensorPositivePiece_eq_span]
+  exact Submodule.subset_span ⟨u, y, hy, rfl⟩
 
 /-- `1 ∈ U ⊗ U⁺_0`. -/
 theorem one_mem_tensorPositivePiece : (1 : U ⊗[K] U) ∈ tensorPositivePiece D q 0 := by
