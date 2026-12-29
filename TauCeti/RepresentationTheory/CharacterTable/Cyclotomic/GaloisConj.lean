@@ -11,11 +11,10 @@ import TauCeti.Algebra.Group.Exponent
 /-!
 # Galois conjugate irreducible characters
 
-Two irreducible characters `χ` and `ψ` of a finite group `G` are **Galois conjugate** when
-`ψ(g) = χ(g ^ n)` for all `g`, with `n` prime to the exponent `e` of `G`. The definition only uses
-the power maps of `G`, but over an algebraically closed field of characteristic zero its classes
-are the orbits of the cyclotomic Galois group `Gal(ℚ(ζ_e)/ℚ)` on the irreducible characters, for
-the action `IsPrimitiveRoot.cyclotomicIrreducibleCharacterAction`.
+Two irreducible characters `χ` and `ψ` of a group `G` are **Galois conjugate** when
+`ψ(g) = χ(g ^ n)` for all `g`, with `n` prime to the exponent `e` of `G`. For finite `G` over an
+algebraically closed field of characteristic zero, the classes are the orbits of `Gal(ℚ(ζ_e)/ℚ)`
+under `IsPrimitiveRoot.cyclotomicIrreducibleCharacterAction`.
 
 ## Main definitions
 
@@ -23,9 +22,9 @@ the action `IsPrimitiveRoot.cyclotomicIrreducibleCharacterAction`.
 
 ## Main results
 
-* `TauCeti.galoisConjSetoid_iff_exists_cyclotomicIrreducibleCharacterAction`: two irreducible
-  characters are Galois conjugate exactly when the Galois group of a normal extension of `ℚ`
-  containing the requisite roots of unity carries one to the other.
+* `IsPrimitiveRoot.galoisConjSetoid_iff_exists_cyclotomicIrreducibleCharacterAction`: two
+  irreducible characters are Galois conjugate exactly when the Galois group of a normal extension
+  of `ℚ` containing the requisite roots of unity carries one to the other.
 
 ## References
 
@@ -48,7 +47,7 @@ def galoisConjSetoid : Setoid (irreducibleCharacters k G) where
     refine ⟨fun χ ↦ ⟨1, Nat.coprime_one_left _, fun g ↦ by rw [pow_one]⟩, ?_, ?_⟩
     · rintro χ ψ ⟨n, hn, h⟩
       -- The inverse of `n` modulo the exponent undoes the power.
-      obtain ⟨m, hm, hnm⟩ := Monoid.exists_coprime_forall_pow_mul_eq_self hn.symm
+      obtain ⟨m, hm, hnm⟩ := hn.symm.exists_coprime_forall_pow_mul_eq_self
       exact ⟨m, hm.symm, fun g ↦ by rw [h, ← pow_mul, mul_comm, hnm]⟩
     · rintro χ ψ θ ⟨n, hn, h⟩ ⟨m, hm, h'⟩
       exact ⟨m * n, hm.mul_left hn, fun g ↦ by rw [h', h, pow_mul]⟩
@@ -67,11 +66,13 @@ section PowEquiv
 
 variable {k G : Type*} [Field k] [IsAlgClosed k] [CharZero k] [Group G] [Finite G] {n : ℕ}
 
-/-- An irreducible character is Galois conjugate to its twists by power maps. -/
-theorem galoisConjSetoid_powEquivIrreducibleCharacters (hn : n.Coprime (Monoid.exponent G))
+/-- An irreducible character is Galois conjugate to its twist by a power map whose exponent is
+coprime to the group exponent. -/
+theorem _root_.Nat.Coprime.galoisConjSetoid_powEquivIrreducibleCharacters
+    (hn : n.Coprime (Monoid.exponent G))
     (χ : irreducibleCharacters k G) :
-    galoisConjSetoid k G χ (powEquivIrreducibleCharacters hn χ) :=
-  ⟨n, hn, powEquivIrreducibleCharacters_apply hn χ⟩
+    galoisConjSetoid k G χ (hn.powEquivIrreducibleCharacters χ) :=
+  ⟨n, hn, hn.powEquivIrreducibleCharacters_apply χ⟩
 
 end PowEquiv
 
@@ -80,7 +81,7 @@ normal extension of `ℚ` containing a primitive `n`-th root of unity, such as t
 field, with `n` a multiple of the exponent of the finite group `G`. Two irreducible characters of
 `G` over an algebraically closed extension `L` of `K` are Galois conjugate exactly when some
 automorphism of `K` carries the first to the second. -/
-theorem galoisConjSetoid_iff_exists_cyclotomicIrreducibleCharacterAction
+theorem _root_.IsPrimitiveRoot.galoisConjSetoid_iff_exists_cyclotomicIrreducibleCharacterAction
     {K L G : Type*} [Field K] [Field L] [Algebra K L] [CharZero K] [Normal ℚ K]
     [Group G] [Finite G] [IsAlgClosed L] {n : ℕ} [NeZero n] {ζ : K}
     (hζ : IsPrimitiveRoot ζ n) (hG : Monoid.exponent G ∣ n) {χ ψ : irreducibleCharacters L G} :

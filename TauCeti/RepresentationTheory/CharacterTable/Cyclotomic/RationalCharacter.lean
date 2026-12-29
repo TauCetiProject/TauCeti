@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Defs
 public import TauCeti.GroupTheory.Division
 public import TauCeti.RepresentationTheory.CharacterTable.Cyclotomic.GaloisConj
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
+import TauCeti.RepresentationTheory.Character.LinearIndependent
 import TauCeti.RepresentationTheory.CharacterTable.Cyclotomic.FieldOfValues
 
 /-!
@@ -43,7 +44,7 @@ multiple of the trivial character.
 * `TauCeti.exists_int_eq_rationalCharacter`: a rational character is integer-valued.
 * `TauCeti.rationalCharacter_eq_of_divisionSetoid`: a rational character is constant on divisions.
 * `TauCeti.linearIndependent_rationalCharacter`: the rational characters are linearly independent
-  over `k`.
+  over an algebraically closed field of any characteristic.
 * `TauCeti.existsUnique_eq_sum_mul_rationalCharacter`: every `k`-valued function on `G` constant on
   divisions is a unique `k`-combination of the rational characters.
 * `TauCeti.natCard_quotient_galoisConjSetoid_eq_natCard_division`: **there are as many Galois
@@ -92,6 +93,17 @@ theorem rationalCharacter_eq_sum [Fintype (irreducibleCharacters k G)]
       ∑ χ : irreducibleCharacters k G with ⟦χ⟧ = o, (χ : G → k) g :=
   finsum_cond_eq_sum_of_cond_iff _ (by simp)
 
+/-- When there are finitely many irreducible characters, every rational character is a virtual
+character. -/
+theorem rationalCharacter_mem_virtualCharacters [Finite (irreducibleCharacters k G)]
+    (o : Quotient (galoisConjSetoid k G)) : rationalCharacter o ∈ virtualCharacters k G := by
+  classical
+  have := Fintype.ofFinite (irreducibleCharacters k G)
+  have h : rationalCharacter o =
+      ∑ χ : irreducibleCharacters k G with ⟦χ⟧ = o, (χ : G → k) :=
+    funext fun g ↦ by rw [rationalCharacter_eq_sum, Finset.sum_apply]
+  exact h ▸ sum_mem fun χ _ ↦ irreducibleCharacters_subset_virtualCharacters χ.property
+
 variable [Finite G] [IsAlgClosed k] [CharZero k]
 
 section Values
@@ -104,20 +116,9 @@ theorem rationalCharacter_pow (o : Quotient (galoisConjSetoid k G)) {n : ℕ}
   classical
   have := Fintype.ofFinite (irreducibleCharacters k G)
   simp only [rationalCharacter_eq_sum, Finset.sum_filter]
-  refine Fintype.sum_equiv (powEquivIrreducibleCharacters hn) _ _ fun χ ↦ ?_
-  rw [powEquivIrreducibleCharacters_apply,
-    Quotient.sound (galoisConjSetoid_powEquivIrreducibleCharacters hn χ)]
-
-omit [IsAlgClosed k] in
-/-- A rational character is a virtual character. -/
-theorem rationalCharacter_mem_virtualCharacters (o : Quotient (galoisConjSetoid k G)) :
-    rationalCharacter o ∈ virtualCharacters k G := by
-  classical
-  have := Fintype.ofFinite (irreducibleCharacters k G)
-  have h : rationalCharacter o =
-      ∑ χ : irreducibleCharacters k G with ⟦χ⟧ = o, (χ : G → k) :=
-    funext fun g ↦ by rw [rationalCharacter_eq_sum, Finset.sum_apply]
-  exact h ▸ sum_mem fun χ _ ↦ irreducibleCharacters_subset_virtualCharacters χ.property
+  refine Fintype.sum_equiv hn.powEquivIrreducibleCharacters _ _ fun χ ↦ ?_
+  rw [Nat.Coprime.powEquivIrreducibleCharacters_apply,
+    Quotient.sound (hn.galoisConjSetoid_powEquivIrreducibleCharacters χ)]
 
 /-- **A rational character is integer-valued.** -/
 theorem exists_int_eq_rationalCharacter (o : Quotient (galoisConjSetoid k G)) (g : G) :
@@ -162,20 +163,29 @@ private theorem sum_mul_rationalCharacter [Fintype (irreducibleCharacters k G)]
     ∑ o, c o * rationalCharacter o g =
       ∑ χ : irreducibleCharacters k G, c ⟦χ⟧ * (χ : G → k) g := by
   classical
-  rw [← Finset.sum_fiberwise (g := fun χ : irreducibleCharacters k G ↦
-    (⟦χ⟧ : Quotient (galoisConjSetoid k G)))]
-  refine Finset.sum_congr rfl fun o _ ↦ ?_
-  rw [rationalCharacter_eq_sum, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun χ hχ ↦ by rw [(Finset.mem_filter.1 hχ).2]
+  simpa only [rationalCharacter_eq_sum, mul_comm] using
+    sum_sum_filter_mul_eq_sum_mul_comp (s := Finset.univ) (t := Finset.univ)
+      (g := Quotient.mk (galoisConjSetoid k G)) (fun _ _ ↦ Finset.mem_univ _)
+      (fun χ ↦ (χ : G → k) g) c
 
-/-- **The rational characters are linearly independent** over the coefficient field. -/
+omit [CharZero k] in
+/-- The orbit sums of the irreducible characters of a finite group are linearly independent over
+an algebraically closed field of any characteristic. -/
 theorem linearIndependent_rationalCharacter :
     LinearIndependent k (rationalCharacter : Quotient (galoisConjSetoid k G) → G → k) := by
+  classical
+  choose d ρ hirr hchar using fun χ : irreducibleCharacters k G ↦
+    mem_irreducibleCharacters_iff.1 χ.property
+  let : ∀ χ, (ρ χ).IsIrreducible := hirr
+  have hne : Pairwise fun i j ↦ IsEmpty ((ρ i).Equiv (ρ j)) := by
+    intro i j hij
+    exact ⟨fun e ↦ hij (Subtype.ext ((hchar i).symm.trans ((Representation.char_iso e).trans
+      (hchar j))))⟩
+  have hli : LinearIndependent k ((↑) : irreducibleCharacters k G → G → k) := by
+    simpa only [hchar] using linearIndependent_character ρ hne
+  have := hli.finite
   have := Fintype.ofFinite (irreducibleCharacters k G)
   have := Fintype.ofFinite (Quotient (galoisConjSetoid k G))
-  have : Invertible (Nat.card G : k) := invertibleOfNonzero (Nat.cast_ne_zero.2 Nat.card_pos.ne')
-  have hli : LinearIndependent k ((↑) : irreducibleCharacters k G → G → k) :=
-    linearIndependent_irreducibleCharacter.linearIndepOn_id' range_irreducibleCharacter
   rw [Fintype.linearIndependent_iff] at hli ⊢
   intro c hc o
   obtain ⟨χ, rfl⟩ := Quotient.exists_rep o
@@ -209,13 +219,13 @@ theorem existsUnique_eq_sum_mul_rationalCharacter {f : G → k}
   -- The coefficients are constant on orbits, since the expansion is unique.
   have hac (χ ψ : irreducibleCharacters k G) (h : galoisConjSetoid k G χ ψ) : a χ = a ψ := by
     obtain ⟨n, hn, h⟩ := galoisConjSetoid_iff.1 h
-    obtain rfl : powEquivIrreducibleCharacters hn χ = ψ :=
-      Subtype.ext <| funext fun g ↦ by rw [powEquivIrreducibleCharacters_apply, h]
-    have ha' : a ∘ (powEquivIrreducibleCharacters hn).symm = a := huniq _ fun g ↦ by
+    obtain rfl : hn.powEquivIrreducibleCharacters χ = ψ :=
+      Subtype.ext <| funext fun g ↦ by rw [Nat.Coprime.powEquivIrreducibleCharacters_apply, h]
+    have ha' : a ∘ hn.powEquivIrreducibleCharacters.symm = a := huniq _ fun g ↦ by
       refine (hf g (g ^ n) (divisionSetoid_pow g
         (hn.coprime_dvd_right (Monoid.order_dvd_exponent g)))).trans ((ha (g ^ n)).trans ?_)
-      exact Fintype.sum_equiv (powEquivIrreducibleCharacters hn) _ _ fun χ ↦ by simp
-    simpa using congrFun ha' (powEquivIrreducibleCharacters hn χ)
+      exact Fintype.sum_equiv hn.powEquivIrreducibleCharacters _ _ fun χ ↦ by simp
+    simpa using congrFun ha' (hn.powEquivIrreducibleCharacters χ)
   exact ⟨Quotient.lift a hac, fun g ↦
     (ha g).trans (sum_mul_rationalCharacter (Quotient.lift a hac) g).symm⟩
 

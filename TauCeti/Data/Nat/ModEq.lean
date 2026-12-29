@@ -35,8 +35,6 @@ of its residues `h % p` has fewer than `p` elements.
   `n * a + k * d = n * b + l * d` if and only if `a = b` and `k = l`.
 * `Nat.dvd_sub_one_mul_add_iff_eq`: for residues `a, b < p`, `p ∣ (p - 1) * a + b` if and only if
   `b = a`.
-* `Nat.Coprime.exists_coprime_mul_modEq_one`: a number prime to `n` has an inverse modulo `n`, which
-  is itself prime to `n`.
 * `Nat.modEq_div_two_sub_one_iff`: for even `q ≠ 0`, `d ≡ q / 2 - 1 (mod q)` if and only if
   `q ∣ 2 (d + 1)` and `q ∤ d + 1`.
 * `Nat.coprime_div_two_sub_one_iff`, `Nat.coprime_div_two_sub_one_of_four_dvd`: for a positive
@@ -66,17 +64,6 @@ of its residues `h % p` has fewer than `p` elements.
 public section
 
 namespace Nat
-
-/-- **A number prime to `n` has an inverse modulo `n`, itself prime to `n`.** For `n = 0` the only
-number prime to `n` is `1`, which is its own inverse. -/
-theorem Coprime.exists_coprime_mul_modEq_one {m n : ℕ} (h : m.Coprime n) :
-    ∃ m' : ℕ, m'.Coprime n ∧ m * m' ≡ 1 [MOD n] := by
-  obtain ⟨m', hm⟩ : ∃ m', m * m' ≡ 1 [MOD n] := by
-    rcases eq_or_ne n 0 with rfl | hn
-    · exact ⟨1, by rw [(coprime_zero_right m).1 h]⟩
-    · obtain ⟨m', -, hm⟩ := exists_mul_mod_eq_of_coprime 1 h hn
-      exact ⟨m', hm⟩
-  exact ⟨m', coprime_of_mul_modEq_one m (by rwa [mul_comm] at hm), hm⟩
 
 /-- A quotient-remainder expression `n * q₁ + r₁` (`r₁, r₂ < n`) is at most `n * q₂ + r₂` if
 and only if `(q₁, r₁) ≤ (q₂, r₂)` lexicographically. -/

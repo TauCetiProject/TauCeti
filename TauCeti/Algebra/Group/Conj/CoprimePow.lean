@@ -15,7 +15,7 @@ Powers of conjugacy classes depend only on the exponent modulo `Monoid.exponent 
 
 If `n` is coprime to the exponent of a monoid `M`, then `g ↦ g ^ n` has an inverse of the same
 form, since `n` is invertible modulo the exponent
-(`Monoid.exists_coprime_forall_pow_mul_eq_self`). Hence powering by `n` permutes the conjugacy
+(`Nat.Coprime.exists_coprime_forall_pow_mul_eq_self`). Hence powering by `n` permutes the conjugacy
 classes of `M`. In a group this permutation also fixes the class sizes.
 
 These are the class permutations through which the Galois group of a cyclotomic field acts on the
@@ -48,9 +48,9 @@ theorem pow_eq_pow_of_modEq (C : ConjClasses M) {a b : ℕ}
 /-- **Powering by `n` permutes the conjugacy classes** when `n` is coprime to the exponent. -/
 noncomputable def powEquiv (hn : (Monoid.exponent M).Coprime n) :
     ConjClasses M ≃ ConjClasses M :=
-  have hm := (Monoid.exists_coprime_forall_pow_mul_eq_self hn).choose_spec.2
+  have hm := hn.exists_coprime_forall_pow_mul_eq_self.choose_spec.2
   { toFun C := C ^ n
-    invFun C := C ^ (Monoid.exists_coprime_forall_pow_mul_eq_self hn).choose
+    invFun C := C ^ hn.exists_coprime_forall_pow_mul_eq_self.choose
     left_inv C := by
       obtain ⟨g, rfl⟩ := ConjClasses.exists_rep C
       simp only [mk_pow, ← _root_.pow_mul, hm]

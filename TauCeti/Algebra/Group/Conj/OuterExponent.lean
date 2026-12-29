@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Group.Conj.CoprimePow
 public import TauCeti.Data.ZMod.Units
-import TauCeti.Data.Nat.ModEq
+import TauCeti.Data.ZMod.CoprimeInverse
 
 /-!
 # The outer exponent of a monoid
