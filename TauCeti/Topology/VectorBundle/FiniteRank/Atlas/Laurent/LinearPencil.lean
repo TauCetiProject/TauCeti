@@ -1,0 +1,633 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Laurent.Basic
+public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.SpectralProjector.Splitting
+import TauCeti.Analysis.Complex.NormSq
+import TauCeti.LinearAlgebra.Eigenspace.Aeval
+import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
+import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Chart
+
+/-!
+# Invertible linear pencils over a circle and their spectral splitting
+
+Let `E` and `F` be complex vector bundles over `X` and `a, b : E ⟶ F` bundle maps. The linear
+pencil `z a + b` (`TauCeti.FiniteRankAtlas.linearPencilHom`) is a bundle map between the pullbacks
+of `E` and `F` to `X × S¹`, where `z` is the coordinate of the circle. If it is invertible, it
+splits `E` into an inner and an outer spectral subbundle. When `a` is invertible, these belong to
+the eigenvalues of `-a⁻¹ b` inside and outside the unit circle.
+
+## The splitting without a normalization
+
+The coefficient `a` of an invertible pencil need not be invertible, but the value `a + b` at `z = 1`
+is. So the pencil is `a + b` after `1 + (z - 1) S`, for the endomorphism `S = (a + b)⁻¹ a` of `E`
+(`TauCeti.FiniteRankAtlas.pencilOperator`). On an eigenvector of `S` for `ν`, the second factor
+vanishes exactly for `ν = (1 - z)⁻¹`. The map `z ↦ (1 - z)⁻¹` sends the unit circle without `1` to
+the line `re w = 1 / 2` and the open unit disc to the half-plane `re w > 1 / 2`. Hence `S` has no
+eigenvalue on that line, and the half-plane and its complement split `E`.
+
+## Comparison with the disc
+
+The usual reduction replaces `z a + b` by `z (a + t b) + (t a + b)`, with `t < 1` close to `1`. Its
+leading coefficient is invertible on a compact base for `t` close to `1`, and it differs from
+`z a + b` by a Möbius transformation of the circle and a nonvanishing factor. One then takes the
+Riesz projector of `-(a + t b)⁻¹ (t a + b)` for the unit disc. We prove that this projector is that
+of `S` for the half-plane, for every admissible `t`. In particular it does not depend on `t`.
+
+## Main definitions
+
+* `TauCeti.FiniteRankAtlas.linearPencilHom`: the pencil `z a + b`.
+* `TauCeti.FiniteRankAtlas.pencilOperator`: the endomorphism `(a + b)⁻¹ a` of `E`.
+* `TauCeti.FiniteRankAtlas.linearPencilInner`, `TauCeti.FiniteRankAtlas.linearPencilOuter`: the two
+  spectral subbundles of `E`.
+
+## Main results
+
+* `TauCeti.FiniteRankAtlas.spectrumAvoids_pencilOperator`: the operator of an invertible pencil has
+  no eigenvalue with real part `1 / 2`.
+* `TauCeti.FiniteRankAtlas.isIso_linearPencilHom_moebius`: the pencil `z (a + t b) + (t a + b)` is
+  invertible if `z a + b` is, for real `t` with `|t| ≠ 1`.
+* `TauCeti.FiniteRankAtlas.eventually_isIso_add_smul`: over a compact base, `a + t b` is invertible
+  for `t` close to `1`.
+* `TauCeti.FiniteRankAtlas.spectralProjector_pencilOperator_eq_ball`,
+  `TauCeti.FiniteRankAtlas.spectralProjector_neg_comp_inv_moebius_ball`: the comparison with the
+  Riesz projectors for the unit disc.
+* `TauCeti.FiniteRankAtlas.linearPencilHom_spectralRestrict_comp`,
+  `TauCeti.FiniteRankAtlas.linearPencilHom_comp_pullbackMap_spectralRetract_r`: the splitting of `E`
+  carries `z a + b` to the pencils `z S + (1 - S)` of the restrictions of its operator.
+* `TauCeti.FiniteRankAtlas.linearPencilInnerIsoOfIso`,
+  `TauCeti.FiniteRankAtlas.linearPencilInnerPullbackIso`,
+  `TauCeti.FiniteRankAtlas.linearPencilInnerBiprodIso`: the inner spectral subbundle is compatible
+  with isomorphisms, pullbacks and direct sums.
+
+## References
+
+* M. F. Atiyah and R. Bott, *On the periodicity theorem for complex vector bundles*, Acta Math. 112
+  (1964), 229–247, §4.
+* M. F. Atiyah, *K-Theory*, W. A. Benjamin (1967), §2.2.
+* A. Hatcher, *Vector Bundles and K-Theory*, version 2.2 (2017), §2.1.
+-/
+
+public section
+
+open Bundle CategoryTheory CategoryTheory.Limits Metric Module.End Topology
+
+namespace TauCeti.FiniteRankAtlas
+
+universe u w
+
+variable {X : Type u} [TopologicalSpace X] {E F E' F' : FiniteRankAtlas ℂ X}
+
+/-! ### Linear pencils -/
+
+/-- The linear pencil `z a + b` with coefficients the bundle maps `a, b : E ⟶ F`, as a bundle map
+between the pullbacks of `E` and `F` to `X × S¹`, where `z` is the coordinate of the circle. -/
+noncomputable def linearPencilHom (a b : E ⟶ F) :
+    E.pullback (ContinuousMap.fst : C(X × Circle, X)) ⟶ F.pullback ContinuousMap.fst :=
+  circlePow X 1 • pullbackMap .fst a + pullbackMap .fst b
+
+theorem linearPencilHom_def (a b : E ⟶ F) :
+    linearPencilHom a b = circlePow X 1 • pullbackMap .fst a + pullbackMap .fst b := (rfl)
+
+/-- A linear pencil is a Laurent polynomial with coefficients in degrees `0` and `1`. -/
+theorem linearPencilHom_eq_laurentHom (a b : E ⟶ F) :
+    linearPencilHom a b = laurentHom (.single 1 a + .single 0 b) := by
+  simp [linearPencilHom_def]
+
+/-- The fibre map of the pencil `z a + b` over `(x, z)` is its value at `z`. -/
+@[simp] theorem fiberMap_linearPencilHom (a b : E ⟶ F) (x : X) (z : Circle) :
+    (linearPencilHom a b).fiberMap (x, z) = (z : ℂ) • a.fiberMap x + b.fiberMap x := by
+  rw [linearPencilHom_def, fiberMap_add]
+  -- The fibre over `(x, z)` is that over `x` only by unfolding `pullback`, so the lemmas are
+  -- applied by unification.
+  refine congrArg₂ (· + ·) ((fiberMap_smul _ _ _).trans <| congrArg₂ (· • ·) ?_
+    (fiberMap_pullbackMap .fst a (x, z))) (fiberMap_pullbackMap .fst b (x, z))
+  rw [circlePow_apply, zpow_one]
+
+/-- The value of the pencil `z a + b` at a point `z` of the circle. -/
+@[simp] theorem sliceHom_linearPencilHom (z : Circle) (a b : E ⟶ F) :
+    sliceHom z (linearPencilHom a b) = algebraMap ℂ C(X, ℂ) z • a + b :=
+  hom_ext fun x ↦ (fiberMap_sliceHom z _ x).trans <| (fiberMap_linearPencilHom a b x z).trans <| by
+    rw [fiberMap_add, fiberMap_smul, algebraMap_apply, Algebra.algebraMap_self_apply]
+
+/-- A pencil is invertible exactly when all its values are bijective. -/
+theorem isIso_linearPencilHom_iff {a b : E ⟶ F} :
+    IsIso (linearPencilHom a b) ↔
+      ∀ x (z : Circle), Function.Bijective ((z : ℂ) • a.fiberMap x + b.fiberMap x) := by
+  simp only [isIso_iff_bijective, Prod.forall, fiberMap_linearPencilHom]
+  exact Iff.rfl
+
+/-- A pencil is invertible exactly when all its values are isomorphisms. -/
+theorem isIso_linearPencilHom_iff_forall_isIso {a b : E ⟶ F} :
+    IsIso (linearPencilHom a b) ↔ ∀ z : Circle, IsIso (algebraMap ℂ C(X, ℂ) z • a + b) := by
+  rw [isIso_linearPencilHom_iff, forall_comm]
+  simp only [isIso_iff_bijective, fiberMap_add, fiberMap_smul, algebraMap_apply,
+    Algebra.algebraMap_self_apply]
+
+/-- The value `a + b` at `z = 1` of an invertible pencil `z a + b` is an isomorphism. -/
+instance isIso_add_of_isIso_linearPencilHom (a b : E ⟶ F) [IsIso (linearPencilHom a b)] :
+    IsIso (a + b) := by
+  simpa using isIso_linearPencilHom_iff_forall_isIso.1 ‹_› 1
+
+/-- Bundle maps over `X` that intertwine the coefficients of two pencils intertwine the pencils. -/
+@[reassoc]
+theorem linearPencilHom_comp_pullbackMap {a b : E ⟶ F} {a' b' : E' ⟶ F'} {g : E ⟶ E'}
+    {g' : F ⟶ F'} (ha : a ≫ g' = g ≫ a') (hb : b ≫ g' = g ≫ b') :
+    linearPencilHom a b ≫ pullbackMap .fst g' = pullbackMap .fst g ≫ linearPencilHom a' b' := by
+  simp only [linearPencilHom_def, Preadditive.add_comp, Preadditive.comp_add, Linear.smul_comp,
+    Linear.comp_smul, ← pullbackMap_comp, ha, hb]
+
+/-- Pulling a pencil back along `h : Y → X` pulls back its coefficients. -/
+@[simp] theorem pullbackMap_linearPencilHom {Y : Type w} [TopologicalSpace Y] (h : C(Y, X))
+    (a b : E ⟶ F) :
+    pullbackMap (h.prodMap (.id Circle)) (linearPencilHom a b) =
+      linearPencilHom (pullbackMap h a) (pullbackMap h b) := by
+  -- Both sides are maps between the pullbacks of `E` and `F` along `(y, z) ↦ h y`, which agree
+  -- literally by `pullback_comp`.
+  refine hom_ext fun ⟨y, z⟩ ↦ ?_
+  have hr := fiberMap_linearPencilHom (pullbackMap h a) (pullbackMap h b) y z
+  rw [fiberMap_pullbackMap, fiberMap_pullbackMap] at hr
+  exact (fiberMap_pullbackMap _ _ _).trans <| (fiberMap_linearPencilHom a b (h y) z).trans hr.symm
+
+/-- The pullback of an invertible pencil is invertible. -/
+instance isIso_linearPencilHom_pullbackMap {Y : Type w} [TopologicalSpace Y] (h : C(Y, X))
+    (a b : E ⟶ F) [IsIso (linearPencilHom a b)] :
+    IsIso (linearPencilHom (pullbackMap h a) (pullbackMap h b)) := by
+  refine isIso_linearPencilHom_iff.2 fun y z ↦ ?_
+  rw [fiberMap_pullbackMap, fiberMap_pullbackMap]
+  exact isIso_linearPencilHom_iff.1 ‹_› (h y) z
+
+/-- The direct sum of two invertible pencils is invertible. -/
+instance isIso_linearPencilHom_biprodMap (a b : E ⟶ F) (a' b' : E' ⟶ F')
+    [IsIso (linearPencilHom a b)] [IsIso (linearPencilHom a' b')] :
+    IsIso (linearPencilHom (biprod.map a a') (biprod.map b b')) := by
+  refine isIso_linearPencilHom_iff_forall_isIso.2 fun z ↦ ?_
+  have := isIso_linearPencilHom_iff_forall_isIso.1 ‹IsIso (linearPencilHom a b)› z
+  have := isIso_linearPencilHom_iff_forall_isIso.1 ‹IsIso (linearPencilHom a' b')› z
+  have h : algebraMap ℂ C(X, ℂ) z • biprod.map a a' + biprod.map b b' =
+      biprod.map (algebraMap ℂ C(X, ℂ) z • a + b) (algebraMap ℂ C(X, ℂ) z • a' + b') := by
+    apply biprod.hom_ext <;> simp
+  rw [h]
+  exact (biprod.mapIso (asIso _) (asIso _)).isIso_hom
+
+/-! ### The operator of an invertible pencil -/
+
+/-- The endomorphism `(a + b)⁻¹ a` of `E` attached to an invertible pencil `z a + b` from `E` to
+`F`. The pencil is `a + b` after `1 + (z - 1) S`, where `S` is this endomorphism. -/
+noncomputable def pencilOperator (a b : E ⟶ F) [IsIso (linearPencilHom a b)] : E ⟶ E :=
+  a ≫ inv (a + b)
+
+theorem pencilOperator_def (a b : E ⟶ F) [IsIso (linearPencilHom a b)] :
+    pencilOperator a b = a ≫ inv (a + b) := (rfl)
+
+@[reassoc]
+theorem pencilOperator_comp_add (a b : E ⟶ F) [IsIso (linearPencilHom a b)] :
+    pencilOperator a b ≫ (a + b) = a := by
+  rw [pencilOperator_def, Category.assoc, IsIso.inv_hom_id, Category.comp_id]
+
+@[reassoc]
+theorem id_sub_pencilOperator_comp_add (a b : E ⟶ F) [IsIso (linearPencilHom a b)] :
+    (𝟙 E - pencilOperator a b) ≫ (a + b) = b := by
+  rw [Preadditive.sub_comp, pencilOperator_comp_add, Category.id_comp, add_sub_cancel_left]
+
+/-- An endomorphism `S` with `a = (a + b) S` is the operator of the pencil `z a + b`. -/
+theorem eq_pencilOperator_iff {a b : E ⟶ F} [IsIso (linearPencilHom a b)] {S : E ⟶ E} :
+    S = pencilOperator a b ↔ S ≫ (a + b) = a := by
+  rw [← cancel_mono (a + b), pencilOperator_comp_add]
+
+/-- The operator of a pencil is natural for bundle maps that intertwine the coefficients. -/
+@[reassoc]
+theorem pencilOperator_comp_of_comp_eq {a b : E ⟶ F} {a' b' : E' ⟶ F'}
+    [IsIso (linearPencilHom a b)] [IsIso (linearPencilHom a' b')] {g : E ⟶ E'} {g' : F ⟶ F'}
+    (ha : a ≫ g' = g ≫ a') (hb : b ≫ g' = g ≫ b') :
+    pencilOperator a b ≫ g = g ≫ pencilOperator a' b' := by
+  have h : (a + b) ≫ g' = g ≫ (a' + b') := by
+    rw [Preadditive.add_comp, Preadditive.comp_add, ha, hb]
+  rw [← cancel_mono (a' + b'), Category.assoc, Category.assoc, pencilOperator_comp_add, ← h,
+    pencilOperator_comp_add_assoc, ha]
+
+/-- The operator of the pulled-back pencil is the pullback of the operator. -/
+@[simp] theorem pencilOperator_pullbackMap {Y : Type w} [TopologicalSpace Y] (h : C(Y, X))
+    (a b : E ⟶ F) [IsIso (linearPencilHom a b)] :
+    pencilOperator (pullbackMap h a) (pullbackMap h b) = pullbackMap h (pencilOperator a b) :=
+  (eq_pencilOperator_iff.2 (by
+    rw [← pullbackMap_add, ← pullbackMap_comp, pencilOperator_comp_add])).symm
+
+/-- The operator of a direct sum of pencils is the direct sum of the operators. -/
+@[simp] theorem pencilOperator_biprodMap (a b : E ⟶ F) (a' b' : E' ⟶ F')
+    [IsIso (linearPencilHom a b)] [IsIso (linearPencilHom a' b')] :
+    pencilOperator (biprod.map a a') (biprod.map b b') =
+      biprod.map (pencilOperator a b) (pencilOperator a' b') := by
+  refine (eq_pencilOperator_iff.2 ?_).symm
+  have h : biprod.map a a' + biprod.map b b' = biprod.map (a + b) (a' + b') := by
+    apply biprod.hom_ext <;> simp
+  rw [h]
+  apply biprod.hom_ext <;> simp only [Category.assoc, biprod.map_fst, biprod.map_snd,
+    biprod.map_fst_assoc, biprod.map_snd_assoc, pencilOperator_comp_add]
+
+/-- A pencil is the pencil `z S + (1 - S)` of its operator `S`, followed by `a + b`. -/
+theorem linearPencilHom_pencilOperator_comp (a b : E ⟶ F) [IsIso (linearPencilHom a b)] :
+    linearPencilHom (pencilOperator a b) (𝟙 E - pencilOperator a b) ≫ pullbackMap .fst (a + b) =
+      linearPencilHom a b := by
+  rw [linearPencilHom_comp_pullbackMap (g := 𝟙 E) (a' := a) (b' := b)
+    (by rw [pencilOperator_comp_add, Category.id_comp])
+    (by rw [id_sub_pencilOperator_comp_add, Category.id_comp]), pullbackMap_id, Category.id_comp]
+
+/-- For an eigenvalue `ν` of `S`, the value of `z S + (1 - S)` on the eigenvectors is `z ν + 1 - ν`.
+It vanishes exactly when `ν = (1 - z)⁻¹`. -/
+private theorem sub_one_mul_add_one_eq_zero_iff {z ν : ℂ} :
+    (z - 1) * ν + 1 = 0 ↔ z ≠ 1 ∧ ν = (1 - z)⁻¹ := by
+  constructor
+  · intro h
+    have hz : z ≠ 1 := by rintro rfl; simp at h
+    exact ⟨hz, eq_inv_of_mul_eq_one_left (by linear_combination -h)⟩
+  · rintro ⟨hz, rfl⟩
+    have : 1 - z ≠ 0 := sub_ne_zero.2 hz.symm
+    field_simp
+    ring
+
+/-- The pencil `z S + (1 - S)` of an endomorphism `S` is invertible exactly when `S` has no
+eigenvalue with real part `1 / 2` on a fibre. -/
+theorem isIso_linearPencilHom_id_sub_iff {S : E ⟶ E} :
+    IsIso (linearPencilHom S (𝟙 E - S)) ↔ SpectrumAvoids S {w | w.re = 1 / 2} := by
+  have h (z : ℂ) : algebraMap ℂ C(X, ℂ) z • S + (𝟙 E - S) =
+      algebraMap ℂ C(X, ℂ) (z - 1) • S + (1 : C(X, ℂ)) • 𝟙 E := by
+    rw [map_sub, map_one, sub_smul, one_smul, one_smul]
+    abel
+  simp only [isIso_linearPencilHom_iff_forall_isIso, h, isIso_smul_add_smul_id_iff,
+    spectrumAvoids_iff_not_hasEigenvalue, algebraMap_apply, Algebra.algebraMap_self_apply,
+    one_apply, Ne, sub_one_mul_add_one_eq_zero_iff]
+  refine ⟨fun H x ν hν hS ↦ ?_, fun H z x ν hS ⟨hz, hν⟩ ↦ H x ν ?_ hS⟩
+  · have hν0 : ν ≠ 0 := by rintro rfl; norm_num at hν
+    have h1 : 1 - ν⁻¹ ≠ 1 := by simpa using hν0
+    have h2 : (1 - (1 - ν⁻¹))⁻¹ = ν := by simp
+    have h3 : ‖1 - ν⁻¹‖ = 1 := by rwa [← Complex.re_inv_one_sub_eq_one_half_iff h1, h2]
+    exact H ⟨1 - ν⁻¹, mem_sphere_zero_iff_norm.2 h3⟩ x ν hS ⟨h1, h2.symm⟩
+  · rw [Set.mem_ofPred_eq, hν, Complex.re_inv_one_sub_eq_one_half_iff hz]
+    exact z.norm_coe
+
+/-- The operator of an invertible pencil has no eigenvalue on the boundary line of the half-plane
+`re w > 1 / 2`. -/
+theorem spectrumAvoids_pencilOperator (a b : E ⟶ F) [IsIso (linearPencilHom a b)] :
+    SpectrumAvoids (pencilOperator a b) (frontier {w | 1 / 2 < w.re}) := by
+  rw [Complex.frontier_setOfPred_lt_re, ← isIso_linearPencilHom_id_sub_iff]
+  have : IsIso (linearPencilHom (pencilOperator a b) (𝟙 E - pencilOperator a b) ≫
+      pullbackMap .fst (a + b)) := by
+    rw [linearPencilHom_pencilOperator_comp]
+    infer_instance
+  have : IsIso (pullbackMap (.fst : C(X × Circle, X)) (a + b)) :=
+    inferInstanceAs (IsIso ((pullbackFunctor ℂ _).map (a + b)))
+  exact IsIso.of_isIso_comp_right _ (pullbackMap .fst (a + b))
+
+/-! ### The disc and Möbius normalizations -/
+
+section Normalization
+
+variable (a b : E ⟶ F)
+
+/-- If `a` is an isomorphism, the pencil `z a + b` is invertible exactly when `-a⁻¹ b` has no
+eigenvalue on the unit circle. -/
+theorem isIso_linearPencilHom_iff_spectrumAvoids_sphere [IsIso a] :
+    IsIso (linearPencilHom a b) ↔ SpectrumAvoids (-(b ≫ inv a)) (sphere 0 1) := by
+  have h (z : ℂ) : algebraMap ℂ C(X, ℂ) z • a + b =
+      ((-1 : C(X, ℂ)) • (-(b ≫ inv a)) + algebraMap ℂ C(X, ℂ) z • 𝟙 E) ≫ a := by
+    simp [add_comm]
+  simp only [isIso_linearPencilHom_iff_forall_isIso, h, isIso_comp_right_iff,
+    isIso_smul_add_smul_id_iff, spectrumAvoids_iff_not_hasEigenvalue, algebraMap_apply,
+    Algebra.algebraMap_self_apply]
+  refine ⟨fun H x ν hν hS ↦ H ⟨ν, hν⟩ x ν hS (by simp), fun H z x ν hS h0 ↦ H x ν ?_ hS⟩
+  have : ν = z := by simpa [neg_add_eq_zero] using h0
+  exact this ▸ z.property
+
+/-- If `z a + b` is invertible and `a` is an isomorphism, `-a⁻¹ b` has no eigenvalue on the boundary
+of the unit disc. -/
+theorem spectrumAvoids_neg_comp_inv_ball [IsIso (linearPencilHom a b)] [IsIso a] :
+    SpectrumAvoids (-(b ≫ inv a)) (frontier (ball 0 1)) :=
+  ((isIso_linearPencilHom_iff_spectrumAvoids_sphere a b).1 ‹_›).mono frontier_ball_subset_sphere
+
+/-- If `a` is an isomorphism, the spectral projector of the operator `(a + b)⁻¹ a` of the pencil
+`z a + b` for the half-plane `re w > 1 / 2` is the spectral projector of `-a⁻¹ b` for the open unit
+disc. The eigenvalues of `-a⁻¹ b` are the points at which `z a + b` is not invertible. -/
+theorem spectralProjector_pencilOperator_eq_ball [IsIso (linearPencilHom a b)] [IsIso a] :
+    spectralProjector (pencilOperator a b) {w | 1 / 2 < w.re} (spectrumAvoids_pencilOperator a b) =
+      spectralProjector (-(b ≫ inv a)) (ball 0 1) (spectrumAvoids_neg_comp_inv_ball a b) := by
+  -- The operator `S` has inverse `1 - T`, where `T = -a⁻¹ b`.
+  have h₁ : pencilOperator a b ≫ (𝟙 E - -(b ≫ inv a)) = 𝟙 E := by
+    rw [sub_neg_eq_add, ← IsIso.hom_inv_id a, ← Preadditive.add_comp, pencilOperator_comp_add_assoc]
+  have h₂ : (𝟙 E - -(b ≫ inv a)) ≫ pencilOperator a b = 𝟙 E := by
+    rw [sub_neg_eq_add, ← IsIso.hom_inv_id a, ← Preadditive.add_comp, pencilOperator_def,
+      Category.assoc, IsIso.inv_hom_id_assoc, IsIso.hom_inv_id, IsIso.hom_inv_id]
+  refine spectralProjector_eq_of_maxGenEigenspace_le _ _ fun x ν _ ↦ ?_
+  let g : LinearMap.GeneralLinearGroup ℂ (E.Fiber x) :=
+    ⟨(pencilOperator a b).fiberMap x, (𝟙 E - -(b ≫ inv a)).fiberMap x,
+      by rw [Module.End.mul_eq_comp, ← fiberMap_comp, h₂, fiberMap_id, Module.End.one_eq_id],
+      by rw [Module.End.mul_eq_comp, ← fiberMap_comp, h₁, fiberMap_id, Module.End.one_eq_id]⟩
+  refine ⟨1 - ν⁻¹, ?_, ?_⟩
+  · rw [mem_ball_zero_iff, ← Complex.one_half_lt_re_inv_one_sub_iff, sub_sub_cancel, inv_inv,
+      Set.mem_ofPred_eq]
+  · have hT : (-(b ≫ inv a)).fiberMap x =
+        (-1 : ℂ) • (g⁻¹).val + (1 : ℂ) • (1 : Module.End ℂ (E.Fiber x)) := by
+      ext v
+      simp [g]
+    exact ((g.genEigenspace_inv ν ⊤).ge.trans
+      (maxGenEigenspace_le_maxGenEigenspace_smul_add_smul_one (g⁻¹).val (-1) 1 ν⁻¹)).trans_eq
+        (congrArg₂ maxGenEigenspace hT.symm (by ring))
+
+/-- The circle Möbius identity: `z (a + t b) + (t a + b) = (1 + t z) (m a + b)` with
+`m = (z + t) / (1 + t z)`, which lies on the circle for real `t`. -/
+private theorem exists_smul_add_moebius {t : ℝ} (ht : |t| ≠ 1) (z : Circle) :
+    ∃ (c : ℂˣ) (m : Circle), ∀ a b : E ⟶ F,
+      algebraMap ℂ C(X, ℂ) z • (a + algebraMap ℂ C(X, ℂ) t • b) +
+        (algebraMap ℂ C(X, ℂ) t • a + b) =
+      algebraMap ℂ C(X, ℂ) c • (algebraMap ℂ C(X, ℂ) m • a + b) := by
+  have hc : 1 + (t : ℂ) * z ≠ 0 := by
+    intro h
+    have := congrArg norm (eq_neg_of_add_eq_zero_right h)
+    rw [norm_mul, Circle.norm_coe, mul_one, Complex.norm_real, Real.norm_eq_abs, norm_neg,
+      norm_one] at this
+    exact ht this
+  have hm : ‖((z : ℂ) + t) / (1 + t * z)‖ = 1 := by
+    rw [norm_div, div_eq_one_iff_eq (norm_ne_zero_iff.2 hc)]
+    -- `z + t = z * conj (1 + t z)` on the circle.
+    have : (z : ℂ) + t = z * (starRingEnd ℂ) (1 + t * z) := by
+      have hz : (z : ℂ) * (starRingEnd ℂ) z = 1 := by simp [Complex.mul_conj]
+      simp only [map_add, map_one, map_mul, Complex.conj_ofReal]
+      linear_combination -(t : ℂ) * hz
+    rw [this, norm_mul, Circle.norm_coe, one_mul, RCLike.norm_conj]
+  refine ⟨Units.mk0 _ hc, ⟨_, mem_sphere_zero_iff_norm.2 hm⟩, fun a b ↦ ?_⟩
+  have h1 := congrArg (algebraMap ℂ C(X, ℂ)) (mul_div_cancel₀ ((z : ℂ) + t) hc)
+  simp only [map_mul, map_add, map_one] at h1
+  simp only [Units.val_mk0, map_add, map_mul, map_one]
+  linear_combination (norm := module) -h1 • a
+
+/-- For real `t` with `|t| ≠ 1`, the pencil `z (a + t b) + (t a + b)` is invertible if `z a + b`
+is. It is the reparametrization of `z a + b` by a Möbius transformation of the circle, up to a
+nonvanishing factor. For `t ≠ 0` its leading coefficient can be invertible although `a` is not. -/
+theorem isIso_linearPencilHom_moebius [IsIso (linearPencilHom a b)] {t : ℝ} (ht : |t| ≠ 1) :
+    IsIso (linearPencilHom (a + algebraMap ℂ C(X, ℂ) t • b) (algebraMap ℂ C(X, ℂ) t • a + b)) := by
+  refine isIso_linearPencilHom_iff_forall_isIso.2 fun z ↦ ?_
+  obtain ⟨c, m, h⟩ := exists_smul_add_moebius (E := E) (F := F) ht z
+  have := isIso_linearPencilHom_iff_forall_isIso.1 ‹_› m
+  rw [h]
+  generalize algebraMap ℂ C(X, ℂ) m • a + b = f at this
+  exact ⟨algebraMap ℂ C(X, ℂ) ↑c⁻¹ • inv f,
+    by simp [Linear.smul_comp, Linear.comp_smul, smul_smul, ← map_mul, -map_inv₀],
+    by simp [Linear.smul_comp, Linear.comp_smul, smul_smul, ← map_mul, -map_inv₀]⟩
+
+/-- The operator `S` of `z a + b` and the operator `Sₜ` of `z (a + t b) + (t a + b)` satisfy
+`(1 + t) Sₜ = (1 - t) S + t`. -/
+theorem smul_pencilOperator_moebius [IsIso (linearPencilHom a b)] {t : ℝ}
+    [IsIso (linearPencilHom (a + algebraMap ℂ C(X, ℂ) t • b) (algebraMap ℂ C(X, ℂ) t • a + b))] :
+    algebraMap ℂ C(X, ℂ) (1 + t) •
+        pencilOperator (a + algebraMap ℂ C(X, ℂ) t • b) (algebraMap ℂ C(X, ℂ) t • a + b) =
+      algebraMap ℂ C(X, ℂ) (1 - t) • pencilOperator a b + algebraMap ℂ C(X, ℂ) t • 𝟙 E := by
+  have h := pencilOperator_comp_add (a + algebraMap ℂ C(X, ℂ) t • b)
+    (algebraMap ℂ C(X, ℂ) t • a + b)
+  have h' : a + algebraMap ℂ C(X, ℂ) t • b + (algebraMap ℂ C(X, ℂ) t • a + b) =
+      algebraMap ℂ C(X, ℂ) (1 + t) • (a + b) := by
+    simp only [map_add, map_one]
+    module
+  rw [← cancel_mono (a + b), Linear.smul_comp, ← Linear.comp_smul, ← h', h, Preadditive.add_comp,
+    Linear.smul_comp, Linear.smul_comp, pencilOperator_comp_add, Category.id_comp, map_sub, map_one]
+  module
+
+/-- The Möbius reparametrizations `z (a + t b) + (t a + b)` of an invertible pencil `z a + b`, for
+real `t` with `|t| < 1`, all have the same spectral projector for the half-plane `re w > 1 / 2`. -/
+theorem spectralProjector_pencilOperator_moebius [IsIso (linearPencilHom a b)] {t : ℝ}
+    (ht : |t| < 1) :
+    haveI := isIso_linearPencilHom_moebius a b ht.ne
+    spectralProjector
+        (pencilOperator (a + algebraMap ℂ C(X, ℂ) t • b) (algebraMap ℂ C(X, ℂ) t • a + b))
+        {w | 1 / 2 < w.re} (spectrumAvoids_pencilOperator _ _) =
+      spectralProjector (pencilOperator a b) {w | 1 / 2 < w.re}
+        (spectrumAvoids_pencilOperator a b) := by
+  have := isIso_linearPencilHom_moebius a b ht.ne
+  obtain ⟨h1, h2⟩ := abs_lt.1 ht
+  have hc : (1 + t : ℂ) ≠ 0 := by exact_mod_cast (by linarith : 1 + t ≠ 0)
+  refine (spectralProjector_eq_of_maxGenEigenspace_le _ _ fun x ν _ ↦
+    ⟨(1 + t : ℂ)⁻¹ * ((1 - t) * ν + t), ?_, ?_⟩).symm
+  · have : ((1 + t : ℂ)⁻¹ * ((1 - t) * ν + t)).re = (1 + t)⁻¹ * ((1 - t) * ν.re + t) := by
+      rw [← Complex.ofReal_one, ← Complex.ofReal_add, ← Complex.ofReal_sub, ← Complex.ofReal_inv,
+        Complex.re_ofReal_mul, Complex.add_re, Complex.re_ofReal_mul, Complex.ofReal_re]
+    simp only [Set.mem_ofPred_eq, this]
+    rw [lt_inv_mul_iff₀ (by linarith)]
+    constructor <;> intro h <;> nlinarith
+  · have hS := congrArg (fun f ↦ f.fiberMap x) (smul_pencilOperator_moebius a b (t := t))
+    simp only [fiberMap_add, fiberMap_smul, algebraMap_apply, Algebra.algebraMap_self_apply,
+      fiberMap_id] at hS
+    rw [← eq_inv_smul_iff₀ hc, smul_add, smul_smul, smul_smul] at hS
+    rw [hS, mul_add, ← mul_assoc]
+    exact maxGenEigenspace_le_maxGenEigenspace_smul_add_smul_one _ _ _ _
+
+/-- Over a compact base, the leading coefficient `a + t b` of `z (a + t b) + (t a + b)` is an
+isomorphism for all `t` close enough to `1`, uniformly on the base. -/
+theorem eventually_isIso_add_smul [CompactSpace X] [IsIso (a + b)] :
+    ∀ᶠ t : ℝ in 𝓝 1, IsIso (a + algebraMap ℂ C(X, ℂ) t • b) := by
+  -- The maps `a + t b` are the slices of a bundle map over `X × ℝ`.
+  let ψ : E.pullback (ContinuousMap.fst : C(X × ℝ, X)) ⟶ F.pullback ContinuousMap.fst :=
+    pullbackMap .fst a + (⟨fun p ↦ (p.2 : ℂ), by fun_prop⟩ : C(X × ℝ, ℂ)) • pullbackMap .fst b
+  have hψ (x : X) (t : ℝ) :
+      ψ.fiberMap (x, t) = (a + algebraMap ℂ C(X, ℂ) t • b).fiberMap x := by
+    have h : (a + algebraMap ℂ C(X, ℂ) t • b).fiberMap x =
+        a.fiberMap x + (t : ℂ) • b.fiberMap x := by
+      rw [fiberMap_add, fiberMap_smul, algebraMap_apply, Algebra.algebraMap_self_apply]
+    -- As in `fiberMap_linearPencilHom`, the fibre lemmas are applied by unification.
+    exact ((fiberMap_add _ _ _).trans <| congrArg₂ (· + ·) (fiberMap_pullbackMap .fst a (x, t)) <|
+      (fiberMap_smul _ _ _).trans <| congrArg _ (fiberMap_pullbackMap .fst b (x, t))).trans h.symm
+  have h := isCompact_univ.eventually_forall_of_forall_eventually (x₀ := (1 : ℝ))
+    (P := fun t x ↦ Function.Bijective (ψ.fiberMap (x, t))) fun x _ ↦
+      continuous_swap.continuousAt.eventually <| (isOpen_setOf_bijective_fiberMap ψ).mem_nhds <| by
+        have h1 : a + algebraMap ℂ C(X, ℂ) (1 : ℝ) • b = a + b := by simp
+        rw [Set.mem_ofPred_eq, Prod.swap_prod_mk, hψ, h1]
+        exact (isIso_iff_bijective (a + b)).1 ‹_› x
+  filter_upwards [h] with t ht
+  refine (isIso_iff_bijective _).2 fun x ↦ ?_
+  rw [← hψ]
+  exact ht x (Set.mem_univ x)
+
+/-- After a Möbius reparametrization with invertible leading coefficient `a + t b`, the spectral
+projector for the half-plane `re w > 1 / 2` of the operator of `z a + b` is the Riesz projector of
+`-(a + t b)⁻¹ (t a + b)` for the open unit disc. In particular the latter does not depend on
+`t`. -/
+theorem spectralProjector_neg_comp_inv_moebius_ball [IsIso (linearPencilHom a b)] {t : ℝ}
+    (ht : |t| < 1) [IsIso (a + algebraMap ℂ C(X, ℂ) t • b)] :
+    spectralProjector (-((algebraMap ℂ C(X, ℂ) t • a + b) ≫ inv (a + algebraMap ℂ C(X, ℂ) t • b)))
+        (ball 0 1)
+        (haveI := isIso_linearPencilHom_moebius a b ht.ne; spectrumAvoids_neg_comp_inv_ball _ _) =
+      spectralProjector (pencilOperator a b) {w | 1 / 2 < w.re}
+        (spectrumAvoids_pencilOperator a b) := by
+  have := isIso_linearPencilHom_moebius a b ht.ne
+  rw [← spectralProjector_pencilOperator_eq_ball, spectralProjector_pencilOperator_moebius a b ht]
+
+end Normalization
+
+/-! ### The spectral splitting -/
+
+variable [IsIdempotentComplete (FiniteRankAtlas ℂ X)]
+
+/-- The inner spectral subbundle of an invertible pencil `z a + b` from `E` to `F`: the spectral
+subbundle of `E` for the operator `(a + b)⁻¹ a` and the half-plane `re w > 1 / 2`. If `a` is an
+isomorphism, it belongs to the eigenvalues of `-a⁻¹ b` inside the unit circle
+(`TauCeti.FiniteRankAtlas.linearPencilInnerIsoBall`). -/
+noncomputable abbrev linearPencilInner (a b : E ⟶ F) [IsIso (linearPencilHom a b)] :
+    FiniteRankAtlas ℂ X :=
+  spectralSubbundle (pencilOperator a b) {w | 1 / 2 < w.re} (spectrumAvoids_pencilOperator a b)
+
+/-- The outer spectral subbundle of an invertible pencil `z a + b` from `E` to `F`: the spectral
+subbundle of `E` for the operator `(a + b)⁻¹ a` and the half-plane `re w ≤ 1 / 2`. It is a
+complement of the inner one, by `TauCeti.FiniteRankAtlas.spectralSplitting`. -/
+noncomputable abbrev linearPencilOuter (a b : E ⟶ F) [IsIso (linearPencilHom a b)] :
+    FiniteRankAtlas ℂ X :=
+  spectralSubbundle (pencilOperator a b) {w | 1 / 2 < w.re}ᶜ
+    (spectrumAvoids_pencilOperator a b).frontier_compl
+
+/-- The inclusion of a spectral subbundle for the operator `(a + b)⁻¹ a`, with restriction `S`,
+intertwines the pencils `z S + (1 - S)` and `z a + b`. -/
+@[reassoc]
+theorem linearPencilHom_spectralRestrict_comp (a b : E ⟶ F) [IsIso (linearPencilHom a b)]
+    {U : Set ℂ} (hU : SpectrumAvoids (pencilOperator a b) (frontier U)) :
+    linearPencilHom (spectralRestrict hU) (𝟙 _ - spectralRestrict hU) ≫
+        pullbackMap .fst ((spectralRetract hU).i ≫ (a + b)) =
+      pullbackMap .fst (spectralRetract hU).i ≫ linearPencilHom a b :=
+  linearPencilHom_comp_pullbackMap
+    (by rw [spectralRestrict_i_assoc, pencilOperator_comp_add])
+    (by rw [Preadditive.sub_comp, Category.id_comp, spectralRestrict_i_assoc,
+      pencilOperator_comp_add, ← Preadditive.comp_sub, add_sub_cancel_left])
+
+/-- The projection to a spectral subbundle for the operator `(a + b)⁻¹ a`, with restriction `S`,
+intertwines the pencils `z a + b` and `z S + (1 - S)`. -/
+@[reassoc]
+theorem linearPencilHom_comp_pullbackMap_spectralRetract_r (a b : E ⟶ F)
+    [IsIso (linearPencilHom a b)] {U : Set ℂ}
+    (hU : SpectrumAvoids (pencilOperator a b) (frontier U)) :
+    linearPencilHom a b ≫ pullbackMap .fst (inv (a + b) ≫ (spectralRetract hU).r) =
+      pullbackMap .fst (spectralRetract hU).r ≫
+        linearPencilHom (spectralRestrict hU) (𝟙 _ - spectralRestrict hU) := by
+  have ha : a ≫ inv (a + b) ≫ (spectralRetract hU).r =
+      (spectralRetract hU).r ≫ spectralRestrict hU := by
+    rw [spectralRetract_r_spectralRestrict, ← Category.assoc]
+    exact congrArg (· ≫ (spectralRetract hU).r) (pencilOperator_def a b).symm
+  refine linearPencilHom_comp_pullbackMap ha ?_
+  rw [Preadditive.comp_sub, Category.comp_id, ← ha, eq_sub_iff_add_eq', ← Preadditive.add_comp,
+    IsIso.hom_inv_id_assoc]
+
+/-- On the outer spectral subbundle, all eigenvalues of the operator `(a + b)⁻¹ a` have real part
+less than `1 / 2`. On the inner one they have real part greater than `1 / 2`, by
+`TauCeti.FiniteRankAtlas.spectrumAvoids_spectralRestrict_compl_right`. -/
+theorem spectrumAvoids_spectralRestrict_pencilOperator_outer (a b : E ⟶ F)
+    [IsIso (linearPencilHom a b)] :
+    SpectrumAvoids (spectralRestrict (spectrumAvoids_pencilOperator a b).frontier_compl)
+      {w | 1 / 2 ≤ w.re} := by
+  have h := spectrumAvoids_pencilOperator a b
+  have h1 := spectrumAvoids_spectralRestrict_compl_left h
+  have h2 := h.of_comp_eq (spectralRetract h.frontier_compl).finiteRankAtlas_fiberMap_i_injective
+    (spectralRestrict_i h.frontier_compl)
+  rw [Complex.frontier_setOfPred_lt_re] at h2
+  rw [spectrumAvoids_iff_not_hasEigenvalue] at h1 h2 ⊢
+  exact fun x ν hν ↦ hν.lt_or_eq.elim (h1 x ν) fun h ↦ h2 x ν h.symm
+
+/-- If `a` is an isomorphism, the inner spectral subbundle of `z a + b` is the spectral subbundle
+of `-a⁻¹ b` for the open unit disc. -/
+noncomputable def linearPencilInnerIsoBall (a b : E ⟶ F) [IsIso (linearPencilHom a b)] [IsIso a] :
+    linearPencilInner a b ≅ spectralSubbundle (-(b ≫ inv a)) (ball 0 1)
+      (spectrumAvoids_neg_comp_inv_ball a b) :=
+  (spectralRetract _).isoOfIso (spectralRetract _) (.refl E) (by
+    rw [spectralRetract_r_i, spectralRetract_r_i, spectralProjector_pencilOperator_eq_ball,
+      Iso.refl_hom, Category.id_comp, Category.comp_id])
+
+/-- The comparison with the spectral subbundle for the disc is compatible with the inclusions into
+`E`. -/
+@[reassoc (attr := simp)]
+theorem linearPencilInnerIsoBall_hom_i (a b : E ⟶ F) [IsIso (linearPencilHom a b)] [IsIso a] :
+    (linearPencilInnerIsoBall a b).hom ≫ (spectralRetract _).i = (spectralRetract _).i := by
+  rw [linearPencilInnerIsoBall, Retract.isoOfIso_hom_i, Iso.refl_hom, Category.comp_id]
+
+/-- The spectral subbundle for the open unit disc extracted from the Möbius reparametrization
+`z (a + t b) + (t a + b)` of an invertible pencil is isomorphic to the inner spectral subbundle of
+`z a + b`, for every real `t` with `|t| < 1` and `a + t b` invertible. So its isomorphism class does
+not depend on the choice of `t`. -/
+noncomputable def linearPencilInnerIsoMoebius (a b : E ⟶ F) [IsIso (linearPencilHom a b)] {t : ℝ}
+    (ht : |t| < 1) [IsIso (a + algebraMap ℂ C(X, ℂ) t • b)] :
+    linearPencilInner a b ≅ spectralSubbundle
+      (-((algebraMap ℂ C(X, ℂ) t • a + b) ≫ inv (a + algebraMap ℂ C(X, ℂ) t • b))) (ball 0 1)
+      (haveI := isIso_linearPencilHom_moebius a b ht.ne; spectrumAvoids_neg_comp_inv_ball _ _) :=
+  (spectralRetract _).isoOfIso (spectralRetract _) (.refl E) (by
+    rw [spectralRetract_r_i, spectralRetract_r_i,
+      spectralProjector_neg_comp_inv_moebius_ball a b ht, Iso.refl_hom, Category.id_comp,
+      Category.comp_id])
+
+/-- The comparison with the Möbius reparametrization is compatible with the inclusions into `E`. -/
+@[reassoc (attr := simp)]
+theorem linearPencilInnerIsoMoebius_hom_i (a b : E ⟶ F) [IsIso (linearPencilHom a b)] {t : ℝ}
+    (ht : |t| < 1) [IsIso (a + algebraMap ℂ C(X, ℂ) t • b)] :
+    (linearPencilInnerIsoMoebius a b ht).hom ≫ (spectralRetract _).i = (spectralRetract _).i := by
+  rw [linearPencilInnerIsoMoebius, Retract.isoOfIso_hom_i, Iso.refl_hom, Category.comp_id]
+
+/-- Isomorphisms that intertwine the coefficients of two invertible pencils identify their inner
+spectral subbundles. -/
+noncomputable def linearPencilInnerIsoOfIso {a b : E ⟶ F} {a' b' : E' ⟶ F'}
+    [IsIso (linearPencilHom a b)] [IsIso (linearPencilHom a' b')] (e : E ≅ E') (e' : F ≅ F')
+    (ha : a ≫ e'.hom = e.hom ≫ a') (hb : b ≫ e'.hom = e.hom ≫ b') :
+    linearPencilInner a b ≅ linearPencilInner a' b' :=
+  spectralSubbundleIsoOfIso _ e (pencilOperator_comp_of_comp_eq ha hb)
+
+/-- The isomorphism of inner spectral subbundles is the restriction of the isomorphism of the source
+bundles. -/
+@[reassoc (attr := simp)]
+theorem linearPencilInnerIsoOfIso_hom_i {a b : E ⟶ F} {a' b' : E' ⟶ F'}
+    [IsIso (linearPencilHom a b)] [IsIso (linearPencilHom a' b')] (e : E ≅ E') (e' : F ≅ F')
+    (ha : a ≫ e'.hom = e.hom ≫ a') (hb : b ≫ e'.hom = e.hom ≫ b') :
+    (linearPencilInnerIsoOfIso e e' ha hb).hom ≫ (spectralRetract _).i =
+      (spectralRetract _).i ≫ e.hom :=
+  spectralSubbundleIsoOfIso_hom_i _ _ _
+
+/-- The inner spectral subbundle of a pulled-back pencil is the pullback of the inner spectral
+subbundle. -/
+noncomputable def linearPencilInnerPullbackIso {Y : Type w} [TopologicalSpace Y]
+    [IsIdempotentComplete (FiniteRankAtlas ℂ Y)] (h : C(Y, X)) (a b : E ⟶ F)
+    [IsIso (linearPencilHom a b)] :
+    linearPencilInner (pullbackMap h a) (pullbackMap h b) ≅ (linearPencilInner a b).pullback h :=
+  spectralSubbundleIsoOfIso _ (.refl _) (by
+    rw [Iso.refl_hom, Category.comp_id, Category.id_comp, pencilOperator_pullbackMap]) ≪≫
+    spectralSubbundlePullbackIso (spectrumAvoids_pencilOperator a b) h
+
+/-- The comparison with the pullback is compatible with the inclusions into the pullback of `E`. -/
+@[reassoc (attr := simp)]
+theorem linearPencilInnerPullbackIso_hom_pullbackMap_i {Y : Type w} [TopologicalSpace Y]
+    [IsIdempotentComplete (FiniteRankAtlas ℂ Y)] (h : C(Y, X)) (a b : E ⟶ F)
+    [IsIso (linearPencilHom a b)] :
+    (linearPencilInnerPullbackIso h a b).hom ≫
+        pullbackMap h (spectralRetract (spectrumAvoids_pencilOperator a b)).i =
+      (spectralRetract _).i := by
+  rw [linearPencilInnerPullbackIso, Iso.trans_hom, Category.assoc,
+    spectralSubbundlePullbackIso_hom_pullbackMap_i, spectralSubbundleIsoOfIso_hom_i, Iso.refl_hom,
+    Category.comp_id]
+
+/-- The inner spectral subbundle of a direct sum of pencils is the direct sum of the inner spectral
+subbundles. -/
+noncomputable def linearPencilInnerBiprodIso (a b : E ⟶ F) (a' b' : E' ⟶ F')
+    [IsIso (linearPencilHom a b)] [IsIso (linearPencilHom a' b')] :
+    linearPencilInner (biprod.map a a') (biprod.map b b') ≅
+      linearPencilInner a b ⊞ linearPencilInner a' b' :=
+  spectralSubbundleIsoOfIso _ (.refl _) (by
+    rw [Iso.refl_hom, Category.comp_id, Category.id_comp, pencilOperator_biprodMap]) ≪≫
+    spectralSubbundleBiprodIso (spectrumAvoids_pencilOperator a b)
+      (spectrumAvoids_pencilOperator a' b')
+
+/-- The comparison with the direct sum is compatible with the inclusions into `E ⊞ E'`. -/
+@[reassoc (attr := simp)]
+theorem linearPencilInnerBiprodIso_hom_biprodMap_i (a b : E ⟶ F) (a' b' : E' ⟶ F')
+    [IsIso (linearPencilHom a b)] [IsIso (linearPencilHom a' b')] :
+    (linearPencilInnerBiprodIso a b a' b').hom ≫
+        biprod.map (spectralRetract (spectrumAvoids_pencilOperator a b)).i
+          (spectralRetract (spectrumAvoids_pencilOperator a' b')).i =
+      (spectralRetract _).i := by
+  rw [linearPencilInnerBiprodIso, Iso.trans_hom, Category.assoc,
+    spectralSubbundleBiprodIso_hom_biprodMap_i, spectralSubbundleIsoOfIso_hom_i, Iso.refl_hom,
+    Category.comp_id]
+
+end TauCeti.FiniteRankAtlas

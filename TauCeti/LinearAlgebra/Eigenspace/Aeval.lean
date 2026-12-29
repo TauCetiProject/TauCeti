@@ -12,6 +12,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Algebra.Polynomial.Taylor
+import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
@@ -23,9 +24,10 @@ For an endomorphism `f` of a module over a commutative ring and a polynomial `p`
 by `(f - μ) ^ k` is killed by `(p(f) - p(μ)) ^ k`: the generalized eigenspace of `f` at `μ` of
 level `k` is contained in that of `p(f)` at `p(μ)`
 (`Module.End.genEigenspace_le_genEigenspace_aeval`), and in particular so is the maximal one
-(`Module.End.maxGenEigenspace_le_maxGenEigenspace_aeval`). Indeed `p - p(μ)` is divisible by
-`X - μ`, and the quotient evaluated at `f` commutes with `f - μ`. This is the eigenspace form of
-the spectral mapping theorem for the characteristic roots of `p(f)`.
+(`Module.End.maxGenEigenspace_le_maxGenEigenspace_aeval`). For `p = c X + d` this compares `f` with
+`c f + d` (`Module.End.maxGenEigenspace_le_maxGenEigenspace_smul_add_smul_one`). The reason is that
+`p - p(μ)` is divisible by `X - μ`, and the quotient evaluated at `f` commutes with `f - μ`. This is
+the eigenspace form of the spectral mapping theorem for the characteristic roots of `p(f)`.
 
 The generalized eigenspace of `f` at `μ` of finite level `k` is the kernel of `(X - μ) ^ k`
 evaluated at `f` (`Module.End.genEigenspace_nat_eq_ker_aeval`), and on it a polynomial in `f` acts
@@ -44,7 +46,8 @@ Conversely, if `p(f)` kills a nonzero vector and `p` is a nonzero polynomial tha
 root of `p` is an eigenvalue of `f`
 (`Module.End.exists_isRoot_hasEigenvalue_of_aeval_apply_eq_zero`). So over an algebraically closed
 field the eigenvalues of `f ^ n`, for `n ≠ 0`, are the `n`-th powers of those of `f`
-(`Module.End.HasEigenvalue.exists_pow_eq`).
+(`Module.End.HasEigenvalue.exists_pow_eq`), and on a finite-dimensional space `p(f)` is bijective
+exactly when no eigenvalue of `f` is a root of `p` (`Module.End.bijective_aeval_iff`).
 
 For a family of endomorphisms, a multivariate polynomial acts on a joint eigenvector by its value
 at the tuple of eigenvalues (`MvPolynomial.algHom_apply_eq_aeval_smul_of_jointEigenvector`).
@@ -129,6 +132,17 @@ theorem maxGenEigenspace_le_maxGenEigenspace_aeval {R M : Type*} [CommRing R] [A
     f.maxGenEigenspace μ ≤ (aeval f p).maxGenEigenspace (p.eval μ) :=
   genEigenspace_le_genEigenspace_aeval f p μ ⊤
 
+/-- The maximal generalized eigenspace of an endomorphism `f` at `μ` is contained in the maximal
+generalized eigenspace of `c f + d` at `c μ + d`. -/
+theorem maxGenEigenspace_le_maxGenEigenspace_smul_add_smul_one {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] (f : End R M) (c d μ : R) :
+    f.maxGenEigenspace μ ≤ (c • f + d • (1 : End R M)).maxGenEigenspace (c * μ + d) := by
+  have h : aeval f (C c * X + C d) = c • f + d • (1 : End R M) := by
+    rw [map_add, map_mul, aeval_X, aeval_C, aeval_C, Algebra.smul_def, Algebra.smul_def, mul_one]
+  have he : (C c * X + C d).eval μ = c * μ + d := by simp
+  rw [← h, ← he]
+  exact maxGenEigenspace_le_maxGenEigenspace_aeval f _ μ
+
 /-- If a nonzero vector is killed by `p(f)` for a nonzero polynomial `p` that splits, then some root
 of `p` is an eigenvalue of `f`. The space need not be finite-dimensional. -/
 theorem exists_isRoot_hasEigenvalue_of_aeval_apply_eq_zero {K V : Type*} [Field K] [AddCommGroup V]
@@ -149,6 +163,20 @@ theorem exists_isRoot_hasEigenvalue_of_aeval_apply_eq_zero {K V : Type*} [Field 
     · refine ⟨μ, Multiset.mem_cons_self μ s, hasEigenvalue_of_hasEigenvector
         ⟨mem_eigenspace_iff.2 (sub_eq_zero.1 ?_), hs⟩⟩
       simpa [Module.algebraMap_end_apply] using h
+
+/-- Over an algebraically closed field, `p(f)` is bijective on a finite-dimensional space exactly
+when no eigenvalue of `f` is a root of `p`. -/
+theorem bijective_aeval_iff {K V : Type*} [Field K] [IsAlgClosed K] [AddCommGroup V] [Module K V]
+    [FiniteDimensional K V] {f : End K V} {p : K[X]} :
+    Function.Bijective (aeval f p) ↔ ∀ μ, f.HasEigenvalue μ → p.eval μ ≠ 0 := by
+  cases subsingleton_or_nontrivial V with
+  | inl h =>
+    refine iff_of_true (Function.bijective_of_subsingleton _) fun μ hμ ↦ ?_
+    exact absurd (Subsingleton.elim _ _) hμ.exists_hasEigenvector.choose_spec.2
+  | inr h =>
+    rw [← isUnit_iff, ← spectrum.zero_notMem_iff K, spectrum.map_polynomial_aeval_of_nonempty _ _
+      (spectrum.nonempty_of_isAlgClosed_of_finiteDimensional K f)]
+    simp [hasEigenvalue_iff_mem_spectrum]
 
 /-- Over an algebraically closed field every eigenvalue of `f ^ n`, for `n ≠ 0`, is the `n`-th power
 of an eigenvalue of `f`. The space need not be finite-dimensional. -/
