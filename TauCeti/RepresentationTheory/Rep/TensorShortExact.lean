@@ -25,7 +25,7 @@ preserves every short exact sequence, and hence finite limits.
 ## Main statements
 
 * `Rep.exact_iff_function_exact`: a short complex of representations is exact if and only if the
-  underlying linear maps form an exact pair.
+  underlying linear maps form an exact pair. `Rep.exact_iff_forall_exists` is the elementwise form.
 * `CategoryTheory.ShortComplex.Exact.rep_exists_leftInverse_of_rightInverse`,
   `CategoryTheory.ShortComplex.Exact.rep_exists_rightInverse_of_leftInverse`: a short exact sequence
 of   representations has a `k`-linear retraction of its first map exactly when it has a `k`-linear
@@ -71,6 +71,15 @@ theorem exact_iff_function_exact (S : ShortComplex (Rep.{w} k G)) :
   rw [← ShortComplex.exact_map_iff_of_faithful S (forget₂ (Rep.{w} k G) (ModuleCat.{w} k)),
     ShortComplex.ShortExact.moduleCat_exact_iff_function_exact]
   rfl
+
+/-- A short complex of representations is exact if and only if every element of the middle term
+killed by the second map is in the image of the first. -/
+theorem exact_iff_forall_exists (S : ShortComplex (Rep.{w} k G)) :
+    S.Exact ↔ ∀ x, S.g.hom x = 0 → ∃ y, S.f.hom y = x := by
+  refine (exact_iff_function_exact S).trans
+    ⟨fun h x ↦ (h x).1, fun h x ↦ ⟨h x, ?_⟩⟩
+  rintro ⟨y, rfl⟩
+  simpa [-ShortComplex.zero] using congr(($S.zero).hom y)
 
 /-- In a short exact sequence of representations with maps `f` and `g`, a `k`-linear section `s`
 of `g` has a complementary `k`-linear retraction `r` of `f`: `f r + s g = 1`. -/
