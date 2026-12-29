@@ -98,6 +98,9 @@ their `L¹` distance.
   finitely many pairwise disjoint measurable subsets of `T` and the rest of `T`.
 * `MeasureTheory.setIntegral_Ioc_add_setIntegral_Ioc`: the integrals over the adjacent intervals
   `(a, b]` and `(b, c]` add up to the integral over `(a, c]`, against any measure.
+* `MeasureTheory.setIntegral_prod_eq_setIntegral_prod_univ_indicator`: the integral over a rectangle
+  `S × B` of a function of the second coordinate is the integral over the strip `S × β` of its
+  product with the indicator of `B`.
 * `MeasureTheory.setIntegral_sub_const`: on a set `s` of finite measure,
   `∫_s (f - c) = ∫_s f - μ(s) • c`.
 * `MeasureTheory.setIntegral_mul_le_mul_setIntegral_abs`: the pairing of an integrable `f` on `Ω`
@@ -678,6 +681,17 @@ theorem integrableOn_and_setIntegral_le_of_nonneg_of_setLIntegral_ofReal_le {α 
   integrableOn_and_setIntegral_le_of_setLIntegral_ofReal_le hf
     ((ae_restrict_iff₀ (aestronglyMeasurable_const.nullMeasurableSet_le hf)).2
       (ae_of_all _ hf0)) hΩS hE0 hE
+
+/-- The integral over `S × B` of a function `f` of the second coordinate is the integral over
+`S × β` of `f` times the indicator of `B`. -/
+theorem setIntegral_prod_eq_setIntegral_prod_univ_indicator {α β E : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [NormedAddCommGroup E] [NormedSpace ℝ E] (μ : Measure (α × β)) (S : Set α)
+    {B : Set β} (hB : MeasurableSet B) (f : β → E) :
+    ∫ p in S ×ˢ B, f p.2 ∂μ = ∫ p in S ×ˢ univ, B.indicator f p.2 ∂μ := by
+  simp only [← indicator_comp_right (s := B) (g := f) Prod.snd]
+  rw [setIntegral_indicator (measurable_snd hB), ← univ_prod, prod_inter_prod, inter_univ,
+    univ_inter]
+  rfl
 
 variable {α : Type*} {m : MeasurableSpace α} {μ : Measure α} {E : Type*} [NormedAddCommGroup E]
   [NormedSpace ℝ E]
