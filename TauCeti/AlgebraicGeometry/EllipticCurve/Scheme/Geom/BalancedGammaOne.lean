@@ -243,7 +243,7 @@ theorem liftsEquiv_left_comp
         (hP.quotient.toEllipticCurveGeom.generatorLocus hP.dualKernel N).subschemeι =
       α.val.dualPoint.left ≫ m := by
   rw [hP.quotient.eq_baseChangeHom hg₁ h₁ (multiplesDivisor_of_point_eq hg₁ h₁ α.property) _ hm]
-  exact generatorPointsEquivOfIsPullback_apply_left_comp _ _ _
+  exact closedSubschemePointsEquiv_apply_left_comp _ _ _ _ _
 
 /-- The second point of the balanced structure attached to a morphism `y` from `T` to the scheme of
 generators, followed by the morphism `m` between the quotients compatible with `g₁`, is the image of
@@ -257,7 +257,7 @@ theorem liftsEquiv_symm_apply_dualPoint_left_comp
     ((liftsEquiv hg₁ h₁ hP).symm y).val.dualPoint.left ≫ m =
       (y ≫ generatorSchemeι _ _ _).left := by
   rw [← liftsEquiv_left_comp hg₁ h₁ hP _ hm, Equiv.apply_symm_apply, Over.comp_left,
-    generatorSchemeι_left]
+    closedSubschemeι_left]
 
 /-- **Naturality of `liftsEquiv`**: along a morphism `k : T' ⟶ T` of schemes over `S`, the morphism
 attached to the base change of a structure is the composite of `k` with the morphism attached to the
@@ -284,7 +284,7 @@ theorem liftsEquiv_pullback {g₂ : E₂.carrier ⟶ E.carrier}
     SubgroupQuotient.π_baseChangeHom _ _ _ _ _
   refine (cancel_mono (generatorSchemeι _ _ _)).mp ?_
   ext1
-  rw [Over.comp_left, Over.comp_left, Over.comp_left, Category.assoc, generatorSchemeι_left,
+  rw [Over.comp_left, Over.comp_left, Over.comp_left, Category.assoc, closedSubschemeι_left,
     liftsEquiv_left_comp hg₁ h₁ hP α hm₁,
     liftsEquiv_left_comp hg₂ h₂ hP ⟨_, hα⟩ (m := m₂ ≫ m₁)
       (by rw [reassoc_of% hm₂, hm₁, reassoc_of% hlg])]
@@ -294,21 +294,6 @@ end Lifts
 
 /-! ### Level one -/
 
-/-- On the quotient of `E` by a subgroup killed by `1`, the zero section generates the kernel of the
-dual isogeny. -/
-private theorem multiplesDivisor_one_one_eq_kerFactorMulBy {I : E.carrier.IdealSheafData}
-    (Q : E.SubgroupQuotient I) (h : I.subschemeι ≫ (E.mulBy (1 : ℕ)).left =
-      I.subschemeι ≫ E.structureMap ≫ E.zero) :
-    Q.toEllipticCurveGeom.multiplesDivisor 1 1 = Q.kerFactorMulBy h := by
-  rw [SubgroupQuotient.eq_kerFactorMulBy_iff, multiplesDivisor_one_left, pow_one]
-  -- the inverse image in `E` of the zero section of the quotient is `V(I)`, which contains the zero
-  -- section of `E` and is contained in `E[1]`
-  refine Q.comap_π_ker_zero.trans (le_antisymm ?_ (ker_torsionι_le_of_subschemeι_comp_mulBy h))
-  have hI : I ≤ E.zero.ker := by
-    rw [← Q.comap_π_ker_zero, ← Scheme.IdealSheafData.le_map_iff_comap_le,
-      Scheme.IdealSheafData.map_ker, Q.zero_π]
-  simpa [ker_torsionι_left] using hI
-
 /-- **An elliptic curve has exactly one balanced `Γ₁(1)`-structure**, whose two points are the zero
 sections. -/
 noncomputable instance : Unique (E.BalancedGammaOneStructure 1) where
@@ -316,9 +301,7 @@ noncomputable instance : Unique (E.BalancedGammaOneStructure 1) where
     { point := 1
       isOfExactOrder := isOfExactOrder_one_iff.mpr rfl
       dualPoint := 1
-      -- the private lemma is only visible from tactic proofs here
-      multiplesDivisor_dualPoint := by
-        exact multiplesDivisor_one_one_eq_kerFactorMulBy _ _ }
+      multiplesDivisor_dualPoint := SubgroupQuotient.multiplesDivisor_one_one_eq_kerFactorMulBy _ _ }
   uniq := by
     rintro ⟨P, hP, D, hD⟩
     obtain rfl := isOfExactOrder_one_iff.mp hP

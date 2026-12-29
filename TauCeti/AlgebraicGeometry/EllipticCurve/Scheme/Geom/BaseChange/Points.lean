@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.GroupLaw
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Sections
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Section
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 
@@ -159,6 +160,33 @@ theorem pointsBaseChangeEquiv_symm_apply_left_comp (x : Over.mk f ⟶ Over.mk E.
     ((pointsBaseChangeEquiv hg h0).symm x).left ≫ g = x.left :=
   hg.lift_fst _ _ _
 
+variable (E) in
+/-- The closed subscheme `V(J)` of `E`, as a scheme over `S`. -/
+noncomputable abbrev closedSubschemeOver (J : E.carrier.IdealSheafData) : Over S :=
+  Over.mk (J.subschemeι ≫ E.structureMap)
+
+variable (E) in
+/-- The inclusion of the closed subscheme `V(J)` in `E`, as a morphism over `S`. -/
+noncomputable def closedSubschemeι (J : E.carrier.IdealSheafData) :
+    E.closedSubschemeOver J ⟶ Over.mk E.structureMap :=
+  Over.homMk J.subschemeι
+
+/-- The morphism of schemes underlying `closedSubschemeι` is the inclusion of `V(J)`. -/
+@[simp]
+theorem closedSubschemeι_left (J : E.carrier.IdealSheafData) :
+    (E.closedSubschemeι J).left = J.subschemeι :=
+  (rfl)
+
+/-- The inclusion of `V(J)` in `E` is a closed immersion. -/
+instance isClosedImmersion_closedSubschemeι_left (J : E.carrier.IdealSheafData) :
+    IsClosedImmersion (E.closedSubschemeι J).left := by
+  rw [closedSubschemeι_left]
+  infer_instance
+
+/-- The inclusion of `V(J)` in `E` is a monomorphism. -/
+instance mono_closedSubschemeι (J : E.carrier.IdealSheafData) : Mono (E.closedSubschemeι J) :=
+  Over.mono_of_mono_left _
+
 /-- **Points of a base change in a closed subscheme.** Let `J` be an ideal sheaf on `E`, and let `p`
 be a property of the `S'`-points of `E'` which holds for a point `P` exactly when `P ≫ g` factors
 through the closed subscheme `V(J)` of `E`. Then the points with the property `p` are the morphisms
@@ -167,19 +195,16 @@ through the closed subscheme `V(J)` of `E`. Then the points with the property `p
 noncomputable def closedSubschemePointsEquiv (J : E.carrier.IdealSheafData)
     {p : (𝟙_ (Over S') ⟶ Over.mk E'.structureMap) → Prop}
     (hp : ∀ P, p P ↔ J ≤ (P.left ≫ g).ker) :
-    {P // p P} ≃ (Over.mk f ⟶ Over.mk (J.subschemeι ≫ E.structureMap)) where
-  toFun P := Over.homMk
-    (IsClosedImmersion.lift J.subschemeι (P.val.left ≫ g) (by
-      rw [Scheme.IdealSheafData.ker_subschemeι]
-      exact (hp P.val).mp P.property)) (by simp [hg.w])
-  invFun y := ⟨(pointsBaseChangeEquiv hg h0).symm (y ≫ Over.homMk J.subschemeι), by
+    {P // p P} ≃ (Over.mk f ⟶ E.closedSubschemeOver J) where
+  toFun P := closedImmersionOverLift (E.closedSubschemeι J) (pointsBaseChangeEquiv hg h0 P.val) <| by
+    rw [closedSubschemeι_left, Scheme.IdealSheafData.ker_subschemeι, pointsBaseChangeEquiv_left]
+    exact (hp P.val).mp P.property
+  invFun y := ⟨(pointsBaseChangeEquiv hg h0).symm (y ≫ E.closedSubschemeι J), by
     rw [hp, pointsBaseChangeEquiv_symm_apply_left_comp]
     -- the image of `y` in `E` factors through the closed subscheme
     exact (Scheme.IdealSheafData.ker_subschemeι _).symm.le.trans (y.left.le_ker_comp _)⟩
-  left_inv P := Subtype.ext <| (pointsBaseChangeEquiv hg h0).symm_apply_eq.mpr <| by ext1; simp
-  right_inv y := by
-    ext1
-    exact (cancel_mono J.subschemeι).mp (by simp)
+  left_inv P := by simp
+  right_inv y := (cancel_mono (E.closedSubschemeι J)).mp (by simp)
 
 /-- The morphism to the closed subscheme attached to a point `P`, followed by the inclusion in `E`,
 is `P ≫ g`. -/
@@ -195,8 +220,7 @@ theorem closedSubschemePointsEquiv_apply_left_comp (J : E.carrier.IdealSheafData
 @[reassoc (attr := simp)]
 theorem closedSubschemePointsEquiv_symm_apply_left_comp (J : E.carrier.IdealSheafData)
     {p : (𝟙_ (Over S') ⟶ Over.mk E'.structureMap) → Prop}
-    (hp : ∀ P, p P ↔ J ≤ (P.left ≫ g).ker)
-    (y : Over.mk f ⟶ Over.mk (J.subschemeι ≫ E.structureMap)) :
+    (hp : ∀ P, p P ↔ J ≤ (P.left ≫ g).ker) (y : Over.mk f ⟶ E.closedSubschemeOver J) :
     ((closedSubschemePointsEquiv hg h0 J hp).symm y).val.left ≫ g = y.left ≫ J.subschemeι :=
   pointsBaseChangeEquiv_symm_apply_left_comp hg h0 _
 

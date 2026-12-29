@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.SubgroupQuotient.EllipticCurve
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion
 public import TauCeti.AlgebraicGeometry.GroupScheme.Isogeny.FactorisationDual
@@ -13,6 +14,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Hom.Pointed
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.MulBy.Rank
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.FaithfullyFlat
+import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.AlgebraicGeometry.IdealSheaf.Section
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
@@ -62,7 +64,7 @@ free. Its formation commutes with base change
 
 public section
 
-open CategoryTheory Limits AlgebraicGeometry
+open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory AlgebraicGeometry MonObj
 open Scheme.IdealSheafData
 
 universe u
@@ -95,6 +97,21 @@ theorem eq_kerFactorMulBy_iff {J : Q.toEllipticCurveGeom.carrier.IdealSheafData}
     J = Q.kerFactorMulBy h ↔ J.comap Q.π = (E.torsionι n).left.ker := by
   rw [← Q.comap_π_kerFactorMulBy h]
   exact (comap_inj_of_flat_of_surjective Q.π).symm
+
+/-- On the quotient of `E` by a subgroup killed by `1`, the zero section generates the kernel of the
+dual isogeny. -/
+theorem multiplesDivisor_one_one_eq_kerFactorMulBy
+    (h : I.subschemeι ≫ (E.mulBy (1 : ℕ)).left =
+      I.subschemeι ≫ E.structureMap ≫ E.zero) :
+    Q.toEllipticCurveGeom.multiplesDivisor 1 1 = Q.kerFactorMulBy h := by
+  rw [eq_kerFactorMulBy_iff, multiplesDivisor_one_left, pow_one]
+  -- the inverse image in `E` of the zero section of the quotient is `V(I)`, which contains the zero
+  -- section of `E` and is contained in `E[1]`
+  refine Q.comap_π_ker_zero.trans (le_antisymm ?_ (ker_torsionι_le_of_subschemeι_comp_mulBy h))
+  have hI : I ≤ E.zero.ker := by
+    rw [← Q.comap_π_ker_zero, ← le_map_iff_comap_le,
+      map_ker, Q.zero_π]
+  simpa [ker_torsionι_left] using hI
 
 /-- The kernel of `E/C ⟶ E` is a subgroup scheme of `E/C`. -/
 theorem exists_grpObj_isMonHom_kerFactorMulBy :
@@ -175,8 +192,7 @@ instance flat_kerFactorMulBy :
       rw [π_factorMulBy, π_structureMap_assoc, mulBy_zero_left]
     have hk : Q.kerFactorMulBy h = ⊥ := by
       rw [kerFactorMulBy, hz]
-      exact le_bot_iff.mp (le_map_iff_comap_le.mp
-        ((Scheme.Hom.le_ker_comp _ _).trans (map_bot _).ge))
+      exact (le_ker_iff_comap_eq_bot _ _).mp (Scheme.Hom.le_ker_comp _ _)
     rw [hk]
     have : Smooth Q.toEllipticCurveGeom.structureMap := Q.smooth_structureMap
     infer_instance

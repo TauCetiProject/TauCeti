@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Locus
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Subgroup
 public import TauCeti.AlgebraicGeometry.IdealSheaf.IncidenceLocus
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
@@ -79,28 +78,11 @@ out by the generator locus, as a scheme over `S`. If `V(I)` is finite locally fr
 points with values in a scheme `T` over `S` are the generators of the base change of `V(I)` to `T`
 (`EllipticCurveGeom.generatorPointsEquivOfIsPullback`). -/
 noncomputable abbrev generatorScheme : Over S :=
-  Over.mk ((E.generatorLocus I N).subschemeι ≫ E.structureMap)
+  E.closedSubschemeOver (E.generatorLocus I N)
 
 /-- The inclusion of the generator scheme in `E`, a closed immersion. -/
-noncomputable def generatorSchemeι : E.generatorScheme I N ⟶ Over.mk E.structureMap :=
-  Over.homMk (E.generatorLocus I N).subschemeι
-
-/-- The inclusion of the generator scheme in `E` is the inclusion of the closed subscheme of the
-generator locus. -/
-@[simp]
-theorem generatorSchemeι_left :
-    (E.generatorSchemeι I N).left = (E.generatorLocus I N).subschemeι :=
-  (rfl)
-
-/-- The inclusion of the generator scheme in `E` is a closed immersion. -/
-instance isClosedImmersion_generatorSchemeι_left :
-    IsClosedImmersion (E.generatorSchemeι I N).left := by
-  rw [generatorSchemeι_left]
-  infer_instance
-
-/-- The inclusion of the generator scheme in `E` is a monomorphism. -/
-instance mono_generatorSchemeι : Mono (E.generatorSchemeι I N) :=
-  Over.mono_of_mono_left _
+noncomputable abbrev generatorSchemeι : E.generatorScheme I N ⟶ Over.mk E.structureMap :=
+  E.closedSubschemeι (E.generatorLocus I N)
 
 section FiniteLocallyFree
 
@@ -118,10 +100,10 @@ theorem multiplesDivisor_eq_comap_iff {S' : Scheme.{u}} {E' : EllipticCurveGeom 
     (P' : 𝟙_ (Over S') ⟶ Over.mk E'.structureMap) :
     E'.multiplesDivisor P' N = I.comap g ↔ E.generatorLocus I N ≤ (P'.left ≫ g).ker := by
   -- the base change of `V(I)` to `E` is finite locally free over `E`
-  have hI := I.isPullback_subschemeMap_comap _ (E.isPullback_baseChange E.structureMap)
-  have := MorphismProperty.of_isPullback (P := @IsFinite) hI ‹_›
-  have := MorphismProperty.of_isPullback (P := @Flat) hI ‹_›
-  have := MorphismProperty.of_isPullback (P := @LocallyOfFinitePresentation) hI ‹_›
+  have H := E.isPullback_baseChange E.structureMap
+  have := I.isFinite_comap_subschemeι_comp_of_isPullback H
+  have := I.flat_comap_subschemeι_comp_of_isPullback H
+  have := I.locallyOfFinitePresentation_comap_subschemeι_comp_of_isPullback H
   -- `P'` is the base change of the universal point along `toBaseChangeSelf`
   rw [generatorLocus,
     equalityLocus_le_ker_iff_of_isPullback _ _ (isPullback_toBaseChangeSelf hg P'),
@@ -141,30 +123,11 @@ the structure morphisms and carrying the zero section of `E'` to that of `E`; fo
 the base change `E_T`. Then the `T`-points `P` of `E'` for which `[P] + ⋯ + [NP]` is the inverse
 image of `V(I)` are the morphisms `T ⟶ E.generatorScheme I N` over `S`: a point `P` corresponds to
 the morphism whose image in `E` is `P ≫ g`
-(`generatorPointsEquivOfIsPullback_apply_left_comp`). -/
-noncomputable def generatorPointsEquivOfIsPullback :
+(`closedSubschemePointsEquiv_apply_left_comp`). -/
+noncomputable abbrev generatorPointsEquivOfIsPullback :
     {P : 𝟙_ (Over T.left) ⟶ Over.mk E'.structureMap // E'.multiplesDivisor P N = I.comap g} ≃
       (T ⟶ E.generatorScheme I N) :=
   closedSubschemePointsEquiv hg h0 (E.generatorLocus I N) (multiplesDivisor_eq_comap_iff hg h0)
-
-/-- The morphism to the generator scheme of a generator `P`, followed by the inclusion in `E`, is
-`P ≫ g`. -/
-@[reassoc (attr := simp)]
-theorem generatorPointsEquivOfIsPullback_apply_left_comp
-    (P : {P : 𝟙_ (Over T.left) ⟶ Over.mk E'.structureMap //
-      E'.multiplesDivisor P N = I.comap g}) :
-    (generatorPointsEquivOfIsPullback I N hg h0 P).left ≫ (E.generatorLocus I N).subschemeι =
-      P.val.left ≫ g :=
-  closedSubschemePointsEquiv_apply_left_comp hg h0 _ _ P
-
-/-- The generator attached to a morphism `y` from `T` to the generator scheme lies over the image of
-`y` in `E`. -/
-@[reassoc (attr := simp)]
-theorem generatorPointsEquivOfIsPullback_symm_apply_left_comp (y : T ⟶ E.generatorScheme I N) :
-    ((generatorPointsEquivOfIsPullback I N hg h0).symm y).val.left ≫ g =
-      (y ≫ E.generatorSchemeι I N).left := by
-  rw [Over.comp_left, generatorSchemeι_left]
-  exact closedSubschemePointsEquiv_symm_apply_left_comp hg h0 _ _ y
 
 end BaseChange
 
@@ -181,7 +144,8 @@ theorem le_generatorLocus [NeZero N] : I ≤ E.generatorLocus I N := by
   have hg := E.isPullback_baseChange (E.generatorScheme I N).hom
   let P := (pointsBaseChangeEquiv hg (by simp)).symm (E.generatorSchemeι I N)
   have hP : P.left ≫ (E.baseChangeIso (E.generatorScheme I N).hom).hom ≫ pullback.fst _ _ =
-      (E.generatorLocus I N).subschemeι := pointsBaseChangeEquiv_symm_apply_left_comp hg _ _
+      (E.generatorLocus I N).subschemeι :=
+    (pointsBaseChangeEquiv_symm_apply_left_comp hg _ _).trans (closedSubschemeι_left _)
   have h : incidenceLocus (E.baseChange E.structureMap).structureMap
       (I.comap ((E.baseChangeIso E.structureMap).hom ≫ pullback.fst _ _))
       ((E.baseChange E.structureMap).multiplesDivisor E.universalPoint N) ≤
@@ -200,7 +164,7 @@ theorem le_generatorLocus [NeZero N] : I ≤ E.generatorLocus I N := by
 closed subscheme of `V(I)`. -/
 instance isFinite_generatorScheme_hom [IsFinite (I.subschemeι ≫ E.structureMap)] [NeZero N] :
     IsFinite (E.generatorScheme I N).hom := by
-  dsimp only [generatorScheme, Over.mk_hom]
+  dsimp only [generatorScheme, closedSubschemeOver, Over.mk_hom]
   rw [← inclusion_subschemeι (E.le_generatorLocus I N), Category.assoc]
   infer_instance
 

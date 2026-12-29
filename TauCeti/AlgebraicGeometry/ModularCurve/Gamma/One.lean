@@ -274,7 +274,7 @@ theorem gammaOneBaseChangeEquiv_apply_left_comp (X : EllObj B) (T : Over X.base)
     (α : (gammaOne B N).obj (op (X.baseChangeFunctor.obj T))) :
     (gammaOneBaseChangeEquiv X T α).left ≫ (X.curve.exactOrderLocus N).subschemeι =
       (gammaOneEquiv _ α).val.left ≫ (X.curve.baseChangeIso T.hom).hom ≫ pullback.fst _ _ :=
-  EllipticCurveGeom.exactOrderPointsEquivOfIsPullback_apply_left_comp _ _ _
+  EllipticCurveGeom.closedSubschemePointsEquiv_apply_left_comp _ _ _ _ _
 
 /-- **Naturality of `gammaOneBaseChangeEquiv`.** Along a morphism `k : T' ⟶ T` of schemes over the
 base of `X`, the morphism `T' ⟶ E.exactOrderScheme N` of the pull-back to `E_{T'}` of a
@@ -286,7 +286,7 @@ theorem gammaOneBaseChangeEquiv_map (X : EllObj B) {T' T : Over X.base} (k : T' 
   -- both sides are compared as points of `E` with values in `T'`
   refine (cancel_mono (X.curve.exactOrderSchemeι N)).mp ?_
   ext1
-  simp only [Over.comp_left, Category.assoc, EllipticCurveGeom.exactOrderSchemeι_left,
+  simp only [Over.comp_left, Category.assoc, EllipticCurveGeom.closedSubschemeι_left,
     gammaOneBaseChangeEquiv_apply_left_comp, gammaOneEquiv_map]
   -- the morphism `E_{T'} ⟶ E_T` lies over `k` and composes with `E_T ⟶ E` to `E_{T'} ⟶ E`
   have hk := congrArg EllObj.Hom.total (X.baseChangeFunctor_map_baseChangeFunctorHom k)
