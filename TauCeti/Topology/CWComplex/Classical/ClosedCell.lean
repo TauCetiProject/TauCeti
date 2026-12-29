@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.CWComplex.Classical.Subcomplex
+public import Mathlib.Topology.CWComplex.Classical.Basic
 import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 
 /-!
@@ -13,8 +13,7 @@ import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 
 General facts comparing the open and closed cells of a relative CW complex `(C, D)` with closed
 sets. In a Hausdorff space a closed set contains a closed cell as soon as it contains the open cell
-(`Topology.RelCWComplex.closedCell_subset_iff`), so a closed set that contains every open cell it
-meets gives a subcomplex (`Topology.RelCWComplex.Subcomplex.exists_coe_eq_base_union`).
+(`Topology.RelCWComplex.closedCell_subset_iff`).
 -/
 
 public section
@@ -48,19 +47,5 @@ variable [T2Space X]
 theorem closedCell_subset_iff {n : ℕ} {i : cell C n} {K : Set X} (hK : IsClosed K) :
     closedCell n i ⊆ K ↔ openCell n i ⊆ K := by
   rw [← closure_openCell_eq_closedCell, hK.closure_subset_iff]
-
-/-- A closed subset `K` of a CW complex that contains every open cell it meets is, together with the
-base, the underlying set of a subcomplex. -/
-theorem Subcomplex.exists_coe_eq_base_union {K : Set X} (hK : IsClosed K) (hKC : K ⊆ C)
-    (h : ∀ ⦃m : ℕ⦄ (j : cell C m), (openCell m j ∩ K).Nonempty → openCell m j ⊆ K) :
-    ∃ E : Subcomplex C, (E : Set X) = D ∪ K := by
-  refine ⟨Subcomplex.mk' C (D ∪ K) (fun m ↦ {j | openCell m j ⊆ K}) (fun m j ↦ ?_) ?_, rfl⟩
-  · exact ((closedCell_subset_iff hK).2 j.property).trans subset_union_right
-  · refine subset_antisymm (union_subset_union_right D (iUnion₂_subset fun m j ↦ j.property))
-      (union_subset subset_union_left fun x hx ↦ ?_)
-    rcases (union_iUnion_openCell_eq_complex (C := C)).superset (hKC hx) with hxD | hxj
-    · exact .inl hxD
-    · obtain ⟨m, j, hxj⟩ := mem_iUnion₂.1 hxj
-      exact .inr (mem_iUnion₂.2 ⟨m, ⟨j, h j ⟨x, hxj, hx⟩⟩, hxj⟩)
 
 end Topology.RelCWComplex
