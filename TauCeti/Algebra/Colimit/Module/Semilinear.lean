@@ -58,12 +58,19 @@ public def mk (n : ℕ) : M →+ F.Perfection :=
 variable {F}
 
 /-- Every element comes from a finite stage. -/
-public theorem exists_mk (z : F.Perfection) : ∃ n x, z = mk F n x :=
-  exists_eq_mk (T := F.toAddMonoidHom.toNatLinearMap) z
+public theorem exists_eq_mk (z : F.Perfection) : ∃ n x, z = mk F n x :=
+  Module.End.IterateColimit.exists_eq_mk (T := F.toAddMonoidHom.toNatLinearMap) z
 
 @[simp]
 public theorem mk_succ_apply (n : ℕ) (x : M) : mk F (n + 1) (F x) = mk F n x :=
   Module.End.IterateColimit.mk_succ_apply (T := F.toAddMonoidHom.toNatLinearMap) n x
+
+/-- Moving forward by any number of stages preserves the represented element. -/
+@[simp]
+public theorem mk_add_iterate_apply (n k : ℕ) (x : M) :
+    mk F (n + k) (F^[k] x) = mk F n x := by
+  simpa only [pow_apply_eq_iterate, mk] using!
+    (Module.End.IterateColimit.mk_add_pow_apply (T := F.toAddMonoidHom.toNatLinearMap) n k x)
 
 /-- Two representatives at one stage agree exactly when some iterate identifies them. -/
 public theorem mk_eq_mk_iff {n : ℕ} {x y : M} :
@@ -72,6 +79,21 @@ public theorem mk_eq_mk_iff {n : ℕ} {x y : M} :
   simpa only [pow_apply_eq_iterate, mk] using!
     (Module.End.IterateColimit.mk_eq_mk_iff (T := F.toAddMonoidHom.toNatLinearMap)
       (n := n) (x := x) (y := y))
+
+/-- A representative vanishes exactly when some iterate kills it. -/
+public theorem mk_eq_zero_iff {n : ℕ} {x : M} :
+    mk F n x = 0 ↔ ∃ k : ℕ, F^[k] x = 0 := by
+  simpa only [pow_apply_eq_iterate, mk] using!
+    (Module.End.IterateColimit.mk_eq_zero_iff (T := F.toAddMonoidHom.toNatLinearMap)
+      (n := n) (x := x))
+
+/-- Additive maps out of the perfection are determined by their restrictions to all stages. -/
+@[ext]
+public theorem addMonoidHom_ext {N : Type*} [AddCommMonoid N] {g h : F.Perfection →+ N}
+    (he : ∀ n, g.comp (mk F n) = h.comp (mk F n)) : g = h := by
+  ext z
+  obtain ⟨n, x, rfl⟩ := exists_eq_mk z
+  exact DFunLike.congr_fun (he n) x
 
 variable (F) in
 /-- Compatible additive maps on the stages descend to the perfection. -/
@@ -115,16 +137,16 @@ public instance : Module R F.Perfection where
   smul_zero := smul_zero
   smul_add := smul_add
   one_smul z := by
-    obtain ⟨n, x, rfl⟩ := exists_mk z
+    obtain ⟨n, x, rfl⟩ := exists_eq_mk z
     rw [smul_mk, iterate_map_one, one_smul]
   mul_smul r s z := by
-    obtain ⟨n, x, rfl⟩ := exists_mk z
+    obtain ⟨n, x, rfl⟩ := exists_eq_mk z
     rw [smul_mk, smul_mk, smul_mk, iterate_map_mul, mul_smul]
   zero_smul z := by
-    obtain ⟨n, x, rfl⟩ := exists_mk z
+    obtain ⟨n, x, rfl⟩ := exists_eq_mk z
     rw [smul_mk, iterate_map_zero, zero_smul, map_zero]
   add_smul r s z := by
-    obtain ⟨n, x, rfl⟩ := exists_mk z
+    obtain ⟨n, x, rfl⟩ := exists_eq_mk z
     rw [smul_mk, smul_mk, smul_mk, iterate_map_add, add_smul, map_add]
 
 /-- The canonical linear map to the perfection. -/
@@ -135,6 +157,11 @@ public def of : M →ₗ[R] F.Perfection where
 
 @[simp]
 public theorem mk_zero (x : M) : mk F 0 x = of F x := (rfl)
+
+variable {F} in
+/-- The representative of a stage-zero element at stage `n`. -/
+public theorem of_eq_mk (n : ℕ) (x : M) : of F x = mk F n (F^[n] x) := by
+  rw [← mk_zero, ← mk_add_iterate_apply 0 n x, zero_add]
 
 @[simp]
 public theorem liftAddHom_of {N : Type*} [AddCommMonoid N] (g : ℕ → M →+ N)
@@ -156,7 +183,7 @@ public def frobenius : F.Perfection →ₛₗ[σ] F.Perfection where
   toFun := frobeniusEquiv F
   map_add' := map_add _
   map_smul' r z := by
-    obtain ⟨n, x, rfl⟩ := exists_mk z
+    obtain ⟨n, x, rfl⟩ := exists_eq_mk z
     rw [smul_mk, frobeniusEquiv_mk, frobeniusEquiv_mk, smul_mk, map_smulₛₗ,
       ← iterate_succ_apply, iterate_succ_apply']
 
@@ -218,32 +245,34 @@ public theorem of_eq_of_iff {x y : M} :
 
 /-- Perfection kills exactly the elements killed by some iterate. -/
 public theorem of_eq_zero_iff {x : M} : of F x = 0 ↔ ∃ n : ℕ, F^[n] x = 0 := by
-  rw [← map_zero (of F), of_eq_of_iff]
-  simp only [iterate_map_zero]
+  rw [← mk_zero, mk_eq_zero_iff]
 
 /-- The perfection vanishes precisely for locally nilpotent Frobenius. -/
 public theorem subsingleton_iff :
     Subsingleton F.Perfection ↔ ∀ x, ∃ n : ℕ, F^[n] x = 0 := by
-  simp only [← of_eq_zero_iff]
-  refine ⟨fun h x ↦ h.elim _ _, fun h ↦ ?_⟩
+  refine ⟨fun h x ↦ of_eq_zero_iff.mp (h.elim (of F x) 0), fun h ↦ ?_⟩
   have hz (z : F.Perfection) : z = 0 := by
-    obtain ⟨n, x, rfl⟩ := exists_mk z
-    apply (frobenius_bijective F).1.iterate n
-    rw [iterate_frobenius_mk, iterate_map_zero, h]
+    obtain ⟨n, x, rfl⟩ := exists_eq_mk z
+    exact mk_eq_zero_iff.mpr (h x)
   exact ⟨fun x y ↦ (hz x).trans (hz y).symm⟩
 
 section UniversalProperty
 
 variable {N : Type*} [AddCommMonoid N] [Module R N] {G : N →ₛₗ[σ] N}
 
+/-- Linear maps out of the perfection are determined by their values on all stages. -/
+@[ext]
+public theorem linearMap_ext {g h : F.Perfection →ₗ[R] N}
+    (he : ∀ n x, g (mk F n x) = h (mk F n x)) : g = h :=
+  LinearMap.toAddMonoidHom_injective (addMonoidHom_ext fun n ↦ AddMonoidHom.ext (he n))
+
 /-- Equivariant linear maps to a module with injective Frobenius are determined by
 their restriction to stage zero. -/
 public theorem hom_ext (hG : Injective G) {g h : F.Perfection →ₗ[R] N}
     (hg : Semiconj g (frobenius F) G) (hh : Semiconj h (frobenius F) G)
     (he : ∀ x, g (of F x) = h (of F x)) : g = h := by
-  apply LinearMap.ext
-  intro z
-  obtain ⟨n, x, rfl⟩ := exists_mk z
+  apply linearMap_ext
+  intro n x
   apply hG.iterate n
   rw [← hg.iterate_right n _, ← hh.iterate_right n _, iterate_frobenius_mk, he]
 
@@ -266,7 +295,7 @@ private theorem exists_lift :
     simp only [g, liftAddHom_mk, ha]
   refine ⟨{ toFun := g, map_add' := map_add g, map_smul' := ?_ }, hg⟩
   intro r z
-  obtain ⟨n, x, rfl⟩ := exists_mk z
+  obtain ⟨n, x, rfl⟩ := exists_eq_mk z
   apply hG.1.iterate n
   rw [smul_mk, hg, map_smul, TauCeti.iterate_map_smulₛₗ G, hg, RingHom.id_apply]
 
@@ -287,7 +316,7 @@ public theorem lift_of (x : M) : lift hG f hf (of F x) = f x :=
 
 public theorem semiconj_lift : Semiconj (lift hG f hf) (frobenius F) G := by
   intro z
-  obtain ⟨n, x, rfl⟩ := exists_mk z
+  obtain ⟨n, x, rfl⟩ := exists_eq_mk z
   apply hG.1.iterate n
   rw [frobenius_mk, iterate_lift_mk, hf x, ← iterate_succ_apply, iterate_succ_apply',
     iterate_lift_mk]
@@ -329,17 +358,15 @@ public theorem map_mk (n : ℕ) (x : M) : map f hf (mk F n x) = mk G n (f x) := 
 @[simp]
 public theorem map_id (F : M →ₛₗ[σ] M) :
     map (F := F) (G := F) LinearMap.id (fun _ ↦ rfl) = LinearMap.id := by
-  apply LinearMap.ext
-  intro z
-  obtain ⟨n, x, rfl⟩ := exists_mk z
+  apply linearMap_ext
+  intro n x
   exact map_mk LinearMap.id (F := F) (G := F) (fun _ ↦ rfl) n x
 
 /-- Perfection preserves composition of equivariant maps. -/
 public theorem map_comp (g : N →ₗ[R] P) (hg : Semiconj g G H) :
     map (F := F) (G := H) (g.comp f) (hg.comp_left hf) = (map g hg).comp (map f hf) := by
-  apply LinearMap.ext
-  intro z
-  obtain ⟨n, x, rfl⟩ := exists_mk z
+  apply linearMap_ext
+  intro n x
   simp
 
 end Functoriality
@@ -353,11 +380,9 @@ public theorem of_injective_iff : Injective (of F) ↔ Injective F := by
 /-- Surjectivity of Frobenius supplies representatives at stage zero. -/
 public theorem of_surjective (hF : Surjective F) : Surjective (of F) := by
   intro z
-  obtain ⟨n, x, rfl⟩ := exists_mk z
+  obtain ⟨n, x, rfl⟩ := exists_eq_mk z
   obtain ⟨y, rfl⟩ := hF.iterate n x
-  refine ⟨y, ?_⟩
-  apply (frobenius_bijective F).1.iterate n
-  rw [iterate_frobenius_mk, (semiconj_of F).iterate_right n y]
+  exact ⟨y, of_eq_mk n y⟩
 
 /-- The canonical map is an isomorphism exactly when Frobenius is already bijective. -/
 public theorem of_bijective_iff : Bijective (of F) ↔ Bijective F := by
