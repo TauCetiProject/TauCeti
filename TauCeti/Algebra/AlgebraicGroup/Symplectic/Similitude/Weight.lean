@@ -431,6 +431,32 @@ theorem letterWeight_inl (i : Fin g) : letterWeight (.inl i) = standardWeight i 
 theorem letterWeight_inr (i : Fin g) : letterWeight (.inr i) = pairedWeight i :=
   (rfl)
 
+/-- **The `2g` letters have pairwise distinct weights.** -/
+theorem letterWeight_injective : Injective (letterWeight : Fin g ⊕ Fin g → Weight g) := by
+  -- The multiplier exponent separates the two blocks, and the vector part the letters of a block.
+  have hsingle {i j : Fin g} (h : (Pi.single i 1 : Fin g → ℤ) = Pi.single j 1) : i = j := by
+    by_contra hij
+    have h' := congrFun h i
+    rw [Pi.single_eq_same, Pi.single_eq_of_ne hij] at h'
+    exact one_ne_zero h'
+  rintro (i | i) (j | j) h
+  · rw [letterWeight_inl, letterWeight_inl] at h
+    have h' := congrArg Prod.snd h
+    rw [standardWeight_snd, standardWeight_snd] at h'
+    rw [hsingle h']
+  · rw [letterWeight_inl, letterWeight_inr] at h
+    have h' := congrArg Prod.fst h
+    rw [standardWeight_fst, pairedWeight_fst] at h'
+    exact absurd h' zero_ne_one
+  · rw [letterWeight_inl, letterWeight_inr] at h
+    have h' := congrArg Prod.fst h
+    rw [standardWeight_fst, pairedWeight_fst] at h'
+    exact absurd h' one_ne_zero
+  · rw [letterWeight_inr, letterWeight_inr] at h
+    have h' := congrArg Prod.snd h
+    rw [pairedWeight_snd, pairedWeight_snd] at h'
+    rw [hsingle (neg_injective h')]
+
 /-- **The cone value** `h(m, u) = m + ∑ᵢ min(uᵢ, 0)` of the weight `(m, u)`, that is of the
 monomial `t^m z₁^u₁ ⋯ z_g^u_g`. It is the least value of `m + ∑_{i ∈ S} uᵢ` over the sets `S` of
 pairs. In every rank the products of the letters `zᵢ` and `t/zᵢ` have nonnegative cone value,
