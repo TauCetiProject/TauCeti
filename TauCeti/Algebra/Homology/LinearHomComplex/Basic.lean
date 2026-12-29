@@ -19,7 +19,8 @@ Mathlib's `CochainComplex.HomComplex.Cochain F G n` is the `R`-module of degree-
 `δ z = d_G ∘ z + (-1)^{n+1} z ∘ d_F`, already known to be `R`-linear and square-zero.  Mathlib
 assembles this data into `CochainComplex.linearHomComplex R F G`, a cochain complex of
 `R`-modules, and `CochainComplex.HomComplex F G`, its additive-group-valued counterpart.
-This file supplies the comparison isomorphism and functoriality of the module-valued complex.
+This file supplies the comparison isomorphism and functoriality of the module-valued complex,
+including the action of an `R`-linear functor on it.
 
 That complex is the object a differential graded category is enriched in: a DG category over `R`
 is a category enriched in `CochainComplex (ModuleCat R) ℤ`, and `CochainComplex C ℤ` is the
@@ -33,11 +34,16 @@ complexes.
   postcomposition by a morphism of cochain complexes, as morphisms of `R`-linear Hom complexes.
 * `TauCeti.linearHomComplexFunctor`: the two variances bundled into a bifunctor, contravariant in
   the source and covariant in the target.
+* `TauCeti.linearHomComplexMap`: the action of an `R`-linear functor on `R`-linear Hom
+  complexes, applying the functor to every component of a cochain.
 
 ## Main results
 
 * `TauCeti.forget₂LinearHomComplexIso`: forgetting the `R`-module structure degreewise recovers
   Mathlib's `CochainComplex.HomComplex`.
+* `TauCeti.linearHomComplexPrecomp_linearHomComplexMap` and
+  `TauCeti.linearHomComplexPostcomp_linearHomComplexMap`: the action of an `R`-linear functor
+  commutes with precomposition and postcomposition.
 * `CochainComplex.HomComplex.δ_v_apply_of_d_eq_zero` and
   `CochainComplex.HomComplex.Cochain.v_apply_mem_ker_of_δ_eq_zero`: element-level formulas for the
   differential of a cochain of complexes of modules on an element killed by the source

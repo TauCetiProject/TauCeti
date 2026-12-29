@@ -25,6 +25,10 @@ identification is natural: the maps induced on cohomology by postcomposition and
 with chain maps correspond to composition in the homotopy category. The naturality rests on
 `CochainComplex.HomComplex.homologyLinearEquiv_homologyMap_symm_mk`, which computes the map
 induced on cohomology classes by any chain map of linear Hom complexes.
+
+An `R`-linear functor acts on the cohomology of linear Hom complexes as the functor it induces on
+homotopy categories, followed by the shift commutation
+(`TauCeti.linearHomComplexHomologyLinearEquiv_homologyMap_linearHomComplexMap`).
 -/
 
 public section
