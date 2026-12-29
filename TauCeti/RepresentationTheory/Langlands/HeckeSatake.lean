@@ -54,6 +54,14 @@ theorem heckeSatake_def (v : HeightOneSpectrum (𝓞 K)) (s : Multiset (HeckeCha
       (Real.sqrt (Ideal.absNorm v.asIdeal)) s := by
   rw [heckeSatake]
 
+/-- An eigenvalue occurs exactly when a block contributes it at one of its twist exponents. -/
+@[simp]
+theorem mem_heckeSatake {v : HeightOneSpectrum (𝓞 K)} {s : Multiset (HeckeCharacter K × ℕ)}
+    {z : ℂ} :
+    z ∈ heckeSatake v s ↔ ∃ μ k, (∃ n, (μ, n) ∈ s ∧ k ∈ twistString n) ∧
+      (μ (primeIdeleClass K v) : ℂ) * (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ k = z := by
+  rw [heckeSatake_def, mem_evalIsobaricTwists]
+
 /-- The empty sum has empty spectrum. -/
 @[simp]
 theorem heckeSatake_zero (v : HeightOneSpectrum (𝓞 K)) :

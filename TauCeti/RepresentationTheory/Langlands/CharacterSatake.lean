@@ -44,6 +44,14 @@ theorem characterSatake_def (g : G) (r : ℂ) (s : Multiset ((G →* Circle) × 
     characterSatake g r s = evalIsobaricTwists (fun χ => (χ g : ℂ)) r s := by
   rw [characterSatake]
 
+/-- An eigenvalue occurs exactly when a block contributes it at one of its twist exponents. -/
+@[simp]
+theorem mem_characterSatake {g : G} {r z : ℂ}
+    {s : Multiset ((G →* Circle) × ℕ)} :
+    z ∈ characterSatake g r s ↔ ∃ χ k, (∃ n, (χ, n) ∈ s ∧ k ∈ twistString n) ∧
+      (χ g : ℂ) * r ^ k = z := by
+  rw [characterSatake_def, mem_evalIsobaricTwists]
+
 /-- The empty sum has empty spectrum. -/
 @[simp]
 theorem characterSatake_zero (g : G) (r : ℂ) :
