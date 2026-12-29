@@ -5,27 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Tree.KeptSubtree
-public import TauCeti.Probability.GaltonWatson.Extinction
+public import TauCeti.Combinatorics.Tree.ReducedTree
+public import TauCeti.Probability.GaltonWatson.ReducedLaw
 public import TauCeti.Probability.GaltonWatson.Thinning
 public import TauCeti.Probability.GaltonWatson.Tree
 public import Mathlib.Probability.ConditionalProbability
-import Mathlib.Data.ENat.BigOperators
 import TauCeti.Combinatorics.Tree.Plane.LocalTopology
-import TauCeti.MeasureTheory.Constructions.Pi.Filter
-import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.GaltonWatson.BranchingProperty
 import TauCeti.Probability.GaltonWatson.GenerationSize
-import TauCeti.Topology.UnitInterval.NNReal
+import TauCeti.Probability.GaltonWatson.ThinnedFamily
 
 /-!
 # The surviving lines of descent of a Bienaymé–Galton–Watson tree
 
 Let `T` be the Bienaymé–Galton–Watson (BGW) tree with offspring law `ν` and extinction probability
-`q`. Given that `T` is infinite, the vertices of `T` with infinitely many descendants, renumbered as
-a plane tree, form again a BGW tree. Its offspring law is the binomial thinning of `ν` with
-retention probability `1 - q`, conditioned to be positive. No moment of `ν` is assumed.
+`q`. Given that `T` is infinite, its reduced tree, formed by the vertices with infinitely many
+descendants, is again a BGW tree. Its offspring law is the reduced law `ν.reducedLaw`: the binomial
+thinning of `ν` with retention probability `1 - q`, conditioned to be positive. No moment of `ν` is
+assumed.
 
 The argument only uses that a tree is infinite exactly when the subtree at some child of its root
 is. So it is carried out for any measurable set `A` of trees such that a tree belongs to `A` exactly
@@ -42,8 +40,8 @@ independent with the law of `T` conditioned on `A`.
   measurable set `A` at the children of the root.
 * `MeasureTheory.Measure.map_keptTree_cond_bgwLaw`: the tree of the vertices whose subtree lies in
   `A`, given `T ∈ A`.
-* `MeasureTheory.Measure.map_keptTree_infinite_cond_bgwLaw`: the tree of the vertices with
-  infinitely many descendants, given that `T` is infinite (Lyons–Peres, Proposition 5.28 (i)).
+* `MeasureTheory.Measure.map_reducedTree_cond_bgwLaw`: the reduced tree of `T`, given that `T` is
+  infinite, is a BGW tree of offspring law `ν.reducedLaw` (Lyons–Peres, Proposition 5.28 (i)).
 
 ## References
 
@@ -77,27 +75,9 @@ theorem bgwLaw_setOf_forall₂_filter_child [IsProbabilityMeasure ν] [Decidable
     rw [← ofReal_measureReal, hp, ← coe_toNNReal, ENNReal.ofReal_coe_nnreal]
   have hpAc : bgwLaw ν Aᶜ = (toNNReal (σ p) : ℝ≥0∞) := by
     rw [← ofReal_measureReal, probReal_compl_eq_one_sub hA, hp, coe_toNNReal_symm]
-  have hprod : (Ss.map fun S ↦ bgwLaw ν (A ∩ S)).prod =
-      (toNNReal p : ℝ≥0∞) ^ Ss.length * (Ss.map fun S ↦ (bgwLaw ν)[S | A]).prod := by
-    simp_rw [← cond_mul_eq_inter hA, hpA, mul_comm _ (toNNReal p : ℝ≥0∞)]
-    rw [List.prod_map_mul, List.map_const', List.prod_replicate]
-  -- sum over the number `k` of children of the root
-  rw [← tsum_measure_inter_preimage_singleton measurable_rootDegree, thinLaw_apply,
-    ← ENNReal.tsum_mul_right]
-  refine tsum_congr fun k ↦ ?_
-  have hset : {T : LocallyFiniteTree | List.Forall₂ (· ∈ ·)
-        ((List.ofFn fun i : Fin T.rootDegree ↦ T.child ((i : ℕ) + 1)).filter (· ∈ A)) Ss} ∩
-          rootDegree ⁻¹' {k} =
-      (fun (T : LocallyFiniteTree) (i : Fin k) ↦ T.child ((i : ℕ) + 1)) ⁻¹'
-        {x | List.Forall₂ (· ∈ ·) ((List.ofFn x).filter (· ∈ A)) Ss} ∩ rootDegree ⁻¹' {k} := by
-    ext T
-    refine and_congr_left ?_
-    rintro rfl
-    rfl
-  rw [hset, measure_preimage_inter_eq_of_map_restrict_eq_smul (by fun_prop)
-      (measurableSet_setOf_forall₂_filter_ofFn hA k hSs) (map_restrict_rootDegree_bgwLaw ν k),
-    pi_setOf_forall₂_filter_ofFn _ hA, hprod, hpAc, binomial_singleton_eq_toNNReal]
-  ring
+  exact measure_setOf_forall₂_filter_ofFn measurable_rootDegree (fun k ↦ by fun_prop)
+    (map_restrict_rootDegree_bgwLaw ν) hA hpAc hSs fun S _ ↦ by
+      rw [← hpA, mul_comm, cond_mul_eq_inter hA]
 
 /-- If membership of a tree in `A` means that the subtree at some child of its root is in `A`, then
 a tree is outside `A` exactly when the list of these subtrees is empty. -/
@@ -157,12 +137,6 @@ private theorem preimage_keptTree_foldl_child_inter_eq [DecidablePred (· ∈ A)
   rw [ofFn_child_keptTree_foldl_child, List.forall₂_map_left_iff] at h
   simp only [Set.mem_preimage, Set.mem_ofPred_eq, List.forall₂_map_right_iff]
   simpa using h
-
-/-- The tree of the vertices whose subtree is in `A` depends measurably on the tree. -/
-private theorem measurable_keptTree_foldl_child (hA : MeasurableSet A) :
-    Measurable fun T : LocallyFiniteTree ↦ T.keptTree {x | x.foldl child T ∈ A} :=
-  measurable_keptTree.comp <| measurable_id.prodMk <| measurable_set_iff.2 fun x ↦
-    measurableSet_setOfPred.1 (x.measurable_foldl_child hA)
 
 /-- Given that a BGW tree is in `A`, the tree of the vertices whose subtree is in `A` has the
 branching property. -/
@@ -225,26 +199,22 @@ theorem map_keptTree_cond_bgwLaw (hA : MeasurableSet A)
   have := cond_isProbabilityMeasure ((thinLaw_compl_singleton_zero ν hA hchild hp).trans_ne hA0)
   exact (isBGW_iff_eq_bgwLaw _ _).1 (isBGW_map_keptTree_cond_bgwLaw ν hA hchild hp hA0)
 
-/-- **The surviving lines of descent of a BGW tree** (Lyons–Peres, Proposition 5.28 (i)). Let `q` be
-the extinction probability of `ν`. Given that the BGW tree of `ν` is infinite, its vertices with
-infinitely many descendants, renumbered as a plane tree, form a BGW tree. The offspring law is the
-binomial thinning of `ν` with retention probability `1 - q`, conditioned to be positive. When
-`q = 1`, both sides are zero. -/
-theorem map_keptTree_infinite_cond_bgwLaw [IsProbabilityMeasure ν] :
-    ((bgwLaw ν)[|{T | ¬T.IsFinite}]).map
-        (fun T ↦ T.keptTree {x | {y | T.IsVertex (x ++ y)}.Infinite}) =
-      bgwLaw ((thinLaw (σ ⟨ν.extinctionProb, extinctionProb_nonneg, extinctionProb_le_one⟩) ν)[|
-        {0}ᶜ]) := by
+/-- **The surviving lines of descent of a BGW tree** (Lyons–Peres, Proposition 5.28 (i)). Given that
+the BGW tree of `ν` is infinite, its reduced tree, formed by the vertices with infinitely many
+descendants, is a BGW tree. Its offspring law is the reduced law of `ν`: the binomial thinning of
+`ν` with retention probability `1 - q`, conditioned to be positive, where `q` is the extinction
+probability. When `q = 1`, both sides are zero. -/
+theorem map_reducedTree_cond_bgwLaw [IsProbabilityMeasure ν] :
+    ((bgwLaw ν)[|{T | ¬T.IsFinite}]).map reducedTree = bgwLaw ν.reducedLaw := by
   have hfin := measurableSet_setOf_isFinite
   have hchild (T : LocallyFiniteTree) : T ∈ {T : LocallyFiniteTree | ¬T.IsFinite} ↔
       ∃ j ∈ Finset.Icc 1 T.rootDegree, T.child j ∈ {T : LocallyFiniteTree | ¬T.IsFinite} := by
-    simp only [Set.mem_ofPred_eq, ← vertexCount_ne_top_iff, not_not]
-    rw [vertexCount_eq_one_add_sum, ENat.add_eq_top, ENat.sum_eq_top]
-    simp
-  rw [← map_keptTree_cond_bgwLaw ν (A := {T | ¬T.IsFinite}) hfin.compl hchild]
-  · refine congrArg (map · _) (funext fun T ↦ keptTree_congr fun x hx _ ↦ ?_)
-    simp only [Set.mem_ofPred_eq, isVertex_append_iff_foldl_child, hx, true_and]
-    rw [isFinite_iff, Set.not_finite]
+    rw [Set.mem_ofPred_eq, isFinite_iff_forall_child]
+    simp [and_assoc]
+  rw [reducedLaw_def, ← map_keptTree_cond_bgwLaw ν (A := {T | ¬T.IsFinite}) hfin.compl hchild]
+  · refine congrArg (map · _) (funext fun T ↦ ?_)
+    rw [reducedTree_def]
+    exact keptTree_congr fun x hx _ ↦ by simp [infinite_setOf_isVertex_append_iff, hx]
   · rw [← Set.compl_ofPred, probReal_compl_eq_one_sub hfin, bgwLaw_isFinite, coe_symm_eq]
 
 end MeasureTheory.Measure

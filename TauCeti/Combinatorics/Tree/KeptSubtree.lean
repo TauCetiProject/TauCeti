@@ -27,7 +27,8 @@ See Lyons and Peres, *Probability on Trees and Networks*, Propositions 5.9 and 5
 * `LocallyFiniteTree.keptTree_congr`: the kept tree only depends on which non-root vertices are
   kept.
 * `LocallyFiniteTree.measurable_keptTree` gives joint measurability in the tree and the set of
-  addresses to keep.
+  addresses to keep, and `LocallyFiniteTree.measurable_keptTree_foldl_child` measurability in the
+  tree when the kept vertices are those whose subtree lies in a given measurable set.
 -/
 
 public section
@@ -370,5 +371,12 @@ theorem measurable_keptTree :
   exact Measurable.eval_index (g := fun p x ↦ (p.1.keptChildren p.2 x).length)
     (Measurable.of_eval fun x ↦ measurable_list_length.comp (measurable_keptChildren x))
     (measurable_keptAddress u)
+
+/-- For a measurable set `A` of trees, the tree of the vertices whose subtree is in `A` depends
+measurably on the tree. -/
+theorem measurable_keptTree_foldl_child {A : Set LocallyFiniteTree} (hA : MeasurableSet A) :
+    Measurable fun T : LocallyFiniteTree ↦ T.keptTree {x | x.foldl child T ∈ A} :=
+  measurable_keptTree.comp <| measurable_id.prodMk <| measurable_set_iff.2 fun x ↦
+    measurableSet_setOfPred.1 (x.measurable_foldl_child hA)
 
 end TauCeti.LocallyFiniteTree
