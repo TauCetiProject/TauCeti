@@ -86,12 +86,19 @@ theorem isKAnosov_comp_mulEquiv_iff (S : Group.Generators Γ ι) (e : Γ ≃* Δ
       (S.map (e : Γ →* Δ) e.surjective).IsKAnosov k ρ := by
   simp only [isKAnosov_iff, forall_le_singularValueGap_comp_mulEquiv_iff]
 
+/-- Along a group isomorphism the Anosov condition does not depend on the finite generating
+families chosen for the two groups. -/
+theorem isKAnosov_comp_mulEquiv_iff_of_generators [Finite ι] [Finite κ] (S : Group.Generators Γ ι)
+    (T : Group.Generators Δ κ) (e : Γ ≃* Δ) (k : ℕ) (ρ : Δ →* GL n 𝕜) :
+    S.IsKAnosov k (ρ.comp (e : Γ →* Δ)) ↔ T.IsKAnosov k ρ :=
+  (S.isKAnosov_comp_mulEquiv_iff e k ρ).trans (isKAnosov_iff_of_generators _ T k ρ)
+
 /-- Precomposition by an automorphism preserves the Anosov condition for a fixed
 finite generating family. -/
 @[simp]
 theorem isKAnosov_comp_mulAut_iff [Finite ι] (S : Group.Generators Γ ι) (e : Γ ≃* Γ)
     (k : ℕ) (ρ : Γ →* GL n 𝕜) :
     S.IsKAnosov k (ρ.comp (e : Γ →* Γ)) ↔ S.IsKAnosov k ρ :=
-  (S.isKAnosov_comp_mulEquiv_iff e k ρ).trans (isKAnosov_iff_of_generators _ S k ρ)
+  S.isKAnosov_comp_mulEquiv_iff_of_generators S e k ρ
 
 end Group.Generators
