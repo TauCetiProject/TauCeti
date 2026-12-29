@@ -29,8 +29,9 @@ the value `∞` is allowed on both sides.
 
 * `TauCeti.lowerSemicontinuous_lintegral_finiteMeasure` and
   `TauCeti.lowerSemicontinuous_lintegral_probabilityMeasure`: the pairing is lower semicontinuous.
-* `TauCeti.lowerSemicontinuous_coe_lintegral_toENNReal_sub_add`: shifted extended-real integrals
-  are lower semicontinuous along continuous families of probability laws.
+* `TauCeti.lowerSemicontinuous_coe_lintegral_toENNReal_sub_add`: for a lower semicontinuous
+  extended-real kernel `K`, integration of `max (K y) a` is lower semicontinuous along continuous
+  families of probability laws.
 * `TauCeti.lowerSemicontinuous_lintegral_prodMk_finiteMeasure`: the pairing is jointly lower
   semicontinuous in a parameter of the integrand and the finite measure.
 * `TauCeti.le_liminf_lintegral_of_tendsto_probabilityMeasure` and
@@ -153,8 +154,9 @@ theorem lowerSemicontinuous_lintegral_probabilityMeasure (hf : LowerSemicontinuo
   simp only [Function.comp_apply,
     ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure]
 
-/-- The lower integral of an extended-real kernel shifted by a real constant, with the
-shift added back, is lower semicontinuous along any continuous family of probability laws. -/
+/-- For a lower semicontinuous extended-real kernel `K`, the integral of `max (K y) a`,
+written as the lower integral of `(K y - a).toENNReal` with the real shift `a` added back,
+is lower semicontinuous along any continuous family of probability laws. -/
 theorem lowerSemicontinuous_coe_lintegral_toENNReal_sub_add {X : Type*} [TopologicalSpace X]
     {K : Ω → EReal} (hK : LowerSemicontinuous K) {ν : X → ProbabilityMeasure Ω}
     (hν : Continuous ν) (a : ℝ) :

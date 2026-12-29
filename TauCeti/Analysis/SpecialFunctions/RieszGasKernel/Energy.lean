@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
 public import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 public import Mathlib.MeasureTheory.Measure.Prokhorov
 import TauCeti.Data.EReal.Basic
+import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Measure.Tight.Basic
 import TauCeti.Probability.ConditionalProbability
 
@@ -46,6 +47,8 @@ open Filter MeasureTheory Set Topology
 open scoped ENNReal
 
 namespace TauCeti
+
+section
 
 variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
 
@@ -90,11 +93,15 @@ structure IsGasConfining (s : ℝ) (V : E → EReal) : Prop where
   bddBelow : ∃ c : ℝ, ∀ x, (c : EReal) ≤ V x
   tendsto_gasConfinement : Tendsto (gasConfinement s V) (cocompact E) (𝓝 ⊤)
 
-/-- A confining field is admissible when `{V < ⊤}` has positive capacity (A3): some compact
-subset carries a probability measure of finite interaction. -/
-structure IsGasAdmissible (s : ℝ) (V : E → EReal) : Prop extends IsGasConfining s V where
+/-- A set has positive gas capacity (A3) when a compact subset carries a probability measure
+of finite interaction. -/
+structure HasPositiveGasCapacity (s : ℝ) (A : Set E) : Prop where
   exists_finite_interaction : ∃ μ : ProbabilityMeasure E, ∃ K : Set E,
-    IsCompact K ∧ K ⊆ {x | V x < ⊤} ∧ (μ : Measure E) Kᶜ = 0 ∧ gasEnergy s 0 μ < ⊤
+    IsCompact K ∧ K ⊆ A ∧ (μ : Measure E) Kᶜ = 0 ∧ gasEnergy s 0 μ < ⊤
+
+/-- A confining field is admissible when `{V < ⊤}` has positive gas capacity (A3). -/
+structure IsGasAdmissible (s : ℝ) (V : E → EReal) : Prop extends IsGasConfining s V,
+    HasPositiveGasCapacity s {x | V x < ⊤}
 
 omit [MeasurableSpace E] [OpensMeasurableSpace E] in
 /-- The pair kernel is symmetric. -/
@@ -389,16 +396,13 @@ private theorem lintegral_gasEnergyKernel_cond_le {s : ℝ} {V : E → EReal}
       have hle := gasEnergyKernel_le_interaction_add (s := s) (V := V) (M := M)
         (hA hp.1) (hA hp.2)
       have hsub := EReal.sub_le_sub hle (le_refl (a : EReal))
-      rw [show gasEnergyKernel s 0 p + (M : EReal) - a =
-        gasEnergyKernel s 0 p - a + (M : EReal) by
-          rw [add_comm (gasEnergyKernel s 0 p), add_sub_assoc,
-            add_comm (M : EReal)]] at hsub
+      rw [← EReal.sub_coe_add_eq_add_sub] at hsub
       exact (EReal.toENNReal_le_toENNReal hsub).trans (by
         simpa only [EReal.real_coe_toENNReal] using
           EReal.toENNReal_add_le (x := gasEnergyKernel s 0 p - a) (y := (M : EReal)))
     _ ≤ _ := by
       rw [lintegral_add_right _ measurable_const, lintegral_const, measure_univ, mul_one,
-        hρprod, lintegral_smul_measure, smul_eq_mul]
+        hρprod, lintegral_smul_measure, smul_eq_mul, ProbabilityMeasure.toMeasure_prod μ μ]
       gcongr
       exact Measure.restrict_le_self
 
@@ -429,10 +433,12 @@ theorem gasEnergy_cond_lt_top {s : ℝ} {V : E → EReal} {μ : ProbabilityMeasu
   exact EReal.add_lt_top (fun htop ↦ hI (EReal.coe_ennreal_eq_top_iff.mp htop))
     (EReal.coe_ne_top a)
 
-/-- Positive capacity supplies a probability measure of finite total energy. -/
-theorem IsGasAdmissible.exists_finite {s : ℝ} {V : E → EReal}
-    (hV : IsGasAdmissible s V) : ∃ μ : ProbabilityMeasure E, gasEnergy s V μ < ⊤ := by
-  obtain ⟨μ, K, hK, hKV, hμK, hμ⟩ := hV.exists_finite_interaction
+/-- Positive capacity of `{V < ⊤}` for a lower semicontinuous field supplies a probability
+measure of energy strictly below `⊤`. -/
+theorem HasPositiveGasCapacity.exists_finite {s : ℝ} {V : E → EReal}
+    (hcap : HasPositiveGasCapacity s {x | V x < ⊤}) (hV : LowerSemicontinuous V) :
+    ∃ μ : ProbabilityMeasure E, gasEnergy s V μ < ⊤ := by
+  obtain ⟨μ, K, hK, hKV, hμK, hμ⟩ := hcap.exists_finite_interaction
   have hμK1 : (μ : Measure E) K = 1 := (prob_compl_eq_zero_iff hK.isClosed.measurableSet).mp hμK
   obtain ⟨n, hn⟩ := exists_measure_pos_of_not_measure_iUnion_null
     (μ := (μ : Measure E)) (s := fun n : ℕ ↦ K ∩ {x | V x ≤ (n : EReal)}) (by
@@ -441,42 +447,56 @@ theorem IsGasAdmissible.exists_finite {s : ℝ} {V : E → EReal}
   let A := K ∩ {x | V x ≤ (n : EReal)}
   have hμA : (μ : Measure E) A ≠ 0 := by simpa only [A] using hn.ne'
   have hAm : MeasurableSet A := hK.isClosed.measurableSet.inter
-    (hV.lowerSemicontinuous.isClosed_preimage _).measurableSet
+    (hV.isClosed_preimage _).measurableSet
   exact ⟨_, gasEnergy_cond_lt_top hμ hAm hμA (M := n)
     (fun _ hx ↦ by simpa only [EReal.coe_natCast] using hx.2)⟩
 
-/-- The gas energy is lower semicontinuous for weak convergence of probability measures. -/
+/-- A lower semicontinuous field with a real pair-kernel lower bound has lower semicontinuous
+gas energy for weak convergence of probability measures. -/
 theorem lowerSemicontinuous_gasEnergy [SecondCountableTopology E] {s : ℝ} {V : E → EReal}
-    (hV : IsGasConfining s V) : LowerSemicontinuous (gasEnergy s V) := by
-  obtain ⟨a, ha⟩ := hV.exists_le_gasEnergyKernel
+    (hV : LowerSemicontinuous V)
+    (hK : ∃ a : ℝ, ∀ p, (a : EReal) ≤ gasEnergyKernel s V p) :
+    LowerSemicontinuous (gasEnergy s V) := by
+  obtain ⟨a, ha⟩ := hK
   rw [show gasEnergy s V = fun μ ↦
       ((∫⁻ p, (gasEnergyKernel s V p - a).toENNReal ∂(μ.prod μ).toMeasure : ℝ≥0∞) : EReal) + a
     from funext fun μ ↦ gasEnergy_eq_lintegral_sub_add μ (.of_forall ha)]
   exact lowerSemicontinuous_coe_lintegral_toENNReal_sub_add
-    (lowerSemicontinuous_gasEnergyKernel hV.lowerSemicontinuous)
+    (lowerSemicontinuous_gasEnergyKernel hV)
     (ProbabilityMeasure.continuous_prod.comp (continuous_id.prodMk continuous_id)) a
 
 omit [OpensMeasurableSpace E] in
-/-- The gas energy of a confining field is uniformly bounded below by a real constant. -/
-theorem IsGasConfining.exists_le_gasEnergy {s : ℝ} {V : E → EReal}
-    (hV : IsGasConfining s V) : ∃ a : ℝ, ∀ μ, (a : EReal) ≤ gasEnergy s V μ := by
-  obtain ⟨a, ha⟩ := hV.exists_le_gasEnergyKernel
+/-- A real pair-kernel lower bound gives a uniform real lower bound for the gas energy. -/
+theorem exists_le_gasEnergy {s : ℝ} {V : E → EReal}
+    (hK : ∃ a : ℝ, ∀ p, (a : EReal) ≤ gasEnergyKernel s V p) :
+    ∃ a : ℝ, ∀ μ, (a : EReal) ≤ gasEnergy s V μ := by
+  obtain ⟨a, ha⟩ := hK
   refine ⟨a, fun μ ↦ ?_⟩
   rw [gasEnergy_eq_lintegral_sub_add μ (.of_forall ha)]
   exact le_add_of_nonneg_left (EReal.coe_ennreal_nonneg _)
 
 omit [OpensMeasurableSpace E] in
-/-- The infimum of the gas energy of a confining field is not `⊥`. -/
-theorem IsGasConfining.bot_lt_iInf_gasEnergy {s : ℝ} {V : E → EReal}
-    (hV : IsGasConfining s V) : ⊥ < ⨅ μ, gasEnergy s V μ := by
-  obtain ⟨a, ha⟩ := hV.exists_le_gasEnergy
+/-- A real pair-kernel lower bound prevents the infimum of the gas energy from being `⊥`. -/
+theorem bot_lt_iInf_gasEnergy {s : ℝ} {V : E → EReal}
+    (hK : ∃ a : ℝ, ∀ p, (a : EReal) ≤ gasEnergyKernel s V p) :
+    ⊥ < ⨅ μ, gasEnergy s V μ := by
+  obtain ⟨a, ha⟩ := exists_le_gasEnergy hK
   exact (bot_lt_iff_ne_bot.mpr (EReal.coe_ne_bot a)).trans_le (le_iInf ha)
 
-/-- The infimum of the gas energy of an admissible field is finite. -/
-theorem IsGasAdmissible.iInf_gasEnergy_lt_top {s : ℝ} {V : E → EReal}
-    (hV : IsGasAdmissible s V) : (⨅ μ, gasEnergy s V μ) < ⊤ := by
-  obtain ⟨μ, hμ⟩ := hV.exists_finite
+/-- Positive capacity of `{V < ⊤}` for a lower semicontinuous field makes the energy infimum
+strictly less than `⊤`. -/
+theorem HasPositiveGasCapacity.iInf_gasEnergy_lt_top {s : ℝ} {V : E → EReal}
+    (hcap : HasPositiveGasCapacity s {x | V x < ⊤}) (hV : LowerSemicontinuous V) :
+    (⨅ μ, gasEnergy s V μ) < ⊤ := by
+  obtain ⟨μ, hμ⟩ := hcap.exists_finite hV
   exact (iInf_le (fun ν ↦ gasEnergy s V ν) μ).trans_lt hμ
+
+/-- The energy infimum of an admissible field is a real number. -/
+theorem IsGasAdmissible.exists_real_iInf_gasEnergy {s : ℝ} {V : E → EReal}
+    (hV : IsGasAdmissible s V) : ∃ e : ℝ, (⨅ μ, gasEnergy s V μ) = (e : EReal) := by
+  exact ⟨_, (EReal.coe_toReal
+    (hV.toHasPositiveGasCapacity.iInf_gasEnergy_lt_top hV.lowerSemicontinuous).ne
+    (bot_lt_iInf_gasEnergy hV.exists_le_gasEnergyKernel).ne').symm⟩
 
 omit [OpensMeasurableSpace E] in
 private theorem lintegral_gasEnergyKernel_sub_le_of_gasEnergy_le {s : ℝ} {V : E → EReal}
@@ -523,8 +543,12 @@ private theorem isTightMeasureSet_setOf_gasEnergy_le [ProperSpace E]
   refine ⟨(μ.prod μ).toMeasure, ⟨μ, hμ, rfl⟩, ?_⟩
   simp [ProbabilityMeasure.toMeasure_prod]
 
+end
+
+variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E]
+
 /-- Every real sublevel set of the gas energy is compact for weak convergence. -/
-theorem isCompact_sublevel_gasEnergy [BorelSpace E] [ProperSpace E] {s : ℝ} {V : E → EReal}
+theorem isCompact_sublevel_gasEnergy [ProperSpace E] {s : ℝ} {V : E → EReal}
     (hV : IsGasConfining s V) (c : ℝ) :
     IsCompact {μ : ProbabilityMeasure E | gasEnergy s V μ ≤ (c : EReal)} := by
   let S : Set (ProbabilityMeasure E) := {μ | gasEnergy s V μ ≤ (c : EReal)}
@@ -532,7 +556,8 @@ theorem isCompact_sublevel_gasEnergy [BorelSpace E] [ProperSpace E] {s : ℝ} {V
   have hcompact : IsCompact (closure S) := by
     apply isCompact_closure_of_isTightMeasureSet
     simpa only [S, mem_ofPred_eq] using isTightMeasureSet_setOf_gasEnergy_le hV c
-  exact hcompact.of_isClosed_subset ((lowerSemicontinuous_gasEnergy hV).isClosed_preimage _)
+  exact hcompact.of_isClosed_subset ((lowerSemicontinuous_gasEnergy hV.lowerSemicontinuous
+      hV.exists_le_gasEnergyKernel).isClosed_preimage _)
     subset_closure
 
 end TauCeti

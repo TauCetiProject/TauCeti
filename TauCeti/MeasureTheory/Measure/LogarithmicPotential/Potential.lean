@@ -155,19 +155,6 @@ section Descent
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
   [SecondCountableTopology X]
 
-/-- Lower semicontinuity of the shifted logarithmic-kernel integral composed with a continuous
-family of product probability measures. -/
-private theorem lowerSemicontinuous_coe_lintegral_neg_log_edist_sub_add
-    {β : Type*} [TopologicalSpace β] (a : ℝ) {Φ : β → ProbabilityMeasure (X × X)}
-    (hΦ : Continuous Φ) :
-    LowerSemicontinuous fun p : β ↦
-      ((∫⁻ q, (-ENNReal.log (edist q.1 q.2) - (a : EReal)).toENNReal
-        ∂(Φ p : Measure (X × X)) : ℝ≥0∞) : EReal) + (a : EReal) := by
-  have hlin := (TauCeti.lowerSemicontinuous_lintegral_probabilityMeasure
-    (TauCeti.continuous_neg_log_edist_sub_toENNReal (α := X) a).lowerSemicontinuous).comp hΦ
-  exact (continuous_coe_ennreal_ereal.comp_lowerSemicontinuous hlin
-    EReal.coe_ennreal_strictMono.monotone).ereal_add lowerSemicontinuous_const
-
 omit [OpensMeasurableSpace X] [SecondCountableTopology X] in
 /-- On a unit ball around `x₀`, the logarithmic potential of a probability measure carried by a
 bounded set `K` equals the single shifted lower integral at level `-diam (K ∪ ball x₀ 1)`. -/
@@ -200,8 +187,10 @@ theorem lowerSemicontinuousOn_logPotential {K : Set X} (hK : Bornology.IsBounded
     ProbabilityMeasure.continuous_prod.comp
       ((continuous_diracProba.comp continuous_snd).prodMk continuous_fst)
   refine LowerSemicontinuousWithinAt.congr_of_eventuallyEq
-    ((lowerSemicontinuous_coe_lintegral_neg_log_edist_sub_add a hΦ).lowerSemicontinuousOn
-      _ (μ₀, x₀) h₀) h₀ ?_
+    ((TauCeti.lowerSemicontinuous_coe_lintegral_toENNReal_sub_add
+      (K := fun q : X × X ↦ -ENNReal.log (edist q.1 q.2))
+      (ENNReal.continuous_log.comp continuous_edist).neg.lowerSemicontinuous hΦ
+      a).lowerSemicontinuousOn _ (μ₀, x₀) h₀) h₀ ?_
   have hball : ∀ᶠ p : ProbabilityMeasure X × X in 𝓝 (μ₀, x₀), p.2 ∈ Metric.ball x₀ 1 :=
     continuous_snd.continuousAt.preimage_mem_nhds
       (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self zero_lt_one))
@@ -270,8 +259,10 @@ theorem lowerSemicontinuousOn_logarithmicEnergy {K : Set X} (hK : Bornology.IsBo
     ProbabilityMeasure.continuous_prod.comp (continuous_id.prodMk continuous_id)
   intro μ hμ
   refine LowerSemicontinuousWithinAt.congr_of_eventuallyEq
-    ((lowerSemicontinuous_coe_lintegral_neg_log_edist_sub_add a hprod).lowerSemicontinuousOn
-      _ μ hμ) hμ ?_
+    ((TauCeti.lowerSemicontinuous_coe_lintegral_toENNReal_sub_add
+      (K := fun q : X × X ↦ -ENNReal.log (edist q.1 q.2))
+      (ENNReal.continuous_log.comp continuous_edist).neg.lowerSemicontinuous hprod
+      a).lowerSemicontinuousOn _ μ hμ) hμ ?_
   filter_upwards [self_mem_nhdsWithin] with ν hνK
   exact (ν.logarithmicEnergy_eq_lintegral_sub_add
     (ae_prod_neg_diam_le_neg_log_edist hK (ae_iff.mpr hνK))).symm

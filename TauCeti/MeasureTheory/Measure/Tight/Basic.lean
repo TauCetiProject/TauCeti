@@ -89,12 +89,10 @@ theorem isTightMeasureSet_of_tendsto_of_lintegral_le {α : Type*} [MeasurableSpa
   obtain ⟨K, hK, hK'⟩ := mem_cocompact.mp
     (hconf.eventually (Ioi_mem_nhds (lt_top_iff_ne_top.mpr hTtop)))
   refine ⟨K, hK, fun μ hμ ↦ ?_⟩
-  have htail : T * μ Kᶜ ≤ B :=
-    (mul_le_mul_right (measure_mono fun x hx ↦ show T ≤ f x from (hK' hx).le) _).trans
-      ((mul_meas_ge_le_lintegral hf T).trans (h μ hμ))
   calc
-    μ Kᶜ ≤ B / T := (ENNReal.le_div_iff_mul_le (.inl hT0) (.inl hTtop)).mpr
-      (by simpa only [mul_comm T] using htail)
+    μ Kᶜ ≤ μ {x | T ≤ f x} := measure_mono fun x hx ↦ show T ≤ f x from (hK' hx).le
+    _ ≤ (∫⁻ x, f x ∂μ) / T := meas_ge_le_lintegral_div hf.aemeasurable hT0 hTtop
+    _ ≤ B / T := ENNReal.div_le_div_right (h μ hμ) T
     _ ≤ ε := (ENNReal.div_le_iff hT0 hTtop).mpr (by
       dsimp only [T]
       rw [ENNReal.mul_div_cancel hε.ne' ht]
