@@ -34,10 +34,10 @@ The functionals are linear forms without a continuity condition, as is right for
 representations over a nonarchimedean local field. For real and complex groups the forms have to be
 continuous for the topology of a suitable completion, and that theory is not treated here.
 
-Over a commutative ring, replacing `ψ` by `x ↦ ψ (c x)` for a unit `c` does not change the space of
-functionals up to the isomorphism `ℓ ↦ ℓ ∘ ρ(t)` with `t = diag(cⁿ, …, c, 1)`. So over a
-nonarchimedean local field the dimension of the space of Whittaker functionals does not depend on
-the nontrivial continuous character `ψ`.
+Replacing `ψ` by `x ↦ ψ (c x)` for a central unit `c` does not change the space of functionals up
+to the isomorphism `ℓ ↦ ℓ ∘ ρ(t)` with `t = diag(cⁿ, …, c, 1)`. So over a nonarchimedean local field
+the dimension of the space of Whittaker functionals does not depend on the nontrivial continuous
+character `ψ`.
 
 ## Main definitions
 
@@ -52,7 +52,7 @@ the nontrivial continuous character `ψ`.
 * `Representation.whittakerFunctionalsComap f`: the pullback of functionals along an intertwining
   map `f`.
 * `Representation.whittakerFunctionalsMulShiftEquiv`: the functionals for `ψ` and for
-  `x ↦ ψ (c x)`, with `c` a unit, correspond under translation by `diag(cⁿ, …, c, 1)`.
+  `x ↦ ψ (c x)`, with `c` a central unit, correspond under translation by `diag(cⁿ, …, c, 1)`.
 
 ## Main results
 
@@ -61,7 +61,7 @@ the nontrivial continuous character `ψ`.
 * `Representation.whittakerMap_injective`: for `ρ` irreducible and `ℓ ≠ 0`, the vector `v` is
   determined by `W_v`.
 * `Representation.whittakerModel_eq_of_rank_le_one`: if the Whittaker functionals form a space of
-  dimension at most one, the Whittaker model does not depend on the functional.
+  dimension at most one, all nonzero functionals have the same Whittaker model.
 * `Representation.whittakerFunctionals_apply_eq_zero`: a Whittaker functional vanishes on the
   vectors fixed by a unitriangular matrix `u` with `ψ_N(u) ≠ 1`.
 * `Representation.whittakerFunctionals_eq_bot_of_forall_apply_eq_self`: for `n ≥ 1` and `ψ ≠ 1`,
@@ -408,17 +408,17 @@ theorem not_isWhittakerGeneric_of_forall_apply_eq_self [NoZeroDivisors k] [NeZer
 
 end Generic
 
-/-! ### Independence of the additive character and determinant twists -/
+/-! ### Independence of the additive character -/
 
-section CommRing
+section MulShift
 
-variable {R : Type*} [CommRing R] {ρ : Representation k (GL (Fin (n + 1)) R) V} {ψ : AddChar R kˣ}
+variable {ρ : Representation k (GL (Fin (n + 1)) R) V} {ψ : AddChar R kˣ}
 
 variable (ρ ψ) in
 /-- **The Whittaker functionals for `ψ` and for `x ↦ ψ (c x)` correspond under a diagonal
-translation**, for a unit `c`: the isomorphism `ℓ ↦ ℓ ∘ ρ(t)` between the two spaces, where `t` is
-the diagonal matrix with entries `cⁿ, …, c, 1`. -/
-noncomputable def whittakerFunctionalsMulShiftEquiv (c : Rˣ) :
+translation**, for a central unit `c`: the isomorphism `ℓ ↦ ℓ ∘ ρ(t)` between the two spaces, where
+`t` is the diagonal matrix with entries `cⁿ, …, c, 1`. -/
+noncomputable def whittakerFunctionalsMulShiftEquiv (c : Rˣ) (hc : ∀ x : R, Commute (c : R) x) :
     ρ.whittakerFunctionals ψ ≃ₗ[k] ρ.whittakerFunctionals (ψ.mulShift (c : R)) :=
   let t (i : Fin (n + 1)) : Rˣ := c ^ (n - i : ℕ)
   have hN : (MulAut.conj (GeneralLinearGroup.diagonal t)).toMonoidHom.comp
@@ -431,7 +431,7 @@ noncomputable def whittakerFunctionalsMulShiftEquiv (c : Rˣ) :
     (GeneralLinearGroup.diagonal t)).trans (.ofEq (by rw [hN, ← MonoidHom.comp_assoc]))
   let e₂ : Equiv (ofLinearCharacter (adjacentChar (ψ.mulShift (c : R)) 1))
       ((ofLinearCharacter (adjacentChar ψ 1)).comp (diagGLConj t).toMonoidHom) :=
-    .ofEq (by rw [ofLinearCharacter_comp, adjacentChar_comp_diagGLConj_pow])
+    .ofEq (by rw [ofLinearCharacter_comp, adjacentChar_comp_diagGLConj_pow _ _ hc])
   (whittakerFunctionalsIntertwiningMapEquiv ρ ψ).trans <|
     (IntertwiningMap.resLinearEquivOfSurjective (diagGLConj t).toMonoidHom
       (by simpa using (diagGLConj t).surjective)).trans <|
@@ -441,8 +441,9 @@ noncomputable def whittakerFunctionalsMulShiftEquiv (c : Rˣ) :
 /-- The isomorphism between the functionals for `ψ` and for `x ↦ ψ (c x)` is `ℓ ↦ ℓ ∘ ρ(t)` with
 `t = diag(cⁿ, …, c, 1)`. -/
 @[simp]
-theorem coe_whittakerFunctionalsMulShiftEquiv_apply (c : Rˣ) (ℓ : ρ.whittakerFunctionals ψ)
-    (v : V) : (whittakerFunctionalsMulShiftEquiv ρ ψ c ℓ : Dual k V) v =
+theorem coe_whittakerFunctionalsMulShiftEquiv_apply (c : Rˣ) (hc : ∀ x : R, Commute (c : R) x)
+    (ℓ : ρ.whittakerFunctionals ψ) (v : V) :
+    (whittakerFunctionalsMulShiftEquiv ρ ψ c hc ℓ : Dual k V) v =
       (ℓ : Dual k V) (ρ (GeneralLinearGroup.diagonal fun i : Fin (n + 1) ↦ c ^ (n - i : ℕ)) v) := by
   -- Rewriting `toMonoidHom` to a coercion would change the types of the equivalences.
   simp [-MulEquiv.toMonoidHom_eq_coe, whittakerFunctionalsMulShiftEquiv]
@@ -451,32 +452,41 @@ theorem coe_whittakerFunctionalsMulShiftEquiv_apply (c : Rˣ) (ℓ : ρ.whittake
 `ℓ ↦ ℓ ∘ ρ(t⁻¹)` with `t = diag(cⁿ, …, c, 1)`. -/
 @[simp]
 theorem coe_whittakerFunctionalsMulShiftEquiv_symm_apply (c : Rˣ)
-    (ℓ : ρ.whittakerFunctionals (ψ.mulShift (c : R))) (v : V) :
-    ((whittakerFunctionalsMulShiftEquiv ρ ψ c).symm ℓ : Dual k V) v =
+    (hc : ∀ x : R, Commute (c : R) x) (ℓ : ρ.whittakerFunctionals (ψ.mulShift (c : R))) (v : V) :
+    ((whittakerFunctionalsMulShiftEquiv ρ ψ c hc).symm ℓ : Dual k V) v =
       (ℓ : Dual k V)
         (ρ (GeneralLinearGroup.diagonal fun i : Fin (n + 1) ↦ c ^ (n - i : ℕ))⁻¹ v) := by
-  obtain ⟨ℓ, rfl⟩ := (whittakerFunctionalsMulShiftEquiv ρ ψ c).surjective ℓ
+  obtain ⟨ℓ, rfl⟩ := (whittakerFunctionalsMulShiftEquiv ρ ψ c hc).surjective ℓ
   rw [LinearEquiv.symm_apply_apply, coe_whittakerFunctionalsMulShiftEquiv_apply, self_inv_apply]
 
 variable (ρ ψ) in
-/-- The space of Whittaker functionals for `x ↦ ψ (c x)`, with `c` a unit, has the same rank as
-the one for `ψ`. -/
-theorem rank_whittakerFunctionals_mulShift (c : Rˣ) :
+/-- The space of Whittaker functionals for `x ↦ ψ (c x)`, with `c` a central unit, has the same
+rank as the one for `ψ`. -/
+theorem rank_whittakerFunctionals_mulShift (c : Rˣ) (hc : ∀ x : R, Commute (c : R) x) :
     Module.rank k (ρ.whittakerFunctionals (ψ.mulShift (c : R))) =
       Module.rank k (ρ.whittakerFunctionals ψ) :=
-  (whittakerFunctionalsMulShiftEquiv ρ ψ c).rank_eq.symm
+  (whittakerFunctionalsMulShiftEquiv ρ ψ c hc).rank_eq.symm
 
-/-- Genericity for `ψ` and for `x ↦ ψ (c x)`, with `c` a unit, are equivalent. -/
+/-- Genericity for `ψ` and for `x ↦ ψ (c x)`, with `c` a central unit, are equivalent. -/
 @[simp]
-theorem isWhittakerGeneric_mulShift_iff (c : Rˣ) :
+theorem isWhittakerGeneric_mulShift_iff (c : Rˣ) (hc : ∀ x : R, Commute (c : R) x) :
     ρ.IsWhittakerGeneric (ψ.mulShift (c : R)) ↔ ρ.IsWhittakerGeneric ψ := by
   simp only [isWhittakerGeneric_iff_ne_bot, ← Submodule.nontrivial_iff_ne_bot]
-  exact (whittakerFunctionalsMulShiftEquiv ρ ψ c).symm.toEquiv.nontrivial_congr
+  exact (whittakerFunctionalsMulShiftEquiv ρ ψ c hc).symm.toEquiv.nontrivial_congr
 
 /-- Genericity for `ψ` and for `ψ⁻¹` are equivalent. -/
 @[simp]
 theorem isWhittakerGeneric_inv_iff : ρ.IsWhittakerGeneric ψ⁻¹ ↔ ρ.IsWhittakerGeneric ψ := by
-  simpa [AddChar.inv_mulShift] using isWhittakerGeneric_mulShift_iff (ρ := ρ) (ψ := ψ) (-1)
+  simpa [AddChar.inv_mulShift] using
+    isWhittakerGeneric_mulShift_iff (ρ := ρ) (ψ := ψ) (-1) fun x ↦ by simp
+
+end MulShift
+
+/-! ### Twists by characters of the determinant -/
+
+section CommRing
+
+variable {R : Type*} [CommRing R] {ρ : Representation k (GL (Fin (n + 1)) R) V} {ψ : AddChar R kˣ}
 
 variable (ρ ψ) in
 /-- Twisting a representation by a character of the determinant does not change its Whittaker
@@ -505,8 +515,34 @@ end CommRing
 
 section Smooth
 
-variable [TopologicalSpace R] [IsTopologicalRing R]
-  {ρ : Representation k (GL (Fin (n + 1)) R) V} [IsSmooth ρ] {ψ : AddChar R kˣ}
+variable [TopologicalSpace R] {ρ : Representation k (GL (Fin (n + 1)) R) V} [IsSmooth ρ]
+  {ψ : AddChar R kˣ}
+
+variable (ρ ψ) in
+/-- **The support of a Whittaker function on the torus.** For a vector `v` of a smooth
+representation there is a neighbourhood `U` of `0` such that, for every Whittaker functional, the
+Whittaker function of `v` can be nonzero at `diag(t₀, …, tₙ)` only if `ψ` is trivial on
+`tᵢ U tᵢ₊₁⁻¹` for every `i`. -/
+theorem exists_mem_nhds_zero_of_whittakerMap_diagonal_ne_zero [ContinuousNeg R]
+    [NoZeroDivisors k] (v : V) :
+    ∃ U ∈ 𝓝 (0 : R), ∀ (ℓ : ρ.whittakerFunctionals ψ) (t : Fin (n + 1) → Rˣ),
+      (whittakerMap ℓ v).val (GeneralLinearGroup.diagonal t) ≠ 0 →
+        ∀ (i : Fin n), ∀ x ∈ U, ψ (t i.castSucc * x * ↑(t i.succ)⁻¹) = 1 := by
+  have hU (i : Fin n) : ∀ᶠ x in 𝓝 (0 : R), ρ (transvectionUnit i.castSucc_lt_succ.ne x) v = v :=
+    ((IsSmooth.isOpen_stabilizer v).preimage
+      (continuous_transvectionUnit i.castSucc_lt_succ.ne)).mem_nhds (by simp)
+  refine ⟨_, Filter.eventually_all.2 hU, fun ℓ t ht i x hx ↦ ?_⟩
+  by_contra hne
+  have hconj := diagGL_mul_transvectionUnit_mul_inv i.castSucc_lt_succ.ne t x
+  rw [← coe_transvection i.castSucc_lt_succ (t i.castSucc * x * ↑(t i.succ)⁻¹)] at hconj
+  have hψ := adjacentChar_transvection ψ 1 i (t i.castSucc * x * ↑(t i.succ)⁻¹)
+  simp only [adjacentChar_apply, Pi.one_apply, one_mul] at hψ
+  refine ht (whittakerMap_apply_eq_zero ℓ (hx i) ?_ ?_)
+  · rw [hconj]
+    exact Subtype.property _
+  · rwa [hconj, hψ]
+
+variable [IsTopologicalRing R]
 
 /-- The Whittaker functions of a smooth representation are locally constant. -/
 theorem isLocallyConstant_whittakerMap (ℓ : ρ.whittakerFunctionals ψ) (v : V) :
@@ -523,30 +559,6 @@ theorem whittakerModel_le_smoothVectors (ℓ : ρ.whittakerFunctionals ψ) :
   rw [whittakerModel_eq_range]
   rintro _ ⟨v, rfl⟩
   exact (whittakerMap ℓ).apply_mem_smoothVectors (IsSmooth.mem_smoothVectors v)
-
-variable (ρ ψ) in
-/-- **The support of a Whittaker function on the torus.** For a vector `v` of a smooth
-representation there is a neighbourhood `U` of `0` such that, for every Whittaker functional, the
-Whittaker function of `v` can be nonzero at `diag(t₀, …, tₙ)` only if `ψ` is trivial on
-`tᵢ U tᵢ₊₁⁻¹` for every `i`. -/
-theorem exists_mem_nhds_zero_of_whittakerMap_diagonal_ne_zero [NoZeroDivisors k] (v : V) :
-    ∃ U ∈ 𝓝 (0 : R), ∀ (ℓ : ρ.whittakerFunctionals ψ) (t : Fin (n + 1) → Rˣ),
-      (whittakerMap ℓ v).val (GeneralLinearGroup.diagonal t) ≠ 0 →
-        ∀ (i : Fin n), ∀ x ∈ U, ψ (t i.castSucc * x * ↑(t i.succ)⁻¹) = 1 := by
-  have hU (i : Fin n) : ∀ᶠ x in 𝓝 (0 : R), ρ (transvectionUnit i.castSucc_lt_succ.ne x) v = v := by
-    have h := (ρ.isLocallyConstant_orbit v).comp_continuous
-      (continuous_transvectionUnit (R := R) i.castSucc_lt_succ.ne)
-    simpa using h.eventually_eq 0
-  refine ⟨_, Filter.eventually_all.2 hU, fun ℓ t ht i x hx ↦ ?_⟩
-  by_contra hne
-  have hconj := diagGL_mul_transvectionUnit_mul_inv i.castSucc_lt_succ.ne t x
-  rw [← coe_transvection i.castSucc_lt_succ (t i.castSucc * x * ↑(t i.succ)⁻¹)] at hconj
-  have hψ := adjacentChar_transvection ψ 1 i (t i.castSucc * x * ↑(t i.succ)⁻¹)
-  simp only [adjacentChar_apply, Pi.one_apply, one_mul] at hψ
-  refine ht (whittakerMap_apply_eq_zero ℓ (hx i) ?_ ?_)
-  · rw [hconj]
-    exact Subtype.property _
-  · rwa [hconj, hψ]
 
 end Smooth
 

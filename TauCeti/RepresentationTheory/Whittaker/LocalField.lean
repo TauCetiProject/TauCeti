@@ -73,7 +73,8 @@ theorem exists_whittakerFunctionals_equiv_of_continuous (hψ : Continuous ψ) (h
     simp [AddChar.mulShift_apply]
   refine ⟨c, rfl, ?_⟩
   rw [h]
-  exact ⟨whittakerFunctionalsMulShiftEquiv ρ _ c, coe_whittakerFunctionalsMulShiftEquiv_apply c⟩
+  exact ⟨whittakerFunctionalsMulShiftEquiv ρ _ c fun _ ↦ .all _ _,
+    coe_whittakerFunctionalsMulShiftEquiv_apply c _⟩
 
 /-- The dimension of the space of Whittaker functionals is the same for all nontrivial continuous
 additive characters of a nonarchimedean local field. -/
