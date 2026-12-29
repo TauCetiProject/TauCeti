@@ -414,13 +414,11 @@ open Finset
 variable {ι : Type*} [LinearOrder ι] [LocallyFiniteOrder ι] {ℱ : Filtration ι m}
   {k : ι} {d : ι → Ω → E}
 
+/- Proof adapted from the earlier proof of `TauCeti.MartingaleOnCover.sum_Ioc_clm_apply_sub`:
+https://github.com/TauCetiProject/TauCeti/blob/4deea3d41f597524d7b6cdd6b61674423567a762/TauCeti/Probability/Martingale/OnCover/OperatorField.lean#L80 -/
 /-- The interval sums are a martingale on a cover exactly when each summand after the
 starting time is strongly measurable when revealed, σ-integrable at every level and has
-relative conditional mean zero at the immediately preceding level.
-
-The construction generalizes the interval-sum argument in
-`TauCeti.MartingaleOnCover.sum_Ioc_clm_apply_sub` (adapted proof from
-[Tau Ceti at 4deea3d](https://github.com/TauCetiProject/TauCeti/blob/4deea3d41f597524d7b6cdd6b61674423567a762/TauCeti/Probability/Martingale/OnCover/OperatorField.lean#L80)). -/
+relative conditional mean zero at the immediately preceding level. -/
 theorem martingaleOnCover_sum_Ioc_iff :
     MartingaleOnCover (fun n ω ↦ ∑ j ∈ Ioc k n, d j ω) ℱ μ ↔
       ∀ j, k < j → StronglyMeasurable[ℱ j] (d j) ∧ (∀ t, SigmaIntegrable (ℱ t) (d j) μ) ∧
@@ -460,7 +458,7 @@ theorem martingaleOnCover_sum_Ioc_iff :
 
 /-- An initial value can be added to the interval sums exactly when it is strongly
 measurable and σ-integrable at every level and the summands satisfy the difference
-criterion. On an interval starting at `k` it suffices to check the initial value at `k`. -/
+criterion. -/
 theorem martingaleOnCover_add_sum_Ioc_iff {u : Ω → E} :
     MartingaleOnCover (fun n ω ↦ u ω + ∑ j ∈ Ioc k n, d j ω) ℱ μ ↔
       (∀ i, StronglyMeasurable[ℱ i] u) ∧ (∀ i, SigmaIntegrable (ℱ i) u μ) ∧
