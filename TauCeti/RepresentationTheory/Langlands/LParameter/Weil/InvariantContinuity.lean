@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.BaseChange
-public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Coordinate
+public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.FGContinuous
 public import TauCeti.RepresentationTheory.Langlands.LParameter.Weil.Basic
 
 /-!
@@ -35,7 +34,8 @@ change of `G` to `L`, with the action of `Q` of `TauCeti.CommHopfAlgCat.baseChan
 
 Only the inertia group needs an argument, by `TauCeti.CrossedCocycle.isCondensedFamily_iff_inertia`.
 So it is sufficient that the invariants of the tuples `(δ, σ)` are FG-continuous for `σ` in the
-inertia group.
+inertia group. The statement for any group and any family of its elements is
+`TauCeti.InvariantWordAlgebra.fgContinuous_apply_of_fgContinuous_evalCocycle`.
 
 ## Main results
 
@@ -101,15 +101,8 @@ theorem CrossedCocycle.isCondensedFamily_of_fgContinuous_evalCocycle
         evalCocycle (R := .of L L) (baseChangeCocycleEquiv L L ρ η c)
           (ι _ _ natural[baseChangeAction L ρ] η
             (Fin.snoc δ (inertiaToWeil K σ)) F)) :
-    IsCondensedFamily c := by
-  refine (CrossedCocycle.isCondensedFamily_iff_inertia c).2 fun h ↦ ?_
-  obtain ⟨F, hF⟩ := exists_invariants_forall_evalCocycle_eq
-    (φ := fun S ↦ pointsAction (baseChangeAction L ρ) S) (hφ := natural[baseChangeAction L ρ])
-    (q := η) hH (baseChangeCocycleEquiv L L ρ η c) hδ hstab (1 ⊗ₜ h)
-  refine (congrArg (FGContinuous R) (funext fun σ ↦ ?_)).mp (hinv F)
-  -- The value at `1 ⊗ h` of the base change of a point is the value of the point at `h`.
-  exact (hF _).trans <| (congrArg (fun y : WithConv (baseChange (K := L) H →ₐ[L] L) ↦
-    y.ofConv (1 ⊗ₜ h)) (baseChangeCocycleEquiv_apply ρ η c _)).trans <|
-      (AlgHom.baseChangePointsMulEquiv_apply_tmul _ 1 h).trans (one_smul L _)
+    IsCondensedFamily c :=
+  (CrossedCocycle.isCondensedFamily_iff_inertia c).2
+    (fgContinuous_apply_of_fgContinuous_evalCocycle hH c hδ hstab hinv)
 
 end TauCeti
