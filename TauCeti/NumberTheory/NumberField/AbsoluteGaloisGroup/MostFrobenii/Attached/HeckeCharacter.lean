@@ -15,15 +15,17 @@ import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Density
 
 An algebraic Hecke character `χ` gives a `p`-adic Galois character. When a system of
 polynomials agrees with `X - χ_w(ϖ)` at most Frobenius data, the character line is attached
-to the system after embedding the coefficients. Any representation attached to that system
-has the same determinant as the Galois character at the corresponding Galois element.
+to the system after embedding the coefficients. An attached representation on a
+finite-dimensional module with its module topology has the same determinant as the Galois
+character at the corresponding Galois element.
 
 ## Main results
 
 * `TauCeti.GlobalNumberFields.HeckeCharacter.isAttached_ofCharacter_galoisCharacter`:
   the character line is attached to the linear Hecke system.
-* `TauCeti.ContinuousRep.IsAttached.det_eq_galoisCharacter`: the determinant of any attached
-  representation agrees with the avatar, including for attachment through an open map.
+* `TauCeti.ContinuousRep.IsAttached.det_eq_galoisCharacter`: the determinant of an attached
+  finite-dimensional representation with the module topology agrees with the avatar, including
+  for attachment through an open map.
 
 ## References
 
@@ -79,8 +81,9 @@ variable {H M : Type*} [Group H] [TopologicalSpace H] [AddCommGroup M]
   [IsModuleTopology (PadicAlgCl p) M]
 
 /-- Suppose a system of Hecke polynomials is `X - χ_w(ϖ)` at most Frobenius data, for some
-uniformizer `ϖ` at each such place. For any continuous representation `ρ` attached to the image
-of this system through `j`, its determinant at `x` is the avatar of `χ` evaluated at `j x`. -/
+uniformizer `ϖ` at each such place. If `ρ` is a continuous representation on a finite-dimensional
+module with its module topology and is attached to the image of this system through `j`, its
+determinant at `x` is the avatar of `χ` evaluated at `j x`. -/
 theorem det_eq_galoisCharacter {ρ : ContinuousRep H (PadicAlgCl p) M}
     {ι : ℂ →+* PadicAlgCl p} {j : H → Field.absoluteGaloisGroup F}
     (hρ : ρ.IsAttached (fun w ↦ (P w).map ι) j) (hn : χ.infinityType = n.toContinuous)
