@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
@@ -47,6 +48,8 @@ For displacement, compare the curve with `Φ` on `[u, b]` for `a < u < b`, then 
 
 * `TauCeti.antitoneOn_of_hasDerivWithinAt_neg_sq`: a continuous function with right
   derivative `-g²` in the interior is antitone.
+* `TauCeti.integrableOn_of_hasDerivWithinAt_neg_sq`: if `g` is nonnegative in the interior,
+  the energy identity gives integrability of `g` up to both endpoints.
 * `TauCeti.sq_eq_zero_of_hasDerivWithinAt_neg_sq`: a zero of an antitone function with nonnegative
   terminal value is a zero of its right derivative whenever that derivative exists before the end.
 * `TauCeti.integral_le_rpow_sub_rpow_of_lojasiewicz`: the scalar finite-length bound.
@@ -85,6 +88,23 @@ theorem antitoneOn_of_hasDerivWithinAt_neg_sq (hec : ContinuousOn e (Icc a b))
     integrableOn_zero (fun _ _ ↦ neg_nonpos.mpr (sq_nonneg _))
   simpa only [intervalIntegral.integral_zero, sub_nonpos] using h
 
+/-- If the continuous energy `e` has right derivative `-g²` on `(a, b)` with `g ≥ 0` there,
+then `g` is integrable on `(a, b]`. The negative energy has nonnegative right derivative, so
+`g²` is integrable. No endpoint values of `g` are prescribed. -/
+theorem integrableOn_of_hasDerivWithinAt_neg_sq (hec : ContinuousOn e (Icc a b))
+    (he : ∀ t ∈ Ioo a b, HasDerivWithinAt e (-g t ^ 2) (Ici t) t)
+    (hg : ∀ t ∈ Ioo a b, 0 ≤ g t) : IntegrableOn g (Ioc a b) := by
+  have hsq : IntegrableOn (fun t ↦ g t ^ 2) (Ioc a b) := by
+    refine intervalIntegral.integrableOn_deriv_right_of_nonneg hec.neg ?_ (fun _ _ ↦ sq_nonneg _)
+    intro t ht
+    simpa only [neg_neg] using (he t ht).Ioi_of_Ici.neg
+  rw [integrableOn_Ioc_iff_integrableOn_Ioo] at hsq ⊢
+  have hm : AEStronglyMeasurable g (volume.restrict (Ioo a b)) :=
+    hsq.aestronglyMeasurable.aemeasurable.sqrt.aestronglyMeasurable.congr
+      ((ae_restrict_mem measurableSet_Ioo).mono fun t ht ↦ Real.sqrt_sq (hg t ht))
+  rw [IntegrableOn]
+  exact ((memLp_two_iff_integrable_sq hm).mpr hsq.integrable).integrable (by norm_num)
+
 /-- If an antitone function with nonnegative terminal value vanishes at `t ∈ [a, b)`, it
 stays zero to the right. In particular, a right derivative of the form `-v²` there vanishes. -/
 theorem sq_eq_zero_of_hasDerivWithinAt_neg_sq (hanti : AntitoneOn e (Icc a b))
@@ -113,10 +133,10 @@ variable (hab : a ≤ b) (hc : 0 < c) (hθ : θ < 1) (hec : ContinuousOn e (Icc 
   (hb : a < b → 0 ≤ e b) (hL : ∀ t ∈ Ioo a b, 0 < e t → c * e t ^ θ ≤ g t)
 include hc hθ hec he hb hL
 
-/-- The right derivative of the Łojasiewicz potential exists and dominates `g` in the interior. -/
+/-- In the interior `g` lies between zero and the right derivative of the Łojasiewicz potential. -/
 private theorem hasDerivWithinAt_lojasiewiczPotential {t : ℝ} (ht : t ∈ Ioo a b) :
     HasDerivWithinAt (fun u ↦ -e u ^ (1 - θ) / (c * (1 - θ))) (e t ^ (-θ) * g t ^ 2 / c)
-      (Ici t) t ∧ g t ≤ e t ^ (-θ) * g t ^ 2 / c := by
+      (Ici t) t ∧ 0 ≤ g t ∧ g t ≤ e t ^ (-θ) * g t ^ 2 / c := by
   have hp := (sub_pos.mpr hθ).ne'
   have hanti := antitoneOn_of_hasDerivWithinAt_neg_sq hec he
   have hab := ht.1.trans ht.2
@@ -129,13 +149,15 @@ private theorem hasDerivWithinAt_lojasiewiczPotential {t : ℝ} (ht : t ∈ Ioo 
       field_simp
     · have hpow := Real.rpow_pos_of_pos hpos θ
       have hg := (mul_pos hc hpow).trans_le (hL t ht hpos)
+      refine ⟨hg.le, ?_⟩
       rw [Real.rpow_neg hpos.le, le_div_iff₀ hc, inv_mul_eq_div, le_div_iff₀ hpow]
       nlinarith [mul_le_mul_of_nonneg_left (hL t ht hpos) hg.le]
   · obtain ⟨hg, heq⟩ := sq_eq_zero_of_hasDerivWithinAt_neg_sq hanti (hb hab)
       (Ioo_subset_Ico_self ht) (he t ht) hzero.symm
     rw [hg, mul_zero, zero_div]
+    have hg₀ := (pow_eq_zero_iff two_ne_zero).mp hg
     refine ⟨(hasDerivWithinAt_const t (Ici t) (0 : ℝ)).congr_of_eventuallyEq ?_ ?_,
-      (pow_eq_zero_iff two_ne_zero |>.mp hg).le⟩
+      hg₀.ge, hg₀.le⟩
     · filter_upwards [heq] with u hu
       simp [hu, Real.zero_rpow hp]
     · simp [← hzero, Real.zero_rpow hp]
@@ -148,27 +170,21 @@ right derivative `-g²` on `(a, b)`. Assume `0 ≤ e b` if `a < b`, and `c e ^ �
 `∫_a^b g ≤ (e(a) ^ (1 - θ) - e(b) ^ (1 - θ)) / (c (1 - θ))`.
 
 For a negative gradient trajectory, `e` is the excess of `f` over a reference value and `g` the norm
-of the gradient. No integrability of `g` is assumed. When `g` is not integrable its integral is
-`0`, and the right side is nonnegative. -/
+of the gradient. Integrability of `g` follows from the energy identity and nonnegativity in the
+interior. -/
 theorem integral_le_rpow_sub_rpow_of_lojasiewicz :
     ∫ t in a..b, g t ≤ (e a ^ (1 - θ) - e b ^ (1 - θ)) / (c * (1 - θ)) := by
-  by_cases hint : IntegrableOn g (Icc a b)
-  · have hd := fun {t} (ht : t ∈ Ioo a b) ↦
-      hasDerivWithinAt_lojasiewiczPotential hc hθ hec he hb hL ht
-    calc ∫ t in a..b, g t
-        ≤ -e b ^ (1 - θ) / (c * (1 - θ)) - -e a ^ (1 - θ) / (c * (1 - θ)) :=
-          intervalIntegral.integral_le_sub_of_hasDeriv_right_of_le hab
-            (continuousOn_lojasiewiczPotential hθ hec)
-            (fun _ ht ↦ (hd ht).1.Ioi_of_Ici) hint fun _ ht ↦ (hd ht).2
-      _ = (e a ^ (1 - θ) - e b ^ (1 - θ)) / (c * (1 - θ)) := by ring
-  · rw [intervalIntegral.integral_undef fun h ↦ hint
-      ((intervalIntegrable_iff_integrableOn_Icc_of_le hab).mp h)]
-    rcases hab.eq_or_lt with rfl | hab
-    · simp
-    exact div_nonneg (sub_nonneg.mpr (Real.rpow_le_rpow (hb hab)
-      (antitoneOn_of_hasDerivWithinAt_neg_sq hec he (left_mem_Icc.mpr hab.le)
-        (right_mem_Icc.mpr hab.le) hab.le) (sub_pos.mpr hθ).le))
-      (mul_pos hc (sub_pos.mpr hθ)).le
+  have hd := fun {t} (ht : t ∈ Ioo a b) ↦
+    hasDerivWithinAt_lojasiewiczPotential hc hθ hec he hb hL ht
+  have hint : IntegrableOn g (Icc a b) := by
+    rw [integrableOn_Icc_iff_integrableOn_Ioc]
+    exact integrableOn_of_hasDerivWithinAt_neg_sq hec he fun _ ht ↦ (hd ht).2.1
+  calc ∫ t in a..b, g t
+      ≤ -e b ^ (1 - θ) / (c * (1 - θ)) - -e a ^ (1 - θ) / (c * (1 - θ)) :=
+        intervalIntegral.integral_le_sub_of_hasDeriv_right_of_le hab
+          (continuousOn_lojasiewiczPotential hθ hec)
+          (fun _ ht ↦ (hd ht).1.Ioi_of_Ici) hint fun _ ht ↦ (hd ht).2.2
+    _ = (e a ^ (1 - θ) - e b ^ (1 - θ)) / (c * (1 - θ)) := by ring
 
 /-- **The scalar Łojasiewicz displacement bound.** Under the energy hypotheses of
 `integral_le_rpow_sub_rpow_of_lojasiewicz`, a continuous curve on `[a, b]` with right derivative
@@ -206,7 +222,7 @@ theorem norm_sub_le_rpow_sub_rpow_of_lojasiewicz {F : Type*} [NormedAddCommGroup
     ((hΦ.mono hsub).sub continuousOn_const) ?_ ?_ (right_mem_Icc.mpr hu.2.le)
   · exact fun t ht ↦ (hx t (hi ht)).sub_const (x u)
   · exact fun _ ht ↦ (hd ht).1.sub_const (Φ u)
-  · exact fun t ht ↦ (hx' t (hi ht)).trans (hd ht).2
+  · exact fun t ht ↦ (hx' t (hi ht)).trans (hd ht).2.2
 
 end Bounds
 

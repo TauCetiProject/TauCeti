@@ -7,9 +7,8 @@ module
 
 public import Mathlib.Geometry.Manifold.Riemannian.PathELength
 public import TauCeti.Geometry.Manifold.Morse.GradientFlow
--- The estimates use the scalar and normed-space Łojasiewicz bounds, Grönwall's inequality,
--- square integrability of the speed and the length formula only inside proofs.
-import Mathlib.MeasureTheory.Function.L2Space
+-- The estimates use the scalar and normed-space Łojasiewicz bounds, Grönwall's inequality
+-- and the length formula only inside proofs.
 import TauCeti.Analysis.Calculus.Lojasiewicz
 import TauCeti.Analysis.Calculus.Lojasiewicz.Comparison
 import TauCeti.Analysis.Calculus.Morse.Basic
@@ -351,22 +350,12 @@ theorem pathELength_neg_mgradient_le_of_lojasiewicz :
   set e : ℝ → ℝ := fun t ↦ f (γ t) - c
   set g : ℝ → ℝ := fun t ↦ ‖mgradient I f (γ t)‖
   have hec : ContinuousOn e (Icc a b) := hfc.sub continuousOn_const
-  have hd : ∀ t ∈ Ioo a b, HasDerivAt e (-g t ^ 2) t := by
+  have hd : ∀ t ∈ Ioo a b, HasDerivWithinAt e (-g t ^ 2) (Ici t) t := by
     intro t ht
     have he := hasDerivWithinAt_comp_curve (hf t ht) (hγ t ht)
     rw [Pi.neg_apply, mvfderiv_apply_neg_mgradient] at he
-    exact (he.hasDerivAt (isOpen_Ioo.mem_nhds ht)).sub_const c
-  -- The derivative of the negative excess is nonnegative and hence integrable.
-  have hsq : Integrable (fun t ↦ g t ^ 2) (volume.restrict (Ioc a b)) := by
-    apply IntegrableOn.integrable
-    refine intervalIntegral.integrableOn_deriv_of_nonneg
-      (g := -e) hec.neg ?_ (fun _ _ ↦ sq_nonneg _)
-    intro t ht
-    simpa only [neg_neg] using (hd t ht).neg
-  have hg : AEStronglyMeasurable g (volume.restrict (Ioc a b)) := by
-    simpa only [g, Real.sqrt_sq (norm_nonneg _)] using
-      hsq.aestronglyMeasurable.aemeasurable.sqrt.aestronglyMeasurable
-  have hint := ((memLp_two_iff_integrable_sq hg).mpr hsq).integrable (by norm_num)
+    exact ((he.hasDerivAt (isOpen_Ioo.mem_nhds ht)).sub_const c).hasDerivWithinAt
+  have hint := integrableOn_of_hasDerivWithinAt_neg_sq hec hd fun _ _ ↦ norm_nonneg _
   have hspeed : EqOn (fun t ↦ ‖curveVelocity I γ t‖ₑ) (fun t ↦ ENNReal.ofReal (g t)) (Ioo a b) := by
     intro t ht
     have hU := isOpen_Ioo.mem_nhds ht
@@ -375,12 +364,12 @@ theorem pathELength_neg_mgradient_le_of_lojasiewicz :
         (uniqueDiffWithinAt_of_mem_nhds hU), Pi.neg_apply, norm_neg]
   rw [pathELength_eq_setLIntegral_enorm_curveVelocity_Ioo,
     setLIntegral_congr_fun measurableSet_Ioo hspeed, restrict_Ioo_eq_restrict_Ioc,
-    ← ofReal_integral_eq_lintegral_ofReal hint (Eventually.of_forall fun _ ↦ norm_nonneg _),
+    ← ofReal_integral_eq_lintegral_ofReal hint.integrable
+      (Eventually.of_forall fun _ ↦ norm_nonneg _),
     ← intervalIntegral.integral_of_le hab.le]
   exact ENNReal.ofReal_le_ofReal
-    (integral_le_rpow_sub_rpow_of_lojasiewicz hab.le hc₀ hθ hec
-      (fun t ht ↦ (hd t ht).hasDerivWithinAt) (fun h ↦ sub_nonneg.mpr (hc h))
-      fun t ht hpos ↦ hloj t ht (sub_pos.mp hpos))
+    (integral_le_rpow_sub_rpow_of_lojasiewicz hab.le hc₀ hθ hec hd
+      (fun h ↦ sub_nonneg.mpr (hc h)) fun t ht hpos ↦ hloj t ht (sub_pos.mp hpos))
 
 /-- For a prescribed negative gradient solution on `(a, b)` with `a < b` and `f ∘ γ` continuous
 on `[a, b]`, suppose `c ≤ f (γ b)`

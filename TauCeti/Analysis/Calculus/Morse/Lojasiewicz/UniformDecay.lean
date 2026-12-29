@@ -129,8 +129,12 @@ theorem exists_tendsto_atTop_and_norm_sub_le_mul_exp (hlam : 0 < lam)
   have hsl : 0 < √lam := Real.sqrt_pos.2 hlam
   -- The inequality with exponent `1 / 2`, in the form of the Łojasiewicz length bound.
   obtain ⟨p, hp, hbound⟩ :=
-    exists_tendsto_atTop_of_lojasiewicz (θ := 1 / 2) hγ hf hsl (by norm_num) hb fun t ht _ ↦
-      TauCeti.sqrt_mul_rpow_le_of_mul_le_sq hlam.le (norm_nonneg _) (hL t (Ioi_subset_Ici_self ht))
+    exists_tendsto_atTop_of_lojasiewicz (θ := 1 / 2) (hγ.mono Ioi_subset_Ici_self)
+      (fun t ht ↦ (hf t ht).continuousAt.comp_continuousWithinAt (hγ.continuousWithinAt ht))
+      (fun t ht ↦ hf t (Ioi_subset_Ici_self ht)) hsl (by norm_num)
+      (fun t ht ↦ hb t (Ioi_subset_Ici_self ht))
+      (fun t ht _ ↦ TauCeti.sqrt_mul_rpow_le_of_mul_le_sq hlam.le (norm_nonneg _)
+        (hL t (Ioi_subset_Ici_self ht))) hγ.continuousOn
   refine ⟨p, hp, fun t ht ↦ (hbound t ht).trans ?_⟩
   have he : 0 ≤ f (γ T) - b := sub_nonneg.2 (hb T (mem_Ici.2 le_rfl))
   -- The square root of the energy decays at half the rate of the energy.
