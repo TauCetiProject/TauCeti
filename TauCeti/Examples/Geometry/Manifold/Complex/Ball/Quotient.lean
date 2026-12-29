@@ -52,17 +52,18 @@ theorem coe_modularHom_S_smul (x : ComplexUnitBall (EuclideanSpace ℂ (Fin 1)))
     ((modularHom ModularGroup.S • x : ComplexUnitBall (EuclideanSpace ℂ (Fin 1))) :
       EuclideanSpace ℂ (Fin 1)) = -x := by
   rw [modularHom, MonoidHom.comp_apply, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
-    ComplexUnitBall.mk_smul, ComplexUnitBall.coe_smul]
+    ComplexUnitBall.projective_mk_smul, ComplexUnitBall.coe_smul]
   refine ballMap_cayleyHom_eq_neg ?_ _
   ext i j
   fin_cases i <;> fin_cases j <;> simp [ModularGroup.S]
 
-/-- **The projection of the disc to its quotient by the modular group is not a covering map**, nor
-even a local homeomorphism, since the class of `S` fixes the origin. -/
-example : ¬ IsLocalHomeomorph (Quotient.mk (MulAction.orbitRel modularHom.range
+/-- **The projection of the disc to its quotient by the modular group is not locally injective**,
+since the class of `S` fixes the origin. So it is not a local homeomorphism, and not a covering
+map. -/
+example : ¬ IsLocallyInjective (Quotient.mk (MulAction.orbitRel modularHom.range
     (ComplexUnitBall (EuclideanSpace ℂ (Fin 1))))) := by
   intro h
-  have := BallQuotient.isCancelSMul_of_isLocalHomeomorph_quotientMk _ h
+  have := BallQuotient.isCancelSMul_of_isLocallyInjective_quotientMk _ h
   let γ : modularHom.range := ⟨modularHom ModularGroup.S, ModularGroup.S, rfl⟩
   have hγ : γ • (0 : ComplexUnitBall (EuclideanSpace ℂ (Fin 1))) = 0 :=
     ComplexUnitBall.ext ((coe_modularHom_S_smul 0).trans (by simp))

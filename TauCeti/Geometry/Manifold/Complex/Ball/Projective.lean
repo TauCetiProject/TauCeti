@@ -30,11 +30,14 @@ acts freely.
 
 ## Main results
 
-* `TauCeti.ComplexUnitBall.mk_smul`: the class of `g ∈ U(1, q)` acts as `g`.
+* `TauCeti.ComplexUnitBall.projective_mk_smul`: the class of `g ∈ U(1, q)` acts as `g`.
 * `TauCeti.ComplexUnitBall.instContinuousSMulProjective`,
   `TauCeti.ComplexUnitBall.instIsPretransitiveProjective` and
   `TauCeti.ComplexUnitBall.instContMDiffConstSMulProjective`: the action is continuous, transitive
   and by holomorphic maps.
+* `TauCeti.ComplexUnitBall.isProperMap_projective_smul_zero` and
+  `TauCeti.ComplexUnitBall.instProperSMulProjective`: the orbit map of the origin and the action
+  are proper.
 * `TauCeti.ComplexUnitBall.mpullback_projective_smul_kahlerForm` and
   `TauCeti.ComplexUnitBall.inner_mfderiv_projective_smul`: it preserves the Kähler form and the
   complex hyperbolic metric.
@@ -78,16 +81,16 @@ theorem homeomorphBall_projective_smul (γ : ProjectiveIndefiniteUnitaryGroup (F
 
 /-- **The class of `g ∈ U(1, q)` acts on the ball as `g`.** -/
 @[simp]
-theorem mk_smul (g : indefiniteUnitaryGroup (Fin 1) q ℂ)
+theorem projective_mk_smul (g : indefiniteUnitaryGroup (Fin 1) q ℂ)
     (x : ComplexUnitBall (EuclideanSpace ℂ q)) :
     (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ) • x = g • x :=
   (homeomorphBall _).injective (by rw [homeomorphBall_projective_smul, homeomorphBall_smul])
 
 /-- The class of `g ∈ U(1, q)` acts on the ball by the map `x ↦ g • x`. -/
-private theorem mk_smul_eq (g : indefiniteUnitaryGroup (Fin 1) q ℂ) :
+private theorem projective_mk_smul_eq (g : indefiniteUnitaryGroup (Fin 1) q ℂ) :
     ((g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ) • · :
       ComplexUnitBall (EuclideanSpace ℂ q) → ComplexUnitBall (EuclideanSpace ℂ q)) = (g • ·) :=
-  funext (mk_smul g)
+  funext (projective_mk_smul g)
 
 /-- The action of `PU(1, q)` on the ball is jointly continuous. -/
 instance instContinuousSMulProjective :
@@ -104,7 +107,25 @@ instance instIsPretransitiveProjective :
     MulAction.IsPretransitive (ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ)
       (ComplexUnitBall (EuclideanSpace ℂ q)) :=
   .of_smul_eq (M := indefiniteUnitaryGroup (Fin 1) q ℂ)
-    (fun g ↦ (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ)) fun {g x} ↦ mk_smul g x
+    (fun g ↦ (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ)) fun {g x} ↦ projective_mk_smul g x
+
+/-- **The orbit map `γ ↦ γ • 0` of `PU(1, q)` on the ball is proper.** -/
+theorem isProperMap_projective_smul_zero :
+    IsProperMap fun γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ ↦
+      γ • (0 : ComplexUnitBall (EuclideanSpace ℂ q)) := by
+  have h0 : homeomorphBall (EuclideanSpace ℂ q) 0 = indefiniteUnitaryGroup.origin :=
+    Subtype.ext (by rw [coe_homeomorphBall, coe_zero, indefiniteUnitaryGroup.coe_origin])
+  have h := (homeomorphBall (EuclideanSpace ℂ q)).symm.isProperMap.comp
+    (ProjectiveIndefiniteUnitaryGroup.isProperMap_smul_origin (𝕜 := ℂ) (q := q))
+  convert h using 1
+  funext γ
+  rw [Function.comp_apply, Homeomorph.eq_symm_apply, homeomorphBall_projective_smul, h0]
+
+/-- **`PU(1, q)` acts properly on the ball.** -/
+instance instProperSMulProjective :
+    ProperSMul (ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ)
+      (ComplexUnitBall (EuclideanSpace ℂ q)) :=
+  MulAction.properSMul_of_proper_orbitMap isProperMap_projective_smul_zero
 
 /-- Each element of `PU(1, q)` acts on the ball by an analytic map, over every scalar field of `ℂ`;
 over `ℂ` itself this says that the action is holomorphic. -/
@@ -113,7 +134,7 @@ instance instContMDiffConstSMulProjective {𝕜 : Type*} [NontriviallyNormedFiel
       (ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ) (ComplexUnitBall (EuclideanSpace ℂ q)) where
   contMDiff_const_smul γ := by
     induction γ using QuotientGroup.induction_on with
-    | H g => exact (contMDiff_const_smul g).congr (mk_smul g)
+    | H g => exact (contMDiff_const_smul g).congr (projective_mk_smul g)
 
 /-- **The Kähler form of the ball is `PU(1, q)`-invariant**: `γ^* ω = ω` for `γ ∈ PU(1, q)`. -/
 theorem mpullback_projective_smul_kahlerForm
@@ -123,7 +144,7 @@ theorem mpullback_projective_smul_kahlerForm
         (contMDiff_const_smul γ) kahlerForm = kahlerForm := by
   induction γ using QuotientGroup.induction_on with
   | H g =>
-    exact (SmoothForm.mpullback_congr _ (contMDiff_const_smul g) (mk_smul_eq g) _).trans
+    exact (SmoothForm.mpullback_congr _ (contMDiff_const_smul g) (projective_mk_smul_eq g) _).trans
       (mpullback_smul_kahlerForm g)
 
 /-- **The complex hyperbolic metric is `PU(1, q)`-invariant**: the differential of the action of
@@ -141,7 +162,7 @@ theorem inner_mfderiv_projective_smul (γ : ProjectiveIndefiniteUnitaryGroup (Fi
             (mfderiv 𝓘(ℝ, EuclideanSpace ℂ q) 𝓘(ℝ, EuclideanSpace ℂ q) f x w) = inner ℝ v w := by
       rintro _ rfl
       exact inner_mfderiv_smul g x v w
-    exact h _ (mk_smul_eq g)
+    exact h _ (projective_mk_smul_eq g)
 
 /-- The fixed points in the ball of an element `γ ≠ 1` of `PU(1, q)` have empty interior. -/
 theorem interior_fixedBy_eq_empty {γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ}

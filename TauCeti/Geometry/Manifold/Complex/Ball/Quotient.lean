@@ -109,24 +109,11 @@ instance instLocallyCompactSpace : LocallyCompactSpace (BallQuotient Γ) :=
 instance instSecondCountableTopology : SecondCountableTopology (BallQuotient Γ) :=
   ContinuousConstSMul.secondCountableTopology
 
--- The quotient by a discrete subgroup is Hausdorff by instance search.
-example [DiscreteTopology Γ] : T2Space (BallQuotient Γ) := inferInstance
-
-/-- The orbit map `γ ↦ γ • 0` of `PU(1, q)` on the ball is proper. -/
-private theorem isProperMap_smul_zero :
-    IsProperMap fun γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ ↦
-      γ • (0 : ComplexUnitBall (EuclideanSpace ℂ q)) := by
-  have h0 : ComplexUnitBall.homeomorphBall (EuclideanSpace ℂ q) 0 =
-      indefiniteUnitaryGroup.origin :=
-    Subtype.ext (by
-      rw [ComplexUnitBall.coe_homeomorphBall, ComplexUnitBall.coe_zero,
-        indefiniteUnitaryGroup.coe_origin])
-  have h := (ComplexUnitBall.homeomorphBall (EuclideanSpace ℂ q)).symm.isProperMap.comp
-    (ProjectiveIndefiniteUnitaryGroup.isProperMap_smul_origin (𝕜 := ℂ) (q := q))
-  convert h using 1
-  funext γ
-  rw [Function.comp_apply, Homeomorph.eq_symm_apply,
-    ComplexUnitBall.homeomorphBall_projective_smul, h0]
+/-- The ball quotient of a discrete subgroup is Hausdorff. Without this shortcut, instance search
+finds a longer proof from the proper action of `PU(1, q)`, and then fails to find
+`T3Space (BallQuotient Γ)`. -/
+instance instT2Space [DiscreteTopology Γ] : T2Space (BallQuotient Γ) :=
+  t2Space_of_properlyDiscontinuousSMul_of_t2Space
 
 section Lattice
 
@@ -139,7 +126,8 @@ exactly when it is discrete and its ball quotient is compact. The subgroup may h
 theorem isUniformLattice_iff :
     Γ.IsUniformLattice μ ↔ DiscreteTopology Γ ∧ CompactSpace (BallQuotient Γ) := by
   rw [Subgroup.isUniformLattice_iff_discreteTopology_and_compactSpace,
-    compactSpace_quotient_iff_compactSpace_orbitRelQuotient isProperMap_smul_zero
+    compactSpace_quotient_iff_compactSpace_orbitRelQuotient
+      ComplexUnitBall.isProperMap_projective_smul_zero
       (MulAction.surjective_smul _ (0 : ComplexUnitBall (EuclideanSpace ℂ q))) Γ]
 
 end Lattice
@@ -147,12 +135,12 @@ end Lattice
 /-! ### Ramification -/
 
 /-- **The projection to a ball quotient is ramified at the points with nontrivial stabilizer**: if
-it is a local homeomorphism, then `Γ` acts freely. Here `Γ` is any subgroup of `PU(1, q)`. -/
-theorem isCancelSMul_of_isLocalHomeomorph_quotientMk
-    (h : IsLocalHomeomorph
+it is locally injective, then `Γ` acts freely. Here `Γ` is any subgroup of `PU(1, q)`. -/
+theorem isCancelSMul_of_isLocallyInjective_quotientMk
+    (h : IsLocallyInjective
       (Quotient.mk (MulAction.orbitRel Γ (ComplexUnitBall (EuclideanSpace ℂ q))))) :
     IsCancelSMul Γ (ComplexUnitBall (EuclideanSpace ℂ q)) := by
-  refine TauCeti.isCancelSMul_of_isLocalHomeomorph_quotientMk (fun γ hγ ↦ ?_) h
+  refine TauCeti.isCancelSMul_of_isLocallyInjective_quotientMk (fun γ hγ ↦ ?_) h
   rw [Subgroup.fixedBy_eq_fixedBy_coe]
   exact ComplexUnitBall.interior_fixedBy_eq_empty (OneMemClass.coe_eq_one.not.2 hγ)
 
@@ -161,7 +149,8 @@ covering map exactly when `Γ` acts freely.** -/
 theorem isCoveringMap_quotientMk_iff [DiscreteTopology Γ] :
     IsCoveringMap (Quotient.mk (MulAction.orbitRel Γ (ComplexUnitBall (EuclideanSpace ℂ q)))) ↔
       IsCancelSMul Γ (ComplexUnitBall (EuclideanSpace ℂ q)) :=
-  ⟨fun h ↦ isCancelSMul_of_isLocalHomeomorph_quotientMk Γ h.isLocalHomeomorph, fun _ ↦
+  ⟨fun h ↦ isCancelSMul_of_isLocallyInjective_quotientMk Γ
+    h.isLocalHomeomorph.isLocallyInjective, fun _ ↦
     (isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul (G := Γ)).isCoveringMap⟩
 
 /-! ### The complex manifold and its fundamental group -/

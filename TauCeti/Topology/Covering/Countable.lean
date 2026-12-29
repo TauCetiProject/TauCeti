@@ -25,9 +25,9 @@ finite chains of overlapping sheets are countably many, and their union is open 
 By connectedness it is all of `E`, a countable union of open second-countable subspaces
 (`TauCeti.secondCountableTopology_of_isOpen_cover`).
 
-For a quotient covering map with Lindelöf total space over a T₁ space, the group is countable
-(`IsQuotientCoveringMap.countable`): each fibre is a closed discrete subspace, on which the group
-acts freely.
+For a quotient covering map with nonempty Lindelöf total space over a T₁ space, the group is
+countable (`IsQuotientCoveringMap.countable`): each fibre is a closed discrete subspace, on which
+the group acts freely.
 
 ## References
 
@@ -67,8 +67,8 @@ theorem _root_.IsCoveringMap.countable_fiber [SecondCountableTopology X] [Precon
   have := (hp x).discreteTopology_fiber
   exact separableSpace_iff_countable.mp inferInstance
 
-/-- **The group of a quotient covering map with Lindelöf total space is countable**, if the base is
-a T₁ space. -/
+/-- **The group of a quotient covering map with nonempty Lindelöf total space over a T₁ space is
+countable.** -/
 theorem _root_.IsQuotientCoveringMap.countable {G : Type*} [Group G] [MulAction G E]
     [LindelofSpace E] [Nonempty E] [T1Space X] (hp : IsQuotientCoveringMap p G) : Countable G := by
   obtain ⟨e⟩ := ‹Nonempty E›
@@ -76,8 +76,6 @@ theorem _root_.IsQuotientCoveringMap.countable {G : Type*} [Group G] [MulAction 
   have : Countable (p ⁻¹' {p e}) :=
     (isClosed_singleton.preimage hp.continuous).isLindelof.countable
       (hc (p e)).discreteTopology_fiber
-  have := hp.isCancelSMul
-  exact Function.Injective.countable (f := fun g : G ↦ (⟨g • e, hp.map_smul g⟩ : p ⁻¹' {p e}))
-    fun g h hgh ↦ IsCancelSMul.right_cancel _ _ e (congrArg Subtype.val hgh)
+  exact Countable.of_equiv _ (hp.fiberEquivGroup ⟨e, rfl⟩)
 
 end TauCeti

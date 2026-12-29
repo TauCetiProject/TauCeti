@@ -104,13 +104,6 @@ theorem mpullback_smul_fundamentalForm (a : G) :
 variable [ProperlyDiscontinuousSMul G M] [ContinuousConstSMul G M] [IsCancelSMul G M] [T2Space M]
   [LocallyCompactSpace M]
 
-omit [FiniteDimensional ℂ E] [ContMDiffConstSMul 𝓘(ℝ, E) ∞ G M] in
-/-- The orbit projection of a free, properly discontinuous action by holomorphic maps is
-holomorphic. -/
-private theorem mdifferentiable_quotientMk :
-    MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E) (Quotient.mk (MulAction.orbitRel G M)) :=
-  (isLocalDiffeomorph_quotientMk (I := 𝓘(ℂ, E)) (n := ∞)).contMDiff.mdifferentiable (by simp)
-
 omit [FiniteDimensional ℂ E] in
 include hg in
 /-- **The quotient of a Hermitian metric is Hermitian**, for a free, properly discontinuous action
@@ -133,8 +126,8 @@ theorem inner_quotient_I_smul (y : MulAction.orbitRel.Quotient G M) (v w : E) :
   intro v w
   obtain ⟨v, rfl⟩ := hq.surjective v
   obtain ⟨w, rfl⟩ := hq.surjective w
-  rw [← (mdifferentiable_quotientMk (G := G) x).mfderiv_ofComplexManifold_apply,
-    ← (mdifferentiable_quotientMk (G := G) x).mfderiv_ofComplexManifold_apply,
+  have hπ := mdifferentiable_quotientMk (I := 𝓘(ℂ, E)) (n := ∞) (G := G) (by simp) x
+  rw [← hπ.mfderiv_ofComplexManifold_apply, ← hπ.mfderiv_ofComplexManifold_apply,
     quotient_inner_mfderiv, quotient_inner_mfderiv, g.inner_ofComplexManifold_apply hg]
 
 /-- **The fundamental form of a quotient metric** is the descent of the fundamental form of the
@@ -143,7 +136,8 @@ theorem fundamentalForm_quotient :
     (g.quotient hG).fundamentalForm (g.inner_quotient_I_smul hG hg) =
       SmoothForm.descend (g.fundamentalForm hg) (g.mpullback_smul_fundamentalForm hG hg) :=
   SmoothForm.eq_descend_iff.2 <|
-    g.mpullback_fundamentalForm hg _ _ _ (mdifferentiable_quotientMk (G := G))
+    g.mpullback_fundamentalForm hg _ _ _
+      (mdifferentiable_quotientMk (I := 𝓘(ℂ, E)) (n := ∞) (G := G) (by simp))
       (g.quotient_inner_mfderiv hG)
 
 end Quotient
