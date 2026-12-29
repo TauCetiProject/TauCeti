@@ -107,6 +107,13 @@ theorem slice_compactlySupportedEquiv_symm
       (f : LocallyConstant Gf (LieSchwartzFunction I H)) h :=
   (slice_eq_slices h _).trans (congrFun (slices_ofSlices _ _) h)
 
+@[simp]
+theorem compactlySupportedEquiv_symm_apply
+    (f : compactlySupported ℂ Gf (LieSchwartzFunction I H)) (p : G × Gf) :
+    (compactlySupportedEquiv I H Gf).symm f p =
+      (f : LocallyConstant Gf (LieSchwartzFunction I H)) p.2 p.1 := by
+  rw [← slice_apply, slice_compactlySupportedEquiv_symm]
+
 variable [T2Space Gf]
 
 variable (I H Gf) in

@@ -175,6 +175,12 @@ theorem slice_onSlices (T : LieSchwartzFunction I H →SL[σ] LieSchwartzFunctio
     (Φ : AdelicSchwartzFunction I H Gf) : slice I H' h (onSlices T Φ) = T (slice I H h Φ) :=
   slice_mapSlices T (.refl Gf) _ h Φ
 
+@[simp]
+theorem onSlices_apply (T : LieSchwartzFunction I H →SL[σ] LieSchwartzFunction I H')
+    (Φ : AdelicSchwartzFunction I H Gf) (p : G × Gf) :
+    onSlices T Φ p = T (slice I H p.2 Φ) p.1 := by
+  rw [← slice_apply, slice_onSlices]
+
 /-- Operations on the slices preserve every support and level. -/
 theorem slices_onSlices_mem (T : LieSchwartzFunction I H →SL[σ] LieSchwartzFunction I H')
     {Φ : AdelicSchwartzFunction I H Gf} {C : Set Gf} {J : Subgroup Gf}
@@ -235,6 +241,7 @@ theorem slice_rightDeriv (X : GroupLieAlgebra I G) (h : Gf) (Φ : AdelicSchwartz
     slice I H h (rightDeriv X Φ) = LieSchwartzFunction.rightDeriv X (slice I H h Φ) :=
   slice_onSlices _ h Φ
 
+@[simp]
 theorem rightDeriv_apply (X : GroupLieAlgebra I G) (Φ : AdelicSchwartzFunction I H Gf)
     (p : G × Gf) :
     rightDeriv X Φ p = frameDeriv I mulInvariantVectorField X (fun g ↦ Φ (g, p.2)) p.1 := by
@@ -273,6 +280,7 @@ theorem slice_leftDeriv (X : GroupLieAlgebra I G) (h : Gf) (Φ : AdelicSchwartzF
     slice I H h (leftDeriv X Φ) = LieSchwartzFunction.leftDeriv X (slice I H h Φ) :=
   slice_onSlices _ h Φ
 
+@[simp]
 theorem leftDeriv_apply (X : GroupLieAlgebra I G) (Φ : AdelicSchwartzFunction I H Gf)
     (p : G × Gf) :
     leftDeriv X Φ p = frameDeriv I mulRightInvariantVectorField X (fun g ↦ Φ (g, p.2)) p.1 := by

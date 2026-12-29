@@ -359,6 +359,12 @@ theorem topology_eq_of_cofinal {ι : Type*} (C : ι → Compacts Gf) (J : ι →
   refine le_antisymm ((FinalLocallyConvexTopology.le_iff _ _).2 fun i ↦ continuous_ofStage _ _)
     ((FinalLocallyConvexTopology.le_iff (stageFamily I H Gf) t).2 fun k ↦ ?_)
   obtain ⟨i, hC, hJ⟩ := h k.1 k.2
+  have hk : ⇑(stageFamily I H Gf k) =
+      stageFamily I H Gf (C i, J i) ∘ Submodule.inclusion (adelicSchwartzStage_mono hC hJ) :=
+    funext fun φ ↦ slices_injective <| by
+      rw [comp_apply, coe_stageFamily, coe_stageFamily, slices_ofStage, slices_ofStage,
+        Submodule.coe_inclusion]
+  rw [hk]
   exact (FinalLocallyConvexTopology.continuous
     (fun i ↦ stageFamily I H Gf (C i, J i)) i).comp
       (continuous_inclusion (adelicSchwartzStage_mono hC hJ))
@@ -380,18 +386,24 @@ variable (I H) in
 Schwartz functions on `G`. -/
 def slice (h : Gf) : AdelicSchwartzFunction I H Gf →L[ℂ] LieSchwartzFunction I H where
   toLinearMap := LinearMap.proj h ∘ₗ slices I H Gf
-  cont := (continuous_iff_continuous_comp _).2 fun _ _ ↦
-    (continuous_apply h).comp continuous_subtypeVal
+  cont := by
+    refine (continuous_iff_continuous_comp _).2 fun C J ↦ ?_
+    have hCJ : ⇑((LinearMap.proj h ∘ₗ slices I H Gf) ∘ₗ ofStage C J) =
+        fun φ : adelicSchwartzStage I H (C : Set Gf) (J : Subgroup Gf) ↦ φ.val h :=
+      funext fun φ ↦ by
+        rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.proj_apply, slices_ofStage]
+    rw [hCJ]
+    exact (continuous_apply h).comp continuous_subtypeVal
 
 theorem slice_eq_slices (h : Gf) (Φ : AdelicSchwartzFunction I H Gf) :
     slice I H h Φ = slices I H Gf Φ h :=
   (rfl)
 
-@[simp]
 theorem slice_apply (h : Gf) (Φ : AdelicSchwartzFunction I H Gf) (g : G) :
     slice I H h Φ g = Φ (g, h) :=
   (rfl)
 
+@[simp]
 theorem coe_slice (h : Gf) (Φ : AdelicSchwartzFunction I H Gf) :
     ⇑(slice I H h Φ) = fun g ↦ Φ (g, h) :=
   (rfl)
@@ -457,6 +469,11 @@ def mkCLM (S : (Gf → LieSchwartzFunction I H) →SL[σ] Gf → LieSchwartzFunc
     refine (FinalLocallyConvexTopology.continuous_iff_continuous_comp (stageFamily I H Gf) T).2
       fun i ↦ ?_
     obtain ⟨C', J', h⟩ := hS i.1 i.2
+    have hT : T ∘ stageFamily I H Gf i = ofStage C' J' ∘
+        fun φ : adelicSchwartzStage I H (i.1 : Set Gf) (i.2 : Subgroup Gf) ↦
+          ⟨S φ.val, h _ φ.property⟩ :=
+      funext fun φ ↦ slices_injective <| by simp [T, slices_mkLinearMap]
+    rw [hT]
     exact (continuous_ofStage C' J').comp
       ((S.continuous.comp continuous_subtypeVal).subtype_mk fun φ ↦ h _ φ.property)
 
@@ -468,6 +485,15 @@ theorem slices_mkCLM (S : (Gf → LieSchwartzFunction I H) →SL[σ] Gf → LieS
     (Φ : AdelicSchwartzFunction I H Gf) :
     slices I H' Gf (mkCLM S hS Φ) = S (slices I H Gf Φ) :=
   slices_mkLinearMap S hS Φ
+
+@[simp]
+theorem mkCLM_apply (S : (Gf → LieSchwartzFunction I H) →SL[σ] Gf → LieSchwartzFunction I H')
+    (hS : ∀ (C : Compacts Gf) (J : OpenSubgroup Gf), ∃ (C' : Compacts Gf) (J' : OpenSubgroup Gf),
+      ∀ φ ∈ adelicSchwartzStage I H (C : Set Gf) (J : Subgroup Gf),
+        S φ ∈ adelicSchwartzStage I H' (C' : Set Gf) (J' : Subgroup Gf))
+    (Φ : AdelicSchwartzFunction I H Gf) (p : G × Gf) :
+    mkCLM S hS Φ p = S (slices I H Gf Φ) p.2 p.1 := by
+  rw [← slices_apply_apply, slices_mkCLM]
 
 end MkCLM
 
