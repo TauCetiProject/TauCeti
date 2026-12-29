@@ -68,7 +68,8 @@ By the same two orthogonality relations, `B` pairs a primitive vector of weight 
 * `TauCeti.IsSl2TripleOrZero.nondegenerate_primitiveForm`: `γ_n` is nondegenerate.
 * `LinearMap.BilinForm.isAlt_primitiveForm_of_isSymm` and
   `LinearMap.BilinForm.isAlt_primitiveForm_of_isAlt`, with their symmetric counterparts: the
-  symmetry type of `γ_n`.
+  symmetry type of `γ_n`; `LinearMap.BilinForm.isSymm_primitiveForm_iff_even` and
+  `LinearMap.BilinForm.isSymm_primitiveForm_iff_odd` are the converses for nonzero `γ_n`.
 * `TauCeti.IsSl2TripleOrZero.even_isotypicMultiplicity_of_isSymm` and
   `TauCeti.IsSl2TripleOrZero.even_isotypicMultiplicity_of_isAlt`: the parity conditions.
 
@@ -112,6 +113,16 @@ theorem primitiveForm_apply (h e f : L) (n : ℕ)
 
 variable {h e f : L} {n : ℕ}
 
+/-- **Elements commuting with `f` are skew-adjoint for the pairing `B(u, fⁿ v)`.** For an invariant
+form `B` and `x` commuting with `f`, `B(x u, fⁿ v) = -B(u, fⁿ (x v))`. -/
+theorem apply_lie_toEnd_pow_apply_of_lie_eq_zero (hB : B.lieInvariant L) {x : L} (hfx : ⁅f, x⁆ = 0)
+    (n : ℕ) (u v : M) :
+    B ⁅x, u⁆ ((toEnd R L M f ^ n) v) = -B u ((toEnd R L M f ^ n) ⁅x, v⁆) := by
+  have hc := LinearMap.congr_fun
+    ((LieModule.commute_toEnd_of_lie_eq_zero (R := R) M hfx).pow_left n).eq v
+  simp only [mul_apply_eq_comp, toEnd_apply_apply] at hc
+  rw [hB, hc]
+
 /-- For a symmetric invariant form `B`, the form `γ_n` is `(-1)ⁿ`-symmetric. -/
 theorem primitiveForm_swap_of_isSymm (hB : B.lieInvariant L) (hs : B.IsSymm)
     (u v : ↥(LinearMap.ker (toEnd R L M e) ⊓ (toEnd R L M h).eigenspace (n : R))) :
@@ -153,6 +164,43 @@ theorem isAlt_primitiveForm_of_isAlt (hB : B.lieInvariant L) (ha : B.IsAlt) (hn 
   have hk := apply_toEnd_pow_apply_of_lieInvariant hB f k ((toEnd R L M f ^ k) u) u
   rw [ha.self_eq_zero, mul_zero] at hk
   rw [pow_add, mul_apply_eq_comp, ← ha.neg_eq, hk, neg_zero]
+
+variable [NoZeroDivisors R] [NeZero (2 : R)]
+
+/-- For a symmetric or alternating invariant form `B`, each form `γ_n` is symmetric or
+alternating. -/
+theorem isSymm_or_isAlt_primitiveForm (hB : B.lieInvariant L) (hsa : B.IsSymm ∨ B.IsAlt) (n : ℕ) :
+    (B.primitiveForm h e f n).IsSymm ∨ (B.primitiveForm h e f n).IsAlt := by
+  rcases hsa with hs | ha <;> rcases n.even_or_odd with hn | hn
+  · exact .inl (isSymm_primitiveForm_of_isSymm hB hs hn)
+  · exact .inr (isAlt_primitiveForm_of_isSymm hB hs hn)
+  · exact .inr (isAlt_primitiveForm_of_isAlt hB ha hn)
+  · exact .inl (isSymm_primitiveForm_of_isAlt hB ha hn)
+
+/-- A form that is both symmetric and alternating vanishes if `2 ≠ 0` and `R` has no zero
+divisors. -/
+private theorem eq_zero_of_isSymm_of_isAlt {N : Type*} [AddCommGroup N] [Module R N]
+    {C : LinearMap.BilinForm R N} (hs : C.IsSymm) (ha : C.IsAlt) : C = 0 := by
+  refine LinearMap.ext₂ fun u v ↦ ?_
+  have h := ha.neg_eq v u
+  rw [hs.eq, neg_eq_iff_add_eq_zero, ← two_mul] at h
+  exact (mul_eq_zero.mp h).resolve_left two_ne_zero
+
+/-- For a symmetric invariant form `B`, a nonzero form `γ_n` is symmetric exactly when `n` is
+even. -/
+theorem isSymm_primitiveForm_iff_even (hB : B.lieInvariant L) (hs : B.IsSymm)
+    (h0 : B.primitiveForm h e f n ≠ 0) : (B.primitiveForm h e f n).IsSymm ↔ Even n :=
+  ⟨fun h' ↦ by_contra fun hn ↦ h0 (eq_zero_of_isSymm_of_isAlt h'
+    (isAlt_primitiveForm_of_isSymm hB hs (Nat.not_even_iff_odd.mp hn))),
+    isSymm_primitiveForm_of_isSymm hB hs⟩
+
+/-- For an alternating invariant form `B`, a nonzero form `γ_n` is symmetric exactly when `n` is
+odd. -/
+theorem isSymm_primitiveForm_iff_odd (hB : B.lieInvariant L) (ha : B.IsAlt)
+    (h0 : B.primitiveForm h e f n ≠ 0) : (B.primitiveForm h e f n).IsSymm ↔ Odd n :=
+  ⟨fun h' ↦ by_contra fun hn ↦ h0 (eq_zero_of_isSymm_of_isAlt h'
+    (isAlt_primitiveForm_of_isAlt hB ha (Nat.not_odd_iff_even.mp hn))),
+    isSymm_primitiveForm_of_isAlt hB ha⟩
 
 end CommRing
 

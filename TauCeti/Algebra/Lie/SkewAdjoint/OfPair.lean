@@ -46,6 +46,14 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] {B : BilinForm R V}
 
+/-- A symmetric or alternating form satisfies `B y x = ε * B x y` for a scalar `ε`, namely `1` or
+`-1`. This is the hypothesis of `LinearMap.BilinForm.skewAdjointOfPair`. -/
+theorem exists_forall_apply_swap_eq_mul (hB : B.IsSymm ∨ B.IsAlt) :
+    ∃ ε : R, ∀ x y, B y x = ε * B x y := by
+  rcases hB with hB | hB
+  · exact ⟨1, fun x y ↦ by rw [one_mul, hB.eq]⟩
+  · exact ⟨-1, fun x y ↦ by rw [neg_one_mul, hB.neg_eq]⟩
+
 /-- **The skew-adjoint operator `S(a, b)` of a pair of vectors.** For a form with
 `B y x = ε * B x y`, such as a symmetric form (`ε = 1`) or an alternating one (`ε = -1`), the
 endomorphism `S(a, b) : x ↦ B x b • a - (ε * B x a) • b` is skew-adjoint. It is bilinear in `a` and
