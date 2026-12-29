@@ -17,7 +17,6 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Data.Set.Card.Arithmetic
 import Mathlib.Data.Set.Finite.Lattice
-import Mathlib.Order.ConditionallyCompleteLattice.WithTop
 import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Order.Interval.Set.Nat
@@ -41,15 +40,12 @@ A pair `(m, n)` in `ℕ∞` is the pair of cardinalities of a set and of its com
 
 Adding a fresh element to a set removes one element from its complement
 (`Set.encard_compl_insert_add_one`, `Set.ncard_compl_insert_add_one`), and removing two distinct
-elements of a finite set lowers its `Set.ncard` by two (`Set.ncard_sdiff_pair_add_two`). A set of
-naturals containing `0` has one more element, in `ℕ∞`, than the set of indices whose successor lies
-in it (`Set.encard_preimage_succ_add_one`). More generally, a set containing the only point outside
-the range of an injective map has one more element than its preimage
-(`Function.Injective.encard_eq_encard_preimage_add_one`,
-`Function.Injective.ncard_eq_ncard_preimage_add_one`). In particular a subset of `WithBot α` or
-`WithTop α` containing the adjoined element has one more element than its part in `α`
-(`WithBot.encard_eq_encard_preimage_coe_add_one`, `WithTop.encard_eq_encard_preimage_coe_add_one`
-and their `Set.ncard` versions).
+elements of a finite set lowers its `Set.ncard` by two (`Set.ncard_sdiff_pair_add_two`). A set
+containing the only point outside the range of an injective map has one more element than its
+preimage (`Function.Injective.encard_eq_encard_preimage_add_one`,
+`Function.Injective.ncard_eq_ncard_preimage_add_one`). In particular, a set of naturals containing
+`0` has one more element, in `ℕ∞`, than the set of indices whose successor lies in it
+(`Set.encard_preimage_succ_add_one`).
 
 A subset of a partial order with finitely many elements in every `[c, ∞)` is determined by the
 numbers of its elements in these sets (`Set.eq_of_forall_encard_inter_Ici_eq`).
@@ -183,6 +179,28 @@ For a list of pairwise disjoint finite sets, the `Set.ncard` of the union is the
 
 public section
 
+namespace Function.Injective
+
+open Set
+
+variable {α β : Type*} {f : α → β} {t : β} {D : Set β}
+
+/-- If the range of an injective map `f` omits only the point `t`, then a set that contains `t` has
+one more element than its preimage under `f`. -/
+theorem encard_eq_encard_preimage_add_one (hf : f.Injective) (hrange : range f = {t}ᶜ)
+    (ht : t ∈ D) : D.encard = (f ⁻¹' D).encard + 1 := by
+  rw [← hf.encard_image, image_preimage_eq_inter_range, hrange, ← sdiff_eq,
+    encard_sdiff_singleton_add_one ht]
+
+/-- If the range of an injective map `f` omits only the point `t`, then a set that contains `t` has
+one more element than its preimage under `f`, if that preimage is finite. -/
+theorem ncard_eq_ncard_preimage_add_one (hf : f.Injective) (hrange : range f = {t}ᶜ)
+    (ht : t ∈ D) (hfin : (f ⁻¹' D).Finite) : D.ncard = (f ⁻¹' D).ncard + 1 := by
+  rw [ncard_def, hf.encard_eq_encard_preimage_add_one hrange ht, ← hfin.cast_ncard_eq]
+  exact_mod_cast ENat.toNat_natCast (_ + 1)
+
+end Function.Injective
+
 namespace Set
 
 /-- Two maps that identify the same pairs of indices in `I` take equally many values on `I`. -/
@@ -260,8 +278,8 @@ theorem ncard_sdiff_pair_add_two {α : Type*} {s : Set α} {x y : α} (hxy : x �
 `n + 1 ∈ s`; both sides are `⊤` when `s` is infinite. -/
 theorem encard_preimage_succ_add_one {s : Set ℕ} (hs : 0 ∈ s) :
     (Nat.succ ⁻¹' s).encard + 1 = s.encard := by
-  rw [← Nat.succ_injective.encard_image, image_preimage_eq_inter_range, ← compl_compl (range _),
-    Nat.compl_range_succ, ← sdiff_eq, encard_sdiff_singleton_add_one hs]
+  have hrange : range Nat.succ = {0}ᶜ := by rw [← Nat.compl_range_succ, compl_compl]
+  exact (Nat.succ_injective.encard_eq_encard_preimage_add_one hrange hs).symm
 
 /-- The points of the range of a map into a sigma type lying over the index `i` are counted by the
 arguments mapped over `i`, provided the map is injective on those arguments. -/
@@ -858,66 +876,6 @@ theorem ncard_eq_sum_ite_of_subset {α : Type*} {s : Set α} {t : Finset α} (hs
   simpa using @hs a
 
 end Set
-
-namespace Function.Injective
-
-open Set
-
-variable {α β : Type*} {f : α → β} {t : β} {D : Set β}
-
-/-- If the range of an injective map `f` omits only the point `t`, then a set that contains `t` has
-one more element than its preimage under `f`. -/
-theorem encard_eq_encard_preimage_add_one (hf : f.Injective) (hrange : range f = {t}ᶜ)
-    (ht : t ∈ D) : D.encard = (f ⁻¹' D).encard + 1 := by
-  rw [← hf.encard_image, image_preimage_eq_inter_range, hrange, ← sdiff_eq,
-    encard_sdiff_singleton_add_one ht]
-
-/-- If the range of an injective map `f` omits only the point `t`, then a set that contains `t` has
-one more element than its preimage under `f`, if that preimage is finite. -/
-theorem ncard_eq_ncard_preimage_add_one (hf : f.Injective) (hrange : range f = {t}ᶜ)
-    (ht : t ∈ D) (hfin : (f ⁻¹' D).Finite) : D.ncard = (f ⁻¹' D).ncard + 1 := by
-  rw [ncard_def, hf.encard_eq_encard_preimage_add_one hrange ht, ← hfin.cast_ncard_eq]
-  exact_mod_cast ENat.toNat_natCast (_ + 1)
-
-end Function.Injective
-
-namespace WithBot
-
-open Set
-
-variable {α : Type*}
-
-/-- A subset of `WithBot α` that contains `⊥` has one more element than its part in `α`. -/
-theorem encard_eq_encard_preimage_coe_add_one {D : Set (WithBot α)} (hD : ⊥ ∈ D) :
-    D.encard = ((↑) ⁻¹' D : Set α).encard + 1 :=
-  WithBot.coe_injective.encard_eq_encard_preimage_add_one isCompl_range_coe.eq_compl hD
-
-/-- A subset of `WithBot α` that contains `⊥` has one more element than its part in `α`, if that
-part is finite. -/
-theorem ncard_eq_ncard_preimage_coe_add_one {D : Set (WithBot α)} (hD : ⊥ ∈ D)
-    (hfin : ((↑) ⁻¹' D : Set α).Finite) : D.ncard = ((↑) ⁻¹' D : Set α).ncard + 1 :=
-  WithBot.coe_injective.ncard_eq_ncard_preimage_add_one isCompl_range_coe.eq_compl hD hfin
-
-end WithBot
-
-namespace WithTop
-
-open Set
-
-variable {α : Type*}
-
-/-- A subset of `WithTop α` that contains `⊤` has one more element than its part in `α`. -/
-theorem encard_eq_encard_preimage_coe_add_one {D : Set (WithTop α)} (hD : ⊤ ∈ D) :
-    D.encard = ((↑) ⁻¹' D : Set α).encard + 1 :=
-  WithTop.coe_injective.encard_eq_encard_preimage_add_one isCompl_range_coe.eq_compl hD
-
-/-- A subset of `WithTop α` that contains `⊤` has one more element than its part in `α`, if that
-part is finite. -/
-theorem ncard_eq_ncard_preimage_coe_add_one {D : Set (WithTop α)} (hD : ⊤ ∈ D)
-    (hfin : ((↑) ⁻¹' D : Set α).Finite) : D.ncard = ((↑) ⁻¹' D : Set α).ncard + 1 :=
-  WithTop.coe_injective.ncard_eq_ncard_preimage_add_one isCompl_range_coe.eq_compl hD hfin
-
-end WithTop
 
 /-- The fibre of `Function.Pullback.fst` over `a` has the same `Set.ncard` as the fibre of `q`
 over `f a`. Both sides are zero for infinite fibres. -/
