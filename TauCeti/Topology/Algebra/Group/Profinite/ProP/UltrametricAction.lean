@@ -29,7 +29,7 @@ with a faithful wild action is pro-`p`, as soon as multiplication by every other
 norm of `M`. For a nonarchimedean division ring in which `p` has norm less than one, this says that
 automorphisms in a profinite group which act trivially on leading terms form a pro-`p` group. It is
 used to bound the cohomological dimension of profinite groups of automorphisms of a nonarchimedean
-division ring.
+field.
 
 ## Main results
 

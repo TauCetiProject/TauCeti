@@ -96,16 +96,6 @@ theorem exists_integerRounding_mem_Icc (lo hi : Assignment Q ℤ) (f : Assignmen
   · exact (Int.le_floor.mpr (by simpa using hf.1 x y e)).trans (hg e).1
   · exact (hg e).2.trans (Int.ceil_le.mpr (by simpa using hf.2 x y e))
 
-/-- A feasible assignment between integer bounds with prescribed integer excess can be rounded
-to an integer-valued feasible assignment with the same prescribed excess. -/
-theorem ExcessFlow.exists_integerRounding {lo hi : Assignment Q ℤ} {b : V → ℤ}
-    (f : ExcessFlow (lo.map (Int.castAddHom R)) (hi.map (Int.castAddHom R))
-      (fun x ↦ (b x : R))) :
-    Nonempty (ExcessFlow lo hi b) := by
-  obtain ⟨g, hgmem, hgex⟩ :=
-    exists_integerRounding_mem_Icc lo hi f.val b f.mem_Icc f.excessAt_eq
-  exact ⟨g, hgmem, funext hgex⟩
-
 /-- A signed bounded terminal assignment between integer bounds and of prescribed integer value
 can be rounded to an integer-valued bounded terminal assignment of the same value. In particular,
 neither the arrow values nor the terminal value need be nonnegative. -/

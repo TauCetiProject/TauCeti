@@ -13,6 +13,7 @@ import TauCeti.Analysis.Normed.Operator.Bilinear.DenseRange
 import TauCeti.Analysis.ODE.Caratheodory
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.AdjointSection
+import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.SectionTopology
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.SobolevCoefficient
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 import TauCeti.Topology.DenseRange
@@ -398,8 +399,8 @@ private theorem pairing_curvature_velocity (hs : finrank ℝ (CoordinateSpace n)
   refine covariance_of_denseRange (continuous_velocity hΘ A B hs)
     ((adTensorialZeroFormsEquivSection.surjective.denseRange_comp_iff _).2
       (A.denseRange_ofContMDiffSection (s + 1)))
-    ((adTensorialOneFormsEquivSection.surjective.denseRange_comp_iff _).2
-      (B.denseRange_ofContMDiffSection s)) (C.denseRange_ofContMDiffSection (s + 1))
+    (denseRange_ofContMDiffSection_adTensorialOneFormsEquivSection B s)
+    (C.denseRange_ofContMDiffSection (s + 1))
     (fun η ξ ψ ↦ pairing_curvature_velocity_oneFormL hβ hΘ A B C g hs hs' ht ht' h η ξ ψ) a ξ w
 
 /-- **The infinitesimal gauge covariance of the curvature of a connection of class `H^s`**,
