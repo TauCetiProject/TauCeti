@@ -49,25 +49,20 @@ private noncomputable abbrev latticePresheaf :=
 
 private noncomputable def loopToLattice :
     ((unopUnop (CommAlgCat.{u} R) ⋙ loopGroup R (coordinateHopfAlgebra R n)) ⋙
-      forget GrpCat) ⋙ uliftFunctor.{u + 1} ⟶ latticePresheaf R n where
-  app A := ↾fun g ↦ ULift.up
-    (pointsMulEquiv (A := A.unop.unop⸨X⸩) n g.down •
-      ProjectiveLattice.standard A.unop.unop⟦X⟧ A.unop.unop⸨X⸩ (Fin n))
-  naturality A B f := by
-    apply ConcreteCategory.hom_ext
-    rintro ⟨g⟩
-    apply congrArg ULift.up
-    let L (A : CommAlgCat.{u} R) := ProjectiveLattice.standard A⟦X⟧ A⸨X⸩ (Fin n)
-    let f' := f.unop.unop
-    let p : ((loopGroup R (coordinateHopfAlgebra R n) ⋙ forget GrpCat) ⊗
-        latticeFunctor R n).obj A.unop.unop := (g, L A.unop.unop)
-    have h := NatTrans.naturality_apply (latticeFunctorAction R n) f' p
-    have ha := latticeFunctorAction_app R n A.unop.unop g (L A.unop.unop)
-    have hb := latticeFunctorAction_app R n B.unop.unop
-      ((loopGroup R (coordinateHopfAlgebra R n)).map f' g) (latticeMap n f' (L A.unop.unop))
-    rw [← latticeMap_standard n f']
-    refine hb.symm.trans (h.trans ?_)
-    exact congrArg (latticeMap n f') ha
+      forget GrpCat) ⋙ uliftFunctor.{u + 1} ⟶ latticePresheaf R n :=
+  let G := loopGroup R (coordinateHopfAlgebra R n) ⋙ forget GrpCat
+  Functor.whiskerRight (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} R))
+    ((ρ_ G).inv ≫ (G ◁ latticeFunctorStandard R n) ≫ latticeFunctorAction R n)) uliftFunctor
+
+private theorem loopToLattice_app (A : (CommAlgCat.{u} R)ᵒᵖᵒᵖ)
+    (g : (loopGroup R (coordinateHopfAlgebra R n)).obj A.unop.unop) :
+    (loopToLattice R n).app A (ULift.up g) =
+      ULift.up (pointsMulEquiv n g •
+        ProjectiveLattice.standard A.unop.unop⟦X⟧ A.unop.unop⸨X⸩ (Fin n)) := by
+  -- The right unitor pairs the loop with the unique point of the unit functor.
+  change ULift.up ((latticeFunctorAction R n).app A.unop.unop
+    (g, (latticeFunctorStandard R n).app A.unop.unop PUnit.unit)) = _
+  rw [latticeFunctorStandard_app, latticeFunctorAction_app]
 
 private theorem isLocallySurjective_loopToLattice :
     Presheaf.IsLocallySurjective (CommAlgCat.fpqcTopology R) (loopToLattice R n) := by
@@ -84,8 +79,9 @@ private theorem isLocallySurjective_loopToLattice :
   rw [Sieve.generate_le_iff, Presieve.ofArrows_le_iff]
   intro i
   obtain ⟨g, hg⟩ := hΛ i i.property
-  refine ⟨ULift.up g, congrArg ULift.up ?_⟩
-  exact hg.trans (latticeMap_eq_baseChange n (f i) Λ).symm
+  let B := CommAlgCat.of R (Localization.Away (i : A))
+  exact ⟨ULift.up g, (loopToLattice_app R n (op (op B)) g).trans
+    (congrArg ULift.up (hg.trans (latticeMap_eq_baseChange n (f i) Λ).symm))⟩
 
 private noncomputable def latticeSheaf : Sheaf (CommAlgCat.fpqcTopology R) (Type (u + 1)) :=
   ⟨latticePresheaf R n, by
@@ -100,8 +96,10 @@ private noncomputable def loopToLatticeInvariant :
         (g : (loopGroup R (coordinateHopfAlgebra R n)).obj A.unop.unop)
         (p : ((positiveLoopToLoop R (coordinateHopfAlgebra R n)).app A.unop.unop).hom.range),
         f.app A (ULift.up (g * p.val)) = f.app A (ULift.up g)} :=
-  ⟨loopToLattice R n, fun A _ p ↦ congrArg ULift.up
-    (pointsMulEquiv_mul_smul_standard_of_mem_range A.unop.unop p.property)⟩
+  ⟨loopToLattice R n, fun A g p ↦ (loopToLattice_app R n A (g * p)).trans <|
+    (congrArg ULift.up
+      (pointsMulEquiv_mul_smul_standard_of_mem_range A.unop.unop p.property)).trans
+      (loopToLattice_app R n A g).symm⟩
 
 /-- The fpqc loop quotient of `GL_n` is the Laurent-series lattice functor, with its values
 lifted to the universe of the quotient. The class of a loop corresponds to the translate of the
@@ -118,8 +116,11 @@ noncomputable def loopGrassmannianIsoLatticeFunctor :
   have : J.WEqualsLocallyBijective (Type (u + 1)) :=
     CommAlgCat.wEqualsLocallyBijective_fpqcTopology.{u, u} R
   have : IsIso ((cosetSheaf.homEquiv.{u + 1, u} J i (latticeSheaf R n)).symm f) :=
-    cosetSheaf.isIso_homEquiv_symm.{u + 1, u} J i _ f fun A _ _ h ↦
-      (pointsMulEquiv_smul_standard_eq_iff A.unop.unop).mp (congrArg ULift.down h)
+    cosetSheaf.isIso_homEquiv_symm.{u + 1, u} J i _ f fun A g g' h ↦ by
+      have hh : (loopToLattice R n).app A (ULift.up g) =
+          (loopToLattice R n).app A (ULift.up g') := h
+      rw [loopToLattice_app, loopToLattice_app] at hh
+      exact (pointsMulEquiv_smul_standard_eq_iff A.unop.unop).mp (congrArg ULift.down hh)
   exact (sheafToPresheaf J _).mapIso
     (asIso ((cosetSheaf.homEquiv.{u + 1, u} J i (latticeSheaf R n)).symm f))
 
@@ -133,7 +134,8 @@ theorem loopGrassmannianIsoLatticeFunctor_hom_app_projection
   have h := cosetSheaf.π_homEquiv_symm.{u + 1, u}
     (CommAlgCat.fpqcTopology R) (positiveLoopToLoopPresheaf R (coordinateHopfAlgebra R n))
     (latticeSheaf R n) (loopToLatticeInvariant R n)
-  exact congrArg (fun η ↦ η.app (op (op A)) (ULift.up g)) h
+  exact (congrArg (fun η ↦ η.app (op (op A)) (ULift.up g)) h).trans
+    (loopToLattice_app R n (op (op A)) g)
 
 /-- The inverse comparison sends a translate of the standard lattice to the class of the
 translating loop. -/
@@ -144,5 +146,74 @@ theorem loopGrassmannianIsoLatticeFunctor_inv_app_smul_standard
       (ULift.up (pointsMulEquiv n g • ProjectiveLattice.standard A⟦X⟧ A⸨X⸩ (Fin n))) =
       (loopGrassmannianProjection R (coordinateHopfAlgebra R n)).app (op (op A)) (ULift.up g) := by
   rw [← loopGrassmannianIsoLatticeFunctor_hom_app_projection, Iso.hom_inv_id_app_apply]
+
+/-- The comparison sends the base point of the loop Grassmannian to the standard lattice. -/
+@[simp]
+theorem loopGrassmannianIsoLatticeFunctor_hom_app_basePoint (A : CommAlgCat.{u} R) :
+    dsimp% (loopGrassmannianIsoLatticeFunctor R n).hom.app (op (op A))
+      (loopGrassmannianBasePoint R (coordinateHopfAlgebra R n) (op (op A))) =
+      ULift.up (ProjectiveLattice.standard A⟦X⟧ A⸨X⸩ (Fin n)) := by
+  rw [← loopGrassmannianProjection_app_one, loopGrassmannianIsoLatticeFunctor_hom_app_projection]
+  exact congrArg ULift.up ((congrArg (· • _) (map_one (pointsMulEquiv (A := A⸨X⸩) n))).trans
+    (one_smul _ _))
+
+/-- The inverse comparison sends the standard lattice to the base point of the loop Grassmannian. -/
+@[simp]
+theorem loopGrassmannianIsoLatticeFunctor_inv_app_standard (A : CommAlgCat.{u} R) :
+    dsimp% (loopGrassmannianIsoLatticeFunctor R n).inv.app (op (op A))
+      (ULift.up (ProjectiveLattice.standard A⟦X⟧ A⸨X⸩ (Fin n))) =
+      loopGrassmannianBasePoint R (coordinateHopfAlgebra R n) (op (op A)) := by
+  rw [← loopGrassmannianIsoLatticeFunctor_hom_app_basePoint, Iso.hom_inv_id_app_apply]
+
+/-- The comparison intertwines the loop action on arbitrary sections with the matrix action
+on lattices. -/
+@[simp]
+theorem loopGrassmannianIsoLatticeFunctor_hom_app_smul (A : (CommAlgCat.{u} R)ᵒᵖᵒᵖ)
+    (x : (loopGroup R (coordinateHopfAlgebra R n)).obj A.unop.unop)
+    (z : (loopGrassmannian R (coordinateHopfAlgebra R n)).obj.obj A) :
+    dsimp% (loopGrassmannianIsoLatticeFunctor R n).hom.app A (x • z) =
+      ULift.up (HSMul.hSMul
+        (β := ProjectiveLattice A.unop.unop⟦X⟧ A.unop.unop⸨X⸩ (Fin n → A.unop.unop⸨X⸩))
+        (pointsMulEquiv (A := A.unop.unop⸨X⸩) n x)
+        ((loopGrassmannianIsoLatticeFunctor R n).hom.app A z).down) := by
+  have : (CommAlgCat.fpqcTopology R).WEqualsLocallyBijective (Type (u + 1)) :=
+    CommAlgCat.wEqualsLocallyBijective_fpqcTopology.{u, u} R
+  refine cosetSheaf.eq_of_forall_map_eq_π.{u + 1, u} (CommAlgCat.fpqcTopology R)
+    (positiveLoopToLoopPresheaf R (coordinateHopfAlgebra R n)) (latticeSheaf R n) z ?_
+  intro B f g hg
+  let e := loopGrassmannianIsoLatticeFunctor R n
+  have hz := NatTrans.naturality_apply e.hom f z
+  have hxz := NatTrans.naturality_apply e.hom f (x • z)
+  rw [hg, loopGrassmannianIsoLatticeFunctor_hom_app_projection] at hz
+  rw [loopGrassmannian_map_smul, hg, smul_loopGrassmannianProjection_app,
+    loopGrassmannianIsoLatticeFunctor_hom_app_projection] at hxz
+  let y := (loopGroup R (coordinateHopfAlgebra R n)).map f.unop.unop x
+  let L : (latticeFunctor R n).obj A.unop.unop := (e.hom.app A z).down
+  let p : ((loopGroup R (coordinateHopfAlgebra R n) ⋙ forget GrpCat) ⊗
+      latticeFunctor R n).obj A.unop.unop := (x, L)
+  have hmul := map_mul (pointsMulEquiv (A := B.unop.unop⸨X⸩) n) y g
+  have haction :=
+    (latticeFunctorAction_app R n B.unop.unop y (latticeMap n f.unop.unop L)).symm.trans
+      ((NatTrans.naturality_apply (latticeFunctorAction R n) f.unop.unop p).trans
+        (congrArg (latticeMap n f.unop.unop) (latticeFunctorAction_app R n A.unop.unop x L)))
+  refine hxz.symm.trans (congrArg ULift.up ?_)
+  let L₀ := ProjectiveLattice.standard B.unop.unop⟦X⟧ B.unop.unop⸨X⸩ (Fin n)
+  exact (congrArg (· • L₀) hmul).trans <| (mul_smul _ _ L₀).trans <|
+    (congrArg (pointsMulEquiv n y • ·) (congrArg ULift.down hz)).trans haction
+
+/-- The inverse comparison transports the matrix action on lattices to the loop action on
+the loop Grassmannian. -/
+@[simp]
+theorem loopGrassmannianIsoLatticeFunctor_inv_app_smul (A : (CommAlgCat.{u} R)ᵒᵖᵒᵖ)
+    (x : (loopGroup R (coordinateHopfAlgebra R n)).obj A.unop.unop)
+    (Λ : (latticeFunctor R n).obj A.unop.unop) :
+    dsimp% (loopGrassmannianIsoLatticeFunctor R n).inv.app A
+      (ULift.up (pointsMulEquiv n x • Λ)) =
+      x • (loopGrassmannianIsoLatticeFunctor R n).inv.app A (ULift.up Λ) := by
+  let e := loopGrassmannianIsoLatticeFunctor R n
+  have h := loopGrassmannianIsoLatticeFunctor_hom_app_smul R n A x
+    (e.inv.app A (ULift.up Λ))
+  rw [e.inv_hom_id_app_apply] at h
+  exact (congrArg (e.inv.app A) h).symm.trans (e.hom_inv_id_app_apply _ _)
 
 end TauCeti.AffineGrassmannian
