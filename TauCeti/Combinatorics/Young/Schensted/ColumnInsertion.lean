@@ -30,7 +30,7 @@ Column insertion puts a letter in front of a word, as row insertion appends one:
 (`List.IsTableauRows.knuthEquiv_rowsKnuthReadingWord_colInsert`). Hence `P(x w) = x → P(w)`
 (`TauCeti.robinsonSchensted_cons_fst`), the insertion tableau of a word is also obtained by column
 inserting its letters from the last to the first
-(`TauCeti.robinsonSchensted_fst_eq_foldr_colInsert`), and column insertion commutes with row
+(`List.robinsonSchensted_fst_eq_foldr_colInsert`), and column insertion commutes with row
 insertion (`List.IsTableauRows.rowInsert_colInsert`). In the plactic monoid, column insertion is
 multiplication by a letter on the left (`TauCeti.Plactic.coe_equivTableauRows_of_mul`), and a
 product of two tableaux is obtained by column inserting the reading word of the first into the
@@ -55,7 +55,7 @@ equivalent to the reading word
 * R. P. Stanley, *Enumerative Combinatorics*, vol. 2, Cambridge University Press (1999),
   Section 7.23, for tableaux with distinct entries: Lemma 7.23.14 is
   `List.IsTableauRows.rowInsert_colInsert`, and Lemma 7.23.15 is
-  `TauCeti.robinsonSchensted_fst_eq_foldr_colInsert`.
+  `List.robinsonSchensted_fst_eq_foldr_colInsert`.
 * C. Defant, AxiomMath/EnumerativeCombinatorics,
   https://github.com/AxiomMath/EnumerativeCombinatorics, commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0. For a tableau with distinct
@@ -257,6 +257,7 @@ theorem _root_.List.IsTableauRows.knuthEquiv_rowsKnuthReadingWord_colInsert {row
 
 /-- **Putting a letter in front of a word column inserts it into the insertion tableau**:
 `P(x w) = x → P(w)`. -/
+@[simp]
 theorem robinsonSchensted_cons_fst (x : α) (w : List α) :
     (robinsonSchensted (x :: w)).1 = colInsert x (robinsonSchensted w).1 := by
   have h := isTableauRows_robinsonSchensted_fst w
@@ -266,14 +267,14 @@ theorem robinsonSchensted_cons_fst (x : α) (w : List α) :
 
 /-- Putting a word `u` in front of a word column inserts the letters of `u`, from the last to the
 first, into the insertion tableau. -/
-theorem robinsonSchensted_append_fst_eq_foldr_colInsert (u v : List α) :
+theorem _root_.List.robinsonSchensted_append_fst_eq_foldr_colInsert (u v : List α) :
     (robinsonSchensted (u ++ v)).1 = u.foldr colInsert (robinsonSchensted v).1 := by
   simpa using (foldr_hom (fun w => (robinsonSchensted w).1) (g₁ := cons) (l := u) (init := v)
     fun x w => (robinsonSchensted_cons_fst x w).symm).symm
 
 /-- **The insertion tableau by column insertion**: column inserting the letters of a word into the
 empty tableau, from the last letter to the first, gives its insertion tableau. -/
-theorem robinsonSchensted_fst_eq_foldr_colInsert (w : List α) :
+theorem _root_.List.robinsonSchensted_fst_eq_foldr_colInsert (w : List α) :
     (robinsonSchensted w).1 = w.foldr colInsert [] := by
   simpa using robinsonSchensted_append_fst_eq_foldr_colInsert w []
 
@@ -285,12 +286,12 @@ theorem _root_.List.IsTableauRows.rowInsert_colInsert {rows : List (List α)}
   have hw := h.robinsonSchensted_rowsKnuthReadingWord
   have hxwy := robinsonSchensted_append_singleton (x :: rows.rowsKnuthReadingWord) y
   rw [cons_append] at hxwy
-  simpa [robinsonSchensted_cons_fst, hw] using (congrArg Prod.fst hxwy).symm
+  simpa [hw] using (congrArg Prod.fst hxwy).symm
 
 /-- Multiplying by the class of a word on the left in the plactic monoid column inserts the letters
 of the word, from the last to the first, into the tableau. -/
 @[simp]
-theorem Plactic.coe_equivTableauRows_mk_mul (w : FreeMonoid α) (a : Plactic α) :
+theorem Plactic.coe_equivTableauRows_mk_mul (a : Plactic α) (w : FreeMonoid α) :
     (Plactic.equivTableauRows (PresentedMonoid.mk _ w * a) : List (List α)) =
       w.toList.foldr colInsert (Plactic.equivTableauRows a) := by
   refine PresentedMonoid.inductionOn a fun v => ?_
@@ -310,7 +311,7 @@ theorem Plactic.coe_equivTableauRows_mul_eq_foldr_colInsert (a b : Plactic α) :
 /-- **Column insertion is multiplication by a generator**: multiplying by a letter on the left in
 the plactic monoid column inserts the letter into the tableau. -/
 @[simp]
-theorem Plactic.coe_equivTableauRows_of_mul (x : α) (a : Plactic α) :
+theorem Plactic.coe_equivTableauRows_of_mul (a : Plactic α) (x : α) :
     (Plactic.equivTableauRows (PresentedMonoid.of _ x * a) : List (List α)) =
       colInsert x (Plactic.equivTableauRows a) := by
   simp [PresentedMonoid.of]

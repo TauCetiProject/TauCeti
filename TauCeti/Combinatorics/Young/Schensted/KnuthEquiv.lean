@@ -27,8 +27,8 @@ in two ways:
   reading word (`TauCeti.injOn_rowsKnuthReadingWord`).
 
 Dual row insertion, which bumps the first entry at least the inserted letter, is also a sequence of
-Knuth relations, for the words that read the rows from top to bottom, each from right to left: there
-the inserted letter is put in front of the word
+Knuth relations when every row is strictly increasing, for the words that read the rows from top to
+bottom, each from right to left: there the inserted letter is put in front of the word
 (`TauCeti.knuthEquiv_reverse_rowsKnuthReadingWord_dualRowInsert`).
 
 Knuth equivalent words have the same insertion tableau
@@ -168,8 +168,8 @@ variable {α : Type*}
 
 /-- What is needed of a relation `R` between words so that appending a letter to the reading word of
 a list of rows is related by `R` to inserting it, when a letter `x` bumps the first `y` with
-`r x y`. For `r = (<)` this holds for Knuth equivalence, and for `r = (≤)` it holds for Knuth
-equivalence of the reversed words. -/
+`r x y` and no entry of a row bumps an earlier entry of the same row. For `r = (<)` this holds for
+Knuth equivalence, and for `r = (≤)` it holds for Knuth equivalence of the reversed words. -/
 private structure RespectsBumping (r : α → α → Prop) (R : List α → List α → Prop) : Prop where
   /-- When `x` bumps `z`, any letter `y` is bumped by `x` or bumps `z`. -/
   or_of_rel {x : α} (y : α) {z : α} : r x z → r x y ∨ r y z
@@ -188,8 +188,8 @@ namespace RespectsBumping
 
 variable {r : α → α → Prop} {R : List α → List α → Prop}
 
-/-- A letter `x` that bumps the first letter `y` of a row `y :: row` moves from the end of the word
-to the place after `y`. -/
+/-- Let `y :: row` be a row in which no entry bumps an earlier one. A letter `x` that bumps `y`
+moves from the end of the word `y :: row ++ [x]` to the place after `y`. -/
 private theorem cons_append_singleton (hR : RespectsBumping r R) {x y : α} {row : List α}
     (hrow : (y :: row).Pairwise fun a b => ¬ r b a) (hxy : r x y) :
     R (y :: (row ++ [x])) (y :: x :: row) := by
@@ -201,8 +201,8 @@ private theorem cons_append_singleton (hR : RespectsBumping r R) {x y : α} {row
     have h := hR.append [y] [] (ih hrow ((hR.or_of_rel z hxy).resolve_right hzy))
     exact hR.trans (by simpa using h) (hR.append [] row (hR.move_inserted hxy hzy))
 
-/-- A letter `y` bumped by the last letter `x` of a row `row ++ [x]` moves from the place before `x`
-to the front of the word. -/
+/-- Let `row ++ [x]` be a row in which no entry bumps an earlier one. A letter `y` bumped by `x`
+moves from the place before `x` to the front of the word. -/
 private theorem append_cons_cons (hR : RespectsBumping r R) {x y : α} {row : List α}
     (hrow : (row ++ [x]).Pairwise fun a b => ¬ r b a) (hxy : r x y) :
     R (row ++ [y, x]) (y :: (row ++ [x])) := by
@@ -219,8 +219,9 @@ private theorem append_cons_cons (hR : RespectsBumping r R) {x y : α} {row : Li
       have hay : r a y := (hR.or_of_rel a hxy).resolve_left ((pairwise_cons.mp hrow).1 x (by simp))
       exact hR.append [] (row ++ [x]) (hR.move_bumped (hz a (by simp)) hay)
 
-/-- A row followed by the letter `x` is related to the letter bumped by `x`, if there is one,
-followed by the new row. -/
+/-- Let `row` be a row in which no entry bumps an earlier one: `r b a` fails whenever `a` comes
+before `b`. Then `row` followed by the letter `x` is related to the letter bumped by `x`, if there
+is one, followed by the new row. -/
 private theorem append_bumpFirst [DecidableRel r] (hR : RespectsBumping r R) (x : α) {row : List α}
     (hrow : row.Pairwise fun a b => ¬ r b a) :
     R (row ++ [x]) ((bumpFirst (r x) x row).2.toList ++ (bumpFirst (r x) x row).1) := by
@@ -239,8 +240,9 @@ private theorem append_bumpFirst [DecidableRel r] (hR : RespectsBumping r R) (x 
     have h₂ := hR.append [] after (hR.append_cons_cons hbeforex hxy)
     simpa [hout] using hR.trans (by simpa using h₁) h₂
 
-/-- The reading word of a list of rows followed by the letter `x` is related to the reading word of
-the rows with `x` inserted. -/
+/-- Let `rows` be a list of rows in each of which no entry bumps an earlier one: `r b a` fails
+whenever `a` comes before `b` in the same row. Then the reading word of `rows` followed by the
+letter `x` is related to the reading word of the rows with `x` inserted. -/
 private theorem rowsKnuthReadingWord_rowInsertBy [DecidableRel r] (hR : RespectsBumping r R)
     (x : α) {rows : List (List α)}
     (hrows : ∀ row ∈ rows, row.Pairwise fun a b => ¬ r b a) :
