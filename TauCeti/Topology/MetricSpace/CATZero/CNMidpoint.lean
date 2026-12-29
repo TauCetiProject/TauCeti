@@ -63,11 +63,11 @@ theorem dist_sq_le (hm : IsCNMidpoint m) (a b z : X) :
   hm a b z
 
 /-- The value `m a b` of a CN midpoint map is at half the distance `d(a, b)` from `a`. -/
-theorem dist_left (hm : IsCNMidpoint m) (a b : X) : dist a (m a b) = dist a b / 2 :=
+theorem dist_left_apply (hm : IsCNMidpoint m) (a b : X) : dist a (m a b) = dist a b / 2 :=
   (dist_eq_half_of_forall_dist_sq_le (hm a b)).1
 
 /-- The value `m a b` of a CN midpoint map is at half the distance `d(a, b)` from `b`. -/
-theorem dist_right (hm : IsCNMidpoint m) (a b : X) : dist (m a b) b = dist a b / 2 :=
+theorem dist_apply_right (hm : IsCNMidpoint m) (a b : X) : dist (m a b) b = dist a b / 2 :=
   (dist_eq_half_of_forall_dist_sq_le (hm a b)).2
 
 /-- Every metric midpoint of `a` and `b` is at distance `0` from `m a b`. -/
@@ -77,12 +77,12 @@ theorem dist_eq_zero (hm : IsCNMidpoint m) {a b m' : X} (ha : dist a m' = dist a
 
 /-- A CN midpoint map is symmetric up to distance `0`. -/
 theorem dist_comm_eq_zero (hm : IsCNMidpoint m) (a b : X) : dist (m a b) (m b a) = 0 :=
-  hm.dist_eq_zero (by rw [dist_comm, hm.dist_right, dist_comm])
-    (by rw [dist_comm, hm.dist_left, dist_comm])
+  hm.dist_eq_zero (by rw [dist_comm, hm.dist_apply_right, dist_comm])
+    (by rw [dist_comm, hm.dist_left_apply, dist_comm])
 
 /-- A CN midpoint map is idempotent up to distance `0`. -/
-theorem dist_self_eq_zero (hm : IsCNMidpoint m) (a : X) : dist (m a a) a = 0 := by
-  rw [hm.dist_right, dist_self, zero_div]
+theorem dist_apply_self_left_eq_zero (hm : IsCNMidpoint m) (a : X) : dist (m a a) a = 0 := by
+  rw [hm.dist_apply_right, dist_self, zero_div]
 
 /-- A complete pseudometric space with a CN midpoint map is CAT(0). -/
 theorem isCATZeroSpace [CompleteSpace X] (hm : IsCNMidpoint m) : IsCATZeroSpace X :=

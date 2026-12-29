@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Fin
-public import Mathlib.Analysis.Convex.DoublyStochasticMatrix
-public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import TauCeti.Probability.MarkovChain.MetricPoincare.FrechetVariance
-import TauCeti.Analysis.Convex.DoublyStochasticMatrix
+public import TauCeti.Probability.MarkovChain.MetricPoincare.PermKernel
+import TauCeti.Algebra.BigOperators.Fin
 
 /-!
 # Random rounds of midpoint averaging
@@ -19,11 +18,13 @@ midpoint of a CAT(0) space. One round of midpoint averaging along a permutation 
 `V` replaces a map `f : V → X` by `f^σ x = m (f x) (f (σ x))`. This file bounds what happens to the
 pairwise energy `Var` and to the Fréchet variance `V*` of `f`, for the squared distance:
 
-* one round decreases `Var` by at least half, and `V*` by at least a quarter, of the energy
-  `Σ_x π x d(f x, f (σ x))²` of `σ`;
-* if the permutations are drawn independently from a probability `μ` whose kernel
-  `P x y = μ {σ | σ x = y}` satisfies a Poincaré inequality `Var g ≤ K E(P; g)` for all
-  `g : V → X`, then after `t` rounds both quantities have decreased in expectation by the factor
+* for nonnegative weights `π` on `V` and a permutation `σ` that preserves them, one round along `σ`
+  decreases `V*` by at least a quarter of the energy `Σ_x π x d(f x, f (σ x))²` of `σ`, and, if `π`
+  is a probability vector, it decreases `Var` by at least half of this energy;
+* for the uniform weights `uniformWeights V`, which every permutation preserves, let the
+  permutations be drawn independently from a probability `μ` whose kernel
+  `P x y = μ {σ | σ x = y}` satisfies a Poincaré inequality `Var g ≤ K E(P; g)` with `K > 0` for all
+  `g : V → X`. Then after `t` rounds both quantities have decreased in expectation by the factor
   `(1 - 1 / (2 K)) ^ t`.
 
 The Poincaré inequality is only assumed for maps into the given space `X`. The space need not be
@@ -31,8 +32,6 @@ complete, and no barycenter is used.
 
 ## Main definitions
 
-* `TauCeti.uniformWeights V`: the weights `1 / |V|` on a finite set.
-* `TauCeti.permKernel μ`: the matrix `Σ_σ μ σ • σ.permMatrix ℝ`.
 * `TauCeti.midpointRound m f σ`, `TauCeti.midpointRun m f σ`: the map after one round along `σ`, and
   after the rounds along `σ 0, …, σ (t - 1)`.
 * `TauCeti.runExpect μ t F`: the expectation of `F` over `t` independent draws from `μ`.
@@ -59,67 +58,9 @@ noncomputable section
 
 open Equiv Finset Matrix
 
-namespace Matrix
-
-open TauCeti
-
-variable {V X : Type*} [Fintype V] [DecidableEq V]
-
-/-- The energy along a permutation matrix is the weighted sum of the kernel over the pairs
-`(x, σ x)`. -/
-theorem kernelEnergy_permMatrix (σ : Perm V) (π : V → ℝ) (K : X → X → ℝ) (f g : V → X) :
-    (σ.permMatrix ℝ).kernelEnergy π K f g = ∑ x, π x * K (f x) (g (σ x)) := by
-  simp [kernelEnergy_def, PEquiv.toMatrix_apply]
-
-end Matrix
-
 namespace TauCeti
 
-/-! ### Uniform weights and the kernel of a law on permutations -/
-
-/-- The uniform probability on a finite set `V`, as a vector of weights: `1 / |V|` at each point. -/
-def uniformWeights (V : Type*) [Fintype V] : V → ℝ := fun _ => (Fintype.card V : ℝ)⁻¹
-
-@[simp]
-theorem uniformWeights_apply {V : Type*} [Fintype V] (x : V) :
-    uniformWeights V x = (Fintype.card V : ℝ)⁻¹ := (rfl)
-
-theorem uniformWeights_nonneg {V : Type*} [Fintype V] (x : V) : 0 ≤ uniformWeights V x := by
-  simp
-
-theorem sum_uniformWeights (V : Type*) [Fintype V] [Nonempty V] :
-    ∑ x, uniformWeights V x = 1 := by
-  simp
-
 variable {V X : Type*} [Fintype V] [DecidableEq V]
-
-/-- The kernel `Σ_σ μ σ • σ.permMatrix ℝ` of a weight `μ` on the permutations of `V`. If `μ` is a
-probability, its entry at `(x, y)` is the probability that `σ x = y`. -/
-def permKernel (μ : Perm V → ℝ) : Matrix V V ℝ := ∑ σ, μ σ • σ.permMatrix ℝ
-
-/-- The defining formula of the kernel of a law on permutations. -/
-theorem permKernel_def (μ : Perm V → ℝ) : permKernel μ = ∑ σ, μ σ • σ.permMatrix ℝ := (rfl)
-
-/-- The entry of `permKernel μ` at `(x, y)` is the mass of the permutations with `σ x = y`. -/
-theorem permKernel_apply (μ : Perm V → ℝ) (x y : V) :
-    permKernel μ x y = ∑ σ with σ x = y, μ σ := by
-  simp [permKernel_def, Matrix.sum_apply, PEquiv.toMatrix_apply, Finset.sum_filter]
-
-/-- The kernel of a probability on permutations is doubly stochastic. -/
-theorem permKernel_mem_doublyStochastic {μ : Perm V → ℝ} (hμ : ∀ σ, 0 ≤ μ σ)
-    (hμ1 : ∑ σ, μ σ = 1) : permKernel μ ∈ doublyStochastic ℝ V :=
-  sum_smul_permMatrix_mem_doublyStochastic (fun σ _ => hμ σ) hμ1
-
-/-- The energy along `permKernel μ` is the average over `μ` of the energies along the
-permutations. -/
-theorem kernelEnergy_permKernel (μ : Perm V → ℝ) (π : V → ℝ) (K : X → X → ℝ) (f g : V → X) :
-    (permKernel μ).kernelEnergy π K f g =
-      ∑ σ, μ σ * (σ.permMatrix ℝ).kernelEnergy π K f g := by
-  simp only [kernelEnergy_def, permKernel_def, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul,
-    Finset.mul_sum, Finset.sum_mul]
-  rw [Finset.sum_comm_cycle]
-  exact Finset.sum_congr rfl fun σ _ => Finset.sum_congr rfl fun x _ =>
-    Finset.sum_congr rfl fun y _ => by ring
 
 /-! ### One round -/
 
@@ -251,11 +192,50 @@ theorem runExpect_zero (μ : ι → ℝ) (F : (Fin 0 → ι) → ℝ) : runExpec
 /-- The expectation over `t + 1` draws, by averaging over the first draw at the end. -/
 theorem runExpect_succ (μ : ι → ℝ) (t : ℕ) (F : (Fin (t + 1) → ι) → ℝ) :
     runExpect μ (t + 1) F = ∑ i, μ i * runExpect μ t fun σ => F (Fin.cons i σ) := by
-  rw [runExpect_def, ← (Fin.consEquiv fun _ => ι).sum_comp, Fintype.sum_prod_type]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [runExpect_def, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun σ _ => ?_
-  simp [Fin.prod_univ_succ, mul_assoc]
+  rw [runExpect_def, Fintype.sum_piFinSucc]
+  simp [runExpect_def, Fin.prod_univ_succ, Finset.mul_sum, mul_assoc]
+
+/-- The expectation over `t + 1` draws, by averaging over the last draw first, for given values of
+the others. -/
+theorem runExpect_succ' (μ : ι → ℝ) (t : ℕ) (F : (Fin (t + 1) → ι) → ℝ) :
+    runExpect μ (t + 1) F = runExpect μ t fun σ => ∑ i, μ i * F (Fin.snoc σ i) := by
+  rw [runExpect_def, Fintype.sum_piFinSuccAbove (Fin.last t)]
+  simp [runExpect_def, Fin.insertNth_last', Fin.prod_univ_castSucc, Finset.mul_sum, mul_assoc]
+
+/-- The expectation over independent draws is monotone, for nonnegative weights. -/
+@[gcongr]
+theorem runExpect_mono {μ : ι → ℝ} (hμ : ∀ i, 0 ≤ μ i) {t : ℕ} {F G : (Fin t → ι) → ℝ}
+    (h : ∀ σ, F σ ≤ G σ) : runExpect μ t F ≤ runExpect μ t G :=
+  Finset.sum_le_sum fun σ _ =>
+    mul_le_mul_of_nonneg_left (h σ) (Finset.prod_nonneg fun i _ => hμ (σ i))
+
+/-- The expectation of a constant over `t` independent draws is the constant times the `t`-th power
+of the total mass. -/
+theorem runExpect_const (μ : ι → ℝ) (t : ℕ) (c : ℝ) :
+    runExpect μ t (fun _ => c) = (∑ i, μ i) ^ t * c := by
+  rw [runExpect_def, ← Finset.sum_mul, Fintype.sum_pow]
+
+/-- The expectation of a constant over independent draws from a probability is the constant. -/
+@[simp]
+theorem runExpect_const_of_sum_eq_one {μ : ι → ℝ} (hμ1 : ∑ i, μ i = 1) (t : ℕ) (c : ℝ) :
+    runExpect μ t (fun _ => c) = c := by
+  rw [runExpect_const, hμ1, one_pow, one_mul]
+
+/-- The expectation over independent draws is additive. -/
+theorem runExpect_add (μ : ι → ℝ) (t : ℕ) (F G : (Fin t → ι) → ℝ) :
+    runExpect μ t (fun σ => F σ + G σ) = runExpect μ t F + runExpect μ t G := by
+  simp only [runExpect_def, mul_add, Finset.sum_add_distrib]
+
+/-- The expectation over independent draws of a difference is the difference of the
+expectations. -/
+theorem runExpect_sub (μ : ι → ℝ) (t : ℕ) (F G : (Fin t → ι) → ℝ) :
+    runExpect μ t (fun σ => F σ - G σ) = runExpect μ t F - runExpect μ t G := by
+  simp only [runExpect_def, mul_sub, Finset.sum_sub_distrib]
+
+/-- Constant factors can be taken out of the expectation over independent draws. -/
+theorem runExpect_const_mul (μ : ι → ℝ) (t : ℕ) (c : ℝ) (F : (Fin t → ι) → ℝ) :
+    runExpect μ t (fun σ => c * F σ) = c * runExpect μ t F := by
+  simp only [runExpect_def, Finset.mul_sum, mul_left_comm c]
 
 end RunExpect
 
@@ -265,27 +245,24 @@ theorem runExpect_midpointRun_le_pow_mul {V X : Type*} [Fintype V] [DecidableEq 
     {m : X → X → X} {μ : Perm V → ℝ} (hμ : ∀ σ, 0 ≤ μ σ) {Φ : (V → X) → ℝ} {c : ℝ} (hc : 0 ≤ c)
     (h : ∀ g, ∑ σ, μ σ * Φ (midpointRound m g σ) ≤ c * Φ g) (f : V → X) (t : ℕ) :
     runExpect μ t (fun σ => Φ (midpointRun m f σ)) ≤ c ^ t * Φ f := by
-  induction t generalizing f with
+  induction t with
   | zero => simp
   | succ t ih =>
-    rw [runExpect_succ]
-    simp only [midpointRun_cons]
-    calc ∑ σ, μ σ * runExpect μ t (fun τ => Φ (midpointRun m (midpointRound m f σ) τ))
-        ≤ ∑ σ, μ σ * (c ^ t * Φ (midpointRound m f σ)) :=
-          Finset.sum_le_sum fun σ _ => mul_le_mul_of_nonneg_left (ih _) (hμ σ)
-      _ = c ^ t * ∑ σ, μ σ * Φ (midpointRound m f σ) := by
-          rw [Finset.mul_sum]
-          exact Finset.sum_congr rfl fun σ _ => by ring
-      _ ≤ c ^ t * (c * Φ f) := mul_le_mul_of_nonneg_left (h f) (pow_nonneg hc t)
+    simp only [runExpect_succ', midpointRun_snoc]
+    calc runExpect μ t (fun σ => ∑ τ, μ τ * Φ (midpointRound m (midpointRun m f σ) τ))
+        ≤ runExpect μ t (fun σ => c * Φ (midpointRun m f σ)) :=
+          runExpect_mono hμ fun σ => h (midpointRun m f σ)
+      _ = c * runExpect μ t (fun σ => Φ (midpointRun m f σ)) := runExpect_const_mul ..
+      _ ≤ c * (c ^ t * Φ f) := mul_le_mul_of_nonneg_left ih hc
       _ = c ^ (t + 1) * Φ f := by ring
 
 namespace IsCNMidpoint
 
 variable [PseudoMetricSpace X] {m : X → X → X} {μ : Perm V → ℝ}
 
-/-- **One random round and the pairwise energy.** One round along a permutation drawn from `μ`
-decreases the pairwise energy in expectation by at least half of the energy along the kernel of
-`μ`. -/
+/-- **One random round and the pairwise energy.** For the uniform weights `uniformWeights V`, one
+round along a permutation drawn from a probability `μ` decreases the pairwise energy in expectation
+by at least half of the energy along the kernel of `μ`. -/
 theorem sum_mul_pairEnergy_midpointRound_le (hm : IsCNMidpoint m) (hμ : ∀ σ, 0 ≤ μ σ)
     (hμ1 : ∑ σ, μ σ = 1) (f : V → X) :
     ∑ σ, μ σ * pairEnergy (uniformWeights V) (distPow X 2) (midpointRound m f σ)
@@ -300,9 +277,9 @@ theorem sum_mul_pairEnergy_midpointRound_le (hm : IsCNMidpoint m) (hμ : ∀ σ,
   simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hμ1, one_mul, ← mul_div_assoc,
     ← Finset.sum_div, kernelEnergy_permKernel]
 
-/-- **One random round and the Fréchet variance.** One round along a permutation drawn from `μ`
-decreases the Fréchet variance in expectation by at least a quarter of the energy along the kernel
-of `μ`. -/
+/-- **One random round and the Fréchet variance.** For the uniform weights `uniformWeights V`, one
+round along a permutation drawn from a probability `μ` decreases the Fréchet variance in expectation
+by at least a quarter of the energy along the kernel of `μ`. -/
 theorem sum_mul_frechetVariance_midpointRound_le (hm : IsCNMidpoint m) (hμ : ∀ σ, 0 ≤ μ σ)
     (hμ1 : ∑ σ, μ σ = 1) (f : V → X) :
     ∑ σ, μ σ * frechetVariance (uniformWeights V) (midpointRound m f σ) ≤
@@ -314,9 +291,10 @@ theorem sum_mul_frechetVariance_midpointRound_le (hm : IsCNMidpoint m) (hμ : �
   simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hμ1, one_mul, ← mul_div_assoc,
     ← Finset.sum_div, kernelEnergy_permKernel]
 
-/-- **The total energy along a run.** With no Poincaré inequality, the expected energies of
-the successive maps of a run along the kernel of `μ` add up to at most twice the expected decrease
-of the pairwise energy. -/
+/-- **The total energy along a run.** Let the permutations be drawn independently from a probability
+`μ`, and take all energies for the uniform weights `uniformWeights V`. With no Poincaré inequality,
+the expected energies of the successive maps of a run along the kernel of `μ` add up to at most
+twice the expected decrease of the pairwise energy. -/
 theorem sum_runExpect_kernelEnergy_midpointRun_le (hm : IsCNMidpoint m) (hμ : ∀ σ, 0 ≤ μ σ)
     (hμ1 : ∑ σ, μ σ = 1) (f : V → X) (t : ℕ) :
     ∑ s ∈ range t, runExpect μ s (fun σ => (permKernel μ).kernelEnergy (uniformWeights V)
@@ -324,24 +302,22 @@ theorem sum_runExpect_kernelEnergy_midpointRun_le (hm : IsCNMidpoint m) (hμ : �
       2 * pairEnergy (uniformWeights V) (distPow X 2) f f -
         2 * runExpect μ t (fun σ => pairEnergy (uniformWeights V) (distPow X 2)
           (midpointRun m f σ) (midpointRun m f σ)) := by
-  induction t generalizing f with
+  induction t with
   | zero => simp
   | succ t ih =>
-    -- Split off the first round, and apply the induction hypothesis to the map after it.
-    rw [Finset.sum_range_succ']
-    simp only [runExpect_succ, runExpect_zero, midpointRun_cons, midpointRun_zero]
-    rw [Finset.sum_comm]
-    simp only [← Finset.mul_sum]
-    have h := Finset.sum_le_sum fun σ (_ : σ ∈ univ) =>
-      mul_le_mul_of_nonneg_left (ih (midpointRound m f σ)) (hμ σ)
-    simp only [mul_sub, Finset.sum_sub_distrib, mul_left_comm _ (2 : ℝ), ← Finset.mul_sum] at h
-    linarith [hm.sum_mul_pairEnergy_midpointRound_le hμ hμ1 f]
+    -- Split off the last round, and average the estimate for it over the rounds before.
+    have h := runExpect_mono (t := t) hμ fun σ =>
+      hm.sum_mul_pairEnergy_midpointRound_le hμ hμ1 (midpointRun m f σ)
+    simp only [runExpect_sub, div_eq_inv_mul, runExpect_const_mul] at h
+    simp only [Finset.sum_range_succ, runExpect_succ', midpointRun_snoc]
+    linarith
 
 section Poincare
 
 variable {K : ℝ}
 
-/-- Under a Poincaré inequality with a constant `K < 1 / 2` every map has pairwise energy `0`. -/
+/-- Under a Poincaré inequality for the uniform weights with a constant `K < 1 / 2`, every map has
+pairwise energy `0`. -/
 private theorem pairEnergy_eq_zero_of_lt_half (hm : IsCNMidpoint m) (hμ : ∀ σ, 0 ≤ μ σ)
     (hμ1 : ∑ σ, μ σ = 1) (hK : 0 < K) (hK2 : K < 1 / 2)
     (hP : ∀ g : V → X, pairEnergy (uniformWeights V) (distPow X 2) g g ≤
@@ -357,8 +333,8 @@ private theorem pairEnergy_eq_zero_of_lt_half (hm : IsCNMidpoint m) (hμ : ∀ �
 
 /-- **Random rounds of midpoint averaging: the pairwise energy.** Let the permutations be drawn
 independently from a probability `μ` whose kernel satisfies the Poincaré inequality with constant
-`K` for all maps into `X`. Then `t` rounds decrease the expected pairwise energy by the factor
-`(1 - 1 / (2 K)) ^ t`. -/
+`K > 0` for the uniform weights `uniformWeights V` and all maps into `X`. Then `t` rounds decrease
+the expected pairwise energy for the uniform weights by the factor `(1 - 1 / (2 K)) ^ t`. -/
 theorem runExpect_pairEnergy_midpointRun_le (hm : IsCNMidpoint m) (hμ : ∀ σ, 0 ≤ μ σ)
     (hμ1 : ∑ σ, μ σ = 1) (hK : 0 < K)
     (hP : ∀ g : V → X, pairEnergy (uniformWeights V) (distPow X 2) g g ≤
@@ -368,7 +344,7 @@ theorem runExpect_pairEnergy_midpointRun_le (hm : IsCNMidpoint m) (hμ : ∀ σ,
         (midpointRun m f σ)) ≤
       (1 - 1 / (2 * K)) ^ t * pairEnergy (uniformWeights V) (distPow X 2) f f := by
   rcases lt_or_ge K (1 / 2) with hK2 | hK2
-  · simp [hm.pairEnergy_eq_zero_of_lt_half hμ hμ1 hK hK2 hP, runExpect_def]
+  · simp [hm.pairEnergy_eq_zero_of_lt_half hμ hμ1 hK hK2 hP, hμ1]
   · refine runExpect_midpointRun_le_pow_mul (Φ := fun g =>
       pairEnergy (uniformWeights V) (distPow X 2) g g) hμ ?_ (fun g => ?_) f t
     · rw [sub_nonneg, div_le_one (by positivity)]
@@ -383,8 +359,8 @@ theorem runExpect_pairEnergy_midpointRun_le (hm : IsCNMidpoint m) (hμ : ∀ σ,
 
 /-- **Random rounds of midpoint averaging: the Fréchet variance.** Let the permutations be drawn
 independently from a probability `μ` whose kernel satisfies the Poincaré inequality with constant
-`K` for all maps into `X`. Then `t` rounds decrease the expected Fréchet variance by the factor
-`(1 - 1 / (2 K)) ^ t`. -/
+`K > 0` for the uniform weights `uniformWeights V` and all maps into `X`. Then `t` rounds decrease
+the expected Fréchet variance for the uniform weights by the factor `(1 - 1 / (2 K)) ^ t`. -/
 theorem runExpect_frechetVariance_midpointRun_le (hm : IsCNMidpoint m) (hμ : ∀ σ, 0 ≤ μ σ)
     (hμ1 : ∑ σ, μ σ = 1) (hK : 0 < K)
     (hP : ∀ g : V → X, pairEnergy (uniformWeights V) (distPow X 2) g g ≤
@@ -393,13 +369,13 @@ theorem runExpect_frechetVariance_midpointRun_le (hm : IsCNMidpoint m) (hμ : �
     runExpect μ t (fun σ => frechetVariance (uniformWeights V) (midpointRun m f σ)) ≤
       (1 - 1 / (2 * K)) ^ t * frechetVariance (uniformWeights V) f := by
   rcases isEmpty_or_nonempty V with hV | hV
-  · simp [frechetVariance_def, runExpect_def]
+  · simp [frechetVariance_def, runExpect_const]
   rcases lt_or_ge K (1 / 2) with hK2 | hK2
   · have h0 (g : V → X) : frechetVariance (uniformWeights V) g = 0 :=
       le_antisymm ((frechetVariance_le_pairEnergy uniformWeights_nonneg (sum_uniformWeights V)
         g).trans_eq (hm.pairEnergy_eq_zero_of_lt_half hμ hμ1 hK hK2 hP g))
         (frechetVariance_nonneg uniformWeights_nonneg g)
-    simp [h0, runExpect_def]
+    simp [h0, hμ1]
   · refine runExpect_midpointRun_le_pow_mul (Φ := frechetVariance (uniformWeights V)) hμ ?_
       (fun g => ?_) f t
     · rw [sub_nonneg, div_le_one (by positivity)]
