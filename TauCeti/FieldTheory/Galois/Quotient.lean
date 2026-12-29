@@ -46,8 +46,6 @@ covering an algebraic closure; that identification is also one of abstract group
   `Gal(E/F) ⧸ M.fixingSubgroup ≃ₜ* Gal(M/F)`, for `E/F` and `M/F` normal.
 * `TauCeti.isOpenMap_restrictNormalHom`, `TauCeti.isQuotientMap_restrictNormalHom`: restriction
   `Gal(E/F) → Gal(M/F)` is an open quotient map.
-* `IsGalois.fieldRange_toAlgHom_iff`: an extension `E/M` is Galois exactly when `E` is Galois over
-  the image of `M`.
 * `AlgHom.restrictNormalContinuousMonoidHom`: restriction along an embedding of a normal extension
   into any extension of `F`, as a continuous homomorphism for the Krull topologies.
 * `AlgHom.isQuotientMap_restrictNormalHom`: restriction along an embedding of normal
@@ -126,15 +124,6 @@ theorem isQuotientMap_restrictNormalHom :
     (AlgEquiv.restrictNormalHom_surjective E)
 
 end TauCeti
-
-/-- An extension `E/M` is Galois exactly when `E` is Galois over the image of `M`. -/
-theorem IsGalois.fieldRange_toAlgHom_iff {F M E : Type*} [Field F] [Field M] [Field E]
-    [Algebra F M] [Algebra F E] [Algebra M E] [IsScalarTower F M E] :
-    IsGalois (IsScalarTower.toAlgHom F M E).fieldRange E ↔ IsGalois M E := by
-  let e := (IsScalarTower.toAlgHom F M E).equivFieldRange
-  have he (x : M) : (e x : E) = algebraMap M E x := AlgHom.equivFieldRange_apply_coe _ x
-  exact ⟨fun _ ↦ .of_equiv_equiv (f := e.symm.toRingEquiv) (g := .refl E) <| RingHom.ext fun x ↦ by
-    simp [← he], fun _ ↦ .of_equiv_equiv (f := e.toRingEquiv) (g := .refl E) <| RingHom.ext he⟩
 
 section RestrictAlong
 

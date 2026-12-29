@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.Galois.Quotient
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Abelian
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Inflation
 import TauCeti.FieldTheory.Galois.FiniteLevel
+import TauCeti.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Conjugation
 
 /-!

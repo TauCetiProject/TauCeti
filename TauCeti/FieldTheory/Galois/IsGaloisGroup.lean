@@ -23,6 +23,8 @@ form, which Mathlib's ring-of-integers instance then lifts to `𝓞 (M ^ H) ⊆ 
 
 ## Main results
 
+* `IsGalois.fieldRange_toAlgHom_iff`: in a tower `K ⊆ L ⊆ M`, the field `M` is Galois over `L`
+  exactly when it is Galois over the image of `L`.
 * `IsGaloisGroup.index_eq_finrank`: `H.index = Module.finrank E F`.
 * `IsGaloisGroup.fixedField`: `H` is a Galois group of `M` over `IntermediateField.fixedField H`.
 * `IsGaloisGroup.range_restrictScalarsHom`: the image of `Gal(M/L)` in `Gal(M/K)` under
@@ -38,6 +40,16 @@ and on the faithful subgroup action and the definition of `IntermediateField.fix
 -/
 
 public section
+
+/-- In a tower of fields `M / L / K`, the extension `M / L` is Galois exactly when `M` is Galois
+over the image of `L`, as an intermediate field of `M / K`. -/
+theorem IsGalois.fieldRange_toAlgHom_iff {K L M : Type*} [Field K] [Field L] [Field M]
+    [Algebra K L] [Algebra K M] [Algebra L M] [IsScalarTower K L M] :
+    IsGalois (IsScalarTower.toAlgHom K L M).fieldRange M ↔ IsGalois L M := by
+  let e := (IsScalarTower.toAlgHom K L M).equivFieldRange
+  have he (x : L) : (e x : M) = algebraMap L M x := AlgHom.equivFieldRange_apply_coe _ x
+  exact ⟨fun _ ↦ .of_equiv_equiv (f := e.symm.toRingEquiv) (g := .refl M) <| RingHom.ext fun x ↦ by
+    simp [← he], fun _ ↦ .of_equiv_equiv (f := e.toRingEquiv) (g := .refl M) <| RingHom.ext he⟩
 
 namespace IsGaloisGroup
 

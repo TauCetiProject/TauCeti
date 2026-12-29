@@ -9,9 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.FieldTheory.KrullTopology
 import TauCeti.Algebra.Algebra.Subalgebra.CodRestrictBase
 import TauCeti.FieldTheory.Galois.Basic
-import TauCeti.FieldTheory.Galois.Quotient
+import TauCeti.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.FieldTheory.Galois.Restriction
-import Mathlib.FieldTheory.Galois.Infinite
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.IsGaloisGroup.Basic
@@ -298,6 +297,13 @@ theorem map_ofRational {B : Type*} [Semiring B] [_root_.HopfAlgebra k B] (φ : A
     (x : WithConv (B →ₐ[k] k)) :
     map L φ (ofRational k B L x) = ofRational k A L (BialgHom.mapDomain φ x) := by
   rw [ofRational_apply, map_equiv, BialgHom.mapDomain_mapValue_apply, ofRational_apply]
+
+/-- Extending scalars of a rational point to `L` and then to `M` is extending them to `M`. -/
+@[simp]
+theorem mapValue_ofRational {M : Type*} [CommSemiring M] [Algebra k M] (τ : L →ₐ[k] M)
+    (x : WithConv (A →ₐ[k] k)) : mapValue A τ (ofRational k A L x) = ofRational k A M x := by
+  ext a
+  simp
 
 variable [FaithfulSMul k L]
 
