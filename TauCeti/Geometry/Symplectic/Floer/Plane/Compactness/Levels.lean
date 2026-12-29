@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Tree
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Breaking
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.BrokenLimit
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 
 /-!
 # Breaking PSS planes in a closed manifold converge to a chain of levels along their end
@@ -133,8 +134,7 @@ private theorem periodic_and_floer_Ioi_comp_realChart_positive (hω : ω.IsNonde
         (fun w x ↦ p.endSign * H (p.endSign * w.2) x)
         (fun z ↦ u k (realChart positive.cylindricalEndLift z)) z ≤ E := by
   -- The end structures have period one, since the end lift does.
-  refine ⟨fun t ↦ funext fun x ↦ by
-    rw [← hJ T₀ (t + 1) x le_rfl, ← hJ T₀ t x le_rfl, realChart_cylindricalEndLift_add_one],
+  refine ⟨periodic_endStructure_of_eq fun ζ hζ ↦ funext fun x ↦ hJ ζ.1 ζ.2 x hζ,
     fun u E hu hfl hE0 hE ↦ ?_⟩
   rw [perturbation_eq_positive p H] at hfl hE
   -- The readings `uₖ ∘ ℓ` solve the Floer equation of the end datum `ε H(ε t) dt` on the
@@ -263,6 +263,7 @@ theorem exists_pos_forall_exists_strictMono_levels_comp_realChart_positive
   obtain ⟨δ, hδ, L, hL, κ, hκ, hlev⟩ := hω.exists_pos_forall_exists_strictMono_levels_of_floer_Ioi
     (contMDiff_uncurry_const_mul_comp_const_mul p.endSign hHs) (p.periodic_endSign_mul hH) hJend
     hJper he he_inj hde hJt hnd
+  replace hlev := hlev hδ le_rfl le_rfl
   refine ⟨δ, hδ, L, hL, κ, hκ, fun u E hu hfl hE0 hE x₁ hx₁ hux₁ ↦ ?_⟩
   obtain ⟨hus, huper, hufl, huint, huE⟩ := hend hu hfl hE0 hE
   obtain ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, hγm, hγ, hv, hstart⟩ :=
@@ -379,6 +380,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_comp_realCha
     hω.exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_floer_Ioi
       (contMDiff_uncurry_const_mul_comp_const_mul p.endSign hHs) (p.periodic_endSign_mul hH) hJend
       hJper hJ₀ he he_inj hde hJt hnd
+  replace hlev := hlev hδ le_rfl le_rfl
   refine ⟨δ, hδ, L, hL, κ, hκ, fun u E hu hfl hE0 hE x₁ hx₁ hux₁ ↦ ?_⟩
   obtain ⟨hus, huper, hufl, huint, huE⟩ := hend hu hfl hE0 hE
   obtain ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, μ, hγm, hγ, hv, hstart⟩ :=

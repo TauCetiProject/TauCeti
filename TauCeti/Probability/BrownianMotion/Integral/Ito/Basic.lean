@@ -12,6 +12,7 @@ public import TauCeti.Probability.BrownianMotion.Integral.Integrable
 public import TauCeti.Probability.Process.SimpleProcess.Grid
 public import TauCeti.Probability.Process.TimeMeasure
 import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
@@ -56,7 +57,9 @@ integrals exactly up to indistinguishability (`TauCeti.Probability.isItoIntegral
 
 Against an adapted integrator the Itô integral is almost everywhere strongly measurable at each
 time (`TauCeti.Probability.IsItoIntegral.aestronglyMeasurable`), and its running maximum is almost
-everywhere measurable (`TauCeti.Probability.IsItoIntegral.aemeasurable_iSup_eNorm`).
+everywhere measurable (`TauCeti.Probability.IsItoIntegral.aemeasurable_iSup_eNorm`). It also has a
+predictable version, which is an Itô integral of the same integrand
+(`TauCeti.Probability.IsItoIntegral.exists_isStronglyPredictable_indist`).
 
 The elementary integral of a simple holding on a nondecreasing grid with left-measurable heights
 is its Itô integral against every process with almost surely continuous paths
@@ -64,10 +67,10 @@ is its Itô integral against every process with almost surely continuous paths
 real simple process `V` (`TauCeti.SimpleProcess.isItoIntegral`). This file also establishes
 linearity, initial and bounded post-`u` multipliers, `(dt × P)`-a.e. integrand congruence for an
 `SFinite` measure `P` (`TauCeti.Probability.IsItoIntegral.congr_integrand`), and gains convergence
-in measure for arbitrary approximating sequences against a filtered pre-Brownian motion. Against a
-filtered pre-Brownian integrator with almost surely continuous paths, existence of the integral is
-proved in `TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry` for square-integrable
-integrands and in `TauCeti.Probability.BrownianMotion.Integral.Ito.Local` for localized integrands.
+in measure for arbitrary approximating sequences against a filtered pre-Brownian motion. Existence
+of the integral against a filtered pre-Brownian motion, without a condition on its paths, is proved
+in `TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry` for square-integrable integrands and
+in `TauCeti.Probability.BrownianMotion.Integral.Ito.Local` for localized integrands.
 
 The predicate transfers to an absolutely continuous finite measure with the same driver
 and approximants; this does not assert that the driver is still Brownian.
@@ -239,6 +242,25 @@ theorem IsItoIntegral.congr (hI : IsItoIntegral ℱ P W H I) (hIJ : I ≡ᵐ[P] 
   exists_approx t := by
     obtain ⟨n, τ, a, hτ, ha, hE, hG⟩ := hI.exists_approx t
     exact ⟨n, τ, a, hτ, ha, hE, hG.congr_right (hIJ.ae_eq_eval t)⟩
+
+/-- An Itô integral against an adapted process `W` has a predictable version, which is an Itô
+integral of the same integrand. Nothing else is assumed of `W`. -/
+theorem IsItoIntegral.exists_isStronglyPredictable_indist (hW : Adapted ℱ W)
+    (hI : IsItoIntegral ℱ P W H I) :
+    ∃ V, IsStronglyPredictable ℱ V ∧ IsItoIntegral ℱ P W H V ∧ V ≡ᵐ[P] I := by
+  -- At a fixed time the integral is almost surely a limit of adapted elementary gains.
+  have h (t : ℝ≥0) : AEStronglyMeasurable[ℱ t] (I t) P := by
+    obtain ⟨n, τ, a, hτ, ha, -, hgains⟩ := hI.exists_approx t
+    obtain ⟨ns, -, hns⟩ := hgains.exists_seq_tendsto_ae
+    exact TauCeti.MeasureTheory.aestronglyMeasurable_of_tendsto_ae' (fun k ↦
+      (Finance.stronglyAdapted_simpleGains (hτ (ns k)) (ha (ns k))
+        hW.stronglyAdapted t).aestronglyMeasurable) hns
+  obtain ⟨V, hV, hVI⟩ :=
+    StronglyAdapted.exists_isStronglyPredictable_indist_of_forall_ae_eq_of_covBy
+      (fun t ↦ (h t).stronglyMeasurable_mk) (fun t ↦ (h t).ae_eq_mk.symm)
+      (hI.ae_continuous.mono fun _ h ↦ h.isLeftContinuous)
+      (.of_forall fun _ _ _ h ↦ (not_covBy_of_denselyOrdered h).elim)
+  exact ⟨V, hV, hI.congr hVI.symm, hVI⟩
 
 /-- The elementary integral of a simple holding on a nondecreasing grid with heights known at the
 left endpoints of its intervals is its Itô integral against every process with almost surely

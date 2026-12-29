@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Limit
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Tangent
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
 
@@ -25,6 +27,10 @@ action, for use in their dimension and smoothness comparisons. They hold over an
 base ring and with coefficients in any commutative base algebra; no smoothness, reducedness,
 finite-type or field assumption is needed. When the ambient augmentation cotangent module is
 finite projective, the image is also identified with the zero adjoint weight space for `λ`.
+
+On a representation of `G`, the tangent vectors to `P(λ)` preserve the weight filtration of `λ`
+(`BialgHom.differential_mem_weightFiltration`), and they act on its graded pieces through the
+differential of the limit (`BialgHom.cocharacterWeightProj_differential`).
 
 The construction uses `BialgHom.parabolicLimitCoordinateMap` and
 `BialgHom.leviDecompositionTangentEquiv`. The kernel computation uses
@@ -171,5 +177,48 @@ theorem range_parabolicLimitLieHom_toSubmodule
         (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)).toLinearMap := by
   rw [range_parabolicLimitLieHom, leviDefiningHopfIdeal_eq_centralizerHopfIdeal]
   exact lieSubalgebra_centralizerHopfIdeal_toSubmodule _
+
+/-! ### The action on the weight filtration of a representation -/
+
+section WeightFiltration
+
+variable {V : Type*} [AddCommGroup V] [Module R V] [Comodule R H V]
+
+private theorem algEquivSelf_apply_eq_zero {l : H →ₐc[R] LaurentPolynomial R}
+    (d : (parabolicDefiningHopfIdeal l).lieSubalgebra (B := R)) :
+    ∀ h ∈ parabolicDefiningHopfIdeal l,
+      (WithConv.toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H R).toLinearMap ∘ₗ
+        d.val.toLinearMap)).ofConv h = 0 :=
+  fun h hh ↦ by
+    rw [WithConv.ofConv_toConv, LinearMap.comp_apply, Derivation.coeFn_coe,
+      (HopfIdeal.mem_lieSubalgebra_iff _ _).1 d.property h (HopfIdeal.mem_toIdeal.2 hh), map_zero]
+
+/-- The tangent vectors to `P(λ)` preserve every step of the weight filtration of a
+representation. -/
+theorem differential_mem_weightFiltration (l : H →ₐc[R] LaurentPolynomial R)
+    (d : (parabolicDefiningHopfIdeal l).lieSubalgebra (B := R)) {a : ℤ} {v : V}
+    (hv : v ∈ l.weightFiltration V a) :
+    Comodule.differential (R := R) (H := H) (M := V) d.val v ∈ l.weightFiltration V a := by
+  rw [Comodule.differential_eq_convolutionAction]
+  exact l.convolutionAction_mem_weightFiltration (algEquivSelf_apply_eq_zero d) hv
+
+/-- **The Lie algebra of the dynamic parabolic acts on the graded pieces of the weight filtration
+through the limit.** For a tangent vector `d` to `P(λ)` and a vector `v` in the step `F^a V`, the
+component of weight `a` of `d · v` is `d₀ · vₐ`, where `d₀` is the image of `d` under the
+differential of the limit and `vₐ` is the component of weight `a` of `v`. -/
+theorem cocharacterWeightProj_differential (l : H →ₐc[R] LaurentPolynomial R)
+    (d : (parabolicDefiningHopfIdeal l).lieSubalgebra (B := R)) {a : ℤ} {v : V}
+    (hv : v ∈ l.weightFiltration V a) :
+    l.cocharacterWeightProj V a (Comodule.differential (R := R) (H := H) (M := V) d.val v) =
+      Comodule.differential (R := R) (H := H) (M := V) (parabolicLimitLieHom l d)
+        (l.cocharacterWeightProj V a v) := by
+  rw [Comodule.differential_eq_convolutionAction, Comodule.differential_eq_convolutionAction,
+    l.cocharacterWeightProj_convolutionAction (algEquivSelf_apply_eq_zero d) hv]
+  congr 2
+  refine WithConv.ext (LinearMap.ext fun h ↦ ?_)
+  simp only [LinearMap.comp_apply, Derivation.coeFn_coe, parabolicLimitLieHom_apply_apply,
+    conjugationCoeff_apply]
+
+end WeightFiltration
 
 end BialgHom

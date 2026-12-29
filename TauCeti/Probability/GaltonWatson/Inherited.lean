@@ -38,6 +38,8 @@ step fails, but then the tree is the ray almost surely, so `a` is `0` or `1`, an
 
 ## Main statements
 
+* `Set.isInherited_setOf_tendsto_generationSize_div_pow_zero`: the trees whose generation sizes
+  are negligible with respect to `c ^ n` form an inherited set.
 * `MeasureTheory.Measure.bgwLaw_eq_extinctionProb_or_eq_one`: an inherited set has BGW
   probability `q` or `1` (Lyons–Peres, Proposition 5.6). No measurability is needed, the
   probability being the outer measure.
@@ -52,8 +54,8 @@ step fails, but then the tree is the ray almost surely, so `a` is `0` or `1`, an
 
 public section
 
-open MeasureTheory ProbabilityTheory TauCeti TauCeti.Probability
-open scoped ENNReal
+open Filter MeasureTheory ProbabilityTheory TauCeti TauCeti.Probability
+open scoped ENNReal Topology
 
 namespace Set
 
@@ -93,6 +95,35 @@ end IsInherited
 /-- The set of all trees is inherited. -/
 @[simp] theorem isInherited_univ : (univ : Set LocallyFiniteTree).IsInherited :=
   ⟨fun _ _ ↦ mem_univ _, fun _ _ _ _ ↦ mem_univ _⟩
+
+/-- The trees whose generation sizes are negligible with respect to `c ^ n` form an inherited set,
+for every real `c`: a finite tree has only finitely many nonempty generations, and generation `n` of
+the subtree at a child of the root is part of generation `n + 1` of the tree. -/
+theorem isInherited_setOf_tendsto_generationSize_div_pow_zero (c : ℝ) :
+    {T : LocallyFiniteTree |
+      Tendsto (fun n ↦ (T.generationSize n : ℝ) / c ^ n) atTop (𝓝 0)}.IsInherited := by
+  refine ⟨fun T hT ↦ ?_, fun T hT j hj ↦ ?_⟩
+  · obtain ⟨N, hN⟩ := isFinite_iff_exists_generationSize_eq_zero.1 hT
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [eventually_ge_atTop N] with n hn
+    rw [generationSize_eq_zero_of_le hn hN, Nat.cast_zero, zero_div]
+  · rcases eq_or_ne c 0 with rfl | hc
+    · refine tendsto_const_nhds.congr' ?_
+      filter_upwards [eventually_ne_atTop 0] with n hn
+      rw [zero_pow hn, div_zero]
+    -- the size of generation `n` of the subtree is at most that of generation `n + 1` of the tree
+    have hlim := ((tendsto_add_atTop_iff_nat 1).2 hT).norm.const_mul |c|
+    rw [norm_zero, mul_zero] at hlim
+    refine squeeze_zero_norm (fun n ↦ ?_) hlim
+    have hle : ((T.child j).generationSize n : ℝ) ≤ T.generationSize (n + 1) := by
+      rw [generationSize_succ]
+      exact_mod_cast Finset.single_le_sum
+        (f := fun i ↦ (T.child i).generationSize n) (fun _ _ ↦ Nat.zero_le _) hj
+    have hcancel (x : ℝ) : |c| * (x / |c| ^ (n + 1)) = x / |c| ^ n := by
+      field_simp
+      ring
+    simp only [norm_div, norm_pow, Real.norm_eq_abs, Nat.abs_cast, hcancel]
+    gcongr
 
 end Set
 

@@ -17,7 +17,9 @@ The equations cutting out a subset can depend on the neighbourhood. In particula
 for a projective variety take different forms in different affine charts. We use the submersion
 normal form of `ContMDiffOn.exists_domChart_mem_maximalAtlas_of_surjective_mfderiv` and
 `TauCeti.linearSliceChartedSpace` to give the subset an embedded manifold structure without
-choosing global defining functions.
+choosing global defining functions. Cut down to a product of balls, the inverse of such a slice
+chart is a chart in which the equations are the second coordinate
+(`ContMDiffOn.exists_openPartialHomeomorph_symm_snd_eq_of_isRegularPoint`).
 
 For equations on a product of a parameter manifold and a space of unknowns, surjectivity of
 the differential in the unknowns makes the projection to parameters a submersion. This gives
@@ -82,6 +84,43 @@ theorem _root_.ContMDiffOn.exists_sliceChart_of_isRegularPoint {g : M → F} {U 
   -- The preferred chart on the vector-space target is the identity.
   simpa [ψ, A, extChartAt_model_space_eq_id, φ.left_inv hyφ] using
     (hEq ((φ.extend I).map_source hy')).symm
+
+/-- **A regular equation is the normal coordinate of a chart on a product of balls.** If `g` is
+`C^r`, `r ≥ 1`, on an open set `U` containing a regular point `x`, there is a chart `e` onto a
+neighbourhood of `x` in `U`, defined on a product of balls `B(p₀, ρ) × B(g x, ρ)`, whose second
+coordinate is `g`: `(e.symm y).2 = g y`. Both `e` and `e.symm` are `C^r` on their domains. It is
+the inverse of the slice chart of `ContMDiffOn.exists_sliceChart_of_isRegularPoint`, cut down to a
+ball about the image of `x`. -/
+theorem _root_.ContMDiffOn.exists_openPartialHomeomorph_symm_snd_eq_of_isRegularPoint {g : M → F}
+    {U : Set M} {x : M} (hg : ContMDiffOn I 𝓘(𝕜, F) r g U) (hU : IsOpen U) (hx : x ∈ U)
+    (hr : 1 ≤ r) (hreg : IsRegularPoint I 𝓘(𝕜, F) g x) :
+    ∃ (e : OpenPartialHomeomorph ((Fin (finrank 𝕜 E - finrank 𝕜 F) → 𝕜) × F) M)
+      (p₀ : Fin (finrank 𝕜 E - finrank 𝕜 F) → 𝕜) (ρ : ℝ), 0 < ρ ∧
+      e.source = Metric.ball p₀ ρ ×ˢ Metric.ball (g x) ρ ∧ x ∈ e.target ∧ e.target ⊆ U ∧
+      ContMDiffOn 𝓘(𝕜, (Fin (finrank 𝕜 E - finrank 𝕜 F) → 𝕜) × F) I r e e.source ∧
+      ContMDiffOn I 𝓘(𝕜, (Fin (finrank 𝕜 E - finrank 𝕜 F) → 𝕜) × F) r e.symm e.target ∧
+      ∀ y ∈ e.target, (e.symm y).2 = g y := by
+  obtain ⟨k, hx, hkU, hks, hkt, hk, -⟩ := hg.exists_sliceChart_of_isRegularPoint hU hx hr hreg
+  obtain ⟨ρ, hρ, hball⟩ := Metric.isOpen_iff.1 k.open_target _ (k.map_source hx)
+  set e := k.symm.restrOpen (Metric.ball (k x) ρ) Metric.isOpen_ball
+  have hsrc : e.source = Metric.ball (k x) ρ := by
+    rw [OpenPartialHomeomorph.restrOpen_source, k.symm_source, inter_eq_right.2 hball]
+  have htgt : e.target ⊆ k.source := by
+    rintro y hy
+    rw [← e.image_source_eq_target, hsrc] at hy
+    obtain ⟨q, hq, rfl⟩ := hy
+    exact k.map_target (hball hq)
+  refine ⟨e, (k x).1, ρ, hρ, ?_, ?_, fun y hy ↦ hkU (htgt hy),
+    hkt.mono (hsrc ▸ hball), hks.mono htgt, fun y hy ↦ ?_⟩
+  · rw [hsrc, ball_prod_same, ← hk x hx]
+  · rw [← e.image_source_eq_target, hsrc]
+    exact ⟨k x, Metric.mem_ball_self hρ, by simp [e, k.left_inv hx]⟩
+  · rw [← e.image_source_eq_target, hsrc] at hy
+    obtain ⟨q, hq, rfl⟩ := hy
+    have h := hk _ (k.map_target (hball hq))
+    rw [k.right_inv (hball hq)] at h
+    rw [e.left_inv (hsrc ▸ hq)]
+    simpa only [e, OpenPartialHomeomorph.coe_restrOpen] using h
 
 /-- A subset locally cut out by regular equations with values in a fixed vector space is an
 embedded submanifold of the corresponding codimension, with the subspace topology. -/

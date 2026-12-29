@@ -16,7 +16,7 @@ import TauCeti.Analysis.Sobolev.Wkp.Restriction
 # `W^{k,p}(E) ∩ L^∞` is an algebra
 
 Let `E` be a finite-dimensional real inner product space with an additive Haar measure `μ`, and let
-`1 < p < ∞`. The bounded functions in the whole-space Sobolev space `W^{k,p}(E)` are closed under
+`1 ≤ p < ∞`. The bounded functions in the whole-space Sobolev space `W^{k,p}(E)` are closed under
 pointwise multiplication, with the **Moser product estimate**: there is a constant `C`, depending
 only on `E`, `μ`, `k` and `p`, such that if `|u| ≤ R` and `|v| ≤ S` almost everywhere, then the
 product `u v` is the value of some `w ∈ W^{k,p}(E)` with
@@ -113,17 +113,17 @@ private theorem eLpNorm_iteratedFDeriv_le_norm (k : ℕ) (φ : 𝓓((⊤ : Opens
     eLpNorm_iteratedFDeriv_le_of_contDiffOn k _ (φ.contDiff.of_le (mod_cast le_top)).contDiffOn
       (value_ofTestFunctionₗ_ae (mu := mu) (p := p) k φ) i hi
 
-/-- **The Moser product estimate for test functions.** For `1 < p < ∞` there is a constant `C` such
+/-- **The Moser product estimate for test functions.** For `1 ≤ p ≤ ∞` there is a constant `C` such
 that `‖φ ψ‖_{W^{k,p}} ≤ C (R ‖ψ‖_{W^{k,p}} + ‖φ‖_{W^{k,p}} S)` for test functions with `|φ| ≤ R` and
 `|ψ| ≤ S`. -/
-private theorem exists_norm_ofTestFunctionₗ_mulTest_le (hp : 1 < p) (hp' : p ≠ ∞) (k : ℕ) :
+private theorem exists_norm_ofTestFunctionₗ_mulTest_le (k : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (φ ψ : 𝓓((⊤ : Opens E), ℝ)) {R S : ℝ}, (∀ x, ‖φ x‖ ≤ R) →
       (∀ x, ‖ψ x‖ ≤ S) →
       ‖ofTestFunctionₗ (mu := mu) (p := p) k (mulTest φ ψ)‖ ≤
         C * (R * ‖ofTestFunctionₗ (mu := mu) (p := p) k ψ‖ +
           ‖ofTestFunctionₗ (mu := mu) (p := p) k φ‖ * S) := by
   choose c hc using fun i : ℕ ↦ exists_eLpNorm_iteratedFDeriv_bilinear_le (μ := mu) (F := ℝ)
-    (G := ℝ) (H := ℝ) hp hp' i
+    (G := ℝ) (H := ℝ) (p := p) Fact.out i
   refine ⟨∑ i ∈ Finset.range (k + 1), (c i : ℝ), by positivity, fun φ ψ R S hφ hψ ↦ ?_⟩
   have hR : 0 ≤ R := (norm_nonneg _).trans (hφ 0)
   have hS : 0 ≤ S := (norm_nonneg _).trans (hψ 0)
@@ -219,12 +219,12 @@ functions `φ n` and `ψ n` are bounded by `R` and `S` and converge in `W^{k,p}(
 products `φ n ψ n`. Given `ε`, first fix `N₀` with `φ n` and `ψ n` close to `φ N₀` and `ψ N₀`, then
 split around `N₀` (`norm_sub_le_of_split`): the remainders are small by the Moser estimate, and the
 products with the fixed test functions `ψ N₀` and `φ N₀` are small for large `m, n`. -/
-private theorem cauchySeq_ofTestFunctionₗ_mulTest (hp : 1 < p) (hp' : p ≠ ∞) {k : ℕ} {R S : ℝ}
+private theorem cauchySeq_ofTestFunctionₗ_mulTest {k : ℕ} {R S : ℝ}
     {φ ψ : ℕ → 𝓓((⊤ : Opens E), ℝ)} (hφR : ∀ j x, ‖φ j x‖ ≤ R) (hψS : ∀ j x, ‖ψ j x‖ ≤ S)
     (hφψ : CauchySeq fun n ↦ (ofTestFunctionₗ (mu := mu) (p := p) k (φ n),
       ofTestFunctionₗ (mu := mu) (p := p) k (ψ n))) :
     CauchySeq fun n ↦ ofTestFunctionₗ (mu := mu) (p := p) k (mulTest (φ n) (ψ n)) := by
-  obtain ⟨C, hC0, hC⟩ := exists_norm_ofTestFunctionₗ_mulTest_le (mu := mu) hp hp' k
+  obtain ⟨C, hC0, hC⟩ := exists_norm_ofTestFunctionₗ_mulTest_le (mu := mu) (p := p) k
   have hR0 : 0 ≤ R := (norm_nonneg _).trans (hφR 0 0)
   have hS0 : 0 ≤ S := (norm_nonneg _).trans (hψS 0 0)
   rw [Metric.cauchySeq_iff]
@@ -339,17 +339,17 @@ private theorem value_ae_eq_mul_of_tendsto {k : ℕ} {R S : ℝ} {φ ψ : ℕ �
   filter_upwards [(eLpNorm_eq_zero_iff (zero_lt_one.trans_le Fact.out).ne').1 hzero] with x hx
   simpa [sub_eq_zero] using hx
 
-/-- **`W^{k,p}(E) ∩ L^∞` is an algebra: the Moser product estimate.** Let `1 < p < ∞`. There is a
+/-- **`W^{k,p}(E) ∩ L^∞` is an algebra: the Moser product estimate.** Let `1 ≤ p < ∞`. There is a
 constant `C ≥ 0` such that for all `u, v ∈ W^{k,p}(E)` with `|u| ≤ R` and `|v| ≤ S` almost
 everywhere, the pointwise product of their values is the value of some `w ∈ W^{k,p}(E)` with
 
 `‖w‖ ≤ C (R ‖v‖ + ‖u‖ S)`. -/
-theorem exists_value_ae_eq_mul_and_norm_le_of_ae_bound (hp : 1 < p) (hp' : p ≠ ∞) (k : ℕ) :
+theorem exists_value_ae_eq_mul_and_norm_le_of_ae_bound (hp' : p ≠ ∞) (k : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (u v : Wkp mu ⊤ p k) {R S : ℝ}, (∀ᵐ x ∂mu, ‖value k u x‖ ≤ R) →
       (∀ᵐ x ∂mu, ‖value k v x‖ ≤ S) →
       ∃ w : Wkp mu ⊤ p k, (value k w : E → ℝ) =ᵐ[mu] (fun x ↦ value k u x * value k v x) ∧
         ‖w‖ ≤ C * (R * ‖v‖ + ‖u‖ * S) := by
-  obtain ⟨C, hC0, hC⟩ := exists_norm_ofTestFunctionₗ_mulTest_le (mu := mu) hp hp' k
+  obtain ⟨C, hC0, hC⟩ := exists_norm_ofTestFunctionₗ_mulTest_le (mu := mu) (p := p) k
   refine ⟨C, hC0, fun u v R S hR hS ↦ ?_⟩
   -- Approximate `u` and `v` by test functions with the same bounds.
   obtain ⟨φ, hφR, hφ⟩ := exists_testFunction_approximation_norm_le (mu := mu) hp' k u
@@ -357,12 +357,12 @@ theorem exists_value_ae_eq_mul_and_norm_le_of_ae_bound (hp : 1 < p) (hp' : p ≠
   obtain ⟨ψ, hψS, hψ⟩ := exists_testFunction_approximation_norm_le (mu := mu) hp' k v
     (by simpa only [Opens.coe_top, Measure.restrict_univ] using hS)
   obtain ⟨w, hw⟩ := cauchySeq_tendsto_of_complete
-    (cauchySeq_ofTestFunctionₗ_mulTest hp hp' hφR hψS (hφ.prodMk_nhds hψ).cauchySeq)
+    (cauchySeq_ofTestFunctionₗ_mulTest hφR hψS (hφ.prodMk_nhds hψ).cauchySeq)
   exact ⟨w, value_ae_eq_mul_of_tendsto hφR hS hφ hψ hw, le_of_tendsto_of_tendsto' hw.norm
     (((hψ.norm.const_mul R).add (hφ.norm.mul_const S)).const_mul C)
     fun n ↦ hC _ _ (hφR n) (hψS n)⟩
 
-/-- **Interior Moser estimate in `W^{k,p}(Ω)`.** Let `1 < p < ∞`, let `Ω` be open and let `Q` be
+/-- **Interior Moser estimate in `W^{k,p}(Ω)`.** Let `1 ≤ p < ∞`, let `Ω` be open and let `Q` be
 open with compact closure inside `Ω`. There is a constant `C ≥ 0` such that for all
 `u, v ∈ W^{k,p}(Ω)` with `|u| ≤ R` and `|v| ≤ S` almost everywhere on `Ω`, the pointwise product of
 their values restricted to `Q` is the value of some `w ∈ W^{k,p}(Q)` with
@@ -370,14 +370,14 @@ their values restricted to `Q` is the value of some `w ∈ W^{k,p}(Q)` with
 `‖w‖ ≤ C (R ‖v‖ + ‖u‖ S)`.
 
 No regularity of `∂Ω` is assumed. -/
-theorem exists_value_ae_eq_mul_and_norm_le_of_isCompact_closure_of_ae_bound (hp : 1 < p)
-    (hp' : p ≠ ∞) (k : ℕ) {Ω Q : Opens E} (hQc : IsCompact (closure (Q : Set E)))
+theorem exists_value_ae_eq_mul_and_norm_le_of_isCompact_closure_of_ae_bound (hp' : p ≠ ∞)
+    (k : ℕ) {Ω Q : Opens E} (hQc : IsCompact (closure (Q : Set E)))
     (hQΩ : closure (Q : Set E) ⊆ Ω) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (u v : Wkp mu Ω p k) {R S : ℝ}, (∀ᵐ x ∂mu.restrict Ω, ‖value k u x‖ ≤ R) →
       (∀ᵐ x ∂mu.restrict Ω, ‖value k v x‖ ≤ S) →
       ∃ w : Wkp mu Q p k, (value k w : E → ℝ) =ᵐ[mu.restrict (Q : Set E)]
         (fun x ↦ value k u x * value k v x) ∧ ‖w‖ ≤ C * (R * ‖v‖ + ‖u‖ * S) := by
-  obtain ⟨C₀, hC₀0, hC₀⟩ := exists_value_ae_eq_mul_and_norm_le_of_ae_bound (mu := mu) hp hp' k
+  obtain ⟨C₀, hC₀0, hC₀⟩ := exists_value_ae_eq_mul_and_norm_le_of_ae_bound (mu := mu) hp' k
   obtain ⟨C₁, hC₁0, hC₁⟩ := exists_value_ae_eq_of_isCompact_closure (mu := mu) (p := p) hQc hQΩ k
   refine ⟨C₀ * C₁, mul_nonneg hC₀0 hC₁0, fun u v R S hR hS ↦ ?_⟩
   -- Extend `u` and `v` from `Q` to bounded elements of `W^{k,p}(E)`.
@@ -406,7 +406,7 @@ theorem exists_value_ae_eq_mul_and_norm_le_of_isCompact_closure_of_ae_bound (hp 
         rw [← hRS]
         ring
 
-/-- **The Moser estimate for finite products in `W^{k,p}(E) ∩ L^∞`.** Let `1 < p < ∞` and let `s`
+/-- **The Moser estimate for finite products in `W^{k,p}(E) ∩ L^∞`.** Let `1 ≤ p < ∞` and let `s`
 be a nonempty finite set of indices. There is a constant `C ≥ 0` such that for every family
 `u l ∈ W^{k,p}(E)` with `|u l| ≤ R l` almost everywhere for `l ∈ s`, the pointwise product of the
 values of the `u l`, `l ∈ s`, is the value of some `w ∈ W^{k,p}(E)` with
@@ -415,7 +415,7 @@ values of the `u l`, `l ∈ s`, is the value of some `w ∈ W^{k,p}(E)` with
 
 Each term involves the Sobolev norm of only one factor; for two factors this is
 `TauCeti.Wkp.exists_value_ae_eq_mul_and_norm_le_of_ae_bound`. -/
-theorem exists_value_ae_eq_prod_and_norm_le_of_ae_bound (hp : 1 < p) (hp' : p ≠ ∞) (k : ℕ)
+theorem exists_value_ae_eq_prod_and_norm_le_of_ae_bound (hp' : p ≠ ∞) (k : ℕ)
     {ι : Type*} [DecidableEq ι] {s : Finset ι} (hs : s.Nonempty) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : ι → Wkp mu ⊤ p k) {R : ι → ℝ},
       (∀ l ∈ s, ∀ᵐ x ∂mu, ‖value k (u l) x‖ ≤ R l) →
@@ -425,7 +425,7 @@ theorem exists_value_ae_eq_prod_and_norm_le_of_ae_bound (hp : 1 < p) (hp' : p �
   | singleton a => exact ⟨1, zero_le_one, fun u R _ ↦ ⟨u a, .of_forall fun x ↦ by simp, by simp⟩⟩
   | cons a t hat _ ih =>
     obtain ⟨C, -, hC⟩ := ih
-    obtain ⟨C₂, hC₂0, hC₂⟩ := exists_value_ae_eq_mul_and_norm_le_of_ae_bound (mu := mu) hp hp' k
+    obtain ⟨C₂, hC₂0, hC₂⟩ := exists_value_ae_eq_mul_and_norm_le_of_ae_bound (mu := mu) hp' k
     refine ⟨C₂ * max C 1, by positivity, fun u R hR ↦ ?_⟩
     have hR0 (l : ι) (hl : l ∈ Finset.cons a t hat) : 0 ≤ R l :=
       (norm_nonneg _).trans (hR l hl).exists.choose_spec
@@ -464,7 +464,7 @@ theorem exists_value_ae_eq_prod_and_norm_le_of_ae_bound (hp : 1 < p) (hp' : p �
       _ = C₂ * max C 1 * (‖u a‖ * ∏ l ∈ t, R l +
             R a * ∑ l ∈ t, ‖u l‖ * ∏ l' ∈ t.erase l, R l') := by ring
 
-/-- **Interior Moser estimate for finite products in `W^{k,p}(Ω)`.** Let `1 < p < ∞`, let `Ω` be
+/-- **Interior Moser estimate for finite products in `W^{k,p}(Ω)`.** Let `1 ≤ p < ∞`, let `Ω` be
 open, let `Q` be open with compact closure inside `Ω`, and let `s` be a nonempty finite set of
 indices. There is a constant `C ≥ 0` such that for every family `u l ∈ W^{k,p}(Ω)` with
 `|u l| ≤ R l` almost everywhere on `Ω` for `l ∈ s`, the pointwise product of the values of the
@@ -473,8 +473,8 @@ indices. There is a constant `C ≥ 0` such that for every family `u l ∈ W^{k,
 `‖w‖ ≤ C ∑_{l ∈ s} ‖u l‖ ∏_{l' ∈ s, l' ≠ l} R l'`.
 
 No regularity of `∂Ω` is assumed. -/
-theorem exists_value_ae_eq_prod_and_norm_le_of_isCompact_closure_of_ae_bound (hp : 1 < p)
-    (hp' : p ≠ ∞) (k : ℕ) {Ω Q : Opens E} (hQc : IsCompact (closure (Q : Set E)))
+theorem exists_value_ae_eq_prod_and_norm_le_of_isCompact_closure_of_ae_bound (hp' : p ≠ ∞)
+    (k : ℕ) {Ω Q : Opens E} (hQc : IsCompact (closure (Q : Set E)))
     (hQΩ : closure (Q : Set E) ⊆ Ω) {ι : Type*} [DecidableEq ι] {s : Finset ι}
     (hs : s.Nonempty) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : ι → Wkp mu Ω p k) {R : ι → ℝ},
@@ -483,7 +483,7 @@ theorem exists_value_ae_eq_prod_and_norm_le_of_isCompact_closure_of_ae_bound (hp
         (fun x ↦ ∏ l ∈ s, value k (u l) x) ∧
         ‖w‖ ≤ C * ∑ l ∈ s, ‖u l‖ * ∏ l' ∈ s.erase l, R l' := by
   obtain ⟨C₀, hC₀0, hC₀⟩ :=
-    exists_value_ae_eq_prod_and_norm_le_of_ae_bound (mu := mu) hp hp' k hs
+    exists_value_ae_eq_prod_and_norm_le_of_ae_bound (mu := mu) hp' k hs
   obtain ⟨C₁, hC₁0, hC₁⟩ := exists_value_ae_eq_of_isCompact_closure (mu := mu) (p := p) hQc hQΩ k
   refine ⟨C₀ * C₁, mul_nonneg hC₀0 hC₁0, fun u R hR ↦ ?_⟩
   rcases eq_or_ne (mu.restrict (Ω : Set E)) 0 with h0 | h0

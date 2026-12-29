@@ -50,18 +50,10 @@ theorem weightFiltration_linearHom_eq_bot {c d : ℤ} (hW : l.weightFiltration W
     (hV : l.weightFiltration V (c + d) = ⊥) : l.weightFiltration (W →ₗ[R] V) d = ⊥ := by
   let f := Hom.dualTensorToLinearHom (R := R) (H := H) (M := W) (N := V)
   have hf : Function.Surjective f := Hom.dualTensorToLinearHom_surjective
-  rw [l.weightFiltration_eq_map_of_surjective f hf, weightFiltration_tensor_eq_iSup,
-    ← le_bot_iff, ← Submodule.map_bot f.toLinearMap]
-  refine Submodule.map_mono (iSup_le fun i ↦ Submodule.map₂_le.mpr fun φ hφ v hv ↦ ?_)
-  rcases le_or_gt (1 - i) c with hi | hi
-  · have h := l.weightFiltration_antitone W hi
-    rw [hW, top_le_iff] at h
-    rw [weightFiltration_dual, h, Submodule.dualAnnihilator_top, Submodule.mem_bot] at hφ
-    rw [hφ, map_zero, LinearMap.zero_apply]
-    exact Submodule.zero_mem _
-  · have h := l.weightFiltration_antitone V (show c + d ≤ d - i by omega) hv
-    rw [hV, Submodule.mem_bot] at h
-    rw [h, map_zero]
-    exact Submodule.zero_mem _
+  have hdual : l.weightFiltration (Module.Dual R W) (-c + 1) = ⊥ := by
+    rw [weightFiltration_dual, show 1 - (-c + 1) = c by ring, hW, Submodule.dualAnnihilator_top]
+  have h := l.weightFiltration_tensor_eq_bot hdual hV
+  rw [neg_add_cancel_left] at h
+  rw [l.weightFiltration_eq_map_of_surjective f hf, h, Submodule.map_bot]
 
 end BialgHom
