@@ -170,15 +170,6 @@ private theorem div_sq_le_of_le_mul_sqrt {x y s k K : ℝ} (hx : 0 ≤ x) (hy : 
     _ ≤ K * r ^ 2 * r / k := by gcongr
     _ = K / k * r⁻¹ * (r ^ 2) ^ 2 := by field_simp
 
-/-- The image `ξ' + B ξ` of a `C¹` section under the linearized operator is supported in the
-topological support of the section. -/
-private theorem tsupport_deriv_add_subset {ξ : ℝ → E} {B : ℝ → E →L[ℝ] E} :
-    tsupport (fun s ↦ deriv ξ s + B s (ξ s)) ⊆ tsupport ξ :=
-  closure_minimal (fun s hs ↦ by
-    by_contra h
-    have h₁ : deriv ξ s = 0 := Function.notMem_support.1 fun h' ↦ h (support_deriv_subset h')
-    exact hs (by simp [h₁, image_eq_zero_of_notMem_tsupport h])) (isClosed_tsupport ξ)
-
 /-- The weighted longitudinal part `σ Π_L η` of a continuous section `η` supported where `v` does
 not vanish is continuous. -/
 private theorem continuous_tailWeight_smul_starProjection {v η : ℝ → E} {c a b : ℝ}

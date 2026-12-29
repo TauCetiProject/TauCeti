@@ -297,9 +297,7 @@ theorem exists_forall_norm_toWeightedSobolev_le_of_dichotomy [CompleteSpace E]
   have hP : EqOn w.proj (fun s ↦ (ℝ ∙ v s).starProjection) (Ioi b) :=
     fun s hs ↦ (ha s (by linarith [hs.out])).2.2
   have hη : tsupport (fun s ↦ deriv ξ s + B s (ξ s)) ⊆ Ioi b :=
-    (closure_minimal (fun s ↦ not_imp_comm.1 fun hs ↦ by
-      simp [deriv_of_notMem_tsupport hs, image_eq_zero_of_notMem_tsupport hs])
-      (isClosed_tsupport ξ)).trans hξ
+    tsupport_deriv_add_subset.trans hξ
   obtain ⟨h₁, -, h₂⟩ := weighted_terms_eq_of_eqOn hσ hP hξ
   obtain ⟨h₃, h₄, -⟩ := weighted_terms_eq_of_eqOn hσ hP hη
   simp only [add_apply, TestFunction.lineDerivOp_one_apply_eq_deriv,

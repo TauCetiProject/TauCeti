@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Analysis.Calculus.Deriv.Support
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -29,7 +30,8 @@ consecutive time intervals are concatenated.
 If a bounded family of operators `B` sends `γ` to `-γ'`, as along a solution of `γ' + B γ = 0`, then
 `γ' = O(γ)`. In the reversed coordinate `s ↦ -s`, the curve `s ↦ γ (-s)` solves the equation of the
 family `s ↦ -B (-s)`. A bound of the derivative by an inverse power of the variable at one end of
-the line is the same bound at the other end for the reversed curve.
+the line is the same bound at the other end for the reversed curve. The image `ξ' + B ξ` of a
+section `ξ` is supported in the topological support of `ξ`.
 
 ## Main results
 
@@ -47,6 +49,7 @@ the line is the same bound at the other end for the reversed curve.
 * `TauCeti.apply_eq_neg_deriv_comp_neg`: the equation `γ' + B γ = 0` in the reversed coordinate.
 * `TauCeti.isBigO_deriv_comp_neg_atTop_iff`: a bound `γ' = O(s⁻ⁿ)` at `-∞` in the reversed
   coordinate.
+* `TauCeti.tsupport_deriv_add_subset`: `ξ' + B ξ` is supported in the topological support of `ξ`.
 -/
 
 public section
@@ -122,6 +125,15 @@ theorem TauCeti.apply_eq_neg_deriv_comp_neg {γ : ℝ → E} {B : ℝ → E →L
     (hBγ : B (-s) (γ (-s)) = -deriv γ (-s)) :
     (-B (-s)) (γ (-s)) = -deriv (fun s ↦ γ (-s)) s := by
   rw [neg_apply, hBγ, deriv_comp_neg]
+
+/-- The image `ξ' + B ξ` of a section `ξ` under a family of operators `B` is supported in the
+topological support of `ξ`. -/
+theorem TauCeti.tsupport_deriv_add_subset {ξ : ℝ → E} {B : ℝ → E →L[ℝ] E} :
+    tsupport (fun s ↦ deriv ξ s + B s (ξ s)) ⊆ tsupport ξ :=
+  closure_minimal (fun s hs ↦ by
+    by_contra h
+    have h₁ : deriv ξ s = 0 := Function.notMem_support.1 fun h' ↦ h (support_deriv_subset h')
+    exact hs (by simp [h₁, image_eq_zero_of_notMem_tsupport h])) (isClosed_tsupport ξ)
 
 /-- **Decay of the derivative in the reversed coordinate.** The derivative of the reversed curve
 `s ↦ γ (-s)` is `O(s⁻ⁿ)` at `+∞` exactly when the derivative of `γ` is `O(s⁻ⁿ)` at `-∞`. -/
