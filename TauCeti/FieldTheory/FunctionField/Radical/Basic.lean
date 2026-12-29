@@ -19,10 +19,15 @@ coprime to one of them, then `X ^ n - c t ^ a (t - 1) ^ b` is irreducible over `
 `[F : k(t)] = n` (Stichtenoth, Corollary 3.7.4; this is
 `Valuation.finrank_eq_of_pow_eq_of_gcd_ord_eq_one`).
 
+The file also records that the square roots `y ^ 2 = u` of any `u ∈ k(t)` generate finite separable
+extensions away from characteristic two.
+
 ## Main results
 
 * `TauCeti.finrank_eq_of_pow_eq_X_zpow_mul_X_sub_one_zpow`: the degree of
   `y ^ n = c t ^ a (t - 1) ^ b` over `k(t)` is `n`.
+* `TauCeti.finiteDimensional_and_isSeparable_of_sq_eq`: the extensions `y ^ 2 = u` for
+  `u ∈ k(t)` are finite and separable away from characteristic two.
 
 ## References
 
@@ -50,5 +55,17 @@ theorem finrank_eq_of_pow_eq_X_zpow_mul_X_sub_one_zpow {y : F} {n : ℕ} {c : k}
   obtain ⟨P, hP⟩ := Place.exists_gcd_ord_algebraMap_mul_X_zpow_mul_X_sub_one_zpow_eq_one hc hcop
   exact P.valuation.finrank_eq_of_pow_eq_of_gcd_ord_eq_one hgen hy
     (by rwa [Place.ord_valuation])
+
+/-- A square root of a rational function `u ∈ k(t)` generates a finite separable extension of `k(t)`
+away from characteristic two. -/
+theorem finiteDimensional_and_isSeparable_of_sq_eq (h2 : (2 : k) ≠ 0) {u : RatFunc k}
+    {y : F} (hgen : (RatFunc k)⟮y⟯ = ⊤)
+    (hy : y ^ 2 = algebraMap (RatFunc k) F u) :
+    FiniteDimensional (RatFunc k) F ∧ Algebra.IsSeparable (RatFunc k) F := by
+  have h2K : ((2 : ℕ) : RatFunc k) ≠ 0 := by
+    rw [← map_natCast (algebraMap k (RatFunc k)), ne_eq, map_eq_zero]
+    exact_mod_cast h2
+  exact ⟨finiteDimensional_of_pow_eq_of_adjoin_eq_top two_ne_zero hy hgen,
+    isSeparable_of_pow_eq_of_adjoin_eq_top h2K hy hgen⟩
 
 end TauCeti
