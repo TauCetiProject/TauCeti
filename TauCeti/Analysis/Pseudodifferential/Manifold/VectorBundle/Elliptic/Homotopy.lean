@@ -68,6 +68,8 @@ readings.
 * `TauCeti.exists_contDiffOn_homotopy_of_continuous_homotopy`: smooth ends of a continuous
   homotopy of elliptic symbols are joined by a jointly smooth homotopy of elliptic symbols, as
   close to the continuous one as required.
+* `TauCeti.exists_forall_dist_chartFrameReading_lt_isInvertible`: the readings of a continuous
+  homotopy of elliptic families at unit frequencies have a uniform margin of invertibility.
 * `TauCeti.exists_contDiffOn_sectionClassicalPrincipalSymbol_path`: classical operators
   `B 0, …, B (L + 1)` of order `m` are joined by a path of operators running along the segments
   between consecutive ones, a finite combination of fixed classical operators with smooth
@@ -165,7 +167,7 @@ include hc in
 continuous, and `H p` is bijective at every nonzero covector for `p ∈ [0, 1]`, then every map
 within some fixed distance `δ > 0` of a reading at a unit frequency over the support of `θ` is
 invertible. -/
-private theorem exists_forall_dist_chartFrameReading_lt_isInvertible
+theorem exists_forall_dist_chartFrameReading_lt_isInvertible
     (hθT : c.symm '' tsupport θ ⊆ t.baseSet ∩ t'.baseSet)
     {H : ℝ → (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
     (hHc : ContinuousOn (fun q : ℝ × CoordinateSpace n × CoordinateSpace n ↦

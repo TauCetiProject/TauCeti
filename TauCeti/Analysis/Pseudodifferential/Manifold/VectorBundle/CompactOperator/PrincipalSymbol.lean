@@ -59,6 +59,8 @@ symbol of an operator in `𝒫^m_s`.
   with continuous readings which sends `T_P` to `σ_m(P)`.
 * `TauCeti.continuous_apply_sectionClassicalClosurePrincipalSymbol`: the values of the symbol of `T`
   at a covector depend continuously on `T`.
+* `TauCeti.continuousOn_chartFrameReading_sectionClassicalClosurePrincipalSymbol`: the readings of
+  the symbol of `T` are jointly continuous in `T`, the position and the nonzero frequency.
 * `TauCeti.exists_forall_norm_chartFrameReading_sectionClassicalClosurePrincipalSymbol_le`: the
   readings of the symbol of `T` are bounded by the distance from `T` to any compact operator.
 * `TauCeti.sectionClassicalClosurePrincipalSymbol_eq_zero_iff_isCompactOperator`: the symbol of an
@@ -338,6 +340,37 @@ theorem exists_forall_norm_chartFrameReading_sectionClassicalClosurePrincipalSym
       hφ hχφ m s hq) t₀ t₀' (fun P ↦ ?_) T⟩
   rw [coe_continuousPrincipalSymbolLinearMap, sectionChartSobolevExtensionLinearMap_apply]
   exact hC P P.property K hK z hz
+
+/-- **Joint continuity of the readings.** The reading of the symbol of `T` at a position over the
+base sets and a nonzero frequency depends continuously on the operator `T` in the closure, the
+position and the frequency together. -/
+theorem continuousOn_chartFrameReading_sectionClassicalClosurePrincipalSymbol
+    {c : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (hc : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
+    (t₀' : Trivialization W (π W F)) [MemTrivializationAtlas t₀'] :
+    ContinuousOn (fun p : sectionClassicalPseudodifferentialOperatorClosure he ψ t ρ hρ b he' φ t' χ
+        hχ b' hψ hρψ m s hq × CoordinateSpace n × CoordinateSpace n ↦
+      chartFrameReading t₀ t₀' c
+        (sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s hq
+          p.1).val p.2) (univ ×ˢ chartFrameDomain t₀ t₀' c) := by
+  rintro ⟨T₀, z₀⟩ ⟨-, hz₀⟩
+  -- Over a compact neighbourhood `Q` of `z₀` the readings are Lipschitz in `T`, uniformly on `Q`.
+  obtain ⟨Q, hQ, hz₀Q, hQt⟩ := exists_compact_subset
+    (Bundle.Trivialization.isOpen_chartFrameDomain t₀ t₀' c) hz₀
+  obtain ⟨C, hC₀, hC⟩ :=
+    exists_forall_norm_chartFrameReading_sectionClassicalClosurePrincipalSymbol_le hψ hρψ hφ hχφ m s
+      hq (t := t) (hρ := hρ) (b := b) (t' := t') (hχ := hχ) (b' := b') hc t₀ t₀' hQ hQt
+  refine ((continuousOn_prod_of_continuousOn_lipschitzOnWith _ ⟨C, hC₀⟩ (fun T _ ↦ ?_)
+    fun z hz ↦ ?_).continuousAt (prod_mem_nhds Filter.univ_mem
+      (mem_interior_iff_mem_nhds.1 hz₀Q))).continuousWithinAt
+  · exact ((mem_continuousSectionHomogeneousCotangentSymbols_iff.1
+      (sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s hq
+        T).property).2.2 c hc t₀ t₀').mono hQt
+  · refine LipschitzOnWith.of_dist_le_mul fun T _ T' _ ↦ ?_
+    have h := hC (T - T') 0 isCompactOperator_zero z hz
+    rw [map_sub, Submodule.coe_sub, Bundle.Trivialization.chartFrameReading_sub, sub_zero] at h
+    rwa [dist_eq_norm, dist_eq_norm]
 
 include hφ hχφ in
 /-- **A partition detecting the distance to the compact operators.** There are finitely many
