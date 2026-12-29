@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.DirichletProblem.Trace
 public import TauCeti.Analysis.PDE.MaximumPrinciple.Drift
+import TauCeti.Analysis.PDE.EnergyForm.InverseCoercive
 
 /-!
 # The Dirichlet problem for inverse-coercive operators with a bounded drift
@@ -31,7 +32,8 @@ bounded Lipschitz domain it is equality of traces.
 
 The maximum principle is transferred from the pointwise operator-bound predicate
 `TauCeti.PDE.UniformlyEllipticOn`: after a change on a null set, which the energy form does not
-see, the coefficients satisfy their bounds at every point.
+see, the coefficients satisfy their bounds at every point of `Ω`
+(`TauCeti.PDE.IsUniformlyEllipticAE.exists_uniformlyEllipticOn_and_bounds_and_energyFormH1_eq`).
 
 ## Main declarations
 
@@ -66,40 +68,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpac
   [mu.IsAddHaarMeasure] {Omega : Opens (EuclideanSpace ℝ ι)}
   {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
   {c : EuclideanSpace ℝ ι → ℝ} {lam Lam beta gamma : ℝ}
-
-/-- Coefficients satisfying their bounds almost everywhere agree almost everywhere, hence in the
-energy form, with coefficients satisfying them at every point. -/
-private theorem exists_uniformlyEllipticOn_and_energyFormH1_eq
-    (h : IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega))
-    (hb : AEStronglyMeasurable b (mu.restrict Omega))
-    (hc : AEStronglyMeasurable c (mu.restrict Omega))
-    (hb_bound : ∀ᵐ x ∂mu.restrict Omega, ‖b x‖ ≤ beta)
-    (hc_bound : ∀ᵐ x ∂mu.restrict Omega, ‖c x‖ ≤ gamma)
-    (hc_nonneg : ∀ᵐ x ∂mu.restrict Omega, 0 ≤ c x) :
-    ∃ (a' : EuclideanSpace ℝ ι → Matrix ι ι ℝ) (b' : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι)
-      (c' : EuclideanSpace ℝ ι → ℝ),
-      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a' lam Lam ∧
-      AEStronglyMeasurable a' (mu.restrict Omega) ∧
-      AEStronglyMeasurable b' (mu.restrict Omega) ∧
-      AEStronglyMeasurable c' (mu.restrict Omega) ∧
-      (∀ x, ‖b' x‖ ≤ |beta|) ∧ (∀ x, ‖c' x‖ ≤ |gamma|) ∧ (∀ x, 0 ≤ c' x) ∧
-      ∀ u v : W1p mu Omega 2, energyFormH1 a' b' c' u v = energyFormH1 a b c u v := by
-  obtain ⟨a', haa', h'⟩ := h.exists_ae_eq_uniformlyEllipticOn
-  obtain ⟨b', hb', hb'_mem, hbb'⟩ := hb.exists_stronglyMeasurable_range_subset
-    (s := Metric.closedBall 0 |beta|) Metric.isClosed_closedBall.measurableSet
-    ⟨0, Metric.mem_closedBall_self (abs_nonneg _)⟩
-    (hb_bound.mono fun x hx ↦ mem_closedBall_zero_iff.2 (hx.trans (le_abs_self _)))
-  obtain ⟨c', hc', hc'_mem, hcc'⟩ := hc.exists_stronglyMeasurable_range_subset
-    (s := Icc 0 |gamma|) measurableSet_Icc ⟨0, left_mem_Icc.2 (abs_nonneg _)⟩ (by
-      filter_upwards [hc_bound, hc_nonneg] with x hx h0
-      exact ⟨h0, (Real.le_norm_self _).trans (hx.trans (le_abs_self _))⟩)
-  exact ⟨a', b', c', h'.mono_set (subset_univ _), ha.congr haa', hb'.aestronglyMeasurable,
-    hc'.aestronglyMeasurable, fun x ↦ mem_closedBall_zero_iff.1 (hb'_mem x),
-    fun x ↦ (Real.norm_of_nonneg (hc'_mem x).1).trans_le (hc'_mem x).2, fun x ↦ (hc'_mem x).1,
-    energyFormH1_congr_ae haa'.symm hbb'.symm hcc'.symm⟩
-
-variable [Nonempty ι]
+  [Nonempty ι]
 
 /-- **The weak maximum principle for inverse-coercive operators** (Gilbarg–Trudinger,
 Theorem 8.1). Let `Ω ⊆ ℝⁿ`, `n ≥ 1`, be open with finite measure, let `a` be measurable and
@@ -123,10 +92,10 @@ theorem value_le_const_of_measure_ne_top
         energyFormH1 a b c u (v : W1p mu Omega 2) ≤ 0) :
     ∀ᵐ x ∂mu.restrict Omega, W1p.value u x ≤ k := by
   obtain ⟨a', b', c', h', ha', hb', hc', hb'_bound, hc'_bound, hc'_nonneg, heq⟩ :=
-    h.exists_uniformlyEllipticOn_and_energyFormH1_eq ha hb hc hb_bound hc_bound hc_nonneg
-  exact h'.value_le_const_of_measure_ne_top ha' hb' hc' (fun x _ ↦ hb'_bound x)
-    (fun x _ ↦ hc'_bound x) (fun x _ ↦ hc'_nonneg x) hOmega hk hboundary fun v hv ↦
-      (heq u v).trans_le (hu v hv)
+    h.exists_uniformlyEllipticOn_and_bounds_and_energyFormH1_eq ha hb hc hb_bound hc_bound
+      hc_nonneg
+  exact h'.value_le_const_of_measure_ne_top ha' hb' hc' hb'_bound hc'_bound hc'_nonneg hOmega hk
+    hboundary fun v hv ↦ (heq u v).trans_le (hu v hv)
 
 /-- **The two-sided maximum principle for inverse-coercive operators.** Under the hypotheses of
 `TauCeti.PDE.IsUniformlyEllipticAE.value_le_const_of_measure_ne_top` on `Ω` and the coefficients,
@@ -172,9 +141,10 @@ theorem value_le_of_measure_ne_top
           energyFormH1 a b c v (w : W1p mu Omega 2)) :
     ∀ᵐ x ∂mu.restrict Omega, W1p.value u x ≤ W1p.value v x := by
   obtain ⟨a', b', c', h', ha', hb', hc', hb'_bound, hc'_bound, hc'_nonneg, heq⟩ :=
-    h.exists_uniformlyEllipticOn_and_energyFormH1_eq ha hb hc hb_bound hc_bound hc_nonneg
-  refine h'.value_le_of_measure_ne_top ha' hb' hc' (fun x _ ↦ hb'_bound x)
-    (fun x _ ↦ hc'_bound x) (fun x _ ↦ hc'_nonneg x) hOmega hboundary fun w hw ↦ ?_
+    h.exists_uniformlyEllipticOn_and_bounds_and_energyFormH1_eq ha hb hc hb_bound hc_bound
+      hc_nonneg
+  refine h'.value_le_of_measure_ne_top ha' hb' hc' hb'_bound hc'_bound hc'_nonneg hOmega
+    hboundary fun w hw ↦ ?_
   simpa only [heq] using huv w hw
 
 /-- **Uniqueness for the Dirichlet problem for inverse-coercive operators** (Gilbarg–Trudinger,
