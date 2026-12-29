@@ -332,6 +332,15 @@ def relativePicardGrpPresheafForgetIso : relativePicardGrpPresheaf f ⋙ forget 
   (relativePicardAddPresheafForgetIso f).symm ≪≫
     Functor.isoWhiskerRight (asIso (relativePicardToFppfSheaf f)) (forget AddCommGrpCat)
 
+/-- `relativePicardGrpPresheafForgetIso` sends the relative Picard class of a line-bundle class to
+the image in the fppf sheafification of the additive section it represents. -/
+theorem relativePicardGrpPresheafForgetIso_hom_app_mk (T : (Over S)ᵒᵖ)
+    (a : LineBundleClass (pullback T.unop.hom f)) :
+    (relativePicardGrpPresheafForgetIso f).hom.app T
+        (QuotientGroup.mk a : (relativePicardPresheaf f).obj T) =
+      (relativePicardToFppfSheaf f).app T (relativePicardAddPresheafMk f T a) :=
+  (rfl)
+
 /-- The inverse of `relativePicardGrpPresheafForgetIso` sends a section of the fppf sheaf to the
 relative Picard class whose image in the sheafification is that section. -/
 theorem relativePicardToFppfSheaf_app_relativePicardGrpPresheafForgetIso_inv_app

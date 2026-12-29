@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Genus
 public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Section.LineBundle
 public import TauCeti.AlgebraicGeometry.LineBundle.Degree
-import TauCeti.AlgebraicGeometry.Cohomology.Genus.GeometricallyIntegral
+import TauCeti.AlgebraicGeometry.Cohomology.Genus.GeometricallyConnected
 import TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Basic
 import TauCeti.AlgebraicGeometry.Curves.Degree.Basic
 import TauCeti.AlgebraicGeometry.Curves.Degree.Power

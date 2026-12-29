@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Curves.Nonspecial.DistinctPoints
 public import TauCeti.AlgebraicGeometry.LineBundle.SectionDegree
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus.GeometricallyIntegral
 public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
+import TauCeti.AlgebraicGeometry.Cohomology.Genus.GeometricallyConnected
 
 /-!
 # A nonspecial effective divisor of degree equal to the genus

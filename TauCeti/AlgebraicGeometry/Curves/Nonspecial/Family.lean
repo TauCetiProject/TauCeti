@@ -6,21 +6,21 @@ Authors: Kim Morrison
 module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
-public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+public import Mathlib.AlgebraicGeometry.Geometrically.Reduced
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus.Family
 public import TauCeti.AlgebraicGeometry.LineBundle.Degree
 public import TauCeti.AlgebraicGeometry.LineBundle.Fiber.Nonspecial
-import TauCeti.AlgebraicGeometry.Cohomology.Genus.GeometricallyIntegral
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+import TauCeti.AlgebraicGeometry.Cohomology.Genus.GeometricallyConnected
 
 /-!
 # Nonspecial line bundles on a family of curves
 
-Let `f : X ⟶ S` be a smooth proper family of geometrically connected curves of genus `g`, over an
-arbitrary scheme `S`, and let `L` be a line bundle on `X`. At each point of the rank-one nonspecial
+Let `f : X ⟶ S` be a proper family of geometrically reduced and geometrically connected schemes of
+genus `g`, over an arbitrary scheme `S`, for instance a smooth proper family of geometrically
+connected curves, and let `L` be a line bundle on `X`. At each point of the rank-one nonspecial
 locus of `L`, where the fibre of `L` has `h⁰ = 1` and `h¹ = 0`, the fibre of `L` has degree `g`
 (`InvertibleSheaf.eulerDegree_fiber_eq_of_mem_rankOneNonspecialLocus`), by the Riemann–Roch
-formula.
+formula (`InvertibleSheaf.eulerDegree_eq_of_subsingleton`).
 
 ## References
 
@@ -39,11 +39,12 @@ universe u
 
 noncomputable section
 
-variable {X S : Scheme.{u}} {f : X ⟶ S} [IsProper f] [SmoothOfRelativeDimension 1 f]
+variable {X S : Scheme.{u}} {f : X ⟶ S} [IsProper f] [GeometricallyReduced f]
   [GeometricallyConnected f]
 
-/-- On a smooth proper family of geometrically connected curves of genus `g`, a line bundle has
-degree `g` on each residue fibre over its rank-one nonspecial locus. -/
+/-- On a proper family of geometrically reduced and geometrically connected schemes of genus `g`,
+for instance a smooth proper family of geometrically connected curves, a line bundle has degree `g`
+on each residue fibre over its rank-one nonspecial locus. -/
 theorem eulerDegree_fiber_eq_of_mem_rankOneNonspecialLocus {g : ℕ} (hg : f.HasGenus g)
     (L : InvertibleSheaf X) {s : S} (hs : s ∈ L.rankOneNonspecialLocus f) :
     letI := f.fiberOverSpecResidueField s
@@ -53,27 +54,22 @@ theorem eulerDegree_fiber_eq_of_mem_rankOneNonspecialLocus {g : ℕ} (hg : f.Has
   have H : IsPullback (f.fiberι s) (f.fiber s ↘ Spec (.of K)) f (S.fromSpecResidueField s) :=
     IsPullback.of_hasPullback _ _
   have : IsProper (f.fiber s ↘ Spec (.of K)) := MorphismProperty.of_isPullback H inferInstance
-  have : SmoothOfRelativeDimension 1 (f.fiber s ↘ Spec (.of K)) :=
+  have : GeometricallyReduced (f.fiber s ↘ Spec (.of K)) :=
     MorphismProperty.of_isPullback H inferInstance
   have : GeometricallyConnected (f.fiber s ↘ Spec (.of K)) :=
     MorphismProperty.of_isPullback H inferInstance
-  have hfib (M : InvertibleSheaf X) (n : ℕ) : fiberCohomologyFinrank M.obj f n s =
-      finrank K (Cohomology ((InvertibleSheaf.pullback (f.fiberι s)).obj M).obj n) := by
-    rw [InvertibleSheaf.pullback_obj_obj]
-    exact Scheme.Modules.fiberCohomologyFinrank_def M.obj f n s
+  have : FiniteDimensional K (Cohomology (InvertibleSheaf.trivial (f.fiber s)).obj 1) :=
+    finite_cohomology_of_isProper K _ 1
   rw [InvertibleSheaf.mem_rankOneNonspecialLocus_iff] at hs
-  have h0 := (hfib L 0).symm.trans hs.1
-  have h1 : finrank K (Cohomology ((InvertibleSheaf.pullback (f.fiberι s)).obj L).obj 1) = 0 := by
+  have : Subsingleton (Cohomology ((InvertibleSheaf.pullback (f.fiberι s)).obj L).obj 1) := by
     rw [InvertibleSheaf.pullback_obj_obj]
-    have := hs.2
-    exact Module.finrank_zero_of_subsingleton
-  have ht0 := finrank_cohomology_zero_trivial_eq_one_of_geometricallyIntegral K (X := f.fiber s)
-  have ht1 : finrank K (Cohomology (InvertibleSheaf.trivial (f.fiber s)).obj 1) = g := by
-    rw [← hg.fiberCohomologyFinrank_eq s, Scheme.Modules.fiberCohomologyFinrank_def]
-    exact (finrank_cohomology_congr K (InvertibleSheaf.pullbackTrivialObjIso (f.fiberι s)) 1).symm
-  refine (InvertibleSheaf.eulerDegree_eq_finrank_sub K _).trans ?_
-  rw [h0, h1, ht0, ht1]
-  omega
+    exact hs.2
+  have h0 : finrank K (Cohomology ((InvertibleSheaf.pullback (f.fiberι s)).obj L).obj 0) = 1 := by
+    rw [InvertibleSheaf.pullback_obj_obj]
+    exact (Scheme.Modules.fiberCohomologyFinrank_def L.obj f 0 s).symm.trans hs.1
+  rw [InvertibleSheaf.eulerDegree_eq_of_subsingleton K, h0,
+    (Scheme.hasGenus_genus K (f.fiber s)).unique (hg.of_isPullback H)]
+  simp
 
 end
 
