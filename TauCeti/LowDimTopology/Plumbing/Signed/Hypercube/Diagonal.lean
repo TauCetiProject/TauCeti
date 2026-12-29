@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Plumbing.Signed.Hypercube.Comparison
-import Mathlib.Algebra.Ring.NegOnePow
 import Mathlib.Data.Finset.Grade
 import TauCeti.Algebra.Group.Pi.Lemmas
+import TauCeti.Algebra.Ring.NegOnePow
 import TauCeti.LowDimTopology.Plumbing.Cube.VertexWeight
 import TauCeti.RingTheory.PowerSeries.Zigzag.Splitting
 
@@ -82,16 +82,6 @@ section Line
 
 variable {V : Type*} [LinearOrder V] {R : Type*} [CommRing R]
 
-/-- The sign `(-1) ^ k` as a power series. -/
-private abbrev lineSign (R : Type*) [CommRing R] (k : ℤ) : PowerSeries R :=
-  ((k.negOnePow : ℤ) : PowerSeries R)
-
-private theorem lineSign_mul_self (k : ℤ) : lineSign R k * lineSign R k = 1 := by
-  rw [lineSign, ← Int.cast_mul, ← Units.val_mul, Int.units_mul_self, Units.val_one, Int.cast_one]
-
-private theorem lineSign_add_one (k : ℤ) : lineSign R (k + 1) = -lineSign R k := by
-  rw [lineSign, Int.negOnePow_succ, Units.val_neg, Int.cast_neg]
-
 /-- The increments, along the line through `z` in the direction `v`, of the weight of the cubes with
 the directions `E`. -/
 private def lineIncrement (w : PlumbingCube V → ℤ) (E : Finset V) (v : V) (z : V → ℤ) (k : ℤ) : ℤ :=
@@ -101,20 +91,21 @@ private def lineIncrement (w : PlumbingCube V → ℤ) (E : Finset V) (v : V) (z
 alternating signs, the point with the coordinate `k - 1` standing for the edge `k`. -/
 private def edgeLine (R : Type*) [CommRing R] (v : V) (z : V → ℤ) :
     ((V → ℤ) → PowerSeries R) →ₗ[PowerSeries R] ℤ → PowerSeries R :=
-  LinearMap.pi fun k ↦ lineSign R k • LinearMap.proj (update z v (k - 1))
+  LinearMap.pi fun k ↦ negOnePowCast (PowerSeries R) k • LinearMap.proj (update z v (k - 1))
 
 /-- The restriction of a family on the lattice to the line through `z` in the direction `v`, with
 the signs for which the edge map becomes a zigzag. -/
 private def nodeLine (R : Type*) [CommRing R] (i : ℕ) (v : V) (z : V → ℤ) :
     ((V → ℤ) → PowerSeries R) →ₗ[PowerSeries R] ℤ → PowerSeries R :=
-  LinearMap.pi fun k ↦ ((-1) ^ i * lineSign R (k + 1)) • LinearMap.proj (update z v k)
+  LinearMap.pi fun k ↦
+    ((-1) ^ i * negOnePowCast (PowerSeries R) (k + 1)) • LinearMap.proj (update z v k)
 
 private theorem edgeLine_apply (v : V) (z : V → ℤ) (f : (V → ℤ) → PowerSeries R) (k : ℤ) :
-    edgeLine R v z f k = lineSign R k * f (update z v (k - 1)) := by
+    edgeLine R v z f k = negOnePowCast (PowerSeries R) k * f (update z v (k - 1)) := by
   simp [edgeLine]
 
 private theorem nodeLine_apply (i : ℕ) (v : V) (z : V → ℤ) (f : (V → ℤ) → PowerSeries R) (k : ℤ) :
-    nodeLine R i v z f k = (-1) ^ i * lineSign R (k + 1) * f (update z v k) := by
+    nodeLine R i v z f k = (-1) ^ i * negOnePowCast (PowerSeries R) (k + 1) * f (update z v k) := by
   simp [nodeLine]
 
 variable [Fintype V] {w : PlumbingCube V → ℤ}
@@ -141,10 +132,12 @@ private theorem nodeLine_arrow_eq_zigzagMap (hw : IsFaceMonotone w) {S : Finset 
     rw [hu, sub_add_cancel]; omega
   simp only [nodeLine_apply, arrow_completedSignedWeightedHypercube_insert_apply hw hv,
     directionIndex_mk, PowerSeries.zigzagMap_apply, edgeLine_apply, lineIncrement,
-    update_sub_single_eq_update_sub, lineSign_add_one, add_sub_cancel_right]
+    update_sub_single_eq_update_sub, negOnePowCast_add, negOnePowCast_one, mul_neg_one,
+    add_sub_cancel_right]
   rw [hupper, hlower]
-  linear_combination -lineSign R k * (PowerSeries.X ^ (u (k + 1) - u k).toNat * f (update z v k) -
-    PowerSeries.X ^ (-(u k - u (k - 1))).toNat * f (update z v (k - 1))) * hsq
+  linear_combination -negOnePowCast (PowerSeries R) k *
+    (PowerSeries.X ^ (u (k + 1) - u k).toNat * f (update z v k) -
+      PowerSeries.X ^ (-(u k - u (k - 1))).toNat * f (update z v (k - 1))) * hsq
 
 /-- If the weight of the cubes at the end of an edge is strictly convex along the lines in the
 direction of the edge, then the edge map has a linear left inverse. -/
@@ -156,14 +149,15 @@ private theorem exists_comp_arrow_eq_id (hw : IsFaceMonotone w) {S : Finset V} {
   have hL (z : V → ℤ) := (PowerSeries.exists_isZigzagMinimum_of_strictMono
     (hd z)).choose_spec.exists_comp_zigzagMap_eq_id (R := R)
   choose L hL using hL
-  refine ⟨LinearMap.pi fun x ↦ lineSign R (x v + 1) • LinearMap.proj (x v + 1) ∘ₗ L x ∘ₗ
-    nodeLine R #{u ∈ Sᶜ | u ≤ v} v x, LinearMap.ext fun f ↦ funext fun x ↦ ?_⟩
+  refine ⟨LinearMap.pi fun x ↦ negOnePowCast (PowerSeries R) (x v + 1) •
+    LinearMap.proj (x v + 1) ∘ₗ L x ∘ₗ nodeLine R #{u ∈ Sᶜ | u ≤ v} v x,
+    LinearMap.ext fun f ↦ funext fun x ↦ ?_⟩
   have h := congrFun (LinearMap.congr_fun (hL x) (edgeLine R v x f)) (x v + 1)
   rw [LinearMap.comp_apply, ← nodeLine_arrow_eq_zigzagMap hw hv hmax, LinearMap.id_apply,
     edgeLine_apply, add_sub_cancel_right, update_eq_self] at h
   simp only [LinearMap.comp_apply, LinearMap.pi_apply, LinearMap.smul_apply, LinearMap.proj_apply,
     LinearMap.id_apply, h, smul_eq_mul]
-  rw [← mul_assoc, lineSign_mul_self, one_mul]
+  rw [← mul_assoc, negOnePowCast_mul_self, one_mul]
 
 /-- If the weight of the cubes at the end of an edge is concave along the lines in the direction of
 the edge, then the edge map has a linear right inverse. -/
@@ -176,21 +170,22 @@ private theorem exists_arrow_comp_eq_id (hw : IsFaceMonotone w) {S : Finset V} {
   choose L hL using hL
   -- Use the same right inverse at all points of a line.
   let K : ((V → ℤ) → PowerSeries R) →ₗ[PowerSeries R] (V → ℤ) → PowerSeries R :=
-    LinearMap.pi fun x ↦ lineSign R (x v + 1) • LinearMap.proj (x v + 1) ∘ₗ L (update x v 0) ∘ₗ
-      nodeLine R #{u ∈ Sᶜ | u ≤ v} v (update x v 0)
+    LinearMap.pi fun x ↦ negOnePowCast (PowerSeries R) (x v + 1) •
+      LinearMap.proj (x v + 1) ∘ₗ L (update x v 0) ∘ₗ nodeLine R #{u ∈ Sᶜ | u ≤ v} v (update x v 0)
   refine ⟨K, LinearMap.ext fun g ↦ funext fun x ↦ ?_⟩
   have hK : edgeLine R v (update x v 0) (K g) =
       L (update x v 0) (nodeLine R #{u ∈ Sᶜ | u ≤ v} v (update x v 0) g) := by
     funext k
     simp only [edgeLine_apply, K, LinearMap.pi_apply, LinearMap.smul_apply, LinearMap.comp_apply,
       LinearMap.proj_apply, smul_eq_mul, update_idem, update_self, sub_add_cancel]
-    rw [← mul_assoc, lineSign_mul_self, one_mul]
+    rw [← mul_assoc, negOnePowCast_mul_self, one_mul]
   have h := congrFun (LinearMap.congr_fun (hL (update x v 0))
     (nodeLine R #{u ∈ Sᶜ | u ≤ v} v (update x v 0) g)) (x v)
   rw [LinearMap.comp_apply, ← hK, ← nodeLine_arrow_eq_zigzagMap hw hv hmax, LinearMap.id_apply,
     nodeLine_apply, nodeLine_apply, update_idem, update_eq_self] at h
-  have hunit : IsUnit ((-1) ^ #{u ∈ Sᶜ | u ≤ v} * lineSign R (x v + 1) : PowerSeries R) :=
-    (isUnit_one.neg.pow _).mul (.of_mul_eq_one _ (lineSign_mul_self _))
+  have hunit :
+      IsUnit ((-1) ^ #{u ∈ Sᶜ | u ≤ v} * negOnePowCast (PowerSeries R) (x v + 1) : PowerSeries R) :=
+    (isUnit_one.neg.pow _).mul (.of_mul_eq_one _ (negOnePowCast_mul_self _))
   exact hunit.mul_left_cancel h
 
 end Line
