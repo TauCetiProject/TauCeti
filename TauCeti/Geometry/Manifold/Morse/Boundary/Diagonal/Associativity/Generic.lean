@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Generic
 import Mathlib.Tactic.Abel
 import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Geometry.Manifold.Flow.Complete
-import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.MFDeriv.Prod.ChartedSpaceProd
 import TauCeti.Geometry.Manifold.Measure.OrderedFlowFamily
 import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Prod
 import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Generic
@@ -124,7 +124,7 @@ private theorem map_treeMap_sup_eq_top (h₁ : Injective e₁) (h₂ : Injective
   simp only [LinearMap.prod_apply, Function.prod, LinearMap.comp_apply, LinearMap.snd_apply,
     Prod.mk_add_mk, ← map_add, Prod.mk.injEq, h₁.eq_iff, h₂.eq_iff, h₃.eq_iff] at hsum
   have hD : D (τ, a + w) = D (0, a) + D (τ, w) := by simp [← map_add]
-  refine Submodule.mem_sup.2 ⟨_, ⟨(τ, a + w), ⟨hτ, trivial⟩, rfl⟩, (-w, z₁, z₂, z₃),
+  refine Submodule.mem_sup.2 ⟨_, ⟨(τ, a + w), ⟨hτ, Submodule.mem_top⟩, rfl⟩, (-w, z₁, z₂, z₃),
     ⟨neg_mem hw, hz₁, hz₂, hz₃⟩, ?_⟩
   simp [hD, add_assoc, hsum]
 
@@ -146,7 +146,7 @@ private theorem map_treeMap_sup_eq_top_of_root (h₁ : Injective e₁) (h₂ : I
   simp only [LinearMap.prod_apply, Function.prod, LinearMap.comp_apply,
     Prod.mk_add_mk, ← map_add, Prod.mk.injEq, h₁.eq_iff, h₂.eq_iff] at hsum
   have hD : D (τ, a - x + w) = D (0, a - x) + D (τ, w) := by simp [← map_add]
-  refine Submodule.mem_sup.2 ⟨_, ⟨(τ, a - x + w), ⟨hτ, trivial⟩, rfl⟩,
+  refine Submodule.mem_sup.2 ⟨_, ⟨(τ, a - x + w), ⟨hτ, Submodule.mem_top⟩, rfl⟩,
     (x - w, -y - w, z₁, z₂), ⟨sub_mem hx (hTA hw), sub_mem (neg_mem hy) (hTW hw), hz₁, hz₂⟩, ?_⟩
   have hd : a - x - y = d := by rw [sub_sub, hxy, sub_sub_cancel]
   simp only [LinearMap.prod_apply, Function.prod, LinearMap.snd_apply, Prod.mk_add_mk, hD,
@@ -176,7 +176,7 @@ private theorem map_treeMap_sup_eq_top_of_inner {W' : Submodule ℝ E} (h₁ : I
   simp only [LinearMap.prod_apply, Function.prod, LinearMap.comp_apply, LinearMap.snd_apply,
     Prod.mk_add_mk, ← map_add, Prod.mk.injEq, h₁.eq_iff, h₂.eq_iff] at hsum
   have hD : D (τ, a - x + w) = D (0, a - x) + D (τ, w) := by simp [← map_add]
-  refine Submodule.mem_sup.2 ⟨_, ⟨(τ, a - x + w), ⟨hτ, trivial⟩, rfl⟩,
+  refine Submodule.mem_sup.2 ⟨_, ⟨(τ, a - x + w), ⟨hτ, Submodule.mem_top⟩, rfl⟩,
     (x - w, z₁, z₂, -D (τ, y + w)),
     ⟨sub_mem hx (hTA hw), hz₁, hz₂, neg_mem (hDW τ hτ _ (add_mem hy (hTW hw)))⟩, ?_⟩
   have hv : a - x = v + y := by rw [sub_eq_iff_eq_add, add_assoc, add_comm y, hxy, add_sub_cancel]
@@ -204,7 +204,8 @@ private theorem sup_eq_top_and_inf_sup_eq_top (h₁ : Injective e₁) (h₂ : In
   · obtain ⟨w, hw, z₁, hz₁, -, -, hb, -⟩ := key b 0
     exact hb ▸ Submodule.add_mem_sup hw hz₁
   · obtain ⟨w, hw, z₁, hz₁, z₂, hz₂, hb, hc⟩ := key 0 c
-    exact hc ▸ Submodule.add_mem_sup ⟨hw, eq_neg_of_add_eq_zero_left hb ▸ neg_mem hz₁⟩ hz₂
+    obtain rfl : w = -z₁ := eq_neg_iff_add_eq_zero.2 hb
+    exact hc ▸ Submodule.add_mem_sup (Submodule.mem_inf.2 ⟨hw, neg_mem hz₁⟩) hz₂
 
 end LinearAlgebra
 
@@ -380,17 +381,6 @@ attribute [local instance low] chartedSpaceProd
 
 attribute [local instance] isManifold_chartedSpaceProd
 
-/-- The derivative of a pair of maps, for the product charts with values in `E × E₂`. -/
-private theorem mfderiv_prodMk_self {E₀ H₀ X : Type*} [NormedAddCommGroup E₀] [NormedSpace ℝ E₀]
-    [TopologicalSpace H₀] {I₀ : ModelWithCorners ℝ E₀ H₀} [TopologicalSpace X] [ChartedSpace H₀ X]
-    {E₂ N₂ : Type*} [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [TopologicalSpace N₂]
-    [ChartedSpace E₂ N₂] {f : X → M} {g : X → N₂} {x : X}
-    (hf : MDifferentiableAt I₀ 𝓘(ℝ, E) f x) (hg : MDifferentiableAt I₀ 𝓘(ℝ, E₂) g x) :
-    ((mfderiv I₀ 𝓘(ℝ, E × E₂) (fun x ↦ (f x, g x)) x).toLinearMap : E₀ →ₗ[ℝ] E × E₂) =
-      (mfderiv I₀ 𝓘(ℝ, E) f x).toLinearMap.prod (mfderiv I₀ 𝓘(ℝ, E₂) g x).toLinearMap := by
-  rw [modelWithCornersSelf_prod]
-  exact LinearMap.ext fun v ↦ hf.mfderiv_prodMk_apply hg v
-
 namespace IsAdaptedPseudoGradient
 
 variable [FiniteDimensional ℝ ES] [MeasurableSpace ES] [BorelSpace ES] [IS.Boundaryless]
@@ -416,7 +406,7 @@ private theorem isNullSet_two_leaves {L : Type*} [NormedAddCommGroup L]
     {Φ₁ : (ℝ × M) × S → N₁} {Φ₂ : (ℝ × M) × S → N₂}
     (hΦ₁ : ContMDiff ((𝓘(ℝ).prod 𝓘(ℝ, E)).prod IS) 𝓘(ℝ, E₁) n Φ₁)
     (hΦ₂ : ContMDiff ((𝓘(ℝ).prod 𝓘(ℝ, E)).prod IS) 𝓘(ℝ, E₂) n Φ₂)
-    (hn : ((finrank ℝ L + 2 : ℕ) : ℕ∞) ≤ n)
+    (hn : ((finrank ℝ P + finrank ℝ L + 1 : ℕ) : ℕ∞) ≤ n)
     (hsurj : ∀ x s, Surjective ((mfderiv IS 𝓘(ℝ, E₁) (fun s ↦ Φ₁ (x, s)) s).toLinearMap.prod
       (mfderiv IS 𝓘(ℝ, E₂) (fun s ↦ Φ₂ (x, s)) s).toLinearMap : ES →ₗ[ℝ] E₁ × E₂))
     (c₁ : N₁) (c₂ : N₂) :
@@ -442,8 +432,6 @@ private theorem isNullSet_two_leaves {L : Type*} [NormedAddCommGroup L]
   have hdim : ((finrank ℝ (P × L) - manifoldMorseIndex 𝓘(ℝ, E₁ × E₂)
       (g₁ ∘ Prod.fst + g₂ ∘ Prod.snd) (c₁, c₂) + 1 : ℕ) : ℕ∞) ≤ n := by
     refine le_trans (Nat.cast_le.2 ?_) hn
-    have := P.finrank_le
-    rw [finrank_self] at this
     rw [finrank_prod]
     omega
   refine ((hY₁.prod hY₂).isNullSet_setOf_exists_not_transverse_stableSet hκ hΦ (c₁, c₂) hdim
@@ -451,8 +439,9 @@ private theorem isNullSet_two_leaves {L : Type*} [NormedAddCommGroup L]
   · obtain ⟨w, hw⟩ := hsurj ((q.1 : ℝ), ι q.2) s v
     have hs : ContMDiff IS ((𝓘(ℝ).prod 𝓘(ℝ, E)).prod IS) n
         fun s : S ↦ ((((q.1 : ℝ), ι q.2) : ℝ × M), s) := contMDiff_const.prodMk contMDiff_id
-    exact ⟨w, (LinearMap.congr_fun (mfderiv_prodMk_self ((hΦ₁.comp hs).mdifferentiable hn0 s)
-      ((hΦ₂.comp hs).mdifferentiable hn0 s)) w).trans hw⟩
+    exact ⟨w, (LinearMap.congr_fun
+      (((hΦ₁.comp hs).mdifferentiable hn0 s).mfderiv_prodMk_chartedSpaceProd
+        ((hΦ₂.comp hs).mdifferentiable hn0 s)) w).trans hw⟩
   · rintro s ⟨⟨t, v⟩, ht, ⟨u, rfl⟩, h₁, h₂, hne⟩
     have hs : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) ((𝓘(ℝ).prod 𝓘(ℝ, E)).prod IS) n
         fun x : ℝ × M ↦ (x, s) := contMDiff_id.prodMk contMDiff_const
@@ -464,7 +453,8 @@ private theorem isNullSet_two_leaves {L : Type*} [NormedAddCommGroup L]
       have hr : range (fun q : P × N ↦ ((q.1 : ℝ), ι q.2)) ⊆ (P : Set ℝ) ×ˢ range ι := by
         rintro _ ⟨q, rfl⟩
         exact ⟨q.1.property, q.2, rfl⟩
-      rw [modelWithCornersSelf_prod (E := ℝ) (F := E), mfderiv_prodMk_self
+      rw [modelWithCornersSelf_prod (E := ℝ) (F := E),
+        MDifferentiableAt.mfderiv_prodMk_chartedSpaceProd
         (f := fun x ↦ Φ₁ (x, s)) (g := fun x ↦ Φ₂ (x, s))
         ((hΦ₁.comp hs).mdifferentiable hn0 _) ((hΦ₂.comp hs).mdifferentiable hn0 _)]
       refine Submodule.map_mono (Submodule.span_le.2 fun v hv ↦ ?_)
@@ -490,7 +480,7 @@ private theorem isNullSet_three_leaves {L : Type*} [NormedAddCommGroup L]
     (hΦ₁ : ContMDiff ((𝓘(ℝ).prod 𝓘(ℝ, E)).prod IS) 𝓘(ℝ, E) n Φ₁)
     (hΦ₂ : ContMDiff ((𝓘(ℝ).prod 𝓘(ℝ, E)).prod IS) 𝓘(ℝ, E) n Φ₂)
     (hΦ₃ : ContMDiff ((𝓘(ℝ).prod 𝓘(ℝ, E)).prod IS) 𝓘(ℝ, E) n Φ₃)
-    (hn : ((finrank ℝ L + 2 : ℕ) : ℕ∞) ≤ n)
+    (hn : ((finrank ℝ P + finrank ℝ L + 1 : ℕ) : ℕ∞) ≤ n)
     (hsurj : ∀ x s, Surjective ((mfderiv IS 𝓘(ℝ, E) (fun s ↦ Φ₁ (x, s)) s).toLinearMap.prod
       ((mfderiv IS 𝓘(ℝ, E) (fun s ↦ Φ₂ (x, s)) s).toLinearMap.prod
         (mfderiv IS 𝓘(ℝ, E) (fun s ↦ Φ₃ (x, s)) s).toLinearMap) : ES →ₗ[ℝ] E × E × E))
@@ -516,8 +506,8 @@ private theorem isNullSet_three_leaves {L : Type*} [NormedAddCommGroup L]
     (c₂, c₃)).mono ?_
   · have hs : ContMDiff IS ((𝓘(ℝ).prod 𝓘(ℝ, E)).prod IS) n fun s : S ↦ (x, s) :=
       contMDiff_const.prodMk contMDiff_id
-    rw [mfderiv_prodMk_self (f := fun s ↦ Φ₂ (x, s)) (g := fun s ↦ Φ₃ (x, s))
-      ((hΦ₂.comp hs).mdifferentiable hn0 s)
+    rw [MDifferentiableAt.mfderiv_prodMk_chartedSpaceProd (f := fun s ↦ Φ₂ (x, s))
+      (g := fun s ↦ Φ₃ (x, s)) ((hΦ₂.comp hs).mdifferentiable hn0 s)
       ((hΦ₃.comp hs).mdifferentiable hn0 s)]
     exact hsurj x s
   · rintro s ⟨x, hx, hxι, h₁, h₂, h₃, hne⟩
@@ -526,8 +516,8 @@ private theorem isNullSet_three_leaves {L : Type*} [NormedAddCommGroup L]
     refine ⟨x, hx, hxι, h₁, ?_, ?_⟩
     · rw [hY₂.stableSet_prod hY₃]
       exact ⟨h₂, h₃⟩
-    · rw [mfderiv_prodMk_self (f := fun x ↦ Φ₂ (x, s)) (g := fun x ↦ Φ₃ (x, s))
-        ((hΦ₂.comp hs).mdifferentiable hn0 _)
+    · rw [MDifferentiableAt.mfderiv_prodMk_chartedSpaceProd (f := fun x ↦ Φ₂ (x, s))
+        (g := fun x ↦ Φ₃ (x, s)) ((hΦ₂.comp hs).mdifferentiable hn0 _)
         ((hΦ₃.comp hs).mdifferentiable hn0 _), hY₂.stableSet_prod hY₃,
         modelWithCornersSelf_prod (E := E) (F := E),
         span_mtangentConeAt_prod (subset_closure h₂) (subset_closure h₃)]
@@ -574,8 +564,12 @@ private theorem isNullSet_setOf_not_isTreeTransverseAt {G : ℝ × M → M}
       (hf₂.finite_setOf_mfderiv_eq_zero.prod hf₃.finite_setOf_mfderiv_eq_zero))).countable
       fun q hq ↦ ?_).mono ?_
   · obtain ⟨L, -, ι, hι, hr, -, -⟩ := hX₀.exists_isSmoothEmbedding_unstableSet hf₀ hq.1
-    have hdim : ((finrank ℝ L + 2 : ℕ) : ℕ∞) ≤ n :=
-      le_trans (Nat.cast_le.2 (Nat.add_le_add_right (Submodule.finrank_le L) 2)) hn
+    have hdim : ((finrank ℝ P + finrank ℝ L + 1 : ℕ) : ℕ∞) ≤ n := by
+      refine le_trans (Nat.cast_le.2 ?_) hn
+      have hP := P.finrank_le
+      rw [finrank_self] at hP
+      have := Submodule.finrank_le L
+      omega
     have hG' : ContMDiff ((𝓘(ℝ).prod 𝓘(ℝ, E)).prod IS) (𝓘(ℝ, E).prod IS) n
         fun p : (ℝ × M) × S ↦ (G p.1, p.2) :=
       ((hG.of_le hle).comp contMDiff_fst).prodMk contMDiff_snd
@@ -629,15 +623,15 @@ theorem isNullSet_setOf_not_isMorseSmaleTree_mpullback
   refine hs (isMorseSmaleTree_iff.2 fun a b c d x hx ↦ ⟨fun ht ↦ ?_, fun ht ↦ ?_, fun ht ↦ ?_⟩)
   · obtain ⟨h₀, h₃, h₁, h₂⟩ := (mk_mem_morseTreeSlice_iff_of_nonpos _ _ _ _ _ _ ht.le).1 hx
     by_contra hne
-    exact hgood (Or.inl (Or.inl ⟨a, d, b, c, x, trivial, h₀, h₃, h₁, h₂, hne⟩))
+    exact hgood (Or.inl (Or.inl ⟨a, d, b, c, x, Submodule.mem_top, h₀, h₃, h₁, h₂, hne⟩))
   · obtain ⟨h₀, h₁, h₂, h₃⟩ := (mk_mem_morseTreeSlice_iff_of_nonneg _ _ _ _ _ _ ht.le).1 hx
     by_contra hne
-    exact hgood (Or.inl (Or.inr ⟨a, b, c, d, x, trivial, h₀, h₁, h₂, h₃, hne⟩))
+    exact hgood (Or.inl (Or.inr ⟨a, b, c, d, x, Submodule.mem_top, h₀, h₁, h₂, h₃, hne⟩))
   · obtain ⟨t, v⟩ := x
     obtain rfl : t = 0 := ht
     obtain ⟨h₀, h₁, h₂, h₃⟩ := (mk_zero_mem_morseTreeSlice_iff _ _ _ _ _ _).1 hx
     by_contra hne
-    exact hgood (Or.inr ⟨a, b, c, d, (0, v), rfl, h₀, h₁, h₂, h₃, hne⟩)
+    exact hgood (Or.inr ⟨a, b, c, d, (0, v), Submodule.zero_mem _, h₀, h₁, h₂, h₃, hne⟩)
 
 /-- **Two generic leaves along a Morse–Smale pair.** Let `(X₀, X₃)` be a Morse–Smale pair and let
 `G₁` and `G₂` be smooth maps `ℝ × M → M`. For almost every `s`, the map
@@ -697,9 +691,14 @@ private theorem isNullSet_setOf_not_transverse_inter {G₁ G₂ : ℝ × M → M
           ContMDiff ((𝓘(ℝ).prod 𝓘(ℝ, E)).prod IS) (𝓘(ℝ, E).prod IS) n
             fun p : (ℝ × M) × S ↦ (G p.1, p.2) :=
         ((hG.of_le hle).comp contMDiff_fst).prodMk contMDiff_snd
+      have hdim : ((finrank ℝ P + finrank ℝ L + 1 : ℕ) : ℕ∞) ≤ n := by
+        refine le_trans (Nat.cast_le.2 ?_) hn
+        have hP := P.finrank_le
+        rw [finrank_self] at hP
+        have := Submodule.finrank_le L
+        omega
       have hnull := isNullSet_two_leaves (hval.of_le hle) P hX₁ hX₂
-        ((hΨ i).comp (hG hG₁)) ((hΨ j).comp (hG hG₂))
-        (le_trans (Nat.cast_le.2 (Nat.add_le_add_right (Submodule.finrank_le L) 2)) hn)
+        ((hΨ i).comp (hG hG₁)) ((hΨ j).comp (hG hG₂)) hdim
         (fun x s ↦ surjective_mfderiv_pair hsurj hij (G₁ x) (G₂ x) s) q.2.1 q.2.2.1
       rwa [Subtype.range_coe] at hnull
   · rintro s ⟨a, b, c, d, x, hxP, hx, hb, hc, hne⟩
@@ -744,13 +743,13 @@ theorem IsMorseSmalePair.isNullSet_setOf_not_isMorseSmaleTree_mpullback
     rw [stableSet_mpullback hX₂] at h₂
     refine isTreeTransverseAt_of_leaves_root (hG.mdifferentiable (by simp) x)
       (isMorseSmalePair_iff.1 h ⟨h₀, h₃⟩) (not_not.1 fun hne ↦ ?_)
-    exact hgood (Or.inl (Or.inl ⟨a, _, _, d, x, trivial, ⟨h₀, h₃⟩, h₁, h₂, hne⟩))
+    exact hgood (Or.inl (Or.inl ⟨a, _, _, d, x, Submodule.mem_top, ⟨h₀, h₃⟩, h₁, h₂, hne⟩))
   · obtain ⟨h₀, h₁, h₂, h₃⟩ := (mk_mem_morseTreeSlice_iff_of_nonneg _ _ _ _ _ _ ht.le).1 hx
     rw [stableSet_mpullback hX₁] at h₁
     rw [stableSet_mpullback hX₂] at h₂
     have h₃' := (Flow.apply_mem_stableSet_iff _ _).1 h₃
     refine isTreeTransverseAt_of_leaves_inner (hG'.mdifferentiable (by simp) x) (fun e ↦ ?_)
-      trivial h₃' (fun y _ hy ↦ (Flow.apply_mem_stableSet_iff _ _).2 hy)
+      Submodule.mem_top h₃' (fun y _ hy ↦ (Flow.apply_mem_stableSet_iff _ _).2 hy)
       (isMorseSmalePair_iff.1 h ⟨h₀, h₃'⟩) (not_not.1 fun hne ↦ ?_)
     · -- The time-`t` map of the flow is a diffeomorphism.
       obtain ⟨v, hv⟩ := ((hX₃.flowDiffeomorph x.1).isInvertible_mfderiv (by simp)
@@ -760,22 +759,22 @@ theorem IsMorseSmalePair.isNullSet_setOf_not_isMorseSmaleTree_mpullback
       rw [← hv]
       congr 2
       exact funext fun y ↦ (hX₃.flowDiffeomorph_apply x.1 y).symm
-    · exact hgood (Or.inl (Or.inr ⟨a, _, _, d, x, trivial, ⟨h₀, h₃'⟩, h₁, h₂, hne⟩))
+    · exact hgood (Or.inl (Or.inr ⟨a, _, _, d, x, Submodule.mem_top, ⟨h₀, h₃'⟩, h₁, h₂, hne⟩))
   · obtain ⟨t, v⟩ := x
     obtain rfl : t = 0 := ht
     obtain ⟨h₀, h₁, h₂, h₃⟩ := (mk_zero_mem_morseTreeSlice_iff _ _ _ _ _ _).1 hx
     rw [stableSet_mpullback hX₁] at h₁
     rw [stableSet_mpullback hX₂] at h₂
     refine isTreeTransverseAt_of_leaves_inner mdifferentiableAt_snd
-      (fun e ↦ ⟨e, mfderiv_snd_apply _ ((0 : ℝ), e)⟩) rfl h₃ (fun y _ hy ↦ hy)
+      (fun e ↦ ⟨e, mfderiv_snd_apply _ ((0 : ℝ), e)⟩) (Submodule.zero_mem _) h₃ (fun y _ hy ↦ hy)
       (isMorseSmalePair_iff.1 h ⟨h₀, h₃⟩) (not_not.1 fun hne ↦ ?_)
-    exact hgood (Or.inr ⟨a, _, _, d, (0, v), rfl, ⟨h₀, h₃⟩, h₁, h₂, hne⟩)
+    exact hgood (Or.inr ⟨a, _, _, d, (0, v), Submodule.zero_mem _, ⟨h₀, h₃⟩, h₁, h₂, hne⟩)
 
 /-- **Y-shaped flow lines with two generic leaves are transverse.** Let `f₀`, `f₁` and `f₂` be Morse
 functions on a compact boundaryless manifold `M`, with adapted pseudo-gradients `X₀`, `X₁` and `X₂`.
-For families of diffeomorphisms `Ψ i s` as in `isNullSet_setOf_not_isMorseSmaleTree_mpullback` and
-`i ≠ j`, the parameters `s` for which `(X₀, (Ψ i s)^* X₁, (Ψ j s)^* X₂)` is not a Morse–Smale triple
-form a null set. In contrast to
+For families of diffeomorphisms `Ψ i s` as in `isNullSet_setOf_not_isMorseSmaleTree_mpullback`, but
+only of class `C^n` with `n ≥ dim M + 1`, and `i ≠ j`, the parameters `s` for which
+`(X₀, (Ψ i s)^* X₁, (Ψ j s)^* X₂)` is not a Morse–Smale triple form a null set. In contrast to
 `TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair.isNullSet_setOf_not_isMorseSmaleTriple_mpullback`,
 which moves one leaf, no pair is assumed to be Morse–Smale. -/
 theorem isNullSet_setOf_not_isMorseSmaleTriple_mpullback_mpullback
@@ -783,12 +782,12 @@ theorem isNullSet_setOf_not_isMorseSmaleTriple_mpullback_mpullback
     (hX₂ : IsAdaptedPseudoGradient f₂ X₂) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
     (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
     (hΨ : ∀ i, ContMDiff (𝓘(ℝ, E).prod IS) 𝓘(ℝ, E) n fun p : M × S ↦ Ψ i p.2 p.1)
-    (hn : finrank ℝ E + 2 ≤ n)
+    (hn : finrank ℝ E + 1 ≤ n)
     (hsurj : ∀ (x : κ → M) (s : S) (v : κ → E), ∃ w : TangentSpace IS s,
       ∀ i, mfderiv IS 𝓘(ℝ, E) (fun s ↦ Ψ i s (x i)) s w = v i) (hij : i ≠ j) :
     IsNullSet IS {s | ¬ IsMorseSmaleTriple hX₀ (hX₁.mpullback (Ψ i s))
       (hX₂.mpullback (Ψ j s))} := by
-  have hn : ((finrank ℝ E + 2 : ℕ) : ℕ∞) ≤ n := by exact_mod_cast hn
+  have hn : ((finrank ℝ E + 1 : ℕ) : ℕ∞) ≤ n := by exact_mod_cast hn
   have hle : ((n : ℕ∞) : ℕ∞ω) ≤ ∞ := by exact_mod_cast le_top
   -- A failure happens at three critical points, of which there are finitely many.
   refine (IsNullSet.biUnion (s := fun q : M × M × M ↦ {s | ∃ y ∈ hX₀.flow.unstableSet q.1,
@@ -803,11 +802,15 @@ theorem isNullSet_setOf_not_isMorseSmaleTriple_mpullback_mpullback
   · obtain ⟨L, -, ι, hι, hr, -, -⟩ := hX₀.exists_isSmoothEmbedding_unstableSet hf₀ hq.1
     have hG : ContMDiff ((𝓘(ℝ).prod 𝓘(ℝ, E)).prod IS) (𝓘(ℝ, E).prod IS) n
         fun p : (ℝ × M) × S ↦ (p.1.2, p.2) := contMDiff_fst.snd.prodMk contMDiff_snd
-    refine (isNullSet_two_leaves (hι.contMDiff.of_le hle) ⊤ hX₁ hX₂ ((hΨ i).comp hG)
-      ((hΨ j).comp hG) (le_trans (Nat.cast_le.2 (Nat.add_le_add_right (Submodule.finrank_le L) 2))
-        hn) (fun x s ↦ surjective_mfderiv_pair hsurj hij x.2 x.2 s) q.2.1 q.2.2).mono ?_
+    -- A Y-shaped flow line has no length, so the lengths range over `⊥`.
+    have hdim : ((finrank ℝ (⊥ : Submodule ℝ ℝ) + finrank ℝ L + 1 : ℕ) : ℕ∞) ≤ n := by
+      rw [finrank_bot, zero_add]
+      exact le_trans (Nat.cast_le.2 (Nat.add_le_add_right (Submodule.finrank_le L) 1)) hn
+    refine (isNullSet_two_leaves (hι.contMDiff.of_le hle) ⊥ hX₁ hX₂ ((hΨ i).comp hG)
+      ((hΨ j).comp hG) hdim (fun x s ↦ surjective_mfderiv_pair hsurj hij x.2 x.2 s) q.2.1
+        q.2.2).mono ?_
     rintro s ⟨y, hy, h₁, h₂, hne⟩
-    refine ⟨((0 : ℝ), y), trivial, hr ▸ hy, h₁, h₂, fun h ↦ hne ?_⟩
+    refine ⟨((0 : ℝ), y), Submodule.zero_mem _, hr ▸ hy, h₁, h₂, fun h ↦ hne ?_⟩
     rw [hr] at h
     simp only [comp_def] at h
     rw [mfderiv_diffeomorph_comp_snd, mfderiv_diffeomorph_comp_snd,

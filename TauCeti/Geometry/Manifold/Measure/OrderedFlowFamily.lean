@@ -102,9 +102,20 @@ theorem frequently_orderedFlowDiffeomorph_of_forall_isNullSet {κ : Type*} [Fint
       exact hball _ (ball_subset_ball (min_le_left _ _) (hmem (s i))) _
     -- The times of the `i`-th flow only move the `i`-th point, so the directions are independent.
     choose w hw using fun i ↦ hd i (v i)
-    refine ⟨w, fun i ↦ (DFunLike.congr_fun (HasMFDerivAt.comp s
-      ((hψ.comp (contMDiff_id.prodMk (contMDiff_const (c := x i)))).mdifferentiable hn0
-        (s i)).hasMFDerivAt (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ ↦ Fin k → ℝ)
-          i).hasFDerivAt.hasMFDerivAt).mfderiv w).trans (hw i)⟩
+    refine ⟨w, fun i ↦ ?_⟩
+    -- The composite of `hψ` with `r ↦ (r, x i)` is this map up to beta reduction.
+    have hi : MDifferentiableAt 𝓘(ℝ, Fin k → ℝ) I
+        (fun r ↦ orderedFlowDiffeomorph hn hV hc (ρ r) (x i)) (s i) :=
+      (hψ.comp (contMDiff_id.prodMk (contMDiff_const (c := x i)))).mdifferentiable hn0 (s i)
+    -- The chain rule through the projection `s ↦ s i`. The stated form unfolds `Function.comp`,
+    -- and `ContinuousLinearMap.comp_apply` and `ContinuousLinearMap.proj_apply` on the right,
+    -- which `rw` cannot match here because the tangent spaces are not syntactically the model.
+    have h : mfderiv 𝓘(ℝ, κ → Fin k → ℝ) I
+        (fun s ↦ orderedFlowDiffeomorph hn hV hc (ρ (s i)) (x i)) s w =
+          mfderiv 𝓘(ℝ, Fin k → ℝ) I (fun r ↦ orderedFlowDiffeomorph hn hV hc (ρ r) (x i)) (s i)
+            (w i) :=
+      DFunLike.congr_fun (hi.hasMFDerivAt.comp s (ContinuousLinearMap.proj (R := ℝ)
+        (φ := fun _ : κ ↦ Fin k → ℝ) i).hasFDerivAt.hasMFDerivAt).mfderiv w
+    exact h.trans (hw i)
 
 end TauCeti
