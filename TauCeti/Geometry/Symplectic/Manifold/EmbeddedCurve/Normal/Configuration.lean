@@ -13,6 +13,7 @@ import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.Realization
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.LocalPerturbation
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Normal.Incidence
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.StructureChange
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
 # Perturbing `J` to make a configuration of curves regular
@@ -251,8 +252,8 @@ theorem exists_compatible_mem_nhds_prod_embeddedCurveWeight_ne_zero (h₀ : σ.C
     mem_pointConfigurations.2 ⟨mem_compatibleConfigurations.2
       ⟨fun S hS ↦ (hemb hS).of_eqOn (h S hS).1, hdisj, ?_⟩, hpts⟩, ?_,
     fun T hT ↦ (h _ hT).2.2 T rfl⟩
-  · rw [← hcls, Finsupp.linearCombination_apply, Finsupp.linearCombination_apply]
-    exact Finsupp.sum_congr fun S hS ↦ by rw [embeddedCurveClass_eq_of_eqOn (h S hS).1]
+  · rw [← hcls]
+    exact Finsupp.linearCombination_congr fun S hS ↦ embeddedCurveClass_eq_of_eqOn (h S hS).1
   · refine Finset.prod_ne_zero_iff.2 fun S hS ↦ ?_
     obtain ⟨hval, hsign, -⟩ := h S hS
     rw [hone S hS]
