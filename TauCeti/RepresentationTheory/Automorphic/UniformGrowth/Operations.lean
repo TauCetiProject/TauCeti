@@ -113,7 +113,7 @@ increase of the exponent, and the hypothesis on the weights is
 `(isBigO_refl _ _).rpow_right_of_le (.of_forall H.one_le) hN`. -/
 def inclusion (hΓ : Γ' ≤ Γ) (hJ : J' ≤ J) (h : (fun x ↦ H x ^ N) =O[⊤] fun x ↦ H' x ^ N') :
     UniformGrowthStage I H Γ J N →L[ℂ] UniformGrowthStage I H' Γ' J' N' :=
-  restrictL LinearMap.id (uniformGrowthStage_le hΓ hJ h) fun u ↦ by
+  restrictL LinearMap.id (fun _ hf ↦ by simpa using uniformGrowthStage_le hΓ hJ h hf) fun u ↦ by
     obtain ⟨C, hC⟩ := exists_le_mul_rpow h
     exact ⟨u, C, seminorm_restrict_id_le hC _ u⟩
 
@@ -194,7 +194,7 @@ private theorem seminorm_restrict_rightTranslate_le (y : G × D) {C : ℝ}
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
     (f : UniformGrowthStage I H Γ J N) :
     seminorm u (restrict (adelicSmoothFunctions.rightTranslate I G D y)
-        (fun _ ↦ rightTranslate_mem_uniformGrowthStage y (H.isBigO_mul_rpow N y)) f) ≤
+        (fun _ ↦ rightTranslate_mem_uniformGrowthStage y (H.isBigO_rpow_comp_mul_right N y)) f) ≤
       C * seminorm (UniversalEnvelopingAlgebra.map ℂ
         ((Lie.tangentAd (I := I) y.1⁻¹).baseChange ℂ).toLieHom u) f := by
   refine (seminorm_le_iff _ _).2 fun x ↦ ?_
@@ -208,8 +208,9 @@ private theorem seminorm_restrict_rightTranslate_le (y : G × D) {C : ℝ}
 protected def rightTranslate (y : G × D) :
     UniformGrowthStage I H Γ J N →L[ℂ] UniformGrowthStage I H Γ (MulAut.conj y.2 • J) N :=
   restrictL (adelicSmoothFunctions.rightTranslate I G D y)
-    (fun _ ↦ rightTranslate_mem_uniformGrowthStage y (H.isBigO_mul_rpow N y)) fun u ↦ by
-    obtain ⟨C, hC⟩ := exists_le_mul_rpow (H.isBigO_mul_rpow N y)
+    (fun _ ↦ rightTranslate_mem_uniformGrowthStage y (H.isBigO_rpow_comp_mul_right N y))
+    fun u ↦ by
+    obtain ⟨C, hC⟩ := exists_le_mul_rpow (H.isBigO_rpow_comp_mul_right N y)
     exact ⟨_, C, seminorm_restrict_rightTranslate_le y hC u⟩
 
 @[simp]

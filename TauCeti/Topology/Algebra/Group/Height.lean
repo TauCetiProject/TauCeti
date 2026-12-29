@@ -108,7 +108,8 @@ theorem exists_inv_le : ∃ (C : ℝ) (N : ℕ), 0 < C ∧ ∀ x, H x⁻¹ ≤ C
 
 /-- Right translation by a fixed element changes every real power of a height, also a negative one,
 by at most a constant factor: the translate is `O` of that power, on the whole group. -/
-theorem isBigO_mul_rpow (N : ℝ) (y : G) : (fun x ↦ H (x * y) ^ N) =O[⊤] fun x ↦ H x ^ N := by
+theorem isBigO_rpow_comp_mul_right (N : ℝ) (y : G) :
+    (fun x ↦ H (x * y) ^ N) =O[⊤] fun x ↦ H x ^ N := by
   obtain ⟨C, -, h⟩ := H.exists_mul_le
   have hle (z : G) : (fun x ↦ H (x * z)) =O[⊤] H := isBigO_of_le' ⊤ (c := C * H z) fun x ↦ by
     rw [Real.norm_of_nonneg (H.nonneg _), Real.norm_of_nonneg (H.nonneg _)]

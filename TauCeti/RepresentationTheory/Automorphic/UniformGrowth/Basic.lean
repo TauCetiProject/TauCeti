@@ -187,9 +187,10 @@ theorem mem_uniformGrowthStage {f : adelicSmoothFunctions I G D} :
 to a constant factor. -/
 theorem uniformGrowthStage_le (hΓ : Γ' ≤ Γ) (hJ : J' ≤ J)
     (h : (fun x ↦ H x ^ N) =O[⊤] fun x ↦ H' x ^ N') :
-    uniformGrowthStage I H Γ J N ≤ uniformGrowthStage I H' Γ' J' N' := fun _ hf ↦
-  ⟨level_antitone hJ hf.1, mem_leftInvariant_iff.2 fun γ hγ ↦
-    mem_leftInvariant_iff.1 hf.2.1 γ (hΓ hγ), uniformGrowth_le h hf.2.2⟩
+    uniformGrowthStage I H Γ J N ≤ uniformGrowthStage I H' Γ' J' N' := fun _ hf ↦ by
+  obtain ⟨hfJ, hfΓ, hfN⟩ := mem_uniformGrowthStage.1 hf
+  exact mem_uniformGrowthStage.2 ⟨level_antitone hJ hfJ, mem_leftInvariant_iff.2 fun γ hγ ↦
+    mem_leftInvariant_iff.1 hfΓ γ (hΓ hγ), uniformGrowth_le h hfN⟩
 
 /-- For a height at least one, the stages increase if the level or the group `Γ` shrinks, or if the
 exponent grows. -/
@@ -201,9 +202,10 @@ theorem uniformGrowthStage_mono (hH : ∀ x, 1 ≤ H x) (hΓ : Γ' ≤ Γ) (hJ :
 theorem representation_mem_uniformGrowthStage {f : adelicSmoothFunctions I G D}
     (hf : f ∈ uniformGrowthStage I H Γ J N)
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
-    representation ℂ _ (adelicSmoothFunctions I G D) u f ∈ uniformGrowthStage I H Γ J N :=
-  ⟨representation_mem_level hf.1 u, representation_mem_leftInvariant hf.2.1 u,
-    representation_mem_uniformGrowth hf.2.2 u⟩
+    representation ℂ _ (adelicSmoothFunctions I G D) u f ∈ uniformGrowthStage I H Γ J N := by
+  obtain ⟨hJ, hΓ, hN⟩ := mem_uniformGrowthStage.1 hf
+  exact mem_uniformGrowthStage.2 ⟨representation_mem_level hJ u,
+    representation_mem_leftInvariant hΓ u, representation_mem_uniformGrowth hN u⟩
 
 /-- If the translate of `H ^ N` by `y` is `O(H' ^ N')`, right translation by `y` maps the stage of
 level `J` for the weight `H ^ N` to the stage of level `y_f J y_f⁻¹` for the weight `H' ^ N'`, where
@@ -211,9 +213,10 @@ level `J` for the weight `H ^ N` to the stage of level `y_f J y_f⁻¹` for the 
 theorem rightTranslate_mem_uniformGrowthStage [ContinuousConstSMul (ConjAct D) D]
     (y : G × D) (hy : (fun x ↦ H (x * y) ^ N) =O[⊤] fun x ↦ H' x ^ N')
     {f : adelicSmoothFunctions I G D} (hf : f ∈ uniformGrowthStage I H Γ J N) :
-    rightTranslate I G D y f ∈ uniformGrowthStage I H' Γ (MulAut.conj y.2 • J) N' :=
-  ⟨rightTranslate_mem_level hf.1 y, rightTranslate_mem_leftInvariant hf.2.1 y,
-    rightTranslate_mem_uniformGrowth y hy hf.2.2⟩
+    rightTranslate I G D y f ∈ uniformGrowthStage I H' Γ (MulAut.conj y.2 • J) N' := by
+  obtain ⟨hJ, hΓ, hN⟩ := mem_uniformGrowthStage.1 hf
+  exact mem_uniformGrowthStage.2 ⟨rightTranslate_mem_level hJ y,
+    rightTranslate_mem_leftInvariant hΓ y, rightTranslate_mem_uniformGrowth y hy hN⟩
 
 /-! ### Uniform moderate growth -/
 
@@ -259,13 +262,15 @@ theorem mem_uniformModerateGrowth_iff_exists_stage (hH : ∀ x, 1 ≤ H x)
   constructor
   · rintro ⟨hΓ, N, hN⟩
     obtain ⟨J, hJ⟩ := mem_iff.1 f.property
-    exact ⟨J, N, hJ, hΓ, hN⟩
-  · rintro ⟨J, N, -, hΓ, hN⟩
+    exact ⟨J, N, mem_uniformGrowthStage.2 ⟨hJ, hΓ, hN⟩⟩
+  · rintro ⟨J, N, hf⟩
+    obtain ⟨-, hΓ, hN⟩ := mem_uniformGrowthStage.1 hf
     exact ⟨hΓ, N, hN⟩
 
 theorem uniformGrowthStage_le_uniformModerateGrowth :
-    uniformGrowthStage I H Γ J N ≤ uniformModerateGrowth I H Γ := fun _ hf ↦
-  ⟨hf.2.1, le_iSup (uniformGrowth I H) N hf.2.2⟩
+    uniformGrowthStage I H Γ J N ≤ uniformModerateGrowth I H Γ := fun _ hf ↦ by
+  obtain ⟨-, hΓ, hN⟩ := mem_uniformGrowthStage.1 hf
+  exact mem_uniformModerateGrowth_iff_mem_iSup.2 ⟨hΓ, Submodule.mem_iSup_of_mem N hN⟩
 
 /-- Every derivative of a function of uniform moderate growth has moderate growth. -/
 theorem hasModerateGrowth_representation_of_mem_uniformModerateGrowth (hH : ∀ x, 1 ≤ H x)
@@ -279,8 +284,9 @@ theorem hasModerateGrowth_representation_of_mem_uniformModerateGrowth (hH : ∀ 
 @[simp]
 theorem algebraMap_mem_uniformModerateGrowth (c : ℂ) :
     algebraMap ℂ (adelicSmoothFunctions I G D) c ∈ uniformModerateGrowth I H Γ :=
-  ⟨algebraMap_mem_leftInvariant Γ c, Submodule.mem_iSup_of_mem 0 <|
-    algebraMap_mem_uniformGrowth (by simpa using isBigO_refl (fun _ ↦ (1 : ℝ)) ⊤) c⟩
+  mem_uniformModerateGrowth_iff_mem_iSup.2 ⟨algebraMap_mem_leftInvariant Γ c,
+    Submodule.mem_iSup_of_mem 0 <|
+      algebraMap_mem_uniformGrowth (by simpa using isBigO_refl (fun _ ↦ (1 : ℝ)) ⊤) c⟩
 
 /-- The enveloping algebra preserves uniform moderate growth. -/
 theorem representation_mem_uniformModerateGrowth {f : adelicSmoothFunctions I G D}
@@ -290,7 +296,8 @@ theorem representation_mem_uniformModerateGrowth {f : adelicSmoothFunctions I G 
   have h : ⨆ N : ℝ, uniformGrowth I H N ≤ (⨆ N : ℝ, uniformGrowth I H N).comap
       (representation ℂ _ (adelicSmoothFunctions I G D) u) :=
     iSup_le fun N _ hg ↦ Submodule.mem_iSup_of_mem N (representation_mem_uniformGrowth hg u)
-  exact ⟨representation_mem_leftInvariant hf.1 u, h hf.2⟩
+  obtain ⟨hΓ, hN⟩ := mem_uniformModerateGrowth_iff_mem_iSup.1 hf
+  exact mem_uniformModerateGrowth_iff_mem_iSup.2 ⟨representation_mem_leftInvariant hΓ u, h hN⟩
 
 /-- If `H` is polynomially bounded by `H'`, a function of uniform moderate growth with respect to
 `H` has uniform moderate growth with respect to `H'`. -/
@@ -311,8 +318,8 @@ theorem uniformModerateGrowth_le_of_hasModerateGrowth (hH : ∀ x, 1 ≤ H x)
   have hO : H =O[⊤] fun x ↦ |H' x| ^ n := isBigO_of_le' ⊤ (c := C) fun x ↦ (h x).trans <|
     mul_le_mul_of_nonneg_left (((le_abs_self _).trans (Real.abs_rpow_le_abs_rpow _ _)).trans
       (Real.le_norm_self _)) hC
-  refine ⟨hΓ, Submodule.mem_iSup_of_mem ((2 * k : ℕ) : ℝ) <|
-    uniformGrowth_le ?_ (uniformGrowth_monotone hH hNj hN)⟩
+  refine mem_uniformModerateGrowth_iff_mem_iSup.2 ⟨hΓ, Submodule.mem_iSup_of_mem
+    ((2 * k : ℕ) : ℝ) <| uniformGrowth_le ?_ (uniformGrowth_monotone hH hNj hN)⟩
   have := (isBigO_refl (fun x ↦ H x ^ j) ⊤).comp_rpow (φ := id) hj tendsto_top hO
     (.of_forall fun x ↦ abs_nonneg _)
   simpa only [Function.comp_id, hk, Real.rpow_natCast, (even_two_mul k).pow_abs] using this
@@ -331,6 +338,6 @@ theorem rightTranslate_mem_uniformModerateGrowth [ContinuousConstSMul (ConjAct D
     rightTranslate I G D y f ∈ uniformModerateGrowth I H Γ := by
   obtain ⟨hΓ, N, hN⟩ := (mem_uniformModerateGrowth H.one_le).1 hf
   exact (mem_uniformModerateGrowth H.one_le).2 ⟨rightTranslate_mem_leftInvariant hΓ y, N,
-    rightTranslate_mem_uniformGrowth y (H.isBigO_mul_rpow N y) hN⟩
+    rightTranslate_mem_uniformGrowth y (H.isBigO_rpow_comp_mul_right N y) hN⟩
 
 end TauCeti.adelicSmoothFunctions
