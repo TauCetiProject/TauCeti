@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.ContinuousMap
 public import TauCeti.Analysis.Normed.Order.Lattice.Complexification.Space
-import TauCeti.Algebra.Order.Group.Lattice
 import TauCeti.Analysis.Normed.Order.Lattice.Complexification.PrincipalIdeal
 import TauCeti.Analysis.Normed.Order.Lattice.Power.ContinuousMap
-import TauCeti.MeasureTheory.Function.Lp.Iterated
 
 /-!
 # Synthesis bounds in Banach lattices of finite cotype
@@ -45,49 +43,6 @@ open scoped ENNReal NNReal
 
 variable {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω} [SFinite P] [Fintype ι]
   {q r : ℝ} {C : ℝ≥0} {B : ℝ≥0∞}
-
-/-- **Synthesis bounds for operators on `C(K, 𝕜)`.** Let `T` be a bounded operator from `C(K, 𝕜)`
-into a space of cotype `q` with constant `C`, for a probability law supported in the unit ball. If
-the functions `φᵢ` satisfy `‖∑ i, φᵢ fᵢ(t)‖_{Lʳ} ≤ B` at every point `t`, where `q < r < ∞`, then
-`‖∑ i, φᵢ T fᵢ‖_{Lʳ}` is at most `q^(1/q) C lorentzEmbeddingConstant q r ‖T‖ B`. -/
-theorem ContinuousLinearMap.eLpNorm_sum_smul_apply_le_of_cot_le {𝕜 X K : Type*} [RCLike 𝕜]
-    [TopologicalSpace K] [CompactSpace K] [T2Space K] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
-    (T : C(K, 𝕜) →L[𝕜] X) {ν : Measure 𝕜} [IsProbabilityMeasure ν] (hν : ∀ᵐ z ∂ν, ‖z‖ ≤ 1)
-    (hq : 1 ≤ q) (hqr : q < r) (hC : cot X ν (.ofReal q) (.ofReal q) ≤ C) {φ : ι → Ω → 𝕜}
-    (hφ : ∀ i, AEStronglyMeasurable (φ i) P) (f : ι → C(K, 𝕜))
-    (hB : ∀ t, eLpNorm (fun ω ↦ ∑ i, φ i ω • f i t) (.ofReal r) P ≤ B) :
-    eLpNorm (fun ω ↦ ∑ i, φ i ω • T (f i)) (.ofReal r) P ≤
-      ENNReal.ofReal (q ^ (1 / q) * lorentzEmbeddingConstant q r) * C * ‖T‖ₑ * B := by
-  rcases isEmpty_or_nonempty K with hK | hK
-  · simp [Subsingleton.elim T 0]
-  let : MeasurableSpace K := borel K
-  have : BorelSpace K := ⟨rfl⟩
-  obtain ⟨μ, hμ, -, hbound⟩ := T.exists_isProbabilityMeasure_eLpNorm_bound_of_cot_le hν hq hC
-  set M := ENNReal.ofReal (q ^ (1 / q) * lorentzEmbeddingConstant q r) * C * ‖T‖ₑ with hM
-  have hF : AEStronglyMeasurable (fun z : Ω × K ↦ ∑ i, φ i z.1 • f i z.2) (P.prod μ) :=
-    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-      (hφ i).comp_fst.smul (f i).continuous.aestronglyMeasurable.comp_snd
-  calc eLpNorm (fun ω ↦ ∑ i, φ i ω • T (f i)) (.ofReal r) P
-      ≤ M * eLpNorm (fun ω ↦ eLpNorm (fun t ↦ ∑ i, φ i ω • f i t) (.ofReal r) μ)
-          (.ofReal r) P := by
-        refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' _
-          (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hφ i).smul_const _)
-          (.of_forall fun ω ↦ ?_)
-        have h := hbound r hqr (∑ i, φ i ω • f i)
-        have hfun : ⇑(∑ i, φ i ω • f i) = fun t ↦ ∑ i, φ i ω • f i t := by
-          ext t
-          simp
-        rw [_root_.map_sum, hfun] at h
-        simp only [map_smul] at h
-        rw [eNorm_eq_self, hM, ENNReal.ofReal_mul (by positivity)]
-        exact h.trans_eq (by ring)
-    _ = M * eLpNorm (fun t ↦ eLpNorm (fun ω ↦ ∑ i, φ i ω • f i t) (.ofReal r) P)
-          (.ofReal r) μ := by
-        rw [← eLpNorm_prod_eq_eLpNorm_eLpNorm hF, eLpNorm_prod_eq_eLpNorm_eLpNorm_left hF]
-    _ ≤ M * B := by
-        gcongr
-        simpa using eLpNorm_le_of_ae_eNorm_bound (p := .ofReal r) (C := B)
-          hF.eLpNorm_prod_left (.of_forall fun t ↦ by simpa only [eNorm_eq_self] using hB t)
 
 namespace TauCeti
 

@@ -88,6 +88,21 @@ theorem doubleNorm_def (ν : Measure 𝕜) (s : ℝ≥0∞) (x : ι × κ → E)
       eLpNorm (fun z : (ι → 𝕜) × (κ → 𝕜) ↦ ∑ i, ∑ j, (z.1 i * z.2 j) • x (i, j)) s
         ((Measure.pi fun _ : ι ↦ ν).prod (Measure.pi fun _ : κ ↦ ν)) := (rfl)
 
+/-- The double random norm as a synthesis norm of the products of row and column coefficients. -/
+theorem doubleNorm_eq_eLpNorm_sum (x : ι × κ → E) :
+    doubleNorm ν s x =
+      eLpNorm (fun z : (ι → 𝕜) × (κ → 𝕜) ↦ ∑ ij, (z.1 ij.1 * z.2 ij.2) • x ij) s
+        ((Measure.pi fun _ ↦ ν).prod (Measure.pi fun _ ↦ ν)) := by
+  simp only [doubleNorm_def, Fintype.sum_prod_type]
+
+/-- Entrywise multipliers of an array can be absorbed in the products of row and column
+coefficients. -/
+theorem doubleNorm_smul_eq_eLpNorm_sum (x : ι × κ → E) (a : ι × κ → 𝕜) :
+    doubleNorm ν s (a • x) =
+      eLpNorm (fun z : (ι → 𝕜) × (κ → 𝕜) ↦ ∑ ij, (z.1 ij.1 * z.2 ij.2 * a ij) • x ij) s
+        ((Measure.pi fun _ ↦ ν).prod (Measure.pi fun _ ↦ ν)) := by
+  simp only [doubleNorm_eq_eLpNorm_sum, Pi.smul_apply', smul_smul]
+
 /-- The zero array has double random norm zero at every exponent. -/
 @[simp]
 theorem doubleNorm_zero : doubleNorm ν s (0 : ι × κ → E) = 0 := by

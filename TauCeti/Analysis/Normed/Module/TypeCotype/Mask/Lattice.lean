@@ -5,18 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Module.RademacherSum.OptimalConstant.Basic
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Mask
 public import TauCeti.Analysis.Normed.Order.Lattice.Complexification.Space
-public import TauCeti.Probability.Distributions.Steinhaus.PhaseLaw
 import TauCeti.Analysis.Normed.Module.TypeCotype.Mask.Cotype
 import TauCeti.Analysis.Normed.Module.TypeCotype.Synthesis.Lattice
 import TauCeti.Analysis.Normed.Order.Lattice.Power.Synthesis
-import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.RandomSums.MomentBound.Complex
-import TauCeti.Probability.RandomSums.Norm.Orthogonal
 
 /-!
 # The contraction property of Banach lattices of finite cotype
@@ -61,73 +56,6 @@ open scoped ENNReal NNReal
 namespace TauCeti
 
 namespace TypeCotype
-
-section Scalar
-
-variable {𝕜 E ι κ : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [Fintype ι] [Fintype κ] {η : Measure 𝕜} {r : ℝ≥0∞} {K : ℝ≥0}
-
-/-- The double random norm as a synthesis norm of the products of row and column coefficients. -/
-private theorem doubleNorm_eq_eLpNorm_sum (x : ι × κ → E) :
-    doubleNorm η r x =
-      eLpNorm (fun z : (ι → 𝕜) × (κ → 𝕜) ↦ ∑ ij, (z.1 ij.1 * z.2 ij.2) • x ij) r
-        ((Measure.pi fun _ ↦ η).prod (Measure.pi fun _ ↦ η)) := by
-  simp only [doubleNorm_def, Fintype.sum_prod_type]
-
-/-- Entrywise multipliers of an array can be absorbed in the products of row and column
-coefficients. -/
-private theorem doubleNorm_smul_eq_eLpNorm_sum (x : ι × κ → E) (a : ι × κ → 𝕜) :
-    doubleNorm η r (a • x) =
-      eLpNorm (fun z : (ι → 𝕜) × (κ → 𝕜) ↦ ∑ ij, (z.1 ij.1 * z.2 ij.2 * a ij) • x ij) r
-        ((Measure.pi fun _ ↦ η).prod (Measure.pi fun _ ↦ η)) := by
-  simp only [doubleNorm_eq_eLpNorm_sum, Pi.smul_apply', smul_smul]
-
-variable [IsProbabilityMeasure η]
-
-/-- The products of row and column coefficients are integrable. -/
-private theorem integrable_mul (hη : ∀ᵐ z ∂η, ‖z‖ = 1) (ij : ι × κ) :
-    Integrable (fun z : (ι → 𝕜) × (κ → 𝕜) ↦ z.1 ij.1 * z.2 ij.2)
-      ((Measure.pi fun _ ↦ η).prod (Measure.pi fun _ ↦ η)) := by
-  refine .of_bound (by fun_prop) 1 ?_
-  filter_upwards [quasiMeasurePreserving_fst.ae (Measure.ae_pi_of_ae fun _ : ι ↦ hη),
-    quasiMeasurePreserving_snd.ae (Measure.ae_pi_of_ae fun _ : κ ↦ hη)] with z h₁ h₂
-  simp [h₁ ij.1, h₂ ij.2]
-
-/-- For a centered unimodular law, the double random norm of a scalar array at moment two is its
-Euclidean norm. -/
-private theorem doubleNorm_two_eq_ofReal_norm (hη : ∀ᵐ z ∂η, ‖z‖ = 1) (h0 : ∫ z, z ∂η = 0)
-    (c : ι × κ → 𝕜) : doubleNorm η 2 c = ENNReal.ofReal ‖WithLp.toLp 2 c‖ := by
-  have h1 : eLpNorm id 2 η = 1 := by
-    rw [eLpNorm_congr_norm_ae (g := fun _ ↦ (1 : ℝ)) aestronglyMeasurable_id
-      aestronglyMeasurable_const (by simpa using hη)]
-    simp [eLpNorm_const _ two_ne_zero (IsProbabilityMeasure.ne_zero η)]
-  rw [doubleNorm_two_eq (.of_bound aestronglyMeasurable_id 1 (hη.mono fun _ hz ↦ hz.le)) h0, h1,
-    one_pow, one_mul]
-
-/-- The scalar Khintchine upper bound for a double sum with multipliers in the unit ball. -/
-private theorem eLpNorm_sum_mul_smul_le (hη : ∀ᵐ z ∂η, ‖z‖ = 1) (h0 : ∫ z, z ∂η = 0)
-    (hK : MomentBound η 𝕜 r 2 K) {a : ι × κ → 𝕜} (ha : ∀ ij, ‖a ij‖ ≤ 1) (c : ι × κ → 𝕜) :
-    eLpNorm (fun z : (ι → 𝕜) × (κ → 𝕜) ↦ ∑ ij, (z.1 ij.1 * z.2 ij.2 * a ij) • c ij) r
-        ((Measure.pi fun _ ↦ η).prod (Measure.pi fun _ ↦ η)) ≤
-      (K : ℝ≥0∞) ^ 2 * ENNReal.ofReal ‖WithLp.toLp 2 c‖ := by
-  rw [← doubleNorm_smul_eq_eLpNorm_sum]
-  refine (hK.doubleNorm_le_of_ae_norm_eq_one hη (a • c)).trans ?_
-  rw [doubleNorm_two_eq_ofReal_norm hη h0]
-  gcongr
-  simp only [PiLp.norm_eq_of_L2]
-  gcongr with ij
-  simpa using mul_le_of_le_one_left (norm_nonneg _) (ha ij)
-
-/-- The scalar Khintchine lower bound for a double sum. -/
-private theorem ofReal_norm_toLp_le_eLpNorm_sum (hη : ∀ᵐ z ∂η, ‖z‖ = 1) (h0 : ∫ z, z ∂η = 0)
-    (hK : MomentBound η 𝕜 2 1 K) (c : ι × κ → 𝕜) :
-    ENNReal.ofReal ‖WithLp.toLp 2 c‖ ≤ ((K ^ 2 : ℝ≥0) : ℝ≥0∞) *
-      eLpNorm (fun z : (ι → 𝕜) × (κ → 𝕜) ↦ ∑ ij, (z.1 ij.1 * z.2 ij.2) • c ij) 1
-        ((Measure.pi fun _ ↦ η).prod (Measure.pi fun _ ↦ η)) := by
-  rw [← doubleNorm_eq_eLpNorm_sum, ENNReal.coe_pow, ← doubleNorm_two_eq_ofReal_norm hη h0]
-  exact hK.doubleNorm_le_of_ae_norm_eq_one hη c
-
-end Scalar
 
 section Constants
 
@@ -238,10 +166,13 @@ theorem maskConst_rademacherMeasure_le_mul_cot (hp : 1 ≤ p) (hq : 1 ≤ q) :
   refine ⟨‖u‖ₑ, fun a ha ↦ ?_, ?_⟩
   · rw [doubleNorm_smul_eq_eLpNorm_sum]
     exact hu.eLpNorm_sum_smul_le_of_cot_le one_le_two (hη.mono fun _ hz ↦ hz.le) hq (by linarith)
-      hC (fun ij ↦ by fun_prop) (eLpNorm_sum_mul_smul_le hη h0 h₁ ha)
+      hC (fun ij ↦ by fun_prop) (h₁.eLpNorm_sum_mul_smul_le hη h0 ha)
   · rw [doubleNorm_eq_eLpNorm_sum]
-    exact hu.eNorm_le_mul_eLpNorm_one_sum_smul one_le_two (integrable_mul hη)
-      (ofReal_norm_toLp_le_eLpNorm_sum hη h0 h₂)
+    have hev (i : Fin k) : Integrable (fun z : Fin k → ℝ ↦ z i)
+        (Measure.pi fun _ ↦ rademacherMeasure) := integrable_eval (integrable_rademacherMeasure id)
+    exact hu.eNorm_le_mul_eLpNorm_one_sum_smul one_le_two
+      (fun ij ↦ (hev ij.1).mul_prod (hev ij.2))
+      (h₂.ofReal_norm_toLp_le_eLpNorm_sum hη h0)
 
 /-- **The contraction property of real Banach lattices.** At any positive finite moment, the full
 or triangular mask constant of a real Banach lattice for real signs is finite if and only if the
@@ -268,16 +199,6 @@ variable {E Z : Type*} [NormedAddCommGroup E] [Lattice E] [IsOrderedAddMonoid E]
   [HasSolidNorm E] [NormedSpace ℝ E] [IsOrderedModule ℝ E] [CompleteSpace E]
   [NormedAddCommGroup Z] [NormedSpace ℂ Z] {M : Mask} {p q : ℝ}
 
-/-- Real signs, viewed as complex coefficients, have a law invariant under negation. -/
-private theorem isNegInvariant_map_ofReal :
-    (rademacherMeasure.map Complex.ofReal).IsNegInvariant := by
-  have hm : Measurable (Complex.ofReal : ℝ → ℂ) := by fun_prop
-  refine ProbabilityTheory.IdentDistrib.isNegInvariant_map ⟨by fun_prop, by fun_prop, ?_⟩
-  have h : (fun x : ℝ ↦ -(x : ℂ)) = Complex.ofReal ∘ Neg.neg := by
-    ext
-    simp
-  rw [h, ← Measure.map_map hm measurable_neg, Measure.map_neg_eq_self]
-
 /-- **Contraction of double random sums in complex Banach lattices.** The full mask constant of a
 complex Banach lattice for independent phases at the moment `1 ≤ p < ∞` is at most
 `6 (κ(2, 1) κ(p, 2q))² q` times its cotype constant at any exponent `1 ≤ q < ∞`, with the optimal
@@ -291,7 +212,6 @@ theorem maskConst_phaseLaw_le_mul_cot (L : LatticeComplexification E Z)
   -- Compare phases with real signs, viewed as complex coefficients.
   let η : Measure ℂ := rademacherMeasure.map Complex.ofReal
   have : IsProbabilityMeasure η := inferInstanceAs (IsProbabilityMeasure (rademacherMeasure.map _))
-  have : η.IsNegInvariant := isNegInvariant_map_ofReal
   have hη : ∀ᵐ z ∂η, ‖z‖ = 1 := ae_norm_eq_one_map_ofReal_rademacherMeasure
   have h0 : ∫ z, z ∂η = 0 := by
     rw [integral_map (by fun_prop) (by fun_prop), integral_complex_ofReal,
@@ -312,10 +232,13 @@ theorem maskConst_phaseLaw_le_mul_cot (L : LatticeComplexification E Z)
   · rw [doubleNorm_smul_eq_eLpNorm_sum]
     exact L.eLpNorm_sum_smul_le_of_cot_le hu one_le_two
       (isUnitLaw_phaseLaw.ae_norm_eq_one.mono fun _ hz ↦ hz.le) hq (by linarith) hC
-      (fun ij ↦ by fun_prop) (eLpNorm_sum_mul_smul_le hη h0 h₁ ha)
+      (fun ij ↦ by fun_prop) (h₁.eLpNorm_sum_mul_smul_le hη h0 ha)
   · rw [doubleNorm_eq_eLpNorm_sum]
-    exact L.eNorm_le_mul_eLpNorm_one_sum_smul hu one_le_two (integrable_mul hη)
-      (ofReal_norm_toLp_le_eLpNorm_sum hη h0 h₂)
+    have hev (i : Fin k) : Integrable (fun z : Fin k → ℂ ↦ z i) (Measure.pi fun _ ↦ η) :=
+      integrable_eval (.of_bound aestronglyMeasurable_id 1 (hη.mono fun _ hz ↦ hz.le))
+    exact L.eNorm_le_mul_eLpNorm_one_sum_smul hu one_le_two
+      (fun ij ↦ (hev ij.1).mul_prod (hev ij.2))
+      (h₂.ofReal_norm_toLp_le_eLpNorm_sum hη h0)
 
 /-- **The contraction property of complex Banach lattices.** At any positive finite moment, the
 full or triangular mask constant of a complex Banach lattice for independent phases is finite if
