@@ -169,6 +169,17 @@ private theorem exists_forall_bounds_end (ω : SymplecticForm V) (hH : ContDiff 
   rw [ω.hamiltonianVectorField_eq_zero_of_notMem_tsupport fun h ↦ hy (tsupport_mul_subset_left h),
     smul_zero, smul_zero, map_zero, smul_zero, neg_zero, sub_zero]
 
+/-- The zeroth-order term of the Floer operator, for Hamiltonians multiplied by a function `χ` of
+the target point, vanishes off the support of `χ`. -/
+private theorem floerConformalZerothOrder_mul_eq_zero (ω : SymplecticForm V) (ρ : ℝ × ℝ → ℝ)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) (z : ℝ × ℝ) {y : V}
+    (hy : y ∉ tsupport χ) :
+    ω.floerConformalZerothOrder ρ J (fun z y ↦ χ y * Ks z y) (fun z y ↦ χ y * Kt z y) z y = 0 := by
+  have hX (k : V → ℝ) : ω.hamiltonianVectorField (fun y ↦ χ y * k y) y = 0 :=
+    ω.hamiltonianVectorField_eq_zero_of_notMem_tsupport fun h ↦ hy (tsupport_mul_subset_left h)
+  simp only [floerConformalZerothOrder_def, floerZerothOrder_def, hX, map_zero, neg_zero, sub_zero,
+    smul_zero]
+
 /-- **Truncated Floer data on a plane with a cylindrical end.** Let `K` be a perturbation of class
 `C³` which is `H(t) dt` beyond the height `T₀` of the end, for a one-periodic Hamiltonian `H`, and
 let `J(z, y)` be a `C²` family of endomorphisms which beyond `T₀`, read in the end lift, is
@@ -213,17 +224,12 @@ theorem exists_planeData_eventually_nhdsSet_eq_and_bounds (ω : SymplecticForm V
   have hG := ω.contDiff_uncurry_floerConformalZerothOrder contDiff_cylindricalWeight
     (fun z ↦ isWeight_cylindricalWeight.pos z (mem_univ z)) hJ' (hK' 1 hKs) (hK' Complex.I hKt)
   set G := ω.floerConformalZerothOrder cylindricalWeight J' (Kv 1) (Kv Complex.I)
-  have hG0 (z : ℝ × ℝ) (y : V) (hy : y ∉ tsupport χ) : G z y = 0 := by
-    have hX (v : ℂ) : ω.hamiltonianVectorField (Kv v z) y = 0 :=
-      ω.hamiltonianVectorField_eq_zero_of_notMem_tsupport fun h ↦ hy (tsupport_mul_subset_left h)
-    simp only [G, floerConformalZerothOrder_def, floerZerothOrder_def, hX, map_zero, neg_zero,
-      sub_zero, smul_zero]
   -- On a disc the data are those of a compact family.
   have hDc := isCompact_setOf_norm_equivRealProdCLM_symm_le (Real.exp (2 * Real.pi * max T₀ 2))
   obtain ⟨C₁, hC₁⟩ := hJ'.exists_forall_norm_le_and_lipschitzWith_fderiv_of_isCompact hDc
     hχc.isCompact fun z _ y hy ↦ by simp only [J', hχ0 hy, zero_smul]
   obtain ⟨C₂, hC₂⟩ := hG.exists_forall_norm_le_and_lipschitzWith_fderiv_of_isCompact hDc
-    hχc.isCompact fun z _ ↦ hG0 z
+    hχc.isCompact fun z _ _ ↦ ω.floerConformalZerothOrder_mul_eq_zero _ J' _ _ z
   -- On the end they only depend on the angular coordinate and on two bounded factors.
   obtain ⟨C₃, hC₃⟩ := ContDiff.exists_forall_norm_le_and_lipschitzWith_fderiv_of_isCompact
     (f := fun t y ↦ χ y • Je t y) (((hχ 2).comp contDiff_snd).smul hJe)
@@ -247,28 +253,6 @@ theorem exists_planeData_eventually_nhdsSet_eq_and_bounds (ω : SymplecticForm V
     fun z ↦ (hall z).2.2.1, fun z ↦ (hall z).2.2.2⟩
 
 /-! ### Truncations through almost complex structures -/
-
-/-- The zeroth-order term of the Floer operator on the plane, for the perturbation given by the
-product of a Hamiltonian with a function `χ` of the target point, vanishes off the support of
-`χ`. -/
-private theorem floerConformalZerothOrder_perturbation_mul_eq_zero (ω : SymplecticForm V)
-    (J : ℝ × ℝ → V → V →L[ℝ] V) (z : ℝ × ℝ) {χ : V → ℝ} {y : V} (hy : y ∉ tsupport χ) :
-    ω.floerConformalZerothOrder cylindricalWeight J
-      (fun z y ↦ positive.perturbation (fun t y ↦ χ y * H t y)
-        (Complex.equivRealProdCLM.symm z) y 1)
-      (fun z y ↦ positive.perturbation (fun t y ↦ χ y * H t y)
-        (Complex.equivRealProdCLM.symm z) y Complex.I) z y = 0 := by
-  have hX (v : ℂ) : ω.hamiltonianVectorField (fun y ↦ positive.perturbation
-      (fun t y ↦ χ y * H t y) (Complex.equivRealProdCLM.symm z) y v) y = 0 := by
-    have h : (fun y ↦ positive.perturbation (fun t y ↦ χ y * H t y)
-        (Complex.equivRealProdCLM.symm z) y v) = fun y ↦
-          χ y * positive.perturbation H (Complex.equivRealProdCLM.symm z) y v := funext fun y ↦ by
-      simp only [perturbation_def, _root_.smul_apply, smul_eq_mul]
-      ring
-    exact h ▸ ω.hamiltonianVectorField_eq_zero_of_notMem_tsupport fun h ↦
-      hy (tsupport_mul_subset_left h)
-  simp only [floerConformalZerothOrder_def, floerZerothOrder_def, hX, map_zero, neg_zero, sub_zero,
-    smul_zero]
 
 /-- **Uniform bounds for data that are constant off a compact set.** Let `H` be a one-periodic
 Hamiltonian of class `C³` and `J(z, y)` a `C²` family on the positive PSS plane which beyond the
@@ -379,7 +363,14 @@ theorem exists_almostComplexStructure_eventually_nhdsSet_eq_and_bounds (ω : Sym
     (fun ζ hζ ↦ by simp only [Jc, hJeq ζ hζ]) hJc (hχc.isCompact.insert 0) (mem_insert _ _)
     (fun z y hy ↦ by
       simp only [Jc, image_eq_zero_of_notMem_tsupport (hoff hy), zero_smul, smul_zero])
-    fun z y hy ↦ ω.floerConformalZerothOrder_perturbation_mul_eq_zero Jc z (hoff hy)
+    fun z y hy ↦ by
+      have hK (v : ℂ) : (fun z y ↦ positive.perturbation H' (Complex.equivRealProdCLM.symm z) y v) =
+          fun z y ↦ χ y * positive.perturbation H (Complex.equivRealProdCLM.symm z) y v := by
+        funext z y
+        simp only [H', perturbation_def, _root_.smul_apply, smul_eq_mul]
+        ring
+      rw [hK, hK]
+      exact ω.floerConformalZerothOrder_mul_eq_zero _ Jc _ _ z (hoff hy)
   refine ⟨fun z y ↦ J z (χ y • y), fun t y ↦ Je t (χ y • y), H', hJc, hH's, hH',
     fun ζ hζ ↦ by simp only [hJeq ζ hζ], (eventually_nhdsSet_iff_forall.2 hχ1).mono fun y hy ↦ ?_,
     C, hC⟩

@@ -85,12 +85,12 @@ theorem lipschitzWith_fderiv_of_eventuallyEq_nhdsSet {E F : Type*}
     {f g : E → F} (hf : ContDiff ℝ 2 f) {D : Set E} (hD : IsClosed D) (hfg : f =ᶠ[𝓝ˢ D] g)
     {c : F} (hc : ∀ y ∉ D, f y = c) {C : NNReal} (hgL : LipschitzWith C (fderiv ℝ g)) :
     LipschitzWith C (fderiv ℝ f) := by
-  refine lipschitzWith_of_nnNorm_fderiv_le
-    ((hf.fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero) fun y ↦ ?_
-  by_cases hy : y ∈ D
-  · rw [(EventuallyEq.fderiv (eventually_nhdsSet_iff_forall.1 hfg y hy)).fderiv_eq]
-    exact norm_fderiv_le_of_lipschitz ℝ hgL
-  · have hout : fderiv ℝ f =ᶠ[𝓝 y] fun _ ↦ 0 := by
-      simpa using EventuallyEq.fderiv (𝕜 := ℝ) (f₁ := f) (f := fun _ ↦ c)
-        (eventually_of_mem (hD.isOpen_compl.mem_nhds hy) hc)
-    simp [hout.fderiv_eq]
+  have hc' (y : E) (hy : y ∉ D) : fderiv ℝ f y = 0 := by
+    rw [EventuallyEq.fderiv_eq (𝕜 := ℝ) (f := fun _ ↦ c)
+      (eventually_of_mem (hD.isOpen_compl.mem_nhds hy) hc), fderiv_const_apply]
+  exact lipschitzWith_of_nnNorm_fderiv_le
+    ((hf.fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero)
+    (norm_fderiv_le_of_eventuallyEq_nhdsSet hD
+      (eventually_nhdsSet_iff_forall.2 fun y hy ↦
+        EventuallyEq.fderiv (eventually_nhdsSet_iff_forall.1 hfg y hy))
+      hc' fun _ ↦ norm_fderiv_le_of_lipschitz ℝ hgL)
