@@ -24,11 +24,12 @@ the quotient map to the first tensor factor. The underlying comodule and its law
 from the quotient by a subcomodule. An equivariant algebra map that vanishes on the ideal descends
 to an equivariant map on the quotient (`Ideal.coact_liftₐ`).
 
-If `H` is flat, the kernel of an equivariant algebra map is such an ideal
-(`AlgHom.coact_mem_map_includeLeft_ker`). The left annihilator of an invariant element `f` is a
-stable left ideal (`TauCeti.ComoduleAlgebra.coact_mem_map_includeLeft_colon_singleton`), which is
-two-sided if `A` is commutative. If an equivariant map `q : A → C` has this annihilator as its
-kernel, then `q a` is invariant if and only if `a * f` is
+Suppose from now on that `H` is flat. The kernel of an equivariant algebra map is a stable ideal
+(`AlgHom.coact_mem_map_includeLeft_ker`, in `TauCeti.Algebra.Coalgebra.Comodule.Algebra.Basic`). The
+left annihilator of an invariant element `f` is a stable left ideal
+(`TauCeti.ComoduleAlgebra.coact_mem_map_includeLeft_colon_singleton`), which is two-sided if `A` is
+commutative. If an equivariant map `q : A → C` has this annihilator as its kernel, then `q a` is
+invariant if and only if `a * f` is
 (`TauCeti.ComoduleAlgebra.map_mem_coinvariants_iff_mul_mem_coinvariants`). For commutative `A` and
 `C` and surjective `q`, the invariant multiples of `f` form a finitely generated ideal of the
 invariants of `A` if the invariants of `C` are finite over those of `A`
@@ -138,8 +139,8 @@ theorem coact_mem_map_includeLeft_colon_singleton {a : A} (ha : a ∈ (⊥ : Ide
   rw [Subcomodule.mem_toSubmodule, Comodule.Hom.mem_ker, mulRightHom_apply,
     Submodule.restrictScalars_mem, Submodule.mem_colon_singleton, smul_eq_mul, Submodule.mem_bot]
 
-/-- Let `q : A → C` be an equivariant map whose kernel is the left annihilator of an invariant `f`.
-Then `q a` is invariant if and only if `a * f` is. -/
+/-- Let `H` be flat, and let `q : A → C` be an equivariant map whose kernel is the left annihilator
+of an invariant `f`. Then `q a` is invariant if and only if `a * f` is. -/
 theorem map_mem_coinvariants_iff_mul_mem_coinvariants {C : Type*} [Semiring C] [Algebra R C]
     [ComoduleAlgebra R H C] {q : A →ₐ[R] C}
     (hq : ∀ a : A, Comodule.coact (R := R) (C := H) (q a) =
@@ -176,9 +177,10 @@ variable {R H A C : Type*} [CommRing R] [Semiring H] [Bialgebra R H] [Module.Fla
   [CommRing A] [Algebra R A] [ComoduleAlgebra R H A] [CommRing C] [Algebra R C]
   [ComoduleAlgebra R H C]
 
-/-- Let `q : A → C` be a surjective equivariant map of commutative comodule algebras whose kernel is
-the annihilator of an invariant `f`. If the invariants of `C` are finite over those of `A`, then the
-ideal of the invariants of `A` that are multiples of `f` is finitely generated. -/
+/-- Let `H` be flat, and let `q : A → C` be a surjective equivariant map of commutative comodule
+algebras whose kernel is the annihilator of an invariant `f`. If the invariants of `C` are finite
+over those of `A`, then the ideal of the invariants of `A` that are multiples of `f` is finitely
+generated. -/
 theorem fg_comap_span_singleton_of_finite {f : A} (hf : f ∈ coinvariants R H A) {q : A →ₐ[R] C}
     (hq : ∀ a : A, Comodule.coact (R := R) (C := H) (q a) =
       Algebra.TensorProduct.map q (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a))

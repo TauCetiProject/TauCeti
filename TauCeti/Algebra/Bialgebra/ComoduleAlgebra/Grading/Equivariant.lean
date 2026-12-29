@@ -109,9 +109,9 @@ variable {ι R H A B : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [Mod
     Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a))
 include hφ
 
-/-- Let `φ : A → B` be an equivariant algebra map that is injective on `𝒜 i`, and let the coaction
-map `𝒜 i` into the image of `𝒜 i ⊗ H`. If `a ∈ 𝒜 i` and `φ a` is invariant, then so is `a`. The map
-`φ` need not be injective on `A`; for an injective map see
+/-- Let `H` be flat, let `φ : A → B` be an equivariant algebra map that is injective on `𝒜 i`, and
+let the coaction map `𝒜 i` into the image of `𝒜 i ⊗ H`. If `a ∈ 𝒜 i` and `φ a` is invariant, then so
+is `a`. The map `φ` need not be injective on `A`; for an injective map see
 `TauCeti.Comodule.Hom.mem_fixedSubcomodule_iff_of_injective`. -/
 theorem _root_.AlgHom.mem_coinvariants_of_map_mem_coinvariants {i : ι} (hi : Set.InjOn φ (𝒜 i))
     (h𝒜 : ∀ x ∈ 𝒜 i, Comodule.coact (R := R) (C := H) x ∈ decomposeTensor 𝒜 H i)
@@ -128,10 +128,11 @@ theorem _root_.AlgHom.mem_coinvariants_of_map_mem_coinvariants {i : ι} (hi : Se
   simpa using N.subtype.mem_fixedSubcomodule
     ((g.mem_fixedSubcomodule_iff_of_injective hinj ⟨a, haN⟩).1 (by rwa [hg]))
 
-/-- **Homogenizing invariants.** Let the coaction of `A` preserve a grading `𝒜` by degrees in `ℕ`,
-and let `φ : A → B` be a surjective equivariant algebra map that is injective on each `𝒜 i`. If
-`φ t = 1` for some `t` of degree one, then `φ` maps the invariants of `A` onto those of `B`. The
-proof multiplies the components of a preimage by powers of `t` to make it homogeneous. -/
+/-- **Homogenizing invariants.** Let `H` be flat, let the coaction of `A` preserve a grading `𝒜` by
+degrees in `ℕ`, and let `φ : A → B` be a surjective equivariant algebra map that is injective on
+each `𝒜 i`. If `φ t = 1` for some `t` of degree one, then `φ` maps the invariants of `A` onto those
+of `B`. The proof multiplies the components of a preimage by powers of `t` to make it
+homogeneous. -/
 theorem _root_.AlgHom.coinvariantsMap_surjective_of_mem_one {𝒜 : ℕ → Submodule R A}
     [GradedAlgebra 𝒜]
     (h𝒜 : ∀ i, ∀ x ∈ 𝒜 i, Comodule.coact (R := R) (C := H) x ∈ decomposeTensor 𝒜 H i)
@@ -151,10 +152,10 @@ variable {ι R H A : Type*} [CommRing R] [Semiring H] [Algebra R H] [Coalgebra R
   [Module.Flat R H] [Semiring A] [Algebra R A] [Comodule R H A] [DecidableEq ι] [AddMonoid ι]
   {𝒜 : ι → Submodule R A} [GradedAlgebra 𝒜]
 
-/-- **The homogeneous core of a stable ideal is stable.** If the coaction of `A` preserves the
-grading `𝒜`, the largest homogeneous ideal of `A` contained in a stable left ideal `I` is stable
-under the coaction. The coaction need not be multiplicative. For the kernel of an equivariant map
-see `AlgHom.coact_mem_map_includeLeft_ker`. -/
+/-- **The homogeneous core of a stable ideal is stable.** If `H` is flat and the coaction of `A`
+preserves the grading `𝒜`, the largest homogeneous ideal of `A` contained in a stable left ideal `I`
+is stable under the coaction. The coaction need not be multiplicative. For the kernel of an
+equivariant map see `AlgHom.coact_mem_map_includeLeft_ker`. -/
 theorem _root_.Ideal.coact_mem_map_includeLeft_homogeneousCore (I : Ideal A)
     (hI : ∀ a ∈ I, Comodule.coact (R := R) (C := H) a ∈
       I.map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H))
