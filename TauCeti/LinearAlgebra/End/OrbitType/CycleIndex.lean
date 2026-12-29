@@ -46,7 +46,7 @@ or diagonalizable ones.
 
 ## Main results
 
-* `Module.End.natCard_orbitType_eq_mul_finprod_centralizerCount`: the number of endomorphisms with
+* `Module.End.natCard_orbitType_mul_finprod_centralizerCount`: the number of endomorphisms with
   the same orbit type `Φ` as a given one, multiplied by `∏ f, c_f(Φ f)`, is the order of `GL(V)`.
 * `Module.End.cycleIndex_eq_smul_finsum_matrix`: the cycle index as a sum over matrices.
 * `Module.End.cycleIndex_eq_finsum_partition`: the class form of the cycle index, a sum over the
@@ -124,7 +124,7 @@ open MulAction in
 /-- **The number of endomorphisms of a given orbit type.** The endomorphisms of `V` with the same
 orbit type `Φ` as `g` form a conjugacy class, and their number, multiplied by `∏ f, c_f(Φ f)`, is
 the order of `GL(V)`. -/
-theorem natCard_orbitType_eq_mul_finprod_centralizerCount [FiniteDimensional K V] (g : End K V) :
+theorem natCard_orbitType_mul_finprod_centralizerCount [FiniteDimensional K V] (g : End K V) :
     Nat.card {h : End K V // orbitType h = orbitType g} *
         ∏ᶠ f : MonicIrreducible K, f.centralizerCount (orbitType g f) =
       Nat.card (LinearMap.GeneralLinearGroup K V) := by
@@ -234,14 +234,14 @@ theorem map_cycleIndex {B F : Type*} [CommSemiring B] [Algebra ℚ B] [FunLike F
   simp_rw [map_cycleMonomial φ _ ht]
 
 /-- The number of endomorphisms of the orbit type of `g`, divided by the order of `GL(V)`. -/
-private theorem natCard_orbitType_eq_mul_inv_natCard (g : End K V) :
+private theorem natCard_orbitType_mul_inv_natCard_eq_inv_finprod (g : End K V) :
     (Nat.card {h : End K V // orbitType h = orbitType g} : ℚ) *
         (Nat.card (LinearMap.GeneralLinearGroup K V) : ℚ)⁻¹ =
       (∏ᶠ f : MonicIrreducible K, (f.centralizerCount (orbitType g f) : ℚ))⁻¹ := by
   have : Finite V := Module.finite_of_finite K
   have : Finite (End K V) := FunLike.finite _
   have hGL := Nat.card_pos (α := LinearMap.GeneralLinearGroup K V)
-  rw [← g.natCard_orbitType_eq_mul_finprod_centralizerCount] at hGL ⊢
+  rw [← g.natCard_orbitType_mul_finprod_centralizerCount] at hGL ⊢
   have h : (Nat.card {h : End K V // orbitType h = orbitType g} : ℚ) ≠ 0 :=
     Nat.cast_ne_zero.2 (Nat.pos_of_mul_pos_right hGL).ne'
   rw [Nat.cast_mul, mul_inv, mul_inv_cancel_left₀ h, Nat.cast_finprod']
@@ -270,7 +270,7 @@ theorem cycleIndex_eq_finsum_partition (t : MonicIrreducible K → (Σ m : ℕ, 
     obtain ⟨g, rfl⟩ := h
     rw [finsum_congr fun h : {h : End K V // orbitType h = orbitType g} ↦ by
         rw [cycleMonomial_def, h.property], TauCeti.finsum_const, ← Nat.cast_smul_eq_nsmul ℚ,
-      smul_smul, natCard_orbitType_eq_mul_inv_natCard]
+      smul_smul, natCard_orbitType_mul_inv_natCard_eq_inv_finprod]
   · rw [finsum_eq_if, ite_eq_right (hΦ.not.1 h)]
     have : IsEmpty {g : End K V // orbitType g = Φ} := ⟨fun g ↦ h ⟨g, g.property⟩⟩
     exact finsum_of_isEmpty _
