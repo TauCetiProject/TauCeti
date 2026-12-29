@@ -40,7 +40,8 @@ tree `TauCeti.LyndonLength.ChiswellTree`.
 * `PseudoMetric.SpannedTree.mk`: the class of `(x, a)`.
 * `PseudoMetric.SpannedTree.tip`: the class of `(x, δ i₀ x)`, the end of the segment of `x`.
 * `PseudoMetric.SpannedTree.lift`: the function on the quotient induced by a function of the pairs
-  that takes the same value on `(x, a)` and `(y, b)` whenever `a = b ≤ (x · y)`.
+  that takes the same value on `(x, a)` and `(y, b)` whenever `a = b ≤ (x · y)`
+  (`SpannedTree.lift_mk`, `SpannedTree.lift_tip`, `SpannedTree.lift_unique`).
 * `PseudoMetric.spannedMetric`: the `Λ`-metric of the quotient, for a `0`-hyperbolic `δ`.
 
 ## Main results
@@ -129,11 +130,16 @@ segments (`PseudoMetric.SpannedTree.mk_zero`). -/
 def tip (x : I) : δ.SpannedTree i₀ :=
   mk x ⟨δ i₀ x, δ.nonneg i₀ x, le_rfl⟩
 
+instance : Inhabited (δ.SpannedTree i₀) :=
+  ⟨tip δ i₀ i₀⟩
+
 /-- The end of the segment of `x` is the class of `(x, δ i₀ x)`. -/
+@[simp]
 theorem mk_self (x : I) (h : δ i₀ x ∈ Icc 0 (δ i₀ x)) : mk x ⟨δ i₀ x, h⟩ = tip δ i₀ x :=
   (rfl)
 
 /-- All pairs `(x, 0)` have the same class, the end of `i₀`. -/
+@[simp]
 theorem mk_zero (x : I) (hx : (0 : Λ) ∈ Icc 0 (δ i₀ x)) : mk x ⟨0, hx⟩ = tip δ i₀ i₀ := by
   refine Quotient.sound (funext fun r ↦ ?_)
   have hr := r.2.property.1
@@ -166,6 +172,18 @@ def lift (φ : ∀ x : I, Icc (0 : Λ) (δ i₀ x) → β)
 theorem lift_mk (φ : ∀ x : I, Icc (0 : Λ) (δ i₀ x) → β) (hφ) (x : I)
     (a : Icc (0 : Λ) (δ i₀ x)) : lift φ hφ (mk x a) = φ x a :=
   (rfl)
+
+/-- The function induced by `φ` takes the value `φ x (δ i₀ x)` at the end of the segment of `x`. -/
+@[simp]
+theorem lift_tip (φ : ∀ x : I, Icc (0 : Λ) (δ i₀ x) → β) (hφ) (x : I) :
+    lift φ hφ (tip δ i₀ x) = φ x ⟨δ i₀ x, δ.nonneg i₀ x, le_rfl⟩ :=
+  lift_mk ..
+
+/-- A function on the spanned space taking the value `φ x a` at the class of each pair `(x, a)` is
+the function induced by `φ`. -/
+theorem lift_unique {φ : ∀ x : I, Icc (0 : Λ) (δ i₀ x) → β} (hφ) {ψ : δ.SpannedTree i₀ → β}
+    (hψ : ∀ x a, ψ (mk x a) = φ x a) : ψ = lift φ hφ :=
+  funext fun p ↦ by induction p with | mk x a => rw [hψ, lift_mk]
 
 end lift
 

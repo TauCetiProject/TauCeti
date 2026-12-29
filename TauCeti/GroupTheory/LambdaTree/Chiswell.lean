@@ -181,7 +181,7 @@ theorem lift_mk (φ : ∀ g : G, Icc (0 : Λ) (l g) → β) (hφ) (g : G) (a : I
 the function induced by `φ`. -/
 theorem lift_unique {φ : ∀ g : G, Icc (0 : Λ) (l g) → β} (hφ) {ψ : l.ChiswellTree → β}
     (hψ : ∀ g a, ψ (mk g a) = φ g a) : ψ = lift φ hφ :=
-  funext fun x => by induction x with | mk g a => rw [hψ, lift_mk]
+  PseudoMetric.SpannedTree.lift_unique _ fun g a => hψ g ⟨a, by simpa using a.property⟩
 
 end lift
 
