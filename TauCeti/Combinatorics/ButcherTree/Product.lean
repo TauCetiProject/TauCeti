@@ -78,9 +78,10 @@ theorem cuts_node (m : ℕ) (ch : Fin m → OrderedTree) :
 /-- The only cut of a single vertex keeps it and removes nothing. -/
 @[simp]
 theorem cuts_node_zero (ch : Fin 0 → OrderedTree) : (node 0 ch).cuts = [(node 0 ch, [])] := by
-  rw [cuts_node]
-  have h : ([] : List OrderedTree).get = ch := funext fun i ↦ Fin.elim0 i
-  exact congrArg (fun f ↦ [(node 0 f, [])]) h
+  rw [cuts_node, List.ofFn_zero]
+  simp only [List.sections, List.map_cons, List.map_nil, List.filterMap_nil, List.length_nil,
+    List.flatten_nil]
+  exact congrArg (fun f ↦ [(node 0 f, [])]) (Subsingleton.elim _ _)
 
 /-- A cut chooses for each child either its removal or a cut retaining its root.
 The retained trees become the new children and the removed forests are concatenated. -/
@@ -184,8 +185,9 @@ theorem coe_map_cuts_eq_of_mk_eq {τ τ' : OrderedTree} (h : ButcherTree.mk τ =
         (ButcherTree.mk q.1, Multiset.ofList (q.2.map ButcherTree.mk))) := by
   let g (t : OrderedTree) := Multiset.ofList (t.cuts.map cutTrees)
   have H := ButcherTree.apply_out_mk_of_swap g (fun _ _ ↦ coe_map_cutTrees_eq_of_swap)
-  change g τ = g τ'
-  rw [← H τ, ← H τ', h]
+  have hg : g τ = g τ' := by rw [← H τ, ← H τ', h]
+  unfold g cutTrees at hg
+  exact hg
 
 end OrderedTree
 
