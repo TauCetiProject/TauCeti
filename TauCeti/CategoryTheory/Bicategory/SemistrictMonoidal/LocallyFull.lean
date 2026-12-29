@@ -48,7 +48,7 @@ structure Selection (B : Type u) [Bicategory.{w, v} B] [SemistrictMonoidal B] wh
   /-- The selected ambient objects. -/
   object : ObjectProperty B
   /-- The selected ambient arrows. -/
-  arrow : ∀ {a b : B}, (a ⟶ b) → Prop
+  arrow : MorphismProperty B
   /-- A selected arrow has a selected source. -/
   source : ∀ {a b : B} {f : a ⟶ b}, arrow f → object a
   /-- A selected arrow has a selected target. -/
@@ -79,16 +79,15 @@ theorem ext {S T : Selection B} (hobject : S.object = T.object)
   cases T with
   | mk Q q qs qt =>
   cases hobject
-  obtain rfl : @p = @q := by
-    funext a b f
-    exact propext ⟨fun h ↦ (harrow f (ps h) (pt h)).1 h,
-      fun h ↦ (harrow f (qs h) (qt h)).2 h⟩
+  obtain rfl : p = q :=
+    MorphismProperty.ext p q fun _ _ f ↦
+      ⟨fun h ↦ (harrow f (ps h) (pt h)).1 h, fun h ↦ (harrow f (qs h) (qt h)).2 h⟩
   rfl
 
 /-- The selection of the arrows satisfying a predicate between selected objects, from closure
 laws that are only required among selected objects. Arrows with an unselected endpoint are
 discarded. -/
-def ofRelative (object : ObjectProperty B) (arrow : ∀ {a b : B}, (a ⟶ b) → Prop)
+def ofRelative (object : ObjectProperty B) (arrow : MorphismProperty B)
     (identity : ∀ {a}, object a → arrow (𝟙 a))
     (composition : ∀ {a b c : B} {f : a ⟶ b} {g : b ⟶ c}, object a → object b → object c →
       arrow f → arrow g → arrow (f ≫ g))
@@ -99,7 +98,7 @@ def ofRelative (object : ObjectProperty B) (arrow : ∀ {a b : B}, (a ⟶ b) →
       arrow f → arrow (tensorRightMap f c)) :
     Selection B where
   object := object
-  arrow {a b} f := object a ∧ object b ∧ arrow f
+  arrow := fun a b f ↦ object a ∧ object b ∧ arrow f
   source h := h.1
   target h := h.2.1
   identity ha := ⟨ha, ha, identity ha⟩
@@ -111,7 +110,7 @@ def ofRelative (object : ObjectProperty B) (arrow : ∀ {a b : B}, (a ⟶ b) →
 
 /-- The objects selected by `ofRelative` are the given ones. -/
 @[simp]
-theorem ofRelative_object {object : ObjectProperty B} {arrow : ∀ {a b : B}, (a ⟶ b) → Prop}
+theorem ofRelative_object {object : ObjectProperty B} {arrow : MorphismProperty B}
     {identity composition unit tensor left right} :
     (ofRelative object arrow identity composition unit tensor left right).object = object :=
   (rfl)
@@ -119,7 +118,7 @@ theorem ofRelative_object {object : ObjectProperty B} {arrow : ∀ {a b : B}, (a
 /-- An arrow is selected by `ofRelative` when its endpoints are selected objects and it
 satisfies the predicate. -/
 @[simp]
-theorem ofRelative_arrow {object : ObjectProperty B} {arrow : ∀ {a b : B}, (a ⟶ b) → Prop}
+theorem ofRelative_arrow {object : ObjectProperty B} {arrow : MorphismProperty B}
     {identity composition unit tensor left right} {a b : B} (f : a ⟶ b) :
     (ofRelative object arrow identity composition unit tensor left right).arrow f ↔
       object a ∧ object b ∧ arrow f :=
@@ -127,11 +126,11 @@ theorem ofRelative_arrow {object : ObjectProperty B} {arrow : ∀ {a b : B}, (a 
 
 variable (S : Selection B)
 
-/-- The selected arrows, as a property of morphisms in the full subcategory of selected
-objects. The body is exposed so that membership of a morphism of the wide subcategory is
-the ambient membership of its underlying arrow. -/
+/-- The selected arrows, as the inverse image of `S.arrow` along the inclusion of the full
+subcategory of selected objects. The body is exposed so that membership of a morphism of the
+wide subcategory is the ambient membership of its underlying arrow. -/
 @[expose]
-def arrows : MorphismProperty S.object.FullSubcategory := fun _ _ f ↦ S.arrow f.hom
+def arrows : MorphismProperty S.object.FullSubcategory := S.arrow.inverseImage S.object.ι
 
 /-- A morphism of selected objects lies in `S.arrows` when its ambient arrow is selected. -/
 @[simp]
@@ -175,44 +174,41 @@ abbrev Obj := (inclusion S).toBicategoryInductionData.Obj
 /-- The underlying strict, locally fully faithful inclusion. -/
 abbrev strictInclusion := (inclusion S).inducedBicategoryStrictPseudofunctor
 
-/-- Tensor of selected objects. The body is exposed: the endpoints of the restricted partial
-tensors, and hence the types of their 2-morphisms, compute through it. -/
-@[expose]
-def restrictedTensor (a b : Obj S) : Obj S :=
+/-- Tensor of selected objects, used to state the private coherence lemmas below. The
+canonical `tensorObj` of the instance inlines this body. -/
+private def restrictedTensor (a b : Obj S) : Obj S :=
   ⟨⟨⟨a.obj.obj.obj ⊠ b.obj.obj.obj, S.tensor a.obj.obj.property b.obj.obj.property⟩⟩⟩
 
-/-- The selected tensor unit. -/
-@[expose]
-def restrictedUnit : Obj S := ⟨⟨⟨tensorUnit, S.unit⟩⟩⟩
+/-- The selected tensor unit, used to state the private coherence lemmas below. The canonical
+`tensorUnit` of the instance inlines this body. -/
+private def restrictedUnit : Obj S := ⟨⟨⟨tensorUnit, S.unit⟩⟩⟩
 
-/-- Left tensoring of a selected arrow. The body is exposed: the ambient 2-morphisms between
-restricted arrows are typed by it. -/
-@[expose]
-def restrictLeft (a : Obj S) {b c : Obj S} (g : b ⟶ c) :
+/-- Left tensoring of a selected arrow, used to state the private coherence lemmas below. The
+canonical `tensorLeftMap` of the instance inlines this body. -/
+private def restrictLeft (a : Obj S) {b c : Obj S} (g : b ⟶ c) :
     restrictedTensor S a b ⟶ restrictedTensor S a c :=
   ⟨ObjectProperty.homMk (tensorLeftMap a.obj.obj.obj g.hom.hom),
     S.left a.obj.obj.property g.property⟩
 
-/-- Right tensoring of a selected arrow. The body is exposed: the ambient 2-morphisms between
-restricted arrows are typed by it. -/
-@[expose]
-def restrictRight {a b : Obj S} (f : a ⟶ b) (c : Obj S) :
+/-- Right tensoring of a selected arrow, used to state the private coherence lemmas below. The
+canonical `tensorRightMap` of the instance inlines this body. -/
+private def restrictRight {a b : Obj S} (f : a ⟶ b) (c : Obj S) :
     restrictedTensor S a c ⟶ restrictedTensor S b c :=
   ⟨ObjectProperty.homMk (tensorRightMap f.hom.hom c.obj.obj.obj),
     S.right f.property c.obj.obj.property⟩
 
 /-- Left tensoring of any ambient 2-morphism at selected endpoints. -/
-def restrictLeft₂ (a : Obj S) {b c : Obj S} {g h : b ⟶ c} (η : g ⟶ h) :
+private def restrictLeft₂ (a : Obj S) {b c : Obj S} {g h : b ⟶ c} (η : g ⟶ h) :
     restrictLeft S a g ⟶ restrictLeft S a h :=
   InducedCategory.homMk (tensorLeftMap₂ a.obj.obj.obj η.hom)
 
 /-- Right tensoring of any ambient 2-morphism at selected endpoints. -/
-def restrictRight₂ {a b : Obj S} {f g : a ⟶ b} (η : f ⟶ g) (c : Obj S) :
+private def restrictRight₂ {a b : Obj S} {f g : a ⟶ b} (η : f ⟶ g) (c : Obj S) :
     restrictRight S f c ⟶ restrictRight S g c :=
   InducedCategory.homMk (tensorRightMap₂ η.hom c.obj.obj.obj)
 
 /-- The ambient exchange, including its inverse, at selected endpoints. -/
-def restrictedTensorator {a b c d : Obj S} (f : a ⟶ b) (g : c ⟶ d) :
+private def restrictedTensorator {a b c d : Obj S} (f : a ⟶ b) (g : c ⟶ d) :
     restrictLeft S a g ≫ restrictRight S f d ≅ restrictRight S f c ≫ restrictLeft S b g :=
   InducedCategory.isoMk (tensorator f.hom.hom g.hom.hom)
 
@@ -226,6 +222,15 @@ private theorem restrictRight₂_hom {a b : Obj S} {f g : a ⟶ b} (η : f ⟶ g
 
 private theorem restrictedTensorator_hom_hom {a b c d : Obj S} (f : a ⟶ b) (g : c ⟶ d) :
     (restrictedTensorator S f g).hom.hom = (tensorator f.hom.hom g.hom.hom).hom :=
+  rfl
+
+private theorem cell_comp {a b : Obj S} {f g h : a ⟶ b} (η : f ⟶ g) (θ : g ⟶ h) :
+    (η ≫ θ).hom = η.hom ≫ θ.hom :=
+  rfl
+
+private theorem cell_eqToHom {a b : Obj S} {f g : a ⟶ b} (h : f = g) :
+    (eqToHom h).hom = eqToHom (congrArg (fun k : a ⟶ b ↦ k.hom.hom) h) := by
+  subst h
   rfl
 
 private theorem cell_whiskerLeft {a b c : Obj S} (f : a ⟶ b)
@@ -247,7 +252,7 @@ private theorem cell_whiskerRight {a b c : Obj S} {f g : a ⟶ b}
     ((inclusion S).map_comp f h) ((inclusion S).map_comp g h).symm).2 HEq.rfl).symm
 
 private theorem arrow_ext {a b : Obj S} {f g : a ⟶ b} (h : f.hom.hom = g.hom.hom) : f = g :=
-  WideSubcategory.hom_ext _ (ObjectProperty.hom_ext _ h)
+  (inclusion S).map_injective (X := a.obj) (Y := b.obj) h
 
 private theorem obj_ext {a b : Obj S} (h : a.obj.obj.obj = b.obj.obj.obj) : a = b :=
   BicategoryInductionData.Obj.ext (WideSubcategory.ext (ObjectProperty.FullSubcategory.ext h))
@@ -382,54 +387,49 @@ private theorem restrictLeft₂_whiskerLeft (a : Obj S) {b c d : Obj S}
     restrictLeft₂ S a (f ◁ η) = eqToHom (restrictLeft_comp S a f g) ≫
       restrictLeft S a f ◁ restrictLeft₂ S a η ≫ eqToHom (restrictLeft_comp S a f h).symm := by
   apply InducedCategory.hom_ext
-  rw [InducedCategory.comp_hom, InducedCategory.comp_hom,
-    cell_whiskerLeft S (restrictLeft S a f), restrictLeft₂_hom S a η,
-    InducedCategory.eqToHom_hom, InducedCategory.eqToHom_hom]
-  exact ((restrictLeft₂_hom S a (f ◁ η)).trans (congrArg _ (cell_whiskerLeft S f η))).trans
-    (tensorLeftMap₂_whiskerLeft a.obj.obj.obj f.hom.hom η.hom)
+  -- Normalize every projection of a composite, whiskering and transport into the ambient
+  -- category, then apply the ambient law.
+  simp only [cell_comp, cell_eqToHom, cell_whiskerLeft, restrictLeft₂_hom]
+  exact tensorLeftMap₂_whiskerLeft a.obj.obj.obj f.hom.hom η.hom
 
 private theorem restrictLeft₂_whiskerRight (a : Obj S) {b c d : Obj S}
     {f g : b ⟶ c} (η : f ⟶ g) (h : c ⟶ d) :
     restrictLeft₂ S a (η ▷ h) = eqToHom (restrictLeft_comp S a f h) ≫
       restrictLeft₂ S a η ▷ restrictLeft S a h ≫ eqToHom (restrictLeft_comp S a g h).symm := by
   apply InducedCategory.hom_ext
-  rw [InducedCategory.comp_hom, InducedCategory.comp_hom,
-    cell_whiskerRight S (restrictLeft₂ S a η), restrictLeft₂_hom S a η,
-    InducedCategory.eqToHom_hom, InducedCategory.eqToHom_hom]
-  exact ((restrictLeft₂_hom S a (η ▷ h)).trans (congrArg _ (cell_whiskerRight S η h))).trans
-    (tensorLeftMap₂_whiskerRight a.obj.obj.obj η.hom h.hom.hom)
+  -- Normalize every projection of a composite, whiskering and transport into the ambient
+  -- category, then apply the ambient law.
+  simp only [cell_comp, cell_eqToHom, cell_whiskerRight, restrictLeft₂_hom]
+  exact tensorLeftMap₂_whiskerRight a.obj.obj.obj η.hom h.hom.hom
 
 private theorem restrictRight₂_whiskerLeft {a b c : Obj S}
     (f : a ⟶ b) {g h : b ⟶ c} (η : g ⟶ h) (d : Obj S) :
     restrictRight₂ S (f ◁ η) d = eqToHom (restrictRight_comp S f g d) ≫
       restrictRight S f d ◁ restrictRight₂ S η d ≫ eqToHom (restrictRight_comp S f h d).symm := by
   apply InducedCategory.hom_ext
-  rw [InducedCategory.comp_hom, InducedCategory.comp_hom,
-    cell_whiskerLeft S (restrictRight S f d), restrictRight₂_hom S η d,
-    InducedCategory.eqToHom_hom, InducedCategory.eqToHom_hom]
-  exact ((restrictRight₂_hom S (f ◁ η) d).trans
-    (congrArg (tensorRightMap₂ · d.obj.obj.obj) (cell_whiskerLeft S f η))).trans
-      (tensorRightMap₂_whiskerLeft f.hom.hom η.hom d.obj.obj.obj)
+  -- Normalize every projection of a composite, whiskering and transport into the ambient
+  -- category, then apply the ambient law.
+  simp only [cell_comp, cell_eqToHom, cell_whiskerLeft, restrictRight₂_hom]
+  exact tensorRightMap₂_whiskerLeft f.hom.hom η.hom d.obj.obj.obj
 
 private theorem restrictRight₂_whiskerRight {a b c : Obj S}
     {f g : a ⟶ b} (η : f ⟶ g) (h : b ⟶ c) (d : Obj S) :
     restrictRight₂ S (η ▷ h) d = eqToHom (restrictRight_comp S f h d) ≫
       restrictRight₂ S η d ▷ restrictRight S h d ≫ eqToHom (restrictRight_comp S g h d).symm := by
   apply InducedCategory.hom_ext
-  rw [InducedCategory.comp_hom, InducedCategory.comp_hom,
-    cell_whiskerRight S (restrictRight₂ S η d), restrictRight₂_hom S η d,
-    InducedCategory.eqToHom_hom, InducedCategory.eqToHom_hom]
-  exact ((restrictRight₂_hom S (η ▷ h) d).trans
-    (congrArg (tensorRightMap₂ · d.obj.obj.obj) (cell_whiskerRight S η h))).trans
-      (tensorRightMap₂_whiskerRight η.hom h.hom.hom d.obj.obj.obj)
+  -- Normalize every projection of a composite, whiskering and transport into the ambient
+  -- category, then apply the ambient law.
+  simp only [cell_comp, cell_eqToHom, cell_whiskerRight, restrictRight₂_hom]
+  exact tensorRightMap₂_whiskerRight η.hom h.hom.hom d.obj.obj.obj
 
 private theorem restrictedTensorator_naturality_left {a b c d : Obj S}
     {f f' : a ⟶ b} (η : f ⟶ f') (g : c ⟶ d) :
     restrictLeft S a g ◁ restrictRight₂ S η d ≫ (restrictedTensorator S f' g).hom =
       (restrictedTensorator S f g).hom ≫ restrictRight₂ S η c ▷ restrictLeft S b g := by
   apply InducedCategory.hom_ext
-  rw [InducedCategory.comp_hom, InducedCategory.comp_hom, cell_whiskerLeft, cell_whiskerRight,
-    restrictRight₂_hom, restrictRight₂_hom, restrictedTensorator_hom_hom,
+  -- Normalize every projection of a composite, whiskering and transport into the ambient
+  -- category, then apply the ambient law.
+  simp only [cell_comp, cell_whiskerLeft, cell_whiskerRight, restrictRight₂_hom,
     restrictedTensorator_hom_hom]
   exact tensorator_hom_naturality_left η.hom g.hom.hom
 
@@ -438,21 +438,22 @@ private theorem restrictedTensorator_naturality_right {a b c d : Obj S}
     restrictLeft₂ S a η ▷ restrictRight S f d ≫ (restrictedTensorator S f g').hom =
       (restrictedTensorator S f g).hom ≫ restrictRight S f c ◁ restrictLeft₂ S b η := by
   apply InducedCategory.hom_ext
-  rw [InducedCategory.comp_hom, InducedCategory.comp_hom, cell_whiskerRight, cell_whiskerLeft,
-    restrictLeft₂_hom, restrictLeft₂_hom, restrictedTensorator_hom_hom,
+  -- Normalize every projection of a composite, whiskering and transport into the ambient
+  -- category, then apply the ambient law.
+  simp only [cell_comp, cell_whiskerLeft, cell_whiskerRight, restrictLeft₂_hom,
     restrictedTensorator_hom_hom]
   exact tensorator_hom_naturality_right f.hom.hom η.hom
 
 private theorem cell_associator_hom {a b c d : Obj S}
     (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
     (α_ f g h).hom.hom = (α_ f.hom.hom g.hom.hom h.hom.hom).hom := by
-  rw [Strict.associator_eqToIso, Strict.associator_eqToIso]
+  simp only [Strict.associator_eqToIso]
   exact InducedCategory.eqToHom_hom (Strict.assoc f g h)
 
 private theorem cell_associator_inv {a b c d : Obj S}
     (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
     (α_ f g h).inv.hom = (α_ f.hom.hom g.hom.hom h.hom.hom).inv := by
-  rw [Strict.associator_eqToIso, Strict.associator_eqToIso]
+  simp only [Strict.associator_eqToIso]
   exact InducedCategory.eqToHom_hom (Strict.assoc f g h).symm
 
 private theorem restrictedTensorator_comp_left {a b c a' b' : Obj S}
@@ -464,15 +465,11 @@ private theorem restrictedTensorator_comp_left {a b c a' b' : Obj S}
             (α_ _ _ _).inv ≫ eqToHom (restrictRight_comp S f₁ f₂ a').symm ▷
               restrictLeft S c g := by
   apply InducedCategory.hom_ext
-  rw [InducedCategory.comp_hom, InducedCategory.comp_hom, InducedCategory.comp_hom,
-    InducedCategory.comp_hom, InducedCategory.comp_hom, InducedCategory.comp_hom,
-    cell_whiskerLeft S (restrictLeft S a g), cell_whiskerRight S (restrictedTensorator S f₁ g).hom,
-    cell_whiskerLeft S (restrictRight S f₁ a'), cell_whiskerRight S (eqToHom _),
-    cell_associator_inv, cell_associator_hom, cell_associator_inv,
-    restrictedTensorator_hom_hom S f₁, restrictedTensorator_hom_hom S f₂,
-    InducedCategory.eqToHom_hom, InducedCategory.eqToHom_hom]
-  exact (restrictedTensorator_hom_hom S (f₁ ≫ f₂) g).trans
-    (tensorator_hom_comp_left f₁.hom.hom f₂.hom.hom g.hom.hom)
+  -- Normalize every projection of a composite, whiskering, associator, transport and
+  -- tensorator component into the ambient category, then apply the ambient coherence law.
+  simp only [cell_comp, cell_eqToHom, cell_whiskerLeft, cell_whiskerRight, cell_associator_hom,
+    cell_associator_inv, restrictedTensorator_hom_hom]
+  exact tensorator_hom_comp_left f₁.hom.hom f₂.hom.hom g.hom.hom
 
 private theorem restrictedTensorator_comp_right {a b a' b' c' : Obj S}
     (f : a ⟶ b) (g₁ : a' ⟶ b') (g₂ : b' ⟶ c') :
@@ -483,16 +480,11 @@ private theorem restrictedTensorator_comp_right {a b a' b' c' : Obj S}
             (α_ _ _ _).hom ≫ restrictRight S f a' ◁
               eqToHom (restrictLeft_comp S b g₁ g₂).symm := by
   apply InducedCategory.hom_ext
-  rw [InducedCategory.comp_hom, InducedCategory.comp_hom, InducedCategory.comp_hom,
-    InducedCategory.comp_hom, InducedCategory.comp_hom, InducedCategory.comp_hom,
-    cell_whiskerRight S (eqToHom _), cell_whiskerLeft S (restrictLeft S a g₁),
-    cell_whiskerRight S (restrictedTensorator S f g₁).hom,
-    cell_whiskerLeft S (restrictRight S f a'),
-    cell_associator_hom, cell_associator_inv, cell_associator_hom,
-    restrictedTensorator_hom_hom S f g₂, restrictedTensorator_hom_hom S f g₁,
-    InducedCategory.eqToHom_hom, InducedCategory.eqToHom_hom]
-  exact (restrictedTensorator_hom_hom S f (g₁ ≫ g₂)).trans
-    (tensorator_hom_comp_right f.hom.hom g₁.hom.hom g₂.hom.hom)
+  -- Normalize every projection of a composite, whiskering, associator, transport and
+  -- tensorator component into the ambient category, then apply the ambient coherence law.
+  simp only [cell_comp, cell_eqToHom, cell_whiskerLeft, cell_whiskerRight, cell_associator_hom,
+    cell_associator_inv, restrictedTensorator_hom_hom]
+  exact tensorator_hom_comp_right f.hom.hom g₁.hom.hom g₂.hom.hom
 
 private theorem restrictedTensorator_left (a : Obj S) {s t s' t' : Obj S}
     (f : s ⟶ t) (g : s' ⟶ t') :
@@ -545,13 +537,18 @@ private theorem restrictedTensorator_right {s t s' t' : Obj S}
 Every parallel ambient 2-morphism, including both exchange components, is retained. -/
 instance : SemistrictMonoidal (Obj S) where
   toStrict := inferInstance
-  tensorObj := restrictedTensor S
-  tensorUnit := restrictedUnit S
-  tensorLeftMap := restrictLeft S
-  tensorRightMap := restrictRight S
-  tensorLeftMap₂ := restrictLeft₂ S
-  tensorRightMap₂ := restrictRight₂ S
-  tensorator := restrictedTensorator S
+  -- The construction helpers are private; their bodies are inlined here so that the canonical
+  -- semistrict fields, and hence the endpoints of the restricted 2-morphisms, compute directly.
+  tensorObj a b :=
+    ⟨⟨⟨a.obj.obj.obj ⊠ b.obj.obj.obj, S.tensor a.obj.obj.property b.obj.obj.property⟩⟩⟩
+  tensorUnit := ⟨⟨⟨tensorUnit, S.unit⟩⟩⟩
+  tensorLeftMap a {_ _} g := ⟨ObjectProperty.homMk (tensorLeftMap a.obj.obj.obj g.hom.hom),
+    S.left a.obj.obj.property g.property⟩
+  tensorRightMap {_ _} f c := ⟨ObjectProperty.homMk (tensorRightMap f.hom.hom c.obj.obj.obj),
+    S.right f.property c.obj.obj.property⟩
+  tensorLeftMap₂ a {_ _} {_ _} η := InducedCategory.homMk (tensorLeftMap₂ a.obj.obj.obj η.hom)
+  tensorRightMap₂ {_ _} {_ _} η c := InducedCategory.homMk (tensorRightMap₂ η.hom c.obj.obj.obj)
+  tensorator {_ _ _ _} f g := InducedCategory.isoMk (tensorator f.hom.hom g.hom.hom)
   tensorLeftMap₂_id := by exact restrictLeft₂_id S
   tensorLeftMap₂_comp := by exact restrictLeft₂_comp S
   tensorLeftMap_id := by exact restrictLeft_id S
@@ -657,11 +654,8 @@ theorem strictInclusion_map₂ {a b : Obj S} {f g : a ⟶ b} (η : f ⟶ g) :
 
 /-- The strict inclusion is injective on 1-morphisms at each pair of endpoints. -/
 theorem strictInclusion_map_injective (a b : Obj S) :
-    Function.Injective ((strictInclusion S).map : (a ⟶ b) → _) := by
-  intro f g h
-  apply arrow_ext S
-  exact eq_of_heq ((strictInclusion_map S f).symm.trans
-    ((heq_of_eq h).trans (strictInclusion_map S g)))
+    Function.Injective ((strictInclusion S).map : (a ⟶ b) → _) :=
+  Functor.inducedBicategoryStrictPseudofunctor_map_injective (inclusion S) a b
 
 /-- The strict semistrict monoidal inclusion of the locally full restriction. -/
 def monoidalInclusion : SemistrictMonoidalFunctor (Obj S) B where
