@@ -16,11 +16,12 @@ import TauCeti.Probability.Martingale.Convergence.Relative
 /-!
 # Two-sided transforms of tangent martingales
 
-Let two martingales on a cover have the same backward limit and tangent increments.
-If an Lᵖ function generates the first, the second has a predictable scalar transform for every
+Let the first path consist of arbitrary versions of the conditional expectations of an Lᵖ
+function. If a martingale on a cover has the same backward limit and tangent increments,
+this second path has a predictable scalar transform for every
 contractive choice of coefficients, including the coefficient on the backward limit.
 At each integer time, the Lᵖ norm of the transform is bounded by the norm of the first
-martingale at that time times the square of the UMD bound. The terminal estimate uses the
+path at that time times the square of the UMD bound. The terminal estimate uses the
 norm of the generator, which need not be the forward limit. Conditional exchangeability
 of the pairs of increments reduces the factor to the UMD bound itself.
 
@@ -156,9 +157,11 @@ private theorem WindowComparison.exists_generator (h : WindowComparison 𝕜 μ 
   exact ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' G w).mp hw).congr fun j ↦
     eLpNorm_congr_ae ((hgm j).coeFn_toLp.sub .rfl)
 
-private theorem WindowComparison.exists_path (h : WindowComparison 𝕜 μ F f g p K)
+private theorem WindowComparison.exists_path
+    (h : ∀ {f' : ℤ → Ω → E}, MartingaleOnCover f' F μ →
+      (∀ j, f (j + 1) - f j =ᵐ[μ] f' (j + 1) - f' j) → WindowComparison 𝕜 μ F f' g p K)
     (hC : CubeBound 𝕜 E p C) (hp : 1 ≤ p) (hptop : p ≠ ∞)
-    (hf : MartingaleOnCover f F μ) (hg : MartingaleOnCover g F μ)
+    (hg : MartingaleOnCover g F μ)
     (hstart : ∀ᵐ ω ∂μ, Tendsto (fun j ↦ f j ω - g j ω) atBot (𝓝 0))
     (hu : MemLp u p μ) (hfu : ∀ j, IsRelativeCondExp (F.le j) μ u (f j))
     {z : Ω → 𝕜} {v : ℤ → Ω → 𝕜} (hz : AEStronglyMeasurable[⨅ j, F j] z μ)
@@ -168,19 +171,25 @@ private theorem WindowComparison.exists_path (h : WindowComparison 𝕜 μ F f g
       (fun j ω ↦ ContinuousLinearMap.lsmulReal 𝕜 E (v j ω)) g y t ∧
       (∀ j, eLpNorm (y j) p μ ≤ K * eLpNorm (f j) p μ) ∧
       eLpNorm t p μ ≤ K * eLpNorm u p μ := by
-  obtain ⟨w, hw, hgw⟩ := h.exists_generator hf hg hstart hp hptop hu hfu
+  obtain ⟨f', hf', hfu', heq⟩ := hu.exists_martingaleOnCover_ae_eq hp hfu
+  have hstart' : ∀ᵐ ω ∂μ, Tendsto (fun j ↦ f' j ω - g j ω) atBot (𝓝 0) := by
+    filter_upwards [hstart, ae_all_iff.2 heq] with ω hω hω'
+    simpa only [hω'] using hω
+  specialize h hf' (fun j ↦ (heq (j + 1)).sub (heq j))
+  obtain ⟨w, hw, hgw⟩ := h.exists_generator hf' hg hstart' hp hptop hu hfu'
   obtain ⟨y, t, ht⟩ := hC.exists_isTransformPath_smul hp hptop hp hptop hw hgw hz hzB hv hB
   have hy (b : ℤ) : eLpNorm (y b) p μ ≤ K * eLpNorm (f b) p μ := by
+    rw [eLpNorm_congr_ae (heq b)]
     refine eLpNorm_le_of_ae_tendsto_of_frequently_le (u := atBot)
-      (Φ := fun a ω ↦ z ω • f a ω + ∑ j ∈ Ioc a b, v j ω • (g j ω - g (j - 1) ω)) ?_ ?_
-    · filter_upwards [ht.ae_tendsto, hstart] with ω ⟨c, hc, hlim, _⟩ hω
+      (Φ := fun a ω ↦ z ω • f' a ω + ∑ j ∈ Ioc a b, v j ω • (g j ω - g (j - 1) ω)) ?_ ?_
+    · filter_upwards [ht.ae_tendsto, hstart'] with ω ⟨c, hc, hlim, _⟩ hω
       have hd := (hω.add hc).const_smul (z ω)
       simp only [sub_add_cancel, zero_add] at hd
       have hsum := (hlim b).sub_const (z ω • c)
       simp only [ContinuousLinearMap.lsmulReal_apply, add_sub_cancel_left] at hsum
       simpa only [add_sub_cancel] using hd.add hsum
     · refine ((eventually_le_atBot b).mono fun a hab ↦ ?_).frequently
-      simpa only [add_sub_cancel] using h hab hf z v (hz.mono (iInf_le _ a)) hzB hv hB
+      simpa only [add_sub_cancel] using h hab hf' z v (hz.mono (iInf_le _ a)) hzB hv hB
   refine ⟨y, t, ht, hy, eLpNorm_le_of_ae_tendsto_of_frequently_le
     (Φ := y) (u := atTop) (ht.ae_tendsto.mono fun _ hω ↦ ?_) ?_⟩
   · obtain ⟨_, -, -, htω⟩ := hω
@@ -190,13 +199,13 @@ private theorem WindowComparison.exists_path (h : WindowComparison 𝕜 μ F f g
 
 variable [MeasurableSpace E] [BorelSpace E]
 
-/-- **Two-sided comparison for conditionally exchangeable jumps.** For martingales with
-a common backward limit, a predictable scalar contraction of the second path costs at most
+/-- **Two-sided comparison for conditionally exchangeable jumps.** For paths with a
+common backward limit, a predictable scalar contraction of the second path costs at most
 one UMD factor relative to the first at each time. The same factor bounds the terminal
 transform in terms of the Lᵖ norm of the first path's generator. -/
 theorem CubeBound.exists_isTransformPath_smul_of_exchangeable
     (hC : CubeBound 𝕜 E p C) (hp : 1 ≤ p) (hptop : p ≠ ∞)
-    (hf : MartingaleOnCover f F μ) (hg : MartingaleOnCover g F μ)
+    (hg : MartingaleOnCover g F μ)
     (hswap : ∀ j, CondIdentDistrib (F j)
       (fun ω ↦ (f (j + 1) ω - f j ω, g (j + 1) ω - g j ω))
       (fun ω ↦ (g (j + 1) ω - g j ω, f (j + 1) ω - f j ω)) μ)
@@ -209,10 +218,11 @@ theorem CubeBound.exists_isTransformPath_smul_of_exchangeable
       (fun j ω ↦ ContinuousLinearMap.lsmulReal 𝕜 E (v j ω)) g y t ∧
       (∀ j, eLpNorm (y j) p μ ≤ C * eLpNorm (f j) p μ) ∧
       eLpNorm t p μ ≤ C * eLpNorm u p μ := by
-  refine WindowComparison.exists_path (K := C) ?_ hC hp hptop hf hg hstart hu hfu hz hzB hv hB
-  refine windowComparison_of_nat hf hg
+  refine WindowComparison.exists_path (K := C) ?_ hC hp hptop hg hstart hu hfu hz hzB hv hB
+  intro f' hf' hd
+  refine windowComparison_of_nat hf' hg
     (fun M d e ↦ CondIdentDistrib M (fun ω ↦ (d ω, e ω)) (fun ω ↦ (e ω, d ω)) μ)
-    hswap ?_
+    (fun j ↦ (hswap j).congr ((hd j).prodMk .rfl) (.prodMk .rfl (hd j))) ?_
   intro G _ x y hx hy n hxy h0
   exact hC.eLpNorm_scalarTransform_predictable_le_of_exchangeable_martingaleOnCover
     hx hy n hxy h0 hp hptop
@@ -223,7 +233,7 @@ includes the tail coefficient on the backward limit. The terminal bound uses the
 of the first path's generator. -/
 theorem CubeBound.exists_isTransformPath_smul_of_tangent
     (hC : CubeBound 𝕜 E p C) (hp : 1 ≤ p) (hptop : p ≠ ∞)
-    (hf : MartingaleOnCover f F μ) (hg : MartingaleOnCover g F μ)
+    (hg : MartingaleOnCover g F μ)
     (htan : ∀ j, CondIdentDistrib (F j) (fun ω ↦ f (j + 1) ω - f j ω)
       (fun ω ↦ g (j + 1) ω - g j ω) μ)
     (hstart : ∀ᵐ ω ∂μ, Tendsto (fun j ↦ f j ω - g j ω) atBot (𝓝 0))
@@ -235,9 +245,10 @@ theorem CubeBound.exists_isTransformPath_smul_of_tangent
       (fun j ω ↦ ContinuousLinearMap.lsmulReal 𝕜 E (v j ω)) g y t ∧
       (∀ j, eLpNorm (y j) p μ ≤ C ^ 2 * eLpNorm (f j) p μ) ∧
       eLpNorm t p μ ≤ C ^ 2 * eLpNorm u p μ := by
-  refine WindowComparison.exists_path (K := C ^ 2) ?_ hC hp hptop hf hg hstart hu hfu hz hzB hv hB
-  refine windowComparison_of_nat hf hg
-    (fun M d e ↦ CondIdentDistrib M d e μ) htan ?_
+  refine WindowComparison.exists_path (K := C ^ 2) ?_ hC hp hptop hg hstart hu hfu hz hzB hv hB
+  intro f' hf' hd
+  refine windowComparison_of_nat hf' hg
+    (fun M d e ↦ CondIdentDistrib M d e μ) (fun j ↦ (htan j).congr (hd j) .rfl) ?_
   intro G _ x y hx hy n hxy h0
   exact hC.eLpNorm_scalarTransform_predictable_le_of_tangent_martingaleOnCover
     hx hy n hxy h0 hp hptop
