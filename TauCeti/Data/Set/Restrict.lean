@@ -27,6 +27,9 @@ the preimage of `s` under the inclusion of `(s \ {x})ᶜ` lies in `{x}`
 
 For `h : MapsTo f s t`, the image in `α` of the preimage of `A ⊆ t` under `h.restrict` is
 `s ∩ f ⁻¹' A` (`Set.MapsTo.image_val_preimage_restrict`).
+
+A map `s → t` whose values are those of a bijection from `s` onto `t` is bijective
+(`Set.BijOn.bijective_of_val_eq`).
 -/
 
 public section
@@ -95,5 +98,14 @@ theorem MapsTo.image_val_preimage_restrict {s : Set α} {u : Set β} (h : MapsTo
     (A : Set u) : Subtype.val '' (h.restrict f s u ⁻¹' A) = s ∩ f ⁻¹' (Subtype.val '' A) := by
   rw [← Subtype.image_preimage_coe, ← preimage_comp, ← h.restrict_commutes, preimage_comp,
     preimage_image_eq _ Subtype.val_injective]
+
+/-- A map `g : s → t` whose values are those of a bijection `f` from `s` onto `t` is bijective. This
+is `Set.BijOn.bijective` for a map that is not given as `Set.MapsTo.restrict`, for instance for a
+bundled homomorphism between subobjects. -/
+theorem BijOn.bijective_of_val_eq {s : Set α} {u : Set β} (h : BijOn f s u) {g : s → u}
+    (hg : ∀ x, (g x : β) = f x) : Function.Bijective g := by
+  have hgf : g = h.mapsTo.restrict f s u := funext fun x ↦
+    Subtype.ext <| (hg x).trans (MapsTo.val_restrict_apply h.mapsTo x).symm
+  exact hgf ▸ h.bijective
 
 end Set

@@ -27,15 +27,15 @@ the Frobenius, and it is natural in `A`.
 
 ## Main definitions
 
-* `TauCeti.RamifiedWittVector.integralRobbaToRobba`: the map `ℛ^int → ℛ`.
+* `TauCeti.RamifiedWittVector.integralRobbaToExtendedRobba`: the map `ℛ^int → ℛ`.
 
 ## Main results
 
-* `TauCeti.RamifiedWittVector.integralRobbaToRobba_injective`: `ℛ^int → ℛ` is injective if `f` is a
-  norm.
-* `TauCeti.RamifiedWittVector.integralRobbaToRobba_integralRobbaFrobenius`,
-  `TauCeti.RamifiedWittVector.map_integralRobbaToRobba`: compatibility with the Frobenius and with
-  maps of coefficient algebras.
+* `TauCeti.RamifiedWittVector.integralRobbaToExtendedRobba_injective`: `ℛ^int → ℛ` is injective if
+  `f` is a norm.
+* `TauCeti.RamifiedWittVector.integralRobbaToExtendedRobba_integralRobbaFrobenius`,
+  `TauCeti.RamifiedWittVector.ExtendedRobbaRing.map_integralRobbaToExtendedRobba`: compatibility
+  with the Frobenius and with maps of coefficient algebras.
 
 ## References
 
@@ -91,8 +91,8 @@ private theorem of_gaussToPuncturedDisc_eq {r' : ℝ} {hσ : 0 < σ} {hσ' : 0 <
 
 /-- **The map `ℛ^int → ℛ`** from the integral to the relative Robba ring. A vector `x` with finite
 Gauss norm `|x|_σ` is sent to the function that it defines on the punctured disc with exponents in
-`(0, r]`, for any `r < σ` (`integralRobbaToRobba_eq_of`). -/
-noncomputable def integralRobbaToRobba : Rⁱ →ₐ[O] R :=
+`(0, r]`, for any `r < σ` (`integralRobbaToExtendedRobba_eq_of`). -/
+noncomputable def integralRobbaToExtendedRobba : Rⁱ →ₐ[O] R :=
   Subalgebra.iSupLift (fun σ : Ioi (0 : ℝ) ↦ G σ.property)
     (directed_gaussSubalgebra _ _ hπ hc.1 hc.2.le)
     (fun σ ↦ ((ExtendedRobbaRing.of hpow hπ hc (half_pos σ.property)).restrictScalars O).comp
@@ -105,9 +105,9 @@ variable {hpow hπ hc}
 
 /-- **The image in `ℛ` of a vector `x` with `|x|_σ` finite** is the function that `x` defines on the
 punctured disc with exponents in `(0, r]`, for any `r < σ`. -/
-theorem integralRobbaToRobba_eq_of {hσ : 0 < σ} (hr : 0 < r) (hrσ : r < σ) (x : Rⁱ) (y : G hσ)
-    (h : (x : W A) = y) :
-    integralRobbaToRobba hpow hπ hc x =
+theorem integralRobbaToExtendedRobba_eq_of {hσ : 0 < σ} (hr : 0 < r) (hrσ : r < σ) (x : Rⁱ)
+    (y : G hσ) (h : (x : W A) = y) :
+    integralRobbaToExtendedRobba hpow hπ hc x =
       ExtendedRobbaRing.of hpow hπ hc hr (gaussToPuncturedDisc hpow hπ hc hσ hrσ y) := by
   have hx : (x : W A) ∈ G hσ := h ▸ y.property
   refine (Subalgebra.iSupLift_of_mem (K := fun σ : Ioi (0 : ℝ) ↦ G σ.property) (i := ⟨σ, hσ⟩) x
@@ -115,28 +115,28 @@ theorem integralRobbaToRobba_eq_of {hσ : 0 < σ} (hr : 0 < r) (hrσ : r < σ) (
   exact of_gaussToPuncturedDisc_eq hpow hπ hc _ hr _ hrσ _ y h
 
 /-- On bounded vectors, `ℛ^int → ℛ` is the structure map. -/
-theorem integralRobbaToRobba_eq_algebraMap (x : Rⁱ) (w : Wᵇ) (h : (x : W A) = w) :
-    integralRobbaToRobba hpow hπ hc x = algebraMap Wᵇ R w := by
+theorem integralRobbaToExtendedRobba_eq_algebraMap (x : Rⁱ) (w : Wᵇ) (h : (x : W A) = w) :
+    integralRobbaToExtendedRobba hpow hπ hc x = algebraMap Wᵇ R w := by
   let y : G two_pos := ⟨w, boundedSubalgebra_le_gaussSubalgebra _ _ hπ hc.1 hc.2.le _ w.property⟩
-  rw [integralRobbaToRobba_eq_of one_pos one_lt_two x y h,
+  rw [integralRobbaToExtendedRobba_eq_of one_pos one_lt_two x y h,
     gaussToPuncturedDisc_eq_algebraMap y w rfl, AlgHom.commutes]
 
 /-- **`ℛ^int → ℛ` is injective** if `f` is a norm. -/
-theorem integralRobbaToRobba_injective (hdef : ∀ a, f a = 0 → a = 0) :
-    Function.Injective (integralRobbaToRobba hpow hπ hc) := by
+theorem integralRobbaToExtendedRobba_injective (hdef : ∀ a, f a = 0 → a = 0) :
+    Function.Injective (integralRobbaToExtendedRobba hpow hπ hc) := by
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
   obtain ⟨σ, hσ, h⟩ := (mem_integralRobbaSubalgebra ..).1 x.property
   let y : G hσ := ⟨x, (mem_gaussSubalgebra ..).2 h⟩
-  rw [integralRobbaToRobba_eq_of (half_pos hσ) (half_lt_self hσ) x y rfl,
+  rw [integralRobbaToExtendedRobba_eq_of (half_pos hσ) (half_lt_self hσ) x y rfl,
     map_eq_zero_iff _ (ExtendedRobbaRing.of_injective _),
     map_eq_zero_iff _ (gaussToPuncturedDisc_injective (half_pos hσ) hdef)] at hx
   exact Subtype.ext (congrArg (fun y : G hσ ↦ (y : W A)) hx)
 
 /-- **`ℛ^int → ℛ` commutes with the Frobenius.** -/
 @[simp]
-theorem integralRobbaToRobba_integralRobbaFrobenius (x : Rⁱ) :
-    integralRobbaToRobba hpow hπ hc (integralRobbaFrobenius _ _ hπ hc.1 hc.2.le x) =
-      ExtendedRobbaRing.frobeniusEquiv hpow hπ hc (integralRobbaToRobba hpow hπ hc x) := by
+theorem integralRobbaToExtendedRobba_integralRobbaFrobenius (x : Rⁱ) :
+    integralRobbaToExtendedRobba hpow hπ hc (integralRobbaFrobenius _ _ hπ hc.1 hc.2.le x) =
+      ExtendedRobbaRing.frobeniusEquiv hpow hπ hc (integralRobbaToExtendedRobba hpow hπ hc x) := by
   have hq : (0 : ℝ) < q := Nat.cast_pos.2 Nat.card_pos
   obtain ⟨σ, hσ, h⟩ := (mem_integralRobbaSubalgebra ..).1 x.property
   have hF : HasGaussNorm f c (σ / q) (frobenius (x : W A)) :=
@@ -147,17 +147,17 @@ theorem integralRobbaToRobba_integralRobbaFrobenius (x : Rⁱ) :
     (mul_lt_mul_of_pos_left hrσ hq).trans_eq (mul_div_cancel₀ σ hq.ne')
   let y : G hσ := ⟨x, (mem_gaussSubalgebra ..).2 h⟩
   let z : G (div_pos hσ hq) := ⟨frobenius (x : W A), (mem_gaussSubalgebra ..).2 hF⟩
-  rw [integralRobbaToRobba_eq_of hr hrσ _ z (coe_integralRobbaFrobenius ..),
-    integralRobbaToRobba_eq_of (mul_pos hq hr) hrσ' x y rfl, ExtendedRobbaRing.frobeniusEquiv_of hr,
-    puncturedDiscFrobenius_gaussToPuncturedDisc y z rfl]
+  rw [integralRobbaToExtendedRobba_eq_of hr hrσ _ z (coe_integralRobbaFrobenius ..),
+    integralRobbaToExtendedRobba_eq_of (mul_pos hq hr) hrσ' x y rfl,
+    ExtendedRobbaRing.frobeniusEquiv_of hr, puncturedDiscFrobenius_gaussToPuncturedDisc y z rfl]
 
 /-- The map `ℛ^int → ℛ` intertwines the Frobenii, as an equality of ring homomorphisms. -/
-theorem integralRobbaToRobba_comp_frobenius :
-    (RingHomClass.toRingHom (integralRobbaToRobba hpow hπ hc)).comp
+theorem integralRobbaToExtendedRobba_comp_frobenius :
+    (RingHomClass.toRingHom (integralRobbaToExtendedRobba hpow hπ hc)).comp
         (RingHomClass.toRingHom (integralRobbaFrobenius (π := π) (f := f) _ _ hπ hc.1 hc.2.le)) =
       (RingHomClass.toRingHom (ExtendedRobbaRing.frobeniusEquiv hpow hπ hc)).comp
-        (RingHomClass.toRingHom (integralRobbaToRobba hpow hπ hc)) :=
-  RingHom.ext integralRobbaToRobba_integralRobbaFrobenius
+        (RingHomClass.toRingHom (integralRobbaToExtendedRobba hpow hπ hc)) :=
+  RingHom.ext integralRobbaToExtendedRobba_integralRobbaFrobenius
 
 /-! ### Functoriality in the coefficient algebra -/
 
@@ -174,17 +174,17 @@ local notation "G'" => gaussSubalgebra (π := π) (f := f')
   (le_of_lt (And.right hc))
 
 /-- **`ℛ^int → ℛ` is natural in the coefficient algebra.** -/
-theorem map_integralRobbaToRobba (x : Rⁱ) :
-    ExtendedRobbaRing.map hpow hπ hc hpow' hπ' g hg (integralRobbaToRobba hpow hπ hc x) =
-      integralRobbaToRobba hpow' hπ' hc
+theorem ExtendedRobbaRing.map_integralRobbaToExtendedRobba (x : Rⁱ) :
+    ExtendedRobbaRing.map hpow hπ hc hpow' hπ' g hg (integralRobbaToExtendedRobba hpow hπ hc x) =
+      integralRobbaToExtendedRobba hpow' hπ' hc
         (integralRobbaMap _ _ hπ hc.1 hc.2.le _ _ hπ' g hg x) := by
   obtain ⟨σ, hσ, h⟩ := (mem_integralRobbaSubalgebra ..).1 x.property
   let y : G hσ := ⟨x, (mem_gaussSubalgebra ..).2 h⟩
   have hz : HasGaussNorm f' c σ (RamifiedWittVector.map g (x : W A)) :=
     (hasGaussNorm_map_iff _).2 (h.of_le (fun _ ↦ apply_nonneg f' _) hg hc.1.le hσ.le)
   let z : G' hσ := ⟨_, (mem_gaussSubalgebra ..).2 hz⟩
-  rw [integralRobbaToRobba_eq_of (half_pos hσ) (half_lt_self hσ) x y rfl,
-    integralRobbaToRobba_eq_of (half_pos hσ) (half_lt_self hσ) _ z
+  rw [integralRobbaToExtendedRobba_eq_of (half_pos hσ) (half_lt_self hσ) x y rfl,
+    integralRobbaToExtendedRobba_eq_of (half_pos hσ) (half_lt_self hσ) _ z
       (coe_integralRobbaMap ..), ExtendedRobbaRing.map_of,
     puncturedDiscMap_gaussToPuncturedDisc hg hσ _ y z rfl]
 

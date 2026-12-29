@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.PowMul
 public import Mathlib.RingTheory.Localization.Away.Basic
 
+import TauCeti.Data.Set.Restrict
+
 /-!
 # Bounded ramified Witt vectors
 
@@ -377,7 +379,7 @@ theorem HasGaussNorm.exists_forall_gaussNorm_sub_lt {x : W A} {s σ : ℝ} (hx :
   calc gaussTerm f c ρ x k
       = gaussTerm f c (ρ / σ * σ) x k := by rw [div_mul_cancel₀ _ hσ.ne']
     _ ≤ gaussNorm f c σ x ^ (ρ / σ) * (c ^ (1 - ρ / σ)) ^ k :=
-        hx.gaussTerm_mul_le (apply_nonneg f) hc hσ.le ht k
+        hx.gaussTerm_le_rpow_mul_rpow_pow (apply_nonneg f) hc hσ.le ht k
     _ ≤ M * (c ^ (1 - s / σ)) ^ n := by
         gcongr ?_ * ?_
         · exact (Real.rpow_le_rpow (gaussNorm_nonneg (apply_nonneg f) x) (le_max_left _ _)
@@ -408,14 +410,10 @@ theorem boundedVerschiebung_boundedFrobenius
 /-- If `A` is perfect and `f` is power-multiplicative, the Frobenius is bijective on bounded
 vectors. -/
 theorem boundedFrobenius_bijective [PerfectRing A q] (hpow : IsPowMul f) :
-    Function.Bijective (boundedFrobenius (π := π) (f := f) hf hO hπ) := by
-  let e : boundedSubalgebra (π := π) (f := f) hf hO hπ ≃ boundedSubalgebra hf hO hπ :=
-    (Equiv.ofBijective _ (frobenius_bijective hπ)).subtypeEquiv fun _ ↦
-      (frobenius_mem_boundedSubalgebra_iff hf hO hπ hpow).symm
-  have he : ⇑(boundedFrobenius (π := π) (f := f) hf hO hπ) = e :=
-    funext fun x ↦ Subtype.ext <| by
-      simp only [coe_boundedFrobenius, e, Equiv.subtypeEquiv_apply, Equiv.ofBijective_apply]
-  exact he ▸ e.bijective
+    Function.Bijective (boundedFrobenius (π := π) (f := f) hf hO hπ) :=
+  ((Equiv.ofBijective _ (frobenius_bijective hπ)).bijOn fun _ ↦
+    frobenius_mem_boundedSubalgebra_iff hf hO hπ hpow).bijective_of_val_eq
+      fun x ↦ by rw [coe_boundedFrobenius, Equiv.ofBijective_apply]
 
 end Subalgebra
 

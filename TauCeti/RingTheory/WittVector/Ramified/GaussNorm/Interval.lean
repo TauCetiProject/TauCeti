@@ -46,8 +46,8 @@ power-multiplicative.
 * `TauCeti.RamifiedWittVector.convexOn_gaussNorm`: convexity in the exponent, and hence continuity
   on open sets of exponents.
 * `TauCeti.RamifiedWittVector.HasGaussNorm.of_exponent_le`,
-  `TauCeti.RamifiedWittVector.HasGaussNorm.gaussTerm_mul_le`: below an exponent with finite Gauss
-  norm, the Gauss norms are finite and their terms have a geometric bound.
+  `TauCeti.RamifiedWittVector.HasGaussNorm.gaussTerm_le_rpow_mul_rpow_pow`: below an exponent with
+  finite Gauss norm, the Gauss norms are finite and their terms have a geometric bound.
 * `TauCeti.RamifiedWittVector.exists_add_eq_forall_gaussTerm_le`: every vector is the sum of one
   that is controlled at smaller exponents and one that is controlled at larger exponents. The
   threshold `δ` between the coordinates of the two parts can be chosen.
@@ -151,8 +151,8 @@ theorem HasGaussNorm.of_exponent_le {σ : ℝ} (h : HasGaussNorm f c σ x) (hf :
 /-- **A geometric bound for the terms below a finite exponent**: if `|x|_σ` is finite, the `n`-th
 term for the exponent `t σ`, with `0 ≤ t ≤ 1`, is at most `|x|_σ ^ t (c ^ (1 - t)) ^ n`. If `c < 1`
 and `t < 1`, the terms therefore decay geometrically. -/
-theorem HasGaussNorm.gaussTerm_mul_le {σ : ℝ} (h : HasGaussNorm f c σ x) (hf : ∀ a, 0 ≤ f a)
-    (hc : 0 ≤ c) (hσ : 0 ≤ σ) {t : ℝ} (ht : t ∈ Icc 0 1) (n : ℕ) :
+theorem HasGaussNorm.gaussTerm_le_rpow_mul_rpow_pow {σ : ℝ} (h : HasGaussNorm f c σ x)
+    (hf : ∀ a, 0 ≤ f a) (hc : 0 ≤ c) (hσ : 0 ≤ σ) {t : ℝ} (ht : t ∈ Icc 0 1) (n : ℕ) :
     gaussTerm f c (t * σ) x n ≤ gaussNorm f c σ x ^ t * (c ^ (1 - t)) ^ n := by
   have key := gaussTerm_eq_rpow_mul_rpow_of_add_eq_one hf hc le_rfl hσ (sub_nonneg.2 ht.2) ht.1
     (sub_add_cancel 1 t) x n
@@ -185,7 +185,8 @@ theorem HasGaussNorm.exists_gaussNorm_le_of_apply_coeff_zero_eq_zero {σ : ℝ}
   refine ⟨t * σ, ⟨mul_pos ht.1 hσ, mul_le_of_le_one_left hσ.le ht.2⟩, gaussNorm_le fun n ↦ ?_⟩
   rcases n with _ | n
   · simpa [hx, Real.zero_rpow (mul_pos ht.1 hσ).ne'] using (hc.trans hε).le
-  · refine (h.gaussTerm_mul_le hf hc.le hσ.le ⟨ht.1.le, ht.2⟩ _).trans (le_trans ?_ htε)
+  · refine (h.gaussTerm_le_rpow_mul_rpow_pow hf hc.le hσ.le ⟨ht.1.le, ht.2⟩ _).trans
+      (le_trans ?_ htε)
     have hc' : c ^ (1 - t) ≤ 1 := Real.rpow_le_one hc.le hc1 (sub_nonneg.2 ht.2)
     have h0 := gaussNorm_nonneg (c := c) (ρ := σ) hf x
     gcongr

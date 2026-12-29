@@ -116,13 +116,9 @@ theorem puncturedDiscFrobenius_gaussToPuncturedDisc {hσ' : 0 < σ'} {hrσ' : q 
 /-- If `f` is a norm, a vector with finite Gauss norm is determined by the function that it defines
 on a punctured disc. -/
 theorem gaussToPuncturedDisc_injective (hr : 0 < r) (hdef : ∀ a, f a = 0 → a = 0) :
-    Function.Injective (gaussToPuncturedDisc hpow hπ hc hσ hrσ) := by
-  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ Subtype.ext ?_
-  have h := congrArg (fun y ↦ ‖puncturedDiscToInterval hr le_rfl le_rfl y‖) hx
-  simp only [puncturedDiscToInterval_gaussToPuncturedDisc, norm_gaussToInterval, max_self, map_zero,
-    norm_zero] at h
-  exact (gaussNorm_eq_zero_iff hdef hc.1 hr (((mem_gaussSubalgebra ..).1 x.property).of_exponent_le
-    (apply_nonneg f) hc.1.le hc.2.le hr.le hrσ.le)).1 h
+    Function.Injective (gaussToPuncturedDisc hpow hπ hc hσ hrσ) := fun x y h ↦
+  gaussToInterval_injective (hr := hr) (hs := hr) (hrσ := hrσ) (hsσ := hrσ) hdef <| by
+    simpa using congrArg (puncturedDiscToInterval hr le_rfl le_rfl) h
 
 end PuncturedDisc
 

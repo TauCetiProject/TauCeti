@@ -27,6 +27,8 @@ The norm of the function is given by the Gauss norms of `x`.
 
 * `TauCeti.RamifiedWittVector.norm_gaussToInterval`: the norm of the function on an annulus is given
   by the Gauss norms.
+* `TauCeti.RamifiedWittVector.gaussToInterval_injective`: if `f` is a norm, the vector is determined
+  by this function.
 * `TauCeti.RamifiedWittVector.intervalRingRestrict_gaussToInterval`,
   `TauCeti.RamifiedWittVector.intervalRingFrobenius_gaussToInterval`,
   `TauCeti.RamifiedWittVector.intervalRingMap_gaussToInterval`: compatibility with restriction, with
@@ -144,6 +146,17 @@ for the exponents `r` and `s`. -/
 theorem norm_gaussToInterval (x : G hσ) : ‖gaussToInterval hpow hπ hc hσ hr hs hrσ hsσ x‖ =
     max (gaussNorm f c r (x : W A)) (gaussNorm f c s (x : W A)) :=
   (exists_ringHom_gaussSubalgebra hpow hπ hc hσ hr hs hrσ hsσ).choose_spec.2 x
+
+/-- If `f` is a norm, a vector with finite Gauss norm is determined by the function that it defines
+on an annulus. -/
+theorem gaussToInterval_injective (hdef : ∀ a, f a = 0 → a = 0) :
+    Function.Injective (gaussToInterval hpow hπ hc hσ hr hs hrσ hsσ) := by
+  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ Subtype.ext ?_
+  have h : gaussNorm f c r (x : W A) = 0 := le_antisymm
+    ((le_max_left _ _).trans_eq <| (norm_gaussToInterval x).symm.trans <| by rw [hx, norm_zero])
+    (gaussNorm_nonneg (apply_nonneg f) _)
+  exact (gaussNorm_eq_zero_iff hdef hc.1 hr (((mem_gaussSubalgebra ..).1 x.property).of_exponent_le
+    (apply_nonneg f) hc.1.le hc.2.le hr.le hrσ.le)).1 h
 
 /-- The distance in `B_[r,s]` to a bounded vector is given by Gauss norms. -/
 theorem norm_gaussToInterval_sub_algebraMap (x : G hσ) (w : Wᵇ) :
