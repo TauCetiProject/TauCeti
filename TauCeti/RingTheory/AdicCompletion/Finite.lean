@@ -286,11 +286,7 @@ theorem IsAdicComplete.tensorProduct_left_of_finite_projective (P : Type*) [AddC
     ((TensorProduct.comm R _ M).trans (TensorProduct.piScalarRight R R M (Fin n))).symm
   have hfg' : f.rTensor M ∘ₗ g.rTensor M = .id := by
     rw [← LinearMap.rTensor_comp, hfg, LinearMap.rTensor_id]
-  exact
-    { toIsHausdorff :=
-        IsHausdorff.of_injective I (g.rTensor M) (LinearMap.injective_of_comp_eq_id _ _ hfg')
-      toIsPrecomplete :=
-        IsPrecomplete.of_surjective I (f.rTensor M) (LinearMap.surjective_of_comp_eq_id _ _ hfg') }
+  exact .of_retract I (g.rTensor M) (f.rTensor M) hfg'
 
 open scoped TensorProduct in
 /-- If `S` is an `I`-adically complete `A`-algebra and `T` is a finite projective `A`-algebra, then

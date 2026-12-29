@@ -271,16 +271,16 @@ private theorem sub_comp_comp_mem_smul_top {M : Type*} [AddCommGroup M] [Module 
     (hspan : ∀ x, Submodule.Quotient.mk (f x) ∈ span (R ⧸ I) b) (x : M) :
     f x - f (σ (f x)) ∈ I • (⊤ : Submodule R V) := by
   -- Write `f x` modulo `I` as a combination of the `f (v t)`, lifted to `y` with `σ (f y) = y`.
-  obtain ⟨n, c, g, hcg⟩ := mem_span_set'.mp (hspan x)
-  choose r hr using fun i ↦ Ideal.Quotient.mk_surjective (c i)
-  set y := ∑ i, r i • v (g i)
-  have hy : σ (f y) = y := by simp [y, hσ]
+  obtain ⟨l, hl⟩ := (Finsupp.mem_span_iff_linearCombination _ _ _).mp (hspan x)
+  obtain ⟨r, rfl⟩ := Finsupp.mapRange_surjective _ (map_zero _) Ideal.Quotient.mk_surjective l
+  set y := Finsupp.linearCombination R v r
+  have hy : σ (f y) = y := by
+    rw [Finsupp.apply_linearCombination, Finsupp.apply_linearCombination]
+    exact congr(Finsupp.linearCombination R $(funext hσ) r)
   have hxy : f x - f y ∈ I • (⊤ : Submodule R V) := by
-    rw [← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_sub, sub_eq_zero, ← hcg]
-    simp only [y, map_sum, map_smul, ← hr]
-    rw [← Submodule.mkQ_apply, map_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Submodule.mkQ_apply, ← hv, Module.Quotient.mk_smul_mk]
+    rw [← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_sub, sub_eq_zero, ← hl,
+      Finsupp.apply_linearCombination,
+      Submodule.Quotient.mk_linearCombination_eq_linearCombination_mapRange (v := f ∘ v) hv r]
   have : f x - f (σ (f x)) = (f x - f y) - f (σ (f x - f y)) := by
     rw [map_sub σ, map_sub f, hy]
     abel

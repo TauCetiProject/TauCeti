@@ -40,7 +40,7 @@ pairs of elements of `M` (`LinearMap.apply_eq_iff_of_ker_eq`). If moreover `h` i
 two maps identify their codomains (`LinearMap.equivOfSurjectiveOfKerEq`).
 
 If `s ∘ i = id` and `i ∘ s = id - q`, then `i` identifies its source with the kernel of `q`
-(`LinearMap.equivKerOfCompEqIdSub`).
+(`LinearMap.equivKerOfCompEqIdSub`), with inverse the restriction of `s`.
 
 An invertible change of coordinates does not change a common kernel: if `a * d - b * c` is a unit,
 then `a • f + b • g` and `c • f + d • g` have the same common kernel as `f` and `g`
@@ -200,8 +200,8 @@ variable {P₁ P₂ : Type*} [AddCommMonoid P₁] [Module R P₁] [AddCommGroup 
   {i : P₁ →ₗ[R] P₂} {s : P₂ →ₗ[R] P₁} {q : P₂ →ₗ[R] P₂}
 
 /-- A retract cut out by an idempotent is a kernel: if `s ∘ i = id` and `i ∘ s = id - q`, then `i`
-identifies `P₁` with the kernel of `q`. -/
-@[expose] def equivKerOfCompEqIdSub (h : s ∘ₗ i = id) (hq : i ∘ₗ s = id - q) : P₁ ≃ₗ[R] ker q :=
+identifies `P₁` with the kernel of `q`, with inverse the restriction of `s`. -/
+def equivKerOfCompEqIdSub (h : s ∘ₗ i = id) (hq : i ∘ₗ s = id - q) : P₁ ≃ₗ[R] ker q :=
   have hl : Function.LeftInverse s i := DFunLike.congr_fun h
   (LinearEquiv.ofLeftInverse hl).trans <| LinearEquiv.ofEq _ _ <| by
     -- `i (s z) = z - q z`: so `z = i (s z)` when `q z = 0`, and `q (i x) = 0` as `s (i x) = x`.
@@ -217,7 +217,13 @@ identifies `P₁` with the kernel of `q`. -/
 @[simp]
 theorem coe_equivKerOfCompEqIdSub_apply (h : s ∘ₗ i = id) (hq : i ∘ₗ s = id - q) (x : P₁) :
     (equivKerOfCompEqIdSub h hq x : P₂) = i x :=
-  rfl
+  (rfl)
+
+/-- The inverse of the identification of `P₁` with the kernel of `q` is the restriction of `s`. -/
+@[simp]
+theorem equivKerOfCompEqIdSub_symm_apply (h : s ∘ₗ i = id) (hq : i ∘ₗ s = id - q) (z : ker q) :
+    (equivKerOfCompEqIdSub h hq).symm z = s z :=
+  (rfl)
 
 end EquivKerOfCompEqIdSub
 
