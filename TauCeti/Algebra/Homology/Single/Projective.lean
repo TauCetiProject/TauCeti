@@ -63,8 +63,7 @@ lemma nonempty_homotopy_zero_of_homologyMap_eq_zero
     have h := homologyπ_naturality g n
     rw [hg, comp_zero] at h
     have hc : cyclesMap g n = (singleObjCyclesSelfIso _ n P).hom ≫ γ := by
-      rw [← cancel_mono (L.iCycles n), cyclesMap_i, singleObjCyclesSelfIso_hom]
-      simp [γ]
+      exact (Iso.inv_comp_eq ..).mp (singleObjCyclesSelfIso_inv_comp_cyclesMap g (n + 1) (by simp))
     rw [hc, Category.assoc] at h
     rw [← cancel_epi (singleObjCyclesSelfIso _ n P).hom, comp_zero]
     exact h.symm
