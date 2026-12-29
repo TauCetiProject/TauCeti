@@ -630,10 +630,10 @@ theorem besovInclusionOfExponentLE_injective {r : ℝ≥0∞} [Fact (1 ≤ r)] (
     Function.Injective (A.besovInclusionOfExponentLE φ q hpr : A.besovSpace φ s p q → _) :=
   A.mapOfToDistrEq_injective φ _ _
 
-/-- **The Bernstein embedding is bounded uniformly in `A`, `s` and `q`.** For `p ≤ r` there is `C`,
-depending only on `E`, `p`, `r` and `φ`, such that the embedding
-`B^s_{p,q} ⊆ B^{s - n (1/p - 1/r)}_{r,q}` of the Besov spaces of every square chart partition `A`
-has norm at most `C`, for every `s` and every `q ≥ 1`. -/
+/-- **The Bernstein embedding is bounded uniformly in `A`, `s` and `q`.** For `p ≤ r` there is `C`
+such that, for every square chart partition `A` of `V` indexed by `ι`, every `s` and every `q ≥ 1`,
+the embedding `B^s_{p,q} ⊆ B^{s - n (1/p - 1/r)}_{r,q}` of the Besov spaces of `A` has norm at most
+`C`. -/
 theorem exists_norm_besovInclusionOfExponentLE_le {r : ℝ≥0∞} [Fact (1 ≤ r)] (hpr : p ≤ r) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (A : SquareChartPartition ι I F V) {s : ℝ} {q : ℝ≥0∞} [Fact (1 ≤ q)],
       ‖(A.besovInclusionOfExponentLE φ q hpr : A.besovSpace φ s p q →L[ℝ] _)‖ ≤ C := by

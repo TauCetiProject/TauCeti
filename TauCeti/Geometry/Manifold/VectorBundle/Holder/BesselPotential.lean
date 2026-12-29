@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.Besov.Smooth
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.ContMDiffSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Morrey
+import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.Zygmund
 
 /-!
 # The Hölder embeddings of the spaces `H^{s,p}` and `B^s_{p,q}` of sections
@@ -42,10 +43,11 @@ element to its section is a bounded operator
   This includes `β = 0`, the space of `C^k` sections. So the embeddings themselves are compact on
   the strict margin `k + α < s - n / p`
   (`TauCeti.SquareChartPartition.isCompactOperator_besselPotentialToHolderSection`).
-* **Little Hölder spaces.** If the smooth sections are dense, that is for `p, q < ∞`, respectively
-  `1 < p < ∞`, then the embeddings take values in the little Hölder space `h^{k,α}(V)`, the closure
-  of the smooth sections in `C^{k,α}(V)`
-  (`TauCeti.SquareChartPartition.besselPotentialToHolderSection_mem_littleHolder`).
+* **Little Hölder spaces.** The embedding of `B^s_{p,q}(V)` for `q < ∞`, and that of `H^{s,p}(V)`
+  for `p < ∞`, take values in the little Hölder space `h^{k,α}(V)`, the closure of the smooth
+  sections in `C^{k,α}(V)`
+  (`TauCeti.SquareChartPartition.besovToHolderSection_mem_littleHolder`,
+  `TauCeti.SquareChartPartition.besselPotentialToHolderSection_mem_littleHolder`).
 
 The embedding of `B^s_{p,q}(V)` is the composition of the Bernstein embedding
 `B^s_{p,q}(V) ⊆ B^{s - n/p}_{∞,q}(V)`
@@ -53,7 +55,10 @@ The embedding of `B^s_{p,q}(V)` is the composition of the Bernstein embedding
 `B^{s - n/p}_{∞,q}(V) ⊆ B^{k+α}_{∞,∞}(V)` and the identification `B^{k+α}_{∞,∞}(V) = C^{k,α}(V)`
 (`TauCeti.FiniteBundleAtlas.holderSectionEquivBesovSpace`). The embedding of `H^{s,p}(V)` follows
 from `H^{s,p}(V) ⊆ B^s_{p,∞}(V)`. Compactness is that of the inclusions between the Hölder spaces
-(`TauCeti.HolderSection.isCompactOperator_inclusionL_of_le_one`).
+(`TauCeti.HolderSection.isCompactOperator_inclusionL_of_le_one`). For the little Hölder spaces, the
+represented distributional section lies in the little Hölder–Zygmund space `b^{k+α}_{∞,∞}`, which
+corresponds to `h^{k,α}(V)`
+(`TauCeti.HolderSection.memLittleBesov_ofSection_toSection_iff_mem_littleHolder`).
 
 ## References
 
@@ -163,6 +168,15 @@ theorem besovToHolderSection_besovInclusion {s' : ℝ} {q' : ℝ≥0∞} [Fact (
     (hq : q ≤ q') {h' : k + α ≤ s' - finrank ℝ E / p.toReal} (u : B.besovSpace φ s p q) :
     B.besovToHolderSection φ A q' k hα0 hα1 h' (B.besovInclusion φ p hs hq u) =
       B.besovToHolderSection φ A q k hα0 hα1 (h'.trans (sub_le_sub_right hs _)) u :=
+  HolderSection.toBundleDistribution_injective (by simp)
+
+/-- The Hölder embeddings are compatible with the inclusions `B^s_{p,q}(V) ⊆ B^{s'}_{p,q'}(V)` for
+`s' < s` and arbitrary `q`, `q'`. -/
+@[simp]
+theorem besovToHolderSection_besovInclusionOfLT {s' : ℝ} {q' : ℝ≥0∞} [Fact (1 ≤ q')] (hs : s' < s)
+    {h' : k + α ≤ s' - finrank ℝ E / p.toReal} (u : B.besovSpace φ s p q) :
+    B.besovToHolderSection φ A q' k hα0 hα1 h' (B.besovInclusionOfLT φ p q q' hs u) =
+      B.besovToHolderSection φ A q k hα0 hα1 (h'.trans (sub_le_sub_right hs.le _)) u :=
   HolderSection.toBundleDistribution_injective (by simp)
 
 /-- The Hölder embeddings are compatible with the Bernstein embeddings
@@ -286,6 +300,14 @@ theorem besovToHolderSection_besselPotentialSpaceToBesovSpace (u : B.besselPoten
       B.besselPotentialToHolderSection A k hα0 hα1 h u :=
   HolderSection.toBundleDistribution_injective (by simp)
 
+/-- The Hölder embeddings are compatible with the inclusion `B^s_{p,1}(V) ⊆ H^{s,p}(V)`. -/
+@[simp]
+theorem besselPotentialToHolderSection_besovSpaceToBesselPotentialSpace
+    (u : B.besovSpace φ s p 1) :
+    B.besselPotentialToHolderSection A k hα0 hα1 h (B.besovSpaceToBesselPotentialSpace φ s p u) =
+      B.besovToHolderSection φ A 1 k hα0 hα1 h u :=
+  HolderSection.toBundleDistribution_injective (by simp)
+
 /-- The `C^{k,α}` section of an element of `H^{s,p}(V)` has the represented distributional
 section. -/
 @[simp]
@@ -327,6 +349,23 @@ theorem besselPotentialToHolderSection_besselPotentialInclusion {r : ℝ} (hr : 
     {h' : k + α ≤ r - finrank ℝ E / p.toReal} (u : B.besselPotentialSpace s p) :
     B.besselPotentialToHolderSection A k hα0 hα1 h' (B.besselPotentialInclusion hr u) =
       B.besselPotentialToHolderSection A k hα0 hα1 (h'.trans (sub_le_sub_right hr _)) u :=
+  HolderSection.toBundleDistribution_injective (by simp)
+
+/-- The Hölder embeddings are compatible with the Sobolev embeddings
+`H^{r+δ,p₁}(V) ⊆ H^{r,p₂}(V)`, `1 / p₂ = 1 / p₁ - δ / n`. -/
+@[simp]
+theorem besselPotentialToHolderSection_besselPotentialSobolevEmbedding {r δ : ℝ} {p₁ p₂ : ℝ≥0}
+    [Fact (1 ≤ (p₁ : ℝ≥0∞))] [Fact (1 ≤ (p₂ : ℝ≥0∞))] (hδ : 0 < δ) (hp₁ : 1 < p₁)
+    (hp : (p₂ : ℝ)⁻¹ = (p₁ : ℝ)⁻¹ - δ / finrank ℝ E)
+    {h' : k + α ≤ r - finrank ℝ E / (p₂ : ℝ≥0∞).toReal} (u : B.besselPotentialSpace (r + δ) p₁) :
+    B.besselPotentialToHolderSection A k hα0 hα1 h'
+        (B.besselPotentialSobolevEmbedding r hδ hp₁ hp u) =
+      B.besselPotentialToHolderSection A k hα0 hα1 (h'.trans <| by
+        rcases eq_or_ne (finrank ℝ E : ℝ) 0 with hn | hn
+        · simp [hn, hδ.le]
+        · rw [ENNReal.coe_toReal, ENNReal.coe_toReal, div_eq_mul_inv, hp, mul_sub,
+            mul_div_cancel₀ _ hn, div_eq_mul_inv]
+          linarith) u :=
   HolderSection.toBundleDistribution_injective (by simp)
 
 /-- The Hölder embeddings do not depend on the square chart partition: they are compatible with the
@@ -396,9 +435,38 @@ theorem isCompactOperator_besselPotentialToHolderSection (hα0 : 0 < α) (hα1 :
   (B.isCompactOperator_besovToHolderSection default A hα0 hα1 h).comp_clm
     (B.besselPotentialSpaceToBesovSpace default s p)
 
+/-! ### Values in the little Hölder space -/
+
+section LittleHolder
+
+variable {hα0 : 0 < α} {hα1 : α < 1} {h : k + α ≤ s - finrank ℝ E / p.toReal}
+
+/-- **The Hölder embedding takes values in the little Hölder space.** For `1 ≤ p ≤ ∞` and `q < ∞`
+the sections in `B^s_{p,q}(V)` lie in the closure `h^{k,α}(V)` of the smooth sections in
+`C^{k,α}(V)`, also for `k + α = s - n / p`. -/
+theorem besovToHolderSection_mem_littleHolder (hq : q ≠ ⊤) (u : B.besovSpace φ s p q) :
+    B.besovToHolderSection φ A q k hα0 hα1 h u ∈ HolderSection.littleHolder A k α := by
+  rw [← HolderSection.memLittleBesov_ofSection_toSection_iff_mem_littleHolder B φ hα0 hα1,
+    ofSection_toSection_besovToHolderSection]
+  exact (((B.memBesov_besovToDistribution φ u).memLittleBesov_of_ne_top hq).mono_exponent
+    le_top).mono (h.trans_eq (by simp [div_eq_mul_inv]))
+
+/-- **The Hölder embedding takes values in the little Hölder space.** For `1 ≤ p < ∞` the sections
+in `H^{s,p}(V)` lie in the closure `h^{k,α}(V)` of the smooth sections in `C^{k,α}(V)`, also for
+`k + α = s - n / p`. -/
+theorem besselPotentialToHolderSection_mem_littleHolder (hp : p ≠ ⊤)
+    (u : B.besselPotentialSpace s p) :
+    B.besselPotentialToHolderSection A k hα0 hα1 h u ∈ HolderSection.littleHolder A k α := by
+  rw [← HolderSection.memLittleBesov_ofSection_toSection_iff_mem_littleHolder B default hα0 hα1,
+    ofSection_toSection_besselPotentialToHolderSection]
+  exact (((B.memBesselPotential_besselPotentialToDistribution u).memLittleBesov hp
+    default).mono_exponent le_top).mono (h.trans_eq (by simp [div_eq_mul_inv]))
+
+end LittleHolder
+
 end SigmaCompactSpace
 
-/-! ### Smooth sections and the little Hölder space -/
+/-! ### Smooth sections -/
 
 section CompactSpace
 
@@ -413,18 +481,6 @@ theorem besovToHolderSection_besovOfContMDiffSection (v : Cₛ^∞⟮𝓘(ℝ, E
     rw [HolderSection.toBundleDistribution_apply, HolderSection.toSection_ofContMDiffSection,
       besovToDistribution_besovOfContMDiffSection]
 
-/-- **The Hölder embedding takes values in the little Hölder space.** For `p, q < ∞` the sections in
-`B^s_{p,q}(V)` lie in the closure `h^{k,α}(V)` of the smooth sections in `C^{k,α}(V)`, also for
-`k + α = s - n / p`. -/
-theorem besovToHolderSection_mem_littleHolder (hp : p ≠ ⊤) (hq : q ≠ ⊤)
-    (u : B.besovSpace φ s p q) :
-    B.besovToHolderSection φ A q k hα0 hα1 h u ∈ HolderSection.littleHolder A k α := by
-  refine (B.denseRange_besovOfContMDiffSection φ s p q hp hq).induction_on u
-    ((HolderSection.isClosed_littleHolder A k α).preimage (ContinuousLinearMap.continuous _))
-    fun v ↦ ?_
-  rw [besovToHolderSection_besovOfContMDiffSection]
-  exact HolderSection.ofContMDiffSection_mem_littleHolder hα1.le v
-
 /-- The Hölder embedding of `H^{s,p}(V)` does not change a smooth section. -/
 @[simp]
 theorem besselPotentialToHolderSection_besselPotentialOfContMDiffSection (hp : 1 < p)
@@ -435,18 +491,6 @@ theorem besselPotentialToHolderSection_besselPotentialOfContMDiffSection (hp : 1
   (B.besselPotentialToHolderSection_eq_iff A).2 <| by
     rw [HolderSection.toBundleDistribution_apply, HolderSection.toSection_ofContMDiffSection,
       besselPotentialToDistribution_besselPotentialOfContMDiffSection]
-
-/-- **The Hölder embedding takes values in the little Hölder space.** For `1 < p < ∞` the sections
-in `H^{s,p}(V)` lie in the closure `h^{k,α}(V)` of the smooth sections in `C^{k,α}(V)`, also for
-`k + α = s - n / p`. -/
-theorem besselPotentialToHolderSection_mem_littleHolder (hp : 1 < p) (hp_top : p ≠ ⊤)
-    (u : B.besselPotentialSpace s p) :
-    B.besselPotentialToHolderSection A k hα0 hα1 h u ∈ HolderSection.littleHolder A k α := by
-  refine (B.denseRange_besselPotentialOfContMDiffSection s hp hp_top).induction_on u
-    ((HolderSection.isClosed_littleHolder A k α).preimage (ContinuousLinearMap.continuous _))
-    fun v ↦ ?_
-  rw [besselPotentialToHolderSection_besselPotentialOfContMDiffSection]
-  exact HolderSection.ofContMDiffSection_mem_littleHolder hα1.le v
 
 end CompactSpace
 
@@ -467,21 +511,22 @@ end SquareChartPartition
 
 namespace SobolevSection
 
-/-- **Integer orders.** Let `1 < p < ∞` and suppose that the elements of `W^{m,p}(V)` have
-continuous representatives. The Hölder embedding of `H^{m,p}(V)` sends the image of
-`w ∈ W^{m,p}(V)` to its continuous representative. -/
+/-- **Integer orders.** Let `1 < p < ∞`. The Hölder embedding of `H^{m,p}(V)` sends the image of
+`w ∈ W^{m,p}(V)` to the continuous representative of `w`. -/
 @[simp]
 theorem toSection_besselPotentialToHolderSection_toBesselPotentialSpace [SigmaCompactSpace M]
     {A A' : FiniteBundleAtlas E M F V} (B : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ)
       (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
     {p : ℝ≥0∞} [Fact (1 ≤ p)] {m k : ℕ} {α : ℝ≥0} (hp : 1 < p) (hp_top : p ≠ ⊤)
-    (hc : HasContinuousRepresentatives A volume p m) {hα0 : 0 < α} {hα1 : α < 1}
+    {hα0 : 0 < α} {hα1 : α < 1}
     {h : k + α ≤ (m : ℝ) - finrank ℝ E / p.toReal} (w : SobolevSection A volume p m) :
     HolderSection.toSection (B.besselPotentialToHolderSection A' k hα0 hα1 h
       (toBesselPotentialSpace B hp hp_top w)) = toSection w :=
-  B.toSection_besselPotentialToHolderSection_eq_of_ofSection_eq A' (continuous_toSection hc w) <| by
-    rw [besselPotentialToDistribution_toBesselPotentialSpace,
-      toBundleDistribution_eq_ofSection (chartValueL_ae_eq_coord_toSection hc w)]
+  have hs := HolderSection.continuous_toSection (B.besselPotentialToHolderSection A' k hα0 hα1 h
+    (toBesselPotentialSpace B hp hp_top w))
+  eq_toSection hs <| represents_of_toBundleDistribution_eq (hs.locallyIntegrableSection _) <| by
+    rw [B.ofSection_toSection_besselPotentialToHolderSection,
+      besselPotentialToDistribution_toBesselPotentialSpace]
 
 end SobolevSection
 
