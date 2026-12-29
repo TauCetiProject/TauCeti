@@ -178,7 +178,7 @@ theorem limsup_mongeAmpereMeasure_le [μ.OuterRegular] (hμ : μ ≪ ν) (hΩ : 
       mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤) K := by
   rcases l.eq_or_neBot with rfl | _
   · simp
-  have hu : ConvexOn ℝ Ω u := convexOn_of_tendsto hF fun x hx => hFu.tendsto_at hx
+  have hu : ConvexOn ℝ Ω u := convexOn_of_tendsto hF.frequently fun x hx => hFu.tendsto_at hx
   rw [mongeAmpereMeasure_ite_apply μ hΩ hu hμ hK.measurableSet, inter_eq_left.2 hKΩ,
     Set.measure_eq_iInf_isOpen]
   refine le_iInf₂ fun V hKV => le_iInf fun hV => limsup_le_of_le (by isBoundedDefault) ?_
@@ -197,7 +197,7 @@ private theorem mongeAmpereMeasure_le_liminf_of_isBounded (hμ : μ ≪ ν) (hΩ
         l := by
   rcases l.eq_or_neBot with rfl | _
   · simp
-  have hu : ConvexOn ℝ Ω u := convexOn_of_tendsto hF fun x hx => hFu.tendsto_at hx
+  have hu : ConvexOn ℝ Ω u := convexOn_of_tendsto hF.frequently fun x hx => hFu.tendsto_at hx
   have hUΩ' : U ⊆ Ω := subset_closure.trans hUΩ
   rw [mongeAmpereMeasure_ite_apply μ hΩ hu hμ hU.measurableSet]
   -- `A n` is the set of slopes `y` for which `u - ⟪·, y⟫` exceeds its value at the centre of a
@@ -316,7 +316,7 @@ private theorem tendsto_integral_mongeAmpereMeasure_of_convexOn [IsFiniteMeasure
   swap
   · simp only [mongeAmpereMeasure_eq_zero_of_not_absolutelyContinuous μ hμ]
     exact tendsto_const_nhds
-  have hu : ConvexOn ℝ Ω u := convexOn_of_tendsto hF fun x hx => hFu.tendsto_at hx
+  have hu : ConvexOn ℝ Ω u := convexOn_of_tendsto hF.frequently fun x hx => hFu.tendsto_at hx
   set M := mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤)
   have : SigmaFinite M := sigmaFinite_mongeAmpereMeasure μ _
   -- Some thickening of the support is relatively compact in `Ω` and has an `M`-null frontier.
@@ -361,8 +361,8 @@ theorem _root_.MeasureTheory.Measure.tendsto_integral_mongeAmpereMeasure
     (hK.eventually_subset_interior_of_subset_interior_innerLimit (hF.mono fun _ h => h.1)
       (hKΩ.trans (hΩ.subset_interior_iff.2 hΩs))).mono fun _ h => h.trans interior_subset
   have hu : ConvexOn ℝ Ω u :=
-    hΩc.convexOn_of_tendsto_of_subset_interior_innerLimit (hΩ.subset_interior_iff.2 hΩs) hF
-      fun x hx => hFu.tendsto_at hx
+    hΩc.convexOn_of_tendsto_of_subset_interior_innerLimit (hΩ.subset_interior_iff.2 hΩs)
+      hF.frequently fun x hx => hFu.tendsto_at hx
   -- Localize to a convex open neighbourhood `U` of the support that is relatively compact in `Ω`.
   have hK := f.hasCompactSupport.isCompact.convexHull (𝕜 := ℝ)
   obtain ⟨δ, hδ, hδΩ⟩ := hK.exists_cthickening_subset_open hΩ (convexHull_min hf hΩc)
@@ -429,7 +429,7 @@ theorem mongeAmpereMeasure_eq_of_tendstoLocallyUniformlyOn [IsFiniteMeasureOnCom
   · simp only [mongeAmpereMeasure_eq_zero_of_not_absolutelyContinuous μ hμ] at hge ⊢
     exact (le_antisymm (Measure.le_of_forall_isCompact_subset hρ fun K hKΩ hK =>
       (hge K hKΩ hK 1 one_pos).exists.choose_spec) (Measure.zero_le ρ)).symm
-  have hu : ConvexOn ℝ Ω u := convexOn_of_tendsto hF fun x hx => hFu.tendsto_at hx
+  have hu : ConvexOn ℝ Ω u := convexOn_of_tendsto hF.frequently fun x hx => hFu.tendsto_at hx
   set M := mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤)
   have hM : M Ωᶜ = 0 := by
     simpa only [setOf_ite_ne_top, hΩ.interior_eq] using mongeAmpereMeasure_compl_interior μ

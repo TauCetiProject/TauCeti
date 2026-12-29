@@ -95,7 +95,8 @@ private theorem eq_indicator_of_tendstoUniformly [l.NeBot] (hb : Bornology.IsBou
       hw.tendstoUniformlyOn.congr
         ((hsub hK hKΩ).mono fun k hk x hx => indicator_of_mem (hk hx) _)
   have hwu : ConvexOn ℝ (interior Ω) w := hu.1.interior
-    |>.convexOn_of_tendsto_of_subset_interior_innerLimit hin hF fun x hx => hFw.tendsto_at hx
+    |>.convexOn_of_tendsto_of_subset_interior_innerLimit hin hF.frequently
+      fun x hx => hFw.tendsto_at hx
   have hui : ConvexOn ℝ (interior Ω) u := hu.subset interior_subset hu.1.interior
   -- `w` vanishes off the closure of `Ω`, hence off its interior by continuity.
   have hw0 : ∀ x ∉ interior Ω, w x = 0 := by

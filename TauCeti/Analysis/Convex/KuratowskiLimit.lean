@@ -33,9 +33,9 @@ convex sets that converge in the Hausdorff distance eventually contain each comp
 interior of their limit. Finite dimension is needed, since the inner limit of an increasing sequence
 of finite-dimensional subspaces with dense union is the whole space.
 
-Consequently, if functions convex on such sets converge pointwise on a convex subset of the interior
-of the inner limit, then the limit function is convex there
-(`Convex.convexOn_of_tendsto_of_subset_interior_innerLimit`).
+Consequently, if functions `F i` converge pointwise on a convex subset of the interior of the inner
+limit of sets `C i`, and `F i` is frequently convex on `C i`, then the limit function is convex
+there (`Convex.convexOn_of_tendsto_of_subset_interior_innerLimit`).
 
 ## References
 
@@ -89,21 +89,29 @@ theorem _root_.IsCompact.eventually_subset_interior_of_subset_interior_innerLimi
 
 /-- **A pointwise limit of convex functions on converging domains is convex.** In a
 finite-dimensional real normed space, let `s` be a convex set contained in the interior of the inner
-limit of the sets `C i`. If the functions `F i` are eventually convex on `C i` and converge to `f`
+limit of the sets `C i`. If the functions `F i` are frequently convex on `C i` and converge to `f`
 at every point of `s`, then `f` is convex on `s`.
 
 The inner limit itself is not enough: the points of `s` that belong to no `C i` could carry
 arbitrary values. -/
-theorem _root_.Convex.convexOn_of_tendsto_of_subset_interior_innerLimit [l.NeBot] {E β : Type*}
+theorem _root_.Convex.convexOn_of_tendsto_of_subset_interior_innerLimit {E β : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [AddCommMonoid β]
     [PartialOrder β] [SMul ℝ β] [TopologicalSpace β] [OrderClosedTopology β] [ContinuousAdd β]
     [ContinuousConstSMul ℝ β] {C : ι → Set E} {F : ι → E → β} {f : E → β} {s : Set E}
     (hs : Convex ℝ s) (hsC : s ⊆ interior (innerLimit l C))
-    (hF : ∀ᶠ i in l, ConvexOn ℝ (C i) (F i))
-    (hf : ∀ x ∈ s, Tendsto (F · x) l (𝓝 (f x))) : ConvexOn ℝ s f :=
-  hs.convexOn_of_tendsto_of_forall_eventually_mem (fun _ hx =>
+    (hF : ∃ᶠ i in l, ConvexOn ℝ (C i) (F i))
+    (hf : ∀ x ∈ s, Tendsto (F · x) l (𝓝 (f x))) : ConvexOn ℝ s f := by
+  -- Along the indices where `F i` is convex on `C i`, the sets `C i` are convex, and their inner
+  -- limit can only grow.
+  have := hF.neBot'
+  have hF' : ∀ᶠ i in l ⊓ 𝓟 {i | ConvexOn ℝ (C i) (F i)}, ConvexOn ℝ (C i) (F i) :=
+    mem_inf_of_right (mem_principal_self _)
+  have hsC' := hsC.trans (interior_mono (innerLimit_subset_innerLimit_comp C
+    (tendsto_id.mono_left (inf_le_left (b := 𝓟 {i | ConvexOn ℝ (C i) (F i)})))))
+  exact hs.convexOn_of_tendsto_of_forall_eventually_mem (fun _ hx =>
     (isCompact_singleton.eventually_subset_interior_of_subset_interior_innerLimit
-      (hF.mono fun _ h => h.1) (singleton_subset_iff.2 (hsC hx))).mono
-        fun _ h => interior_subset (h rfl)) hF hf
+      (hF'.mono fun _ h => h.1) (singleton_subset_iff.2 (hsC' hx))).mono
+        fun _ h => interior_subset (h rfl)) hF'.frequently
+    fun x hx => (hf x hx).mono_left inf_le_left
 
 end TauCeti

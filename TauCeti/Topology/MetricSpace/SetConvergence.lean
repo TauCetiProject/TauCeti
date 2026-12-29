@@ -12,6 +12,7 @@ public import TauCeti.Topology.Sets.OuterInnerLimit
 
 import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Topology.Order.LiminfLimsup
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Painlevé–Kuratowski convergence through distance functions
@@ -98,18 +99,9 @@ totally bounded subset of the inner limit of `C` eventually lies in the open `ε
 `C i`. -/
 theorem _root_.TotallyBounded.eventually_subset_thickening_of_subset_innerLimit {K : Set X}
     (hK : TotallyBounded K) (hKC : K ⊆ innerLimit l C) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ i in l, K ⊆ thickening ε (C i) := by
-  have hε2 : 0 < ENNReal.ofReal ε / 2 := ENNReal.half_pos (ENNReal.ofReal_pos.2 hε).ne'
-  obtain ⟨t, htK, ht, hKt⟩ := EMetric.totallyBounded_iff'.1 hK _ hε2
-  -- Once `C i` meets the balls of radius `ε / 2` about the points of the finite net `t`, these
-  -- balls lie in the thickening.
-  filter_upwards [(eventually_all_finite ht).2 fun x hx =>
-    mem_innerLimit_iff.1 (hKC (htK hx)) _ (eball_mem_nhds x hε2)] with i hi z hz
-  obtain ⟨x, hx, hzx⟩ := mem_iUnion₂.1 (hKt hz)
-  obtain ⟨y, hy, hyx⟩ := hi x hx
-  refine mem_thickening_iff_infEDist_lt.2 ((infEDist_le_edist_of_mem hy).trans_lt ?_)
-  exact (edist_triangle_right z y x).trans_lt
-    ((ENNReal.add_lt_add hzx hyx).trans_eq (ENNReal.add_halves _))
+    ∀ᶠ i in l, K ⊆ thickening ε (C i) :=
+  (hK.eventually_forall_infEDist_lt (fun _ hz => mem_innerLimit_iff_tendsto_infEDist.1 (hKC hz))
+    (ENNReal.ofReal_pos.2 hε)).mono fun _ hi z hz => mem_thickening_iff_infEDist_lt.2 (hi z hz)
 
 /-- **Converging distance functions give a Kuratowski limit.** If `D` is closed and, for every
 `x`, the distance from `x` to `C i` tends to the distance from `x` to `D`, then `C i` converges to
