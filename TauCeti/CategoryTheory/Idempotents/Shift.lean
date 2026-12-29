@@ -117,12 +117,6 @@ theorem shiftFunctor_map_f {P Q : Karoubi C} (f : P ⟶ Q) (a : A) :
     ((shiftFunctor (Karoubi C) a).map f).f = (shiftFunctor C a).map f.f :=
   (rfl)
 
-/-- The shift of the idempotent of an object of `Karoubi C` is an idempotent. -/
-@[reassoc (attr := simp)]
-theorem shift_p_comp_shift_p (P : Karoubi C) (a : A) :
-    (shiftFunctor C a).map P.p ≫ (shiftFunctor C a).map P.p = (shiftFunctor C a).map P.p := by
-  rw [← Functor.map_comp, P.idem]
-
 /-- The shift functors of `Karoubi C` are additive when those of `C` are. -/
 instance [Preadditive C] (a : A) [(shiftFunctor C a).Additive] :
     (shiftFunctor (Karoubi C) a).Additive :=
@@ -237,7 +231,7 @@ theorem shiftFunctorComm_hom_app_f (P : Karoubi C) (a b : A) :
   rw [shiftFunctorComm_eq _ a b _ rfl, shiftFunctorComm_eq _ a b _ rfl]
   simp only [Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app, comp_f, shiftFunctorAdd'_inv_app_f,
     shiftFunctorAdd'_hom_app_f, assoc]
-  rw [reassoc_of% h, shift_p_comp_shift_p_assoc, reassoc_of% h]
+  rw [reassoc_of% h, map_p_comp_map_p_assoc, reassoc_of% h]
 
 @[simp]
 theorem shiftFunctorComm_inv_app_f (P : Karoubi C) (a b : A) :

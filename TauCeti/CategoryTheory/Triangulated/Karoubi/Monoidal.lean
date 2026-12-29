@@ -125,6 +125,24 @@ lemma retractTensorRight_r_comp_map_comp_i {P Q : Karoubi C} (f : P ⟶ Q) :
   ext
   simp [← tensorHom_def']
 
+/-- For an object `P = (X, p)` of `Karoubi C`, if `X ⊗ -` is additive, then so is `P ⊗ -`. -/
+instance additive_tensorLeft [Preadditive C] (P : Karoubi C)
+    [(tensorLeft P.X).Additive] : (tensorLeft P).Additive where
+  map_add {Q R f g} := by
+    have h := (tensorLeft P.X).map_add (f := f.f) (g := g.f)
+    dsimp at h
+    ext
+    simp [tensorHom_def, h]
+
+/-- For an object `P = (X, p)` of `Karoubi C`, if `- ⊗ X` is additive, then so is `- ⊗ P`. -/
+instance additive_tensorRight [Preadditive C] (P : Karoubi C)
+    [(tensorRight P.X).Additive] : (tensorRight P).Additive where
+  map_add {Q R f g} := by
+    have h := (tensorRight P.X).map_add (f := f.f) (g := g.f)
+    dsimp at h
+    ext
+    simp [tensorHom_def, h]
+
 /-! ### The tensor product and the shifts -/
 
 variable [Preadditive C] [HasShift C ℤ] [∀ n : ℤ, (shiftFunctor C n).Additive]

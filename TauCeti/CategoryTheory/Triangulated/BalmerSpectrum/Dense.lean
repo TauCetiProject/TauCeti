@@ -14,9 +14,10 @@ import TauCeti.CategoryTheory.Triangulated.Dense
 /-!
 # The Balmer spectrum of a dense subcategory and of the idempotent completion
 
-Let `F : C ⥤ D` be a fully faithful monoidal triangle functor such that every object of `D` is a
-retract of an object in the image of `F`. Then `F` induces a homeomorphism from the Balmer spectrum
-of `D` to that of `C`. The prime of `D` that corresponds to a prime `P` of `C` consists of the
+Let `D` be braided, with additive functors `X ⊗ -` that commute with the shifts, and let `F : C ⥤ D`
+be a fully faithful monoidal triangle functor such that every object of `D` is a retract of an
+object in the image of `F`. Then `F` induces a homeomorphism from the Balmer spectrum of `D` to that
+of `C`. The prime of `D` that corresponds to a prime `P` of `C` consists of the
 retracts of the objects `F.obj X` with `X` in `P`.
 
 The main example is the embedding of a tensor triangulated category in its idempotent completion:
@@ -66,17 +67,19 @@ theorem exists_supp_obj_eq_of_retractClosure_essImage_eq_top (Y : D) :
   exact ⟨X, by rw [supp_congr e, supp_biprod, supp_shift, union_self]⟩
 
 variable [F.Monoidal] [F.Faithful] [BraidedCategory D] [∀ X : D, (tensorLeft X).CommShift ℤ]
-  [∀ X : D, (tensorLeft X).IsTriangulated]
+  [∀ X : D, (tensorLeft X).Additive]
 
-/-- Every prime of a dense subcategory is the inverse image of a prime of the ambient category. -/
+/-- Every prime of a dense full subcategory of a braided category, with additive functors `X ⊗ -`
+that commute with the shifts, is the inverse image of a prime of the ambient category. -/
 theorem comap_surjective_of_retractClosure_essImage_eq_top : Function.Surjective (comap F) :=
   fun P ↦ ⟨⟨_, P.asIdeal.isPrimeThickTensorIdeal_retractClosure_map F hF⟩, Spc.ext <| by
     ext X
     simp⟩
 
 /-- **The Balmer spectrum of a dense subcategory** (Balmer 2005, Proposition 3.13). Let
-`F : C ⥤ D` be a fully faithful monoidal triangle functor such that every object of `D` is a retract
-of an object in the image of `F`. Then the map `comap F` of Balmer spectra is a homeomorphism. -/
+`D` be braided, with additive functors `X ⊗ -` that commute with the shifts, and let `F : C ⥤ D` be
+a fully faithful monoidal triangle functor such that every object of `D` is a retract of an object
+in the image of `F`. Then the map `comap F` of Balmer spectra is a homeomorphism. -/
 noncomputable def homeomorphOfDense : Spc D ≃ₜ Spc C :=
   (isEmbedding_comap_of_forall_exists_supp_eq F
     (exists_supp_obj_eq_of_retractClosure_essImage_eq_top F hF)).toHomeomorphOfSurjective
@@ -117,7 +120,7 @@ open Idempotents
 
 variable (C : Type*) [Category* C] [HasZeroObject C] [Preadditive C] [HasShift C ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] [MonoidalCategory C]
-  [BraidedCategory C] [(curriedTensor C).CommShift₂Int] [∀ X : C, (tensorLeft X).IsTriangulated]
+  [BraidedCategory C] [(curriedTensor C).CommShift₂Int] [∀ X : C, (tensorLeft X).Additive]
 
 /-- **The Balmer spectrum of the idempotent completion** (Balmer 2005, Corollary 3.14). The
 embedding of a tensor triangulated category in its idempotent completion induces a homeomorphism of

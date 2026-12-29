@@ -132,8 +132,10 @@ noncomputable abbrev restrictionFunctor : C ⥤ Restriction U :=
 
 /-- The objects that vanish on `U` are those supported outside `U`. -/
 @[simp]
-theorem kernel_restrictionFunctor : (restrictionFunctor U).kernel = supportedOn Uᶜ :=
-  (funext fun _ ↦ propext ((toKaroubi _).isZero_obj_iff _)).trans (kernel_tensorQuotientFunctor _)
+theorem kernel_restrictionFunctor : (restrictionFunctor U).kernel = supportedOn Uᶜ := by
+  ext X
+  simpa [(toKaroubi _).isZero_obj_iff] using
+    congr_fun (kernel_tensorQuotientFunctor (supportedOn Uᶜ)) X
 
 /-- **The spectrum of the restriction to `U` is `U`** (Balmer 2010, Remark 6.2), if the complement
 of `U` is the support of a class of objects. For a quasi-compact open `U` this holds by
