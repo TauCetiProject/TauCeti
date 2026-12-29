@@ -19,7 +19,9 @@ hold for every small enough positive `ε` (`TauCeti.exists_pos_forall_mul_lt`). 
 perturbation step of genericity arguments: a strict inequality that holds at `ε = 0` survives a
 small perturbation. It follows from Mathlib's `Pi.exists_forall_pos_add_lt`.
 
-`TauCeti.exists_pos_forall_pos_add_mul` also allows initial zeros with positive slope.
+`TauCeti.exists_pos_forall_pos_add_mul` also allows initial zeros with positive slope, and
+`TauCeti.exists_pos_forall_of_forall_exists_pos` combines finitely many conditions, each of which
+holds for all small positive `ε`.
 -/
 
 public section
@@ -38,6 +40,15 @@ theorem exists_pos_forall_mul_lt (c : ι → 𝕜) {d : ι → 𝕜} (hd : ∀ i
   refine ⟨δ, hδ, fun ε hε hεδ i => ?_⟩
   have h1 : ε * (|c i| + 1) < d i := (lt_div_iff₀ (hc i)).1 (hεδ.trans (by simpa using h i))
   nlinarith [le_abs_self (c i)]
+
+/-- If each of finitely many conditions holds for all small positive `ε`, then all of them hold
+together for all small positive `ε`. -/
+theorem exists_pos_forall_of_forall_exists_pos {p : ι → 𝕜 → Prop}
+    (h : ∀ i, ∃ δ : 𝕜, 0 < δ ∧ ∀ ε, 0 < ε → ε < δ → p i ε) :
+    ∃ δ : 𝕜, 0 < δ ∧ ∀ ε, 0 < ε → ε < δ → ∀ i, p i ε := by
+  choose d hd h using h
+  obtain ⟨δ, hδ, hlt⟩ := exists_pos_forall_mul_lt (fun _ => 1) hd
+  exact ⟨δ, hδ, fun ε hε hεδ i => h i ε hε (by simpa using hlt ε hε hεδ i)⟩
 
 /-- A single positive step makes every affine function in a finite family positive
 if it starts positive or starts at zero with positive slope. -/
