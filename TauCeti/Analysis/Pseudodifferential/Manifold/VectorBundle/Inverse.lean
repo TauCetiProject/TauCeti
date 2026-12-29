@@ -75,7 +75,9 @@ coefficients and tensored with the smooth section `Q (f sₖ)`, so it has order 
 * `mem_sectionClassicalPseudodifferentialOperators_of_comp_sub_id_mem`, in the namespace
   `TauCeti.IsSectionClassicalElliptic`: a linear map which is a left inverse, modulo order `-∞`, of
   an elliptic operator of order `m` is classical of order `-m`. The case of an exact left inverse is
-  `mem_sectionClassicalPseudodifferentialOperators_of_comp_eq_id`.
+  `mem_sectionClassicalPseudodifferentialOperators_of_comp_eq_id`. Such a linear map is also a
+  right inverse modulo order `-∞`
+  (`comp_sub_id_mem_sectionSmoothingPseudodifferentialOperators_of_comp_sub_id_mem`).
 * `sectionClassicalPrincipalSymbol_comp_eq_id_and_comp_eq_id_of_comp_eq_id`, in the namespace
   `TauCeti.IsSectionClassicalElliptic`: its principal symbol is the two-sided inverse of `σ_m(P)`.
   This too holds for left inverses modulo order `-∞`
@@ -328,6 +330,19 @@ theorem IsSectionClassicalElliptic.mem_sectionClassicalPseudodifferentialOperato
   hPe.mem_sectionClassicalPseudodifferentialOperators_of_comp_sub_id_mem hP (by simp [hQP])
 
 namespace IsSectionClassicalElliptic
+
+/-- **A left inverse modulo order `-∞` is a right inverse modulo order `-∞`.** On a compact manifold
+of positive dimension, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator.
+If `Q ∘ P - 1` has order `-∞` for a linear map `Q : Γ(F) → Γ(E)`, continuous or not, then so has
+`P ∘ Q - 1`. -/
+theorem comp_sub_id_mem_sectionSmoothingPseudodifferentialOperators_of_comp_sub_id_mem
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hQP : Q ∘ₗ P - LinearMap.id ∈ sectionSmoothingPseudodifferentialOperators) :
+    P ∘ₗ Q - LinearMap.id ∈ sectionSmoothingPseudodifferentialOperators := by
+  obtain ⟨R, hR, hPR, -⟩ :=
+    hPe.exists_comp_sub_id_mem_sectionSmoothingPseudodifferentialOperators hP
+  exact comp_left_sub_id_mem_sectionSmoothingPseudodifferentialOperators
+    (hPe.mem_sectionClassicalPseudodifferentialOperators_of_comp_sub_id_mem hP hQP) hR hQP hPR hP
 
 /-- **The principal symbol of a left inverse modulo order `-∞`.** Under the hypotheses of
 `mem_sectionClassicalPseudodifferentialOperators_of_comp_sub_id_mem`, in the same namespace,
