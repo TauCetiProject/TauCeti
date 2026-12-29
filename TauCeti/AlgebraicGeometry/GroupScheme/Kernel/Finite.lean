@@ -125,10 +125,7 @@ theorem isFinite_iff_isFinite_kernel_of_flat_of_field [Flat f.hom.hom.left]
     congrArg (fun h : G ⟶ H ↦ h.hom.hom.left) hgi
   have hi : Set.range i.hom.hom.left = Set.range f.hom.hom.left := H.range_openSubgroupι hU
   have : IsClosedImmersion i.hom.hom.left :=
-    H.isClosedImmersion_openSubgroupι hU (by
-      have h := isClosed_range_of_isOpenImmersion i
-      rw [hi] at h
-      exact h)
+    H.isClosedImmersion_openSubgroupι hU (isClosed_range_of_isOpen_range f hf.isOpen_range)
   have hp : IsPullback (𝟙 _) g.hom.hom.left f.hom.hom.left i.hom.hom.left :=
     .of_horiz_isIso_mono ⟨by rw [Category.id_comp, hl]⟩
   have : Flat g.hom.hom.left := MorphismProperty.of_isPullback hp ‹_›

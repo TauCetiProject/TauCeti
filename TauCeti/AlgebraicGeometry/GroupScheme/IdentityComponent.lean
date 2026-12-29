@@ -15,7 +15,6 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.OpenSubgroup
 public import TauCeti.AlgebraicGeometry.RationalPoint.Dense
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.GroupScheme.Translation
-import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Scheme.Connected.Component
@@ -29,7 +28,7 @@ the identity is an open and closed subgroup scheme. Its identity gives a rationa
 the component is geometrically connected. It inherits smoothness and properness from the
 ambient group scheme.
 
-Over a field, the image of a homomorphism that is an open immersion is also closed. Hence an
+Over a field, the image of a homomorphism is closed as soon as it is open. Hence an
 open subgroup scheme with connected underlying space is the identity component, and the
 identity component is characterised among open subgroup schemes. Two consequences follow: the
 identity component is a normal subgroup scheme, and its formation commutes with extension of
@@ -54,12 +53,12 @@ homomorphism maps the connected component of the identity into that of its targe
 
 * `CategoryTheory.Grp.identityComponent`: the identity component, with its inclusion
   `CategoryTheory.Grp.identityComponentι`.
-* `CategoryTheory.Grp.isClosed_range_of_isOpenImmersion`: an open subgroup scheme of a group
-  scheme over a field is closed.
-* `CategoryTheory.Grp.range_eq_connectedComponent_of_isOpenImmersion`: an open subgroup scheme
-  with connected underlying space has image the connected component of the identity.
-* `CategoryTheory.Grp.isIso_identityComponentLift`: such a subgroup scheme is isomorphic to the
-  identity component.
+* `CategoryTheory.Grp.isClosed_range_of_isOpen_range`: over a field, an open image of a
+  homomorphism of group schemes is closed; in particular, an open subgroup scheme is closed.
+* `CategoryTheory.Grp.range_eq_connectedComponent_of_isOpen_range`: an open image of a connected
+  group scheme is the connected component of the identity.
+* `CategoryTheory.Grp.isIso_identityComponentLift`: an open subgroup scheme with connected
+  underlying space is isomorphic to the identity component.
 * `CategoryTheory.Grp.normal_identityComponentι`: the identity component is normal.
 * `CategoryTheory.Grp.identityComponentBaseChangeIso`: the base change of the identity component
   to an extension field is the identity component of the base change.
@@ -85,22 +84,9 @@ section OpenSubgroup
 
 variable {k : Type u} [Field k] {G H : Grp (Over (Spec (.of k)))}
 
-/-- If two morphisms into `G` land in the image of an open subgroup scheme `f : H ⟶ G`, so does
-their quotient. -/
-private theorem range_mul_inv_subset (f : H ⟶ G) [IsOpenImmersion f.hom.hom.left]
-    {X : Over (Spec (.of k))} {u v : X ⟶ G.X} (hu : Set.range u.left ⊆ Set.range f.hom.hom.left)
-    (hv : Set.range v.left ⊆ Set.range f.hom.hom.left) :
-    Set.range (u * v⁻¹).left ⊆ Set.range f.hom.hom.left := by
-  let e := TauCeti.AlgebraicGeometry.overHomEquivOfIsOpenImmersion (T := X) f.hom.hom
-  have : u * v⁻¹ = (e.symm ⟨u, hu⟩ * (e.symm ⟨v, hv⟩)⁻¹) ≫ f.hom.hom := by
-    rw [MonObj.mul_comp, GrpObj.inv_comp]
-    simp [e]
-  rw [this, Over.comp_left]
-  exact Scheme.Hom.range_comp_subset_range _ _
-
-/-- Over a field, the image of a homomorphism of group schemes that is an open immersion is
-closed: an open subgroup scheme is also closed. -/
-theorem isClosed_range_of_isOpenImmersion (f : H ⟶ G) [IsOpenImmersion f.hom.hom.left] :
+/-- Over a field, the image of a homomorphism of group schemes is closed if it is open. In
+particular an open subgroup scheme is also closed. -/
+theorem isClosed_range_of_isOpen_range (f : H ⟶ G) (hf : IsOpen (Set.range f.hom.hom.left)) :
     IsClosed (Set.range f.hom.hom.left) := by
   refine closure_subset_iff_isClosed.mp fun x hx ↦ ?_
   -- Translate by the point `σ` of `G` with values in the residue field of `x`.
@@ -119,38 +105,38 @@ theorem isClosed_range_of_isOpenImmersion (f : H ⟶ G) [IsOpenImmersion f.hom.h
     refine ⟨(toUnit T ≫ η[H.X]).left t, ?_⟩
     rw [← Scheme.Hom.comp_apply, ← Over.comp_left, Category.assoc, ← Scheme.Hom.comp_apply,
       ← Over.comp_left, lift_fst]
-  have hopen := f.hom.hom.left.isOpenEmbedding.isOpen_range
   have hp : p ∈ closure (l.left ⁻¹' Set.range f.hom.hom.left) :=
     (TauCeti.AlgebraicGeometry.isOpenMap_mul_fst σ).preimage_closure_subset_closure_preimage
       (by rwa [Set.mem_preimage, hlp])
   obtain ⟨w, hw⟩ := mem_closure_iff.mp hp _
-    ((fst G.X T).left.continuous.isOpen_preimage _ hopen) hsp
+    ((fst G.X T).left.continuous.isOpen_preimage _ hf) hsp
   -- On the open set `W` where both `l` and `fst` land in the image of `f`, so does the quotient
   -- `snd ≫ σ = l * fst⁻¹`, and `W` is nonempty.
   let W : (G.X ⊗ T).left.Opens := ⟨l.left ⁻¹' Set.range f.hom.hom.left ∩
       (fst G.X T).left ⁻¹' Set.range f.hom.hom.left,
-    (l.left.continuous.isOpen_preimage _ hopen).inter
-      ((fst G.X T).left.continuous.isOpen_preimage _ hopen)⟩
+    (l.left.continuous.isOpen_preimage _ hf).inter
+      ((fst G.X T).left.continuous.isOpen_preimage _ hf)⟩
   let j : Over.mk (W.ι ≫ (G.X ⊗ T).hom) ⟶ G.X ⊗ T := Over.homMk W.ι
   have key : j ≫ snd G.X T ≫ σ = (j ≫ l) * (j ≫ fst G.X T)⁻¹ := by
     simp [l, MonObj.comp_mul]
-  have hrange := range_mul_inv_subset f (u := j ≫ l) (v := j ≫ fst G.X T)
-    (by rintro _ ⟨y, rfl⟩; exact y.property.1) (by rintro _ ⟨y, rfl⟩; exact y.property.2)
+  have hU := isOpenSubgroup_range f hf
+  have hrange := hU.range_mul_subset (a := j ≫ l) (b := (j ≫ fst G.X T)⁻¹)
+    (by rintro _ ⟨y, rfl⟩; exact y.property.1)
+    (hU.range_inv_subset (by rintro _ ⟨y, rfl⟩; exact y.property.2))
   rw [← key] at hrange
   let w' : W.toScheme := ⟨w, hw.2, hw.1⟩
   refine hrange ⟨w', ?_⟩
   rw [Over.comp_left, Over.comp_left, Scheme.Hom.comp_apply, Scheme.Hom.comp_apply, hσ]
 
-/-- An open subgroup scheme with preconnected underlying space has image the connected component
-of the identity. -/
-theorem range_eq_connectedComponent_of_isOpenImmersion [PreconnectedSpace H.X.left] (f : H ⟶ G)
-    [IsOpenImmersion f.hom.hom.left] :
+/-- The image of a homomorphism from a preconnected group scheme is the connected component of the
+identity if it is open. This applies to the inclusion of a preconnected open subgroup scheme. -/
+theorem range_eq_connectedComponent_of_isOpen_range [PreconnectedSpace H.X.left] (f : H ⟶ G)
+    (hf : IsOpen (Set.range f.hom.hom.left)) :
     Set.range f.hom.hom.left = connectedComponent (Over.pointValue η[G.X]) := by
   have he : Over.pointValue η[G.X] ∈ Set.range f.hom.hom.left :=
     ⟨Over.pointValue η[H.X], by rw [← Over.pointValue_comp, IsMonHom.one_hom]⟩
   exact ((isPreconnected_range f.hom.hom.left.continuous).subset_connectedComponent he).antisymm
-    (IsClopen.connectedComponent_subset
-      ⟨isClosed_range_of_isOpenImmersion f, f.hom.hom.left.isOpenEmbedding.isOpen_range⟩ he)
+    (IsClopen.connectedComponent_subset ⟨isClosed_range_of_isOpen_range f hf, hf⟩ he)
 
 end OpenSubgroup
 
@@ -370,7 +356,8 @@ instance isIso_identityComponentLift {H : Grp (Over (Spec (.of k)))} [Preconnect
   have : Surjective (G.identityComponentLift f).hom.hom.left := by
     refine ⟨fun y ↦ ?_⟩
     obtain ⟨z, hz⟩ : G.identityComponentι.hom.hom.left y ∈ Set.range f.hom.hom.left := by
-      rw [range_eq_connectedComponent_of_isOpenImmersion, ← range_identityComponentι]
+      rw [range_eq_connectedComponent_of_isOpen_range f f.hom.hom.left.isOpenEmbedding.isOpen_range,
+        ← range_identityComponentι]
       exact Set.mem_range_self y
     refine ⟨z, G.identityComponentι.hom.hom.left.isOpenEmbedding.injective ?_⟩
     rw [← hz, ← Scheme.Hom.comp_apply, hc]
