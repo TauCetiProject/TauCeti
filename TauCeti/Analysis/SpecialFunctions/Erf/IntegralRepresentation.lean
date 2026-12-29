@@ -251,8 +251,7 @@ theorem Complex.erfc_eq_mul_integral {z : ℂ} (hz : |z.im| ≤ z.re) :
       2 / π * cexp (-z ^ 2) * ∫ t in Ioi (0 : ℝ), cexp (-z ^ 2 * t ^ 2) / (t ^ 2 + 1) := by
   have hre : 0 ≤ z.re := (abs_nonneg _).trans hz
   have hre2 : 0 ≤ (z ^ 2).re := by
-    rw [sq, mul_re]
-    nlinarith [abs_le.1 hz]
+    simpa only [sq, mul_re, sub_nonneg] using sq_le_sq.2 (hz.trans (le_abs_self _))
   -- the points `z + ε`, `ε > 0`, lie in the open sector
   have hpos (ε : ℝ) (hε : 0 < ε) : 0 < (z + ε).re ∧ 0 < ((z + ε) ^ 2).re := by
     refine ⟨by rw [add_re, ofReal_re]; linarith, ?_⟩
@@ -290,8 +289,7 @@ theorem Complex.erfc_eq_mul_integral {z : ℂ} (hz : |z.im| ≤ z.re) :
 /-- `|erfc z| ≤ 1` in the closed sector `|ph z| ≤ π/4`. -/
 theorem Complex.norm_erfc_le_one {z : ℂ} (hz : |z.im| ≤ z.re) : ‖Complex.erfc z‖ ≤ 1 := by
   have hre : 0 ≤ (z ^ 2).re := by
-    rw [sq, mul_re]
-    nlinarith [abs_le.1 hz]
+    simpa only [sq, mul_re, sub_nonneg] using sq_le_sq.2 (hz.trans (le_abs_self _))
   have hint : ‖∫ t in Ioi (0 : ℝ), cexp (-z ^ 2 * t ^ 2) / (t ^ 2 + 1)‖ ≤ π / 2 :=
     (norm_integral_le_of_norm_le integrable_inv_one_add_sq.integrableOn
       (.of_forall (norm_cexp_neg_mul_sq_div_sq_add_one_le hre))).trans_eq

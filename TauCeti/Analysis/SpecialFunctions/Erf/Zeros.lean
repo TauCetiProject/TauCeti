@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Analysis.Analytic.ZeroSet.Enumeration
 import TauCeti.Analysis.Complex.GrowthOrder.Zero.Factorization
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Erf.IntegralRepresentation
 import TauCeti.Analysis.SpecialFunctions.Erf.Voigt
 
@@ -274,22 +275,8 @@ theorem abs_arg_mem_Ioo_of_erfc_eq_zero {z : ℂ} (hz : erfc z = 0) :
     |arg z| ∈ Set.Ioo (π / 2) (3 * π / 4) := by
   have hre : z.re < 0 := not_le.1 fun h ↦ erfc_ne_zero_of_re_nonneg h hz
   have him : -z.re < |z.im| := not_le.1 fun h ↦ erfc_ne_zero_of_abs_im_le_neg_re h hz
-  refine ⟨not_le.1 fun h ↦ hre.not_ge (abs_arg_le_pi_div_two_iff.1 h), not_le.1 fun h ↦ ?_⟩
-  -- `|ph z| ≥ 3π/4` would give `Re z = ‖z‖ cos (ph z) ≤ −‖z‖/√2`, that is `|Im z| ≤ −Re z`
-  have hcos : Real.cos |arg z| ≤ -(√2 / 2) := by
-    rw [← Real.cos_pi_div_four, ← Real.cos_pi_sub]
-    exact Real.cos_le_cos_of_nonneg_of_le_pi (by linarith [Real.pi_pos]) (abs_arg_le_pi z)
-      (by linarith)
-  rw [Real.cos_abs] at hcos
-  have hcos2 : 1 / 2 ≤ Real.cos (arg z) ^ 2 := by
-    have h2 := pow_le_pow_left₀ (by positivity) (le_neg_of_le_neg hcos) 2
-    rw [neg_sq, div_pow, Real.sq_sqrt zero_le_two] at h2
-    linarith
-  have hsq : ‖z‖ ^ 2 ≤ 2 * z.re ^ 2 := by
-    rw [← norm_mul_cos_arg z, mul_pow]
-    nlinarith [sq_nonneg ‖z‖]
-  rw [Complex.sq_norm, normSq_apply] at hsq
-  exact him.not_ge (abs_le_of_sq_le_sq (by nlinarith) (by linarith))
+  exact ⟨not_le.1 fun h ↦ hre.not_ge (abs_arg_le_pi_div_two_iff.1 h),
+    (abs_arg_lt_three_mul_pi_div_four_iff fun h ↦ hre.ne (by rw [h, zero_re])).2 him⟩
 
 /-- The zeros of `erfc` are its zeros in the open sector `π/2 < ph z < 3π/4` and their complex
 conjugates. -/
@@ -336,7 +323,7 @@ theorem exists_erfc_zero_enumeration :
     simp only [Set.mem_ofPred_eq]
   refine ⟨z, hinj, hmono, hr, herfc, fun ζ ↦ ?_⟩
   have hI (v : ℂ) : -I * ζ = v ↔ ζ = I * v := by
-    constructor <;> rintro rfl <;> simp [← mul_assoc]
+    rw [← Complex.inv_I, inv_mul_eq_iff_eq_mul₀ Complex.I_ne_zero]
   simp only [faddeeva_eq_zero_iff, herfc, hI]
 
 end Complex

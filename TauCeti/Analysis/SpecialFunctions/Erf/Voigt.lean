@@ -529,7 +529,7 @@ theorem voigtH_pos {a : ℝ} (ha : 0 < a) (u : ℝ) : 0 < voigtH a u := by
 has no zeros there. -/
 theorem _root_.TauCeti.faddeeva_re_pos {z : ℂ} (hz : 0 ≤ z.im) : 0 < (faddeeva z).re := by
   rcases hz.eq_or_lt with h | h
-  · rw [show z = (z.re : ℂ) from Complex.ext rfl h.symm, faddeeva_ofReal_re]
+  · rw [show z = (z.re : ℂ) by apply Complex.ext <;> simp [← h], faddeeva_ofReal_re]
     exact Real.exp_pos _
   · simpa only [voigtH_eq_faddeeva_re h, mul_comm I, re_add_im] using voigtH_pos h z.re
 

@@ -18,8 +18,8 @@ on an infinite index type `ι`. Then `ι` can be enumerated by `ℕ` so that the
 listed in nondecreasing order, each value repeated as often as it is taken
 (`exists_equiv_monotone_comp_of_finite_setOf_le`), and along any such enumeration the values tend
 to infinity (`tendsto_comp_atTop_of_finite_setOf_le`). The same holds for an infinite subset of `ι`
-(`exists_injective_monotone_comp_range_eq_of_finite_sep_le`). The finiteness hypothesis is the
-field of `Northcott f`, taken as an explicit hypothesis.
+(`Set.Infinite.exists_injective_monotone_comp_range_eq_of_finite_sep_le`). The finiteness
+hypothesis is the field of `Northcott f`, taken as an explicit hypothesis.
 
 This is how the eigenvalues of an operator with discrete spectrum, such as the Dirichlet
 eigenvalues of an elliptic operator on a bounded domain, are written as a sequence
@@ -75,8 +75,9 @@ theorem exists_equiv_monotone_comp_of_finite_setOf_le {ι α : Type*} [Infinite 
 /-- **Nondecreasing enumeration of a set.** If only finitely many points `i` of an infinite set `s`
 satisfy `f i ≤ a`, for each `a`, then a sequence lists every point of `s` exactly once, with `f`
 nondecreasing along it. -/
-theorem exists_injective_monotone_comp_range_eq_of_finite_sep_le {ι α : Type*} [LinearOrder α]
-    {s : Set ι} (hs : s.Infinite) (f : ι → α) (hf : ∀ a, {i ∈ s | f i ≤ a}.Finite) :
+theorem _root_.Set.Infinite.exists_injective_monotone_comp_range_eq_of_finite_sep_le
+    {ι α : Type*} [LinearOrder α] {s : Set ι} (hs : s.Infinite) (f : ι → α)
+    (hf : ∀ a, {i ∈ s | f i ≤ a}.Finite) :
     ∃ e : ℕ → ι, Function.Injective e ∧ Monotone (f ∘ e) ∧ range e = s := by
   have := hs.to_subtype
   obtain ⟨e, he⟩ := exists_equiv_monotone_comp_of_finite_setOf_le (fun i : s ↦ f i) fun a ↦

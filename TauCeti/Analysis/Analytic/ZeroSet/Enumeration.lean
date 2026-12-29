@@ -39,7 +39,7 @@ theorem AnalyticOnNhd.exists_injective_monotone_norm_range_eq {g : 𝕜 → E} {
     (hg : AnalyticOnNhd 𝕜 g univ) (hgx : g x ≠ 0) {S : Set 𝕜} (hS : ∀ z ∈ S, g z = 0)
     (hinf : S.Infinite) :
     ∃ z : ℕ → 𝕜, Injective z ∧ Monotone (fun n ↦ ‖z n‖) ∧ range z = S :=
-  TauCeti.exists_injective_monotone_comp_range_eq_of_finite_sep_le hinf norm fun R ↦
+  hinf.exists_injective_monotone_comp_range_eq_of_finite_sep_le norm fun R ↦
     (hg.finite_setOf_mem_and_eq_zero_of_isCompact isPreconnected_univ (mem_univ x) hgx
       (isCompact_closedBall 0 R) (subset_univ _)).subset fun z hz ↦
         ⟨mem_closedBall_zero_iff.2 hz.2, hS z hz.1⟩
