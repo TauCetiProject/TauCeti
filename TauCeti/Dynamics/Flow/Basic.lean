@@ -70,6 +70,7 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
   time.
 * `Flow.coe_toHomeomorph`, `Flow.coe_toHomeomorph_symm`: the homeomorphism `ϕ.toHomeomorph t` is
   the time-`t` map, with inverse the time-`(-t)` map.
+* `Flow.toHomeomorph_zpow`: the `k`-th power of `ϕ.toHomeomorph t` is `ϕ.toHomeomorph (k • t)`.
 * `Flow.timeChange`: the time change `t ↦ ϕ (c * t)` of a flow by a factor `c`.
 * `Flow.timeChange_one`, `Flow.timeChange_timeChange`: the time change by `1` is the flow, and time
   changes compose by multiplying the factors.
@@ -398,6 +399,19 @@ theorem coe_toHomeomorph [AddGroup τ] (ϕ : Flow τ α) (t : τ) : ⇑(ϕ.toHom
 theorem coe_toHomeomorph_symm [AddGroup τ] (ϕ : Flow τ α) (t : τ) :
     ⇑(ϕ.toHomeomorph t).symm = ϕ (-t) :=
   (rfl)
+
+/-- The integer powers of the homeomorphism `ϕ.toHomeomorph t` are the homeomorphisms at the integer
+multiples of `t`. -/
+@[simp]
+theorem toHomeomorph_zpow [AddGroup τ] (ϕ : Flow τ α) (t : τ) (k : ℤ) :
+    ϕ.toHomeomorph t ^ k = ϕ.toHomeomorph (k • t) := by
+  induction k with
+  | zero => ext; simp
+  | succ k ih => ext; simp [zpow_add_one, ih, add_zsmul, map_add]
+  | pred k ih =>
+    rw [zpow_sub_one, ih, sub_zsmul, one_zsmul]
+    ext
+    simp [map_add]
 
 /-- The **time change** of a flow by a factor `c`: the flow `t ↦ ϕ (c * t)`. -/
 def timeChange [NonUnitalNonAssocSemiring τ] [ContinuousMul τ] (ϕ : Flow τ α) (c : τ) :
