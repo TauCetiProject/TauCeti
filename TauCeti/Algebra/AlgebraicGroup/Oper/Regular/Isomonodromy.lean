@@ -15,8 +15,8 @@ public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Discrete
 Let `G = Spec H` be an affine group scheme with a homomorphism `T → G` from the split torus of a
 root datum with a base, as in `TauCeti.Algebra.AlgebraicGroup.Oper.Basic`, and let `S` be a
 commutative algebra over the base ring. This file compares opers on the formal disc `Spec S⟦t⟧` with
-opers on the punctured disc `Spec S⸨t⸩`. An oper on the punctured disc is **regular** when it is the
-restriction of an oper on the disc.
+opers on the punctured disc `Spec S⸨t⸩`. An oper on the punctured disc is **regular** when it is
+isomorphic, as an oper, to the restriction of an oper on the disc.
 
 When `S` has no additive torsion, every isomorphism over the punctured disc between the connections
 of two opers on the disc extends to the disc. So restriction is a fully faithful functor between the
@@ -269,7 +269,7 @@ noncomputable def regularOperIsomonodromyEquivalence :
   let F : Discrete (κ → S⟦X⟧) ⥤ (d⁄dX.restrictScalars k : Derivation k S⟦X⟧ S⟦X⟧).OperGroupoid e :=
     t.operOfCoordsFunctor _ p
   have : F.IsEquivalence := t.isEquivalence_operOfCoordsFunctor hspan _ p
-  CategoricalPullback.discreteEquivalence F F _ _ fun _ _ ↦ puncturedIsoEquiv _ _
+  CategoricalPullback.discreteProdEquivalence F F _ _ fun _ _ ↦ puncturedIsoEquiv _ _
 
 /-- The equivalence sends `(q, q', g)` to the opers with coordinates `q` and `q'` and to the
 isomorphism over the punctured disc with value `g` at `t = 0`. The `ℚ`-algebra structure on `S`,
@@ -277,7 +277,7 @@ which is unique, is needed to state the latter. -/
 @[simp]
 theorem regularOperIsomonodromyEquivalence_functor [Algebra ℚ S] :
     (t.regularOperIsomonodromyEquivalence hspan p S).functor =
-      CategoricalPullback.ofDiscrete
+      CategoricalPullback.ofDiscreteProd
         (t.operOfCoordsFunctor (d⁄dX.restrictScalars k : Derivation k S⟦X⟧ S⟦X⟧) p)
         (t.operOfCoordsFunctor (d⁄dX.restrictScalars k : Derivation k S⟦X⟧ S⟦X⟧) p)
         (regularOperConnection e S) (regularOperConnection e S)
@@ -286,7 +286,7 @@ theorem regularOperIsomonodromyEquivalence_functor [Algebra ℚ S] :
     (d⁄dX.restrictScalars k : Derivation k S⟦X⟧ S⟦X⟧) p
   obtain rfl :=
     Subsingleton.elim ((algebraMap k S).comp (algebraMap ℚ k)).toAlgebra ‹Algebra ℚ S›
-  exact CategoricalPullback.discreteEquivalence_functor ..
+  exact CategoricalPullback.discreteProdEquivalence_functor ..
 
 /-- The first oper attached to `(q, q', g)` is the one with coordinates `q`. -/
 @[simp]
@@ -295,7 +295,7 @@ theorem regularOperIsomonodromyEquivalence_functor_obj_fst
     ((t.regularOperIsomonodromyEquivalence hspan p S).functor.obj x).fst =
       (t.operOfCoordsFunctor (d⁄dX.restrictScalars k) p).obj ⟨x.as.1⟩ := by
   let : Algebra ℚ S := ((algebraMap k S).comp (algebraMap ℚ k)).toAlgebra
-  rw [regularOperIsomonodromyEquivalence_functor, CategoricalPullback.ofDiscrete_obj_fst]
+  rw [regularOperIsomonodromyEquivalence_functor, CategoricalPullback.ofDiscreteProd_obj_fst]
 
 /-- The second oper attached to `(q, q', g)` is the one with coordinates `q'`. -/
 @[simp]
@@ -304,7 +304,7 @@ theorem regularOperIsomonodromyEquivalence_functor_obj_snd
     ((t.regularOperIsomonodromyEquivalence hspan p S).functor.obj x).snd =
       (t.operOfCoordsFunctor (d⁄dX.restrictScalars k) p).obj ⟨x.as.2.1⟩ := by
   let : Algebra ℚ S := ((algebraMap k S).comp (algebraMap ℚ k)).toAlgebra
-  rw [regularOperIsomonodromyEquivalence_functor, CategoricalPullback.ofDiscrete_obj_snd]
+  rw [regularOperIsomonodromyEquivalence_functor, CategoricalPullback.ofDiscreteProd_obj_snd]
 
 /-- The isomorphism over the punctured disc attached to `(q, q', g)` is the one whose extension to
 the disc has the value `g` at `t = 0`. -/
@@ -321,7 +321,7 @@ theorem puncturedHomEquiv_regularOperIsomonodromyEquivalence_functor_obj_iso_hom
         ((t.regularOperIsomonodromyEquivalence hspan p S).functor.obj x).iso.hom =
       x.as.2.2 := by
   rw [regularOperIsomonodromyEquivalence_functor, ← puncturedIsoEquiv_apply]
-  exact (Equiv.eq_symm_apply _).mp (CategoricalPullback.ofDiscrete_obj_iso ..)
+  exact (Equiv.eq_symm_apply _).mp (CategoricalPullback.ofDiscreteProd_obj_iso ..)
 
 /-- **The triple attached to a pair of opers with an isomorphism over the punctured disc.** Let `i`
 and `j` be isomorphisms of opers from those with coordinates `q` and `q'` to the two opers of `x`.
@@ -338,7 +338,7 @@ theorem regularOperIsomonodromyEquivalence_inverse_obj [Algebra ℚ S]
     (d⁄dX.restrictScalars k : Derivation k S⟦X⟧ S⟦X⟧) p
   obtain rfl :=
     Subsingleton.elim ((algebraMap k S).comp (algebraMap ℚ k)).toAlgebra ‹Algebra ℚ S›
-  exact CategoricalPullback.discreteEquivalence_inverse_obj _ i j
+  exact CategoricalPullback.discreteProdEquivalence_inverse_obj _ i j
 
 /-- The first tuple attached to a pair of opers with an isomorphism over the punctured disc consists
 of the Drinfeld–Sokolov coordinates of the first oper. -/

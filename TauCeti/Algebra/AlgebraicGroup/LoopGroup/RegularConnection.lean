@@ -517,8 +517,9 @@ theorem regularToPuncturedGaugeGroupoid_comp_map {S : Type*} [CommRing S] [Algeb
 
 /-- **Isomorphisms over the punctured disc between regular connections are the elements of `G(R)`**,
 for a `ℚ`-algebra `R`: extend the isomorphism to the disc and take its value at `t = 0`. The
-identity corresponds to `1` (`TauCeti.HopfAlgebra.puncturedHomEquiv_id`) and composition to
-multiplication in `G(R)` (`TauCeti.HopfAlgebra.puncturedHomEquiv_comp`). -/
+identity corresponds to `1` (`TauCeti.HopfAlgebra.puncturedHomEquiv_id`), composition to
+multiplication in `G(R)` (`TauCeti.HopfAlgebra.puncturedHomEquiv_comp`) and the inverse isomorphism
+to the inverse in `G(R)` (`TauCeti.HopfAlgebra.puncturedHomEquiv_iso_inv`). -/
 noncomputable def puncturedHomEquiv [Algebra ℚ R]
     (a b : (d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).GaugeGroupoid H) :
     ((regularToPuncturedGaugeGroupoid k H R).obj a ⟶
@@ -574,6 +575,16 @@ theorem puncturedHomEquiv_comp [Algebra ℚ R]
   rw [← Functor.map_comp, puncturedHomEquiv_map, puncturedHomEquiv_map, puncturedHomEquiv_map,
     Derivation.GaugeGroupoid.gauge_comp, map_mul]
 
+/-- The inverse of an isomorphism over the punctured disc corresponds to the inverse in `G(R)`. -/
+@[simp]
+theorem puncturedHomEquiv_iso_inv [Algebra ℚ R]
+    {a b : (d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).GaugeGroupoid H}
+    (i : (regularToPuncturedGaugeGroupoid k H R).obj a ≅
+      (regularToPuncturedGaugeGroupoid k H R).obj b) :
+    puncturedHomEquiv b a i.inv = (puncturedHomEquiv a b i.hom)⁻¹ :=
+  eq_inv_of_mul_eq_one_left <| by
+    rw [← puncturedHomEquiv_comp, i.hom_inv_id, puncturedHomEquiv_id]
+
 /-- `TauCeti.HopfAlgebra.puncturedHomEquiv` as a bijection from the isomorphisms, in the sense of
 category theory, between the restrictions of two connections on the disc to `G(R)`. -/
 noncomputable def puncturedIsoEquiv [Algebra ℚ R]
@@ -597,6 +608,14 @@ theorem puncturedIsoEquiv_symm_apply_hom [Algebra ℚ R]
     (g : WithConv (H →ₐ[k] R)) :
     ((puncturedIsoEquiv a b).symm g).hom = (puncturedHomEquiv a b).symm g :=
   (rfl)
+
+@[simp]
+theorem puncturedIsoEquiv_symm_apply_inv [Algebra ℚ R]
+    (a b : (d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).GaugeGroupoid H)
+    (g : WithConv (H →ₐ[k] R)) :
+    ((puncturedIsoEquiv a b).symm g).inv = (puncturedHomEquiv b a).symm g⁻¹ := by
+  rw [Equiv.eq_symm_apply, puncturedHomEquiv_iso_inv, puncturedIsoEquiv_symm_apply_hom,
+    Equiv.apply_symm_apply]
 
 section Pullback
 
@@ -650,6 +669,17 @@ theorem puncturedPullbackEquivalence_functor_obj_iso_hom [Algebra ℚ R]
   exact (congrArg Iso.hom <| (CategoricalPullback.mapBase_obj_iso F F' _ _).trans <|
     congrArg (regularGaugeGroupoidFiber k H R).mapIso
       (CategoricalPullback.liftBase_obj_iso F F' _ x)).trans h.symm
+
+/-- The equivalence sends the inverse of an isomorphism over the punctured disc to the inverse in
+`G(R)`. -/
+@[simp]
+theorem puncturedPullbackEquivalence_functor_obj_iso_inv [Algebra ℚ R]
+    (x : (F ⋙ regularToPuncturedGaugeGroupoid k H R) ⊡
+      (F' ⋙ regularToPuncturedGaugeGroupoid k H R)) :
+    ((puncturedPullbackEquivalence F F').functor.obj x).iso.inv =
+      (puncturedHomEquiv (F.obj x.fst) (F'.obj x.snd) x.iso.hom)⁻¹ := by
+  rw [← puncturedPullbackEquivalence_functor_obj_iso_hom]
+  exact (IsIso.Iso.inv_hom _).symm.trans (SingleObj.inv_as_inv _ _)
 
 /-- The equivalence keeps the first component of a morphism. -/
 @[simp]
