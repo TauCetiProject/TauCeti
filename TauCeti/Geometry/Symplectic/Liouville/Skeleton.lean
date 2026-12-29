@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.Flow.NormedSpace
 import TauCeti.Geometry.Manifold.Flow.Related
 import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Symplectic.Liouville.LinearAtInfinity
+import TauCeti.Topology.Order.Compact
 
 /-!
 # The skeleton of a Liouville manifold
@@ -97,7 +98,7 @@ the other.
 public section
 
 open Bundle Filter Set Topology
-open scoped Manifold NNReal
+open scoped Manifold
 
 namespace TauCeti
 
@@ -157,13 +158,8 @@ theorem notMem_liouvilleSkeleton_of_tendsto_atTop {g : M → ℝ} (hg : Continuo
 The trajectory together with its limit is compact. -/
 theorem _root_.ContinuousOn.mem_liouvilleSkeleton_of_tendsto
     (hc : ContinuousOn (fun t ↦ flowOf Z t x) (Ici 0)) {p : M}
-    (hx : Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 p)) : x ∈ liouvilleSkeleton Z := by
-  have hcont : Continuous fun t : ℝ≥0 ↦ flowOf Z t x :=
-    hc.comp_continuous NNReal.continuous_coe fun t ↦ t.coe_nonneg
-  refine ⟨insert p (range fun t : ℝ≥0 ↦ flowOf Z t x),
-    Tendsto.isCompact_insert_range_of_cocompact ?_ hcont, fun t ht ↦ .inr ⟨⟨t, ht⟩, rfl⟩⟩
-  rw [cocompact_eq_atTop]
-  exact hx.comp (NNReal.tendsto_coe_atTop.2 tendsto_id)
+    (hx : Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 p)) : x ∈ liouvilleSkeleton Z :=
+  ⟨_, hc.isCompact_insert_image_Ici hx, fun t ht ↦ .inr ⟨t, ht, rfl⟩⟩
 
 section Flow
 

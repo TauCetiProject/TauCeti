@@ -58,8 +58,6 @@ pseudometrizable codomain, with no separability assumption (`MeasureTheory.MemLp
   quasi-measure-preserving map preserves `L^∞`.
 * `MeasureTheory.memLp_top_comp_fst`: for any measure on a product, a bounded function of the
   first coordinate is in `L^∞`.
-* `MeasureTheory.memLp_comp_eval_eval`: for a finite measure on the paths in a finite space with
-  measurable singletons, a function of two coordinates of the path is in every `Lᵖ`.
 * `MeasureTheory.MemLp.id_map`: if `f ∈ Lᵖ(μ)` takes values in a Borel pseudometrizable space,
   then `id ∈ Lᵖ(μ.map f)`.
 * `ContinuousLinearMap.eLpNorm_comp_le`: postcomposition with a continuous semilinear map scales
@@ -158,15 +156,6 @@ theorem MemLp.id_map [TopologicalSpace.PseudoMetrizableSpace ε] [MeasurableSpac
     {f : α → ε} {p : ℝ≥0∞} (hf : MemLp f p μ) :
     MemLp id p (μ.map f) :=
   (memLp_map_measure_iff hf.aestronglyMeasurable.aestronglyMeasurable_id_map hf.aemeasurable).mpr hf
-
-/-- **Functions of two coordinates of a finite-valued process.** Let `S` be a finite space with
-measurable singletons. Under any finite measure on the paths `ι → S`, every function of two
-coordinates of the path is in every `Lᵖ`. -/
-theorem memLp_comp_eval_eval {ι S E : Type*} [Finite S] [MeasurableSpace S]
-    [MeasurableSingletonClass S] {μ : Measure (ι → S)} [IsFiniteMeasure μ] [NormedAddCommGroup E]
-    {p : ℝ≥0∞} (F : S × S → E) (i j : ι) : MemLp (fun ω : ι → S ↦ F (ω i, ω j)) p μ :=
-  MemLp.comp_of_map (f := fun ω : ι → S ↦ (ω i, ω j)) (g := F) .of_discrete
-    ((measurable_pi_apply i).prodMk (measurable_pi_apply j)).aemeasurable
 
 /-- **`eLpNorm` bound for postcomposition.** A continuous semilinear map of the codomain scales
 `eLpNorm` by at most its operator norm. No measurability assumption is needed: a function that

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Exponential
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Algebra.Exponential
 
 /-!
@@ -13,7 +15,8 @@ import TauCeti.Analysis.Normed.Algebra.Exponential
 
 In any complete normed algebra, dropping the constant term `1` of the exponential series gives the
 series of `exp x - 1`, re-indexed from `0` (`NormedSpace.hasSum_exp_sub_one`). This file records
-its complex form, with `Complex.exp` and multiplication: `exp z - 1 = ∑ₙ z ^ (n + 1) / (n + 1)!`.
+its complex form, with `Complex.exp` and multiplication: `exp z - 1 = ∑ₙ z ^ (n + 1) / (n + 1)!`,
+and the form in which `exp z` acts on a vector: `exp z • v - v = ∑ₙ (n + 1)!⁻¹ • z ^ (n + 1) • v`.
 
 Dropping the linear term too gives the remainder `exp z - 1 - z = ∑ₙ bₙ z ^ (n + 1)`, with
 `b₀ = 0` and `bₙ = 1 / (n + 1)!` for `n ≥ 1` (`Complex.expRemainderCoeff`). Its majorant series
@@ -22,6 +25,8 @@ Dropping the linear term too gives the remainder `exp z - 1 - z = ∑ₙ bₙ z 
 ## Main results
 
 * `Complex.hasSum_exp_sub_one`: `exp z - 1 = ∑ₙ z ^ (n + 1) / (n + 1)!` for every complex `z`.
+* `Complex.hasSum_exp_smul_sub_self`: `e^z v - v = ∑ₙ (n + 1)!⁻¹ • z ^ (n + 1) • v` in a real normed
+  space with a compatible complex module structure.
 * `Complex.hasSum_expRemainderCoeff`: `exp z - 1 - z = ∑ₙ bₙ z ^ (n + 1)`.
 * `Complex.summable_and_tsum_norm_expRemainderCoeff_le`: the majorant `∑ₙ ‖bₙ‖ xⁿ` is at most
   `x exp x` for `x ≥ 0`.
@@ -37,6 +42,17 @@ namespace Complex
 theorem hasSum_exp_sub_one (z : ℂ) :
     HasSum (fun n : ℕ ↦ (((n + 1)! : ℂ))⁻¹ * z ^ (n + 1)) (exp z - 1) := by
   simpa only [smul_eq_mul, ← exp_eq_exp_ℂ] using NormedSpace.hasSum_exp_sub_one ℂ z
+
+/-- **The complex exponential acting on a vector**, without the constant term of the series:
+`e^z v - v = ∑ₙ (n + 1)!⁻¹ • z ^ (n + 1) • v`. The norm of `V` is only assumed to be compatible with
+real scalars. -/
+theorem hasSum_exp_smul_sub_self {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [Module ℂ V] [IsScalarTower ℝ ℂ V] (z : ℂ) (v : V) :
+    HasSum (fun n : ℕ ↦ (((n + 1)! : ℝ))⁻¹ • z ^ (n + 1) • v) (exp z • v - v) := by
+  -- `w ↦ w • v` is real linear on a finite-dimensional space, so it is continuous.
+  have h := (NormedSpace.hasSum_exp_sub_one ℝ z).mapL
+    (LinearMap.toContinuousLinearMap ((LinearMap.toSpanSingleton ℂ V v).restrictScalars ℝ))
+  simpa [← exp_eq_exp_ℂ, sub_smul, ← smul_assoc] using h
 
 /-- The coefficients of `exp z - 1 - z = ∑ₙ bₙ z ^ (n + 1)`: the exponential series without its
 terms of degree `0` and `1`, so `b₀ = 0` and `bₙ = 1 / (n + 1)!` for `n ≥ 1`. -/

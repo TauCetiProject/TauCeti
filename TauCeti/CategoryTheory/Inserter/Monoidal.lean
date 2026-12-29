@@ -36,6 +36,9 @@ variable [MonoidalCategory C] [MonoidalCategory D] [L.Monoidal] [R.Monoidal]
 
 /-- Tensor products and coherence maps are computed on the underlying objects of `C`. -/
 instance : MonoidalCategoryStruct (IsoInserter L R) :=
+  -- `tensor` and `unit` are not given by `IsoInserter.mk`, which is not reducible: `simp` and `rw`
+  -- have to see their underlying objects by reducible unfolding, for instance in the tensor
+  -- products of difference connections.
   let tensor (E F : IsoInserter L R) : IsoInserter L R :=
     ⟨{ obj := E.obj.obj ⊗ F.obj.obj
        hom := (diagonal E ⊗ diagonal F).iso.hom },
@@ -54,11 +57,10 @@ instance : MonoidalCategoryStruct (IsoInserter L R) :=
     whiskerLeft E _ _ g := tensorMap (𝟙 E) g
     whiskerRight f F := tensorMap f (𝟙 F)
     tensorUnit := unit
-    associator E F G := ObjectProperty.isoMk _ (Inserter.mkIso (α_ E.obj.obj F.obj.obj G.obj.obj)
-      (α_ (diagonal E) (diagonal F) (diagonal G)).hom.w)
-    leftUnitor E := ObjectProperty.isoMk _ (Inserter.mkIso (λ_ E.obj.obj) (λ_ (diagonal E)).hom.w)
-    rightUnitor E := ObjectProperty.isoMk _
-      (Inserter.mkIso (ρ_ E.obj.obj) (ρ_ (diagonal E)).hom.w) }
+    associator E F G := isoMk (α_ E.obj.obj F.obj.obj G.obj.obj)
+      (α_ (diagonal E) (diagonal F) (diagonal G)).hom.w
+    leftUnitor E := isoMk (λ_ E.obj.obj) (λ_ (diagonal E)).hom.w
+    rightUnitor E := isoMk (ρ_ E.obj.obj) (ρ_ (diagonal E)).hom.w }
 
 @[simp] theorem tensorObj_obj_obj (E F : IsoInserter L R) :
     (E ⊗ F).obj.obj = E.obj.obj ⊗ F.obj.obj := (rfl)

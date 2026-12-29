@@ -13,11 +13,12 @@ import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.Probability.Distributions.Binomial.Measurability
 
 /-!
-# Success frequencies of mixed binomial laws
+# Mixed binomial laws and their success frequencies
 
 Let `Z` be a random success probability and let `X n` count the successes in `n` trials which,
 given `Z`, are independent with success probability `Z`. The law of `X n` is the mixture of the
-binomial laws `Bin(n, Z)`, and the frequency `X n / n` converges in distribution to `Z`.
+binomial laws `Bin(n, Z)`: its mass at `k` is the mean of `C(n, k) Z ^ k (1 - Z) ^ (n - k)`, and the
+frequency `X n / n` converges in distribution to `Z`.
 
 The expectation of `f (k / n)` under `Bin(n, p)` is the value at `p` of the `n`th Bernstein
 polynomial of `f`, so for a fixed success probability the convergence is Bernstein's theorem.
@@ -26,6 +27,7 @@ common probability space, and nothing is assumed about their joint law.
 
 ## Main statements
 
+* `TauCeti.Probability.bind_binomial_real_singleton`: the point masses of a mixed binomial law.
 * `TauCeti.Probability.tendsto_integral_div_binomial`: for `f` continuous on `[0, 1]`, the
   expectation of `f (k / n)` under `Bin(n, p)` converges to `f p`.
 * `TauCeti.Probability.tendstoInDistribution_div_of_hasLaw_bind_binomial`: the success frequencies
@@ -43,6 +45,17 @@ open Filter MeasureTheory ProbabilityTheory Set
 open scoped Topology unitInterval
 
 namespace TauCeti.Probability
+
+/-- The mass at `k` of a mixture of binomial laws with `n` trials and success probabilities `q θ` is
+the integral of `C(n, k) (q θ) ^ k (1 - q θ) ^ (n - k)` over the mixing measure. -/
+theorem bind_binomial_real_singleton {Θ : Type*} [MeasurableSpace Θ] {π : Measure Θ} {q : Θ → I}
+    (hq : AEMeasurable q π) (n k : ℕ) :
+    (π.bind fun θ ↦ binomial n (q θ)).real {k} =
+      ∫ θ, (n.choose k : ℝ) * (q θ : ℝ) ^ k * (1 - q θ) ^ (n - k) ∂π := by
+  have hm : AEMeasurable (fun θ ↦ binomial n (q θ)) π :=
+    (by fun_prop : Measurable fun p : I ↦ binomial n p).comp_aemeasurable hq
+  rw [Measure.bind_apply_real hm .of_discrete (ae_of_all _ fun _ ↦ measure_ne_top _ _)]
+  simp only [binomial_real_singleton]
 
 /-- **Bernstein's theorem in probabilistic form.** If `f` is continuous on `[0, 1]`, the
 expectation of `f (k / n)` for a binomial count `k` with `n` trials and success probability `p`

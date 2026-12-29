@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.MarkovChain.AsymptoticVariance
 public import TauCeti.Probability.MarkovChain.Mixing
 public import TauCeti.Probability.Process.Markov.Chain
-import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.MarkovChain.MartingaleIncrement
@@ -83,7 +82,7 @@ theorem abs_integral_sum_sub_le_of_poisson
     obtain ⟨x⟩ := nonempty_of_isProbabilityMeasure π
     exact (abs_nonneg _).trans (hc x x)
   have hint (t : ℕ) : Integrable (fun ω ↦ g (ω t)) (markovChainLaw ν κ) :=
-    (memLp_comp_eval_eval (fun p ↦ g p.1) t t).integrable le_rfl
+    (memLp_top_comp_eval_eval (fun x _ ↦ g x) t t _).integrable le_top
   have hB := κ.abs_integral_comp_eval_markovChainLaw_sub_integral_le (π := π) (ν := ν)
     (measurable_of_finite g) hc B
   have hn := (κ.abs_integral_comp_eval_markovChainLaw_sub_integral_le (π := π) (ν := ν)
@@ -111,7 +110,8 @@ theorem integral_sum_sub_sq_le_of_poisson
     obtain ⟨x⟩ := nonempty_of_isProbabilityMeasure π
     exact (abs_nonneg _).trans (hc x x)
   have hM : MemLp M 2 μ := memLp_finsetSum _ fun j _ ↦
-    memLp_comp_eval_eval (fun p ↦ g p.2 - (κ.transitionMatrix *ᵥ g) p.1) _ _
+    (memLp_top_comp_eval_eval (fun x y ↦ g y - (κ.transitionMatrix *ᵥ g) x) _ _ μ).mono_exponent
+      le_top
   have hMA : ∫ ω, M ω ^ 2 ∂μ ≤ A := by
     have hA : A = ∑ j ∈ range n,
         (∫ x, Var[g; κ x] ∂π + (c / 2) ^ 2 * κ.tvToStationary π (B + j)) := by
@@ -131,7 +131,7 @@ theorem integral_sum_sub_sq_le_of_poisson
   -- The boundary term `R` is bounded by `c`, so Minkowski's inequality adds `c` to the `L²` norm.
   set R : (ℕ → S) → ℝ := fun ω ↦ g (ω B) - g (ω (B + n))
   have hR : MemLp R 2 μ :=
-    memLp_comp_eval_eval (fun p ↦ g p.1 - g p.2) _ _
+    (memLp_top_comp_eval_eval (fun x y ↦ g x - g y) _ _ μ).mono_exponent le_top
   have hRc : ∫ ω, R ω ^ 2 ∂μ ≤ c ^ 2 := by
     simpa only [Real.norm_eq_abs, sq_abs, probReal_univ, mul_one] using
       TauCeti.integral_norm_sq_le_of_ae_bound (μ := μ) (f := R) (.of_forall fun _ ↦ hc _ _)

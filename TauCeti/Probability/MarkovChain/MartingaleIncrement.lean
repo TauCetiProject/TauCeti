@@ -8,10 +8,10 @@ module
 public import TauCeti.Probability.Kernel.Matrix.Transition
 public import TauCeti.Probability.Process.Markov.Chain
 public import Mathlib.Probability.Moments.Variance
-import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.Probability.CentralLimitTheorem.Gordin.Basic
 import TauCeti.Probability.MarkovChain.MarkovProperty
 import TauCeti.Probability.Martingale.Difference.Series
+import TauCeti.Probability.Process.PathLaw.Filtration
 
 /-!
 # Moments of the martingale increments of a finite Markov chain
@@ -65,15 +65,15 @@ theorem integral_sum_sub_eq_of_poisson {f g : S → ℝ} {m : ℝ}
     (hg : ∀ x, g x - (κ.transitionMatrix *ᵥ g) x = f x - m) (B n : ℕ) :
     ∫ ω, ∑ j ∈ range n, (f (ω (B + j)) - m) ∂markovChainLaw ν κ =
       ∫ ω, (g (ω B) - g (ω (B + n))) ∂markovChainLaw ν κ := by
-  have hi (F : S × S → ℝ) (i j : ℕ) :
-      Integrable (fun ω : ℕ → S ↦ F (ω i, ω j)) (markovChainLaw ν κ) :=
-    (memLp_comp_eval_eval F i j).integrable le_rfl
-  have hM (j : ℕ) := hi (fun p ↦ g p.2 - (κ.transitionMatrix *ᵥ g) p.1) (B + j) (B + (j + 1))
+  have hi (F : S → S → ℝ) (i j : ℕ) :
+      Integrable (fun ω : ℕ → S ↦ F (ω i) (ω j)) (markovChainLaw ν κ) :=
+    (memLp_top_comp_eval_eval F i j _).integrable le_top
+  have hM (j : ℕ) := hi (fun x y ↦ g y - (κ.transitionMatrix *ᵥ g) x) (B + j) (B + (j + 1))
   simp only [fun ω : ℕ → S ↦ κ.sum_range_sub_eq_of_poisson hg (fun j ↦ ω (B + j)) n]
   have h0 := (integral_finsetSum (range n) fun j _ ↦ hM j).trans (sum_eq_zero fun j _ ↦
     κ.integral_sub_transitionMatrix_mulVec_markovChainLaw ν g (B + j))
   refine (integral_add (integrable_finsetSum _ fun j _ ↦ hM j)
-    (hi (fun p ↦ g p.1 - g p.2) B (B + n))).trans ?_
+    (hi (fun x y ↦ g x - g y) B (B + n))).trans ?_
   exact (congrArg (· + _) h0).trans (zero_add _)
 
 /-- **The second moment of the sum of the martingale increments of a chain.** The increments
@@ -85,15 +85,13 @@ theorem integral_sq_sum_sub_transitionMatrix_mulVec_markovChainLaw (g : S → �
       ∫ ω, ∑ j ∈ range n, Var[g; κ (ω j)] ∂markovChainLaw ν κ := by
   have hm (j : ℕ) : StronglyMeasurable[Filtration.piLE (j + 1)]
       fun ω : ℕ → S ↦ g (ω (j + 1)) - (κ.transitionMatrix *ᵥ g) (ω j) :=
-    (((measurable_of_finite g).comp (Filtration.adapted_piLE (j + 1))).sub
-      ((measurable_of_finite (κ.transitionMatrix *ᵥ g)).comp ((Filtration.adapted_piLE j).mono
-        (Filtration.piLE.mono j.le_succ) le_rfl))).stronglyMeasurable
+    stronglyMeasurable_piLE_comp_eval_eval_succ (fun x y ↦ g y - (κ.transitionMatrix *ᵥ g) x) j
   rw [TauCeti.MeasureTheory.integral_sq_sum_range_of_condExp_eq_zero hm
-    (fun j ↦ memLp_comp_eval_eval
-      (fun p ↦ g p.2 - (κ.transitionMatrix *ᵥ g) p.1) j (j + 1))
+    (fun j ↦ (memLp_top_comp_eval_eval (fun x y ↦ g y - (κ.transitionMatrix *ᵥ g) x) j (j + 1)
+      _).mono_exponent le_top)
     (Measure.condExp_sub_transitionMatrix_mulVec_markovChainLaw κ ν g) n,
     integral_finsetSum _ fun j _ ↦
-      (memLp_comp_eval_eval (fun p ↦ Var[g; κ p.1]) j j).integrable le_rfl]
+      (memLp_top_comp_eval_eval (fun x _ ↦ Var[g; κ x]) j j _).integrable le_top]
   refine sum_congr rfl fun j _ ↦ ?_
   rw [← integral_condExp (Filtration.piLE.le j), integral_congr_ae
     (Measure.condExp_sub_transitionMatrix_mulVec_sq_markovChainLaw κ ν g j)]
@@ -112,8 +110,8 @@ theorem integral_sq_sum_add_sub_transitionMatrix_mulVec_markovChainLaw (g : S �
     Finset.measurable_sum _ fun j _ ↦ (hg _ _).sub (hg _ _)
   have h := κ.integral_sq_sum_sub_transitionMatrix_mulVec_markovChainLaw
     ((κ ^ B : Kernel S S) ∘ₘ ν) g n
-  rw [integral_finsetSum _ fun j _ ↦ (memLp_comp_eval_eval
-      (fun p ↦ Var[g; κ p.1]) j j).integrable le_rfl,
+  rw [integral_finsetSum _ fun j _ ↦ (memLp_top_comp_eval_eval
+      (fun x _ ↦ Var[g; κ x]) j j _).integrable le_top,
     ← Measure.markovChainLaw_map_shift_iterate ν κ B,
     integral_map (measurable_shift_iterate B).aemeasurable
       (hM.pow_const 2).aestronglyMeasurable] at h

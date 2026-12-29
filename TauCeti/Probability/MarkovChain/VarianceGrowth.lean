@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.MarkovChain.AsymptoticVariance
 public import TauCeti.Probability.Process.Markov.Chain
-import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.Probability.MarkovChain.MartingaleIncrement
 import TauCeti.Probability.Moments.Covariance.Sum
 
@@ -72,8 +71,8 @@ private theorem variance_sum_eq_of_poisson (ν : Measure S) [IsProbabilityMeasur
     Var[fun ω : ℕ → S ↦ ∑ k ∈ range n, f (ω k); markovChainLaw ν κ] =
       Var[(fun ω : ℕ → S ↦ ∑ j ∈ range n, (g (ω (j + 1)) - (κ.transitionMatrix *ᵥ g) (ω j))) +
         fun ω ↦ g (ω 0) - g (ω n); markovChainLaw ν κ] := by
-  rw [← variance_sub_const (memLp_finsetSum (p := 2) _ fun k _ ↦
-    memLp_comp_eval_eval (fun p ↦ f p.1) k k).aestronglyMeasurable (n * m)]
+  rw [← variance_sub_const (memLp_finsetSum _ fun k _ ↦
+    memLp_top_comp_eval_eval (fun x _ ↦ f x) k k _).aestronglyMeasurable (n * m)]
   congr 1
   ext ω
   rw [Pi.add_apply, ← κ.sum_range_sub_eq_of_poisson hg]
@@ -93,7 +92,7 @@ theorem Invariant.exists_abs_integral_sum_sub_le (hπ : κ.Invariant π)
   obtain ⟨C, hC⟩ := Finite.exists_le fun p : S × S ↦ |u p.1 - u p.2|
   refine ⟨C, fun ν _ n ↦ ?_⟩
   have hi (j : ℕ) : Integrable (fun ω : ℕ → S ↦ h (ω j)) (markovChainLaw ν κ) :=
-    (memLp_comp_eval_eval (fun p ↦ h p.1) j j).integrable le_rfl
+    (memLp_top_comp_eval_eval (fun x _ ↦ h x) j j _).integrable le_top
   have hsum : ∫ ω, ∑ j ∈ range n, h (ω j) ∂markovChainLaw ν κ - n * ∫ x, h x ∂π =
       ∫ ω, (u (ω 0) - u (ω n)) ∂markovChainLaw ν κ := by
     have h1 := κ.integral_sum_sub_eq_of_poisson ν (fun x ↦ congrFun hu x) 0 n
@@ -116,8 +115,8 @@ private theorem Invariant.exists_abs_variance_sum_poisson_increment_sub_le (hπ 
         markovChainLaw ν κ] - n * ∫ x, Var[g; κ x] ∂π| ≤ C := by
   obtain ⟨C, hC⟩ := hπ.exists_abs_integral_sum_sub_le hA fun x ↦ Var[g; κ x]
   refine ⟨C, fun ν _ n ↦ ?_⟩
-  have hM (j : ℕ) := memLp_comp_eval_eval (μ := markovChainLaw ν κ) (p := 2)
-    (fun p ↦ g p.2 - (κ.transitionMatrix *ᵥ g) p.1) j (j + 1)
+  have hM (j : ℕ) := (memLp_top_comp_eval_eval (fun x y ↦ g y - (κ.transitionMatrix *ᵥ g) x)
+    j (j + 1) (markovChainLaw ν κ)).mono_exponent (p := 2) le_top
   have h0 : ∫ ω, ∑ j ∈ range n, (g (ω (j + 1)) - (κ.transitionMatrix *ᵥ g) (ω j))
       ∂markovChainLaw ν κ = 0 := by
     rw [integral_finsetSum _ fun j _ ↦ (hM j).integrable one_le_two]
@@ -151,9 +150,10 @@ theorem Invariant.exists_abs_variance_sum_sub_le (hπ : κ.Invariant π)
     ∑ j ∈ range n, (g (ω (j + 1)) - (κ.transitionMatrix *ᵥ g) (ω j))
   set R : (ℕ → S) → ℝ := fun ω ↦ g (ω 0) - g (ω n)
   have hM2 : MemLp M 2 μ := memLp_finsetSum _ fun j _ ↦
-    memLp_comp_eval_eval (fun p ↦ g p.2 - (κ.transitionMatrix *ᵥ g) p.1) j
-      (j + 1)
-  have hR2 : MemLp R 2 μ := memLp_comp_eval_eval (fun p ↦ g p.1 - g p.2) 0 n
+    (memLp_top_comp_eval_eval (fun x y ↦ g y - (κ.transitionMatrix *ᵥ g) x) j (j + 1)
+      μ).mono_exponent le_top
+  have hR2 : MemLp R 2 μ :=
+    (memLp_top_comp_eval_eval (fun x y ↦ g x - g y) 0 n μ).mono_exponent le_top
   have hS : Var[fun ω : ℕ → S ↦ ∑ k ∈ range n, f (ω k); μ] = Var[M + R; μ] :=
     variance_sum_eq_of_poisson ν (fun x ↦ congrFun hg x) n
   -- `Var(M)` is within `C` of `n σ²`.
