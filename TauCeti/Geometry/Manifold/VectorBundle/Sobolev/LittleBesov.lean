@@ -383,6 +383,12 @@ def littleBesovSpace : Submodule ℝ (A.besovSpace φ s p ∞) where
     rw [Submodule.coe_smul, Pi.smul_apply, ← smul_one_smul ℂ a]
     exact (BesovSpace.littleBesov ℂ φ s p).smul_mem _ (hu k)
 
+/-- The additive group of the little Besov space. This shortcut is needed to form quotients of the
+little Besov space: it is a submodule of a submodule, and instance synthesis for the quotient does
+not find the group structure at the default depth of pending instances. -/
+instance instAddCommGroupLittleBesovSpace : AddCommGroup (A.littleBesovSpace φ s p) :=
+  Submodule.addCommGroup _
+
 variable {s p}
 
 theorem mem_littleBesovSpace {u : A.besovSpace φ s p ∞} :
