@@ -144,13 +144,4 @@ theorem _root_.ValuativeRel.IsRankLeOne.exists_mem_spaRationalFamily_closure_sub
   obtain ⟨y, hyt, hwy⟩ := Set.mem_iUnion₂.mp (ht hwU)
   exact hwy (closure_mono (Set.iInter₂_subset y hyt) hw)
 
-/-- Over a Tate ring, every open subset that contains the closure of a point `x` of rank at most
-one contains a rational subset that contains the closure of `x`. -/
-theorem exists_mem_spaRationalFamily_subset_of_closure_singleton_subset {x : spa Aplus}
-    (hx : @ValuativeRel.IsRankLeOne A _ x.val.toValuativeRel) {U : Set (spa Aplus)}
-    (hU : IsOpen U) (hxU : closure {x} ⊆ U) :
-    ∃ N ∈ spaRationalFamily Aplus, closure {x} ⊆ N ∧ N ⊆ U := by
-  obtain ⟨N, hN, hxN, hNU⟩ := hx.exists_mem_spaRationalFamily_closure_subset hU hxU
-  exact ⟨N, hN, hxN, subset_closure.trans hNU⟩
-
 end TauCeti.ValuationSpectrum
