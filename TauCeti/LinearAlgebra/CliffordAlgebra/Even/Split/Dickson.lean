@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.CliffordAlgebra.Functoriality
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.HyperbolicPair
+import Mathlib.Algebra.Ring.Action.ConjAct
 
 /-!
 # The Dickson invariant of the split even form
@@ -51,6 +52,10 @@ Dickson invariant `ε`. So every idempotent is a Dickson invariant.
 * `TauCeti.splitEvenDickson_mul` and `TauCeti.splitEvenDickson_one`: it is a homomorphism to
   `ℤ/2ℤ`, written additively on idempotents.
 * `TauCeti.splitEvenDickson_eq_zero_of_eq_smul`: scalars have Dickson invariant `0`.
+* `TauCeti.splitEvenDickson_eq_zero_of_forall_ι_eq_conj`: conjugation by an even unit of the
+  Clifford algebra has Dickson invariant `0`, since it fixes the centre of `C₀(q)`.
+  `TauCeti.splitEvenDickson_eq_zero_of_isometryEquiv_of_forall_ι_eq_conj` is the same statement for
+  an even unit of `C(Q)`, transported along an isometry from `Q` to `q`.
 * `TauCeti.splitEvenDickson_of_splitEvenSpaceBaseChange`: compatibility with base change.
 * `TauCeti.splitEvenDickson_splitEvenSwap`: the swap `sⱼ` (`TauCeti.splitEvenSwap`) has Dickson
   invariant `1`.
@@ -61,7 +66,8 @@ Dickson invariant `ε`. So every idempotent is a Dickson invariant.
 
 * B. Conrad, *Reductive group schemes*, Appendix C: Proposition C.2.2 (p. 309), the definition
   (C.2.2) of `D_q` on p. 313, Proposition C.2.8 (p. 316), and Remark C.3.3 (p. 320), the swap has
-  Dickson invariant `1`.
+  Dickson invariant `1`; §C.4 for the vector action of the special Clifford group, which lands in
+  the special orthogonal group.
 -/
 
 public section
@@ -226,6 +232,47 @@ theorem splitEvenDickson_eq_zero_of_eq_smul {s : R} (g : QuadraticMap.orthogonal
     rw [QuadraticMap.IsometryEquiv.coe_toLinearEquiv,
       QuadraticMap.coe_orthogonalGroupEquivIsometryEquiv, hg]
   · exact Units.ext (by simp [pow_two, hs])
+
+/-- **An orthogonal automorphism of the split form which is conjugation by an even Clifford unit has
+Dickson invariant `0`.** -/
+theorem splitEvenDickson_eq_zero_of_forall_ι_eq_conj
+    {g : QuadraticMap.orthogonalGroup (splitEvenForm R n)}
+    {u : (CliffordAlgebra (splitEvenForm R n))ˣ}
+    (hu : (u : CliffordAlgebra (splitEvenForm R n)) ∈ even (splitEvenForm R n))
+    (h : ∀ v, ι (splitEvenForm R n) ((g : SplitEvenSpace R n ≃ₗ[R] SplitEvenSpace R n) v) =
+      u * ι (splitEvenForm R n) v * ↑u⁻¹) :
+    splitEvenDickson g = 0 := by
+  -- the automorphism of the Clifford algebra induced by `g` is conjugation by `u`
+  have hconj : equivOfIsometry (QuadraticMap.orthogonalGroupEquivIsometryEquiv _ g) =
+      MulSemiringAction.toAlgEquiv R _ (ConjAct.toConjAct u) := algEquiv_ext_ι fun v ↦ by
+    rw [equivOfIsometry_ι, QuadraticMap.coe_orthogonalGroupEquivIsometryEquiv, h,
+      MulSemiringAction.toAlgEquiv_apply, ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct]
+  refine splitEvenDickson_eq_of_evenEquivOfIsometry (b := 1) (Subtype.ext ?_)
+  have hz : (u : CliffordAlgebra (splitEvenForm R n)) * splitEvenCentralIdempotent R n =
+      splitEvenCentralIdempotent R n * u :=
+    congrArg Subtype.val
+      (Subalgebra.mem_center_iff.mp splitEvenCentralIdempotent_mem_center ⟨_, hu⟩)
+  rw [coe_evenEquivOfIsometry_apply, hconj, MulSemiringAction.toAlgEquiv_apply,
+    ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, hz, mul_assoc, Units.mul_inv, mul_one,
+    zero_smul, zero_add, one_smul]
+
+/-- **Conjugation by an even Clifford unit has Dickson invariant `0`, in split coordinates**: if `e`
+is an isometry from `Q` to the split form, and `g(e(v)) = e(f(v))` where `f` is conjugation by an
+even unit of `C(Q)`, then `g` has Dickson invariant `0`. -/
+theorem splitEvenDickson_eq_zero_of_isometryEquiv_of_forall_ι_eq_conj
+    {M : Type*} [AddCommGroup M] [Module R M] {Q : QuadraticForm R M}
+    (e : Q.IsometryEquiv (splitEvenForm R n))
+    {g : QuadraticMap.orthogonalGroup (splitEvenForm R n)} {f : M → M}
+    (hg : ∀ v, (g : SplitEvenSpace R n ≃ₗ[R] SplitEvenSpace R n) (e v) = e (f v))
+    {u : (CliffordAlgebra Q)ˣ} (hu : (u : CliffordAlgebra Q) ∈ even Q)
+    (h : ∀ v, ι Q (f v) = u * ι Q v * ↑u⁻¹) : splitEvenDickson g = 0 := by
+  refine splitEvenDickson_eq_zero_of_forall_ι_eq_conj
+    (u := Units.map (equivOfIsometry e : CliffordAlgebra Q →* _) u) ?_ fun v ↦ ?_
+  · rw [Units.coe_map, MonoidHom.coe_ofClass, equivOfIsometry_apply]
+    exact map_mem_even e.toIsometry hu
+  · obtain ⟨w, rfl⟩ : ∃ w, e w = v := ⟨e.symm v, e.apply_symm_apply v⟩
+    rw [hg, ← equivOfIsometry_ι, h, map_mul, map_mul, equivOfIsometry_ι, ← map_inv]
+    simp only [Units.coe_map, MonoidHom.coe_ofClass]
 
 variable (R n) in
 /-- **The kernel of the Dickson invariant**: the orthogonal automorphisms of the split form with
