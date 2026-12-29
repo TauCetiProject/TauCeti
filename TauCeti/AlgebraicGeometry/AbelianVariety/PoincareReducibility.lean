@@ -254,8 +254,8 @@ theorem exists_isClosedImmersion_isIsogeny_prod (i : B ⟶ A)
   · -- The points of `B` in `C(K) ⊆ Z` lie in the finite group `K(i^* c)`.
     have : IsFinite (Hom.toOverHom i).left := hi
     have : Finite (pairingKernel (LineBundleClass.pullback (Hom.toOverHom i).left c) (𝟙_ _)) :=
-      GroupScheme.finite_pairingKernel_of_isAmple B.toOver
-        (hc.pullback (Hom.toOverHom i).left) (𝟙 _)
+      GroupScheme.finite_pairingKernel_of_isRelativelyAmple B.toOver
+        ((hc.pullback (Hom.toOverHom i).left).isRelativelyAmple _) (𝟙 _)
     refine isFinite_toSchemeHom_fst_comp_mul_snd_comp i j ((Set.toFinite (pairingKernel
       (LineBundleClass.pullback (Hom.toOverHom i).left c) (𝟙_ _) : Set _)).subset ?_)
     rintro b ⟨q, hq⟩

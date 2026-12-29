@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus.ClosedSubscheme
 public import TauCeti.AlgebraicGeometry.Pullback.Over
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Points
-import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
@@ -50,9 +49,13 @@ variety `A`, the scheme `K(L)` is what one divides `A` by in order to construct 
   closed subgroup scheme whose inclusion lies in the kernel of the pairing of `c`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.pairingKernelIdeal_eq_bot_iff`: `K(c)` is all of `G`
   exactly when the Mumford class of `c` is trivial.
-* `TauCeti.AlgebraicGeometry.LineBundleClass.pairingKernelIdeal_pullback_fst` and
-  `TauCeti.AlgebraicGeometry.LineBundleClass.baseChange_pairingKernelScheme`: the formation of
-  `K(c)` commutes with base change.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.pairingKernelIdeal_pullback_fst`: the formation of the
+  ideal sheaf of `K(c)` commutes with arbitrary base change.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.exists_comp_baseChange_pairingKernelScheme_arrow_iff`:
+  the base change of `K(c)` along an arbitrary morphism `S' ⟶ S` represents the kernel of the
+  pairing of the pullback of `c`.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.baseChange_pairingKernelScheme`: over a locally
+  Noetherian `S'`, the base change of `K(c)` is `K` of the pullback of `c`.
 
 ## References
 
@@ -85,6 +88,12 @@ theorem pairingKernelIdeal_def (c : LineBundleClass G.left) :
     c.pairingKernelIdeal = (mumfordClass G c).trivialLocus (Limits.pullback.fst G.hom G.hom) :=
   (rfl)
 
+/-- The morphism `x ↦ (x, 1)` is a section of the first projection of `G ×_S G`. -/
+private theorem lift_id_unit_left_comp_fst (G : Over S) [GrpObj G] :
+    (CartesianMonoidalCategory.lift (𝟙 G) (toUnit G ≫ η[G])).left ≫
+      Limits.pullback.fst G.hom G.hom = 𝟙 G.left := by
+  simp
+
 variable [IsLocallyNoetherian S] [IsProper G.hom] [Flat G.hom] [GeometricallyIntegral G.hom]
   {T : Over S}
 
@@ -94,10 +103,7 @@ kernel of the pairing of `c`. -/
 theorem pairingKernelIdeal_le_ker_iff {c : LineBundleClass G.left} {a : T ⟶ G} :
     c.pairingKernelIdeal ≤ a.left.ker ↔ a ∈ pairingKernel c T := by
   have : IsLocallyNoetherian G.left := LocallyOfFiniteType.isLocallyNoetherian G.hom
-  have he : (CartesianMonoidalCategory.lift (𝟙 G) (toUnit G ≫ η[G])).left ≫
-      Limits.pullback.fst G.hom G.hom = 𝟙 G.left := by
-    simp
-  rw [pairingKernelIdeal_def, trivialLocus_le_ker_iff_of_isPullback he _
+  rw [pairingKernelIdeal_def, trivialLocus_le_ker_iff_of_isPullback (lift_id_unit_left_comp_fst G) _
     (pullback_lift_id_unit_mumfordClass G c) (Over.isPullback_whiskerRight a G).flip,
     mem_pairingKernel_iff_pullback_mumfordClass]
 
@@ -110,21 +116,41 @@ theorem pairingKernelIdeal_eq_bot_iff {c : LineBundleClass G.left} :
     Over.id_left, pullback_id]
 
 open scoped CategoryTheory.Obj in
-/-- **The kernel of the pairing commutes with base change.** For a morphism `s : S' ⟶ S` from a
-locally Noetherian scheme, the ideal sheaf of the kernel of the pairing of the pullback of `c` to
-`G ×_S S'` is the inverse image of that of `c`. -/
-theorem pairingKernelIdeal_pullback_fst {S' : Scheme.{u}} [IsLocallyNoetherian S'] (s : S' ⟶ S)
+/-- **The kernel of the pairing commutes with base change.** For an arbitrary morphism
+`s : S' ⟶ S`, the ideal sheaf of the kernel of the pairing of the pullback of `c` to `G ×_S S'` is
+the inverse image of that of `c`. -/
+theorem pairingKernelIdeal_pullback_fst {S' : Scheme.{u}} (s : S' ⟶ S)
     (c : LineBundleClass G.left) :
     pairingKernelIdeal (G := (Over.pullback s).obj G)
         (pullback (Limits.pullback.fst G.hom s) c) =
       c.pairingKernelIdeal.comap (Limits.pullback.fst G.hom s) := by
-  refine Scheme.IdealSheafData.eq_of_forall_le_ker_iff fun r ↦ ?_
-  let a : Over.mk (r ≫ ((Over.pullback s).obj G).hom) ⟶ (Over.pullback s).obj G := Over.homMk r
-  rw [← Scheme.IdealSheafData.le_map_iff_comap_le, Scheme.IdealSheafData.map_ker]
-  refine (pairingKernelIdeal_le_ker_iff (a := a)).trans
-    ((mem_pairingKernel_pullback_fst_iff s).trans ?_)
-  rw [← pairingKernelIdeal_le_ker_iff, Over.mapPullbackAdj_homEquiv_symm_left]
-  exact Iff.rfl
+  have : IsLocallyNoetherian G.left := LocallyOfFiniteType.isLocallyNoetherian G.hom
+  let G' := (Over.pullback s).obj G
+  let e := (Over.mapPullbackAdj s).homEquiv (G' ⊗ G') G
+  -- The projection `G' ×_{S'} G' ⟶ G ×_S G`, along which the Mumford class of `c` pulls back to
+  -- that of its pullback, is the base change of `G' ⟶ G` along the first projection.
+  let m : (Over.map s).obj (G' ⊗ G') ⟶ G ⊗ G :=
+    CartesianMonoidalCategory.lift (e.symm (fst G' G')) (e.symm (snd G' G'))
+  have hm : pullback m.left (mumfordClass G c) =
+      mumfordClass G' (pullback (Limits.pullback.fst G.hom s) c) := by
+    rw [mumfordClass_eq_pairing, mumfordClass_eq_pairing, pullback_pairing, lift_fst, lift_snd]
+    exact (pairing_pullback_fst s _ _ _).symm
+  have h₁ : m.left ≫ Limits.pullback.fst G.hom G.hom =
+      Limits.pullback.fst G'.hom G'.hom ≫ Limits.pullback.fst G.hom s :=
+    (congrArg (·.left) (lift_fst (e.symm (fst G' G')) _)).trans
+      (Over.mapPullbackAdj_homEquiv_symm_left _ _ _ _)
+  have h₂ : m.left ≫ Limits.pullback.snd G.hom G.hom =
+      Limits.pullback.snd G'.hom G'.hom ≫ Limits.pullback.fst G.hom s :=
+    (congrArg (·.left) (lift_snd _ (e.symm (snd G' G')))).trans
+      (Over.mapPullbackAdj_homEquiv_symm_left _ _ _ _)
+  have H : IsPullback m.left (Limits.pullback.fst G'.hom G'.hom)
+      (Limits.pullback.fst G.hom G.hom) (Limits.pullback.fst G.hom s) := by
+    refine .of_right ?_ h₁ (IsPullback.of_hasPullback G.hom G.hom).flip
+    rw [h₂, Limits.pullback.condition]
+    exact (IsPullback.of_hasPullback G'.hom G'.hom).flip.paste_horiz (.of_hasPullback G.hom s)
+  rw [pairingKernelIdeal_def, pairingKernelIdeal_def, ← hm]
+  exact (comap_trivialLocus (lift_id_unit_left_comp_fst G) _
+    (pullback_lift_id_unit_mumfordClass G c) H).symm
 
 variable (c : LineBundleClass G.left)
 
@@ -232,8 +258,28 @@ theorem pairingKernelScheme_mul_pullback_hom (d : LineBundleClass S) :
       pairingKernelScheme_arrow_mem_pairingKernel c))
 
 open scoped CategoryTheory.Obj in
+/-- **The points of the base change of `K(c)`.** For an arbitrary morphism `s : S' ⟶ S`, the base
+change of `K(c)` represents the kernel of the pairing of the pullback of `c` to `G ×_S S'`: a
+`T`-point of `G ×_S S'` factors through it if and only if it lies in that kernel. No finiteness
+condition on `S'` is needed; for locally Noetherian `S'` the base change of `K(c)` is the closed
+subgroup scheme `K` of the pullback of `c` (`baseChange_pairingKernelScheme`). -/
+theorem exists_comp_baseChange_pairingKernelScheme_arrow_iff {S' : Scheme.{u}} (s : S' ⟶ S)
+    {T : Over S'} {a : T ⟶ (Over.pullback s).obj G} :
+    (∃ b, b ≫ (c.pairingKernelScheme.baseChange s).val.arrow.hom.hom = a) ↔
+      a ∈ pairingKernel (pullback (Limits.pullback.fst G.hom s) c) T := by
+  have h := (ClosedSubgroupScheme.ker_baseChange_arrow s c.pairingKernelScheme).trans
+    (congrArg (Scheme.IdealSheafData.comap · _) (ker_pairingKernelScheme_arrow c))
+  refine ((c.pairingKernelScheme.baseChange s).exists_comp_arrow_iff.trans
+    (iff_of_eq (congrArg (· ≤ a.left.ker) h))).trans ?_
+  rw [mem_pairingKernel_pullback_fst_iff, ← pairingKernelIdeal_le_ker_iff,
+    Over.mapPullbackAdj_homEquiv_symm_left, ← Scheme.IdealSheafData.map_ker]
+  exact Scheme.IdealSheafData.le_map_iff_comap_le.symm
+
+open scoped CategoryTheory.Obj in
 /-- **The closed subgroup scheme `K(c)` commutes with base change** along a morphism `s : S' ⟶ S`
-from a locally Noetherian scheme. -/
+from a locally Noetherian scheme. Over an arbitrary `S'` the ideal sheaf and the points of the base
+change are given by `pairingKernelIdeal_pullback_fst` and
+`exists_comp_baseChange_pairingKernelScheme_arrow_iff`. -/
 theorem baseChange_pairingKernelScheme {S' : Scheme.{u}} [IsLocallyNoetherian S'] (s : S' ⟶ S) :
     c.pairingKernelScheme.baseChange s =
       pairingKernelScheme (G := (Over.pullback s).obj G)

@@ -61,7 +61,7 @@ local trivializations can be normalized along `e`, and then they agree on overla
 * `TauCeti.AlgebraicGeometry.LineBundleClass.trivialLocus_eq_bot_iff`: the locus is all of `S`
   exactly when `c` is trivial.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.comap_trivialLocus`: the formation of the locus
-  commutes with base change.
+  commutes with arbitrary base change.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mem_support_trivialLocus_iff`: the points of the locus
   are those over whose fibre `c` is trivial.
 
@@ -240,21 +240,18 @@ theorem trivialLocus_eq_bot_iff (he : e ≫ π = 𝟙 S) (c : LineBundleClass X)
     trivialLocus_le_ker_iff_of_isPullback he c hec (.id_horiz π), pullback_id]
 
 /-- **The triviality locus commutes with base change**: its inverse image along a morphism
-`t : T ⟶ S` from a locally Noetherian scheme is the triviality locus of the pullback of `c` to
-`X ×_S T`. -/
+`t : T ⟶ S`, with `T` arbitrary, is the triviality locus of the pullback of `c` to `X ×_S T`. -/
 theorem comap_trivialLocus (he : e ≫ π = 𝟙 S) (c : LineBundleClass X) (hec : pullback e c = 1)
-    {T Y : Scheme.{u}} [IsLocallyNoetherian T] {t : T ⟶ S} {g : Y ⟶ X} {q : Y ⟶ T}
-    (H : IsPullback g q π t) : (c.trivialLocus π).comap t = (pullback g c).trivialLocus q := by
-  have : IsProper q := MorphismProperty.of_isPullback H ‹_›
-  have : Flat q := MorphismProperty.of_isPullback H ‹_›
-  have : GeometricallyIntegral q := MorphismProperty.of_isPullback H ‹_›
-  refine Scheme.IdealSheafData.eq_of_forall_le_ker_iff fun r ↦ ?_
-  have Hr := IsPullback.of_hasPullback q r
-  rw [← Scheme.IdealSheafData.le_map_iff_comap_le, Scheme.IdealSheafData.map_ker,
-    trivialLocus_le_ker_iff_of_isPullback he c hec (Hr.flip.paste_vert H.flip).flip,
-    trivialLocus_le_ker_iff_of_isPullback (e := H.lift (t ≫ e) (𝟙 T) (by simp [he]))
-      (H.lift_snd _ _ _) _ (by
-        rw [pullback_comp, H.lift_fst, ← pullback_comp, hec, pullback_one]) Hr, pullback_comp]
+    {T Y : Scheme.{u}} {t : T ⟶ S} {g : Y ⟶ X} {q : Y ⟶ T} (H : IsPullback g q π t) :
+    (c.trivialLocus π).comap t = (pullback g c).trivialLocus q := by
+  -- A closed subscheme `K` of `T` lies over the locus of `S` exactly when `c` is trivial on it.
+  have key (K : T.IdealSheafData) : (c.trivialLocus π).comap t ≤ K ↔
+      pullback (Limits.pullback.fst q K.subschemeι) (pullback g c) = 1 := by
+    rw [pullback_comp, ← trivialLocus_le_ker_iff_of_isPullback he c hec
+        ((IsPullback.of_hasPullback q K.subschemeι).flip.paste_vert H.flip).flip,
+      ← Scheme.IdealSheafData.map_ker, Scheme.IdealSheafData.le_map_iff_comap_le,
+      K.ker_subschemeι]
+  exact le_antisymm (le_sInf fun K hK ↦ (key K).2 hK) (trivialLocus_le ((key _).1 le_rfl))
 
 /-- **The points of the triviality locus** are the points `s` of `S` such that `c` is trivial on the
 fibre of `X` over `s`. -/

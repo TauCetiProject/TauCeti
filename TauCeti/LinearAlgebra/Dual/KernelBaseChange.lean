@@ -17,7 +17,8 @@ change `A ⊗ M → A ⊗ N` is the `A`-module of `R`-linear maps `Q → A`
 (`LinearMap.kerBaseChangeEquivHomDualCokernel`): an element `x` of the kernel corresponds to the
 map sending the class of `φ` to the value at `x` of the base change of `φ`
 (`LinearMap.kerBaseChangeEquivHomDualCokernel_apply_mk`). So although the formation of kernels does
-not commute with base change, the functor `A ↦ ker (A ⊗ d)` is corepresented by one finite module.
+not commute with base change, the functor `A ↦ ker (A ⊗ d)` is corepresented by one finite module,
+naturally in `A` (`LinearMap.kerBaseChangeEquivHomDualCokernel_rTensor`).
 
 The underlying `R`-linear statement, for an arbitrary coefficient module in place of `A`, is
 `TauCeti.kerRTensorEquivHomDualCokernel`.
@@ -78,5 +79,19 @@ theorem kerBaseChangeEquivHomDualCokernel_apply_mk (d : M →ₗ[R] N) (A : Type
     d.kerBaseChangeEquivHomDualCokernel A x (Submodule.Quotient.mk φ) =
       φ.baseChange A (x : A ⊗[R] M) :=
   kerBaseChangeEquivHomDualCokernelAux_apply_mk d A x φ
+
+/-- The equivalences `LinearMap.kerBaseChangeEquivHomDualCokernel` are natural in the algebra: for
+an algebra map `f : A → B`, composition with `f` corresponds to the map `A ⊗ M → B ⊗ M`. -/
+theorem kerBaseChangeEquivHomDualCokernel_rTensor (d : M →ₗ[R] N) {A B : Type*} [CommRing A]
+    [Algebra R A] [CommRing B] [Algebra R B] (f : A →ₐ[R] B) (x : ker (d.baseChange A))
+    (y : ker (d.baseChange B)) (h : (y : B ⊗[R] M) = f.toLinearMap.rTensor M x) :
+    d.kerBaseChangeEquivHomDualCokernel B y =
+      f.toLinearMap ∘ₗ d.kerBaseChangeEquivHomDualCokernel A x := by
+  let := f.toAlgebra
+  have : IsScalarTower R A B := .of_algHom f
+  ext φ
+  simp only [Submodule.mkQ_apply, LinearMap.comp_apply, kerBaseChangeEquivHomDualCokernel_apply_mk]
+  -- For the algebra structure of `f` on `B`, the maps `Algebra.linearMap A B` and `f` agree.
+  exact h ▸ Module.Dual.baseChange_rTensor φ (x : A ⊗[R] M)
 
 end LinearMap

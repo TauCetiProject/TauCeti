@@ -32,10 +32,11 @@ vanishes in `A`
 The algebra `A` is arbitrary; it may be nonreduced or non-Noetherian.
 
 The global sections of the base changes of `L` are corepresented by a finite `R`-module `Q`: they
-are `Hom_R(Q, A)` over `A`
-(`TauCeti.AlgebraicGeometry.exists_finite_linearEquiv_cohomology_zero_pullback`). Let `Q'` be the
-corresponding module for the dual of `L`. The ideal `I` is the sum of the annihilators of `Q` and
-of `Q'`.
+are `Hom_R(Q, A)` over `A`, naturally in `A`
+(`TauCeti.AlgebraicGeometry.exists_finite_linearEquiv_cohomology_zero_pullback`). The arguments
+below compare the two modules over one algebra `A` at a time and do not use the naturality. Let `Q'`
+be the corresponding module for the dual of `L`. The ideal `I` is the sum of the annihilators of `Q`
+and of `Q'`.
 
 * If `L` becomes trivial over `A`, then `A` acts faithfully on its global sections, since
   `X ×_R A ⟶ Spec A` has a section. So the annihilator of `Q` vanishes in `A`, and likewise that
@@ -98,8 +99,8 @@ private theorem annihilator_le_ker_of_linearEquiv {R A Q M : Type*} [CommRing R]
     E.annihilator_eq.trans (Module.annihilator_eq_bot.2 inferInstance)
   exact Module.annihilator_le_ker_algebraMap
 
-/-- A module corepresenting the sections of a line bundle trivial over a field-valued point has
-one-dimensional fibre at that point. -/
+/-- If the sections of a trivial line bundle over a field `K` are the linear maps `Q → K`, then `Q`
+has one-dimensional fibre at the corresponding point. -/
 private theorem finrank_tensorProduct_eq_one_of_linearEquiv {A K : Type u} [CommRing A] [Field K]
     [Algebra A K] {Q : Type u} [AddCommGroup Q] [Module A Q] {Z : Scheme.{u}}
     [Z.Over (Spec (.of K))] [UniversallyClosed (Z ↘ Spec (.of K))]
@@ -121,9 +122,13 @@ private theorem mk_pullbackBundle {X Y : Scheme.{u}} (g : Y ⟶ X) (L : Invertib
   rw [LineBundleClass.pullback_mk]
   exact LineBundleClass.mk_eq_mk_iff.mpr ⟨(eqToIso (InvertibleSheaf.pullback_obj_obj g L)).symm⟩
 
-/-- `Q` corepresents the global sections of the base changes of `L` to `R`-algebras. -/
-private abbrev Corepresents (R : Type u) [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
-    (L : InvertibleSheaf X) (Q : Type u) [AddCommGroup Q] [Module R Q] : Prop :=
+/-- For each `R`-algebra `A` separately, the global sections of the base change of `L` to `A` are
+isomorphic to `Hom_R(Q, A)`. This pointwise comparison does not ask for naturality in `A`, which the
+proofs below do not use; the corepresentability of the functor of sections, with naturality, is
+`exists_finite_linearEquiv_cohomology_zero_pullback`. -/
+private abbrev PointwiseCorepresents (R : Type u) [CommRing R] {X : Scheme.{u}}
+    [X.Over (Spec (.of R))] (L : InvertibleSheaf X) (Q : Type u) [AddCommGroup Q] [Module R Q] :
+    Prop :=
   ∀ (A : Type u) [CommRing A] [Algebra R A] (Y : Scheme.{u}) [Y.Over (Spec (.of A))] (g : Y ⟶ X),
     IsPullback g (Y ↘ Spec (.of A)) (X ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R A))) →
@@ -134,14 +139,14 @@ section
 variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
   [IsProper (X ↘ Spec (.of R))] [GeometricallyIntegral (X ↘ Spec (.of R))]
 
-/-- Let `L` and `L'` be inverse line bundles whose sections are corepresented by finite modules `Q`
-and `Q'`. Over a field-valued point at which the annihilators of `Q` and `Q'` vanish, both have a
-nonzero section, so `L` is trivial. -/
+/-- Let `L` and `L'` be inverse line bundles whose sections over each algebra `A` are the linear
+maps to `A` from finite modules `Q` and `Q'`. Over a field-valued point at which the annihilators of
+`Q` and `Q'` vanish, both have a nonzero section, so `L` is trivial. -/
 private theorem pullback_mk_eq_one_of_annihilator_le_ker_of_field {L L' : InvertibleSheaf X}
     (hLL' : LineBundleClass.mk L * LineBundleClass.mk L' = 1) {Q Q' : Type u} [AddCommGroup Q]
     [Module R Q] [Module.Finite R Q] [AddCommGroup Q'] [Module R Q'] [Module.Finite R Q']
-    (hQ : Corepresents R L Q) (hQ' : Corepresents R L' Q') {K : Type u} [Field K] [Algebra R K]
-    (hK : Module.annihilator R Q ≤ RingHom.ker (algebraMap R K))
+    (hQ : PointwiseCorepresents R L Q) (hQ' : PointwiseCorepresents R L' Q') {K : Type u}
+    [Field K] [Algebra R K] (hK : Module.annihilator R Q ≤ RingHom.ker (algebraMap R K))
     (hK' : Module.annihilator R Q' ≤ RingHom.ker (algebraMap R K)) {Z : Scheme.{u}} {g : Z ⟶ X}
     {q : Z ⟶ Spec (.of K)} (H : IsPullback g q (X ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R K)))) :
@@ -152,7 +157,8 @@ private theorem pullback_mk_eq_one_of_annihilator_le_ker_of_field {L L' : Invert
   have : IsIntegral Z := GeometricallyIntegral.isIntegral_of_subsingleton (Z ↘ Spec (.of K))
   -- By Nakayama's lemma, a module whose annihilator vanishes in `K` has a nonzero form over `K`.
   have key {P : Type u} [AddCommGroup P] [Module R P] [Module.Finite R P] {N : InvertibleSheaf X}
-      (hP : Corepresents R N P) (hN : Module.annihilator R P ≤ RingHom.ker (algebraMap R K)) :
+      (hP : PointwiseCorepresents R N P)
+      (hN : Module.annihilator R P ≤ RingHom.ker (algebraMap R K)) :
       ∃ s : Γ((pullbackBundle g N).obj, ⊤), s ≠ 0 := by
     have : Nontrivial (K ⊗[R] P) := by
       by_contra! h
@@ -171,11 +177,11 @@ private theorem pullback_mk_eq_one_of_annihilator_le_ker_of_field {L L' : Invert
 variable [IsNoetherianRing R] [Flat (X ↘ Spec (.of R))]
 
 omit [GeometricallyIntegral (X ↘ Spec (.of R))] in
-/-- The global sections of the base changes of `L` are corepresented by a finite module `Q`, and
+/-- The global sections of the base changes of `L` are `Hom_R(Q, A)` for a finite module `Q`, and
 their formation commutes with base change if `Q` is projective. -/
-private theorem exists_corepresents (L : InvertibleSheaf X) :
+private theorem exists_pointwiseCorepresents (L : InvertibleSheaf X) :
     ∃ (Q : Type u) (_ : AddCommGroup Q) (_ : Module R Q), Module.Finite R Q ∧
-      Nonempty ((Q →ₗ[R] R) ≃ₗ[R] Cohomology L.obj 0) ∧ Corepresents R L Q ∧
+      Nonempty ((Q →ₗ[R] R) ≃ₗ[R] Cohomology L.obj 0) ∧ PointwiseCorepresents R L Q ∧
       (Module.Projective R Q → ∀ (A : Type u) [CommRing A] [Algebra R A] (Y : Scheme.{u})
         [Y.Over (Spec (.of A))] (g : Y ⟶ X) (H : IsPullback g (Y ↘ Spec (.of A))
           (X ↘ Spec (.of R)) (Spec.map (CommRingCat.ofHom (algebraMap R A)))),
@@ -184,18 +190,18 @@ private theorem exists_corepresents (L : InvertibleSheaf X) :
   have : IsSeparated (terminal.from X) := by
     rw [← terminal.comp_from (X ↘ Spec (.of R))]
     infer_instance
-  obtain ⟨Q, _, _, E, hfin, hQ⟩ := exists_finite_linearEquiv_cohomology_zero_pullback L.obj
+  obtain ⟨Q, _, _, E, e, hfin, -, hQ⟩ := exists_finite_linearEquiv_cohomology_zero_pullback L.obj
     (fun x ↦ L.obj.flat_stalk_over_base R x) (L.obj.finite_cohomology_of_isProper R)
-  exact ⟨Q, _, _, hfin, ⟨E⟩, fun A _ _ Y _ g H ↦ (hQ A Y g H).1.nonempty,
+  exact ⟨Q, _, _, hfin, ⟨E⟩, fun A _ _ Y _ g H ↦ ⟨e A Y g H⟩,
     fun h A _ _ Y _ g H ↦ (hQ A Y g H).2 h⟩
 
 omit [IsNoetherianRing R] [Flat (X ↘ Spec (.of R))] in
-/-- A module corepresenting the sections of `L` has one-dimensional fibre at every field-valued
-point over which `L` is trivial. -/
+/-- If the sections of `L` over each algebra `A` are the linear maps `Q → A`, then `Q` has
+one-dimensional fibre at every field-valued point over which `L` is trivial. -/
 private theorem finrank_residueField_eq_one {L : InvertibleSheaf X} {Q : Type u}
-    [AddCommGroup Q] [Module R Q] (hQ : Corepresents R L Q) {K : Type u} [Field K] [Algebra R K]
-    {Z : Scheme.{u}} {g : Z ⟶ X} {q : Z ⟶ Spec (.of K)} (H : IsPullback g q (X ↘ Spec (.of R))
-      (Spec.map (CommRingCat.ofHom (algebraMap R K))))
+    [AddCommGroup Q] [Module R Q] (hQ : PointwiseCorepresents R L Q) {K : Type u}
+    [Field K] [Algebra R K] {Z : Scheme.{u}} {g : Z ⟶ X} {q : Z ⟶ Spec (.of K)}
+    (H : IsPullback g q (X ↘ Spec (.of R)) (Spec.map (CommRingCat.ofHom (algebraMap R K))))
     (hL : LineBundleClass.pullback g (LineBundleClass.mk L) = 1) :
     Module.finrank K (K ⊗[R] Q) = 1 := by
   let : Z.Over (Spec (.of K)) := ⟨q⟩
@@ -214,8 +220,8 @@ theorem InvertibleSheaf.mk_eq_one_of_fiberwise_trivial_of_faithfulSMul_cohomolog
     (hL : ∀ p, LineBundleClass.pullback ((X ↘ Spec (.of R)).fiberι p) (LineBundleClass.mk L) = 1)
     (heL : LineBundleClass.pullback e (LineBundleClass.mk L) = 1) :
     LineBundleClass.mk L = 1 := by
-  obtain ⟨Q, _, _, _, ⟨E⟩, hQ, hbij⟩ := exists_corepresents (R := R) L
-  -- The corepresenting module `Q` is faithful, with one-dimensional fibres, hence invertible.
+  obtain ⟨Q, _, _, _, ⟨E⟩, hQ, hbij⟩ := exists_pointwiseCorepresents (R := R) L
+  -- The module `Q` is faithful, with one-dimensional fibres, hence invertible.
   have : FaithfulSMul R Q :=
     Module.annihilator_eq_bot.1 (eq_bot_iff.2 (annihilator_le_ker_of_linearEquiv E))
   have : Module.Invertible R Q := .of_faithfulSMul_of_finrank_residueField_le_one fun m _ ↦
@@ -225,13 +231,14 @@ theorem InvertibleSheaf.mk_eq_one_of_fiberwise_trivial_of_faithfulSMul_cohomolog
     (hbij inferInstance _ _ _ (IsPullback.of_hasPullback _ _)).surjective
 
 omit [IsNoetherianRing R] in
-/-- If the annihilators of finite modules corepresenting the sections of `L` and of its inverse
-vanish in a Noetherian `R`-algebra `A`, then the base change of `L` to `A` is trivial. -/
+/-- Let `L` and `L'` be inverse line bundles whose sections over each algebra are the linear maps to
+it from finite modules `Q` and `Q'`. If the annihilators of `Q` and `Q'` vanish in a Noetherian
+`R`-algebra `A`, then the base change of `L` to `A` is trivial. -/
 private theorem pullback_mk_eq_one_of_annihilator_le_ker {L L' : InvertibleSheaf X}
     (hLL' : LineBundleClass.mk L * LineBundleClass.mk L' = 1) {Q Q' : Type u} [AddCommGroup Q]
     [Module R Q] [Module.Finite R Q] [AddCommGroup Q'] [Module R Q'] [Module.Finite R Q']
-    (hQ : Corepresents R L Q) (hQ' : Corepresents R L' Q') {A : Type u} [CommRing A]
-    [IsNoetherianRing A] [Algebra R A]
+    (hQ : PointwiseCorepresents R L Q) (hQ' : PointwiseCorepresents R L' Q') {A : Type u}
+    [CommRing A] [IsNoetherianRing A] [Algebra R A]
     (hA : Module.annihilator R Q ≤ RingHom.ker (algebraMap R A))
     (hA' : Module.annihilator R Q' ≤ RingHom.ker (algebraMap R A)) {Y : Scheme.{u}} {g : Y ⟶ X}
     {q : Y ⟶ Spec (.of A)} (H : IsPullback g q (X ↘ Spec (.of R))
@@ -287,8 +294,8 @@ theorem InvertibleSheaf.exists_ideal_pullback_mk_eq_one_iff_le_ker (L : Invertib
   let L' := InvertibleSheaf.dual L
   have hLL' : LineBundleClass.mk L * LineBundleClass.mk L' = 1 := by
     rw [← LineBundleClass.inv_mk, mul_inv_cancel]
-  obtain ⟨Q, _, _, _, -, hQ, -⟩ := exists_corepresents (R := R) L
-  obtain ⟨Q', _, _, _, -, hQ', -⟩ := exists_corepresents (R := R) L'
+  obtain ⟨Q, _, _, _, -, hQ, -⟩ := exists_pointwiseCorepresents (R := R) L
+  obtain ⟨Q', _, _, _, -, hQ', -⟩ := exists_pointwiseCorepresents (R := R) L'
   refine ⟨Module.annihilator R Q ⊔ Module.annihilator R Q', fun {A _ φ Y g q} H ↦ ?_⟩
   let := φ.toAlgebra
   -- The section `e` induces a section of every base change.
