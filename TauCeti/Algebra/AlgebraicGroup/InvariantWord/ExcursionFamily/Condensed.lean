@@ -131,21 +131,16 @@ theorem isCondensed_map_iff {ψ : A →ₐ[k] B} (hψ : Function.Injective ψ)
 variable [WeaklyLocallyCompactSpace Γ] {D : Type*} [MulOne D] {qD : D →* Q} {i : D →* Γ}
   (hi : q.comp i = qD)
 
-omit [MulOne Γ] [WeaklyLocallyCompactSpace Γ] [MulOne D] in
-/-- The tuples with entries in a dense subset are dense. -/
-private theorem denseRange_comp {i : D → Γ} (hd : DenseRange i) (n : ℕ) :
-    DenseRange fun δ : Fin n → D ↦ i ∘ δ :=
-  -- By definition, `Pi.map (fun _ ↦ i) δ` is `i ∘ δ`.
-  DenseRange.piMap fun _ ↦ hd
-
 /-- **Condensed families are determined on a dense subgroup.** Over a noetherian profinite ring,
 two condensed families of a weakly locally compact group agree if their restrictions along a
 homomorphism with dense image agree. -/
 theorem IsCondensed.eq_of_comap_eq {Θ Θ' : ExcursionFamily N φ hφ q B} (hΘ : Θ.IsCondensed)
     (hΘ' : Θ'.IsCondensed) (hd : DenseRange i) (h : Θ.comap i hi = Θ'.comap i hi) : Θ = Θ' :=
-  ext_apply fun n f γ ↦ (denseRange_comp hd n).induction_on
+  ext_apply fun n f γ ↦ (DenseRange.piMap fun _ : Fin n ↦ hd).induction_on
     (p := fun γ ↦ Θ.toAlgHom n f γ = Θ'.toAlgHom n f γ) γ ((hΘ n f).isClosed_eq (hΘ' n f))
-    fun δ ↦ by simpa using congrArg (fun Ξ ↦ Ξ.toAlgHom n f δ) h
+    fun δ ↦ by
+      rw [show Pi.map (fun _ ↦ i) δ = i ∘ δ from funext (Pi.map_apply _ δ)]
+      simpa using congrArg (fun Ξ ↦ Ξ.toAlgHom n f δ) h
 
 /-- **Descent of the coefficients.** Let `ψ : A → B` be an injective homomorphism of algebras over
 a noetherian profinite ring. If the restriction of a condensed family with values in `B` to a dense
@@ -160,11 +155,12 @@ theorem IsCondensed.exists_map_eq_of_comap_eq_map {ψ : A →ₐ[k] B} (hψ : Fu
   let π := (LinearMap.range ψ.toLinearMap).mkQ
   obtain ⟨Θ', rfl⟩ := exists_map_eq hψ Θ fun n f γ ↦ by
     have : π (Θ.toAlgHom n f γ) = 0 :=
-      (denseRange_comp hd n).induction_on
+      (DenseRange.piMap fun _ : Fin n ↦ hd).induction_on
         (p := fun γ ↦ π (Θ.toAlgHom n f γ) = 0) γ (((hΘ n f).map π).isClosed_eq (.const 0))
         fun δ ↦ by
           have hδ := congrArg (fun Ξ ↦ Ξ.toAlgHom n f δ) h
           rw [comap_apply, map_apply] at hδ
+          rw [show Pi.map (fun _ ↦ i) δ = i ∘ δ from funext (Pi.map_apply _ δ)]
           exact (Submodule.Quotient.mk_eq_zero _).2 ⟨_, hδ.symm⟩
     exact (Submodule.Quotient.mk_eq_zero _).1 this
   exact ⟨Θ', (isCondensed_map_iff hψ).1 hΘ, rfl, map_injective hψ (by rw [map_comap, h])⟩
@@ -216,9 +212,9 @@ theorem ExcursionFamily.isCondensed_ofCocycle [IsTopologicalRing k] (hq : IsLoca
       ((c.left_toSemidirectHom (γ i)).trans ((points_map_left _ φ hφ (p γ) y).trans hy).symm)
       ((c.right_toSemidirectHom (γ i)).trans (points_map_right _ φ hφ (p γ) y).symm)
   have hqn : IsLocallyConstant fun γ : Fin n → Γ ↦ q ∘ γ :=
-    (IsLocallyConstant.iff_eventually_eq _).2 fun γ ↦ by
-      filter_upwards [Filter.eventually_all.2 fun i ↦ (continuous_apply i).continuousAt.eventually
-        ((IsLocallyConstant.iff_eventually_eq _).1 hq (γ i))] with δ hδ using funext hδ
+    -- By definition, the value of this `unflip` at `γ` is `q ∘ γ`.
+    (LocallyConstant.unflip fun i ↦
+      ⟨fun γ : Fin n → Γ ↦ q (γ i), hq.comp_continuous (continuous_apply i)⟩).isLocallyConstant
   simpa only [hf] using hqn.fgContinuousOnCompacts_apply
     (F := fun s γ ↦ (p γ).hom (f.val T fun i ↦ SemidirectProduct.mk (u i) (s i))) fun s ↦ hp _
 

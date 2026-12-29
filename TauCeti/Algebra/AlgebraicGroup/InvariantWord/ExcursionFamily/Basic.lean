@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Algebra.Pi
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Comparison
 public import TauCeti.GroupTheory.FreeGroup.Substitution.Induction
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.GroupTheory.FreeGroup.Basic
 
 /-!
@@ -358,14 +359,14 @@ coefficients is the image of an excursion family under `ψ`. -/
 theorem exists_map_eq {ψ : A →ₐ[k] B} (hψ : Function.Injective ψ) (Θ : ExcursionFamily N φ hφ q B)
     (h : ∀ n (f : invariants N φ hφ n) (γ : Fin n → Γ), Θ.toAlgHom n f γ ∈ ψ.range) :
     ∃ Θ' : ExcursionFamily N φ hφ q A, Θ'.map ψ = Θ := by
-  let e := AlgEquiv.ofInjective ψ hψ
-  let Ψ (n : ℕ) : invariants N φ hφ n →ₐ[k] ((Fin n → Γ) → A) := AlgHom.pi fun γ ↦
-    e.symm.toAlgHom.comp <|
-      ((Pi.evalAlgHom k _ γ).comp (Θ.toAlgHom n)).codRestrict ψ.range fun f ↦ h n f γ
-  have hΨ (n : ℕ) (f : invariants N φ hφ n) (γ : Fin n → Γ) : ψ (Ψ n f γ) = Θ.toAlgHom n f γ :=
-    congrArg Subtype.val (e.apply_symm_apply ⟨_, h n f γ⟩)
+  have hlift (n : ℕ) (γ : Fin n → Γ) : ∃ χ : invariants N φ hφ n →ₐ[k] A,
+      ψ.comp χ = (Pi.evalAlgHom k _ γ).comp (Θ.toAlgHom n) :=
+    (AlgHom.range_comp_left_of_injective ψ hψ).ge fun f ↦ h n f γ
+  choose Ψ hΨ' using hlift
+  have hΨ (n : ℕ) (f : invariants N φ hφ n) (γ : Fin n → Γ) : ψ (Ψ n γ f) = Θ.toAlgHom n f γ :=
+    DFunLike.congr_fun (hΨ' n γ) f
   exact ⟨{
-    toAlgHom := Ψ
+    toAlgHom n := AlgHom.pi (Ψ n)
     toAlgHom_componentFunctions g γ := hψ (by simp [hΨ])
     toAlgHom_reindex ζ f γ := hψ (by simp [hΨ])
     toAlgHom_substitute_mulLast f γ := hψ (by simp [hΨ]) }, ext_apply hΨ⟩

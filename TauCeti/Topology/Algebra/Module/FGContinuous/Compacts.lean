@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.Topology.Algebra.Module.FGContinuous.Basic
+import TauCeti.Topology.Compactness.LocallyCompact
 import TauCeti.Topology.Maps.OpenQuotient
 
 /-!
@@ -204,24 +205,16 @@ theorem _root_.IsOpenQuotientMap.fgContinuousOnCompacts_iff [WeaklyLocallyCompac
     {π : X → Y} (hπ : IsOpenQuotientMap π) {f : Y → M} :
     FGContinuousOnCompacts R f ↔ FGContinuousOnCompacts R fun x ↦ f (π x) := by
   refine ⟨fun hf ↦ hf.comp hπ.continuous, fun hf K hK ↦ ?_⟩
-  have := isCompact_iff_compactSpace.1 hK
-  choose C hC hCx using fun x : X ↦ exists_compact_mem_nhds x
-  -- The images of the interiors of compact neighbourhoods are an open cover of `K`.
-  have hU (x : X) : IsOpen (π '' interior (C x)) := hπ.isOpenMap _ isOpen_interior
-  obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun x ↦ π '' interior (C x)) hU fun y _ ↦ by
-    obtain ⟨x, rfl⟩ := hπ.surjective y
-    exact Set.mem_iUnion.2 ⟨x, x, mem_interior_iff_mem_nhds.2 (hCx x), rfl⟩
-  refine .of_iUnion_isOpen (U := fun x : t ↦ (Subtype.val ⁻¹' (π '' interior (C x)) : Set K))
-    (fun x ↦ (hU x).preimage continuous_subtypeVal)
-    (Set.iUnion_eq_univ_iff.2 fun y ↦ by simpa using ht y.property) fun x ↦ ?_
-  -- On the image of `interior (C x)` the function is FG-continuous, because it is so on `C x`.
-  have hq : IsQuotientMap (Set.imageFactorization π (interior (C x))) :=
+  obtain ⟨L, hL, hKL⟩ := hπ.isOpenMap.exists_isCompact_subset_image hK
+    (hπ.surjective.range_eq ▸ K.subset_univ)
+  obtain ⟨C, hC, hLC⟩ := exists_compact_superset hL
+  -- On the image of `interior C` the function is FG-continuous, because it is so on `C`.
+  have hq : IsQuotientMap (Set.imageFactorization π (interior C)) :=
     (((hπ.isOpenMap.domRestrict isOpen_interior).subtype_mk _).isQuotientMap
       ((hπ.continuous.comp continuous_subtypeVal).subtype_mk _) Set.imageFactorization_surjective)
-  have hx : FGContinuous R fun y : π '' interior (C x) ↦ f y :=
-    hq.fgContinuous_iff.2 ((hf _ (hC x)).comp (continuous_inclusion interior_subset))
-  exact hx.comp (π := fun y : (Subtype.val ⁻¹' (π '' interior (C x)) : Set K) ↦
-    (⟨y.val.val, y.property⟩ : π '' interior (C x))) (by fun_prop)
+  have hx : FGContinuous R fun y : π '' interior C ↦ f y :=
+    hq.fgContinuous_iff.2 ((hf C hC).comp (continuous_inclusion interior_subset))
+  exact hx.comp (continuous_inclusion (hKL.trans (Set.image_mono hLC)))
 
 /-- On a Hausdorff space, FG-continuity on compact subsets can be tested by composition with the
 continuous maps from compact Hausdorff spaces in the same universe. -/

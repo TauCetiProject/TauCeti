@@ -132,13 +132,6 @@ variable (h : IsDiscretization φ q i) (hq : IsLocallyConstant q) (hl : IsLeftCo
   (hl1 : l 1 = 1) {A B : Type*} [Ring A] [Algebra k A] [Module.IsTorsionFree k A]
   [Ring B] [Algebra k B] [Module.IsTorsionFree k B] {n : ℕ}
 
-omit [TopologicalSpace k] [IsTopologicalRing k] [CompactSpace k] [T2Space k] [IsNoetherianRing k] in
-variable (k K A) in
-/-- A torsion-free algebra embeds in its base change to the total ring of fractions. -/
-private theorem includeRight_injective :
-    Function.Injective (Algebra.TensorProduct.includeRight : A →ₐ[k] K ⊗[k] A) := fun x y e ↦
-  Module.IsTorsionFree.mk_one_injective_of_isFractionRing (R := k) K (N := A) (by simpa using e)
-
 /-- **The torsion-free quotient represents the condensed excursion families.** For a torsion-free
 algebra `A`, the points in `A` of the torsion-free quotient of the invariant word algebra of the
 discretization `D` are in bijection with the condensed excursion families of `Γ` with values in `A`.
@@ -149,7 +142,9 @@ def torsionFreePointsEquiv :
       {Θ : ExcursionFamily 𝐏[k, H] φ hφ q A // Θ.IsCondensed} :=
   have : Module.Flat k K := IsLocalization.flat K k⁰
   ((scalarTorsionQuotientPointsEquiv A).trans ExcursionFamily.homEquiv).trans
-    (h.restrictEquiv hq hl hl1 (includeRight_injective k K A)).symm
+    (h.restrictEquiv hq hl hl1
+      (by simpa [Function.Injective] using
+        Module.IsTorsionFree.mk_one_injective_of_isFractionRing (R := k) K (N := A))).symm
 
 /-- The condensed family `Θ` is the one of the point `χ` if its restriction to `D` is the excursion
 family of `χ`. -/

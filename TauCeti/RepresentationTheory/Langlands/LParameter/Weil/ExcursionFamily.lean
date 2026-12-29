@@ -73,21 +73,22 @@ theorem fg_weilDiscretization_quotient :
   have hr := hφ.toTameQuotient_mul_toTameQuotient_mul_inv τ.property
   obtain rfl : Δ = (TameGroup.lift hr).range := by
     rw [hΔ, TameGroup.range_eq_closure, TameGroup.lift_τ, TameGroup.lift_arithFrob]
-  have : Group.IsFinitelyPresented (TameGroup.lift hr).range := .equiv <|
-    MonoidHom.ofInjective <| hφ.tameGroupLift_injective <|
-      notMem_wildInertiaSubgroup_of_topologicalClosure_zpowers_eq_top hτ
   have hle : P.comap (toWeil _) ≤ (ofWild (TameGroup.lift hr).range).range := fun x hx ↦ by
     obtain ⟨w, hw⟩ := hPw hx
     exact ⟨w, toWeil_injective _ (by simpa using hw)⟩
-  have := isFinitelyPresented_quotient_of_le_range_ofWild (range_tameGroupLift_le hφ τ)
-    (P.comap (toWeil _)) hle <| by
-      -- `P` is the image of its preimage in wild inertia.
-      rw [← Subgroup.map_comap_eq_self hle, Subgroup.coe_map]
-      refine (isOpenEmbedding_ofWild _).isOpenMap _ ?_
-      convert hP using 1
-      ext w
-      simp
-  infer_instance
+  -- `P` is the image of its preimage in wild inertia.
+  have h : (P.comap (wildInertiaToWeil K : wildInertiaSubgroup K →* WeilGroup K)).map
+      (ofWild (TameGroup.lift hr).range) = P.comap (toWeil _) := by
+    rw [← Subgroup.map_comap_eq_self hle, Subgroup.comap_comap]
+    congr 2
+    ext w
+    simp
+  have : (Subgroup.map (ofWild (TameGroup.lift hr).range)
+      (P.comap (wildInertiaToWeil K : wildInertiaSubgroup K →* WeilGroup K))).Normal :=
+    h ▸ inferInstance
+  have := isFinitelyPresented_quotient_of_tameGroupLift hφ τ
+    (notMem_wildInertiaSubgroup_of_topologicalClosure_zpowers_eq_top hτ) _ hP
+  exact .of_surjective _ (QuotientGroup.quotientMulEquivOfEq h).surjective
 
 variable {R : Type v} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [CompactSpace R]
   [T2Space R] [IsNoetherianRing R] {H : _root_.CommHopfAlgCat.{u} R} {Q : Type*} [Group Q]
@@ -113,12 +114,11 @@ theorem isDiscretization_weilDiscretization_quotient (hf : Function.Surjective f
     exact (isOpen_discrete _).preimage (q.comp π).continuous
   let c₀ : CrossedCocycle ((pointsAction ρ S).comp
       ((q.comp π : WeilGroup K →* Q).comp (toWeil Δ))) :=
-    c.comapOfEq (QuotientGroup.mk' _) (by ext; rfl)
-  have hc₀ (x : WeilDiscretization Δ) : c₀ x = c x := c.comapOfEq_apply _ _ x
+    c.inflate fun _ ↦ rfl
+  have hc₀ (x : WeilDiscretization Δ) : c₀ x = c x := c.inflate_apply _ x
   have hc₀P (w : wildInertiaSubgroup K) (hw : wildInertiaToWeil K w ∈ P) :
-      c₀ (ofWild Δ w) = 1 := by
-    rw [hc₀, (QuotientGroup.eq_one_iff _).2 (by simpa using hw)]
-    exact c.apply_one
+      c₀ (ofWild Δ w) = 1 :=
+    c.inflate_apply_of_mem _ (by simpa using hw)
   obtain ⟨ψ, hψ⟩ := exists_forall_apply_toWeil_eq (η := q.comp π) hf hp hη hφ hqφ hτ hΔ c₀
     (Filter.mem_of_superset (hP.mem_nhds (one_mem _)) hc₀P)
   have hψP (p : WeilGroup K) (hp : p ∈ P) : ψ.toCrossedCocycle p = 1 := by
