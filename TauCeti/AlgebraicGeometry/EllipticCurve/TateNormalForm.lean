@@ -70,6 +70,7 @@ relative dimension `1` over `ℤ`
 * `WeierstrassCurve.tateNormalForm_Δ`: the discriminant of the Tate normal form.
 * `WeierstrassCurve.tateNormalForm_one_Δ`, `WeierstrassCurve.isUnit_tateNormalForm_one_Δ_iff`: the
   discriminant `b⁴(1 - 16b)` and ellipticity criterion for the `a = 1` specialization.
+* `WeierstrassCurve.tateNormalForm_one_c₄`: its invariant `c₄ = 16b² - 16b + 1`.
 * `TauCeti.exists_rs_of_ne_zero`: Reichert's coordinates `(r, s)`, with `a = 1 + s - rs` and
   `b = rs - r²s`, of a Tate normal form with `1 - a ≠ 0` and `b + (1 - a) ≠ 0`.
 * `TauCeti.tateNormalForm_Δ_rs`, `TauCeti.ne_of_nonsingular_tateNormalForm_rs`,
@@ -174,6 +175,14 @@ theorem isUnit_of_isUnit_tateNormalForm_Δ {a b : R} (h : IsUnit (tateNormalForm
 theorem tateNormalForm_one_Δ (b : R) :
     (tateNormalForm 1 b).Δ = b ^ 4 * (1 - 16 * b) := by
   rw [tateNormalForm_Δ]
+  ring
+
+/-- The invariant `c₄` of the specialized Tate normal form `Y² + XY + bY = X³ + bX²` is
+`16b² - 16b + 1`. -/
+@[simp]
+theorem tateNormalForm_one_c₄ (b : R) : (tateNormalForm 1 b).c₄ = 16 * b ^ 2 - 16 * b + 1 := by
+  simp only [c₄, b₂, b₄, tateNormalForm_a₁, tateNormalForm_a₂, tateNormalForm_a₃,
+    tateNormalForm_a₄]
   ring
 
 /-- The specialized Tate normal form `Y² + XY + bY = X³ + bX²` is elliptic if and only if

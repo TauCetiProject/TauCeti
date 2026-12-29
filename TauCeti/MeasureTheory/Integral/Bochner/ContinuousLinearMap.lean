@@ -49,6 +49,8 @@ multiples of the vectors `w i` lies in their closed span
 any function with finite range taking values almost everywhere in an `R`-submodule `P` belongs to
 `P` (`MeasureTheory.integral_mem_of_finite_range`), for any `[SMul ℝ R]` with
 `[IsScalarTower ℝ R E]`, with no topology, integrability or completeness hypothesis.
+A continuous linear map from a closed submodule `K` of a Banach space to a Banach space commutes
+with the integral of an integrable `K`-valued function (`MeasureTheory.apply_integral_of_isClosed`).
 
 The compact operators into a complete space form a closed submodule, so a Bochner integral of
 operators that are compact almost everywhere is compact
@@ -227,6 +229,22 @@ theorem integral_mem_of_isClosed {E 𝕜 : Type*} [RCLike 𝕜] [NormedAddCommGr
   refine integral_eq_zero_of_ae ?_
   filter_upwards [hmem] with a ha
   exact (hmk_eq_zero (f a)).2 ha
+
+/-- A continuous linear map `L` from a closed submodule `K` of a Banach space to a Banach space
+commutes with the Bochner integral of an integrable function `f` with values in `K`:
+`L (∫ f) = ∫ L ∘ f`. -/
+theorem apply_integral_of_isClosed {E X 𝕜 : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [NormedSpace ℝ E] [CompleteSpace E]
+    [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedSpace ℝ X] [CompleteSpace X] {α : Type*}
+    [MeasurableSpace α] {μ : Measure α} {K : Submodule 𝕜 E} (hK : _root_.IsClosed (K : Set E))
+    {f : α → E} (hf : Integrable f μ) (hfK : ∀ a, f a ∈ K) (L : K →L[𝕜] X) :
+    L ⟨∫ a, f a ∂μ, integral_mem_of_isClosed hK (.of_forall hfK)⟩ = ∫ a, L ⟨f a, hfK a⟩ ∂μ := by
+  have : CompleteSpace K := hK.completeSpace_coe
+  have hi : Integrable (fun a ↦ (⟨f a, hfK a⟩ : K)) μ :=
+    hf.mono (Topology.IsEmbedding.subtypeVal.aestronglyMeasurable_comp_iff.1 hf.1)
+      (.of_forall fun _ ↦ le_rfl)
+  refine Eq.trans (congrArg L (Subtype.ext ?_)) (L.integral_comp_comm hi).symm
+  exact K.subtypeL.integral_comp_comm hi
 
 /-- The Bochner integral of `a ↦ c a • w (f a)` lies in the closed span of the vectors `w i`, for
 any scalar function `c` and any index map `f`, with no completeness or integrability hypothesis:

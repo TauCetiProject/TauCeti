@@ -131,7 +131,7 @@ theorem range_toAlgebraicK2 :
 in the diagonal subgroup of the Steinberg group is the image of an element of the degree-two symbol
 group under the symbol homomorphism. -/
 theorem mem_range_toAlgebraicK2_of_mem_diagonalSubgroup {x : AlgebraicK2 R}
-    (hx : (x : SteinbergGroup R) ∈ IndexedSteinbergGroup.diagonalSubgroup ℕ R) :
+    (hx : (x : SteinbergGroup R) ∈ IndexedSteinbergGroup.diagonalSubgroup ℕ (⊤ : Subgroup Rˣ)) :
     Additive.ofMul x ∈ (toAlgebraicK2 R).range := by
   rw [range_toAlgebraicK2, Additive.mem_toAddSubgroup, toMul_ofMul]
   exact AlgebraicK2.mem_symbolSubgroup_of_mem_diagonalSubgroup hx

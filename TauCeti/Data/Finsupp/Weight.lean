@@ -34,6 +34,9 @@ variables.
 
 The weight of a multiset multiplicity function is the sum of the weights of its entries.
 
+The degree is homogeneous for scalar multiplication (`Finsupp.degree_smul`), and a positive
+function has positive degree (`Finsupp.degree_pos`).
+
 Weights also respect scaling of the weight vector and decompose into contributions before, at,
 and after a chosen coordinate in a linear order. These identities support comparisons between
 lexicographic order and weighted degree.
@@ -51,7 +54,11 @@ the full variable type is infinite.
 
 ## Main results
 
+* `Finsupp.weight_update_zero_add_smul`: omit one coordinate from the
+  weight and recover the total by adding it back.
 * `Equiv.finsuppWeightEquiv`: reindexing is a bijection between the corresponding weight fibres.
+* `Finsupp.finite_of_nat_weight_le_of_finite_le`: nonzero natural weights with a finite sublevel
+  have finitely many exponent vectors of at most the given weight.
 * `Finsupp.finite_of_nat_weight_eq_of_finite_le`: nonzero natural weights with a finite sublevel
   have finite fibres of the given weight.
 
@@ -163,6 +170,19 @@ end FinsuppWeight
 end Equiv
 
 namespace Finsupp
+
+/-- Adding back the omitted coordinate recovers the total weight. -/
+theorem weight_update_zero_add_smul {σ R M : Type*} [DecidableEq σ] [Semiring R] [AddCommMonoid M]
+    [Module R M] (w : σ → M) (i : σ) (u : σ →₀ R) :
+    weight (Function.update w i 0) u + u i • w i = weight w u := by
+  induction u using Finsupp.induction_linear with
+  | zero => simp
+  | add u v hu hv => simp only [map_add, add_apply, add_smul, add_add_add_comm, hu, hv]
+  | single j n =>
+    by_cases h : j = i
+    · subst j
+      simp [weight_single]
+    · simp [weight_single, single_eq_of_ne (Ne.symm h), h]
 
 
 /-- Adding the `j`-coordinate to the `i`-coordinate changes the weight as if `w i` were added
@@ -598,6 +618,15 @@ theorem ncard_setOf_degree_eq {σ : Type*} [Fintype σ] (n : ℕ) :
   simpa [Set.ncard_univ, Nat.card_eq_fintype_card] using
     ncard_setOf_support_subset_degree_eq (Set.univ : Set σ) n
 
+/-- The number of degree-`d` exponent vectors outside a homogeneous finset is the total
+number of degree-`d` vectors minus the size of that finset. -/
+theorem ncard_setOf_degree_eq_sdiff {σ : Type*} [Fintype σ] {d : ℕ} {A : Finset (σ →₀ ℕ)}
+    (hA : ∀ u ∈ A, u.degree = d) :
+    ({u : σ →₀ ℕ | u.degree = d} \ (A : Set (σ →₀ ℕ))).ncard =
+      (Fintype.card σ).multichoose d - A.card := by
+  rw [Set.ncard_sdiff' (fun u hu ↦ hA u hu) (finite_of_degree_eq d),
+    ncard_setOf_degree_eq, Set.ncard_coe_finset]
+
 /-- For a fintype of variables with decidable equality, the exponent vectors of degree at most `n`
 form a fintype, enumerated degree by degree by `Finset.finsuppAntidiag`. -/
 instance fintypeDegreeLe {σ : Type*} [Fintype σ] [DecidableEq σ] (n : ℕ) :
@@ -676,27 +705,34 @@ theorem finite_weightedStrip (B N : ℕ) :
   · exact (finite_of_nat_weight_lt ![1, B] (Fin.forall_fin_two.2 ⟨one_ne_zero, hB.ne'⟩) N).subset
       fun _ h ↦ h.2
 
-/-- Nonzero natural weights with a finite sublevel set at degree n have a finite exponent fibre. -/
-theorem finite_of_nat_weight_eq_of_finite_le {σ : Type*} (w : σ → ℕ)
+/-- Nonzero natural weights with a finite sublevel set at `n` admit only finitely many exponent
+vectors of weight at most `n`, even in infinitely many variables. -/
+theorem finite_of_nat_weight_le_of_finite_le {σ : Type*} (w : σ → ℕ)
     (hw : ∀ x, w x ≠ 0) (n : ℕ) (hfin : {x | w x ≤ n}.Finite) :
-    {d : σ →₀ ℕ | weight w d = n}.Finite := by
+    {d : σ →₀ ℕ | weight w d ≤ n}.Finite := by
   classical
   let s : Set σ := {x | w x ≤ n}
   let e : s ↪ σ := Function.Embedding.subtype _
   have : Finite s := hfin.to_subtype
-  refine ((finite_of_nat_weight_eq (fun x : s => w x) (fun x => hw x) n).image
+  refine ((finite_of_nat_weight_le (fun x : s => w x) (fun x => hw x) n).image
     (embDomain e)).subset ?_
   intro d hd
   have hs : ↑d.support ⊆ Set.range e := by
     intro x hx
-    have hxw : w x ≤ n := (le_weight_of_ne_zero' w (mem_support_iff.mp hx)).trans_eq hd
+    have hxw : w x ≤ n := (le_weight_of_ne_zero' w (mem_support_iff.mp hx)).trans hd
     exact ⟨⟨x, hxw⟩, rfl⟩
   refine ⟨comapDomain e d e.injective.injOn, ?_, embDomain_comapDomain hs⟩
   rw [Set.mem_ofPred_eq]
   calc
     _ = weight w (embDomain e (comapDomain e d e.injective.injOn)) := by
       simp only [weight_apply, sum_embDomain, e, Function.Embedding.subtype_apply]
-    _ = n := by rw [embDomain_comapDomain hs]; exact hd
+    _ ≤ n := by rw [embDomain_comapDomain hs]; exact hd
+
+/-- Nonzero natural weights with a finite sublevel set at degree n have a finite exponent fibre. -/
+theorem finite_of_nat_weight_eq_of_finite_le {σ : Type*} (w : σ → ℕ)
+    (hw : ∀ x, w x ≠ 0) (n : ℕ) (hfin : {x | w x ≤ n}.Finite) :
+    {d : σ →₀ ℕ | weight w d = n}.Finite :=
+  (finite_of_nat_weight_le_of_finite_le w hw n hfin).subset fun _ h ↦ h.le
 
 end Finsupp
 
@@ -865,5 +901,32 @@ theorem coe_shiftedWeightEqEquivSigma_symm_apply (s : β → ℤ) (w : β → σ
   unfold shiftedWeightEqEquivSigma; rfl
 
 end Count
+
+end Finsupp
+
+namespace Finsupp
+
+/-- The degree is homogeneous: `degree (c • f) = c • degree f`. -/
+@[simp]
+theorem degree_smul {σ S R : Type*} [AddCommMonoid R] [DistribSMul S R] (c : S) (f : σ →₀ R) :
+    (c • f).degree = c • f.degree := by
+  rw [degree_apply, degree_apply, Finset.smul_sum,
+    Finset.sum_subset support_smul fun j _ hj ↦ notMem_support_iff.1 hj]
+  simp
+
+/-- Applying an additive map to each coefficient commutes with total degree. -/
+@[simp] theorem degree_mapRange {ι A B : Type*} [AddCommMonoid A] [AddCommMonoid B]
+    {F : Type*} [FunLike F A B] [AddMonoidHomClass F A B] (f : F) (x : ι →₀ A) :
+    (mapRange f (map_zero f) x).degree = f x.degree := by
+  -- Unfold degree to the sum of coefficients to use the mapRange summation formula.
+  change (mapRange f (map_zero f) x).sum (fun _ b ↦ b) = f (x.sum fun _ a ↦ a)
+  rw [Finsupp.sum_mapRange_index (fun _ ↦ rfl), map_finsuppSum]
+
+/-- A positive finitely supported function has positive degree. -/
+theorem degree_pos {σ R : Type*} [AddCommMonoid R] [PartialOrder R] [IsOrderedAddMonoid R]
+    {f : σ →₀ R} (hf : 0 < f) : 0 < f.degree := by
+  obtain ⟨hle, i, hi⟩ := Finsupp.lt_def.1 hf
+  rw [degree_apply]
+  exact (Finset.sum_pos_iff_of_nonneg fun j _ ↦ hle j).2 ⟨i, mem_support_iff.2 hi.ne', hi⟩
 
 end Finsupp

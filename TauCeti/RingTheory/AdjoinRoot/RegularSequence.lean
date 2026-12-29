@@ -21,7 +21,9 @@ The tail of a weakly regular sequence `a, b, tl` stays weakly regular in
 
 For a monic polynomial `f`, the free `R`-module `R[X]/(f)` is flat, so the regular elements of `R`
 stay regular in it (`Polynomial.Monic.isRegular_adjoinRoot_of`). In particular the nonzero integers
-do if `R` is torsion-free (`Polynomial.Monic.isRegular_natCast_adjoinRoot`).
+do if `R` is torsion-free (`Polynomial.Monic.isRegular_natCast_adjoinRoot`). If `R` is an algebra
+over `S`, the elements of `S` which are regular on `R` stay regular on `R[X]/(f)`
+(`Polynomial.Monic.isSMulRegular_adjoinRoot`).
 -/
 
 public section
@@ -37,6 +39,14 @@ theorem Polynomial.Monic.isRegular_adjoinRoot_of (hf : f.Monic) {r : R} (hr : Is
     IsRegular (AdjoinRoot.of f r) := by
   have := hf.free_adjoinRoot
   exact isLeftRegular_iff_isRegular.1 (hr.left.isSMulRegular.of_flat (S := AdjoinRoot f))
+
+/-- Let `R` be an algebra over `S`. An element of `S` which is regular on `R` is regular on
+`R[X]/(f)` for `f` monic. -/
+theorem Polynomial.Monic.isSMulRegular_adjoinRoot {S : Type*} [CommSemiring S] [Algebra S R]
+    (hf : f.Monic) {c : S} (hc : IsSMulRegular R c) : IsSMulRegular (AdjoinRoot f) c := by
+  rw [← isSMulRegular_algebraMap_iff R] at hc ⊢
+  rw [← isSMulRegular_algebraMap_iff (AdjoinRoot f), AdjoinRoot.algebraMap_eq]
+  exact (hf.isRegular_adjoinRoot_of (isLeftRegular_iff_isRegular.1 hc)).left.isSMulRegular
 
 /-- If `R` is torsion-free as a `ℤ`-module and `f` is monic, a nonzero integer is regular in
 `R[X]/(f)`. -/

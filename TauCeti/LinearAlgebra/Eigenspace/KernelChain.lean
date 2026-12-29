@@ -32,6 +32,8 @@ domain acting on a torsion-free module, whenever `μ n` is an eigenvalue of `f` 
 * `Module.End.maxGenEigenspace_eq_eigenspace_of_ker_sq_le`: when `f - μ` has no Jordan chains of
   length two, `ker ((f - μ) ^ 2) ≤ ker (f - μ)`, the generalized `μ`-eigenspace of `f` is its
   `μ`-eigenspace.
+* `Module.End.smul_pow_apply_of_apply_eq_smul_add`: the powers of `f` along a Jordan chain of
+  length two, `μ fⁿ v = μⁿ⁺¹ v + n μⁿ u` if `f v = μ v + u` and `f u = μ u`.
 -/
 
 public section
@@ -117,5 +119,18 @@ theorem maxGenEigenspace_eq_eigenspace_of_ker_sq_le (f : Module.End 𝕜 E) {μ 
     le_antisymm h fun v hv ↦ by simp_all [sq]
   rw [maxGenEigenspace_eq_maxGenEigenspace_zero, maxGenEigenspace_zero_eq_ker_of_ker_sq_eq _ hker,
     eigenspace_def]
+
+/-- **The powers of `f` along a Jordan chain of length two.** If `f v = μ v + u` and `f u = μ u`,
+then `μ fⁿ v = μⁿ⁺¹ v + n μⁿ u`. The factor `μ` on the left avoids the exponent `n - 1`. -/
+theorem smul_pow_apply_of_apply_eq_smul_add {R M : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] {f : Module.End R M} {μ : R} {v u : M} (hv : f v = μ • v + u) (hu : f u = μ • u)
+    (n : ℕ) : μ • (f ^ n) v = μ ^ (n + 1) • v + (n * μ ^ n) • u := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    simp only [pow_succ' f, mul_apply_eq_comp, ← map_smul, ih]
+    simp only [map_add, map_smul, hv, hu, smul_add, smul_smul, mul_assoc, ← pow_succ, Nat.cast_succ,
+      add_one_mul, add_smul]
+    abel
 
 end Module.End

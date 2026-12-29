@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Group.ModularCharacter
 public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.MeasureTheory.Group.Integral
 public import TauCeti.MeasureTheory.Measure.WithDensity
+public import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Count.Topology
 import TauCeti.Topology.Instances.NNReal
@@ -21,7 +22,7 @@ The modular character is compatible with surjective proper homomorphisms `f : G 
 compact groups: `Δ_H (f g) = Δ_G g`. In particular topological group isomorphisms preserve the
 modular character. For a right invariant
 measure finite on compact sets, the character at the inverse element gives the
-factor for left translation.
+factor for left translation and the density in the inversion formula.
 
 The modular character of a locally compact group is continuous. Its real value can be
 computed as the ratio of the integrals of a compactly supported continuous test function
@@ -65,9 +66,15 @@ cover gives the right translation identity for every Haar measure on this group.
 * `ContinuousMulEquiv.modularCharacter_apply` gives invariance under isomorphisms.
 * `MeasureTheory.Measure.map_left_mul_eq_modularCharacter_inv_smul` describes left translation
   of a right invariant measure.
+* `MeasureTheory.Measure.lintegral_modularCharacter_inv_mul_inv`: the inversion formula
+  `∫ Δ(h⁻¹) f(h⁻¹) dμ(h) = ∫ f dμ` for a right invariant measure `μ`.
 * `TauCeti.le_ker_modularCharacter_of_isCompact` and `TauCeti.center_le_ker_modularCharacter`:
   the modular character is trivial on every compact subgroup and on the centre.
 * `TauCeti.modularCharacter_eq_one_of_discreteTopology`: discrete groups are unimodular.
+* `Subgroup.modularCharacter_mk_eq_of_le`: if the modular characters of `H ≤ K` are the
+  restrictions of that of `G`, then that of `H` is the restriction of that of `K`.
+* `Subgroup.modularCharacter_coe_subgroupOf`: in that case, the modular character of `H`, read
+  inside `K` as `H.subgroupOf K`, is also the restriction of that of `K`.
 * `TauCeti.modularCharacter_eq_one_of_isConj_mul_self` and
   `MeasureTheory.Measure.measurePreserving_mul_right_of_isConj_mul_self`: an element conjugate to
   its square has trivial modular character, so right translation by it preserves Haar measure.
@@ -91,6 +98,8 @@ cover gives the right translation identity for every Haar measure on this group.
   `MeasureTheory.Measure.modularCharacter_eq_one_iff_isMulRightInvariant` for σ-compact groups.
 * `MeasureTheory.Measure.map_right_mul_eq_modularCharacter_smul_of_regular`:
   `map (· * g) μ = c(g) • μ` for a regular Haar measure `μ`.
+* `MeasureTheory.Measure.modularCharacter_eq_one_iff_isMulRightInvariant_of_regular`: the modular
+  character is trivial if and only if a given regular Haar measure is right invariant.
 * `MeasureTheory.Measure.inv_eq_withDensity_modularCharacter_of_regular`:
   `μ.inv = μ.withDensity c` for a regular Haar measure `μ`.
 * `MeasureTheory.Measure.quasiMeasurePreserving_mul_right_of_regular`,
@@ -108,6 +117,8 @@ cover gives the right translation identity for every Haar measure on this group.
 
 * Dana Williams, *Crossed Products of C*-Algebras*, Lemma 1.61, for the modular function and
   the inversion formula in the convention `Δ = c⁻¹`.
+* N. Bourbaki, *Intégration*, chapitre VII, Hermann, 1963, for the inversion formula for a right
+  invariant measure.
 
 ## Attribution
 
@@ -515,6 +526,19 @@ theorem measure_preimage_mul_right_eq_modularCharacter_mul_of_regular (g : G) (s
     _root_.smul_apply, nnreal_smul_coe_apply] at h
   exact h.symm
 
+/-- A regular left Haar measure on a locally compact group with trivial modular character is also
+right invariant. -/
+theorem isMulRightInvariant_of_modularCharacter_eq_one_of_regular
+    (h : ∀ g : G, modularCharacter g = 1) : μ.IsMulRightInvariant :=
+  ⟨fun g ↦ by rw [map_right_mul_eq_modularCharacter_smul_of_regular, h g, one_smul]⟩
+
+/-- A locally compact group has trivial modular character if and only if a given regular left Haar
+measure on it is right invariant. -/
+theorem modularCharacter_eq_one_iff_isMulRightInvariant_of_regular :
+    (modularCharacter : G →* ℝ≥0) = 1 ↔ μ.IsMulRightInvariant :=
+  ⟨fun h ↦ isMulRightInvariant_of_modularCharacter_eq_one_of_regular μ (DFunLike.congr_fun h),
+    fun _ ↦ modularCharacter_eq_one_of_isMulRightInvariant μ⟩
+
 /-- Right translation preserves null sets of a regular Haar measure. -/
 theorem measure_mul_right_null_of_regular (g : G) {s : Set G} :
     μ ((· * g) ⁻¹' s) = 0 ↔ μ s = 0 := by
@@ -719,6 +743,35 @@ theorem _root_.ContinuousMulEquiv.modularCharacter_apply {H : Type*} [Group H] [
     Measure.modularCharacter (e b) = Measure.modularCharacter b :=
   (e : G →* H).modularCharacter_apply_of_isProperMap e.toHomeomorph.isProperMap e.surjective b
 
+omit [MeasurableSpace G] [BorelSpace G] [SecondCountableTopology G] [T2Space G] in
+/-- If the modular character of `G` agrees with those of `H ≤ K` on both subgroups, then the
+modular characters of `K` and `H` agree on `H`. -/
+theorem _root_.Subgroup.modularCharacter_mk_eq_of_le {H K : Subgroup G} [LocallyCompactSpace H]
+    [LocallyCompactSpace K] (h : H ≤ K)
+    (hH : ∀ a : H, Measure.modularCharacter (a : G) = Measure.modularCharacter a)
+    (hK : ∀ a : K, Measure.modularCharacter (a : G) = Measure.modularCharacter a) (a : H) :
+    Measure.modularCharacter (⟨a, h a.property⟩ : K) = Measure.modularCharacter a :=
+  (hK ⟨a, h a.property⟩).symm.trans (hH a)
+
+omit [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G] [SecondCountableTopology G]
+  [T2Space G] in
+/-- If the modular characters of `K` and of its subgroup `H` agree on `H`, then the modular
+characters of `K` and of `H.subgroupOf K`, which is `H` read inside `K`, agree on `H.subgroupOf K`.
+The latter is locally compact by `Subgroup.locallyCompactSpace_subgroupOf`. -/
+theorem _root_.Subgroup.modularCharacter_coe_subgroupOf {H K : Subgroup G} [LocallyCompactSpace H]
+    [LocallyCompactSpace K] (h : H ≤ K)
+    (hmod : ∀ a : H, Measure.modularCharacter (⟨a, h a.property⟩ : K) = Measure.modularCharacter a)
+    (a : H.subgroupOf K) :
+    haveI := Subgroup.locallyCompactSpace_subgroupOf h
+    Measure.modularCharacter (a : K) = Measure.modularCharacter a := by
+  have := Subgroup.locallyCompactSpace_subgroupOf h
+  let e := Subgroup.subgroupOfContinuousMulEquivOfLe h
+  -- The isomorphism `e` from `H.subgroupOf K` to `H` does not change the element of `K`.
+  have he : (⟨e a, h (e a).property⟩ : K) = a :=
+    Subtype.ext <| by
+      rw [Subgroup.subgroupOfContinuousMulEquivOfLe_apply, Subgroup.subgroupOfEquivOfLe_apply_coe]
+  rw [← he, hmod, e.modularCharacter_apply]
+
 /-- A right invariant measure finite on compact sets scales under left
 translation by the modular character of the inverse. -/
 theorem Measure.map_left_mul_eq_modularCharacter_inv_smul [μ.IsMulRightInvariant]
@@ -736,5 +789,19 @@ theorem Measure.map_left_mul_eq_modularCharacter_inv_smul [μ.IsMulRightInvarian
       simp only [Function.comp_def, mul_inv_rev, inv_inv]
     _ = _ := by rw [he, Measure.inv_def, Measure.map_smul _ measurable_inv.aemeasurable,
       ← Measure.inv_def, Measure.inv_inv]
+
+/-- **The inversion formula for a right invariant measure**:
+`∫ Δ(h⁻¹) f(h⁻¹) dμ(h) = ∫ f dμ`, for every integrand. -/
+theorem Measure.lintegral_modularCharacter_inv_mul_inv [μ.IsMulRightInvariant]
+    [IsFiniteMeasureOnCompacts μ] (f : G → ℝ≥0∞) :
+    ∫⁻ h, Measure.modularCharacter h⁻¹ * f h⁻¹ ∂μ = ∫⁻ h, f h ∂μ := by
+  rcases eq_or_ne μ 0 with rfl | hμ
+  · simp
+  have : NeZero μ.inv := ⟨(Measure.map_ne_zero_iff measurable_inv.aemeasurable).2 hμ⟩
+  have : μ.inv.IsHaarMeasure := {}
+  have h_inv (g : G → ℝ≥0∞) : ∫⁻ h, g h ∂μ.inv = ∫⁻ h, g h⁻¹ ∂μ :=
+    lintegral_map_equiv g (MeasurableEquiv.inv G)
+  have h := TauCeti.lintegral_inv_eq_lintegral_modularCharacter_mul_of_regular (μ := μ.inv) f
+  simpa only [h_inv, inv_inv] using h.symm
 
 end MeasureTheory

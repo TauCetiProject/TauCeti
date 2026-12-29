@@ -1,0 +1,129 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Category.ModuleCat.Abelian
+public import Mathlib.Algebra.Homology.TotalComplex
+public import TauCeti.Algebra.Homology.TotalComplex.Product
+import TauCeti.Algebra.Category.ModuleCat.Colimits
+import TauCeti.Algebra.Module.Submodule.ISupRange
+
+/-!
+# Elements of total complexes of bicomplexes of modules
+
+The term of degree `i₁₂` of the total complex of a bicomplex of modules `K` is the coproduct of the
+modules `(K.X i₁).X i₂` over the bidegrees `(i₁, i₂)` of total degree `i₁₂`. So it is spanned by
+their images, for bicomplexes of any shape, and additive properties of its elements can be checked
+on the elements of each bidegree.
+
+If both degrees are indexed by the same additive monoid, in which every element has finitely many
+decompositions as a sum of two others, then an element of the total complex has a component in each
+bidegree, given by the comparison map `HomologicalComplex₂.totalToTotalProduct` to the product total
+complex followed by a projection `HomologicalComplex₂.πTotalProduct`. The element is the sum of its
+components.
+
+## Main results
+
+* `HomologicalComplex₂.total_induction`: induction on the elements of the total complex.
+* `HomologicalComplex₂.sum_ιTotal_πTotalProduct_totalToTotalProduct_apply`: an element of the total
+  complex is the sum of its components.
+* `HomologicalComplex₂.sum_ιTotal_totalToTotalProduct_f_πTotalProduct_apply`: the components of a
+  sum of elements of the summands are these elements.
+* `HomologicalComplex₂.total_d_totalToTotalProduct_f_πTotalProduct_down_apply`: the components of
+  the differential of an element, for homological differentials and degrees in `ℕ`.
+-/
+
+public section
+
+open CategoryTheory Limits
+
+universe v u
+
+namespace HomologicalComplex₂
+
+variable {R : Type u} [Ring R] {I₁ I₂ I₁₂ : Type*} {c₁ : ComplexShape I₁} {c₂ : ComplexShape I₂}
+  (K : HomologicalComplex₂ (ModuleCat.{v} R) c₁ c₂) {c₁₂ : ComplexShape I₁₂}
+  [TotalComplexShape c₁ c₂ c₁₂] [DecidableEq I₁₂] [K.HasTotal c₁₂]
+
+/-- A property of the elements of degree `i₁₂` of the total complex which is additive holds for all
+of them as soon as it holds for the elements of each bidegree `(i₁, i₂)` of total degree `i₁₂`. -/
+@[elab_as_elim]
+theorem total_induction {i₁₂ : I₁₂} {motive : (K.total c₁₂).X i₁₂ → Prop}
+    (zero : motive 0) (add : ∀ x y, motive x → motive y → motive (x + y))
+    (ι : ∀ (i₁ : I₁) (i₂ : I₂) (h : ComplexShape.π c₁ c₂ c₁₂ (i₁, i₂) = i₁₂) (x : (K.X i₁).X i₂),
+      motive ((K.ιTotal c₁₂ i₁ i₂ i₁₂ h).hom x)) (x : (K.total c₁₂).X i₁₂) : motive x :=
+  TauCeti.iSup_range_induction _
+    (TauCeti.ModuleCat.iSup_range_eq_top_of_isColimit
+      (K.toGradedObject.isColimitCofanMapObj (ComplexShape.π c₁ c₂ c₁₂) i₁₂))
+    (fun ⟨⟨⟨i₁, i₂⟩, h⟩⟩ x ↦ ι i₁ i₂ h x) zero add x
+
+section Components
+
+variable {I : Type*} [AddMonoid I] [DecidableEq I] [Finset.HasAntidiagonal I] {c : ComplexShape I}
+  [c.TensorSigns] (K : HomologicalComplex₂ (ModuleCat.{v} R) c c) [K.HasTotal c]
+  [K.HasTotalProduct c]
+
+/-- An element of the total complex is the sum of its components. -/
+theorem sum_ιTotal_πTotalProduct_totalToTotalProduct_apply (n : I) (x : (K.total c).X n) :
+    ∑ i : Finset.antidiagonal n,
+      (K.ιTotal c i.val.1 i.val.2 n (Finset.mem_antidiagonal.1 i.property)).hom
+        ((K.πTotalProduct c i.val.1 i.val.2 n (Finset.mem_antidiagonal.1 i.property)).hom
+          ((K.totalToTotalProduct.f n).hom x)) = x := by
+  induction x using K.total_induction with
+  | zero => simp
+  | add x y hx hy => simp only [map_add, Finset.sum_add_distrib, hx, hy]
+  | ι s t h x =>
+    rw [Finset.sum_eq_single ⟨(s, t), Finset.mem_antidiagonal.2 h⟩]
+    · rw [ιTotal_totalToTotalProduct_f_πTotalProduct_self_apply]
+    · rintro ⟨⟨s', t'⟩, h'⟩ - hne
+      rw [K.ιTotal_totalToTotalProduct_f_πTotalProduct_of_ne_apply _ _ _ _ _ _ _
+        fun he ↦ hne (Subtype.ext he.symm)]
+      simp only [ModuleCat.hom_zero, LinearMap.zero_apply, map_zero]
+    · simp
+
+/-- The component of bidegree `(p, q)` of a sum of elements `t i j` of the summands of the total
+complex is `t p q`. -/
+theorem sum_ιTotal_totalToTotalProduct_f_πTotalProduct_apply (n : I) (t : ∀ p q, (K.X p).X q)
+    (p q : I) (h : p + q = n) :
+    (K.πTotalProduct c p q n h).hom ((K.totalToTotalProduct.f n).hom
+      (∑ i : Finset.antidiagonal n, (K.ιTotal c i.val.1 i.val.2 n
+        (Finset.mem_antidiagonal.1 i.property)).hom (t i.val.1 i.val.2))) = t p q := by
+  rw [map_sum, map_sum, Finset.sum_eq_single ⟨(p, q), Finset.mem_antidiagonal.2 h⟩]
+  · exact ιTotal_totalToTotalProduct_f_πTotalProduct_self_apply ..
+  · rintro ⟨⟨p', q'⟩, h'⟩ - hne
+    rw [K.ιTotal_totalToTotalProduct_f_πTotalProduct_of_ne_apply _ _ _ _ _
+      (Finset.mem_antidiagonal.1 h') _ fun he ↦ hne (Subtype.ext he)]
+    simp only [ModuleCat.hom_zero, LinearMap.zero_apply]
+  · simp
+
+end Components
+
+/-- The component of bidegree `(p, q)` of the differential of an element of the total complex, for a
+first-quadrant bicomplex with homological differentials: it is `d_h` of the component of bidegree
+`(p + 1, q)` plus `(-1)ᵖ d_v` of the component of bidegree `(p, q + 1)`. -/
+theorem total_d_totalToTotalProduct_f_πTotalProduct_down_apply
+    (K : HomologicalComplex₂ (ModuleCat.{v} R) (ComplexShape.down ℕ) (ComplexShape.down ℕ))
+    [K.HasTotal (ComplexShape.down ℕ)] [K.HasTotalProduct (ComplexShape.down ℕ)]
+    (n p q : ℕ) (h : p + q = n)
+    (x : (K.total (ComplexShape.down ℕ)).X (n + 1)) :
+    (K.πTotalProduct (ComplexShape.down ℕ) p q n h).hom ((K.totalToTotalProduct.f n).hom
+        (((K.total (ComplexShape.down ℕ)).d (n + 1) n).hom x)) =
+      ((K.d (p + 1) p).f q).hom
+          ((K.πTotalProduct (ComplexShape.down ℕ) (p + 1) q (n + 1) (by simp; omega)).hom
+            ((K.totalToTotalProduct.f (n + 1)).hom x)) +
+        (-1 : ℤ) ^ p • ((K.X p).d (q + 1) q).hom
+          ((K.πTotalProduct (ComplexShape.down ℕ) p (q + 1) (n + 1) (by simp; omega)).hom
+            ((K.totalToTotalProduct.f (n + 1)).hom x)) := by
+  have h₀ := K.totalProduct_d_πTotalProduct (ComplexShape.down ℕ) (n + 1) n p q h
+  rw [(ComplexShape.down ℕ).prev_eq' (show (ComplexShape.down ℕ).Rel (p + 1) p from rfl),
+    (ComplexShape.down ℕ).prev_eq' (show (ComplexShape.down ℕ).Rel (q + 1) q from rfl),
+    πTotalProductOrZero_eq _ _ _ _ _ (by simp; omega),
+    πTotalProductOrZero_eq _ _ _ _ _ (by simp; omega)] at h₀
+  have h₁ := congrArg (fun f ↦ (K.totalToTotalProduct.f (n + 1) ≫ f).hom x) h₀
+  rw [K.totalToTotalProduct.comm_assoc] at h₁
+  simpa [Units.smul_def] using h₁
+
+end HomologicalComplex₂

@@ -49,7 +49,8 @@ This file states the definition (`TauCeti.ImplicitAtlas`) and proves its first c
 data and axioms other than the local product model form `TauCeti.ImplicitAtlas.Core`, which
 implicit atlases with boundary also extend, and the consequences not involving the product model
 are proved for it. The extra obstructions `s_(J \ I)` are equivariant
-(`TauCeti.ImplicitAtlas.Core.kuranishiSdiff_act`). The zero sets are invariant
+(`TauCeti.ImplicitAtlas.Core.kuranishiSdiff_act`) and compatible with the footprint maps
+(`TauCeti.ImplicitAtlas.Core.kuranishiSdiff_footprintMap`). The zero sets are invariant
 (`TauCeti.ImplicitAtlas.Core.act_mem_kuranishiZeroSet`), so `Γ_J` acts on `Z_IJ` by
 homeomorphisms (`TauCeti.ImplicitAtlas.Core.zeroSetAct`, a case of the restriction
 `TauCeti.ImplicitAtlas.restrictAct` of the actions to invariant subsets) and `ψ_IJ` is
@@ -313,6 +314,17 @@ theorem kuranishiSdiff_act (I : Finset A) {J : Finset A} (g : (α : J) → Γ α
   rw [kuranishiSdiff_apply, 𝒜.kuranishi_act, Representation.externalPi_apply, kuranishiSdiff_apply,
     Finset.restrict₂]
 
+/-- **The extra obstruction through a footprint map.** For `J ⊆ K` and `x ∈ Z_JK`, the extra
+obstruction `s_(J ∖ I)` at `ψ_JK x` consists of the components of `s_(K ∖ I)` at `x` indexed by
+`J ∖ I`. -/
+theorem kuranishiSdiff_footprintMap (I : Finset A) {J K : Finset A} (hJK : J ⊆ K)
+    (x : kuranishiZeroSet 𝒜.kuranishi J K) :
+    kuranishiSdiff 𝒜.kuranishi I J (𝒜.footprintMap hJK x) =
+      Finset.restrict₂ (π := E) (Finset.sdiff_subset_sdiff hJK subset_rfl)
+        (kuranishiSdiff 𝒜.kuranishi I K x) := by
+  funext α
+  rw [kuranishiSdiff_apply, 𝒜.kuranishi_footprintMap, Finset.restrict₂, kuranishiSdiff_apply]
+
 /-- The domains of the cocycle condition match: for `J ⊆ K`, a point `x` of `Z_JK` lies in
 `Z_IK` exactly when `ψ_JK x` lies in `Z_IJ`. -/
 theorem mem_kuranishiZeroSet_iff_footprintMap_mem {I J K : Finset A} (hJK : J ⊆ K)
@@ -347,6 +359,22 @@ abbrev footprintLift {I J : Finset A} (hIJ : I ⊆ J) (x : kuranishiZeroSet 𝒜
   ⟨𝒜.footprintMap hIJ (𝒜.liftToZeroSet I x),
     (𝒜.mem_kuranishiZeroSet_iff_footprintMap_mem hIJ (𝒜.liftToZeroSet I x)).1 x.property⟩
 
+/-- The lift `ψ_IJ x` lifts the same point of `X` as `x`. -/
+@[simp]
+theorem footprintMap_footprintLift {I J : Finset A} (hIJ : I ⊆ J)
+    (x : kuranishiZeroSet 𝒜.kuranishi ∅ J) :
+    𝒜.footprintMap (Finset.empty_subset I) (𝒜.footprintLift hIJ x) =
+      𝒜.footprintMap (Finset.empty_subset J) x :=
+  𝒜.footprintMap_footprintMap_mk (Finset.empty_subset I) hIJ (𝒜.liftToZeroSet I x) x.property
+
+/-- If `x ∈ Z_∅I` and `y ∈ Z_∅J` lift the same point of `X`, so do `x` and `ψ_IJ y`. -/
+theorem footprintMap_eq_footprintMap_footprintLift {I J : Finset A} (hIJ : I ⊆ J)
+    {x : kuranishiZeroSet 𝒜.kuranishi ∅ I} {y : kuranishiZeroSet 𝒜.kuranishi ∅ J}
+    (h : 𝒜.footprintMap (Finset.empty_subset I) x = 𝒜.footprintMap (Finset.empty_subset J) y) :
+    𝒜.footprintMap (Finset.empty_subset I) x =
+      𝒜.footprintMap (Finset.empty_subset I) (𝒜.footprintLift hIJ y) :=
+  h.trans (𝒜.footprintMap_footprintLift hIJ y).symm
+
 /-- If `x` and `x'` lift the same point of `X` to `X_J`, then `ψ_IJ x` and `ψ_IJ x'` lift it to
 `X_I`. -/
 theorem footprintMap_footprintLift_eq {I J : Finset A} (hIJ : I ⊆ J)
@@ -354,9 +382,7 @@ theorem footprintMap_footprintLift_eq {I J : Finset A} (hIJ : I ⊆ J)
     (h : 𝒜.footprintMap (Finset.empty_subset J) x = 𝒜.footprintMap (Finset.empty_subset J) x') :
     𝒜.footprintMap (Finset.empty_subset I) (𝒜.footprintLift hIJ x) =
       𝒜.footprintMap (Finset.empty_subset I) (𝒜.footprintLift hIJ x') :=
-  (𝒜.footprintMap_footprintMap_mk (Finset.empty_subset I) hIJ (𝒜.liftToZeroSet I x)
-    x.property).trans (h.trans (𝒜.footprintMap_footprintMap_mk (Finset.empty_subset I) hIJ
-      (𝒜.liftToZeroSet I x') x'.property).symm)
+  𝒜.footprintMap_eq_footprintMap_footprintLift hIJ ((𝒜.footprintMap_footprintLift hIJ x).trans h)
 
 /-- The footprint map `ψ_II` is the identity, so `U_II = X_I`. -/
 @[simp]
@@ -452,6 +478,15 @@ theorem mem_regLocus_of_footprintMap_eq {I J : Finset A} (h : I ⊆ J)
   obtain ⟨g, -, hg⟩ := (𝒜.footprintMap_eq_footprintMap_iff h x y).1 hxy
   exact hg ▸ 𝒜.act_mem_regLocus J g x hx
 
+/-- If `x ∈ Z_∅I` and `y ∈ Z_∅J` lift the same point of `X` and `x` is regular, then so is
+`ψ_IJ y`. -/
+theorem footprintLift_mem_regLocus {I J : Finset A} (hIJ : I ⊆ J)
+    {x : kuranishiZeroSet 𝒜.kuranishi ∅ I} {y : kuranishiZeroSet 𝒜.kuranishi ∅ J}
+    (hx : x.val ∈ 𝒜.regLocus I)
+    (h : 𝒜.footprintMap (Finset.empty_subset I) x = 𝒜.footprintMap (Finset.empty_subset J) y) :
+    (𝒜.footprintLift hIJ y).val ∈ 𝒜.regLocus I :=
+  𝒜.mem_regLocus_of_footprintMap_eq _ (𝒜.footprintMap_eq_footprintMap_footprintLift hIJ h) hx
+
 /-- The images `U_IJ` of footprint maps with equal targets `J = J'` agree. -/
 theorem range_footprintMap_eq_of_eq {I J J' : Finset A} (h : I ⊆ J) (h' : I ⊆ J')
     (hJ : J = J') : range (𝒜.footprintMap h) = range (𝒜.footprintMap h') := by
@@ -490,6 +525,16 @@ image `U_IJ`, which is open in `X_I`. -/
 theorem isOpenMap_footprintMap {I J : Finset A} (h : I ⊆ J) : IsOpenMap (𝒜.footprintMap h) :=
   (𝒜.isOpen_range_footprintMap h).isOpenMap_subtypeVal.comp
     (𝒜.isOpenQuotientMap_footprintMap h).isOpenMap
+
+/-- The lift `x ∈ Z_∅J`, as a point of `Z_IJ`, depends continuously on `x`. -/
+theorem continuous_liftToZeroSet (I : Finset A) {J : Finset A} :
+    Continuous fun x : kuranishiZeroSet 𝒜.kuranishi ∅ J ↦ 𝒜.liftToZeroSet I x :=
+  continuous_subtypeVal.subtype_mk _
+
+/-- The map `ψ_IJ : Z_∅J → Z_∅I` on the lifts of the points of `X` is continuous. -/
+theorem continuous_footprintLift {I J : Finset A} (hIJ : I ⊆ J) :
+    Continuous (𝒜.footprintLift hIJ) :=
+  ((𝒜.continuous_footprintMap hIJ).comp (𝒜.continuous_liftToZeroSet I)).subtype_mk _
 
 /-- **Regularity is open near a regular point.** Let `x ∈ Z_SJ` lie over the regular locus
 `X_S^reg`. Then there is a neighbourhood `W` of `x` in `X_J` such that every point `y ∈ W` of the

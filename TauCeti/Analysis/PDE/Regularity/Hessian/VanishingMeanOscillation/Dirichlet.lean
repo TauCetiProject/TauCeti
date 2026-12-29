@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Basic
-public import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Regularity
+public import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Bootstrap
 
 /-!
 # Uniqueness for the `W^{2,p}` Dirichlet problem with coefficients of vanishing mean oscillation
@@ -16,12 +16,13 @@ space (`Set.IsLipschitzDomain`), and let
 
 `L u = tr (A ∘ D²u) + c u`
 
-have a principal coefficient `A` of vanishing mean oscillation, uniformly elliptic and bounded,
-neither symmetric nor continuous in general, and a bounded measurable `c ≤ 0`. This file proves
-that for `1 < p < ∞` with `n < 2p` a strong solution `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` of `L u = 0`
-vanishes (`TauCeti.eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_memVMO`). This is
-the uniqueness half of the `W^{2,p}` theory of the Dirichlet problem for coefficients of vanishing
-mean oscillation (Chiarenza–Frasca–Longo, Theorem 4.4) in the range `n / 2 < p`, where `W^{2,p}(Ω)`
+have a principal coefficient `A` of vanishing mean oscillation, uniformly elliptic and bounded
+almost everywhere on `Ω`, neither symmetric nor continuous in general, and a bounded measurable
+`c ≤ 0`. This file proves that for `1 < p < ∞` with `n < 2p` a strong solution
+`u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` of `L u = 0` vanishes
+(`TauCeti.eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_memVMO`). This is the
+uniqueness half of the `W^{2,p}` theory of the Dirichlet problem for coefficients of vanishing mean
+oscillation (Chiarenza–Frasca–Longo, Theorem 4.4) in the range `n / 2 < p`, where `W^{2,p}(Ω)`
 functions are continuous up to the boundary. For `p ≥ n` uniqueness needs no regularity of `A`
 (`TauCeti.eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero`); below `n` the solution need
 not lie in `W^{2,n}(Ω)`, which the Aleksandrov–Bakelman–Pucci maximum principle asks for.
@@ -36,13 +37,11 @@ regularity of `A` (`TauCeti.eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_
 By Morrey's embedding `u` has a representative continuous on `closure Ω` and zero on `∂Ω`, and the
 weak maximum principle needs `u ∈ W^{2,n}` only near each compact subset of `Ω`
 (`TauCeti.eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_wkpLoc`). The
-Sobolev embedding `W^{2,p}(Ω) → W^{1,2p}(Ω)` on the Lipschitz domain `Ω` (in the `TauCeti.Wkp`
-namespace, `exists_sobolevEmbeddingL_two_mul_of_isLipschitzDomain`) puts the value of `u` and its
-weak gradient in `L^{2p}(Ω)`, and so the datum `-(⟪b, ∇u⟫ + c u)` as well. The interior `W^{2,q}`
-regularity for coefficients of vanishing mean oscillation (in the `TauCeti.PDE` namespace,
-`exists_wkp_value_ae_eq_of_traceCLM_comp_iteratedGradient_eq_of_memVMO_of_closure_subset`),
-applied with `q = 2p` to `tr (A ∘ D²u) = -(⟪b, ∇u⟫ + c u)`, then places `u` in `W^{2,2p}` near each
-compact subset of `Ω`, hence in `W^{2,n}` there, since `2p > n`.
+datum of the homogeneous equation is `0`, so the interior `W^{2,q}` regularity of strong solutions
+for coefficients of vanishing mean oscillation (in the `TauCeti.PDE` namespace,
+`exists_wkp_value_ae_eq_of_traceCLM_comp_add_inner_add_mul_eq_of_memVMO_of_memLpLoc`), applied with
+`q = 2p`, places `u` in `W^{2,2p}` near each compact subset of `Ω`, hence in `W^{2,n}` there, since
+`2p > n`.
 
 ## References
 
@@ -72,14 +71,15 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [NormedA
 drift.** Let `Ω` be a bounded Lipschitz domain in a nontrivial finite-dimensional real inner product
 space `F` of dimension `n`, modelled on `E` (`Set.IsLipschitzDomain`), and let `1 < p < ∞` with
 `n < 2p`. Let `A` have vanishing mean oscillation, with `λ ‖ξ‖² ≤ ⟪A(x) ξ, ξ⟫` and `‖A(x)‖ ≤ Λ` for
-all `x` and `ξ`, `0 < λ`; `A(x)` need not be symmetric. Let `b` and `c` be measurable and bounded on
-`Ω`, with `c ≤ 0`. If `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solves `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = 0`
-almost everywhere on `Ω`, then `u = 0`. -/
+almost every `x ∈ Ω` and all `ξ`, `0 < λ`; `A(x)` need not be symmetric. Let `b` and `c` be
+measurable and bounded on `Ω`, with `c ≤ 0`. If `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solves
+`tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = 0` almost everywhere on `Ω`, then `u = 0`. -/
 theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_memVMO
     (hp : 1 < p) (hp_top : p ≠ ⊤) (hpn : (finrank ℝ F : ℝ≥0∞) < 2 * p) {Omega : Opens F}
     (hΩ : (Omega : Set F).IsLipschitzDomain E) (hb : Bornology.IsBounded (Omega : Set F))
     {A : F → F →L[ℝ] F} (hvmo : MemVMO A volume) {lam Lam : ℝ} (hlam : 0 < lam)
-    (hell : ∀ x ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ) (hbdd : ∀ x, ‖A x‖ ≤ Lam) {b : F → F} {β : ℝ}
+    (hell : ∀ᵐ x ∂volume.restrict (Omega : Set F), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
+    (hbdd : ∀ᵐ x ∂volume.restrict (Omega : Set F), ‖A x‖ ≤ Lam) {b : F → F} {β : ℝ}
     (hbm : AEStronglyMeasurable b (volume.restrict (Omega : Set F)))
     (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set F), ‖b x‖ ≤ β) {c : F → ℝ} {γ : ℝ}
     (hcm : AEStronglyMeasurable c (volume.restrict (Omega : Set F)))
@@ -93,54 +93,34 @@ theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_m
   -- The exponent `2p > n` of the interior regularity.
   have h2p : (1 : ℝ≥0∞) < 2 * p := ENNReal.one_lt_two.trans_le (le_mul_of_one_le_right' hp.le)
   have : Fact (1 ≤ 2 * p) := ⟨h2p.le⟩
-  have : IsFiniteMeasure (volume.restrict (Omega : Set F)) :=
-    isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
-  -- The value and the weak gradient of `u` lie in `L^{2p}(Ω)`, by the Sobolev embedding
-  -- `W^{2,p}(Ω) → W^{1,2p}(Ω)`.
-  obtain ⟨huq, hgq⟩ : MemLp (value 2 u) (2 * p) (volume.restrict (Omega : Set F)) ∧
-      MemLp (iteratedGradient 0 (lowerOrder 1 u)) (2 * p) (volume.restrict (Omega : Set F)) := by
-    lift p to ℝ≥0 using hp_top
-    have hcast : ((2 * p : ℝ≥0) : ℝ≥0∞) = 2 * p := by rw [ENNReal.coe_mul, ENNReal.coe_ofNat]
-    obtain ⟨T, hT⟩ := Wkp.exists_sobolevEmbeddingL_two_mul_of_isLipschitzDomain hpn hΩ hb
-    exact ⟨hcast ▸ (Lp.memLp _).ae_eq (hT u).1, hcast ▸ (Lp.memLp _).ae_eq (hT u).2⟩
-  -- The datum `-(⟪b, ∇u⟫ + c u)` of `tr (A ∘ D²u) = -(⟪b, ∇u⟫ + c u)` lies in `L^{2p}(Ω)`.
-  have hf : MemLp (fun x => -(⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c x * value 2 u x))
-      (2 * p) (volume.restrict (Omega : Set F)) := by
-    refine MemLp.neg (MemLp.add ?_ ?_)
-    · refine hgq.of_le_mul (c := β) (hbm.inner (Lp.aestronglyMeasurable _)) ?_
-      filter_upwards [hbβ] with x hx
-      rw [Real.norm_eq_abs]
-      exact (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right hx (norm_nonneg _))
-    · refine huq.of_le_mul (c := γ) (hcm.mul (Lp.aestronglyMeasurable _)) ?_
-      filter_upwards [hcγ] with x hx
-      rw [norm_mul, Real.norm_eq_abs]
-      exact mul_le_mul_of_nonneg_right hx (norm_nonneg _)
   refine eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_wkpLoc hp_top hpn
-    hpn.le hΩ hb (ae_of_all _ fun x ξ hξ =>
-      (mul_pos hlam (pow_pos (norm_pos_iff.2 hξ) 2)).trans_le (hell x ξ))
-    (PDE.setLIntegral_ofReal_norm_pow_div_det_ne_top hb.measure_lt_top.ne hlam
-      (ae_of_all _ hell) hbβ) hc hu0 heq fun K hK hKc => ?_
+    hpn.le hΩ hb (hell.mono fun x hx ξ hξ =>
+      (mul_pos hlam (pow_pos (norm_pos_iff.2 hξ) 2)).trans_le (hx ξ))
+    (PDE.setLIntegral_ofReal_norm_pow_div_det_ne_top hb.measure_lt_top.ne hlam hell hbβ) hc hu0 heq
+    fun K hK hKc => ?_
   -- Near each compact `K ⊆ Ω`, interior regularity puts `u` in `W^{2,2p}`.
   obtain ⟨U, hU, hKU, hUΩ, hUc⟩ := exists_open_between_and_isCompact_closure hKc Omega.isOpen hK
   obtain ⟨v, hv, -⟩ :=
-    PDE.exists_wkp_value_ae_eq_of_traceCLM_comp_iteratedGradient_eq_of_memVMO_of_closure_subset
-      hp hp_top h2p (ENNReal.mul_ne_top ENNReal.ofNat_ne_top hp_top) hvmo hlam hell hbdd u hf huq
-      hgq (heq.mono fun x hx => by linarith) (U := ⟨U, hU⟩) hUc hUΩ
+    PDE.exists_wkp_value_ae_eq_of_traceCLM_comp_add_inner_add_mul_eq_of_memVMO_of_memLpLoc hp
+      (ENNReal.mul_ne_top ENNReal.ofNat_ne_top hp_top) hvmo hlam hell hbdd
+      (memLp_top_of_bound hbm β hbβ).memLpLoc (memLp_top_of_bound hcm γ hcγ).memLpLoc
+      (memLpLoc_zero (p := 2 * p)) u heq (U := ⟨U, hU⟩) hUc hUΩ
   exact ⟨⟨U, hU⟩, hKU, fun x hx => hUΩ (subset_closure hx), v, hv⟩
 
 /-- **Uniqueness for the Dirichlet problem with coefficients of vanishing mean oscillation.** Let
 `Ω` be a bounded Lipschitz domain in a nontrivial finite-dimensional real inner product space `F` of
-dimension `n`, modelled on `E` (`Set.IsLipschitzDomain`), and let `1 < p < ∞` with `n < 2p`. Let
-`A` have vanishing mean oscillation, with `λ ‖ξ‖² ≤ ⟪A(x) ξ, ξ⟫` and `‖A(x)‖ ≤ Λ` for all `x` and
-`ξ`, `0 < λ`; `A(x)` need not be symmetric. Let `c` be measurable and bounded on `Ω`, with `c ≤ 0`.
-If `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solves `tr (A ∘ D²u) + c u = 0` almost everywhere on `Ω`, then
-`u = 0`. This is the case `b = 0` of
+dimension `n`, modelled on `E` (`Set.IsLipschitzDomain`), and let `1 < p < ∞` with `n < 2p`. Let `A`
+have vanishing mean oscillation, with `λ ‖ξ‖² ≤ ⟪A(x) ξ, ξ⟫` and `‖A(x)‖ ≤ Λ` for almost every
+`x ∈ Ω` and all `ξ`, `0 < λ`; `A(x)` need not be symmetric. Let `c` be measurable and bounded on
+`Ω`, with `c ≤ 0`. If `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solves `tr (A ∘ D²u) + c u = 0` almost
+everywhere on `Ω`, then `u = 0`. This is the case `b = 0` of
 `TauCeti.eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_memVMO`. -/
 theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_memVMO (hp : 1 < p)
     (hp_top : p ≠ ⊤) (hpn : (finrank ℝ F : ℝ≥0∞) < 2 * p) {Omega : Opens F}
     (hΩ : (Omega : Set F).IsLipschitzDomain E) (hb : Bornology.IsBounded (Omega : Set F))
     {A : F → F →L[ℝ] F} (hvmo : MemVMO A volume) {lam Lam : ℝ} (hlam : 0 < lam)
-    (hell : ∀ x ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ) (hbdd : ∀ x, ‖A x‖ ≤ Lam) {c : F → ℝ} {γ : ℝ}
+    (hell : ∀ᵐ x ∂volume.restrict (Omega : Set F), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
+    (hbdd : ∀ᵐ x ∂volume.restrict (Omega : Set F), ‖A x‖ ≤ Lam) {c : F → ℝ} {γ : ℝ}
     (hcm : AEStronglyMeasurable c (volume.restrict (Omega : Set F)))
     (hcγ : ∀ᵐ x ∂volume.restrict (Omega : Set F), |c x| ≤ γ)
     (hc : ∀ᵐ x ∂volume.restrict (Omega : Set F), c x ≤ 0)

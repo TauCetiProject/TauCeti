@@ -19,6 +19,8 @@ its image. The inverse is smooth because it agrees near each image point with a 
 smooth inverse.
 
 Main results:
+* `IsLocalDiffeomorphAt.contMDiffAt_invFunOn`: the inverse of a map injective on an open set is
+  smooth at the image of each point at which the map is a local diffeomorphism.
 * `IsLocalDiffeomorphOn.contMDiffOn_invFunOn`: the inverse on an injective open set is smooth.
 * `IsLocalDiffeomorphOn.partialDiffeomorphOfInjOn`: the partial diffeomorphism onto the image,
   with simp lemmas for its source, target, forward function and inverse.
@@ -53,6 +55,19 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   [TopologicalSpace N] [ChartedSpace G N]
   {n : WithTop ℕ∞} {f : M → N} {s : Set M}
 
+/-- The inverse of a map injective on an open set `s` is `C^n` at the image of every point of `s` at
+which the map is a local diffeomorphism. -/
+theorem IsLocalDiffeomorphAt.contMDiffAt_invFunOn [Nonempty M] {x : M}
+    (hf : IsLocalDiffeomorphAt I J n f x) (hs : IsOpen s) (hx : x ∈ s) (hinj : InjOn f s) :
+    ContMDiffAt J I n (invFunOn f s) (f x) := by
+  have hmem : s ∈ 𝓝 (hf.localInverse (f x)) := by
+    rw [hf.localInverse_left_inv hf.localInverse_mem_target]
+    exact hs.mem_nhds hx
+  refine hf.contMDiffAt_localInverse.congr_of_eventuallyEq ?_
+  filter_upwards [hf.continuousAt_localInverse.eventually_mem hmem,
+    hf.localInverse_open_source.mem_nhds hf.localInverse_mem_source] with y hys hy
+  rw [← hinj.leftInvOn_invFunOn hys, hf.localInverse_right_inv hy]
+
 namespace IsLocalDiffeomorphOn
 
 variable [Nonempty M]
@@ -63,14 +78,7 @@ theorem contMDiffOn_invFunOn (hf : IsLocalDiffeomorphOn I J n f s)
     (hs : IsOpen s) (hinj : InjOn f s) :
     ContMDiffOn J I n (invFunOn f s) (f '' s) := by
   rintro _ ⟨x, hx, rfl⟩
-  let h := hf ⟨x, hx⟩
-  have hmem : s ∈ 𝓝 (h.localInverse (f x)) := by
-    rw [h.localInverse_left_inv h.localInverse_mem_target]
-    exact hs.mem_nhds hx
-  refine (h.contMDiffAt_localInverse.congr_of_eventuallyEq ?_).contMDiffWithinAt
-  filter_upwards [h.continuousAt_localInverse.eventually_mem hmem,
-    h.localInverse_open_source.mem_nhds h.localInverse_mem_source] with y hys hy
-  rw [← hinj.leftInvOn_invFunOn hys, h.localInverse_right_inv hy]
+  exact ((hf ⟨x, hx⟩).contMDiffAt_invFunOn hs hx hinj).contMDiffWithinAt
 
 /-- A local diffeomorphism injective on an open set, packaged as a partial diffeomorphism
 with that source and its actual image as target. No global injectivity is needed. -/

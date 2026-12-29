@@ -12,9 +12,9 @@ import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
 import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
-import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 
 /-!
 # The asymptotic orbit at the end of a finite-energy PSS plane in a manifold
@@ -56,7 +56,7 @@ the derivative of `e ∘ u ∘ φ` in the end coordinates `(s, t)` is bounded on
 `0 ≤ t ≤ 1` of the end and the one-periodic orbits in `K` are isolated, then `ℓ_R → x` for a
 single orbit `x`
 (`exists_mem_periodicSolutions_tendstoUniformly_atTop_pssPlanePerturbation_of_isCompact`). On a
-compact boundaryless manifold, for a `C²` Hamiltonian all of whose one-periodic orbits are
+compact Hausdorff manifold, for a `C²` Hamiltonian all of whose one-periodic orbits are
 nondegenerate, the orbits are isolated, so the end of a finite-energy PSS plane with bounded
 derivative in end coordinates converges to one nondegenerate orbit
 (`exists_mem_periodicSolutions_tendstoUniformly_atTop_pssPlanePerturbation`). For structures that
@@ -129,11 +129,14 @@ private theorem perturbedMFDeriv_comp_realChart_positive (ω : SmoothTwoForm I M
           (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
           stdComplexLineImag) u z := by
-  rw [positive.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineReal H,
-    positive.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineImag hH]
-  refine ContinuousLinearMap.ext fun a ↦ ?_
-  simp only [perturbedMFDeriv_apply, endSign_positive, one_mul,
-    smoothTransition.one_of_one_le (by linarith : (1 : ℝ) ≤ z.1 - 1)]
+  have hKH (w : ℂ) (y : M) (_ : w ≠ 0) (hw : 2 ≤ positive.endSign * (positive.endCoord w).re) :=
+    perturbation_eq_smul_endAngularForm (H := H) hw y
+  have hz' : 2 ≤ positive.endSign * z.1 := by rwa [endSign_positive, one_mul]
+  exact ω.perturbedMFDeriv_congr_perturbation _
+    (positive.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineReal_of_le
+      hKH hz').symm
+    (positive.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineImag_of_le
+      hKH hH hz').symm
 
 /-- **The Floer equation on the end of the positive plane in a manifold.** From `s = 2` on, if `u`
 solves the Floer equation for the datum of the positive plane and an almost complex structure `J`
@@ -151,13 +154,11 @@ theorem isComplexLinearMap_perturbedMFDeriv_comp_realChart_positive (ω : Smooth
         u (realChart positive.cylindricalEndLift z)).toLinearMap) :
     IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
       (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2)
-        (u ∘ realChart positive.cylindricalEndLift) z).toLinearMap := by
-  rw [perturbedMFDeriv_comp_realChart_positive ω hH _ hz]
-  exact ω.isComplexLinearMap_perturbedMFDeriv_perturbationPullback
-    ((contDiff_realChart positive.contDiff_cylindricalEndLift).differentiable one_ne_zero z) hu
-    (mdifferentiableAt_perturbation_target hH hHs _ _ 1)
-    (mdifferentiableAt_perturbation_target hH hHs _ _ Complex.I)
-    (isComplexLinearMap_fderiv_realChart (positive.hasDerivAt_cylindricalEndLift _)) hfloer
+        (u ∘ realChart positive.cylindricalEndLift) z).toLinearMap :=
+  ω.isComplexLinearMap_perturbedMFDeriv_comp_realChart_cylindricalEndLift (p := positive)
+    (T₀ := 2) (fun _ y _ hw ↦ perturbation_eq_smul_endAngularForm hw y) hH
+    (by rwa [endSign_positive, one_mul]) hu (mdifferentiableAt_perturbation_target hH hHs _ _)
+    hfloer
 
 /-- **The energy density on the end of the positive plane in a manifold.** From `s = 2` on, where
 `u` is differentiable at the image of `(s, t)` under the end lift `φ` of the positive plane, the
@@ -764,8 +765,8 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_atTop_pssPlanePerturbation
   · simp only [cylindricalEndLift_negative_endSign_mul]
     exact hpt (-t)
 
-/-- **Convergence of the end of a finite-energy PSS plane in a closed manifold to a nondegenerate
-orbit.** Let `ω` be a nondegenerate two-form on a compact boundaryless manifold `M`, and let `𝔎` be
+/-- **Convergence of the end of a finite-energy PSS plane in a compact manifold to a nondegenerate
+orbit.** Let `ω` be a nondegenerate two-form on a compact Hausdorff manifold `M`, and let `𝔎` be
 the perturbation of a PSS plane `p` given by a period-one `C²` Hamiltonian `H`, all of whose
 one-periodic orbits `x` are nondegenerate: `x 0` is a nondegenerate fixed point of the time-one
 map. Let `u` be `C¹` on a part `‖w‖ > r` of the end, solving the Floer equation
@@ -778,7 +779,7 @@ end lift `p.cylindricalEndLift` and `ε = p.endSign`. Then the loops `ℓ_R(t) =
 converge, as `R → ∞`, to a single one-periodic orbit `x` of the Hamiltonian vector field, pointwise
 in `M` and uniformly after applying `e`. -/
 theorem exists_mem_periodicSolutions_tendstoUniformly_atTop_pssPlanePerturbation
-    [CompactSpace M] [T2Space M] [BoundarylessManifold I M] (hω : ω.IsNondegenerate)
+    [CompactSpace M] (hω : ω.IsNondegenerate)
     (p : PSSPlane) (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 2 (uncurry H))
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
     (hde : ∀ q, Injective (mvfderiv I e q)) {r : ℝ}
@@ -810,6 +811,7 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_atTop_pssPlanePerturbation
         (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x t)) := by
   -- Nondegenerate orbits are isolated among the orbits.
   obtain ⟨x, hx, -, h⟩ :=
+    have : T2Space M := .of_injective_continuous he_inj he.continuous
     hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_pssPlanePerturbation_of_isCompact p hH
       (hHs.of_le one_le_two) he isCompact_univ he_inj.injOn (fun q _ ↦ hde q) hu
       (fun _ _ ↦ mem_univ _) J hc hJc hfloer hE hC
@@ -841,5 +843,24 @@ theorem mem_periodicSolutions_comp_endSign_mul (p : PSSPlane) {x : ℝ → M}
   · have h := (SmoothTwoForm.comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff ω H
       (γ := fun t ↦ x (-t))).1 (by simpa only [neg_neg] using hx)
     simpa only [endSign_negative, neg_one_mul] using h
+
+/-- **Isolation of the orbits of `H`, read with the time of the end.** If the one-periodic orbits of
+`H` are isolated, each at its value at `t = 0`, then so are those of the end Hamiltonian
+`ε H(ε t)` of `p`, whose perturbation of the positive plane is the perturbation of `H` for `p`
+(`TauCeti.Floer.PSSPlane.perturbation_eq_positive`). -/
+theorem forall_mem_periodicSolutions_endSign_mul_eventually_eq (p : PSSPlane)
+    (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+      ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+        x' 0 = y → x' = x) :
+    ∀ x ∈ periodicSolutions
+        (fun t ↦ ω.hamiltonianVectorField (fun y ↦ p.endSign * H (p.endSign * t) y)) 1,
+      ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions
+        (fun t ↦ ω.hamiltonianVectorField (fun y ↦ p.endSign * H (p.endSign * t) y)) 1,
+        x' 0 = y → x' = x := by
+  cases p
+  · simpa only [endSign_positive, one_mul] using hiso
+  · simpa only [endSign_negative, neg_one_mul, mem_univ, implies_true, true_implies] using
+      ω.forall_mem_periodicSolutions_hamiltonianVectorField_neg_eventually_eq H (K := univ)
+        (by simpa only [mem_univ, implies_true, true_implies] using hiso)
 
 end TauCeti.Floer.PSSPlane
