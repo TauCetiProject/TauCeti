@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Group.Hyperbolic.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Analysis.Subadditive
 import TauCeti.Analysis.SpecificLimits.LinearRate
+import TauCeti.Geometry.Group.WordMetric.Basic
 
 /-!
 # Commuting elements of hyperbolic groups
@@ -88,14 +88,6 @@ private theorem min_wordLength_mul_le {δ : ℝ} (h : IsHyperbolicWith P.WithWor
   rw [h3, h4] at h2
   grind
 
-/-- The word lengths of the powers of an element, divided by the exponent, converge. -/
-private theorem exists_tendsto_wordLength_pow_div (g : G) :
-    ∃ L : ℝ, Tendsto (fun n : ℕ ↦ (P.wordLength (g ^ n) : ℝ) / n) atTop (𝓝 L) := by
-  have hsub : Subadditive fun n : ℕ ↦ (P.wordLength (g ^ n) : ℝ) := fun m n ↦ by
-    simpa only [pow_add, Nat.cast_add] using
-      Nat.cast_le (α := ℝ).2 (P.wordLength_mul_le (g ^ m) (g ^ n))
-  exact ⟨_, hsub.tendsto_lim ⟨0, by rintro _ ⟨n, rfl⟩; positivity⟩⟩
-
 /-- **Commuting elements of a hyperbolic group are almost dependent.** Let the word metric of `P` be
 Gromov hyperbolic and let `a` and `b` commute. If the word length of `b ^ n` grows at least
 linearly, then there are products `a ^ p * b ^ q`, `p > 0`, whose word length is arbitrarily small
@@ -140,10 +132,15 @@ theorem exists_wordLength_pow_mul_zpow_lt (h : IsGromovHyperbolic P.WithWordMetr
   refine ⟨p, hp0, ?_⟩
   have hp0' : (0 : ℝ) < p := by positivity
   have hmin := P.min_wordLength_mul_le h (hab.pow_pow p (q p))
-  rw [max_div_div_right hp0'.le, ← add_div, ← mul_div_assoc, div_div, mul_comm (p : ℝ) 2,
-    ← div_div, ← add_div, ← sub_div, div_lt_iff₀ hp0'] at hp
+  -- Clear the denominator `p` in the bound given by the limit.
+  have hp' : 2 * max (P.wordLength (a ^ p) : ℝ) (P.wordLength (b ^ q p)) + 3 * δ -
+      (P.wordLength (a ^ (p * 2)) + P.wordLength (b ^ (q p * 2))) / 2 < ε * p := by
+    rw [← div_lt_iff₀ hp0']
+    convert hp using 1
+    rw [max_div_div_right hp0'.le]
+    ring
   simp only [← pow_mul] at hmin
-  rcases min_lt_iff.1 (hmin.trans_lt hp) with hlt | hlt
+  rcases min_lt_iff.1 (hmin.trans_lt hp') with hlt | hlt
   · exact ⟨q p, by rwa [zpow_natCast]⟩
   · exact ⟨-q p, by rwa [zpow_neg, zpow_natCast]⟩
 
@@ -162,8 +159,12 @@ theorem IsHyperbolic.map_mul_map_eq_of_commute [IsHyperbolic G] {a b : G} (hab :
       ∃ M : ℝ, 0 < M ∧ ∀ g : G, |χ (.ofMul g)| ≤ M * P.wordLength g := by
     obtain ⟨M, hM⟩ := (Set.finite_range fun i ↦ |χ (.ofMul (P.val i))|).bddAbove
     refine ⟨max M 1, by positivity, fun g ↦ ?_⟩
-    exact P.norm_map_le_mul_wordLength χ.toMultiplicativeRight
-      (fun i ↦ (hM ⟨i, rfl⟩).trans (le_max_left _ _)) g
+    have hnorm (g : G) : ‖χ.toMultiplicativeRight g‖ = |χ (.ofMul g)| := by
+      rw [AddMonoidHom.toMultiplicativeRight_apply_apply, norm_ofAdd, Real.norm_eq_abs]
+    rw [← hnorm]
+    refine P.norm_map_le_mul_wordLength χ.toMultiplicativeRight (fun i ↦ ?_) g
+    rw [hnorm]
+    exact (hM (Set.mem_range_self i)).trans (le_max_left _ _)
   by_contra hne
   -- Some homomorphism does not vanish at `b`, so the length of `b ^ n` grows linearly.
   obtain ⟨χ, hχ⟩ : ∃ χ : Additive G →+ ℝ, χ (.ofMul b) ≠ 0 := by
