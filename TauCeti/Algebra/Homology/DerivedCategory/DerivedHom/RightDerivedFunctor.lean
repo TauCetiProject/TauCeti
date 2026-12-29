@@ -25,12 +25,16 @@ On the K-injective replacements `I(L)` and `I(N)` it applies `F` to the `R`-line
 `g : L ⟶ N⟦n⟧`
 (`TauCeti.derivedHomHomologyLinearEquiv_derivedHomRightDerivedFunctorMap`), so its composite
 with a map `ε : RF N ⟶ M` is an isomorphism as soon as composing `RF g` with `ε⟦n⟧` is a bijection
-in every degree (`TauCeti.isIso_derivedHomRightDerivedFunctorMap_comp`).
+in every degree (`TauCeti.isIso_derivedHomRightDerivedFunctorMap_comp`). It is natural in `L` and
+`N` (`TauCeti.derivedHomRightDerivedFunctorMap_naturality_left`,
+`TauCeti.derivedHomRightDerivedFunctorMap_naturality_right`).
 
 This applies to an adjunction `RF ⊣ G` between full subcategories `P` of `D(C)` and `P'` of
-`D(D)` that are stable under the shifts: `TauCeti.derivedHomAdjunctionIso` is the resulting
+`D(D)`, with `P` stable under the shifts: `TauCeti.derivedHomAdjunctionIso` is the resulting
 isomorphism `RHom(L, G K) ≅ RHom(RF L, K)`, which on cohomology is the adjunction bijection
-(`TauCeti.derivedHomHomologyLinearEquiv_derivedHomAdjunctionIso_hom`). For the right adjoint of
+(`TauCeti.derivedHomHomologyLinearEquiv_derivedHomAdjunctionIso_hom`), naturally in `L` and `K`
+(`TauCeti.derivedHomAdjunctionIso_hom_naturality_left`,
+`TauCeti.derivedHomAdjunctionIso_hom_naturality_right`). For the right adjoint of
 total direct image of quasi-coherent complexes on schemes this is global duality
 (`AlgebraicGeometry.Scheme.Hom.globalDuality`).
 
@@ -144,6 +148,114 @@ def derivedHomRightDerivedFunctorMap (L N : DerivedCategory C) :
         (F.rightDerivedFunctor.obj N) :=
   auxMap R F L N ≫ ((derivedHom R D).map (objIso F L).hom.op).app _ ≫
     ((derivedHom R D).obj _).map (objIso F N).inv
+
+/-- `auxMap` is natural in the second variable: for a chain map `g'` representing the map of
+K-injective replacements induced by `g`, it commutes with `F g'` on the target. -/
+private lemma auxMap_naturality_right (L : DerivedCategory C) {N N' : DerivedCategory C}
+    (g : N ⟶ N')
+    (g' : ((kInjectiveReplacement C).obj N).as ⟶ ((kInjectiveReplacement C).obj N').as)
+    (hg' : (HomotopyCategory.quotient C _).map g' = (kInjectiveReplacement C).map g) :
+    ((derivedHom R C).obj (op L)).map g ≫ auxMap R F L N' =
+      auxMap R F L N ≫ ((derivedHom R D).obj (op (Qh.obj ((HomotopyCategory.quotient D _).obj
+        ((F.mapHomologicalComplex _).obj ((kInjectiveReplacement C).obj L).as))))).map
+          (Qh.map ((HomotopyCategory.quotient D _).map ((F.mapHomologicalComplex _).map g'))) := by
+  let X := (HomotopyCategory.quotient D _).obj
+    ((F.mapHomologicalComplex _).obj ((kInjectiveReplacement C).obj L).as)
+  let h := (HomotopyCategory.quotient D _).map ((F.mapHomologicalComplex _).map g')
+  have h₁ : ((derivedHom R C).obj (op L)).map g ≫ auxMap₁ R F L N' =
+      auxMap₁ R F L N ≫ Qh.map (((linearHomComplexHomotopyFunctor R D).obj (op X)).map h) := by
+    have hc := congrArg (fun φ ↦ Qh.map ((HomotopyCategory.quotient _ _).map φ))
+      (linearHomComplexPostcomp_linearHomComplexMap R F ((kInjectiveReplacement C).obj L).as g')
+    simp only [Functor.map_comp] at hc
+    rw [derivedHom_obj_map, ← hg']
+    -- `hc` writes the K-injective replacement `I(L)` as the class of its underlying complex, and
+    -- the linear Hom functor on a class of chain maps as the class of the postcomposition.
+    exact hc
+  have h₃ : inv (derivedHomPrecompUnit R X (Qh.obj ((HomotopyCategory.quotient D _).obj
+        ((F.mapHomologicalComplex _).obj ((kInjectiveReplacement C).obj N).as)))) ≫
+      ((derivedHom R D).obj (op (Qh.obj X))).map (Qh.map h) =
+        Qh.map (((linearHomComplexHomotopyFunctor R D).obj (op X)).map
+          ((kInjectiveReplacement D).map (Qh.map h))) ≫
+        inv (derivedHomPrecompUnit R X (Qh.obj ((HomotopyCategory.quotient D _).obj
+          ((F.mapHomologicalComplex _).obj ((kInjectiveReplacement C).obj N').as)))) := by
+    rw [IsIso.inv_comp_eq, derivedHomPrecompUnit_naturality_right_assoc, IsIso.hom_inv_id,
+      Category.comp_id]
+  rw [auxMap, auxMap]
+  simp only [Category.assoc]
+  rw [h₃, linearHomComplexPostcompUnit_naturality_right_assoc, reassoc_of% h₁]
+
+/-- `auxMap` is natural in the first variable: for a chain map `f'` representing the map of
+K-injective replacements induced by `f`, it commutes with `F f'` on the source. -/
+private lemma auxMap_naturality_left {L L' : DerivedCategory C} (f : L' ⟶ L)
+    (f' : ((kInjectiveReplacement C).obj L').as ⟶ ((kInjectiveReplacement C).obj L).as)
+    (hf' : (HomotopyCategory.quotient C _).map f' = (kInjectiveReplacement C).map f)
+    (N : DerivedCategory C) :
+    ((derivedHom R C).map f.op).app N ≫ auxMap R F L' N =
+      auxMap R F L N ≫ ((derivedHom R D).map (Qh.map ((HomotopyCategory.quotient D _).map
+        ((F.mapHomologicalComplex _).map f'))).op).app (Qh.obj ((HomotopyCategory.quotient D _).obj
+          ((F.mapHomologicalComplex _).obj ((kInjectiveReplacement C).obj N).as))) := by
+  let Y := (HomotopyCategory.quotient D _).obj
+    ((F.mapHomologicalComplex _).obj ((kInjectiveReplacement C).obj N).as)
+  let h := (HomotopyCategory.quotient D _).map ((F.mapHomologicalComplex _).map f')
+  have h₁ : ((derivedHom R C).map f.op).app N ≫ auxMap₁ R F L' N =
+      auxMap₁ R F L N ≫ Qh.map (((linearHomComplexHomotopyFunctor R D).map h.op).app Y) := by
+    have hc := congrArg (fun φ ↦ Qh.map ((HomotopyCategory.quotient _ _).map φ))
+      (linearHomComplexPrecomp_linearHomComplexMap R F f' ((kInjectiveReplacement C).obj N).as)
+    simp only [Functor.map_comp] at hc
+    rw [derivedHom_map_app, ← hf']
+    -- As in `auxMap_naturality_right`, `hc` writes `I(N)` as the class of its underlying complex,
+    -- and the linear Hom functor on a class of chain maps as the class of the precomposition.
+    exact hc
+  have h₃ : inv (derivedHomPrecompUnit R ((HomotopyCategory.quotient D _).obj
+        ((F.mapHomologicalComplex _).obj ((kInjectiveReplacement C).obj L).as)) (Qh.obj Y)) ≫
+      ((derivedHom R D).map (Qh.map h).op).app (Qh.obj Y) =
+        Qh.map (((linearHomComplexHomotopyFunctor R D).map h.op).app _) ≫
+        inv (derivedHomPrecompUnit R ((HomotopyCategory.quotient D _).obj
+          ((F.mapHomologicalComplex _).obj ((kInjectiveReplacement C).obj L').as)) (Qh.obj Y)) := by
+    rw [IsIso.inv_comp_eq, ← derivedHomPrecompUnit_naturality_left_assoc, IsIso.hom_inv_id,
+      Category.comp_id]
+  rw [auxMap, auxMap]
+  simp only [Category.assoc]
+  rw [h₃, linearHomComplexPostcompUnit_naturality_left_assoc, reassoc_of% h₁]
+
+/-- `derivedHomRightDerivedFunctorMap` is natural in the second variable. -/
+@[reassoc]
+theorem derivedHomRightDerivedFunctorMap_naturality_right (L : DerivedCategory C)
+    {N N' : DerivedCategory C} (g : N ⟶ N') :
+    ((derivedHom R C).obj (op L)).map g ≫ derivedHomRightDerivedFunctorMap R F L N' =
+      derivedHomRightDerivedFunctorMap R F L N ≫
+        ((derivedHom R D).obj (op (F.rightDerivedFunctor.obj L))).map
+          (F.rightDerivedFunctor.map g) := by
+  obtain ⟨g', hg'⟩ :=
+    (HomotopyCategory.quotient C _).map_surjective ((kInjectiveReplacement C).map g)
+  have hN : Qh.map ((HomotopyCategory.quotient D _).map ((F.mapHomologicalComplex _).map g')) ≫
+      (objIso F N').inv = (objIso F N).inv ≫ F.rightDerivedFunctor.map g := by
+    rw [← Functor.mapHomotopyCategory_map, hg']
+    exact F.rightDerivedFunctorIsoKInjectiveReplacement.inv.naturality g
+  rw [derivedHomRightDerivedFunctorMap, derivedHomRightDerivedFunctorMap,
+    reassoc_of% (auxMap_naturality_right R F L g g' hg')]
+  simp only [Category.assoc]
+  rw [NatTrans.naturality_assoc, ← Functor.map_comp, hN, Functor.map_comp]
+
+/-- `derivedHomRightDerivedFunctorMap` is natural in the first variable. -/
+@[reassoc]
+theorem derivedHomRightDerivedFunctorMap_naturality_left {L L' : DerivedCategory C} (f : L' ⟶ L)
+    (N : DerivedCategory C) :
+    ((derivedHom R C).map f.op).app N ≫ derivedHomRightDerivedFunctorMap R F L' N =
+      derivedHomRightDerivedFunctorMap R F L N ≫
+        ((derivedHom R D).map (F.rightDerivedFunctor.map f).op).app
+          (F.rightDerivedFunctor.obj N) := by
+  obtain ⟨f', hf'⟩ :=
+    (HomotopyCategory.quotient C _).map_surjective ((kInjectiveReplacement C).map f)
+  have hL : (objIso F L').hom ≫ Qh.map ((HomotopyCategory.quotient D _).map
+      ((F.mapHomologicalComplex _).map f')) = F.rightDerivedFunctor.map f ≫ (objIso F L).hom := by
+    rw [← Functor.mapHomotopyCategory_map, hf']
+    exact (F.rightDerivedFunctorIsoKInjectiveReplacement.hom.naturality f).symm
+  rw [derivedHomRightDerivedFunctorMap, derivedHomRightDerivedFunctorMap,
+    reassoc_of% (auxMap_naturality_left R F f f' hf' N)]
+  simp only [Category.assoc]
+  rw [NatTrans.naturality, ← NatTrans.comp_app_assoc, ← Functor.map_comp, ← op_comp, hL,
+    op_comp, Functor.map_comp, NatTrans.comp_app_assoc]
 
 omit [HasKInjectiveResolutions D] in
 /-- The commutation of `F(I(N))` with the shift, followed by the shift of `F(I(N)) ≅ RF N`, is the
@@ -274,14 +386,15 @@ theorem isIso_derivedHomRightDerivedFunctorMap_comp {L N : DerivedCategory C}
 section Adjunction
 
 variable {P : ObjectProperty (DerivedCategory C)} {P' : ObjectProperty (DerivedCategory D)}
-  [P.IsStableUnderShift ℤ] [P'.IsStableUnderShift ℤ]
+  [P.IsStableUnderShift ℤ]
   {hF : ∀ X : P.FullSubcategory, P' (F.rightDerivedFunctor.obj X.obj)}
   {G : P'.FullSubcategory ⥤ P.FullSubcategory}
   (adj : P'.lift (P.ι ⋙ F.rightDerivedFunctor) hF ⊣ G)
 
 /-- **The derived Hom complexes of an adjunction `RF ⊣ G`.** For an adjunction between full
-subcategories of the derived categories that are stable under the shifts, whose left adjoint is the
-right derived functor `RF` of an `R`-linear functor `F`, `RHom(L, G K) ≅ RHom(RF L, K)` in `D(R)`.
+subcategories of the derived categories, the source one stable under the shifts, whose left adjoint
+is the right derived functor `RF` of an `R`-linear functor `F`, `RHom(L, G K) ≅ RHom(RF L, K)` in
+`D(R)`.
 The isomorphism is `derivedHomRightDerivedFunctorMap` followed by the counit `RF (G K) ⟶ K`; on
 cohomology it is the adjunction bijection `(L ⟶ (G K)⟦n⟧) ≃ (RF L ⟶ K⟦n⟧)`
 (`TauCeti.derivedHomHomologyLinearEquiv_derivedHomAdjunctionIso_hom`). -/
@@ -317,6 +430,37 @@ theorem derivedHomHomologyLinearEquiv_derivedHomAdjunctionIso_hom (L : P.FullSub
   rw [derivedHomAdjunctionIso_hom, Functor.map_comp, ModuleCat.comp_apply,
     derivedHomHomologyLinearEquiv_naturality_right,
     derivedHomHomologyLinearEquiv_derivedHomRightDerivedFunctorMap, Category.assoc]
+
+/-- The isomorphism `RHom(L, G K) ≅ RHom(RF L, K)` is natural in `L`. -/
+@[reassoc]
+theorem derivedHomAdjunctionIso_hom_naturality_left {L L' : P.FullSubcategory} (f : L' ⟶ L)
+    (K : P'.FullSubcategory) :
+    ((derivedHom R C).map (P.ι.map f).op).app (G.obj K).obj ≫
+        (derivedHomAdjunctionIso R F adj L' K).hom =
+      (derivedHomAdjunctionIso R F adj L K).hom ≫
+        ((derivedHom R D).map (F.rightDerivedFunctor.map (P.ι.map f)).op).app K.obj := by
+  rw [derivedHomAdjunctionIso_hom, derivedHomAdjunctionIso_hom,
+    derivedHomRightDerivedFunctorMap_naturality_left_assoc R F (L := L.obj) (L' := L'.obj)
+      (P.ι.map f), Category.assoc]
+  -- The naturality of `derivedHom` in its first variable, at the counit; its target `K` is
+  -- written `P'.ι.obj K` in the counit and `K.obj` in the statement.
+  exact congrArg (_ ≫ ·) (NatTrans.naturality _ _).symm
+
+/-- The isomorphism `RHom(L, G K) ≅ RHom(RF L, K)` is natural in `K`. -/
+@[reassoc]
+theorem derivedHomAdjunctionIso_hom_naturality_right (L : P.FullSubcategory)
+    {K K' : P'.FullSubcategory} (k : K ⟶ K') :
+    ((derivedHom R C).obj (op L.obj)).map (P.ι.map (G.map k)) ≫
+        (derivedHomAdjunctionIso R F adj L K').hom =
+      (derivedHomAdjunctionIso R F adj L K).hom ≫
+        ((derivedHom R D).obj (op (F.rightDerivedFunctor.obj L.obj))).map (P'.ι.map k) := by
+  have hk := congrArg P'.ι.map (adj.counit.naturality k)
+  simp only [Functor.map_comp, Functor.comp_map, Functor.id_map,
+    ObjectProperty.ι_obj_lift_map] at hk
+  rw [derivedHomAdjunctionIso_hom, derivedHomAdjunctionIso_hom,
+    derivedHomRightDerivedFunctorMap_naturality_right_assoc R F L.obj (N := (G.obj K).obj)
+      (N' := (G.obj K').obj) (P.ι.map (G.map k)), Category.assoc, ← Functor.map_comp,
+    ← Functor.map_comp, hk]
 
 end Adjunction
 

@@ -54,8 +54,8 @@ derived functor of coextension of scalars: `a_f(K~) ≅ RHom_R(S, K)~`
 (`TauCeti.AlgebraicGeometry.Coherent.pushforwardRightAdjointSpecMapIso`, in
 `TauCeti.AlgebraicGeometry.Modules.Derived.PushforwardRightAdjoint.Affine`).
 
-Global duality upgrades the adjunction to an isomorphism of derived Hom complexes of abelian
-groups `RHom_X(L, a_f K) ≅ RHom_Y(Rf_* L, K)`
+Global duality upgrades the adjunction to an isomorphism of derived Hom complexes
+`RHom_X(L, a_f K) ≅ RHom_Y(Rf_* L, K)` in `D(R)`, for any ring `R` over which `f_*` is linear
 (`AlgebraicGeometry.Scheme.Hom.globalDuality`, in
 `TauCeti.AlgebraicGeometry.Modules.Derived.PushforwardRightAdjoint.GlobalDuality`).
 
