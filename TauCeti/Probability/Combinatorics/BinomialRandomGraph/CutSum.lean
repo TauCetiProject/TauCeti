@@ -11,6 +11,7 @@ import Mathlib.Algebra.Order.Field.GeomSum
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Analysis.SpecialFunctions.Choose
+import TauCeti.Analysis.SpecialFunctions.Exp.BinomialApproximation
 
 /-!
 # Asymptotics of the cut sum
@@ -83,24 +84,27 @@ private theorem mul_choose_mul_choose_mul_pow_le {n k : ℕ} (hk : 1 ≤ k) (p :
       exact inv_le_one_of_one_le₀ (one_le_mul_of_one_le_of_one_le he1 (by exact_mod_cast hk))
 
 /-- The factor of the empty cut, for sets of at most four vertices. -/
-private theorem one_sub_pow_mul_sub_le_of_le_four {n k : ℕ} (hk : k ≤ 4) (hkn : k ≤ n) (p : I) :
+private theorem one_sub_pow_mul_sub_le_of_le_four {n k : ℕ} (hk : k ≤ 4) (p : I) :
     (1 - p : ℝ) ^ (k * (n - k)) ≤ exp 16 * exp (-(n * p)) ^ k := by
   have hk4 : (k : ℝ) ≤ 4 := by exact_mod_cast hk
-  have hk2 : (k : ℝ) * k * p ≤ 16 := by
+  have hk2 : (k : ℝ) * (k * p) ≤ 16 := by
     nlinarith [nonneg p, le_one p, mul_le_mul hk4 hk4 k.cast_nonneg (by norm_num)]
-  refine (pow_le_pow_left₀ (one_sub_nonneg p) (one_sub_le_exp_neg _) _).trans ?_
-  rw [← exp_natCast_mul, ← exp_natCast_mul, ← exp_add, exp_le_exp]
-  push_cast [Nat.cast_sub hkn]
-  linarith
+  rw [pow_mul']
+  refine (pow_le_pow_left₀ (pow_nonneg (one_sub_nonneg p) _)
+    (one_sub_pow_sub_le_exp_mul_exp_neg (nonneg p) (le_one p) n k) k).trans ?_
+  rw [mul_pow, ← exp_natCast_mul]
+  gcongr
 
 /-- The factor of the empty cut, for sets of at most half of the vertices. -/
 private theorem one_sub_pow_mul_sub_le_of_le_half {n k : ℕ} (hk : k ≤ n / 2) (p : I) :
     (1 - p : ℝ) ^ (k * (n - k)) ≤ exp (-(n * p / 2)) ^ k := by
   have hkn : 2 * (k : ℝ) ≤ n := by exact_mod_cast (by lia : 2 * k ≤ n)
-  refine (pow_le_pow_left₀ (one_sub_nonneg p) (one_sub_le_exp_neg _) _).trans ?_
-  rw [← exp_natCast_mul, ← exp_natCast_mul, exp_le_exp]
-  push_cast [Nat.cast_sub (by lia : k ≤ n)]
-  nlinarith [mul_nonneg (k.cast_nonneg (α := ℝ)) (nonneg p)]
+  rw [pow_mul']
+  refine (pow_le_pow_left₀ (pow_nonneg (one_sub_nonneg p) _)
+    (one_sub_pow_sub_le_exp_mul_exp_neg (nonneg p) (le_one p) n k) k).trans ?_
+  rw [← exp_add]
+  gcongr
+  linarith [mul_le_mul_of_nonneg_right hkn (nonneg p)]
 
 /-- If `L = n p` is large, the term of the cut sum for sets of `k` vertices is at most geometric in
 `k`, with first term of order `n L exp (-2 L)`. -/
@@ -123,7 +127,7 @@ private theorem mul_cutSum_term_le {n k : ℕ} (hk : 2 ≤ k) (hkn : k ≤ n / 2
       linarith
     calc
       _ ≤ n * (exp 2 * L) ^ (2 + j) * (exp 16 * exp (-L) ^ (2 + j)) :=
-        mul_le_mul hcoeff (one_sub_pow_mul_sub_le_of_le_four hk4 (by lia) p)
+        mul_le_mul hcoeff (one_sub_pow_mul_sub_le_of_le_four hk4 p)
           (pow_nonneg (one_sub_nonneg p) _) (by positivity)
       _ = exp 16 * n * (exp 2 * L * exp (-L)) ^ 2 * (exp 2 * L * exp (-L)) ^ j := by ring
       _ ≤ exp 16 * n * (exp 2 * L * exp (-L)) ^ 2 * (1 / 2) ^ j := by gcongr
@@ -217,17 +221,6 @@ theorem tendsto_cutSum_nhds_zero {a : ℝ} (ha : 1 / 2 < a) (hn : Tendsto n l at
       _ = _ := by
         rw [mul_comm (exp _), mul_assoc, ← exp_add, hab]
         ring_nf
-
-/-- If `n → ∞` and `n p - log n` is bounded below, the cut sum tends to `0`. -/
-theorem tendsto_cutSum_nhds_zero_of_isBoundedUnder (hn : Tendsto n l atTop)
-    (h : l.IsBoundedUnder (· ≥ ·) fun i ↦ (n i * p i : ℝ) - log (n i)) :
-    Tendsto (fun i ↦ cutSum (n i) (p i)) l (𝓝 0) := by
-  obtain ⟨c, hc⟩ := h.eventually_ge
-  refine tendsto_cutSum_nhds_zero (a := 3 / 4) (by norm_num) hn ?_
-  filter_upwards [hc, (tendsto_log_atTop.comp
-    (tendsto_natCast_atTop_atTop.comp hn)).eventually_ge_atTop (-4 * c)] with i hi hlog
-  simp only [Function.comp_apply] at hlog
-  linarith
 
 /-- For `a > 1 / 2`, the cut sum at the time `(a log n + b) / n`, clipped to `[0, 1]`, tends
 to `0`. -/

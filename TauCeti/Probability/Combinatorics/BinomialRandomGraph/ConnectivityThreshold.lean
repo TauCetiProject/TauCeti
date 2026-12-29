@@ -36,8 +36,9 @@ standard Gumbel law, whose distribution function is `exp (-e^(-x))`.
 
 ## Main results
 
-* `SimpleGraph.binomialRandom_real_setOf_forall_not_isIsolated_sub_connected_le`: the probability
-  of no isolated vertex exceeds that of connectivity by at most the cut sum.
+* `SimpleGraph.tendsto_binomialRandom_real_setOf_forall_not_isIsolated_sub_connected_nhds_zero`: the
+  probabilities of no isolated vertex and of connectivity have difference tending to `0` if
+  `a log n ≤ n p` with `1 / 2 < a`.
 * `SimpleGraph.tendsto_binomialRandom_real_setOf_connected`: the probability of connectivity in
   the window.
 * `SimpleGraph.tendsto_binomialRandom_real_setOf_connected_nhds_zero` and
@@ -61,36 +62,24 @@ open TauCeti.RandomGraph Topology unitInterval
 
 namespace SimpleGraph
 
-section Finite
-
-variable {V : Type*} [Finite V] (p : I)
-
-/-- On at least two vertices, `G(V, p)` is connected with at most the probability that it has no
-isolated vertex. -/
-theorem binomialRandom_real_setOf_connected_le_forall_not_isIsolated [Nontrivial V] :
-    G(V, p).real {G | G.Connected} ≤ G(V, p).real {G | ∀ v, ¬ G.IsIsolated v} :=
-  measureReal_mono fun _ hG ↦ Connected.preconnected hG |>.not_isIsolated
-
-/-- The probability that `G(V, p)` has no isolated vertex exceeds the probability that it is
-connected by at most the cut sum. Without vertices the difference is `1` and the cut sum is `0`. -/
-theorem binomialRandom_real_setOf_forall_not_isIsolated_sub_connected_le [Nonempty V] :
-    G(V, p).real {G | ∀ v, ¬ G.IsIsolated v} - G(V, p).real {G | G.Connected} ≤
-      cutSum (Nat.card V) p := by
-  have hsub : {G : SimpleGraph V | ∀ v, ¬ G.IsIsolated v} ⊆
-      {G | G.Connected} ∪ {G | ¬ G.AtMostOneNontrivialComponent} := by
-    intro G hG
-    rcases subsingleton_or_nontrivial V with hV | hV
-    · exact .inl (.mk .of_subsingleton)
-    · by_cases h : G.AtMostOneNontrivialComponent
-      · exact .inl (connected_iff_atMostOneNontrivialComponent_and_forall_not_isIsolated.2 ⟨h, hG⟩)
-      · exact .inr h
-  rw [sub_le_iff_le_add']
-  exact (measureReal_mono hsub).trans <| (measureReal_union_le _ _).trans <|
-    add_le_add_right (binomialRandom_real_setOf_not_atMostOneNontrivialComponent_le p) _
-
-end Finite
-
 variable {ι : Type*} {l : Filter ι} {V : ι → Type*} [∀ i, Fintype (V i)] {p : ι → I}
+
+/-- **Connectivity and isolated vertices above half of the connectivity threshold.** If `n → ∞` and
+eventually `a log n ≤ n p` for some fixed `a > 1 / 2`, then the probability that `G(V, p)` on `n`
+vertices has no isolated vertex and the probability that it is connected differ by a quantity
+tending to `0`. -/
+theorem tendsto_binomialRandom_real_setOf_forall_not_isIsolated_sub_connected_nhds_zero {a : ℝ}
+    (ha : 1 / 2 < a) (hV : Tendsto (fun i ↦ Fintype.card (V i)) l atTop)
+    (h : ∀ᶠ i in l, a * log (Fintype.card (V i)) ≤ Fintype.card (V i) * p i) :
+    Tendsto (fun i ↦ G(V i, p i).real {G | ∀ v, ¬ G.IsIsolated v} -
+      G(V i, p i).real {G | G.Connected}) l (𝓝 0) := by
+  refine squeeze_zero' ?_ ?_ (tendsto_cutSum_nhds_zero ha hV h)
+  all_goals
+    filter_upwards [hV.eventually_ge_atTop 2] with i hi
+    have : Nontrivial (V i) := Fintype.one_lt_card_iff_nontrivial.1 hi
+  · exact sub_nonneg.2 (binomialRandom_real_setOf_connected_le_forall_not_isIsolated (p i))
+  · rw [← Nat.card_eq_fintype_card]
+    exact binomialRandom_real_setOf_forall_not_isIsolated_sub_connected_le (p i)
 
 /-- **Connectivity in the window (Erdős–Rényi).** If `n → ∞` and `n p - log n → c`, then the
 probability that `G(V, p)` on `n` vertices is connected tends to `exp (-e^(-c))`. -/
@@ -98,17 +87,10 @@ theorem tendsto_binomialRandom_real_setOf_connected {c : ℝ}
     (hV : Tendsto (fun i ↦ Fintype.card (V i)) l atTop)
     (h : Tendsto (fun i ↦ (Fintype.card (V i) : ℝ) * p i - log (Fintype.card (V i))) l (𝓝 c)) :
     Tendsto (fun i ↦ G(V i, p i).real {G | G.Connected}) l (𝓝 (exp (-exp (-c)))) := by
-  have hiso := tendsto_binomialRandom_real_setOf_forall_not_isIsolated hV h
-  have hlow := hiso.sub (tendsto_cutSum_nhds_zero_of_isBoundedUnder hV h.isBoundedUnder_ge)
-  rw [sub_zero] at hlow
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlow hiso ?_ ?_
-  all_goals
-    filter_upwards [hV.eventually_ge_atTop 2] with i hi
-    have : Nontrivial (V i) := Fintype.one_lt_card_iff_nontrivial.1 hi
-  · have hgap := binomialRandom_real_setOf_forall_not_isIsolated_sub_connected_le (V := V i) (p i)
-    rw [Nat.card_eq_fintype_card] at hgap
-    exact sub_le_comm.1 hgap
-  · exact binomialRandom_real_setOf_connected_le_forall_not_isIsolated (p i)
+  simpa using (tendsto_binomialRandom_real_setOf_forall_not_isIsolated hV h).sub
+    (tendsto_binomialRandom_real_setOf_forall_not_isIsolated_sub_connected_nhds_zero
+      (a := 3 / 4) (by norm_num) hV
+      (eventually_mul_log_le_natCast_mul_of_isBoundedUnder (by norm_num) hV h.isBoundedUnder_ge))
 
 /-- **Below the window** the random graph is disconnected: if `n p - log n → -∞`, which forces
 `n → ∞`, the probability that `G(V, p)` is connected tends to `0`. -/
@@ -135,17 +117,14 @@ theorem tendsto_binomialRandom_real_setOf_connected_nhds_one
     have h₁ := mul_le_of_le_one_right (Fintype.card (V i)).cast_nonneg (le_one (p i))
     have h₂ := log_natCast_nonneg (Fintype.card (V i))
     linarith
-  have hlim := ((tendsto_binomialRandom_real_setOf_isolatedCount_pos_nhds_zero h).const_sub 1).sub
-    (tendsto_cutSum_nhds_zero_of_isBoundedUnder hV h.isBoundedUnder_ge_atTop)
-  rw [sub_zero, sub_zero] at hlim
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlim tendsto_const_nhds ?_
-    (.of_forall fun _ ↦ measureReal_le_one)
-  filter_upwards [hV.eventually_gt_atTop 0] with i hi
-  have : Nonempty (V i) := Fintype.card_pos_iff.1 hi
-  have hgap := binomialRandom_real_setOf_forall_not_isIsolated_sub_connected_le (V := V i) (p i)
-  rw [Nat.card_eq_fintype_card] at hgap
-  rw [← probReal_compl_eq_one_sub .of_discrete]
-  simpa [Set.compl_ofPred, isolatedCount_eq_zero_iff] using sub_le_comm.1 hgap
+  have hiso : Tendsto (fun i ↦ G(V i, p i).real {G | ∀ v, ¬ G.IsIsolated v}) l (𝓝 1) := by
+    have hlim := (tendsto_binomialRandom_real_setOf_isolatedCount_pos_nhds_zero h).const_sub 1
+    simp_rw [← probReal_compl_eq_one_sub MeasurableSet.of_discrete] at hlim
+    simpa [Set.compl_ofPred, isolatedCount_eq_zero_iff] using hlim
+  simpa using hiso.sub
+    (tendsto_binomialRandom_real_setOf_forall_not_isIsolated_sub_connected_nhds_zero
+      (a := 3 / 4) (by norm_num) hV (eventually_mul_log_le_natCast_mul_of_isBoundedUnder
+        (by norm_num) hV h.isBoundedUnder_ge_atTop))
 
 /-- If `a < 1`, the probability that `G(n, p)` with `p = (a log n + b) / n`, clipped to `[0, 1]`,
 is connected tends to `0`. -/
