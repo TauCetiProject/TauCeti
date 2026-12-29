@@ -116,7 +116,7 @@ theorem lubinTateCharacter_mk_eq_mul_of_isArithFrobeniusLift (hπ : Irreducible 
       IsScalarTower.algebraMap_apply 𝒪[K] K, Algebra.algebraMap_ofSubsemiring_apply]
   have hτ (x : 𝒪[K]) : τ (algebraMap 𝒪[K] Ω x) = algebraMap 𝒪[K] Ω x := by
     rw [hι, hτι, IsScalarTower.algebraMap_apply 𝒪[K] K (AlgebraicClosure K)]
-    -- `rw` cannot use this lemma: `σ` is an element of `Gal(AlgebraicClosure K/K)` only by unfolding
+    -- `rw` cannot use this lemma: the type of `σ` is `Gal(AlgebraicClosure K/K)` only by unfolding
     exact congrArg ι (AlgEquiv.commutes (A₁ := AlgebraicClosure K) σ _)
   -- `ι` as a homomorphism of `𝒪[K]`-algebras; it has the same underlying function
   let ι' : AlgebraicClosure K →ₐ[𝒪[K]] Ω := { ι with commutes' := fun x ↦ (hι x).symm }

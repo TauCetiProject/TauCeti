@@ -69,14 +69,14 @@ private theorem map_subst_act_eq (hπ : Irreducible π) (hϖ : Irreducible ϖ)
   simpa only [hθφ, FormalModule.map_act, FormalGroupHom.map_toPowerSeries,
     Algebra.toRingHom_ofId] using h
 
-variable [IsAdicComplete (maximalIdeal O) O] [IsDomain A] [IsDiscreteValuationRing A]
-  [IsAdicComplete (maximalIdeal A) A] {B K : Type*} [CommRing B] [IsDomain B] [Algebra O B]
+variable [IsAdicComplete (maximalIdeal O) O] {B K : Type*} [CommRing B] [IsDomain B] [Algebra O B]
   [Algebra A B] [IsScalarTower O A B] [FaithfulSMul O B] [CommRing K] [Algebra O K] [Algebra K B]
   [IsScalarTower O K B]
 
 /-- An automorphism `σ` which acts on `A` as `φ` sends the image `θ(t)` of a torsion point `t` of
 `F_f` to `[v c]_g(θ(t))`, where `c = χ_π(σ)`, provided that `θ^φ ∘ [c]_f = [v c]_g ∘ θ`. -/
-private theorem apply_aevalRoot_eq [IsLocalHom (algebraMap O A)] (hπ : Irreducible π)
+private theorem apply_aevalRoot_eq [IsLocalRing A] [IsAdicComplete (maximalIdeal A) A]
+    [IsLocalHom (algebraMap O A)] (hπ : Irreducible π)
     (hf : IsLubinTatePolynomial π (Nat.card (ResidueField O)) f)
     (hL : ∀ m, ((f.comp^[m] X).map (algebraMap O B)).Splits) (hϖ : Irreducible ϖ)
     (hg : IsLubinTatePolynomial ϖ (Nat.card (ResidueField O)) g) {φ : A →+* A} {σ : Gal(B/K)}
@@ -124,7 +124,8 @@ over `O` in which `π` is a uniformizer, let `φ` be an `O`-algebra endomorphism
 be a unit of `A` with `φ(w) = v w`. If an automorphism `σ` of a domain `B` over `A` acts on the
 image of `A` as an `O`-algebra endomorphism `ψ` with `ψ(w) = c w` for a unit `c` of `O`, then
 `χ_ϖ(σ) = c χ_π(σ)`. The case `ψ = φ` and `c = v` is that of a lift of Frobenius. -/
-theorem character_eq_mul_character (hπ : Irreducible π)
+theorem character_eq_mul_character [IsDomain A] [IsDiscreteValuationRing A]
+    [IsAdicComplete (maximalIdeal A) A] (hπ : Irreducible π)
     (hf : IsLubinTatePolynomial π (Nat.card (ResidueField O)) f)
     (hL : ∀ m, ((f.comp^[m] X).map (algebraMap O B)).Splits) (hϖ : Irreducible ϖ)
     (hg : IsLubinTatePolynomial ϖ (Nat.card (ResidueField O)) g)
