@@ -38,8 +38,8 @@ open scoped ENNReal
 
 namespace TauCeti.RBounded
 
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
-  [SecondCountableTopology 𝕜] {X Y : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [MeasurableSpace 𝕜]
+  {X Y : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
   [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] {ν : Measure 𝕜} [IsProbabilityMeasure ν]
   {p q : ℝ≥0∞}
 
@@ -82,14 +82,14 @@ theorem familyBound_Lp_le_of_ae_tendsto {Ω : Type*} [MeasurableSpace Ω] {μ : 
     (measurable_lawNorm_apply fun i ↦ Lp.stronglyMeasurable _).aemeasurable
   -- Fatou's lemma in the spatial variable, applied to the random norms of the values, which are
   -- lower semicontinuous.
-  rw [lawNorm_Lp_eq_eLpNorm_lawNorm hp]
+  rw [hν.aestronglyMeasurable.lawNorm_Lp_eq_eLpNorm_lawNorm hp]
   refine (eLpNorm_le_liminf_of_ae_le_liminf (h := fun n t ↦ lawNorm ν p fun i ↦ F i n (x i) t)
     (fun n ↦ hmeas fun i ↦ F i n (x i)) (hmeas _) ?_).trans
       (liminf_le_of_frequently_le' (.of_forall fun n ↦ ?_))
   · filter_upwards [ae_all_iff.2 hlim] with t ht
     exact ((lowerSemicontinuous_lawNorm ν p).lowerSemicontinuousAt _).le_liminf.trans
       (liminf_le_liminf_of_le (tendsto_pi_nhds.2 ht))
-  · rw [← lawNorm_Lp_eq_eLpNorm_lawNorm hp]
+  · rw [← hν.aestronglyMeasurable.lawNorm_Lp_eq_eLpNorm_lawNorm hp]
     exact lawNorm_le_familyBound_mul hS (fun i ↦ hF i n) (hν.lawNorm_ne_top x)
 
 end TauCeti.RBounded

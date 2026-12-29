@@ -13,12 +13,12 @@ import TauCeti.Probability.RandomSums.Norm.Semicontinuity
 /-!
 # Family bounds of pointwise operators on Bochner spaces
 
-An operator `F` on `Lᵖ(μ; X)` acts pointwise if there is a function `A` from the measure space
-to the bounded operators with `F f = A (·) (f ·)` almost everywhere, for every `f`. Fubini's
-theorem identifies the random `Lᵖ` norm of a finite sum in `Lᵖ(μ; X)` with the `Lᵖ(μ)` norm of
-the random `Lᵖ` norms of its values (`MeasureTheory.Measure.lawNorm_Lp_eq_eLpNorm_lawNorm`).
-So finite tests for a family of pointwise operators reduce, at almost every point, to finite
-tests in the fibres, provided the random moment equals the integrability exponent.
+An operator `F` on `Lᵖ(μ; X)` acts pointwise if there is a function `A` from the measure space to
+the bounded operators with `F f = A (·) (f ·)` almost everywhere, for every `f`. Fubini's theorem
+identifies the random `Lᵖ` norm of a finite sum in `Lᵖ(μ; X)` with the `Lᵖ(μ)` norm of the random
+`Lᵖ` norms of its values (`MeasureTheory.AEStronglyMeasurable.lawNorm_Lp_eq_eLpNorm_lawNorm`). So
+finite tests for a family of pointwise operators reduce, at almost every point, to finite tests in
+the fibres, provided the random moment equals the integrability exponent.
 
 * `TauCeti.RBounded.familyBound_Lp_le_of_ae_eq_apply`: if every operator of a family `T` on
   `Lᵖ(μ; X) → Lᵖ(μ; Y)` acts pointwise by operators that lie in `S` almost everywhere, then
@@ -75,8 +75,8 @@ theorem familyBound_Lp_le_of_ae_eq_apply (hp : p ≠ ∞) {S : Set (X →L[𝕜]
   · simp [hx]
   refine ENNReal.div_le_of_le_mul ?_
   choose A hAS hA using fun i ↦ hT (F i) (hF i)
-  rw [lawNorm_Lp_eq_eLpNorm_lawNorm hp] at hx ⊢
-  rw [lawNorm_Lp_eq_eLpNorm_lawNorm hp]
+  rw [aestronglyMeasurable_id.lawNorm_Lp_eq_eLpNorm_lawNorm hp] at hx ⊢
+  rw [aestronglyMeasurable_id.lawNorm_Lp_eq_eLpNorm_lawNorm hp]
   refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p
     (measurable_lawNorm_apply fun i ↦ Lp.stronglyMeasurable _).aestronglyMeasurable ?_
   filter_upwards [ae_all_iff.2 hAS, ae_all_iff.2 fun i ↦ hA i (x i),

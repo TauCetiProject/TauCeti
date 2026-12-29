@@ -165,25 +165,26 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.lawNorm_le_eLpNorm_mul_sum_eNo
       Finset.le_sum_of_subadditive _ lawNorm_zero.le (lawNorm_add_le hs) _ _
     _ = _ := by simp_rw [hν.lawNorm_single, Finset.mul_sum]
 
-variable [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
-
-/-- Over an index type with at most one element, the random norm is the scalar moment
-times the norm of the vector at any coordinate, for every coefficient law. -/
-theorem lawNorm_of_subsingleton [Subsingleton ι] (i : ι) (x : ι → E) :
+/-- For an a.e. strongly measurable scalar law, over an index type with at most one element, the
+random norm is the scalar moment times the norm of the vector at any coordinate. The law need not be
+finite. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.lawNorm_of_subsingleton [Subsingleton ι]
+    (hν : AEStronglyMeasurable id ν) (i : ι) (x : ι → E) :
     lawNorm ν s x = eLpNorm id s ν * ‖x i‖ₑ := by
   let : Unique ι := uniqueOfSubsingleton i
   have hsum : (fun z : ι → 𝕜 ↦ ∑ j, z j • x j) =
       (fun c : 𝕜 ↦ c • x i) ∘ MeasurableEquiv.funUnique ι 𝕜 := by
     funext z
     simp [Subsingleton.elim default i]
-  have hm : AEStronglyMeasurable (fun c : 𝕜 ↦ c • x i) ν :=
-    measurable_id.aestronglyMeasurable.smul_const (x i)
+  have hm : AEStronglyMeasurable (fun c : 𝕜 ↦ c • x i) ν := hν.smul_const (x i)
   -- `measurePreserving_funUnique` builds the product over the `Fintype ι` coming from `Unique ι`;
   -- `convert` identifies it with the ambient `Fintype ι` instance.
   have hmp : MeasurePreserving (MeasurableEquiv.funUnique ι 𝕜) (Measure.pi fun _ : ι ↦ ν) ν := by
     convert measurePreserving_funUnique ν ι
   rw [lawNorm_def, hsum, eLpNorm_comp_measurePreserving hm hmp]
-  exact measurable_id.aestronglyMeasurable.eLpNorm_smul_const (x i) s
+  exact hν.eLpNorm_smul_const (x i) s
+
+variable [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
 
 /-- Random sums of multiples of a single vector: the random norm of `(aᵢ • v)ᵢ` is the random
 norm of the scalar tuple `a` times the norm of `v`, for every coefficient law and moment. -/

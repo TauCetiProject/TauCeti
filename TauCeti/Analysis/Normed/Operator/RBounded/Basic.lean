@@ -216,12 +216,10 @@ theorem familyBound_singleton_le (T : X →L[𝕜] Y) : familyBound ν p p {T} �
   · rw [eLpNorm_of_not_aestronglyMeasurable hm, ENNReal.mul_top hT]
     exact le_top
 
-variable [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
-
 /-- Every finite test indexed by an arbitrary finite type, such as the entries of an array, has
 ratio bounded by `familyBound`. -/
-theorem div_le_familyBound_of_fintype {ι : Type*} [Fintype ι] {T : ι → X →L[𝕜] Y}
-    (hT : ∀ i, T i ∈ S) (x : ι → X) :
+theorem div_le_familyBound_of_fintype [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
+    {ι : Type*} [Fintype ι] {T : ι → X →L[𝕜] Y} (hT : ∀ i, T i ∈ S) (x : ι → X) :
     lawNorm ν p (fun i ↦ T i (x i)) / lawNorm ν q x ≤ familyBound ν p q S := by
   let e := (Fintype.equivFin ι).symm
   rw [← lawNorm_comp_equiv e (fun i ↦ T i (x i)), ← lawNorm_comp_equiv e x]
@@ -236,7 +234,8 @@ theorem eNorm_le_familyBound (h0 : eLpNorm id p ν ≠ 0) (htop : eLpNorm id p �
   · simp
   have h := div_le_familyBound (ν := ν) (p := p) (q := p) (T := fun _ : Fin 1 ↦ T)
     (fun _ ↦ hT) fun _ ↦ x
-  rw [lawNorm_of_subsingleton 0, lawNorm_of_subsingleton 0,
+  have hν : AEStronglyMeasurable id ν := aestronglyMeasurable_of_eLpNorm_ne_top htop
+  rw [hν.lawNorm_of_subsingleton 0, hν.lawNorm_of_subsingleton 0,
     ENNReal.mul_div_mul_left _ _ h0 htop] at h
   exact (ENNReal.div_le_iff_le_mul (.inl (eNorm_ne_zero.2 hx)) (.inl eNorm_ne_top)).1 h
 

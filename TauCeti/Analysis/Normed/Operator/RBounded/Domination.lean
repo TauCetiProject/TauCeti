@@ -85,7 +85,7 @@ theorem familyBound_le_mul_of_ae_norm_le (hν : SymmetricLaw 𝕜 id ν) (hp : p
       (lt_top_iff_ne_top.2 fun h ↦ hf (lawNorm_eq_top hν Fact.out h hf₀))))
   calc lawNorm ν q (fun i ↦ T i (f i))
       = eLpNorm (fun t ↦ lawNorm ν q fun i ↦ T i (f i) t) q μ' :=
-        lawNorm_Lp_eq_eLpNorm_lawNorm hq _
+        aestronglyMeasurable_id.lawNorm_Lp_eq_eLpNorm_lawNorm hq _
     _ ≤ ‖D‖ₑ * eLpNorm (fun s ↦ lawNorm ν q fun i ↦ f i s) p μ :=
         hD.eLpNorm_lawNorm_le_of_ae_norm_le hν Fact.out hν' fun i ↦ hF _ (hT i) (f i)
     _ ≤ ‖D‖ₑ * (A * eLpNorm (fun s ↦ lawNorm ν p fun i ↦ f i s) p μ) := by
@@ -94,7 +94,7 @@ theorem familyBound_le_mul_of_ae_norm_le (hν : SymmetricLaw 𝕜 id ν) (hp : p
           Lp.stronglyMeasurable _).aestronglyMeasurable (.of_forall fun s ↦ ?_)
         simpa only [eNorm_eq_self, lawNorm_def] using hA.eLpNorm_sum_smul_le fun i ↦ f i s
     _ = A * ‖D‖ₑ * lawNorm ν p f := by
-        rw [lawNorm_Lp_eq_eLpNorm_lawNorm hp, ← mul_assoc, mul_comm ‖D‖ₑ]
+        rw [aestronglyMeasurable_id.lawNorm_Lp_eq_eLpNorm_lawNorm hp, ← mul_assoc, mul_comm ‖D‖ₑ]
 
 /-- For `1 ≤ q ≤ p < ∞` and a field-symmetric probability law, no moment comparison is needed: a
 family with `|T φ| ≤ D |φ|` almost everywhere for all its members `T` and all `φ`, where

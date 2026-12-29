@@ -47,7 +47,7 @@ theorem lawNorm_phaseLaw_Lp_eq_eLpNorm_prod {S ι E : Type*} [MeasurableSpace S]
   have key := eLpNorm_sum_circle_smul_prod_eq_eLpNorm_steinhausMoment (ν := σ) e
     (fun i ↦ (Lp.aestronglyMeasurable (F i)).congr (h i)) p.toReal
   rw [ENNReal.ofReal_toReal hp] at key
-  rw [key, lawNorm_Lp_eq_eLpNorm_lawNorm hp,
+  rw [key, aestronglyMeasurable_id.lawNorm_Lp_eq_eLpNorm_lawNorm hp,
     ← eLpNorm_ofReal _ (.of_forall fun _ ↦ steinhausMoment_nonneg _)]
   refine eLpNorm_congr_ae ?_
   filter_upwards [ae_all_iff.2 h] with t ht

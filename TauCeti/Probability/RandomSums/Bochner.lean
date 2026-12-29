@@ -19,15 +19,15 @@ holds with the same constant in `Lˢ(μ; E)` whenever `p ≤ s ≤ q` and `1 ≤
 Conversely, if scalar `Lˢ(μ)` is nonzero, testing elementary tensors recovers the comparison
 in `E`. Thus passage to a Bochner space preserves every admissible multiplier in this range.
 
-At the diagonal exponent `p = s = q` the two mixed norms agree: by Fubini's theorem the
-random `Lˢ` norm of a finite sum in `Lˢ(μ; E)` is the `Lˢ(μ)` norm of the pointwise random
-`Lˢ` norms (`TauCeti.eLpNorm_sum_smul_Lp_eq_eLpNorm_eLpNorm`). For independent coefficients of
-a common law this reads `lawNorm ν s f = ‖t ↦ lawNorm ν s (fun i ↦ f i t)‖_{Lˢ(μ)}`
-(`MeasureTheory.Measure.lawNorm_Lp_eq_eLpNorm_lawNorm`), and for arrays with products of row and
-column coefficients `doubleNorm ν s f = ‖t ↦ doubleNorm ν s (fun ij ↦ f ij t)‖_{Lˢ(μ)}`
+At the diagonal exponent `p = s = q` the two mixed norms agree: by Fubini's theorem the random `Lˢ`
+norm of a finite sum in `Lˢ(μ; E)` is the `Lˢ(μ)` norm of the pointwise random `Lˢ` norms
+(`TauCeti.eLpNorm_sum_smul_Lp_eq_eLpNorm_eLpNorm`). For independent coefficients of a common law
+this reads `lawNorm ν s f = ‖t ↦ lawNorm ν s (fun i ↦ f i t)‖_{Lˢ(μ)}`
+(`MeasureTheory.AEStronglyMeasurable.lawNorm_Lp_eq_eLpNorm_lawNorm`), and for arrays with products
+of row and column coefficients `doubleNorm ν s f = ‖t ↦ doubleNorm ν s (fun ij ↦ f ij t)‖_{Lˢ(μ)}`
 (`MeasureTheory.Measure.doubleNorm_Lp_eq_eLpNorm_doubleNorm`). Since the pointwise random norms of
-strongly measurable functions depend measurably on the point, an estimate for the random norms
-of the values at almost every point integrates to an estimate in `Lˢ(μ; E)`.
+strongly measurable functions depend measurably on the point, an estimate for the random norms of
+the values at almost every point integrates to an estimate in `Lˢ(μ; E)`.
 For a random sum of strongly measurable functions, viewed as one function on the product of the
 spatial space and the coefficient space, the `Lᵖ` norm is the spatial `Lᵖ` norm of the pointwise
 random norms for every exponent `p`
@@ -171,15 +171,17 @@ variable {T ι 𝕜 E : Type*} [MeasurableSpace T] [Fintype ι]
   [SecondCountableTopology 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {ν : Measure 𝕜} {μ : Measure T} {s : ℝ≥0∞}
 
+omit [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜] in
 /-- **Fubini's theorem for random norms in a Bochner space.** At a common finite exponent `s`,
 the random norm of finitely many elements of `Lˢ(μ; E)` is the `Lˢ(μ)` norm of the random norms
-of their values. The spatial measure need not be σ-finite. -/
-theorem lawNorm_Lp_eq_eLpNorm_lawNorm [SigmaFinite ν] [Fact (1 ≤ s)] (hs : s ≠ ∞)
-    (f : ι → Lp E s μ) :
+of their values. The coefficient law may be any σ-finite measure for which the identity map is
+almost everywhere strongly measurable, and the spatial measure need not be σ-finite. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.lawNorm_Lp_eq_eLpNorm_lawNorm [SigmaFinite ν]
+    [Fact (1 ≤ s)] (hν : AEStronglyMeasurable id ν) (hs : s ≠ ∞) (f : ι → Lp E s μ) :
     lawNorm ν s f = eLpNorm (fun t ↦ lawNorm ν s fun i ↦ f i t) s μ := by
   simp only [lawNorm_def]
-  exact TauCeti.eLpNorm_sum_smul_Lp_eq_eLpNorm_eLpNorm
-    (fun i ↦ (measurable_pi_apply i).aestronglyMeasurable) hs f
+  exact TauCeti.eLpNorm_sum_smul_Lp_eq_eLpNorm_eLpNorm (fun i ↦
+    hν.comp_quasiMeasurePreserving (quasiMeasurePreserving_eval (fun _ : ι ↦ ν) i)) hs f
 
 /-- **Fubini's theorem for double random norms in a Bochner space.** At a common finite exponent
 `s`, the double random norm of an array of elements of `Lˢ(μ; E)` is the `Lˢ(μ)` norm of the

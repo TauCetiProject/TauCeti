@@ -104,7 +104,7 @@ private theorem familyBound_one_le_eNorm_of_forall_lawNorm_le (hq : 1 ≤ q) (D 
   refine (familyBound_mono_exponent le_rfl hq).trans
     (familyBound_le_of_forall fun k F hF x ↦ (hT k F hF x).trans ?_)
   calc ∫⁻ t, lawNorm ν 1 (fun i ↦ D (x i) t) ∂μ = lawNorm ν 1 (fun i ↦ D (x i)) := by
-        rw [lawNorm_Lp_eq_eLpNorm_lawNorm ENNReal.one_ne_top,
+        rw [aestronglyMeasurable_id.lawNorm_Lp_eq_eLpNorm_lawNorm ENNReal.one_ne_top,
           eLpNorm_one_eq_lintegral_eNorm (measurable_lawNorm_apply
             (fun i ↦ Lp.stronglyMeasurable (D (x i)))).aestronglyMeasurable]
         simp only [eNorm_eq_self]
