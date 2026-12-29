@@ -33,7 +33,11 @@ is `ε_p ∫_M 1_{W^u(p)} e^{t f} ω` (`TauCeti.IsAdaptedPseudoGradient.wittenIn
 `𝔬` and `ε_p oM` orient `W^u(p)` in the same way at each of its points
 (`TauCeti.IsAdaptedPseudoGradient.map_unstableFrame_eq_orientationAt_iff`), this is the integral of
 `e^{t f} ω` over `W^u(p)` oriented by `𝔬`. Reversing `oM` reverses both `ε_p` and the integral, so
-it does not change the map (`TauCeti.IsAdaptedPseudoGradient.wittenIntegralTop_neg`).
+it does not change the map (`TauCeti.IsAdaptedPseudoGradient.wittenIntegralTop_neg`). Under the
+Morse–Smale condition it is the case `k = n` of the map
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.wittenIntegral`, defined in every degree `k` without
+an orientation of `M`
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.wittenIntegral_eq_wittenIntegralTop`).
 
 **The fundamental cycle.** Every point of `M` flows backwards to a critical point, so `M` is the
 disjoint union of the unstable manifolds. Those of the critical points of index `k < n` are images
@@ -112,27 +116,20 @@ section NullSet
 
 variable {f : M → ℝ} (hX : IsAdaptedPseudoGradient f X)
 
-/-- Off the unstable manifolds of the critical points of index less than `dim M`, a point lies on
-the unstable manifold of exactly one critical point of index `dim M`: the restrictions of a form to
-these unstable manifolds add up to the form there. -/
+/-- A point of the unstable manifold of a critical point of index `dim M` lies on the unstable
+manifold of no other critical point: the restrictions of a form to the unstable manifolds of the
+critical points of index `dim M` add up to the form there. -/
 private theorem sum_indicator_unstableSet_apply
     [Fintype {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = finrank ℝ E}]
     {k : ℕ} (η : RoughForm 𝓘(ℝ, E) M ℝ k) {y : M}
-    (hy : y ∉ ⋃ x ∈ {x : M | mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0 ∧
-      manifoldMorseIndex 𝓘(ℝ, E) f x < finrank ℝ E}, hX.flow.unstableSet x) :
+    (hy : y ∈ ⋃ p : {p : criticalPoints 𝓘(ℝ, E) f //
+      manifoldMorseIndex 𝓘(ℝ, E) f p = finrank ℝ E}, hX.flow.unstableSet p.val.val) :
     ∑ p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = finrank ℝ E},
       η.indicator (hX.flow.unstableSet p.val.val) y = η y := by
-  obtain ⟨x, hx, hyx⟩ := hX.exists_tendsto_atBot y
-  have hind : manifoldMorseIndex 𝓘(ℝ, E) f x = finrank ℝ E :=
-    (manifoldMorseIndex_le_finrank).antisymm <| not_lt.1 fun h ↦
-      hy <| mem_biUnion ⟨hx, h⟩ (Flow.mem_unstableSet.2 hyx)
-  let p₀ : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = finrank ℝ E} :=
-    ⟨⟨x, mem_criticalPoints_iff_mfderiv_eq_zero.2 hx⟩, hind⟩
+  obtain ⟨p₀, hyp⟩ := mem_iUnion.1 hy
   rw [Finset.sum_eq_single p₀ (fun p _ hp ↦ RoughForm.indicator_apply_of_notMem η fun h ↦ ?_)
-    (fun h ↦ absurd (Finset.mem_univ p₀) h),
-    RoughForm.indicator_apply_of_mem η (Flow.mem_unstableSet.2 hyx)]
-  refine Flow.disjoint_unstableSet (fun hpx ↦ hp ?_) |>.ne_of_mem h (Flow.mem_unstableSet.2 hyx) rfl
-  exact Subtype.ext (Subtype.ext hpx)
+    (fun h ↦ absurd (Finset.mem_univ p₀) h), RoughForm.indicator_apply_of_mem η hyp]
+  exact (Flow.disjoint_unstableSet fun hpp ↦ hp (Subtype.ext (Subtype.ext hpp))).ne_of_mem h hyp rfl
 
 end NullSet
 
@@ -232,17 +229,11 @@ theorem wittenIntegralTop_subtypeDomain_signedMorseFundamentalChain (t : ℝ)
     rw [wittenIntegralTop_single, Finsupp.subtypeDomain_apply, signedMorseFundamentalChain_apply,
       Int.cast_id, ← mul_assoc, fundamentalSign_mul_self p.property, one_mul]
   rw [hL, ← integralTopForm_sum oM c Finset.univ fun p _ ↦ hc p]
-  -- Off the null union of the unstable manifolds of smaller index, the restrictions add up to `φ`.
-  have hN : IsNullSet 𝓘(ℝ, E) (⋃ x ∈ {x : M | mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0 ∧
-      manifoldMorseIndex 𝓘(ℝ, E) f x < finrank ℝ E}, hX.flow.unstableSet x) :=
-    IsNullSet.biUnion (hf.finite_criticalPoints.subset
-      fun _ hx ↦ mem_criticalPoints_iff_mfderiv_eq_zero.2 (by exact hx.1)).countable
-      fun x hx ↦ hX.isNullSet_unstableSet hf hx.1 hx.2
+  -- Off a null set, the restrictions add up to `φ`.
   let b := Module.finBasisOfFinrankEq ℝ E (rfl : finrank ℝ E = finrank ℝ E)
   refine integralTopForm_congr_of_isNullSet oM (IntegrableTopForm.sum b c _ fun p _ ↦ hc p)
     ((expSMulEquiv _ f t φ).isSmoothForm.integrableTopForm (isClosed_tsupport _).isCompact b)
-    (hN.mono fun y hy ↦ ?_)
-  by_contra hyN
+    ((hX.isNullSet_compl_iUnion_unstableSet hf).mono fun y hy hyN ↦ ?_)
   refine hy ?_
   rw [Finset.sum_apply]
   exact sum_indicator_unstableSet_apply hX _ hyN

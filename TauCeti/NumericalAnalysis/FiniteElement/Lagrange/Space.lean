@@ -22,6 +22,9 @@ mesh domain (`TauCeti.SimplicialMesh.eq_of_ae_eq_of_mem_lagrangeSpace`). A polyn
 most `k`, cut off outside the mesh region, is a Lagrange function
 (`TauCeti.SimplicialMesh.lagrangeOfPolynomial`).
 
+Refining a mesh enlarges its Lagrange spaces
+(`TauCeti.SimplicialMesh.lagrangeSpace_le_of_closedInterior_subset`).
+
 For positive degree the global degrees of freedom are evaluations at the union of all local
 Lagrange nodes. The local interpolants of common nodal data agree on cell intersections by
 face unisolvence and conformity. Consequently the global Lagrange element, the Ciarlet element
@@ -87,6 +90,17 @@ theorem mem_lagrangeSpace_iff {f : EuclideanSpace ℝ (Fin d) → ℝ} :
 theorem lagrangeSpace_mono : Monotone M.lagrangeSpace := fun _ _ h _ hf ↦
   (M.mem_lagrangeSpace_iff).2 ⟨((M.mem_lagrangeSpace_iff).1 hf).1, fun i ↦
     (((M.mem_lagrangeSpace_iff).1 hf).2 i).imp fun _ hq ↦ ⟨polynomialsDegLE_mono _ h hq.1, hq.2⟩⟩
+
+/-- **Lagrange spaces on nested meshes.** If every closed cell of `M'` lies in a closed cell of `M`
+and the region of `M` lies in that of `M'`, then the Lagrange space of `M` is contained in that of
+`M'`. -/
+theorem lagrangeSpace_le_of_closedInterior_subset {M M' : SimplicialMesh d}
+    (hdom : M.domain ⊆ M'.domain)
+    (h : ∀ i, ∃ j, (M'.cell i).closedInterior ⊆ (M.cell j).closedInterior) :
+    M.lagrangeSpace k ≤ M'.lagrangeSpace k := fun _ hf ↦
+  (M'.mem_lagrangeSpace_iff).2 ⟨((M.mem_lagrangeSpace_iff).1 hf).1.mono (compl_subset_compl.2 hdom),
+    fun i ↦ (h i).elim fun j hj ↦
+      (((M.mem_lagrangeSpace_iff).1 hf).2 j).imp fun _ hq ↦ ⟨hq.1, hq.2.mono hj⟩⟩
 
 /-- Every piecewise polynomial function is continuous on the mesh region, including its
 boundary. -/
