@@ -226,24 +226,16 @@ theorem Convex.exists_mul_le_of_measureReal_stdGaussian_smul_eq
   obtain ⟨r, hr, c, hc0, heq, hint⟩ :=
     exists_integral_stdGaussian_smul_eq_of_measureReal_eq hs hst ha hsa htb
   have hr0 := hs.trans hr.1
-  have hproper : r • C ≠ univ := by
-    intro hu
-    rw [hu, probReal_univ] at heq
-    linarith [cdf_gaussianReal_lt_one 0 one_ne_zero c]
   have hneg : ∀ x ∈ r • C, -x ∈ r • C := by
     rintro _ ⟨x, hx, rfl⟩
     exact ⟨-x, hsymm x hx, smul_neg r x⟩
-  have hw := (hC.smul r).le_infDist_compl_of_two_mul_cdf_sub_one_le_measureReal_stdGaussian
-    hneg hproper heq.ge
+  obtain ⟨hw, hg⟩ := (hC.smul r).le_infDist_compl_and_isGreatest_of_measureReal_stdGaussian_eq
+    (hc.smul_of_ne_zero hr0.ne') hneg hc0 heq
   have hw0 := hc0.trans_le hw
+  have hball : ball (0 : E) (infDist (0 : E) (r • C)ᶜ) ⊆ r • C :=
+    ball_subset_closedBall.trans hg.1
   have hd := ((hC.smul r).differentiableWithinAt_measureReal_stdGaussian_cthickening
-    hw0 ball_infDist_compl_subset).hasDerivWithinAt
-  refine ⟨r, hr, c, _, _, hc0, hw, heq, ⟨?_, ?_⟩, hd,
+    hw0 hball).hasDerivWithinAt
+  exact ⟨r, hr, c, _, _, hc0, hw, heq, hg, hd,
     ((hC.smul r).mul_le_integral_of_hasDerivWithinAt_stdGaussian_cthickening
-      hw0 ball_infDist_compl_subset hd).trans_eq hint⟩
-  · have hzero : (0 : E) ∈ r • C := ball_infDist_compl_subset (mem_ball_self hw0)
-    exact (closedBall_infDist_compl_subset_closure hzero).trans
-      (hc.smul_of_ne_zero hr0.ne').closure_eq.subset
-  · intro u hu
-    exact (le_infDist (nonempty_compl.mpr hproper)).2 fun y hy ↦
-      le_of_not_gt fun huy ↦ hy (hu (mem_closedBall'.2 huy.le))
+      hw0 hball hd).trans_eq hint⟩

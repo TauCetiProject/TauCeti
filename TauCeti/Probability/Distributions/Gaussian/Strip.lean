@@ -21,11 +21,13 @@ a centered strip of half-width `t / ‖f‖`.
 Every nonempty proper symmetric convex set admits an enclosing strip whose half-width
 is its distance from zero to the complement. Consequently its Gaussian measure is at most
 `2 Φ(w) - 1` at that radius. In particular a proper symmetric convex set with at least the mass of
-a strip of half-width `a` has centered inradius at least `a`.
+a strip of half-width `a` has centered inradius at least `a`. If the set is also closed and
+has exactly the mass of a strip of positive half-width, its distance from zero to the
+complement is the radius of its largest centered ball.
 
 These estimates reduce comparisons between Gaussian width and perimeter to sets enclosed
 between two parallel supporting hyperplanes. Convex sets may be unbounded or have empty
-interior, and need not be closed.
+interior, and only the statement about the largest ball needs them to be closed.
 
 ## References
 
@@ -129,5 +131,24 @@ theorem le_infDist_compl_of_two_mul_cdf_sub_one_le_measureReal_stdGaussian {C : 
     a ≤ infDist (0 : E) Cᶜ := by
   apply (strictMono_cdf_gaussianReal 0 one_ne_zero).le_iff_le.1
   linarith [hC.measureReal_stdGaussian_le_two_mul_cdf_infDist_compl_sub_one hneg hproper]
+
+/-- For a closed symmetric convex set with the Gaussian mass of a centered strip of positive
+half-width `a`, the distance from zero to the complement is at least `a` and is the radius of
+the largest centered closed ball in the set. -/
+theorem le_infDist_compl_and_isGreatest_of_measureReal_stdGaussian_eq {C : Set E}
+    (hC : Convex ℝ C) (hc : IsClosed C) (hneg : ∀ x ∈ C, -x ∈ C) {a : ℝ} (ha : 0 < a)
+    (hm : (stdGaussian E).real C = 2 * cdf (gaussianReal 0 1) a - 1) :
+    a ≤ infDist (0 : E) Cᶜ ∧
+      IsGreatest {r : ℝ | closedBall (0 : E) r ⊆ C} (infDist (0 : E) Cᶜ) := by
+  have hproper : C ≠ univ := by
+    rintro rfl
+    rw [probReal_univ] at hm
+    linarith [cdf_gaussianReal_lt_one 0 one_ne_zero a]
+  have haw :=
+    hC.le_infDist_compl_of_two_mul_cdf_sub_one_le_measureReal_stdGaussian hneg hproper hm.ge
+  have h0 : (0 : E) ∈ C := ball_infDist_compl_subset (mem_ball_self (ha.trans_le haw))
+  refine ⟨haw, (closedBall_infDist_compl_subset_closure h0).trans hc.closure_eq.subset,
+    fun r hr ↦ (le_infDist (nonempty_compl.mpr hproper)).2 fun y hy ↦ ?_⟩
+  exact le_of_not_gt fun h ↦ hy (hr (mem_closedBall'.2 h.le))
 
 end Convex
