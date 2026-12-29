@@ -33,6 +33,8 @@ The tangent space after adjoining a point `q` is the sum of the image of the sma
 * `Sym.hasFDerivAt_coeffEquiv_ofFn`: the derivative of the elementary symmetric coordinates.
 * `Sym.range_fderiv_coeffEquiv_ofFn`: the tangent space is the range of the derivative of the
   parametrization of the product of curves.
+* `TauCeti.mem_torusTangentSpace_iff`: membership as a real combination of the derivatives in the
+  points.
 * `TauCeti.torusTangentSpace_cons`: the effect of adjoining a point.
 * `TauCeti.torusTangentSpace_comp_perm`: the tangent space does not depend on the order of the
   curves.
@@ -59,6 +61,12 @@ def torusTangentSpace (x v : Fin n → ℂ) : Submodule ℝ (Fin n → ℂ) :=
 directions `v i`. -/
 theorem torusTangentSpace_def (x v : Fin n → ℂ) :
     torusTangentSpace x v = Submodule.span ℝ (Set.range fun i ↦ v i • rootDeriv x i) := (rfl)
+
+/-- A vector lies in `TauCeti.torusTangentSpace x v` if and only if it is a real combination of the
+derivatives in the points `x i`, in the directions `v i`. -/
+theorem mem_torusTangentSpace_iff {x v u : Fin n → ℂ} :
+    u ∈ torusTangentSpace x v ↔ ∃ c : Fin n → ℝ, ∑ i, c i • (v i • rootDeriv x i) = u := by
+  rw [torusTangentSpace_def, Submodule.mem_span_range_iff_exists_fun]
 
 /-- The tangent space does not depend on the order of the curves. -/
 theorem torusTangentSpace_comp_perm (x v : Fin n → ℂ) (σ : Equiv.Perm (Fin n)) :

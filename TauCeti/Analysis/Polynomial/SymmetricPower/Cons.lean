@@ -31,6 +31,7 @@ vector of the negative of the monic polynomial of `s`.
 * `Sym.hasFDerivAt_coeffEquiv_cons_coeffEquiv_symm`: its differential is `TauCeti.consCLM 𝕜 a`.
 * `Sym.fderiv_coeffEquiv_cons_coeffEquiv_symm_injective`: its differential is injective.
 * `Sym.hasFDerivAt_coeffEquiv_cons`: the derivative when the adjoined root and the tuple both move.
+* `Sym.differentiableOn_consDeriv`: `Sym.consDeriv` is differentiable along a differentiable map.
 * `Sym.norm_consDeriv_sub_le`, `Sym.norm_eval_toMonic_sub_le`: `Sym.consDeriv` and the value of
   the monic polynomial at a point are Lipschitz in the coordinates.
 -/
@@ -146,6 +147,17 @@ theorem hasDerivAt_coeffEquiv_cons_const (q : K) {w : 𝕜 → Sym K n} {d : Fin
     HasDerivAt (fun z ↦ coeffEquiv K (n + 1) (q ::ₛ w z)) (consLinear q d) z :=
   (hasFDerivAt_coeffEquiv_cons (hasFDerivAt_const q z) hw.hasFDerivAt).hasDerivAt.congr_deriv
     (by simp)
+
+/-- `Sym.consDeriv` is differentiable along a map which is differentiable in elementary symmetric
+coordinates. -/
+theorem differentiableOn_consDeriv {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {w : E → Sym K n} {s : Set E} (hw : DifferentiableOn 𝕜 (fun y ↦ coeffEquiv K n (w y)) s) :
+    DifferentiableOn 𝕜 (fun y ↦ consDeriv (w y)) s := by
+  refine differentiableOn_pi.2 fun k ↦ ?_
+  simp only [consDeriv_eq_neg_snoc]
+  cases k using Fin.lastCases with
+  | last => simp
+  | cast i => simpa [-coeffEquiv_apply] using (differentiableOn_pi.1 hw i).neg
 
 end MovingRoot
 

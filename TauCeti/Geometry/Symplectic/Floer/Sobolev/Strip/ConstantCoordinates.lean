@@ -14,6 +14,7 @@ import TauCeti.Analysis.Polynomial.RootLocation
 import TauCeti.Analysis.SpecialFunctions.Complex.LineRotation
 import TauCeti.Data.Sym.Pair
 import TauCeti.LinearAlgebra.Span.Range
+import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # Holomorphic bigons and rectangles with constant coordinates are regular
@@ -99,18 +100,16 @@ private theorem exists_strip_le_norm_eval {m : ℕ} {w : ℂ → Sym ℂ m} {q :
   have hd : 0 < c ^ m / 2 := by positivity
   refine ⟨min ε (c ^ m / 2 / (C * A + 1)), lt_min hε (by positivity), min_le_left _ _,
     c ^ m / 2, hd, fun z hz ↦ ?_⟩
-  -- compare with the nearest point of the closed strip
-  set z' : ℂ := ⟨z.re, max 0 (min 1 z.im)⟩
-  have hz' : z'.im ∈ Icc 0 1 := ⟨le_max_left _ _, max_le zero_le_one (min_le_left _ _)⟩
+  -- compare with a nearby point of the closed strip
+  have h₀ : 0 < min ε (c ^ m / 2 / (C * A + 1)) := lt_min hε (by positivity)
+  obtain ⟨y, hy, hzy⟩ := Metric.mem_thickening_iff.1
+    (by rwa [Real.thickening_Icc h₀ zero_le_one, zero_sub] :
+      z.im ∈ Metric.thickening (min ε (c ^ m / 2 / (C * A + 1))) (Icc 0 1))
+  set z' : ℂ := ⟨z.re, y⟩
+  have hz' : z'.im ∈ Icc 0 1 := hy
   have hzz : ‖z - z'‖ ≤ min ε (c ^ m / 2 / (C * A + 1)) := by
-    have h : z - z' = ((z.im - max 0 (min 1 z.im) : ℝ) : ℂ) * Complex.I := by
-      apply Complex.ext <;> simp [z']
-    rw [h, norm_mul, Complex.norm_I, mul_one, Complex.norm_real, norm_eq_abs, abs_le]
-    have h₀ : 0 < min ε (c ^ m / 2 / (C * A + 1)) := lt_min hε (by positivity)
-    obtain ⟨h₁, h₂⟩ := hz
-    rcases le_total 1 z.im with h | h <;> rcases le_total 0 z.im with h' | h' <;>
-      simp only [min_eq_left h, min_eq_right h, max_eq_right h', max_eq_left h',
-        max_eq_right zero_le_one] <;> constructor <;> linarith
+    rw [← dist_eq_norm, Complex.dist_of_re_eq (z := z) (w := z') rfl]
+    exact hzy.le
   have hle : ‖Sym.coeffEquiv ℂ m (w z) - Sym.coeffEquiv ℂ m (w z')‖ * A ≤ c ^ m / 2 := by
     have h₁ := hw z ⟨by linarith [hz.1, min_le_left ε (c ^ m / 2 / (C * A + 1))],
       by linarith [hz.2, min_le_left ε (c ^ m / 2 / (C * A + 1))]⟩ z'
@@ -146,17 +145,6 @@ private theorem exists_norm_consDeriv_le {m : ℕ} {w : ℂ → Sym ℂ m} {ε �
   gcongr
   exact (Sym.norm_consDeriv_sub_le _ _).trans ((norm_sub_le _ _).trans
     (add_le_add (hB z hz) (hB 0 h0)))
-
-/-- `Sym.consDeriv` is holomorphic along a map which is holomorphic in elementary symmetric
-coordinates. -/
-private theorem differentiableOn_consDeriv {m : ℕ} {w : ℂ → Sym ℂ m} {s : Set ℂ}
-    (hw : DifferentiableOn ℂ (fun z ↦ Sym.coeffEquiv ℂ m (w z)) s) :
-    DifferentiableOn ℂ (fun z ↦ Sym.consDeriv (w z)) s := by
-  refine differentiableOn_pi.2 fun k ↦ ?_
-  simp only [Sym.consDeriv_eq_neg_snoc]
-  cases k using Fin.lastCases with
-  | last => simp
-  | cast i => simpa [-Sym.coeffEquiv_apply] using (differentiableOn_pi.1 hw i).neg
 
 /-- **Adjoining a constant coordinate.** Let `w` have an index-one frame, and let `q` be outside the
 closure of the set of the points of the `w z` for `0 ≤ Im z ≤ 1`. The strip `z ↦ q ::ₛ w z`, whose
@@ -211,7 +199,7 @@ theorem cons {m : ℕ} {w : ℂ → Sym ℂ m} {T₀ T₁ : ℝ → Submodule �
           Complex.ofReal_exp, Complex.ofReal_mul]
       rw [hcons, Submodule.span_range_fin_cons, range_comp, ← Submodule.map_span, h₁, smul_smul,
         he, smul_assoc, Submodule.span_singleton_smul_eq (mul_ne_zero (exp_pos _).ne' hr).isUnit]
-  · exact (differentiableOn_consDeriv (hw.mono hsub)).const_smul p₀
+  · exact (Sym.differentiableOn_consDeriv (hw.mono hsub)).const_smul p₀
   · refine ⟨‖p₀‖ * B, fun z hz ↦ ?_⟩
     rw [norm_smul]
     gcongr
