@@ -12,9 +12,11 @@ public import TauCeti.Probability.LargeDeviations.LegendreRate
 
 For a probability law `ν` on a real inner product space, let `M_n` be the mean of `n + 1`
 independent observations, with law `ν.sampleMeanLaw n`. For an arbitrary, possibly nonmeasurable,
-set `s`, the value `ν.sampleMeanLaw n s` is the outer probability that `M_n ∈ s`. The exponential
-Markov inequality `MeasureTheory.Measure.sampleMeanLaw_mul_le_of_forall_le_inner` gives Chernoff's
-bound at a fixed slope, `MeasureTheory.Measure.log_sampleMeanLaw_le_of_logMGF_le`: if
+set `s`, the value `ν.sampleMeanLaw n s` is the outer probability that `M_n ∈ s`. The bounds at a
+fixed slope hold for every σ-finite measure `ν`, with `ν.sampleMeanLaw n s` as the outer measure of
+`s`. The exponential Markov inequality
+`MeasureTheory.Measure.sampleMeanLaw_mul_le_of_forall_le_inner` gives Chernoff's bound at a fixed
+slope, `MeasureTheory.Measure.log_sampleMeanLaw_le_of_logMGF_le`: if
 `ν.logMGF t ≤ r` and every point `y` of `s` has `a ≤ ⟪t, y⟫`, then
 `log (ν.sampleMeanLaw n s) ≤ (n + 1) (r - a)`. On the real line, a slope `t ≥ 0` and `a = t x`
 bound the upper tail `[x, ∞)`, and a slope `t ≤ 0` the lower tail `(-∞, x]`. Optimizing over `t`,
@@ -42,12 +44,13 @@ section InnerProductSpace
 variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
   [OpensMeasurableSpace E] [MeasurableAdd₂ E] [MeasurableConstSMul ℝ E]
 
-/-- **The exponential Markov inequality for sample means.** If every point `y` of a set `s`, not
-necessarily measurable, satisfies `a ≤ ⟪t, y⟫`, then the outer probability
-`ν.sampleMeanLaw n s` that the mean of `n + 1` observations from `ν` lies in `s`, times
-`exp ((n + 1) a)`, is at most the `(n + 1)`-st power of the exponential moment
-`∫⁻ y, ENNReal.ofReal (exp ⟪t, y⟫) ∂ν`, which takes values in `ℝ≥0∞` and may be infinite. -/
-theorem sampleMeanLaw_mul_le_of_forall_le_inner (ν : Measure E) [IsProbabilityMeasure ν]
+/-- **The exponential Markov inequality for sample means.** Let `ν` be σ-finite. If every point `y`
+of a set `s`, not necessarily measurable, satisfies `a ≤ ⟪t, y⟫`, then the outer measure
+`ν.sampleMeanLaw n s`, for a probability law `ν` the outer probability that the mean of `n + 1`
+observations lies in `s`, times `exp ((n + 1) a)`, is at most the `(n + 1)`-st power of the
+exponential moment `∫⁻ y, ENNReal.ofReal (exp ⟪t, y⟫) ∂ν`, which takes values in `ℝ≥0∞` and may be
+infinite. -/
+theorem sampleMeanLaw_mul_le_of_forall_le_inner (ν : Measure E) [SigmaFinite ν]
     {t : E} {a : ℝ} {s : Set E} (hs : ∀ y ∈ s, a ≤ ⟪t, y⟫) (n : ℕ) :
     ν.sampleMeanLaw n s * ENNReal.ofReal (Real.exp (((n + 1 : ℕ) : ℝ) * a)) ≤
       (∫⁻ y, ENNReal.ofReal (Real.exp ⟪t, y⟫) ∂ν) ^ (n + 1) := by
@@ -69,11 +72,11 @@ theorem sampleMeanLaw_mul_le_of_forall_le_inner (ν : Measure E) [IsProbabilityM
     _ = (∫⁻ y, ENNReal.ofReal (Real.exp ⟪t, y⟫) ∂ν) ^ (n + 1) :=
         lintegral_exp_inner_sampleMeanLaw_smul ν n t
 
-/-- **Chernoff's bound at a fixed slope.** If every point `y` of a set `s`, not necessarily
-measurable, satisfies `a ≤ ⟪t, y⟫`, and `ν.logMGF t ≤ r`, then the outer probability
-`ν.sampleMeanLaw n s` that the mean `M_n` of `n + 1` independent observations from `ν` lies in
-`s` satisfies `log (ν.sampleMeanLaw n s) ≤ (n + 1) (r - a)`. -/
-theorem log_sampleMeanLaw_le_of_logMGF_le (ν : Measure E) [IsProbabilityMeasure ν]
+/-- **Chernoff's bound at a fixed slope.** Let `ν` be σ-finite. If every point `y` of a set `s`,
+not necessarily measurable, satisfies `a ≤ ⟪t, y⟫`, and `ν.logMGF t ≤ r`, then the outer measure
+`ν.sampleMeanLaw n s`, for a probability law `ν` the outer probability that the mean of `n + 1`
+independent observations lies in `s`, satisfies `log (ν.sampleMeanLaw n s) ≤ (n + 1) (r - a)`. -/
+theorem log_sampleMeanLaw_le_of_logMGF_le (ν : Measure E) [SigmaFinite ν]
     {t : E} {r a : ℝ} (hr : ν.logMGF t ≤ r) {s : Set E} (hs : ∀ y ∈ s, a ≤ ⟪t, y⟫) (n : ℕ) :
     ENNReal.log (ν.sampleMeanLaw n s) ≤ ((((n + 1 : ℕ) : ℝ) * (r - a) : ℝ) : EReal) := by
   -- The exponential Markov inequality: `P(M_n ∈ s) ≤ exp ((n + 1) r - (n + 1) a)`.

@@ -77,6 +77,8 @@ genus zero are recognised as Riemann spheres.
   surface in any universe is biholomorphic to one in `Type` with the same Euler characteristic.
 * `TauCeti.RiemannSurface.eulerChar_eq_two_sub_two_mul_genus`: `χ(X) = 2 - 2 · genus X` for a
   compact connected Riemann surface.
+* `TauCeti.RiemannSurface.eulerChar_eq_two_of_genus_eq_zero`: a compact connected Riemann surface of
+  genus `0` has `χ(X) = 2`.
 * `TauCeti.RiemannSurface.riemannHurwitz`: the Riemann–Hurwitz formula
   `2 genus X - 2 = deg f · (2 genus Y - 2) + R(f)` for compact connected Riemann surfaces.
 * `TauCeti.RiemannSurface.eulerChar_eq_two_of_analyticGenus_eq_zero` and
@@ -221,6 +223,13 @@ theorem eulerChar_eq_two_sub_two_mul_genus (X : Type*) [TopologicalSpace X] [Cha
   obtain ⟨X₀, _, _, _, _, _, _, hχ, _⟩ := exists_eulerChar_eq_nonempty_diffeomorph X
   rw [eulerChar_eq_two_sub_two_mul_genus_iff, ← hχ, ← eulerChar_eq_two_sub_two_mul_genus_iff]
   exact eulerChar_eq_two_sub_two_mul_genus_of_type X₀
+
+/-- **Genus zero gives Euler characteristic two.** A compact connected Hausdorff Riemann surface of
+genus `0`, in any universe, has `χ(X) = 2`. -/
+theorem eulerChar_eq_two_of_genus_eq_zero {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X]
+    [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [CompactSpace X] [ConnectedSpace X] (h : genus X = 0) :
+    eulerChar X = 2 := by
+  simp [eulerChar_eq_two_sub_two_mul_genus, h]
 
 /-- **Compact Riemann surfaces of genus zero are the Riemann sphere.** A compact connected Riemann
 surface, in any universe, has genus zero exactly when it is biholomorphic to `OnePoint ℂ`. -/

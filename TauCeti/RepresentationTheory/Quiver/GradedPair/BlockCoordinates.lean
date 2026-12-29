@@ -132,28 +132,48 @@ theorem ext_standardCoord {v w : (standardSpace m).Carrier}
     simpa only [standardCoord_of_mem x.mem_occurrenceInterval, Basis.coord_apply,
       StandardIndex.mk_fst_snd] using h x.1 x.2
 
+/-- A vector of the degree-`a` piece is the combination of the standard vectors of degree `a`
+weighted by its coordinates. -/
+theorem sum_standardCoord_smul_standardVector {a : ℤ} {v : (standardSpace m).Carrier}
+    (hv : v ∈ (standardSpace m).grade a) :
+    ∑ i, standardCoord m i a v • standardVector m i a = v := by
+  refine ext_standardCoord fun k b ↦ ?_
+  simp only [map_sum, map_smul, standardCoord_standardVector, smul_eq_mul, mul_ite, mul_one,
+    mul_zero]
+  by_cases hb : b = a
+  · subst hb
+    by_cases hk : b ∈ occurrenceInterval m k <;> simp [hk]
+  · rw [Finset.sum_eq_zero fun i _ ↦ ite_eq_right fun h ↦ hb h.2.1.symm]
+    exact (standardCoord_eq_zero_of_mem_grade hv hb k).symm
+
+/-- Composing the coordinate functional at `(i, a + d.step)` with the standard pair in direction
+`d` gives the coordinate functional at `(i, a)` when `(i, a + d.step)` is a valid label, and zero
+otherwise. -/
+theorem standardCoord_comp_standardPair_operator (d : StepDirection) (i : Fin m.card) (a : ℤ) :
+    standardCoord m i (a + d.step) ∘ₗ (standardPair m d).operator =
+      if a + d.step ∈ occurrenceInterval m i then standardCoord m i a else 0 := by
+  refine (standardBasis m).ext fun z ↦ ?_
+  rw [LinearMap.comp_apply, standardPair_operator_standardBasis, standardCoord_standardVector,
+    standardBasis_eq_standardVector]
+  have hz := z.mem_occurrenceInterval
+  split_ifs with h₁ h₂ h₂
+  · obtain ⟨rfl, h₃, -⟩ := h₁
+    have h₄ : (z.2 : ℤ) = a := by omega
+    rw [standardCoord_standardVector, ite_eq_left_iff.2 fun h ↦ (h ⟨rfl, h₄, h₄ ▸ hz⟩).elim]
+  · exact (h₂ h₁.2.2).elim
+  · rw [standardCoord_standardVector, ite_eq_right_iff.2 fun h ↦ (h₁ ⟨h.1, by omega, h₂⟩).elim]
+  · rfl
+
 /-- The coordinate at `(i, a)` of the image of `v` under the standard raising operator is the
 coordinate of `v` at `(i, a - 1)`, for a valid label `(i, a)`. -/
 theorem standardCoord_standardPair_up_operator (i : Fin m.card) (a : ℤ)
     (v : (standardSpace m).Carrier) :
     standardCoord m i a ((standardPair m .up).operator v) =
       if a ∈ occurrenceInterval m i then standardCoord m i (a - 1) v else 0 := by
-  by_cases ha : a ∈ occurrenceInterval m i
-  · rw [ite_eq_left ha]
-    have key : (standardCoord m i a).comp (standardPair m .up).operator =
-        standardCoord m i (a - 1) := (standardBasis m).ext fun x ↦ by
-      rw [LinearMap.comp_apply, standardPair_operator_standardBasis, StepDirection.step_up,
-        standardBasis_eq_standardVector, standardCoord_standardVector,
-        standardCoord_standardVector]
-      by_cases hxi : x.1 = i
-      · subst hxi
-        have hx := NonemptyInterval.mem_def.1 x.mem_occurrenceInterval
-        have ha' := NonemptyInterval.mem_def.1 ha
-        simp only [true_and, NonemptyInterval.mem_def]
-        split_ifs <;> first | rfl | omega
-      · simp [hxi]
-    exact LinearMap.congr_fun key v
-  · simp [ha]
+  have h := LinearMap.congr_fun (standardCoord_comp_standardPair_operator .up i (a - 1)) v
+  rw [StepDirection.step_up, sub_add_cancel] at h
+  rw [← LinearMap.comp_apply, h]
+  split_ifs <;> rfl
 
 /-! ### Block operators -/
 

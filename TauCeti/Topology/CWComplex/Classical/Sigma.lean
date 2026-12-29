@@ -158,6 +158,25 @@ theorem cellFrontier_sigma (n : ℕ) (i : ι) (j : cell (C i) n) :
       Sigma.mk i '' cellFrontier n j :=
   sigmaCellMap_image C D n i j _
 
+/-- The skeleta of a disjoint union are the disjoint unions of the skeleta: a point of a summand
+lies in the skeleton of the disjoint union below dimension `n` exactly when it lies in that of the
+summand. -/
+@[simp]
+theorem mk_mem_skeletonLT_sigma [∀ i, T2Space (X i)] {n : ℕ∞} {i : ι} {x : X i} :
+    (⟨i, x⟩ : Σ i, X i) ∈
+        @skeletonLT _ _ _ (univ.sigma C) (univ.sigma D) (sigma C D) n ↔
+      x ∈ skeletonLT (C i) n := by
+  let _ := sigma C D
+  simp only [mem_skeletonLT_iff, mk_sigma_iff, mem_univ, true_and]
+  refine or_congr_right <| exists_congr fun m ↦ exists_congr fun _ ↦ ⟨fun ⟨j, hj⟩ ↦ ?_,
+    fun ⟨j, hj⟩ ↦ ⟨(sigmaCellEquiv C D m).symm ⟨i, j⟩,
+      openCell_sigma C D m i j ▸ mem_image_of_mem _ hj⟩⟩
+  obtain ⟨⟨i', j⟩, rfl⟩ := (sigmaCellEquiv C D m).symm.surjective j
+  rw [openCell_sigma] at hj
+  obtain ⟨y, hy, hxy⟩ := hj
+  obtain ⟨rfl, rfl⟩ := Sigma.mk.inj_iff.1 hxy
+  exact ⟨j, hy⟩
+
 end Topology.RelCWComplex
 
 namespace Topology.CWComplex
@@ -212,6 +231,16 @@ theorem cellFrontier_sigma (n : ℕ) (i : ι) (j : cell (C i) n) :
     cellFrontier n ((sigmaCellEquiv C n).symm ⟨i, j⟩) = Sigma.mk i '' cellFrontier n j :=
   RelCWComplex.cellFrontier_sigma C (fun _ ↦ ∅) n i j
 
+/-- The skeleta of an absolute disjoint union are the disjoint unions of the skeleta. -/
+@[simp]
+theorem mk_mem_skeletonLT_sigma [∀ i, T2Space (X i)] {n : ℕ∞} {i : ι} {x : X i} :
+    (⟨i, x⟩ : Σ i, X i) ∈ skeletonLT (univ.sigma C) n ↔ x ∈ skeletonLT (C i) n := by
+  have h := RelCWComplex.mk_mem_skeletonLT_sigma C (fun _ ↦ ∅) (n := n) (i := i) (x := x)
+  simp only [RelCWComplex.mem_skeletonLT_iff, mk_sigma_iff, mem_empty_iff_false, and_false,
+    false_or] at h ⊢
+  -- The absolute structure has the cells and characteristic maps of the relative one by definition.
+  exact h
+
 omit C [∀ i, CWComplex (C i)] in
 /-- A disjoint union of spaces with CW structures has a CW structure on the whole space. -/
 instance sigmaUniv [∀ i, CWComplex (univ : Set (X i))] :
@@ -254,6 +283,17 @@ theorem closedCell_sigmaUniv (n : ℕ) (i : ι) (j : cell (univ : Set (X i)) n) 
 theorem cellFrontier_sigmaUniv (n : ℕ) (i : ι) (j : cell (univ : Set (X i)) n) :
     cellFrontier n ((sigmaUnivCellEquiv n).symm ⟨i, j⟩) = Sigma.mk i '' cellFrontier n j :=
   cellFrontier_sigma (fun i ↦ (univ : Set (X i))) n i j
+
+/-- The skeleta of a whole-space disjoint union are the disjoint unions of the skeleta. -/
+@[simp]
+theorem mk_mem_skeletonLT_sigmaUniv [∀ i, T2Space (X i)] {n : ℕ∞} {i : ι} {x : X i} :
+    (⟨i, x⟩ : Σ i, X i) ∈ skeletonLT (univ : Set (Σ i, X i)) n ↔
+      x ∈ skeletonLT (univ : Set (X i)) n := by
+  have h := mk_mem_skeletonLT_sigma (fun i ↦ (univ : Set (X i))) (n := n) (i := i) (x := x)
+  simp only [CWComplex.mem_skeletonLT_iff] at h ⊢
+  -- The structure on the whole space has the cells and characteristic maps of `sigma`, by
+  -- definition.
+  exact h
 
 end
 
