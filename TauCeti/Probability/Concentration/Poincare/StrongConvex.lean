@@ -59,35 +59,6 @@ open scoped ContDiff Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {s : Set E} {κ : ℝ} {V : E → ℝ}
 
-/-- For a differentiable `f` whose derivative is bounded by `L` and varies by less than `η` at
-distance less than `δ`, and for small `t`, the increment `t (f x - f y)` is at most a term of order
-`t²` in the derivative at the midpoint, up to `κ / 4 ‖x - y‖²`. -/
-private theorem Differentiable.mul_sub_le_of_dist_fderiv_lt {f : E → ℝ} (hf : Differentiable ℝ f)
-    {L η δ κ t : ℝ} (hκ : 0 < κ) (ht : 0 < t)
-    (hL : ∀ x, ‖fderiv ℝ f x‖ ≤ L)
-    (hδ : ∀ x y, dist x y < δ → dist (fderiv ℝ f x) (fderiv ℝ f y) < η)
-    (htδ : 2 * (t * L) ≤ κ * δ) (x y : E) :
-    t * (f x - f y) ≤
-      t ^ 2 * ((‖fderiv ℝ f (midpoint ℝ x y)‖ + η) ^ 2 / κ)
-        + κ / 4 * ‖x - y‖ ^ 2 := by
-  set m := midpoint ℝ x y with hm
-  have hxm : ‖x - m‖ = ‖x - y‖ / 2 := by
-    rw [hm, ← dist_eq_norm, dist_left_midpoint, dist_eq_norm, Real.norm_two, inv_mul_eq_div]
-  have hym : ‖y - m‖ = ‖x - y‖ / 2 := by
-    rw [hm, ← dist_eq_norm, dist_right_midpoint, dist_eq_norm, Real.norm_two, inv_mul_eq_div]
-  -- Bound the increments from the midpoint to `x` and to `y`.
-  have hinc := hf.norm_sub_le_of_dist_fderiv_lt hL (c := κ / (2 * t)) (by positivity)
-    (fun w ↦ hδ w m) (by rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]; linarith)
-  have hx := (le_abs_self _).trans (hinc x)
-  have hy := (neg_le_abs _).trans (hinc y)
-  rw [hxm] at hx
-  rw [hym] at hy
-  refine (mul_le_mul_of_nonneg_left (by linarith : f x - f y ≤ _) ht.le).trans_eq
-    (b := t * (2 * ((‖fderiv ℝ f m‖ + η) ^ 2 / (4 * (κ / (2 * t))) +
-      κ / (2 * t) * (‖x - y‖ / 2) ^ 2))) ?_
-  field_simp
-  ring
-
 namespace StrongConvexOn
 
 section OpensMeasurableSpace
@@ -129,8 +100,14 @@ private theorem variance_le_integral_norm_fderiv_add_sq {ν : Measure E}
     have hhalf : (1 - 1 / 2 : ℝ) = 1 / 2 := by norm_num
     have hPL := hV.integral_exp_rpow_mul_integral_exp_rpow_le hν (by norm_num) (by norm_num) hs
       (u := fun x ↦ t * f x) (v := fun x ↦ -t * f x) (hexpint hGc hGB (t ^ 2)) fun x _ y _ ↦ by
-        have hxy := (hf.differentiable (by simp)).mul_sub_le_of_dist_fderiv_lt hκ
-          (mem_Ioi.1 ht₀) hL (fun x y ↦ @hδ x y) ht.le x y
+        have ht₀ : 0 < t := ht₀
+        have hinc := (hf.differentiable (by simp)).norm_sub_le_of_norm_fderiv_le_add_midpoint hL
+          (x := x) (y := y) (c := κ / (2 * t)) (by positivity)
+          (fun w hw ↦ norm_le_norm_add_const_of_dist_le (hδ hw).le)
+          (by rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]; linarith)
+        have hxy := (mul_le_mul_of_nonneg_left ((le_abs_self _).trans hinc) ht₀.le).trans_eq
+          (show _ = t ^ 2 * ((‖fderiv ℝ f (midpoint ℝ x y)‖ + η) ^ 2 / κ) +
+            κ / 4 * ‖x - y‖ ^ 2 by field_simp; ring)
         have hmid : (1 / 2 : ℝ) • x + (1 / 2 : ℝ) • y = midpoint ℝ x y := by
           rw [midpoint_eq_smul_add, smul_add, invOf_eq_inv, one_div]
         have heq (a : ℝ) : t ^ 2 * (a / (2 * κ)) = t ^ 2 * (a / κ) / 2 := by ring

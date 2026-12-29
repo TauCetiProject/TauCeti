@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.MeasureTheory.Integral.Exp.AddMul
+import TauCeti.Probability.Concentration.EntropyMethod.Herbst
 
 /-!
 # Entropy of an exponential from norms of nearby exponents
@@ -30,13 +31,6 @@ open scoped Topology
 namespace MeasureTheory.Measure
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {u v : α → ℝ}
-
-/-- The entropy of an exponential: `Ent(exp u) = ∫ u exp u - (∫ exp u) log (∫ exp u)`. -/
-theorem entropy_exp (μ : Measure α) (u : α → ℝ) :
-    entropy μ (fun x ↦ Real.exp (u x)) =
-      ∫ x, u x * Real.exp (u x) ∂μ -
-        (∫ x, Real.exp (u x) ∂μ) * Real.log (∫ x, Real.exp (u x) ∂μ) := by
-  simp only [entropy_def, Real.log_exp, mul_comm (Real.exp _)]
 
 /-- If `(∫ exp (u + s u)) ^ (1 / (1 + s)) ≤ ∫ exp (u + s v)` for arbitrarily small `s > 0`, then
 `Ent(exp u) ≤ ∫ v exp u`. The integrability hypotheses hold for instance when `μ` is finite and
@@ -68,7 +62,11 @@ theorem entropy_exp_le_of_frequently_rpow_le
     rw [Real.log_rpow hupos, inv_mul_le_iff₀ (by positivity)] at hlog
     simp only [slope_def_field, zero_mul, add_zero, one_mul, sub_self, sub_zero]
     exact div_nonneg (sub_nonneg.2 hlog) hs₀.le
-  rw [entropy_exp]
+  have hent : entropy μ (fun x ↦ Real.exp (u x)) = ∫ x, u x * Real.exp (u x) ∂μ -
+      (∫ x, Real.exp (u x) ∂μ) * Real.log (∫ x, Real.exp (u x) ∂μ) := by
+    simpa only [one_mul, ProbabilityTheory.mgf] using
+      TauCeti.entropy_exp_mul_eq (μ := μ) (X := u) 1
+  rw [hent]
   field_simp at hnonneg
   linarith
 
