@@ -434,8 +434,7 @@ bounded almost everywhere by `R` and `S l`, the section `x ↦ φ x (fun l ↦ s
 `‖w‖ ≤ C (R ∑ₗ ‖ξ l‖ ∏_{l' ≠ l} S l' + ‖α‖ ∏ₗ S l)`.
 
 Each term involves the Sobolev norm of only one factor. -/
-theorem exists_represents_multilinear_apply_and_norm_le_of_ae_bound [T2Space M]
-    (hp' : p ≠ ⊤) :
+theorem exists_represents_multilinear_apply_and_norm_le_of_ae_bound [T2Space M] (hp' : p ≠ ⊤) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (α : SobolevSection (A.continuousMultilinearMap ℝ ι h) μ p k)
       (ξ : ι → SobolevSection A μ p k)
       {φ : ∀ x, ContinuousMultilinearMap ℝ (fun _ : ι ↦ V₁ x) (V₂ x)} {s : ι → ∀ x, V₁ x}
