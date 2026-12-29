@@ -442,6 +442,12 @@ theorem predictable_mono {ι Ω : Type*} [Preorder ι] [OrderBot ι]
   · exact Or.inl ⟨A, h _ _ hA, rfl⟩
   · exact Or.inr ⟨t, A, h _ _ hA, rfl⟩
 
+/-- A process which is predictable for a filtration is predictable for every larger filtration. -/
+theorem _root_.MeasureTheory.IsStronglyPredictable.mono_filtration {ι Ω E : Type*} [Preorder ι]
+    [OrderBot ι] [TopologicalSpace E] {m : MeasurableSpace Ω} {ℱ 𝒢 : Filtration ι m}
+    {V : ι → Ω → E} (hV : IsStronglyPredictable ℱ V) (h : ℱ ≤ 𝒢) : IsStronglyPredictable 𝒢 V :=
+  StronglyMeasurable.mono hV (predictable_mono h)
+
 variable {ι Ω : Type*} [LinearOrder ι] [OrderBot ι] {m : MeasurableSpace Ω}
     (ℱ : Filtration ι m)
 
