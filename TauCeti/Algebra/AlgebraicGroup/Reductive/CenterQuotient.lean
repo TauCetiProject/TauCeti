@@ -134,8 +134,7 @@ theorem map_centerDefiningIdeal_mkQuotient_derivedDefiningIdeal
     ((CommHopfAlgCat.isCentral_centerDefiningIdeal G.obj).map_of_surjective _
       (CommHopfAlgCat.mkQuotient_surjective _ _)))
   rw [← G.kernelHopfIdeal_centerQuotientι_eq, ← CommHopfAlgCat.kernelHopfIdeal_comp]
-  exact FiniteTypeCommHopfAlgCat.kernelHopfIdeal_centerQuotientι_comp_le
-    (H := G.quotient (CommHopfAlgCat.derivedDefiningIdeal G.obj)) _
+  exact FiniteTypeCommHopfAlgCat.kernelHopfIdeal_centerQuotientι_comp_le _
     (hG.faithfullyFlat_comp_mkQuotient_derivedDefiningIdeal _
       G.faithfullyFlat_centerQuotientι G.kernelHopfIdeal_centerQuotientι_eq)
 
@@ -226,10 +225,8 @@ theorem isCentral_kernelHopfIdeal_comp (hG : reductiveCommHopfAlgProperty k G)
     {H L : _root_.CommHopfAlgCat.{u} k} (f : H ⟶ G.obj)
     (hker : (CommHopfAlgCat.kernelHopfIdeal f).IsCentral) (g : L ⟶ H)
     (hker' : (CommHopfAlgCat.kernelHopfIdeal g).IsCentral) :
-    (CommHopfAlgCat.kernelHopfIdeal (g ≫ f)).IsCentral := by
-  rw [← CommHopfAlgCat.centerDefiningIdeal_le_iff, CommHopfAlgCat.kernelHopfIdeal_comp]
-  exact (hG.centerDefiningIdeal_le_map f hker).trans
-    (HopfIdeal.map_mono _ ((CommHopfAlgCat.centerDefiningIdeal_le_iff _ _).mpr hker'))
+    (CommHopfAlgCat.kernelHopfIdeal (g ≫ f)).IsCentral :=
+  CommHopfAlgCat.isCentral_kernelHopfIdeal_comp g hker' f (hG.centerDefiningIdeal_le_map f hker)
 
 /-- **Adjoint groups are invariant under central covers.** A quotient homomorphism `G → H` with
 central kernel from a reductive group induces an isomorphism `G/Z(G) ≅ H/Z(H)`. The kernel may have
@@ -241,7 +238,7 @@ noncomputable def centerQuotientIsoOfIsCentral (hG : reductiveCommHopfAlgPropert
     H.centerQuotient.obj ≅ G.centerQuotient.obj :=
   FiniteTypeCommHopfAlgCat.centerQuotientCongr f (H.faithfullyFlat_centerQuotientι_comp f hf)
     (hG.isCentral_kernelHopfIdeal_comp f hker H.centerQuotientι
-      ((CommHopfAlgCat.centerDefiningIdeal_le_iff _ _).mp H.kernelHopfIdeal_centerQuotientι_eq.ge))
+      H.isCentral_kernelHopfIdeal_centerQuotientι)
 
 section centerQuotientIsoOfIsCentral
 

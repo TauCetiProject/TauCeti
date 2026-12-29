@@ -22,6 +22,9 @@ equal to the full scheme-theoretic source center. In particular, a central isoge
 adjoint semisimple group is a quotient by the source center. The argument retains infinitesimal
 centers and kernels and does not require smoothness, connectedness, or finite type.
 
+A composite `G → H → L` of homomorphisms with central kernel has central kernel as soon as the
+points of `G` with central image in `H` are central (`isCentral_kernelHopfIdeal_comp`).
+
 The conjugation-defect argument follows the normal-image proof in
 `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Image`, using triviality of the action rather
 than stability of an ideal.
@@ -124,5 +127,15 @@ theorem kernelHopfIdeal_eq_centerDefiningIdeal_of_injective (f : H ⟶ K)
     intro x hx
     exact HopfIdeal.mem_comap.mp (hle hx)
   · exact (centerDefiningIdeal_le_iff K _).mpr hcentral
+
+/-- **A composite of homomorphisms with central kernel has central kernel**, provided that the
+inverse image of the center under the first homomorphism is central. In coordinates `f : H ⟶ K` and
+`g : K ⟶ L`, the first homomorphism is the one given by `g`, from the group of `L` to the group of
+`K`. -/
+theorem isCentral_kernelHopfIdeal_comp (f : H ⟶ K) (hf : (kernelHopfIdeal f).IsCentral)
+    (g : K ⟶ L) (hg : centerDefiningIdeal L ≤ (centerDefiningIdeal K).map g.hom) :
+    (kernelHopfIdeal (f ≫ g)).IsCentral := by
+  rw [← centerDefiningIdeal_le_iff, kernelHopfIdeal_comp]
+  exact hg.trans (HopfIdeal.map_mono _ ((centerDefiningIdeal_le_iff _ _).mpr hf))
 
 end TauCeti.CommHopfAlgCat

@@ -121,6 +121,11 @@ theorem kernelHopfIdeal_centerQuotientι_eq :
   CommHopfAlgCat.kernelHopfIdeal_coinvariantsι
     (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isNormal
 
+/-- The kernel of the represented center-quotient projection is central. -/
+theorem isCentral_kernelHopfIdeal_centerQuotientι :
+    (CommHopfAlgCat.kernelHopfIdeal H.centerQuotientι).IsCentral :=
+  H.kernelHopfIdeal_centerQuotientι_eq ▸ CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj
+
 /-- A point is killed by the represented center-quotient projection exactly when it is central. -/
 theorem mapDomain_centerQuotientι_eq_one_iff {A : Type*} [CommRing A] [Algebra k A]
     {g : WithConv (H.obj →ₐ[k] A)} :
@@ -258,18 +263,45 @@ theorem centerQuotientIsoOfIsCentralIsogeny_hom_unique {K : _root_.CommHopfAlgCa
         hf.isCentral_kernelHopfIdeal hK).le g hg
 
 /-- If `G → H → H/Z(H)` is a quotient homomorphism, then its kernel contains the center of `G`. -/
-theorem kernelHopfIdeal_centerQuotientι_comp_le {K : FiniteTypeCommHopfAlgCat.{u, u} k}
-    (f : K.obj ⟶ H.obj) (hf : (K.centerQuotientι ≫ f).hom.toAlgHom.toRingHom.FaithfullyFlat) :
+theorem kernelHopfIdeal_centerQuotientι_comp_le {H : _root_.CommHopfAlgCat.{u} k}
+    {K : FiniteTypeCommHopfAlgCat.{u, u} k} (f : K.obj ⟶ H)
+    (hf : (K.centerQuotientι ≫ f).hom.toAlgHom.toRingHom.FaithfullyFlat) :
     CommHopfAlgCat.kernelHopfIdeal (K.centerQuotientι ≫ f) ≤
-      CommHopfAlgCat.centerDefiningIdeal H.obj := by
+      CommHopfAlgCat.centerDefiningIdeal H := by
   rw [HopfIdeal.le_iff_forall_quotientPointsSubgroup_le]
   intro A z hz
   refine (CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff _ A z).mp ?_
   rw [← BialgHom.mapDomain_apply, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
     MonoidHom.comp_apply, mapDomain_centerQuotientι_eq_one_iff]
   exact CommHopfAlgCat.isCentralPoint_mapDomain_of_faithfullyFlat_comp
-    (K.kernelHopfIdeal_centerQuotientι_eq ▸ CommHopfAlgCat.isCentral_centerDefiningIdeal K.obj)
-    hf ((CommHopfAlgCat.mem_centerPointsSubgroup_iff _ _ _).mp hz)
+    K.isCentral_kernelHopfIdeal_centerQuotientι hf ((CommHopfAlgCat.mem_centerPointsSubgroup_iff _ _ _).mp hz)
+
+/-- If `G → H → H/Z(H)` and `H → L → L/Z(L)` are quotient homomorphisms, then so is
+`G → L → L/Z(L)`. -/
+theorem faithfullyFlat_centerQuotientι_comp_comp {H : _root_.CommHopfAlgCat.{u} k}
+    {K L : FiniteTypeCommHopfAlgCat.{u, u} k} (f : K.obj ⟶ H)
+    (hf : (K.centerQuotientι ≫ f).hom.toAlgHom.toRingHom.FaithfullyFlat) (g : L.obj ⟶ K.obj)
+    (hg : (L.centerQuotientι ≫ g).hom.toAlgHom.toRingHom.FaithfullyFlat) :
+    (L.centerQuotientι ≫ g ≫ f).hom.toAlgHom.toRingHom.FaithfullyFlat := by
+  -- The center of `H` is killed in `L/Z(L)`, so `H → L/Z(L)` factors through `H/Z(H)`.
+  have hle := kernelHopfIdeal_centerQuotientι_comp_le g hg
+  rw [← Category.assoc, ← liftCenterQuotient_comp_centerQuotientι _ hle, Category.assoc]
+  refine (CommHopfAlgCat.Hom.faithfullyFlat_iff_injective _).mpr (hf.injective.comp ?_)
+  refine Function.Injective.of_comp (f := K.centerQuotientι.hom) ?_
+  have h := hg.injective
+  rwa [← liftCenterQuotient_comp_centerQuotientι _ hle] at h
+
+/-- If `G → H → H/Z(H)` and `H → L → L/Z(L)` have central kernel, then so has `G → L → L/Z(L)`. -/
+theorem isCentral_kernelHopfIdeal_centerQuotientι_comp_comp {H : _root_.CommHopfAlgCat.{u} k}
+    {K L : FiniteTypeCommHopfAlgCat.{u, u} k} (f : K.obj ⟶ H)
+    (hker : (CommHopfAlgCat.kernelHopfIdeal (K.centerQuotientι ≫ f)).IsCentral)
+    (g : L.obj ⟶ K.obj)
+    (hker' : (CommHopfAlgCat.kernelHopfIdeal (L.centerQuotientι ≫ g)).IsCentral) :
+    (CommHopfAlgCat.kernelHopfIdeal (L.centerQuotientι ≫ g ≫ f)).IsCentral := by
+  rw [← CommHopfAlgCat.centerDefiningIdeal_le_iff, CommHopfAlgCat.kernelHopfIdeal_comp,
+    kernelHopfIdeal_centerQuotientι_eq] at hker
+  rw [← Category.assoc]
+  exact CommHopfAlgCat.isCentral_kernelHopfIdeal_comp _ hker' f hker
 
 /-- A homomorphism `G → H` such that the composite `G → H → H/Z(H)` is a quotient homomorphism with
 central kernel induces an isomorphism `G/Z(G) ≅ H/Z(H)`. The homomorphism itself need not be a
@@ -314,8 +346,7 @@ theorem centerQuotientCongr_hom_unique {g : K.centerQuotient.obj ⟶ H.centerQuo
 theorem centerQuotientCongr_id :
     centerQuotientCongr (𝟙 H.obj)
       ((Category.comp_id H.centerQuotientι).symm ▸ H.faithfullyFlat_centerQuotientι)
-      ((CommHopfAlgCat.centerDefiningIdeal_le_iff _ _).mp
-        ((Category.comp_id H.centerQuotientι).symm ▸ H.kernelHopfIdeal_centerQuotientι_eq.ge)) =
+      ((Category.comp_id H.centerQuotientι).symm ▸ H.isCentral_kernelHopfIdeal_centerQuotientι) =
         Iso.refl _ :=
   Iso.ext (centerQuotientCongr_hom_unique _ _ _ (by simp)).symm
 
@@ -324,29 +355,6 @@ section comp
 variable {L : FiniteTypeCommHopfAlgCat.{u, u} k} (g : L.obj ⟶ K.obj)
   (hg : (L.centerQuotientι ≫ g).hom.toAlgHom.toRingHom.FaithfullyFlat)
   (hker' : (CommHopfAlgCat.kernelHopfIdeal (L.centerQuotientι ≫ g)).IsCentral)
-
-omit hker in
-include hf hg in
-/-- If `G → H → H/Z(H)` and `H → L → L/Z(L)` are quotient homomorphisms, then so is
-`G → L → L/Z(L)`. -/
-theorem faithfullyFlat_centerQuotientι_comp_comp :
-    (L.centerQuotientι ≫ g ≫ f).hom.toAlgHom.toRingHom.FaithfullyFlat := by
-  -- The center of `H` is killed in `L/Z(L)`, so `H → L/Z(L)` factors through `H/Z(H)`.
-  have hle := kernelHopfIdeal_centerQuotientι_comp_le g hg
-  rw [← Category.assoc, ← liftCenterQuotient_comp_centerQuotientι _ hle, Category.assoc]
-  refine (CommHopfAlgCat.Hom.faithfullyFlat_iff_injective _).mpr (hf.injective.comp ?_)
-  refine Function.Injective.of_comp (f := K.centerQuotientι.hom) ?_
-  have h := hg.injective
-  rwa [← liftCenterQuotient_comp_centerQuotientι _ hle] at h
-
-include hker hker' in
-/-- If `G → H → H/Z(H)` and `H → L → L/Z(L)` have central kernel, then so has `G → L → L/Z(L)`. -/
-theorem isCentral_kernelHopfIdeal_centerQuotientι_comp_comp :
-    (CommHopfAlgCat.kernelHopfIdeal (L.centerQuotientι ≫ g ≫ f)).IsCentral := by
-  rw [← CommHopfAlgCat.centerDefiningIdeal_le_iff] at hker hker' ⊢
-  rw [CommHopfAlgCat.kernelHopfIdeal_comp, kernelHopfIdeal_centerQuotientι_eq] at hker
-  rw [← Category.assoc, CommHopfAlgCat.kernelHopfIdeal_comp]
-  exact hker.trans (HopfIdeal.map_mono _ hker')
 
 /-- The isomorphisms of center quotients induced by homomorphisms respect composition. -/
 @[simp]

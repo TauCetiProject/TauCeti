@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Projective
 import TauCeti.LinearAlgebra.Matrix.Determinant.Involution
@@ -138,6 +139,20 @@ theorem mapDomain_conjugationMap_two_eq_one_of_mul_self_eq_one {R : Type u} [Com
   · exact ⟨1, by rw [h, map_one]⟩
   · exact ⟨-1, by rw [h, map_neg, map_one]⟩
 
+/-- **A cocharacter of `SL₂`, composed with `SL₂ → PGL₂`, is trivial at `-1`**, on points with values
+in a ring without zero divisors: `-1` has square `1`, and `SL₂ → PGL₂` kills involutions. -/
+theorem pointsHom_conjugationMap_two_comp_neg_one {R : Type u} [CommRing R] {B : Type w}
+    [CommRing B] [NoZeroDivisors B] [Algebra R B]
+    (ν : coordinateHopfAlgebra R 2 ⟶ _root_.CommHopfAlgCat.of R (LaurentPolynomial R)) :
+    Cocharacter.pointsHom B (conjugationMap 2 R ≫ ν).hom (-1) = 1 := by
+  by_cases h2 : (2 : B) = 0
+  · have h : (-1 : Bˣ) = 1 := Units.ext (by
+      rw [Units.val_neg, Units.val_one, neg_eq_iff_add_eq_zero, one_add_one_eq_two, h2])
+    rw [h, map_one]
+  · rw [Cocharacter.pointsHom_apply, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
+      MonoidHom.comp_apply, ← Cocharacter.pointsHom_apply]
+    apply mapDomain_conjugationMap_two_eq_one_of_mul_self_eq_one h2
+    rw [← map_mul, neg_mul_neg, one_mul, map_one]
 /-- The scheme-theoretic kernel on any commutative value algebra consists precisely of the
 central special-linear matrices. -/
 theorem mem_quotientPointsSubgroup_kernelHopfIdeal_conjugationMap_iff

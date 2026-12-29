@@ -47,8 +47,8 @@ noncomputable def centerQuotientIsoOfIsIsogeny (f : H.obj ⟶ G.obj)
     (hf : CommHopfAlgCat.IsIsogeny f) (hG : geometricallyConnectedCommHopfAlgProperty k G.obj) :
     H.centerQuotient.obj ≅ G.centerQuotient.obj :=
   centerQuotientCongr f (H.faithfullyFlat_centerQuotientι_comp f hf.injective)
-    (by rw [← CommHopfAlgCat.centerDefiningIdeal_le_iff, CommHopfAlgCat.kernelHopfIdeal_comp,
-      H.kernelHopfIdeal_centerQuotientι_eq, hf.map_centerDefiningIdeal_eq hG])
+    (CommHopfAlgCat.isCentral_kernelHopfIdeal_comp _ H.isCentral_kernelHopfIdeal_centerQuotientι f
+      (hf.map_centerDefiningIdeal_eq hG).ge)
 
 section centerQuotientIsoOfIsIsogeny
 

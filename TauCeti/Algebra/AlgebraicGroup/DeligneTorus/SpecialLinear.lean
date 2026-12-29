@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CocharacterClass.Bas
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.StandardHom
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Conjugation
+import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.BaseChange
 
 /-!
 # The standard cocharacter of `PGL₂` does not lift to `SL₂`
@@ -38,32 +39,6 @@ namespace TauCeti.DeligneTorus
 
 open TauCeti.CommHopfAlgCat (baseChange baseChangeMap)
 
-/-- The image of the complex point `(-1, 1)` under the standard homomorphism is conjugate to
-`diag(-1, 1)`, so it is not central. -/
-private theorem standardMatrix_mu_neg_one_notMem_center :
-    standardMatrix ℂ (mu ℂ (-1)) ∉ Subgroup.center (GL (Fin 2) ℂ) := by
-  intro h
-  obtain ⟨c, hc⟩ := Matrix.GeneralLinearGroup.mem_center_iff_val_mem_range_scalar.mp h
-  have hM := mul_standardMatrix (mu ℂ (-1))
-  rw [← hc, complexSplitting_mu] at hM
-  have h₀ := congrFun (congrFun hM 0) 1
-  have h₁ := congrFun (congrFun hM 1) 1
-  simp [Matrix.mul_apply] at h₀ h₁
-  norm_num [h₁] at h₀
-
-/-- A cocharacter of `SL₂` over `ℂ`, composed with `SL₂ → PGL₂`, is trivial at `-1`. -/
-private theorem pointsHom_baseChangeMap_conjugationMap_comp_neg_one
-    (ν : baseChange (K := ℂ) (SpecialLinear.coordinateHopfAlgebra ℝ 2) ⟶
-      _root_.CommHopfAlgCat.of ℂ (LaurentPolynomial ℂ)) :
-    Cocharacter.pointsHom ℂ
-      (baseChangeMap (K := ℂ) (SpecialLinear.conjugationMap 2 ℝ) ≫ ν).hom (-1) = 1 := by
-  apply (AlgHom.baseChangePointsMulEquiv (k := ℝ)).symm.injective
-  rw [Cocharacter.pointsHom_apply,
-    CommHopfAlgCat.baseChangePointsMulEquiv_symm_mapDomain_baseChangeMap_comp, map_one,
-    ← Cocharacter.pointsHom_apply]
-  apply SpecialLinear.mapDomain_conjugationMap_two_eq_one_of_mul_self_eq_one two_ne_zero
-  rw [← map_mul, ← map_mul, neg_mul_neg, one_mul, map_one, map_one]
-
 /-- **The standard cocharacter of `PGL₂` does not lift to `SL₂`**, nor does any of its conjugates
 under `PGL₂(ℂ)`. The standard cocharacter is the cocharacter `μ(z) = h(z, 1)` of the composite `h`
 of the standard homomorphism `S → GL₂` with `GL₂ → PGL₂`. It is conjugate to the class of
@@ -76,15 +51,25 @@ theorem ofHom_comp_ne_ofHom_cocharacter_conjugationMap_comp_standardHom
         (cocharacter (ProjectiveGeneralLinear.conjugationMap 2 ℝ ≫ standardHom)) := by
   intro heq
   obtain ⟨g, hg⟩ := CocharacterClass.ofHom_eq_ofHom_iff.mp heq
+  -- Over `ℂ` the lift becomes a cocharacter of `SL₂`, so its image in `PGL₂` is trivial at `-1`.
+  have hν : Cocharacter.pointsHom ℂ
+      (baseChangeMap (K := ℂ) (SpecialLinear.conjugationMap 2 ℝ) ≫ ν).hom (-1) = 1 := by
+    have h := SpecialLinear.baseChangeMap_conjugationMap_comp 2 ℝ ℂ
+    rw [← Iso.eq_comp_inv] at h
+    rw [h, Category.assoc, Category.assoc, Cocharacter.pointsHom_apply,
+      _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
+      ← Cocharacter.pointsHom_apply, SpecialLinear.pointsHom_conjugationMap_two_comp_neg_one,
+      map_one]
   have hμ : BialgHom.mapDomain (ProjectiveGeneralLinear.conjugationMap 2 ℝ ≫ standardHom).hom
       (mu ℂ (-1)) = 1 := by
     rw [← baseChangePointsMulEquiv_symm_pointsHom_cocharacter,
       map_eq_one_iff _ (MulEquiv.injective _), ← hg, Cocharacter.pointsHom_apply,
       CommHopfAlgCat.Hom.mapDomain_smul_apply _ g (CommAlgCat.of ℂ ℂ), conj_eq_one_iff,
-      ← Cocharacter.pointsHom_apply, pointsHom_baseChangeMap_conjugationMap_comp_neg_one]
+      ← Cocharacter.pointsHom_apply, hν]
   rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
     ← ProjectiveGeneralLinear.pointOfMatrix_pointsMulEquiv, ← standardMatrix_apply,
-    ProjectiveGeneralLinear.pointOfMatrix_eq_one_iff] at hμ
-  exact standardMatrix_mu_neg_one_notMem_center hμ
+    ProjectiveGeneralLinear.pointOfMatrix_eq_one_iff, standardMatrix_mem_center_iff,
+    complexSplitting_mu] at hμ
+  exact neg_ne_self.mpr one_ne_zero (congrArg Units.val hμ)
 
 end TauCeti.DeligneTorus
