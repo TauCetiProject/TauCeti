@@ -118,7 +118,7 @@ theorem compactDifferential_injective : Function.Injective m.compactDifferential
     m.embeddedLieSubgroupData.injective_groupLieAlgebraMap_subtype
 
 /-- An irreducible admissible module with the differential of the full compact subgroup. -/
-abbrev ModuleData :=
+abbrev IrreducibleAdmissible :=
   TauCeti.GKModule.IrreducibleAdmissible.{w} ((complexAd 𝓘(ℝ, m.E) (points H)).comp m.K.subtype)
     m.compactDifferential
 

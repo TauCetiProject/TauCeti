@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Current.Vacuum.VertexAlgebra
 public import TauCeti.Algebra.Lie.Current.SmoothAction
 public import TauCeti.Algebra.Vertex.Borcherds.Basic
+public import TauCeti.Algebra.Vertex.SkewSymmetry
 
 /-!
 # Morphisms out of the affine vertex algebra
@@ -63,6 +64,8 @@ intertwines the modes of the generating states, so it is a morphism because thes
   affine vertex algebra form an affine current map.
 * `TauCeti.CurrentAlgebra.IsAffineCurrentMap.comp`: morphisms of formal vertex algebras preserve
   affine current maps.
+* `TauCeti.CurrentAlgebra.IsAffineCurrentMap.of_basis`: an affine current map can be checked on the
+  pairs `(bᵢ, bⱼ)` with `i ≤ j` of a basis, by skew symmetry.
 * `TauCeti.CurrentAlgebra.vacuumVertexLift_vacuumCurrentState`: the lift sends `x₋₁|0⟩` to `φ x`.
 * `TauCeti.CurrentAlgebra.vacuumVertexHom_ext`: morphisms out of the affine vertex algebra agree
   once they agree on the generating states.
@@ -155,6 +158,56 @@ theorem IsAffineCurrentMap.comp {V : Type*} [AddCommGroup V] [Module R V]
     simp only [LinearMap.comp_apply, FormalVertexAxioms.Hom.coe_toLinearMap]
     rw [← FormalVertexAxioms.Hom.map_ncoeff_field_apply,
       hψ.ncoeff_field_apply_eq_zero_of_two_le x y hn, map_zero]
+
+/-- By skew symmetry, the affine products of `(φ x, φ y)` give those of `(φ y, φ x)`. -/
+private theorem affineProducts_swap [HasUniqueDiv W] (hΦ : (a • Φ).IsSymm) {x y : L}
+    (h0 : ((B.field (φ x))[[0]]) (φ y) = φ ⁅x, y⁆)
+    (h1 : ((B.field (φ x))[[1]]) (φ y) = -(a * Φ x y) • B.vacuum)
+    (h2 : ∀ n : ℤ, 2 ≤ n → ((B.field (φ x))[[n]]) (φ y) = 0) :
+    ((B.field (φ y))[[0]]) (φ x) = φ ⁅y, x⁆ ∧
+      ((B.field (φ y))[[1]]) (φ x) = -(a * Φ y x) • B.vacuum ∧
+      ∀ n : ℤ, 2 ≤ n → ((B.field (φ y))[[n]]) (φ x) = 0 := by
+  refine ⟨?_, ?_, fun n hn ↦ ?_⟩
+  · rw [B.ncoeff_field_apply_eq_sum_ncoeff_field_apply_vacuum _ _ 0 2
+      (fun k hk ↦ h2 k (by push_cast at hk; omega)), Finset.sum_range_succ, Finset.sum_range_one]
+    rw [← lie_skew, map_neg]
+    simp [h0, h1, B.ncoeff_neg_one_field_apply_vacuum, B.ncoeff_field_vacuum_of_ne]
+  · rw [B.ncoeff_field_apply_eq_sum_ncoeff_field_apply_vacuum _ _ 1 1
+      (fun k hk ↦ h2 k (by push_cast at hk; omega))]
+    simpa [h1, Int.negOnePow_even 2 even_two] using congr(-$(hΦ.eq x y) • B.vacuum)
+  · rw [B.ncoeff_field_apply_eq_sum_ncoeff_field_apply_vacuum _ _ n 0
+      (fun k hk ↦ h2 k (by push_cast at hk; omega)), Finset.sum_range_zero]
+
+/-- **Affine current maps on a basis.** If `a • Φ` is symmetric, a linear map `φ` is an affine
+current map once the affine operator product expansion holds for the pairs `(b i, b j)` with
+`i ≤ j` of a basis `b`: the other order follows by skew symmetry, and all pairs by bilinearity. -/
+theorem IsAffineCurrentMap.of_basis [HasUniqueDiv W] {ι : Type*} [LinearOrder ι]
+    (b : Module.Basis ι R L) (hΦ : (a • Φ).IsSymm)
+    (h0 : ∀ i j, i ≤ j → ((B.field (φ (b i)))[[0]]) (φ (b j)) = φ ⁅b i, b j⁆)
+    (h1 : ∀ i j, i ≤ j →
+      ((B.field (φ (b i)))[[1]]) (φ (b j)) = -(a * Φ (b i) (b j)) • B.vacuum)
+    (h2 : ∀ i j, i ≤ j → ∀ n : ℤ, 2 ≤ n → ((B.field (φ (b i)))[[n]]) (φ (b j)) = 0) :
+    IsAffineCurrentMap Φ a B φ := by
+  have H (i j : ι) : ((B.field (φ (b i)))[[0]]) (φ (b j)) = φ ⁅b i, b j⁆ ∧
+      ((B.field (φ (b i)))[[1]]) (φ (b j)) = -(a * Φ (b i) (b j)) • B.vacuum ∧
+      ∀ n : ℤ, 2 ≤ n → ((B.field (φ (b i)))[[n]]) (φ (b j)) = 0 := by
+    rcases le_total i j with hij | hji
+    · exact ⟨h0 i j hij, h1 i j hij, h2 i j hij⟩
+    · exact affineProducts_swap hΦ (h0 j i hji) (h1 j i hji) (h2 j i hji)
+  have ext (f g : L →ₗ[R] L →ₗ[R] W) (h : ∀ i j, f (b i) (b j) = g (b i) (b j)) (x y : L) :
+      f x y = g x y := by
+    rw [LinearMap.ext_basis b b h]
+  let P (n : ℤ) : L →ₗ[R] L →ₗ[R] W := LinearMap.mk₂ R (fun x y ↦ ((B.field (φ x))[[n]]) (φ y))
+    (by simp) (by simp) (by simp) (by simp)
+  let Q0 : L →ₗ[R] L →ₗ[R] W := LinearMap.mk₂ R (fun x y ↦ φ ⁅x, y⁆)
+    (by simp [add_lie]) (by simp [smul_lie]) (by simp [lie_add]) (by simp [lie_smul])
+  let Q1 : L →ₗ[R] L →ₗ[R] W := LinearMap.mk₂ R (fun x y ↦ -(a * Φ x y) • B.vacuum)
+    (by simp [mul_add, add_smul, add_comm]) (by simp [smul_smul, mul_left_comm])
+    (by simp [mul_add, add_smul, add_comm]) (by simp [smul_smul, mul_left_comm])
+  refine ⟨fun x y ↦ ?_, fun x y ↦ ?_, fun x y n hn ↦ ?_⟩
+  · simpa [P, Q0] using ext (P 0) Q0 (fun i j ↦ by simpa [P, Q0] using (H i j).1) x y
+  · simpa [P, Q1] using ext (P 1) Q1 (fun i j ↦ by simpa [P, Q1] using (H i j).2.1) x y
+  · simpa [P] using ext (P n) 0 (fun i j ↦ by simpa [P] using (H i j).2.2 n hn) x y
 
 end CurrentMap
 

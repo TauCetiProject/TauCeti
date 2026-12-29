@@ -22,12 +22,14 @@ norm (`Matrix.IsHermitian.vectorSpectralMeasure_univ`,
 a weighted sum (`Matrix.IsHermitian.integral_vectorSpectralMeasure`).
 For real polynomials, these integrals are quadratic forms of the polynomial in the matrix
 (`Matrix.IsHermitian.integral_eval_vectorSpectralMeasure`).
+Every measure carried by finitely many eigenvalues, with finite masses, is the scalar spectral
+measure of some vector (`Matrix.IsHermitian.exists_vectorSpectralMeasure_eq_sum`).
 -/
 
 public section
 
 open MeasureTheory
-open scoped InnerProductSpace
+open scoped InnerProductSpace NNReal
 
 namespace Matrix.IsHermitian
 
@@ -47,6 +49,23 @@ theorem vectorSpectralMeasure_eq_sum (hA : A.IsHermitian) (b : ι → 𝕜) :
       ∑ i, ENNReal.ofReal (‖hA.eigenvectorBasis.repr (WithLp.toLp 2 b) i‖ ^ 2) •
         Measure.dirac (hA.eigenvalues i) := by
   rw [vectorSpectralMeasure]
+
+/-- For a finite set `s` of eigenvalues of `A` and weights `w x ≥ 0`, some vector has the scalar
+spectral measure `∑ x ∈ s, w x • δ_x`. -/
+theorem exists_vectorSpectralMeasure_eq_sum (hA : A.IsHermitian) {s : Finset ℝ}
+    (hs : ↑s ⊆ Set.range hA.eigenvalues) (w : ℝ → ℝ≥0) :
+    ∃ b : ι → 𝕜, hA.vectorSpectralMeasure b = ∑ x ∈ s, w x • Measure.dirac x := by
+  classical
+  -- `s` is the injective image of a set `t` of indices; take `b = ∑ i ∈ t, √(w λ_i) • u_i`
+  obtain ⟨t, -, hinj, rfl⟩ := Finset.exists_subset_injOn_image_eq_of_surjOn Set.univ s
+    (f := hA.eigenvalues) (by rwa [Set.SurjOn, Set.image_univ])
+  refine ⟨(hA.eigenvectorBasis.repr.symm (WithLp.toLp 2 fun i ↦
+    if i ∈ t then ((√(w (hA.eigenvalues i)) : ℝ) : 𝕜) else 0)).ofLp, ?_⟩
+  simp only [vectorSpectralMeasure_eq_sum, WithLp.toLp_ofLp, LinearIsometryEquiv.apply_symm_apply]
+  rw [Finset.sum_image hinj, ← Finset.sum_subset t.subset_univ fun i _ hi ↦ by simp [hi]]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  rw [ite_eq_left hi, RCLike.norm_ofReal, sq_abs, Real.sq_sqrt NNReal.zero_le_coe,
+    ENNReal.ofReal_coe_nnreal, ENNReal.smul_def]
 
 /-- The mass of a set `s` under `hA.vectorSpectralMeasure b` sums the squared coordinate weights
 from precisely the eigenvalues in `s`. -/
