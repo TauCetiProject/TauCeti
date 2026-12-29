@@ -191,7 +191,7 @@ theorem isIntertwiningMap_toHom {H : Type*} [Monoid H] (C : CommutingAction M H)
     A.ρ.IsIntertwiningMap A.ρ (C.toHom h).toLieModuleHom.toLinearMap := by
   refine ⟨fun g v ↦ ?_⟩
   simp only [LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom, toHom_apply]
-  simpa using LinearMap.congr_fun (hC g) v
+  simpa using LinearMap.congr_fun (hC g).eq v
 
 /-- The composition of joint intertwiners is a joint intertwiner. -/
 theorem _root_.Representation.IsIntertwiningMap.comp_gkModuleHom {q : N.Hom P} {f : M.Hom N}
@@ -404,7 +404,7 @@ variable [Group G] (A : CommutingAction M G) (B : CommutingAction N G)
 theorem commute_comp_of_mem_center {H : Type*} [Monoid H] {φ : H →* G} {h : H}
     (hh : φ h ∈ Subgroup.center G) (g : G) : Commute ((A.comp φ).ρ h) (A.ρ g) := by
   rw [comp_ρ, MonoidHom.comp_apply]
-  exact Commute.map (Subgroup.mem_center_iff.mp hh g).symm A.ρ
+  exact ((commute_iff_eq _ _).mpr (Subgroup.mem_center_iff.mp hh g).symm).map A.ρ
 
 /-- The vectors fixed by the additional action of a subgroup `J` form a `(𝔤, K)`-submodule. -/
 noncomputable def invariants (J : Subgroup G) : GKSubmodule M where
@@ -554,9 +554,9 @@ def centerInfKerAction (M : GKModule Ad V) :
     have ha : Ad a = 1 := MonoidHom.mem_ker.mp (Subgroup.mem_inf.mp a.property).2
     simp [M.map_lie, ha]
   map_ρ a b v := by
-    have ha : Commute (a : K) b :=
+    have ha : Commute (a : K) b := (commute_iff_eq _ _).mpr
       (Subgroup.mem_center_iff.mp (Subgroup.mem_inf.mp a.property).1 b).symm
-    simpa using LinearMap.congr_fun (ha.map M.ρ) v
+    simpa using LinearMap.congr_fun (ha.map M.ρ).eq v
 
 @[simp]
 theorem centerInfKerAction_ρ (M : GKModule Ad V) :
@@ -567,7 +567,7 @@ theorem centerInfKerAction_ρ (M : GKModule Ad V) :
 theorem commute_centerInfKerAction {M : GKModule Ad V} [Monoid G] (A : CommutingAction M G)
     (a : (Subgroup.center K ⊓ Ad.ker : Subgroup K)) (g : G) :
     Commute ((centerInfKerAction M).ρ a) (A.ρ g) :=
-  LinearMap.ext fun v ↦ by simp [A.map_ρ]
+  (commute_iff_eq _ _).mpr (LinearMap.ext fun v ↦ by simp [A.map_ρ])
 
 end CenterInfKer
 

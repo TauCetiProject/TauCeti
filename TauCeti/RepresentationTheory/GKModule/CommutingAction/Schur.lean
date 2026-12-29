@@ -71,7 +71,8 @@ theorem IsIrreducible.exists_forall_apply_eq_smul (hA : A.IsIrreducible) (hadm :
   obtain ⟨J₀, hJ₀⟩ := hG
   obtain ⟨J, ⟨hJ, -⟩, hJv⟩ := OpenSubgroup.isCoinitial_isCompact_and_le hJ₀
     ⟨A.ρ.stabilizer v, IsSmooth.isOpen_stabilizer v⟩
-  have hvJ : v ∈ A.invariants J.toSubgroup := A.mem_invariants.mpr fun g ↦ hJv g.property
+  have hvJ : v ∈ A.invariants J.toSubgroup := A.mem_invariants.mpr fun g ↦
+    mem_stabilizer.mp (hJv g.property)
   have : Nontrivial (A.invariants J.toSubgroup).toLieSubmodule :=
     ⟨⟨v, hvJ⟩, 0, fun h ↦ hv (congrArg Subtype.val h)⟩
   obtain ⟨c, w, hw, hfw⟩ := exists_ne_zero_apply_eq_smul
@@ -110,20 +111,22 @@ trivially on `𝔤`. This is the case of a torus, where such a module is a chara
 theorem IsIrreducible.finrank_eq_one [IsLieAbelian 𝔤] [IsMulCommutative K] [Ad.IsTrivial]
     [IsMulCommutative G] (hA : A.IsIrreducible) (hadm : A.IsAdmissible)
     (hG : ∃ J : OpenSubgroup G, IsCompact (J : Set G)) : Module.finrank k V = 1 := by
-  have h𝔤 (x : 𝔤) : ∃ c : k, ∀ v : V, ⁅x, v⁆ = c • v :=
-    hA.exists_forall_apply_eq_smul hadm hG
+  have h𝔤 (x : 𝔤) : ∃ c : k, ∀ v : V, ⁅x, v⁆ = c • v := by
+    simpa using hA.exists_forall_apply_eq_smul hadm hG
       { toLinearMap := LieModule.toEnd k 𝔤 V x
         map_lie' {y v} := by simp [leibniz_lie x y v, trivial_lie_zero]
         map_ρ a v := by simp [M.map_lie, isTrivial_apply] }
-      ⟨fun g v ↦ (A.map_lie g x v).symm⟩
-  have hK (a : K) : ∃ c : k, ∀ v : V, M.ρ a v = c • v :=
-    hA.exists_forall_apply_eq_smul hadm hG
+      ⟨fun g v ↦ by simp [A.map_lie]⟩
+  have hK (a : K) : ∃ c : k, ∀ v : V, M.ρ a v = c • v := by
+    simpa using hA.exists_forall_apply_eq_smul hadm hG
       { toLinearMap := M.ρ a
         map_lie' {x v} := by simp [M.map_lie, isTrivial_apply]
-        map_ρ b v := by simpa using LinearMap.congr_fun (Commute.map (mul_comm' a b) M.ρ) v }
-      ⟨fun g v ↦ (A.map_ρ g a v).symm⟩
+        map_ρ b v := by
+          simpa using LinearMap.congr_fun (((commute_iff_eq a b).mpr (mul_comm' a b)).map M.ρ).eq v }
+      ⟨fun g v ↦ by simp [A.map_ρ]⟩
   have hG' (g : G) : ∃ c : k, ∀ v : V, A.ρ g v = c • v :=
-    hA.exists_forall_ρ_apply_eq_smul hadm hG A fun h ↦ Commute.map (mul_comm' g h) A.ρ
+    hA.exists_forall_ρ_apply_eq_smul hadm hG A fun h ↦
+      ((commute_iff_eq g h).mpr (mul_comm' g h)).map A.ρ
   have := hA.nontrivial
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
   -- All three actions are by scalars, so the line of `v` is stable.
@@ -134,12 +137,13 @@ theorem IsIrreducible.finrank_eq_one [IsLieAbelian 𝔤] [IsMulCommutative K] [A
         { toSubmodule := k ∙ v
           lie_mem {x w} hw := hmem ((h𝔤 x).choose_spec w) hw }
       apply_mem a w hw := hmem ((hK a).choose_spec w) hw }
-  have hvL : v ∈ L := Submodule.mem_span_singleton_self v
+  have hL_mem {w : V} : w ∈ L ↔ w ∈ k ∙ v := GKSubmodule.mem_toLieSubmodule.symm
   have hL : L = ⊤ := hA.eq_top L
-    (A.isStable_iff.mpr fun g w hw ↦ hmem ((hG' g).choose_spec w) hw)
-    fun h ↦ hv (GKSubmodule.mem_bot.mp (h ▸ hvL))
+    (A.isStable_iff.mpr fun g w hw ↦
+      hL_mem.mpr (hmem ((hG' g).choose_spec w) (hL_mem.mp hw)))
+    fun h ↦ hv (GKSubmodule.mem_bot.mp (h ▸ hL_mem.mpr (Submodule.mem_span_singleton_self v)))
   refine _root_.finrank_eq_one v hv fun w ↦ Submodule.mem_span_singleton.mp ?_
-  exact (hL ▸ GKSubmodule.mem_top w : w ∈ L)
+  exact hL_mem.mp (hL ▸ GKSubmodule.mem_top w)
 
 /-- For commutative `𝔤`, `K` and `G`, with `K` acting trivially on `𝔤`, an admissible module is
 irreducible for the joint action exactly when it is a line. -/
