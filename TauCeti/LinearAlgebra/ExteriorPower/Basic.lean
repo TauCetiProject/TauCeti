@@ -728,13 +728,14 @@ theorem ι_oneEquiv [CommRing R] [AddCommGroup M] [Module R M] (x : ⋀[R]^1 M) 
   simp [oneEquiv_symm_apply, _root_.ExteriorAlgebra.ιMulti_apply]
 
 /-- Naturality of the identification of a module with its first exterior power: a linear map `f`
-carries the degree-one element of `x` to the degree-one element of `f x`. -/
+carries the degree-one element of `x` to the degree-one element of `f x`. This is the inverse
+form of `oneEquiv_naturality`. -/
 @[simp]
 theorem map_oneEquiv_symm [CommRing R] [AddCommGroup M] [Module R M] {N : Type*} [AddCommGroup N]
     [Module R N] (f : M →ₗ[R] N) (x : M) :
     map 1 f ((oneEquiv R M).symm x) = (oneEquiv R N).symm (f x) := by
-  rw [oneEquiv_symm_apply, oneEquiv_symm_apply, map_apply_ιMulti]
-  rfl
+  apply (oneEquiv R N).eq_symm_apply.mpr
+  simpa using LinearMap.congr_fun (oneEquiv_naturality f) ((oneEquiv R M).symm x)
 
 end exteriorPower
 

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 public import Mathlib.Analysis.Normed.Lp.PiLp
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import Mathlib.Analysis.Convex.Topology
+import Mathlib.Analysis.Normed.Affine.Convex
 import Mathlib.Analysis.Normed.Affine.Isometry
 public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Basic
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
@@ -31,7 +32,12 @@ simplex is an interior point iff all its barycentric coordinates are positive
 (`Affine.Simplex.interior_closedInterior`). The barycentric coordinates are those of the affine
 basis formed by the vertices, and the statement is the torsor form of Mathlib's
 `AffineBasis.interior_convexHull`. It identifies the open cells of a simplicial mesh, defined
-topologically, with Mathlib's barycentric `Affine.Simplex.interior`.
+topologically, with Mathlib's barycentric `Affine.Simplex.interior`. In the same way the frontier
+of the simplex spanned by an affine basis of a real normed space consists of the points with
+nonnegative barycentric coordinates, one of which vanishes
+(`AffineBasis.mem_frontier_convexHull_iff`), and in a finite-dimensional space any given point
+lies in the interior of the simplex of some affine basis, with a prescribed index type of
+cardinality one more than the dimension (`AffineBasis.exists_mem_interior_convexHull`).
 
 ## Main results
 
@@ -42,6 +48,11 @@ topologically, with Mathlib's barycentric `Affine.Simplex.interior`.
 * `Affine.Simplex.frontier_interior_closedInterior`: the frontier of the topological interior of
   a closed simplex spanning the ambient affine space is the union of its closed facets; the
   interior of any closed simplex is bounded.
+* `AffineBasis.mem_frontier_convexHull_iff`: a point lies on the frontier of the simplex spanned by
+  an affine basis iff its barycentric coordinates are nonnegative and one of them vanishes.
+* `AffineBasis.exists_mem_interior_convexHull`: a finite-dimensional real normed space has an
+  affine basis, indexed by any type of the right size, whose simplex has a given point in its
+  interior.
 * `Affine.Simplex.finite_of_affineSpan_eq_top`: a coordinate space spanned by a simplex has finitely
   many coordinates.
 -/
@@ -166,3 +177,30 @@ theorem closedInterior_faceOpposite_subset_frontier_interior_closedInterior {n :
   exact subset_iUnion (fun j ↦ (K.faceOpposite j).closedInterior) i
 
 end Affine.Simplex
+
+namespace AffineBasis
+
+open Set Topology
+
+/-- The frontier of the simplex spanned by an affine basis `b` of a real normed space consists of
+the points with nonnegative barycentric coordinates, one of which vanishes. -/
+theorem mem_frontier_convexHull_iff {ι E : Type*} [Finite ι] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (b : AffineBasis ι ℝ E) {y : E} :
+    y ∈ frontier (convexHull ℝ (range b)) ↔ (∀ i, 0 ≤ b.coord i y) ∧ ∃ i, b.coord i y = 0 := by
+  have hclosed : IsClosed (convexHull ℝ (range b)) :=
+    ((finite_range b).isCompact_convexHull ℝ).isClosed
+  rw [frontier, hclosed.closure_eq, b.interior_convexHull, b.convexHull_eq_nonneg_coord]
+  simp only [mem_sdiff, mem_ofPred_eq, not_forall, not_lt]
+  exact and_congr_right fun h => exists_congr fun i => (h i).ge_iff_eq'
+
+/-- A finite-dimensional real normed space has an affine basis, indexed by any type with one more
+element than the dimension, whose simplex has a given point `x` in its interior. -/
+theorem exists_mem_interior_convexHull {ι E : Type*} [Fintype ι] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] (h : Fintype.card ι = Module.finrank ℝ E + 1)
+    (x : E) : ∃ b : AffineBasis ι ℝ E, x ∈ interior (convexHull ℝ (range b)) := by
+  -- Reindex the `Fin`-indexed basis of Mathlib's `exists_mem_interior_convexHull_affineBasis`.
+  obtain ⟨b, hb, -⟩ := exists_mem_interior_convexHull_affineBasis (Filter.univ_mem (f := 𝓝 x))
+  refine ⟨b.reindex (Fintype.equivFinOfCardEq h).symm, ?_⟩
+  simpa [AffineBasis.coe_reindex, EquivLike.range_comp] using hb
+
+end AffineBasis

@@ -9,8 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.FDerivApply
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Trivialization
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Christoffel.JetBounds
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.JetBounds
 import TauCeti.Topology.Algebra.Module.BilinearForm
@@ -113,15 +112,9 @@ private theorem IsLeviCivitaConnection.mvfderiv_christoffelMap_eq
   let x := φ.symm z
   let Γ := christoffelMap b (cov.isCovariantDerivativeOn (s := e.baseSet))
   have hx : x ∈ φ.source := φ.map_target hz
-  have hx' : x ∈ (chartAt H x₀).source := by simpa [φ] using hx
-  have hbase : x ∈ e.baseSet := by simpa [e] using hx'
   have hφ : extChartAt I x₀ x = z := φ.right_inv hz
-  have hd := congrArg (fun L ↦ L a) (TauCeti.fderivWithin_comp_extChartAt_symm
-    (I := I) (f := Γ) x₀ hx)
-  rw [I.range_eq_univ, fderivWithin_univ, hφ] at hd
-  -- The chart chain rule composes with the tangent coordinate change before evaluating at a.
-  change fderiv ℝ (Γ ∘ φ.symm) z a =
-    mfderiv I 𝓘(ℝ, E →L[ℝ] E →L[ℝ] E) Γ x (tangentCoordChange I x₀ x x a) at hd
+  have hd := TauCeti.fderiv_comp_extChartAt_symm_apply (f := Γ) x₀ hx a
+  rw [hφ] at hd
   have heq : Γ ∘ φ.symm =ᶠ[𝓝 z] fun y ↦ (christoffelSecondKind (g.chartMetric x₀) y).flip :=
     eventually_of_mem ((isOpen_extChartAt_target x₀).mem_nhds hz)
       fun y hy ↦ hcov.christoffelMap_extChartAt_symm_eq (by simp) x₀ hy b
@@ -133,14 +126,9 @@ private theorem IsLeviCivitaConnection.mvfderiv_christoffelMap_eq
   have hflip : ⇑flipMap = ContinuousLinearMap.flip := by
     simp only [flipMap, LinearIsometry.coe_toContinuousLinearMap,
       LinearIsometryEquiv.coe_toLinearIsometry, coe_flipₗᵢ]
-  have hT : e.symm x a = tangentCoordChange I x₀ x x a := by
-    rw [← e.symmL_apply (R := ℝ) hbase, TangentBundle.symmL_trivializationAt_eq_core hx',
-      tangentBundleCore_coordChange_achart]
-    rfl
   have hmv : mvfderiv I Γ x (e.symm x a) =
-      fderiv ℝ (fun y ↦ (christoffelSecondKind (g.chartMetric x₀) y).flip) z a := by
-    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply, hT]
-    exact hd.symm
+      fderiv ℝ (fun y ↦ (christoffelSecondKind (g.chartMetric x₀) y).flip) z a :=
+    hd.symm
   -- Use the local chart, point and Christoffel map from the derivative comparison.
   change mvfderiv I Γ x (e.symm x a) w c = _
   have hcompose : (fun y ↦ (christoffelSecondKind (g.chartMetric x₀) y).flip) =

@@ -20,7 +20,9 @@ one, and `M` a quasi-coherent module on `X`, flat over `R`. If `H^j(X, M)` is a 
 every `j > q`, then the comparison `R' ⊗_R H^q(X, M) ⟶ H^q(X_{R'}, M_{R'})` is bijective for every
 `R`-algebra `R'` (`TauCeti.AlgebraicGeometry.bijective_cohomologyBaseChange_of_flat_cohomology`).
 Nothing is assumed about `H^q(X, M)` itself, no cohomology module has to be finite, and `R` need not
-be Noetherian or reduced.
+be Noetherian or reduced. In particular, if `H^j(X, M) = 0` for every `j ≥ q`, then
+`H^q(X_{R'}, M_{R'}) = 0`
+(`TauCeti.AlgebraicGeometry.subsingleton_cohomology_pullback_of_forall_subsingleton_cohomology`).
 
 The ordered Čech complex of a finite affine cover is a bounded complex of flat modules, so this
 follows from the corresponding statement for complexes,
@@ -71,5 +73,19 @@ theorem bijective_cohomologyBaseChange_of_flat_cohomology
   obtain ⟨e⟩ := nonempty_linearEquiv_homology_orderedCechComplex (R := R) U M hU hcover j
   have := hH j (by exact_mod_cast hj)
   exact Module.Flat.of_linearEquiv e
+
+/-- **Vanishing of the higher cohomology is stable under base change.** Let `M` be a quasi-coherent
+module, flat over `R`, on a quasi-compact scheme `X` over `R` with affine diagonal. If
+`H^j(X, M) = 0` for all `j ≥ q`, then `H^q(X_{R'}, M_{R'}) = 0` for every `R`-algebra `R'`. -/
+theorem subsingleton_cohomology_pullback_of_forall_subsingleton_cohomology
+    (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R R'))))
+    (M : X.Modules) [M.IsQuasicoherent] (hM : ∀ x : X, Module.Flat R (M.presheaf.stalk x))
+    (q : ℕ) (hH : ∀ j, q ≤ j → Subsingleton (Cohomology M j)) :
+    Subsingleton (Cohomology ((Scheme.Modules.pullback g).obj M) q) := by
+  have := hH q le_rfl
+  exact (bijective_cohomologyBaseChange_of_flat_cohomology H M hM q fun j hj ↦
+    have := hH j hj.le
+    inferInstance).surjective.subsingleton
 
 end TauCeti.AlgebraicGeometry

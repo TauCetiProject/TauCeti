@@ -32,8 +32,8 @@ deformation in the first variation of volume of an immersion
   uncurried family in the direction of the parameter.
 * `TauCeti.contMDiffAt_familyVariationField`,
   `TauCeti.mdifferentiableAt_sectionCoord_familyVariationField`: the variation field of a family
-  which is `C²` at `(t₀, x)` is a `C¹` section along `Φ t₀` near `x`, with a differentiable
-  coordinate reading.
+  which is `Cⁿ` at `(t₀, x)` is a `Cᵐ` section along `Φ t₀` at `x` for `m + 1 ≤ n`, with a
+  differentiable coordinate reading when `n = 2`.
 * `TauCeti.eventually_mfderiv_family_apply_curveVelocity`: near `t₀`, `dΦ_t` sends the velocity
   of a curve `c` to the velocity of `s ↦ Φ t (c s)`.
 * `TauCeti.contMDiffAt_surface_family`: through a curve `c`, a `C²` family gives the `C²`
@@ -114,33 +114,33 @@ theorem eventually_mfderiv_family_apply_curveVelocity [IsManifold I 1 M] [IsMani
       curveVelocity J (fun u ↦ Φ t (c u)) s :=
   (eventually_mdifferentiableAt_family hΦ hn).mono fun _ ht ↦ (curveVelocity_map ht hc).symm
 
-variable [IsManifold I 2 M] [IsManifold J 2 N]
+variable [IsManifold I 1 M]
 
-/-- The variation field of a family which is `C²` at `(t₀, x)` is `C¹` at `x`, as a section of
-the tangent bundle of `N` along `Φ t₀`. -/
-theorem contMDiffAt_familyVariationField
-    (hΦ : ContMDiffAt (𝓘(ℝ).prod I) J 2 (uncurry Φ) (t₀, x)) :
-    ContMDiffAt I J.tangent 1
+/-- The variation field of a family which is `Cⁿ` at `(t₀, x)` is `Cᵐ` at `x` for `m + 1 ≤ n`, as a
+section of the tangent bundle of `N` along `Φ t₀`. -/
+theorem contMDiffAt_familyVariationField [IsManifold J 1 N] {m n : ℕ∞ω}
+    (hΦ : ContMDiffAt (𝓘(ℝ).prod I) J n (uncurry Φ) (t₀, x)) (hmn : m + 1 ≤ n) :
+    ContMDiffAt I J.tangent m
       (fun y ↦ (⟨Φ t₀ y, familyVariationField J Φ t₀ y⟩ : TangentBundle J N)) x := by
-  have hf : ContMDiffAt (I.prod 𝓘(ℝ)) J 2 (uncurry fun (y : M) (t : ℝ) ↦ Φ t y) (x, t₀) :=
+  have hf : ContMDiffAt (I.prod 𝓘(ℝ)) J n (uncurry fun (y : M) (t : ℝ) ↦ Φ t y) (x, t₀) :=
     hΦ.comp (x, t₀) (contMDiffAt_snd.prodMk contMDiffAt_fst)
-  have hϕ := hf.mfderiv (fun (y : M) (t : ℝ) ↦ Φ t y) (fun _ ↦ t₀) (m := 1) contMDiffAt_const
-    (by norm_num)
-  have hv : ContMDiffAt I 𝓘(ℝ).tangent 1
+  have hϕ := hf.mfderiv (fun (y : M) (t : ℝ) ↦ Φ t y) (fun _ ↦ t₀) (m := m) contMDiffAt_const
+    hmn
+  have hv : ContMDiffAt I 𝓘(ℝ).tangent m
       (fun _ : M ↦ (⟨t₀, (1 : ℝ)⟩ : TangentBundle 𝓘(ℝ) ℝ)) x := contMDiffAt_const
-  have hb : ContMDiffAt I J 1 (fun y ↦ Φ t₀ y) x :=
-    hΦ.curry_right.of_le (by norm_num)
+  have hb : ContMDiffAt I J m (fun y ↦ Φ t₀ y) x :=
+    hΦ.curry_right.of_le (le_self_add.trans hmn)
   have := ContMDiffAt.clm_apply_of_inCoordinates hϕ hv hb
   simpa only [familyVariationField, curveVelocity_apply] using this
 
 /-- The variation field of a family which is `C²` at `(t₀, x)` has a differentiable coordinate
 reading at `x`. -/
-theorem mdifferentiableAt_sectionCoord_familyVariationField
+theorem mdifferentiableAt_sectionCoord_familyVariationField [IsManifold J 2 N]
     (hΦ : ContMDiffAt (𝓘(ℝ).prod I) J 2 (uncurry Φ) (t₀, x)) :
     MDifferentiableAt I 𝓘(ℝ, F)
       (sectionCoord ℝ (F := F) (Φ t₀) (familyVariationField J Φ t₀) (Φ t₀ x)) x :=
   mdifferentiableAt_sectionCoord (Φ t₀) _
-    ((contMDiffAt_familyVariationField hΦ).mdifferentiableAt (by norm_num))
+    ((contMDiffAt_familyVariationField (m := 1) hΦ (by norm_num)).mdifferentiableAt one_ne_zero)
     (FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (Φ t₀ x))
 
 end TauCeti
