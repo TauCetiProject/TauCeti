@@ -58,6 +58,8 @@ structure FinitePOVM (ι Ω : Type*) [Fintype ι] [DecidableEq ι] [Fintype Ω] 
   /-- The effects sum to the identity matrix. -/
   complete : ∑ i, effect i = 1
 
+attribute [simp] FinitePOVM.complete
+
 namespace FinitePOVM
 
 variable {ι Ω : Type*} [Fintype ι] [DecidableEq ι] [Fintype Ω]

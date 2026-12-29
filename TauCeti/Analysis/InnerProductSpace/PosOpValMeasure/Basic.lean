@@ -34,7 +34,6 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 import TauCeti.MeasureTheory.Measure.Real
-import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Positive operator-valued measures

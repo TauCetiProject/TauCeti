@@ -123,7 +123,7 @@ private lemma norm_sq_proj_apply_of_inter
   exact_mod_cast hinner
 
 include hinter hstar hempty heff in
-private lemma tendsto_norm_tail_of_dense
+private lemma tendsto_sum_proj_apply_of_dense
     (hmin : (Submodule.span ℂ
       {x : K | ∃ (B : Set X) (hB : MeasurableSet B) (ξ : H),
         x = q B hB (V ξ)}).topologicalClosure = ⊤)
@@ -132,8 +132,8 @@ private lemma tendsto_norm_tail_of_dense
       (fun N => (∑ k ∈ Finset.range N, q (f k) (hf k)) x)
       atTop (𝓝 (q (⋃ n, f n) (MeasurableSet.iUnion hf) x)) := by
   let R (N : ℕ) := q (⋃ n, f n) (MeasurableSet.iUnion hf) - ∑ k ∈ Finset.range N, q (f k) (hf k)
-  have hPo := pairwise_starOrtho_of_disjoint hstar hempty hinter hf hdisj
-  have hPQ := proj_mul_iUnion_eq hinter hf
+  have hPo := pairwise_isStarOrtho_of_disjoint hstar hempty hinter hf hdisj
+  have hPQ := mul_iUnion_eq_left_of_inter hinter hf
   have hR_star (N : ℕ) : IsStarProjection (R N) :=
     (hstar _ _).sub_sum_of_mul_eq_left (fun k _ => hstar _ _) (hPo.set_pairwise _)
       (fun k _ => hPQ k)
@@ -166,10 +166,10 @@ private lemma hasSum_proj_apply
     (x : K) {f : ℕ → Set X} (hf : ∀ n, MeasurableSet (f n)) (hdisj : Pairwise (Disjoint on f)) :
     HasSum (fun n => q (f n) (hf n) x) (q (⋃ n, f n) (MeasurableSet.iUnion hf) x) :=
   (ContinuousLinearMap.summable_apply_of_isStarProjection (fun n => hstar _ _)
-    (pairwise_starOrtho_of_disjoint hstar hempty hinter hf hdisj) x).hasSum_iff_tendsto_nat.mpr
+    (pairwise_isStarOrtho_of_disjoint hstar hempty hinter hf hdisj) x).hasSum_iff_tendsto_nat.mpr
     <| by
       simpa only [sum_apply] using
-        tendsto_norm_tail_of_dense q hinter hstar hempty E V heff hmin hf hdisj x
+        tendsto_sum_proj_apply_of_dense q hinter hstar hempty E V heff hmin hf hdisj x
 
 end WithPOVM
 
@@ -335,8 +335,8 @@ private theorem existsUnique_stinespring_intertwiner
       ∀ (f : BoundedBorelFunction X) (x : K₁), U (Q₁.integral f x) = Q₂.integral f (U x) := by
   let _ : PartialOrder (BoundedBorelFunction X) := CStarAlgebra.spectralOrder _
   let _ : StarOrderedRing (BoundedBorelFunction X) := CStarAlgebra.spectralOrderedRing _
-  exact E.integralCP.existsUnique_unitary_of_minimal
-    Q₁.integral.toNonUnitalStarAlgHom V₁ Q₂.integral.toNonUnitalStarAlgHom V₂
+  exact E.integralCP.existsUnique_unitary_of_minimal_unital
+    Q₁.integral V₁ Q₂.integral V₂
     (fun f => (E.integralCP_apply f).trans
       ((E.integral_eq_compression_of_effect_eq_compression V₁ Q₁ hE₁ f).trans
         (ContinuousLinearMap.compression_def _ _)))

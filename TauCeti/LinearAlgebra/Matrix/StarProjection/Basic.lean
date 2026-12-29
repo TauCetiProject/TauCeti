@@ -141,10 +141,8 @@ theorem isStarProjection_diagonal_indicator_one [NonAssocSemiring R] [StarRing R
 theorem diagonal_indicator_one_mul_eq_zero_of_disjoint [NonAssocSemiring R] [DecidableEq m]
     {s t : Set m} (hst : Disjoint s t) :
     (diagonal (s.indicator 1) : Matrix m m R) * diagonal (t.indicator 1) = 0 := by
-  rw [diagonal_mul_diagonal,
-    show (fun i => s.indicator (1 : m → R) i * t.indicator 1 i) =
-      s.indicator 1 * t.indicator 1 from rfl,
-    ← Set.inter_indicator_one, hst.inter_eq, Set.indicator_empty, diagonal_zero]
+  rw [diagonal_mul_diagonal, ← Pi.mul_def, ← Set.inter_indicator_one, hst.inter_eq,
+    Set.indicator_empty, diagonal_zero]
 
 omit [Fintype m] in
 /-- The coordinate projectors onto the fibres of a finite-valued map `tag : m → Ω` sum to the

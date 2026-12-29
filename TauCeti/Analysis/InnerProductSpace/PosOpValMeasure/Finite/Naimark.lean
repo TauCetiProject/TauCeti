@@ -77,6 +77,26 @@ theorem sum_rank_le_card_of_dilation (M : FinitePOVM ι Ω)
     exact h.symm
   exact (Finset.sum_le_sum fun i _ => hrank_le i).trans_eq hsum_Q
 
+private theorem exists_diagonal_indicator_one_mul_sigmaStack_mulVec_eq_single_of_surjective
+    {R Ω κ ι : Type*} [NonAssocSemiring R] [Fintype κ] [DecidableEq κ] [Fintype ι]
+    {S : Ω → Type*} (B : ∀ i : Ω, Matrix (S i) ι R)
+    (hsurj : ∀ i, Function.Surjective (B i).mulVec) (e : (Σ i, S i) ≃ κ) (r : κ) :
+    ∃ (i : Ω) (ξ : ι → R),
+      (Matrix.diagonal (((fun t => (e.symm t).fst) ⁻¹' {i}).indicator 1) *
+        Matrix.sigmaStack B e).mulVec ξ = Pi.single r 1 := by
+  classical
+  obtain ⟨⟨i, j⟩, rfl⟩ : ∃ p, e p = r := ⟨e.symm r, e.apply_symm_apply r⟩
+  obtain ⟨ξ, hξ⟩ := hsurj i (Pi.single j 1)
+  refine ⟨i, ξ, ?_⟩
+  rw [Matrix.diagonal_indicator_one_mul_sigmaStack, Matrix.sigmaStack_mulVec]
+  ext s
+  simp only [Pi.single_apply, ← e.symm_apply_eq]
+  rcases e.symm s with ⟨i', j'⟩
+  by_cases hi : i' = i
+  · subst hi
+    simp [congrFun hξ j', Pi.single_apply]
+  · simp [hi]
+
 /-- **Minimal-rank finite Naimark dilation**: every `M : FinitePOVM ι Ω` is the compression
 `M.effect i = Vᴴ * Q i * V` of a pairwise orthogonal finite PVM `Q` on `ℂᵐ` with
 `m = ∑ i, (M.effect i).rank` by an isometry `V : Matrix (Fin m) ι ℂ`, and the ranges of
@@ -117,7 +137,7 @@ theorem exists_minimal_dilation (M : FinitePOVM ι Ω) :
     rintro _ ⟨r, rfl⟩
     rw [Pi.basisFun_apply]
     obtain ⟨i, ξ, hξ⟩ :=
-      Matrix.exists_diagonal_indicator_one_mul_sigmaStack_mulVec_eq_single_of_surjective
+      exists_diagonal_indicator_one_mul_sigmaStack_mulVec_eq_single_of_surjective
         B hsurj e r
     exact ⟨i, ξ, hξ.symm⟩
   exact ⟨V, Q, hViso, fun _ => Matrix.isStarProjection_diagonal_indicator_one _,

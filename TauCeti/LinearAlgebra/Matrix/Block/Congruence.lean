@@ -150,6 +150,14 @@ theorem sigmaStack_mul {Ω κ ι k R : Type*} [AddCommMonoid R] [Mul R] [Fintype
   ext r j
   simp only [Matrix.mul_apply, sigmaStack_apply]
 
+/-- The action of a sigma stack on a vector computes the action of each block separately. -/
+@[simp]
+theorem sigmaStack_mulVec {Ω κ ι R : Type*} [NonUnitalNonAssocSemiring R] [Fintype ι]
+    {S : Ω → Type*} (B : ∀ i : Ω, Matrix (S i) ι R) (e : (Σ i, S i) ≃ κ) (v : ι → R) :
+    (sigmaStack B e).mulVec v = fun r => (B (e.symm r).1).mulVec v (e.symm r).2 := by
+  ext r
+  simp [mulVec_apply_eq_sum]
+
 /-- The product of the conjugate transpose of one sigma stack with another sums the
 products of the corresponding blocks. -/
 theorem conjTranspose_sigmaStack_mul_sigmaStack {Ω κ ι k R : Type*}
@@ -165,6 +173,18 @@ theorem conjTranspose_sigmaStack_mul_sigmaStack {Ω κ ι k R : Type*}
   refine Finset.sum_congr rfl fun j _ => ?_
   simp only [conjTranspose_apply, sigmaStack_apply_equiv]
 
+/-- Left multiplication of `Matrix.sigmaStack B e` by the coordinate projector onto the `i`-th
+block keeps block `i` and zeroes all other blocks. -/
+theorem diagonal_indicator_one_mul_sigmaStack
+    {R Ω κ ι : Type*} [NonAssocSemiring R] [Fintype κ] [DecidableEq κ] [DecidableEq Ω]
+    {S : Ω → Type*} (B : ∀ i : Ω, Matrix (S i) ι R) (e : (Σ i, S i) ≃ κ) (i : Ω) :
+    (diagonal (((fun r => (e.symm r).fst) ⁻¹' {i}).indicator 1) : Matrix κ κ R) *
+      sigmaStack B e =
+      sigmaStack (fun i' => if i' = i then B i' else 0) e := by
+  ext r k
+  rw [diagonal_mul, sigmaStack_apply, sigmaStack_apply]
+  by_cases h : (e.symm r).fst = i <;> simp [h]
+
 /-- Compressing the coordinate projector onto the `i`-th block of `Matrix.sigmaStack B e`
 recovers `(B i)ᴴ * B i`. -/
 theorem conjTranspose_sigmaStack_mul_diagonal_indicator_one_mul_sigmaStack
@@ -175,48 +195,16 @@ theorem conjTranspose_sigmaStack_mul_diagonal_indicator_one_mul_sigmaStack
       (diagonal (((fun r => (e.symm r).fst) ⁻¹' {i}).indicator 1) : Matrix κ κ R) *
       sigmaStack B e = (B i)ᴴ * B i := by
   classical
+  rw [Matrix.mul_assoc, diagonal_indicator_one_mul_sigmaStack]
+  -- Sum over `Σ i, S i` via `e` rather than `conjTranspose_sigmaStack_mul_sigmaStack`,
+  -- since `Ω` need not be finite.
+  let : Fintype (Σ i, S i) := Fintype.ofEquiv κ e.symm
   ext a b
-  rw [Matrix.conjTranspose_mul_diagonal_mul_apply, Matrix.mul_apply]
-  refine (Fintype.sum_of_injective (e ∘ Sigma.mk i) (e.injective.comp sigma_mk_injective) _ _
-    (fun r hr => ?_) (fun j => ?_)).symm
-  · have hri : (e.symm r).fst ≠ i := fun h => hr <| by
-      have hm : e.symm r ∈ Set.range (Sigma.mk i : S i → Σ i, S i) := by
-        rw [Set.range_sigmaMk]; exact h
-      obtain ⟨j, hj⟩ := hm
-      exact ⟨j, by simpa using congrArg e hj⟩
-    simp [hri]
-  · dsimp only [Function.comp_apply]
-    rw [Set.indicator_of_mem (by simp), Pi.one_apply, mul_one, Matrix.conjTranspose_apply,
-      sigmaStack_apply_equiv, sigmaStack_apply_equiv]
-
-/-- If each block `B i : Matrix (S i) ι R` of `Matrix.sigmaStack B e` has surjective `mulVec`,
-then the images of the coordinate-projected blocks hit every standard basis vector
-`Pi.single r 1`. -/
-theorem exists_diagonal_indicator_one_mul_sigmaStack_mulVec_eq_single_of_surjective
-    {R Ω κ ι : Type*} [Semiring R] [Fintype κ] [DecidableEq κ] [Fintype ι]
-    {S : Ω → Type*} (B : ∀ i : Ω, Matrix (S i) ι R)
-    (hsurj : ∀ i, Function.Surjective (B i).mulVec) (e : (Σ i, S i) ≃ κ) (r : κ) :
-    ∃ (i : Ω) (ξ : ι → R),
-      (diagonal (((fun t => (e.symm t).fst) ⁻¹' {i}).indicator 1) * sigmaStack B e).mulVec ξ =
-        Pi.single r 1 := by
-  classical
-  obtain ⟨⟨i, j⟩, rfl⟩ : ∃ p, e p = r := ⟨e.symm r, e.apply_symm_apply r⟩
-  obtain ⟨ξ, hξ⟩ := hsurj i (Pi.single j 1)
-  refine ⟨i, ξ, ?_⟩
-  ext s
-  obtain ⟨⟨i', j'⟩, rfl⟩ : ∃ p, e p = s := ⟨e.symm s, e.apply_symm_apply s⟩
-  have hQV :
-      ((diagonal (((fun t => (e.symm t).fst) ⁻¹' {i}).indicator 1) * sigmaStack B e).mulVec ξ)
-        (e ⟨i', j'⟩) = if i' = i then (B i').mulVec ξ j' else 0 := by
-    rw [← Matrix.mulVec_mulVec, Matrix.mulVec_diagonal]
-    simp only [Set.indicator_apply, Set.mem_preimage, Set.mem_singleton_iff,
-      e.symm_apply_apply, Pi.one_apply, ite_mul, one_mul, zero_mul, Matrix.mulVec, dotProduct,
-      sigmaStack_apply_equiv]
-  rw [hQV, Pi.single_apply]
-  by_cases hi : i' = i
-  · subst hi
-    simp only [↓reduceIte, congrFun hξ j', Pi.single_apply, e.injective.eq_iff, Sigma.mk.inj_iff,
-      heq_eq_eq, true_and]
-  · simp [hi, e.injective.eq_iff]
+  rw [Matrix.mul_apply, Matrix.mul_apply, ← Equiv.sum_comp e]
+  refine (Fintype.sum_of_injective (Sigma.mk i) sigma_mk_injective _ _
+    (fun ⟨i', j'⟩ hp => by
+      have hi : i' ≠ i := by rintro rfl; exact hp ⟨j', rfl⟩
+      simp [hi])
+    (fun j => by simp only [conjTranspose_apply, sigmaStack_apply_equiv, ↓reduceIte])).symm
 
 end Matrix

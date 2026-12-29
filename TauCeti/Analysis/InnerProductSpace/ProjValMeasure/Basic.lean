@@ -49,9 +49,8 @@ from the structure's laws.
   `P(B)` is the orthogonal projection onto it.
 * `hasSum_proj_of_pairwise_disjoint`: unconditional strong countable additivity
   (`HasSum`) on a pairwise-disjoint measurable family; `tendsto_sum_proj_of_pairwise_disjoint`
-  gives convergence of the natural-order partial sums (via
-  `proj_congr_of_eq`, `proj_mul_iUnion_eq`, `pairwise_starOrtho_of_disjoint`, and
-  `tendsto_sum_apply_of_isStarProjection_of_inter`).
+  gives convergence of the natural-order partial sums (via `mul_iUnion_eq_left_of_inter`,
+  `pairwise_isStarOrtho_of_disjoint`, and `tendsto_sum_apply_of_isStarProjection_of_inter`).
 * `diag`, `enorm_sq_proj_apply`, `diag_real_univ`, `diag_univ`, `diag_zero`, `diag_smul`,
   `diag_neg`, `diag_add_add_diag_sub`, `diag_add_le`, `diag_proj`: the finite diagonal scalar
   measures carried by the structure, their real/extended-real total masses, and
@@ -478,25 +477,18 @@ end ProjValMeasure
 /-! ## Strong countable additivity for multiplicative star-projection families -/
 
 omit [CompleteSpace H] in
-/-- Proof-irrelevance congruence for a measurable-set-indexed operator family. -/
-theorem proj_congr_of_eq (q : ∀ B : Set X, MeasurableSet B → (H →L[ℂ] H))
-    {B₁ B₂ : Set X} (hB₁ : MeasurableSet B₁) (hB₂ : MeasurableSet B₂) (h : B₁ = B₂) :
-    q B₁ hB₁ = q B₂ hB₂ := by
-  subst h; rfl
-
-omit [CompleteSpace H] in
 /-- In a multiplicative measurable-set-indexed operator family, each term of a countable family
 is absorbed on the right by the union. -/
-theorem proj_mul_iUnion_eq {q : ∀ B : Set X, MeasurableSet B → (H →L[ℂ] H)}
+theorem mul_iUnion_eq_left_of_inter {q : ∀ B : Set X, MeasurableSet B → (H →L[ℂ] H)}
     (hinter : ∀ B₁ B₂ hB₁ hB₂, q B₁ hB₁ * q B₂ hB₂ = q (B₁ ∩ B₂) (hB₁.inter hB₂))
     {ι : Sort*} [Countable ι] {f : ι → Set X} (hf : ∀ i, MeasurableSet (f i)) (k : ι) :
     q (f k) (hf k) * q (⋃ i, f i) (MeasurableSet.iUnion hf) = q (f k) (hf k) := by
   rw [hinter]
-  exact proj_congr_of_eq q _ _ (Set.inter_eq_left.mpr (Set.subset_iUnion f k))
+  simp only [Set.inter_eq_left.mpr (Set.subset_iUnion f k)]
 
 /-- In a multiplicative family of star projections with `q ∅ = 0`, pairwise disjoint measurable
 sets map to pairwise star-orthogonal projections. -/
-theorem pairwise_starOrtho_of_disjoint {q : ∀ B : Set X, MeasurableSet B → (H →L[ℂ] H)}
+theorem pairwise_isStarOrtho_of_disjoint {q : ∀ B : Set X, MeasurableSet B → (H →L[ℂ] H)}
     (hstar : ∀ B hB, IsStarProjection (q B hB))
     (hempty : q ∅ MeasurableSet.empty = 0)
     (hinter : ∀ B₁ B₂ hB₁ hB₂, q B₁ hB₁ * q B₂ hB₂ = q (B₁ ∩ B₂) (hB₁.inter hB₂))
@@ -505,8 +497,8 @@ theorem pairwise_starOrtho_of_disjoint {q : ∀ B : Set X, MeasurableSet B → (
     Pairwise (fun i j => IsStarOrtho (q (f i) (hf i)) (q (f j) (hf j))) := by
   intro i j hij
   refine (hstar (f i) (hf i)).isSelfAdjoint.isStarOrtho_iff.2 ⟨?_, ?_⟩
-  · rw [hinter, proj_congr_of_eq q _ MeasurableSet.empty (hdisj hij).inter_eq, hempty]
-  · rw [hinter, proj_congr_of_eq q _ MeasurableSet.empty (hdisj hij.symm).inter_eq, hempty]
+  · rw [hinter]; simp only [(hdisj hij).inter_eq, hempty]
+  · rw [hinter]; simp only [(hdisj hij.symm).inter_eq, hempty]
 
 /-- For a multiplicative family of star projections `q` with `q ∅ = 0` whose squared norms on a
 vector `x` match a measure `μ` finite on `⋃ k, f k`, the finite partial sums over a pairwise
@@ -521,8 +513,8 @@ theorem tendsto_sum_apply_of_isStarProjection_of_inter
     (hnorm : ∀ (B : Set X) (hB : MeasurableSet B), ‖q B hB x‖ ^ 2 = (μ B).toReal) :
     Tendsto (fun n => (∑ k ∈ Finset.range n, q (f k) (hf k)) x) atTop
       (𝓝 (q (⋃ k, f k) (MeasurableSet.iUnion hf) x)) := by
-  have hPo := pairwise_starOrtho_of_disjoint hstar hempty hinter hf hdisj
-  have hPQ := proj_mul_iUnion_eq hinter hf
+  have hPo := pairwise_isStarOrtho_of_disjoint hstar hempty hinter hf hdisj
+  have hPQ := mul_iUnion_eq_left_of_inter hinter hf
   refine tendsto_iff_norm_sub_tendsto_zero.2 <|
     tendsto_zero_of_sq_eq_measure_iUnion_sub_sum_range (μ := μ)
       (fun k => (hf k).nullMeasurableSet) hdisj.aedisjoint hfin fun n => ?_

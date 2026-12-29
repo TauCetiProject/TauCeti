@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Basic
 public import TauCeti.Analysis.InnerProductSpace.PolarizedMeasure
-import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 import TauCeti.MeasureTheory.VectorMeasure.Operations
 
 /-!
@@ -55,6 +54,15 @@ noncomputable def polarizedComplexMeasure (P : ProjValMeasure X H) (ψ ξ : H) :
     ComplexMeasure X :=
   polarizedMeasure P.diag ψ ξ
 
+/-- Polarization evaluates to the matrix element of the PVM projection. -/
+@[simp]
+theorem polarizedComplexMeasure_apply (P : ProjValMeasure X H) (ψ ξ : H)
+    (B : Set X) (hB : MeasurableSet B) :
+    P.polarizedComplexMeasure ψ ξ B = ⟪ψ, P.proj B hB ξ⟫_ℂ := by
+  have hdiag : P.toPosOpValMeasure.diag = P.diag := funext P.toPosOpValMeasure_diag
+  rw [polarizedComplexMeasure, ← hdiag,
+    P.toPosOpValMeasure.polarizedMeasure_diag_apply ψ ξ B hB, toPosOpValMeasure_effect]
+
 /-- Complex polarization of a matrix element of a PVM projection through the diagonal
 measures. -/
 theorem inner_proj_eq_polarization (P : ProjValMeasure X H) (ψ ξ : H)
@@ -62,18 +70,8 @@ theorem inner_proj_eq_polarization (P : ProjValMeasure X H) (ψ ξ : H)
     ⟪ψ, P.proj B hB ξ⟫_ℂ =
       (1 / 4 : ℂ) * ((P.diag (ξ + ψ)).real B + Complex.I * (P.diag (ξ + Complex.I • ψ)).real B -
         (P.diag (ξ - ψ)).real B - Complex.I * (P.diag (ξ - Complex.I • ψ)).real B) := by
-  have hpol := LinearMap.inner_polarization (P.proj B hB) ψ ξ
-  rw [ContinuousLinearMap.coe_coe, P.inner_proj B hB (ξ + ψ), P.inner_proj B hB (ξ + Complex.I • ψ),
-    P.inner_proj B hB (ξ - ψ), P.inner_proj B hB (ξ - Complex.I • ψ)] at hpol
-  simpa only [measureReal_def] using hpol.symm
-
-/-- Polarization evaluates to the matrix element of the PVM projection. -/
-@[simp]
-theorem polarizedComplexMeasure_apply (P : ProjValMeasure X H) (ψ ξ : H)
-    (B : Set X) (hB : MeasurableSet B) :
-    P.polarizedComplexMeasure ψ ξ B = ⟪ψ, P.proj B hB ξ⟫_ℂ := by
-  rw [P.inner_proj_eq_polarization ψ ξ B hB]
-  exact polarizedMeasure_apply _ ψ ξ hB
+  rw [← P.polarizedComplexMeasure_apply ψ ξ B hB, polarizedComplexMeasure,
+    polarizedMeasure_apply _ ψ ξ hB]
 
 /-- On the diagonal, the polarized measure recovers the PVM's positive scalar measure. -/
 theorem polarizedComplexMeasure_diag (P : ProjValMeasure X H) (ξ : H)
