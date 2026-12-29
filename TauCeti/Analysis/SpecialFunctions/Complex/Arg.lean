@@ -158,6 +158,7 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   bisecting-ray positivity on `slitPlane`, and angular convexity of `{θ | 0 < (z * e^{iθ}).re}`
   on intervals of length at most `π`.
 * `Complex.exp_mem_slitPlane_of_abs_im_lt`: `exp x` lies in the slit plane when `|im x| < π`.
+* `Complex.re_exp_pos_of_abs_im_lt`: `exp x` has positive real part when `|im x| < π / 2`.
 * `Complex.abs_arg_le_pi_div_two_mul_norm_sub_one`: on the unit circle, `|arg z| ≤ (π / 2) ‖z - 1‖`.
 * `Complex.contDiffAt_arg`: the argument is smooth on the slit plane.
 * `TauCeti.continuousAt_abs_arg`: `|arg z|`, the unoriented angle with `1`, is continuous away
@@ -742,6 +743,12 @@ theorem exp_mem_slitPlane_of_abs_im_lt {x : ℂ} (hx : |x.im| < π) : exp x ∈ 
   obtain ⟨h₁, h₂⟩ := abs_lt.1 hx
   rw [exp_mem_slitPlane, (toIocMod_eq_self _).2 ⟨h₁, by linarith [pi_pos]⟩]
   exact h₂.ne
+
+/-- The exponential of a point of the horizontal strip `|im x| < π / 2` lies in the right
+half-plane. -/
+theorem re_exp_pos_of_abs_im_lt {x : ℂ} (hx : |x.im| < π / 2) : 0 < (exp x).re := by
+  rw [exp_re]
+  exact mul_pos (Real.exp_pos _) (Real.cos_pos_of_mem_Ioo (abs_lt.1 hx))
 
 /-- **The argument near one on the unit circle.** A unit complex number `z` has
 `|arg z| ≤ (π / 2) ‖z - 1‖`: writing `z = exp (i θ)` with `θ = arg z`, `‖z - 1‖ = 2 |sin (θ / 2)|`

@@ -17,6 +17,7 @@ import TauCeti.Algebra.Algebra.Subalgebra.MulAdjoin
 import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
+import TauCeti.RingTheory.Flat.IsBaseChange
 
 /-!
 # The localized integral form and its triangular decomposition
@@ -216,9 +217,7 @@ theorem isBaseChange_localizedTriangularMap :
 `f_R ⊗ R[Y] ⊗ f_R → U` is injective. -/
 theorem localizedTriangularMap_injective [FaithfulSMul 𝓡 K] :
     Function.Injective (localizedTriangularMap D K) :=
-  (LinearMap.injective_iff_tensorProduct_mk_injective
-    (isBaseChange_localizedTriangularMap D K).liftBaseChange_injective).mpr
-      (Module.Flat.tensorProduct_mk_injective (R := 𝓡) _ K)
+  (isBaseChange_localizedTriangularMap D K).injective_of_flat
 
 /-! ### The image of the multiplication map -/
 

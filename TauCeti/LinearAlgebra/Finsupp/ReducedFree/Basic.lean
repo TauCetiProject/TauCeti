@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.LinearAlgebra.Quotient.Bilinear
+import Mathlib.LinearAlgebra.LinearIndependent.Basic
 
 /-!
 # Reduced free modules on pointed types
@@ -49,6 +50,8 @@ free modules.
 * `ReducedFreeModule.lift_mk`, `ReducedFreeModule.lift_apply_mk`,
   `ReducedFreeModule.lift_symm_apply`: the universal property of the reduced free module.
 * `ReducedFreeModule.span_range_mk`: the point generators span the whole module.
+* `ReducedFreeModule.disjoint_span_mk_image`: sets of points with at most the basepoint in common
+  have generators with disjoint spans.
 * `ReducedFreeModule.range_map`: the range of a based map is spanned by the generators of its
   image. `ReducedFreeModule.map_injective` and `ReducedFreeModule.map_surjective` show that
   based injections and surjections induce injections and surjections, respectively.
@@ -245,6 +248,25 @@ lemma basis_apply (x : {x : α // x ≠ a}) : basis R a x = mk R (x : α) := by
 lemma basis_repr_mk {x : α} (hx : x ≠ a) :
     (basis R a).repr (mk R x) = Finsupp.single ⟨x, hx⟩ 1 := by
   rw [← basis_apply R a ⟨x, hx⟩, Module.Basis.repr_self]
+
+variable {a} in
+/-- If two sets of points have at most the basepoint in common, then the spans of their generators
+are disjoint. -/
+lemma disjoint_span_mk_image {s t : Set α} (h : s ∩ t ⊆ {a}) :
+    Disjoint (Submodule.span R (mk R (a := a) '' s)) (Submodule.span R (mk R (a := a) '' t)) := by
+  have hspan (s : Set α) : Submodule.span R (mk R (a := a) '' s) =
+      Submodule.span R (basis R a '' (Subtype.val ⁻¹' s)) := by
+    refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_mono ?_)
+    · rintro _ ⟨x, hx, rfl⟩
+      by_cases hxa : x = a
+      · rw [hxa, mk_self]
+        exact zero_mem _
+      · exact Submodule.subset_span ⟨⟨x, hxa⟩, hx, basis_apply R a _⟩
+    · rintro _ ⟨x, hx, rfl⟩
+      exact ⟨x, hx, (basis_apply R a x).symm⟩
+  rw [hspan, hspan]
+  refine (basis R a).linearIndependent.disjoint_span_image (Set.disjoint_left.2 ?_)
+  exact fun x hs ht ↦ x.property (h ⟨hs, ht⟩)
 
 end Basis
 

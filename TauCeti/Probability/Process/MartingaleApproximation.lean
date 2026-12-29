@@ -41,7 +41,10 @@ family of a bounded right-continuous martingale which jumps at a fixed time viol
 along every nontrivial filter.
 
 Under probability measures, uniform limits of martingale approximable families are martingale
-approximable (`TauCeti.IsMartingaleApproximable.of_forall_exists_dist_le`).
+approximable (`TauCeti.IsMartingaleApproximable.of_forall_exists_dist_le`). So, for given
+processes `X i`, the bounded continuous functions `f` for which the family `f (X i)` is martingale
+approximable form a closed set for uniform convergence
+(`TauCeti.IsMartingaleApproximable.isClosed_setOf_comp`).
 
 ## Proof
 
@@ -64,7 +67,7 @@ at deterministic times.
 public section
 
 open Filter MeasureTheory Set Function
-open scoped ENNReal NNReal symmDiff Topology
+open scoped BoundedContinuousFunction ENNReal NNReal symmDiff Topology
 
 namespace TauCeti
 
@@ -134,13 +137,13 @@ private theorem integral_mul_martingale_sub [IsFiniteMeasure μ] {N : ℝ≥0 �
   have hb (ω : Ω) : (σ ω : WithTop ℝ≥0) + u ≤ ((T + u : ℝ≥0) : WithTop ℝ≥0) := by
     exact_mod_cast add_le_add_left (hTσ ω) u
   have hhσ := hh.stronglyMeasurable_stoppedValue_of_countable_range hσ hc₀
-  have hzero := hN.integral_smul_stoppedValue_sub_stoppedValue_eq_zero_of_countable_range hσu hσ
-    (fun _ ↦ le_self_add) hc hc₀ hb hhσ.aestronglyMeasurable
+  have hzero := hN.integral_bilin_stoppedValue_sub_stoppedValue_eq_zero_of_countable_range
+    (ContinuousLinearMap.mul ℝ ℝ) hσu hσ (fun _ ↦ le_self_add) hc hc₀ hb hhσ.aestronglyMeasurable
   have hint := ((hN.integrable_stoppedValue_of_countable_range hσu hc hb).sub
     (hN.integrable_stoppedValue_of_countable_range hσ hc₀ fun ω ↦
       WithTop.coe_le_coe.2 (hTσ ω))).bdd_mul
     (hhσ.mono hσ.measurableSpace_le).aestronglyMeasurable (ae_of_all _ fun ω ↦ hB (σ ω) ω)
-  simp only [← WithTop.coe_add, stoppedValue_coe, smul_eq_mul] at hzero hint
+  simp only [← WithTop.coe_add, stoppedValue_coe, ContinuousLinearMap.mul_apply'] at hzero hint
   exact ⟨hint, hzero⟩
 
 /-- **The key estimate.** Let `Y` have martingale drift `Z`, let `h` be adapted and bounded by `B`,
@@ -287,12 +290,17 @@ theorem of_hasMartingaleDrift {Z : ∀ i, ℝ≥0 → Ω i → ℝ}
   let ⟨p, C, hp, hC, h⟩ := hZ T
   ⟨g, Z, p, C, hp, hC, (hg.and h).mono fun i hi ↦ ⟨hi.1, by simp, hi.2⟩⟩
 
-/-- Processes which eventually along `l` are martingales are martingale approximable along `l`. In
-particular, so are constants, if the measures are finite. -/
+/-- Processes which eventually along `l` are martingales are martingale approximable along `l`. -/
 theorem of_martingale (hg : ∀ᶠ i in l, Martingale (g i) (F i) (μ i)) :
     IsMartingaleApproximable F μ g l :=
   of_hasMartingaleDrift (hg.mono fun _ hi ↦ hi.hasMartingaleDrift_zero) fun _ ↦
     ⟨∞, 0, ENNReal.one_lt_top, ENNReal.zero_ne_top, .of_forall fun i ↦ by simp⟩
+
+/-- Processes `g i` which are constant in time and randomness are martingale approximable, if the
+measures are finite. No bound on the constants, uniform in `i`, is needed. -/
+theorem const [∀ i, IsFiniteMeasure (μ i)] (c : ι → ℝ) :
+    IsMartingaleApproximable F μ (fun i _ _ ↦ c i) l :=
+  .of_martingale (.of_forall fun i ↦ martingale_const (F i) (μ i) (c i))
 
 /-- Under probability measures, `g` is martingale approximable along `l` if for every `ε > 0` there
 is a family which is martingale approximable along `l` and which, for eventually every index along
@@ -318,6 +326,18 @@ theorem of_forall_exists_dist_le [∀ i, IsProbabilityMeasure (μ i)]
         rw [lintegral_add_right _ measurable_const]
         simpa using add_le_add hYi.2.1 hrε.le
     _ = ε := ENNReal.add_halves ε
+
+/-- For processes `X i` with values in a topological space `E`, under probability measures, the
+bounded continuous functions `f` for which the family `f (X i)` is martingale approximable along `l`
+form a closed set for uniform convergence. -/
+theorem isClosed_setOf_comp [∀ i, IsProbabilityMeasure (μ i)] {E : Type*} [TopologicalSpace E]
+    (X : ∀ i, ℝ≥0 → Ω i → E) :
+    IsClosed {f : E →ᵇ ℝ | IsMartingaleApproximable F μ (fun i t ω ↦ f (X i t ω)) l} := by
+  refine isClosed_of_closure_subset fun f hf ↦
+    mem_ofPred.2 <| of_forall_exists_dist_le fun ε hε ↦ ?_
+  obtain ⟨g, hg, hfg⟩ := Metric.mem_closure_iff.1 hf ε hε
+  exact ⟨_, hg, .of_forall fun i t ω ↦
+    (BoundedContinuousFunction.dist_coe_le_dist _).trans hfg.le⟩
 
 /-- For a family martingale approximable along `l`, the mean of a bounded adapted factor times the
 next increment is small, uniformly over eventually every index along `l`, over the adapted factors

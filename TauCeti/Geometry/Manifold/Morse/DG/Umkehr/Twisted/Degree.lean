@@ -51,7 +51,9 @@ systems on `Y₀` and `Y` with `L₀ = g^* L₁`.
   multiple of the identity up to homotopy. The scalar `r` is the unique solution of
   `∑ w, (∑ x, n(x, z) ε(T'(x, w))) ε(Γ(w)) = r ε(Γ(z))` at the critical points `z` of index `0` of
   `-f₁`, the maxima of `f₁`, where `n(x, z)` are the counts with holonomy and `T'` is the
-  continuation chain system of `φ_*`. It does not depend on `𝓕`.
+  continuation chain system of `φ_*`. It does not depend on `𝓕`. When the chain systems carry the
+  signs of orientations at the extrema and `M'` is connected, it is the degree of the
+  orientation-true map, by `TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Twisted.MappingDegree`.
 
 For trivial `L₁` the counts are the augmentations of the `0`-chains of `T`
 (`TauCeti.IsAdaptedPseudoGradient.morseHolonomyCount_one`), and the condition is that of the
