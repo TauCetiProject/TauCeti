@@ -494,14 +494,10 @@ variable {F} in
 exponent by at most one, in any radix. -/
 theorem exponent_le_add_one_of_abs_le_two_mul {x a : ℝ} (hx : x ≠ 0) (h : |x| ≤ 2 * |a|) :
     F.exponent x ≤ F.exponent a + 1 := by
-  have hlt : |x| < (F.radix : ℝ) ^ (1 + (Int.log F.radix |a| + 1)) := by
-    rw [zpow_one_add₀ F.radix_pos.ne']
-    exact h.trans_lt (mul_lt_mul_of_le_of_lt_of_nonneg_of_pos
-      (by exact_mod_cast F.two_le_radix) (Int.lt_zpow_succ_log_self F.one_lt_radix_nat _)
-      (abs_nonneg _) F.radix_pos)
-  have := (Int.lt_zpow_iff_log_lt F.one_lt_radix_nat (abs_pos.2 hx)).mp hlt
-  simp only [exponent_def]
-  omega
+  refine exponent_le_of_abs_lt_radix_zpow ((F.emin_le_exponent a).trans (by omega)) hx ?_
+  rw [zpow_add_one₀ F.radix_pos.ne', mul_comm]
+  exact h.trans_lt (mul_lt_mul_of_le_of_lt_of_nonneg_of_pos (by exact_mod_cast F.two_le_radix)
+    (F.abs_lt_radix_zpow_exponent_add_one a) (abs_nonneg _) F.radix_pos)
 
 variable {F} in
 /-- The quantum grows with the magnitude, away from zero. -/
@@ -549,9 +545,8 @@ theorem exponent_mul_le {x₁ x₂ : ℝ} (hx0 : x₁ * x₂ ≠ 0) :
           rw [← zpow_add₀ F.radix_pos.ne']
           congr 1
           ring
-  have := (Int.lt_zpow_iff_log_lt F.one_lt_radix_nat (abs_pos.2 hx0)).1 hlt
-  rw [exponent_def]
-  exact max_le_max le_rfl (by omega)
+  exact exponent_le_of_abs_lt_radix_zpow (le_max_left _ _) hx0
+    (hlt.trans_le (zpow_le_zpow_right₀ F.one_le_radix (by omega)))
 
 /-- A significand at the canonical exponent of `x` has value `M * quantum x`. -/
 theorem value_exponent (M : ℤ) (x : ℝ) : F.value M (F.exponent x) = M * F.quantum x := by
@@ -573,9 +568,7 @@ has exponent at least its canonical exponent. -/
 theorem exponent_value_le {M e : ℤ} (hM : |M| < (F.radix : ℤ) ^ F.precision)
     (he : F.emin ≤ e) (h0 : F.value M e ≠ 0) : F.exponent (F.value M e) ≤ e := by
   refine exponent_le_of_abs_lt_radix_zpow he h0 ?_
-  have h := (F.abs_value_lt_radix_zpow_iff M e F.precision).2 hM
-  have hadd : e - (F.precision : ℤ) + 1 + (F.precision : ℤ) = e + 1 := by omega
-  rwa [hadd] at h
+  rwa [abs_value, ← value_radix_pow_precision, value_lt_value]
 
 /-- Multiplying an integral significand by `F.radix ^ n` has the same effect on `F.value`
 as increasing the exponent by `n`. -/
@@ -653,14 +646,10 @@ theorem value_integralSignificand {x : ℝ} (hx : x ∈ F.numbers) :
 /-- For nonzero `x ∈ F.numbers`, the canonical significand and exponent satisfy `F.Valid`. -/
 theorem valid_integralSignificand {x : ℝ} (hx : x ∈ F.numbers) (h0 : x ≠ 0) :
     F.Valid (F.integralSignificand x) (F.exponent x) := by
-  have hlt := F.abs_lt_radix_zpow_exponent_add_one x
   have hM : |F.integralSignificand x| < (F.radix : ℤ) ^ F.precision := by
-    refine (F.abs_value_lt_radix_zpow_iff (F.integralSignificand x) (F.exponent x)
-      F.precision).1 ?_
-    have hadd : F.exponent x - (F.precision : ℤ) + 1 + (F.precision : ℤ) =
-        F.exponent x + 1 := by omega
-    rw [F.value_integralSignificand hx, hadd]
-    exact hlt
+    rw [← F.value_lt_value (e := F.exponent x), ← abs_value, F.value_integralSignificand hx,
+      value_radix_pow_precision]
+    exact F.abs_lt_radix_zpow_exponent_add_one x
   obtain ⟨M, e, hv, hrepr⟩ := F.mem_numbers_iff.mp hx
   have he : F.exponent x ≤ e :=
     hrepr ▸ F.exponent_value_le hv.1 hv.2.1 (hrepr.symm ▸ h0)
@@ -712,9 +701,8 @@ theorem isLeast_exponent {x : ℝ} (hx : x ∈ F.numbers) (h0 : x ≠ 0) :
 theorem exponent_eq_emin_of_abs_lt_minNormal {x : ℝ} (h0 : x ≠ 0)
     (hx : |x| < F.minNormal) : F.exponent x = F.emin := by
   rw [F.minNormal_def] at hx
-  have hlt : Int.log F.radix |x| < F.emin :=
-    (Int.lt_zpow_iff_log_lt F.one_lt_radix_nat (abs_pos.mpr h0)).1 hx
-  rw [F.exponent_def, max_eq_left hlt.le]
+  exact le_antisymm (exponent_le_of_abs_lt_radix_zpow le_rfl h0
+    (hx.trans_le (zpow_le_zpow_right₀ F.one_le_radix (by omega)))) (F.emin_le_exponent x)
 
 /-- A nonzero `x` below the normal magnitude has the subnormal spacing as its quantum. -/
 theorem quantum_eq_spacing_of_abs_lt_minNormal {x : ℝ} (h0 : x ≠ 0) (hx : |x| < F.minNormal) :
@@ -735,10 +723,10 @@ theorem quantum_eq_of_mem_Ico {e : ℤ} (he : F.emin ≤ e) {x : ℝ}
     (hx : |x| ∈ Set.Ico ((F.radix : ℝ) ^ e) ((F.radix : ℝ) ^ (e + 1))) :
     F.quantum x = (F.radix : ℝ) ^ (e - (F.precision : ℤ) + 1) := by
   have h0 : 0 < |x| := (zpow_pos F.radix_pos _).trans_le hx.1
-  have hlog : Int.log F.radix |x| = e :=
-    le_antisymm (by have := (Int.lt_zpow_iff_log_lt F.one_lt_radix_nat h0).1 hx.2; omega)
-      ((Int.zpow_le_iff_le_log F.one_lt_radix_nat h0).1 hx.1)
-  rw [quantum_def, exponent_def, hlog, max_eq_right he]
+  have hexp : F.exponent x = e :=
+    le_antisymm (exponent_le_of_abs_lt_radix_zpow he (abs_pos.1 h0) hx.2)
+      (((Int.zpow_le_iff_le_log F.one_lt_radix_nat h0).1 hx.1).trans (F.log_le_exponent x))
+  rw [quantum_def, hexp]
 
 /-- If `emin < p` and `0 ≤ emax`, the number `1` belongs to the format, with the exponent
 `max emin 0`: it is subnormal when `0 < emin`. -/
