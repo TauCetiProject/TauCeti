@@ -118,9 +118,8 @@ theorem comp_cartierComparison_eq :
   rw [cartierComparison_def, cartierComparison_def]
   apply Eq.symm
   apply LinearMap.liftBaseChange_comp_baseChange
-  ext m
-  simp only [LinearMap.comp_apply, Submodule.subtype_apply,
-    coe_mapHorizontalSectionsOverFrobenius_apply, LinearMap.restrictScalars_apply]
+  simp only [mapHorizontalSectionsOverFrobenius, LinearMap.subtype_comp_restrict,
+    LinearMap.domRestrict]
 
 /-- Naturality of the Cartier comparison. Preservation of horizontal sections suffices,
 and the comparison square determines the induced map even before Cartier descent. -/
