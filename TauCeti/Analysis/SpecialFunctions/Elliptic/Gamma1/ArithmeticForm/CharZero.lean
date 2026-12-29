@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.CanonicalTateExpansion
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm.Cusps
-import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm.WeakForm
 import TauCeti.NumberTheory.ModularForms.SturmBound
 
@@ -17,15 +16,15 @@ import TauCeti.NumberTheory.ModularForms.SturmBound
 Let `N ≥ 1`. Over `ℂ`, taking analytic avatars is an isomorphism from the arithmetic modular forms
 of weight `k` on `Γ₁(N)` to the modular forms (`TauCeti.arithmeticFormsEquivModularForm`), and from
 the arithmetic cusp forms to the cusp forms (`TauCeti.arithmeticCuspFormsEquivCuspForm`). The
-canonical Tate expansion becomes the `q`-expansion (`TauCeti.canonicalTateExpansion_complex`).
+canonical Tate expansion becomes the `q`-expansion (`TauCeti.canonicalTateExpansion_complex`,
+`TauCeti.canonicalTateExpansion_complex_eq_qExpansion`).
 
 The spaces of arithmetic forms commute with extension of the base field
 (`TauCeti.arithmeticForms.baseChangeEquiv`), and every field of characteristic zero contains `ℚ`,
 as does `ℂ`. So statements over `ℂ` pass to every field `K` of characteristic zero:
 
 * forms over `K` are determined by their canonical Tate expansions
-  (`TauCeti.canonicalTateExpansion_injective`), and by their values over algebraically closed fields
-  (`TauCeti.IsWeakArithmeticForm.eq_of_forall_ofPoint_eq`);
+  (`TauCeti.canonicalTateExpansion_injective`);
 * the spaces of arithmetic modular forms and cusp forms over `K` have the finite dimensions of the
   spaces of modular forms and cusp forms on `Γ₁(N)` (`TauCeti.arithmeticForms.finite_of_charZero`,
   `TauCeti.arithmeticForms.finrank_eq_modularForm`, and the same for cusp forms).
@@ -49,10 +48,8 @@ The fields `K` are in `Type`, as is `ℂ`, because a form over `K` is a rule on 
 public section
 
 open UpperHalfPlane CongruenceSubgroup CategoryTheory
-open AlgebraicGeometry TauCeti.GroupScheme TauCeti.MuMarkedWeierstrassCurve
-open TauCeti.PointedWeierstrassCurve
 open TauCeti.UpperHalfPlane TauCeti.LaurentSeries TauCeti.weakArithmeticForms
-open scoped MatrixGroups LaurentSeries ModularForm MonoidalCategory
+open scoped MatrixGroups LaurentSeries ModularForm
 
 namespace TauCeti
 
@@ -67,6 +64,15 @@ theorem canonicalTateExpansion_complex (f : weakArithmeticForms ℂ N k) :
     ← mapRingHom_canonicalTateExpansion]
   ext n
   simp
+
+/-- If the avatar of a weak form over `ℂ` is the modular form or cusp form `F`, then the canonical
+Tate expansion is the `q`-expansion of `F`, as a power series. -/
+theorem canonicalTateExpansion_complex_eq_qExpansion {G : Type*} [FunLike G ℍ ℂ]
+    [ModularFormClass G ((Gamma1 N).map (Matrix.SpecialLinearGroup.mapGL ℝ)) k]
+    {f : weakArithmeticForms ℂ N k} {F : G} (hF : analyticAvatar k f.val = F) :
+    canonicalTateExpansion ℂ N k f = (qExpansion 1 F : ℂ⸨X⸩) := by
+  rw [canonicalTateExpansion_complex, hF, laurentQExpansion_of_analyticAt
+    (ModularFormClass.analyticAt_cuspFunction_zero F one_pos (one_mem_strictPeriods_Gamma1_map N))]
 
 /-- Weak arithmetic modular forms over `ℂ` with the same canonical Tate expansion have the same
 avatar. -/
@@ -96,33 +102,6 @@ theorem canonicalTateExpansion_injective (K : Type) [Field K] [CharZero K] :
   let _ : Algebra ℚ K := DivisionRing.toRatAlgebra
   exact (canonicalTateExpansion_injective_iff ℚ N k K).mpr
     ((canonicalTateExpansion_injective_iff ℚ N k ℂ).mp h)
-
-/-- **Weak arithmetic modular forms in characteristic zero are determined by their values over
-algebraically closed fields**, at the marked curves given by curves with a point of exact order `N`.
-The canonical Tate expansion is such a value, because the field of Laurent series embeds into its
-algebraic closure. -/
-theorem IsWeakArithmeticForm.eq_of_forall_ofPoint_eq {K : Type} [Field K] [CharZero K]
-    {f g : ∀ A : CommAlgCat.{0} K, MuMarkedWeierstrassCurve A N → A}
-    (hf : IsWeakArithmeticForm k f) (hg : IsWeakArithmeticForm k g)
-    (h : ∀ (L : Type) [Field L] [Algebra K L] [IsAlgClosed L] [DecidableEq L]
-      {ζ : 𝟙_ (Over (Spec (.of L))) ⟶ (mu (Spec (.of L)) N).X} (hζ : IsPrimitiveSection ζ)
-      (X : exactOrder L N), f (.of K L) (ofPoint hζ X) = g (.of K L) (ofPoint hζ X)) : f = g := by
-  classical
-  have hζ := IsCyclotomicExtension.zeta_spec N K (CyclotomicField N K)
-  let i := algebraMap (CyclotomicField N K)⸨X⸩ (AlgebraicClosure (CyclotomicField N K)⸨X⸩)
-  have hξ := hζ.map_of_injective
-    (algebraMap _ (AlgebraicClosure (CyclotomicField N K)⸨X⸩)).injective
-  obtain ⟨Y, hY⟩ := (ofPoint_bijective hξ.isPrimitiveSection).2
-    ((canonicalTateMarkedCurveOfRoot hζ).map i)
-  have hi := (IsScalarTower.algebraMap_eq K (CyclotomicField N K)⸨X⸩
-    (AlgebraicClosure (CyclotomicField N K)⸨X⸩)).symm
-  refine congrArg Subtype.val (canonicalTateExpansion_injective K
-    (a₁ := ⟨f, mem_weakArithmeticForms.mpr hf⟩) (a₂ := ⟨g, mem_weakArithmeticForms.mpr hg⟩) ?_)
-  apply HahnSeries.mapRingHom_injective (algebraMap K (CyclotomicField N K)).injective
-  rw [mapRingHom_canonicalTateExpansion hζ, mapRingHom_canonicalTateExpansion hζ]
-  have h' := h _ hξ.isPrimitiveSection Y
-  rw [hY, hf.apply_map_of_comp_algebraMap i hi, hg.apply_map_of_comp_algebraMap i hi] at h'
-  exact i.injective h'
 
 /-! ### Comparison with modular forms and cusp forms -/
 
@@ -294,13 +273,12 @@ private theorem exists_analyticAvatar_iff_qExpansion_coeff_mem {G : Type*} [FunL
       ⟨g.val, hP' g.property⟩).coeff n ∈ Set.range (algebraMap K ℂ)) (F : G) :
     (∃ f : P, analyticAvatar k (extendScalarsRule ℂ f.val) = F) ↔
       ∀ n, (qExpansion 1 F).coeff n ∈ Set.range (algebraMap K ℂ) := by
+  have hF : analyticAvatar k (a.symm F).val = F := by rw [← ha, a.apply_symm_apply]
   have h' := h (a.symm F)
-  simp only [canonicalTateExpansion_complex, ← ha, a.apply_symm_apply, ← RingHom.coe_range,
-    SetLike.mem_coe] at h'
+  simp only [← RingHom.coe_range, SetLike.mem_coe] at h'
   -- the Laurent and the power series expansion have coefficients in `K` together
-  rw [← LaurentSeries.mem_coeffSubring, laurentQExpansion_of_analyticAt
-    (ModularFormClass.analyticAt_cuspFunction_zero F one_pos (one_mem_strictPeriods_Gamma1_map N)),
-    LaurentSeries.coe_mem_coeffSubring] at h'
+  rw [← LaurentSeries.mem_coeffSubring, canonicalTateExpansion_complex_eq_qExpansion
+    (f := ⟨_, hP' (a.symm F).property⟩) hF, LaurentSeries.coe_mem_coeffSubring] at h'
   simp only [← RingHom.coe_range, SetLike.mem_coe]
   rw [← h']
   refine exists_congr fun f ↦ ?_
