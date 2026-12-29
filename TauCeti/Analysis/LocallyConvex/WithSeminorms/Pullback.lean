@@ -17,7 +17,7 @@ public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public section
 
 /-- The pullback of the target seminorm family generates the topology of the source when a linear
- equivalence and its inverse are bounded for the respective seminorm families. -/
+equivalence and its inverse are bounded for the respective seminorm families. -/
 theorem WithSeminorms.comp_linearEquiv {𝕜 E F ι ι' : Type*} [NormedField 𝕜]
     [AddCommGroup E] [AddCommGroup F] [Module 𝕜 E] [Module 𝕜 F] [TopologicalSpace E]
     {p : SeminormFamily 𝕜 E ι} {q : SeminormFamily 𝕜 F ι'} (hp : WithSeminorms p)
@@ -26,11 +26,11 @@ theorem WithSeminorms.comp_linearEquiv {𝕜 E F ι ι' : Type*} [NormedField �
   refine hp.congr ?_ ?_
   · intro j
     obtain ⟨s, C, hC⟩ := hforward j
-    exact ⟨s, C, fun x ↦ hC x⟩
+    refine ⟨s, C, fun x ↦ ?_⟩
+    simpa only [SeminormFamily.comp_apply, Seminorm.comp_apply, LinearMap.id_apply] using hC x
   · intro j
     obtain ⟨s, C, hC⟩ := hback j
     refine ⟨s, C, fun x ↦ ?_⟩
-    rw [Seminorm.comp_apply, LinearMap.id_apply, _root_.smul_apply,
-      ← SeminormFamily.finset_sup_comp, Seminorm.comp_apply]
-    simpa only [Seminorm.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
-      _root_.smul_apply] using hC (e x)
+    rw [← SeminormFamily.finset_sup_comp]
+    simpa only [Seminorm.comp_apply, LinearMap.id_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.symm_apply_apply, _root_.smul_apply] using hC (e x)

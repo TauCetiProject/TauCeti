@@ -60,7 +60,7 @@ function `(ℐ φ)(z) = ⟪ϱ(z) φ_e, φ⟫` on `ℂ^ι`.
   vacuum `e`.
 * `TauCeti.Fock.schroedingerEquiv_toLp`: the comparison map sends the class of a Schwartz
   function `φ` to `j (ℐ φ)`.
-* `TauCeti.Fock.injective_schwartzToFockSpace`: the vacuum coefficient determines a Schwartz
+* `TauCeti.Fock.schwartzToFockSpace_injective`: the vacuum coefficient determines a Schwartz
   function uniquely.
 * `TauCeti.Fock.denseRange_schwartzToFockSpace`: the coefficients of Schwartz functions are dense
   in `𝓕(ε)`.
@@ -262,7 +262,7 @@ theorem schroedingerEquiv_toLp (φ : 𝓢(EuclideanSpace ℝ ι, ℂ)) :
     vacuumIsometry_vacuumEquiv_symm_apply]
 
 /-- The vacuum coefficient of a Schwartz function determines the function uniquely. -/
-theorem injective_schwartzToFockSpace : Function.Injective (schwartzToFockSpace ε) := by
+theorem schwartzToFockSpace_injective : Function.Injective (schwartzToFockSpace ε) := by
   intro φ ψ h
   apply SchwartzMap.injective_toLp (p := 2) two_ne_zero
   apply (schroedingerEquiv ε).injective

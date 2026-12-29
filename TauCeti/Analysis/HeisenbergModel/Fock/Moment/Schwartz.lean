@@ -43,6 +43,8 @@ under `ℐ` generate the Schwartz topology.
 * `TauCeti.Fock.schwartzToFiniteMoments`: `ℐ` as a continuous linear map into the subspace of
   vectors with finite moments.
 * `TauCeti.Fock.schwartzToFiniteMomentsEquiv`: the linear equivalence given by `ℐ`.
+  Its linear map is `TauCeti.Fock.toLinearMap_schwartzToFiniteMomentsEquiv`, and
+  `TauCeti.Fock.schwartzToFockSpace_schwartzToFiniteMomentsEquiv_symm` characterizes its inverse.
 
 ## Main results
 
@@ -210,7 +212,7 @@ theorem hasFiniteMoments_iff_exists_schwartzToFockSpace_eq {v : FockSpace ε} :
 vectors with finite moments. -/
 def schwartzToFiniteMomentsEquiv : 𝓢(EuclideanSpace ℝ ι, ℂ) ≃ₗ[ℂ] finiteMomentsSubmodule ε :=
   LinearEquiv.ofBijective (schwartzToFiniteMoments ε).toLinearMap
-    ⟨fun φ ψ h ↦ injective_schwartzToFockSpace ε (by
+    ⟨fun φ ψ h ↦ schwartzToFockSpace_injective ε (by
       simpa only [ContinuousLinearMap.coe_coe, coe_schwartzToFiniteMoments] using
         congrArg Subtype.val h),
     fun v ↦ by
@@ -225,6 +227,18 @@ def schwartzToFiniteMomentsEquiv : 𝓢(EuclideanSpace ℝ ι, ℂ) ≃ₗ[ℂ] 
     schwartzToFiniteMomentsEquiv ε φ = schwartzToFiniteMoments ε φ := by
   exact LinearEquiv.ofBijective_apply _ _
 
+/-- The equivalence induces the original vacuum coefficient linear map into finite moments. -/
+@[simp] theorem toLinearMap_schwartzToFiniteMomentsEquiv :
+    (schwartzToFiniteMomentsEquiv ε).toLinearMap = (schwartzToFiniteMoments ε).toLinearMap :=
+  LinearMap.ext (schwartzToFiniteMomentsEquiv_apply ε)
+
+/-- The vacuum coefficient of the inverse image of a finite-moment vector is the given vector. -/
+@[simp] theorem schwartzToFockSpace_schwartzToFiniteMomentsEquiv_symm
+    (v : finiteMomentsSubmodule ε) :
+    schwartzToFockSpace ε ((schwartzToFiniteMomentsEquiv ε).symm v) = (v : FockSpace ε) := by
+  rw [← coe_schwartzToFiniteMoments, ← schwartzToFiniteMomentsEquiv_apply,
+    LinearEquiv.apply_symm_apply]
+
 /-- The inverse vacuum coefficient map is bounded from the Fock moments to the Schwartz
 seminorms. -/
 theorem isBounded_schwartzToFiniteMomentsEquiv_symm :
@@ -233,11 +247,9 @@ theorem isBounded_schwartzToFiniteMomentsEquiv_symm :
   obtain ⟨C, hC⟩ := exists_schwartzToFockSpace_eq_and_seminorm_le ε
   refine Seminorm.IsBounded.of_real fun ⟨k, n⟩ ↦ ⟨{k + n}, C k n, fun v ↦ ?_⟩
   obtain ⟨Φ, hΦ, hbound⟩ := hC ((mem_finiteMomentsSubmodule ε).mp v.property)
-  have hΦ' : schwartzToFiniteMomentsEquiv ε Φ = v := by
-    simpa only [schwartzToFiniteMomentsEquiv_apply, Subtype.ext_iff, coe_schwartzToFiniteMoments]
-      using hΦ
-  have hsymm : (schwartzToFiniteMomentsEquiv ε).symm v = Φ := by
-    rw [← hΦ', LinearEquiv.symm_apply_apply]
+  have hsymm : (schwartzToFiniteMomentsEquiv ε).symm v = Φ :=
+    schwartzToFockSpace_injective ε
+      ((schwartzToFockSpace_schwartzToFiniteMomentsEquiv_symm ε v).trans hΦ.symm)
   simp only [LinearEquiv.coe_toLinearMap, hsymm, Finset.sup_singleton, momentSeminorm_apply,
     schwartzSeminormFamily_apply]
   exact hbound k n
@@ -247,15 +259,12 @@ space topology. -/
 theorem withSeminorms_momentSeminorm_comp_schwartzToFiniteMoments :
     WithSeminorms (SeminormFamily.comp (momentSeminorm ε)
       (schwartzToFiniteMoments ε).toLinearMap) := by
-  have he : (schwartzToFiniteMomentsEquiv ε).toLinearMap =
-      (schwartzToFiniteMoments ε).toLinearMap :=
-    LinearMap.ext (schwartzToFiniteMomentsEquiv_apply ε)
   have hforward : Seminorm.IsBounded (schwartzSeminormFamily ℂ (EuclideanSpace ℝ ι) ℂ)
       (momentSeminorm ε) (schwartzToFiniteMomentsEquiv ε).toLinearMap := by
-    rw [he]
-    exact isBounded_schwartzToFiniteMoments ε
-  rw [← he]
-  exact (schwartz_withSeminorms ℂ (EuclideanSpace ℝ ι) ℂ).comp_linearEquiv _ hforward
-    (isBounded_schwartzToFiniteMomentsEquiv_symm ε)
+    simpa only [toLinearMap_schwartzToFiniteMomentsEquiv] using
+      isBounded_schwartzToFiniteMoments ε
+  simpa only [toLinearMap_schwartzToFiniteMomentsEquiv] using
+    (schwartz_withSeminorms ℂ (EuclideanSpace ℝ ι) ℂ).comp_linearEquiv
+      (schwartzToFiniteMomentsEquiv ε) hforward (isBounded_schwartzToFiniteMomentsEquiv_symm ε)
 
 end TauCeti.Fock
