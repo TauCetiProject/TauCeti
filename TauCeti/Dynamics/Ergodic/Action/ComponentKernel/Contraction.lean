@@ -9,7 +9,7 @@ public import TauCeti.Dynamics.Ergodic.Action.ComponentKernel.Equivariance
 public import TauCeti.Geometry.Lie.Subgroup.LinearTangent.Basic
 public import TauCeti.MeasureTheory.Group.TranslationStabilizer
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.ContractingSubgroup
-import Mathlib.Dynamics.Ergodic.Conservative
+import TauCeti.Dynamics.Ergodic.Conservative
 import TauCeti.Dynamics.Ergodic.Action.Map
 import TauCeti.MeasureTheory.MeasurableSpace.Projection
 import TauCeti.Probability.Kernel.Stabilizer
@@ -19,10 +19,13 @@ import TauCeti.Topology.MetricSpace.Polish.OpenEmbedding
 # Contracting symmetries of component measures
 
 Let a subgroup `P` and an element `s` of its normalizer preserve a finite measure `μ`.
-Use a closed linear embedding of the acting group. Suppose that almost every
-`P`-component stabilizer has tangent space contained in that of the stabilizer of `μ`.
-Then almost every component has the following property. Each symmetry of the component
-that conjugation by `s` contracts to the identity also preserves `μ`.
+For an action of a Polish group, consider the stabilizer of each `P`-component measure.
+For almost every component, if its stabilizer lies in that of `μ` near the identity,
+then each symmetry of the component that conjugation by `s` contracts to the identity
+preserves `μ`.
+
+For a closed linear embedding of the acting group, inclusion of the tangent spaces
+of the two stabilizers implies the required local inclusion.
 
 For the inverse of a split element, this controls the expanding part of the
 component stabilizer in the proof of measure classification.
@@ -44,28 +47,79 @@ variable {G X : Type*} [Group G] [TopologicalSpace G]
   [TopologicalSpace X] [PolishSpace X] [MeasurableSpace X] [BorelSpace X]
   [MulAction G X] [ContinuousSMul G X]
 
-private theorem nullMeasurableSet_componentStabilizer_test [PolishSpace G]
-    (P : Subgroup G) (μ : Measure X) [IsFiniteMeasure μ] {U : Set G} (hu : IsOpen U) :
-    NullMeasurableSet {x | ∀ g ∈ U, g ∈ (actionComponentKernel P μ x).smulStabilizer G →
-      g ∈ μ.smulStabilizer G} μ := by
+private theorem nullMeasurableSet_inter_componentStabilizer_sdiff_nonempty [PolishSpace G]
+    (P : Subgroup G) (μ : Measure X) [IsFiniteMeasure μ] (U : Set G) (hu : IsOpen U) :
+    NullMeasurableSet {x | (U ∩ (((actionComponentKernel P μ x).smulStabilizer G : Set G) \
+      (μ.smulStabilizer G : Set G))).Nonempty} μ := by
   borelize G
   have ho : IsOpen (U \ (μ.smulStabilizer G : Set G)) :=
     hu.sdiff (μ.isClosed_smulStabilizer G)
   let K :=
     (actionComponentKernel P μ).comap (_root_.id : X → X) (measurable_id'' aeSMulInvariants_le)
   have hgraph :
-      MeasurableSet {p : G × X | p.1 ∈ (actionComponentKernel P μ p.2).smulStabilizer G} :=
-    K.measurableSet_mem_smulStabilizer
+      MeasurableSet {p : G × X | p.1 ∈ (actionComponentKernel P μ p.2).smulStabilizer G} := by
+    simpa only [K, ProbabilityTheory.Kernel.comap_apply, id_eq] using
+      K.measurableSet_mem_smulStabilizer (G := G)
   have hh := ((ho.measurableSet.preimage measurable_fst).inter hgraph).nullMeasurableSet_image_snd
     (μ := μ)
-  convert hh.compl using 1
+  convert hh using 1
   ext x
-  simp
+  simp [Set.Nonempty]
   grind
 
-variable [IsTopologicalGroup G]
-  {E : Type*} [NormedRing E] [NormedAlgebra ℝ E] [FiniteDimensional ℝ E]
-  {ρ : G →* Eˣ} {s : G} {P : Subgroup G} {μ : Measure X} [IsFiniteMeasure μ]
+variable [IsTopologicalGroup G] {s : G} {P : Subgroup G}
+
+/-- Suppose `P` and a normalizing element `s` preserve `μ`. For almost every `x`, if every
+symmetry of the `P`-component at `x` sufficiently near the identity preserves `μ`, then every
+symmetry of this component that conjugation by `s` contracts to the identity preserves `μ`. -/
+theorem MeasureTheory.Measure.ae_smulStabilizer_inf_contractingSubgroup_le_of_eventually
+    [PolishSpace G] (μ : Measure X) [IsFiniteMeasure μ] [SMulInvariantMeasure P X μ]
+    (hn : s ∈ Subgroup.normalizer (P : Set G)) (hs : s ∈ μ.smulStabilizer G) :
+    ∀ᵐ x ∂μ, (∀ᶠ g in 𝓝 (1 : G), g ∈ (actionComponentKernel P μ x).smulStabilizer G →
+        g ∈ μ.smulStabilizer G) →
+      (actionComponentKernel P μ x).smulStabilizer G ⊓ contractingSubgroup (conj s) ≤
+        μ.smulStabilizer G := by
+  let D (x : X) := ((actionComponentKernel P μ x).smulStabilizer G : Set G) \
+    (μ.smulStabilizer G : Set G)
+  have ht : MeasurePreserving (s • ·) μ μ := Measure.mem_smulStabilizer.mp hs
+  have hr := ht.conservative.ae_innerLimit_subset_closure (D := D)
+    (nullMeasurableSet_inter_componentStabilizer_sdiff_nonempty P μ)
+  simp only [smul_iterate] at hr
+  -- Counting measure on the cyclic subgroup gives equivariance for every return time.
+  let Z := Subgroup.zpowers s
+  let _ := borel Z
+  have : BorelSpace Z := ⟨rfl⟩
+  have : SecondCountableTopology P := Topology.IsEmbedding.subtypeVal.secondCountableTopology
+  have hZ : NormalizesAction P Z X := .of_le_normalizer (Subgroup.zpowers_le.mpr hn)
+  obtain ⟨Q, hQ, h⟩ :=
+    hZ.exists_conull_forall_map_actionComponentKernel_eq μ (Measure.count : Measure Z)
+  have hq : ∀ᵐ x ∂μ, ∀ n : ℕ, s ^ n • x ∈ Q := by
+    refine ae_all_iff.mpr fun n ↦ ?_
+    have hp : MeasurePreserving ((s ^ n) • ·) μ μ :=
+      Measure.mem_smulStabilizer.mp (pow_mem hs n)
+    exact hp.quasiMeasurePreserving.ae hQ
+  filter_upwards [hr, hQ, hq] with x hrx hx hqx hloc g hg
+  by_contra hnot
+  have hd (n : ℕ) : s ^ n * g * (s ^ n)⁻¹ ∈ D (s ^ n • x) := by
+    refine ⟨?_, fun hg' ↦ hnot ((Subgroup.mem_normalizer_iff.mp
+      (Subgroup.le_normalizer (pow_mem hs n)) g).mpr hg')⟩
+    have he := h x hx (⟨s ^ n, Subgroup.npow_mem_zpowers s n⟩ : Z)
+    simp only [Subgroup.smul_def] at he
+    have hmap := Measure.le_smulStabilizer_iff.mpr (Subgroup.smulInvariantMeasure_map_conj
+      (H := (actionComponentKernel P μ x).smulStabilizer G)
+      (μ := actionComponentKernel P μ x) (s ^ n))
+    rw [he (hqx n)] at hmap
+    simpa only [SetLike.mem_coe, MulEquiv.coe_toMonoidHom, MulAut.conj_apply] using
+      hmap (Subgroup.mem_map_of_mem _ hg.1)
+  have htend := mem_contractingSubgroup.mp hg.2
+  simp only [TauCeti.ContinuousAut.iterate_conj] at htend
+  have hcl := hrx (TauCeti.mem_innerLimit_of_tendsto (Eventually.of_forall hd) htend)
+  obtain ⟨g', ⟨hmem, hfail⟩, hle⟩ :=
+    ((mem_closure_iff_frequently.mp hcl).and_eventually hloc).exists
+  exact hfail (hle hmem)
+
+variable {E : Type*} [NormedRing E] [NormedAlgebra ℝ E] [FiniteDimensional ℝ E]
+  {ρ : G →* Eˣ} {μ : Measure X} [IsFiniteMeasure μ]
 
 /-- Suppose `P` and a normalizing element `s` preserve `μ`. If almost every component
 stabilizer has tangent space contained in that of the stabilizer of `μ`, then almost
@@ -81,41 +135,6 @@ theorem Topology.IsClosedEmbedding.ae_smulStabilizer_inf_contractingSubgroup_le
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   have : PolishSpace Eˣ := Units.isOpenEmbedding_val.polishSpace
   have : PolishSpace G := hρ.polishSpace
-  let A (x : X) := (actionComponentKernel P μ x).smulStabilizer G
-  let S (U : Set G) := {x | ∀ g ∈ U, g ∈ A x → g ∈ μ.smulStabilizer G}
-  have ht : MeasurePreserving (s • ·) μ μ := Measure.mem_smulStabilizer.mp hs
-  obtain ⟨B, hb, _, hB⟩ := TopologicalSpace.exists_countable_basis G
-  have hr : ∀ᵐ x ∂μ, ∀ U ∈ B, x ∈ S U → ∃ᶠ n : ℕ in atTop, s ^ n • x ∈ S U := by
-    refine (ae_ball_iff hb).mpr fun U hu ↦ ?_
-    simpa only [smul_iterate] using ht.conservative.ae_mem_imp_frequently_image_mem
-      (nullMeasurableSet_componentStabilizer_test P μ (hB.isOpen hu))
-  -- Only the powers of `s` act on the returns. Counting measure suffices for equivariance.
-  let D := Subgroup.zpowers s
-  let _ := borel D
-  have : BorelSpace D := ⟨rfl⟩
-  have : SecondCountableTopology P := Topology.IsEmbedding.subtypeVal.secondCountableTopology
-  have hD : NormalizesAction P D X := .of_le_normalizer (Subgroup.zpowers_le.mpr hn)
-  obtain ⟨Q, hQ, h⟩ :=
-    hD.exists_conull_forall_map_actionComponentKernel_eq μ (Measure.count : Measure D)
-  have hq : ∀ᵐ x ∂μ, ∀ n : ℕ, s ^ n • x ∈ Q := by
-    refine ae_all_iff.mpr fun n ↦ ?_
-    have hp : MeasurePreserving ((s ^ n) • ·) μ μ :=
-      Measure.mem_smulStabilizer.mp (pow_mem hs n)
-    exact hp.quasiMeasurePreserving.ae hQ
-  filter_upwards [hr, hl, hQ, hq] with x hrx hlx hx hqx g hg
-  have hloc := hρ.eventually_mem_of_linearTangent_le (Measure.isClosed_smulStabilizer G _) hlx
-  obtain ⟨U, hu, h1, hU⟩ := hB.mem_nhds_iff.mp hloc
-  have hm : x ∈ S U := fun _ hg ↦ hU hg
-  have htend := mem_contractingSubgroup.mp hg.2
-  simp only [TauCeti.ContinuousAut.iterate_conj] at htend
-  obtain ⟨n, hrn, hgn⟩ := ((hrx U hu hm).and_eventually
-    (htend.eventually (eventually_mem_set.mpr ((hB.isOpen hu).mem_nhds h1)))).exists
-  have he : (actionComponentKernel P μ x).map (s ^ n • ·) =
-      actionComponentKernel P μ (s ^ n • x) :=
-    h x hx ⟨s ^ n, Subgroup.npow_mem_zpowers s n⟩ (hqx n)
-  have hmap := Measure.le_smulStabilizer_iff.mpr (Subgroup.smulInvariantMeasure_map_conj
-    (H := (actionComponentKernel P μ x).smulStabilizer G)
-    (μ := actionComponentKernel P μ x) (s ^ n))
-  rw [he] at hmap
-  exact (Subgroup.mem_normalizer_iff.mp (Subgroup.le_normalizer (pow_mem hs n)) g).mpr
-    (hrn _ hgn (hmap (Subgroup.mem_map_of_mem _ hg.1)))
+  filter_upwards [μ.ae_smulStabilizer_inf_contractingSubgroup_le_of_eventually hn hs, hl]
+    with x hx hle
+  exact hx (hρ.eventually_mem_of_linearTangent_le (Measure.isClosed_smulStabilizer G _) hle)
