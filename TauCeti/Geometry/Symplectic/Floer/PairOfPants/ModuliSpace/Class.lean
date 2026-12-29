@@ -224,6 +224,7 @@ theorem IsFloerPairOfPants.productClass_update_inf
 
 /-- **The recapping law.** Recapping the orbits by classes `B_q` of the period group changes the
 class of a Floer pair of pants by `B_∞ - B_0 - B_1`. -/
+@[simp]
 theorem IsFloerPairOfPants.productClass_vadd
     (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u)
     (κ : ∀ q, OrbitCapClass a c (x q)) (B : Puncture → SphericalPeriodGroup a c) :

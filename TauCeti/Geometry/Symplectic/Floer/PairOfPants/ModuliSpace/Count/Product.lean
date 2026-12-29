@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.NovikovModule.Bilinear
 public import TauCeti.RingTheory.NovikovModule.Grading
 public import TauCeti.RingTheory.NovikovModule.Topology
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Support
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Energy
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 
 /-!
@@ -66,6 +66,7 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `pairOfPantsKernel_mem_novikovModule`: the product of two capped orbits is a completed
   combination.
 * `pairOfPantsProduct_apply_val`: the coefficients of a product.
+* `pairOfPantsProduct_ofFinsupp_single_val`: the product of two capped orbits.
 * `coeff_coordinates_pairOfPantsProduct_basis`: the matrix of the product.
 * `pairOfPantsProduct_mem_potentialFiltration`: the shift of the action filtration.
 * `pairOfPantsProduct_mem_gradeBy`: the product adds cochain degrees.
@@ -113,7 +114,9 @@ variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 /-- **The coefficients of the pair-of-pants product.** The coefficient of the capped orbit `p_∞` of
 `H_∞` in the product of the capped orbits `p_0` of `H_0` and `p_1` of `H_1` is the number modulo two
 of the rigid Floer pairs of pants `u` with these orbits whose class relative to the three caps is
-zero, that is, for which the cap of `p_∞` is glued from those of `p_0` and `p_1` along `u`. -/
+zero, that is, for which the cap of `p_∞` is glued from those of `p_0` and `p_1` along `u`. The
+number is read as `0` if there are infinitely many such solutions, as in
+`TauCeti.SmoothTwoForm.pairOfPantsCount`. -/
 def pairOfPantsKernel (p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .zero t))
     (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t))
     (p₂ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .inf t)) : ZMod 2 :=
@@ -220,16 +223,6 @@ theorem pairOfPantsKernel_vadd_inf
   rw [pairOfPantsCount_vadd] at h
   simpa using h
 
-/-- The recapping law of the action, in the form in which it makes the Floer chains a module over
-the Floer Novikov ring. -/
-theorem hamiltonianAction_vadd_eq_sub
-    (ha : ∀ y b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ₁ hdσ b) (q : Puncture)
-    (x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1)
-    (B : SphericalPeriodGroup a c) (κ : OrbitCapClass a c x) :
-    CappedOrbit.hamiltonianAction hσ ha (hHs q) ⟨x, B +ᵥ κ⟩ =
-      CappedOrbit.hamiltonianAction hσ ha (hHs q) ⟨x, κ⟩ - (-PeriodGroup.area _ _) B := by
-  simp [CappedOrbit.hamiltonianAction]
-
 end Recapping
 
 end Kernel
@@ -326,28 +319,22 @@ theorem pairOfPantsKernel_mem_novikovModule
       NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .inf)) := by
   have : Finite (contractiblePeriodicSolutions
       (fun t ↦ σ.hamiltonianVectorField (H .inf t)) 1) :=
-    ((hσ.isNondegenerate.finite_periodicSolutions_hamiltonianVectorField
-      ((hHs .inf).of_le (by simp)) (hnd .inf)).subset
-        contractiblePeriodicSolutions_subset).to_subtype
-  refine mem_iff.2 fun T ↦ ?_
-  -- Fix the output orbit `y` and a reference cap `k y` of it.
+    (hσ.isNondegenerate.finite_contractiblePeriodicSolutions_hamiltonianVectorField
+      ((hHs .inf).of_le (by simp)) fun γ hγ ↦
+        hnd .inf γ (contractiblePeriodicSolutions_subset hγ)).to_subtype
+  -- Fix a reference cap `k y` of every output orbit `y`.
   let k (y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H .inf t)) 1) :
     OrbitCapClass a c y := Classical.arbitrary _
-  let p (y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H .inf t)) 1) :
-    ∀ q, CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t) := Puncture.rec p₀ p₁ ⟨y, k y⟩
+  refine (mem_iff_forall_finite_vadd_lt
+    (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha (hHs .inf)) k _).2 fun y C ↦ ?_
   -- The recapping `B` of the output has the count in the class `-B` as its coefficient.
-  have hfin y := finite_setOf_pairOfPantsCount_ne_zero_and_area_lt hσ ha hc hK hKH hH hHs hJ hJt hJe
-    hnd (fun q ↦ (p y q).2) (CappedOrbit.hamiltonianAction hσ ha (hHs .inf) ⟨y, k y⟩ - T + 1)
-  refine (finite_iUnion fun y ↦ (hfin y).image fun A : SphericalPeriodGroup a c ↦
-    (⟨y, -A +ᵥ k y⟩ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .inf t))).subset ?_
-  rintro ⟨y, κ⟩ ⟨hne, hT⟩
-  obtain ⟨B, rfl⟩ : ∃ B : SphericalPeriodGroup a c, B +ᵥ k y = κ := ⟨κ -ᵥ k y, vsub_vadd _ _⟩
-  have hB := pairOfPantsKernel_vadd_inf hσ hc hHs K J (fun q ↦ (p y q).2) B
-  refine mem_iUnion.2 ⟨y, -B, ⟨fun h₀ ↦ hne (hB.trans (by simp [h₀])), ?_⟩, by simp⟩
-  rw [hamiltonianAction_vadd_eq_sub hσ hHs ha] at hT
-  simp only [neg_apply, sub_neg_eq_add] at hT
-  rw [map_neg]
-  linarith
+  let p : ∀ q, CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t) :=
+    Puncture.rec p₀ p₁ ⟨y, k y⟩
+  refine ((finite_setOf_pairOfPantsCount_ne_zero_and_area_lt hσ ha hc hK hKH hH hHs hJ hJt hJe hnd
+    (fun q ↦ (p q).2) C).image Neg.neg).subset fun B ⟨hne, hC⟩ ↦ ⟨-B, ⟨?_, ?_⟩, neg_neg B⟩
+  · exact fun h₀ ↦ hne ((pairOfPantsKernel_vadd_inf hσ hc hHs K J (fun q ↦ (p q).2) B).trans
+      (by simp [h₀]))
+  · simpa using hC
 
 variable [∀ q, Finite (contractiblePeriodicSolutions
   (fun t ↦ σ.hamiltonianVectorField (H q t)) 1)]
@@ -356,13 +343,17 @@ variable [∀ q, Finite (contractiblePeriodicSolutions
 manifold, as a bilinear map over the Floer Novikov ring. The coefficient of the capped orbit `p_∞`
 in `a ⋆ b` is the finite sum of `a(p_0) b(p_1)` times the number of rigid Floer pairs of pants along
 which the cap of `p_∞` is glued from those of `p_0` and `p_1`
-(`TauCeti.SmoothTwoForm.pairOfPantsProduct_apply_val`). There are finitely many contractible orbits
+(`TauCeti.SmoothTwoForm.pairOfPantsProduct_apply_val`), read as `0` if there are infinitely many
+(`TauCeti.SmoothTwoForm.pairOfPantsKernel`). There are finitely many contractible orbits
 since they are nondegenerate; this is an instance argument, since the module structures over the
 Novikov ring depend on it. -/
 def pairOfPantsProduct :
-    letI := module (R := ZMod 2) (hamiltonianAction_vadd_eq_sub (c := c) hσ hHs ha .zero)
-    letI := module (R := ZMod 2) (hamiltonianAction_vadd_eq_sub (c := c) hσ hHs ha .one)
-    letI := module (R := ZMod 2) (hamiltonianAction_vadd_eq_sub (c := c) hσ hHs ha .inf)
+    letI := module (R := ZMod 2)
+      (CappedOrbit.hamiltonianAction_vadd_eq_sub (c := c) hσ ha (hHs .zero))
+    letI := module (R := ZMod 2)
+      (CappedOrbit.hamiltonianAction_vadd_eq_sub (c := c) hσ ha (hHs .one))
+    letI := module (R := ZMod 2)
+      (CappedOrbit.hamiltonianAction_vadd_eq_sub (c := c) hσ ha (hHs .inf))
     haveI : SMulCommClass
         (NovikovRing (ZMod 2) (a.comp (sphericalClasses M 1).subtype)
           (c.comp (sphericalClasses M 1).subtype))
@@ -381,8 +372,9 @@ def pairOfPantsProduct :
         NovikovRing (ZMod 2) (a.comp (sphericalClasses M 1).subtype)
           (c.comp (sphericalClasses M 1).subtype)]
       NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .inf)) :=
-  novikovKernelProduct (hamiltonianAction_vadd_eq_sub hσ hHs ha .zero)
-    (hamiltonianAction_vadd_eq_sub hσ hHs ha .one) (hamiltonianAction_vadd_eq_sub hσ hHs ha .inf)
+  novikovKernelProduct (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha (hHs .zero))
+    (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha (hHs .one))
+    (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha (hHs .inf))
     (exists_hamiltonianAction_le_of_pairOfPantsKernel_ne_zero hσ ha hc hK hKH hH hHs hJ hJt
       hJe).choose_spec
     (pairOfPantsKernel_mem_novikovModule hσ ha hc hK hKH hH hHs hJ hJt hJe hnd)
@@ -417,22 +409,39 @@ theorem pairOfPantsProduct_apply_val
         f.val p.1 * g.val p.2 * pairOfPantsKernel hσ hc hHs K J p.1 p.2 p₂ := by
   rw [pairOfPantsProduct, novikovKernelProduct_apply, kernelProduct_apply_val]
 
+/-- **The product of two capped orbits.** The product of the capped orbits `p_0` and `p_1`, as
+chains, has the coefficients `TauCeti.SmoothTwoForm.pairOfPantsKernel` of `p_0` and `p_1`. -/
+@[simp]
+theorem pairOfPantsProduct_ofFinsupp_single_val
+    (p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .zero t))
+    (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t)) :
+    (pairOfPantsProduct hσ ha hc hK hKH hH hHs hJ hJt hJe hnd
+      (ofFinsupp (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .zero)) (Finsupp.single p₀ 1))
+      (ofFinsupp (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .one))
+        (Finsupp.single p₁ 1))).val =
+      pairOfPantsKernel hσ hc hHs K J p₀ p₁ := by
+  rw [pairOfPantsProduct, novikovKernelProduct_apply, kernelProduct_ofFinsupp_single_val]
+
 /-- **The matrix of the pair-of-pants product.** Let `κ q y` be reference caps of the orbits `y` of
 the `H_q`. In the product of the reference capped orbits `(y_0, κ_0)` and `(y_1, κ_1)`, the
-coordinate at the output orbit `y_∞` is a Novikov series whose coefficient at `B` is the number
-modulo two of the rigid Floer pairs of pants of class `-B` relative to the reference caps. -/
+coordinate at the output orbit `y_∞` is a Novikov series whose coefficient at `B` is the count
+`TauCeti.SmoothTwoForm.pairOfPantsCount` in the class `-B` relative to the reference caps, modulo
+two: the number of rigid Floer pairs of pants of this class, or `0` if there are infinitely many. -/
 theorem coeff_coordinates_pairOfPantsProduct_basis
     (κ : ∀ q, ∀ y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
       OrbitCapClass a c y)
     (y : ∀ q, contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1)
     (B : SphericalPeriodGroup a c) :
-    letI := module (R := ZMod 2) (hamiltonianAction_vadd_eq_sub (c := c) hσ hHs ha .zero)
-    letI := module (R := ZMod 2) (hamiltonianAction_vadd_eq_sub (c := c) hσ hHs ha .one)
-    letI := module (R := ZMod 2) (hamiltonianAction_vadd_eq_sub (c := c) hσ hHs ha .inf)
-    (coordinates (hamiltonianAction_vadd_eq_sub hσ hHs ha .inf) (κ .inf)
+    letI := module (R := ZMod 2)
+      (CappedOrbit.hamiltonianAction_vadd_eq_sub (c := c) hσ ha (hHs .zero))
+    letI := module (R := ZMod 2)
+      (CappedOrbit.hamiltonianAction_vadd_eq_sub (c := c) hσ ha (hHs .one))
+    letI := module (R := ZMod 2)
+      (CappedOrbit.hamiltonianAction_vadd_eq_sub (c := c) hσ ha (hHs .inf))
+    (coordinates (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha (hHs .inf)) (κ .inf)
       (pairOfPantsProduct hσ ha hc hK hKH hH hHs hJ hJt hJe hnd
-        (basis (hamiltonianAction_vadd_eq_sub hσ hHs ha .zero) (κ .zero) (y .zero))
-        (basis (hamiltonianAction_vadd_eq_sub hσ hHs ha .one) (κ .one) (y .one)))
+        (basis (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha (hHs .zero)) (κ .zero) (y .zero))
+        (basis (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha (hHs .one)) (κ .one) (y .one)))
       (y .inf)).coeff B =
       pairOfPantsCount hσ hc hHs K J (fun q ↦ κ q (y q)) (-B) := by
   classical
@@ -441,8 +450,9 @@ theorem coeff_coordinates_pairOfPantsProduct_basis
   obtain ⟨C, hn⟩ :=
     exists_hamiltonianAction_le_of_pairOfPantsKernel_ne_zero hσ ha hc hK hKH hH hHs hJ hJt hJe
   rw [pairOfPantsProduct_eq_kernelProduct hσ ha hc hK hKH hH hHs hJ hJt hJe hnd hn,
-    coordinates_kernelProduct (hamiltonianAction_vadd_eq_sub hσ hHs ha .zero)
-      (hamiltonianAction_vadd_eq_sub hσ hHs ha .one) (hamiltonianAction_vadd_eq_sub hσ hHs ha .inf)
+    coordinates_kernelProduct (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha (hHs .zero))
+      (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha (hHs .one))
+      (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha (hHs .inf))
       hn _ (pairOfPantsKernel_vadd_left hσ hc hHs K J) (pairOfPantsKernel_vadd_right hσ hc hHs K J)
       (κ .zero) (κ .one) (κ .inf), coordinates_basis, coordinates_basis]
   simp only [Pi.single_apply, ite_mul, one_mul, zero_mul, mul_ite, mul_zero, Finset.sum_ite_eq',

@@ -176,9 +176,9 @@ theorem nonempty_rigidFloerPairOfPantsSpace_of_pairOfPantsCount_ne_zero
     (rigidFloerPairOfPantsSpace hσ hc hHs K J κ A).Nonempty :=
   nonempty_of_ncard_ne_zero h
 
-/-- Two classes which both contain a rigid Floer pair of pants with the orbits `x_q` have the same
-first Chern number. If the first Chern number determines a class of the period group, for instance
-in a monotone manifold, they are equal. -/
+/-- If the first Chern number determines a class of the period group, for instance in a monotone
+manifold, then two classes which both contain a rigid Floer pair of pants with the orbits `x_q` are
+equal. -/
 theorem eq_of_nonempty_rigidFloerPairOfPantsSpace {A' : SphericalPeriodGroup a c}
     (hinj : Injective (PeriodGroup.chern _ _ : SphericalPeriodGroup a c → ℤ))
     (h : (rigidFloerPairOfPantsSpace hσ hc hHs K J κ A).Nonempty)
@@ -211,6 +211,7 @@ variable (hσ hc hHs K J κ A)
 
 /-- **The recapping law of the rigid spaces.** The rigid Floer pairs of pants of class `A` relative
 to the cap classes `B_q + κ_q` are those of class `A + B_0 + B_1 - B_∞` relative to the `κ_q`. -/
+@[simp]
 theorem rigidFloerPairOfPantsSpace_vadd (B : Puncture → SphericalPeriodGroup a c) :
     rigidFloerPairOfPantsSpace hσ hc hHs K J (fun q ↦ B q +ᵥ κ q) A =
       rigidFloerPairOfPantsSpace hσ hc hHs K J κ (A + B .zero + B .one - B .inf) := by
@@ -222,6 +223,7 @@ theorem rigidFloerPairOfPantsSpace_vadd (B : Puncture → SphericalPeriodGroup a
 
 /-- **The recapping law of the counts.** The count in the class `A` relative to the cap classes
 `B_q + κ_q` is the count in the class `A + B_0 + B_1 - B_∞` relative to the `κ_q`. -/
+@[simp]
 theorem pairOfPantsCount_vadd (B : Puncture → SphericalPeriodGroup a c) :
     pairOfPantsCount hσ hc hHs K J (fun q ↦ B q +ᵥ κ q) A =
       pairOfPantsCount hσ hc hHs K J κ (A + B .zero + B .one - B .inf) := by
@@ -253,8 +255,9 @@ form on a closed manifold `M`, and `a` its integral on spherical classes. Let `K
 Floer data on the pair of pants, equal beyond the height `T₀` on every end `q` to `H_q(t) dt` and
 `J_q(t)`, with `J` tamed by `σ` and nondegenerate one-periodic orbits of the `H_q`. Then for all
 contractible orbits `x_q` with cap classes `κ_q` and every `L` only finitely many classes `A` of
-area less than `L` contain a rigid Floer pair of pants. The areas of the spherical classes may be
-dense in `ℝ`. -/
+area less than `L` have a nonzero count. The areas of the spherical classes may be dense in `ℝ`.
+Only finitely many of these classes contain a Floer pair of pants at all, by
+`TauCeti.SmoothTwoForm.finite_setOf_productClass_eq_and_area_lt`. -/
 theorem finite_setOf_pairOfPantsCount_ne_zero_and_area_lt (hσ : σ.IsSymplectic)
     (ha : ∀ y b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ₁ hdσ b)
     (hc : ∀ y b, c (hurewiczIntHom M y 1 b) = hσ.isNondegenerate.firstChernHom y b)
@@ -275,7 +278,7 @@ theorem finite_setOf_pairOfPantsCount_ne_zero_and_area_lt (hσ : σ.IsSymplectic
         (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H q t)) 0 1) (y 0))
     (κ : ∀ q, OrbitCapClass a c (x q)) (L : ℝ) :
     {A | pairOfPantsCount hσ hc hHs K J κ A ≠ 0 ∧ PeriodGroup.area _ _ A < L}.Finite := by
-  refine (finite_setOf_productClass_eq_and_area_lt hσ hK hKH hH hHs hJ hJt hJe hnd ha κ L).subset
+  refine (finite_setOf_productClass_eq_and_area_lt hK hKH hH hHs hJ hJe hnd hσ hJt ha κ L).subset
     fun A ⟨hA, hL⟩ ↦ ⟨?_, hL⟩
   obtain ⟨_, u, hu, -, huA, -⟩ :=
     nonempty_rigidFloerPairOfPantsSpace_of_pairOfPantsCount_ne_zero hA
