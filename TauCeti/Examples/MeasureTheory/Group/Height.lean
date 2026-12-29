@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import TauCeti.MeasureTheory.Group.Height
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
 # Checks for heights with an integrable negative power
@@ -35,8 +36,7 @@ noncomputable def oneAddNorm : GroupHeight (Multiplicative E) where
   continuous' := by fun_prop
   one_le' x := le_add_of_nonneg_right (norm_nonneg _)
   exists_mul_le' := ⟨1, fun x y ↦ by
-    rw [toAdd_mul]
-    nlinarith [norm_add_le x.toAdd y.toAdd, norm_nonneg x.toAdd, norm_nonneg y.toAdd]⟩
+    simpa only [toAdd_mul, one_mul] using TauCeti.one_add_norm_add_le x.toAdd y.toAdd⟩
   exists_inv_le' := ⟨1, 1, fun x ↦ by simp⟩
 
 theorem oneAddNorm_ofAdd (x : E) : oneAddNorm E (.ofAdd x) = 1 + ‖x‖ :=
@@ -53,23 +53,14 @@ theorem hasIntegrablePower_oneAddNorm (μ : Measure E) [μ.IsAddHaarMeasure] :
   exact (integrable_one_add_norm (μ := μ) (lt_add_one (finrank ℝ E : ℝ))).congr
     (.of_forall fun x ↦ by simp only [Function.comp_apply, oneAddNorm_ofAdd])
 
-/-- The constant height `1`. -/
-def one (G : Type*) [TopologicalSpace G] [Group G] : GroupHeight G where
-  toFun _ := 1
-  continuous' := continuous_const
-  one_le' _ := le_rfl
-  exists_mul_le' := ⟨1, by simp⟩
-  exists_inv_le' := ⟨1, 1, by simp⟩
-
 /-- The constant height has an integrable negative power only for finite measures. -/
 theorem hasIntegrablePower_one_iff {G : Type*} [TopologicalSpace G] [Group G] [MeasurableSpace G]
-    {μ : Measure G} : (one G).HasIntegrablePower μ ↔ IsFiniteMeasure μ := by
+    {μ : Measure G} : (1 : GroupHeight G).HasIntegrablePower μ ↔ IsFiniteMeasure μ := by
   refine ⟨fun h ↦ ?_, fun _ ↦ .of_isFiniteMeasure⟩
   obtain ⟨N, hN⟩ := GroupHeight.hasIntegrablePower_def.1 h
   have hN' : Integrable (fun _ : G ↦ (1 : ℝ)) μ :=
     hN.congr (.of_forall fun x ↦ by
-      have hx : one G x = 1 := rfl
-      simp only [hx, one_pow, inv_one])
+      simp only [GroupHeight.one_apply, one_pow, inv_one])
   exact (integrable_const_iff_isFiniteMeasure one_ne_zero).1 hN'
 
 end TauCeti.Examples.GroupHeight

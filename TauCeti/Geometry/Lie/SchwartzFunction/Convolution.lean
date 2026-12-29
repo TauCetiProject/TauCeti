@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Lie.SchwartzFunction.TestFunction
 public import TauCeti.Geometry.Lie.TestFunction.Convolution.Basic
 public import TauCeti.MeasureTheory.Group.Height
-import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Analysis.LocallyConvex.WithSeminorms
 import TauCeti.Geometry.Lie.InvariantVectorField.Convolution
 import TauCeti.MeasureTheory.Group.Convolution.Basic
@@ -270,9 +269,9 @@ private def convolutionAux (hH : H.HasIntegrablePower μ) (a b : LieSchwartzFunc
       let ⟨_, _, h⟩ := exists_forall_weighted_invariantDeriv_mconvolution_le hH r
       ⟨_, h w v a b⟩
 
-private theorem convolutionAux_apply (hH : H.HasIntegrablePower μ) (a b : LieSchwartzFunction I H)
-    (g : G) : convolutionAux hH a b g = ∫ x, a x * b (x⁻¹ * g) ∂μ :=
-  (congrFun (coe_ofContMDiffMap _ _) g).trans (mconvolution_def g)
+private theorem coe_convolutionAux (hH : H.HasIntegrablePower μ) (a b : LieSchwartzFunction I H) :
+    ⇑(convolutionAux hH a b) = ⇑a ⋆ₘ[μ] ⇑b :=
+  coe_ofContMDiffMap _ _
 
 /-- The **convolution** `(a * b) g = ∫ x, a x * b (x⁻¹ * g) ∂μ` of Schwartz functions on a Lie
 group, as a `ℂ`-bilinear map. The hypothesis `hH`, that some negative power of the height is
@@ -281,28 +280,27 @@ def convolution (hH : H.HasIntegrablePower μ) :
     LieSchwartzFunction I H →ₗ[ℂ] LieSchwartzFunction I H →ₗ[ℂ] LieSchwartzFunction I H :=
   LinearMap.mk₂ ℂ (convolutionAux hH)
     (fun a₁ a₂ b ↦ ext fun g ↦ by
-      simp only [convolutionAux_apply, add_apply, add_mul]
-      exact integral_add (integrable_mul_inv_mul hH a₁ b g) (integrable_mul_inv_mul hH a₂ b g))
-    (fun c a b ↦ ext fun g ↦ by
-      simp only [convolutionAux_apply, smul_apply, smul_eq_mul, mul_assoc, integral_const_mul])
+      simpa only [coe_convolutionAux, FunLike.coe_add, Pi.add_apply] using add_mconvolution_apply
+        (integrable_mul_inv_mul hH a₁ b g) (integrable_mul_inv_mul hH a₂ b g))
+    (fun c a b ↦ DFunLike.coe_injective <| by
+      simp only [coe_convolutionAux, FunLike.coe_smul, smul_mconvolution])
     (fun a b₁ b₂ ↦ ext fun g ↦ by
-      simp only [convolutionAux_apply, add_apply, mul_add]
-      exact integral_add (integrable_mul_inv_mul hH a b₁ g) (integrable_mul_inv_mul hH a b₂ g))
-    (fun c a b ↦ ext fun g ↦ by
-      simp only [convolutionAux_apply, smul_apply, smul_eq_mul, mul_left_comm _ c,
-        integral_const_mul])
+      simpa only [coe_convolutionAux, FunLike.coe_add, Pi.add_apply] using mconvolution_add_apply
+        (integrable_mul_inv_mul hH a b₁ g) (integrable_mul_inv_mul hH a b₂ g))
+    (fun c a b ↦ DFunLike.coe_injective <| by
+      simp only [coe_convolutionAux, FunLike.coe_smul, mconvolution_smul])
 
 variable (hH : H.HasIntegrablePower μ)
-
-theorem convolution_apply (a b : LieSchwartzFunction I H) (g : G) :
-    convolution hH a b g = ∫ x, a x * b (x⁻¹ * g) ∂μ := by
-  rw [convolution, LinearMap.mk₂_apply, convolutionAux_apply]
 
 /-- The function underlying a convolution of Schwartz functions is the convolution of the
 functions. -/
 private theorem coe_convolution (a b : LieSchwartzFunction I H) :
-    ⇑(convolution hH a b) = ⇑a ⋆ₘ[μ] ⇑b :=
-  funext fun g ↦ by rw [convolution_apply, mconvolution_def]
+    ⇑(convolution hH a b) = ⇑a ⋆ₘ[μ] ⇑b := by
+  rw [convolution, LinearMap.mk₂_apply, coe_convolutionAux]
+
+theorem convolution_apply (a b : LieSchwartzFunction I H) (g : G) :
+    convolution hH a b g = ∫ x, a x * b (x⁻¹ * g) ∂μ := by
+  rw [coe_convolution, mconvolution_def]
 
 /-- **The Schwartz seminorms of a convolution**: left derivatives fall on the first factor, right
 derivatives on the second, and the weight is shared between both. The constants only depend on the
@@ -345,16 +343,17 @@ theorem leftDeriv_convolution [CompleteSpace E] (X : GroupLieAlgebra I G)
 /-- Right translation of a convolution translates the second factor. -/
 theorem rightTranslate_convolution (y : G) (a b : LieSchwartzFunction I H) :
     rightTranslate y (convolution hH a b) = convolution hH a (rightTranslate y b) :=
-  ext fun g ↦ by simp [convolution_apply, mul_assoc]
+  ext fun g ↦ by
+    simpa only [rightTranslate_apply, coe_convolution, funext (rightTranslate_apply y b)] using
+      congrFun (mconvolution_comp_mul_right y) g
 
 /-- Left translation of a convolution translates the first factor. -/
 theorem leftTranslate_convolution (y : G) (a b : LieSchwartzFunction I H) :
     leftTranslate y (convolution hH a b) = convolution hH (leftTranslate y a) b := by
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   ext g
-  simp only [leftTranslate_apply, convolution_apply]
-  conv_rhs => rw [← integral_mul_left_eq_self _ y]
-  simp [mul_assoc]
+  simpa only [leftTranslate_apply, coe_convolution, funext (leftTranslate_apply y a)] using
+    congrFun (mconvolution_comp_mul_left y⁻¹) g
 
 /-- Complex conjugation distributes over convolution: `conj (a * b) = conj a * conj b`. -/
 theorem conj_convolution (a b : LieSchwartzFunction I H) :

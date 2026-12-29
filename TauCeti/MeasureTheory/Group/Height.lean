@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import TauCeti.Topology.Algebra.Group.Height
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
 /-!
 # Heights with an integrable negative power
@@ -34,7 +35,7 @@ functions of rapid decay with respect to `H` integrable against every power of `
 
 public section
 
-open MeasureTheory Set
+open MeasureTheory
 
 namespace TauCeti.GroupHeight
 
@@ -85,12 +86,10 @@ omit [OpensMeasurableSpace G] in
 theorem HasIntegrablePower.isFiniteMeasureOnCompacts (h : H.HasIntegrablePower μ) :
     IsFiniteMeasureOnCompacts μ := by
   obtain ⟨N, hN⟩ := h
-  refine ⟨fun K hK ↦ ?_⟩
-  obtain ⟨B, hB⟩ := hK.bddAbove_image H.continuous.continuousOn
-  refine (measure_mono fun x hx ↦ ?_).trans_lt
-    (hN.measure_ge_lt_top (inv_pos.2 (pow_pos (one_pos.trans_le (le_max_right B 1)) N)))
-  exact inv_anti₀ (pow_pos (H.pos x) N)
-    (pow_le_pow_left₀ (H.nonneg x) ((hB (mem_image_of_mem H hx)).trans (le_max_left B 1)) N)
+  have := Measure.isLocallyFiniteMeasure_of_integrable_of_continuous
+    ((H.continuous.pow N).inv₀ fun x ↦ (pow_pos (H.pos x) N).ne')
+    (fun x ↦ inv_pos.2 (pow_pos (H.pos x) N)) hN
+  infer_instance
 
 /-- **Independence of the height.** If `H` is polynomially dominated by `H'` and has an integrable
 negative power, then so has `H'`. -/
