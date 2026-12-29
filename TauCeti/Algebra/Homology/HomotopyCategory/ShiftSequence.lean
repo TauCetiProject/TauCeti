@@ -142,6 +142,11 @@ lemma homologyMap_shift_eq_iff {L : CochainComplex C ℤ} (u v : K ⟶ L) (n i i
     [(L⟦n⟧).HasHomology i] [L.HasHomology i'] :
     HomologicalComplex.homologyMap (u⟦n⟧') i = HomologicalComplex.homologyMap (v⟦n⟧') i ↔
       HomologicalComplex.homologyMap u i' = HomologicalComplex.homologyMap v i' := by
+  -- `HasHomology` is only assumed for `(K⟦n⟧).sc i`, `K.sc i'`, `(L⟦n⟧).sc i`, and `L.sc i'`
+  -- (so `homologyFunctor`'s `shiftIso` naturality is unavailable). The ascriptions identify
+  -- `(shiftFunctor C n ⋙ shortComplexFunctor C _ i).obj K` with `(K⟦n⟧).sc i` (via
+  -- `CategoryTheory.shiftFunctor` = `CochainComplex.shiftFunctor`) so typeclass synthesis finds
+  -- the local `HasHomology` instances.
   let eK : (K⟦n⟧).sc i ≅ K.sc i' := (shiftShortComplexFunctorIso C n i i' hi).app K
   let eL : (L⟦n⟧).sc i ≅ L.sc i' := (shiftShortComplexFunctorIso C n i i' hi).app L
   have nat (φ : K ⟶ L) :
@@ -165,6 +170,11 @@ lemma homologyπ_homologyFunctor_shiftIso_hom_app (n i i' : ℤ) (hi : n + i = i
         ((HomologicalComplex.homologyFunctor C (ComplexShape.up ℤ) 0).shiftIso n i i' hi).hom.app
           K =
       (K.shiftCyclesIso n i i' hi).hom ≫ K.homologyπ i' := by
+  -- The `ShiftSequence` instance's `shiftIso` field is `CochainComplex.ShiftSequence.shiftIso`,
+  -- which is the homology map of `shiftShortComplexFunctorIso`
+  -- (`CochainComplex.ShiftSequence.shiftIso_hom_app`). Identifying
+  -- `(shiftFunctor C n ⋙ shortComplexFunctor C _ i).obj K` with `(K⟦n⟧).sc i`, naturality of
+  -- `ShortComplex.homologyπ` gives the result.
   dsimp only [Functor.shiftIso, Functor.ShiftSequence.shiftIso]
   rw [ShiftSequence.shiftIso_hom_app, shiftCyclesIso_hom]
   exact ShortComplex.homologyπ_naturality (S₁ := (K⟦n⟧).sc i) (S₂ := K.sc i')
@@ -217,8 +227,9 @@ theorem homologyMap_comp_homologyFunctor_shiftMap_of_comm {K K' L L' : CochainCo
     {α : K ⟶ K'} {β : L ⟶ L'} {f : K ⟶ L⟦n⟧} {g : K' ⟶ L'⟦n⟧} (h : α ≫ g = f ≫ β⟦n⟧')
     (a a' : ℤ) (ha' : n + a = a') :
     homologyMap α a ≫ (homologyFunctor C (ComplexShape.up ℤ) 0).shiftMap g a a' ha' =
-      (homologyFunctor C (ComplexShape.up ℤ) 0).shiftMap f a a' ha' ≫ homologyMap β a' :=
-  (homologyFunctor C (ComplexShape.up ℤ) 0).shift_map_comp_shiftMap_of_map_eq a a' ha'
+      (homologyFunctor C (ComplexShape.up ℤ) 0).shiftMap f a a' ha' ≫ homologyMap β a' := by
+  rw [← homologyFunctor_shift_map, ← homologyFunctor_shift_map]
+  exact (homologyFunctor C (ComplexShape.up ℤ) 0).shift_map_comp_shiftMap_of_map_eq a a' ha'
     (congrArg _ h)
 
 /-- Homotopic morphisms `K ⟶ L⟦n⟧` induce the same map `K.homology a ⟶ L.homology a'`. -/
@@ -237,9 +248,10 @@ theorem homologyMap_comp_homologyFunctor_shiftMap_of_homotopy {K K' L L' : Cocha
     {n : ℤ} {α : K ⟶ K'} {β : L ⟶ L'} {f : K ⟶ L⟦n⟧} {g : K' ⟶ L'⟦n⟧}
     (h : Homotopy (α ≫ g) (f ≫ β⟦n⟧')) (a a' : ℤ) (ha' : n + a = a') :
     homologyMap α a ≫ (homologyFunctor C (ComplexShape.up ℤ) 0).shiftMap g a a' ha' =
-      (homologyFunctor C (ComplexShape.up ℤ) 0).shiftMap f a a' ha' ≫ homologyMap β a' :=
-  (homologyFunctor C (ComplexShape.up ℤ) 0).shift_map_comp_shiftMap_of_map_eq a a' ha'
-    (h.homologyMap_eq a)
+      (homologyFunctor C (ComplexShape.up ℤ) 0).shiftMap f a a' ha' ≫ homologyMap β a' := by
+  rw [← homologyFunctor_shift_map, ← homologyFunctor_shift_map]
+  exact (homologyFunctor C (ComplexShape.up ℤ) 0).shift_map_comp_shiftMap_of_map_eq a a' ha'
+    (by rw [homologyFunctor_shift_map, homologyFunctor_shift_map]; exact h.homologyMap_eq a)
 
 end ShiftMap
 
