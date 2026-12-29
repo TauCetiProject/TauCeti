@@ -43,6 +43,10 @@ restriction of `ρ` by a theorem.
   powers of the image of `g`, the coinvariant kernel is the range of `ρ' g - 1`.
 * `Representation.IntertwiningMap.coinvariantsMap_comp_toCoinvariantsOfEq`: the map `V_S → W_S`
   induced by an intertwining map commutes with the action of `G`.
+* `Representation.map_coinvariantsKer_comp_subtype`: the operator of `g` carries the coinvariant
+  kernel of a subgroup `N` onto that of `g N g⁻¹`.
+* `Representation.coinvariantsKer_comp_subtype_subgroupOf`: the coinvariant kernel of `N ≤ B` does
+  not depend on whether `N` is regarded as a subgroup of `G` or of `B`.
 -/
 
 public section
@@ -180,5 +184,30 @@ theorem IntertwiningMap.coinvariantsMap_comp_toCoinvariantsOfEq {W : Type*} [Add
   Coinvariants.hom_ext <| LinearMap.ext fun v ↦ by simp [hf, f.isIntertwining]
 
 end Normal
+
+open scoped Pointwise in
+/-- **Coinvariants of a conjugate subgroup.** The operator `ρ g` carries the augmentation submodule
+`V(N)`, spanned by the vectors `n v - v` with `n ∈ N`, onto `V(g N g⁻¹)`. -/
+theorem map_coinvariantsKer_comp_subtype {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V]
+    [Module k V] (ρ : Representation k G V) (g : G) (N : Subgroup G) :
+    (Coinvariants.ker (ρ.comp N.subtype)).map (ρ g) =
+      Coinvariants.ker (ρ.comp (MulAut.conj g • N).subtype) := by
+  have hle (g : G) (N : Subgroup G) : (Coinvariants.ker (ρ.comp N.subtype)).map (ρ g) ≤
+      Coinvariants.ker (ρ.comp (MulAut.conj g • N).subtype) :=
+    coinvariantsKer_map_le (k := k) (K := k) (ρ := ρ.comp N.subtype)
+      (fun n ↦ ⟨MulAut.conj g • (n : G), Subgroup.smul_mem_pointwise_smul _ _ _ n.property⟩)
+      (ρ g) fun n x ↦ by simp [← mul_apply_eq_comp, ← map_mul]
+  refine le_antisymm (hle g N) fun v hv ↦ ⟨ρ g⁻¹ v, ?_, by simp⟩
+  have h := hle g⁻¹ (MulAut.conj g • N) (Submodule.mem_map_of_mem hv)
+  rwa [map_inv, inv_smul_smul] at h
+
+/-- For subgroups `N ≤ B`, the restrictions of `ρ` to `N` as a subgroup of `G` and as a subgroup of
+`B` have the same augmentation submodule. -/
+theorem coinvariantsKer_comp_subtype_subgroupOf {k G V : Type*} [CommRing k] [Group G]
+    [AddCommGroup V] [Module k V] (ρ : Representation k G V) {N B : Subgroup G} (h : N ≤ B) :
+    Coinvariants.ker ((ρ.comp B.subtype).comp (N.subgroupOf B).subtype) =
+      Coinvariants.ker (ρ.comp N.subtype) :=
+  coinvariantsKer_comp_of_surjective (ρ.comp N.subtype)
+    (Subgroup.subgroupOfEquivOfLe h).toMonoidHom (Subgroup.subgroupOfEquivOfLe h).surjective
 
 end Representation

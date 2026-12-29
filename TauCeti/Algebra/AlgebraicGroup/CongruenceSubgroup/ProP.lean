@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Topology
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
+public import TauCeti.Topology.Algebra.PointTopology.IntegralPoints
 import TauCeti.Algebra.Coalgebra.Convolution
 
 /-!
@@ -39,6 +40,8 @@ residue field, whose order is not a power of `p`.
 * `TauCeti.HopfAlgebra.isProP_congruenceSubgroup_maximalIdeal`: over a compact Hausdorff
   noetherian local ring whose residue field has characteristic `p`, the first congruence subgroup
   is pro-`p`.
+* `TauCeti.HopfAlgebra.exists_openSubgroup_isCompact_isProP`: over a nonarchimedean local field `E`
+  of residue characteristic `p`, the group `𝒢(E)` has a compact open pro-`p` subgroup.
 
 ## References
 
@@ -132,6 +135,29 @@ theorem isProP_congruenceSubgroup_maximalIdeal [TopologicalSpace R] [IsTopologic
     IsProP p (congruenceSubgroup k H (IsLocalRing.maximalIdeal R)) :=
   isProP_congruenceSubgroup (IsLocalRing.isAdic_maximalIdeal R) <| by
     rw [← IsLocalRing.residue_eq_zero_iff, map_natCast, CharP.cast_eq_zero]
+
+open scoped ValuativeRel in
+/-- Let `𝒢 = Spec A` be an affine group of finite type over the valuation ring of a nonarchimedean
+local field `E` with residue characteristic `p`. Then `𝒢(E)` has a compact open pro-`p` subgroup,
+the image of the first congruence subgroup of `𝒢(𝒪[E])`. -/
+theorem exists_openSubgroup_isCompact_isProP {E : Type*} [Field E] [ValuativeRel E]
+    [TopologicalSpace E] [IsNonarchimedeanLocalField E] (A : Type*) [CommRing A]
+    [_root_.HopfAlgebra 𝒪[E] A] [Algebra.FiniteType 𝒪[E] A] (p : ℕ) [CharP 𝓀[E] p] :
+    ∃ U : OpenSubgroup (WithConv (A →ₐ[𝒪[E]] E)), IsCompact (U : Set (WithConv (A →ₐ[𝒪[E]] E))) ∧
+      IsProP p U := by
+  let ι : WithConv (A →ₐ[𝒪[E]] 𝒪[E]) →* WithConv (A →ₐ[𝒪[E]] E) :=
+    AlgHom.mapValue (Algebra.ofId 𝒪[E] E)
+  have hι : IsOpenEmbedding ι := PointTopology.isOpenEmbedding_mapValue_integer
+  let C := congruenceSubgroup 𝒪[E] A 𝓂[E]
+  have hC : IsOpen (C : Set (WithConv (A →ₐ[𝒪[E]] 𝒪[E]))) := by
+    simpa using isOpen_congruenceSubgroup_maximalIdeal_pow (k := 𝒪[E]) (H := A) (R := 𝒪[E]) 1
+  refine ⟨⟨C.map ι, hι.isOpenMap _ hC⟩, ?_, ?_⟩
+  · exact PointTopology.isCompact_range_mapValue_integer.of_isClosed_subset
+      (PointTopology.isClosedEmbedding_mapValue_integer.isClosedMap _
+        (Subgroup.isClosed_of_isOpen C hC)) (Set.image_subset_range _ _)
+  · exact (isProP_congruenceSubgroup_maximalIdeal (k := 𝒪[E]) (H := A) (R := 𝒪[E])
+      p).of_surjective (ι.subgroupMap C) ((hι.continuous.comp continuous_subtypeVal).subtype_mk _)
+      (ι.subgroupMap_surjective C)
 
 end HopfAlgebra
 

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Isomorphism
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Tangent
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 
 /-!
@@ -32,6 +33,9 @@ unipotent radical of a Borel subgroup enters the definition of horospherical sub
   radical of the subgroup.
 * `TauCeti.HopfIdeal.lie_mem_lieSubalgebra_unipotentRadical`: `[Lie B, Lie R_u(B)] ⊆ Lie R_u(B)`.
 * `TauCeti.HopfIdeal.unipotentRadical_conjugate`: `R_u(gBg⁻¹) = g R_u(B) g⁻¹`.
+* `TauCeti.HopfIdeal.normal_unipotentRadicalPoints_subgroupOf` and
+  `TauCeti.HopfIdeal.unipotentRadicalPoints_conjugate`: the rational points of `R_u(B)` are normal
+  in those of `B`, and compatible with conjugation.
 
 ## References
 
@@ -151,6 +155,36 @@ theorem unipotentRadical_conjugate (B : HopfIdeal k G) (g : WithConv (G →ₐ[k
     mem_comapOfSurjective, quotientConjugationIso_hom_apply]
   simp only [ConcreteCategory.hom_ofHom, Bialgebra.Quotient.mkBialgHom_apply,
     quotientConjugationEquiv_mk]
+
+/-! ### Rational points -/
+
+/-- The group of rational points of the unipotent radical `R_u(B)` of the closed subgroup `B` cut
+out by a Hopf ideal, as a subgroup of the rational points of the ambient group. -/
+abbrev unipotentRadicalPoints (B : HopfIdeal k G) :
+    Subgroup (WithConv (G →ₐ[k] k)) :=
+  CommHopfAlgCat.quotientPointsSubgroup G.obj B.unipotentRadical (CommAlgCat.of k k)
+
+/-- The rational points of `R_u(B)` are rational points of `B`. -/
+theorem unipotentRadicalPoints_le (B : HopfIdeal k G) :
+    B.unipotentRadicalPoints ≤
+      CommHopfAlgCat.quotientPointsSubgroup G.obj B (CommAlgCat.of k k) :=
+  CommHopfAlgCat.quotientPointsSubgroup_le_of_le G.obj B.le_unipotentRadical _
+
+/-- The rational points of `R_u(B)` form a normal subgroup of the rational points of `B`. -/
+instance normal_unipotentRadicalPoints_subgroupOf (B : HopfIdeal k G) :
+    (B.unipotentRadicalPoints.subgroupOf
+      (CommHopfAlgCat.quotientPointsSubgroup G.obj B (CommAlgCat.of k k))).Normal := by
+  refine (Subgroup.normal_subgroupOf_iff_le_normalizer B.unipotentRadicalPoints_le).mpr
+    fun g hg ↦ mem_normalizer_quotientPointsSubgroup_of_conjugate_eq_self _ g ?_
+  rw [← unipotentRadical_conjugate, conjugate_eq_self_of_mem_quotientPointsSubgroup B hg]
+
+open scoped Pointwise in
+/-- The rational points of `R_u(gBg⁻¹)` are the conjugates by `g` of those of `R_u(B)`. -/
+theorem unipotentRadicalPoints_conjugate (B : HopfIdeal k G) (g : WithConv (G →ₐ[k] k)) :
+    (B.conjugate g).unipotentRadicalPoints = MulAut.conj g • B.unipotentRadicalPoints := by
+  rw [unipotentRadicalPoints, unipotentRadical_conjugate]
+  exact (CommHopfAlgCat.quotientPointsSubgroup_conjugate B.unipotentRadical g _).trans
+    (by rw [Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply])
 
 end
 
