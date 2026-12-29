@@ -44,9 +44,11 @@ moves one point, its total multiplicity on the bigons is at most one, and when i
 the estimate is again an equality, with the same consequences at the two moved points and at the
 other points of `x`, which are those of a bigon. The equality case itself is
 `TauCeti.HeegaardRegionSystem.IsDomainBetween.pointMeasure_point_left_eq_inv_four_of_maslovIndex_le`
-and its companions in `TauCeti.LowDimTopology.Heegaard.MaslovIndex`. That a domain
-moving two points is an embedded rectangle, with multiplicities zero and one, is proved in
-`TauCeti.LowDimTopology.Heegaard.Rectangle`. The corresponding statement for a domain moving one
+and its companions in `TauCeti.LowDimTopology.Heegaard.MaslovIndex`. That a domain counted by
+the hat differential moving two points is an empty embedded rectangle, with multiplicities zero and
+one, is proved in `TauCeti.LowDimTopology.Heegaard.Rectangle`, assuming that the boundary of every
+region without basepoints is connected (`TauCeti.HeegaardRegionSystem.IsConnectedCrossingSign`).
+The corresponding statement for a domain moving one
 point, including the case of a domain made of squares only, is not proved here.
 
 ## Main definitions

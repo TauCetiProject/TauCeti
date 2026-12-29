@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Heegaard.Corner
 public import TauCeti.LowDimTopology.Heegaard.HatDifferential
+import TauCeti.Algebra.BigOperators.Finset.Range
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Data.Int.Interval
 import Mathlib.Data.Pi.Interval
@@ -139,19 +140,29 @@ private structure HasConvexCorners : Prop where
 
 namespace HasConvexCorners
 
+private theorem nonneg_regionAt (hD : HasConvexCorners H D) (d : Corner Point) :
+    0 ≤ D (H.regionAt d) :=
+  hD.nonneg _
+
+/-- At a corner of `D` the multiplicities of the four quadrants sum to one. -/
+private theorem sum_regionAt_eq_one (hD : HasConvexCorners H D) {d : Corner Point}
+    (h : H.alphaArcBoundary (H.alphaBoundary D) d.point ≠ 0) :
+    D (H.regionAt d) + D (H.regionAt d.crossAlpha) +
+      (D (H.regionAt d.crossBeta) + D (H.regionAt d.opposite)) = 1 := by
+  have h₁ := hD.pointMeasure_eq _ h
+  rw [pointMeasure_eq_sum_regionAt, div_eq_iff (by norm_num),
+    inv_mul_cancel₀ (by norm_num)] at h₁
+  exact_mod_cast h₁
+
 /-- Two different quadrants of nonzero multiplicity at a point exclude a corner there. -/
 private theorem eq_zero (hD : HasConvexCorners H D) {d e : Corner Point} (hde : e.point = d.point)
     (hne : e ≠ d) (hd : 1 ≤ D (H.regionAt d)) (he : 1 ≤ D (H.regionAt e)) :
     H.alphaArcBoundary (H.alphaBoundary D) d.point = 0 := by
   by_contra h
-  have h₁ := hD.pointMeasure_eq _ h
-  rw [pointMeasure_eq_sum_regionAt, div_eq_iff (by norm_num),
-    inv_mul_cancel₀ (by norm_num)] at h₁
-  norm_cast at h₁
-  have h₂ := hD.nonneg (H.regionAt d.crossAlpha)
-  have h₃ := hD.nonneg (H.regionAt d.crossBeta)
-  have h₄ := hD.nonneg (H.regionAt d.opposite)
-  simp only [Pi.zero_apply] at h₂ h₃ h₄
+  have := hD.sum_regionAt_eq_one h
+  have := hD.nonneg_regionAt d.crossAlpha
+  have := hD.nonneg_regionAt d.crossBeta
+  have := hD.nonneg_regionAt d.opposite
   rcases eq_or_eq_of_point_eq hde with rfl | rfl | rfl | rfl
   · exact hne rfl
   all_goals omega
@@ -162,14 +173,10 @@ private theorem eq_one (hD : HasConvexCorners H D) {d : Corner Point} (hd : d.Is
     (h : H.alphaArcBoundary (H.alphaBoundary D) d.point ≠ 0) (h₁ : 1 ≤ D (H.regionAt d)) :
     D (H.regionAt d) = 1 ∧ D (H.regionAt d.crossAlpha) = 0 ∧ D (H.regionAt d.crossBeta) = 0 ∧
       H.alphaArcBoundary (H.alphaBoundary D) d.point = -1 := by
-  have h₀ := hD.pointMeasure_eq _ h
-  rw [pointMeasure_eq_sum_regionAt, div_eq_iff (by norm_num),
-    inv_mul_cancel₀ (by norm_num)] at h₀
-  norm_cast at h₀
-  have h₂ := hD.nonneg (H.regionAt d.crossAlpha)
-  have h₃ := hD.nonneg (H.regionAt d.crossBeta)
-  have h₄ := hD.nonneg (H.regionAt d.opposite)
-  simp only [Pi.zero_apply] at h₂ h₃ h₄
+  have := hD.sum_regionAt_eq_one h
+  have := hD.nonneg_regionAt d.crossAlpha
+  have := hD.nonneg_regionAt d.crossBeta
+  have := hD.nonneg_regionAt d.opposite
   refine ⟨by omega, by omega, by omega, ?_⟩
   rw [H.alphaArcBoundary_alphaBoundary_eq_corner D d, ite_eq_left hd]
   omega
@@ -217,8 +224,7 @@ private theorem exists_side [Finite Point] (hD : HasConvexCorners H D)
     rw [zero_add] at hm'
     have h := hstep _ (hpos m)
     rw [hdrop m (by omega), ← Equiv.Perm.mul_apply, ← pow_succ', ← hm'] at h
-    have h₀ := hD.nonneg (H.regionAt (t ((T ^ Nat.find hex) c)))
-    simp only [Pi.zero_apply] at h₀
+    have h₀ := hD.nonneg_regionAt (t ((T ^ Nat.find hex) c))
     rcases lt_or_ge 0 (D (H.regionAt ((T ^ Nat.find hex) c))) with h₁ | h₁
     · -- A positive quadrant would make the drop two.
       have h₂ := hD.eq_one (hpos _) hm₀ h₁
@@ -230,9 +236,8 @@ private theorem exists_side [Finite Point] (hD : HasConvexCorners H D)
       have h₂ := (abs_le.mp h₂).2
       norm_cast at h₂
       omega
-  · have h₀ := hD.nonneg (H.regionAt (t ((T ^ i) c)))
+  · have h₀ := hD.nonneg_regionAt (t ((T ^ i) c))
     have := hdrop i hi
-    simp only [Pi.zero_apply] at h₀
     omega
 
 end HasConvexCorners
@@ -332,18 +337,6 @@ theorem gridDomain_eq_zero {r : Region}
   rintro ⟨i, j⟩ hp
   rw [mem_product, mem_range, mem_range] at hp
   exact h i hp.1 j hp.2
-
-/-- Telescoping over a grid. -/
-private theorem sum_range_sum_range_telescope (φ : ℕ → ℕ → ℤ) (k l : ℕ) :
-    ∑ i ∈ range k, ∑ j ∈ range l, (φ i j - φ (i + 1) j - φ i (j + 1) + φ (i + 1) (j + 1)) =
-      φ 0 0 - φ k 0 - φ 0 l + φ k l := by
-  have h (i : ℕ) : ∑ j ∈ range l, (φ i j - φ (i + 1) j - φ i (j + 1) + φ (i + 1) (j + 1)) =
-      (φ i 0 - φ i l) - (φ (i + 1) 0 - φ (i + 1) l) := by
-    rw [← sum_range_sub', ← sum_range_sub', ← sum_sub_distrib]
-    exact sum_congr rfl fun j _ => by ring
-  simp_rw [h]
-  rw [sum_range_sub' fun i => φ i 0 - φ i l]
-  ring
 
 variable [Fintype Point]
 
@@ -542,25 +535,40 @@ private theorem exists_isSwept (hσ : H.IsCrossingSign σ) (hD : HasConvexCorner
 
 namespace IsSwept
 
+/-- The quadrant across the `β`-curve at a point of the grid after the first column is in a square
+of the grid. -/
+private theorem one_le_crossBeta (h : IsSwept H σ c k l D) {i j : ℕ} (hi₀ : 0 < i) (hi : i ≤ k)
+    (hj : j < l) : 1 ≤ D (H.regionAt (H.gridCorner σ c i j).crossBeta) := by
+  obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hi₀.ne'
+  rw [regionAt_crossBeta_gridCorner_succ]
+  exact h.one_le _ hi _ hj
+
+/-- The quadrant across the `α`-curve at a point of the grid after the first row is in a square of
+the grid. -/
+private theorem one_le_crossAlpha (h : IsSwept H σ c k l D) {i j : ℕ} (hi : i < k) (hj₀ : 0 < j)
+    (hj : j ≤ l) : 1 ≤ D (H.regionAt (H.gridCorner σ c i j).crossAlpha) := by
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj₀.ne'
+  rw [h.grid.regionAt_crossAlpha_gridCorner_succ h.sign hi.le hj]
+  exact h.one_le _ hi _ hj
+
+/-- The quadrant opposite a point of the grid after the first row and column is in a square of the
+grid. -/
+private theorem one_le_opposite (h : IsSwept H σ c k l D) {i j : ℕ} (hi₀ : 0 < i) (hi : i ≤ k)
+    (hj₀ : 0 < j) (hj : j ≤ l) : 1 ≤ D (H.regionAt (H.gridCorner σ c i j).opposite) := by
+  obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hi₀.ne'
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj₀.ne'
+  rw [h.grid.regionAt_opposite_gridCorner_succ h.sign hi hj]
+  exact h.one_le _ hi _ hj
+
 /-- At every point of the closed grid some quadrant has nonzero multiplicity. -/
 private theorem exists_one_le (h : IsSwept H σ c k l D) {i j : ℕ} (hi : i ≤ k) (hj : j ≤ l) :
     ∃ d : Corner Point, d.point = (H.gridCorner σ c i j).point ∧ 1 ≤ D (H.regionAt d) := by
   have hk := h.width_pos
   have hl := h.height_pos
   rcases hi.eq_or_lt with rfl | hi <;> rcases hj.eq_or_lt with rfl | hj
-  · obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
-    obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hl.ne'
-    exact ⟨_, point_opposite _, by
-      rw [h.grid.regionAt_opposite_gridCorner_succ h.sign i.lt_succ_self j.lt_succ_self]
-      exact h.one_le _ i.lt_succ_self _ j.lt_succ_self⟩
-  · obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
-    exact ⟨_, point_crossBeta _, by
-      rw [regionAt_crossBeta_gridCorner_succ]
-      exact h.one_le _ i.lt_succ_self _ hj⟩
-  · obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hl.ne'
-    exact ⟨_, point_crossAlpha _, by
-      rw [h.grid.regionAt_crossAlpha_gridCorner_succ h.sign hi.le j.lt_succ_self]
-      exact h.one_le _ hi _ j.lt_succ_self⟩
+  · exact ⟨_, point_opposite _, h.one_le_opposite hk le_rfl hl le_rfl⟩
+  · exact ⟨_, point_crossBeta _, h.one_le_crossBeta hk le_rfl hj⟩
+  · exact ⟨_, point_crossAlpha _, h.one_le_crossAlpha hi hl le_rfl⟩
   · exact ⟨_, rfl, h.one_le _ hi _ hj⟩
 
 /-- `D` has no corner at the points of the closed grid other than its four corners: two quadrants
@@ -570,31 +578,20 @@ private theorem eq_zero (h : IsSwept H σ c k l D) {i j : ℕ} (hi : i ≤ k) (h
     H.alphaArcBoundary (H.alphaBoundary D) (H.gridCorner σ c i j).point = 0 := by
   have hk := h.width_pos
   have hl := h.height_pos
-  set d := H.gridCorner σ c i j with hd
-  have hβ (hi₀ : 0 < i) (hj₁ : j < l) : 1 ≤ D (H.regionAt d.crossBeta) := by
-    obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hi₀.ne'
-    rw [hd, regionAt_crossBeta_gridCorner_succ]
-    exact h.one_le _ hi _ hj₁
-  have hα (hj₀ : 0 < j) (hi₁ : i < k) : 1 ≤ D (H.regionAt d.crossAlpha) := by
-    obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj₀.ne'
-    rw [hd, h.grid.regionAt_crossAlpha_gridCorner_succ h.sign hi hj]
-    exact h.one_le _ hi₁ _ hj
-  have ho (hi₀ : 0 < i) (hj₀ : 0 < j) : 1 ≤ D (H.regionAt d.opposite) := by
-    obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hi₀.ne'
-    obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj₀.ne'
-    rw [hd, h.grid.regionAt_opposite_gridCorner_succ h.sign hi hj]
-    exact h.one_le _ hi _ hj
+  set d := H.gridCorner σ c i j
   rcases hij with ⟨hi₀, hi₁⟩ | ⟨hj₀, hj₁⟩
   · rcases hj.eq_or_lt with rfl | hj₁
     · rw [← point_crossAlpha]
-      exact h.convex.eq_zero (by simp) (opposite_ne_crossAlpha d) (hα hl hi₁) (ho hi₀ hl)
+      exact h.convex.eq_zero (by simp) (opposite_ne_crossAlpha d) (h.one_le_crossAlpha hi₁ hl hj)
+        (h.one_le_opposite hi₀ hi hl hj)
     · exact h.convex.eq_zero (point_crossBeta d) (crossBeta_ne d) (h.one_le _ hi₁ _ hj₁)
-        (hβ hi₀ hj₁)
+        (h.one_le_crossBeta hi₀ hi hj₁)
   · rcases hi.eq_or_lt with rfl | hi₁
     · rw [← point_crossBeta]
-      exact h.convex.eq_zero (by simp) (opposite_ne_crossBeta d) (hβ hk hj₁) (ho hk hj₀)
+      exact h.convex.eq_zero (by simp) (opposite_ne_crossBeta d) (h.one_le_crossBeta hk hi hj₁)
+        (h.one_le_opposite hk hi hj₀ hj)
     · exact h.convex.eq_zero (point_crossAlpha d) (crossAlpha_ne d) (h.one_le _ hi₁ _ hj₁)
-        (hα hj₀ hi₁)
+        (h.one_le_crossAlpha hi₁ hj₀ hj)
 
 /-- The closed grid does not return to the corner where it starts. -/
 private theorem eq_zero_of_gridCorner_eq (h : IsSwept H σ c k l D) {i j : ℕ} (hi : i ≤ k)
@@ -617,12 +614,8 @@ private theorem eq_zero_of_gridCorner_eq (h : IsSwept H σ c k l D) {i j : ℕ} 
   · -- The last corner of the grid would have two quadrants of nonzero multiplicity.
     obtain rfl : i = k := by omega
     obtain rfl : j = l := by omega
-    obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hi₀.ne'
-    obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj₀.ne'
     have h₃ := h.convex.eq_zero (d := c) (e := c.opposite) (point_opposite c) (opposite_ne c)
-      (h.one_le 0 hi₀ 0 hj₀) (by
-        rw [← e, h.grid.regionAt_opposite_gridCorner_succ h.sign i.lt_succ_self j.lt_succ_self]
-        exact h.one_le _ i.lt_succ_self _ j.lt_succ_self)
+      (h.one_le 0 hi₀ 0 hj₀) (by rw [← e]; exact h.one_le_opposite hi₀ le_rfl hj₀ le_rfl)
     omega
 
 /-- The two sides of the grid from `c` do not meet again. -/
@@ -640,14 +633,10 @@ private theorem gridCorner_zero_ne (h : IsSwept H σ c k l D) {i j : ℕ} (hi : 
     omega
   obtain rfl : i = k := by omega
   obtain rfl : j = l := by omega
-  obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hi₀.ne'
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj₀.ne'
-  have h₂ := h.convex.eq_zero (d := (H.gridCorner σ c (i + 1) 0).crossBeta)
-    (e := (H.gridCorner σ c (i + 1) 0).crossAlpha) (by simp) (crossAlpha_ne_crossBeta _)
-    (by rw [regionAt_crossBeta_gridCorner_succ]; exact h.one_le _ i.lt_succ_self _ hj₀)
-    (by
-      rw [← e, h.grid.regionAt_crossAlpha_gridCorner_succ h.sign (Nat.zero_le _) j.lt_succ_self]
-      exact h.one_le _ hi₀ _ j.lt_succ_self)
+  have h₂ := h.convex.eq_zero (d := (H.gridCorner σ c i 0).crossBeta)
+    (e := (H.gridCorner σ c i 0).crossAlpha) (by simp) (crossAlpha_ne_crossBeta _)
+    (h.one_le_crossBeta hi₀ le_rfl hj₀)
+    (by rw [← e]; exact h.one_le_crossAlpha hi₀ hj₀ le_rfl)
   rw [point_crossBeta, h₁] at h₂
   omega
 
@@ -739,7 +728,7 @@ theorem IsSquareGrid.alphaArcBoundary_alphaBoundary_gridDomain [DecidableEq Poin
       isPositive_alphaStep, isPositive_betaStep, hd, hq, not_true, ite_true, ite_false] at h₁
     rw [H.alphaArcBoundary_alphaBoundary_eq_corner _ q, ite_eq_left hq]
     split_ifs at h₁ ⊢ <;> linarith
-  have ht := sum_range_sum_range_telescope
+  have ht := sum_range_sum_range_sub (M := ℤ)
     (fun i j => if (H.gridCorner σ c i j).point = p then 1 else 0) k l
   rw [gridDomain_def, map_sum, map_sum, Finset.sum_apply]
   simp only [map_sum, Finset.sum_apply]

@@ -28,7 +28,7 @@ along the `β`-curve. Its direction depends on the signs of the crossings, which
 the quadrant `c`. When the region has four corners and these two are different, the two steps from
 `c` commute, and the four corners of the region are at `c`, at the ends of the two steps, and at
 the end of both (`TauCeti.HeegaardRegionSystem.IsSquareAt.betaStep_alphaStep`,
-`TauCeti.HeegaardRegionSystem.IsSquareAt.region_eq_iff`). So the regions around a grid of squares
+`TauCeti.HeegaardRegionSystem.IsSquareAt.regionAt_eq_iff`). So the regions around a grid of squares
 can be explored by steps in two commuting directions. The two corners differ when the boundary of
 the region is a single closed walk
 (`TauCeti.HeegaardRegionSystem.IsCrossingSign.isSquareAt`); a region whose boundary consists of two
@@ -93,6 +93,15 @@ def equivProd : Corner Point ≃ Point × Fin 4 where
   left_inv := by rintro ⟨p, _ | _, _ | _⟩ <;> rfl
   right_inv := by rintro ⟨p, k⟩; fin_cases k <;> rfl
 
+theorem equivProd_apply (c : Corner Point) :
+    equivProd c =
+      (c.point, bif c.after then bif c.left then 2 else 3 else bif c.left then 0 else 1) :=
+  (rfl)
+
+theorem equivProd_symm_apply (q : Point × Fin 4) :
+    equivProd.symm q = ⟨q.1, ![false, false, true, true] q.2, ![true, false, true, false] q.2⟩ :=
+  (rfl)
+
 instance [Fintype Point] : Fintype (Corner Point) :=
   Fintype.ofEquiv _ equivProd.symm
 
@@ -125,9 +134,21 @@ theorem isPositive_iff : c.IsPositive ↔ c.after = c.left :=
 
 @[simp] theorem point_crossAlpha : c.crossAlpha.point = c.point := (rfl)
 
+@[simp] theorem after_crossAlpha : c.crossAlpha.after = c.after := (rfl)
+
+@[simp] theorem left_crossAlpha : c.crossAlpha.left = !c.left := (rfl)
+
 @[simp] theorem point_crossBeta : c.crossBeta.point = c.point := (rfl)
 
+@[simp] theorem after_crossBeta : c.crossBeta.after = !c.after := (rfl)
+
+@[simp] theorem left_crossBeta : c.crossBeta.left = c.left := (rfl)
+
 @[simp] theorem point_opposite : c.opposite.point = c.point := (rfl)
+
+@[simp] theorem after_opposite : c.opposite.after = !c.after := (rfl)
+
+@[simp] theorem left_opposite : c.opposite.left = !c.left := (rfl)
 
 @[simp] theorem crossAlpha_crossAlpha : c.crossAlpha.crossAlpha = c := by
   simp [crossAlpha]
@@ -177,6 +198,10 @@ theorem isPositive_iff : c.IsPositive ↔ c.after = c.left :=
 
 variable {c} {d : Corner Point}
 
+/-- Corners of which one is positive and the other not are different. -/
+theorem ne_of_not_isPositive_iff (h : ¬(d.IsPositive ↔ c.IsPositive)) : d ≠ c :=
+  fun e => h (e ▸ Iff.rfl)
+
 /-- The four corners at a point. -/
 theorem eq_or_eq_of_point_eq (h : d.point = c.point) :
     d = c ∨ d = c.crossAlpha ∨ d = c.crossBeta ∨ d = c.opposite := by
@@ -215,6 +240,20 @@ variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
 def regionAt (c : Corner Point) : Region :=
   bif c.left then H.alphaLeft (bif c.after then c.point else H.alphaNext.symm c.point)
     else H.alphaRight (bif c.after then c.point else H.alphaNext.symm c.point)
+
+@[simp]
+theorem regionAt_mk_true_true (p : Point) : H.regionAt ⟨p, true, true⟩ = H.alphaLeft p := (rfl)
+
+@[simp]
+theorem regionAt_mk_true_false (p : Point) : H.regionAt ⟨p, true, false⟩ = H.alphaRight p := (rfl)
+
+@[simp]
+theorem regionAt_mk_false_true (p : Point) :
+    H.regionAt ⟨p, false, true⟩ = H.alphaLeft (H.alphaNext.symm p) := (rfl)
+
+@[simp]
+theorem regionAt_mk_false_false (p : Point) :
+    H.regionAt ⟨p, false, false⟩ = H.alphaRight (H.alphaNext.symm p) := (rfl)
 
 /-- The region at a corner, in the numbering of the corners by `Fin 4`. -/
 theorem regionAt_eq_cornerRegion (c : Corner Point) :
@@ -296,6 +335,34 @@ def betaStep (σ : Point → Bool) : Equiv.Perm (Corner Point) where
       cases l <;> simp [betaEnd, h, h₁, h₂]
 
 variable (σ : Point → Bool) (c : Corner Point)
+
+/-- The `α`-step moves to the next or the previous point on the `α`-curve. -/
+theorem point_alphaStep :
+    (H.alphaStep c).point = bif c.after then H.alphaNext c.point else H.alphaNext.symm c.point :=
+  (rfl)
+
+@[simp] theorem after_alphaStep : (H.alphaStep c).after = c.after := (rfl)
+
+@[simp] theorem left_alphaStep : (H.alphaStep c).left = c.left := (rfl)
+
+/-- The `β`-step moves to the next point on the `β`-curve when the quadrant is to the left of the
+`α`-curve at a positive crossing or to its right at a negative one, and to the previous point
+otherwise. -/
+theorem point_betaStep : (H.betaStep σ c).point =
+    bif c.left == σ c.point then H.betaNext c.point else H.betaNext.symm c.point :=
+  (rfl)
+
+/-- The `β`-step keeps the position along the `α`-curve when the two crossings have the same
+sign, and reverses it otherwise. -/
+theorem after_betaStep :
+    (H.betaStep σ c).after = (c.after ^^ (σ c.point ^^ σ (H.betaStep σ c).point)) :=
+  (rfl)
+
+/-- The `β`-step keeps the side of the `α`-curve when the two crossings have the same sign, and
+reverses it otherwise. -/
+theorem left_betaStep :
+    (H.betaStep σ c).left = (c.left ^^ (σ c.point ^^ σ (H.betaStep σ c).point)) :=
+  (rfl)
 
 @[simp]
 theorem alpha_point_alphaStep : H.alpha (H.alphaStep c).point = H.alpha c.point := by
@@ -440,6 +507,19 @@ private theorem opposite_betaStep_alphaStep_ne
   · rw [← crossBeta_crossAlpha, ← alphaStep_crossAlpha] at hc
     simpa using (congrArg (fun d => (H.alphaStep d).crossBeta) hc).symm
 
+/-- The four corners of the region at a square are distinct. -/
+private theorem notMem_corners [DecidableEq Point]
+    (h : (H.alphaStep c).crossBeta ≠ (H.betaStep σ c).crossAlpha) :
+    c ∉ ({(H.alphaStep c).crossBeta, (H.betaStep σ c).crossAlpha,
+      (H.betaStep σ (H.alphaStep c)).opposite} : Finset (Corner Point)) ∧
+    (H.alphaStep c).crossBeta ∉ ({(H.betaStep σ c).crossAlpha,
+      (H.betaStep σ (H.alphaStep c)).opposite} : Finset (Corner Point)) ∧
+    (H.betaStep σ c).crossAlpha ≠ (H.betaStep σ (H.alphaStep c)).opposite := by
+  simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
+  exact ⟨⟨ne_of_not_isPositive_iff (by simp), ne_of_not_isPositive_iff (by simp),
+    (opposite_betaStep_alphaStep_ne c h).1.symm⟩, ⟨h, ne_of_not_isPositive_iff (by simp)⟩,
+    ne_of_not_isPositive_iff (by simp)⟩
+
 variable {c}
 
 variable [Fintype Point] [DecidableEq Region]
@@ -455,55 +535,36 @@ theorem isSquareAt_iff {c : Corner Point} : H.IsSquareAt σ c ↔
     H.cornerCount (H.regionAt c) = 4 ∧ (H.alphaStep c).crossBeta ≠ (H.betaStep σ c).crossAlpha :=
   Iff.rfl
 
-/-- **The steps commute at a square.** -/
-theorem IsSquareAt.betaStep_alphaStep (hσ : H.IsCrossingSign σ) (h : H.IsSquareAt σ c) :
-    H.betaStep σ (H.alphaStep c) = H.alphaStep (H.betaStep σ c) := by
-  classical
-  obtain ⟨h4, hne⟩ := h
-  obtain ⟨h₁, h₂, h₃, h₄⟩ := hσ.regionAt_corners c
-  obtain ⟨h₅, h₆⟩ := opposite_betaStep_alphaStep_ne c hne
-  by_contra h
-  have h₇ : (H.betaStep σ (H.alphaStep c)).opposite ≠ (H.alphaStep (H.betaStep σ c)).opposite :=
-    fun h' => h (by simpa using congrArg opposite h')
-  have hsign {d e : Corner Point} (hd : ¬(d.IsPositive ↔ e.IsPositive)) : d ≠ e :=
-    fun h => hd (h ▸ Iff.rfl)
-  -- The five corners of the region found by the steps are distinct.
-  have hsub : ({c, (H.alphaStep c).crossBeta, (H.betaStep σ c).crossAlpha,
-      (H.betaStep σ (H.alphaStep c)).opposite, (H.alphaStep (H.betaStep σ c)).opposite} :
-        Finset (Corner Point)) ⊆ ({d | H.regionAt d = H.regionAt c} : Finset (Corner Point)) := by
-    simp [Finset.insert_subset_iff, h₁, h₂, h₃, h₄]
-  have hcard := Finset.card_le_card hsub
-  rw [← cornerCount_eq_card_regionAt, h4, Finset.card_insert_of_notMem,
-    Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_pair h₇] at hcard
-  · omega
-  · simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
-    exact ⟨hsign (by simp), hsign (by simp)⟩
-  · simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
-    exact ⟨hne, hsign (by simp), hsign (by simp)⟩
-  · simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
-    exact ⟨hsign (by simp), hsign (by simp), h₅.symm, h₆.symm⟩
+/-- The quadrants of the region at a square are its four corners: the quadrant `c`, the quadrants
+at the other ends of the two arcs bounding it, and the quadrant opposite the end of the two
+steps. -/
+theorem IsSquareAt.filter_regionAt_eq [DecidableEq Point] (hσ : H.IsCrossingSign σ)
+    (h : H.IsSquareAt σ c) :
+    ({d | H.regionAt d = H.regionAt c} : Finset (Corner Point)) =
+      {c, (H.alphaStep c).crossBeta, (H.betaStep σ c).crossAlpha,
+        (H.betaStep σ (H.alphaStep c)).opposite} := by
+  obtain ⟨h₁, h₂, h₃, -⟩ := hσ.regionAt_corners c
+  obtain ⟨hc, ha, hb⟩ := notMem_corners c h.2
+  refine (Finset.eq_of_subset_of_card_le (by simp [Finset.insert_subset_iff, h₁, h₂, h₃]) ?_).symm
+  rw [← cornerCount_eq_card_regionAt, h.1, Finset.card_insert_of_notMem hc,
+    Finset.card_insert_of_notMem ha, Finset.card_pair hb]
 
 /-- The region at a square meets no other quadrant than its four corners. -/
 theorem IsSquareAt.regionAt_eq_iff (hσ : H.IsCrossingSign σ) (h : H.IsSquareAt σ c)
     {d : Corner Point} : H.regionAt d = H.regionAt c ↔ d = c ∨ d = (H.alphaStep c).crossBeta ∨
       d = (H.betaStep σ c).crossAlpha ∨ d = (H.betaStep σ (H.alphaStep c)).opposite := by
   classical
-  obtain ⟨h4, hne⟩ := h
-  obtain ⟨h₁, h₂, h₃, -⟩ := hσ.regionAt_corners c
-  obtain ⟨h₅, -⟩ := opposite_betaStep_alphaStep_ne c hne
-  have hsign {d e : Corner Point} (hd : ¬(d.IsPositive ↔ e.IsPositive)) : d ≠ e :=
-    fun h => hd (h ▸ Iff.rfl)
-  have heq := Finset.eq_of_subset_of_card_le (s := {c, (H.alphaStep c).crossBeta,
-      (H.betaStep σ c).crossAlpha, (H.betaStep σ (H.alphaStep c)).opposite})
-    (t := ({d | H.regionAt d = H.regionAt c} : Finset (Corner Point)))
-    (by simp [Finset.insert_subset_iff, h₁, h₂, h₃]) (by
-      rw [← cornerCount_eq_card_regionAt, h4, Finset.card_insert_of_notMem,
-        Finset.card_insert_of_notMem, Finset.card_pair (hsign (by simp))]
-      · simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
-        exact ⟨hne, hsign (by simp)⟩
-      · simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
-        exact ⟨hsign (by simp), hsign (by simp), h₅.symm⟩)
-  simpa using (Finset.ext_iff.mp heq d).symm
+  simpa using Finset.ext_iff.mp (h.filter_regionAt_eq hσ) d
+
+/-- **The steps commute at a square.** -/
+theorem IsSquareAt.betaStep_alphaStep (hσ : H.IsCrossingSign σ) (h : H.IsSquareAt σ c) :
+    H.betaStep σ (H.alphaStep c) = H.alphaStep (H.betaStep σ c) := by
+  obtain ⟨-, -, -, h₄⟩ := hσ.regionAt_corners c
+  rcases (h.regionAt_eq_iff hσ).mp h₄ with e | e | e | e
+  · exact absurd e (opposite_betaStep_alphaStep_ne c h.2).2
+  · exact absurd e (ne_of_not_isPositive_iff (by simp))
+  · exact absurd e (ne_of_not_isPositive_iff (by simp))
+  · simpa using (congrArg opposite e).symm
 
 /-- At a square, the end of the two steps is not opposite the corner from which they start. -/
 theorem IsSquareAt.betaStep_alphaStep_ne_opposite (h : H.IsSquareAt σ c) :
@@ -522,19 +583,9 @@ theorem IsSquareAt.sum_ite_regionAt_eq (hσ : H.IsCrossingSign σ) (h : H.IsSqua
       f c + f (H.alphaStep c).crossBeta + (f (H.betaStep σ c).crossAlpha +
         f (H.betaStep σ (H.alphaStep c)).opposite) := by
   classical
-  have hsign {d e : Corner Point} (hd : ¬(d.IsPositive ↔ e.IsPositive)) : d ≠ e :=
-    fun h => hd (h ▸ Iff.rfl)
-  have hS : ({d | H.regionAt d = H.regionAt c} : Finset (Corner Point)) =
-      {c, (H.alphaStep c).crossBeta, (H.betaStep σ c).crossAlpha,
-        (H.betaStep σ (H.alphaStep c)).opposite} := by
-    ext d
-    simp [h.regionAt_eq_iff hσ]
-  rw [← Finset.sum_filter, hS, Finset.sum_insert, Finset.sum_insert,
-    Finset.sum_pair (hsign (by simp)), add_assoc]
-  · simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
-    exact ⟨h.2, hsign (by simp)⟩
-  · simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
-    exact ⟨hsign (by simp), hsign (by simp), (opposite_betaStep_alphaStep_ne c h.2).1.symm⟩
+  obtain ⟨hc, ha, hb⟩ := notMem_corners c h.2
+  rw [← Finset.sum_filter, h.filter_regionAt_eq hσ, Finset.sum_insert hc, Finset.sum_insert ha,
+    Finset.sum_pair hb, add_assoc]
 
 /-- **A region with four corners and connected boundary is a square.** -/
 theorem IsCrossingSign.isSquareAt (hσ : H.IsCrossingSign σ)
