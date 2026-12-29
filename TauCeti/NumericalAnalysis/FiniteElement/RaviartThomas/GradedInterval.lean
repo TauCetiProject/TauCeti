@@ -200,13 +200,11 @@ private theorem exists_outer_bound (k : ℕ) :
     (((gradedMesh hh).mem_rtFamilies.mp hv).1 i)) 0
   refine (hbound K hK.2 _ ((polynomialEvalₗ_mem_polynomialsDegLE_iff _ _ _).mpr hp) x hx).trans ?_
   let u := (gradedMesh hh).brokenPolyFieldToL2 v
-  have he := Lp.coeFn_piLpEquiv_apply (𝕜 := ℝ) u 0
   have hle := (gradedMesh hh).restrict_closedInterior_le i
   have hc := lpNorm_le_norm_of_ae_eq_of_le hle (g := Lp.piLpEquiv 2 ℝ _ _ u 0)
     (f := ev (v i 0)) (by
-      filter_upwards [(gradedMesh hh).coeFn_brokenPolyFieldToL2 v i,
-        he.filter_mono (ae_mono hle)] with y hy hy'
-      exact (hy 0).symm.trans hy'.symm)
+      simpa only [u, (gradedMesh hh).piLpEquiv_brokenPolyFieldToL2 v 0] using
+        ((gradedMesh hh).coeFn_brokenPolyToLp 2 (fun j ↦ v j 0) i).symm)
   refine mul_le_mul (mul_le_of_le_one_right hA
     (Real.rpow_le_one_of_one_le_of_nonpos hK.1 (by simp))) (hc.trans ?_) lpNorm_nonneg hA
   exact (PiLp.norm_apply_le _ _).trans_eq ((Lp.piLpEquiv 2 ℝ _ _).norm_map u)
@@ -255,7 +253,7 @@ private theorem abs_integral_middle_le (g : W(D)) :
   have hg := (Lp.memLp g).mono_measure hle
   have hb := MemLp.integral_norm_le_mul_eLpNorm one_le_two hg
   have hv : (ν univ).toReal = h := by
-    change ν.real univ = h
+    rw [← measureReal_def]
     simp [ν, K]
   rw [ENNReal.toReal_ofNat, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num,
     ← ENNReal.toReal_rpow, hv, ← Real.sqrt_eq_rpow, toReal_eLpNorm] at hb
@@ -285,8 +283,8 @@ private theorem one_le_of_mem_graph {k : ℕ} {u : V(D)} {g : W(D)}
       ∫ x in (intervalCell 0 h hh.1).closedInterior, g x := by
     rw [← hvdiv]
     exact integral_congr_ae ((M).coeFn_brokenPolyToLp 2 (fun i ↦ polyDivergence (v i)) 1).symm
-  rw [Pi.sub_apply, map_sub, map_sub, Pi.sub_def, integral_sub (hi _) (hi _), hg,
-    integral_div_ramp hh, map_sub] at he
+  simp only [Pi.sub_apply, map_sub] at he
+  rw [integral_sub (hi _) (hi _), hg, integral_div_ramp hh] at he
   linarith only [(abs_le.mp he).1, (le_abs_self _).trans (abs_integral_middle_le hh g)]
 
 private theorem one_le_of_projection {k : ℕ} {A C t : ℝ} (hle : h ≤ t)
@@ -312,9 +310,9 @@ private theorem one_le_of_projection {k : ℕ} {A C t : ℝ} (hle : h ≤ t)
 
 omit hh in
 /-- Shape regularity alone does not give uniformly L²-bounded commuting projections.
-Even on a fixed bounded Lipschitz interval there is a family of shape constant one
-on which, for every fixed degree, no uniformly L²-bounded flux projections can have
-divergences bounded by a uniform multiple of the input divergence. This rules out
+There is a fixed bounded one-dimensional Lipschitz domain with a mesh family of shape
+constant one. On this family, for every fixed degree, no uniformly L²-bounded flux projections
+can have divergences bounded by a uniform multiple of the input divergence. This rules out
 commutation even with uniformly L²-bounded pressure operators that need not be projections. -/
 theorem exists_isShapeRegular_not_exists_bounded_divergence_projection :
     ∃ Ω : TopologicalSpace.Opens E, Bornology.IsBounded (Ω : Set E) ∧
