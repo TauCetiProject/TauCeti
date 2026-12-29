@@ -7,8 +7,9 @@ module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.IntegralForm.Bar
 import TauCeti.Algebra.Algebra.Subalgebra.MulAdjoin
-import TauCeti.QuantumGroups.HalfAlgebra.Serre.Decomposition
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.SimpleRootDecomposition
+import TauCeti.QuantumGroups.HalfAlgebra.RankOne
+import TauCeti.QuantumGroups.HalfAlgebra.SkewDerivative.Kernel
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.SkewDerivative
 
 /-!
 # The string ideals of the integral half algebra
@@ -18,10 +19,12 @@ Let `f` be Lusztig's half algebra over a field `K`, and let `f_A` be its integra
 `f_A`, for `n = 0, 1, 2, …`. They are the filtration of `f_A` by the lengths of `i`-strings, in
 which the canonical basis of `f_A` is constructed.
 
-Let `Rᵢ` be the right skew derivative at `θᵢ`. If `vᵢ` is not a root of unity, then every element of
-`f_A` is a sum of products `sₘ θᵢ^(m)` with `sₘ ∈ f_A` and `Rᵢ sₘ = 0`. It follows that
-`∑_{m ≥ n} f_A θᵢ^(m)` is the intersection of `f_A` with `f θᵢⁿ`, and that modulo the next ideal
-its elements are the products `s θᵢ^(n)` with `s ∈ f_A` and `Rᵢ s = 0`.
+Let `Rᵢ` be the right skew derivative at `θᵢ`. Every element of `f_A` is a sum of products
+`sₘ θᵢ^(m)` with `sₘ ∈ f_A` and `Rᵢ sₘ = 0`, and only `m ≥ n` are needed for an element of `f θᵢⁿ`.
+It follows that `∑_{m ≥ n} f_A θᵢ^(m)` is the intersection of `f_A` with `f θᵢⁿ`, and that modulo
+the next ideal its elements are the products `s θᵢ^(n)` with `s ∈ f_A` and `Rᵢ s = 0`. All of this
+holds for every value of `v`: if `[m]! = 0` in the parameter `vᵢ`, then either `θᵢ^m = 0`, or
+`vᵢ = vᵢ⁻¹` and `Rᵢ` is zero on `f_A`.
 
 ## Main definitions
 
@@ -30,7 +33,8 @@ its elements are the products `s θᵢ^(n)` with `s ∈ f_A` and `Rᵢ s = 0`.
 ## Main results
 
 * `TauCeti.isHomogeneous_halfStringIdeal`: it is homogeneous for the multidegree.
-* `TauCeti.exists_sum_mul_halfDividedGenerator_eq`: the expansion `x = ∑ sₘ θᵢ^(m)`.
+* `TauCeti.exists_sum_mul_halfDividedGenerator_eq`: the expansion `x = ∑ sₘ θᵢ^(m)`, and
+  `TauCeti.exists_sum_mul_halfDividedGenerator_eq_of_eq_mul_pow`: over `m ≥ n` if `x ∈ f θᵢⁿ`.
 * `TauCeti.mem_halfStringIdeal_iff_exists_eq_mul_pow`: the ideal is `f_A ∩ f θᵢⁿ`.
 * `TauCeti.exists_sub_mul_mem_halfStringIdeal_succ`: the elements modulo the next ideal.
 * `TauCeti.halfDividedBar_mem_halfStringIdeal_iff`: the ideal is stable under the bar map.
@@ -149,84 +153,124 @@ theorem eq_zero_of_mem_halfStringIdeal {n : ℕ} (hn : n ≠ 0) {x : halfDivided
   exact Subtype.ext (hu.trans
     (mul_halfGenerator_eq_zero_of_mem_halfRemoveRightKer (mem_halfRemoveRightKer.2 h)))
 
-section Generic
+/-- If `vᵢ = vᵢ⁻¹`, then `Rᵢ` is zero on the integral half. -/
+private theorem halfRemoveRight_eq_zero_of_sub_inv_eq_zero
+    (hi : v ^ D.symmetrizer i - (v ^ D.symmetrizer i)⁻¹ = 0) {x : H}
+    (hx : x ∈ halfDividedForm D K) : Rem i x = 0 := by
+  suffices h : halfDividedForm D K ≤ (halfRemoveRightKer χ hχ i).restrictScalars ℤ[T;T⁻¹] from
+    mem_halfRemoveRightKer.1 (h hx)
+  rw [halfDividedForm_def]
+  refine Algebra.adjoin_le ?_
+  rintro _ ⟨⟨j, n⟩, rfl⟩
+  rw [SetLike.mem_coe, Subalgebra.mem_restrictScalars]
+  dsimp only
+  rcases eq_or_ne i j with rfl | hij
+  · rcases eq_or_ne n 0 with rfl | hn
+    · simp
+    · rw [quantumDividedPower_eq_zero_of_quantumFactorial_eq_zero
+        (by_contra fun h ↦ sub_inv_ne_zero_of_quantumFactorial_ne_zero hn h hi)]
+      exact zero_mem _
+  · rw [quantumDividedPower_def]
+    exact Subalgebra.smul_mem _ (pow_mem (mem_halfRemoveRightKer.2 (by simp [hij])) n) _
 
-variable (hi : IsGenericQuantumParameter (laurentParameter K ^ D.symmetrizer i))
+/-- An element `u θᵢⁿ` of the integral half is a sum `∑ cₖ θᵢ^(k)` over the `k` in `[n, M]`, with
+`cₖ` in the kernel of `Rᵢ` and `[M]! ≠ 0`, if `vᵢ ≠ vᵢ⁻¹`. -/
+private theorem exists_sum_range_eq_mul_pow
+    (ht : v ^ D.symmetrizer i - (v ^ D.symmetrizer i)⁻¹ ≠ 0) (u : H) (n : ℕ) :
+    ∃ (M : ℕ) (c : ℕ → H), quantumFactorial (v ^ D.symmetrizer i) M ≠ 0 ∧
+      (∀ k, Rem i (c k) = 0) ∧ (∀ k < n, c k = 0) ∧ (∀ k, M < k → c k = 0) ∧
+      ∑ k ∈ range (M + 1), c k * quantumDividedPower (v ^ D.symmetrizer i) (θ i) k =
+        u * θ i ^ n := by
+  classical
+  obtain ⟨a, rfl⟩ := Submodule.exists_sum_mul_pow_eq
+    ((halfRemoveRightKer_mul_adjoin_halfGenerator_eq_top χ hχ i).ge (Submodule.mem_top (x := u)))
+  let N := a.support.sup id
+  let P (m : ℕ) : Prop := quantumFactorial (v ^ D.symmetrizer i) m ≠ 0
+  let M := Nat.findGreatest P (n + N)
+  let c (k : ℕ) : H :=
+    if n ≤ k then quantumFactorial (v ^ D.symmetrizer i) k • (a (k - n) : H) else 0
+  have hlt (k : ℕ) (hk : k < n) : c k = 0 := by simp only [c, hk.not_ge, ite_false]
+  have hgt (k : ℕ) (hk : M < k) : c k = 0 := by
+    by_cases hkN : k ≤ n + N
+    · have h0 := not_not.1 (Nat.findGreatest_is_greatest (P := P) hk hkN)
+      simp only [c, h0, zero_smul, ite_self]
+    · have h0 : a (k - n) = 0 := Finsupp.notMem_support_iff.1 fun h ↦ by
+        have : k - n ≤ N := le_sup (f := id) h
+        omega
+      simp only [c, h0, ZeroMemClass.coe_zero, smul_zero, ite_self]
+  refine ⟨M, c, Nat.findGreatest_spec (P := P) (Nat.zero_le _) (by simp [P]), fun k ↦ ?_, hlt, hgt,
+    ?_⟩
+  · have h := mem_halfRemoveRightKer.1 (a (k - n)).property
+    by_cases hk : n ≤ k <;> simp [c, hk, h]
+  have hM : M ≤ n + N := Nat.findGreatest_le _
+  rw [Finsupp.sum_of_support_subset a (subset_range_sup_succ _) _ (by simp), sum_mul,
+    sum_subset (range_subset_range.2 (by omega : M + 1 ≤ n + (N + 1))) fun k _ hk ↦ by
+      rw [hgt k (by simpa using hk), zero_mul], sum_range_add _ n (N + 1),
+    sum_eq_zero fun k hk ↦ by rw [hlt k (mem_range.1 hk), zero_mul], zero_add]
+  refine sum_congr rfl fun k _ ↦ ?_
+  simp only [c, Nat.le_add_right, ite_true, Nat.add_sub_cancel_left]
+  rw [mul_assoc, ← pow_add, add_comm k n]
+  by_cases hk : quantumFactorial (v ^ D.symmetrizer i) (n + k) = 0
+  · rw [hk, zero_smul, zero_mul, halfGenerator_pow_eq_zero_of_quantumFactorial_eq_zero _ _ ht
+      (cartanBraiding_self D v i) hk, mul_zero]
+  · rw [smul_mul_assoc, ← mul_smul_comm, quantumFactorial_smul_quantumDividedPower hk]
 
-include hi
+/-- If an element of the integral half is a left multiple of `θᵢⁿ` in the half algebra, then it is a
+sum `∑ sₘ θᵢ^(m)` over `m ≥ n`, with `sₘ` in the integral half and in the kernel of the right skew
+derivative `Rᵢ`. -/
+theorem exists_sum_mul_halfDividedGenerator_eq_of_eq_mul_pow {n : ℕ} {x : halfDividedForm D K}
+    {u : H} (hu : (x : H) = u * halfGenerator _ _ i ^ n) :
+    ∃ s : ℕ →₀ halfDividedForm D K, (∀ m, halfRemoveRight _ _ i (s m : H) = 0) ∧
+      (∀ m < n, s m = 0) ∧ s.sum (fun m y ↦ y * halfDividedGenerator D K i m) = x := by
+  by_cases ht : v ^ D.symmetrizer i - (v ^ D.symmetrizer i)⁻¹ = 0
+  · -- Here `Rᵢ x = 0`, so `x = 0` if `n ≠ 0`.
+    have hx := halfRemoveRight_eq_zero_of_sub_inv_eq_zero ht x.property
+    cases n with
+    | zero =>
+      refine ⟨Finsupp.single 0 x, fun m ↦ ?_, fun m hm ↦ absurd hm m.not_lt_zero, by simp⟩
+      rcases eq_or_ne m 0 with rfl | hm
+      · simpa using hx
+      · simp [hm]
+    | succ n =>
+      rw [pow_succ, ← mul_assoc] at hu
+      rw [hu] at hx
+      refine ⟨0, by simp, by simp, Subtype.ext ?_⟩
+      rw [hu, mul_halfGenerator_eq_zero_of_mem_halfRemoveRightKer (mem_halfRemoveRightKer.2 hx)]
+      simp
+  · obtain ⟨M, c, hM, hc, hlt, hgt, hsum⟩ := exists_sum_range_eq_mul_pow ht u n
+    have hcA (k : ℕ) : c k ∈ halfDividedForm D K := by
+      by_cases hk : k < M + 1
+      · refine positiveHalf_mem_integralFormPositive_iff_mem_halfDividedForm.1
+          (QuantizedEnvelopingAlgebra.positiveHalf_mem_integralFormPositive_of_sum_mul_mem i
+            (N := M + 1) hM (fun k _ ↦ hc k) ?_ hk)
+        rw [hsum, ← hu]
+        exact positiveHalf_mem_integralFormPositive_iff_mem_halfDividedForm.2 x.property
+      · rw [hgt k (by omega)]
+        exact zero_mem _
+    refine ⟨Finsupp.onFinset (range (M + 1)) (fun k ↦ ⟨c k, hcA k⟩) fun k hk ↦ ?_, hc,
+      fun m hm ↦ Subtype.ext (hlt m hm), Subtype.ext ?_⟩
+    · by_contra h
+      exact hk (Subtype.ext (hgt k (by simpa using h)))
+    · rw [Finsupp.onFinset_sum _ (by simp), AddSubmonoidClass.coe_finsetSum, hu, ← hsum]
+      exact sum_congr rfl fun k _ ↦ by rw [Subalgebra.coe_mul, coe_halfDividedGenerator]
 
 /-- Every element of the integral half is a sum `∑ sₘ θᵢ^(m)` with `sₘ` in the integral half and in
 the kernel of the right skew derivative `Rᵢ`. -/
-theorem exists_sum_mul_halfDividedGenerator_eq (x : halfDividedForm D K) :
+theorem exists_sum_mul_halfDividedGenerator_eq (i : ι) (x : halfDividedForm D K) :
     ∃ s : ℕ →₀ halfDividedForm D K, (∀ m, halfRemoveRight _ _ i (s m : H) = 0) ∧
       s.sum (fun m y ↦ y * halfDividedGenerator D K i m) = x := by
-  let e := halfDividedFormEquiv D K
-  let ρ := e.symm.toAlgHom.comp (Subalgebra.inclusion
-    (QuantizedEnvelopingAlgebra.integralFormPositiveRemoveRightKer_le D K i))
-  have hρ (y) : QuantizedEnvelopingAlgebra.positiveHalf D v (ρ y) = y := by
-    rw [← coe_halfDividedFormEquiv]
-    simp [ρ, e]
-  obtain ⟨c, hc⟩ :=
-    (QuantizedEnvelopingAlgebra.integralFormPositiveDecomposition D K i hi).surjective (e x)
-  refine ⟨c.mapRange ρ (map_zero ρ), fun m ↦ ?_, e.injective (Subtype.ext ?_)⟩
-  · have h := (c m).property
-    rw [← hρ, QuantizedEnvelopingAlgebra.positiveHalf_mem_integralFormPositiveRemoveRightKer_iff]
-      at h
-    rw [Finsupp.mapRange_apply]
-    exact h.2
-  · rw [← hc, QuantizedEnvelopingAlgebra.coe_integralFormPositiveDecomposition_apply,
-      Finsupp.sum_mapRange_index (by simp), map_finsuppSum, Finsupp.sum, Finsupp.sum,
-      AddSubmonoidClass.coe_finsetSum]
-    refine sum_congr rfl fun m _ ↦ ?_
-    rw [map_mul, Subalgebra.coe_mul, coe_halfDividedFormEquiv_halfDividedGenerator,
-      coe_halfDividedFormEquiv, hρ]
+  obtain ⟨s, hs, -, h⟩ := exists_sum_mul_halfDividedGenerator_eq_of_eq_mul_pow (i := i) (n := 0)
+    (x := x) (by rw [pow_zero, mul_one])
+  exact ⟨s, hs, h⟩
 
-/-- If `∑ sₘ θᵢ^(m)` is a left multiple of `θᵢⁿ`, for `sₘ` in the kernel of `Rᵢ`, then `sₘ = 0` for
-`m < n`. -/
-private theorem eq_zero_of_sum_eq_mul_pow {n : ℕ} {s : ℕ →₀ halfDividedForm D K}
-    (hs : ∀ m, Rem i (s m : H) = 0) {u : H}
-    (h : ((s.sum fun m y ↦ y * halfDividedGenerator D K i m : halfDividedForm D K) : H) =
-      u * θ i ^ n) {m : ℕ} (hm : m < n) : s m = 0 := by
-  obtain ⟨a, rfl⟩ := Submodule.exists_sum_mul_pow_eq
-    ((halfRemoveRightKer_mul_adjoin_halfGenerator_eq_top χ hχ i).ge (Submodule.mem_top (x := u)))
-  let N := (s.support ∪ a.support).sup id + 1
-  -- Compare the coefficients of the powers of `θᵢ`.
-  let b (k : ℕ) : H := (quantumFactorial (v ^ D.symmetrizer i) k)⁻¹ • (s k : H) -
-    if n ≤ k then (a (k - n) : H) else 0
-  have hb (k : ℕ) : Rem i (b k) = 0 := by
-    have h' := mem_halfRemoveRightKer.1 (a (k - n)).property
-    by_cases hk : n ≤ k <;> simp [b, hk, hs, h']
-  have hsum : ∑ k ∈ range (n + N), b k * θ i ^ k = 0 := by
-    have h1 : ((s.sum fun m y ↦ y * halfDividedGenerator D K i m : halfDividedForm D K) : H) =
-        ∑ k ∈ range (n + N), (quantumFactorial (v ^ D.symmetrizer i) k)⁻¹ • (s k : H) *
-          θ i ^ k := by
-      rw [Finsupp.sum_of_support_subset s ((subset_union_left.trans (subset_range_sup_succ _)).trans
-        (range_subset_range.2 (Nat.le_add_left _ _))) _ (by simp), AddSubmonoidClass.coe_finsetSum]
-      exact sum_congr rfl fun k _ ↦ by simp [quantumDividedPower_def]
-    have h2 : (a.sum fun k t ↦ (t : H) * θ i ^ k) * θ i ^ n =
-        ∑ k ∈ range (n + N), (if n ≤ k then (a (k - n) : H) else 0) * θ i ^ k := by
-      have h3 : ∑ k ∈ range n, (if n ≤ k then (a (k - n) : H) else 0) * θ i ^ k = 0 :=
-        sum_eq_zero fun k hk ↦ by rw [ite_eq_right (mem_range.1 hk).not_ge, zero_mul]
-      rw [Finsupp.sum_of_support_subset a (subset_union_right.trans
-        (subset_range_sup_succ _)) _ (by simp), sum_range_add _ n N, h3, zero_add, sum_mul]
-      exact sum_congr rfl fun k _ ↦ by simp [mul_assoc, ← pow_add, add_comm]
-    simp only [b, sub_mul, sum_sub_distrib]
-    rw [← h1, ← h2, h, sub_self]
-  have h0 := eq_zero_of_sum_mul_halfGenerator_pow_eq_zero
-    (fun n ↦ (IsRegular.of_ne_zero (geom_sum_cartanBraiding_self_ne_zero hi n)).left) hb hsum
-    (n := m) (by omega)
-  simp only [b, hm.not_ge, ite_false, sub_zero] at h0
-  exact Subtype.ext ((smul_eq_zero.1 h0).resolve_left (inv_ne_zero (quantumFactorial_ne_zero hi m)))
-
-/-- **The string ideals are cut out by the powers of `θᵢ`.** If `vᵢ` is not a root of unity, then
-`∑_{m ≥ n} f_A θᵢ^(m)` is the intersection of `f_A` with `f θᵢⁿ`. -/
+/-- **The string ideals are cut out by the powers of `θᵢ`.** The ideal `∑_{m ≥ n} f_A θᵢ^(m)` is the
+intersection of `f_A` with `f θᵢⁿ`. -/
 theorem mem_halfStringIdeal_iff_exists_eq_mul_pow {n : ℕ} {x : halfDividedForm D K} :
     x ∈ halfStringIdeal D K i n ↔ ∃ u : H, (x : H) = u * halfGenerator _ _ i ^ n := by
   refine ⟨exists_eq_mul_pow_of_mem_halfStringIdeal, fun ⟨u, hu⟩ ↦ ?_⟩
-  obtain ⟨s, hs, rfl⟩ := exists_sum_mul_halfDividedGenerator_eq hi x
-  refine sum_mem fun m hm ↦ Ideal.mul_mem_left _ _
-    (halfDividedGenerator_mem_halfStringIdeal D K i (not_lt.1 fun h ↦ ?_))
-  exact Finsupp.mem_support_iff.1 hm (eq_zero_of_sum_eq_mul_pow hi hs hu h)
+  obtain ⟨s, -, hlt, rfl⟩ := exists_sum_mul_halfDividedGenerator_eq_of_eq_mul_pow hu
+  exact sum_mem fun m hm ↦ Ideal.mul_mem_left _ _ (halfDividedGenerator_mem_halfStringIdeal D K i
+    (not_lt.1 fun h ↦ Finsupp.mem_support_iff.1 hm (hlt m h)))
 
 /-- Every element of `∑_{m ≥ n} f_A θᵢ^(m)` is congruent to a product `s θᵢ^(n)` modulo
 `∑_{m ≥ n + 1} f_A θᵢ^(m)`, with `s` in `f_A` and in the kernel of `Rᵢ`. -/
@@ -235,15 +279,13 @@ theorem exists_sub_mul_mem_halfStringIdeal_succ {n : ℕ} {x : halfDividedForm D
       halfRemoveRight _ _ i (s : H) = 0 ∧
         x - s * halfDividedGenerator D K i n ∈ halfStringIdeal D K i (n + 1) := by
   obtain ⟨u, hu⟩ := exists_eq_mul_pow_of_mem_halfStringIdeal hx
-  obtain ⟨s, hs, rfl⟩ := exists_sum_mul_halfDividedGenerator_eq hi x
+  obtain ⟨s, hs, hlt, rfl⟩ := exists_sum_mul_halfDividedGenerator_eq_of_eq_mul_pow hu
   refine ⟨s n, hs n, ?_⟩
   rw [← Finsupp.add_sum_erase' s n (fun m y ↦ y * halfDividedGenerator D K i m) (by simp),
     add_sub_cancel_left]
   refine sum_mem fun m hm ↦ Ideal.mul_mem_left _ _
     (halfDividedGenerator_mem_halfStringIdeal D K i (Nat.succ_le_of_lt (not_le.1 fun h ↦ ?_)))
   rw [Finsupp.support_erase, mem_erase, Finsupp.mem_support_iff] at hm
-  exact hm.2 (eq_zero_of_sum_eq_mul_pow hi hs hu (lt_of_le_of_ne h hm.1))
-
-end Generic
+  exact hm.2 (hlt m (lt_of_le_of_ne h hm.1))
 
 end TauCeti

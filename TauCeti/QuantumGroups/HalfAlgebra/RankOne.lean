@@ -202,15 +202,13 @@ theorem quantumDividedPower_halfGenerator_mul_quantumDividedPower_halfGenerator
       quantumBinomial t (a + b) a • quantumDividedPower t (halfGenerator χ hsymm i) (a + b) := by
   by_cases hab : quantumFactorial t (a + b) = 0
   · rw [quantumDividedPower_eq_zero_of_quantumFactorial_eq_zero hab, smul_zero]
-    by_cases ht : t - t⁻¹ = 0
-    · have h0 {n : ℕ} (hn : n ≠ 0) : quantumFactorial t n = 0 :=
-        quantumFactorial_eq_zero_iff.2 ⟨0, Nat.pos_of_ne_zero hn, by
-          rw [quantumInteger_def, ht, div_zero]⟩
-      rcases eq_or_ne a 0 with rfl | ha
-      · have hb : b ≠ 0 := by rintro rfl; simp at hab
-        rw [quantumDividedPower_eq_zero_of_quantumFactorial_eq_zero (h0 hb), mul_zero]
-      · rw [quantumDividedPower_eq_zero_of_quantumFactorial_eq_zero (h0 ha), zero_mul]
-    · rw [quantumDividedPower_def, quantumDividedPower_def, smul_mul_smul_comm, ← pow_add,
+    rcases quantumDividedPower_cases t (halfGenerator χ hsymm i) (halfGenerator χ hsymm i) a b with
+      h | h | h
+    · rw [h, zero_mul]
+    · rw [h, mul_zero]
+    · have ht := sub_inv_ne_zero_of_quantumFactorial_ne_zero (n := max a b)
+        (fun h0 ↦ by simp [show a = 0 by omega, show b = 0 by omega] at hab) h
+      rw [quantumDividedPower_def, quantumDividedPower_def, smul_mul_smul_comm, ← pow_add,
         halfGenerator_pow_eq_zero_of_quantumFactorial_eq_zero χ hsymm ht hχ hab, smul_zero]
   · exact quantumDividedPower_mul_quantumDividedPower _ hab
 

@@ -221,6 +221,17 @@ theorem map_positiveHalf_halfDividedForm :
   simp only [Function.comp_def, AlgHom.restrictScalars_apply, map_quantumDividedPower,
     QuantizedEnvelopingAlgebra.positiveHalf_generator]
 
+variable {D K} in
+/-- The image of `x` in `U⁺` lies in `U_A⁺` exactly when `x` lies in the integral half. -/
+@[simp]
+theorem positiveHalf_mem_integralFormPositive_iff_mem_halfDividedForm {x : Half χD hD} :
+    QuantizedEnvelopingAlgebra.positiveHalf D v x ∈
+        QuantizedEnvelopingAlgebra.integralFormPositive D K ↔ x ∈ halfDividedForm D K := by
+  rw [← map_positiveHalf_halfDividedForm, Subalgebra.mem_map]
+  refine ⟨?_, fun hx ↦ ⟨x, hx, rfl⟩⟩
+  rintro ⟨y, hy, h⟩
+  rwa [← QuantizedEnvelopingAlgebra.positiveHalf_injective (laurentParameter_ne_zero K) h]
+
 /-- The integral half is the positive part `U_A⁺` of Lusztig's integral form. -/
 def halfDividedFormEquiv :
     halfDividedForm D K ≃ₐ[ℤ[T;T⁻¹]] QuantizedEnvelopingAlgebra.integralFormPositive D K :=
