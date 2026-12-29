@@ -81,24 +81,6 @@ section Rigidity
 
 variable {R : Type*} [CommRing R] [NoZeroDivisors R]
 
-/-- If two square matrices agree except possibly in the last entry of the last row, have the same
-determinant and the minor complementary to that entry is nonzero, then they agree there too. -/
-private theorem apply_last_eq_of_det_eq {m : ℕ} {M N : Matrix (Fin (m + 1)) (Fin (m + 1)) R}
-    (h : ∀ i j, ¬(i = Fin.last m ∧ j = Fin.last m) → M i j = N i j) (hdet : M.det = N.det)
-    (h0 : (M.submatrix Fin.castSucc Fin.castSucc).det ≠ 0) :
-    M (Fin.last m) (Fin.last m) = N (Fin.last m) (Fin.last m) := by
-  set c := N (Fin.last m) (Fin.last m) - M (Fin.last m) (Fin.last m) with hc
-  have hN : N = M + single (Fin.last m) (Fin.last m) c := by
-    ext i j
-    by_cases hij : i = Fin.last m ∧ j = Fin.last m
-    · simp [hij.1, hij.2, hc]
-    · rw [Matrix.add_apply, Matrix.single_apply_of_ne _ _ _ _ _ (by tauto), add_zero, h i j hij]
-  have hd := det_submatrix_add_single M c Function.injective_id Function.injective_id
-    (a := Fin.last m) (b := Fin.last m) rfl rfl
-  rw [submatrix_id_id, submatrix_id_id, ← hN, ← hdet, left_eq_add] at hd
-  have := (mul_eq_zero.1 hd).resolve_right h0
-  exact (sub_eq_zero.1 this).symm
-
 /-- **A matrix is determined by its initial minors** if these do not vanish: two rectangular
 matrices with the same initial minors, all of them nonzero, are equal. -/
 theorem eq_of_forall_initialMinor_eq {A B : Matrix (Fin p) (Fin q) R}
@@ -118,13 +100,30 @@ theorem eq_of_forall_initialMinor_eq {A B : Matrix (Fin p) (Fin q) R}
     | _ N ih =>
       obtain ⟨m, i₀, j₀, rfl, rfl, hij⟩ : ∃ m i₀ j₀, k = i₀ + m ∧ l = j₀ + m ∧
           (i₀ = 0 ∨ j₀ = 0) := ⟨min k l, k - min k l, l - min k l, by omega, by omega, by omega⟩
-      refine apply_last_eq_of_det_eq (fun i j hne ↦ ?_)
-        (h (m := m + 1) i₀ j₀ (by omega) (by omega) hij)
-        (h0 (m := m) i₀ j₀ (by omega) (by omega) hij)
-      have hi := i.isLt
-      have hj := j.isLt
+      have hi₀ : i₀ + (m + 1) ≤ p := by omega
+      have hj₀ : j₀ + (m + 1) ≤ q := by omega
+      -- The submatrix of the initial minor of order `m + 1` whose last entry is `(i₀ + m, j₀ + m)`.
+      let S (C : Matrix (Fin p) (Fin q) R) : Matrix (Fin (m + 1)) (Fin (m + 1)) R :=
+        C.submatrix (fun r ↦ Fin.castLE hi₀ (Fin.natAdd i₀ r))
+          (fun r ↦ Fin.castLE hj₀ (Fin.natAdd j₀ r))
+      have hS (C : Matrix (Fin p) (Fin q) R) (i j : Fin (m + 1)) :
+          S C i j = C ⟨i₀ + i, by omega⟩ ⟨j₀ + j, by omega⟩ :=
+        (submatrix_apply ..).trans (congrArg₂ C (Fin.ext (by simp)) (Fin.ext (by simp)))
+      have hlast (C : Matrix (Fin p) (Fin q) R) :
+          S C (Fin.last m) (Fin.last m) = C ⟨i₀ + m, hk⟩ ⟨j₀ + m, hl⟩ := by
+        simp only [hS, Fin.val_last]
+      have hinit : (S A).submatrix Fin.castSucc Fin.castSucc =
+          A.submatrix (fun r ↦ Fin.castLE (by omega) (Fin.natAdd i₀ r))
+            (fun r ↦ Fin.castLE (by omega) (Fin.natAdd j₀ r)) := by
+        ext i j
+        rw [submatrix_apply, submatrix_apply, hS]
+        exact congrArg₂ A (Fin.ext (by simp)) (Fin.ext (by simp))
+      rw [← hlast A, ← hlast B]
+      refine apply_last_last_eq_of_det_eq (fun i j hne ↦ ?_) (h i₀ j₀ hi₀ hj₀ hij)
+        (hinit ▸ mem_nonZeroDivisors_of_ne_zero (h0 i₀ j₀ (by omega) (by omega) hij))
       have hne' : (i : ℕ) ≠ m ∨ (j : ℕ) ≠ m := by
         simpa [Fin.ext_iff, imp_iff_not_or] using hne
+      rw [hS, hS]
       exact ih (i₀ + i + (j₀ + j)) (by omega) _ _ rfl _ _
   ext i j
   exact key _ i j rfl i.isLt j.isLt

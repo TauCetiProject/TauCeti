@@ -22,7 +22,9 @@ any invertibility of `A` (`Matrix.det_add_vecMulVec`); Mathlib's
 the singular Laplacian of a weighted digraph and the all-ones matrix, it turns the adjugate form of
 the matrix-tree theorem into a single determinant. Changing a single entry of a matrix is also a
 rank-one perturbation, so a minor containing this entry in its last row and column changes by a
-multiple of the minor without them (`Matrix.det_submatrix_add_single`).
+multiple of the minor without them (`Matrix.det_submatrix_add_single`). Hence the last entry of the
+last row is determined by the other entries and the determinant if the minor without its row and
+column is not a zero divisor (`Matrix.apply_last_last_eq_of_det_eq`).
 
 In particular the determinant is affine in the scalar multiplying a rank-one perturbation, even
 when the original matrix is singular and the coefficient ring has zero divisors. This is the
@@ -111,6 +113,24 @@ theorem det_submatrix_add_single {m n : Type*} [DecidableEq m] [DecidableEq n] (
       simp [single_apply, vecMulVec_apply, Pi.single_apply, hi, hj, hr, h]
   rw [h, det_add_vecMulVec]
   simp [adjugate_last_last_eq_det_submatrix_castSucc]
+
+/-- If two square matrices agree except possibly in the last entry of the last row, have the same
+determinant and the minor complementary to that entry is not a zero divisor, then they agree there
+too. -/
+theorem apply_last_last_eq_of_det_eq {m : ℕ} {M N : Matrix (Fin (m + 1)) (Fin (m + 1)) R}
+    (h : ∀ i j, ¬(i = Fin.last m ∧ j = Fin.last m) → M i j = N i j) (hdet : M.det = N.det)
+    (h0 : (M.submatrix Fin.castSucc Fin.castSucc).det ∈ nonZeroDivisors R) :
+    M (Fin.last m) (Fin.last m) = N (Fin.last m) (Fin.last m) := by
+  set c := N (Fin.last m) (Fin.last m) - M (Fin.last m) (Fin.last m) with hc
+  have hN : N = M + single (Fin.last m) (Fin.last m) c := by
+    ext i j
+    by_cases hij : i = Fin.last m ∧ j = Fin.last m
+    · simp [hij.1, hij.2, hc]
+    · rw [Matrix.add_apply, Matrix.single_apply_of_ne _ _ _ _ _ (by tauto), add_zero, h i j hij]
+  have hd := det_submatrix_add_single M c Function.injective_id Function.injective_id
+    (a := Fin.last m) (b := Fin.last m) rfl rfl
+  rw [submatrix_id_id, submatrix_id_id, ← hN, ← hdet, left_eq_add] at hd
+  exact (sub_eq_zero.1 ((mul_right_mem_nonZeroDivisors_eq_zero_iff h0).1 hd)).symm
 
 /-- A rank-one perturbation changes the determinant by the weighted sum of determinants
 obtained by replacing each column of `A` by `u`. No invertibility of `A` is required. -/

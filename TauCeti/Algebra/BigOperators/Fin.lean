@@ -78,9 +78,10 @@ Along a divisibility chain `d₀ ∣ d₁ ∣ ⋯`, the product of the first `k`
 product of the entries at any `k` distinct positions. This is what makes the leading `k × k`
 minors of a diagonal matrix with chained entries the smallest ones in divisibility.
 
-A tuple is determined by its leading partial sums `∑_{j < k} a j`, and in a canonically ordered
-monoid each of them is at most the total. These are the facts about the dominance order of
-exponent vectors (compare leading partial sums) that triangular expansions in Hecke rings use.
+A tuple is determined by its leading partial sums `∑_{j < k} a j`, and a tuple without zero entries
+by its leading partial products (`Fin.eq_of_forall_prod_castLE_eq₀`). In a canonically ordered
+monoid each leading partial sum is at most the total. These are the facts about the dominance order
+of exponent vectors (compare leading partial sums) that triangular expansions in Hecke rings use.
 
 A product over the pairs `Fin 2 → α` is the double product over their two entries, and a
 product over the triples `Fin 3 → α` is the triple product over their three entries. More
@@ -381,6 +382,21 @@ theorem eq_of_forall_sum_castLE_eq {M : Type*} [AddCommMonoid M] [IsLeftCancelAd
   simp only [sum_univ_castSucc, castLE_castSucc] at h₁
   rw [h i i.isLt.le] at h₁
   exact (congrArg a (Fin.ext rfl)).trans ((add_left_cancel h₁).trans (congrArg b (Fin.ext rfl)))
+
+/-- **A tuple without zero entries is determined by its leading partial products.** If the products
+of the first `k` entries of `a` and `b` agree for every `k ≤ n` and no entry of `a` vanishes, then
+`a = b`. -/
+theorem eq_of_forall_prod_castLE_eq₀ {M : Type*} [CommMonoidWithZero M] [IsLeftCancelMulZero M]
+    {n : ℕ} {a b : Fin n → M} (h0 : ∀ i, a i ≠ 0)
+    (h : ∀ (k : ℕ) (hk : k ≤ n), ∏ j : Fin k, a (castLE hk j) = ∏ j : Fin k, b (castLE hk j)) :
+    a = b := by
+  funext i
+  have : Nontrivial M := ⟨_, _, h0 i⟩
+  have h₁ := h (i + 1) i.isLt
+  simp only [prod_univ_castSucc, castLE_castSucc] at h₁
+  rw [← h i i.isLt.le] at h₁
+  have hi : castLE i.isLt (last i) = i := Fin.ext (by simp)
+  simpa only [hi] using mul_left_cancel₀ (Finset.prod_ne_zero_iff.2 fun _ _ ↦ h0 _) h₁
 
 /-- A product over `Fin i` through `Fin.castLE` is the product over the indices of `Fin n` below
 `i`. -/

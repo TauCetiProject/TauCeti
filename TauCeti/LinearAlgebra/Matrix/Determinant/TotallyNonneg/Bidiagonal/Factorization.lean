@@ -12,16 +12,14 @@ public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Bidiagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.TotallyPos
 
-import Mathlib.Algebra.Order.BigOperators.Ring.Finset
-import Mathlib.Topology.Algebra.Order.Field
 import Mathlib.Topology.Instances.Real.Lemmas
-import Mathlib.Topology.Order.DenselyOrdered
 import TauCeti.Algebra.BigOperators.GroupWithZero.Finset
 import TauCeti.Data.Fin.Cast
-import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Basic
+import TauCeti.Data.List.OfFn
 import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Bidiagonal.Minors
 import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Density
 import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.InitialMinors
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.LU
 import TauCeti.Order.Fin.Basic
 
@@ -46,7 +44,7 @@ explicit parametrization.
 
 * `Matrix.isTotallyPos_iff_exists_imaxProduct`: a matrix is totally positive if and only if it is
   `imaxProduct s d u` for positive `s`, `d` and `u`.
-* `Matrix.imaxProduct_injective`: nonzero parameters are determined by the product.
+* `Matrix.eq_of_imaxProduct_eq`: nonzero parameters are determined by the product.
 * `Matrix.isTotallyNonneg_imaxProduct`: the product is totally nonnegative for nonnegative
   parameters.
 * `Matrix.IsTotallyNonneg.exists_eq_imaxProduct`: the **Loewner–Whitney theorem**, every invertible
@@ -100,13 +98,10 @@ theorem imaxProduct_def (s : Fin (imaxWord n).length → R) (d : Fin (n + 1) →
   (rfl)
 
 /-- The determinant of `imaxProduct s d u` is the product of the entries of `d`. -/
+@[simp]
 theorem det_imaxProduct (s : Fin (imaxWord n).length → R) (d : Fin (n + 1) → R)
     (u : Fin (imaxWord n).length → R) : (imaxProduct s d u).det = ∏ i, d i := by
-  have h1 := BlockUnitriangular.det_eq_one
-    (blockUnitriangular_lowerBidiagProd ((imaxWord n).zip (List.ofFn s)))
-  have h2 := BlockUnitriangular.det_eq_one
-    (blockUnitriangular_upperBidiagProd ((imaxWord n).zip (List.ofFn u)))
-  simp [imaxProduct_def, h1, h2]
+  simp [imaxProduct_def]
 
 /-- The lower part and the product of the other two parts form an LU factorization. -/
 private theorem isLU_imaxProduct (s : Fin (imaxWord n).length → R) (d : Fin (n + 1) → R)
@@ -122,7 +117,7 @@ private theorem isLU_imaxProduct (s : Fin (imaxWord n).length → R) (d : Fin (n
 ones, are determined by the product `imaxProduct s d u`. Nothing is assumed about the other
 parameters. For vanishing parameters uniqueness fails, as the identity matrix of size `3` is a
 product with lower parameters `(t, 0, -t)` for every `t`. -/
-theorem imaxProduct_injective [IsDomain R] {s s' : Fin (imaxWord n).length → R}
+theorem eq_of_imaxProduct_eq [IsDomain R] {s s' : Fin (imaxWord n).length → R}
     {d d' : Fin (n + 1) → R} {u u' : Fin (imaxWord n).length → R}
     (hs : ∀ i, s i ≠ 0) (hd : ∀ i, d i ≠ 0) (hu : ∀ i, u i ≠ 0)
     (h : imaxProduct s d u = imaxProduct s' d' u') : s = s' ∧ d = d' ∧ u = u' := by
@@ -143,9 +138,9 @@ theorem imaxProduct_injective [IsDomain R] {s s' : Fin (imaxWord n).length → R
     have := congrFun (congrFun hU i) j
     rw [diagonal_mul, diagonal_mul] at this
     exact mul_left_cancel₀ (hd i) this
-  exact ⟨List.ofFn_injective (lowerBidiagProd_imaxWord_injective (by simp) (by simp)
+  exact ⟨List.ofFn_injective (eq_of_lowerBidiagProd_imaxWord_eq (by simp) (by simp)
       (by simpa [List.mem_ofFn] using hs) hL), rfl,
-    List.ofFn_injective (upperBidiagProd_imaxWord_injective (by simp) (by simp)
+    List.ofFn_injective (eq_of_upperBidiagProd_imaxWord_eq (by simp) (by simp)
       (by simpa [List.mem_ofFn] using hu) hU)⟩
 
 /-- The minors of `imaxProduct s d u` on its first rows are those of the upper part, up to the
@@ -188,13 +183,13 @@ private theorem det_submatrix_imaxProduct_castLE (s : Fin (imaxWord n).length �
 
 end CommRing
 
-section LinearOrderedField
+section LinearOrderedRing
 
-variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
 
 /-- A product `imaxProduct s d u` with positive parameters is totally positive. -/
-theorem isTotallyPos_imaxProduct {s : Fin (imaxWord n).length → K} {d : Fin (n + 1) → K}
-    {u : Fin (imaxWord n).length → K} (hs : ∀ i, 0 < s i) (hd : ∀ i, 0 < d i)
+theorem isTotallyPos_imaxProduct {s : Fin (imaxWord n).length → R} {d : Fin (n + 1) → R}
+    {u : Fin (imaxWord n).length → R} (hs : ∀ i, 0 < s i) (hd : ∀ i, 0 < d i)
     (hu : ∀ i, 0 < u i) : (imaxProduct s d u).IsTotallyPos := by
   rw [isTotallyPos_iff_forall_initialMinor_pos]
   rintro m i₀ j₀ hi hj (rfl | rfl)
@@ -205,10 +200,11 @@ theorem isTotallyPos_imaxProduct {s : Fin (imaxWord n).length → K} {d : Fin (n
     exact mul_pos (det_submatrix_lowerBidiagProd_imaxWord_pos (by simp)
       (by simpa [List.mem_ofFn] using hs) hi) (Finset.prod_pos fun _ _ ↦ hd _)
 
-/-- A list of length `N` lists the values of a family indexed by `Fin N`. -/
-private theorem exists_ofFn_eq {α : Type*} {l : List α} {N : ℕ} (h : l.length = N) :
-    ∃ s : Fin N → α, List.ofFn s = l :=
-  h ▸ ⟨l.get, List.ofFn_get l⟩
+end LinearOrderedRing
+
+section LinearOrderedField
+
+variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
 
 /-- A totally positive matrix is a product with positive parameters. -/
 private theorem IsTotallyPos.exists_eq_imaxProduct {A : Matrix (Fin (n + 1)) (Fin (n + 1)) K}
@@ -235,8 +231,8 @@ private theorem IsTotallyPos.exists_eq_imaxProduct {A : Matrix (Fin (n + 1)) (Fi
   obtain ⟨l', hl', hlpos', hU⟩ := exists_det_submatrix_upperBidiagProd_imaxWord_eq (n := n)
     (p := fun j m ↦ M 0 j m / M 0 0 m) (fun i m _ ↦ div_pos (hpos _ _ _) (hpos _ _ _))
     (fun m _ ↦ div_self (hpos _ _ _).ne') (fun i _ ↦ by simp [hzero])
-  obtain ⟨s, rfl⟩ := exists_ofFn_eq hl
-  obtain ⟨u, rfl⟩ := exists_ofFn_eq hl'
+  obtain ⟨s, rfl⟩ := List.exists_ofFn_eq hl
+  obtain ⟨u, rfl⟩ := List.exists_ofFn_eq hl'
   let d : Fin (n + 1) → K := fun i ↦ M 0 0 (i + 1) / M 0 0 i
   have hd (m : ℕ) (hm : m ≤ n + 1) : ∏ j : Fin m, d (Fin.castLE hm j) = M 0 0 m := by
     have h := Finset.prod_range_div₀ (f := M 0 0) (n := m) fun _ _ ↦ (hpos _ _ _).ne'
@@ -265,23 +261,25 @@ section Topology
 
 variable {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
 
+/-- Pairing a list `w` with the values of a tuple of the same length lists the pairs
+`(w.get k, s k)` for the positions `k` of `w`. -/
+private theorem zip_ofFn_eq_map_finRange {α β : Type*} (w : List α) (s : Fin w.length → β) :
+    w.zip (List.ofFn s) = (List.finRange w.length).map fun k ↦ (w.get k, s k) :=
+  List.ext_getElem (by simp) fun i h₁ h₂ ↦ by simp
+
 /-- The lower product depends continuously on its parameters. -/
-private theorem continuous_lowerBidiagProd (w : List (Fin n)) :
+theorem continuous_lowerBidiagProd (w : List (Fin n)) :
     Continuous fun s : Fin w.length → R ↦ lowerBidiagProd (w.zip (List.ofFn s)) := by
-  have h (s : Fin w.length → R) : w.zip (List.ofFn s) =
-      (List.finRange w.length).map fun k ↦ (w.get k, s k) :=
-    List.ext_getElem (by simp) fun i h₁ h₂ ↦ by simp
-  simp only [h, lowerBidiagProd_def, List.map_map, Function.comp_def, transvection]
+  simp only [zip_ofFn_eq_map_finRange, lowerBidiagProd_def, List.map_map, Function.comp_def,
+    transvection]
   refine continuous_list_prod _ fun k _ ↦ ?_
   fun_prop
 
 /-- The upper product depends continuously on its parameters. -/
-private theorem continuous_upperBidiagProd (w : List (Fin n)) :
+theorem continuous_upperBidiagProd (w : List (Fin n)) :
     Continuous fun s : Fin w.length → R ↦ upperBidiagProd (w.zip (List.ofFn s)) := by
-  have h (s : Fin w.length → R) : w.zip (List.ofFn s) =
-      (List.finRange w.length).map fun k ↦ (w.get k, s k) :=
-    List.ext_getElem (by simp) fun i h₁ h₂ ↦ by simp
-  simp only [h, upperBidiagProd_def, List.map_map, Function.comp_def, transvection]
+  simp only [zip_ofFn_eq_map_finRange, upperBidiagProd_def, List.map_map, Function.comp_def,
+    transvection]
   refine continuous_list_prod _ fun k _ ↦ ?_
   fun_prop
 
@@ -295,43 +293,30 @@ theorem continuous_imaxProduct : Continuous fun p : (Fin (imaxWord n).length →
 
 end Topology
 
-section Nonneg
+section OrderedRing
 
-variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+variable {R : Type*} [CommRing R] [PartialOrder R] [IsOrderedRing R]
+
+/-- Pairing a list with the values of a nonnegative family gives pairs with nonnegative second
+entries. -/
+private theorem nonneg_of_mem_zip_ofFn {α M : Type*} [Zero M] [LE M] {w : List α} {N : ℕ}
+    {s : Fin N → M} (hs : ∀ i, 0 ≤ s i) : ∀ p ∈ w.zip (List.ofFn s), 0 ≤ p.2 := fun p hp ↦ by
+  obtain ⟨k, hk⟩ := List.mem_ofFn.1 (List.of_mem_zip hp).2
+  exact hk ▸ hs k
 
 /-- A product `imaxProduct s d u` with nonnegative parameters is totally nonnegative. -/
-theorem isTotallyNonneg_imaxProduct {s : Fin (imaxWord n).length → K} {d : Fin (n + 1) → K}
-    {u : Fin (imaxWord n).length → K} (hs : ∀ i, 0 ≤ s i) (hd : ∀ i, 0 ≤ d i)
+theorem isTotallyNonneg_imaxProduct {s : Fin (imaxWord n).length → R} {d : Fin (n + 1) → R}
+    {u : Fin (imaxWord n).length → R} (hs : ∀ i, 0 ≤ s i) (hd : ∀ i, 0 ≤ d i)
     (hu : ∀ i, 0 ≤ u i) : (imaxProduct s d u).IsTotallyNonneg := by
-  let : TopologicalSpace K := Preorder.topology K
-  have : OrderTopology K := ⟨rfl⟩
-  -- Increase all parameters by `ε > 0` and let `ε` tend to `0`.
-  have hcont : Continuous fun ε : K ↦
-      imaxProduct (fun i ↦ s i + ε) (fun i ↦ d i + ε) (fun i ↦ u i + ε) :=
-    continuous_imaxProduct.comp (f := fun ε : K ↦
-      ((fun i ↦ s i + ε), (fun i ↦ d i + ε), (fun i ↦ u i + ε))) (by fun_prop)
-  have hlim := (hcont.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Set.Ioi 0))
-  simp only [add_zero] at hlim
-  exact isClosed_setOfPred_isTotallyNonneg.mem_of_tendsto hlim
-    (eventually_mem_nhdsWithin.mono fun ε (hε : 0 < ε) ↦
-      (isTotallyPos_imaxProduct (fun i ↦ add_pos_of_nonneg_of_pos (hs i) hε)
-        (fun i ↦ add_pos_of_nonneg_of_pos (hd i) hε)
-        (fun i ↦ add_pos_of_nonneg_of_pos (hu i) hε)).isTotallyNonneg)
+  rw [imaxProduct_def]
+  exact ((isTotallyNonneg_lowerBidiagProd (nonneg_of_mem_zip_ofFn hs)).mul (.diagonal hd)).mul
+    (isTotallyNonneg_upperBidiagProd (nonneg_of_mem_zip_ofFn hu))
 
-/-- For nonnegative `L`, `d` and `U`, an entry of `L * diagonal d * U` is at least each of the terms
-whose sum it is. -/
-private theorem mul_mul_le_mul_diagonal_mul_apply {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {L U : Matrix ι ι K} {d : ι → K} (hL : ∀ i j, 0 ≤ L i j) (hd : ∀ i, 0 ≤ d i)
-    (hU : ∀ i j, 0 ≤ U i j) (i j k : ι) : L i k * d k * U k j ≤ (L * diagonal d * U) i j := by
-  rw [Matrix.mul_apply]
-  simp only [mul_diagonal]
-  exact Finset.single_le_sum (f := fun k ↦ L i k * d k * U k j)
-    (fun k _ ↦ mul_nonneg (mul_nonneg (hL i k) (hd k)) (hU k j)) (Finset.mem_univ k)
-
-/-- Nonnegative parameters are bounded by the diagonal entries of `imaxProduct s d u` and the
-entries next to them. -/
-private theorem imaxProduct_bounds {s : Fin (imaxWord n).length → K} {d : Fin (n + 1) → K}
-    {u : Fin (imaxWord n).length → K} (hs : ∀ i, 0 ≤ s i) (hd : ∀ i, 0 ≤ d i)
+/-- For nonnegative parameters, `d i` is at most the entry `(i, i)` of `imaxProduct s d u`, and for
+the `k`-th letter `i` of `imaxWord n` the products `s k * d i` and `d i * u k` are at most the
+entries `(i + 1, i)` and `(i, i + 1)`. -/
+private theorem imaxProduct_bounds {s : Fin (imaxWord n).length → R} {d : Fin (n + 1) → R}
+    {u : Fin (imaxWord n).length → R} (hs : ∀ i, 0 ≤ s i) (hd : ∀ i, 0 ≤ d i)
     (hu : ∀ i, 0 ≤ u i) :
     (∀ i, d i ≤ imaxProduct s d u i i) ∧
     (∀ k, s k * d ((imaxWord n).get k).castSucc ≤
@@ -340,19 +325,15 @@ private theorem imaxProduct_bounds {s : Fin (imaxWord n).length → K} {d : Fin 
       imaxProduct s d u ((imaxWord n).get k).castSucc ((imaxWord n).get k).succ := by
   set wL := (imaxWord n).zip (List.ofFn s) with hwL
   set wU := (imaxWord n).zip (List.ofFn u) with hwU
-  have hs' : ∀ p ∈ wL, 0 ≤ p.2 := fun p hp ↦ by
-    obtain ⟨k, hk⟩ := List.mem_ofFn.1 (List.of_mem_zip hp).2
-    exact hk ▸ hs k
-  have hu' : ∀ p ∈ wU, 0 ≤ p.2 := fun p hp ↦ by
-    obtain ⟨k, hk⟩ := List.mem_ofFn.1 (List.of_mem_zip hp).2
-    exact hk ▸ hu k
-  have hL := lowerBidiagProd_nonneg hs'
-  have hU := upperBidiagProd_nonneg hu'
+  have hs' : ∀ p ∈ wL, 0 ≤ p.2 := nonneg_of_mem_zip_ofFn hs
+  have hu' : ∀ p ∈ wU, 0 ≤ p.2 := nonneg_of_mem_zip_ofFn hu
   have hL1 (i) : lowerBidiagProd wL i i = 1 := by
     simpa using (blockUnitriangular_lowerBidiagProd wL).apply_of_eq (i := i) (j := i) rfl
   have hU1 (i) : upperBidiagProd wU i i = 1 := by
     simpa using (blockUnitriangular_upperBidiagProd wU).apply_of_eq (i := i) (j := i) rfl
-  have key := mul_mul_le_mul_diagonal_mul_apply hL hd hU
+  have key (i j k) := mul_mul_le_mul_diagonal_mul_apply
+    ((isTotallyNonneg_lowerBidiagProd hs').nonneg i) hd
+    ((isTotallyNonneg_upperBidiagProd hu').nonneg · j) k
   rw [imaxProduct_def, ← hwL, ← hwU]
   refine ⟨fun i ↦ by simpa [hL1, hU1] using key i i i, fun k ↦ ?_, fun k ↦ ?_⟩
   · have hk : ((imaxWord n).get k, s k) ∈ wL :=
@@ -365,6 +346,12 @@ private theorem imaxProduct_bounds {s : Fin (imaxWord n).length → K} {d : Fin 
     refine le_trans ?_ (key _ _ ((imaxWord n).get k).castSucc)
     rw [hL1, one_mul]
     exact mul_le_mul_of_nonneg_left (le_upperBidiagProd_apply hu' hk) (hd _)
+
+end OrderedRing
+
+section LinearOrderedField
+
+variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
 
 /-- Positive parameters lie in a box that depends only on an upper bound `C` for the entries of
 `imaxProduct s d u` and a lower bound `δ * C ^ n > 0` for its determinant. -/
@@ -390,7 +377,7 @@ private theorem imaxProduct_parameters_mem_Icc {s : Fin (imaxWord n).length → 
   exact ⟨⟨fun k ↦ (hs k).le, fun k ↦ hsd (hs k) (hs' k) (hC _ _)⟩, ⟨hdδ, hdC⟩,
     ⟨fun k ↦ (hu k).le, fun k ↦ hsd (hu k) (mul_comm (d _) _ ▸ hu' k) (hC _ _)⟩⟩
 
-end Nonneg
+end LinearOrderedField
 
 /-- **The Loewner–Whitney theorem**: every invertible totally nonnegative real matrix is a product
 `imaxProduct s d u` with nonnegative `s` and `u` and positive `d`. Invertibility is needed, since

@@ -7,9 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Transvection
 public import TauCeti.LinearAlgebra.Matrix.CornerBlockSucc
+public import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Basic
 public import TauCeti.LinearAlgebra.Matrix.LDU
 
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Products of elementary bidiagonal matrices
@@ -35,10 +37,16 @@ along `Matrix.imaxWord` are proved by induction with this decomposition.
 * `Matrix.transpose_lowerBidiagProd`: transposition exchanges lower and upper products and reverses
   the list.
 * `Matrix.blockUnitriangular_lowerBidiagProd`, `Matrix.blockUnitriangular_upperBidiagProd`: the
-  products are unit triangular.
-* `Matrix.lowerBidiagProd_eq_one_add_sum`: the lower product for increasing indices is bidiagonal.
+  products are unit triangular. So they have determinant `1` (`Matrix.det_lowerBidiagProd`,
+  `Matrix.det_upperBidiagProd`).
+* `Matrix.lowerBidiagProd_eq_one_add_sum`, `Matrix.upperBidiagProd_eq_one_add_sum`: the lower
+  product for increasing indices and the upper product for decreasing indices are bidiagonal.
+* `Matrix.lowerBidiagProd_mul_reverse_neg`, `Matrix.upperBidiagProd_mul_reverse_neg`: the inverses
+  of the products.
 * `Matrix.lowerBidiagProd_imaxWord_succ`, `Matrix.upperBidiagProd_imaxWord_succ`: the recursion for
   the products along `Matrix.imaxWord`.
+* `Matrix.isTotallyNonneg_lowerBidiagProd`, `Matrix.isTotallyNonneg_upperBidiagProd`: the products
+  are totally nonnegative for nonnegative parameters.
 * `Matrix.le_lowerBidiagProd_apply`, `Matrix.le_upperBidiagProd_apply`: nonnegative parameters are
   bounded by the entries next to the diagonal.
 
@@ -137,6 +145,7 @@ theorem upperBidiagProd_append (w w' : List (Fin n × R)) :
   simp [upperBidiagProd_def]
 
 /-- Transposition turns lower factors into upper ones and reverses their order. -/
+@[simp]
 theorem transpose_lowerBidiagProd (w : List (Fin n × R)) :
     (lowerBidiagProd w)ᵀ = upperBidiagProd w.reverse := by
   induction w with
@@ -144,6 +153,7 @@ theorem transpose_lowerBidiagProd (w : List (Fin n × R)) :
   | cons p w ih => simp [transpose_mul, ih, transvection]
 
 /-- Transposition turns upper factors into lower ones and reverses their order. -/
+@[simp]
 theorem transpose_upperBidiagProd (w : List (Fin n × R)) :
     (upperBidiagProd w)ᵀ = lowerBidiagProd w.reverse := by
   rw [← w.reverse_reverse, ← transpose_lowerBidiagProd, transpose_transpose, List.reverse_reverse]
@@ -163,11 +173,20 @@ theorem blockUnitriangular_lowerBidiagProd (w : List (Fin n × R)) :
 
 /-- A product of upper elementary bidiagonal matrices is unit upper triangular. -/
 theorem blockUnitriangular_upperBidiagProd (w : List (Fin n × R)) :
-    BlockUnitriangular (upperBidiagProd w) id := by
-  have h := blockUnitriangular_lowerBidiagProd w.reverse
-  rw [← transpose_upperBidiagProd, blockUnitriangular_iff] at h
-  exact blockUnitriangular_iff.2 ⟨h.1.transpose, fun i j hij ↦ by
-    simpa [Matrix.one_apply, eq_comm] using h.2 (i := j) (j := i) (by simp_all)⟩
+    BlockUnitriangular (upperBidiagProd w) id :=
+  blockUnitriangular_transpose_iff.1 (by
+    rw [transpose_upperBidiagProd]
+    exact blockUnitriangular_lowerBidiagProd _)
+
+/-- A product of lower elementary bidiagonal matrices has determinant `1`. -/
+@[simp]
+theorem det_lowerBidiagProd (w : List (Fin n × R)) : (lowerBidiagProd w).det = 1 :=
+  BlockUnitriangular.det_eq_one (blockUnitriangular_lowerBidiagProd w)
+
+/-- A product of upper elementary bidiagonal matrices has determinant `1`. -/
+@[simp]
+theorem det_upperBidiagProd (w : List (Fin n × R)) : (upperBidiagProd w).det = 1 :=
+  BlockUnitriangular.det_eq_one (blockUnitriangular_upperBidiagProd w)
 
 /-- Shifting all indices by one puts the lower bidiagonal product into the block matrix
 `diag(1, ·)`. -/
@@ -210,6 +229,15 @@ theorem lowerBidiagProd_eq_one_add_sum {w : List (Fin n × R)}
       Matrix.one_mul, Matrix.mul_add, Matrix.mul_one, h0, List.map_cons, List.sum_cons]
     abel
 
+/-- A product of upper elementary bidiagonal matrices with strictly decreasing indices is the sum
+of the identity and the superdiagonal entries. -/
+theorem upperBidiagProd_eq_one_add_sum {w : List (Fin n × R)}
+    (hw : w.Pairwise fun p q ↦ q.1 < p.1) :
+    upperBidiagProd w = 1 + (w.map fun p ↦ single p.1.castSucc p.1.succ p.2).sum := by
+  rw [← w.reverse_reverse, ← transpose_lowerBidiagProd,
+    lowerBidiagProd_eq_one_add_sum (List.pairwise_reverse.2 hw)]
+  simp [transpose_list_sum, Function.comp_def, List.sum_reverse]
+
 /-- The product of the lower elementary bidiagonal matrices for the indices `0, …, n - 1` in
 increasing order is the bidiagonal matrix with ones on the diagonal and the parameters below it. -/
 theorem lowerBidiagProd_ofFn (t : Fin n → R) :
@@ -217,6 +245,14 @@ theorem lowerBidiagProd_ofFn (t : Fin n → R) :
   rw [lowerBidiagProd_eq_one_add_sum, List.map_ofFn, List.sum_ofFn]
   · rfl
   · exact List.pairwise_ofFn.2 fun _ _ h ↦ h
+
+/-- The product of the upper elementary bidiagonal matrices for the indices `0, …, n - 1` in
+decreasing order is the bidiagonal matrix with ones on the diagonal and the parameters above it. -/
+theorem upperBidiagProd_reverse_ofFn (t : Fin n → R) :
+    upperBidiagProd (List.ofFn fun i ↦ (i, t i)).reverse =
+      1 + ∑ i, single i.castSucc i.succ (t i) := by
+  rw [← transpose_lowerBidiagProd, lowerBidiagProd_ofFn]
+  simp [transpose_sum]
 
 /-- Multiplication on the right by the product of the lower factors for `0, …, n - 1` adds to column
 `j` the multiple `t j` of the original column `j + 1`. -/
@@ -227,6 +263,15 @@ theorem mul_lowerBidiagProd_ofFn_apply_castSucc {ι : Type*} (M : Matrix ι (Fin
   rw [lowerBidiagProd_ofFn, Matrix.mul_add, Matrix.mul_one, Matrix.add_apply, Matrix.mul_sum,
     Matrix.sum_apply, Finset.sum_eq_single j (fun i _ hi ↦ by simp [hi.symm]) (by simp)]
   simp
+
+/-- Multiplication on the right by lower factors does not change the last column. -/
+theorem mul_lowerBidiagProd_apply_last {ι : Type*} (M : Matrix ι (Fin (n + 1)) R)
+    (w : List (Fin n × R)) (a : ι) : (M * lowerBidiagProd w) a (Fin.last n) = M a (Fin.last n) := by
+  induction w generalizing M with
+  | nil => simp
+  | cons p w ih =>
+    rw [lowerBidiagProd_cons, ← Matrix.mul_assoc, ih,
+      mul_transvection_apply_of_ne _ _ _ _ (Fin.castSucc_ne_last _).symm]
 
 /-- The inverse of an upper bidiagonal product is the product of the factors with opposite
 parameters in the reverse order. -/
@@ -239,6 +284,14 @@ theorem upperBidiagProd_mul_reverse_neg (w : List (Fin n × R)) :
       Matrix.mul_assoc, ← Matrix.mul_assoc (upperBidiagProd w), ih, Matrix.one_mul]
     simp [transvection_mul_transvection_same _ _ p.1.castSucc_lt_succ.ne]
 
+/-- The inverse of a lower bidiagonal product is the product of the factors with opposite
+parameters in the reverse order. -/
+theorem lowerBidiagProd_mul_reverse_neg (w : List (Fin n × R)) :
+    lowerBidiagProd w * lowerBidiagProd (w.reverse.map (Prod.map id Neg.neg)) = 1 := by
+  have h := upperBidiagProd_mul_reverse_neg (w.map (Prod.map id Neg.neg))
+  rw [← transpose_inj]
+  simpa [← List.map_reverse, Function.comp_def, Prod.map] using h
+
 /-- Multiplication on the right by the product of the upper factors for `0, …, n - 1` adds to column
 `j + 1` the multiple `u j` of the *new* column `j`. -/
 theorem mul_upperBidiagProd_ofFn_apply_succ {ι : Type*} (M : Matrix ι (Fin (n + 1)) R)
@@ -248,9 +301,8 @@ theorem mul_upperBidiagProd_ofFn_apply_succ {ι : Type*} (M : Matrix ι (Fin (n 
   have h1 := upperBidiagProd_mul_reverse_neg (List.ofFn fun i ↦ (i, u i))
   have h2 : upperBidiagProd ((List.ofFn fun i ↦ (i, u i)).reverse.map (Prod.map id Neg.neg)) =
       1 + ∑ i, single i.castSucc i.succ (-u i) := by
-    rw [List.map_reverse, ← transpose_lowerBidiagProd, List.map_ofFn]
-    exact (congrArg transpose (lowerBidiagProd_ofFn fun i ↦ -u i)).trans (by
-      simp [transpose_sum])
+    rw [List.map_reverse, List.map_ofFn]
+    exact upperBidiagProd_reverse_ofFn fun i ↦ -u i
   rw [h2] at h1
   have h3 : (M * upperBidiagProd (List.ofFn fun i ↦ (i, u i)) *
       (1 + ∑ i : Fin n, single i.castSucc i.succ (-u i))) = M := by
@@ -303,25 +355,21 @@ section Nonneg
 
 variable {S : Type*} [CommRing S] [PartialOrder S] [IsOrderedRing S] {w : List (Fin n × S)}
 
-/-- A lower bidiagonal product with nonnegative parameters has nonnegative entries. -/
-theorem lowerBidiagProd_nonneg (hw : ∀ p ∈ w, 0 ≤ p.2) (i j : Fin (n + 1)) :
-    0 ≤ lowerBidiagProd w i j := by
-  induction w generalizing i with
-  | nil => simp [Matrix.one_apply]; split <;> simp
+/-- A lower bidiagonal product with nonnegative parameters is totally nonnegative. -/
+theorem isTotallyNonneg_lowerBidiagProd (hw : ∀ p ∈ w, 0 ≤ p.2) :
+    (lowerBidiagProd w).IsTotallyNonneg := by
+  induction w with
+  | nil => simp
   | cons p w ih =>
-    have ih' := ih fun q hq ↦ hw q (by simp [hq])
     rw [lowerBidiagProd_cons]
-    by_cases hi : i = p.1.succ
-    · rw [hi, transvection_mul_apply_same]
-      exact add_nonneg (ih' _) (mul_nonneg (hw p (by simp)) (ih' _))
-    · rw [transvection_mul_apply_of_ne _ _ _ _ hi]
-      exact ih' _
+    exact (isTotallyNonneg_transvection (.inr p.1.castSucc_covBy_succ) (hw p (by simp))).mul
+      (ih fun q hq ↦ hw q (by simp [hq]))
 
-/-- An upper bidiagonal product with nonnegative parameters has nonnegative entries. -/
-theorem upperBidiagProd_nonneg (hw : ∀ p ∈ w, 0 ≤ p.2) (i j : Fin (n + 1)) :
-    0 ≤ upperBidiagProd w i j := by
-  rw [← transpose_apply (upperBidiagProd w), transpose_upperBidiagProd]
-  exact lowerBidiagProd_nonneg (by simpa using hw) j i
+/-- An upper bidiagonal product with nonnegative parameters is totally nonnegative. -/
+theorem isTotallyNonneg_upperBidiagProd (hw : ∀ p ∈ w, 0 ≤ p.2) :
+    (upperBidiagProd w).IsTotallyNonneg := by
+  rw [← isTotallyNonneg_transpose_iff, transpose_upperBidiagProd]
+  exact isTotallyNonneg_lowerBidiagProd (by simpa using hw)
 
 /-- If all parameters of a lower bidiagonal product are nonnegative, then each parameter with index
 `i` is at most the entry `(i + 1, i)` of the product. -/
@@ -331,7 +379,7 @@ theorem le_lowerBidiagProd_apply (hw : ∀ p ∈ w, 0 ≤ p.2) {p : Fin n × S} 
   | nil => simp at hp
   | cons q w ih =>
     have hw' : ∀ p ∈ w, 0 ≤ p.2 := fun p hp ↦ hw p (by simp [hp])
-    have h0 := lowerBidiagProd_nonneg hw'
+    have h0 := (isTotallyNonneg_lowerBidiagProd hw').nonneg
     rw [lowerBidiagProd_cons]
     rcases List.mem_cons.1 hp with rfl | hp
     · rw [transvection_mul_apply_same,

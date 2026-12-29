@@ -44,6 +44,8 @@ A list `w` is the word `ω 0, …, ω (w.length - 1)` of a sequence `ω` exactly
 the word `ω 0, …, ω (n - 1)` for any `n ≥ w.length`
 (`List.ofFn_eq_iff_prefix_ofFn`). In particular the words of the first `m` and of the first `n ≥ m`
 terms of `ω` are comparable (`List.ofFn_prefix_ofFn`).
+
+Every list of length `n` is the list of a tuple on `Fin n` (`List.exists_ofFn_eq`).
 -/
 
 public section
@@ -75,6 +77,10 @@ theorem count_take_ofFn {α : Type*} [DecidableEq α] {k : ℕ} (f : Fin k → �
       simp [hj]
 
 variable {α : Type*} {l m n : ℕ}
+
+/-- Every list of length `n` is the list of the values of a tuple on `Fin n`. -/
+theorem exists_ofFn_eq {w : List α} (hw : w.length = n) : ∃ f : Fin n → α, ofFn f = w :=
+  hw ▸ ⟨w.get, ofFn_get w⟩
 
 /-- The prefix of `List.ofFn f` through position `i` ends in `f i`. -/
 theorem take_succ_ofFn (f : Fin n → α) (i : Fin n) :
