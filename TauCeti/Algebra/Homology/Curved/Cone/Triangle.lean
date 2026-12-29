@@ -154,7 +154,7 @@ private noncomputable def diskSumBiprodIso (X Y : CurvedDuplex C w) :
           (id_diskSum_mem_nullHomotopic X)) Y) ≪≫
     eqToIso (by simp) ≪≫ (nullHomotopic C w).quotientFunctor.mapIso e.symm
 
-/-- The concrete mapping-cone triangle is distinguished for Happel's triangulation of the
+/-- The concrete mapping-cone triangle is distinguished for the triangulation of the
 homotopy category of curved duplexes. No zero-curvature hypothesis is required. -/
 theorem coneTriangle_distinguished (f : X ⟶ Y) :
     coneTriangle f ∈ distTriang (HomotopyCategory C w) := by

@@ -265,7 +265,12 @@ theorem productCentralCharacter_sub_eq_lift_productHarishChandraLinearIso (ζ : 
   | add s t hs ht => simp only [map_add, hs, ht]
 
 /-- **Harish-Chandra's theorem on central characters for `Z × S`.** The central characters of
-weights `(ζ, λ)` and `(ζ', μ)` agree exactly when `ζ = ζ'` and `μ` lies in the dot orbit of `λ`. -/
+weights `(ζ, λ)` and `(ζ', μ)` agree exactly when `ζ = ζ'` and `μ` lies in the dot orbit of `λ`.
+
+The dot-orbit criterion uses algebraic closedness in `vermaCentralCharacter_eq_iff`.
+Over a field splitting the Cartan, the comparison
+`productCentralCharacter_eq_iff_eq_and_vermaCentralCharacter_eq` still separates the
+abelian and semisimple parts and allows two positive systems. -/
 theorem productCentralCharacter_eq_iff {ζ ζ' : Module.Dual K Z} {lam mu : Module.Dual K H} :
     productCentralCharacter b ζ lam = productCentralCharacter b ζ' mu ↔
       ζ = ζ' ∧ ∃ w, dotAction (IsKilling.rootSystem H) b w lam = mu := by

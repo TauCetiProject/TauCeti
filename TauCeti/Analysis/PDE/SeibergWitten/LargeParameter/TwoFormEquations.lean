@@ -62,8 +62,11 @@ The frames are taken at each point separately, and need not depend continuously 
 
 * `TauCeti.SeibergWitten.exists_add_hodgeStar_eq`: the equation of two-forms, read in a Clifford
   frame.
-* `TauCeti.SeibergWitten.coarse_bounds_of_diracOperator_eq_zero`: the bound `|χ|² ≤ 2`, the vector
-  equation as an estimate, and the `L¹` bound on `1 - |χ|²`, with explicit constants.
+* `TauCeti.SeibergWitten.add_hodgeStar_apply_eq_add_sub_smul`: the equation of two-forms, as
+  `F + ⋆F = (r / 4) σ_χ + ζ` with `ζ = η - (r / 4) ω`.
+* `TauCeti.SeibergWitten.coarse_bounds_of_diracOperator_eq_zero`: the bounds on `χ` and on its
+  component `χ - P χ`, the vector equation as an estimate, and the `L¹` bound on `1 - |χ|²`, with
+  explicit constants.
 * `TauCeti.SeibergWitten.`
   `exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_diracOperator_eq_zero`: the coarse
   bound on `|F⁻|` for solutions of the two equations.
@@ -105,8 +108,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 /-- **The curvature equation in a Clifford frame.** Let `Ω` be the two-vector representing `ω₀ x` in
 an oriented isometric frame, and `χ₀` the spinor `χ x` read in the frame. If
 `α + ⋆α = (r / 4) (σ_χ - ω₀) + η` as two-forms at `x`, then there are two-vectors `G`, which
-represents `α x` in the frame, and `η'`, whose norm is the norm `|η|` of the two-form `η` at `x`,
-such that `G + ⋆G = r q(χ₀) - (r / 4) Ω + η'`. -/
+represents `α x` in the frame, and `η'`, which represents `η x` and whose norm is the norm `|η|` of
+the two-form `η` at `x`, such that `G + ⋆G = r q(χ₀) - (r / 4) Ω + η'`. -/
 theorem exists_add_hodgeStar_eq (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hkl : 2 + 2 = finrank ℝ U)
     (oM : Manifold.Orientation I M (Fin (2 + 2))) {x : M} {τ : TangentSpace I x ≃ₗᵢ[ℝ] U}
     (hτo : Orientation.map (Fin (2 + 2)) τ.toLinearEquiv (oM.orientationAt x) = o)
@@ -119,6 +122,7 @@ theorem exists_add_hodgeStar_eq (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hkl : 2 + 2 = 
       r / 4 * (cliffordTwoForm c J χ x u w - ω₀ x ![u, w]) + η x ![u, w]) :
     ∃ G η' : ⋀[ℝ]^2 U,
       (∀ u w, ⟪G, exteriorPower.ιMulti ℝ 2 ![τ u, τ w]⟫_ℝ = α x ![u, w]) ∧
+      (∀ u w, ⟪η', exteriorPower.ιMulti ℝ 2 ![τ u, τ w]⟫_ℝ = η x ![u, w]) ∧
       ‖η'‖ = √(alternatingFormInner (TangentSpace I x) 2 (η x) (η x)) ∧
       G + o.hodgeStar hkl G =
         r • (quadraticTwoForm o ρ hkl χ₀ : ⋀[ℝ]^2 U) - (r / 4) • Ω + η' := by
@@ -129,7 +133,7 @@ theorem exists_add_hodgeStar_eq (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hkl : 2 + 2 = 
       (h : ∀ v, ⟪β, exteriorPower.ιMulti ℝ 2 (τ ∘ v)⟫_ℝ = γ x v) (u w : TangentSpace I x) :
       ⟪β, exteriorPower.ιMulti ℝ 2 ![τ u, τ w]⟫_ℝ = γ x ![u, w] := by
     rw [← Matrix.comp_vec2, h]
-  refine ⟨G, η', hpair hG, hη', exteriorPower.ext_inner_ιMulti_two fun u w ↦ ?_⟩
+  refine ⟨G, η', hpair hG, hpair hη, hη', exteriorPower.ext_inner_ιMulti_two fun u w ↦ ?_⟩
   obtain ⟨u, rfl⟩ := τ.surjective u
   obtain ⟨w, rfl⟩ := τ.surjective w
   have hσ := inner_apply_apply_eq_four_mul_inner_quadraticTwoForm hQ hkl hκc hκJ hχ₀ u w
@@ -137,6 +141,49 @@ theorem exists_add_hodgeStar_eq (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hkl : 2 + 2 = 
   rw [inner_add_left, inner_add_left, inner_sub_left, real_inner_smul_left, real_inner_smul_left,
     hpair hG, hpair hG', hpair hη, hΩ, hF, hσ]
   ring
+
+/-- **The curvature equation with the terms without `χ` collected.** If
+`G + ⋆G = (r / 4) (σ_χ - ω₀) + η` on a pair of tangent vectors, then `G + ⋆G = (r / 4) σ_χ + ζ`
+there, with `ζ = η - (r / 4) ω₀`. -/
+theorem add_hodgeStar_apply_eq_add_sub_smul
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+    {oM : Manifold.Orientation I M (Fin (2 + 2))} {ω₀ η G : SmoothForm I M ℝ 2} {r : ℝ}
+    {χ : Π y : M, V y} {x : M} {u w : TangentSpace I x}
+    (hF : (G + SmoothForm.hodgeStar oM rfl G).val x ![u, w] =
+      r / 4 * (cliffordTwoForm c J χ x u w - ω₀.val x ![u, w]) + η.val x ![u, w]) :
+    (G + SmoothForm.hodgeStar oM rfl G).val x ![u, w] =
+      r / 4 * cliffordTwoForm c J χ x u w + (η - (r / 4) • ω₀).val x ![u, w] := by
+  rw [hF]
+  simp only [AddSubgroupClass.coe_sub, SetLike.val_smul, Pi.sub_apply, Pi.smul_apply, sub_apply,
+    smul_apply, smul_eq_mul]
+  ring
+
+omit [FiniteDimensional ℝ E] in
+/-- The terms `ζ = η - (r / 4) ω₀` of the curvature equation without `χ` are of size `r`, if `η` is
+bounded by `Λ` and `ω₀` is represented by two-vectors of norm `√2`. -/
+theorem abs_sub_smul_apply_le {x : M} {τ : TangentSpace I x ≃ₗᵢ[ℝ] U} {ω₀ : SmoothForm I M ℝ 2}
+    {Ω : ⋀[ℝ]^2 U}
+    (hΩω : ∀ u w, ⟪Ω, exteriorPower.ιMulti ℝ 2 ![τ u, τ w]⟫_ℝ = ω₀.val x ![u, w])
+    (hΩ₂ : ‖Ω‖ ^ 2 = 2) {Λ r : ℝ} (hr : 1 ≤ r) {η : SmoothForm I M ℝ 2}
+    {u w : TangentSpace I x} (hη : |η.val x ![u, w]| ≤ Λ * ‖u‖ * ‖w‖) :
+    |(η - (r / 4) • ω₀).val x ![u, w]| ≤ (Λ + 1) * r * ‖u‖ * ‖w‖ := by
+  have hω : |ω₀.val x ![u, w]| ≤ 2 * (‖u‖ * ‖w‖) := by
+    have hΩ₃ : ‖Ω‖ ≤ 2 := by nlinarith [norm_nonneg Ω]
+    have h := exteriorPower.norm_ιMulti_two_le (τ u) (τ w)
+    rw [LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map] at h
+    rw [← hΩω]
+    exact (abs_real_inner_le_norm _ _).trans (mul_le_mul hΩ₃ h (norm_nonneg _) zero_le_two)
+  have hsub : (η - (r / 4) • ω₀).val x ![u, w] = η.val x ![u, w] - r / 4 * ω₀.val x ![u, w] := by
+    simp
+  have h₁ := abs_sub (η.val x ![u, w]) (r / 4 * ω₀.val x ![u, w])
+  rw [abs_mul, abs_of_pos (by linarith : 0 < r / 4)] at h₁
+  have h₂ : r / 4 * |ω₀.val x ![u, w]| ≤ r / 4 * (2 * (‖u‖ * ‖w‖)) := by gcongr
+  have h₃ : Λ * (‖u‖ * ‖w‖) ≤ Λ * r * (‖u‖ * ‖w‖) := by
+    have h₀ : 0 ≤ Λ * (‖u‖ * ‖w‖) := by linarith [abs_nonneg (η.val x ![u, w])]
+    nlinarith
+  have h₄ : 0 ≤ r / 2 * (‖u‖ * ‖w‖) := by positivity
+  rw [hsub]
+  linarith
 
 end Pointwise
 
@@ -193,16 +240,17 @@ include hP₁ hP₂ in
 /-- **The coarse bounds for solutions of the equations of two-forms.** Let `C_V` bound the curvature
 of the reference connection `∇`, and let `c₁` and `c₂` bound `∇P` and `∇*∇P`. If `χ` solves the
 Dirac equation for `∇' = ∇ + θ ⊗ J` and `dθ + ⋆dθ = (r / 4) (σ_χ - ω₀) + η` with `|η| ≤ Λ`, then for
-every `C ≥ 2 n c₁ + c₂ + 8 C_V + (√2 / 2) √6 Λ` and `r ≥ C² + 8 C`, where `n = dim M`:
+every `C ≥ 2 n c₁ + c₂ + 8 C_V + (√2 / 2) √6 Λ` and `r > 0`, where `n = dim M`, and with
+`C' = 64 (C + 1)⁶` and `w₊ = max (1 - |P χ|²) 0`:
 
-* `|χ|² ≤ 2`;
+* `|χ|² ≤ 1 + (C² + 8 C) / r`;
+* `|χ - P χ|² ≤ (C' / r) w₊ + C' / r²` if `r ≥ max 1 (max (32 C) (C² + 8 C))`;
 * `|∇'*∇'χ + (r / 4) (|χ|² - 1) χ + (r / 2) (χ - P χ)| ≤ (8 C_V + (√2 / 2) √6 Λ) |χ|`;
 * `r ∫ |1 - |χ|²| ≤ (2 (C² + 8 C) + 2 √2 √6 Λ) Vol(M)`. -/
 theorem coarse_bounds_of_diracOperator_eq_zero {C_V Λ C r : ℝ}
     (hC_V : ∀ x (u w : TangentSpace I x) (s : V x),
       ‖cov.curvatureTensor x u w s‖ ≤ C_V * ‖u‖ * ‖w‖ * ‖s‖) (hΛ : 0 ≤ Λ)
     (hC : 2 * finrank ℝ E * c₁ + c₂ + (8 * C_V + √2 / 2 * (√6 * Λ)) ≤ C) (hr : 0 < r)
-    (hrC : C ^ 2 + 8 * C ≤ r)
     {θ : SmoothForm I M ℝ 1} {η : SmoothForm I M ℝ 2} {χ : Π y : M, V y} (hχ : CMDiff ∞ (T% χ))
     (hχ₀ : ∀ x, κ x (χ x) ∈ positiveHalfSpinors o ρ)
     (hD : ∀ x, (cov.addOneForm (smulRightOneForm θ J)).diracOperator c χ x = 0)
@@ -212,14 +260,16 @@ theorem coarse_bounds_of_diracOperator_eq_zero {C_V Λ C r : ℝ}
     (hη : ∀ x (u w : TangentSpace I x), |η.val x ![u, w]| ≤ Λ * ‖u‖ * ‖w‖) :
     haveI := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
       (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
-    (∀ x, ‖χ x‖ ^ 2 ≤ 2) ∧
+    (∀ x, ‖χ x‖ ^ 2 ≤ 1 + (C ^ 2 + 8 * C) / r) ∧
+    (1 ≤ r → 32 * C ≤ r → C ^ 2 + 8 * C ≤ r → ∀ x, ‖χ x - P x (χ x)‖ ^ 2 ≤
+      64 * (C + 1) ^ 6 / r * max (1 - ‖P x (χ x)‖ ^ 2) 0 + 64 * (C + 1) ^ 6 / r ^ 2) ∧
     (∀ x, ‖(cov.addOneForm (smulRightOneForm θ J)).roughLaplacian (leviCivitaConnection I M) χ x +
         (r / 4 * (‖χ x‖ ^ 2 - 1)) • χ x + (r / 2) • (χ x - P x (χ x))‖ ≤
       (8 * C_V + √2 / 2 * (√6 * Λ)) * ‖χ x‖) ∧
     r * ∫ x, |1 - ‖χ x‖ ^ 2| ∂riemannianVolume I M ≤
       (2 * (C ^ 2 + 8 * C) + 2 * √2 * (√6 * Λ)) * riemannianTotalVolume I M := by
   -- Read the curvature equation in the frames.
-  choose G η' hG hη' hF' using fun x ↦ exists_add_hodgeStar_eq (η := η.val)
+  choose G η' hG _ hη' hF' using fun x ↦ exists_add_hodgeStar_eq (η := η.val)
     (α := (mextDerivₗ I 1 θ).val) (κ := (κ x).toLinearIsometry) (χ₀ := ⟨κ x (χ x), hχ₀ x⟩)
     o hQ hkl oM (hτo x) (hκc x) (hκJ x) rfl (hΩω x)
     fun u w ↦ by
@@ -255,39 +305,16 @@ theorem coarse_bounds_of_diracOperator_eq_zero {C_V Λ C r : ℝ}
     (isCliffordCompatibleAt_iff _ _ _).1 (hcomp x) ((hv x).mdifferentiableAt (by simp))
       ((hs x).mdifferentiableAt (by simp)) w
   have hPκ' (x : M) := hPκ x (χ x) ⟨κ x (χ x), hχ₀ x⟩ rfl
-  exact ⟨norm_sq_le_two_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd' hJc hcomp'
-      τ κ hκc hκJ hG hχ (fun _ ↦ rfl) hF' hP hPadj hPP hPJ hPκ' hP₁ hP₂ hR hη'' hD hC hr hrC,
+  exact ⟨norm_sq_le_one_add_div_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd' hJc
+      hcomp' τ κ hκc hκJ hG hχ (fun _ ↦ rfl) hF' hP hPadj hPP hPJ hPκ' hP₁ hP₂ hR hη'' hD hC hr,
+    norm_sub_sq_le_div_mul_max_add_div_sq_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl
+      hcd' hJc hcomp' τ κ hκc hκJ hG hχ (fun _ ↦ rfl) hF' hP hPadj hPP hPJ hPκ' hP₁ hP₂ hR hη'' hD
+      hC,
     forall_norm_roughLaplacian_add_smul_add_smul_le o hQ hkl hρ h₂ θ hJs hJp hcl hcd' hJc hcomp' τ κ
       hκc hκJ hG hχ (fun _ ↦ rfl) hF' hPκ' hR hη'' hD,
     mul_integral_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl
       hcd' hJc hcomp' τ κ hκc hκJ hG hχ (fun _ ↦ rfl) hF' hP hPadj hPP hPJ hPκ' hP₁ hP₂ hR hη'' hD
       hΩ hΩ₂ oM hδ hΩω hC hr⟩
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [MeasurableSpace M]
-  [BorelSpace M] hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hδ hΩ hPκ in
-/-- The terms `ζ = η - (r / 4) ω₀` of the curvature equation without `χ` are of size `r`, if `η` is
-bounded by `Λ` and `ω₀` is represented by two-vectors of norm `√2`. -/
-private theorem abs_sub_smul_apply_le {Λ r : ℝ} (hr : 1 ≤ r) (hΛ : 0 ≤ Λ) {η : SmoothForm I M ℝ 2}
-    {x : M} {u w : TangentSpace I x} (hη : |η.val x ![u, w]| ≤ Λ * ‖u‖ * ‖w‖) :
-    |(η - (r / 4) • ω₀).val x ![u, w]| ≤ (Λ + 1) * r * ‖u‖ * ‖w‖ := by
-  have hω : |ω₀.val x ![u, w]| ≤ 2 * (‖u‖ * ‖w‖) := by
-    have hΩ₃ : ‖Ω x‖ ≤ 2 := by nlinarith [hΩ₂ x, norm_nonneg (Ω x)]
-    have h := exteriorPower.norm_ιMulti_two_le (τ x u) (τ x w)
-    rw [LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map] at h
-    rw [← hΩω]
-    exact (abs_real_inner_le_norm _ _).trans (mul_le_mul hΩ₃ h (norm_nonneg _) zero_le_two)
-  have hsub : (η - (r / 4) • ω₀).val x ![u, w] = η.val x ![u, w] - r / 4 * ω₀.val x ![u, w] := by
-    simp
-  have h₁ := abs_sub (η.val x ![u, w]) (r / 4 * ω₀.val x ![u, w])
-  rw [abs_mul, abs_of_pos (by linarith : 0 < r / 4)] at h₁
-  have h₂ : r / 4 * |ω₀.val x ![u, w]| ≤ r / 4 * (2 * (‖u‖ * ‖w‖)) := by gcongr
-  have h₃ : Λ * (‖u‖ * ‖w‖) ≤ Λ * r * (‖u‖ * ‖w‖) := by
-    gcongr
-    exact le_mul_of_one_le_right hΛ hr
-  have h₄ : 0 ≤ r / 2 * (‖u‖ * ‖w‖) := by positivity
-  rw [hsub]
-  linarith
 
 /-- **Taubes's coarse bound on the anti-self-dual curvature, for solutions.** Let `M` be a closed
 oriented Riemannian four-manifold with a coclosed self-dual two-form `ω₀` of norm `√2`, such as the
@@ -324,17 +351,15 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_diracOper
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
   -- On the compact `M` the derivatives of the projection field `P` are bounded.
   have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  let s₁ := ContinuousSection.mk ℝ _
-    ((cov.hom cov).contMDiff_covariantDerivative (n := ∞) (by simpa using hP)).continuous
-  let s₂ := ContinuousSection.mk ℝ _
-    ((cov.hom cov).contMDiff_roughLaplacian (leviCivitaConnection I M) P).continuous
-  have hP₁ x : ‖cov.hom cov P x‖ ≤ ‖s₁‖ := by simpa [s₁] using s₁.norm_apply_le x
-  have hP₂ x : ‖(cov.hom cov).roughLaplacian (leviCivitaConnection I M) P x‖ ≤ ‖s₂‖ := by
-    simpa [s₂] using s₂.norm_apply_le x
+  obtain ⟨p₁, _, hP₁⟩ := isCompact_univ.exists_forall_norm_section_le
+    ((cov.hom cov).contMDiff_covariantDerivative (n := ∞)
+      (by simpa using hP)).continuous.continuousOn
+  obtain ⟨p₂, _, hP₂⟩ := isCompact_univ.exists_forall_norm_section_le
+    ((cov.hom cov).contMDiff_roughLaplacian (leviCivitaConnection I M) P).continuous.continuousOn
   obtain ⟨C_V, hC_V₀, hC_V⟩ := cov.exists_norm_curvatureTensor_le_of_isCompact isCompact_univ
   set L := 8 * C_V + √2 / 2 * (√6 * Λ)
   have hL : 0 ≤ L := by positivity
-  set C := 2 * finrank ℝ E * ‖s₁‖ + ‖s₂‖ + L
+  set C := 2 * finrank ℝ E * p₁ + p₂ + L
   obtain ⟨C', hC', r₀, hr₀, hbound⟩ :=
     exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_integral_le (P := P) oM hcov
       hcomp hcd
@@ -350,20 +375,20 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_diracOper
       (Λ := Λ + 1 + L) (by positivity)
   refine ⟨C', hC', max (max r₀ 1) (C ^ 2 + 8 * C), by positivity,
     fun r hr θ η χ hχ hχ₀ hD hF hη hdη ↦ ?_⟩
-  have hr₁ : 1 ≤ r := (le_max_right _ _).trans ((le_max_left _ _).trans hr)
-  obtain ⟨hχ₂, hW, hint⟩ := coarse_bounds_of_diracOperator_eq_zero o hQ hρ h₂ oM hcov hcomp hcd hJs
-    hJp hτo hκc hκJ hP hPadj hPP hPJ hδ hΩω hkl hΩ hΩ₂ hPκ hP₁ hP₂ (fun x ↦ hC_V x (Set.mem_univ x))
-    hΛ le_rfl (zero_lt_one.trans_le hr₁) ((le_max_right _ _).trans hr) hχ hχ₀ hD hF hη
+  obtain ⟨⟨hr₀', hr₁⟩, hrC⟩ := by simpa only [max_le_iff] using hr
+  obtain ⟨hχ₁, -, hW, hint⟩ := coarse_bounds_of_diracOperator_eq_zero o hQ hρ h₂ oM hcov hcomp hcd
+    hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hδ hΩω hkl hΩ hΩ₂ hPκ (fun x ↦ hP₁ x (Set.mem_univ x))
+    (fun x ↦ hP₂ x (Set.mem_univ x)) (fun x ↦ hC_V x (Set.mem_univ x)) hΛ le_rfl
+    (zero_lt_one.trans_le hr₁) hχ hχ₀ hD hF hη
+  have hχ₂ (x : M) : ‖χ x‖ ^ 2 ≤ 2 := by
+    linarith [hχ₁ x, (div_le_one (zero_lt_one.trans_le hr₁)).2 hrC]
   -- The terms of the curvature equation without `χ` form `ζ = η - (r / 4) ω₀`.
-  refine hbound r ((le_max_left _ _).trans ((le_max_left _ _).trans hr)) θ (η - (r / 4) • ω₀) χ hχ
+  refine hbound r hr₀' θ (η - (r / 4) • ω₀) χ hχ
     hD (fun x u w ↦ ?_) (fun x u w ↦ ?_) (fun x u w ↦ ?_) hχ₂
     (fun x ↦ (hW x).trans (mul_le_mul_of_nonneg_right (le_add_of_nonneg_left (by positivity))
       (norm_nonneg _))) hint
-  · rw [hF x u w]
-    simp only [cliffordTwoForm_apply, AddSubgroupClass.coe_sub, SetLike.val_smul, Pi.sub_apply,
-      Pi.smul_apply, sub_apply, smul_apply, smul_eq_mul]
-    ring
-  · refine (abs_sub_smul_apply_le hΩω hΩ₂ hr₁ hΛ (hη x u w)).trans ?_
+  · simpa only [cliffordTwoForm_apply] using add_hodgeStar_apply_eq_add_sub_smul (hF x u w)
+  · refine (abs_sub_smul_apply_le (hΩω x) (hΩ₂ x) hr₁ (hη x u w)).trans ?_
     gcongr ?_ * _ * _ * _
     exact le_add_of_nonneg_right hL
   · -- `ω₀` is coclosed, so `d d* ζ = d d* η`.

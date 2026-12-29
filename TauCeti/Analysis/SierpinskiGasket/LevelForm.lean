@@ -63,7 +63,9 @@ level-by-level solution of Poisson's equation.
 ## Main results
 
 * `TauCeti.SierpinskiGasket.energyForm_eq_sum_edges`: `E_m(u, v)` as a sum over the edges.
-* `TauCeti.SierpinskiGasket.energyForm_succ`: the self-similar identity for the level forms.
+* `TauCeti.SierpinskiGasket.energyForm_succ` and
+  `TauCeti.SierpinskiGasket.energyForm_add_eq_sum_comp_wordMap`: the self-similar identity for the
+  level forms, for the cells of level `1` and of level `m`.
 * `TauCeti.SierpinskiGasket.energyForm_succ_of_rule`: `E_(m+1)(u, v) = E_m(u, v)` when `v`
   follows the `(2/5, 2/5, 1/5)` rule from level `m` to level `m + 1`.
 * `TauCeti.SierpinskiGasket.energy_succ_add_of_rule`: `E_(m+1)(v + g) = E_m(v) + E_(m+1)(g)` for
@@ -165,6 +167,19 @@ theorem energyForm_succ (m : ℕ) (u v : Plane → ℝ) :
   | _ x y =>
     simp only [Sym2.map_mk, Sym2.lift_mk, Function.comp_apply]
     ring
+
+/-- **The self-similar identity over words.** The level-`(m + n)` form of `u` and `v` is `(5/3)^m`
+times the sum, over the words `w` of length `m`, of the level-`n` forms of their restrictions to the
+cells `F_w`. This is the polarization of the identity `energy_add_eq_sum_comp_wordMap` for the level
+energies. -/
+theorem energyForm_add_eq_sum_comp_wordMap (m n : ℕ) (u v : Plane → ℝ) :
+    energyForm (m + n) u v = (5 / 3 : ℝ) ^ m * ∑ w : Fin m → Fin 3,
+      energyForm n (u ∘ sierpinskiIFS.wordMap (List.ofFn w))
+        (v ∘ sierpinskiIFS.wordMap (List.ofFn w)) := by
+  have h := energy_add_eq_sum_comp_wordMap m n (u + v)
+  simp only [Pi.add_comp, energy_add, ← energyForm_eq_sum_edges, sum_add_distrib, ← mul_sum,
+    mul_add] at h
+  linarith [energy_add_eq_sum_comp_wordMap m n u, energy_add_eq_sum_comp_wordMap m n v]
 
 /-- The level-`0` form is the sum of the products of the differences along the three sides of
 the triangle. -/

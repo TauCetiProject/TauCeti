@@ -275,7 +275,11 @@ theorem reductiveCentralCharacter_sub_eq_lift_reductiveHarishChandraLinearIso
 
 /-- **Harish-Chandra's theorem on central characters for a reductive Lie algebra.** The central
 characters of weights `(ζ, λ)` and `(ζ', μ)` agree exactly when `ζ = ζ'` and `μ` lies in the dot
-orbit of `λ`. -/
+orbit of `λ`.
+
+The dot-orbit criterion uses the algebraically closed case of `productCentralCharacter_eq_iff`.
+Over a field splitting the Cartan of the derived algebra, one can still compare two positive
+systems by `reductiveCentralCharacter_eq_iff_productCentralCharacter_eq`. -/
 theorem reductiveCentralCharacter_eq_iff {ζ ζ' : Module.Dual K (center K L)}
     {lam mu : Module.Dual K H} :
     reductiveCentralCharacter b ζ lam = reductiveCentralCharacter b ζ' mu ↔

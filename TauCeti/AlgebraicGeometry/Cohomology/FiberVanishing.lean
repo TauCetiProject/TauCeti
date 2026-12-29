@@ -41,16 +41,14 @@ local constancy of the dimension of fibre `H¹` gives local freeness by
 `bijective_cohomologyBaseChange_of_isLocallyConstant_succ`.
 
 The proof applies the algebraic fibre-vanishing theorem for complexes
-(`HomologicalComplex.subsingleton_homology_extendScalars_of_forall_subsingleton` and its
-companions) to the bounded complex `P` of finite projective `R`-modules computing the cohomology
+(`HomologicalComplex.subsingleton_homology_extendScalars_of_forall_subsingleton` and its companions)
+to a complex `P`, in nonnegative degrees, of finite projective `R`-modules computing the cohomology
 of every base change of `M`
 (`TauCeti.AlgebraicGeometry.exists_finite_projective_complex_cohomology_pullback_of_compactSpace`).
 For the canonical map it uses the complex of
-`TauCeti.AlgebraicGeometry.exists_finite_projective_complex_cohomologyBaseChange`, whose base
-change maps are identified with the canonical ones.
-The fibres in the hypotheses are the concrete pullbacks
-`pullback (X ↘ Spec R) (Spec κ(m) ⟶ Spec R)`; the base change statements accept any pullback
-square.
+`TauCeti.AlgebraicGeometry.exists_finite_projective_complex_cohomologyBaseChange`, whose base change
+maps are identified with the canonical ones. The fibres in the hypotheses are the concrete pullbacks
+`pullback (X ↘ Spec R) (Spec κ(m) ⟶ Spec R)`; the base change statements accept any pullback square.
 
 ## References
 
