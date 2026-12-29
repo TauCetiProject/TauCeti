@@ -7,12 +7,18 @@ module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.Algebra.Polynomial.BigOperators
+import Mathlib.Algebra.Polynomial.Sequence
 
 /-!
 # Polynomial witnesses from a multiplication recurrence
 
-The induction from `TauCeti/Combinatorics/AssociationScheme/Metric.lean` applies both to
-adjacency matrices and to columns of the dual eigenmatrix under pointwise multiplication.
+Suppose `v 0 = 1` and `x * v j = ∑ k, a j k • v k`, where `a j k = 0` for `k > j + 1`
+and `a j (j+1) ≠ 0` for `j < d`. Then `TauCeti.exists_aeval_of_mul_recurrence` expresses
+each `v k` as a polynomial of degree `k` in `x`. This gives the polynomials for the adjacency
+matrices of metric schemes and the columns of the dual eigenmatrix of cometric schemes.
+
+For the converse, `LinearMap.apply_eq_zero_iff_natDegree_lt` detects the degree of a polynomial
+using a functional that picks out one member of a family of successive degrees.
 -/
 
 public section
@@ -92,5 +98,44 @@ theorem exists_aeval_of_mul_recurrence (hzero : v 0 = 1)
     rw [hlt j k (by omega), zero_smul]
   obtain ⟨f, hf⟩ := exists_aeval_le_of_mul_recurrence hzero hstep hne d
   exact ⟨f, fun k => ⟨(hf k (by omega)).1, (hf k (by omega)).2.2⟩⟩
+
+/-- If `L` picks out the `k`th polynomial of a family of nonzero polynomials of successive
+degrees, then among nonzero polynomials of degree at most `k` it kills exactly those of
+degree strictly less than `k`. -/
+theorem _root_.LinearMap.apply_eq_zero_iff_natDegree_lt (L : F[X] →ₗ[F] F)
+    {q : Fin (d + 1) → F[X]} {k : Fin (d + 1)} {c : F}
+    (hq : ∀ i, (q i).natDegree = i) (hne : ∀ i, q i ≠ 0)
+    (hL : ∀ i, L (q i) = if k = i then c else 0) (hc : c ≠ 0)
+    {p : F[X]} (hp : p ≠ 0) (hle : p.natDegree ≤ k) :
+    L p = 0 ↔ p.natDegree < k := by
+  let S : Polynomial.Sequence F :=
+    ⟨fun i => if hi : i < d + 1 then q ⟨i, hi⟩ else X ^ i, by
+      intro i
+      split
+      · rename_i hi
+        rw [degree_eq_natDegree (hne ⟨i, hi⟩), hq]
+      · exact degree_X_pow i⟩
+  let a := c / (q k).leadingCoeff
+  have hk := leadingCoeff_ne_zero.mpr (hne k)
+  have heq : L p = (a • lcoeff F k) p := by
+    refine LinearMap.eqOn_span (s := S '' Set.Iic k.val) ?_ ?_
+    · rintro _ ⟨i, hi, rfl⟩
+      rw [Set.mem_Iic] at hi
+      have hid := hi.trans_lt k.isLt
+      rw [show S i = q ⟨i, hid⟩ from dite_eq_left hid, hL, LinearMap.smul_apply,
+        smul_eq_mul, lcoeff_apply]
+      rcases hi.eq_or_lt with rfl | hlt
+      · simp only [Fin.eta, ↓reduceIte]
+        rw [show (q k).coeff k = (q k).leadingCoeff by rw [← coeff_natDegree, hq],
+          div_mul_cancel₀ _ hk]
+      · rw [ite_eq_right (Ne.symm (Fin.ne_of_lt hlt)), coeff_eq_zero_of_natDegree_lt
+          (by rw [hq]; exact hlt), mul_zero]
+    · rw [S.span_degreeLE (fun i _ => (leadingCoeff_ne_zero.mpr (S.ne_zero i)).isUnit)]
+      exact mem_degreeLE.mpr (degree_le_of_natDegree_le hle)
+  rw [heq, LinearMap.smul_apply, smul_eq_mul, lcoeff_apply, mul_eq_zero,
+    or_iff_right (div_ne_zero hc hk)]
+  refine ⟨fun h => hle.lt_of_ne fun e => ?_, coeff_eq_zero_of_natDegree_lt⟩
+  rw [← e, coeff_natDegree] at h
+  exact leadingCoeff_ne_zero.mpr hp h
 
 end TauCeti

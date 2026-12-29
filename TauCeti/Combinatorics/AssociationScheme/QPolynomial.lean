@@ -8,8 +8,6 @@ module
 public import TauCeti.Combinatorics.AssociationScheme.Cometric
 
 import Mathlib.Algebra.Polynomial.Eval.SMul
-import Mathlib.Algebra.Polynomial.Sequence
-import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Algebra.Polynomial.MultiplicationRecurrence
 import TauCeti.Data.Fin.Basic
 
@@ -22,8 +20,7 @@ that order when there are reals `z_i` and real polynomials `q_k` with `deg q_k =
 (`TauCeti.dualEigenmatrix`). This is the dual of the `P`-polynomial property of
 `TauCeti/Combinatorics/AssociationScheme/Metric.lean`, and it is equivalent to the scheme being
 cometric (`TauCeti.IsCometric`) for the same order: the Krein parameters `q^k_1j` vanish for
-`k > j + 1` and are nonzero for `k = j + 1` (Brouwer–Cohen–Neumaier, Proposition 2.7.1; both
-sources prove the metric half and leave the dual half to the reader).
+`k > j + 1` and are nonzero for `k = j + 1` (Brouwer–Cohen–Neumaier, Proposition 2.7.1).
 
 ## Main definitions
 
@@ -109,38 +106,6 @@ private theorem sum_eigenmatrix_mul_eval (h : IsAssocScheme rel) (hE : IsPrimiti
     mul_zero, hq m] at hPQ
   exact hPQ
 
-/-- If `Q_lm = q_m(z_l)` with `deg q_m = m` for all `l`, `m`, the functional
-`p ↦ ∑_l P_kl p(z_l)` vanishes on the polynomials of degree less than `k`. -/
-private theorem sum_eigenmatrix_mul_eval_eq_zero (h : IsAssocScheme rel)
-    (hE : IsPrimitiveIdempotents rel E) {z : Fin (d + 1) → ℝ} {q : Fin (d + 1) → ℝ[X]}
-    (hq : ∀ m, (q m).natDegree = m ∧ ∀ i, dualEigenmatrix rel E i m = (q m).eval (z i))
-    (hqne : ∀ k, q k ≠ 0) :
-    ∀ (n : ℕ) (p : ℝ[X]), p.natDegree ≤ n → ∀ k : Fin (d + 1), n < k →
-      ∑ l, eigenmatrix rel E k l * p.eval (z l) = 0 := by
-  intro n p hp k hk
-  let S : Polynomial.Sequence ℝ :=
-    ⟨fun i => if hi : i < d + 1 then q ⟨i, hi⟩ else Polynomial.X ^ i, by
-      intro i
-      split
-      · rename_i hi
-        rw [degree_eq_natDegree (hqne ⟨i, hi⟩), (hq _).1]
-      · exact degree_X_pow i⟩
-  let L : ℝ[X] →ₗ[ℝ] ℝ := ∑ l, eigenmatrix rel E k l • leval (z l)
-  have hL (r : ℝ[X]) : L r = ∑ l, eigenmatrix rel E k l * r.eval (z l) := by
-    simp only [L, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul]
-    rfl
-  have hker : degreeLT ℝ k ≤ LinearMap.ker L := by
-    rw [← S.span_degreeLT (fun i _ => isUnit_iff_ne_zero.mpr
-      (leadingCoeff_ne_zero.mpr (S.ne_zero i))), Submodule.span_le]
-    rintro _ ⟨i, hi, rfl⟩
-    change i < k.val at hi
-    have hid : i < d + 1 := hi.trans k.isLt
-    have hki : k ≠ ⟨i, hid⟩ := Ne.symm (Fin.ne_of_lt hi)
-    rw [SetLike.mem_coe, LinearMap.mem_ker, hL, show S i = q ⟨i, hid⟩ from dite_eq_left hid,
-      sum_eigenmatrix_mul_eval h hE (fun m => (hq m).2), ite_eq_right hki]
-  rw [← hL, ← LinearMap.mem_ker]
-  exact hker (mem_degreeLT.mpr (degree_le_natDegree.trans_lt (Nat.cast_lt.mpr (hp.trans_lt hk))))
-
 /-- A `Q`-polynomial scheme is cometric. -/
 private theorem isCometric_of_isQPolynomial (h : IsAssocScheme rel)
     (hE : IsPrimitiveIdempotents rel E) (hQ : IsQPolynomial rel E) : IsCometric rel E := by
@@ -163,25 +128,19 @@ private theorem isCometric_of_isQPolynomial (h : IsAssocScheme rel)
   have hdeg : ∀ j : Fin (d + 1), 1 ≤ d → (q 1 * q j).natDegree = j + 1 := fun j hd => by
     rw [natDegree_mul (hqne 1) (hqne j), (hq 1).1, (hq j).1, Fin.val_one_of_two_le (by omega),
       add_comm]
-  refine isCometric_iff.2 ⟨fun j k hjk => ?_, fun j k hjk => ?_⟩
-  · have hd : 1 ≤ d := by have := k.isLt; omega
-    have h0 := sum_eigenmatrix_mul_eval_eq_zero h hE hq hqne (j + 1) _ (hdeg j hd).le k hjk
-    rw [hkrein] at h0
-    exact (mul_eq_zero.1 h0).resolve_left hcard
-  · -- subtract the multiple of `q_k` with the same leading coefficient
+  have hzero (j k : Fin (d + 1)) (hle : (j : ℕ) + 1 ≤ k) :
+      kreinParam rel E 1 j k = 0 ↔ (j : ℕ) + 1 < k := by
     have hd : 1 ≤ d := by have := k.isLt; omega
-    have h0 := sum_eigenmatrix_mul_eval_eq_zero h hE hq hqne j _
-      (natDegree_sub_smul_le (hdeg j hd).le ((hq k).1.trans hjk)) k (by omega)
-    simp only [eval_sub, eval_smul, smul_eq_mul, mul_sub, sum_sub_distrib,
-      mul_left_comm (eigenmatrix rel E k _), ← mul_sum, hkrein,
-      sum_eigenmatrix_mul_eval h hE (fun m => (hq m).2) k k, ↓reduceIte, sub_eq_zero] at h0
-    intro hc
-    rw [hc, mul_zero, eq_comm, mul_eq_zero, div_eq_zero_iff] at h0
-    rcases h0 with (h0 | h0) | h0
-    · rw [← hdeg j hd, coeff_natDegree] at h0
-      exact leadingCoeff_ne_zero.2 (mul_ne_zero (hqne 1) (hqne j)) h0
-    · exact leadingCoeff_ne_zero.2 (hqne k) h0
-    · exact hcard h0
+    let L : ℝ[X] →ₗ[ℝ] ℝ := ∑ l, eigenmatrix rel E k l • leval (z l)
+    have hL (r : ℝ[X]) : L r = ∑ l, eigenmatrix rel E k l * r.eval (z l) := by
+      simp only [L, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, leval_apply]
+    have hqL (i) : L (q i) = if k = i then (Fintype.card X : ℝ) else 0 := by
+      rw [hL, sum_eigenmatrix_mul_eval h hE (fun m => (hq m).2)]
+    have hz := L.apply_eq_zero_iff_natDegree_lt (fun i => (hq i).1) hqne hqL hcard
+      (mul_ne_zero (hqne 1) (hqne j)) ((hdeg j hd).le.trans hle)
+    rwa [hL, hkrein, mul_eq_zero, or_iff_right hcard, hdeg j hd] at hz
+  exact isCometric_iff.2 ⟨fun j k hjk => (hzero j k hjk.le).2 hjk,
+    fun j k hjk => mt (hzero j k hjk.ge).1 (not_lt_of_ge hjk.le)⟩
 
 /-- **Cometric is `Q`-polynomial** (Brouwer–Cohen–Neumaier, Proposition 2.7.1). For a scheme with
 its primitive idempotents in a given order, the Krein parameters `q^k_1j` vanish for `k > j + 1`
