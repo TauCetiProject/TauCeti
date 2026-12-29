@@ -183,10 +183,8 @@ theorem isLocalHom_integralRobbaResidue (hc1 : c < 1) :
 /-- **If `A` is a local ring, for instance a field, then so is `ℛ^int`.** -/
 theorem isLocalRing_integralRobbaSubalgebra [IsLocalRing A] (hc1 : c < 1) :
     IsLocalRing (integralRobbaSubalgebra (π := π) (f := f) hf hO hπ hc hc1.le) :=
-  let res : integralRobbaSubalgebra (π := π) (f := f) hf hO hπ hc hc1.le →+* A :=
-    RingHomClass.toRingHom (integralRobbaResidue hf hO hπ hc hc1.le)
-  have : IsLocalHom res := ⟨(isLocalHom_integralRobbaResidue hf hO hπ hc hc1).map_nonunit⟩
-  res.domain_isLocalRing
+  have := isLocalHom_integralRobbaResidue (π := π) hf hO hπ hc hc1
+  (RingHomClass.toRingHom (integralRobbaResidue (π := π) hf hO hπ hc hc1.le)).domain_isLocalRing
 
 /-! ### Frobenius -/
 
