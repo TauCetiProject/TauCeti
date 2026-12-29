@@ -47,6 +47,8 @@ zero and one.
   integrand being the density of the hyperbolic area measure.
 * `TauCeti.integral_Ioi_inv_pow_succ`:
   `∫_c^∞ dx / x^(k+1) = 1 / (k c^k)` for every `k : ℕ` and `0 ≤ c`.
+* `TauCeti.mul_integral_inv_pow_succ`: its version on a bounded interval,
+  `k ∫_c^d dx / x^(k+1) = 1 / c^k - 1 / d^k` for every `k : ℕ`, when `0` is not between `c` and `d`.
 * `TauCeti.lintegral_Ici_ofReal_inv_pow_succ`: the same value for the Lebesgue integral
   `∫⁻ x in Ici c, ofReal (x ^ (k + 1))⁻¹`, for `k ≠ 0` and `0 < c`.
 * `TauCeti.integrableOn_Ioi_sum_inv_pow_add_two_smul_iff` and
@@ -172,6 +174,20 @@ theorem integral_Ioi_inv_pow_succ (k : ℕ) {c : ℝ} (hc : 0 ≤ c) :
   rw [h]
   field_simp
 
+/-- **The integral of a natural inverse power over a bounded interval**:
+`k ∫_c^d dx / x^(k+1) = 1 / c^k - 1 / d^k` for every `k : ℕ`, when `0` is not between `c` and `d`.
+At `k = 0` both sides vanish. -/
+theorem mul_integral_inv_pow_succ (k : ℕ) {c d : ℝ} (h0 : (0 : ℝ) ∉ uIcc c d) :
+    k * ∫ x in c..d, (x ^ (k + 1))⁻¹ = (c ^ k)⁻¹ - (d ^ k)⁻¹ := by
+  rcases k.eq_zero_or_pos with rfl | hk
+  · simp
+  have hk' : (k : ℝ) ≠ 0 := by exact_mod_cast hk.ne'
+  have h := integral_zpow (a := c) (b := d) (n := -(k + 1 : ℤ)) (Or.inr ⟨by lia, h0⟩)
+  rw [show -(k + 1 : ℤ) + 1 = -(k : ℤ) by ring,
+    show ((-(k + 1 : ℤ) : ℤ) : ℝ) + 1 = -(k : ℝ) by push_cast; ring] at h
+  simp only [← Nat.cast_add_one, zpow_neg, zpow_natCast] at h
+  rw [h, div_neg, mul_neg, mul_div_cancel₀ _ hk', neg_sub]
+
 /-- **The improper integral of a natural inverse power**, as a Lebesgue integral:
 `∫_c^∞ dx / x^(k+1) = 1 / (k c^k)` for `k ≠ 0` and `0 < c`. -/
 theorem lintegral_Ici_ofReal_inv_pow_succ {k : ℕ} (hk : k ≠ 0) {c : ℝ} (hc : 0 < c) :
@@ -275,12 +291,7 @@ theorem integral_Ioi_inv_sq {c : ℝ} (hc : 0 ≤ c) : ∫ x in Ioi c, (x ^ 2)�
 theorem integral_Ioc_inv_sq {a b : ℝ} (hab : a ≤ b) (h0 : (0 : ℝ) ∉ Icc a b) :
     ∫ x in Ioc a b, (x ^ 2)⁻¹ = a⁻¹ - b⁻¹ := by
   rw [← intervalIntegral.integral_of_le hab]
-  have h : ∫ x in a..b, (x ^ 2)⁻¹ = (b⁻¹ - a⁻¹) / (-1) := by
-    simpa [zpow_neg, show (-2 : ℝ) + 1 = -1 by norm_num] using
-      integral_zpow (a := a) (b := b) (n := -2)
-        (Or.inr ⟨by norm_num, by rwa [uIcc_of_le hab]⟩)
-  rw [h]
-  ring
+  simpa using mul_integral_inv_pow_succ 1 (by rwa [uIcc_of_le hab])
 
 /-- The function `w ↦ w ^ a √(w / (w - 1))` is integrable on `(1, ∞)` if and only if `a < -1`:
 translation by one gives the second Euler beta integrand with parameters `1 / 2` and `-a - 1`. -/
