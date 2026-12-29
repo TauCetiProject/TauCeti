@@ -311,12 +311,12 @@ private lemma maternDeficit_bounds_of_one_lt {ν B t : ℝ} (h : 1 < ν) (hB : 0
       exp (-2) / 4 * s ≤ ∫ u in Ioi 0, maternDeficitKernel ν s u := by
     have hInt := integrableOn_maternDeficitKernel (zero_lt_one.trans h) hs
     have hsub : Ioc (1 : ℝ) 2 ⊆ Ioi 0 := Ioc_subset_Ioi_self.trans (Ioi_subset_Ioi zero_le_one)
-    calc _ = ∫ _ in Ioc (1 : ℝ) 2, exp (-2) / 4 * s := by
-          rw [← intervalIntegral.integral_of_le one_le_two, intervalIntegral.integral_const]
+    calc _ = exp (-2) / 4 * s * volume.real (Ioc (1 : ℝ) 2) := by
+          rw [Real.volume_real_Ioc_of_le one_le_two]
           norm_num
       _ ≤ ∫ u in Ioc (1 : ℝ) 2, maternDeficitKernel ν s u := by
-          refine setIntegral_mono_on (integrableOn_const (by simp [volume_Ioc]))
-            (hInt.mono_set hsub) measurableSet_Ioc fun u hu ↦ ?_
+          refine setIntegral_ge_of_const_le_real measurableSet_Ioc measure_Ioc_lt_top.ne
+            (fun u hu ↦ ?_) (hInt.mono_set hsub)
           have hu₀ : 0 < u := zero_lt_one.trans hu.1
           have h₁ : 1 ≤ u ^ (ν - 1) := one_le_rpow hu.1.le (sub_nonneg.2 h.le)
           have h₂ : exp (-2) ≤ exp (-u) := exp_le_exp.2 (neg_le_neg hu.2)
