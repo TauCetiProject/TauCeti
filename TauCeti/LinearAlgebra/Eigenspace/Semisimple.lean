@@ -7,9 +7,13 @@ module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 public import Mathlib.LinearAlgebra.Eigenspace.Zero
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
 import Mathlib.FieldTheory.Separable
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.Projection
+import TauCeti.LinearAlgebra.Projection.BaseChange
 import TauCeti.LinearAlgebra.Semisimple
+import TauCeti.LinearAlgebra.TensorProduct.Invariant
 
 /-!
 # Semisimple endomorphisms, diagonalization and invariant submodules
@@ -37,6 +41,8 @@ onto the submodule that commutes with the endomorphism.
 ## Main results
 
 * `Module.End.IsSemisimple.exists_equivariant_retraction` gives this retraction.
+* `Module.End.IsSemisimple.of_baseChange`: an endomorphism of a vector space is semisimple if an
+  extension of scalars of it is.
 * `TauCeti.isSemisimple_of_iSup_eigenspace_eq_top`: an endomorphism of a semisimple module whose
   eigenspaces span the module is semisimple.
 * `Module.End.IsSemisimple.mul_of_commute_of_iSup_eigenspace_eq_top`: the product of a semisimple
@@ -144,6 +150,24 @@ theorem IsSemisimple.exists_equivariant_retraction {R M : Type*} [CommRing R]
     fun x ↦ by
       simpa only [mul_apply_eq_comp, Submodule.coe_projectionOnto_apply] using
         LinearMap.congr_fun hc.eq x⟩
+
+open scoped TensorProduct in
+/-- **Semisimplicity descends from an extension of scalars.** An endomorphism `f` of a vector space
+over a field `K` is semisimple if its extension of scalars to a nonzero commutative `K`-algebra `L`,
+for example a larger field, is semisimple. The dimension may be infinite. -/
+theorem IsSemisimple.of_baseChange {K V : Type*} (L : Type*) [Field K] [CommRing L]
+    [Nontrivial L] [Algebra K L] [AddCommGroup V] [Module K V] {f : End K V}
+    (hf : IsSemisimple (f.baseChange L)) : f.IsSemisimple := by
+  refine isSemisimple_iff.mpr fun p hp ↦ ?_
+  -- A commuting projection onto `L ⊗ p` descends to a commuting projection `P` onto `p`.
+  obtain ⟨Q, hQ, hQf⟩ := hf.exists_equivariant_retraction (p.baseChange_mem_invtSubmodule hp)
+  have hproj : LinearMap.IsProj (p.baseChange L) ((p.baseChange L).subtype ∘ₗ Q) :=
+    ⟨fun x ↦ (Q x).property, fun x hx ↦ congr(($hQ ⟨x, hx⟩ : L ⊗[K] V))⟩
+  obtain ⟨l, hl⟩ := Projective.exists_dual_eq_one K (one_ne_zero : (1 : L) ≠ 0)
+  obtain ⟨P, hP, hPf⟩ := hproj.exists_isProj_of_baseChange l hl
+  have hc : Commute P f :=
+    hPf f ((commute_iff_eq _ _).mpr (LinearMap.ext fun x ↦ by simpa using hQf x))
+  exact ⟨P.ker, ((LinearMap.IsIdempotentElem.commute_iff hP.isIdempotentElem).mp hc).2, hP.isCompl⟩
 
 open Polynomial in
 /-- **A diagonalizable endomorphism is killed by exactly the polynomials vanishing at its

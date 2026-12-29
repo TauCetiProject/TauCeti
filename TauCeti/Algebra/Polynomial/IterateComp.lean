@@ -14,7 +14,8 @@ public import Mathlib.Algebra.Polynomial.Derivative
 `Polynomial.map_iterate_comp` commutes coefficient maps with iteration, and
 `Polynomial.IsMonicOfDegree.iterate_comp` preserves monicity and raises the degree to the
 iteration count. `Polynomial.iterate_comp_mul_X_succ` factors successive
-iterates, `Polynomial.iterate_comp_X_pow` computes the iterates of a power of `X`, and
+iterates, `Polynomial.iterate_comp_X_pow` computes the iterates of a power of `X`,
+`Polynomial.iterate_comp_X_add_one_pow_sub_one` those of `(X + 1) ^ q - 1`, and
 `Polynomial.derivative_iterate_comp_X_of_derivative_eq_C` computes their derivative for a
 polynomial with constant derivative. The iterates of evaluation at a polynomial `Q` over `R`
 commute with `R`-algebra maps (`Polynomial.algHom_iterate_aeval`) and fix `0` when `Q(0) = 0`
@@ -59,6 +60,17 @@ theorem iterate_comp_mul_X_succ [Semiring R] (g : R[X]) (n : ℕ) :
   | zero => simp
   | succ n ih =>
     rw [Function.iterate_succ_apply', X_pow_comp, ih, ← pow_mul, pow_succ]
+
+/-- The `n`-th iterate of `(X + 1) ^ q - 1` is `(X + 1) ^ q ^ n - 1`. -/
+@[simp] theorem iterate_comp_X_add_one_pow_sub_one [Ring R] (q n : ℕ) :
+    ((X + 1) ^ q - 1 : R[X]).comp^[n] X = (X + 1) ^ q ^ n - 1 := by
+  have h (Q : R[X]) (j : ℕ) : ((X + 1) ^ j : R[X]).comp Q = (Q + 1) ^ j := by
+    induction j with
+    | zero => simp
+    | succ j ih => simp [pow_succ, mul_add, ih]
+  induction n with
+  | zero => simp
+  | succ n ih => simp [Function.iterate_succ_apply', ih, h, pow_succ, pow_mul]
 
 variable [CommSemiring R]
 

@@ -55,6 +55,8 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
   multiple of a root of unity determines the root of unity.
 * `IsPrimitiveRoot.restrictRootsOfUnity`: a primitive root of unity stays primitive under an
   injective monoid homomorphism.
+* `IsPrimitiveRoot.algebraMap_units`: a primitive root of unity among the units of `R` stays
+  primitive in every algebra `A` with `R → A` injective.
 * `TauCeti.compHom_subtype_rootsOfUnity_bijective`: postcomposition with
   `(rootsOfUnity n M).subtype` is bijective on homomorphisms out of a monoid whose elements satisfy
   `g ^ n = 1`.
@@ -144,6 +146,13 @@ theorem _root_.IsPrimitiveRoot.restrictRootsOfUnity {R S F : Type*} [CommMonoid 
     (hζ : IsPrimitiveRoot ζ n) {f : F} (hf : Function.Injective f) :
     IsPrimitiveRoot (_root_.restrictRootsOfUnity f n ζ) n :=
   hζ.map_of_injective (restrictRootsOfUnity_injective f n hf)
+
+/-- A primitive `n`-th root of unity among the units of `R` stays primitive in every `R`-algebra `A`
+with `R → A` injective. -/
+theorem _root_.IsPrimitiveRoot.algebraMap_units {R A : Type*} [CommSemiring R] [CommSemiring A]
+    [Algebra R A] [FaithfulSMul R A] {n : ℕ} {ζ : Rˣ} (hζ : IsPrimitiveRoot ζ n) :
+    IsPrimitiveRoot (algebraMap R A ζ) n :=
+  (IsPrimitiveRoot.coe_units_iff.2 hζ).map_of_injective (FaithfulSMul.algebraMap_injective R A)
 
 /-- Postcomposition with `(rootsOfUnity n M).subtype` is bijective on homomorphisms out of a
 monoid `G` whose elements satisfy `g ^ n = 1`: every homomorphism `G →* Mˣ` lands in `μₙ(M)`. -/
@@ -547,6 +556,17 @@ that are `(m / n)`-th roots of unity. -/
 theorem mem_ker_rootsOfUnityPowOfDvd_iff {M : Type*} [CommMonoid M] {n m : ℕ} (h : n ∣ m)
     {η : rootsOfUnity m M} : η ∈ (rootsOfUnityPowOfDvd h).ker ↔ (η : Mˣ) ^ (m / n) = 1 := by
   rw [MonoidHom.mem_ker, ← Subtype.coe_inj, coe_rootsOfUnityPowOfDvd_apply, OneMemClass.coe_one]
+
+/-- If m divides n / m, the power map after inclusion of μ_m into μ_n is trivial.
+This applies in particular to m = 2 and n = 4. -/
+@[simp]
+theorem rootsOfUnityPowOfDvd_inclusion {k : Type*} [CommMonoid k] {m n : ℕ}
+    (h : m ∣ n) (hd : m ∣ n / m)
+    (ζ : rootsOfUnity m k) :
+    rootsOfUnityPowOfDvd h (Subgroup.inclusion (rootsOfUnity_le_of_dvd h) ζ) = 1 := by
+  rw [← MonoidHom.mem_ker, mem_ker_rootsOfUnityPowOfDvd_iff]
+  rw [Subgroup.coe_inclusion]
+  exact (mem_rootsOfUnity _ _).mp (rootsOfUnity_le_of_dvd hd ζ.property)
 
 /-- Two `m`-th roots of unity have the same image under the power map `rootsOfUnityPowOfDvd h`
 exactly when their `(m / n)`-th powers agree. -/

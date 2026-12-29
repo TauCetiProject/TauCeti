@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.Basic
+public import Mathlib.Topology.Homotopy.Contractible
 public import Mathlib.Topology.Homotopy.Product
 
 /-!
-# Pointwise products of paths, up to homotopy
+# Maps into products and pointwise products of paths, up to homotopy
 
 A path `γ` in `X` from `a₁` to `a₂` and a path `δ` in `Y` from `b₁` to `b₂` give the path
 `t ↦ (γ t, δ t)` in `X × Y` (`Path.prod`). It moves in both coordinates at once, and it is
@@ -29,6 +30,11 @@ pointwise product of loops in a topological group, or more generally in a topolo
 a continuous multiplication and a two-sided unit, with the group law of the fundamental group,
 which is concatenation of loops.
 
+A continuous map into `X × Y` with a null-homotopic component is homotopic to a map into any given
+slice, when the factor of that component is path connected
+(`ContinuousMap.Nullhomotopic.homotopic_prodMk_const`,
+`ContinuousMap.Nullhomotopic.homotopic_const_prodMk`).
+
 ## References
 
 * A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, Section 3.C, Exercise 5.
@@ -37,6 +43,30 @@ which is concatenation of loops.
 public section
 
 open scoped unitInterval
+
+namespace ContinuousMap
+
+variable {Z X Y : Type*} [TopologicalSpace Z] [TopologicalSpace X] [TopologicalSpace Y]
+
+/-- A map into `X × Y` with null-homotopic second component is homotopic to a map into any given
+slice `X × {y}`, for `Y` path connected. -/
+theorem Nullhomotopic.homotopic_prodMk_const [PathConnectedSpace Y] {f : C(Z, X × Y)}
+    (hf : (snd.comp f).Nullhomotopic) (y : Y) :
+    f.Homotopic ((fst.comp f).prodMk (const Z y)) := by
+  obtain ⟨c, hc⟩ := hf
+  exact (Homotopic.refl (fst.comp f)).prodMk
+    (hc.trans ⟨(PathConnectedSpace.somePath c y).toHomotopyConst⟩)
+
+/-- A map into `X × Y` with null-homotopic first component is homotopic to a map into any given
+slice `{x} × Y`, for `X` path connected. -/
+theorem Nullhomotopic.homotopic_const_prodMk [PathConnectedSpace X] {f : C(Z, X × Y)}
+    (hf : (fst.comp f).Nullhomotopic) (x : X) :
+    f.Homotopic ((const Z x).prodMk (snd.comp f)) := by
+  obtain ⟨c, hc⟩ := hf
+  exact (hc.trans ⟨(PathConnectedSpace.somePath c x).toHomotopyConst⟩).prodMk
+    (Homotopic.refl (snd.comp f))
+
+end ContinuousMap
 
 namespace Path
 

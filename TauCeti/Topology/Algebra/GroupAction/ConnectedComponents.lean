@@ -39,6 +39,15 @@ open: transitivity on the components at infinite level is read off at a single f
 
 ## Main results
 
+* `ConnectedComponents.orbitRelQuotientMap` is a continuous surjection from orbits of components
+  to components of the orbit space. For an action by continuous maps,
+  `ConnectedComponents.orbitRelQuotientMap_bijective` gives bijectivity if the space of
+  component orbits is totally disconnected.
+* `ConnectedComponents.totallySeparatedSpace_orbitRelQuotient_of_forall_exists_isClopen`
+  gives total separation if invariant clopen sets separate distinct component orbits.
+  `ConnectedComponents.orbitRelQuotientMap_bijective_of_forall_exists_isClopen` then gives
+  bijectivity.
+
 * `MulAction.preconnectedSpace_orbitRelQuotient_iff`: the orbit space is preconnected exactly when
   the invariant clopen subsets of `X` are trivial.
 * `MulAction.preconnectedSpace_orbitRelQuotient_prod`: if all orbits in `X` are dense and `Y` is
@@ -277,6 +286,117 @@ theorem mk_quotientMk_eq_of_smul_mk_eq {G X : Type*} [Group G] [MulAction G X]
     orbitRel.Quotient.quotient_smul_eq
   rw [← hg, ← hq.connectedComponentsMap_mk, ← hq.connectedComponentsMap_mk, ← smul_mk, h]
 
+section Comparison
+
+variable {G X : Type*} [Group G] [TopologicalSpace X] [MulAction G X] [ContinuousConstSMul G X]
+
+/-- The orbit projection induces a map from orbits of components to components of orbits. -/
+noncomputable def orbitRelQuotientMap :
+    orbitRel.Quotient G (ConnectedComponents X) → ConnectedComponents (orbitRel.Quotient G X) :=
+  TauCeti.MulAction.orbitRelQuotientLift
+    (continuous_quotient_mk' (s := orbitRel G X)).connectedComponentsMap fun g c ↦ by
+      obtain ⟨x, rfl⟩ := surjective_coe c
+      rw [smul_mk, Continuous.connectedComponentsMap_mk, Continuous.connectedComponentsMap_mk]
+      exact congrArg mk orbitRel.Quotient.quotient_smul_eq
+
+/-- The comparison sends the orbit of the component of a point to the component of its orbit. -/
+@[simp]
+theorem orbitRelQuotientMap_mk (x : X) :
+    orbitRelQuotientMap (Quotient.mk (orbitRel G _) (ConnectedComponents.mk x)) =
+      ConnectedComponents.mk (Quotient.mk (orbitRel G X) x) := by
+  exact (TauCeti.MulAction.orbitRelQuotientLift_mk _).trans
+    (Continuous.connectedComponentsMap_mk _ _)
+
+/-- The comparison is continuous for every action by continuous maps. -/
+@[fun_prop]
+theorem continuous_orbitRelQuotientMap :
+    Continuous (orbitRelQuotientMap (G := G) (X := X)) :=
+  TauCeti.continuous_orbitRelQuotientLift_iff.mpr
+    (Continuous.connectedComponentsMap_continuous _)
+
+/-- Every component of the orbit space contains the image of a component of the space. -/
+theorem orbitRelQuotientMap_surjective :
+    Function.Surjective (orbitRelQuotientMap (G := G) (X := X)) := by
+  intro b
+  obtain ⟨z, rfl⟩ := surjective_coe b
+  obtain ⟨x, rfl⟩ := Quotient.exists_rep z
+  exact ⟨Quotient.mk _ (mk x), orbitRelQuotientMap_mk x⟩
+
+/-- The composite projection from points to orbits of components is a quotient map. -/
+theorem isQuotientMap_quotientMk_comp_mk :
+    IsQuotientMap (Quotient.mk (orbitRel G (ConnectedComponents X)) ∘ ConnectedComponents.mk) :=
+  (isQuotientMap_quotient_mk' (s := orbitRel G (ConnectedComponents X))).comp isQuotientMap_coe
+
+/-- The comparison is bijective if the quotient of the component space is totally disconnected. -/
+theorem orbitRelQuotientMap_bijective [TotallyDisconnectedSpace (orbitRel.Quotient G
+    (ConnectedComponents X))] : Function.Bijective (orbitRelQuotientMap (G := G) (X := X)) := by
+  let p := Quotient.mk (orbitRel G (ConnectedComponents X))
+  have hp : IsQuotientMap (p ∘ ConnectedComponents.mk) := isQuotientMap_quotientMk_comp_mk
+  have hinv (g : G) (x : X) : (p ∘ ConnectedComponents.mk) (g • x) =
+      (p ∘ ConnectedComponents.mk) x := by
+    rw [Function.comp_apply, Function.comp_apply, ← smul_mk]
+    exact orbitRel.Quotient.quotient_smul_eq
+  have h : Continuous (TauCeti.MulAction.orbitRelQuotientLift _ hinv) :=
+    TauCeti.continuous_orbitRelQuotientLift_iff.mpr hp.continuous
+  constructor
+  · intro a b hab
+    obtain ⟨x, rfl⟩ := hp.surjective a
+    obtain ⟨y, rfl⟩ := hp.surjective b
+    rw [Function.comp_apply, Function.comp_apply, orbitRelQuotientMap_mk,
+      orbitRelQuotientMap_mk] at hab
+    have he := congrArg h.connectedComponentsLift hab
+    rw [Continuous.connectedComponentsLift_apply_coe, Continuous.connectedComponentsLift_apply_coe,
+      TauCeti.MulAction.orbitRelQuotientLift_mk, TauCeti.MulAction.orbitRelQuotientLift_mk] at he
+    exact he
+  · exact orbitRelQuotientMap_surjective
+
+/-- An invariant clopen set is the pullback of a clopen set of component orbits. -/
+theorem _root_.IsClopen.exists_isClopen_preimage_quotientMk_comp_mk_eq {s : Set X} (hs : IsClopen s)
+    (hi : ∀ (g : G) (z : X), g • z ∈ s ↔ z ∈ s) :
+    ∃ t : Set (orbitRel.Quotient G (ConnectedComponents X)), IsClopen t ∧
+      (Quotient.mk (orbitRel G _) ∘ ConnectedComponents.mk) ⁻¹' t = s := by
+  let p := Quotient.mk (orbitRel G (ConnectedComponents X))
+  have hsat : p ⁻¹' (p '' (mk '' s)) = mk '' s := by
+    apply TauCeti.isInvariantBlock_iff_preimage_image_quotientMk.1
+    intro g
+    apply image_subset_iff.2
+    rintro _ ⟨x, hx, rfl⟩
+    exact ⟨g • x, (hi g x).2 hx, (smul_mk g x).symm⟩
+  have hp : IsQuotientMap p := isQuotientMap_quotient_mk'
+  refine ⟨p '' (mk '' s), hp.isClopen_preimage.1 ?_, ?_⟩
+  · rw [hsat]
+    exact hs.image_connectedComponentsMk
+  · rw [Set.preimage_comp, hsat, hs.preimage_image_connectedComponentsMk]
+
+/-- If any two points in distinct component orbits are separated by an invariant clopen set,
+the space of component orbits is totally separated. -/
+theorem totallySeparatedSpace_orbitRelQuotient_of_forall_exists_isClopen
+    (hsep : ∀ x y : X, Quotient.mk (orbitRel G _) (ConnectedComponents.mk x) ≠
+      Quotient.mk (orbitRel G _) (ConnectedComponents.mk y) →
+      ∃ s : Set X, IsClopen s ∧ (∀ (g : G) (z : X), g • z ∈ s ↔ z ∈ s) ∧ x ∈ s ∧ y ∉ s) :
+    TotallySeparatedSpace (orbitRel.Quotient G (ConnectedComponents X)) := by
+  refine totallySeparatedSpace_iff_exists_isClopen.mpr ?_
+  intro a b hab
+  have hp := isQuotientMap_quotientMk_comp_mk (G := G) (X := X)
+  obtain ⟨x, rfl⟩ := hp.surjective a
+  obtain ⟨y, rfl⟩ := hp.surjective b
+  obtain ⟨s, hs, hi, hx, hy⟩ := hsep x y hab
+  obtain ⟨t, hc, he⟩ := hs.exists_isClopen_preimage_quotientMk_comp_mk_eq hi
+  rw [← he] at hx hy
+  exact ⟨t, hc, hx, hy⟩
+
+/-- If any two points in distinct component orbits are separated by an invariant clopen set,
+the comparison is bijective. -/
+theorem orbitRelQuotientMap_bijective_of_forall_exists_isClopen
+    (hsep : ∀ x y : X, Quotient.mk (orbitRel G _) (ConnectedComponents.mk x) ≠
+      Quotient.mk (orbitRel G _) (ConnectedComponents.mk y) →
+      ∃ s : Set X, IsClopen s ∧ (∀ (g : G) (z : X), g • z ∈ s ↔ z ∈ s) ∧ x ∈ s ∧ y ∉ s) :
+    Function.Bijective (orbitRelQuotientMap (G := G) (X := X)) := by
+  have := totallySeparatedSpace_orbitRelQuotient_of_forall_exists_isClopen hsep
+  exact orbitRelQuotientMap_bijective
+
+end Comparison
+
 section Compact
 
 variable {K X : Type*} [Group K] [TopologicalSpace K] [CompactSpace K] [TopologicalSpace X]
@@ -327,6 +447,15 @@ component of the orbit of `x`. -/
 theorem orbitRelQuotientHomeomorph_mk (x : X) :
     orbitRelQuotientHomeomorph K X (Quotient.mk _ (mk x)) = mk (Quotient.mk _ x) :=
   IsQuotientMap.orbitRelQuotientHomeomorph_mk _ _ _
+
+/-- For a compact group acting continuously, the comparison is the forward map of the
+homeomorphism of component spaces. -/
+-- Keep this rewrite explicit so that `simp` can cancel the homeomorphism with its inverse.
+theorem coe_orbitRelQuotientHomeomorph :
+    ⇑(orbitRelQuotientHomeomorph K X) = orbitRelQuotientMap (G := K) (X := X) := by
+  funext a
+  obtain ⟨x, rfl⟩ := (isQuotientMap_quotientMk_comp_mk (G := K) (X := X)).surjective a
+  rw [Function.comp_apply, orbitRelQuotientHomeomorph_mk, orbitRelQuotientMap_mk]
 
 /-- The inverse of `ConnectedComponents.orbitRelQuotientHomeomorph` sends the component of the
 orbit of `x` to the orbit of the component of `x`. -/

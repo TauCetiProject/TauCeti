@@ -12,7 +12,7 @@ public import Mathlib.RingTheory.Finiteness.Cardinality
 public import TauCeti.Topology.Sheaves.Functors
 public import TauCeti.Topology.Sheaves.Stalks.ConstantSheaf
 public import TauCeti.Topology.Sheaves.Stalks.Pullback
-public import TauCeti.Topology.Spectral.SpectralMap
+public import TauCeti.Topology.Stratification.Constructible
 
 /-!
 # Constructible sheaves of modules on a topological space
@@ -58,6 +58,8 @@ constant but not constructible.
   constructible.
 * `TopCat.Sheaf.IsConstructible.finite_stalk`: the stalks of a constructible sheaf are finitely
   generated.
+* `TopCat.Sheaf.IsConstructible.hasConstructibleStratification_and`: a common stratification for two
+  constructible sheaves.
 * `TopCat.Sheaf.IsConstructible.pullback`: the inverse image of a constructible sheaf along a
   spectral map from a quasi-separated space to a quasi-compact space is constructible.
 * `TopCat.Sheaf.not_isConstructible_constantSheaf_finsupp`: the constant sheaf with value
@@ -209,32 +211,35 @@ section Constructible
 pairwise disjoint constructible locally closed subsets on each of which the sheaf is finite
 constant. -/
 def IsConstructible (F : X.Sheaf (ModuleCat.{u} Λ)) : Prop :=
-  ∃ (n : ℕ) (Z : Fin n → Set X),
-    (∀ i, Topology.IsConstructible (Z i) ∧ IsLocallyClosed (Z i)) ∧
-    Pairwise (Disjoint on Z) ∧ ⋃ i, Z i = Set.univ ∧ ∀ i, F.IsFiniteConstantOn (Z i)
+  TauCeti.HasConstructibleStratification F.IsFiniteConstantOn
 
+/-- Constructibility is the existence of a finite constructible stratification on whose strata the
+sheaf is finite constant. -/
+theorem isConstructible_def {F : X.Sheaf (ModuleCat.{u} Λ)} :
+    F.IsConstructible ↔ TauCeti.HasConstructibleStratification F.IsFiniteConstantOn :=
+  Iff.rfl
+
+/-- Constructibility in terms of a finite family of strata, some of which may be empty. -/
 theorem isConstructible_iff {F : X.Sheaf (ModuleCat.{u} Λ)} :
     F.IsConstructible ↔ ∃ (n : ℕ) (Z : Fin n → Set X),
       (∀ i, Topology.IsConstructible (Z i) ∧ IsLocallyClosed (Z i)) ∧
       Pairwise (Disjoint on Z) ∧ ⋃ i, Z i = Set.univ ∧ ∀ i, F.IsFiniteConstantOn (Z i) :=
-  Iff.rfl
+  TauCeti.hasConstructibleStratification_iff_exists_fin
 
 /-- Constructibility is invariant under isomorphism of sheaves. -/
 theorem IsConstructible.of_iso {F G : X.Sheaf (ModuleCat.{u} Λ)} (e : F ≅ G)
     (hF : F.IsConstructible) : G.IsConstructible :=
-  let ⟨n, Z, hZ, hd, hU, hc⟩ := hF
-  ⟨n, Z, hZ, hd, hU, fun i ↦ (hc i).of_iso e⟩
+  hF.mono fun _ h ↦ h.of_iso e
 
 theorem isConstructible_iff_of_iso {F G : X.Sheaf (ModuleCat.{u} Λ)} (e : F ≅ G) :
     F.IsConstructible ↔ G.IsConstructible :=
   ⟨.of_iso e, .of_iso e.symm⟩
 
-/-- A finite constant sheaf is constructible, with the whole space as its only stratum. -/
+/-- A finite constant sheaf is constructible, using the trivial stratification.
+It has one stratum when the space is nonempty and none otherwise. -/
 theorem IsFiniteConstant.isConstructible {F : X.Sheaf (ModuleCat.{u} Λ)}
     (hF : F.IsFiniteConstant) : F.IsConstructible :=
-  ⟨1, fun _ ↦ Set.univ, fun _ ↦ ⟨.univ, isClosed_univ.isLocallyClosed⟩,
-    fun i j hij ↦ (hij (Subsingleton.elim i j)).elim, Set.iUnion_const _,
-    fun _ ↦ hF.isFiniteConstantOn _⟩
+  .of_univ (hF.isFiniteConstantOn _)
 
 /-- The constant sheaf associated with a finitely generated module is constructible. -/
 @[simp]
@@ -247,24 +252,27 @@ theorem isConstructible_of_isZero {F : X.Sheaf (ModuleCat.{u} Λ)} (hF : IsZero 
     F.IsConstructible :=
   (isFiniteConstant_of_isZero hF).isConstructible
 
+/-- Two constructible sheaves have a common stratification: both are finite constant on each
+stratum. -/
+theorem IsConstructible.hasConstructibleStratification_and {F G : X.Sheaf (ModuleCat.{u} Λ)}
+    (hF : F.IsConstructible) (hG : G.IsConstructible) :
+    TauCeti.HasConstructibleStratification fun Z ↦
+      F.IsFiniteConstantOn Z ∧ G.IsFiniteConstantOn Z :=
+  hF.and hG (fun _ _ h h' ↦ h'.mono h) fun _ _ h h' ↦ h'.mono h
+
 /-- The stalks of a constructible sheaf are finitely generated. -/
 theorem IsConstructible.finite_stalk {F : X.Sheaf (ModuleCat.{u} Λ)} (hF : F.IsConstructible)
-    (x : X) : Module.Finite Λ (F.presheaf.stalk x) := by
-  obtain ⟨n, Z, -, -, hU, hc⟩ := hF
-  obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (hU ▸ Set.mem_univ x)
-  exact (hc i).finite_stalk hi
+    (x : X) : Module.Finite Λ (F.presheaf.stalk x) :=
+  let ⟨_, hx, h⟩ := hF.exists_mem x
+  h.finite_stalk hx
 
 /-- The inverse image of a constructible sheaf along a spectral map from a quasi-separated space
-to a quasi-compact space, for instance a spectral map of spectral spaces, is constructible: the
-preimages of the strata stratify the source. -/
+to a quasi-compact space, for instance a spectral map of spectral spaces, is constructible.
+The nonempty preimages of the strata stratify the source. -/
 theorem IsConstructible.pullback [CompactSpace X] [QuasiSeparatedSpace Y]
     {F : X.Sheaf (ModuleCat.{u} Λ)} (hF : F.IsConstructible) (f : Y ⟶ X) (hf : IsSpectralMap f) :
-    ((TopCat.Sheaf.pullback (ModuleCat.{u} Λ) f).obj F).IsConstructible := by
-  obtain ⟨n, Z, hZ, hd, hU, hc⟩ := hF
-  refine ⟨n, fun i ↦ f ⁻¹' Z i, fun i ↦ ⟨hf.isConstructible_preimage (hZ i).1,
-    (hZ i).2.preimage hf.continuous⟩, fun i j hij ↦ (hd hij).preimage f, ?_,
-    fun i ↦ (hc i).pullback f⟩
-  rw [← Set.preimage_iUnion, hU, Set.preimage_univ]
+    ((TopCat.Sheaf.pullback (ModuleCat.{u} Λ) f).obj F).IsConstructible :=
+  hF.preimage_of_isSpectralMap hf fun _ h ↦ h.pullback f
 
 /-- Over a nontrivial ring, the constant sheaf on a nonempty space whose value is the free module
 `ℕ →₀ Λ` of countable rank is not constructible: its stalks are not finitely generated. -/

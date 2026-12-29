@@ -16,14 +16,16 @@ import TauCeti.RingTheory.KoszulComplex.Regular
 
 Let `G` be a commutative group, written multiplicatively, with a `ℤ`-basis `γ`. In the group
 algebra `k[G]` over a commutative ring `k`, the differences `γ i - 1` form a weakly regular
-sequence, in any order (`Module.Basis.isWeaklyRegular_map_single_sub_one`). For finitely many
-`γ i`, the Koszul complex of the family `γ i - 1` is therefore exact in positive degrees. It is the
-Koszul resolution of the trivial module `k`, from which the cohomology of `G` is computed.
+sequence on every finite list of distinct indices
+(`Module.Basis.isWeaklyRegular_map_single_sub_one`).
+The Koszul complex of the family `γ i - 1` is therefore exact in positive degrees, even for an
+infinite basis. For a finite basis this gives the Koszul resolution used to compute the cohomology
+of `G`.
 
 ## Main results
 
-* `Module.Basis.exact_koszulDifferential_single_sub_one`: for a finite basis, the Koszul complex of
-  the family `γ i - 1` is exact in positive degrees.
+* `Module.Basis.exact_koszulDifferential_single_sub_one`: the Koszul complex of the family
+  `γ i - 1` is exact in positive degrees for any basis.
 
 ## References
 
@@ -41,19 +43,19 @@ namespace Module.Basis
 
 variable (k : Type*) {G ι : Type*} [CommRing k] [CommGroup G] (b : Module.Basis ι ℤ (Additive G))
 
-/-- **The Koszul complex of a free abelian group is exact in positive degrees.** For a finite
-`ℤ`-basis `b` of a commutative group `G`, the Koszul differentials of the family `b i - 1` in the
-group algebra `k[G]` are exact at every positive exterior power. -/
-theorem exact_koszulDifferential_single_sub_one [Fintype ι] (n : ℕ) :
-    letI φ := Fintype.linearCombination (MonoidAlgebra k G)
-      fun i ↦ single (b i).toMul (1 : k) - 1
+/-- **The Koszul complex of a free abelian group is exact in positive degrees.** Suppose
+`φ` takes the value `b i - 1` on the basis vector `β i`. The Koszul differentials of `φ`
+are exact at every positive exterior power. -/
+theorem exact_koszulDifferential_single_sub_one {M : Type*}
+    [AddCommGroup M] [Module (MonoidAlgebra k G) M]
+    (β : Module.Basis ι (MonoidAlgebra k G) M) (φ : Module.Dual (MonoidAlgebra k G) M)
+    (hφ : ∀ i, φ (β i) = single (b i).toMul (1 : k) - 1) (n : ℕ) :
     Function.Exact (koszulDifferential φ (n + 1)) (koszulDifferential φ n) := by
   classical
-  refine (Pi.basisFun (MonoidAlgebra k G) ι)
-    |>.exact_koszulDifferential_of_forall_exists_isWeaklyRegular
-      (fun _ ↦ ⟨Finset.univ.toList, fun i _ ↦ by simp, ?_⟩) n
-  convert b.isWeaklyRegular_map_single_sub_one k Finset.univ.nodup_toList using 2
-  ext1 i
-  simp [Fintype.linearCombination_apply_single]
+  refine β.exact_koszulDifferential_of_forall_exists_isWeaklyRegular
+    (fun s ↦ ⟨s.toList, fun _ hi ↦ Finset.mem_toList.mpr hi, ?_⟩) n
+  have he : φ ∘ β = fun i ↦ single (b i).toMul (1 : k) - 1 := funext hφ
+  rw [he]
+  exact b.isWeaklyRegular_map_single_sub_one k s.nodup_toList
 
 end Module.Basis

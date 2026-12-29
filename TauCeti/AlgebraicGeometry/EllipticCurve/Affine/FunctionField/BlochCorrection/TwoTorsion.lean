@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.BlochCorrection.Class
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.Line
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Genus
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.PointPlace
 
 /-!
 # Bloch's classes for `C = 2`

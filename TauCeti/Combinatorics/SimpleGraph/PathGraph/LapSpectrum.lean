@@ -38,14 +38,15 @@ polynomial, and which has as many elements as the vertex count, is the whole Lap
 - `SimpleGraph.card_filter_lapEigenvalues_pathGraph_lt` : exactly `j` Laplacian eigenvalues of
   `Pₙ` lie below `2 - 2 cos (π j / n)`, for `j < n`.
 - `SimpleGraph.ncard_isWeakNodalDomain_pathCosVec_one` : for `n ≥ 2`, the Fiedler vector
-  `pathCosVec n 1` has exactly two weak nodal domains, attaining the Davies–Leydold–Stadler weak
-  nodal domain bound `#{i | νᵢ < a(Pₙ)} + 1 = 2`.
+  `pathCosVec n 1` has exactly two weak nodal domains, attaining the
+  Davies–Gladwell–Leydold–Stadler weak nodal domain bound `#{i | νᵢ < a(Pₙ)} + 1 = 2`.
 
 ## References
 
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer Universitext (2012), §1.4.4.
-* E. B. Davies, J. Leydold and P. F. Stadler, *Discrete nodal domain theorems*, Linear Algebra
-  Appl. 336 (2001), 51–60, Definition 1, Theorem 2 (the weak part) and §4.
+* E. B. Davies, G. M. L. Gladwell, J. Leydold and P. F. Stadler, *Discrete nodal domain
+  theorems*, Linear Algebra Appl. 336 (2001), 51–60, Definition 1, Theorem 2 (the weak part) and
+  §4.
 * M. Fiedler, *Algebraic connectivity of graphs*, Czechoslovak Math. J. 23 (1973), 298–305.
 * M. Fiedler, *A property of eigenvectors of nonnegative symmetric matrices and its application to
   graph theory*, Czechoslovak Math. J. 25 (1975), 619–633.
@@ -382,8 +383,8 @@ theorem isWeakNodalDomain_pathCosVec_one {n : ℕ} (hn : 0 < n) (D : Set (Fin n)
     · exact isWeakNodalDomain_pathCosVec_one_nonpos hn
 
 /-- **The Fiedler vector of the path has exactly two weak nodal domains**: the path example of
-Davies, Leydold and Stadler (§4) at `k = 2`, where the eigenvector of the second smallest
-eigenvalue attains the weak nodal domain bound. -/
+Davies, Gladwell, Leydold and Stadler (§4) at `k = 2`, where the eigenvector of the second
+smallest eigenvalue attains the weak nodal domain bound. -/
 theorem ncard_isWeakNodalDomain_pathCosVec_one {n : ℕ} (hn : 2 ≤ n) :
     {D | IsWeakNodalDomain (pathGraph n) (pathCosVec n 1) D}.ncard = 2 := by
   have hset : {D | IsWeakNodalDomain (pathGraph n) (pathCosVec n 1) D}
@@ -459,8 +460,8 @@ theorem algebraicConnectivity_pathGraph {n : ℕ} (hn : 2 ≤ n) :
   · simpa using card_filter_lapEigenvalues_pathGraph_lt (j := 1) (by omega)
 
 /-- Exactly one Laplacian eigenvalue of `Pₙ` lies strictly below its algebraic connectivity,
-so the two weak nodal domains of `pathCosVec n 1` attain the Davies–Leydold–Stadler bound
-`#{i | νᵢ < a(Pₙ)} + 1 = 2` (Theorem 2, the weak part). -/
+so the two weak nodal domains of `pathCosVec n 1` attain the Davies–Gladwell–Leydold–Stadler
+bound `#{i | νᵢ < a(Pₙ)} + 1 = 2` (Theorem 2, the weak part). -/
 theorem card_filter_lapEigenvalues_lt_algebraicConnectivity_pathGraph {n : ℕ} (hn : 2 ≤ n) :
     #{i | (pathGraph n).lapEigenvalues i < (pathGraph n).algebraicConnectivity} = 1 := by
   rw [algebraicConnectivity_pathGraph hn]

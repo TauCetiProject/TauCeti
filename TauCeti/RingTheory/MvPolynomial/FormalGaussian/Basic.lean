@@ -52,6 +52,7 @@ symmetric part `½ (C + Cᵀ)` in place of `C`.
 * `Matrix.formalGaussian_aeval_toMvPolynomial`, `Matrix.formalGaussian_rename`,
   `Matrix.map_formalGaussian`: linear changes of coordinates, renaming of variables, and change of
   coefficients.
+* `Matrix.formalGaussian_aeval_neg_X`: invariance under the reflection `v ↦ -v`.
 * `Matrix.formalGaussian_fromBlocks`: the functional of a direct sum is multiplicative.
 * `MvPolynomial.IsHomogeneous.formalGaussian_eq_zero_of_odd`: forms of odd degree have value zero.
 * `Matrix.formalGaussian_X_pow_two_mul`, `Matrix.formalGaussian_sum_smul_X_pow_two_mul`: the even
@@ -388,6 +389,18 @@ theorem formalGaussian_aeval_toMvPolynomial (C : Matrix τ τ R) (A : Matrix σ 
   rw [C.formalGaussian_eq_sum (n := n) (by omega),
     (A * C * Aᵀ).formalGaussian_eq_sum (n := n) (by omega)]
   simp only [hpow, h0]
+
+/-- The formal Gaussian functional is invariant under the reflection `v ↦ -v`. -/
+@[simp]
+theorem formalGaussian_aeval_neg_X {R : Type*} [CommRing R] [Algebra ℚ R] (C : Matrix σ σ R)
+    (P : MvPolynomial σ R) :
+    C.formalGaussian (aeval (fun i ↦ -X i) P) = C.formalGaussian P := by
+  classical
+  have h : (-1 : Matrix σ σ R).toMvPolynomial = fun i ↦ -X i := by
+    ext1 i
+    simp [toMvPolynomial_eq_sum_smul_X, Matrix.one_apply, ite_smul]
+  rw [← h, formalGaussian_aeval_toMvPolynomial]
+  simp
 
 /-- Renaming the variables along `f`, which need not be injective, restricts the covariance
 along `f`. -/

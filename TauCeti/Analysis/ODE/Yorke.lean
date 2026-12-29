@@ -17,6 +17,7 @@ import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.FDeriv.NormComparison
 import TauCeti.Analysis.Fourier.Wirtinger
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # Yorke's lower bound for the periods of Lipschitz flows
@@ -174,15 +175,12 @@ theorem eqOn_const_of_hasDerivAt_of_lipschitzOnWith
   have hI : ∫ t in a..b, ‖y t‖ ^ 2 = 0 :=
     le_antisymm (by nlinarith [integral_norm_sq_le hab hx hf hxab]) hI0
   -- A continuous function with vanishing square integral vanishes on `(a, b)`, hence on `[a, b]`.
-  have hzero := (intervalIntegral.integral_eq_zero_iff_of_nonneg_ae
-    (ae_of_all _ fun _ ↦ by positivity) (hy2c.intervalIntegrable_of_Icc hab.le)).1 hI
+  have hzero := (hy2c.mono Ioo_subset_Icc_self).eqOn_zero_of_intervalIntegral_eq_zero
+    (hy2c.intervalIntegrable_of_Icc hab.le) (ae_of_all _ fun _ ↦ by positivity) hI
   have hyzero : EqOn y 0 (Icc a b) := by
     refine EqOn.of_subset_closure (fun t ht ↦ ?_) hyc continuousOn_const Ioo_subset_Icc_self
       (closure_Ioo hab.ne).ge
-    have h := Measure.eqOn_open_of_ae_eq (ae_restrict_of_ae_restrict_of_subset
-      (fun t ht ↦ Or.inl (Ioo_subset_Ioc_self ht)) hzero) isOpen_Ioo
-      (hy2c.mono Ioo_subset_Icc_self) continuousOn_const ht
-    simpa using h
+    simpa using hzero ht
   -- So `x` has zero derivative, and is constant.
   exact constant_of_has_deriv_right_zero
     (fun t ht ↦ (hx t ht).continuousAt.continuousWithinAt) fun t ht ↦

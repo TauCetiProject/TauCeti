@@ -36,6 +36,11 @@ facts that make the Skorokhod space of càdlàg paths workable.
 * `IsCadlag.finite_setOf_dist_leftLim_gt`: before any horizon `T`, only finitely many times
   carry a jump `dist (f.leftLim t) (f t)` larger than a given `ε > 0`, so the jumps before `T`
   are bounded (`IsCadlag.exists_forall_dist_leftLim_le`);
+  `IsCadlag.finite_setOf_dist_gt_of_tendsto_coe_Iio` is the version for jumps measured from the
+  limit along the times strictly before `t`, which is the value at the predecessor of `t` when
+  there is one;
+  `IsCadlag.finite_setOf_edist_leftLim_gt`: the same finiteness for `edist`, for paths valued in a
+  pseudo-emetric space;
   `IsCadlag.finite_setOf_dist_leftLim_ge`: if `f` has a limit at infinity, only finitely many
   times in all carry a jump of size at least `ε > 0`;
   `IsCadlag.countable_setOf_dist_leftLim_pos`: the jump times form a countable set.
@@ -49,8 +54,13 @@ facts that make the Skorokhod space of càdlàg paths workable.
   close to the left limit and the value at `p`, and over any other cell they are close to each
   other; `IsCadlag.exists_pos_norm_sub_lt`: for a path in a seminormed group, the increment over a
   cell containing `p` is therefore close to the jump at `p`, and over any other cell close to `0`.
+* `IsCadlag.exists_pos_forall_exists_dist_lt_or_dist_lt`: on `[S, T]`, every short enough cell
+  either contains a time `p` at which the endpoint values are close to the left limit and the value
+  at `p`, or has endpoint values close to each other.
 * `IsCadlag.exists_pos_dist_lt_add`: on `[S, T]`, the distance between the endpoint values over a
   short enough cell exceeds the largest jump in the cell by less than any given `η > 0`.
+* `IsCadlag.exists_pos_forall_neg_lt_sub`: on `[S, T]`, a càdlàg real path without negative jumps
+  has increments larger than `-η` over every short enough cell.
 * `IsCadlag.tendsto_subseq`: along any sequence of times in a compact set, the values of `f`
   have a subsequence converging to a value `f σ` or a left limit `f.leftLim σ` at a time `σ` of
   that set. Consequently the closure of the image of a compact set consists of values and left
@@ -62,8 +72,10 @@ bottom element, such as `ℝ≥0`, and read off the jumps from the iterated osci
 exit time (`IsCadlag.exists_oscillationExit_eq_of_two_mul_le_dist_leftLim`). The exceptions are
 `IsCadlag.eventually_edist_lt`, which needs only a linear order with the order topology, and the
 estimates over short cells, which take the time domain to be a linearly ordered pseudo-metric space
-with the order topology; the uniform estimate `IsCadlag.exists_pos_dist_lt_add` on `[S, T]` also
-needs closed intervals to be compact (`CompactIccSpace`).
+with the order topology; the uniform estimates
+`IsCadlag.exists_pos_forall_exists_dist_lt_or_dist_lt`, `IsCadlag.exists_pos_dist_lt_add` and
+`IsCadlag.exists_pos_forall_neg_lt_sub` on `[S, T]` also need closed intervals to be compact
+(`CompactIccSpace`).
 
 ## References
 
@@ -196,6 +208,29 @@ theorem finite_setOf_dist_leftLim_gt (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε)
   rw [hn, WithTop.coe_lt_coe] at hTt
   exact not_le.2 hTt htT
 
+/-- Before any horizon `T`, a càdlàg path has only finitely many jumps larger than `ε > 0`, the jump
+at `t` being measured from the left value `f' t`, the limit of the path along the times strictly
+before `t`. Unlike `IsCadlag.finite_setOf_dist_leftLim_gt`, this version counts the jumps from the
+predecessor of `t` when there is one. The hypothesis is void at `⊥`, where `f'` is arbitrary. -/
+theorem finite_setOf_dist_gt_of_tendsto_coe_Iio (hf : IsCadlag f) {f' : X → E}
+    (hf' : ∀ t, Tendsto (fun s : Iio t ↦ f s) atTop (𝓝 (f' t))) {ε : ℝ} (hε : 0 < ε) (T : X) :
+    ({t | ε < dist (f' t) (f t)} ∩ Iic T).Finite := by
+  obtain ⟨P, hP⟩ := hf.exists_finset_forall_dist_lt hε T
+  refine (P.finite_toSet.insert ⊥).subset fun t ⟨ht, htT⟩ ↦ ?_
+  by_contra h
+  obtain ⟨ht₀, htP⟩ : t ≠ ⊥ ∧ t ∉ P := by simpa using h
+  have : Nonempty (Iio t) := ⟨⟨⊥, bot_lt_iff_ne_bot.2 ht₀⟩⟩
+  -- Shortly before `t`, no point of `P` separates the time from `t`.
+  have hev : ∀ᶠ s : Iio t in atTop, ∀ p ∈ P, p ∉ Ioc (s : X) t := by
+    refine (Finset.eventually_all P).2 fun p hp ↦ ?_
+    rcases lt_or_ge p t with hpt | hpt
+    · filter_upwards [eventually_ge_atTop (⟨p, hpt⟩ : Iio t)] with s hs hps
+      exact hps.1.not_ge hs
+    · exact .of_forall fun s hps ↦ htP (le_antisymm hps.2 hpt ▸ hp)
+  refine (mem_ofPred.1 ht).not_ge (le_of_tendsto ((hf' t).dist tendsto_const_nhds) ?_)
+  filter_upwards [hev] with s hs
+  exact (hP s t (le_of_lt s.property) htT hs).le
+
 /-- Before any horizon `T`, the jumps of a càdlàg path are bounded. -/
 theorem exists_forall_dist_leftLim_le (hf : IsCadlag f) (T : X) :
     ∃ C, ∀ t ≤ T, dist (f.leftLim t) (f t) ≤ C := by
@@ -234,6 +269,27 @@ theorem countable_setOf_dist_leftLim_pos (hf : IsCadlag f) :
   exact mem_iUnion.2 ⟨k, n, by simp only [hn, WithTop.untopA, WithTop.untopD_coe]⟩
 
 end Jumps
+
+section EMetricFinite
+
+variable {X E : Type*} [ConditionallyCompleteLinearOrderBot X] [TopologicalSpace X]
+  [OrderTopology X] [PseudoEMetricSpace E] {f : X → E}
+
+/-- Before any horizon `T`, a càdlàg path has only finitely many jumps larger than `ε > 0`, in
+extended distance. -/
+theorem finite_setOf_edist_leftLim_gt (hf : IsCadlag f) {ε : ℝ≥0∞} (hε : 0 < ε) (T : X) :
+    {t | t ≤ T ∧ ε < edist (f.leftLim t) (f t)}.Finite := by
+  obtain ⟨δ, -, hδ, hδε⟩ := ENNReal.lt_iff_exists_real_btwn.1 (lt_min hε one_pos)
+  have hδ0 := ENNReal.ofReal_pos.1 hδ
+  have hδ1 := ENNReal.ofReal_le_one.1 (hδε.le.trans (min_le_right _ _))
+  let := TauCeti.PseudoEMetricSpace.truncatedPseudoMetricSpace E
+  refine (hf.finite_setOf_dist_leftLim_gt (half_pos hδ0) T).subset fun t ht ↦ ⟨ht.1, ?_⟩
+  by_contra! hle
+  have hlt := TauCeti.PseudoEMetricSpace.edist_lt_ofReal_of_truncatedPseudoMetricSpace_dist_lt hδ1
+    (hle.trans_lt (half_lt_self hδ0))
+  exact ht.2.not_gt (hlt.trans_le (hδε.le.trans (min_le_left _ _)))
+
+end EMetricFinite
 
 section JumpSupport
 
@@ -283,25 +339,6 @@ theorem tendsto_finsum_mem_jump (hx : IsCadlag x) {ι : Type*} {l : Filter ι} {
   exact tendsto_finsetSum _ fun s _ ↦ hlim _
 
 end JumpLimit
-
-section LeftLimitBound
-
-variable {X E : Type*} [LinearOrder X] [TopologicalSpace X] [OrderTopology X]
-  [PseudoMetricSpace E] {f g : X → E}
-
-/-- A uniform distance bound also bounds the distance between corresponding left limits. -/
-theorem dist_leftLim_le (hf : IsCadlag f) (hg : IsCadlag g) {T : X} {C : ℝ}
-    (h : ∀ s ≤ T, dist (f s) (g s) ≤ C) {t : X} (ht : t ≤ T) :
-    dist (f.leftLim t) (g.leftLim t) ≤ C := by
-  rcases eq_or_neBot (𝓝[<] t) with hbot | hbot
-  · rw [leftLim_eq_of_eq_bot _ hbot, leftLim_eq_of_eq_bot _ hbot]
-    exact h t ht
-  · apply le_of_tendsto_of_tendsto
-      ((hf.tendsto_nhdsLT_leftLim t).dist (hg.tendsto_nhdsLT_leftLim t)) tendsto_const_nhds
-    filter_upwards [self_mem_nhdsWithin] with s hs
-    exact h s (hs.le.trans ht)
-
-end LeftLimitBound
 
 section Oscillation
 
@@ -354,6 +391,26 @@ theorem exists_pos_dist_lt [PseudoMetricSpace E] {x : X → E} (hx : IsCadlag x)
       have hpu : p ≤ u := not_lt.1 fun hup ↦ hp ⟨hup, hpv⟩
       linarith [dist_triangle_right (x u) (x v) (x p), (hball hu).2 hpu, (hball hv).2 hpv]
 
+/-- **Uniform oscillation estimates on a compact interval.** If closed intervals of the time domain
+are compact, then for a càdlàg path `x` and `η > 0`, there is `δ > 0` such that on `[S, T]` every
+cell `(u, v]` of length less than `δ` either contains a time `p` at which the endpoint values are
+within `η` of `leftLim x p` and `x p`, or has endpoint values within `η` of each other. -/
+theorem exists_pos_forall_exists_dist_lt_or_dist_lt [CompactIccSpace X] [PseudoMetricSpace E]
+    {x : X → E} (hx : IsCadlag x) (S T : X) {η : ℝ} (hη : 0 < η) :
+    ∃ δ > 0, ∀ u v, S ≤ u → u ≤ v → v ≤ T → dist v u < δ →
+      (∃ p ∈ Ioc u v, dist (x u) (leftLim x p) < η ∧ dist (x v) (x p) < η) ∨
+        dist (x u) (x v) < η := by
+  choose r hr0 hr using fun p ↦ hx.exists_pos_dist_lt p hη
+  obtain ⟨δ, hδ, hcover⟩ := lebesgue_number_lemma_of_metric (isCompact_Icc (a := S) (b := T))
+    (fun p ↦ Metric.isOpen_ball (x := p) (ε := r p))
+    (fun p _ ↦ mem_iUnion.2 ⟨p, Metric.mem_ball_self (hr0 p)⟩)
+  refine ⟨δ, hδ, fun u v hSu huv hvT hδuv ↦ ?_⟩
+  obtain ⟨p, hp⟩ := hcover u ⟨hSu, huv.trans hvT⟩
+  have hu : dist u p < r p := hp (Metric.mem_ball_self hδ)
+  have hv : dist v p < r p := hp hδuv
+  exact if hpc : p ∈ Ioc u v then Or.inl ⟨p, hpc, (hr p u v huv hu hv).1 hpc⟩
+    else Or.inr ((hr p u v huv hu hv).2 hpc)
+
 /-- Suppose that closed intervals of the time domain are compact. On `[S, T]`, the distance between
 the values of a càdlàg path at the endpoints of a short enough cell exceeds the largest jump in the
 cell by less than `η`. -/
@@ -361,19 +418,12 @@ theorem exists_pos_dist_lt_add [CompactIccSpace X] [PseudoMetricSpace E] {x : X 
     (hx : IsCadlag x) (S T : X) {η : ℝ} (hη : 0 < η) :
     ∃ δ > 0, ∀ u v, S ≤ u → u ≤ v → v ≤ T → dist v u < δ → ∀ κ, 0 ≤ κ →
       (∀ p ∈ Ioc u v, dist (leftLim x p) (x p) ≤ κ) → dist (x u) (x v) < κ + η := by
-  choose r hr0 hr using fun p ↦ hx.exists_pos_dist_lt p (half_pos hη)
-  obtain ⟨δ, hδ, hcover⟩ := lebesgue_number_lemma_of_metric (isCompact_Icc (a := S) (b := T))
-    (fun p ↦ Metric.isOpen_ball (x := p) (ε := r p))
-    (fun p _ ↦ mem_iUnion.2 ⟨p, Metric.mem_ball_self (hr0 p)⟩)
+  obtain ⟨δ, hδ, h⟩ := hx.exists_pos_forall_exists_dist_lt_or_dist_lt S T (half_pos hη)
   refine ⟨δ, hδ, fun u v hSu huv hvT hδuv κ hκ hjump ↦ ?_⟩
-  obtain ⟨p, hp⟩ := hcover u ⟨hSu, huv.trans hvT⟩
-  have hu : dist u p < r p := hp (Metric.mem_ball_self hδ)
-  have hv : dist v p < r p := hp hδuv
-  by_cases hpc : p ∈ Ioc u v
-  · obtain ⟨h₁, h₂⟩ := (hr p u v huv hu hv).1 hpc
-    rw [dist_comm] at h₂
+  rcases h u v hSu huv hvT hδuv with ⟨p, hpc, h₁, h₂⟩ | h
+  · rw [dist_comm] at h₂
     linarith [dist_triangle4 (x u) (leftLim x p) (x p) (x v), hjump p hpc]
-  · linarith [(hr p u v huv hu hv).2 hpc]
+  · linarith
 
 /-- Near a time `p`, the increment `x v - x u` of a càdlàg path over a cell `(u, v]` containing `p`
 is close to the jump of `x` at `p`, and the increment over every other cell is close to `0`. -/
@@ -390,6 +440,20 @@ theorem exists_pos_norm_sub_lt [SeminormedAddCommGroup E] {x : X → E} (hx : Is
     linarith [norm_sub_le (x v - x p) (x u - leftLim x p)]
   · rw [← dist_eq_norm']
     exact ((hr u v huv hu hv).2 hp).trans (half_lt_self hη)
+
+/-- If a càdlàg real path has no negative jump in `(S, T]`, then on `[S, T]` the increment over
+every short enough cell is larger than `-η`. -/
+theorem exists_pos_forall_neg_lt_sub [CompactIccSpace X] {x : X → ℝ} (hx : IsCadlag x)
+    {S T : X} (hj : ∀ p ∈ Ioc S T, leftLim x p ≤ x p) {η : ℝ} (hη : 0 < η) :
+    ∃ δ > 0, ∀ u v, S ≤ u → u ≤ v → v ≤ T → dist v u < δ → -η < x v - x u := by
+  obtain ⟨δ, hδ, h⟩ := hx.exists_pos_forall_exists_dist_lt_or_dist_lt S T (half_pos hη)
+  refine ⟨δ, hδ, fun u v hSu huv hvT hδuv ↦ ?_⟩
+  rcases h u v hSu huv hvT hδuv with ⟨p, hpc, h₁, h₂⟩ | h
+  · rw [Real.dist_eq, abs_lt] at h₁ h₂
+    have hpST : p ∈ Ioc S T := ⟨hSu.trans_lt hpc.1, hpc.2.trans hvT⟩
+    linarith [h₁.2, h₂.1, hj p hpST, hη]
+  · rw [Real.dist_eq, abs_lt] at h
+    linarith [h.2, hη]
 
 end Increments
 

@@ -46,7 +46,10 @@ localization depends neither on `A⁺` nor on `ϖ`.
 * `TauCeti.RamifiedWittVector.isPowMul_boundedSeminormIcc`: the maximum of two Gauss norms is
   power-multiplicative on bounded vectors.
 * `TauCeti.RamifiedWittVector.exists_add_eq_forall_gaussNorm_le`: every bounded vector is the sum of
-  one that is no larger at smaller exponents and one that is no larger at larger exponents.
+  one that is controlled at smaller exponents and one that is controlled at larger exponents, for
+  every threshold `δ > 0` between the coordinates of the two parts.
+* `TauCeti.RamifiedWittVector.exists_sum_boundedVerschiebung_pow_add_eq`: every bounded vector is a
+  finite sum of terms `V ^ i [x_i]` and of a bounded vector of small Gauss norms.
 * `TauCeti.RamifiedWittVector.boundedFrobenius_bijective`: the Frobenius is bijective if `A` is
   perfect and `f` is power-multiplicative.
 * `TauCeti.RamifiedWittVector.boundedFrobenius_boundedVerschiebung`: `F (V x) = π x`. So the image
@@ -213,25 +216,33 @@ theorem isPowMul_boundedSeminormIcc (hpow : IsPowMul f) (hc : 0 < c) (hc1 : c �
   simpa [boundedSeminormIcc] using isPowMul_gaussSeminormIcc hpow hπ hc hc1 hr hs
     (Subalgebra.inclusion (boundedSubalgebra_le_gaussSubalgebraIcc _ _ hπ hc hc1 hr hs) x) hn
 
-/-- **Splitting a bounded vector into parts for smaller and larger exponents.** Every bounded `x` is
-a sum `u + v` of bounded vectors with `|u|_ρ ≤ |x|_σ` and `|v|_σ ≤ |x|_ρ` for all exponents
-`0 < ρ ≤ σ`. -/
-theorem exists_add_eq_forall_gaussNorm_le (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
+/-- **Splitting a bounded vector into parts for smaller and larger exponents.** Let `δ > 0`. Every
+bounded `x` is a sum `u + v` of bounded vectors with `|u|_ρ ≤ δ ^ (ρ - σ) |x|_σ` and
+`|v|_σ ≤ δ ^ (σ - ρ) |x|_ρ` for all exponents `0 < ρ ≤ σ`. -/
+theorem exists_add_eq_forall_gaussNorm_le {δ : ℝ} (hδ : 0 < δ)
+    (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
     ∃ u v : boundedSubalgebra (π := π) (f := f) hf hO hπ, u + v = x ∧
       ∀ {c ρ σ : ℝ}, 0 ≤ c → c ≤ 1 → 0 < ρ → ρ ≤ σ →
-        gaussNorm f c ρ (u : W A) ≤ gaussNorm f c σ (x : W A) ∧
-          gaussNorm f c σ (v : W A) ≤ gaussNorm f c ρ (x : W A) := by
-  obtain ⟨u, v, huv, h⟩ := exists_add_eq_forall_gaussTerm_le (apply_nonneg f) (map_zero f) (x : W A)
+        gaussNorm f c ρ (u : W A) ≤ δ ^ (ρ - σ) * gaussNorm f c σ (x : W A) ∧
+          gaussNorm f c σ (v : W A) ≤ δ ^ (σ - ρ) * gaussNorm f c ρ (x : W A) := by
+  obtain ⟨u, v, huv, h⟩ :=
+    exists_add_eq_forall_gaussTerm_le (apply_nonneg f) (map_zero f) hδ (x : W A)
   have hx := (mem_boundedSubalgebra ..).1 x.property
   have h1 := h zero_le_one one_pos le_rfl
+  simp only [sub_self, Real.rpow_zero, one_mul] at h1
   have hu := HasGaussNorm.of_forall_le fun n ↦ (h1 n).1.trans (hx.gaussTerm_le n)
   have hv := HasGaussNorm.of_forall_le fun n ↦ (h1 n).2.trans (hx.gaussTerm_le n)
   refine ⟨⟨u, (mem_boundedSubalgebra ..).2 hu⟩, ⟨v, (mem_boundedSubalgebra ..).2 hv⟩,
     Subtype.ext huv, fun {c ρ σ} hc hc1 hρ hρσ ↦ ?_⟩
   have hx' {τ : ℝ} (hτ : 0 < τ) :=
     (hasGaussNorm_of_mem_boundedSubalgebra hf hO hπ x.property hc hc1 hτ.le).gaussTerm_le
-  exact ⟨gaussNorm_le fun n ↦ (h hc hρ hρσ n).1.trans (hx' (hρ.trans_le hρσ) n),
-    gaussNorm_le fun n ↦ (h hc hρ hρσ n).2.trans (hx' hρ n)⟩
+  constructor <;> refine gaussNorm_le fun n ↦ ?_
+  · refine (h hc hρ hρσ n).1.trans ?_
+    gcongr
+    exact hx' (hρ.trans_le hρσ) n
+  · refine (h hc hρ hρσ n).2.trans ?_
+    gcongr
+    exact hx' hρ n
 
 /-! ### Frobenius and Verschiebung on bounded vectors -/
 
@@ -268,6 +279,71 @@ noncomputable def boundedVerschiebung :
 theorem coe_boundedVerschiebung (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
     (boundedVerschiebung hf hO hπ x : W A) = verschiebung (x : W A) :=
   (rfl)
+
+/-- The iterated Verschiebung on bounded vectors is that on ramified Witt vectors. -/
+@[simp]
+theorem coe_boundedVerschiebung_pow (n : ℕ)
+    (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
+    ((boundedVerschiebung hf hO hπ ^ n) x : W A) = (verschiebung ^ n) (x : W A) := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp [pow_succ', ih]
+
+/-- The projection formula for Teichmüller representatives, on bounded vectors. -/
+theorem boundedTeichmuller_mul_boundedVerschiebung_pow (a : A) (n : ℕ)
+    (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
+    boundedTeichmuller hf hO hπ a * (boundedVerschiebung hf hO hπ ^ n) x =
+      (boundedVerschiebung hf hO hπ ^ n) (boundedTeichmuller hf hO hπ (a ^ q ^ n) * x) :=
+  Subtype.ext (by simp [teichmuller_mul_verschiebung_pow])
+
+/-- A factor `a ^ (qⁿ k)` comes out of `V ^ n [a ^ (qⁿ k) b]` as `[a] ^ k`, on bounded vectors. -/
+theorem boundedVerschiebung_pow_boundedTeichmuller_pow_mul (n k : ℕ) (a b : A) :
+    (boundedVerschiebung hf hO hπ ^ n) (boundedTeichmuller hf hO hπ (a ^ (q ^ n * k) * b)) =
+      boundedTeichmuller hf hO hπ a ^ k *
+        (boundedVerschiebung hf hO hπ ^ n) (boundedTeichmuller hf hO hπ b) := by
+  rw [← map_pow, boundedTeichmuller_mul_boundedVerschiebung_pow, ← map_mul, ← pow_mul,
+    mul_comm k]
+
+/-- The powers of `V ^ n x` are `(V ^ n x) ^ (k + 1) = π ^ (n k) V ^ n (x ^ (k + 1))`, on bounded
+vectors. -/
+theorem boundedVerschiebung_pow_pow_succ (n k : ℕ)
+    (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
+    ((boundedVerschiebung hf hO hπ ^ n) x) ^ (k + 1) =
+      algebraMap O _ π ^ (n * k) * (boundedVerschiebung hf hO hπ ^ n) (x ^ (k + 1)) :=
+  Subtype.ext (by simp [verschiebung_pow_pow_succ])
+
+/-- **The expansion of a bounded vector with remainder.** A bounded vector `x` is the sum of the
+`V ^ i [x_i]` for `i < n` and of a bounded vector `y`, which is small for large `n`: its Gauss norms
+are at most `c ^ n` times those of `x` for the value `1` of `π`. -/
+theorem exists_sum_boundedVerschiebung_pow_add_eq
+    (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) (n : ℕ) :
+    ∃ y : boundedSubalgebra (π := π) (f := f) hf hO hπ,
+      ∑ i ∈ Finset.range n, (boundedVerschiebung hf hO hπ ^ i)
+        (boundedTeichmuller hf hO hπ ((x : W A).coeff i)) + y = x ∧
+      ∀ {c ρ : ℝ}, 0 ≤ c → c ≤ 1 → 0 < ρ →
+        gaussNorm f c ρ (y : W A) ≤ c ^ n * gaussNorm f 1 ρ (x : W A) := by
+  refine ⟨x - ∑ i ∈ Finset.range n, (boundedVerschiebung hf hO hπ ^ i)
+    (boundedTeichmuller hf hO hπ ((x : W A).coeff i)), add_sub_cancel _ _,
+    fun {c ρ} hc hc1 hρ ↦ gaussNorm_le fun i ↦ ?_⟩
+  have hx := (hasGaussNorm_of_mem_boundedSubalgebra hf hO hπ x.property zero_le_one le_rfl
+    hρ.le).gaussTerm_le
+  -- The remainder has the coordinates `0, …, 0, x_n, x_{n+1}, …`.
+  have hy : ((x - ∑ i ∈ Finset.range n, (boundedVerschiebung hf hO hπ ^ i)
+      (boundedTeichmuller hf hO hπ ((x : W A).coeff i)) :
+        boundedSubalgebra (π := π) (f := f) hf hO hπ) : W A) =
+      (verschiebung ^ n) (mk fun i ↦ (x : W A).coeff (n + i)) := by
+    simpa [sub_eq_iff_eq_add'] using (sum_verschiebung_pow_teichmuller_add (x : W A) n).symm
+  rw [hy, gaussTerm_def]
+  rcases lt_or_ge i n with hi | hi
+  · have hq : (0 : ℝ) < q := Nat.cast_pos.2 Nat.card_pos
+    rw [verschiebung_pow_coeff_of_lt hi, map_zero, Real.zero_rpow (by positivity), zero_mul]
+    exact mul_nonneg (pow_nonneg hc n) (gaussNorm_nonneg (apply_nonneg f) _)
+  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hi
+    have h := hx (k + n)
+    rw [gaussTerm_def, one_pow, mul_one] at h
+    rw [verschiebung_pow_coeff_add, coeff_mk, add_comm n]
+    exact (mul_le_mul h (pow_le_pow_of_le_one hc hc1 hi) (pow_nonneg hc _)
+      (gaussNorm_nonneg (apply_nonneg f) _)).trans_eq (mul_comm _ _)
 
 /-- The Frobenius after the Verschiebung is multiplication by `π`. So the Frobenius is surjective on
 bounded vectors after inverting `π`. -/

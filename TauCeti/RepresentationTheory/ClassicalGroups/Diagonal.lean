@@ -11,9 +11,8 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 /-!
 # Diagonal elements in the standard representation
 
-This file describes the action of the invertible diagonal matrices `GeneralLinearGroup.diagonal t`
-in the
-standard representation. These elements are the concrete points of the diagonal torus used to
+This file describes the action of invertible diagonal matrices `GeneralLinearGroup.diagonal t` in
+the standard representation over a commutative semiring. These are the diagonal torus points used to
 compute characters and weight spaces; the matrices themselves, and the torus they form, are in
 `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic`.
 
@@ -35,7 +34,7 @@ universe u
 
 namespace TauCeti
 
-variable {k : Type u} [CommRing k] {n : ℕ}
+variable {k : Type u} [CommSemiring k] {n : ℕ}
 
 /-- The standard representation acts at `GeneralLinearGroup.diagonal t` by coordinatewise
 multiplication. -/
@@ -45,7 +44,7 @@ theorem stdRep_diagGL_apply (t : Fin n → kˣ) (v : Fin n → k) (i : Fin n) :
   rw [stdRep_apply_apply, GeneralLinearGroup.coe_diagonal_apply]
   exact Matrix.mulVec_diagonal _ _ _
 
-/-- Every standard basis vector is an eigenvector for a diagonal matrix. -/
+/-- A diagonal matrix scales each standard basis vector by the corresponding diagonal entry. -/
 @[simp↓]
 theorem stdRep_diagGL_apply_basisFun (t : Fin n → kˣ) (i : Fin n) :
     stdRep k n (GeneralLinearGroup.diagonal t) (Pi.basisFun k (Fin n) i) =

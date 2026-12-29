@@ -10,9 +10,10 @@ public import Mathlib.Geometry.RingedSpace.Stalks
 public import Mathlib.Topology.Sheaves.Functors
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Skyscraper
+import TauCeti.Topology.Sheaves.ClosedEmbedding
 
 /-!
-# Stalk maps of morphisms of ringed spaces and pushforwards of skyscrapers
+# Stalk maps of morphisms of ringed spaces and stalks of direct images
 
 A morphism of ringed spaces `(f, φ) : (Y, 𝒪_Y) → (X, 𝒪_X)` is a continuous map `f : Y → X`
 with a morphism of sheaves of rings `φ : 𝒪_X → f_* 𝒪_Y`. Following Mathlib's module pullback
@@ -28,11 +29,19 @@ of scalars along the stalk map (`TauCeti.SheafOfModules.pushforwardSkyscraperIso
 the adjunction between pullback and pushforward, this computes linear maps out of the stalks of a
 pulled-back module.
 
+For an `𝒪_Y`-module `M` there is a map `(f_* M)_{f(y)} → M_y`, semilinear along the stalk map
+(`TauCeti.SheafOfModules.stalkPushforwardₛₗ`). It is bijective if `f` induces the topology of `Y`.
+The stalks of `f_* M` at the points outside the closure of the image of `f` are zero.
+
 ## Main declarations
 
 * `TauCeti.SheafOfModules.ringStalkMap`: the stalk map `𝒪_{X,f(y)} ⟶ 𝒪_{Y,y}` of `(f, φ)`,
   computed on germs by `TauCeti.SheafOfModules.ringStalkMap_germ`;
-* `TauCeti.SheafOfModules.pushforwardSkyscraperIso`: `f_* (y_* T) ≅ (f y)_* T`.
+* `TauCeti.SheafOfModules.pushforwardSkyscraperIso`: `f_* (y_* T) ≅ (f y)_* T`;
+* `TauCeti.SheafOfModules.stalkPushforwardₛₗ`: the map `(f_* M)_{f(y)} → M_y`, bijective by
+  `TauCeti.SheafOfModules.stalkPushforwardₛₗ_bijective`;
+* `TauCeti.SheafOfModules.subsingleton_stalk_pushforward`: the stalks of `f_* M` vanish outside the
+  closure of the image of `f`.
 -/
 
 public section
@@ -125,6 +134,78 @@ lemma pushforwardSkyscraperIso_inv_val_app_apply
   (rfl)
 
 end Pushforward
+
+/-! ### Stalks of direct images -/
+
+section DirectImage
+
+open TopCat.Presheaf
+open _root_.SheafOfModules (pushforward toSheaf)
+
+variable (M : SheafOfModules.{u} (ringCatSheaf 𝒪Y)) (y : Y)
+
+private theorem stalkPushforward_germ_apply (V : Opens X) (hy : f y ∈ V)
+    (s : M.val.obj (op ((Opens.map f).obj V))) :
+    TopCat.Presheaf.stalkPushforward AddCommGrpCat.{u} f M.val.presheaf y
+        (germ ((pushforward φ).obj M).val.presheaf V (f y) hy s) =
+      germ M.val.presheaf ((Opens.map f).obj V) y hy s :=
+  -- the presheaf of groups underlying `f_* M` is by definition the direct image of that of `M`
+  ConcreteCategory.congr_hom (stalkPushforward_germ _ f M.val.presheaf V y hy) s
+
+/-- The stalk of the direct image `f_* M` at `f y` maps to the stalk `M_y`, semilinearly along the
+map `𝒪_{X,f(y)} → 𝒪_{Y,y}`. On abelian groups this is Mathlib's `TopCat.Presheaf.stalkPushforward`,
+which sends the germ at `f y` of a section over `V` to its germ at `y` as a section over `f⁻¹ V`. -/
+def stalkPushforwardₛₗ :
+    ↑(stalk ((pushforward φ).obj M).val.presheaf (f y))
+      →ₛₗ[(ringStalkMap φ y).hom] ↑(stalk M.val.presheaf y) where
+  toFun := TopCat.Presheaf.stalkPushforward AddCommGrpCat.{u} f M.val.presheaf y
+  map_add' := map_add _
+  map_smul' r m := by
+    obtain ⟨V, hyV, s, rfl⟩ := exists_germ_eq _ m
+    obtain ⟨W, hW, hyW, a, rfl⟩ := exists_le_germ_eq 𝒪X.obj r hyV
+    let N := (pushforward φ).obj M
+    let t : N.val.obj (op W) := N.val.map (homOfLE hW).op s
+    have ht : germ N.val.presheaf V (f y) hyV s = germ N.val.presheaf W (f y) hyW t :=
+      (germ_res_apply N.val.presheaf (homOfLE hW) (f y) hyW s).symm
+    rw [ht, ringStalkMap_germ]
+    refine (congrArg _ (N.val.germ_smul (R := 𝒪X.obj) (f y) W hyW a t).symm).trans ?_
+    -- `a` acts on the sections of `f_* M` over `W` as `φ a` acts on those of `M` over `f⁻¹ W`
+    refine (stalkPushforward_germ_apply φ M y W hyW _).trans ?_
+    refine (M.val.germ_smul (R := 𝒪Y.obj) y ((Opens.map f).obj W) hyW _ _).trans ?_
+    exact congrArg _ (stalkPushforward_germ_apply φ M y W hyW t).symm
+
+/-- The function underlying `stalkPushforwardₛₗ` is Mathlib's map on stalks of abelian groups. -/
+theorem coe_stalkPushforwardₛₗ : ⇑(stalkPushforwardₛₗ φ M y) =
+    TopCat.Presheaf.stalkPushforward AddCommGrpCat.{u} f M.val.presheaf y :=
+  (rfl)
+
+/-- The map `stalkPushforwardₛₗ` sends the germ at `f y` of a section of `f_* M` over `V` to the
+germ at `y` of the same section of `M` over `f⁻¹ V`. -/
+theorem stalkPushforwardₛₗ_germ (V : Opens X) (hy : f y ∈ V)
+    (s : M.val.obj (op ((Opens.map f).obj V))) :
+    stalkPushforwardₛₗ φ M y (germ ((pushforward φ).obj M).val.presheaf V (f y) hy s) =
+      germ M.val.presheaf ((Opens.map f).obj V) y hy s :=
+  stalkPushforward_germ_apply φ M y V hy s
+
+/-- If `f` induces the topology of `Y`, the map `(f_* M)_{f(y)} → M_y` is bijective: the preimages
+of the neighbourhoods of `f y` are cofinal among those of `y`. -/
+theorem stalkPushforwardₛₗ_bijective (hf : Topology.IsInducing f) :
+    Function.Bijective (stalkPushforwardₛₗ φ M y) := by
+  have := stalkPushforward.stalkPushforward_iso_of_isInducing AddCommGrpCat.{u} hf
+    M.val.presheaf y
+  exact ConcreteCategory.bijective_of_isIso
+    (TopCat.Presheaf.stalkPushforward AddCommGrpCat.{u} f M.val.presheaf y)
+
+omit y in
+/-- The stalk of a direct image `f_* M` is zero at a point outside the closure of the image of
+`f`. -/
+theorem subsingleton_stalk_pushforward {x : X} (hx : x ∉ closure (Set.range f)) :
+    Subsingleton ↑(stalk ((pushforward φ).obj M).val.presheaf x) :=
+  -- the sheaf of groups underlying `f_* M` is by definition the direct image of that of `M`
+  AddCommGrpCat.subsingleton_of_isZero <|
+    TauCeti.Topology.isZero_stalk_pushforward_of_notMem_closure_range f ((toSheaf _).obj M) hx
+
+end DirectImage
 
 end SheafOfModules
 
