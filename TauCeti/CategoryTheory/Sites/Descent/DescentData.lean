@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Functor.ReflectsIso.Jointly
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 public import Mathlib.CategoryTheory.Sites.Descent.DescentData
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
@@ -39,6 +40,9 @@ transition morphism satisfy the cocycle and unit conditions
 The restriction of a canonical descent datum to a refinement of the family is again canonical
 (`DescentData.toDescentDataCompPullFunctorIdIso`).
 
+The functor from `F(S)` to descent data along `f` is faithful if and only if the pullback functors
+along the `f i` are jointly faithful (`Pseudofunctor.faithful_toDescentData_iff`).
+
 Descent data form a groupoid when each fibre over the cover is a groupoid
 (`Pseudofunctor.descentData_isGroupoid`).
 
@@ -66,6 +70,16 @@ instance CategoryTheory.Pseudofunctor.descentData_isGroupoid {C : Type*} [Catego
   all_isIso φ :=
     letI (i : ι) : IsIso (φ.hom i) := IsGroupoid.all_isIso (φ.hom i)
     (Pseudofunctor.DescentData.isoMk (fun i ↦ asIso (φ.hom i)) φ.comm).isIso_hom
+
+/-- The functor to descent data along a family `f` is faithful if and only if the pullback functors
+along the members of the family are jointly faithful. -/
+lemma CategoryTheory.Pseudofunctor.faithful_toDescentData_iff {C : Type*} [Category* C]
+    (F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat) {ι : Type*} {S : C} {X : ι → C} (f : ∀ i, X i ⟶ S) :
+    (F.toDescentData f).Faithful ↔ JointlyFaithful fun i ↦ (F.map (f i).op.toLoc).toFunctor where
+  mp _ := ⟨fun h ↦ (F.toDescentData f).map_injective <| DescentData.hom_ext fun i ↦ by
+    rw [toDescentData_map_hom, toDescentData_map_hom, h]⟩
+  mpr hF := ⟨fun {_ _ φ ψ} h ↦ hF.map_injective fun i ↦ by
+    rw [← toDescentData_map_hom, ← toDescentData_map_hom, h]⟩
 
 namespace CategoryTheory.Pseudofunctor.DescentData
 
