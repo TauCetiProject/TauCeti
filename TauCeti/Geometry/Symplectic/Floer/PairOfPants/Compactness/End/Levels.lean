@@ -215,6 +215,7 @@ theorem exists_pos_forall_exists_strictMono_levels_positiveEndChart (hω : ω.Is
     hω.exists_pos_forall_exists_strictMono_levels_of_floer_Ioi
       (contMDiff_uncurry_positiveEndHamiltonian hHs) (periodic_positiveEndHamiltonian hH) hJq hJqp
       he he_inj hde hJqt hnd
+  replace hlevels := hlevels hδ le_rfl le_rfl
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun T₀ K J u E₀ hKH hJe hu hfl hE0 hE x₁ hx₁ hux₁ ↦ ?_⟩
   -- The readings are Floer half-cylinders of the end data beyond `max T₀ 2 + 1`, smooth for
   -- `s > 0`, with energy at most `E₀` there.
@@ -456,6 +457,7 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_realChart_add_mul_posi
     hω.exists_pos_forall_exists_strictMono_levels_of_floer_Ioi
       (contMDiff_uncurry_positiveEndHamiltonian hHs) (periodic_positiveEndHamiltonian hH) hJq hJqp
       he he_inj hde hJqt hnd
+  replace hlevels := hlevels hδ le_rfl le_rfl
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun T c a K U u J E₀ ha hKH hJe hU hUq hu hfl hE0 hE x₁ hx₁ hux₁ ↦
     ?_⟩
   -- The readings through `Aₖ ∘ φ'_q` are Floer half-cylinders of the end data beyond `T + 1`,
@@ -587,6 +589,7 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_realC
     hω.exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_floer_Ioi
       (contMDiff_uncurry_positiveEndHamiltonian hHs) (periodic_positiveEndHamiltonian hH) hJq hJqp
       hJq₀ he he_inj hde hJqt hnd
+  replace hlevels := hlevels hδ le_rfl le_rfl
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun T c a K U u J E₀ ha hKH hJe hU hUq hu hfl hE0 hE x₁ hx₁ hux₁ ↦
     ?_⟩
   -- The readings through `Aₖ ∘ φ'_q` are Floer half-cylinders of the end data beyond `T + 1`,
