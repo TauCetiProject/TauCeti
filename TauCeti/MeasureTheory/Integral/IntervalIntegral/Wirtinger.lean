@@ -12,7 +12,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
-# Wirtinger's inequality with one vanishing endpoint
+# Wirtinger's inequality with vanishing endpoints
 
 An absolutely continuous function `f` on `[a, b]` with square-integrable derivative and vanishing
 at one endpoint satisfies
@@ -40,6 +40,9 @@ vanishes at `b`, and letting `δ → 0` gives the constant `π / (2 (b - a))`. T
 pole of the cotangent outside `[a, b]`. When `f(b) = 0`, take `p = b + δ` instead, so that `c`
 vanishes at `a`.
 
+A function vanishing at both endpoints satisfies the inequality with the constant `(π / (b - a))²`:
+each half of `[a, b]` has length `(b - a) / 2` and one endpoint at which the function vanishes.
+
 ## Main declarations
 
 * `AbsolutelyContinuousOnInterval.sq_mul_integral_sq_le_integral_deriv_sq_of_hasDerivAt`: the
@@ -48,6 +51,8 @@ vanishes at `a`.
 * `AbsolutelyContinuousOnInterval.mul_integral_sq_le_integral_deriv_sq_of_eq_zero_left` and
   `AbsolutelyContinuousOnInterval.mul_integral_sq_le_integral_deriv_sq_of_eq_zero_right`:
   Wirtinger's inequality for a function vanishing at `a`, respectively at `b`.
+* `AbsolutelyContinuousOnInterval.integral_sq_le_integral_deriv_sq_of_eq_zero`: the inequality
+  `∫ f² ≤ ((b - a) / π)² ∫ f'²` for a function vanishing at both endpoints.
 * `TauCeti.setLIntegral_Ioo_mul_sq_le_deriv_sq_of_eq_zero_left`: the inequality for a `C¹`
   function vanishing at `a`, stated with lower integrals over `(a, b)`.
 
@@ -194,6 +199,34 @@ theorem mul_integral_sq_le_integral_deriv_sq_of_eq_zero_right
     (π / (2 * (b - a))) ^ 2 * ∫ t in a..b, f t ^ 2 ≤ ∫ t in a..b, deriv f t ^ 2 :=
   mul_integral_sq_le_of_forall_pos hab fun _ hδ ↦
     mul_integral_sq_le_integral_deriv_sq_of_eq_zero_right_of_pos hf hab hfb hdf hδ
+
+/-- **Wirtinger's inequality with two Dirichlet endpoints.** An absolutely continuous function on
+`[a, b]` vanishing at `a` and at `b`, with square-integrable derivative, satisfies
+`∫_a^b f² ≤ ((b - a) / π)² ∫_a^b f'²`. The constant is attained by `sin (π (t - a) / (b - a))`. -/
+theorem integral_sq_le_integral_deriv_sq_of_eq_zero
+    (hf : AbsolutelyContinuousOnInterval f a b) (hab : a ≤ b) (hfa : f a = 0) (hfb : f b = 0)
+    (hdf : IntervalIntegrable (fun t ↦ deriv f t ^ 2) volume a b) :
+    ∫ t in a..b, f t ^ 2 ≤ ((b - a) / π) ^ 2 * ∫ t in a..b, deriv f t ^ 2 := by
+  rcases hab.eq_or_lt with rfl | hab
+  · simp
+  -- On each half of `[a, b]` the function vanishes at one endpoint.
+  have hm : (a + b) / 2 ∈ uIcc a b :=
+    Icc_subset_uIcc ⟨(left_lt_add_div_two.2 hab).le, (add_div_two_lt_right.2 hab).le⟩
+  have hl := uIcc_subset_uIcc_left hm
+  have hr := uIcc_subset_uIcc_right hm
+  have h₁ := (hf.mono hl).mul_integral_sq_le_integral_deriv_sq_of_eq_zero_left
+    (left_lt_add_div_two.2 hab) hfa (hdf.mono_set hl)
+  have h₂ := (hf.mono hr).mul_integral_sq_le_integral_deriv_sq_of_eq_zero_right
+    (add_div_two_lt_right.2 hab) hfb (hdf.mono_set hr)
+  rw [show 2 * ((a + b) / 2 - a) = b - a by ring] at h₁
+  rw [show 2 * (b - (a + b) / 2) = b - a by ring] at h₂
+  have hsq : IntervalIntegrable (fun t ↦ f t ^ 2) volume a b :=
+    (hf.continuousOn.pow 2).intervalIntegrable
+  rw [← inv_div, inv_pow, le_inv_mul_iff₀ (pow_pos (div_pos Real.pi_pos (sub_pos.2 hab)) 2),
+    ← intervalIntegral.integral_add_adjacent_intervals (hdf.mono_set hl) (hdf.mono_set hr),
+    ← intervalIntegral.integral_add_adjacent_intervals (hsq.mono_set hl) (hsq.mono_set hr),
+    mul_add]
+  exact add_le_add h₁ h₂
 
 end AbsolutelyContinuousOnInterval
 
