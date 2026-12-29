@@ -465,9 +465,9 @@ theorem setIntegral_sampleQuantile_eq_add {n : ℕ} (x : Fin n → ℝ) (k : Fin
   have h0 : (0 : ℝ) ≤ k / n := by positivity
   have hu1 : u ≤ 1 := hu.2.trans <|
     (div_le_one (Nat.cast_pos.2 k.pos)).2 (mod_cast Nat.succ_le_of_lt k.is_lt)
-  have hint : IntegrableOn (sampleQuantile x) (Icc 0 1) :=
-    Measure.integrableOn_quantile_Icc (empiricalFiniteMeasure x : Measure ℝ)
-      (Probability.integrable_empiricalFiniteMeasure (x := x) id)
+  have hint : IntegrableOn (sampleQuantile x) (Icc 0 1) := by
+    rw [funext (sampleQuantile_eq_quantile x)]
+    exact Measure.integrableOn_quantile_Icc _ (Probability.integrable_empiricalFiniteMeasure id)
   rw [← Ioc_union_Ioc_eq_Ioc h0 hu.1,
     setIntegral_union (Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc
       (hint.mono_set fun v hv ↦ ⟨hv.1.le, hv.2.trans (hu.1.trans hu1)⟩)
