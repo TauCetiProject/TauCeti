@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Analysis.Sobolev.GraphStep.LineSuperposition
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.SmoothIsotopy.Velocity.Curve
 import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 
@@ -119,17 +120,10 @@ theorem isLocalDiffeomorphAt (h : IsPathTube J x y Θ) {z : ℝ × E} (hz : z �
 theorem mfderiv_apply_fst (h : IsPathTube J x y Θ) {z : ℝ × E} (hz : z ∈ Θ.source)
     (w : ℝ × E) :
     (mfderiv (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) (𝓘(ℝ, ℝ).prod J) Θ z w).1 = w.1 := by
-  have h₁ := (hasMFDerivAt_fst (I := 𝓘(ℝ, ℝ)) (I' := J) (Θ z)).comp z
-    ((h.isLocalDiffeomorphAt hz).mdifferentiableAt (by simp)).hasMFDerivAt
-  have h₂ : HasMFDerivAt (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, ℝ) (Prod.fst ∘ Θ) z
-      (ContinuousLinearMap.fst ℝ ℝ E) := by
-    refine (hasMFDerivAt_fst (I := 𝓘(ℝ, ℝ)) (I' := 𝓘(ℝ, E)) z).congr_of_eventuallyEq_abuse ?_
-    filter_upwards [Θ.open_source.mem_nhds hz] with z' hz' using h.fst_apply hz'
-  -- Both derivatives are evaluated at `w`: the composite `fst ∘ dΘ` gives `(dΘ w).1`, and `fst`
-  -- gives `w.1`. In the composite `fst` is typed on the product of the tangent spaces of `ℝ` and
-  -- `N`, and `dΘ` on the tangent space of `ℝ × N`, which is this product only by definition. So
-  -- `ContinuousLinearMap.comp_apply` does not rewrite, and the evaluation is definitional.
-  exact DFunLike.congr_fun (hasMFDerivAt_unique h₁ h₂) w
+  have hfst : (fun q ↦ (Θ q).1) =ᶠ[𝓝 z] Prod.fst := by
+    filter_upwards [Θ.open_source.mem_nhds hz] with q hq using h.fst_apply hq
+  exact (((h.isLocalDiffeomorphAt hz).mdifferentiableAt (by simp)).mfderiv_fst_apply w).symm.trans
+    ((DFunLike.congr_fun hfst.mfderiv_eq w).trans (mfderiv_fst_apply z w))
 
 /-- The time slice `w ↦ (Θ (s, w)).2` of a tube has an invertible derivative. -/
 theorem exists_continuousLinearEquiv_hasMFDerivAt (h : IsPathTube J x y Θ) {s : ℝ} {v : E}

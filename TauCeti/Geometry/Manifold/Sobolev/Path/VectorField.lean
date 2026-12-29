@@ -8,8 +8,11 @@ module
 public import TauCeti.Geometry.Manifold.Sobolev.Path.Tube
 public import TauCeti.Geometry.Manifold.VectorField.Chart.Derivative
 public import TauCeti.Geometry.Manifold.VectorField.Suspension
+import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.VectorField.Chart.Related
 import TauCeti.Geometry.Manifold.VectorField.LocalDiffeomorph
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Vector fields read in a tube around a path
@@ -127,13 +130,8 @@ theorem contDiffOn_pathTubeField [IsManifold J 1 N] {n : ℕ∞} (h : IsPathTube
       ((contMDiff_snd (I := 𝓘(ℝ, ℝ)) (J := 𝓘(ℝ, E)) (n := ∞)).contMDiff_tangentMap
         (m := n) (by exact_mod_cast le_top))).contMDiffAt.comp z h₁
     refine h₃.congr_of_eventuallyEq (.of_forall fun w ↦ ?_)
-    -- Unfolding the composite and `tangentMap`, the right side is `mfderiv Prod.snd w (V w)` for
-    -- the pullback `V` of the suspension, which `mfderiv_snd` turns into `snd (V w)`. Here `snd`
-    -- is typed on the tangent space of `ℝ × E` at `w`, which is a product only by definition, so
-    -- `ContinuousLinearMap.coe_snd'` does not rewrite; `snd (V w)` is `(V w).2` by `rfl`.
     dsimp only [Function.comp, tangentMap]
-    rw [mfderiv_snd, pathTubeField_def]
-    rfl
+    exact (pathTubeField_def Θ X w).trans (mfderiv_snd_apply w _).symm
   rw [← modelWithCornersSelf_prod, chartedSpaceSelf_prod, contMDiffAt_iff_contDiffAt] at h₂
   exact h₂.contDiffWithinAt
 
@@ -145,17 +143,11 @@ private theorem hasMFDerivAt_snd_apply (h : IsPathTube J x y Θ) {ξ : ℝ → E
       ((1 : ℝ →L[ℝ] ℝ).smulRight
         (mfderiv (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) (𝓘(ℝ, ℝ).prod J) Θ (s, ξ s) (1, w)).2) := by
   have h₁ : HasMFDerivAt 𝓘(ℝ, ℝ) (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) (fun t ↦ (t, ξ t)) s
-      ((ContinuousLinearMap.id ℝ ℝ).prod (ContinuousLinearMap.toSpanSingleton ℝ w)) :=
-    (hasMFDerivAt_id s).prodMk hw.hasFDerivAt.hasMFDerivAt
-  refine ((hasMFDerivAt_snd (I := 𝓘(ℝ, ℝ)) (I' := J) (Θ (s, ξ s))).comp s
-    ((h.mdifferentiableAt hξ).hasMFDerivAt.comp s h₁)).congr_mfderiv ?_
-  refine ContinuousLinearMap.ext_ring (Eq.trans ?_ (one_smul ℝ _).symm)
-  -- The composite sends `1` to the space component of the derivative of `Θ` at `(1, 1 • w)`.
-  -- Its factors are typed on tangent spaces of `ℝ × E` and `ℝ × N`, which are products only by
-  -- definition, so `ContinuousLinearMap.comp_apply`, `ContinuousLinearMap.prod_apply` and
-  -- `ContinuousLinearMap.coe_snd'` do not rewrite it; the evaluation is definitional.
-  change (mfderiv (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) (𝓘(ℝ, ℝ).prod J) Θ (s, ξ s) ((1 : ℝ), (1 : ℝ) • w)).2 = _
-  rw [one_smul]
+      ((1 : ℝ →L[ℝ] ℝ).smulRight ((1 : ℝ), w)) :=
+    HasMFDerivAt.prodMk_curve (hasDerivAt_id s).hasFDerivAt.hasMFDerivAt
+      hw.hasFDerivAt.hasMFDerivAt
+  exact (((h.mdifferentiableAt hξ).hasMFDerivAt.comp s h₁).congr_mfderiv
+    (ContinuousLinearMap.comp_smulRight ..)).snd_curve
 
 /-- **Integral curves in a tube.** Let `ξ : ℝ → E` have its graph in the domain of the tube near the
 time `s`. The path `t ↦ (Θ (t, ξ t)).2` on the manifold has velocity `X s` at time `s` exactly when
@@ -180,12 +172,8 @@ theorem hasMFDerivAt_snd_apply_iff (h : IsPathTube J x y Θ) {ξ : ℝ → E}
       rw [← h.apply_mk ht, Θ.left_inv ht]
     have hξ' := (hd.differentiableAt.congr_of_eventuallyEq hfun).hasDerivAt
     -- Its derivative `w` satisfies `dΘ (1, w) = (1, X)`, which characterizes the field.
-    -- Both derivatives in `hasMFDerivAt_unique` are of the form `smulRight 1 c`, with value `1 • c`
-    -- at `1`. They are typed on tangent spaces of `ℝ` and `N`, so
-    -- `ContinuousLinearMap.smulRight_apply` does not rewrite. The evaluation to `1 • c` is
-    -- definitional, and `one_smul` removes the factor.
-    have hw := (one_smul ℝ _).symm.trans ((DFunLike.congr_fun
-      (hasMFDerivAt_unique (h.hasMFDerivAt_snd_apply hs hξ') hβ) (1 : ℝ)).trans (one_smul ℝ _))
+    have hw := (Manifold.hasMFDerivAt_curve_iff.1 (h.hasMFDerivAt_snd_apply hs hξ')).2.unique
+      (Manifold.hasMFDerivAt_curve_iff.1 hβ).2
     rwa [h.pathTubeField_eq_of_mfderiv_apply_eq hs (t := 1) (v := deriv ξ s)
       (Prod.ext ((h.mfderiv_apply_fst hs (1, deriv ξ s)).trans
           (timeDependentSuspensionField_fst X _).symm)
@@ -201,23 +189,13 @@ private theorem apply_pathTubeField_of_hasMFDerivAt (h : IsPathTube J x y Θ) {s
     (hs : ∀ᶠ t in 𝓝 s, ∀ w, (t, w) ∈ Θ.source → (Θ (t, w)).2 = (Θ (s, w)).2) {L : E →L[ℝ] E}
     (hL : HasMFDerivAt 𝓘(ℝ, E) J (fun w ↦ (Θ (s, w)).2) v L) :
     L (pathTubeField J Θ X (s, v)) = X s (Θ (s, v)).2 := by
-  have h₁ := (hasMFDerivAt_snd (I := 𝓘(ℝ, ℝ)) (I' := J) (Θ (s, v))).comp (s, v)
-    (h.mdifferentiableAt hv).hasMFDerivAt
-  have h₂ : HasMFDerivAt (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) J (Prod.snd ∘ Θ) (s, v)
-      (L.comp (ContinuousLinearMap.snd ℝ ℝ E)) := by
-    refine (HasMFDerivAt.comp (s, v) hL
-      (hasMFDerivAt_snd (I := 𝓘(ℝ, ℝ)) (I' := 𝓘(ℝ, E)) (s, v))).congr_of_eventuallyEq_abuse ?_
+  have hsnd : (fun q ↦ (Θ q).2) =ᶠ[𝓝 (s, v)] (fun w ↦ (Θ (s, w)).2) ∘ Prod.snd := by
     filter_upwards [Θ.open_source.mem_nhds hv, hs.prod_inl_nhds v] with ⟨t, w⟩ htw ht
       using ht w htw
-  have key := DFunLike.congr_fun (hasMFDerivAt_unique h₂ h₁) (1, pathTubeField J Θ X (s, v))
-  -- Evaluated at `(1, Y (s, v))`, for the field `Y` in the tube, the composite `L ∘ snd` gives
-  -- `L (Y (s, v))`, and `snd ∘ dΘ` gives `(dΘ (1, Y (s, v))).2`. The factors are typed on tangent
-  -- spaces of `ℝ × E` and `ℝ × N`, which are products only by definition, so
-  -- `ContinuousLinearMap.comp_apply` and `ContinuousLinearMap.coe_snd'` do not rewrite `key`. Both
-  -- evaluations are definitional: the first in `Eq.trans key`, the second in the last line.
-  refine Eq.trans key ?_
-  have := congrArg Prod.snd (h.mfderiv_apply_pathTubeField (X := X) hv)
-  rwa [timeDependentSuspensionField_snd, h.fst_apply hv] at this
+  have key := (h.mdifferentiableAt hv).mfderiv_snd_apply (1, pathTubeField J Θ X (s, v))
+  rw [hsnd.mfderiv_eq, mfderiv_comp_snd, hL.mfderiv, h.mfderiv_apply_pathTubeField hv,
+    timeDependentSuspensionField_snd, h.fst_apply hv] at key
+  exact key
 
 omit [NormedSpace ℝ E] in
 /-- A tube does not depend on the time near a time inside one of the two ends. -/
