@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Inflation
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
+import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Cohomology
 import TauCeti.Algebra.AlgebraicGroup.Torus.AlgClosedResidue
 import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
 import TauCeti.RingTheory.DiscreteValuationRing.AlgClosedResidue
@@ -31,12 +32,13 @@ follows, because a continuous cocycle is inflated from a finite Galois extension
 
 As a consequence, let `L` be a normal extension of a field `K`, and suppose now that `L` is a
 fraction field as above. Then the cohomology of a torus over `K` can be computed with `L`: inflation
-from `Gal(L/K)` to the Galois group of a larger Galois extension is bijective.
+from `Gal(L/K)` to `Gal(M/K)` is bijective for every normal extension `M/K` that is Galois over `L`.
 
 ## Main results
 
 * `TauCeti.torusCommHopfAlgProperty.subsingleton_nonabelianH1_of_norm_surjective`: the cohomology
-  of a torus is trivial if the norms of all finite Galois extensions are surjective.
+  of a torus over `K` is trivial if, for every finite Galois extension `F'/K` and every intermediate
+  field `F`, the norm `F' → F` is surjective.
 * `TauCeti.torusCommHopfAlgProperty.subsingleton_nonabelianH1_of_isAlgClosed_residueField`: **the
   cohomology of a torus is trivial** over the fraction field of a henselian discrete valuation ring
   with algebraically closed residue field.
@@ -73,15 +75,10 @@ theorem subsingleton_nonabelianH1_of_norm_surjective
     (hN : ∀ (F' : Type u) [Field F'] [Algebra K F'] [FiniteDimensional K F'] [IsGalois K F']
       (F : IntermediateField K F'), Function.Surjective (Algebra.norm F : F' → F))
     (M : Type u) [Field M] [Algebra K M] [IsGalois K M] :
-    Subsingleton (NonabelianH1 Gal(M/K) (GaloisPoints K T M)) := by
-  refine GaloisPoints.subsingleton_nonabelianH1 fun F ↦ subsingleton_of_forall_eq 1 fun c ↦ ?_
-  induction c using NonabelianH1.induction_on with | mk f =>
-  obtain ⟨b, hb⟩ := hT.exists_eq_inv_mul_mapValue_of_norm_surjective hN
-    (fun γ ↦ (GaloisPoints.equiv K T F).symm (f γ)) fun γ δ ↦ by
-      rw [f.apply_mul, map_mul, GaloisPoints.equiv_symm_smul]
-  refine NonabelianH1.mk_eq_one_iff.2 ⟨GaloisPoints.equiv K T F b, fun γ ↦ ?_⟩
-  rw [GaloisPoints.smul_equiv, ← map_inv, ← map_mul, ← MulEquiv.symm_apply_eq]
-  exact hb γ
+    Subsingleton (NonabelianH1 Gal(M/K) (GaloisPoints K T M)) :=
+  GaloisPoints.subsingleton_nonabelianH1 fun _ ↦
+    GaloisPoints.subsingleton_nonabelianH1_of_forall_exists_eq_inv_mul_mapValue fun c _ ↦
+      hT.exists_eq_inv_mul_mapValue_of_norm_surjective hN c
 
 /-- **The continuous Galois cohomology of a torus is trivial** over the fraction field `K` of a
 henselian discrete valuation ring `R` with algebraically closed residue field: `H¹(Gal(M/K), T(M))`
@@ -96,16 +93,18 @@ theorem subsingleton_nonabelianH1_of_isAlgClosed_residueField
 
 /-- **Inflation from the fraction field `L` of a henselian discrete valuation ring with
 algebraically closed residue field is bijective** for a torus `T` over a subfield `K` with `L/K`
-normal: for every Galois extension `M/K` and every embedding `τ : L → M`, the inflation map
-`H¹(Gal(L/K), T(L)) → H¹(Gal(M/K), T(M))` is bijective. -/
+normal: for every normal extension `M/K` and every embedding `τ : L → M` such that `M` is Galois
+over the image of `L`, the inflation map `H¹(Gal(L/K), T(L)) → H¹(Gal(M/K), T(M))` is bijective. -/
 theorem infl_bijective_of_isAlgClosed_residueField {L M : Type u} [Field L] [Algebra K L]
-    [Normal K L] [Field M] [Algebra K M] [IsGalois K M]
+    [Normal K L] [Field M] [Algebra K M] [Normal K M]
     (R : Type*) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [HenselianLocalRing R]
-    [IsAlgClosed (ResidueField R)] [Algebra R L] [IsFractionRing R L] (τ : L →ₐ[K] M) :
+    [IsAlgClosed (ResidueField R)] [Algebra R L] [IsFractionRing R L] (τ : L →ₐ[K] M)
+    [IsGalois τ.fieldRange M] :
     Function.Bijective (GaloisPoints.infl T τ) := by
   let := τ.toAlgebra
   have : IsScalarTower K L M := .of_algebraMap_eq fun x ↦ (τ.commutes x).symm
-  have : IsGalois L M := .tower_top_of_isGalois K L M
+  have : IsGalois L M := .of_equiv_equiv (f := τ.equivFieldRange.symm.toRingEquiv) (g := .refl M) <|
+    RingHom.ext fun x ↦ congrArg Subtype.val (τ.equivFieldRange.apply_symm_apply x)
   have : Subsingleton (NonabelianH1 Gal(M/L) (GaloisPoints L (L ⊗[K] T) M)) :=
     (hT.baseChange L).subsingleton_nonabelianH1_of_isAlgClosed_residueField R M
   rw [GaloisPoints.infl_eq τ (IsScalarTower.toAlgHom K L M)]

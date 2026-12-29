@@ -46,6 +46,8 @@ covering an algebraic closure; that identification is also one of abstract group
   `Gal(E/F) ⧸ M.fixingSubgroup ≃ₜ* Gal(M/F)`, for `E/F` and `M/F` normal.
 * `TauCeti.isOpenMap_restrictNormalHom`, `TauCeti.isQuotientMap_restrictNormalHom`: restriction
   `Gal(E/F) → Gal(M/F)` is an open quotient map.
+* `AlgHom.restrictNormalContinuousMonoidHom`: restriction along an embedding of a normal extension
+  into any extension of `F`, as a continuous homomorphism for the Krull topologies.
 * `AlgHom.isQuotientMap_restrictNormalHom`: restriction along an embedding of normal
   extensions over `F` is a quotient map for the Krull topologies.
 -/
@@ -123,11 +125,14 @@ theorem isQuotientMap_restrictNormalHom :
 
 end TauCeti
 
-/-- Restricting along an embedding of a normal extension induces the quotient Krull topology
-on its Galois group. -/
-theorem AlgHom.isQuotientMap_restrictNormalHom {F M E : Type*} [Field F] [Field M] [Field E]
-    [Algebra F M] [Algebra F E] [Normal F M] [Normal F E] (f : M →ₐ[F] E) :
-    Topology.IsQuotientMap f.restrictNormalHom := by
+section RestrictAlong
+
+variable {F M E : Type*} [Field F] [Field M] [Field E] [Algebra F M] [Algebra F E] [Normal F M]
+
+/-- **Restriction along an embedding of a normal extension is continuous** for the Krull
+topologies. The larger extension `E/F` need not be normal or algebraic. -/
+theorem AlgHom.continuous_restrictNormalHom (f : M →ₐ[F] E) :
+    Continuous f.restrictNormalHom := by
   have h : ⇑f.restrictNormalHom = f.equivFieldRange.symm.autCongrContinuousMulEquiv ∘
       AlgEquiv.restrictNormalHom f.fieldRange := by
     funext σ
@@ -138,5 +143,32 @@ theorem AlgHom.isQuotientMap_restrictNormalHom {F M E : Type*} [Field F] [Field 
       ← AlgHom.equivFieldRange_apply_coe, AlgEquiv.apply_symm_apply] using
       (AlgEquiv.restrictNormalHom_apply f.fieldRange σ (f.equivFieldRange x)).symm
   rw [h]
-  exact f.equivFieldRange.symm.autCongrContinuousMulEquiv.toHomeomorph.isQuotientMap.comp
-    (TauCeti.isQuotientMap_restrictNormalHom f.fieldRange)
+  exact f.equivFieldRange.symm.autCongrContinuousMulEquiv.continuous.comp
+    (InfiniteGalois.restrictNormalHom_continuous f.fieldRange)
+
+/-- Restriction of automorphisms along an embedding `f : M →ₐ[F] E` of a normal extension `M/F`, as
+a continuous homomorphism for the Krull topologies. It is `AlgHom.restrictNormalHom` with its
+continuity recorded. -/
+def AlgHom.restrictNormalContinuousMonoidHom (f : M →ₐ[F] E) : Gal(E/F) →ₜ* Gal(M/F) where
+  toMonoidHom := f.restrictNormalHom
+  continuous_toFun := f.continuous_restrictNormalHom
+
+/-- The function underlying `f.restrictNormalContinuousMonoidHom` is `f.restrictNormalHom`. -/
+@[simp]
+theorem AlgHom.coe_restrictNormalContinuousMonoidHom (f : M →ₐ[F] E) :
+    ⇑f.restrictNormalContinuousMonoidHom = f.restrictNormalHom :=
+  (rfl)
+
+/-- The homomorphism underlying `f.restrictNormalContinuousMonoidHom` is `f.restrictNormalHom`. -/
+@[simp]
+theorem AlgHom.toMonoidHom_restrictNormalContinuousMonoidHom (f : M →ₐ[F] E) :
+    f.restrictNormalContinuousMonoidHom.toMonoidHom = f.restrictNormalHom :=
+  (rfl)
+
+/-- Restricting along an embedding of a normal extension induces the quotient Krull topology
+on its Galois group. -/
+theorem AlgHom.isQuotientMap_restrictNormalHom [Normal F E] (f : M →ₐ[F] E) :
+    Topology.IsQuotientMap f.restrictNormalHom :=
+  .of_surjective_continuous f.restrictNormalHom_surjective f.continuous_restrictNormalHom
+
+end RestrictAlong

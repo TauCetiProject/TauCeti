@@ -6,30 +6,33 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.BaseChange
-public import TauCeti.FieldTheory.Galois.Restriction
+public import TauCeti.FieldTheory.Galois.Quotient
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Abelian
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Inflation
 import TauCeti.FieldTheory.Galois.FiniteLevel
-import TauCeti.FieldTheory.Galois.Quotient
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Conjugation
 
 /-!
 # Inflation in the Galois cohomology of an affine group
 
 Let `G` be an affine group over a field `k`, with coordinate Hopf algebra `A`, and let `τ : L → M`
-be an embedding of normal extensions of `k`. The restriction `Gal(M/k) → Gal(L/k)` along `τ` and the
-map `G(L) → G(M)` induce the **inflation map**
+be an embedding of extensions of `k`, with `L/k` normal. The restriction `Gal(M/k) → Gal(L/k)`
+along `τ` and the map `G(L) → G(M)` induce the **inflation map**
 
 `H¹(Gal(L/k), G(L)) → H¹(Gal(M/k), G(M))`
 
-in continuous nonabelian cohomology. It does not depend on `τ`. If `M/k` is a Galois extension, then
-inflation is injective, and its image consists of the classes that become trivial on the subgroup of
-`Gal(M/k)` that fixes `L`. If moreover `H¹(Gal(M/L), G_L(M))` is trivial, then inflation is
+in continuous nonabelian cohomology. It does not depend on `τ`. If `M/k` is normal and `M/L` is
+Galois, then inflation is injective.
+
+Suppose moreover that `Gal(M/k)` acts continuously on the discrete group `G(M)`, for instance that
+`G` is of finite type. Then the image of inflation consists of the classes that become trivial on
+the subgroup of `Gal(M/k)` that fixes `L`. If `H¹(Gal(M/L), G_L(M))` is trivial, then inflation is
 bijective: the cohomology of `G` over `k` can be computed with the smaller extension `L`.
 
-Suppose that `G` is of finite type. A cocycle of `Gal(M/k)` is trivial on an open subgroup, so every
-class is inflated from a finite Galois extension of `k` in `M`. Hence `H¹(Gal(M/k), G(M))` is
-trivial if every cocycle of every finite Galois extension of `k` is a coboundary.
+Let now `M/k` be Galois and `G` arbitrary. A continuous cocycle of `Gal(M/k)` is trivial on an open
+subgroup, so every class is inflated from a finite Galois extension of `k` in `M`. Hence
+`H¹(Gal(M/k), G(M))` is trivial if every cocycle of every finite Galois extension of `k` is a
+coboundary.
 
 ## Main definitions
 
@@ -38,6 +41,7 @@ trivial if every cocycle of every finite Galois extension of `k` is a coboundary
 
 ## Main results
 
+* `TauCeti.GaloisPoints.infl_mk`: the inflation of the class of a cocycle.
 * `TauCeti.GaloisPoints.infl_eq`: the inflation map does not depend on the embedding.
 * `TauCeti.GaloisPoints.infl_id` and `TauCeti.GaloisPoints.infl_comp`: the identity and composition
   laws.
@@ -65,38 +69,33 @@ namespace TauCeti.GaloisPoints
 variable {k : Type*} {A : Type*} {L M : Type*} [Field k] [Semiring A] [_root_.HopfAlgebra k A]
   [Field L] [Algebra k L] [Field M] [Algebra k M]
 
-section Normal
+variable [Normal k L]
 
-variable [Normal k L] [Normal k M]
-
-/-- Restriction of automorphisms along an embedding, as a continuous homomorphism. -/
-private noncomputable def restrictHom (τ : L →ₐ[k] M) : Gal(M/k) →ₜ* Gal(L/k) :=
-  ⟨τ.restrictNormalHom, τ.isQuotientMap_restrictNormalHom.continuous⟩
-
-private theorem restrictHom_apply (τ : L →ₐ[k] M) (g : Gal(M/k)) :
-    restrictHom τ g = τ.restrictNormalHom g :=
-  rfl
+section Inflation
 
 variable (A) in
-private theorem mapValue_restrictHom_smul (τ : L →ₐ[k] M) (g : Gal(M/k)) (x : GaloisPoints k A L) :
-    mapValue A τ (restrictHom τ g • x) = g • mapValue A τ x :=
-  mapValue_smul (τ.restrictNormalHom_commutes g) x
+/-- Extension of scalars `G(L) → G(M)` is equivariant along the restriction `Gal(M/k) → Gal(L/k)`.
+This is the compatibility that defines the inflation map. -/
+theorem mapValue_restrictNormal_smul (τ : L →ₐ[k] M) (g : Gal(M/k)) (x : GaloisPoints k A L) :
+    mapValue A τ (τ.restrictNormalContinuousMonoidHom g • x) = g • mapValue A τ x :=
+  mapValue_smul (fun y ↦ by simp) x
 
 variable (A) in
 /-- **Inflation** `H¹(Gal(L/k), G(L)) → H¹(Gal(M/k), G(M))` for the affine group `G = Spec A`, along
-an embedding `τ : L → M` of normal extensions of `k`. By `infl_eq` it does not depend on `τ`. -/
+an embedding `τ : L → M` of extensions of `k` with `L/k` normal. By `infl_eq` it does not depend
+on `τ`. -/
 noncomputable def infl (τ : L →ₐ[k] M) :
     NonabelianH1 Gal(L/k) (GaloisPoints k A L) → NonabelianH1 Gal(M/k) (GaloisPoints k A M) :=
-  NonabelianH1.map (restrictHom τ) (mapValue A τ) (mapValue_restrictHom_smul A τ)
+  NonabelianH1.map τ.restrictNormalContinuousMonoidHom (mapValue A τ)
+    (mapValue_restrictNormal_smul A τ)
 
-/-- The inflation of the class of a cocycle `c` is the class of a cocycle `c'` if `c'` is the
-composite of the restriction to `L`, of `c`, and of the inclusion `G(L) → G(M)`. -/
-theorem infl_mk_eq_mk (τ : L →ₐ[k] M) {c : NonabelianH1.Cocycle Gal(L/k) (GaloisPoints k A L)}
-    {c' : NonabelianH1.Cocycle Gal(M/k) (GaloisPoints k A M)}
-    (h : ∀ g, c' g = mapValue A τ (c (τ.restrictNormalHom g))) :
-    infl A τ (.mk c) = .mk c' :=
-  (NonabelianH1.map_mk _ _ _ c).trans <| congrArg _ <| NonabelianH1.Cocycle.ext fun g ↦
-    (NonabelianH1.Cocycle.map_apply ..).trans (h g).symm
+/-- The inflation of the class of a cocycle `c` is the class of the composite of the restriction to
+`L`, of `c`, and of the inclusion `G(L) → G(M)`. -/
+@[simp]
+theorem infl_mk (τ : L →ₐ[k] M) (c : NonabelianH1.Cocycle Gal(L/k) (GaloisPoints k A L)) :
+    infl A τ (.mk c) = .mk (c.map τ.restrictNormalContinuousMonoidHom (mapValue A τ)
+      (mapValue_restrictNormal_smul A τ)) :=
+  NonabelianH1.map_mk _ _ _ c
 
 /-- Inflation preserves the base point. -/
 @[simp]
@@ -107,7 +106,7 @@ theorem infl_one (τ : L →ₐ[k] M) : infl A τ 1 = 1 :=
 theorem infl_eq (τ τ' : L →ₐ[k] M) : infl A τ = infl A τ' := by
   obtain ⟨s, rfl⟩ := τ'.exists_comp_eq_of_normal τ
   refine NonabelianH1.map_eq_map_of_conj _ _ s (fun g ↦ ?_) fun x ↦ ?_
-  · simp only [restrictHom_apply, τ'.restrictNormalHom_comp]
+  · simp only [AlgHom.coe_restrictNormalContinuousMonoidHom, τ'.restrictNormalHom_comp]
   · rw [mapValue_comp, ContinuousMonoidHom.comp_toFun, mapValue_algEquiv]
 
 variable (k A L) in
@@ -116,15 +115,17 @@ variable (k A L) in
 theorem infl_id : infl A (.id k L) = id := by
   refine Eq.trans ?_ NonabelianH1.map_id
   refine NonabelianH1.map_eq_map_of_conj _ _ 1 (fun g ↦ ?_) fun x ↦ by simp
-  exact (AlgHom.restrictNormalHom_eq_iff _).2 fun x ↦ by simp
+  rw [AlgHom.coe_restrictNormalContinuousMonoidHom, AlgHom.restrictNormalHom_eq_iff]
+  simp
 
 /-- Inflation along a composite of embeddings is the composite of the inflation maps. -/
-theorem infl_comp {N : Type*} [Field N] [Algebra k N] [Normal k N] (υ : M →ₐ[k] N) (τ : L →ₐ[k] M)
+theorem infl_comp {N : Type*} [Field N] [Algebra k N] [Normal k M] (υ : M →ₐ[k] N) (τ : L →ₐ[k] M)
     (c : NonabelianH1 Gal(L/k) (GaloisPoints k A L)) :
     infl A (υ.comp τ) c = infl A υ (infl A τ c) := by
-  rw [infl, infl, infl, NonabelianH1.map_map (restrictHom τ) (mapValue A τ)
-    (mapValue_restrictHom_smul A τ) (restrictHom υ) (mapValue A υ) (mapValue_restrictHom_smul A υ)]
-  exact congrFun (NonabelianH1.map_eq_map_of_conj _ _ 1 (fun g ↦ by simp [restrictHom_apply])
+  rw [infl, infl, infl, NonabelianH1.map_map τ.restrictNormalContinuousMonoidHom (mapValue A τ)
+    (mapValue_restrictNormal_smul A τ) υ.restrictNormalContinuousMonoidHom (mapValue A υ)
+    (mapValue_restrictNormal_smul A υ)]
+  exact congrFun (NonabelianH1.map_eq_map_of_conj _ _ 1 (fun g ↦ by simp)
     fun x ↦ by simp [mapValue_comp]) c
 
 /-- Inflation is natural in the affine group. -/
@@ -132,10 +133,10 @@ theorem map_infl {B : Type*} [Semiring B] [_root_.HopfAlgebra k B] (φ : A →�
     (c : NonabelianH1 Gal(L/k) (GaloisPoints k B L)) :
     NonabelianH1.map (.id _) (map M φ) (fun σ x ↦ map_smul φ σ x) (infl B τ c) =
       infl A τ (NonabelianH1.map (.id _) (map L φ) (fun σ x ↦ map_smul φ σ x) c) := by
-  rw [infl, infl, NonabelianH1.map_map (restrictHom τ) (mapValue B τ)
-    (mapValue_restrictHom_smul B τ) (.id _) (map M φ) (fun σ x ↦ map_smul φ σ x),
-    NonabelianH1.map_map (.id _) (map L φ) (fun σ x ↦ map_smul φ σ x) (restrictHom τ)
-      (mapValue A τ) (mapValue_restrictHom_smul A τ)]
+  rw [infl, infl, NonabelianH1.map_map τ.restrictNormalContinuousMonoidHom (mapValue B τ)
+    (mapValue_restrictNormal_smul B τ) (.id _) (map M φ) (fun σ x ↦ map_smul φ σ x),
+    NonabelianH1.map_map (.id _) (map L φ) (fun σ x ↦ map_smul φ σ x)
+      τ.restrictNormalContinuousMonoidHom (mapValue A τ) (mapValue_restrictNormal_smul A τ)]
   exact congrFun (NonabelianH1.map_eq_map_of_conj _ _ 1 (fun g ↦ by simp)
     fun x ↦ by simp [map_mapValue]) c
 
@@ -147,7 +148,8 @@ variable (A) in
 /-- The inflation map for a commutative affine group `G`, as a homomorphism of groups. -/
 noncomputable def inflHom (τ : L →ₐ[k] M) :
     NonabelianH1 Gal(L/k) (GaloisPoints k A L) →* NonabelianH1 Gal(M/k) (GaloisPoints k A M) :=
-  NonabelianH1.mapHom (restrictHom τ) (mapValue A τ) (mapValue_restrictHom_smul A τ)
+  NonabelianH1.mapHom τ.restrictNormalContinuousMonoidHom (mapValue A τ)
+    (mapValue_restrictNormal_smul A τ)
 
 @[simp]
 theorem inflHom_apply (τ : L →ₐ[k] M) (c : NonabelianH1 Gal(L/k) (GaloisPoints k A L)) :
@@ -156,49 +158,60 @@ theorem inflHom_apply (τ : L →ₐ[k] M) (c : NonabelianH1 Gal(L/k) (GaloisPoi
 
 end Commutative
 
-end Normal
+end Inflation
 
-section IsGalois
+section Descent
 
-variable [Normal k L] [IsGalois k M]
+private theorem mem_range_of_forall_restrictNormal (τ : L →ₐ[k] M) [IsGalois τ.fieldRange M]
+    (x : GaloisPoints k A M) (h : ∀ g, τ.restrictNormalContinuousMonoidHom g = 1 → g • x = x) :
+    x ∈ Set.range (mapValue A τ) :=
+  (mem_range_mapValue_iff τ).2 fun g hg ↦ h g <| by
+    rwa [τ.coe_restrictNormalContinuousMonoidHom, ← MonoidHom.mem_ker, τ.ker_restrictNormalHom]
 
-private theorem mem_range_of_forall_restrictHom (τ : L →ₐ[k] M) (x : GaloisPoints k A M)
-    (h : ∀ g, restrictHom τ g = 1 → g • x = x) : x ∈ Set.range (mapValue A τ) :=
-  (mem_range_mapValue_iff τ).2 fun g hg ↦ h g <| MonoidHom.mem_ker.1 <|
-    τ.ker_restrictNormalHom.ge hg
+variable [Normal k M]
 
 variable (A) in
-/-- **Inflation is injective.** The class of a cocycle of `Gal(L/k)` is determined by its inflation
-to a Galois extension `M/k`. -/
-theorem infl_injective (τ : L →ₐ[k] M) : Function.Injective (infl A τ) :=
-  NonabelianH1.map_injective_of_surjective _ τ.restrictNormalHom_surjective
-    (mapValue_injective τ.injective) (mem_range_of_forall_restrictHom τ)
+/-- **Inflation is injective.** Let `M/k` be normal and `M` Galois over the image of `L`. The class
+of a cocycle of `Gal(L/k)` is determined by its inflation to `M`. -/
+theorem infl_injective (τ : L →ₐ[k] M) [IsGalois τ.fieldRange M] :
+    Function.Injective (infl A τ) :=
+  NonabelianH1.map_injective_of_surjective _
+    (τ.coe_restrictNormalContinuousMonoidHom ▸ τ.restrictNormalHom_surjective)
+    (mapValue_injective τ.injective) (mem_range_of_forall_restrictNormal τ)
 
 /-- A class is inflated to the base point exactly when it is the base point. -/
 @[simp]
-theorem infl_eq_one_iff (τ : L →ₐ[k] M) {c : NonabelianH1 Gal(L/k) (GaloisPoints k A L)} :
-    infl A τ c = 1 ↔ c = 1 :=
+theorem infl_eq_one_iff (τ : L →ₐ[k] M) [IsGalois τ.fieldRange M]
+    {c : NonabelianH1 Gal(L/k) (GaloisPoints k A L)} : infl A τ c = 1 ↔ c = 1 :=
   (infl_injective A τ).eq_iff' (infl_one τ)
 
-variable [Algebra.FiniteType k A]
+section ContinuousSMul
 
-/-- **Inflation–restriction.** A class in `H¹(Gal(M/k), G(M))` is inflated from `L` exactly when its
-restriction to the subgroup of `Gal(M/k)` that fixes the image of `L` is trivial. -/
-theorem mem_range_infl_iff (τ : L →ₐ[k] M) {c : NonabelianH1 Gal(M/k) (GaloisPoints k A M)} :
+variable [ContinuousSMul Gal(M/k) (GaloisPoints k A M)]
+
+/-- **Inflation–restriction.** Let `M/k` be normal and `M` Galois over the image of `L`, and suppose
+that `Gal(M/k)` acts continuously on the discrete group `G(M)`, for instance that `G` is of finite
+type. A class in `H¹(Gal(M/k), G(M))` is inflated from `L` exactly when its restriction to the
+subgroup of `Gal(M/k)` that fixes the image of `L` is trivial. -/
+theorem mem_range_infl_iff (τ : L →ₐ[k] M) [IsGalois τ.fieldRange M]
+    {c : NonabelianH1 Gal(M/k) (GaloisPoints k A M)} :
     c ∈ Set.range (infl A τ) ↔ NonabelianH1.res τ.fieldRange.fixingSubgroup c = 1 := by
-  rw [← τ.ker_restrictNormalHom]
-  exact NonabelianH1.mem_range_map_iff_res_ker_eq_one _ τ.isQuotientMap_restrictNormalHom
-    (Topology.IsClosedEmbedding.of_continuous_injective_isClosedMap continuous_of_discreteTopology
-      (mapValue_injective τ.injective) fun _ _ ↦ isClosed_discrete _).isEmbedding
-    (mem_range_of_forall_restrictHom τ)
+  rw [← τ.ker_restrictNormalHom, ← τ.toMonoidHom_restrictNormalContinuousMonoidHom]
+  exact NonabelianH1.mem_range_map_iff_res_ker_eq_one _
+    (τ.coe_restrictNormalContinuousMonoidHom ▸ τ.isQuotientMap_restrictNormalHom)
+    (isEmbedding_mapValue τ.injective) (mem_range_of_forall_restrictNormal τ)
 
-/-- **Inflation is bijective if `G` has no cohomology over `L`.** Let `L ⊆ M` be extensions of `k`,
-with `L/k` normal and `M/k` Galois, such that `H¹(Gal(M/L), G_L(M))` is trivial. Then the inflation
-map `H¹(Gal(L/k), G(L)) → H¹(Gal(M/k), G(M))` is bijective. -/
-theorem infl_bijective [Algebra L M] [IsScalarTower k L M]
+/-- **Inflation is bijective if `G` has no cohomology over `L`.** Let `L ⊆ M` be normal extensions
+of `k` with `M/L` Galois, such that `H¹(Gal(M/L), G_L(M))` is trivial. Suppose that `Gal(M/k)` acts
+continuously on the discrete group `G(M)`, for instance that `G` is of finite type. Then the
+inflation map `H¹(Gal(L/k), G(L)) → H¹(Gal(M/k), G(M))` is bijective. -/
+theorem infl_bijective [Algebra L M] [IsScalarTower k L M] [IsGalois L M]
     [Subsingleton (NonabelianH1 Gal(M/L) (GaloisPoints L (L ⊗[k] A) M))] :
     Function.Bijective (infl A (IsScalarTower.toAlgHom k L M)) := by
-  refine ⟨infl_injective A _, fun c ↦ (mem_range_infl_iff _).2 ?_⟩
+  let τ := IsScalarTower.toAlgHom k L M
+  have : IsGalois τ.fieldRange M :=
+    .of_equiv_equiv (f := τ.equivFieldRange.toRingEquiv) (g := .refl M) (RingHom.ext fun _ ↦ rfl)
+  refine ⟨infl_injective A τ, fun c ↦ (mem_range_infl_iff τ).2 ?_⟩
   induction c using NonabelianH1.induction_on with | mk f =>
   -- The restriction of `f` to `Gal(M/L)`, as a cocycle with values in `G_L(M)`, is a coboundary.
   let ρ : Gal(M/L) →ₜ* Gal(M/k) :=
@@ -214,22 +227,36 @@ theorem infl_bijective [Algebra L M] [IsScalarTower k L M]
   refine ⟨b, fun ⟨g, hg⟩ ↦ (baseChange_id_bijective k L A M).injective ?_⟩
   rw [← embeddingSubgroup_def, ← range_restrictScalarsHom_eq_embeddingSubgroup] at hg
   obtain ⟨g, rfl⟩ := hg
+  -- By the definition of the local abbreviation `ρ`.
   have hρg : ρ g = AlgEquiv.restrictScalars k g := rfl
   simpa [← hρ, hρg] using hb g
 
-/-- **Every class is inflated from a finite Galois extension**, for a group of finite type. -/
+end ContinuousSMul
+
+end Descent
+
+section FiniteLevel
+
+variable [IsGalois k M]
+
+omit [Normal k L] in
+/-- **Every class is inflated from a finite Galois extension.** The group `G` need not be of finite
+type, because a continuous cocycle with discrete values is trivial on an open subgroup. -/
 theorem exists_mem_range_infl_val (c : NonabelianH1 Gal(M/k) (GaloisPoints k A M)) :
     ∃ F : FiniteGaloisIntermediateField k M, c ∈ Set.range (infl A F.val) := by
   induction c using NonabelianH1.induction_on with | mk f =>
   obtain ⟨F, hF⟩ := exists_ker_restrictNormalHom_subset
     (((isOpen_discrete {1}).preimage f.continuous).mem_nhds f.apply_one)
-  refine ⟨F, (mem_range_infl_iff _).2 ?_⟩
-  rw [← NonabelianH1.infl_mk_descend F.val.fieldRange.fixingSubgroup f fun g hg ↦
-    hF (by simpa [IntermediateField.restrictNormalHom_ker] using hg), NonabelianH1.res_infl]
+  obtain ⟨e, he⟩ := NonabelianH1.Cocycle.exists_map_eq (mapValue_restrictNormal_smul A F.val)
+    (F.val.coe_restrictNormalContinuousMonoidHom ▸ F.val.isQuotientMap_restrictNormalHom)
+    (isEmbedding_mapValue F.val.injective) (mem_range_of_forall_restrictNormal F.val) (f := f)
+    fun g hg ↦ hF (by simpa using hg)
+  exact ⟨F, .mk e, by rw [infl_mk, he]⟩
 
-/-- **Vanishing of `H¹` can be checked at finite level.** Let `G` be an affine group of finite type
-over `k`. If every cocycle of `Gal(F/k)` with values in `G(F)` is a coboundary for every finite
-Galois extension `F/k` in `M`, then the continuous cohomology `H¹(Gal(M/k), G(M))` is trivial. -/
+omit [Normal k L] in
+/-- **Vanishing of `H¹` can be checked at finite level.** Let `G` be an affine group over `k`. If
+every cocycle of `Gal(F/k)` with values in `G(F)` is a coboundary for every finite Galois extension
+`F/k` in `M`, then the continuous cohomology `H¹(Gal(M/k), G(M))` is trivial. -/
 theorem subsingleton_nonabelianH1
     (h : ∀ F : FiniteGaloisIntermediateField k M,
       Subsingleton (NonabelianH1 Gal(F/k) (GaloisPoints k A F))) :
@@ -238,5 +265,6 @@ theorem subsingleton_nonabelianH1
     obtain ⟨F, d, rfl⟩ := exists_mem_range_infl_val c
     rw [Subsingleton.elim d 1, infl_one]
 
-end IsGalois
+end FiniteLevel
+
 end TauCeti.GaloisPoints

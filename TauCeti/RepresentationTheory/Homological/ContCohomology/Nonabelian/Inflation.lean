@@ -62,6 +62,8 @@ injectivity of inflation then gives the identity, composition, and injectivity l
   `TauCeti.NonabelianH1.mem_range_map_iff_res_ker_eq_one`: inflation is injective, and its image is
   the kernel of restriction, for a compatible pair `G' → G`, `A → A'` that is isomorphic to the pair
   of `G ⧸ N` and `Aᴺ`.
+* `TauCeti.NonabelianH1.Cocycle.exists_map_eq`: for such a pair, a cocycle trivial on the kernel of
+  `G' → G` is induced by a cocycle of `G`.
 * `TauCeti.NonabelianH1.infl_injective`: inflation is injective; in particular it reflects the
   base point (`TauCeti.NonabelianH1.infl_eq_one_iff`).
 * `TauCeti.NonabelianH1.infl_transition`: inflation commutes with refinement.
@@ -249,13 +251,18 @@ theorem map_injective_of_surjective (h : ∀ (g : G') (a : A), φ (ψ g • a) =
 
 end Surjective
 
+/-- The elements of `A` fixed by the kernel of `G → G ⧸ N` are in the image of `Aᴺ ↪ A`. -/
+private theorem mem_range_subgroupSubtype (a : A)
+    (ha : ∀ g : G, QuotientTopGroup.mk N g = 1 → g • a = a) :
+    a ∈ Set.range (ContinuousMonoidHom.subgroupSubtype (FixedPoints.subgroup N A)) :=
+  ⟨⟨a, fun n ↦ ha n (by simp [(QuotientGroup.eq_one_iff (n : G)).2 n.property])⟩, by simp⟩
+
 /-- **Inflation is injective**: for every normal subgroup `N` of `G`, the map
 `H¹(G ⧸ N, Aᴺ) → H¹(G, A)` is injective. No continuity of the multiplication of `A` or of the
 action of `G` on `A` is needed. -/
 theorem infl_injective : Function.Injective (infl (A := A) N) :=
   map_injective_of_surjective (subgroupSubtype_quotientMk_smul N) (QuotientGroup.mk'_surjective N)
-    Subtype.val_injective fun a ha ↦
-      ⟨⟨a, fun n ↦ ha n ((QuotientGroup.eq_one_iff _).2 n.property)⟩, rfl⟩
+    Subtype.val_injective (mem_range_subgroupSubtype N)
 
 /-- A class is inflated to the base point exactly when it is the base point. -/
 @[simp]
@@ -421,6 +428,30 @@ section QuotientMap
 variable {G' A' : Type*} [Group G'] [TopologicalSpace G'] [Group A'] [TopologicalSpace A']
   [MulDistribMulAction G' A'] {ψ : G' →ₜ* G} {φ : A →ₜ* A'}
 
+/-- **Descent of a cocycle along a quotient map.** Let `ψ : G' → G` be a quotient map and
+`φ : A → A'` a topological embedding compatible with `ψ`, whose image contains the elements of `A'`
+fixed by the kernel of `ψ`. A cocycle of `G'` that is trivial on the kernel of `ψ` is induced by a
+cocycle of `G`. The action and the multiplication of `A'` need not be continuous. -/
+theorem Cocycle.exists_map_eq (h : ∀ (g : G') (a : A), φ (ψ g • a) = g • φ a)
+    (hψ : Topology.IsQuotientMap ψ) (hφ : Topology.IsEmbedding φ)
+    (hfix : ∀ a' : A', (∀ g, ψ g = 1 → g • a' = a') → a' ∈ Set.range φ) {f : Cocycle G' A'}
+    (hf : ∀ g, ψ g = 1 → f g = 1) : ∃ e : Cocycle G A, e.map ψ φ h = f := by
+  replace hf : ∀ n ∈ ψ.toMonoidHom.ker, f n = 1 := fun n hn ↦ hf n (MonoidHom.mem_ker.1 hn)
+  -- `f` has values in the image of `φ` and is constant on the fibres of `ψ`, so it descends.
+  choose d hd using fun g ↦ hfix _ fun n hn ↦
+    Cocycle.smul_apply_of_mem hf g (MonoidHom.mem_ker.2 hn)
+  have hdc : Continuous d := hφ.continuous_iff.2 <| f.continuous.congr fun g ↦ (hd g).symm
+  have hdψ : Function.FactorsThrough d ψ := fun g g' hgg' ↦ hφ.injective <| by
+    rw [hd, hd, ← mul_inv_cancel_left g' g]
+    exact Cocycle.apply_mul_of_mem hf g' (MonoidHom.mem_ker.2 <| by simp [hgg'])
+  obtain ⟨e, he⟩ : ∃ e : C(G, A), ∀ g, e (ψ g) = d g :=
+    ⟨hψ.lift (f := ⟨ψ, hψ.continuous⟩) ⟨d, hdc⟩ hdψ,
+      DFunLike.congr_fun (hψ.lift_comp (f := ⟨ψ, hψ.continuous⟩) ⟨d, hdc⟩ hdψ)⟩
+  replace he (g : G') : φ (e (ψ g)) = f g := by rw [he, hd]
+  refine ⟨⟨e, e.continuous, hψ.surjective.forall₂.2 fun g g' ↦ hφ.injective ?_⟩,
+    Cocycle.ext fun g ↦ (Cocycle.map_apply ..).trans (he g)⟩
+  rw [← _root_.map_mul, he, f.apply_mul, _root_.map_mul, h, he, he]
+
 /-- **Inflation–restriction along a quotient map.** Let `ψ : G' → G` be a quotient map and
 `φ : A → A'` a topological embedding compatible with `ψ`, whose image is the group of elements of
 `A'` fixed by the kernel of `ψ`. A class in `H¹(G', A')` comes from `H¹(G, A)` exactly when its
@@ -435,25 +466,13 @@ theorem mem_range_map_iff_res_ker_eq_one [ContinuousMul A'] [ContinuousSMul G' A
     induction c using induction_on with | mk f =>
     rw [map_mk, res_mk, mk_eq_one_iff]
     refine ⟨1, fun ⟨n, hn⟩ ↦ ?_⟩
-    simp [show ψ n = 1 from hn]
+    have hn : ψ n = 1 := MonoidHom.mem_ker.1 hn
+    simp [hn]
   intro hc
   induction c using induction_on with | mk f =>
   obtain ⟨a, hf⟩ := Cocycle.exists_twist_forall_mem_eq_one _ hc
-  rw [← mk_twist f a]
-  set f' := f.twist a
-  -- `f'` has values in the image of `φ` and is constant on the fibres of `ψ`, so it descends.
-  choose d hd using fun g ↦ hfix _ fun n hn ↦ Cocycle.smul_apply_of_mem hf g hn
-  have hdc : Continuous d := hφ.continuous_iff.2 <| f'.continuous.congr fun g ↦ (hd g).symm
-  have hdψ : Function.FactorsThrough d ψ := fun g g' hgg' ↦ hφ.injective <| by
-    rw [hd, hd, ← mul_inv_cancel_left g' g]
-    exact Cocycle.apply_mul_of_mem hf g' (MonoidHom.mem_ker.2 <| by simp [hgg'])
-  obtain ⟨e, he⟩ : ∃ e : C(G, A), ∀ g, e (ψ g) = d g :=
-    ⟨hψ.lift (f := ⟨ψ, hψ.continuous⟩) ⟨d, hdc⟩ hdψ,
-      DFunLike.congr_fun (hψ.lift_comp (f := ⟨ψ, hψ.continuous⟩) ⟨d, hdc⟩ hdψ)⟩
-  replace he (g : G') : φ (e (ψ g)) = f' g := by rw [he, hd]
-  refine ⟨mk ⟨e, e.continuous, hψ.surjective.forall₂.2 fun g g' ↦ hφ.injective ?_⟩,
-    (map_mk _ _ _ _).trans (congrArg mk (Cocycle.ext fun g ↦ (Cocycle.map_apply ..).trans (he g)))⟩
-  rw [← _root_.map_mul, he, f'.apply_mul, _root_.map_mul, h, he, he]
+  obtain ⟨e, he⟩ := Cocycle.exists_map_eq h hψ hφ hfix fun g hg ↦ hf g (MonoidHom.mem_ker.2 hg)
+  exact ⟨mk e, by rw [map_mk, he, mk_twist]⟩
 
 end QuotientMap
 
@@ -462,8 +481,7 @@ inflated from `H¹(G ⧸ N, Aᴺ)`. -/
 theorem res_eq_one_iff [ContinuousMul A] [ContinuousSMul G A] {c : NonabelianH1 G A} :
     res N c = 1 ↔ c ∈ Set.range (infl N) := by
   have h := mem_range_map_iff_res_ker_eq_one (c := c) (subgroupSubtype_quotientMk_smul N)
-    (QuotientGroup.isQuotientMap_mk N) .subtypeVal fun a ha ↦
-      ⟨⟨a, fun n ↦ ha n ((QuotientGroup.eq_one_iff _).2 n.property)⟩, rfl⟩
+    (QuotientGroup.isQuotientMap_mk N) .subtypeVal (mem_range_subgroupSubtype N)
   have hN : (QuotientTopGroup.mk N).toMonoidHom.ker = N := QuotientGroup.ker_mk' N
   rw [hN] at h
   exact h.symm
