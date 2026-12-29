@@ -82,9 +82,9 @@ end NormedField
 /-- For a probability law with a finite scalar moment of order `s ≥ 1`, the random norm of order
 `s` of a finite sum is continuous in its vector coefficients. -/
 theorem _root_.MeasureTheory.MemLp.continuous_lawNorm {𝕜 E : Type*} [NormedField 𝕜]
-    [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {ν : Measure 𝕜} [IsProbabilityMeasure ν] {s : ℝ≥0∞}
-    (hν : MemLp id s ν) (hs : 1 ≤ s) : Continuous (fun x : ι → E ↦ ν.lawNorm s x) := by
+    [MeasurableSpace 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] {ν : Measure 𝕜}
+    [IsProbabilityMeasure ν] {s : ℝ≥0∞} (hν : MemLp id s ν) (hs : 1 ≤ s) :
+    Continuous (fun x : ι → E ↦ ν.lawNorm s x) := by
   refine continuous_of_le_add_edist (eLpNorm id s ν * Fintype.card ι)
     (ENNReal.mul_ne_top hν.eLpNorm_ne_top (ENNReal.natCast_ne_top _)) fun x y ↦ ?_
   have hsum : ∑ i, ‖(x - y) i‖ₑ ≤ Fintype.card ι * edist x y := by
@@ -95,7 +95,7 @@ theorem _root_.MeasureTheory.MemLp.continuous_lawNorm {𝕜 E : Type*} [NormedFi
     _ ≤ ν.lawNorm s y + ν.lawNorm s (x - y) := lawNorm_add_le hs _ _
     _ ≤ ν.lawNorm s y + eLpNorm id s ν * (Fintype.card ι * edist x y) := by
       gcongr
-      exact (lawNorm_le_eLpNorm_mul_sum_eNorm hs _).trans (by gcongr)
+      exact (hν.aestronglyMeasurable.lawNorm_le_eLpNorm_mul_sum_eNorm hs _).trans (by gcongr)
     _ = _ := by rw [mul_assoc]
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
