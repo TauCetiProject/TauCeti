@@ -69,13 +69,9 @@ theorem factorₐ_jetMonomialBasis {k l : ℕ} (hkl : k ≤ l)
   split
   · rw [jetMonomialBasis_apply]
   · rename_i hd
-    classical
-    rw [Ideal.Quotient.eq_zero_iff_mem, mem_pow_idealOfVars_iff']
-    intro e he
-    have hne : e ≠ d.val := by
-      rintro rfl
-      exact hd (Nat.lt_succ_iff.mp he)
-    simp [coeff_monomial, hne]
+    rw [Ideal.Quotient.eq_zero_iff_mem, ← jetCoeffs_eq_zero_iff]
+    simpa only [mul_one] using
+      jetCoeffs_monomial_mul_eq_zero (lt_of_not_ge hd) (1 : MvPolynomial σ R)
 
 /-- For finitely many variables, the basis equivalence sends a jet class to the low-degree
 coefficients of a representative. -/
