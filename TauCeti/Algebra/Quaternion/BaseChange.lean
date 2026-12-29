@@ -28,7 +28,8 @@ The formula `baseChange_tmul` sends a pure tensor to the scalar multiple of the 
 image `TauCeti.QuaternionAlgebra.map`. The inverse formula `baseChange_symm_mk` expands a
 quaternion in the basis `1, i, j, k`.
 For the two-parameter notation, `baseChangeTwoParams` gives the equivalence directly with
-`ℍ[S,algebraMap R S a,algebraMap R S b]`.
+`ℍ[S,algebraMap R S a,algebraMap R S b]`. An isomorphism `ℍ[R,a,b] ≃ ℍ[R,c,d]` extends to `S` by
+`baseChangeTwoParamsCongr`, which agrees with it on the quaternions over `R`.
 
 When `2` is invertible in `R`, the norm form can be extended to `S` too. The equivalence
 `baseChange` is then an isometry onto the norm form of the extended algebra
@@ -180,13 +181,58 @@ theorem baseChangeTwoParams_symm_mk (w x y z : S) :
 
 variable {R S a b} {c d : R}
 
+/-- Two-parameter base change is the coefficientwise map on the quaternions over `R`. -/
+theorem baseChangeTwoParams_one_tmul (q : ℍ[R,a,b]) :
+    baseChangeTwoParams R S a b (1 ⊗ₜ[R] q) =
+      map a 0 b (algebraMap R S) rfl (map_zero _) rfl q := by
+  rw [baseChangeTwoParams_tmul, one_smul]
+  ext <;> simp
+
+variable (S) in
+/-- Extension of scalars of an isomorphism `ℍ[R,a,b] ≃ ℍ[R,c,d]` to a commutative `R`-algebra
+`S`. On quaternions with coordinates in `R` it is the given isomorphism, by
+`TauCeti.QuaternionAlgebra.baseChangeTwoParamsCongr_map`. -/
+noncomputable def baseChangeTwoParamsCongr (f : ℍ[R,a,b] ≃ₐ[R] ℍ[R,c,d]) :
+    ℍ[S,algebraMap R S a,algebraMap R S b] ≃ₐ[S] ℍ[S,algebraMap R S c,algebraMap R S d] :=
+  (baseChangeTwoParams R S a b).symm.trans
+    ((Algebra.TensorProduct.congr AlgEquiv.refl f).trans (baseChangeTwoParams R S c d))
+
+/-- The scalar extension of an isomorphism `f` of quaternion algebras agrees with `f` on the
+quaternions with coordinates in the base ring. -/
+@[simp]
+theorem baseChangeTwoParamsCongr_map (f : ℍ[R,a,b] ≃ₐ[R] ℍ[R,c,d]) (q : ℍ[R,a,b]) :
+    baseChangeTwoParamsCongr S f (map a 0 b (algebraMap R S) rfl (map_zero _) rfl q) =
+      map c 0 d (algebraMap R S) rfl (map_zero _) rfl (f q) := by
+  rw [baseChangeTwoParamsCongr, AlgEquiv.trans_apply, ← baseChangeTwoParams_one_tmul,
+    AlgEquiv.symm_apply_apply, AlgEquiv.trans_apply, ← baseChangeTwoParams_one_tmul,
+    Algebra.TensorProduct.congr_apply, Algebra.TensorProduct.map_tmul]
+  simp
+
+/-- The inverse of a scalar extension is the scalar extension of the inverse. -/
+@[simp]
+theorem baseChangeTwoParamsCongr_symm (f : ℍ[R,a,b] ≃ₐ[R] ℍ[R,c,d]) :
+    (baseChangeTwoParamsCongr S f).symm = baseChangeTwoParamsCongr S f.symm := (rfl)
+
+/-- The scalar extension of an isomorphism over `R` preserves and reflects the quaternions with
+coordinates in the image of `R`. -/
+theorem baseChangeTwoParamsCongr_mem_range_map_iff (f : ℍ[R,a,b] ≃ₐ[R] ℍ[R,c,d])
+    {x : ℍ[S,algebraMap R S a,algebraMap R S b]} :
+    baseChangeTwoParamsCongr S f x ∈ (map c 0 d (algebraMap R S) rfl (map_zero _) rfl).range ↔
+      x ∈ (map a 0 b (algebraMap R S) rfl (map_zero _) rfl).range := by
+  constructor
+  · rintro ⟨y, hy⟩
+    refine ⟨f.symm y, ?_⟩
+    rw [← baseChangeTwoParamsCongr_map, hy, ← baseChangeTwoParamsCongr_symm,
+      AlgEquiv.symm_apply_apply]
+  · rintro ⟨y, rfl⟩
+    exact ⟨f y, (baseChangeTwoParamsCongr_map f y).symm⟩
+
 /-- Isomorphic quaternion algebras `ℍ[R,a,b] ≃ ℍ[R,c,d]` stay isomorphic after extending scalars
 to any commutative `R`-algebra `S`. -/
 theorem nonempty_algEquiv_baseChangeTwoParams (h : Nonempty (ℍ[R,a,b] ≃ₐ[R] ℍ[R,c,d])) :
     Nonempty (ℍ[S,algebraMap R S a,algebraMap R S b] ≃ₐ[S]
       ℍ[S,algebraMap R S c,algebraMap R S d]) :=
-  h.map fun f => (baseChangeTwoParams R S a b).symm.trans
-    ((Algebra.TensorProduct.congr AlgEquiv.refl f).trans (baseChangeTwoParams R S c d))
+  h.map (baseChangeTwoParamsCongr S)
 
 end TauCeti.QuaternionAlgebra
 

@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.Algebra.Quaternion.Definite
 public import TauCeti.NumberTheory.Quaternion.Ramification.Discriminant
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
+import TauCeti.NumberTheory.Quaternion.Ramification.Existence
 
 /-!
 # Totally definite quaternion algebras
@@ -26,7 +27,9 @@ For a symbol algebra `B = ℍ[F,a,b]` over a number field `F`, total definitenes
 totally real and `B` is ramified at every real place
 (`isTotallyDefinite_iff_forall_isRamifiedAtReal`). A number field with a complex place therefore
 carries no totally definite quaternion algebra (`not_isTotallyDefinite_of_isComplex`); every
-quaternion algebra over it is indefinite.
+quaternion algebra over it is indefinite. Over a totally real field `F`, a finite set `S` of finite
+places is the finite ramification of a totally definite quaternion algebra exactly when
+`#S + [F : ℚ]` is even (`exists_isTotallyDefinite_ramifiedFinitePlaces_eq_iff`).
 
 Over `ℚ`, whose only infinite place is real, `ℍ[ℚ,a,b]` is definite exactly when `a < 0` and
 `b < 0` (`isTotallyDefinite_rat_iff`). By Hilbert's product formula the number of ramified places
@@ -42,7 +45,7 @@ number is even (`not_isTotallyDefinite_iff_even_card_primeFactors_discNat`).
 
 public section
 
-open NumberField NumberField.InfinitePlace
+open IsDedekindDomain NumberField NumberField.InfinitePlace
 
 open scoped Quaternion
 
@@ -117,6 +120,31 @@ theorem IsTotallyDefinite.ramifiedRealPlaces_eq_univ (h : IsTotallyDefinite (a :
     ramifiedRealPlaces a b = Finset.univ :=
   Finset.eq_univ_of_forall fun w ↦
     mem_ramifiedRealPlaces.mpr ((isTotallyDefinite_iff_forall_isRamifiedAtReal.mp h).2 w)
+
+/-- **Totally definite quaternion algebras with prescribed finite ramification.** A finite set `S`
+of finite places of a number field `F` is the set of ramified finite places of a totally definite
+quaternion algebra over `F` if and only if `F` is totally real and `#S + [F : ℚ]` is even. In
+particular a totally definite quaternion algebra that is unramified at every finite place exists
+exactly over the totally real fields of even degree. -/
+theorem exists_isTotallyDefinite_ramifiedFinitePlaces_eq_iff
+    (S : Finset (HeightOneSpectrum (𝓞 F))) :
+    (∃ a b : Fˣ, IsTotallyDefinite (a : F) 0 (b : F) ∧ ramifiedFinitePlaces a b = S) ↔
+      IsTotallyReal F ∧ Even (S.card + Module.finrank ℚ F) := by
+  classical
+  have hcard [IsTotallyReal F] :
+      (Finset.univ : Finset {w : InfinitePlace F // w.IsReal}).card = Module.finrank ℚ F := by
+    rw [Finset.card_univ, IsTotallyReal.finrank]
+  constructor
+  · rintro ⟨a, b, h, rfl⟩
+    have := h.isTotallyReal
+    refine ⟨this, ?_⟩
+    rw [← hcard, ← h.ramifiedRealPlaces_eq_univ]
+    exact even_card_ramifiedFinitePlaces_add_card_ramifiedRealPlaces a b
+  · rintro ⟨hF, hS⟩
+    rw [← hcard, ← exists_ramifiedPlaces_eq_iff] at hS
+    obtain ⟨a, b, ha, hb⟩ := hS
+    exact ⟨a, b, isTotallyDefinite_iff_forall_isRamifiedAtReal.mpr ⟨hF, fun w ↦
+      mem_ramifiedRealPlaces.mp (hb ▸ Finset.mem_univ w)⟩, ha⟩
 
 end NumberField
 
