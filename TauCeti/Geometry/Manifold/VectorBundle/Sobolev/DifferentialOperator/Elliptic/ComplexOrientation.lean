@@ -23,16 +23,16 @@ Let `D₀` be elliptic of order `m` and complex linear, and let `D` differ from 
 order less than `m`. Then `D - D₀` is compact as an operator `H^(t + m)(V) → H^t(W)`, so
 `D₀ + τ (D - D₀)`, `0 ≤ τ ≤ 1`, is a path of Fredholm operators. The complex orientation of the
 determinant line of `D₀`, transported along this path, is an orientation of the determinant line of
-`D` (`TauCeti.IsSectionElliptic.complexDetLineOrientation`). It does not depend on `D₀`
-(`TauCeti.IsSectionElliptic.complexDetLineOrientation_congr`), only on `J` and `J'`. If `D` has
+`D` (`TauCeti.IsSectionElliptic.canonicalDetLineOrientation`). It does not depend on `D₀`
+(`TauCeti.IsSectionElliptic.canonicalDetLineOrientation_congr`), only on `J` and `J'`. If `D` has
 index zero and every operator of the path is injective on smooth sections, the sign of `D` with
 respect to this orientation is `1`
-(`TauCeti.IsSectionElliptic.detLineSign_complexDetLineOrientation_of_forall_injective`).
+(`TauCeti.IsSectionElliptic.detLineSign_canonicalDetLineOrientation_of_forall_injective`).
 
 ## Main definitions
 
-* `TauCeti.IsSectionElliptic.complexDetLineOrientation`: the orientation of the determinant line of
-  an elliptic operator which differs from a complex-linear one by an operator of lower order.
+* `TauCeti.IsSectionElliptic.canonicalDetLineOrientation`: the orientation of the determinant line
+  of an elliptic operator which differs from a complex-linear one by an operator of lower order.
 
 ## References
 
@@ -100,8 +100,9 @@ be an elliptic operator of order at most `m`, complex linear for almost complex 
 `J'` of order zero, and let `D` differ from `D₀` by an operator of order `k < m`. This is the
 complex orientation of the determinant line of `D₀ : H^(t + m)(V) → H^t(W)`, transported to that of
 `D` along the segment `D₀ + τ (D - D₀)`, `0 ≤ τ ≤ 1`, of Fredholm operators. It depends on `D₀` only
-through `J` and `J'`, by `complexDetLineOrientation_congr`. -/
-def complexDetLineOrientation (hDe : IsSectionElliptic ⟨D₀, hD₀⟩) (hC : IsComplexLinearMap J J' D₀)
+through `J` and `J'`, by `canonicalDetLineOrientation_congr`. -/
+def canonicalDetLineOrientation (hDe : IsSectionElliptic ⟨D₀, hD₀⟩)
+    (hC : IsComplexLinearMap J J' D₀)
     (hsub : D - D₀ ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Γ(V) Γ(W) k) (hk : k < m)
     (h : t + m = s) :
     ContinuousLinearMap.DetLineOrientation (E := A.sobolevSpace s) (F := B.sobolevSpace t)
@@ -112,13 +113,13 @@ def complexDetLineOrientation (hDe : IsSectionElliptic ⟨D₀, hD₀⟩) (hC : 
     (A.isCompactOperator_sobolevDifferentialOperatorCLM_sub B hD₀ hD hsub h.le h.le
       (by rw [← h]; gcongr))
 
-/-- The defining formula of `TauCeti.IsSectionElliptic.complexDetLineOrientation`: it is the
+/-- The defining formula of `TauCeti.IsSectionElliptic.canonicalDetLineOrientation`: it is the
 canonical orientation of `D` as a compact perturbation of the complex-linear operator `D₀`. -/
-theorem complexDetLineOrientation_def (hDe : IsSectionElliptic ⟨D₀, hD₀⟩)
+theorem canonicalDetLineOrientation_def (hDe : IsSectionElliptic ⟨D₀, hD₀⟩)
     (hC : IsComplexLinearMap J J' D₀)
     (hsub : D - D₀ ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Γ(V) Γ(W) k) (hk : k < m)
     (h : t + m = s) :
-    hDe.complexDetLineOrientation A B hJ hJ' hD hC hsub hk h =
+    hDe.canonicalDetLineOrientation A B hJ hJ' hD hC hsub hk h =
       IsComplexLinearMap.canonicalDetLineOrientation (E := A.sobolevSpace s) (F := B.sobolevSpace t)
         (A.isComplexLinearMap_sobolevDifferentialOperatorCLM B hJ hJ' hD₀ hC h.le)
         (hDe.isFredholm_sobolevDifferentialOperatorCLM A B h)
@@ -129,28 +130,28 @@ theorem complexDetLineOrientation_def (hDe : IsSectionElliptic ⟨D₀, hD₀⟩
 /-- **The orientation does not depend on the complex-linear operator**: two elliptic operators `D₀`,
 `D₁` which are complex linear for the same almost complex structures, and which both differ from `D`
 by operators of lower order, give the same orientation of the determinant line of `D`. -/
-theorem complexDetLineOrientation_congr (hDe : IsSectionElliptic ⟨D₀, hD₀⟩)
+theorem canonicalDetLineOrientation_congr (hDe : IsSectionElliptic ⟨D₀, hD₀⟩)
     (hC : IsComplexLinearMap J J' D₀)
     (hsub : D - D₀ ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Γ(V) Γ(W) k) (hk : k < m)
     (hDe₁ : IsSectionElliptic ⟨D₁, hD₁⟩) (hC₁ : IsComplexLinearMap J J' D₁)
     (hsub₁ : D - D₁ ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Γ(V) Γ(W) k') (hk' : k' < m)
     (h : t + m = s) :
-    hDe.complexDetLineOrientation A B hJ hJ' hD hC hsub hk h =
-      hDe₁.complexDetLineOrientation A B hJ hJ' hD hC₁ hsub₁ hk' h :=
+    hDe.canonicalDetLineOrientation A B hJ hJ' hD hC hsub hk h =
+      hDe₁.canonicalDetLineOrientation A B hJ hJ' hD hC₁ hsub₁ hk' h :=
   IsComplexLinearMap.canonicalDetLineOrientation_congr
     (E := A.sobolevSpace s) (F := B.sobolevSpace t)
     (A.continuous_sobolevAlmostComplexStructure hJ s) _ _ _ _ _ _
 
 /-- **An injective path from a complex-linear operator has sign one.** Let `D` have index zero, and
 let every operator `D₀ + τ (D - D₀)`, `0 ≤ τ ≤ 1`, be injective on smooth sections. Then `D` is
-invertible, and its sign for the orientation `complexDetLineOrientation` is `1`. -/
-theorem detLineSign_complexDetLineOrientation_of_forall_injective
+invertible, and its sign for the orientation `canonicalDetLineOrientation` is `1`. -/
+theorem detLineSign_canonicalDetLineOrientation_of_forall_injective
     (hDe : IsSectionElliptic ⟨D₀, hD₀⟩) (hC : IsComplexLinearMap J J' D₀)
     (hsub : D - D₀ ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Γ(V) Γ(W) k) (hk : k < m)
     (h : t + m = s)
     (hindex : (A.sobolevDifferentialOperatorCLM B hD h.le).index = 0)
     (hinj : ∀ τ ∈ Icc (0 : ℝ) 1, Function.Injective (D₀ + τ • (D - D₀))) :
-    (hDe.complexDetLineOrientation A B hJ hJ' hD hC hsub hk h).detLineSign = 1 := by
+    (hDe.canonicalDetLineOrientation A B hJ hJ' hD hC hsub hk h).detLineSign = 1 := by
   -- Every operator of the path is elliptic and has index zero.
   have hpath (τ : ℝ) : D₀ + τ • (D - D₀) ∈
       differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Γ(V) Γ(W) m :=

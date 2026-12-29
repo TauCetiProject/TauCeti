@@ -153,7 +153,7 @@ private theorem cliffordMul_zero_eq (x : X) (v : TangentSpace I₀ x) :
       Complex.I • s.cliffordMul o hQ b ρ hρ (ε := (1 : ℂ)) (ε' := -1) rfl x v ((0 : Γ(W⁺)) x) := by
   rw [ContMDiffSection.coe_zero, Pi.zero_apply, map_zero, map_zero, smul_zero]
 
--- The type is left to be inferred: it is the one of `IsSectionElliptic.complexDetLineOrientation`.
+-- The type is left to be inferred: it is that of `IsSectionElliptic.canonicalDetLineOrientation`.
 -- Written out here, it would be elaborated with the product topology on the fibre `Λ¹ × S⁺` instead
 -- of the topology of the product norm, and comparing the two inside the norms of the Sobolev spaces
 -- times out.
@@ -166,7 +166,7 @@ operator, transported to `ℒ` along the segment joining them. -/
 def gaugeFixedLinearizationDetLineOrientation (hA' : IsConnectionForm A') (ψ : Γ(W⁺)) {t k : ℝ}
     (hk : t + (1 : ℕ) = k) :=
   (s.isSectionElliptic_gaugeFixedLinearizationHomotopySection hs hjo hoX hA' 1 (0 : Γ(W⁺))
-    ).complexDetLineOrientation P P'
+    ).canonicalDetLineOrientation P P'
       s.gaugeFixedSourceComplexStructure_mem_differentialOperators_zero
       (s.gaugeFixedTargetComplexStructure_mem_differentialOperators_zero hs hjo hoX)
       (s.gaugeFixedLinearizationSection_mem_differentialOperators_one hs hA' ψ)
@@ -187,14 +187,14 @@ theorem gaugeFixedLinearizationDetLineOrientation_eq (hA' : IsConnectionForm A')
     {t k : ℝ} (hk : t + (1 : ℕ) = k) :
     s.gaugeFixedLinearizationDetLineOrientation hs hjo hoX P P' hA' ψ hk =
       (s.isSectionElliptic_gaugeFixedLinearizationHomotopySection hs hjo hoX hA₀ 1 ψ₀
-        ).complexDetLineOrientation P P'
+        ).canonicalDetLineOrientation P P'
           s.gaugeFixedSourceComplexStructure_mem_differentialOperators_zero
           (s.gaugeFixedTargetComplexStructure_mem_differentialOperators_zero hs hjo hoX)
           (s.gaugeFixedLinearizationSection_mem_differentialOperators_one hs hA' ψ)
           (s.isComplexLinearMap_gaugeFixedLinearizationHomotopySection_one hs hjo hoX hA₀ hψ₀)
           (s.gaugeFixedLinearizationSection_sub_homotopySection_mem_differentialOperators_zero hs
             hjo hoX hA' hA₀ ψ ψ₀ 1) one_pos hk :=
-  IsSectionElliptic.complexDetLineOrientation_congr P P' _ _ _ _ _ _ _ _ _ _ _ hk
+  IsSectionElliptic.canonicalDetLineOrientation_congr P P' _ _ _ _ _ _ _ _ _ _ _ hk
 
 /-- **The linearization at `(A, √r u)` has sign `+1` for large `r`.** Let `u` be a smooth positive
 spinor without zeros on a closed almost Hermitian four-manifold, with `c(j v) u = i c(v) u` for
@@ -218,8 +218,8 @@ theorem exists_forall_detLineSign_gaugeFixedLinearizationDetLineOrientation_sqrt
     rw [ContMDiffSection.coe_smul, Pi.smul_apply, LinearMap.map_smul_of_tower,
       LinearMap.map_smul_of_tower, hu, smul_comm]
   rw [s.gaugeFixedLinearizationDetLineOrientation_eq hs hjo hoX P P' hA' hA' _ hu' hk]
-  refine IsSectionElliptic.detLineSign_complexDetLineOrientation_of_forall_injective P P' _ _ _ _ _
-    _ _ hk (s.index_sobolev_gaugeFixedLinearizationSection_eq_zero hs P P' hW hA' hu₀ _ hk)
+  refine IsSectionElliptic.detLineSign_canonicalDetLineOrientation_of_forall_injective P P' _ _ _ _
+    _ _ _ hk (s.index_sobolev_gaugeFixedLinearizationSection_eq_zero hs P P' hW hA' hu₀ _ hk)
     fun τ hτ ↦ ?_
   rw [s.gaugeFixedLinearizationHomotopySection_one_add_smul hs hjo hoX hA' τ (√r • u)]
   exact hR r hr (1 - τ) (Set.Icc.one_sub_mem hτ)
