@@ -161,12 +161,19 @@ section Exhaust
 
 include hind hcard
 
-/-- **A complete family lists every primitive central idempotent.** Every irreducible
-representation is equivalent to a member of the family, and equivalent representations have the
-same idempotent. -/
+omit [IsAlgClosed k] [Invertible (Nat.card G : k)] in
+/-- **A complete family lists every `primitiveCentralIdempotent` attached to an irreducible.**
+When the group order is nonzero, use exhaustion and invariance under equivalence. When it is zero
+in `k`, the formula gives zero for every representation. -/
 theorem exists_eq_primitiveCentralIdempotent {W : Type x} [AddCommGroup W] [Module k W]
     (σ : Representation k G W) [σ.IsIrreducible] :
     ∃ i, primitiveCentralIdempotent σ = primitiveCentralIdempotent (ρ i) := by
+  by_cases hG : (Nat.card G : k) = 0
+  · have hι : 0 < Nat.card ι := by rw [hcard]; exact Nat.card_pos
+    obtain ⟨i⟩ := (Nat.card_pos_iff.mp hι).1
+    exact ⟨i, by rw [σ.primitiveCentralIdempotent_eq_zero hG,
+      (ρ i).primitiveCentralIdempotent_eq_zero hG]⟩
+  have : NeZero (Nat.card G : k) := ⟨hG⟩
   obtain ⟨i, hi⟩ := ClassFunction.exists_nonempty_equiv ρ hind hcard σ
   exact ⟨i, primitiveCentralIdempotent_eq_of_nonempty_equiv σ (ρ i) hi⟩
 

@@ -25,6 +25,11 @@ independent characters in a space of exactly that dimension, so **the characters
 class functions**: this is completeness, and `TauCeti.ClassFunction.le_span_irreducibleCharacters`
 is the spanning statement it amounts to.
 
+Exhaustion of a **supplied** family of this size only needs `k[G]` to be semisimple. The injection
+into simple module classes is then surjective by the center bound. This does not assert that
+such a family exists over every field: the cyclic group of order three has only two irreducible
+real representations up to equivalence.
+
 Expanding a class function in that basis is easy because the basis is orthonormal for
 `TauCeti.ClassFunction.characterPairing`: the coefficient of `χᵢ` in `f` is `⟨χᵢ, f⟩`, so a class
 function is determined by its pairings with the `χᵢ`. Applying the expansion to the indicator
@@ -253,8 +258,10 @@ end Columns
 
 section Classification
 
-variable {k : Type u} {G : Type v} [Field k] [Group G] [Finite G] [IsAlgClosed k]
-  [Invertible (Nat.card G : k)] {ι : Type*} {V : ι → Type w}
+open scoped MonoidAlgebra
+
+variable {k : Type u} {G : Type v} [Field k] [Group G] [Finite G] [IsSemisimpleRing k[G]]
+  {ι : Type*} {V : ι → Type w}
   [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)]
   (ρ : ∀ i, Representation k G (V i)) [∀ i, (ρ i).IsIrreducible]
   (hind : Pairwise fun i j => IsEmpty ((ρ i).Equiv (ρ j)))
@@ -262,24 +269,15 @@ variable {k : Type u} {G : Type v} [Field k] [Group G] [Finite G] [IsAlgClosed k
 
 include hind hcard
 
-/-- **A complete family exhausts the irreducibles**: every irreducible
-representation of `G` is equivalent to a member of the family. Were it equivalent to none of them,
-its character would be orthogonal to a basis of the class functions, hence zero; but an irreducible
-character pairs to `1` with itself. -/
+/-- **A complete family exhausts the irreducibles**: over a semisimple group algebra, a family
+of pairwise inequivalent irreducibles as large as the set of conjugacy classes represents every
+simple module class. The representation being classified may have its carrier in any universe. -/
 theorem exists_nonempty_equiv {W : Type*} [AddCommGroup W] [Module k W]
     (σ : Representation k G W) [σ.IsIrreducible] : ∃ i, Nonempty (σ.Equiv (ρ i)) := by
-  have : Finite ι := Nat.finite_of_card_ne_zero (by rw [hcard]; exact Nat.card_pos.ne')
-  let _ := Fintype.ofFinite G
-  let _ := Fintype.ofFinite ι
-  by_contra hcon
-  have hzero : ∀ i, characterPairing (ofCharacter (ρ i)) (ofCharacter σ) = 0 := fun i =>
-    characterPairing_ofCharacter_eq_zero (ρ i) σ (not_nonempty_iff.mp fun hn => hcon ⟨i, hn⟩)
-  have h0 : ofCharacter σ = (0 : ClassFunction k G) := by
-    rw [← sum_characterPairing_smul_ofCharacter ρ hind hcard (ofCharacter σ)]
-    simp [hzero]
-  have h1 := characterPairing_ofCharacter_self σ
-  rw [h0] at h1
-  simp at h1
+  have hbij := SimpleSubmoduleClasses.bijective_of_injective_of_card_conjClasses_le
+    (Representation.simpleModuleClass_asModule_injective ρ hind) hcard.ge
+  obtain ⟨i, hi⟩ := hbij.surjective (simpleModuleClass k[G] σ.asModule)
+  exact ⟨i, Representation.nonempty_equiv_iff.mpr (simpleModuleClass_eq_iff.mp hi.symm)⟩
 
 /-- **Two complete families of irreducibles are relabellings of each other**: there is a bijection
 between their indices matching each member of the first family with an equivalent member of the
@@ -291,9 +289,9 @@ theorem exists_equiv_nonempty_equiv {κ : Type*} {W : κ → Type*} [∀ j, AddC
     ∃ e : ι ≃ κ, ∀ i, Nonempty ((ρ i).Equiv (σ (e i))) := by
   have : Finite κ := Nat.finite_of_card_ne_zero (by rw [hcard']; exact Nat.card_pos.ne')
   choose e he using fun i => exists_nonempty_equiv σ hind' hcard' (ρ i)
-  have hinj : Function.Injective e := fun i j hij => by
-    by_contra hne
-    exact (hind hne).elim ((he i).some.trans (hij ▸ (he j).some).symm)
+  have hinj : Function.Injective e := fun i j hij =>
+    (Representation.nonempty_equiv_iff_eq ρ hind).mp
+      ⟨(he i).some.trans (hij ▸ (he j).some).symm⟩
   exact ⟨Equiv.ofBijective e (hinj.bijective_of_nat_card_le (by rw [hcard, hcard'])), he⟩
 
 end Classification

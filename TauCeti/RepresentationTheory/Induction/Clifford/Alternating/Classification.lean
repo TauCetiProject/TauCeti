@@ -85,8 +85,6 @@ private theorem exists_iso_alternatingFourFamily (W : FDRep k (alternatingGroup 
   have : Finite (alternatingGroup (Fin 4) →* kˣ) :=
     Nat.finite_of_card_ne_zero (by omega)
   let _ := Fintype.ofFinite (alternatingGroup (Fin 4) →* kˣ)
-  let _ : Invertible (Nat.card (alternatingGroup (Fin 4)) : k) :=
-    invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
   have hcard : Nat.card (Option (alternatingGroup (Fin 4) →* kˣ)) =
       Nat.card (ConjClasses (alternatingGroup (Fin 4))) := by
     rw [← alternatingGroupFourClassData.numClasses_eq_card_conjClasses,

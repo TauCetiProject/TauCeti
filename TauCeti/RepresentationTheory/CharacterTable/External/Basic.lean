@@ -128,9 +128,9 @@ theorem existsUnique_nonempty_equiv_externalTensor {U : Type*} [AddCommGroup U] 
   have hcard : Nat.card (Fin (Nat.card (ConjClasses G)) ×
       Fin (Nat.card (ConjClasses H))) = Nat.card (ConjClasses (G × H)) := by
     simp [ConjClasses.natCard_prod]
-  let _ : Invertible (Nat.card (G × H) : k) := invertibleOfNonzero <| by
+  have : NeZero (Nat.card (G × H) : k) := ⟨by
     rw [Nat.card_prod, Nat.cast_mul]
-    exact mul_ne_zero (Invertible.ne_zero _) (Invertible.ne_zero _)
+    exact mul_ne_zero (Invertible.ne_zero _) (Invertible.ne_zero _)⟩
   obtain ⟨p, hp⟩ := ClassFunction.exists_nonempty_equiv R hind hcard τ
   refine ⟨p, hp, fun q hq => ?_⟩
   exact hinj q p ⟨hq.some.symm.trans hp.some⟩

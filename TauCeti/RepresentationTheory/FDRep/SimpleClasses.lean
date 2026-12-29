@@ -56,8 +56,6 @@ algebraically closed field in which the order of the group is invertible. -/
 theorem natCard_simpleClasses :
     Nat.card (SimpleClasses (FDRep k G)) = Nat.card (ConjClasses G) := by
   have : Finite G := finite_of_natCast_card_ne_zero (NeZero.ne (Nat.card G : k))
-  let _ : Invertible (Nat.card G : k) := invertibleOfNonzero (NeZero.ne _)
-  let _ : Fintype (ConjClasses G) := Fintype.ofFinite _
   obtain ⟨d, ρ, hirr, hind, -⟩ := exists_irreducible_family_conjClasses k G
   refine (Nat.card_congr (SimpleClasses.equivOfFamily (fun C ↦ FDRep.of (ρ C))
     (fun X _ ↦ ?_) fun i j h ↦ ?_)).symm

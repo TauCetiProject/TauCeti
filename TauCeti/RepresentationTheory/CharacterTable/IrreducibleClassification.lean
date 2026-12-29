@@ -16,8 +16,8 @@ import TauCeti.RepresentationTheory.OfModule
 /-!
 # The Wedderburn blocks of `k[G]` classify its irreducible representations
 
-A Wedderburn presentation `e : k[G] ≃ₐ[k] Π i, Matₙᵢ(k)` of a finite group algebra over an
-algebraically closed field carries an irreducible representation on each block, and distinct blocks
+A finite Wedderburn presentation `e : k[G] ≃ₐ[k] Π i, Matₙᵢ(k)` over a field `k`
+carries an irreducible representation on each block, and distinct blocks
 carry inequivalent ones (`TauCeti/RepresentationTheory/CharacterTable/BlockRepresentation.lean`).
 This file supplies the missing half, that the list is **complete**: every irreducible
 representation of `G` over `k` is equivalent to a block representation. The block index
@@ -27,8 +27,9 @@ read off a presentation — first of all the multiset of degrees `nᵢ` — is a
 Completeness is not a new argument: a family of pairwise inequivalent irreducibles indexed by as
 many indices as `G` has conjugacy classes already exhausts the irreducibles
 (`TauCeti.ClassFunction.exists_nonempty_equiv`), and a presentation has exactly that many blocks
-(`AlgEquiv.card_eq_card_conjClasses_of_pi_matrix`). What was missing was the assembly, and
-the invariance statements it unlocks.
+(`AlgEquiv.card_eq_card_conjClasses_of_pi_matrix`). The presentation itself makes `k[G]`
+semisimple. Algebraic closure is needed here only for the chosen models from the character table,
+not for the classification from a given presentation.
 
 ## Main results
 
@@ -85,14 +86,13 @@ universe u v w w'
 
 section Complete
 
-variable {k : Type u} {G : Type v} [Field k] [Group G] [Finite G] [IsAlgClosed k]
-  [Invertible (Nat.card G : k)] {ι : Type w} [Finite ι] {d : ι → ℕ} [∀ i, NeZero (d i)]
+variable {k : Type u} {G : Type v} [Field k] [Group G]
+  {ι : Type w} [Finite ι] {d : ι → ℕ} [∀ i, NeZero (d i)]
   (e : k[G] ≃ₐ[k] Π i, Matrix (Fin (d i)) (Fin (d i)) k)
 
 /-- **The Wedderburn blocks are a complete list of the irreducible representations.** Every
-irreducible representation of `G` over an algebraically closed field whose
-characteristic does not divide `|G|` is equivalent to the representation carried by one of the
-blocks of any Wedderburn presentation of `k[G]`.
+irreducible representation of `G` over `k` is equivalent to the representation carried by one of
+the blocks of a given finite Wedderburn presentation of `k[G]`.
 
 Together with `TauCeti.isIrreducible_blockRepresentation` and
 `TauCeti.isEmpty_equiv_blockRepresentation` this makes the block index a faithful index of the
@@ -100,6 +100,8 @@ irreducible representations up to equivalence. -/
 theorem exists_nonempty_equiv_blockRepresentation {W : Type w'} [AddCommGroup W] [Module k W]
     (σ : Representation k G W) [σ.IsIrreducible] :
     ∃ i, Nonempty (σ.Equiv (blockRepresentation e i)) := by
+  have : Finite G := Module.Finite.finite_basis ((MonoidAlgebra.basis G k).map e.toLinearEquiv)
+  have : IsSemisimpleRing k[G] := e.symm.toRingEquiv.isSemisimpleRing
   have : ∀ i, (blockRepresentation e i).IsIrreducible := fun i =>
     isIrreducible_blockRepresentation e i
   exact ClassFunction.exists_nonempty_equiv (blockRepresentation e)
@@ -115,7 +117,7 @@ theorem exists_degree_eq_finrank {W : Type w'} [AddCommGroup W] [Module k W]
   refine ⟨i, ?_⟩
   rw [φ.toLinearEquiv.finrank_eq, Module.finrank_fin_fun]
 
-omit [Finite G] [IsAlgClosed k] [Invertible (Nat.card G : k)] [Finite ι] in
+omit [Finite ι] in
 include e in
 /-- **Every Wedderburn degree is the dimension of an irreducible representation**, namely of the
 representation carried by that block. This is the converse of
@@ -126,14 +128,13 @@ theorem exists_isIrreducible_finrank_eq (i : ι) :
   ⟨Fin (d i) → k, inferInstance, inferInstance, blockRepresentation e i,
     isIrreducible_blockRepresentation e i, Module.finrank_fin_fun k⟩
 
-omit [IsAlgClosed k] [Finite ι] [Finite G] in
+omit [Finite ι] in
 include e in
 /-- **The block index is in bijection with the isomorphism classes of simple `k[G]`-modules.** This
 is the group-algebra case of `RingEquiv.nonempty_equiv_simpleSubmoduleClasses_of_pi`, the
 module-level companion of `TauCeti.exists_nonempty_equiv_blockRepresentation`. -/
-theorem _root_.AlgEquiv.nonempty_equiv_index_simpleSubmoduleClasses :
+theorem _root_.AlgEquiv.nonempty_equiv_index_simpleSubmoduleClasses [IsSemisimpleRing k[G]] :
     Nonempty (ι ≃ SimpleSubmoduleClasses k[G] k[G]) := by
-  have : NeZero (Nat.card G : k) := ⟨Invertible.ne_zero _⟩
   have : ∀ i, Nonempty (Fin (d i)) := fun i => ⟨⟨0, Nat.pos_of_ne_zero (NeZero.ne (d i))⟩⟩
   exact e.toRingEquiv.nonempty_equiv_simpleSubmoduleClasses_of_pi
 
@@ -141,10 +142,9 @@ end Complete
 
 section Uniqueness
 
-variable {k : Type u} {G : Type v} [Field k] [Group G] [Finite G] [IsAlgClosed k]
-  [Invertible (Nat.card G : k)]
+variable {k : Type u} {G : Type v} [Field k] [Group G]
   {ι : Type w} [Finite ι] {d : ι → ℕ} [∀ i, NeZero (d i)]
-  {ι' : Type w'} [Finite ι'] {d' : ι' → ℕ} [∀ j, NeZero (d' j)]
+  {ι' : Type w'} {d' : ι' → ℕ} [∀ j, NeZero (d' j)]
   (e : k[G] ≃ₐ[k] Π i, Matrix (Fin (d i)) (Fin (d i)) k)
   (e' : k[G] ≃ₐ[k] Π j, Matrix (Fin (d' j)) (Fin (d' j)) k)
 
@@ -156,6 +156,9 @@ The bijection is not canonical — nothing orders the blocks — so it is produc
 theorem exists_equiv_blockRepresentation :
     ∃ σ : ι ≃ ι', ∀ i, d i = d' (σ i) ∧
       Nonempty ((blockRepresentation e i).Equiv (blockRepresentation e' (σ i))) := by
+  have : Finite G := Module.Finite.finite_basis ((MonoidAlgebra.basis G k).map e.toLinearEquiv)
+  have : IsSemisimpleRing k[G] := e.symm.toRingEquiv.isSemisimpleRing
+  have : Finite ι' := .of_equiv _ e'.nonempty_equiv_index_simpleSubmoduleClasses.some.symm
   have : ∀ i, (blockRepresentation e i).IsIrreducible := fun i =>
     isIrreducible_blockRepresentation e i
   have : ∀ j, (blockRepresentation e' j).IsIrreducible := fun j =>

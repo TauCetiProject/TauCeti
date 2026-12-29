@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.SetTheory.Cardinal.Finite
 public import TauCeti.RepresentationTheory.CharacterTable.Pairing
+public import TauCeti.RepresentationTheory.CharacterTable.SimpleModuleCount
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
-import Mathlib.LinearAlgebra.Dimension.Finite
+import Mathlib.RepresentationTheory.Maschke
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Irreducible characters are linearly independent
@@ -19,20 +20,18 @@ The characters of pairwise inequivalent irreducible representations of `G` are o
 that is orthogonal for a bilinear form and has nonzero self-pairings is linearly independent, so
 those characters are linearly independent over `k` as class functions.
 
-Two consequences follow at once. An irreducible representation is determined by its character:
-two irreducibles with the same character are equivalent, since otherwise a self pairing of `1`
-would also have to be the cross pairing `0`. And a family of pairwise inequivalent irreducibles
-has at most as many members as `G` has conjugacy classes, because the class functions have
-exactly that dimension.
+In particular, an irreducible representation is determined by its character: two irreducibles
+with the same character are equivalent, since otherwise a self pairing of `1` would also have to
+be the cross pairing `0`.
 
-That last bound is in fact an equality, and the equality upgrades the linear independence proved
-here to a basis of the class functions. Its other half runs through Wedderburn: the blocks of a
-presentation of `k[G]` are as many as the conjugacy classes, and each carries an irreducible
-representation, distinct blocks carrying inequivalent ones
-(`TauCeti/RepresentationTheory/CharacterTable/BlockRepresentation.lean`). Completeness, the
-resulting basis and the second orthogonality relation are proved in
-`TauCeti/RepresentationTheory/CharacterTable/Completeness.lean`, downstream of this file; nothing
-below uses them.
+The bound on the size of a pairwise inequivalent family needs **no algebraic closure**. Maschke's
+theorem makes `k[G]` semisimple, so the family injects into the isomorphism classes of simple
+`k[G]`-modules. The dimension of the center bounds their number by the number of conjugacy classes.
+
+Over an algebraically closed field with `|G|` invertible this bound is attained by the Wedderburn
+blocks (`TauCeti/RepresentationTheory/CharacterTable/BlockRepresentation.lean`). The resulting
+basis of class functions and the second orthogonality relation are proved in
+`TauCeti/RepresentationTheory/CharacterTable/Completeness.lean`.
 
 ## Main results
 
@@ -44,6 +43,8 @@ below uses them.
 * `Representation.nonempty_equiv_of_character_eq_of_isIrreducible` and
   `FDRep.nonempty_iso_of_character_eq_of_simple`: **an irreducible representation is
   determined by its character**.
+* `TauCeti.Representation.simpleModuleClass_asModule_injective`: pairwise inequivalent
+  irreducibles give distinct simple module classes over a semisimple monoid algebra.
 * `TauCeti.ClassFunction.card_le_card_conjClasses` and
   `TauCeti.ClassFunction.card_le_card_conjClasses_fdRep`: **there are at most as many pairwise
   inequivalent irreducibles as there are conjugacy classes**.
@@ -191,41 +192,49 @@ end Simple
 
 end FDRep
 
-namespace ClassFunction
-
-variable {k : Type u} {G : Type v} [Field k] [Group G] [IsAlgClosed k]
-  [Invertible (Nat.card G : k)] {ι : Type*} [Fintype ι] {V : ι → Type w}
-  [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)]
-
 /-! ### Counting irreducibles against conjugacy classes -/
 
 section Counting
 
+variable {k : Type u} {G : Type v} [Field k] {ι : Type*} {V : ι → Type w}
+  [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)]
+
+/-- Pairwise inequivalent irreducible representations give distinct simple module classes.
+The carriers need not lie in the universe of the monoid algebra. -/
+theorem Representation.simpleModuleClass_asModule_injective [Monoid G] [IsSemisimpleRing k[G]]
+    (ρ : ∀ i, Representation k G (V i)) [∀ i, (ρ i).IsIrreducible]
+    (h : Pairwise fun i j => IsEmpty ((ρ i).Equiv (ρ j))) :
+    Function.Injective fun i => simpleModuleClass k[G] (ρ i).asModule :=
+  fun _ _ hij => (Representation.nonempty_equiv_iff_eq ρ h).mp
+    (Representation.nonempty_equiv_iff.mpr (simpleModuleClass_eq_iff.mp hij))
+
+namespace ClassFunction
+
+variable [Group G] [NeZero (Nat.card G : k)] [Fintype ι]
+
 /-- **There are at most as many pairwise inequivalent irreducible representations as there are
-conjugacy classes**: their characters are linearly independent in the space of class functions,
-whose dimension is the number of conjugacy classes. -/
+conjugacy classes** over any field in which the order of `G` is nonzero. The corresponding
+simple module classes are bounded in number by the dimension of the center of `k[G]`. -/
 theorem card_le_card_conjClasses (ρ : ∀ i, Representation k G (V i))
     [∀ i, (ρ i).IsIrreducible] (h : Pairwise fun i j => IsEmpty ((ρ i).Equiv (ρ j))) :
     Fintype.card ι ≤ Nat.card (ConjClasses G) := by
-  have : Finite G :=
-    TauCeti.finite_of_natCast_card_ne_zero (Invertible.ne_zero (Nat.card G : k))
-  let _ := Fintype.ofFinite G
-  have hle := (linearIndependent_ofCharacter ρ h).fintype_card_le_finrank
-  rwa [finrank_eq_card_conjClasses] at hle
+  have := finite_of_natCast_card_ne_zero (NeZero.ne (Nat.card G : k))
+  rw [← Nat.card_eq_fintype_card]
+  exact (Nat.card_le_card_of_injective _
+    (Representation.simpleModuleClass_asModule_injective ρ h)).trans
+      (card_simpleSubmoduleClasses_le_card_conjClasses k G)
 
 /-- There are at most as many pairwise non-isomorphic simple objects of `FDRep k G` as there are
 conjugacy classes of `G`. -/
 theorem card_le_card_conjClasses_fdRep (X : ι → FDRep k G) [∀ i, CategoryTheory.Simple (X i)]
     (h : Pairwise fun i j => IsEmpty (X i ≅ X j)) :
     Fintype.card ι ≤ Nat.card (ConjClasses G) := by
-  have : Finite G :=
-    TauCeti.finite_of_natCast_card_ne_zero (Invertible.ne_zero (Nat.card G : k))
-  let _ := Fintype.ofFinite G
-  have hle := (linearIndependent_ofFDRep X h).fintype_card_le_finrank
-  rwa [finrank_eq_card_conjClasses] at hle
-
-end Counting
+  have (i : ι) : _root_.Representation.IsIrreducible (X i).ρ := FDRep.isIrreducible_of_simple _
+  apply card_le_card_conjClasses (fun i => (X i).ρ)
+  simpa only [← not_nonempty_iff, nonempty_fdRepIso_iff] using h
 
 end ClassFunction
+
+end Counting
 
 end TauCeti
