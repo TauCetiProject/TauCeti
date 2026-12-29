@@ -21,9 +21,9 @@ with `ℤ_V ⟶ ℤ_T ≅ ℤ`, where the cohomology of `V` is `Extⁿ(ℤ_V, F)
 any universe `max w v` above that of the morphisms of `D`, as for the big sites of a scheme.
 
 Restricting to `V` and then along `i : W ⟶ V` is restricting to `W`
-(`CategoryTheory.Sheaf.H.restrict_comp_map`). Restriction commutes with the maps induced by
-morphisms of coefficient sheaves (`CategoryTheory.Sheaf.H.restrict_map`) and with connecting
-homomorphisms
+(`CategoryTheory.Sheaf.H.mk₀_uliftFreeYonedaSheafFunctor_map_comp_restrict`). Restriction
+commutes with the maps induced by morphisms of coefficient sheaves
+(`CategoryTheory.Sheaf.H.restrict_map`) and with connecting homomorphisms
 (`CategoryTheory.Sheaf.H.restrict_δ`); in degree zero it is restriction of sections along
 `V ⟶ T` (`CategoryTheory.Sheaf.H.extZeroUliftFreeYonedaSheafEquiv_restrict`). For a short exact
 sequence `0 ⟶ F ⟶ I ⟶ Q ⟶ 0` and a global section `y` of `Q`, the class `δ y ∈ H¹(D, F)`
@@ -82,8 +82,8 @@ lemma restrict_extUliftFreeYonedaSheafEquivH {F : Sheaf K AddCommGrpCat.{max w v
 
 /-- Restricting to `V` and then along `i : W ⟶ V` is restricting to `W`. -/
 @[simp]
-lemma restrict_comp_map {F : Sheaf K AddCommGrpCat.{max w v}} {n : ℕ} {V W : D} (i : W ⟶ V)
-    (x : H.{w'} F n) :
+lemma mk₀_uliftFreeYonedaSheafFunctor_map_comp_restrict {F : Sheaf K AddCommGrpCat.{max w v}}
+    {n : ℕ} {V W : D} (i : W ⟶ V) (x : H.{w'} F n) :
     (Ext.mk₀ ((uliftFreeYonedaSheafFunctor.{w} K).map i)).comp (restrict hT F n V x)
       (zero_add n) = restrict hT F n W x := by
   rw [restrict_apply, restrict_apply, Ext.mk₀_comp_mk₀_assoc, ← Category.assoc, ← Functor.map_comp,
