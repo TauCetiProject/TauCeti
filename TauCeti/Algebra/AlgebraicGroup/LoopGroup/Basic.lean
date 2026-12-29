@@ -161,23 +161,28 @@ theorem positiveLoopToLoop_app_injective (R : CommAlgCat.{w} k) :
 
 variable {k H}
 
+/-- A point over `R⸨t⸩` comes from a point over `R⟦t⟧` exactly when its values have no polar part.
+This is `mem_range_positiveLoopToLoop_app_iff` for unbundled algebras. -/
+theorem mem_range_mapValue_ofPowerSeriesAlg_iff {R : Type w} [CommRing R] [Algebra k R]
+    {g : WithConv (H →ₐ[k] R⸨X⸩)} :
+    g ∈ (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) :
+        WithConv (H →ₐ[k] R⟦X⟧) →* WithConv (H →ₐ[k] R⸨X⸩)).range ↔
+      ∀ h, ∀ n < 0, (g.ofConv h).coeff n = 0 := by
+  have hinj : Function.Injective (HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩) := by
+    rw [HahnSeries.coe_ofPowerSeriesAlg]
+    exact HahnSeries.ofPowerSeries_injective
+  rw [MonoidHom.mem_range, ← MonoidHom.mem_mrange, AlgHom.mem_mrange_mapValue_iff hinj]
+  simp only [AlgHom.mem_range', HahnSeries.coe_ofPowerSeriesAlg,
+    LaurentSeries.mem_range_ofPowerSeries_iff]
+
 /-- A loop is positive exactly when its values have no polar part. -/
 theorem mem_range_positiveLoopToLoop_app_iff {R : CommAlgCat.{w} k}
     {g : WithConv (H →ₐ[k] R⸨X⸩)} :
-    g ∈ ((positiveLoopToLoop k H).app R).hom.range ↔ ∀ h, ∀ n < 0, (g.ofConv h).coeff n = 0 := by
+    g ∈ ((positiveLoopToLoop k H).app R).hom.range ↔ ∀ h, ∀ n < 0, (g.ofConv h).coeff n = 0 :=
   -- `rw` cannot rewrite here: the group `(loopGroup k H).obj R` is the group of points
-  -- `WithConv (H →ₐ[k] R⸨X⸩)` only after unfolding. The steps below give the types explicitly.
-  have h1 : g ∈ ((positiveLoopToLoop k H).app R).hom.range ↔
-      ∃ p : WithConv (H →ₐ[k] R⟦X⟧), AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) p = g :=
-    MonoidHom.mem_range.trans <| exists_congr fun p ↦
-      iff_of_eq (congrArg (· = g) (DFunLike.congr_fun (positiveLoopToLoop_app_hom k H R) p))
-  have h2 : Function.Injective (HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩) := by
-    rw [HahnSeries.coe_ofPowerSeriesAlg]
-    exact HahnSeries.ofPowerSeries_injective
-  exact h1.trans <| MonoidHom.mem_mrange.symm.trans <|
-    (AlgHom.mem_mrange_mapValue_iff h2).trans <| forall_congr' fun h ↦ by
-      rw [AlgHom.mem_range', HahnSeries.coe_ofPowerSeriesAlg,
-        LaurentSeries.mem_range_ofPowerSeries_iff]
+  -- `WithConv (H →ₐ[k] R⸨X⸩)` only after unfolding.
+  (iff_of_eq (congrArg (g ∈ MonoidHom.range ·) (positiveLoopToLoop_app_hom k H R))).trans
+    mem_range_mapValue_ofPowerSeriesAlg_iff
 
 /-- A morphism `f : R ⟶ S` acts on a loop `g` by applying `f` to the Laurent series `g(h)`
 coefficientwise. -/

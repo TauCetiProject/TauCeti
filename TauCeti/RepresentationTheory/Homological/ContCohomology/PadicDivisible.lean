@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.PadicIntegers
+public import TauCeti.GroupTheory.Divisible.MaxDivisible
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 import TauCeti.RingTheory.Huber.Padic.Basic
 import TauCeti.Topology.Algebra.TopologicallyNilpotent.CompactModule
@@ -37,6 +38,7 @@ subgroup `D` with `D ⊆ p D` is zero.
 * `TauCeti.ContCohomology.H2_eq_zero_of_forall_eq_nsmul_succ`: the statement for sequences.
 * `TauCeti.ContCohomology.H2_addSubgroup_eq_bot_of_le_map_nsmul`: a subgroup `D` of `H²(G, M)` with
   `D ≤ p D` is zero.
+* `TauCeti.ContCohomology.maxDivisible_H2_eq_bot`: the group `H²(G, M)` is reduced.
 
 ## References
 
@@ -85,6 +87,14 @@ theorem H2_addSubgroup_eq_bot_of_le_map_nsmul {D : AddSubgroup (H2 G M)}
   refine H2_eq_zero_of_forall_eq_nsmul_succ p (x := fun n ↦ f^[n] x) fun n ↦ ?_
   rw [Function.iterate_succ_apply']
   exact (hpf (hmem n)).symm
+
+variable (p) in
+include p in
+/-- **`H²` is reduced.** For a compact Hausdorff topological `ℤ_p`-module `M`, the maximal divisible
+subgroup of `H²(G, M)` is zero. -/
+theorem maxDivisible_H2_eq_bot : AddCommGroup.maxDivisible (H2 G M) = ⊥ :=
+  AddCommGroup.maxDivisible_eq_bot_of_le_map_nsmul (NeZero.ne p)
+    fun _ ↦ H2_addSubgroup_eq_bot_of_le_map_nsmul p
 
 end TauCeti.ContCohomology
 

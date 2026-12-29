@@ -69,9 +69,15 @@ counts the monotone maps `P → Fin m` counts, up to the sign `(-1)^p`, the stri
 * `TauCeti.natCard_isPPartition_eq_sum_choose`, `TauCeti.orderPolynomial_eq_sum_preHilbertPoly`: the
   expansion over linear extensions for an injective labelling, for the values and for the
   polynomial.
-* `TauCeti.mk_natCard_isPPartition_mul_one_sub_X_pow`: for an injective labelling of a nonempty
-  poset, the generating function of the values, with the `(P, γ)`-Eulerian polynomial as its
-  numerator.
+* `TauCeti.mk_natCard_isPPartition_succ_mul_one_sub_X_pow`,
+  `TauCeti.mk_natCard_isPPartition_mul_one_sub_X_pow`: for an injective labelling, the generating
+  functions of the values `Ω_(P,γ)(m + 1)`, with numerator `∑_w x^(des(γ ∘ w))`, and, for nonempty
+  `P`, of the values `Ω_(P,γ)(m)`, with the `(P, γ)`-Eulerian polynomial as its numerator.
+* `TauCeti.coe_map_pPartitionEulerianPolynomial`: the `(P, γ)`-Eulerian polynomial is
+  `x ∑_w x^(des(γ ∘ w))`, as a power series.
+* `TauCeti.pPartitionEulerianPolynomial_eq_of_orderPolynomial_eq`,
+  `Monotone.pPartitionEulerianPolynomial_eq`: the `(P, γ)`-Eulerian polynomial depends only on the
+  order polynomial, and so is the same for all natural labellings.
 * `TauCeti.orderPolynomial_comp_neg_X`, `TauCeti.eval_neg_natCast_orderPolynomial`: reciprocity
   for an injective labelling.
 * `Monotone.eval_natCast_orderPolynomial`, `Monotone.eval_neg_natCast_orderPolynomial`: for a
@@ -261,12 +267,7 @@ theorem _root_.Monotone.orderPolynomial_eq {L' : Type*} [Preorder L] [Preorder L
 number of monotone maps `P → Fin m`. -/
 theorem _root_.Monotone.eval_natCast_orderPolynomial [Preorder L] {γ : P → L} (hγ : Monotone γ)
     (m : ℕ) : (orderPolynomial γ).eval (m : ℚ) = Nat.card (P →o Fin m) := by
-  rw [TauCeti.eval_natCast_orderPolynomial]
-  exact congrArg _ (Nat.card_congr
-    { toFun f := ⟨f.val, f.prop.monotone⟩
-      invFun f := ⟨f, (isPPartition_iff_monotone hγ).mpr f.monotone⟩
-      left_inv _ := rfl
-      right_inv _ := rfl })
+  rw [TauCeti.eval_natCast_orderPolynomial, hγ.natCard_isPPartition]
 
 variable [LinearOrder L] {γ : P → L}
 
@@ -372,6 +373,39 @@ theorem pPartitionEulerianPolynomial_def (γ : P → L) :
       ∑ w : LinExt P (Fintype.card P), X ^ (#(descentSet (γ ∘ w.val)) + 1) := by
   rw [pPartitionEulerianPolynomial]
 
+open Classical in
+/-- The `(P, γ)`-Eulerian polynomial as a power series is `x ∑_w x^(des(γ ∘ w))`, the sum over the
+linear extensions `w` of `P`. -/
+theorem coe_map_pPartitionEulerianPolynomial (R : Type*) [CommRing R] (γ : P → L) :
+    ((pPartitionEulerianPolynomial γ).map (Int.castRingHom R) : PowerSeries R) =
+      PowerSeries.X *
+        ∑ w : LinExt P (Fintype.card P), PowerSeries.X ^ #(descentSet (γ ∘ w.val)) := by
+  rw [pPartitionEulerianPolynomial_def, Polynomial.map_sum, ← coeToPowerSeries.ringHom_apply,
+    map_sum, mul_sum]
+  simp [coeToPowerSeries.ringHom_apply, pow_succ']
+
+open Classical in
+/-- **The descent series of a labelled poset** (Stanley): for an injective labelling of a poset with
+`p` elements,
+
+`(∑_m Ω_(P,γ)(m + 1) x^m) (1 - x)^(p + 1) = ∑_w x^(des(γ ∘ w))`,
+
+the sum over the linear extensions `w` of `P`, where `des` is the number of descents of a word. This
+includes the empty poset, for which both sides are `1`. -/
+theorem mk_natCard_isPPartition_succ_mul_one_sub_X_pow (R : Type*) [CommRing R]
+    (hγ : Injective γ) :
+    PowerSeries.mk (fun m => (Nat.card {f : P → Fin (m + 1) // IsPPartition γ f} : R)) *
+        (1 - PowerSeries.X) ^ (Fintype.card P + 1) =
+      ∑ w : LinExt P (Fintype.card P), PowerSeries.X ^ #(descentSet (γ ∘ w.val)) := by
+  have hle (w : LinExt P (Fintype.card P)) : #(descentSet (γ ∘ w.val)) ≤ Fintype.card P :=
+    (card_descentSet_le _).trans (Nat.sub_le _ _)
+  rw [← sum_congr rfl fun w _ => PowerSeries.mk_choose_add_sub_mul_one_sub_pow R (hle w),
+    ← sum_mul]
+  congr 1
+  ext m
+  simp only [PowerSeries.coeff_mk, map_sum, natCard_isPPartition_eq_sum_choose hγ, Fintype.card_fin,
+    Nat.cast_sum, Nat.add_right_comm m 1, Nat.add_sub_cancel]
+
 /-- **The generating function of the order polynomial** (Stanley): for an injective labelling of a
 nonempty poset with `p` elements,
 
@@ -385,22 +419,42 @@ theorem mk_natCard_isPPartition_mul_one_sub_X_pow [Nonempty P] (R : Type*) [Comm
         (1 - PowerSeries.X) ^ (Fintype.card P + 1) =
       ((pPartitionEulerianPolynomial γ).map (Int.castRingHom R) : PowerSeries R) := by
   classical
-  have hle (w : LinExt P (Fintype.card P)) :
-      #(descentSet (γ ∘ w.val)) + 1 ≤ Fintype.card P := by
-    have := card_descentSet_le (γ ∘ w.val)
-    have := Fintype.card_pos (α := P)
-    omega
-  have hcoe : ((pPartitionEulerianPolynomial γ).map (Int.castRingHom R) : PowerSeries R) =
-      ∑ w : LinExt P (Fintype.card P), PowerSeries.X ^ (#(descentSet (γ ∘ w.val)) + 1) := by
-    rw [pPartitionEulerianPolynomial_def, Polynomial.map_sum, ← coeToPowerSeries.ringHom_apply,
-      map_sum]
-    simp [coeToPowerSeries.ringHom_apply]
-  rw [hcoe, ← sum_congr rfl fun w _ => PowerSeries.mk_choose_add_sub_mul_one_sub_pow R (hle w),
-    ← sum_mul]
-  congr 1
-  ext m
-  simp only [PowerSeries.coeff_mk, map_sum, natCard_isPPartition_eq_sum_choose hγ, Fintype.card_fin,
-    Nat.cast_sum, Nat.sub_sub, Nat.add_comm 1]
+  have hX : PowerSeries.mk (fun m => (Nat.card {f : P → Fin m // IsPPartition γ f} : R)) =
+      PowerSeries.X *
+        PowerSeries.mk fun m => (Nat.card {f : P → Fin (m + 1) // IsPPartition γ f} : R) := by
+    ext (_ | m)
+    · simp
+    · simp [PowerSeries.coeff_succ_X_mul]
+  rw [hX, mul_assoc, mk_natCard_isPPartition_succ_mul_one_sub_X_pow R hγ,
+    coe_map_pPartitionEulerianPolynomial]
+
+/-- The order polynomial determines the `(P, γ)`-Eulerian polynomial: injectively labelled posets
+with the same order polynomial have equally many linear extensions with each number of descents. -/
+theorem pPartitionEulerianPolynomial_eq_of_orderPolynomial_eq {Q L' : Type*} [PartialOrder Q]
+    [Fintype Q] [LinearOrder L'] {γ' : Q → L'} (hγ : Injective γ) (hγ' : Injective γ')
+    (h : orderPolynomial γ = orderPolynomial γ') :
+    pPartitionEulerianPolynomial γ = pPartitionEulerianPolynomial γ' := by
+  classical
+  have hcard : Fintype.card P = Fintype.card Q := by
+    rw [← natDegree_orderPolynomial γ, h, natDegree_orderPolynomial]
+  have hval (m : ℕ) : Nat.card {f : P → Fin m // IsPPartition γ f} =
+      Nat.card {f : Q → Fin m // IsPPartition γ' f} := by
+    rw [← Nat.cast_inj (R := ℚ), ← eval_natCast_orderPolynomial, h, eval_natCast_orderPolynomial]
+  have hsum : ∑ w : LinExt P (Fintype.card P), PowerSeries.X ^ #(descentSet (γ ∘ w.val)) =
+      ∑ w : LinExt Q (Fintype.card Q), (PowerSeries.X : PowerSeries ℤ) ^
+        #(descentSet (γ' ∘ w.val)) := by
+    simp only [← mk_natCard_isPPartition_succ_mul_one_sub_X_pow ℤ hγ,
+      ← mk_natCard_isPPartition_succ_mul_one_sub_X_pow ℤ hγ', hcard, hval]
+  apply Polynomial.map_injective (Int.castRingHom ℤ) Int.cast_injective
+  apply Polynomial.coe_injective ℤ
+  rw [coe_map_pPartitionEulerianPolynomial, coe_map_pPartitionEulerianPolynomial, hsum]
+
+/-- **The descent numbers of a poset**: all natural labellings, those that are monotone and
+injective, have the same `(P, γ)`-Eulerian polynomial. -/
+theorem _root_.Monotone.pPartitionEulerianPolynomial_eq {L' : Type*} [LinearOrder L'] {γ' : P → L'}
+    (hγ : Monotone γ) (hγ' : Monotone γ') (hinj : Injective γ) (hinj' : Injective γ') :
+    pPartitionEulerianPolynomial γ = pPartitionEulerianPolynomial γ' :=
+  pPartitionEulerianPolynomial_eq_of_orderPolynomial_eq hinj hinj' (hγ.orderPolynomial_eq hγ')
 
 end Fundamental
 

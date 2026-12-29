@@ -172,7 +172,8 @@ private theorem multipliable_monicIrreducible_one_sub_X_pow [Finite F] :
   simp only [hexpand] at h
   exact h
 
-private theorem hasProd_monicIrreducible_one_sub_X_pow [Finite F] :
+/-- The Euler product `∏_P (1 - X ^ deg P) = 1 - q X` with integer coefficients. -/
+private theorem hasProd_monicIrreducible_one_sub_X_pow_int [Finite F] :
     HasProd (fun p : MonicIrreducible F ↦ 1 - X ^ (p : Polynomial F).natDegree)
       (1 - C (Nat.card F : ℤ) * X) := by
   let g : MonicIrreducible F → ℤ⟦X⟧ := fun p ↦ 1 - X ^ (p : Polynomial F).natDegree
@@ -194,6 +195,17 @@ private theorem hasProd_monicIrreducible_one_sub_X_pow [Finite F] :
   have he : (∏' p, g p) = 1 - C (Nat.card F : ℤ) * X := hf.unique h'
   exact he ▸ hp.hasProd
 
+/-- The Euler product `∏_P (1 - X ^ deg P) = 1 - q X` over the monic irreducibles of a finite field
+with `q` elements, the reciprocal of the generating series of the monic polynomials. The
+coefficients lie in any commutative ring, with any topology. -/
+theorem hasProd_monicIrreducible_one_sub_X_pow [Finite F] (R : Type*) [CommRing R]
+    [TopologicalSpace R] :
+    HasProd (fun p : MonicIrreducible F ↦ (1 - X ^ (p : Polynomial F).natDegree : R⟦X⟧))
+      (1 - C (Nat.card F : R) * X) := by
+  simpa [Function.comp_def] using (hasProd_monicIrreducible_one_sub_X_pow_int (F := F)).map
+    (PowerSeries.map (Int.castRingHom R))
+    (WithPiTopology.continuous_map continuous_of_discreteTopology)
+
 /-- The ordinary Euler product over the monic irreducibles of a finite field, raised to any
 integer power. Every factor is expanded at its degree, and the product is the corresponding
 power of the geometric series in `q X`, with `q` the cardinality of the field. -/
@@ -214,7 +226,7 @@ theorem hasProd_expand_invOneSubPow_monicIrreducible [Finite F] (k : ℤ) :
   have hneg : HasProd (fun p ↦ expand (d p) (d p).ne_zero (↑(invOneSubPow ℤ 1)⁻¹ : ℤ⟦X⟧))
       (↑u⁻¹ : ℤ⟦X⟧) := by
     simpa [d, monicIrreducibleDegree, invOneSubPow_inv_eq_one_sub_pow, expand_X, huinv] using
-      hasProd_monicIrreducible_one_sub_X_pow (F := F)
+      hasProd_monicIrreducible_one_sub_X_pow (F := F) ℤ
   -- The inverse factors also converge, and their product inverts the ordinary Euler product.
   have hm := multipliable_expand (m := d) (finite_monicIrreducible_natDegree_le F)
     (f := fun _ ↦ (↑(invOneSubPow ℤ 1) : ℤ⟦X⟧))

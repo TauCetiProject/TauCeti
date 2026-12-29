@@ -22,6 +22,8 @@ of their radius: by scaling it is a moment of order `d` of `ν`.
 * `MeasureTheory.Measure.prod_apply_setOf_mem_and_dist_lt_mul`: the balls of radius `ρ ∈ s` whose
   centre has distance less than `ρ * t` from `x` have mass
   `m(B(0, t)) ∫_{s ∩ (0, ∞)} ρ ^ d ν(dρ)`.
+* `MeasureTheory.Measure.prod_apply_setOf_mem_and_dist_lt_mul_of_nontrivial`: in positive
+  dimension the same formula uses the integral over `s` with `ρ` replaced by its positive part.
 -/
 
 public section
@@ -53,5 +55,19 @@ theorem prod_apply_setOf_mem_and_dist_lt_mul (m : Measure E) [m.IsAddHaarMeasure
       mul_comm]
   · rw [indicator_of_notMem (by simpa using hρ),
       ball_eq_empty.2 (mul_nonpos_of_nonpos_of_nonneg (not_lt.1 hρ) ht), measure_empty]
+
+/-- In positive dimension, for `t ≥ 0`, the balls of radius `ρ ∈ s` whose centre has distance less
+than `ρ * t` from `x` have mass `m(B(0, t)) ∫_s (max ρ 0) ^ d ν(dρ)`, where `d` is the dimension.
+The set `s` need not be measurable. -/
+theorem prod_apply_setOf_mem_and_dist_lt_mul_of_nontrivial [Nontrivial E]
+    (m : Measure E) [m.IsAddHaarMeasure] (ν : Measure ℝ) [SFinite ν] (s : Set ℝ) (x : E)
+    {t : ℝ} (ht : 0 ≤ t) :
+    m.prod ν {p | p.2 ∈ s ∧ dist x p.1 < p.2 * t} =
+      m (ball 0 t) * ∫⁻ ρ in s, ENNReal.ofReal ρ ^ finrank ℝ E ∂ν := by
+  rw [prod_apply_setOf_mem_and_dist_lt_mul m ν s x ht, inter_comm,
+    ← restrict_restrict measurableSet_Ioi, setLIntegral_eq_of_support_subset]
+  intro ρ hρ
+  by_contra h0
+  simp [ENNReal.ofReal_of_nonpos (not_lt.1 h0), finrank_pos.ne'] at hρ
 
 end MeasureTheory.Measure

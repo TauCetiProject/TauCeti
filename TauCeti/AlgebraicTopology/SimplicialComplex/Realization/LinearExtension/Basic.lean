@@ -37,6 +37,8 @@ such as the canonical homeomorphism of a subdivision.
 
 * `AbstractSimplicialComplex.linearExtension K p`: the extension of `p` linear in barycentric
   coordinates on every closed simplex.
+* `AbstractSimplicialComplex.StandardSimplex.linearExtension`: the map between closed simplices
+  which is linear in barycentric coordinates with prescribed values at the vertices.
 * `AbstractSimplicialComplex.secantMap K f`: the secant map of `f : Realization K → E`, the
   linear extension of its values at the vertices.
 
@@ -199,6 +201,36 @@ theorem continuous_linearExtension [TopologicalSpace E] [ContinuousAdd E] [Conti
     (continuous_apply a).comp continuous_induced_dom
   simp_rw [comp_def, linearExtension_faceInclusion]
   exact continuous_finsetSum _ fun a _ => (hcoord a).smul continuous_const
+
+/-- The map from the closed simplex on `σ` to the closed simplex on `τ` which is linear in
+barycentric coordinates and takes the value `p a` at the vertex `a ∈ σ`. -/
+def StandardSimplex.linearExtension {κ : Type*} {σ : Finset ι} {τ : Finset κ} (p : ι → κ →₀ ℝ)
+    (hp : ∀ a ∈ σ, p a ∈ convexHull ℝ ((fun v ↦ Finsupp.single v (1 : ℝ)) '' (τ : Set κ))) :
+    C(StandardSimplex σ, StandardSimplex τ) where
+  toFun x := ⟨Finsupp.linearCombination ℝ p x.val, by
+    simp only [Finsupp.linearCombination_apply, Finset.coe_image]
+    exact (convex_convexHull ℝ _).sum_mem (fun a _ ↦ x.nonneg a) x.sum_eq_one
+      fun a ha ↦ hp a (x.support_subset ha)⟩
+  continuous_toFun := by
+    refine continuous_induced_rng.2 (continuous_pi fun v ↦ ?_)
+    have (x : StandardSimplex σ) : Finsupp.linearCombination ℝ p x.val v =
+        ∑ a ∈ σ, x.val a * p a v := by
+      rw [Finsupp.linearCombination_apply_of_mem_supported ℝ x.support_subset]
+      simp
+    simp only [comp_def, this]
+    exact continuous_finsetSum _ fun a _ ↦
+      ((continuous_apply a).comp (f := fun x : StandardSimplex σ ↦ (x.val : ι → ℝ))
+        continuous_induced_dom).mul continuous_const
+
+/-- In barycentric coordinates, `StandardSimplex.linearExtension p` is the linear combination of the
+values `p a`. -/
+@[simp]
+theorem StandardSimplex.coe_linearExtension_apply {κ : Type*} {σ : Finset ι} {τ : Finset κ}
+    (p : ι → κ →₀ ℝ)
+    (hp : ∀ a ∈ σ, p a ∈ convexHull ℝ ((fun v ↦ Finsupp.single v (1 : ℝ)) '' (τ : Set κ)))
+    (x : StandardSimplex σ) :
+    (StandardSimplex.linearExtension p hp x : κ →₀ ℝ) = Finsupp.linearCombination ℝ p x.val :=
+  (rfl)
 
 /-- A map with the barycentric formula on one closed face `σ` agrees with the linear extension of
 the vertex data at every point whose barycentric support lies in `σ`, so in particular on the

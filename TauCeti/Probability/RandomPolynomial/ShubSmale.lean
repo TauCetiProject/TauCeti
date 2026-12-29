@@ -197,7 +197,8 @@ theorem lintegral_encard_commonZeros_kostlan_eq_setLIntegral {d : Fin m → ℕ}
   -- The common zeros are the points where the nonconstant part attains an independent level.
   simp_rw [forall_sum_mul_monomial_eq_zero_iff, shubSmaleIntensity_def]
   rw [lintegral_encard_levelSet_eq_of_indepFun
-    (hasLaw_nonconstantCoeff_kostlan ha hind).aemeasurable (measurable_multivariateGaussianPDF _ _)
+    (hasLaw_nonconstantCoeff_kostlan ha hind).aemeasurable
+    (measurable_multivariateGaussianPDF _ _).aemeasurable
     (hasLaw_neg_constantCoeff_kostlan ha hind)
     (indepFun_nonconstantCoeff_neg_constantCoeff_kostlan ha hind)
     measurable_uncurry_kostlanNonconstantPart hB

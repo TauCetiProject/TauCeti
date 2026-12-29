@@ -40,6 +40,10 @@ the single-site laws.
   `Z_{{i}}(ω) = ∫ exp (-H_{{i}}(y ω_{-i})) ρ(dy)`.
 * `TauCeti.Potential.singleSiteLaw_eq_smul`: the single-site law is `Z_{{i}}(ω)⁻¹` times the
   Boltzmann weight times `ρ`.
+* `TauCeti.Potential.isZeroOrProbabilityMeasure_singleSiteLaw`: the single-site law is zero
+  or a probability measure.
+* `TauCeti.Potential.measurable_singleSiteDensity`: for fixed boundary conditions the density
+  is measurable in the spin if the singleton Hamiltonian is measurable.
 * `TauCeti.Potential.map_gibbsKernelWith_singleton`: the single-site marginal of the Gibbs
   kernel, and `TauCeti.Potential.gibbsKernelWith_singleton_apply_setOf_mem` its masses.
 * `TauCeti.Potential.singleSiteDensity_eq_of_eqOn_neighborSet`: locality of the single-site
@@ -180,6 +184,12 @@ theorem map_eval_gibbsDistributionWith_singleton (i : I) (ω : I → E) :
   refine lintegral_congr fun y ↦ ?_
   by_cases hy : y ∈ A <;> simp [hy]
 
+/-- The single-site law is zero or a probability measure, as it is a Gibbs marginal. -/
+instance isZeroOrProbabilityMeasure_singleSiteLaw (i : I) (ω : I → E) :
+    IsZeroOrProbabilityMeasure (Φ.singleSiteLaw ρ i ω) := by
+  rw [← map_eval_gibbsDistributionWith_singleton]
+  infer_instance
+
 section Kernel
 
 variable [Countable I] [SigmaFinite ρ] {Φ ρ}
@@ -232,5 +242,13 @@ theorem singleSiteLaw_eq_of_eqOn_neighborSet {G : SimpleGraph I}
     (hΦ : Φ.IsNearestNeighbour G) (i : I) {ω η : I → E} (h : ∀ j, G.Adj i j → ω j = η j) :
     Φ.singleSiteLaw ρ i ω = Φ.singleSiteLaw ρ i η := by
   rw [singleSiteLaw_def, singleSiteLaw_def, singleSiteDensity_eq_of_eqOn_neighborSet ρ hΦ i h]
+
+/-- For fixed boundary conditions the single-site density is measurable in the spin
+whenever the singleton Hamiltonian is measurable. -/
+theorem measurable_singleSiteDensity (Φ : Potential I E) (ρ : Measure E) {i : I}
+    (h : Measurable (Φ.hamiltonian {i})) (ω : I → E) :
+    Measurable (Φ.singleSiteDensity ρ i ω) := by
+  rw [funext (Φ.singleSiteDensity_def ρ i ω)]
+  exact (Real.measurable_exp.comp (h.comp (measurable_update ω)).neg).div_const _
 
 end TauCeti.Potential

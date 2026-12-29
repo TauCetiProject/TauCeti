@@ -13,7 +13,8 @@ public import TauCeti.Topology.FiberBundle.Associated.Map
 If `G` acts trivially on `F`, the class `[p, v]` in the associated bundle `P ×_G F` of a principal
 `G`-bundle `P → B` does not depend on the frame `p`: `[p • g, v] = [p, g • v] = [p, v]`. So
 `[p, v] ↦ (b, v)` is a well-defined bijection of `P ×_G F` with the product `B × F`, and it is a
-homeomorphism (`TauCeti.AssociatedBundle.prodHomeomorphOfTrivial`), even though `P` itself need
+homeomorphism (`TauCeti.AssociatedBundle.prodHomeomorphOfTrivial`) over `B`
+(`TauCeti.AssociatedBundle.proj_prodHomeomorphOfTrivial_symm`), even though `P` itself need
 not be trivial. In every preferred chart the coordinate of `[p, v]` is `v`
 (`TauCeti.AssociatedBundle.trivializationAt_mk_snd_of_trivial`). An equivariant map between two
 spaces with trivial actions induces the product map `id × f` under these homeomorphisms
@@ -102,6 +103,12 @@ theorem prodHomeomorphOfTrivial_symm_apply {b : B} (p : P b) (v : F) :
 @[simp]
 theorem fst_prodHomeomorphOfTrivial (z : TotalSpace F (AssociatedBundle G P F)) :
     (prodHomeomorphOfTrivial P hF z).1 = z.proj :=
+  (rfl)
+
+/-- The inverse of the homeomorphism with the product sends `(b, v)` to a point over `b`. -/
+@[simp]
+theorem proj_prodHomeomorphOfTrivial_symm (x : B × F) :
+    ((prodHomeomorphOfTrivial P hF).symm x).proj = x.1 :=
   (rfl)
 
 /-- **Naturality of the product homeomorphism.** An equivariant map `f : F → F'` between spaces on

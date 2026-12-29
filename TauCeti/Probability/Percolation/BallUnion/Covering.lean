@@ -71,19 +71,6 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
 /-! ### One ball containing a given ball -/
 
-/-- In dimension `d ≥ 1`, the balls of radius in `s` that contain `x` within the fraction `t` of
-their radius have mean number `γ m(B(0, t)) ∫_s ρ ^ d ν(dρ)`. -/
-private theorem smul_prod_apply_setOf_dist_lt [Nontrivial E] (x : E) {t : ℝ} (ht : 0 ≤ t)
-    (s : Set ℝ) :
-    (γ • m.prod ν) {p : E × ℝ | p.2 ∈ s ∧ dist x p.1 < p.2 * t} =
-      γ * (m (ball 0 t) * ∫⁻ ρ in s, ENNReal.ofReal ρ ^ finrank ℝ E ∂ν) := by
-  rw [smul_apply, ENNReal.smul_def, smul_eq_mul, prod_apply_setOf_mem_and_dist_lt_mul m ν s x ht,
-    inter_comm, ← restrict_restrict measurableSet_Ioi, setLIntegral_eq_of_support_subset]
-  -- As `d ≠ 0`, the integrand vanishes for `ρ ≤ 0`.
-  intro ρ hρ
-  by_contra h0
-  simp [ENNReal.ofReal_of_nonpos (not_lt.1 h0), finrank_pos.ne'] at hρ
-
 /-- **One ball containing a ball.** In a Poisson Boolean model on a space of dimension at least
 `1`, some ball contains `ball x r` with probability
 `1 - exp (-γ ∫ m(closedBall 0 (ρ - r)) ν(dρ))`. -/
@@ -114,8 +101,8 @@ theorem IsPoissonRandomMeasure.one_sub_expNeg_le_measure_ball_subset_ball_ne_zer
     rw [addHaar_ball m 0 (by norm_num), ENNReal.ofReal_pow (by norm_num),
       ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
   rw [← hball, radiusTail_def,
-    ← smul_prod_apply_setOf_dist_lt x (by norm_num) (Ici (2 * r)),
-    ← h.measure_apply_ne_zero_eq_one_sub_expNeg]
+    ← prod_apply_setOf_mem_and_dist_lt_mul_of_nontrivial m ν (Ici (2 * r)) x (by norm_num),
+    ← smul_eq_mul, ← ENNReal.smul_def, ← smul_apply, ← h.measure_apply_ne_zero_eq_one_sub_expNeg]
   · refine measure_mono fun ω hω h0 ↦ hω (measure_mono_null (fun p hp ↦ ?_) h0)
     obtain ⟨h1, h2⟩ := hp
     rw [mem_Ici] at h1
@@ -192,7 +179,8 @@ theorem IsPoissonRandomMeasure.ae_ballUnion_ne_univ [Nontrivial E]
     refine h.ae_exists_eq_zero (fun n ↦ (measurable_snd measurableSet_Iio).inter (hmeas _)) hAd
       (a := γ * (m (ball (0 : E) 1) * ∫⁻ ρ, ENNReal.ofReal ρ ^ finrank ℝ E ∂ν))
       (by finiteness) fun n ↦ ?_
-    rw [smul_prod_apply_setOf_dist_lt _ zero_le_one (Iio (R n))]
+    rw [smul_apply, ENNReal.smul_def, smul_eq_mul,
+      prod_apply_setOf_mem_and_dist_lt_mul_of_nontrivial m ν (Iio (R n)) _ zero_le_one]
     gcongr
     exact Measure.restrict_le_self
   calc P {ω | (N ω).ballUnion = univ}
@@ -208,8 +196,9 @@ theorem IsPoissonRandomMeasure.ae_ballUnion_ne_univ [Nontrivial E]
         refine (measure_union_le _ _).trans (add_le_add (ae_iff.1 hA).le ?_)
         refine (measure_iUnion_le _).trans (tsum_le_tsum fun n ↦ ?_)
         refine (h.measure_apply_ne_zero_le _).trans ?_
-        rw [smul_prod_apply_setOf_dist_lt _ zero_le_one (Ici (R n)), ← radiusTail_def,
-          ← mul_assoc]
+        rw [smul_apply, ENNReal.smul_def, smul_eq_mul,
+          prod_apply_setOf_mem_and_dist_lt_mul_of_nontrivial m ν (Ici (R n)) _ zero_le_one,
+          ← radiusTail_def, ← mul_assoc]
         exact hRδ n
     _ ≤ 0 + ε := by gcongr
 

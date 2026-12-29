@@ -396,7 +396,14 @@ variable (X : Scheme.{u}) [IsLocallyNoetherian X]
 
 /-- The subgroup `RatEquiv X k` of `k`-cycles rationally equivalent to zero: the cycles of the form
 `Σ_j (i j)_* div (r j)` for a locally finite family of integral closed subschemes `W j` of
-dimension `k + 1` and nonzero rational functions `r j` on them. -/
+dimension `k + 1` and nonzero rational functions `r j` on them.
+
+Only families whose cycle is itself a `k`-cycle contribute. This is automatic for `X` locally of
+finite type over a field, but not in general, because the dimension of a point is that of its
+closure. For example, on the affine line over `ℤ_[2]`, which has dimension `2`, the divisor of
+`2 * x - 1` is a closed point, of dimension `0`, so it gives no relation between `1`-cycles. In the
+definition of the Stacks project, where the grading comes from a dimension function, it gives
+one. -/
 def RatEquiv (k : ℤ) : AddSubgroup (cyclesOfDimension X k) where
   carrier := {α | ∃ F : RatEquivFamily X k, F.cycle = α}
   zero_mem' := ⟨RatEquivFamily.empty X k, RatEquivFamily.cycle_empty⟩
@@ -445,7 +452,9 @@ section ChowGroup
 
 variable (X : Scheme.{u}) [IsLocallyNoetherian X]
 
-/-- The Chow group `CH_k(X)` of `k`-cycles modulo rational equivalence. -/
+/-- The Chow group `CH_k(X)` of `k`-cycles modulo rational equivalence. For `X` not locally of
+finite type over a field it can differ from the Chow group of the Stacks project; see
+`Chow.RatEquiv`. -/
 def ChowGroup (k : ℤ) : Type u :=
   cyclesOfDimension X k ⧸ RatEquiv X k
 
