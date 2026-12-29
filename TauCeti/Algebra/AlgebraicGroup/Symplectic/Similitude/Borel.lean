@@ -48,6 +48,8 @@ Everything is reduced to the case of `Sp₂ₘ` by the morphism of schemes
   stabilizer in `Sp₂ₘ` of the standard complete isotropic flag.
 * `TauCeti.SymplecticSimilitude.diagonalTorusCoordinateMap_apply_eq_zero_of_mem_borelHopfIdeal`: `B`
   contains the diagonal torus.
+* `TauCeti.SymplecticSimilitude.isSolvable_points_quotient_borelHopfIdeal`: the points of `B` over
+  every algebra form a solvable group.
 * `TauCeti.SymplecticSimilitude.borelTensorAlgEquiv`: `B ≅ 𝔾_m × (B ∩ Sp₂ₘ)` as schemes.
 * `TauCeti.SymplecticSimilitude.map_baseChangeHopfIdeal_borelHopfIdeal`: `B` commutes with base
   change.
@@ -67,39 +69,10 @@ open CategoryTheory Matrix WithConv TensorProduct
 open scoped LaurentPolynomial
 open TauCeti.ConstantFormSimilitude (kernelInclusionCoordinateMap)
 open TauCeti.GLSymplecticFin.IsotropicFlag (flagOrder)
-open TauCeti.GSp (siegelCocharacterFin)
 
 namespace TauCeti.SymplecticSimilitude
 
-universe u w
-
-/-! ### Multiplication by the section of the multiplier -/
-
-section Section
-
-variable {m : ℕ} {A : Type*} [CommRing A]
-
-/-- The matrix `μ(r)` is diagonal with units on the diagonal. -/
-private theorem exists_coe_siegelCocharacterFin_eq_diagonal (r : Aˣ) :
-    ∃ d : Fin (m + m) → Aˣ,
-      (siegelCocharacterFin m r : Matrix (Fin (m + m)) (Fin (m + m)) A) =
-        diagonal fun k ↦ (d k : A) := by
-  refine ⟨fun k ↦ Sum.elim (fun _ ↦ 1) (fun _ ↦ r) (finSumFinEquiv.symm k), ?_⟩
-  rw [GSp.coe_siegelCocharacterFin, smul_one_eq_diagonal, ← diagonal_one, fromBlocks_diagonal,
-    submatrix_diagonal_equiv]
-  congr 1
-  funext k
-  rcases h : finSumFinEquiv.symm k with i | i <;> simp [h]
-
-/-- Multiplying a matrix by `μ(r)` on the right does not change which entries vanish. -/
-private theorem mul_siegelCocharacterFin_apply_eq_zero_iff
-    (M : Matrix (Fin (m + m)) (Fin (m + m)) A) (r : Aˣ) (i j : Fin (m + m)) :
-    (M * (siegelCocharacterFin m r : Matrix (Fin (m + m)) (Fin (m + m)) A)) i j = 0 ↔
-      M i j = 0 := by
-  obtain ⟨d, hd⟩ := exists_coe_siegelCocharacterFin_eq_diagonal (m := m) r
-  rw [hd, mul_diagonal, Units.mul_left_eq_zero]
-
-end Section
+universe u v w
 
 /-! ### The Borel subgroup and its points -/
 
@@ -143,15 +116,14 @@ theorem mem_quotientPointsSubgroup_borelHopfIdeal_iff
     Symplectic.IsotropicFlag.weights_lt_weights_iff]
 
 /-- The section `r ↦ (μ(r), r)` of the multiplier has values in the Borel subgroup. -/
-theorem siegelCocharacterPoints_mem_borelHopfIdeal (r : Aˣ) :
+theorem siegelCocharacterPoints_mem_quotientPointsSubgroup_borelHopfIdeal (r : Aˣ) :
     (pointsMulEquiv R m A).symm (siegelCocharacterPoints R m A r) ∈
       CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra R m) (borelHopfIdeal R m)
         (CommAlgCat.of R A) := by
   rw [mem_quotientPointsSubgroup_borelHopfIdeal_iff, MulEquiv.apply_symm_apply,
     coe_siegelCocharacterPoints]
   intro i j hij
-  obtain ⟨d, hd⟩ := exists_coe_siegelCocharacterFin_eq_diagonal (m := m) r
-  rw [hd, diagonal_apply_ne]
+  rw [GSp.coe_siegelCocharacterFin_eq_diagonal, diagonal_apply_ne]
   exact fun h ↦ hij.ne (congrArg _ h.symm)
 
 variable (R m) in
@@ -189,70 +161,69 @@ theorem diagonalTorusCoordinateMap_apply_eq_zero_of_mem_borelHopfIdeal
   have h' := (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mp h x hx
   rwa [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply] at h'
 
+variable (R m) in
+/-- **The group of points of the Borel subgroup of `GSp₂ₘ` over every algebra is solvable**:
+it is a group of pairs of a matrix which is upper triangular in flag order and a unit. -/
+theorem isSolvable_points_quotient_borelHopfIdeal (A : Type w) [CommRing A] [Algebra R A] :
+    Group.IsSolvable (HopfAlgebra.points (R := R)
+      (H := CommHopfAlgCat.quotient (coordinateHopfAlgebra R m) (borelHopfIdeal R m))
+      (CommAlgCat.of R A)) := by
+  let q : HopfAlgebra.points (R := R) (H := CommHopfAlgCat.quotient (coordinateHopfAlgebra R m)
+      (borelHopfIdeal R m)) (CommAlgCat.of R A) →* GL (Fin (m + m)) A × Aˣ :=
+    (pointsSubgroup R m A).subtype.comp ((pointsMulEquiv R m A).toMonoidHom.comp
+      (CommHopfAlgCat.quotientPointsHom (coordinateHopfAlgebra R m) (borelHopfIdeal R m)
+        (CommAlgCat.of R A)).hom)
+  have hq : Function.Injective q := Subtype.val_injective.comp <|
+    (pointsMulEquiv R m A).injective.comp (CommHopfAlgCat.quotientPointsHom_injective _ _ _)
+  let φ := ((flagOrder m).reindexGL A).toMonoidHom.comp ((MonoidHom.fst _ _).comp q)
+  have hφ (x) : φ x ∈ upperTriangularGroup (Fin (m + m)) A := by
+    have h := (mem_quotientPointsSubgroup_borelHopfIdeal_iff _).mp
+      (CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup _ (borelHopfIdeal R m)
+        (CommAlgCat.of R A) x)
+    have h' := (Matrix.blockTriangular_reindex_iff (e := flagOrder m) (b := id)).mpr
+      fun i j hij ↦ h i j hij
+    simpa only [φ, q, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MonoidHom.coe_fst,
+      Subgroup.subtype_apply, UpperTriangularGroup.mem_iff, Equiv.coe_reindexGL,
+      Matrix.IsUpperTriangular, Matrix.reindex_apply] using h'
+  refine Group.isSolvable_of_isSolvable_injective
+    (f := (φ.codRestrict _ hφ).prod ((MonoidHom.snd _ _).comp q)) fun x y hxy ↦ hq ?_
+  obtain ⟨h₁, h₂⟩ := Prod.ext_iff.mp hxy
+  exact Prod.ext (((flagOrder m).reindexGL A).injective (congrArg Subtype.val h₁)) h₂
+
 end Definition
 
 /-! ### The morphism `(h, r) ↦ h μ(r)⁻¹` -/
 
 section Retraction
 
-variable (R : Type u) [CommRing R] (m : ℕ)
-
-/-- The coordinate morphism of `GSp₂ₘ → Sp₂ₘ`, `(h, r) ↦ h μ(r)⁻¹`. -/
-private noncomputable abbrev symplecticPart :
-    Symplectic.coordinateHopfAlgebra R m →ₐ[R] coordinateHopfAlgebra R m :=
-  (tensorCoordinateAlgEquiv R m).toAlgHom.comp Algebra.TensorProduct.includeRight
-
-variable {R m} {A : Type u} [CommRing A] [Algebra R A]
-
-/-- On points, `symplecticPart` is `(h, r) ↦ h μ(r)⁻¹`. -/
-private theorem coe_pointsMulEquiv_comp_symplecticPart (f : coordinateHopfAlgebra R m →ₐ[R] A) :
-    (Symplectic.pointsMulEquiv R m (A := A) (toConv (f.comp (symplecticPart R m))) :
-        GL (Fin (m + m)) A) =
-      (pointsMulEquiv R m A (toConv f) : GL (Fin (m + m)) A × Aˣ).1 *
-        siegelCocharacterFin m (pointsMulEquiv R m A (toConv f) : GL (Fin (m + m)) A × Aˣ).2⁻¹ := by
-  rw [← hopfIdealPointsSubgroupMulEquiv_comp_tensorCoordinateAlgEquiv_includeRight,
-    ← Symplectic.pointsMulEquiv_coe, GeneralLinear.coe_hopfIdealPointsSubgroupMulEquiv_apply,
-    AlgHom.comp_assoc]
+variable {R : Type u} [CommRing R] {m : ℕ} {A : Type u} [CommRing A] [Algebra R A]
 
 /-- A similitude `(h, r)` lies in the Borel subgroup of `GSp₂ₘ` exactly when `h μ(r)⁻¹` lies in that
 of `Sp₂ₘ`. -/
-private theorem comp_symplecticPart_mem_iff (f : coordinateHopfAlgebra R m →ₐ[R] A) :
-    toConv (f.comp (symplecticPart R m)) ∈ CommHopfAlgCat.quotientPointsSubgroup
+private theorem comp_symplecticPartAlgHom_mem_iff (f : coordinateHopfAlgebra R m →ₐ[R] A) :
+    toConv (f.comp (symplecticPartAlgHom R m)) ∈ CommHopfAlgCat.quotientPointsSubgroup
         (Symplectic.coordinateHopfAlgebra R m) (Symplectic.IsotropicFlag.definingHopfIdeal R m)
         (CommAlgCat.of R A) ↔
       toConv f ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra R m)
         (borelHopfIdeal R m) (CommAlgCat.of R A) := by
   rw [Symplectic.IsotropicFlag.mem_definingPointsSubgroup_iff,
     GLSymplecticFin.IsotropicFlag.mem_matrixSubgroup_iff_flagOrder,
-    mem_quotientPointsSubgroup_borelHopfIdeal_iff, coe_pointsMulEquiv_comp_symplecticPart]
-  simp only [Units.val_mul, mul_siegelCocharacterFin_apply_eq_zero_iff]
-
-/-- The inclusion of `Sp₂ₘ` followed by `(h, r) ↦ h μ(r)⁻¹` is the identity. -/
-private theorem kernelInclusionCoordinateMap_comp_symplecticPart :
-    ((kernelInclusionCoordinateMap R (m + m) (JFin m R)).hom :
-        coordinateHopfAlgebra R m →ₐ[R] Symplectic.coordinateHopfAlgebra R m).comp
-          (symplecticPart R m) = AlgHom.id R _ := by
-  apply toConv_injective
-  apply (Symplectic.pointsMulEquiv R m (A := Symplectic.coordinateHopfAlgebra R m)).injective
-  apply Subtype.ext
-  have h := coe_pointsMulEquiv_mapDomain_kernelInclusionCoordinateMap (R := R) (m := m)
-    (toConv (AlgHom.id R (Symplectic.coordinateHopfAlgebra R m)))
-  rw [BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.id_comp] at h
-  rw [coe_pointsMulEquiv_comp_symplecticPart, h, inv_one, map_one, mul_one]
+    mem_quotientPointsSubgroup_borelHopfIdeal_iff, coe_pointsMulEquiv_comp_symplecticPartAlgHom]
+  simp only [Units.val_mul, GSp.mul_siegelCocharacterFin_apply_eq_zero_iff]
 
 /-- If a closed subgroup `H` of `GSp₂ₘ` contains the Borel subgroup and `(h, r)` lies in `H`, then
 `h μ(r)⁻¹` lies in `H ∩ Sp₂ₘ`. -/
-private theorem comp_symplecticPart_mem_map {J : HopfIdeal R (coordinateHopfAlgebra R m)}
+private theorem comp_symplecticPartAlgHom_mem_map {J : HopfIdeal R (coordinateHopfAlgebra R m)}
     (hJ : J ≤ borelHopfIdeal R m) {f : coordinateHopfAlgebra R m →ₐ[R] A}
     (hf : toConv f ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra R m) J
       (CommAlgCat.of R A)) :
-    toConv (f.comp (symplecticPart R m)) ∈ CommHopfAlgCat.quotientPointsSubgroup
+    toConv (f.comp (symplecticPartAlgHom R m)) ∈ CommHopfAlgCat.quotientPointsSubgroup
       (Symplectic.coordinateHopfAlgebra R m)
       (J.map (kernelInclusionCoordinateMap R (m + m) (JFin m R)).hom) (CommAlgCat.of R A) := by
   refine (CommHopfAlgCat.mem_quotientPointsSubgroup_map_iff _ _ _ _).mpr ?_
   -- The point `(h μ(r)⁻¹, 1)` is `(h, r) (μ(r), r)⁻¹`.
   have hr := CommHopfAlgCat.quotientPointsSubgroup_le_of_le _ hJ _
-    (siegelCocharacterPoints_mem_borelHopfIdeal (R := R) (m := m)
+    (siegelCocharacterPoints_mem_quotientPointsSubgroup_borelHopfIdeal (R := R) (m := m)
       (pointsMulEquiv R m A (toConv f) : GL (Fin (m + m)) A × Aˣ).2)
   refine (congrArg (· ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra R m) J
     (CommAlgCat.of R A)) ?_).mpr (Subgroup.mul_mem _ hf (Subgroup.inv_mem _ hr))
@@ -260,7 +231,7 @@ private theorem comp_symplecticPart_mem_map {J : HopfIdeal R (coordinateHopfAlge
   apply Subtype.ext
   rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ← BialgHom.mapDomain_apply]
   refine (coe_pointsMulEquiv_mapDomain_kernelInclusionCoordinateMap _).trans ?_
-  rw [coe_pointsMulEquiv_comp_symplecticPart, map_mul, map_inv (pointsMulEquiv R m A),
+  rw [coe_pointsMulEquiv_comp_symplecticPartAlgHom, map_mul, map_inv (pointsMulEquiv R m A),
     MulEquiv.apply_symm_apply, Subgroup.coe_mul, Subgroup.coe_inv, coe_siegelCocharacterPoints]
   exact Prod.ext (by simp) (by simp)
 
@@ -298,42 +269,32 @@ private theorem ker_toBorelTensor :
         R[T;T⁻¹] ⊗[R] Symplectic.IsotropicFlag.coordinateHopfAlgebra R m) =
       (borelHopfIdeal R m).toIdeal := by
   apply le_antisymm
-  · -- The quotient map of `B` factors through `toBorelTensor`.
+  · -- The quotient map of `B` kills the kernel of `toBorelTensor`, which the ideal of `B ∩ Sp₂ₘ`
+    -- generates, because the symplectic part of a point of `B` lies in `B ∩ Sp₂ₘ`.
     let q := Ideal.Quotient.mkₐ R (borelHopfIdeal R m).toIdeal
-    have hq := (comp_symplecticPart_mem_iff q).mpr
+    have hq := (comp_symplecticPartAlgHom_mem_iff q).mpr
       ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mpr fun x hx ↦
         Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr hx))
-    let g : R[T;T⁻¹] ⊗[R] Symplectic.IsotropicFlag.coordinateHopfAlgebra R m →ₐ[R]
-        coordinateHopfAlgebra R m ⧸ (borelHopfIdeal R m).toIdeal :=
-      Algebra.TensorProduct.productMap
-        ((q.comp (tensorCoordinateAlgEquiv R m).toAlgHom).comp Algebra.TensorProduct.includeLeft)
-        (Ideal.Quotient.liftₐ _ (q.comp (symplecticPart R m)) fun x hx ↦
-          (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mp hq x
-            (HopfIdeal.mem_toIdeal.mp hx))
-    have hg : g.comp (Algebra.TensorProduct.map (AlgHom.id R R[T;T⁻¹]) (Ideal.Quotient.mkₐ R
-        (Symplectic.IsotropicFlag.definingHopfIdeal R m).toIdeal)) =
-        q.comp (tensorCoordinateAlgEquiv R m).toAlgHom := by
-      refine Algebra.TensorProduct.ext' fun a b ↦ ?_
-      have h : q (tensorCoordinateAlgEquiv R m (a ⊗ₜ[R] 1)) *
-          q (tensorCoordinateAlgEquiv R m (1 ⊗ₜ[R] b)) =
-          q (tensorCoordinateAlgEquiv R m (a ⊗ₜ[R] b)) := by
-        rw [← map_mul, ← map_mul, Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
-      simp only [g, AlgHom.comp_apply, Algebra.TensorProduct.map_tmul,
-        Algebra.TensorProduct.productMap_apply_tmul]
-      -- The lift to a quotient ring takes the given value on a class by definition.
+    have hle : Ideal.rightTensorIdeal R R[T;T⁻¹]
+        (Symplectic.IsotropicFlag.definingHopfIdeal R m).toIdeal ≤
+          RingHom.ker (q.comp (tensorCoordinateAlgEquiv R m).toAlgHom).toRingHom := by
+      refine (Ideal.rightTensorIdeal_le_iff _ _).mpr fun b hb ↦ ?_
+      have h := (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mp hq b
+        (HopfIdeal.mem_toIdeal.mp hb)
+      rw [ofConv_toConv, ← tensorCoordinateAlgEquiv_comp_includeRight, ← AlgHom.comp_assoc] at h
       exact h
     intro x hx
     obtain ⟨y, rfl⟩ := (tensorCoordinateAlgEquiv R m).surjective x
     rw [RingHom.mem_ker, RingHom.coe_coe, toBorelTensor_tensorCoordinateAlgEquiv] at hx
-    have h := DFunLike.congr_fun hg y
-    rw [AlgHom.comp_apply, hx, map_zero] at h
-    exact Ideal.Quotient.eq_zero_iff_mem.mp h.symm
+    exact Ideal.Quotient.eq_zero_iff_mem.mp
+      (hle ((Ideal.ker_tensorProduct_map_id_quotient _).le hx))
   · -- The point `toBorelTensor` lies in `B`, because its symplectic part lies in `B ∩ Sp₂ₘ`.
-    have h := (comp_symplecticPart_mem_iff (toBorelTensor R m)).mp
+    have h := (comp_symplecticPartAlgHom_mem_iff (toBorelTensor R m)).mp
       ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mpr fun x hx ↦ by
         have hx' : Ideal.Quotient.mk (Symplectic.IsotropicFlag.definingHopfIdeal R m).toIdeal x =
             0 := Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr hx)
-        rw [ofConv_toConv, AlgHom.comp_apply, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
+        rw [ofConv_toConv, ← tensorCoordinateAlgEquiv_comp_includeRight, AlgHom.comp_apply,
+          AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
           toBorelTensor_tensorCoordinateAlgEquiv, Algebra.TensorProduct.includeRight_apply,
           Algebra.TensorProduct.map_tmul, Ideal.Quotient.mkₐ_eq_mk, hx', tmul_zero])
     exact fun x hx ↦ (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mp h x
@@ -346,6 +307,11 @@ private noncomputable def borelQuotientAlgEquiv :
       R[T;T⁻¹] ⊗[R] Symplectic.IsotropicFlag.coordinateHopfAlgebra R m :=
   (Ideal.quotientEquivAlgOfEq R (ker_toBorelTensor R m).symm).trans
     (Ideal.quotientKerAlgEquivOfSurjective (toBorelTensor_surjective R m))
+
+private theorem borelQuotientAlgEquiv_mk (x : coordinateHopfAlgebra R m) :
+    borelQuotientAlgEquiv R m (Ideal.Quotient.mk _ x) = toBorelTensor R m x := by
+  rw [borelQuotientAlgEquiv, AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk,
+    Ideal.quotientKerAlgEquivOfSurjective_mk]
 
 /-- **The Borel subgroup of `GSp₂ₘ` is `𝔾_m × (B ∩ Sp₂ₘ)` as a scheme**, by
 `(h, r) ↦ (r, h μ(r)⁻¹)`, over every commutative ring. It is not an isomorphism of groups. -/
@@ -365,8 +331,15 @@ theorem borelTensorAlgEquiv_mk_tensorCoordinateAlgEquiv
       Algebra.TensorProduct.map (AlgHom.id R R[T;T⁻¹])
         ((Symplectic.IsotropicFlag.coordinateMap R m).hom :
           Symplectic.coordinateHopfAlgebra R m →ₐ[R]
-            Symplectic.IsotropicFlag.coordinateHopfAlgebra R m) x :=
-  toBorelTensor_tensorCoordinateAlgEquiv R m x
+            Symplectic.IsotropicFlag.coordinateHopfAlgebra R m) x := by
+  have h : ((Symplectic.IsotropicFlag.coordinateMap R m).hom :
+      Symplectic.coordinateHopfAlgebra R m →ₐ[R]
+        Symplectic.IsotropicFlag.coordinateHopfAlgebra R m) =
+      Ideal.Quotient.mkₐ R (Symplectic.IsotropicFlag.definingHopfIdeal R m).toIdeal :=
+    AlgHom.ext fun y ↦ CommHopfAlgCat.mkQuotient_apply _ _ y
+  rw [CommHopfAlgCat.mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk, borelTensorAlgEquiv, h,
+    ← toBorelTensor_tensorCoordinateAlgEquiv]
+  exact borelQuotientAlgEquiv_mk R m _
 
 /-- **The Borel subgroup of `GSp₂ₘ` is smooth** over every commutative ring. -/
 instance instSmoothQuotientBorelHopfIdeal :
@@ -383,33 +356,6 @@ section Field
 
 variable (k : Type u) [Field k] (m : ℕ)
 
-/-- The group of points of the Borel subgroup of `GSp₂ₘ` is solvable: it is a group of pairs of a
-matrix which is upper triangular in flag order and a unit. -/
-private theorem isSolvable_points (R : Type u) [CommRing R] (A : Type w) [CommRing A]
-    [Algebra R A] : Group.IsSolvable (WithConv (CommHopfAlgCat.quotient (coordinateHopfAlgebra R m)
-      (borelHopfIdeal R m) →ₐ[R] A)) := by
-  let q : HopfAlgebra.points (R := R) (H := CommHopfAlgCat.quotient (coordinateHopfAlgebra R m)
-      (borelHopfIdeal R m)) (CommAlgCat.of R A) →* GL (Fin (m + m)) A × Aˣ :=
-    (pointsSubgroup R m A).subtype.comp ((pointsMulEquiv R m A).toMonoidHom.comp
-      (CommHopfAlgCat.quotientPointsHom (coordinateHopfAlgebra R m) (borelHopfIdeal R m)
-        (CommAlgCat.of R A)).hom)
-  have hq : Function.Injective q := Subtype.val_injective.comp <|
-    (pointsMulEquiv R m A).injective.comp (CommHopfAlgCat.quotientPointsHom_injective _ _ _)
-  let φ := ((flagOrder m).reindexGL A).toMonoidHom.comp ((MonoidHom.fst _ _).comp q)
-  have hφ (x) : φ x ∈ upperTriangularGroup (Fin (m + m)) A := by
-    have h := (mem_quotientPointsSubgroup_borelHopfIdeal_iff _).mp
-      (CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup _ (borelHopfIdeal R m)
-        (CommAlgCat.of R A) x)
-    have h' := (Matrix.blockTriangular_reindex_iff (e := flagOrder m) (b := id)).mpr
-      fun i j hij ↦ h i j hij
-    simpa only [φ, q, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MonoidHom.coe_fst,
-      Subgroup.subtype_apply, UpperTriangularGroup.mem_iff, Equiv.coe_reindexGL,
-      Matrix.IsUpperTriangular, Matrix.reindex_apply] using h'
-  refine Group.isSolvable_of_isSolvable_injective
-    (f := (φ.codRestrict _ hφ).prod ((MonoidHom.snd _ _).comp q)) fun x y hxy ↦ hq ?_
-  obtain ⟨h₁, h₂⟩ := Prod.ext_iff.mp hxy
-  exact Prod.ext (((flagOrder m).reindexGL A).injective (congrArg Subtype.val h₁)) h₂
-
 /-- The Borel subgroup of `GSp₂ₘ` over a field is smooth, geometrically connected and geometrically
 solvable. -/
 theorem isBorelCandidate_borelHopfIdeal :
@@ -423,7 +369,8 @@ theorem isBorelCandidate_borelHopfIdeal :
         (MultiplicativeGroup.geometricallyConnectedCommHopfAlgProperty_laurentPolynomial k)
         (Symplectic.IsotropicFlag.geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra
           m k))
-  · exact (geometricallySolvablePointsCommHopfAlgProperty_iff k _).mpr (isSolvable_points m k _)
+  · exact (geometricallySolvablePointsCommHopfAlgProperty_iff k _).mpr
+      (isSolvable_points_quotient_borelHopfIdeal k m _)
 
 variable {k m}
 
@@ -440,21 +387,24 @@ private theorem isBorelCandidate_map [IsAlgClosed k]
   let I := J.map ι.hom
   let q := Ideal.Quotient.mkₐ k J.toIdeal
   -- The retraction of `H` onto `H ∩ Sp₂ₘ`.
-  have hq := comp_symplecticPart_mem_map hJB (f := q)
-    ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mpr fun x hx ↦
-      Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr hx))
+  have hq (x) (hx : x ∈ I.toIdeal) : q.comp (symplecticPartAlgHom k m) x = 0 :=
+    (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mp
+      (comp_symplecticPartAlgHom_mem_map hJB (f := q)
+        ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mpr fun x hx ↦
+          Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr hx)))
+      x (HopfIdeal.mem_toIdeal.mp hx)
   let σ : CommHopfAlgCat.quotient (Symplectic.coordinateHopfAlgebra k m) I →ₐ[k]
       CommHopfAlgCat.quotient (coordinateHopfAlgebra k m) J :=
-    Ideal.Quotient.liftₐ I.toIdeal (q.comp (symplecticPart k m)) fun x hx ↦
-      (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mp hq x (HopfIdeal.mem_toIdeal.mp hx)
+    Ideal.Quotient.liftₐ I.toIdeal (q.comp (symplecticPartAlgHom k m)) hq
   let τ := CommHopfAlgCat.quotientMap J I ι le_rfl
   have hσ : Function.LeftInverse τ.hom σ := by
     intro x
     obtain ⟨x, rfl⟩ := Ideal.Quotient.mkₐ_surjective k I.toIdeal x
-    have h := DFunLike.congr_fun (kernelInclusionCoordinateMap_comp_symplecticPart (R := k)
-      (m := m)) x
-    exact (CommHopfAlgCat.quotientMap_mk J I ι le_rfl (symplecticPart k m x)).trans
-      (congrArg (Ideal.Quotient.mkₐ k I.toIdeal) h)
+    have hx : σ (Ideal.Quotient.mkₐ k I.toIdeal x) = q (symplecticPartAlgHom k m x) :=
+      DFunLike.congr_fun (Ideal.Quotient.liftₐ_comp I.toIdeal _ hq) x
+    have h : ι.hom (symplecticPartAlgHom k m x) = x :=
+      DFunLike.congr_fun (kernelInclusionCoordinateMap_comp_symplecticPartAlgHom k m) x
+    rw [hx, Ideal.Quotient.mkₐ_eq_mk, CommHopfAlgCat.quotientMap_mk, h, Ideal.Quotient.mkₐ_eq_mk]
   have : IsReduced (CommHopfAlgCat.quotient (coordinateHopfAlgebra k m) J) :=
     isReduced_of_smoothCommHopfAlgProperty hJ.smooth
   have : IsReduced (CommHopfAlgCat.quotient (Symplectic.coordinateHopfAlgebra k m) I) :=
@@ -478,8 +428,9 @@ theorem isBorelOverAlgClosed_borelHopfIdeal [IsAlgClosed k] :
   have hle := hmin.le_of_le (isBorelCandidate_map hJB hJ)
     ((HopfIdeal.map_mono _ hJB).trans (borelHopfIdeal_map_kernelInclusionCoordinateMap k m).le)
   refine (HopfIdeal.le_iff_forall_quotientPointsSubgroup_le _ _).mpr fun A p hp ↦ ?_
-  exact (comp_symplecticPart_mem_iff p.ofConv).mp
-    (CommHopfAlgCat.quotientPointsSubgroup_le_of_le _ hle _ (comp_symplecticPart_mem_map hJB hp))
+  exact (comp_symplecticPartAlgHom_mem_iff p.ofConv).mp
+    (CommHopfAlgCat.quotientPointsSubgroup_le_of_le _ hle _
+      (comp_symplecticPartAlgHom_mem_map hJB hp))
 
 end Field
 
@@ -487,8 +438,8 @@ end Field
 
 /-- **The Borel subgroup of `GSp₂ₘ` commutes with base change**, for every homomorphism `R → K` of
 commutative rings. -/
-theorem map_baseChangeHopfIdeal_borelHopfIdeal (R K : Type u) [CommRing R] [CommRing K]
-    [Algebra R K] (m : ℕ) :
+theorem map_baseChangeHopfIdeal_borelHopfIdeal (R : Type u) (K : Type max u v) [CommRing R]
+    [CommRing K] [Algebra R K] (m : ℕ) :
     (CommHopfAlgCat.baseChangeHopfIdeal (K := K) (borelHopfIdeal R m)).map
         (ConstantFormSimilitude.coordinateHopfAlgebraBaseChangeIso
           (JFin_map m (algebraMap R K))).hom.hom =
