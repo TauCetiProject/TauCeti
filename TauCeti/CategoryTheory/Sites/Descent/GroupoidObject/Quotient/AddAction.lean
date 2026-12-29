@@ -25,14 +25,16 @@ determines it in three cases.
 * The quotient of `E` by its action on itself by translation is a point.
 * The quotient of a point by `E` is a gerbe over the terminal stack.
 
-It also says when an equivariant pair `(τ, f)` induces an equivalence `[X/E] ⟶ [X'/E']`: exactly
-when the square of `τ ⊗ₘ f : E ⊗ X ⟶ E' ⊗ X'` over `f ⊗ₘ f : X ⊗ X ⟶ X' ⊗ X'`, along
-`(e, x) ↦ (x, e +ᵥ x)`, is cartesian and the action morphism `E' ⊗ X ⟶ X'`, `(g, x) ↦ g +ᵥ f x`,
-generates a covering sieve. For a vector bundle `E` acting on a cone `X` this is the equivalence
-criterion of Behrend and Fantechi for presentations of cone stacks (*The intrinsic normal cone*,
-Proposition 1.7), with the cartesian condition asked of the whole square rather than only of the
-square of `e ↦ e +ᵥ 0` over `g ↦ g +ᵥ 0`. For translation actions along homomorphisms the two
-conditions agree (`actionGroupoid.isRestriction_hom_iff_isPullback_of_vadd_eq_add`).
+It also says when an equivariant pair `(τ, f)` induces an equivalence `[X/E] ⟶ [X'/E']`
+(`TauCeti.CategoryTheory.AddModObj.actionGroupoid.isEquivalence_map_hom_app_iff`). If `[X/E]` is a
+stack, this holds exactly when the square of `τ ⊗ₘ f : E ⊗ X ⟶ E' ⊗ X'` over
+`f ⊗ₘ f : X ⊗ X ⟶ X' ⊗ X'`, along `(e, x) ↦ (x, e +ᵥ x)`, is cartesian and the action morphism
+`E' ⊗ X ⟶ X'`, `(g, x) ↦ g +ᵥ f x`, generates a covering sieve. For a vector bundle `E` acting on
+a cone `X` this is the equivalence criterion of Behrend and Fantechi for presentations of cone
+stacks (*The intrinsic normal cone*, Proposition 1.7), with the cartesian condition asked of the
+whole square rather than only of the square of `e ↦ e +ᵥ 0` over `g ↦ g +ᵥ 0`. For translation
+actions along homomorphisms the two conditions agree
+(`actionGroupoid.isRestriction_hom_iff_isPullback_of_vadd_eq_add`).
 
 ## Main declarations
 
@@ -44,6 +46,10 @@ conditions agree (`actionGroupoid.isRestriction_hom_iff_isPullback_of_vadd_eq_ad
   quotient stack `[E/E]` of the translation action is terminal.
 * `TauCeti.CategoryTheory.AddModObj.actionGroupoid.isRelativeGerbe_terminal_lift`: the quotient
   stack of an action on a terminal object is a gerbe.
+* `TauCeti.CategoryTheory.AddModObj.actionGroupoid.isEquivalence_map_hom_app_iff`: if `[X/E]` is
+  a stack, the morphism `[X/E] ⟶ [X'/E']` induced by an equivariant pair `(τ, f)` is an equivalence
+  exactly when the square of `τ ⊗ₘ f` over `f ⊗ₘ f` is cartesian and the action morphism
+  `E' ⊗ X ⟶ X'` generates a covering sieve.
 -/
 
 public section

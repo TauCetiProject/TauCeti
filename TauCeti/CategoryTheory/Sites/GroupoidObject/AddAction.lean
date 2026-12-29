@@ -204,35 +204,45 @@ section Equivalence
 
 variable (τ : E ⟶ E') [IsAddMonHom τ] (f : X ⟶ X') (h : δ[E,X] ≫ f = (τ ⊗ₘ f) ≫ δ[E',X'])
 
+/-- `GroupoidObject.Hom.isRestriction_iff` for `hom τ f h`: the sections of the presheaves of the
+action groupoids are morphisms, and the source, target and arrow maps are composition with `snd`,
+`δ` and `τ ⊗ₘ f`. -/
+private lemma isRestriction_hom_iff_existsUnique :
+    (hom τ f h).IsRestriction ↔ ∀ ⦃T : C⦄ (x x' : T ⟶ X) (r' : T ⟶ E' ⊗ X'),
+      r' ≫ snd E' X' = x ≫ f → r' ≫ δ[E',X'] = x' ≫ f →
+        ∃! r : T ⟶ E ⊗ X, r ≫ (τ ⊗ₘ f) = r' ∧ r ≫ snd E X = x ∧ r ≫ δ[E,X] = x' := by
+  rw [GroupoidObject.Hom.isRestriction_iff]
+  exact ⟨fun H T ↦ H (U := op T), fun H U ↦ H (T := unop U)⟩
+
+/-- The morphisms `r : T ⟶ Y ⊗ Z` with `r ≫ snd Y Z = z` are the morphisms `lift y z`. -/
+private lemma existsUnique_lift_iff {T Y Z : C} (z : T ⟶ Z) (P Q : (T ⟶ Y ⊗ Z) → Prop) :
+    (∃! r : T ⟶ Y ⊗ Z, P r ∧ r ≫ snd Y Z = z ∧ Q r) ↔
+      ∃! y : T ⟶ Y, P (lift y z) ∧ Q (lift y z) := by
+  have hr {r : T ⟶ Y ⊗ Z} (hr : r ≫ snd Y Z = z) : lift (r ≫ fst Y Z) z = r := by
+    rw [← hr, lift_comp_fst_snd]
+  have hPQ {r : T ⟶ Y ⊗ Z} (hz : r ≫ snd Y Z = z) (hP : P r) (hQ : Q r) :
+      P (lift (r ≫ fst Y Z) z) ∧ Q (lift (r ≫ fst Y Z) z) := by
+    rw [hr hz]
+    exact ⟨hP, hQ⟩
+  refine ⟨fun ⟨r, ⟨hP, hz, hQ⟩, hu⟩ ↦ ⟨r ≫ fst Y Z, hPQ hz hP hQ, fun y hy ↦ ?_⟩,
+    fun ⟨y, hy, hu⟩ ↦ ⟨lift y z, ⟨hy.1, lift_snd _ _, hy.2⟩, fun r ⟨hP, hz, hQ⟩ ↦ ?_⟩⟩
+  · rw [← hu _ ⟨hy.1, lift_snd _ _, hy.2⟩, lift_fst]
+  · rw [← hr hz, hu (r ≫ fst Y Z) (hPQ hz hP hQ)]
+
 /-- The morphism of action groupoids given by `(τ, f)` exhibits the action groupoid of `E` on `X` as
 a restriction if and only if every point `g` of `E'` which moves `f x` to `f x'` is `τ e` for a
 unique point `e` of `E` which moves `x` to `x'`. -/
 theorem isRestriction_hom_iff :
     (hom τ f h).IsRestriction ↔ ∀ ⦃T : C⦄ (x x' : T ⟶ X) (g : T ⟶ E'),
       g +ᵥ x ≫ f = x' ≫ f → ∃! e : T ⟶ E, e ≫ τ = g ∧ e +ᵥ x = x' := by
-  rw [GroupoidObject.Hom.isRestriction_iff]
-  -- The sections of the presheaves of the action groupoids are morphisms, and the source, target
-  -- and arrow maps are composition with `snd`, `δ` and `τ ⊗ₘ f`.
-  change (∀ ⦃U : Cᵒᵖ⦄ (x x' : unop U ⟶ X) (r' : unop U ⟶ E' ⊗ X'), r' ≫ snd E' X' = x ≫ f →
-      r' ≫ δ[E',X'] = x' ≫ f → ∃! r : unop U ⟶ E ⊗ X,
-        r ≫ (τ ⊗ₘ f) = r' ∧ r ≫ snd E X = x ∧ r ≫ δ[E,X] = x') ↔ _
-  refine ⟨fun H T x x' g hg ↦ ?_, fun H U x x' r' hs ht ↦ ?_⟩
-  · obtain ⟨r, ⟨h₀, h₁, h₂⟩, hu⟩ := H (U := op T) x x' (lift g (x ≫ f)) (lift_snd _ _)
-      (by rw [comp_vadd_eq_fst_vadd_snd, lift_fst, lift_snd, hg])
-    rw [comp_vadd_eq_fst_vadd_snd, h₁] at h₂
-    refine ⟨r ≫ fst E X, ⟨?_, h₂⟩, fun e ⟨he, hx⟩ ↦ ?_⟩
-    · simpa using h₀ =≫ fst E' X'
-    · have := hu (lift e x) ⟨by ext <;> simp [he], lift_snd _ _, by
-        rw [comp_vadd_eq_fst_vadd_snd, lift_fst, lift_snd, hx]⟩
-      rw [← this, lift_fst]
-  · obtain ⟨e, ⟨he, hx⟩, hu⟩ := H x x' (r' ≫ fst E' X')
-      (by rw [← hs, ← comp_vadd_eq_fst_vadd_snd, ht])
-    refine ⟨lift e x, ⟨by ext <;> simp [he, hs], lift_snd _ _, by
-      rw [comp_vadd_eq_fst_vadd_snd, lift_fst, lift_snd, hx]⟩, fun r ⟨h₀, h₁, h₂⟩ ↦ ?_⟩
-    rw [comp_vadd_eq_fst_vadd_snd, h₁] at h₂
-    refine CartesianMonoidalCategory.hom_ext _ _ ?_ (by rw [lift_snd, h₁])
-    rw [lift_fst]
-    exact hu _ ⟨by simpa using h₀ =≫ fst E' X', h₂⟩
+  rw [isRestriction_hom_iff_existsUnique]
+  refine forall_congr' fun T ↦ forall₂_congr fun x x' ↦ ⟨fun H g hg ↦ ?_, fun H r' hs ht ↦ ?_⟩
+  · refine existsUnique_congr (fun e ↦ ?_) |>.1 <| (existsUnique_lift_iff x _ _).1 <|
+      H (lift g (x ≫ f)) (lift_snd _ _) (by rw [comp_vadd_eq_fst_vadd_snd, lift_fst, lift_snd, hg])
+    simp [CartesianMonoidalCategory.hom_ext_iff, comp_vadd_eq_fst_vadd_snd (lift e x)]
+  · refine (existsUnique_lift_iff x _ _).2 <| existsUnique_congr (fun e ↦ ?_) |>.1 <|
+      H (r' ≫ fst E' X') (by rw [← hs, ← comp_vadd_eq_fst_vadd_snd, ht])
+    simp [CartesianMonoidalCategory.hom_ext_iff, comp_vadd_eq_fst_vadd_snd (lift e x), hs]
 
 /-- **The equivalence criterion, cartesian part.** The morphism of action groupoids given by
 `(τ, f)` exhibits the action groupoid of `E` on `X` as a restriction if and only if the square of
@@ -243,27 +253,14 @@ theorem isRestriction_hom_iff_isPullback :
       IsPullback (τ ⊗ₘ f) (lift (snd E X) δ[E,X]) (lift (snd E' X') δ[E',X']) (f ⊗ₘ f) := by
   have w : (τ ⊗ₘ f) ≫ lift (snd E' X') δ[E',X'] = lift (snd E X) δ[E,X] ≫ (f ⊗ₘ f) := by
     ext <;> simp [h]
-  rw [IsPullback.iff_existsUnique w, isRestriction_hom_iff]
-  refine ⟨fun H T r' q hq ↦ ?_, fun H T x x' g hg ↦ ?_⟩
-  · have hs : r' ≫ snd E' X' = q ≫ fst X X ≫ f := by simpa using hq =≫ fst X' X'
-    have ht : r' ≫ δ[E',X'] = q ≫ snd X X ≫ f := by simpa using hq =≫ snd X' X'
-    obtain ⟨e, ⟨he, hx⟩, hu⟩ := H (q ≫ fst X X) (q ≫ snd X X) (r' ≫ fst E' X')
-      (by rw [Category.assoc, Category.assoc, ← hs, ← comp_vadd_eq_fst_vadd_snd, ht])
-    refine ⟨lift e (q ≫ fst X X), ⟨by ext <;> simp [he, hs], by
-      ext <;> simp [comp_vadd_eq_fst_vadd_snd (lift e _), hx]⟩, fun r ⟨h₀, h₁⟩ ↦ ?_⟩
-    have h₁₁ : r ≫ snd E X = q ≫ fst X X := by simpa using h₁ =≫ fst X X
-    have h₁₂ : r ≫ δ[E,X] = q ≫ snd X X := by simpa using h₁ =≫ snd X X
-    refine CartesianMonoidalCategory.hom_ext _ _ ?_ (by rw [lift_snd, h₁₁])
-    rw [lift_fst]
-    exact hu _ ⟨by simpa using h₀ =≫ fst E' X', by rw [← h₁₁, ← comp_vadd_eq_fst_vadd_snd, h₁₂]⟩
-  · obtain ⟨r, ⟨h₀, h₁⟩, hu⟩ := H (lift g (x ≫ f)) (lift x x') (by
-      ext <;> simp [comp_vadd_eq_fst_vadd_snd (lift g _), hg])
-    have h₁₁ : r ≫ snd E X = x := by simpa using h₁ =≫ fst X X
-    have h₁₂ : r ≫ δ[E,X] = x' := by simpa using h₁ =≫ snd X X
-    refine ⟨r ≫ fst E X, ⟨by simpa using h₀ =≫ fst E' X', by
-      rw [← h₁₁, ← comp_vadd_eq_fst_vadd_snd, h₁₂]⟩, fun e ⟨he, hx⟩ ↦ ?_⟩
-    rw [← hu (lift e x) ⟨by ext <;> simp [he], by
-      ext <;> simp [comp_vadd_eq_fst_vadd_snd (lift e x), hx]⟩, lift_fst]
+  -- a point `q` of `X ⊗ X` is the pair of points `q ≫ fst X X` and `q ≫ snd X X` of `X`
+  rw [IsPullback.iff_existsUnique w, isRestriction_hom_iff_existsUnique]
+  refine ⟨fun H T r' q hq ↦ ?_, fun H T x x' r' hs ht ↦ ?_⟩
+  · refine existsUnique_congr (fun r ↦ ?_) |>.1 <| H (q ≫ fst X X) (q ≫ snd X X) r'
+      (by simpa using hq =≫ fst X' X') (by simpa using hq =≫ snd X' X')
+    simp [CartesianMonoidalCategory.hom_ext_iff (Y := X)]
+  · refine existsUnique_congr (fun r ↦ ?_) |>.2 <| H r' (lift x x') (by ext <;> simp [hs, ht])
+    simp [CartesianMonoidalCategory.hom_ext_iff (Y := X)]
 
 /-- **The equivalence criterion for presentations by additive actions.** For a topology `J`, the
 morphism of action groupoids given by `(τ, f)` is a local equivalence if and only if the square of
@@ -292,13 +289,15 @@ end Equivalence
 
 section Translation
 
-variable {A A' : C} [AddGrpObj A] [AddGrpObj A'] [AddModObj E A] [AddModObj E' A']
+variable {A A' : C} [AddGrpObj A] [AddMonObj A'] [AddModObj E A] [AddModObj E' A']
   {d : E ⟶ A} {d' : E' ⟶ A'}
 
 /-- **The equivalence criterion for translation actions.** Let `E` act on `A` and `E'` on `A'` by
 translation along homomorphisms `d : E ⟶ A` and `d' : E' ⟶ A'`, and let `ψ : A ⟶ A'` be a
-homomorphism equivariant along `τ`, so that `d ≫ ψ = τ ≫ d'`. Then the square of arrows of the
-action groupoids is cartesian if and only if the square of `d` over `d'` is. -/
+homomorphism equivariant along `τ`, so that `d ≫ ψ = τ ≫ d'`. Then the morphism of action groupoids
+given by `(τ, ψ)` is a restriction (equivalently, by `isRestriction_hom_iff_isPullback`, the square
+of arrows of the action groupoids is cartesian) if and only if the square of `d` over `d'` is
+cartesian. -/
 theorem isRestriction_hom_iff_isPullback_of_vadd_eq_add
     (hd : ∀ ⦃T : C⦄ (e : T ⟶ E) (a : T ⟶ A), e +ᵥ a = e ≫ d + a)
     (hd' : ∀ ⦃T : C⦄ (e : T ⟶ E') (a : T ⟶ A'), e +ᵥ a = e ≫ d' + a)
@@ -308,20 +307,19 @@ theorem isRestriction_hom_iff_isPullback_of_vadd_eq_add
   -- the square of `d` over `d'` commutes: evaluate `h` at the point `(𝟙 E, 0)` of `E ⊗ A`
   have hψ : d ≫ ψ = τ ≫ d' := by
     have h₀ := lift (𝟙 E) (0 : E ⟶ A) ≫= h
-    rw [← Category.assoc, comp_vadd_eq_fst_vadd_snd, lift_fst, lift_snd, hd, ← Category.assoc,
-      lift_map, comp_vadd_eq_fst_vadd_snd, lift_fst, lift_snd, hd', AddMonObj.zero_comp, add_zero,
-      add_zero, Category.id_comp, Category.id_comp] at h₀
-    exact h₀
+    simp only [← Category.assoc, comp_vadd_eq_fst_vadd_snd] at h₀
+    simpa [hd, hd', AddMonObj.comp_add] using h₀
   rw [isRestriction_hom_iff, IsPullback.iff_existsUnique hψ]
   refine ⟨fun H T a g hg ↦ ?_, fun H T x x' g hg ↦ ?_⟩
   · obtain ⟨e, ⟨he, ha⟩, hu⟩ := H 0 a g (by rw [hd', AddMonObj.zero_comp, add_zero, hg])
     rw [hd, add_zero] at ha
     exact ⟨e, ⟨ha, he⟩, fun e' ⟨ha', he'⟩ ↦ hu e' ⟨he', by rw [hd, add_zero, ha']⟩⟩
   · rw [hd'] at hg
-    -- the point `x' - x` of `A`, which `g` moves to `0` after `ψ`
+    -- the point `x' - x` of `A`, which `g` moves to `0` after `ψ`; `x ≫ ψ` is cancelled by
+    -- `-x ≫ ψ`, so no negation on `A'` is needed
     have hψx : (x' + -x) ≫ ψ = g ≫ d' := by
-      rw [← add_neg_eq_iff_eq_add.2 hg.symm, eq_add_neg_iff_add_eq, ← AddMonObj.add_comp,
-        neg_add_cancel_right]
+      rw [AddMonObj.add_comp, ← hg, add_assoc, ← AddMonObj.add_comp, add_neg_cancel,
+        AddMonObj.zero_comp, add_zero]
     obtain ⟨e, ⟨he, hg'⟩, hu⟩ := H (x' + -x) g hψx
     refine ⟨e, ⟨hg', by rw [hd, he, neg_add_cancel_right]⟩, fun e' ⟨hg'', hx⟩ ↦ hu e' ⟨?_, hg''⟩⟩
     rw [hd] at hx

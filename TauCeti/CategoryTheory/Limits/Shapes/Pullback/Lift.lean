@@ -32,6 +32,9 @@ this map, with target `U ×_S S'` (`CategoryTheory.IsPullback.pullbackLift_pullb
 The same holds with the factors of the targets swapped, for the induced maps `S' ×_S U ⟶ T ×_S S'`
 (`CategoryTheory.IsPullback.pullbackLift_snd_comp`) and `U' ⟶ S' ×_S U`
 (`CategoryTheory.IsPullback.pullbackLift_pullbackLift_snd`).
+
+A commutative square is a pullback square if and only if every compatible pair `a : T ⟶ X`,
+`b : T ⟶ Y` lifts uniquely (`CategoryTheory.IsPullback.iff_existsUnique`).
 -/
 
 public section
