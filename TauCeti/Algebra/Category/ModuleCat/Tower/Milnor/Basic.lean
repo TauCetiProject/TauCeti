@@ -664,8 +664,9 @@ theorem quasiIso_isLimitLimComplexCone_lift (hC : ∀ i, Function.Surjective (C.
       (C.homology j).limLift f (transition_comp_homologyMap_π s j) :=
     homologyToLim_comp_homologyMap s φ hφ j
   obtain ⟨N, hN⟩ := hs j
-  have h := (C.homology j).limLift_bijective_of_le f (transition_comp_homologyMap_π s j) N
-    fun n hn ↦ hbij j n (hN n hn)
+  have h := (C.homology j).limLift_bijective f (transition_comp_homologyMap_π s j)
+    (hbij j N (hN N le_rfl)).1 fun m ↦
+      ⟨max m N, le_max_left m N, (hbij j _ (hN _ (le_max_right m N))).2⟩
   rw [← hcomp, LinearMap.coe_comp] at h
   exact (hlim.of_comp_iff' _).1 h
 
@@ -685,11 +686,11 @@ theorem quasiIsoAt_limComplexπ (hC : ∀ i, Function.Surjective (C.term i).shif
       (C.homology i).subsingleton_limOne_of_surjective_of_le N fun k hk ↦ by
         rw [homology_transition]
         exact (ModuleCat.epi_iff_surjective _).1 (hi i hij k hk)
-  -- the tower of homology modules in degree `j` is constant from `N` on
-  have hπ := (C.homology j).limπ_bijective_of_le N (fun k hk ↦ by
+  -- the tower of homology modules in degree `j` is constant from `n` on
+  have hπ := (C.homology j).limπ_bijective_of_le fun k hk ↦ by
     rw [homology_transition]
     exact (ConcreteCategory.isIso_iff_bijective _).1
-      ((quasiIsoAt_iff_isIso_homologyMap _ _).1 (hj k hk))) hn
+      ((quasiIsoAt_iff_isIso_homologyMap _ _).1 (hj k (hn.trans hk)))
   rw [quasiIsoAt_iff_isIso_homologyMap, ConcreteCategory.isIso_iff_bijective]
   have : ⇑(HomologicalComplex.homologyMap (C.limComplexπ n) j).hom =
       (C.homology j).limπ n ∘ C.homologyToLim j :=

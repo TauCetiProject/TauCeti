@@ -111,7 +111,7 @@ theorem isMittagLeffler_of_surjective_of_le (N : ℕ)
   refine (F.isMittagLeffler_iff_ranges).2 fun n ↦ ⟨max n N, le_max_left n N, fun k hk ↦ ?_⟩
   rw [← F.transitionOfLE_comp_transitionOfLE (le_max_left n N) hk, LinearMap.range_comp,
     LinearMap.range_eq_top.2
-      (F.transitionOfLE_surjective (fun i hi ↦ h i ((le_max_right n N).trans hi)) hk),
+      (F.transitionOfLE_surjective (fun i hi _ ↦ h i ((le_max_right n N).trans hi)) hk),
     Submodule.map_top]
 
 /-- **Towers with surjective transitions are Mittag-Leffler.** -/
@@ -140,7 +140,7 @@ theorem exists_limπ_eq_of_forall_mem_range (h : F.IsMittagLeffler) {n : ℕ} (x
   -- `x` lies in the eventual range of the underlying functor to types, and elements of the
   -- eventual ranges lift along the transitions through the eventual ranges.
   refine F.exists_limπ_eq_of_forall_exists_transition_eq
-    (fun k y ↦ y ∈ (F ⋙ forget (ModuleCat R)).eventualRange (op k)) (fun k y hy ↦ ?_)
+    (fun k y ↦ y ∈ (F ⋙ forget (ModuleCat R)).eventualRange (op k)) (fun k _ y hy ↦ ?_)
     ((F ⋙ forget (ModuleCat R)).mem_eventualRange_iff.2 fun k f ↦ ?_)
   · obtain ⟨y', hy', rfl⟩ :=
       h.subset_image_eventualRange (F ⋙ forget (ModuleCat R)) (homOfLE (Nat.le_succ k)).op hy
@@ -209,7 +209,7 @@ theorem shift_surjective_of_isMittagLeffler (h : F.IsMittagLeffler) :
     exact ⟨a, rfl⟩
   intro b
   obtain ⟨y, hy⟩ := F.exists_sub_shift_mem B (fun n ↦ ⟨m n, hnm n, le_rfl⟩) b
-  obtain ⟨z, hz⟩ := F.mem_range_shift_of_le_map B hB hy
+  obtain ⟨z, hz⟩ := F.mem_range_shift_of_le_map B 0 (fun n _ ↦ hB n) (fun n _ ↦ hy n)
   exact ⟨y + z, funext fun n ↦ by rw [map_add, hz, Pi.add_apply, add_sub_cancel]⟩
 
 /-- **Mittag-Leffler towers have vanishing `lim¹`** (Stacks, Tag 07KW). -/

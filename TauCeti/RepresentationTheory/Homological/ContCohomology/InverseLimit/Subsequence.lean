@@ -115,7 +115,7 @@ theorem subsequence_transition_surjective (i : ℕ) :
     exact hπ n
   rw [Functor.comp_map, Functor.op_map, Quiver.Hom.unop_op, Monotone.functor_map_homOfLE,
     ← hmap, ← ModuleTower.transitionOfLE_def]
-  exact T.transitionOfLE_surjective (fun n _ ↦ h n) _
+  exact T.transitionOfLE_surjective (fun n _ _ ↦ h n) _
 
 variable [∀ i, DiscreteTopology (X.obj i).V]
   (hX : ∀ i, Continuous fun p : G × (X.obj i).V ↦ (X.obj i).ρ p.1 p.2)

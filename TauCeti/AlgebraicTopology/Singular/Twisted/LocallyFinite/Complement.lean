@@ -212,8 +212,10 @@ private lemma toTwistedHomology_bijective (j : ℕ) :
     rw [ModuleTower.transition_def, ← ModuleCat.hom_comp]
     exact congrArg ModuleCat.Hom.hom <| (IsIso.inv_comp_eq _).2 <| (IsIso.eq_comp_inv _).2 <|
       homology_map_comp_towerToRelative L hK hKA hsub hcover hzero n j
-  have hlift := (C.homology j).limLift_bijective_of_le f hf 0 fun n _ ↦
-    ConcreteCategory.bijective_of_isIso (inv (towerToRelative L hK hKA hsub hcover hzero n j))
+  have hlift := (C.homology j).limLift_bijective f hf (N := 0)
+    (ConcreteCategory.bijective_of_isIso (inv (towerToRelative L hK hKA hsub hcover hzero 0 j))).1
+    fun m ↦ ⟨m, le_rfl, (ConcreteCategory.bijective_of_isIso
+      (inv (towerToRelative L hK hKA hsub hcover hzero m j))).2⟩
   have hleft : (towerToRelative L hK hKA hsub hcover hzero 0 j).hom ∘ₗ ModuleTower.limπ _ 0 ∘ₗ
       (C.homology j).limLift f hf = LinearMap.id := by
     rw [ModuleTower.limπ_comp_limLift, ← ModuleCat.hom_comp, IsIso.inv_hom_id, ModuleCat.hom_id]
