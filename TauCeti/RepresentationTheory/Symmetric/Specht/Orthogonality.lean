@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Data.Nat.Cast.IsUnit
 public import TauCeti.RepresentationTheory.CharacterTable.Specification
 public import TauCeti.RepresentationTheory.Symmetric.ClassSize
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Complex
@@ -51,12 +52,13 @@ not irreducibility over `R`.
 * `TauCeti.symmetricCharacterTable_column_orthogonality`: **second (column) orthogonality**,
   `∑_μ χ^μ(ν) χ^μ(ν') = z_ν` when `ν = ν'` and `0` otherwise.
 * `TauCeti.symmetricCharacterTable_row_orthogonality`: **first (row) orthogonality**,
-  `∑_ν (n !/z_ν) χ^μ(ν) χ^μ'(ν) = n !` when `μ = μ'` and `0` otherwise, with
-  `TauCeti.sum_symmetricCharacterTable_mul_div_zPart` its normalized form `∑_ν χ^μ(ν) χ^μ'(ν)/z_ν`.
+  `∑_ν (n !/z_ν) χ^μ(ν) χ^μ'(ν) = n !` when `μ = μ'` and `0` otherwise.
+* `IsUnit.sum_symmetricCharacterTable_mul_mul_ringInverse_zPart`: normalized row orthogonality
+  with weights `1 / z_ν` when `n !` is a unit.
 * `TauCeti.sum_perm_spechtChar_mul_spechtChar`: row orthogonality summed over the permutations,
   `∑_σ χ^μ(σ) χ^ν(σ) = n !` when `μ = ν` and `0` otherwise.
 * `TauCeti.sum_spechtChar_mul_spechtChar`: column orthogonality read at two permutations.
-* `TauCeti.eq_sum_spechtChar`: **when `n !` is a unit in `R`, every `R`-valued class function
+* `IsUnit.eq_sum_spechtChar`: **when `n !` is a unit in `R`, every `R`-valued class function
   `f` of `Sₙ` is `∑_μ ⟨f, χ^μ⟩ χ^μ`**.
 * `TauCeti.sum_finrank_spechtModule_mul_spechtChar`: **`∑_{μ ⊢ n} f^μ χ^μ(σ)` is `n !` at the
   identity and `0` elsewhere**, column orthogonality against the identity class: the character of
@@ -265,8 +267,8 @@ theorem symmetricCharacterTable_row_orthogonality (μ μ' : n.Partition) :
 /-- **Normalized row orthogonality for `Sₙ`**: when `n !` is a unit in `R`, the rows are
 orthonormal for `⟨f, g⟩ = ∑_ν f(ν) g(ν) / z_ν`. Division by `z_ν` is multiplication by the
 inverse of a central unit, since `z_ν` divides `n !`. -/
-theorem sum_symmetricCharacterTable_mul_div_zPart {R : Type*} [Ring R]
-    (hfac : IsUnit (n ! : R)) (μ μ' : n.Partition) :
+theorem _root_.IsUnit.sum_symmetricCharacterTable_mul_mul_ringInverse_zPart
+    {R : Type*} [Ring R] (hfac : IsUnit (n ! : R)) (μ μ' : n.Partition) :
     ∑ ν : n.Partition, (symmetricCharacterTable n μ ν : R) * symmetricCharacterTable n μ' ν *
         Ring.inverse (zPart ν : R) = if μ = μ' then 1 else 0 := by
   have hrow := congrArg (Int.cast : ℤ → R) (symmetricCharacterTable_row_orthogonality μ μ')
@@ -274,11 +276,11 @@ theorem sum_symmetricCharacterTable_mul_div_zPart {R : Type*} [Ring R]
   apply hfac.mul_left_cancel
   rw [Finset.mul_sum, mul_ite, mul_one, mul_zero, ← hrow]
   refine Finset.sum_congr rfl fun ν _ ↦ ?_
+  have hd := zPart_dvd_factorial ν
   have hsize : ((n ! / zPart ν : ℕ) : R) * zPart ν = n ! := by
-    rw [← Nat.cast_mul, Nat.div_mul_cancel (zPart_dvd_factorial ν)]
-  rw [← hsize, (Nat.cast_commute _ _).isUnit_mul_iff] at hfac
+    rw [← Nat.cast_mul, Nat.div_mul_cancel hd]
   rw [← hsize, mul_assoc, ← mul_assoc (zPart ν : R), Nat.cast_comm (zPart ν),
-    Ring.mul_inverse_cancel_right _ _ hfac.2, mul_assoc]
+    Ring.mul_inverse_cancel_right _ _ (hfac.natCast_of_dvd hd), mul_assoc]
 
 /-! ### Column orthogonality at permutations, and the expansion of class functions -/
 
@@ -316,7 +318,7 @@ theorem sum_perm_spechtChar_mul_spechtChar (μ ν : n.Partition) :
 
 /-- **The Specht characters span the `R`-valued class functions of `Sₙ` when `n !` is a unit**:
 the coefficient of the ordinary character `χ^μ` is `(1 / n!) ∑_π f(π) χ^μ(π)`. -/
-theorem eq_sum_spechtChar {R : Type*} [Ring R] (hfac : IsUnit (n ! : R))
+theorem _root_.IsUnit.eq_sum_spechtChar {R : Type*} [Ring R] (hfac : IsUnit (n ! : R))
     (f : ClassFunction R (Equiv.Perm (Fin n))) (σ : Equiv.Perm (Fin n)) :
     f.val σ = ∑ μ : n.Partition,
       (Ring.inverse (n ! : R) * ∑ π, f.val π * spechtChar μ π) * spechtChar μ σ := by
