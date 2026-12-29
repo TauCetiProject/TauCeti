@@ -71,13 +71,17 @@ private theorem hasExpDecay_airyAi :
     (HasExpDecay (1 / 2) Real.airyAi ∧ HasExpDecay (1 / 2) fun u ↦ u * Real.airyAi u) ∧
       HasExpDecay (1 / 2) (deriv Real.airyAi) ∧
       HasExpDecay (1 / 2) fun u ↦ u * deriv Real.airyAi u := by
-  refine ⟨hasExpDecay_of_norm_le_mul_exp_neg_mul (b := 1) (by norm_num)
-      Real.differentiable_airyAi.continuous fun a ↦ ?_,
-    hasExpDecay_of_norm_le_mul_exp_neg_mul (b := 1) (by norm_num)
-      Real.differentiable_deriv_airyAi.continuous fun a ↦ ?_⟩ <;>
-    obtain ⟨C, hC⟩ := Real.exists_abs_airyAi_le_mul_exp_neg a
-  · exact ⟨C, fun u hu ↦ by simpa using (hC u hu).1⟩
-  · exact ⟨C, fun u hu ↦ by simpa using (hC u hu).2⟩
+  obtain ⟨C, hC⟩ := Real.exists_abs_airyAi_le_mul_exp_neg 0
+  have ha : HasExpDecay 1 Real.airyAi := by
+    refine ⟨Real.differentiable_airyAi.continuous, Asymptotics.IsBigO.of_bound C ?_⟩
+    filter_upwards [eventually_ge_atTop (0 : ℝ)] with u hu
+    simpa using (hC u hu).1
+  have hd : HasExpDecay 1 (deriv Real.airyAi) := by
+    refine ⟨Real.differentiable_deriv_airyAi.continuous, Asymptotics.IsBigO.of_bound C ?_⟩
+    filter_upwards [eventually_ge_atTop (0 : ℝ)] with u hu
+    simpa using (hC u hu).2
+  have hr : (1 : ℝ) / 2 < 1 := by norm_num
+  exact ⟨⟨ha.mono hr.le, ha.id_smul hr⟩, hd.mono hr.le, hd.id_smul hr⟩
 
 /-- For `0 < c` and real `x`, the function `t ↦ Ai(c (x + t ^ 2))` is integrable on `ℝ`. -/
 theorem integrable_airyAi_mul_add_sq {c : ℝ} (hc : 0 < c) (x : ℝ) :
