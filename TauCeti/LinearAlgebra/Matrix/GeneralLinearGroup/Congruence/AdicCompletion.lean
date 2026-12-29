@@ -7,13 +7,13 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Kernel
+import Mathlib.RingTheory.DiscreteValuationRing.TFAE
 import Mathlib.RingTheory.Ideal.Int
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CongruenceSubgroup
-import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Completion
+import TauCeti.RingTheory.Localization.IntegerMultiple
 
 /-!
 # Congruence kernels over completed rings of integers
@@ -86,54 +86,48 @@ theorem isMulTorsionFree_ker_map_residue {E : Type*} [Field E] [NumberField E]
     (.of_ne_zero (Nat.cast_ne_zero.mpr hprime.ne_zero)) inferInstance (residue R)
     (by rw [pow_one, ker_residue, hr])
 
-/-- Under the uniform valuation bound on entries of `g` and `g⁻¹`, conjugating a matrix congruent
-to `1` modulo `𝔪_w ^ (n + 1)` by `g` produces a matrix with integral entries. -/
-private theorem conj_entry_mem_adicCompletionIntegers {R K : Type*} [CommRing R]
-    [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K] {ι : Type*} [Fintype ι]
-    [DecidableEq ι] (w : HeightOneSpectrum R) (g : GL ι (w.adicCompletion K)) {n : ℕ}
-    (hn : ∀ i a b j : ι,
-      Valued.v ((g : Matrix ι ι (w.adicCompletion K)) i a) *
-        Valued.v ((g⁻¹ : Matrix ι ι (w.adicCompletion K)) b j) *
-        WithZero.exp (-(n : ℤ)) ≤ 1)
+/-- After clearing the denominators `b g⁻¹ = A` and `c g = B`, a matrix `v` over `𝒪_w` congruent
+to `1` modulo `b c` conjugates by `g` into a matrix with integral entries, since
+`g v g⁻¹ = 1 + B C A` is the image of a matrix over `𝒪_w`. -/
+private theorem conj_mem_adicCompletionIntegers {R K : Type*} [CommRing R] [IsDedekindDomain R]
+    [Field K] [Algebra R K] [IsFractionRing R K] {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (w : HeightOneSpectrum R) (g : GL ι (w.adicCompletion K)) {b c : w.adicCompletionIntegers K}
+    {A B : Matrix ι ι (w.adicCompletionIntegers K)}
+    (hA : A.map (algebraMap (w.adicCompletionIntegers K) (w.adicCompletion K)) =
+      b • (g⁻¹ : Matrix ι ι (w.adicCompletion K)))
+    (hB : B.map (algebraMap (w.adicCompletionIntegers K) (w.adicCompletion K)) =
+      c • (g : Matrix ι ι (w.adicCompletion K)))
     {v : GL ι (w.adicCompletionIntegers K)}
     (hv : v ∈ (GeneralLinearGroup.map (n := ι)
-      (Ideal.Quotient.mk (maximalIdeal (w.adicCompletionIntegers K) ^ (n + 1)))).ker)
-    (i j : ι) :
+      (Ideal.Quotient.mk (Ideal.span {b * c}))).ker) (i j : ι) :
     ((g * GeneralLinearGroup.map (w.adicCompletionIntegers K).subtype v * g⁻¹ :
       GL ι (w.adicCompletion K)) : Matrix ι ι (w.adicCompletion K)) i j ∈
       w.adicCompletionIntegers K := by
   let 𝒪w := w.adicCompletionIntegers K
-  have h1 (a b : ι) : (1 : Matrix ι ι (w.adicCompletion K)) a b =
-      (((1 : Matrix ι ι 𝒪w) a b : 𝒪w) : w.adicCompletion K) := by
-    rw [← ValuationSubring.coe_subtype, ← Matrix.map_apply (f := 𝒪w.subtype),
-      Matrix.map_one _ (map_zero _) (map_one _)]
-  have hsum : ((g * GeneralLinearGroup.map 𝒪w.subtype v * g⁻¹ : GL ι (w.adicCompletion K)) :
-      Matrix ι ι (w.adicCompletion K)) i j =
-      (1 : Matrix ι ι (w.adicCompletion K)) i j +
-        ((g : Matrix ι ι (w.adicCompletion K)) *
-          ((GeneralLinearGroup.map 𝒪w.subtype v : Matrix ι ι (w.adicCompletion K)) - 1) *
-          (g⁻¹ : Matrix ι ι (w.adicCompletion K))) i j := by
-    have hdiff : (g : Matrix ι ι (w.adicCompletion K)) *
-        ((GeneralLinearGroup.map 𝒪w.subtype v : Matrix ι ι (w.adicCompletion K)) - 1) *
-        (g⁻¹ : Matrix ι ι (w.adicCompletion K)) =
-        ((g * GeneralLinearGroup.map 𝒪w.subtype v * g⁻¹ : GL ι (w.adicCompletion K)) :
-          Matrix ι ι (w.adicCompletion K)) - 1 := by
-      simp [mul_sub, sub_mul, Matrix.mul_assoc]
-    rw [hdiff, Matrix.sub_apply, add_sub_cancel]
-  rw [hsum]
-  refine add_mem (h1 i j ▸ ((1 : Matrix ι ι 𝒪w) i j).property) ?_
-  rw [Matrix.mul_mul_apply_eq_sum_kronecker_transpose]
-  refine sum_mem fun ⟨a, b⟩ _ ↦ ?_
-  have hv_le : Valued.v (((v : Matrix ι ι 𝒪w) a b - (1 : Matrix ι ι 𝒪w) a b : 𝒪w) :
-      w.adicCompletion K) ≤ WithZero.exp (-(n : ℤ)) :=
-    ((w.mem_maximalIdeal_pow_iff (K := K)).mp
-      ((GeneralLinearGroup.mem_ker_map_quotientMk_iff _).mp hv a b)).trans
-      (WithZero.exp_le_exp.mpr (by omega))
-  rw [HeightOneSpectrum.mem_adicCompletionIntegers]
-  simp only [Matrix.kroneckerMap_apply, Matrix.transpose_apply, Matrix.sub_apply,
-    GeneralLinearGroup.val_map_apply, Matrix.map_apply, ValuationSubring.coe_subtype, map_mul]
-  rw [h1 a b, ← AddSubgroupClass.coe_sub]
-  exact le_trans (by gcongr) (hn i a b j)
+  -- the entries of `v - 1` are multiples of `b c`
+  choose C hC using fun i j ↦ Ideal.mem_span_singleton'.mp
+    ((GeneralLinearGroup.mem_ker_map_quotientMk_iff _).mp hv i j)
+  have hvC : (v : Matrix ι ι 𝒪w) = 1 + (b * c) • Matrix.of C := by
+    ext i' j'
+    rw [Matrix.add_apply, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul,
+      sub_eq_iff_eq_add'.mp (hC i' j').symm, mul_comm (C i' j') (b * c)]
+  -- `g v g⁻¹ = 1 + B C A` after clearing denominators
+  have hginv : (g : Matrix ι ι (w.adicCompletion K)) *
+      ((g : Matrix ι ι (w.adicCompletion K)))⁻¹ = 1 := by
+    rw [← Matrix.GeneralLinearGroup.coe_inv]; exact g.mul_inv
+  have hkey := Matrix.map_one_add_mul_mul_eq hA hB hginv (Matrix.of C)
+  have hcoe : (⇑(algebraMap 𝒪w (w.adicCompletion K)) : 𝒪w → w.adicCompletion K) =
+      ⇑𝒪w.subtype := rfl
+  have hmap : (↑(GeneralLinearGroup.map 𝒪w.subtype v) : Matrix ι ι (w.adicCompletion K)) =
+      (v : Matrix ι ι 𝒪w).map (algebraMap 𝒪w (w.adicCompletion K)) := by
+    ext i' j'
+    rw [Matrix.GeneralLinearGroup.map_apply, Matrix.map_apply, hcoe]
+  have hconj : ((g * GeneralLinearGroup.map 𝒪w.subtype v * g⁻¹ : GL ι (w.adicCompletion K)) :
+      Matrix ι ι (w.adicCompletion K)) =
+      (1 + B * Matrix.of C * A).map (algebraMap 𝒪w (w.adicCompletion K)) := by
+    rw [hkey, ← hvC, Units.val_mul, Units.val_mul, hmap, Matrix.GeneralLinearGroup.coe_inv]
+  rw [hconj, Matrix.map_apply]
+  exact ((1 + B * Matrix.of C * A) i j).property
 
 /-- **Local conjugation power integrality.** At a finite place `w`, if `q : ℕ` lies in the maximal
 ideal of `𝒪_w`, then for every `g ∈ GL_ι(K_w)` there exists `n : ℕ` such that
@@ -147,28 +141,34 @@ theorem exists_conj_pow_mem_range_map_subtype {R K : Type*} [CommRing R] [IsDede
       (g * GeneralLinearGroup.map (w.adicCompletionIntegers K).subtype u * g⁻¹) ^ q ^ n ∈
         (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers K).subtype).range := by
   let 𝒪w := w.adicCompletionIntegers K
-  obtain ⟨n, hn⟩ := TauCeti.exists_forall_mul_exp_neg_le_one
-    (Finset.univ : Finset ((ι × ι) × (ι × ι)))
-    fun p ↦ Valued.v ((g : Matrix ι ι (w.adicCompletion K)) p.1.1 p.1.2) *
-      Valued.v ((g⁻¹ : Matrix ι ι (w.adicCompletion K)) p.2.1 p.2.2)
-  have hn' : ∀ i a b j : ι,
-      Valued.v ((g : Matrix ι ι (w.adicCompletion K)) i a) *
-        Valued.v ((g⁻¹ : Matrix ι ι (w.adicCompletion K)) b j) *
-        WithZero.exp (-(n : ℤ)) ≤ 1 :=
-    fun i a b j ↦ hn ((i, a), (b, j)) (Finset.mem_univ _)
-  refine ⟨n, fun u hu ↦ ?_⟩
+  -- clear the denominators of `g` and `g⁻¹`
+  obtain ⟨b, A, hA⟩ := TauCeti.IsLocalization.exists_matrix_map_eq_smul (nonZeroDivisors 𝒪w)
+    (g⁻¹ : Matrix ι ι (w.adicCompletion K))
+  obtain ⟨c, B, hB⟩ := TauCeti.IsLocalization.exists_matrix_map_eq_smul (nonZeroDivisors 𝒪w)
+    (g : Matrix ι ι (w.adicCompletion K))
+  -- the product of the two denominators generates a power `𝔪_w ^ m` of the maximal ideal
+  obtain ⟨m, hm⟩ := exists_maximalIdeal_pow_eq_of_principal 𝒪w (IsPrincipalIdealRing.principal _)
+    (Ideal.span {(b : 𝒪w) * c}) (by
+      rw [Ne, Ideal.span_singleton_eq_bot]
+      exact mul_ne_zero (nonZeroDivisors.ne_zero b.property) (nonZeroDivisors.ne_zero c.property))
+  have hle : maximalIdeal 𝒪w ^ (m + 1) ≤ Ideal.span {(b : 𝒪w) * c} :=
+    hm ▸ Ideal.pow_le_pow_right m.le_succ
+  refine ⟨m, fun u hu ↦ ?_⟩
   rw [localCongruenceSubgroup, RingHom.ext IsLocalRing.residue_def] at hu
-  have hpow := GeneralLinearGroup.pow_pow_mem_ker_map_quotientMk_pow_succ hq hu n
-  have hpow_inv := GeneralLinearGroup.pow_pow_mem_ker_map_quotientMk_pow_succ hq (inv_mem hu) n
+  -- deepen the congruence of `u ^ q ^ m` and `u⁻¹ ^ q ^ m` to level `b c`
+  have hpow := GeneralLinearGroup.ker_map_quotientMk_mono hle
+    (GeneralLinearGroup.pow_pow_mem_ker_map_quotientMk_pow_succ hq hu m)
+  have hpow_inv := GeneralLinearGroup.ker_map_quotientMk_mono hle
+    (GeneralLinearGroup.pow_pow_mem_ker_map_quotientMk_pow_succ hq (inv_mem hu) m)
   rw [conj_pow, ← map_pow]
-  have hrange : (GeneralLinearGroup.map (n := ι) 𝒪w.subtype).range =
-      (GeneralLinearGroup.map (n := ι) 𝒪w.toSubring.subtype).range := rfl
-  rw [hrange, GeneralLinearGroup.mem_range_map_subtype_iff 𝒪w.toSubring]
-  refine ⟨fun i j ↦ w.conj_entry_mem_adicCompletionIntegers g hn' hpow i j, fun i j ↦ ?_⟩
-  have hinv_eq : (g * GeneralLinearGroup.map 𝒪w.subtype (u ^ q ^ n) * g⁻¹)⁻¹ =
-      g * GeneralLinearGroup.map 𝒪w.subtype (u⁻¹ ^ q ^ n) * g⁻¹ := by
+  rw [show (GeneralLinearGroup.map (n := ι) 𝒪w.subtype).range =
+    (GeneralLinearGroup.map (n := ι) 𝒪w.toSubring.subtype).range from rfl,
+    GeneralLinearGroup.mem_range_map_subtype_iff 𝒪w.toSubring]
+  refine ⟨fun i j ↦ w.conj_mem_adicCompletionIntegers g hA hB hpow i j, fun i j ↦ ?_⟩
+  have hinv_eq : (g * GeneralLinearGroup.map 𝒪w.subtype (u ^ q ^ m) * g⁻¹)⁻¹ =
+      g * GeneralLinearGroup.map 𝒪w.subtype (u⁻¹ ^ q ^ m) * g⁻¹ := by
     simp [mul_assoc, inv_pow, map_inv]
   rw [hinv_eq]
-  exact w.conj_entry_mem_adicCompletionIntegers g hn' hpow_inv i j
+  exact w.conj_mem_adicCompletionIntegers g hA hB hpow_inv i j
 
 end IsDedekindDomain.HeightOneSpectrum
