@@ -81,7 +81,7 @@ public section
 namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.Pretriangulated
-open _root_.DerivedCategory (homologyFunctor)
+open _root_.DerivedCategory (homologyFunctor bounded_iff_exists_finset_isZero_homology)
 
 universe w w' w'' v u
 
@@ -92,15 +92,6 @@ variable {A : Type u} [Category.{v} A] [Abelian A]
 section Bounded
 
 variable [HasDerivedCategory.{w'} A]
-
-namespace AbelianK0
-
-/-- An object of the bounded derived category has cohomology in only finitely many degrees. -/
-private lemma exists_finset_isZero_homology (X : DerivedCategory.Bounded A) :
-    ∃ s : Finset ℤ, ∀ n ∉ s, IsZero ((homologyFunctor A n).obj X.obj) :=
-  _root_.DerivedCategory.bounded_iff_exists_finset_isZero_homology.1 X.property
-
-end AbelianK0
 
 section Triangulated
 
@@ -155,11 +146,13 @@ theorem sum_negOnePow_of_homology_of_distTriang {T : Triangle (DerivedCategory A
 derived category. -/
 private noncomputable def boundedDerivedHomologyEulerChar :
     TriangulatedK0.AdditiveInvariant (DerivedCategory.Bounded A) (AbelianK0 A) where
-  obj X := ∑ n ∈ (exists_finset_isZero_homology X).choose,
+  obj X := ∑ n ∈ (bounded_iff_exists_finset_isZero_homology.1 X.property).choose,
     (n.negOnePow : ℤ) • of ((homologyFunctor A n).obj X.obj)
   map_distTriang T hT := sum_negOnePow_of_homology_of_distTriang
-    (DerivedCategory.Bounded.ι.map_distinguished T hT) (exists_finset_isZero_homology _).choose_spec
-    (exists_finset_isZero_homology _).choose_spec (exists_finset_isZero_homology _).choose_spec
+    (DerivedCategory.Bounded.ι.map_distinguished T hT)
+    (bounded_iff_exists_finset_isZero_homology.1 T.obj₁.property).choose_spec
+    (bounded_iff_exists_finset_isZero_homology.1 T.obj₂.property).choose_spec
+    (bounded_iff_exists_finset_isZero_homology.1 T.obj₃.property).choose_spec
 
 /-- The invariant may be computed over any finite set of degrees containing the support of the
 cohomology. -/
@@ -168,9 +161,9 @@ private lemma boundedDerivedHomologyEulerChar_obj (X : DerivedCategory.Bounded A
     boundedDerivedHomologyEulerChar.obj X =
       ∑ n ∈ s, (n.negOnePow : ℤ) • of ((homologyFunctor A n).obj X.obj) := by
   have := sum_negOnePow_of_shift_obj_eq_of_isZero (homologyFunctor A 0) X.obj
-    (s := (exists_finset_isZero_homology X).choose) (t := s)
+    (s := (bounded_iff_exists_finset_isZero_homology.1 X.property).choose) (t := s)
   simp only [DerivedCategory.shift_homologyFunctor] at this
-  exact this (exists_finset_isZero_homology X).choose_spec hs
+  exact this (bounded_iff_exists_finset_isZero_homology.1 X.property).choose_spec hs
 
 end AbelianK0
 

@@ -197,8 +197,10 @@ theorem cohK0TorPairing_tensorUnit_left [X.IsLocallyNoetherian] [CompactSpace X]
     exact AbelianK0.of_congr (ObjectProperty.isoMk _ ((Modules.pushforwardId X).app _))
   rw [cohK0EquivCohSupported_cohK0TorPairing, hunit, torPairing_map_ιOfLE_left _ _ hker,
     torPairing_unit_left]
-  -- the inclusion of a full subcategory in itself is by definition the identity functor
-  exact DFunLike.congr_fun (AbelianK0.map_id _) _
+  -- the inclusion of a full subcategory in itself does not change the classes of objects
+  exact (DFunLike.congr_fun (AbelianK0.map_unique _ (.id _) fun F ↦
+    (AddMonoidHom.id_apply _ _).trans (congrArg AbelianK0.of
+      (ObjectProperty.FullSubcategory.ext (ObjectProperty.ιOfLE_obj_obj _ F).symm))) _).symm
 
 /-- The class of the structure sheaf of `X` is a right unit. -/
 @[simp]
@@ -264,10 +266,18 @@ theorem derivedIntersectionClass_comm (h : ker k ≤ ker i ⊔ ker j) :
   rw [derivedIntersectionClass, cohK0TorPairing_comm, derivedIntersectionClass]
 
 /-- The derived intersection of `X` with `Z` has the class of the structure sheaf of `Z`. -/
+@[simp]
 theorem derivedIntersectionClass_id_left [X.IsLocallyNoetherian] [CompactSpace X]
     [EssentiallySmall.{w₂} Z.Coh] (h : ker j ≤ ker (𝟙 X) ⊔ ker j) :
     derivedIntersectionClass hX (𝟙 X) j j h = (.of (𝟙_ Z.Coh) : CohK0 Z) := by
   rw [← cohK0TorPairing_of_tensorUnit_of_tensorUnit.{w, u + 1, w₂, w₂},
     cohK0TorPairing_tensorUnit_left]
+
+/-- The derived intersection of `Y` with `X` has the class of the structure sheaf of `Y`. -/
+@[simp]
+theorem derivedIntersectionClass_id_right [X.IsLocallyNoetherian] [CompactSpace X]
+    [EssentiallySmall.{w₁} Y.Coh] (h : ker i ≤ ker i ⊔ ker (𝟙 X)) :
+    derivedIntersectionClass hX i (𝟙 X) i h = (.of (𝟙_ Y.Coh) : CohK0 Y) := by
+  rw [derivedIntersectionClass_comm, derivedIntersectionClass_id_left]
 
 end TauCeti.FormalScheme

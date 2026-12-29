@@ -78,19 +78,6 @@ namespace TauCeti.FormalScheme.IdealSheafData
 variable {X : FormalScheme.{u}} [X.sheaf.IsCoherentRing] [HasDerivedCategory.{w} X.Modules]
   {𝒥 𝒦 ℒ 𝒜 ℬ 𝒞 : X.IdealSheafData}
 
-omit [X.sheaf.IsCoherentRing] [HasDerivedCategory.{w} X.Modules] in
-/-- `Coh_Y(X)` is closed under extensions, as are the coherent modules and the formally supported
-ones. -/
-private lemma isClosedUnderExtensions_cohSupported (𝒥 : X.IdealSheafData) :
-    𝒥.cohSupported.IsClosedUnderExtensions where
-  prop_X₂_of_shortExact hS h₁ h₃ :=
-    have h₁ := cohSupported_iff.1 h₁
-    have h₃ := cohSupported_iff.1 h₃
-    cohSupported_iff.2 ⟨(SheafOfModules.isFinitePresentation X.ringCatSheaf).prop_X₂_of_shortExact
-      hS h₁.1 h₃.1, 𝒥.formallySupported.prop_X₂_of_shortExact hS h₁.2 h₃.2⟩
-
-attribute [local instance] isClosedUnderExtensions_cohSupported
-
 /-! ### The derived tensor product of coherent modules with supports -/
 
 section Regular
@@ -195,16 +182,6 @@ theorem torPairing_homologyClass_homologyClass (hX : X.dim < ⊤) (h : ℒ ≤ �
       (DerivedCategory.homologyClass hKL : AbelianK0 ℒ.cohSupported.FullSubcategory) :=
   AbelianK0.map₂OfTriangulated_homologyClass_homologyClass _ _ hK hL hKL
 
-omit [X.IsRegular] [EssentiallySmall.{w₂} 𝒦.cohSupported.FullSubcategory]
-  [EssentiallySmall.{w₃} ℒ.cohSupported.FullSubcategory] in
-/-- The class of a module is the homology class of the module placed in degree zero. -/
-private lemma exists_of_eq_homologyClass (F : 𝒥.cohSupported.FullSubcategory) :
-    ∃ hF : (TStructure.t.bounded ⊓ homologyIn 𝒥.cohSupported)
-        ((singleFunctor X.Modules 0).obj F.obj),
-      (.of F : AbelianK0 𝒥.cohSupported.FullSubcategory) = DerivedCategory.homologyClass hF :=
-  have hF := (bounded_inf_homologyIn_singleFunctor_obj_iff F.obj 0).2 F.property
-  ⟨hF, by simp [DerivedCategory.homologyClass_singleFunctor_obj F.property 0 hF]⟩
-
 /-- The Tor pairing is symmetric. -/
 theorem torPairing_comm (hX : X.dim < ⊤) (h : ℒ ≤ 𝒥 ⊔ 𝒦)
     (x : AbelianK0 𝒥.cohSupported.FullSubcategory) (y : AbelianK0 𝒦.cohSupported.FullSubcategory) :
@@ -243,13 +220,15 @@ theorem torPairing_assoc [EssentiallySmall.{w₄} 𝒜.cohSupported.FullSubcateg
   -- the two sides are by definition the values of `f` and `g`
   change torPairing hX h₁₂₃ (torPairing hX h₁₂ (.of F) (.of G)) (.of H) =
     torPairing hX h₁₂₃' (.of F) (torPairing hX h₂₃ (.of G) (.of H))
-  obtain ⟨hF, hF'⟩ := exists_of_eq_homologyClass.{w} F
-  obtain ⟨hH, hH'⟩ := exists_of_eq_homologyClass.{w} H
+  have hF := (bounded_inf_homologyIn_singleFunctor_obj_iff F.obj 0).2 F.property
+  have hH := (bounded_inf_homologyIn_singleFunctor_obj_iff H.obj 0).2 H.property
   have hFG := bounded_inf_homologyIn_derivedTensor_single_single hX h₁₂ F.obj G.obj F.property
     G.property
   have hGH := bounded_inf_homologyIn_derivedTensor_single_single hX h₂₃ G.obj H.obj G.property
     H.property
-  rw [torPairing_of_of_eq_homologyClass, torPairing_of_of_eq_homologyClass, hF', hH',
+  rw [torPairing_of_of_eq_homologyClass, torPairing_of_of_eq_homologyClass,
+    ← DerivedCategory.homologyClass_singleFunctor_zero_obj hF,
+    ← DerivedCategory.homologyClass_singleFunctor_zero_obj hH,
     torPairing_homologyClass_homologyClass hX h₁₂₃ hFG hH
       (bounded_inf_homologyIn_derivedTensor hX h₁₂₃ hFG hH),
     torPairing_homologyClass_homologyClass hX h₁₂₃' hF hGH
@@ -309,9 +288,10 @@ theorem torPairing_unit_left
       (AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti (h.trans_eq (bot_sup_eq _)))) x :
         AbelianK0 ℒ.cohSupported.FullSubcategory) := by
   refine DFunLike.congr_fun (AbelianK0.hom_ext fun F ↦ ?_) x
-  obtain ⟨hF, hF'⟩ := exists_of_eq_homologyClass.{w}
-    ((ObjectProperty.ιOfLE (cohSupported_anti (h.trans_eq (bot_sup_eq _)))).obj F)
-  rw [AbelianK0.map_of, torPairing_of_of_eq_homologyClass, hF']
+  rw [AbelianK0.map_of, torPairing_of_of_eq_homologyClass,
+    ← DerivedCategory.homologyClass_singleFunctor_zero_obj
+      ((bounded_inf_homologyIn_singleFunctor_obj_iff _ 0).2 ((ObjectProperty.ιOfLE
+        (cohSupported_anti (h.trans_eq (bot_sup_eq _)))).obj F).property)]
   -- the unit of the tensor product of `𝒪_X`-modules is by definition the structure sheaf
   exact DerivedCategory.homologyClass_congr ((derivedTensorLeftUnitor X.Modules).app _) _ _
 
@@ -373,19 +353,18 @@ theorem torPairing_of_cokernel_self_eq_zero (hX : X.dim < ⊤) (h : ℒ ≤ 𝒦
       (.of ⟨cokernel φ, hφ⟩ : AbelianK0 𝒥.cohSupported.FullSubcategory) y :
         AbelianK0 ℒ.cohSupported.FullSubcategory) = 0 := by
   have hE : (⊥ : X.IdealSheafData).cohSupported E := cohSupported_iff.2 ⟨inferInstance, by simp⟩
+  let C := (ObjectProperty.ιOfLE (cohSupported_anti bot_le)).obj
+    (⟨cokernel φ, hφ⟩ : 𝒥.cohSupported.FullSubcategory)
   let S : ShortComplex (⊥ : X.IdealSheafData).cohSupported.FullSubcategory :=
-    .mk (X₁ := ⟨E, hE⟩) (X₂ := ⟨E, hE⟩) (X₃ := ⟨cokernel φ, cohSupported_anti bot_le _ hφ⟩)
+    .mk (X₁ := ⟨E, hE⟩) (X₂ := ⟨E, hE⟩) (X₃ := C)
       (ObjectProperty.homMk φ) (ObjectProperty.homMk (cokernel.π φ))
       (ObjectProperty.hom_ext _ (cokernel.condition φ))
   have hS : S.ShortExact := .of_map (ObjectProperty.ι _)
     (.mk (S := .mk φ (cokernel.π φ) (cokernel.condition φ)) (ShortComplex.exact_cokernel φ))
-  have h₀ : (.of S.X₃ :
-      AbelianK0.{u + 1} (⊥ : X.IdealSheafData).cohSupported.FullSubcategory) = 0 :=
+  have h₀ : (.of C : AbelianK0.{u + 1} (⊥ : X.IdealSheafData).cohSupported.FullSubcategory) = 0 :=
     left_eq_add.1 (AbelianK0.of_shortExact hS)
   rw [← torPairing_map_ιOfLE_left.{w, w₁, w₂, w₃, u + 1} hX (𝒜 := ⊥) (h.trans le_sup_right) bot_le,
-    AbelianK0.map_of]
-  -- `ιOfLE` keeps the underlying module, so the class of `coker φ` with full support is `[S.X₃]`
-  exact (congrArg (torPairing hX _ · y) h₀).trans (by rw [map_zero, zero_apply])
+    AbelianK0.map_of, h₀, map_zero, zero_apply]
 
 end Regular
 
@@ -393,32 +372,9 @@ end Regular
 
 section Cup
 
-/-- The object of the derived category given by a strict complex with support in `Y = V(𝒥)` is
-bounded, with homology in `Coh_Y(X)`. -/
-theorem bounded_inf_homologyIn_Q_obj {E : CochainComplex X.Modules ℤ} (hE : 𝒥.strictComplexes E) :
-    (TStructure.t.bounded ⊓ homologyIn 𝒥.cohSupported) (DerivedCategory.Q.obj E) := by
-  obtain ⟨s, hs⟩ := exists_finset_isZero_homology hE
-  exact ⟨bounded_iff_exists_finset_isZero_homology.2 ⟨s, fun n hn ↦
-    (hs n hn).of_iso ((homologyFunctorFactors X.Modules n).app E)⟩, (homologyIn_iff _).2 fun n ↦
-      𝒥.cohSupported.prop_of_iso ((homologyFunctorFactors X.Modules n).app E).symm
-        (cohSupported_homology hE n)⟩
-
 variable [EssentiallySmall.{w₁} 𝒥.strictComplexes.FullSubcategory]
   [EssentiallySmall.{w₂} 𝒥.cohSupported.FullSubcategory]
-
-/-- The homology class of a strict complex is that of the object it defines in the derived
-category. -/
-theorem homologyClass_of_eq_homologyClass_Q_obj (E : 𝒥.strictComplexes.FullSubcategory) :
-    homologyClass 𝒥 (.of E) =
-      (DerivedCategory.homologyClass (bounded_inf_homologyIn_Q_obj E.property) :
-        AbelianK0 𝒥.cohSupported.FullSubcategory) := by
-  obtain ⟨s, hs⟩ := exists_finset_isZero_homology E.property
-  rw [homologyClass_of E hs, DerivedCategory.homologyClass_eq_sum _ fun n hn ↦
-    (hs n hn).of_iso ((homologyFunctorFactors X.Modules n).app E.obj)]
-  exact Finset.sum_congr rfl fun n _ ↦ congrArg _ (AbelianK0.of_congr
-    (ObjectProperty.isoMk _ ((homologyFunctorFactors X.Modules n).app E.obj).symm))
-
-variable [EssentiallySmall.{w₃} 𝒦.strictComplexes.FullSubcategory]
+  [EssentiallySmall.{w₃} 𝒦.strictComplexes.FullSubcategory]
   [EssentiallySmall.{w₄} 𝒦.cohSupported.FullSubcategory]
   [EssentiallySmall.{w₅} ℒ.strictComplexes.FullSubcategory]
   [EssentiallySmall.{w₆} ℒ.cohSupported.FullSubcategory]

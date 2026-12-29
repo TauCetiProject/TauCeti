@@ -7,9 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.FormalScheme.FormalSupport.Coherent
 public import TauCeti.AlgebraicGeometry.FormalScheme.StrictComplex.GrothendieckGroup
-public import TauCeti.CategoryTheory.GrothendieckGroup.Abelian
+public import TauCeti.CategoryTheory.GrothendieckGroup.Derived.HomologyClass
 
 import TauCeti.Algebra.Homology.CochainComplex.Double
+import TauCeti.Algebra.Homology.DerivedCategory.Bounded.Basic
 import TauCeti.Algebra.Homology.EulerCharacteristic.HomologySequence
 import TauCeti.CategoryTheory.ObjectProperty.Homology
 
@@ -54,6 +55,8 @@ Complexes are graded cohomologically, so that the homology class of a chain comp
 * `homologyClass_of`: the homology class of a strict complex is the alternating sum of the classes
   of its homology modules, over any finite set of degrees outside which the homology vanishes.
 * `homologyClass_strictK0Enlarge`: compatibility with enlargement of supports.
+* `homologyClass_of_eq_homologyClass_Q_obj`: the homology class of a strict complex is the homology
+  class `DerivedCategory.homologyClass` of the object it defines in the derived category.
 * `homologyClass_of_single`, `homologyClass_of_double`: the homology classes of complexes with
   one or two terms; for multiplication by a function `a` on `𝒪_X`, in degrees `-1` and `0`, the
   class is `[𝒪_X ⧸ a] - [ker a]`.
@@ -70,7 +73,7 @@ public section
 
 open CategoryTheory Limits HomologicalComplex
 
-universe w w' u
+universe w w' w'' u
 
 namespace TauCeti.FormalScheme.IdealSheafData
 
@@ -156,6 +159,8 @@ private noncomputable def homologyClassInvariant (𝒥 : X.IdealSheafData)
     rw [AbelianK0.of_congr (𝒥.cohSupported.isoMk (X := ⟨_, cohSupported_homology K.property n⟩)
       (Y := ⟨_, cohSupported_homology L.property n⟩) (e n))]
 
+section HomologyClass
+
 variable [EssentiallySmall.{w} 𝒥.strictComplexes.FullSubcategory]
   [EssentiallySmall.{w'} 𝒥.cohSupported.FullSubcategory]
 
@@ -236,5 +241,41 @@ theorem homologyClass_strictK0Enlarge (h : 𝒦 ≤ 𝒥) (x : StrictK0 𝒥) :
   simp only [map_zsmul, AbelianK0.map_of]
   -- `ιOfLE` keeps the underlying module of an object
   rfl
+
+end HomologyClass
+
+/-! ### Comparison with the derived category -/
+
+section DerivedCategory
+
+variable [HasDerivedCategory.{w''} X.Modules]
+
+open _root_.DerivedCategory in
+/-- The object of the derived category given by a strict complex with support in `Y = V(𝒥)` is
+bounded, with homology in `Coh_Y(X)`. -/
+theorem bounded_inf_homologyIn_Q_obj {E : CochainComplex X.Modules ℤ} (hE : 𝒥.strictComplexes E) :
+    (TStructure.t.bounded ⊓ homologyIn 𝒥.cohSupported) (Q.obj E) := by
+  obtain ⟨s, hs⟩ := exists_finset_isZero_homology hE
+  exact ⟨bounded_iff_exists_finset_isZero_homology.2 ⟨s, fun n hn ↦
+    (hs n hn).of_iso ((homologyFunctorFactors X.Modules n).app E)⟩, (homologyIn_iff _).2 fun n ↦
+      𝒥.cohSupported.prop_of_iso ((homologyFunctorFactors X.Modules n).app E).symm
+        (cohSupported_homology hE n)⟩
+
+/-- The homology class of a strict complex is that of the object it defines in the derived
+category. -/
+theorem homologyClass_of_eq_homologyClass_Q_obj
+    [EssentiallySmall.{w} 𝒥.strictComplexes.FullSubcategory]
+    [EssentiallySmall.{w'} 𝒥.cohSupported.FullSubcategory]
+    (E : 𝒥.strictComplexes.FullSubcategory) :
+    homologyClass 𝒥 (.of E) =
+      (_root_.DerivedCategory.homologyClass (bounded_inf_homologyIn_Q_obj E.property) :
+        AbelianK0.{w'} 𝒥.cohSupported.FullSubcategory) := by
+  obtain ⟨s, hs⟩ := exists_finset_isZero_homology E.property
+  rw [homologyClass_of E hs, _root_.DerivedCategory.homologyClass_eq_sum _ fun n hn ↦
+    (hs n hn).of_iso ((_root_.DerivedCategory.homologyFunctorFactors X.Modules n).app E.obj)]
+  exact Finset.sum_congr rfl fun n _ ↦ congrArg _ (AbelianK0.of_congr (ObjectProperty.isoMk _
+    ((_root_.DerivedCategory.homologyFunctorFactors X.Modules n).app E.obj).symm))
+
+end DerivedCategory
 
 end TauCeti.FormalScheme.IdealSheafData
