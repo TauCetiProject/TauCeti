@@ -78,9 +78,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
   {Q : QuadraticForm ℝ V} {o : Orientation ℝ V (Fin 4)} {hQ : ∀ v, Q v = -‖v‖ ^ 2}
   {b : OrthonormalBasis (Fin 4) ℝ V}
 
-/-- The dimension `Fact` makes the model four-space finite-dimensional. -/
-local instance finiteDimensional_abelianDeformationComparisonModel : FiniteDimensional ℝ V :=
-  .of_fact_finrank_eq_succ 3
+attribute [local instance] finiteDimensional_abelianDeformationSectionModel
 
 open TwoFormModel
 
@@ -97,12 +95,7 @@ variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [FiniteDimens
     (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal) s.frameFiber))
   {om : Manifold.Orientation I M (Fin (2 + 2))}
 
--- The tangent spaces have the dimension of the model space.
-local instance instFactFinrankTangentSpaceAbelianDeformationComparison (x : M) :
-    Fact (finrank ℝ (TangentSpace I x) = 4) :=
-  ⟨(finrank_tangentSpace x).trans
-    ((Fact.out : finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EM).symm.trans
-      finrank_euclideanSpace_fin)⟩
+attribute [local instance] instFactFinrankTangentSpaceAbelianDeformation
 
 /-- The orientation of `T_x M` induced by `s`. -/
 local notation "o[" s ", " x "]" => OrthonormalFrameLift.fiberOrientation

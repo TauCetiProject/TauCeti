@@ -78,9 +78,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
   {Q : QuadraticForm ℝ V} {o : Orientation ℝ V (Fin 4)} {hQ : ∀ v, Q v = -‖v‖ ^ 2}
   {b : OrthonormalBasis (Fin 4) ℝ V}
 
-/-- The dimension `Fact` makes the model four-space finite-dimensional. -/
-local instance finiteDimensional_complexDeformationSectionModel : FiniteDimensional ℝ V :=
-  .of_fact_finrank_eq_succ 3
+attribute [local instance] finiteDimensional_abelianDeformationSectionModel
 
 open TwoFormModel
 
@@ -97,12 +95,7 @@ variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [FiniteDimens
     (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal) s.frameFiber))
   {om : Manifold.Orientation I M (Fin (2 + 2))}
 
--- The tangent spaces have the dimension of the model space.
-local instance instFactFinrankTangentSpaceComplexDeformation (x : M) :
-    Fact (finrank ℝ (TangentSpace I x) = 4) :=
-  ⟨(finrank_tangentSpace x).trans
-    ((Fact.out : finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EM).symm.trans
-      finrank_euclideanSpace_fin)⟩
+attribute [local instance] instFactFinrankTangentSpaceAbelianDeformation
 
 /-- The orientation of `T_x M` induced by `s`. -/
 local notation "o[" s ", " x "]" => OrthonormalFrameLift.fiberOrientation
@@ -288,15 +281,14 @@ theorem isComplexLinearMap_abelianDeformationHomotopySection_one
     IsComplexLinearMap J.covectorSectionComplexStructure
       (s.deformationTargetSectionComplexStructure o hQ b hs hJo hso)
       (s.abelianDeformationHomotopySection o hQ b hs hJo hso 1) := by
-  refine (isComplexLinearMap_iff_apply _ _ _).2 fun θ ↦ ContMDiffSection.ext fun x ↦
-    deformationTargetTwoVector_injective x ?_
-  rw [deformationTargetTwoVector_deformationTargetSectionComplexStructure_apply,
-    deformationTargetTwoVector_abelianDeformationHomotopySection_apply,
-    deformationTargetTwoVector_abelianDeformationHomotopySection_apply,
-    ← SeibergWitten.deformationTargetEval_abelianDeformationHomotopy_one_covectorComplexStructure]
-  refine congrArg _ (congrArg _ ?_)
-  rw [SmoothAlmostComplexStructure.covectorSectionComplexStructure_apply,
-    ← SmoothBundleForm.toContMDiffSectionEquiv_symm_apply, LinearEquiv.symm_apply_apply,
-    SmoothBundleForm.toContMDiffSectionEquiv_symm_apply]
+  have hJ : J.covectorSectionComplexStructure = J.covectorComplexStructure.transport
+      (SmoothBundleForm.toContMDiffSectionEquiv I ℝ (Trivial M ℝ) 1) :=
+    AlmostComplexStructure.ext J.covectorSectionComplexStructure_apply
+  rw [hJ, abelianDeformationHomotopySection, SeibergWitten.abelianDeformationHomotopy_one,
+    deformationTargetSectionComplexStructure, AlmostComplexStructure.transport_trans]
+  exact (SeibergWitten.isComplexLinearMap_complexDeformationOperator om J hJo).arrowCongr
+    (SmoothBundleForm.toContMDiffSectionEquiv I ℝ (Trivial M ℝ) 1)
+    ((SeibergWitten.deformationTargetRescale om).trans
+      (s.deformationTargetEquivSection o hQ b hs hso))
 
 end TauCeti.SpinCStructure

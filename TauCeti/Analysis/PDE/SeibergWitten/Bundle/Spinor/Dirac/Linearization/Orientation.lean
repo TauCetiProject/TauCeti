@@ -111,20 +111,11 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
 -- The Levi-Civita connection is defined for a continuous metric, which the smooth one is.
-local instance instIsContinuousRiemannianBundleTangentSpaceLinearizationOrientation :
-    IsContinuousRiemannianBundle (CoordinateSpace n) (fun x : X ↦ TangentSpace I₀ x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₀) (n := ∞)
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
-/-- The dimension `Fact` makes the model four-space finite-dimensional. -/
-local instance finiteDimensional_linearizationOrientationModel : FiniteDimensional ℝ V :=
-  .of_fact_finrank_eq_succ 3
+attribute [local instance] finiteDimensional_abelianDeformationSectionModel
 
--- The tangent spaces have the dimension of the model space.
-local instance instFactFinrankTangentSpaceLinearizationOrientation (x : X) :
-    Fact (finrank ℝ (TangentSpace I₀ x) = 4) :=
-  ⟨(finrank_tangentSpace x).trans
-    ((Fact.out : finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n)).symm.trans
-      finrank_euclideanSpace_fin)⟩
+attribute [local instance] instFactFinrankTangentSpaceAbelianDeformation
 
 local notation "S⁺" => o.HalfSpinModel hQ b ρ hρ 1
 local notation "S⁻" => o.HalfSpinModel hQ b ρ hρ (-1)

@@ -108,22 +108,12 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimens
   (hoX : ∀ x, OrthonormalFrameLift.fiberOrientation s
     (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x = oX.orientationAt x)
 
-/-- The dimension `Fact` makes the model four-space finite-dimensional. -/
-local instance finiteDimensional_linearizationHomotopyModel : FiniteDimensional ℝ V :=
-  .of_fact_finrank_eq_succ 3
+attribute [local instance] finiteDimensional_abelianDeformationSectionModel
 
--- The tangent spaces have the dimension of the model space.
-local instance instFactFinrankTangentSpaceLinearizationHomotopy (x : B) :
-    Fact (finrank ℝ (TangentSpace IB x) = 4) :=
-  ⟨(finrank_tangentSpace x).trans
-    ((Fact.out : finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB).symm.trans
-      finrank_euclideanSpace_fin)⟩
+attribute [local instance] instFactFinrankTangentSpaceAbelianDeformation
 
 -- The Levi-Civita connection is defined for a continuous metric, which the smooth one is.
-local instance instIsContinuousRiemannianBundleTangentSpaceLinearizationHomotopy :
-    IsContinuousRiemannianBundle EB (fun x : B ↦ TangentSpace IB x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := IB) (n := ∞) (F := EB) (V := fun x : B ↦ TangentSpace IB x)
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 local notation "S⁺" => o.HalfSpinModel hQ b ρ hρ 1
 local notation "S⁻" => o.HalfSpinModel hQ b ρ hρ (-1)

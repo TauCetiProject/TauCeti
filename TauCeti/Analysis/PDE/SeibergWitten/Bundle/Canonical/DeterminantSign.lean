@@ -93,9 +93,7 @@ variable {n : ℕ} {X : Type*} [TopologicalSpace X] [ChartedSpace (CoordinateSpa
   (ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W)
   (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
 
-/-- The dimension `Fact` makes the oriented four-space finite-dimensional. -/
-local instance finiteDimensionalCanonicalDeterminantSignModel : FiniteDimensional ℝ V :=
-  .of_fact_finrank_eq_succ 3
+attribute [local instance] SpinCStructure.finiteDimensional_abelianDeformationSectionModel
 
 /-- The dimension of the model space, from the dimension `Fact`. -/
 local notation "hF[" n "]" => Eq.trans
@@ -106,10 +104,7 @@ local notation "hF[" n "]" => Eq.trans
 local notation "hj[" hjo "]" =>
   SmoothAlmostComplexStructure.IsCompatibleOrientation.inner_apply_apply hjo
 
--- The tangent spaces have the dimension of the model space.
-local instance factFinrankTangentSpaceCanonicalDeterminantSign (x : X) :
-    Fact (finrank ℝ (TangentSpace 𝓘(ℝ, CoordinateSpace n) x) = 4) :=
-  ⟨(finrank_tangentSpace x).trans hF[n]⟩
+attribute [local instance] SpinCStructure.instFactFinrankTangentSpaceAbelianDeformation
 
 /-- The canonical `Spinᶜ` structure of `(X, j)`, abbreviated in this file. -/
 local notation "𝔰" => (canonicalSpinCStructure (F := CoordinateSpace n)
