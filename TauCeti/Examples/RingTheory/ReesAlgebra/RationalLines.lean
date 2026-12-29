@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.MvPowerSeries.Equiv
-public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import Mathlib.RingTheory.PowerSeries.Inverse
+public import TauCeti.RingTheory.MvPowerSeries.LineRestriction
 public import TauCeti.RingTheory.ReesAlgebra.AnalyticSpread
 
 import TauCeti.FieldTheory.Finite.Frobenius
@@ -256,39 +256,34 @@ section Restriction
 
 variable [Field F] [Finite F] [Algebra F K]
 
-omit [Finite F] in
-private theorem hasSubst_line (a : Fin 2 → F) : MvPowerSeries.HasSubst fun i ↦
-    PowerSeries.C (algebraMap F K (a i)) * (PowerSeries.X : PowerSeries K) :=
-  MvPowerSeries.hasSubst_of_constantCoeff_zero fun i ↦ by
-    rw [← PowerSeries.constantCoeff_eq]
-    simp
-
 /-- Restriction to the line through the origin and a point `a` of the plane with coordinates in
 `F`: the map to `K⟦t⟧` sending the coordinates `x` and `y` to `a 0 * t` and `a 1 * t`. -/
 def toLine (a : Fin 2 → F) : RationalLines F K →ₐ[K] PowerSeries K :=
-  Ideal.Quotient.liftₐ _ (MvPowerSeries.substAlgHom (hasSubst_line F K a)) fun p hp ↦ by
+  Ideal.Quotient.liftₐ _ (MvPowerSeries.substLine (algebraMap F K ∘ a)) fun p hp ↦ by
     obtain ⟨r, rfl⟩ := mem_span_singleton'.mp hp
     have hF (i : Fin 2) : PowerSeries.C (algebraMap F K (a i)) ^ Nat.card F =
         PowerSeries.C (algebraMap F K (a i)) := by
       rw [← map_pow, (FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap _).mpr ⟨a i, rfl⟩]
     rw [map_mul, coe_rationalLinesForm]
-    simp only [map_sub, map_mul, map_pow, MvPowerSeries.substAlgHom_X, mul_pow, hF]
+    simp only [map_sub, map_mul, map_pow, MvPowerSeries.substLine_X, Function.comp_apply,
+      PowerSeries.smul_eq_C_mul, mul_pow, hF]
     ring
 
-/-- Restriction to a rational line substitutes `a 0 * t` and `a 1 * t` for the variables of a power
-series. -/
+/-- On classes of power series, restriction to a rational line is the restriction
+`MvPowerSeries.substLine` of power series to that line. -/
 @[simp]
 theorem toLine_mk (a : Fin 2 → F) (f : MvPowerSeries (Fin 2) K) :
-    toLine F K a (Ideal.Quotient.mk _ f) = MvPowerSeries.subst (fun i ↦
-      PowerSeries.C (algebraMap F K (a i)) * (PowerSeries.X : PowerSeries K)) f := by
-  rw [← MvPowerSeries.substAlgHom_apply (hasSubst_line F K a), toLine]
+    toLine F K a (Ideal.Quotient.mk _ f) =
+      MvPowerSeries.substLine (algebraMap F K ∘ a) f := by
+  rw [toLine]
   exact Ideal.Quotient.liftₐ_apply ..
 
 /-- The value of a coordinate on a rational line. -/
 @[simp]
 theorem toLine_coord (a : Fin 2 → F) (i : Fin 2) :
     toLine F K a (coord F K i) = PowerSeries.C (algebraMap F K (a i)) * PowerSeries.X := by
-  rw [coord_def, toLine_mk, MvPowerSeries.subst_X (hasSubst_line F K a)]
+  rw [coord_def, toLine_mk, MvPowerSeries.substLine_X, PowerSeries.smul_eq_C_mul,
+    Function.comp_apply]
 
 /-- Restriction to a line maps the maximal ideal onto the maximal ideal of `K⟦t⟧`. -/
 theorem map_toLine_maximalIdeal {a : Fin 2 → F} (ha : a ≠ 0) :
