@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.Saturation.Basic
-public import Mathlib.ModelTheory.ElementaryMaps
+public import TauCeti.ModelTheory.PartialElementary
 import TauCeti.ModelTheory.Saturation.FiniteTypes
-import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Order.Zorn
 
@@ -26,8 +25,9 @@ structures are isomorphic (`FirstOrder.Language.IsSaturated.nonempty_equiv_of_co
 ## Implementation notes
 
 Both results build a map out of pairs `(x, y)` that satisfy the same formulas: a set `G` of pairs
-is *partial elementary* when the first coordinates of finitely many pairs of `G` satisfy a formula
-exactly when their second coordinates do. Such a set is the graph of an injective partial map.
+is *partial elementary* (`FirstOrder.Language.PartialElementary`) when the first coordinates of
+finitely many pairs of `G` satisfy a formula exactly when their second coordinates do. Such a set
+is the graph of an injective partial map.
 When `G` has fewer than `κ` elements, saturation of `N` lets `G` absorb a pair with any prescribed
 first coordinate (`FirstOrder.Language.IsSaturated.exists_realize_formula_iff_sum_unit`), and
 saturation of `M` a pair with any prescribed second coordinate. Partial elementary sets are closed
@@ -50,61 +50,9 @@ namespace FirstOrder.Language
 
 universe u w
 
-section PartialElementary
+section IsCoord
 
-variable {L : Language} {M N : Type*} [L.Structure M] [L.Structure N]
-
-variable (L) in
-/-- A set `G` of pairs is partial elementary when the first coordinates of the pairs satisfy a
-formula with variables in `G` exactly when the second coordinates do. -/
-private def PartialElementary (G : Set (M × N)) : Prop :=
-  ∀ φ : L.Formula G, φ.Realize (fun p => p.val.1) ↔ φ.Realize (fun p => p.val.2)
-
-/-- The empty set of pairs is partial elementary between elementarily equivalent structures. -/
-private theorem partialElementary_empty (h : M ≅[L] N) :
-    PartialElementary L (∅ : Set (M × N)) := fun φ => by
-  have hφ := h.realize_sentence (φ.relabel fun p => p.property.elim)
-  simp only [Sentence.Realize, Formula.realize_relabel] at hφ
-  convert hφ using 2 <;> exact funext fun p => p.property.elim
-
-/-- Two pairs of a partial elementary set have the same first coordinate exactly when they have
-the same second coordinate. -/
-private theorem PartialElementary.fst_eq_iff {G : Set (M × N)} (hG : PartialElementary L G)
-    {p q : M × N} (hp : p ∈ G) (hq : q ∈ G) : p.1 = q.1 ↔ p.2 = q.2 := by
-  simpa using hG ((Term.var ⟨p, hp⟩).equal (Term.var ⟨q, hq⟩))
-
-/-- Swapping the coordinates of a partial elementary set gives a partial elementary set. -/
-private theorem PartialElementary.swap {G : Set (M × N)} (hG : PartialElementary L G) :
-    PartialElementary L (Prod.swap ⁻¹' G) := fun φ => by
-  have hφ := hG (φ.relabel fun p => ⟨p.val.swap, p.property⟩)
-  rw [Formula.realize_relabel, Formula.realize_relabel] at hφ
-  exact hφ.symm
-
-/-- The union of a nonempty chain of partial elementary sets is partial elementary: a formula
-has finitely many free variables, which lie in one member of the chain. -/
-private theorem partialElementary_sUnion {C : Set (Set (M × N))} (hC : IsChain (· ⊆ ·) C)
-    (hne : C.Nonempty) (h : ∀ G ∈ C, PartialElementary L G) :
-    PartialElementary L (⋃₀ C) := by
-  classical
-  intro φ
-  obtain ⟨G, hGC, hsG⟩ := DirectedOn.exists_mem_subset_of_finite_of_subset_sUnion hne
-    hC.directedOn ((φ.freeVarFinset.finite_toSet).image Subtype.val)
-    (by rintro _ ⟨x, -, rfl⟩; exact x.property)
-  let f : φ.freeVarFinset → G := fun x => ⟨x.val.val, hsG ⟨x.val, x.property, rfl⟩⟩
-  have hφ := h G hGC (φ.restrictFreeVar f)
-  exact (BoundedFormula.realize_restrictFreeVar (f := f) _ fun _ => rfl).symm.trans
-    (hφ.trans (BoundedFormula.realize_restrictFreeVar (f := f) _ fun _ => rfl))
-
-/-- A partial elementary set of pairs defined at every point of `M` contains the graph of an
-elementary embedding. -/
-private theorem PartialElementary.exists_elementaryEmbedding {G : Set (M × N)}
-    (hG : PartialElementary L G) (hdom : ∀ x, ∃ y, (x, y) ∈ G) :
-    ∃ f : M ↪ₑ[L] N, ∀ x, (x, f x) ∈ G := by
-  choose f hf using hdom
-  refine ⟨⟨f, fun n φ v => ?_⟩, hf⟩
-  have hφ := hG (φ.relabel fun i => ⟨(v i, f (v i)), hf (v i)⟩)
-  rw [Formula.realize_relabel, Formula.realize_relabel] at hφ
-  exact hφ.symm
+variable {M N : Type*}
 
 /-- `IsCoord p z` says that `z`, an element of `M` or of `N`, is the corresponding coordinate of
 the pair `p`. -/
@@ -116,7 +64,8 @@ private theorem isCoord_inl {p : M × N} {x : M} : IsCoord p (.inl x) ↔ p.1 = 
 private theorem isCoord_inr {p : M × N} {y : N} : IsCoord p (.inr y) ↔ p.2 = y := Iff.rfl
 
 /-- Two pairs of a partial elementary set sharing a coordinate are equal. -/
-private theorem PartialElementary.eq_of_isCoord {G : Set (M × N)} (hG : PartialElementary L G)
+private theorem PartialElementary.eq_of_isCoord {L : Language} [L.Structure M] [L.Structure N]
+    {G : Set (M × N)} (hG : L.PartialElementary G)
     {p q : M × N} (hp : p ∈ G) (hq : q ∈ G) {z : M ⊕ N} (hpz : IsCoord p z) (hqz : IsCoord q z) :
     p = q := by
   rcases z with x | y
@@ -125,7 +74,7 @@ private theorem PartialElementary.eq_of_isCoord {G : Set (M × N)} (hG : Partial
   · have h₂ : p.2 = q.2 := (isCoord_inr.1 hpz).trans (isCoord_inr.1 hqz).symm
     exact Prod.ext ((hG.fst_eq_iff hp hq).2 h₂) h₂
 
-end PartialElementary
+end IsCoord
 
 section Extend
 
@@ -133,35 +82,30 @@ variable {L : Language} {κ : Cardinal.{w}} {M N : Type w} [L.Structure M] [L.St
 
 /-- Forth: a partial elementary set of fewer than `κ` pairs into a `κ`-saturated structure
 absorbs a pair with any prescribed first coordinate. -/
-private theorem PartialElementary.exists_insert {G : Set (M × N)} (hG : PartialElementary L G)
+private theorem PartialElementary.exists_insert {G : Set (M × N)} (hG : L.PartialElementary G)
     (hN : L.IsSaturated κ N) (hGκ : #G < κ) (x : M) :
-    ∃ y, PartialElementary L (insert (x, y) G) := by
-  classical
-  obtain ⟨y, hy⟩ := hN.exists_realize_formula_iff_sum_unit hGκ hG x
-  refine ⟨y, fun φ => ?_⟩
+    ∃ y, L.PartialElementary (insert (x, y) G) := by
+  obtain ⟨y, hy⟩ := hN.exists_realize_formula_iff_sum_unit hGκ (partialElementary_iff.1 hG) x
+  refine ⟨y, partialElementary_iff.2 fun φ => ?_⟩
   -- A pair of `insert (x, y) G` is either a pair of `G` or the new pair.
-  let g : ↥(insert (x, y) G) → G ⊕ Unit := fun p =>
-    if hp : p.val ∈ G then Sum.inl ⟨p.val, hp⟩ else Sum.inr ()
-  have hg : ∀ p : ↥(insert (x, y) G),
-      Sum.elim (fun q : G => q.val) (fun _ => (x, y)) (g p) = p.val := fun ⟨p, hp⟩ => by
-    simp only [g]
-    split_ifs with h
-    · rfl
-    · exact ((Set.mem_insert_iff.1 hp).resolve_right h).symm
+  obtain ⟨g, hg⟩ := (Set.range_subset_range_iff_exists_comp
+    (f := (Subtype.val : ↥(insert (x, y) G) → M × N))
+    (g := Sum.elim (Subtype.val : G → M × N) fun _ : Unit => (x, y))).1 <| by
+      rw [Subtype.range_val, Set.Sum.elim_range, Subtype.range_val, Set.range_const,
+        Set.union_singleton]
   have hcomp : ∀ {α : Type w} (π : M × N → α), (fun p : ↥(insert (x, y) G) => π p.val) =
       Sum.elim (fun q : G => π q.val) (fun _ => π (x, y)) ∘ g := fun π => by
-    funext p
-    rw [Function.comp_apply, ← hg p]
-    generalize g p = q
-    cases q <;> rfl
+    rw [show (fun p : ↥(insert (x, y) G) => π p.val) = π ∘ Subtype.val from rfl, hg,
+      ← Function.comp_assoc, Sum.comp_elim]
+    rfl
   rw [hcomp Prod.fst, hcomp Prod.snd, ← Formula.realize_relabel, ← Formula.realize_relabel]
   exact hy _
 
 /-- Back: a partial elementary set of fewer than `κ` pairs out of a `κ`-saturated structure
 absorbs a pair with any prescribed second coordinate. -/
 private theorem PartialElementary.exists_insert_swap {G : Set (M × N)}
-    (hG : PartialElementary L G) (hM : L.IsSaturated κ M) (hGκ : #G < κ) (y : N) :
-    ∃ x, PartialElementary L (insert (x, y) G) := by
+    (hG : L.PartialElementary G) (hM : L.IsSaturated κ M) (hGκ : #G < κ) (y : N) :
+    ∃ x, L.PartialElementary (insert (x, y) G) := by
   have hGκ' : #(Prod.swap ⁻¹' G) < κ := by
     rwa [← Set.image_swap_eq_preimage_swap, Cardinal.mk_image_eq Prod.swap_injective]
   obtain ⟨x, hx⟩ := hG.swap.exists_insert hM hGκ' y
@@ -171,17 +115,18 @@ private theorem PartialElementary.exists_insert_swap {G : Set (M × N)}
   simp [Prod.swap, and_comm]
 
 /-- **Zorn's lemma for partial elementary sets.** Let `σ i`, for `i` in a set enumerated in order
-type at most `κ.ord`, be elements of `M` or `N` to be absorbed. If every partial elementary set of
-fewer than `κ` pairs absorbs a pair with any prescribed coordinate `σ i`, then some partial
+type at most `κ.ord`, be elements of `M` or `N` to be absorbed. If the empty set of pairs is
+partial elementary (that is, `M` and `N` are elementarily equivalent) and every partial elementary
+set of fewer than `κ` pairs absorbs a pair with any prescribed coordinate `σ i`, then some partial
 elementary set has every `σ i` as a coordinate. -/
 private theorem exists_partialElementary_forall_isCoord {I : Type*} (σ : I → M ⊕ N)
-    (g : I ↪ κ.ord.ToType) (h₀ : PartialElementary L (∅ : Set (M × N)))
-    (hext : ∀ G : Set (M × N), PartialElementary L G → #G < κ →
-      ∀ i, ∃ p, IsCoord p (σ i) ∧ PartialElementary L (insert p G)) :
-    ∃ G : Set (M × N), PartialElementary L G ∧ ∀ i, ∃ p ∈ G, IsCoord p (σ i) := by
+    (g : I ↪ κ.ord.ToType) (h₀ : L.PartialElementary (∅ : Set (M × N)))
+    (hext : ∀ G : Set (M × N), L.PartialElementary G → #G < κ →
+      ∀ i, ∃ p, IsCoord p (σ i) ∧ L.PartialElementary (insert p G)) :
+    ∃ G : Set (M × N), L.PartialElementary G ∧ ∀ i, ∃ p ∈ G, IsCoord p (σ i) := by
   classical
   -- Each pair has a coordinate `σ i` such that every `σ j` enumerated before it is absorbed.
-  let S : Set (Set (M × N)) := {G | PartialElementary L G ∧
+  let S : Set (Set (M × N)) := {G | L.PartialElementary G ∧
     ∀ p ∈ G, ∃ i, IsCoord p (σ i) ∧ ∀ j, g j < g i → ∃ q ∈ G, IsCoord q (σ j)}
   have hS₀ : ∅ ∈ S := ⟨h₀, by simp⟩
   obtain ⟨G, -, hG⟩ := zorn_subset_nonempty S (fun C hCS hC hne => ⟨⋃₀ C,
