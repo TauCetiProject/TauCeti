@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Model
-public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Monodromy
 import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Compact
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.ActionAngle.Fibration
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.ActionAngle.Hamiltonian
@@ -63,10 +62,9 @@ action–angle coordinates on `B × Tⁿ` with actions `a` exactly when the peri
 the `p • da_j` and `π` has a smooth Lagrangian section
 (`IsLagrangianTorusFibration.exists_actionAngle_iff`), and global action–angle coordinates exactly
 when moreover `a` is injective (`IsLagrangianTorusFibration.exists_injective_actionAngle_iff`,
-which over a base of dimension `|ι|` asks only that `a` be smooth). A globally framed period lattice
-has trivial linear monodromy, and conversely trivial monodromy over a connected base gives a global
-frame of closed one-forms
-(`IsLagrangianTorusFibration.exists_periodLattice_eq_closure_of_latticeMonodromyHom_eq_one`).
+which over a base of dimension at least `|ι|` asks only for smoothness in place of local
+invertibility). The corresponding criteria in terms of monodromy and the Lagrangian class are
+in `TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.GlobalActionAngle`.
 
 The Hamiltonian flows of `(c ⬝ᵥ a) ∘ π` on `M` and `c ⬝ᵥ I` on `T*Tⁿ` are related by `Φ`,
 since `Φ` is symplectic and `(c ⬝ᵥ a) ∘ π = (c ⬝ᵥ I) ∘ Φ`,
@@ -286,8 +284,6 @@ end ExactForms
 
 section Criterion
 
-variable [FiniteDimensional ℝ F]
-
 /-- The sufficiency half of Duistermaat's criterion, with `exists_actionAngle_of_lagrangian_section`
 stated for the exact frame of a local diffeomorphism `a`. -/
 private theorem exists_actionAngle_of_periodLattice_eq (hσc : σ.IsClosed)
@@ -353,15 +349,12 @@ theorem exists_actionAngle_iff (hσc : σ.IsClosed)
     exact ⟨Φ, hΦ, hΦi, hΦσ, hΦa⟩
 
 /-- **Duistermaat's criterion for global action–angle coordinates.** Let `π` be a regular
-Lagrangian torus fibration over a base of dimension `|ι|`. There are global action–angle
-coordinates with period `p` and actions `a ∘ π` exactly when `a` is smooth and injective, the period
-lattice is spanned at every point by the exact one-forms `p • da_j`, and `π` has a smooth Lagrangian
-section. A period lattice spanned by a global frame has trivial linear monodromy
-(`latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_mvfderiv`), and conversely trivial
-monodromy over a connected base gives a closed global frame
-(`exists_periodLattice_eq_closure_of_latticeMonodromyHom_eq_one`); the period condition asks that
-it can be chosen exact with an injective developing map. -/
-theorem exists_injective_actionAngle_iff (hι : Fintype.card ι = Module.finrank ℝ F) :
+Lagrangian torus fibration. Suppose that when the base is nonempty, its dimension is at least
+`|ι|`. There are global action–angle coordinates with period `p` and actions `a ∘ π` exactly when
+`a` is smooth and injective, the period lattice is spanned at every point by the exact one-forms
+`p • da_j`, and `π` has a smooth Lagrangian section. The dimension bound ensures that these
+generators are independent, so they form a frame of the cotangent bundle. -/
+theorem exists_injective_actionAngle_iff (hι : B → Fintype.card ι ≤ Module.finrank ℝ F) :
     (∃ (Φ : M → CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p))
         (hΦ : IsLocalDiffeomorph I
           ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) ∞ Φ),
@@ -391,12 +384,16 @@ theorem exists_injective_actionAngle_iff (hι : Fintype.card ι = Module.finrank
         SmoothForm.degreeOneEquiv (α j) b v = p * mfderiv J 𝓘(ℝ, ι → ℝ) a b v j :=
       CotangentBundle.degreeOneEquiv_developingForm_apply p ⟨a, ha⟩ j b v
     have hαΛ (b : B) := h.periodLattice_eq_closure_developingForm p hσc ha (hΛ b)
-    have hli (b : B) : LinearIndependent ℝ fun j ↦ SmoothForm.degreeOneEquiv (α j) b :=
-      h.linearIndependent_of_periodLattice_le_closure hσc hι.le (hαΛ b).le
     have hframe : IsLocalFrameOn J (F →L[ℝ] ℝ) ∞
-        (fun j b ↦ SmoothForm.degreeOneEquiv (α j) b) univ :=
-      .of_linearIndependent_of_card_eq_finrank (by simp [hι, ContinuousLinearMap.dual_finrank_eq])
-        (fun j ↦ (SmoothForm.degreeOneEquiv (α j)).contMDiff.contMDiffOn) fun b _ ↦ hli b
+        (fun j b ↦ SmoothForm.degreeOneEquiv (α j) b) univ := by
+      refine isLocalFrameOn_degreeOneEquiv_iff.2 fun b _ ↦ ⟨?_, ?_⟩
+      · exact h.linearIndependent_of_periodLattice_le_closure hσc (hι b) (hαΛ b).le
+      · have hspan := IsZLattice.span_top (K := ℝ) (L := (h.periodLattice hσc b).toIntSubmodule)
+        -- The real span contains the integer span, hence the entire period lattice.
+        have hle : h.periodLattice hσc b ≤
+            (Submodule.span ℝ (range fun j ↦ SmoothForm.degreeOneEquiv (α j) b)).toAddSubgroup :=
+          (hαΛ b).le.trans ((AddSubgroup.closure_le _).2 Submodule.subset_span)
+        exact hspan.ge.trans (Submodule.span_le.2 fun _ hx ↦ hle hx)
     obtain ⟨Φ, hΦ, -, hΦi, hΦσ, hΦa, -⟩ :=
       h.exists_actionAngle_of_lagrangian_section hσc hs hframe hαΛ p hsm hsσ ha hα
     exact ⟨Φ, hΦ, hΦi.2 hinj, hΦσ, hΦa⟩

@@ -74,7 +74,7 @@ namespace TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration
 variable {E H M H' : Type*} {F : Type} {B : Type}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
   [T2Space M] [I.Boundaryless]
@@ -89,9 +89,13 @@ theorem cechCohomologyδ_lagrangianClass_eq_zero_of_section [ParacompactSpace B]
     (hs₀m : ContMDiff J I ∞ s₀) :
     letI := h.t2Space_base
     (formModSequence_shortExact J (closedAtForms J 1) (h.periodLatticeFamily hσc)).cechCohomologyδ 1
-      (h.lagrangianClass hσc) = 0 :=
+      (h.lagrangianClass hσc) = 0 := by
   have := h.t2Space_base
-  (h.lagrangianClass_eq_primitiveCechClass hσc hs₀ hs₀m).symm ▸
+  rcases isEmpty_or_nonempty B with hB | ⟨⟨b⟩⟩
+  · rw [h.lagrangianClass_eq_zero_of_isEmpty hσc]
+    exact map_zero _
+  have := h.finiteDimensional_base b
+  exact (h.lagrangianClass_eq_primitiveCechClass hσc hs₀ hs₀m).symm ▸
     cechCohomologyδ_primitiveCechClass J _ (hσc.mpullback s₀ hs₀m)
 
 /-- **The connecting map detects sections.** A regular Lagrangian torus fibration `π` over a
@@ -100,16 +104,18 @@ image of its Lagrangian class under the connecting map `H¹(B; Z¹/Λ) → H²(B
 exactness of the long exact sequence of `0 → Λ → Z¹ → Z¹/Λ → 0`, this happens exactly when the
 Lagrangian class comes from `H¹(B; Z¹) ≅ H²_dR(B)`, that is, when it is the class of a closed
 two-form `η`, and then `π` has a smooth section pulling `σ` back to `η`. Here σ-compactness supplies
-the smooth partitions of unity for the Čech–de Rham isomorphism. The Hausdorff, locally compact
-base is then paracompact, as required by the connecting map. -/
+the smooth partitions of unity for the Čech–de Rham isomorphism. Local compactness descends
+along the open quotient projection, so the Hausdorff base is paracompact. -/
 theorem exists_section_iff_cechCohomologyδ_lagrangianClass_eq_zero [SigmaCompactSpace B] :
     letI := h.t2Space_base
-    letI := Manifold.locallyCompact_of_finiteDimensional J (M := B)
+    letI := Manifold.locallyCompact_of_finiteDimensional I (M := M)
+    letI := h.isOpenQuotientMap.locallyCompactSpace
     (∃ s₀ : B → M, ContMDiff J I ∞ s₀ ∧ ∀ b, π (s₀ b) = b) ↔
       (formModSequence_shortExact J (closedAtForms J 1)
         (h.periodLatticeFamily hσc)).cechCohomologyδ 1 (h.lagrangianClass hσc) = 0 := by
   have := h.t2Space_base
-  have := Manifold.locallyCompact_of_finiteDimensional J (M := B)
+  have := Manifold.locallyCompact_of_finiteDimensional I (M := M)
+  have := h.isOpenQuotientMap.locallyCompactSpace
   have hex := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
     ((formModSequence_shortExact J (closedAtForms J 1)
       (h.periodLatticeFamily hσc)).cechCohomology_exact₃ 1)

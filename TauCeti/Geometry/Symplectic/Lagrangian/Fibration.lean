@@ -26,8 +26,9 @@ Let `σ` be a fiberwise nondegenerate two-form on a manifold `M`. A **Lagrangian
 tangent space of the fibre through `x`, is a Lagrangian subspace of `(T_x M, σ_x)`. A **regular
 Lagrangian torus fibration** (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
 is moreover proper with connected fibres. Its base is Hausdorff when its total space is
-(`IsLagrangianTorusFibration.t2Space_base`). This is the global setting of the Liouville–Arnold
-theorem: for a symplectic form its fibres are tori
+(`IsLagrangianTorusFibration.t2Space_base`). With boundaryless source model, the projection is
+an open quotient map (`IsLagrangianTorusFibration.isOpenQuotientMap`). This is the global setting
+of the Liouville–Arnold theorem: for a symplectic form its fibres are tori
 (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration.nonempty_homeomorph_unitAddTorus`
 in `TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Fibration`), and the torus bundle `T*B / Λ`
 of a closed coframe is the model example
@@ -409,6 +410,11 @@ theorem isCompleteVectorField_hamiltonianVectorField_comp_apply
 connected, hence nonempty. -/
 theorem surjective : Surjective π := fun b ↦
   (h.isConnected_preimage_singleton b).nonempty
+
+/-- The projection of a regular Lagrangian torus fibration with boundaryless source model
+is an open quotient map: it is a surjective submersion. -/
+theorem isOpenQuotientMap [I.Boundaryless] : IsOpenQuotientMap π :=
+  ⟨h.surjective, h.contMDiff.continuous, h.isSubmersion.isOpenMap⟩
 
 /-- The base of a regular Lagrangian torus fibration with Hausdorff total space is Hausdorff,
 since the projection is proper and surjective. -/

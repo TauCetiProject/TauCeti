@@ -87,7 +87,7 @@ variable {E H M F H' B : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [T2Space M] [I.Boundaryless]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
   (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
@@ -132,15 +132,16 @@ theorem exists_actionAngle_iff_exists_periodLattice_eq_closure_and_lagrangianCla
 
 include h in
 /-- **Duistermaat's criterion for global action–angle coordinates.** Let `σ` be closed and let the
-base have dimension `|ι|`. There are a map `a : B → ℝ^ι` and an injective symplectic local
-diffeomorphism `Φ : M → T*Tⁿ` with actions `a ∘ π` (global action–angle coordinates) exactly when
+base have dimension at least `|ι|` whenever it is nonempty. There are a map `a : B → ℝ^ι` and
+an injective symplectic local diffeomorphism `Φ : M → T*Tⁿ` with actions `a ∘ π` (global
+action–angle coordinates) exactly when
 
 * the linear monodromy of the period lattice is trivial at every point,
 * the period forms can be chosen exact with an injective global action map: the period lattice is
   spanned at every point by the one-forms `p • da_j` of a smooth injective map `a`, and
 * the Lagrangian class of `π` in `H¹(B; Z¹/Λ)` vanishes. -/
 theorem exists_injective_actionAngle_iff_exists_periodLattice_eq_closure_and_lagrangianClass_eq_zero
-    (hι : Fintype.card ι = Module.finrank ℝ F) :
+    (hι : B → Fintype.card ι ≤ Module.finrank ℝ F) :
     (∃ (a : B → ι → ℝ)
       (Φ : M → CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p))
       (hΦ : IsLocalDiffeomorph I ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod

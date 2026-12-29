@@ -257,6 +257,13 @@ theorem exists_lagrangian_section_iff_lagrangianClass_eq_zero :
   h.exists_isLagrangianMap_iff_exists_mpullback_eq_zero.symm.trans
     (h.exists_isLagrangianMap_iff_lagrangianClass_eq_zero hσc)
 
+/-- Over an empty base the Lagrangian class vanishes: the empty section is Lagrangian. -/
+theorem lagrangianClass_eq_zero_of_isEmpty [IsEmpty B] : h.lagrangianClass hσc = 0 :=
+  (h.exists_lagrangian_section_iff_lagrangianClass_eq_zero hσc).1
+    ⟨isEmptyElim, isEmptyElim, isEmptyElim, SmoothBundleForm.ext isEmptyElim⟩
+
+section
+
 variable [FiniteDimensional ℝ F]
 
 /-- **The Lagrangian class of a fibration with a section.** If `π` has a smooth section `s₀`, its
@@ -331,6 +338,8 @@ theorem exists_mpullback_eq_iff_lagrangianClass_eq_primitiveCechClass {η : Smoo
   refine hβ.trans ?_
   rw [AddSubgroupClass.coe_sub, coe_torsorCocycle, coe_primitiveCocycle]
 
+end
+
 /-- **The Lagrangian class detects sections.** Over a σ-compact base, `π` has a smooth section
 exactly when its Lagrangian class lies in the image of the map `H¹(B; Z¹) → H¹(B; Z¹/Λ)` induced
 by `Z¹ → Z¹/Λ`. Every class of `H¹(B; Z¹)` is the class of a closed two-form `η`
@@ -342,6 +351,10 @@ theorem exists_section_iff_exists_cechCohomology_map_eq_lagrangianClass [SigmaCo
           (formModPresheafMap J (closedAtForms J 1)
             fun b ↦ (bot_le : ⊥ ≤ h.periodLatticeFamily hσc b)) c =
         h.lagrangianClass hσc := by
+  rcases isEmpty_or_nonempty B with hB | ⟨⟨b⟩⟩
+  · exact iff_of_true ⟨isEmptyElim, isEmptyElim, isEmptyElim⟩
+      ⟨0, (map_zero _).trans (h.lagrangianClass_eq_zero_of_isEmpty hσc).symm⟩
+  have := h.finiteDimensional_base b
   have := h.t2Space_base
   refine ⟨fun ⟨s₀, hs₀m, hs₀⟩ ↦ ⟨_,
     (h.lagrangianClass_eq_cechCohomology_map_deRhamCohomologyTwoEquivCech hσc hs₀ hs₀m).symm⟩,

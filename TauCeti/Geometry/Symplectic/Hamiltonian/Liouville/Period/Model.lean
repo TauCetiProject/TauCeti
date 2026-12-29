@@ -208,6 +208,7 @@ theorem exists_lagrangian_section_iff :
 
 variable [DecidableEq ι] (p : ℝ) [Fact (0 < p)] {a : B → ι → ℝ}
 
+omit [FiniteDimensional ℝ F] in
 include hs hα hΛ in
 /-- **Action–angle coordinates from a Lagrangian section.** Let the period lattice of a regular
 Lagrangian torus fibration be spanned at every point by the exact frame `α_i = p • da_i` of a
@@ -230,6 +231,12 @@ theorem exists_actionAngle_of_lagrangian_section (hsm : ContMDiff J I ∞ s)
               (ι → AddCircle p)) = σ ∧
         (∀ y, torusActions p (Φ y) = a (π y)) ∧
         range Φ = {z | torusActions p z ∈ range a} := by
+  rcases isEmpty_or_nonempty B with hB | ⟨⟨b⟩⟩
+  · have : IsEmpty M := ⟨fun y ↦ isEmptyElim (π y)⟩
+    refine ⟨isEmptyElim, isEmptyElim, isEmptyElim, iff_of_true (fun x ↦ isEmptyElim x)
+      (fun x ↦ isEmptyElim x), SmoothBundleForm.ext isEmptyElim, isEmptyElim, ?_⟩
+    simp [range_eq_empty]
+  have := h.finiteDimensional_base b
   have : BoundarylessManifold J B :=
     h.isSubmersion.boundarylessManifold_of_surjective (by simp) h.surjective
   have := h.t2Space_base

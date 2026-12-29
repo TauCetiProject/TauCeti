@@ -644,8 +644,14 @@ theorem finrank_span_lattice {b : B} (hb : DiscreteTopology (latticeProj F L ⁻
   have : DiscreteTopology A := by
     refine DiscreteTopology.of_continuous_injective (f := (eℤ.submoduleMap
       (L b).toIntSubmodule).symm) ?_ (LinearEquiv.injective _)
-    exact continuous_induced_rng.mpr (e.symm.continuous.comp continuous_subtypeVal)
-  rw [← e.toLinearEquiv.finrank_map_eq, Submodule.map_span]
+    refine continuous_induced_rng.mpr ((e.symm.continuous.comp continuous_subtypeVal).congr ?_)
+    intro x
+    -- Restriction to `ℤ` preserves the functions underlying both `e` and its inverse.
+    exact (LinearEquiv.submoduleMap_symm_apply eℤ (L b).toIntSubmodule x).symm
+  have hA : (A : Set F) = e.toLinearEquiv.toLinearMap '' (L b : Set (E b)) := by
+    rw [Submodule.map_coe, AddSubgroup.coe_toIntSubmodule]
+    exact congrArg (· '' (L b : Set (E b))) (LinearMap.coe_restrictScalars ℤ _)
+  rw [← e.toLinearEquiv.finrank_map_eq, Submodule.map_span, ← hA]
   exact (setFinrank_real_eq_finrank_int A).trans (eℤ.finrank_map_eq (L b).toIntSubmodule)
 
 /-- **Trivial monodromy gives a global frame.** Suppose the lattice at `x` has a finite family of

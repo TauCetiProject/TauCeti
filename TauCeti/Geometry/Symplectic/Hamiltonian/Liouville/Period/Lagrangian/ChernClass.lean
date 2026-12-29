@@ -66,9 +66,9 @@ lattice is not treated here.
 
 The connecting map of Čech cohomology is available for sheaves of modules over a ring in the
 universe of the space, so for the Chern class `B` and its model space live in `Type`. It needs `B`
-to be paracompact, not compact. A Hausdorff second-countable manifold modelled on a
-finite-dimensional space is paracompact: it is locally compact (`ChartedSpace.locallyCompactSpace`),
-hence σ-compact, hence paracompact (`paracompact_of_locallyCompact_sigmaCompact`).
+to be paracompact. The base is Hausdorff and inherits local compactness from the total space
+along the open quotient projection. Thus σ-compactness suffices for paracompactness
+(`paracompact_of_locallyCompact_sigmaCompact`), even when the base is empty.
 
 Apart from the isomorphism of the sheaves `Λ` of a closed lattice family, all declarations are in
 the namespace `TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`.
@@ -532,12 +532,14 @@ end Paracompact
 
 /-- **The Chern class is the obstruction to a section.** A regular Lagrangian torus fibration over
 a σ-compact base has a smooth section exactly when its Chern class vanishes. -/
-theorem exists_section_iff_chernClass_eq_zero [FiniteDimensional ℝ F] [SigmaCompactSpace B] :
+theorem exists_section_iff_chernClass_eq_zero [SigmaCompactSpace B] :
     letI := h.t2Space_base
-    letI := Manifold.locallyCompact_of_finiteDimensional J (M := B)
+    letI := Manifold.locallyCompact_of_finiteDimensional I (M := M)
+    letI := h.isOpenQuotientMap.locallyCompactSpace
     (∃ s₀ : B → M, ContMDiff J I ∞ s₀ ∧ ∀ b, π (s₀ b) = b) ↔ h.chernClass hσc = 0 :=
   have := h.t2Space_base
-  have := Manifold.locallyCompact_of_finiteDimensional J (M := B)
+  have := Manifold.locallyCompact_of_finiteDimensional I (M := M)
+  have := h.isOpenQuotientMap.locallyCompactSpace
   (h.exists_section_iff_cechCohomologyδ_lagrangianClass_eq_zero hσc).trans
     (h.cechCohomologyδ_lagrangianClass_eq_zero_iff_chernClass_eq_zero hσc)
 
