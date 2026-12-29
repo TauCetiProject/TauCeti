@@ -5,20 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.PlaneShear
 public import TauCeti.Geometry.Manifold.Quasiregular.Opens
 import TauCeti.Analysis.InnerProductSpace.LinearDistortion.Examples
 import TauCeti.Analysis.Quasiregular.Beltrami
 import TauCeti.Geometry.Manifold.Quasiregular.Euclidean
 import TauCeti.Geometry.Manifold.Riemannian.Orientation.LinearDistortion
-import Mathlib.Analysis.Calculus.ContDiff.WithLp
-import Mathlib.Analysis.Calculus.FDeriv.WithLp
 
 /-!
 # Examples of restriction and locality for quasiregular maps
 
-**The constant has to be uniform.** The shear `f(x, y) = (x, y + x³/3)` of the Euclidean plane has
-differential `[[1, 0], [x², 1]]`, whose oriented Jacobian is `1` and whose outer distortion is
-`((x² + √(x⁴ + 4)) / 2)²`. So, for `R > 0`,
+**The constant has to be uniform.** The shear `f(x, y) = (x, y + x³/3)` of the Euclidean plane, an
+instance of `TauCeti.planeShear`, has differential `[[1, 0], [x², 1]]`, whose oriented Jacobian is
+`1` and whose outer distortion is `((x² + √(x⁴ + 4)) / 2)²`. So, for `R > 0`,
 
     K_O(f|_{|x| < R}) = ((R² + √(R⁴ + 4)) / 2)²,     K_O(f) = ∞
 
@@ -55,13 +54,7 @@ section Shear
 local notation "𝔼²" => EuclideanSpace ℝ (Fin 2)
 
 /-- The shear `(x, y) ↦ (x, y + x³/3)` of the Euclidean plane. -/
-def shear (p : 𝔼²) : 𝔼² := !₂[p 0, p 1 + p 0 ^ 3 / 3]
-
-@[simp]
-theorem shear_apply_zero (p : 𝔼²) : shear p 0 = p 0 := by simp [shear]
-
-@[simp]
-theorem shear_apply_one (p : 𝔼²) : shear p 1 = p 1 + p 0 ^ 3 / 3 := by simp [shear]
+local notation "shear" => planeShear fun x ↦ x ^ 3 / 3
 
 /-- The strip `{|x| < R}` of the Euclidean plane. -/
 def strip (R : ℝ) : Opens 𝔼² := ⟨{p | |p 0| < R}, isOpen_lt (by fun_prop) continuous_const⟩
@@ -90,24 +83,9 @@ private theorem shearDeriv_apply (p v : 𝔼²) : shearDeriv p v = !₂[v 0, p 0
     add_comm]
 
 private theorem hasFDerivAt_shear (p : 𝔼²) : HasFDerivAt shear (shearDeriv p) p := by
-  refine ((hasStrictFDerivAt_piLp 2).2 fun i ↦ ?_).hasFDerivAt
-  have h (i : Fin 2) := PiLp.hasStrictFDerivAt_apply (𝕜 := ℝ) (E := fun _ : Fin 2 ↦ ℝ) 2 p i
-  fin_cases i
-  · refine (h 0).congr_of_eventuallyEq (.of_forall fun q ↦ by simp) |>.congr_fderiv ?_
-    ext v
-    simp [shearDeriv_apply]
-  · refine ((h 1).add (((h 0).pow 3).mul_const (1 / 3))).congr_of_eventuallyEq
-      (.of_forall fun q ↦ by simp [div_eq_mul_inv]) |>.congr_fderiv ?_
-    ext v
-    simp [shearDeriv_apply]
-    ring
-
-theorem contMDiff_shear : ContMDiff 𝓘(ℝ, 𝔼²) 𝓘(ℝ, 𝔼²) 1 shear := by
-  rw [contMDiff_iff_contDiff, contDiff_piLp]
-  intro i
-  fin_cases i
-  · simp only [Fin.zero_eta, shear_apply_zero]; fun_prop
-  · simp only [Fin.mk_one, shear_apply_one]; fun_prop
+  refine (hasFDerivAt_planeShear (by fun_prop)).congr_fderiv ?_
+  ext v i
+  fin_cases i <;> simp [shearDeriv_apply, add_comm]
 
 variable (o : Orientation ℝ 𝔼² (Fin 2)) (hn : Fintype.card (Fin 2) = finrank ℝ 𝔼²)
 
@@ -148,7 +126,9 @@ theorem outerDistortion_shear_restrict_le_iff (U : Opens 𝔼²) {C : ℝ≥0∞
       1 ≤ C ∧ ∀ p ∈ U, ENNReal.ofReal (shearOuterDistortion (p 0)) ≤ C := by
   have : IsContinuousRiemannianBundle 𝔼² (fun x : 𝔼² ↦ TangentSpace 𝓘(ℝ, 𝔼²) x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, 𝔼²)) (n := 1)
-  rw [contMDiff_shear.contMDiffOn.outerDistortion_comp_subtypeVal_le_iff]
+  have h : ContMDiff 𝓘(ℝ, 𝔼²) 𝓘(ℝ, 𝔼²) 1 shear :=
+    contMDiff_iff_contDiff.2 (contDiff_planeShear (by fun_prop))
+  rw [h.contMDiffOn.outerDistortion_comp_subtypeVal_le_iff]
   simp only [outerDistortion_mfderiv_shear]
 
 private theorem continuous_shearOuterDistortion : Continuous shearOuterDistortion := by
