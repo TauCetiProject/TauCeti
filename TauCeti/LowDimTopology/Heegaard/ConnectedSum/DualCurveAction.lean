@@ -224,7 +224,7 @@ theorem IsNice.hatCurveCoefficient_sumCircleTimesSphere_zero_one_self (hN : H.Is
         (H.addBasepointGenerator r₀ x 0) (H.addBasepointGenerator r₀ x 1) =
       ζ (Sum.inr 0) + ζ (Sum.inr 1) := by
   rw [H.hatCurveCoefficient_sumCircleTimesSphere_zero_one r₀ hr₀ hW,
-    hN.setOf_maslovIndex_eq_zero_self hW, Set.ncard_singleton, Nat.cast_one, mul_one]
+    hN.setOf_maslovIndex_eq_zero_self, Set.ncard_singleton, Nat.cast_one, mul_one]
 
 variable {H} in
 /-- In a nice weakly admissible diagram, the action of a curve on the connected sum with `S¹ × S²`

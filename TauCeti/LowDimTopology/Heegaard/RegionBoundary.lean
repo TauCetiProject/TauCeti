@@ -50,6 +50,8 @@ called `α` (`TauCeti.HeegaardRegionSystem.HasConnectedRegionBoundaries.swap`).
 * `TauCeti.HeegaardRegionSystem.boundaryNext`: the next side along the boundary of a region.
 * `TauCeti.HeegaardRegionSystem.HasConnectedRegionBoundaries`: for some compatible signs of the
   crossings, the boundary of every region is a single closed walk.
+* `TauCeti.HeegaardRegionSystem.IsConnectedCrossingSign`: the boundary of every region without
+  basepoints is a single closed walk, for given signs of the crossings.
 
 ## Main results
 
@@ -253,6 +255,29 @@ theorem hasConnectedRegionBoundaries_iff :
     H.HasConnectedRegionBoundaries ↔ ∃ σ : Point → Bool, H.IsCrossingSign σ ∧
       ∀ s t, H.sideRegion s = H.sideRegion t → (H.boundaryNext σ).SameCycle s t :=
   Iff.rfl
+
+variable (H) in
+/-- Signs `σ` of the crossings, compatible with the labels, for which the boundary of every region
+*without basepoints* is a single closed walk. The regions of a nice diagram without basepoints are
+discs, so the geometric signs of a nice diagram on a surface have this property, whatever the
+regions containing basepoints are. The incidence data do not imply it, since the Euler
+characteristics of the regions are supplied separately. -/
+def IsConnectedCrossingSign (σ : Point → Bool) : Prop :=
+  H.IsCrossingSign σ ∧ ∀ s t, (∀ z, H.basepoint z ≠ H.sideRegion s) →
+    H.sideRegion s = H.sideRegion t → (H.boundaryNext σ).SameCycle s t
+
+theorem isConnectedCrossingSign_iff :
+    H.IsConnectedCrossingSign σ ↔ H.IsCrossingSign σ ∧
+      ∀ s t, (∀ z, H.basepoint z ≠ H.sideRegion s) →
+        H.sideRegion s = H.sideRegion t → (H.boundaryNext σ).SameCycle s t :=
+  Iff.rfl
+
+/-- When the boundaries of all regions are connected, so are those of the regions without
+basepoints. -/
+theorem HasConnectedRegionBoundaries.exists_isConnectedCrossingSign
+    (h : H.HasConnectedRegionBoundaries) : ∃ σ, H.IsConnectedCrossingSign σ :=
+  have ⟨σ, hσ, hc⟩ := h
+  ⟨σ, hσ, fun s t _ => hc s t⟩
 
 /-- The boundary walks of a diagram can be checked in a diagram whose sides and walks correspond to
 its own. -/

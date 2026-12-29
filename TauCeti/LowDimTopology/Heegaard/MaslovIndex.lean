@@ -99,6 +99,8 @@ differential (`TauCeti.LowDimTopology.Heegaard.Nice`).
   number of such curves.
 * `TauCeti.HeegaardRegionSystem.pointMeasure_eq_zero_iff`: a nonnegative domain has point measure
   zero at `p` exactly when it vanishes at the four corners at `p`.
+* `TauCeti.HeegaardRegionSystem.IsDomainBetween.eq_zero_of_generatorPointMeasure_eq_zero`: a
+  nonnegative domain from a generator to itself with point measure zero there is zero.
 * `TauCeti.HeegaardRegionSystem.IsDomainBetween.pointMeasure_point_left_eq_inv_four_iff` and
   `TauCeti.HeegaardRegionSystem.IsDomainBetween.pointMeasure_point_right_eq_inv_four_iff`: a
   moved point has point measure `1 / 4` exactly when the domain is a convex corner there.
@@ -476,6 +478,73 @@ theorem pointMeasure_eq_zero_iff (hD : 0 ≤ D) (p : Point) :
     fun k _ => by exact_mod_cast hD _
   rw [pointMeasure_apply_eq_sum, div_eq_zero_iff, or_iff_left (by norm_num), h]
   simp
+
+/-- A domain with zero boundary which vanishes on the left of the `α`-arc starting at each point of
+a generator is zero: it is constant along each `α`-curve. -/
+private theorem eq_zero_of_forall_eq [Nonempty Point]
+    (hα : ∀ p, D (H.alphaLeft p) = D (H.alphaRight p))
+    (hβ : ∀ p, D (H.betaLeft p) = D (H.betaRight p))
+    (hx : ∀ i, D (H.alphaLeft (H.point x i)) = 0) : D = 0 := by
+  obtain ⟨c, hc⟩ := (H.alphaArcBoundary_eq_zero_iff fun p => D (H.alphaLeft p)).mp (by
+    ext q
+    rw [alphaArcBoundary_apply, Pi.zero_apply, sub_eq_zero]
+    rcases isCrossingCompatible_iff.mp (H.crossingCompatible q) with
+      ⟨h₇, -, h₈, -⟩ | ⟨h₇, -, h₈, -⟩ <;> rw [h₇, h₈, hβ])
+  have hL (p : Point) : D (H.alphaLeft p) = 0 := by
+    have hp := hc (H.point x (H.alpha p))
+    rw [H.point_apply, H.alpha_coe, ← H.point_apply, hx] at hp
+    exact (hc p).trans hp.symm
+  have hR (p : Point) : D (H.alphaRight p) = 0 := by rw [← hα, hL]
+  have hβL (p : Point) : D (H.betaLeft p) = 0 := by
+    rcases isCrossingCompatible_iff.mp (H.crossingCompatible p) with ⟨h₇, -⟩ | ⟨-, -, -, h₇⟩ <;>
+      rw [← h₇]
+    · exact hL _
+    · exact hR _
+  ext r
+  rcases H.regionCovered r with ⟨p, rfl | rfl | rfl | rfl⟩ | ⟨h', -⟩
+  · exact hL p
+  · exact hR p
+  · exact hβL p
+  · exact (hβ p).symm.trans (hβL p)
+  · exact h'.elim (Classical.arbitrary Point)
+
+/-- **A nonnegative domain from a generator `x` to itself with point measure zero at `x` is zero.**
+Its boundary is a combination of whole curves. Each curve contains a point of `x`, where the domain
+vanishes on all four quadrants, so the curve has coefficient zero, and the domain has the same
+multiplicity on all regions along the curve, which is zero. -/
+theorem IsDomainBetween.eq_zero_of_generatorPointMeasure_eq_zero [Nonempty Point]
+    (hD : H.IsDomainBetween x x D) (hD0 : 0 ≤ D) (h : H.generatorPointMeasure x D = 0) :
+    D = 0 := by
+  obtain ⟨hα, hβ⟩ := isDomainBetween_self_iff_arcBoundary_eq_zero.mp hD
+  obtain ⟨a, ha⟩ := (H.alphaArcBoundary_eq_zero_iff _).mp hα
+  obtain ⟨b, hb⟩ := (H.betaArcBoundary_eq_zero_iff _).mp hβ
+  rw [generatorPointMeasure_apply,
+    sum_eq_zero_iff_of_nonneg fun i _ => H.pointMeasure_nonneg hD0 _] at h
+  -- The domain vanishes on the four quadrants at every point of `x`.
+  have hx (i : Fin n) : D (H.alphaLeft (H.alphaNext.symm (H.point x i))) = 0 ∧
+      D (H.alphaRight (H.alphaNext.symm (H.point x i))) = 0 ∧
+        D (H.alphaLeft (H.point x i)) = 0 ∧ D (H.alphaRight (H.point x i)) = 0 := by
+    have hk := (H.pointMeasure_eq_zero_iff hD0 _).mp (h i (mem_univ i))
+    simp only [cornerRegion_eq] at hk
+    exact ⟨hk 0, hk 1, hk 2, hk 3⟩
+  -- So the boundary of the domain is zero.
+  have hαp (p : Point) : D (H.alphaLeft p) = D (H.alphaRight p) := by
+    have h₁ := ha p
+    have h₂ := ha (H.point x (H.alpha p))
+    rw [alphaBoundary_apply] at h₁ h₂
+    rw [H.point_apply, H.alpha_coe, ← H.point_apply, (hx _).2.2.1, (hx _).2.2.2] at h₂
+    linarith
+  have hβp (p : Point) : D (H.betaLeft p) = D (H.betaRight p) := by
+    obtain ⟨i, hi⟩ : ∃ i, H.beta (H.point x i) = H.beta p :=
+      ⟨x.1.symm (H.beta p), by simp⟩
+    have h₁ := hb p
+    have h₂ := hb (H.point x i)
+    rw [betaBoundary_apply] at h₁ h₂
+    rw [hi] at h₂
+    obtain ⟨h₃, h₄, h₅, h₆⟩ := hx i
+    rcases isCrossingCompatible_iff.mp (H.crossingCompatible (H.point x i)) with
+      ⟨h₇, -, h₈, -⟩ | ⟨-, h₇, -, h₈⟩ <;> rw [← h₇, ← h₈] at h₂ <;> linarith
+  exact eq_zero_of_forall_eq hαp hβp fun i => (hx i).2.2.1
 
 /-- For a nonnegative domain `D` from `x` to `y`, the point of `x` on an `α`-curve where `x` and
 `y` differ has point measure at least `1 / 4`. -/

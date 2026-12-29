@@ -82,6 +82,8 @@ indices of the periodic domains, and on the nose when those vanish.
   when all of its coefficients do.
 * `TauCeti.HeegaardRegionSystem.hatDifferential_mem_supported`: the differential preserves the
   chains supported on a set of generators that no nonzero coefficient leaves.
+* `TauCeti.HeegaardRegionSystem.IsNice.eq_of_mem_hatDomains_of_le`: in a nice diagram, comparable
+  counted domains between the same generators are equal.
 * `TauCeti.HeegaardRegionSystem.IsNice.hammingDist_eq_one_or_eq_two_of_hatCoefficient_ne_zero`:
   in a nice weakly admissible diagram the differential only joins generators differing on one
   or two `α`-curves.
@@ -179,6 +181,18 @@ theorem WeaklyAdmissibleAt.eq_of_mem_hatDomains_of_le (hW : H.WeaklyAdmissibleAt
   have h := hE.sub_mem_periodicDomains_inf_ker_maslovIndex hD (fun z => by rw [hDz z, hEz z])
     (hDμ.trans hEμ.symm)
   exact sub_eq_zero.mp (weaklyAdmissibleAt_iff.mp hW _ h.1 h.2 (sub_nonneg.mpr hle))
+
+/-- In a nice diagram, two comparable domains counted by the hat differential between the same
+generators are equal: their difference is a nonnegative domain of Maslov index zero. No
+admissibility is needed. -/
+theorem IsNice.eq_of_mem_hatDomains_of_le (h : H.IsNice χ) {E : Region → ℤ}
+    (hD : D ∈ H.hatDomains χ x y) (hE : E ∈ H.hatDomains χ x y) (hle : E ≤ D) : D = E := by
+  obtain ⟨hD, hDz, -, hDμ⟩ := mem_hatDomains_iff.mp hD
+  obtain ⟨hE, hEz, -, hEμ⟩ := mem_hatDomains_iff.mp hE
+  have hμ := hE.neg.maslovIndex_add χ hD
+  rw [maslovIndex_neg, hEμ, hDμ, neg_add_cancel] at hμ
+  exact (neg_add_eq_zero.mp (h.eq_zero_of_maslovIndex_nonpos (hE.neg.add hD)
+    (fun r => by simpa using hle r) (fun b => by simp [hDz b, hEz b]) hμ.le)).symm
 
 /-- In a nice diagram, two comparable domains counted by the hat differential from the same
 generator end at the same generator: their difference is a nonnegative domain of Maslov index
