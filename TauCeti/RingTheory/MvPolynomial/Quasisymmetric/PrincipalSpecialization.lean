@@ -53,23 +53,6 @@ namespace TauCeti
 
 variable {n m : ℕ} {D : Finset ℕ}
 
-/-- The weakly increasing words of length `n` in `m` letters that increase strictly after the
-positions in `D` correspond to their increments beyond the forced increases, the sequences `a` with
-`∑ i, a i + |D| + 1 ≤ m`. -/
-private def boundedMonotoneEquiv (hD : D ⊆ range (n - 1)) (hn : n ≠ 0) :
-    {a : Fin n → ℕ // ∑ i, a i + #D + 1 ≤ m} ≃ {f : Fin n → Fin m // Monotone f ∧
-      ∀ i j : Fin n, (i : ℕ) ∈ D → (j : ℕ) = i + 1 → f i < f j} where
-  toFun a := ⟨fun k => ⟨(monotoneStrictAtEquiv D a.val).val k,
-      (forall_monotoneStrictAtEquiv_apply_lt_iff hD (.inl hn) a.val).mpr a.property k⟩,
-    (monotoneStrictAtEquiv D a.val).property⟩
-  invFun f := ⟨(monotoneStrictAtEquiv D).symm ⟨fun k => f.val k, f.property⟩,
-    (forall_monotoneStrictAtEquiv_apply_lt_iff hD (.inl hn) _).mp fun k => by
-      rw [Equiv.apply_symm_apply]
-      exact (f.val k).isLt⟩
-  left_inv a := Subtype.ext ((monotoneStrictAtEquiv D).symm_apply_apply a.val)
-  right_inv f := Subtype.ext <| funext fun k => Fin.ext <| by
-    simp only [Equiv.apply_symm_apply]
-
 variable {R S : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S] (q : S)
 
 open Classical in
@@ -81,11 +64,11 @@ private theorem sum_prod_pow_eq_pow_comaj_mul_finsum (hD : D ⊆ range (n - 1)) 
       q ^ comaj D n * ∑ᶠ a : {a : Fin n → ℕ // ∑ i, a i + #D + 1 ≤ m},
         q ^ ∑ i : Fin n, (n - i) * a.val i := by
   have : Fintype {a : Fin n → ℕ // ∑ i, a i + #D + 1 ≤ m} :=
-    .ofEquiv _ (boundedMonotoneEquiv hD hn).symm
+    .ofEquiv _ (boundedMonotoneStrictAtEquiv hD (.inl hn)).symm
   rw [finsum_eq_sum_of_fintype, mul_sum, Finset.sum_subtype _ (fun f => mem_filter_univ f)]
-  refine (Fintype.sum_equiv (boundedMonotoneEquiv hD hn) _ _ fun a => ?_).symm
+  refine (Fintype.sum_equiv (boundedMonotoneStrictAtEquiv hD (.inl hn)) _ _ fun a => ?_).symm
   simp only [prod_pow_eq_pow_sum, ← pow_add, ← sum_monotoneStrictAtEquiv_apply,
-    boundedMonotoneEquiv, Equiv.coe_fn_mk]
+    boundedMonotoneStrictAtEquiv_apply]
 
 /-- **The principal specialization of a fundamental quasisymmetric polynomial**: for a set
 `D ⊆ {0, …, n - 2}` of descent positions and the composition of `n` cut after them,
