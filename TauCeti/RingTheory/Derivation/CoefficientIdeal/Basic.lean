@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.RingTheory.Adjoin.Basic
 public import TauCeti.RingTheory.Derivation.DerivationIdeal
+public import TauCeti.RingTheory.Derivation.Projective
 public import TauCeti.RingTheory.FilteredAlgebra.Basic
 public import TauCeti.RingTheory.GradedAlgebra.CoeffSubalgebra.Basic
 public import TauCeti.RingTheory.Ideal.Order.Basic
@@ -61,6 +62,10 @@ form a decreasing multiplicative filtration of `R` starting with `G_0 = R`, whic
   `G_j(I, a)` has order at least `j`.
 * `Ideal.iSup_pow_le_coefficientIdeal`: the coefficient ideal `∑_{i < a} D^i(I)^{a!/(a - i)}` of
   the classical algorithm is contained in `C(I, a)`.
+* `Ideal.coefficientFiltration_ideal_map_le`, `Ideal.coefficientIdeal_map_le`: if `Ω[R⁄k]` is
+  projective, then `G_j(I·S, a) ≤ G_j(I, a)·S` and `C(I·S, a) ≤ C(I, a)·S` for every
+  `k`-algebra map `R → S`. For `S = R ⧸ (x)` this compares the coefficient ideals of the
+  restriction of `I` to a hypersurface `V(x)` with the restrictions of those of `I`.
 
 ## References
 
@@ -439,5 +444,37 @@ theorem natCast_le_orderAt_coefficientFiltration_ideal {p : PrimeSpectrum R}
     exact (tsub_le_tsub_right h _).trans (orderAt_sub_le_orderAt_iterate_derivativeIdeal k I p i)
 
 end CommRing
+
+section Map
+
+variable {k R S : Type*} [CommRing k] [CommRing R] [CommRing S] [Algebra k R]
+  [Algebra k S] [Algebra R S] [IsScalarTower k R S] [Module.Projective R Ω[R⁄k]]
+
+/-- If `Ω[R⁄k]` is projective over `R`, the coefficient filtration of the extension of `I` along a
+`k`-algebra map `R → S` is contained in the extension of the coefficient filtration of `I`:
+`G_j(I·S, a) ≤ G_j(I, a)·S`. For `S = R ⧸ (x)` this compares the coefficient filtration of the
+restriction of `I` to the hypersurface `V(x)` with the restriction of that of `I`. -/
+theorem coefficientFiltration_ideal_map_le (I : Ideal R) (a j : ℕ) :
+    ((I.map (algebraMap R S)).coefficientFiltration k a).ideal j ≤
+      ((I.coefficientFiltration k a).ideal j).map (algebraMap R S) := by
+  refine coefficientFiltration_ideal_le_iff.mpr fun s hs ↦ ?_
+  have hprod : (s.map fun i : Fin a ↦ ((derivativeIdeal k)^[i] I).map (algebraMap R S)).prod =
+      ((s.map fun i : Fin a ↦ (derivativeIdeal k)^[i] I).prod).map (algebraMap R S) := by
+    rw [← mapHom_apply, map_multiset_prod, Multiset.map_map]
+    simp only [Function.comp_def, mapHom_apply]
+  refine (Multiset.prod_map_le_prod_map _ _ fun (i : Fin a) _ ↦
+    iterate_derivativeIdeal_map_le k I i).trans ?_
+  rw [hprod]
+  exact map_mono (prod_le_coefficientFiltration_ideal s hs)
+
+/-- If `Ω[R⁄k]` is projective over `R`, the coefficient ideal of the extension of `I` along a
+`k`-algebra map `R → S` is contained in the extension of the coefficient ideal of `I`:
+`C(I·S, a) ≤ C(I, a)·S`. -/
+theorem coefficientIdeal_map_le (I : Ideal R) (a : ℕ) :
+    (I.map (algebraMap R S)).coefficientIdeal k a ≤
+      (I.coefficientIdeal k a).map (algebraMap R S) :=
+  coefficientFiltration_ideal_map_le I a a.factorial
+
+end Map
 
 end Ideal

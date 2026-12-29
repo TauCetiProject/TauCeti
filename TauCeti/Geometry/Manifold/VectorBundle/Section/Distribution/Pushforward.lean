@@ -105,7 +105,7 @@ pullbacks of tests into pullback bundles.
   Springer, 1990, §6.3 (distributions and densities on manifolds) and §8.2 (the pushforward of a
   distribution along a map proper on its support, before Theorem 8.2.13).
 * C. Brouder, N. V. Dang, F. Hélein, *Continuity of the fundamental operations on distributions
-  having a specified wave front set*, Studia Math. 232 (2016), arXiv:1409.7662v2, §3
+  having a specified wave front set*, Studia Math. 232 (2016), arXiv:1409.7662v2, §6.1, Theorem 6.3
   (pushforward along maps proper on the support).
 -/
 

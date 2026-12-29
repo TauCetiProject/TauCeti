@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Count
+import Mathlib.Analysis.PSeries
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SpecificLimits.DyadicSum
@@ -34,6 +35,9 @@ quasi-norm, so the comparison says that both define the same approximation space
   controlled by its dyadic condensation.
 * `TauCeti.exists_add_eLpNorm_two_rpow_mul_le_of_antitone`: the dyadic condensation is
   controlled by the weighted `ℓ_q` norm, for `q ≠ 0`.
+* `Antitone.sum_range_two_pow_mul_le` and `Antitone.sum_range_le_sum_range_two_pow_mul`:
+  finite forms with explicit constants, sampling the block starts `a (2 ^ k - 1)`, so that the
+  blocks `[2 ^ k - 1, 2 ^ (k + 1) - 1)` start at index zero.
 
 ## Implementation notes
 
@@ -277,3 +281,42 @@ theorem exists_add_eLpNorm_two_rpow_mul_le_of_antitone (s : ℝ) {q : ℝ≥0∞
     exact tsum_two_rpow_rpow_le hr ha
 
 end TauCeti
+
+namespace Antitone
+
+open Finset
+
+variable {a : ℕ → ℝ≥0∞}
+
+/-- **Finite Cauchy condensation, upper bound**, reindexed for a decreasing sequence starting at
+index zero: the dyadic samples `a (2 ^ k - 1)`, weighted by the block lengths `2 ^ k`, carry at
+most twice the total mass of the first `2 ^ N` terms. -/
+theorem sum_range_two_pow_mul_le (ha : Antitone a) (N : ℕ) :
+    ∑ k ∈ range N, 2 ^ k * a (2 ^ k - 1) ≤ 2 * ∑ i ∈ range (2 ^ N), a i := by
+  have hf : ∀ ⦃m n : ℕ⦄, 1 < m → m ≤ n → a (n - 1) ≤ a (m - 1) :=
+    fun m n _ hmn ↦ ha (by omega)
+  have hshift : ∑ j ∈ Ico 2 (2 ^ N + 1), a (j - 1) = ∑ i ∈ Ico 1 (2 ^ N), a i := by
+    simpa using (sum_Ico_add' (fun j ↦ a (j - 1)) 1 (2 ^ N) 1).symm
+  calc
+    _ ≤ ∑ k ∈ range (N + 1), 2 ^ k • a (2 ^ k - 1) := by
+      simp only [nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat]
+      exact sum_le_sum_of_subset (range_subset_range.mpr N.le_succ)
+    _ ≤ a 0 + 2 • ∑ i ∈ Ico 1 (2 ^ N), a i := by
+      simpa [hshift] using sum_condensed_le (f := fun j ↦ a (j - 1)) hf N
+    _ ≤ 2 * (a 0 + ∑ i ∈ Ico 1 (2 ^ N), a i) := by
+      rw [nsmul_eq_mul, Nat.cast_ofNat, mul_add]
+      gcongr
+      exact le_mul_of_one_le_left' one_le_two
+    _ = 2 * ∑ i ∈ range (2 ^ N), a i := by
+      rw [range_eq_Ico, sum_eq_sum_Ico_succ_bot (Nat.two_pow_pos N)]
+
+/-- **Finite Cauchy condensation, lower bound**, reindexed for a decreasing sequence starting at
+index zero: the mass of the first `2 ^ N - 1` terms is at most the sum of the dyadic samples
+`a (2 ^ k - 1)` weighted by the block lengths `2 ^ k`. -/
+theorem sum_range_le_sum_range_two_pow_mul (ha : Antitone a) (N : ℕ) :
+    ∑ i ∈ range (2 ^ N - 1), a i ≤ ∑ k ∈ range N, 2 ^ k * a (2 ^ k - 1) := by
+  have hf : ∀ ⦃m n : ℕ⦄, 0 < m → m ≤ n → a (n - 1) ≤ a (m - 1) :=
+    fun m n _ hmn ↦ ha (by omega)
+  simpa [sum_Ico_eq_sum_range] using le_sum_condensed' (f := fun j ↦ a (j - 1)) hf N
+
+end Antitone

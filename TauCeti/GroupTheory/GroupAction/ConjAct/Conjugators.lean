@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
+import TauCeti.GroupTheory.FixedSubgroup.TwistedTransporter
 
 /-!
 # Conjugators between two elements or two families
@@ -49,18 +50,22 @@ theorem coe_centralizerEquivStabilizer_symm_apply (x : H)
 
 section Family
 
-variable {ι : Sort*} {f g : ι → H}
+variable {ι : Type*} {f g : ι → H}
 
 /-- Let `y` conjugate `f i` to `g i` for every `i`. Then `y * u` does the same if and only if `u`
 centralizes the range of `f`. -/
 theorem forall_mul_conj_eq_iff_mem_centralizer_range (h : ∀ i, y * f i * y⁻¹ = g i) (u : H) :
     (∀ i, y * u * f i * (y * u)⁻¹ = g i) ↔ u ∈ Subgroup.centralizer (Set.range f) := by
-  simp only [Subgroup.mem_centralizer_iff, Set.forall_mem_range]
-  refine forall_congr' fun i ↦ ?_
-  have hu : y * u * f i * (y * u)⁻¹ = y * (u * f i * u⁻¹) * y⁻¹ :=
-    by simp only [mul_inv_rev, mul_assoc]
-  rw [hu, ← h i, mul_left_inj, mul_right_inj, mul_inv_eq_iff_eq_mul]
-  exact eq_comm
+  have transporter (x : H) : (∀ i, x * f i * x⁻¹ = g i) ↔
+      x ∈ twistedTransporter (fun _ : ι ↦ MonoidHom.id H) g f := by
+    rw [mem_twistedTransporter]
+    exact forall_congr' fun i ↦ mul_inv_eq_iff_eq_mul.trans eq_comm
+  have centralizer : u ∈ twistedCentralizer (fun _ : ι ↦ MonoidHom.id H) f ↔
+      u ∈ Subgroup.centralizer (Set.range f) := by
+    simp only [mem_twistedCentralizer, MonoidHom.id_apply, Subgroup.mem_centralizer_iff,
+      Set.forall_mem_range]
+  exact (transporter (y * u)).trans
+    ((mul_left_mem_twistedTransporter_iff ((transporter y).mp h) u).trans centralizer)
 
 /-- If `y` conjugates `f i` to `g i` for every `i`, then `u ↦ y * u` identifies the centralizer of
 the range of `f` with all elements that do so. -/

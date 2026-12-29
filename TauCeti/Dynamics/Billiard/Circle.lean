@@ -562,9 +562,8 @@ theorem isInvariantGraph_circle {c : ℝ} (hc : c ∈ Ioo (-1) 1) :
 of the circular table has rotation number `α / π`. -/
 @[simp]
 theorem rotationNumber_circle {c : ℝ} (hc : c ∈ Ioo (-1) 1) :
-    (isInvariantGraph_circle hR hc).rotationNumber contDiff_circle =
-      Real.arccos c / Real.pi := by
-  have : (isInvariantGraph_circle hR hc).circleLift contDiff_circle =
+    (isInvariantGraph_circle hR hc).rotationNumber = Real.arccos c / Real.pi := by
+  have : (isInvariantGraph_circle hR hc).circleLift =
       (CircleDeg1Lift.translate (Multiplicative.ofAdd (Real.arccos c / Real.pi)) :
         CircleDeg1Lift) :=
     CircleDeg1Lift.ext fun x ↦ by
@@ -604,8 +603,7 @@ theorem strictAnti_circleRotationNumberHomeomorph : StrictAnti circleRotationNum
 /-- The rotation number of the constant graph `v = c` of the circular table is the value of
 `circleRotationNumberHomeomorph` at `c`. -/
 theorem rotationNumber_circle_eq_circleRotationNumberHomeomorph (c : Ioo (-1 : ℝ) 1) :
-    (isInvariantGraph_circle hR c.property).rotationNumber contDiff_circle =
-      circleRotationNumberHomeomorph c := by
+    (isInvariantGraph_circle hR c.property).rotationNumber = circleRotationNumberHomeomorph c := by
   rw [rotationNumber_circle hR c.property, coe_circleRotationNumberHomeomorph_apply]
 
 /-- Along an invariant graph `ψ` of the circular table, the next collision advances the parameter

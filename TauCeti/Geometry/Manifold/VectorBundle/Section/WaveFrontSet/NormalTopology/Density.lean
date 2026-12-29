@@ -51,6 +51,8 @@ for instance the locality of continuity in the charts
 * `TauCeti.BundleTest.densityChartReadings`: these readings, bundled.
 * `TauCeti.BundleTest.DensityWaveFrontSpace`: the space `𝓓'_Γ` of distribution densities with
   its normal topology.
+* `TauCeti.BundleTest.DensityWaveFrontSpace.continuous_of_forall_exists_isVanishingOn_sub`:
+  continuity into `𝓓'_Γ` is local on `M`.
 
 ## References
 
@@ -213,5 +215,28 @@ the preferred charts (`TauCeti.BundleTest.densityReading`) are continuous into t
 `𝓓'_{Γ_α}` of the chart targets (`TauCeti.BundleTest.ChartWaveFrontSpace.readingCLM`). -/
 abbrev DensityWaveFrontSpace (Γ : Set (CotangentBundle I M)) : Type _ :=
   ChartWaveFrontSpace (densityChartReadings I 𝕜) Γ
+
+/-- **Continuity into `𝓓'_Γ` is local on `M`.** A map `f` into the space `𝓓'_Γ` of distribution
+densities is continuous when, near every point of `M`, it differs from a continuous map `g` by
+distribution densities which vanish on a fixed neighbourhood of that point. -/
+theorem DensityWaveFrontSpace.continuous_of_forall_exists_isVanishingOn_sub {X : Type*}
+    [TopologicalSpace X] {Γ : Set (CotangentBundle I M)} {f : X → DensityWaveFrontSpace 𝕜 Γ}
+    (h : ∀ x : M, ∃ O ∈ 𝓝 x, ∃ g : X → DensityWaveFrontSpace 𝕜 Γ, Continuous g ∧
+      ∀ a, IsVanishingOn ⇑((f a).toFunctional - (g a).toFunctional) O) : Continuous f := by
+  refine ChartWaveFrontSpace.continuous_of_forall_exists_restrictCLM fun α z hz ↦ ?_
+  obtain ⟨O, hO, g, hg, hfg⟩ := h ((scalarDensityChart I α).symm z)
+  -- On the part `B` of the chart target read in the interior of `O`, the readings of `f a` and of
+  -- `g a` agree.
+  let B : Opens E := ⟨(scalarDensityChart I α).target ∩ (scalarDensityChart I α).symm ⁻¹'
+    interior O, (scalarDensityChart I α).isOpen_inter_preimage_symm isOpen_interior⟩
+  refine ⟨B, ⟨hz, mem_interior_iff_mem_nhds.2 hO⟩, inter_subset_left, ?_⟩
+  refine ((TauCeti.WaveFrontSpace.restrictCLM (Ω' := B) subset_rfl).continuous.comp
+    ((ChartWaveFrontSpace.readingCLM α).continuous.comp hg)).congr
+      fun a ↦ TauCeti.WaveFrontSpace.ext ?_
+  have h0 := restrictCLM_densityReading_eq_zero (hfg a) α (B := B)
+    fun w hw ↦ ⟨hw.1, interior_subset hw.2⟩
+  rw [densityReading_sub, map_sub, sub_eq_zero] at h0
+  simpa only [Function.comp_apply, TauCeti.WaveFrontSpace.toDistribution_restrictCLM,
+    ChartWaveFrontSpace.toDistribution_readingCLM, densityChartReadings_read] using h0.symm
 
 end TauCeti.BundleTest

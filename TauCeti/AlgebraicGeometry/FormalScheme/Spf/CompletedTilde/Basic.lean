@@ -109,6 +109,13 @@ noncomputable def pullbackTildeSelfIso :
       (tilde (R := .of A) (ModuleCat.of A A)) ≅ SheafOfModules.unit _ := tildeSelf (R := .of A)
   (Modules.pullback (ofSpfToSpec A)).mapIso e ≪≫ Modules.pullbackObjUnitIso (ofSpfToSpec A)
 
+/-- The isomorphism `A^Δ ≅ 𝒪` is the inverse image of `A~ ≅ 𝒪`, followed by `i^* 𝒪 ≅ 𝒪`. -/
+theorem pullbackTildeSelfIso_hom :
+    (pullbackTildeSelfIso A).hom = (Modules.pullback (ofSpfToSpec A)).map
+      ((Spec (.of A)).toFormalSchemeModulesEquiv.inverse.map (tildeSelf (R := .of A)).hom) ≫
+        (Modules.pullbackObjUnitIso (ofSpfToSpec A)).hom :=
+  (rfl)
+
 instance : (pullbackTilde A).IsLeftAdjoint := by
   have h : (tilde.functor (.of A)).IsLeftAdjoint :=
     (tilde.adjunction (R := .of A)).isLeftAdjoint
