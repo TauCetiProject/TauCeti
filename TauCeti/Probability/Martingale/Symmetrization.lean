@@ -17,9 +17,13 @@ sign times the original path. Strong adaptedness is preserved for the filtration
 reveals the sign together with the original initial information at time one.
 
 The terminal Lᵖ seminorm is preserved. Randomizing the new increments has the same seminorm
-as randomizing all original differences, including the initial value. Thus estimates stated
-for zero-start martingales apply to paths with arbitrary initial values without loss in the
-constant. Real signs also apply to complex spaces through their underlying real structure.
+as randomizing all original differences, including the initial value. Real signs also apply
+to complex spaces through their underlying real structure.
+
+For martingales on a cover with a σ-finite initial level and an Lᵖ terminal value (`1 ≤ p`),
+`TauCeti.MartingaleOnCover.exists_lpDifferences_signSymmetrized` in
+`TauCeti.Probability.Martingale.Difference.Symmetrization` gives the Lᵖ difference sequence
+for an enlarged filtration that retains the original initial information at time zero.
 
 ## References
 

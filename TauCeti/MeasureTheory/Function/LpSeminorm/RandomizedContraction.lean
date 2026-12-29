@@ -15,10 +15,11 @@ import TauCeti.Probability.RandomSums.UnitRandomization
 /-!
 # Pointwise contractions in randomized Lᵖ seminorms
 
-The scalar multiplying each summand may depend on the spatial variable. Take the
-sign-cube norm first and use the contraction principle separately at each point.
-For real coefficients the constant is one. Complex coefficients acting on real signs
-cost a factor of π / 2.
+For `1 ≤ p`, multiplying each summand by a real scalar of absolute value at most one
+does not increase the randomized Lᵖ seminorm. Complex contractions acting on real signs
+cost at most a factor of π / 2. The coefficients may depend on the spatial variable.
+Both the summands and the coefficients must be a.e. strongly measurable, and the bound
+on the coefficients need only hold almost everywhere.
 
 ## References
 
@@ -61,7 +62,7 @@ private theorem rademacherELpNorm_smul_le_of_lawNorm_le
   simp only [SeparationQuotient.mk_smul]
   exact h (fun i ↦ SeparationQuotient.mk (d i ω)) (fun i ↦ a i ω) hω
 
-/-- Almost everywhere bounded real contractions decrease the randomized Lᵖ seminorm.
+/-- For `1 ≤ p`, real contractions do not increase the randomized Lᵖ seminorm.
 The coefficients may depend on the summands. -/
 theorem rademacherELpNorm_smul_le [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     {d : ι → Ω → E} {a : ι → Ω → ℝ} (hp : 1 ≤ p)
@@ -73,7 +74,7 @@ theorem rademacherELpNorm_smul_le [SeminormedAddCommGroup E] [NormedSpace ℝ E]
   exact Measure.lawNorm_smul_le_of_forall_norm_le Measure.isUnitLaw_rademacherMeasure.symmetricLaw
     hp (M := 1) (a := c) hc x
 
-/-- Complex contractions of summands randomized by real signs cost at most π / 2.
+/-- For `1 ≤ p`, complex contractions of summands randomized by real signs cost at most π / 2.
 No independence between the coefficients and the summands is required. -/
 theorem rademacherELpNorm_smul_le_pi_div_two_mul [SeminormedAddCommGroup E] [NormedSpace ℂ E]
     {d : ι → Ω → E} {a : ι → Ω → ℂ} (hp : 1 ≤ p)

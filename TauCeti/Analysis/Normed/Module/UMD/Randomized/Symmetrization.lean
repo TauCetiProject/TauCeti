@@ -27,8 +27,6 @@ estimated pointwise before applying Fubini.
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
   Springer, 2016, §§4.2–4.3, pp. 281–286, 311–313.
-* The Tau Ceti contributors, [`RandomBound.with_initial_value`](https://github.com/TauCetiProject/TauCeti/blob/cfcbe3fbcc2f79cbc65825f61a23f7f969c61212/TauCeti/Analysis/Normed/Module/UMD/Randomized/Symmetrization.lean#L42-L60),
-  the probability-space formalization of the initial-value bound.
 -/
 
 public noncomputable section
@@ -44,6 +42,8 @@ variable {E Ω : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpac
 
 variable [SigmaFinite (μ.trim (F.le 0))]
 
+-- The symmetrization argument adapts the Tau Ceti contributors' probability-space proof
+-- of `RandomBound.with_initial_value` in this module (commit cfcbe3fbcc2f).
 /-- On a σ-finite filtration either one-sided bound applies with the initial value
 included among the randomized jumps. The other side uses the full terminal value.
 No terminal Lᵖ assumption is needed. If the terminal Lᵖ seminorm is infinite, so is

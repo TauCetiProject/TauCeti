@@ -92,8 +92,7 @@ theorem rademacherELpNorm_of_isEmpty [IsEmpty ι] : rademacherELpNorm d p μ = 0
 theorem rademacherELpNorm_measure_zero : rademacherELpNorm d p 0 = 0 := by
   simp [rademacherELpNorm_def]
 
-/-- If the sum has infinite seminorm, so does its randomization, since the all-positive
-sign vector has positive probability. -/
+/-- For `p ≠ 0`, if the sum has infinite Lᵖ seminorm, so does its randomization. -/
 theorem rademacherELpNorm_eq_top_of_eLpNorm_sum_eq_top {d : ι → Ω → E} {p : ℝ≥0∞} {μ : Measure Ω}
     (hp : p ≠ 0) (ht : eLpNorm (fun ω ↦ ∑ i, d i ω) p μ = ∞) :
     rademacherELpNorm d p μ = ∞ := by
