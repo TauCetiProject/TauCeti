@@ -156,8 +156,8 @@ private theorem toAdd_freeMonoid_lift_right (w : FreeMonoid (Fin 2)) :
   | one => simp
   | of_mul c w ih =>
     have hc : (![shift, lamp * shift] c).right.toAdd = 1 := by fin_cases c <;> simp
-    rw [map_mul, FreeMonoid.lift_eval_of, SemidirectProduct.mul_right, toAdd_mul, hc, ih,
-      FreeMonoid.toList_of_mul, List.length_cons, Nat.cast_succ, add_comm]
+    simp [hc, ih]
+    omega
 
 /-- The base component of a product of factors `shift` and `lamp * shift`, in terms of the first
 factor and of the product of the others. -/
@@ -184,7 +184,8 @@ theorem freeMonoid_lift_shift_lamp_mul_shift_injective :
   intro w₁ w₂ h
   -- Equal products have the same number of factors.
   have hlen : w₁.toList.length = w₂.toList.length := by
-    rw [← Nat.cast_inj (R := ℤ), ← toAdd_freeMonoid_lift_right, h, toAdd_freeMonoid_lift_right]
+    apply (Nat.cast_inj (R := ℤ)).1
+    simpa only [toAdd_freeMonoid_lift_right] using congr(($h).right.toAdd)
   induction w₁ using FreeMonoid.inductionOn' generalizing w₂ with
   | one =>
     rw [FreeMonoid.toList_one, List.length_nil] at hlen
@@ -199,7 +200,7 @@ theorem freeMonoid_lift_shift_lamp_mul_shift_injective :
       obtain rfl : c = d := by
         simp only [toAdd_freeMonoid_lift_of_mul_left] at h0
         simpa [toAdd_freeMonoid_lift_left_apply_of_neg, Fin.ext_iff] using h0
-      rw [map_mul, map_mul, mul_right_inj] at h
+      simp only [map_mul, mul_right_inj] at h
       rw [ih h (by simpa using hlen)]
 
 section lift

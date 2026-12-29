@@ -85,10 +85,11 @@ private theorem min_wordLength_mul_le {δ : ℝ} (h : IsHyperbolicWith P.WithWor
     (((Commute.refl u).mul_right huv.inv_right).mul_left
       (huv.symm.mul_right (Commute.refl v).inv_right))
   have h3 : u * v * (u * v⁻¹) = u ^ 2 := by
-    rw [huv.symm.mul_mul_mul_comm, mul_inv_cancel, mul_one, pow_two]
+    rw [huv.symm.mul_mul_mul_comm]
+    simp [pow_two]
   have h4 : u * v * (u * v⁻¹)⁻¹ = v ^ 2 := by
-    rw [huv.inv_right.mul_inv, inv_inv, huv.symm.inv_right.mul_mul_mul_comm, mul_inv_cancel,
-      one_mul, pow_two]
+    rw [huv.inv_right.mul_inv, inv_inv, huv.symm.inv_right.mul_mul_mul_comm]
+    simp [pow_two]
   rw [h3, h4] at h2
   grind
 
@@ -153,22 +154,6 @@ theorem exists_wordLength_pow_mul_zpow_lt (h : IsGromovHyperbolic P.WithWordMetr
   · exact ⟨q p, by rwa [zpow_natCast]⟩
   · exact ⟨-q p, by rwa [zpow_neg, zpow_natCast]⟩
 
-/-- A function to `ℝ` that turns products into sums turns powers into multiples. -/
-@[to_additive /-- A function to `ℝ` that preserves sums preserves multiples. -/]
-private theorem apply_zpow {χ : G → ℝ} (hχ : ∀ x y, χ (x * y) = χ x + χ y) (g : G) (q : ℤ) :
-    χ (g ^ q) = q * χ g := by
-  have h1 : χ 1 = 0 := by simpa using hχ 1 1
-  have hpow (n : ℕ) : χ (g ^ n) = n * χ g := by
-    induction n with
-    | zero => simpa using h1
-    | succ n ih => rw [pow_succ, hχ, ih, Nat.cast_succ, add_one_mul]
-  obtain ⟨n, rfl | rfl⟩ := q.eq_nat_or_neg
-  · rw [zpow_natCast, hpow, Int.cast_natCast]
-  · have h := hχ (g ^ n)⁻¹ (g ^ n)
-    rw [inv_mul_cancel, h1, hpow] at h
-    rw [zpow_neg, zpow_natCast, Int.cast_neg, Int.cast_natCast]
-    linarith
-
 /-- The proportionality in `Group.IsHyperbolic.map_mul_map_eq_of_commute`, for functions to `ℝ` that
 turn products into sums. In this form, without homomorphisms from `Additive G`, it has an additive
 version. The hypothesis `hbdd` holds for every finite family, by
@@ -180,6 +165,21 @@ private theorem mul_eq_mul_of_commute (h : IsGromovHyperbolic P.WithWordMetric) 
       ∃ M : ℝ, 0 < M ∧ ∀ g, ‖χ g‖ ≤ M * P.wordLength g)
     {φ ψ : G → ℝ} (hφ : ∀ x y, φ (x * y) = φ x + φ y) (hψ : ∀ x y, ψ (x * y) = ψ x + ψ y) :
     φ a * ψ b = φ b * ψ a := by
+  have evalPower {χ : G → ℝ} (hχ : ∀ x y, χ (x * y) = χ x + χ y) (g : G) (q : ℤ) :
+      χ (g ^ q) = q * χ g := by
+    have hzero : χ 1 = 0 := by simpa using hχ 1 1
+    have hpow (n : ℕ) : χ (g ^ n) = n * χ g := by
+      induction n with
+      | zero => simpa using hzero
+      | succ n ih =>
+        rw [pow_succ, hχ, ih]
+        simp [Nat.cast_succ, add_one_mul]
+    obtain ⟨n, rfl | rfl⟩ := q.eq_nat_or_neg
+    · simpa only [zpow_natCast, Int.cast_natCast] using hpow n
+    · have hneg := hχ (g ^ n)⁻¹ (g ^ n)
+      simp only [inv_mul_cancel, hzero, hpow] at hneg
+      simp only [zpow_neg, zpow_natCast, Int.cast_neg, Int.cast_natCast, neg_mul]
+      linarith
   by_contra hne
   -- One of the functions does not vanish at `b`, so the length of `b ^ n` grows linearly.
   obtain ⟨χ, hχ, hχb⟩ : ∃ χ : G → ℝ, (∀ x y, χ (x * y) = χ x + χ y) ∧ χ b ≠ 0 := by
@@ -188,7 +188,8 @@ private theorem mul_eq_mul_of_commute (h : IsGromovHyperbolic P.WithWordMetric) 
   obtain ⟨M, hM0, hM⟩ := hbdd χ hχ
   have hlin (n : ℕ) : ‖χ b‖ / M * n ≤ P.wordLength (b ^ n) := by
     have hn := hM (b ^ (n : ℤ))
-    rw [apply_zpow hχ, Int.cast_natCast, norm_mul, Real.norm_natCast, zpow_natCast] at hn
+    rw [evalPower hχ] at hn
+    simp [Real.norm_natCast, zpow_natCast, -Real.norm_eq_abs] at hn
     rwa [div_mul_eq_mul_div, div_le_iff₀' hM0, mul_comm]
   -- The function `θ` vanishes at `b` and not at `a`.
   let θ (g : G) : ℝ := ψ b * φ g - φ b * ψ g
@@ -206,8 +207,8 @@ private theorem mul_eq_mul_of_commute (h : IsGromovHyperbolic P.WithWordMetric) 
     (r := ‖χ b‖ / M) (by positivity) hlin (ε := ‖θ a‖ / M') (by positivity)
   have h1 := hM' (a ^ (p : ℤ) * b ^ q)
   rw [div_mul_eq_mul_div, lt_div_iff₀' hM'0] at hpq
-  rw [hθ, apply_zpow hθ, apply_zpow hθ, hθb, mul_zero, add_zero, Int.cast_natCast, norm_mul,
-    Real.norm_natCast, zpow_natCast] at h1
+  rw [hθ, evalPower hθ, evalPower hθ] at h1
+  simp [hθb, Real.norm_natCast, zpow_natCast, -Real.norm_eq_abs] at h1
   linarith
 
 end Generators
