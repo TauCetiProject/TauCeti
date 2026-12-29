@@ -47,8 +47,8 @@ In the namespace `TauCeti.CurrentAlgebra.MaurerCartanAction`:
 * `tendsto_vectorFieldCorrection_single`: the corrections of `tᵐ d/dt` tend to zero as `m → ∞`.
 * `vectorFieldCorrection_of_logDeriv_eq_smul`: the value `-e D_h (ι x)` at an element with `θ g`
   equal to `e x′`, for `e` of square zero.
-* `isInnerCorrection_vectorFieldCompletedEnvelopingDerivation`: the two together, for a monoid
-  acting through `Γ`.
+* `isInnerCorrection_vectorFieldCompletedEnvelopingDerivation`: the conjugation formula and the
+  product law together, for a monoid acting through `Γ`.
 
 ## References
 

@@ -650,18 +650,28 @@ private noncomputable def laxLeftLinearRestrictScalarsOfUnits :
           (b c'.as).symm ((b c.as).symm (u c.as)) * (b c'.as).symm (u c'.as) := by
         rw [hmul, RingEquiv.symm_apply_eq, map_mul b, RingAut.mul_apply]
         simp
-      -- The associators are identities, and `c ⊙ₗ -` does not change the comparison for `c'`.
-      refine (f.restrictScalarsTwistIso_hom_app_twistElem (hu (c.as * c'.as)) M x).trans <| .trans
-        ?_ <| .symm <| (congrArg ((f.restrictScalarsTwistIso (hu c.as)).hom.app (c' ⊙ₗ M)).hom <|
-          f.restrictScalarsTwistIso_hom_app_twistElem (hu c'.as) M x).trans <|
-          f.restrictScalarsTwistIso_hom_app_twistElem (hu c.as) (c' ⊙ₗ M) _
-      exact (congrArg (· • x) key).trans (mul_smul _ _ x)
+      have hx : b.twistElem c' ((b (c.as * c'.as)).symm (u (c.as * c'.as) : B) • x) =
+          (b c.as).symm (u c.as : B) • b.twistElem c' ((b c'.as).symm (u c'.as : B) • x) := by
+        rw [b.smul_twistElem, smul_smul, key]
+      -- Evaluate both composites at `x`. Restriction of scalars does not change the underlying map
+      -- of the associator, and neither does `c ⊙ₗ -` change that of the comparison for `c'`.
+      exact (congrArg (αₗ c c' M).hom.hom <|
+        f.restrictScalarsTwistIso_hom_app_twistElem (hu (c.as * c'.as)) M x).trans <|
+          (b.actionAssocIso_hom_twistElem c c' _).trans <| (congrArg (b.twistElem c) hx).trans <|
+          .symm <| (congrArg ((f.restrictScalarsTwistIso (hu c.as)).hom.app (c' ⊙ₗ M)).hom <|
+            f.restrictScalarsTwistIso_hom_app_twistElem (hu c'.as) M x).trans <|
+            f.restrictScalarsTwistIso_hom_app_twistElem (hu c.as) (c' ⊙ₗ M) _
     μₗ_unitality M := by
       refine ModuleCat.hom_ext <| LinearMap.ext fun (x : M) ↦ ?_
       have h1 : u 1 = 1 := mul_eq_left.1 <| Units.ext <| by simpa using (hmul 1 1).symm
-      refine .symm <| (f.restrictScalarsTwistIso_hom_app_twistElem (hu 1) M x).trans ?_
-      rw [h1, Units.val_one, map_one, one_smul]
-      rfl }
+      have hx : b.twistElem (𝟙_ (Discrete H)) ((b 1).symm (u 1 : B) • x) =
+          b.twistElem (𝟙_ (Discrete H)) x := by
+        rw [h1, Units.val_one, map_one, one_smul]
+      -- Restriction of scalars does not change the underlying map of the unitor.
+      exact (a.actionUnitIso_hom_twistElem (X := (ModuleCat.restrictScalars f).obj M) x).trans <|
+        .symm <| (congrArg (λₗ M).hom.hom <|
+          (f.restrictScalarsTwistIso_hom_app_twistElem (hu 1) M x).trans hx).trans <|
+          b.actionUnitIso_hom_twistElem x }
 
 /-- The lineators of `RingHom.laxLeftLinearRestrictScalarsOfUnits` are isomorphisms. -/
 private lemma isIso_μₗ_restrictScalarsOfUnits (c : Discrete H) (M : ModuleCat.{v} B) :
@@ -746,8 +756,7 @@ lemma isLeftLinear_restrictScalarsIsoOfUnit_hom {g : A →+* B} {u' : H → Bˣ}
     (congrArg ((g.restrictScalarsTwistIso (hu' c.as)).hom.app M).hom
       (f.restrictScalarsIsoOfUnit_hom_app_apply g w hw M x)).trans
         (g.restrictScalarsTwistIso_hom_app_twistElem (hu' c.as) M ((w : B) • x))
-  exact (mul_smul ((b c.as).symm (w : B)) _ x).symm.trans <|
-    (congrArg (· • x) key).trans (mul_smul _ _ x)
+  rw [b.smul_twistElem, smul_smul, smul_smul, key]
 
 end UnitCocycle
 

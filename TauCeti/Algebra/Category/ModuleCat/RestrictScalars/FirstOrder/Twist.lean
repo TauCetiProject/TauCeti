@@ -59,17 +59,6 @@ variable {H : Type*} [Monoid H] {K : Type*} [CommRing K] {B : Type u} [Ring B] [
   (ha : ∀ h (r : K), a h (algebraMap K B r) = algebraMap K B r)
   {D : derivationLieAlgebra K B} {b : H → B} (hb : IsInnerCorrection a D b)
 
-include ha in
-/-- Automorphisms which fix the scalars are linear. -/
-private lemma ringAut_apply_smul (h : H) (r : K) (x : B) : a h (r • x) = r • a h x := by
-  rw [Algebra.smul_def, map_mul, ha, ← Algebra.smul_def]
-
-include ha in
-/-- The inverses of automorphisms which fix the scalars are linear. -/
-private lemma ringAut_symm_apply_smul (h : H) (r : K) (x : B) :
-    (a h).symm (r • x) = r • (a h).symm x := by
-  rw [RingEquiv.symm_apply_eq, ringAut_apply_smul ha, RingEquiv.apply_symm_apply]
-
 include ha hb in
 /-- The automorphism `1 + e • D` commutes with `a h` up to conjugation by `1 - e • b h`. -/
 private lemma oneAddSmulUnit_mul_apply (h : H) (x : B) :
@@ -77,7 +66,8 @@ private lemma oneAddSmulUnit_mul_apply (h : H) (x : B) :
       (firstOrderAlgEquiv e he D).toRingHom (a h x) * ↑(oneAddSmulUnit he (-b h)) := by
   -- The underlying ring homomorphism evaluates by the algebra equivalence.
   change _ * a h (firstOrderAlgEquiv e he D x) = firstOrderAlgEquiv e he D (a h x) * _
-  simp only [val_oneAddSmulUnit, firstOrderAlgEquiv_apply, map_add, ringAut_apply_smul ha,
+  simp only [val_oneAddSmulUnit, firstOrderAlgEquiv_apply, map_add,
+    map_smul_of_commutes (a h) (map_mul (a h)) (ha h),
     hb.conj_apply, Ring.lie_def, add_mul, mul_add, one_mul, mul_one, mul_sub, smul_neg, neg_mul,
     mul_neg, smul_mul_assoc, mul_smul_comm, smul_add, smul_sub, smul_smul, he, zero_smul]
   abel
@@ -88,7 +78,7 @@ private lemma val_oneAddSmulUnit_mul (g h : H) :
     (oneAddSmulUnit he (-b (g * h)) : B) =
       oneAddSmulUnit he (-b g) * a g (oneAddSmulUnit he (-b h)) := by
   have hg : a g (oneAddSmulUnit he (-b h) : B) = oneAddSmulUnit he (-a g (b h)) := by
-    simp [ringAut_apply_smul ha]
+    simp [map_smul_of_commutes (a g) (map_mul (a g)) (ha g)]
   rw [hg, ← Units.val_mul, oneAddSmulUnit_mul_oneAddSmulUnit, hb.apply_mul, neg_add_rev]
 
 /-- **First-order restrictions are equivariant.** For a scalar `e` of square zero and an inner
@@ -116,7 +106,9 @@ theorem leftLinearRestrictScalarsFirstOrder_μₗ_twistElem (c : Discrete H) (M 
   refine (RingHom.restrictScalarsTwistIso_hom_app_twistElem _
     (oneAddSmulUnit_mul_apply he ha hb c.as) M x).trans ?_
   rw [val_oneAddSmulUnit, smul_neg,
-    ← sub_eq_add_neg, map_sub, map_one, ringAut_symm_apply_smul ha]
+    ← sub_eq_add_neg, map_sub, map_one,
+    map_smul_of_commutes (a c.as).symm (map_mul (a c.as).symm) fun r ↦
+      (RingEquiv.symm_apply_eq _).2 (ha c.as r).symm]
 
 /-- The oplax lineator `F_D T_h M ⟶ T_h F_D M` multiplies the elements of `M` by
 `1 + e • (a h)⁻¹ (b h)`. -/
@@ -134,7 +126,9 @@ theorem leftLinearRestrictScalarsFirstOrder_δₗ_twistElem (c : Discrete H) (M 
   refine (RingHom.restrictScalarsTwistIso_inv_app_twistElem _
     (oneAddSmulUnit_mul_apply he ha hb c.as) M x).trans ?_
   rw [val_inv_oneAddSmulUnit, smul_neg,
-    sub_neg_eq_add, map_add, map_one, ringAut_symm_apply_smul ha]
+    sub_neg_eq_add, map_add, map_one,
+    map_smul_of_commutes (a c.as).symm (map_mul (a c.as).symm) fun r ↦
+      (RingEquiv.symm_apply_eq _).2 (ha c.as r).symm]
 
 /-- **Changing the derivation by an inner derivation.** Replacing `D` by `D + ad c`, and the
 correction `b h` by `b h + (a h c - c)`, gives an isomorphic equivariant functor: the comparison
@@ -148,7 +142,7 @@ theorem isLeftLinear_firstOrderRestrictionInnerIso_hom (c : B) :
   have hw (h : H) : (oneAddSmulUnit he (-(b h + (a h c - c))) : B) * a h (oneAddSmulUnit he c) =
       oneAddSmulUnit he c * oneAddSmulUnit he (-b h) := by
     have hc : a h (oneAddSmulUnit he c : B) = oneAddSmulUnit he (a h c) := by
-      simp [ringAut_apply_smul ha]
+      simp [map_smul_of_commutes (a h) (map_mul (a h)) (ha h)]
     rw [hc, ← Units.val_mul, ← Units.val_mul, oneAddSmulUnit_mul_oneAddSmulUnit,
       oneAddSmulUnit_mul_oneAddSmulUnit]
     congr 2

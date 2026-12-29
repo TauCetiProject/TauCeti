@@ -65,11 +65,7 @@ theorem baseChangeHom_tmul_vectorFieldDerivation (h : R⸨X⸩) (s : S) (u : cur
   | add u v hu hv => simp only [TensorProduct.tmul_add, map_add, hu, hv]
   | tmul f x =>
     simp only [vectorFieldDerivation_tmul, baseChangeHom_tmul_tmul, HahnSeries.mapAlgHom_ofId_apply]
-    have hf : LaurentSeries.derivative S (HahnSeries.mapRingHom (algebraMap R S) f) =
-        HahnSeries.mapRingHom (algebraMap R S) (LaurentSeries.derivative R f) := by
-      simpa [HahnSeries.mapAlgHom_ofId_apply] using
-        relativeLaurentSeriesDerivation_mapAlgHom (Algebra.ofId R S) f
-    rw [map_smul, hf, map_mul, mul_smul_comm]
+    rw [map_smul, _root_.LaurentSeries.derivative_mapRingHom, map_mul, mul_smul_comm]
 
 variable (Φ : LinearMap.BilinForm R L) (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm) (a : R)
 
