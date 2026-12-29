@@ -11,7 +11,7 @@ import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealOrCMSubfie
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 
 /-!
-# The cyclotomic extension for discriminant descent
+# The cyclotomic–radical extension for discriminant descent
 
 For a CM field `K`, a unit `a` and `n ∣ m`, adjoin a primitive `m`-th root of unity and an
 `n`-th root of `a / conj a`. This is the least CM extension in the ambient field containing
@@ -32,21 +32,19 @@ namespace NumberField.IsCMField
 variable {K E : Type*} [Field K] [CharZero K] [IsCMField K] [Algebra.IsIntegral ℚ K]
   [Field E] [Algebra K E] {m n : ℕ} [NeZero m] {ζ β : E}
 
-/-- Adjoining the roots of unity and the discriminant radical preserves the CM property. -/
-theorem adjoin_pair_of_pow_eq_div_complexConj (a : Kˣ) (hζ : IsPrimitiveRoot ζ m) (hd : n ∣ m)
-    (hβ : β ^ n = algebraMap K E ((a : K) / complexConj K a)) :
+/-- Adjoining roots of unity and a radical of a norm-one element preserves the CM property. -/
+theorem _root_.IsPrimitiveRoot.isCMField_adjoin_pair {u : K} (hζ : IsPrimitiveRoot ζ m)
+    (hd : n ∣ m) (hu : u * complexConj K u = 1) (hβ : β ^ n = algebraMap K E u) :
     IsCMField (adjoin K {ζ, β}) := by
   let : CharZero E := charZero_of_injective_algebraMap (algebraMap K E).injective
-  rw [adjoin_pair_eq_sup_adjoin_rootSet hζ hd hβ]
-  let u := (a : K) / complexConj K a
+  rw [hζ.adjoin_pair_eq_sup_adjoin_rootSet hd hβ]
   let L := adjoin K ((X ^ m - C (1 : K)).rootSet E)
   let M := adjoin K ((X ^ n - C u).rootSet E)
-  have := isSplittingField_adjoin_rootSet_X_pow_sub_C hζ (dvd_refl m)
+  have := hζ.isSplittingField_adjoin_rootSet_X_pow_sub_C (dvd_refl m)
     (a := (1 : K)) (hζ.pow_eq_one.trans (map_one (algebraMap K E)).symm)
-  have := isSplittingField_adjoin_rootSet_X_pow_sub_C hζ hd hβ
+  have := hζ.isSplittingField_adjoin_rootSet_X_pow_sub_C hd hβ
   have : IsCMField L := of_isSplittingField_X_pow_sub_C (K := K) (n := m) (u := 1) (by simp)
-  have : IsCMField M := of_isSplittingField_X_pow_sub_C (n := n)
-    (div_complexConj_mul_complexConj_div_complexConj_eq_one a)
+  have : IsCMField M := of_isSplittingField_X_pow_sub_C (n := n) hu
   -- Restriction to ℚ keeps the underlying field and lets us use the CM compositum theorem.
   have : IsCMField (L.restrictScalars ℚ) := ‹IsCMField L›
   have : IsCMField (M.restrictScalars ℚ) := ‹IsCMField M›
@@ -69,7 +67,7 @@ theorem _root_.IntermediateField.adjoin_pair_le_iff_exists_mem_maximalRealSubfie
     (x := Units.map (algebraMap K L).toMonoidHom a) (n := n)
   simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
     complexConj_algebraMap, ← map_div₀] at h
-  rw [adjoin_le_iff, Set.insert_subset_iff, Set.singleton_subset_iff, h]
+  rw [adjoin_le_iff, Set.pair_subset_iff, h]
   refine and_congr_right fun hz ↦ ⟨fun hb ↦ ⟨⟨β, hb⟩, ?_⟩, ?_⟩
   · apply Subtype.ext
     rw [IntermediateField.coe_pow, coe_algebraMap_apply]
@@ -77,6 +75,6 @@ theorem _root_.IntermediateField.adjoin_pair_le_iff_exists_mem_maximalRealSubfie
   · rintro ⟨x, hx⟩
     have he := congrArg L.val hx
     rw [map_pow, AlgHom.commutes] at he
-    exact L.mem_of_pow_eq_pow_of_isPrimitiveRoot hζ hd hz x.property (hβ.trans he.symm)
+    exact hζ.mem_of_pow_eq_pow hd hz x.property (hβ.trans he.symm)
 
 end NumberField.IsCMField
