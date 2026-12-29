@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.Ideal.Height
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 
+import Mathlib.Topology.AlexandrovDiscrete
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.Spectrum.Prime.GenericFreeness
 import TauCeti.RingTheory.Spectrum.Prime.ValuationRing
@@ -25,6 +26,9 @@ For every nonfield domain, `TauCeti.PrimeSpectrum.exists_height_eq_one_of_isOpen
 gives the forward implication. If a height-one prime is comparable with every prime,
 `TauCeti.PrimeSpectrum.basicOpen_eq_singleton_bot_of_height_eq_one` shows that the principal
 open of each of its nonzero elements is the singleton generic point.
+
+The generic point of a domain with finitely many prime ideals, such as a local domain of dimension
+at most one, is open (`TauCeti.PrimeSpectrum.isOpen_singleton_bot_of_finite_primeSpectrum`).
 
 The generic point of a nonfield domain is not closed
 (`TauCeti.PrimeSpectrum.not_isClosed_singleton_bot`).
@@ -125,6 +129,15 @@ example [ValuationRing R] (hR : ¬ IsField R) :
 example (hR : IsField R) : IsOpen ({⊥} : Set (PrimeSpectrum R)) := by
   have := subsingleton_iff_isField_of_isReduced.mpr hR
   exact isOpen_discrete _
+
+/-- The generic point of the spectrum of a domain with finitely many prime ideals is open. This
+applies to local domains of dimension at most one, by `PrimeSpectrum.finite_of_krullDimLE_one`. -/
+theorem isOpen_singleton_bot_of_finite_primeSpectrum (R : Type*) [CommRing R] [IsDomain R]
+    [Finite (PrimeSpectrum R)] : IsOpen ({⊥} : Set (PrimeSpectrum R)) := by
+  -- A subset of a finite space is open when it is stable under generization.
+  refine isOpen_iff_forall_specializes.2 ?_
+  rintro p _ h rfl
+  exact le_bot_iff.1 ((le_iff_specializes p ⊥).2 h)
 
 /-- If a domain `A` embeds in a field `K`, then `K` is not free over `A` at any prime other than the
 generic point of `Spec A`. -/

@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.FunctionField
-public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Jacobson.Ring
 public import TauCeti.AlgebraicGeometry.Stack.PointSet.Topology
 
-import Mathlib.RingTheory.DedekindDomain.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Point
 import TauCeti.AlgebraicGeometry.Scheme.LocallyClosed
 import TauCeti.AlgebraicGeometry.Stack.PointSet.FiberProduct
@@ -51,8 +49,11 @@ finite type is expressed by a hypothesis on its composite with a smooth atlas of
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.isFiniteTypePoint_schemeEquivPointSet_iff`,
   `TauCeti.AlgebraicGeometry.SchPseudofunctor.isFiniteTypePoint_schemeEquivPointSet_iff_isClosed`:
   the finite type points of a scheme and of a Jacobson scheme.
-* `TauCeti.AlgebraicGeometry.SchPseudofunctor.isFiniteTypePoint_iff_isClosed_of_locallyOfFiniteType`:
-  the finite type points of a scheme locally of finite type over a field are its closed points.
+* `isFiniteTypePoint_schemeEquivPointSet_iff_isClosed_of_locallyOfFiniteType`, in the same
+  namespace: the finite type points of a scheme locally of finite type over a Jacobson scheme, for
+  instance over a field, are its closed points.
+* `isFiniteTypePoint_schemeEquivPointSet_genericPoint_iff_isOpen`, in the same namespace: the
+  generic point of an irreducible scheme is a finite type point exactly when it is open.
 * `TauCeti.AlgebraicGeometry.SmoothAtlas.isFiniteTypePoint_iff`: the finite type points of `X` are
   the images of those of any smooth atlas.
 * `TauCeti.AlgebraicGeometry.SmoothAtlas.isFiniteTypePoint_iff_exists_isClosed`,
@@ -157,31 +158,35 @@ theorem isFiniteTypePoint_schemeEquivPointSet_iff_isClosed [JacobsonSpace U] {x 
   isFiniteTypePoint_schemeEquivPointSet_iff.trans
     ⟨isClosed_singleton_of_isLocallyClosed_singleton, (·.isLocallyClosed)⟩
 
-/-- The finite type points of a scheme locally of finite type over a field are its closed points. -/
-theorem isFiniteTypePoint_iff_isClosed_of_locallyOfFiniteType {k : Type u} [Field k]
-    (f : U ⟶ Spec (.of k)) [LocallyOfFiniteType f] {x : U} :
+/-- The finite type points of a scheme locally of finite type over a Jacobson scheme, for instance
+over a field or over `ℤ`, are its closed points. -/
+theorem isFiniteTypePoint_schemeEquivPointSet_iff_isClosed_of_locallyOfFiniteType {S : Scheme.{u}}
+    [JacobsonSpace S] (f : U ⟶ S) [LocallyOfFiniteType f] {x : U} :
     IsFiniteTypePoint (schemeEquivPointSet U x) ↔ IsClosed {x} :=
   have : JacobsonSpace U := LocallyOfFiniteType.jacobsonSpace f
   isFiniteTypePoint_schemeEquivPointSet_iff_isClosed
 
-/-- The generic point of the spectrum of a discrete valuation ring is a finite type point. -/
-theorem isFiniteTypePoint_genericPoint_of_isDiscreteValuationRing (R : Type u) [CommRing R]
-    [IsDomain R] [IsDiscreteValuationRing R] :
+/-- The generic point of an irreducible scheme is a finite type point exactly when it is open. -/
+theorem isFiniteTypePoint_schemeEquivPointSet_genericPoint_iff_isOpen [IrreducibleSpace U] :
+    IsFiniteTypePoint (schemeEquivPointSet U (genericPoint U)) ↔ IsOpen {genericPoint U} := by
+  rw [isFiniteTypePoint_schemeEquivPointSet_iff]
+  refine ⟨fun h ↦ ?_, (·.isLocallyClosed)⟩
+  -- A locally closed subset is open in its closure, which here is all of `U`.
+  rw [← coborder_inter_closure (s := {genericPoint U}), genericPoint_closure, Set.inter_univ]
+  exact h.isOpen_coborder
+
+/-- The generic point of the spectrum of a domain with finitely many prime ideals is a finite type
+point. This applies to local domains of dimension at most one, for instance to discrete valuation
+rings, by `PrimeSpectrum.finite_of_krullDimLE_one`. -/
+theorem isFiniteTypePoint_schemeEquivPointSet_genericPoint_of_finite_primeSpectrum (R : Type u)
+    [CommRing R] [IsDomain R] [Finite (PrimeSpectrum R)] :
     IsFiniteTypePoint (schemeEquivPointSet _ (genericPoint (Spec (.of R)))) := by
-  -- The generic point is the complement of the closed point.
-  have h : ({⊥} : Set (PrimeSpectrum R)) = {IsLocalRing.closedPoint R}ᶜ := by
-    ext q
-    refine ⟨?_, fun hq ↦ by_contra fun h ↦ hq (PrimeSpectrum.ext ?_)⟩
-    · rintro rfl h
-      exact IsDiscreteValuationRing.not_a_field R (congrArg PrimeSpectrum.asIdeal h).symm
-    · exact IsLocalRing.eq_maximalIdeal
-        (q.isPrime.isMaximal fun h' ↦ h (PrimeSpectrum.ext h'))
-  rw [isFiniteTypePoint_schemeEquivPointSet_iff, genericPoint_eq_bot_of_affine]
-  exact (h ▸ (IsLocalRing.isClosed_singleton_closedPoint R).isOpen_compl :
-    IsOpen ({⊥} : Set (PrimeSpectrum R))).isLocallyClosed
+  rw [isFiniteTypePoint_schemeEquivPointSet_genericPoint_iff_isOpen, genericPoint_eq_bot_of_affine]
+  exact PrimeSpectrum.isOpen_singleton_bot_of_finite_primeSpectrum R
 
 /-- The generic point of the spectrum of a domain which is not a field is not closed. -/
-theorem not_isClosed_genericPoint {R : Type u} [CommRing R] [IsDomain R] (hR : ¬ IsField R) :
+theorem not_isClosed_singleton_schemeEquivPointSet_genericPoint {R : Type u} [CommRing R]
+    [IsDomain R] (hR : ¬ IsField R) :
     ¬ IsClosed {schemeEquivPointSet _ (genericPoint (Spec (.of R)))} := by
   rw [← coe_schemeHomeomorphPointSet, ← Set.image_singleton, Homeomorph.isClosed_image,
     genericPoint_eq_bot_of_affine]
@@ -189,8 +194,8 @@ theorem not_isClosed_genericPoint {R : Type u} [CommRing R] [IsDomain R] (hR : �
 
 /-- The generic point of the spectrum of a Jacobson domain which is not a field is not a finite type
 point. -/
-theorem not_isFiniteTypePoint_genericPoint_of_isJacobsonRing {R : Type u} [CommRing R] [IsDomain R]
-    [IsJacobsonRing R] (hR : ¬ IsField R) :
+theorem not_isFiniteTypePoint_schemeEquivPointSet_genericPoint_of_isJacobsonRing {R : Type u}
+    [CommRing R] [IsDomain R] [IsJacobsonRing R] (hR : ¬ IsField R) :
     ¬ IsFiniteTypePoint (schemeEquivPointSet _ (genericPoint (Spec (.of R)))) := by
   rw [isFiniteTypePoint_schemeEquivPointSet_iff_isClosed, genericPoint_eq_bot_of_affine]
   exact PrimeSpectrum.not_isClosed_singleton_bot hR
@@ -222,8 +227,8 @@ theorem IsFiniteTypePoint.exists_pointSetOfHom_eq {q : Y.pointSet} (hq : IsFinit
     ((pointSetMap_schemeEquivPointSet b x₀).trans
       (hx₀.trans (pointSetMap_schemeEquivPointSet y s).symm))
   obtain ⟨z₀, -⟩ := hw.pointSetOfHom_surjective r
-  obtain ⟨z, -, hz⟩ := Scheme.exists_isLocallyClosed_singleton_mem
-    (isClosed_univ (X := W)).isLocallyClosed ⟨z₀, trivial⟩
+  obtain ⟨z, -, hz⟩ := (isClosed_univ (X := W)).isLocallyClosed
+    |>.exists_isLocallyClosed_singleton_mem ⟨z₀, trivial⟩
   have hfst := isFiniteTypePoint_pointSetOfHom
     (hw.locallyOfFiniteTypeSpace.comp (hy.baseChange b)) hz
   rw [← pointSetMap_pointSetOfHom] at hfst
@@ -289,7 +294,7 @@ theorem isFiniteTypePoint_iff_exists_isClosed (ha : SmoothAtlas a) {p : X.pointS
   constructor
   · rw [ha.isFiniteTypePoint_iff]
     rintro ⟨x, hx, rfl⟩
-    obtain ⟨V, hV, y, rfl, hy⟩ := Scheme.exists_isAffineOpen_isClosed_singleton hx
+    obtain ⟨V, hV, y, rfl, hy⟩ := hx.exists_isAffineOpen_isClosed_singleton
     exact ⟨V, hV, _, y, RepresentableProperty.comp
       ((representableProperty_ofSheafMap_iff_of_isAlgebraicSpace (.yoneda_obj _) (.yoneda_obj U)
         (Scheme.fppfTopology.yoneda.map V.ι)).2
@@ -317,8 +322,8 @@ of an algebraic stack, contains a finite type point (Stacks, Lemma 101.18.6 (06G
 @[stacks 06G2]
 theorem exists_isFiniteTypePoint_mem (ha : SmoothAtlas a) {T : Set X.pointSet}
     (hT : IsLocallyClosed T) (hne : T.Nonempty) : ∃ p ∈ T, IsFiniteTypePoint p := by
-  obtain ⟨x, hxT, hx⟩ := Scheme.exists_isLocallyClosed_singleton_mem
-    (hT.preimage (continuous_pointSetOfHom a)) (hne.preimage ha.pointSetOfHom_surjective)
+  obtain ⟨x, hxT, hx⟩ := (hT.preimage (continuous_pointSetOfHom a))
+    |>.exists_isLocallyClosed_singleton_mem (hne.preimage ha.pointSetOfHom_surjective)
   exact ⟨_, hxT, ha.isFiniteTypePoint_iff.2 ⟨x, hx, rfl⟩⟩
 
 /-- **Density.** The finite type points in a locally closed subset `T` of the points of a stack with

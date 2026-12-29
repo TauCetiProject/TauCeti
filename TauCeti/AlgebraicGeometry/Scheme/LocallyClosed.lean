@@ -20,17 +20,19 @@ of the scheme.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.exists_isAffineOpen_isClosed_preimage`: a locally closed subset is
+* `IsLocallyClosed.exists_isAffineOpen_isClosed_preimage`: a locally closed subset is
   closed in an affine open neighbourhood of each of its points.
-* `AlgebraicGeometry.Scheme.exists_isAffineOpen_isClosed_singleton`: a locally closed point is a
+* `IsLocallyClosed.exists_isAffineOpen_isClosed_singleton`: a locally closed point is a
   closed point of an affine open subscheme.
-* `AlgebraicGeometry.Scheme.exists_isLocallyClosed_singleton_mem`: every nonempty locally closed
+* `IsLocallyClosed.exists_isLocallyClosed_singleton_mem`: every nonempty locally closed
   subset of a scheme contains a locally closed point.
 -/
 
 public section
 
-namespace AlgebraicGeometry.Scheme
+open AlgebraicGeometry
+
+namespace IsLocallyClosed
 
 universe u
 
@@ -50,7 +52,7 @@ theorem exists_isAffineOpen_isClosed_preimage {S : Set X} (hS : IsLocallyClosed 
 /-- A locally closed point of a scheme is a closed point of an affine open subscheme. -/
 theorem exists_isAffineOpen_isClosed_singleton {x : X} (hx : IsLocallyClosed {x}) :
     ∃ V : X.Opens, IsAffineOpen V ∧ ∃ y : V.toScheme, V.ι y = x ∧ IsClosed {y} := by
-  obtain ⟨V, hV, hxV, h⟩ := exists_isAffineOpen_isClosed_preimage hx rfl
+  obtain ⟨V, hV, hxV, h⟩ := hx.exists_isAffineOpen_isClosed_preimage rfl
   obtain ⟨y, rfl⟩ : x ∈ Set.range V.ι := V.range_ι.symm ▸ hxV
   refine ⟨V, hV, y, rfl, ?_⟩
   rwa [← V.ι.isOpenEmbedding.injective.preimage_image {y}, Set.image_singleton]
@@ -59,7 +61,7 @@ theorem exists_isAffineOpen_isClosed_singleton {x : X} (hx : IsLocallyClosed {x}
 theorem exists_isLocallyClosed_singleton_mem {S : Set X} (hS : IsLocallyClosed S)
     (hne : S.Nonempty) : ∃ x ∈ S, IsLocallyClosed {x} := by
   obtain ⟨x, hx⟩ := hne
-  obtain ⟨V, hV, hxV, h⟩ := exists_isAffineOpen_isClosed_preimage hS hx
+  obtain ⟨V, hV, hxV, h⟩ := hS.exists_isAffineOpen_isClosed_preimage hx
   have : IsAffine V := hV
   obtain ⟨y, hyS, hy⟩ := h.exists_closed_singleton ⟨⟨x, hxV⟩, hx⟩
   refine ⟨V.ι y, hyS, ?_⟩
@@ -67,4 +69,4 @@ theorem exists_isLocallyClosed_singleton_mem {S : Set X} (hS : IsLocallyClosed S
   exact hy.isLocallyClosed.image V.ι.isOpenEmbedding.isInducing
     V.ι.isOpenEmbedding.isOpen_range.isLocallyClosed
 
-end AlgebraicGeometry.Scheme
+end IsLocallyClosed

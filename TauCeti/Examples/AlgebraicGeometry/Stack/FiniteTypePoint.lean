@@ -15,6 +15,7 @@ import Mathlib.RingTheory.DedekindDomain.Dvr
 import Mathlib.RingTheory.Jacobson.Ring
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.FieldTheory.IsAlgClosed.InfiniteDegree
+import TauCeti.RingTheory.Spectrum.Prime.Finite
 
 /-!
 # Finite type points: examples
@@ -46,8 +47,8 @@ example (p : Ideal ℤ) [p.IsPrime] (hp : p ≠ ⊥) :
     IsFiniteTypePoint η ∧ ¬ IsClosed {η} :=
   have : IsDiscreteValuationRing (Localization.AtPrime p) :=
     IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain ℤ hp _
-  ⟨isFiniteTypePoint_genericPoint_of_isDiscreteValuationRing _,
-    not_isClosed_genericPoint (IsDiscreteValuationRing.not_isField _)⟩
+  ⟨isFiniteTypePoint_schemeEquivPointSet_genericPoint_of_finite_primeSpectrum _,
+    not_isClosed_singleton_schemeEquivPointSet_genericPoint (IsDiscreteValuationRing.not_isField _)⟩
 
 /-! ### The generic point of the affine line -/
 
@@ -55,14 +56,16 @@ example (p : Ideal ℤ) [p.IsPrime] (hp : p ≠ ⊥) :
 theorem not_isFiniteTypePoint_genericPoint_affineLine (k : Type u) [Field k] :
     ¬ IsFiniteTypePoint
       (schemeEquivPointSet _ (genericPoint (Spec (.of (Polynomial k))))) :=
-  not_isFiniteTypePoint_genericPoint_of_isJacobsonRing (Polynomial.not_isField k)
+  not_isFiniteTypePoint_schemeEquivPointSet_genericPoint_of_isJacobsonRing
+    (Polynomial.not_isField k)
 
 /-! ### Representatives which are not locally of finite type -/
 
 /-- The point of the spectrum of a field is a finite type point. -/
 theorem isFiniteTypePoint_Spec_field {k : Type u} [Field k] (x : Spec (.of k)) :
     IsFiniteTypePoint (schemeEquivPointSet (Spec (.of k)) x) :=
-  (isFiniteTypePoint_iff_isClosed_of_locallyOfFiniteType (𝟙 _)).2 (isClosed_discrete _)
+  (isFiniteTypePoint_schemeEquivPointSet_iff_isClosed_of_locallyOfFiniteType (𝟙 _)).2
+    (isClosed_discrete _)
 
 /-- **The representative of the point of `Spec ℚ` over an algebraic closure is not locally of finite
 type**, although the point is a finite type point by `isFiniteTypePoint_Spec_field`. -/
