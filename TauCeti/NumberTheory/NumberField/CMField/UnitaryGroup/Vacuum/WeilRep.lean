@@ -53,8 +53,8 @@ multiple of `ω_V(g) vac`.
   `K₀` fixes the vacuum.
 * `TauCeti.WeilData.dataWeilRep_ofFinite_dataVacuum_eq_finsum`: `ω_V(g) vac` as a sum over
   `Ôⁿ / (Ôⁿ ∩ g⁻¹Ôⁿ)`.
-* `TauCeti.WeilData.exists_dataWeilRep_ofFinite_dataVacuum_eq_sum`: `ω_V(g) vac` as a nonzero
-  multiple of the sum over any finite family of representatives of `g Ôⁿ` modulo `Ôⁿ`.
+* `TauCeti.WeilData.dataWeilRep_ofFinite_dataVacuum_eq_sum`: `ω_V(g) vac` as a sum over any
+  finite family of representatives of `g Ôⁿ` modulo `Ôⁿ`.
 * `TauCeti.WeilData.dataWeilRep_ofFinite_dataVacuum_eq_finsum_units_smul`: the same sum with the
   representatives multiplied by a unit of `Ô`.
 * `TauCeti.WeilData.dataWeilRep_ofFinite_finHeisenbergOp_smul_dataVacuum_eq_finsum`:
@@ -356,16 +356,17 @@ theorem dataWeilRep_ofFinite_dataVacuum_eq_finsum (g : finiteAdelicUnitaryGroup 
       (Nat.cast_ne_zero.2 (finiteAdelicUnitaryGroup.relIndexLattice_ne_zero g))]
 
 /-- **The moved vacuum as a sum over representatives of `g Ôⁿ` modulo `Ôⁿ`**: for `g ∈ G_f` and a
-finite family `r : R → n → 𝔸ᶠ[E]` of representatives of `g Ôⁿ` modulo `g Ôⁿ ∩ Ôⁿ`, `ω_V(g) vac` is
-a nonzero multiple of `∑ a, ϱ_f(r a) vac`. -/
-theorem exists_dataWeilRep_ofFinite_dataVacuum_eq_sum (g : finiteAdelicUnitaryGroup E n)
+finite family `r : R → n → 𝔸ᶠ[E]` of representatives of `g Ôⁿ` modulo `g Ôⁿ ∩ Ôⁿ`,
+`ω_V(g) vac = (Δ_f(g) / |Δ_f(g)|²) · ∑ a, ϱ_f(r a) vac`. -/
+theorem dataWeilRep_ofFinite_dataVacuum_eq_sum (g : finiteAdelicUnitaryGroup E n)
     {R : Type*} [Fintype R] {r : R → n → 𝔸ᶠ[E]}
     (hr_mem : ∀ a : R, r a ∈ Ôⁿ.map (DistribSMul.toAddMonoidHom (n → 𝔸ᶠ[E]) g))
     (hr_rep : ∀ z ∈ Ôⁿ.map (DistribSMul.toAddMonoidHom (n → 𝔸ᶠ[E]) g),
       ∃! a : R, z - r a ∈ Ôⁿ) :
-    ∃ c ≠ (0 : ℂ),
-      W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s g) (W.dataVacuum s) =
-        c • ∑ a : R, W.finHeisenbergOp s (r a) (W.dataVacuum s) := by
+    W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s g) (W.dataVacuum s) =
+      (W.finMultiplier (g : GL n 𝔸ᶠ[E]) /
+          ((‖W.finMultiplier (g : GL n 𝔸ᶠ[E])‖ ^ 2 : ℝ) : ℂ)) •
+        ∑ a : R, W.finHeisenbergOp s (r a) (W.dataVacuum s) := by
   let K : AddSubgroup Ôⁿ := (Ôⁿ.comap ((g : GL n 𝔸ᶠ[E]) :
     Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom).addSubgroupOf Ôⁿ
   have hpre (a : R) : ∃ x : Ôⁿ, g • (x : n → 𝔸ᶠ[E]) = r a := by
@@ -382,9 +383,6 @@ theorem exists_dataWeilRep_ofFinite_dataVacuum_eq_sum (g : finiteAdelicUnitaryGr
     obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective q
     simpa only [hclass] using hr_rep (g • (z : n → 𝔸ᶠ[E])) ⟨z, z.property, rfl⟩
   let e : R ≃ Ôⁿ ⧸ K := Equiv.ofBijective _ hbij
-  refine ⟨W.finMultiplier (g : GL n 𝔸ᶠ[E]) /
-      ((‖W.finMultiplier (g : GL n 𝔸ᶠ[E])‖ ^ 2 : ℝ) : ℂ),
-    div_ne_zero (W.finMultiplier_ne_zero _) (by simp [W.finMultiplier_ne_zero]), ?_⟩
   rw [W.dataWeilRep_ofFinite_dataVacuum_eq_finsum h₄ h₇ g (r := fun q ↦ x (e.symm q))
     (fun q ↦ e.apply_symm_apply q), ← finsum_comp_equiv e, finsum_eq_sum_of_fintype]
   simp only [Equiv.symm_apply_apply, hx]

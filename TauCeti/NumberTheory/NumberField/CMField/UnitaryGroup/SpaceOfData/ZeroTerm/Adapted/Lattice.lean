@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Finite
-import TauCeti.GroupTheory.Index.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
@@ -54,8 +53,8 @@ of `𝒮_f(V₀)` and hence a nonzero multiple of the sum of vacuum translates o
 
 * `TauCeti.IsotropicSplitting.star_dotProduct_mem_integralAdeles_of_mem_zeroTermLattice`: the
   hermitian pairing `star w ⬝ᵥ w'` is integral on `L'`.
-* `TauCeti.IsotropicSplitting.mem_zeroTermLattice_iff_inv_smul_mem`: if `B = ι u + k c` is
-  integral with `u ∈ G_f(n₀)`, then `w ∈ L' ↔ u⁻¹ • w ∈ Ô^{n₀}`.
+* `TauCeti.IsotropicSplitting.mem_zeroTermLattice_iff_inv_smul_mem`: if `u Ô^{n₀} ≤ L'` with
+  `u ∈ G_f(n₀)`, then `w ∈ L' ↔ u⁻¹ • w ∈ Ô^{n₀}`.
 * `TauCeti.IsotropicSplitting.exists_zeroTermLattice_eq_map`: when `E` contains primitive fourth
   and seventh roots of unity, `L' = u Ô^{n₀}` for some `u ∈ G_f(n₀)`.
 * `TauCeti.IsotropicSplitting.mem_zeroTermLattice_iff_selfDualAddChar`: when `E` contains
@@ -144,6 +143,40 @@ theorem star_dotProduct_mem_integralAdeles_of_mem_zeroTermLattice
     (NumberField.IsCMField.forall_star_apply_mem_integralAdeles_iff.2 (mem_piIntegralAdeles.1 hb))
     (mem_piIntegralAdeles.1 hb')
 
+/-- If `D.zeroTermLattice` contains a unitary translate `u Ô^{n₀}`, the two lattices are equal. -/
+theorem zeroTermLattice_eq_map_of_le {u : finiteAdelicUnitaryGroup E n₀}
+    (hle : (piIntegralAdeles (𝓞 E) E n₀).map (DistribSMul.toAddMonoidHom (n₀ → 𝔸ᶠ[E]) u) ≤
+      D.zeroTermLattice) :
+    D.zeroTermLattice =
+      (piIntegralAdeles (𝓞 E) E n₀).map (DistribSMul.toAddMonoidHom (n₀ → 𝔸ᶠ[E]) u) := by
+  refine le_antisymm ?_ hle
+  intro w hw
+  refine ⟨u⁻¹ • w, mem_piIntegralAdeles.2 fun i ↦ ?_, smul_inv_smul u w⟩
+  have he_mem : Pi.single i (1 : 𝔸ᶠ[E]) ∈ piIntegralAdeles (𝓞 E) E n₀ :=
+    mem_piIntegralAdeles.2 fun j ↦ by by_cases hji : j = i <;> simp [hji, zero_mem, one_mem]
+  have hpair := star_dotProduct_mem_integralAdeles_of_mem_zeroTermLattice
+    (hle ⟨Pi.single i 1, he_mem, rfl⟩) hw
+  have hdot : star (u • Pi.single i (1 : 𝔸ᶠ[E])) ⬝ᵥ w = (u⁻¹ • w) i := by
+    have hunit : star (u • Pi.single i (1 : 𝔸ᶠ[E])) ⬝ᵥ (u • (u⁻¹ • w)) =
+        star (Pi.single i (1 : 𝔸ᶠ[E])) ⬝ᵥ (u⁻¹ • w) := by
+      simpa only [Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec] using
+        Matrix.star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup
+          (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 u.property)
+          (Pi.single i (1 : 𝔸ᶠ[E])) (u⁻¹ • w)
+    rw [smul_inv_smul] at hunit
+    simpa [dotProduct, Pi.single_apply] using hunit
+  rwa [← hdot]
+
+/-- If `D.zeroTermLattice` contains a unitary translate `u Ô^{n₀}`, then
+`w ∈ D.zeroTermLattice ↔ u⁻¹ • w ∈ Ô^{n₀}`. -/
+theorem mem_zeroTermLattice_iff_inv_smul_mem {u : finiteAdelicUnitaryGroup E n₀}
+    (hle : (piIntegralAdeles (𝓞 E) E n₀).map (DistribSMul.toAddMonoidHom (n₀ → 𝔸ᶠ[E]) u) ≤
+      D.zeroTermLattice) {w : n₀ → 𝔸ᶠ[E]} :
+    w ∈ D.zeroTermLattice ↔ u⁻¹ • w ∈ piIntegralAdeles (𝓞 E) E n₀ := by
+  rw [D.zeroTermLattice_eq_map_of_le hle]
+  exact ⟨fun ⟨x, hx, hxw⟩ ↦ by rwa [← hxw, DistribSMul.toAddMonoidHom_apply, inv_smul_smul],
+    fun hx ↦ ⟨_, hx, smul_inv_smul u w⟩⟩
+
 /-- For `B = ι u + k c` with `u ∈ G_f(n₀)`, the adjoint `Bᴴ` sends `ι w + k b` to `u⁻¹ • w`. -/
 theorem conjTranspose_mulVec_finiteSplitting_ι_add_k {D : IsotropicSplitting V.gram V₀.gram p}
     {u : finiteAdelicUnitaryGroup E n₀} {c : Matrix p n₀ 𝔸ᶠ[E]} {B : Matrix n n₀ 𝔸ᶠ[E]}
@@ -188,21 +221,6 @@ theorem map_piIntegralAdeles_le_zeroTermLattice {D : IsotropicSplitting V.gram V
   rw [hvec]
   exact mem_piIntegralAdeles.2 (Matrix.mulVec_apply_mem hB (mem_piIntegralAdeles.1 hx))
 
-/-- If `B = ι u + k c` has integral entries with `u ∈ G_f(n₀)`, then
-`w ∈ D.zeroTermLattice ↔ u⁻¹ • w ∈ Ô^{n₀}`. -/
-theorem mem_zeroTermLattice_iff_inv_smul_mem {D : IsotropicSplitting V.gram V₀.gram p}
-    {u : finiteAdelicUnitaryGroup E n₀} {c : Matrix p n₀ 𝔸ᶠ[E]} {B : Matrix n n₀ 𝔸ᶠ[E]}
-    (hB_def : B = D.finiteSplitting.ι * ((u : GL n₀ 𝔸ᶠ[E]) : Matrix n₀ n₀ 𝔸ᶠ[E]) +
-      D.finiteSplitting.k * c)
-    (hB : ∀ i j, B i j ∈ integralAdeles (𝓞 E) E) {w : n₀ → 𝔸ᶠ[E]} :
-    w ∈ D.zeroTermLattice ↔ u⁻¹ • w ∈ piIntegralAdeles (𝓞 E) E n₀ := by
-  refine ⟨fun ⟨b, hb⟩ ↦ ?_, fun hx ↦
-    map_piIntegralAdeles_le_zeroTermLattice hB_def hB ⟨_, hx, smul_inv_smul u w⟩⟩
-  rw [← conjTranspose_mulVec_finiteSplitting_ι_add_k hB_def w b]
-  exact mem_piIntegralAdeles.2
-    (Matrix.mulVec_apply_mem (conjTranspose_apply_mem_integralAdeles hB)
-      (mem_piIntegralAdeles.1 hb))
-
 /-- When `E` contains primitive fourth and seventh roots of unity, there exist `u ∈ G_f(n₀)` and
 `c : Matrix p n₀ 𝔸ᶠ[E]` such that `ι u + k c` has integral entries. -/
 theorem exists_mem_integralAdeles_finiteSplitting_ι_mul_add_k_mul {ζ₄ ζ₇ : E}
@@ -238,9 +256,7 @@ theorem exists_zeroTermLattice_eq_map {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot 
       D.zeroTermLattice =
         (piIntegralAdeles (𝓞 E) E n₀).map (DistribSMul.toAddMonoidHom (n₀ → 𝔸ᶠ[E]) u) := by
   obtain ⟨u, c, hB⟩ := D.exists_mem_integralAdeles_finiteSplitting_ι_mul_add_k_mul h₄ h₇
-  exact ⟨u, le_antisymm
-    (fun w hw ↦ ⟨u⁻¹ • w, (mem_zeroTermLattice_iff_inv_smul_mem rfl hB).1 hw, smul_inv_smul u w⟩)
-    (map_piIntegralAdeles_le_zeroTermLattice rfl hB)⟩
+  exact ⟨u, D.zeroTermLattice_eq_map_of_le (map_piIntegralAdeles_le_zeroTermLattice rfl hB)⟩
 
 /-- **The zero-term lattice has finite index over `L' ∩ Ô^{n₀}`**:
 `Ô^{n₀}.relIndex D.zeroTermLattice ≠ 0`. -/
@@ -271,35 +287,11 @@ theorem relIndex_zeroTermLattice_ne_zero :
     (isOpen_piIntegralAdeles (𝓞 E) E n₀) hK_compact
   exact (AddSubgroup.isFiniteRelIndex_of_le_right _ hle).relIndex_ne_zero
 
-/-- If `D.zeroTermLattice` contains a unitary translate `u Ô^{n₀}`, the two lattices are equal. -/
-theorem zeroTermLattice_eq_map_of_le {u : finiteAdelicUnitaryGroup E n₀}
-    (hle : (piIntegralAdeles (𝓞 E) E n₀).map (DistribSMul.toAddMonoidHom (n₀ → 𝔸ᶠ[E]) u) ≤
-      D.zeroTermLattice) :
-    D.zeroTermLattice =
-      (piIntegralAdeles (𝓞 E) E n₀).map (DistribSMul.toAddMonoidHom (n₀ → 𝔸ᶠ[E]) u) := by
-  refine le_antisymm ?_ hle
-  intro w hw
-  refine ⟨u⁻¹ • w, mem_piIntegralAdeles.2 fun i ↦ ?_, smul_inv_smul u w⟩
-  have he_mem : Pi.single i (1 : 𝔸ᶠ[E]) ∈ piIntegralAdeles (𝓞 E) E n₀ :=
-    mem_piIntegralAdeles.2 fun j ↦ by by_cases hji : j = i <;> simp [hji, zero_mem, one_mem]
-  have hpair := star_dotProduct_mem_integralAdeles_of_mem_zeroTermLattice
-    (hle ⟨Pi.single i 1, he_mem, rfl⟩) hw
-  have hdot : star (u • Pi.single i (1 : 𝔸ᶠ[E])) ⬝ᵥ w = (u⁻¹ • w) i := by
-    have hunit : star (u • Pi.single i (1 : 𝔸ᶠ[E])) ⬝ᵥ (u • (u⁻¹ • w)) =
-        star (Pi.single i (1 : 𝔸ᶠ[E])) ⬝ᵥ (u⁻¹ • w) := by
-      simpa only [Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec] using
-        Matrix.star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup
-          (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 u.property)
-          (Pi.single i (1 : 𝔸ᶠ[E])) (u⁻¹ • w)
-    rw [smul_inv_smul] at hunit
-    simpa [dotProduct, Pi.single_apply] using hunit
-  rwa [← hdot]
-
 end Lattice
 
 section Unimodular
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
   {n n₀ p : Type*} [Fintype n] [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p]
   [DecidableEq p] {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {V : FramedHermitianSpace E s}
   {V₀ : FramedHermitianSpace E s₀} (D : IsotropicSplitting V.gram V₀.gram p)
@@ -355,8 +347,11 @@ theorem IsAdapted.exists_finZeroTerm_dataVacuum_eq_sum
   have hC_ne : C ≠ 0 := fun hC0 ↦
     hg.finZeroTerm_dataVacuum_ne_zero h₄ h₇ hT hT0 (by rw [hC, hC0, zero_smul])
   rw [hu] at hr_mem hr_rep
-  obtain ⟨c, hc_ne, hc⟩ := W.exists_dataWeilRep_ofFinite_dataVacuum_eq_sum h₄ h₇ u hr_mem hr_rep
-  exact ⟨C * c, mul_ne_zero hC_ne hc_ne, by rw [hC, hc, mul_smul]⟩
+  refine ⟨C * (W.finMultiplier (u : GL n₀ 𝔸ᶠ[E]) /
+      ((‖W.finMultiplier (u : GL n₀ 𝔸ᶠ[E])‖ ^ 2 : ℝ) : ℂ)),
+    mul_ne_zero hC_ne (div_ne_zero (W.finMultiplier_ne_zero _) (by simp [W.finMultiplier_ne_zero])),
+    ?_⟩
+  rw [hC, W.dataWeilRep_ofFinite_dataVacuum_eq_sum h₄ h₇ u hr_mem hr_rep, mul_smul]
 
 /-- **Finite zero term of a vacuum translate**: let `B = ι u + k c` have integral entries with
 `u ∈ G_f(n₀)`. For every `y : n → 𝔸ᶠ[E]`, `Z_f(ϱ_f(y) vac)` is either `0` or a root of unity times
@@ -384,11 +379,11 @@ theorem IsMixedLaw.exists_finZeroTerm_finHeisenbergOp_eq_smul (hT : D.IsMixedLaw
         W.finHeisenbergOp s₀ w (W.finZeroTerm (T 0) g (W.dataVacuum s)) := by
     rw [hshift, map_smul, hT.finZeroTerm_finHeisenbergOp_finFrameVector]
   let x : n₀ → 𝔸ᶠ[E] := u • (Bᴴ *ᵥ z)
-  have hx : x ∈ D.zeroTermLattice := by
-    rw [mem_zeroTermLattice_iff_inv_smul_mem hB_def hB, inv_smul_smul]
-    exact mem_piIntegralAdeles.2
-      (Matrix.mulVec_apply_mem (conjTranspose_apply_mem_integralAdeles hB)
-        (mem_piIntegralAdeles.1 hz))
+  have hx : x ∈ D.zeroTermLattice :=
+    map_piIntegralAdeles_le_zeroTermLattice hB_def hB
+      ⟨Bᴴ *ᵥ z, mem_piIntegralAdeles.2
+        (Matrix.mulVec_apply_mem (conjTranspose_apply_mem_integralAdeles hB)
+          (mem_piIntegralAdeles.1 hz)), rfl⟩
   have hsum : u • (Bᴴ *ᵥ (D.finFrameVector 1 1 0 w b + z)) = w + x := by
     rw [D.finFrameVector_one_one_zero w b, mulVec_add,
       conjTranspose_mulVec_finiteSplitting_ι_add_k hB_def w b, smul_add, smul_inv_smul]
