@@ -18,16 +18,17 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 Let `x` and `y` be points of a manifold `N`, and let `X s` be a vector field on `N` depending on
 the time `s`, equal near `-∞` to a fixed field `X⁻` vanishing at `x` and near `+∞` to a fixed field
 `X⁺` vanishing at `y`. For instance, `X` can be a field independent of time with zeros `x` and `y`,
-such as minus the gradient of a function with critical points `x` and `y`. The trajectories of `X`
-from `x` to `y` are the zeros of the **trajectory section**
+such as minus the gradient of a function with critical points `x` and `y`. The **trajectory
+section** of `X` is
 
 `β ↦ β' - X(β)`
 
-on the Banach manifold `P^{1,p}(x, y)` of Sobolev paths (`TauCeti.SobolevPathSpace`). Intrinsically
-its value at `β` should be an `Lᵖ` vector field along `β`; that section is not built here, and this
-file gives its coordinate expression in each tube. In the chart of a tube `Θ` around a path from `x`
-to `y` the path `β` is given by a Sobolev path `ξ ∈ W^{1,p}(ℝ, E)`, with `β s = (Θ (s, ξ s)).2`, and
-the section is
+on the Banach manifold `P^{1,p}(x, y)` of Sobolev paths (`TauCeti.SobolevPathSpace`). If `X` is
+`C¹`, its zeros are the trajectories of `X` from `x` to `y` which belong to `P^{1,p}(x, y)`.
+Intrinsically its value at `β` is an `Lᵖ` vector field along `β`; this file works with the
+coordinate expression of the section in each tube. In the chart of a tube `Θ` around a path from
+`x` to `y` the path `β` is given by a Sobolev path `ξ ∈ W^{1,p}(ℝ, E)`, with `β s = (Θ (s, ξ s)).2`,
+and the section is
 
 `ξ ↦ ξ' - Y(·, ξ) ∈ Lᵖ(ℝ, E)`,
 
@@ -37,9 +38,8 @@ coordinate expression, `TauCeti.IsPathTube.trajectorySection`, and proves:
 * its zeros in the domain of the chart are the paths `β` with `β' s = X s (β s)` for all `s`;
 * it is as regular as `X`, as a map on the manifold `P^{1,p}(x, y)`;
 * in two tubes the expressions differ by the derivative in space of the change of coordinates `τ`
-  between the tubes: almost everywhere, `F' β s = ∂ᵥτ (s, ξ s) (F β s)`. These are the transition
-  maps that the bundle of `Lᵖ` vector fields along the paths will have, and this law is what will
-  make the expressions in the different tubes glue to a single section once that bundle is built;
+  between the tubes: almost everywhere, `F' β s = ∂ᵥτ (s, ξ s) (F β s)`. This is the law by which
+  the coordinate expressions of an `Lᵖ` vector field along a path change from one tube to another;
 * its derivative at `ξ₀` in the chart is the trajectory operator `η ↦ η' - ∂ᵥY(·, ξ₀) η`;
 * if `p = 2` and the linearizations `DX⁻(x)` and `DX⁺(y)` are hyperbolic, that is, have no purely
   imaginary eigenvalue, this derivative is a Fredholm operator from `W^{1,2}(ℝ, E)` to `L²(ℝ, E)`,
@@ -55,7 +55,8 @@ function the index is the difference of the Morse indices of `x` and `y`.
 ## Main results
 
 * `TauCeti.IsPathTube.trajectorySection_eq_zero_iff`,
-  `TauCeti.IsPathTube.trajectorySection_const_eq_zero_iff`: its zeros are the trajectories.
+  `TauCeti.IsPathTube.trajectorySection_const_eq_zero_iff`: its zeros are the trajectories among
+  the Sobolev paths in the domain of the chart.
 * `TauCeti.IsPathTube.contMDiffOn_trajectorySection`: its regularity.
 * `TauCeti.IsPathTube.trajectorySection_ae_eq_fderiv_apply`: its transformation law.
 * `TauCeti.IsPathTube.hasStrictFDerivAt_trajectorySection_comp_symm`: its derivative.
@@ -88,7 +89,10 @@ variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpace
 /-- The **trajectory section** `β ↦ β' - X(β)` of a time-dependent vector field `X` on the space of
 Sobolev paths from `x` to `y`, read in the tube `Θ`. Its value at a path `β` with graph in the tube
 is the class in `Lᵖ(ℝ, E)` of `s ↦ ξ' s - Y (s, ξ s)`, where `ξ` is the Sobolev path which gives `β`
-in the chart of the tube, and `Y` is the field in the tube. -/
+in the chart of the tube, and `Y` is the field in the tube. As in
+`TauCeti.WeakDerivStep.lineTrajectorySection`, the field term is replaced by `0` when
+`s ↦ Y (s, ξ s)` is not represented by an element of `W^{1,p}(ℝ, E)`;
+`TauCeti.IsPathTube.trajectorySection_apply_ae` gives hypotheses on `X` which exclude this. -/
 def trajectorySection (h : IsPathTube J x y Θ) (hp : p ≠ (⊤ : ℝ≥0∞))
     (X : ℝ → (n : N) → TangentSpace J n) (β : SobolevPathSpace J hp x y) :
     Lp E p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)) :=

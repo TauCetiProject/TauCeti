@@ -23,11 +23,12 @@ and `ψ (b, 0) = 0`. The **trajectory section** of `ψ` is the map
 
 `ξ ↦ ξ' - ψ (·, ξ)`
 
-from the paths `ξ ∈ W^{1,p}(ℝ, F)` with graph in `O` to `Lᵖ(ℝ, F)`, `1 ≤ p < ∞`. Its zeros are the
-integral curves of `ψ`. If `ψ` is `C^n`, `n ≥ 1`, then so is the section, and its derivative at `ξ₀`
-is the trajectory operator `η ↦ η' + A η` with coefficient `A s = -∂ᵥψ (s, ξ₀ s)`. This coefficient
-is continuous, with limits `-∂ᵥψ (a, 0)` at `-∞` and `-∂ᵥψ (b, 0)` at `+∞`. If these limits are
-hyperbolic and `p = 2`, the derivative is Fredholm, of index
+from the paths `ξ ∈ W^{1,p}(ℝ, F)` with graph in `O` to `Lᵖ(ℝ, F)`, `1 ≤ p < ∞`. If `ψ` is `C¹`, its
+zeros are the integral curves of `ψ` among these Sobolev paths with graph in `O`. If `ψ` is `C^n`,
+`n ≥ 1`, then so is the section, and its derivative at `ξ₀` is the trajectory operator
+`η ↦ η' + A η` with coefficient `A s = -∂ᵥψ (s, ξ₀ s)`. This coefficient is continuous, with
+limits `-∂ᵥψ (a, 0)` at `-∞` and `-∂ᵥψ (b, 0)` at `+∞`. If these limits are hyperbolic and `p = 2`,
+the derivative is Fredholm, of index
 
 `dim Eᵘ(∂ᵥψ (a, 0)) - dim Eᵘ(∂ᵥψ (b, 0))`,
 
@@ -77,8 +78,10 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F
 
 /-- The **trajectory section** `ξ ↦ ξ' - ψ (·, ξ)` of a time-dependent vector field `ψ`, from
 `W^{1,p}(ℝ, F)` to `Lᵖ(ℝ, F)`. The path `ξ` enters `ψ` through its continuous representative, by the
-superposition operator `TauCeti.WeakDerivStep.lineSuperposition`. The field `ψ` only matters on the
-graph of `ξ`. -/
+superposition operator `TauCeti.WeakDerivStep.lineSuperposition`, so the field term is replaced by
+`0` when `s ↦ ψ (s, ξ s)` is not represented by an element of `W^{1,p}(ℝ, F)`; then the value is
+just `ξ'`. `TauCeti.WeakDerivStep.lineTrajectorySection_apply_ae` gives hypotheses on `ψ` which
+exclude this. The field `ψ` only matters on the graph of `ξ`. -/
 def lineTrajectorySection (hp : p ≠ ∞) (ψ : ℝ × F → F) (ξ : SobolevPath p F) : Lp F p μ₀ :=
   trajectoryOperator 0 ξ - prev _ (lineSuperposition hp ψ ξ)
 

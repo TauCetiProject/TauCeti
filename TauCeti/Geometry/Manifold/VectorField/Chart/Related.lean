@@ -12,10 +12,12 @@ import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
-# Linearizations of related vector fields at a zero
+# Related vector fields in charts
 
 Let `f : N → M` be a `C¹` map between boundaryless manifolds, and let `V` and `V'` be vector fields
 on `N` and `M` which are *`f`-related* near a point `z`: `df_w (V w) = V' (f w)` for `w` near `z`.
+Read in the charts at `z` and at `f z`, the two fields are then related by the coordinate
+expression `g` of `f`: `V' (g u) = Dg(u) (V u)` for `u` near the chart image of `z`.
 If `V` vanishes at `z`, then `df_z` intertwines the linearizations of the two fields:
 
 `DV' (f z) ∘ df_z = df_z ∘ DV (z)`.
@@ -27,6 +29,8 @@ two linearizations are conjugate, so that their eigenvalues agree.
 
 ## Main results
 
+* `TauCeti.eventually_mpullback_extChartAt_symm_eq_fderiv`: in charts, `f`-related vector fields are
+  related by the coordinate expression of `f`.
 * `TauCeti.vectorFieldChartDerivative_mfderiv_apply_of_eventually_related`: the derivative of `f`
   intertwines the linearizations of `f`-related vector fields at a zero.
 
@@ -51,16 +55,19 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {J : ModelWithCorners 𝕜 E' H'} [J.Boundaryless]
   {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J 1 N]
 
-/-- The coordinate fields of `f`-related vector fields, in the charts at `z` and at `f z`, are
-related near the chart image of `z` by the coordinate expression of `f`. -/
-private theorem eventually_mpullback_extChartAt_symm_eq_fderiv {f : N → M}
+/-- **Related vector fields in charts.** Let `f : N → M` be `C¹` at `z`, and let `V` and `V'` be
+vector fields which are `f`-related near `z`. Then the coordinate fields of `V` and `V'`, in the
+charts at `z` and at `f z`, are related near the chart image of `z` by the coordinate expression
+`g` of `f`: `V' (g u) = Dg(u) (V u)`. -/
+theorem eventually_mpullback_extChartAt_symm_eq_fderiv {f : N → M}
     {V : (z : N) → TangentSpace J z} {V' : (x : M) → TangentSpace I x} {z : N}
-    (hf : ContMDiffAt J I 1 f z) (hVV' : ∀ᶠ w in 𝓝 z, mfderiv J I f w (V w) = V' (f w))
-    (hg : ContDiffAt 𝕜 1 (extChartAt I (f z) ∘ f ∘ (extChartAt J z).symm) (extChartAt J z z)) :
+    (hf : ContMDiffAt J I 1 f z) (hVV' : ∀ᶠ w in 𝓝 z, mfderiv J I f w (V w) = V' (f w)) :
     ∀ᶠ u in 𝓝 (extChartAt J z z), mpullback 𝓘(𝕜, E) I (extChartAt I (f z)).symm V'
         ((extChartAt I (f z) ∘ f ∘ (extChartAt J z).symm) u) =
       fderiv 𝕜 (extChartAt I (f z) ∘ f ∘ (extChartAt J z).symm) u
         (mpullback 𝓘(𝕜, E') J (extChartAt J z).symm V u) := by
+  have hg : ContDiffAt 𝕜 1 (extChartAt I (f z) ∘ f ∘ (extChartAt J z).symm) (extChartAt J z z) :=
+    hf.contDiffAt_writtenInExtChartAt
   set φ := extChartAt J z with hφ
   set χ := extChartAt I (f z)
   have hsymm : Tendsto φ.symm (𝓝 (φ z)) (𝓝 z) := by
@@ -120,7 +127,7 @@ theorem vectorFieldChartDerivative_mfderiv_apply_of_eventually_related {f : N �
     mpullback_extChartAt_symm_apply_eq_zero (mem_extChartAt_source z) hV₀
   -- In these charts the fields are related by `g`.
   have hrel : ∀ᶠ u in 𝓝 (φ z), U' (g u) = fderiv 𝕜 g u (U u) :=
-    eventually_mpullback_extChartAt_symm_eq_fderiv hf hVV' hgC
+    eventually_mpullback_extChartAt_symm_eq_fderiv hf hVV'
   -- Differentiate this relation at a zero of `U`.
   have h₁ := (HasFDerivWithinAt.clm_apply_of_eq_zero
     (hgC.fderiv_right (m := 0) (by norm_num)).continuousAt.continuousWithinAt
