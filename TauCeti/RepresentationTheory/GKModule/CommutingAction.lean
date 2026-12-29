@@ -81,6 +81,13 @@ def toHom (g : G) : M.Hom M where
 theorem toHom_apply (g : G) (v : V) : A.toHom g v = A.ρ g v :=
   (rfl)
 
+@[simp]
+theorem toHom_one : A.toHom 1 = Hom.id M :=
+  Hom.ext fun v ↦ by simp
+
+theorem toHom_mul (g h : G) : A.toHom (g * h) = (A.toHom g).comp (A.toHom h) :=
+  Hom.ext fun v ↦ by simp
+
 /-- The commuting action of a monoid `H` obtained by restriction along `φ : H →* G`. -/
 def comp {H : Type*} [Monoid H] (φ : H →* G) : CommutingAction M H where
   ρ := A.ρ.comp φ
@@ -90,6 +97,15 @@ def comp {H : Type*} [Monoid H] (φ : H →* G) : CommutingAction M H where
 @[simp]
 theorem comp_ρ {H : Type*} [Monoid H] (φ : H →* G) : (A.comp φ).ρ = A.ρ.comp φ :=
   (rfl)
+
+@[simp]
+theorem comp_id : A.comp (MonoidHom.id G) = A :=
+  ext (by simp)
+
+@[simp]
+theorem comp_comp {H H' : Type*} [Monoid H] [Monoid H'] (φ : H →* G) (ψ : H' →* H) :
+    (A.comp φ).comp ψ = A.comp (φ.comp ψ) :=
+  ext (by simp [MonoidHom.comp_assoc])
 
 /-- Actions that commute still commute after one is restricted along a homomorphism. -/
 theorem commute_comp {A : CommutingAction M G} {H : Type*} [Monoid H] {C : CommutingAction M H}
@@ -118,6 +134,17 @@ def submodule (U : GKSubmodule M) (hU : A.IsStable U) : (M.submodule U).Commutin
 theorem submodule_ρ_apply_coe (U : GKSubmodule M) (hU : A.IsStable U) (g : G)
     (v : U.toLieSubmodule) : ((A.submodule U hU).ρ g v : V) = A.ρ g v :=
   (rfl)
+
+variable {A} in
+/-- A stable submodule remains stable when the action is restricted along a homomorphism. -/
+theorem IsStable.comp {U : GKSubmodule M} (hU : A.IsStable U) {H : Type*} [Monoid H]
+    (φ : H →* G) : (A.comp φ).IsStable U :=
+  fun h _ hv ↦ by simpa using hU (φ h) hv
+
+/-- Restriction along a homomorphism commutes with passing to a stable submodule. -/
+theorem submodule_comp (U : GKSubmodule M) (hU : A.IsStable U) {H : Type*} [Monoid H]
+    (φ : H →* G) : (A.comp φ).submodule U (hU.comp φ) = (A.submodule U hU).comp φ :=
+  ext (MonoidHom.ext fun h ↦ LinearMap.ext fun v ↦ Subtype.ext (by simp))
 
 /-- The inclusion of a stable submodule intertwines the extra action. -/
 theorem isIntertwiningMap_incl (U : GKSubmodule M) (hU : A.IsStable U) :
@@ -272,10 +299,9 @@ theorem IsSubquotientOf.apply_eq_smul (h : B.IsSubquotientOf A) {g : G} {c : k}
 theorem IsSubquotientOf.comp (h : B.IsSubquotientOf A) {H : Type*} [Monoid H] (φ : H →* G) :
     (B.comp φ).IsSubquotientOf (A.comp φ) := by
   obtain ⟨U, hU, f, hf, hs⟩ := h
-  have hU' : (A.comp φ).IsStable U := fun h ↦ hU (φ h)
-  have e : (A.comp φ).submodule U hU' = (A.submodule U hU).comp φ :=
-    ext (MonoidHom.ext fun h ↦ LinearMap.ext fun v ↦ Subtype.ext (by simp))
-  exact ⟨U, hU', f, e ▸ ⟨fun h ↦ hf.isIntertwining (φ h)⟩, hs⟩
+  refine ⟨U, hU.comp φ, f, ?_, hs⟩
+  rw [submodule_comp]
+  exact ⟨fun h v ↦ by simpa using hf.isIntertwining (φ h) v⟩
 
 /-- An irreducible joint action stays irreducible on a nonzero quotient. -/
 theorem IsIrreducible.of_surjective [Nontrivial D] (hB : B.IsIrreducible)

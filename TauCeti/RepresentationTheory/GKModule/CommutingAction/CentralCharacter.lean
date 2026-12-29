@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Automorphic.CentralCharacter
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Schur
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.RepresentationTheory.Smooth.CentralCharacter
 
 /-!
 # The central character of an irreducible admissible module for the joint action
@@ -119,27 +120,18 @@ theorem eq_centralCharacter_iff {χ : Z →* kˣ} :
 /-- The central character at `z` is the scalar by which `z` acts on any single nonzero vector. -/
 theorem val_centralCharacter_eq_of_apply_eq_smul {z : Z} {c : k} {v : V} (hv : v ≠ 0)
     (hc : C.ρ z v = c • v) : (A.centralCharacter hA hadm hG C hC z : k) = c :=
-  smul_left_injective k hv <| by
-    simpa [Units.smul_def] using (apply_eq_centralCharacter_smul hA hadm hG hC z v).symm.trans hc
+  val_eq_of_forall_apply_eq_smul (apply_eq_centralCharacter_smul hA hadm hG hC) hv hc
 
 /-- The kernel of the central character is the stabilizer of any nonzero vector. -/
 theorem ker_centralCharacter_eq_stabilizer {v : V} (hv : v ≠ 0) :
-    (A.centralCharacter hA hadm hG C hC).ker = C.ρ.stabilizer v := by
-  ext z
-  rw [MonoidHom.mem_ker, mem_stabilizer]
-  refine ⟨fun hz ↦ by simp [apply_eq_centralCharacter_smul hA hadm hG hC, hz], fun hz ↦
-    Units.ext (val_centralCharacter_eq_of_apply_eq_smul hA hadm hG hC hv ?_)⟩
-  simpa using hz
+    (A.centralCharacter hA hadm hG C hC).ker = C.ρ.stabilizer v :=
+  ker_eq_stabilizer_of_forall_apply_eq_smul (apply_eq_centralCharacter_smul hA hadm hG hC) hv
 
 /-- The kernel of the central character consists of the elements that act trivially. -/
 theorem mem_ker_centralCharacter_iff {z : Z} :
     z ∈ (A.centralCharacter hA hadm hG C hC).ker ↔ C.ρ z = 1 := by
-  refine ⟨fun hz ↦ LinearMap.ext fun v ↦ ?_, fun hz ↦ ?_⟩
-  · rw [apply_eq_centralCharacter_smul hA hadm hG hC, MonoidHom.mem_ker.mp hz, one_smul,
-      one_apply_eq_self]
-  · have := hA.nontrivial
-    obtain ⟨v, hv⟩ := exists_ne (0 : V)
-    simp [ker_centralCharacter_eq_stabilizer hA hadm hG hC hv, mem_stabilizer, hz]
+  have := hA.nontrivial
+  exact mem_ker_iff_of_forall_apply_eq_smul (apply_eq_centralCharacter_smul hA hadm hG hC)
 
 /-- Restricting the action along a homomorphism `ψ` composes the central character with `ψ`. -/
 theorem centralCharacter_comp {Z' : Type*} [Group Z'] (ψ : Z' →* Z) :
@@ -152,9 +144,7 @@ theorem centralCharacter_comp {Z' : Type*} [Group Z'] (ψ : Z' →* Z) :
 theorem isSmoothCharacter_centralCharacter [TopologicalSpace Z] [C.ρ.IsSmooth] :
     IsSmoothCharacter (A.centralCharacter hA hadm hG C hC) := by
   have := hA.nontrivial
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  rw [isSmoothCharacter_iff, ker_centralCharacter_eq_stabilizer hA hadm hG hC hv]
-  exact IsSmooth.isOpen_stabilizer v
+  exact isSmoothCharacter_of_forall_apply_eq_smul (apply_eq_centralCharacter_smul hA hadm hG hC)
 
 /-- **The central character of the centre of `G` is smooth.** More generally, so is that of a
 topological group with a continuous homomorphism to `G` whose values are central. -/
@@ -190,12 +180,9 @@ theorem centralCharacter_eq_of_exists_ne_zero {A : CommutingAction M G} {B : Com
     {C : CommutingAction M Z} {D : CommutingAction N Z}
     (hC : ∀ z g, Commute (C.ρ z) (A.ρ g)) (hD : ∀ z g, Commute (D.ρ z) (B.ρ g))
     (q : IntertwiningMap C.ρ D.ρ) (hq : ∃ v, q v ≠ 0) :
-    A.centralCharacter hA hadm hG C hC = B.centralCharacter hB hadm' hG D hD := by
-  obtain ⟨v, hv⟩ := hq
-  refine MonoidHom.ext fun z ↦ Units.ext ?_
-  refine (val_centralCharacter_eq_of_apply_eq_smul hB hadm' hG hD hv ?_).symm
-  rw [← IntertwiningMap.isIntertwining, apply_eq_centralCharacter_smul hA hadm hG hC,
-    Units.smul_def, map_smul]
+    A.centralCharacter hA hadm hG C hC = B.centralCharacter hB hadm' hG D hD :=
+  q.eq_of_forall_apply_eq_smul (apply_eq_centralCharacter_smul hA hadm hG hC)
+    (apply_eq_centralCharacter_smul hB hadm' hG hD) (DFunLike.ne_iff.2 hq)
 
 /-- **Constituents inherit the central character of the ambient module.** Let `B` be irreducible and
 admissible, and let `Z` act on `B` as on a subquotient of an ambient module on which `Z` acts

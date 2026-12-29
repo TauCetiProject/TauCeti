@@ -7,7 +7,9 @@ module
 
 public import Mathlib.RepresentationTheory.Stabilizer
 public import TauCeti.RepresentationTheory.Character.Twist
+import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.Stabilizer
 
 /-!
 # The central character of a representation with scalar endomorphisms
@@ -25,12 +27,20 @@ closed field, and for the irreducible smooth representations of a `p`-adic group
 their dimension (`Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_isSmooth`).
 The latter case is in `TauCeti.RepresentationTheory.Smooth.CentralCharacter`.
 
+The first results hold for any representation of a group through a character `ω`, that is with
+`ρ g v = ω g • v`, wherever `ω` comes from.
+
 ## Main definitions
 
 * `Representation.centralCharacterOfBijectiveAlgebraMap ρ h`: the central character of `ρ`.
 
 ## Main results
 
+* `Representation.val_eq_of_forall_apply_eq_smul`,
+  `Representation.ker_eq_stabilizer_of_forall_apply_eq_smul`,
+  `Representation.mem_ker_iff_of_forall_apply_eq_smul` and
+  `Representation.IntertwiningMap.eq_of_forall_apply_eq_smul`: the values and the kernel of a
+  character through which a group acts, and its invariance under nonzero intertwining maps.
 * `Representation.apply_eq_centralCharacterOfBijectiveAlgebraMap_smul`: a central element `z` acts
   as multiplication by `ω z`, and `Representation.eq_centralCharacterOfBijectiveAlgebraMap_iff`:
   this determines `ω`.
@@ -58,6 +68,46 @@ namespace Representation
 open Module
 
 variable {k G V W : Type*} [Group G]
+
+section ActsThroughCharacter
+
+/-- If a group acts on a faithful module through a character `ω`, the kernel of `ω` consists of the
+elements that act trivially. -/
+theorem mem_ker_iff_of_forall_apply_eq_smul [CommSemiring k] [AddCommMonoid V] [Module k V]
+    [FaithfulSMul k V] {ρ : Representation k G V} {ω : G →* kˣ} (hω : ∀ g v, ρ g v = ω g • v)
+    {g : G} : g ∈ ω.ker ↔ ρ g = 1 := by
+  refine ⟨fun hg ↦ LinearMap.ext fun v ↦ by simp [hω, MonoidHom.mem_ker.1 hg], fun hg ↦
+    Units.ext (FaithfulSMul.eq_of_smul_eq_smul fun v : V ↦ ?_)⟩
+  simpa [hg, Units.smul_def] using (hω g v).symm
+
+variable [CommRing k] [IsCancelMulZero k] [AddCommGroup V] [Module k V] [AddCommGroup W]
+  [Module k W] {ρ : Representation k G V} {σ : Representation k G W} {ω ω' : G →* kˣ}
+
+/-- If a group acts on a torsion-free module through a character `ω`, then `ω g` is the scalar by
+which `g` acts on any single nonzero vector. -/
+theorem val_eq_of_forall_apply_eq_smul [IsTorsionFree k V] (hω : ∀ g v, ρ g v = ω g • v) {g : G}
+    {c : k} {v : V} (hv : v ≠ 0) (hc : ρ g v = c • v) : (ω g : k) = c :=
+  smul_left_injective k hv <| by simpa [Units.smul_def] using (hω g v).symm.trans hc
+
+/-- If a group acts on a torsion-free module through a character `ω`, the kernel of `ω` is the
+stabilizer of any nonzero vector. -/
+theorem ker_eq_stabilizer_of_forall_apply_eq_smul [IsTorsionFree k V]
+    (hω : ∀ g v, ρ g v = ω g • v) {v : V} (hv : v ≠ 0) : ω.ker = ρ.stabilizer v := by
+  ext g
+  rw [MonoidHom.mem_ker, mem_stabilizer]
+  exact ⟨fun hg ↦ by simp [hω, hg], fun hg ↦
+    Units.ext (val_eq_of_forall_apply_eq_smul hω hv (by simpa using hg))⟩
+
+/-- If a group acts on two modules through characters, the target being torsion-free, and there is a
+nonzero intertwining map between them, then the characters agree. -/
+theorem IntertwiningMap.eq_of_forall_apply_eq_smul [IsTorsionFree k W]
+    (hω : ∀ g v, ρ g v = ω g • v) (hω' : ∀ g w, σ g w = ω' g • w) (f : IntertwiningMap ρ σ)
+    (hf : f ≠ 0) : ω = ω' := by
+  obtain ⟨v, hv⟩ := DFunLike.ne_iff.1 hf
+  refine MonoidHom.ext fun g ↦ Units.ext (val_eq_of_forall_apply_eq_smul hω' hv ?_).symm
+  rw [← isIntertwining, hω, Units.smul_def, map_smul]
+
+end ActsThroughCharacter
 
 section CommSemiring
 
@@ -99,6 +149,12 @@ theorem apply_eq_centralCharacterOfBijectiveAlgebraMap_smul (z : Subgroup.center
   have := DFunLike.congr_fun (algebraMap_centralCharacterOfBijectiveAlgebraMap h z) v
   simpa [IntertwiningMap.algebraMap_apply, Units.smul_def] using this.symm
 
+/-- The restriction of `ρ` to the centre is the action through the central character. -/
+theorem comp_subtype_apply_eq_centralCharacterOfBijectiveAlgebraMap_smul (z : Subgroup.center G)
+    (v : V) : ρ.comp (Subgroup.center G).subtype z v =
+      ρ.centralCharacterOfBijectiveAlgebraMap h z • v := by
+  simpa using apply_eq_centralCharacterOfBijectiveAlgebraMap_smul h z v
+
 /-- The central character at `z` is any scalar by which `z` acts. -/
 theorem val_centralCharacterOfBijectiveAlgebraMap_eq_of_apply_eq_smul {z : Subgroup.center G}
     {c : k} (hc : ∀ v, ρ z v = c • v) : (ρ.centralCharacterOfBijectiveAlgebraMap h z : k) = c := by
@@ -120,10 +176,10 @@ theorem eq_centralCharacterOfBijectiveAlgebraMap_iff {ω : Subgroup.center G →
 /-- The kernel of the central character consists of the central elements which act trivially. -/
 theorem mem_ker_centralCharacterOfBijectiveAlgebraMap_iff {z : Subgroup.center G} :
     z ∈ (ρ.centralCharacterOfBijectiveAlgebraMap h).ker ↔ ρ z = 1 := by
-  refine ⟨fun hz ↦ LinearMap.ext fun v ↦ ?_, fun hz ↦ Units.ext ?_⟩
-  · rw [apply_eq_centralCharacterOfBijectiveAlgebraMap_smul h, MonoidHom.mem_ker.1 hz, one_smul,
-      one_apply_eq_self]
-  · exact val_centralCharacterOfBijectiveAlgebraMap_eq_of_apply_eq_smul h fun v ↦ by simp [hz]
+  have : FaithfulSMul k V := ⟨fun hcd ↦ h.injective <| IntertwiningMap.ext <| LinearMap.ext
+    fun v ↦ by simpa [IntertwiningMap.algebraMap_apply] using hcd v⟩
+  simpa using mem_ker_iff_of_forall_apply_eq_smul
+    (comp_subtype_apply_eq_centralCharacterOfBijectiveAlgebraMap_smul h)
 
 /-- **Equivalent representations have the same central character.** -/
 theorem Equiv.centralCharacterOfBijectiveAlgebraMap_eq (e : ρ.Equiv σ) :
@@ -170,9 +226,8 @@ theorem val_centralCharacterOfBijectiveAlgebraMap_eq_of_apply_eq_smul_of_ne_zero
     (h : Function.Bijective (algebraMap k (IntertwiningMap ρ ρ))) {z : Subgroup.center G} {c : k}
     {v : V} (hv : v ≠ 0) (hc : ρ z v = c • v) :
     (ρ.centralCharacterOfBijectiveAlgebraMap h z : k) = c :=
-  smul_left_injective k hv <| by
-    simpa [Units.smul_def] using
-      (apply_eq_centralCharacterOfBijectiveAlgebraMap_smul h z v).symm.trans hc
+  val_eq_of_forall_apply_eq_smul
+    (comp_subtype_apply_eq_centralCharacterOfBijectiveAlgebraMap_smul h) hv (by simpa using hc)
 
 /-- The kernel of the central character is the intersection of the centre with the stabilizer of
 any nonzero vector. -/
@@ -180,11 +235,9 @@ theorem ker_centralCharacterOfBijectiveAlgebraMap_eq_subgroupOf_stabilizer
     (h : Function.Bijective (algebraMap k (IntertwiningMap ρ ρ))) {v : V} (hv : v ≠ 0) :
     (ρ.centralCharacterOfBijectiveAlgebraMap h).ker =
       (ρ.stabilizer v).subgroupOf (Subgroup.center G) := by
-  ext z
-  rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf, mem_stabilizer]
-  refine ⟨fun hz ↦ by simp [apply_eq_centralCharacterOfBijectiveAlgebraMap_smul h, hz], fun hz ↦
-    Units.ext (val_centralCharacterOfBijectiveAlgebraMap_eq_of_apply_eq_smul_of_ne_zero h hv ?_)⟩
-  simpa using hz
+  rw [ker_eq_stabilizer_of_forall_apply_eq_smul
+    (comp_subtype_apply_eq_centralCharacterOfBijectiveAlgebraMap_smul h) hv, stabilizer_comp,
+    Subgroup.subgroupOf]
 
 /-- **Two representations with a nonzero intertwining map between them have the same central
 character.** -/
@@ -193,11 +246,10 @@ theorem IntertwiningMap.centralCharacterOfBijectiveAlgebraMap_eq_of_ne_zero
     (h' : Function.Bijective (algebraMap k (IntertwiningMap σ σ))) (f : IntertwiningMap ρ σ)
     (hf : f ≠ 0) :
     ρ.centralCharacterOfBijectiveAlgebraMap h = σ.centralCharacterOfBijectiveAlgebraMap h' := by
-  obtain ⟨v, hv⟩ := DFunLike.ne_iff.1 hf
-  refine MonoidHom.ext fun z ↦ Units.ext ?_
-  refine (val_centralCharacterOfBijectiveAlgebraMap_eq_of_apply_eq_smul_of_ne_zero h' hv ?_).symm
-  rw [← isIntertwining, apply_eq_centralCharacterOfBijectiveAlgebraMap_smul h]
-  simp [Units.smul_def]
+  refine (f.res (Subgroup.center G).subtype).eq_of_forall_apply_eq_smul
+    (comp_subtype_apply_eq_centralCharacterOfBijectiveAlgebraMap_smul h)
+    (comp_subtype_apply_eq_centralCharacterOfBijectiveAlgebraMap_smul h') fun h0 ↦ hf ?_
+  exact IntertwiningMap.ext (LinearMap.ext fun v ↦ by simpa using DFunLike.congr_fun h0 v)
 
 /-- **Irreducible representations of commutative groups are lines**, if their endomorphisms are the
 scalars. -/

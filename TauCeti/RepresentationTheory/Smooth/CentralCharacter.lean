@@ -28,6 +28,8 @@ admissibility is assumed.
 
 ## Main results
 
+* `Representation.isSmoothCharacter_of_forall_apply_eq_smul`: a character through which a group acts
+  smoothly on a nonzero torsion-free module is smooth.
 * `Representation.isSmoothCharacter_centralCharacterOfBijectiveAlgebraMap`: the central character
   of a smooth representation with scalar endomorphisms is smooth.
 * `Representation.IsIrreducible.existsUnique_character_of_forall_mem_center_of_isSmooth`: a group
@@ -54,6 +56,16 @@ open TauCeti
 
 namespace Representation
 
+/-- If a topological group acts smoothly on a nonzero torsion-free module through a character, then
+the character is smooth. -/
+theorem isSmoothCharacter_of_forall_apply_eq_smul {k G V : Type*} [CommRing k] [IsCancelMulZero k]
+    [Group G] [TopologicalSpace G] [AddCommGroup V] [Module k V] [Module.IsTorsionFree k V]
+    [Nontrivial V] {ρ : Representation k G V} [ρ.IsSmooth] {ω : G →* kˣ}
+    (hω : ∀ g v, ρ g v = ω g • v) : IsSmoothCharacter ω := by
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  rw [isSmoothCharacter_iff, ker_eq_stabilizer_of_forall_apply_eq_smul hω hv]
+  exact IsSmooth.isOpen_stabilizer v
+
 variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
   {ρ : Representation k G V} [TopologicalSpace G] [ρ.IsSmooth]
 
@@ -66,10 +78,8 @@ theorem isSmoothCharacter_centralCharacterOfBijectiveAlgebraMap
     rw [not_nontrivial_iff_subsingleton] at hV
     exact one_ne_zero (h.injective (IntertwiningMap.ext (LinearMap.ext fun v ↦
       Subsingleton.elim _ _) : algebraMap k (IntertwiningMap ρ ρ) 1 = algebraMap k _ 0))
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  rw [isSmoothCharacter_iff,
-    ker_centralCharacterOfBijectiveAlgebraMap_eq_subgroupOf_stabilizer h hv]
-  exact (IsSmooth.isOpen_stabilizer v).preimage continuous_subtypeVal
+  exact isSmoothCharacter_of_forall_apply_eq_smul
+    (comp_subtype_apply_eq_centralCharacterOfBijectiveAlgebraMap_smul h)
 
 variable [IsAlgClosed k] [Uncountable k] [ρ.IsIrreducible]
 
