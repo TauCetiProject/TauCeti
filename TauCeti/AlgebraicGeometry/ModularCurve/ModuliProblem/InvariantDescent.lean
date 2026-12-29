@@ -187,6 +187,8 @@ private theorem existsUnique_structure_compatible {X : EllObj B} (a : P.obj (op 
   change 𝒰.I₀ at i
   let r := A.baseChangeFunctorHom (Over.mk (pullback.fst q.base (𝒰.f i)))
   change F.map r.op (F.map q.op t) = F.map r.op (F.map l.op v)
+  -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`, so the
+  -- second projection is a morphism between the bases
   let m : A.baseChangeFunctor.obj (Over.mk (pullback.fst q.base (𝒰.f i))) ⟶
       X.baseChangeFunctor.obj (Over.mk (𝒰.f i)) :=
     EllObj.Hom.lift (p i) (r ≫ q) (pullback.snd q.base (𝒰.f i)) (by
@@ -213,7 +215,7 @@ theorem existsUnique_app_eq_of_isFppfLocallyPullback : ∃! φ : P ⟶ F, φ.app
     exact ht X a (p ≫ f) k (by rw [hk, op_comp, Functor.map_comp_apply])
   refine ⟨{ app := fun X ↦ TypeCat.ofHom (t X.unop), naturality := fun X Y f ↦ ?_ }, ?_, ?_⟩
   · ext a
-    exact (hnat f.unop a).symm
+    simpa using (hnat f.unop a).symm
   · simpa using ht V s (𝟙 V) (𝟙 V) rfl
   · intro φ hφ
     refine NatTrans.ext (funext fun X ↦ ConcreteCategory.hom_ext _ _ fun a ↦

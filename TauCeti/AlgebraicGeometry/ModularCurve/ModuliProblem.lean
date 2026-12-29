@@ -300,6 +300,12 @@ theorem HasProperty.mono {W W' : MorphismProperty Scheme.{u}} (h : D.HasProperty
     D.HasProperty W' :=
   fun X ↦ hW _ (h X)
 
+variable {D} in
+/-- If `𝒫` has two properties of morphisms over `Ell/B`, it has their conjunction. -/
+theorem HasProperty.inf {W W' : MorphismProperty Scheme.{u}} (h : D.HasProperty W)
+    (h' : D.HasProperty W') : D.HasProperty (W ⊓ W') :=
+  fun X ↦ ⟨h X, h' X⟩
+
 /-- **Properties over `Ell/B` are detected by a rigidifier.** Let `𝒬` be a moduli problem
 represented by `U`, with representing morphisms `𝒬_{E/S} ⟶ S` in `W'`. A property `W` of morphisms
 of schemes which is stable under base change and descends along `W'` holds for `𝒫` over `Ell/B` as
