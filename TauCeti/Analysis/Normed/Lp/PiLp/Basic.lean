@@ -77,7 +77,8 @@ congruence `PiLp.norm_eq_of_forall_norm_eq` (and
 `ℓʳₙ` isometrically (`PiLp.ofReal_norm_toLp_eq_of_norm_sum_smul_eq`), the coordinatewise mask
 `PiLp.coordIndicator`, the coordinate isometry `PiLp.singleLI` (and the continuous coordinate
 inclusion `PiLp.singleCLM`), the power identity `PiLp.norm_rpow_eq_sum`, coordinatewise
-decomposition `ContinuousLinearMap.sum_comp_piLpSingleCLM`, and coordinatewise submodule restriction
+decomposition `ContinuousLinearMap.sum_comp_piLpSingleCLM`, the scaling of a map's values on
+coordinate vectors `ContinuousLinearMap.apply_piLpSingle`, and coordinatewise submodule restriction
 `LinearIsometryEquiv.submodulePiLp`.
 
 For a family of operators `T i : E i →L[𝕜] F i`, the block-diagonal operator
@@ -763,6 +764,15 @@ theorem sum_comp_piLpSingleCLM {ι : Type*} [Fintype ι] [DecidableEq ι] {p : �
     ∑ i, L.comp (PiLp.singleCLM p 𝕜 β i) (v i) = L v := by
   simp only [ContinuousLinearMap.comp_apply, PiLp.singleCLM_apply]
   rw [← map_sum, PiLp.univ_sum_single]
+
+/-- A continuous linear map on `PiLp p` with scalar coordinates scales its value on a unit
+coordinate vector: `T (c • eᵢ) = c • T eᵢ`. The `PiLp` form of
+`ContinuousLinearMap.apply_lp_single`. -/
+theorem apply_piLpSingle {ι : Type*} [DecidableEq ι] {p : ℝ≥0∞} {𝕜 M : Type*} [Ring 𝕜]
+    [TopologicalSpace 𝕜] [TopologicalSpace M] [AddCommMonoid M] [Module 𝕜 M]
+    (T : PiLp p (fun _ : ι ↦ 𝕜) →L[𝕜] M) (i : ι) (c : 𝕜) :
+    T (PiLp.single p i c) = c • T (PiLp.single p i 1) := by
+  rw [← map_smul, ← PiLp.single_smul, smul_eq_mul, mul_one]
 
 end ContinuousLinearMap
 
