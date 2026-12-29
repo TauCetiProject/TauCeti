@@ -125,6 +125,8 @@ taken by the completed modules `TauCeti.NovikovModule` and the product of class-
 * `TauCeti.Floer.exists_isSmoothBasedCap_orbitLoop`: the loop of an orbit of a `C^∞` field has a
   smooth based cap.
 * `TauCeti.Floer.CappedOrbit.action_vadd`: the recapping law of the capped action.
+* `TauCeti.Floer.CappedOrbit.hamiltonianAction_vadd_eq_sub`: the recapping law of the action of a
+  Hamiltonian, in the form taken by the completed Floer chains.
 * `TauCeti.Floer.CappedOrbit.action_mk_homotopyClass`: the action of the class of a smooth cap is
   the capped action of its disc.
 * `TauCeti.Floer.CappedOrbit.conleyZehnderIndex_vadd`: the recapping law of the Conley–Zehnder
@@ -552,6 +554,18 @@ theorem even_hamiltonianGrading_sub
     Even (hamiltonianGrading hσ hc hHam ⟨x, q⟩ - hamiltonianGrading hσ hc hHam ⟨x, q'⟩) := by
   rw [hamiltonianGrading, hamiltonianGrading, grading_sub_grading]
   exact PeriodGroup.even_degree _ _ _
+
+variable [PathConnectedSpace M] in
+/-- **The recapping law of the action of a Hamiltonian**, in the form in which it makes the
+completed combinations of capped orbits (`TauCeti.NovikovModule`) a module over the Floer Novikov
+ring `TauCeti.Floer.NovikovRing`, whose periods are minus the area:
+`A ⟨x, B +ᵥ κ⟩ = A ⟨x, κ⟩ - (-area) B`. -/
+theorem hamiltonianAction_vadd_eq_sub
+    (x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (Ham t)) 1)
+    (B : SphericalPeriodGroup ω c) (κ : OrbitCapClass ω c x) :
+    hamiltonianAction hσ hω hHam ⟨x, B +ᵥ κ⟩ =
+      hamiltonianAction hσ hω hHam ⟨x, κ⟩ - (-PeriodGroup.area _ _) B := by
+  simp [hamiltonianAction]
 
 end CappedOrbit
 
