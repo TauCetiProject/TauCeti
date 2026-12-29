@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.SingleOracle.Code
+public import TauCeti.SecondOrderArithmetic.OmegaModels.DNC
 public import TauCeti.SecondOrderArithmetic.OmegaModels.ScottSet
 import Mathlib.Computability.Primrec.List
 import TauCeti.Computability.Hierarchy.One
+import TauCeti.Computability.SingleOracle.Race
 import TauCeti.Computability.SingleOracle.Stage.Relative
+import TauCeti.Computability.Staged.Race.Relative
 import TauCeti.SecondOrderArithmetic.OmegaModels.KleeneTree
 
 /-!
@@ -17,12 +20,14 @@ import TauCeti.SecondOrderArithmetic.OmegaModels.KleeneTree
 
 A set `P : Set ℕ` has **PA degree over `X`** (`IsPAOver P X`) when `P` computes an infinite path
 through every infinite `X`-computable binary tree. A total Boolean sequence `f : ℕ → Bool` is a
-**2-valued diagonally non-computable function relative to `X`** (`IsDNC2 X f`) when for every
-oracle program `c`, the diagonal evaluation `Code.eval X.oracle c c.encodeCode` does not converge
-to `(f c.encodeCode).toNat`.
+**2-valued diagonally non-computable function relative to `X`** (`IsDNC2 X f`, defined in
+`TauCeti.SecondOrderArithmetic.OmegaModels.DNC` and re-exported here) when for every oracle
+program `c`, the diagonal evaluation `Code.eval X.oracle c c.encodeCode` does not converge to
+`(f c.encodeCode).toNat`.
 
-This file defines `IsPAOver` and `IsDNC2`, records their monotonicity, non-computability, and jump
-witnesses, and proves the Jockusch–Soare–Simpson characterizations of `IsPAOver P X` via:
+This file defines `IsPAOver`, records monotonicity of `IsPAOver`, the strict degree comparison
+(`X ≤ᵀ P` and `P ≰ᵀ X`), and jump witnesses for both `IsPAOver` and `IsDNC2`, and proves the
+Jockusch–Soare–Simpson characterizations of `IsPAOver P X` via:
 
 * computing a `DNC₂(X)` function (`isPAOver_iff_exists_computableIn_DNC2`);
 * uniformly extending `0`/`1`-valued partial `X`-computable functions
@@ -39,17 +44,15 @@ degrees, `DNC₂` functions, or separating sets for disjoint `Σ⁰₁` pairs.
 ## Main definitions
 
 * `TauCeti.SecondOrderArithmetic.IsPAOver`: `P` has PA degree over `X`.
-* `TauCeti.SecondOrderArithmetic.IsDNC2`: `f : ℕ → Bool` is 2-valued diagonally non-computable
-  relative to `X`.
 
 ## Main results
 
 * `TauCeti.SecondOrderArithmetic.isPAOver_jump`,
   `TauCeti.SecondOrderArithmetic.exists_computableIn_jump_isDNC2`: the jump `X'` is PA over `X`
   and computes a `DNC₂(X)` function.
-* `TauCeti.SecondOrderArithmetic.IsPAOver.not_turingReducible`,
-  `TauCeti.SecondOrderArithmetic.IsDNC2.not_computableIn`: no `X`-computable set is PA over `X`,
-  and no `DNC₂(X)` function is computable in `X`.
+* `TauCeti.SecondOrderArithmetic.IsPAOver.turingReducible`,
+  `TauCeti.SecondOrderArithmetic.IsPAOver.not_turingReducible`: every set of PA degree over `X`
+  computes `X`, and no `X`-computable set is PA over `X`.
 * `TauCeti.SecondOrderArithmetic.isPAOver_iff_exists_computableIn_DNC2`: `P` is PA over `X` iff
   `P` computes a `DNC₂(X)` function.
 * `TauCeti.SecondOrderArithmetic.isPAOver_iff_exists_uniform_extension`,
@@ -63,6 +66,12 @@ degrees, `DNC₂` functions, or separating sets for disjoint `Σ⁰₁` pairs.
   `TauCeti.SecondOrderArithmetic.isScottSet_iff_forall_exists_isDNC2`,
   `TauCeti.SecondOrderArithmetic.isScottSet_iff_forall_exists_separating`: characterizations of
   Scott sets.
+
+## Implementation notes
+
+The selector-based greedy prefix construction in `isPAOver_of_exists_uniform_selector` adapts
+`IsInfiniteTree.isExtendable_leftmostPrefix` and `computableIn_jump_leftmostPrefix` from
+`TauCeti/SecondOrderArithmetic/OmegaModels/Tree.lean`.
 
 ## References
 
@@ -105,72 +114,9 @@ theorem IsPAOver.mono {P Q X Y : Set ℕ} (hPX : IsPAOver P X)
   ⟨f, hf, hfP.trans hPQ⟩
 
 /-- The Turing jump `X'` has PA degree over `X` (by the relativized Kleene basis theorem). -/
+@[simp]
 theorem isPAOver_jump (X : Set ℕ) : IsPAOver X.jump X :=
   fun _ hT hTc => hT.exists_isPath_turingReducible_jump hTc
-
-/-- `f : ℕ → Bool` is a **2-valued diagonally non-computable function relative to `X`**
-(`DNC₂(X)`): for every oracle program `c`, `Code.eval X.oracle c c.encodeCode` does not converge
-to `(f c.encodeCode).toNat`. -/
-def IsDNC2 (X : Set ℕ) (f : ℕ → Bool) : Prop :=
-  ∀ c : Code, Code.eval X.oracle c c.encodeCode ≠ Part.some (f c.encodeCode).toNat
-
-/-- Unfolding characterization of `IsDNC2`. -/
-theorem isDNC2_iff {X : Set ℕ} {f : ℕ → Bool} :
-    IsDNC2 X f ↔
-      ∀ c : Code, Code.eval X.oracle c c.encodeCode ≠ Part.some (f c.encodeCode).toNat :=
-  Iff.rfl
-
-/-- Every oracle `X` admits a disjoint pair of `Σ⁰₁(X)` sets whose separating sets are precisely
-the coded sets `pathSet f` of `DNC₂(X)` functions `f : ℕ → Bool`. -/
-theorem exists_disjoint_isSigma_one_isDNC2_iff_separates (X : Set ℕ) :
-    ∃ A B : Set ℕ, IsSigma X 1 (· ∈ A) ∧ IsSigma X 1 (· ∈ B) ∧ Disjoint A B ∧
-      ∀ f : ℕ → Bool, IsDNC2 X f ↔ A ⊆ pathSet f ∧ Disjoint (pathSet f) B := by
-  have hev : RecursiveIn {X.oracle} fun i : ℕ => Code.eval X.oracle (Code.ofNatCode i) i :=
-    Code.ofNatCode_eq ▸ RecursiveIn.iff_nat.2 X.recursiveIn_eval_diag
-  have hfiber (b : ℕ) :
-      IsSigma X 1 (· ∈ {i : ℕ | b ∈ Code.eval X.oracle (Code.ofNatCode i) i}) := by
-    have hb : IsSigma X 1 (· ∈ ({b} : Set ℕ)) :=
-      (isSigma_zero_iff.2 ⟨fun n => decide (n = b),
-        (Primrec.eq.decide.comp Primrec.id (Primrec.const b)).computableIn,
-        fun n => by simp⟩).one_of_zero
-    exact (hev.isSigma_one_mem_preimage hb).of_eq fun i =>
-      ⟨fun ⟨_, hy, h⟩ => hy ▸ h, fun h => ⟨b, rfl, h⟩⟩
-  refine ⟨{i | 0 ∈ Code.eval X.oracle (Code.ofNatCode i) i},
-    {i | 1 ∈ Code.eval X.oracle (Code.ofNatCode i) i}, hfiber 0, hfiber 1,
-    Set.disjoint_left.2 fun _ h0 h1 => absurd (Part.mem_unique h0 h1) (by decide), fun f => ?_⟩
-  rw [isDNC2_iff]
-  constructor
-  · intro h
-    refine ⟨fun i hi => ?_, Set.disjoint_left.2 fun i hif hi1 => ?_⟩
-    · rw [mem_pathSet_iff]
-      cases hfi : f i
-      · exact False.elim (h (Code.ofNatCode i) (by simpa [hfi, Part.eq_some_iff] using hi))
-      · rfl
-    · rw [mem_pathSet_iff] at hif
-      exact h (Code.ofNatCode i) (by simpa [hif, Part.eq_some_iff] using hi1)
-  · rintro ⟨hsub, hdisj⟩ c hc
-    cases hfc : f c.encodeCode with
-    | false =>
-      have hmem : c.encodeCode ∈ pathSet f := hsub (by simpa [hfc, Part.eq_some_iff] using hc)
-      rw [mem_pathSet_iff, hfc] at hmem
-      cases hmem
-    | true =>
-      have hmem : c.encodeCode ∈ pathSet f := mem_pathSet_iff.2 hfc
-      exact Set.disjoint_left.1 hdisj hmem (by simpa [hfc, Part.eq_some_iff] using hc)
-
-/-- No `DNC₂(X)` function is computable in `X`. -/
-theorem IsDNC2.not_computableIn {X : Set ℕ} {f : ℕ → Bool} (hf : IsDNC2 X f) :
-    ¬ ComputableIn {X.oracle} f := by
-  intro hcomp
-  have hred : TuringReducible (pathSet f).oracle X.oracle :=
-    (turingReducible_pathSet_iff_computableIn f X).2 hcomp
-  obtain ⟨c, hc⟩ := Code.turingReducible_iff_exists_code.1 hred
-  have hval := congrFun hc c.encodeCode
-  rw [Set.oracle_apply] at hval
-  have hind : (pathSet f).indicator 1 c.encodeCode = (f c.encodeCode).toNat := by
-    cases hfc : f c.encodeCode <;> simp [hfc]
-  rw [hind] at hval
-  exact hf c hval
 
 /-- Every set of PA degree over `X` computes a `DNC₂(X)` function. -/
 theorem IsPAOver.exists_computableIn_isDNC2 {P X : Set ℕ} (hPX : IsPAOver P X) :
@@ -206,7 +152,7 @@ theorem IsDNC2.exists_uniform_extension {P X : Set ℕ} {f : ℕ → Bool}
     Primrec.not.computableIn.comp
       (hf.comp (Code.primrec₂_haltingIndex.comp Primrec.fst Primrec.snd).computableIn),
     fun c n b hb => ?_⟩
-  have hne := hdnc (c.fixInput n)
+  have hne := isDNC2_iff.1 hdnc (c.fixInput n)
   rw [Code.eval_fixInput, Part.eq_some_iff.2 hb] at hne
   have henc : (c.fixInput n).encodeCode = c.haltingIndex n := by
     rw [← Code.encodeCode_eq, ← Code.ofNat_haltingIndex c n, Denumerable.encode_ofNat]
@@ -236,56 +182,72 @@ private theorem exists_uniform_selector_of_isDNC2 {P X : Set ℕ} {f : ℕ → B
         (h (c₀, c₁, n) = false → ¬ (Code.eval X.oracle c₀ n).Dom) ∧
         (h (c₀, c₁, n) = true → ¬ (Code.eval X.oracle c₁ n).Dom) := by
   let step : Code × Code × ℕ → ℕ → Option Bool := fun p s =>
-    bif (Code.evalStage (Code.setAnswers X) s p.1 p.2.2).isSome then some true
-    else bif (Code.evalStage (Code.setAnswers X) s p.2.1 p.2.2).isSome then some false else none
+    (Code.raceStage (Code.setAnswers X) s p.1 p.2.1 p.2.2).map Sum.isLeft
   have hX : ComputableIn₂ {X.oracle} (fun (_ : Unit) z => Code.setAnswers X z) :=
     ((Primrec.option_some.computableIn.comp X.computableIn_indicator).of_eq fun z =>
       congrArg Part.some (Code.setAnswers_apply X z).symm).comp ComputableIn.snd
   have hev (sel : Code × Code × ℕ → Code) (hsel : Primrec sel) :
-      ComputableIn {X.oracle} fun q : (Code × Code × ℕ) × ℕ =>
-        (Code.evalStage (Code.setAnswers X) q.2 (sel q.1) q.1.2.2).isSome :=
-    Primrec.option_isSome.computableIn.comp <| (Code.computableIn_evalStage hX).comp <|
+      ComputableIn₂ {X.oracle} fun p s => Code.evalStage (Code.setAnswers X) s (sel p) p.2.2 :=
+    (Code.computableIn_evalStage hX).comp <|
       (ComputableIn.const ()).pair <| ComputableIn.snd.pair <|
         (hsel.comp Primrec.fst).computableIn.pair
           (Primrec.snd.comp (Primrec.snd.comp Primrec.fst)).computableIn
-  have hstep : ComputableIn₂ {X.oracle} step :=
-    (Primrec.cond Primrec.fst (Primrec.const (some true))
-      (Primrec.cond Primrec.snd (Primrec.const (some false))
-        (Primrec.const (none : Option Bool)))).computableIn.comp
-      ((hev (fun p => p.1) Primrec.fst).pair (hev (fun p => p.2.1) (Primrec.fst.comp Primrec.snd)))
+  have hrace : ComputableIn₂ {X.oracle} fun (p : Code × Code × ℕ) s =>
+      Code.raceStage (Code.setAnswers X) s p.1 p.2.1 p.2.2 :=
+    (Staged.computableIn₂_race (hev (fun p => p.1) Primrec.fst)
+      (hev (fun p => p.2.1) (Primrec.fst.comp Primrec.snd))).of_eq fun ⟨p, s⟩ =>
+      congrArg Part.some (Code.raceStage_def _ _ _ _ _).symm
+  have hmap : Primrec (Option.map (@Sum.isLeft Code.Halt Code.Halt)) :=
+    Primrec.option_map Primrec.id <|
+      (Primrec.sumCasesOn Primrec.snd (Primrec₂.const true) (Primrec₂.const false)).of_eq
+        fun ⟨_, z⟩ => by cases z <;> rfl
+  have hstep : ComputableIn₂ {X.oracle} step := hmap.computableIn.comp hrace
   obtain ⟨h, hh, hhext⟩ := hdnc.exists_extension hf (RecursiveIn.rfindOpt hstep)
   have hσ : ∀ z y, Code.setAnswers X z = some y ↔ y ∈ X.oracle z := fun _ _ => by
     simp [Code.setAnswers_apply, Set.oracle_apply, eq_comm]
-  have hnone {c : Code} {n s : ℕ} (hnd : ¬ (Code.eval X.oracle c n).Dom) :
-      Code.evalStage (Code.setAnswers X) s c n = none := by
-    cases hc : Code.evalStage (Code.setAnswers X) s c n with
-    | none => rfl
-    | some d => exact (hnd (Part.dom_iff_mem.2
-        ⟨d.output, Code.evalStage_sound hc fun z _ y hy => (hσ z y).1 hy⟩)).elim
-  have hforce (c₀ c₁ : Code) (n : ℕ) {val : Bool} (hsome : ∃ s, step (c₀, c₁, n) s = some val)
-      (honly : ∀ s b, step (c₀, c₁, n) s = some b → b = val) : h (c₀, c₁, n) = val := by
-    obtain ⟨b, hb⟩ := Part.dom_iff_mem.1 (Nat.rfindOpt_dom.2 (let ⟨s, hs⟩ := hsome; ⟨s, val, hs⟩))
+  refine ⟨h, hh, fun c₀ c₁ n hdisj => ?_⟩
+  by_cases hdom : (Code.eval X.oracle c₀ n).Dom ∨ (Code.eval X.oracle c₁ n).Dom
+  · obtain ⟨s₀, z₀, hz₀⟩ := (Code.exists_raceStage_eq_some_iff hσ).2 hdom
+    obtain ⟨b, hb⟩ := Part.dom_iff_mem.1
+      ((Nat.rfindOpt_dom (f := step (c₀, c₁, n))).2 ⟨s₀, z₀.isLeft, by simp [step, hz₀]⟩)
+    have hhb : h (c₀, c₁, n) = b := hhext _ _ hb
     obtain ⟨s, hs⟩ := Nat.rfindOpt_spec hb
-    exact hhext _ _ ((honly s b hs) ▸ hb)
-  refine ⟨h, hh, fun c₀ c₁ n hdisj => ⟨fun hfalse hdom₀ => ?_, fun htrue hdom₁ => ?_⟩⟩
-  · obtain ⟨s₀, _, hd₀, -⟩ := (Code.mem_eval_iff_exists_evalStage hσ).1
-      (Part.dom_iff_mem.1 hdom₀).choose_spec
-    exact Bool.false_ne_true (hfalse.symm.trans <|
-      hforce c₀ c₁ n (val := true) ⟨s₀, by simp [step, hd₀]⟩ fun s b hs => by
-        dsimp only [step] at hs; rw [hnone (hdisj.resolve_left (not_not.2 hdom₀))] at hs
-        cases h0 : Code.evalStage (Code.setAnswers X) s c₀ n with
-        | none => simp [h0] at hs
-        | some _ => simpa [h0] using hs)
-  · obtain ⟨s₁, _, hd₁, -⟩ := (Code.mem_eval_iff_exists_evalStage hσ).1
-      (Part.dom_iff_mem.1 hdom₁).choose_spec
-    have h0 := fun s => hnone (s := s) (hdisj.resolve_right (not_not.2 hdom₁))
-    exact Bool.false_ne_true ((hforce c₀ c₁ n (val := false) ⟨s₁, by simp [step, h0 s₁, hd₁]⟩
-      fun s b hs => by
-        dsimp only [step] at hs; rw [h0 s] at hs
-        cases h1 : Code.evalStage (Code.setAnswers X) s c₁ n with
-        | none => simp [h1] at hs
-        | some _ => simpa [h1] using hs).symm.trans htrue)
+    obtain ⟨z, hz, rfl⟩ := Option.map_eq_some_iff.1 hs
+    have hsound := Code.raceStage_sound (fun q _ y hy => (hσ q y).1 hy) hz
+    cases z with
+    | inl a =>
+      have hd₀ : (Code.eval X.oracle c₀ n).Dom := Part.dom_iff_mem.2 ⟨a.output, hsound⟩
+      exact ⟨fun hf => (Bool.false_ne_true (hf.symm.trans hhb)).elim,
+        fun _ => hdisj.resolve_left (not_not.2 hd₀)⟩
+    | inr a =>
+      have hd₁ : (Code.eval X.oracle c₁ n).Dom := Part.dom_iff_mem.2 ⟨a.output, hsound⟩
+      exact ⟨fun _ => hdisj.resolve_right (not_not.2 hd₁),
+        fun ht => (Bool.false_ne_true (hhb.symm.trans ht)).elim⟩
+  · push Not at hdom
+    exact ⟨fun _ => hdom.1, fun _ => hdom.2⟩
 
+private theorem exists_selector_of_uniform_selector {α : Type*} [Primcodable α] {P X : Set ℕ}
+    {h : Code × Code × ℕ → Bool} (hh : ComputableIn {P.oracle} h)
+    (hspec : ∀ c₀ c₁ n, (¬ (Code.eval X.oracle c₀ n).Dom ∨ ¬ (Code.eval X.oracle c₁ n).Dom) →
+      (h (c₀, c₁, n) = false → ¬ (Code.eval X.oracle c₀ n).Dom) ∧
+      (h (c₀, c₁, n) = true → ¬ (Code.eval X.oracle c₁ n).Dom))
+    {φ₀ φ₁ : α → Prop} (h₀ : IsPi X 1 φ₀) (h₁ : IsPi X 1 φ₁) :
+    ∃ g : α → Bool, ComputableIn {P.oracle} g ∧
+      ∀ a, (φ₀ a ∨ φ₁ a) → (g a = false → φ₀ a) ∧ (g a = true → φ₁ a) := by
+  obtain ⟨c₀, hc₀⟩ := isSigma_one_iff_exists_code.1 (isSigma_not_iff.2 h₀)
+  obtain ⟨c₁, hc₁⟩ := isSigma_one_iff_exists_code.1 (isSigma_not_iff.2 h₁)
+  refine ⟨fun a => h (c₀, c₁, Encodable.encode a),
+    hh.comp ((ComputableIn.const c₀).pair
+      ((ComputableIn.const c₁).pair Primrec.encode.computableIn)), fun a hdisj => ?_⟩
+  have hd : ¬ (Code.eval X.oracle c₀ (Encodable.encode a)).Dom ∨
+      ¬ (Code.eval X.oracle c₁ (Encodable.encode a)).Dom :=
+    hdisj.imp (fun h0 hd => (hc₀ a).2 hd h0) (fun h1 hd => (hc₁ a).2 hd h1)
+  have ⟨hs0, hs1⟩ := hspec c₀ c₁ (Encodable.encode a) hd
+  exact ⟨fun hf => not_not.1 fun hna => hs0 hf ((hc₀ a).1 hna),
+    fun ht => not_not.1 fun hna => hs1 ht ((hc₁ a).1 hna)⟩
+
+-- Adapts `IsInfiniteTree.isExtendable_leftmostPrefix` and `computableIn_jump_leftmostPrefix`
+-- from `TauCeti/SecondOrderArithmetic/OmegaModels/Tree.lean`.
 private theorem isPAOver_of_exists_uniform_selector {P X : Set ℕ}
     (h : Code × Code × ℕ → Bool) (hh : ComputableIn {P.oracle} h)
     (hspec : ∀ c₀ c₁ n, (¬ (Code.eval X.oracle c₀ n).Dom ∨ ¬ (Code.eval X.oracle c₁ n).Dom) →
@@ -294,34 +256,25 @@ private theorem isPAOver_of_exists_uniform_selector {P X : Set ℕ}
     IsPAOver P X := by
   intro T hT hTc
   have hpi : IsPi X 1 (IsExtendable T) := isPi_one_isExtendable hTc
-  have hsig (b : Bool) : IsSigma X 1 (fun σ : List Bool => ¬ IsExtendable T (σ ++ [b])) :=
-    isSigma_not_iff.2 (hpi.preimage (Primrec.list_concat.comp Primrec.id
-      (Primrec.const b)).computableIn)
-  obtain ⟨c₀, hc₀⟩ := isSigma_one_iff_exists_code.1 (hsig false)
-  obtain ⟨c₁, hc₁⟩ := isSigma_one_iff_exists_code.1 (hsig true)
-  let nextBit : List Bool → Bool := fun σ => h (c₀, c₁, Encodable.encode σ)
+  have hchild (b : Bool) : IsPi X 1 (fun σ : List Bool => IsExtendable T (σ ++ [b])) :=
+    hpi.preimage (Primrec.list_concat.comp Primrec.id (Primrec.const b)).computableIn
+  obtain ⟨nextBit, hnext, hnsel⟩ :=
+    exists_selector_of_uniform_selector hh hspec (hchild false) (hchild true)
   let pref : ℕ → List Bool := Nat.rec [] fun _ σ => σ ++ [nextBit σ]
   let f : ℕ → Bool := fun n => nextBit (pref n)
   have hpref_ext : ∀ n, IsExtendable T (pref n) := fun n => by
     induction n with
     | zero => exact hT.isExtendable_nil (isFinitelyBranching_of_finite T)
     | succ n ih =>
-      have hdisj : ¬ (Code.eval X.oracle c₀ (Encodable.encode (pref n))).Dom ∨
-          ¬ (Code.eval X.oracle c₁ (Encodable.encode (pref n))).Dom :=
-        (hT.isTree.isExtendable_append_singleton_or ih).imp
-          (fun h0 hd => (hc₀ (pref n)).2 hd h0) (fun h1 hd => (hc₁ (pref n)).2 hd h1)
-      have ⟨hs0, hs1⟩ := hspec c₀ c₁ (Encodable.encode (pref n)) hdisj
+      have ⟨hs0, hs1⟩ := hnsel (pref n) (hT.isTree.isExtendable_append_singleton_or ih)
       dsimp only [pref]
       cases hb : nextBit (pref n) with
-      | false => exact not_not.1 fun hnot => hs0 hb ((hc₀ (pref n)).1 hnot)
-      | true => exact not_not.1 fun hnot => hs1 hb ((hc₁ (pref n)).1 hnot)
+      | false => exact hs0 hb
+      | true => exact hs1 hb
   have hpref_seg : ∀ n, pref n = Descriptive.Tree.initialSegment f n := fun n => by
     induction n with
     | zero => exact (Descriptive.Tree.initialSegment_zero f).symm
     | succ n ih => rw [Descriptive.Tree.initialSegment_succ, ← ih]
-  have hnext : ComputableIn {P.oracle} nextBit :=
-    hh.comp ((ComputableIn.const c₀).pair
-      ((ComputableIn.const c₁).pair Primrec.encode.computableIn))
   have hstep : ComputableIn₂ {P.oracle} fun (_ : ℕ) (p : ℕ × List Bool) =>
       p.2 ++ [nextBit p.2] :=
     Primrec.list_concat.computableIn.comp
@@ -406,27 +359,25 @@ theorem isPAOver_iff_exists_uniform_selector (P X : Set ℕ) :
     exists_uniform_selector_of_isDNC2 hf hdnc,
    fun ⟨h, hh, hspec⟩ => isPAOver_of_exists_uniform_selector h hh hspec⟩
 
-/-- If `P` has PA degree over `X`, then for any two `Π⁰₁(X)` predicates whose disjunction holds
-everywhere, there is a `P`-computable Boolean selector picking a true disjunct at each input. -/
+/-- If `P` has PA degree over `X`, then for any two `Π⁰₁(X)` predicates there is a `P`-computable
+Boolean selector picking a true disjunct at every input where their disjunction holds. -/
 theorem IsPAOver.exists_selector_of_isPi_one {α : Type*} [Primcodable α] {P X : Set ℕ}
-    (hPX : IsPAOver P X) {φ₀ φ₁ : α → Prop} (h₀ : IsPi X 1 φ₀) (h₁ : IsPi X 1 φ₁)
-    (hdisj : ∀ a, φ₀ a ∨ φ₁ a) :
+    (hPX : IsPAOver P X) {φ₀ φ₁ : α → Prop} (h₀ : IsPi X 1 φ₀) (h₁ : IsPi X 1 φ₁) :
     ∃ g : α → Bool, ComputableIn {P.oracle} g ∧
-      ∀ a, (g a = false → φ₀ a) ∧ (g a = true → φ₁ a) := by
-  obtain ⟨h, hh, hspec⟩ := (isPAOver_iff_exists_uniform_selector P X).1 hPX
-  obtain ⟨c₀, hc₀⟩ := isSigma_one_iff_exists_code.1 (isSigma_not_iff.2 h₀)
-  obtain ⟨c₁, hc₁⟩ := isSigma_one_iff_exists_code.1 (isSigma_not_iff.2 h₁)
-  refine ⟨fun a => h (c₀, c₁, Encodable.encode a),
-    hh.comp ((ComputableIn.const c₀).pair
-      ((ComputableIn.const c₁).pair Primrec.encode.computableIn)), fun a => ?_⟩
-  have hd : ¬ (Code.eval X.oracle c₀ (Encodable.encode a)).Dom ∨
-      ¬ (Code.eval X.oracle c₁ (Encodable.encode a)).Dom := by
-    rcases hdisj a with h0 | h1
-    · exact Or.inl fun hd => ((hc₀ a).2 hd) h0
-    · exact Or.inr fun hd => ((hc₁ a).2 hd) h1
-  have ⟨hs0, hs1⟩ := hspec c₀ c₁ (Encodable.encode a) hd
-  exact ⟨fun hf => not_not.1 fun hna => hs0 hf ((hc₀ a).1 hna),
-    fun ht => not_not.1 fun hna => hs1 ht ((hc₁ a).1 hna)⟩
+      ∀ a, (φ₀ a ∨ φ₁ a) → (g a = false → φ₀ a) ∧ (g a = true → φ₁ a) := by
+  obtain ⟨_, hh, hspec⟩ := (isPAOver_iff_exists_uniform_selector P X).1 hPX
+  exact exists_selector_of_uniform_selector hh hspec h₀ h₁
+
+private theorem exists_isDNC2_of_forall_exists_separating {X : Set ℕ} {Q : Set ℕ → Prop}
+    (hsep : ∀ A B : Set ℕ, IsSigma X 1 (· ∈ A) → IsSigma X 1 (· ∈ B) → Disjoint A B →
+      ∃ Y : Set ℕ, Q Y ∧ A ⊆ Y ∧ Disjoint Y B) :
+    ∃ f : ℕ → Bool, IsDNC2 X f ∧ Q (pathSet f) := by
+  obtain ⟨A, B, hA, hB, hAB, hiff⟩ := exists_disjoint_isSigma_one_isDNC2_iff_separates X
+  obtain ⟨Y, hQY, hAY, hYB⟩ := hsep A B hA hB hAB
+  classical
+  let f : ℕ → Bool := fun n => decide (n ∈ Y)
+  have hpf : pathSet f = Y := Set.ext fun n => by simp [f, mem_pathSet_iff]
+  exact ⟨f, (hiff f).2 (hpf.symm ▸ ⟨hAY, hYB⟩), hpf.symm ▸ hQY⟩
 
 /-- `P` has PA degree over `X` if and only if every disjoint pair of `Σ⁰₁(X)` sets admits a
 `P`-computable separating set. -/
@@ -442,14 +393,20 @@ theorem isPAOver_iff_forall_exists_separating (P X : Set ℕ) :
     have ⟨hsub, hdisj⟩ := (hbr f).1 ((isPath_iff_isBranch (isTree_def.2 T.prop)).1 hf)
     exact ⟨pathSet f, hfP, by rwa [pathSet_def], by rwa [pathSet_def]⟩
   · intro hsep
-    obtain ⟨A, B, hA, hB, hAB, hiff⟩ := exists_disjoint_isSigma_one_isDNC2_iff_separates X
-    obtain ⟨Y, hYP, hAY, hYB⟩ := hsep A B hA hB hAB
-    classical
-    let f : ℕ → Bool := fun n => decide (n ∈ Y)
-    have hpf : pathSet f = Y := Set.ext fun n => by simp [f, mem_pathSet_iff]
-    refine (isPAOver_iff_exists_computableIn_DNC2 P X).2
-      ⟨f, (turingReducible_pathSet_iff_computableIn f P).1 (hpf ▸ hYP),
-        (hiff f).2 (hpf.symm ▸ ⟨hAY, hYB⟩)⟩
+    obtain ⟨f, hdnc, hfP⟩ := exists_isDNC2_of_forall_exists_separating hsep
+    exact (isPAOver_iff_exists_computableIn_DNC2 P X).2
+      ⟨f, (turingReducible_pathSet_iff_computableIn f P).1 hfP, hdnc⟩
+
+/-- Every set of PA degree over `X` computes `X` (by separating `X` from `Xᶜ`). -/
+theorem IsPAOver.turingReducible {P X : Set ℕ} (hPX : IsPAOver P X) :
+    TuringReducible X.oracle P.oracle := by
+  have hX : IsSigma X 0 (· ∈ X) :=
+    isSigma_zero_mem_iff_turingReducible.2 (TuringReducible.refl _)
+  obtain ⟨S, hSP, hXS, hSXc⟩ := (isPAOver_iff_forall_exists_separating P X).1 hPX X Xᶜ
+    hX.one_of_zero (isSigma_not_iff.2 (isPi_zero_iff.2 hX)).one_of_zero disjoint_compl_right
+  have hSX : S = X :=
+    Set.Subset.antisymm (fun _ hx => not_not.1 fun hnx => Set.disjoint_left.1 hSXc hx hnx) hXS
+  exact hSX ▸ hSP
 
 /-- `P` has PA degree over `X` if and only if every everywhere-true disjunction of two `Π⁰₁(X)`
 predicates on `ℕ` admits a `P`-computable selector picking a true disjunct. -/
@@ -459,7 +416,8 @@ theorem isPAOver_iff_forall_exists_selector_of_isPi_one (P X : Set ℕ) :
         ∀ n, (g n = false → φ₀ n) ∧ (g n = true → φ₁ n) := by
   constructor
   · intro hPX φ₀ φ₁ h₀ h₁ hd
-    exact hPX.exists_selector_of_isPi_one h₀ h₁ hd
+    obtain ⟨g, hg, hgs⟩ := hPX.exists_selector_of_isPi_one h₀ h₁
+    exact ⟨g, hg, fun n => hgs n (hd n)⟩
   · intro hsel
     refine (isPAOver_iff_forall_exists_separating P X).2 fun A B hA hB hAB => ?_
     obtain ⟨g, hg, hgs⟩ := hsel (· ∉ A) (· ∉ B) (isPi_not_iff.2 hA) (isPi_not_iff.2 hB)
@@ -525,11 +483,6 @@ theorem isScottSet_iff_forall_exists_separating {S : Set (Set ℕ)} :
     exact ⟨Y, hId.mem_of_turingReducible hPS hYP, hAY, hYB⟩
   · rintro ⟨hId, hsep⟩
     refine isScottSet_iff_forall_exists_isDNC2.2 ⟨hId, fun X hX => ?_⟩
-    obtain ⟨A, B, hA, hB, hAB, hiff⟩ := exists_disjoint_isSigma_one_isDNC2_iff_separates X
-    obtain ⟨Y, hYS, hAY, hYB⟩ := hsep X hX A B hA hB hAB
-    classical
-    let f : ℕ → Bool := fun n => decide (n ∈ Y)
-    have hpf : pathSet f = Y := Set.ext fun n => by simp [f, mem_pathSet_iff]
-    exact ⟨f, (hiff f).2 (hpf.symm ▸ ⟨hAY, hYB⟩), hpf.symm ▸ hYS⟩
+    exact exists_isDNC2_of_forall_exists_separating (hsep X hX)
 
 end TauCeti.SecondOrderArithmetic
