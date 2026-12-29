@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Homology.SquareZero.Cone
 public import TauCeti.LowDimTopology.Heegaard.Knot.Surgery.Borromean.Basic
-import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 import Mathlib.Tactic.Linarith

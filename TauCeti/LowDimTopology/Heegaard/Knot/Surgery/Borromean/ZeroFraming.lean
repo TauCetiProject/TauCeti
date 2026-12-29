@@ -115,29 +115,6 @@ theorem borromeanFlipOrbit_mk_eq_mk_iff {S T : Finset (ι ⊕ ι)} :
     (Quotient.mk _ S : BorromeanFlipOrbit ι) = Quotient.mk _ T ↔ S = T ∨ S = borromeanFlip T :=
   Quotient.eq.trans (Function.Involutive.sameCycle_iff borromeanFlip_borromeanFlip S T)
 
-/-- A monomial fixed by the flip has Alexander grading zero. -/
-theorem borromeanAlexander_eq_zero_of_borromeanFlip_eq {S : Finset (ι ⊕ ι)}
-    (hS : borromeanFlip S = S) : borromeanAlexander S = 0 := by
-  have h := borromeanAlexander_borromeanFlip S
-  rw [hS] at h
-  omega
-
-/-- A set fixed by the flip contains exactly one of `a_i` and `b_i` for each `i`, so there are
-`2 ^ g` of them. -/
-theorem card_filter_borromeanFlip_eq_self :
-    (Finset.univ.filter fun S : Finset (ι ⊕ ι) => borromeanFlip S = S).card =
-      2 ^ Fintype.card ι := by
-  rw [← Fintype.card_finset, ← Finset.card_univ]
-  refine Finset.card_nbij' (fun S => S.toLeft) (fun T => T.disjSum Tᶜ) (by simp)
-    (fun T _ => ?_) (fun S hS => ?_) (fun T _ => Finset.toLeft_disjSum)
-  · simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq]
-    ext (i | i) <;> simp
-  · have h (e : ι ⊕ ι) : e ∈ S ↔ e.swap ∉ S := by
-      rw [← mem_borromeanFlip, (Finset.mem_filter.1 hS).2]
-    ext (i | i)
-    · simp
-    · simp [h (Sum.inr i)]
-
 /-- The flip has `(4 ^ g + 2 ^ g) / 2` orbits. -/
 theorem two_mul_card_borromeanFlipOrbit :
     2 * Nat.card (BorromeanFlipOrbit ι) = 4 ^ Fintype.card ι + 2 ^ Fintype.card ι := by
@@ -467,8 +444,9 @@ vanishes at all `t ≠ 0`. -/
 theorem coe_borromeanSurgeryConeMapZeroKerEquiv_symm_apply [CharP R 2]
     (c : BorromeanFlipOrbit ι → R⟦X⟧) :
     ((borromeanSurgeryConeMapZeroKerEquiv R ι).symm c : ℤ → Finset (ι ⊕ ι) → R⟦X⟧) =
-      Pi.single 0 fun S => c (Quotient.mk _ S) :=
-  orbitFamily_apply c
+      Pi.single 0 fun S => c (Quotient.mk _ S) := by
+  rw [borromeanSurgeryConeMapZeroKerEquiv, LinearEquiv.symm_symm, LinearEquiv.trans_apply,
+    LinearEquiv.coe_ofEq_apply, LinearEquiv.ofInjective_apply, orbitFamily_apply]
 
 /-- The coordinate of an element `a` of the kernel of `𝔻` at the orbit of `S` is `a_{0, S}`. -/
 @[simp]
