@@ -108,7 +108,8 @@ private theorem isTorsionFree_localization [IsNoetherianRing R] [Module.Finite R
     Algebra.FinitePresentation.of_finiteType.mp inferInstance
   have : Algebra.Etale Rp (Localization.Away f) :=
     Algebra.basicOpen_subset_etaleLocus_iff_etale.mp fun q hq ↦ Algebra.mem_etaleLocus_iff.mpr <|
-      (Algebra.isEtaleAt_localization_iff (S := S) p.primeCompl q.asIdeal).mpr
+      (Algebra.isEtaleAt_localization_iff R
+          (Algebra.algebraMapSubmonoid S p.primeCompl) q.asIdeal).mpr
         (Algebra.isEtaleAt_of_formallyEtale_away_of_notMem _
           (mt Ideal.mem_comap.mp ((PrimeSpectrum.mem_basicOpen _ _).mp hq)))
   have hf : f ∈ nonZeroDivisors Sp :=
@@ -231,7 +232,8 @@ theorem etale_of_isUnramifiedAlong (h : IsUnramifiedAlong R S a) : Algebra.Etale
       IsLocalization.under_map_of_isPrime_disjoint _ _ ‹_› hd⟩
   have : Algebra.IsEtaleAt (Localization.AtPrime p) q :=
     Algebra.FormallyEtale.comp _ Sp (Localization.AtPrime q)
-  exact (Algebra.isEtaleAt_localization_iff p.primeCompl q).mp this
+  exact (Algebra.isEtaleAt_localization_iff R
+    (Algebra.algebraMapSubmonoid S p.primeCompl) q).mp this
 
 /-- **Étaleness across a regular divisor.** Let `R` be a Noetherian ring and `a` a nonzerodivisor
 of `R` with `R ⧸ (a)` regular. Let `S` be a finite `R`-algebra on which `a` is a nonzerodivisor,
