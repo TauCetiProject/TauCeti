@@ -10,7 +10,6 @@ import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.MeanInequalities
-import TauCeti.Analysis.Normed.Group.Basic
 
 /-!
 # Squared triangle inequality for lower square energies
@@ -21,6 +20,7 @@ everywhere measurable, and the integrals may be infinite.
 
 ## Main statements
 
+* `TauCeti.lintegral_enorm_add_sq_le_two_mul`: the squared triangle inequality for sums.
 * `TauCeti.lintegral_enorm_sub_sq_le_two_mul`: the squared triangle inequality through an
   intermediate function, integrated against an arbitrary measure.
 * `TauCeti.lintegral_add_sq_le_of_le`: Minkowski's inequality for lower square energies, with only
@@ -38,7 +38,20 @@ namespace TauCeti
 open MeasureTheory
 open scoped ENNReal
 
-variable {α E : Type*} [MeasurableSpace α] {μ : Measure α} [SeminormedAddCommGroup E]
+variable {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+
+/-- The lower square energy of a sum is at most twice the sum of the energies. -/
+theorem lintegral_enorm_add_sq_le_two_mul [TopologicalSpace E] [ESeminormedAddMonoid E]
+    {f g : α → E} (hf : AEMeasurable (fun x ↦ ‖f x‖ₑ ^ 2) μ) :
+    ∫⁻ x, ‖f x + g x‖ₑ ^ 2 ∂μ ≤
+      2 * ((∫⁻ x, ‖f x‖ₑ ^ 2 ∂μ) + ∫⁻ x, ‖g x‖ₑ ^ 2 ∂μ) := by
+  rw [← lintegral_add_left' hf, ← lintegral_const_mul' _ _ (by norm_num)]
+  refine lintegral_mono fun x ↦ ?_
+  refine (pow_le_pow_left₀ zero_le (eNorm_add_le (f x) (g x)) 2).trans ?_
+  simpa [ENNReal.rpow_two, show (2 : ℝ) - 1 = 1 by norm_num] using
+    ENNReal.rpow_add_le_mul_rpow_add_rpow ‖f x‖ₑ ‖g x‖ₑ one_le_two
+
+variable [SeminormedAddCommGroup E]
 
 /-- **Squared triangle inequality for lower square energies.** The lower square energy of
 `f - g` is at most twice the sum of those of `f - h` and `g - h`. -/
@@ -46,12 +59,8 @@ theorem lintegral_enorm_sub_sq_le_two_mul {f g h : α → E}
     (hfh : AEMeasurable (fun x ↦ ‖f x - h x‖ₑ ^ 2) μ) :
     ∫⁻ x, ‖f x - g x‖ₑ ^ 2 ∂μ ≤
       2 * ((∫⁻ x, ‖f x - h x‖ₑ ^ 2 ∂μ) + ∫⁻ x, ‖g x - h x‖ₑ ^ 2 ∂μ) := by
-  rw [← lintegral_add_left' hfh, ← lintegral_const_mul' _ _ (by norm_num)]
-  refine lintegral_mono fun x ↦ ?_
-  have hx := ENNReal.ofReal_le_ofReal (norm_sub_sq_le_two_mul (f x) (g x) (h x))
-  simpa only [ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ 2),
-    ENNReal.ofReal_add (sq_nonneg _) (sq_nonneg _), ENNReal.ofReal_pow (norm_nonneg _),
-    ofReal_norm, ENNReal.ofReal_ofNat] using hx
+  simpa only [sub_add_sub_cancel, eNorm_sub_rev (h _) (g _)] using
+    lintegral_enorm_add_sq_le_two_mul (f := fun x ↦ f x - h x) (g := fun x ↦ h x - g x) hfh
 
 /-- **Minkowski's inequality for lower square energies.** If `∫⁻ f² ≤ r²` and `∫⁻ g² ≤ s²`, then
 `∫⁻ (f + g)² ≤ (r + s)²`. Only `g` needs to be almost everywhere measurable. -/

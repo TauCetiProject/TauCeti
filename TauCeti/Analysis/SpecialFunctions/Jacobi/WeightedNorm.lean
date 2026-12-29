@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Jacobi.Measure
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 
 /-!
 # Squared norms for Jacobi measures
@@ -82,13 +83,8 @@ theorem weightedNormSq_const_smul {𝕜 : Type*} [NNNorm 𝕜] [ENorm E] [SMul �
 /-- The squared weighted norm of a sum is at most twice the sum of the squared norms. -/
 theorem weightedNormSq_add_le [TopologicalSpace E] [ESeminormedAddMonoid E] {g : ℝ → E}
     (hg : AEStronglyMeasurable g (jacobiMeasure α β)) (h : ℝ → E) :
-    weightedNormSq α β (g + h) ≤ 2 * (weightedNormSq α β g + weightedNormSq α β h) := by
-  unfold weightedNormSq
-  rw [← lintegral_add_left' (hg.eNorm.pow_const 2), ← lintegral_const_mul' _ _ (by norm_num)]
-  refine lintegral_mono fun x ↦ ?_
-  refine (pow_le_pow_left₀ zero_le (eNorm_add_le (g x) (h x)) 2).trans ?_
-  simpa [ENNReal.rpow_two, show (2 : ℝ) - 1 = 1 by norm_num] using
-    ENNReal.rpow_add_le_mul_rpow_add_rpow ‖g x‖ₑ ‖h x‖ₑ one_le_two
+    weightedNormSq α β (g + h) ≤ 2 * (weightedNormSq α β g + weightedNormSq α β h) :=
+  lintegral_enorm_add_sq_le_two_mul (f := g) (g := h) (hg.eNorm.pow_const 2)
 
 /-- For a square integrable function the squared weighted norm is the integral of `‖g‖²`. -/
 theorem weightedNormSq_eq_ofReal_integral [SeminormedAddGroup E] {g : ℝ → E}

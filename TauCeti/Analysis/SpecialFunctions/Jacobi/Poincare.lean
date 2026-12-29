@@ -71,6 +71,32 @@ private theorem one_sub_rpow_le_mul {a b s x : ℝ} (hb : -1 < b) (has : a < s)
     (le_mul_of_one_le_right (rpow_nonneg (by linarith [hx.2]) _)
       (one_le_rpow (by linarith [hx.1]) (by linarith)))
 
+/-- On the right half, absorb the factor from the opposite endpoint into the constant. -/
+private theorem exists_sq_le_on_Ico {σ τ : ℝ} (hβ : -1 < β) (hσ : 0 < σ) (hασ : α < σ)
+    (hτ : 0 < τ) (hg : ∀ x ∈ Ioo (-1 : ℝ) 1, HasDerivAt g (g' x) x)
+    (hint : IntegrableOn (fun t ↦ (1 - t) ^ (α + 1) * (1 + t) ^ (β + 1) * g' t ^ 2)
+      (Ioo (-1) 1)) :
+    ∃ M, ∀ x ∈ Ico (0 : ℝ) 1, g x ^ 2 ≤ M * ((1 - x) ^ (-σ) * (1 + x) ^ (-τ)) := by
+  obtain ⟨M₁, hM₁, h₁⟩ := TauCeti.exists_sq_mul_sub_rpow_le (a := 0) (b := 1) hσ
+    (φ := fun t ↦ (1 - t) ^ (α + 1) * (1 + t) ^ (β + 1) * g' t ^ 2)
+    (fun t ht ↦ (hg t ⟨by linarith [ht.1], ht.2⟩).continuousAt.continuousWithinAt)
+    (fun t ht ↦ hg t ⟨by linarith [ht.1], ht.2⟩)
+    (hint.mono_set (Ioo_subset_Ioo_left (by norm_num))) fun t ht ↦ by
+      rw [mul_comm]
+      exact mul_le_mul_of_nonneg_right (one_sub_rpow_le_mul hβ hασ ht) (sq_nonneg _)
+  -- The weight `(1 + x) ^ (-s)` is at least `2 ^ (-s)`.
+  have h2 {s y : ℝ} (hs : 0 < s) (hy : 0 < y) (hy2 : y ≤ 2) : 1 ≤ 2 ^ s * y ^ (-s) := by
+    rw [rpow_neg hy.le, ← div_eq_mul_inv, one_le_div (rpow_pos_of_pos hy s)]
+    exact rpow_le_rpow hy.le hy2 hs.le
+  refine ⟨M₁ * 2 ^ τ, fun x hx ↦ ?_⟩
+  have hx₁ : 0 < 1 - x := by linarith [hx.2]
+  have hx₂ : 0 < 1 + x := by linarith [hx.1]
+  have h := h₁ x hx
+  rw [← le_div_iff₀ (rpow_pos_of_pos hx₁ σ), div_eq_mul_inv, ← rpow_neg hx₁.le] at h
+  calc g x ^ 2 ≤ M₁ * (1 - x) ^ (-σ) * (2 ^ τ * (1 + x) ^ (-τ)) :=
+        h.trans (le_mul_of_one_le_right (by positivity) (h2 hτ hx₂ (by linarith [hx.2])))
+    _ = _ := by ring
+
 /-- A differentiable function on `(-1, 1)` whose derivative is square integrable for the Jacobi
 measure with parameters `α + 1` and `β + 1` satisfies `g² ≤ M (1 - x) ^ (-σ) (1 + x) ^ (-τ)` for
 some `σ < α + 1` and `τ < β + 1`. -/
@@ -85,50 +111,29 @@ private theorem exists_sq_le_of_memLp_deriv (hα : -1 < α) (hβ : -1 < β)
   obtain ⟨hτ, hβτ⟩ := max_lt_iff.1 hτ'
   have hint := integrable_jacobiMeasure_iff.1 hg'.integrable_sq
   simp only [smul_eq_mul] at hint
-  obtain ⟨M₁, hM₁, h₁⟩ := TauCeti.exists_sq_mul_sub_rpow_le (a := 0) (b := 1) hσ
-    (fun t ht ↦ (hg t ⟨by linarith [ht.1], ht.2⟩).continuousAt.continuousWithinAt)
-    (fun t ht ↦ hg t ⟨by linarith [ht.1], ht.2⟩)
-    (hint.mono_set (Ioo_subset_Ioo_left (by norm_num))) fun t ht ↦ by
-      rw [mul_comm]
-      exact mul_le_mul_of_nonneg_right (one_sub_rpow_le_mul hβ hασ ht) (sq_nonneg _)
-  obtain ⟨M₂, hM₂, h₂⟩ := TauCeti.exists_sq_mul_sub_rpow_le (a := 0) (b := 1) hτ
-    (G := fun t ↦ g (-t))
-    (G' := fun t ↦ -g' (-t))
-    (fun t ht ↦ ((hg (-t) ⟨by linarith [ht.2], by linarith [ht.1]⟩).continuousAt.comp
-      continuousAt_neg).continuousWithinAt)
+  have href : IntegrableOn (fun t ↦ (1 - t) ^ (β + 1) * (1 + t) ^ (α + 1) * (-g' (-t)) ^ 2)
+      (Ioo (-1) 1) := by
+    have h := ((Measure.measurePreserving_neg (volume : Measure ℝ)).integrableOn_comp_preimage
+      (Homeomorph.neg ℝ).measurableEmbedding).2 hint
+    have hs : (fun t : ℝ ↦ -t) ⁻¹' Ioo (-1) 1 = Ioo (-1) 1 := by
+      ext t
+      simp only [mem_preimage, mem_Ioo]
+      grind
+    rw [hs] at h
+    simpa only [Function.comp_def, sub_neg_eq_add, ← sub_eq_add_neg, neg_sq, mul_comm] using h
+  obtain ⟨M₁, h₁⟩ := exists_sq_le_on_Ico hβ hσ hασ hτ hg hint
+  obtain ⟨M₂, h₂⟩ := exists_sq_le_on_Ico hα hτ hβτ hσ
+    (g := fun t ↦ g (-t)) (g' := fun t ↦ -g' (-t))
     (fun t ht ↦ ((hg (-t) ⟨by linarith [ht.2], by linarith [ht.1]⟩).comp t
-      (hasDerivAt_neg t)).congr_deriv (mul_neg_one _))
-    (by
-      have h := ((Measure.measurePreserving_neg (volume : Measure ℝ)).integrableOn_comp_preimage
-        (Homeomorph.neg ℝ).measurableEmbedding).2
-          (hint.mono_set (Ioo_subset_Ioo_right zero_le_one))
-      simpa using h) fun t ht ↦ by
-      rw [neg_sq, mul_comm, Function.comp_apply, sub_neg_eq_add, ← sub_eq_add_neg,
-        mul_comm ((1 + t) ^ _)]
-      exact mul_le_mul_of_nonneg_right (one_sub_rpow_le_mul hα hβτ ht) (sq_nonneg _)
-  -- The weight `(1 + x) ^ (-s)` is at least `2 ^ (-s)`.
-  have h2 {s y : ℝ} (hs : 0 < s) (hy : 0 < y) (hy2 : y ≤ 2) : 1 ≤ 2 ^ s * y ^ (-s) := by
-    rw [rpow_neg hy.le, ← div_eq_mul_inv, one_le_div (rpow_pos_of_pos hy s)]
-    exact rpow_le_rpow hy.le hy2 hs.le
-  refine ⟨σ, hσα, τ, hτβ, M₁ * 2 ^ τ + M₂ * 2 ^ σ, fun x hx ↦ ?_⟩
+      (hasDerivAt_neg t)).congr_deriv (mul_neg_one _)) href
+  refine ⟨σ, hσα, τ, hτβ, max M₁ M₂, fun x hx ↦ ?_⟩
   have hx₁ : 0 < 1 - x := by linarith [hx.2]
   have hx₂ : 0 < 1 + x := by linarith [hx.1]
-  have hp₁ := rpow_pos_of_pos hx₁ (-σ)
-  have hp₂ := rpow_pos_of_pos hx₂ (-τ)
   rcases le_or_gt 0 x with h0 | h0
-  · have h := h₁ x ⟨h0, hx.2⟩
-    rw [← le_div_iff₀ (rpow_pos_of_pos hx₁ σ), div_eq_mul_inv, ← rpow_neg hx₁.le] at h
-    calc g x ^ 2 ≤ M₁ * (1 - x) ^ (-σ) * (2 ^ τ * (1 + x) ^ (-τ)) :=
-          h.trans (le_mul_of_one_le_right (by positivity) (h2 hτ hx₂ (by linarith)))
-      _ ≤ _ := by nlinarith [mul_nonneg hM₂ (mul_pos (rpow_pos_of_pos two_pos σ)
-          (mul_pos hp₁ hp₂)).le]
-  · have h := h₂ (-x) ⟨by linarith, by linarith [hx.1]⟩
-    simp only [neg_neg, sub_neg_eq_add] at h
-    rw [← le_div_iff₀ (rpow_pos_of_pos hx₂ τ), div_eq_mul_inv, ← rpow_neg hx₂.le] at h
-    calc g x ^ 2 ≤ M₂ * (1 + x) ^ (-τ) * (2 ^ σ * (1 - x) ^ (-σ)) :=
-          h.trans (le_mul_of_one_le_right (by positivity) (h2 hσ hx₁ (by linarith)))
-      _ ≤ _ := by nlinarith [mul_nonneg hM₁ (mul_pos (rpow_pos_of_pos two_pos τ)
-          (mul_pos hp₁ hp₂)).le]
+  · exact (h₁ x ⟨h0, hx.2⟩).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity))
+  · apply le_trans _ (mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity))
+    simpa only [neg_neg, sub_neg_eq_add, ← sub_eq_add_neg, mul_comm] using
+      h₂ (-x) ⟨by linarith, by linarith [hx.1]⟩
 
 /-- **Weighted Hardy inequality, qualitative form.** If `g` is differentiable on `(-1, 1)` and its
 derivative is square integrable for the Jacobi measure with parameters `α + 1` and `β + 1`, then

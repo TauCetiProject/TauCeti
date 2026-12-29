@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import TauCeti.Analysis.SpecialFunctions.Jacobi.WeightedNorm
 import Mathlib.Analysis.Calculus.ContDiff.Polynomial
-import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 import TauCeti.Analysis.OrthogonalPolynomials.Jacobi
