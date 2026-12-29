@@ -31,8 +31,8 @@ dimension of `W`, which over a finite field with `q` elements is the Gaussian bi
 
 ## Main results
 
-* `Matrix.GeneralLinearGroup.toLin_smul_submodule`: `g` acts on subspaces as the automorphism
-  `toLin g`.
+* `Matrix.GeneralLinearGroup.toLin_smul_submodule`: over any commutative ring, `g` acts on
+  submodules as the automorphism `toLin g`.
 * `Matrix.GeneralLinearGroup.finrank_smul_submodule`: `dim (g • W) = dim W`.
 * `Matrix.GeneralLinearGroup.exists_smul_eq_of_finrank_eq`: subspaces of the same dimension are
   carried to one another by some `g ∈ GL_n(k)`.
@@ -61,8 +61,10 @@ variable {k : Type*} [Field k] {n : Type*} [Fintype n] [DecidableEq n]
 theorem smul_eq_mulVec (g : GL n k) (v : n → k) : g • v = (g : Matrix n n k) *ᵥ v :=
   (rfl)
 
-/-- An invertible matrix acts on the subspaces of `kⁿ` as the automorphism `toLin g`. -/
-theorem toLin_smul_submodule (g : GL n k) (W : Submodule k (n → k)) : toLin g • W = g • W :=
+/-- An invertible matrix over a commutative ring `R` acts on the submodules of `Rⁿ` as the
+automorphism `toLin g`. -/
+theorem toLin_smul_submodule {R : Type*} [CommRing R] (g : GL n R) (W : Submodule R (n → R)) :
+    toLin g • W = g • W :=
   (rfl)
 
 /-- The action of `GL_n(k)` on the subspaces of `kⁿ` preserves the dimension. -/

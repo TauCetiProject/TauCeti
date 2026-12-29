@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.GeneralLinearGroup.CompleteFlag
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.GroupTheory.GroupAction.Transitive
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubspaceOrbit
 
 /-!
 # The complete flag of an invertible matrix
@@ -62,9 +63,8 @@ namespace Matrix.GeneralLinearGroup
 automorphism `toLin g`. -/
 theorem toLin_smul_flag {R m : Type*} [CommRing R] [Fintype m] [DecidableEq m] (g : GL m R)
     (Φ : Flag (Submodule R (m → R))) : toLin g • Φ = g • Φ := by
-  have h (W : Submodule R (m → R)) : toLin g • W = g • W := rfl
   ext p
-  simp only [Flag.coe_pointwise_smul, Set.mem_smul_set, h]
+  simp only [Flag.coe_pointwise_smul, Set.mem_smul_set, toLin_smul_submodule]
 
 /-- The complete flag `g E` of `Kⁿ` attached to an invertible matrix `g`, where `E` is the standard
 complete flag: its `i`-th member is spanned by the first `i` columns of `g`. -/
