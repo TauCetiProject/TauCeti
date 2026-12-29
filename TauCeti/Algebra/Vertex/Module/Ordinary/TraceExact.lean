@@ -128,9 +128,9 @@ theorem ordinaryTraceCoefficient_vacuum (α : ℂ) :
   simp only [ordinaryTraceCoefficient, LinearMap.comp_apply]
   rw [ordinaryWeightZeroMode_vacuum]
   by_cases h : FiniteDimensional ℂ (B.weightSpace α)
-  · letI := h
-    exact LinearMap.trace_id
-  · have hn : ¬∃ s : Finset (B.weightSpace α), Nonempty (Basis s ℂ (B.weightSpace α)) := by
+  · let := h
+    exact LinearMap.trace_id ℂ (B.weightSpace α)
+  · have hn : ¬∃ s : Finset (B.weightSpace α), Nonempty (Module.Basis s ℂ (B.weightSpace α)) := by
       rintro ⟨s, ⟨b⟩⟩
       exact h (Module.Finite.of_basis b)
     simp only [LinearMap.trace, hn, dite_false, LinearMap.zero_apply,
@@ -171,27 +171,30 @@ theorem weightSpace_eq_bot_iff_of_weightwise_exact (f : Hom B C) (g : Hom C D) (
   · intro hC
     have hCzero (y : C.weightSpace α) : y = 0 := by
       apply Subtype.ext
-      simpa only [hC, Submodule.mem_bot] using y.property
+      simpa only [hC, Submodule.mem_bot, Submodule.coe_zero] using y.property
     constructor
-    · apply Submodule.eq_bot_iff.mpr
+    · apply eq_bot_iff.mpr
       intro x hx
+      rw [Submodule.mem_bot]
       have hx0 : (⟨x, hx⟩ : B.weightSpace α) = 0 :=
         hf ((hCzero ((f.weightSpaceMap α) ⟨x, hx⟩)).trans (map_zero (f.weightSpaceMap α)).symm)
       exact congrArg Subtype.val hx0
-    · apply Submodule.eq_bot_iff.mpr
+    · apply eq_bot_iff.mpr
       intro z hz
+      rw [Submodule.mem_bot]
       obtain ⟨y, hy⟩ := hg ⟨z, hz⟩
       exact congrArg Subtype.val
         (hy.symm.trans ((congrArg (g.weightSpaceMap α) (hCzero y)).trans (map_zero (g.weightSpaceMap α))))
   · rintro ⟨hB, hD⟩
     have hBzero (x : B.weightSpace α) : x = 0 := by
       apply Subtype.ext
-      simpa only [hB, Submodule.mem_bot] using x.property
+      simpa only [hB, Submodule.mem_bot, Submodule.coe_zero] using x.property
     have hDzero (z : D.weightSpace α) : z = 0 := by
       apply Subtype.ext
-      simpa only [hD, Submodule.mem_bot] using z.property
-    apply Submodule.eq_bot_iff.mpr
+      simpa only [hD, Submodule.mem_bot, Submodule.coe_zero] using z.property
+    apply eq_bot_iff.mpr
     intro y hy
+    rw [Submodule.mem_bot]
     obtain ⟨x, hx⟩ := (hfg ⟨y, hy⟩).mp (hDzero _)
     exact congrArg Subtype.val
       (hx.symm.trans ((congrArg (f.weightSpaceMap α) (hBzero x)).trans (map_zero (f.weightSpaceMap α))))
@@ -206,8 +209,8 @@ theorem occupiedWeightSupport_eq_union (f : Hom B C) (g : Hom C D)
   classical
   ext α
   change C.weightSpace α ≠ ⊥ ↔ B.weightSpace α ≠ ⊥ ∨ D.weightSpace α ≠ ⊥
-  rw [weightSpace_eq_bot_iff_of_weightwise_exact f g α (hf α) (hg α) (hfg α)]
-  exact not_and_or
+  exact (not_congr (weightSpace_eq_bot_iff_of_weightwise_exact f g α
+    (hf α) (hg α) (hfg α))).trans not_and_or
 
 /-- The normalized analytic summand at the actual weight, with the original exponential. -/
 def ordinaryOnePointTerm (v : V) (τ α : ℂ) : ℂ :=
@@ -246,7 +249,8 @@ theorem ordinaryOnePoint_hasSum_of_weight_injective {ι : Type*}
     (v : V) (τ : ℂ) {s : ℂ}
     (hs : HasSum (fun i ↦ B.ordinaryOnePointTerm v τ (weight i)) s) :
     HasSum (B.ordinaryOnePointTerm v τ) s := by
-  apply (hw.hasSum_iff ?_).mp hs
+  apply (hw.hasSum_iff (f := B.ordinaryOnePointTerm v τ) ?_).mp
+    (show HasSum (B.ordinaryOnePointTerm v τ ∘ weight) s from hs)
   intro α hα
   apply B.ordinaryOnePointTerm_eq_zero_of_weightSpace_eq_bot v τ α
   by_contra hne
