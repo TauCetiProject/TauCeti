@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Subfunctor.Basic
-public import TauCeti.Algebra.Category.CommAlgCat.Perfect
+public import TauCeti.Algebra.Category.CommAlgCat.Perfect.RestrictScalars
 public import TauCeti.Algebra.Category.Ring.Perfect
 public import TauCeti.Algebra.Module.ProjectiveLattice.Determinant
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.FunctorOfLattices
@@ -125,10 +125,7 @@ The value at `S` unfolds to the type of `W(S)`-lattices in `W(S)[1/p]ⁿ`; give 
 explicitly to use the lattice structure on them. -/
 noncomputable abbrev perfectAlgebraWittLatticeFunctor :
     (CommAlgCat.isPerfectFpAlgebra.{u} (R := k) p).FullSubcategory ⥤ Type u :=
-  ObjectProperty.lift (isPerfectFpAlgebra.{u} p)
-    (ObjectProperty.ι _ ⋙ forget₂ (CommAlgCat.{u} k) CommRingCat.{u})
-    (fun S ↦ isPerfectFpAlgebra_iff.mpr (CommAlgCat.isPerfectFpAlgebra_iff.mp S.property)) ⋙
-      perfectWittLatticeFunctor p n
+  CommAlgCat.perfectForgetToRing p k ⋙ perfectWittLatticeFunctor p n
 
 variable {p n k}
 
