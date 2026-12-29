@@ -40,6 +40,8 @@ in the gauge group.
 
 ## Main results
 
+* `TauCeti.PrincipalBundle.flatModuliStabilizerType_mk_eq_mk_iff`: the class of `A` has the type of
+  `K` exactly when the values at `x₀` of the stabilizer of `A` form a conjugate of `K`.
 * `TauCeti.PrincipalBundle.flatModuliStabilizerType_eq`: it does not depend on the point of the
   total space within one connected component of the base.
 * `TauCeti.PrincipalBundle.flatModuliStabilizerType_mk_eq_mk_centralizer`: it is the class of the
@@ -99,6 +101,15 @@ theorem flatModuliStabilizerType_mk (x₀ : ManifoldTotalSpace G P)
     flatModuliStabilizerType hβ x₀ (Quotient.mk'' A) =
       Quotient.mk'' (evalGaugeStabilizer A.val x₀).range :=
   MulAction.orbitRelQuotientLift_mk A
+
+/-- The stabilizer type of the class of `A` is the conjugacy class of `K` exactly when the subgroup
+of the values at `x₀` of the stabilizer of `A` is conjugate to `K`. -/
+theorem flatModuliStabilizerType_mk_eq_mk_iff {x₀ : ManifoldTotalSpace G P}
+    {A : flatConnectionForms G P IB IG hβ} {K : Subgroup G} :
+    flatModuliStabilizerType hβ x₀ (Quotient.mk'' A) = Quotient.mk'' K ↔
+      ∃ g : G, (evalGaugeStabilizer A.val x₀).range = K.map (MulAut.conj g).toMonoidHom := by
+  rw [flatModuliStabilizerType_mk, Quotient.eq'', MulAction.orbitRel_apply, mem_orbit_conjAct_iff]
+  exact exists_congr fun _ ↦ eq_comm
 
 /-- **The stabilizer type does not depend on the point of the total space** within one connected
 component of the base. -/

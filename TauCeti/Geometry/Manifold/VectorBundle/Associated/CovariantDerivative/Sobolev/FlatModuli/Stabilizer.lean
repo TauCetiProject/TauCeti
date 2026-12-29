@@ -49,6 +49,10 @@ they are the orbit types of the conjugation action of `G` on the representations
   Sobolev gauge group acts freely on weakly flat connections.
 * `TauCeti.AssociatedBundle.map_evalSobolevGauge_sobolevGaugeStabilizer`: the values at `y₀` of the
   stabilizer form the centralizer of the holonomy representation.
+* `TauCeti.AssociatedBundle.sobolevFlatModuliStabilizerType_mk_eq_mk_iff`: the class of `Θ + a` has
+  the type of `K` exactly when the values at `y₀` of its stabilizer form a conjugate of `K`.
+* `TauCeti.AssociatedBundle.sobolevFlatModuliStabilizerType_mk_eq_mk_centralizer`: the stabilizer
+  type is the class of the centralizer of the holonomy representation.
 * `TauCeti.AssociatedBundle.sobolevFlatModuliStabilizerType_flatModuliEquivSobolevFlatModuli`,
   `TauCeti.AssociatedBundle.sobolevFlatModuliStabilizerType_flatModuliHomeomorphSobolevFlatModuli`:
   the bijection and the homeomorphism between the smooth and the Sobolev moduli space preserve
@@ -273,6 +277,18 @@ theorem sobolevFlatModuliStabilizerType_mk (a : weaklyFlatConnections hβ hΘ A 
       Quotient.mk'' ((sobolevGaugeStabilizer hΘ A B hs a.val).map (evalSobolevGauge A _ y₀)) :=
   MulAction.orbitRelQuotientLift_mk a
 
+variable {y₀} in
+/-- The stabilizer type of the class of `Θ + a` is the conjugacy class of `K` exactly when the
+subgroup of the values at `y₀` of the stabilizer of `Θ + a` is conjugate to `K`. -/
+theorem sobolevFlatModuliStabilizerType_mk_eq_mk_iff {a : weaklyFlatConnections hβ hΘ A B C hs ht}
+    {K : Subgroup G} :
+    sobolevFlatModuliStabilizerType hβ hΘ A B C hs ht y₀ (Quotient.mk'' a) = Quotient.mk'' K ↔
+      ∃ g : G, (sobolevGaugeStabilizer hΘ A B hs a.val).map (evalSobolevGauge A _ y₀) =
+        K.map (MulAut.conj g).toMonoidHom := by
+  rw [sobolevFlatModuliStabilizerType_mk, Quotient.eq'', MulAction.orbitRel_apply,
+    mem_orbit_conjAct_iff]
+  exact exists_congr fun _ ↦ eq_comm
+
 /-- **The bijection between the smooth and the Sobolev moduli space of flat connections preserves
 stabilizer types.** -/
 @[simp]
@@ -341,6 +357,18 @@ theorem coe_flatModuliStratumHomeomorph_symm_apply
     ((flatModuliStratumHomeomorph hβ hΘ A B C hs ht y₀ τ).symm c).val =
       (flatModuliHomeomorphSobolevFlatModuli hβ hΘ A B C hs ht).symm c.val :=
   (rfl)
+
+variable {y₀} in
+/-- **The stabilizer type of a weakly flat connection is the conjugacy class of the centralizer of
+its holonomy representation**, the representation of its framed class. The connection need not be
+smooth. -/
+theorem sobolevFlatModuliStabilizerType_mk_eq_mk_centralizer [ContinuousMul G]
+    [LocallyPathConnectedSpace M] [SemilocallySimplyConnectedSpace M] {b₀ : M}
+    (hy₀ : ManifoldTotalSpace.proj G P y₀ = b₀) (a : weaklyFlatConnections hβ hΘ A B C hs ht) :
+    sobolevFlatModuliStabilizerType hβ hΘ A B C hs ht y₀ (Quotient.mk'' a) =
+      Quotient.mk'' (Subgroup.centralizer (range (framedSobolevFlatModuliHolonomyHomeomorph hβ hΘ
+        A B C hs ht y₀ hy₀ (Quotient.mk'' a)).val)) := by
+  rw [sobolevFlatModuliStabilizerType_mk, map_evalSobolevGauge_sobolevGaugeStabilizer]
 
 /-- **The holonomy homeomorphism carries stabilizer types to orbit types of representations**: the
 orbit type, under conjugation by `G`, of the holonomy class of a point of the Sobolev moduli space
