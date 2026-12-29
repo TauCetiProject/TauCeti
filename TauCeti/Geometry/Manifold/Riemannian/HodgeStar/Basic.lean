@@ -13,7 +13,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.OneForm.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Analysis.InnerProductSpace.Covector
-import TauCeti.Geometry.Manifold.ContMDiff.ContinuousAlternatingMap
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
@@ -41,7 +40,7 @@ the frame `(∂ᵢ)` of a tangent trivialization the star is computed by
 `(⋆α)(w) = ∑ α(∂_{i₁}, …, ∂_{iₖ}) vol(gⁱ¹ʲ∂ⱼ, …, gⁱᵏʲ∂ⱼ, w)` through the inverse metric `gⁱʲ`
 (`Orientation.formHodgeStar_apply_eq_volumeForm_mul_sum`), and the inverse metric, the volume form
 and the coefficients of `α` are all `C^n`. Smoothness is tested on the values on fixed tuples of
-model vectors (`TauCeti.contMDiffAt_continuousAlternatingMap_apply`).
+model vectors (`TauCeti.RoughForm.contMDiffAt_iff_forall_contMDiffAt_trivializationAt_apply`).
 
 ## Main definitions
 
@@ -570,10 +569,7 @@ theorem RoughForm.contMDiffAt_hodgeStar (o : Manifold.Orientation I M (Fin m)) (
   classical
   -- Read in the trivialization at `x`, it suffices that each value on a fixed tuple `v` of model
   -- vectors is `C^n` at `x`.
-  simp only [contMDiffAt_section_iff,
-    FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd,
-    contMDiffAt_continuousAlternatingMap_apply,
-    ContinuousAlternatingMap.compContinuousLinearMap_apply] at hφ ⊢
+  rw [RoughForm.contMDiffAt_iff_forall_contMDiffAt_trivializationAt_apply] at hφ ⊢
   intro v
   set e := trivializationAt E (TangentSpace I) x
   have hm : finrank ℝ E = m := by simpa using o.card_eq.symm

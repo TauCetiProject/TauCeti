@@ -27,6 +27,8 @@ statement about `dedekindZetaC K`.
 
 ## Main results
 
+* `RingEquiv.dedekindZetaC_eq`: the field-isomorphism invariance of the series extends to the
+  whole plane by applying the canonical continuation to equal functions.
 * `TauCeti.LFunctions.dedekindZetaC_conj`: reflection symmetry
   `dedekindZetaC K (conj s) = conj (dedekindZetaC K s)`.
 * `TauCeti.LFunctions.meromorphicNFOn_dedekindZetaC`: it is in meromorphic normal form on `ℂ`.
@@ -71,6 +73,13 @@ theorem dedekindZetaC_conj (s : ℂ) :
     simp only [Function.comp_apply, NumberField.dedekindZeta_conj, Complex.conj_conj]
   simpa only [dedekindZetaC_def, hseries, Function.comp_apply, Complex.conj_conj] using
     congrFun (meromorphicContinuation_conj_conj 1 (NumberField.dedekindZeta K)) (conj s)
+
+variable {K} in
+/-- The Dedekind zeta functions of isomorphic number fields agree under canonical
+meromorphic continuation on the whole complex plane, including at the pole. -/
+theorem _root_.RingEquiv.dedekindZetaC_eq {F : Type*} [Field F] [NumberField F] (e : K ≃+* F) :
+    dedekindZetaC K = dedekindZetaC F := by
+  rw [dedekindZetaC_def, dedekindZetaC_def, e.dedekindZeta_eq]
 
 /-- The continued Dedekind zeta function is in meromorphic normal form on the plane. -/
 theorem meromorphicNFOn_dedekindZetaC : MeromorphicNFOn (dedekindZetaC K) univ :=

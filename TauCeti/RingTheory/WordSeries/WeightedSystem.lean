@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.WordSeries.Algebraic
 public import TauCeti.RingTheory.WordSeries.Schutzenberger
 public import TauCeti.RingTheory.WordSeries.WeightMatrix
 

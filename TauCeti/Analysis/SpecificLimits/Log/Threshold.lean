@@ -35,6 +35,8 @@ The parameters `n i : ℕ` and `p i : ℝ` run along any filter, and the positio
 * `Real.tendsto_natCast_mul_sq_nhds_zero_of_isBoundedUnder` and
   `Real.tendsto_zero_of_isBoundedUnder_natCast_mul_sub_log`: if `n p - log n` is bounded above and
   `p ≥ 0`, then `n p² → 0` and `p → 0`;
+* `Real.eventually_mul_log_le_natCast_mul_of_isBoundedUnder`: if `n → ∞` and `n p - log n` is
+  bounded below, then eventually `a log n ≤ n p`, for every `a < 1`;
 * `Real.tendsto_atTop_of_tendsto_natCast_mul_sub_log_atBot`: if `n p - log n → -∞` and `p ≥ 0`, then
   `n → ∞`;
 * `TauCeti.Real.tendsto_natCast_mul_exp_neg_nhds_exp_neg`: if `n` is eventually positive and
@@ -97,6 +99,18 @@ theorem tendsto_atTop_of_tendsto_natCast_mul_sub_log_atBot (hp : ∀ᶠ i in l, 
   have h1 := log_le_self (Nat.cast_nonneg (α := ℝ) (n i))
   have h2 : 0 ≤ (n i : ℝ) * p i := by positivity
   simp only [Function.comp_apply]
+  linarith
+
+/-- If `n → ∞` and `n p - log n` is bounded below, then eventually `a log n ≤ n p`, for every
+`a < 1`. -/
+theorem eventually_mul_log_le_natCast_mul_of_isBoundedUnder {a : ℝ} (ha : a < 1)
+    (hn : Tendsto n l atTop) (h : l.IsBoundedUnder (· ≥ ·) fun i ↦ (n i : ℝ) * p i - log (n i)) :
+    ∀ᶠ i in l, a * log (n i) ≤ n i * p i := by
+  obtain ⟨c, hc⟩ := h.eventually_ge
+  filter_upwards [hc, ((tendsto_log_atTop.comp
+    (tendsto_natCast_atTop_atTop.comp hn)).const_mul_atTop
+      (sub_pos.2 ha)).eventually_ge_atTop (-c)] with i hi hlog
+  simp only [Function.comp_apply] at hlog
   linarith
 
 /-- If `n → ∞` and `n p - log n` converges, then eventually `p ≥ 0`. -/
