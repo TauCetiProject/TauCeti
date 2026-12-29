@@ -52,7 +52,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -175,6 +175,53 @@ theorem gasInteractionDiff_zero_left (s : ℝ) (ν : Measure E) :
 theorem gasInteractionDiff_zero_right (s : ℝ) (μ : Measure E) :
     gasInteractionDiff s μ 0 = gasInteraction s μ := by
   simp [gasInteractionDiff_def]
+
+/-- Scaling the first measure scales the mutual interaction. -/
+@[simp]
+theorem gasMutualInteraction_smul_left (s : ℝ) (μ ν : Measure E) [SFinite ν] (c : ℝ≥0) :
+    gasMutualInteraction s (c • μ) ν = ((c : ℝ) : EReal) * gasMutualInteraction s μ ν := by
+  rw [gasMutualInteraction_def, Measure.prod_smul_left, truncatedIntegral_smul_measure,
+    ← gasMutualInteraction_def]
+
+/-- Scaling the second measure scales the mutual interaction. -/
+@[simp]
+theorem gasMutualInteraction_smul_right (s : ℝ) (μ ν : Measure E) [SFinite ν] (c : ℝ≥0) :
+    gasMutualInteraction s μ (c • ν) = ((c : ℝ) : EReal) * gasMutualInteraction s μ ν := by
+  rw [gasMutualInteraction_def, Measure.prod_smul_right, truncatedIntegral_smul_measure,
+    ← gasMutualInteraction_def]
+
+/-- Self-interaction scales quadratically with the measure. -/
+@[simp]
+theorem gasInteraction_smul (s : ℝ) (μ : Measure E) [SFinite μ] (c : ℝ≥0) :
+    gasInteraction s (c • μ) = (((c : ℝ) ^ 2 : ℝ) : EReal) * gasInteraction s μ := by
+  rw [← gasMutualInteraction_self, gasMutualInteraction_smul_left,
+    gasMutualInteraction_smul_right, gasMutualInteraction_self, ← mul_assoc, ← EReal.coe_mul,
+    ← pow_two]
+
+/-- Scaling both measures scales their difference interaction quadratically. -/
+@[simp]
+theorem gasInteractionDiff_smul (s : ℝ) (μ ν : Measure E) [SFinite μ] [SFinite ν] (c : ℝ≥0) :
+    gasInteractionDiff s (c • μ) (c • ν) =
+      (((c : ℝ) ^ 2 : ℝ) : EReal) * gasInteractionDiff s μ ν := by
+  simp only [gasInteractionDiff_def, gasInteraction_smul, gasMutualInteraction_smul_left,
+    gasMutualInteraction_smul_right]
+  rw [EReal.mul_sub_of_nonneg_of_ne_top (by positivity) (EReal.coe_ne_top _),
+    EReal.left_distrib_of_nonneg_of_ne_top (by positivity) (EReal.coe_ne_top _)]
+  congr 1
+  simp only [pow_two, EReal.coe_mul]
+  ac_rfl
+
+/-- Two point masses interact by the gas kernel of their displacement. -/
+@[simp]
+theorem gasMutualInteraction_dirac [MeasurableSingletonClass E] (s : ℝ) (x y : E) :
+    gasMutualInteraction s (Measure.dirac x) (Measure.dirac y) = gasKernel s (x - y) := by
+  rw [gasMutualInteraction_def, Measure.dirac_prod_dirac, truncatedIntegral_dirac]
+
+/-- The self-interaction of a point mass is the gas kernel at zero. -/
+@[simp]
+theorem gasInteraction_dirac [MeasurableSingletonClass E] (s : ℝ) (x : E) :
+    gasInteraction s (Measure.dirac x) = gasKernel s (0 : E) := by
+  rw [← gasMutualInteraction_self, gasMutualInteraction_dirac, sub_self]
 
 /-- Mutual interaction is symmetric in its two measures. -/
 theorem gasMutualInteraction_comm (s : ℝ) (μ ν : Measure E) [SFinite μ] [SFinite ν] :
