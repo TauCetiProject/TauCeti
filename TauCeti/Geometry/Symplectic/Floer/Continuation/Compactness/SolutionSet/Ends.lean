@@ -93,26 +93,18 @@ density. -/
 private theorem floer_pos (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) {z : ℝ × ℝ} (hz : R ≤ z.1) :
     IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jp z.2 (u z))
         (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ Hp w.2) u z : ℝ × ℝ →ₗ[ℝ] V) ∧
-      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Hp w.2) u z = ω.floerEnergyDensity Ks Kt u z := by
-  have hs : (fun _ ↦ 0) = Ks z := (hcyl.hamiltonianS_eq_zero z fun h ↦ h.2.not_ge hz).symm
-  have ht : Hp z.2 = Kt z := (hcyl.hamiltonianT_eq_of_le z hz).symm
-  rw [ω.perturbedFDeriv_congr (Ks' := Ks) (Kt' := Kt) u hs ht,
-    ← hcyl.almostComplex_eq_of_le z hz]
-  exact ⟨isComplexLinearMap_of_mem_floerCylinderSet hu z,
-    ω.floerEnergyDensity_congr_perturbation u hs ht⟩
+      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Hp w.2) u z = ω.floerEnergyDensity Ks Kt u z :=
+  ⟨(hcyl.isComplexLinearMap_perturbedFDeriv_iff_of_le u hz).2
+    (isComplexLinearMap_of_mem_floerCylinderSet hu z), hcyl.floerEnergyDensity_eq_of_le u hz⟩
 
 /-- For `s ≤ -R` a cylinder solves the Floer equation of the negative end, with the same energy
 density. -/
 private theorem floer_neg (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) {z : ℝ × ℝ} (hz : z.1 ≤ -R) :
     IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jm z.2 (u z))
         (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ Hm w.2) u z : ℝ × ℝ →ₗ[ℝ] V) ∧
-      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Hm w.2) u z = ω.floerEnergyDensity Ks Kt u z := by
-  have hs : (fun _ ↦ 0) = Ks z := (hcyl.hamiltonianS_eq_zero z fun h ↦ h.1.not_ge hz).symm
-  have ht : Hm z.2 = Kt z := (hcyl.hamiltonianT_eq_of_le_neg z hz).symm
-  rw [ω.perturbedFDeriv_congr (Ks' := Ks) (Kt' := Kt) u hs ht,
-    ← hcyl.almostComplex_eq_of_le_neg z hz]
-  exact ⟨isComplexLinearMap_of_mem_floerCylinderSet hu z,
-    ω.floerEnergyDensity_congr_perturbation u hs ht⟩
+      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Hm w.2) u z = ω.floerEnergyDensity Ks Kt u z :=
+  ⟨(hcyl.isComplexLinearMap_perturbedFDeriv_iff_of_le_neg u hz).2
+    (isComplexLinearMap_of_mem_floerCylinderSet hu z), hcyl.floerEnergyDensity_eq_of_le_neg u hz⟩
 
 /-- The energy of a cylinder over a part of the positive end is at most `E`. -/
 private theorem setLIntegral_pos_le (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) {S : Set ℝ}

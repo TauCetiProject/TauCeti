@@ -359,7 +359,7 @@ variable {X Y : J.NonsingularSymmetricForm}
 `b ⊕ (-b)` is metabolic. They are computed by
 `TauCeti.ModuleWithInvolution.SymmetricWittGroup.mk_neg`. -/
 @[no_expose] instance : AddCommGroup J.SymmetricWittGroup :=
-  (IsometryClass.metabolic J).quotientAddCommGroup <| Quotient.ind fun X ↦
+  AddSubmonoid.quotientAddConAddCommGroup <| Quotient.ind fun X ↦
     ⟨⟦-X⟧, by simp [← IsometryClass.mk_orthogonalSum, isMetabolic_orthogonalSum_neg]⟩
 
 /-- The class of a form in the symmetric Witt group. -/

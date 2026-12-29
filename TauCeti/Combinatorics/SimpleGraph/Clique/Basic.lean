@@ -30,6 +30,8 @@ These are used to count the principal minors of an adjacency matrix.
 
 * `SimpleGraph.isIndepSet_fromRel_iff`: independence in `SimpleGraph.fromRel r` is pairwise
   avoidance of `r`.
+* `SimpleGraph.induce_eq_bot_iff`: an induced graph has no edges exactly when its vertex set is
+  independent.
 * `SimpleGraph.exists_isNIndepSet_induce_iff` relates independent sets of a given size in
   an induced graph to those contained in its vertex set.
 * `SimpleGraph.isClique_compl_comap_compl_iff` characterizes cliques in the complement of a
@@ -108,6 +110,11 @@ theorem isIndepSet_fromRel_iff (r : V → V → Prop) (S : Set V) :
     exact h hx hy hne ⟨hne, Or.inl hxy⟩
   · intro h x hx y hy hne hadj
     exact hadj.2.elim (h hx hy hne) (h hy hx hne.symm)
+
+/-- The graph induced on `s` has no edges exactly when `s` is independent. -/
+@[simp]
+theorem induce_eq_bot_iff : G.induce s = ⊥ ↔ G.IsIndepSet s := by
+  rw [← isClique_compl, ← induce_eq_top, induce_compl, compl_eq_top]
 
 /-- The graph induced on `u` has an independent set of size `n` exactly when the original
 graph has an independent set of size `n` contained in `u`. -/

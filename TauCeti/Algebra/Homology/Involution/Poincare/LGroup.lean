@@ -249,8 +249,8 @@ private lemma eq_of_quasiIso {A : Type*} [AddCommMonoid A]
     {X Y : J.SymmetricPoincareComplex n} (φ : X.complex ⟶ Y.complex) [QuasiIso φ]
     (hφ : (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap φ)) n).hom X.form =
       Y.form) : f X = f Y := by
-  obtain ⟨P, hP⟩ := SymmetricPoincarePair.exists_boundary_eq_orthogonalSum_neg φ hφ
-  obtain ⟨Q, hQ⟩ := SymmetricPoincarePair.exists_boundary_eq_orthogonalSum_neg_self Y
+  obtain ⟨P, hP, -⟩ := SymmetricPoincarePair.exists_boundary_eq_orthogonalSum_neg φ hφ
+  obtain ⟨Q, hQ, -⟩ := SymmetricPoincarePair.exists_boundary_eq_orthogonalSum_neg_self Y
   have hX : f X + f (-Y) = 0 := by rw [← hf, ← hP, hf₀]
   have hY : f (-Y) + f Y = 0 := by rw [add_comm, ← hf, ← hQ, hf₀]
   exact left_neg_eq_right_neg hX hY
@@ -268,11 +268,11 @@ def ShortSymmetricLGroup : Type (max u (v + 1)) :=
 namespace ShortSymmetricLGroup
 
 /-- The group structure is induced by the orthogonal sum of Poincaré complexes. Negatives exist
-because `X ⊕ (-X)` is a boundary. They are computed by
+because `X ⊕ (-X)` is a boundary; they are computed by
 `TauCeti.ModuleWithInvolution.ShortSymmetricLGroup.mk_neg`. -/
 @[no_expose] instance : AddCommGroup (J.ShortSymmetricLGroup n) :=
-  (IsometryClass.boundaries J n).quotientAddCommGroup <| Quotient.ind fun X ↦ by
-    obtain ⟨P, hP⟩ := SymmetricPoincarePair.exists_boundary_eq_orthogonalSum_neg_self X
+  AddSubmonoid.quotientAddConAddCommGroup <| Quotient.ind fun X ↦ by
+    obtain ⟨P, hP, -⟩ := SymmetricPoincarePair.exists_boundary_eq_orthogonalSum_neg_self X
     exact ⟨⟦-X⟧, by simp [← IsometryClass.mk_orthogonalSum, ← hP]⟩
 
 /-- The class of a symmetric Poincaré complex in the short symmetric L-group. -/
@@ -327,7 +327,7 @@ theorem mk_eq_zero_iff {X : J.SymmetricPoincareComplex n} :
 /-- The class of the negative of a Poincaré complex is the negative of its class. -/
 @[simp]
 theorem mk_neg (X : J.SymmetricPoincareComplex n) : mk (-X) = -mk X := by
-  obtain ⟨P, hP⟩ := SymmetricPoincarePair.exists_boundary_eq_orthogonalSum_neg_self X
+  obtain ⟨P, hP, -⟩ := SymmetricPoincarePair.exists_boundary_eq_orthogonalSum_neg_self X
   exact eq_neg_of_add_eq_zero_right (by rw [← mk_orthogonalSum, ← hP, mk_boundary])
 
 /-- **Homotopy invariance.** If a quasi-isomorphism `C ⟶ C'` carries the symmetric structure of

@@ -15,14 +15,18 @@ For a submonoid `S` of a commutative monoid `M`, the congruence `S.quotientCon` 
 if `x * a = y * b` for some `a` and `b` in `S`. It is the smallest congruence relating every element
 of `S` to `1` (`Submonoid.quotientCon_le_iff`), so its quotient is the cokernel of the inclusion of
 `S` in the category of commutative monoids: a homomorphism that is trivial on `S` factors through it
-by `Con.lift` and `Submonoid.quotientCon_le_ker_iff`. If every element of `M` has an inverse up to
-`S`, the quotient is a group.
+by `Con.lift` and `Submonoid.quotientCon_le_ker_iff`.
 
 ## Main definitions
 
 * `Submonoid.quotientCon`, `AddSubmonoid.quotientAddCon`: the congruence defined by a submonoid.
-* `Submonoid.quotientCommGroup`, `AddSubmonoid.quotientAddCommGroup`: the quotient by a submonoid is
-  a group if every element has an inverse up to the submonoid.
+* `Submonoid.quotientConCommGroup`, `AddSubmonoid.quotientAddConAddCommGroup`: the group structure
+  on its quotient when every element of `M` has a multiple in `S`.
+
+## Main results
+
+* `Submonoid.isUnit_coe_quotientCon_iff`: the class of `x` is invertible if and only if `x` has a
+  multiple in `S`.
 -/
 
 public section
@@ -84,23 +88,29 @@ theorem quotientCon_le_ker_iff {N : Type*} [MulOneClass N] {f : M →* N} :
     S.quotientCon ≤ Con.ker f ↔ S ≤ MonoidHom.mker f := by
   simp [quotientCon_le_iff, IsMemLE.le_iff_mem_imp_mem, MonoidHom.mem_mker]
 
-variable (S) in
-/-- The quotient of a commutative monoid by a submonoid `S` is a group if every element has an
-inverse up to `S`. The inverse is chosen; it is determined by `eq_inv_of_mul_eq_one_left`. -/
-@[to_additive
-  /-- The quotient of an additive commutative monoid by a submonoid `S` is a group if every
-element has a negative up to `S`. The negative is chosen; it is determined by
-`eq_neg_of_add_eq_zero_left`. -/]
-noncomputable abbrev quotientCommGroup (h : ∀ x, ∃ y, x * y ∈ S) :
+/-- The class of `x` in the quotient by `S.quotientCon` is invertible if and only if `x` has a
+multiple in `S`. -/
+@[to_additive isAddUnit_coe_quotientAddCon_iff
+  /-- The class of `x` in the quotient by `S.quotientAddCon` has a negative if and only if `x + y`
+lies in `S` for some `y`. -/]
+theorem isUnit_coe_quotientCon_iff {x : M} :
+    IsUnit (x : S.quotientCon.Quotient) ↔ ∃ y, x * y ∈ S := by
+  rw [isUnit_iff_exists_inv]
+  refine ⟨fun ⟨y, hy⟩ ↦ ?_, fun ⟨y, hy⟩ ↦ ⟨y, S.quotientCon.eq.2 (quotientCon_one_of_mem hy)⟩⟩
+  obtain ⟨y, rfl⟩ := Con.mk'_surjective y
+  obtain ⟨a, -, b, hb, h⟩ := quotientCon_rel_iff.1 (S.quotientCon.eq.1 hy)
+  exact ⟨y * a, by rw [← mul_assoc, h, one_mul]; exact hb⟩
+
+/-- If every element of `M` has a multiple in `S`, the quotient by `S.quotientCon` is a group. -/
+@[to_additive quotientAddConAddCommGroup
+  /-- If for every `x` some `x + y` lies in `S`, the quotient by `S.quotientAddCon` is a group. -/]
+noncomputable abbrev quotientConCommGroup (h : ∀ x, ∃ y, x * y ∈ S) :
     CommGroup S.quotientCon.Quotient :=
-  have hinv (x : S.quotientCon.Quotient) : ∃ y, y * x = 1 := by
-    induction x using Con.induction_on with | H x =>
-    obtain ⟨y, hy⟩ := h x
-    refine ⟨y, ?_⟩
-    rw [← Con.coe_mul, mul_comm, ← Con.coe_one, Con.eq]
-    exact quotientCon_one_of_mem hy
-  { inv x := (hinv x).choose
-    inv_mul_cancel x := (hinv x).choose_spec
-    mul_comm := mul_comm }
+  have hu (x : S.quotientCon.Quotient) : IsUnit x := by
+    obtain ⟨x, rfl⟩ := Con.mk'_surjective x
+    exact isUnit_coe_quotientCon_iff.2 (h x)
+  { (inferInstance : CommMonoid S.quotientCon.Quotient) with
+    inv x := ↑(hu x).unit⁻¹
+    inv_mul_cancel x := (hu x).val_inv_mul }
 
 end Submonoid
