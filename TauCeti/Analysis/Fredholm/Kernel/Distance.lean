@@ -5,45 +5,57 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
-import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
+public import Mathlib.Analysis.Normed.Group.Quotient
+public import Mathlib.Analysis.Normed.Operator.ContinuousLinearMap
+public import Mathlib.Topology.Maps.Strict.Module
+import Mathlib.Analysis.Normed.Operator.Basic
 
 /-!
-# The distance to the kernel of a Fredholm operator
+# The distance to the kernel of a strict operator
 
-A Fredholm operator `T` between normed spaces over a complete field controls the distance to its
-kernel: every `x` lies within `K * ‖T x‖` of `ker T`, for a constant `K` independent of `x`
-(`ContinuousLinearMap.IsFredholm.exists_mem_ker_norm_sub_le`).
+A continuous linear map `T` between normed spaces that is strict (`Topology.IsStrictMap`), for
+instance a Fredholm operator, controls the distance to its kernel: every `x` lies within `K * ‖T x‖`
+of `ker T`, for a constant `K` independent of `x`
+(`ContinuousLinearMap.exists_mem_ker_norm_sub_le_of_isStrictMap`).
 
-For a closed-range operator between Banach spaces with complemented kernel this is
-`ContinuousLinearMap.exists_projection_norm_le`, a consequence of the open mapping theorem. A
-Fredholm operator restricts to an isomorphism between closed subspaces of finite codimension
-(`ContinuousLinearMap.IsFredholm.nonempty_fredholmPackage`), and this needs no completeness of `E`
-or `F`, so neither does the estimate here.
+Strictness says that `E ⧸ ker T → range T` is an isomorphism of topological vector spaces
+(`ContinuousLinearEquiv.quotKerEquivRange`), and `K` comes from the norm of its inverse. For a
+closed-range operator between Banach spaces with complemented kernel this is
+`ContinuousLinearMap.exists_projection_norm_le`, a consequence of the open mapping theorem; the
+estimate here needs no completeness of `E`, `F` or the scalar field. A converse for operators on a
+Hilbert space is `ContinuousLinearMap.isClosed_range_of_forall_exists_mem_ker_norm_sub_le`.
 -/
 
 public section
 
+open Topology
+
 namespace ContinuousLinearMap
 
-variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
-/-- Every vector `x` lies within a constant times `‖T x‖` of the kernel of a Fredholm operator `T`.
-Unlike `ContinuousLinearMap.exists_projection_norm_le`, this does not need `E` or `F` to be
-complete. -/
-theorem IsFredholm.exists_mem_ker_norm_sub_le {T : E →L[𝕜] F} (hT : T.IsFredholm) :
+/-- Every vector `x` lies within a constant times `‖T x‖` of the kernel of a strict continuous
+linear map `T`. Unlike `ContinuousLinearMap.exists_projection_norm_le`, this does not need `E` or
+`F` to be complete. -/
+theorem exists_mem_ker_norm_sub_le_of_isStrictMap {T : E →L[𝕜] F} (hT : IsStrictMap T) :
     ∃ K ≥ 0, ∀ x, ∃ k ∈ T.ker, ‖x - k‖ ≤ K * ‖T x‖ := by
-  obtain ⟨pkg⟩ := hT.nonempty_fredholmPackage
-  obtain ⟨K, hK₀, hK⟩ :=
-    (pkg.equiv.symm : pkg.decCodom.X₁ →L[𝕜] pkg.decDom.X₁).isBoundedLinearMap.bound
-  refine ⟨K, hK₀.le, fun x ↦ ⟨x - pkg.decDom.proj x, ?_, ?_⟩⟩
-  · rw [pkg.ker_eq, FredholmDecomposition.proj]
-    have h := Submodule.projection_add_projection_eq_self pkg.decDom.isTopCompl.isCompl x
-    rw [← eq_sub_iff_add_eq'] at h
-    exact h ▸ Submodule.projection_apply_mem _ x
-  · have h : T x = (pkg.equiv (pkg.decDom.proj x) : F) := congr($(pkg.eq_equiv) x)
-    rw [sub_sub_cancel, h, Submodule.norm_coe, Submodule.norm_coe]
-    simpa using hK (pkg.equiv (pkg.decDom.proj x))
+  set e := ContinuousLinearEquiv.quotKerEquivRange (fₗ := (T : E →ₗ[𝕜] F)) hT
+  set L : (T : E →ₗ[𝕜] F).range →L[𝕜] E ⧸ (T : E →ₗ[𝕜] F).ker := e.symm.toContinuousLinearMap
+  refine ⟨‖L‖ + 1, by positivity, fun x ↦ ?_⟩
+  by_cases hx : T x = 0
+  · exact ⟨x, hx, by simp [hx]⟩
+  -- The class of `x` in `E ⧸ ker T` is `L (T x)`, and has a representative of norm close to it.
+  obtain ⟨m, hm, hlt⟩ := Submodule.Quotient.norm_mk_lt
+    (Submodule.Quotient.mk x : E ⧸ (T : E →ₗ[𝕜] F).ker) (norm_pos_iff.2 hx)
+  have hL : ‖(Submodule.Quotient.mk x : E ⧸ (T : E →ₗ[𝕜] F).ker)‖ ≤ ‖L‖ * ‖T x‖ := by
+    have hmk : Submodule.Quotient.mk x = L ⟨T x, x, rfl⟩ := by
+      change _ = e.symm _
+      rw [ContinuousLinearEquiv.eq_symm_apply]
+      rfl
+    exact hmk ▸ L.le_opNorm ⟨T x, x, rfl⟩
+  refine ⟨x - m, (Submodule.Quotient.eq _).1 hm.symm, ?_⟩
+  rw [sub_sub_cancel]
+  nlinarith [norm_nonneg (T x)]
 
 end ContinuousLinearMap

@@ -5,24 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
+public import Mathlib.Topology.Maps.Strict.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 import TauCeti.Analysis.Fredholm.Kernel.Distance
 import TauCeti.MeasureTheory.Function.Lp.Operator.IndicatorTail
 
 /-!
-# Fredholm operators on spaces of `Lᵖ` classes are controlled away from the tails
+# Semi-Fredholm operators on spaces of `Lᵖ` classes are controlled away from the tails
 
-Let `S` be a subspace of `Lᵖ(μ; E)` for `p < ∞`, let `D : S → F` be a Fredholm operator, and let
+Let `S` be a subspace of `Lᵖ(μ; E)` for `p < ∞`, let `D : S → F` be a strict continuous linear map
+(`Topology.IsStrictMap`) with finite-dimensional kernel, for instance a Fredholm operator, and let
 `s i` be a decreasing family of measurable sets with empty intersection, the *tails*. Then there is
 a constant `C` such that for every late enough index `i`,
 
 `‖x‖ ≤ C (‖D x‖ + ‖1_{(s i)ᶜ} x‖)` for all `x ∈ S`
 
-(`ContinuousLinearMap.IsFredholm.exists_eventually_norm_le_mul_add_indicatorMultiplication`).
+(`ContinuousLinearMap.exists_eventually_norm_le_mul_add_indicatorMultiplication_of_isStrictMap`).
 
 The distance from `x` to the kernel of `D` is at most a constant times `‖D x‖`
-(`ContinuousLinearMap.IsFredholm.exists_mem_ker_norm_sub_le`), and since the kernel is
+(`ContinuousLinearMap.exists_mem_ker_norm_sub_le_of_isStrictMap`), and since the kernel is
 finite-dimensional its elements have uniformly small tails
 (`MeasureTheory.Lp.eventually_forall_norm_indicatorMultiplication_le_mul`), so an element of the
 kernel is controlled by its part outside a tail.
@@ -33,26 +34,26 @@ semi-Fredholm estimate that `TauCeti.Analysis.Sobolev.Strip.LowerExponent` uses.
 
 public section
 
-open MeasureTheory Filter
+open MeasureTheory Filter Topology
 
 namespace ContinuousLinearMap
 
 variable {α 𝕜 E F ι : Type*} {m : MeasurableSpace α} {μ : Measure α} {p : ENNReal} [Fact (1 ≤ p)]
-  [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   [Preorder ι] [IsCountablyGenerated (atTop : Filter ι)]
 
-/-- **The semi-Fredholm estimate away from the tails.** For `p < ∞`, a Fredholm operator `D` on a
-space `S` of `Lᵖ` classes, and a decreasing family of measurable sets `s i` with empty
-intersection, there is a constant `C` such that `‖x‖ ≤ C (‖D x‖ + ‖1_{(s i)ᶜ} x‖)` for all
-`x ∈ S`, for every late enough `i`. -/
-theorem IsFredholm.exists_eventually_norm_le_mul_add_indicatorMultiplication (hp : p ≠ ⊤)
-    {S : Submodule 𝕜 (Lp E p μ)} {D : S →L[𝕜] F} (hD : D.IsFredholm) {s : ι → Set α}
+/-- **The semi-Fredholm estimate away from the tails.** For `p < ∞`, a strict continuous linear
+map `D` with finite-dimensional kernel on a space `S` of `Lᵖ` classes, and a decreasing family of
+measurable sets `s i` with empty intersection, there is a constant `C` such that
+`‖x‖ ≤ C (‖D x‖ + ‖1_{(s i)ᶜ} x‖)` for all `x ∈ S`, for every late enough `i`. -/
+theorem exists_eventually_norm_le_mul_add_indicatorMultiplication_of_isStrictMap (hp : p ≠ ⊤)
+    {S : Submodule 𝕜 (Lp E p μ)} {D : S →L[𝕜] F} (hD : IsStrictMap D)
+    [FiniteDimensional 𝕜 D.ker] {s : ι → Set α}
     (hs : ∀ i, MeasurableSet (s i)) (hanti : Antitone s) (hempty : ⋂ i, s i = ∅) :
     ∃ C ≥ 0, ∀ᶠ i in atTop, ∀ x : S,
       ‖x‖ ≤ C * (‖D x‖ + ‖Lp.indicatorMultiplication 𝕜 p (hs i).compl (x : Lp E p μ)‖) := by
-  obtain ⟨K, hK, hKx⟩ := hD.exists_mem_ker_norm_sub_le
-  have := hD.finite_ker
+  obtain ⟨K, hK, hKx⟩ := exists_mem_ker_norm_sub_le_of_isStrictMap hD
   refine ⟨3 * K + 2, by positivity, ?_⟩
   filter_upwards [Lp.eventually_forall_norm_indicatorMultiplication_le_mul hp
     (D.ker.map S.subtype) hs hanti hempty one_half_pos] with i hi x

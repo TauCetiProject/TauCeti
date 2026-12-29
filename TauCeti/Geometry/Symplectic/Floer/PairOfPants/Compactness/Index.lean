@@ -172,7 +172,8 @@ theorem exists_subseq_tendsto_floerPairsOfPants_and_orbitConleyZehnderIndex_le
       ((contDiff_uncurry_positiveEndHamiltonian (contDiff_uncurry_of_forall_eq_smul_endAngularForm
         (hKH r) (hH r) hKs hKt)).of_le (hle (n := 3))) (periodic_positiveEndHamiltonian (hH r))
       (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq (hJ.of_le (hle (n := 2)))
-        (hJeq r)) (periodic_of_forall_positiveEndChart_eq r (hJeq r)) hB (hJec r) (hL r) (hnd r)
+        (hJeq r)) (periodic_of_forall_positiveEndChart_eq r (hJeq r)) hB.isClosed (hJec r) (hL r)
+        (hnd r)
       (hregEnd r) (hx r) (hy r)
       (reflTransGen_isActionIncreasingConnection_of_mem_floerPairsOfPants (Q := Unit)
         (K := fun _ ↦ K) (J := fun _ ↦ J) (c := fun _ ↦ ()) (c₀ := ()) (fun _ ↦ hKH r) (hH r) hB
@@ -309,7 +310,7 @@ theorem exists_subseq_tendsto_floerPairsOfPants_or_broken
   obtain ⟨rfl, hker⟩ := hg.eq_and_finrank_ker_floerSobolevOperator_eq_one_of_reflTransGen hns hω
     hHe (periodic_positiveEndHamiltonian (hH q))
     (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq (hJ.of_le (hle (n := 2)))
-      (hJeq q)) (periodic_of_forall_positiveEndChart_eq q (hJeq q)) hB hJec (hL q) (hnd q)
+      (hJeq q)) (periodic_of_forall_positiveEndChart_eq q (hJeq q)) hB.isClosed hJec (hL q) (hnd q)
     (hregEnd q) (hx q) (hy q) hy₁ hchain hCZ.ge
   -- The limit is regular of index zero.
   obtain ⟨hfred, hind⟩ :=

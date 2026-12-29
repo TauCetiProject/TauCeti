@@ -37,7 +37,7 @@ open scoped ENNReal
 
 namespace TauCeti
 
-open CompatibleCouple (lebesgue mem_lebesgue_restrict_inter_iff)
+open CompatibleCouple (lebesgue)
 
 variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup W] [NormedSpace ℝ W] {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
@@ -54,12 +54,11 @@ def jetOperatorInter :
     ((lebesgue ℝ (V × V × V) μ p q).restrict S T).inter →L[ℝ] (lebesgue ℝ W μ p q).inter :=
   ((lebesgue ℝ (V × V × V) μ p q).restrict S T).interMap ((jetOperator p μ M).comp S.subtypeL)
     ((jetOperator q μ M).comp T.subtypeL) fun x ↦ by
-      refine CompatibleCouple.sumSpace_ext _ ?_
-      rw [CompatibleCouple.sumSpaceEmbed_fstToSum, CompatibleCouple.sumSpaceEmbed_sndToSum,
-        CompatibleCouple.lebesgue_embed₀, CompatibleCouple.lebesgue_embed₁,
-        L1AddLinfty.ofLp_eq_ofLp_iff, CompatibleCouple.interFst_apply,
-        CompatibleCouple.interSnd_apply]
-      exact jetOperator_ae_eq_of_ae_eq M (mem_lebesgue_restrict_inter_iff.1 x.property)
+      have h := CompatibleCouple.lebesgue_fstToSum_eq_sndToSum (𝕜 := ℝ) (E := V × V × V) (F := W)
+        (μ := μ) (ν := μ) (p₀ := p) (p₁ := q) (q₀ := p) (q₁ := q) (jetOperator p μ M)
+        (jetOperator q μ M) (fun _ _ ↦ jetOperator_ae_eq_of_ae_eq M)
+        ⟨_, CompatibleCouple.mem_restrict_inter_iff.1 x.property⟩
+      simpa using h
 
 @[simp]
 theorem coe_jetOperatorInter_fst (x : ((lebesgue ℝ (V × V × V) μ p q).restrict S T).inter) :

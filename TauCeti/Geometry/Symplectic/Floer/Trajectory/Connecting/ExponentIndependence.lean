@@ -23,6 +23,8 @@ the Sobolev exponent (`TauCeti.Geometry.Symplectic.Floer.Sobolev.ExponentIndepen
 
 * `TauCeti.SymplecticForm.IsConnectingTrajectory.surjective_floerSobolevOperator_iff`: `D_u` is
   surjective on `W^{1,p}` exactly when it is on `W^{1,q}`, for `2 ≤ p, q < ∞`;
+* `TauCeti.SymplecticForm.IsConnectingTrajectory.finrank_ker_floerSobolevOperator_eq`: the kernels
+  of `D_u` on `W^{1,p}` and on `W^{1,q}` have the same dimension, for `2 ≤ p, q < ∞`;
 * `finrank_ker_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_of_two_le`, in the namespace
   `TauCeti.SymplecticForm.IsConnectingTrajectory`: if `D_u` is surjective on `W^{1,2}`, then for
   every `2 ≤ q < ∞` the dimension of the kernel of `D_u` on `W^{1,q}` is the difference of the
@@ -131,6 +133,33 @@ theorem surjective_floerSobolevOperator_iff
   (h.floerSobolevOperator_eq_of_exponent hω hH hHper hJ hJper hJc hL hx₀ hnd₀ hx₁ hnd₁ hp hpt hq
     hqt).2
 
+/-- **The dimension of the kernel of a connecting trajectory does not depend on the exponent.** Let
+`ω = Im ⟪·, ·⟫`, let the Hamiltonian `H` be one-periodic and jointly `C³` with globally Lipschitz
+suspended vector field, let `J` be a one-periodic, jointly `C²` family of structures compatible with
+`ω`, and let `x₀`, `x₁` be nondegenerate one-periodic orbits. For `2 ≤ p, q < ∞`, the kernels of
+the linearized operator of a connecting trajectory from `x₀` to `x₁` on `W^{1,p}` and on `W^{1,q}`
+have the same dimension. -/
+theorem finrank_ker_floerSobolevOperator_eq
+    (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ 2 (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJper : Periodic J 1) (hJc : ∀ t x, ω.Compatible (J t x))
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
+    (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₀ 0))
+    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
+    (hnd₁ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₁ 0))
+    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hp : 2 ≤ p) (hpt : p ≠ ∞) (hq : 2 ≤ q)
+    (hqt : q ≠ ∞) :
+    Module.finrank ℝ (ω.floerSobolevOperator p
+        (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2)
+          u).ker =
+      Module.finrank ℝ (ω.floerSobolevOperator q
+        (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2)
+          u).ker :=
+  (h.floerSobolevOperator_eq_of_exponent hω hH hHper hJ hJper hJc hL hx₀ hnd₀ hx₁ hnd₁ hp hpt hq
+    hqt).1
+
 /-- **The kernel of a regular trajectory at every exponent.** Let `ω = Im ⟪·, ·⟫`, let the
 Hamiltonian `H` be one-periodic and jointly `C³` with globally Lipschitz suspended vector field, let
 `J` be a one-periodic, jointly `C²` family of structures compatible with `ω`, and let `x₀`, `x₁` be
@@ -157,8 +186,8 @@ theorem finrank_ker_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_of_two_l
           (continuous_iff_continuousAt.2 fun t ↦ (hx₁ t).continuousAt) -
         ω.orbitConleyZehnderIndex (hH.of_le (by norm_num))
           (continuous_iff_continuousAt.2 fun t ↦ (hx₀ t).continuousAt) := by
-  rw [(h.floerSobolevOperator_eq_of_exponent hω hH hHper hJ hJper hJc hL hx₀ hnd₀ hx₁ hnd₁ hq hqt
-    le_rfl ENNReal.ofNat_ne_top).1]
+  rw [h.finrank_ker_floerSobolevOperator_eq hω hH hHper hJ hJper hJc hL hx₀ hnd₀ hx₁ hnd₁ hq hqt
+    le_rfl ENNReal.ofNat_ne_top]
   exact h.finrank_ker_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub hω hH hHper hJ hJper hJc
     hL hx₀ hnd₀ hx₁ hnd₁ hsurj
 

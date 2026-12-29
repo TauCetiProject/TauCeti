@@ -122,11 +122,11 @@ private theorem floerSobolevOperator_eq_of_le (hpq : p ≤ q) :
   rw [floerSobolevOperator_def, floerSobolevOperator_def]
   have hGq' := hGq.surjective
   exact ⟨CylinderSobolev.finrank_ker_jetOperator_eq_of_isInvertible hpq hqt hpq' hM hGp hGq'
-      (.of_forall hGu) hFp,
+      (.of_forall hGu) hFp.isStrictMap hFp.finite_ker,
     CylinderSobolev.surjective_jetOperator_iff_of_isInvertible hpq hqt hpq' hM hGp hGq'
-      (.of_forall hGu) hFp hFq,
+      (.of_forall hGu) hFp hFq.isClosed_range,
     CylinderSobolev.index_jetOperator_eq_of_isInvertible hpq hqt hpq' hM hGp hGq'
-      (.of_forall hGu) hFp hFq⟩
+      (.of_forall hGu) hFp hFq.isClosed_range⟩
 
 include hω hcyl hJ hJper hJc hu hup hHm hHmper hxm hxmper hndm huxm hδm hHp hHpper hxp hxpper hndp
   huxp hδp hp hpt hq hqt in

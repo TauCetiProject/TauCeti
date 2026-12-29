@@ -163,8 +163,8 @@ theorem finite_floerPlanes_of_orbitConleyZehnderIndex_eq
   -- The limit has the prescribed orbit or an orbit of smaller index.
   obtain ⟨hHs₃, hJe, hJeper⟩ := contDiff_and_periodic_endData hKH hH hJeq
     (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2)))
-  have hbreak := eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω hHs₃ hH hJe hJeper hB
-    hJec hL hnd hregEnd hx hy
+  have hbreak := eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω hHs₃ hH hJe hJeper
+    hB.isClosed hJec hL hnd hregEnd hx hy
     (reflTransGen_isActionIncreasingConnection_of_mem_floerPlanes hKH hH hB hJet hJeq hL hnd hKs hKt
       hJ (fun n ↦ (hw (φ n)).1) hv hconv hdconv (fun n ↦ (hw (φ n)).2) hvy)
   obtain ⟨hfred, hind⟩ :=

@@ -304,8 +304,8 @@ theorem exists_isCompact_compl_iUnion_range_of_orbitConleyZehnderIndex_eq
       Continuous y := continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt
   have hfin := finite_brokenModuliSpace_of_orbitConleyZehnderIndex_eq hω hH hHper hJ hJper hK hJc hL
     hnd hreg hx₀ hx₁ hindex
-  obtain ⟨μ, hμcz, hμ⟩ := exists_eq_orbitConleyZehnderIndex_and_add_one_le hω hH₃ hHper hJ₂ hJper hK
-    hJc hL hnd hreg
+  obtain ⟨μ, hμcz, hμ⟩ := exists_eq_orbitConleyZehnderIndex_and_add_one_le hω hH₃ hHper hJ₂ hJper
+    hK.isClosed hJc hL hnd hreg
   have hμx : μ x₁ = μ x₀ + 2 := by
     rw [hμcz _ (hcont hx₁), hμcz _ (hcont hx₀), hindex]
   have hne : x₀ ≠ x₁ := by

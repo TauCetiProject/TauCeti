@@ -545,8 +545,8 @@ theorem finite_image_domRestrict_floerPairsOfPants_family_of_orbitConleyZehnderI
       (hKH p₀ hO₀ r) (hH r) (hKs' hO₀) (hKt' hO₀))).of_le (hle (n := 3)))
     (periodic_positiveEndHamiltonian (hH r))
     (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq ((hJ' hO₀).of_le (hle (n := 2)))
-      (hJeq p₀ hO₀ r)) (periodic_of_forall_positiveEndChart_eq r (hJeq p₀ hO₀ r)) hB (hJec r) (hL r)
-    (hnd r) (hregEnd r) (hx r) (hy r)
+      (hJeq p₀ hO₀ r)) (periodic_of_forall_positiveEndChart_eq r (hJeq p₀ hO₀ r)) hB.isClosed
+    (hJec r) (hL r) (hnd r) (hregEnd r) (hx r) (hy r)
     (reflTransGen_isActionIncreasingConnection_of_mem_floerPairsOfPants (K := fun c : O ↦ K c)
       (J := fun c ↦ J c) (fun c ↦ hKH c c.property r) (hH r) hB (hJet r)
       (fun c ↦ hJeq c c.property r) (hL r) (hnd r) (fun c ↦ hKs' c.property)

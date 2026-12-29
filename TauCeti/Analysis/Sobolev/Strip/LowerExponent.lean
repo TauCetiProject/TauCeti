@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Strip.Cutoff
-public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
+public import Mathlib.Topology.Maps.Strict.Basic
 import TauCeti.Analysis.Fredholm.Kernel.Tail
 import TauCeti.Analysis.Sobolev.Strip.SlowWeight
 import TauCeti.MeasureTheory.Function.Lp.Complete
@@ -24,18 +24,19 @@ first-order operator of an essentially bounded coefficient field `M` on jets
 is contained in the space of exponent `q`, and an element of `W^{1,p}` may fail to lie in `W^{1,q}`
 because it decays too slowly.
 
-The main result, `TauCeti.StripSobolev.exists_mem_jetClosure_ae_eq_of_isFredholm`, says that this
-does not happen for solutions: if `1 ≤ q ≤ p`, `q < ∞`, `D : W^{1,q} → L^q` is Fredholm,
-`x ∈ W^{1,p}` and `D x ∈ L^q`, then `x ∈ W^{1,q}`. No property of `D` at the exponent `p` is used,
-nor that `D` is elliptic.
+The main result, `TauCeti.StripSobolev.exists_mem_jetClosure_ae_eq_of_isStrictMap`, says that this
+does not happen for solutions: if `1 ≤ q ≤ p`, `q < ∞`, `D : W^{1,q} → L^q` is strict
+(`Topology.IsStrictMap`) with finite-dimensional kernel, for instance Fredholm, `x ∈ W^{1,p}` and
+`D x ∈ L^q`, then `x ∈ W^{1,q}`. No property of `D` at the exponent `p` is used, nor that `D` is
+elliptic.
 
 The proof multiplies `x` by the weights `w_ε(s) = (1 + (ε s)²)⁻¹`
 (`TauCeti.StripSobolev.slowWeight`).
 
 * The weights are integrable with `|w_ε'| ≤ ε w_ε`, so `w_ε x ∈ W^{1,q}` by Hölder's inequality.
-* Since the kernel of a Fredholm operator is finite dimensional, its elements have uniformly small
-  tails, and `‖y‖ ≤ C (‖D y‖ + ‖y‖_{L^q(|s| < R)})` on `W^{1,q}` for some `C` and `R`
-  (`ContinuousLinearMap.IsFredholm.exists_eventually_norm_le_mul_add_indicatorMultiplication`).
+* Since the kernel of `D` is finite dimensional, its elements have uniformly small tails, and
+  `‖y‖ ≤ C (‖D y‖ + ‖y‖_{L^q(|s| < R)})` on `W^{1,q}` for some `C` and `R`
+  (`ContinuousLinearMap.exists_eventually_norm_le_mul_add_indicatorMultiplication_of_isStrictMap`).
 * `D (w_ε x) = w_ε D x + w_ε' M (0, x, 0)`, whose last term is at most `ε ‖M‖ ‖w_ε x‖` in `L^q`. For
   small `ε` it is absorbed by the left-hand side of the estimate, so `w_ε x` is bounded in `W^{1,q}`
   uniformly in `ε`.
@@ -58,7 +59,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Set Filter Topology
+open MeasureTheory Set Filter Topology ContinuousLinearMap
 open scoped ENNReal NNReal
 
 namespace TauCeti.StripSobolev
@@ -161,8 +162,8 @@ omit [IsCutoffInvariant S] in
 /-- **The uniform bound for the weighted sections.** Let `D`, the operator of `M` on `W^{1,q}`,
 satisfy the semi-Fredholm estimate with constants `C` and `R`, let `x` be an `Lᵖ` jet with `M x`
 represented by `g ∈ L^q` and with part on `{|s| < R}` represented by `h ∈ L^q`, and let
-`y ∈ W^{1,q}` be `w x` for a slow weight `w` of slope `ε` with `C ε ‖M‖ ≤ 1 / 2`. Then `‖y‖` is
-bounded independently of `ε`. -/
+`y ∈ W^{1,q}` be `w x` for a slow weight `w` of slope `ε ≤ 1 / (2 (C + 1) (‖M‖ + 1))`, so that
+`C ε ‖M‖ ≤ 1 / 2`. Then `‖y‖` is bounded independently of `ε`. -/
 private theorem norm_le_of_ae_eq_cutoffCoeff_slowWeight (hM : MemLp M ∞ stripMeasure) {C : ℝ}
     (hC : 0 ≤ C) {A : Set (ℝ × ℝ)} (hA : MeasurableSet A)
     (hest : ∀ y : jetClosure q S, ‖y‖ ≤ C *
@@ -170,12 +171,16 @@ private theorem norm_le_of_ae_eq_cutoffCoeff_slowWeight (hM : MemLp M ∞ stripM
         ‖Lp.indicatorMultiplication ℝ q hA (y : Lp (V × V × V) q stripMeasure)‖))
     {f : ℝ × ℝ → V × V × V} {g : Lp W q stripMeasure} (hg : g =ᵐ[stripMeasure] fun z ↦ M z (f z))
     {h : Lp (V × V × V) q stripMeasure} (hh : h =ᵐ[stripMeasure] A.indicator f) {ε : ℝ}
-    (hε : 0 ≤ ε) (hε₁ : ε ≤ 1) (hεC : C * (ε * lpNorm M ∞ stripMeasure) ≤ 1 / 2)
+    (hε : 0 ≤ ε) (hε₁ : ε ≤ 1) (hεC : ε ≤ 1 / (2 * (C + 1) * (lpNorm M ∞ stripMeasure + 1)))
     {y : jetClosure q S} (hy : (y : Lp (V × V × V) q stripMeasure) =ᵐ[stripMeasure]
       fun z ↦ cutoffCoeff V (slowWeight ε) z (f z)) :
     ‖y‖ ≤ 2 * C * (‖g‖ + 2 * ‖h‖) := by
   set K := lpNorm M ∞ stripMeasure
   have hK : 0 ≤ K := lpNorm_nonneg
+  have hεC' : C * (ε * K) ≤ 1 / 2 := by
+    calc _ ≤ C * (1 / (2 * (C + 1) * (K + 1)) * K) := by gcongr
+      _ = C * K / (2 * (C + 1) * (K + 1)) := by ring
+      _ ≤ 1 / 2 := by rw [div_le_iff₀ (by positivity)]; nlinarith [mul_nonneg hC hK]
   -- `D (w x) = w M x + w' M (0, x, 0)`, and `|w'| ≤ ε w`.
   have hD : ‖jetOperator q stripMeasure M (y : Lp (V × V × V) q stripMeasure)‖ ≤
       1 * ‖g‖ + ε * K * ‖(y : Lp (V × V × V) q stripMeasure)‖ := by
@@ -215,36 +220,7 @@ private theorem norm_le_of_ae_eq_cutoffCoeff_slowWeight (hM : MemLp M ∞ stripM
     · simp [indicator_of_notMem hz]
   rw [Submodule.norm_coe] at hD
   have h₁ := (hest y).trans (mul_le_mul_of_nonneg_left (add_le_add hD hP) hC)
-  nlinarith [mul_le_mul_of_nonneg_right hεC (norm_nonneg y)]
-
-omit [NormedSpace ℝ V] [Fact (1 ≤ p)] [Fact (1 ≤ q)] in
-/-- An `Lᵖ` function on the strip is in `L^q` on `{|s| < R}` for `q ≤ p`, since this set has finite
-measure. -/
-private theorem memLp_indicator_abs_fst_lt (hqp : q ≤ p) {f : ℝ × ℝ → V}
-    (hf : MemLp f p stripMeasure) (R : ℝ) :
-    MemLp ({z : ℝ × ℝ | R ≤ |z.1|}ᶜ.indicator f) q stripMeasure := by
-  have hA : MeasurableSet {z : ℝ × ℝ | R ≤ |z.1|}ᶜ := (measurableSet_le measurable_const
-    (continuous_abs.measurable.comp measurable_fst)).compl
-  have hA_fin : stripMeasure {z : ℝ × ℝ | R ≤ |z.1|}ᶜ ≠ ∞ := by
-    rw [Measure.restrict_apply hA]
-    refine ((measure_mono (t := Icc (-R) R ×ˢ Icc (0 : ℝ) 1) fun z hz ↦ ?_).trans_lt
-      (isCompact_Icc.prod isCompact_Icc).measure_lt_top).ne
-    have h : |z.1| < R := not_le.1 hz.1
-    exact ⟨abs_le.1 h.le, hz.2.2⟩
-  exact (hf.indicator hA.nullMeasurableSet).mono_exponent_of_measure_support_ne_top
-    (fun z hz ↦ indicator_of_notMem hz _) hA_fin hqp
-
-/-- A sequence of slopes in `(0, 1]` tending to zero with `C ε_n K ≤ 1 / 2`. -/
-private theorem exists_seq_slope {C K : ℝ} (hC : 0 ≤ C) (hK : 0 ≤ K) :
-    ∃ ε : ℕ → ℝ, (∀ n, 0 < ε n) ∧ (∀ n, ε n ≤ 1) ∧ (∀ n, C * (ε n * K) ≤ 1 / 2) ∧
-      Tendsto ε atTop (𝓝 0) := by
-  obtain ⟨ε, -, hε, hlim⟩ := exists_seq_strictAnti_tendsto'
-    (show (0 : ℝ) < 1 / (2 * (C + 1) * (K + 1)) by positivity)
-  refine ⟨ε, fun n ↦ (hε n).1, fun n ↦ (hε n).2.le.trans ((div_le_one (by positivity)).2
-    (by nlinarith [mul_nonneg hC hK])), fun n ↦ ?_, hlim⟩
-  calc _ ≤ C * (1 / (2 * (C + 1) * (K + 1)) * K) := by gcongr; exact (hε n).2.le
-    _ = C * K / (2 * (C + 1) * (K + 1)) := by ring
-    _ ≤ 1 / 2 := by rw [div_le_iff₀ (by positivity)]; nlinarith [mul_nonneg hC hK]
+  nlinarith [mul_le_mul_of_nonneg_right hεC' (norm_nonneg y)]
 
 /-- The jets of the weighted sections converge pointwise to the jet of the section as the slope of
 the weights tends to zero. -/
@@ -261,38 +237,38 @@ private theorem tendsto_cutoffCoeff_slowWeight {ε : ℕ → ℝ} (hεlim : Tend
 
 /-- **Lowering the exponent.** Let `1 ≤ q ≤ p` with `q < ∞`, let `S` be a space of sections over
 the strip with `Lᵖ` and `L^q` jets that is invariant under cutoffs in `s`, and let the first-order
-operator `D` of an essentially bounded coefficient field `M` be Fredholm from `W^{1,q}` to `L^q`.
-If `x ∈ W^{1,p}` and `D x ∈ L^q`, then `x ∈ W^{1,q}`. In particular the solutions of `D x = 0` in
-`W^{1,p}` lie in `W^{1,q}`. -/
-theorem exists_mem_jetClosure_ae_eq_of_isFredholm (hqp : q ≤ p) (hq : q ≠ ∞)
+operator `D` of an essentially bounded coefficient field `M`, from `W^{1,q}` to `L^q`, be strict
+with finite-dimensional kernel, for instance Fredholm. If `x ∈ W^{1,p}` and `D x ∈ L^q`, then
+`x ∈ W^{1,q}`. In particular the solutions of `D x = 0` in `W^{1,p}` lie in `W^{1,q}`. -/
+theorem exists_mem_jetClosure_ae_eq_of_isStrictMap (hqp : q ≤ p) (hq : q ≠ ∞)
     (hM : MemLp M ∞ stripMeasure)
-    (hD : ((jetOperator q stripMeasure M).comp (jetClosure q S).subtypeL).IsFredholm)
+    (hD : IsStrictMap ((jetOperator q stripMeasure M).comp (jetClosure q S).subtypeL))
+    [FiniteDimensional ℝ ((jetOperator q stripMeasure M).comp (jetClosure q S).subtypeL).ker]
     (x : jetClosure p S) (hx : MemLp (jetOperator p stripMeasure M
       (x : Lp (V × V × V) p stripMeasure)) q stripMeasure) :
     ∃ y : jetClosure q S, (y : Lp (V × V × V) q stripMeasure) =ᵐ[stripMeasure]
       (x : Lp (V × V × V) p stripMeasure) := by
   -- The semi-Fredholm estimate, away from the tails `{R ≤ |s|}`.
-  have hm (R : ℝ) : MeasurableSet {z : ℝ × ℝ | R ≤ |z.1|} :=
-    measurableSet_le measurable_const (continuous_abs.measurable.comp measurable_fst)
-  obtain ⟨C, hC, hest⟩ := hD.exists_eventually_norm_le_mul_add_indicatorMultiplication hq hm
-    (fun a b hab z (hz : b ≤ |z.1|) ↦ hab.trans hz) (eq_empty_of_forall_notMem fun z hz ↦ by
-      have := mem_iInter.1 hz (|z.1| + 1)
-      simp only [mem_ofPred_eq] at this
-      linarith)
+  have hm (R : ℝ) : MeasurableSet {z : ℝ × ℝ | R ≤ |z.1|} := by measurability
+  obtain ⟨C, hC, hest⟩ :=
+    exists_eventually_norm_le_mul_add_indicatorMultiplication_of_isStrictMap hq hD hm
+    (fun a b hab z (hz : b ≤ |z.1|) ↦ hab.trans hz)
+    (eq_empty_of_forall_notMem fun z hz ↦ absurd (mem_iInter.1 hz (|z.1| + 1)) (by norm_num))
   obtain ⟨R, hest⟩ := hest.exists
   set A : Set (ℝ × ℝ) := {z : ℝ × ℝ | R ≤ |z.1|}ᶜ
   have hA : MeasurableSet A := (hm R).compl
   set f : ℝ × ℝ → V × V × V := ⇑(x : Lp (V × V × V) p stripMeasure)
-  set K := lpNorm M ∞ stripMeasure
-  have hK : 0 ≤ K := lpNorm_nonneg
+  have hK : 0 ≤ lpNorm M ∞ stripMeasure := lpNorm_nonneg
   have hAf : MemLp (A.indicator f) q stripMeasure := memLp_indicator_abs_fst_lt hqp (Lp.memLp _) R
   -- The weighted sections `w_n x` with weights `w_n → 1`, uniformly bounded in `W^{1,q}`.
-  obtain ⟨ε, hε₀, hε₁, hεC, hεlim⟩ := exists_seq_slope hC hK
-  choose y hy using fun n ↦ exists_ae_eq_cutoffCoeff_slowWeight (q := q) hqp (hε₀ n) (hε₁ n) x
+  obtain ⟨ε, -, hε, hεlim⟩ := exists_seq_strictAnti_tendsto'
+    (show (0 : ℝ) < min 1 (1 / (2 * (C + 1) * (lpNorm M ∞ stripMeasure + 1))) by positivity)
+  have hε₁ (n : ℕ) : ε n ≤ 1 := (hε n).2.le.trans (min_le_left _ _)
+  choose y hy using fun n ↦ exists_ae_eq_cutoffCoeff_slowWeight (q := q) hqp (hε n).1 (hε₁ n) x
   have hbound (n : ℕ) : ‖y n‖ ≤ 2 * C * (‖hx.toLp _‖ + 2 * ‖hAf.toLp _‖) :=
     norm_le_of_ae_eq_cutoffCoeff_slowWeight hM hC hA hest
-      (hx.coeFn_toLp.trans (coeFn_jetOperator hM _)) hAf.coeFn_toLp (hε₀ n).le (hε₁ n) (hεC n)
-      (hy n)
+      (hx.coeFn_toLp.trans (coeFn_jetOperator hM _)) hAf.coeFn_toLp (hε n).1.le (hε₁ n)
+      ((hε n).2.le.trans (min_le_right _ _)) (hy n)
   have hlim : ∀ᵐ z ∂stripMeasure, Tendsto (fun n ↦ cutoffCoeff V (slowWeight (ε n)) z (f z))
       atTop (𝓝 (f z)) := .of_forall fun z ↦ tendsto_cutoffCoeff_slowWeight hεlim z (f z)
   -- By Fatou's lemma `f` lies in `L^q`, and the weighted sections converge to it in `L^q`.
@@ -314,7 +290,8 @@ theorem exists_mem_jetClosure_ae_eq_of_isFredholm (hqp : q ≤ p) (hq : q ≠ �
         fun n ↦ eLpNorm_congr_ae ((EventuallyEq.refl _ _).sub hf.coeFn_toLp.symm)
   · filter_upwards [hy n] with z hz
     rw [hz]
-    refine eNorm_le_iff_norm_le.2 ((norm_cutoffCoeff_slowWeight_le (hε₀ n).le (hε₁ n) z _).trans ?_)
+    refine eNorm_le_iff_norm_le.2
+      ((norm_cutoffCoeff_slowWeight_le (hε n).1.le (hε₁ n) z _).trans ?_)
     rw [norm_smul, norm_smul, Real.norm_ofNat, Real.norm_eq_abs]
     gcongr
     exact mul_le_of_le_one_left (norm_nonneg _) (abs_slowWeight_le_one _ _)

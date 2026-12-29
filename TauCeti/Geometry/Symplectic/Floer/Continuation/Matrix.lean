@@ -326,7 +326,7 @@ variable {J : ℝ → F → AlmostComplexStructure F} {H : ℝ → F → ℝ}
     (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ B}]
   (hω : ∀ v w, ω v w = (inner ℂ v w).im) (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
   (hHper : Periodic H 1)
-  (hJ : ContDiff ℝ (⊤ : ℕ∞) fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+  (hJ : ContDiff ℝ 2 fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
   (hJper : Periodic J 1) (hJc : ∀ t x, ω.Compatible (J t x)) {L : ℝ≥0}
   (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
   (hnd : ∀ y : ℝ → F, Periodic y 1 →
@@ -338,11 +338,11 @@ variable {J : ℝ → F → AlmostComplexStructure F} {H : ℝ → F → ℝ}
 include hω hH hHper hJ hJper hJc hL hnd hreg
 
 /-- **The continuation map of a constant homotopy is the identity.** Let `ω = Im ⟪·, ·⟫`. Let `H`
-and `J` be smooth and of period one in time, with `J` compatible with `ω` and the suspended vector
-field of `H` globally Lipschitz, and let the one-periodic orbits of `H` in the set `B` be
-nondegenerate. Suppose that the linearized operator on `W^{1,2}` of every nonstationary connecting
-trajectory in `B` is surjective. Then the continuation matrix of the data `(J_t, 0, H_t)`, which do
-not depend on `s`, is the identity matrix. -/
+be smooth and `J` jointly `C²`, both of period one in time, with `J` compatible with `ω` and the
+suspended vector field of `H` globally Lipschitz, and let the one-periodic orbits of `H` in the set
+`B` be nondegenerate. Suppose that the linearized operator on `W^{1,2}` of every nonstationary
+connecting trajectory in `B` is surjective. Then the continuation matrix of the data
+`(J_t, 0, H_t)`, which do not depend on `s`, is the identity matrix. -/
 theorem continuationMatrix_comp_snd_eq_one {hH₀ hH₁ : ContDiff ℝ 2 (uncurry H)} :
     ω.continuationMatrix (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) hH₀ hH₁ B = 1 := by
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
@@ -356,7 +356,7 @@ theorem continuationMatrix_comp_snd_eq_one {hH₀ hH₁ : ContDiff ℝ 2 (uncurr
       (hu : ω.IsConnectingTrajectory H J B x y u) (s t : ℝ) : u (s, t) = u (0, t) := by
     by_contra hne
     exact (lt_add_one _).not_ge ((hu.orbitConleyZehnderIndex_add_one_le ⟨s, t, hne⟩ hω
-      (hH.of_le (hle (n := 3))) hHper (hJ.of_le (hle (n := 2))) hJper hJc hL x.property.2.1
+      (hH.of_le (hle (n := 3))) hHper hJ hJper hJc hL x.property.2.1
       (hnd _ x.property.1 x.property.2.1 x.property.2.2) y.property.2.1
       (hnd _ y.property.1 y.property.2.1 y.property.2.2)
       (hreg _ _ u hu ⟨s, t, hne⟩)).trans_eq hxy.symm)

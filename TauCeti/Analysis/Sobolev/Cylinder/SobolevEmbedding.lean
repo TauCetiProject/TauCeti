@@ -9,9 +9,11 @@ public import TauCeti.Analysis.Sobolev.Cylinder
 import Mathlib.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Analysis.RCLike.OperatorNorm
+import TauCeti.Analysis.Sobolev.Cylinder.W1p
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding
 import TauCeti.MeasureTheory.Integral.Lebesgue.ReProdIm
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.Complete
 
 /-!
@@ -207,27 +209,16 @@ theorem exists_eLpNorm_valueL_le {p q : ℝ≥0∞} [Fact (1 ≤ p)] (hle : p �
       rwa [← ENNReal.coe_le_coe, ENNReal.coe_add, ENNReal.coe_inv hp₀, ENNReal.coe_inv hq₀,
         ENNReal.coe_inv two_ne_zero])
   refine ⟨C, fun x ↦ ?_⟩
-  -- Approximate `x` by test sections, and pass to an almost everywhere convergent subsequence.
+  -- Approximate `x` by test sections, whose values converge to that of `x` in measure.
   obtain ⟨ξ, hξ⟩ := exists_seq_tendsto_toJetClosure x
-  obtain ⟨φ, hφ, hae⟩ := (tendstoInMeasure_of_tendsto_Lp
-    (((valueL (p : ℝ≥0∞)).continuous.tendsto x).comp hξ)).exists_seq_tendsto_ae
-  refine eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add (ε := fun n ↦
-    C * ‖toJetClosure p (testSection V) (ξ (φ n)) - x‖ₑ) hae ?_ (.of_forall fun n ↦ ?_)
-  · have h := (tendsto_iff_eNorm_sub_tendsto_zero.1 (hξ.comp hφ.tendsto_atTop))
-    simpa using ENNReal.Tendsto.const_mul h (.inr ENNReal.coe_ne_top)
-  · have h₁ : valueL (p : ℝ≥0∞) (toJetClosure p (testSection V) (ξ (φ n))) =ᵐ[stripMeasure]
-        (ξ (φ n) : ℝ × ℝ → V) := by
-      filter_upwards [coeFn_valueL (toJetClosure p (testSection V) (ξ (φ n))),
-        coeFn_jetLp (p : ℝ≥0∞) (ξ (φ n))] with z h₁ h₂
-      rw [h₁, coe_toJetClosure, h₂, jet_apply]
-    obtain ⟨h2, hper, -⟩ := mem_testSection_iff.1 (ξ (φ n)).property
-    simp only [Function.comp_apply]
-    rw [eLpNorm_congr_ae h₁, ← mul_add]
-    refine (hC (h2.of_le one_le_two) hper).trans ?_
-    gcongr
-    rw [← eLpNorm_congr_ae (coeFn_jetLp (p : ℝ≥0∞) (ξ (φ n))), ← Lp.eNorm_def,
-      ← coe_toJetClosure]
-    refine Eq.trans_le ?_ (eNorm_add_le x _)
-    rw [add_sub_cancel, ← ofReal_norm, ← ofReal_norm, Submodule.norm_coe]
+  refine (tendstoInMeasure_of_tendsto_Lp (((valueL (p : ℝ≥0∞)).continuous.tendsto x).comp
+    hξ)).eLpNorm_le_of_tendsto (.of_forall fun n ↦ Lp.aestronglyMeasurable _)
+    (b := fun n ↦ C * ‖toW1p p (ξ n)‖ₑ) (.of_forall fun n ↦ ?_)
+    (ENNReal.Tendsto.const_mul hξ.eNorm (.inr ENNReal.coe_ne_top))
+  obtain ⟨h2, hper, -⟩ := mem_testSection_iff.1 (ξ n).property
+  rw [Function.comp_apply, eLpNorm_congr_ae (valueL_toW1p_ae_eq (ξ n))]
+  refine (hC (h2.of_le one_le_two) hper).trans_eq ?_
+  rw [← eLpNorm_congr_ae (coeFn_jetLp (p : ℝ≥0∞) (ξ n)), ← Lp.eNorm_def, ← coe_toJetClosure,
+    ← ofReal_norm, ← ofReal_norm, Submodule.norm_coe]
 
 end TauCeti.CylinderSobolev

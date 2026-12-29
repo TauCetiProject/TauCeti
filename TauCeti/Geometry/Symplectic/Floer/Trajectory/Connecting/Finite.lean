@@ -375,16 +375,16 @@ theorem IsConnectingTrajectory.orbitConleyZehnderIndex_add_one_le
   linarith
 
 /-- **Breaking lowers the Conley–Zehnder index.** Let `ω = Im ⟪·, ·⟫`, let `J` be compatible with
-`ω` everywhere, let all one-periodic orbits in `K` be nondegenerate, and suppose that the linearized
-operator of every nonstationary connecting trajectory in `K` is surjective. If the orbits `y` and
-`x` are joined by a finite chain of connecting trajectories in `K`, along each of which the action
-increases strictly, then `y = x` or the Conley–Zehnder index of `x` exceeds that of `y` by at least
-one. -/
+`ω` everywhere, let all one-periodic orbits in the closed set `K` be nondegenerate, and suppose that
+the linearized operator of every nonstationary connecting trajectory in `K` is surjective. If the
+orbits `y` and `x` are joined by a finite chain of connecting trajectories in `K`, along each of
+which the action increases strictly, then `y = x` or the Conley–Zehnder index of `x` exceeds that of
+`y` by at least one. -/
 theorem eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen
     (hω : ∀ v w, ω v w = (inner ℂ v w).im)
     (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
     (hJ : ContDiff ℝ 2 (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJper : Periodic J 1) (hK : IsCompact K) (hJc : ∀ t x, ω.Compatible (J t x))
+    (hJper : Periodic J 1) (hK : IsClosed K) (hJc : ∀ t x, ω.Compatible (J t x))
     (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
     (hnd : ∀ y : ℝ → F, Periodic y 1 →
       (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ K) →
@@ -406,27 +406,27 @@ theorem eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen
     obtain ⟨hy₀, hy₁, -, w, hw⟩ := hstep
     have hns := hw.exists_apply_ne_apply_zero hne
     have h₁ := hw.orbitConleyZehnderIndex_add_one_le hns hω hH hHper hJ hJper hJc hL hy₀
-      (hnd _ hw.left_periodic hy₀ (hw.left_mem hK.isClosed)) hy₁
-      (hnd _ hw.right_periodic hy₁ (hw.right_mem hK.isClosed)) (hreg _ _ w hw hns)
+      (hnd _ hw.left_periodic hy₀ (hw.left_mem hK)) hy₁
+      (hnd _ hw.right_periodic hy₁ (hw.right_mem hK)) (hreg _ _ w hw hns)
     refine .inr ?_
     rcases ih hy₀ with rfl | h₂
     · exact h₁
     · linarith
 
 /-- **A chain with index gap at most one is a single trajectory.** Let `ω = Im ⟪·, ·⟫`, let `J` be
-compatible with `ω` everywhere, let all one-periodic orbits in `K` be nondegenerate, and suppose
-that the linearized operator of every nonstationary connecting trajectory in `K` is surjective. Let
-`v` be a nonstationary connecting trajectory in `K` from an orbit `y` to an orbit `y₁`, which is
-joined to the orbit `x` by a finite, possibly empty, chain of connecting trajectories in `K`, along
-each of which the action increases strictly. If the Conley–Zehnder index of `x` exceeds that of `y`
-by at most one, then `y₁ = x`, and the kernel of the linearized operator of `v` is
-one-dimensional. -/
+compatible with `ω` everywhere, let all one-periodic orbits in the closed set `K` be nondegenerate,
+and suppose that the linearized operator of every nonstationary connecting trajectory in `K` is
+surjective. Let `v` be a nonstationary connecting trajectory in `K` from an orbit `y` to an orbit
+`y₁`, which is joined to the orbit `x` by a finite, possibly empty, chain of connecting trajectories
+in `K`, along each of which the action increases strictly. If the Conley–Zehnder index of `x`
+exceeds that of `y` by at most one, then `y₁ = x`, and the kernel of the linearized operator of `v`
+is one-dimensional. -/
 theorem IsConnectingTrajectory.eq_and_finrank_ker_floerSobolevOperator_eq_one_of_reflTransGen
     {x y y₁ : ℝ → F} {v : ℝ × ℝ → F} (h : ω.IsConnectingTrajectory H J K y y₁ v)
     (hns : ∃ s t, v (s, t) ≠ v (0, t)) (hω : ∀ v w, ω v w = (inner ℂ v w).im)
     (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
     (hJ : ContDiff ℝ 2 (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJper : Periodic J 1) (hK : IsCompact K) (hJc : ∀ t x, ω.Compatible (J t x))
+    (hJper : Periodic J 1) (hK : IsClosed K) (hJc : ∀ t x, ω.Compatible (J t x))
     (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
     (hnd : ∀ y : ℝ → F, Periodic y 1 →
       (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ K) →
@@ -445,8 +445,8 @@ theorem IsConnectingTrajectory.eq_and_finrank_ker_floerSobolevOperator_eq_one_of
     y₁ = x ∧ Module.finrank ℝ (ω.floerSobolevOperator 2
       (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2)
         v).ker = 1 := by
-  have hnd₀ := hnd _ h.left_periodic hy (h.left_mem hK.isClosed)
-  have hnd₁ := hnd _ h.right_periodic hy₁ (h.right_mem hK.isClosed)
+  have hnd₀ := hnd _ h.left_periodic hy (h.left_mem hK)
+  have hnd₁ := hnd _ h.right_periodic hy₁ (h.right_mem hK)
   have hsurj := hreg _ _ v h hns
   have hup := h.orbitConleyZehnderIndex_add_one_le hns hω hH hHper hJ hJper hJc hL hy hnd₀ hy₁
     hnd₁ hsurj
@@ -459,7 +459,7 @@ theorem IsConnectingTrajectory.eq_and_finrank_ker_floerSobolevOperator_eq_one_of
   exact ⟨rfl, hker⟩
 
 /-- **The Conley–Zehnder index as a function on loops.** Let `H` and `J` be smooth and one-periodic
-in time, with `J` compatible with `ω = Im ⟪·, ·⟫`, and let `K` be a compact set in which all
+in time, with `J` compatible with `ω = Im ⟪·, ·⟫`, and let `K` be a closed set in which all
 one-periodic orbits are nondegenerate. If the linearized operator of every nonstationary connecting
 trajectory in `K` is surjective, then the Conley–Zehnder index extends to a function `μ` on all maps
 `ℝ → F` which increases by at least one along every nonstationary connecting trajectory in `K`
@@ -468,7 +468,7 @@ theorem exists_eq_orbitConleyZehnderIndex_and_add_one_le
     (hω : ∀ v w, ω v w = (inner ℂ v w).im)
     (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
     (hJ : ContDiff ℝ 2 (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJper : Periodic J 1) (hK : IsCompact K) (hJc : ∀ t x, ω.Compatible (J t x))
+    (hJper : Periodic J 1) (hK : IsClosed K) (hJc : ∀ t x, ω.Compatible (J t x))
     (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
     (hnd : ∀ y : ℝ → F, Periodic y 1 →
       (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ K) →
@@ -491,8 +491,8 @@ theorem exists_eq_orbitConleyZehnderIndex_and_add_one_le
     fun y hy ↦ dite_eq_left hy, fun y₀ y₁ hy₀ hy₁ v hv hns ↦ ?_⟩
   simp only [hcont hy₀, hcont hy₁, dite_eq_left]
   exact hv.orbitConleyZehnderIndex_add_one_le hns hω hH hHper hJ hJper hJc hL hy₀
-    (hnd _ hv.left_periodic hy₀ (hv.left_mem hK.isClosed)) hy₁
-    (hnd _ hv.right_periodic hy₁ (hv.right_mem hK.isClosed)) (hreg _ _ v hv hns)
+    (hnd _ hv.left_periodic hy₀ (hv.left_mem hK)) hy₁
+    (hnd _ hv.right_periodic hy₁ (hv.right_mem hK)) (hreg _ _ v hv hns)
 
 /-- **Finiteness of the connecting trajectories of index one, modulo translation.** Let `H` and `J`
 be smooth and one-periodic in time, with `J` compatible with `ω = Im ⟪·, ·⟫` and the suspended
@@ -532,7 +532,7 @@ theorem exists_finite_isConnectingTrajectory_of_orbitConleyZehnderIndex_eq
     linarith
   -- The function on loops that excludes breaking is the Conley–Zehnder index.
   obtain ⟨μ, hμcz, hμ⟩ := exists_eq_orbitConleyZehnderIndex_and_add_one_le hω (hH.of_le (by simp))
-    hHper (hJ.of_le (by simp)) hJper hK hJc hL hnd hreg
+    hHper (hJ.of_le (by simp)) hJper hcl hJc hL hnd hreg
   refine exists_finite_isConnectingTrajectory hH hHper hJ hJper hK (fun t x _ ↦ hJc t x) hL hnd
     hx₀ hx₁ hne μ hμ ?_ fun v hv ↦ ?_
   · rw [hμcz _ (continuous_iff_continuousAt.2 fun t ↦ (hx₁ t).continuousAt),
@@ -607,7 +607,7 @@ theorem finite_brokenModuliSpace_of_orbitConleyZehnderIndex_eq
   have hcont {y : ℝ → F} (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) :
       Continuous y := continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt
   obtain ⟨μ, hμcz, hμ⟩ := exists_eq_orbitConleyZehnderIndex_and_add_one_le hω (hH.of_le (by simp))
-    hHper (hJ.of_le (by simp)) hJper hK hJc hL hnd hreg
+    hHper (hJ.of_le (by simp)) hJper hcl hJc hL hnd hreg
   rw [← hμcz _ (hcont hx₁), ← hμcz _ (hcont hx₀)] at hindex
   -- A trajectory along which the index increases by one has one-dimensional kernel.
   have hker {y₀ y₁ : ℝ → F} (hy₀ : ∀ t, HasDerivAt y₀ (ω.hamiltonianVectorField (H t) (y₀ t)) t)
