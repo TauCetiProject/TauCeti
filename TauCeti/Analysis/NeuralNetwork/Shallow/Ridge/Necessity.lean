@@ -14,7 +14,8 @@ import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import Mathlib.Analysis.Calculus.ContDiff.Polynomial
-import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
+import TauCeti.Analysis.Distribution.TestFunction.IntegrationByParts
+import TauCeti.RingTheory.MvPolynomial.Line.Restriction
 import TauCeti.MeasureTheory.Integral.ClosureOnCompacts
 import TauCeti.RingTheory.MvPolynomial.JetPairing.LineRestriction
 import TauCeti.RingTheory.MvPolynomial.Polarization
@@ -48,12 +49,12 @@ inner product space, after restriction to the finite-dimensional span of the `b 
 ## Main results
 
 * `TauCeti.noHomogeneousVanishingOn_iff`: the defining property.
-* `TauCeti.integral_comp_inner_mul_lineDerivOp`,
-  `TauCeti.integral_comp_inner_mul_iterate_lineDerivOp`: integration by parts of a smooth ridge
-  function against a line derivative, and an iterated one, of a test function.
-* `TauCeti.integral_mul_eq_zero_of_mem_closureOnCompacts_ridgeSpan`: a compactly supported weight
-  orthogonal to the ridge polynomials with directions in `Ω` is orthogonal to every function
-  approximated by `ridgeSpan Ω` on compact sets.
+* `OrthonormalBasis.noHomogeneousVanishingOn_iff`: independence of the basis.
+* `TauCeti.noHomogeneousVanishingOn_iff_eval_eq_zero`: the equivalent condition testing all
+  polynomials on the union of the lines through the directions.
+* `MeasureTheory.Integrable.integral_mul_eq_zero_of_mem_closureOnCompacts_ridgeSpan`:
+  a compactly supported weight orthogonal to the ridge polynomials with directions in `Ω`
+  is orthogonal to every function approximated by `ridgeSpan Ω` on compact sets.
 * `TauCeti.not_denseOnCompacts_ridgeSpan_of_sum_mul_inner_pow`: if the form
   `Q = ∑ k, c k * ⟪b k, ·⟫ ^ m` vanishes on `Ω` and `∑ j, c j * Q (b j) ≠ 0`, then `ridgeSpan Ω` is
   not dense on compact sets.
@@ -84,7 +85,8 @@ variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
 /-- Let `ψ` be integrable with compact support. If `∫ s(⟪a, x⟫) ψ(x) dμ = 0` for every real
 polynomial `s` and every `a ∈ Ω`, then `∫ f ψ dμ = 0` for every `f` approximated by `ridgeSpan Ω`
 uniformly on compact sets. -/
-theorem integral_mul_eq_zero_of_mem_closureOnCompacts_ridgeSpan [MeasurableSpace E]
+theorem _root_.MeasureTheory.Integrable.integral_mul_eq_zero_of_mem_closureOnCompacts_ridgeSpan
+    [MeasurableSpace E]
     [OpensMeasurableSpace E] {μ : Measure E} {ψ : E → ℝ} (hψ : Integrable ψ μ)
     (hψc : HasCompactSupport ψ) {Ω : Set E}
     (hs : ∀ a ∈ Ω, ∀ s : ℝ[X], ∫ x, s.eval ⟪a, x⟫ * ψ x ∂μ = 0) {f : E → ℝ}
@@ -107,14 +109,14 @@ theorem integral_mul_eq_zero_of_mem_closureOnCompacts_ridgeSpan [MeasurableSpace
   have hA : ridgeSpan Ω ≤ A := by
     refine ridgeSpan_le_iff.mpr fun a ha h hh => ⟨by fun_prop, ?_⟩
     -- Weierstrass: `h ∘ ⟪a, ·⟫` is a uniform limit of ridge polynomials on compact sets
-    refine integral_mul_eq_zero_of_mem_closureOnCompacts hψ hψc
+    refine hψ.integral_mul_eq_zero_of_mem_closureOnCompacts hψc
       (S := Set.range fun s : ℝ[X] => fun x => s.eval ⟪a, x⟫) ?_ ?_
     · rintro _ ⟨s, rfl⟩
       exact ⟨hint (by fun_prop), hs a ha s⟩
     · exact comp_mem_closureOnCompacts (e := fun x => ⟪a, x⟫) (by fun_prop)
         (by rintro _ ⟨s, rfl⟩; exact ⟨s, rfl⟩)
         (denseOnCompacts_polynomial_eval.mem_closureOnCompacts hh)
-  exact integral_mul_eq_zero_of_mem_closureOnCompacts (S := (A : Set (E → ℝ))) hψ hψc
+  exact hψ.integral_mul_eq_zero_of_mem_closureOnCompacts (S := (A : Set (E → ℝ))) hψc
     (fun g (hg : Continuous g ∧ _) => ⟨hint hg.1, hg.2⟩)
     (closureOnCompacts_mono (fun g hg => hA hg) hf)
 
@@ -137,60 +139,88 @@ theorem noHomogeneousVanishingOn_iff {ι : Type*} [Fintype ι] {u : OrthonormalB
       (∀ a ∈ Ω, eval (fun i => ⟪u i, a⟫) q = 0) → q = 0 :=
   Iff.rfl
 
-section IntegrationByParts
+section Vanishing
 
-variable [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
-  [μ.IsAddHaarMeasure] {U : TopologicalSpace.Opens E}
+open scoped Pointwise
 
-/-- **Integration by parts against a ridge function.** For a continuously differentiable
-`h : ℝ → ℝ`, vectors `a` and `v`, and a test function `g`,
-`∫ h(⟪a, x⟫) ∂ᵥg(x) dμ = -⟪a, v⟫ ∫ h'(⟪a, x⟫) g(x) dμ` for an additive Haar measure `μ`. -/
-theorem integral_comp_inner_mul_lineDerivOp {h : ℝ → ℝ} (hh : ContDiff ℝ 1 h) (a v : E)
-    (g : 𝓓(U, ℝ)) :
-    ∫ x, h ⟪a, x⟫ * ∂_{v} g x ∂μ = -(⟪a, v⟫ * ∫ x, deriv h ⟪a, x⟫ * g x ∂μ) := by
-  have hs (x : E) : HasFDerivAt (fun y => h ⟪a, y⟫) (deriv h ⟪a, x⟫ • innerSL ℝ a) x :=
-    (hh.differentiable one_ne_zero _).hasDerivAt.comp_hasFDerivAt x (innerSL ℝ a).hasFDerivAt
-  have hs' (x : E) : fderiv ℝ (fun y => h ⟪a, y⟫) x v = ⟪a, v⟫ * deriv h ⟪a, x⟫ := by
-    rw [(hs x).fderiv]
-    simp [mul_comm]
-  have hgd : Differentiable ℝ g := g.contDiff.differentiable (by simp)
-  have hg' (x : E) : ∂_{v} g x = fderiv ℝ g x v := by
-    rw [TestFunction.lineDerivOp_eq_lineDerivCLM ℝ, TestFunction.lineDerivCLM_apply_of_le le_top,
-      (hgd x).lineDeriv_eq_fderiv]
-  -- A nonzero test function forces `E` to be locally compact, hence finite-dimensional.
-  rcases g.hasCompactSupport.eq_zero_or_locallyCompactSpace_of_addGroup g.continuous with hg0 | _
-  · simp [hg', hg0]
-  have : FiniteDimensional ℝ E := .of_locallyCompactSpace ℝ
-  have hint {k : E → ℝ} (hk : Continuous k) (G : 𝓓(U, ℝ)) : Integrable (fun x => k x * G x) μ :=
-    (hk.mul G.continuous).integrable_of_hasCompactSupport G.hasCompactSupport.mul_left
-  have hc : Continuous fun x => h ⟪a, x⟫ := hh.continuous.comp (by fun_prop)
-  have hc' : Continuous fun x => deriv h ⟪a, x⟫ := (hh.continuous_deriv le_rfl).comp (by fun_prop)
-  have hfg' := hint hc (∂_{v} g)
-  simp_rw [hg'] at hfg' ⊢
-  rw [integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable ?_ hfg' (hint hc g)
-    (fun x _ => (hs x).differentiableAt) (fun x _ => hgd x)]
-  · simp_rw [hs', mul_assoc, integral_const_mul]
-  · simp_rw [hs', mul_assoc]
-    exact (hint hc' g).const_mul _
+variable {ι κ : Type*} [Fintype ι] [Fintype κ] {u : OrthonormalBasis ι ℝ E}
+  {Ω Ω' : Set E}
 
-/-- **Repeated integration by parts against a ridge function.** For an `n` times continuously
-differentiable `h : ℝ → ℝ`, vectors `a` and `v`, and a test function `g`,
-`∫ h(⟪a, x⟫) ∂ᵥⁿg(x) dμ = (-⟪a, v⟫)ⁿ ∫ h⁽ⁿ⁾(⟪a, x⟫) g(x) dμ` for an additive Haar measure `μ`. -/
-theorem integral_comp_inner_mul_iterate_lineDerivOp {n : ℕ} {h : ℝ → ℝ} (hh : ContDiff ℝ n h)
-    (a v : E) (g : 𝓓(U, ℝ)) :
-    ∫ x, h ⟪a, x⟫ * (∂_{v})^[n] g x ∂μ =
-      (-⟪a, v⟫) ^ n * ∫ x, iteratedDeriv n h ⟪a, x⟫ * g x ∂μ := by
-  induction n generalizing g with
-  | zero => simp
-  | succ n ih =>
-    have h1 : ContDiff ℝ 1 (iteratedDeriv n h) := by
-      rw [iteratedDeriv_eq_iterate]
-      exact_mod_cast ContDiff.iterate_deriv' 1 n (by rwa [Nat.add_comm 1 n])
-    rw [Function.iterate_succ_apply, ih (hh.of_le (by exact_mod_cast n.le_succ)),
-      integral_comp_inner_mul_lineDerivOp h1, ← iteratedDeriv_succ, pow_succ]
-    ring
+/-- Enlarging the set of directions preserves the vanishing condition. -/
+@[gcongr]
+theorem NoHomogeneousVanishingOn.mono (h : NoHomogeneousVanishingOn u Ω) (hs : Ω ⊆ Ω') :
+    NoHomogeneousVanishingOn u Ω' :=
+  fun m q hq hz => h m q hq fun a ha => hz a (hs ha)
 
-end IntegrationByParts
+/-- The constant polynomial one rules out the empty set of directions. -/
+theorem NoHomogeneousVanishingOn.nonempty (h : NoHomogeneousVanishingOn u Ω) : Ω.Nonempty := by
+  by_contra he
+  exact one_ne_zero (h 0 1 (isHomogeneous_one ι ℝ) fun a ha => (he ⟨a, ha⟩).elim)
+
+/-- A union satisfies the vanishing condition exactly when at least one summand does. -/
+theorem noHomogeneousVanishingOn_union :
+    NoHomogeneousVanishingOn u (Ω ∪ Ω') ↔
+      NoHomogeneousVanishingOn u Ω ∨ NoHomogeneousVanishingOn u Ω' := by
+  refine ⟨fun h => ?_, fun h => h.elim (·.mono Set.subset_union_left)
+    (·.mono Set.subset_union_right)⟩
+  by_contra! hn
+  simp only [noHomogeneousVanishingOn_iff, not_forall] at hn
+  obtain ⟨⟨m, p, hp, hpz, hp0⟩, n, q, hq, hqz, hq0⟩ := hn
+  refine mul_ne_zero hp0 hq0 (h _ _ (hp.mul hq) fun a ha => ?_)
+  rw [map_mul]
+  exact ha.elim (fun ha => mul_eq_zero_of_left (hpz a ha) _)
+    (fun ha => mul_eq_zero_of_right _ (hqz a ha))
+
+/-- Taking all scalar multiples of the directions preserves the vanishing condition. -/
+@[simp]
+theorem noHomogeneousVanishingOn_univ_smul :
+    NoHomogeneousVanishingOn u ((Set.univ : Set ℝ) • Ω) ↔ NoHomogeneousVanishingOn u Ω := by
+  refine ⟨fun h m q hq hz => h m q hq ?_, fun h =>
+    h.mono fun a ha => ⟨1, Set.mem_univ _, a, ha, one_smul ℝ a⟩⟩
+  rintro _ ⟨t, -, a, ha, rfl⟩
+  simpa [Pi.smul_def, smul_eq_mul, real_inner_smul_right, hz a ha] using
+    hq.eval_smul t (fun i => ⟪u i, a⟫)
+
+/-- On the union of the lines through the directions, one can test arbitrary polynomials. -/
+theorem noHomogeneousVanishingOn_iff_eval_eq_zero :
+    NoHomogeneousVanishingOn u Ω ↔ ∀ q : MvPolynomial ι ℝ,
+      (∀ a ∈ (Set.univ : Set ℝ) • Ω, eval (fun i => ⟪u i, a⟫) q = 0) → q = 0 := by
+  refine ⟨fun h q hz => ?_, fun h => noHomogeneousVanishingOn_univ_smul.mp
+    fun _ q _ => h q⟩
+  rw [← sum_homogeneousComponent q]
+  refine Finset.sum_eq_zero fun m _ => h m _ (homogeneousComponent_isHomogeneous m q) ?_
+  intro a ha
+  -- The degree-m component is the coefficient of t^m in the restriction to t • a.
+  let x := fun i => ⟪u i, a⟫
+  have he : aeval (fun i => Polynomial.C (x i) * Polynomial.X) q = 0 := by
+    refine Polynomial.funext fun t => ?_
+    rw [eval_aeval_C_mul_X, Polynomial.eval_zero]
+    simpa [x, Pi.smul_def, smul_eq_mul, real_inner_smul_right] using
+      hz (t • a) ⟨t, Set.mem_univ _, a, ha, rfl⟩
+  rw [← coeff_aeval_C_mul_X, he, Polynomial.coeff_zero]
+
+/-- Expressing the new coordinates as linear forms preserves the vanishing condition. -/
+theorem NoHomogeneousVanishingOn.changeBasis (h : NoHomogeneousVanishingOn u Ω)
+    (v : OrthonormalBasis κ ℝ E) : NoHomogeneousVanishingOn v Ω := by
+  rw [noHomogeneousVanishingOn_iff_eval_eq_zero] at h ⊢
+  intro q hz
+  let L (j : κ) : MvPolynomial ι ℝ := ∑ i, ⟪v j, u i⟫ • X i
+  have he (a : E) : eval (fun i => ⟪u i, a⟫) (aeval L q) = eval (fun j => ⟪v j, a⟫) q := by
+    rw [← aeval_eq_eval, comp_aeval_apply]
+    simp [L, u.sum_inner_mul_inner]
+  have hq := h (aeval L q) fun a ha => (he a).trans (hz a ha)
+  refine MvPolynomial.funext fun y => ?_
+  have hy : (fun j => ⟪v j, ∑ i, y i • v i⟫) = y :=
+    funext (v.orthonormal.inner_right_fintype y)
+  simpa only [hy, hq, map_zero] using (he (∑ i, y i • v i)).symm
+
+/-- The vanishing condition is independent of the orthonormal basis. -/
+theorem _root_.OrthonormalBasis.noHomogeneousVanishingOn_iff (u : OrthonormalBasis ι ℝ E)
+    (v : OrthonormalBasis κ ℝ E) :
+    NoHomogeneousVanishingOn u Ω ↔ NoHomogeneousVanishingOn v Ω :=
+  ⟨(·.changeBasis v), (·.changeBasis u)⟩
+
+end Vanishing
 
 /-- The finite-dimensional case of `not_denseOnCompacts_ridgeSpan_of_sum_mul_inner_pow`, where an
 additive Haar measure and smooth bump functions are available. -/
@@ -216,14 +246,16 @@ private theorem not_denseOnCompacts_ridgeSpan_of_sum_mul_inner_pow_of_finiteDime
     simp_rw [hψ, Finset.mul_sum, mul_left_comm _ (c _)]
     rw [integral_finsetSum _ fun k _ =>
       (hint (h := fun x => h ⟪a, x⟫) (hh.continuous.comp (by fun_prop)) _).const_mul (c k)]
-    simp_rw [integral_const_mul, integral_comp_inner_mul_iterate_lineDerivOp hh]
+    simp_rw [integral_const_mul, ← innerSL_apply_apply ℝ a,
+      hh.integral_comp_clm_mul_iterate_lineDerivOp (innerSL ℝ a),
+      innerSL_apply_apply]
     rw [Finset.sum_mul]
     refine Finset.sum_congr rfl fun k _ => ?_
     rw [real_inner_comm, neg_pow]
     ring
   refine hQ ?_
   have hφ : 0 < ∫ x, φ x ∂μ := f.integral_pos
-  have hzero := integral_mul_eq_zero_of_mem_closureOnCompacts_ridgeSpan (μ := μ)
+  have hzero := Integrable.integral_mul_eq_zero_of_mem_closureOnCompacts_ridgeSpan (μ := μ)
     (ψ.continuous.integrable_of_hasCompactSupport ψ.hasCompactSupport) ψ.hasCompactSupport
     (fun a ha s => by
       rw [key (h := fun t => s.eval t) (by simpa using Polynomial.contDiff_aeval (𝕜 := ℝ) s m),
