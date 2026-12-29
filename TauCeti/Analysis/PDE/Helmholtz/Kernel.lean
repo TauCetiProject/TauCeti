@@ -277,12 +277,6 @@ theorem helmholtzKernel_of_finrank_eq_three (hV : finrank ℝ V = 3) {k : ℝ} (
   have harg : ((k : ℂ) * ‖x‖).arg ≠ π := by
     rw [← ofReal_mul, arg_ofReal_of_nonneg (by positivity)]
     exact Real.pi_ne_zero.symm
-  -- DLMF 10.16.1: `H⁽¹⁾_{1/2}(z) = −i (2/(πz))^{1/2} e^{iz}` off the negative real axis.
-  have hH : hankelH1 (1 / 2) ((k : ℂ) * ‖x‖) =
-      -I * (2 / (π * ((k : ℂ) * ‖x‖))) ^ (1 / 2 : ℂ) * cexp (I * (k * ‖x‖)) := by
-    rw [hankelH1_def, besselJ_one_half harg, besselY_one_half harg,
-      mul_comm I ((k : ℂ) * ‖x‖), exp_mul_I]
-    linear_combination (2 / (π * ((k : ℂ) * ‖x‖))) ^ (1 / 2 : ℂ) * sin (k * ‖x‖) * I_sq
   -- For `z = k|x| > 0` the factor `(2/(πz))^{1/2}` is real, and multiplies `(k/(2π|x|))^{1/2}`
   -- to `(π|x|)⁻¹`.
   have hB : (2 / (π * ((k : ℂ) * ‖x‖))) ^ (1 / 2 : ℂ) =
@@ -297,8 +291,8 @@ theorem helmholtzKernel_of_finrank_eq_three (hV : finrank ℝ V = 3) {k : ℝ} (
       Real.sqrt_sq (by positivity)]
   have hAB' := congrArg (fun t : ℝ ↦ (t : ℂ)) hAB
   push_cast at hAB'
-  rw [helmholtzKernel_of_ne_zero k hx, hν, ofReal_div, ofReal_one, ofReal_ofNat, hH, hB,
-    mul_assoc I]
+  rw [helmholtzKernel_of_ne_zero k hx, hν, ofReal_div, ofReal_one, ofReal_ofNat,
+    hankelH1_one_half harg, hB, mul_assoc I]
   linear_combination (-(cexp (I * (k * ‖x‖)) * ((k / (2 * π * ‖x‖)) ^ (1 / 2 : ℝ) : ℝ) *
     ((2 / (π * (k * ‖x‖))) ^ (1 / 2 : ℝ) : ℝ) / 4)) * I_sq + cexp (I * (k * ‖x‖)) / 4 * hAB'
 

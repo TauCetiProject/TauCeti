@@ -5,12 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Equiv
-public import Mathlib.Algebra.Ring.NonZeroDivisors
-import Mathlib.Algebra.Algebra.Bilinear
-import Mathlib.Algebra.Module.Submodule.Equiv
+public import TauCeti.RingTheory.QCalculus.Framing.Modified
 import Mathlib.Algebra.Ring.GeomSum
-import Mathlib.Tactic.LinearCombination
 
 /-!
 # `q`-framings and their `q`-derivatives
@@ -27,11 +23,17 @@ where `[n]_q = 1 + q + ⋯ + q ^ (n - 1)`. They deform partial derivatives: the 
 a framed algebra is the Koszul complex of the operators `∇_s`, and `q`-connections are modules with
 operators satisfying a Leibniz rule over the `∇_s`.
 
+A `q`-framing is a modified `q`-framing (`TauCeti.ModifiedQFraming`) for its coordinates `x_s`, and
+also for the elements `(q - 1) x_s`. The operators `∇_s` are the modified `q`-derivatives of the
+second one, from which they inherit their properties.
+
 The nonzerodivisor condition excludes `q = 1` unless `E` is trivial or there are no coordinates.
 
 ## Main definitions
 
 * `TauCeti.QFraming ι E q`: a `q`-framing of `E` with coordinates indexed by `ι`.
+* `TauCeti.QFraming.toModified`, `TauCeti.QFraming.toModifiedSMul`: the modified `q`-framings with
+  the coordinates `x_s` and `(q - 1) x_s`.
 * `TauCeti.QFraming.qDeriv`: the `q`-derivatives of a `q`-framing.
 
 ## Main results
@@ -95,28 +97,53 @@ theorem gamma_symm_coord_of_ne {s t : ι} (h : t ≠ s) :
     (F.gamma s).symm (F.coord t) = F.coord t := by
   rw [AlgEquiv.symm_apply_eq, F.gamma_coord_of_ne h]
 
+/-- The modified `q`-framing with the coordinates `(q - 1) x_s` and the automorphisms `γ_s`. Its
+modified `q`-derivatives are the `q`-derivatives `∇_s` (`TauCeti.QFraming.toModifiedSMul_qDeriv`).
+-/
+def toModifiedSMul : ModifiedQFraming ι E q where
+  coord s := (q - 1) • F.coord s
+  gamma := F.gamma
+  gamma_comm := F.gamma_comm
+  gamma_coord_self s := by rw [map_smul, gamma_coord_self, smul_comm]
+  gamma_coord_of_ne h := by rw [map_smul, F.gamma_coord_of_ne h]
+  coord_mem_nonZeroDivisors := F.smul_coord_mem_nonZeroDivisors
+  coord_dvd := F.smul_coord_dvd
+
+/-- The coordinates are multiplied by `q - 1`. -/
+@[simp]
+theorem toModifiedSMul_coord (s : ι) : F.toModifiedSMul.coord s = (q - 1) • F.coord s :=
+  (rfl)
+
+/-- The automorphisms are unchanged. -/
+@[simp]
+theorem toModifiedSMul_gamma (s : ι) : F.toModifiedSMul.gamma s = F.gamma s :=
+  (rfl)
+
 /-- Multiplication by `(q - 1) x_s` can be cancelled. -/
 theorem smul_coord_mul_left_cancel {s : ι} {f g : E}
     (h : (q - 1) • F.coord s * f = (q - 1) • F.coord s * g) : f = g :=
-  (mul_cancel_left_mem_nonZeroDivisors (F.smul_coord_mem_nonZeroDivisors s)).1 h
+  F.toModifiedSMul.coord_mul_left_cancel (by rwa [toModifiedSMul_coord])
 
 /-- The **`q`-derivative** `∇_s f = (γ_s f - f) / ((q - 1) x_s)` in the direction of the coordinate
 `x_s` of a `q`-framing. It is characterized by `(q - 1) x_s ∇_s f = γ_s f - f`
 (`TauCeti.QFraming.qDeriv_eq_iff`). -/
 noncomputable def qDeriv (s : ι) : E →ₗ[D] E :=
-  ((F.gamma s).toLinearMap - .id).codRestrictOfInjective (.mulLeft D ((q - 1) • F.coord s))
-    (fun _ _ ↦ F.smul_coord_mul_left_cancel) fun f ↦ (F.smul_coord_dvd s f).imp fun _ ↦ Eq.symm
+  F.toModifiedSMul.qDeriv s
+
+/-- The `q`-derivatives are the modified `q`-derivatives for the coordinates `(q - 1) x_s`. -/
+@[simp]
+theorem toModifiedSMul_qDeriv (s : ι) : F.toModifiedSMul.qDeriv s = F.qDeriv s :=
+  (rfl)
 
 /-- The defining equation `(q - 1) x_s ∇_s f = γ_s f - f` of the `q`-derivative. -/
 theorem smul_coord_mul_qDeriv (s : ι) (f : E) :
-    (q - 1) • F.coord s * F.qDeriv s f = F.gamma s f - f :=
-  LinearMap.codRestrictOfInjective_comp_apply _ (.mulLeft D ((q - 1) • F.coord s)) _ _ f
+    (q - 1) • F.coord s * F.qDeriv s f = F.gamma s f - f := by
+  simpa using F.toModifiedSMul.coord_mul_qDeriv s f
 
 /-- The `q`-derivative is characterized by `(q - 1) x_s ∇_s f = γ_s f - f`. -/
 theorem qDeriv_eq_iff {s : ι} {f g : E} :
-    F.qDeriv s f = g ↔ (q - 1) • F.coord s * g = F.gamma s f - f :=
-  ⟨fun h ↦ h ▸ F.smul_coord_mul_qDeriv s f,
-    fun h ↦ F.smul_coord_mul_left_cancel ((F.smul_coord_mul_qDeriv s f).trans h.symm)⟩
+    F.qDeriv s f = g ↔ (q - 1) • F.coord s * g = F.gamma s f - f := by
+  simpa using F.toModifiedSMul.qDeriv_eq_iff (s := s) (f := f) (g := g)
 
 /-- `γ_s = id + (q - 1) x_s ∇_s`. -/
 theorem gamma_eq_add (s : ι) (f : E) :
@@ -125,7 +152,7 @@ theorem gamma_eq_add (s : ι) (f : E) :
 
 /-- The `q`-derivatives vanish exactly on the elements fixed by the automorphism. -/
 theorem qDeriv_eq_zero_iff {s : ι} {f : E} : F.qDeriv s f = 0 ↔ F.gamma s f = f := by
-  rw [qDeriv_eq_iff, mul_zero, eq_comm, sub_eq_zero]
+  simpa using F.toModifiedSMul.qDeriv_eq_zero_iff (s := s) (f := f)
 
 /-- The `q`-derivatives vanish on the coefficient ring. -/
 @[simp]
@@ -145,9 +172,7 @@ theorem qDeriv_coord_of_ne {s t : ι} (h : t ≠ s) : F.qDeriv s (F.coord t) = 0
 /-- **The twisted Leibniz rule** `∇_s (f g) = ∇_s f * g + γ_s f * ∇_s g`. -/
 theorem qDeriv_mul (s : ι) (f g : E) :
     F.qDeriv s (f * g) = F.qDeriv s f * g + F.gamma s f * F.qDeriv s g := by
-  rw [qDeriv_eq_iff, map_mul]
-  linear_combination g * F.smul_coord_mul_qDeriv s f +
-    F.gamma s f * F.smul_coord_mul_qDeriv s g
+  simpa using F.toModifiedSMul.qDeriv_mul s f g
 
 /-- `∇_s (x_s ^ n) = [n]_q x_s ^ (n - 1)`, where `[n]_q = 1 + q + ⋯ + q ^ (n - 1)`. -/
 @[simp]
@@ -168,18 +193,12 @@ theorem qDeriv_coord_self (s : ι) : F.qDeriv s (F.coord s) = 1 := by
 /-- For `t ≠ s`, the `q`-derivative `∇_s` commutes with the automorphism `γ_t`. -/
 theorem qDeriv_gamma_of_ne {s t : ι} (h : t ≠ s) (f : E) :
     F.qDeriv s (F.gamma t f) = F.gamma t (F.qDeriv s f) := by
-  rw [qDeriv_eq_iff, F.gamma_comm s t, ← map_sub, ← smul_coord_mul_qDeriv, map_mul, map_smul,
-    F.gamma_coord_of_ne h.symm]
+  simpa using F.toModifiedSMul.qDeriv_gamma_of_ne h f
 
 /-- The `q`-derivatives commute. -/
 theorem qDeriv_comm (s t : ι) (f : E) :
     F.qDeriv s (F.qDeriv t f) = F.qDeriv t (F.qDeriv s f) := by
-  obtain rfl | h := eq_or_ne t s
-  · rfl
-  -- `γ_s` fixes `(q - 1) x_t`, so `(q - 1) x_t ∇_s ∇_t f = ∇_s (γ_t f - f)`.
-  refine Eq.symm (F.qDeriv_eq_iff.2 ?_)
-  rw [← F.qDeriv_gamma_of_ne h, ← map_sub, ← smul_coord_mul_qDeriv, qDeriv_mul, map_smul,
-    map_smul, F.qDeriv_coord_of_ne h, F.gamma_coord_of_ne h, smul_zero, zero_mul, zero_add]
+  simpa using F.toModifiedSMul.qDeriv_comm s t f
 
 /-- The `q`-derivatives are a commuting family of endomorphisms, so that they have a Koszul
 complex. -/
@@ -196,6 +215,35 @@ theorem map_qDeriv {κ E' : Type*} [CommRing E'] [Algebra D E'] (F' : QFraming �
   Eq.symm <| F'.qDeriv_eq_iff.2 <| by
     rw [smul_mul_assoc, ← hcoord, ← map_smul, ← smul_mul_assoc, smul_coord_mul_qDeriv, map_sub,
       hgamma]
+
+/-! ### The modified `q`-framing with the same coordinates -/
+
+/-- The modified `q`-framing underlying a `q`-framing, with the same coordinates and
+automorphisms. -/
+def toModified : ModifiedQFraming ι E q where
+  __ := F
+  coord_mem_nonZeroDivisors s := by
+    have h := F.smul_coord_mem_nonZeroDivisors s
+    rw [Algebra.smul_def] at h
+    exact (mul_mem_nonZeroDivisors.1 h).2
+  coord_dvd s f := (Dvd.intro_left _ (Algebra.smul_def _ _).symm).trans (F.smul_coord_dvd s f)
+
+/-- The coordinates are unchanged. -/
+@[simp]
+theorem toModified_coord (s : ι) : F.toModified.coord s = F.coord s :=
+  (rfl)
+
+/-- The automorphisms are unchanged. -/
+@[simp]
+theorem toModified_gamma (s : ι) : F.toModified.gamma s = F.gamma s :=
+  (rfl)
+
+/-- The modified `q`-derivatives of a `q`-framing are `q - 1` times its `q`-derivatives. -/
+@[simp]
+theorem toModified_qDeriv (s : ι) : F.toModified.qDeriv s = (q - 1) • F.qDeriv s :=
+  LinearMap.ext fun f ↦ F.toModified.qDeriv_eq_iff.2 <| by
+    rw [toModified_coord, toModified_gamma, LinearMap.smul_apply, mul_smul_comm, ← smul_mul_assoc,
+      smul_coord_mul_qDeriv]
 
 end QFraming
 

@@ -32,6 +32,7 @@ matrix.
   `Dⁿ g = d(g)ⁿ • g`.
 * `TauCeti.Bialgebra.exists_iterate_leftInvariantDerivation_eq_zero_of_isGroupLikeElem`: if
   `d(g)` is nilpotent then an iterate of `D` kills `g`.
+* `Derivation.apply_pow_of_isGroupLikeElem`: `d(g ^ n) = n • d(g)`.
 
 ## References
 
@@ -75,3 +76,19 @@ theorem exists_iterate_leftInvariantDerivation_eq_zero_of_isGroupLikeElem
   exact ⟨n, by rw [iterate_leftInvariantDerivation_apply_of_isGroupLikeElem d hg, hn, zero_smul]⟩
 
 end TauCeti.Bialgebra
+
+namespace Derivation
+
+open TauCeti
+
+/-- **The differential of a power of a character** at the identity: `d(g ^ n) = n • d(g)` for a
+group-like element `g`, whose counit is `1`. -/
+theorem apply_pow_of_isGroupLikeElem {R H B : Type*} [CommSemiring R] [CommSemiring H]
+    [Bialgebra R H] [CommSemiring B] [Algebra R B]
+    (d : Derivation R H (Bialgebra.CounitAlgebra R H B)) {g : H} (hg : IsGroupLikeElem R g)
+    (n : ℕ) : d (g ^ n) = n • d g := by
+  apply (Bialgebra.CounitAlgebra.algEquivSelf R H B).injective
+  rw [d.leibniz_pow, map_nsmul, Bialgebra.CounitAlgebra.algEquivSelf_smul,
+    Bialgebra.counit_pow, hg.counit_eq_one, one_pow, map_one, one_mul, map_nsmul]
+
+end Derivation
