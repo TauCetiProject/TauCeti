@@ -41,15 +41,17 @@ the mass bounds ask for a smooth structure on `N`, as the regularity of `H` does
 
 * `TauCeti.grassmannBundle.tangentialDivergence_immersionLift_eq_divergence_sub_meanCurvature`:
   `div_Σ X = div_M (df^* X) - k ⟪H, X⟫`.
+* `TauCeti.continuous_inner_immersionMeanCurvatureVector`: `⟪H, X ∘ f⟫` is continuous for a `C¹`
+  field `X`.
 * `TauCeti.grassmannBundle.firstVariation_immersionMeasure_eq_integral_inner_meanCurvature`:
-  **the first variation of a `C²` submanifold is `-k ∫ ⟪H, X⟫`**.
+  **the first variation of a `C²` submanifold is `-m k ∫ ⟪H, X ∘ f⟫`**.
 * `TauCeti.IsMinimalImmersion.isStationary_immersionMeasure`: a proper minimal immersion is
   stationary.
 * `TauCeti.grassmannBundle.isStationary_immersionMeasure_iff_isMinimalImmersion`: a closed embedded
   submanifold is stationary if and only if it is minimal.
 * `TauCeti.grassmannBundle.firstVariationMass_immersionMeasure_le` and
   `TauCeti.grassmannBundle.hasLocallyBoundedFirstVariation_immersionMeasure`: the total first
-  variation of a set `U` is at most `k ∫_{f⁻¹ U} |H|`, so that the first variation of a proper
+  variation of a set `U` is at most `m k ∫_{f⁻¹ U} |H|`, so that the first variation of a proper
   immersion is locally bounded.
 
 ## References
@@ -84,7 +86,9 @@ local notation "Hf" => immersionMeanCurvatureVector (I := I) ∇N f
 /-- **Tangential divergence along a submanifold.** Along a `C²` isometric immersion `f : M → N`, the
 divergence of a `C¹` field `X` of `N` over the tangent spaces of `M` is the divergence on `M` of its
 tangential part `df^* X` minus `k ⟪H, X⟫`, where `H` is the mean curvature vector (the average, not
-the trace, of the second fundamental form) and `k = dim M`. -/
+the trace, of the second fundamental form) and `k = dim M`. The metric of `M` is `C¹` because `f` is
+isometric (`ContMDiff.isContMDiffRiemannianBundle_of_inner_mfderiv`), but this is an instance
+argument, since `divergence` cannot be stated without it. -/
 theorem tangentialDivergence_immersionLift_eq_divergence_sub_meanCurvature
     [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
     (hi : ∀ x, Injective (mfderiv I J f x)) (hf : ContMDiff I J 2 f)
@@ -106,7 +110,7 @@ theorem tangentialDivergence_immersionLift_eq_divergence_sub_meanCurvature
       (a.toOrthonormalBasis ho)
 
 /-- The pairing of the mean curvature vector of a submanifold with a `C¹` field is continuous. -/
-theorem continuous_inner_immersionMeanCurvatureVector (hf : ContMDiff I J 2 f)
+theorem _root_.TauCeti.continuous_inner_immersionMeanCurvatureVector (hf : ContMDiff I J 2 f)
     (hg : ∀ x (v w : TangentSpace I x), ⟪mfderiv I J f x v, mfderiv I J f x w⟫_ℝ = ⟪v, w⟫_ℝ)
     (hX : ContMDiff J J.tangent 1 (fun y ↦ (⟨y, X y⟩ : TangentBundle J N))) :
     Continuous fun x ↦ ⟪Hf x, X (f x)⟫_ℝ := by
@@ -214,24 +218,6 @@ private theorem eNorm_firstVariation_immersionMeasure_le
 
 variable [IsManifold J ∞ N] [T2Space N]
 
-omit [I.Boundaryless] [T2Space M] [LindelofSpace M] [MeasurableSpace M] [BorelSpace M]
-  [MeasurableSpace N] [BorelSpace N]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
-/-- `|H|` is continuous for a `C²` isometric immersion and the Levi-Civita connection of a `C¹`
-metric. -/
-private theorem continuous_norm_meanCurvature
-    (hi : ∀ x, Injective (mfderiv I J f x)) (hf : ContMDiff I J 2 f)
-    (hg : ∀ x (v w : TangentSpace I x), ⟪mfderiv I J f x v, mfderiv I J f x w⟫_ℝ = ⟪v, w⟫_ℝ) :
-    Continuous fun x ↦ ‖Hf x‖ := by
-  have : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
-    ContMDiff.isContMDiffRiemannianBundle_of_inner_mfderiv (n := 1)
-      (by simpa only [one_add_one_eq_two] using hf) hg
-  have : IsContMDiffRiemannianBundle J 0 F (fun y : N ↦ TangentSpace J y) := .of_le zero_le_one
-  have : ContMDiffCovariantDerivative ∇N 0 :=
-    ⟨contMDiffCovariantDerivativeOn_leviCivitaConnection (m := 2) (k := 1) isOpen_univ
-      (by simp) (by simp)⟩
-  exact continuous_norm_immersionMeanCurvatureVector hf hi
-
 /-- The total first variation of `m` sheets of a proper `C²` isometric immersion satisfies
 `‖δ[Σ]‖(U) ≤ m k ∫_{f⁻¹ U} |H| dvol_M` for every Borel set `U`, where `H` is the averaged mean
 curvature vector and `k = dim M`. -/
@@ -243,7 +229,7 @@ theorem firstVariationMass_immersionMeasure_le
       (m * finrank ℝ E : ℕ) * ∫⁻ x in f ⁻¹' U, ‖Hf x‖ₑ ∂riemannianVolume I M := by
   have hH : Measurable fun x ↦ ‖Hf x‖ₑ := by
     simpa only [ofReal_norm] using
-      (continuous_norm_meanCurvature hi hf hg).measurable.ennreal_ofReal
+      (continuous_norm_immersionMeanCurvatureVector_leviCivita hf hg).measurable.ennreal_ofReal
   refine (firstVariationMass_le_measure fun X hX hXc _ ↦
     eNorm_firstVariation_immersionMeasure_le hi hf hg hp m hH hX hXc).trans_eq ?_
   rw [Measure.map_apply hf.continuous.measurable hU,
@@ -261,8 +247,9 @@ theorem hasLocallyBoundedFirstVariation_immersionMeasure
     (ENNReal.mul_lt_top (ENNReal.natCast_lt_top _) ?_)).ne
   have := isLocallyFiniteMeasure_riemannianVolume (I := I) (M := M)
   simpa only [HasFiniteIntegral, eNorm_norm] using
-    ((continuous_norm_meanCurvature hi hf hg).continuousOn.integrableOn_compact
-      (μ := riemannianVolume I M) (hp.isCompact_preimage hK)).hasFiniteIntegral
+    ((continuous_norm_immersionMeanCurvatureVector_leviCivita hf
+      hg).continuousOn.integrableOn_compact (μ := riemannianVolume I M)
+        (hp.isCompact_preimage hK)).hasFiniteIntegral
 
 end Mass
 
