@@ -270,8 +270,8 @@ theorem rectifiableVarifold_congr (hS₁ : CountablyRectifiable k S₁)
     filter_upwards [hθ, hS.mem_iff] with x hx hxS hx₁ using hx ⟨hx₁, hxS.1 hx₁⟩
   rcases rectifiableVarifold_cases hS₁ hS₁m with ⟨P, hPm, hP⟩ | ⟨hE, -⟩
   · rw [rectifiableVarifold_eq_graphPlan hS₁ hS₁m hPm hP, rectifiableVarifold_eq_graphPlan
-      (hS₁.congr hS) (hS₁m.congr hS) hPm (hP.mono_ae hS.symm.le), ← Measure.restrict_congr_set hS,
-      withDensity_congr_ae hθ']
+      (hS₁.congr hS) (hS₁m.congr hS) hPm (hP.mono_ae (hS.mem_iff.mono fun _ h ↦ h.2)),
+      ← Measure.restrict_congr_set hS, withDensity_congr_ae hθ']
   · rw [Measure.eq_zero_of_isEmpty (rectifiableVarifold k W S₁ θ₁), Measure.eq_zero_of_isEmpty
       (rectifiableVarifold k W S₂ θ₂)]
 
