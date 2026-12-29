@@ -12,10 +12,12 @@ public import TauCeti.RingTheory.Length.SMulTop
 import Mathlib.RingTheory.DedekindDomain.Dvr
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.Algebra.Module.Equiv.Length
 import TauCeti.RingTheory.DedekindDomain.Localization.AtPrime
 import TauCeti.RingTheory.DedekindDomain.ModuleDecomposition
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.Restriction
+import TauCeti.RingTheory.Localization.AtPrime.Quotient
 
 /-!
 # Lengths of quotients over Dedekind domains
@@ -41,6 +43,8 @@ domain `B` and gives length bounds for quotients of finite torsion-free modules.
   a prime `P` of a Dedekind domain, `length_{B_P} (B_P ⧸ J B_P)` is the multiplicity of `P` in the
   factorization of `J`, read off from
   `Ideal.map_algebraMap_eq_maximalIdeal_pow_multiplicity`.
+* `Ideal.length_localization_quotient_eq_multiplicity`: the local ring of `B ⧸ J` at a prime `Q` has
+  length the multiplicity in `J` of the contraction of `Q`.
 * `Ideal.length_quotient_eq_finsum_count_normalizedFactors_mul`: over a base ring `A`,
   `length_A (B ⧸ J) = Σ_m v_m(J) · length_A (B ⧸ m)`.
 * `Ideal.length_quotient_smul_top_eq`: over a Dedekind domain, the length of `J / IJ` equals the
@@ -86,6 +90,19 @@ theorem length_localization_quotient_map_eq_count_normalizedFactors {J : Ideal B
       Multiset.count_eq_zero.2 fun h ↦ hJP (le_of_dvd (dvd_of_mem_normalizedFactors h))
     rw [hcount, Nat.cast_zero, Module.length_eq_zero_iff, Submodule.Quotient.subsingleton_iff]
     exact IsLocalization.AtPrime.map_eq_top_of_not_le _ hJP
+
+/-- **The lengths of the local rings of a quotient of a Dedekind domain are multiplicities.** For a
+nonzero ideal `J` of a Dedekind domain `B` and a prime `Q` of `B ⧸ J`, the local ring `(B ⧸ J)_Q`
+has length over itself equal to the multiplicity in `J` of the contraction of `Q` to `B`. -/
+theorem length_localization_quotient_eq_multiplicity {J : Ideal B} (hJ : J ≠ ⊥)
+    (Q : Ideal (B ⧸ J)) [Q.IsPrime] :
+    Module.length (Localization.AtPrime Q) (Localization.AtPrime Q) =
+      multiplicity (Q.under B) J := by
+  rw [(Localization.AtPrime.quotientEquiv J (Q.under B) Q).toRingEquiv.length_self_eq,
+    ← count_normalizedFactors_eq_multiplicity,
+    ← length_localization_quotient_map_eq_count_normalizedFactors hJ,
+    Module.length_eq_of_surjective (R := Localization.AtPrime (Q.under B) ⧸
+      J.map (algebraMap B (Localization.AtPrime (Q.under B)))) Quotient.mk_surjective]
 
 /-- **The length of a quotient of a Dedekind domain over a base ring.** For a nonzero ideal
 `J` of a Dedekind domain `B`, the length of `B ⧸ J` over `A` is the sum of the multiplicities

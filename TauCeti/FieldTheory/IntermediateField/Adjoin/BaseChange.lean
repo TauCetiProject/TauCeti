@@ -9,6 +9,8 @@ public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.FieldTheory.Normal.Defs
 public import Mathlib.FieldTheory.PurelyInseparable.Basic
 public import Mathlib.Algebra.Polynomial.Lifts
+public import Mathlib.RingTheory.IsTensorProduct
+public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.FieldTheory.Normal.Basic
 import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
@@ -29,7 +31,9 @@ For a tower `K → K₁ → E` and `K → L → E`, if `E` is generated over `L`
 (`TauCeti.IntermediateField.surjective_productLeftAlgHom_of_adjoin_image_eq_top`). Conversely,
 if a surjective `K₁`-algebra homomorphism `K₁ ⊗[K] L →ₐ[K₁] E` restricts to `algebraMap L E` on
 `1 ⊗ l` and `s` generates `K₁` over `K`, then the image of `s` generates `E` over `L`
-(`TauCeti.IntermediateField.adjoin_image_eq_top_of_surjective_tensorProduct`).
+(`TauCeti.IntermediateField.adjoin_image_eq_top_of_surjective_tensorProduct`). In particular the
+image of `s` generates every residue field of `K₁ ⊗[K] L` over `L`
+(`Ideal.adjoin_image_algebraMap_residueField_eq_top`).
 
 Any two extensions `K₁` and `L` of `K` have a compositum `E`, generated over `L` by the image of
 `K₁` (`TauCeti.IntermediateField.exists_field_adjoin_image_eq_top`). If `K₁ / K` is normal or purely
@@ -269,6 +273,33 @@ theorem adjoin_image_eq_top_of_surjective_tensorProduct {K K₁ L E : Type*}
     exact mul_mem (subset_adjoin L _ ⟨k₁, rfl⟩) (_root_.algebraMap_mem _ l)
   simpa [IsScalarTower.coe_toAlgHom'] using
     ((IsScalarTower.toAlgHom K K₁ E).adjoin_range_eq_adjoin_image (F := L) hs).symm.trans htop
+
+/-- **Generators of the residue fields of a base change.** Let `A` be the base change `L ⊗[K] K₁` of
+a field extension `K₁ / K` to `L`, and let `P` be a prime of `A`. If the set `s` generates `K₁` over
+`K`, then its image generates the residue field `κ(P)` over `L`. -/
+theorem _root_.Ideal.adjoin_image_algebraMap_residueField_eq_top {K K₁ L A : Type*} [Field K]
+    [Field K₁] [Field L] [CommRing A] [Algebra K K₁] [Algebra K L] [Algebra K₁ A] [Algebra L A]
+    [Algebra K A] [IsScalarTower K K₁ A] [IsScalarTower K L A] [h : Algebra.IsPushout K L K₁ A]
+    (P : Ideal A) [P.IsPrime] {s : Set K₁} (hs : adjoin K s = ⊤) :
+    adjoin L (algebraMap K₁ P.ResidueField '' s) = ⊤ := by
+  have hK₁ (x : K₁) :
+      algebraMap K₁ P.ResidueField x ∈ adjoin L (algebraMap K₁ P.ResidueField '' s) :=
+    ((IsScalarTower.toAlgHom K K₁ P.ResidueField).adjoin_range_eq_adjoin_image (F := L) hs).le
+      (subset_adjoin L _ ⟨x, rfl⟩)
+  -- `A` is spanned over `L` by the image of `K₁`, and `κ(P)` is the fraction field of `A ⧸ P`.
+  have hA (x : A) :
+      algebraMap A P.ResidueField x ∈ adjoin L (algebraMap K₁ P.ResidueField '' s) := by
+    induction x using h.out.inductionOn with
+    | tmul x => simpa [← IsScalarTower.algebraMap_apply] using hK₁ x
+    | smul c x hx =>
+      rw [Algebra.smul_def, map_mul, ← IsScalarTower.algebraMap_apply]
+      exact mul_mem (_root_.algebraMap_mem _ c) hx
+    | add x y hx hy => rw [map_add]; exact add_mem hx hy
+  refine top_le_iff.1 fun y _ ↦ ?_
+  obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective (A := A ⧸ P) y
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
+  obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective b
+  exact div_mem (hA a) (hA b)
 
 /-- **Existence of a compositum.** Any two field extensions `K₁` and `L` of `K` embed over `K` into
 a field `E` that is generated over `L` by the image of `K₁`, and so by the image of every set of

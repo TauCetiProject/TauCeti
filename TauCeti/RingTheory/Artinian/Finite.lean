@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Artinian.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.RingTheory.Localization.Defs
 import Mathlib.RingTheory.Artinian.Ring
 import Mathlib.RingTheory.HopkinsLevitzki
@@ -29,6 +30,7 @@ is finite over `O`, for instance at its finitely many primes, are finite over `O
   residue field finite over `O` is finite over `O`.
 * `Module.Finite.of_isArtinianRing_of_isLocalization`: a localization of an Artinian `O`-algebra
   that is finite over `O` is finite over `O`.
+* `Module.Finite.residueField_of_isArtinianRing`: so are its residue fields.
 -/
 
 public section
@@ -43,6 +45,15 @@ theorem Module.Finite.of_isArtinianRing_of_isLocalization {O R : Type*} [CommSem
     [IsScalarTower O R L] : Module.Finite O L :=
   .of_surjective (IsScalarTower.toAlgHom O R L).toLinearMap
     (IsArtinianRing.localization_surjective S L)
+
+/-- The residue fields of an Artinian `O`-algebra `R` that is finite over `O` are finite over
+`O`. In particular the residue fields of a finite algebra over a field are finite extensions of
+it. -/
+theorem Module.Finite.residueField_of_isArtinianRing {O R : Type*} [CommRing O] [CommRing R]
+    [IsArtinianRing R] [Algebra O R] [Module.Finite O R] (P : Ideal R) [P.IsPrime] :
+    Module.Finite O P.ResidueField :=
+  .of_surjective (IsScalarTower.toAlgHom O R P.ResidueField).toLinearMap
+    P.algebraMap_residueField_surjective
 
 variable {O A R : Type*} [CommRing O] [CommRing A] [IsLocalRing A] [Algebra O A]
   [Module.Finite O (ResidueField A)] [CommRing R] [IsArtinianRing R] [Algebra O R]

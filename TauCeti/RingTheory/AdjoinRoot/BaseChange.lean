@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.RingTheory.AdjoinRoot.Basic
 
@@ -24,6 +25,8 @@ apply when the image of `f` is given by another expression.
 
 * `AdjoinRoot.algebraOfMapEq`: the algebra structure of `R'[X] ⧸ (g)` over `R[X] ⧸ (f)`.
 * `AdjoinRoot.isPushout_of_map_eq`: `R'[X] ⧸ (g)` is the pushout of `R[X] ⧸ (f)` and `R'` over `R`.
+* `IntermediateField.exists_isPushout_adjoinRoot_map_minpoly`: for `a` integral over a field `F`,
+  with minimal polynomial `f`, the pushout of `F⟮a⟯` and an `F`-algebra `R'` is `R'[X] ⧸ (f)`.
 -/
 
 public section
@@ -74,3 +77,35 @@ theorem isPushout_of_map_eq :
     algebraMap_mk_of_map_eq h]
 
 end AdjoinRoot
+
+namespace IntermediateField
+
+variable {F E : Type*} [Field F] [Field E] [Algebra F E] {a : E}
+
+/-- **The base change of a simple extension.** Let `a` be integral over `F` with minimal polynomial
+`π`. Over an `F`-algebra `R'`, the ring `R'[X] ⧸ (π)` is an algebra over `F⟮a⟯`, with `a` acting as
+the root, and it is the base change of `F⟮a⟯` to `R'`. -/
+theorem exists_isPushout_adjoinRoot_map_minpoly (R' : Type*) [CommRing R'] [Algebra F R']
+    (ha : IsIntegral F a) :
+    ∃ (_ : Algebra F⟮a⟯ (AdjoinRoot ((minpoly F a).map (algebraMap F R'))))
+      (_ : IsScalarTower F F⟮a⟯ (AdjoinRoot ((minpoly F a).map (algebraMap F R')))),
+      Algebra.IsPushout F R' F⟮a⟯ (AdjoinRoot ((minpoly F a).map (algebraMap F R'))) ∧
+        algebraMap F⟮a⟯ (AdjoinRoot ((minpoly F a).map (algebraMap F R')))
+          (AdjoinSimple.gen F a) = AdjoinRoot.root _ := by
+  let := AdjoinRoot.algebraOfMapEq (f := minpoly F a) (R' := R') rfl
+  have := AdjoinRoot.isScalarTower_of_map_eq (f := minpoly F a) (R' := R') rfl
+  have hp := AdjoinRoot.isPushout_of_map_eq (f := minpoly F a) (R' := R') rfl
+  -- Transport the algebra structure of `F[X] ⧸ (π)` along `F[X] ⧸ (π) ≃ F⟮a⟯`.
+  let e := adjoinRootEquivAdjoin F ha
+  let φ : F⟮a⟯ →ₐ[F] AdjoinRoot ((minpoly F a).map (algebraMap F R')) :=
+    (IsScalarTower.toAlgHom F (AdjoinRoot (minpoly F a)) _).comp e.symm.toAlgHom
+  let := φ.toRingHom.toAlgebra
+  have h : IsScalarTower F F⟮a⟯ (AdjoinRoot ((minpoly F a).map (algebraMap F R'))) :=
+    .of_algebraMap_eq' φ.comp_algebraMap.symm
+  refine ⟨_, h, ⟨.comp_equiv e.symm.toLinearEquiv
+    (IsScalarTower.toAlgHom F (AdjoinRoot (minpoly F a)) _).toLinearMap hp.symm.out⟩, ?_⟩
+  refine (congrArg (algebraMap (AdjoinRoot (minpoly F a)) _)
+    (adjoinRootEquivAdjoin_symm_apply_gen F ha)).trans ?_
+  simpa using AdjoinRoot.algebraMap_mk_of_map_eq (f := minpoly F a) (R' := R') rfl X
+
+end IntermediateField

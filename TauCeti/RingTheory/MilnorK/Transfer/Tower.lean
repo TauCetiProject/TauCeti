@@ -19,6 +19,8 @@ import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.IntermediateField.Map
 import TauCeti.FieldTheory.MilnorK.RestrictionKernel
 import TauCeti.FieldTheory.MilnorK.SymbolGenerators
+import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.MilnorK.BassTate
 import TauCeti.RingTheory.MilnorK.Transfer.BaseChange
 import TauCeti.RingTheory.MilnorK.Transfer.Norm
 import TauCeti.RingTheory.Polynomial.QuotientSpan
@@ -33,11 +35,12 @@ composite of the simple transfers (`TauCeti.MilnorK.simpleTransfer`) along it is
 
 `N_l = N_{a₁/F} ∘ N_{a₂/F(a₁)} ∘ ⋯ ∘ N_{aᵣ/F(a₁, …, aᵣ₋₁)} : K_nᴹ(E) → K_nᴹ(F)`
 
-(`TauCeti.MilnorK.towerTransfer`). By a theorem of Kato it depends only on `E / F`, and is then the
-Milnor norm `N_{E/F}`. This file does not prove Kato's theorem in general. It proves the properties
-of `N_l` that hold for every generating list by induction along the tower, and compares two
-generating lists: up to torsion in general, and exactly if `E` has a power basis over `F` such that
-every polynomial over `F` of degree less than its dimension splits.
+(`TauCeti.MilnorK.towerTransfer`). By a theorem of Kato, proved in
+`TauCeti.RingTheory.MilnorK.Transfer.Finite`, it depends only on `E / F`, and is then the Milnor
+norm `N_{E/F}` (`TauCeti.MilnorK.transfer`). This file proves the properties of `N_l` that hold for
+every generating list by induction along the tower, and compares two generating lists: up to torsion
+in general, and exactly if `E` has a power basis over `F` such that every polynomial over `F` of
+degree less than its dimension splits.
 
 * `N_l` commutes with a base change `F' / F` such that `E' = E ⊗[F] F'` is a field, for the
   generating list of `E' / F'` given by the image of `l`
@@ -51,9 +54,7 @@ every polynomial over `F` of degree less than its dimension splits.
   (`TauCeti.MilnorK.degreeMap_algebraMap_towerTransfer_of_splits`). The right-hand side does not
   involve `l`.
 * So for two generating lists `l` and `l'` the class `N_l(x) - N_{l'}(x)` vanishes in `K_nᴹ(M)`, and
-  is killed by `[M : F]` (`TauCeti.MilnorK.finrank_nsmul_towerTransfer_eq`). This is where a proof
-  of Kato's theorem starts: the difference of two tower transfers is torsion, and can be studied one
-  prime at a time.
+  is killed by `[M : F]` (`TauCeti.MilnorK.finrank_nsmul_towerTransfer_eq`).
 * If `E` has a power basis over `F` of dimension `d` and every polynomial over `F` of degree less
   than `d` splits, then `N_l` does not depend on `l`, and it is invariant under isomorphisms of
   extensions of `F` (`TauCeti.MilnorK.towerTransfer_degreeMap_algEquiv_of_splits`).
@@ -100,7 +101,9 @@ The tower transfer is defined by recursion on the list, the base field changing 
 * `TauCeti.MilnorK.towerTransfer_append`: `N_{m ++ l} = N_m ∘ N_l` for generating lists `m` of
   `K / F` and `l` of `E / K`.
 * `TauCeti.MilnorK.coe_towerTransfer_singleton_eq_neg_ratFuncInftyResidue`: `N_[a]` in terms of the
-  residues of a class of `K_{n+1}ᴹ(F(t))`.
+  residues of a class of `K_{n+1}ᴹ(F(t))`, and
+  `TauCeti.MilnorK.towerTransfer_singleton_eq_ratFuncPlaceTransfer`: `N_[a]` as the transfer at the
+  place of `F(t)` given by the minimal polynomial of `a`.
 * `TauCeti.MilnorK.degreeMap_algebraMap_towerTransfer_of_splits`:
   `res_{M/F} ∘ N_l = [E : F]_i · Σ_σ σ_*` if the minimal polynomials over `F` of the elements of `E`
   split over `M`.
@@ -562,6 +565,28 @@ theorem coe_towerTransfer_singleton_eq_neg_ratFuncInftyResidue
   refine coe_simpleTransfer_eq_neg_ratFuncInftyResidue ha ?_ hp
   rw [coe_degreeMap]
   exact (map_map_of_comp_eq_id (RingHom.ext ψ.symm_apply_apply) _).symm
+
+/-- **The tower transfer of a simple extension is the transfer at a place of `F(t)`.** Let `a`
+generate `E / F`, let `π` be a monic irreducible polynomial over `F`, and let `e : F[t]/(π) ≃ E` be
+an isomorphism sending `t` to `a`, so that `π` is the minimal polynomial of `a`. Then `N_[a]` is the
+transfer `TauCeti.MilnorK.ratFuncPlaceTransfer` of the residue field `F[t]/(π)`, read through
+`e`. -/
+theorem towerTransfer_singleton_eq_ratFuncPlaceTransfer (h : adjoin F {b | b ∈ [a]} = ⊤)
+    (π : {π : F[X] // π.Monic ∧ Irreducible π})
+    (e : (F[X] ⧸ Ideal.span {(π : F[X])}) ≃ₐ[F] E) (he : e (Ideal.Quotient.mk _ X) = a) {n : ℕ}
+    (x : degree E n) :
+    towerTransfer h n x = ratFuncPlaceTransfer F n π
+      (degreeMap (e.symm : E →+* F[X] ⧸ Ideal.span {(π : F[X])}) n x) := by
+  obtain ⟨π, hπ, hπ'⟩ := π
+  have h0 : aeval a π = 0 := he ▸ aeval_algHom_quotientSpan_mk_X_eq_zero e.toAlgHom
+  obtain rfl : π = minpoly F a := minpoly.eq_of_irreducible_of_monic hπ' h0 hπ
+  -- Both sides are `-∂_∞(y)` for a class `y` whose only finite residue is the image of `x` at `π`.
+  obtain ⟨y, hy, hy₀⟩ := exists_ratFuncResidue_eq_and_eq_zero ⟨_, hπ, hπ'⟩
+    (degreeMap (e.symm : E →+* F[X] ⧸ Ideal.span {minpoly F a}) n x)
+  refine Subtype.ext ((coe_towerTransfer_singleton_eq_neg_ratFuncInftyResidue h e he ?_ ?_).trans
+    (coe_ratFuncPlaceTransfer_eq_neg_ratFuncInftyResidue hy hy₀).symm)
+  · rw [hy, coe_degreeMap, map_map_of_comp_eq_id (RingHom.ext e.apply_symm_apply)]
+  · exact fun p hp ↦ hy₀ p fun h ↦ hp (congrArg Subtype.val h)
 
 /-! ### Restriction to a splitting field, and the comparison of two towers -/
 
