@@ -106,23 +106,11 @@ elements there are `(q - 1)(q ^ (2g + 2) - q ^ (2g))` squarefree polynomials of 
 theorem card_hyperellipticPolynomials {g : ℕ} (hg : 1 ≤ g) :
     #(hyperellipticPolynomials K g) =
       (Nat.card K - 1) * (Nat.card K ^ (2 * g + 2) - Nat.card K ^ (2 * g)) := by
-  have hset : {f : K[X] | Squarefree f ∧ (f.natDegree = 2 * g + 2 ∨ f.natDegree = 2 * g + 1)} =
-      {f | Squarefree f ∧ f.natDegree = 2 * g + 2} ∪ {f | Squarefree f ∧ f.natDegree = 2 * g + 1} :=
-    by ext f; simp [and_or_left]
-  have hpred : 2 * g + 2 - 1 = 2 * g + 1 := by omega
-  have hfin := finite_setOf_squarefree_natDegree_eq_or K g
-  have hdisj : Disjoint {f : K[X] | Squarefree f ∧ f.natDegree = 2 * g + 2}
-      {f | Squarefree f ∧ f.natDegree = 2 * g + 1} :=
-    Set.disjoint_left.2 fun f (h₁ : _ ∧ _) (h₂ : _ ∧ _) ↦ by omega
-  rw [hyperellipticPolynomials, ← Set.ncard_eq_toFinset_card _ hfin, hset,
-    Set.ncard_union_eq hdisj (hfin.subset fun f (hf : _ ∧ _) ↦ ⟨hf.1, .inl hf.2⟩)
-      (hfin.subset fun f (hf : _ ∧ _) ↦ ⟨hf.1, .inr hf.2⟩),
-    ncard_setOf_squarefree_natDegree_eq, ncard_setOf_squarefree_natDegree_eq,
-    ncard_monicSquarefreePolysOfDegree K (n := 2 * g + 2) (by omega),
-    ncard_monicSquarefreePolysOfDegree K (n := 2 * g + 1) (by omega), ← Nat.mul_add, hpred,
-    Nat.add_sub_cancel,
-    tsub_add_tsub_cancel (Nat.pow_le_pow_right Nat.card_pos (by omega))
-      (Nat.pow_le_pow_right Nat.card_pos (by omega))]
+  have h := ncard_setOf_squarefree_natDegree_eq_or_eq_sub_one_of_three_le K (n := 2 * g + 2)
+    (by omega)
+  rw [show 2 * g + 2 - 1 = 2 * g + 1 by omega, Nat.add_sub_cancel] at h
+  rw [hyperellipticPolynomials,
+    ← Set.ncard_eq_toFinset_card _ (finite_setOf_squarefree_natDegree_eq_or K g), h]
 
 /-- **The number of squarefree binary forms of degree `2g + 2`, through `#GL₂`.** Over a finite
 field with `q` elements and for `g ≥ 1`, there are `(q² - 1)(q² - q) q ^ (2g - 1)` squarefree

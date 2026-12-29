@@ -7,17 +7,26 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Preimmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.BicartesianSq
 public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
+public import TauCeti.AlgebraicGeometry.Modules.Stalk
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
+import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.CategoryTheory.Abelian.DiagramLemmas.Four
+import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Kernels
 import TauCeti.AlgebraicGeometry.LineBundle.Epimorphism
 import TauCeti.AlgebraicGeometry.LineBundle.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat.Exact
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
+import TauCeti.AlgebraicGeometry.Modules.Restriction.Pushforward
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Pushforward
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.AlgebraicGeometry.VectorBundle.FreeLocus
+import TauCeti.AlgebraicGeometry.VectorBundle.ShortExact
 
 /-!
 # Elementary modifications along a morphism
@@ -34,6 +43,13 @@ modification `M ⟶ N` along `γ` with `N` quasi-coherent stays one after every 
 flat or not (`Hom.IsElementaryModification.pullback`). This applies to a section `γ` of a separated
 morphism `Z ⟶ S`, with `B = S`.
 
+Two elementary modifications `M₂ ⟶ M₄` and `M₃ ⟶ M₄` of vector bundles along morphisms `γ` and `δ`
+whose images have disjoint closures can be performed in either order. Away from the closure of the
+image of `γ` the first one is an isomorphism, so on every stalk one of the two is. So their fibre
+product `M₁` is again a vector bundle, the square is also a pushout, and `M₁ ⟶ M₃` and `M₁ ⟶ M₂` are
+elementary modifications along `γ` and `δ`. The same holds for the pushout of two elementary
+modifications `M₁ ⟶ M₂` and `M₁ ⟶ M₃` with the same source.
+
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification`: elementary modifications along a
@@ -41,13 +57,30 @@ morphism `Z ⟶ S`, with `B = S`.
 * `AlgebraicGeometry.Scheme.Modules.Hom.isElementaryModification_iff_exists_shortExact`: the
   description by a short exact sequence `0 → M → N → γ_* L → 0`.
 * `AlgebraicGeometry.Scheme.Modules.Hom.isElementaryModification_iff_of_iso`: invariance under
-  isomorphisms of the source and of the target.
+  isomorphisms of the source and of the target;
+  `AlgebraicGeometry.Scheme.Modules.Hom.isElementaryModification_hom_iff_of_iso` is the version for
+  isomorphisms of vector bundles.
 * `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.isIso_of_isIso`: along a
   preimmersion, a map of elementary modifications is an isomorphism if it is one on the targets.
+* `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.isIso_pullback_map`: elementary
+  modifications along `γ` are isomorphisms over the opens that `γ` misses.
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.ExtendsToElementaryModification`: morphisms of
+  vector bundles over an open that extend to an elementary modification.
 * `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.pullback`: stability under base
   change.
 * `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.pullback_baseChangeMap`: the case
   of the graph of a `T`-point `T ⟶ X` and the base change along `T' ⟶ T`.
+* `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.isIso_stalkFunctor_map_or`: of two
+  elementary modifications along morphisms whose images have disjoint closures, at least one is an
+  isomorphism on each stalk.
+* `AlgebraicGeometry.Scheme.Modules.Hom.isElementaryModification_iff_of_bicartesianSq`: opposite
+  sides of a bicartesian square are elementary modifications along the same morphisms.
+* `AlgebraicGeometry.Scheme.Modules.Hom.IsElementaryModification.bicartesianSq_of_isPullback`: the
+  fibre product of two elementary modifications along morphisms whose images have disjoint closures
+  is a bicartesian square.
+* `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_of_isPullback_of_isElementaryModification`,
+  `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_of_isPushout_of_isElementaryModification`:
+  the fibre product and the pushout of such modifications of vector bundles are vector bundles.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isElementaryModification_sheafι`: the ideal sheaf of a
   closed subscheme `V` is an elementary modification of the structure sheaf along the inclusion
   of `V`.
@@ -104,6 +137,14 @@ theorem Hom.isElementaryModification_iff_of_iso {M' N' : Z.Modules} {f' : M' ⟶
     infer_instance
   · exact mono_of_mono_fac w
 
+/-- For morphisms of vector bundles, being an elementary modification is invariant under
+isomorphisms of the source and of the target in the category of vector bundles. -/
+theorem Hom.isElementaryModification_hom_iff_of_iso {E E' F F' : FiniteLocallyFreeSheaf Z}
+    {φ : E ⟶ F} {φ' : E' ⟶ F'} (eE : E ≅ E') (eF : F ≅ F') (w : φ ≫ eF.hom = eE.hom ≫ φ') :
+    φ.hom.IsElementaryModification γ ↔ φ'.hom.IsElementaryModification γ :=
+  Hom.isElementaryModification_iff_of_iso ((ObjectProperty.ι _).mapIso eE)
+    ((ObjectProperty.ι _).mapIso eF) ((ObjectProperty.ι _).map_commSq ⟨w⟩).w
+
 /-- Let `f : M ⟶ N` and `f' : M' ⟶ N'` be elementary modifications along a preimmersion. A map
 from `f` to `f'` that is an isomorphism `N ≅ N'` on the targets is an isomorphism `M ≅ M'` on the
 sources. -/
@@ -127,6 +168,91 @@ theorem Hom.IsElementaryModification.isIso_of_isIso [IsPreimmersion γ] {M' N' :
     (inferInstanceAs (Epi b)) (inferInstanceAs (Mono c))
   have : Mono a := mono_of_mono_fac w.symm
   exact isIso_of_mono_of_epi a
+
+section Disjoint
+
+/-! ### Elementary modifications along morphisms whose images have disjoint closures -/
+
+variable {T : Scheme.{u}} {δ : T ⟶ Z} {M₁ M₂ M₃ M₄ : Z.Modules} {t : M₁ ⟶ M₂} {l : M₁ ⟶ M₃}
+  {r : M₂ ⟶ M₄} {b : M₃ ⟶ M₄}
+
+/-- An elementary modification along `γ` is an isomorphism on the stalks outside the closure of the
+image of `γ`. -/
+theorem Hom.IsElementaryModification.isIso_stalkFunctor_map (hf : f.IsElementaryModification γ)
+    {z : Z} (hz : z ∉ closure (Set.range γ)) : IsIso ((stalkFunctor z).map f) := by
+  obtain ⟨_, L, -, ⟨e⟩⟩ := hf
+  have : Subsingleton ((cokernel f).presheaf.stalk z) :=
+    AddCommGrpCat.isZero_iff_subsingleton.mp <|
+      .of_iso (AddCommGrpCat.isZero_iff_subsingleton.mpr (subsingleton_stalk_pushforward γ L hz))
+        ((stalkFunctor z).mapIso e)
+  exact f.isIso_stalkFunctor_map_of_subsingleton_stalk_cokernel z
+
+/-- Of two elementary modifications along morphisms whose images have disjoint closures, at least
+one is an isomorphism on each stalk. -/
+theorem Hom.IsElementaryModification.isIso_stalkFunctor_map_or {M' N' : Z.Modules} {g : M' ⟶ N'}
+    (hf : f.IsElementaryModification γ) (hg : g.IsElementaryModification δ)
+    (h : Disjoint (closure (Set.range γ)) (closure (Set.range δ))) (z : Z) :
+    IsIso ((stalkFunctor z).map f) ∨ IsIso ((stalkFunctor z).map g) :=
+  or_iff_not_imp_left.2 fun hz ↦ hg.isIso_stalkFunctor_map
+    (h.notMem_of_mem_left (not_imp_comm.1 hf.isIso_stalkFunctor_map hz))
+
+/-- In a bicartesian square, a side is an elementary modification along `γ` if and only if the
+opposite side is. -/
+theorem Hom.isElementaryModification_iff_of_bicartesianSq (sq : BicartesianSq t l r b) :
+    t.IsElementaryModification γ ↔ b.IsElementaryModification γ := by
+  have := isIso_cokernel_map_of_isPushout sq.toIsPushout
+  let e := asIso (cokernel.map t b l r sq.w.symm)
+  exact ⟨fun ⟨_, L, hL, ⟨i⟩⟩ ↦
+      ⟨Abelian.mono_inr_of_isColimit _ _ sq.toIsPushout.isColimit, L, hL, ⟨e.symm ≪≫ i⟩⟩,
+    fun ⟨_, L, hL, ⟨i⟩⟩ ↦ ⟨sq.toIsPullback.mono_fst_of_mono, L, hL, ⟨e ≪≫ i⟩⟩⟩
+
+/-- The fibre product of two elementary modifications `M₂ ⟶ M₄` and `M₃ ⟶ M₄` along morphisms whose
+images have disjoint closures is a bicartesian square. -/
+theorem Hom.IsElementaryModification.bicartesianSq_of_isPullback
+    (hr : r.IsElementaryModification γ) (hb : b.IsElementaryModification δ)
+    (h : Disjoint (closure (Set.range γ)) (closure (Set.range δ))) (sq : IsPullback t l r b) :
+    BicartesianSq t l r b :=
+  bicartesianSq_of_isPullback_of_forall_isIso_stalkFunctor_map sq
+    (hr.isIso_stalkFunctor_map_or hb h)
+
+/-- The fibre product of two elementary modifications `E₂ ⟶ E₄` and `E₃ ⟶ E₄` of vector bundles
+along morphisms whose images have disjoint closures is a vector bundle. -/
+theorem isFiniteLocallyFree_of_isPullback_of_isElementaryModification
+    {E₂ E₃ E₄ : FiniteLocallyFreeSheaf Z} {t : M₁ ⟶ E₂.obj} {l : M₁ ⟶ E₃.obj}
+    {r : E₂.obj ⟶ E₄.obj} {b : E₃.obj ⟶ E₄.obj} (sq : IsPullback t l r b)
+    (hr : r.IsElementaryModification γ) (hb : b.IsElementaryModification δ)
+    (h : Disjoint (closure (Set.range γ)) (closure (Set.range δ))) :
+    isFiniteLocallyFree Z M₁ :=
+  isFiniteLocallyFree_of_bicartesianSq (hr.bicartesianSq_of_isPullback hb h sq)
+    E₂.property E₃.property E₄.property
+
+/-- The pushout of two elementary modifications `E₁ ⟶ E₂` and `E₁ ⟶ E₃` of vector bundles along
+morphisms whose images have disjoint closures is a vector bundle. -/
+theorem isFiniteLocallyFree_of_isPushout_of_isElementaryModification
+    {E₁ E₂ E₃ : FiniteLocallyFreeSheaf Z} {t : E₁.obj ⟶ E₂.obj} {l : E₁.obj ⟶ E₃.obj}
+    {r : E₂.obj ⟶ M₄} {b : E₃.obj ⟶ M₄} (sq : IsPushout t l r b)
+    (ht : t.IsElementaryModification γ) (hl : l.IsElementaryModification δ)
+    (h : Disjoint (closure (Set.range γ)) (closure (Set.range δ))) :
+    isFiniteLocallyFree Z M₄ :=
+  isFiniteLocallyFree_of_isPushout_of_forall_isIso_stalkFunctor_map sq
+    (ht.isIso_stalkFunctor_map_or hl h)
+
+end Disjoint
+
+/-- An elementary modification along `γ` is an isomorphism over every open whose preimage under `γ`
+is empty. -/
+theorem Hom.IsElementaryModification.isIso_pullback_map (hf : f.IsElementaryModification γ)
+    {U : Z.Opens} (hU : γ ⁻¹ᵁ U = ⊥) : IsIso ((Scheme.Modules.pullback U.ι).map f) := by
+  obtain ⟨hm, L, -, ⟨e⟩⟩ := hf
+  rw [← NatIso.isIso_map_iff (restrictFunctorIsoPullback U.ι) f]
+  have : IsEmpty ((⊥ : S.Opens) : Scheme.{u}) := Set.isEmpty_coe_sort.mpr rfl
+  have hL : IsZero (((pushforward γ).obj L).restrict U.ι) :=
+    isZero_restrict_pushforward_of_preimage_le γ L hU.le (isZero_of_isEmpty _)
+  have hc : IsZero (cokernel ((restrictFunctor U.ι).map f)) :=
+    (hL.of_iso ((restrictFunctor U.ι).mapIso e)).of_iso
+      (PreservesCokernel.iso (restrictFunctor U.ι) f).symm
+  have := Preadditive.epi_of_isZero_cokernel _ hc
+  exact isIso_of_mono_of_epi _
 
 /-- **Base change of elementary modifications.** Let `γ : Y ⟶ Z` be an affine morphism and
 `π : Z ⟶ S` a morphism such that `Y` is flat over `S`, for instance a section of a separated `π`.
@@ -180,6 +306,54 @@ theorem Hom.IsElementaryModification.pullback_baseChangeMap {B X : Scheme.{u}} {
     infer_instance
   refine (Hom.isElementaryModification_pullback_map_hom_iff _ j).mpr
     (hj.pullback (isPullback_baseChangeMap f φ) (isPullback_graphSection φ x).flip)
+
+/-- A morphism `e : E|_U ⟶ F|_U` of vector bundles over an open `U` **extends to an elementary
+modification** along `γ` if it is the restriction of a morphism `E ⟶ F` that is an elementary
+modification along `γ`. For the graph `γ` of a point of a curve, `U` its complement and `e` an
+isomorphism, this says that `e` has no pole along `γ` and that the quotient of `F` by the image of
+`E` is a line bundle on the graph. -/
+def _root_.TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.ExtendsToElementaryModification
+    {E F : FiniteLocallyFreeSheaf Z} {U : Z.Opens} (γ : S ⟶ Z)
+    (e : (FiniteLocallyFreeSheaf.pullback U.ι).obj E ⟶
+      (FiniteLocallyFreeSheaf.pullback U.ι).obj F) : Prop :=
+  ∃ g : E ⟶ F, g.hom.IsElementaryModification γ ∧ (FiniteLocallyFreeSheaf.pullback U.ι).map g = e
+
+/-- A morphism over an open extends to an elementary modification exactly when it is the restriction
+of one. -/
+theorem _root_.TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.extendsToElementaryModification_iff
+    {E F : FiniteLocallyFreeSheaf Z} {U : Z.Opens}
+    {e : (FiniteLocallyFreeSheaf.pullback U.ι).obj E ⟶
+      (FiniteLocallyFreeSheaf.pullback U.ι).obj F} :
+    FiniteLocallyFreeSheaf.ExtendsToElementaryModification γ e ↔
+      ∃ g : E ⟶ F, g.hom.IsElementaryModification γ ∧
+        (FiniteLocallyFreeSheaf.pullback U.ι).map g = e :=
+  Iff.rfl
+
+/-- The restriction of an elementary modification to an open extends to an elementary modification.
+-/
+theorem Hom.IsElementaryModification.extendsToElementaryModification
+    {E F : FiniteLocallyFreeSheaf Z} {g : E ⟶ F} (hg : g.hom.IsElementaryModification γ)
+    (U : Z.Opens) : FiniteLocallyFreeSheaf.ExtendsToElementaryModification γ
+      ((FiniteLocallyFreeSheaf.pullback U.ι).map g) :=
+  ⟨g, hg, rfl⟩
+
+/-- Extending to an elementary modification is invariant under isomorphisms of the two bundles. -/
+theorem
+    _root_.TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.ExtendsToElementaryModification.of_iso
+    {E F E' F' : FiniteLocallyFreeSheaf Z} {U : Z.Opens}
+    {e : (FiniteLocallyFreeSheaf.pullback U.ι).obj E ⟶ (FiniteLocallyFreeSheaf.pullback U.ι).obj F}
+    {e' : (FiniteLocallyFreeSheaf.pullback U.ι).obj E' ⟶
+      (FiniteLocallyFreeSheaf.pullback U.ι).obj F'}
+    (he : FiniteLocallyFreeSheaf.ExtendsToElementaryModification γ e) (a : E ≅ E') (b : F ≅ F')
+    (w : e ≫ (FiniteLocallyFreeSheaf.pullback U.ι).map b.hom =
+      (FiniteLocallyFreeSheaf.pullback U.ι).map a.hom ≫ e') :
+    FiniteLocallyFreeSheaf.ExtendsToElementaryModification γ e' := by
+  obtain ⟨g, hg, rfl⟩ := he
+  refine ⟨a.inv ≫ g ≫ b.hom, ?_, ?_⟩
+  · exact (Hom.isElementaryModification_iff_of_iso ((ObjectProperty.ι _).mapIso a)
+      ((ObjectProperty.ι _).mapIso b) (by simp)).mp hg
+  · rw [Functor.map_comp, Functor.map_comp, w, ← Functor.map_comp_assoc, a.inv_hom_id,
+      CategoryTheory.Functor.map_id, Category.id_comp]
 
 /-- The ideal sheaf `I ⟶ 𝒪_X` of a closed subscheme `V(I)` is an elementary modification along the
 inclusion `V(I) ⟶ X`: its cokernel is the direct image of the structure sheaf of `V(I)`. -/

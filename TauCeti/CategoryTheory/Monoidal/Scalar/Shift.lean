@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Shift.CommShiftTwo
 public import TauCeti.CategoryTheory.Center.Basic
 public import TauCeti.CategoryTheory.Monoidal.Scalar.Center
+import TauCeti.CategoryTheory.Monoidal.Shift
 
 /-!
 # The action of the central ring commutes with the shifts
@@ -47,10 +48,7 @@ theorem scalarRightRingHom_app_shift [HasShift C ℤ] [∀ n : ℤ, (shiftFuncto
   let w : X⟦a⟧ ≅ X⟦a⟧ := (ρ_ (X⟦a⟧)).symm ≪≫ ((tensorRight (𝟙_ C)).commShiftIso a).app X ≪≫
     (shiftFunctor C a).mapIso (ρ_ X)
   have key : z.app (X⟦a⟧) = w.hom ≫ (z.app X)⟦a⟧' ≫ w.inv := by
-    have := NatTrans.app_shift ((curriedTensor C).flip.map r.asHom) a X
-    simp only [Functor.flip_obj_obj, curriedTensor_obj_obj, Functor.flip_map_app,
-      curriedTensor_obj_map] at this
-    simp [z, w, scalarRightRingHom_app, this]
+    simp [z, w, scalarRightRingHom_app, shift_whiskerLeft]
   -- A central element commutes with every automorphism, so the conjugation is trivial.
   rw [← CatCenter.inv_comp_app_comp_hom z w, key]
   simp

@@ -62,6 +62,9 @@ onto `A`. There `π` is a nonzerodivisor, so the ghost map is injective.
 * `TauCeti.RamifiedWittVector.verschiebung_pow_mul_frobenius_pow`,
   `TauCeti.RamifiedWittVector.frobenius_pow_verschiebung_pow`: the `n`-fold projection formula
   `Vⁿ (u * Fⁿ y) = Vⁿ u * y` and `Fⁿ Vⁿ = πⁿ`.
+* `TauCeti.RamifiedWittVector.verschiebung_pow_mul_verschiebung_pow`,
+  `TauCeti.RamifiedWittVector.verschiebung_pow_pow_succ`: the `n`-fold product formula
+  `Vⁿ x * Vⁿ y = πⁿ Vⁿ (x y)` and the powers `(Vⁿ x) ^ (k + 1) = π ^ (n k) Vⁿ (x ^ (k + 1))`.
 * `TauCeti.RamifiedWittVector.coeff_succ_algebraMap_mul`: if `π` vanishes in `A`, then
   `π (x_0, x_1, …) = (0, x_0 ^ q, x_1 ^ q, …)`.
 * `TauCeti.RamifiedWittVector.coeff_algebraMap_pow_mul`: if `π` maps to `0` in `A`, the
@@ -408,6 +411,23 @@ theorem frobenius_pow_verschiebung_pow (n : ℕ) (x : W A) :
   | succ n ih =>
     rw [pow_succ frobenius, pow_succ' verschiebung, AlgHom.mul_apply, mul_apply_eq_comp,
       frobenius_verschiebung, map_mul, AlgHom.commutes, ih, ← mul_assoc, ← pow_succ']
+
+/-- **The product of two iterated Verschiebungs**: `V ^ n x * V ^ n y = π ^ n V ^ n (x y)`. -/
+theorem verschiebung_pow_mul_verschiebung_pow (n : ℕ) (x y : W A) :
+    (verschiebung ^ n) x * (verschiebung ^ n) y =
+      algebraMap O (W A) π ^ n * (verschiebung ^ n) (x * y) := by
+  rw [← verschiebung_pow_mul_frobenius_pow, frobenius_pow_verschiebung_pow, mul_left_comm,
+    ← map_pow, ← Algebra.smul_def, ← Algebra.smul_def, map_smul]
+
+/-- **The powers of a Verschiebung**: `(V ^ n x) ^ (k + 1) = π ^ (n k) V ^ n (x ^ (k + 1))`. -/
+theorem verschiebung_pow_pow_succ (n k : ℕ) (x : W A) :
+    ((verschiebung ^ n) x) ^ (k + 1) =
+      algebraMap O (W A) π ^ (n * k) * (verschiebung ^ n) (x ^ (k + 1)) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ, ih, mul_assoc, verschiebung_pow_mul_verschiebung_pow, ← pow_succ, ← mul_assoc,
+      ← pow_add, ← Nat.mul_succ]
 
 /-- The relation `V F = π` for matching powers on residue algebras. -/
 theorem verschiebung_pow_frobenius_pow (hπ : algebraMap O A π = 0) (n : ℕ) (x : W A) :

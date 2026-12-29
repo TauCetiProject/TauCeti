@@ -47,6 +47,9 @@ the falling factorials `(K i).descFactorial (k i)` sum to the falling factorial
   fibres of a map prescribed.
 * `Finset.sum_filter_antidiagonal_choose`: Vandermonde's identity summed over pairs in
   `antidiagonal m ×ˢ antidiagonal n` with fixed coordinatewise sum `(a, b)`.
+* `Nat.choose_mul_choose_le_add_choose`,
+  `Nat.choose_mul_choose_add_choose_mul_choose_le_add_choose`: one term, and two distinct terms,
+  of Vandermonde's identity bound `C(m + n, i + j)` from below.
 * `Nat.sum_range_neg_one_pow_mul_choose_mul_choose`: the alternating convolution
   `∑_j (-1)ʲ C(n, j) C(k + m - j, k) = C(k + m - n, m)` for `n ≤ k + m`, in any ring.
 * `Nat.sum_range_neg_one_pow_mul_choose_mul_add_choose_add`: the same convolution read in the
@@ -345,5 +348,24 @@ theorem sum_range_neg_one_pow_mul_choose_mul_choose_mul_choose {R : Type*} [Ring
   rw [show i + l - i = l by omega, pow_add]
   linear_combination -(-1) ^ i * (p.choose i * n.choose l * m.choose (i + l + k - i) : ℤ) *
     TauCeti.neg_one_pow_mul_neg_one_pow (α := ℤ) l
+
+/-- One term of Vandermonde's identity: `C(m, i) C(n, j) ≤ C(m + n, i + j)`. -/
+theorem choose_mul_choose_le_add_choose (m n i j : ℕ) :
+    m.choose i * n.choose j ≤ (m + n).choose (i + j) := by
+  rw [add_choose_eq]
+  exact Finset.single_le_sum (f := fun ij : ℕ × ℕ ↦ m.choose ij.1 * n.choose ij.2)
+    (fun _ _ ↦ Nat.zero_le _) (Finset.mem_antidiagonal.2 (rfl : (i, j).1 + (i, j).2 = i + j))
+
+/-- Two distinct terms of Vandermonde's identity: for `i ≠ j`,
+`C(m, i) C(n, j) + C(m, j) C(n, i) ≤ C(m + n, i + j)`. -/
+theorem choose_mul_choose_add_choose_mul_choose_le_add_choose {i j : ℕ} (hij : i ≠ j) (m n : ℕ) :
+    m.choose i * n.choose j + m.choose j * n.choose i ≤ (m + n).choose (i + j) := by
+  have hsub : ({(i, j), (j, i)} : Finset (ℕ × ℕ)) ⊆ Finset.antidiagonal (i + j) := by
+    intro x hx
+    rcases Finset.mem_insert.1 hx with rfl | hx
+    · exact Finset.mem_antidiagonal.2 rfl
+    · rw [Finset.mem_singleton.1 hx, Finset.mem_antidiagonal, add_comm]
+  have h := Finset.sum_le_sum_of_subset (f := fun ij : ℕ × ℕ ↦ m.choose ij.1 * n.choose ij.2) hsub
+  rwa [Finset.sum_pair (by simp [hij]), ← add_choose_eq] at h
 
 end Nat

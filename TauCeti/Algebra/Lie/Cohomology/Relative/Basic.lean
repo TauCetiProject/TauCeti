@@ -131,6 +131,14 @@ theorem cochainSubcomplex_d_succ (n : ℕ) :
     (cochainSubcomplex S hS).d n (n + 1) = ModuleCat.ofHom (cochainSubcomplexD S hS n) := by
   simp [cochainSubcomplex]
 
+/-- The differential of the subcomplex is the Chevalley–Eilenberg differential on underlying
+cochains. -/
+theorem coe_cochainSubcomplex_d_succ_apply (n : ℕ) (ω : (cochainSubcomplex S hS).X n) :
+    Subtype.val (α := L [⋀^Fin (n + 1)]→ₗ[R] M) (((cochainSubcomplex S hS).d n (n + 1)).hom ω) =
+      d R L M n (Subtype.val (α := L [⋀^Fin n]→ₗ[R] M) ω) := by
+  rw [cochainSubcomplex_d_succ]
+  exact coe_cochainSubcomplexD S hS ω
+
 /-- The inclusion of two subcomplexes of the Chevalley–Eilenberg complex. -/
 noncomputable def cochainSubcomplexInclusion {S' : ∀ n, Submodule R (L [⋀^Fin n]→ₗ[R] M)}
     (hS' : ∀ n, ∀ ω ∈ S' n, d R L M n ω ∈ S' (n + 1)) (h : ∀ n, S n ≤ S' n) :
@@ -220,6 +228,15 @@ theorem mem_relativeCochains_zero_iff {ω : L [⋀^Fin 0]→ₗ[R] M} :
   · simpa using congr($(h.2 y hy) ![])
   · ext v
     simp [Subsingleton.elim v ![], h y hy]
+
+/-- Reindexing the arguments preserves relative cochains. -/
+theorem domDomCongr_mem_relativeCochains {n m : ℕ} {ω : L [⋀^Fin n]→ₗ[R] M}
+    (hω : ω ∈ relativeCochains R M H n) (e : Fin n ≃ Fin m) :
+    ω.domDomCongr e ∈ relativeCochains R M H m :=
+  Submodule.mem_inf.mpr ⟨Submodule.domDomCongr_mem_conormalForms hω.1 e,
+    (LieSubmodule.mem_toSubmodule _).mpr <| (LieModule.mem_maxTrivSubmodule R H _ _).mpr fun y ↦ by
+      rw [LieSubalgebra.coe_bracket_of_module, lie_domDomCongr,
+        (mem_relativeCochains_iff.mp hω).2 y y.property, domDomCongr_zero]⟩
 
 /-- Relative to the zero subalgebra, every cochain is relative. -/
 @[simp]
@@ -492,6 +509,12 @@ theorem mem_equivariantRelativeCochains_iff {n : ℕ} {ω : L [⋀^Fin n]→ₗ[
 theorem equivariantRelativeCochains_le_relativeCochains (n : ℕ) :
     equivariantRelativeCochains R M Ad ρ H n ≤ relativeCochains R M H n :=
   inf_le_left
+
+/-- Reindexing the arguments preserves `K`-equivariant relative cochains. -/
+theorem domDomCongr_mem_equivariantRelativeCochains {n m : ℕ} {ω : L [⋀^Fin n]→ₗ[R] M}
+    (hω : ω ∈ equivariantRelativeCochains R M Ad ρ H n) (e : Fin n ≃ Fin m) :
+    ω.domDomCongr e ∈ equivariantRelativeCochains R M Ad ρ H m :=
+  ⟨domDomCongr_mem_relativeCochains hω.1 e, fun k v ↦ hω.2 k (v ∘ e)⟩
 
 variable (R M Ad ρ H) in
 /-- With no equivariance condition, the equivariant relative cochains are the relative

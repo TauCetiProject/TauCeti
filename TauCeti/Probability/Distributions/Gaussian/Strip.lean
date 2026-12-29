@@ -7,14 +7,15 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 public import TauCeti.Probability.Distributions.Gaussian.Cdf
+public import TauCeti.Analysis.Convex.Strip
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
-import TauCeti.Analysis.Convex.Strip
 
 /-!
 # Gaussian measure and the centered inradius
 
 A centered strip of half-width `w ≥ 0` has standard Gaussian measure `2 Φ(w) - 1`.
+Its Gaussian outer Minkowski content is twice the standard normal density at `w`.
 Every nonempty proper symmetric convex set admits an enclosing strip whose half-width
 is its distance from zero to the complement. Consequently its Gaussian measure is at most
 `2 Φ(w) - 1` at that radius. In particular a proper symmetric convex set with at least the mass of
@@ -50,6 +51,23 @@ theorem measureReal_stdGaussian_setOf_abs_inner_le {ν : E} (hν : ‖ν‖ = 1)
     map_measureReal_apply (by fun_prop)
       (measurableSet_Iic.preimage continuous_abs.measurable)]
   simp only [← Iic_def, preimage_ofPred_eq]
+
+/-- The outer Gaussian Minkowski content of a strip of half-width `w` is twice the
+normal density at `w`, including the two-sided neighborhood of a hyperplane at `w = 0`. -/
+theorem hasDerivWithinAt_measureReal_stdGaussian_cthickening_setOf_abs_inner_le
+    {ν : E} (hν : ‖ν‖ = 1) {w : ℝ} (hw : 0 ≤ w) :
+    HasDerivWithinAt
+      (fun r ↦ (stdGaussian E).real (cthickening r {x | |⟪x, ν⟫| ≤ w}))
+      (2 * gaussianPDFReal 0 1 w) (Ici 0) 0 := by
+  have hd := ((hasDerivAt_cdf_gaussianReal 0 one_ne_zero w).comp_of_eq 0
+    ((hasDerivAt_id' (0 : ℝ)).const_add w) (add_zero w).symm).const_mul 2
+  have heq (r : ℝ) (hr : 0 ≤ r) :
+      (stdGaussian E).real (cthickening r {x | |⟪x, ν⟫| ≤ w}) =
+        2 * cdf (gaussianReal 0 1) (w + r) - 1 := by
+    rw [cthickening_setOf_abs_inner_le hν hw hr,
+      measureReal_stdGaussian_setOf_abs_inner_le hν (add_nonneg hw hr)]
+  simpa only [mul_one, Function.comp_def] using
+    (hd.sub_const 1).hasDerivWithinAt.congr (s := Ici 0) heq (heq 0 le_rfl)
 
 end TauCeti.Probability
 

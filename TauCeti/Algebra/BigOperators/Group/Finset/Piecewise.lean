@@ -17,6 +17,9 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 * `Finset.prod_update_mul_apply_of_mem` / `Finset.sum_update_add_apply_of_mem`: replacing a single
   coordinate `k ∈ s` of a function by `b` and multiplying by (or adding) its old value multiplies
   the product over `s` by `b` (or adds `b` to the sum over `s`).
+* `Finset.prod_update_inv` / `Finset.sum_update_neg`: inverting (or negating) a single coordinate
+  `k` of a function divides the product over `s` by `f k ^ 2` (or lowers the sum over `s` by
+  `2 • f k`) when `k ∈ s`, and leaves it unchanged otherwise.
 * `Finset.prod_comp_piecewise_const` / `Finset.sum_comp_piecewise_const`: the product of `f (v i)`
   over `s` after replacing the value `c` of `v` by `d` on a set of indices.
 * `Finset.prod_prod_ite_mul_pow`: splits a weighted double product of two singleton-supported
@@ -47,6 +50,18 @@ theorem prod_update_mul_apply_of_mem {ι M : Type*} [DecidableEq ι] [CommMonoid
     (∏ i ∈ s, Function.update f k b i) * f k = (∏ i ∈ s, f i) * b := by
   rw [Finset.prod_update_of_mem hk, Finset.sdiff_singleton_eq_erase, ← Finset.prod_erase_mul s f hk,
     mul_comm b, mul_right_comm]
+
+/-- Inverting coordinate `k` of `f` divides the product over `s` by `f k ^ 2` when `k ∈ s`, and
+leaves it unchanged otherwise. -/
+@[to_additive /-- Changing the sign of coordinate `k` of `f` lowers the sum over `s` by `2 • f k`
+when `k ∈ s`, and leaves it unchanged otherwise. -/]
+theorem prod_update_inv {ι M : Type*} [DecidableEq ι] [CommGroup M]
+    (f : ι → M) (k : ι) (s : Finset ι) :
+    ∏ i ∈ s, Function.update f k (f k)⁻¹ i = (∏ i ∈ s, f i) / if k ∈ s then f k ^ 2 else 1 := by
+  split_ifs with hk
+  · rw [eq_div_iff_mul_eq', pow_two, ← mul_assoc, prod_update_mul_apply_of_mem hk,
+      inv_mul_cancel_right]
+  · rw [Finset.prod_update_of_notMem hk, div_one]
 
 /-- If the value `c` of `v` is replaced by `d` at the indices in `A`, the product of the `f (v i)`
 over `s` is the product over the indices where `v` is not `c`, times one factor `f c` for each

@@ -34,7 +34,7 @@ is bijective in this degree (`TauCeti.bijective_cubicalHomologySuspension_sphere
 Every `(n - 1)`-cycle `z` of the loops is homologous to a multiple `a x` of the attaching cycle
 (`TauCeti.exists_smul_sphereAttachingChain_add_cubicalChainDifferential_eq`). The suspension
 computes the coefficient `a` geometrically: `[z] = a [x]` exactly when `s[z] = a [χ]`
-(`TauCeti.homologyπ_eq_smul_homologyπ_sphereAttachingCycle_iff`), exactly when minus the sweep of
+(`TauCeti.homologyπ_eq_smul_homologyπ_sphereAttachingCycle_iff`), exactly when the sweep of
 `z`, the chain of the points `ω d (t · length (ω d))` of the loops `ω d` of `z`, represents `a [χ]`
 (`TauCeti.homologyπ_eq_smul_homologyπ_sphereAttachingCycle_iff_isCubicalRepresentative`). So `a` is
 a unit of `k` exactly when the sweep of `z` represents a generator of `Hₙ(Sⁿ, {b}; k)`: a statement
@@ -58,7 +58,7 @@ whether its coefficient on the attaching cycle is a unit to the class of its swe
 * `TauCeti.bijective_cubicalHomologySuspension_sphere`: the suspension
   `H_{n-1}(Ω_b Sⁿ; k) ⟶ Hₙ(Sⁿ, {b}; k)` is bijective.
 * `TauCeti.homologyπ_eq_smul_homologyπ_sphereAttachingCycle_iff_isCubicalRepresentative`: the
-  coefficient of a cycle of loops on the attaching cycle is minus the coordinate of its sweep.
+  coefficient of a cycle of loops on the attaching cycle is the coordinate of its sweep.
 
 ## References
 
@@ -256,7 +256,7 @@ theorem homologyπ_eq_smul_homologyπ_sphereAttachingCycle_iff
 
 /-- **The coefficient on the attaching cycle is the coordinate of the sweep.** For an
 `(n - 1)`-cycle `z` of the Moore loops of `Sⁿ` at the pole and a scalar `a`, the class of `z` is `a`
-times the class of the attaching cycle exactly when minus the sweep of `z`, the end points of the
+times the class of the attaching cycle exactly when the sweep of `z`, the end points of the
 cone on `z` along the truncation of Moore paths (`TauCeti.MoorePathFrom.endpoint_cone_apply`),
 represents `a` times the class of the characteristic cube in `Hₙ(Sⁿ, {b}; k)`. -/
 theorem homologyπ_eq_smul_homologyπ_sphereAttachingCycle_iff_isCubicalRepresentative
@@ -268,7 +268,7 @@ theorem homologyπ_eq_smul_homologyπ_sphereAttachingCycle_iff_isCubicalRepresen
           (TopCat.of (MooreLoopSpace Sph (spherePolePoint h)))).homologyπ (m + 1)).hom
             (sphereAttachingCycle h k) ↔
       (TopPair.ofSubset ({spherePolePoint h} : Set (TopCat.of Sph))).IsCubicalRepresentative k
-        (-NormalizedCubicalChain.map k (MoorePathFrom.endpoint Sph (spherePolePoint h)) (m + 2)
+        (NormalizedCubicalChain.map k (MoorePathFrom.endpoint Sph (spherePolePoint h)) (m + 2)
           (NormalizedCubicalChain.cone k MoorePathFrom.truncateHomotopy (m + 1)
             (NormalizedCubicalChain.map k
               (MooreLoopSpace.toMoorePathFrom (b := spherePolePoint h)) (m + 1)
