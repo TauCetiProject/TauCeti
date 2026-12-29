@@ -54,6 +54,13 @@ instance isClosedImmersion_connectedComponentOpen_ι (x : X) :
   (connectedComponentOpen X x).isClosedImmersion_ι_iff.mpr
     (by simpa only [coe_connectedComponentOpen] using isClosed_connectedComponent (x := x))
 
+/-- A morphism from a preconnected scheme lands in the component of the image of any point. -/
+theorem range_subset_range_connectedComponentOpen_ι {X W : Scheme.{u}} [LocallyConnectedSpace X]
+    [PreconnectedSpace W] (f : W ⟶ X) (w : W) :
+    Set.range f ⊆ Set.range (X.connectedComponentOpen (f w)).ι := by
+  rw [Scheme.Opens.range_ι, coe_connectedComponentOpen]
+  exact (isPreconnected_range f.continuous).subset_connectedComponent ⟨w, rfl⟩
+
 end AlgebraicGeometry.Scheme
 
 namespace AlgebraicGeometry.Scheme

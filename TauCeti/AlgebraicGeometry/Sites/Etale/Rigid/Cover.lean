@@ -1,0 +1,316 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
+public import TauCeti.AlgebraicGeometry.Limits.Coproduct.Separated
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Rigid.GeometricallyPointed
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Rigid.Neighborhood
+import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
+
+/-!
+# Rigid étale covers
+
+A rigid cover of a scheme with a family of geometric points `xᵢ : Spec Ωᵢ ⟶ X` consists of a rigid
+neighbourhood `Uᵢ` of each `xᵢ`: a connected scheme, étale and separated over `X`, with a chosen
+lift of `xᵢ` (`TauCeti.AlgebraicGeometry.RigidCover`). Its total space is the disjoint union
+`∐ᵢ Uᵢ`, which is étale and separated over `X`, and surjective as soon as the geometric points
+meet every point of `X`. No finiteness is asked of the family, and the total space has one
+connected component for each geometric point
+(`TauCeti.AlgebraicGeometry.RigidCover.connectedComponentsTotalEquiv`), even when several pieces
+have the same underlying scheme.
+
+Rigid covers are the building blocks of the étale topological type because their maps are unique.
+Over a morphism `F` of schemes with families of geometric points there is at most one map between
+two rigid covers (`TauCeti.AlgebraicGeometry.RigidCover.HomOver`). On connected components of the
+total spaces it is the map of indices of `F`. Over a locally Noetherian scheme:
+
+* the rigid covers form a cofiltered preorder;
+* rigid covers pull back along `F`, one geometric point of the source at a time
+  (`TauCeti.AlgebraicGeometry.RigidCover.pullback`), with the universal property
+  `TauCeti.AlgebraicGeometry.RigidCover.pullbackHomEquiv` and compatibly with identities and
+  composition (`TauCeti.AlgebraicGeometry.RigidCover.pullbackId`,
+  `TauCeti.AlgebraicGeometry.RigidCover.pullbackComp`).
+
+Replacing the fields of the geometric points by larger separably closed fields does not change the
+category of rigid covers (`TauCeti.AlgebraicGeometry.RigidCover.extendEquivalence`).
+
+The rigid pullback differs from the base change of the total space. It is indexed by the geometric
+points of the source, and may repeat a component of the base change.
+
+## References
+
+* D. C. Isaksen, *Étale realization on the 𝔸¹-homotopy theory of schemes*, Adv. Math. 184
+  (2004), Definitions 5.1 and 5.3 and Proposition 5.5.
+* E. M. Friedlander, *Étale homotopy of simplicial schemes*, Annals of Mathematics Studies 104
+  (1982), Chapter 4.
+-/
+
+public section
+
+open CategoryTheory Limits AlgebraicGeometry
+
+universe u
+
+namespace TauCeti.AlgebraicGeometry
+
+variable {X Y Z : GeometricallyPointedScheme.{u}}
+
+/-- A rigid étale cover of a scheme with a family of geometric points: a rigid neighbourhood of
+each geometric point of the family. Morphisms are families of point-preserving maps over the
+scheme. -/
+abbrev RigidCover (X : GeometricallyPointedScheme.{u}) : Type (u + 1) :=
+  ∀ i, RigidNeighborhood (X.point i)
+
+namespace RigidCover
+
+/-- The category of rigid covers is a preorder. -/
+instance : Quiver.IsThin (RigidCover X) := fun _ _ ↦
+  ⟨fun _ _ ↦ funext fun _ ↦ Subsingleton.elim _ _⟩
+
+/-! ### Maps over a morphism of the bases -/
+
+/-- A map of rigid covers over a morphism `F : X ⟶ Y`: for each geometric point `xᵢ` of `X`, a
+point-preserving map from the piece at `xᵢ` to the piece at the geometric point of `Y`
+corresponding to it. -/
+@[expose]
+def HomOver (F : X ⟶ Y) (U : RigidCover X) (V : RigidCover Y) : Type u :=
+  ∀ i, (U i).HomOver F.base (F.field i) (V (F.index i))
+
+namespace HomOver
+
+variable {F : X ⟶ Y} {G : Y ⟶ Z} {U : RigidCover X} {V : RigidCover Y} {W : RigidCover Z}
+
+/-- **Rigidity.** There is at most one map of rigid covers over a given morphism. -/
+instance : Subsingleton (HomOver F U V) :=
+  inferInstanceAs (Subsingleton (∀ i, (U i).HomOver F.base (F.field i) (V (F.index i))))
+
+/-- Composition of maps of rigid covers, over the composite of the morphisms of the bases. -/
+noncomputable def comp (a : HomOver F U V) (b : HomOver G V W) : HomOver (F ≫ G) U W :=
+  fun i ↦ (a i).comp (b (F.index i))
+
+@[simp]
+theorem comp_apply (a : HomOver F U V) (b : HomOver G V W) (i : X.ι) :
+    a.comp b i = (a i).comp (b (F.index i)) :=
+  (rfl)
+
+/-- A morphism of rigid covers of `X`, as a map over the identity of `X`. -/
+noncomputable def ofHom {U V : RigidCover X} (a : U ⟶ V) : HomOver (𝟙 X) U V :=
+  fun i ↦ a i
+
+@[simp]
+theorem ofHom_apply_left {U V : RigidCover X} (a : U ⟶ V) (i : X.ι) :
+    (ofHom a i).left = (a i).left :=
+  (rfl)
+
+end HomOver
+
+/-! ### The total space -/
+
+section Total
+
+variable (U : RigidCover X)
+
+/-- The total space of a rigid cover, the disjoint union of its pieces. -/
+noncomputable def total : Scheme.{u} :=
+  ∐ fun i ↦ (U i).left
+
+/-- The inclusion of a piece of a rigid cover into the total space. -/
+noncomputable def ι (i : X.ι) : (U i).left ⟶ U.total :=
+  Sigma.ι (fun i ↦ (U i).left) i
+
+instance (i : X.ι) : IsOpenImmersion (U.ι i) :=
+  inferInstanceAs (IsOpenImmersion (Sigma.ι (fun i ↦ (U i).left) i))
+
+/-- The structure morphism of the total space of a rigid cover. -/
+noncomputable def totalHom : U.total ⟶ X.scheme :=
+  Sigma.desc fun i ↦ (U i).hom
+
+@[reassoc (attr := simp)]
+theorem ι_totalHom (i : X.ι) : U.ι i ≫ U.totalHom = (U i).hom :=
+  Sigma.ι_comp_desc _ _
+
+variable {U} in
+/-- Morphisms out of the total space are determined on the pieces. -/
+@[ext]
+theorem total_hom_ext {T : Scheme.{u}} {f g : U.total ⟶ T} (h : ∀ i, U.ι i ≫ f = U.ι i ≫ g) :
+    f = g :=
+  Sigma.hom_ext _ _ h
+
+/-- Every point of the total space lies in some piece. -/
+theorem exists_ι_apply_eq (x : U.total) : ∃ i y, U.ι i y = x :=
+  sigmaι_jointly_surjective _ x
+
+instance etale_totalHom : Etale U.totalHom :=
+  have : IsZariskiLocalAtSource @Etale.{u} := HasRingHomProperty.instIsZariskiLocalAtSource
+  IsZariskiLocalAtSource.sigmaDesc fun _ ↦ inferInstance
+
+instance isSeparated_totalHom : IsSeparated U.totalHom :=
+  isSeparated_sigmaDesc fun i ↦ (U i).hom
+
+/-- **A rigid cover is a covering.** If the geometric points of `X` meet every point, the pieces of
+a rigid cover generate a covering sieve of `X` for the small étale topology. -/
+theorem ofArrows_mem_smallEtaleTopology (hX : X.PointsSurjective) :
+    Sieve.ofArrows (fun i ↦ Scheme.Etale.mk (U i).hom)
+      (fun i ↦ (MorphismProperty.Over.homMk (U i).hom (Category.comp_id _) :
+        Scheme.Etale.mk (U i).hom ⟶ Scheme.Etale.mk (𝟙 X.scheme))) ∈
+      Scheme.smallEtaleTopology X.scheme (Scheme.Etale.mk (𝟙 X.scheme)) := by
+  refine (Scheme.mem_smallEtaleTopology_iff _).mpr fun x ↦ ?_
+  obtain ⟨i, hi⟩ := hX x
+  refine ⟨_, _, (U i).lift default, Sieve.ofArrows_mk _ _ i, ?_⟩
+  exact (congr($((U i).lift_hom) default)).trans hi
+
+/-- If the geometric points of `X` meet every point, the total space of a rigid cover maps onto
+`X`. -/
+theorem surjective_totalHom (hX : X.PointsSurjective) : Surjective U.totalHom := by
+  refine ⟨fun x ↦ ?_⟩
+  obtain ⟨i, hi⟩ := hX x
+  refine ⟨U.ι i ((U i).lift default), ?_⟩
+  rw [← Scheme.Hom.comp_apply, ι_totalHom, ← Scheme.Hom.comp_apply, (U i).lift_hom, hi]
+
+/-- **A rigid cover has one connected component for each geometric point.** -/
+noncomputable def connectedComponentsTotalEquiv : ConnectedComponents U.total ≃ X.ι :=
+  connectedComponentsSigmaEquiv fun i ↦ (U i).left
+
+@[simp]
+theorem connectedComponentsTotalEquiv_mk_ι (i : X.ι) (x : (U i).left) :
+    U.connectedComponentsTotalEquiv (.mk (U.ι i x)) = i :=
+  connectedComponentsSigmaEquiv_mk_ι (fun i ↦ (U i).left) i x
+
+namespace HomOver
+
+variable {U} {F : X ⟶ Y} {G : Y ⟶ Z} {V : RigidCover Y} {W : RigidCover Z}
+
+/-- The morphism of total spaces induced by a map of rigid covers. -/
+noncomputable def total (a : HomOver F U V) : U.total ⟶ V.total :=
+  Sigma.desc fun i ↦ (a i).left ≫ V.ι (F.index i)
+
+@[reassoc (attr := simp)]
+theorem ι_total (a : HomOver F U V) (i : X.ι) :
+    U.ι i ≫ a.total = (a i).left ≫ V.ι (F.index i) :=
+  Sigma.ι_comp_desc _ _
+
+@[reassoc (attr := simp)]
+theorem total_totalHom (a : HomOver F U V) : a.total ≫ V.totalHom = U.totalHom ≫ F.base := by
+  ext1 i
+  simp
+
+@[simp]
+theorem total_ofHom_id (U : RigidCover X) : (ofHom (𝟙 U)).total = 𝟙 U.total := by
+  ext1 i
+  rw [ι_total, Category.comp_id]
+  exact (congrArg (· ≫ U.ι i) (RigidNeighborhood.id_left (U i))).trans (Category.id_comp _)
+
+theorem total_ofHom_comp {U V W : RigidCover X} (a : U ⟶ V) (b : V ⟶ W) :
+    (ofHom (a ≫ b)).total = (ofHom a).total ≫ (ofHom b).total := by
+  ext1 i
+  rw [ι_total, ι_total_assoc]
+  refine (congrArg (· ≫ W.ι i) (RigidNeighborhood.comp_left (a i) (b i))).trans ?_
+  exact (Category.assoc _ _ _).trans (congrArg ((a i).left ≫ ·) (ι_total (ofHom b) i).symm)
+
+theorem total_comp (a : HomOver F U V) (b : HomOver G V W) :
+    (a.comp b).total = a.total ≫ b.total := by
+  ext1 i
+  rw [ι_total, ι_total_assoc, ι_total, ← Category.assoc]
+  exact congrArg (· ≫ W.ι (G.index (F.index i))) (RigidNeighborhood.HomOver.comp_left _ _)
+
+/-- On connected components of the total spaces, a map of rigid covers is the map of indices of
+geometric points. -/
+theorem connectedComponentsTotalEquiv_mk_total (a : HomOver F U V) (x : U.total) :
+    V.connectedComponentsTotalEquiv (.mk (a.total x)) =
+      F.index (U.connectedComponentsTotalEquiv (.mk x)) := by
+  obtain ⟨i, y, rfl⟩ := U.exists_ι_apply_eq x
+  rw [← Scheme.Hom.comp_apply, ι_total, Scheme.Hom.comp_apply,
+    connectedComponentsTotalEquiv_mk_ι, connectedComponentsTotalEquiv_mk_ι]
+
+end HomOver
+
+end Total
+
+/-! ### Rigid pullback -/
+
+section Pullback
+
+variable [IsLocallyNoetherian X.scheme]
+
+/-- **Rigid pullback.** The rigid pullback of a rigid cover of `Y` along `F : X ⟶ Y`. Its piece at
+the geometric point `xᵢ` of `X` is the component of `U_{F(i)} ×_Y X` through the pair of the chosen
+lift and `xᵢ`. -/
+@[expose]
+noncomputable def pullback (F : X ⟶ Y) : RigidCover Y ⥤ RigidCover X :=
+  Functor.pi' fun i ↦ Pi.eval _ (F.index i) ⋙
+    RigidNeighborhood.pullbackFunctor F.base (F.field i) (F.w i)
+
+@[simp]
+theorem pullback_obj_apply (F : X ⟶ Y) (U : RigidCover Y) (i : X.ι) :
+    (pullback F).obj U i = (U (F.index i)).pullback F.base (F.field i) (F.w i) :=
+  (rfl)
+
+/-- The projection from the rigid pullback of a rigid cover to the cover. -/
+noncomputable def pullbackProj (F : X ⟶ Y) (U : RigidCover Y) :
+    HomOver F ((pullback F).obj U) U :=
+  fun i ↦ (U (F.index i)).pullbackProj F.base (F.field i) (F.w i)
+
+@[simp]
+theorem pullbackProj_apply (F : X ⟶ Y) (U : RigidCover Y) (i : X.ι) :
+    pullbackProj F U i = (U (F.index i)).pullbackProj F.base (F.field i) (F.w i) :=
+  (rfl)
+
+/-- **Universal property of the rigid pullback.** For `G : Z ⟶ X` and `F : X ⟶ Y`, maps of rigid
+covers `V ⟶ U` over `G ≫ F` are the maps from `V` to the rigid pullback of `U` over `G`. -/
+noncomputable def pullbackHomEquiv (F : X ⟶ Y) (G : Z ⟶ X) (V : RigidCover Z) (U : RigidCover Y) :
+    HomOver G V ((pullback F).obj U) ≃ HomOver (G ≫ F) V U :=
+  Equiv.piCongrRight fun i ↦ RigidNeighborhood.pullbackHomEquiv F.base (F.field (G.index i))
+    (F.w (G.index i)) (G.w i) (U (F.index (G.index i)))
+
+@[simp]
+theorem pullbackHomEquiv_apply (F : X ⟶ Y) (G : Z ⟶ X) (V : RigidCover Z) (U : RigidCover Y)
+    (a : HomOver G V ((pullback F).obj U)) :
+    pullbackHomEquiv F G V U a = a.comp (pullbackProj F U) :=
+  Subsingleton.elim _ _
+
+/-- Rigid pullback along the identity is the identity. -/
+noncomputable def pullbackId : pullback (𝟙 X) ≅ 𝟭 (RigidCover X) :=
+  NatIso.ofComponents
+    (fun U ↦ iso_of_both_ways (fun i ↦ RigidNeighborhood.pullbackId.hom.app (U i))
+      fun i ↦ RigidNeighborhood.pullbackId.inv.app (U i))
+    (by intros; exact Subsingleton.elim _ _)
+
+/-- **Iterated rigid pullback.** Rigid pullback along a composite is the composite of the rigid
+pullbacks. -/
+noncomputable def pullbackComp [IsLocallyNoetherian Z.scheme] (G : Z ⟶ X) (F : X ⟶ Y) :
+    pullback (G ≫ F) ≅ pullback F ⋙ pullback G :=
+  let e (i : Z.ι) := RigidNeighborhood.pullbackComp F.base (F.field (G.index i)) (F.w (G.index i))
+    G.base (G.field i) (G.w i)
+  NatIso.ofComponents
+    (fun U ↦ iso_of_both_ways (fun i ↦ (e i).hom.app (U (F.index (G.index i))))
+      fun i ↦ (e i).inv.app (U (F.index (G.index i))))
+    (by intros; exact Subsingleton.elim _ _)
+
+end Pullback
+
+/-- **Rigid covers do not depend on the fields of the geometric points.** Replacing each geometric
+point by its extension to a larger separably closed field gives an equivalent category of rigid
+covers. -/
+noncomputable def extendEquivalence (x : X.ι → Scheme.GeometricPoint X.scheme)
+    (φ : ∀ i, x i ⟶ X.point i) :
+    RigidCover X ≌ RigidCover { scheme := X.scheme, ι := X.ι, point := x } :=
+  Equivalence.pi fun i ↦ RigidNeighborhood.extendEquivalence (φ i)
+
+@[simp]
+theorem extendEquivalence_functor_obj (x : X.ι → Scheme.GeometricPoint X.scheme)
+    (φ : ∀ i, x i ⟶ X.point i) (U : RigidCover X) (i : X.ι) :
+    (extendEquivalence x φ).functor.obj U i = (RigidNeighborhood.extend (φ i)).obj (U i) :=
+  congr(($(RigidNeighborhood.extendEquivalence_functor (φ i))).obj (U i))
+
+/-- **Rigid covers are cofiltered.** Any two rigid covers of a locally Noetherian scheme have a
+common rigid refinement. -/
+instance [IsLocallyNoetherian X.scheme] : IsCofiltered (RigidCover X) :=
+  inferInstanceAs (IsCofiltered (∀ i, RigidNeighborhood (X.point i)))
+
+end RigidCover
+
+end TauCeti.AlgebraicGeometry
