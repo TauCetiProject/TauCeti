@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Martingale.Transform.OperatorField.OrderedLimits
-import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
+public import TauCeti.Probability.Martingale.Transform.OperatorField.Path
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.OperatorField
 import TauCeti.Probability.Martingale.OnCover.OperatorField
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
@@ -88,37 +87,6 @@ theorem MartingaleOnCover.martingaleTransform_min
   simp [w, hR, hk.2.2, τ, max_eq_right hk.1.le, max_eq_right (by omega : a ≤ k - 1)]
 
 variable {g : ℤ → Ω → Y} {t : Ω → Y}
-
-omit [CompleteSpace E] [NormedSpace ℝ E] [NormedSpace ℝ Y] in
-/-- At time `j`, the transformed path is a.e. strongly measurable for a single σ-algebra
-if the input is a.e. strongly measurable and the coefficient orbits are strongly measurable
-through `j` for that σ-algebra. -/
-theorem IsTransformPath.aestronglyMeasurable_of_forall_le {m' : MeasurableSpace Ω}
-    (h : IsTransformPath μ z v f g t) (j : ℤ)
-    (hf : ∀ i ≤ j, AEStronglyMeasurable[m'] (f i) μ)
-    (hz : ∀ x, StronglyMeasurable[m'] fun ω ↦ z ω x)
-    (hv : ∀ i ≤ j, ∀ x, StronglyMeasurable[m'] fun ω ↦ v i ω x) :
-    AEStronglyMeasurable[m'] (g j) μ := by
-  let F (i : ℤ) := if hi : i ≤ j then (hf i hi).mk (f i) else f i
-  have he (i : ℤ) : f i =ᵐ[μ] F i := by
-    unfold F
-    split
-    · exact (hf i ‹i ≤ j›).ae_eq_mk
-    · exact .rfl
-  have hF (i : ℤ) (hi : i ≤ j) : StronglyMeasurable[m'] (F i) := by
-    simpa only [F, dite_eq_left hi] using (hf i hi).stronglyMeasurable_mk
-  let G (a : ℤ) := martingaleTransform z v (min a j) F j
-  have hm (a : ℤ) : StronglyMeasurable[m'] (G a) :=
-    stronglyMeasurable_martingaleTransform (ℱ := Filtration.const ℤ m' le_rfl)
-      (fun k hk ↦ hF k (mem_Icc.mp hk).2) (min_le_right a j) hz
-      (fun k hk ↦ hv k (mem_Ioc.mp hk).2)
-  refine ⟨fun ω ↦ limUnder atBot (G · ω), ?_, ?_⟩
-  · let := m'
-    exact StronglyMeasurable.limUnder hm
-  · have h' := h.congr he (fun _ ↦ .rfl) .rfl
-    filter_upwards [h'.ae_tendsto_martingaleTransform j] with ω hω
-    exact (hω.congr' ((eventually_le_atBot j).mono fun a ha ↦ by
-      simp only [G, min_eq_left ha])).limUnder_eq.symm
 
 /-- A predictable transformed path has a version that is a martingale on a cover if
 later levels are σ-integrable at earlier times. No uniform operator bound is needed. -/

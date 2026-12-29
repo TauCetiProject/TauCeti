@@ -9,9 +9,9 @@ public import Mathlib.Analysis.Normed.Module.Completion
 public import TauCeti.MeasureTheory.Function.Lorentz
 public import TauCeti.Probability.Martingale.OnCover
 public import TauCeti.Probability.Martingale.Transform.OperatorField.Basic
+import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
-import TauCeti.Probability.Process.Filtration.BackwardLimit
 
 /-!
 # Transformed paths of martingale transforms
@@ -150,6 +150,95 @@ theorem ae_sub_eq_sum_Ioc (h : IsTransformPath μ z v f g t) :
   filter_upwards [eventually_le_atBot i] with a ha
   rw [← sum_Ioc_add_sum_Ioc _ ha hij, add_sub_add_left_eq_sub, add_sub_cancel_left]
 
+/-- Starting the finite transform at the current input level, instead of at its backward
+limit, gives the same limiting path as the lower cutoff tends to minus infinity. -/
+theorem ae_tendsto_martingaleTransform (h : IsTransformPath μ z v f g t)
+    (j : ℤ) :
+    ∀ᵐ ω ∂μ, Tendsto (fun a ↦ martingaleTransform z v a f j ω) atBot (𝓝 (g j ω)) := by
+  filter_upwards [h.ae_tendsto] with ω ⟨c, hc, hg, _⟩
+  have hs := (hg j).sub_const (z ω c)
+  simp only [add_sub_cancel_left] at hs
+  simpa only [martingaleTransform_apply, Function.comp_apply, add_sub_cancel] using
+    (((z ω).continuous.tendsto c).comp hc).add hs
+
+/-- Each jump of a transformed path is the corresponding operator applied to the
+input jump. -/
+theorem ae_sub_eq_clm_apply (h : IsTransformPath μ z v f g t) (j : ℤ) :
+    (g j - g (j - 1)) =ᵐ[μ] fun ω ↦ v j ω (f j ω - f (j - 1) ω) := by
+  filter_upwards [h.ae_sub_eq_sum_Ioc] with ω hω
+  simpa only [Pi.sub_apply, Ioc_sub_one_left_eq_Icc, Icc_self, sum_singleton] using
+    hω (sub_le_self j zero_le_one)
+
+variable {c : Ω → E}
+
+/-- At minus infinity the transformed path converges to the tail coefficient applied to
+the backward limit of the input. -/
+theorem ae_tendsto_atBot (h : IsTransformPath μ z v f g t)
+    (hc : ∀ᵐ ω ∂μ, Tendsto (f · ω) atBot (𝓝 (c ω))) :
+    ∀ᵐ ω ∂μ, Tendsto (g · ω) atBot (𝓝 (z ω (c ω))) := by
+  filter_upwards [h.ae_tendsto, hc, h.ae_sub_eq_sum_Ioc]
+    with ω ⟨c', hc', hg, _⟩ hcω he
+  rw [tendsto_nhds_unique hc' hcω] at hg
+  have hs := (hg 0).sub_const (z ω (c ω))
+  simp only [add_sub_cancel_left] at hs
+  have ht := hs.const_sub (g 0 ω)
+  rw [sub_sub_cancel] at ht
+  refine ht.congr' ?_
+  filter_upwards [eventually_le_atBot (0 : ℤ)] with i hi
+  rw [← he hi, sub_sub_cancel]
+
+/-- Operator contractions give differential subordination, including at the backward
+limit. Bounds almost everywhere on each fixed vector suffice for both inequalities.
+The input and output need not be martingales for this pathwise conclusion. -/
+theorem differential_subordination (h : IsTransformPath μ z v f g t)
+    (hf : ∀ j, AEStronglyMeasurable (f j) μ)
+    (hz : ∀ x, ∀ᵐ ω ∂μ, ‖z ω x‖ ≤ ‖x‖) (hv : ∀ j x, ∀ᵐ ω ∂μ, ‖v j ω x‖ ≤ ‖x‖)
+    {d : Ω → Y} (hc : ∀ᵐ ω ∂μ, Tendsto (f · ω) atBot (𝓝 (c ω)))
+    (hd : ∀ᵐ ω ∂μ, Tendsto (g · ω) atBot (𝓝 (d ω))) :
+    (∀ᵐ ω ∂μ, ‖d ω‖ ≤ ‖c ω‖) ∧
+      ∀ j, ∀ᵐ ω ∂μ, ‖g j ω - g (j - 1) ω‖ ≤ ‖f j ω - f (j - 1) ω‖ := by
+  constructor
+  · have hm := aestronglyMeasurable_of_tendsto_ae atBot hf hc
+    have h₀ := hm.ae_norm_clm_apply_le_of_forall (A := z) (c := fun _ ↦ 1) (by simpa using hz)
+    filter_upwards [hd, h.ae_tendsto_atBot hc, h₀] with ω hdω hgω hω
+    simpa only [tendsto_nhds_unique hdω hgω, one_mul] using hω
+  · intro j
+    have hj := ((hf j).sub (hf (j - 1))).ae_norm_clm_apply_le_of_forall
+      (A := v j) (c := fun _ ↦ 1) (by simpa using hv j)
+    filter_upwards [h.ae_sub_eq_clm_apply j, hj] with ω he hω
+    simp only [Pi.sub_apply] at he hω
+    simpa only [he, one_mul] using hω
+
+/-- At time `j`, the transformed path is a.e. strongly measurable for a single σ-algebra
+if the input is a.e. strongly measurable and the coefficient orbits are strongly measurable
+through `j` for that σ-algebra. -/
+theorem aestronglyMeasurable_of_forall_le [CompleteSpace Y] {m' : MeasurableSpace Ω}
+    (h : IsTransformPath μ z v f g t) (j : ℤ)
+    (hf : ∀ i ≤ j, AEStronglyMeasurable[m'] (f i) μ)
+    (hz : ∀ x, StronglyMeasurable[m'] fun ω ↦ z ω x)
+    (hv : ∀ i ≤ j, ∀ x, StronglyMeasurable[m'] fun ω ↦ v i ω x) :
+    AEStronglyMeasurable[m'] (g j) μ := by
+  let F (i : ℤ) := if hi : i ≤ j then (hf i hi).mk (f i) else f i
+  have he (i : ℤ) : f i =ᵐ[μ] F i := by
+    unfold F
+    split
+    · exact (hf i ‹i ≤ j›).ae_eq_mk
+    · exact .rfl
+  have hF (i : ℤ) (hi : i ≤ j) : StronglyMeasurable[m'] (F i) := by
+    simpa only [F, dite_eq_left hi] using (hf i hi).stronglyMeasurable_mk
+  let G (a : ℤ) := martingaleTransform z v (min a j) F j
+  have hm (a : ℤ) : StronglyMeasurable[m'] (G a) :=
+    stronglyMeasurable_martingaleTransform (ℱ := Filtration.const ℤ m' le_rfl)
+      (fun k hk ↦ hF k (mem_Icc.mp hk).2) (min_le_right a j) hz
+      (fun k hk ↦ hv k (mem_Ioc.mp hk).2)
+  refine ⟨fun ω ↦ limUnder atBot (G · ω), ?_, ?_⟩
+  · let := m'
+    exact StronglyMeasurable.limUnder hm
+  · have h' := h.congr he (fun _ ↦ .rfl) .rfl
+    filter_upwards [h'.ae_tendsto_martingaleTransform j] with ω hω
+    exact (hω.congr' ((eventually_le_atBot j).mono fun a ha ↦ by
+      simp only [G, min_eq_left ha])).limUnder_eq.symm
+
 /-- **Transformed paths are adapted up to null sets.** Let the input be almost everywhere strongly
 measurable at each time for the filtration `ℱ`, let the orbits of the initial coefficient be
 strongly measurable for the tail σ-algebra `⨅ j, ℱ j` and those of each `v k` at time `k`, and let
@@ -159,28 +248,9 @@ theorem aestronglyMeasurable_filtration [CompleteSpace Y] {ℱ : Filtration ℤ 
     (h : IsTransformPath μ z v f g t) (hf : ∀ k, AEStronglyMeasurable[ℱ k] (f k) μ)
     (hz : ∀ x, StronglyMeasurable[⨅ j, ℱ j] fun ω ↦ z ω x)
     (hv : ∀ k x, StronglyMeasurable[ℱ k] fun ω ↦ v k ω x) (j : ℤ) :
-    AEStronglyMeasurable[ℱ j] (g j) μ := by
-  -- Replace the input by a strongly adapted version.
-  choose f' hf' hff' using hf
-  replace h := h.congr hff' (fun _ ↦ .rfl) .rfl
-  -- The lower truncations, frozen at time `j`, with the backward limit of the adapted process
-  -- `z (f' i)` as initial term. This limit is taken in `Y`, so `E` need not be complete.
-  have hzf : StronglyAdapted ℱ fun i ω ↦ z ω (f' i ω) := fun i ↦
-    (hf' i).clm_apply_of_forall fun x ↦ (hz x).mono (iInf_le _ i)
-  have hS (a : ℤ) : StronglyMeasurable[ℱ j] fun ω ↦ limUnder atBot (fun i ↦ z ω (f' i ω)) +
-      ∑ k ∈ Ioc a j, v k ω (f' k ω - f' (k - 1) ω) := by
-    refine (hzf.stronglyMeasurable_iInf_limUnder_atBot.mono (iInf_le _ j)).add
-      (Finset.stronglyMeasurable_fun_sum _ fun k hk ↦ ?_)
-    exact (((hf' k).sub ((hf' (k - 1)).mono
-      (ℱ.mono (sub_le_self k zero_le_one)))).clm_apply_of_forall (hv k)).mono
-        (ℱ.mono (mem_Ioc.1 hk).2)
-  -- The measurable space is the level `ℱ j`, not the ambient instance, so it is passed explicitly.
-  refine ⟨_, @StronglyMeasurable.limUnder ℤ Ω Y (ℱ j) _ _ atBot _ _ _ _ hS, ?_⟩
-  filter_upwards [h.ae_tendsto] with ω ⟨c, hc, hg, _⟩
-  have hzc : limUnder atBot (fun i ↦ z ω (f' i ω)) = z ω c :=
-    (((z ω).continuous.tendsto c).comp hc).limUnder_eq
-  rw [hzc]
-  exact (hg j).limUnder_eq.symm
+    AEStronglyMeasurable[ℱ j] (g j) μ :=
+  h.aestronglyMeasurable_of_forall_le j (fun i hi ↦ (hf i).mono (ℱ.mono hi))
+    (fun x ↦ (hz x).mono (iInf_le _ j)) (fun i hi x ↦ (hv i x).mono (ℱ.mono hi))
 
 /-- **Transformed paths are adapted up to null sets in the completion of the target.** Under the
 measurability hypotheses of `TauCeti.IsTransformPath.aestronglyMeasurable_filtration`, a transformed

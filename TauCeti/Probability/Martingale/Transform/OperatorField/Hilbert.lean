@@ -113,7 +113,9 @@ theorem exists_martingaleOnCover_isTransformPath_of_contractions (hp : 1 < p)
         eLpNorm u (.ofReal p) μ := by
   have hp1 := ENNReal.one_le_ofReal.mpr hp.le
   obtain ⟨F, hF, hFu, hfF⟩ := hu.exists_martingaleOnCover_ae_eq hp1 hfu
-  -- The path existence theorem uses the underlying real operators.
+  -- The path existence theorem uses the underlying real operators. By
+  -- AddMonoidHom.coe_toRealLinearMap, R A x is definitionally A x, so hz, hv and
+  -- the convergence field of the resulting path transfer unchanged.
   let R (A : H →L[𝕜] K) := (A : H →+ K).toRealLinearMap A.continuous
   have hR (a b : ℤ) (G : ℤ → Ω → H) :
       martingaleTransform (fun ω ↦ R (z ω)) (fun j ω ↦ R (v j ω)) a G b =
@@ -142,7 +144,7 @@ theorem exists_martingaleOnCover_isTransformPath_of_contractions (hp : 1 < p)
     (fun i x ↦ (hz x).mono (iInf_le _ i)) hv (fun i j _ ↦ (hg j).sigmaIntegrable (ℱ.le i) hp1)
   refine ⟨G, t, hG, ht.congr (fun i ↦ (hfF i).symm) hgG .rfl, ?_⟩
   exact eLpNorm_le_of_ae_tendsto_of_frequently_le (Φ := g) (u := atTop)
-    (ht.ae_tendsto.mono fun _ hω ↦ hω.choose_spec.2.2) (Eventually.of_forall hb).frequently
+    (ht.ae_tendsto.mono fun _ ⟨_, _, _, hω⟩ ↦ hω) (Eventually.of_forall hb).frequently
 
 end Bounds
 
