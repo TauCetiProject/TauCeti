@@ -28,8 +28,8 @@ of `W` is not required to be bounded, and no relevance condition is imposed.
 The Langlands group of an archimedean local field is its Weil group. In this case Arthur parameters
 are those of the present file with `I = ⊥` which are trivial on the first factor `SL₂(k)`.
 
-For a continuous character `χ : W → kˣ` which is trivial on `I`, the *associated Langlands
-parameter* is
+For a continuous character `χ : W → kˣ` which takes finitely many values on `I`, the *associated
+Langlands parameter* is
 
 `φ_ψ (w, s) = ψ ((w, s), diag(χ w, (χ w)⁻¹))`.
 
@@ -258,19 +258,27 @@ end Conj
 section LParameter
 
 /-- The **Langlands parameter associated with an Arthur parameter** `ψ` and a continuous character
-`χ` of `W` which is trivial on `I`: the admissible parameter
+`χ` of `W` which takes finitely many values on `I`: the admissible parameter
 `(w, s) ↦ ψ ((w, s), diag(χ w, (χ w)⁻¹))`. For the Weil group of a local field and `k = ℂ`, the
 character is the positive square root of the norm. The values at `(1, s)` are those of `ψ`. -/
-def admissibleParameter (ψ : ArthurParameter σ I) (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ w = 1) :
-    AdmissibleParameter σ I where
+def admissibleParameter (ψ : ArthurParameter σ I) (χ : W →ₜ* kˣ)
+    (hχ : (χ '' (I : Set W)).Finite) : AdmissibleParameter σ I where
   toMonoidHom := MonoidHom.mk' (fun x ↦ ψ (x, diag2nUnit zero_ne_one (χ x.1))) fun x y ↦ by
     rw [← map_mul ψ, Prod.fst_mul, map_mul χ, diag2nUnit_mul, ← Prod.mk_mul_mk]
   rightHom_comp_toMonoidHom := MonoidHom.ext fun x ↦ by simp
   continuous_toMonoidHom := (map_continuous ψ).comp <| continuous_id.prodMk <|
     (continuous_diag2nUnit zero_ne_one).comp ((map_continuous χ).comp continuous_fst)
   finite_image_left := by
-    refine (Set.image_congr fun w hw ↦ ?_).symm ▸ ψ.finite_image_left
-    simp [hχ w hw]
+    -- The value at `w` is the product of one of the finitely many values of `ψ` at the matrices
+    -- `diag(χ w, (χ w)⁻¹)` and of `ψ ((w, 1), 1)`.
+    refine ((hχ.image fun u ↦ (ψ.arthurSL2 (diag2nUnit zero_ne_one u)).left).mul
+      ψ.finite_image_left).subset ?_
+    rintro _ ⟨w, hw, rfl⟩
+    refine Set.mem_mul.mpr ⟨_, Set.mem_image_of_mem _ (Set.mem_image_of_mem χ hw), _,
+      Set.mem_image_of_mem _ hw, ?_⟩
+    have h := ψ.restrict_mul_arthurSL2 (w, 1) (diag2nUnit zero_ne_one (χ w))
+    rw [(ψ.commute_restrict_arthurSL2 _ _).eq] at h
+    simpa using congrArg SemidirectProduct.left h
   isSemisimple_toMonoidHom w := by
     rw [MonoidHom.mk'_apply, ← restrict_mul_arthurSL2]
     exact (ψ.isAlgebraic_arthurSL2.isSemisimple_mul_diag2nUnit_iff
@@ -279,7 +287,7 @@ def admissibleParameter (ψ : ArthurParameter σ I) (χ : W →ₜ* kˣ) (hχ : 
     convert ψ.isAlgebraic_comp_inl_comp_inr using 1
     exact MonoidHom.ext fun s ↦ by simp
 
-variable (ψ : ArthurParameter σ I) (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ w = 1)
+variable (ψ : ArthurParameter σ I) (χ : W →ₜ* kˣ) (hχ : (χ '' (I : Set W)).Finite)
 
 @[simp]
 theorem admissibleParameter_apply (x : W × SL(2, k)) :
@@ -288,7 +296,8 @@ theorem admissibleParameter_apply (x : W × SL(2, k)) :
 
 /-- For the trivial character the associated Langlands parameter is the restriction of `ψ`. -/
 @[simp]
-theorem admissibleParameter_one : ψ.admissibleParameter 1 (fun _ _ ↦ rfl) = ψ.restrict :=
+theorem admissibleParameter_one :
+    ψ.admissibleParameter 1 ((Set.finite_singleton 1).subset (by simp)) = ψ.restrict :=
   AdmissibleParameter.ext fun x ↦ by simp
 
 /-- If `ψ` is trivial on the Arthur `SL₂`, the associated Langlands parameter is the restriction of
@@ -310,7 +319,7 @@ theorem admissibleParameter_smul (x : (rightHom : LGroup σ k →* W).ker) :
 `diag(χ w, (χ w)⁻¹)` by `diag((χ w)⁻¹, χ w)`, conjugates the associated Langlands parameter by the
 value of `ψ` at the Weyl element of the Arthur `SL₂`. -/
 theorem admissibleParameter_inv [ContinuousMul k] :
-    ψ.admissibleParameter χ⁻¹ (fun w hw ↦ by simp [hχ w hw]) =
+    ψ.admissibleParameter χ⁻¹ (by simpa [Set.image_image] using hχ.image (·⁻¹)) =
       (⟨ψ (1, transvectionWeylUnit zero_ne_one 1), by simp [MonoidHom.mem_ker]⟩ :
         (rightHom : LGroup σ k →* W).ker) • ψ.admissibleParameter χ hχ :=
   AdmissibleParameter.ext fun x ↦ by
@@ -323,20 +332,21 @@ end LParameter
 section Complex
 
 variable {H : _root_.CommHopfAlgCat.{0} ℂ} {σ : W →* Aut H} [Finite σ.range]
-  (ψ : ArthurParameter σ I) (norm : W →ₜ* Units.posSubgroup ℝ) (hI : ∀ w ∈ I, norm w = 1)
+  (ψ : ArthurParameter σ I) (norm : W →ₜ* Units.posSubgroup ℝ)
+  (hχ : (Complex.ofRealSqrtHom.comp norm '' (I : Set W)).Finite)
 
 /-- For `k = ℂ` and the positive square root of a norm on `W`, the associated Langlands parameter is
 `x ↦ ψ (x, d(w))`, where `x` lies over `w` and `d(w)` is the norm diagonal
 `diag(‖w‖ ^ (1/2), ‖w‖ ^ (-1/2))`. -/
 theorem admissibleParameter_ofRealSqrtHom_apply (x : W × SL(2, ℂ)) :
-    ψ.admissibleParameter (Complex.ofRealSqrtHom.comp norm) (fun w hw ↦ by simp [hI w hw]) x =
+    ψ.admissibleParameter (Complex.ofRealSqrtHom.comp norm) hχ x =
       ψ (x, normDiagonal (norm x.1)) := by
   rw [admissibleParameter_apply, normDiagonal_apply, ContinuousMonoidHom.comp_toFun]
 
 /-- For `k = ℂ` the associated Langlands parameter is the restriction of `ψ` along the Arthur
 diagonal `x ↦ (x, d(x))`. -/
 theorem coe_admissibleParameter_ofRealSqrtHom :
-    ⇑(ψ.admissibleParameter (Complex.ofRealSqrtHom.comp norm) fun w hw ↦ by simp [hI w hw]) =
+    ⇑(ψ.admissibleParameter (Complex.ofRealSqrtHom.comp norm) hχ) =
       (norm.comp (ContinuousMonoidHom.fst W SL(2, ℂ))).arthurRestriction (.ofClass ψ) :=
   funext fun x ↦ by simp [normDiagonal_apply]
 
@@ -363,13 +373,13 @@ def coprodSL2 (φ : AdmissibleParameter σ I) (θ : SL(2, k) →* LGroup σ k) (
   continuous_toMonoidHom := by
     -- The values of `θ` have trivial `W`-coordinate, so in the order `θ s * φ x` the action of `W`
     -- does not enter.
-    have hmul (x : (W × SL(2, k)) × SL(2, k)) : φ.toMonoidHom.noncommCoprod θ h x =
-        θ x.2 * φ x.1 := (h x.1 x.2).eq
     refine SemidirectProduct.continuous_iff.mpr ⟨?_, ?_⟩
-    · simpa [hmul, hθ.right_apply, Function.comp_def, Pi.mul_def] using
+    · simpa [MonoidHom.noncommCoprod_apply', -MonoidHom.noncommCoprod_apply, hθ.right_apply,
+        Function.comp_def, Pi.mul_def] using
         (SemidirectProduct.continuous_left.comp (hθ.continuous.comp continuous_snd)).mul
           (SemidirectProduct.continuous_left.comp (φ.continuous_toMonoidHom.comp continuous_fst))
-    · simpa [hmul, hθ.right_apply, Function.comp_def] using
+    · simpa [MonoidHom.noncommCoprod_apply', -MonoidHom.noncommCoprod_apply, hθ.right_apply,
+        Function.comp_def] using
         continuous_fst.comp (continuous_fst (X := W × SL(2, k)) (Y := SL(2, k)))
   finite_image_left := by simpa using φ.finite_image_left
   isSemisimple_toMonoidHom w := by simpa using φ.isSemisimple_toMonoidHom w
@@ -439,7 +449,7 @@ theorem toArthurParameter_injective :
 as an Arthur parameter trivial on the Arthur `SL₂`. -/
 @[simp]
 theorem admissibleParameter_toArthurParameter (φ : AdmissibleParameter σ I) (χ : W →ₜ* kˣ)
-    (hχ : ∀ w ∈ I, χ w = 1) : φ.toArthurParameter.admissibleParameter χ hχ = φ :=
+    (hχ : (χ '' (I : Set W)).Finite) : φ.toArthurParameter.admissibleParameter χ hχ = φ :=
   ext fun x ↦ by simp
 
 /-- An Arthur parameter comes from an admissible parameter exactly when it is trivial on the Arthur

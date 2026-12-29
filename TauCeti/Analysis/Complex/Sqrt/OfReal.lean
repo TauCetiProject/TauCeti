@@ -77,8 +77,7 @@ theorem val_ofRealSqrtHom (r : Units.posSubgroup ℝ) :
   have h' : (ofRealSqrtHom r : ℂ) = (‖(r.val : ℝ)‖ : ℂ) ^ (1 / 2 : ℂ) := by
     rw [ofRealSqrtHom, ContinuousMonoidHom.comp_toFun, TauCeti.coe_normCpowCharacter_apply,
       TauCeti.ContinuousMonoidHom.subgroupSubtype_apply]
-  rw [h', Real.norm_of_nonneg h, Real.sqrt_eq_rpow, ofReal_cpow h]
-  simp
+  rw [h', Real.norm_of_nonneg h, ofReal_sqrt_eq_cpow h]
 
 /-- The value of `Complex.ofRealSqrtHom` at `r` is the unit `√r`. -/
 theorem ofRealSqrtHom_apply (r : Units.posSubgroup ℝ) :

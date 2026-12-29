@@ -82,7 +82,7 @@ theorem principalArthurParameter_apply (x : (W × SL(2, k)) × SL(2, k)) :
 parameter is trivial on `SL₂(k)`, and at `w` it is the diagonal matrix with entries
 `χ w ^ (d - 2 * i)`. -/
 theorem pointsMulEquiv_left_admissibleParameter_principalArthurParameter (χ : W →ₜ* kˣ)
-    (hχ : ∀ w ∈ I, χ w = 1) (x : W × SL(2, k)) :
+    (hχ : (χ '' (I : Set W)).Finite) (x : W × SL(2, k)) :
     GeneralLinear.pointsMulEquiv (d + 1)
       ((principalArthurParameter hσ I).admissibleParameter χ hχ x).left =
       Matrix.GeneralLinearGroup.diagonal fun i : Fin (d + 1) ↦ χ x.1 ^ (d - 2 * i : ℤ) := by
@@ -108,7 +108,8 @@ section Complex
 
 variable {W : Type v} [Group W] [TopologicalSpace W] {d : ℕ}
   {σ : W →* Aut (GeneralLinear.coordinateHopfAlgebra ℂ (d + 1))} [Finite σ.range] (hσ : σ = 1)
-  (I : Subgroup W) (norm : W →ₜ* Units.posSubgroup ℝ) (hI : ∀ w ∈ I, norm w = 1)
+  (I : Subgroup W) (norm : W →ₜ* Units.posSubgroup ℝ)
+  (hχ : (Complex.ofRealSqrtHom.comp norm '' (I : Set W)).Finite)
 
 /-- The `GLₙ`-coordinate at `(w, s)` of the associated Langlands parameter of the principal Arthur
 parameter of `GLₙ`, for `n = d + 1`, is the diagonal matrix with entries
@@ -116,7 +117,7 @@ parameter of `GLₙ`, for `n = d + 1`, is the diagonal matrix with entries
 example (x : W × SL(2, ℂ)) :
     (GeneralLinear.pointsMulEquiv (d + 1)
       ((principalArthurParameter hσ I).admissibleParameter (Complex.ofRealSqrtHom.comp norm)
-        (fun w hw ↦ by simp [hI w hw]) x).left : Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ) =
+        hχ x).left : Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ) =
         Matrix.diagonal fun j : Fin (d + 1) ↦
           ((((norm x.1).val : ℝ) ^ (((d + 1 : ℕ) - 1 : ℝ) / 2 - j) : ℝ) : ℂ) := by
   have hpos : (0 : ℝ) < (norm x.1).val := (Units.mem_posSubgroup _).mp (norm x.1).property
@@ -135,13 +136,14 @@ example (x : W × SL(2, ℂ)) :
 example [IsTopologicalGroup W] :
     have : IsTopologicalGroup (LGroup σ ℂ) := LGroup.isTopologicalGroup (by simp [hσ]) ℂ
     (Quotient.mk _ ((principalArthurParameter hσ I).admissibleParameter
-        (Complex.ofRealSqrtHom.comp norm)⁻¹ fun w hw ↦ by simp [hI w hw]) :
+        (Complex.ofRealSqrtHom.comp norm)⁻¹
+          (by simpa [Set.image_image] using hχ.image (·⁻¹))) :
           AdmissibleParameterClass σ I) =
       Quotient.mk _ ((principalArthurParameter hσ I).admissibleParameter
-        (Complex.ofRealSqrtHom.comp norm) fun w hw ↦ by simp [hI w hw]) := by
+        (Complex.ofRealSqrtHom.comp norm) hχ) := by
   have : IsTopologicalGroup (LGroup σ ℂ) := LGroup.isTopologicalGroup (by simp [hσ]) ℂ
   simpa using congrFun (ArthurParameterClass.admissibleClass_inv (σ := σ) (I := I)
-    (Complex.ofRealSqrtHom.comp norm) fun w hw ↦ by simp [hI w hw])
+    (Complex.ofRealSqrtHom.comp norm) hχ)
       (Quotient.mk _ (principalArthurParameter hσ I))
 
 /-- The principal Arthur parameter is bounded. -/
@@ -154,7 +156,7 @@ example : (principalArthurParameter hσ I).IsBounded := by
 Arthur parameter of `GLₙ` defines an Arthur parameter which is not bounded. -/
 example (hd : d ≠ 0) {w : W} (hw : 1 < ((norm w).val : ℝ)) :
     ¬((principalArthurParameter hσ I).admissibleParameter (Complex.ofRealSqrtHom.comp norm)
-      (fun w hw ↦ by simp [hI w hw])).toArthurParameter.IsBounded := by
+      hχ).toArthurParameter.IsBounded := by
   rw [AdmissibleParameter.isBounded_toArthurParameter_iff, AdmissibleParameter.isTempered_iff]
   intro hc
   -- In `GL_{d+1}(ℂ)` the parameter is the sum of the characters `w ↦ √‖w‖ ^ (d - 2 * i)`.
@@ -189,7 +191,9 @@ root of the norm defines the associated Langlands parameter `φ_ψ (x) = ψ (x, 
 example (ψ : ArthurParameter σ (weilAbsNorm K).ker) :
     ∃ φ : AdmissibleParameter σ (weilAbsNorm K).ker,
       ∀ x, φ x = ψ (x, normDiagonal (weilAbsNorm K x.1)) :=
-  ⟨_, ψ.admissibleParameter_ofRealSqrtHom_apply (weilAbsNorm K) fun _ hw ↦ hw⟩
+  ⟨_, ψ.admissibleParameter_ofRealSqrtHom_apply (weilAbsNorm K) <|
+    (Set.finite_singleton 1).subset <| Set.image_subset_iff.mpr fun w hw ↦ by
+      simp [show weilAbsNorm K w = 1 from MonoidHom.mem_ker.mp hw]⟩
 
 end WeilGroup
 

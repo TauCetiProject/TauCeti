@@ -174,19 +174,21 @@ theorem isTrivialOnDeligneSL2_mk (ψ : ArthurParameter σ I) :
 
 /-- **The associated Langlands parameter on conjugacy classes**: the map induced by `ψ ↦ φ_ψ`, where
 `φ_ψ (w, s) = ψ ((w, s), diag(χ w, (χ w)⁻¹))`. -/
-def admissibleClass (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ w = 1) : ArthurParameterClass σ I →
-    AdmissibleParameterClass σ I :=
+def admissibleClass (χ : W →ₜ* kˣ) (hχ : (χ '' (I : Set W)).Finite) :
+    ArthurParameterClass σ I → AdmissibleParameterClass σ I :=
   MulActionHom.orbitRelQuotientMap (σ := id)
     ⟨fun ψ ↦ ψ.admissibleParameter χ hχ, fun x ψ ↦ ψ.admissibleParameter_smul χ hχ x⟩
 
 @[simp]
-theorem admissibleClass_mk (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ w = 1) (ψ : ArthurParameter σ I) :
+theorem admissibleClass_mk (χ : W →ₜ* kˣ) (hχ : (χ '' (I : Set W)).Finite)
+    (ψ : ArthurParameter σ I) :
     admissibleClass χ hχ (Quotient.mk _ ψ) = Quotient.mk _ (ψ.admissibleParameter χ hχ) :=
   MulActionHom.orbitRelQuotientMap_mk _ ψ
 
 /-- **The character and its inverse define the same map on conjugacy classes.** -/
-theorem admissibleClass_inv [ContinuousMul k] (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ w = 1) :
-    admissibleClass (σ := σ) χ⁻¹ (fun w hw ↦ by simp [hχ w hw]) = admissibleClass χ hχ :=
+theorem admissibleClass_inv [ContinuousMul k] (χ : W →ₜ* kˣ) (hχ : (χ '' (I : Set W)).Finite) :
+    admissibleClass (σ := σ) χ⁻¹ (by simpa [Set.image_image] using hχ.image (·⁻¹)) =
+      admissibleClass χ hχ :=
   funext <| Quotient.ind fun ψ ↦ by
     rw [admissibleClass_mk, admissibleClass_mk, ψ.admissibleParameter_inv χ hχ]
     exact MulAction.orbitRel.Quotient.quotient_smul_eq
@@ -209,7 +211,7 @@ theorem arthurClass_mk (φ : AdmissibleParameter σ I) :
 /-- **The Langlands parameter associated with the extension of `φ` is `φ`**, on conjugacy
 classes. -/
 @[simp]
-theorem admissibleClass_arthurClass (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ w = 1)
+theorem admissibleClass_arthurClass (χ : W →ₜ* kˣ) (hχ : (χ '' (I : Set W)).Finite)
     (c : AdmissibleParameterClass σ I) :
     (arthurClass c).admissibleClass χ hχ = c := by
   induction c using Quotient.inductionOn with
@@ -218,7 +220,8 @@ theorem admissibleClass_arthurClass (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ 
       AdmissibleParameter.admissibleParameter_toArthurParameter]
 
 theorem arthurClass_injective : Function.Injective (arthurClass (σ := σ) (I := I)) :=
-  Function.LeftInverse.injective (admissibleClass_arthurClass 1 fun _ _ ↦ rfl)
+  Function.LeftInverse.injective (admissibleClass_arthurClass 1
+    ((Set.finite_singleton 1).subset (by simp)))
 
 @[simp]
 theorem isTrivialOnArthurSL2_arthurClass (c : AdmissibleParameterClass σ I) :
@@ -242,7 +245,8 @@ theorem mem_range_arthurClass {c : ArthurParameterClass σ I} :
 /-- The class of `φ_ψ` is trivial on `SL₂` exactly when that of `ψ` is trivial on the Deligne
 `SL₂`. -/
 @[simp]
-theorem isTrivialOnDeligneSL2_arthurClass_admissibleClass_iff (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ w = 1)
+theorem isTrivialOnDeligneSL2_arthurClass_admissibleClass_iff (χ : W →ₜ* kˣ)
+    (hχ : (χ '' (I : Set W)).Finite)
     (c : ArthurParameterClass σ I) :
     (arthurClass (c.admissibleClass χ hχ)).IsTrivialOnDeligneSL2 ↔ c.IsTrivialOnDeligneSL2 := by
   induction c using Quotient.inductionOn with
@@ -275,7 +279,7 @@ theorem coe_temperedEquiv_apply (c : {c : AdmissibleParameterClass σ I // c.IsT
 
 /-- The tempered class corresponding to a bounded class trivial on the Arthur `SL₂` is the class of
 its associated Langlands parameter, for any character `χ`. -/
-theorem coe_temperedEquiv_symm_apply (χ : W →ₜ* kˣ) (hχ : ∀ w ∈ I, χ w = 1)
+theorem coe_temperedEquiv_symm_apply (χ : W →ₜ* kˣ) (hχ : (χ '' (I : Set W)).Finite)
     (c : {c : ArthurParameterClass σ I // c.IsBounded ∧ c.IsTrivialOnArthurSL2}) :
     ((temperedEquiv σ I).symm c).val = c.val.admissibleClass χ hχ := by
   obtain ⟨c, rfl⟩ := (temperedEquiv σ I).surjective c
