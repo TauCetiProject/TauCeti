@@ -39,8 +39,8 @@ evaluation formulas as algebraic consequences of coordinate evaluation (via
 * **Naturality**: continuous unital complex-algebra homomorphisms and equivalences commute with
   `holomorphicCalculusOn` and `holomorphicCalculus`.
 * **Products and intertwining operators**: the calculus in a product of Banach algebras is computed
-  in each factor (`holomorphicCalculus_prodMk`), and an operator `S` with `S T = T' S` satisfies
-  `S f(T) = f(T') S` (`ContinuousLinearMap.comp_holomorphicCalculus_of_comp_eq`).
+  in each factor (`TauCeti.holomorphicCalculus_prodMk`), and an operator `S` with `S T = T' S`
+  satisfies `S f(T) = f(T') S` (`ContinuousLinearMap.comp_holomorphicCalculus_of_comp_eq`).
 * **Resolvent kernels and rational functions**: `holomorphicCalculus a` evaluates `(w - ·)⁻¹` to
   `resolvent a w` for `w ∉ spectrum ℂ a` (and `holomorphicCalculusOn a U ha` does so for `w ∉ U`),
   and sends reciprocals, quotients `f(z) / g(z)`, and rational functions `p(z) / q(z)` (with

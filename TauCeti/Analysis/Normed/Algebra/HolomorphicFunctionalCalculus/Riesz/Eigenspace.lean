@@ -38,8 +38,9 @@ sum of their dimensions, the algebraic multiplicities of these eigenvalues
 trace of `T` on the range is the sum of the eigenvalues in `K`, counted with these multiplicities
 (`ContinuousLinearMap.trace_restrict_range_rieszIdempotent_eq_finsum_finrank_mul`).
 When `K` is the part of the spectrum in a set `U` of scalars whose frontier misses the spectrum, the
-sum of the dimensions can be taken over `U`
-(`finrank_range_rieszIdempotent_spectrumClopensOf_eq_finsum_finrank_maxGenEigenspace`).
+sum of the dimensions can be taken over `U`. This is
+`finrank_range_rieszIdempotent_spectrumClopensOf_eq_finsum_finrank_maxGenEigenspace` in the
+namespace `ContinuousLinearMap`.
 
 No compactness of `T` is assumed. These facts turn statements about the rank of Riesz
 idempotents into statements about eigenvalues counted with algebraic multiplicity: this is how
