@@ -38,6 +38,8 @@ vector of an LLL-reduced basis of a lattice is a shortest nonzero lattice vector
   LLL-reduced family satisfy `‖b*ⱼ‖² ≤ 2 ^ (i - j) ‖b*ᵢ‖²` for `j ≤ i`.
 * `InnerProductSpace.IsLLLReduced.norm_sq_le_two_pow_mul_norm_sq`: the LLL approximation factor
   `‖b₀‖² ≤ 2 ^ (n - 1) ‖x‖²` for every nonzero `x` in the integer span of an LLL-reduced family.
+* `TauCeti.norm_div_sqrt_two_pow_le_norm_gramSchmidt`: the unsquared form
+  `‖b₀‖ / √2ⁿ ≤ ‖b*ᵢ‖` of a residual-length estimate `‖b₀‖² ≤ 2ⁿ ‖b*ᵢ‖²` for `b₀, …, bₙ`.
 * `Orthonormal.isLLLReduced`: an orthonormal family is LLL-reduced.
 
 ## References
@@ -182,6 +184,16 @@ theorem norm_sq_le_two_pow_mul_norm_sq (hb : IsLLLReduced b) (hn : 0 < n) {x : E
         · omega
 
 end IsLLLReduced
+
+/-- If `‖c 0‖² ≤ 2ⁿ ‖c*ᵢ‖²` for the Gram–Schmidt vector `c*ᵢ` of `c₀, …, cₙ`, as for an
+LLL-reduced basis, then `c*ᵢ` has length at least `‖c 0‖ / √2ⁿ`. -/
+theorem _root_.TauCeti.norm_div_sqrt_two_pow_le_norm_gramSchmidt {n : ℕ} {c : Fin (n + 1) → E}
+    {i : Fin (n + 1)} (hc : ‖c 0‖ ^ 2 ≤ 2 ^ n * ‖gramSchmidt ℝ c i‖ ^ 2) :
+    ‖c 0‖ / √2 ^ n ≤ ‖gramSchmidt ℝ c i‖ := by
+  rw [div_le_iff₀ (by positivity)]
+  refine le_of_pow_le_pow_left₀ two_ne_zero (by positivity) ?_
+  rw [mul_pow, ← pow_mul, mul_comm n, pow_mul, Real.sq_sqrt zero_le_two, mul_comm]
+  exact hc
 
 end InnerProductSpace
 

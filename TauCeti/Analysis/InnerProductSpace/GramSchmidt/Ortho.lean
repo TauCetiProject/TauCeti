@@ -61,6 +61,9 @@ Linear isometries commute with the Gram-Schmidt process, normalized or not.
 * `InnerProductSpace.exists_norm_gramSchmidt_le_norm_of_mem_span_int` — a nonzero integer
   combination of a family is at least as long as one of its Gram–Schmidt residuals, so the
   shortest residual of a lattice basis bounds the lattice's minimum from below.
+* `TauCeti.norm_gramSchmidt_mul_norm_le_norm_sum_smul` — if the coefficients `a i` of a
+  combination of a family `f` vanish for all `i > k`, then the `k`-th Gram–Schmidt residual
+  bounds it from below: `‖gramSchmidt 𝕜 f k‖ * ‖a k‖ ≤ ‖∑ i, a i • f i‖`.
 * `InnerProductSpace.inner_gramSchmidt_eq_norm_sq`,
   `InnerProductSpace.inner_gramSchmidtNormed_eq_norm`,
   `InnerProductSpace.inner_gramSchmidtOrthonormalBasis_eq_norm`,
@@ -254,6 +257,29 @@ theorem exists_norm_gramSchmidt_le_norm_of_mem_span_int {f : ι → E} {x : E}
   refine ⟨k, le_of_not_gt fun hlt ↦ ?_⟩
   have hpos : 0 < ‖gramSchmidt 𝕜 f k‖ := (norm_nonneg _).trans_lt hlt
   nlinarith [mul_lt_mul_of_pos_left hlt hpos]
+
+/-- If the coefficients `a i` vanish for all `i > k`, then the Gram–Schmidt vector `c*ₖ` bounds
+the combination `∑ i, a i • c i` from below: `‖c*ₖ‖ ‖a k‖ ≤ ‖∑ i, a i • c i‖`. The family `c`
+need not be linearly independent. -/
+theorem _root_.TauCeti.norm_gramSchmidt_mul_norm_le_norm_sum_smul [Fintype ι] (c : ι → E)
+    {a : ι → 𝕜} {k : ι} (ha : ∀ i, k < i → a i = 0) :
+    ‖gramSchmidt 𝕜 c k‖ * ‖a k‖ ≤ ‖∑ i, a i • c i‖ := by
+  set g := gramSchmidt 𝕜 c k
+  -- Only the `k`-th term contributes to the `g`-coordinate, and `⟪g, c k⟫ = ‖g‖²`.
+  have hinner : inner 𝕜 g (∑ i, a i • c i) = a k * (‖g‖ : 𝕜) ^ 2 := by
+    rw [inner_sum, Finset.sum_eq_single k]
+    · rw [inner_smul_right, inner_gramSchmidt_eq_norm_sq]
+    · intro i _ hik
+      rcases hik.lt_or_gt with h | h
+      · rw [inner_smul_right, gramSchmidt_inv_triangular 𝕜 c h, mul_zero]
+      · rw [ha i h, zero_smul, inner_zero_right]
+    · simp
+  have h := norm_inner_le_norm (𝕜 := 𝕜) g (∑ i, a i • c i)
+  rw [hinner, norm_mul, norm_pow, RCLike.norm_ofReal, abs_norm] at h
+  rcases (norm_nonneg g).eq_or_lt with h0 | hpos
+  · rw [← h0, zero_mul]
+    exact norm_nonneg _
+  · exact le_of_mul_le_mul_left (by linarith) hpos
 
 /-- The normalized Gram–Schmidt vector paired with its original input has residual norm. -/
 @[simp]
