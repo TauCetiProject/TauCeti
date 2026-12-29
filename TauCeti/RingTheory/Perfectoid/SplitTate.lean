@@ -13,12 +13,16 @@ import TauCeti.RingTheory.Huber.FiniteEtaleSplit.Uniformizer
 # Frobenius over rings without nonsplit finite étale covers
 
 Let `R` be a complete Hausdorff nonarchimedean ring without nonsplit finite étale covers.
-Write `R°` for its power-bounded subring. For `p > 1`, suppose `a ∈ R°` is a unit in
-`R` and `p = a y` in `R` for a topologically nilpotent `y`. Then `x^p - a x = f` has a
-solution in `R°` for every `f ∈ R°`. For `a = ϖ^p` dividing `p` in `R°`, this gives
-surjectivity of the power map from `R°/(ϖ)` to `R°/(ϖ^p)`.
-If `R` is a uniform Tate ring and `p` is topologically nilpotent, such a pseudouniformizer
-exists. The criterion gives `Perfectoid.IsPerfectoidTateRing p R` even for composite `p`.
+Write `R°` for its power-bounded subring. Let `p > 1` be a natural number. Suppose that
+`ϖ ∈ R°` is a unit in `R` and that `p = ϖ^p y` in `R` for a topologically nilpotent `y ∈ R`.
+For every `f ∈ R°` there exists `x ∈ R°` such that `ϖ^p ∣ f - x^p` in `R°`.
+
+For prime `p`, this gives surjectivity of Frobenius `R°/(ϖ) → R°/(ϖ^p)`.
+For composite `p`, the divisibility statement does not require a map on these quotients.
+
+If `R` is a uniform Tate ring and `p` is topologically nilpotent in `R`, one can choose such
+a pseudouniformizer `ϖ` and a topologically nilpotent factor `y`. The elementwise criterion
+then gives `Perfectoid.IsPerfectoidTateRing p R` for every such `p > 1`.
 
 This is the Frobenius step in the proof of Lemma 15.3 of P. Scholze,
 *Étale cohomology of diamonds*, with the additional condition on `y`.
