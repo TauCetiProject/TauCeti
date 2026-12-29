@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.FundamentalVectorField
 public import TauCeti.Geometry.Manifold.DifferentialForm.Flow
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
+public import TauCeti.Geometry.Manifold.TwoForm.Pullback
 
 import TauCeti.Geometry.Lie.FundamentalVectorField.Flow
 import TauCeti.Geometry.Lie.FundamentalVectorField.OrbitMap
@@ -78,6 +79,13 @@ pullbacks along the two maps (`TauCeti.SmoothForm.mpullback_snd_eq_mpullback_smu
 * `TauCeti.SmoothForm.mpullback_snd_eq_mpullback_smul_iff`: a form is invariant and vanishes on
   orbit directions exactly when the projection `G × M → M` and the action map pull it back to the
   same form.
+* `TauCeti.SmoothTwoForm.fundamental_mem_ker_bilinFormAt_mpullback`: null orbit directions of a
+  two-form pull back along equivariant maps.
+* `TauCeti.SmoothTwoForm.ker_bilinFormAt_mpullback_le_map_eval`: if the null directions are orbit
+  directions of a subspace `𝔨` of the Lie algebra, so are those of the pullback along an equivariant
+  local diffeomorphism.
+* `TauCeti.SmoothTwoForm.ker_bilinFormAt_smul_le_map_eval`: the same condition for an invariant form
+  passes from `y` to `g • y` when `Ad_g` preserves `𝔨`.
 
 ## References
 
@@ -519,5 +527,89 @@ theorem mextDerivₗ_apply_fundamentalVectorField_eq_zero {α : SmoothForm I' M 
   rw [mlieDerivForm_fundamentalVectorField_eq_zero hinv ξ, mvfderiv_const] at h
   rw [mextDerivₗ_apply]
   simpa [eq_comm] using h
+
+/-! ### Null directions of two-forms under equivariant maps -/
+
+namespace SmoothTwoForm
+
+section NullDirections
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I (minSmoothness ℝ 3) G]
+  {EY HY : Type*} [NormedAddCommGroup EY] [NormedSpace ℝ EY] [CompleteSpace EY]
+  [TopologicalSpace HY] {J : ModelWithCorners ℝ EY HY}
+  {Y : Type*} [TopologicalSpace Y] [ChartedSpace HY Y] [IsManifold J ∞ Y]
+  [MulAction G Y] [ContMDiffSMul I J ∞ G Y]
+  {EX HX : Type*} [NormedAddCommGroup EX] [NormedSpace ℝ EX] [CompleteSpace EX]
+  [TopologicalSpace HX] {JX : ModelWithCorners ℝ EX HX}
+  {X : Type*} [TopologicalSpace X] [ChartedSpace HX X] [IsManifold JX ∞ X]
+  [MulAction G X] [ContMDiffSMul I JX ∞ G X] {f : X → Y}
+
+/-- **Null orbit directions pull back.** Let `f` be a smooth map, equivariant at `x`. A fundamental
+vector field in the null space of `η` at `f x` is in the null space of `f^* η` at `x`. -/
+theorem fundamental_mem_ker_bilinFormAt_mpullback
+    (hf : ContMDiff JX J ∞ f) {x : X} (hfG : ∀ g : G, f (g • x) = g • f x)
+    {η : SmoothTwoForm J Y} {ξ : GroupLieAlgebra I G}
+    (h : InfinitesimalAction.fundamental I G J Y ξ (f x) ∈ LinearMap.ker (η.bilinFormAt (f x))) :
+    InfinitesimalAction.fundamental I G JX X ξ x ∈
+      LinearMap.ker ((SmoothForm.mpullback f hf η).bilinFormAt x) := by
+  rw [LinearMap.mem_ker] at h ⊢
+  ext w
+  rw [SmoothForm.bilinFormAt_apply, SmoothForm.eval₂_mpullback,
+    InfinitesimalAction.mfderiv_fundamental_of_map_smul (hf.mdifferentiableAt (by simp)) hfG,
+    ← SmoothForm.bilinFormAt_apply, h, LinearMap.zero_apply, LinearMap.zero_apply]
+
+/-- **Null directions along the orbit pull back.** Let `f` be a smooth map, equivariant at `x`, with
+bijective differential at `x`. If every null direction of `η` at `f x` is of the form `ξ_Y(f x)`
+with `ξ ∈ 𝔨`, then every null direction of `f^* η` at `x` is of the form `ξ_X(x)` with `ξ ∈ 𝔨`. -/
+theorem ker_bilinFormAt_mpullback_le_map_eval
+    (hf : ContMDiff JX J ∞ f) {x : X} (hfG : ∀ g : G, f (g • x) = g • f x)
+    {η : SmoothTwoForm J Y} {𝔨 : Submodule ℝ (GroupLieAlgebra I G)}
+    (hdf : Function.Bijective (mfderiv JX J f x))
+    (hker : LinearMap.ker (η.bilinFormAt (f x)) ≤
+      𝔨.map ((InfinitesimalAction.fundamental I G J Y).eval (f x))) :
+    LinearMap.ker ((SmoothForm.mpullback f hf η).bilinFormAt x) ≤
+      𝔨.map ((InfinitesimalAction.fundamental I G JX X).eval x) := by
+  intro v hv
+  rw [ker_bilinFormAt_mpullback hf _ hdf.2] at hv
+  obtain ⟨ξ, hξ, hξv⟩ := hker hv
+  refine ⟨ξ, hξ, hdf.1 (Eq.trans ?_ hξv)⟩
+  rw [InfinitesimalAction.eval_apply, InfinitesimalAction.eval_apply]
+  exact InfinitesimalAction.mfderiv_fundamental_of_map_smul (hf.mdifferentiableAt (by simp))
+    hfG ξ
+
+-- The adjoint maps only need a `C¹` Lie group.
+attribute [local instance] lieGroupOne
+
+/-- **Null directions along the orbit are invariant.** If the null directions at `y` of a form
+invariant under `g` are of the form `ξ_Y(y)` with `ξ ∈ 𝔨`, and `Ad_g` maps `𝔨` into itself, then the
+null directions at `g • y` are of the form `ξ_Y(g • y)` with `ξ ∈ 𝔨`. -/
+theorem ker_bilinFormAt_smul_le_map_eval {θ : SmoothTwoForm J Y} {g : G}
+    (hθG : mpullback J J (g • ·) θ.val = θ.val) {𝔨 : Submodule ℝ (GroupLieAlgebra I G)}
+    (h𝔨 : ∀ ξ ∈ 𝔨, Lie.adjointContinuousLinearMap g ξ ∈ 𝔨) {y : Y}
+    (hker : LinearMap.ker (θ.bilinFormAt y) ≤
+      𝔨.map ((InfinitesimalAction.fundamental I G J Y).eval y)) :
+    LinearMap.ker (θ.bilinFormAt (g • y)) ≤
+      𝔨.map ((InfinitesimalAction.fundamental I G J Y).eval (g • y)) := by
+  have hs := ContMDiffSMul.contMDiff_const_smul (I := I) (I' := J) (n := ∞) (M := Y) g
+  have hsurj : Function.Surjective (mfderiv J J (fun x : Y ↦ g • x) y) :=
+    ((Diffeomorph.smul I J ∞ g).isInvertible_mfderiv (M := Y) (x := y) (by simp)).surjective
+  have hθ : SmoothForm.mpullback _ hs θ = θ :=
+    Subtype.ext ((SmoothForm.coe_mpullback _ _ _).trans hθG)
+  intro v hv
+  obtain ⟨w, rfl⟩ := hsurj v
+  have hw : w ∈ LinearMap.ker (θ.bilinFormAt y) := by
+    rw [← hθ, ker_bilinFormAt_mpullback hs θ hsurj]
+    exact hv
+  obtain ⟨ξ, hξ, rfl⟩ := hker hw
+  refine ⟨_, h𝔨 ξ hξ, ?_⟩
+  rw [InfinitesimalAction.eval_apply, InfinitesimalAction.eval_apply,
+    InfinitesimalAction.fundamental_apply, InfinitesimalAction.fundamental_apply]
+  exact (mfderiv_smul_fundamentalVectorField g ξ y).symm
+
+end NullDirections
+
+end SmoothTwoForm
 
 end TauCeti
