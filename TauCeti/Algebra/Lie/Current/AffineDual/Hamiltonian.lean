@@ -68,7 +68,7 @@ public section
 
 noncomputable section
 
-open Module LieModule.Cohomology Topology
+open Module LieModule.Cohomology
 open LieAlgebra (ofProd)
 open LieAlgebra.ofTwoCocycle (centralElement proj inl)
 open scoped TensorProduct LaurentSeries
@@ -150,51 +150,18 @@ theorem algHom_ext_of_forall_affineHamiltonian {S : Type*} [Semiring S] [Algebra
     (h : ∀ v, φ (affineHamiltonian b hκ hκs v) = ψ (affineHamiltonian b hκ hκs v)) : φ = ψ :=
   algHom_ext_of_forall_hamiltonian b hφ hψ fun x ↦ by simpa using h (ofProd cκ (x, 0))
 
-/-- The images of the coordinates of high pole order under a continuous functional are small. -/
-private theorem exists_forall_apply_mem {S : Type*} [AddCommMonoid S] [Module k S]
-    [TopologicalSpace S] (ℓ : ĝ →L[k] S) :
-    ∀ U ∈ 𝓝 (0 : S), ∃ N : ℕ, ∀ i, ∀ j < -(N : ℤ),
-      ℓ (inl cκ (HahnSeries.single (-1 - j) 1 ⊗ₜ b i)) ∈ U := by
-  intro U hU
-  obtain ⟨N, -, hN⟩ := (hasBasis_nhds_zero k L).mem_iff.1
-    ((ℓ.comp (inl cκ)).continuous.continuousAt.preimage_mem_nhds (t := U) (by rwa [map_zero]))
-  exact ⟨N.toNat, fun i j hj ↦ hN (single_tmul_mem_orderSubmodule k L (by omega) 1 _)⟩
-
 variable {S : Type*} [CommRing S] [Algebra k S] [UniformSpace S] [IsUniformAddGroup S]
   [IsLinearTopology S S] [CompleteSpace S] [IsTopologicalRing S] [T2Space S]
 
-/-- The continuous homomorphism from the functions on connections with `H_x ↦ ℓ x` for every current
-`x`, for a continuous linear map `ℓ` from the central extension to a complete Hausdorff linearly
-topologized commutative `k`-algebra. If `ℓ` has level one, it extends `ℓ` along `v ↦ H_v`
-(`TauCeti.CurrentAlgebra.levelOneLift_affineHamiltonian`). -/
-def levelOneLift (ℓ : ĝ →L[k] S) : LaurentCoordinateAlgebra ι k →ₐ[k] S :=
-  lift _ (exists_forall_apply_mem b hκ hκs ℓ)
-
-/-- The homomorphism with `H_x ↦ ℓ x` for every current `x` is continuous. -/
-theorem continuous_levelOneLift (ℓ : ĝ →L[k] S) : Continuous (levelOneLift b hκ hκs ℓ) :=
-  continuous_lift _
-
-/-- The homomorphism of `ℓ`, of any level, extends the restriction of `ℓ` to the currents: it takes
-the function `H_x` of a current `x` to `ℓ x`. -/
+/-- If a continuous linear map `ℓ` on the central extension has level one, then the extension of its
+restriction to the currents along `x ↦ H_x` extends `ℓ` itself: it takes `H_v` to `ℓ v`. -/
 @[simp]
-theorem levelOneLift_hamiltonian (ℓ : ĝ →L[k] S) (x : C) :
-    levelOneLift b hκ hκs ℓ (hamiltonian b x) = ℓ (inl cκ x) := by
-  refine LinearMap.congr_fun (linearMap_ext_of_continuous b.span_eq
-    (φ := (levelOneLift b hκ hκs ℓ).toLinearMap ∘ₗ hamiltonian b)
-    (ψ := (ℓ.comp (inl cκ)).toLinearMap)
-    ((continuous_levelOneLift b hκ hκs ℓ).comp (continuous_hamiltonian b))
-    (ℓ.comp (inl cκ)).continuous ?_) x
-  rintro n _ ⟨i, rfl⟩
-  obtain ⟨j, rfl⟩ : ∃ j, n = -1 - j := ⟨-1 - n, by ring⟩
-  simp [hamiltonian_single_tmul, levelOneLift]
-
-/-- If `ℓ` has level one, then its homomorphism extends `ℓ` itself: it takes `H_v` to `ℓ v`. -/
-@[simp]
-theorem levelOneLift_affineHamiltonian {ℓ : ĝ →L[k] S} (hℓ : ℓ (centralElement cκ) = 1) (v : ĝ) :
-    levelOneLift b hκ hκs ℓ (affineHamiltonian b hκ hκs v) = ℓ v := by
+theorem hamiltonianLift_comp_inl_affineHamiltonian {ℓ : ĝ →L[k] S}
+    (hℓ : ℓ (centralElement cκ) = 1) (v : ĝ) :
+    hamiltonianLift b (ℓ.comp (inl cκ)) (affineHamiltonian b hκ hκs v) = ℓ v := by
   obtain ⟨⟨x, a⟩, rfl⟩ := (ofProd cκ).surjective v
   rw [LieAlgebra.ofTwoCocycle.ofProd_eq_add_smul_centralElement cκ x a]
-  simp [levelOneLift_hamiltonian, hℓ]
+  simp [hℓ]
 
 /-- **The universal property of the functions on connections.** The continuous linear maps of level
 one from the central extension to a complete Hausdorff linearly topologized commutative `k`-algebra
@@ -202,20 +169,21 @@ one from the central extension to a complete Hausdorff linearly topologized comm
 restriction along `v ↦ H_v`. -/
 def levelOneLiftEquiv : {ℓ : ĝ →L[k] S // ℓ (centralElement cκ) = 1} ≃
     {φ : LaurentCoordinateAlgebra ι k →ₐ[k] S // Continuous φ} where
-  toFun ℓ := ⟨levelOneLift b hκ hκs ℓ.val, continuous_levelOneLift b hκ hκs ℓ.val⟩
+  toFun ℓ := ⟨hamiltonianLift b (ℓ.val.comp (inl cκ)), continuous_hamiltonianLift b _⟩
   invFun φ := ⟨(ContinuousAlgHom.mk φ.val φ.property).toContinuousLinearMap.comp
     (affineHamiltonian b hκ hκs), by simp⟩
   left_inv ℓ := Subtype.ext <| ContinuousLinearMap.ext <|
-    levelOneLift_affineHamiltonian b hκ hκs ℓ.property
+    hamiltonianLift_comp_inl_affineHamiltonian b hκ hκs ℓ.property
   right_inv φ := Subtype.ext <| algHom_ext_of_forall_affineHamiltonian b hκ hκs
-    (continuous_levelOneLift b hκ hκs _) φ.property <|
-      levelOneLift_affineHamiltonian b hκ hκs (by simp)
+    (continuous_hamiltonianLift b _) φ.property <|
+      hamiltonianLift_comp_inl_affineHamiltonian b hκ hκs (by simp)
 
-/-- The homomorphism of a linear map of level one is its extension. -/
+/-- The homomorphism of a linear map `ℓ` of level one is the extension of the restriction of `ℓ` to
+the currents. -/
 @[simp]
 theorem coe_levelOneLiftEquiv_apply (ℓ : {ℓ : ĝ →L[k] S // ℓ (centralElement cκ) = 1}) :
     (levelOneLiftEquiv b hκ hκs ℓ : LaurentCoordinateAlgebra ι k →ₐ[k] S) =
-      levelOneLift b hκ hκs ℓ.val := by
+      hamiltonianLift b (ℓ.val.comp (inl cκ)) := by
   rw [levelOneLiftEquiv, Equiv.coe_fn_mk]
 
 /-- The linear map of a homomorphism is its restriction along `v ↦ H_v`. -/

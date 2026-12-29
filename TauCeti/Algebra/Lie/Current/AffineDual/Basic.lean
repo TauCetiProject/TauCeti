@@ -201,6 +201,18 @@ theorem affineFunctionalEquiv_symm_snd (ℓ : ĝ →L[k] k) :
     ((affineFunctionalEquiv hκ hκs hκb).symm ℓ).2 = ℓ (centralElement cκ) := by
   rw [← affineFunctional_centralElement hκ hκs, affineFunctional_affineFunctionalEquiv_symm]
 
+/-- The current of a continuous functional represents its restriction to the currents. -/
+@[simp]
+theorem affineFunctionalEquiv_symm_fst (ℓ : ĝ →L[k] k) :
+    ((affineFunctionalEquiv hκ hκs hκb).symm ℓ).1 =
+      (residueFunctionalEquiv hκb).symm (ℓ.comp (inl cκ)) := by
+  rw [LinearEquiv.eq_symm_apply, residueFunctionalEquiv_apply]
+  ext x
+  have h := DFunLike.congr_fun
+    (affineFunctional_affineFunctionalEquiv_symm hκ hκs hκb ℓ) (ofProd cκ (x, 0))
+  rw [affineFunctional_ofProd] at h
+  simpa using h
+
 /-- **Connections are a hyperplane in the dual of the affine central extension.** If `L` is finitely
 presented, `κ` identifies it with its dual and `k` is discrete, then for every scalar `c` the map
 `A ↦ (x + a K ↦ Res κ(A, x) dt + a c)` is a bijection from the formal currents, that is from the
@@ -223,6 +235,13 @@ def levelHyperplaneEquiv (c : k) : C ≃ {ℓ : ĝ →L[k] k // ℓ (centralElem
 theorem coe_levelHyperplaneEquiv_apply (c : k) (A : C) :
     (levelHyperplaneEquiv hκ hκs hκb c A : ĝ →L[k] k) = affineFunctional hκ hκs (A, c) :=
   (rfl)
+
+/-- The operator of a functional of level `c` is given by the current which represents the
+restriction of the functional to the currents. -/
+theorem levelHyperplaneEquiv_symm_apply (c : k) (ℓ : {ℓ : ĝ →L[k] k // ℓ (centralElement cκ) = c}) :
+    (levelHyperplaneEquiv hκ hκs hκb c).symm ℓ =
+      (residueFunctionalEquiv hκb).symm (ℓ.val.comp (inl cκ)) := by
+  rw [levelHyperplaneEquiv, Equiv.coe_fn_symm_mk, affineFunctionalEquiv_symm_fst]
 
 /-- The operator of a functional of level `c` represents it. -/
 @[simp]

@@ -48,6 +48,8 @@ topology on `S`.
 
 * `TauCeti.CurrentAlgebra.modeBasis`: the basis `t^(-1-j) ⊗ b i` of the polynomial currents.
 * `TauCeti.CurrentAlgebra.hamiltonian`: the linear function `H_x` of a current `x`.
+* `TauCeti.CurrentAlgebra.hamiltonianLift`: the extension of a continuous linear map on the currents
+  along `x ↦ H_x` to a homomorphism on the functions on connections.
 * `TauCeti.CurrentAlgebra.affinePoisson`: the affine Poisson bracket.
 * `TauCeti.CurrentAlgebra.evalConnection`: evaluation of functions at `d + A dt`, where `A` may have
   coefficients in any commutative `k`-algebra.
@@ -228,6 +230,48 @@ theorem algHom_ext_of_forall_hamiltonian {S : Type*} [Semiring S] [Algebra k S] 
     (hψ : Continuous ψ) (h : ∀ x, φ (hamiltonian b x) = ψ (hamiltonian b x)) : φ = ψ :=
   algHom_ext_of_continuous hφ hψ fun i j ↦ by
     rw [← hamiltonian_single_tmul b, h]
+
+/-- The images of the coordinates of high pole order under a continuous linear map on the currents
+are small. -/
+private theorem exists_forall_apply_mem {S : Type*} [AddCommMonoid S] [Module k S]
+    [TopologicalSpace S] (ℓ : currentAlgebra k L →L[k] S) :
+    ∀ U ∈ 𝓝 (0 : S), ∃ N : ℕ, ∀ i, ∀ j < -(N : ℤ),
+      ℓ (HahnSeries.single (-1 - j) 1 ⊗ₜ b i) ∈ U := by
+  intro U hU
+  obtain ⟨N, -, hN⟩ := (CurrentAlgebra.hasBasis_nhds_zero k L).mem_iff.1
+    (ℓ.continuous.continuousAt.preimage_mem_nhds (t := U) (by rwa [map_zero]))
+  exact ⟨N.toNat, fun i j hj ↦ hN (single_tmul_mem_orderSubmodule k L (by omega) 1 _)⟩
+
+section Lift
+
+variable {S : Type*} [CommRing S] [Algebra k S] [UniformSpace S] [IsUniformAddGroup S]
+  [IsLinearTopology S S] [CompleteSpace S] [IsTopologicalRing S] [T2Space S]
+  (ℓ : currentAlgebra k L →L[k] S)
+
+/-- **The universal property of the linear functions `H_x`.** Every continuous linear map `ℓ` from
+the currents to a complete Hausdorff linearly topologized commutative `k`-algebra extends along
+`x ↦ H_x` to a continuous algebra homomorphism
+(`TauCeti.CurrentAlgebra.hamiltonianLift_hamiltonian`). It is the only one, by
+`TauCeti.CurrentAlgebra.algHom_ext_of_forall_hamiltonian`. -/
+def hamiltonianLift : LaurentCoordinateAlgebra ι k →ₐ[k] S :=
+  lift _ (exists_forall_apply_mem b ℓ)
+
+/-- The extension of a continuous linear map on the currents is continuous. -/
+theorem continuous_hamiltonianLift : Continuous (hamiltonianLift b ℓ) :=
+  continuous_lift _
+
+/-- The extension of `ℓ` takes the function `H_x` of a current `x` to `ℓ x`. -/
+@[simp]
+theorem hamiltonianLift_hamiltonian (x : currentAlgebra k L) :
+    hamiltonianLift b ℓ (hamiltonian b x) = ℓ x := by
+  refine LinearMap.congr_fun (linearMap_ext_of_continuous b.span_eq
+    (φ := (hamiltonianLift b ℓ).toLinearMap ∘ₗ hamiltonian b) (ψ := ℓ.toLinearMap)
+    ((continuous_hamiltonianLift b ℓ).comp (continuous_hamiltonian b)) ℓ.continuous ?_) x
+  rintro n _ ⟨i, rfl⟩
+  obtain ⟨j, rfl⟩ : ∃ j, n = -1 - j := ⟨-1 - n, by ring⟩
+  simp [hamiltonian_single_tmul, hamiltonianLift]
+
+end Lift
 
 end Hamiltonian
 
