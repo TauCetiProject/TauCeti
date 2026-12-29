@@ -68,8 +68,8 @@ isomorphism `G_K ⧸ Gal(Kˢ/σ(L)) ≃* Gal(L/K)`. This part uses normality but
   topological groups `G_K ⧸ galoisSubgroup K L σ ≃ₜ* Gal(L/K)`.
 * `TauCeti.fixingOpenNormalSubgroup K L`: for a finite `L/K`, the open normal subgroup of `G_K`
   fixing the normal closure of `L` in `Kˢ`, with no embedding chosen; isomorphic extensions give
-  the same subgroup (`AlgEquiv.fixingOpenNormalSubgroup_eq`), and larger extensions give smaller
-  subgroups (`TauCeti.fixingOpenNormalSubgroup_le_of_isScalarTower`).
+  the same subgroup (`AlgEquiv.fixingOpenNormalSubgroup_eq`), and for `M/L` separable the
+  subgroup of `M` lies in that of `L` (`TauCeti.fixingOpenNormalSubgroup_le_of_isScalarTower`).
 * `TauCeti.absoluteGaloisGroupExtend K L σ`: the injective continuous homomorphism
   `Field.absoluteGaloisGroup L →* Field.absoluteGaloisGroup K` between Mathlib's absolute Galois
   groups, `galoisSubgroupEquiv K L σ` followed by the inclusion of `galoisSubgroup K L σ`;

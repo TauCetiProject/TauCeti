@@ -196,12 +196,9 @@ theorem ideleClassInfl_ideleClassFundamentalClass :
       Module.finrank L M • ideleClassFundamentalClass K M := by
   refine ideleClassInv_injective K M ?_
   rw [ideleClassInv_ideleClassInfl, map_nsmul, ideleClassInv_ideleClassFundamentalClass,
-    ideleClassInv_ideleClassFundamentalClass, ← AddCircle.coe_nsmul,
-    ← Module.finrank_mul_finrank K L M]
+    ideleClassInv_ideleClassFundamentalClass]
   have := FiniteDimensional.right K L M
-  have : (Module.finrank L M : ℚ) ≠ 0 := by exact_mod_cast Module.finrank_pos.ne'
-  congr 1
-  rw [nsmul_eq_mul, Nat.cast_mul]
-  field_simp
+  exact (AddCircle.nsmul_coe_period_div_of_mul_eq (1 : ℚ) (Module.finrank_mul_finrank K L M)
+    Module.finrank_pos).symm
 
 end TauCeti.ClassFieldTheory

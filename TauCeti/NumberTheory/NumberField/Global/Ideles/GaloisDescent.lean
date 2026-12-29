@@ -38,11 +38,11 @@ by `Gal(L/K)` (`mem_range_ideleClassExtension_iff`). The second statement uses H
   every automorphism of `L/K`.
 * `TauCeti.GlobalNumberFields.mem_range_ideleExtension_iff`: for `L/K` Galois, an idele of `L`
   is extended from `K` exactly when it is fixed by `Gal(L/K)`.
+* `TauCeti.GlobalNumberFields.ideleClassEquiv_ideleClassExtension`: transport of idele classes
+  along field isomorphisms commutes with extension.
 * `TauCeti.GlobalNumberFields.smul_ideleClassExtension_eq_ideleClassExtension_smul`: for
   `F ⊆ K ⊆ L` with `K/F` normal, `Aut(L/F)` acts on idele classes extended from `K` through its
   restriction to `K`.
-* `TauCeti.GlobalNumberFields.ideleClassEquiv_ideleClassExtension`: transport of idele classes
-  along field isomorphisms commutes with extension.
 * `TauCeti.GlobalNumberFields.ideleClassExtension_injective`: the extension map of idele classes is
   injective.
 * `TauCeti.GlobalNumberFields.mem_range_ideleClassExtension_iff`: for `L/K` Galois, an idele class
@@ -100,31 +100,6 @@ theorem mem_range_ideleExtension_iff [IsGalois K L] {a : IdeleGroup (𝓞 L) L} 
   rw [coe_ideleExtension]
   exact hb
 
-section Tower
-
-variable {F K L : Type*} [Field F] [Field K] [NumberField K] [Field L] [NumberField L]
-  [Algebra F K] [Algebra F L] [Algebra K L] [IsScalarTower F K L] [Normal F K]
-
-/-- For `F ⊆ K ⊆ L` with `K/F` normal, `σ ∈ Aut(L/F)` acts on an idele extended from `K` through
-its restriction to `K`. -/
-theorem smul_ideleExtension_eq_ideleExtension_smul (σ : L ≃ₐ[F] L) (x : IdeleGroup (𝓞 K) K) :
-    σ • ideleExtension K L x = ideleExtension K L (σ.restrictNormal K • x) :=
-  Units.ext <| by
-    rw [coe_idele_smul, coe_ideleExtension, coe_ideleExtension, coe_idele_smul,
-      adeleGaloisAction_apply, adeleGaloisAction_apply]
-    exact adeleEquiv_adeleExtension K L (fun y ↦ (σ.restrictNormal_commutes K y).symm) _
-
-/-- For `F ⊆ K ⊆ L` with `K/F` normal, `σ ∈ Aut(L/F)` acts on an idele class extended from `K`
-through its restriction to `K`. -/
-theorem smul_ideleClassExtension_eq_ideleClassExtension_smul (σ : L ≃ₐ[F] L)
-    (c : IdeleClassGroup (𝓞 K) K) :
-    σ • ideleClassExtension K L c = ideleClassExtension K L (σ.restrictNormal K • c) := by
-  induction c using QuotientGroup.induction_on with | H a => ?_
-  rw [ideleClassExtension_mk, ideleClass_smul_mk, ideleClass_smul_mk, ideleClassExtension_mk,
-    smul_ideleExtension_eq_ideleExtension_smul]
-
-end Tower
-
 /-- **Transport of idele classes commutes with extension**: if ring isomorphisms `e : K ≃+* K'` and
 `f : L ≃+* L'` are compatible with `K → L` and `K' → L'`, then extending an idele class of `K` to
 `L` and transporting it along `f` is transporting it along `e` and extending it to `L'`. -/
@@ -140,13 +115,30 @@ theorem ideleClassEquiv_ideleClassExtension {K' L' : Type*} [Field K'] [NumberFi
   -- `RingEquiv.toMonoidHom` is an abbreviation, so its coercion is that of the ring equivalence.
   exact adeleEquiv_adeleExtension K L hef _
 
+section Tower
+
+variable {F K L : Type*} [Field F] [Field K] [NumberField K] [Field L] [NumberField L]
+  [Algebra F K] [Algebra F L] [Algebra K L] [IsScalarTower F K L] [Normal F K]
+
+/-- For `F ⊆ K ⊆ L` with `K/F` normal, `σ ∈ Aut(L/F)` acts on an idele class extended from `K`
+through its restriction to `K`. -/
+theorem smul_ideleClassExtension_eq_ideleClassExtension_smul (σ : L ≃ₐ[F] L)
+    (c : IdeleClassGroup (𝓞 K) K) :
+    σ • ideleClassExtension K L c = ideleClassExtension K L (σ.restrictNormal K • c) := by
+  rw [ideleClass_smul_eq_ideleClassEquiv, ideleClass_smul_eq_ideleClassEquiv]
+  exact ideleClassEquiv_ideleClassExtension K L
+    (fun y ↦ (σ.restrictNormal_commutes K y).symm) c
+
+end Tower
+
 variable {K L} in
 /-- **Idele classes extended from `K` are fixed by `Aut(L/K)`.** -/
 @[simp]
 theorem smul_ideleClassExtension (σ : L ≃ₐ[K] L) (c : IdeleClassGroup (𝓞 K) K) :
     σ • ideleClassExtension K L c = ideleClassExtension K L c := by
-  induction c using QuotientGroup.induction_on with | H a => ?_
-  rw [ideleClassExtension_mk, ideleClass_smul_mk, smul_ideleExtension]
+  rw [ideleClass_smul_eq_ideleClassEquiv,
+    ideleClassEquiv_ideleClassExtension K L (e := .refl K) σ.commutes, ideleClassEquiv_refl,
+    MulEquiv.refl_apply]
 
 private theorem ideleClassExtension_injective_of_isGalois [IsGalois K L] :
     Function.Injective (ideleClassExtension K L) := by
