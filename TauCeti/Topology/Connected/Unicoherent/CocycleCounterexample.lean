@@ -32,8 +32,10 @@ second property gives solutions of `a + m = r` that converge to `∞`.
 ## Main results
 
 * `TauCeti.exists_not_unicoherentSpace_forall_exists_continuousOn_eq_add`: a connected space that is
-  not unicoherent, on which every cocycle of two sets, one of them open, is a coboundary for some
-  left-cancellative addition on a totally disconnected compact Hausdorff space.
+  not unicoherent, with a left-cancellative addition on a totally disconnected compact Hausdorff
+  space `A` such that, for every open set `U` and every set `V`, each function `g` to `A` that is
+  continuous on `U ∩ V` satisfies `b = a + g` there for some `a` continuous on `U` and `b`
+  continuous on `V`.
 -/
 
 open Set Filter Topology
@@ -216,8 +218,8 @@ end
 end Coeff
 
 open Space Coeff in
-/-- On `Space`, every cocycle of two sets with values in `Coeff` is a coboundary if one of the sets
-is open. -/
+/-- On `Space`, for an open set `U` and an arbitrary set `V`, every function to `Coeff` that is
+continuous on `U ∩ V` is a coboundary. -/
 theorem cocycle {U : Set Space} (hU : IsOpen U) (V : Set Space) {g : Space → Coeff}
     (hg : ContinuousOn g (U ∩ V)) : ∃ a b : Space → Coeff, ContinuousOn a U ∧ ContinuousOn b V ∧
       ∀ x ∈ U ∩ V, b x = a x + g x := by
@@ -269,8 +271,9 @@ end CocycleCounterexample
 
 open CocycleCounterexample in
 /-- The conclusion of `UnicoherentSpace.of_forall_exists_continuousOn_eq_add` can fail if the right
-translations of `A` are not continuous, even if `A` is compact and Hausdorff. In this example every
-cocycle splits as soon as one of the two sets is open; they need not cover the space. -/
+translations of `A` are not continuous, even if `A` is compact and Hausdorff. In this example the
+functions on `U ∩ V` split for every open set `U` and every set `V`: here `V` need not be open, and
+the two sets need not cover the space. -/
 public theorem exists_not_unicoherentSpace_forall_exists_continuousOn_eq_add :
     ∃ (X A : Type) (_ : TopologicalSpace X) (_ : ConnectedSpace X) (_ : TopologicalSpace A)
       (_ : CompactSpace A) (_ : T2Space A) (_ : TotallyDisconnectedSpace A) (_ : Nontrivial A)
