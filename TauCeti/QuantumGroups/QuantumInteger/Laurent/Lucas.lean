@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
 public import TauCeti.QuantumGroups.QuantumInteger.Lucas.Basic
 
+import TauCeti.QuantumGroups.QuantumInteger.RootOfUnity.Reflection
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.Tactic
 
@@ -29,9 +30,9 @@ such signed Gaussians, and this formula computes those eigenvalues at a root of 
 For `m ≥ 0` this is the field-valued theorem `TauCeti.quantumBinomial_mul_add_mul_add`. For
 `m < 0` the reflection `[-a choose r]_v = (-1)^r [a + r - 1 choose r]_v` reduces it to a
 natural upper argument; comparing the resulting binomial coefficient with
-`binom(m₁, r₁) = (-1)^r₁ binom(-m₁ + r₁ - 1, r₁)` uses two facts at the root of unity: the shift
-`[m - l choose r]_ζ = ζ^(lr) [m choose r]_ζ` for `r < l`, which holds because `[l]_ζ = 0` while
-`[r]_ζ! ≠ 0`, and the sign `ζ^(l(l+1)) = (-1)^(l+1)` of
+`binom(m₁, r₁) = (-1)^r₁ binom(-m₁ + r₁ - 1, r₁)` uses two facts at the root of unity: the formula
+`[l - 1 - j choose r]_ζ = (-ζ^l)^r [j + r choose r]_ζ` for `j, r < l` of
+`IsPrimitiveRoot.quantumBinomial_sub_one_sub`, and the sign `ζ^(l(l+1)) = (-1)^(l+1)` of
 `IsPrimitiveRoot.pow_mul_add_one_eq_neg_one_pow`.
 
 ## Main results
@@ -53,38 +54,11 @@ natural upper argument; comparing the resulting binomial coefficient with
 
 public section
 
-open Finset LaurentPolynomial
+open LaurentPolynomial
 
 namespace TauCeti
 
 variable {K : Type*} [Field K]
-
-/-- If `q²` is a primitive `l`-th root of unity and `r < l`, then
-`[m - l choose r]_q = q^(lr) [m choose r]_q` for every integer `m`: each factor of
-`[m - l]_q ⋯ [m - l - r + 1]_q` is `q^l` times the corresponding factor for `m`, and the quantum
-factorial `[r]_q!` is nonzero. -/
-private theorem laurentEval_signedLaurentQuantumBinomial_sub {ζ : Kˣ} {l : ℕ}
-    (hζ : IsPrimitiveRoot ((ζ : K) ^ 2) l) (m : ℤ) {r : ℕ} (hr : r < l) :
-    laurentEval ζ (signedLaurentQuantumBinomial (m - l) r) =
-      (ζ : K) ^ (l * r) * laurentEval ζ (signedLaurentQuantumBinomial m r) := by
-  rcases Nat.eq_zero_or_pos r with rfl | hr₀
-  · simp
-  have hF := (quantumFactorial_ne_zero_iff_lt hζ (by omega)).mpr hr
-  have hu := sub_inv_ne_zero_of_quantumFactorial_ne_zero hr₀.ne' hF
-  -- `[x - l]_q = q^l [x]_q`, since `[l]_q = 0` and `q^(-(-l)) = q^l`.
-  have hshift (x : ℤ) :
-      quantumInteger (ζ : K) (x - l) = (ζ : K) ^ l * quantumInteger (ζ : K) x := by
-    have hl : quantumInteger (ζ : K) l = 0 :=
-      (quantumInteger_eq_zero_iff_dvd ζ.ne_zero hζ l).mpr dvd_rfl
-    rw [sub_eq_add_neg, quantumInteger_add, quantumInteger_neg, hl, neg_neg, zpow_natCast]
-    ring
-  have key (n : ℤ) := congrArg (laurentEval ζ)
-    (signedLaurentQuantumBinomial_mul_laurentQuantumFactorial n r)
-  simp only [map_mul, map_prod, laurentEval_laurentQuantumFactorial hu,
-    laurentEval_laurentQuantumInteger hu] at key
-  refine mul_right_cancel₀ hF ?_
-  rw [key, mul_assoc, key]
-  simp only [sub_right_comm _ (l : ℤ), hshift, prod_mul_distrib, prod_const, card_range, ← pow_mul]
 
 /-- The signs and powers of `q` in the quantum Lucas theorem at the negative upper argument
 `-(a + 1) l + m₀`: if `q²` is a primitive `l`-th root of unity and `n₀ + m₀ + 1 = l + r₀`, the sign
@@ -165,17 +139,11 @@ theorem laurentEval_signedLaurentQuantumBinomial_mul_add_mul_add {ζ : Kˣ} {l :
     obtain ⟨n₀, hn₀⟩ : ∃ n₀, n₀ + m₀ + 1 = l + r₀ := ⟨l + r₀ - m₀ - 1, by omega⟩
     have hNr : N + (r₁ * l + r₀) = (a + r₁) * l + n₀ := by rw [add_mul]; omega
     rw [hNr, quantumBinomial_mul_add_mul_add hζ (a + r₁) r₁ (by omega) hr₀]
-    -- The reflection and the shift give `[n₀ choose r₀]_ζ = (-1)^r₀ ζ^(l r₀) [m₀ choose r₀]_ζ`.
-    have hrefl := congrArg (laurentEval ζ) (signedLaurentQuantumBinomial_neg ((l : ℤ) - m₀) r₀)
-    rw [neg_sub, show (l : ℤ) - m₀ + r₀ - 1 = n₀ by omega,
-      laurentEval_signedLaurentQuantumBinomial_sub hζ m₀ hr₀] at hrefl
-    simp only [signedLaurentQuantumBinomial_natCast, laurentEval_laurentQuantumBinomial, map_mul,
-      map_pow, map_neg, map_one] at hrefl
     have hn₀' : quantumBinomial (ζ : K) n₀ r₀ =
         (-1) ^ r₀ * (ζ : K) ^ ((l : ℤ) * r₀) * quantumBinomial (ζ : K) m₀ r₀ := by
-      have hs : ((-1 : K) ^ r₀) ^ 2 = 1 := by rw [← pow_mul]; exact Even.neg_one_pow ⟨r₀, by ring⟩
-      rw [show (l : ℤ) * r₀ = ((l * r₀ : ℕ) : ℤ) by push_cast; ring, zpow_natCast]
-      linear_combination -(-1) ^ r₀ * hrefl - quantumBinomial (ζ : K) n₀ r₀ * hs
+      have h := hζ.quantumBinomial_sub_one_sub (j := m₀ - r₀) (by omega) hr₀
+      rwa [show l - 1 - (m₀ - r₀) = n₀ by omega, Nat.sub_add_cancel hrm, neg_pow, ← pow_mul,
+        ← zpow_natCast (ζ : K), Nat.cast_mul] at h
     rw [hn₀']
     simp only [Int.cast_mul, Int.cast_pow, Int.cast_neg, Int.cast_one, Int.cast_natCast]
     linear_combination (quantumBinomial (ζ : K) m₀ r₀ * ((a + r₁).choose r₁ : K)) *

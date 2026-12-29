@@ -10,18 +10,19 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Principa
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ConnectionLaplacian
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.Group
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.Existence
+import TauCeti.Geometry.Manifold.VectorBundle.ModelFiber
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Hermitian
+import TauCeti.Topology.VectorBundle.RestrictScalars
 
 /-!
 # Order-reducing operators on vector bundles
 
 Let `E` be a smooth complex vector bundle of finite rank over a compact manifold `M` of positive
-dimension modelled on `ℝⁿ`, whose model fibre `V` is a finite-dimensional complex inner product
-space; the fibres of `E` need no metric. This file constructs invertible elliptic operators on
-`Γ(E)` of every real order. They form a one-parameter group `z ↦ Λ^z`: `Λ^z` is an elliptic
-classical pseudodifferential operator of order `z`, `Λ^z Λ^w = Λ^{z + w}` and `(Λ^z)⁻¹ = Λ^{-z}`.
-For a given Riemannian metric on `M` the principal symbol of `Λ^z` can be taken to be `‖ξ‖ ^ z`
-times the identity.
+dimension modelled on `ℝⁿ`. This file constructs invertible elliptic operators on `Γ(E)` of every
+real order. They form a one-parameter group `z ↦ Λ^z`: `Λ^z` is an elliptic classical
+pseudodifferential operator of order `z`, `Λ^z Λ^w = Λ^{z + w}` and `(Λ^z)⁻¹ = Λ^{-z}`. For a given
+Riemannian metric on `M` the principal symbol of `Λ^z` can be taken to be `‖ξ‖ ^ z` times the
+identity.
 
 Such a group shifts orders. Every classical operator `P : Γ(E) → Γ(F)` of order `m` is `P₀ ∘ Λ^m`
 with `P₀ = P ∘ Λ^{-m}` of order `0`, and `P₀` has the principal symbol of `P` on unit covectors.
@@ -30,13 +31,14 @@ member of such a group, whose action on distributional sections identifies the s
 `s` with those of regularity `t`: the Bessel-potential spaces `H^{s,p}`, `1 < p < ∞`, the Besov
 spaces `B^s_{p,q}`, `1 ≤ p, q ≤ ∞`, and the little Besov spaces `b^s_{p,∞}`.
 
-No metric or connection on `E` appears in the statements, but the norm of the model fibre `V` must
-come from an inner product, as in the construction of the powers. For the construction, choose a
-smooth Hermitian metric on `E`, a complex-linear metric connection `∇` and a Riemannian metric on
-`M`. The positive connection Laplacian `L = 1 + ∇*∇` is elliptic of order `2` with principal symbol
-`‖ξ‖²`, and its realization in `L²(E, dV)` is self-adjoint, bounded below by `1` and has compact
-resolvent. Its real powers form a group on smooth sections
-(`TauCeti.IsSectionClassicalElliptic.exists_monoidHom_rpow`), and `Λ^z = L^{z/2}`.
+No metric or connection on `E` appears in the statements, and the norm of the model fibre `V` is
+arbitrary. For the construction, read `E` as a bundle with a Euclidean model fibre, as the
+construction of the powers requires; the identification of the smooth sections is an invertible
+operator of order `0`. Then choose a smooth Hermitian metric on `E`, a complex-linear metric
+connection `∇` and a Riemannian metric on `M`. The positive connection Laplacian `L = 1 + ∇*∇` is
+elliptic of order `2` with principal symbol `‖ξ‖²`, and its realization in `L²(E, dV)` is
+self-adjoint, bounded below by `1` and has compact resolvent. Its real powers form a group on smooth
+sections (`TauCeti.IsSectionClassicalElliptic.exists_monoidHom_rpow`), and `Λ^z = L^{z/2}`.
 
 ## Main results
 
@@ -76,11 +78,11 @@ variable {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M] [ChartedSpace (Co
   [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
     (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
 
 /-- The order-reducing group on a bundle with a given smooth Hermitian metric: the powers of
 `(1 + ∇*∇)^{1/2}` for a complex-linear metric connection `∇`. -/
 private theorem exists_monoidHom_of_hermitian
+    {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
     {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
     [∀ x, InnerProductSpace ℂ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
     [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
@@ -95,12 +97,7 @@ private theorem exists_monoidHom_of_hermitian
   borelize M
   have : SecondCountableTopology M :=
     ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
-  have : ContinuousFiberNorm V E := by
-    let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-    have : IsContinuousRiemannianBundle V E :=
-      IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
-        (n := ∞)
-    infer_instance
+  have := ContinuousFiberNorm.of_isContMDiffRiemannianBundle_rclikeToReal hE
   have : IsContinuousRiemannianBundle (CoordinateSpace n)
       (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
@@ -139,20 +136,45 @@ private theorem exists_monoidHom_of_hermitian
     ← Real.rpow_natCast, ← Real.rpow_mul (norm_nonneg ξ), Nat.cast_ofNat,
     mul_inv_cancel_left₀ two_ne_zero]
 
-variable {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
-  [mR : ∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (E x)]
-  [∀ x, TopologicalSpace (E x)] [∀ x, IsTopologicalAddGroup (E x)]
-  [∀ x, ContinuousSMul ℝ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+/-- The order-reducing group on a bundle whose model fibre is a complex inner product space: choose
+a smooth Hermitian metric. -/
+private theorem exists_monoidHom_of_innerProductSpace
+    {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
+    {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
+    [mR : ∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)]
+    [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+    [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] :
+    ∃ Λ : Multiplicative ℝ →* (Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)ˣ, ∀ z : ℝ,
+      (Λ (.ofAdd z)).val ∈ sectionClassicalPseudodifferentialOperators z ∧
+        IsSectionClassicalElliptic z (Λ (.ofAdd z)).val ∧
+        ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
+          sectionClassicalPrincipalSymbol z (Λ (.ofAdd z)).val x ξ =
+            ((‖ξ‖ ^ z : ℝ) : ℂ) • LinearMap.id := by
+  have := VectorBundle.isTopologicalAddGroup ℝ V E
+  have := VectorBundle.continuousSMul ℝ V E
+  have := VectorBundle.continuousSMul ℂ V E
+  -- The real scalar multiplication of the fibres is the restriction of the complex one.
+  obtain rfl := VectorBundle.moduleReal_eq_complexToReal V E
+  -- Choose a smooth fibre metric invariant under `i`.
+  obtain ⟨g, hg⟩ := exists_contMDiffRiemannianMetric_inner_smul_I
+    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ⊤) (F := V) (V := E)
+  let : RiemannianBundle E := ⟨g.toRiemannianMetric⟩
+  let := g.complexInnerProductSpace hg
+  exact exists_monoidHom_of_hermitian (g.isContMDiffRiemannianBundle_complexInnerProductSpace hg)
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
+  [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle V E]
+  [VectorBundle ℝ V E] [VectorBundle ℂ V E]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
 
 variable (n V E) in
 /-- **Order-reducing operators with symbol `‖ξ‖ ^ z`.** Let `E` be a smooth complex vector bundle of
-finite rank over a compact Riemannian manifold `M` of positive dimension, with model fibre a complex
-inner product space. There is a homomorphism `z ↦ Λ^z` from the additive group of real numbers to
-the invertible operators on `Γ(E)` such that, for every real `z`, `Λ^z` is an elliptic classical
-pseudodifferential operator of order `z` whose principal symbol at a nonzero covector `ξ` is
-`‖ξ‖ ^ z` times the identity. The norm is the one the metric of `M` induces on the cotangent spaces.
-No metric or connection on `E` is needed. -/
+finite rank over a compact Riemannian manifold `M` of positive dimension. There is a homomorphism
+`z ↦ Λ^z` from the additive group of real numbers to the invertible operators on `Γ(E)` such that,
+for every real `z`, `Λ^z` is an elliptic classical pseudodifferential operator of order `z` whose
+principal symbol at a nonzero covector `ξ` is `‖ξ‖ ^ z` times the identity. The norm is the one the
+metric of `M` induces on the cotangent spaces. No metric or connection on `E` is needed. -/
 theorem exists_monoidHom_sectionClassicalPrincipalSymbol_eq_norm_rpow_smul :
     ∃ Λ : Multiplicative ℝ →* (Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)ˣ, ∀ z : ℝ,
       (Λ (.ofAdd z)).val ∈ sectionClassicalPseudodifferentialOperators z ∧
@@ -160,34 +182,52 @@ theorem exists_monoidHom_sectionClassicalPrincipalSymbol_eq_norm_rpow_smul :
         ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
           sectionClassicalPrincipalSymbol z (Λ (.ofAdd z)).val x ξ =
             ((‖ξ‖ ^ z : ℝ) : ℂ) • LinearMap.id := by
-  -- The real scalar multiplication of the fibres is the restriction of the complex one.
-  obtain rfl : mR = fun x ↦ Module.complexToReal (E x) := by
-    funext x
-    ext r v
-    exact (algebraMap_smul ℂ r v).symm
-  have : ∀ x, ContinuousConstSMul ℂ (E x) := fun x ↦
-    have := VectorBundle.continuousSMul ℂ V E x
-    inferInstance
-  -- Choose a smooth fibre metric invariant under `i`.
-  obtain ⟨g, hg⟩ := exists_contMDiffRiemannianMetric_inner_smul_I
-    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ⊤) (F := V) (V := E)
-  let : RiemannianBundle E := ⟨g.toRiemannianMetric⟩
-  let := g.complexInnerProductSpace hg
-  have := Bundle.instIsContMDiffRiemannianBundle g
-  refine exists_monoidHom_of_hermitian ?_
-  let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-  refine ⟨g.inner, g.contMDiff, fun x v w ↦ ?_⟩
-  -- The real part of the Hermitian metric of `g` is `g`.
-  refine (real_inner_eq_re_inner ℂ v w).trans ?_
-  rw [g.complexInnerProductSpace_inner hg]
-  simp
+  -- Read `E` as a bundle with a Euclidean model fibre `G`.
+  obtain ⟨G, _, _, _, ⟨L⟩⟩ : ∃ (G : Type) (_ : NormedAddCommGroup G) (_ : InnerProductSpace ℂ G),
+      FiniteDimensional ℂ G ∧ Nonempty (V ≃L[ℂ] G) :=
+    ⟨EuclideanSpace ℂ (Fin (Module.finrank ℂ V)), inferInstance, inferInstance, inferInstance,
+      ⟨.ofFinrankEq (by simp)⟩⟩
+  have : FiniteDimensional ℝ V := .complexToReal V
+  -- `L` as a real equivalence. Unlike `ContinuousLinearEquiv.restrictScalars'`, this has the
+  -- underlying map of `L` by definition, so both give the same fibre bundle structure.
+  let L' : V ≃L[ℝ] G := (L.toLinearEquiv.restrictScalars ℝ).toContinuousLinearEquiv
+  let : TopologicalSpace (TotalSpace G E) := totalSpaceModelFiberInduced V G E
+  have hi := isInducing_totalSpaceModelFiberInduced V G E
+  let : FiberBundle G E := .ofModelFiberHomeomorph V L.toHomeomorph hi
+  have : VectorBundle ℝ G E := VectorBundle.ofModelFiberContinuousLinearEquiv V L' hi
+  have : VectorBundle ℂ G E := VectorBundle.ofModelFiberContinuousLinearEquiv V L hi
+  have : ContMDiffVectorBundle ∞ G E 𝓘(ℝ, CoordinateSpace n) :=
+    ContMDiffVectorBundle.ofModelFiberContinuousLinearEquiv L' hi
+  obtain ⟨Λ, hΛ⟩ := exists_monoidHom_of_innerProductSpace (n := n) (V := G) (E := E)
+  -- The smooth sections are the same for both model fibres. Their identification `S` and its
+  -- inverse have order `0`, and symbol the identity.
+  have hsmooth (u : ∀ x, E x) := contMDiff_modelFiber_section_iff (J := 𝓘(ℝ, CoordinateSpace n))
+    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) L' hi (f := id) (s := u)
+  let S : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, E⟯ ≃ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ :=
+    { toFun u := ⟨u, (hsmooth u).1 u.contMDiff⟩
+      invFun u := ⟨u, (hsmooth u).2 u.contMDiff⟩
+      map_add' _ _ := rfl
+      map_smul' _ _ := rfl
+      left_inv _ := rfl
+      right_inv _ := rfl }
+  have hS := mem_sectionClassicalPseudodifferentialOperators_zero_of_map_smul
+    (P := S.toLinearMap) fun _ _ ↦ rfl
+  have hS' := mem_sectionClassicalPseudodifferentialOperators_zero_of_map_smul
+    (P := S.symm.toLinearMap) fun _ _ ↦ rfl
+  refine ⟨(LinearMap.GeneralLinearGroup.congrLinearEquiv S).toMonoidHom.comp Λ, fun z ↦ ?_⟩
+  obtain ⟨h₁, h₂, h₃⟩ := hΛ z
+  refine ⟨conj_mem_sectionClassicalPseudodifferentialOperators h₁ S hS hS', h₂.conj h₁ S hS hS',
+    fun x ξ hξ ↦ (sectionClassicalPrincipalSymbol_comp_comp hS h₁ hS' x ξ).trans ?_⟩
+  rw [sectionClassicalPrincipalSymbol_eq_of_map_smul (P := S.toLinearMap) (L := .id)
+      (fun _ _ ↦ rfl) hξ fun _ ↦ rfl,
+    sectionClassicalPrincipalSymbol_eq_of_map_smul (P := S.symm.toLinearMap) (L := .id)
+      (fun _ _ ↦ rfl) hξ fun _ ↦ rfl, h₃ x ξ hξ, LinearMap.id_comp, LinearMap.comp_id]
 
-/-- **Reduction to order zero.** On a compact Riemannian manifold of positive dimension, let the
-model fibre of `E` be a complex inner product space. Every classical pseudodifferential operator
-`P : Γ(E) → Γ(F)` of real order `m` factors as `P = P₀ ∘ Λ`, with `P₀ : Γ(E) → Γ(F)` classical of
-order `0` and `Λ` an invertible elliptic classical operator of order `m` on `Γ(E)`. The principal
-symbol of `P₀` at a nonzero covector `ξ` is `‖ξ‖ ^ (-m)` times that of `P`, so the two agree on the
-unit cosphere bundle. -/
+/-- **Reduction to order zero.** On a compact Riemannian manifold of positive dimension, every
+classical pseudodifferential operator `P : Γ(E) → Γ(F)` of real order `m` factors as `P = P₀ ∘ Λ`,
+with `P₀ : Γ(E) → Γ(F)` classical of order `0` and `Λ` an invertible elliptic classical operator of
+order `m` on `Γ(E)`. The principal symbol of `P₀` at a nonzero covector `ξ` is `‖ξ‖ ^ (-m)` times
+that of `P`, so the two agree on the unit cosphere bundle. -/
 theorem exists_comp_eq_of_mem_sectionClassicalPseudodifferentialOperators
     {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
     {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, AddCommGroup (F x)]
@@ -220,20 +260,18 @@ end Riemannian
 
 variable {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
-  {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
-  [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (E x)]
-  [∀ x, TopologicalSpace (E x)] [∀ x, IsTopologicalAddGroup (E x)]
-  [∀ x, ContinuousSMul ℝ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle V E]
+  [VectorBundle ℝ V E] [VectorBundle ℂ V E]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
 
 variable (n V E) in
 /-- **Order-reducing operators exist.** Let `E` be a smooth complex vector bundle of finite rank
-over a compact manifold `M` of positive dimension, with model fibre a complex inner product space.
-There is a homomorphism `z ↦ Λ^z` from the additive group of real numbers to the invertible
-operators on `Γ(E)` such that `Λ^z` is an elliptic classical pseudodifferential operator of order
-`z` for every real `z`. For a given Riemannian metric on `M`, the principal symbols can be
-prescribed to be `‖ξ‖ ^ z`
+over a compact manifold `M` of positive dimension. There is a homomorphism `z ↦ Λ^z` from the
+additive group of real numbers to the invertible operators on `Γ(E)` such that `Λ^z` is an elliptic
+classical pseudodifferential operator of order `z` for every real `z`. For a given Riemannian metric
+on `M`, the principal symbols can be prescribed to be `‖ξ‖ ^ z`
 (`TauCeti.exists_monoidHom_sectionClassicalPrincipalSymbol_eq_norm_rpow_smul`). -/
 theorem exists_monoidHom_isSectionClassicalElliptic :
     ∃ Λ : Multiplicative ℝ →* (Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)ˣ, ∀ z : ℝ,
@@ -257,7 +295,8 @@ private theorem exists_comp_eq_id (r : ℝ) :
 
 namespace SquareChartPartition
 
-variable {ι κ : Type*} [Fintype ι] [Fintype κ]
+variable [∀ x, IsScalarTower ℝ ℂ (E x)] [∀ x, IsTopologicalAddGroup (E x)]
+  [∀ x, ContinuousSMul ℝ (E x)] {ι κ : Type*} [Fintype ι] [Fintype κ]
   (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) (V →L[ℝ] ℝ)
     (fun x ↦ E x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
   (B : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n) (V →L[ℝ] ℝ)
@@ -265,11 +304,11 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ]
   (s t : ℝ) {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- **All the spaces `H^{s,p}(E)`, `s` real, are isomorphic.** Let `E` be a smooth complex vector
-bundle of finite rank over a compact manifold of positive dimension, with model fibre a complex
-inner product space, let `A` and `B` be square chart partitions of its dual-density bundle, and let
-`1 < p < ∞`. For all real `s` and `t`, there is an elliptic classical pseudodifferential operator
-`P` of order `s - t` on `Γ(E)` whose action on distributional sections is an isomorphism from the
-Bessel-potential space `H^{s,p}` of `A` to the Bessel-potential space `H^{t,p}` of `B`. -/
+bundle of finite rank over a compact manifold of positive dimension, let `A` and `B` be square chart
+partitions of its dual-density bundle, and let `1 < p < ∞`. For all real `s` and `t`, there is an
+elliptic classical pseudodifferential operator `P` of order `s - t` on `Γ(E)` whose action on
+distributional sections is an isomorphism from the Bessel-potential space `H^{s,p}` of `A` to the
+Bessel-potential space `H^{t,p}` of `B`. -/
 theorem exists_besselPotentialSpace_equiv (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) :
     ∃ (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
       (hP : P ∈ sectionClassicalPseudodifferentialOperators (s - t))
@@ -285,12 +324,12 @@ theorem exists_besselPotentialSpace_equiv (hp : 1 < p) (hp_top : p ≠ (∞ : �
 variable (φ : ContDiffBump (0 : CoordinateSpace n))
 
 /-- **All the Besov spaces `B^s_{p,q}(E)`, `s` real, are isomorphic.** Let `E` be a smooth complex
-vector bundle of finite rank over a compact manifold of positive dimension, with model fibre a
-complex inner product space, let `A` and `B` be square chart partitions of its dual-density bundle,
-and let `1 ≤ p, q ≤ ∞`. For all real `s` and `t`, there is an elliptic classical pseudodifferential
-operator `P` of order `s - t` on `Γ(E)` whose action on distributional sections is an isomorphism
-from the Besov space `B^s_{p,q}` of `A` to the Besov space `B^t_{p,q}` of `B`. For `p = q = ∞` these
-are the Hölder–Zygmund spaces `𝒞^s` and `𝒞^t`. -/
+vector bundle of finite rank over a compact manifold of positive dimension, let `A` and `B` be
+square chart partitions of its dual-density bundle, and let `1 ≤ p, q ≤ ∞`. For all real `s` and
+`t`, there is an elliptic classical pseudodifferential operator `P` of order `s - t` on `Γ(E)` whose
+action on distributional sections is an isomorphism from the Besov space `B^s_{p,q}` of `A` to the
+Besov space `B^t_{p,q}` of `B`. For `p = q = ∞` these are the Hölder–Zygmund
+spaces `𝒞^s` and `𝒞^t`. -/
 theorem exists_besovSpace_equiv {q : ℝ≥0∞} [Fact (1 ≤ q)] :
     ∃ (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
       (hP : P ∈ sectionClassicalPseudodifferentialOperators (s - t))
@@ -303,11 +342,11 @@ theorem exists_besovSpace_equiv {q : ℝ≥0∞} [Fact (1 ≤ q)] :
   exact ⟨P, hP, A.besovSectionPseudodifferentialEquiv B hP hQ hQP hPQ φ, hPe, fun u ↦ by simp⟩
 
 /-- **All the little Besov spaces `b^s_{p,∞}(E)`, `s` real, are isomorphic.** In the setting of
-`TauCeti.SquareChartPartition.exists_besovSpace_equiv`, with model fibre of `E` a complex inner
-product space, for all real `s` and `t` there is an elliptic classical pseudodifferential operator
-`P` of order `s - t` on `Γ(E)` whose action on distributional sections is an isomorphism from the
-little Besov space `b^s_{p,∞}` of `A` to the little Besov space `b^t_{p,∞}` of `B`. For `p = ∞`
-these are the little Hölder–Zygmund spaces `c^s` and `c^t`. -/
+`TauCeti.SquareChartPartition.exists_besovSpace_equiv`, for all real `s` and `t` there is an
+elliptic classical pseudodifferential operator `P` of order `s - t` on `Γ(E)` whose action on
+distributional sections is an isomorphism from the little Besov space `b^s_{p,∞}` of `A` to the
+little Besov space `b^t_{p,∞}` of `B`. For `p = ∞` these are the little Hölder–Zygmund spaces `c^s`
+and `c^t`. -/
 theorem exists_littleBesovSpace_equiv :
     ∃ (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
       (hP : P ∈ sectionClassicalPseudodifferentialOperators (s - t))

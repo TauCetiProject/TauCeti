@@ -1202,6 +1202,11 @@ theorem toRowFinite_m (m : TwistingCocycle 𝒜 d P ind) (x y : P) :
     m.toRowFinite.m x y = m.m x y :=
   (rfl)
 
+/-- The row-finite form of a twisting cocycle is one-sided. -/
+theorem toRowFinite_m_eq_zero_of_le (m : TwistingCocycle 𝒜 d P ind) (x y : P)
+    (hxy : ind x ≤ ind y) : m.toRowFinite.m x y = 0 :=
+  (m.toRowFinite_m x y).trans (m.one_sided x y hxy)
+
 /-- The signed extension of a family `h` on the generators, on the row of a generator of a finite
 twisting cocycle: the sum of the terms `m x z • h z` with the Koszul signs of the entries. -/
 theorem rowFiniteSignedMap_toRowFinite_m [DirectSum.Decomposition 𝒜] {M : Type*} [AddCommGroup M]
@@ -1230,8 +1235,7 @@ theorem wellFounded_mem_support_toRowFinite (m : TwistingCocycle 𝒜 d P ind) :
     WellFounded fun y x ↦ y ∈ (m.toRowFinite.m x).support := by
   obtain ⟨p₀, hp₀⟩ : ∃ p₀ : ℤ, ∀ x, p₀ ≤ ind x :=
     (Set.finite_range ind).bddBelow.imp fun _ h x ↦ h ⟨x, rfl⟩
-  exact m.toRowFinite.wellFounded_mem_support (fun x y hxy ↦ by simpa using m.one_sided x y hxy)
-    hp₀
+  exact m.toRowFinite.wellFounded_mem_support m.toRowFinite_m_eq_zero_of_le hp₀
 
 end TwistingCocycle
 

@@ -9,14 +9,17 @@ import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Analysis.OrthogonalPolynomials.Gaussian
 import TauCeti.Analysis.OrthogonalPolynomials.Hankel
 import TauCeti.LinearAlgebra.Matrix.Hankel.RepresentingMeasure
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.Distributions.LogNormal.MomentIndeterminacy
 
 /-!
 # Examples for the Hamburger moment problem
 
-The moments of two distinct atoms determine the measure uniquely. Gaussian and log-normal
-moments both have positive definite Hankel sections, yet the log-normal family gives
-infinitely many solutions of one moment problem.
+The moments of two distinct atoms determine the measure uniquely, and the atoms can be read off
+the kernel of a singular Hankel section: for `2 δ₋₁ + 3 δ₂` that kernel is spanned by the
+coefficients of `(X + 1) (X - 2)`, whose roots are the atoms, and the weights then follow from the
+first moments. Gaussian and log-normal moments both have positive definite Hankel sections, yet
+the log-normal family gives infinitely many solutions of one moment problem.
 -/
 
 open MeasureTheory ProbabilityTheory
@@ -65,5 +68,87 @@ example :
     by_contra h
     exact hne (eq_of_representsUpTo_of_not_posDef h
       (Represents.representsUpTo hμ _) (Represents.representsUpTo hν _))
+
+/-- The moments `m k = 2 (-1) ^ k + 3 * 2 ^ k` of `2 δ₋₁ + 3 δ₂`: the Hankel sections of sizes
+`0, 1, 2` have determinants `1, 5, 54`, every larger section is singular, and `2 δ₋₁ + 3 δ₂` is the
+only measure with these moments. -/
+example :
+    let m := fun k : ℕ => 2 * (-1 : ℝ) ^ k + 3 * 2 ^ k
+    hankelDet m 0 = 1 ∧ hankelDet m 1 = 5 ∧ hankelDet m 2 = 54 ∧
+      (∀ n, 3 ≤ n → hankelDet m n = 0) ∧
+      ∀ μ : Measure ℝ, Represents μ m ↔
+        μ = (2 : ENNReal) • Measure.dirac (-1) + (3 : ENNReal) • Measure.dirac 2 := by
+  intro m
+  set μ₀ : Measure ℝ := (2 : ENNReal) • Measure.dirac (-1) + (3 : ENNReal) • Measure.dirac 2
+  have h : Represents μ₀ m := by
+    convert ((represents_dirac (-1)).smul (c := 2) (by simp)).add
+      ((represents_dirac 2).smul (c := 3) (by simp)) using 1
+    ext k
+    simp [m]
+  -- the moments satisfy `m (i + 2) = m (i + 1) + 2 m i`, so every section of size `≥ 3` is singular
+  have hdet (n : ℕ) (hn : 3 ≤ n) : hankelDet m n = 0 :=
+    hankelDet_eq_zero_of_recurrence (r := 2) (by omega) (fun l => if l = 0 then 2 else 1)
+      fun i _ => by simp [Finset.sum_range_succ, m, pow_add]; ring
+  refine ⟨hankelDet_zero m, by norm_num [m, hankelDet_one], by norm_num [m, hankelDet_two],
+    hdet, fun μ => ⟨fun hμ => ?_, fun hμ => hμ ▸ h⟩⟩
+  have hd : ¬ (hankelMatrix m (2 + 1)).PosDef := fun hp =>
+    hp.det_pos.ne' ((det_hankelMatrix m 3).trans (hdet 3 le_rfl))
+  exact eq_of_representsUpTo_of_not_posDef hd (hμ.representsUpTo _) (h.representsUpTo _)
+
+open Matrix in
+/-- `2 δ₋₁ + 3 δ₂` recovered from the kernel of a Hankel section. The kernel of the section of size
+`3` of `m k = 2 (-1) ^ k + 3 * 2 ^ k` is spanned by `(-2, -1, 1)`, the coefficients of
+`X ^ 2 - X - 2 = (X + 1) (X - 2)`. So every representation of `m` by positive weights on a finite
+set, such as the one `TauCeti.exists_atomic_of_not_posDef` provides, has the roots `-1` and `2` as
+its atoms, with weights `2` and `3`. -/
+example :
+    let m := fun k : ℕ => 2 * (-1 : ℝ) ^ k + 3 * 2 ^ k
+    (∀ ξ : Fin 3 → ℝ, hankelMatrix m 3 *ᵥ ξ = 0 ↔ ∃ c : ℝ, ξ = c • ![-2, -1, 1]) ∧
+      ∀ (s : Finset ℝ) (w : ℝ → ℝ), (∀ x ∈ s, 0 < w x) → (∀ k, m k = ∑ x ∈ s, w x * x ^ k) →
+        s = {-1, 2} ∧ w (-1) = 2 ∧ w 2 = 3 := by
+  intro m
+  have hker (ξ : Fin 3 → ℝ) : hankelMatrix m 3 *ᵥ ξ = 0 ↔ ∃ c : ℝ, ξ = c • ![-2, -1, 1] := by
+    constructor
+    · intro h
+      have h₀ := congrFun h 0
+      have h₁ := congrFun h 1
+      simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_three, hankelMatrix_apply, m,
+        Pi.zero_apply] at h₀ h₁
+      norm_num at h₀ h₁
+      refine ⟨ξ 2, ?_⟩
+      ext i
+      fin_cases i <;> simp <;> linarith
+    · rintro ⟨c, rfl⟩
+      ext i
+      fin_cases i <;>
+        simp [hankelMatrix_apply, m, Matrix.mulVec, dotProduct, Fin.sum_univ_three] <;> ring
+  refine ⟨hker, fun s w hw hmk => ?_⟩
+  have hm : m = fun k => ∑ x ∈ s, w x * x ^ k := funext hmk
+  -- the atoms are roots of `X ^ 2 - X - 2`, whose coefficients span the kernel
+  have hρ := (represents_sum_smul_dirac s fun x hx => (hw x hx).le).representsUpTo (2 * 2)
+  rw [← hm] at hρ
+  have hroots := (hρ.hankelMatrix_mulVec_eq_zero_iff (ξ := ![-2, -1, 1])).mp
+    ((hker _).mpr ⟨1, (one_smul ℝ _).symm⟩)
+  rw [Measure.support_finset_sum_smul_dirac s fun x hx => (ENNReal.ofReal_pos.mpr (hw x hx)).ne']
+    at hroots
+  have hsub : s ⊆ {-1, 2} := fun x hx => by
+    have h := hroots x hx
+    norm_num [Fin.sum_univ_succ] at h
+    have : (x + 1) * (x - 2) = 0 := by linarith
+    rcases mul_eq_zero.mp this with h | h
+    · simp [show x = -1 by linarith]
+    · simp [show x = 2 by linarith]
+  -- the section of size `2` has determinant `54`, so rank `2`, hence `s` has two points
+  have hrank := rank_hankelMatrix_sum_mul_pow hw 2
+  rw [← hm, Matrix.rank_of_det_ne_zero (by norm_num [det_hankelMatrix, hankelDet_two, m]),
+    Fintype.card_fin] at hrank
+  have hs : s = {-1, 2} := Finset.eq_of_subset_of_card_le hsub
+    ((Finset.card_le_two).trans (by omega))
+  subst hs
+  have h₀ := hmk 0
+  have h₁ := hmk 1
+  rw [Finset.sum_pair (by norm_num)] at h₀ h₁
+  norm_num [m] at h₀ h₁
+  exact ⟨rfl, by linarith, by linarith⟩
 
 end TauCeti

@@ -8,8 +8,7 @@ module
 public import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import Mathlib.Analysis.PSeries
-import TauCeti.Analysis.SpecialFunctions.Log.SumLogDiv.Sq
+import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.SpecialFunctions.Pow.ForwardDiff
 
 /-!
@@ -30,7 +29,9 @@ Telescoping also turns a bound on the increments of a convergent sequence into a
 convergence: if `v n → L` and `v (m + 1) - v m = O(m^{-(k + 1)})`, then `v n - L = O(n^{-k})`
 (`TauCeti.isBigO_sub_of_tendsto_of_isBigO_succ_sub`), since the terms `m^{-(k + 1)}` are dominated
 by those of the telescoping series `∑ (m^{-k} - (m + 1)^{-k})`
-(`TauCeti.inv_pow_succ_le_mul_inv_pow_sub_inv_pow`).
+(`TauCeti.inv_pow_succ_le_mul_inv_pow_sub_inv_pow`). Iterating this bounds solutions of a
+perturbed recursion: if `r n → 0` and `r (n + 1) = r n + O(n^{-2}) ‖r n‖ + O(n^{-(k + 1)})`, then
+`r n = O(n^{-k})` (`TauCeti.isBigO_inv_pow_of_tendsto_of_isBigO_succ_sub_sub`).
 
 The Stolz–Cesàro theorem also has a form for sequences tending to `0`: if `v → 0`, if the real
 sequence `w` is eventually nonincreasing, and if the increments of `v` are `o` of those of `w`,
@@ -139,6 +140,30 @@ theorem isBigO_sub_of_tendsto_of_isBigO_succ_sub {E : Type*} [NormedAddCommGroup
   refine le_of_tendsto (tendsto_const_nhds.sub hv).norm (eventually_atTop.2 ⟨n, fun M hM => ?_⟩)
   exact (htel hn hM).trans (by gcongr; simp)
 
+/-- **A rate of convergence for a perturbed recursion.** Suppose `r n → 0` and
+`r (n + 1) = r n + O(n^{-2}) ‖r n‖ + s n` with `s n = O(n^{-(k + 1)})`. Then `r n = O(n^{-k})`. -/
+theorem isBigO_inv_pow_of_tendsto_of_isBigO_succ_sub_sub {E : Type*} [NormedAddCommGroup E]
+    {r s : ℕ → E} (hr : Tendsto r atTop (𝓝 0)) {k : ℕ}
+    (h : (fun n => r (n + 1) - r n - s n) =O[atTop] fun n => ((n : ℝ) ^ 2)⁻¹ * ‖r n‖)
+    (hs : s =O[atTop] fun n => ((n : ℝ) ^ (k + 1))⁻¹) :
+    r =O[atTop] fun n => ((n : ℝ) ^ k)⁻¹ := by
+  -- Bootstrap: a bound `O(n^{-j})` for `j < k` improves to `O(n^{-(j + 1)})`.
+  suffices ∀ j ≤ k, r =O[atTop] fun n => ((n : ℝ) ^ j)⁻¹ from this k le_rfl
+  intro j hj
+  induction j with
+  | zero => simpa using hr.isBigO_one ℝ
+  | succ j ih =>
+    have h1 : (fun n : ℕ => ((n : ℝ) ^ 2)⁻¹ * ‖r n‖) =O[atTop] fun n => ((n : ℝ) ^ (j + 1 + 1))⁻¹ :=
+      ((isBigO_refl (fun n : ℕ => ((n : ℝ) ^ 2)⁻¹) atTop).mul (ih (by omega)).norm_left).congr_right
+        fun n => by rw [← mul_inv, ← pow_add, add_comm 2 j]
+    have h2 : (fun n : ℕ => ((n : ℝ) ^ (k + 1))⁻¹) =O[atTop]
+        fun n => ((n : ℝ) ^ (j + 1 + 1))⁻¹ := by
+      simpa only [Function.comp_def, inv_pow] using
+        (isBigO_pow_pow_nhds_zero_of_le (𝕜 := ℝ) (by omega : j + 1 + 1 ≤ k + 1)).comp_tendsto
+          tendsto_inv_atTop_nhds_zero_nat
+    have hinc := ((h.trans h1).add (hs.trans h2)).congr_left fun n => sub_add_cancel _ (s n)
+    simpa using isBigO_sub_of_tendsto_of_isBigO_succ_sub hr hinc
+
 /-- **Stolz–Cesàro for sequences tending to `0`.** Let `v` be a sequence in a seminormed group
 tending to `0`, and `w` an eventually nonincreasing real sequence. If
 `v (n + 1) - v n = o(w (n + 1) - w n)`, then `v = o(w)`. The case of interest is `w → 0`; otherwise
@@ -244,70 +269,5 @@ theorem _root_.Filter.Tendsto.rpow_mul_of_sub_succ {v : ℕ → ℝ} {p C : ℝ}
   have hn' : (n : ℝ) ^ p ≠ 0 := (Real.rpow_pos_of_pos (Nat.cast_pos.2 hn) _).ne'
   rw [Real.rpow_neg n.cast_nonneg, sub_div, mul_div_cancel_right₀ _ (inv_ne_zero hn'),
     sub_add_cancel, div_inv_eq_mul, mul_comm]
-
-open Real in
-/-- Inverse-square tail with the logarithm of a scaled index, for any finite cutoff. -/
-theorem sum_Ioc_log_mul_div_sq_le {N : ℝ} (hN : 1 ≤ N) {M : ℕ} (hM : 1 ≤ M) (u : ℕ) :
-    ∑ i ∈ Ioc M u, log (N * i) / (i : ℝ) ^ 2 ≤ (1 + log (N * M)) / M := by
-  have hN₀ := zero_lt_one.trans_le hN
-  have hM₀ : 0 < (M : ℝ) := Nat.cast_pos.mpr hM
-  have hlog := log_nonneg hN
-  rcases le_or_gt M u with hu | hu
-  · have hi : ∑ i ∈ Ioc M u, ((i : ℝ) ^ 2)⁻¹ ≤ (M : ℝ)⁻¹ :=
-      (sum_Ioc_inv_sq_le_sub (Nat.ne_of_gt hM) hu).trans (sub_le_self _ (by positivity))
-    calc
-      _ = log N * (∑ i ∈ Ioc M u, ((i : ℝ) ^ 2)⁻¹) +
-          ∑ i ∈ Ioc M u, log i / (i : ℝ) ^ 2 := by
-        rw [mul_sum, ← sum_add_distrib]
-        refine sum_congr rfl fun i hi ↦ ?_
-        have hp : 0 < (i : ℝ) := Nat.cast_pos.mpr (lt_trans hM (mem_Ioc.mp hi).1)
-        rw [log_mul hN₀.ne' hp.ne', add_div, div_eq_mul_inv (log N)]
-      _ ≤ log N * (M : ℝ)⁻¹ + (1 + log M) / M :=
-        add_le_add (mul_le_mul_of_nonneg_left hi hlog) (sum_Ioc_log_div_sq_le hM u)
-      _ = _ := by rw [log_mul hN₀.ne' hM₀.ne']; ring
-  · rw [Ioc_eq_empty_of_le hu.le, sum_empty]
-    have h := log_nonneg (one_le_mul_of_one_le_of_one_le hN (Nat.one_le_cast.mpr hM))
-    positivity
-
-open Real in
-/-- A real shift `T ≥ 2` in the denominator gives a bound uniform in the number of terms.
-The term at zero costs at most half the target scale. For the rest we use the two
-ordinary inverse-square tails starting just above `⌊T⌋₊`. -/
-theorem sum_range_log_div_add_sq_le {T N : ℝ} (hT : 2 ≤ T) (hN : 1 ≤ N) (n : ℕ) :
-    ∑ k ∈ range n, log (N * (k + 2 : ℝ)) / (T + k) ^ 2 ≤
-      2 * ((1 + log (N * T)) / T) := by
-  let M := ⌊T⌋₊
-  have hM : 2 ≤ M := Nat.le_floor (by simpa using hT)
-  have hM' : (2 : ℝ) ≤ M := by exact_mod_cast hM
-  have hT₀ := two_pos.trans_le hT
-  have hN₀ := zero_lt_one.trans_le hN
-  have hmt : (M : ℝ) ≤ T := Nat.floor_le hT₀.le
-  have ht : T < M + 1 := Nat.lt_floor_add_one T
-  have ha := log_nonneg (one_le_mul_of_one_le_of_one_le hN (by linarith : 1 ≤ T))
-  cases n with
-  | zero => rw [sum_range_zero]; positivity
-  | succ n =>
-    rw [sum_range_succ', Nat.cast_zero, zero_add, add_zero]
-    have h₀ : log (N * 2) / T ^ 2 ≤ (1 + log (N * T)) / T / 2 := by
-      have hl := log_le_log (by positivity) (mul_le_mul_of_nonneg_left hT hN₀.le)
-      field_simp
-      nlinarith
-    have h₁ : (1 + log (N * M)) / M ≤ 3 / 2 * ((1 + log (N * T)) / T) := by
-      have hl := log_le_log (by positivity) (mul_le_mul_of_nonneg_left hmt hN₀.le)
-      have hm : 0 < (M : ℝ) := by linarith
-      field_simp
-      nlinarith [mul_le_mul_of_nonneg_right hl hT₀.le,
-        mul_le_mul_of_nonneg_right (show 2 * T ≤ 3 * M by linarith) (by linarith : 0 ≤ 1 +
-          log (N * T))]
-    have hs := (sum_Ioc_log_mul_div_sq_le hN (show 1 ≤ M by omega) (M + n)).trans h₁
-    rw [show Ioc M (M + n) = Ico (M + 1) (M + n + 1) by ext; simp,
-      sum_Ico_eq_sum_range, show M + n + 1 - (M + 1) = n by omega] at hs
-    refine (add_le_add (le_trans (sum_le_sum ?_) hs) h₀).trans_eq (by ring)
-    intro k _
-    push_cast
-    refine div_le_div₀ (log_nonneg (one_le_mul_of_one_le_of_one_le hN
-      (by linarith))) (log_le_log (by positivity) ?_) (by positivity) ?_
-    · exact mul_le_mul_of_nonneg_left (by linarith) hN₀.le
-    · exact pow_le_pow_left₀ (by positivity) (by linarith) 2
 
 end TauCeti

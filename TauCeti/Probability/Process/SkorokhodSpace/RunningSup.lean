@@ -22,7 +22,10 @@ The uniform path distance bounds the distance between running suprema
 (`TauCeti.Cadlag.dist_runningSup_le`), including in extended distance
 (`TauCeti.Cadlag.edist_runningSup_le`), and running suprema commute with evaluation after a time
 change (`TauCeti.Cadlag.runningSup_timeChange_apply`). The path `x.runningSup` is continuous in
-its time variable wherever `x` is continuous (`TauCeti.Cadlag.continuousAt_runningSup`).
+its time variable at `t` exactly when `x t` is at most the left limit of `x.runningSup` at `t`
+(`TauCeti.Cadlag.continuousAt_runningSup_iff`), hence wherever `x` has no positive jump
+(`TauCeti.Cadlag.continuousAt_runningSup_of_le_leftLim`), in particular wherever `x` is continuous
+(`TauCeti.Cadlag.continuousAt_runningSup`).
 
 The difference `S - x` is the *drawdown* of `x`, the distance of the path below its running
 supremum. When `x` has no negative jumps (`x (u-) ≤ x u` for every `u`), the drawdown is lower
@@ -123,6 +126,11 @@ theorem monotone_runningSup : Monotone x.runningSup :=
   le_antisymm ((x.runningSup_le_iff).2 fun s hs ↦ by rw [nonpos_iff_eq_zero.1 hs])
     (x.self_le_runningSup 0)
 
+/-- The running supremum at `t` depends only on the path on `[0, t]`. -/
+theorem runningSup_congr {x y : Cadlag ℝ} (h : ∀ s ≤ t, x s = y s) :
+    x.runningSup t = y.runningSup t := by
+  rw [runningSup_apply, runningSup_apply, image_congr fun s (hs : s ∈ Iic t) ↦ h s hs]
+
 /-- The running supremum of a constant path is the same constant path. -/
 @[simp] theorem runningSup_const (a : ℝ) : (const a).runningSup = const a := by
   ext t
@@ -195,19 +203,25 @@ theorem runningSup_timeChange (x : Cadlag ℝ) (c : ℝ≥0 ≃o ℝ≥0) :
   intro t
   exact (runningSup_timeChange_apply x c t).trans (timeChange_apply x.runningSup c t).symm
 
+/-- The path `x.runningSup`, considered in its time variable, is continuous at `t` exactly when
+the left limit of `x.runningSup` at `t` is at least `x t`: the running supremum is right-continuous,
+and it jumps only when `x` jumps above its earlier supremum. -/
+theorem continuousAt_runningSup_iff {x : Cadlag ℝ} {t : ℝ≥0} :
+    ContinuousAt x.runningSup t ↔ x t ≤ leftLim x.runningSup t := by
+  rw [← x.runningSup.isCadlag.inseparable_leftLim_iff, inseparable_iff_eq,
+    x.runningSup_eq_max_leftLim t, left_eq_sup]
+
+/-- The path `x.runningSup`, considered in its time variable, is continuous at every time at which
+`x` has no positive jump. -/
+theorem continuousAt_runningSup_of_le_leftLim {x : Cadlag ℝ} {t : ℝ≥0} (h : x t ≤ leftLim x t) :
+    ContinuousAt x.runningSup t :=
+  continuousAt_runningSup_iff.2 (h.trans (x.leftLim_le_leftLim_runningSup t))
+
 /-- The path `x.runningSup`, considered in its time variable, is continuous at every continuity
 time of `x`. -/
 theorem continuousAt_runningSup {x : Cadlag ℝ} {t : ℝ≥0} (hx : ContinuousAt x t) :
-    ContinuousAt x.runningSup t := by
-  have hxt : leftLim x t = x t := hx.continuousWithinAt.leftLim_eq
-  have hle : x t ≤ leftLim x.runningSup t := by
-    rw [← hxt]
-    exact x.leftLim_le_leftLim_runningSup t
-  have hmax := x.runningSup_eq_max_leftLim t
-  rw [max_eq_left hle] at hmax
-  exact continuousAt_iff_continuous_left'_right'.2
-    ⟨x.monotone_runningSup.continuousWithinAt_Iio_iff_leftLim_eq.2 hmax.symm,
-      x.runningSup.isCadlag.isRightContinuous t⟩
+    ContinuousAt x.runningSup t :=
+  continuousAt_runningSup_of_le_leftLim hx.continuousWithinAt.leftLim_eq.ge
 
 section NoNegativeJumps
 

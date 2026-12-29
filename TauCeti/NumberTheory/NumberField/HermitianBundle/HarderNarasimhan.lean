@@ -41,7 +41,9 @@ from `0` to `K ⊗ E` whose subquotient bundles are semistable with strictly dec
   `TauCeti.HermitianBundle.submoduleOfSubspace_submoduleBaseChange`: `V ↦ E ∩ V` and `F ↦ K ⊗ F` are
   inverse to each other on the subspaces of `K ⊗ E` and the saturated submodules of `E`.
 * `TauCeti.HermitianBundle.slope_rankDegree_of_le`: for `V ≤ W`, the abstract slope is the
-  normalized slope of the subquotient bundle.
+  normalized slope of the subquotient bundle; `TauCeti.HermitianBundle.slope_rankDegree_bot` and
+  `TauCeti.HermitianBundle.slope_rankDegree_top` are the cases of a sub-bundle and of a quotient
+  bundle.
 * `TauCeti.HermitianBundle.isSemistable_iff_slope_le`: semistability in terms of
   `TauCeti.HermitianBundle.slope`, in positive rank.
 * `TauCeti.HermitianBundle.isSemistable_iff_semistable_rankDegree`: `Ē` is semistable if and only if
@@ -246,6 +248,33 @@ theorem rankDegree_degree (V : Submodule K (K ⊗[𝓞 K] Ē)) :
     Ē.rankDegree.degree V = (Ē.ofSubmodule (Ē.submoduleOfSubspace V)).normalizedDegree :=
   (rfl)
 
+/-- The slope of `rankDegree` from `0` to `V` is the normalized slope of the sub-bundle on
+`E ∩ V`. -/
+theorem slope_rankDegree_bot (V : Submodule K (K ⊗[𝓞 K] Ē)) :
+    Ē.rankDegree.slope ⊥ V = (Ē.ofSubmodule (Ē.submoduleOfSubspace V)).normalizedSlope := by
+  simp [RankDegree.slope_def, normalizedSlope_def]
+
+/-- The slope of `rankDegree` from `V` to `K ⊗ E` is the normalized slope of the quotient bundle
+`Ē ⧸ (E ∩ V)`. -/
+theorem slope_rankDegree_top (V : Submodule K (K ⊗[𝓞 K] Ē)) :
+    Ē.rankDegree.slope V ⊤ = (Ē.quotient (Ē.submoduleOfSubspace V)).normalizedSlope := by
+  simp [RankDegree.slope_def, normalizedSlope_def,
+    Ē.normalizedDegree_eq_add (Ē.submoduleOfSubspace V), ← rank_eq_finrank_tensorProduct,
+    ← Ē.rank_ofSubmodule_add_rank_quotient (Ē.submoduleOfSubspace V)]
+
+/-- The rank of `rankDegree` at the whole generic fibre is the rank of `Ē`. -/
+theorem rankDegree_rank_top : Ē.rankDegree.rank ⊤ = Ē.rank := by
+  rw [rankDegree_rank, finrank_top, rank_eq_finrank_tensorProduct]
+
+/-- The degree of `rankDegree` at the whole generic fibre is the normalized degree of `Ē`. -/
+theorem rankDegree_degree_top : Ē.rankDegree.degree ⊤ = Ē.normalizedDegree := by
+  rw [rankDegree_degree, submoduleOfSubspace_top, normalizedDegree_ofSubmodule_top]
+
+/-- The slope of `rankDegree` from `0` to the whole generic fibre is the normalized slope of `Ē`. -/
+theorem slope_rankDegree_bot_top : Ē.rankDegree.slope ⊥ ⊤ = Ē.normalizedSlope := by
+  rw [slope_rankDegree_bot, submoduleOfSubspace_top,
+    Ē.isometryEquivOfSubmoduleTop.normalizedSlope_eq]
+
 /-! ### Subquotients -/
 
 /-- The **subquotient bundle** of two subspaces `V`, `W` of `K ⊗ E`: the module
@@ -358,11 +387,9 @@ theorem _root_.TauCeti.HermitianMetric.IsometryEquiv.isSemistable_iff
 most the same degree. -/
 theorem isSemistable_of_rank_le_one (h : Ē.rank ≤ 1) : Ē.IsSemistable := by
   refine Ē.isSemistable_iff.2 fun F hF ↦ ?_
-  have hle : (Ē.ofSubmodule F).rank ≤ Ē.rank := by
-    rw [rank_ofSubmodule, rank_def]
-    exact Submodule.finrank_le F
   have hr : (Ē.ofSubmodule F).rank = Ē.rank :=
-    hle.antisymm (h.trans (Nat.one_le_iff_ne_zero.2 fun h0 ↦ hF (Ē.rank_ofSubmodule_eq_zero.1 h0)))
+    (Ē.rank_ofSubmodule_le F).antisymm
+      (h.trans (Nat.one_le_iff_ne_zero.2 fun h0 ↦ hF (Ē.rank_ofSubmodule_eq_zero.1 h0)))
   have hd : (Ē.ofSubmodule F).degree ≤ Ē.degree := by
     simpa using Ē.degree_ofSubmodule_le_of_le (le_top : F ≤ ⊤) (by simpa using hr)
   rw [normalizedSlope_def, normalizedSlope_def, hr, normalizedDegree_def, normalizedDegree_def]
@@ -438,10 +465,7 @@ theorem isSemistable_subquotient_iff {V W : Submodule K (K ⊗[𝓞 K] Ē)} (h :
 `W`. For the first step `W` of a Harder–Narasimhan series this says that `E ∩ W` is semistable. -/
 theorem isSemistable_ofSubmodule_submoduleOfSubspace_iff {W : Submodule K (K ⊗[𝓞 K] Ē)} :
     (Ē.ofSubmodule (Ē.submoduleOfSubspace W)).IsSemistable ↔ Ē.rankDegree.Semistable ⊥ W := by
-  have hslope : Ē.rankDegree.slope ⊥ W =
-      (Ē.ofSubmodule (Ē.submoduleOfSubspace W)).normalizedSlope := by
-    simp [RankDegree.slope_def, normalizedSlope_def]
-  rw [isSemistable_ofSubmodule_iff, RankDegree.semistable_iff, hslope,
+  rw [isSemistable_ofSubmodule_iff, RankDegree.semistable_iff, slope_rankDegree_bot,
     forall_slope_rankDegree_le_iff]
   simp [normalizedSlope_def, bot_lt_iff_ne_bot]
 
@@ -457,12 +481,7 @@ theorem isSemistable_iff_semistable_rankDegree :
 `V` to `K ⊗ E`. -/
 theorem isSemistable_quotient_submoduleOfSubspace_iff {V : Submodule K (K ⊗[𝓞 K] Ē)} :
     (Ē.quotient (Ē.submoduleOfSubspace V)).IsSemistable ↔ Ē.rankDegree.Semistable V ⊤ := by
-  have hslope : Ē.rankDegree.slope V ⊤ =
-      (Ē.quotient (Ē.submoduleOfSubspace V)).normalizedSlope := by
-    simp [RankDegree.slope_def, normalizedSlope_def,
-      Ē.normalizedDegree_eq_add (Ē.submoduleOfSubspace V), ← rank_eq_finrank_tensorProduct,
-      ← Ē.rank_ofSubmodule_add_rank_quotient (Ē.submoduleOfSubspace V)]
-  rw [isSemistable_quotient_iff, RankDegree.semistable_iff, hslope,
+  rw [isSemistable_quotient_iff, RankDegree.semistable_iff, slope_rankDegree_top,
     forall_slope_rankDegree_le_iff]
   simp
 

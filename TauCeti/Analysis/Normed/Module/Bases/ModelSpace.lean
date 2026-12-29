@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.Bases.CountableType
 public import TauCeti.Analysis.Normed.Module.Bases.PotentiallyONable
 public import Mathlib.Analysis.Normed.Operator.Banach
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Model spaces from `t`-orthogonal bases
@@ -21,7 +22,9 @@ and one.
 Consequently every complete ultrametric space of countable type over a complete nontrivially
 normed field is potentially orthonormalisable. In infinite dimension its model is `C₀(ℕ, K)`.
 No discreteness assumption on the value group is needed. These coordinates allow the lifting
-property of model spaces to be applied to spaces of countable type.
+property of model spaces to be applied to spaces of countable type. In particular, countably many
+vectors of a complete ultrametric space lie in a closed subspace isomorphic to `C₀(S, K)` for a set
+`S` of natural numbers (`Set.Countable.exists_isClosedEmbedding_subset_range`).
 
 ## References
 
@@ -186,5 +189,24 @@ theorem isPotentiallyONable_of_dense_span [CompleteSpace E] {v : ℕ → E}
   apply (isPotentiallyONable_def K E).2
   exact ⟨I, inferInstance, inferInstance,
     (he.comp_equiv Equiv.ulift).nonempty_equivZeroAtInfty (by norm_num)⟩
+
+/-- Countably many vectors of a complete ultrametric normed space lie in a closed subspace that is
+isomorphic to `C₀(S, K)` for a set `S` of natural numbers. -/
+theorem _root_.Set.Countable.exists_isClosedEmbedding_subset_range [CompleteSpace E] {s : Set E}
+    (hs : s.Countable) :
+    ∃ (S : Set ℕ) (j : C₀(S, K) →L[K] E), IsClosedEmbedding j ∧ s ⊆ Set.range j := by
+  obtain ⟨w, hw⟩ := (hs.insert 0).exists_eq_range (Set.insert_nonempty 0 s)
+  let Y := (Submodule.span K (Set.range w)).topologicalClosure
+  have hY : IsClosed (Y : Set E) := Submodule.isClosed_topologicalClosure _
+  have := hY.completeSpace_coe
+  obtain ⟨S, e, he⟩ := exists_isTOrthogonalBasis_of_dense_span
+    (dense_span_in_topologicalClosure (R := K) w) (t := (1 / 2 : ℝ≥0)) (by norm_num)
+  obtain ⟨φ⟩ := he.nonempty_equivZeroAtInfty (by norm_num)
+  refine ⟨S, Y.subtypeL.comp (φ.symm : C₀(S, K) →L[K] Y),
+    hY.isClosedEmbedding_subtypeVal.comp φ.symm.toHomeomorph.isClosedEmbedding, fun x hx ↦ ?_⟩
+  obtain ⟨n, rfl⟩ : x ∈ Set.range w := hw ▸ Set.mem_insert_of_mem 0 hx
+  have hn : w n ∈ Y :=
+    Submodule.le_topologicalClosure _ (Submodule.subset_span (Set.mem_range_self n))
+  exact ⟨φ ⟨w n, hn⟩, by simp⟩
 
 end TauCeti

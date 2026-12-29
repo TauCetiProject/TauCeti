@@ -222,12 +222,11 @@ constant-curvature tensor. -/
 theorem isConstantCurvatureTensor_descend_iff [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
     [T2Space M] [T2Space N] (κ : ℝ) :
     (g.descend hf hsurj hg).IsConstantCurvatureTensor κ ↔ g.IsConstantCurvatureTensor κ := by
-  let g' := g.descend hf hsurj hg
-  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-  let : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g'.toRiemannianMetric⟩
-  exact (isConstantCurvatureTensor_iff_of_riemannianBundle_eq (g := g') rfl κ).trans
-    (((g.isLocalRiemannianIsometry_descend hf hsurj hg).isConstantCurvatureTensor_iff_of_surjective
-      hsurj κ).trans (isConstantCurvatureTensor_iff_of_riemannianBundle_eq (g := g) rfl κ).symm)
+  have hinv := isInvertible_mfderiv hf
+  have h := (g.descend hf hsurj hg).isConstantCurvatureTensor_pullback_iff_of_isInvertible
+    hf.contMDiff hinv hsurj κ
+  rw [g.pullback_descend hf hsurj hg hf.contMDiff (fun x ↦ (hinv x).injective)] at h
+  exact h.symm
 
 end Smooth
 

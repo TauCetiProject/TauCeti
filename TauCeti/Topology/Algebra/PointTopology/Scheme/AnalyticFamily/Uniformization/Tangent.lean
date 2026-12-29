@@ -78,13 +78,12 @@ variable {A : Over (Spec (.of ℂ))} [GrpObj A] {n : ℕ} [SmoothOfRelativeDimen
 `A(ℂ)`. -/
 theorem contMDiff (h : IsUniformization e) :
     ContMDiff 𝓘(ℂ, V) 𝓘(ℂ, Fin n → ℂ) ω fun v ↦ (e v).toMul := fun v ↦
-  contMDiffAt_iff_isAnalyticFamilyAt.2
-    ((isUniformization_complex_iff.1 h).2.2.2.1 v).isAnalyticFamilyAt
+  contMDiffAt_iff_isAnalyticFamilyAt.2 (h.isAnalyticFamilyAt_toMul v)
 
 /-- The derivative of a uniformisation of the complex points is injective at every point. -/
 theorem injective_mfderiv (h : IsUniformization e) (v : V) :
     Function.Injective (mfderiv 𝓘(ℂ, V) 𝓘(ℂ, Fin n → ℂ) (fun v ↦ (e v).toMul) v) :=
-  have hv := (isUniformization_complex_iff.1 h).2.2.2.1 v
+  have hv := h.isAnalyticImmersionAt_toMul v
   (isAnalyticImmersionAt_iff_injective_mfderiv hv.isAnalyticFamilyAt).1 hv
 
 /-- The exponential of `A(ℂ)` factors through a uniformisation by a linear map `F`, which is a
