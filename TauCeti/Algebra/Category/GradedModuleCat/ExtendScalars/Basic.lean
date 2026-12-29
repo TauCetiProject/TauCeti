@@ -412,6 +412,7 @@ variable {k : Type uk} [CommRing k] {A B : Type uA} [CommRing A] [Algebra k A]
 
 /-- The comparison `B ⊗[A] (M ⊗ N) ≅ (B ⊗[A] M) ⊗ (B ⊗[A] N)`, sending `b ⊗ₜ (m ⊗ₜ n)` to
 `(b ⊗ₜ m) ⊗ₜ (1 ⊗ₜ n)`. It preserves total degree. -/
+@[expose]
 noncomputable def extendScalarsTensorIso (M N : GradedModuleCat.{uA} 𝒜) :
     (extendScalars hf).obj (M ⊗ N) ≅ (extendScalars hf).obj M ⊗ (extendScalars hf).obj N :=
   isoMk (AlgebraTensorModule.distribBaseChange A B M N) fun d z ↦
@@ -432,6 +433,13 @@ noncomputable def extendScalarsTensorIso (M N : GradedModuleCat.{uA} 𝒜) :
           ((extendScalars hf).obj N).grading (tmul_mem_extendScalarsObj_piece hf M hb hm)
           (tmul_mem_extendScalarsObj_piece hf N SetLike.GradedOne.one_mem hn) using 2
         omega) d z).symm
+
+/-- The underlying equivalence of the tensor comparison is `distribBaseChange`. -/
+@[simp]
+theorem extendScalarsTensorIso_hom_hom (M N : GradedModuleCat.{uA} 𝒜) :
+    (extendScalarsTensorIso hf M N).hom.hom =
+      (AlgebraTensorModule.distribBaseChange A B M N).toLinearMap :=
+  rfl
 
 /-- The comparison `B ⊗[A] (M ⊗ N) ≅ (B ⊗[A] M) ⊗ (B ⊗[A] N)` on pure tensors. -/
 @[simp]
