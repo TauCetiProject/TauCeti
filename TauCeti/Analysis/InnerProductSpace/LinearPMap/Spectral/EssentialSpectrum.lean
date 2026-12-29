@@ -105,7 +105,9 @@ theorem mem_pointSpectrum_of_not_accPt (hA : IsSelfAdjoint A) {z : ℂ} (hz : z 
   rw [hA.accPt_ofReal_spectrum_iff] at h
   push Not at h
   obtain ⟨ε, hε, h0⟩ := h
-  rw [hA.ofReal_mem_pointSpectrum_iff, ← hA.spectralPVM_proj_Ioo_eq_singleton hε h0]
+  have ht : {t} ⊆ Ioo (t - ε) (t + ε) := singleton_subset_iff.2 ⟨by linarith, by linarith⟩
+  rw [hA.ofReal_mem_pointSpectrum_iff,
+    ← ProjValMeasure.proj_eq_of_proj_sdiff_eq_zero _ ht _ measurableSet_Ioo h0]
   exact (hA.ofReal_mem_spectrum_iff t).1 hz ε hε
 
 /-- A complex number lies outside the essential spectrum of a self-adjoint operator exactly when it
@@ -289,7 +291,8 @@ theorem ofReal_notMem_essentialSpectrum_iff_exists_finiteDimensional (hA : IsSel
   rw [hA.notMem_essentialSpectrum_iff_not_accPt, hker, hA.accPt_ofReal_spectrum_iff]
   push Not
   refine ⟨fun ⟨hfin, ε, hε, h0⟩ ↦ ⟨ε, hε, ?_⟩, fun ⟨ε, hε, hfin⟩ ↦ ⟨?_, ?_⟩⟩
-  · rwa [hA.spectralPVM_proj_Ioo_eq_singleton hε h0]
+  · have ht : {t} ⊆ Ioo (t - ε) (t + ε) := singleton_subset_iff.2 ⟨by linarith, by linarith⟩
+    rwa [ProjValMeasure.proj_eq_of_proj_sdiff_eq_zero _ ht (measurableSet_singleton t) _ h0]
   · have ht : {t} ⊆ Ioo (t - ε) (t + ε) := singleton_subset_iff.2 ⟨by linarith, by linarith⟩
     exact Submodule.finiteDimensional_of_le
       (ProjValMeasure.range_proj_mono _ ht (measurableSet_singleton t) measurableSet_Ioo)

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.WeylCriteri
 public import TauCeti.Examples.Analysis.InnerProductSpace.LinearPMap.Spectral.EssentialSpectrum
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.PointMass
+import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Null
 
 /-!
 # Weyl's criterion on worked operators
@@ -126,7 +127,8 @@ theorem finrank_range_spectralPVM_diagInv (n : ℕ) {ε : ℝ} (hε : 0 < ε)
       have h2 := abs_sub_le (1 / ((m : ℝ) + 1)) s t
       rw [abs_sub_comm _ s] at h2
       linarith
-  rw [isSelfAdjoint_diagInv.spectralPVM_proj_Ioo_eq_singleton hε h0,
+  have ht : {t} ⊆ Ioo (t - ε) (t + ε) := singleton_subset_iff.2 ⟨by linarith, by linarith⟩
+  rw [P.proj_eq_of_proj_sdiff_eq_zero ht (measurableSet_singleton t) _ h0,
     isSelfAdjoint_diagInv.range_spectralPVM_proj_singleton, HilbertBasis.subScalar_diagonalPMap,
     HilbertBasis.finrank_ker_diagonalPMap]
   have hset : {m : ℕ | ((1 / ((m : ℝ) + 1) : ℝ) : ℂ) - (t : ℂ) = 0} = {n} := by
