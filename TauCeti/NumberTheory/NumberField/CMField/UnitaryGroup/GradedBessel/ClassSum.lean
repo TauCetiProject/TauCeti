@@ -22,11 +22,11 @@ Then `[R] / J'` decomposes into the disjoint union of these class quotients: the
 `R(𝔸)` that is left `R(E)`-invariant, right `J'`-invariant, and integrable over `[R]`, each slice
 `x ↦ (β i x).toReal • F (x, h i)` is integrable on `R_∞` and
 `∫_{[R]} F = vol • ∑ i, ∫_{R_∞} (β i x).toReal • F (x, h i) dν₁`
-(`TauCeti.FramedHermitianSpace.exists_integral_cutoffMeasure_besselRationalPoints_eq_sum`).
+(`TauCeti.FramedHermitianSpace.exists_integral_cutoffMeasure_besselRationalPoints_eq_smul_sum`).
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.exists_integral_cutoffMeasure_besselRationalPoints_eq_sum`:
+* `TauCeti.FramedHermitianSpace.exists_integral_cutoffMeasure_besselRationalPoints_eq_smul_sum`:
   the class decomposition of integrals over `[R] = R(E) \ R(𝔸)` for right `J'`-invariant functions.
 
 ## Attribution
@@ -59,7 +59,7 @@ over `ℝ` with its Borel σ-algebra and every measurable `F : R(𝔸) → W` th
 right `J'`-invariant, and integrable over `[R]`, each slice `x ↦ (β i x).toReal • F (x, h i)` is
 integrable on `R_∞` and
 `∫_{[R]} F = vol • ∑ i, ∫_{R_∞} (β i x).toReal • F (x, h i) dν₁`. -/
-theorem exists_integral_cutoffMeasure_besselRationalPoints_eq_sum {C : Type*} [Fintype C]
+theorem exists_integral_cutoffMeasure_besselRationalPoints_eq_smul_sum {C : Type*} [Fintype C]
     (μ : Measure (V.besselGroup Y)) [μ.IsHaarMeasure]
     (ν₁ : Measure (V.besselInfinite Y)) [ν₁.IsHaarMeasure]
     {K : Subgroup (finiteAdelicUnitaryGroup E ι)}
@@ -72,7 +72,7 @@ theorem exists_integral_cutoffMeasure_besselRationalPoints_eq_sum {C : Type*} [F
       (h i : finiteAdelicUnitaryGroup E ι)⁻¹ * finitePart E s γ *
         (h j : finiteAdelicUnitaryGroup E ι) ∈ K → i = j)
     (hβ_one : ∀ (i : C) (x : V.besselInfinite Y),
-      ∑' u : (V.besselProdEquiv Y).toMulEquiv.classStabilizer
+      ∑' u : (V.besselProdEquiv Y).toMulEquiv.sndCosetStabilizer
         ((V.besselRationalPoints Y).subgroupOf (V.besselGroup Y))
         (K.subgroupOf (V.besselFinite Y)) (h i),
         β i (((V.besselProdEquiv Y).symm u.val).1 * x) = 1) :
@@ -101,7 +101,7 @@ theorem exists_integral_cutoffMeasure_besselRationalPoints_eq_sum {C : Type*} [F
       (h i)⁻¹ * ((V.besselProdEquiv Y).symm γ).2 * h j ∈ J → i = j := by
     intro i j γ hγ
     exact h_disj i j γ.val.val γ.property (by simpa [J, Subgroup.mem_subgroupOf] using hγ)
-  obtain ⟨vol, hvol, h_eq⟩ := exists_integral_cutoffMeasure_eq_sum (V.besselProdEquiv Y) μ ν₁
+  obtain ⟨vol, hvol, h_eq⟩ := exists_integral_cutoffMeasure_eq_smul_sum (V.besselProdEquiv Y) μ ν₁
     (Γ := Γ) (Subgroup.subgroupOf_isOpen (V.besselFinite Y) K hKo) h β hβ_meas h_cov h_dj hβ_one
   exact ⟨vol, hvol, fun hF hF_left hF_right hF_int ↦
     h_eq hF (fun γ r ↦ hF_left γ.val γ.property r) hF_right hF_int⟩

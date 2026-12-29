@@ -18,19 +18,20 @@ countable subgroup, and let `K ≤ G₂` be a subgroup. Suppose finitely many re
 `h : C → G₂` index the double cosets of `Γ` and `K` in the second factor: every `g ∈ G` can be
 translated on the left by some `γ ∈ Γ` into `G₁ × h c · K`, and distinct `c` yield disjoint double
 cosets. For each `c`, the stabilizer of `h c · K` in `Γ` is the subgroup
-`e.classStabilizer Γ K (h c)` (see `MulEquiv.classStabilizer`) of `γ ∈ Γ` with
+`e.sndCosetStabilizer Γ K (h c)` (see `MulEquiv.sndCosetStabilizer`) of `γ ∈ Γ` with
 `(h c)⁻¹ (e⁻¹ γ)₂ (h c) ∈ K`.
 
 If `β c : G₁ → ℝ≥0∞` is a measurable weight whose translates under all elements of
-`e.classStabilizer Γ K (h c)` acting through their first coordinates sum to `1`, then the
+`e.sndCosetStabilizer Γ K (h c)` acting through their first coordinates sum to `1`, then the
 sum over `c` of `classWeight e K h β c` (equal to `β c (e⁻¹ g)₁` on `G₁ × h c · K` and `0`
 elsewhere) is an orbit cutoff for `Γ` on `G` (`MeasureTheory.isOrbitCutoff_sum_classWeight`).
 
 When `e : G₁ × G₂ ≃ₜ* G` is an isomorphism of locally compact second countable topological groups,
 `μ` and `ν₁` are Haar measures on `G` and `G₁`, and `K` is open in `G₂`, integrating
 an invariant function `F` over `Γ \ G` (with respect to `Γ.cutoffMeasure μ`) reduces to a finite
-sum of integrals over `G₁` weighted by `β c` (`MeasureTheory.exists_integral_cutoffMeasure_eq_sum`),
-up to a positive constant independent of `F`.
+sum of integrals over `G₁` weighted by `β c`
+(`MeasureTheory.exists_integral_cutoffMeasure_eq_smul_sum`), up to a positive constant independent
+of `F`.
 
 ## Main definitions
 
@@ -41,7 +42,7 @@ up to a positive constant independent of `F`.
 
 * `MeasureTheory.isOrbitCutoff_sum_classWeight`: the sum of `classWeight` over `c : C` is an
   orbit cutoff for `Γ` acting on `G`.
-* `MeasureTheory.exists_integral_cutoffMeasure_eq_sum`: integrals over `Γ \ G` of right
+* `MeasureTheory.exists_integral_cutoffMeasure_eq_smul_sum`: integrals over `Γ \ G` of right
   `K`-invariant functions decompose as a positive constant times the sum over `c : C` of the
   `β c`-weighted integrals on `G₁` along the sections `s ↦ e (s, h c)`.
 
@@ -105,7 +106,7 @@ private theorem tsum_sum_classWeight [Fintype C] {e : G₁ × G₂ ≃* G} {Γ :
     (h_cover : ∀ g : G, ∃ (γ : Γ) (c : C), (h c)⁻¹ * (e.symm (γ * g)).2 ∈ K)
     (h_disj : ∀ (c d : C) (γ : Γ), (h c)⁻¹ * (e.symm γ).2 * h d ∈ K → c = d)
     (hβ_one : ∀ (c : C) (s : G₁),
-      ∑' u : e.classStabilizer Γ K (h c), β c ((e.symm u.val).1 * s) = 1) (g : G) :
+      ∑' u : e.sndCosetStabilizer Γ K (h c), β c ((e.symm u.val).1 * s) = 1) (g : G) :
     ∑' γ : Γ, ∑ c : C, classWeight e K h β c (γ • g) = 1 := by
   obtain ⟨γ₀, d, hd⟩ := h_cover g
   have h_mem_iff {u : Γ} {c : C} :
@@ -113,9 +114,9 @@ private theorem tsum_sum_classWeight [Fintype C] {e : G₁ × G₂ ≃* G} {Γ :
     rw [← K.mul_mem_cancel_right hd]
     simp only [Subgroup.coe_mul, map_mul, Prod.snd_mul, mul_assoc, mul_inv_cancel_left]
   have hR (u : Γ) : (u * γ₀) • g ∈ {r : G | (h d)⁻¹ * (e.symm r).2 ∈ K} ↔
-      u ∈ e.classStabilizer Γ K (h d) := by
+      u ∈ e.sndCosetStabilizer Γ K (h d) := by
     rw [mem_ofPred_eq, Subgroup.smul_def, smul_eq_mul, ← h_mem_iff,
-      MulEquiv.mem_classStabilizer_iff]
+      MulEquiv.mem_sndCosetStabilizer_iff]
   calc ∑' γ : Γ, ∑ c : C, classWeight e K h β c (γ • g)
       = ∑' γ : Γ, {r : G | (h d)⁻¹ * (e.symm r).2 ∈ K}.indicator
           (fun r ↦ β d (e.symm r).1) (γ • g) :=
@@ -125,7 +126,7 @@ private theorem tsum_sum_classWeight [Fintype C] {e : G₁ × G₂ ≃* G} {Γ :
             simpa only [mem_ofPred_eq, Subgroup.smul_def, smul_eq_mul, Subgroup.coe_mul,
               Subgroup.coe_inv, mul_assoc, inv_mul_cancel_left] using
               Set.mem_of_indicator_ne_zero hc)))
-    _ = ∑' u : e.classStabilizer Γ K (h d), β d (e.symm (((u : Γ) * γ₀) • g)).1 :=
+    _ = ∑' u : e.sndCosetStabilizer Γ K (h d), β d (e.symm (((u : Γ) * γ₀) • g)).1 :=
         TauCeti.MulAction.tsum_indicator_smul_eq_tsum_subgroup hR fun r _ ↦ β d (e.symm r).1
     _ = 1 := by
         simpa only [Subgroup.smul_def, Subgroup.coe_mul, smul_eq_mul, mul_assoc, map_mul,
@@ -134,7 +135,7 @@ private theorem tsum_sum_classWeight [Fintype C] {e : G₁ × G₂ ≃* G} {Γ :
 /-- **The sum of the class weights is an orbit cutoff for `Γ` acting on `G`.**
 Suppose finitely many representatives `h : C → G₂` cover the `Γ`-orbits modulo `K` in the second
 factor with disjoint double cosets, and for each `c : C` the measurable weight `β c` on `G₁` has
-translates under `e.classStabilizer Γ K (h c)` summing to `1`. Then
+translates under `e.sndCosetStabilizer Γ K (h c)` summing to `1`. Then
 `g ↦ ∑ c, classWeight e K h β c g` is an orbit cutoff for the left action of `Γ` on `G` with
 counting measure. -/
 theorem isOrbitCutoff_sum_classWeight [Fintype C] [MeasurableSpace G₁] [MeasurableSpace G₂]
@@ -145,7 +146,7 @@ theorem isOrbitCutoff_sum_classWeight [Fintype C] [MeasurableSpace G₁] [Measur
     (h_cover : ∀ g : G, ∃ (γ : Γ) (c : C), (h c)⁻¹ * (e.symm (γ * g)).2 ∈ K)
     (h_disj : ∀ (c d : C) (γ : Γ), (h c)⁻¹ * (e.symm γ).2 * h d ∈ K → c = d)
     (hβ_one : ∀ (c : C) (s : G₁),
-      ∑' u : e.classStabilizer Γ K (h c), β c ((e.symm u.val).1 * s) = 1) :
+      ∑' u : e.sndCosetStabilizer Γ K (h c), β c ((e.symm u.val).1 * s) = 1) :
     IsOrbitCutoff (count : Measure Γ) (fun g : G ↦ ∑ c : C, classWeight e K h β c g) :=
   isOrbitCutoff_count_iff.2
     ⟨Finset.measurable_sum _ fun c _ ↦ measurable_classWeight he hK h (hβ_meas c),
@@ -166,14 +167,14 @@ Let `e : G₁ × G₂ ≃ₜ* G` be an isomorphism of locally compact second cou
 `μ` and `ν₁` Haar measures on `G` and `G₁`, `K` an open subgroup of `G₂`, and `Γ` a
 countable subgroup of `G`. Suppose finitely many representatives `h : C → G₂` index the double
 cosets of `Γ` and `K` in the second factor, with cutoffs `β c` on `G₁` for
-`e.classStabilizer Γ K (h c)`.
+`e.toMulEquiv.sndCosetStabilizer Γ K (h c)`.
 
 Then there is a constant `c > 0` such that for every normed space `W` over `ℝ` with its Borel
 σ-algebra and every measurable `F : G → W` that is left `Γ`-invariant, right `K`-invariant, and
 integrable over `Γ.cutoffMeasure μ`:
 1. each slice `s ↦ (β i s).toReal • F (e (s, h i))` is `ν₁`-integrable, and
 2. `∫ r, F r ∂Γ.cutoffMeasure μ = c • ∑ i : C, ∫ s, (β i s).toReal • F (e (s, h i)) ∂ν₁`. -/
-theorem exists_integral_cutoffMeasure_eq_sum {C : Type*} [Fintype C] (e : G₁ × G₂ ≃ₜ* G)
+theorem exists_integral_cutoffMeasure_eq_smul_sum {C : Type*} [Fintype C] (e : G₁ × G₂ ≃ₜ* G)
     (μ : Measure G) [μ.IsHaarMeasure] (ν₁ : Measure G₁) [ν₁.IsHaarMeasure]
     {Γ : Subgroup G} [Countable Γ]
     {K : Subgroup G₂} (hKo : IsOpen (K : Set G₂))
@@ -182,7 +183,7 @@ theorem exists_integral_cutoffMeasure_eq_sum {C : Type*} [Fintype C] (e : G₁ �
     (h_cover : ∀ g : G, ∃ (γ : Γ) (i : C), (h i)⁻¹ * (e.symm (γ * g)).2 ∈ K)
     (h_disj : ∀ (i j : C) (γ : Γ), (h i)⁻¹ * (e.symm γ).2 * h j ∈ K → i = j)
     (hβ_one : ∀ (i : C) (s : G₁),
-      ∑' u : e.toMulEquiv.classStabilizer Γ K (h i), β i ((e.symm u.val).1 * s) = 1) :
+      ∑' u : e.toMulEquiv.sndCosetStabilizer Γ K (h i), β i ((e.symm u.val).1 * s) = 1) :
     ∃ c : ℝ, 0 < c ∧ ∀ {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
       [MeasurableSpace W] [BorelSpace W] {F : G → W},
       Measurable F →

@@ -16,8 +16,9 @@ A nonempty pullback of a left coset is a left coset of the pulled-back subgroup.
 formula using a point of the pullback, as needed when restricting integrals to cosets.
 A coset stabilizer can likewise be written as the preimage of a left coset under right
 multiplication, which lets one use the topology of the left coset to study the stabilizer.
-For a group identified with a product `G₁ × G₂` via `e : G₁ × G₂ ≃* G`, `MulEquiv.classStabilizer`
-defines the stabilizer in a subgroup `Γ ≤ G` of a left coset `x K` in the second factor.
+For a group identified with a product `G₁ × G₂` via `e : G₁ × G₂ ≃* G`,
+`MulEquiv.sndCosetStabilizer` defines the stabilizer in a subgroup `Γ ≤ G` of a left coset `x K` in
+the second factor.
 -/
 
 public section
@@ -57,17 +58,17 @@ namespace MulEquiv
 
 /-- The stabilizer in `Γ ≤ G` of the left coset `x K` in the second factor of `e : G₁ × G₂ ≃* G`:
 the stabilizer of `x K` for the action of `Γ` on `G₂ ⧸ K` through the second component of `e⁻¹`. -/
-def classStabilizer {G₁ G₂ G : Type*} [Group G₁] [Group G₂] [Group G] (e : G₁ × G₂ ≃* G)
+def sndCosetStabilizer {G₁ G₂ G : Type*} [Group G₁] [Group G₂] [Group G] (e : G₁ × G₂ ≃* G)
     (Γ : Subgroup G) (K : Subgroup G₂) (x : G₂) : Subgroup Γ :=
   letI : MulAction Γ (G₂ ⧸ K) := MulAction.compHom (G₂ ⧸ K)
     ((MonoidHom.snd G₁ G₂).comp (e.symm.toMonoidHom.comp Γ.subtype))
   MulAction.stabilizer Γ (x : G₂ ⧸ K)
 
-/-- Membership in `classStabilizer`: `γ` stabilizes `x K` iff `x⁻¹ (e⁻¹ γ)₂ x ∈ K`. -/
-@[simp] theorem mem_classStabilizer_iff {G₁ G₂ G : Type*} [Group G₁] [Group G₂] [Group G]
+/-- Membership in `sndCosetStabilizer`: `γ` stabilizes `x K` iff `x⁻¹ (e⁻¹ γ)₂ x ∈ K`. -/
+@[simp] theorem mem_sndCosetStabilizer_iff {G₁ G₂ G : Type*} [Group G₁] [Group G₂] [Group G]
     (e : G₁ × G₂ ≃* G) (Γ : Subgroup G) (K : Subgroup G₂) (x : G₂) (γ : Γ) :
-    γ ∈ e.classStabilizer Γ K x ↔ x⁻¹ * (e.symm γ).2 * x ∈ K :=
-  -- `γ` acts on `G₂ ⧸ K` as `(e.symm γ).2`, by definition of the action in `classStabilizer`.
+    γ ∈ e.sndCosetStabilizer Γ K x ↔ x⁻¹ * (e.symm γ).2 * x ∈ K :=
+  -- `γ` acts on `G₂ ⧸ K` as `(e.symm γ).2`, by definition of the action in `sndCosetStabilizer`.
   TauCeti.smul_quotientGroup_mk_eq_self_iff K (e.symm γ).2 x
 
 end MulEquiv
