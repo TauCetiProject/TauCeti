@@ -40,8 +40,8 @@ As for `TauCeti.FGContinuous`, the closure properties are `fun_prop` lemmas.
   the left cosets of an open subgroup.
 * `IsOpenQuotientMap.fgContinuousOnCompacts_iff`: it can be tested after an open quotient map from a
   weakly locally compact space.
-* `TauCeti.fgContinuousOnCompacts_comp_iff_of_injective`: over a noetherian profinite ring, it can
-  be tested after an injective linear map.
+* `LinearMap.fgContinuousOnCompacts_comp_iff_of_injective`: over a noetherian profinite ring, it
+  can be tested after an injective linear map.
 * `TauCeti.fgContinuousOnCompacts_iff_isLocallyConstant_of_isOpen_torsionOf`: on a weakly locally
   compact space, the functions to a module whose elements have open annihilators that satisfy the
   condition are the locally constant functions.
@@ -259,7 +259,7 @@ theorem fgContinuousOnCompacts_iff_isLocallyConstant_of_isOpen_torsionOf [Ring R
 
 /-- Over a noetherian profinite ring, FG-continuity on compact subsets can be tested after an
 injective linear map. -/
-theorem fgContinuousOnCompacts_comp_iff_of_injective [Ring R] [IsTopologicalRing R]
+theorem _root_.LinearMap.fgContinuousOnCompacts_comp_iff_of_injective [Ring R] [IsTopologicalRing R]
     [CompactSpace R] [T2Space R] [IsNoetherianRing R] {M M' : Type*} [AddCommMonoid M] [Module R M]
     [AddCommGroup M'] [Module R M'] {f : X → M} (φ : M →ₗ[R] M') (hφ : Function.Injective φ) :
     FGContinuousOnCompacts R (fun x ↦ φ (f x)) ↔ FGContinuousOnCompacts R f :=

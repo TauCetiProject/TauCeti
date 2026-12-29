@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.ExcursionFamily.TorsionFree
+public import TauCeti.Algebra.AlgebraicGroup.CrossedCocycle.Discretization
 public import TauCeti.RepresentationTheory.Langlands.LParameter.Weil.Discretization
 import TauCeti.GroupTheory.CrossedCocycle.Inflation
-import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.FinitePresentation
+import TauCeti.RepresentationTheory.Langlands.LParameter.Weil.FiniteWild
 
 /-!
 # The discretized Weil group and condensed excursion families
@@ -21,23 +21,25 @@ which `p` is invertible, for instance `ℤ_ℓ` with `ℓ ≠ p`. Let `G` be a c
 `R` with an action of a discrete group `Q`, and let `W_K / P` act on `G` through a continuous
 homomorphism to `Q`, such that `φ` acts by an automorphism of finite order.
 
-This file shows that the abstract group `W_K⁰ / P` is a finitely generated discretization of the
-topological group `W_K / P`, for crossed cocycles with values in `G`
-(`TauCeti.InvariantWordAlgebra.IsDiscretization`). So the general results on discretizations apply
-to these groups. If `G` is linearly reductive over the fractions of `R`, then the torsion-free
-quotient of the algebra of excursion operators of `W_K⁰ / P` represents the condensed excursion
-families of `W_K / P` (`TauCeti.InvariantWordAlgebra.IsDiscretization.torsionFreePointsEquiv`). It
-does not depend on the choice of `W_K⁰`
-(`TauCeti.InvariantWordAlgebra.IsDiscretization.torsionFreeQuotientEquiv`).
+This file shows that the abstract group `W_K⁰ / P` is a discretization of the topological group
+`W_K / P`, for crossed cocycles with values in `G` (`TauCeti.CrossedCocycle.IsDiscretization`). The
+group `W_K⁰ / P` is finitely generated, because it is finitely presented
+(`TauCeti.ClassFieldTheory.WeilDiscretization.isFinitelyPresented_quotient_comap_toWeil`). So the
+general results on discretizations apply to these groups. Suppose that `G` has a left cointegral
+with value `1` at the unit over the total ring of fractions of `R`; if this ring is a field, then
+this means that `G` is linearly reductive over it. Then the torsion-free quotient of the algebra of
+excursion operators of `W_K⁰ / P` represents the condensed excursion families of `W_K / P` with
+values in torsion-free `R`-algebras
+(`TauCeti.CrossedCocycle.IsDiscretization.torsionFreePointsEquiv`). This quotient does not depend on
+the choice of `W_K⁰` (`TauCeti.CrossedCocycle.IsDiscretization.torsionFreeQuotientEquiv`).
 
 The continuity condition is on `W_K / P`, with the topology from `W_K`. There is no condition on the
 group `W_K⁰ / P`.
 
 ## Main results
 
-* `TauCeti.LParameter.fg_weilDiscretization_quotient`: the group `W_K⁰ / P` is finitely generated.
-* `TauCeti.LParameter.isDiscretization_weilDiscretization_quotient`: it is a discretization of
-  `W_K / P`.
+* `TauCeti.LParameter.isDiscretization_weilDiscretization_quotient`: the group `W_K⁰ / P` is a
+  discretization of `W_K / P`.
 
 ## References
 
@@ -48,9 +50,8 @@ group `W_K⁰ / P`.
 public section
 
 open CategoryTheory Topology ValuativeRel WithConv
-open TauCeti.CommHopfAlgCat (pointsAction)
+open TauCeti.CommHopfAlgCat (pointsAction pointsAction_comp)
 open TauCeti.ClassFieldTheory TauCeti.ClassFieldTheory.WeilDiscretization
-open TauCeti.InvariantWordAlgebra
 
 universe u v w
 
@@ -64,33 +65,7 @@ variable {K : Type w} [Field K] [ValuativeRel K] [TopologicalSpace K]
   {φ : WeilGroup K} (hφ : IsArithFrobeniusLift K (weilToAbsolute K φ)) {τ : inertiaSubgroup K}
   (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤)
   (hΔ : Δ = Subgroup.closure {toTameQuotient K τ, toTameQuotient K (weilToAbsolute K φ)})
-
-include hPw hP hφ hτ hΔ in
-/-- The group `W_K⁰ / P` is finitely generated, for an open subgroup `P` of wild inertia that is
-normal in `W_K`. -/
-theorem fg_weilDiscretization_quotient :
-    Group.FG (WeilDiscretization Δ ⧸ P.comap (toWeil Δ)) := by
-  have hr := hφ.toTameQuotient_mul_toTameQuotient_mul_inv τ.property
-  obtain rfl : Δ = (TameGroup.lift hr).range := by
-    rw [hΔ, TameGroup.range_eq_closure, TameGroup.lift_τ, TameGroup.lift_arithFrob]
-  have hle : P.comap (toWeil _) ≤ (ofWild (TameGroup.lift hr).range).range := fun x hx ↦ by
-    obtain ⟨w, hw⟩ := hPw hx
-    exact ⟨w, toWeil_injective _ (by simpa using hw)⟩
-  -- `P` is the image of its preimage in wild inertia.
-  have h : (P.comap (wildInertiaToWeil K : wildInertiaSubgroup K →* WeilGroup K)).map
-      (ofWild (TameGroup.lift hr).range) = P.comap (toWeil _) := by
-    rw [← Subgroup.map_comap_eq_self hle, Subgroup.comap_comap]
-    congr 2
-    ext w
-    simp
-  have : (Subgroup.map (ofWild (TameGroup.lift hr).range)
-      (P.comap (wildInertiaToWeil K : wildInertiaSubgroup K →* WeilGroup K))).Normal :=
-    h ▸ inferInstance
-  have := isFinitelyPresented_quotient_of_tameGroupLift hφ τ
-    (notMem_wildInertiaSubgroup_of_topologicalClosure_zpowers_eq_top hτ) _ hP
-  exact .of_surjective _ (QuotientGroup.quotientMulEquivOfEq h).surjective
-
-variable {R : Type v} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [CompactSpace R]
+  {R : Type v} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [CompactSpace R]
   [T2Space R] [IsNoetherianRing R] {H : _root_.CommHopfAlgCat.{u} R} {Q : Type*} [Group Q]
   [TopologicalSpace Q] [DiscreteTopology Q] {ρ : Q →* Aut H} {q : WeilGroup K ⧸ P →ₜ* Q} {n : ℕ}
   {f : GeneralLinear.coordinateHopfAlgebra R n →ₐc[R] H}
@@ -98,41 +73,47 @@ variable {R : Type v} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [C
 include hPw hP hφ hτ hΔ in
 /-- **`W_K⁰ / P` is a discretization of `W_K / P`.** Its image is dense, and each crossed cocycle of
 the abstract group `W_K⁰ / P` with values in `G(S)` extends to a condensed crossed cocycle of
-`W_K / P`. For the extension, the crossed cocycle is inflated to `W_K⁰`, extended to an L-parameter
-of `W_K` by `TauCeti.LParameter.exists_forall_apply_toWeil_eq`, and descended to `W_K / P`. -/
+`W_K / P`. The extension is the descent to `W_K / P` of the L-parameter of `W_K` that
+`TauCeti.LParameter.finiteWildEquiv` attaches to the crossed cocycle. -/
 theorem isDiscretization_weilDiscretization_quotient (hf : Function.Surjective f)
     (hp : IsUnit (ringChar 𝓀[K] : R)) (hqφ : IsOfFinOrder (ρ (q φ))) :
-    IsDiscretization (fun S ↦ pointsAction ρ S) (q : WeilGroup K ⧸ P →* Q)
+    CrossedCocycle.IsDiscretization (fun S ↦ pointsAction ρ S) (q : WeilGroup K ⧸ P →* Q)
       (QuotientGroup.map (P.comap (toWeil Δ)) P (toWeil Δ) le_rfl) := by
   let i := QuotientGroup.map (P.comap (toWeil Δ)) P (toWeil Δ) le_rfl
-  let π : WeilGroup K →ₜ* WeilGroup K ⧸ P := ⟨QuotientGroup.mk' P, continuous_quot_mk⟩
-  have hd := denseRange_toWeil_of_eq_closure hφ hτ hΔ
-  refine ⟨Dense.mono (Set.range_comp_subset_range QuotientGroup.mk i)
-    ((QuotientGroup.mk_surjective (s := P)).denseRange.comp hd π.continuous), fun S c ↦ ?_⟩
+  let π := QuotientTopGroup.mk P
+  have hi (x : WeilDiscretization Δ) : i x = (toWeil Δ x : WeilGroup K ⧸ P) :=
+    QuotientGroup.map_mk _ _ _ _ x
+  refine ⟨.of_comp (g := QuotientGroup.mk) ?_, fun S c ↦ ?_⟩
+  · rw [show i ∘ QuotientGroup.mk = QuotientGroup.mk ∘ toWeil Δ from funext hi]
+    -- By definition, `W_K / P` is the quotient by this setoid, with the quotient topology.
+    let _ : Setoid (WeilGroup K) := QuotientGroup.leftRel P
+    exact (denseRange_toWeil_of_eq_closure hφ hτ hΔ).quotient
   have hη : IsOpen ((ρ.comp (q.comp π : WeilGroup K →* Q)).ker : Set (WeilGroup K)) := by
     rw [← MonoidHom.comap_ker]
     exact (isOpen_discrete _).preimage (q.comp π).continuous
-  let c₀ : CrossedCocycle ((pointsAction ρ S).comp
-      ((q.comp π : WeilGroup K →* Q).comp (toWeil Δ))) :=
-    c.inflate fun _ ↦ rfl
-  have hc₀ (x : WeilDiscretization Δ) : c₀ x = c x := c.inflate_apply _ x
-  have hc₀P (w : wildInertiaSubgroup K) (hw : wildInertiaToWeil K w ∈ P) :
-      c₀ (ofWild Δ w) = 1 :=
-    c.inflate_apply_of_mem _ (by simpa using hw)
-  obtain ⟨ψ, hψ⟩ := exists_forall_apply_toWeil_eq (η := q.comp π) hf hp hη hφ hqφ hτ hΔ c₀
-    (Filter.mem_of_superset (hP.mem_nhds (one_mem _)) hc₀P)
-  have hψP (p : WeilGroup K) (hp : p ∈ P) : ψ.toCrossedCocycle p = 1 := by
+  -- The group `W_K⁰ / P`, with `P` as the image of a subgroup of wild inertia.
+  have h := map_ofWild_comap_wildInertiaToWeil Δ hPw
+  have : ((P.comap (wildInertiaToWeil K : wildInertiaSubgroup K →* WeilGroup K)).map
+      (ofWild Δ)).Normal := h ▸ inferInstance
+  let e := QuotientGroup.quotientMulEquivOfEq h
+  have he (x : WeilDiscretization Δ) : e x = x := QuotientGroup.quotientMulEquivOfEq_mk h x
+  let ψ := finiteWildEquiv (A := S) (η := q.comp π)
+    (ρ' := ρ.comp (((q : WeilGroup K ⧸ P →* Q).comp i).comp e.toMonoidHom))
+    hf hp hη hφ hqφ hτ hΔ hP (fun x ↦ by simp [he, hi, π])
+    (c.comapOfEq e.toMonoidHom
+      ((MonoidHom.comp_assoc ..).trans (pointsAction_comp ρ _ S).symm))
+  have hψ (x : WeilDiscretization Δ) : ψ.val (toWeil Δ x) = c x :=
+    (finiteWildEquiv_apply_toWeil ..).trans ((c.comapOfEq_apply ..).trans (congrArg c (he x)))
+  have hψP (p : WeilGroup K) (hp : p ∈ P) : ψ.val.toCrossedCocycle p = 1 := by
     obtain ⟨w, rfl⟩ := hPw hp
-    rw [toCrossedCocycle_apply]
-    simpa using (hψ (ofWild Δ w)).trans (hc₀P w hp)
+    exact (ψ.val.toCrossedCocycle_apply _).trans (ψ.property w hp)
   let c' : CrossedCocycle ((pointsAction ρ S).comp (q : WeilGroup K ⧸ P →* Q)) :=
-    ψ.toCrossedCocycle.descend (fun _ ↦ rfl) hψP
-  have hc' (γ : WeilGroup K) : c' γ = ψ γ :=
-    (ψ.toCrossedCocycle.descend_apply (fun _ ↦ rfl) hψP γ).trans (ψ.toCrossedCocycle_apply γ)
+    ψ.val.toCrossedCocycle.descend (fun _ ↦ rfl) hψP
+  have hc' (γ : WeilGroup K) : c' γ = ψ.val γ :=
+    (ψ.val.toCrossedCocycle.descend_apply _ hψP γ).trans (ψ.val.toCrossedCocycle_apply γ)
   refine ⟨c', QuotientGroup.isOpenQuotientMap_mk.isCondensedFamily_iff.2
-    ((congrArg IsCondensedFamily (funext hc')).mpr ψ.isCondensedFamily),
-    fun d ↦ ?_⟩
+    ((congrArg IsCondensedFamily (funext hc')).mpr ψ.val.isCondensedFamily), fun d ↦ ?_⟩
   obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective d
-  exact (hc' _).trans ((hψ x).trans (hc₀ x))
+  exact (congrArg c' (hi x)).trans ((hc' _).trans (hψ x))
 
 end TauCeti.LParameter

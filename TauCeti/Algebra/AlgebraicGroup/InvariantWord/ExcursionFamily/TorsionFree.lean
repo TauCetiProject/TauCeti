@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.ExcursionFamily.Condensed
+public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.TorsionFreeQuotient
 public import TauCeti.RingTheory.Ideal.ScalarTorsion.Points
 import TauCeti.Algebra.Module.Torsion.Localization
 
@@ -15,42 +16,41 @@ import TauCeti.Algebra.Module.Torsion.Localization
 Let `k` be a noetherian profinite ring, for instance `ℤ_ℓ`, with total ring of fractions `K`. Let
 `Spec H` be an affine group over `k` with an action of a group `Q`, such that `K ⊗ H` has a left
 cointegral with value `1` at the unit. If `K` is a field, this means that the group is linearly
-reductive over `K`. Let `Γ` be a topological group with a locally constant homomorphism to `Q`, and
-let `D → Γ` be a discretization with a finitely generated group `D`
-(`TauCeti.InvariantWordAlgebra.IsDiscretization`).
+reductive over `K`. Let `Γ` be a weakly locally compact monoid, for instance a locally compact
+group, with a locally constant homomorphism to `Q`, and let `D → Γ` be a discretization with a
+finitely generated group `D` (`TauCeti.CrossedCocycle.IsDiscretization`).
 
 The invariant word algebra of `D` is the algebra of excursion operators of `D`. This file studies
-its quotient by the elements that a non-zero-divisor of `k` kills. The points of this quotient in a
-torsion-free `k`-algebra `A` are the condensed excursion families of `Γ` with values in `A`. If `k`
-is a domain, then the quotient is torsion-free, so there is a universal condensed excursion family.
-It follows that the quotient does not depend on the discretization. No statement is made about the
-torsion of the invariant word algebra, which can depend on the discretization.
+its quotient by the elements that a non-zero-divisor of `k` kills
+(`TauCeti.InvariantWordAlgebra.TorsionFreeQuotient`). The points of this quotient in a torsion-free
+`k`-algebra `A` are the condensed excursion families of `Γ` with values in `A`. The quotient is
+torsion-free, so there is a universal condensed excursion family. It follows that the quotient does
+not depend on the discretization. No statement is made about the torsion of the invariant word
+algebra, which can depend on the discretization.
 
 If `k` is a Dedekind domain, then the quotient is flat over `k`, because torsion-free modules over
 a Dedekind domain are flat. This is an instance.
 
 ## Main definitions
 
-* `TauCeti.InvariantWordAlgebra.TorsionFreeQuotient`: the quotient by the torsion, with the
-  functoriality `TauCeti.InvariantWordAlgebra.TorsionFreeQuotient.map`.
-* `TauCeti.InvariantWordAlgebra.IsDiscretization.torsionFreePointsEquiv`: the bijection between the
+* `TauCeti.CrossedCocycle.IsDiscretization.torsionFreePointsEquiv`: the bijection between the
   points of the quotient and the condensed excursion families.
-* `TauCeti.InvariantWordAlgebra.IsDiscretization.universalCondensed`: the universal condensed
+* `TauCeti.CrossedCocycle.IsDiscretization.universalCondensed`: the universal condensed
   excursion family.
-* `TauCeti.InvariantWordAlgebra.IsDiscretization.torsionFreeQuotientEquiv`: the isomorphism between
+* `TauCeti.CrossedCocycle.IsDiscretization.torsionFreeQuotientEquiv`: the isomorphism between
   the quotients for two discretizations.
 
 ## Main results
 
-* `TauCeti.InvariantWordAlgebra.IsDiscretization.torsionFreePointsEquiv_comp` and
-  `TauCeti.InvariantWordAlgebra.IsDiscretization.torsionFreePointsEquiv_comp_map`: naturality in the
+* `TauCeti.CrossedCocycle.IsDiscretization.torsionFreePointsEquiv_comp` and
+  `TauCeti.CrossedCocycle.IsDiscretization.torsionFreePointsEquiv_comp_map`: naturality in the
   algebra of values and in the group. The second includes the inflation from a quotient of `Γ` to a
   larger quotient.
-* `TauCeti.InvariantWordAlgebra.IsDiscretization.torsionFreePointsEquiv_symm_ofCocycle_comp_mk`:
+* `TauCeti.CrossedCocycle.IsDiscretization.torsionFreePointsEquiv_symm_ofCocycle_comp_mk`:
   the point of the family of a condensed crossed cocycle is the evaluation at its restriction.
-* `TauCeti.InvariantWordAlgebra.IsDiscretization.existsUnique_map_universalCondensed_eq`: the
+* `TauCeti.CrossedCocycle.IsDiscretization.existsUnique_map_universalCondensed_eq`: the
   universal property.
-* `TauCeti.InvariantWordAlgebra.IsDiscretization.eq_torsionFreeQuotientEquiv`: the isomorphism for
+* `TauCeti.CrossedCocycle.IsDiscretization.eq_torsionFreeQuotientEquiv`: the isomorphism for
   two discretizations is the only homomorphism that preserves the universal families.
 
 ## References
@@ -66,51 +66,11 @@ noncomputable section
 open CategoryTheory TensorProduct
 open scoped nonZeroDivisors
 
-universe u v w w' w'' x x' x'' y a b
+universe u v w w' x x' x'' y a
 
-namespace TauCeti.InvariantWordAlgebra
+namespace TauCeti.CrossedCocycle.IsDiscretization
 
-section TorsionFreeQuotient
-
-variable {k : Type u} [CommRing k] {Q : Type v} [Group Q] {Γ : Type w} [Group Γ] {Γ' : Type w'}
-  [Group Γ'] {Γ'' : Type w''} [Group Γ''] (N : CommAlgCat.{a} k ⥤ GrpCat.{b})
-  (φ : ∀ R, Q →* MulAut (N.obj R))
-  (hφ : ∀ ⦃R T : CommAlgCat.{a} k⦄ (a : R ⟶ T) (q : Q) (n : N.obj R),
-    N.map a (φ R q n) = φ T q (N.map a n))
-
-/-- The quotient of the invariant word algebra by the elements that a non-zero-divisor of the base
-ring kills. -/
-abbrev TorsionFreeQuotient (q : Γ →* Q) : Type _ :=
-  InvariantWordAlgebra N φ hφ q ⧸ scalarTorsionIdeal k (InvariantWordAlgebra N φ hφ q)
-
-namespace TorsionFreeQuotient
-
-variable {q : Γ →* Q} {q' : Γ' →* Q} {q'' : Γ'' →* Q}
-
-/-- The homomorphism of torsion-free quotients that a homomorphism of groups over `Q` induces. -/
-def map (g : Γ →* Γ') (hg : q'.comp g = q) :
-    TorsionFreeQuotient N φ hφ q →ₐ[k] TorsionFreeQuotient N φ hφ q' :=
-  Ideal.quotientMapₐ _ (InvariantWordAlgebra.map N φ hφ g hg) (AlgHom.scalarTorsionIdeal_le_comap _)
-
-@[simp]
-theorem map_mk (g : Γ →* Γ') (hg : q'.comp g = q) (z : InvariantWordAlgebra N φ hφ q) :
-    map N φ hφ g hg (Ideal.Quotient.mk _ z) =
-      Ideal.Quotient.mk _ (InvariantWordAlgebra.map N φ hφ g hg z) :=
-  (rfl)
-
-@[simp]
-theorem map_id : map N φ hφ (.id Γ) (MonoidHom.comp_id q) = .id k _ :=
-  Ideal.Quotient.algHom_ext _ <| AlgHom.ext fun z ↦ by simp
-
-/-- The map that a composite of homomorphisms over `Q` induces is the composite of the maps. -/
-theorem map_comp (g : Γ →* Γ') (hg : q'.comp g = q) (g' : Γ' →* Γ'') (hg' : q''.comp g' = q') :
-    map N φ hφ (g'.comp g) (by rw [← MonoidHom.comp_assoc, hg', hg]) =
-      (map N φ hφ g' hg').comp (map N φ hφ g hg) :=
-  Ideal.Quotient.algHom_ext _ <| AlgHom.ext fun z ↦ by simp
-
-end TorsionFreeQuotient
-
-end TorsionFreeQuotient
+open InvariantWordAlgebra
 
 /-- The functor of points of the affine group `Spec H` on commutative `k`-algebras. -/
 local notation "𝐏[" k ", " H "]" => HopfAlgebra.pointsFunctor (R := k) (H := H)
@@ -120,11 +80,9 @@ variable {k : Type u} [CommRing k] [TopologicalSpace k] [IsTopologicalRing k] [C
   {Q : Type v} [Group Q] {φ : ∀ R, Q →* MulAut (𝐏[k, H].obj R)}
   {hφ : ∀ ⦃R T : CommAlgCat.{a} k⦄ (b : R ⟶ T) (x : Q) (g : 𝐏[k, H].obj R),
     𝐏[k, H].map b (φ R x g) = φ T x (𝐏[k, H].map b g)}
-  {Γ : Type w} [Group Γ] [TopologicalSpace Γ] [WeaklyLocallyCompactSpace Γ] {q : Γ →* Q}
+  {Γ : Type w} [Monoid Γ] [TopologicalSpace Γ] [WeaklyLocallyCompactSpace Γ] {q : Γ →* Q}
   {D : Type x} [Group D] [Group.FG D] {i : D →* Γ}
   {K : Type y} [CommRing K] [Algebra k K] [IsFractionRing k K] {l : Module.Dual K (K ⊗[k] H)}
-
-namespace IsDiscretization
 
 section Points
 
@@ -165,6 +123,7 @@ theorem comap_torsionFreePointsEquiv (χ : TorsionFreeQuotient 𝐏[k, H] φ hφ
   ((h.torsionFreePointsEquiv_eq_iff hq hl hl1).1 rfl).symm
 
 /-- The value of the condensed family of a point `χ` at a tuple in `D`. -/
+@[simp]
 theorem torsionFreePointsEquiv_apply_comp
     (χ : TorsionFreeQuotient 𝐏[k, H] φ hφ (q.comp i) →ₐ[k] A)
     (f : invariants 𝐏[k, H] φ hφ n) (γ : Fin n → D) :
@@ -206,7 +165,7 @@ theorem torsionFreePointsEquiv_symm_ofCocycle_comp_mk {S : CommAlgCat.{a} k}
     Equiv.apply_symm_apply, ExcursionFamily.comap_ofCocycle, ← Equiv.symm_apply_eq,
     ExcursionFamily.homEquiv_symm_ofCocycle]
 
-variable {Γ' : Type w'} [Group Γ'] [TopologicalSpace Γ'] [WeaklyLocallyCompactSpace Γ']
+variable {Γ' : Type w'} [Monoid Γ'] [TopologicalSpace Γ'] [WeaklyLocallyCompactSpace Γ']
   {q' : Γ' →* Q} {D' : Type x'} [Group D'] [Group.FG D'] {i' : D' →* Γ'}
 
 /-- **Naturality in the group.** Let `i : D →* Γ` and `i' : D' →* Γ'` be discretizations, let
@@ -230,7 +189,7 @@ end Points
 
 section Universal
 
-variable [IsDomain k] (h : IsDiscretization φ q i) (hq : IsLocallyConstant q)
+variable (h : IsDiscretization φ q i) (hq : IsLocallyConstant q)
   (hl : IsLeftCointegral l) (hl1 : l 1 = 1) {A : Type*} [Ring A] [Algebra k A]
   [Module.IsTorsionFree k A] {n : ℕ}
 
@@ -269,18 +228,18 @@ end Universal
 
 section Independence
 
-variable [IsDomain k] (h : IsDiscretization φ q i) {D' : Type x'} [Group D'] [Group.FG D']
+variable (h : IsDiscretization φ q i) {D' : Type x'} [Group D'] [Group.FG D']
   {i' : D' →* Γ} (h' : IsDiscretization φ q i') (hq : IsLocallyConstant q)
   (hl : IsLeftCointegral l) (hl1 : l 1 = 1) {n : ℕ}
 
-/-- Two homomorphisms from the torsion-free quotient to a torsion-free algebra are equal if they
-give the same image of the universal condensed family. -/
-theorem torsionFreeQuotient_hom_ext {A : Type*} [Ring A] [Algebra k A] [Module.IsTorsionFree k A]
+/-- Two homomorphisms from the torsion-free quotient to an algebra are equal if they give the same
+image of the universal condensed family. The algebra may have torsion. -/
+theorem torsionFreeQuotient_hom_ext {A : Type*} [Semiring A] [Algebra k A]
     {χ χ' : TorsionFreeQuotient 𝐏[k, H] φ hφ (q.comp i) →ₐ[k] A}
     (e : (h.universalCondensed hφ hq hl hl1).map χ = (h.universalCondensed hφ hq hl hl1).map χ') :
     χ = χ' :=
-  (h.existsUnique_map_universalCondensed_eq hq hl hl1
-    ((h.isCondensed_universalCondensed hq hl hl1).map χ')).unique e rfl
+  Ideal.Quotient.algHom_ext _ <| InvariantWordAlgebra.hom_ext fun γ f ↦ by
+    simpa using congrArg (fun Θ ↦ Θ.toAlgHom _ f (i ∘ γ)) e
 
 variable (hφ) in
 /-- **Independence of the discretization.** The torsion-free quotients of the invariant word
@@ -337,8 +296,8 @@ theorem torsionFreeQuotientEquiv_self :
 @[simp]
 theorem torsionFreeQuotientEquiv_symm :
     (h.torsionFreeQuotientEquiv hφ h' hq hl hl1).symm =
-      h'.torsionFreeQuotientEquiv hφ h hq hl hl1 :=
-  (rfl)
+      h'.torsionFreeQuotientEquiv hφ h hq hl hl1 := by
+  rw [torsionFreeQuotientEquiv, AlgEquiv.ofAlgHom_symm, torsionFreeQuotientEquiv]
 
 /-- The isomorphisms for three discretizations are compatible. -/
 @[simp]
@@ -353,6 +312,4 @@ theorem torsionFreeQuotientEquiv_trans {D'' : Type x''} [Group D''] [Group.FG D'
 
 end Independence
 
-end IsDiscretization
-
-end TauCeti.InvariantWordAlgebra
+end TauCeti.CrossedCocycle.IsDiscretization

@@ -8,13 +8,14 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.Module.Torsion.Basic
+import Mathlib.Algebra.GroupWithZero.Action.Regular
 import TauCeti.Data.Nat.Cast.Prime
 
 /-!
 # The scalar-torsion ideal of an algebra
 
 The elements of an algebra killed by a regular scalar form an ideal. Its underlying scalar
-submodule is Mathlib's torsion submodule, and its quotient is torsion-free over a domain.
+submodule is Mathlib's torsion submodule, and its quotient is torsion-free.
 This ideal is useful for constructing flat closures of affine group schemes over Dedekind domains.
 
 Over `ℤ`, the ideal `scalarTorsionIdeal ℤ A` of a ring `A` consists of the elements of finite
@@ -109,14 +110,18 @@ theorem _root_.AlgHom.scalarTorsionIdeal_le_ker [Module.IsTorsionFree R B] (f : 
 
 end TorsionFree
 
-variable (R : Type u) [CommRing R] [IsDomain R] (A : Type v) [Ring A] [Algebra R A]
+variable (R : Type u) [CommRing R] (A : Type v) [Ring A] [Algebra R A]
 
 /-- Quotienting an algebra by its scalar-torsion ideal gives a torsion-free scalar module. -/
 instance isTorsionFree_quotient_scalarTorsionIdeal :
-    Module.IsTorsionFree R (A ⧸ scalarTorsionIdeal R A) := by
-  let e := (Submodule.Quotient.restrictScalarsEquiv R (scalarTorsionIdeal R A)).trans
-    (Submodule.quotEquivOfEq _ _ (restrictScalars_scalarTorsionIdeal R A))
-  exact e.injective.moduleIsTorsionFree e e.map_smul
+    Module.IsTorsionFree R (A ⧸ scalarTorsionIdeal R A) where
+  isSMulRegular r hr := isSMulRegular_iff_right_eq_zero_of_smul.2 fun x hx ↦ by
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+    rw [← Ideal.Quotient.mkₐ_eq_mk R, ← map_smul, Ideal.Quotient.mkₐ_eq_mk,
+      Ideal.Quotient.eq_zero_iff_mem, mem_scalarTorsionIdeal] at hx
+    obtain ⟨s, hs⟩ := hx
+    exact Ideal.Quotient.eq_zero_iff_mem.2 <| mem_scalarTorsionIdeal.2
+      ⟨s * ⟨r, hr.mem_nonZeroDivisors⟩, by rw [mul_smul]; exact hs⟩
 
 section Int
 

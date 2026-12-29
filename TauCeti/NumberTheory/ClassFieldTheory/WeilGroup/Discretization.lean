@@ -48,6 +48,8 @@ product.
   `isProP_comap_wildInertiaSubgroup`: wild inertia is a compact pro-`p` subgroup of `W_K`.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.range_ofWild`: wild inertia is the kernel of the
   projection to `Δ`.
+* `TauCeti.ClassFieldTheory.WeilDiscretization.map_ofWild_comap_wildInertiaToWeil`: the preimage in
+  `W_K⁰` of a subgroup `P` of wild inertia in `W_K` is the image of `P` under `ofWild`.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.toTame_pow_mul_mul_inv`: the tame relation for
   powers of an arithmetic Frobenius lift.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.isCompact_range_ofWild` and `isProP_range_ofWild`:
@@ -233,6 +235,18 @@ theorem toWeil_ofWild (σ : wildInertiaSubgroup K) :
   -- By the definition of `codRestrict`, the value of `ofWild Δ σ` in `W_K` is
   -- `wildInertiaToWeil K σ`.
   wildInertiaToWeil_apply σ
+
+/-- For a subgroup `P` of `W_K` that lies in wild inertia, the preimage of `P` in `W_K⁰` is the
+image of its preimage in wild inertia. -/
+theorem map_ofWild_comap_wildInertiaToWeil {P : Subgroup (WeilGroup K)}
+    (hP : P ≤ (wildInertiaToWeil K : wildInertiaSubgroup K →* WeilGroup K).range) :
+    (P.comap (wildInertiaToWeil K : wildInertiaSubgroup K →* WeilGroup K)).map (ofWild Δ) =
+      P.comap (toWeil Δ) := by
+  have hle : P.comap (toWeil Δ) ≤ (ofWild Δ).range := fun x hx ↦ by
+    obtain ⟨w, hw⟩ := hP hx
+    exact ⟨w, toWeil_injective Δ (by simpa using hw)⟩
+  have h : (toWeil Δ).comp (ofWild Δ) = wildInertiaToWeil K := MonoidHom.ext fun w ↦ by simp
+  rw [← h, ← Subgroup.comap_comap, Subgroup.map_comap_eq_self hle]
 
 /-- **Exactness**: wild inertia is the kernel of the projection of `W_K⁰` to `Δ`. -/
 theorem range_ofWild : (ofWild Δ).range = (toTame Δ).ker := by
