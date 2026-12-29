@@ -120,8 +120,8 @@ theorem mk_eq_mk_iff {x y : E} : mk Γ E x = mk Γ E y ↔ x ∈ MulAction.orbit
 theorem isLocalRiemannianIsometry_mk :
     IsLocalRiemannianIsometry 𝓘(ℝ, E) 𝓘(ℝ, E) (mk Γ E) := by
   -- The metric of the tangent spaces of `E` is the one that descends.
-  have h := ((riemannianMetricVectorSpace E).ofLE (m := ∞) le_top).isLocalRiemannianIsometry_quotient
-    (inner_mfderiv_smul (Γ := Γ))
+  have h := ContMDiffRiemannianMetric.isLocalRiemannianIsometry_quotient
+    ((riemannianMetricVectorSpace E).ofLE le_top) (inner_mfderiv_smul (Γ := Γ))
   rw [mk_eq_comp]
   simpa only [WithMetric.coe_riemannianIsometry_symm] using
     (WithMetric.riemannianIsometry (metric Γ E)).symm.isLocalRiemannianIsometry.comp h
