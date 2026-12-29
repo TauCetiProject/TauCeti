@@ -11,7 +11,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Functoriality
 public import TauCeti.RepresentationTheory.Charpoly
 public import TauCeti.RepresentationTheory.ToMultiplicative
 import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Rational
-import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.RepresentationTheory.GaloisLattice.FiniteQuotient
 
 /-!
@@ -113,22 +112,16 @@ theorem cocharacterGaloisRepresentation_eq_dualSign_smul (σ : Field.absoluteGal
     cocharacterGaloisRepresentation _ σ y = (T.dualSign σ : ℤ) • y := by
   have := cocharacterLattice_module_free T
   have := cocharacterLattice_module_finite T
-  rcases Nat.le_one_iff_eq_zero_or_eq_one.1 hT with h | h
-  · have := Module.finrank_zero_iff.1 h
-    exact Subsingleton.elim _ _
-  · rw [Representation.coe_detChar_apply]
-    exact LinearMap.apply_eq_det_smul_of_finrank_eq_one h _ y
+  exact Representation.apply_eq_detChar_smul_of_finrank_le_one _ hT σ y
 
 /-- **The sign character of a torus of rank at most one is trivial exactly when the torus is
 split.** -/
 theorem dualSign_eq_one_iff : T.dualSign = 1 ↔ splitTorusCommHopfAlgProperty k T.obj := by
-  rw [splitTorusCommHopfAlgProperty_iff_forall_smul_cocharacter_eq]
-  refine ⟨fun h σ y ↦ ?_, fun h ↦ MonoidHom.ext fun σ ↦ Units.ext ?_⟩
-  · rw [cocharacterLattice_smul_def, cocharacterGaloisRepresentation_eq_dualSign_smul hT, h]
-    simp
-  · have hσ : cocharacterGaloisRepresentation _ σ = LinearMap.id :=
-      LinearMap.ext fun y ↦ by rw [← cocharacterLattice_smul_def, h σ y, LinearMap.id_apply]
-    rw [Representation.coe_detChar_apply, hσ, LinearMap.det_id, one_apply, Units.val_one]
+  have := cocharacterLattice_module_free T
+  have := cocharacterLattice_module_finite T
+  rw [splitTorusCommHopfAlgProperty_iff_forall_smul_cocharacter_eq,
+    Representation.detChar_eq_one_iff_of_finrank_le_one _ hT]
+  simp only [cocharacterLattice_smul_def]
 
 end Sign
 

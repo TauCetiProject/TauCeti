@@ -13,6 +13,7 @@ import TauCeti.LinearAlgebra.Charpoly.Comp
 import TauCeti.LinearAlgebra.Charpoly.Dual
 import TauCeti.LinearAlgebra.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Charpoly.Quotient
+import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Trace.Exact
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.Subrepresentation
@@ -48,6 +49,9 @@ eigenvalues of arithmetic and geometric Frobenius.
 * `Representation.Equiv.detChar_eq`, `Representation.detChar_prod`,
   `Representation.detChar_dual`: the determinant character is invariant under isomorphism,
   multiplicative on products, and inverted by passing to the contragredient representation.
+* `Representation.apply_eq_detChar_smul_of_finrank_le_one`,
+  `Representation.detChar_eq_one_iff_of_finrank_le_one`: on a free module of rank at most one the
+  group acts through its determinant character, which is trivial exactly when the action is.
 * `Representation.charpoly_apply_mul_comm` and `Representation.charpoly_apply_conj`: cyclic and
   conjugation invariance.
 * `Representation.charpoly_prod_apply`: multiplicativity on products.
@@ -256,6 +260,26 @@ theorem aroots_charpoly_dual_apply {S : Type*} [Field S] [Algebra R S] (g : G) :
 @[simp]
 theorem detChar_prod (σ : Representation R G W) : (ρ.prod σ).detChar = ρ.detChar * σ.detChar :=
   MonoidHom.ext fun g => Units.ext (LinearMap.det_prodMap (ρ g) (σ g))
+
+/-- On a free module of rank at most one a group acts through its determinant character. -/
+theorem apply_eq_detChar_smul_of_finrank_le_one (hV : Module.finrank R V ≤ 1) (g : G) (v : V) :
+    ρ g v = (ρ.detChar g : R) • v := by
+  cases subsingleton_or_nontrivial R
+  · have := Module.subsingleton R V
+    exact Subsingleton.elim _ _
+  rcases Nat.le_one_iff_eq_zero_or_eq_one.1 hV with h | h
+  · have := (Module.finrank_eq_zero_iff_of_free R V).1 h
+    exact Subsingleton.elim _ _
+  · rw [coe_detChar_apply, LinearMap.apply_eq_det_smul_of_finrank_eq_one h]
+
+/-- The determinant character of a representation on a free module of rank at most one is trivial
+exactly when the group acts trivially. -/
+theorem detChar_eq_one_iff_of_finrank_le_one (hV : Module.finrank R V ≤ 1) :
+    ρ.detChar = 1 ↔ ∀ g v, ρ g v = v := by
+  refine ⟨fun h g v ↦ ?_, fun h ↦ MonoidHom.ext fun g ↦ Units.ext ?_⟩
+  · rw [apply_eq_detChar_smul_of_finrank_le_one ρ hV, h, one_apply, Units.val_one, one_smul]
+  · rw [coe_detChar_apply, show ρ g = LinearMap.id from LinearMap.ext (h g), LinearMap.det_id,
+      one_apply, Units.val_one]
 
 /-- The determinant character of the contragredient representation is the inverse of the
 determinant character. -/

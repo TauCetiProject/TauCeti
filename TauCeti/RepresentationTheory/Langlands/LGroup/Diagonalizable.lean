@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.GroupAction.Involution
 public import TauCeti.LinearAlgebra.Basis.IntegralCharacter
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
 import Mathlib.Tactic.DSimpPercent
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Topology
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Topology
 
 /-!

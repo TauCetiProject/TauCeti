@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.BaseChange
 public import TauCeti.LinearAlgebra.Basis.IntegralCharacter
 public import TauCeti.Topology.Algebra.PointTopology.Basic
 import Mathlib.Topology.Algebra.Group.Units
-import TauCeti.Algebra.AlgebraicGroup.CharacterValue
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Topology
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 import TauCeti.Topology.Algebra.PointTopology.Group
 
@@ -23,8 +23,6 @@ point topology is the product topology, for the units topology on each factor `A
 
 ## Main declarations
 
-* `TauCeti.DiagonalizableGroup.continuous_pointsMulEquiv_apply`: the value of a point of a
-  diagonalizable group at a character depends continuously on the point.
 * `TauCeti.SplitTorus.pointsContinuousMulEquiv`: the points of `𝔾ₘ^σ` with the point topology are
   isomorphic, as a topological group, to `σ → Aˣ`.
 * `TauCeti.SplitTorus.isHomeomorph_pointsMulEquiv_trans_charEquiv`: for a split torus whose
@@ -38,16 +36,6 @@ public section
 
 open WithConv TauCeti.PointTopology
 open scoped TensorProduct
-
-/-- The value of a point of a diagonalizable group `D(G)` at a character `g` of the group depends
-continuously on the point, for the point topology and the units topology. -/
-@[fun_prop]
-theorem TauCeti.DiagonalizableGroup.continuous_pointsMulEquiv_apply {R A G : Type*}
-    [CommSemiring R] [CommSemiring A] [Algebra R A] [TopologicalSpace A] [CommGroup G] (g : G) :
-    Continuous fun x : WithConv (MonoidAlgebra R G →ₐ[R] A) ↦ pointsMulEquiv x g :=
-  (GroupLike.continuous_characterValue (A := A) (⟨.single g 1,
-    MonoidAlgebra.isGroupLikeElem_single_one _⟩ : GroupLike R (MonoidAlgebra R G))).congr
-      fun x ↦ Units.ext (by simp)
 
 namespace TauCeti.SplitTorus
 

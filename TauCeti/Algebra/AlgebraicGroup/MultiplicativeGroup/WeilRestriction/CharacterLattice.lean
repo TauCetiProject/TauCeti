@@ -415,8 +415,8 @@ noncomputable abbrev multiplicativeGroupTorus : TorusCommHopfAlgCat K :=
 noncomputable def multiplicativeGroupCharacterBasis :
     Module.Basis (B →ₐ[K] AlgebraicClosure K) ℤ
       (CommHopfAlgCat.additiveCharacterGroup (multiplicativeGroupTorus K B).obj.obj) :=
-  .ofRepr ((multiplicativeGroupGeometricCharacterRepresentationEquiv K B).toLinearEquiv.symm.trans
-    (coeffLinearEquiv ℤ))
+  (MonoidAlgebra.basis (B →ₐ[K] AlgebraicClosure K) ℤ).map
+    (multiplicativeGroupGeometricCharacterRepresentationEquiv K B).toLinearEquiv
 
 variable {K B}
 
@@ -424,7 +424,10 @@ variable {K B}
 @[simp]
 theorem multiplicativeGroupCharacterBasis_apply (τ : B →ₐ[K] AlgebraicClosure K) :
     multiplicativeGroupCharacterBasis K B τ = .ofMul (multiplicativeGroupCharacter τ) := by
-  -- By definition the basis vector of `τ` is the image of `single τ 1`.
+  -- `rw` cannot be used here: the module of `geometricCharacterRepresentation` is the character
+  -- lattice only by unfolding its definition.
+  refine (Module.Basis.map_apply _ _ τ).trans ?_
+  rw [MonoidAlgebra.basis_apply]
   exact (multiplicativeGroupGeometricCharacterRepresentationEquiv_single τ 1).trans (one_zsmul _)
 
 /-- **The absolute Galois group permutes the characters `χ_τ`**: the element `σ` sends `χ_τ` to the

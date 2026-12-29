@@ -70,7 +70,7 @@ variable {R : Type u} [CommRing R] (A : Type*) [CommRing A] [Algebra R A]
 
 /-- **The L-group of a torus is a topological group** for every topological ring of
 coefficients. -/
-theorem isTopologicalGroup_torus (T : TorusCommHopfAlgCat k) [TopologicalSpace A]
+instance isTopologicalGroup_torus (T : TorusCommHopfAlgCat k) [TopologicalSpace A]
     [IsTopologicalSemiring A] : IsTopologicalGroup (LGroup (T.dualAction R) A) :=
   isTopologicalGroup (T.isOpen_ker_dualAction R) A
 
