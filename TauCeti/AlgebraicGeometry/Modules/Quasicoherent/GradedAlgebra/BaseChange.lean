@@ -347,6 +347,7 @@ theorem pullback_map_app_pullbackSectionsLE {B C : GradedQuasicoherentAlgebra X}
 /-- **Pullback of graded sections is natural in the graded algebra.** For a morphism `φ : B ⟶ C`
 of graded quasicoherent algebras on `X`, pulling back graded sections of `B` to `V` and applying
 `f^* φ` is applying `φ` and pulling back the graded sections of `C`. -/
+@[simp]
 theorem gradedSectionsMap_pullback_map_pullbackGradedSections {B C : GradedQuasicoherentAlgebra X}
     (φ : B ⟶ C) (x : ⨁ n, Γ(B.obj.X n, U)) :
     CommMon.gradedSectionsMap ((pullback f).map φ).hom V (pullbackGradedSections f B hVU x) =

@@ -115,17 +115,6 @@ section CommSq
 
 variable {X W Z : Scheme.{u}} {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z}
 
-/-- Transporting along `eqToHom` before and after pulling back a section is pulling back the
-section directly, transported along the composite identification. -/
-private lemma eqToHom_app_pullbackSectionsLE_eqToHom_app {Q : X.Modules} {M N : Y.Modules}
-    (p₁ : Q = (Scheme.Modules.pullback t).obj M) (p₂ : M = N) {V : Y.Opens} {O : X.Opens}
-    (hO : O ≤ t ⁻¹ᵁ V) (y : Γ(N, V)) :
-    (eqToHom p₁.symm).app O (t.pullbackSectionsLE M V O hO ((eqToHom p₂.symm).app V y)) =
-      (eqToHom (p₁.trans (congrArg (Scheme.Modules.pullback t).obj p₂)).symm).app O
-        (t.pullbackSectionsLE N V O hO y) := by
-  subst p₂ p₁
-  simp
-
 /-- **Base change of relative `Proj` along a commutative square.** For a commutative square
 `t ≫ r = l ≫ b` and a graded quasicoherent algebra `A` on `Z`, the two projections from the
 relative `Proj` of the iterated pullbacks of `A` to `Proj_Z(A)` agree, through the identification
@@ -177,9 +166,9 @@ theorem relativeProjMap_pullbackCompIsoOfCommSq_hom_comp_relativeProjPullbackHom
   ext n
   rw [CommMon.gradedSectionsMap_apply, pullbackGradedSections_apply, pullbackGradedSections_apply,
     pullbackGradedSections_apply, pullbackGradedSections_apply]
-  rw [eqToHom_app_pullbackSectionsLE_eqToHom_app (pullback_obj_obj_X t _ n)
+  rw [Scheme.Modules.eqToHom_app_pullbackSectionsLE_eqToHom_app (pullback_obj_obj_X t _ n)
       (pullback_obj_obj_X r A n),
-    eqToHom_app_pullbackSectionsLE_eqToHom_app (pullback_obj_obj_X l _ n)
+    Scheme.Modules.eqToHom_app_pullbackSectionsLE_eqToHom_app (pullback_obj_obj_X l _ n)
       (pullback_obj_obj_X b A n), pullbackCompIsoOfCommSq_hom_app_hom_hom_hom]
   exact (Scheme.Modules.eqToHom_comp_comp_eqToHom_app _ _ _ _ _).trans (congrArg _
     (Scheme.Modules.pullbackCompIsoOfCommSq_hom_app_pullbackSectionsLE sq _ _ _ hV _ hV' _ hO hO'
