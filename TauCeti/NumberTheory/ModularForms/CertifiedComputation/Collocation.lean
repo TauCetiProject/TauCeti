@@ -175,6 +175,11 @@ theorem collocationMatrix_mulVec_apply (k : ℕ) (Sinv : Matrix ι ι ℂ)
   refine sum_congr rfl fun q _ ↦ ?_
   rw [map_smul, smul_eq_mul, mul_comm, collocationMatrix, Matrix.of_apply]
 
+/-- A sup-norm bound `‖A *ᵥ v‖ ≤ s ‖v‖` for a matrix with a nonempty index type forces `s ≥ 0`. -/
+private lemma nonneg_of_norm_mulVec_le [Nonempty ι] {A : Matrix ι ι ℂ} {s : ℝ}
+    (hs : ∀ v : ι → ℂ, ‖A *ᵥ v‖ ≤ s * ‖v‖) : 0 ≤ s :=
+  nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hs 1)) (norm_pos_iff.2 one_ne_zero)
+
 variable [DecidableEq ι] {F : ℂ → ι → ℂ} {a : ι → ℤ → ℂ} {k : ℕ} {Sinv : Matrix ι ι ℂ}
 
 /-- **The exact collocation residual.** Suppose that `F τ = τ⁻ᵏ Sinv F(-1/τ)` at the points
@@ -226,10 +231,8 @@ theorem norm_one_sub_collocationMatrix_mulVec_rescaledCoeff_apply_le {y₀ s M �
       (δ₁ + (y ^ k)⁻¹ * s * δ₂) * M := by
   have hM₀ : 0 ≤ M := nonneg_of_mul_nonneg_left
     ((norm_nonneg _).trans (hM p.1 _ le_rfl)) (Real.exp_pos _)
-  have hs₀ : 0 ≤ s := by
-    have h := hs (Pi.single p.1 1)
-    rw [Pi.norm_single, norm_one, mul_one] at h
-    exact (norm_nonneg _).trans h
+  have : Nonempty ι := ⟨p.1⟩
+  have hs₀ : 0 ≤ s := nonneg_of_norm_mulVec_le hs
   -- the discarded tail of one component at a point of height at least `h > y₀`
   have htail {h δ : ℝ} (hh : y₀ < h) {z : ℂ} (hz₀ : 0 < z.im) (hz : h ≤ z.im) (i : ι)
       (hδ : Real.exp (-(2 * π * (N i + r i) * (h - y₀))) /
@@ -293,8 +296,8 @@ theorem norm_one_sub_collocationMatrix_mulVec_rescaledCoeff_le {y₀ s δ₁ δ�
   have hbound : 0 ≤ (δ₁ + (y ^ k)⁻¹ * s * δ₂) * M₀ := by
     cases isEmpty_or_nonempty ι with
     | inl _ => simp [hM₀_def, Subsingleton.elim (F _) 0]
-    | inr h =>
-      obtain ⟨i⟩ := h
+    | inr _ =>
+      let i := Classical.arbitrary ι
       -- the tail factors are nonnegative
       have hδ {h c : ℝ} (hh : y₀ < h) :
           0 ≤ Real.exp c / (1 - Real.exp (-(2 * π * (h - y₀)))) := by
@@ -303,10 +306,7 @@ theorem norm_one_sub_collocationMatrix_mulVec_rescaledCoeff_le {y₀ s δ₁ δ�
           (sub_nonneg.2 (Real.exp_le_one_iff.2 (neg_nonpos.2 hpos.le)))
       have hδ₁₀ : 0 ≤ δ₁ := (hδ hy).trans (hδ₁ i)
       have hδ₂₀ : 0 ≤ δ₂ := (hδ hy').trans (hδ₂ i)
-      have hs₀ : 0 ≤ s := by
-        have h := hs (Pi.single i 1)
-        rw [Pi.norm_single, norm_one, mul_one] at h
-        exact (norm_nonneg _).trans h
+      have hs₀ : 0 ≤ s := nonneg_of_norm_mulVec_le hs
       have hM₀ : 0 ≤ M₀ := Real.iSup_nonneg fun _ ↦ norm_nonneg _
       positivity
   exact (pi_norm_le_iff_of_nonneg hbound).2 fun p ↦

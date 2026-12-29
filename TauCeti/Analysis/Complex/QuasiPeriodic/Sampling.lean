@@ -20,8 +20,8 @@ the finite average
 
 The nodes start at `-1/2` rather than at `0`, so the average of a mode over the nodes is not an
 indicator but carries the sign `(-1)^(m - n)`. The shift `r` cancels. As long as the sampled
-frequencies are pairwise incongruent modulo `J`, for instance when they lie in an interval of
-length at most `J`, the average recovers each coefficient exactly.
+frequencies are pairwise incongruent modulo `J`, for instance when they lie in a half-open interval
+of length at most `J`, the average recovers each coefficient exactly.
 
 The discrete Fourier value `TauCeti.sampleDFT` is the analogous average over the nodes `2πj/J` of
 `[0, 2π)`, without a shift.
