@@ -119,20 +119,19 @@ private lemma not_rectangle (h : t.IsBordism s R) {a a' : T} {b b' : S} (ha : a 
   · exact h.bimono ha hb ⟨h₄, h₁⟩
   · exact h.bimono ha hb ⟨h₃, h₂⟩
 
-/-- A bordism of finite 1-trusses relates singular elements only to singular elements. -/
-lemma mem_sing_of_rel [Finite T] [Finite S] (h : t.IsBordism s R) {a : T} {b : S} (hab : R a b)
+/-- A bordism from a finite 1-truss relates singular elements only to singular elements. -/
+lemma mem_sing_of_rel [Finite T] (h : t.IsBordism s R) {a : T} {b : S} (hab : R a b)
     (ha : a ∈ t.sing) : b ∈ s.sing := by
   by_contra hb
   rw [notMem_sing_iff] at hb
   obtain ⟨a₀, ⟨ha₀, -⟩, -⟩ := h.existsUnique_reg b hb
-  obtain ⟨b₀, ⟨hb₀, -⟩, -⟩ := h.existsUnique_sing a ha
+  obtain ⟨b₀, ⟨hb₀, hab₀⟩, -⟩ := h.existsUnique_sing a ha
   obtain ⟨a', ha'⟩ := t.exists_lt_of_mem_sing ha (t.ne_of_mem_sing_of_mem_reg ha ha₀)
-  obtain ⟨b', hb'⟩ := s.exists_gt_of_mem_reg hb (s.ne_of_mem_sing_of_mem_reg hb₀ hb).symm
-  exact h.not_rectangle ha'.ne' hb'.ne hab (h.mono le_rfl hab hb'.le) (h.mono ha'.le hab le_rfl)
-    (h.mono ha'.le hab hb'.le)
+  exact h.not_rectangle ha'.ne' (s.ne_of_mem_sing_of_mem_reg hb₀ hb).symm hab hab₀
+    (h.mono ha'.le hab le_rfl) (h.mono ha'.le hab₀ le_rfl)
 
-/-- A bordism of finite 1-trusses does not increase the dimension. -/
-lemma dim_le [Finite T] [Finite S] (h : t.IsBordism s R) {a : T} {b : S} (hab : R a b) :
+/-- A bordism from a finite 1-truss does not increase the dimension. -/
+lemma dim_le [Finite T] (h : t.IsBordism s R) {a : T} {b : S} (hab : R a b) :
     s.dim b ≤ t.dim a := by
   by_cases ha : a ∈ t.sing
   · rw [mem_sing_iff.1 (h.mem_sing_of_rel hab ha)]
@@ -149,13 +148,14 @@ noncomputable def singMap (h : t.IsBordism s R) (a : t.sing) : s.sing :=
 lemma rel_singMap (h : t.IsBordism s R) (a : t.sing) : R a (h.singMap a) :=
   (h.existsUnique_sing a a.property).choose_spec.1.2
 
-/-- A singular element is related only to its value under the singular function. -/
-lemma rel_iff_eq_singMap [Finite T] [Finite S] (h : t.IsBordism s R) {a : t.sing} {b : S} :
+/-- For a bordism from a finite 1-truss, a singular element is related only to its value under the
+singular function. -/
+lemma rel_iff_eq_singMap [Finite T] (h : t.IsBordism s R) {a : t.sing} {b : S} :
     R a b ↔ b = h.singMap a :=
   ⟨fun hab => (h.existsUnique_sing a a.property).unique ⟨h.mem_sing_of_rel hab a.property, hab⟩
     ⟨(h.singMap a).property, h.rel_singMap a⟩, fun hb => hb ▸ h.rel_singMap a⟩
 
-variable [Finite T] [Finite S]
+variable [Finite T]
 
 /-- Related elements lie in the interval given by the singular function. -/
 private lemma singRel_of_rel (h : t.IsBordism s R) {a : T} {b : S} (hab : R a b) :
@@ -176,6 +176,18 @@ private lemma rel_of_singRel_of_mem_reg (h : t.IsBordism s R) {a : T} {b : S} (h
     (hab : t.singRel s h.singMap a b) : R a b := by
   obtain ⟨a₀, ⟨-, hab₀⟩, -⟩ := h.existsUnique_reg b hb
   exact eq_of_singRel_of_mem_reg hb (h.singRel_of_rel hab₀) hab ▸ hab₀
+
+/-- Every element of the source of a bordism from a finite 1-truss is related to some element. -/
+lemma exists_rel_right (h : t.IsBordism s R) (a : T) : ∃ b, R a b := by
+  by_cases ha : a ∈ t.sing
+  · exact ⟨_, h.rel_singMap ⟨a, ha⟩⟩
+  obtain ⟨a₁, b₁, h₁⟩ := h.nonempty
+  by_cases haa : a = a₁
+  · exact ⟨b₁, haa ▸ h₁⟩
+  obtain ⟨c, hc⟩ := t.exists_gt_of_mem_reg (notMem_sing_iff.1 ha) haa
+  exact ⟨_, h.mono hc.le (h.rel_singMap ⟨c, t.mem_sing_of_lt hc⟩) le_rfl⟩
+
+variable [Finite S]
 
 /-- A bordism of finite 1-trusses is recovered from its singular function: `a` is related to `b`
 exactly when `b` lies in the frame interval from the values of the singular function at the singular
@@ -218,13 +230,9 @@ theorem rel_iff_singRel (h : t.IsBordism s R) {a : T} {b : S} :
       · exact s.toFrame_le_toFrame_of_lt_or_lt (Or.inr hb') (hc c) ((hab c).1 hca)
       · exact s.toFrame_ge_toFrame_of_lt_or_lt (Or.inr hb') (hc c) ((hab c).2 hac)
     · push Not at hS
-      obtain ⟨a₁, b₁, h₁⟩ := h.nonempty
+      obtain ⟨b₁, h₁⟩ := h.exists_rel_right a
       obtain rfl := hS b₁
-      by_cases haa : a₁ = a
-      · exact haa ▸ h₁
-      rcases lt_or_gt_of_ne (t.toFrame.injective.ne haa) with hlt | hlt <;>
-        obtain ⟨c, -, -⟩ := t.exists_sing_between hlt <;>
-        exact (hc c (hS _).symm).elim
+      exact h₁
 
 /-- The singular function of a bordism of finite 1-trusses is monotone for the frame orders and
 sends singular endpoints to the endpoints on the same side. -/
@@ -233,8 +241,7 @@ theorem isSingMap (h : t.IsBordism s R) : t.IsSingMap s h.singMap where
   isMin a ha := by
     -- otherwise the regular element just before the value at `a` comes from an element after `a`
     by_contra hmin
-    obtain ⟨b, hb⟩ := not_isMin_iff.1 hmin
-    obtain ⟨b, -, hb⟩ := exists_le_covBy_of_lt hb
+    obtain ⟨b, hb⟩ := exists_covBy_of_wellFoundedGT hmin
     obtain ⟨b, rfl⟩ := s.toFrame.surjective b
     obtain ⟨a₀, ⟨ha₀, hab₀⟩, -⟩ := h.existsUnique_reg b
       (s.mem_reg_of_mem_sing_of_covBy (h.singMap a).property (Or.inr hb))
@@ -242,27 +249,15 @@ theorem isSingMap (h : t.IsBordism s R) : t.IsSingMap s h.singMap where
       (t.ne_of_mem_sing_of_mem_reg a.property ha₀))) hb.lt ⟨h.rel_singMap a, hab₀⟩
   isMax a ha := by
     by_contra hmax
-    obtain ⟨b, hb⟩ := not_isMax_iff.1 hmax
-    obtain ⟨b, hb, -⟩ := exists_covBy_le_of_lt hb
+    obtain ⟨b, hb⟩ := exists_covBy_of_wellFoundedLT hmax
     obtain ⟨b, rfl⟩ := s.toFrame.surjective b
     obtain ⟨a₀, ⟨ha₀, hab₀⟩, -⟩ := h.existsUnique_reg b
       (s.mem_reg_of_mem_sing_of_covBy (h.singMap a).property (Or.inl hb))
     refine h.bimono (lt_of_le_of_ne (ha.isTop _) (t.toFrame.injective.ne
       (t.ne_of_mem_sing_of_mem_reg a.property ha₀).symm)) hb.lt ⟨hab₀, h.rel_singMap a⟩
 
-omit [Finite S] in
-/-- Every element of the source of a bordism of finite 1-trusses is related to some element. -/
-lemma exists_rel_right (h : t.IsBordism s R) (a : T) : ∃ b, R a b := by
-  by_cases ha : a ∈ t.sing
-  · exact ⟨_, h.rel_singMap ⟨a, ha⟩⟩
-  obtain ⟨a₁, b₁, h₁⟩ := h.nonempty
-  by_cases haa : a = a₁
-  · exact ⟨b₁, haa ▸ h₁⟩
-  obtain ⟨c, hc⟩ := t.exists_gt_of_mem_reg (notMem_sing_iff.1 ha) haa
-  exact ⟨_, h.mono hc.le (h.rel_singMap ⟨c, t.mem_sing_of_lt hc⟩) le_rfl⟩
-
 omit [Finite T] in
-/-- Every element of the target of a bordism of finite 1-trusses is related to some element. -/
+/-- Every element of the target of a bordism to a finite 1-truss is related to some element. -/
 lemma exists_rel_left (h : t.IsBordism s R) (b : S) : ∃ a, R a b := by
   by_cases hb : b ∈ s.reg
   · exact (h.existsUnique_reg b hb).exists.imp fun _ => And.right
@@ -320,8 +315,8 @@ private lemma exists_reg_singRel (hf : t.IsSingMap s f) {b : S} (hb : b ∈ s.re
     rw [notMem_reg_iff] at ha
     have hba : s.toFrame b < s.toFrame (f ⟨a, ha⟩) :=
       (hne ⟨a, ha⟩).lt_or_gt.resolve_left fun h => (haA ⟨a, ha⟩ h).false
-    obtain ⟨x, hx⟩ := not_isMin_iff.1 fun h => ((hf.isMin ⟨a, ha⟩ h).isBot _).not_gt hba
-    obtain ⟨y, -, hy⟩ := exists_le_covBy_of_lt hx
+    obtain ⟨y, hy⟩ := exists_covBy_of_wellFoundedGT fun h =>
+      ((hf.isMin ⟨a, ha⟩ h).isBot _).not_gt hba
     obtain ⟨y, rfl⟩ := t.toFrame.surjective y
     have hyreg := t.mem_reg_of_mem_sing_of_covBy ha (Or.inr hy)
     exact hmin _ (fun c hc => (hy.le_of_lt (haA c hc)).lt_of_ne

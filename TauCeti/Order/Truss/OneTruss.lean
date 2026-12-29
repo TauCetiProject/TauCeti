@@ -445,14 +445,16 @@ lemma eq_endMax_of_forall_le (t : OneTruss T) {a : T}
   t.toFrame.injective ((t.le_toFrame_endMax a).antisymm (h _))
 
 /-- The frame-minimum is the only minimal element of the frame order. -/
-lemma isMin_toFrame_iff (t : OneTruss T) {a : T} : IsMin (t.toFrame a) ↔ a = t.endMin :=
-  ⟨fun h => t.toFrame.injective (h.eq_of_le (t.toFrame_endMin_le a)).symm,
-    fun h => h ▸ fun b _ => t.toFrame.apply_symm_apply b ▸ t.toFrame_endMin_le _⟩
+@[simp]
+lemma isMin_toFrame_iff (t : OneTruss T) {a : T} : IsMin (t.toFrame a) ↔ a = t.endMin := by
+  have h : IsBot (t.toFrame t.endMin) := t.toFrame.surjective.forall.2 t.toFrame_endMin_le
+  exact h.isMin_iff.trans t.toFrame.injective.eq_iff
 
 /-- The frame-maximum is the only maximal element of the frame order. -/
-lemma isMax_toFrame_iff (t : OneTruss T) {a : T} : IsMax (t.toFrame a) ↔ a = t.endMax :=
-  ⟨fun h => t.toFrame.injective (h.eq_of_ge (t.le_toFrame_endMax a)).symm,
-    fun h => h ▸ fun b _ => t.toFrame.apply_symm_apply b ▸ t.le_toFrame_endMax _⟩
+@[simp]
+lemma isMax_toFrame_iff (t : OneTruss T) {a : T} : IsMax (t.toFrame a) ↔ a = t.endMax := by
+  have h : IsTop (t.toFrame t.endMax) := t.toFrame.surjective.forall.2 t.le_toFrame_endMax
+  exact h.isMax_iff.trans t.toFrame.injective.eq_iff
 
 /-- The dimensions of a finite nonempty 1-truss alternate along the frame order, starting from
 the dimension of the frame-minimum. -/
@@ -535,6 +537,16 @@ lemma toFrame_apply_le_toFrame_apply_iff (f : t.Iso s) {a b : T} :
 @[simp]
 lemma dim_apply (f : t.Iso s) (a : T) : s.dim (f a) = t.dim a :=
   f.dim_apply' a
+
+/-- An isomorphism of 1-trusses preserves and reflects singular elements. -/
+@[simp]
+lemma apply_mem_sing_iff (f : t.Iso s) {a : T} : f a ∈ s.sing ↔ a ∈ t.sing := by
+  rw [mem_sing_iff, mem_sing_iff, dim_apply]
+
+/-- An isomorphism of 1-trusses preserves and reflects regular elements. -/
+@[simp]
+lemma apply_mem_reg_iff (f : t.Iso s) {a : T} : f a ∈ s.reg ↔ a ∈ t.reg := by
+  rw [mem_reg_iff, mem_reg_iff, dim_apply]
 
 /-- The identity isomorphism of a 1-truss. -/
 def refl (t : OneTruss T) : t.Iso t where
