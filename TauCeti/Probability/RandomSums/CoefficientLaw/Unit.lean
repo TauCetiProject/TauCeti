@@ -28,28 +28,31 @@ open scoped ENNReal
 
 namespace MeasureTheory.Measure
 
+universe w
+
 variable {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] {ν : Measure 𝕜}
 
 /-- **Reduction to signs and phases.** For a unit probability law `ν` over an `RCLike` field, each
 seminormed space over the field carries a real normed space structure in which the `ν`-random
 norms of finite tuples are those for the Rademacher law, or a complex one in which they are those
-for the uniform phase law. The norm of the space and the moment exponents are unchanged. -/
+for the uniform phase law. The tuples may be indexed by any finite type. The norm of the space and
+the moment exponents are unchanged. -/
 theorem IsUnitLaw.exists_lawNorm_eq_rademacherMeasure_or_phaseLaw [IsProbabilityMeasure ν]
     (hν : IsUnitLaw ν) (E : Type*) [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] :
-    (∃ _ : NormedSpace ℝ E, ∀ (n : ℕ) (s : ℝ≥0∞) (x : Fin n → E),
+    (∃ _ : NormedSpace ℝ E, ∀ (ι : Type w) [Fintype ι] (s : ℝ≥0∞) (x : ι → E),
       lawNorm ν s x = lawNorm rademacherMeasure s x) ∨
-    ∃ _ : NormedSpace ℂ E, ∀ (n : ℕ) (s : ℝ≥0∞) (x : Fin n → E),
+    ∃ _ : NormedSpace ℂ E, ∀ (ι : Type w) [Fintype ι] (s : ℝ≥0∞) (x : ι → E),
       lawNorm ν s x = lawNorm phaseLaw s x := by
   have key {𝕜' : Type} [RCLike 𝕜'] [MeasurableSpace 𝕜'] [BorelSpace 𝕜'] (e : 𝕜 ≃+* 𝕜')
       (hre : ∀ z, RCLike.re (e z) = RCLike.re z) {μ : Measure 𝕜'} [IsProbabilityMeasure μ]
-      (hμ : IsUnitLaw μ) : ∃ _ : NormedSpace 𝕜' E, ∀ (n : ℕ) (s : ℝ≥0∞) (x : Fin n → E),
-        lawNorm ν s x = lawNorm μ s x := by
+      (hμ : IsUnitLaw μ) : ∃ _ : NormedSpace 𝕜' E, ∀ (ι : Type w) [Fintype ι] (s : ℝ≥0∞)
+        (x : ι → E), lawNorm ν s x = lawNorm μ s x := by
     have hn (z : 𝕜) : ‖e z‖ = ‖z‖ := e.toRingHom.norm_map_of_re hre z
     have he : Measurable e := (AddMonoidHomClass.isometry_of_norm e hn).continuous.measurable
     have : IsProbabilityMeasure (ν.map e) :=
       (isProbabilityMeasure_map_iff he.aemeasurable).2 inferInstance
     obtain ⟨_, hsmul⟩ := e.exists_normedSpace_forall_smul_eq hn E
-    refine ⟨‹_›, fun n s x ↦ ?_⟩
+    refine ⟨‹_›, fun ι _ s x ↦ ?_⟩
     have hp : MeasurePreserving e ν μ := ⟨he, (hν.map_ringEquiv e hre).unique hμ⟩
     exact (hp.lawNorm_eq_of_smul hsmul s x).symm
   rcases RCLike.I_eq_zero_or_im_I_eq_one (K := 𝕜) with hI | hI

@@ -87,17 +87,21 @@ theorem eLpNorm_one_mul_familyBound_le_of_cot_le (hu : IsUnitLaw u)
   have htop : eLpNorm id 1 g ≠ ∞ := (hg.memLp_id ENNReal.one_ne_top).eLpNorm_ne_top
   lift eLpNorm id 1 g to ℝ≥0 using htop with c hc
   have hc0 : c ≠ 0 := by simpa using hone
-  have h := familyBound_le_mul_of_lawNorm_le (μ := u) (ν := g) (p := p) (s := p) (A := c⁻¹)
+  have h := familyBound_le_mul_of_lawNorm_le (μ := u) (ν := g) (p := p) (s := p)
+    (q := .ofReal a) (r := .ofReal a) (A := c⁻¹)
     (B := (12 * √(a * Real.log (80 * √a * A))).toNNReal)
     (.inr (hg.eLpNorm_id_ne_zero (by simpa using zero_lt_one.trans_le ha)))
     (fun k (y : Fin k → Y) ↦ by
       rw [ENNReal.coe_inv hc0]
       refine (ENNReal.mul_le_iff_le_inv hone ENNReal.coe_ne_top).1 ?_
       simpa only [hc] using eLpNorm_one_mul_lawNorm_le hu hg.symmetricLaw hp y)
-    (fun k ↦ TypeCotype.lawNorm_le_sqrt_log_mul_of_isStandardGaussianLaw hg hu ha hA) S
+    (fun k x ↦ by
+      simpa only [ENNReal.ofNNReal_toNNReal] using
+        TypeCotype.lawNorm_le_sqrt_log_mul_of_isStandardGaussianLaw hg hu ha hA x) S
+  rw [ENNReal.ofNNReal_toNNReal] at h
   calc
     _ ≤ (c : ℝ≥0∞) * ((c⁻¹ : ℝ≥0) * familyBound g p (.ofReal a) S *
-        ENNReal.ofReal (12 * √(a * Real.log (80 * √a * A)))) := by gcongr; exact h
+        ENNReal.ofReal (12 * √(a * Real.log (80 * √a * A)))) := by gcongr
     _ = _ := by
       rw [ENNReal.coe_inv hc0, ← mul_assoc, ← mul_assoc,
         ENNReal.mul_inv_cancel hone ENNReal.coe_ne_top, one_mul, mul_comm]
@@ -186,17 +190,15 @@ private theorem familyBound_two_lt_top_of_cot_lt_top (hu : IsUnitLaw u)
   have h1 : (1 : ℝ≥0∞) ≤ .ofReal a := one_le_two.trans hq
   have hone : eLpNorm id 1 g ≠ 0 := hg.eLpNorm_id_ne_zero one_ne_zero
   -- Finite cotype for `u` gives finite Gaussian cotype.
-  have hcotg : TypeCotype.cot X g (.ofReal a) (.ofReal a) ≠ ∞ := fun htop ↦ by
-    have h := (TypeCotype.eLpNorm_mul_cot_le_cot (E := X) hg.symmetricLaw
-      hu.ae_norm_eq_one h1).trans_lt hcot
-    rw [htop, ENNReal.mul_top (hg.eLpNorm_id_ne_zero (zero_lt_one.trans_le h1).ne')] at h
-    exact h.false
+  have hcotg : TypeCotype.cot X g (.ofReal a) (.ofReal a) ≠ ∞ :=
+    (ENNReal.lt_top_of_mul_ne_top_right ((TypeCotype.eLpNorm_mul_cot_le_cot (E := X)
+      hg.symmetricLaw hu.ae_norm_eq_one h1).trans_lt hcot).ne
+        (hg.eLpNorm_id_ne_zero (zero_lt_one.trans_le h1).ne')).ne
   lift TypeCotype.cot X g (.ofReal a) (.ofReal a) to ℝ≥0 using hcotg with A hA
-  have hmix : familyBound u 2 (.ofReal a) S < ∞ := by
-    have h := (eLpNorm_one_mul_familyBound_le_of_cot_le hu hg (by linarith) hA.ge one_le_two
-      S).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
-        ((familyBound_mono_exponent le_rfl hq).trans_lt hS))
-    exact lt_top_iff_ne_top.2 fun htop ↦ by simp [htop, ENNReal.mul_top hone] at h
+  have hmix : familyBound u 2 (.ofReal a) S < ∞ :=
+    ENNReal.lt_top_of_mul_ne_top_right ((eLpNorm_one_mul_familyBound_le_of_cot_le hu hg
+      (by linarith) hA.ge one_le_two S).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
+        ((familyBound_mono_exponent le_rfl hq).trans_lt hS))).ne hone
   -- Kahane's inequality on `X` lowers the input moment from `a` to two.
   have hK := hu.momentBound_mul_div (E := X) one_le_two ha
   rw [ENNReal.ofReal_ofNat] at hK
@@ -226,7 +228,7 @@ theorem forall_familyBound_two_lt_top_iff_exists_cot_lt_top [Nontrivial Y] (hu :
       rw [familyBound_image_smulRight]
       exact ENNReal.mul_lt_top eNorm_lt_top hS)
     rw [familyBound_image_smulRight] at hSy
-    exact lt_top_iff_ne_top.2 fun htop ↦ by simp [htop, hy] at hSy
+    exact ENNReal.lt_top_of_mul_ne_top_right hSy.ne (eNorm_ne_zero.2 hy)
   obtain ⟨C, hC⟩ := (forall_familyBound_lt_top_iff_exists_forall_le_mul one_le_two).1 hdual
   exact exists_cot_lt_top_of_forall_familyBound_le hu hg hC
 

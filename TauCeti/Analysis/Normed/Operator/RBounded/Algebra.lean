@@ -279,9 +279,8 @@ theorem forall_familyBound_lt_top_iff_exists_forall_le_mul [SigmaFinite ν] {μ 
   have hex (n : ℕ) : ∃ S : Set (X →L[𝕜] Y),
       familyBound ν p q S ≤ 2⁻¹ ^ n ∧ (2 : ℝ≥0∞) ^ n ≤ familyBound μ r s S := by
     obtain ⟨S, hS⟩ := hcon (4 ^ n)
-    have hSν : familyBound ν p q S < ∞ := by
-      refine lt_top_iff_ne_top.2 fun htop ↦ ?_
-      simp [htop] at hS
+    have hSν : familyBound ν p q S < ∞ :=
+      ENNReal.lt_top_of_mul_ne_top_right (ne_top_of_lt hS) (by simp)
     have hb := (h S hSν).ne
     have hb0 : familyBound μ r s S ≠ 0 := (zero_le.trans_lt hS).ne'
     -- Scale the `μ`-bound to be exactly `2 ^ n`.

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.HahnBanach
 public import TauCeti.Analysis.Normed.Lp.Basic
 public import TauCeti.Analysis.Normed.Module.Seminorm.Basic
+import TauCeti.Analysis.Normed.Module.Dual.Interpolation
 
 /-!
 # Hahn–Banach extension along embeddings and seminorm norming functionals
@@ -16,17 +17,18 @@ A continuous functional factors through a linear map which is antilipschitz with
 the cost of a factor `K` in norm (`AntilipschitzWith.exists_strongDual_apply_eq`). The same holds
 for operators into a finite scalar supremum space
 (`AntilipschitzWith.exists_continuousLinearMap_pi_apply_eq`). In particular a functional extends
-along a linear isometric embedding without changing its norm
+along a linear isometry without changing its norm
 (`LinearIsometry.exists_extension_norm_eq`).
 This form of Hahn–Banach allows the embedded space to be given by a map rather than a submodule,
 for example when comparing injective tensor norms in different ambient spaces.
 
-The construction applies Mathlib's `exists_extension_norm_eq` to the range of the map.
-Applying the scalar extension theorem coordinatewise also extends operators into scalar-valued
-`ℓ∞` without increasing their norm. For any `RCLike` seminorm `p`, equipping the space with the
-induced seminormed structure yields a linear functional attaining `p a` and dominated by `p`
-(`Seminorm.exists_dual_apply_eq_and_norm_le`). A vector `e` of nonzero norm is sent to `1` by a
-functional of norm `‖e‖⁻¹`
+The construction prescribes the values of the functional on the range of the map
+(`TauCeti.exists_strongDual_norm_le_and_forall_apply_eq_iff`), which rests on Mathlib's
+`exists_extension_norm_eq`. Applying the scalar extension theorem coordinatewise also extends
+operators into scalar-valued `ℓ∞` without increasing their norm. For any `RCLike` seminorm `p`,
+equipping the space with the induced seminormed structure yields a linear functional attaining
+`p a` and dominated by `p` (`Seminorm.exists_dual_apply_eq_and_norm_le`). A vector `e` of nonzero
+norm is sent to `1` by a functional of norm `‖e‖⁻¹`
 (`TauCeti.exists_strongDual_apply_eq_one_norm_eq_inv_of_isRCLikeNormedField`).
 -/
 
@@ -79,17 +81,14 @@ theorem exists_strongDual_apply_eq (hT : AntilipschitzWith K T) (f : StrongDual 
     ‖f x‖ ≤ ‖f‖ * ‖x‖ := f.le_opNorm x
     _ ≤ ‖f‖ * (K * ‖T x‖) := by gcongr; exact ZeroHomClass.bound_of_antilipschitz T hT x
     _ = K * ‖f‖ * ‖T x‖ := by ring
-  -- The functional vanishes on the kernel, so it descends to the range of `T`.
-  have hker : T.ker ≤ f.toLinearMap.ker := fun x hx ↦ by
-    simpa [LinearMap.mem_ker.1 hx] using hf x
-  let φ : T.range →ₗ[𝕜] 𝕜 := T.ker.liftQ f.toLinearMap hker ∘ₗ T.quotKerEquivRange.symm
-  have hφ (x : E) : φ ⟨T x, x, rfl⟩ = f x :=
-    (congrArg (T.ker.liftQ f.toLinearMap hker)
-      (T.quotKerEquivRange_symm_apply_image x ⟨x, rfl⟩)).trans (T.ker.liftQ_apply _ x)
-  obtain ⟨g, hg, hnorm⟩ := _root_.exists_extension_norm_eq T.range
-    (φ.mkContinuous (K * ‖f‖) (by rintro ⟨_, x, rfl⟩; rw [hφ]; exact hf x))
-  exact ⟨g, fun x ↦ (hg ⟨T x, x, rfl⟩).trans (hφ x),
-    hnorm.trans_le (φ.mkContinuous_norm_le (by positivity) _)⟩
+  let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
+  -- Prescribe the value `f x` at each vector `T x`.
+  obtain ⟨g, hnorm, hg⟩ := (TauCeti.exists_strongDual_norm_le_and_forall_apply_eq_iff T f
+    (M := K * ‖f‖) (by positivity)).2 fun a ↦ by
+      have h := hf (Finsupp.linearCombination 𝕜 id a)
+      rwa [← ContinuousLinearMap.coe_coe, Finsupp.apply_linearCombination_id,
+        Finsupp.apply_linearCombination_id] at h
+  exact ⟨g, hg, hnorm⟩
 
 /-- If a linear map `T` is antilipschitz with constant `K`, every bounded operator `f` from its
 domain into a finite scalar supremum space factors through `T` as `g ∘ T` with `‖g‖ ≤ K * ‖f‖`. -/
@@ -109,21 +108,20 @@ end AntilipschitzWith
 namespace LinearIsometry
 
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
 
-/-- A continuous linear functional extends along a linear isometric embedding with the same
-operator norm. No completeness or closed-range hypothesis is required. -/
+/-- A continuous linear functional extends along a linear isometry with the same operator norm.
+The spaces may be seminormed, and no completeness or closed-range hypothesis is required. -/
 theorem exists_extension_norm_eq (i : E →ₗᵢ[𝕜] F) (f : StrongDual 𝕜 E) :
     ∃ g : StrongDual 𝕜 F, g.comp i.toContinuousLinearMap = f ∧ ‖g‖ = ‖f‖ := by
   obtain ⟨g, hg, hnorm⟩ := AntilipschitzWith.exists_strongDual_apply_eq (T := i.toLinearMap)
     i.antilipschitzWith f
-  refine ⟨g, ContinuousLinearMap.ext hg, le_antisymm (by simpa using hnorm) ?_⟩
-  refine f.opNorm_le_bound (norm_nonneg g) fun x ↦ ?_
-  calc
-    ‖f x‖ = ‖g (i x)‖ := congrArg norm (hg x).symm
-    _ ≤ ‖g‖ * ‖i x‖ := g.le_opNorm _
-    _ = ‖g‖ * ‖x‖ := by rw [i.norm_map]
+  have hgf : g.comp i.toContinuousLinearMap = f := ContinuousLinearMap.ext hg
+  refine ⟨g, hgf, le_antisymm (by simpa using hnorm) ?_⟩
+  rw [← hgf]
+  exact (g.opNorm_comp_le _).trans
+    (mul_le_of_le_one_right (norm_nonneg g) i.norm_toContinuousLinearMap_le)
 
 end LinearIsometry
 
