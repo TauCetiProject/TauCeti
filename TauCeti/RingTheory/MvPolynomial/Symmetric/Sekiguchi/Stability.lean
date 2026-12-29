@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.Polynomial.Pochhammer
 import Mathlib.Algebra.Polynomial.Roots
 import TauCeti.Algebra.MvPolynomial.Rename
 import TauCeti.Combinatorics.Young.Partitions
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant.Restriction
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant
 
 /-!
 # Stability of Sekiguchi's operators
@@ -59,30 +59,21 @@ theorem aeval_snoc_zero_sekiguchi (α u : R) (f : MvPolynomial (Fin (N + 1)) R) 
   induction f using MvPolynomial.induction_on' with
   | add p q hp hq => rw [map_add, map_add, hp, hq, map_add, map_add, smul_add]
   | monomial a r =>
-    let b := Finsupp.equivFunOnFinite.symm (fun i : Fin N ↦ a i.castSucc)
-    have hb (i : Fin N) : b i = a i.castSucc := by simp [b]
-    have hm : aeval (Fin.snoc (X : Fin N → MvPolynomial (Fin N) R) 0) (monomial a r) =
-        (0 : R) ^ a (Fin.last N) • monomial b r := by
-      rw [aeval_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
-        Fin.prod_univ_castSucc, monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _)]
-      simp only [Fin.snoc_last, Fin.snoc_castSucc, hb, smul_eq_C_mul, map_pow, map_zero,
-        algebraMap_eq]
-      ring
     have hδ := aeval_snoc_zero_alternant_add_rev (R := R) (fun _ : Fin (N + 1) ↦ 0)
     simp only [zero_add, pow_zero, one_mul] at hδ
     apply ((isRegular_prod_X univ).mul isRegular_alternant_rev_fin_val).left
     dsimp only
     conv_lhs => rw [← hδ, ← map_mul, alternant_mul_sekiguchi_monomial, map_smul]
-    rw [aeval_snoc_zero_alternant_add_rev, hm, map_smul]
+    rw [aeval_snoc_zero_alternant_add_rev, aeval_snoc_zero_monomial, map_smul]
     by_cases h : a (Fin.last N) = 0
     · have hshift (i : Fin N) : u + (i.castSucc.rev.val : R) + α * a i.castSucc =
-          u + 1 + (i.rev.val : R) + α * b i := by
-        rw [hb, Fin.rev_castSucc, Fin.val_succ, Nat.cast_succ]
+          u + 1 + (i.rev.val : R) + α * a.init i := by
+        rw [Finsupp.init_apply, Fin.rev_castSucc, Fin.val_succ, Nat.cast_succ]
         ring
       rw [Fin.prod_univ_castSucc]
       simp only [hshift, Fin.rev_last, Fin.val_zero, h, Nat.cast_zero, mul_zero, add_zero,
         pow_zero, one_smul, one_mul, mul_assoc, mul_smul_comm, alternant_mul_sekiguchi_monomial]
-      simp only [hb, smul_eq_C_mul, map_mul]
+      simp only [Finsupp.init_apply, smul_eq_C_mul, map_mul]
       ring
     · simp [zero_pow h]
 
@@ -94,24 +85,10 @@ theorem killCompl_castLE_sekiguchi {M : ℕ} (h : N ≤ M) (α u : R)
       (ascPochhammer R (M - N)).eval u •
         sekiguchi α (u + ↑(M - N)) (killCompl (Fin.castLE_injective h) f) := by
   induction M, h using Nat.le_induction generalizing u with
-  | base =>
-    have hid (p : MvPolynomial (Fin N) R) :
-        killCompl (Fin.castLE_injective (le_refl N)) p = p := by
-      ext s
-      rw [coeff_killCompl, Fin.castLE_rfl, Finsupp.mapDomain_id]
-    simp [hid]
+  | base => simp
   | succ M h ih =>
-    have hstep (p : MvPolynomial (Fin (M + 1)) R) :
-        killCompl (Fin.castLE_injective (Nat.le_succ_of_le h)) p =
-          killCompl (Fin.castLE_injective h)
-            (aeval (Fin.snoc (X : Fin M → MvPolynomial (Fin M) R) 0) p) := by
-      rw [aeval_snoc_X_zero_eq_killCompl]
-      ext s
-      rw [coeff_killCompl, coeff_killCompl, coeff_killCompl, ← Finsupp.mapDomain_comp]
-      have hcomp : Fin.castSucc ∘ Fin.castLE h = Fin.castLE (Nat.le_succ_of_le h) :=
-        funext fun i ↦ Fin.ext (by simp)
-      rw [hcomp]
-    rw [hstep, aeval_snoc_zero_sekiguchi, map_smul, ih, hstep f, Nat.succ_sub h,
+    rw [killCompl_castLE_succ h, aeval_snoc_zero_sekiguchi, map_smul, ih,
+      killCompl_castLE_succ h f, Nat.succ_sub h,
       ascPochhammer_succ_left, Polynomial.eval_mul, Polynomial.eval_comp]
     simp [mul_smul, add_assoc, add_comm (1 : R)]
 
@@ -125,12 +102,11 @@ theorem sekiguchi_eq_smul_of_infinite {S : Type*} [CommRing S] [IsDomain S]
   let F := sekiguchi (Polynomial.C α) Polynomial.X (MvPolynomial.map Polynomial.C f)
   have heval (u : S) (a : Fin N →₀ ℕ) :
       (F.coeff a).eval u = (sekiguchi α u f).coeff a := by
-    have hc : (Polynomial.evalRingHom u).comp Polynomial.C = RingHom.id S := by
-      ext x
-      simp
     rw [← Polynomial.coe_evalRingHom, ← coeff_map]
-    simp only [F, RingHom.map_sekiguchi, MvPolynomial.map_map, hc, MvPolynomial.map_id,
-      Polynomial.coe_evalRingHom, Polynomial.eval_C, Polynomial.eval_X]
+    unfold F
+    rw [RingHom.map_sekiguchi, MvPolynomial.map_leftInverse (f := Polynomial.evalRingHom u)
+      (g := Polynomial.C) (fun _ ↦ Polynomial.eval_C) f]
+    simp
   ext a
   let p := χ * Polynomial.C (f.coeff a)
   have hp (u : S) : p.eval u = (χ.eval u • f).coeff a := by
