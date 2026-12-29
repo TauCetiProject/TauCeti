@@ -185,6 +185,7 @@ theorem logBranch_ofReal_add (x : ℝ) (a : ℂ) {v : ℂ} (hv : v ≠ 0) :
 /-- Near any point of an open set, a continuous branch `L` of `log ∘ g` coincides with the
 branch of the logarithm based at `L z₀`, composed with `g`: continuity confines `L z - L z₀` to
 the strip on which that branch inverts `Complex.exp`. -/
+open Set in
 theorem eventuallyEq_logBranch_comp {X : Type*} [TopologicalSpace X] {U : Set X}
     (hU : IsOpen U) {L g : X → ℂ} (hL : ContinuousOn L U) (hEq : EqOn (Complex.exp ∘ L) g U)
     {z₀ : X} (hz₀ : z₀ ∈ U) :
