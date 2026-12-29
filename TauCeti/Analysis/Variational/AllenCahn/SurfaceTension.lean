@@ -27,6 +27,16 @@ energy normalized as half the squared gradient. -/
 noncomputable def surfaceTension (W : ℝ → ℝ) : ℝ :=
   ∫ s in (-1 : ℝ)..1, Real.sqrt (2 * W s)
 
+/-- Express the surface tension as an integral between the two wells. -/
+theorem surfaceTension_def (W : ℝ → ℝ) :
+    surfaceTension W = ∫ s in (-1 : ℝ)..1, Real.sqrt (2 * W s) := by
+  rfl
+
+/-- The zero potential has no transition cost. -/
+@[simp]
+theorem surfaceTension_zero : surfaceTension 0 = 0 := by
+  simp [surfaceTension_def]
+
 /-- On the transition interval the square root of twice the quartic potential
 is a quadratic. The identity extends to negative rates by the real square root
 convention. -/
@@ -40,9 +50,10 @@ theorem sqrt_two_mul_intervalBasePotential (C : ℝ) {s : ℝ} (hs : s ∈ Set.I
 
 /-- The transition cost of the quartic double well with rate `C`.
 At unit rate this is `2√2/3`, giving Guaraco's constant `√2/3`. -/
+@[simp]
 theorem surfaceTension_intervalBasePotential (C : ℝ) :
     surfaceTension (intervalBasePotential C) = 2 * Real.sqrt (2 * C) / 3 := by
-  unfold surfaceTension
+  rw [surfaceTension_def]
   calc
     _ = ∫ s in (-1 : ℝ)..1, Real.sqrt (2 * C) * ((1 - s ^ 2) / 2) := by
       apply intervalIntegral.integral_congr
@@ -51,7 +62,7 @@ theorem surfaceTension_intervalBasePotential (C : ℝ) :
     _ = _ := by
       rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_div,
         intervalIntegral.integral_sub intervalIntegrable_const
-          ((show Continuous (fun s : ℝ ↦ s ^ 2) by fun_prop).intervalIntegrable _ _),
+          (intervalIntegral.intervalIntegrable_pow 2),
         intervalIntegral.integral_const, integral_pow, smul_eq_mul]
       norm_num
       ring
