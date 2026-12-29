@@ -35,10 +35,9 @@ In a random graph with independent edges they are therefore independent of the h
 * `SimpleGraph.mem_explorationHistory_iff_forall_mem_explorationTestedPairs`: a graph has the
   history of `G` through step `k` exactly when it agrees with `G` on the pairs tested before `k`.
 * `SimpleGraph.pairwise_disjoint_testedPairs_explorationState`: no pair is tested twice.
-* `SimpleGraph.explorationWalk_eq_of_mem_explorationHistory`: the history through step `k`
-  determines the exploration walk up to `k`.
-* `SimpleGraph.card_unseen_explorationState_eq_of_explorationWalk_eq`: the exploration walk up to
-  `k` determines the number of unseen vertices at step `k`.
+* `SimpleGraph.explorationTestedPairs_eq_of_mem_explorationHistory` and
+  `SimpleGraph.explorationWalk_eq_of_mem_explorationHistory`: the history through step `k`
+  determines the pairs tested before `k` and the exploration walk up to `k`.
 
 ## References
 
@@ -171,6 +170,20 @@ theorem mem_explorationHistory :
   Iff.rfl
 
 variable (G) in
+/-- Every graph has the same history through step `0`. -/
+@[simp]
+theorem explorationHistory_zero : G.explorationHistory 0 = Set.univ := by
+  ext H
+  simp [mem_explorationHistory]
+
+/-- A graph has the history of `G` through step `k + 1` exactly when it has the history of `G`
+through step `k` and the same state as `G` after `k + 1` steps. -/
+theorem mem_explorationHistory_succ :
+    H ∈ G.explorationHistory (k + 1) ↔
+      H ∈ G.explorationHistory k ∧ H.explorationState (k + 1) = G.explorationState (k + 1) := by
+  simp only [mem_explorationHistory, Nat.le_succ_iff, or_imp, forall_and, forall_eq]
+
+variable (G) in
 @[simp]
 theorem mem_explorationHistory_self (k : ℕ) : G ∈ G.explorationHistory k :=
   fun _ _ ↦ rfl
@@ -201,14 +214,19 @@ theorem mem_explorationHistory_iff_forall_mem_explorationTestedPairs :
     H ∈ G.explorationHistory k ↔
       ∀ e ∈ G.explorationTestedPairs k, (e ∈ H.edgeSet ↔ e ∈ G.edgeSet) := by
   induction k with
-  | zero => simp [mem_explorationHistory]
+  | zero => simp
   | succ k ih =>
-    have hsucc : H ∈ G.explorationHistory (k + 1) ↔
-        H ∈ G.explorationHistory k ∧ H.explorationState (k + 1) = G.explorationState (k + 1) := by
-      simp only [mem_explorationHistory, Nat.le_succ_iff, or_imp, forall_and, forall_eq]
-    simp only [hsucc, explorationTestedPairs_succ, mem_union, or_imp, forall_and, ← ih]
+    simp only [mem_explorationHistory_succ, explorationTestedPairs_succ, mem_union, or_imp,
+      forall_and, ← ih]
     refine and_congr_right fun h ↦ ?_
     rw [explorationState_succ, explorationState_succ, h k le_rfl, step_eq_step_iff]
+
+/-- The pairs tested during the first `k` steps are determined by the history through step `k`. -/
+theorem explorationTestedPairs_eq_of_mem_explorationHistory (hH : H ∈ G.explorationHistory k) :
+    H.explorationTestedPairs k = G.explorationTestedPairs k := by
+  ext e
+  simp only [mem_explorationTestedPairs]
+  exact exists_congr fun i ↦ and_congr_right fun hi ↦ by rw [hH i hi.le]
 
 /-- The discoveries at a step before `k` are determined by the history through step `k`. -/
 theorem discoveries_eq_of_mem_explorationHistory (hH : H ∈ G.explorationHistory k) (hi : i < k) :
@@ -227,23 +245,5 @@ theorem explorationWalk_eq_of_mem_explorationHistory (hH : H ∈ G.explorationHi
         discoveries_eq_of_mem_explorationHistory hH hj]
     · rw [H.explorationWalk_of_le (by omega), G.explorationWalk_of_le (by omega),
         ← H.explorationWalk_of_le hjV, ← G.explorationWalk_of_le hjV, ih (by omega)]
-
-/-- The number of unseen vertices at step `k` is determined by the exploration walk up to `k`. -/
-theorem card_unseen_explorationState_eq_of_explorationWalk_eq
-    (h : ∀ i ≤ k, H.explorationWalk i = G.explorationWalk i) :
-    #(H.explorationState k).unseen = #(G.explorationState k).unseen := by
-  rcases lt_or_ge k (Fintype.card V) with hk | hk
-  · have hinf : (range (k + 1)).inf' nonempty_range_add_one H.explorationWalk =
-        (range (k + 1)).inf' nonempty_range_add_one G.explorationWalk :=
-      inf'_congr _ rfl fun i hi ↦ h i (mem_range_succ_iff.1 hi)
-    have := H.slots_explorationState k
-    have := G.slots_explorationState k
-    have := H.card_unseen_explorationState hk
-    have := G.card_unseen_explorationState hk
-    have := h k le_rfl
-    omega
-  · congr 1
-    ext v
-    simp [H.processed_explorationState_of_le hk, G.processed_explorationState_of_le hk]
 
 end SimpleGraph
