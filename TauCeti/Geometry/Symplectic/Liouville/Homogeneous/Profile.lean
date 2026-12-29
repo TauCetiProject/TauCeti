@@ -15,9 +15,9 @@ import TauCeti.Topology.LimUnder
 # The boundary profile of a function homogeneous at infinity
 
 Let `Z` be the Liouville field of a completion `M` of a Liouville domain, with flow `ψ` and skeleton
-`𝔠`, and let `ι : S → M` be a section of the flow (`TauCeti.IsLiouvilleSection`), such as the
-boundary of the domain. The flow-out `(t, s) ↦ ψₜ(ι s)` identifies `ℝ × S` with `M \ 𝔠`. In these
-coordinates `Z = ∂_t`, so a function `F` with `Z F = d F` near infinity
+`𝔠`, and let `ι : S → M` be a section of the flow (`TauCeti.IsLiouvilleSection`), with `S`
+boundaryless, such as the boundary of the domain. The flow-out `(t, s) ↦ ψₜ(ι s)` identifies `ℝ × S`
+with `M \ 𝔠`. In these coordinates `Z = ∂_t`, so a function `F` with `Z F = d F` near infinity
 (`TauCeti.IsHomogeneousAtInfinity`) which is differentiable outside a compact set is `e^{d t} f(s)`
 for large `t`, with `r = eᵗ` the function `r^d f(s)`. This file constructs the coefficient `f`, the
 **boundary profile** of `F`, as the limit of `e^{-d t} F(ψₜ(ι s))`
@@ -164,8 +164,8 @@ variable [IsManifold I (⊤ : ℕ∞) M] [T2Space M] [BoundarylessManifold I M]
   (hZ : ContMDiff I I.tangent (⊤ : ℕ∞) (T% Z)) (hc : IsCompleteVectorField Z)
 include hZ hc
 
-/-- The homogeneous extension of `f` is `C^m` at a point `x` off the skeleton if `f` is `C^m` at the
-projection of `x`. -/
+/-- For a boundaryless section, the homogeneous extension of `f` is `C^m` at a point `x` off the
+skeleton if `f` is `C^m` at the projection of `x`. -/
 theorem contMDiffAt_homogeneousExtension {m : ℕ∞} {x : M} (hx : x ∉ liouvilleSkeleton Z)
     (hf : ContMDiffAt J 𝓘(ℝ) m f (hσ.projection ⟨x, hx⟩)) :
     ContMDiffAt I 𝓘(ℝ) m (hσ.homogeneousExtension d f) x := by
@@ -179,8 +179,8 @@ theorem contMDiffAt_homogeneousExtension {m : ℕ∞} {x : M} (hx : x ∉ liouvi
       (hf.comp ⟨x, hx⟩
         (hσ.contMDiff_projection_comp hZ hc hU fun y ↦ y.property).contMDiffAt)
 
-/-- The homogeneous extension of `f` is differentiable at a point `x` off the skeleton if `f` is
-differentiable at the projection of `x`. -/
+/-- For a boundaryless section, the homogeneous extension of `f` is differentiable at a point `x`
+off the skeleton if `f` is differentiable at the projection of `x`. -/
 theorem mdifferentiableAt_homogeneousExtension {x : M} (hx : x ∉ liouvilleSkeleton Z)
     (hf : MDifferentiableAt J 𝓘(ℝ) f (hσ.projection ⟨x, hx⟩)) :
     MDifferentiableAt I 𝓘(ℝ) (hσ.homogeneousExtension d f) x := by
@@ -194,8 +194,8 @@ theorem mdifferentiableAt_homogeneousExtension {x : M} (hx : x ∉ liouvilleSkel
   exact (((Real.contDiff_exp.comp (contDiff_const.mul contDiff_id)).contMDiff.comp
     contMDiff_fst).mdifferentiableAt one_ne_zero).mul (hf.comp p mdifferentiableAt_snd)
 
-/-- **The homogeneous extension satisfies `Z F = d F` off the skeleton**, over the points at which
-`f` is differentiable. -/
+/-- **The homogeneous extension satisfies `Z F = d F` off the skeleton**, for a boundaryless
+section, over the points at which `f` is differentiable. -/
 theorem mvfderiv_homogeneousExtension {x : M} (hx : x ∉ liouvilleSkeleton Z)
     (hf : MDifferentiableAt J 𝓘(ℝ) f (hσ.projection ⟨x, hx⟩)) :
     mvfderiv I (hσ.homogeneousExtension d f) x (Z x) = d * hσ.homogeneousExtension d f x :=
@@ -331,8 +331,8 @@ theorem tendsto_liouvilleBoundaryProfile
     rw [this, ← mul_assoc, ← Real.exp_add, mul_sub, neg_add_eq_sub, sub_sub_cancel_left]
   rwa [liouvilleBoundaryProfile_eq_of_tendsto hlim]
 
-/-- **The boundary profile is additive**, on functions homogeneous of degree `d` at infinity and
-differentiable outside a compact set. -/
+/-- **The boundary profile is additive** along a map which avoids the skeleton, on functions
+homogeneous of degree `d` at infinity and differentiable outside a compact set. -/
 theorem liouvilleBoundaryProfile_add (hFd : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) F x)
     (hG : IsHomogeneousAtInfinity Z d G)
     (hGd : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) G x)
@@ -344,8 +344,9 @@ theorem liouvilleBoundaryProfile_add (hFd : ∀ᶠ x in cocompact M, MDifferenti
       (hF.tendsto_liouvilleBoundaryProfile h hZα hFd (hι s)).add
         (hG.tendsto_liouvilleBoundaryProfile h hZα hGd (hι s))
 
-/-- The boundary profile of `c • F` is `c` times the boundary profile of `F`, for `F` homogeneous of
-degree `d` at infinity and differentiable outside a compact set. -/
+/-- Along a map which avoids the skeleton, the boundary profile of `c • F` is `c` times the boundary
+profile of `F`, for `F` homogeneous of degree `d` at infinity and differentiable outside a compact
+set. -/
 theorem liouvilleBoundaryProfile_const_smul
     (hFd : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) F x)
     (hι : ∀ s, ι s ∉ liouvilleSkeleton Z) (c : ℝ) :
@@ -354,8 +355,9 @@ theorem liouvilleBoundaryProfile_const_smul
     simpa only [Pi.smul_apply, smul_eq_mul, mul_left_comm] using
       (hF.tendsto_liouvilleBoundaryProfile h hZα hFd (hι s)).const_mul c
 
-/-- The boundary profile of `-F` is minus the boundary profile of `F`, for `F` homogeneous of degree
-`d` at infinity and differentiable outside a compact set. -/
+/-- Along a map which avoids the skeleton, the boundary profile of `-F` is minus the boundary
+profile of `F`, for `F` homogeneous of degree `d` at infinity and differentiable outside a compact
+set. -/
 theorem liouvilleBoundaryProfile_neg (hFd : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) F x)
     (hι : ∀ s, ι s ∉ liouvilleSkeleton Z) :
     liouvilleBoundaryProfile Z ι d (-F) = -liouvilleBoundaryProfile Z ι d F := by
@@ -457,7 +459,8 @@ end IsHomogeneousAtInfinity
 variable [IsManifold J (⊤ : ℕ∞) S] [BoundarylessManifold J S]
 include hσ
 
-/-- **The homogeneous extension of a differentiable function is homogeneous at infinity.** -/
+/-- **The homogeneous extension of a differentiable function on a boundaryless section is
+homogeneous at infinity.** -/
 theorem IsLiouvilleSection.isHomogeneousAtInfinity_homogeneousExtension
     (hf : MDifferentiable J 𝓘(ℝ) f) :
     IsHomogeneousAtInfinity Z d (hσ.homogeneousExtension d f) := by
@@ -466,9 +469,9 @@ theorem IsLiouvilleSection.isHomogeneousAtInfinity_homogeneousExtension
   exact hσ.mvfderiv_homogeneousExtension (h.contMDiff_of_interior_eq hZα)
     (h.isCompleteVectorField hZα) hx (hf _)
 
-/-- **Every `C^m` function on a section is a boundary profile**: for `m ≥ 1`, it is the boundary
-profile of degree `d` of a function which is `C^m` on the whole completion and homogeneous of degree
-`d` at infinity. -/
+/-- **Every `C^m` function on a boundaryless section is a boundary profile**: for `m ≥ 1`, it is the
+boundary profile of degree `d` of a function which is `C^m` on the whole completion and homogeneous
+of degree `d` at infinity. -/
 theorem IsLiouvilleSection.exists_contMDiff_liouvilleBoundaryProfile_eq {m : ℕ∞} (hm : m ≠ 0)
     (d : ℝ) (hf : ContMDiff J 𝓘(ℝ) m f) :
     ∃ F : M → ℝ, ContMDiff I 𝓘(ℝ) m F ∧ IsHomogeneousAtInfinity Z d F ∧

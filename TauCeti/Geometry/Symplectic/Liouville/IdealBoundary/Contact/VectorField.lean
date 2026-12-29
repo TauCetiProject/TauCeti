@@ -37,12 +37,12 @@ the smooth contact vector fields of `∂∞M`:
   (`TauCeti.IsLiouvilleSection.exists_projectsAtInfinity_openMk`).
 
 The smooth structure and the contact form of `∂∞M` are those of a chosen section `ι : S → M` of the
-flow (`TauCeti.IsLiouvilleSection.chartedSpace`, `TauCeti.IsLiouvilleSection.idealContactForm`);
-neither the smooth structure nor the contact structure depends on it. The three statements are first
-proved for the section itself, with the contact form `ι^* α` and the projection `M \ 𝔠 → S` off the
-skeleton `𝔠`, where the contact vector field is computed: if `f` is the boundary profile of `F`, so
-that `F = eᵗ f` on the end in the coordinates `(t, s) ↦ ψₜ(ι s)`, then `X_F` projects to the contact
-Hamiltonian field of `-f`
+flow, with `S` boundaryless (`TauCeti.IsLiouvilleSection.chartedSpace`,
+`TauCeti.IsLiouvilleSection.idealContactForm`); neither the smooth structure nor the contact
+structure depends on it. The three statements are first proved for the section itself, with the
+contact form `ι^* α` and the projection `M \ 𝔠 → S` off the skeleton `𝔠`, where the contact vector
+field is computed: if `f` is the boundary profile of `F`, so that `F = eᵗ f` on the end in the
+coordinates `(t, s) ↦ ψₜ(ι s)`, then `X_F` projects to the contact Hamiltonian field of `-f`
 (`TauCeti.IsHomogeneousAtInfinity.projectsAtInfinity_hamiltonianVectorField`). The case of `∂∞M`
 follows, since `∂∞M` is itself a section of the flow
 (`TauCeti.IsLiouvilleSection.isLiouvilleSection_comp_idealBoundaryDiffeomorph_symm`).
@@ -86,9 +86,9 @@ variable [IsManifold I (⊤ : ℕ∞) M] [T2Space M] [I.Boundaryless]
 include hZ hc in
 /-- **The Hamiltonian field of a function of degree one projects to a contact Hamiltonian field.**
 Let `F` agree near a point `x` off the skeleton with the homogeneous extension `e^c f ∘ π` of a
-function `f` on a section, differentiable at `π x`. Then the projection `π` to the section carries
-the Hamiltonian vector `X_F(x)`, `ι_{X_F} ω = dF`, to the contact Hamiltonian vector of `-f` at
-`π x`, for the contact form `ι^* α`. -/
+function `f` on a boundaryless section, differentiable at `π x`. Then the projection `π` to the
+section carries the Hamiltonian vector `X_F(x)`, `ι_{X_F} ω = dF`, to the contact Hamiltonian vector
+of `-f` at `π x`, for the contact form `ι^* α`. -/
 theorem mfderiv_openProjection_hamiltonianVectorField (hω : ω.IsNondegenerate)
     (hα : mextDeriv α.val = ω.val) (hZα : RoughForm.interior Z ω.val = α.val)
     (x : liouvilleSkeletonCompl Z) (hf : MDifferentiableAt J 𝓘(ℝ) f (hσ.openProjection x))
@@ -144,7 +144,7 @@ include h hZα hF
 
 /-- **The Hamiltonian field of a function linear at infinity projects to a contact Hamiltonian
 field**: if `F` is linear at infinity (homogeneous of degree `1`) and differentiable outside a
-compact set, with boundary profile `f`, then `X_F`, `ι_{X_F} ω = dF`,
+compact set, with boundary profile `f` on a boundaryless section, then `X_F`, `ι_{X_F} ω = dF`,
 projects at infinity to the contact Hamiltonian field of `-f` for the contact form `ι^* α`. -/
 theorem projectsAtInfinity_hamiltonianVectorField
     (hFd : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) F x) :
@@ -161,8 +161,8 @@ theorem projectsAtInfinity_hamiltonianVectorField
     (mem_of_superset (hK.isClosed.isOpen_compl.mem_nhds hx) hKF)
 
 /-- The Hamiltonian field of a function linear at infinity (homogeneous of degree `1`) and
-differentiable outside a compact set projects at infinity to exactly one vector field, the contact
-Hamiltonian field of minus its boundary profile. -/
+differentiable outside a compact set projects at infinity to exactly one vector field on a
+boundaryless section, the contact Hamiltonian field of minus its boundary profile. -/
 theorem projectsAtInfinity_hamiltonianVectorField_iff
     (hFd : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) F x) :
     ProjectsAtInfinity hσ.openProjection (ω.hamiltonianVectorField F) V ↔
@@ -172,9 +172,9 @@ theorem projectsAtInfinity_hamiltonianVectorField_iff
   exact ⟨fun hV ↦ hV.unique hp (hσ.frequently_openProjection_eq h hZα), fun hV ↦ hV ▸ hp⟩
 
 /-- **The Hamiltonian field of a function linear at infinity induces a contact vector field on a
-section**: if the function is linear at infinity (homogeneous of degree `1`) and smooth outside a
-compact set, its Hamiltonian field projects at infinity to exactly one vector field on `S`, and this
-vector field is smooth and preserves the contact structure `ker ι^* α`. -/
+boundaryless section**: if the function is linear at infinity (homogeneous of degree `1`) and smooth
+outside a compact set, its Hamiltonian field projects at infinity to exactly one vector field on
+`S`, and this vector field is smooth and preserves the contact structure `ker ι^* α`. -/
 theorem exists_forall_projectsAtInfinity_hamiltonianVectorField_iff
     (hFs : ∀ᶠ x in cocompact M, ContMDiffAt I 𝓘(ℝ) (⊤ : ℕ∞) F x) :
     ∃ V : (s : S) → TangentSpace J s, ContMDiff J J.tangent (⊤ : ℕ∞) (T% V) ∧
@@ -199,7 +199,7 @@ theorem exists_forall_projectsAtInfinity_hamiltonianVectorField_iff
 /-- **A function linear at infinity is determined outside a compact set by its contact vector
 field**: if two functions are linear at infinity (homogeneous of degree `1`) and differentiable
 outside a compact set, and their Hamiltonian fields project at infinity to the same vector field on
-a section, then the functions agree outside a compact set. -/
+a boundaryless section, then the functions agree outside a compact set. -/
 theorem eventuallyEq_of_projectsAtInfinity
     (hFd : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) F x) (hG : IsHomogeneousAtInfinity Z 1 G)
     (hGd : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) G x)
@@ -223,10 +223,10 @@ end
 end IsHomogeneousAtInfinity
 
 include h hZα in
-/-- **Every contact vector field on a section comes from a function linear at infinity**: a smooth
-vector field `V` on `S` preserving the contact structure `ker ι^* α` is the projection at infinity
-of the Hamiltonian field of a smooth function on the completion which is linear at infinity
-(homogeneous of degree `1`). -/
+/-- **Every contact vector field on a boundaryless section comes from a function linear at
+infinity**: a smooth vector field `V` on `S` preserving the contact structure `ker ι^* α` is the
+projection at infinity of the Hamiltonian field of a smooth function on the completion which is
+linear at infinity (homogeneous of degree `1`). -/
 theorem IsLiouvilleSection.exists_projectsAtInfinity_hamiltonianVectorField
     (hV : ContMDiff J J.tangent (⊤ : ℕ∞) (T% V))
     (hVβ : PreservesDistribution J (SmoothForm.mpullback ι hσ.contMDiff α).kerDistribution V) :
@@ -264,7 +264,7 @@ include h hZα
 ideal contact boundary.** If `F` is linear at infinity (homogeneous of degree `1`) and smooth
 outside a compact set, then `X_F` projects at infinity to exactly one vector field on `∂∞M`, and
 this vector field is smooth and preserves the contact structure of `∂∞M`. The smooth structure and
-the contact form are those of a section of the flow. -/
+the contact form are those of a boundaryless section of the flow. -/
 theorem IsHomogeneousAtInfinity.exists_forall_projectsAtInfinity_openMk_iff
     (hF : IsHomogeneousAtInfinity Z 1 F)
     (hFs : ∀ᶠ x in cocompact M, ContMDiffAt I 𝓘(ℝ) (⊤ : ℕ∞) F x) :
@@ -286,7 +286,8 @@ theorem IsHomogeneousAtInfinity.exists_forall_projectsAtInfinity_openMk_iff
 /-- **A function linear at infinity is determined outside a compact set by its contact vector field
 on the ideal contact boundary**: if two functions are linear at infinity (homogeneous of degree `1`)
 and differentiable outside a compact set, and their Hamiltonian fields project at infinity to the
-same vector field on `∂∞M`, then the functions agree outside a compact set. -/
+same vector field on `∂∞M`, then the functions agree outside a compact set. The smooth structure is
+that of a boundaryless section of the flow. -/
 theorem IsHomogeneousAtInfinity.eventuallyEq_of_projectsAtInfinity_openMk
     (hF : IsHomogeneousAtInfinity Z 1 F)
     (hFd : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) F x) (hG : IsHomogeneousAtInfinity Z 1 G)
@@ -306,7 +307,8 @@ theorem IsHomogeneousAtInfinity.eventuallyEq_of_projectsAtInfinity_openMk
 /-- **Every contact vector field on the ideal contact boundary comes from a function linear at
 infinity**: a smooth vector field `V` on `∂∞M` preserving the contact structure is the projection
 at infinity of the Hamiltonian field of a smooth function on the completion which is linear at
-infinity (homogeneous of degree `1`). -/
+infinity (homogeneous of degree `1`). The smooth structure and the contact form are those of a
+boundaryless section of the flow. -/
 theorem IsLiouvilleSection.exists_projectsAtInfinity_openMk :
     letI := hσ.chartedSpace hZ hc
     haveI := hσ.isManifold_chartedSpace hZ hc

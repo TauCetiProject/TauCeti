@@ -464,14 +464,14 @@ theorem isOpen_compl_liouvilleSkeleton : IsOpen (liouvilleSkeleton Z)ᶜ := by
   exact (hσ.isLocalDiffeomorph_flowOf_comp hZ hc).isOpen_range
 
 include hZ hc in
-/-- The projection to a section is smooth on the open submanifold off the skeleton. -/
+/-- The projection to a boundaryless section is smooth on the open submanifold off the skeleton. -/
 theorem contMDiff_openProjection : ContMDiff I J (⊤ : ℕ∞) hσ.openProjection :=
   hσ.contMDiff_projection_comp hZ hc contMDiff_subtypeVal
     fun x ↦ notMem_liouvilleSkeleton_of_mem_liouvilleSkeletonCompl x.property
 
 include hZ hc in
-/-- The differential of the projection to a section undoes the flow-out `(t, s) ↦ ψₜ(ι s)`: it
-sends the image of a tangent vector of `ℝ × S` to its component along `S`. -/
+/-- The differential of the projection to a boundaryless section undoes the flow-out
+`(t, s) ↦ ψₜ(ι s)`: it sends the image of a tangent vector of `ℝ × S` to its component along `S`. -/
 theorem mfderiv_openProjection_mfderiv_flowOf_comp {p : ℝ × S}
     (hp : flowOf Z p.1 (ι p.2) ∈ liouvilleSkeletonCompl Z)
     (v : TangentSpace (𝓘(ℝ).prod J) p) :

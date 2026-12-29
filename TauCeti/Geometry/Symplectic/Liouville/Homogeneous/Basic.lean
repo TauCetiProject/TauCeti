@@ -63,8 +63,8 @@ as the trajectory stays where the equation holds
   set.
 * `TauCeti.IsHomogeneousAtInfinity.of_forall`: a function with `Z F = α F` everywhere is
   homogeneous at infinity.
-* `TauCeti.IsHomogeneousAtInfinity.congr`: homogeneity at infinity depends only on the values of
-  the function outside a compact set.
+* `TauCeti.IsHomogeneousAtInfinity.congr`: on a Hausdorff manifold, homogeneity at infinity depends
+  only on the values of the function outside a compact set.
 * `TauCeti.isHomogeneousAtInfinity_const`: a constant is homogeneous of degree `0` at infinity.
 * `TauCeti.isHomogeneousAtInfinity_const_iff`: on a noncompact manifold a nonzero constant is
   homogeneous at infinity only of degree `0`.
