@@ -44,6 +44,9 @@ constants and recording the monotonicities that later effective estimates need:
 
 * `hermiteCountBound` and `hermiteCountBound_mono`: the polynomial-count expression `(2C+1)^(D+1)·D`
   as a function of the degree and coefficient-height bounds, monotone in both.
+* `hermiteTheorem.rankOfDiscrBdd_mono`, `hermiteTheorem.boundOfDiscBdd_mono`,
+  `coeffBoundOfDiscrBdd_mono` and `monotone_hermiteCountBound_rankOfDiscrBdd`: Mathlib's degree and
+  Minkowski bounds, the coefficient bound, and the explicit count are monotone in the threshold `N`.
 * `ncard_setOf_finiteDimensional_abs_discr_le_le_of_bounds`: the count using any larger degree and
   coefficient-height bounds for the same threshold.
 * `ncard_setOf_finiteDimensional_abs_discr_le_le_of_threshold_le` /
@@ -71,6 +74,31 @@ open scoped IntermediateField
 
 namespace NumberField
 
+namespace hermiteTheorem
+
+/-- The degree bound `rankOfDiscrBdd N` is monotone in `N`. -/
+theorem rankOfDiscrBdd_mono : Monotone rankOfDiscrBdd := by
+  intro N N' h
+  have hc : 0 ≤ Real.log (3 * Real.pi / 4) :=
+    Real.log_nonneg (by linarith [Real.two_le_pi])
+  refine max_le_max le_rfl (Nat.floor_le_floor (div_le_div_of_nonneg_right ?_ hc))
+  rcases Nat.eq_zero_or_pos N with rfl | hN
+  · rw [Nat.cast_zero, mul_zero, Real.log_zero]
+    rcases Nat.eq_zero_or_pos N' with rfl | hN'
+    · simp
+    · exact Real.log_nonneg (by nlinarith [(Nat.one_le_cast (α := ℝ)).2 hN'])
+  · exact Real.log_le_log (by positivity) (by gcongr)
+
+/-- Mathlib's bound `boundOfDiscBdd N` for the Minkowski bound is monotone in `N`. -/
+theorem boundOfDiscBdd_mono : Monotone boundOfDiscBdd := by
+  intro N N' h
+  have hD := rankOfDiscrBdd_mono h
+  dsimp only [boundOfDiscBdd]
+  gcongr
+  exact one_le_two
+
+end hermiteTheorem
+
 /-- An explicit height bound for the integer minimal polynomial of a primitive generator of a number
 field of discriminant `≤ N`. It is `⌈M ^ D * (D.choose (D / 2))⌉₊` where `D = rankOfDiscrBdd N` is
 Mathlib's degree bound and `M = max √(1 + boundOfDiscBdd N ^ 2) 1` dominates the per-conjugate bound
@@ -78,6 +106,13 @@ of both the real and complex primitive elements of `finite_of_discr_bdd`. -/
 noncomputable def coeffBoundOfDiscrBdd (N : ℕ) : ℕ :=
   ⌈(max (Real.sqrt (1 + (boundOfDiscBdd N : ℝ) ^ 2)) 1) ^ rankOfDiscrBdd N
       * ((rankOfDiscrBdd N).choose (rankOfDiscrBdd N / 2) : ℝ)⌉₊
+
+/-- The defining formula of `NumberField.coeffBoundOfDiscrBdd`. -/
+theorem coeffBoundOfDiscrBdd_def (N : ℕ) :
+    coeffBoundOfDiscrBdd N =
+      ⌈(max (Real.sqrt (1 + (boundOfDiscBdd N : ℝ) ^ 2)) 1) ^ rankOfDiscrBdd N
+        * ((rankOfDiscrBdd N).choose (rankOfDiscrBdd N / 2) : ℝ)⌉₊ :=
+  (rfl)
 
 /-- **Effective Hermite--Minkowski, generating element.** A number field `K` with `|discr K| ≤ N`
 has a primitive integral generator `a` all of whose infinite places are at most
@@ -220,6 +255,27 @@ theorem hermiteCountBound_mono {D₁ D₂ C₁ C₂ : ℕ} (hD : D₁ ≤ D₂) 
   omega
 
 attribute [gcongr] hermiteCountBound_mono
+
+/-- The coefficient bound `coeffBoundOfDiscrBdd N` is monotone in `N`. -/
+theorem coeffBoundOfDiscrBdd_mono : Monotone coeffBoundOfDiscrBdd := by
+  intro N N' h
+  have hD := rankOfDiscrBdd_mono h
+  have hM : (boundOfDiscBdd N : ℝ) ≤ boundOfDiscBdd N' := by exact_mod_cast boundOfDiscBdd_mono h
+  have hchoose : (rankOfDiscrBdd N).choose (rankOfDiscrBdd N / 2) ≤
+      (rankOfDiscrBdd N').choose (rankOfDiscrBdd N' / 2) :=
+    (Nat.choose_le_choose _ hD).trans (Nat.choose_le_middle _ _)
+  rw [coeffBoundOfDiscrBdd_def, coeffBoundOfDiscrBdd_def]
+  refine Nat.ceil_mono (mul_le_mul ?_ (by exact_mod_cast hchoose) (by positivity) (by positivity))
+  calc (max √(1 + (boundOfDiscBdd N : ℝ) ^ 2) 1) ^ rankOfDiscrBdd N
+      ≤ (max √(1 + (boundOfDiscBdd N' : ℝ) ^ 2) 1) ^ rankOfDiscrBdd N := by gcongr
+    _ ≤ (max √(1 + (boundOfDiscBdd N' : ℝ) ^ 2) 1) ^ rankOfDiscrBdd N' :=
+        pow_le_pow_right₀ (le_max_right _ _) hD
+
+/-- **The explicit Hermite count is monotone**: `H(N) ≤ H(N')` for `N ≤ N'`, where
+`H(N) = hermiteCountBound (rankOfDiscrBdd N) (coeffBoundOfDiscrBdd N)`. -/
+theorem monotone_hermiteCountBound_rankOfDiscrBdd :
+    Monotone fun N ↦ hermiteCountBound (rankOfDiscrBdd N) (coeffBoundOfDiscrBdd N) :=
+  fun _ _ h ↦ hermiteCountBound_mono (rankOfDiscrBdd_mono h) (coeffBoundOfDiscrBdd_mono h)
 
 /-- The effective Hermite--Minkowski count with the exact constants packaged as
 `hermiteCountBound`. -/
