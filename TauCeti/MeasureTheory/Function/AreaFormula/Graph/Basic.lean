@@ -17,6 +17,7 @@ import TauCeti.Analysis.Normed.Lp.ProdLp.Lipschitz
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
+import TauCeti.MeasureTheory.Measure.ChangeOfVariables
 
 /-!
 # Surface measure on Lipschitz graphs
@@ -398,16 +399,16 @@ theorem restrict_euclideanHausdorffMeasure_normalGraphEmbedding_image_eq_map_wit
         ENNReal.ofReal (Real.sqrt (1 + ‖fderiv ℝ φ x‖ ^ 2))) := by
   have hm : MeasurableEmbedding (TauCeti.normalGraphEmbedding φ) :=
     hφ.normalGraphEmbedding.continuous.measurableEmbedding (injective_normalGraphEmbedding φ)
+  have hgraph (t : Set E) (ht : MeasurableSet t) :=
+    hφ.euclideanHausdorffMeasure_normalGraphEmbedding_image_eq_lintegral_sqrt_one_add_norm_fderiv_sq
+      (s := t) ht
   -- Restricting the formula for the graph over `univ` avoids assuming that `s` is measurable.
   have huniv : (μHE[finrank ℝ E]).restrict (TauCeti.normalGraphEmbedding φ '' univ) =
       Measure.map (TauCeti.normalGraphEmbedding φ) (volume.withDensity fun x =>
         ENNReal.ofReal (Real.sqrt (1 + ‖fderiv ℝ φ x‖ ^ 2))) := by
-    ext t ht
-    rw [hm.map_apply, withDensity_apply _ (hm.measurable ht), ← lintegral_indicator_one ht,
-      hφ.lintegral_normalGraphEmbedding_image_eq_lintegral_sqrt_one_add_norm_fderiv_sq_mul .univ,
-      Measure.restrict_univ, ← lintegral_indicator (hm.measurable ht)]
-    refine lintegral_congr fun x => ?_
-    by_cases hx : TauCeti.normalGraphEmbedding φ x ∈ t <;> simp [indicator, hx]
+    simpa only [Measure.restrict_univ] using
+      (Measure.map_withDensity_eq_restrict_image volume (μHE[finrank ℝ E]) .univ
+        (hm.measurable.comp measurable_subtypeVal) fun t ht _ ↦ hgraph t ht).symm
   rw [← Measure.restrict_restrict_of_subset (image_mono (subset_univ s)), huniv, hm.restrict_map,
     preimage_image_eq _ hm.injective, restrict_withDensity']
 
