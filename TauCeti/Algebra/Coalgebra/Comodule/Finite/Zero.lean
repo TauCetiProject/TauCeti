@@ -30,10 +30,7 @@ variable {R : Type u} [CommSemiring R] {C : Type v} [AddCommMonoid C] [Module R 
 
 /-- The zero objects among the finite comodules are those whose underlying module is trivial. -/
 theorem isZero_iff_subsingleton {M : FGComoduleCat.{u, v, w} R C} : IsZero M ↔ Subsingleton M := by
-  refine ⟨fun h ↦ subsingleton_of_forall_eq 0 fun m ↦ ?_, fun h ↦ ?_⟩
-  · simpa using ConcreteCategory.congr_hom (h.eq_of_src (𝟙 M) 0) m
-  · -- The carrier of `M` is that of the ambient comodule `M.obj`, by definition.
-    have : Subsingleton M.obj := h
-    exact .of_full_of_faithful_of_isZero incl M (ComoduleCat.isZero_of_subsingleton R C M.obj)
+  refine ⟨fun h ↦ subsingleton_of_forall_eq 0 fun m ↦ ?_, fun _ ↦ isZero_of_subsingleton M⟩
+  simpa using ConcreteCategory.congr_hom (h.eq_of_src (𝟙 M) 0) m
 
 end TauCeti.FGComoduleCat
