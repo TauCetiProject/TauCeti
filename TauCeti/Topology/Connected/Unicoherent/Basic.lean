@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors, Paulo Duarte
 -/
 module
 
-public import Mathlib.Algebra.Group.Defs
+public import Mathlib.Topology.Algebra.Monoid.Defs
+public import Mathlib.Topology.Connected.TotallyDisconnected
 public import Mathlib.Topology.Homeomorph.Defs
 public import TauCeti.Topology.Connected.Basic
 import Mathlib.Topology.Homeomorph.Lemmas
@@ -34,9 +35,10 @@ Jordan curve theorem.
   it is enough that the intersection of two closed preconnected sets covering it is never the union
   of two disjoint nonempty closed sets.
 * `TauCeti.UnicoherentSpace.of_forall_exists_continuousOn_eq_add`, the cocycle criterion: a
-  connected space is unicoherent if, for some nontrivial discrete group `A`, every locally constant
-  `A`-valued function on the intersection of two open sets covering the space is a difference of
-  locally constant functions on the two sets. A left-cancellative addition on `A` is enough.
+  connected space is unicoherent if, for some nontrivial totally disconnected group `A`, every
+  continuous `A`-valued function on the intersection of two open sets covering the space is a
+  difference of continuous functions on the two sets. A left-cancellative addition on `A` with
+  continuous translations is enough.
 
 ## Implementation notes
 
@@ -122,12 +124,14 @@ theorem of_forall_not_disjoint [ConnectedSpace X]
   isPreconnected_inter s t hsc htc hs ht h :=
     (hsc.inter htc).isPreconnected_iff_forall_disjoint.2 fun c d ↦ H s t c d hsc htc hs ht h
 
-/-- **Cocycle criterion.** Let `A` be a nontrivial discrete space with a left-cancellative addition,
-for example a discrete group. A connected space is unicoherent if, for every two open sets `U` and
-`V` covering it, every function `g` to `A` that is locally constant on `U ∩ V` satisfies `b = a + g`
-on `U ∩ V` for some `a` locally constant on `U` and `b` locally constant on `V`. -/
+/-- **Cocycle criterion.** Let `A` be a nontrivial totally disconnected space with a
+left-cancellative addition that is continuous in each variable, for example a discrete group or `ℚ`.
+A connected space is unicoherent if, for every two open sets `U` and `V` covering it, every function
+`g` to `A` that is continuous on `U ∩ V` satisfies `b = a + g` on `U ∩ V` for some `a` continuous on
+`U` and `b` continuous on `V`. -/
 theorem of_forall_exists_continuousOn_eq_add {A : Type*} [Add A] [IsLeftCancelAdd A]
-    [TopologicalSpace A] [DiscreteTopology A] [Nontrivial A] [ConnectedSpace X]
+    [TopologicalSpace A] [SeparatelyContinuousAdd A] [TotallyDisconnectedSpace A] [Nontrivial A]
+    [ConnectedSpace X]
     (H : ∀ U V : Set X, IsOpen U → IsOpen V → U ∪ V = univ → ∀ g : X → A,
       ContinuousOn g (U ∩ V) → ∃ a b : X → A, ContinuousOn a U ∧ ContinuousOn b V ∧
         ∀ x ∈ U ∩ V, b x = a x + g x) :
@@ -140,7 +144,7 @@ theorem of_forall_exists_continuousOn_eq_add {A : Type*} [Add A] [IsLeftCancelAd
   have hpd : p ∈ dᶜ := hcd.notMem_of_mem_left hp
   have hqc : q ∈ cᶜ := hcd.notMem_of_mem_right hq
   have hcov : dᶜ ∪ cᶜ = univ := by rw [← compl_inter, hcd.symm.inter_eq, compl_empty]
-  -- The function equal to `k` on `s` and to `l` off `s` is locally constant off `s ∩ t`.
+  -- The function equal to `k` on `s` and to `l` off `s` is continuous off `s ∩ t`.
   have hg : ContinuousOn (s.piecewise (fun _ ↦ k) fun _ ↦ l) (dᶜ ∩ cᶜ) := by
     rw [← compl_union, union_comm, hu, compl_inter]
     refine ContinuousOn.union_of_isOpen ?_ ?_ hsc.isOpen_compl htc.isOpen_compl
@@ -153,7 +157,7 @@ theorem of_forall_exists_continuousOn_eq_add {A : Type*} [Add A] [IsLeftCancelAd
       (h : ∀ x ∈ r, x ∈ dᶜ ∩ cᶜ → s.piecewise (fun _ ↦ k) (fun _ ↦ l) x = m) : a p + m = b q :=
     hr.eq_of_eqOn_inter (f := (a · + m)) hd.isOpen_compl hc.isOpen_compl
       ((subset_univ r).trans hcov.ge)
-      ((continuous_of_discreteTopology (f := (· + m))).comp_continuousOn
+      ((SeparatelyContinuousAdd.continuous_add_const (a := m)).comp_continuousOn
         (ha.mono inter_subset_right))
       (hb.mono inter_subset_right) (fun x hx ↦ by simp only [hab x hx.2, h x hx.1 hx.2])
       ⟨hpr, hpd⟩ ⟨hqr, hqc⟩
