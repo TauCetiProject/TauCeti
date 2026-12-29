@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Cylinder.End
 import TauCeti.Geometry.Manifold.Instances.AddCircle
 import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.Existence
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.UnitaryFrame.Cylinder
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.Instances.Real.Periodic
 
 /-!
@@ -77,27 +76,26 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 
 section End
 
-variable {f : ℝ × AddCircle (1 : ℝ) → M} {ε T : ℝ}
+variable [T2Space M] [I.Boundaryless] {f : ℝ × AddCircle (1 : ℝ) → M} {ε T : ℝ}
 
-omit [FiniteDimensional ℂ F] in
+omit [T2Space M] [I.Boundaryless] [FiniteDimensional ℂ F] in
 /-- **The frame on an end read from a frame near the orbit.** Let `Θ` be a family of maps
-`F → T_y M` over an open subset `W` of `S¹ × M` which is `Cⁿ` and unitary for `J'`. If
-`(t, f(s, t)) ∈ W` and `J (s, t) = J' t` where `ε s > T`, the maps `Θ_t(f(s, t))` are there a `Cⁿ`
-unitary frame along `f`. -/
-private theorem exists_unitary_frame_eq_orbitFrame (hF : finrank ℝ F = finrank ℝ E)
-    [FiniteDimensional ℝ F]
+`F → T_y M` over a subset `W` of `S¹ × M` which is `Cⁿ` and unitary for `J'`. If `(t, f(s, t)) ∈ W`
+and `J (s, t) = J' t` where `ε s ≥ T`, the maps `Θ_t(f(s, t))` are a `Cⁿ` unitary frame along `f`
+where `ε s > T` (`TauCeti.exists_contMDiffOn_frame_eq_of_isInvertible`). -/
+private theorem exists_unitary_frame_eq_orbitFrame [FiniteDimensional ℝ F]
+    (hF : finrank ℝ F = finrank ℝ E)
     {J : ℝ × AddCircle (1 : ℝ) → ∀ y : M, AlmostComplexStructure (TangentSpace I y)}
     {J' : ℝ → ∀ y : M, AlmostComplexStructure (TangentSpace I y)}
-    (hJJ' : ∀ s, T < ε * s → ∀ t : ℝ, J (s, t) = J' t)
     (hf : ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ)) I n f) {W : Set (AddCircle (1 : ℝ) × M)}
-    (hfW : ∀ y : ℝ × AddCircle (1 : ℝ), T < ε * y.1 → (y.2, f y) ∈ W)
     {Θ : AddCircle (1 : ℝ) → ∀ y, F →L[ℝ] TangentSpace I y}
     (hΘ : ContMDiffOn ((𝓘(ℝ, ℝ).prod I).prod 𝓘(ℝ, F)) I.tangent n
       (fun q : (AddCircle (1 : ℝ) × M) × F ↦ (⟨q.1.2, Θ q.1.1 q.1.2 q.2⟩ : TangentBundle I M))
       (W ×ˢ univ))
     (hΘW : ∀ (t : ℝ) y, ((t : AddCircle (1 : ℝ)), y) ∈ W → (Θ t y).IsInvertible ∧
       (∀ v, Θ t y (Complex.I • v) = J' t y (Θ t y v)) ∧
-      ∀ v w, σ.eval₂ y (Θ t y v) (Θ t y w) = (inner ℂ v w).im) :
+      ∀ v w, σ.eval₂ y (Θ t y v) (Θ t y w) = (inner ℂ v w).im)
+    (hfW : ∀ s, T ≤ ε * s → ∀ t : ℝ, J (s, t) = J' t ∧ ((t : AddCircle (1 : ℝ)), f (s, t)) ∈ W) :
     ∃ ψ : ∀ y, F ≃L[ℝ] TangentSpace I (f y),
       ContMDiffOn ((𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ)).prod 𝓘(ℝ, F)) I.tangent n
         (fun q : (ℝ × AddCircle (1 : ℝ)) × F ↦ (⟨f q.1, ψ q.1 q.2⟩ : TangentBundle I M))
@@ -107,50 +105,23 @@ private theorem exists_unitary_frame_eq_orbitFrame (hF : finrank ℝ F = finrank
       (∀ y : ℝ × AddCircle (1 : ℝ), T < ε * y.1 → ∀ v w,
         σ.eval₂ (f y) (ψ y v) (ψ y w) = (inner ℂ v w).im) ∧
       ∀ y : ℝ × AddCircle (1 : ℝ), T < ε * y.1 → ∀ v, ψ y v = Θ y.2 (f y) v := by
-  classical
-  let ψ (y : ℝ × AddCircle (1 : ℝ)) : F ≃L[ℝ] TangentSpace I (f y) :=
-    if h : (Θ y.2 (f y)).IsInvertible then h.toContinuousLinearEquiv
-    else (ContinuousLinearEquiv.ofFinrankEq hF : F ≃L[ℝ] E)
-  have hψ (y : ℝ × AddCircle (1 : ℝ)) (hy : T < ε * y.1) (v : F) : ψ y v = Θ y.2 (f y) v := by
-    obtain ⟨t, ht⟩ := QuotientAddGroup.mk_surjective y.2
-    have hi : (Θ y.2 (f y)).IsInvertible := ht ▸ (hΘW t _ (ht ▸ hfW y hy)).1
-    simp only [ψ, hi, ↓reduceDIte, ContinuousLinearMap.IsInvertible.toContinuousLinearEquiv_apply]
-  refine ⟨ψ, ?_, fun ⟨s, θ⟩ hy v ↦ ?_, fun ⟨s, θ⟩ hy v w ↦ ?_, hψ⟩
-  rotate_left
-  · obtain ⟨t, rfl⟩ := QuotientAddGroup.mk_surjective θ
-    rw [hψ _ hy, hψ _ hy, hJJ' s hy t]
-    exact (hΘW t _ (hfW _ hy)).2.1 v
-  · obtain ⟨t, rfl⟩ := QuotientAddGroup.mk_surjective θ
-    rw [hψ _ hy, hψ _ hy]
-    exact (hΘW t _ (hfW _ hy)).2.2 v w
-  have hc : ContMDiff ((𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ)).prod 𝓘(ℝ, F)) ((𝓘(ℝ, ℝ).prod I).prod 𝓘(ℝ, F)) n
-      (fun q : (ℝ × AddCircle (1 : ℝ)) × F ↦ ((q.1.2, f q.1), q.2)) :=
-    ((contMDiff_snd.comp contMDiff_fst).prodMk (hf.comp contMDiff_fst)).prodMk contMDiff_snd
-  refine (hΘ.comp (hc.contMDiffOn (s := {y | T < ε * y.1} ×ˢ univ))
-    fun q hq ↦ ⟨hfW q.1 hq.1, mem_univ _⟩).congr fun q hq ↦ ?_
-  simp only [comp_apply, hψ q.1 hq.1]
-
-omit [FiniteDimensional ℝ E] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] in
-/-- **Uniform convergence along an end.** If `f(s, t)` converges to a one-periodic curve `x` as
-`s` runs along `l`, at every angle `t ∈ [0, 1]` within `[0, 1]`, then eventually `(t, f(s, t))` lies
-in any given neighbourhood of the graph of `x` in `S¹ × M`, for all angles `t`. -/
-private theorem eventually_forall_mem_of_tendsto {l : Filter ℝ} {x : ℝ → M} (hx : Periodic x 1)
-    (hfx : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun z : ℝ × ℝ ↦ f (z.1, z.2)) (l ×ˢ 𝓝[Icc 0 1] t)
-      (𝓝 (x t))) {W : Set (AddCircle (1 : ℝ) × M)} (hW : IsOpen W)
-    (hxW : ∀ t : ℝ, ((t : AddCircle (1 : ℝ)), x t) ∈ W) :
-    ∀ᶠ s in l, ∀ θ, (θ, f (s, θ)) ∈ W := by
-  have hev := eventually_forall_of_periodic_of_forall_eventually_prod_nhds (l := l) one_pos
-    (p := fun z : ℝ × ℝ ↦ ((z.2 : AddCircle (1 : ℝ)), f (z.1, z.2)) ∈ W)
-    (fun s t ↦ by simp only [AddCircle.coe_add_period]) fun t _ ↦
-      (((AddCircle.continuous_mk' (1 : ℝ)).continuousAt.tendsto.comp tendsto_snd).prodMk_nhds
-        (tendsto_prod_nhds_of_periodic_of_tendsto_nhdsWithin_Icc one_pos
-          (fun s t ↦ by simp only [AddCircle.coe_add_period]) hx hfx t)).eventually
-            (hW.mem_nhds (hxW t))
-  filter_upwards [hev] with s hs θ
-  obtain ⟨t, rfl⟩ := QuotientAddGroup.mk_surjective θ
-  exact hs t
-
-variable [T2Space M] [I.Boundaryless]
+  have hyW (y : ℝ × AddCircle (1 : ℝ)) (hy : T < ε * y.1) :
+      ∃ t : ℝ, y.2 = t ∧ J y = J' t ∧ (y.2, f y) ∈ W := by
+    obtain ⟨s, θ⟩ := y
+    obtain ⟨t, rfl⟩ := QuotientAddGroup.mk_surjective θ
+    exact ⟨t, rfl, hfW s hy.le t⟩
+  obtain ⟨ψ, hψ, hψΘ⟩ := exists_contMDiffOn_frame_eq_of_isInvertible hF hΘ
+    (S := {y : ℝ × AddCircle (1 : ℝ) | T < ε * y.1}) contMDiff_snd.contMDiffOn hf.contMDiffOn
+    (fun y hy ↦ (hyW y hy).choose_spec.2.2) fun y hy ↦ by
+      obtain ⟨t, ht, -, hW⟩ := hyW y hy
+      exact ht ▸ (hΘW t _ (ht ▸ hW)).1
+  refine ⟨ψ, hψ, fun y hy v ↦ ?_, fun y hy v w ↦ ?_, hψΘ⟩
+  · obtain ⟨t, ht, hJ, hW⟩ := hyW y hy
+    rw [hψΘ y hy, hψΘ y hy, hJ, ht]
+    exact (hΘW t _ (ht ▸ hW)).2.1 v
+  · obtain ⟨t, ht, -, hW⟩ := hyW y hy
+    rw [hψΘ y hy, hψΘ y hy, ht]
+    exact (hΘW t _ (ht ▸ hW)).2.2 v w
 
 /-- **Making a unitary frame an orbit frame on one end.** Let `φ` be a `Cⁿ` unitary frame along a
 map `f` of the cylinder which, on the end `s → ∞` (for `ε = 1`) or `s → -∞` (for `ε = -1`),
@@ -201,13 +172,16 @@ private theorem exists_unitary_frame_eq_orbitFrame_end (hσ : σ.IsSymplectic) (
     ((hflow 1).trans (by simpa using hxp 0))
   -- Beyond some height `T' ≥ T` it gives a unitary frame `ψ` along `f`.
   obtain ⟨T', hTT', hT'⟩ : ∃ T', T ≤ T' ∧ ∀ s, T' ≤ ε * s →
-      (∀ t : ℝ, J (s, t) = J' t) ∧ ∀ θ, (θ, f (s, θ)) ∈ W := by
-    have hev := hJJ'.and (eventually_forall_mem_of_tendsto hxp hfx hW fun t ↦ hflow t ▸ hxW t)
+      ∀ t : ℝ, J (s, t) = J' t ∧ ((t : AddCircle (1 : ℝ)), f (s, t)) ∈ W := by
+    have hev := hJJ'.and (eventually_forall_mem_of_periodic_of_tendsto_nhdsWithin_Icc one_pos
+      (f := fun z : ℝ × ℝ ↦ f (z.1, z.2)) (fun s t ↦ by simp only [AddCircle.coe_add_period])
+      hxp hfx hW fun t ↦ hflow t ▸ hxW t)
     rw [hl, eventually_comap] at hev
     obtain ⟨T', hT'⟩ := eventually_atTop.1 hev
-    exact ⟨max T T', le_max_left _ _, fun s hs ↦ hT' _ ((le_max_right _ _).trans hs) s rfl⟩
-  obtain ⟨ψ, hψ, hψJ, hψσ, hψΘ⟩ := exists_unitary_frame_eq_orbitFrame hF
-    (fun s hs ↦ (hT' s (le_of_lt hs)).1) hf (fun y hy ↦ (hT' y.1 (le_of_lt hy)).2 y.2) hΘs hΘW
+    exact ⟨max T T', le_max_left _ _, fun s hs t ↦
+      ⟨(hT' _ ((le_max_right _ _).trans hs) s rfl).1 t,
+        (hT' _ ((le_max_right _ _).trans hs) s rfl).2 t⟩⟩
+  obtain ⟨ψ, hψ, hψJ, hψσ, hψΘ⟩ := exists_unitary_frame_eq_orbitFrame hF hf hΘs hΘW hT'
   -- Change `φ` to `ψ` twisted by a loop `g`, and twist `Θ` by the same loop.
   obtain ⟨χ, g, hχ, hχJ, hχσ, hg, hχφ, hχψ⟩ :=
     SmoothTwoForm.exists_contMDiff_unitary_frame_cylinder_eq_comp_loop (K := fun y ↦ J y (f y)) hε
@@ -220,20 +194,20 @@ private theorem exists_unitary_frame_eq_orbitFrame_end (hσ : σ.IsSymplectic) (
   · rw [hl]
     filter_upwards [tendsto_comap.eventually_ge_atTop (T' + 1)] with s hs t v
     rw [hχψ _ hs, hψΘ _ ((lt_add_one T').trans_le hs)]
-    rfl
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
+      ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv]
 
 end End
 
 /-! ### Frames along the whole cylinder -/
 
-omit [FiniteDimensional ℝ E] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] in
-/-- A map of the cylinder `ℝ × S¹` is `Cⁿ` if the one-periodic map of the plane it is read off
-from is. -/
-private theorem contMDiff_of_comp_coe {f : ℝ × AddCircle (1 : ℝ) → M}
-    (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I n fun z : ℝ × ℝ ↦ f (z.1, z.2)) :
-    ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ)) I n f :=
-  (AddCircle.contMDiff_of_comp_prodMap_coe (f := f ∘ Prod.swap)
-    (hf.comp (contMDiff_snd.prodMk_space contMDiff_fst))).comp (contMDiff_snd.prodMk contMDiff_fst)
+/-- A map of the plane which is one-periodic in the second coordinate is read off from a map of
+the cylinder `ℝ × S¹`. -/
+private theorem exists_eq_comp_coe {α : Type*} {u : ℝ × ℝ → α} (hu : ∀ z, u (z + (0, 1)) = u z) :
+    ∃ f : ℝ × AddCircle (1 : ℝ) → α, u = fun z ↦ f (z.1, z.2) :=
+  ⟨fun y ↦ Periodic.lift (f := fun t ↦ u (y.1, t)) (c := 1)
+    (fun t ↦ by simpa using hu (y.1, t)) y.2,
+      funext fun z ↦ (Periodic.lift_coe (f := fun t ↦ u (z.1, t)) _ z.2).symm⟩
 
 namespace SmoothTwoForm.IsSymplectic
 
@@ -289,26 +263,24 @@ theorem exists_isUnitaryCylinderFrame_isUnitaryOrbitFrame (hσ : σ.IsSymplectic
           Θ₁ Ψ₁ ∧ ∀ᶠ s in atTop, ∀ t v, χ (s, t) v = Θ₁ t (u (s, t)) v := by
   have : Fact (finrank ℝ E = 2 * finrank ℂ F) := ⟨hF.symm.trans (finrank_real_of_complex F)⟩
   -- Read `u` and `J` on the cylinder.
-  obtain ⟨f, rfl⟩ : ∃ f : ℝ × AddCircle (1 : ℝ) → M, u = fun z ↦ f (z.1, z.2) :=
-    ⟨fun y ↦ Periodic.lift (f := fun t ↦ u (y.1, t)) (c := 1)
-      (fun t ↦ by simpa using hup (y.1, t)) y.2, rfl⟩
-  obtain ⟨J, rfl⟩ : ∃ J' : ℝ × AddCircle (1 : ℝ) → ∀ y : M,
-      AlmostComplexStructure (TangentSpace I y), J = fun z ↦ J' (z.1, z.2) :=
-    ⟨fun y ↦ Periodic.lift (f := fun t ↦ J (y.1, t)) (c := 1)
-      (fun t ↦ by simpa using hJp (y.1, t)) y.2, rfl⟩
+  obtain ⟨f, rfl⟩ := exists_eq_comp_coe hup
+  obtain ⟨J, rfl⟩ := exists_eq_comp_coe hJp
   have hJω' (y : ℝ × AddCircle (1 : ℝ)) (q : M) :
       (hσ.isNondegenerate.symplecticFormAt q).Compatible (J y q) := by
-    obtain ⟨s, θ⟩ := y
-    obtain ⟨t, rfl⟩ := QuotientAddGroup.mk_surjective θ
+    obtain ⟨s, ⟨t⟩⟩ := y
     exact hJω (s, t) q
-  have hf := contMDiff_of_comp_coe hu
-  have hJf : ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ)) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n fun y ↦
+  have hcoe : ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ)) 𝓘(ℝ, ℝ × ℝ) n fun z : ℝ × ℝ ↦ (z.1, z.2) :=
+    contMDiff_fst.prodMk_space contMDiff_snd
+  have hf : ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ)) I n f :=
+    AddCircle.contMDiff_of_comp_prodMap_id_coe (hu.comp hcoe)
+  have hJu : ContMDiff 𝓘(ℝ, ℝ × ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n fun z : ℝ × ℝ ↦
       TotalSpace.mk' (E →L[ℝ] E) (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y)
-        (f y) (J y (f y)).toLinearMap.toContinuousLinearMap :=
-    contMDiff_of_comp_coe fun z ↦ (hJ z).comp z (contMDiffAt_id.prodMk hu.contMDiffAt)
+        (f (z.1, z.2)) (J (z.1, z.2) (f (z.1, z.2))).toLinearMap.toContinuousLinearMap :=
+    fun z ↦ (hJ z).comp z (contMDiffAt_id.prodMk hu.contMDiffAt)
   -- A global frame, changed first on the end `s → ∞` and then on the end `s → -∞`.
   obtain ⟨φ, hφ, hφJ, hφσ⟩ := hσ.isNondegenerate.exists_contMDiff_unitary_frame_cylinder (G := F)
-    (K := fun y ↦ J y (f y)) (fun y ↦ hJω' y (f y)) hJf
+    (K := fun y ↦ J y (f y)) (fun y ↦ hJω' y (f y))
+    (AddCircle.contMDiff_of_comp_prodMap_id_coe (hJu.comp hcoe))
   have hx₀ := mem_periodicSolutions.1 x₀.property
   have hx₁ := mem_periodicSolutions.1 x₁.property
   obtain ⟨χ₁, Θ₁, Ψ₁, hχ₁, hχ₁J, hχ₁σ, -, hΘ₁, hχΘ₁⟩ :=
@@ -326,12 +298,11 @@ theorem exists_isUnitaryCylinderFrame_isUnitaryOrbitFrame (hσ : σ.IsSymplectic
         contMDiff_snd
   have hχs := hχ.comp hc
   refine ⟨fun z ↦ χ (z.1, z.2), Θ₀, Θ₁, Ψ₀, Ψ₁, hχs,
-    ⟨fun v ↦ (hχs.comp (contMDiff_id.prodMk contMDiff_const)).of_le ?_, fun z v ↦ ?_,
+    ⟨fun v ↦ (hχs.comp (contMDiff_id.prodMk contMDiff_const)).of_le
+      ((by norm_num : (1 : WithTop ℕ∞) ≤ 4).trans (WithTop.coe_le_coe.2 hn)), fun z v ↦ ?_,
       fun z v ↦ (hχJ _ v).symm, fun z ↦ hχσ _⟩, ⟨hΘ₀, hχΘ₀⟩, hΘ₁, ?_⟩
-  · exact (by norm_num : (1 : WithTop ℕ∞) ≤ 4).trans (WithTop.coe_le_coe.2 hn)
-  · have h : ((z + (0, 1)).1, ((z + (0, 1)).2 : AddCircle (1 : ℝ))) = (z.1, (z.2 : AddCircle _)) :=
-      by simp
-    exact congrArg (fun y ↦ (⟨f y, χ y v⟩ : TangentBundle I M)) h
+  · exact congrArg (fun y ↦ (⟨f y, χ y v⟩ : TangentBundle I M)) (by simp :
+      ((z + (0, 1)).1, ((z + (0, 1)).2 : AddCircle (1 : ℝ))) = (z.1, (z.2 : AddCircle _)))
   · filter_upwards [hχΘ₁, eventually_ge_atTop 0] with s hs hs0 t v
     rw [hχχ₁ _ (by simpa using hs0)]
     exact hs t v

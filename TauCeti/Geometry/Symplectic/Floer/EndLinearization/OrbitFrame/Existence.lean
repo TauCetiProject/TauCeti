@@ -17,6 +17,7 @@ import TauCeti.Geometry.Symplectic.Duality
 import TauCeti.Geometry.Symplectic.Hamiltonian.CommutingFlow
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.GraphFrame
 import TauCeti.Geometry.Symplectic.QuasiPeriodicFrame
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # Existence of unitary frames near a periodic orbit
@@ -46,7 +47,9 @@ the frame above, and any frame read along the ends of a map, is checked to be on
 
 The frame is constructed for all points near the orbit, and it is unitary at all of them, so along
 the end of a map `u` converging to the orbit the maps `Θ_t(u(s, t))` form a unitary frame of
-`u^* TM`.
+`u^* TM`. In general, a family `Θ` of maps `F → T_y M` over a set `W` of pairs `(t, y)`, `Cⁿ` into
+the tangent bundle and invertible, gives `Cⁿ` frames `Θ_(a z)(f z)` along `Cⁿ` maps `a` and `f`
+with `(a z, f z) ∈ W` (`TauCeti.exists_contMDiffOn_frame_eq_of_isInvertible`).
 
 ## References
 
@@ -283,3 +286,45 @@ theorem IsSymplectic.exists_isUnitaryOrbitFrame [FiniteDimensional ℂ F]
   exact ⟨W, hW, fun t ↦ (congrFun hγ t).symm ▸ hγW t, Θ, Ψ, hΨ, hΘ, hΘW⟩
 
 end TauCeti.SmoothTwoForm
+
+namespace TauCeti
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I 1 M] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {EN HN N : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN] [TopologicalSpace HN]
+  {IN : ModelWithCorners ℝ EN HN} [TopologicalSpace N] [ChartedSpace HN N]
+  {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP]
+  {IP : ModelWithCorners ℝ EP HP} [TopologicalSpace P] [ChartedSpace HP P] {n : WithTop ℕ∞}
+
+/-- **Frames along a map read from a family of frames near an orbit.** Let `Θ p y : F → T_y M` be a
+family of linear maps over a subset `W` of `P × M`, `Cⁿ` into the tangent bundle, such as a unitary
+frame near a periodic orbit with `P = S¹`. Let `a : N → P` and `f : N → M` be `Cⁿ` on a set `S`,
+with `(a z, f z) ∈ W` and `Θ (a z) (f z)` invertible for `z ∈ S`. Then there are isomorphisms
+`ψ z : F ≃ T_(f z) M` which over `S` are `Θ (a z) (f z)` and `Cⁿ` into the tangent bundle. -/
+theorem exists_contMDiffOn_frame_eq_of_isInvertible (hF : finrank ℝ F = finrank ℝ E)
+    {W : Set (P × M)} {Θ : P → ∀ y : M, F →L[ℝ] TangentSpace I y}
+    (hΘ : ContMDiffOn ((IP.prod I).prod 𝓘(ℝ, F)) I.tangent n
+      (fun q : (P × M) × F ↦ (⟨q.1.2, Θ q.1.1 q.1.2 q.2⟩ : TangentBundle I M)) (W ×ˢ univ))
+    {a : N → P} {f : N → M} {S : Set N} (ha : ContMDiffOn IN IP n a S)
+    (hf : ContMDiffOn IN I n f S) (hW : ∀ z ∈ S, (a z, f z) ∈ W)
+    (hΘi : ∀ z ∈ S, (Θ (a z) (f z)).IsInvertible) :
+    ∃ ψ : ∀ z, F ≃L[ℝ] TangentSpace I (f z),
+      ContMDiffOn (IN.prod 𝓘(ℝ, F)) I.tangent n
+        (fun q : N × F ↦ (⟨f q.1, ψ q.1 q.2⟩ : TangentBundle I M)) (S ×ˢ univ) ∧
+      ∀ z ∈ S, ∀ v, ψ z v = Θ (a z) (f z) v := by
+  classical
+  let ψ (z : N) : F ≃L[ℝ] TangentSpace I (f z) :=
+    if h : (Θ (a z) (f z)).IsInvertible then h.toContinuousLinearEquiv
+    else (ContinuousLinearEquiv.ofFinrankEq hF : F ≃L[ℝ] E)
+  have hψ (z : N) (hz : z ∈ S) (v : F) : ψ z v = Θ (a z) (f z) v := by
+    simp only [ψ, hΘi z hz, ↓reduceDIte,
+      ContinuousLinearMap.IsInvertible.toContinuousLinearEquiv_apply]
+  have hc : ContMDiffOn (IN.prod 𝓘(ℝ, F)) ((IP.prod I).prod 𝓘(ℝ, F)) n
+      (fun q : N × F ↦ ((a q.1, f q.1), q.2)) (S ×ˢ univ) :=
+    ((ha.comp (contMDiffOn_fst (s := S ×ˢ univ)) fun _ hq ↦ hq.1).prodMk
+      (hf.comp (contMDiffOn_fst (s := S ×ˢ univ)) fun _ hq ↦ hq.1)).prodMk contMDiffOn_snd
+  refine ⟨ψ, (hΘ.comp hc fun q hq ↦ ⟨hW q.1 hq.1, mem_univ _⟩).congr fun q hq ↦ ?_, hψ⟩
+  simp only [comp_apply, hψ q.1 hq.1]
+
+end TauCeti

@@ -9,10 +9,9 @@ public import TauCeti.Geometry.Manifold.Instances.AddCircle
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.UnitaryFrame
 import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Truncation
+import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ComplexTangentBundle
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.UnitaryFrame.Matching
-import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 import TauCeti.Topology.VectorBundle.Complex.Circle
-import TauCeti.Topology.VectorBundle.Pullback.Hom
 
 /-!
 # Unitary frames along a cylinder
@@ -71,31 +70,14 @@ private theorem exists_continuous_complex_frame_cylinder [IsManifold I 1 M] [Fin
     ∃ φ : ∀ y, G ≃L[ℝ] TangentSpace I (f y),
       Continuous (fun q : (ℝ × AddCircle p) × G ↦ (⟨f q.1, φ q.1 q.2⟩ : TangentBundle I M)) ∧
       ∀ y v, φ y (Complex.I • v) = K y (φ y v) := by
-  -- The complex vector bundle `(f^* TM, K)` over the cylinder.
+  -- A frame of the complex vector bundle `(f^* TM, K)` over the cylinder, read in `TM`.
   obtain ⟨g, rfl⟩ : ∃ g : C(ℝ × AddCircle p, M), ⇑g = f :=
     ⟨⟨f, (FiberBundle.continuous_proj (E →L[ℝ] E)
       (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)).comp hK⟩, ContinuousMap.coe_mk _ _⟩
-  let Kc : Bundle.ContinuousComplexStructure E
-      ((g : ℝ × AddCircle p → M) *ᵖ (TangentSpace I)) :=
-    { toFun y := (K y).toLinearMap.toContinuousLinearMap
-      comp_self y := ContinuousLinearMap.ext fun v ↦ (K y).apply_apply v
-      continuous := (Bundle.Pullback.continuous_hom_section_iff g _).2 hK }
-  obtain ⟨φ, hφ⟩ := exists_continuous_frame_prod_addCircle (F := G) (E := Kc.Fiber)
-    (Fact.out : 0 < p).ne' continuous_id
-  -- Read back as real frames of `TM` along `f`.
-  let χ (y : ℝ × AddCircle p) : G ≃L[ℝ] TangentSpace I (g y) :=
-    ((φ y).restrictScalars' ℝ).trans (Kc.fiberEquiv y)
-  have hχ (y : ℝ × AddCircle p) (v : G) : χ y v = Kc.fiberEquiv y (φ y v) := by
-    refine (ContinuousLinearEquiv.trans_apply _ _ _).trans ?_
-    exact congrArg (Kc.fiberEquiv y)
-      (congrFun (ContinuousLinearEquiv.coe_restrictScalars' ℝ (φ y)) v)
-  refine ⟨χ, ((Pullback.continuous_lift E (TangentSpace I) (g : ℝ × AddCircle p → M)).comp
-    (Kc.continuous_totalSpaceMk_fiberEquiv G (g := Prod.fst) hφ)).congr fun q ↦ ?_, fun y v ↦ ?_⟩
-  · rw [Function.comp_apply, hχ]
-    exact Pullback.lift_mk _ _ _
-  · rw [hχ, hχ, map_smul, Kc.fiberEquiv_I_smul]
-    -- `Kc y` is `K y` as a continuous linear map, by the definition of `Kc`.
-    rfl
+  obtain ⟨φ, hφ⟩ := exists_continuous_frame_prod_addCircle (F := G)
+    (E := (pullbackContinuousComplexStructure g K hK).Fiber) (Fact.out : 0 < p).ne' continuous_id
+  obtain ⟨χ, hχ, hχK, -⟩ := exists_continuous_frame_of_pullbackContinuousComplexStructure hφ
+  exact ⟨χ, hχ, hχK⟩
 
 /-- **Smooth unitary frames along a cylinder.** Let `σ` be a nondegenerate two-form on `M`, `G` a
 complex inner product space of half the real dimension of `M`, `f : ℝ × ℝ / pℤ → M` a map of the

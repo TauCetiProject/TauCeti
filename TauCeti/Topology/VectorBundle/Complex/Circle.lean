@@ -19,8 +19,8 @@ import TauCeti.Topology.VectorBundle.HomotopyInvariance.Frame
 # Complex vector bundles along circles and cylinders are trivial
 
 A complex vector bundle `E` of finite rank has a continuous frame along every continuous map from
-the circle, and more generally from a product `C × S¹` with `C` contractible, such as the cylinder
-`ℝ × S¹` or the annulus `[a, b] × S¹`
+the circle, and more generally from a product `C × S¹` with `C` contractible and `C × S¹`
+paracompact and R₁, such as the cylinder `ℝ × S¹` or the annulus `[a, b] × S¹`
 (`TauCeti.exists_continuous_frame_prod_circle`, `TauCeti.exists_continuous_frame_prod_addCircle`).
 The corresponding statement for real bundles is false, by the Möbius band.
 
@@ -48,9 +48,10 @@ variable {X : Type*} [TopologicalSpace X] {F : Type*} [NormedAddCommGroup F] [No
   [VectorBundle ℂ F E] [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℂ (E x)]
   {C : Type*} [TopologicalSpace C] [ContractibleSpace C]
 
-/-- **Complex vector bundles along `C × S¹` are trivial**, for a contractible space `C` such as an
-interval or the line: a complex vector bundle `E` with finite-dimensional model fibre `F` has a
-continuous frame along every continuous map `f` from `C × S¹`. -/
+/-- **Complex vector bundles along `C × S¹` are trivial**, for a contractible space `C` with
+`C × S¹` paracompact and R₁, such as an interval or the line: a complex vector bundle `E` with
+finite-dimensional model fibre `F` has a continuous frame along every continuous map `f` from
+`C × S¹`. -/
 theorem exists_continuous_frame_prod_circle [R1Space (C × Circle)] [ParacompactSpace (C × Circle)]
     {f : C × Circle → X} (hf : Continuous f) :
     ∃ φ : ∀ y, F ≃L[ℂ] E (f y),
@@ -84,9 +85,10 @@ theorem exists_continuous_frame_prod_circle [R1Space (C × Circle)] [Paracompact
   exact hhom.exists_continuous_frame (φ := fun y ↦ φ (e y.2))
     (hφ.comp (by fun_prop : Continuous fun q : (C × Circle) × F ↦ (e q.1.2, q.2)))
 
-/-- **Complex vector bundles along `C × ℝ / pℤ` are trivial**, for a contractible space `C` such as
-an interval or the line: a complex vector bundle `E` with finite-dimensional model fibre `F` has a
-continuous frame along every continuous map `f` from `C × ℝ / pℤ`, for `p ≠ 0`. -/
+/-- **Complex vector bundles along `C × ℝ / pℤ` are trivial**, for a contractible space `C` with
+`C × S¹` paracompact and R₁, such as an interval or the line: a complex vector bundle `E` with
+finite-dimensional model fibre `F` has a continuous frame along every continuous map `f` from
+`C × ℝ / pℤ`, for `p ≠ 0`. -/
 theorem exists_continuous_frame_prod_addCircle {p : ℝ} (hp : p ≠ 0) [R1Space (C × Circle)]
     [ParacompactSpace (C × Circle)] {f : C × AddCircle p → X} (hf : Continuous f) :
     ∃ φ : ∀ y, F ≃L[ℂ] E (f y),

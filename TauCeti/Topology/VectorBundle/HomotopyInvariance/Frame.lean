@@ -13,9 +13,9 @@ import TauCeti.Topology.FiberBundle.Pullback
 
 A frame of a vector bundle `E` over `Y` with model fibre `F` along a map `f : X → Y` is a family of
 linear isomorphisms `φ x : F ≃ E (f x)` which is continuous into the total space, that is, a
-trivialization of the pullback of `E` along `f`. By homotopy invariance the pullbacks along
-homotopic maps are isomorphic, so a frame along one of them gives a frame along the other
-(`ContinuousMap.Homotopic.exists_continuous_frame`).
+trivialization of the pullback of `E` along `f`. For `X` a paracompact R₁ space, by homotopy
+invariance the pullbacks along homotopic maps are isomorphic, so a frame along one of them gives a
+frame along the other (`ContinuousMap.Homotopic.exists_continuous_frame`).
 
 ## References
 

@@ -42,7 +42,7 @@ kind is a symplectic frame along the cylinder with asymptotic frames
 
 * `TauCeti.Floer.IsUnitaryOrbitEnd`: ends converging to an orbit, in a unitary frame. The frame is
   part of the data. That the loops of `u` converge to the orbit does not depend on it
-  (`TauCeti.Floer.tendsto_cylinderLoops_of_tendsto_tangentBundle`).
+  (`TauCeti.Floer.tendsto_cylinderLoops_of_tendsto`).
 
 ## References
 
@@ -79,29 +79,32 @@ section Loops
 
 variable {l : Filter ℝ} {H : ℝ → M → ℝ}
   {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1}
-  {w : ∀ z, TangentSpace I (u z)} {w' : ∀ t, TangentSpace I (x.val t)}
 
-/-- If tangent vectors along a map `u` of the cylinder, such as the velocities `∂_s u`, converge
-along `l` to tangent vectors along an orbit, at every angle within `[0, 1]`, then `u` converges to
-the orbit, jointly with the angle. -/
-theorem tendsto_orbitLoop_of_tendsto_tangentBundle
-    (h : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun z ↦ (⟨u z, w z⟩ : TangentBundle I M))
-      (l ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨x.val t, w' t⟩)) (t : 𝕀) :
+/-- Tangent vectors along a map which converge in the tangent bundle have converging base points.
+This is how the convergence of the velocities `∂_s u` of a map `u` of the cylinder gives that of `u`
+itself. -/
+theorem tendsto_of_tendsto_tangentBundle {α : Type*} {l : Filter α} {f : α → M}
+    {w : ∀ a, TangentSpace I (f a)} {y : M} {w' : TangentSpace I y}
+    (h : Tendsto (fun a ↦ (⟨f a, w a⟩ : TangentBundle I M)) l (𝓝 ⟨y, w'⟩)) :
+    Tendsto f l (𝓝 y) :=
+  ((FiberBundle.continuous_proj E (TangentSpace I : M → Type _)).tendsto _).comp h
+
+/-- If a map `u` of the cylinder converges along `l` to an orbit, at every angle within `[0, 1]`,
+then it converges to the loop of the orbit, jointly with the angle in the unit interval. -/
+theorem tendsto_orbitLoop_of_tendsto
+    (h : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto u (l ×ˢ 𝓝[Icc 0 1] t) (𝓝 (x.val t))) (t : 𝕀) :
     Tendsto (fun z : ℝ × 𝕀 ↦ u (z.1, z.2)) (l ×ˢ 𝓝 t) (𝓝 (orbitLoop x t)) := by
   rw [orbitLoop_apply]
   have hval : Tendsto (Subtype.val : 𝕀 → ℝ) (𝓝 t) (𝓝[Icc 0 1] (t : ℝ)) :=
     tendsto_nhdsWithin_iff.2 ⟨continuous_subtypeVal.tendsto t, .of_forall fun s ↦ s.property⟩
-  exact ((FiberBundle.continuous_proj E (TangentSpace I : M → Type _)).tendsto _).comp
-    ((h t t.property).comp (tendsto_id.prodMap hval))
+  exact (h t t.property).comp (tendsto_id.prodMap hval)
 
-/-- If tangent vectors along a map `u` of the cylinder, such as the velocities `∂_s u`, converge
-along `l` to tangent vectors along an orbit, at every angle within `[0, 1]`, then the loops of `u`
-converge to the loop of the orbit. -/
-theorem tendsto_cylinderLoops_of_tendsto_tangentBundle (hu : Continuous u)
-    (h : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun z ↦ (⟨u z, w z⟩ : TangentBundle I M))
-      (l ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨x.val t, w' t⟩)) :
+/-- If a map `u` of the cylinder converges along `l` to an orbit, at every angle within `[0, 1]`,
+then the loops of `u` converge to the loop of the orbit. -/
+theorem tendsto_cylinderLoops_of_tendsto (hu : Continuous u)
+    (h : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto u (l ×ˢ 𝓝[Icc 0 1] t) (𝓝 (x.val t))) :
     Tendsto (cylinderLoops u hu) l (𝓝 (orbitLoop x).toContinuousMap) :=
-  tendsto_cylinderLoops_of_forall_tendsto hu (tendsto_orbitLoop_of_tendsto_tangentBundle h)
+  tendsto_cylinderLoops_of_forall_tendsto hu (tendsto_orbitLoop_of_tendsto h)
 
 end Loops
 
@@ -199,14 +202,15 @@ omit [T2Space M] [BoundarylessManifold I M] in
 /-- At an end converging to an orbit the map converges to the orbit, jointly with the angle. -/
 theorem tendsto_map (h : IsUnitaryOrbitEnd σ J Ks Kt u χ l H J' x.val Θ Ψ) (t : 𝕀) :
     Tendsto (fun z : ℝ × 𝕀 ↦ u (z.1, z.2)) (l ×ˢ 𝓝 t) (𝓝 (orbitLoop x t)) :=
-  tendsto_orbitLoop_of_tendsto_tangentBundle h.tendsto_curveVelocity_fst t
+  tendsto_orbitLoop_of_tendsto
+    (fun t ht ↦ tendsto_of_tendsto_tangentBundle (h.tendsto_curveVelocity_fst t ht)) t
 
 omit [T2Space M] [BoundarylessManifold I M] in
 /-- At an end converging to an orbit the loops of the map converge to the loop of the orbit. -/
 theorem tendsto_cylinderLoops (h : IsUnitaryOrbitEnd σ J Ks Kt u χ l H J' x.val Θ Ψ)
     (hu : Continuous u) :
     Tendsto (cylinderLoops u hu) l (𝓝 (orbitLoop x).toContinuousMap) :=
-  tendsto_cylinderLoops_of_tendsto_tangentBundle hu h.tendsto_curveVelocity_fst
+  tendsto_cylinderLoops_of_forall_tendsto hu h.tendsto_map
 
 /-- **The asymptotic frame.** At an end converging to an orbit `x` the frame converges to the frame
 `dφ_{0,t}(x(0)) ∘ Ψ_t` along the orbit, where `φ` is the flow of the Hamiltonian. -/

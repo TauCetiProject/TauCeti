@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Group.Bounded
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Order.Interval.Set.Basic
+public import Mathlib.Topology.Instances.AddCircle.Defs
 import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Analysis.Normed.Group.Pointwise
 import Mathlib.Analysis.Normed.MulAction
@@ -51,7 +52,10 @@ every angle `t ∈ [0, c]` within `[0, c]`, to `L t` for a `c`-periodic `L`, the
 every angle `t ∈ ℝ` (`TauCeti.tendsto_prod_nhds_of_periodic_of_tendsto_nhdsWithin_Icc`). A
 property of the points `(a, t)` which is `c`-periodic in `t` and holds eventually near every
 `(a, t)` with `t ∈ [0, c]`, as `a` runs along `l`, eventually holds for all `t` at once
-(`TauCeti.eventually_forall_of_periodic_of_forall_eventually_prod_nhds`).
+(`TauCeti.eventually_forall_of_periodic_of_forall_eventually_prod_nhds`). Together, eventually
+along `l` the points `(t, f (a, t))` of `AddCircle c × X` lie in any given open neighbourhood of the
+graph of `L`, for all angles `t` at once
+(`TauCeti.eventually_forall_mem_of_periodic_of_tendsto_nhdsWithin_Icc`).
 -/
 
 public section
@@ -272,5 +276,23 @@ theorem eventually_forall_of_periodic_of_forall_eventually_prod_nhds {c : ℝ} (
   filter_upwards [eventually_prod_principal_iff.1 hK] with a ha t
   have h := ha (toIcoMod hc 0 t) (Ico_subset_Icc_self (toIcoMod_mem_Ico' hc t))
   rwa [← self_sub_toIcoDiv_zsmul, (hp a).sub_zsmul_eq] at h
+
+/-- **Uniform closeness to the graph of a periodic limit.** Let `f : α × ℝ → X` be periodic of a
+period `c > 0` in the real variable. If at every angle `t ∈ [0, c]` it converges along `l`, within
+`[0, c]`, to `L t` for a `c`-periodic `L`, then eventually along `l` the points `(t, f (a, t))` of
+`AddCircle c × X` lie in any given open neighbourhood `W` of the graph of `L`, for all angles `t`
+at once. -/
+theorem eventually_forall_mem_of_periodic_of_tendsto_nhdsWithin_Icc {X : Type*}
+    [TopologicalSpace X] {c : ℝ} (hc : 0 < c) {f : α × ℝ → X}
+    (hf : ∀ a, Periodic (fun t ↦ f (a, t)) c) {L : ℝ → X} (hL : Periodic L c)
+    (h : ∀ t ∈ Icc (0 : ℝ) c, Tendsto f (l ×ˢ 𝓝[Icc 0 c] t) (𝓝 (L t)))
+    {W : Set (AddCircle c × X)} (hW : IsOpen W) (hLW : ∀ t : ℝ, ((t : AddCircle c), L t) ∈ W) :
+    ∀ᶠ a in l, ∀ t : ℝ, ((t : AddCircle c), f (a, t)) ∈ W :=
+  eventually_forall_of_periodic_of_forall_eventually_prod_nhds hc
+    (p := fun z : α × ℝ ↦ ((z.2 : AddCircle c), f z) ∈ W)
+    (fun a t ↦ by simp only [AddCircle.coe_add_period, show f (a, t + c) = f (a, t) from hf a t])
+    fun t _ ↦ (((AddCircle.continuous_mk' c).continuousAt.tendsto.comp tendsto_snd).prodMk_nhds
+      (tendsto_prod_nhds_of_periodic_of_tendsto_nhdsWithin_Icc hc hf hL h t)).eventually
+        (hW.mem_nhds (hLW t))
 
 end TauCeti
