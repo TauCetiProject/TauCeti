@@ -30,7 +30,9 @@ open CategoryTheory Opposite AlgebraicGeometry
 
 universe u
 
-namespace TauCeti.AlgebraicGeometry.CoarseModuliData
+namespace TauCeti.AlgebraicGeometry
+
+namespace CoarseModuliData
 
 variable {B : Scheme.{u}} {P : ModuliProblem B} {V : EllObj B} (r : P.RepresentableBy V)
 
@@ -53,14 +55,8 @@ noncomputable def ofRepresentableBy : CoarseModuliData P where
       V.baseChangeHom (T := Over.mk (t ≫ V.structureMap)) (Over.homMk t)
     exact ⟨_, _, r.homEquiv f,
       (congrArg EllObj.Hom.base (r.homEquiv.symm_apply_apply f)).trans (V.baseChangeHom_base _)⟩
-  injective_algClosed k _ _ s E E' α α' h := by
-    let σ := EllObj.Hom.lift (r.homEquiv.symm α') (r.homEquiv.symm α) (𝟙 _)
-      ((Category.id_comp _).trans h.symm)
-    have hσ : σ.base = 𝟙 (Spec (.of k)) := EllObj.Hom.lift_base _ _ _ _
-    have : IsIso σ := (EllObj.isIso_iff_isIso_base _ σ).mpr (hσ ▸ inferInstance)
-    refine ⟨asIso σ, hσ, r.homEquiv.symm.injective ?_⟩
-    rw [asIso_hom, ← r.comp_homEquiv_symm]
-    exact EllObj.Hom.lift_comp _ _ _ _
+  injective_algClosed _ _ _ s E E' α α' h :=
+    (ModuliProblem.homEquiv_symm_base_eq_iff r s E E' α α').mp h
 
 /-- The universal level structure is classified by the identity of the fine moduli scheme. -/
 theorem ofRepresentableBy_classify_homEquiv_id :
@@ -78,4 +74,6 @@ theorem isIso_classify_homEquiv_id (C : CoarseModuliData P) :
   rw [← (Category.id_comp _).symm.trans h]
   exact Iso.isIso_hom _
 
-end TauCeti.AlgebraicGeometry.CoarseModuliData
+end CoarseModuliData
+
+end TauCeti.AlgebraicGeometry

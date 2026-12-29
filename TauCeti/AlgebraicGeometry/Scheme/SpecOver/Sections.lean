@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Group.Affine
-import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # Sections and algebra-valued points over an affine base
@@ -81,6 +81,43 @@ theorem toUnit_comp_specSectionsMulEquiv_symm
 
 end AlgebraicGeometry
 
+namespace AlgHom
+
+open AlgebraicGeometry TauCeti TauCeti.AlgebraicGeometry
+
+variable {R A : Type u} [CommRing R] [CommRing A] [Algebra R A]
+
+/-- The section of `Spec A` over `Spec R` that a homomorphism `A → R` of algebras gives. -/
+noncomputable def toSection (q : A →ₐ[R] R) :
+    𝟙_ (Over (Spec (CommRingCat.of R))) ⟶
+      (algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R A)) :=
+  inv (toUnit ((algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R)))) ≫
+    (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom q).op
+
+/-- The section of `q` is the spectrum of `q`, up to the isomorphism of `Spec R` with the unit. -/
+@[reassoc (attr := simp)]
+theorem toUnit_comp_toSection (q : A →ₐ[R] R) :
+    toUnit ((algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))) ≫ q.toSection =
+      (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom q).op := by
+  rw [toSection, IsIso.hom_inv_id_assoc]
+
+/-- Each section of `Spec A` over `Spec R` is the section of exactly one homomorphism `A → R`. -/
+theorem toSection_bijective :
+    Function.Bijective (toSection : (A →ₐ[R] R) → (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶
+      (algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R A)))) := by
+  let e := (algSpecHomEquivAlgHom (R := CommRingCat.of R) (CommAlgCat.of R A)
+    (CommAlgCat.of R R)).symm.trans (asIso (toUnit
+      ((algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))))).homFromEquiv
+  have he : toSection = ⇑e := by
+    funext q
+    dsimp only [e]
+    rw [toSection, Equiv.trans_apply, algSpecHomEquivAlgHom_symm_apply,
+      Iso.homFromEquiv_apply, asIso_inv]
+  rw [he]
+  exact e.bijective
+
+end AlgHom
+
 namespace TauCeti
 
 open _root_.AlgebraicGeometry TauCeti.AlgebraicGeometry
@@ -92,10 +129,9 @@ lemma existsUnique_toUnit_comp_eq_algSpec_map {A : CommAlgCat.{u} R} (p : A ⟶ 
     ∃! x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ (algSpec (CommRingCat.of R)).obj (op A),
       toUnit ((algSpec (CommRingCat.of R)).obj (op (.of R R))) ≫ x =
         (algSpec (CommRingCat.of R)).map p.op := by
-  let t := toUnit ((algSpec (CommRingCat.of R)).obj (op (.of R R)))
-  refine ⟨inv t ≫ (algSpec (CommRingCat.of R)).map p.op, IsIso.hom_inv_id_assoc t _, ?_⟩
-  intro y hy
-  exact (cancel_epi t).1 (hy.trans (IsIso.hom_inv_id_assoc t _).symm)
+  refine ⟨p.hom.toSection, p.hom.toUnit_comp_toSection, fun y hy ↦ ?_⟩
+  exact (cancel_epi (toUnit ((algSpec (CommRingCat.of R)).obj (op (.of R R))))).1
+    (hy.trans p.hom.toUnit_comp_toSection.symm)
 
 /-- Let the rational points `x` and `x'` of `Spec A` and `Spec A'` correspond to the algebra maps
 `p` and `p'`. If `p` is the composite of `t : A ⟶ A'` with `p'`, then `Spec t` maps `x'` to `x`. -/
@@ -117,8 +153,8 @@ lemma comp_algSpec_map_eq_of_comp_eq {A A' : CommAlgCat.{u} R} {t : A ⟶ A'} {p
 lemma exists_toUnit_comp_eq_algSpec_map {A : CommAlgCat.{u} R}
     (x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ (algSpec (CommRingCat.of R)).obj (op A)) :
     ∃ p : A →ₐ[R] R, toUnit ((algSpec (CommRingCat.of R)).obj (op (.of R R))) ≫ x =
-      (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom p).op :=
-  ⟨_, (algSpec_map_algSpecHomEquivAlgHom (R := CommRingCat.of R) (A := A)
-    (B := CommAlgCat.of R R) (toUnit _ ≫ x)).symm⟩
+      (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom p).op := by
+  obtain ⟨p, rfl⟩ := (AlgHom.toSection_bijective (R := R) (A := A)).2 x
+  exact ⟨p, p.toUnit_comp_toSection⟩
 
 end TauCeti

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Tuple.Semidirect
+public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.ClosedOrbit
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Coaction
 public import TauCeti.AlgebraicGeometry.Quotient.Character
 import TauCeti.GroupTheory.FreeGroup.Basic
@@ -82,6 +83,7 @@ def tupleCharacter {n : ℕ} (δ : Fin n → Γ) :
       (cocycleCorepresentableBy φ hφ (η.comp (FreeGroup.lift δ)))).symm.toAlgHom
 
 /-- The character on the quotient sends an invariant to its value under `χ` at `δ`. -/
+@[simp]
 theorem tupleCharacter_apply {n : ℕ} (δ : Fin n → Γ) (f : invariants 𝐏[k, H] φ hφ n) :
     letI := (tupleAction φ hφ (η.comp (FreeGroup.lift δ))).toComoduleAlgebra
     tupleCharacter φ hφ χ δ
@@ -133,6 +135,21 @@ theorem tupleEval_comp_val_eq_iff {n : ℕ} (δ : Fin n → Γ)
   obtain ⟨f, rfl⟩ := toCocycleInvariants_surjective 𝐏[k, H] φ hφ θ F
   exact (hx f).trans ((h f).trans (tupleCharacter_apply φ hφ χ δ f).symm)
 
+/-- The orbit of a tuple is closed precisely when its free cocycle has closed gauge orbit. -/
+theorem hasClosedOrbit_tupleEval_iff {n : ℕ} (θ : FreeGroup (Fin n) →* Q)
+    (x : Fin n → 𝐏[k, H].obj (.of k k)) :
+    letI := (tupleAction φ hφ θ).toComoduleAlgebra
+    HasClosedOrbit H (tupleEval x) ↔
+      crossedCocycleFunctor.HasClosedGaugeOrbit 𝐏[k, H] φ hφ (𝟙 _)
+        (CrossedCocycle.ofFreeGroup (α := (φ (.of k k)).comp θ) x) := by
+  let := (tupleAction φ hφ θ).toComoduleAlgebra
+  rw [hasClosedOrbit_iff]
+  symm
+  apply crossedCocycleFunctor.hasClosedGaugeOrbit_iff 𝐏[k, H] φ hφ (𝟙 _)
+    (cocycleCorepresentableBy φ hφ θ)
+  rw [cocycleCorepresentableBy_homEquiv_symm_ofFreeGroup]
+  exact (tupleEval x).toUnit_comp_toSection
+
 /-- A tuple `x` of rational points is a closed representative of the character `χ` at the tuple `δ`
 if its orbit under simultaneous conjugation is closed, and if the invariant functions have the
 values of `χ` at `x`. -/
@@ -181,9 +198,19 @@ theorem isClosedRepresentative_conj_iff {n : ℕ} {δ : Fin n → Γ} {x : Fin n
   let := (tupleAction φ hφ (η.comp (FreeGroup.lift δ))).toComoduleAlgebra
   have h := pointAct_tupleEval (φ := φ) (hφ := hφ) (η := η) δ x g⁻¹
   rw [inv_inv] at h
-  rw [isClosedRepresentative_iff_comp_val_eq, isClosedRepresentative_iff_comp_val_eq, ← h]
-  refine and_congr (WithConv.hasClosedOrbit_pointAct_iff _) (Eq.congr_left (AlgHom.ext fun a ↦ ?_))
-  exact pointAct_apply_of_mem_coinvariants a.property _ _
+  rw [isClosedRepresentative_iff_comp_val_eq, isClosedRepresentative_iff_comp_val_eq]
+  refine and_congr ?_ ?_
+  · let θ := η.comp (FreeGroup.lift δ)
+    rw [hasClosedOrbit_tupleEval_iff φ hφ θ, hasClosedOrbit_tupleEval_iff φ hφ θ]
+    have hg := crossedCocycleFunctor.hasClosedGaugeOrbit_smul_iff 𝐏[k, H] φ hφ (𝟙 _) g
+      (c := CrossedCocycle.ofFreeGroup (α := (φ (.of k k)).comp θ) x)
+    -- The component of the identity natural transformation acts by the point itself.
+    change crossedCocycleFunctor.HasClosedGaugeOrbit 𝐏[k, H] φ hφ (𝟙 _)
+      (g • CrossedCocycle.ofFreeGroup (α := (φ (.of k k)).comp θ) x) ↔ _ at hg
+    simpa only [CrossedCocycle.smul_ofFreeGroup, θ, MonoidHom.comp_apply,
+      FreeGroup.lift_apply_of] using hg
+  · rw [← h]
+    exact Eq.congr_left (AlgHom.ext fun a ↦ pointAct_apply_of_mem_coinvariants a.property _ _)
 
 end
 
@@ -241,8 +268,28 @@ theorem IsClosedRepresentative.exists_eq_mul_mul_inv
     ∃ g : 𝐏[k, H].obj (.of k k), ∀ i, y i = g * x i * (φ (.of k k) (η (δ i)) g)⁻¹ := by
   let := (tupleAction φ hφ (η.comp (FreeGroup.lift δ))).toComoduleAlgebra
   rw [isClosedRepresentative_iff_comp_val_eq] at hx hy
-  obtain ⟨g, hg⟩ := hx.1.exists_pointAct_eq hH hy.1 (hx.2.trans hy.2.symm)
-  exact ⟨g⁻¹, congrFun (tupleEval_injective (hg.symm.trans (pointAct_tupleEval δ x g)))⟩
+  let θ := η.comp (FreeGroup.lift δ)
+  have hval (F : cocycleInvariants 𝐏[k, H] φ hφ θ) :
+      F.val (.of k k) (CrossedCocycle.ofFreeGroup x) =
+        F.val (.of k k) (CrossedCocycle.ofFreeGroup y) := by
+    let e : cocycleInvariants 𝐏[k, H] φ hφ θ ≃ₐ[k] coinvariants k H (⨂[k] _ : Fin n, H) :=
+      cocycleInvariantsEquiv 𝐏[k, H] φ hφ (𝟙 _) (fun _ ↦ Function.surjective_id) θ
+        (cocycleCorepresentableBy φ hφ θ)
+    obtain ⟨a, rfl⟩ := e.symm.surjective F
+    have he (z : Fin n → 𝐏[k, H].obj (.of k k)) :
+        (e.symm a).val (.of k k) (CrossedCocycle.ofFreeGroup z) = tupleEval z a.val :=
+      (cocycleInvariantsEquiv_symm_apply 𝐏[k, H] φ hφ (𝟙 _) (fun _ ↦ Function.surjective_id) θ
+        (cocycleCorepresentableBy φ hφ θ) (.of k k) (CrossedCocycle.ofFreeGroup z) a).trans
+        (congrArg (fun p : CommAlgCat.of k (⨂[k] _ : Fin n, H) ⟶ .of k k ↦ p.hom a.val)
+          (cocycleCorepresentableBy_homEquiv_symm_ofFreeGroup φ hφ θ (.of k k) z))
+    exact (he x).trans ((AlgHom.congr_fun (hx.2.trans hy.2.symm) a).trans (he y).symm)
+  obtain ⟨g, hg⟩ := exists_smul_eq_of_forall_val_eq hH (fun _ ↦ Function.surjective_id)
+    ((hasClosedOrbit_tupleEval_iff φ hφ θ x).1 hx.1)
+    ((hasClosedOrbit_tupleEval_iff φ hφ θ y).1 hy.1) hval
+  rw [CrossedCocycle.smul_ofFreeGroup] at hg
+  refine ⟨g, fun i ↦ ?_⟩
+  simpa only [CrossedCocycle.ofFreeGroup_of, θ, MonoidHom.comp_apply, FreeGroup.lift_apply_of]
+    using DFunLike.congr_fun hg.symm (FreeGroup.of i)
 
 variable (χ)
 

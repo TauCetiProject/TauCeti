@@ -17,10 +17,8 @@ algebraic `ℤ_p[Gal(L/K)]`-linear map `β : relationModule → A(L)` defines a 
 homomorphism `R^ab(p) → V^ab(p)`, where `V` is the subgroup of `G_K` fixing `L`.
 
 The map is exactly `β` read through Lyndon's isomorphism and local reciprocity. It preserves
-surjectivity, and for normal `L/K` it is equivariant for the quotient actions when `K` and `L`
-have compatible `ℚ_[p]`-algebra structures forming a scalar tower, `L` is finite over `ℚ_[p]`,
-and `ValuativeExtension ℚ_[p] L` holds. Thus the integral relation-module surjection can be used
-as a map of kernels of profinite group extensions.
+surjectivity, and for normal `L/K` it is equivariant for the quotient actions. Thus the integral
+relation-module surjection can be used as a map of kernels of profinite group extensions.
 No compatibility of extension classes is asserted here.
 
 ## Main declarations
@@ -99,8 +97,7 @@ theorem relationModuleToAbelianizationProP_surjective_iff :
   exact (Function.Surjective.of_comp_iff' hleft _).trans
     (Function.Surjective.of_comp_iff β hright)
 
-variable [Normal K L] [Algebra ℚ_[p] K] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] K L]
-  [Module.Finite ℚ_[p] L] [ValuativeExtension ℚ_[p] L]
+variable [Normal K L]
 
 /-- The transported relation-module map intertwines the quotient conjugation actions whenever
 `f ∈ F` and `s ∈ G_K` induce the same automorphism of `L`. -/

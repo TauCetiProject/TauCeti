@@ -75,6 +75,7 @@ theorem cocycleCorepresentableBy_homEquiv_apply_of [Finite ι] (θ : FreeGroup �
 
 /-- The point of the crossed cocycle with the values `x` on the generators is the evaluation at
 `x`. -/
+@[simp]
 theorem cocycleCorepresentableBy_homEquiv_symm_ofFreeGroup [Fintype ι] (θ : FreeGroup ι →* Q)
     (S : CommAlgCat.{u} k) (x : ι → 𝐏[k, H].obj S) :
     ((cocycleCorepresentableBy φ hφ θ).homEquiv (Y := S)).symm

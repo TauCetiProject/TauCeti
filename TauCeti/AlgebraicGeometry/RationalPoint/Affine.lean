@@ -10,12 +10,10 @@ public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.AugmentationPoint.Basic
-public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
-import TauCeti.AlgebraicGeometry.RationalPoint.Basic
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Scheme.OverPoints
-import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 
 /-!
 # Points of an affine scheme over an affine base
@@ -180,20 +178,6 @@ section Section
 
 variable {R A B : Type u} [CommRing R] [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
 
-/-- The section of `Spec A` over `Spec R` that a homomorphism `A → R` of algebras gives. -/
-noncomputable def toSection (q : A →ₐ[R] R) :
-    𝟙_ (Over (Spec (CommRingCat.of R))) ⟶
-      (algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R A)) :=
-  inv (toUnit ((algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R)))) ≫
-    (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom q).op
-
-/-- The section of `q` is the spectrum of `q`, up to the isomorphism of `Spec R` with the unit. -/
-@[reassoc (attr := simp)]
-theorem toUnit_comp_toSection (q : A →ₐ[R] R) :
-    toUnit ((algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))) ≫ q.toSection =
-      (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom q).op := by
-  rw [toSection, IsIso.hom_inv_id_assoc]
-
 /-- The morphism of schemes under the section of `q` is the spectrum of `q`. -/
 @[simp]
 theorem toSection_left (q : A →ₐ[R] R) :
@@ -206,21 +190,6 @@ theorem toSection_left (q : A →ₐ[R] R) :
     Spec.map_id (CommRingCat.of R)
   rw [h₁] at h
   exact (Category.id_comp _).symm.trans h
-
-/-- Each section of `Spec A` over `Spec R` is the section of exactly one homomorphism `A → R`. -/
-theorem toSection_bijective :
-    Function.Bijective (toSection : (A →ₐ[R] R) → (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶
-      (algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R A)))) := by
-  let e := (algSpecHomEquivAlgHom (R := CommRingCat.of R) (CommAlgCat.of R A)
-    (CommAlgCat.of R R)).symm.trans (asIso (toUnit
-      ((algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))))).homFromEquiv
-  have he : toSection = ⇑e := by
-    funext q
-    dsimp only [e]
-    rw [toSection, Equiv.trans_apply, algSpecHomEquivAlgHom_symm_apply,
-      Iso.homFromEquiv_apply, asIso_inv]
-  rw [he]
-  exact e.bijective
 
 /-- The section of a composite `A → B → R` is the image of the section of `B → R`. -/
 theorem toSection_comp (q : B →ₐ[R] R) (f : A →ₐ[R] B) :
@@ -242,6 +211,7 @@ theorem specMap_apply_eq_kernelPoint {k B : Type u} [Field k] [CommRing B] [Alge
   apply PrimeSpectrum.ext
   rw [kernelPoint_asIdeal, PrimeSpectrum.comap_asIdeal, PrimeSpectrum.asIdeal_bot,
     RingHom.ker_eq_comap_bot]
+  -- The underlying ring homomorphism of CommRingCat.ofHom is its argument by definition.
   rfl
 
 /-- Two homomorphisms from a `k`-algebra `B` to the field `k` are equal exactly when the points of

@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
 public import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Coaction
 import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 import TauCeti.Algebra.AlgebraicGroup.CrossedCocycle.Stabilizer
+import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Orbit
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Extremal
@@ -141,23 +142,22 @@ theorem toUnit_comp_smul {c : CrossedCocycle ((φ (.of k k)).comp θ)}
     toUnit 𝐗[k, k] ≫ (g • x) = (algSpec (CommRingCat.of k)).map
       ((e.homEquiv (Y := .of k k)).symm ((ν.app (.of k k)).hom (toConv u) • c)).op := by
   let := (gaugeAction _ φ hφ ν θ e).toComoduleAlgebra
-  have hi : toConv (u.comp (HopfAlgebra.antipodeAlgHom k H)) = (toConv u)⁻¹ :=
-    WithConv.ext <| AlgHom.ext fun h ↦ (WithConv.algHom_inv_apply (toConv u) h).symm
+  let p := ((e.homEquiv (Y := .of k k)).symm c).hom
+  have hx' : x = p.toSection :=
+    (cancel_epi (toUnit 𝐗[k, k])).1 (hx.trans p.toUnit_comp_toSection.symm)
+  have hg' : g = (toConv u).toGroupSection := by
+    rw [WithConv.toGroupSection_def]
+    exact (cancel_epi (toUnit 𝐗[k, k])).1 (hg.trans u.toUnit_comp_toSection.symm)
   have hν : ((ν.app (.of k k)).hom (toConv u)⁻¹)⁻¹ = (ν.app (.of k k)).hom (toConv u) :=
     inv_eq_iff_eq_inv.2 (map_inv (ν.app (.of k k)).hom (toConv u))
   -- The left action evaluates the coaction at the inverse of `u`.
-  have h : ((e.homEquiv (Y := .of k k)).symm c).hom.pointAct
-      (toConv (u.comp (HopfAlgebra.antipodeAlgHom k H))) =
+  have h : p.pointAct (toConv u)⁻¹ =
         ((e.homEquiv (Y := .of k k)).symm ((ν.app (.of k k)).hom (toConv u) • c)).hom := by
-    rw [ComoduleAlgebra.NaturalAction.pointAct_toComoduleAlgebra, hi]
+    rw [ComoduleAlgebra.NaturalAction.pointAct_toComoduleAlgebra]
     exact (gaugeAction_act_homEquiv_symm N φ hφ ν θ e c (toConv u)⁻¹).trans
       (congrArg (fun n : N.obj (.of k k) ↦ ((e.homEquiv (Y := .of k k)).symm (n • c)).hom) hν)
-  rw [AlgHom.pointAct_def] at h
-  refine (ModObj.comp_smul _ _ _).trans ?_
-  rw [hg, hx]
-  exact (ComoduleAlgebra.specModObj_smul_map k H A k u
-    ((e.homEquiv (Y := .of k k)).symm c).hom).trans
-      (congrArg (fun p : A →ₐ[k] k ↦ (algSpec (CommRingCat.of k)).map (CommAlgCat.ofHom p).op) h)
+  rw [hx', hg', WithConv.toGroupSection_smul_toSection, h]
+  exact AlgHom.toUnit_comp_toSection _
 
 /-- Let the rational points `x`, `x'` and `g` correspond to the crossed cocycles `c`, `c'` and to
 `u : H →ₐ[k] k`. Then `g` moves `x` to `x'` if and only if `ν u` moves `c` to `c'`. -/
@@ -178,7 +178,7 @@ theorem smul_eq_iff_smul_eq {c c' : CrossedCocycle ((φ (.of k k)).comp θ)}
     refine (e.homEquiv (Y := .of k k)).symm.injective (Quiver.Hom.op_inj ?_)
     exact (algSpec.fullyFaithful (R := CommRingCat.of k)).map_injective (h.symm.trans hx')
   · rintro rfl
-    exact (existsUnique_toUnit_comp_eq_algSpec_map k _).unique h hx'
+    exact (cancel_epi (toUnit 𝐗[k, k])).1 (h.trans hx'.symm)
 
 end Points
 
@@ -407,8 +407,10 @@ theorem hasClosedGaugeOrbit_smul_iff (u : WithConv (H →ₐ[k] k))
   have key (u : WithConv (H →ₐ[k] k)) {c : CrossedCocycle ((φ (.of k k)).comp θ)}
       (h : HasClosedGaugeOrbit N φ hφ ν c) :
       HasClosedGaugeOrbit N φ hφ ν ((ν.app (.of k k)).hom u • c) := by
-    obtain ⟨(g : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐆[k, H]), hg, -⟩ :=
-      existsUnique_toUnit_comp_eq_algSpec_map k (CommAlgCat.ofHom u.ofConv)
+    have hg : toUnit 𝐗[k, k] ≫ u.toGroupSection =
+        (algSpec (CommRingCat.of k)).map (CommAlgCat.ofHom u.ofConv).op := by
+      rw [WithConv.toGroupSection_def]
+      exact u.ofConv.toUnit_comp_toSection
     obtain ⟨A, e, x, hx, h⟩ := h
     let := (gaugeAction _ φ hφ ν θ e).toComoduleAlgebra
     refine (hasClosedGaugeOrbit_iff N φ hφ ν e (toUnit_comp_smul N φ hφ ν e hx hg)).2 ?_
@@ -454,10 +456,14 @@ theorem HasClosedGaugeOrbit.of_forall_smul_eq {Δ : Type w} [Monoid Δ] {Δ' : T
   obtain rfl : θ'.comp f = θ := MonoidHom.ext hf
   let := (gaugeAction _ φ hφ ν (θ'.comp f) e).toComoduleAlgebra
   let := (gaugeAction _ φ hφ ν θ' e').toComoduleAlgebra
-  obtain ⟨x, hx, -⟩ :=
-    existsUnique_toUnit_comp_eq_algSpec_map k ((e.homEquiv (Y := .of k k)).symm c)
-  obtain ⟨x', hx', -⟩ :=
-    existsUnique_toUnit_comp_eq_algSpec_map k ((e'.homEquiv (Y := .of k k)).symm c')
+  let x := ((e.homEquiv (Y := .of k k)).symm c).hom.toSection
+  let x' := ((e'.homEquiv (Y := .of k k)).symm c').hom.toSection
+  have hx : toUnit 𝐗[k, k] ≫ x =
+      (algSpec (CommRingCat.of k)).map ((e.homEquiv (Y := .of k k)).symm c).op :=
+    ((e.homEquiv (Y := .of k k)).symm c).hom.toUnit_comp_toSection
+  have hx' : toUnit 𝐗[k, k] ≫ x' =
+      (algSpec (CommRingCat.of k)).map ((e'.homEquiv (Y := .of k k)).symm c').op :=
+    ((e'.homEquiv (Y := .of k k)).symm c').hom.toUnit_comp_toSection
   let m : 𝐗[k, A'] ⟶ 𝐗[k, A] :=
     (algSpec (CommRingCat.of k)).map (comapHom e e' f fun _ ↦ rfl).op
   have : IsModHom 𝐆[k, H] m := isModHom_algSpec_map_comapHom N φ hφ ν f e e'
@@ -466,7 +472,8 @@ theorem HasClosedGaugeOrbit.of_forall_smul_eq {Δ : Type w} [Monoid Δ] {Δ' : T
   refine SchemeAction.isClosed_orbit_of_forall_smul_eq 𝐆[k, H] m x' ?_ fun g hg ↦ ?_
   · rw [hm]
     exact (hasClosedGaugeOrbit_iff N φ hφ ν e hx).1 h
-  · obtain ⟨u, hu⟩ := exists_toUnit_comp_eq_algSpec_map k g
+  · obtain ⟨u, rfl⟩ := (AlgHom.toSection_bijective (R := k) (A := H)).2 g
+    have hu := u.toUnit_comp_toSection
     rw [hm, smul_eq_iff_smul_eq N φ hφ ν e hx hx hu] at hg
     exact (smul_eq_iff_smul_eq N φ hφ ν e' hx' hx' hu).2 (hstab _ hg)
 

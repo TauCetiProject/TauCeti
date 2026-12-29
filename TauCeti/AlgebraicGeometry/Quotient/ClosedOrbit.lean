@@ -47,7 +47,6 @@ In the namespace `TauCeti.ComoduleAlgebra.AffineQuotient`:
   points have the same image exactly when their orbit closures meet.
 * `existsUnique_isClosed_orbit_subset_preimage_projection_of_isGeometricallyReductive`: the
   fibre over a closed point contains exactly one closed orbit.
-* `orbit_subset_orbitClosure_of_nonempty_inter`: an orbit meeting another orbit closure lies in it.
 * `orbit_subset_orbitClosure_of_isGeometricallyReductive_of_isClosed_of_projection_eq`: a closed
   orbit lies in each orbit closure in its fibre even when `X` is not of finite type.
 
@@ -174,56 +173,6 @@ theorem existsUnique_isClosed_orbit_subset_preimage_projection_of_isGeometricall
   exact orbit_eq_orbit_of_isGeometricallyReductive_of_isClosed_of_projection_eq hH hy hx a
     ((hyp (SchemeAction.left_apply_mem_orbit 𝐆[k, H] y a)).trans
       (hxp (SchemeAction.left_apply_mem_orbit 𝐆[k, H] x a)).symm)
-
-omit [IsAlgClosed k] [Algebra.FiniteType k H] [Algebra.FiniteType k A] in
-/-- If an orbit meets the closure of another orbit, it lies in that closure. The intersection
-point need not be rational. -/
-theorem orbit_subset_orbitClosure_of_nonempty_inter
-    {x y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐗[k, A]}
-    (h : (SchemeAction.orbit 𝐆[k, H] x ∩ SchemeAction.orbitClosure 𝐆[k, H] y).Nonempty) :
-    SchemeAction.orbit 𝐆[k, H] x ⊆ SchemeAction.orbitClosure 𝐆[k, H] y := by
-  obtain ⟨q, rfl⟩ := AlgHom.toSection_bijective.2 x
-  obtain ⟨r, rfl⟩ := AlgHom.toSection_bijective.2 y
-  rw [orbitClosure_eq_zeroLocus_ker_orbitAlgHom r.toUnit_comp_toSection] at h ⊢
-  obtain ⟨_, hp, hpy⟩ := h
-  obtain ⟨P, rfl⟩ := (SchemeAction.mem_orbit _ _ _).1 hp
-  rw [orbitMap_eq_map_antipodeAlgHom_comp_orbitAlgHom q.toUnit_comp_toSection,
-    algSpec_map_left_ofAlgHom] at hpy
-  let J := RingHom.ker (orbitAlgHom H r : A →+* H)
-  -- A translate of a point vanishing on the stable ideal J still vanishes on J.
-  have translate {S : Type u} [CommRing S] [Algebra k S] (p : A →ₐ[k] S)
-      (g : WithConv (H →ₐ[k] S)) (hp : J ≤ RingHom.ker (p : A →+* S)) :
-      J ≤ RingHom.ker (p.pointAct g : A →+* S) := by
-    let f := Algebra.TensorProduct.lift p g.ofConv fun _ _ ↦ Commute.all _ _
-    have hf : J.map (Algebra.TensorProduct.includeLeft : A →ₐ[k] TensorProduct k A H) ≤
-        RingHom.ker (f : TensorProduct k A H →+* S) := by
-      refine Ideal.map_le_iff_le_comap.mpr fun b hb ↦ ?_
-      exact (AlgHom.congr_fun
-        (Algebra.TensorProduct.lift_comp_includeLeft p g.ofConv (fun _ _ ↦ .all _ _)) b).trans
-          (hp hb)
-    intro b hb
-    exact (AlgHom.pointAct_apply p g b).trans
-      (hf (coact_mem_map_includeLeft_ker (orbitAlgHom H r) (coact_orbitAlgHom r) hb))
-  -- The intersection may have no rational point. Undo its translation over H/P.
-  let I : Ideal H := (P : PrimeSpectrum H).asIdeal
-  let _ : I.IsPrime := (P : PrimeSpectrum H).isPrime
-  let g := (Ideal.Quotient.mkₐ k I).comp (HopfAlgebra.antipodeAlgHom k H)
-  have hg : J ≤ RingHom.ker (g.comp (orbitAlgHom H q) : A →+* H ⧸ I) := by
-    intro b hb
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr (hpy hb)
-  rw [comp_orbitAlgHom] at hg
-  have hq := translate _ (WithConv.toConv g)⁻¹ hg
-  rw [← AlgHom.pointAct_mul, mul_inv_cancel, AlgHom.pointAct_one] at hq
-  -- Descend to k and translate by the universal H-point.
-  have hu := translate ((Algebra.ofId k H).comp q) (WithConv.toConv (AlgHom.id k H)) (by
-    intro b hb
-    have hz : algebraMap k (H ⧸ I) (q b) = 0 := hq hb
-    have hb' := (algebraMap k (H ⧸ I)).injective (hz.trans (map_zero _).symm)
-    exact (congrArg (algebraMap k H) hb').trans (map_zero _))
-  rw [← comp_orbitAlgHom, AlgHom.id_comp] at hu
-  refine (SchemeAction.orbit_subset_orbitClosure _ _).trans ?_
-  rw [orbitClosure_eq_zeroLocus_ker_orbitAlgHom q.toUnit_comp_toSection]
-  exact PrimeSpectrum.zeroLocus_anti_mono_ideal hu
 
 omit [IsAlgClosed k] [Algebra.FiniteType k H] [Algebra.FiniteType k A] in
 /-- Over any field, a closed orbit of a geometrically reductive group lies in the orbit closure

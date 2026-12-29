@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.CrossedCocycle
 import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Coaction
 import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Tuple
-import TauCeti.Algebra.Bialgebra.GeometricallyReductive
+public import TauCeti.Algebra.Bialgebra.GeometricallyReductive
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Extremal
 import TauCeti.AlgebraicGeometry.Quotient.ClosedOrbit
@@ -27,7 +27,7 @@ the values of invariant functions control such a lift, if `G` is linearly reduct
 
 First, two crossed cocycles with closed gauge orbits are gauge equivalent if all invariant
 functions have the same values at both. The reason is that the points of the two crossed cocycles
-have the same image in the affine quotient, and each fibre of the affine quotient by a linearly
+have the same image in the affine quotient, and each fibre of the affine quotient by a geometrically
 reductive group contains at most one closed orbit.
 
 Next, let `δ` be a tuple of `n` elements of `Γ` such that the tuple `c ∘ δ` has a closed orbit, and
@@ -95,11 +95,12 @@ variable {k H : Type u} [Field k] [IsAlgClosed k] [CommRing H] [_root_.HopfAlgeb
     N.map f (φ R q n) = φ T q (N.map f n)}
   {ν : 𝐏[k, H] ⟶ N}
 
-/-- **Invariant functions separate closed gauge orbits.** Let `Spec H` be linearly reductive and of
+/-- **Invariant functions separate closed gauge orbits.** Let `Spec H` be geometrically reductive
+and of
 finite type, and let each gauge transformation come from a point of `Spec H`. If two crossed
 cocycles have closed gauge orbits, and if each invariant function has the same value at both, then
 they are gauge equivalent. -/
-theorem exists_smul_eq_of_forall_val_eq (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H)
+theorem exists_smul_eq_of_forall_val_eq (hH : Bialgebra.IsGeometricallyReductive k H)
     (hν : ∀ S, Function.Surjective (ν.app S).hom) {Δ : Type w} [Monoid Δ] {θ : Δ →* Q}
     {c c' : CrossedCocycle ((φ (.of k k)).comp θ)} (hc : HasClosedGaugeOrbit N φ hφ ν c)
     (hc' : HasClosedGaugeOrbit N φ hφ ν c')
@@ -109,7 +110,10 @@ theorem exists_smul_eq_of_forall_val_eq (hH : Coalgebra.IsLinearlyReductive.{u, 
   let := (gaugeAction N φ hφ ν θ e).toComoduleAlgebra
   let p (d : CrossedCocycle ((φ (.of k k)).comp θ)) : A →ₐ[k] k :=
     ((e.homEquiv (Y := .of k k)).symm d).hom
-  obtain ⟨x', hx', -⟩ := existsUnique_toUnit_comp_eq_algSpec_map k (CommAlgCat.ofHom (p c'))
+  let x' := (p c').toSection
+  have hx' : toUnit 𝐗[k, k] ≫ x' =
+      (algSpec (CommRingCat.of k)).map ((e.homEquiv (Y := .of k k)).symm c').op :=
+    (p c').toUnit_comp_toSection
   rw [hasClosedGaugeOrbit_iff N φ hφ ν e hx'] at hc'
   have hp {a : A} (ha : a ∈ coinvariants k H A) : p c a = p c' a := by
     have := h ((cocycleInvariantsEquiv N φ hφ ν hν θ e).symm ⟨a, ha⟩)
@@ -128,11 +132,12 @@ theorem exists_smul_eq_of_forall_val_eq (hH : Coalgebra.IsLinearlyReductive.{u, 
   -- The value of a composite of morphisms at a point is the composite of the values, by definition.
   have horbit :=
     AffineQuotient.orbit_eq_orbit_of_isGeometricallyReductive_of_isClosed_of_projection_eq
-      hH.isGeometricallyReductive hc hc' ((toUnit 𝐗[k, k]).left (IsLocalRing.closedPoint k))
+      hH hc hc' ((toUnit 𝐗[k, k]).left (IsLocalRing.closedPoint k))
       (congrArg (fun f ↦ f (IsLocalRing.closedPoint k)) hproj)
   obtain ⟨g, hg⟩ := (SchemeAction.left_apply_mem_orbit_iff 𝐆[k, H] x x'
     (IsLocalRing.closedPoint k)).1 (horbit ▸ SchemeAction.left_apply_mem_orbit 𝐆[k, H] x' _)
-  obtain ⟨u, hu⟩ := exists_toUnit_comp_eq_algSpec_map k g
+  obtain ⟨u, rfl⟩ := (AlgHom.toSection_bijective (R := k) (A := H)).2 g
+  have hu := u.toUnit_comp_toSection
   exact ⟨_, (smul_eq_iff_smul_eq N φ hφ ν e hx hx' hu).1 hg⟩
 
 end Separation
@@ -165,7 +170,8 @@ private theorem toSemidirectHom_eq_one_of_forall_val_eq
       F.val (.of k k) (c.comapOfEq (FreeGroup.lift (Fin.snoc δ 1 : Fin (n + 1) → Γ))
         (by rw [MonoidHom.comp_assoc, h₁]))) :
     c.toSemidirectHom σ = 1 := by
-  obtain ⟨g, hg⟩ := exists_smul_eq_of_forall_val_eq hH (fun _ ↦ Function.surjective_id)
+  obtain ⟨g, hg⟩ := exists_smul_eq_of_forall_val_eq hH.isGeometricallyReductive
+    (fun _ ↦ Function.surjective_id)
     (hδ.comapOfEq_lift hstab Fin.snoc_comp_castSucc hσ)
     (hδ.comapOfEq_lift hstab Fin.snoc_comp_castSucc h₁) h
   rw [← CrossedCocycle.comapOfEq_smul] at hg
@@ -180,7 +186,8 @@ private theorem toSemidirectHom_eq_one_of_forall_val_eq
     simpa using DFunLike.congr_fun (hσ.trans h₁.symm) (FreeGroup.of (Fin.last n))
   exact SemidirectProduct.ext (by simpa using hl) (by simpa using hr)
 
-/-- **Finitely many invariants detect the kernel.** Let `Spec H` be linearly reductive and of
+/-- **Finitely many invariants detect the kernel.** Let `Spec H` be geometrically reductive
+and of
 finite type. Let `δ` be a tuple of `n` elements of `Γ` such that `c ∘ δ` has a closed orbit, and
 such that each gauge transformation that fixes the values of `c` at `δ` fixes `c`. There is a finite
 set `s` of invariant functions on `n + 1` elements with this property: if each function of `s` has

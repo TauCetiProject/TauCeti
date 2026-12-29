@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Orbit
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Points
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Quotient
 import TauCeti.Algebra.HopfAlgebra.Antipode
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 
@@ -114,11 +115,19 @@ theorem _root_.WithConv.toGroupSection_smul_toSection (g : WithConv (H →ₐ[R]
   have hg : toUnit 𝐗[R, R] ≫ g.toGroupSection =
       (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom g.ofConv).op := by
     rw [WithConv.toGroupSection_def]
+    -- The underlying object of hopfSpec is the affine spectrum by definition.
     exact AlgHom.toUnit_comp_toSection g.ofConv
   have hi : (g⁻¹).ofConv = g.ofConv.comp (HopfAlgebra.antipodeAlgHom R H) :=
     AlgHom.ext fun h ↦ WithConv.algHom_inv_apply g h
   simp only [hg, hi]
   exact specModObj_smul_map R H A R g.ofConv q
+
+/-- The inverse section acts by the original convolution point. -/
+@[simp]
+theorem _root_.WithConv.toGroupSection_inv_smul_toSection (g : WithConv (H →ₐ[R] R))
+    (q : A →ₐ[R] R) :
+    g.toGroupSection⁻¹ • q.toSection = (q.pointAct g).toSection := by
+  rw [← WithConv.toGroupSection_inv, WithConv.toGroupSection_smul_toSection, inv_inv]
 
 variable (H) in
 /-- The orbit of the rational point of `q : A → R` under the group scheme `Spec H` is closed. -/
@@ -134,8 +143,70 @@ theorem hasClosedOrbit_iff {q : A →ₐ[R] R} :
 @[simp]
 theorem _root_.WithConv.hasClosedOrbit_pointAct_iff {q : A →ₐ[R] R} (g : WithConv (H →ₐ[R] R)) :
     HasClosedOrbit H (q.pointAct g) ↔ HasClosedOrbit H q := by
-  have h := WithConv.toGroupSection_smul_toSection g⁻¹ q
-  rw [inv_inv] at h
-  rw [hasClosedOrbit_iff, hasClosedOrbit_iff, ← h, SchemeAction.orbit_smul]
+  rw [hasClosedOrbit_iff, hasClosedOrbit_iff, ← g.toGroupSection_inv_smul_toSection,
+    SchemeAction.orbit_smul]
+
+/-- Translation preserves the vanishing of a point on a stable ideal. -/
+private theorem le_ker_pointAct {J : Ideal A}
+    (hJ : ∀ b : A, b ∈ J → Comodule.coact (R := R) (C := H) b ∈
+      J.map (Algebra.TensorProduct.includeLeft : A →ₐ[R] TensorProduct R A H))
+    {S : Type u} [CommRing S] [Algebra R S] (p : A →ₐ[R] S)
+    (g : WithConv (H →ₐ[R] S)) (hp : J ≤ RingHom.ker (p : A →+* S)) :
+    J ≤ RingHom.ker (p.pointAct g : A →+* S) := by
+  let f := Algebra.TensorProduct.lift p g.ofConv fun _ _ ↦ Commute.all _ _
+  have hf : J.map (Algebra.TensorProduct.includeLeft : A →ₐ[R] TensorProduct R A H) ≤
+      RingHom.ker (f : TensorProduct R A H →+* S) := by
+    refine Ideal.map_le_iff_le_comap.mpr fun b hb ↦ ?_
+    exact (AlgHom.congr_fun
+      (Algebra.TensorProduct.lift_comp_includeLeft p g.ofConv (fun _ _ ↦ .all _ _)) b).trans
+        (hp hb)
+  intro b hb
+  exact (AlgHom.pointAct_apply p g b).trans
+    (hf (hJ b hb))
+
+section Field
+
+variable {k H A : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
+  [CommRing A] [Algebra k A] [ComoduleAlgebra k H A]
+
+/-- If an orbit meets the closure of another orbit, it lies in that closure. The intersection
+point need not be rational. -/
+theorem orbit_subset_orbitClosure_of_nonempty_inter
+    {x y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐗[k, A]}
+    (h : (SchemeAction.orbit 𝐆[k, H] x ∩ SchemeAction.orbitClosure 𝐆[k, H] y).Nonempty) :
+    SchemeAction.orbit 𝐆[k, H] x ⊆ SchemeAction.orbitClosure 𝐆[k, H] y := by
+  obtain ⟨q, rfl⟩ := AlgHom.toSection_bijective.2 x
+  obtain ⟨r, rfl⟩ := AlgHom.toSection_bijective.2 y
+  rw [orbitClosure_eq_zeroLocus_ker_orbitAlgHom r.toUnit_comp_toSection] at h ⊢
+  obtain ⟨_, hp, hpy⟩ := h
+  obtain ⟨P, rfl⟩ := (SchemeAction.mem_orbit _ _ _).1 hp
+  rw [orbitMap_eq_map_antipodeAlgHom_comp_orbitAlgHom q.toUnit_comp_toSection,
+    algSpec_map_left_ofAlgHom] at hpy
+  let J := RingHom.ker (orbitAlgHom H r : A →+* H)
+  have hJ := fun (b : A) (hb : b ∈ J) ↦
+    coact_mem_map_includeLeft_ker (orbitAlgHom H r) (coact_orbitAlgHom r) hb
+  -- The intersection may have no rational point. Undo its translation over H/P.
+  let I : Ideal H := (P : PrimeSpectrum H).asIdeal
+  let _ : I.IsPrime := (P : PrimeSpectrum H).isPrime
+  let g := (Ideal.Quotient.mkₐ k I).comp (HopfAlgebra.antipodeAlgHom k H)
+  have hg : J ≤ RingHom.ker (g.comp (orbitAlgHom H q) : A →+* H ⧸ I) := by
+    intro b hb
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr (hpy hb)
+  rw [comp_orbitAlgHom] at hg
+  have hq := le_ker_pointAct (H := H) (R := k) (J := J) hJ _ (WithConv.toConv g)⁻¹ hg
+  rw [← AlgHom.pointAct_mul, mul_inv_cancel, AlgHom.pointAct_one] at hq
+  -- Descend to k and translate by the universal H-point.
+  have hu := le_ker_pointAct (H := H) (R := k) (J := J) hJ
+    ((Algebra.ofId k H).comp q) (WithConv.toConv (AlgHom.id k H)) (by
+    intro b hb
+    have hz : algebraMap k (H ⧸ I) (q b) = 0 := hq hb
+    have hb' := (algebraMap k (H ⧸ I)).injective (hz.trans (map_zero _).symm)
+    exact (congrArg (algebraMap k H) hb').trans (map_zero _))
+  rw [← comp_orbitAlgHom, AlgHom.id_comp] at hu
+  refine (SchemeAction.orbit_subset_orbitClosure _ _).trans ?_
+  rw [orbitClosure_eq_zeroLocus_ker_orbitAlgHom q.toUnit_comp_toSection]
+  exact PrimeSpectrum.zeroLocus_anti_mono_ideal hu
+
+end Field
 
 end TauCeti.ComoduleAlgebra
