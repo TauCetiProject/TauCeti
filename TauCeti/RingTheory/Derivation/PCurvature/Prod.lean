@@ -43,6 +43,7 @@ theorem pCurvature_prod (D : Derivation R A A) :
 
 /-- The `p`-curvature of a direct sum along a derivation vanishes exactly when the
 `p`-curvatures of both summands vanish along it. -/
+@[simp↓]
 theorem pCurvature_prod_eq_zero_iff (D : Derivation R A A) :
     (c.prod c').pCurvature p D = 0 ↔ c.pCurvature p D = 0 ∧ c'.pCurvature p D = 0 := by
   simp
