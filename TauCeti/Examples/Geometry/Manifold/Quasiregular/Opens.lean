@@ -168,6 +168,17 @@ private theorem pow_four_le_shearOuterDistortion (x : ℝ) : x ^ 4 ≤ shearOute
   calc x ^ 4 = (x ^ 2) ^ 2 := by ring
     _ ≤ shearOuterDistortion x := pow_le_pow_left₀ (sq_nonneg x) (by linarith) 2
 
+/-- On `{|x| < R}` the outer distortion of the shear is at most the value of its pointwise outer
+distortion at `x = R`. -/
+private theorem outerDistortion_shear_restrict_strip_le (R : ℝ) :
+    ((Manifold.Orientation.model (I := 𝓘(ℝ, 𝔼²)) o hn).restrict (strip R)).outerDistortion
+        (Manifold.Orientation.model (I := 𝓘(ℝ, 𝔼²)) o hn) (shear ∘ ((↑) : strip R → 𝔼²)) ≤
+      ENNReal.ofReal (shearOuterDistortion R) :=
+  (outerDistortion_shear_restrict_le_iff o hn _).2
+    ⟨ENNReal.one_le_ofReal.2 (one_le_shearOuterDistortion R), fun _ hp ↦
+      ENNReal.ofReal_le_ofReal (shearOuterDistortion_mono
+        ((mem_strip.1 hp).le.trans (le_abs_self R)))⟩
+
 /-- **The outer distortion of the shear on a strip.** On `{|x| < R}`, `R > 0`, the shear
 `(x, y) ↦ (x, y + x³/3)` has outer distortion `((R² + √(R⁴ + 4)) / 2)²`. The value is not attained
 in the strip. -/
@@ -176,29 +187,21 @@ theorem outerDistortion_shear_restrict_strip {R : ℝ} (hR : 0 < R) :
         (Manifold.Orientation.model (I := 𝓘(ℝ, 𝔼²)) o hn) (shear ∘ ((↑) : strip R → 𝔼²)) =
       ENNReal.ofReal (((R ^ 2 + √(R ^ 4 + 4)) / 2) ^ 2) := by
   rw [← shearOuterDistortion_def]
-  refine eq_of_forall_ge_iff fun C ↦ ?_
-  rw [outerDistortion_shear_restrict_le_iff]
-  refine ⟨fun ⟨_, h⟩ ↦ ?_, fun h ↦ ⟨?_, fun p hp ↦ ?_⟩⟩
-  · -- The bound extends to `x = R` by continuity.
-    refine le_of_tendsto (x := 𝓝[<] R) (((ENNReal.continuous_ofReal.comp
-      continuous_shearOuterDistortion).tendsto R).mono_left nhdsWithin_le_nhds) ?_
-    filter_upwards [Ioo_mem_nhdsLT hR] with x hx
-    have hp : !₂[x, 0] ∈ strip R := by simpa [abs_of_pos hx.1] using hx.2
-    simpa using h _ hp
-  · exact (ENNReal.one_le_ofReal.2 (one_le_shearOuterDistortion R)).trans h
-  · exact (ENNReal.ofReal_le_ofReal (shearOuterDistortion_mono
-      ((mem_strip.1 hp).le.trans (le_abs_self R)))).trans h
+  refine (outerDistortion_shear_restrict_strip_le o hn R).antisymm ?_
+  have h := ((outerDistortion_shear_restrict_le_iff o hn (strip R)).1 le_rfl).2
+  -- The bound on the strip extends to `x = R` by continuity.
+  refine le_of_tendsto (x := 𝓝[<] R) (((ENNReal.continuous_ofReal.comp
+    continuous_shearOuterDistortion).tendsto R).mono_left nhdsWithin_le_nhds) ?_
+  filter_upwards [Ioo_mem_nhdsLT hR] with x hx
+  have hp : !₂[x, 0] ∈ strip R := by simpa [abs_of_pos hx.1] using hx.2
+  simpa using h _ hp
 
 /-- The shear is quasiregular on every strip `{|x| < R}`. -/
 theorem isQuasiregularMap_shear_restrict_strip (R : ℝ) :
     IsQuasiregularMap ((Manifold.Orientation.model (I := 𝓘(ℝ, 𝔼²)) o hn).restrict (strip R))
-      (Manifold.Orientation.model (I := 𝓘(ℝ, 𝔼²)) o hn) (shear ∘ ((↑) : strip R → 𝔼²)) := by
-  refine isQuasiregularMap_iff_outerDistortion_lt_top.2 (lt_of_le_of_lt
-    ((outerDistortion_shear_restrict_le_iff o hn _).2 ⟨?_, fun p hp ↦ ?_⟩)
-      (ENNReal.ofReal_lt_top (r := shearOuterDistortion R)))
-  · exact ENNReal.one_le_ofReal.2 (one_le_shearOuterDistortion R)
-  · exact ENNReal.ofReal_le_ofReal (shearOuterDistortion_mono
-      ((mem_strip.1 hp).le.trans (le_abs_self R)))
+      (Manifold.Orientation.model (I := 𝓘(ℝ, 𝔼²)) o hn) (shear ∘ ((↑) : strip R → 𝔼²)) :=
+  isQuasiregularMap_iff_outerDistortion_lt_top.2
+    ((outerDistortion_shear_restrict_strip_le o hn R).trans_lt ENNReal.ofReal_lt_top)
 
 /-- The outer distortion of the shear on the whole plane is infinite. -/
 theorem outerDistortion_shear :

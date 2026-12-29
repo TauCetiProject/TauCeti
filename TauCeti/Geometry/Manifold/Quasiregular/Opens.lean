@@ -54,6 +54,8 @@ manifolds.
   increase the distortions.
 * `ContMDiffOn.outerDistortion_comp_subtypeVal_le_iff`: the outer distortion on `U` of a map that is
   `C¹` on `U` is the least bound, at least one, of its pointwise outer distortions on `U`.
+* `ContMDiffOn.innerDistortion_comp_subtypeVal_le_iff`: the same for the inner distortion, when the
+  map is quasiregular on `U`.
 * `TauCeti.IsKQuasiregularMap.comp_subtypeVal`, `TauCeti.IsQuasiregularMap.comp_subtypeVal`: the
   restriction of a quasiregular map is quasiregular, with the same constant.
 * `TauCeti.Manifold.Orientation.outerDistortion_le_iff_of_iSup_eq_top`,
@@ -284,6 +286,17 @@ theorem hilbertSchmidtDistortion_comp_subtypeVal_le (U : Opens M) :
   rw [hilbertSchmidtDistortion_def, hilbertSchmidtDistortion_def]
   exact weakMFDerivDistortion_comp_subtypeVal_le hilbertSchmidtDistortion_comp_mfderiv_subtypeVal
 
+omit [FiniteDimensional ℝ E] [IsManifold I 1 M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [FiniteDimensional ℝ F] [IsManifold J 1 N]
+  [RiemannianBundle (fun y : N ↦ TangentSpace J y)] [MeasureSpace E] [BorelSpace E]
+  [(volume : Measure E).IsAddHaarMeasure] in
+/-- The differential of `f|_U` is that of `f`, read through the differential of the inclusion. -/
+private theorem mfderiv_comp_subtypeVal {U : Opens M} (x : U) :
+    mfderiv I J (f ∘ ((↑) : U → M)) x =
+      (mfderiv I J f x).comp (mfderiv I I ((↑) : U → M) x) :=
+  ContinuousLinearMap.ext fun v ↦ (Manifold.mfderiv_comp_subtype_val_apply v).trans
+    (congrArg (mfderiv I J f x) (Manifold.mfderiv_subtype_val_apply x v).symm)
+
 /-- For a map `f` that is `C¹` on an open set `U`, the outer distortion of `f|_U` is at most `C`
 exactly when `1 ≤ C` and the pointwise outer distortion of `df_x` is at most `C` at every point `x`
 of `U`. -/
@@ -298,14 +311,32 @@ theorem _root_.ContMDiffOn.outerDistortion_comp_subtypeVal_le_iff
         (mfderiv I J f x).toLinearMap ≤ C := by
   have hfU : ContMDiff I J 1 (f ∘ ((↑) : U → M)) :=
     hf.comp_contMDiff contMDiff_subtypeVal fun x ↦ x.property
-  have hcomp (x : U) : mfderiv I J (f ∘ ((↑) : U → M)) x =
-      (mfderiv I J f x).comp (mfderiv I I ((↑) : U → M) x) :=
-    mfderiv_comp x ((hf.contMDiffAt (U.isOpen.mem_nhds x.property)).mdifferentiableAt one_ne_zero)
-      ((contMDiff_subtypeVal (n := 1) x).mdifferentiableAt one_ne_zero)
   have key (x : U) :=
     outerDistortion_comp_mfderiv_subtypeVal (oM := oM) (oN := oN) x (mfderiv I J f x)
-  simp only [← hcomp] at key
+  simp only [← mfderiv_comp_subtypeVal] at key
   rw [hfU.outerDistortion_le_iff]
+  exact and_congr_right fun _ ↦ ⟨fun h x hx ↦ (key ⟨x, hx⟩).ge.trans (h ⟨x, hx⟩),
+    fun h x ↦ (key x).le.trans (h x x.property)⟩
+
+/-- For a map `f` that is `C¹` on an open set `U` and quasiregular there, the inner distortion of
+`f|_U` is at most `C` exactly when `1 ≤ C` and the pointwise inner distortion of `df_x` is at most
+`C` at every point `x` of `U`. -/
+theorem _root_.ContMDiffOn.innerDistortion_comp_subtypeVal_le_iff
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    [IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y)] {U : Opens M}
+    (hf : ContMDiffOn I J 1 f U)
+    (hfK : IsQuasiregularMap (oM.restrict U) oN (f ∘ ((↑) : U → M))) {C : ℝ≥0∞} :
+    (oM.restrict U).innerDistortion oN (f ∘ ((↑) : U → M)) ≤ C ↔ 1 ≤ C ∧ ∀ x ∈ U,
+      letI := oM.fact_finrank_tangentSpace x
+      letI := oN.fact_finrank_tangentSpace (f x)
+      ENNReal.ofReal ((oM.orientationAt x).innerDistortion (oN.orientationAt (f x))
+        (mfderiv I J f x).toLinearMap) ≤ C := by
+  have hfU : ContMDiff I J 1 (f ∘ ((↑) : U → M)) :=
+    hf.comp_contMDiff contMDiff_subtypeVal fun x ↦ x.property
+  have key (x : U) := congrArg ENNReal.ofReal
+    (innerDistortion_comp_mfderiv_subtypeVal (oM := oM) (oN := oN) x (mfderiv I J f x))
+  simp only [← mfderiv_comp_subtypeVal] at key
+  rw [hfU.innerDistortion_le_iff hfK]
   exact and_congr_right fun _ ↦ ⟨fun h x hx ↦ (key ⟨x, hx⟩).ge.trans (h ⟨x, hx⟩),
     fun h x ↦ (key x).le.trans (h x x.property)⟩
 
@@ -440,12 +471,7 @@ theorem isQuasiregularMap_iff_of_iSup_eq_top {ι : Type*} [Finite ι] {U : ι �
   simp only [isQuasiregularMap_iff_outerDistortion_lt_top] at h
   rw [isQuasiregularMap_iff_outerDistortion_lt_top,
     outerDistortion_eq_max_one_iSup_of_iSup_eq_top hU, max_lt_iff]
-  refine ⟨ENNReal.one_lt_top, ?_⟩
-  cases isEmpty_or_nonempty ι
-  · simp
-  · obtain ⟨i, hi⟩ := exists_eq_ciSup_of_finite
-      (f := fun i ↦ (oM.restrict (U i)).outerDistortion oN (f ∘ ((↑) : U i → M)))
-    exact hi ▸ h i
+  exact ⟨ENNReal.one_lt_top, (iSup_ne_top fun i ↦ (h i).ne).lt_top⟩
 
 /-- **Local quasiregularity on a compact manifold.** Between boundaryless manifolds, a map from a
 compact manifold is quasiregular exactly when every point has an open neighbourhood `U` on which its
