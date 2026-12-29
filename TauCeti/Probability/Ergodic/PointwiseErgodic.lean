@@ -597,10 +597,9 @@ theorem tendsto_cesaro_integral_mul_comp_iterate [IsProbabilityMeasure μ] (hT :
   have hbound (N : ℕ) : eLpNorm ((fun x ↦ F x * birkhoffAverage ℝ T G N x) -
       fun x ↦ F x * ∫ y, G y ∂μ) 1 μ ≤
         eLpNorm F 2 μ * eLpNorm (birkhoffAverage ℝ T G N - fun _ ↦ ∫ y, G y ∂μ) 2 μ := by
-    have hB : AEStronglyMeasurable (birkhoffAverage ℝ T G N) μ := by
-      unfold birkhoffAverage birkhoffSum
-      exact (Finset.aestronglyMeasurable_fun_sum _ fun n _ ↦
-        (hGn n).aestronglyMeasurable).const_smul ((N : ℝ)⁻¹)
+    have hB : AEStronglyMeasurable (birkhoffAverage ℝ T G N) μ :=
+      aestronglyMeasurable_birkhoffAverage hT.toMeasurePreserving.quasiMeasurePreserving
+        hG.aestronglyMeasurable
     have h := eLpNorm_le_eLpNorm_mul_eLpNorm_of_norm (p := 2) (q := 2) (r := 1)
       (f := F) (g := birkhoffAverage ℝ T G N - fun _ ↦ ∫ y, G y ∂μ) (fun a b : ℝ ↦ a * b) 1
       continuous_mul hF.aestronglyMeasurable (hB.sub aestronglyMeasurable_const)

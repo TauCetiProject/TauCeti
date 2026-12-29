@@ -23,7 +23,8 @@ convergence to equilibrium. No countability, irreducibility, aperiodicity, or pr
 normalization is required.
 
 Since every coordinate of the stationary chain has the law of the initial measure, a function of
-the state at a fixed time has the same integral and the same `Lᵖ` membership as the function itself
+the state at a fixed time has the same integral as the function itself, and is in `Lᵖ` whenever
+the function is in `Lᵖ` of the initial measure
 (`Invariant.integral_comp_eval_markovChainLaw`, `Invariant.memLp_comp_eval_markovChainLaw`).
 
 For a reversible measure, `IsReversible.markovChainLaw_restrict_map_eval_one` gives the
