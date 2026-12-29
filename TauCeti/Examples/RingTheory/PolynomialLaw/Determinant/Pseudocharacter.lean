@@ -11,10 +11,8 @@ import Mathlib.LinearAlgebra.Matrix.Trace
 /-!
 # Examples: the trace of a determinant is a pseudocharacter
 
-* The matrix trace on `Mₙ(A)` is an `n`-dimensional pseudocharacter over any commutative ring
-  `A`: it is the trace of the determinant of the identity representation.
-* Over `𝔽₂`, the trace on `M₂(𝔽₂)` therefore satisfies the `S₃` identity, although `2! = 0`
-  there.
+* Over `𝔽₂`, the trace on `M₂(𝔽₂)` satisfies the `S₃` identity, although
+  `2! = 0` there.
 * In degree two the multilinear Amitsur formula reads off `Tr(r₀) Tr(r₁) − Tr(r₀ r₁)` as the
   coefficient of `X₀ X₁` in `D(1 + X₀ r₀ + X₁ r₁)`.
 * Over a `ℚ`-algebra every pseudocharacter is the trace of a unique determinant, in all dimensions.
@@ -23,13 +21,6 @@ import Mathlib.LinearAlgebra.Matrix.Trace
 -/
 
 open TauCeti Determinant
-
--- The matrix trace is an `n`-dimensional pseudocharacter, with no hypothesis on `A`.
-example {A n : Type*} [CommRing A] [Fintype n] [DecidableEq n] :
-    IsPseudocharacter (Matrix.traceLinearMap n A A) (Fintype.card n) := by
-  convert (algHomDet (AlgHom.id A (Matrix n n A))).isPseudocharacter_trace using 1
-  ext x
-  simp
 
 -- In characteristic two the `S₃` identity still holds for the trace on `M₂(𝔽₂)`.
 example (x : Fin 3 → Matrix (Fin 2) (Fin 2) (ZMod 2)) :

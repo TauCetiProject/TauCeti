@@ -131,6 +131,17 @@ theorem wordTrace_apply (w : FreeGroup (Fin n)) (R : CommAlgCat.{a} k)
       (SemidirectProduct.freeGroupLift_mk (fun i ↦ (x i).left) (fun i ↦ (x i).right) w)).trans
       (FreeGroup.hom_map_lift (pointsMulEquiv d).toMonoidHom _ w))
 
+/-- The trace of the empty word is the constant function `d`. -/
+@[simp]
+theorem wordTrace_one : wordTrace.{u, v, a} (k := k) (Q := Q) (d := d) (n := n) 1 = d :=
+  Subtype.ext <| funext fun R ↦ funext fun x ↦ (wordTrace_apply 1 R x).trans <| by simp
+
+/-- The trace of a word does not change if two factors of the word are exchanged. -/
+theorem wordTrace_mul_comm (w w' : FreeGroup (Fin n)) :
+    wordTrace.{u, v, a} (k := k) (Q := Q) (d := d) (w * w') = wordTrace (w' * w) :=
+  Subtype.ext <| funext fun R ↦ funext fun x ↦ (wordTrace_apply _ R x).trans <|
+    .trans (by simpa using Matrix.trace_mul_comm _ _) (wordTrace_apply _ R x).symm
+
 /-- The class of the trace of the word `w` at `γ` is the class of the trace at the value of `w`
 at `γ`. -/
 @[simp]
