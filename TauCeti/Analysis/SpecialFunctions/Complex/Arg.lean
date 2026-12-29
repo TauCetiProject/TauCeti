@@ -502,6 +502,21 @@ theorem arg_eq_arctan_of_re_pos {w : ℂ} (hw : 0 < w.re) : arg w = Real.arctan 
   have h := abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (Or.inl hw))
   rw [← tan_arg, Real.arctan_tan h.1 h.2]
 
+/-- For nonnegative slope `c`, the inequality `|Im t| < c Re t` describes exactly the
+nonzero points with `|arg t| < arctan c`. -/
+theorem abs_im_lt_mul_re_iff {c : ℝ} (hc : 0 ≤ c) {t : ℂ} :
+    |t.im| < c * t.re ↔ t ≠ 0 ∧ |t.arg| < Real.arctan c := by
+  by_cases hre : 0 < t.re
+  · simp only [and_iff_right (ne_zero_of_re_pos hre), arg_eq_arctan_of_re_pos hre,
+      abs_lt, ← Real.arctan_neg,
+      Real.arctan_lt_arctan_iff, lt_div_iff₀ hre,
+      div_lt_iff₀ hre, neg_mul]
+  · constructor
+    · exact fun h => (hre (pos_of_mul_pos_right ((abs_nonneg _).trans_lt h) hc)).elim
+    · rintro ⟨ht, h⟩
+      exact (hre ((abs_arg_lt_pi_div_two_iff.mp
+        (h.trans (Real.arctan_lt_pi_div_two c))).resolve_right ht)).elim
+
 /-- The argument of `1 + i` is `π / 4`. -/
 theorem arg_one_add_I : arg (1 + I) = π / 4 := by
   rw [arg_eq_arctan_of_re_pos (by simp)]
@@ -804,6 +819,15 @@ theorem exp_mem_slitPlane_of_abs_im_lt {x : ℂ} (hx : |x.im| < π) : exp x ∈ 
   obtain ⟨h₁, h₂⟩ := abs_lt.1 hx
   rw [exp_mem_slitPlane, (toIocMod_eq_self _).2 ⟨h₁, by linarith [pi_pos]⟩]
   exact h₂.ne
+
+/-- A quotient of powers lies in the slit plane if the difference of the scaled principal
+arguments lies strictly between `-π` and `π`. -/
+theorem pow_div_pow_mem_slitPlane_of_abs_arg_sub_lt {p q : ℂ} {m n : ℕ} (hp : p ≠ 0)
+    (hq : q ≠ 0) (h : |m * p.arg - n * q.arg| < π) : p ^ m / q ^ n ∈ slitPlane := by
+  have he : exp (m • log p - n • log q) = p ^ m / q ^ n := by
+    simp only [exp_sub, exp_nsmul, exp_log hp, exp_log hq]
+  rw [← he]
+  exact exp_mem_slitPlane_of_abs_im_lt (by simpa [log_im] using h)
 
 /-- The exponential of a point of the horizontal strip `|im x| < π / 2` lies in the right
 half-plane. -/
