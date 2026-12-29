@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.CanonicalTateExpansion
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm.Cusps
+import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm.WeakForm
 import TauCeti.NumberTheory.ModularForms.SturmBound
 
@@ -23,7 +24,8 @@ The spaces of arithmetic forms commute with extension of the base field
 as does `ℂ`. So statements over `ℂ` pass to every field `K` of characteristic zero:
 
 * forms over `K` are determined by their canonical Tate expansions
-  (`TauCeti.canonicalTateExpansion_injective`);
+  (`TauCeti.canonicalTateExpansion_injective`), and by their values over algebraically closed fields
+  (`TauCeti.IsWeakArithmeticForm.eq_of_forall_ofPoint_eq`);
 * the spaces of arithmetic modular forms and cusp forms over `K` have the finite dimensions of the
   spaces of modular forms and cusp forms on `Γ₁(N)` (`TauCeti.arithmeticForms.finite_of_charZero`,
   `TauCeti.arithmeticForms.finrank_eq_modularForm`, and the same for cusp forms).
@@ -47,8 +49,10 @@ The fields `K` are in `Type`, as is `ℂ`, because a form over `K` is a rule on 
 public section
 
 open UpperHalfPlane CongruenceSubgroup CategoryTheory
+open AlgebraicGeometry TauCeti.GroupScheme TauCeti.MuMarkedWeierstrassCurve
+open TauCeti.PointedWeierstrassCurve
 open TauCeti.UpperHalfPlane TauCeti.LaurentSeries TauCeti.weakArithmeticForms
-open scoped MatrixGroups LaurentSeries ModularForm
+open scoped MatrixGroups LaurentSeries ModularForm MonoidalCategory
 
 namespace TauCeti
 
@@ -92,6 +96,33 @@ theorem canonicalTateExpansion_injective (K : Type) [Field K] [CharZero K] :
   let _ : Algebra ℚ K := DivisionRing.toRatAlgebra
   exact (canonicalTateExpansion_injective_iff ℚ N k K).mpr
     ((canonicalTateExpansion_injective_iff ℚ N k ℂ).mp h)
+
+/-- **Weak arithmetic modular forms in characteristic zero are determined by their values over
+algebraically closed fields**, at the marked curves given by curves with a point of exact order `N`.
+The canonical Tate expansion is such a value, because the field of Laurent series embeds into its
+algebraic closure. -/
+theorem IsWeakArithmeticForm.eq_of_forall_ofPoint_eq {K : Type} [Field K] [CharZero K]
+    {f g : ∀ A : CommAlgCat.{0} K, MuMarkedWeierstrassCurve A N → A}
+    (hf : IsWeakArithmeticForm k f) (hg : IsWeakArithmeticForm k g)
+    (h : ∀ (L : Type) [Field L] [Algebra K L] [IsAlgClosed L] [DecidableEq L]
+      {ζ : 𝟙_ (Over (Spec (.of L))) ⟶ (mu (Spec (.of L)) N).X} (hζ : IsPrimitiveSection ζ)
+      (X : exactOrder L N), f (.of K L) (ofPoint hζ X) = g (.of K L) (ofPoint hζ X)) : f = g := by
+  classical
+  have hζ := IsCyclotomicExtension.zeta_spec N K (CyclotomicField N K)
+  let i := algebraMap (CyclotomicField N K)⸨X⸩ (AlgebraicClosure (CyclotomicField N K)⸨X⸩)
+  have hξ := hζ.map_of_injective
+    (algebraMap _ (AlgebraicClosure (CyclotomicField N K)⸨X⸩)).injective
+  obtain ⟨Y, hY⟩ := (ofPoint_bijective hξ.isPrimitiveSection).2
+    ((canonicalTateMarkedCurveOfRoot hζ).map i)
+  have hi := (IsScalarTower.algebraMap_eq K (CyclotomicField N K)⸨X⸩
+    (AlgebraicClosure (CyclotomicField N K)⸨X⸩)).symm
+  refine congrArg Subtype.val (canonicalTateExpansion_injective K
+    (a₁ := ⟨f, mem_weakArithmeticForms.mpr hf⟩) (a₂ := ⟨g, mem_weakArithmeticForms.mpr hg⟩) ?_)
+  apply HahnSeries.mapRingHom_injective (algebraMap K (CyclotomicField N K)).injective
+  rw [mapRingHom_canonicalTateExpansion hζ, mapRingHom_canonicalTateExpansion hζ]
+  have h' := h _ hξ.isPrimitiveSection Y
+  rw [hY, hf.apply_map_of_comp_algebraMap i hi, hg.apply_map_of_comp_algebraMap i hi] at h'
+  exact i.injective h'
 
 /-! ### Comparison with modular forms and cusp forms -/
 
