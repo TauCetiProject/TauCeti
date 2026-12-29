@@ -291,12 +291,13 @@ theorem lie_ne_zero_of_mem_adjointWeightSpace
     norm_cast
   have hv₀ : ⁅y, w⁆ ≠ 0 := fun h0 ↦ hw₀ <| Submodule.disjoint_def.mp
     (t.isSl2TripleOrZero.disjoint_ker_toEnd_f_eigenspace_intCast (K := k)
-      (M := Dual k (Bialgebra.CotangentSpace k H)) (j := 2 + n) (by omega)) w h0
-    (Module.End.mem_eigenspace_iff.mpr (hcw ▸ hc _ w hw))
+      (M := Dual k (Bialgebra.CotangentSpace k H)) (j := 2 + n) (by omega)) w
+    (by rw [LinearMap.mem_ker, LieModule.toEnd_apply_apply, h0])
+    (by rw [Module.End.mem_eigenspace_iff, LieModule.toEnd_apply_apply, hc _ w hw, hcw])
   -- It is a multiple of `z`, so it is killed by `x`. But no nonzero vector of the image of `y` is.
   obtain ⟨a, ha⟩ := T.exists_smul_eq_of_mem_adjointWeightSpace hH hβ hz hz₀ hv
   refine hv₀ (Submodule.disjoint_def.mp
-    (t.symm.isCompl_range_ad_e_ker_ad_f (K := k)).disjoint _ ⟨w, rfl⟩ ?_)
+    (t.symm.isCompl_range_ad_e_ker_ad_f (K := k)).disjoint _ ⟨w, LieAlgebra.ad_apply ..⟩ ?_)
   rw [LinearMap.mem_ker, LieAlgebra.ad_apply, ← ha, lie_smul, hxz, smul_zero]
 
 end TauCeti.SplitMaximalTorus

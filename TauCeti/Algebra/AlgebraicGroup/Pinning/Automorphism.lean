@@ -142,22 +142,21 @@ theorem isSimpleRoot_characterAction_iff (σ : P.pinnedAut) (α : ULift.{u} (Fin
   rw [← P.isSimpleRoot_comapOfIso_iff (σ : Aut H).asIso, comapOfIso_eq_reindex_characterAction,
     isSimpleRoot_reindex_iff, AddEquiv.symm_apply_apply]
 
-/-- **The differential of a pinned automorphism permutes the simple root vectors**: if the
-action on characters carries a simple root `α` to `β`, then the differential of the coordinate map
-sends the root vector of `β` to the root vector of `α`. -/
+/-- **The differential of a pinned automorphism permutes the simple root vectors**: the differential
+of the coordinate map sends the root vector of a simple root `β` to the root vector of the simple
+root which the action on characters carries to `β`. -/
 @[simp↓]
 theorem dualCotangentMap_rootVector (σ : P.pinnedAut)
-    (α : {α // P.torus.IsSimpleRoot P.borel α}) :
-    Derivation.dualCotangentMap (σ : Aut H).asIso.hom.hom
-        (P.rootVector ⟨(P.characterAction σ).toAdd α.val,
-          (P.isSimpleRoot_characterAction_iff σ _).mpr α.property⟩) =
-      P.rootVector α := by
-  have hα := (P.isSimpleRoot_characterAction_iff σ _).mpr α.property
-  have h := rootVector_congr (P.comapOfIso_eq_reindex_characterAction σ) _
-    ((P.isSimpleRoot_comapOfIso_iff _ _).mpr hα)
-    ((P.isSimpleRoot_reindex_iff _ _).mpr (by rw [AddEquiv.symm_apply_apply]; exact α.property))
-  rw [comapOfIso_rootVector, reindex_rootVector] at h
-  exact h.trans (congrArg P.rootVector (Subtype.ext (AddEquiv.symm_apply_apply _ _)))
+    (β : {β // P.torus.IsSimpleRoot P.borel β}) :
+    Derivation.dualCotangentMap (σ : Aut H).asIso.hom.hom (P.rootVector β) =
+      P.rootVector ⟨(P.characterAction σ).toAdd.symm β.val,
+        (P.isSimpleRoot_characterAction_iff σ _).mp
+          (by rw [AddEquiv.apply_symm_apply]; exact β.property)⟩ := by
+  have h := rootVector_congr (P.comapOfIso_eq_reindex_characterAction σ) β.val
+    ((P.isSimpleRoot_comapOfIso_iff _ _).mpr β.property)
+    ((P.isSimpleRoot_reindex_iff _ _).mpr <| (P.isSimpleRoot_characterAction_iff σ _).mp
+      (by rw [AddEquiv.apply_symm_apply]; exact β.property))
+  rwa [comapOfIso_rootVector, reindex_rootVector] at h
 
 /-- **A pinned automorphism is determined by its action on the characters of the split maximal
 torus**, over a domain of characteristic zero. -/
