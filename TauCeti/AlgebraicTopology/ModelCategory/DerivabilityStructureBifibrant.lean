@@ -43,10 +43,11 @@ namespace HomotopicalAlgebra
 
 variable {C : Type u} [Category.{v} C] [ModelCategory C]
 
-namespace BifibrantObject
+open BifibrantObject (ιCofibrantObjectLocalizerMorphism ιFibrantObjectLocalizerMorphism)
 
 /-- The right resolutions of a cofibrant object by bifibrant objects form a connected category. -/
-instance isConnected_rightResolution_ιCofibrantObjectLocalizerMorphism (X : CofibrantObject C) :
+instance CofibrantObject.isConnected_rightResolution_ιCofibrantObjectLocalizerMorphism
+    (X : CofibrantObject C) :
     IsConnected ((ιCofibrantObjectLocalizerMorphism C).RightResolution X) := by
   let R₀ : (ιCofibrantObjectLocalizerMorphism C).RightResolution X :=
     { X₁ := CofibrantObject.bifibrantResolutionObj X
@@ -63,7 +64,7 @@ instance isConnected_rightResolution_ιCofibrantObjectLocalizerMorphism (X : Cof
       (terminal.from R.X₁.obj) := inferInstance
     have : sq.HasLift := hip.sq_hasLift sq
     exact ⟨Zigzag.of_inv
-      { f := homMk sq.lift
+      { f := BifibrantObject.homMk sq.lift
         comm := by
           ext
           exact sq.fac_left }⟩
@@ -72,7 +73,7 @@ instance isConnected_rightResolution_ιCofibrantObjectLocalizerMorphism (X : Cof
 
 /-- Every map between cofibrant objects has a right resolution by a map between bifibrant
 objects. -/
-instance hasRightResolutions_arrow_ιCofibrantObjectLocalizerMorphism :
+instance BifibrantObject.hasRightResolutions_arrow_ιCofibrantObjectLocalizerMorphism :
     (ιCofibrantObjectLocalizerMorphism C).arrow.HasRightResolutions :=
   fun f ↦ ⟨{
     X₁ := Arrow.mk (CofibrantObject.bifibrantResolutionMap f.hom)
@@ -84,12 +85,13 @@ instance hasRightResolutions_arrow_ιCofibrantObjectLocalizerMorphism :
 
 /-- The inclusion of bifibrant objects into cofibrant objects is a right derivability
 structure. -/
-instance isRightDerivabilityStructure_ιCofibrantObjectLocalizerMorphism :
+instance BifibrantObject.isRightDerivabilityStructure_ιCofibrantObjectLocalizerMorphism :
     (ιCofibrantObjectLocalizerMorphism C).IsRightDerivabilityStructure :=
   .mk' _
 
 /-- The left resolutions of a fibrant object by bifibrant objects form a connected category. -/
-instance isConnected_leftResolution_ιFibrantObjectLocalizerMorphism (X : FibrantObject C) :
+instance FibrantObject.isConnected_leftResolution_ιFibrantObjectLocalizerMorphism
+    (X : FibrantObject C) :
     IsConnected ((ιFibrantObjectLocalizerMorphism C).LeftResolution X) := by
   let L₀ : (ιFibrantObjectLocalizerMorphism C).LeftResolution X :=
     { X₁ := .mk (CofibrantObject.HoCat.resolutionObj X.obj)
@@ -103,7 +105,7 @@ instance isConnected_leftResolution_ιFibrantObjectLocalizerMorphism (X : Fibran
       (CofibrantObject.HoCat.pResolutionObj X.obj) := inferInstance
     have : sq.HasLift := hip.sq_hasLift sq
     exact ⟨Zigzag.of_hom
-      { f := homMk sq.lift
+      { f := BifibrantObject.homMk sq.lift
         comm := by
           ext
           exact sq.fac_right }⟩
@@ -111,12 +113,12 @@ instance isConnected_leftResolution_ιFibrantObjectLocalizerMorphism (X : Fibran
   exact zigzag_isConnected (fun L₁ L₂ ↦ (hL₀ L₁).some.trans (hL₀ L₂).some.symm)
 
 /-- Every map between fibrant objects has a left resolution by a map between bifibrant objects. -/
-instance hasLeftResolutions_arrow_ιFibrantObjectLocalizerMorphism :
+instance BifibrantObject.hasLeftResolutions_arrow_ιFibrantObjectLocalizerMorphism :
     (ιFibrantObjectLocalizerMorphism C).arrow.HasLeftResolutions :=
   fun f ↦ ⟨{
-    X₁ := Arrow.mk (homMk (CofibrantObject.HoCat.resolutionMap f.hom.hom) :
-      mk (CofibrantObject.HoCat.resolutionObj f.left.obj) ⟶
-        mk (CofibrantObject.HoCat.resolutionObj f.right.obj))
+    X₁ := Arrow.mk (BifibrantObject.homMk (CofibrantObject.HoCat.resolutionMap f.hom.hom) :
+      BifibrantObject.mk (CofibrantObject.HoCat.resolutionObj f.left.obj) ⟶
+        BifibrantObject.mk (CofibrantObject.HoCat.resolutionObj f.right.obj))
     w := Arrow.homMk (FibrantObject.homMk (CofibrantObject.HoCat.pResolutionObj f.left.obj))
       (FibrantObject.homMk (CofibrantObject.HoCat.pResolutionObj f.right.obj)) (by
         ext
@@ -126,10 +128,8 @@ instance hasLeftResolutions_arrow_ιFibrantObjectLocalizerMorphism :
 
 /-- The inclusion of bifibrant objects into fibrant objects is a left derivability
 structure. -/
-instance isLeftDerivabilityStructure_ιFibrantObjectLocalizerMorphism :
+instance BifibrantObject.isLeftDerivabilityStructure_ιFibrantObjectLocalizerMorphism :
     (ιFibrantObjectLocalizerMorphism C).IsLeftDerivabilityStructure :=
   .mk' _
-
-end BifibrantObject
 
 end HomotopicalAlgebra
