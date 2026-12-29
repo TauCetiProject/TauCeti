@@ -11,7 +11,10 @@ public import TauCeti.MeasureTheory.Integral.PiSystem
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import Mathlib.Probability.HasLaw
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Prod.Marginal
 import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.Prod.AESection
 
 /-!
 # Product-measure helpers
@@ -306,7 +309,7 @@ end MeasureTheory.Measure
 
 namespace TauCeti
 
-open MeasureTheory MeasureTheory.Measure Set
+open _root_.MeasureTheory _root_.MeasureTheory.Measure Set
 open scoped ENNReal ProbabilityTheory
 
 variable {α β γ E : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
@@ -589,33 +592,11 @@ theorem _root_.MeasureTheory.Measure.ae_eq_zero_of_marginal_right_eq_zero
     (hnonneg : 0 ≤ᵐ[μ.prod ν] g) (hg : AEStronglyMeasurable g (μ.prod ν))
     (hsections : ∀ᵐ y ∂ν, Integrable (fun x ↦ g (x, y)) μ) :
     ∀ᵐ p ∂μ.prod ν, (∫ x, g (x, p.2) ∂μ) = 0 → g p = 0 := by
-  let b : β → ℝ := fun y ↦ ∫ x, g (x, y) ∂μ
-  let bad : Set (β × α) := {p | b p.1 = 0 ∧ g (p.2, p.1) ≠ 0}
-  have hbmeas : AEMeasurable (fun p : β × α ↦ b p.1) (ν.prod μ) :=
-    hg.prod_swap.integral_prod_right'.aemeasurable.comp_quasiMeasurePreserving
-      quasiMeasurePreserving_fst
-  have hgmeas : AEMeasurable (fun p : β × α ↦ g (p.2, p.1)) (ν.prod μ) :=
-    hg.prod_swap.aemeasurable
-  have hbad : NullMeasurableSet bad (ν.prod μ) :=
-    (nullMeasurableSet_eq_fun hbmeas aemeasurable_const).inter
-      (nullMeasurableSet_eq_fun hgmeas aemeasurable_const).compl
-  have hnull_sections : ∀ᵐ y ∂ν, μ (Prod.mk y ⁻¹' bad) = 0 := by
-    filter_upwards [Measure.ae_ae_snd_of_ae_prod μ ν hnonneg, hsections] with y hy hyi
-    by_cases hz : b y = 0
-    · have hzero := (integral_eq_zero_iff_of_nonneg_ae hy hyi).mp hz
-      apply measure_eq_zero_iff_ae_notMem.2
-      filter_upwards [hzero] with x hx
-      simp [bad, hx]
-    · simp [bad, hz]
-  have hbad_zero : (ν.prod μ) bad = 0 := by
-    rw [Measure.prod_apply₀ hbad]
-    exact lintegral_eq_zero_of_ae_eq_zero hnull_sections
-  have hforward := measurePreserving_swap.quasiMeasurePreserving.ae
-    (measure_eq_zero_iff_ae_notMem.1 hbad_zero)
-  filter_upwards [hforward] with p hp
-  intro hz
-  by_contra hn
-  exact hp ⟨hz, hn⟩
+  have h := hg.prod_swap.aemeasurable.ae_eq_zero_of_ae_eq_zero_section
+  have hsec := (Measure.ae_ae_snd_of_ae_prod μ ν hnonneg).and hsections
+  filter_upwards [measurePreserving_swap.quasiMeasurePreserving.ae h,
+    quasiMeasurePreserving_snd.ae hsec] with p hp hs hz
+  exact hp ((integral_eq_zero_iff_of_nonneg_ae hs.1 hs.2).mp hz)
 
 /-- The second marginal of an a.e. nonnegative product function is a.e. nonnegative. -/
 theorem _root_.MeasureTheory.Measure.ae_nonneg_integral_prod_right
@@ -635,37 +616,11 @@ theorem _root_.MeasureTheory.Measure.integrable_mul_comp_snd_of_integrable_margi
     (hsections : ∀ᵐ y ∂ν, Integrable (fun x ↦ g (x, y)) μ)
     (hmarg : Integrable (fun y ↦ (∫ x, g (x, y) ∂μ) * w y) ν) :
     Integrable (fun p ↦ g p * w p.2) (μ.prod ν) := by
-  let b : β → ℝ := fun y ↦ ∫ x, g (x, y) ∂μ
-  -- `w` is a.e. measurable where `b ≠ 0` (recover it from `b * w`), and `g` vanishes a.e. where
-  -- `b = 0`, so `g * w ∘ snd` is a.e. strongly measurable
-  have hbm : AEStronglyMeasurable (fun p : α × β ↦ b p.2) (μ.prod ν) :=
-    hg.prod_swap.integral_prod_right'.comp_quasiMeasurePreserving quasiMeasurePreserving_snd
-  have hbw : AEStronglyMeasurable (fun p : α × β ↦ b p.2 * w p.2) (μ.prod ν) :=
-    hmarg.aestronglyMeasurable.comp_quasiMeasurePreserving quasiMeasurePreserving_snd
-  have hmeas : AEStronglyMeasurable (fun p ↦ g p * w p.2) (μ.prod ν) := by
-    refine ((hg.mul hbw).mul hbm.aemeasurable.inv.aestronglyMeasurable).congr ?_
-    filter_upwards [Measure.ae_eq_zero_of_marginal_right_eq_zero μ ν hnonneg hg hsections]
-      with p hp
-    simp only [Pi.mul_apply, Pi.inv_apply]
-    by_cases hb : b p.2 = 0
-    · simp [hp hb]
-    · field_simp
-  apply (integrable_prod_iff' hmeas).2
-  constructor
-  · filter_upwards [hsections] with y hy
-    exact hy.mul_const _
-  · apply hmarg.norm.congr
-    filter_upwards [Measure.ae_ae_snd_of_ae_prod μ ν hnonneg] with y hy
-    have hb : 0 ≤ b y := integral_nonneg_of_ae hy
-    calc
-      ‖b y * w y‖ = b y * ‖w y‖ := by
-        rw [norm_mul, Real.norm_eq_abs, abs_of_nonneg hb]
-      _ = ∫ x, g (x, y) * ‖w y‖ ∂μ := (integral_mul_const _ _).symm
-      _ = ∫ x, ‖g (x, y) * w y‖ ∂μ := by
-        apply integral_congr_ae
-        filter_upwards [hy] with x hx
-        simp only [Pi.zero_apply] at hx
-        simp only [norm_mul, Real.norm_eq_abs, abs_of_nonneg hx]
+  apply integrable_swap_iff.mp
+  refine hg.prod_swap.integrable_uncurry_smul_of_integrable_integral_smul
+    (K := fun y x ↦ g (x, y)) (f := w) (hsections.mono fun _ h _ ↦ h) ?_ hmarg
+  filter_upwards [Measure.ae_ae_snd_of_ae_prod μ ν hnonneg, hsections] with y hy hs _
+  exact (abs_integral_eq_integral_abs_iff hs).mpr (.inl hy)
 
 /-- If two integrals over the second factor differ by at most `C` almost everywhere under the
 finite first-factor measure, then the product integrals differ by at most `C` times its mass. -/
@@ -872,7 +827,7 @@ section HalfLineFubini
 
 namespace TauCeti
 
-open MeasureTheory Set
+open _root_.MeasureTheory Set
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
@@ -1049,7 +1004,7 @@ section ProbabilityMean
 
 namespace TauCeti
 
-open MeasureTheory
+open _root_.MeasureTheory
 
 variable {Θ H 𝕜 : Type*} [MeasurableSpace Θ] [MeasurableSpace H]
   {ρ : Measure Θ} [IsProbabilityMeasure ρ] {μ : Measure H} [SFinite μ]
