@@ -54,8 +54,10 @@ a connection form, let the group model be complete and let `B` be a Banach base 
 For `v` fixed by the based holonomies at `x₀` with `C^n` orbit map `g ↦ g • v`, `n ≤ ∞`, the choice
 `c k = k⁻¹ • v` gives a `C^n` equivariant map with value `v` at `x₀` whose derivative vanishes on
 horizontal vectors
-(`TauCeti.PrincipalBundle.IsConnectionForm.exists_contMDiff_apply_eq_of_forall_smul_eq`), and it is
-the only one (`TauCeti.PrincipalBundle.IsConnectionForm.eq_of_apply_eq_of_mfderiv_apply_eq_zero`).
+(`TauCeti.PrincipalBundle.IsConnectionForm.exists_contMDiff_apply_eq_of_forall_smul_eq`). For
+`n = 0` the map need not be differentiable, and `mfderiv` defaults to zero where it is not. If
+`1 ≤ n` and `F` is a `C¹` manifold, it is the only such map
+(`TauCeti.PrincipalBundle.IsConnectionForm.eq_of_apply_eq_of_mfderiv_apply_eq_zero`).
 For a linear representation `F` these maps are the parallel sections of `P ×_G F` (in
 `TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Parallel`).
 
@@ -100,7 +102,8 @@ without boundary:
 
 * `TauCeti.PrincipalBundle.IsConnectionForm.exists_contMDiff_apply_eq_of_forall_smul_eq`: a point
   `v` fixed by the based holonomies at `x₀`, with `C^n` orbit map for some `n ≤ ∞`, is the value at
-  `x₀` of a `C^n` equivariant map whose derivative vanishes on horizontal vectors.
+  `x₀` of a `C^n` equivariant map whose derivative vanishes on horizontal vectors. At points of
+  nondifferentiability, possible only for `n = 0`, `mfderiv` defaults to zero.
 
 ## References
 
@@ -383,7 +386,8 @@ variable [CompleteSpace EG]
 point of `F` fixed by every based holonomy of `A` at `x₀`, whose orbit map `g ↦ g • v` is `C^n` for
 some `n ≤ ∞`. Over a preconnected Banach base without boundary there is a `C^n` map `u` on the total
 space with `u(y · g) = g⁻¹ • u(y)` and `u(x₀) = v` whose derivative vanishes on horizontal
-vectors. -/
+vectors. At points where `u` is not differentiable, possible only for `n = 0`, `mfderiv` defaults
+to zero. -/
 theorem exists_contMDiff_apply_eq_of_forall_smul_eq [BoundarylessManifold IB B] [CompleteSpace EB]
     (hA : IsConnectionForm A) {n : ℕ∞ω} (hn : n ≤ ∞) {v : F}
     (hvs : ContMDiff IG IF n fun g : G ↦ g • v) (hv : ∀ h ∈ holonomySet A x₀, h • v = v) :

@@ -101,7 +101,8 @@ a map of bases, using the pullback connection on the source
 * `TauCeti.PrincipalBundle.IsConnectionForm.exists_op_smul_horizontalLift_eq`: points over one
   connected component of the base are related by parallel transport and right translation.
 * `TauCeti.PrincipalBundle.IsConnectionForm.eq_of_apply_eq_of_mfderiv_apply_eq_zero`: over a
-  preconnected base, equivariant horizontally constant maps agreeing at one point are equal.
+  preconnected base, differentiable equivariant horizontally constant maps agreeing at one point
+  are equal.
 * `TauCeti.PrincipalBundle.IsHorizontalSectionOn.horizontalLift_eq_comp`: for a connection form,
   transport along a differentiable path in the open domain of a horizontal section follows it
   when started on that section.
