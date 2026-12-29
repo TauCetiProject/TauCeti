@@ -52,8 +52,8 @@ No reductivity or finiteness of `G` is used.
 
 ## Main results
 
-* `TauCeti.HopfAlgebra.IsSemisimplePoint.basePointsRepresentation_positiveRealPart`: the positive
-  real part acts by `|μ|` on the `μ`-eigenspace of `s` in every comodule.
+* `IsSemisimplePoint.basePointsRepresentation_positiveRealPart_of_mem_eigenspace`:
+  the positive real part acts by `|μ|` on the `μ`-eigenspace of `s` in every comodule.
 * `TauCeti.HopfAlgebra.IsPositiveRealPart.unique`: a semisimple point has at most one positive real
   part.
 * `TauCeti.HopfAlgebra.existsUnique_positiveRealPart`: a semisimple point has exactly one positive
@@ -90,11 +90,14 @@ part* of the point `s` if on every finite-dimensional comodule `r` acts on the e
 `μ` by the scalar `|μ|`, for every `μ ∈ ℂ`.
 
 For a semisimple point `s` exactly one such `r` exists
-(`TauCeti.HopfAlgebra.existsUnique_positiveRealPart`); it is the positive real factor of `s` in the
-polar decomposition of a maximal torus containing `s`. For a point that is not semisimple the
+(`TauCeti.HopfAlgebra.existsUnique_positiveRealPart`); it is the image of the character `z ↦ |z|`
+of the eigenvalue group of `s` under the closed embedding of the diagonalizable group on that
+group, the Zariski closure of the powers of `s`
+(`TauCeti.HopfAlgebra.IsSemisimplePoint.positiveRealPart`). For a point that is not semisimple the
 condition does not determine `r`: a unipotent point `u ≠ 1` of `SL₂` has the single eigenvalue
 `1`, and both `u` and `1` act as the identity on its fixed vectors. The comodules range over the
-universe of `ℂ`; by `TauCeti.HopfAlgebra.IsPositiveRealPart.basePointsRepresentation_apply` this
+universe of `ℂ`; by
+`TauCeti.HopfAlgebra.IsPositiveRealPart.basePointsRepresentation_apply_of_mem_eigenspace` this
 covers all comodules, in every universe. -/
 def IsPositiveRealPart (s r : WithConv (H →ₐ[ℂ] ℂ)) : Prop :=
   ∀ (M : Type) [AddCommGroup M] [Module ℂ M] [Comodule ℂ H M] [Module.Finite ℂ M] (μ : ℂ),
@@ -109,18 +112,8 @@ theorem isPositiveRealPart_def :
           Comodule.basePointsRepresentation (H := H) M r v = (‖μ‖ : ℂ) • v :=
   Iff.rfl
 
-/-- A comodule morphism `f` that is injective transports the eigenvectors of `s` to its source:
-if `f x` is an eigenvector of `s` at `μ`, then so is `x`. -/
-private theorem mem_eigenspace_of_hom {M N : Type*} [AddCommGroup M] [Module ℂ M]
-    [Comodule ℂ H M] [AddCommGroup N] [Module ℂ N] [Comodule ℂ H N] (f : Comodule.Hom ℂ H N M)
-    (hf : Function.Injective f) {μ : ℂ} {x : N}
-    (hx : f x ∈ (Comodule.basePointsRepresentation (H := H) M s).eigenspace μ) :
-    x ∈ (Comodule.basePointsRepresentation (H := H) N s).eigenspace μ := by
-  rw [Module.End.mem_eigenspace_iff] at hx ⊢
-  exact hf (by rw [Comodule.Hom.map_basePointsRepresentation, hx, map_smul])
-
 /-- The positive-real-part condition on a finite-dimensional comodule in any universe. -/
-private theorem IsPositiveRealPart.basePointsRepresentation_apply_of_finite
+private theorem IsPositiveRealPart.basePointsRepresentation_apply_of_mem_eigenspace_of_finite
     (hr : IsPositiveRealPart s r) (M : Type w) [AddCommGroup M] [Module ℂ M] [Comodule ℂ H M]
     [Module.Finite ℂ M] {μ : ℂ} {v : M}
     (hv : v ∈ (Comodule.basePointsRepresentation (H := H) M s).eigenspace μ) :
@@ -128,18 +121,16 @@ private theorem IsPositiveRealPart.basePointsRepresentation_apply_of_finite
   -- A finite-dimensional comodule has an isomorphic copy in the universe of `ℂ`.
   have : Small.{0} M := Module.Finite.small ℂ M
   let f := Comodule.ofShrink.{0, v, w, 0} ℂ H M
-  have hf : Function.Injective f := by
-    rw [show ⇑f = Shrink.linearEquiv.{0} ℂ M from funext (Comodule.ofShrink_apply ℂ H M)]
-    exact (Shrink.linearEquiv.{0} ℂ M).injective
-  obtain ⟨x, rfl⟩ : ∃ x, f x = v := ⟨(Shrink.linearEquiv.{0} ℂ M).symm v,
-    (Comodule.ofShrink_apply ℂ H M _).trans (LinearEquiv.apply_symm_apply _ v)⟩
-  rw [← Comodule.Hom.map_basePointsRepresentation,
-    hr (Shrink.{0} M) μ x (mem_eigenspace_of_hom f hf hv), map_smul]
+  have hf : Function.Bijective f := Comodule.ofShrink_bijective ℂ H M
+  obtain ⟨x, rfl⟩ := hf.surjective v
+  rw [Comodule.Hom.map_mem_eigenspace_basePointsRepresentation_iff hf.injective] at hv
+  rw [← Comodule.Hom.map_basePointsRepresentation, hr (Shrink.{0} M) μ x hv, map_smul]
 
 /-- A positive real part of `s` acts on the eigenspace of `s` at `μ` by `|μ|`, on every comodule,
 finite-dimensional or not, in any universe. -/
-theorem IsPositiveRealPart.basePointsRepresentation_apply (hr : IsPositiveRealPart s r)
-    (M : Type w) [AddCommGroup M] [Module ℂ M] [Comodule ℂ H M] {μ : ℂ} {v : M}
+theorem IsPositiveRealPart.basePointsRepresentation_apply_of_mem_eigenspace
+    (hr : IsPositiveRealPart s r) (M : Type w) [AddCommGroup M] [Module ℂ M] [Comodule ℂ H M]
+    {μ : ℂ} {v : M}
     (hv : v ∈ (Comodule.basePointsRepresentation (H := H) M s).eigenspace μ) :
     Comodule.basePointsRepresentation (H := H) M r v = (‖μ‖ : ℂ) • v := by
   -- Over a field `H` is flat, and `v` lies in a finite-dimensional subcomodule `N`.
@@ -151,9 +142,10 @@ theorem IsPositiveRealPart.basePointsRepresentation_apply (hr : IsPositiveRealPa
   have : Module.Finite ℂ N := hN
   let f := Subcomodule.subtype N
   obtain ⟨x, rfl⟩ : ∃ x, f x = v := ⟨⟨v, hvN⟩, Subcomodule.subtype_apply N _⟩
+  rw [Comodule.Hom.map_mem_eigenspace_basePointsRepresentation_iff
+    (Subcomodule.subtype_injective N)] at hv
   rw [← Comodule.Hom.map_basePointsRepresentation,
-    hr.basePointsRepresentation_apply_of_finite N
-      (mem_eigenspace_of_hom f (Subcomodule.subtype_injective N) hv), map_smul]
+    hr.basePointsRepresentation_apply_of_mem_eigenspace_of_finite N hv, map_smul]
 
 /-- Two positive real parts of a semisimple point act equally on every finite-dimensional
 comodule: the eigenspaces of the semisimple point span it. -/
@@ -166,8 +158,9 @@ private theorem IsPositiveRealPart.basePointsRepresentation_eq_of_finite (hs : I
       LinearMap.ker (Comodule.basePointsRepresentation (H := H) M r -
         Comodule.basePointsRepresentation (H := H) M r') :=
     iSup_le fun μ v hv ↦ by
-      rw [LinearMap.mem_ker, LinearMap.sub_apply, hr.basePointsRepresentation_apply M hv,
-        hr'.basePointsRepresentation_apply M hv, sub_self]
+      rw [LinearMap.mem_ker, LinearMap.sub_apply,
+        hr.basePointsRepresentation_apply_of_mem_eigenspace M hv,
+        hr'.basePointsRepresentation_apply_of_mem_eigenspace M hv, sub_self]
   rwa [Module.End.IsSemisimple.iSup_eigenspace_eq_top hs.isSemisimple_basePointsRepresentation,
     top_le_iff, LinearMap.ker_eq_top, sub_eq_zero] at hle
 
@@ -199,14 +192,15 @@ theorem IsPositiveRealPart.mul_mul_inv (hr : IsPositiveRealPart s r)
   set ρ := Comodule.basePointsRepresentation (R := ℂ) (H := H) M
   have hg (w : M) : ρ g (ρ g⁻¹ w) = w := by
     rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
+  have hg' (w : M) : ρ g⁻¹ (ρ g w) = w := by
+    rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self]
   -- The vector `g⁻¹ v` lies in the eigenspace of `s` at `μ`.
   have hv' : ρ g⁻¹ v ∈ (ρ s).eigenspace μ := by
     rw [Module.End.mem_eigenspace_iff] at hv ⊢
     have h := congrArg (ρ g⁻¹) hv
-    rwa [map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp, ← mul_apply_eq_comp
-      (ρ g⁻¹), ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self, map_smul] at h
+    simpa only [map_mul, mul_apply_eq_comp, hg', map_smul] using h
   rw [map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp,
-    hr.basePointsRepresentation_apply M hv', map_smul, hg]
+    hr.basePointsRepresentation_apply_of_mem_eigenspace M hv', map_smul, hg]
 
 /-- **Conjugating a point conjugates its positive real parts.** -/
 @[simp]
@@ -249,8 +243,9 @@ theorem IsPositiveRealPart.trace_basePointsRepresentation {q : ℝ} (hq₀ : 0 <
         LinearMap.ker (Comodule.basePointsRepresentation (H := H) M r -
           ((√q ^ i : ℝ) : ℂ) • LinearMap.id) :=
       Module.End.normEigenspace_le_iff.2 fun μ hμ w hw ↦ by
-        rw [LinearMap.mem_ker, LinearMap.sub_apply, hr.basePointsRepresentation_apply M hw, hμ,
-          LinearMap.smul_apply, LinearMap.id_apply, sub_self]
+        rw [LinearMap.mem_ker, LinearMap.sub_apply,
+          hr.basePointsRepresentation_apply_of_mem_eigenspace M hw, hμ, LinearMap.smul_apply,
+          LinearMap.id_apply, sub_self]
     have hv' := hle hv
     rwa [LinearMap.mem_ker, LinearMap.sub_apply, sub_eq_zero] at hv'
 
@@ -280,8 +275,9 @@ noncomputable def IsSemisimplePoint.positiveRealPart (hs : IsSemisimplePoint s) 
 
 /-- **The positive real part acts on each eigenspace by the absolute value of the eigenvalue**, in
 every comodule, finite-dimensional or not. -/
-theorem IsSemisimplePoint.basePointsRepresentation_positiveRealPart (hs : IsSemisimplePoint s)
-    (M : Type w) [AddCommGroup M] [Module ℂ M] [Comodule ℂ H M] {μ : ℂ} {v : M}
+theorem IsSemisimplePoint.basePointsRepresentation_positiveRealPart_of_mem_eigenspace
+    (hs : IsSemisimplePoint s) (M : Type w) [AddCommGroup M] [Module ℂ M] [Comodule ℂ H M]
+    {μ : ℂ} {v : M}
     (hv : v ∈ (Comodule.basePointsRepresentation (H := H) M s).eigenspace μ) :
     Comodule.basePointsRepresentation (H := H) M hs.positiveRealPart v = (‖μ‖ : ℂ) • v := by
   by_cases hv0 : v = 0
@@ -299,7 +295,7 @@ theorem IsSemisimplePoint.basePointsRepresentation_positiveRealPart (hs : IsSemi
 /-- The positive real part of a semisimple point is a positive real part of it. -/
 theorem IsSemisimplePoint.isPositiveRealPart_positiveRealPart (hs : IsSemisimplePoint s) :
     IsPositiveRealPart s hs.positiveRealPart :=
-  fun M _ _ _ _ _ _ hv ↦ hs.basePointsRepresentation_positiveRealPart M hv
+  fun M _ _ _ _ _ _ hv ↦ hs.basePointsRepresentation_positiveRealPart_of_mem_eigenspace M hv
 
 /-- The positive real parts of a semisimple point are exactly its positive real part. -/
 theorem IsSemisimplePoint.isPositiveRealPart_iff (hs : IsSemisimplePoint s)
