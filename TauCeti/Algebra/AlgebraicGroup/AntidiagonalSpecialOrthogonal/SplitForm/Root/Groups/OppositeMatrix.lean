@@ -19,7 +19,10 @@ Let `x_α(a)` be the root matrices of `ker(det) ⊆ O(q_l)`
 * for a short root index `(i, m)`, `x_i(a) x_{i'}(-b) = x_{i'}(-b / c) h x_i(a / c)`, with `h`
   diagonal, equal to `c²` at `i`, to `c⁻²` at `i'`, and to `1` elsewhere.
 
-In both cases `h` is the value at `c` of the coroot. The sign in the second relation is absorbed by
+These are `rootMatrix_mul_rootMatrix_opposite` and
+`splitFormShortRootMatrix_mul_splitFormShortRootMatrix_opposite`, in the namespace
+`TauCeti.AntidiagonalSpecialOrthogonal`; this file states them uniformly for all roots. In both
+cases `h` is the value at `c` of the coroot. The sign in the second relation is absorbed by
 `TauCeti.AntidiagonalSpecialOrthogonal.SplitFormRootIndex.sign`, which is `-1` for the short roots
 `(i, m)` with `m ≤ i`: with `y_α(a) = x_α(sign α · a)`, the relation is
 `y_α(a) y_{-α}(b) = y_{-α}(b / c) α^∨(c) y_α(a / c)` for every root `α`.
@@ -28,8 +31,6 @@ In both cases `h` is the value at `c` of the coroot. The sign in the second rela
 
 In the namespace `TauCeti.AntidiagonalSpecialOrthogonal`:
 
-* `rootMatrix_mul_rootMatrix_opposite` and
-  `splitFormShortRootMatrix_mul_splitFormShortRootMatrix_opposite`: the two relations.
 * `SplitFormRootIndex.sign`: the sign of a root index.
 * `splitFormRootMatrix_mul_splitFormRootMatrix_opposite`: the relation for all roots.
 
@@ -49,65 +50,6 @@ universe u w
 variable {l : ℕ}
 
 variable {A : Type w} [CommRing A]
-
-/-- **The relation between opposite long root matrices**: if `c = 1 + ab` is invertible with inverse
-`c'`, then `x_ij(a) x_ji(b) = x_ji(c' b) h x_ij(c' a)`, where `h` is the diagonal matrix with `c` at
-`i` and `j'`, `c'` at `j` and `i'`, and `1` elsewhere. -/
-theorem rootMatrix_mul_rootMatrix_opposite (r : RootSubgroupIndex l) {a b c c' : A}
-    (hc : c = 1 + a * b) (hcc : c * c' = 1) {d : Fin l → A} (hi : d r.i = c) (hj : d r.j = c')
-    (hi' : d r.i.rev = c') (hj' : d r.j.rev = c)
-    (hd : ∀ k, k ≠ r.i → k ≠ r.j → k ≠ r.i.rev → k ≠ r.j.rev → d k = 1) :
-    rootMatrix r a * rootMatrix r.opposite b =
-      rootMatrix r.opposite (c' * b) * diagonal d * rootMatrix r (c' * a) := by
-  have h1 := r.ne
-  have h2 := r.i_ne_rev
-  have h3 := r.j_ne_rev
-  have h4 := r.j_ne_rev_i
-  have h5 : r.i ≠ r.j.rev := r.i_ne_rev_j
-  refine mulVec_injective (funext fun x ↦ ?_)
-  rw [← mulVec_mulVec, ← mulVec_mulVec, ← mulVec_mulVec]
-  ext p
-  simp only [rootMatrix_mulVec, mulVec_diagonal, RootSubgroupIndex.i_opposite,
-    RootSubgroupIndex.j_opposite, Pi.add_apply, Pi.single_apply, h4, h4.symm, h5, h5.symm, hi,
-    hj', ite_true, ite_false, add_zero]
-  by_cases e1 : p = r.i
-  · subst e1; simp only [h1, h2, h5, hi, ite_true, ite_false]; grind
-  by_cases e2 : p = r.j
-  · subst e2; simp only [h1.symm, h3, h4, hj, ite_true, ite_false]; grind
-  by_cases e3 : p = r.i.rev
-  · subst e3; simp only [h2.symm, h4.symm, Fin.rev_inj, h1, hi', ite_true, ite_false]; grind
-  by_cases e4 : p = r.j.rev
-  · subst e4; simp only [h5.symm, h3.symm, Fin.rev_inj, h1.symm, hj', ite_true, ite_false]; grind
-  simp only [e1, e2, e3, e4, hd p e1 e2 e3 e4, ite_false]
-  ring
-
-/-- **The relation between opposite short root matrices**: if `c = 1 + ab` is invertible with
-inverse `c'`, then `x_i(a) x_{i'}(-b) = x_{i'}(-c' b) h x_i(c' a)`, where `h` is the diagonal
-matrix with `c²` at `i`, `c'²` at `i'`, and `1` elsewhere. -/
-theorem splitFormShortRootMatrix_mul_splitFormShortRootMatrix_opposite (s : ShortRootIndex l)
-    {a b c c' : A} (hc : c = 1 + a * b) (hcc : c * c' = 1) {d : Fin l → A} (hi : d s.i = c ^ 2)
-    (hi' : d s.i.rev = c' ^ 2) (hd : ∀ k, k ≠ s.i → k ≠ s.i.rev → d k = 1) :
-    splitFormShortRootMatrix s a * splitFormShortRootMatrix s.opposite (-b) =
-      splitFormShortRootMatrix s.opposite (-(c' * b)) * diagonal d *
-        splitFormShortRootMatrix s (c' * a) := by
-  have h1 := s.ne
-  have h2 := s.i_ne_rev
-  have h3 := s.rev_ne_m
-  have hm : d s.m = 1 := hd _ h1.symm h3.symm
-  refine mulVec_injective (funext fun x ↦ ?_)
-  rw [← mulVec_mulVec, ← mulVec_mulVec, ← mulVec_mulVec]
-  ext p
-  simp only [splitFormShortRootMatrix_mulVec, mulVec_diagonal, ShortRootIndex.i_opposite,
-    ShortRootIndex.m_opposite, Fin.rev_rev, Pi.add_apply, Pi.single_apply, h1, h1.symm, h3,
-    h3.symm, hi, hm, ite_true, ite_false, add_zero]
-  by_cases e1 : p = s.i
-  · subst e1; simp only [h1, h2, hi, ite_true, ite_false]; grind
-  by_cases e2 : p = s.i.rev
-  · subst e2; simp only [h3, h2.symm, hi', ite_true, ite_false]; grind
-  by_cases e3 : p = s.m
-  · subst e3; simp only [h1.symm, h3.symm, hm, ite_true, ite_false]; grind
-  simp only [e1, e2, e3, hd p e1 e2, ite_false]
-  ring
 
 /-- The sign of a root index: `-1` for the short roots `(i, m)` with `m ≤ i`, and `1` otherwise. -/
 def SplitFormRootIndex.sign : SplitFormRootIndex l → ℤˣ
@@ -135,6 +77,29 @@ theorem SplitFormRootIndex.sign_opposite_short (s : ShortRootIndex l) :
   rw [opposite_short, sign_short, sign_short, ShortRootIndex.i_opposite, ShortRootIndex.m_opposite]
   by_cases hs : s.i < s.m <;> simp [h, hs]
 
+/-- The pairing of a weight `w_k` with the coroot of a long root `α` is `w_k · α`. -/
+private theorem eq_dotProduct_root_long {r : RootSubgroupIndex l} {e : Fin l → ℤ}
+    (he : ∀ k, ((SplitFormRootIndex.long r).root.{u} ⬝ᵥ (SplitFormRootIndex.long r).root.{u}) *
+      e k = 2 * (diagonalTorusWeight.{u} l k ⬝ᵥ (SplitFormRootIndex.long r).root.{u}))
+    (k : Fin l) :
+    e k = ((if k = r.i then 1 else 0) - (if k = r.i.rev then 1 else 0)) -
+      ((if k = r.j then 1 else 0) - (if k = r.j.rev then 1 else 0)) := by
+  have h := he k
+  rw [SplitFormRootIndex.root_long_dotProduct_self,
+    SplitFormRootIndex.diagonalTorusWeight_dotProduct_root, SplitFormRootIndex.i_long,
+    SplitFormRootIndex.j_long] at h
+  exact mul_left_cancel₀ two_ne_zero h
+
+/-- The pairing of a weight `w_k` with the coroot of a short root `α` is `2 (w_k · α)`. -/
+private theorem eq_two_mul_dotProduct_root_short {s : ShortRootIndex l} {e : Fin l → ℤ}
+    (he : ∀ k, ((SplitFormRootIndex.short s).root.{u} ⬝ᵥ (SplitFormRootIndex.short s).root.{u}) *
+      e k = 2 * (diagonalTorusWeight.{u} l k ⬝ᵥ (SplitFormRootIndex.short s).root.{u}))
+    (k : Fin l) :
+    e k = 2 * ((if k = s.i then 1 else 0) - (if k = s.i.rev then 1 else 0)) := by
+  have h := he k
+  rwa [SplitFormRootIndex.root_short_dotProduct_self, one_mul, SplitFormRootIndex.root_short,
+    diagonalTorusWeight_dotProduct] at h
+
 /-- `splitFormRootMatrix_mul_splitFormRootMatrix_opposite` for the short roots. -/
 private theorem splitFormRootMatrix_short_mul_opposite {α : SplitFormRootIndex l}
     {s : ShortRootIndex l} (hα : α = .short s) {a b : A}
@@ -147,13 +112,10 @@ private theorem splitFormRootMatrix_short_mul_opposite {α : SplitFormRootIndex 
         splitFormRootMatrix α (((α.sign : ℤ) : A) * (((c⁻¹ : Aˣ) : A) * a)) := by
   subst hα
   have h1 := s.i_ne_rev
-  simp only [SplitFormRootIndex.root_short_dotProduct_self] at he
-  simp only [SplitFormRootIndex.root_short, diagonalTorusWeight_dotProduct] at he
-  have hi : e s.i = 2 := by have := he s.i; simp only [h1, ite_true, ite_false] at this; omega
-  have hi' : e s.i.rev = -2 := by
-    have := he s.i.rev; simp only [h1.symm, ite_true, ite_false] at this; omega
+  have hi : e s.i = 2 := by simp [eq_two_mul_dotProduct_root_short he, h1]
+  have hi' : e s.i.rev = -2 := by simp [eq_two_mul_dotProduct_root_short he, h1.symm]
   have hk (k : Fin l) (k1 : k ≠ s.i) (k2 : k ≠ s.i.rev) : e k = 0 := by
-    have := he k; simp only [k1, k2, ite_false] at this; omega
+    simp [eq_two_mul_dotProduct_root_short he, k1, k2]
   have h (a b : A) (hc : (c : A) = 1 + a * b) :=
     splitFormShortRootMatrix_mul_splitFormShortRootMatrix_opposite s hc c.mul_inv
       (d := fun k ↦ ((c ^ e k : Aˣ) : A))
@@ -187,21 +149,12 @@ theorem splitFormRootMatrix_mul_splitFormRootMatrix_opposite (α : SplitFormRoot
     have h3 := r.j_ne_rev
     have h4 := r.j_ne_rev_i
     have h5 : r.i ≠ r.j.rev := r.i_ne_rev_j
-    simp only [SplitFormRootIndex.root_long_dotProduct_self,
-      SplitFormRootIndex.diagonalTorusWeight_dotProduct_root, SplitFormRootIndex.i_long,
-      SplitFormRootIndex.j_long] at he
-    have hi : e r.i = 1 := by
-      have := he r.i; simp only [h1, h2, h5, ite_true, ite_false] at this; omega
-    have hj : e r.j = -1 := by
-      have := he r.j; simp only [h1.symm, h3, h4, ite_true, ite_false] at this; omega
+    have hi : e r.i = 1 := by simp [eq_dotProduct_root_long he, h1, h2, h5]
+    have hj : e r.j = -1 := by simp [eq_dotProduct_root_long he, h1.symm, h3, h4]
     have hi' : e r.i.rev = -1 := by
-      have := he r.i.rev
-      simp only [Fin.rev_inj, h1, h2.symm, h4.symm, ite_true, ite_false] at this
-      omega
+      simp [eq_dotProduct_root_long he, h1, h2.symm, h4.symm]
     have hj' : e r.j.rev = 1 := by
-      have := he r.j.rev
-      simp only [Fin.rev_inj, h1.symm, h3.symm, h5.symm, ite_true, ite_false] at this
-      omega
+      simp [eq_dotProduct_root_long he, h1.symm, h3.symm, h5.symm]
     simp only [SplitFormRootIndex.opposite_long, SplitFormRootIndex.sign_long, Units.val_one,
       Int.cast_one, one_mul, splitFormRootMatrix_long]
     refine rootMatrix_mul_rootMatrix_opposite r hc c.mul_inv ?_ ?_ ?_ ?_ fun k k1 k2 k3 k4 ↦ ?_
@@ -209,9 +162,7 @@ theorem splitFormRootMatrix_mul_splitFormRootMatrix_opposite (α : SplitFormRoot
     · simp [hj]
     · simp [hi']
     · simp [hj']
-    · have hk : e k = 0 := by
-        have := he k; simp only [k1, k2, k3, k4, ite_false] at this; omega
-      simp [hk]
+    · simp [eq_dotProduct_root_long he, k1, k2, k3, k4]
   | short s => exact splitFormRootMatrix_short_mul_opposite rfl hc he
 
 end TauCeti.AntidiagonalSpecialOrthogonal

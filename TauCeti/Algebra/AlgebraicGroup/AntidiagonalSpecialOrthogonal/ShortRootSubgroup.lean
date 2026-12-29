@@ -65,6 +65,7 @@ universe u v w
 
 /-- **An index pair for a short root subgroup of `SO_l^J`**: the middle index `m = l - 1 - m` of
 odd `l` and another index `i ≠ m`. -/
+@[ext]
 structure ShortRootIndex (l : ℕ) where
   /-- The index of the short root. -/
   i : Fin l

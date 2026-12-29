@@ -180,11 +180,7 @@ theorem IsStandard.eq_of_root_eq {α β : SplitFormRootIndex l} (hα : α.IsStan
       have h1 := r.j_ne_rev_i
       have h2 := t.j_ne_rev_i
       simp only [Fin.ext_iff, Fin.lt_def, Fin.val_rev, ne_eq] at e1 e2 hα hβ h1 h2
-      have hi : r.i = t.i := Fin.ext (by omega)
-      have hj : r.j = t.j := Fin.ext (by omega)
-      cases r
-      cases t
-      simp_all
+      exact congrArg long (RootSubgroupIndex.ext (Fin.ext (by omega)) (Fin.ext (by omega)))
   | short s =>
     cases β with
     | long t =>
@@ -192,11 +188,7 @@ theorem IsStandard.eq_of_root_eq {α β : SplitFormRootIndex l} (hα : α.IsStan
       omega
     | short t =>
       rw [root_short, root_short] at h
-      have hi : s.i = t.i := diagonalTorusWeight_injective h
-      have hm : s.m = t.m := t.m_eq s
-      cases s
-      cases t
-      simp_all
+      exact congrArg short (ShortRootIndex.ext (diagonalTorusWeight_injective h) (t.m_eq s))
 
 end SplitFormRootIndex
 
@@ -204,36 +196,37 @@ end SplitFormRootIndex
 
 section Roots
 
+/-- For distinct `a, b < l / 2`, and `p` equal to `a` or `a'` and `q` equal to `b` or `b'`, the
+difference `w_p - w_q` is a long root. -/
+private theorem exists_root_eq_diagonalTorusWeight_sub {a b : Fin (l / 2)} (hab : a ≠ b)
+    {p q : Fin l}
+    (hp : p = Fin.castLE (Nat.div_le_self l 2) a ∨ p = (Fin.castLE (Nat.div_le_self l 2) a).rev)
+    (hq : q = Fin.castLE (Nat.div_le_self l 2) b ∨ q = (Fin.castLE (Nat.div_le_self l 2) b).rev) :
+    ∃ α : SplitFormRootIndex l,
+      α.root.{u} = diagonalTorusWeight.{u} l p - diagonalTorusWeight.{u} l q := by
+  have ha := a.isLt
+  have hb := b.isLt
+  have hab' : (a : ℕ) ≠ b := Fin.val_ne_of_ne hab
+  simp only [Fin.ext_iff, Fin.val_rev, Fin.val_castLE] at hp hq
+  refine ⟨.long ⟨p, q, ?_, ?_, ?_, ?_⟩, ?_⟩
+  any_goals
+    simp only [ne_eq, Fin.ext_iff, Fin.val_rev]
+    omega
+  rw [SplitFormRootIndex.root_def, SplitFormRootIndex.i_long, SplitFormRootIndex.j_long]
+
 /-- The integral vectors of squared length two are long roots. -/
 private theorem exists_root_eq_of_dotProduct_self_eq_two {x : ULift.{u} (Fin (l / 2)) → ℤ}
     (hx : x ⬝ᵥ x = 2) : ∃ α : SplitFormRootIndex l, α.root.{u} = x := by
   obtain ⟨⟨a⟩, ⟨b⟩, hab, h⟩ :=
     exists_eq_single_sub_or_add_or_neg_add_of_dotProduct_self_eq_two hx
-  have ha := a.isLt
-  have hb := b.isLt
-  have hab' : (a : ℕ) ≠ b := fun h ↦ hab (congrArg ULift.up (Fin.ext h))
+  have hab' : a ≠ b := fun h ↦ hab (congrArg ULift.up h)
   simp only [← diagonalTorusWeight_castLE] at h
   rcases h with rfl | rfl | rfl
-  · refine ⟨.long ⟨Fin.castLE (Nat.div_le_self l 2) a, Fin.castLE (Nat.div_le_self l 2) b,
-      ?_, ?_, ?_, ?_⟩, ?_⟩
-    any_goals
-      simp only [ne_eq, Fin.ext_iff, Fin.val_rev, Fin.val_castLE]
-      omega
-    rw [SplitFormRootIndex.root_def, SplitFormRootIndex.i_long, SplitFormRootIndex.j_long]
-  · refine ⟨.long ⟨Fin.castLE (Nat.div_le_self l 2) a, (Fin.castLE (Nat.div_le_self l 2) b).rev,
-      ?_, ?_, ?_, ?_⟩, ?_⟩
-    any_goals
-      simp only [ne_eq, Fin.ext_iff, Fin.val_rev, Fin.val_castLE]
-      omega
-    rw [SplitFormRootIndex.root_def, SplitFormRootIndex.i_long, SplitFormRootIndex.j_long,
-      diagonalTorusWeight_rev, sub_neg_eq_add]
-  · refine ⟨.long ⟨(Fin.castLE (Nat.div_le_self l 2) a).rev, Fin.castLE (Nat.div_le_self l 2) b,
-      ?_, ?_, ?_, ?_⟩, ?_⟩
-    any_goals
-      simp only [ne_eq, Fin.ext_iff, Fin.val_rev, Fin.val_castLE]
-      omega
-    rw [SplitFormRootIndex.root_def, SplitFormRootIndex.i_long, SplitFormRootIndex.j_long,
-      diagonalTorusWeight_rev, neg_add, sub_eq_add_neg]
+  · exact exists_root_eq_diagonalTorusWeight_sub hab' (.inl rfl) (.inl rfl)
+  · rw [← sub_neg_eq_add, ← diagonalTorusWeight_rev]
+    exact exists_root_eq_diagonalTorusWeight_sub hab' (.inl rfl) (.inr rfl)
+  · rw [neg_add, ← sub_eq_add_neg, ← diagonalTorusWeight_rev]
+    exact exists_root_eq_diagonalTorusWeight_sub hab' (.inr rfl) (.inl rfl)
 
 /-- For odd `l` the integral vectors of squared length one are short roots. -/
 private theorem exists_root_eq_of_dotProduct_self_eq_one (hl : Odd l)

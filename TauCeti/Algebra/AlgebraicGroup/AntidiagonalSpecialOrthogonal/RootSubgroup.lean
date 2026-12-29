@@ -49,6 +49,8 @@ subgroup follows `TauCeti.Algebra.AlgebraicGroup.Symplectic.IsotropicFlag.RootSu
   `TauCeti.AntidiagonalSpecialOrthogonal.commute_rootMatrix_rootMatrix` and
   `TauCeti.AntidiagonalSpecialOrthogonal.commute_rootMatrix_rootMatrix_of_j_eq_rev_i`: the
   commutator relations.
+* `TauCeti.AntidiagonalSpecialOrthogonal.rootMatrix_mul_rootMatrix_opposite`: the relation between
+  `x_ij` and `x_ji`.
 * `TauCeti.AntidiagonalSpecialOrthogonal.rootSubgroupCoordinateMap` and
   `TauCeti.AntidiagonalSpecialOrthogonal.rootSubgroup`: the coordinate morphism and the
   group-scheme morphism `𝔾ₐ → SO_l^J`, a closed immersion, with
@@ -76,6 +78,7 @@ universe u v w
 /-- **An index pair for a root subgroup of `SO_l^J`**: two distinct indices `i ≠ j`, neither of
 which is the middle index `i = l - 1 - i` of odd `l`, with `j ≠ l - 1 - i`, so that
 `E_ij ≠ E_{j' i'}`. -/
+@[ext]
 structure RootSubgroupIndex (l : ℕ) where
   /-- The row index of the elementary matrix `E_ij`. -/
   i : Fin l
@@ -225,8 +228,8 @@ theorem isUpperTriangular_rootMatrix (h : r.i < r.j) (a : A) :
 /-- The entry of `x_ij(a)` at `(i, j)` is `a`. -/
 @[simp]
 theorem rootMatrix_apply_i_j (a : A) : rootMatrix r a r.i r.j = a := by
-  have h : ¬(Fin.rev r.j = r.i ∧ Fin.rev r.i = r.j) := fun h =>
-    r.j_ne_rev_i (by rw [← h.1, Fin.rev_rev])
+  have h : ¬(Fin.rev r.j = r.i ∧ Fin.rev r.i = r.j) := fun h ↦
+    r.i_ne_rev_j h.1.symm
   simp [rootMatrix, rootNilpotent, Matrix.one_apply_ne r.ne, h]
 
 /-- The entry of `x_ij(a)` at `(j', i')` is `-a`. -/
@@ -304,6 +307,39 @@ theorem commute_rootMatrix_rootMatrix_of_j_eq_rev_i (r s : RootSubgroupIndex l)
     Fin.rev_eq_iff, h1, h1.symm, h2, Fin.rev_ne_iff.mp h2.symm, r.i_ne_rev, ite_true,
     ite_false]
   split_ifs <;> ring
+
+/-! ### The relation between opposite root matrices -/
+
+/-- **The relation between opposite long root matrices**: if `c = 1 + ab` is invertible with inverse
+`c'`, then `x_ij(a) x_ji(b) = x_ji(c' b) h x_ij(c' a)`, where `h` is the diagonal matrix with `c` at
+`i` and `j'`, `c'` at `j` and `i'`, and `1` elsewhere. -/
+theorem rootMatrix_mul_rootMatrix_opposite (r : RootSubgroupIndex l) {a b c c' : A}
+    (hc : c = 1 + a * b) (hcc : c * c' = 1) {d : Fin l → A} (hi : d r.i = c) (hj : d r.j = c')
+    (hi' : d r.i.rev = c') (hj' : d r.j.rev = c)
+    (hd : ∀ k, k ≠ r.i → k ≠ r.j → k ≠ r.i.rev → k ≠ r.j.rev → d k = 1) :
+    rootMatrix r a * rootMatrix r.opposite b =
+      rootMatrix r.opposite (c' * b) * diagonal d * rootMatrix r (c' * a) := by
+  have h1 := r.ne
+  have h2 := r.i_ne_rev
+  have h3 := r.j_ne_rev
+  have h4 := r.j_ne_rev_i
+  have h5 : r.i ≠ r.j.rev := r.i_ne_rev_j
+  refine mulVec_injective (funext fun x ↦ ?_)
+  rw [← mulVec_mulVec, ← mulVec_mulVec, ← mulVec_mulVec]
+  ext p
+  simp only [rootMatrix_mulVec, mulVec_diagonal, RootSubgroupIndex.i_opposite,
+    RootSubgroupIndex.j_opposite, Pi.add_apply, Pi.single_apply, h4, h4.symm, h5, h5.symm, hi,
+    hj', ite_true, ite_false, add_zero]
+  by_cases e1 : p = r.i
+  · subst e1; simp only [h1, h2, h5, hi, ite_true, ite_false]; grind
+  by_cases e2 : p = r.j
+  · subst e2; simp only [h1.symm, h3, h4, hj, ite_true, ite_false]; grind
+  by_cases e3 : p = r.i.rev
+  · subst e3; simp only [h2.symm, h4.symm, Fin.rev_inj, h1, hi', ite_true, ite_false]; grind
+  by_cases e4 : p = r.j.rev
+  · subst e4; simp only [h5.symm, h3.symm, Fin.rev_inj, h1.symm, hj', ite_true, ite_false]; grind
+  simp only [e1, e2, e3, e4, hd p e1 e2 e3 e4, ite_false]
+  ring
 
 end Matrices
 
