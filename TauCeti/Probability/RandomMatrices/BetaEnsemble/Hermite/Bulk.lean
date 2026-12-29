@@ -30,7 +30,6 @@ for even `k`. The Hermite equation bounds the second derivatives in `y` of the H
   for even `k`, as an integral of the Hermite function `ψₖ`.
 * `TauCeti.Probability.exists_eventually_forall_mul_abs_meanPrimitive_hermiteEnsembleFunction_le`:
   the mean primitives of the functions `φₖ` of even degree are `O(1 / n)` in the bulk.
-* `TauCeti.Probability.hasDerivAt_deriv_hermiteEnsembleFunction`: the Hermite equation of `φₖ`.
 * `TauCeti.Probability.abs_sum_hermiteEnsembleFunction_mul_deriv_deriv_le`: the bound of the second
   derivatives of the Hermite kernel.
 
@@ -117,15 +116,6 @@ theorem exists_eventually_forall_mul_abs_meanPrimitive_hermiteEnsembleFunction_l
         field_simp
     _ ≤ 2 * (√s * √√s * |I|) := by gcongr
     _ ≤ 2 * C := by gcongr
-
-/-- **The Hermite equation at the scale of the ensembles**:
-`φₖ''(x) = (n / 2) ((n / 2) x² - (2k + 1)) φₖ(x)` for the functions `φₖ` of the ensemble of
-size `n`. -/
-theorem hasDerivAt_deriv_hermiteEnsembleFunction (n k : ℕ) (x : ℝ) :
-    HasDerivAt (deriv (hermiteEnsembleFunction n k))
-      (n / 2 * (n / 2 * x ^ 2 - (2 * k + 1)) * hermiteEnsembleFunction n k x) x := by
-  have h := hasDerivAt_deriv_dilatedHermiteFunction √(n / 2) k x
-  rwa [mul_pow, sq_sqrt (by positivity), ← hermiteEnsembleFunction_eq_dilatedHermiteFunction] at h
 
 /-- **Second derivatives of the Hermite kernel.** For the Hermite kernel
 `Kₙ(x, y) = ∑_{k < n} φₖ(x) φₖ(y)` and `|y| ≤ 2`, the second derivative in `y` satisfies

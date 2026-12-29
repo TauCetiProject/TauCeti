@@ -537,7 +537,8 @@ theorem measureReal_comp_eigenvalues_gaussianEnsemble_mem {Ω : Type*} [Measurab
     P.real {ω | F (isHermitian_gaussianEnsemble 2 n (G ω)).eigenvalues ∈ B} =
       (gueMeasure n).real {H | F (orderedEigenvalues H) ∈ B} :=
   hG.gueMatrix_gueMeasure.measureReal_comp_eigenvalues_mem _
-    (fun ω ↦ eigenvalues₀_gaussianEnsemble_two_eq_orderedEigenvalues_gueMatrix (G ω)) hF hFσ hB
+    (.of_forall fun ω ↦ eigenvalues₀_gaussianEnsemble_two_eq_orderedEigenvalues_gueMatrix (G ω))
+    hF hFσ hB
 
 /-- **Symmetric eigenvalue events of GOE matrices.** Let `G` be a random array for which
 `TauCeti.Probability.goeMatrix n G` has the GOE law. Only the entries of `G` on and above the
@@ -555,7 +556,8 @@ theorem measureReal_comp_eigenvalues_gaussianEnsemble_one_mem_of_goeMatrix {Ω :
     P.real {ω | F (isHermitian_gaussianEnsemble 1 n (G ω)).eigenvalues ∈ B} =
       (goeMeasure n).real {H | F (orderedEigenvalues H) ∈ B} :=
   hG.measureReal_comp_eigenvalues_mem _
-    (fun ω ↦ eigenvalues₀_gaussianEnsemble_one_eq_orderedEigenvalues_goeMatrix (G ω)) hF hFσ hB
+    (.of_forall fun ω ↦ eigenvalues₀_gaussianEnsemble_one_eq_orderedEigenvalues_goeMatrix (G ω))
+    hF hFσ hB
 
 /-- **Symmetric eigenvalue events of GOE matrices in Gaussian coordinates**: the case of
 `ProbabilityTheory.HasLaw.measureReal_comp_eigenvalues_gaussianEnsemble_one_mem_of_goeMatrix` in
