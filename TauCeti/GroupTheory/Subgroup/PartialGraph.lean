@@ -29,13 +29,8 @@ def partialGraph (φ : K →* H) : Subgroup (G × H) :=
 /-- Description as the image of the ordinary graph. -/
 theorem partialGraph_eq_map_graph (φ : K →* H) :
     φ.partialGraph = φ.graph.map (K.subtype.prodMap (MonoidHom.id H)) := by
-  ext x
-  rw [partialGraph, mem_range, Subgroup.mem_map]
-  constructor
-  · rintro ⟨k, rfl⟩
-    exact ⟨(k, φ k), mem_graph.mpr rfl, rfl⟩
-  · rintro ⟨⟨k, h⟩, hk, rfl⟩
-    exact ⟨k, Prod.ext rfl (mem_graph.mp hk)⟩
+  rw [partialGraph, graph_eq_range_prod, ← range_comp]
+  rfl
 
 /-- Membership records both the domain condition and the value. -/
 @[simp]
@@ -92,16 +87,10 @@ theorem Subgroup.exists_eq_partialGraph_iff (S : Subgroup (G × H)) :
       rintro ⟨⟨g, h⟩, hg⟩ (he : g = 1)
       subst g
       exact Subtype.ext (Prod.ext rfl (hs h hg))
-    let e := MonoidHom.ofInjective hp
-    let φ := ((MonoidHom.snd G H).comp S.subtype).comp e.symm.toMonoidHom
+    let f := p.rangeRestrict.prod ((MonoidHom.snd G H).comp S.subtype)
+    obtain ⟨φ, hφ⟩ := MonoidHom.exists_range_eq_graph (f := f) p.rangeRestrict_surjective
+      fun a b hab ↦ congrArg (fun x ↦ (f x).2) (hp (congrArg Subtype.val hab))
     refine ⟨p.range, φ, ?_⟩
-    ext x
-    rw [MonoidHom.partialGraph, MonoidHom.mem_range]
-    constructor
-    · intro hx
-      refine ⟨e ⟨x, hx⟩, Prod.ext rfl ?_⟩
-      simp [φ]
-    · rintro ⟨k, rfl⟩
-      have he : (e.symm k).val = (p.range.subtype.prod φ) k :=
-        Prod.ext (MonoidHom.apply_ofInjective_symm hp k) rfl
-      exact he ▸ (e.symm k).property
+    rw [MonoidHom.partialGraph_eq_map_graph, ← hφ, ← MonoidHom.range_comp]
+    -- Including the restricted first projection back into G recovers the subtype map.
+    exact S.range_subtype.symm

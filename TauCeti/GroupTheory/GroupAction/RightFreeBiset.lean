@@ -10,6 +10,8 @@ public import Mathlib.GroupTheory.Index
 public import TauCeti.GroupTheory.GroupAction.BisetProduct
 public import TauCeti.GroupTheory.GroupAction.Quotient.Equiv
 public import TauCeti.GroupTheory.Subgroup.PartialGraph
+public import TauCeti.GroupTheory.Subgroup.RightMulAction
+import TauCeti.GroupTheory.GroupAction.Free
 import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 import TauCeti.GroupTheory.GroupAction.Transitive
 import TauCeti.GroupTheory.QuotientGroup.Basic
@@ -161,16 +163,13 @@ theorem exists_equiv_quotient_partialGraph_iff (G H : Type*) [Group G] [Group H]
   let := MulAction.compHom X (MonoidHom.inr G H)
   constructor
   · rintro ⟨K, φ, e, -, he⟩
-    refine ⟨⟨fun y z ↦ ?_⟩, ?_⟩
-    · obtain ⟨a, ha⟩ := exists_smul_eq (G × H) (e.symm y) (e.symm z)
-      exact ⟨a, by simpa [he] using congrArg e ha⟩
-    · let := MulAction.compHom ((G × H) ⧸ φ.partialGraph) (MonoidHom.inr G H)
-      have := φ.isCancelSMul_quotient_partialGraph
-      rw [isCancelSMul_iff_eq_one_of_smul_eq]
-      intro h y
-      obtain ⟨q, rfl⟩ := e.surjective y
-      rw [compHom_smul_def (MonoidHom.inr G H), ← he]
-      exact fun heq ↦ IsCancelSMul.eq_one_of_smul (g := h) (e.injective heq)
+    let F : ((G × H) ⧸ φ.partialGraph) →[G × H] X := ⟨e, he⟩
+    refine ⟨IsPretransitive.of_surjective_map (f := F) e.surjective inferInstance, ?_⟩
+    let := MulAction.compHom ((G × H) ⧸ φ.partialGraph) (MonoidHom.inr G H)
+    have := φ.isCancelSMul_quotient_partialGraph
+    let f : ((G × H) ⧸ φ.partialGraph) →[H] X := ⟨e, fun h ↦ he (MonoidHom.inr G H h)⟩
+    exact MulActionHom.isCancelSMul Function.injective_id
+      (f.inverse e.symm e.left_inv e.right_inv)
   · rintro ⟨ht, hf⟩
     obtain ⟨K, φ, hφ⟩ := exists_stabilizer_eq_partialGraph G H x hf
     have h : ∃ e : (G × H) ⧸ stabilizer (G × H) x ≃ X,
@@ -187,9 +186,7 @@ open TauCeti
 
 variable (φ : K →* H)
 
-/-- Right multiplication by the subgroup, used for the balanced product. -/
-local instance subgroupRightMulAction : MulAction Kᵐᵒᵖ G :=
-  MulAction.compHom G (MonoidHom.op K.subtype)
+attribute [local instance] Subgroup.rightMulAction
 
 /-- Equality of graph cosets in the coordinates of the balanced product. -/
 theorem quotient_partialGraph_mk_eq_iff (g g' : G) (h h' : H) :
