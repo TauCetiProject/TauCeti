@@ -105,6 +105,8 @@ transformations, are proved.
   `TauCeti.taylorSeries_ordinaryHypergeometric_sixteen_mul`), so it solves
   `X (1 - 16 X) K₀'' + (1 - 32 X) K₀' - 4 K₀ = 0` over every commutative ring
   (`TauCeti.centralBinomSqSeries_hypergeometricEquation`).
+* `TauCeti.hasSum_centralBinom_sq_mul_pow`: `∑ₙ C(2n, n)² xⁿ = ₂F₁(1/2, 1/2; 1; 16 x)` for
+  `‖16 x‖ < 1`.
 
 ## References
 
@@ -844,6 +846,13 @@ theorem taylorSeries_ordinaryHypergeometric_sixteen_mul {𝕂 : Type*} [RCLike �
   rw [taylorSeries_comp_mul_left_zero
       (by simpa using analyticAt_ordinaryHypergeometric_const_mul (1 / 2 : 𝕂) (1 / 2) 1 1),
     taylorSeries_ordinaryHypergeometric, centralBinomSqSeries_eq_rescale]
+
+/-- For `‖16 x‖ < 1`, the series `∑ₙ C(2n, n)² xⁿ` sums to `₂F₁(1/2, 1/2; 1; 16 x)`. -/
+theorem hasSum_centralBinom_sq_mul_pow {𝕂 : Type*} [RCLike 𝕂] {x : 𝕂} (hx : ‖16 * x‖ < 1) :
+    HasSum (fun n ↦ (n.centralBinom : 𝕂) ^ 2 * x ^ n) (₂F₁ (1 / 2 : 𝕂) (1 / 2) 1 (16 * x)) := by
+  convert hasSum_ordinaryHypergeometric (1 / 2 : 𝕂) (1 / 2) 1 hx using 2 with n
+  rw [← coeff_centralBinomSqSeries, centralBinomSqSeries_eq_rescale, coeff_rescale, coeff_mk,
+    smul_eq_mul, mul_comm (16 ^ n), mul_assoc, ← mul_pow]
 
 end CentralBinomSq
 

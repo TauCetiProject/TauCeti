@@ -119,12 +119,10 @@ theorem eventually_hasSum_centralBinom_sq_mul_modularLambda_div_sixteen_pow :
     simpa using h.eventually (Metric.ball_mem_nhds 0 one_pos)
   filter_upwards [hq.eventually eventuallyEq_ordinaryHypergeometric_cuspFunction,
     hq.eventually hsmall] with τ hτ hτ'
-  simp only [cuspFunction_modularLambda_div_sixteen_qParam, cuspFunction_two_jacobiTheta_qParam,
-    mul_div_cancel₀ _ (by norm_num : (16 : ℂ) ≠ 0)] at hτ hτ'
+  simp only [cuspFunction_modularLambda_div_sixteen_qParam,
+    cuspFunction_two_jacobiTheta_qParam] at hτ hτ'
   rw [← hτ]
-  convert hasSum_ordinaryHypergeometric (1 / 2 : ℂ) (1 / 2) 1 hτ' using 2 with n
-  rw [← coeff_centralBinomSqSeries, centralBinomSqSeries_eq_rescale, coeff_rescale, coeff_mk,
-    smul_eq_mul, mul_comm (16 ^ n), mul_assoc, ← mul_pow, mul_div_cancel₀ _ (by norm_num)]
+  exact hasSum_centralBinom_sq_mul_pow hτ'
 
 end ModularForm
 
