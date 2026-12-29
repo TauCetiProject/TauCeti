@@ -161,6 +161,17 @@ theorem normalDerivTrace_eq_facetTrace_restrictL (hp : p ≠ ⊤)
   rw [normalDerivTrace_apply, Simplex.normalDerivTrace_apply, Wkp.lineDerivL_restrictL,
     Wkp.firstOrder_restrictL]
 
+/-- Forgetting weak derivatives of order above `j + 2` does not change the normal derivative
+traces. -/
+@[simp]
+theorem normalDerivTrace_toOrderL (hp : p ≠ ⊤) {j : ℕ} (h : j + 2 ≤ m + 2)
+    (u : Wkp μ M.domainOpens p (m + 2)) (i : Fin M.numCells) (a : Fin (n + 2)) :
+    M.normalDerivTrace hp i a (Wkp.toOrderL h u) = M.normalDerivTrace hp i a u := by
+  rw [normalDerivTrace_eq_facetTrace_restrictL, normalDerivTrace_eq_facetTrace_restrictL,
+    ← Wkp.toOrderL_lineDerivL _ (Nat.le_of_succ_le_succ h),
+    ← Wkp.toOrderL_one_left_apply j (by omega), ← Wkp.toOrderL_one_left_apply m (by omega),
+    Wkp.toOrderL_toOrderL]
+
 /-- The outward normal derivative traces from neighbouring cells of a global `W^{m+2,p}`
 function are opposite almost everywhere on their common facet. -/
 theorem normalDerivTrace_ae_eq_neg_of_neighborFacet_eq_some (hp : p ≠ ⊤)

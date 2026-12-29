@@ -8,14 +8,21 @@ module
 public import TauCeti.Algebra.Polynomial.BigOperators
 public import TauCeti.Algebra.Polynomial.Lifts
 public import TauCeti.FieldTheory.Galois.FixedField
-import Mathlib.Algebra.Group.Action.Pointwise.Finset
+import TauCeti.RingTheory.Invariant.Basic
 
 /-!
 # Descent of linear factors to a fixed field
 
 If a subgroup of automorphisms preserves a finite set, the polynomial with that set of roots
 has coefficients in the fixed field. This gives the descent step for a finite orbit
-(`Finset.prod_X_sub_C_mem_lifts_fixedField`).
+(`Finset.prod_X_sub_C_mem_lifts_fixedField`). If the base field is the fixed field of all
+automorphisms and they preserve the set, the polynomial descends to the base field
+(`Finset.prod_X_sub_C_mem_lifts_of_forall_smul_eq`).
+
+## References
+
+* M. Bhargava, B. H. Gross, X. Wang, *A positive proportion of locally soluble hyperelliptic
+  curves over ℚ have no point over any odd degree extension*, §1, arXiv:1310.7692.
 -/
 
 public section
@@ -31,9 +38,22 @@ variable {K L : Type*} [Field K] [Field L] [Algebra K L] [DecidableEq L]
 product of `X - y` over `s` has its coefficients in the fixed field of `U`. -/
 theorem prod_X_sub_C_mem_lifts_fixedField (s : Finset L) {U : Subgroup (L ≃ₐ[K] L)}
     (hs : ∀ σ ∈ U, σ • s = s) : ∏ y ∈ s, (X - C y) ∈ lifts (algebraMap (fixedField U) L) := by
-  refine mem_lifts_of_forall_map_eq (S := (fun σ : L ≃ₐ[K] L ↦ (σ : L →+* L)) '' (U : Set _))
-    (fun c hc ↦ ⟨⟨c, (mem_fixedField_iff _ _).mpr fun σ hσ ↦ hc _ ⟨σ, hσ, rfl⟩⟩, rfl⟩) ?_
-  rintro _ ⟨σ, hσ, rfl⟩
-  rw [s.map_prod_X_sub_C_smul, hs σ hσ]
+  have : Algebra.IsInvariant (fixedField U) L U := by
+    refine ⟨fun x hx ↦ ⟨⟨x, (mem_fixedField_iff _ _).mpr ?_⟩, rfl⟩⟩
+    intro σ hσ
+    simpa only [Subgroup.mk_smul, AlgEquiv.smul_def] using hx ⟨σ, hσ⟩
+  refine TauCeti.Algebra.IsInvariant.mem_lifts (G := U) fun σ ↦ ?_
+  rw [Polynomial.smul_eq_map]
+  -- The subgroup action on coefficients is the ring map of the underlying automorphism.
+  exact (s.map_prod_X_sub_C_smul σ.val).trans (by rw [hs σ.val σ.property])
+
+/-- If the fixed field of all automorphisms of `L / K` is `K` and every such automorphism
+preserves `s`, the product of `X - y` over `s` has its coefficients in `K`. -/
+theorem prod_X_sub_C_mem_lifts_of_forall_smul_eq [IsGaloisGroup (L ≃ₐ[K] L) K L]
+    (s : Finset L) (hs : ∀ σ : L ≃ₐ[K] L, σ • s = s) :
+    ∏ y ∈ s, (X - C y) ∈ lifts (algebraMap K L) := by
+  refine TauCeti.Algebra.IsInvariant.mem_lifts (G := L ≃ₐ[K] L) fun σ ↦ ?_
+  rw [Polynomial.smul_eq_map]
+  exact (s.map_prod_X_sub_C_smul σ).trans (by rw [hs σ])
 
 end Finset

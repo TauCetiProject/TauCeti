@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.PrimitiveElement
 public import Mathlib.FieldTheory.Relrank
 public import TauCeti.FieldTheory.Galois.FixedField
-import Mathlib.Algebra.Group.Action.Pointwise.Finset
+import Mathlib.Algebra.Pointwise.Stabilizer
 import TauCeti.FieldTheory.Galois.StableFinset.Basic
 
 import TauCeti.FieldTheory.Galois.Basic
@@ -115,9 +115,10 @@ private theorem exists_monic_map_eq_prod_orbit (hx : (orbit U x).Finite) :
       q.Monic := by
   classical
   have hlifts : ∏ y ∈ hx.toFinset, (X - C y) ∈ lifts (algebraMap (fixedField U) M) :=
-    hx.toFinset.prod_X_sub_C_mem_lifts_fixedField fun σ hσ ↦ Finset.coe_injective <| by
-      rw [Finset.coe_smul_finset, hx.coe_toFinset]
-      exact MulAction.smul_orbit (⟨σ, hσ⟩ : U) x
+    hx.toFinset.prod_X_sub_C_mem_lifts_fixedField fun σ hσ ↦ by
+      refine mem_stabilizer_iff.mp (mem_stabilizer_finset'.mpr fun y hy ↦ ?_)
+      rw [hx.mem_toFinset, ← Subgroup.mk_smul (S := U) σ hσ]
+      exact mem_orbit_of_mem_orbit (⟨σ, hσ⟩ : U) (hx.mem_toFinset.mp hy)
   obtain ⟨q, hq, -, hmonic⟩ := lifts_and_natDegree_eq_and_monic hlifts
     (monic_prod_of_monic _ _ fun y _ ↦ monic_X_sub_C y)
   exact ⟨q, hq, hmonic⟩

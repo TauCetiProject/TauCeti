@@ -16,7 +16,7 @@ The circuit `t ↦ [t p]` of the circle `ℝ / pℤ`, read as a singular `1`-cub
 (`AddCircle.circuitGenLoop`), is a cycle of the normalized cubical chains. The cubical–simplicial
 comparison carries its class to the circuit class `AddCircle.fundamentalClass p`
 (`AddCircle.singularCubicalHomologyIso_inv_cubicalHurewicz_circuitGenLoop`): the comparison sends
-the cubical Hurewicz class of a loop to minus its Hurewicz class, which is the class of the
+the cubical Hurewicz class of a loop to its Hurewicz class, which is the class of the
 singular `1`-simplex it traces. This is the analogue for `AddCircle p` of
 `TauCeti.singularCubicalHomologyIso_inv_cubicalHurewicz_circleGenLoop`.
 

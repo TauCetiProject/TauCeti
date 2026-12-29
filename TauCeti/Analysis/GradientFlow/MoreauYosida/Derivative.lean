@@ -90,14 +90,9 @@ theorem moreauYosida_add_le_of_mem_moreauYosidaResolvent {τ : ℝ≥0} {z : X}
 /-- If `J_τ x` contains a point and `φ_τ(x) < ⊤`, then `φ_σ(x) < ⊤` for every `σ > 0`. -/
 private theorem moreauYosida_ne_top_of_mem {τ σ : ℝ≥0} {z : X}
     (hz : z ∈ moreauYosidaResolvent φ τ x) (hτ : moreauYosida φ τ x ≠ ⊤) (hσ : 0 < σ) :
-    moreauYosida φ σ x ≠ ⊤ := by
-  have h := moreauYosida_add_le_of_mem_moreauYosidaResolvent hz σ
-  have hpen : edist x z ^ 2 / (2 * σ) ≠ ∞ :=
-    ENNReal.div_ne_top (by simpa using edist_ne_top_of_mem_moreauYosidaResolvent hz)
-      (by simp [hσ.ne'])
-  intro htop
-  rw [htop, EReal.top_add_of_ne_bot (EReal.coe_ennreal_ne_bot _), top_le_iff] at h
-  exact (EReal.add_lt_top hτ (EReal.coe_ennreal_eq_top_iff.not.2 hpen)).ne h
+    moreauYosida φ σ x ≠ ⊤ :=
+  moreauYosida_ne_top hσ (edist_ne_top_of_mem_moreauYosidaResolvent hz)
+    (apply_ne_top_of_mem_moreauYosidaResolvent hz hτ)
 
 /-- If `J_σ x` contains a point and `φ_τ(x) > ⊥`, then `φ_σ(x) > ⊥`. -/
 private theorem moreauYosida_ne_bot_of_mem {τ σ : ℝ≥0} {z : X}
@@ -332,11 +327,7 @@ theorem tendsto_moreauYosida_nhdsGT_zero (hφ : LowerSemicontinuousAt φ x) {σ 
   obtain ⟨b, hb⟩ : ∃ b : ℝ, φ z = b := ⟨_, (EReal.coe_toReal htop hzbot).symm⟩
   have hpen (ρ : ℝ≥0) (hρ : 0 < ρ) : edist x z ^ 2 / (2 * ρ) ≠ ∞ :=
     ENNReal.div_ne_top (by finiteness) (by simp [hρ.ne'])
-  have hmtop : moreauYosida φ σ x ≠ ⊤ := by
-    intro hm
-    rw [hm, hb, top_le_iff] at h
-    exact (EReal.add_lt_top (EReal.coe_ne_top b)
-      (EReal.coe_ennreal_eq_top_iff.not.2 (hpen σ hσ))).ne h
+  have hmtop : moreauYosida φ σ x ≠ ⊤ := moreauYosida_ne_top hσ hz htop
   rw [← EReal.coe_toReal hmtop hσ', hb, EReal.coe_le_coe_add_coe_ennreal_iff (hpen σ hσ)] at h
   rw [hb, EReal.coe_le_coe_add_coe_ennreal_iff (hpen τ hτ)]
   simp only [ENNReal.toReal_div, ENNReal.toReal_pow, ENNReal.toReal_mul, ENNReal.toReal_ofNat,
