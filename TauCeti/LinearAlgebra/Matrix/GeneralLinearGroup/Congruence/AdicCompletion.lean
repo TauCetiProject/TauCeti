@@ -11,8 +11,8 @@ import Mathlib.RingTheory.Ideal.Int
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CongruenceSubgroup
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Completion
 
 /-!
@@ -122,19 +122,17 @@ private theorem conj_entry_mem_adicCompletionIntegers {R K : Type*} [CommRing R]
     rw [hdiff, Matrix.sub_apply, add_sub_cancel]
   rw [hsum]
   refine add_mem (h1 i j ▸ ((1 : Matrix ι ι 𝒪w) i j).property) ?_
-  rw [Matrix.mul_apply]
-  refine sum_mem fun b _ ↦ ?_
-  rw [Matrix.mul_apply, Finset.sum_mul]
-  refine sum_mem fun a _ ↦ ?_
+  rw [Matrix.mul_mul_apply_eq_sum_kronecker_transpose]
+  refine sum_mem fun ⟨a, b⟩ _ ↦ ?_
   have hv_le : Valued.v (((v : Matrix ι ι 𝒪w) a b - (1 : Matrix ι ι 𝒪w) a b : 𝒪w) :
       w.adicCompletion K) ≤ WithZero.exp (-(n : ℤ)) :=
     ((w.mem_maximalIdeal_pow_iff (K := K)).mp
       ((GeneralLinearGroup.mem_ker_map_quotientMk_iff _).mp hv a b)).trans
       (WithZero.exp_le_exp.mpr (by omega))
   rw [HeightOneSpectrum.mem_adicCompletionIntegers]
-  simp only [Matrix.sub_apply, GeneralLinearGroup.val_map_apply, Matrix.map_apply,
-    ValuationSubring.coe_subtype, map_mul]
-  rw [h1 a b, ← AddSubgroupClass.coe_sub, mul_right_comm]
+  simp only [Matrix.kroneckerMap_apply, Matrix.transpose_apply, Matrix.sub_apply,
+    GeneralLinearGroup.val_map_apply, Matrix.map_apply, ValuationSubring.coe_subtype, map_mul]
+  rw [h1 a b, ← AddSubgroupClass.coe_sub]
   exact le_trans (by gcongr) (hn i a b j)
 
 /-- **Local conjugation power integrality.** At a finite place `w`, if `q : ℕ` lies in the maximal
@@ -159,6 +157,7 @@ theorem exists_conj_pow_mem_range_map_subtype {R K : Type*} [CommRing R] [IsDede
         WithZero.exp (-(n : ℤ)) ≤ 1 :=
     fun i a b j ↦ hn ((i, a), (b, j)) (Finset.mem_univ _)
   refine ⟨n, fun u hu ↦ ?_⟩
+  rw [localCongruenceSubgroup, RingHom.ext IsLocalRing.residue_def] at hu
   have hpow := GeneralLinearGroup.pow_pow_mem_ker_map_quotientMk_pow_succ hq hu n
   have hpow_inv := GeneralLinearGroup.pow_pow_mem_ker_map_quotientMk_pow_succ hq (inv_mem hu) n
   rw [conj_pow, ← map_pow]

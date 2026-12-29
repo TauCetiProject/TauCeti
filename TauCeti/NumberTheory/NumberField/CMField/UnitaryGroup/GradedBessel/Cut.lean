@@ -102,12 +102,13 @@ theorem exists_finite_besselFinite_mul_mem {ζ₄ ζ₇ : E} (h₄ : IsPrimitive
   refine ⟨S, hSfin, hSsupp, fun g ⟨r₀, hr₀, hlow, hup⟩ ↦ ?_⟩
   obtain ⟨r₁, hr₁B, hr₁g⟩ := hS (r₀ * g) hlow hup
   have hr₁ : r₁ ∈ V.besselFinite Y := by
+    have hr₁B' := congrArg Matrix.transpose hr₁B
+    rw [Matrix.transpose_mul, Grading.transpose_stringIncl_mul] at hr₁B'
     rw [mem_besselFinite_iff, mem_besselGroup_iff]
     refine ⟨by simp, mem_gradedBesselGroup_iff.mpr fun i k _ _ ↦ ?_⟩
-    have hcol := congrFun (congrFun hr₁B (Y.indexEquiv.symm i)) k
-    simp only [Matrix.mul_apply, Grading.stringIncl_apply, Yf, Grading.map_indexEquiv, mul_ite,
-      mul_one, mul_zero, ← Equiv.eq_symm_apply, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte,
-      Equiv.apply_symm_apply] at hcol
+    have hcol := congrFun (congrFun hr₁B' k) (Y.indexEquiv.symm i)
+    simp only [Yf, Matrix.submatrix_apply, Matrix.transpose_apply, Function.comp_apply, id_eq,
+      Grading.map_indexEquiv, Grading.stringIncl_apply, Equiv.apply_symm_apply] at hcol
     rw [coe_finiteGradedCoords, Matrix.submatrix_apply]
     simpa only [adelicUnitaryGroup.coe_ofFinite, Matrix.one_apply] using hcol
   exact ⟨r₁ * r₀, mul_mem hr₁ hr₀, by rwa [mul_assoc]⟩
@@ -131,18 +132,12 @@ theorem exists_besselFinite_cut {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 
     (hJ_res : ∀ u (hu : u ∈ J), ∀ w ∈ Q,
       integralAdelicUnitaryGroup.residueProj E ι w ⟨u, hJ hu⟩ = 1)
     {a b : 𝔸ᶠ[E]} (ha : IsUnit a) (hb : IsUnit b)
-    (ha' : ∃ c_a ∈ integralAdeles (𝓞 E) E,
-      c_a * a = indicatorOne ((Q : Set (HeightOneSpectrum (𝓞 E))) ∪
-        conjPlace ⁻¹' (Q : Set (HeightOneSpectrum (𝓞 E))))ᶜ)
-    (hb' : ∃ c_b ∈ integralAdeles (𝓞 E) E,
-      c_b * b = indicatorOne ((Q : Set (HeightOneSpectrum (𝓞 E))) ∪
-        conjPlace ⁻¹' (Q : Set (HeightOneSpectrum (𝓞 E))))ᶜ) :
+    (ha' : ∃ c_a ∈ integralAdeles (𝓞 E) E, c_a * a = indicatorOne (conjClosure Q)ᶜ)
+    (hb' : ∃ c_b ∈ integralAdeles (𝓞 E) E, c_b * b = indicatorOne (conjClosure Q)ᶜ) :
     ∃ T : Finset (finiteAdelicUnitaryGroup E ι ⧸ J),
       (∀ g ∈ V.besselFinite Y ⊓ integralAdelicUnitaryGroup E ι, ∀ t ∈ T, g • t ∈ T) ∧
       (∀ x : finiteAdelicUnitaryGroup E ι, (x : finiteAdelicUnitaryGroup E ι ⧸ J) ∈ T →
-        x ∈ finiteAdelicUnitaryGroup.integralOn E ι
-          ((Q : Set (HeightOneSpectrum (𝓞 E))) ∪
-            conjPlace ⁻¹' (Q : Set (HeightOneSpectrum (𝓞 E))))ᶜ) ∧
+        x ∈ finiteAdelicUnitaryGroup.integralOn E ι (conjClosure Q)ᶜ) ∧
       ∀ x : finiteAdelicUnitaryGroup E ι,
         ((x : finiteAdelicUnitaryGroup E ι ⧸ J) ∈ T ∨
           ∃ r₀ ∈ V.besselFinite Y,
@@ -158,25 +153,21 @@ theorem exists_besselFinite_cut {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 
             (T : Set (finiteAdelicUnitaryGroup E ι ⧸ J)) x ≠ 0 ∧
           ∃ n : ℕ, (V.besselFinite Y).coverMultiplicity (integralAdelicUnitaryGroup E ι)
             (T : Set (finiteAdelicUnitaryGroup E ι ⧸ J)) x ∣ q ^ n := by
-  let S₀ : Set (HeightOneSpectrum (𝓞 E)) :=
-    (Q : Set (HeightOneSpectrum (𝓞 E))) ∪ conjPlace ⁻¹' (Q : Set (HeightOneSpectrum (𝓞 E)))
-  have hS₀ : conjPlace ⁻¹' S₀ = S₀ := by
-    ext w
-    simp [S₀, or_comm]
   obtain ⟨S, hSfin, hSsupp, hS⟩ :=
-    V.exists_finite_besselFinite_mul_mem Y h₄ h₇ hS₀ ha hb ha' hb'
+    V.exists_finite_besselFinite_mul_mem Y h₄ h₇ (preimage_conjPlace_conjClosure Q) ha hb ha' hb'
   let D : Set (finiteAdelicUnitaryGroup E ι) :=
     S * (integralAdelicUnitaryGroup E ι : Set (finiteAdelicUnitaryGroup E ι))
   have hD_compact : IsCompact D :=
     hSfin.isCompact.mul (isCompact_integralAdelicUnitaryGroup E ι)
-  have hD_sub : D ⊆ (finiteAdelicUnitaryGroup.integralOn E ι S₀ᶜ :
+  have hD_sub : D ⊆ (finiteAdelicUnitaryGroup.integralOn E ι (conjClosure Q)ᶜ :
       Set (finiteAdelicUnitaryGroup E ι)) := by
     rintro _ ⟨s, hs, k, hk, rfl⟩
-    exact mul_mem (finiteAdelicUnitaryGroup.supportedOn_le_integralOn_compl S₀ (hSsupp hs))
-      (finiteAdelicUnitaryGroup.integralAdelicUnitaryGroup_le_integralOn S₀ᶜ hk)
+    exact mul_mem
+      (finiteAdelicUnitaryGroup.supportedOn_le_integralOn_compl (conjClosure Q) (hSsupp hs))
+      (finiteAdelicUnitaryGroup.integralAdelicUnitaryGroup_le_integralOn (conjClosure Q)ᶜ hk)
   exact (V.besselFinite Y).exists_finset_coverMultiplicity_dvd_pow_of_le
     (isCompact_integralAdelicUnitaryGroup E ι) hJo hJ
-    (finiteAdelicUnitaryGroup.integralAdelicUnitaryGroup_le_integralOn S₀ᶜ)
+    (finiteAdelicUnitaryGroup.integralAdelicUnitaryGroup_le_integralOn (conjClosure Q)ᶜ)
     hD_compact hD_sub
     (fun x hx u hu ↦ by
       obtain ⟨n, hn⟩ :=

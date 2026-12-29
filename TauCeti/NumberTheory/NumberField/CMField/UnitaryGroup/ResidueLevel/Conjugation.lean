@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.CMField.CompletionsAt
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.AdicCompletion
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 
 /-!
 # Global conjugation-power integrality for residue levels
@@ -63,8 +63,7 @@ theorem exists_conj_pow_mem_integralAdelicUnitaryGroup
     (hJ_res : ∀ u (hu : u ∈ J), ∀ w ∈ Q,
       integralAdelicUnitaryGroup.residueProj E ι w ⟨u, hJ hu⟩ = 1)
     {x : finiteAdelicUnitaryGroup E ι}
-    (hx : x ∈ integralOn E ι ((Q : Set (HeightOneSpectrum (𝓞 E))) ∪
-      conjPlace ⁻¹' (Q : Set (HeightOneSpectrum (𝓞 E))))ᶜ) :
+    (hx : x ∈ integralOn E ι (conjClosure Q)ᶜ) :
     ∃ n : ℕ, ∀ u ∈ J, (x * u * x⁻¹) ^ q ^ n ∈ integralAdelicUnitaryGroup E ι := by
   have hex (w : Q) : ∃ n : ℕ, ∀ u ∈ localCongruenceSubgroup E w.val ι,
       (proj E ι w.val x * GeneralLinearGroup.map (w.val.adicCompletionIntegers E).subtype u *
@@ -78,10 +77,10 @@ theorem exists_conj_pow_mem_integralAdelicUnitaryGroup
     exact w.val.exists_conj_pow_mem_range_map_subtype (proj E ι w.val x) hq_loc
   choose m hm using hex
   let n : ℕ := Q.attach.sup m
-  refine ⟨n, fun u hu ↦ mem_integralAdelicUnitaryGroup_iff_forall_place.mpr fun w ↦ ?_⟩
-  have h_onQ (v : HeightOneSpectrum (𝓞 E)) (hv : v ∈ Q) :
-      proj E ι v ((x * u * x⁻¹) ^ q ^ n) ∈
-        (GeneralLinearGroup.map (n := ι) (v.adicCompletionIntegers E).subtype).range := by
+  refine ⟨n, fun u hu ↦ ?_⟩
+  have h_onQ : (x * u * x⁻¹) ^ q ^ n ∈ integralOn E ι (conjClosure Q) := by
+    rw [conjClosure, integralOn_union_preimage_conjPlace]
+    refine mem_integralOn_iff.mpr fun v hv ↦ ?_
     have hmn : m ⟨v, hv⟩ ≤ n := Finset.le_sup (f := m) (Finset.mem_attach Q ⟨v, hv⟩)
     have hbase := hm ⟨v, hv⟩ _ (by
       rw [localCongruenceSubgroup, MonoidHom.mem_ker,
@@ -94,13 +93,11 @@ theorem exists_conj_pow_mem_integralAdelicUnitaryGroup
     refine Subgroup.pow_mem _ ?_ _
     simpa only [map_pow, map_mul, map_inv, integralAdelicUnitaryGroup.map_subtype_integralProj]
       using hbase
-  by_cases hw : w ∈ (Q : Set (HeightOneSpectrum (𝓞 E))) ∪
-      conjPlace ⁻¹' (Q : Set (HeightOneSpectrum (𝓞 E)))
-  · exact hw.elim (h_onQ w) fun h ↦ (proj_conjPlace_mem_range_iff _ w).mp (h_onQ w.conjPlace h)
-  · have hxw := mem_integralOn_iff.mp hx w hw
-    have huw := mem_integralAdelicUnitaryGroup_iff_forall_place.mp (hJ hu) w
-    rw [map_pow, map_mul, map_mul, map_inv]
-    exact Subgroup.pow_mem _ (Subgroup.mul_mem _ (Subgroup.mul_mem _ hxw huw)
-      (Subgroup.inv_mem _ hxw)) _
+  have h_compl : (x * u * x⁻¹) ^ q ^ n ∈ integralOn E ι (conjClosure Q)ᶜ :=
+    Subgroup.pow_mem _ (Subgroup.mul_mem _
+      (Subgroup.mul_mem _ hx (integralAdelicUnitaryGroup_le_integralOn _ (hJ hu)))
+      (Subgroup.inv_mem _ hx)) _
+  rw [← integralOn_univ, ← Set.union_compl_self (conjClosure Q), integralOn_union]
+  exact ⟨h_onQ, h_compl⟩
 
 end TauCeti.finiteAdelicUnitaryGroup

@@ -241,11 +241,15 @@ def stringSubmodule {R : Type*} [CommRing R] {J : Matrix ι ι R} {N c : R}
     (Y : J.Grading X m N c) : Submodule R (ι → R) :=
   LinearMap.range Y.stringIncl.mulVecLin
 
+/-- `Y.stringSubmodule` is the range of the linear map `Y.stringIncl.mulVecLin`. -/
+theorem stringSubmodule_def {R : Type*} [CommRing R] {J : Matrix ι ι R} {N c : R}
+    (Y : J.Grading X m N c) : Y.stringSubmodule = LinearMap.range Y.stringIncl.mulVecLin := (rfl)
+
 /-- A vector lies in `Y.stringSubmodule` exactly when it vanishes on the definite block `X`. -/
 @[simp] theorem mem_stringSubmodule_iff {R : Type*} [CommRing R] {J : Matrix ι ι R} {N c : R}
     (Y : J.Grading X m N c) {v : ι → R} :
     v ∈ Y.stringSubmodule ↔ ∀ x : X, v (Y.indexEquiv.symm (.inl x)) = 0 := by
-  simpa only [stringSubmodule, LinearMap.mem_range, Matrix.mulVecLin_apply] using
+  simpa only [stringSubmodule_def, LinearMap.mem_range, Matrix.mulVecLin_apply] using
     Y.exists_stringIncl_mulVec_eq_iff v
 
 section Fintype
