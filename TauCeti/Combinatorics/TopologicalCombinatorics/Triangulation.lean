@@ -14,6 +14,7 @@ import TauCeti.Algebra.Order.Floor.BigOperators
 import TauCeti.Analysis.Convex.StdSimplex.Combination
 import TauCeti.Data.Fin.Tuple.Spacing
 import TauCeti.LinearAlgebra.AffineSpace.Combination
+import TauCeti.Logic.Function.Extend
 
 /-!
 # The Kuhn cells triangulate the scaled simplex
@@ -212,23 +213,13 @@ theorem exists_eq_intCast_of_sum_smul_eq_of_subset_kuhnSimplex [DecidableEq 𝕜
   obtain _ | _ := subsingleton_or_nontrivial 𝕜
   · exact ⟨0, Subsingleton.elim _ _⟩
   -- Extend the weights by zero to all the vertices of the chain.
-  let p (t : Fin (n + 1)) : Fin (n + 1) → 𝕜 := Int.cast ∘ kuhnVertex c.1 c.2 t
-  have hp : Function.Injective p := (affineIndependent_intCast_comp_kuhnVertex c.1 c.2).injective
-  have himage : image p {t | p t ∈ s} = s := by
-    ext x
-    simp only [mem_image, mem_filter, mem_univ, true_and]
-    refine ⟨fun ⟨_, ht, h⟩ ↦ h ▸ ht, fun hx ↦ ?_⟩
-    obtain ⟨y, hy, rfl⟩ := mem_kuhnSimplex.1 (hs hx)
-    obtain ⟨t, rfl⟩ := mem_kuhnCellVertices.1 hy
-    exact ⟨t, hx, rfl⟩
-  obtain ⟨t, -, rfl⟩ := mem_image.1 (himage.symm ▸ hx)
-  simpa [p, hx] using exists_eq_intCast_of_sum_smul_kuhnVertex_eq c.1 c.2
-    (w := fun t ↦ if p t ∈ s then w (p t) else 0) (m := m) (z := z)
-    (by rw [← sum_filter, ← sum_image (f := w) hp.injOn, himage, hm])
-    (by
-      simp only [ite_smul, zero_smul]
-      rw [← sum_filter]
-      exact (sum_image (f := fun x ↦ w x • x) hp.injOn).symm.trans (by rw [himage, hz])) t
+  have hs' := coe_subset.2 hs
+  rw [coe_kuhnSimplex] at hs'
+  obtain ⟨y, -, hy, hy1, hy2⟩ := exists_sum_smul_eq_of_subset_range
+    (affineIndependent_intCast_comp_kuhnVertex c.1 c.2).injective hs' w
+  obtain ⟨t, rfl⟩ := hs' hx
+  exact hy t hx ▸
+    exists_eq_intCast_of_sum_smul_kuhnVertex_eq c.1 c.2 (hy1.trans hm) (hy2.trans hz) t
 
 /-- An integer vector parallel to a face `s` of a staircase simplex is an integer combination of
 differences of points of `s`. -/
@@ -633,11 +624,8 @@ theorem image_extend_mem_kuhnComplex_faces_iff {k : ℕ} (hN : 0 < N)
     s.image (Function.extend e · 0) ∈ (kuhnComplex 𝕜 n N).faces ↔
       s ∈ (kuhnComplex 𝕜 k N).faces := by
   have hcast (x : Fin (k + 1) → ℤ) : Function.extend e (Int.cast ∘ x : Fin (k + 1) → 𝕜) 0 =
-      Int.cast ∘ Function.extend e x 0 := by
-    funext i
-    rw [Function.comp_apply, Function.apply_extend (Int.cast : ℤ → 𝕜)]
-    congr 1
-    exact funext fun _ ↦ Int.cast_zero.symm
+      Int.cast ∘ Function.extend e x 0 :=
+    (Function.comp_extend_zero (Int.cast : ℤ → 𝕜) Int.cast_zero e x).symm
   -- it suffices to treat sets of integer points
   have key (s : Finset (Fin (k + 1) → ℤ)) :
       (s.image fun x ↦ (Int.cast ∘ x : Fin (k + 1) → 𝕜)).image (Function.extend e · 0) ∈
@@ -648,19 +636,17 @@ theorem image_extend_mem_kuhnComplex_faces_iff {k : ℕ} (hN : 0 < N)
     have := exists_mem_kuhnCells_image_extend_subset_iff hN e (s := s)
     simp only [image_subset_iff] at this
     exact and_congr_right fun _ ↦ this
-  have hint (h : ∀ x ∈ s, ∃ y : Fin (k + 1) → ℤ, Int.cast ∘ y = x) :
-      ∃ s' : Finset (Fin (k + 1) → ℤ), s'.image (fun x ↦ (Int.cast ∘ x : _ → 𝕜)) = s := by
-    choose! f hf using h
-    exact ⟨s.image f, by rw [image_image]; exact (image_congr hf).trans image_id⟩
   constructor
   · intro h
-    obtain ⟨s', rfl⟩ := hint fun x hx ↦ by
+    obtain ⟨s', rfl⟩ := Finset.subset_range_iff
+        (f := fun y : Fin (k + 1) → ℤ ↦ (Int.cast ∘ y : _ → 𝕜)).1 fun x hx ↦ by
       obtain ⟨-, c, -, hsc⟩ := mem_kuhnComplex_faces.1 h
       obtain ⟨y, -, hy⟩ := mem_kuhnSimplex.1 (hsc (mem_image_of_mem _ hx))
-      exact ⟨y ∘ e, by rw [← Function.comp_assoc, hy, Function.extend_comp e.injective]⟩
+      exact ⟨y ∘ e, (congrArg (· ∘ e) hy).trans (Function.extend_comp e.injective _ _)⟩
     exact (key s').1 h
   · intro h
-    obtain ⟨s', rfl⟩ := hint fun x hx ↦ by
+    obtain ⟨s', rfl⟩ := Finset.subset_range_iff
+        (f := fun y : Fin (k + 1) → ℤ ↦ (Int.cast ∘ y : _ → 𝕜)).1 fun x hx ↦ by
       obtain ⟨-, c, -, hsc⟩ := mem_kuhnComplex_faces.1 h
       obtain ⟨y, -, hy⟩ := mem_kuhnSimplex.1 (hsc hx)
       exact ⟨y, hy⟩

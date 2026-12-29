@@ -15,6 +15,7 @@ import TauCeti.Analysis.Convex.SimplicialComplex.Basic
 import TauCeti.GroupTheory.Index.Basic
 import TauCeti.LinearAlgebra.AffineSpace.Combination
 import TauCeti.LinearAlgebra.AffineSpace.Independent
+import TauCeti.Logic.Function.Extend
 
 /-!
 # The canonical refinement of a dilated triangulation
@@ -307,13 +308,9 @@ theorem mem_faces_canonicalRefinement_iff_exists_orderEmbedding [DecidableEq E] 
     obtain ⟨k, hk⟩ : ∃ k, #I = k + 1 := Nat.exists_eq_succ_of_ne_zero hI.card_ne_zero
     let e := I.orderEmbOfFin hk
     -- the points of `u` are extended by zero from the coordinates in `I`
-    have hue {x} (hx : x ∈ u) : Function.extend e (x ∘ e) 0 = x := by
-      funext i
-      by_cases hi : i ∈ Set.range e
-      · obtain ⟨a, rfl⟩ := hi
-        rw [e.injective.extend_apply, Function.comp_apply]
-      · rw [Function.extend_apply' _ _ _ hi, Pi.zero_apply]
-        exact (not_imp_comm.1 (hus x hx i) (fun h ↦ hi (by simpa [e, I] using h))).symm
+    have hue {x} (hx : x ∈ u) : Function.extend e (x ∘ e) 0 = x :=
+      Function.extend_comp_eq_of_forall_notMem_range fun i hi ↦
+        not_imp_comm.1 (hus x hx i) fun h ↦ hi (by simpa [e, I] using h)
     have huu : (u.image (· ∘ e)).image (Function.extend e · 0) = u := by
       rw [image_image]
       exact (image_congr fun x hx ↦ hue hx).trans image_id
