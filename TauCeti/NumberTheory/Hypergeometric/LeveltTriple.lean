@@ -10,9 +10,9 @@ public import TauCeti.NumberTheory.Hypergeometric.Dictionary
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 public import TauCeti.RepresentationTheory.OfGL
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Algebra.Polynomial.RingDivision
 import TauCeti.LinearAlgebra.End.Levelt
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.NumberTheory.Hypergeometric.Reciprocity
 import TauCeti.RepresentationTheory.Irreducible.Absolute.Hypergeometric
@@ -121,9 +121,8 @@ theorem roots_qZero : P.qZero.roots = P.β.map expCircle := by
 /-- The constant coefficient of `q_∞` is `(-1) ^ d * e(∑ α)`. -/
 theorem coeff_zero_qInf : P.qInf.coeff 0 = (-1) ^ P.degree * expCircle P.α.sum := by
   have hsum : (P.α.map expCircle).prod = expCircle P.α.sum := by
-    induction P.α using Multiset.induction_on with
-    | empty => simp
-    | cons a s ih => simp [AddChar.map_add_eq_mul, ih]
+    simpa [toMul_multiset_sum, Multiset.map_map, Function.comp_def] using
+      (congrArg Additive.toMul (map_multiset_sum expCircle.toAddMonoidHom P.α)).symm
   rw [qInf, ← hsum, ← card_α, ← Multiset.card_map expCircle, ← Multiset.prod_X_sub_C_coeff_zero,
     Multiset.map_map, Function.comp_def]
 
@@ -197,11 +196,10 @@ theorem charpoly_inv_hZero : P.hZero.val⁻¹.charpoly = P.qZero := by
 negated parameter pair. -/
 @[simp]
 theorem charpoly_hZero : P.hZero.val.charpoly = (-P).qZero := by
-  have h0 : P.qZero.coeff 0 ≠ 0 := P.isUnit_coeff_zero_qZero.ne_zero
-  -- Both sides are monic, so it is enough to compare roots, and reversal inverts the roots.
+  -- Both sides are monic, so it is enough to compare roots, and those of `g⁻¹` invert those of `g`.
   have hroots : P.hZero.val.charpoly.roots = (-P).qZero.roots := by
-    rw [hZero, coe_units_inv, Monic.charpoly_inv_companionGL]
-    simp [roots_C_mul, roots_reverse, h0, AddChar.map_neg_eq_inv]
+    simpa [aroots_def, AddChar.map_neg_eq_inv, Multiset.map_map, Function.comp_def] using
+      GeneralLinearGroup.aroots_charpoly_inv (Ω := ℂ) P.hZero⁻¹
   rw [(IsAlgClosed.splits _).eq_prod_roots_of_monic (charpoly_monic _), hroots,
     ← (IsAlgClosed.splits _).eq_prod_roots_of_monic (-P).monic_qZero]
 
