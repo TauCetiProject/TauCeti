@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Sheaves.LocalCohomology.Basic
+public import TauCeti.Topology.Sheaves.LocalCohomology.Edge
 public import TauCeti.Topology.Sheaves.LocalCohomology.Module
 public import TauCeti.Topology.Sheaves.SupportedCohomology.UnderlyingAbelian
 import TauCeti.Topology.Sheaves.Stalks
@@ -195,5 +196,36 @@ theorem isZero_supportedHSheaf_iff_isZero_supportedModuleHSheaf {n : ℕ} :
     exact (U.map_isZero h).of_iso (F.supportedModuleHSheafForgetIso S n).symm
 
 end
+
+section underlyingAbelianEdge
+
+variable {X : TopCat.{u}} {R : Type u} [CommRing R]
+  (F : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)) (S : Closeds X) {n : ℕ}
+
+/-- The edge comparison commutes with forgetting scalars, both on cohomology classes and on
+the sections of the local cohomology sheaf. -/
+lemma supportedModuleHSectionsEquiv_forget
+    (h : ∀ q < n, IsZero (F.supportedModuleHSheaf S q))
+    (W : Opens X) (x : F.supportedModuleH S W n) :
+    (F.supportedModuleHSheafForgetIso S n).hom.hom.app (op W)
+        (F.supportedModuleHSectionsEquiv S h W x) =
+      ((sheafCompose _ (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})).obj F).supportedHSectionsEquiv
+        S (fun q hq ↦ (F.isZero_supportedHSheaf_iff_isZero_supportedModuleHSheaf S).2 (h q hq))
+        W (F.supportedModuleHForgetAddEquiv S W n x) := by
+  rw [supportedModuleHSectionsEquiv_apply, supportedHSectionsEquiv_apply]
+  have hh := F.toSheafify_supportedModuleHSheafForgetIso_hom S n
+  have hh' := congrArg (fun f => f.app (op W)) hh
+  simp only [NatTrans.comp_app, Functor.whiskerRight_app] at hh'
+  have hh'' := congrArg (fun f => f (show (F.supportedModuleHPresheaf S n).obj (op W) from x)) hh'
+  conv at hh'' =>
+    lhs
+    rw [AddCommGrpCat.comp_apply]
+  conv at hh'' =>
+    rhs
+    rw [AddCommGrpCat.comp_apply]
+  erw [supportedModuleHPresheafForgetIso_hom_app_apply] at hh''
+  exact hh''
+
+end underlyingAbelianEdge
 
 end CategoryTheory.Sheaf
