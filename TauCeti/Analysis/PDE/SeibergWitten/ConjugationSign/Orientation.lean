@@ -29,10 +29,10 @@ Charge conjugation is given by isomorphisms `e₁`, `e₂` of `T` with an operat
 with a sign, and isomorphisms `j₁`, `j₂` of `D` with an operator `D'` which anticommute with the
 almost complex structures. If it also carries `L` to an operator `L'`, then it carries the segment
 of `L` to that of `L'`, and the two orientations are compared by
-`TauCeti.SeibergWitten.neg_one_pow_smul_map_detLineCongr_splitDetLineOrientation`: with `b₁` and
-`1 + b⁺` the dimensions of the kernel and of the cokernel of `T`, and `2k` the index of `L`, the
+`TauCeti.SeibergWitten.neg_one_pow_smul_map_detLineCongr_splitDetLineOrientation`: with `k_T` and
+`c_T` the dimensions of the kernel and of the cokernel of `T`, and `2k` the index of `L`, the
 orientation of `det L` given by `x`, multiplied by `(-1) ^ k`, is carried to
-`(-1) ^ ((1 - b₁ + b⁺) / 2)` times that of `det L'` given by the image of `x`.
+`(-1) ^ ((c_T - k_T) / 2)` times that of `det L'` given by the image of `x`.
 
 ## Main definitions
 
@@ -165,23 +165,22 @@ theorem IsSplitDeformation.index_eq_add (H : IsSplitDeformation T D J JQ L) :
   module
 
 omit [CompleteSpace N] [CompleteSpace Q] in
-/-- If the kernel and the cokernel of `T` have dimensions `b₁` and `1 + b⁺` and the index of `L` is
-`2k`, then the complex index of `D` satisfies `2 ind_ℂ D - (1 - b₁ + b⁺) = 2k`. -/
-private theorem two_mul_complexIndex_sub_eq {b₁ bp k : ℕ}
-    (hT₁ : finrank ℝ (LinearMap.ker (T : M →ₗ[ℝ] N)) = b₁)
-    (hT₂ : finrank ℝ (N ⧸ LinearMap.range (T : M →ₗ[ℝ] N)) = 1 + bp) (hk : L.index = 2 * k) :
+/-- If the kernel and the cokernel of `T` have dimensions `k_T` and `c_T` and the index of `L` is
+`2k`, then the complex index of `D` satisfies `2 ind_ℂ D - (c_T - k_T) = 2k`. -/
+private theorem two_mul_complexIndex_sub_eq {kT cT k : ℕ}
+    (hT₁ : finrank ℝ (LinearMap.ker (T : M →ₗ[ℝ] N)) = kT)
+    (hT₂ : finrank ℝ (N ⧸ LinearMap.range (T : M →ₗ[ℝ] N)) = cT) (hk : L.index = 2 * k) :
     letI := J.complexModule
     letI := JQ.complexModule
     2 * ((finrank ℂ (LinearMap.ker (H.isComplexLinearMap.toComplexContinuousLinearMap :
         P →ₗ[ℂ] Q)) : ℤ) - finrank ℂ (Q ⧸ LinearMap.range
           (H.isComplexLinearMap.toComplexContinuousLinearMap : P →ₗ[ℂ] Q))) -
-      (1 - b₁ + bp) = 2 * k := by
+      (cT - kT) = 2 * k := by
   let := J.complexModule
   let := JQ.complexModule
   rw [H.isComplexLinearMap.coe_toComplexContinuousLinearMap, ← LinearMap.index_eq_finrank_sub,
     ← H.isComplexLinearMap.index_eq_two_mul, ← D.index_def, ← hk, H.index_eq_add,
     T.index_eq_finrank_sub, hT₁, hT₂]
-  push_cast
   ring
 
 omit [CompleteSpace M] [CompleteSpace N] [CompleteSpace P] [CompleteSpace Q] in
@@ -202,6 +201,36 @@ private theorem prodMap_restrictScalars_toComplexContinuousLinearMap
   let := JQ.complexModule_isScalarTower
   rw [zero_smul, add_zero, ContinuousLinearMap.coe_prodMap,
     ← ContinuousLinearMap.coe_restrictScalars, hJ.restrictScalars_toComplexContinuousLinearMap]
+
+omit [CompleteSpace P] [CompleteSpace Q] in
+/-- The real map underlying the complex-linear packaging of `D` is `D`. -/
+private theorem coe_eq_restrictScalars_toComplexContinuousLinearMap
+    (hJ : IsComplexLinearMap J JQ (D : P →ₗ[ℝ] Q)) :
+    letI := J.complexModule
+    letI := JQ.complexModule
+    letI := J.complexModule_isScalarTower
+    letI := JQ.complexModule_isScalarTower
+    (D : P →ₗ[ℝ] Q) = (hJ.toComplexContinuousLinearMap : P →ₗ[ℂ] Q).restrictScalars ℝ := by
+  let := J.complexModule
+  let := JQ.complexModule
+  let := J.complexModule_isScalarTower
+  let := JQ.complexModule_isScalarTower
+  rw [← ContinuousLinearMap.coe_restrictScalars, hJ.restrictScalars_toComplexContinuousLinearMap]
+
+/-- Replacing the second summand `g` by an equal map `g₁` does not change the element `x ⊗ y` of the
+determinant line of `f ⊕ g`. -/
+private theorem detLineCongrOfEq_detLineProdMapEquiv_symm_tmul {M N P Q : Type*}
+    [AddCommGroup M] [Module ℝ M] [AddCommGroup N] [Module ℝ N] [AddCommGroup P] [Module ℝ P]
+    [AddCommGroup Q] [Module ℝ Q] {f : M →ₗ[ℝ] N} {g g₁ : P →ₗ[ℝ] Q} {k : M × P →ₗ[ℝ] N × Q}
+    [FiniteDimensional ℝ (LinearMap.ker f)] [FiniteDimensional ℝ (N ⧸ LinearMap.range f)]
+    [FiniteDimensional ℝ (LinearMap.ker g)] [FiniteDimensional ℝ (Q ⧸ LinearMap.range g)]
+    [FiniteDimensional ℝ (LinearMap.ker g₁)] [FiniteDimensional ℝ (Q ⧸ LinearMap.range g₁)]
+    (hg : g = g₁) (h : f.prodMap g₁ = k) (x : f.detLine) (y : g.detLine) :
+    detLineCongrOfEq h ((detLineProdMapEquiv f g₁).symm (x ⊗ₜ detLineCongrOfEq hg y)) =
+      detLineCongrOfEq ((congrArg f.prodMap hg).trans h)
+        ((detLineProdMapEquiv f g).symm (x ⊗ₜ y)) := by
+  subst hg
+  simp
 
 omit [CompleteSpace M] [CompleteSpace N] [CompleteSpace M'] [CompleteSpace N'] [CompleteSpace P]
   [CompleteSpace Q] [CompleteSpace P'] [CompleteSpace Q'] in
@@ -280,10 +309,10 @@ structure IsConjugation (e₁ : M ≃L[ℝ] M') (e₂ : N ≃L[ℝ] N') (j₁ : 
   comp_eq : L' ∘L (c₁ : M × P →L[ℝ] M' × P') = (c₂ : N × Q →L[ℝ] N' × Q') ∘L L
 
 /-- **The conjugation sign of the orientation from the split end.** Let `T` be a Fredholm operator
-whose kernel has dimension `b₁` and whose cokernel has dimension `1 + b⁺`, let `L` and `L'` be
+whose kernel has dimension `k_T` and whose cokernel has dimension `c_T`, let `L` and `L'` be
 Fredholm deformations of `T ⊕ D` and `T' ⊕ D'`, and let `c₁ = (-e₁ × j₁)` and `c₂ = (-e₂ × j₂)` be a
 conjugation between them. If the index of `L` is `2k`, then transport along `L' ∘ c₁ = c₂ ∘ L`
-carries `(-1) ^ k` times the orientation of `det L` given by `x` to `(-1) ^ ((1 - b₁ + b⁺) / 2)`
+carries `(-1) ^ k` times the orientation of `det L` given by `x` to `(-1) ^ ((c_T - k_T) / 2)`
 times the orientation of `det L'` given by the image of `x` in `det T'`. -/
 theorem neg_one_pow_smul_map_detLineCongr_splitDetLineOrientation
     (H' : IsSplitDeformation T' D' J' JQ' L') {e₁ : M ≃L[ℝ] M'} {e₂ : N ≃L[ℝ] N'}
@@ -291,12 +320,12 @@ theorem neg_one_pow_smul_map_detLineCongr_splitDetLineOrientation
     {c₂ : (N × Q) ≃L[ℝ] N' × Q'}
     (Cj : IsConjugateIntertwiner D D' J JQ J' JQ' j₁ j₂)
     (C : IsConjugation T T' L L' e₁ e₂ j₁ j₂ c₁ c₂)
-    {b₁ bp k : ℕ} (hT₁ : finrank ℝ (LinearMap.ker (T : M →ₗ[ℝ] N)) = b₁)
-    (hT₂ : finrank ℝ (N ⧸ LinearMap.range (T : M →ₗ[ℝ] N)) = 1 + bp) (hk : L.index = 2 * k)
+    {kT cT k : ℕ} (hT₁ : finrank ℝ (LinearMap.ker (T : M →ₗ[ℝ] N)) = kT)
+    (hT₂ : finrank ℝ (N ⧸ LinearMap.range (T : M →ₗ[ℝ] N)) = cT) (hk : L.index = 2 * k)
     {x : T.detLine} (hx : x ≠ 0) :
     (-1 : ℝˣ) ^ k • Module.Ray.map (L.detLineCongr c₁ c₂ C.comp_eq)
         (splitDetLineOrientation H hx) =
-      (-1 : ℝˣ) ^ ((1 - b₁ + bp : ℤ) / 2) • splitDetLineOrientation H'
+      (-1 : ℝˣ) ^ ((cT - kT : ℤ) / 2) • splitDetLineOrientation H'
         (x := T.detLineCongr e₁ e₂ C.comp_left x) ((LinearEquiv.map_ne_zero_iff _).2 hx) := by
   obtain ⟨hT, hD, hJ, hL⟩ := id H
   obtain ⟨hT', hD', hJ', hL'⟩ := id H'
@@ -330,8 +359,13 @@ theorem neg_one_pow_smul_map_detLineCongr_splitDetLineOrientation
     (prodMap_restrictScalars_toComplexContinuousLinearMap hJ')
     (fun c ↦ comp_prodCongr_neg_eq hc₁ hc₂
       (segment_comp_eq e₁ e₂ he j₁ j₂ hj c₁ c₂ hc₁ hc₂ hLL c))
-    hT₁ hT₂ (two_mul_complexIndex_sub_eq H hT₁ hT₂ hk) hx ((hJ.isComplexPositiveDetLine_iff z).1 hz)
-    ((hJ'.isComplexPositiveDetLine_iff z').1 hz')
+    hT₁ hT₂ (two_mul_complexIndex_sub_eq H hT₁ hT₂ hk) hx
+    ((hJ.isComplexPositiveDetLine_iff_toComplexContinuousLinearMap z
+      (coe_eq_restrictScalars_toComplexContinuousLinearMap hJ)).1 hz)
+    ((hJ'.isComplexPositiveDetLine_iff_toComplexContinuousLinearMap z'
+      (coe_eq_restrictScalars_toComplexContinuousLinearMap hJ')).1 hz')
+  -- Replace the complex packagings of `D` and `D'` by `D` and `D'`.
+  simp only [detLineCongrOfEq_detLineProdMapEquiv_symm_tmul] at h
   -- Read the comparison at time `1` on `det L` and `det L'`.
   have hL₁ : ((T'.prodMap D' + (1 : ℝ) • (L' - T'.prodMap D') : M' × P' →L[ℝ] N' × Q') :
       M' × P' →ₗ[ℝ] N' × Q') = L' := by rw [one_smul, add_sub_cancel]
@@ -340,10 +374,6 @@ theorem neg_one_pow_smul_map_detLineCongr_splitDetLineOrientation
     (by rw [one_smul, add_sub_cancel]) hL₁ _ _ _ (comp_prodCongr_neg_eq hc₁ hc₂ hLL)] at h
   rw [splitDetLineOrientation_eq H hx hz hz₀, splitDetLineOrientation_eq H' _ hz' hz'₀,
     detLineCongr_eq hc₁ hc₂ hLL]
-  simp only [ContinuousLinearMap.detLineCongr_def]
-  -- `h` is about the determinant lines of the restrictions to `ℝ` of the complex packagings of `D`
-  -- and `D'`, which are `D` and `D'` by definition (`restrictScalars_toComplexContinuousLinearMap`
-  -- is pointwise `rfl`); determinant lines depend on the operator, so `h` cannot be rewritten.
-  exact h
+  simpa only [ContinuousLinearMap.detLineCongr_def, Module.Ray.map_apply] using h
 
 end TauCeti.SeibergWitten

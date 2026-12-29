@@ -13,7 +13,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.ConjugationSign.Orientation
 /-!
 # The conjugation sign of the gauge-fixed linearized Seiberg–Witten equations
 
-Let `X` be a closed connected Riemannian four-manifold with a smooth `Spinᶜ` structure `s`, which
+Let `X` be a closed Riemannian four-manifold with a smooth `Spinᶜ` structure `s`, which
 orients it. The gauge-fixed linearization `ℒ_ψ` of the Seiberg–Witten equations at a connection `A`
 on the determinant circle bundle and a smooth positive spinor `ψ`
 (`TauCeti.SpinCStructure.sobolevGaugeFixedLinearizationL`) is joined to `ℒ_0 = T ⊕ D_A⁺` by the
@@ -33,11 +33,12 @@ class `μ(pt)` changes by `(-1) ^ k` under conjugation, since the base point fib
 and
 
 `(-1) ^ k · Θ_* (orientation of det ℒ_ψ given by x) =
-  (-1) ^ ((1 - b₁ + b₂⁺) / 2) · (orientation of det ℒ'_{Θψ} given by x)`
+  (-1) ^ ((b₀ - b₁ + b₂⁺) / 2) · (orientation of det ℒ'_{Θψ} given by x)`
 
 (`TauCeti.SpinCStructure.neg_one_pow_smul_map_gaugeFixedLinearizationOrientation`). The sign on the
 right depends only on the topology of `X`. It is the sign in the charge conjugation symmetry of the
-Seiberg–Witten invariants.
+Seiberg–Witten invariants. For connected `X` it is `(-1) ^ ((1 - b₁ + b₂⁺) / 2)`, by
+`TauCeti.SpinCStructure.neg_one_pow_smul_map_gaugeFixedLinearizationOrientation_of_connectedSpace`.
 
 ## Main definitions
 
@@ -165,6 +166,13 @@ structure and its charge conjugate. -/
 def sobolevAbelianDeformationTargetChargeConjEquiv : P₃.sobolevSpace t ≃L[ℝ] P₃'.sobolevSpace t :=
   P₃.sobolevSpaceMapEquiv P₃' (s.abelianDeformationTargetChargeConjEquiv o hQ b) t
 
+/-- The identification `(f, ω) ↦ (f, κ ω)` is the isomorphism of Sobolev spaces
+(`TauCeti.SquareChartPartition.sobolevSpaceMapEquiv`) induced by that of the smooth sections. -/
+theorem sobolevAbelianDeformationTargetChargeConjEquiv_def :
+    s.sobolevAbelianDeformationTargetChargeConjEquiv P₃ P₃' t =
+      P₃.sobolevSpaceMapEquiv P₃' (s.abelianDeformationTargetChargeConjEquiv o hQ b) t :=
+  (rfl)
+
 /-- On smooth sections, the identification `(f, ω) ↦ (f, κ ω)` is taken pointwise. -/
 @[simp]
 theorem sobolevAbelianDeformationTargetChargeConjEquiv_ofContMDiffSection
@@ -173,11 +181,26 @@ theorem sobolevAbelianDeformationTargetChargeConjEquiv_ofContMDiffSection
       P₃'.ofContMDiffSection t (s.abelianDeformationTargetChargeConjEquiv o hQ b u) :=
   P₃.sobolevSpaceMapEquiv_ofContMDiffSection P₃' _ u
 
+/-- On smooth sections, the inverse of `(f, ω) ↦ (f, κ ω)` is taken pointwise. -/
+@[simp]
+theorem sobolevAbelianDeformationTargetChargeConjEquiv_symm_ofContMDiffSection
+    (u : Cₛ^∞⟮I₀; ℝ × Λ⁺, Trivial X ℝ ×ᵇ s.chargeConj.selfDualTwoFormBundle o hQ b⟯) :
+    (s.sobolevAbelianDeformationTargetChargeConjEquiv P₃ P₃' t).symm (P₃'.ofContMDiffSection t u) =
+      P₃.ofContMDiffSection t ((s.abelianDeformationTargetChargeConjEquiv o hQ b).symm u) :=
+  (ContinuousLinearEquiv.symm_apply_eq _).2 (by simp)
+
 variable (r) in
 /-- **Charge conjugation of Sobolev variations** `(θ, φ) ↦ (-θ, Θ φ)`. -/
 def sobolevVariationChargeConjEquiv :
     (P₁.sobolevSpace r × P₂.sobolevSpace r) ≃L[ℝ] P₁.sobolevSpace r × P₂'.sobolevSpace r :=
   (ContinuousLinearEquiv.neg ℝ).prodCongr (s.sobolevSpinorChargeConjEquiv j hj (map_one _) P₂ P₂' r)
+
+/-- Charge conjugation of Sobolev variations is the product of `-1` and `Θ`. -/
+theorem sobolevVariationChargeConjEquiv_def :
+    s.sobolevVariationChargeConjEquiv j hj P₁ P₂ P₂' r =
+      (ContinuousLinearEquiv.neg ℝ).prodCongr
+        (s.sobolevSpinorChargeConjEquiv j hj (map_one _) P₂ P₂' r) :=
+  (rfl)
 
 /-- The defining formula of charge conjugation of Sobolev variations. -/
 @[simp]
@@ -194,6 +217,15 @@ def sobolevGaugeFixedTargetChargeConjEquiv :
   ((s.sobolevAbelianDeformationTargetChargeConjEquiv P₃ P₃' t).trans
     (ContinuousLinearEquiv.neg ℝ)).prodCongr
       (s.sobolevSpinorChargeConjEquiv j hj (by simp) P₄ P₄' t)
+
+/-- Charge conjugation of the values of the gauge-fixed linearization is the product of
+`(f, ω) ↦ -(f, κ ω)` and `Θ`. -/
+theorem sobolevGaugeFixedTargetChargeConjEquiv_def :
+    s.sobolevGaugeFixedTargetChargeConjEquiv j hj P₃ P₃' P₄ P₄' t =
+      ((s.sobolevAbelianDeformationTargetChargeConjEquiv P₃ P₃' t).trans
+        (ContinuousLinearEquiv.neg ℝ)).prodCongr
+          (s.sobolevSpinorChargeConjEquiv j hj (by simp) P₄ P₄' t) :=
+  (rfl)
 
 /-- The defining formula of charge conjugation of the values of the gauge-fixed linearization. -/
 @[simp]
@@ -271,8 +303,10 @@ theorem sobolevGaugeFixedLinearizationL_chargeConj (ψ : Γ(W⁺)) (h : t + (1 :
       exact s.gaugeFixedLinearizationSection_chargeConj j hj hs hA' ψ u) p
   rw [SquareChartPartition.sobolevSpaceMapEquiv_neg,
     ← P₃.sobolevSpaceMapEquiv_trans P₃' _ P₃', SquareChartPartition.sobolevSpaceMapEquiv_neg,
+    ← sobolevAbelianDeformationTargetChargeConjEquiv_def,
     ← sobolevSpinorChargeConjEquiv_def, ← sobolevSpinorChargeConjEquiv_def,
     ← sobolevGaugeFixedLinearizationL_def, ← sobolevGaugeFixedLinearizationL_def] at key
+  rw [sobolevVariationChargeConjEquiv_def, sobolevGaugeFixedTargetChargeConjEquiv_def]
   exact key
 
 /-! ### The conjugation sign -/
@@ -360,21 +394,53 @@ theorem isConjugation_sobolevGaugeFixedLinearizationL (ψ : Γ(W⁺)) (h : t + (
   comp_eq := ContinuousLinearMap.ext
     (s.sobolevGaugeFixedLinearizationL_chargeConj j hj P₁ P₂ P₂' P₃ P₃' P₄ P₄' hs hA' ψ h)
 
-variable [ConnectedSpace X] (om : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) X (Fin (2 + 2)))
+variable (om : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) X (Fin (2 + 2)))
   (hom : ∀ x, OrthonormalFrameLift.fiberOrientation s
     (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x = om.orientationAt x)
 include hom in
-/-- **The conjugation sign of the determinant line.** Let `X` be a closed connected Riemannian
-four-manifold and let the index of the gauge-fixed linearization `ℒ_ψ` at `(A, ψ)` be `2k`. Let
-`x ≠ 0` be an element of the determinant line of `T θ = (2 div θ♯, d⁺θ)`, which plays the role of a
-homology orientation since `dim ker T = b₁` and `dim coker T = 1 + b₂⁺`.
+/-- **The conjugation sign of the determinant line.** Let `X` be a closed Riemannian four-manifold
+and let the index of the gauge-fixed linearization `ℒ_ψ` at `(A, ψ)` be `2k`. Let `x ≠ 0` be an
+element of the determinant line of `T θ = (2 div θ♯, d⁺θ)`, which plays the role of a homology
+orientation since `dim ker T = b₁` and `dim coker T = b₀ + b₂⁺`.
 Charge conjugation `det ℒ_ψ ≃ det ℒ'_{Θψ}` carries `(-1) ^ k` times the orientation of `det ℒ_ψ`
-given by `x` to `(-1) ^ ((1 - b₁ + b₂⁺) / 2)` times the orientation of `det ℒ'_{Θψ}`, for the charge
-conjugate structure, given by the image of `x`. The number `1 - b₁ + b₂⁺` is even, since the index
-of `ℒ_ψ` is. The factor `(-1) ^ k` is the sign of conjugation on the `k`-th power of the first Chern
-class of a circle bundle, such as the base point fibration of the moduli space. -/
+given by `x` to `(-1) ^ ((b₀ - b₁ + b₂⁺) / 2)` times the orientation of `det ℒ'_{Θψ}`, for the
+charge conjugate structure, given by the image of `x`. The number `b₀ - b₁ + b₂⁺` is even, since the
+index of `ℒ_ψ` is. The factor `(-1) ^ k` is the sign of conjugation on the `k`-th power of the first
+Chern class of a circle bundle, such as the base point fibration of the moduli space. -/
 theorem neg_one_pow_smul_map_gaugeFixedLinearizationOrientation (ψ : Γ(W⁺))
     (h : t + (1 : ℕ) = r) {k : ℕ}
+    (hk : (s.sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hA' ψ h.le).index = 2 * k)
+    {x : (s.sobolevAbelianDeformationL hs P₁ P₃ h.le).detLine} (hx : x ≠ 0) :
+    (-1 : ℝˣ) ^ k • Module.Ray.map
+        (s.gaugeFixedLinearizationDetLineChargeConjEquiv j hj P₁ P₂ P₂' P₃ P₃' P₄ P₄' hs hA' ψ h.le)
+        (s.gaugeFixedLinearizationOrientation hs P₁ P₂ P₃ P₄ hA' ψ h hx) =
+      (-1 : ℝˣ) ^ ((finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) X 0) -
+          finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) X 1) +
+          finrank ℝ ((harmonicForms om (show 2 + 2 = 2 + 2 from rfl)).comap
+            (SmoothForm.selfDualForms om).subtype) : ℤ) / 2) •
+        s.chargeConj.gaugeFixedLinearizationOrientation
+          (s.contMDiff_fiberwiseMap_frameFiber_chargeConj hs) P₁ P₂' P₃' P₄'
+          (s.isConnectionForm_conjDetConnection hA')
+          (s.halfSpinorSectionChargeConjEquiv I₀ hρ hρ' j hj (map_one _) ψ) h
+          (x := s.abelianDeformationDetLineChargeConjEquiv P₁ P₃ P₃' hs h.le x)
+          ((LinearEquiv.map_ne_zero_iff _).2 hx) := by
+  rw [gaugeFixedLinearizationDetLineChargeConjEquiv_def,
+    abelianDeformationDetLineChargeConjEquiv_def, gaugeFixedLinearizationOrientation_def,
+    gaugeFixedLinearizationOrientation_def, sub_add_eq_add_sub, ← Nat.cast_add]
+  -- The conclusion is unified first, which identifies the instances on the Sobolev spaces.
+  apply SeibergWitten.neg_one_pow_smul_map_detLineCongr_splitDetLineOrientation
+  · exact s.isConjugateIntertwiner_sobolevDiracL j hj P₂ P₂' P₄ P₄' hs hA' (by exact_mod_cast h.le)
+  · exact s.isConjugation_sobolevGaugeFixedLinearizationL j hj P₁ P₂ P₂' P₃ P₃' P₄ P₄' hs hA' ψ h.le
+  · exact s.finrank_ker_sobolevAbelianDeformationL hs P₁ P₃ om hom h.le
+  · exact s.finrank_quotient_range_sobolevAbelianDeformationL hs P₁ P₃ om hom h
+  · exact hk
+
+include hom in
+/-- **The conjugation sign of the determinant line on a connected four-manifold** is
+`(-1) ^ ((1 - b₁ + b₂⁺) / 2)`: the case `b₀ = 1` of
+`TauCeti.SpinCStructure.neg_one_pow_smul_map_gaugeFixedLinearizationOrientation`. -/
+theorem neg_one_pow_smul_map_gaugeFixedLinearizationOrientation_of_connectedSpace
+    [ConnectedSpace X] (ψ : Γ(W⁺)) (h : t + (1 : ℕ) = r) {k : ℕ}
     (hk : (s.sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hA' ψ h.le).index = 2 * k)
     {x : (s.sobolevAbelianDeformationL hs P₁ P₃ h.le).detLine} (hx : x ≠ 0) :
     (-1 : ℝˣ) ^ k • Module.Ray.map
@@ -389,15 +455,10 @@ theorem neg_one_pow_smul_map_gaugeFixedLinearizationOrientation (ψ : Γ(W⁺))
           (s.halfSpinorSectionChargeConjEquiv I₀ hρ hρ' j hj (map_one _) ψ) h
           (x := s.abelianDeformationDetLineChargeConjEquiv P₁ P₃ P₃' hs h.le x)
           ((LinearEquiv.map_ne_zero_iff _).2 hx) := by
-  rw [gaugeFixedLinearizationDetLineChargeConjEquiv_def,
-    abelianDeformationDetLineChargeConjEquiv_def, gaugeFixedLinearizationOrientation_def,
-    gaugeFixedLinearizationOrientation_def]
-  -- The conclusion is unified first, which identifies the instances on the Sobolev spaces.
-  apply SeibergWitten.neg_one_pow_smul_map_detLineCongr_splitDetLineOrientation
-  · exact s.isConjugateIntertwiner_sobolevDiracL j hj P₂ P₂' P₄ P₄' hs hA' (by exact_mod_cast h.le)
-  · exact s.isConjugation_sobolevGaugeFixedLinearizationL j hj P₁ P₂ P₂' P₃ P₃' P₄ P₄' hs hA' ψ h.le
-  · exact s.finrank_ker_sobolevAbelianDeformationL hs P₁ P₃ om hom h.le
-  · exact s.finrank_quotient_range_sobolevAbelianDeformationL_of_connectedSpace hs P₁ P₃ om hom h
-  · exact hk
+  have hb₀ : (finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) X 0) : ℤ) = 1 := by
+    rw [finrank_deRhamCohomology_zero, Nat.cast_one]
+  have key := s.neg_one_pow_smul_map_gaugeFixedLinearizationOrientation j hj P₁ P₂ P₂' P₃ P₃' P₄
+    P₄' hs hA' om hom ψ h hk hx
+  rwa [hb₀] at key
 
 end TauCeti.SpinCStructure

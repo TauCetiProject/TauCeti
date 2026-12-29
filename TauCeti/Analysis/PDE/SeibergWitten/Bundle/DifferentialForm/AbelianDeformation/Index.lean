@@ -19,7 +19,8 @@ abelian deformation operator `T θ = (2 div θ♯, d⁺θ)` of `s`
 oriented manifold `X` (`TauCeti.SeibergWitten.abelianDeformationOperator`) is `a ↦ (-2 d*a, d⁺a)`,
 with values in the pairs of a smooth function and a smooth self-dual two-form.
 
-A smooth section of `Λ⁺_s` is the self-dual part of a unique smooth self-dual two-form of `X`, and
+A smooth section of `Λ⁺_s` is the self-dual part of a unique smooth self-dual two-form of `X`
+(`TauCeti.SpinCStructure.selfDualFormsSectionEquiv`), and
 `div θ♯ = -d*θ`, so the two operators are the same up to an isomorphism of their targets. Hodge
 theory for the second one therefore computes the kernel and the cokernel of the first:
 
@@ -103,63 +104,13 @@ local instance instFactFinrankTangentSpaceAbelianDeformationIndex (x : M) :
     ((Fact.out : finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EM).symm.trans
       finrank_euclideanSpace_fin)⟩
 
-omit [T2Space M] [ContinuousFiberNorm EM (fun x : M ↦ TangentSpace I x)]
-  [ContMDiffFiberBundle ∞ SpinC s.P I IC] in
-include hom in
-/-- The two-vector of the self-dual part of `η` in `Λ⁺_s` is that of the self-dual form `η⁺`. -/
-private theorem selfDualTwoVector_selfDualPartForm_eq (η : SmoothForm I M ℝ 2) (x : M) :
-    s.selfDualTwoVector o hQ b x (s.selfDualPartForm o hQ b x (η.val x)) =
-      (alternatingFormEquiv (TangentSpace I x) 2).symm ((SmoothForm.selfDualPart om η).val x) := by
-  rw [selfDualTwoVector_selfDualPartForm, hom x]
-  exact (SmoothForm.alternatingFormEquiv_symm_selfDualPart om η x).symm
-
-/-- The self-dual part in `Λ⁺_s` of a smooth self-dual two-form of `M`. -/
-private def selfDualFormsToSection :
-    SmoothForm.selfDualForms (I := I) (M := M) om →ₗ[ℝ]
-      Cₛ^∞⟮I; Λ⁺, s.selfDualTwoFormBundle o hQ b⟯ :=
-  s.selfDualPartSection o hQ b hs ∘ₗ
-    (SmoothBundleForm.toContMDiffSectionEquiv I ℝ (Trivial M ℝ) 2).toLinearMap ∘ₗ
-      (SmoothForm.selfDualForms om).subtype
-
-omit [T2Space M] [ContMDiffFiberBundle ∞ SpinC s.P I IC] in
-include hom in
-/-- A smooth self-dual two-form and the section of `Λ⁺_s` it defines have the same two-vectors. -/
-private theorem selfDualTwoVector_selfDualFormsToSection
-    (η : SmoothForm.selfDualForms (I := I) (M := M) om) (x : M) :
-    s.selfDualTwoVector o hQ b x (s.selfDualFormsToSection (hQ := hQ) hs om η x) =
-      (alternatingFormEquiv (TangentSpace I x) 2).symm ((η : SmoothForm I M ℝ 2).val x) := by
-  have h := s.selfDualTwoVector_selfDualPartForm_eq (hQ := hQ) om hom (η : SmoothForm I M ℝ 2) x
-  rw [(SmoothForm.isProj_selfDualPart om even_two).map_id _ η.property] at h
-  simpa [selfDualFormsToSection] using h
-
-include hom in
-/-- Smooth sections of `Λ⁺_s` are smooth self-dual two-forms of `M`. -/
-private theorem bijective_selfDualFormsToSection :
-    Function.Bijective (s.selfDualFormsToSection (o := o) (hQ := hQ) (b := b) hs om) := by
-  refine ⟨(injective_iff_map_eq_zero _).2 fun η hη ↦ ?_, fun w ↦ ?_⟩
-  · refine Subtype.ext (Subtype.ext (funext fun x ↦ ?_))
-    have h := s.selfDualTwoVector_selfDualFormsToSection (hQ := hQ) hs om hom η x
-    rw [hη, ContMDiffSection.coe_zero, Pi.zero_apply, map_zero] at h
-    exact (LinearEquiv.map_eq_zero_iff _).1 h.symm
-  · obtain ⟨β, hβ⟩ := s.exists_smoothForm_eq_selfDualTwoVector hs w
-    -- The two-vectors of `β` are those of `w`, so they are self-dual.
-    have hsd : SmoothForm.selfDualPart om β = β := Subtype.ext <| funext fun x ↦ by
-      refine (alternatingFormEquiv (TangentSpace I x) 2).symm.injective ?_
-      have h := (s.mem_selfDualForms_iff).1 (s.selfDualTwoVector_mem_selfDualForms (w x))
-      rw [← s.selfDualTwoVector_selfDualPartForm_eq (hQ := hQ) om hom,
-        selfDualTwoVector_selfDualPartForm, hβ, h, ← two_smul ℝ, smul_smul,
-        inv_mul_cancel₀ two_ne_zero, one_smul]
-    refine ⟨⟨β, hsd ▸ SmoothForm.selfDualPart_mem_selfDualForms om even_two β⟩,
-      ContMDiffSection.ext fun x ↦ (s.selfDualTwoVector o hQ b x).injective ?_⟩
-    rw [s.selfDualTwoVector_selfDualFormsToSection hs om hom, hβ]
-
 /-- The pairs of a smooth function and a smooth self-dual two-form of `M`, as smooth sections of
 `ℝ ⊕ Λ⁺_s`. -/
 private def deformationTargetEquiv :
     (SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) om) ≃ₗ[ℝ]
       Cₛ^∞⟮I; ℝ × Λ⁺, Trivial M ℝ ×ᵇ s.selfDualTwoFormBundle o hQ b⟯ :=
   (SmoothBundleForm.degreeZeroEquiv.prodCongr
-    (.ofBijective _ (s.bijective_selfDualFormsToSection hs om hom))).trans
+    (s.selfDualFormsSectionEquiv hs om hom)).trans
       (ContMDiffSection.prodLinearEquiv ℝ I ℝ Λ⁺ ∞ (Trivial M ℝ)
         (s.selfDualTwoFormBundle o hQ b)).symm
 
@@ -176,7 +127,7 @@ private theorem selfDualTwoVector_deformationTargetEquiv_apply_snd
     (p : SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) om) (x : M) :
     s.selfDualTwoVector o hQ b x (s.deformationTargetEquiv (hQ := hQ) hs om hom p x).2 =
       (alternatingFormEquiv (TangentSpace I x) 2).symm ((p.2 : SmoothForm I M ℝ 2).val x) := by
-  simpa [deformationTargetEquiv] using s.selfDualTwoVector_selfDualFormsToSection hs om hom p.2 x
+  simp [deformationTargetEquiv]
 
 /-- The abelian deformation operator of `s` is that of the oriented manifold `M`, followed by the
 identification of the targets. -/
@@ -194,7 +145,7 @@ private theorem abelianDeformationSection_eq :
       SeibergWitten.abelianDeformationOperator_apply_fst, h]
   · -- The second components have the same two-vectors, those of the self-dual part of `dθ`.
     refine (s.selfDualTwoVector o hQ b x).injective ?_
-    have h := s.selfDualTwoVector_selfDualPartForm_eq (hQ := hQ) om hom
+    have h := s.selfDualTwoVector_selfDualPartForm_eq_symm_selfDualPart (hQ := hQ) om hom
       (mextDerivₗ I 1 (SmoothBundleForm.ofContMDiffSection θ)) x
     simpa [selfDualTwoVector_deformationTargetEquiv_apply_snd, selfDualDerivSection_apply,
       mextDerivₗ_apply] using h

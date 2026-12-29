@@ -11,8 +11,6 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Fredholm
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearization.Elliptic
 public import TauCeti.Analysis.PDE.SeibergWitten.ConjugationSign.Orientation
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Prod
-import TauCeti.Analysis.Fredholm.ContinuousFamily
-import TauCeti.Analysis.Fredholm.Prod
 
 /-!
 # The gauge-fixed linearized Seiberg–Witten equations on Sobolev spaces
@@ -177,6 +175,14 @@ def sobolevAbelianDeformationL (h : t + (1 : ℕ) ≤ r) : P₁.sobolevSpace r �
   P₁.sobolevDifferentialOperatorCLM P₃
     (s.abelianDeformationSection_mem_differentialOperators_one hs) h
 
+/-- The operator `T` is the action on Sobolev sections of the differential operator
+`TauCeti.SpinCStructure.abelianDeformationSection`. -/
+theorem sobolevAbelianDeformationL_def (h : t + (1 : ℕ) ≤ r) :
+    s.sobolevAbelianDeformationL hs P₁ P₃ h =
+      P₁.sobolevDifferentialOperatorCLM P₃
+        (s.abelianDeformationSection_mem_differentialOperators_one hs) h :=
+  (rfl)
+
 /-- On smooth one-forms the operator `T` is the abelian deformation operator. -/
 @[simp]
 theorem sobolevAbelianDeformationL_ofContMDiffSection (h : t + (1 : ℕ) ≤ r)
@@ -254,6 +260,7 @@ theorem sobolevGaugeFixedLinearizationL_def (ψ : Γ(W⁺)) (h : t + (1 : ℕ) �
 
 /-- On smooth data the operator `ℒ_ψ` is the gauge-fixed linearization
 `TauCeti.SpinCStructure.gaugeFixedLinearizationSection`. -/
+@[simp]
 theorem sobolevGaugeFixedLinearizationL_ofContMDiffSection (ψ : Γ(W⁺)) (h : t + (1 : ℕ) ≤ r)
     (θ : Cₛ^∞⟮I₀; CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ, Λ¹X⟯) (φ : Γ(W⁺)) :
     s.sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ hA' ψ h

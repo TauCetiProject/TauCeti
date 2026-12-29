@@ -12,7 +12,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.ConjugationSign
 /-!
 # The point-pairing sign of charge conjugation along the zero-order homotopy
 
-Let `X` be a closed oriented four-manifold with Betti numbers `b₁` and `b⁺`, and `s` a `Spinᶜ`
+Let `X` be a closed oriented four-manifold with Betti numbers `b₀`, `b₁` and `b⁺`, and `s` a `Spinᶜ`
 structure. The gauge-fixed linearization `L` of the Seiberg–Witten equations at a configuration is
 joined, by a homotopy through Fredholm operators removing its terms of order zero, to the direct
 sum `T ⊕ D` of the real deformation operator `T` on imaginary one-forms and the complex Dirac
@@ -25,7 +25,7 @@ two-forms, and on spinors it is a conjugate-linear intertwiner `(j₁, j₂)` of
 
 At the split end, transport of determinant lines along `(-e₁ × j₁, -e₂ × j₂)`, multiplied by the
 sign `(-1) ^ k` of `k` point insertions when the expected dimension is `2k`, carries `x ⊗ z` to
-`(-1) ^ ((1 - b₁ + b⁺) / 2)` times `x' ⊗ z'`, for complex positive `z` and `z'` and the transport
+`(-1) ^ ((b₀ - b₁ + b⁺) / 2)` times `x' ⊗ z'`, for complex positive `z` and `z'` and the transport
 `x'` of `x` along `(e₁, e₂)`
 (`TauCeti.SeibergWitten.exists_neg_one_pow_smul_detLineCongr_eq`). This file carries that
 comparison to the other end of the homotopy. Kernels and cokernels jump along it, so the
@@ -33,7 +33,7 @@ comparison of the orientations at the two ends is not a statement about any sing
 finite-dimensional spaces: it is the naturality of orientation transport under isomorphisms
 intertwining two paths of Fredholm operators
 (`TauCeti.detLineOrientationTransport_map_detLineCongr`). Hence the conjugation sign of the point
-pairing at `L` is the topological sign `(-1) ^ ((1 - b₁ + b⁺) / 2)`
+pairing at `L` is the topological sign `(-1) ^ ((b₀ - b₁ + b⁺) / 2)`
 (`TauCeti.SeibergWitten.neg_one_pow_smul_map_detLineCongr_detLineOrientationTransport_eq`).
 
 The paths need only be continuous and Fredholm on `[0, 1]`, split at time `0` and intertwined by
@@ -44,7 +44,8 @@ charge conjugation at every time; no compactness of the terms of order zero is u
 * `TauCeti.SeibergWitten.neg_one_pow_smul_map_detLineCongr_detLineOrientationTransport_eq`:
   along paths of Fredholm operators from `T ⊕ D` and from `T' ⊕ D'` intertwined by
   `(-e₁ × j₁, -e₂ × j₂)`, the transport of the orientation of `x ⊗ z`, multiplied by `(-1) ^ k`,
-  is carried to `(-1) ^ ((1 - b₁ + b⁺) / 2)` times the transport of the orientation of `x' ⊗ z'`.
+  is carried to `(-1) ^ ((c_T - k_T) / 2)` times the transport of the orientation of `x' ⊗ z'`,
+  where `k_T` and `c_T` are the dimensions of the kernel and of the cokernel of `T`.
 
 ## References
 
@@ -80,10 +81,10 @@ variable {M N M' N' P Q P' Q' : Type*}
   {L : ℝ → M × P →L[ℝ] N × Q} {L' : ℝ → M' × P' →L[ℝ] N' × Q'}
 
 /-- **Charge conjugation along the zero-order homotopy.** Let `T` be an operator whose kernel has
-dimension `b₁` and whose cokernel has dimension `1 + b⁺`, intertwined with `T'` by isomorphisms `e₁`
+dimension `k_T` and whose cokernel has dimension `c_T`, intertwined with `T'` by isomorphisms `e₁`
 and `e₂`, and let `D` and `D'` be complex-linear operators with finite-dimensional kernels and
 cokernels, and `j₁` and `j₂` real isomorphisms anticommuting with `I`. Suppose
-`2 ind_ℂ D - (1 - b₁ + b⁺) = 2k`. Let `L` and `L'` be paths of Fredholm operators, continuous on
+`2 ind_ℂ D - (c_T - k_T) = 2k`. Let `L` and `L'` be paths of Fredholm operators, continuous on
 `[0, 1]`, starting at `L 0 = T ⊕ D` and `L' 0 = T' ⊕ D'`, and intertwined by `c₁ = (-e₁ × j₁)` and
 `c₂ = (-e₂ × j₂)` at every time: `L' t ∘ c₁ = c₂ ∘ L t`. At time `0` this says that `j₁` and `j₂`
 intertwine `D` and `D'`: `D' ∘ j₁ = j₂ ∘ D`.
@@ -91,7 +92,7 @@ intertwine `D` and `D'`: `D' ∘ j₁ = j₂ ∘ D`.
 Then for every nonzero `x ∈ det T`, with transport `x' ∈ det T'` along `(e₁, e₂)`, and every complex
 positive `z ∈ det D` and `z' ∈ det D'`, the transport along `L' 1 ∘ c₁ = c₂ ∘ L 1` of the
 orientation of `det L 1` transported along `L` from that of `x ⊗ z`, multiplied by `(-1) ^ k`, is
-`(-1) ^ ((1 - b₁ + b⁺) / 2)` times the orientation of `det L' 1` transported along `L'` from that of
+`(-1) ^ ((c_T - k_T) / 2)` times the orientation of `det L' 1` transported along `L'` from that of
 `x' ⊗ z'`. -/
 theorem neg_one_pow_smul_map_detLineCongr_detLineOrientationTransport_eq
     (e₁ : M ≃L[ℝ] M') (e₂ : N ≃L[ℝ] N')
@@ -108,10 +109,10 @@ theorem neg_one_pow_smul_map_detLineCongr_detLineOrientationTransport_eq
       (((LinearEquiv.neg ℝ).trans e₁.toLinearEquiv).prodCongr j₁.toLinearEquiv).toLinearMap =
         (((LinearEquiv.neg ℝ).trans e₂.toLinearEquiv).prodCongr j₂.toLinearEquiv).toLinearMap ∘ₗ
           (L t : M × P →ₗ[ℝ] N × Q))
-    {b₁ bp k : ℕ} (hT₁ : finrank ℝ (LinearMap.ker (T : M →ₗ[ℝ] N)) = b₁)
-    (hT₂ : finrank ℝ (N ⧸ LinearMap.range (T : M →ₗ[ℝ] N)) = 1 + bp)
+    {kT cT k : ℕ} (hT₁ : finrank ℝ (LinearMap.ker (T : M →ₗ[ℝ] N)) = kT)
+    (hT₂ : finrank ℝ (N ⧸ LinearMap.range (T : M →ₗ[ℝ] N)) = cT)
     (hd : 2 * ((finrank ℂ (LinearMap.ker (D : P →ₗ[ℂ] Q)) : ℤ) -
-      finrank ℂ (Q ⧸ LinearMap.range (D : P →ₗ[ℂ] Q))) - (1 - b₁ + bp) = 2 * k)
+      finrank ℂ (Q ⧸ LinearMap.range (D : P →ₗ[ℂ] Q))) - (cT - kT) = 2 * k)
     {x : (T : M →ₗ[ℝ] N).detLine} (hx : x ≠ 0) {z : ((D : P →ₗ[ℂ] Q).restrictScalars ℝ).detLine}
     (hz : (D : P →ₗ[ℂ] Q).IsComplexPositiveDetLine z)
     {z' : ((D' : P' →ₗ[ℂ] Q').restrictScalars ℝ).detLine}
@@ -123,7 +124,7 @@ theorem neg_one_pow_smul_map_detLineCongr_detLineOrientationTransport_eq
             ((detLineProdMapEquiv _ _).symm (x ⊗ₜ z)))
             ((LinearEquiv.map_ne_zero_iff _).2 (detLineProdMapEquiv_symm_tmul_ne_zero _ _ hx
               hz.ne_zero)))) =
-        (-1 : ℝˣ) ^ ((1 - b₁ + bp : ℤ) / 2) •
+        (-1 : ℝˣ) ^ ((cT - kT : ℤ) / 2) •
           detLineOrientationTransport 0 1 hL' hL'F (rayOfNeZero ℝ (detLineCongrOfEq hL'₀
             ((detLineProdMapEquiv _ _).symm
               ((T : M →ₗ[ℝ] N).detLineCongr e₁.toLinearEquiv e₂.toLinearEquiv he x ⊗ₜ z')))

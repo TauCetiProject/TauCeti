@@ -236,7 +236,7 @@ theorem toComplexLinearMap_isComplexLinearMap_restrictScalars (J : AlmostComplex
 /-- A continuous real-linear map intertwining `J` and `J'`, packaged as a continuous `ℂ`-linear map
 for the complex module structures `J.complexModule` and `J'.complexModule`. Its underlying real
 map is the original map (`restrictScalars_toComplexContinuousLinearMap`). -/
-@[expose] noncomputable def IsComplexLinearMap.toComplexContinuousLinearMap [TopologicalSpace V]
+noncomputable def IsComplexLinearMap.toComplexContinuousLinearMap [TopologicalSpace V]
     [TopologicalSpace W] {J : AlmostComplexStructure V} {J' : AlmostComplexStructure W}
     {F : V →L[ℝ] W} (hF : IsComplexLinearMap J J' (F : V →ₗ[ℝ] W)) :
     letI := J.complexModule
