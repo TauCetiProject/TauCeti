@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Dual.BaseChange
-public import Mathlib.RingTheory.Localization.FractionRing
 import TauCeti.LinearAlgebra.FreeModule.FullRank
 import TauCeti.LinearAlgebra.Dual.Transpose
-import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Duals over the fraction field
@@ -28,7 +26,7 @@ open LinearMap
 /-- Rationalizing a finite module and its dual gives dual vector spaces. A free submodule
 of full rank gives the comparison without a finite presentation assumption. -/
 theorem baseChangeEvaluation_bijective_of_isFractionRing {R : Type*} [CommRing R] [IsDomain R]
-    (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K]
+    (K : Type*) [CommRing K] [Algebra R K] [IsFractionRing R K]
     (M : Type*) [AddCommGroup M] [Module R M] [Module.Finite R M] :
     Function.Bijective (baseChangeEvaluation (R := R) (M := M) (A := K)) := by
   obtain ⟨F, f, a, hfree, hfin, ha, hf, hg⟩ :=

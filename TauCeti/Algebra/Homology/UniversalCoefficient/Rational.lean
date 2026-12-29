@@ -7,13 +7,9 @@ module
 
 public import TauCeti.Algebra.Homology.UniversalCoefficient.Dual
 public import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
-public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
-public import TauCeti.Algebra.Homology.PrincipalIdealRing
 import TauCeti.Algebra.Category.ModuleCat.Ext.Torsion
-import Mathlib.LinearAlgebra.Dual.Lemmas
-import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.LinearAlgebra.Dual.FractionRing
@@ -52,8 +48,8 @@ theorem ker_dualKronecker_eq_torsion :
   refine le_antisymm ?_ (C.dualKronecker i).torsion_le_ker
   rw [(C.exact_extToDualHomology_dualKronecker.{u} i).linearMap_ker_eq]
   rintro _ ⟨e, rfl⟩
-  obtain ⟨a, ha⟩ := (C.homology (i + 1)).isTorsion_ext_succ.{u} (ModuleCat.of R R) 0 (x := e)
-  exact ⟨a, by rw [Submonoid.smul_def, ← map_smul, ← Submonoid.smul_def, ha, map_zero]⟩
+  exact (C.extToDualHomology.{u} i).le_comap_torsion
+    ((C.homology (i + 1)).isTorsion_ext_succ.{u} (ModuleCat.of R R) 0 (x := e))
 
 section
 
@@ -88,9 +84,10 @@ end
 rationalized homology groups with the linear dual of the other. -/
 theorem isPerfPair_baseChangePairing_dualKronecker
     [IsSplitMono (C.iCycles i)] [Module.Finite R (C.homology i)]
-    (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K] :
+    (K : Type*) [CommRing K] [Algebra R K] [IsFractionRing R K] :
     ((C.dualKronecker i).baseChangePairing K).IsPerfPair := by
   have : Module.Finite K (TensorProduct R K (C.homology i)) := Module.Finite.base_change ..
+  let := IsFractionRing.toField R (K := K)
   have : Module.IsReflexive K (TensorProduct R K (C.homology i)) :=
     Module.IsReflexive.of_finite_of_free K _
   apply LinearMap.IsPerfPair.of_bijective

@@ -29,8 +29,7 @@ namespace ModuleCat
 variable {R : Type u} [CommRing R] [IsDomain R] [HasExt.{w} (ModuleCat.{v} R)]
   (X : ModuleCat.{v} R) [Module.Finite R X]
 
-/-- A common nonzero annihilator for all positive Ext groups out of a finite module.
-The scalar carries the module into a free submodule of full rank. -/
+/-- A common nonzero annihilator for all positive Ext groups out of a finite module. -/
 theorem exists_ne_zero_smul_ext_succ_eq_zero :
     ∃ a : R, a ≠ 0 ∧ ∀ (Y : ModuleCat.{v} R) (n : ℕ) (e : Ext.{w} X Y (n + 1)), a • e = 0 := by
   obtain ⟨F, f, a, hfree, -, ha, hf, -⟩ :=
