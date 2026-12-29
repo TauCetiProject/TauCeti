@@ -106,7 +106,7 @@ the point, the trajectory converges to a critical point in `K`
 (`TauCeti.exists_tendsto_maximalIntegralCurve_neg_mgradient_of_lojasiewicz`), and with exponent
 `1 / 2` it does so exponentially fast, in the namespace `TauCeti`
 (`exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_of_lojasiewicz`).
-This applies when the critical points in `K` are all nondegenerate
+For a boundaryless model, this applies when every critical point in `K` is nondegenerate
 (`TauCeti.exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient`). In
 particular every forward negative gradient trajectory of a proper Morse function bounded below
 converges exponentially fast to a critical point
@@ -143,9 +143,11 @@ manifold. The cluster-point estimates allow a boundary and do not require forwar
   `IsMIntegralCurveOn.pathELength_neg_mgradient_le_rpow`: for a prescribed solution on `[a, b]`
   with `a < b`, assume `f` is differentiable along `γ` and put `e t = f (γ t) - c` for
   `c ≤ f (γ b)`. If `c₀ * e t ^ θ ≤ ‖grad f (γ t)‖` on `[a, b)`, with `c₀ > 0` and `θ < 1`,
-  the length is bounded by the drop of `e ^ (1 - θ)` divided by `c₀ * (1 - θ)`, hence also by
-  `e a ^ (1 - θ) / (c₀ * (1 - θ))`. For `b ≤ a` the length is zero and `ENNReal.ofReal`
-  truncates negative bounds to zero. Both estimates allow manifolds with boundary.
+  the first theorem bounds the length by the drop of `e ^ (1 - θ)` divided by `c₀ * (1 - θ)`.
+  The second uses `|e t|` in the gradient inequality and gives the simpler upper bound
+  `e a ^ (1 - θ) / (c₀ * (1 - θ))`. The hypotheses agree since `e t ≥ 0` on `[a, b]`.
+  For `b ≤ a` the length is zero and `ENNReal.ofReal` truncates negative bounds to zero.
+  Both estimates allow manifolds with boundary.
   The maximal-trajectory versions for a `C²` potential and a `C¹` metric are
   `ContMDiff.pathELength_maximalIntegralCurve_neg_mgradient_le_of_lojasiewicz` and
   `ContMDiff.pathELength_maximalIntegralCurve_neg_mgradient_le_rpow`.
@@ -158,15 +160,21 @@ manifold. The cluster-point estimates allow a boundary and do not require forwar
   theorem, a maximal trajectory converges to a cluster point near which a Łojasiewicz inequality
   holds with `c > 0` and `θ < 1`, even if the maximal interval misses a nonnegative time.
 
-The following results assume that `M` is boundaryless.
+The next two results assume `BoundarylessManifold I M`.
 
 * `TauCeti.exists_tendsto_maximalIntegralCurve_neg_mgradient_of_lojasiewicz`: a forward trajectory
   trapped in a compact set near whose critical points a Łojasiewicz inequality with some
   `c > 0` and `θ < 1` holds converges to one of them.
 * `exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_of_lojasiewicz`
-  and `TauCeti.exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient`:
-  a forward trajectory trapped in a compact set converges exponentially fast to a critical point
-  if the square-gradient inequality (exponent `1 / 2`) holds near each critical point in the set.
+  in `TauCeti`: a forward trajectory trapped in a compact set `K` converges exponentially fast
+  to a critical point in `K` if the square-gradient inequality (exponent `1 / 2`) holds near
+  each critical point in `K`.
+
+The last two results assume a boundaryless model (`I.Boundaryless`).
+
+* `TauCeti.exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient`:
+  the same conclusion for a forward trajectory trapped in a compact set `K`, assuming that
+  every critical point in `K` is nondegenerate. This implies the square-gradient inequality.
 * `IsMorse.exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient`:
   every forward negative gradient trajectory of a proper Morse function bounded below converges
   exponentially fast to a critical point.
