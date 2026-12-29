@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.Baire.Lemmas
 
@@ -15,6 +16,7 @@ public import Mathlib.Topology.Baire.Lemmas
 import Mathlib.Analysis.Analytic.CPolynomial
 import Mathlib.Analysis.Analytic.Composition
 import Mathlib.Analysis.Analytic.Constructions
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Analytic.Linear
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.ContDiff.Basic
@@ -25,6 +27,8 @@ import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.Analytic.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Normed.Module.Connected
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
 /-!
 # Restrictions to lines and iterated derivatives of analytic functions
@@ -54,7 +58,9 @@ vanish identically does not vanish on a dense subset: otherwise it would vanish 
 Combined with continuity, the nonvanishing set of an entire function such as a polynomial in the
 entries of a matrix is open and dense, which is how genericity statements for finitely many
 polynomial conditions are proved. In the same way, if a product of two functions analytic on a
-preconnected open set vanishes there, one of the factors vanishes there.
+preconnected open set vanishes there, one of the factors vanishes there. Functions analytic on a
+punctured disc in `ℂ` that are linearly independent near its centre are linearly independent near
+each point of the disc (`TauCeti.eq_zero_of_eventually_sum_mul_eq_zero_of_mem_ball`).
 
 The name follows Mathlib's `Mathlib.Analysis.Analytic.Uniqueness`, where the identity principle
 lives. The linear general-position corollary (generalized to finite families over any nontrivially
@@ -476,5 +482,27 @@ theorem AnalyticOnNhd.eqOn_zero_or_eqOn_zero_of_mul_eq_zero {f g : E → A} {U :
   exact (mul_eq_zero.mp (hfg w hwU)).resolve_left hw
 
 end Mul
+
+section PuncturedDisc
+
+open scoped Topology
+
+/-- If functions analytic on a punctured disc are linearly independent near its centre `α`, then
+they are linearly independent near each point `w` of the disc. -/
+theorem TauCeti.eq_zero_of_eventually_sum_mul_eq_zero_of_mem_ball {ι : Type*} [Fintype ι]
+    {f : ι → ℂ → ℂ} {α w : ℂ} {r : ℝ} (hf : ∀ j, AnalyticOnNhd ℂ (f j) (Metric.ball α r \ {α}))
+    (hli : ∀ c : ι → ℂ, (∀ᶠ z in 𝓝[≠] α, ∑ j, c j * f j z = 0) → c = 0)
+    (hw : w ∈ Metric.ball α r) (c : ι → ℂ) (hc : ∀ᶠ z in 𝓝[≠] w, ∑ j, c j * f j z = 0) :
+    c = 0 := by
+  rcases eq_or_ne w α with rfl | hwα
+  · exact hli c hc
+  have hr : 0 < r := Metric.pos_of_mem_ball hw
+  have h := AnalyticOnNhd.eqOn_zero_of_preconnected_of_frequently_eq_zero
+    (fun z hz ↦ Finset.univ.analyticAt_fun_sum fun j _ ↦ analyticAt_const.mul (hf j z hz))
+    (isConnected_ball_sdiff_singleton (by simp) α hr).isPreconnected ⟨hw, hwα⟩ hc.frequently
+  exact hli c <| h.eventuallyEq_of_mem <|
+    sdiff_mem_nhdsWithin_compl (Metric.ball_mem_nhds α hr) _
+
+end PuncturedDisc
 
 end

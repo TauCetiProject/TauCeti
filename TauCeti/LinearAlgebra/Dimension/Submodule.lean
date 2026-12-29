@@ -230,6 +230,21 @@ theorem le_finrank_span_iff_exists_linearIndependent {s : Set E} [Module.Finite 
   · have := finrank_mono (span_mono (R := 𝕜) (Set.range_subset_iff.2 hvs))
     rwa [finrank_span_eq_card hv, Fintype.card_fin] at this
 
+/-- If every finite linearly independent subset of `s` has at most `n` elements, then the span of
+`s` is finite-dimensional, of dimension at most `n`. -/
+theorem finite_span_and_finrank_span_le {s : Set E} {n : ℕ}
+    (h : ∀ t : Finset E, (t : Set E) ⊆ s → LinearIndependent 𝕜 ((↑) : t → E) → t.card ≤ n) :
+    Module.Finite 𝕜 (span 𝕜 s) ∧ finrank 𝕜 (span 𝕜 s) ≤ n := by
+  obtain ⟨b, hbs, hb, hli⟩ := exists_linearIndependent 𝕜 s
+  have hfin : b.Finite := by
+    by_contra hinf
+    obtain ⟨t, htb, htc⟩ := Set.Infinite.exists_subset_card_eq hinf (n + 1)
+    have := h t (htb.trans hbs) (hli.comp _ (Set.inclusion_injective htb))
+    omega
+  lift b to Finset E using hfin
+  rw [← hb]
+  exact ⟨.span_of_finite 𝕜 b.finite_toSet, (finrank_span_finset_eq_card hli).trans_le (h b hbs hli)⟩
+
 /-- A finite-dimensional subspace `S` which spans the whole space together with `V`, and whose
 dimension is at most the codimension of `V`, is a complement of `V`. Indeed `S` maps onto
 `E ⧸ V`, so the two dimensions agree and the map is injective. -/
