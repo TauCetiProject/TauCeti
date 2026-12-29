@@ -40,14 +40,16 @@ tree `TauCeti.LyndonLength.ChiswellTree`.
 * `PseudoMetric.SpannedTree.mk`: the class of `(x, a)`.
 * `PseudoMetric.SpannedTree.tip`: the class of `(x, δ i₀ x)`, the end of the segment of `x`.
 * `PseudoMetric.SpannedTree.lift`: the function on the quotient induced by a function of the pairs
-  that takes the same value on `(x, a)` and `(y, b)` whenever `a = b ≤ (x · y)`
+  that takes the same value on any two pairs with the same class
   (`SpannedTree.lift_mk`, `SpannedTree.lift_tip`, `SpannedTree.lift_unique`).
 * `PseudoMetric.spannedMetric`: the `Λ`-metric of the quotient, for a `0`-hyperbolic `δ`.
 
 ## Main results
 
-* `PseudoMetric.SpannedTree.mk_eq_mk_iff`: the classes of `(x, a)` and `(y, b)` are equal if and
-  only if `a = b ≤ (x · y)`.
+* `PseudoMetric.SpannedTree.mk_eq_mk_iff_forall`: for every `δ`, the classes of `(x, a)` and
+  `(y, b)` are equal if and only if the two pairs are at the same distances from all the pairs.
+* `PseudoMetric.SpannedTree.mk_eq_mk_iff`: when `δ` is `0`-hyperbolic with respect to `i₀`, the
+  classes of `(x, a)` and `(y, b)` are equal if and only if `a = b ≤ (x · y)`.
 * `PseudoMetric.spannedMetric_mk_mk`: the distance between two classes.
 * `PseudoMetric.spannedMetric_tip_tip`: the distance between the ends of `x` and `y` is `δ x y`.
 * `PseudoMetric.spannedMetric_tip_base_mk`, `PseudoMetric.spannedMetric_mk_tip_self`: the class of
@@ -148,8 +150,21 @@ theorem mk_zero (x : I) (hx : (0 : Λ) ∈ Icc 0 (δ i₀ x)) : mk x ⟨0, hx⟩
   simp only [pairDist, δ.refl, two_nsmul]
   grind
 
-/-- Pairs with the same class satisfy `a = b ≤ (x · y)`, without any hypothesis on `δ`. -/
-private theorem eq_and_two_nsmul_le_of_mk_eq_mk {x y : I} {a : Icc (0 : Λ) (δ i₀ x)}
+omit [IsOrderedAddMonoid Λ] in
+/-- The classes of `(x, a)` and `(y, b)` are equal if and only if the two pairs are at the same
+distances `a + c - 2 min (a, c, (x · z))` and `b + c - 2 min (b, c, (y · z))` from every pair
+`(z, c)`, without any hypothesis on `δ`. When `δ` is `0`-hyperbolic with respect to `i₀`, this
+simplifies to `PseudoMetric.SpannedTree.mk_eq_mk_iff`. -/
+theorem mk_eq_mk_iff_forall {x y : I} {a : Icc (0 : Λ) (δ i₀ x)} {b : Icc (0 : Λ) (δ i₀ y)} :
+    mk x a = mk y b ↔ ∀ (z : I) (c : Icc (0 : Λ) (δ i₀ z)),
+      (a : Λ) + c - min (2 • (a : Λ)) (min (2 • (c : Λ)) (δ i₀ x + δ i₀ z - δ x z)) =
+        b + c - min (2 • (b : Λ)) (min (2 • (c : Λ)) (δ i₀ y + δ i₀ z - δ y z)) :=
+  Quotient.eq.trans <| funext_iff.trans Sigma.forall
+
+/-- Pairs `(x, a)` and `(y, b)` with the same class satisfy `a = b ≤ (x · y)`, without any
+hypothesis on `δ`. The converse holds when `δ` is `0`-hyperbolic with respect to `i₀`
+(`PseudoMetric.SpannedTree.mk_eq_mk_iff`). -/
+theorem eq_and_two_nsmul_le_of_mk_eq_mk {x y : I} {a : Icc (0 : Λ) (δ i₀ x)}
     {b : Icc (0 : Λ) (δ i₀ y)} (h : mk x a = mk y b) :
     (a : Λ) = b ∧ 2 • (a : Λ) ≤ δ i₀ x + δ i₀ y - δ x y :=
   pairDist_eq_zero_iff.1 <| (congrFun (Quotient.exact h) ⟨y, b⟩).trans (pairDist_self _)
@@ -158,15 +173,17 @@ section lift
 
 variable {β : Sort*}
 
-/-- A function of the pairs `(x, a)` taking the same value on `(x, a)` and `(y, b)` whenever
-`a = b ≤ (x · y)` descends to the spanned space. -/
+omit [IsOrderedAddMonoid Λ] in
+/-- A function of the pairs `(x, a)` taking the same value on any two pairs with the same class
+descends to the spanned space. By `PseudoMetric.SpannedTree.eq_and_two_nsmul_le_of_mk_eq_mk`, it is
+enough that it takes the same value on `(x, a)` and `(y, b)` whenever `a = b ≤ (x · y)`. -/
 def lift (φ : ∀ x : I, Icc (0 : Λ) (δ i₀ x) → β)
-    (hφ : ∀ ⦃x y : I⦄ ⦃a : Icc (0 : Λ) (δ i₀ x)⦄ ⦃b : Icc (0 : Λ) (δ i₀ y)⦄, (a : Λ) = b →
-      2 • (a : Λ) ≤ δ i₀ x + δ i₀ y - δ x y → φ x a = φ y b) :
+    (hφ : ∀ ⦃x y : I⦄ ⦃a : Icc (0 : Λ) (δ i₀ x)⦄ ⦃b : Icc (0 : Λ) (δ i₀ y)⦄,
+      mk x a = mk y b → φ x a = φ y b) :
     δ.SpannedTree i₀ → β :=
-  Quotient.lift (fun p ↦ φ p.1 p.2) fun _ _ h ↦
-    (eq_and_two_nsmul_le_of_mk_eq_mk (Quotient.sound h)).elim (hφ · ·)
+  Quotient.lift (fun p ↦ φ p.1 p.2) fun _ _ h ↦ hφ (Quotient.sound h)
 
+omit [IsOrderedAddMonoid Λ] in
 /-- The function induced by `φ` takes the value `φ x a` at the class of `(x, a)`. -/
 @[simp]
 theorem lift_mk (φ : ∀ x : I, Icc (0 : Λ) (δ i₀ x) → β) (hφ) (x : I)
@@ -179,6 +196,7 @@ theorem lift_tip (φ : ∀ x : I, Icc (0 : Λ) (δ i₀ x) → β) (hφ) (x : I)
     lift φ hφ (tip δ i₀ x) = φ x ⟨δ i₀ x, δ.nonneg i₀ x, le_rfl⟩ :=
   lift_mk ..
 
+omit [IsOrderedAddMonoid Λ] in
 /-- A function on the spanned space taking the value `φ x a` at the class of each pair `(x, a)` is
 the function induced by `φ`. -/
 theorem lift_unique {φ : ∀ x : I, Icc (0 : Λ) (δ i₀ x) → β} (hφ) {ψ : δ.SpannedTree i₀ → β}

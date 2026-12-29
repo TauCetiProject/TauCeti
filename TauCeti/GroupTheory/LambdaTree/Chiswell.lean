@@ -168,7 +168,9 @@ def lift (φ : ∀ g : G, Icc (0 : Λ) (l g) → β)
       ((a : Λ) : DivisibleHull Λ) ≤ l.gromovProduct g f → φ g a = φ f b) :
     l.ChiswellTree → β :=
   PseudoMetric.SpannedTree.lift (fun g a => φ g ⟨a, by simpa using a.property⟩)
-    fun _ _ _ _ hab h => hφ hab (l.coe_le_gromovProduct_iff.2 (by simpa using h))
+    fun _ _ _ _ h =>
+      have ⟨hab, hle⟩ := PseudoMetric.SpannedTree.eq_and_two_nsmul_le_of_mk_eq_mk h
+      hφ hab (l.coe_le_gromovProduct_iff.2 (by simpa using hle))
 
 /-- The function induced by `φ` on Chiswell's tree takes the value `φ g a` at the class
 of `(g, a)`. -/
@@ -311,32 +313,58 @@ private def smulMk (k g : G) (a : Icc (0 : Λ) (l g)) : l.ChiswellTree :=
   else
     ChiswellTree.mk (k * g) ⟨(a : Λ) + l (k * g) - l g, add_sub_mem_Icc_of_lt l (lt_of_not_ge h)⟩
 
+/-- The map `smulMk l k` preserves distances. -/
+private theorem chiswellMetric_smulMk_smulMk (k g f : G) (s : Icc (0 : Λ) (l g))
+    (t : Icc (0 : Λ) (l f)) :
+    l.chiswellMetric (smulMk l k g s) (smulMk l k f t) =
+      l.chiswellMetric (ChiswellTree.mk g s) (ChiswellTree.mk f t) := by
+  obtain ⟨s, hs₀, hs⟩ := s
+  obtain ⟨t, ht₀, ht⟩ := t
+  have u₁ := l.min_map_add_map_sub_map_le g k⁻¹ f
+  have u₂ := l.min_map_add_map_sub_map_le k⁻¹ g f
+  have u₃ := l.min_map_add_map_sub_map_le k⁻¹ f g
+  rw [doubleGromov_comm l g k⁻¹] at u₁
+  rw [doubleGromov_comm l f g] at u₃
+  have e₁ : l k⁻¹ + l g - l (k⁻¹⁻¹ * g) = l k + l g - l (k * g) := by simp
+  have e₂ : l k⁻¹ + l f - l (k⁻¹⁻¹ * f) = l k + l f - l (k * f) := by simp
+  have ekf : l k + l (k * f) - l (k⁻¹ * (k * f)) = l k + l (k * f) - l f := by simp [← mul_assoc]
+  have ekg : l (k * g) + l k - l ((k * g)⁻¹ * k) = l (k * g) + l k - l g := by
+    rw [doubleGromov_comm l (k * g) k, add_comm (l k)]
+    simp [← mul_assoc]
+  have ekgf : l (k * g) + l (k * f) - l ((k * g)⁻¹ * (k * f)) =
+      (l g + l f - l (g⁻¹ * f)) + l (k * g) + l (k * f) - l g - l f := by
+    simp only [mul_inv_rev, mul_assoc, inv_mul_cancel_left]
+    grind
+  have hkk : l k + l k - l (k⁻¹ * k) = 2 • l k := by simp [two_nsmul]
+  rw [smulMk, smulMk]
+  split_ifs with hp hq hq
+  · simp only [chiswellMetric_mk_mk, two_nsmul] at hp hq hkk ⊢
+    grind
+  · simp only [chiswellMetric_mk_mk, two_nsmul] at hp hq ⊢
+    grind
+  · simp only [chiswellMetric_mk_mk, two_nsmul] at hp hq ⊢
+    grind
+  · simp only [chiswellMetric_mk_mk, two_nsmul] at hp hq ⊢
+    grind
+
+/-- The map `smulMk l k` sends the pair `(g, l g)`, whose class is `vertex l g`, to
+`vertex l (k * g)`. -/
+private theorem smulMk_self (k g : G) :
+    smulMk l k g ⟨l g, apply_nonneg l g, le_rfl⟩ = vertex l (k * g) := by
+  have hle := map_mul_le_add l (k * g) g⁻¹
+  rw [map_inv_eq_map, mul_inv_cancel_right] at hle
+  rw [smulMk, vertex]
+  split_ifs with h
+  · refine mk_eq_mk_iff.2 ⟨?_, l.coe_le_gromovProduct_iff.2 ?_⟩ <;>
+      simp only [two_nsmul, inv_mul_cancel_left] at h ⊢ <;> grind
+  · simp
+
 /-- Equivariance of distances from vertices: `d(h, k • x) = d(k⁻¹ * h, x)`. -/
 private theorem chiswellMetric_vertex_smulMk (k h g : G) (a : Icc (0 : Λ) (l g)) :
     l.chiswellMetric (vertex l h) (smulMk l k g a) =
       l.chiswellMetric (vertex l (k⁻¹ * h)) (ChiswellTree.mk g a) := by
-  have u₁ := l.min_map_add_map_sub_map_le (k⁻¹ * h) k⁻¹ g
-  have u₂ := l.min_map_add_map_sub_map_le k⁻¹ (k⁻¹ * h) g
-  have u₃ := l.min_map_add_map_sub_map_le k⁻¹ g (k⁻¹ * h)
-  rw [doubleGromov_comm l (k⁻¹ * h) k⁻¹] at u₁
-  rw [doubleGromov_comm l g (k⁻¹ * h)] at u₃
-  have e₁ : l k⁻¹ + l (k⁻¹ * h) - l (k⁻¹⁻¹ * (k⁻¹ * h)) = l k + l (k⁻¹ * h) - l h := by
-    simp [← mul_assoc]
-  have e₂ : l k⁻¹ + l g - l (k⁻¹⁻¹ * g) = l k + l g - l (k * g) := by simp
-  have e₃ : l h + l k - l (h⁻¹ * k) = l h + l k - l (k⁻¹ * h) := by
-    rw [← map_inv_eq_map l (h⁻¹ * k), mul_inv_rev, inv_inv]
-  have e₄ : l h + l (k * g) - l (h⁻¹ * (k * g)) =
-      (l (k⁻¹ * h) + l g - l ((k⁻¹ * h)⁻¹ * g)) + l h + l (k * g) - l (k⁻¹ * h) - l g := by
-    simp only [mul_inv_rev, inv_inv, mul_assoc]
-    grind
-  rw [chiswellMetric_vertex_mk, smulMk]
-  split_ifs with hbranch
-  · rw [chiswellMetric_vertex_mk]
-    simp only [two_nsmul] at hbranch ⊢
-    grind
-  · rw [chiswellMetric_vertex_mk]
-    simp only [two_nsmul] at hbranch ⊢
-    grind
+  rw [← mul_inv_cancel_left k h, ← smulMk_self, chiswellMetric_smulMk_smulMk,
+    inv_mul_cancel_left, vertex]
 
 private theorem smulMk_congr (k : G) {g f : G} {a : Icc (0 : Λ) (l g)} {b : Icc (0 : Λ) (l f)}
     (hab : (a : Λ) = b) (hle : ((a : Λ) : DivisibleHull Λ) ≤ l.gromovProduct g f) :
@@ -400,39 +428,6 @@ end ChiswellTree
 theorem chiswellMetric_root_smul (g : G) :
     l.chiswellMetric (root l) (g • root l) = l g := by
   rw [ChiswellTree.smul_root, chiswellMetric_root_mk]
-
-private theorem chiswellMetric_smulMk_smulMk (k g f : G) (s : Icc (0 : Λ) (l g))
-    (t : Icc (0 : Λ) (l f)) :
-    l.chiswellMetric (smulMk l k g s) (smulMk l k f t) =
-      l.chiswellMetric (ChiswellTree.mk g s) (ChiswellTree.mk f t) := by
-  obtain ⟨s, hs₀, hs⟩ := s
-  obtain ⟨t, ht₀, ht⟩ := t
-  have u₁ := l.min_map_add_map_sub_map_le g k⁻¹ f
-  have u₂ := l.min_map_add_map_sub_map_le k⁻¹ g f
-  have u₃ := l.min_map_add_map_sub_map_le k⁻¹ f g
-  rw [doubleGromov_comm l g k⁻¹] at u₁
-  rw [doubleGromov_comm l f g] at u₃
-  have e₁ : l k⁻¹ + l g - l (k⁻¹⁻¹ * g) = l k + l g - l (k * g) := by simp
-  have e₂ : l k⁻¹ + l f - l (k⁻¹⁻¹ * f) = l k + l f - l (k * f) := by simp
-  have ekf : l k + l (k * f) - l (k⁻¹ * (k * f)) = l k + l (k * f) - l f := by simp [← mul_assoc]
-  have ekg : l (k * g) + l k - l ((k * g)⁻¹ * k) = l (k * g) + l k - l g := by
-    rw [doubleGromov_comm l (k * g) k, add_comm (l k)]
-    simp [← mul_assoc]
-  have ekgf : l (k * g) + l (k * f) - l ((k * g)⁻¹ * (k * f)) =
-      (l g + l f - l (g⁻¹ * f)) + l (k * g) + l (k * f) - l g - l f := by
-    simp only [mul_inv_rev, mul_assoc, inv_mul_cancel_left]
-    grind
-  have hkk : l k + l k - l (k⁻¹ * k) = 2 • l k := by simp [two_nsmul]
-  rw [smulMk, smulMk]
-  split_ifs with hp hq hq
-  · simp only [chiswellMetric_mk_mk, two_nsmul] at hp hq hkk ⊢
-    grind
-  · simp only [chiswellMetric_mk_mk, two_nsmul] at hp hq ⊢
-    grind
-  · simp only [chiswellMetric_mk_mk, two_nsmul] at hp hq ⊢
-    grind
-  · simp only [chiswellMetric_mk_mk, two_nsmul] at hp hq ⊢
-    grind
 
 /-- `G` acts on `l.ChiswellTree` by isometries of `l.chiswellMetric`. -/
 theorem isIsometricAction_chiswellMetric : l.chiswellMetric.IsIsometricAction G :=
