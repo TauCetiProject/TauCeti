@@ -778,6 +778,18 @@ theorem withDensity_restrict_apply_compl {α : Type*} [MeasurableSpace α] {μ :
   withDensity_absolutelyContinuous _ _ <| by
     rw [Measure.restrict_apply hs.compl, Set.compl_inter_self, measure_empty]
 
+/-- Normalizing a weighted measure is invariant under multiplying the reference measure by a
+finite nonzero scalar. -/
+theorem normalized_withDensity_smul_measure {X : Type*} [MeasurableSpace X]
+    (μ : Measure X) (w : X → ℝ≥0∞) {c : ℝ≥0∞} (hc0 : c ≠ 0) (hc : c ≠ ∞) :
+    (∫⁻ x, w x ∂(c • μ))⁻¹ • (c • μ).withDensity w =
+      (∫⁻ x, w x ∂μ)⁻¹ • μ.withDensity w := by
+  simp only [lintegral_smul_measure, withDensity_smul_measure, smul_smul, smul_eq_mul]
+  congr 1
+  rw [ENNReal.mul_inv (Or.inl hc0) (Or.inl hc), mul_assoc,
+    mul_comm ((∫⁻ x, w x ∂μ)⁻¹) c, ← mul_assoc,
+    ENNReal.inv_mul_cancel hc0 hc, one_mul]
+
 end MeasureTheory
 
 namespace TauCeti.MeasureTheory
