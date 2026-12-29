@@ -51,8 +51,6 @@ the stochastic integral.
   `V` are in `L²((⊥, t], dA)` for all `t`.
 * `TauCeti.IsControlIntegrable.mono`, `TauCeti.IsControlIntegrable.of_tendsto`: stability under
   domination and under dominated pointwise limits.
-* `TauCeti.IsControlIntegrable.tendsto_setLIntegral_eNorm_sq`: pathwise dominated convergence of the
-  integrals `∫_{(⊥, t]} ‖U_k‖² dA` to `0`.
 * `MeasureTheory.IsStronglyPredictable.isControlIntegrable_of_bddAbove`: a predictable process with
   paths bounded on each `[⊥, t]` is integrable with respect to every process.
 * `TauCeti.IsControlIntegrable.induction`: the monotone class principle.
@@ -147,31 +145,6 @@ theorem of_tendsto {κ : Type*} {l : Filter κ} [l.NeBot] [l.IsCountablyGenerate
     (.of_stronglyMeasurable_uncurry <| stronglyMeasurable_of_tendsto l
       (fun n ↦ (hW n).stronglyMeasurable_uncurry) <| tendsto_pi_nhds.2 fun p ↦ h_lim p.1 p.2)
     fun t ht ω ↦ le_of_tendsto' (h_lim t ω).norm fun n ↦ h n ht ω
-
-/-- **Pathwise dominated convergence.** Let `Φ` be integrable with respect to `A`, and fix `ω` and
-`T`. Suppose that, eventually in `k`, the function `t ↦ ‖U k t ω‖²` is almost everywhere measurable
-and `‖U k t ω‖ ≤ Φ t ω` for almost every `t`, and that `U k t ω → 0` for almost every `t`, all with
-respect to the restriction of `dA(ω)` to `(⊥, T]`. Then `∫_{(⊥, T]} ‖U k‖² dA → 0` at `ω`. -/
-theorem tendsto_setLIntegral_eNorm_sq {H κ : Type*} [SeminormedAddCommGroup H] {l : Filter κ}
-    [l.IsCountablyGenerated] {U : κ → ι → Ω → H} {Φ : ι → Ω → ℝ} (hΦ : IsControlIntegrable 𝓕 A Φ)
-    {ω : Ω} {T : ι}
-    (hU : ∀ᶠ k in l, AEMeasurable (fun s ↦ ‖U k s ω‖ₑ ^ 2)
-      ((stieltjesMeasureOfMono (A · ω)).restrict (Ioc ⊥ T)))
-    (h_le : ∀ᶠ k in l, ∀ᵐ s ∂(stieltjesMeasureOfMono (A · ω)).restrict (Ioc ⊥ T),
-      ‖U k s ω‖ ≤ Φ s ω)
-    (h_lim : ∀ᵐ s ∂(stieltjesMeasureOfMono (A · ω)).restrict (Ioc ⊥ T),
-      Tendsto (U · s ω) l (𝓝 0)) :
-    Tendsto (fun k ↦ ∫⁻ s in Ioc ⊥ T, ‖U k s ω‖ₑ ^ 2 ∂(stieltjesMeasureOfMono (A · ω)))
-      l (𝓝 0) := by
-  have h_dct := tendsto_lintegral_filter_of_dominated_convergence'
-    (μ := (stieltjesMeasureOfMono (A · ω)).restrict (Ioc ⊥ T))
-    (F := fun k s ↦ ‖U k s ω‖ₑ ^ 2) (f := fun _ ↦ 0) (l := l) (fun s ↦ ‖Φ s ω‖ₑ ^ 2) hU
-    (h_le.mono fun k hk ↦ hk.mono fun s hs ↦ ?_) (hΦ.lintegral_ne_top ω T)
-    (h_lim.mono fun s hs ↦ ?_)
-  · simpa using h_dct
-  · gcongr
-    exact eNorm_le_iff_norm_le.2 (hs.trans (Real.le_norm_self _))
-  · simpa [Function.comp_def] using ((ENNReal.continuous_pow 2).tendsto _).comp hs.eNorm
 
 /-- The norm of a process integrable with respect to `A` is integrable with respect to `A`. -/
 theorem norm (hV : IsControlIntegrable 𝓕 A V) : IsControlIntegrable 𝓕 A fun t ω ↦ ‖V t ω‖ :=
