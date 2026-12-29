@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Regularity
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BesselPotential
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth
 
 import TauCeti.Analysis.Sobolev.BesselPotential.Duality
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Duality
 import TauCeti.Geometry.Manifold.Sobolev.L2
 import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 
@@ -117,7 +119,7 @@ private theorem exists_norm_testLocalization_le (i : ι)
 /-- The test localizations of a test form are bounded in `L²` by its `L²` norm: in the chart, its
 frame coordinates are bounded by its Gram norm over the compact support of the cutoff, and Lebesgue
 measure is bounded there by the Riemannian volume. -/
-private theorem exists_eLpNorm_testLocalization_le (i : ι)
+theorem exists_eLpNorm_testLocalization_le (i : ι)
     (j : Fin (Module.finrank ℝ (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ))) :
     ∃ C : ℝ≥0, ∀ β : BundleTest 𝓘(ℝ, CoordinateSpace n) (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
         (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x),
@@ -205,5 +207,129 @@ theorem exists_norm_le_mul_norm_ofMemSobolev_zero :
   · exact le_of_mul_le_mul_right (by nlinarith) h
 
 end L2Form
+
+/-! ### The `H⁰` norm of a smooth form is bounded by its `L²` norm -/
+
+namespace SquareChartPartition
+
+variable [CompactSpace M]
+
+omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
+    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M] in
+/-- The localizations of a smooth form along the square chart partition of the dual-density bundle
+of a finite bundle atlas are its localizations as a test section. -/
+private theorem val_dualDensitySquareChartPartition_ofContMDiffSection
+    (A : FiniteBundleAtlas (CoordinateSpace n) M (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
+      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x))
+    (ρ : SmoothPartitionOfUnity (Fin A.n) 𝓘(ℝ, CoordinateSpace n) M Set.univ)
+    (hρ : ρ.IsSubordinate A.dom) (s : ℝ) (θ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k) (m) :
+    ((A.dualDensitySquareChartPartition ρ hρ).ofContMDiffSection s
+        (SmoothBundleForm.toContMDiffSection θ)).val m =
+      SchwartzMap.toBesselPotentialSpaceCLM s 2 (A.ofSectionLocalization ρ hρ m.1 m.2
+        (BundleTest.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) _ _
+          (SmoothBundleForm.toContMDiffSection θ))) := by
+  set Pₐ := A.dualDensitySquareChartPartition ρ hρ
+  set u := SmoothBundleForm.toContMDiffSection θ
+  set φ := BundleTest.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) _ _ u
+  have hφ : BundleDistribution.ofSection 𝓘(ℝ, CoordinateSpace n)
+      (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) φ =
+        BundleDistribution.ofSection 𝓘(ℝ, CoordinateSpace n)
+          (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) u := by
+    congr 1
+    exact funext fun x ↦ BundleTest.ofCompactSpace_apply u x
+  have hmem : Pₐ.MemSobolev s (BundleDistribution.ofSection 𝓘(ℝ, CoordinateSpace n)
+      (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) φ) :=
+    hφ ▸ Pₐ.memSobolev_ofSection s u
+  have hu : Pₐ.ofContMDiffSection s u = Pₐ.ofMemSobolev s hmem :=
+    Pₐ.toDistribution_injective s (by simp [hφ])
+  refine BesselPotentialSpace.ext ?_
+  rw [hu, ofMemSobolev_apply, TemperedDistribution.MemSobolev.toBesselPotentialSpace_toDistr,
+    SchwartzMap.toDistr_toBesselPotentialSpaceCLM, FiniteBundleAtlas.localization_ofSection]
+
+/-- The `H⁰` norm of a smooth form, for the square chart partition of the dual-density bundle of
+a finite bundle atlas, is bounded by its `L²` norm: the localizations of the form are fixed
+combinations of its test localizations, which are bounded in `L²` by its `L²` norm. -/
+private theorem exists_norm_dualDensitySquareChartPartition_ofContMDiffSection_zero_le
+    (A : FiniteBundleAtlas (CoordinateSpace n) M (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
+      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x))
+    (ρ : SmoothPartitionOfUnity (Fin A.n) 𝓘(ℝ, CoordinateSpace n) M Set.univ)
+    (hρ : ρ.IsSubordinate A.dom) :
+    ∃ C : ℝ, ∀ θ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k,
+      ‖(A.dualDensitySquareChartPartition ρ hρ).ofContMDiffSection 0
+          (SmoothBundleForm.toContMDiffSection θ)‖ ≤
+        C * ‖compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M k
+          (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k θ)‖ := by
+  set Pₐ := A.dualDensitySquareChartPartition ρ hρ
+  set Qₐ := A.squareChartPartition ρ hρ
+  choose K hK using fun l : Fin A.n × Fin (Module.finrank ℝ (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)) ↦
+    L2Form.exists_eLpNorm_testLocalization_le Qₐ l.1 l.2
+  obtain ⟨a, ha⟩ : ∃ a : Fin A.n → Fin (Module.finrank ℝ
+      ((CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ)) →
+        Fin (Module.finrank ℝ (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)) → ℝ, ∀ i j,
+      A.ofSectionLocalization ρ hρ i j = ∑ l, a i j l • Qₐ.testLocalization i l :=
+    ⟨_, fun i j ↦ A.ofSectionLocalization_def ρ hρ i j⟩
+  set D : Fin A.n × Fin (Module.finrank ℝ ((CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ)) → ℝ :=
+    fun m ↦ ∑ l, |a m.1 m.2 l| * K (m.1, l)
+  refine ⟨√(∑ m, D m ^ 2), fun θ ↦ ?_⟩
+  set u := SmoothBundleForm.toContMDiffSection θ
+  set φ := BundleTest.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) _ _ u
+  set L := ‖compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M k
+    (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k θ)‖
+  -- Each localization of `θ` along `Pₐ` is bounded in `L²` by `D m` times the `L²` norm of `θ`.
+  have hloc (m) : ‖(Pₐ.ofContMDiffSection 0 u).val m‖ ≤ D m * L := by
+    have hsum : (∑ l, a m.1 m.2 l • Qₐ.testLocalization m.1 l) φ =
+        ∑ l, a m.1 m.2 l • Qₐ.testLocalization m.1 l φ := by
+      simp
+    rw [val_dualDensitySquareChartPartition_ofContMDiffSection, ha, hsum, map_sum, Finset.sum_mul]
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun l _ ↦ ?_)
+    rw [← Complex.coe_smul, map_smul, norm_smul, Complex.norm_real, Real.norm_eq_abs,
+      SchwartzMap.norm_toBesselPotentialSpaceCLM_zero, mul_assoc]
+    refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
+    have hθ := compactlySupportedForms.eLpNorm_toWithFiberMetric_ne_top
+      (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k θ)
+    rw [show L = _ from compactlySupportedForms.norm_toL2Form _, ← ENNReal.coe_toReal,
+      ← ENNReal.toReal_mul]
+    refine ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top hθ) ((hK (m.1, l) φ).trans ?_)
+    simp [φ, u]
+  have hsq : ‖Pₐ.ofContMDiffSection 0 u‖ ^ 2 ≤ (√(∑ m, D m ^ 2) * L) ^ 2 := by
+    rw [← Submodule.norm_coe, PiLp.norm_sq_eq_of_L2, mul_pow, Real.sq_sqrt
+      (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _), Finset.sum_mul]
+    refine Finset.sum_le_sum fun m _ ↦ ?_
+    rw [← mul_pow]
+    exact pow_le_pow_left₀ (norm_nonneg _) (hloc m) 2
+  exact (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 hsq
+
+/-- **The `H⁰` norm of a smooth form is bounded by its `L²` norm.** Let `P` be a square chart
+partition of the dual-density bundle of the bundle of `k`-forms, which defines the Sobolev spaces
+`H^s` of distributional `k`-forms. The `H⁰` norm of every smooth `k`-form `θ` is bounded by a
+constant times its `L²` norm `(∫ |θ|² dvol)^{1/2}`. This is the converse of
+`TauCeti.L2Form.exists_norm_le_mul_norm_ofMemSobolev_zero`. -/
+theorem exists_norm_ofContMDiffSection_zero_le_norm_toL2Form {κ : Type*} [Fintype κ]
+    (P : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n)
+      ((CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ)
+      (fun x : M ↦ (TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x) →L[ℝ]
+        DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)) :
+    ∃ C : ℝ, ∀ θ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k,
+      ‖P.ofContMDiffSection 0 (SmoothBundleForm.toContMDiffSection θ)‖ ≤
+        C * ‖compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M k
+          (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k θ)‖ := by
+  -- Compare with the partition of a finite bundle atlas, which changes the norm boundedly.
+  obtain ⟨A, -⟩ := FiniteBundleAtlas.exists_closure_dom_subset (E := CoordinateSpace n)
+    (F := CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
+    (V := fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)
+    (fun _ ↦ Set.univ) (fun _ ↦ isOpen_univ) fun _ ↦ Set.mem_univ _
+  obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate 𝓘(ℝ, CoordinateSpace n)
+    isClosed_univ A.dom A.isOpen_dom fun y _ ↦ A.iUnion_dom.symm ▸ Set.mem_univ y
+  obtain ⟨C, hC⟩ := exists_norm_dualDensitySquareChartPartition_ofContMDiffSection_zero_le A ρ hρ
+  set e : (A.dualDensitySquareChartPartition ρ hρ).sobolevSpace 0 →L[ℝ] P.sobolevSpace 0 :=
+    ((A.dualDensitySquareChartPartition ρ hρ).sobolevSpaceCongr P 0).toContinuousLinearMap
+  refine ⟨‖e‖ * C, fun θ ↦ ?_⟩
+  rw [← (A.dualDensitySquareChartPartition ρ hρ).sobolevSpaceCongr_ofContMDiffSection P 0,
+    mul_assoc]
+  exact e.le_opNorm_of_le (hC θ)
+
+end SquareChartPartition
 
 end TauCeti
