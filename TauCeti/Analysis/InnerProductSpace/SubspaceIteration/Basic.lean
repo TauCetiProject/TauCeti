@@ -65,8 +65,9 @@ theorem exists_projectionGap_map_pow_le {𝕜 F : Type*} [RCLike 𝕜]
   refine ⟨‖X‖, norm_nonneg X, fun k => ?_⟩
   let S := W.map (T ^ k)
   rw [Submodule.projectionGap_eq_max, max_eq_right
-    (Submodule.directedProjectionGap_le_directedProjectionGap_of_finrank_le U S
-      ((Submodule.finrank_map_le _ _).trans hdim))]
+    (Submodule.directedProjectionGap_le_directedProjectionGap_of_rank_le U S (by
+      rw [← Module.finrank_eq_rank, ← Module.finrank_eq_rank]
+      exact_mod_cast (Submodule.finrank_map_le _ _).trans hdim))]
   refine (Submodule.directedProjectionGap_le_iff U S (by positivity)).2 fun u hu => ?_
   let y : U := (Ainv ^ k) ⟨u, hu⟩
   let w := (decomp y).1
