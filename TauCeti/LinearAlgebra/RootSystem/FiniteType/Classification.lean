@@ -47,7 +47,7 @@ Uniqueness among valid types is supplied by `TauCeti.DynkinType.eq_of_valid_of_f
 * `TauCeti.IsFiniteType.existsUnique_dynkinType`: every nonempty connected finite-type Cartan matrix
   has a unique valid Dynkin type.
 * `TauCeti.IsFiniteType.existsUnique_dynkinType_of_isSimplyLaced`: when the matrix is moreover
-  simply laced, that type is simply laced, of type `A`, `D` or `E`.
+  simply laced, it has a unique valid simply-laced Dynkin type, of type `A`, `D` or `E`.
 * `TauCeti.existsUnique_dynkinType`: the Cartan-Killing classification for irreducible reduced
   crystallographic finite root systems.
 * `TauCeti.classifiedDynkinType`: the selected type as data, with
@@ -125,9 +125,9 @@ theorem existsUnique_dynkinType (h : IsFiniteType A) (hconn : (diagramGraph A).C
           hs.2.choose e hs.2.choose_spec he
 
 /-- **The classification of simply-laced finite-type Cartan matrices.** Every nonempty connected
-finite-type simply-laced matrix agrees with the standard Cartan matrix of a unique valid Dynkin type
-after a simultaneous relabelling of its rows and columns, and that type is simply laced: it is of
-type `A`, `D` or `E`. -/
+finite-type simply-laced matrix agrees, after a simultaneous relabelling of its rows and columns,
+with the standard Cartan matrix of a unique valid simply-laced Dynkin type: one of type `A`, `D` or
+`E`. Uniqueness among all valid types is `TauCeti.IsFiniteType.existsUnique_dynkinType`. -/
 theorem existsUnique_dynkinType_of_isSimplyLaced (h : IsFiniteType A)
     (hconn : (diagramGraph A).Connected) (hsl : A.IsSimplyLaced) :
     ∃! t : DynkinType, t.Valid ∧ t.IsSimplyLaced ∧

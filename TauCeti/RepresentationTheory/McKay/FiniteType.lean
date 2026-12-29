@@ -35,7 +35,7 @@ That finite diagram is connected. Let `x` be the vector of degrees of the remain
 supported on a union of connected components of its diagram has norm at least two, and `x` has no
 zero entry, so it cannot be split across two components. When the whole McKay graph is loop-free,
 the classification of connected finite-type Cartan matrices then identifies `C′` with the Cartan
-matrix of a unique valid Dynkin type, which is simply laced: of type `A`, `D` or `E`.
+matrix of a unique valid simply-laced Dynkin type: one of type `A`, `D` or `E`.
 
 ## Main results
 
@@ -55,7 +55,7 @@ matrix of a unique valid Dynkin type, which is simply laced: of type `A`, `D` or
 * `FDRep.connected_diagramGraph_submatrix_two_smul_one_sub_mcKayMatrix` and
   `FDRep.existsUnique_dynkinType_submatrix_two_smul_one_sub_mcKayMatrix`: for `d = 2`, a loop-free
   McKay graph, and `δᵢ₀ = 1`, the diagram of `C′` is connected, and `C′` is the Cartan matrix of a
-  unique valid Dynkin type, which is simply laced.
+  unique valid simply-laced Dynkin type.
 
 ## References
 
@@ -272,8 +272,8 @@ theorem connected_diagramGraph_submatrix_two_smul_one_sub_mcKayMatrix (V : FDRep
 deleted is a simply-laced Dynkin diagram**: for a faithful two-dimensional complex representation
 `V` whose character is invariant under inversion, and whose McKay graph has no loops, the
 restriction of `2 • 1 - M` to the vertices other than a vertex `i₀` with `δ i₀ = 1` is, after
-relabelling its rows and columns simultaneously, the Cartan matrix of a unique valid Dynkin type,
-and that type is of type `A`, `D` or `E`. For `i₀` the trivial representation, this is the finite
+relabelling its rows and columns simultaneously, the Cartan matrix of a unique valid simply-laced
+Dynkin type, of type `A`, `D` or `E`. For `i₀` the trivial representation, this is the finite
 Dynkin diagram obtained from the McKay graph by deleting its affine node. -/
 theorem existsUnique_dynkinType_submatrix_two_smul_one_sub_mcKayMatrix (V : FDRep ℂ G)
     (hV : Function.Injective V.ρ) (h : ∀ g, V.character g⁻¹ = V.character g)

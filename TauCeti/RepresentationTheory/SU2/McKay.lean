@@ -222,9 +222,9 @@ theorem connected_diagramGraph_submatrix_two_smul_one_sub_mcKayMatrix_su2Definin
 /-- **The McKay graph of a finite subgroup of `SU(2)` containing `-1`, with a one-dimensional vertex
 deleted, is a simply-laced Dynkin diagram**: after relabelling its rows and columns simultaneously,
 the restriction of `2 • 1 - M` to the vertices other than a vertex `i₀` with `δ i₀ = 1` is the
-Cartan matrix of a unique valid Dynkin type, which is of type `A`, `D` or `E`. For `i₀` the trivial
-representation this is the McKay graph with its affine node removed. This applies in particular when
-`H` acts irreducibly on `ℂ²`
+Cartan matrix of a unique valid simply-laced Dynkin type, of type `A`, `D` or `E`. For `i₀` the
+trivial representation this is the McKay graph with its affine node removed. This applies in
+particular when `H` acts irreducibly on `ℂ²`
 (`Subgroup.SU2_center_le_of_isIrreducible_su2DefiningRepresentation`). -/
 theorem existsUnique_dynkinType_submatrix_two_smul_one_sub_mcKayMatrix_su2DefiningRepresentation
     (hH : center SU2 ≤ H) {i₀ : Fin (Nat.card (ConjClasses H))}
