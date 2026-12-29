@@ -134,4 +134,18 @@ theorem _root_.CategoryTheory.IsPullback.pullbackLift_pullbackLift_snd {S S' T T
   refine .of_right (by simpa using h.flip) (by apply pullback.hom_ext <;> simp [h.w])
     (IsPullback.pullbackLift_snd_comp α g p).flip
 
+/-- **Pullback squares by their points.** A commutative square is a pullback square if and only if
+every pair of morphisms `a : T ⟶ X` and `b : T ⟶ Y` with `a ≫ f = b ≫ g` lifts to a unique
+`p : T ⟶ P`. -/
+theorem _root_.CategoryTheory.IsPullback.iff_existsUnique {P X Y Z : C} {fst : P ⟶ X}
+    {snd : P ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z} (w : fst ≫ f = snd ≫ g) :
+    IsPullback fst snd f g ↔ ∀ ⦃T : C⦄ (a : T ⟶ X) (b : T ⟶ Y), a ≫ f = b ≫ g →
+      ∃! p : T ⟶ P, p ≫ fst = a ∧ p ≫ snd = b := by
+  refine ⟨fun h T a b hab ↦ ⟨h.lift a b hab, ⟨h.lift_fst a b hab, h.lift_snd a b hab⟩,
+    fun p ⟨h₁, h₂⟩ ↦ h.hom_ext (by rw [h₁, h.lift_fst]) (by rw [h₂, h.lift_snd])⟩, fun h ↦ ?_⟩
+  choose L hL using fun ⦃T : C⦄ (a : T ⟶ X) (b : T ⟶ Y) (hab : a ≫ f = b ≫ g) ↦ (h a b hab).exists
+  exact .of_isLimit' ⟨w⟩ (PullbackCone.IsLimit.mk w (fun s ↦ L s.fst s.snd s.condition)
+    (fun s ↦ (hL _ _ s.condition).1) (fun s ↦ (hL _ _ s.condition).2)
+    fun s p h₁ h₂ ↦ (h _ _ s.condition).unique ⟨h₁, h₂⟩ (hL _ _ s.condition))
+
 end CategoryTheory.Limits
