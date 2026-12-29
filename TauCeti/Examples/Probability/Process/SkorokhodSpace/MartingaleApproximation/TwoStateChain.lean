@@ -16,6 +16,7 @@ import Mathlib.Probability.Independence.Integration
 import TauCeti.Analysis.Matrix.Exponential.TwoStateGenerator
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.NNReal
 import TauCeti.MeasureTheory.Measure.NNReal
+import TauCeti.Probability.Ergodic.Bernoulli.TwoSided
 import TauCeti.Probability.Martingale.TimeIntegral
 import TauCeti.Probability.Process.Poisson.Existence
 import TauCeti.Probability.Process.Progressive
@@ -108,8 +109,11 @@ theorem coe_markProb (a b : ℝ≥0) : (markProb a b : ℝ) = a / (a + b) := (rf
 noncomputable def markLaw (a b : ℝ≥0) : Measure (ℕ → Bool) :=
   Measure.infinitePi fun _ ↦ Ber(true, false, markProb a b)
 
+theorem markLaw_def (a b : ℝ≥0) :
+    markLaw a b = Measure.infinitePi fun _ ↦ Ber(true, false, markProb a b) := (rfl)
+
 instance (a b : ℝ≥0) : IsProbabilityMeasure (markLaw a b) := by
-  unfold markLaw
+  rw [markLaw_def]
   infer_instance
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω}
@@ -174,9 +178,10 @@ theorem stronglyMeasurable_chain {N : ℝ≥0 → Ω → ℕ} (hN : ∀ t, Measu
 
 /-- The chain has right-continuous paths if its clock does. -/
 theorem isRightContinuous_chain {N : ℝ≥0 → Ω → ℕ} (hN : ∀ ω, IsRightContinuous (N · ω))
-    (ω : Ω × (ℕ → Bool)) : IsRightContinuous (chain N · ω) := fun t ↦
-  (continuous_of_discreteTopology (f := fun k : ℕ ↦
-    if k ≠ 0 ∧ ω.2 k = true then (1 : ℝ) else 0)).continuousAt.comp_continuousWithinAt (hN ω.1 t)
+    (ω : Ω × (ℕ → Bool)) : IsRightContinuous (chain N · ω) := by
+  simp only [chain_def]
+  exact (hN ω.1).fun_continuous_comp (continuous_of_discreteTopology (f := fun k : ℕ ↦
+    if k ≠ 0 ∧ ω.2 k = true then (1 : ℝ) else 0))
 
 /-- The generator of the two-state chain: `A f 0 = a (f 1 - f 0)` and `A f x = b (f 0 - f 1)` for
 `x ≠ 0`, in particular `A f 1 = b (f 0 - f 1)`. -/
@@ -228,16 +233,14 @@ private theorem setIntegral_mark (a b : ℝ≥0) {i j : ℕ} (hij : i < j) {S : 
       (Finset.Iic i) {j} (by simpa using hij.not_ge) fun _ ↦ measurable_pi_apply _).comp
         measurable_id (measurable_pi_apply ⟨j, Finset.mem_singleton_self j⟩)
   have hj : (markLaw a b).real ((fun β : ℕ → Bool ↦ β j) ⁻¹' {true}) = a / (a + b) := by
-    rw [← map_measureReal_apply (measurable_pi_apply j) (measurableSet_singleton _), markLaw,
-      Measure.infinitePi_map_eval,
-      bernoulliMeasure_real_apply_singleton_left _ (by decide : true ≠ false),
-      coe_markProb]
+    rw [markLaw_def, ← coe_markProb]
+    exact Measure.infinitePi_bernoulli_real_apply_eq_true (markProb a b) j
   have hind' : (markLaw a b).real ((fun β (k : Finset.Iic i) ↦ β k) ⁻¹' C ∩
       (fun β : ℕ → Bool ↦ β j) ⁻¹' {true}) =
       (markLaw a b).real ((fun β (k : Finset.Iic i) ↦ β k) ⁻¹' C) *
         (markLaw a b).real ((fun β : ℕ → Bool ↦ β j) ⁻¹' {true}) := by
-    simp only [Measure.real, hind.measure_inter_preimage_eq_mul _ _ hC (measurableSet_singleton _),
-      ENNReal.toReal_mul]
+    simp only [measureReal_def, ENNReal.toReal_mul,
+      hind.measure_inter_preimage_eq_mul _ _ hC (measurableSet_singleton _)]
   calc ∫ β in (fun β (k : Finset.Iic i) ↦ β k) ⁻¹' C, (if β j = true then (1 : ℝ) else 0)
         ∂markLaw a b
       = ∫ β in (fun β (k : Finset.Iic i) ↦ β k) ⁻¹' C,
@@ -318,9 +321,8 @@ private theorem integral_ite_eq {α : ℝ≥0}
   set E : Set Ω := {ω | (N t ω : ℝ) - N s ω = 0}
   have hE : MeasurableSet[.comap (fun ω ↦ (N t ω : ℝ) - N s ω) inferInstance] E :=
     ⟨{0}, measurableSet_singleton 0, rfl⟩
-  have hcast (r : ℝ≥0) : Measurable fun ω ↦ (N r ω : ℝ) :=
-    (measurable_of_countable fun k : ℕ ↦ (k : ℝ)).comp (hN.measurable_eval_nat r)
-  have hEm : MeasurableSet E := ((hcast t).sub (hcast s)) (measurableSet_singleton 0)
+  have hEm : MeasurableSet E :=
+    ((hN.measurable t).sub (hN.measurable s)) (measurableSet_singleton 0)
   have hindep : IndepFun (E.indicator (1 : Ω → ℝ)) (fun ω ↦ G ω - ρ * H ω) P := by
     rw [IndepFun_iff_Indep]
     refine indep_of_indep_of_le_right (indep_of_indep_of_le_left (hN.indep_sub hst) ?_) ?_
@@ -368,9 +370,9 @@ theorem setIntegral_chain
     rw [← integral_indicator hAm, integral_prod _ ((integrable_chain (hNm r) _).indicator hAm)]
   have hμA : (P.prod (markLaw a b)).real A =
       ∫ ω, (markLaw a b).real (Prod.mk ω ⁻¹' A) ∂P := by
-    rw [measureReal_def, Measure.prod_apply hAm, ← integral_toReal
+    simp_rw [measureReal_def]
+    rw [Measure.prod_apply hAm, integral_toReal
       (measurable_measure_prodMk_left hAm).aemeasurable (ae_of_all _ fun _ ↦ measure_lt_top _ _)]
-    rfl
   -- The integrals over the marks are bounded functions of the past of the clock.
   have hG : StronglyMeasurable[𝒢 s] fun ω ↦ ∫ β, A.indicator (chain N s) (ω, β) ∂markLaw a b := by
     let : MeasurableSpace Ω := 𝒢 s
@@ -430,14 +432,6 @@ theorem integral_chain_eq_exp_smul_twoStateGenerator
     simp [twoStateGenerator_zero]
   · rw [exp_smul_twoStateGenerator_apply_zero_one hab]
 
-/-- The rate `a + b` of the clock times the probability `a / (a + b)` of the mark `true` is the rate
-`a` of the jumps from `0` to `1`. -/
-private theorem add_mul_div_add (a b : ℝ≥0) : ((a : ℝ) + b) * (a / (a + b)) = a := by
-  rcases eq_or_ne ((a : ℝ) + b) 0 with h | h
-  · have ha : (a : ℝ) = 0 := le_antisymm (by linarith [b.coe_nonneg]) a.coe_nonneg
-    simp [ha]
-  · exact mul_div_cancel₀ _ h
-
 /-- The mean of `f (X t)` over an event `A` is affine in the mean of the chain over `A`. -/
 private theorem setIntegral_comp_chain [IsFiniteMeasure P] {Q : Measure (ℕ → Bool)}
     [IsFiniteMeasure Q] (hNm : ∀ t, Measurable (N t)) (f : ℝ → ℝ) (t : ℝ≥0)
@@ -474,25 +468,32 @@ private theorem setIntegral_comp_chain_sub
       simpa using (((hasDerivAt_id x).sub_const (s : ℝ)).const_mul ((a : ℝ) + b)).fun_neg
     refine (((hlin.exp.mul_const (c - ρ * q)).const_add (ρ * q)).const_mul
       (f 1 - f 0)).congr_deriv ?_
+    have hρ : ((a : ℝ) + b) * ρ = a :=
+      mul_div_cancel_of_imp' fun h ↦ by linarith [a.coe_nonneg, b.coe_nonneg]
     simp only [φ]
-    have := add_mul_div_add a b
-    simp only [ρ] at *
-    linear_combination (f 1 - f 0) * q * this
+    linear_combination (f 1 - f 0) * q * hρ
   have hint (r : ℝ≥0) : ∫ ω in A, generator a b f (chain N r ω) ∂P.prod (markLaw a b) =
       (f 1 - f 0) * (a * q - (a + b) * ∫ ω in A, chain N r ω ∂P.prod (markLaw a b)) := by
     rw [setIntegral_comp_chain hNm, generator_zero, generator_one]
     simp only [q]
     ring
-  rw [setIntegral_comp_chain hNm, setIntegral_comp_chain hNm,
-    setIntegral_congr_fun measurableSet_Ioc fun r hr ↦ by rw [hint r, hφ hr.1.le],
-    setIntegral_Ioc_nnvolume _ hst, intervalIntegral.integral_congr
-      (g := fun x ↦ (f 1 - f 0) * (a * q - (a + b) * φ x)) fun x hx ↦ ?_,
-    intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ ↦ hderiv x)
-      ((by fun_prop : Continuous fun x ↦ (f 1 - f 0) * (a * q - (a + b) * φ x)).intervalIntegrable
-        _ _), hφ hst, hφ le_rfl]
-  · ring
-  · rw [uIcc_of_le (NNReal.coe_le_coe.2 hst)] at hx
-    simp only [Real.coe_toNNReal x (s.coe_nonneg.trans hx.1)]
+  have hcont : Continuous fun x ↦ (f 1 - f 0) * (a * q - (a + b) * φ x) := by fun_prop
+  -- Dynkin's formula is the fundamental theorem of calculus for `(f 1 - f 0) * φ`.
+  calc ∫ ω in A, f (chain N t ω) ∂P.prod (markLaw a b) -
+        ∫ ω in A, f (chain N s ω) ∂P.prod (markLaw a b)
+      = (f 1 - f 0) * φ t - (f 1 - f 0) * φ s := by
+        rw [setIntegral_comp_chain hNm, setIntegral_comp_chain hNm, hφ hst, hφ le_rfl]
+        ring
+    _ = ∫ x in (s : ℝ)..t, (f 1 - f 0) * (a * q - (a + b) * φ x) :=
+        (intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ ↦ hderiv x)
+          (hcont.intervalIntegrable _ _)).symm
+    _ = ∫ r in Ioc s t, (f 1 - f 0) * (a * q - (a + b) * φ r) ∂nnvolume := by
+        rw [setIntegral_Ioc_nnvolume _ hst]
+        refine intervalIntegral.integral_congr fun x hx ↦ ?_
+        rw [uIcc_of_le (NNReal.coe_le_coe.2 hst)] at hx
+        simp only [Real.coe_toNNReal x (s.coe_nonneg.trans hx.1)]
+    _ = ∫ r in Ioc s t, ∫ ω in A, generator a b f (chain N r ω) ∂P.prod (markLaw a b) ∂nnvolume :=
+        setIntegral_congr_fun measurableSet_Ioc fun r hr ↦ by rw [hint r, hφ hr.1.le]
 
 /-- **The martingale drifts of the chain.** For every function `f`, the process
 `f (X t) - ∫_0^t A f (X s) ds` is a martingale for the natural filtration of the chain, where `A` is
@@ -553,9 +554,9 @@ theorem integral_abs_generator_chain_le
     simp only [neg_nonpos]; positivity))
   have hx1 : 1 - exp (-((a + b) * t : ℝ)) ≤ 1 := sub_le_self _ (exp_pos _).le
   have hρ0 : 0 ≤ (a : ℝ) / (a + b) := by positivity
-  have hρ := add_mul_div_add a b
   have ha := a.coe_nonneg
   have hb := b.coe_nonneg
+  have hρ : ((a : ℝ) + b) * (a / (a + b)) = a := mul_div_cancel_of_imp' fun h ↦ by linarith
   nlinarith [mul_nonneg hb hρ0, mul_nonneg ha hρ0,
     mul_nonneg (mul_nonneg hb hρ0) (sub_nonneg.2 hx1), mul_nonneg (mul_nonneg ha hρ0) hx0]
 

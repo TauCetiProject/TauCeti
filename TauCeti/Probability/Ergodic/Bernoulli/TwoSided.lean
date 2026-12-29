@@ -36,7 +36,7 @@ Bernoulli action of an infinite group
 Since the shift by `-g` is ergodic whenever the shift by `g` is (`Ergodic.shift_neg`), the
 two-sided Bernoulli shift is also ergodic for its inverse `x ↦ (n ↦ x (n - 1))`
 (`MeasureTheory.Measure.ergodic_shift_neg_one_infinitePi_const`). Each coordinate of
-`Bern(s)^{⊗ℤ}` on `ℤ → Bool` equals `true` with probability `s`
+`Bern(s)^{⊗ι}` on `ι → Bool`, in particular for `ι = ℤ`, equals `true` with probability `s`
 (`MeasureTheory.Measure.infinitePi_bernoulli_real_apply_eq_true`).
 
 ## Main results
@@ -44,7 +44,7 @@ two-sided Bernoulli shift is also ergodic for its inverse `x ↦ (n ↦ x (n - 1
 * `MeasureTheory.Measure.ergodic_shift_one_infinitePi_const`: the two-sided Bernoulli shift is
   ergodic.
 * `MeasureTheory.Measure.ergodic_shift_neg_one_infinitePi_const`: so is its inverse.
-* `MeasureTheory.Measure.infinitePi_bernoulli_real_apply_eq_true`: `Bern(s)^{⊗ℤ}` has density `s`.
+* `MeasureTheory.Measure.infinitePi_bernoulli_real_apply_eq_true`: `Bern(s)^{⊗ι}` has density `s`.
 -/
 
 public section
@@ -77,10 +77,11 @@ theorem ergodic_shift_neg_one_infinitePi_const (p : Measure A) [IsProbabilityMea
   (ergodic_shift_one_infinitePi_const p).shift_neg
 
 open ProbabilityTheory unitInterval in
-/-- `Bern(s)^{⊗ℤ}` has density `s`: each coordinate equals `true` with probability `s`. -/
-theorem infinitePi_bernoulli_real_apply_eq_true (s : I) (x : ℤ) :
-    (Measure.infinitePi fun _ : ℤ => Ber(true, false, s)).real {ε | ε x = true} = s := by
-  rw [← preimage_ofPred_eq (p := (· = true)) (f := fun ε : ℤ → Bool => ε x),
+/-- `Bern(s)^{⊗ι}` has density `s`, for every index type `ι`: each coordinate equals `true` with
+probability `s`. -/
+theorem infinitePi_bernoulli_real_apply_eq_true {ι : Type*} (s : I) (x : ι) :
+    (Measure.infinitePi fun _ : ι => Ber(true, false, s)).real {ε | ε x = true} = s := by
+  rw [← preimage_ofPred_eq (p := (· = true)) (f := fun ε : ι → Bool => ε x),
     (measurePreserving_eval_infinitePi _ x).measureReal_preimage
       (MeasurableSet.of_discrete).nullMeasurableSet]
   simp
