@@ -15,7 +15,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Basic
 import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Basic
+import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 import TauCeti.FieldTheory.GaloisCohomology.AlgClosedResidue
 import TauCeti.RingTheory.DiscreteValuationRing.AlgClosedResidue
@@ -143,10 +143,14 @@ theorem torusCommHopfAlgProperty.exists_eq_inv_mul_mapValue_of_norm_surjective
   have hsplitM : splitTorusCommHopfAlgProperty M (FiniteTypeCommHopfAlgCat.baseChange (K := M) T) :=
     (splitTorusCommHopfAlgProperty M).prop_of_iso
       (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := E) K M T) (hE.baseChange M)
-  have := hT.isMulTorsionFree_characterGroup M
+  have := CommHopfAlgCat.isMulTorsionFree_characterGroup T.obj (hT.geometricallyReduced K T)
+    (hT.geometricallyConnected K T) M
+  have hsplit : MultiplicativeType.SplitsOver K M T :=
+    MultiplicativeType.splitsOver_iff_groupLikeSpannedProperty_baseChange.2
+      (hsplitM.groupLikeSpanned M _)
   refine GaloisPoints.exists_eq_inv_mul_mapValue_of_tower (M := M) c hc
     (MultiplicativeType.exists_eq_inv_mul_mapValue_of_splitsOver_of_norm_surjective
-      (hN M) hsplitM.splitsOver _ fun γ δ ↦ ?_)
+      (hN M) hsplit _ fun γ δ ↦ ?_)
   rw [map_mul, hc, map_mul, GaloisPoints.mapValue_toAlgHom_mapValue_restrictNormalHom]
 
 /-- **The Galois cohomology of a torus vanishes in degree one**, over the fraction field `K` of a

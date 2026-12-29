@@ -11,6 +11,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.GeometricallyReduced.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 public import TauCeti.Algebra.Bialgebra.GroupLike.Torsion
+import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.GeometricallyReduced.BaseChange
 
 /-!
 # The characters of a geometrically reduced, geometrically connected affine group are torsion free
@@ -40,6 +42,9 @@ group, so in particular no nontrivial `μ_n`-quotient.
 
 ## Main declarations
 
+* `TauCeti.CommHopfAlgCat.isMulTorsionFree_characterGroup`: the characters over any extension of the
+  base field of a geometrically reduced, geometrically connected commutative Hopf algebra form a
+  torsion-free group.
 * `TauCeti.CommHopfAlgCat.isMulTorsionFree_geometricCharacterGroup`: **the geometric character
   group of a geometrically reduced, geometrically connected commutative Hopf algebra is torsion
   free.**
@@ -69,17 +74,26 @@ variable {k : Type u} [Field k] (H : CommHopfAlgCat.{u} k)
 
 namespace CommHopfAlgCat
 
+/-- The characters over any extension `M` of the base field of a geometrically reduced,
+geometrically connected commutative Hopf algebra form a torsion-free group. -/
+theorem isMulTorsionFree_characterGroup
+    (hred : geometricallyReducedCommHopfAlgProperty k H)
+    (hconn : geometricallyConnectedCommHopfAlgProperty k H)
+    (M : Type u) [Field M] [Algebra k M] :
+    IsMulTorsionFree (_root_.GroupLike M (M ⊗[k] (H : Type u))) := by
+  have : IsReduced (CommHopfAlgCat.baseChange (K := M) H) := (hred.baseChange M).isReduced
+  have : ConnectedSpace (PrimeSpectrum (CommHopfAlgCat.baseChange (K := M) H)) :=
+    (hconn.baseChange k M H).connectedSpace
+  exact isMulTorsionFree_groupLike_of_isReduced_of_connectedSpace M
+    (CommHopfAlgCat.baseChange (K := M) H)
+
 /-- **The geometric character group of a geometrically reduced, geometrically connected
 commutative Hopf algebra is torsion free.** -/
 theorem isMulTorsionFree_geometricCharacterGroup
     (hred : geometricallyReducedCommHopfAlgProperty k H)
     (hconn : geometricallyConnectedCommHopfAlgProperty k H) :
-    IsMulTorsionFree (CommHopfAlgCat.geometricCharacterGroup H) := by
-  have _ := (Algebra.isGeometricallyReduced_field_iff k (H : Type u)).mp
-    hred.isGeometricallyReduced
-  have _ := hconn.connectedSpace_algebraicClosureBaseChange
-  exact isMulTorsionFree_groupLike_of_isReduced_of_connectedSpace (AlgebraicClosure k)
-    (AlgebraicClosure k ⊗[k] (H : Type u))
+    IsMulTorsionFree (CommHopfAlgCat.geometricCharacterGroup H) :=
+  isMulTorsionFree_characterGroup H hred hconn (AlgebraicClosure k)
 
 /-- The additive character group of a geometrically reduced, geometrically connected commutative
 Hopf algebra has no additive torsion. -/

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.FieldTheory.Galois.GaloisClosure
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
-public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting
 import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
@@ -39,8 +38,6 @@ lattice factors through a finite quotient.
   for a closed subgroup, may be checked after an algebraic extension.
 * `TauCeti.torusCommHopfAlgProperty.exists_finiteGalois_split`: a torus splits over a finite Galois
   extension.
-* `TauCeti.splitTorusCommHopfAlgProperty.splitsOver`: over a field that splits a torus, its
-  characters span the coordinate ring.
 
 ## References
 
@@ -131,22 +128,5 @@ theorem exists_finiteGalois_split {k : Type u} [Field k]
     ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp hE)⟩
 
 end torusCommHopfAlgProperty
-
-/-! ### The characters over a splitting field -/
-
-section Characters
-
-variable {k : Type u} [Field k] {T : FiniteTypeCommHopfAlgCat.{u, u} k} {M : Type u} [Field M]
-  [Algebra k M]
-
-/-- If the base change of an affine group of finite type to `M` is a split torus, the group splits
-over `M`: its characters over `M` span the coordinate ring. -/
-theorem splitTorusCommHopfAlgProperty.splitsOver
-    (h : splitTorusCommHopfAlgProperty M (FiniteTypeCommHopfAlgCat.baseChange (K := M) T)) :
-    MultiplicativeType.SplitsOver k M T :=
-  Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.1
-    ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).1 (h.groupLikeSpanned M _))
-
-end Characters
 
 end TauCeti

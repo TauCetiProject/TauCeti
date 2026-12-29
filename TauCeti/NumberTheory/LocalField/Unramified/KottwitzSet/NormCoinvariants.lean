@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
-import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Basic
+import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 import TauCeti.RingTheory.DiscreteValuationRing.AlgClosedResidue
 
@@ -34,7 +34,8 @@ a finite Galois extension `L` of `Breve E` that contains `M` and to which `σ` e
 
 If `M` is Galois over `E`, a suitable field `L` exists, namely a compositum of `Breve E` and `M`
 (`TauCeti.MaxUnramifiedCompletion.exists_isGalois_algEquiv_frobenius`). The isomorphism does not
-change if `L` is replaced by a larger field, and the class of `N(λ(u))` does not depend on `u`.
+change if `L` is replaced by a larger field, compatibly with the embeddings of `M`, and the class of
+`N(λ(u))` does not depend on `u`.
 
 For a torus that splits over `Breve E`, the isomorphism
 `TauCeti.MaxUnramifiedCompletion.torusKottwitzMulEquiv` describes `B(T)` without an auxiliary field,
@@ -50,7 +51,8 @@ by the coinvariants of `σ` on the cocharacters over `Breve E`.
 * `TauCeti.MaxUnramifiedCompletion.torusNormKottwitzMulEquiv_mk_galoisNorm`,
   `TauCeti.MaxUnramifiedCompletion.torusNormKottwitzMulEquiv_symm_mk`: the values of the isomorphism
   and of its inverse.
-* `TauCeti.MaxUnramifiedCompletion.torusNormKottwitzMulEquiv_eq_of_tower`: independence of `L`.
+* `TauCeti.MaxUnramifiedCompletion.torusNormKottwitzMulEquiv_eq_of_tower`: the isomorphism does not
+  change if `L` is replaced by a larger field, compatibly with the embeddings of `M`.
 * `TauCeti.MaxUnramifiedCompletion.torusNormKottwitzMulEquiv_mapDomain`: naturality in `T`.
 * `TauCeti.TorusCommHopfAlgCat.nonempty_kottwitzSet_mulEquiv_coinvariants`: for every torus `T`
   over `E` and every finite Galois extension `M` of `E` that splits `T`, the group `B(T)` is
@@ -95,7 +97,7 @@ the group of cocharacters over `M`. For its values see `torusNormKottwitzMulEqui
 noncomputable def torusNormKottwitzMulEquiv :
     KottwitzSet E H ≃* Multiplicative (cocharacterRepresentation E M H).Coinvariants :=
   twistedConjClassesNormMulEquivCoinvariants hsplit
-    (norm_surjective_of_isAlgClosed_residueField_of_intermediateField 𝒪[Breve E] (Breve E) L)
+    (fun F ↦ norm_surjective_of_isAlgClosed_residueField_of_tower 𝒪[Breve E] (Breve E) F L)
     hφ.choose_spec (fun _ ↦ frobenius_eq_self_iff.1) normalizedValuation_comp_frobenius
     (Valuation.normalizedValuation_surjective _) fun _ hn ↦
       ker_normalizedValuation_comp_normUnits_subset_range_commutatorMap_iterate hφ.choose_spec hn
@@ -105,7 +107,7 @@ the cocharacter `χ ↦ v(N(χ(t)))`. Every element of `B(T)` is the class of su
 `galoisNorm_surjective`. -/
 @[simp]
 theorem torusNormKottwitzMulEquiv_mk_galoisNorm (t : WithConv (H →ₐ[E] L)) :
-    torusNormKottwitzMulEquiv hsplit hφ (.mk _ (AlgHom.galoisNorm (Breve E) t)) =
+    torusNormKottwitzMulEquiv hsplit hφ (.mk _ (galoisNorm (Breve E) t)) =
       .ofAdd (Coinvariants.mk (cocharacterRepresentation E M H)
         (cocharacterOfPoint hsplit ((valuation (Breve E)).normalizedValuation.comp
           (Algebra.normUnits (Breve E))) t).toAdd) :=
@@ -119,11 +121,12 @@ theorem torusNormKottwitzMulEquiv_symm_mk {u : Lˣ}
     (l : CocharacterGroup E M H) :
     (torusNormKottwitzMulEquiv hsplit hφ).symm
         (.ofAdd (Coinvariants.mk (cocharacterRepresentation E M H) l)) =
-      .mk _ (AlgHom.galoisNorm (Breve E) (pointOfCocharacter hsplit u (.ofAdd l))) :=
+      .mk _ (galoisNorm (Breve E) (pointOfCocharacter hsplit u (.ofAdd l))) :=
   twistedConjClassesNormMulEquivCoinvariants_symm_mk hsplit _ _ _ _ _ _ hu l
 
-/-- **Independence of the auxiliary extension.** If the finite Galois extension `L` of `Breve E` is
-replaced by a larger one, the isomorphism does not change. -/
+/-- **Compatibility with enlarging the auxiliary extension.** If the finite Galois extension `L` of
+`Breve E` is replaced by a larger one `L'`, such that the embedding of `M` into `L'` is the one into
+`L` followed by the inclusion, the isomorphism does not change. -/
 theorem torusNormKottwitzMulEquiv_eq_of_tower {L' : Type u} [Field L'] [Algebra E L']
     [Algebra (Breve E) L'] [IsScalarTower E (Breve E) L'] [FiniteDimensional (Breve E) L']
     [IsGalois (Breve E) L'] [Algebra M L'] [IsScalarTower E M L'] [Algebra L L']
@@ -136,7 +139,7 @@ theorem torusNormKottwitzMulEquiv_eq_of_tower {L' : Type u} [Field L'] [Algebra 
   refine MulEquiv.ext fun c ↦ ?_
   obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ c
   obtain ⟨t, rfl⟩ := galoisNorm_surjective (L := L') hsplit
-    (norm_surjective_of_isAlgClosed_residueField_of_intermediateField 𝒪[Breve E] (Breve E) L') b
+    (fun F ↦ norm_surjective_of_isAlgClosed_residueField_of_tower 𝒪[Breve E] (Breve E) F L') b
   rw [torusNormKottwitzMulEquiv_mk_galoisNorm,
     ← WithConv.galoisNorm_galoisNorm (K := Breve E) (L := L),
     torusNormKottwitzMulEquiv_mk_galoisNorm, cocharacterOfPoint_galoisNorm, MonoidHom.comp_assoc,
@@ -172,7 +175,8 @@ theorem TorusCommHopfAlgCat.nonempty_kottwitzSet_mulEquiv_coinvariants
     [IsGalois E M] (hsplit : SplitsOver E M T.obj) :
     Nonempty (KottwitzSet E T.obj ≃*
       Multiplicative (cocharacterRepresentation E M T.obj).Coinvariants) := by
-  have := T.property.isMulTorsionFree_characterGroup M
+  have := CommHopfAlgCat.isMulTorsionFree_characterGroup T.obj.obj
+    (T.property.geometricallyReduced E T.obj) (T.property.geometricallyConnected E T.obj) M
   obtain ⟨L, _, _, _, _, _, _, _, _, hφ⟩ := exists_isGalois_algEquiv_frobenius (E := E) M
   exact ⟨torusNormKottwitzMulEquiv (L := L) hsplit hφ⟩
 
@@ -186,6 +190,7 @@ theorem TorusCommHopfAlgCat.exists_nonempty_kottwitzSet_mulEquiv_coinvariants
       Nonempty (KottwitzSet E T.obj ≃*
         Multiplicative (cocharacterRepresentation E M T.obj).Coinvariants) :=
   have ⟨M, hM⟩ := T.property.exists_finiteGalois_split
-  ⟨M, hM.splitsOver, T.nonempty_kottwitzSet_mulEquiv_coinvariants hM.splitsOver⟩
+  have hsplit := splitsOver_iff_groupLikeSpannedProperty_baseChange.2 (hM.groupLikeSpanned M _)
+  ⟨M, hsplit, T.nonempty_kottwitzSet_mulEquiv_coinvariants hsplit⟩
 
 end TauCeti

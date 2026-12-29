@@ -180,8 +180,11 @@ theorem exists_linearMap_eq_sum_smul_of_forall_isPGroup
       ∀ f : S → M, IsCocycle₁ f → IsCoboundary₁ f)
     (b : X →ₗ[k] M) (hb : ∀ (g : G) x, b (g • x) = g • b x) :
     ∃ c : X →ₗ[k] M, ∀ x, b x = ∑ g : G, g • c (g⁻¹ • x) := by
-  have hinv : b ∈ (conjRepresentation k G M X).invariants :=
-    (Representation.mem_linHom_invariants_iff_isIntertwining b).2 ⟨hb⟩
+  have hinv : b ∈ (conjRepresentation k G M X).invariants := by
+    rw [conjRepresentation]
+    refine (Representation.mem_linHom_invariants_iff_isIntertwining b).2
+      ((Representation.isIntertwiningMap_iff _ _ _).2 ?_)
+    simpa only [Representation.ofDistribMulAction_apply_apply] using hb
   have h := isZero_tateCohomology_conjRepresentation (X := X) hk h₀ h₁ 0
   obtain ⟨c, hc⟩ :=
     (TateCohomology.H0π_eq_zero_iff (M := of (conjRepresentation k G M X)) ⟨b, hinv⟩).1
@@ -335,7 +338,7 @@ theorem exists_monoidHom_eq_prod_smul_of_forall_isPGroup
     (fun p _ S _ hS ↦ forall_exists_sum_smul_eq_additive_iff.2 (h₀ p S hS))
     (fun p _ S hS _ hf ↦
       isCoboundary₁_additive_iff.2 (h₁ p S hS _ (isCocycle₁_additive_iff.1 hf)))
-    b.toAdditive fun g x ↦ hb g x.toMul
+    b.toAdditive fun g x ↦ Additive.toMul.injective (by simpa using hb g x.toMul)
   refine ⟨MonoidHom.toAdditive.symm c, fun x ↦ ?_⟩
   simpa using congrArg Additive.toMul (hc (.ofMul x))
 

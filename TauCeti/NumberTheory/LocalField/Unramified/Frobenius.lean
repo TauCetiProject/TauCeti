@@ -321,6 +321,11 @@ theorem ker_normalizedValuation_comp_normUnits_subset_range_commutatorMap_iterat
   have hx1 : valuation (Breve E) (Algebra.norm (Breve E) (x : L)) = 1 := by
     rw [← Algebra.coe_normUnits]
     exact (valuation (Breve E)).normalizedValuation_eq_one_iff.mp hx
+  obtain ⟨u, hu⟩ : ∃ u : 𝒪[Breve E]ˣ, Algebra.norm (Breve E) (x : L) = algebraMap _ _ u.val := by
+    have hv := Valuation.integer.integers (valuation (Breve E))
+    obtain ⟨r, hr⟩ := hv.exists_of_le_one hx1.le
+    obtain ⟨u, rfl⟩ := hv.isUnit_iff_valuation_eq_one.2 (hr ▸ hx1)
+    exact ⟨u, hr.symm⟩
   obtain ⟨p, f, _, _, hf, hpow⟩ := exists_residue_integerFrobenius_eq_pow E
   let : Algebra 𝒪[Breve E] L := ((algebraMap (Breve E) L).comp (algebraMap 𝒪[Breve E] _)).toAlgebra
   have : IsScalarTower 𝒪[Breve E] (Breve E) L := .of_algebraMap_eq fun _ ↦ rfl
@@ -335,8 +340,7 @@ theorem ker_normalizedValuation_comp_normUnits_subset_range_commutatorMap_iterat
     (φ := (φ : L →+* L) ^ n) (mul_ne_zero hf hn) (fun r ↦ by
       rw [(IsLocalRing.residue 𝒪[Breve E]).map_pow_endomorphism_apply hpow, ← pow_mul])
     (fun r ↦ by rw [RingHom.coe_pow, RingHom.coe_pow, RingHom.coe_coe, (hσ.iterate_right n).eq])
-    (x := (x : L)) ⟨(((Valuation.integer.integers (valuation (Breve E))).isUnit_iff_valuation_eq_one
-      (x := ⟨Algebra.norm (Breve E) (x : L), hx1.le⟩)).mpr hx1).unit, rfl⟩
+    ⟨u, hu⟩
   refine ⟨z, Units.ext ?_⟩
   rw [MonoidHom.commutatorMap_apply, Units.val_div_eq_div_val, (hval.iterate_right n).eq,
     ← hz, RingHom.coe_pow, RingHom.coe_coe]

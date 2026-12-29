@@ -79,8 +79,7 @@ extension of a finite extension of `K`.
   surjective**.
 * `TauCeti.norm_surjective_of_isAlgClosed_residueField`: the norm of a finite separable extension of
   the fraction field `K` is surjective.
-* `TauCeti.norm_surjective_of_isAlgClosed_residueField_of_tower`,
-  `TauCeti.norm_surjective_of_isAlgClosed_residueField_of_intermediateField`: the same over a finite
+* `TauCeti.norm_surjective_of_isAlgClosed_residueField_of_tower`: the same over a finite
   extension of `K`.
 * `TauCeti.exists_units_div_map_eq_of_norm_eq`: Lang's theorem for the units of a finite extension
   of `K`, for a lift of a power of the Frobenius of the residue field.
@@ -392,13 +391,6 @@ theorem norm_surjective_of_isAlgClosed_residueField_of_tower (M : Type*) [Field 
   have : IsScalarTower R K L := .of_algebraMap_eq' rfl
   obtain ⟨_, _, _, _, _⟩ := integralClosure_aux R K L
   exact norm_surjective_of_isAlgClosed_residueField (integralClosure R L) L M
-
-include R in
-/-- The norm from a finite separable extension of `K` to an intermediate field is surjective. -/
-theorem norm_surjective_of_isAlgClosed_residueField_of_intermediateField
-    [Algebra.IsSeparable K L] (F : IntermediateField K L) :
-    Function.Surjective (Algebra.norm F : L → F) :=
-  norm_surjective_of_isAlgClosed_residueField_of_tower R K F L
 
 /-! ### Lang's theorem for the units of a finite extension -/
 

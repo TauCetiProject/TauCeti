@@ -18,18 +18,18 @@ import TauCeti.FieldTheory.Galois.Trace
 
 Let `T = Spec H` be a commutative affine monoid over a commutative semiring `R`, for instance a
 commutative affine group, and let `L / K` be a finite Galois extension of fields over `R`. The
-product of the conjugates of a point `t ∈ T(L)` under `Gal(L/K)` is invariant under `Gal(L/K)`, so it
-comes from a unique point of `T(K)`, the norm of `t`. This file defines the norm `T(L) → T(K)` as a
-homomorphism and proves its functoriality. For the multiplicative group it is the norm `Lˣ → Kˣ` of
-fields.
+product of the conjugates of a point `t ∈ T(L)` under `Gal(L/K)` is invariant under `Gal(L/K)`, so
+it comes from a unique point of `T(K)`, the norm of `t`. This file defines the norm `T(L) → T(K)` as
+a homomorphism and proves its functoriality. For the multiplicative group it is the norm `Lˣ → Kˣ`
+of fields.
 
 ## Main definitions
 
-* `AlgHom.galoisNorm`: the norm `T(L) → T(K)`.
+* `TauCeti.galoisNorm`: the norm `T(L) → T(K)`.
 
 ## Main results
 
-* `AlgHom.mapValue_galoisNorm`: in `T(L)`, the norm of `t` is the product of the conjugates of `t`.
+* `TauCeti.mapValue_galoisNorm`: in `T(L)`, the norm of `t` is the product of the conjugates of `t`.
 * `WithConv.galoisNorm_mapValue_toAlgHom`: the norm of a point `b` of `T(K)` is `b ^ [L : K]`.
 * `WithConv.galoisNorm_self`: the norm of the extension `K / K` is the identity.
 * `AlgEquiv.galoisNorm_mapValue_algEquiv`, `AlgEquiv.galoisNorm_mapValue_gal`: compatibility with
@@ -40,9 +40,9 @@ fields.
 
 public section
 
-open WithConv
+open AlgHom WithConv
 
-namespace AlgHom
+namespace TauCeti
 
 variable {R H : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
   (K : Type*) {L : Type*} [Field K] [Field L] [Algebra R K] [Algebra R L] [Algebra K L]
@@ -69,7 +69,7 @@ private theorem prod_mapValue_mem_mrange (t : WithConv (H →ₐ[R] L)) :
 /-- **The norm on the points of a commutative affine monoid.** For a commutative affine monoid
 `T = Spec H`, for instance a commutative affine group, and a finite Galois extension `L / K`, the
 norm `T(L) → T(K)` sends `t` to the product of its conjugates under `Gal(L/K)`; see
-`AlgHom.mapValue_galoisNorm`. -/
+`TauCeti.mapValue_galoisNorm`. -/
 noncomputable def galoisNorm : WithConv (H →ₐ[R] L) →* WithConv (H →ₐ[R] K) :=
   (MulEquiv.ofBijective _ (bijective_mrangeRestrict_mapValue (H := H) K)).symm.toMonoidHom.comp
     ((∏ γ : Gal(L/K), mapValue (H := H) ((γ : L →ₐ[K] L).restrictScalars R)).codRestrict _
@@ -96,7 +96,7 @@ theorem _root_.WithConv.galoisNorm_mapValue_toAlgHom (b : WithConv (H →ₐ[R] 
 /-- The lemma `WithConv.galoisNorm_mapValue_toAlgHom` in the form for `simp`, which unfolds
 `AlgHom.mapValue`. -/
 @[simp]
-theorem galoisNorm_toConv_toAlgHom_comp (f : H →ₐ[R] K) :
+theorem _root_.AlgHom.galoisNorm_toConv_toAlgHom_comp (f : H →ₐ[R] K) :
     galoisNorm K (toConv ((IsScalarTower.toAlgHom R K L).comp f)) =
       toConv f ^ Module.finrank K L := by
   rw [← WithConv.galoisNorm_mapValue_toAlgHom (L := L), mapValue_apply, ofConv_toConv]
@@ -175,4 +175,4 @@ theorem _root_.BialgHom.galoisNorm_mapDomain {H' : Type*} [Semiring H'] [Bialgeb
   rw [mapValue_galoisNorm, ← BialgHom.mapDomain_mapValue_apply, mapValue_galoisNorm, map_prod]
   exact Finset.prod_congr rfl fun γ _ ↦ (BialgHom.mapDomain_mapValue_apply ..).symm
 
-end AlgHom
+end TauCeti

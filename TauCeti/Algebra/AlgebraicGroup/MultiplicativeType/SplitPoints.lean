@@ -9,6 +9,8 @@ public import Mathlib.FieldTheory.Normal.Basic
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.EssentialImage
 public import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
 public import TauCeti.Algebra.Group.TypeTags.IntDual
@@ -41,6 +43,8 @@ with `X →* Lˣ` it acts by `b ↦ σ ∘ b ∘ σ⁻¹`.
 
 ## Main results
 
+* `TauCeti.MultiplicativeType.splitsOver_iff_groupLikeSpannedProperty_baseChange`: for groups of
+  finite type over a field, comparison with `TauCeti.DiagonalizableGroup.groupLikeSpannedProperty`.
 * `TauCeti.MultiplicativeType.val_splitPointsMulEquiv_apply`: the homomorphism attached to a point
   sends a character to its value at the point.
 * `TauCeti.MultiplicativeType.splitPointsMulEquiv_mapValue`,
@@ -74,6 +78,16 @@ abbrev SplitsOver : Prop :=
   Submodule.span L (Set.range (GroupLike.val (R := L) (A := L ⊗[k] H))) = ⊤
 
 end Defs
+
+/-- An affine group of finite type over a field `k` splits over an extension `L` exactly when its
+base change to `L` is diagonalizable, in the sense that its group-like elements span. -/
+theorem splitsOver_iff_groupLikeSpannedProperty_baseChange.{u} {k L : Type u} [Field k]
+    [Field L] [Algebra k L] {H : FiniteTypeCommHopfAlgCat.{u, u} k} :
+    SplitsOver k L H ↔ DiagonalizableGroup.groupLikeSpannedProperty L
+      (FiniteTypeCommHopfAlgCat.baseChange (K := L) H) :=
+  Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.symm.trans
+    (DiagonalizableGroup.groupLikeSpannedProperty_iff L
+      (FiniteTypeCommHopfAlgCat.baseChange (K := L) H)).symm
 
 /-- If the characters over a faithfully flat splitting algebra are finitely generated,
 the group is of finite type over the base. -/
