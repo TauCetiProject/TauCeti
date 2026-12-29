@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.MeasureTheory.Function.IntervalStep.CellAverage
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.FloorStep
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Function.Floor
@@ -366,36 +367,21 @@ theorem IsRegularlyVarying.integral (h : IsRegularlyVarying ρ U) (hU : Measurab
 
 /-! ### Karamata's theorem for sequences -/
 
-/-- The sum of the terms `a 1, …, a n` is the integral over `(0, n]` of the extension
-`x ↦ a ⌈x⌉₊`. -/
-private theorem integral_natCeil_eq_sum_Icc (a : ℕ → ℝ) (n : ℕ) :
-    ∫ t in (0 : ℝ)..n, a ⌈t⌉₊ = ∑ k ∈ Finset.Icc 1 n, a k := by
-  have hfloor := intervalIntegral_floor_div (fun k ↦ a (k + 1)) 1 n
-  simp only [mul_one, div_one, one_smul] at hfloor
-  rw [← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range, Nat.add_sub_cancel]
-  simp only [Nat.add_comm 1]
-  rw [← hfloor]
-  -- Off the countable set of natural numbers, `⌈t⌉₊ = ⌊t⌋₊ + 1` for `t > 0`.
-  refine integral_congr_ae ?_
-  filter_upwards [(countable_range (Nat.cast : ℕ → ℝ)).ae_notMem volume] with t ht hmem
-  rw [uIoc_of_le n.cast_nonneg] at hmem
-  congr 1
-  refine le_antisymm (Nat.ceil_le_floor_add_one t) (Nat.succ_le_of_lt (Nat.lt_ceil.2 ?_))
-  exact (Nat.floor_le hmem.1.le).lt_of_ne fun h ↦ ht ⟨_, h⟩
-
 /-- **Karamata's theorem for sequences.** If `a` is regularly varying with index `ρ ≥ -1`, then
 `n * a n / ∑ k ∈ Finset.Icc 1 n, a k → ρ + 1`. -/
 theorem IsRegularlyVarying.tendsto_natCast_mul_div_sum_Icc_of_natCeil {a : ℕ → ℝ}
     (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) (hρ : -1 ≤ ρ) :
     Tendsto (fun n : ℕ ↦ n * a n / ∑ k ∈ Finset.Icc 1 n, a k) atTop (𝓝 (ρ + 1)) := by
+  -- The sum is the integral of the step function `t ↦ a ⌈t⌉₊`.
+  have hsum (n : ℕ) : ∫ t in (0 : ℝ)..n, a ⌈t⌉₊ = ∑ k ∈ Finset.Icc 1 n, a k := by
+    simpa [intervalCellIndex_def, Finset.sum_Icc_one_eq_sum_range] using
+      intervalIntegral_comp_intervalCellIndex a 0 1 n
   have hint (x : ℝ) : IntegrableOn (fun t ↦ a ⌈t⌉₊) (Ioc 0 x) := by
-    refine Measure.integrableOn_of_bounded (M := ∑ k ∈ Finset.range (⌈x⌉₊ + 1), |a k|)
-      measure_Ioc_lt_top.ne (measurable_from_nat.comp Nat.measurable_ceil).aestronglyMeasurable
-      ((ae_restrict_iff' measurableSet_Ioc).2 (.of_forall fun t ht ↦ ?_))
-    exact Finset.single_le_sum (f := fun k ↦ |a k|) (fun _ _ ↦ abs_nonneg _)
-      (Finset.mem_range.2 (Nat.lt_succ_of_le (Nat.ceil_mono ht.2)))
+    have h := intervalIntegrable_comp_intervalCellIndex a 0 1 ⌈x⌉₊
+    simp only [intervalCellIndex_def, sub_zero, div_one, zero_add, mul_one] at h
+    exact h.1.mono_set (Ioc_subset_Ioc_right (Nat.le_ceil x))
   refine ((h.tendsto_mul_div_integral (measurable_from_nat.comp Nat.measurable_ceil) hint hρ).comp
     tendsto_natCast_atTop_atTop).congr fun n ↦ ?_
-  simp only [Function.comp_apply, Nat.ceil_natCast, integral_natCeil_eq_sum_Icc]
+  simp only [Function.comp_apply, Nat.ceil_natCast, hsum]
 
 end TauCeti
