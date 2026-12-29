@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.PresentationComplex
-public import TauCeti.Geometry.Manifold.Morse.Triad.BoundaryFundamentalGroup
+public import TauCeti.Geometry.Manifold.Morse.Triad.Boundary.FundamentalGroup
 import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 
 /-!
