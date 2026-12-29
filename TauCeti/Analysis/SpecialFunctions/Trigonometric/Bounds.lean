@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Asymptotics.Theta
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.Analysis.SpecialFunctions.Arcosh
@@ -80,6 +81,9 @@ This gives the uniform vertical-line bound `‖Complex.cot z‖ ≤ 2 / |Real.si
 `|Real.sinh z.im| ≤ ‖Complex.sin z‖` (`Complex.abs_sinh_im_le_norm_sin`), and
 `‖Complex.cos z‖ ^ 2 + ‖Complex.sin z‖ ^ 2 = Real.cosh (2 * z.im)`
 (`Complex.sq_norm_cos_add_sq_norm_sin`).
+In terms of the exponential, `exp |Im z| / 4 ≤ ‖sin z‖` for `|Im z| ≥ log 2 / 2`
+(`Complex.exp_abs_im_div_four_le_norm_sin`), and `exp |Im z| / 2 ≤ ‖sin z‖` on the vertical lines
+where `cos (Re z) = 0` (`Complex.exp_abs_im_div_two_le_norm_sin_of_cos_re_eq_zero`).
 Both norms are at most `Real.cosh z.im` (`Complex.norm_cos_le_cosh_im`,
 `Complex.norm_sin_le_cosh_im`).
 For real `b` and positive `a`, the supremum of `‖Complex.cos (b * z)‖` on `|Im z| < a` is
@@ -618,6 +622,27 @@ theorem abs_sinh_im_le_norm_sin (z : ℂ) : |Real.sinh z.im| ≤ ‖sin z‖ := 
   have h := abs_sinh_im_le_norm_cos (π / 2 - z)
   rw [cos_pi_div_two_sub] at h
   simpa using h
+
+/-- At height `|Im z| ≥ log 2 / 2` the norm of the complex sine is at least `exp |Im z| / 4`. The
+condition on `Im z` says that `exp |Im z| / 4 ≤ |sinh (Im z)|`. -/
+theorem exp_abs_im_div_four_le_norm_sin {z : ℂ} (hz : Real.log 2 / 2 ≤ |z.im|) :
+    Real.exp |z.im| / 4 ≤ ‖sin z‖ := by
+  refine le_trans ?_ (abs_sinh_im_le_norm_sin z)
+  have h : 2 * Real.exp (-|z.im|) ≤ Real.exp |z.im| := by
+    nth_rw 1 [← Real.exp_log two_pos]
+    rw [← Real.exp_add, Real.exp_le_exp]
+    linarith
+  rw [Real.abs_sinh, Real.sinh_eq]
+  linarith
+
+/-- On the vertical lines `Re z ∈ π / 2 + π ℤ`, where `cos (Re z) = 0`, the norm of the complex sine
+is at least `exp |Im z| / 2`. -/
+theorem exp_abs_im_div_two_le_norm_sin_of_cos_re_eq_zero {z : ℂ} (hz : Real.cos z.re = 0) :
+    Real.exp |z.im| / 2 ≤ ‖sin z‖ := by
+  have h := abs_sin_re_mul_cosh_im_le_norm_sin z
+  rw [Real.abs_sin_eq_sqrt_one_sub_cos_sq, hz, zero_pow two_ne_zero, sub_zero, Real.sqrt_one,
+    one_mul, ← Real.cosh_abs] at h
+  linarith [Real.exp_le_two_mul_cosh |z.im|]
 
 /-- The norm of the complex cosine is at most `Real.cosh z.im`. -/
 theorem norm_cos_le_cosh_im (z : ℂ) : ‖cos z‖ ≤ Real.cosh z.im := by

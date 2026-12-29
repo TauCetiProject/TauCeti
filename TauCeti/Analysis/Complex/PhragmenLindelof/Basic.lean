@@ -31,12 +31,17 @@ on the closed upper half-plane. The exponent `N` is preserved, and may be negati
 function satisfies this bound on the whole plane, with `|Im z|` in place of `Im z`. For `N = 0` this
 is the bound `‖f z‖ ≤ C exp (a |Im z|)` for an entire function that is bounded on the real axis.
 
+On the right half-plane, bounds for a function of exponential type on both axes combine: if
+`‖f x‖ ≤ C exp (a x)` for real `x > 0` and `‖f (i y)‖ ≤ C exp (c |y|)` for real `y`, then
+`‖f z‖ ≤ C exp (a Re z + c |Im z|)`. This is the principle in the two quadrants.
+
 The file also proves the uniqueness statement behind Watson's lemma: a function holomorphic on a
 half-plane `a < Re z` with `‖f z‖ ≤ K exp (-A ‖z‖)` there for some `A > 0` vanishes
 (`TauCeti.PhragmenLindelof.eqOn_zero_of_norm_le_mul_exp_neg_mul_norm`). Multiplication by
 `exp (-(2 A / π) z log (1 + z))`, of norm at most `exp (A ‖z‖)` on the right half-plane, leaves a
 bounded function that decays faster than every exponential on the positive real axis, to which
-Mathlib's `PhragmenLindelof.eq_zero_on_right_half_plane_of_superexponential_decay` applies.
+Mathlib's `PhragmenLindelof.eq_zero_on_right_half_plane_of_superexponential_decay` applies. The
+bound `‖f z‖ ≤ K exp (τ Re z - δ |Im z|)` with `δ > 0` suffices too, for any real `τ`.
 
 ## Main results
 
@@ -51,8 +56,13 @@ Mathlib's `PhragmenLindelof.eq_zero_on_right_half_plane_of_superexponential_deca
 * `TauCeti.PhragmenLindelof.norm_le_mul_exp_abs_im_of_norm_le_exp`,
   `TauCeti.PhragmenLindelof.norm_le_mul_exp_abs_im_of_forall_pos_norm_le_exp`: the horizontal bound
   for entire functions bounded on the real axis.
+* `TauCeti.PhragmenLindelof.norm_le_mul_exp_re_add_abs_im_of_norm_le_exp`: the bound on the right
+  half-plane for a function of exponential type with exponential bounds on the positive real axis
+  and on the imaginary axis.
 * `TauCeti.PhragmenLindelof.eqOn_zero_of_norm_le_mul_exp_neg_mul_norm`: uniqueness for
   exponentially small functions on a half-plane.
+* `TauCeti.PhragmenLindelof.eqOn_zero_of_norm_le_mul_exp_re_sub_abs_im`: uniqueness for functions on
+  a half-plane that are exponentially small in the vertical direction.
 
 ## References
 
@@ -300,6 +310,68 @@ theorem norm_le_mul_exp_abs_im_of_norm_le_exp {a B : ℝ} (hf : Differentiable �
   gcongr
   exact le_add_of_nonneg_right hε.le
 
+/-! ### Exponential bounds on the right half-plane -/
+
+private theorem norm_exp_mul_smul (a b : ℝ) (w : ℂ) (v : E) :
+    ‖Complex.exp ((-a + b * I) * w) • v‖ = Real.exp (-(a * w.re + b * w.im)) * ‖v‖ := by
+  rw [norm_smul, Complex.norm_exp]
+  congr 2
+  simp [mul_re]
+  ring
+
+private theorem norm_exp_mul_smul_le_iff {a b : ℝ} {w : ℂ} {v : E} :
+    ‖Complex.exp ((-a + b * I) * w) • v‖ ≤ C ↔ ‖v‖ ≤ C * Real.exp (a * w.re + b * w.im) := by
+  rw [norm_exp_mul_smul, Real.exp_neg, inv_mul_le_iff₀' (Real.exp_pos _)]
+
+private theorem isBigO_exp_mul_smul {τ B : ℝ} {s : Set ℂ}
+    (hB : ∀ w ∈ s, ‖f w‖ ≤ B * Real.exp (τ * ‖w‖)) (a b : ℝ) :
+    (fun w ↦ Complex.exp ((-a + b * I) * w) • f w) =O[Bornology.cobounded ℂ ⊓ 𝓟 s]
+      fun w ↦ Real.exp ((|a| + |b| + τ) * ‖w‖ ^ (1 : ℝ)) := by
+  refine .of_bound B (eventually_inf_principal.2 <| .of_forall fun w hw ↦ ?_)
+  have ha : -(a * w.re) ≤ |a| * ‖w‖ := (neg_le_abs _).trans <| by
+    rw [abs_mul]; exact mul_le_mul_of_nonneg_left (abs_re_le_norm w) (abs_nonneg a)
+  have hb : -(b * w.im) ≤ |b| * ‖w‖ := (neg_le_abs _).trans <| by
+    rw [abs_mul]; exact mul_le_mul_of_nonneg_left (abs_im_le_norm w) (abs_nonneg b)
+  rw [norm_exp_mul_smul, Real.rpow_one, Real.norm_of_nonneg (Real.exp_pos _).le]
+  calc Real.exp (-(a * w.re + b * w.im)) * ‖f w‖
+      ≤ Real.exp ((|a| + |b|) * ‖w‖) * (B * Real.exp (τ * ‖w‖)) :=
+        mul_le_mul (Real.exp_le_exp.2 (by linarith)) (hB w hw) (norm_nonneg _) (Real.exp_pos _).le
+    _ = B * Real.exp ((|a| + |b| + τ) * ‖w‖) := by
+        rw [mul_left_comm, ← Real.exp_add, ← add_mul]
+
+/-- **Exponential bound on the right half-plane.** Let `f` be holomorphic on the open right
+half-plane, continuous on its closure and of exponential type. If `‖f x‖ ≤ C exp (a x)` on the
+positive real axis and `‖f (i y)‖ ≤ C exp (c |y|)` on the imaginary axis, then
+`‖f z‖ ≤ C exp (a Re z + c |Im z|)` on the closed right half-plane. -/
+theorem norm_le_mul_exp_re_add_abs_im_of_norm_le_exp {τ B a c : ℝ}
+    (hf : DiffContOnCl ℂ f {z | 0 < z.re})
+    (hB : ∀ z : ℂ, 0 < z.re → ‖f z‖ ≤ B * Real.exp (τ * ‖z‖))
+    (hre : ∀ x : ℝ, 0 < x → ‖f x‖ ≤ C * Real.exp (a * x))
+    (him : ∀ y : ℝ, ‖f (y * I)‖ ≤ C * Real.exp (c * |y|)) (hz : 0 ≤ z.re) :
+    ‖f z‖ ≤ C * Real.exp (a * z.re + c * |z.im|) := by
+  have hd (b : ℝ) : DiffContOnCl ℂ (fun w ↦ Complex.exp ((-a + b * I) * w) • f w) {z | 0 < z.re} :=
+    (differentiable_id.const_mul _).cexp.diffContOnCl.smul hf
+  have hreal (b x : ℝ) (hx : 0 ≤ x) : ‖Complex.exp ((-a + b * I) * x) • f x‖ ≤ C := by
+    rw [norm_exp_mul_smul_le_iff]
+    rcases hx.eq_or_lt with rfl | hx
+    · simpa using him 0
+    · simpa using hre x hx
+  have himag (b y : ℝ) (hy : b * y = c * |y|) :
+      ‖Complex.exp ((-a + b * I) * (y * I)) • f (y * I)‖ ≤ C :=
+    norm_exp_mul_smul_le_iff.2 (by simpa [hy] using him y)
+  -- Bound the twisted function with `b = ± c`, according to the sign of `Im z`.
+  rcases le_total 0 z.im with h | h
+  · rw [abs_of_nonneg h, ← norm_exp_mul_smul_le_iff]
+    exact _root_.PhragmenLindelof.quadrant_I ((hd c).mono fun w hw ↦ hw.1)
+      ⟨1, one_lt_two, _, isBigO_exp_mul_smul (fun w hw ↦ hB w (mem_reProdIm.1 hw).1) a c⟩
+      (hreal c) (fun y hy ↦ himag c y (by rw [abs_of_nonneg hy])) hz h
+  · rw [abs_of_nonpos h, ← neg_mul_comm, ← norm_exp_mul_smul_le_iff]
+    exact _root_.PhragmenLindelof.quadrant_IV ((hd (-c)).mono fun w hw ↦ hw.1)
+      ⟨1, one_lt_two, _, isBigO_exp_mul_smul (fun w hw ↦ hB w (mem_reProdIm.1 hw).1) a (-c)⟩
+      (hreal (-c)) (fun y hy ↦ himag (-c) y (by rw [abs_of_nonpos hy, neg_mul_comm])) hz h
+
+/-! ### Uniqueness for exponentially small functions -/
+
 /-- On the closed right half-plane `z log (1 + z)` has real part at least `-(π / 2) ‖z‖`, since
 `log ‖1 + z‖ ≥ 0` and `|arg (1 + z)| ≤ π / 2` there. -/
 private theorem neg_mul_norm_le_re_mul_log_one_add (hz : 0 ≤ z.re) :
@@ -406,5 +478,30 @@ theorem eqOn_zero_of_norm_le_mul_exp_neg_mul_norm {a K A : ℝ} (hA : 0 < A)
       gcongr
       nlinarith [mul_le_mul_of_nonneg_left hnorm hA.le])
   simpa using h (x := z - b) (by simpa using hbz.le)
+
+/-- **Uniqueness for functions exponentially small in the vertical direction.** If `f` is
+holomorphic on the half-plane `a < Re z` and `‖f z‖ ≤ K exp (τ Re z - δ |Im z|)` there with `δ > 0`,
+then `f` vanishes there. The number `τ` may have any sign, so `f` may grow exponentially in the
+horizontal direction. -/
+theorem eqOn_zero_of_norm_le_mul_exp_re_sub_abs_im {a K τ δ : ℝ} (hδ : 0 < δ)
+    (hd : DifferentiableOn ℂ f {z | a < z.re})
+    (hb : ∀ z : ℂ, a < z.re → ‖f z‖ ≤ K * Real.exp (τ * z.re - δ * |z.im|)) :
+    EqOn f 0 {z | a < z.re} := by
+  -- Multiplied by `exp (-(τ + δ) z)`, the function is exponentially small in every direction.
+  have h0 : EqOn (fun w ↦ Complex.exp (-((τ + δ : ℝ) : ℂ) * w) • f w) 0 {w | a < w.re} := by
+    refine eqOn_zero_of_norm_le_mul_exp_neg_mul_norm hδ (K := K * Real.exp (2 * δ * |a|))
+      (DifferentiableOn.smul (by fun_prop) hd) fun w hw ↦ ?_
+    have hK : 0 ≤ K := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hb w hw)) (Real.exp_pos _)
+    rw [norm_smul, norm_exp, ← ofReal_neg, re_ofReal_mul]
+    refine (mul_le_mul_of_nonneg_left (hb w hw) (Real.exp_pos _).le).trans ?_
+    rw [mul_left_comm, ← Real.exp_add, mul_assoc, ← Real.exp_add]
+    refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) hK
+    have hre : |w.re| ≤ w.re + 2 * |a| := by
+      have : a < w.re := hw
+      exact abs_le.2 ⟨by linarith [neg_abs_le a], by linarith [abs_nonneg a]⟩
+    have hnorm : ‖w‖ ≤ w.re + 2 * |a| + |w.im| :=
+      (norm_le_abs_re_add_abs_im w).trans (by gcongr)
+    linarith [mul_le_mul_of_nonneg_left hnorm hδ.le]
+  exact fun w hw ↦ (smul_eq_zero.1 (h0 hw)).resolve_left (exp_ne_zero _)
 
 end TauCeti.PhragmenLindelof

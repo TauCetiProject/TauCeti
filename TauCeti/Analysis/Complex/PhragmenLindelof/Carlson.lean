@@ -5,15 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.PhragmenLindelof
+public import Mathlib.Analysis.Calculus.DiffContOnCl
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.Analytic.ExtractZeros
 import TauCeti.Analysis.Complex.PhragmenLindelof.Basic
 import TauCeti.Analysis.Complex.RealIdentity
-import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 
@@ -22,28 +21,24 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 Let `f` be holomorphic on the open right half-plane, continuous on its closure and of exponential
 type there. If `‖f (i y)‖ ≤ C exp (c |y|)` on the imaginary axis for some `c < π`, and `f` vanishes
-at all large natural numbers, then `f` vanishes identically. The function `z ↦ sin (π z)` shows
-that the condition `c < π` cannot be weakened to `c ≤ π`.
+at all large natural numbers, then `f` vanishes on the closed right half-plane. The function
+`z ↦ sin (π z)` shows that the condition `c < π` cannot be weakened to `c ≤ π`.
 
 Carlson's theorem extends an identity known at the natural numbers to a half-plane. It is used in
 this way for Selberg's integral, whose dependence on a parameter `γ` is first found for `γ ∈ ℕ`.
 
 ## Main results
 
-* `TauCeti.PhragmenLindelof.norm_le_mul_exp_re_add_abs_im_of_norm_le_exp`: a function of
-  exponential type on the right half-plane with `‖f x‖ ≤ C exp (a x)` on the positive real axis and
-  `‖f (i y)‖ ≤ C exp (c |y|)` on the imaginary axis satisfies
-  `‖f z‖ ≤ C exp (a Re z + c |Im z|)` on the closed half-plane.
 * `Complex.eq_zero_of_carlson`: **Carlson's theorem**.
 
 ## Proof
 
-The first result is the Phragmén–Lindelöf principle in the two quadrants. By it, and since
-`‖sin (π z)‖` is comparable to `exp (π |Im z|)` away from the integers, the quotient
-`f z / sin (π z)` is bounded by a multiple of `exp (τ Re z - (π - c) |Im z|)`. Near an integer this
-bound comes from the maximum modulus principle on a rectangle. After multiplication by
-`exp (-A z)` for large `A` the quotient is exponentially small in every direction of a half-plane,
-so it vanishes by `TauCeti.PhragmenLindelof.eqOn_zero_of_norm_le_mul_exp_neg_mul_norm`.
+By `TauCeti.PhragmenLindelof.norm_le_mul_exp_re_add_abs_im_of_norm_le_exp`, `‖f z‖` is bounded by a
+multiple of `exp (τ Re z + c |Im z|)`. Since `‖sin (π z)‖` is comparable to `exp (π |Im z|)` away
+from the integers, the quotient `f z / sin (π z)` is bounded by a multiple of
+`exp (τ Re z - (π - c) |Im z|)`. Near an integer this bound comes from the maximum modulus principle
+on a rectangle. Hence the quotient vanishes on a half-plane by
+`TauCeti.PhragmenLindelof.eqOn_zero_of_norm_le_mul_exp_re_sub_abs_im`.
 
 ## References
 
@@ -58,109 +53,29 @@ open scoped Real Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f : ℂ → E} {z : ℂ}
 
-namespace TauCeti.PhragmenLindelof
-
-/-! ### Exponential bounds on the right half-plane -/
-
-private theorem norm_exp_mul_smul (a b : ℝ) (w : ℂ) (v : E) :
-    ‖Complex.exp ((-a + b * I) * w) • v‖ = Real.exp (-(a * w.re) - b * w.im) * ‖v‖ := by
-  rw [norm_smul, Complex.norm_exp]
-  congr 2
-  simp [mul_re, sub_eq_add_neg]
-
-private theorem isBigO_exp_mul_smul {τ B : ℝ} {s : Set ℂ}
-    (hB : ∀ w ∈ s, ‖f w‖ ≤ B * Real.exp (τ * ‖w‖)) (a b : ℝ) :
-    (fun w ↦ Complex.exp ((-a + b * I) * w) • f w) =O[Bornology.cobounded ℂ ⊓ 𝓟 s]
-      fun w ↦ Real.exp ((|a| + |b| + τ) * ‖w‖ ^ (1 : ℝ)) := by
-  refine .of_bound B (eventually_inf_principal.2 <| .of_forall fun w hw ↦ ?_)
-  have ha : -(a * w.re) ≤ |a| * ‖w‖ := (neg_le_abs _).trans <| by
-    rw [abs_mul]; exact mul_le_mul_of_nonneg_left (abs_re_le_norm w) (abs_nonneg a)
-  have hb : -(b * w.im) ≤ |b| * ‖w‖ := (neg_le_abs _).trans <| by
-    rw [abs_mul]; exact mul_le_mul_of_nonneg_left (abs_im_le_norm w) (abs_nonneg b)
-  rw [norm_exp_mul_smul, Real.rpow_one, Real.norm_of_nonneg (Real.exp_pos _).le]
-  calc Real.exp (-(a * w.re) - b * w.im) * ‖f w‖
-      ≤ Real.exp ((|a| + |b|) * ‖w‖) * (B * Real.exp (τ * ‖w‖)) :=
-        mul_le_mul (Real.exp_le_exp.2 (by linarith)) (hB w hw) (norm_nonneg _) (Real.exp_pos _).le
-    _ = B * Real.exp ((|a| + |b| + τ) * ‖w‖) := by
-        rw [mul_left_comm, ← Real.exp_add, ← add_mul]
-
-/-- **Exponential bound on the right half-plane.** Let `f` be holomorphic on the open right
-half-plane, continuous on its closure and of exponential type. If `‖f x‖ ≤ C exp (a x)` on the
-positive real axis and `‖f (i y)‖ ≤ C exp (c |y|)` on the imaginary axis, then
-`‖f z‖ ≤ C exp (a Re z + c |Im z|)` on the closed right half-plane. -/
-theorem norm_le_mul_exp_re_add_abs_im_of_norm_le_exp {τ B C a c : ℝ}
-    (hf : DiffContOnCl ℂ f {z | 0 < z.re})
-    (hB : ∀ z : ℂ, 0 < z.re → ‖f z‖ ≤ B * Real.exp (τ * ‖z‖))
-    (hre : ∀ x : ℝ, 0 < x → ‖f x‖ ≤ C * Real.exp (a * x))
-    (him : ∀ y : ℝ, ‖f (y * I)‖ ≤ C * Real.exp (c * |y|)) (hz : 0 ≤ z.re) :
-    ‖f z‖ ≤ C * Real.exp (a * z.re + c * |z.im|) := by
-  have hd (b : ℝ) : DiffContOnCl ℂ (fun w ↦ Complex.exp ((-a + b * I) * w) • f w) {z | 0 < z.re} :=
-    (differentiable_id.const_mul _).cexp.diffContOnCl.smul hf
-  have hreal (b x : ℝ) (hx : 0 ≤ x) : ‖Complex.exp ((-a + b * I) * x) • f x‖ ≤ C := by
-    rw [norm_exp_mul_smul, ofReal_re, ofReal_im, mul_zero, sub_zero, Real.exp_neg,
-      inv_mul_le_iff₀ (Real.exp_pos _), mul_comm]
-    rcases hx.eq_or_lt with rfl | hx
-    · simpa using him 0
-    · exact hre x hx
-  have himag (b y : ℝ) (hy : b * y = c * |y|) :
-      ‖Complex.exp ((-a + b * I) * (y * I)) • f (y * I)‖ ≤ C := by
-    rw [norm_exp_mul_smul, re_ofReal_mul, im_ofReal_mul, I_re, I_im, mul_zero, mul_zero, neg_zero,
-      zero_sub, mul_one, hy, Real.exp_neg, inv_mul_le_iff₀ (Real.exp_pos _),
-      mul_comm (Real.exp _)]
-    exact him y
-  -- It suffices to bound the twisted function with `b = ± c`, according to the sign of `Im z`.
-  have hconcl (b : ℝ) (hb : b * z.im = c * |z.im|)
-      (h : ‖Complex.exp ((-a + b * I) * z) • f z‖ ≤ C) :
-      ‖f z‖ ≤ C * Real.exp (a * z.re + c * |z.im|) := by
-    rwa [norm_exp_mul_smul, hb, sub_eq_add_neg, ← neg_add, Real.exp_neg,
-      inv_mul_le_iff₀ (Real.exp_pos _), mul_comm] at h
-  rcases le_total 0 z.im with h | h
-  · refine hconcl c (by rw [abs_of_nonneg h]) <| _root_.PhragmenLindelof.quadrant_I
-      ((hd c).mono fun w hw ↦ hw.1)
-      ⟨1, one_lt_two, _, isBigO_exp_mul_smul (fun w hw ↦ hB w (mem_reProdIm.1 hw).1) a c⟩
-      (hreal c) (fun y hy ↦ himag c y (by rw [abs_of_nonneg hy])) hz h
-  · refine hconcl (-c) (by rw [abs_of_nonpos h]; ring) <| _root_.PhragmenLindelof.quadrant_IV
-      ((hd (-c)).mono fun w hw ↦ hw.1)
-      ⟨1, one_lt_two, _, isBigO_exp_mul_smul (fun w hw ↦ hB w (mem_reProdIm.1 hw).1) a (-c)⟩
-      (hreal (-c)) (fun y hy ↦ himag (-c) y (by rw [abs_of_nonpos hy]; ring)) hz h
-
-end TauCeti.PhragmenLindelof
-
 namespace Complex
 
 /-! ### Division by `sin (π z)` -/
 
-/-- On the horizontal lines at height at least `1`, and on the vertical lines halfway between
-integers, `‖sin (π z)‖` is at least `exp (π |Im z|) / 4`. -/
-private theorem exp_div_four_le_norm_sin_pi_mul
-    (hz : 1 ≤ |z.im| ∨ ∃ n : ℤ, z.re = n + 1 / 2) :
-    Real.exp (π * |z.im|) / 4 ≤ ‖sin (π * z)‖ := by
-  rcases hz with hz | ⟨n, hn⟩
-  · refine le_trans ?_ (abs_sinh_im_le_norm_sin (π * z))
-    rw [im_ofReal_mul, Real.abs_sinh, abs_mul, abs_of_pos Real.pi_pos, Real.sinh_eq]
-    have h1 : 1 ≤ π * |z.im| := by nlinarith [Real.two_le_pi]
-    have h2 : 2 ≤ Real.exp (π * |z.im|) := by linarith [Real.add_one_le_exp (π * |z.im|)]
-    have h3 : Real.exp (-(π * |z.im|)) ≤ 1 := Real.exp_le_one_iff.2 (by linarith)
-    linarith
-  · have h := abs_sin_re_mul_cosh_im_le_norm_sin (π * z)
-    have hsin : |Real.sin (π * (n + 1 / 2))| = 1 := by
-      rw [show π * ((n : ℝ) + 1 / 2) = n * π + π / 2 by ring, Real.sin_add_pi_div_two,
-        Real.abs_cos_int_mul_pi]
-    rw [re_ofReal_mul, im_ofReal_mul, hn, hsin, one_mul] at h
-    refine le_trans ?_ h
-    have := Real.exp_le_two_mul_cosh |π * z.im|
-    rw [Real.cosh_abs, abs_mul, abs_of_pos Real.pi_pos] at this
-    linarith [Real.exp_pos (π * |z.im|)]
-
-/-- The bound for the quotient by `sin (π z)` at the points covered by
-`exp_div_four_le_norm_sin_pi_mul`. -/
+/-- A bound for the quotient by `sin (π z)` on the horizontal lines at height at least `1`, and on
+the vertical lines halfway between integers. -/
 private theorem norm_le_of_norm_sin_pi_mul_smul_le {v : E} {C t c : ℝ}
     (hz : 1 ≤ |z.im| ∨ ∃ n : ℤ, z.re = n + 1 / 2)
     (hv : ‖sin (π * z) • v‖ ≤ C * Real.exp (t + c * |z.im|)) :
     ‖v‖ ≤ 4 * C * Real.exp (t - (π - c) * |z.im|) := by
+  have him : |(π * z).im| = π * |z.im| := by rw [im_ofReal_mul, abs_mul, abs_of_pos Real.pi_pos]
+  have hsin : Real.exp (π * |z.im|) / 4 ≤ ‖sin (π * z)‖ := by
+    rw [← him]
+    rcases hz with hz | ⟨n, hn⟩
+    · refine exp_abs_im_div_four_le_norm_sin ?_
+      rw [him]
+      nlinarith [Real.two_le_pi, Real.log_le_sub_one_of_pos two_pos]
+    · have hcos : Real.cos (π * z).re = 0 := by
+        rw [re_ofReal_mul, hn]
+        exact Real.cos_eq_zero_iff.2 ⟨n, by ring⟩
+      linarith [exp_abs_im_div_two_le_norm_sin_of_cos_re_eq_zero hcos, Real.exp_pos |(π * z).im|]
   rw [norm_smul] at hv
-  have h := (mul_le_mul_of_nonneg_right (exp_div_four_le_norm_sin_pi_mul hz)
-    (norm_nonneg v)).trans hv
+  have h := (mul_le_mul_of_nonneg_right hsin (norm_nonneg v)).trans hv
   rw [div_mul_eq_mul_div, div_le_iff₀ four_pos, ← le_div_iff₀' (Real.exp_pos _)] at h
   refine h.trans_eq ?_
   rw [mul_right_comm, mul_div_assoc, ← Real.exp_sub, mul_comm C]
@@ -251,25 +166,6 @@ private theorem exists_differentiableOn_eq_sin_pi_mul_smul {f : ℂ → ℂ} {n�
     · rw [(hint a ha hsin).choose_spec.2, hsin, zero_smul]
     · rw [ite_eq_right hsin, smul_eq_mul, mul_div_cancel₀ _ hsin]
 
-/-- A holomorphic function on a half-plane bounded by `K exp (τ Re z - δ |Im z|)` with `δ > 0`
-vanishes: multiplied by `exp (-(τ + δ) z)` it is exponentially small. -/
-private theorem eqOn_zero_of_norm_le_mul_exp_sub {h : ℂ → E} {a K τ δ : ℝ} (ha : 0 ≤ a)
-    (hδ : 0 < δ) (hh : DifferentiableOn ℂ h {z | a < z.re})
-    (hb : ∀ z : ℂ, a < z.re → ‖h z‖ ≤ K * Real.exp (τ * z.re - δ * |z.im|)) :
-    EqOn h 0 {z | a < z.re} := by
-  have h0 : EqOn (fun w ↦ Complex.exp (-((τ + δ : ℝ) : ℂ) * w) • h w) 0 {w | a < w.re} := by
-    refine TauCeti.PhragmenLindelof.eqOn_zero_of_norm_le_mul_exp_neg_mul_norm hδ (K := K)
-      (DifferentiableOn.smul (by fun_prop) hh) fun w hw ↦ ?_
-    have hK : 0 ≤ K := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hb w hw)) (Real.exp_pos _)
-    rw [norm_smul, norm_exp, ← ofReal_neg, re_ofReal_mul]
-    refine (mul_le_mul_of_nonneg_left (hb w hw) (Real.exp_pos _).le).trans ?_
-    rw [mul_left_comm, ← Real.exp_add]
-    gcongr
-    have := mul_le_mul_of_nonneg_left (norm_le_abs_re_add_abs_im w) hδ.le
-    rw [abs_of_pos (by linarith)] at this
-    linarith
-  exact fun w hw ↦ (smul_eq_zero.1 (h0 hw)).resolve_left (exp_ne_zero _)
-
 private theorem eq_zero_of_carlson_aux {f : ℂ → ℂ} {τ B C c : ℝ} (hc : c < π)
     (hf : DiffContOnCl ℂ f {z | 0 < z.re})
     (hB : ∀ z : ℂ, 0 < z.re → ‖f z‖ ≤ B * Real.exp (τ * ‖z‖))
@@ -301,7 +197,7 @@ private theorem eq_zero_of_carlson_aux {f : ℂ → ℂ} {τ B C c : ℝ} (hc : 
       simpa using hN n (by omega)
   -- The quotient is exponentially small, hence zero.
   have hh0 : EqOn h 0 {w | n₀ + 1 / 2 < w.re} :=
-    eqOn_zero_of_norm_le_mul_exp_sub (by linarith) (sub_pos.2 hc)
+    TauCeti.PhragmenLindelof.eqOn_zero_of_norm_le_mul_exp_re_sub_abs_im (sub_pos.2 hc)
       (hh.mono fun w (hw : _ < _) ↦ show _ < w.re by linarith) fun w hw ↦
         norm_le_of_eq_sin_pi_mul_smul hM (abs_nonneg τ) hc.le hh hfh
           (fun w hw ↦ hbound w (hpos hw).le) hw

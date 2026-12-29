@@ -117,11 +117,11 @@ private theorem mem_interior_and_eventuallyEq_of_mem_closure {t : ℝ} (hF : Ana
   -- Expand `F` at a point `s` closer to `t` than half the radius of convergence at `t`.
   obtain ⟨s, ⟨hs, hsF⟩, hst⟩ := EMetric.mem_closure_iff.1 ht (r / 2) (ENNReal.half_pos hp.r_pos.ne')
   have hst' : (‖s - t‖₊ : ℝ≥0∞) < r / 2 := by
-    rwa [edist_comm, eDist_eq_eNorm_sub] at hst
+    rwa [edist_comm, eDist_eq_eNorm_sub, eNorm_eq_nnNorm] at hst
   have hq := hp.changeOrigin (y := s - t) (hst'.trans_le ENNReal.half_le_self)
   rw [add_sub_cancel] at hq
   have hts : t ∈ eball s (r - ‖s - t‖₊) := by
-    rw [mem_eball, edist_comm, edist_comm, eDist_eq_eNorm_sub, eNorm_sub_rev]
+    rw [mem_eball', eDist_eq_eNorm_sub, eNorm_eq_nnNorm]
     refine lt_tsub_iff_right.2 ?_
     calc _ < r / 2 + r / 2 := ENNReal.add_lt_add hst' hst'
       _ = r := ENNReal.add_halves r
