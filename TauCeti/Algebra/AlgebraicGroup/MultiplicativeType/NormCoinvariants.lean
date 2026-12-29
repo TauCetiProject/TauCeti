@@ -329,7 +329,7 @@ private theorem ofAdd_mem_map_ker_normClass [FiniteDimensional k M] {l : Cochara
     exact ⟨AlgHom.mapValue (g : L →ₐ[k] L) s / s, h s, Multiplicative.toAdd.injective <| by
       rw [toAdd_cocharacterOfPoint_mapValue_div hsplit hg, hs, toAdd_ofAdd, toAdd_ofAdd]⟩
   rw [coinvariantsKer_eq_iSup_range ρ
-    (AlgEquiv.closure_insert_restrictNormalHom_range_eq_top (H := M) hφ hσ)] at hl
+    (φ.closure_insert_restrictNormalHom_range_eq_top (H := M) hφ hσ)] at hl
   have hle : ⨆ g ∈ insert (AlgEquiv.restrictNormalHom M φ)
       ((IntermediateField.restrictRestrictAlgEquivMapHom k M K L).range : Set Gal(M/k)),
         LinearMap.range (ρ g - LinearMap.id) ≤
@@ -366,9 +366,9 @@ private theorem normClass_eq_one_of_cocharacterOfPoint_eq_one {t : WithConv (H �
   rw [this, map_inv, normClass_mapValue_div hφ, inv_one]
 
 include hN hφ hσ ho hsurj hlang in
-/-- **The kernel of the Kottwitz map.** The norm of a point `t` with values in `L` is `σ`-conjugate
-to `1` exactly when the class of the cocharacter `χ ↦ o (N(χ(t)))` in the coinvariants of
-`Gal(M/k)` is zero. -/
+/-- **The kernel of the Kottwitz map.** Under the hypotheses on norms and Lang's theorem described in
+the header of this file, the norm of a point `t` with values in `L` is `σ`-conjugate to `1` exactly
+when the class of the cocharacter `χ ↦ o (N(χ(t)))` in the coinvariants of `Gal(M/k)` is zero. -/
 theorem mkHom_galoisNorm_eq_one_iff [FiniteDimensional k M] (t : WithConv (H →ₐ[k] L)) :
     AlgHom.TwistedConjClasses.mkHom (σ : K →ₐ[k] K) (galoisNorm K t) = 1 ↔
       Coinvariants.mk (cocharacterRepresentation k M H)

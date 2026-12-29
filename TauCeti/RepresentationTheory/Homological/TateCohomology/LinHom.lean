@@ -158,11 +158,13 @@ theorem exists_linearMap_eq_smul_sub_of_forall_isPGroup [Finite G]
   have h := isZero_tateCohomology_conjRepresentation (X := X) hk h₀ h₁ 1
   replace h := ((_root_.TateCohomology.isoGroupCohomology 1).app _).isZero_iff.1 h
   have hf : c ∈ cocycles₁ (of (conjRepresentation k G M X)) :=
-    (mem_cocycles₁_iff _).2 fun s t ↦ LinearMap.ext fun x ↦
-      (hc s t x).trans (congrArg (· + c s x) (conjRepresentation_apply_apply s (c t) x).symm)
+    (mem_cocycles₁_iff _).2 fun s t ↦ LinearMap.ext fun x ↦ by
+      rw [hc, LinearMap.add_apply, of_ρ, conjRepresentation_apply_apply]
   obtain ⟨b, hb⟩ := (H1π_eq_zero_iff ⟨_, hf⟩).1 ((ModuleCat.isZero_iff_subsingleton.1 h).elim _ _)
-  exact ⟨b, fun g x ↦ (LinearMap.congr_fun (congr_fun hb g) x).symm.trans
-    (congrArg (· - b x) (conjRepresentation_apply_apply g b x))⟩
+  refine ⟨b, fun g x ↦ ?_⟩
+  have hx := LinearMap.congr_fun (congr_fun hb g) x
+  rw [d₀₁_hom_apply, of_ρ, LinearMap.sub_apply, conjRepresentation_apply_apply] at hx
+  exact hx.symm
 
 variable [Fintype G]
 
@@ -189,7 +191,11 @@ theorem exists_linearMap_eq_sum_smul_of_forall_isPGroup
   obtain ⟨c, hc⟩ :=
     (TateCohomology.H0π_eq_zero_iff (M := of (conjRepresentation k G M X)) ⟨b, hinv⟩).1
       ((ModuleCat.isZero_iff_subsingleton.1 h).elim _ _)
-  exact ⟨c, fun x ↦ (LinearMap.congr_fun hc x).symm.trans (conjRepresentation_norm_apply c x)⟩
+  refine ⟨c, fun x ↦ ?_⟩
+  rw [Submodule.subtype_apply] at hc
+  rw [← conjRepresentation_norm_apply]
+  -- The representation of `Rep.of ρ` is `ρ`, by `Rep.of_ρ`.
+  exact (LinearMap.congr_fun hc x).symm
 
 /-- **Linear maps from a lattice with vanishing norm.** Let `k` be a principal ideal domain of
 characteristic zero in which every prime number is a unit or generates a maximal ideal, and let a

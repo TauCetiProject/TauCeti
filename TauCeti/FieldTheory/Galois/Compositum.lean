@@ -161,7 +161,7 @@ of `K` that contains the finite normal extension `H` of `F`. If `K` is the fixed
 restrictions of `φ` and of `Gal(L/K)`. -/
 theorem _root_.AlgEquiv.closure_insert_restrictNormalHom_range_eq_top [FiniteDimensional F H]
     [Algebra.IsInvariant K L Gal(L/K)]
-    {σ : K ≃ₐ[F] K} {φ : L ≃ₐ[F] L} (hφ : ∀ x, φ (algebraMap K L x) = algebraMap K L (σ x))
+    (φ : L ≃ₐ[F] L) {σ : K ≃ₐ[F] K} (hφ : ∀ x, φ (algebraMap K L x) = algebraMap K L (σ x))
     (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap F K)) :
     Subgroup.closure (insert (AlgEquiv.restrictNormalHom H φ)
       ((restrictRestrictAlgEquivMapHom F H K L).range : Set Gal(H/F))) = ⊤ := by

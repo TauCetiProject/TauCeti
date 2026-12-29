@@ -332,7 +332,8 @@ theorem ker_normalizedValuation_comp_normUnits_subset_range_commutatorMap_iterat
   let σ : 𝒪[Breve E] →+* 𝒪[Breve E] := integerFrobenius E
   have hσ : Function.Semiconj (algebraMap 𝒪[Breve E] L) σ φ := fun r ↦ by
     rw [IsScalarTower.algebraMap_apply 𝒪[Breve E] (Breve E) L,
-      IsScalarTower.algebraMap_apply 𝒪[Breve E] (Breve E) L, hφ]
+      IsScalarTower.algebraMap_apply 𝒪[Breve E] (Breve E) L, hφ,
+      Algebra.algebraMap_ofSubsemiring_apply, Algebra.algebraMap_ofSubsemiring_apply]
     exact congrArg _ (coe_integerFrobenius_apply r)
   have hval : Function.Semiconj Units.val (Units.map (φ : L →* L)) φ := fun _ ↦ by
     rw [Units.coe_map, MonoidHom.coe_ofClass]
