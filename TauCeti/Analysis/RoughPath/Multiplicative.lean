@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Analysis.RoughPath.Control
+import Mathlib.Analysis.PSeries
 
 /-!
 # Multiplicative functionals and uniqueness of their extensions
@@ -111,6 +112,13 @@ structure IsMultiplicative (N : ℕ∞) (T : ℝ) (M : List (Fin d) → ℝ → 
   cont : ∀ w : List (Fin d), (w.length : ℕ∞) ≤ N →
     ContinuousOn (fun q : ℝ × ℝ ↦ M w q.1 q.2) {q | 0 ≤ q.1 ∧ q.1 ≤ q.2 ∧ q.2 ≤ T}
 
+/-- Multiplicativity through degree `N` implies multiplicativity through any smaller degree. -/
+theorem IsMultiplicative.mono {N N' : ℕ∞} {T : ℝ} {M : List (Fin d) → ℝ → ℝ → ℝ}
+    (h : IsMultiplicative N T M) (hN : N' ≤ N) : IsMultiplicative N' T M where
+  nil := h.nil
+  chen w hw := h.chen w (hw.trans hN)
+  cont w hw := h.cont w (hw.trans hN)
+
 /-- The constant of the extension theorem, `p² (1 + ∑_{k ≥ 1} (2 / k) ^ ((⌊p⌋ + 1) / p))`. -/
 def lyonsBeta (p : ℝ) : ℝ :=
   p ^ 2 * (1 + ∑' k : ℕ, (2 / ((k : ℝ) + 1)) ^ (((⌊p⌋₊ : ℝ) + 1) / p))
@@ -119,6 +127,15 @@ def lyonsBeta (p : ℝ) : ℝ :=
 theorem lyonsBeta_def (p : ℝ) :
     lyonsBeta p = p ^ 2 * (1 + ∑' k : ℕ, (2 / ((k : ℝ) + 1)) ^ (((⌊p⌋₊ : ℝ) + 1) / p)) := by
   rw [lyonsBeta]
+
+/-- The series defining `lyonsBeta p` converges for positive `p`. -/
+theorem summable_lyonsBeta {p : ℝ} (hp : 0 < p) :
+    Summable fun k : ℕ ↦ (2 / ((k : ℝ) + 1)) ^ (((⌊p⌋₊ : ℝ) + 1) / p) := by
+  let s := ((⌊p⌋₊ : ℝ) + 1) / p
+  have hs : 1 < s := (one_lt_div hp).2 (Nat.lt_floor_add_one p)
+  refine (((Real.summable_one_div_nat_add_rpow 1 s).2 hs).mul_left (2 ^ s)).congr fun k ↦ ?_
+  rw [abs_of_nonneg (by positivity : 0 ≤ (k : ℝ) + 1), mul_one_div,
+    Real.div_rpow (by norm_num) (by positivity)]
 
 /-- The constant of the extension theorem is positive for `p ≠ 0`. -/
 theorem lyonsBeta_pos {p : ℝ} (hp : p ≠ 0) : 0 < lyonsBeta p := by
@@ -141,6 +158,12 @@ theorem hasPVariation_iff {p β : ℝ} {N : ℕ∞} {T : ℝ} {ω : ControlOn �
       levelNorm (fun w ↦ M w s t) n ≤
         (ω.toFun s t : ℝ) ^ ((n : ℝ) / p) / (β * Real.Gamma ((n : ℝ) / p + 1)) :=
   Iff.rfl
+
+/-- The same control and constant bound the `p`-variation through any smaller degree. -/
+theorem HasPVariation.mono {p β : ℝ} {N N' : ℕ∞} {T : ℝ} {ω : ControlOn ℝ (Icc 0 T)}
+    {M : List (Fin d) → ℝ → ℝ → ℝ} (h : HasPVariation p β N T ω M) (hN : N' ≤ N) :
+    HasPVariation p β N' T ω M :=
+  fun n hn hnN ↦ h n hn (hnN.trans hN)
 
 /-- Finite `p`-variation bounds every coordinate of degree `1 ≤ n ≤ N`:
 `|M w s t| ≤ |(β Γ(n / p + 1))⁻¹| ω(s, t) ^ (n / p)` for a word `w` of length `n`. -/
