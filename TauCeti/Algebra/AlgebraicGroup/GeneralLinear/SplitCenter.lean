@@ -41,12 +41,13 @@ theorem ker_weightCocharacter_const_one_eq_splitCenterDefiningIdeal :
     HopfIdeal.ker (weightCocharacter (R := k) (N := n) fun _ ↦ 1) =
       FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal
         (FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k n)) := by
+  let H := FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k n)
   have hker := ker_weightCocharacter_const_one n k
   refine le_antisymm (hker.trans_le
-    FiniteTypeCommHopfAlgCat.centerDefiningIdeal_le_splitCenterDefiningIdeal)
-      (FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal_le ?_)
+    (FiniteTypeCommHopfAlgCat.centerDefiningIdeal_le_splitCenterDefiningIdeal (H := H)))
+      (FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal_le (H := H) ?_)
   exact HopfIdeal.isCentralSplitTorus_ker (splitTorusCommHopfAlgProperty_laurentPolynomial k)
     (_root_.CommHopfAlgCat.ofHom (weightCocharacter (R := k) (N := n) fun _ ↦ 1))
-    ((CommHopfAlgCat.isCentral_centerDefiningIdeal (coordinateHopfAlgebra k n)).mono hker.ge)
+    ((CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).mono hker.ge)
 
 end TauCeti.GeneralLinear
