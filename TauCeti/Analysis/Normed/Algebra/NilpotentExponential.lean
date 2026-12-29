@@ -19,6 +19,7 @@ import Mathlib.Analysis.Normed.Algebra.Spectrum
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.RingTheory.HopkinsLevitzki
+import TauCeti.Analysis.Normed.Algebra.Exponential.Spectrum
 import TauCeti.RingTheory.Nilpotent.Exp.Basic
 
 /-!
@@ -173,13 +174,13 @@ theorem exists_norm_exp_le_of_isLocalRing {B : Type*} [NormedCommRing B] [Normed
     have h₂ := norm_sub_le x (algebraMap ℂ B (χ x))
     simp only [D]
     nlinarith [norm_nonneg (1 : B), norm_nonneg x]
-  refine ⟨‖(1 : B)‖ * (k * ((1 + ‖(1 : B)‖) * D ^ k)), k, fun x ↦ ?_⟩
-  calc ‖exp x‖
-      = ‖algebraMap ℂ B (Complex.exp (χ x)) * exp (x - algebraMap ℂ B (χ x))‖ := by
-        rw [Complex.exp_eq_exp_ℂ, algebraMap_exp_comm, ← exp_add, add_sub_cancel]
-    _ ≤ ‖Complex.exp (χ x)‖ * ‖(1 : B)‖ * (k * ((1 + ‖(1 : B)‖) * (D * (1 + ‖x‖)) ^ k)) := by
-        refine (norm_mul_le _ _).trans (mul_le_mul (norm_algebraMap B _).le
-          ((norm_exp_le_of_pow_eq_zero (hnil x)).trans ?_) (norm_nonneg _) (by positivity))
+  refine ⟨k * ((1 + ‖(1 : B)‖) * D ^ k), k, fun x ↦ ?_⟩
+  have h := TauCeti.norm_exp_add_algebraMap (x - algebraMap ℂ B (χ x)) (χ x)
+  rw [sub_add_cancel, ← Complex.norm_exp] at h
+  calc ‖exp x‖ = ‖Complex.exp (χ x)‖ * ‖exp (x - algebraMap ℂ B (χ x))‖ := h
+    _ ≤ ‖Complex.exp (χ x)‖ * (k * ((1 + ‖(1 : B)‖) * (D * (1 + ‖x‖)) ^ k)) := by
+        gcongr
+        refine (norm_exp_le_of_pow_eq_zero (hnil x)).trans ?_
         gcongr
         exact hn x
     _ = _ := by rw [mul_pow]; ring

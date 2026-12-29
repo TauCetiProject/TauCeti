@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import TauCeti.Analysis.Calculus.FDeriv.Mul
+import TauCeti.Analysis.Calculus.FDeriv.InverseProduct
 
 /-!
 # Proportionality of holomorphic solutions of first-order linear equations
@@ -53,23 +53,22 @@ theorem _root_.IsOpen.exists_eq_mul_const_of_hasDerivAt_mul {B : Type*} [NormedR
   -- A ball around `z₀` inside `U` on which `Y` is invertible.
   obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1 (inter_mem (hU.mem_nhds hz₀)
     ((hY.continuousOn.continuousAt (hU.mem_nhds hz₀)) (Units.isOpen.mem_nhds hunit)))
-  have hd {z : ℂ} (hz : z ∈ Metric.ball z₀ ε) {Y' W' : B} (hYz : HasDerivAt Y Y' z)
-      (hWz : HasDerivAt W W' z) :
-      HasDerivAt (fun ξ ↦ Ring.inverse (Y ξ) * W ξ)
-        (-(Ring.inverse (Y z) * Y' * Ring.inverse (Y z)) * W z + Ring.inverse (Y z) * W') z := by
-    obtain ⟨-, y, hy⟩ := hball hz
-    refine ((hYz.hasFDerivAt.ringInverse ⟨y, hy⟩).hasDerivAt.mul hWz).congr_deriv ?_
-    simp
   -- On the ball, `Y⁻¹ W` is holomorphic with derivative vanishing on `S`, hence everywhere.
   have hR : DifferentiableOn ℂ (fun ξ ↦ Ring.inverse (Y ξ) * W ξ) (Metric.ball z₀ ε) :=
-    fun z hz ↦ (hd hz (hY.differentiableAt (hU.mem_nhds (hball hz).1)).hasDerivAt
-      (hW.differentiableAt (hU.mem_nhds (hball hz).1)).hasDerivAt).differentiableAt
-        |>.differentiableWithinAt
+    fun z hz ↦ have hz' := hU.mem_nhds (hball hz).1
+      (((hY.differentiableAt hz').hasFDerivAt.ringInverse (hball hz).2).differentiableAt.mul
+        (hW.differentiableAt hz')).differentiableWithinAt
   have hzero : EqOn (deriv fun ξ ↦ Ring.inverse (Y ξ) * W ξ) 0 (Metric.ball z₀ ε ∩ S) :=
     fun z hz ↦ by
-      obtain ⟨hzU, y, hy⟩ := hball hz.1
-      rw [(hd hz.1 (hY' z ⟨hzU, hz.2⟩) (hW' z ⟨hzU, hz.2⟩)).deriv, ← hy, Ring.inverse_unit]
-      simp [mul_assoc]
+      have hzU := (hball hz.1).1
+      have h := (hW.differentiableAt (hU.mem_nhds hzU)).hasFDerivAt_ringInverse_mul_mul_zero
+        (B₁ := fun _ ↦ 1) (Ω₁ := 0) (Ω₂ := fun v ↦ v • A z) (differentiableAt_const 1)
+        (hY.differentiableAt (hU.mem_nhds hzU))
+        (eventually_of_mem (Metric.isOpen_ball.mem_nhds hz.1) fun t ht ↦ (hball ht).2)
+        (fun v ↦ by simp)
+        (fun v ↦ by simp [(hY' z ⟨hzU, hz.2⟩).hasFDerivAt.fderiv])
+        (fun v ↦ by simp [(hW' z ⟨hzU, hz.2⟩).hasFDerivAt.fderiv])
+      simpa using h.hasDerivAt.deriv
   have hzero' := hzero.of_subset_closure (hR.deriv Metric.isOpen_ball).continuousOn
     continuousOn_const inter_subset_left (hS.open_subset_closure_inter Metric.isOpen_ball)
   obtain ⟨C, hC⟩ := Metric.isOpen_ball.exists_is_const_of_deriv_eq_zero
