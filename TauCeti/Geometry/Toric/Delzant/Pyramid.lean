@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Toric.Delzant.Edge
 
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Convex.Topology
-import TauCeti.MeasureTheory.Measure.Lebesgue.Cone
+import TauCeti.MeasureTheory.Measure.Lebesgue.Cone.Basic
 
 /-!
 # Pyramid decompositions of polytopes
