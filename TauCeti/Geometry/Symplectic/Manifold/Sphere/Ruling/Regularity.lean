@@ -29,8 +29,9 @@ Let `S² = OnePoint ℂ` be the Riemann sphere and let `J` be any almost complex
 Hopf's theorem (`ContMDiff.degree_onePoint_eq_zero_iff_nullhomotopic`). Moving that
 component to two different constants makes `f` disjoint from itself, so the class of `f` has square
 zero. This only uses that `f` is `C¹`
-(`ContMDiff.intersectionForm_mapFundamentalClass_self_eq_zero_of_degree_mul_eq_zero`). For an
-embedded curve
+(`ContMDiff.intersectionForm_mapFundamentalClass_self_eq_zero_of_degree_mul_eq_zero`), and in the
+same way two spheres of the same bidegree `(m, n)` have intersection number zero
+(`ContMDiff.intersectionForm_mapFundamentalClass_eq_zero_of_degree_eq`). For an embedded curve
 (`TauCeti.SmoothEmbedding.intersectionForm_homologyClass_self_eq_zero_of_degree_mul_eq_zero`)
 the complex normal line bundle of `f` therefore has degree zero
 (`TauCeti.SmoothEmbedding.normalChernNumber_eq_zero_of_degree_mul_eq_zero`).
@@ -43,10 +44,13 @@ sphere: the linearization `(ξ, v) ↦ ξ y + df_y v` of the one-marked evaluati
 kernel is the space of infinitesimal reparametrizations. This is the linear statement behind the
 evaluation map of the one-marked moduli space
 `TauCeti.bidegreeMarkedSphereModuli J 1 0` being a local diffeomorphism. That moduli space is not
-given a smooth structure here.
+given a smooth structure here; the openness of its evaluation map at embedded spheres is proved in
+`TauCeti.Geometry.Symplectic.Manifold.Sphere.Ruling.Evaluation`.
 
 ## Main results
 
+* `ContMDiff.intersectionForm_mapFundamentalClass_eq_zero_of_degree_eq`: two `C¹` spheres of the
+  same bidegree `(m, n)`, `m n = 0`, have intersection number zero.
 * `ContMDiff.intersectionForm_mapFundamentalClass_self_eq_zero_of_degree_mul_eq_zero`: a `C¹` sphere
   of bidegree `(m, n)`, `m n = 0`, has square zero.
 * `TauCeti.SmoothEmbedding.normalChernNumber_eq_zero_of_degree_mul_eq_zero`: the normal bundle has
@@ -106,6 +110,36 @@ local notation "oS" => (Manifold.Orientation.reindex
 
 /-! ### Spheres of bidegree `(m, n)` with `m n = 0` have square zero -/
 
+/-- **Two spheres of the same bidegree `(m, n)` with `m n = 0` have intersection number zero** in
+`S² × S²`: if the components of the `C¹` maps `u, v : S² → S² × S²` have the same degrees `m` and
+`n`, with `m n = 0`, then `u_*[S²] · v_*[S²] = 0`, for every orientation of `S² × S²`. -/
+theorem _root_.ContMDiff.intersectionForm_mapFundamentalClass_eq_zero_of_degree_eq
+    {u v : C(OnePoint ℂ, OnePoint ℂ × OnePoint ℂ)}
+    (hu : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 u)
+    (hv : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 v)
+    (hfst : degree oS oS (Prod.fst ∘ v) = degree oS oS (Prod.fst ∘ u))
+    (hsnd : degree oS oS (Prod.snd ∘ v) = degree oS oS (Prod.snd ∘ u))
+    (hdeg : degree oS oS (Prod.fst ∘ u) * degree oS oS (Prod.snd ∘ u) = 0)
+    (o : HomologicalOrientation (OnePoint ℂ × OnePoint ℂ) (ℂ × ℂ) 4) :
+    o.intersectionForm finrank_real_complex_prod rfl
+      ((complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass
+        Complex.finrank_real_complex u)
+      ((complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass
+        Complex.finrank_real_complex v) = 0 := by
+  have h1 {w : C(OnePoint ℂ, OnePoint ℂ × OnePoint ℂ)}
+      (hw : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 w) :=
+    ContMDiff.degree_onePoint_eq_zero_iff_nullhomotopic (u := ContinuousMap.fst.comp w)
+      (contMDiff_fst.comp hw)
+  have h2 {w : C(OnePoint ℂ, OnePoint ℂ × OnePoint ℂ)}
+      (hw : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 w) :=
+    ContMDiff.degree_onePoint_eq_zero_iff_nullhomotopic (u := ContinuousMap.snd.comp w)
+      (contMDiff_snd.comp hw)
+  rcases mul_eq_zero.1 hdeg with h | h
+  · exact o.intersectionForm_mapFundamentalClass_eq_zero_of_nullhomotopic_fst _ _ _ _ _ rfl
+      ((h1 hu).1 h) ((h1 hv).1 (hfst.trans h))
+  · exact o.intersectionForm_mapFundamentalClass_eq_zero_of_nullhomotopic_snd _ _ _ _ _ rfl
+      ((h2 hu).1 h) ((h2 hv).1 (hsnd.trans h))
+
 /-- **Spheres of bidegree `(m, n)` with `m n = 0` have square zero** in `S² × S²`: if the components
 of a `C¹` map `u : S² → S² × S²` have degrees `m` and `n` with `m n = 0`, then the class `u_*[S²]`
 has square zero, for every orientation of `S² × S²`. -/
@@ -118,14 +152,8 @@ theorem _root_.ContMDiff.intersectionForm_mapFundamentalClass_self_eq_zero_of_de
       ((complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass
         Complex.finrank_real_complex u)
       ((complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass
-        Complex.finrank_real_complex u) = 0 := by
-  rcases mul_eq_zero.1 hdeg with h | h
-  · have h0 := (ContMDiff.degree_onePoint_eq_zero_iff_nullhomotopic
-      (u := ContinuousMap.fst.comp u) (contMDiff_fst.comp hu)).1 h
-    exact o.intersectionForm_mapFundamentalClass_eq_zero_of_nullhomotopic_fst _ _ _ _ _ rfl h0 h0
-  · have h0 := (ContMDiff.degree_onePoint_eq_zero_iff_nullhomotopic
-      (u := ContinuousMap.snd.comp u) (contMDiff_snd.comp hu)).1 h
-    exact o.intersectionForm_mapFundamentalClass_eq_zero_of_nullhomotopic_snd _ _ _ _ _ rfl h0 h0
+        Complex.finrank_real_complex u) = 0 :=
+  hu.intersectionForm_mapFundamentalClass_eq_zero_of_degree_eq hu rfl rfl hdeg o
 
 variable {J : SmoothAlmostComplexStructure (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ)}
   (f : SmoothEmbedding 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ))
