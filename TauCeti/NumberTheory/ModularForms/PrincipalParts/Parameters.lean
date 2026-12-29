@@ -31,7 +31,7 @@ for the modular group* (arXiv:1310.4458), §3. The parameterization uses
 
 public noncomputable section
 
-open Matrix Module Function
+open Matrix Module Function TauCeti.UpperHalfPlane
 open scoped MatrixGroups
 
 open TauCeti.PrincipalPartsOfVectorValuedModularForms
@@ -153,8 +153,9 @@ theorem boundedPrincipalMap_boundedWeakFormParameters [Finite α] [Finite β]
 /-- Every signed gauge coefficient is a linear expression in the two parameter blocks. -/
 theorem gaugeCoeff_boundedWeakFormParameters [Fintype α] [Fintype β]
     (c : (α → ℂ) × (β → ℂ)) (j : ι) (n : ℤ) :
-    gaugeCoeff η (boundedWeakFormParameters p H X hX c).val j n =
-      (∑ a, c.1 a * gaugeCoeff η (X a).val j n) + ∑ b, c.2 b * gaugeCoeff η (H b).val j n := by
+    gaugeCoeff 1 η (boundedWeakFormParameters p H X hX c).val j n =
+      (∑ a, c.1 a * gaugeCoeff 1 η (X a).val j n)
+        + ∑ b, c.2 b * gaugeCoeff 1 η (H b).val j n := by
   rw [← gaugeCoeffLinearMap_apply hη, boundedWeakFormParameters_apply]
   simp only [map_add, map_sum, map_smul, gaugeCoeffLinearMap_apply, smul_eq_mul]
 
