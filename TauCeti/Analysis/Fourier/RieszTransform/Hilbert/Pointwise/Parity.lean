@@ -35,7 +35,8 @@ to `L = 0` and give no classical principal-value interpretation.
 
 ## Main results
 
-* `TauCeti.hasHilbertTransformAt_iff_tendsto_fold`: the folded limit criterion at any real point.
+* `TauCeti.hasHilbertTransformAt_iff_tendsto_add_comp_neg`:
+  the folded limit criterion at any real point.
 * `TauCeti.hasHilbertTransformAt_iff_tendsto_smul_of_even` and
   `TauCeti.hasHilbertTransformAt_iff_tendsto_smul_of_odd`: vector-valued parity criteria.
 * `TauCeti.hasHilbertTransformAt_iff_of_even`: the principal value of an even function.
@@ -166,7 +167,7 @@ private theorem hasHilbertTransformAt_iff_tendsto_fold_of_nonneg {f : ℝ → E}
 `x` converge absolutely for all small `ε > 0`, the principal value at `x` is `L` exactly when
 `π⁻¹ ∫_{y > 0, ||x| - y| > ε} (f(y) / (x - y) + f(-y) / (x + y)) dy` tends to `L` as `ε → 0⁺`.
 For incomplete `E`, both sides mean `L = 0` by `MeasureTheory.integral_of_not_completeSpace`. -/
-theorem hasHilbertTransformAt_iff_tendsto_fold {f : ℝ → E} {L : E} {x : ℝ}
+theorem hasHilbertTransformAt_iff_tendsto_add_comp_neg {f : ℝ → E} {L : E} {x : ℝ}
     (hf : ∀ᶠ ε in 𝓝[>] 0, IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|}) :
     HasHilbertTransformAt f L x ↔
       Tendsto (fun ε ↦ Real.pi⁻¹ • ∫ y in {y : ℝ | 0 < y ∧ ε < |(|x|) - y|},
@@ -200,7 +201,7 @@ private theorem hasHilbertTransformAt_iff_of_fold_eq_smul {f g : ℝ → E} {x :
     rw [ofPred_and]
     exact (measurableSet_lt measurable_const measurable_id).inter
       (measurableSet_lt measurable_const (by fun_prop))
-  rw [hasHilbertTransformAt_iff_tendsto_fold hf]
+  rw [hasHilbertTransformAt_iff_tendsto_add_comp_neg hf]
   refine tendsto_congr' ?_
   filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
   have hker (y : ℝ) (hy : y ∈ {y : ℝ | 0 < y ∧ ε < |(|x|) - y|}) :
