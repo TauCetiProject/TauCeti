@@ -54,10 +54,7 @@ theorem smoothLocal_surjective_iff {f : X ⟶ Y}
     (hY : ∃ (V : Scheme.{u}) (b : (ofScheme V).toSchPseudofunctor ⟶ Y), SmoothAtlas b) :
     SmoothLocal @Surjective f ↔ Function.Surjective (pointSetMap f) := by
   obtain ⟨V, v, hv⟩ := hY
-  obtain ⟨U, u, hu⟩ := exists_smoothAtlas_of_isRepresentableBySpaces
-    (hv.smooth.isRepresentableBySpaces.baseChange f) hX
-  obtain ⟨g, hg⟩ := StackInGroupoids.exists_ofSheafMap_yoneda_map_eq
-    (u ≫ twoFiberProduct.snd.{u + 1, u} f v)
+  obtain ⟨U, u, g, hu, hg⟩ := hv.exists_smoothAtlas_twoFiberProduct f hX
   exact (SmoothLocal.atlas_independent (P := @Surjective) hv hu hg).trans
     ((hu.surjective_iff_pointSetMap_surjective hg).trans
       (pointSetMap_snd_surjective_iff f

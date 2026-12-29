@@ -283,9 +283,7 @@ theorem smoothLocal_iff_forall
         P g := by
   refine ⟨fun h _ _ _ _ _ hv hu hg ↦ (SmoothLocal.atlas_independent hv hu hg).1 h, fun h ↦ ?_⟩
   obtain ⟨V, v, hv⟩ := hY
-  obtain ⟨U, u, hu⟩ := exists_smoothAtlas_of_isRepresentableBySpaces
-    (hv.smooth.isRepresentableBySpaces.baseChange f) hX
-  obtain ⟨g, hg⟩ := exists_ofSheafMap_yoneda_map_eq (u ≫ twoFiberProduct.snd.{u + 1, u} f v)
+  obtain ⟨U, u, g, hu, hg⟩ := hv.exists_smoothAtlas_twoFiberProduct f hX
   exact ⟨V, v, hv, U, u, g, hu, hg, h v u g hv hu hg⟩
 
 /-- A morphism has `Q ⊓ P` exactly when it has both `Q` and `P`, if `P` is smooth local on the

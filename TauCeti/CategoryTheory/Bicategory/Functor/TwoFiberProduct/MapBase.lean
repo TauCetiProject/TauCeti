@@ -79,14 +79,12 @@ private def mapBaseAppIso (X : LocallyDiscrete Cᵒᵖ) :
     CategoricalPullback.mapBase (α.app X).toFunctor (β.app X).toFunctor (ψ.app X).toFunctor ≅
       ((mapBase α β ψ).app X).toFunctor :=
   -- Both functors keep the components, and both structure isomorphisms are the image under `ψ`. The
-  -- fibers are categorical pullbacks only definitionally, so the identities are cancelled by
-  -- unification.
+  -- fibers are categorical pullbacks only definitionally, so cancelling the identities needs `erw`.
   NatIso.ofComponents
     (fun k ↦ CategoricalPullback.mkIso (Iso.refl _) (Iso.refl _)
-      ((((congrArg (· ≫ _) (Functor.map_id _ _)).trans (Category.id_comp _)).trans
-        (mapBaseSquareIso_hom_as_app_toNatTrans_app α β ψ X k)).trans
-          ((Category.comp_id _).symm.trans (congrArg (_ ≫ ·)
-            (Functor.map_id ((β.app X).toFunctor ⋙ (ψ.app X).toFunctor) k.snd).symm))))
+      (by
+        erw [Functor.map_id, Functor.map_id, Category.id_comp, Category.comp_id]
+        exact mapBaseSquareIso_hom_as_app_toNatTrans_app α β ψ X k))
     (fun _ ↦ CategoricalPullback.hom_ext ((Category.comp_id _).trans (Category.id_comp _).symm)
       ((Category.comp_id _).trans (Category.id_comp _).symm))
 

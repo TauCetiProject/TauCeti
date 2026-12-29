@@ -33,6 +33,8 @@ are excluded, since a smooth surjective morphism need not be étale.
 * `TauCeti.AlgebraicGeometry.IsSmoothLocalAtSourceTarget`: the class.
 * `TauCeti.AlgebraicGeometry.IsSmoothLocalAtSourceTarget.of_descendsAlong`: a property stable under
   base change with fppf descent need only be tested on the source.
+* `TauCeti.AlgebraicGeometry.IsSmoothLocalAtSourceTarget.of_isZariskiLocalAtTarget`: the same for a
+  property which is Zariski local on the target and has fpqc descent.
 * the instances for smooth, flat and surjective morphisms, for morphisms locally of finite
   presentation and locally of finite type, and for the conjunction of two properties.
 -/
@@ -86,6 +88,16 @@ theorem of_descendsAlong [P.IsStableUnderBaseChange]
     MorphismProperty.iff_of_isPullback (Q := @Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation)
       sq.flip ⟨⟨‹_›, inferInstance⟩, inferInstance⟩
 
+/-- Let `P` be stable under base change, Zariski local on the target, and descend along surjective,
+flat and quasi-compact morphisms. If `P` may be tested after precomposition with a smooth surjective
+morphism, it is smooth local on the source and on the target. -/
+theorem of_isZariskiLocalAtTarget [P.IsStableUnderBaseChange] [IsZariskiLocalAtTarget P]
+    [P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact)]
+    (h : ∀ ⦃U' U V : Scheme.{u}⦄ (s : U' ⟶ U) (g : U ⟶ V), Smooth s → Surjective s →
+      (P (s ≫ g) ↔ P g)) : IsSmoothLocalAtSourceTarget P :=
+  have := descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation P
+  of_descendsAlong P h
+
 /-- The conjunction of two properties which are smooth local on the source and on the target is. -/
 instance inf [IsSmoothLocalAtSourceTarget P] [IsSmoothLocalAtSourceTarget Q] :
     IsSmoothLocalAtSourceTarget (P ⊓ Q) where
@@ -94,13 +106,9 @@ instance inf [IsSmoothLocalAtSourceTarget P] [IsSmoothLocalAtSourceTarget Q] :
 
 /-- Being smooth is smooth local on the source and on the target. -/
 instance smooth : IsSmoothLocalAtSourceTarget @Smooth.{u} :=
-  -- Instance search does not unify the generic instances with the predicate `@Smooth`.
-  let S : MorphismProperty Scheme.{u} := @Smooth
-  have : S.IsStableUnderBaseChange := smooth_isStableUnderBaseChange
-  have : IsZariskiLocalAtTarget S := HasRingHomProperty.instIsZariskiLocalAtTarget _
-  have : S.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact) := inferInstance
-  have := descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation S
-  of_descendsAlong S fun _ _ _ s g _ _ ↦
+  -- Instance search does not unify the generic instance with the predicate `@Smooth`.
+  have : IsZariskiLocalAtTarget @Smooth := HasRingHomProperty.instIsZariskiLocalAtTarget _
+  of_isZariskiLocalAtTarget @Smooth fun _ _ _ s g _ _ ↦
     ⟨fun (_ : Smooth (s ≫ g)) ↦
       have : LocallyOfFinitePresentation g := .of_comp_surjective s g
       Smooth.of_comp_surjective s g, fun (_ : Smooth g) ↦ (inferInstance : Smooth (s ≫ g))⟩
@@ -119,13 +127,10 @@ instance locallyOfFinitePresentation :
 
 /-- Being locally of finite type is smooth local on the source and on the target. -/
 instance locallyOfFiniteType : IsSmoothLocalAtSourceTarget @LocallyOfFiniteType.{u} :=
-  -- As for `smooth`.
-  let S : MorphismProperty Scheme.{u} := @LocallyOfFiniteType
-  have : S.IsStableUnderBaseChange := locallyOfFiniteType_isStableUnderBaseChange
-  have : IsZariskiLocalAtTarget S := HasRingHomProperty.instIsZariskiLocalAtTarget _
-  have : S.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact) := inferInstance
-  have := descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation S
-  of_descendsAlong S fun _ _ _ s g _ _ ↦
+  -- Instance search does not unify the generic instance with the predicate `@LocallyOfFiniteType`.
+  have : IsZariskiLocalAtTarget @LocallyOfFiniteType :=
+    HasRingHomProperty.instIsZariskiLocalAtTarget _
+  of_isZariskiLocalAtTarget @LocallyOfFiniteType fun _ _ _ s g _ _ ↦
     (locallyOfFiniteType_iff_comp_of_smooth_of_surjective s g).symm
 
 /-- Being surjective is smooth local on the source and on the target. -/

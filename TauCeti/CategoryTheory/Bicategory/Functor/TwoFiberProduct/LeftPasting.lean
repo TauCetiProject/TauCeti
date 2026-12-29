@@ -93,7 +93,7 @@ private lemma comp_eq_comp_map_of_comp_map_eq {A B : Type*} [Category* A] [Categ
     {y y' z z' : A} (e : y ≅ z) (e' : y' ≅ z') (c : z ⟶ z') {p p' : B} (s : p ⟶ p')
     (i : p ⟶ T.obj y) (i' : p' ⟶ T.obj y')
     (h : s ≫ i' ≫ T.map e'.hom = (i ≫ T.map e.hom) ≫ T.map c) :
-    s ≫ i' = i ≫ T.map (e.hom ≫ c ≫ e'.inv) := by
+    s ≫ i' = i ≫ T.map ((e.hom ≫ c) ≫ e'.inv) := by
   rw [← cancel_mono (T.map e'.hom), Category.assoc, h]
   simp [← Functor.map_comp]
 
@@ -112,22 +112,23 @@ instance isEquivalence_pullbackLeftPullbackSnd_app (X : LocallyDiscrete Cᵒᵖ)
   full.map_surjective {k l} φ := by
     have hk := pullbackLeftPullbackSndSquareIso_hom_as_app_toNatTrans_app α β γ X k
     have hl := pullbackLeftPullbackSndSquareIso_hom_as_app_toNatTrans_app α β γ X l
-    have hφ := (congrArg (_ ≫ ·) hl.symm).trans (φ.w.trans (congrArg (· ≫ _) hk))
-    exact ⟨⟨⟨φ.fst, k.iso.hom ≫ (γ.app X).toFunctor.map φ.snd ≫ l.iso.inv,
+    -- The components of `φ` have the expected types only after unfolding the fibers: hence `erw`.
+    have hφ : (α.app X).toFunctor.map φ.fst ≫ l.fst.iso.hom ≫ (β.app X).toFunctor.map l.iso.hom =
+        (k.fst.iso.hom ≫ (β.app X).toFunctor.map k.iso.hom) ≫
+          (β.app X).toFunctor.map ((γ.app X).toFunctor.map φ.snd) := by
+      erw [← hk, ← hl]
+      exact φ.w
+    exact ⟨⟨⟨φ.fst, (k.iso.hom ≫ (γ.app X).toFunctor.map φ.snd) ≫ l.iso.inv,
       comp_eq_comp_map_of_comp_map_eq (β.app X).toFunctor k.iso l.iso _ _ _ _ hφ⟩, φ.snd,
-      (Category.assoc _ _ _).trans (congrArg (k.iso.hom ≫ ·) ((Category.assoc _ _ _).trans
-        ((congrArg (_ ≫ ·) l.iso.inv_hom_id).trans (Category.comp_id _))))⟩, rfl⟩
+      (Iso.eq_comp_inv l.iso).1 rfl⟩, rfl⟩
   essSurj.mem_essImage y := by
     let k : (twoFiberProduct (snd α β) γ).obj X :=
       ⟨⟨y.fst, (γ.app X).toFunctor.obj y.snd, y.iso⟩, y.snd, Iso.refl _⟩
     have hk : ((pullbackLeftPullbackSndSquareIso α β γ).hom.as.app X).toNatTrans.app k =
-        y.iso.hom :=
-      (pullbackLeftPullbackSndSquareIso_hom_as_app_toNatTrans_app α β γ X k).trans
-        ((congrArg (y.iso.hom ≫ ·) ((β.app X).toFunctor.map_id _)).trans (Category.comp_id _))
-    refine ⟨k, ⟨CategoricalPullback.mkIso (Iso.refl _) (Iso.refl _) ?_⟩⟩
-    exact ((congrArg (· ≫ y.iso.hom) ((α.app X).toFunctor.map_id y.fst)).trans
-      (Category.id_comp _)).trans (hk.symm.trans ((Category.comp_id _).symm.trans
-        (congrArg (_ ≫ ·) (Functor.map_id ((γ.app X).toFunctor ⋙ (β.app X).toFunctor)
-          y.snd).symm)))
+        y.iso.hom := by
+      rw [pullbackLeftPullbackSndSquareIso_hom_as_app_toNatTrans_app]
+      -- `k.iso` is an identity only after unfolding the fiber of the 2-fibre product.
+      erw [Functor.map_id, Category.comp_id]
+    exact ⟨k, ⟨eqToIso (congrArg (CategoricalPullback.mk y.fst y.snd) (Iso.ext hk))⟩⟩
 
 end TauCeti.Stack.twoFiberProduct

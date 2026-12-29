@@ -44,6 +44,7 @@ theorem ofSchemeMap_id (U : Scheme.{u}) :
   Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
     (eqToIso (congrArg ofSheafMap (Scheme.fppfTopology.yoneda.map_id U)) ≪≫ ofSheafMapId _)
 
+@[simp]
 theorem ofSchemeMap_comp (f : U ⟶ V) (g : V ⟶ W) :
     ofSchemeMap (f ≫ g) = ofSchemeMap f ≫ ofSchemeMap g :=
   Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete

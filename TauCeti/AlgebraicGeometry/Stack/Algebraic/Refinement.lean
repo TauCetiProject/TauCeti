@@ -27,6 +27,9 @@ surjective `W ⟶ U`. For a stack `Z` over a scheme `V` with a smooth atlas `U`,
   refinement.
 * `TauCeti.AlgebraicGeometry.SmoothAtlas.exists_baseChange`: base change of an atlas of a stack over
   a scheme.
+* `TauCeti.AlgebraicGeometry.SmoothAtlas.exists_smoothAtlas_twoFiberProduct`: a morphism `X ⟶ Y` of
+  stacks is presented by a morphism of schemes `U ⟶ V`, for an atlas `V` of `Y` and an atlas `U` of
+  `X ×_Y V`.
 -/
 
 public section
@@ -44,7 +47,7 @@ open CategoryTheory.Pseudofunctor.StrongTrans (eq_of_iso_of_isDiscrete invCompCo
 
 universe u
 
-variable {X Z : SchPseudofunctor.{u}} {U V V' : Scheme.{u}}
+variable {X Y Z : SchPseudofunctor.{u}} {U V V' : Scheme.{u}}
 
 /-- **Refinements.** Let `b : V ⟶ X` be a smooth atlas and `a : U ⟶ X` a morphism from a scheme.
 There are a scheme `W`, a smooth surjective morphism `W ⟶ U` and a morphism `W ⟶ V` whose
@@ -115,5 +118,18 @@ theorem SmoothAtlas.exists_baseChange {q : Z ⟶ (ofScheme V).toSchPseudofunctor
     whiskerLeftIso κ
       (twoFiberProduct.pullbackRightPullbackFstCompSnd.{u + 1, u} q (ofSchemeMap t) u).symm ≪≫
     α_ _ _ _ ≪≫ whiskerLeftIso l (invCompCompIso π _))
+
+/-- **Presentation of a morphism by schemes.** Let `f : X ⟶ Y` be a morphism from a stack with a
+smooth atlas, and `v : V ⟶ Y` a smooth atlas. Then `X ×_Y V` has a smooth atlas `U`, and the
+composite `U ⟶ X ×_Y V ⟶ V` is induced by a morphism of schemes. -/
+theorem SmoothAtlas.exists_smoothAtlas_twoFiberProduct
+    {v : (ofScheme V).toSchPseudofunctor ⟶ Y} (hv : SmoothAtlas v) (f : X ⟶ Y)
+    (hX : ∃ (U : Scheme.{u}) (a : (ofScheme U).toSchPseudofunctor ⟶ X), SmoothAtlas a) :
+    ∃ (U : Scheme.{u}) (u : (ofScheme U).toSchPseudofunctor ⟶ twoFiberProduct.{u + 1, u} f v)
+      (g : U ⟶ V), SmoothAtlas u ∧ u ≫ twoFiberProduct.snd.{u + 1, u} f v = ofSchemeMap g := by
+  obtain ⟨U, u, hu⟩ := exists_smoothAtlas_of_isRepresentableBySpaces
+    (hv.smooth.isRepresentableBySpaces.baseChange f) hX
+  obtain ⟨g, hg⟩ := exists_ofSheafMap_yoneda_map_eq (u ≫ twoFiberProduct.snd.{u + 1, u} f v)
+  exact ⟨U, u, g, hu, hg⟩
 
 end TauCeti.AlgebraicGeometry
