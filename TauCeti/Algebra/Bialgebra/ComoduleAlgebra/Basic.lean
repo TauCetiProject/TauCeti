@@ -169,6 +169,41 @@ namespace ComoduleAlgebra
 
 attribute [simp] coact_one coact_mul
 
+section ComoduleHom
+
+variable {R : Type u} {H : Type v} {A : Type w} {B : Type x} [CommSemiring R] [Semiring H]
+  [Bialgebra R H] [Semiring A] [Algebra R A] [Comodule R H A] [Semiring B] [Algebra R B]
+  [Comodule R H B]
+
+/-- An algebra map that intertwines the coactions, as a morphism of comodules. The coactions need
+not be multiplicative. -/
+noncomputable def toComoduleHom (φ : A →ₐ[R] B)
+    (hφ : ∀ a : A, Comodule.coact (R := R) (C := H) (φ a) =
+      Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a)) :
+    Comodule.Hom R H A B where
+  toLinearMap := φ.toLinearMap
+  map_coact := LinearMap.ext fun a ↦ by simp [hφ, Algebra.TensorProduct.map_apply_eq_map]
+
+/-- The comodule morphism of an algebra map intertwining the coactions has the same values. -/
+@[simp]
+theorem toComoduleHom_apply (φ : A →ₐ[R] B)
+    (hφ : ∀ a : A, Comodule.coact (R := R) (C := H) (φ a) =
+      Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a))
+    (a : A) : toComoduleHom φ hφ a = φ a :=
+  (rfl)
+
+/-- If the linear map of a morphism of comodules is an algebra map `φ`, then `φ` intertwines the
+coactions. This is the converse of `toComoduleHom`. -/
+theorem coact_apply_of_toLinearMap_eq {φ : A →ₐ[R] B} {f : Comodule.Hom R H A B}
+    (hf : f.toLinearMap = φ.toLinearMap) (a : A) :
+    Comodule.coact (R := R) (C := H) (φ a) =
+      Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a) := by
+  have h := LinearMap.congr_fun f.map_coact a
+  rw [hf] at h
+  simpa [Algebra.TensorProduct.map_apply_eq_map] using h.symm
+
+end ComoduleHom
+
 section Semiring
 
 variable (R : Type u) (H : Type v) (A : Type w) [CommSemiring R] [Semiring H] [Bialgebra R H]
@@ -391,35 +426,6 @@ theorem coe_coinvariantsMap {B : Type x} [Semiring B] [Algebra R B] [ComoduleAlg
       Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a))
     (a : coinvariants R H A) : (coinvariantsMap φ hφ a : B) = φ a :=
   (rfl)
-
-/-- An algebra map that intertwines the coactions, as a morphism of comodules. -/
-noncomputable def toComoduleHom {B : Type x} [Semiring B] [Algebra R B] [ComoduleAlgebra R H B]
-    (φ : A →ₐ[R] B)
-    (hφ : ∀ a : A, Comodule.coact (R := R) (C := H) (φ a) =
-      Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a)) :
-    Comodule.Hom R H A B where
-  toLinearMap := φ.toLinearMap
-  map_coact := LinearMap.ext fun a ↦ by simp [hφ, Algebra.TensorProduct.map_apply_eq_map]
-
-/-- The comodule morphism of an algebra map intertwining the coactions has the same values. -/
-@[simp]
-theorem toComoduleHom_apply {B : Type x} [Semiring B] [Algebra R B] [ComoduleAlgebra R H B]
-    (φ : A →ₐ[R] B)
-    (hφ : ∀ a : A, Comodule.coact (R := R) (C := H) (φ a) =
-      Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a))
-    (a : A) : toComoduleHom φ hφ a = φ a :=
-  (rfl)
-
-/-- If the linear map of a morphism of comodules is an algebra map `φ`, then `φ` intertwines the
-coactions. This is the converse of `toComoduleHom`. -/
-theorem coact_apply_of_toLinearMap_eq {B : Type x} [Semiring B] [Algebra R B]
-    [ComoduleAlgebra R H B] {φ : A →ₐ[R] B} {f : Comodule.Hom R H A B}
-    (hf : f.toLinearMap = φ.toLinearMap) (a : A) :
-    Comodule.coact (R := R) (C := H) (φ a) =
-      Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a) := by
-  have h := LinearMap.congr_fun f.map_coact a
-  rw [hf] at h
-  simpa [Algebra.TensorProduct.map_apply_eq_map] using h.symm
 
 /-- The composite of two algebra maps that intertwine the coactions intertwines the coactions. -/
 theorem coact_comp_apply {B C : Type*} [Semiring B] [Algebra R B] [ComoduleAlgebra R H B]

@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Coalgebra.Subcomodule.Quotient
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 import TauCeti.Algebra.TensorProduct.MapLinear
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Quotients of comodule algebras
@@ -132,13 +133,9 @@ theorem _root_.AlgHom.coact_mem_map_includeLeft_ker [Semiring A] [Algebra R A] [
     {a : A} (ha : a ∈ RingHom.ker (f : A →+* B)) :
     Comodule.coact (R := R) (C := H) a ∈
       (RingHom.ker (f : A →+* B)).map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H) := by
-  let g : Comodule.Hom R H A B :=
-    { f.toLinearMap with
-      map_coact := LinearMap.ext fun a ↦ by simp [hf, Algebra.TensorProduct.map_apply_eq_map] }
-  have hg (b : A) : g b = f b := (rfl)
-  refine (Comodule.Hom.ker g).coact_mem_map_includeLeft_of_toSubmodule_eq ?_ ha
+  refine (toComoduleHom f hf).ker.coact_mem_map_includeLeft_of_toSubmodule_eq ?_ ha
   ext b
-  simp [hg]
+  simp
 
 variable [Semiring A] [Algebra R A] [ComoduleAlgebra R H A] {f : A} (hf : f ∈ coinvariants R H A)
 include hf
@@ -176,14 +173,13 @@ theorem map_mem_coinvariants_iff_mul_mem_coinvariants {C : Type*} [Semiring C] [
       (Module.Flat.rTensor_exact H (LinearMap.exact_subtype_ker_map _)).linearMap_ker_eq, h]
   have key := SetLike.ext_iff.1 hH (Comodule.coact (R := R) (C := H) a - a ⊗ₜ[R] 1)
   -- They send `coact a` to `coact (q a)` and to `coact (a * f)`, since both maps are equivariant.
-  have hqa : q.toLinearMap.rTensor H (Comodule.coact a) = Comodule.coact (q a) := by
-    rw [hq, Algebra.TensorProduct.map_apply_eq_map, AlgHom.toLinearMap_id, LinearMap.rTensor_def]
+  have hqa : q.toLinearMap.rTensor H (Comodule.coact a) = Comodule.coact (q a) :=
+    (q.rTensor_toLinearMap_apply H _).trans (hq a).symm
   have hma : m.toLinearMap.rTensor H (Comodule.coact a) = Comodule.coact (a * f) := by
     rw [LinearMap.rTensor_def, m.map_coact_apply, mulRightHom_apply]
-  rw [LinearMap.mem_ker, LinearMap.mem_ker, map_sub, map_sub, sub_eq_zero, sub_eq_zero, hqa, hma,
-    LinearMap.rTensor_tmul, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply,
-    Comodule.Hom.coe_toLinearMap, mulRightHom_apply] at key
-  rw [mem_coinvariants, mem_coinvariants, key]
+  simpa only [LinearMap.mem_ker, map_sub, sub_eq_zero, hqa, hma, LinearMap.rTensor_tmul,
+    AlgHom.toLinearMap_apply, Comodule.Hom.coe_toLinearMap, m, mulRightHom_apply,
+    mem_coinvariants] using key
 
 end Kernel
 

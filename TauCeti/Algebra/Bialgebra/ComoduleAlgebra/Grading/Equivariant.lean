@@ -9,9 +9,9 @@ public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Quotient
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
-import TauCeti.Algebra.TensorProduct.MapLinear
 import TauCeti.RingTheory.GradedAlgebra.DecomposeTensor
 import TauCeti.RingTheory.GradedAlgebra.Homogenization
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Graded comodule algebras
@@ -120,9 +120,9 @@ theorem _root_.AlgHom.mem_coinvariants_of_map_mem_coinvariants {i : ι} (hi : Se
   have hinj : Function.Injective (φ.toLinearMap ∘ₗ (𝒜 i).subtype) := hi.injective
   have hza : z = (⟨a, ha⟩ : 𝒜 i) ⊗ₜ[R] 1 := by
     apply Module.Flat.rTensor_preserves_injective_linearMap (M := H) _ hinj
-    rw [LinearMap.rTensor_comp_apply, hz]
-    rw [mem_coinvariants, hφ, Algebra.TensorProduct.map_apply_eq_map] at haφ
-    simpa [LinearMap.rTensor_def] using haφ
+    rw [LinearMap.rTensor_comp_apply, hz, AlgHom.rTensor_toLinearMap_apply, ← hφ,
+      mem_coinvariants.1 haφ, LinearMap.rTensor_tmul, LinearMap.comp_apply, Submodule.subtype_apply,
+      AlgHom.toLinearMap_apply]
   rw [mem_coinvariants, ← hz, hza, LinearMap.rTensor_tmul, Submodule.subtype_apply]
 
 /-- **Homogenizing invariants.** Let the coaction of `A` preserve a grading `𝒜` by degrees in `ℕ`,
@@ -171,10 +171,7 @@ theorem _root_.AlgHom.coact_mem_map_includeLeft_homogeneousCore_ker (φ : A →�
     Ideal.toIdeal_homogeneousCore_le 𝒜 _ (J.isHomogeneous i ha)
   obtain ⟨z, hz⟩ := decomposeTensor_apply (ℳ := 𝒜) (N := H) ▸ h𝒜 i _ (decompose 𝒜 a i).property
   have h0 : (φ.toLinearMap ∘ₗ (𝒜 i).subtype).rTensor H z = 0 := by
-    have h := hφ (decompose 𝒜 a i)
-    rw [hai, map_zero, Algebra.TensorProduct.map_apply_eq_map, ← hz] at h
-    rw [LinearMap.rTensor_comp_apply]
-    simpa [LinearMap.rTensor_def] using h.symm
+    rw [LinearMap.rTensor_comp_apply, hz, AlgHom.rTensor_toLinearMap_apply, ← hφ, hai, map_zero]
   -- By flatness, the coaction of the component comes from `(𝒜 i ∩ ker φ) ⊗ H`.
   obtain ⟨w, rfl⟩ := (Module.Flat.rTensor_exact H (LinearMap.exact_subtype_ker_map _) z).1 h0
   rw [← hz]
