@@ -11,32 +11,17 @@ public import TauCeti.RingTheory.Derivation.PCurvature.RankOne
 /-!
 # The `p`-curvature formula for rank-one connections
 
-For a one-form `ω : Ω[A⁄R]` on a commutative `R`-algebra `A` of prime characteristic `p`, the
-rank-one connection `∇_ω(a) = da + a ⊗ ω` has covariant derivative `D + ω(D)` along each
-`R`-derivation `D`. Combining `evalDerivation_rankOneConnection` with Jacobson's formula
-`Derivation.rankOne_pCurvature_eq` gives the closed formula for its `p`-curvature:
-
-`ψ_{p, ∇_ω}(D) = mulLeft (ω(D)^p + D^[p - 1](ω(D)) - ω(D^[p]))`
-
-([Kat72, Proposition 7.1.2]). From this formula we deduce the vanishing criterion, additivity in
-`ω`, and vanishing on positive logarithmic one-forms `du / u`.
+For `ω : Ω[A⁄R]` on a commutative `R`-algebra `A` of prime characteristic `p`, the rank-one
+connection `∇_ω(a) = da + a ⊗ ω` has `p`-curvature
+`ψ_{p, ∇_ω}(D) = mulLeft (ω(D)^p + D^[p - 1](ω(D)) - ω(D^[p]))` ([Kat72, Proposition 7.1.2]).
 
 ## Main results
 
-* `TauCeti.ModuleConnection.pCurvature_rankOneConnection`,
-  `TauCeti.ModuleConnection.pCurvature_rankOneConnection_apply`: closed formula for the
-  `p`-curvature of a rank-one connection.
-* `TauCeti.ModuleConnection.pCurvature_rankOneConnection_eq_zero_iff`: vanishing criterion for
-  `ψ_{p, ∇_ω}(D)`.
-* `TauCeti.ModuleConnection.pCurvature_rankOneConnection_add`: additivity of `ψ_{p, ∇_ω}(D)` in
-  `ω`.
-* `TauCeti.ModuleConnection.pCurvature_rankOneConnection_logDeriv`: vanishing on logarithmic
-  one-forms `du / u`.
-
-## References
-
-* [Kat72] N. M. Katz, *Algebraic solutions of differential equations (`p`-curvature and the Hodge
-  filtration)*, Invent. Math. **18** (1972), 1–118, Proposition 7.1.2 and Corollary 7.1.3.
+* `TauCeti.ModuleConnection.pCurvature_rankOneConnection`, `pCurvature_rankOneConnection_apply`:
+  closed formula for `ψ_{p, ∇_ω}(D)`.
+* `TauCeti.ModuleConnection.pCurvature_rankOneConnection_eq_zero_iff`: vanishing criterion.
+* `TauCeti.ModuleConnection.pCurvature_rankOneConnection_add`: additivity in `ω`.
+* `TauCeti.ModuleConnection.pCurvature_rankOneConnection_logDeriv`: vanishing on `du / u`.
 -/
 
 public section
@@ -47,8 +32,8 @@ namespace TauCeti.ModuleConnection
 
 variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
 
-/-- The `p`-curvature of the rank-one connection `∇_ω(a) = da + a ⊗ ω` along `D` is
-multiplication by `ω(D)^p + D^[p - 1](ω(D)) - ω(D^[p])`. -/
+/-- The `p`-curvature of `∇_ω(a) = da + a ⊗ ω` along `D` is multiplication by
+`ω(D)^p + D^[p - 1](ω(D)) - ω(D^[p])`. -/
 theorem pCurvature_rankOneConnection (ω : Ω[A⁄R]) (p : ℕ) [Fact p.Prime] [CharP A p]
     (D : Derivation R A A) :
     ((KaehlerDifferential.D R A).rankOneConnection ω).pCurvature p D =
@@ -61,7 +46,7 @@ theorem pCurvature_rankOneConnection (ω : Ω[A⁄R]) (p : ℕ) [Fact p.Prime] [
   ext a
   simp
 
-/-- Evaluation of the `p`-curvature of `rankOneConnection ω` on an element `a : A`. -/
+/-- Evaluation of the `p`-curvature of `rankOneConnection ω` on `a : A`. -/
 theorem pCurvature_rankOneConnection_apply (ω : Ω[A⁄R]) (p : ℕ) [Fact p.Prime] [CharP A p]
     (D : Derivation R A A) (a : A) :
     ((KaehlerDifferential.D R A).rankOneConnection ω).pCurvature p D a =
@@ -69,8 +54,7 @@ theorem pCurvature_rankOneConnection_apply (ω : Ω[A⁄R]) (p : ℕ) [Fact p.Pr
         (D.pPow p).liftKaehlerDifferential ω) * a := by
   rw [pCurvature_rankOneConnection, LinearMap.mulLeft_apply]
 
-/-- The `p`-curvature of `rankOneConnection ω` along `D` vanishes if and only if
-`ω(D)^p + D^[p - 1](ω(D)) = ω(D^[p])`. -/
+/-- `ψ_{p, ∇_ω}(D) = 0` iff `ω(D)^p + D^[p - 1](ω(D)) = ω(D^[p])`. -/
 theorem pCurvature_rankOneConnection_eq_zero_iff (ω : Ω[A⁄R]) (p : ℕ) [Fact p.Prime] [CharP A p]
     (D : Derivation R A A) :
     ((KaehlerDifferential.D R A).rankOneConnection ω).pCurvature p D = 0 ↔
@@ -81,7 +65,7 @@ theorem pCurvature_rankOneConnection_eq_zero_iff (ω : Ω[A⁄R]) (p : ℕ) [Fac
     rw [sub_eq_zero.mpr h, LinearMap.mulLeft_zero_eq_zero]⟩
   simpa using LinearMap.congr_fun h 1
 
-/-- The `p`-curvature of a rank-one connection is additive in the connection one-form `ω`. -/
+/-- The `p`-curvature of a rank-one connection is additive in `ω`. -/
 theorem pCurvature_rankOneConnection_add (ω₁ ω₂ : Ω[A⁄R]) (p : ℕ) [Fact p.Prime] [CharP A p]
     (D : Derivation R A A) :
     ((KaehlerDifferential.D R A).rankOneConnection (ω₁ + ω₂)).pCurvature p D =
@@ -92,8 +76,7 @@ theorem pCurvature_rankOneConnection_add (ω₁ ω₂ : Ω[A⁄R]) (p : ℕ) [Fa
   simp only [LinearMap.add_apply, LinearMap.mulLeft_apply]
   ring
 
-/-- The rank-one connection with logarithmic one-form `du / u` has vanishing `p`-curvature along
-every derivation `D`. -/
+/-- The rank-one connection with logarithmic one-form `du / u` has vanishing `p`-curvature. -/
 theorem pCurvature_rankOneConnection_logDeriv (p : ℕ) [ExpChar A p] (u : Aˣ)
     (D : Derivation R A A) :
     ((KaehlerDifferential.D R A).rankOneConnection
