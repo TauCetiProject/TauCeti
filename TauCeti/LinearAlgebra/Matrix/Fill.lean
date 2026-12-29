@@ -362,7 +362,8 @@ theorem cholesky_eq_reindex_of_isTopological {n : ℕ} (A : PosDefMatrix n)
       (Matrix.matrixGraph (A.val : Matrix (Fin n) (Fin n) ℝ)).IsEtreeParent j i → σ j < σ i) :
     (cholesky (A.reindex σ)).val = Matrix.reindex σ σ (cholesky A).val :=
   -- by Liu's theorem `σ` keeps the order along the filled graph, which carries the factor
-  (cholesky_eq_reindex_iff (A := A) (σ := σ) (PosDefMatrix.coe_reindex σ A)).2
+  (cholesky_eq_reindex_iff (A := A) (B := A.reindex σ) (σ := σ) (by
+    rw [Matrix.reindex_apply, PosDefMatrix.coe_reindex])).2
     fun i j hji hij ↦
       forall_isEtreeParent_lt_iff.1 hσ j i hji (cholesky_ne_zero_adj_filledGraph A hji hij).symm
 
