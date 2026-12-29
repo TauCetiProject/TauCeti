@@ -22,8 +22,8 @@ The instances use
 `TauCeti.doubleRightDualFunctor_map`, `TauCeti.rightAdjointMate_add` and
 `TauCeti.rightAdjointMate_smul`.
 
-The instance `TauCeti.instFiniteDimensionalEndRightDual` transports finite-dimensionality of
-`End(X)` to `End(Xᘁ)` through the linear right-adjoint-mate map.
+The instance `TauCeti.instFiniteEndRightDual` transports finite generation of `End(X)` to
+`End(Xᘁ)` through the linear equivalence given by right and left adjoint mates.
 -/
 
 public section
@@ -53,17 +53,17 @@ instance instLinearDoubleRightDualFunctor {R : Type*} [Semiring R] [Preadditive 
       congrArg (fun g : (Xᘁ : C)ᘁ ⟶ (Yᘁ : C)ᘁ ↦ r • g) (doubleRightDualFunctor_map f)
     exact (doubleRightDualFunctor_map (r • f)).trans (h.trans hmap.symm)
 
-/-- The endomorphisms of a right dual are finite-dimensional whenever the endomorphisms of the
-original object are finite-dimensional. -/
-instance instFiniteDimensionalEndRightDual {k : Type*} [DivisionRing k] [Preadditive C]
-    [Linear k C] [MonoidalPreadditive C] [MonoidalLinear k C] (X : C) [HasRightDual X]
-    [FiniteDimensional k (X ⟶ X)] : FiniteDimensional k ((Xᘁ : C) ⟶ (Xᘁ : C)) := by
-  let f : (X ⟶ X) →ₗ[k] ((Xᘁ : C) ⟶ (Xᘁ : C)) :=
+/-- The endomorphisms of a right dual are finitely generated whenever the endomorphisms of the
+original object are finitely generated. -/
+instance instFiniteEndRightDual {R : Type*} [Semiring R] [Preadditive C]
+    [Linear R C] [MonoidalPreadditive C] [MonoidalLinear R C] (X : C) [HasRightDual X]
+    [Module.Finite R (X ⟶ X)] : Module.Finite R ((Xᘁ : C) ⟶ (Xᘁ : C)) :=
+  Module.Finite.equiv
     { toFun := rightAdjointMate
+      invFun := leftAdjointMate
+      left_inv := leftAdjointMate_rightAdjointMate
+      right_inv := rightAdjointMate_leftAdjointMate
       map_add' := rightAdjointMate_add
       map_smul' := rightAdjointMate_smul }
-  apply Module.Finite.of_surjective f
-  intro g
-  exact ⟨leftAdjointMate g, rightAdjointMate_leftAdjointMate g⟩
 
 end TauCeti

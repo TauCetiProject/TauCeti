@@ -27,6 +27,9 @@ that the candidate maps are invertible.
 
 * [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15],
   Theorems 7.19.1 and 7.21.7
+* P. Etingof, D. Nikshych, V. Ostrik, *An analogue of Radford's S⁴ formula for finite tensor
+  categories*, [arXiv:math/0404504](https://arxiv.org/abs/math/0404504), §7 (context for the
+  simple-object trace characterization; no identification of dual conventions is asserted)
 -/
 
 public section
@@ -224,40 +227,31 @@ theorem smul_traceBalancedFourthDualNatIso_hom_app_of_trace (X : C) [Simple X]
     γ • (traceBalancedFourthDualNatIso k (C := C)).hom.app X =
       δ • (a.hom ≫ rightAdjointMate (rightAdjointMate a.hom)) := by
   let b := normalizedDoubleDualIso k X
-  obtain ⟨r, hhom⟩ := exists_eq_smul_hom_of_simple k b a.hom
   obtain ⟨s, hinv⟩ := exists_eq_smul_inv_of_simple k b a.inv
-  have hrs : r * s = 1 := by
-    apply smul_left_injective k (id_ne_zero X)
+  have hs : s = δ := by
+    apply smul_left_injective k (id_ne_zero (𝟙_ C))
+    change s • 𝟙 (𝟙_ C) = δ • 𝟙 (𝟙_ C)
+    rw [← hδ, hinv, rightAdjointMate_smul, doubleDualTrace_smul,
+      doubleDualTrace_rightAdjointMate_normalizedDoubleDualIso_inv]
+  have hinv' : a.inv = δ • b.inv := hinv.trans (congrArg (fun r ↦ r • b.inv) hs)
+  have hhom : b.hom = δ • a.hom := by
+    apply (cancel_mono a.inv).1
     calc
-      (r * s) • 𝟙 X = (r • b.hom) ≫ (s • b.inv) := by
-        simp [Linear.smul_comp, Linear.comp_smul, smul_smul, mul_comm]
-      _ = 𝟙 X := by rw [← hhom, ← hinv, Iso.hom_inv_id]
-      _ = 1 • 𝟙 X := (one_smul k _).symm
-  obtain ⟨β, hβ⟩ := endomorphism_simple_eq_smul_id k (doubleDualTrace b.hom)
-  have hβ0 : β ≠ 0 := doubleDualTrace_scalar_ne_zero k X b β hβ.symm
-  have hγ' : γ = r * β := by
-    apply smul_left_injective k (id_ne_zero (𝟙_ C))
-    -- Simplify the function application produced by scalar injectivity.
-    change γ • 𝟙 (𝟙_ C) = (r * β) • 𝟙 (𝟙_ C)
-    rw [← hγ, hhom, doubleDualTrace_smul, hβ.symm, smul_smul]
-  have hδ' : δ = s := by
-    apply smul_left_injective k (id_ne_zero (𝟙_ C))
-    -- Simplify the function application produced by scalar injectivity.
-    change δ • 𝟙 (𝟙_ C) = s • 𝟙 (𝟙_ C)
-    rw [← hδ, hinv, rightAdjointMate_smul, doubleDualTrace_smul]
-    simp [b]
-  let c : X ⟶ (((Xᘁ : C)ᘁ : C)ᘁ : C)ᘁ :=
-    (traceBalancedFourthDualNatIso k (C := C)).hom.app X
-  -- Use concrete fourth-dual carriers for the scalar composition laws.
-  change γ • c = δ • (a.hom ≫ a.homᘁᘁ)
-  have hc : c = β⁻¹ • (b.hom ≫ b.homᘁᘁ) :=
-    traceBalancedFourthDualNatIso_hom_app_of_trace k X β hβ.symm
-  rw [hγ', hδ', hc, hhom]
-  simp only [rightAdjointMate_smul, Linear.smul_comp, Linear.comp_smul, smul_smul]
-  congr 1
-  calc
-    (r * β) * β⁻¹ = r := by rw [mul_assoc, mul_inv_cancel₀ hβ0, mul_one]
-    _ = s * (r * r) := by rw [← mul_assoc, mul_comm s r, hrs, one_mul]
+      b.hom ≫ a.inv = b.hom ≫ (δ • b.inv) := by rw [hinv']
+      _ = δ • (b.hom ≫ b.inv) := by rw [Linear.comp_smul]
+      _ = δ • 𝟙 X := by rw [Iso.hom_inv_id]
+      _ = (δ • a.hom) ≫ a.inv := by rw [Linear.smul_comp, Iso.hom_inv_id]
+  have hγ0 := doubleDualTrace_scalar_ne_zero k X
+    (bijective_algebraMap_end_of_simple k X).2 (Simple.not_isZero X) a γ hγ
+  rw [traceBalancedFourthDualNatIso_hom_app_simple,
+    normalizedDoubleDualIso_rightDual_inv_of_trace k X a γ hγ,
+    rightAdjointMate_smul, hhom]
+  change γ • ((δ • a.hom) ≫ (γ⁻¹ • rightAdjointMate (rightAdjointMate a.hom))) =
+    δ • (a.hom ≫ rightAdjointMate (rightAdjointMate a.hom))
+  have hscalar : γ * (γ⁻¹ * δ) = δ := by
+    rw [← mul_assoc, mul_inv_cancel₀ hγ0, one_mul]
+  simp only [Linear.smul_comp, Linear.comp_smul, smul_smul]
+  rw [hscalar]
 
 /-- On a simple object, the trace of a double-dual comparison acting on the trace-balanced
 component equals the trace of its inverse right-adjoint mate acting on the comparison composed

@@ -87,8 +87,8 @@ with inverse right-adjoint mates. Its duality compatibility requires only right 
   `TauCeti.rigidCategoryOfIsoDoubleRightDual_coevaluation`;
 * `TauCeti.doubleRightDualFunctorIsEquivalence`: in a rigid monoidal category, the double right
   dual functor is an equivalence, hence a monoidal autoequivalence;
-* `TauCeti.doubleRightDualFunctor_map_preimage`: mapping a full-faithfulness preimage recovers
-  the original morphism;
+* `TauCeti.doubleRightDualFunctor_map_preimage`: with right rigidity and a full double-right-dual
+  functor, mapping a preimage recovers the original morphism; faithfulness is not required;
 * `CategoryTheory.Iso.fourthDualNatIsoOfDoubleDual`: a natural isomorphism from the identity to
   the square of the double right dual functor, constructed from a natural double-dual isomorphism;
 * `CategoryTheory.Iso.fourthDualNatIsoOfDoubleDual_hom_app` and
@@ -630,7 +630,8 @@ end TauCeti
 
 /-! A natural double-dual comparison induces a natural fourth-dual comparison by composing
 with inverse right-adjoint mates. The construction and its component lemmas require right
-rigidity. The double-dual preimage formula requires only right rigidity. -/
+rigidity. The double-dual preimage formula uses right rigidity and fullness of the double-right-
+dual functor; it does not require faithfulness. -/
 
 namespace TauCeti
 
