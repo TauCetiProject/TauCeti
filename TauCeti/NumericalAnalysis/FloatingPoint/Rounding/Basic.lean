@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.EReal.Operations
-public import TauCeti.NumericalAnalysis.FloatingPoint.Format
+public import TauCeti.NumericalAnalysis.FloatingPoint.Spacing
 import Mathlib.Data.Set.Finite.Lemmas
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
 
@@ -51,6 +51,8 @@ onto a nearest point of the finite set `F.numbers`, with an arbitrary tie rule; 
 * `IsRounding.exists_down_eq_coe`, `IsRounding.exists_up_eq_coe`: within `[-Ω, Ω]` the directed
   roundings take values in the numbers of the format.
 * `IsRounding.down_eq_up_iff`: `RD x = RU x` exactly when `x` is a number of the format.
+* `IsRoundToNearest.round_mem_zmultiples_value_one`: rounding to nearest preserves the multiples
+  of the unit in the last place at each exponent `e ≤ emax`.
 * `IsRounding.exists_adjacent`: the two neighbours of a real that is not a number, with the
   rounded value among them.
 
@@ -257,6 +259,14 @@ theorem minNormal_mul_unitRoundoff_nearest :
     F.minNormal * F.unitRoundoff .nearest = F.spacing / 2 := by
   rw [unitRoundoff_nearest, ← mul_div_assoc, F.minNormal_mul_radix_zpow]
 
+/-- Twice the nearest unit roundoff times `β ^ e` is the unit in the last place at `e`. -/
+theorem two_mul_unitRoundoff_nearest_mul_radix_zpow (e : ℤ) :
+    2 * F.unitRoundoff .nearest * (F.radix : ℝ) ^ e = F.value 1 e := by
+  rw [unitRoundoff_nearest, mul_div_cancel₀ _ two_ne_zero, ← zpow_add₀ F.radix_pos.ne', value_def,
+    Int.cast_one, one_mul]
+  congr 1
+  ring
+
 /-- The least normal number times a directed unit roundoff is the subnormal spacing. -/
 theorem minNormal_mul_unitRoundoff_of_ne_nearest {mode : RoundingMode} (h : mode ≠ .nearest) :
     F.minNormal * F.unitRoundoff mode = F.spacing := by
@@ -322,6 +332,28 @@ theorem eq_maxFinite_of_le (h : F.IsRoundToNearest rnd) {x : ℝ} (hx : F.maxFin
   have hr := h.monotone hx
   rw [h.eq_of_mem F.maxFinite_mem_numbers] at hr
   exact le_antisymm (F.isGreatest_numbers.2 (h.mem_numbers x)) hr
+
+/-- Rounding to nearest preserves an upper bound on the magnitude that is a number of the
+format. -/
+theorem abs_round_le (h : F.IsRoundToNearest rnd) {x t : ℝ} (ht : t ∈ F.numbers)
+    (hx : |x| ≤ t) : |rnd x| ≤ t := by
+  have hneg := h.monotone (neg_le_of_abs_le hx)
+  have hpos := h.monotone (le_of_abs_le hx)
+  rw [h.eq_of_mem (F.neg_mem_numbers_iff.2 ht)] at hneg
+  rw [h.eq_of_mem ht] at hpos
+  exact abs_le.2 ⟨hneg, hpos⟩
+
+/-- Rounding to nearest preserves a lower bound on the magnitude that is a number of the
+format. -/
+theorem le_abs_round (h : F.IsRoundToNearest rnd) {x t : ℝ} (ht : t ∈ F.numbers)
+    (hx : t ≤ |x|) : t ≤ |rnd x| := by
+  rcases le_abs.1 hx with hx | hx
+  · have := h.monotone hx
+    rw [h.eq_of_mem ht] at this
+    exact this.trans (le_abs_self _)
+  · have := h.monotone (le_neg.1 hx)
+    rw [h.eq_of_mem (F.neg_mem_numbers_iff.2 ht)] at this
+    exact (le_neg.1 this).trans (neg_le_abs _)
 
 /-- Nearest-point rounding saturates at the lower endpoint. -/
 theorem eq_neg_maxFinite_of_le (h : F.IsRoundToNearest rnd) {x : ℝ} (hx : x ≤ -F.maxFinite) :
@@ -809,12 +841,25 @@ theorem IsRoundToNearest.min_exponent_emax_le {rnd : ℝ → ℝ} (h : F.IsRound
   have hm := F.radix_zpow_mem_numbers_of_spacing_exponent_le (e := F.emax)
     (by have := F.two_le_precision; have := F.emin_lt_emax; omega) le_rfl
   refine min_le_of_right_le ((F.log_le_exponent _).trans' ?_)
-  have hr : |rnd x| = F.maxFinite := by
-    rcases le_abs.mp hx with hp | hn
-    · rw [h.eq_maxFinite_of_le hp, abs_of_pos F.maxFinite_pos]
-    · rw [h.eq_neg_maxFinite_of_le (le_neg.mp hn), abs_neg, abs_of_pos F.maxFinite_pos]
-  rw [hr]
-  exact (Int.zpow_le_iff_le_log F.one_lt_radix_nat F.maxFinite_pos).1 (F.isGreatest_numbers.2 hm)
+  have hr := h.le_abs_round F.maxFinite_mem_numbers hx
+  exact (Int.zpow_le_iff_le_log F.one_lt_radix_nat (F.maxFinite_pos.trans_le hr)).1
+    ((F.isGreatest_numbers.2 hm).trans hr)
+
+/-- Rounding to nearest maps an integer multiple of the unit in the last place `β ^ (e - p + 1)` at
+an exponent `e ≤ emax` to an integer multiple of the same unit, even when it saturates. -/
+theorem IsRoundToNearest.round_mem_zmultiples_value_one {rnd : ℝ → ℝ} (h : F.IsRoundToNearest rnd)
+    {e : ℤ} (he : e ≤ F.emax) {x : ℝ} (hx : x ∈ AddSubgroup.zmultiples (F.value 1 e)) :
+    rnd x ∈ AddSubgroup.zmultiples (F.value 1 e) := by
+  rcases lt_or_ge e F.emin with hlo | hlo
+  · exact mem_zmultiples_value_one_of_le_exponent (h.mem_numbers x) fun _ ↦
+      hlo.le.trans (F.emin_le_exponent _)
+  rcases lt_or_ge |x| ((F.radix : ℝ) ^ (e + 1)) with hlt | hge
+  · rwa [h.eq_of_mem (mem_numbers_of_mem_zmultiples_value_one hlo he hx hlt)]
+  refine mem_zmultiples_value_one_of_le_exponent (h.mem_numbers x) fun _ ↦ ?_
+  have hexp := (zpow_lt_zpow_iff_right₀ F.one_lt_radix).1
+    (hge.trans_lt (F.abs_lt_radix_zpow_exponent_add_one x))
+  have hmin := h.min_exponent_emax_le x
+  omega
 
 end FloatingPointFormat
 
