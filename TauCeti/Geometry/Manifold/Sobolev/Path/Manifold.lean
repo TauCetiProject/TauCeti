@@ -31,6 +31,7 @@ of these assumptions.
 
 * `TauCeti.SobolevPathSpace.chartedSpaceCore`: the atlas of the charts of tubes, which defines the
   topology of `P^{1,p}(x, y)` and its charted space structure over `W^{1,p}(ℝ, E)`.
+* `TauCeti.SobolevPathSpace.pathTubeAt`: the tube whose chart is the preferred chart at a path.
 
 ## Main results
 
@@ -78,12 +79,18 @@ private theorem exists_mem_sobolevChart_source (β : SobolevPathSpace J hp x y) 
   rw [← (hξ s).2]
   exact Θ.map_source (hξ s).1
 
-/-- The chart of a tube whose image contains the graph of a given path. -/
-private def chartOf (β : SobolevPathSpace J hp x y) :
-    PartialEquiv (SobolevPathSpace J hp x y) (SobolevPath p E) :=
-  β.exists_mem_sobolevChart_source.choose_spec.choose.sobolevChart hp
+/-- A tube whose image contains the graph of the path `β`. Its chart is the preferred chart of the
+path space at `β` (`TauCeti.SobolevPathSpace.toPartialEquiv_chartAt`). -/
+def pathTubeAt (β : SobolevPathSpace J hp x y) : OpenPartialHomeomorph (ℝ × E) (ℝ × N) :=
+  β.exists_mem_sobolevChart_source.choose
 
-private theorem mem_chartOf_source (β : SobolevPathSpace J hp x y) : β ∈ β.chartOf.source :=
+/-- The preferred tube around a path is a tube. -/
+theorem isPathTube_pathTubeAt (β : SobolevPathSpace J hp x y) : IsPathTube J x y β.pathTubeAt :=
+  β.exists_mem_sobolevChart_source.choose_spec.choose
+
+/-- A path lies in the domain of the chart of its preferred tube. -/
+theorem mem_sobolevChart_pathTubeAt_source (β : SobolevPathSpace J hp x y) :
+    β ∈ (β.isPathTube_pathTubeAt.sobolevChart hp).source :=
   β.exists_mem_sobolevChart_source.choose_spec.choose_spec
 
 variable (J hp x y) in
@@ -91,9 +98,9 @@ variable (J hp x y) in
 def chartedSpaceCore : ChartedSpaceCore (SobolevPath p E) (SobolevPathSpace J hp x y) where
   atlas := {e | ∃ (Θ : OpenPartialHomeomorph (ℝ × E) (ℝ × N)) (h : IsPathTube J x y Θ),
     e = h.sobolevChart hp}
-  chartAt := chartOf
-  mem_chart_source := mem_chartOf_source
-  chart_mem_atlas β := ⟨_, β.exists_mem_sobolevChart_source.choose_spec.choose, rfl⟩
+  chartAt β := β.isPathTube_pathTubeAt.sobolevChart hp
+  mem_chart_source := mem_sobolevChart_pathTubeAt_source
+  chart_mem_atlas β := ⟨_, β.isPathTube_pathTubeAt, rfl⟩
   open_source := by
     rintro _ _ ⟨Θ, h, rfl⟩ ⟨Θ', h', rfl⟩
     exact h.isOpen_sobolevChart_symm_trans_source h'
@@ -124,6 +131,11 @@ theorem mem_atlas_iff
   · rintro ⟨Θ, h, he⟩
     exact ⟨_, ⟨Θ, h, rfl⟩, OpenPartialHomeomorph.toPartialEquiv_injective he⟩
 
+/-- The preferred chart at a path is the chart of its preferred tube. -/
+theorem toPartialEquiv_chartAt (β : SobolevPathSpace J hp x y) :
+    (chartAt (SobolevPath p E) β).toPartialEquiv = β.isPathTube_pathTubeAt.sobolevChart hp :=
+  (rfl)
+
 /-- The chart of every tube from `x` to `y` belongs to the atlas of the path space. -/
 theorem _root_.TauCeti.IsPathTube.exists_mem_atlas_toPartialEquiv_eq
     {Θ : OpenPartialHomeomorph (ℝ × E) (ℝ × N)} (h : IsPathTube J x y Θ) :
@@ -141,6 +153,15 @@ instance instIsManifold :
   have := h.contDiffOn_sobolevChart_symm_trans (hp := hp) h'
   rw [← hΘ, ← hΘ'] at this
   simpa only [mfld_simps] using this
+
+/-- The chart of every tube is smooth on its domain. -/
+theorem _root_.TauCeti.IsPathTube.contMDiffOn_sobolevChart
+    {Θ : OpenPartialHomeomorph (ℝ × E) (ℝ × N)} (h : IsPathTube J x y Θ) :
+    ContMDiffOn 𝓘(ℝ, SobolevPath p E) 𝓘(ℝ, SobolevPath p E) ∞ (h.sobolevChart hp)
+      (h.sobolevChart hp).source := by
+  obtain ⟨e, he, hΘ⟩ := h.exists_mem_atlas_toPartialEquiv_eq (hp := hp)
+  rw [← hΘ]
+  exact contMDiffOn_of_mem_maximalAtlas (IsManifold.subset_maximalAtlas he)
 
 /-- **The evaluation at a time is smooth.** -/
 theorem contMDiff_eval (s : ℝ) :
