@@ -37,11 +37,14 @@ This file proves that the broken plane `(u, v)` is the limit of exactly one end 
   `G_R` leave every compact set of the moduli space;
 * every Floer plane asymptotic to `x₁` near the broken one is one of the `G_R`.
 
-The one-dimensional moduli spaces of planes are used to show that the chain counting rigid PSS
-planes, the unit of Floer homology, is a cycle: the coefficient of `x₁` in its boundary counts the
-broken planes `(u, v)` through all intermediate orbits `x`, and by the theorem each of them is one
-end of the space of planes asymptotic to `x₁`. That there are no other ends is a matter of
-compactness, and is not proved here.
+The end of the positive plane is an input and `v` runs from its output `x` to its input `x₁`, so
+for the functional `n` on Floer chains counting rigid positive planes the broken planes `(u, v)`
+through all intermediate orbits `x` are counted by `∑ₓ n(x) #M(x, x₁) = n(d x₁)`. The theorem
+gives the ends needed for `n ∘ d = 0`: each broken plane is one end of the one-dimensional space of
+planes asymptotic to `x₁`. That there are no other ends is a matter of compactness, and is not
+proved here. The unit of Floer homology counts negative planes instead; the theorem reaches it
+only after the reversal `H ↦ -H(-t)`, `v ↦ v(-s, -t)`
+(`TauCeti.Floer.PSSPlane.perturbation_negative`), which is not carried out here.
 
 The planes `G_R = w_R + ξ_R` are those of
 `TauCeti.SymplecticForm.exists_continuousOn_endConstraint_eq_zero_ae_floerConformal`. Their

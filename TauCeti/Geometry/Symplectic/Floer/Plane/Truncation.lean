@@ -282,8 +282,6 @@ private theorem exists_bounds_of_eq_off_isCompact (ω : SymplecticForm V)
   set Kv : ℂ → ℝ × ℝ → V → ℝ :=
     fun v z y ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) y v
   have hK (v : ℂ) : ContDiff ℝ 3 (uncurry (Kv v)) := contDiff_uncurry_perturbation hH hHs v
-  have hG := ω.contDiff_uncurry_floerConformalZerothOrder contDiff_cylindricalWeight
-    (fun z ↦ isWeight_cylindricalWeight.pos z (mem_univ z)) hJ (hK 1) (hK Complex.I)
   obtain ⟨J₂, Ks₂, Kt₂, -, -, -, hD₂, C, hC, hC₁, hC₂, hC₃, hC₄⟩ :=
     ω.exists_planeData_eventually_nhdsSet_eq_and_bounds (T₀ := max T₀ 2)
       (K := positive.perturbation H) (J := J) (Je := Je)
@@ -297,17 +295,11 @@ private theorem exists_bounds_of_eq_off_isCompact (ω : SymplecticForm V)
       simp only [floerConformalZerothOrder_def, floerZerothOrder_def, (hy.self_of_nhds z).1,
         ω.hamiltonianVectorField_congr_of_eventuallyEq (hy.mono fun _ h ↦ (h z).2.1),
         ω.hamiltonianVectorField_congr_of_eventuallyEq (hy.mono fun _ h ↦ (h z).2.2), Kv]
-  have hJz (z : ℝ × ℝ) : ContDiff ℝ 2 (J z) := hJ.comp (contDiff_const.prodMk contDiff_id)
-  have hGz (z : ℝ × ℝ) : ContDiff ℝ 2
-      (ω.floerConformalZerothOrder cylindricalWeight J (Kv 1) (Kv Complex.I) z) :=
-    hG.comp (contDiff_const.prodMk contDiff_id)
   refine ⟨C, fun z y ↦ ?_,
-    fun z ↦ norm_fderiv_le_of_eventuallyEq_nhdsSet hD.isClosed (hJD z) (hJ0 z) (hC₁ z),
-    fun z ↦ lipschitzWith_fderiv_of_eventuallyEq_nhdsSet (hJz z) hD.isClosed (hJD z) (hJ0 z)
-      (hC₂ z),
-    fun z ↦ norm_fderiv_le_of_eventuallyEq_nhdsSet hD.isClosed (hGD z) (hG0 z) (hC₃ z),
-    fun z ↦ lipschitzWith_fderiv_of_eventuallyEq_nhdsSet (hGz z) hD.isClosed (hGD z) (hG0 z)
-      (hC₄ z)⟩
+    fun z ↦ (hJD z).norm_fderiv_le_of_isClosed hD.isClosed (hJ0 z) (hC₁ z),
+    fun z ↦ (hJD z).lipschitzWith_fderiv_of_isClosed hD.isClosed (hJ0 z) (hC₂ z),
+    fun z ↦ (hGD z).norm_fderiv_le_of_isClosed hD.isClosed (hG0 z) (hC₃ z),
+    fun z ↦ (hGD z).lipschitzWith_fderiv_of_isClosed hD.isClosed (hG0 z) (hC₄ z)⟩
   have h (y : V) (hy : y ∈ D) : ‖J z y‖ ≤ C := (hD₂.self_of_nhdsSet y hy z).1 ▸ hC z y
   by_cases hy : y ∈ D
   · exact h y hy
