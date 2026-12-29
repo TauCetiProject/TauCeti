@@ -39,7 +39,8 @@ A vector of `V_A(λ)` has weight `ν` exactly when every `K_y ∈ U_A` acts on i
 
 For every `v`, `V_A(λ) = U_A^- · v_λ` (`mem_weylLattice_iff_negative`): the span of the vectors
 `F_(i₁)^(n₁) ⋯ F_(iₖ)^(nₖ) v_λ` is stable under the generators of `U_A`, by Lusztig's formula for
-`Eᵢ^(a) Fᵢ^(b)`.
+`Eᵢ^(a) Fᵢ^(b)`. So the `A`-linear map `U_A^- → V_A(λ)`, `x ↦ x v_λ` (`negativeOrbit`), is
+surjective (`negativeOrbit_surjective`).
 
 When `v` is not a root of unity:
 
@@ -115,6 +116,12 @@ local notation "v" => laurentParameter K
 local notation "U" => QuantizedEnvelopingAlgebra D (laurentParameter K)
 
 /-! ### The lattice -/
+
+/-- The actions of `A` and `U_A` on `V(λ)` are compatible. This is stated to speed up instance
+search, which finds it only after long failed attempts and needs it for the `A`-module `V_A(λ)`. -/
+instance {lam : X} :
+    IsScalarTower ℤ[T;T⁻¹] (integralForm D K) (IrreducibleIntegrable D v lam) :=
+  inferInstance
 
 variable (D K) in
 /-- The **Weyl lattice** `V_A(λ) = U_A · v_λ` in the highest-weight module `V(λ)` over `K`, the
@@ -278,6 +285,34 @@ theorem mem_weylLattice_iff_negative {w : IrreducibleIntegrable D v lam} :
   refine Submodule.mem_map.2 ⟨_, Subalgebra.list_prod_mem _ fun x hx => ?_, rfl⟩
   obtain ⟨p, -, rfl⟩ := List.mem_map.1 hx
   exact quantumDividedPower_f_mem_integralFormNegative p.1 p.2
+
+variable (D K lam) in
+/-- The `A`-linear map `U_A^- → V_A(λ)`, `x ↦ x v_λ`. -/
+noncomputable def negativeOrbit : integralFormNegative D K →ₗ[ℤ[T;T⁻¹]] weylLattice D K lam :=
+  ((LinearMap.toSpanSingleton (integralForm D K) (weylLattice D K lam)
+    (weylLatticeHighestVector D K lam)).restrictScalars ℤ[T;T⁻¹]).comp
+      (Subalgebra.inclusion (integralFormNegative_le_integralForm D K)).toLinearMap
+
+@[simp]
+theorem negativeOrbit_apply (x : integralFormNegative D K) :
+    negativeOrbit D K lam x =
+      Subalgebra.inclusion (integralFormNegative_le_integralForm D K) x •
+        weylLatticeHighestVector D K lam := by
+  simp [negativeOrbit]
+
+/-- The value of `negativeOrbit` at `x`, as an element of `V(λ)`, is `x v_λ`. -/
+theorem coe_negativeOrbit (x : integralFormNegative D K) :
+    (negativeOrbit D K lam x : IrreducibleIntegrable D v lam) =
+      (x : U) • highestVector D v lam := by
+  rw [negativeOrbit_apply, Submodule.coe_smul, coe_weylLatticeHighestVector, Subalgebra.smul_def,
+    Subalgebra.coe_inclusion]
+
+variable (D K lam) in
+/-- The map `U_A^- → V_A(λ)`, `x ↦ x v_λ`, is surjective, for every `v`. -/
+theorem negativeOrbit_surjective : Function.Surjective (negativeOrbit D K lam) := by
+  intro w
+  obtain ⟨x, hx, h⟩ := mem_weylLattice_iff_negative.1 w.property
+  exact ⟨⟨x, hx⟩, Subtype.ext ((coe_negativeOrbit _).trans h)⟩
 
 /-- An `A`-submodule of `V(λ)` containing the vectors `F_(i₁)^(n₁) ⋯ F_(iₖ)^(nₖ) v_λ` with `nⱼ > 0`
 contains `V_A(λ)`. -/

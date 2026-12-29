@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.DirectSum.Component
 public import TauCeti.Algebra.Module.GradedModule.Internal
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 import TauCeti.Algebra.DirectSum.BaseChange
@@ -17,11 +18,29 @@ An internal grading extends along any homomorphism of commutative semirings. Its
 Mathlib's scalar-extended submodules; their internality is `DirectSum.IsInternal.baseChange`.
 Thus no flatness hypothesis is needed.
 
-Homogeneous projections commute with pure tensors, and scalar extension preserves homogeneous
-linear maps, both for arbitrary submodule families and for internal gradings.
+Homogeneous projections commute with pure tensors, so the scalar extension of the projection to a
+homogeneous piece is the projection to the extended piece
+(`TauCeti.homogeneousComponent_baseChange`). Scalar extension preserves homogeneous linear maps,
+both for arbitrary submodule families and for internal gradings.
 -/
 
 public section
+
+namespace TauCeti
+
+open scoped TensorProduct
+
+/-- The scalar extension of the projection to the piece of degree `i` is the projection to the
+scalar extension of that piece. -/
+theorem homogeneousComponent_baseChange {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [DecidableEq ι] (ℳ : ι → Submodule R M) [DirectSum.Decomposition ℳ]
+    (S : Type*) [CommSemiring S] [Algebra R S] (i : ι) :
+    homogeneousComponent (fun i ↦ (ℳ i).baseChange S) i =
+      (homogeneousComponent ℳ i).baseChange S := by
+  ext x
+  simp
+
+end TauCeti
 
 namespace TauCeti.InternalGrading
 

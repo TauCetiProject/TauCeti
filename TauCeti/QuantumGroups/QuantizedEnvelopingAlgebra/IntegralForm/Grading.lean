@@ -27,7 +27,8 @@ homogeneous components are those in `U_v`, by `Subalgebra.coe_decompose_grading`
 `DirectSum.coe_decompose_restrictScalars`.
 
 For the negative part `U_A^-` this file defines the piece `U_A^- ∩ U_β` of degree `β`, which the
-Chevalley involution identifies with the piece of `U_A^+` of degree `-β`. In terms of Lusztig's
+Chevalley involution identifies with the piece of `U_A^+` of degree `-β`, and makes `U_A^-` a graded
+`A`-algebra in the same way. In terms of Lusztig's
 algebra `f` we use its grading by `ℕ`-combinations of the simple roots, with the map `x ↦ x⁻` onto
 `U⁻`: the elements `x ∈ f` with `x⁻ ∈ U_A^-` contain their homogeneous components.
 
@@ -51,6 +52,10 @@ algebra `f` we use its grading by `ℕ`-combinations of the simple roots, with t
   `β`.
 * `TauCeti.QuantizedEnvelopingAlgebra.chevalleyInvolution_mem_integralFormNegativePiece_iff`: the
   Chevalley involution exchanges the pieces of `U_A^+` and `U_A^-` of opposite degrees.
+* `TauCeti.QuantizedEnvelopingAlgebra.isHomogeneous_integralFormNegative`,
+  `TauCeti.QuantizedEnvelopingAlgebra.map_val_grading_integralFormNegative`: `U_A^-` is a
+  homogeneous subalgebra of `U_v`, so it is a graded algebra, with the pieces
+  `integralFormNegativePiece D K β`.
 * `TauCeti.QuantizedEnvelopingAlgebra.decompose_mem_integralFormNegativePiece`,
   `TauCeti.QuantizedEnvelopingAlgebra.integralFormNegativePiece_eq_bot`,
   `TauCeti.QuantizedEnvelopingAlgebra.integralFormNegativePiece_zero`: the homogeneous components of
@@ -176,12 +181,7 @@ theorem negativeHalf_decompose_mem_integralFormNegative {x : H}
     (hx : negativeHalf D v x ∈ integralFormNegative D K) (γ : ι →₀ ℕ) :
     negativeHalf D v (decompose 𝒢 x γ : H) ∈ integralFormNegative D K := by
   rw [negativeHalf_mem_integralFormNegative_iff] at hx ⊢
-  have h := map_decompose_shift 𝒢 (gradedPiece D v) (positiveHalf D v : H →+ U)
-    (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ))
-    (Finsupp.mapRange_injective Int.ofNat rfl Int.ofNat_injective)
-    (fun _ _ hy => positiveHalf_mem_gradedPiece hy) γ x
-  rw [AddMonoidHom.coe_ofClass] at h
-  rw [h]
+  rw [← coe_decompose_positiveHalf]
   exact (mem_integralFormPositivePiece.1 (decompose_mem_integralFormPositivePiece D K hx _)).1
 
 /-- `U_A^+` contains the homogeneous components of its elements. -/
@@ -293,6 +293,27 @@ theorem decompose_mem_integralFormNegativePiece {x : U} (hx : x ∈ integralForm
     (chevalleyInvolution_mem_integralFormPositive_iff.2 hx) (-β)
   rwa [coe_decompose_chevalleyInvolution, chevalleyInvolution_mem_integralFormPositivePiece_iff,
     neg_neg] at h
+
+/-- `U_A^-` contains the homogeneous components of its elements. -/
+theorem isHomogeneous_integralFormNegative :
+    SetLike.IsHomogeneous (fun β => (gradedPiece D v β).restrictScalars ℤ[T;T⁻¹])
+      (integralFormNegative D K) := by
+  rw [isHomogeneous_restrictScalars_iff]
+  exact fun β _ hx =>
+    (mem_integralFormNegativePiece.1 (decompose_mem_integralFormNegativePiece D K hx β)).1
+
+/-- `U_A^-` is a graded `A`-algebra, for the grading induced by that of `U_v`. -/
+noncomputable instance : GradedAlgebra ((integralFormNegative D K).grading
+    fun β => (gradedPiece D v β).restrictScalars ℤ[T;T⁻¹]) :=
+  Subalgebra.gradedAlgebra (isHomogeneous_integralFormNegative D K)
+
+/-- The inclusion of `U_A^-` in `U_v` maps the part of degree `β` of the grading of `U_A^-` onto
+`integralFormNegativePiece D K β`. -/
+theorem map_val_grading_integralFormNegative (β : ι →₀ ℤ) :
+    ((integralFormNegative D K).grading
+      (fun β => (gradedPiece D v β).restrictScalars ℤ[T;T⁻¹]) β).map
+        (integralFormNegative D K).val.toLinearMap = integralFormNegativePiece D K β := by
+  rw [Subalgebra.map_val_grading, integralFormNegativePiece]
 
 /-- `U_A^-` has no part of degree `β` unless `-β ∈ Q⁺`. -/
 theorem integralFormNegativePiece_eq_bot {β : ι →₀ ℤ} (hβ : ¬ β ≤ 0) :

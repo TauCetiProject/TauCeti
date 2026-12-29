@@ -7,33 +7,41 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.NegativeBaseChange
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.WeylModule.Basic
-import TauCeti.LinearAlgebra.LinearMap.Factorization
+import TauCeti.Algebra.Module.GradedModule.BaseChange
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Dominant
+import TauCeti.LinearAlgebra.Quotient.Lift
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Grading
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Separation
 
 /-!
 # Weyl modules separate the negative half of the specialized integral form
 
-Let `A = ℤ[v, v⁻¹]`, let `k` be a field with an `A`-algebra structure, and let `U_A⁻` be the
-negative half of the integral form of a quantized enveloping algebra. If there are finitely many
-simple roots, an element of `k ⊗_A U_A⁻` that kills the highest vectors of all Weyl modules `Δ(λ)`,
-`λ` dominant, is zero. The image `q ∈ kˣ` of `v` is arbitrary, for instance a root of unity, and the
-Cartan datum need not be of finite type.
+Let `A = ℤ[v, v⁻¹]`, let `R` be a commutative `A`-algebra, and let `U_A⁻` be the negative half of
+the integral form of a quantized enveloping algebra. Let `V_A(λ) = U_A v_λ` be the Weyl lattices. If
+there are finitely many simple roots, an element of `R ⊗_A U_A⁻` that kills the highest vectors
+`1 ⊗ v_λ` of all `R ⊗_A V_A(λ)`, `λ` dominant, is zero. For a field `k` in place of `R` this says
+that the Weyl modules `Δ(λ) = k ⊗_A V_A(λ)` separate the elements of `k ⊗_A U_A⁻`. The image of `v`
+in `R` is an arbitrary unit, for instance a root of unity, and the Cartan datum need not be of
+finite type.
 
 This is the specialized form of the statement for the modules `V(λ)` over `ℚ(v)`, in
-`TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Separation`. It does not follow from that
-statement by extension of scalars, as injectivity of `U_A⁻ → ∏ V_A(λ)` need not survive it. Instead,
-the component of degree `-ν` of `x ∈ U_A⁻` depends only on `x v_λ` when `νᵢ ≤ ⟨λ, hᵢ⟩` for all `i`.
-So the projection of `U_A⁻` to its part of degree `-ν` factors through the surjection
-`U_A⁻ → V_A(λ)`, `x ↦ x v_λ`, and this factorization survives every extension of scalars.
+`TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Separation`. That statement gives the
+injectivity of `U_A⁻ → ∏ V_A(λ)`, `x ↦ (x v_λ)`. Scalar extension does not preserve injections in
+general, so this alone does not give the specialized statement. Instead, the component of degree
+`-ν` of `x ∈ U_A⁻` depends only on `x v_λ` when `νᵢ ≤ ⟨λ, hᵢ⟩` for all `i`. So the projection of
+`U_A⁻` to its part of degree `-ν` factors through the surjection `U_A⁻ → V_A(λ)`, `x ↦ x v_λ`, and
+this factorization survives every extension of scalars.
 
 ## Main results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.eq_zero_of_forall_smul_weylModuleHighestVector_eq_zero`: the
-  Weyl modules separate the elements of `k ⊗_A U_A⁻`.
-* `TauCeti.QuantizedEnvelopingAlgebra.exists_smul_weylModuleHighestVector_ne_zero`: a nonzero
-  element acts nontrivially on the highest vector of some `Δ(λ)`, `λ` dominant.
+The following are in the namespace `TauCeti.QuantizedEnvelopingAlgebra`.
+
+* `eq_zero_of_forall_smul_one_tmul_weylLatticeHighestVector_eq_zero`: over a commutative
+  `A`-algebra `R`, the modules `R ⊗_A V_A(λ)` separate the elements of `R ⊗_A U_A⁻`.
+* `exists_smul_one_tmul_weylLatticeHighestVector_ne_zero`: a nonzero element acts nontrivially on
+  `1 ⊗ v_λ` for some dominant `λ`.
+* `eq_zero_of_forall_smul_weylModuleHighestVector_eq_zero`,
+  `exists_smul_weylModuleHighestVector_ne_zero`: the same for the Weyl modules over a field.
 
 ## References
 
@@ -49,152 +57,117 @@ namespace TauCeti.QuantizedEnvelopingAlgebra
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] {D : CartanDatum ι X Y}
 
-local notation "A" => ℤ[T;T⁻¹]
 local notation "K₀" => FractionRing ℤ[T;T⁻¹]
 local notation "v" => laurentParameter (FractionRing ℤ[T;T⁻¹])
-local notation "H" => Half (cartanBraiding D v) (cartanBraiding_symm D v)
-local notation "ℋ" => halfGradedPiece (cartanBraiding D v) (cartanBraiding_symm D v)
-
-/-! ### The projections of `U_A⁻` to its parts of given degree -/
-
-private theorem exists_negativeHalf_eq (x : integralFormNegative D K₀) :
-    ∃ z : H, negativeHalf D v z = x := by
-  have h := integralFormNegative_le_adjoin_f D K₀ x.property
-  rw [Subalgebra.mem_restrictScalars, ← range_negativeHalf] at h
-  exact h
-
-/-- The degree `-ν`, for `ν ∈ Q⁺`. -/
-private noncomputable def negDegree (ν : ι →₀ ℕ) : ι →₀ ℤ :=
-  -Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν
-
-omit [DecidableEq ι] in
-private theorem negDegree_injective : Function.Injective (negDegree (ι := ι)) := fun _ _ h =>
-  Finsupp.mapRange_injective _ (map_zero _) Nat.cast_injective (neg_injective h)
-
-private theorem decompose_negativeHalf (z : H) (ν : ι →₀ ℕ) :
-    (decompose (gradedPiece D v) (negativeHalf D v z) (negDegree ν) :
-      QuantizedEnvelopingAlgebra D v) = negativeHalf D v (decompose ℋ z ν) :=
-  (DirectSum.map_decompose_shift ℋ (gradedPiece D v) (negativeHalf D v).toAddMonoidHom
-    negDegree negDegree_injective (fun _ _ hy => negativeHalf_mem_gradedPiece hy) ν z).symm
 
 variable (D) in
-/-- The projection of `U_A⁻` to its part of degree `-ν`. -/
-private noncomputable def negativeProj (ν : ι →₀ ℕ) :
-    integralFormNegative D K₀ →ₗ[A] integralFormNegative D K₀ :=
-  (((GradedAlgebra.proj (gradedPiece D v) (negDegree ν)).restrictScalars A).comp
-    (integralFormNegative D K₀).val.toLinearMap).codRestrict
-      (Subalgebra.toSubmodule (integralFormNegative D K₀)) fun x =>
-        (mem_integralFormNegativePiece.1
-          (decompose_mem_integralFormNegativePiece D K₀ x.property (negDegree ν))).1
-
-private theorem coe_negativeProj {x : integralFormNegative D K₀} {z : H}
-    (hz : negativeHalf D v z = x) (ν : ι →₀ ℕ) :
-    (negativeProj D ν x : QuantizedEnvelopingAlgebra D v) = negativeHalf D v (decompose ℋ z ν) := by
-  rw [← decompose_negativeHalf, hz]
-  rfl
-
-/-- An element of `U_A⁻` is the sum of its projections. -/
-private theorem exists_sum_negativeProj (x : integralFormNegative D K₀) :
-    ∃ S : Finset (ι →₀ ℕ), ∀ T, S ⊆ T → ∑ ν ∈ T, negativeProj D ν x = x := by
-  classical
-  obtain ⟨z, hz⟩ := exists_negativeHalf_eq x
-  refine ⟨(decompose ℋ z).support, fun T hT => Subtype.ext ?_⟩
-  rw [AddSubmonoidClass.coe_finsetSum, Finset.sum_congr rfl fun ν _ => coe_negativeProj hz ν,
-    ← map_sum, ← hz, ← Finset.sum_subset hT fun ν _ hν => ?_, sum_support_decompose]
-  rw [DFinsupp.notMem_support_iff.1 hν, Submodule.coe_zero]
+/-- The part of `U_A⁻` of degree `β`, as a submodule of `U_A⁻`. -/
+private noncomputable abbrev negativePiece (β : ι →₀ ℤ) :
+    Submodule ℤ[T;T⁻¹] (integralFormNegative D K₀) :=
+  (integralFormNegative D K₀).grading (fun β => (gradedPiece D v β).restrictScalars ℤ[T;T⁻¹]) β
 
 /-! ### Factorization through the Weyl lattices -/
 
-variable (D) in
-/-- The map `U_A⁻ → V_A(λ)`, `x ↦ x v_λ`. -/
-private noncomputable def negativeOrbit (lam : X) :
-    integralFormNegative D K₀ →ₗ[A] weylLattice D K₀ lam :=
-  ((LinearMap.toSpanSingleton (integralForm D K₀) (weylLattice D K₀ lam)
-    (weylLatticeHighestVector D K₀ lam)).restrictScalars A).comp
-      (Subalgebra.inclusion (integralFormNegative_le_integralForm D K₀)).toLinearMap
+/-- If `x v_λ = 0`, the component of `x ∈ U_A⁻` of degree `β` is zero when `-βᵢ ≤ ⟨λ, hᵢ⟩` for all
+`i`. -/
+private theorem homogeneousComponent_eq_zero {lam : X} (hlam : D.IsDominant lam) {β : ι →₀ ℤ}
+    (hβ : ∀ i, -β i ≤ D.coweight lam i) {x : integralFormNegative D K₀}
+    (hx : negativeOrbit D K₀ lam x = 0) : homogeneousComponent (negativePiece D) β x = 0 := by
+  rw [homogeneousComponent_apply]
+  refine Subtype.ext ((Subalgebra.coe_decompose_grading _ _ x β).trans
+    ((coe_decompose_restrictScalars (gradedPiece D v) _ β).trans ?_))
+  rw [ZeroMemClass.coe_zero]
+  by_cases h0 : β ≤ 0
+  · obtain ⟨ν, rfl⟩ : ∃ ν : ι →₀ ℕ,
+        -Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν = β := by
+      refine ⟨(-β).mapRange Int.toNat Int.toNat_zero, Finsupp.ext fun i => ?_⟩
+      have := h0 i
+      simp_all
+    obtain ⟨z, hz⟩ := exists_negativeHalf_eq_of_mem_integralFormNegative x.property
+    have h1 : negativeHalf D v z • highestVector D v lam = 0 := by
+      rw [hz, ← coe_negativeOrbit, hx, ZeroMemClass.coe_zero]
+    rw [negativeHalf_smul_highestVector_eq_zero_iff (laurentParameter_ne_zero K₀) hlam] at h1
+    rw [← hz, coe_decompose_negativeHalf, decompose_eq_zero_of_mem_integrableKernel h1 fun i => ?_,
+      map_zero]
+    have h2 := hβ i
+    simp only [neg_apply, neg_neg, Finsupp.mapRange.addMonoidHom_apply,
+      Finsupp.mapRange_apply, Nat.coe_castAddMonoidHom] at h2
+    omega
+  · have h := decompose_mem_integralFormNegativePiece D K₀ x.property β
+    rwa [integralFormNegativePiece_eq_bot D K₀ h0, Submodule.mem_bot] at h
 
-private theorem coe_negativeOrbit (lam : X) (x : integralFormNegative D K₀) :
-    (negativeOrbit D lam x : IrreducibleIntegrable D v lam) =
-      (x : QuantizedEnvelopingAlgebra D v) • highestVector D v lam := by
-  rw [negativeOrbit, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-    LinearMap.toSpanSingleton_apply, Submodule.coe_smul, coe_weylLatticeHighestVector,
-    Subalgebra.smul_def, AlgHom.toLinearMap_apply, Subalgebra.coe_inclusion]
+/-- The projection of `U_A⁻` to its part of degree `β` factors through `V_A(λ)`, when
+`-βᵢ ≤ ⟨λ, hᵢ⟩` for all `i`. -/
+private theorem exists_comp_negativeOrbit {lam : X} (hlam : D.IsDominant lam) {β : ι →₀ ℤ}
+    (hβ : ∀ i, -β i ≤ D.coweight lam i) :
+    ∃ r : weylLattice D K₀ lam →ₗ[ℤ[T;T⁻¹]] integralFormNegative D K₀,
+      r ∘ₗ negativeOrbit D K₀ lam = homogeneousComponent (negativePiece D) β := by
+  have h : LinearMap.ker (negativeOrbit D K₀ lam) ≤
+      LinearMap.ker (homogeneousComponent (negativePiece D) β) := fun x hx =>
+    LinearMap.mem_ker.2 (homogeneousComponent_eq_zero hlam hβ (LinearMap.mem_ker.1 hx))
+  exact ((LinearMap.existsUnique_comp_eq_iff_ker_le (M' := weylLattice D K₀ lam)
+    (homogeneousComponent (negativePiece D) β) (negativeOrbit D K₀ lam)
+    (negativeOrbit_surjective D K₀ lam)).2 h).exists
 
-private theorem negativeOrbit_surjective (lam : X) : Function.Surjective (negativeOrbit D lam) := by
-  intro w
-  obtain ⟨x, hx, h⟩ := mem_weylLattice_iff_negative.1 w.property
-  exact ⟨⟨x, hx⟩, Subtype.ext ((coe_negativeOrbit lam _).trans h)⟩
+/-! ### Separation over a commutative ring -/
 
-private theorem negativeProj_eq_zero {lam : X} (hlam : D.IsDominant lam) {ν : ι →₀ ℕ}
-    (hν : ∀ i, (ν i : ℤ) ≤ D.coweight lam i) {x : integralFormNegative D K₀}
-    (hx : negativeOrbit D lam x = 0) : negativeProj D ν x = 0 := by
-  obtain ⟨z, hz⟩ := exists_negativeHalf_eq x
-  have h1 : negativeHalf D v z • highestVector D v lam = 0 := by
-    rw [hz, ← coe_negativeOrbit, hx, ZeroMemClass.coe_zero]
-  rw [negativeHalf_smul_highestVector_eq_zero_iff (laurentParameter_ne_zero K₀) hlam] at h1
-  have h2 : (decompose ℋ z ν : H) = 0 :=
-    decompose_eq_zero_of_mem_integrableKernel h1 fun i => by have := hν i; omega
-  refine Subtype.ext ?_
-  rw [coe_negativeProj hz, h2, map_zero, ZeroMemClass.coe_zero]
+section CommRing
 
-/-- The projection to degree `-ν` factors through `V_A(λ)`, when `νᵢ ≤ ⟨λ, hᵢ⟩` for all `i`. -/
-private theorem exists_comp_negativeOrbit {lam : X} (hlam : D.IsDominant lam) {ν : ι →₀ ℕ}
-    (hν : ∀ i, (ν i : ℤ) ≤ D.coweight lam i) :
-    ∃ r : weylLattice D K₀ lam →ₗ[A] integralFormNegative D K₀,
-      r ∘ₗ negativeOrbit D lam = negativeProj D ν := by
-  refine (LinearMap.exists_comp_eq_iff_factorsThrough (negativeOrbit_surjective lam)).2
-    fun x y hxy => ?_
-  have h : negativeProj D ν (x - y) = 0 :=
-    negativeProj_eq_zero hlam hν (by rw [map_sub, hxy, sub_self])
-  rwa [map_sub, sub_eq_zero] at h
+attribute [local instance low] CentralBaseChange.module
+
+variable {R : Type*} [CommRing R] [Algebra ℤ[T;T⁻¹] R]
+
+/-- The scalar extension of `U_A⁻ → V_A(λ)`, `x ↦ x v_λ`, is `u ↦ u (1 ⊗ v_λ)`. -/
+theorem baseChange_negativeOrbit (lam : X) (u : NegativeBaseChange D R) :
+    (negativeOrbit D K₀ lam).baseChange R u =
+      negativeToForm D R R u • ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] weylLatticeHighestVector D K₀ lam) := by
+  induction u using TensorProduct.inductionOn with
+  | add x y hx hy => rw [map_add, map_add, add_smul, hx, hy]
+  | tmul r x =>
+    rw [LinearMap.baseChange_tmul, negativeOrbit_apply, negativeToForm_tmul,
+      CentralBaseChange.tmul_smul_tmul, mul_one, Algebra.algebraMap_self_apply]
+
+/-- **The modules `R ⊗_A V_A(λ)` separate the negative half**: for finitely many simple roots and a
+commutative `A`-algebra `R`, an element of `R ⊗_A U_A⁻` that kills the highest vectors `1 ⊗ v_λ` of
+all `R ⊗_A V_A(λ)`, `λ` dominant, is zero. -/
+theorem eq_zero_of_forall_smul_one_tmul_weylLatticeHighestVector_eq_zero [Finite ι]
+    {u : NegativeBaseChange D R} (hu : ∀ lam, D.IsDominant lam → negativeToForm D R R u •
+      ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] weylLatticeHighestVector D K₀ lam) = 0) : u = 0 := by
+  refine homogeneousComponent_ext (fun β => (negativePiece D β).baseChange R) fun β => ?_
+  obtain ⟨lam, hlam⟩ := D.exists_forall_le_coweight (β.mapRange Int.natAbs Int.natAbs_zero).degree
+  have hdom : D.IsDominant lam := D.isDominant_iff.2 fun i => (Int.natCast_nonneg _).trans (hlam i)
+  obtain ⟨r, hr⟩ := exists_comp_negativeOrbit hdom (β := β) fun i => by
+    have h1 := Finsupp.le_degree i (β.mapRange Int.natAbs Int.natAbs_zero)
+    have h2 := hlam i
+    rw [Finsupp.mapRange_apply] at h1
+    omega
+  rw [map_zero, homogeneousComponent_baseChange, ← hr, LinearMap.baseChange_comp,
+    LinearMap.comp_apply, baseChange_negativeOrbit, hu lam hdom, map_zero]
+
+/-- For finitely many simple roots and a commutative `A`-algebra `R`, a nonzero element of
+`R ⊗_A U_A⁻` acts nontrivially on the highest vector `1 ⊗ v_λ` of `R ⊗_A V_A(λ)` for some
+dominant `λ`. -/
+theorem exists_smul_one_tmul_weylLatticeHighestVector_ne_zero [Finite ι]
+    {u : NegativeBaseChange D R} (hu : u ≠ 0) : ∃ lam, D.IsDominant lam ∧ negativeToForm D R R u •
+      ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] weylLatticeHighestVector D K₀ lam) ≠ 0 := by
+  by_contra! h
+  exact hu (eq_zero_of_forall_smul_one_tmul_weylLatticeHighestVector_eq_zero h)
+
+end CommRing
 
 /-! ### Weyl modules -/
 
 variable {k : Type*} [Field k] [Algebra ℤ[T;T⁻¹] k]
-
-private theorem baseChange_negativeOrbit (lam : X) (u : NegativeBaseChange D k) :
-    (negativeOrbit D lam).baseChange k u =
-      negativeToForm D k k u • weylModuleHighestVector D k lam := by
-  induction u using TensorProduct.inductionOn with
-  | add x y hx hy => rw [map_add, map_add, add_smul, hx, hy]
-  | tmul r x =>
-    rw [LinearMap.baseChange_tmul, negativeToForm_tmul, weylModuleHighestVector_def,
-      CentralBaseChange.tmul_smul_tmul, mul_one]
-    rfl
-
-/-- An element of `k ⊗_A U_A⁻` is the sum of its projections. -/
-private theorem exists_sum_baseChange_negativeProj (u : NegativeBaseChange D k) :
-    ∃ S : Finset (ι →₀ ℕ), ∀ T, S ⊆ T → ∑ ν ∈ T, (negativeProj D ν).baseChange k u = u := by
-  classical
-  induction u using TensorProduct.inductionOn with
-  | add x y hx hy =>
-    obtain ⟨S, hS⟩ := hx
-    obtain ⟨S', hS'⟩ := hy
-    refine ⟨S ∪ S', fun T hT => ?_⟩
-    simp_rw [map_add]
-    rw [Finset.sum_add_distrib, hS T (Finset.union_subset_left hT),
-      hS' T (Finset.union_subset_right hT)]
-  | tmul r x =>
-    obtain ⟨S, hS⟩ := exists_sum_negativeProj x
-    refine ⟨S, fun T hT => ?_⟩
-    simp_rw [LinearMap.baseChange_tmul]
-    rw [← TensorProduct.tmul_sum, hS T hT]
 
 /-- **Weyl modules separate the negative half**: for finitely many simple roots, an element of
 `k ⊗_A U_A⁻` that kills the highest vectors of all Weyl modules `Δ(λ)`, `λ` dominant, is zero. The
 field `k` and the image `q ∈ kˣ` of `v` are arbitrary. -/
 theorem eq_zero_of_forall_smul_weylModuleHighestVector_eq_zero [Finite ι]
     {u : NegativeBaseChange D k} (hu : ∀ lam, D.IsDominant lam →
-      negativeToForm D k k u • weylModuleHighestVector D k lam = 0) : u = 0 := by
-  obtain ⟨S, hS⟩ := exists_sum_baseChange_negativeProj u
-  rw [← hS S subset_rfl]
-  refine Finset.sum_eq_zero fun ν _ => ?_
-  obtain ⟨lam, hlam⟩ := D.exists_forall_le_coweight ν.degree
-  have hdom : D.IsDominant lam := D.isDominant_iff.2 fun i => (Int.natCast_nonneg _).trans (hlam i)
-  obtain ⟨r, hr⟩ := exists_comp_negativeOrbit hdom (ν := ν) fun i =>
-    le_trans (by exact_mod_cast Finsupp.le_degree i ν) (hlam i)
-  rw [← hr, LinearMap.baseChange_comp, LinearMap.comp_apply, baseChange_negativeOrbit,
-    hu lam hdom, map_zero]
+      negativeToForm D k k u • weylModuleHighestVector D k lam = 0) : u = 0 :=
+  eq_zero_of_forall_smul_one_tmul_weylLatticeHighestVector_eq_zero fun lam hlam => by
+    rw [← weylModuleHighestVector_def]
+    exact hu lam hlam
 
 /-- For finitely many simple roots, a nonzero element of `k ⊗_A U_A⁻` acts nontrivially on the
 highest vector of the Weyl module `Δ(λ)` for some dominant `λ`. -/
