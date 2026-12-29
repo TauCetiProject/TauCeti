@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Congruence
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Near
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Section.Point
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.SplitWeyl
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Weyl.Basic
 public import TauCeti.Topology.Algebra.Group.Units
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
@@ -232,8 +231,7 @@ theorem continuous_splitWeylElement [ContinuousStar R]
       first | exact continuous_const | split_ifs <;> fun_prop
   refine Topology.IsInducing.subtypeVal.continuous_iff.2 (Units.continuous_iff.2 ⟨h_val, ?_⟩)
   refine (h_val.comp continuous_star).congr fun p ↦ ?_
-  rw [Function.comp_apply, ← splitWeylElement_inv]
-  rfl
+  simp only [Function.comp_apply, ← splitWeylElement_inv, Subgroup.coe_inv]
 
 omit [T1Space R] in
 /-- The vector `σ⁻¹ f_b` of a frame vector `f_b` (`TauCeti.frameOrbitPoint`) is continuous in

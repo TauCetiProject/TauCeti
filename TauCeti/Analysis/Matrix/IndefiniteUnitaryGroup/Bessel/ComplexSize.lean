@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GramSize.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
-import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 
 /-!
@@ -27,9 +26,9 @@ its operator-norm bound at size `1`, and the compactness of the bounded-size sub
 
 ## Main results
 
-* `TauCeti.ofSize_complexSize`, `TauCeti.mem_vecsOfSize_complexSize`,
-  `TauCeti.mem_matsOfSize_complexSize`: membership characterizations for numbers, vectors, and
-  matrices.
+* `TauCeti.ofSize_complexSize`, `TauCeti.mem_complexSize_ofSize`,
+  `TauCeti.mem_vecsOfSize_complexSize`, `TauCeti.mem_matsOfSize_complexSize`: membership
+  characterizations for numbers, vectors, and matrices.
 * `TauCeti.mem_matsOfSize_complexSize_one_of_norm_le`: a matrix of `ℓ²` operator norm at most `ρ`
   has size `1` for any scale `L ≥ ρ`.
 * `TauCeti.isCompact_setOf_mem_matsOfSize_complexSize`: elements of `unitaryGroupOf J` whose
@@ -62,6 +61,13 @@ theorem ofSize_complexSize {L : ℝ} (hL : (Fintype.card (BesselIndex ϱ κ) : �
     (complexSize L hL).ofSize j = {c : ℂ | ‖c‖ ≤ L ^ j} := by
   ext c
   exact GramSize.mem_ofNorm_ofSize
+
+/-- Scalar membership characterization for `complexSize L hL`. -/
+@[simp]
+theorem mem_complexSize_ofSize {L : ℝ} {hL : (Fintype.card (BesselIndex ϱ κ) : ℝ) + 1 ≤ L}
+    {j : ℕ} {c : ℂ} :
+    c ∈ (complexSize L hL).ofSize j ↔ ‖c‖ ≤ L ^ j := by
+  rw [ofSize_complexSize, Set.mem_ofPred_eq]
 
 /-- A vector has size `j` for `complexSize L hL` if and only if all its entries have modulus at
 most `L ^ j`. -/

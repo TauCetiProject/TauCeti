@@ -14,7 +14,6 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.B
 public import TauCeti.MeasureTheory.Integral.SieveSystem
 public import TauCeti.MeasureTheory.Measure.HermitianMatrix.GramDensity
 public import TauCeti.RepresentationTheory.Continuous.Unitary.StronglyContinuous
-import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.RepresentationTheory.Irreducible
 

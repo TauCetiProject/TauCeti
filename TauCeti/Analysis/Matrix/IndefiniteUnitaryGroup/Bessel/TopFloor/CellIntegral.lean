@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.System
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.TopFloor.Cartan
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.Analysis.InnerProductSpace.PiL2.Tensor
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.ComplexSize
@@ -232,10 +231,10 @@ theorem continuous_besselNormalizedCellIntegral [MeasurableSpace (unitaryGroupOf
 /-- For a left-invariant measure `μ` finite on compact sets and a strongly measurable, bounded,
 `U(κ)`-equivariant `W` vanishing off `besselU`-translates of a bounded ball, multiplying the
 top-floor element `τ ∈ H_ϱ` on the left by `ι(k)` and on the right by `ι(k')` applies
-`EuclideanSpace.tensorLeft (π k) ∘ EuclideanSpace.tensorRightConj (π k'⁻¹)` to the orbital
-integral `besselOrbitalIntegral μ W (w_p * τ)`. -/
+`(π k).tensorLeft ∘ (π k'⁻¹).tensorRightConj` to the orbital integral
+`besselOrbitalIntegral μ W (w_p * τ)`. -/
 private theorem besselOrbitalIntegral_mul_splitInclusion [MeasurableSpace (unitaryGroupOf J)]
-    [BorelSpace (unitaryGroupOf J)]
+    [MeasurableMul (unitaryGroupOf J)]
     {μ : Measure (unitaryGroupOf J)} [μ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μ]
     {π : unitaryGroup κ ℂ →* (EuclideanSpace ℂ I ≃ₗᵢ[ℂ] EuclideanSpace ℂ I)}
     {W : unitaryGroupOf J → EuclideanSpace ℂ I}
@@ -249,10 +248,10 @@ private theorem besselOrbitalIntegral_mul_splitInclusion [MeasurableSpace (unita
     besselOrbitalIntegral μ W
         (splitWeylElement ϱ (fun a : Fin ϱ ↦ p a) (middleGram 1) *
           (splitInclusion ϱ 1 k * τ * splitInclusion ϱ 1 k')) =
-      EuclideanSpace.tensorLeft (π k) (EuclideanSpace.tensorRightConj (π k'⁻¹)
+      (π k).tensorLeft ((π k'⁻¹).tensorRightConj
         (besselOrbitalIntegral μ W
           (splitWeylElement ϱ (fun a : Fin ϱ ↦ p a) (middleGram 1) * τ))) := by
-  let wp := splitWeylElement ϱ (fun a : Fin ϱ ↦ p a) (middleGram (κ := κ) (1 : ℂ))
+  set wp := splitWeylElement ϱ (fun a : Fin ϱ ↦ p a) (middleGram (κ := κ) (1 : ℂ))
   let f (y : unitaryGroupOf J) : EuclideanSpace ℂ (I × I) :=
     WithLp.toLp 2 fun x ↦ W y x.1 * conj (W ((wp * τ)⁻¹ * y) x.2)
   obtain ⟨L, hρ, hL, hp⟩ := exists_scale_lt_isHead (ϱ := ϱ) (κ := κ) ρ p
@@ -277,10 +276,8 @@ private theorem besselOrbitalIntegral_mul_splitInclusion [MeasurableSpace (unita
     rw [map_inv, ← mul_assoc wp, ← mul_assoc wp, hk_comm]
     group
   let T : EuclideanSpace ℂ (I × I) →L[ℂ] EuclideanSpace ℂ (I × I) :=
-    ((EuclideanSpace.tensorRightConj (π k'⁻¹)).trans
-      (EuclideanSpace.tensorLeft (π k))).toContinuousLinearEquiv.toContinuousLinearMap
-  have hT_int : EuclideanSpace.tensorLeft (π k) (EuclideanSpace.tensorRightConj (π k'⁻¹)
-      (∫ y, f y ∂μ)) = ∫ y, T (f y) ∂μ :=
+    ((π k'⁻¹).tensorRightConj.trans (π k).tensorLeft).toContinuousLinearEquiv.toContinuousLinearMap
+  have hT_int : (π k).tensorLeft ((π k'⁻¹).tensorRightConj (∫ y, f y ∂μ)) = ∫ y, T (f y) ∂μ :=
     (T.integral_comp_comm hf_int).symm
   rw [hJ_eq, hT_int]
   ext x
@@ -288,9 +285,8 @@ private theorem besselOrbitalIntegral_mul_splitInclusion [MeasurableSpace (unita
     eval_integral_piLp fun x' ↦ (T.integrable_comp hf_int).eval_piLp x']
   refine integral_congr_ae (.of_forall fun y ↦ ?_)
   dsimp only [T]
-  rw [show splitWeylElement ϱ (fun a : Fin ϱ ↦ p a) (middleGram (κ := κ) (1 : ℂ)) = wp from rfl,
-    h_trans y, hW_unitary k y, hW_unitary k'⁻¹ _]
-  exact (EuclideanSpace.tensorLeft_tensorRightConj_rankOne (π k) (π k'⁻¹)
+  rw [h_trans y, hW_unitary k y, hW_unitary k'⁻¹ _]
+  exact ((π k).tensorLeft_tensorRightConj_rankOne (π k'⁻¹)
     (W y) (W ((wp * τ)⁻¹ * y)) x).symm
 
 /-- **Independence of the top-floor representative.** Let `μ` be a left-invariant measure that is
@@ -299,7 +295,7 @@ finite on compact sets, let `σ ∈ H_ϱ` have `h(z, σ z) = p ϱ`, and let `q �
 Gram form of the normalized cell integral `besselNormalizedCellIntegral` at `(p, q)` equals the
 inner product of the normalized orbital integrals at `σ`. -/
 theorem inner_besselNormalizedCellIntegral_eq_of_last_entry [MeasurableSpace (unitaryGroupOf J)]
-    [BorelSpace (unitaryGroupOf J)]
+    [MeasurableMul (unitaryGroupOf J)]
     (k₀ : κ) {μ : Measure (unitaryGroupOf J)} [μ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μ]
     {π : unitaryGroup κ ℂ →* (EuclideanSpace ℂ I ≃ₗᵢ[ℂ] EuclideanSpace ℂ I)}
     {W : unitaryGroupOf J → EuclideanSpace ℂ I}
@@ -323,7 +319,7 @@ theorem inner_besselNormalizedCellIntegral_eq_of_last_entry [MeasurableSpace (un
       (floorChart_mem_floorFixingSubgroup k₀ ϱ (p ϱ)) p,
     besselOrbitalIntegral_mul_splitInclusion hW_meas hW_bdd hW_unitary hcut k k'
       (floorChart_mem_floorFixingSubgroup k₀ ϱ (p ϱ)) q,
-    (EuclideanSpace.tensorLeft (π k)).inner_map_map,
-    (EuclideanSpace.tensorRightConj (π k'⁻¹)).inner_map_map]
+    (π k).tensorLeft.inner_map_map,
+    (π k'⁻¹).tensorRightConj.inner_map_map]
 
 end TauCeti
