@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.RealReductive.Basic
+import TauCeti.Algebra.Lie.AdjointAction.Basic
 import TauCeti.Algebra.Lie.CartanInvolution.Spectral
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 
@@ -39,7 +40,7 @@ theorem Ad_lieExp_eq_one_iff_of_differential_add_mem_center {X : LeftInvariantDe
     Ad (I := I) (lieExp X) = 1 ↔ X ∈ center ℝ (LeftInvariantDerivation I G) := by
   have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
     finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
-  rw [LieModule.mem_maxTrivSubmodule]
+  rw [← TauCeti.LieAlgebra.ad_eq_zero_iff]
   constructor
   · intro h
     have hker : ⊤ ≤ LinearMap.ker (ad ℝ (LeftInvariantDerivation I G) X) := by
@@ -58,12 +59,10 @@ theorem Ad_lieExp_eq_one_iff_of_differential_add_mem_center {X : LeftInvariantDe
       have hμ := (Real.exp_eq_one_iff μ).mp
         (smul_left_injective ℝ h0 (he.trans (one_smul ℝ Y).symm))
       rw [hμ, zero_smul]
-    intro Y
-    rw [← lie_skew, ← ad_apply ℝ, LinearMap.mem_ker.mp (hker (Submodule.mem_top (x := Y))),
-      neg_zero]
+    exact LinearMap.ker_eq_top.mp (top_unique hker)
   · intro h
     refine LieEquiv.ext fun Y ↦ Ad_lieExp_apply_eq_self_of_lie_eq_zero ?_
-    rw [← lie_skew, h, neg_zero]
+    rw [← ad_apply ℝ, h, LinearMap.zero_apply]
 
 /-- On the negative eigenspace of a Cartan involution, the kernel of the adjoint
 action after exponentiation is exactly the split central part. -/

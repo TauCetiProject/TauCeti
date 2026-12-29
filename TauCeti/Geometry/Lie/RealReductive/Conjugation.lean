@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.Cartan.Closed.Conjugation
 public import TauCeti.Geometry.Lie.RealReductive.InvariantForm
 import TauCeti.Geometry.Lie.Adjoint.LieMap
 import TauCeti.Geometry.Lie.Subgroup.Center
+import TauCeti.Topology.Algebra.Group.ContinuousAut.Congr
 
 /-!
 # Transport of reductive Cartan data by conjugation
@@ -56,15 +57,16 @@ variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
 
 /-- Transport a Cartan involution and its chosen model along a topological group isomorphism. -/
 def congr : CartanInvolution I' G' where
-  θ := (e.symm.trans C.θ).trans e
+  θ := ContinuousAut.congr e C.θ
   model := C.model.congr e
   map_θ x := by
-    simp only [FiniteCartanMatrixModel.congr_π_apply, ContinuousMulEquiv.trans_apply,
+    simp only [FiniteCartanMatrixModel.congr_π_apply, ContinuousAut.congr_apply_apply,
       ContinuousMulEquiv.symm_apply_apply]
     exact C.map_θ _
   θ_of_mem x hx := by
     rw [FiniteCartanMatrixModel.mem_congr_compactSubgroup] at hx
-    simp only [ContinuousMulEquiv.trans_apply, C.θ_of_mem _ hx, ContinuousMulEquiv.apply_symm_apply]
+    simp only [ContinuousAut.congr_apply_apply, C.θ_of_mem _ hx,
+      ContinuousMulEquiv.apply_symm_apply]
 
 @[simp]
 theorem congr_model : (C.congr I' e).model = C.model.congr e :=
@@ -72,7 +74,7 @@ theorem congr_model : (C.congr I' e).model = C.model.congr e :=
 
 @[simp]
 theorem congr_θ_apply (x : G') : (C.congr I' e).θ x = e (C.θ (e.symm x)) :=
-  (rfl)
+  ContinuousAut.congr_apply_apply e C.θ x
 
 @[simp]
 theorem congr_refl : C.congr I (ContinuousMulEquiv.refl G) = C :=
@@ -99,7 +101,9 @@ theorem congr_fixedSubgroup :
 @[simp]
 theorem congr_differential [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] :
     (C.congr I' e).differential = (e.lieEquiv I I').conj C.differential := by
-  rw [differential, congr, ContinuousMulEquiv.lieEquiv_trans (I' := I),
+  have hθ : (C.congr I' e).θ = (e.symm.trans C.θ).trans e :=
+    ContinuousMulEquiv.ext fun x ↦ C.congr_θ_apply I' e x
+  rw [differential, hθ, ContinuousMulEquiv.lieEquiv_trans (I' := I),
     ContinuousMulEquiv.lieEquiv_trans (I' := I), ← ContinuousMulEquiv.lieEquiv_symm]
   exact LieEquiv.ext fun X ↦ (LieEquiv.conj_apply _ _ X).symm
 

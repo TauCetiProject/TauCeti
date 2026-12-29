@@ -113,7 +113,7 @@ private theorem exists_coboundary_on_fixedSubgroup (hd : C.differential = D.diff
   have := isCompact_iff_compactSpace.mp C.isCompact_fixedSubgroup
   have := Subgroup.locallyPathConnectedSpace_of_isClosed I C.isClosed_fixedSubgroup
   let K₀ := Subgroup.connectedComponentOfOne C.fixedSubgroup
-  have : K₀.FiniteIndex := Subgroup.finiteIndex_iff.mpr Subgroup.index_ne_zero_of_finite
+  have : K₀.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
   have h0 : groupCohomology.IsCoboundary₁ (fun k : K₀ ↦ f k) := by
     refine ⟨0, fun k ↦ ?_⟩
     rw [smul_zero, sub_zero]
