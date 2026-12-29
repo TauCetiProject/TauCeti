@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Mod.Map.Basic
-public import TauCeti.CategoryTheory.Monoidal.Mod.Comap
 import TauCeti.CategoryTheory.Monoidal.Mod.OfMap
 
 /-!
@@ -108,15 +107,6 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
   {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
   {E : Type u₃} [Category.{v₃} E] [MonoidalCategory E]
 
-/-- Isomorphisms of modules built by `Mod.mkIso` are natural if their underlying isomorphisms
-are. -/
-private theorem mkIso_naturality {A : C} [MonObj A] {M M' N N' : Mod C A} {f : M ⟶ M'}
-    {g : N ⟶ N'} {e : M.X ≅ N.X} {e' : M'.X ≅ N'.X} (h) (h')
-    (w : f.hom ≫ e'.hom = e.hom ≫ g.hom) :
-    f ≫ (Mod.mkIso e' h').hom = (Mod.mkIso e h).hom ≫ g := by
-  ext
-  simpa [Mod.mkIso_hom_hom] using w
-
 /-- A monoidal isomorphism `e : F ≅ G` of lax monoidal functors identifies `F.mapMod A` with
 `G.mapMod A` followed by restriction of scalars along `e.hom.app A`. -/
 def mapModNatIso {F G : C ⥤ D} [F.LaxMonoidal] [G.LaxMonoidal] (e : F ≅ G)
@@ -132,7 +122,7 @@ def mapModNatIso {F G : C ⥤ D} [F.LaxMonoidal] [G.LaxMonoidal] (e : F ≅ G)
         (F.mapMod_obj_smul A M) (G.mapMod_obj_smul A M)
       rw [tensorHom_def', Category.assoc] at linear
       exact linear.symm))
-    (fun f ↦ mkIso_naturality _ _ (e.hom.naturality f.hom))
+    (fun f ↦ Mod.mkIso_naturality _ _ (e.hom.naturality f.hom))
 
 /-- The underlying morphism of a component of `mapModNatIso`. -/
 @[simp]
@@ -167,7 +157,7 @@ def mapModIsoComap {H : C ⥤ C} [H.LaxMonoidal] (e : H ≅ 𝟭 C) [NatTrans.Is
         (H.mapMod_obj_smul A M) (h.symm)
       rw [tensorHom_def', Category.assoc] at linear
       exact linear.symm))
-    (fun f ↦ mkIso_naturality _ _ (e.hom.naturality f.hom))
+    (fun f ↦ Mod.mkIso_naturality _ _ (e.hom.naturality f.hom))
 
 /-- The underlying morphism of a component of `mapModIsoComap`. -/
 @[simp]
@@ -209,7 +199,7 @@ def mapModCompIso {F : C ⥤ D} [F.LaxMonoidal] {G : D ⥤ E} [G.LaxMonoidal] {H
         (hG.trans h.symm)
       rw [tensorHom_def', Category.assoc] at linear
       exact linear.symm))
-    (fun f ↦ mkIso_naturality _ _ (e.hom.naturality f.hom))
+    (fun f ↦ Mod.mkIso_naturality _ _ (e.hom.naturality f.hom))
 
 /-- The underlying morphism of a component of `mapModCompIso`. -/
 @[simp]
