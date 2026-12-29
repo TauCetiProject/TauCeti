@@ -88,8 +88,9 @@ Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lea
   version for the spans of two sets of weight spaces.
 * `LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_posFittingComp`: an invariant form pairs a
   nilpotent subalgebra and its Fitting complement to zero.
-* `LinearMap.BilinForm.lieInvariant.bijective_compl₁₂_incl`: over a field, an invariant form
-  which identifies `L` with its dual identifies every Cartan subalgebra with its dual.
+* `LinearMap.BilinForm.lieInvariant.bijective_compl₁₂_incl`: if `L` is Noetherian and Artinian as a
+  module, an invariant form which identifies `L` with its dual identifies every Cartan subalgebra
+  with its dual.
 * `TauCeti.LieModule.traceForm_mem_invariantForms`: the trace form of a Lie module, in particular
   the Killing form, is an invariant symmetric form on the Lie algebra.
 * `TauCeti.LieModule.invariantForms_le_maxTrivSubmodule`: invariant symmetric forms lie in the
@@ -304,24 +305,36 @@ theorem apply_eq_zero_of_mem_posFittingComp {Φ : LinearMap.BilinForm R L} (hΦ 
     (LieAlgebra.toLieSubmodule_le_rootSpace_zero R L H (by simp)) hx
 
 /-- **Nondegenerate invariant forms are nondegenerate on a Cartan subalgebra**: if an invariant
-form identifies `L` with its dual, then its restriction identifies `H` with its dual. The Killing
-form of `L` may be degenerate here. -/
-theorem bijective_compl₁₂_incl {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
-    {H : LieSubalgebra K L} [H.IsCartanSubalgebra] {Φ : LinearMap.BilinForm K L}
-    (hΦ : Φ.lieInvariant L) (hb : Function.Bijective Φ) :
+form identifies `L` with its dual, then its restriction identifies `H` with its dual. Here `L` is
+Noetherian and Artinian as a module, for example a finite-dimensional Lie algebra over a field, and
+its Killing form may be degenerate. -/
+theorem bijective_compl₁₂_incl [IsNoetherian R L] [IsArtinian R L] {H : LieSubalgebra R L}
+    [H.IsCartanSubalgebra] {Φ : LinearMap.BilinForm R L} (hΦ : Φ.lieInvariant L)
+    (hb : Function.Bijective Φ) :
     Function.Bijective (Φ.compl₁₂ H.incl.toLinearMap H.incl.toLinearMap) := by
-  -- A vector space which is isomorphic to its dual is finite-dimensional.
-  have : FiniteDimensional K L :=
-    Basis.linearEquiv_dual_iff_finiteDimensional.1 ⟨.ofBijective Φ hb⟩
-  have hinj : Function.Injective (Φ.compl₁₂ H.incl.toLinearMap H.incl.toLinearMap) := by
-    have hker := LinearMap.BilinForm.ker_restrict_eq_of_codisjoint
-      H.isCompl_toSubmodule_posFittingComp.codisjoint fun x hx m hm ↦
-        hΦ.apply_eq_zero_of_mem_posFittingComp ⟨x, hx⟩ hm
+  have hc := H.isCompl_toSubmodule_posFittingComp
+  refine ⟨?_, fun φ ↦ ?_⟩
+  · have hker := LinearMap.BilinForm.ker_restrict_eq_of_codisjoint hc.codisjoint fun x hx m hm ↦
+      hΦ.apply_eq_zero_of_mem_posFittingComp ⟨x, hx⟩ hm
     rw [LinearMap.ker_eq_bot.2 hb.injective, Submodule.comap_bot, Submodule.ker_subtype] at hker
     -- The restriction of `Φ` to `H.toSubmodule` is by definition its composite with the inclusion.
     exact LinearMap.ker_eq_bot.1 hker
-  exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    Subspace.dual_finrank_eq.symm).1 hinj⟩
+  · -- Extend `φ` by zero to `L`. The extension is `Φ (h + m)` with `h ∈ H` and `m` in the Fitting
+    -- complement, and `Φ m` vanishes on `H`.
+    have hr : IsCompl (LinearMap.range H.incl.toLinearMap)
+        (LieModule.posFittingComp R H L).toSubmodule := by
+      convert hc
+      ext
+      simp
+    have hi : Function.Injective H.incl.toLinearMap := fun y z h ↦ Subtype.ext (by simpa using h)
+    obtain ⟨x, hx⟩ := hb.surjective (φ ∘ₗ LinearMap.linearProjOfIsCompl _ H.incl.toLinearMap hi hr)
+    obtain ⟨h, m, hh, hm, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.1 hc.codisjoint x
+    refine ⟨⟨h, hh⟩, LinearMap.ext fun y ↦ ?_⟩
+    have hm' : Φ m y = 0 :=
+      (LinearMap.BilinForm.lieInvariant_flip hΦ).apply_eq_zero_of_mem_posFittingComp y hm
+    have hy := LinearMap.congr_fun hx (H.incl.toLinearMap y)
+    rw [LinearMap.comp_apply, LinearMap.linearProjOfIsCompl_apply_left] at hy
+    simpa [hm'] using hy
 
 end LinearMap.BilinForm.lieInvariant
 
