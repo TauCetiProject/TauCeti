@@ -10,7 +10,6 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
-import TauCeti.Analysis.Normed.Operator.RingOpNorm
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -41,8 +40,6 @@ dense range. On a finite-dimensional domain over a locally compact field, such a
   finite-dimensional space has nonzero determinant, and over a complete field the converse holds.
 * `ContinuousLinearMap.IsInvertible.flip`: over a complete field, the flip of an invertible map from
   a normed space onto the dual of a finite-dimensional space is invertible.
-* `ContinuousLinearMap.opNorm_le_card_mul_of_norm_apply_single_le`: a bound on the images of
-  the standard basis vectors gives an operator norm bound for maps out of a finite product.
 * `ContinuousLinearMap.opNorm_eq_norm_apply_of_finrank_eq_one`: on a space of dimension one, the
   operator norm is the norm of the value at a unit vector.
 * `ContinuousLinearMap.opNorm_lt_iff`: a strict norm bound can be checked on
@@ -123,21 +120,6 @@ theorem Finset.exists_norm_apply_le_of_mem_span {𝕜 E F : Type*} [NormedField 
         _ = _ := by ring
 
 namespace ContinuousLinearMap
-
-/-- If the images of the standard basis vectors have norm at most `c`, the operator
-norm is at most the number of coordinates times `c`. If the index type is empty,
-both sides are zero for every real `c`. -/
-theorem opNorm_le_card_mul_of_norm_apply_single_le {𝕜 ι E : Type*}
-    [NontriviallyNormedField 𝕜] [Fintype ι] [DecidableEq ι]
-    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-    (F : (ι → 𝕜) →L[𝕜] E) {c : ℝ}
-    (h : ∀ i, ‖F (Pi.single i 1)‖ ≤ c) : ‖F‖ ≤ Fintype.card ι * c := by
-  calc
-    ‖F‖ ≤ ∑ i : ι, ‖F (Pi.single i 1)‖ :=
-      F.opNorm_le_bound (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)
-        F.toLinearMap.norm_pi_apply_le_sum
-    _ ≤ (Finset.univ : Finset ι).card • c := Finset.sum_le_card_nsmul _ _ c fun i _ ↦ h i
-    _ = _ := by rw [Finset.card_univ, nsmul_eq_mul]
 
 open Filter Topology in
 /-- On a finite-dimensional domain, pointwise convergence to zero implies convergence to zero

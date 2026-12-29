@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.LinearAlgebra.ExteriorPower.FrameWedge
 
 import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
-import TauCeti.Analysis.ExteriorPower.Nonarchimedean
-import TauCeti.Analysis.Normed.Operator.FiniteDimensional
+import TauCeti.Analysis.ExteriorPower.Plucker
+import TauCeti.Analysis.Normed.Operator.RingOpNorm
 import TauCeti.Topology.Algebra.Plucker
 
 /-!
@@ -178,7 +178,8 @@ theorem Function.LeftInverse.norm_le_mul_norm_plucker {s : powersetCard ι k}
   have hf : ‖F‖ ≤ k * ‖plucker x.row‖ := by
     suffices h : ‖F‖ ≤ Fintype.card (Fin k) * ‖plucker x.row‖ by
       simpa only [Fintype.card_fin] using h
-    refine F.opNorm_le_card_mul_of_norm_apply_single_le fun i ↦
+    refine F.ringOpNorm_eq_opNorm.symm.trans_le ?_
+    refine F.ringOpNorm_le_card_mul_of_norm_apply_single_le fun i ↦
       (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun j ↦ ?_
     have hentry : F (Pi.single i 1) j = x i j := by
       simp only [F, e, x, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,

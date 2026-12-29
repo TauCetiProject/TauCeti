@@ -56,6 +56,8 @@ gcd. The empty family has a single Plücker coordinate, equal to `1`, and a fami
 
 ## Main results
 
+* `Module.Basis.exteriorPower_repr_ιMulti` gives the Plücker coordinates of a finite family
+  in any linearly ordered basis, including an infinite basis.
 * `TauCeti.plucker_eq_repr_ιMulti`: the Plücker coordinates are the coordinates of
   `exteriorPower.ιMulti R p x` in the exterior-power basis induced by `Pi.basisFun R ι`.
 * `TauCeti.plucker_sum_smul`: replacing the family by its product with a square matrix
@@ -238,12 +240,19 @@ theorem _root_.Matrix.plucker_append_sub_mul {q : ℕ} (x : Matrix (Fin p) ι R)
   have h := plucker_sum_smul L (Fin.append x.row y.row) s
   rwa [← hf, hL, hd, one_mul] at h
 
+/-- In any ordered basis, each coordinate of an exterior product is the corresponding
+Plücker coordinate of the family. The basis can be infinite. -/
+theorem _root_.Module.Basis.exteriorPower_repr_ιMulti {M : Type*} [AddCommGroup M] [Module R M]
+    (b : Module.Basis ι R M) (v : Fin p → M) (s : powersetCard ι p) :
+    (b.exteriorPower p).repr (ιMulti R p v) s = plucker (fun i j ↦ b.repr (v i) j) s := by
+  rw [basis_repr_apply, ιMultiDual_apply_ιMulti, plucker_apply]
+  simp only [Module.Basis.coord_apply]
+
 /-- The Plücker coordinates of `x` are the coordinates of the exterior product of `x` in the basis
 of `⋀[R]^p (ι → R)` induced by the standard basis of `ι → R`. -/
 theorem plucker_eq_repr_ιMulti [Finite ι] (x : Fin p → ι → R) (s : powersetCard ι p) :
     plucker x s = ((Pi.basisFun R ι).exteriorPower p).repr (ιMulti R p x) s := by
-  rw [basis_repr_apply, ιMultiDual_apply_ιMulti, plucker_apply]
-  simp
+  simp only [Module.Basis.exteriorPower_repr_ιMulti, Pi.basisFun_repr]
 
 /-- The basis vector of `⋀[R]^p (ι → R)` at `s` pairs with the exterior product of `p` linear
 forms to give the minor of their coefficient matrix on the coordinates in `s`. -/

@@ -49,7 +49,9 @@ would duplicate Mathlib's instance.
 * `TauCeti.NormedRing.PseudoUniformizer.ringOpNorm_le_of_forall_norm_lt`: a constant bound on a
   ball gives a quantitative global operator-norm bound by shell rescaling.
 * `LinearMap.norm_pi_apply_le_sum`, `LinearMap.norm_pi_apply_le_sup`,
-  `ContinuousLinearMap.ringOpNorm_pi_eq_sup`: finite-free coordinate bounds.
+  `ContinuousLinearMap.ringOpNorm_pi_eq_sup` and
+  `ContinuousLinearMap.ringOpNorm_le_card_mul_of_norm_apply_single_le` give finite-free
+  coordinate bounds.
 * `ContinuousLinearMap.ringOpNorm_add_le`, `ContinuousLinearMap.ringOpNorm_add_le_max`,
   `ContinuousLinearMap.ringOpNorm_comp_le`, `ContinuousLinearMap.ringOpNorm_smul_le`: the norm laws.
 * `ContinuousLinearMap.ringOpNorm_toSpanSingleton`: right multiplication by `v` has norm `‖v‖`
@@ -480,6 +482,19 @@ namespace ContinuousLinearMap
 
 variable {R N ι : Type*} [Fintype ι] [DecidableEq ι] [SeminormedRing R]
   [SeminormedAddCommGroup N] [IsUltrametricDist N] [Module R N] [IsBoundedSMul R N]
+
+omit [IsUltrametricDist N] in
+/-- If the images of the standard basis vectors have norm at most `c`, the operator
+norm is at most the number of coordinates times `c`. If the index type is empty,
+both sides are zero for every real `c`. -/
+theorem ringOpNorm_le_card_mul_of_norm_apply_single_le (f : (ι → R) →L[R] N) {c : ℝ}
+    (h : ∀ i, ‖f (Pi.single i 1)‖ ≤ c) : ‖f‖ ≤ Fintype.card ι * c := by
+  calc
+    ‖f‖ ≤ ∑ i : ι, ‖f (Pi.single i 1)‖ :=
+      f.ringOpNorm_le_bound (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)
+        f.toLinearMap.norm_pi_apply_le_sum
+    _ ≤ (Finset.univ : Finset ι).card • c := Finset.sum_le_card_nsmul _ _ c fun i _ ↦ h i
+    _ = _ := by rw [Finset.card_univ, nsmul_eq_mul]
 
 /-- The operator norm of `f : (ι → R) →L[R] N` into an ultrametric module is bounded by the
 supremum of the norms of the images of the standard basis vectors. -/

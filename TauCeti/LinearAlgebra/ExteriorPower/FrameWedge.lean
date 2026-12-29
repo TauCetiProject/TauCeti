@@ -141,9 +141,7 @@ theorem equivFun_frameWedge (B : (Fin k → 𝕜) →ₗ[𝕜] R) :
     (b.exteriorPower k).equivFun (frameWedge B) =
       plucker (fun i ↦ b.equivFun (B (Pi.single i 1))) := by
   funext s
-  rw [Module.Basis.equivFun_apply, frameWedge_def, exteriorPower.basis_repr_apply,
-    exteriorPower.ιMultiDual_apply_ιMulti, plucker_apply]
-  simp only [Module.Basis.coord_apply, Module.Basis.equivFun_apply]
+  simp only [Module.Basis.equivFun_apply, frameWedge_def, Module.Basis.exteriorPower_repr_ιMulti]
 
 /-- The minor of the rows indexed by `s` is the determinant of the frame followed by
 projection onto the corresponding basis coordinates. -/

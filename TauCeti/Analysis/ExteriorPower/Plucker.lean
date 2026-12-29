@@ -10,10 +10,14 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.Algebra.Order.Ring.IsNonarchimedean
 public import Mathlib.LinearAlgebra.Dual.Defs
+import Mathlib.Algebra.Order.AbsoluteValue.Int
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.Analysis.AbsoluteValue.LinearForms
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.Analysis.InnerProductSpace.Gram.Fischer
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
+import TauCeti.LinearAlgebra.Matrix.MaximalMinor
+import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.Order.Hom.PowersetCard
 
 /-!
@@ -31,6 +35,11 @@ and `AbsoluteValue.exists_one_le_forall_iSup_plucker_le` bound the Plücker sup 
 the height bound for a subspace in terms of a spanning family. The overlapping-family
 inequality compares the common rows and their two extensions; it supplies the
 archimedean factor of subspace-height submodularity.
+
+For any real-valued absolute value, the largest absolute value of a maximal
+minor bounds every entry of a matrix that contains an identity minor.
+For independent rows, `AbsoluteValue.exists_pivot_inv_mul_le_one` uses a
+largest minor to normalize the matrix so that all entries lie in the unit ball.
 
 ## References
 
@@ -202,5 +211,87 @@ theorem exists_one_le_forall_iSup_plucker_le {R ι κ : Type*} [CommRing R] [Lin
         refine mul_le_mul_of_nonneg_right ?_ (pow_nonneg hM p)
         exact mul_le_mul (by exact_mod_cast Nat.factorial_le hp) (pow_le_pow_right₀ hC1 hp)
           (pow_nonneg hC0 p) (Nat.cast_nonneg _)
+
+section Pivot
+
+open scoped Matrix
+
+variable {ι : Type*} [LinearOrder ι] {p : ℕ}
+
+section Ring
+
+variable {K : Type*} [CommRing K]
+
+/-- Every maximal minor, even one with repeated columns, is bounded by the
+supremum of the absolute values of the Plücker coordinates, which is zero when
+there are no Plücker coordinates. -/
+theorem det_submatrix_le_iSup_plucker [Finite ι] (v : AbsoluteValue K ℝ)
+    (x : Matrix (Fin p) ι K) (e : Fin p → ι) :
+    v (x.submatrix id e).det ≤ ⨆ s, v (plucker x.row s) := by
+  classical
+  by_cases he : Function.Injective e
+  · obtain ⟨σ, hσ⟩ := x.exists_det_submatrix_eq_sign_mul_plucker ⟨e, he⟩
+    simp only [Function.Embedding.coeFn_mk] at hσ
+    rw [hσ, ← zsmul_eq_mul, ← Units.smul_def, v.map_units_int_smul]
+    exact Finite.le_ciSup_of_le _ le_rfl
+  · obtain ⟨i, j, hij, hne⟩ := Function.not_injective_iff.mp he
+    rw [Matrix.det_zero_of_column_eq hne (fun k ↦ by simp [hij]), map_zero]
+    exact Real.iSup_nonneg_of_nonnegHomClass v _
+
+/-- If the columns selected by `e` form the identity matrix, the maximum
+absolute value of the Plücker coordinates bounds every matrix entry. -/
+theorem apply_le_iSup_plucker_of_submatrix_eq_one [Finite ι] (v : AbsoluteValue K ℝ)
+    {x : Matrix (Fin p) ι K} {e : Fin p → ι} (h : x.submatrix id e = 1) (i : Fin p) (j : ι) :
+    v (x i j) ≤ ⨆ s, v (plucker x.row s) := by
+  have hb := v.det_submatrix_le_iSup_plucker x (Function.update e i j)
+  rw [← Matrix.updateCol_submatrix_eq_submatrix_update, h, ← Matrix.cramer_apply,
+    Matrix.cramer_one] at hb
+  exact hb
+
+end Ring
+
+variable {K : Type*} [Field K]
+
+/-- A largest maximal minor is an invertible pivot matrix, and normalizing
+by it puts every entry in the absolute-value unit ball. No nonarchimedean
+hypothesis is needed for this pivot selection. -/
+theorem exists_pivot_inv_mul_le_one [Finite ι] (v : AbsoluteValue K ℝ)
+    {x : Matrix (Fin p) ι K} (hx : LinearIndependent K x.row) :
+    ∃ e : Fin p ↪ ι, (x.submatrix id e).det ≠ 0 ∧
+      v (x.submatrix id e).det = (⨆ s, v (plucker x.row s)) ∧
+      ∀ i j, v (((x.submatrix id e)⁻¹ * x) i j) ≤ 1 := by
+  classical
+  let _ := Fintype.ofFinite ι
+  have hp := (plucker_ne_zero_iff x.row).mpr hx
+  obtain ⟨s₀, hs₀⟩ := Function.ne_iff.mp hp
+  have : Nonempty (powersetCard ι p) := ⟨s₀⟩
+  obtain ⟨s, hs⟩ := exists_eq_ciSup_of_finite (f := fun t ↦ v (plucker x.row t))
+  let e : Fin p ↪ ι := (powersetCard.ofFinEmbEquiv.symm s).toEmbedding
+  let P := x.submatrix id e
+  have hP : P.det = plucker x.row s := by
+    rw [plucker_apply]
+    congr 1
+  have hP0 : P.det ≠ 0 := by
+    intro hz
+    have hpos := v.pos (by simpa using hs₀)
+    have hle : v (plucker x.row s₀) ≤ ⨆ t, v (plucker x.row t) :=
+      Finite.le_ciSup_of_le s₀ le_rfl
+    rw [← hs, ← hP, hz, map_zero] at hle
+    linarith
+  refine ⟨e, hP0, hP ▸ hs, fun i j ↦ ?_⟩
+  have hunit := isUnit_iff_ne_zero.mpr hP0
+  have hminor : (P⁻¹ * x).submatrix id e = 1 := by
+    rw [Matrix.submatrix_mul _ _ id id _ Function.bijective_id, Matrix.submatrix_id_id]
+    exact P.nonsing_inv_mul hunit
+  refine (v.apply_le_iSup_plucker_of_submatrix_eq_one hminor i j).trans ?_
+  have hdet (t : powersetCard ι p) :
+      plucker (P⁻¹ * x).row t = (P⁻¹).det * plucker x.row t := by
+    rw [plucker_apply, plucker_apply]
+    exact Matrix.det_submatrix_mul_left P⁻¹ x (powersetCard.ofFinEmbEquiv.symm t)
+  simp_rw [hdet, map_mul]
+  rw [← Real.mul_iSup_of_nonneg (v.nonneg _), ← hs, ← hP,
+    ← map_mul, P.det_nonsing_inv_mul_det hunit, map_one]
+
+end Pivot
 
 end AbsoluteValue
