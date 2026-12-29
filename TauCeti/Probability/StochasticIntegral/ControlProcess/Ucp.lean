@@ -15,6 +15,7 @@ import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
 import TauCeti.Probability.Process.HittingTime.Monotone
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.StochasticIntegral.SqNormIntegral
+import TauCeti.Topology.Order.Squeeze
 
 /-!
 # Dominated convergence uniformly on compacts in probability from a control process
@@ -202,22 +203,18 @@ theorem tendsto_measure_le_iSup_eNorm_of_lintegral_iSup_le [IsFiniteMeasure P] {
     · filter_upwards [h_lim] with ω hω
       simpa using ENNReal.Tendsto.const_mul hω (.inr ENNReal.ofReal_ne_top)
         (a := ENNReal.ofReal (A T ω))
-  -- the first term is small for a small level `η`
-  refine ENNReal.tendsto_nhds_zero.2 fun δ hδ ↦ ?_
+  -- the first term tends to `0` with `η`
   have h_div : Tendsto (fun η : ℝ≥0∞ ↦ η * P univ / ε ^ 2) (𝓝[>] 0) (𝓝 0) := by
     have h1 := ENNReal.Tendsto.div_const (ENNReal.Tendsto.mul_const (tendsto_id (x := 𝓝 0))
       (.inr (measure_ne_top P univ))) (.inr (pow_ne_zero 2 hε)) (b := ε ^ 2)
     simpa using h1.mono_left nhdsWithin_le_nhds
-  obtain ⟨η, hη, hη_pos⟩ := ((h_div.eventually_lt_const (ENNReal.half_pos hδ.ne')).and
-    self_mem_nhdsWithin).exists
-  filter_upwards [(hP (ne_of_gt hη_pos)).eventually_lt_const (ENNReal.half_pos hδ.ne')] with k hk
-  calc P {ω | ε ≤ ⨆ t ≤ T, ‖Y k t ω‖ₑ}
-      ≤ η * P univ / ε ^ 2 + P {ω | η ≤ ENNReal.ofReal (A T ω) *
-          ∫⁻ s in Ioc ⊥ T, ‖V k s ω‖ₑ ^ 2 ∂(stieltjesMeasureOfMono (A · ω))} :=
-        hA.measure_le_iSup_eNorm_le_of_lintegral_iSup_le hA_mono hA_rc (hV k) (hV_fin k) (hY k)
-          (hY_rc k) (h k) T hε hε_top η
-    _ ≤ δ / 2 + δ / 2 := add_le_add hη.le hk.le
-    _ = δ := ENNReal.add_halves δ
+  have h_bound : Tendsto (fun η : ℝ≥0∞ ↦ η * P univ / ε ^ 2 + η) (𝓝[>] 0) (𝓝 0) := by
+    simpa using h_div.add (tendsto_id.mono_left nhdsWithin_le_nhds)
+  refine tendsto_const_nhds.squeeze_of_eventually_eventually_le h_bound ?_
+  filter_upwards [self_mem_nhdsWithin] with η (hη : 0 < η)
+  filter_upwards [(hP hη.ne').eventually_lt_const hη] with k hk
+  exact ⟨zero_le, (hA.measure_le_iSup_eNorm_le_of_lintegral_iSup_le hA_mono hA_rc (hV k) (hV_fin k)
+    (hY k) (hY_rc k) (h k) T hε hε_top η).trans (by gcongr)⟩
 
 end MeasureTheory.Adapted
 
@@ -261,7 +258,9 @@ theorem tendsto_measure_le_iSup_eNorm_integral {κ : Type*} {l : Filter κ} [l.I
     (fun k ↦ hA.lintegral_iSup_le (U k)) ?_ hε
   filter_upwards [h_le, h_lim] with ω hω_le hω_lim
   exact hΦ.tendsto_setLIntegral_eNorm_sq
-    (fun k ↦ (U k).isStronglyPredictable.measurable_enorm_sq_path) hω_le hω_lim T
+    (.of_forall fun k ↦ (U k).isStronglyPredictable.measurable_enorm_sq_path.aemeasurable)
+    (.of_forall fun k ↦ ae_restrict_of_forall_mem measurableSet_Ioc fun s hs ↦ hω_le k s hs.1)
+    (ae_restrict_of_forall_mem measurableSet_Ioc fun s hs ↦ hω_lim s hs.1)
 
 /-- **Dominated convergence for elementary integrals, uniformly on compacts in probability.** On a
 finite measure space, let `X` have almost everywhere strongly measurable values and almost surely
