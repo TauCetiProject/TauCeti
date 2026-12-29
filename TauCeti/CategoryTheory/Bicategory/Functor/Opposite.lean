@@ -62,18 +62,28 @@ def op (F : B ⥤ᵖ C) : Bᵒᵖ ⥤ᵖ Cᵒᵖ where
   mapComp f g := (F.mapComp g.unop f.unop).op2_unop
   map₂_whisker_left f g h η := by
     apply hom2_ext
+    simp only [unop2_comp, unop2_op2, bicategory_whiskerLeft_unop2,
+      Functor.mapIso_hom, Functor.mapIso_inv, opFunctor_map]
     exact F.map₂_whisker_right η.unop2 f.unop
   map₂_whisker_right η h := by
     apply hom2_ext
+    simp only [unop2_comp, unop2_op2, bicategory_whiskerRight_unop2,
+      Functor.mapIso_hom, Functor.mapIso_inv, opFunctor_map]
     exact F.map₂_whisker_left h.unop η.unop2
   map₂_left_unitor f := by
     apply hom2_ext
+    simp only [unop2_comp, unop2_op2, bicategory_leftUnitor_hom_unop2,
+      Functor.mapIso_hom, opFunctor_map]
     exact F.map₂_right_unitor f.unop
   map₂_right_unitor f := by
     apply hom2_ext
+    simp only [unop2_comp, unop2_op2, bicategory_rightUnitor_hom_unop2,
+      Functor.mapIso_hom, opFunctor_map]
     exact F.map₂_left_unitor f.unop
   map₂_associator f g h := by
     apply hom2_ext
+    simp only [unop2_comp, unop2_op2, bicategory_associator_hom_unop2,
+      Functor.mapIso_hom, Functor.mapIso_inv, opFunctor_map]
     exact F.map₂_associator_inv h.unop g.unop f.unop
 
 @[simp]

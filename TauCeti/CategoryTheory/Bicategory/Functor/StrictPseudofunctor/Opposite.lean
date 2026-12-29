@@ -46,19 +46,12 @@ def op (F : StrictPseudofunctor B C) : StrictPseudofunctor Bᵒᵖ Cᵒᵖ where
   toPseudofunctor := F.toPseudofunctor.op
   map_id a := congrArg Quiver.Hom.op (F.map_id a.unop)
   mapId_eq_eqToIso a := by
-    apply Iso.ext
-    simp only [Pseudofunctor.op_mapId, F.mapId_eq_eqToIso, Functor.mapIso_hom, eqToIso.hom,
-      opFunctor_map, op2_eqToHom]
-    -- Both sides are the same equality transport; their endpoint proofs agree by proof
-    -- irrelevance.
-    rfl
+    simp only [Pseudofunctor.op_mapId, F.mapId_eq_eqToIso]
+    exact eqToIso_map (opFunctor _ _) _
   map_comp f g := congrArg Quiver.Hom.op (F.map_comp g.unop f.unop)
   mapComp_eq_eqToIso f g := by
-    apply Iso.ext
-    simp only [Pseudofunctor.op_mapComp, F.mapComp_eq_eqToIso, Functor.mapIso_hom, eqToIso.hom,
-      opFunctor_map, op2_eqToHom]
-    -- As above, the residual transports differ only in their endpoint proofs.
-    rfl
+    simp only [Pseudofunctor.op_mapComp, F.mapComp_eq_eqToIso]
+    exact eqToIso_map (opFunctor _ _) _
 
 /-- Forgetting strictness commutes with taking the 1-cell opposite. -/
 @[simp]
