@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
+import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.ConvergenceFromBelow
 
 /-!
@@ -98,8 +99,8 @@ theorem coldingMinicozziEntropy_mono {μ ν : Measure X} (h : μ ≤ ν) :
     coldingMinicozziEntropy μ k ≤ coldingMinicozziEntropy ν k :=
   iSup_mono fun y => iSup_mono fun t => iSup_mono fun _ => gaussianArea_mono k y t h
 
-/-- Entropy is subadditive in the measure. At each centre and time, the two Gaussian
-areas are bounded by their respective suprema. -/
+/-- Entropy is subadditive in the measure. At each centre and positive time,
+the two Gaussian areas are bounded by their respective suprema. -/
 theorem coldingMinicozziEntropy_add_le :
     coldingMinicozziEntropy (μ + ν) k ≤
       coldingMinicozziEntropy μ k + coldingMinicozziEntropy ν k := by
@@ -114,16 +115,12 @@ theorem coldingMinicozziEntropy_smul (c : R) :
     coldingMinicozziEntropy (c • μ) k = c • coldingMinicozziEntropy μ k := by
   simp only [coldingMinicozziEntropy, gaussianArea_smul, ENNReal.smul_iSup]
 
-private theorem gaussianWeight_le_one (d : ℝ) {s : ℝ} (hs : 0 ≤ s) :
-    ENNReal.ofReal (exp (-(d ^ 2) / (4 * s))) ≤ 1 :=
-  ENNReal.ofReal_le_one.mpr (Real.exp_le_one_iff.mpr
-    (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (sq_nonneg _)) (by positivity)))
-
 /-- Dimension-zero Gaussian area is at most total mass at nonnegative times. -/
 theorem gaussianArea_zero_dim_le {t : ℝ} (ht : 0 ≤ t) :
     μ.gaussianArea 0 y t ≤ μ Set.univ := by
   simpa [gaussianArea_def] using
-    (lintegral_mono (μ := μ) (g := fun _ => 1) fun x => gaussianWeight_le_one (dist x y) ht)
+    (lintegral_mono (μ := μ) (g := fun _ => 1) fun x =>
+      ENNReal.ofReal_exp_neg_sq_div_le_one (dist x y) (mul_nonneg (by norm_num) ht))
 
 /-- At large times the dimension-zero area recovers total mass. -/
 theorem tendsto_gaussianArea_zero_dim [OpensMeasurableSpace X] :
@@ -140,7 +137,8 @@ theorem tendsto_gaussianArea_zero_dim [OpensMeasurableSpace X] :
     (μ := μ) (f := f) (g := fun _ => 1) (l := atTop)
     (Eventually.of_forall fun s => (hm s).aemeasurable)
     ((eventually_ge_atTop 0).mono fun _ hs =>
-      Eventually.of_forall fun x => gaussianWeight_le_one (dist x y) hs)
+      Eventually.of_forall fun x =>
+        ENNReal.ofReal_exp_neg_sq_div_le_one (dist x y) (mul_nonneg (by norm_num) hs))
     (Eventually.of_forall hf)
   have he : μ.gaussianArea 0 y = fun s => ∫⁻ x, f s x ∂μ := by
     funext s
