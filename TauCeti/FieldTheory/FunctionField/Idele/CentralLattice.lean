@@ -7,7 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Idele.Degree
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.ClassNumber
-public import TauCeti.GroupTheory.Index.SupDisjoint
+public import TauCeti.GroupTheory.Index.Sup.Disjoint
 import TauCeti.GroupTheory.Index.Map
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Index
 

@@ -14,6 +14,7 @@ import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.TwistingSheaf.Basic
 import TauCeti.AlgebraicGeometry.Curves.Degree.Power
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
+import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Cohomology
 import TauCeti.Data.Nat.Choose.Sum
 import TauCeti.RingTheory.Length.Free
 

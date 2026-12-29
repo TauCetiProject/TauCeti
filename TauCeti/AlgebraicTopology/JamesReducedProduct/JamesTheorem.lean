@@ -7,14 +7,20 @@ module
 
 public import Mathlib.Topology.CWComplex.Classical.Basic
 public import TauCeti.AlgebraicTopology.JamesReducedProduct.JamesMap
+public import TauCeti.Topology.CWComplex.Classical.CWType
 public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
-import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.BottSamelson
+import TauCeti.AlgebraicTopology.Homotopy.CWType.HomotopyFiber
+import TauCeti.AlgebraicTopology.Homotopy.CWType.Pointed
+import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.BottSamelson.Basic
 import TauCeti.AlgebraicTopology.JamesReducedProduct.AbelianSpace
+import TauCeti.AlgebraicTopology.Homotopy.Whitehead
+import TauCeti.AlgebraicTopology.JamesReducedProduct.CWComplex
 import TauCeti.AlgebraicTopology.JamesReducedProduct.LetterMultiplication
 import TauCeti.RingTheory.PrincipalIdealDomain.Basic
 import TauCeti.Topology.CWComplex.Classical.DeltaGenerated
 import TauCeti.Topology.Constructions.UnreducedSuspension.Reduced
 import TauCeti.Topology.Homotopy.Extension.CWComplex
+import TauCeti.Topology.PathSpace.Moore.Comparison.Basic
 import TauCeti.Topology.PathSpace.Moore.Comparison.HomotopyGroup
 
 /-!
@@ -26,7 +32,11 @@ the zero set of a continuous function `u : X → ℝ≥0`. Then the James map
 (`TauCeti.JamesReducedProduct.jamesMap`) is a weak homotopy equivalence
 (`TauCeti.JamesReducedProduct.isWeakHomotopyEquivalence_jamesMap`). This applies to every connected
 Hausdorff CW complex, with any basepoint
-(`TauCeti.JamesReducedProduct.isWeakHomotopyEquivalence_jamesMap_of_cwComplex`).
+(`TauCeti.JamesReducedProduct.isWeakHomotopyEquivalence_jamesMap_of_cwComplex`). If `X` has the
+homotopy type of a CW complex, then so do `J X`, `ΣX` and `Ωᴹ(ΣX)`, the last by Milnor's theorem on
+loop spaces, and the James map is a homotopy equivalence by Whitehead's theorem
+(`TauCeti.JamesReducedProduct.jamesHomotopyEquiv`). In particular `J X ≃ ΩΣX`
+(`TauCeti.JamesReducedProduct.homotopyEquivLoopSpace`).
 
 Both sides are abelian spaces, so it is enough to compare integral homology
 (`TauCeti.JamesReducedProduct.isWeakHomotopyEquivalence_jamesMap_iff`). Let `j` be the James map and
@@ -48,6 +58,15 @@ homology of `J X` as an algebra. It is carried out with coefficients in a princi
 for other coefficients the homology isomorphism follows from the theorem by
 `ContinuousMap.IsWeakHomotopyEquivalence.isIso_singularHomologyMap`.
 
+## Main definitions
+
+* `TauCeti.JamesReducedProduct.jamesHomotopyEquiv`: the James map as a homotopy equivalence
+  `J X ≃ₕ Ωᴹ(ΣX)`, for `X` of CW type.
+* `TauCeti.JamesReducedProduct.jamesHomotopyEquivOfCWComplex`: the same for a connected Hausdorff CW
+  complex with any basepoint.
+* `TauCeti.JamesReducedProduct.homotopyEquivLoopSpace`: the homotopy equivalence `J X ≃ₕ ΩΣX` with
+  loops on the unit interval.
+
 ## Main results
 
 * `TauCeti.JamesReducedProduct.isWeakHomotopyEquivalence_jamesMap`: **the James theorem**.
@@ -60,6 +79,8 @@ for other coefficients the homology isomorphism follows from the theorem by
 * R. Bott and H. Samelson, *On the Pontryagin product in spaces of paths*, Comment. Math. Helv. 27
   (1953), 320–337.
 * A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, Section 4.J.
+* J. Milnor, *On spaces having the homotopy type of a CW-complex*, Trans. Amer. Math. Soc. 90
+  (1959), 272–280, for the CW type of loop spaces.
 -/
 
 public section
@@ -173,5 +194,84 @@ theorem isWeakHomotopyEquivalence_jamesMap_of_cwComplex [T2Space X]
   have : PathConnectedSpace X := pathConnectedSpace_iff_connectedSpace.2 inferInstance
   isWeakHomotopyEquivalence_jamesMap u hu
     (hasHomotopyExtensionProperty_singleton_of_cwComplex x₀)
+
+/-! ### The James equivalence -/
+
+section HomotopyEquiv
+
+open scoped ContinuousMap
+
+variable [CWType X] (u : C(X, ℝ≥0)) (hu : ∀ x, u x = 0 ↔ x = x₀)
+  (h : HasHomotopyExtensionProperty ({x₀} : Set X))
+
+/-- **The James equivalence.** For a path-connected space `X` of CW type whose basepoint has the
+homotopy extension property, the James map is a homotopy equivalence from the James reduced product
+`J X` to the Moore loop space of `ΣX`. Its underlying map is the continuous monoid
+homomorphism `TauCeti.JamesReducedProduct.jamesMap`, by
+`TauCeti.JamesReducedProduct.coe_jamesHomotopyEquiv`. For a CW complex with any basepoint see
+`TauCeti.JamesReducedProduct.jamesHomotopyEquivOfCWComplex`. -/
+noncomputable def jamesHomotopyEquiv :
+    JamesReducedProduct X x₀ ≃ₕ
+      MooreLoopSpace (ReducedSuspension X x₀) ReducedSuspension.basepoint :=
+  have := cwType h
+  have := ReducedSuspension.cwType h
+  (isWeakHomotopyEquivalence_jamesMap u hu h).homotopyEquiv
+
+/-- The James equivalence is the James map. -/
+@[simp]
+theorem jamesHomotopyEquiv_toFun :
+    (jamesHomotopyEquiv u hu h).toFun = (jamesMap u hu).toContinuousMap :=
+  have := cwType h
+  have := ReducedSuspension.cwType h
+  (isWeakHomotopyEquivalence_jamesMap u hu h).homotopyEquiv_toFun
+
+/-- The James equivalence is the James map, which is a monoid homomorphism. -/
+theorem coe_jamesHomotopyEquiv : ⇑(jamesHomotopyEquiv u hu h) = jamesMap u hu :=
+  congrArg DFunLike.coe (jamesHomotopyEquiv_toFun u hu h)
+
+/-- **The James reduced product is a model of `ΩΣX`.** For a path-connected space `X` of CW type
+whose basepoint has the homotopy extension property, `J X` is homotopy equivalent to the loop space
+of `ΣX`, by the James map followed by the normalization of Moore loops to the unit interval. -/
+noncomputable def homotopyEquivLoopSpace :
+    JamesReducedProduct X x₀ ≃ₕ
+      Path (ReducedSuspension.basepoint : ReducedSuspension X x₀) ReducedSuspension.basepoint :=
+  (jamesHomotopyEquiv u hu h).trans (MooreLoopSpace.homotopyEquivPath _)
+
+/-- The equivalence `J X ≃ ΩΣX` sends a word to its image under the James map, normalized to the
+unit interval. -/
+@[simp]
+theorem homotopyEquivLoopSpace_apply (w : JamesReducedProduct X x₀) :
+    homotopyEquivLoopSpace u hu h w = (jamesMap u hu w).toPath := by
+  rw [homotopyEquivLoopSpace, ContinuousMap.HomotopyEquiv.trans_apply, coe_jamesHomotopyEquiv,
+    MooreLoopSpace.homotopyEquivPath_apply]
+
+end HomotopyEquiv
+
+section CWComplex
+
+open scoped ContinuousMap
+
+variable [T2Space X] [Topology.CWComplex (univ : Set X)] [ConnectedSpace X] (u : C(X, ℝ≥0))
+  (hu : ∀ x, u x = 0 ↔ x = x₀)
+
+omit [PathConnectedSpace X] in
+/-- **The James equivalence for CW complexes**: for a connected Hausdorff CW complex `X` with any
+basepoint, the James map is a homotopy equivalence from the James reduced product `J X` to the Moore
+loop space of `ΣX`. -/
+noncomputable def jamesHomotopyEquivOfCWComplex :
+    JamesReducedProduct X x₀ ≃ₕ
+      MooreLoopSpace (ReducedSuspension X x₀) ReducedSuspension.basepoint :=
+  have : PathConnectedSpace X := pathConnectedSpace_iff_connectedSpace.2 inferInstance
+  jamesHomotopyEquiv u hu (hasHomotopyExtensionProperty_singleton_of_cwComplex x₀)
+
+omit [PathConnectedSpace X] in
+/-- The James equivalence of a CW complex is the James map. -/
+@[simp]
+theorem jamesHomotopyEquivOfCWComplex_toFun :
+    (jamesHomotopyEquivOfCWComplex u hu).toFun = (jamesMap u hu).toContinuousMap :=
+  have : PathConnectedSpace X := pathConnectedSpace_iff_connectedSpace.2 inferInstance
+  jamesHomotopyEquiv_toFun u hu (hasHomotopyExtensionProperty_singleton_of_cwComplex x₀)
+
+end CWComplex
 
 end TauCeti.JamesReducedProduct

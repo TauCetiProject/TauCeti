@@ -85,6 +85,11 @@ theorem coe_criticalSugawaraMode (n : ℤ) :
     (criticalSugawaraMode hΦ hΦs h n : Û) = sugawaraMode Φ hΦ hΦs a n :=
   (rfl)
 
+/-- The critical Segal--Sugawara mode is `Sₙ` with the proof that it is central. -/
+theorem criticalSugawaraMode_def (n : ℤ) :
+    criticalSugawaraMode hΦ hΦs h n = ⟨sugawaraMode Φ hΦ hΦs a n, sugawaraMode_mem_center h n⟩ :=
+  (rfl)
+
 include h in
 /-- At the critical level the mode `Sₙ(ℏ)` of the deformation specializes to a central element. -/
 theorem deformedSugawaraMode_mem_comap_center (n : ℤ) :

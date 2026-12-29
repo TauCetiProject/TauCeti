@@ -345,6 +345,15 @@ theorem measurable_shift₂ : Measurable fun p : ℝ≥0 × Cadlag E ↦ shift p
     measurable_eval₂.comp (measurable_snd.prodMk (measurable_fst.add_const t))
 
 omit [MeasurableSpace E] [BorelSpace E] in
+/-- A path shifted by a time, both depending measurably on a parameter, depends measurably on the
+parameter. -/
+@[fun_prop]
+theorem _root_.Measurable.cadlagShift {α : Type*} [MeasurableSpace α] {f : α → ℝ≥0}
+    {g : α → Cadlag E} (hf : Measurable f) (hg : Measurable g) :
+    Measurable fun a ↦ shift (f a) (g a) :=
+  measurable_shift₂.comp (hf.prodMk hg)
+
+omit [MeasurableSpace E] [BorelSpace E] in
 /-- The restarted path is jointly Borel measurable in the time and the path. -/
 theorem measurable_restart₂ [Sub E] [ContinuousSub E] :
     Measurable fun p : ℝ≥0 × Cadlag E ↦ restart p.1 p.2 := by

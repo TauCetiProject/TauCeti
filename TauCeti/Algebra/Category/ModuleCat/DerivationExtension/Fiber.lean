@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Derivation
+public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.Character
 public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.Linear
 
 /-!
@@ -21,6 +22,12 @@ parameter fiber. Its naturality in `M` is the fiber analogue of
 `DerivationExtension.outerExtClass_naturality` in `DerivationExtension.Outer`. The classes live
 in the category of all discrete modules: the extension need not have strict character `χ`.
 No topology on `Ext` is used.
+
+The infinitesimal motion of `χ` along a derivation `δ` is the map `χ ∘ δ` on `Z`. The self-extension
+`E_δ(M)` keeps the strict character `χ` exactly when this map acts by zero on `M`
+(`DerivationExtension.centralCharacterModules_derivationExtension_iff`), and this holds if the
+class of `E_δ(M)` in `Ext¹(M, M)` vanishes
+(`DerivationExtension.restrictCenter_smul_eq_zero_of_extClass_eq_zero`).
 
 ## References
 
@@ -94,6 +101,41 @@ theorem fiberExtClass_naturality (hN : centralCharacterModules χ N.obj) (f : M 
       (Ext.mk₀ f).comp (fiberExtClass hN D x) (zero_add 1) := by
   obtain ⟨ξ, rfl⟩ := Submodule.Quotient.mk_surjective _ x
   simpa only [fiberExtClass_mk] using extClass_naturality (continuous (D ξ)) f
+
+include hM in
+omit [SeparatelyContinuousMul A] [ContinuousConstSMul R A] in
+/-- **Splitting and the motion of the character.** Let `M` be a discrete module with strict central
+character `χ`. If the class of the self-extension `E_δ(M)` in `Ext¹(M, M)` vanishes, then the
+infinitesimal motion `χ ∘ δ` of the character acts by zero on `M`. -/
+theorem restrictCenter_smul_eq_zero_of_extClass_eq_zero {δ : derivationLieAlgebra R A}
+    (hδ : Continuous (δ : Module.End R A)) (h : extClass hδ M = 0) (z : Subalgebra.center R A)
+    (m : M.obj) :
+    algebraMap R A (χ (derivationLieAlgebra.restrictCenter R A δ z)) • m = 0 := by
+  obtain ⟨s, hs⟩ := (extClass_eq_zero_iff hδ M).1 h
+  let : Module R M.obj := .compHom M.obj (algebraMap R A)
+  have : IsScalarTower R A M.obj := .of_algebraMap_smul fun _ _ ↦ rfl
+  rw [algebraMap_smul]
+  exact restrictCenter_smul_eq_zero_of_section δ χ
+    (by simpa using (centralCharacterModules_iff χ M.obj).1 hM) hs z m
+
+omit [TopologicalSpace A] [IsTopologicalAddGroup A] [SeparatelyContinuousMul A]
+  [ContinuousConstSMul R A] in
+/-- **When the self-extension keeps the central character.** Let `M` be a module with strict central
+character `χ`. The self-extension `E_δ(M)` has the strict central character `χ` exactly when the
+infinitesimal motion `χ ∘ δ` of the character acts by zero on `M`. -/
+theorem centralCharacterModules_derivationExtension_iff {δ : derivationLieAlgebra R A}
+    {M : ModuleCat.{w} A} (hM : centralCharacterModules χ M) :
+    centralCharacterModules χ (ModuleCat.of A (DerivationExtension δ M)) ↔
+      ∀ (z : Subalgebra.center R A) (m : M),
+        algebraMap R A (χ (derivationLieAlgebra.restrictCenter R A δ z)) • m = 0 := by
+  let : Module R M := .compHom M (algebraMap R A)
+  have : IsScalarTower R A M := .of_algebraMap_smul fun _ _ ↦ rfl
+  have hx (r : R) (x : DerivationExtension δ M) :
+      algebraMap R A r • x = ⟨r • x.fst, r • x.snd⟩ := by
+    ext <;> simp
+  rw [centralCharacterModules_iff]
+  simp only [hx, algebraMap_smul]
+  exact center_smul_eq_iff δ χ (by simpa using (centralCharacterModules_iff χ M).1 hM)
 
 end DerivationExtension
 

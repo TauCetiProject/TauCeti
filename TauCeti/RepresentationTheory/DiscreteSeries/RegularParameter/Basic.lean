@@ -172,11 +172,12 @@ theorem doubledHCParameter_strictAnti (n : ℕ) (κ : ℕ → ℕ) (e : ℤ) :
   rw [doubledHCParameter_def, doubledHCParameter_def]
   omega
 
-/-- The doubled parameter sees only the columns of height below `n`. -/
-theorem doubledHCParameter_congr {n : ℕ} {κ κ' : ℕ → ℕ} (h : ∀ k < n, κ k = κ' k) (e : ℤ)
-    (p : ℕ) : doubledHCParameter n κ e p = doubledHCParameter n κ' e p := by
+/-- The doubled parameter sees only the columns of positive height below `n`. -/
+theorem doubledHCParameter_congr {n : ℕ} {κ κ' : ℕ → ℕ}
+    (h : ∀ k, 0 < k → k < n → κ k = κ' k) (e : ℤ) (p : ℕ) :
+    doubledHCParameter n κ e p = doubledHCParameter n κ' e p := by
   rw [doubledHCParameter_eq, doubledHCParameter_eq,
-    sum_congr rfl fun k hk => by rw [h k (mem_Ioo.mp hk).2]]
+    sum_congr rfl fun k hk => by rw [h k (pos_of_gt (mem_Ioo.mp hk).1) (mem_Ioo.mp hk).2]]
 
 /-- The boxes of the columns of height below `n`, counted by rows: the row `p` has
 `∑_{p < h < n} κ h` boxes. -/
@@ -211,9 +212,10 @@ theorem exists_lt_eq (h : IsDoubledHCParameter κ e l) (i : ι) :
     ∃ p < Fintype.card ι, l i = doubledHCParameter (Fintype.card ι) κ e p :=
   h.2 i
 
-/-- Being the doubled parameter of `(κ, e)` depends only on the columns of height below
-`card ι`. -/
-theorem congr (h : IsDoubledHCParameter κ e l) (hκ : ∀ k < Fintype.card ι, κ k = κ' k) :
+/-- Being the doubled parameter of `(κ, e)` depends only on the columns of positive height
+below `card ι`. -/
+theorem congr (h : IsDoubledHCParameter κ e l)
+    (hκ : ∀ k, 0 < k → k < Fintype.card ι → κ k = κ' k) :
     IsDoubledHCParameter κ' e l :=
   isDoubledHCParameter_iff.mpr ⟨h.injective, fun i => by
     obtain ⟨p, hp, hi⟩ := h.exists_lt_eq i

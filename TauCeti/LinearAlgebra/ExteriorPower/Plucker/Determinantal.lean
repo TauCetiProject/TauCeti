@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 public import Mathlib.Algebra.Order.Ring.Defs
 
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import Mathlib.RingTheory.PowerSeries.Inverse
 
@@ -135,9 +136,8 @@ private theorem map_det_mul_det {R R' : Type*} [CommRing R] [CommRing R'] (f : R
       (A.map f * (A.map f)ᵀ).det * ((((A.map f)ᵀ * (A.map f * (A.map f)ᵀ)⁻¹ * A.map f +
         diagonal fun e ↦ f (x e))).submatrix (fun e : S ↦ (e : E)) (fun e : S ↦ (e : E))).det := by
   have hinv : (A.map f * (A.map f)ᵀ)⁻¹ = (A * Aᵀ)⁻¹.map f := by
-    rw [← transpose_map, ← Matrix.map_mul]
-    simpa only [← nonsing_inv_eq_ringInverse, RingHom.mapMatrix_apply] using
-      (((isUnit_iff_isUnit_det _).2 hA).map_ringInverse f.mapMatrix).symm
+    rw [← transpose_map, ← Matrix.map_mul,
+      map_nonsing_inv_of_isUnit f ((isUnit_iff_isUnit_det _).2 hA)]
   rw [map_mul, det_map_mul_transpose_map, hinv]
   congr 1
   rw [RingHom.map_det, RingHom.mapMatrix_apply, ← submatrix_map, Matrix.map_add _ (map_add f),

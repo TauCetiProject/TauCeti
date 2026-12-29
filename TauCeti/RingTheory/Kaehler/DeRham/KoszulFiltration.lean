@@ -14,8 +14,8 @@ public import TauCeti.RingTheory.Kaehler.DeRham.Basic
 import TauCeti.Algebra.Homology.DG.Module.Right.Homology
 import TauCeti.Algebra.Homology.DG.Module.Right.Regular
 import TauCeti.Algebra.Homology.SquareZero.Bockstein.Basic
-import TauCeti.Algebra.Homology.SquareZero.Quotient
 import TauCeti.LinearAlgebra.ExteriorPower.KoszulFiltration
+import TauCeti.LinearAlgebra.LinearMap.ScalarTower
 
 /-!
 # The Koszul filtration on algebraic de Rham complexes
@@ -179,40 +179,30 @@ theorem koszulFiltration_one_eq_ker :
 
 /-! ### The Katz–Oda `K^0/K^2` extension and connecting homomorphism -/
 
-private theorem restrictScalars_koszulFiltration_le_comap (p : ℕ) :
-    (koszulFiltration k R S p).restrictScalars k ≤
-      ((koszulFiltration k R S p).restrictScalars k).comap (extDeriv k S) := fun x hx ↦ by
-  rw [Submodule.restrictScalars_mem] at hx
-  rw [Submodule.mem_comap, Submodule.restrictScalars_mem]
-  exact extDeriv_mem_koszulFiltration k R S hx
-
 /-- The `k`-linear exterior differential induced on `Ω^•_{S/k} / K^p Ω^•_{S/k}`. -/
 noncomputable def koszulQuotientExtDeriv (p : ℕ) :
     (ExteriorAlgebra S Ω[S⁄k] ⧸ koszulFiltration k R S p) →ₗ[k]
       (ExteriorAlgebra S Ω[S⁄k] ⧸ koszulFiltration k R S p) :=
-  (Submodule.Quotient.restrictScalarsEquiv k (koszulFiltration k R S p)).conjRingEquiv
-    (Submodule.mapQ _ _ (extDeriv k S) (restrictScalars_koszulFiltration_le_comap k R S p))
+  (extDeriv k S).mapQOfTower fun _ hx ↦ extDeriv_mem_koszulFiltration k R S hx
 
 @[simp]
 theorem koszulQuotientExtDeriv_mk (p : ℕ) (x : ExteriorAlgebra S Ω[S⁄k]) :
     koszulQuotientExtDeriv k R S p (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk (extDeriv k S x) := by
-  rw [koszulQuotientExtDeriv, LinearEquiv.conjRingEquiv_apply_apply,
-    Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.mapQ_apply,
-    Submodule.Quotient.restrictScalarsEquiv_mk]
-
-@[simp]
-theorem koszulQuotientExtDeriv_comp_self (p : ℕ) :
-    (koszulQuotientExtDeriv k R S p).comp (koszulQuotientExtDeriv k R S p) = 0 :=
-  LinearEquiv.conjRingEquiv_apply_comp_self _
-    (LinearMap.mapQ_comp_mapQ_eq_zero _ extDeriv_comp_extDeriv _ _)
+      Submodule.Quotient.mk (extDeriv k S x) :=
+  LinearMap.mapQOfTower_mk _ _ x
 
 /-- The induced differential on `Ω^•_{S/k} / K^p Ω^•_{S/k}` squares to zero. -/
 @[simp]
 theorem koszulQuotientExtDeriv_koszulQuotientExtDeriv (p : ℕ)
     (x : ExteriorAlgebra S Ω[S⁄k] ⧸ koszulFiltration k R S p) :
-    koszulQuotientExtDeriv k R S p (koszulQuotientExtDeriv k R S p x) = 0 :=
-  LinearMap.congr_fun (koszulQuotientExtDeriv_comp_self k R S p) x
+    koszulQuotientExtDeriv k R S p (koszulQuotientExtDeriv k R S p x) = 0 := by
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  simp [extDeriv_extDeriv]
+
+@[simp]
+theorem koszulQuotientExtDeriv_comp_self (p : ℕ) :
+    (koszulQuotientExtDeriv k R S p).comp (koszulQuotientExtDeriv k R S p) = 0 :=
+  LinearMap.ext (koszulQuotientExtDeriv_koszulQuotientExtDeriv k R S p)
 
 /-- The exterior derivative of a form in `K^p`, as a class in `K^p / K^{p+1}`. It is `R`-linear
 because `d (r • x) = dr ∧ x + r • dx` and `dr ∧ x ∈ K^{p+1}`. -/
@@ -384,7 +374,7 @@ noncomputable def katzOdaConnecting :
       (koszulGrExtDeriv k R S 1).homology (koszulGrExtDeriv_comp_self k R S 1) :=
   ((koszulGrExtDeriv k R S 1).homologyRestrictScalarsEquiv k
       (koszulGrExtDeriv_comp_self k R S 1)).toLinearMap ∘ₗ
-    { katzOdaδ k R S with map_smul' := katzOdaδ_smul k R S } ∘ₗ
+    IsLinearMap.mk' (katzOdaδ k R S) ⟨map_add _, katzOdaδ_smul k R S⟩ ∘ₗ
     ((extDeriv R S).homologyRestrictScalarsEquiv k extDeriv_comp_extDeriv).symm.toLinearMap ∘ₗ
     ((isDGAlgebra R S).cohomologyEquivRegular.trans
       (isDGAlgebra R S).isDGRightModule.cohomologyEquivHomology).toLinearMap.restrictScalars k
@@ -404,7 +394,8 @@ theorem katzOdaConnecting_mk (z : (isDGAlgebra R S).cycles) (ω' : ExteriorAlgeb
   obtain rfl : ExteriorAlgebra.map (KaehlerDifferential.map k R S S) ω' = z := hmap
   have h := katzOdaδ_homologyπ k R S ((IsDGAlgebra.mem_cycles _).mp hz)
   simp only [LinearMap.homologyπ_apply] at h ⊢
-  simp only [katzOdaConnecting, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+  simp only [katzOdaConnecting, LinearMap.comp_apply, IsLinearMap.mk'_apply,
+    LinearMap.restrictScalars_apply,
     LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, IsDGAlgebra.cohomologyEquivRegular_mk,
     IsDGRightModule.cohomologyEquivHomology_mk, LinearMap.homologyRestrictScalarsEquiv_symm_mk]
   refine (congrArg _ h).trans ?_

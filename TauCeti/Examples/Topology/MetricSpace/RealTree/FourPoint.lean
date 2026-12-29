@@ -5,16 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.MetricSpace.RealTree.Basic
+import Mathlib.Topology.Instances.RatLemmas
 import TauCeti.Topology.MetricSpace.RealTree.FourPoint
 
 /-!
-# The four-point condition without connectedness or points
+# The four-point condition with and without connectedness
 
-By `TauCeti.isRealTree_iff_fourPointCondition`, a nonempty geodesic space is a real tree if and only
-if it satisfies the four-point condition. Here are two kinds of spaces that satisfy the four-point
-condition and are not real trees: the finite sets of at least two real numbers, which are not
-geodesic, and the empty space.
+By `TauCeti.isRealTree_iff_connectedSpace_and_fourPointCondition`, a metric space is a real tree if
+and only if it is connected and satisfies the four-point condition.
+
+* The finite sets of at least two real numbers and the rational line satisfy the four-point
+  condition and are not connected, so they are not real trees. Any two points of the rational line
+  have a midpoint, so the existence of midpoints does not replace connectedness.
+* The empty space also satisfies the four-point condition. It is not a real tree, and it is excluded
+  because a connected space is nonempty.
 -/
 
 public section
@@ -31,6 +35,17 @@ example {S : Set ℝ} (hS : S.Finite) (hS' : S.Nontrivial) :
   have := nontrivial_coe_sort.2 hS'
   exact ⟨fourPointCondition_real.of_isometry isometry_subtypeVal,
     fun h ↦ h.infinite.not_finite inferInstance⟩
+
+/-- The rational line satisfies the four-point condition, and any two of its points have a midpoint,
+but it is not connected, so it is not a real tree. -/
+example : FourPointCondition ℚ ∧
+    (∀ x y : ℚ, ∃ m, dist x m = dist x y / 2 ∧ dist m y = dist x y / 2) ∧ ¬ IsRealTree ℚ := by
+  refine ⟨fourPointCondition_real.of_isometry (.of_dist_eq Rat.dist_cast),
+    fun x y ↦ ⟨midpoint ℚ x y, ?_⟩, fun h ↦ ?_⟩
+  · have h2 : ‖(2 : ℚ)‖ = 2 := by rw [← Rat.norm_cast_real]; norm_num
+    simp only [dist_left_midpoint, dist_midpoint_right, h2, div_eq_inv_mul, and_self]
+  · have := h.pathConnectedSpace
+    exact not_subsingleton ℚ subsingleton_of_preconnected_totallyDisconnected
 
 /-- The empty space satisfies the four-point condition and the two conditions on isometries and on
 injective paths in the definition of a real tree. It is not a real tree, since it is empty. -/

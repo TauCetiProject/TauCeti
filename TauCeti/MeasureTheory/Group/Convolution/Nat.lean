@@ -6,15 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Convolution
-public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 public import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
+import TauCeti.MeasureTheory.Group.Convolution.Countable
 
 /-!
 # Convolution masses on the natural numbers
 
-Convolution on `ℕ` is a finite discrete convolution at every singleton. This formula
-allows renewal equations on integer time to be solved recursively.
+Convolution on `ℕ` is a finite discrete convolution at every singleton, for the masses and, if the
+measures are σ-finite, for the real masses. This formula allows renewal equations on integer time to
+be solved recursively. The formula for the masses also holds on `ℕ∞` at every finite point. If one
+factor on `ℕ` is restricted to a set `s`, only the terms with `j ∈ s` remain. This gives a
+comparison of the tails `H < j ≤ n` of two convolution sums with a common factor.
 
 Weighting a measure on `ℕ` by the state, `μ ↦ μ.withDensity (fun n => n)` (size-biasing up to
 normalisation), obeys a Leibniz rule for convolution. For convolution powers this gives the
@@ -31,29 +34,62 @@ open scoped ENNReal
 namespace MeasureTheory.Measure
 
 /-- The mass of a singleton under convolution on `ℕ` is a finite convolution sum. -/
-theorem conv_apply_singleton_nat (μ ν : Measure ℕ) [SFinite ν] (n : ℕ) :
+theorem conv_apply_singleton_nat (μ ν : Measure ℕ) (n : ℕ) :
     (μ ∗ ν) {n} = ∑ j ∈ Finset.range (n + 1), μ {j} * ν {n - j} := by
-  rw [conv, map_apply measurable_add (measurableSet_singleton n),
-    prod_apply (by measurability), lintegral_countable']
-  have hterm (j : ℕ) :
-      ν (Prod.mk j ⁻¹' ((fun p : ℕ × ℕ ↦ p.1 + p.2) ⁻¹' {n})) =
-        if j ≤ n then ν {n - j} else 0 := by
-    split_ifs with hj
-    · congr 1
-      ext k
-      simp only [mem_preimage, mem_singleton_iff]
-      omega
-    · have he : Prod.mk j ⁻¹' ((fun p : ℕ × ℕ ↦ p.1 + p.2) ⁻¹' {n}) = ∅ := by
-        ext k
-        simp only [mem_preimage, mem_singleton_iff, mem_empty_iff_false, iff_false]
-        omega
-      simp [he]
-  simp_rw [hterm]
-  rw [tsum_eq_sum (s := Finset.range (n + 1)) (fun j hj ↦ by
-    have : ¬ j ≤ n := by simpa using hj
-    simp [this])]
-  exact Finset.sum_congr rfl fun j hj ↦ by
-    simp [Nat.le_of_lt_succ (Finset.mem_range.1 hj), mul_comm]
+  rw [conv_apply_singleton_eq_sum μ ν fun _ ↦ Finset.mem_antidiagonal,
+    Finset.Nat.sum_antidiagonal_eq_sum_range_succ fun i j ↦ μ {i} * ν {j}]
+
+/-- The mass of a finite point under convolution on `ℕ∞` is a finite convolution sum. -/
+theorem conv_apply_singleton_enat (μ ν : Measure ℕ∞) (n : ℕ) :
+    (μ ∗ ν) {(n : ℕ∞)} = ∑ p ∈ Finset.antidiagonal n, μ {(p.1 : ℕ∞)} * ν {(p.2 : ℕ∞)} := by
+  rw [conv_apply_singleton_eq_sum μ ν (s := (Finset.antidiagonal n).map
+    (Nat.castEmbedding.prodMap Nat.castEmbedding)) fun p ↦ ?_]
+  · simp
+  obtain ⟨a, b⟩ := p
+  induction a using ENat.recTopCoe <;> induction b using ENat.recTopCoe <;>
+    simp [← Nat.cast_add]
+
+/-- The real mass of a singleton under convolution of σ-finite measures on `ℕ` is a finite
+convolution sum of real masses. Without σ-finiteness an atom can have infinite mass, which
+`Measure.real` sends to `0`, and the formula can fail. -/
+theorem conv_real_singleton_nat (μ ν : Measure ℕ) [SigmaFinite μ] [SigmaFinite ν] (n : ℕ) :
+    (μ ∗ ν).real {n} = ∑ j ∈ Finset.range (n + 1), μ.real {j} * ν.real {n - j} := by
+  simp only [measureReal_def, conv_apply_singleton_nat]
+  rw [ENNReal.toReal_sum fun j _ ↦
+    ENNReal.mul_ne_top measure_singleton_lt_top.ne measure_singleton_lt_top.ne]
+  exact Finset.sum_congr rfl fun j _ ↦ ENNReal.toReal_mul
+
+/-- The real mass at `n` of the convolution of the restriction of `μ` to `s` with `ρ` is the part
+`j ∈ s` of the convolution sum of `μ` and `ρ`, for σ-finite measures on `ℕ`. -/
+theorem restrict_conv_real_singleton_nat (μ ρ : Measure ℕ) [SigmaFinite μ] [SigmaFinite ρ]
+    (s : Set ℕ) [DecidablePred (· ∈ s)] (n : ℕ) :
+    (μ.restrict s ∗ ρ).real {n} =
+      ∑ j ∈ Finset.range (n + 1) with j ∈ s, μ.real {j} * ρ.real {n - j} := by
+  rw [conv_real_singleton_nat, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [measureReal_restrict_apply (measurableSet_singleton j)]
+  split_ifs with hj
+  · rw [singleton_inter_of_mem hj]
+  · rw [singleton_inter_of_notMem hj, measureReal_empty, zero_mul]
+
+/-- **Comparison of the tail of a convolution.** If the real masses of `ν` at `H < j ≤ n` are at
+most `A` times those of `μ`, then the part `H < j ≤ n` of the convolution sum of `ν` and `ρ` at
+`n` is at most `A` times the mass at `n` of the convolution of the restriction of `μ` to `j > H`
+with `ρ`. The constant `A` can have any sign, and `ν` is an arbitrary measure. -/
+theorem sum_Ioc_mul_le_mul_restrict_conv_real_singleton_nat (μ ν ρ : Measure ℕ)
+    [SigmaFinite μ] [SigmaFinite ρ] {H n : ℕ} {A : ℝ}
+    (hA : ∀ j, H < j → j ≤ n → ν.real {j} ≤ A * μ.real {j}) :
+    ∑ j ∈ Finset.Ioc H n, ν.real {j} * ρ.real {n - j} ≤
+      A * (μ.restrict (Ioi H) ∗ ρ).real {n} := by
+  have hIoc : {j ∈ Finset.range (n + 1) | j ∈ Ioi H} = Finset.Ioc H n := by
+    ext j
+    simp only [Finset.mem_filter, Finset.mem_range, mem_Ioi, Finset.mem_Ioc]
+    omega
+  rw [restrict_conv_real_singleton_nat, hIoc, Finset.mul_sum]
+  refine Finset.sum_le_sum fun j hj ↦ ?_
+  rw [Finset.mem_Ioc] at hj
+  rw [← mul_assoc]
+  exact mul_le_mul_of_nonneg_right (hA j hj.1 hj.2) measureReal_nonneg
 
 /-- **Exponential tilting commutes with convolution powers on `ℕ`.** If the masses of `μ` are those
 of `ν` tilted by `c` and normalized by `d`, in the form `d * μ {k} = c ^ k * ν {k}` (so
