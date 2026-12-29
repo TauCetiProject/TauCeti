@@ -66,20 +66,27 @@ section CommRing
 
 variable {R : Type u} [CommRing R] {δ : R} {n : ℕ}
 
+/-- The multiple `r • f_n` is negligible exactly when `r * [n + 1] = 0`, when `[1], …, [n]` are
+units. -/
+theorem isLeftNegligible_smul_jonesWenzlHom_iff (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k))
+    {r : R} : IsLeftNegligible (r • jonesWenzlHom δ n) ↔ r * qInt R δ (n + 1) = 0 := by
+  -- The trace of `r • f_n` is `r * [n + 1]`.
+  have htr : r • leftTrace (jonesWenzlHom δ n) = 0 ↔ r * qInt R δ (n + 1) = 0 := by
+    have hn : trace (jonesWenzlHom δ n) = qInt R δ (n + 1) • 𝟙 (𝟙_ (TLCat R δ)) := by
+      rw [← asHom_toTLAlg_jonesWenzl, trace_asHom]
+      exact congrArg (· • _) (isMarkovTrace_trace_comp_toTLAlg.map_jonesWenzl n h)
+    rw [← trace_eq_leftTrace, hn, smul_smul, smul_id_eq_zero_iff]
+  refine ⟨fun hf ↦ htr.1 ((leftTrace_smul _ _).symm.trans hf.leftTrace_eq_zero), fun h0 ↦
+    isLeftNegligible_iff.2 fun g ↦ ?_⟩
+  -- `(r • f_n) ≫ g` is a multiple of `r • f_n`.
+  rw [Linear.smul_comp, jonesWenzlHom_comp h, smul_comm, leftTrace_smul, leftTrace_smul,
+    htr.2 h0, smul_zero]
+
 /-- **The projection `f_n` is negligible exactly when `[n + 1] = 0`**, when `[1], …, [n]` are
 units. -/
 theorem isLeftNegligible_jonesWenzlHom_iff (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) :
     IsLeftNegligible (jonesWenzlHom δ n) ↔ qInt R δ (n + 1) = 0 := by
-  -- The trace of `f_n` is `[n + 1]`.
-  have htr : trace (jonesWenzlHom δ n) = qInt R δ (n + 1) • 𝟙 (𝟙_ (TLCat R δ)) := by
-    rw [← asHom_toTLAlg_jonesWenzl, trace_asHom]
-    exact congrArg (· • _) (isMarkovTrace_trace_comp_toTLAlg.map_jonesWenzl n h)
-  refine ⟨fun hf ↦ smul_jonesWenzlHom_injective (δ := δ) 0 ?_, fun h0 ↦
-    isLeftNegligible_iff.2 fun g ↦ ?_⟩
-  · have ht := hf.leftTrace_eq_zero
-    rw [← trace_eq_leftTrace, htr, tensorUnit_eq] at ht
-    simpa using ht
-  · rw [jonesWenzlHom_comp h, leftTrace_smul, ← trace_eq_leftTrace, htr, h0, zero_smul, smul_zero]
+  simpa using isLeftNegligible_smul_jonesWenzlHom_iff h (r := 1)
 
 /-- **Negligibility of the Jones–Wenzl projections.** If `[1], …, [n]` are units, then `f_n` lies in
 the negligible ideal exactly when `[n + 1] = 0`. -/
@@ -103,10 +110,10 @@ variable {K : Type u} [Field K] {δ : K}
 
 /-- At quantum order `n + 1` the projection `f_n` is negligible. -/
 theorem isLeftNegligible_jonesWenzlHom_of_quantumOrder_eq {n : ℕ}
-    (h : quantumOrder δ = (n + 1 : ℕ)) : IsLeftNegligible (jonesWenzlHom δ n) := by
-  obtain ⟨-, h0, hne⟩ := (quantumOrder_eq_natCast_iff δ _).1 h
-  refine (isLeftNegligible_jonesWenzlHom_iff fun k hk ↦ ?_).2 h0
-  exact (hne k (Finset.mem_Icc.1 hk).1 (Nat.lt_succ_of_le (Finset.mem_Icc.1 hk).2)).isUnit
+    (h : quantumOrder δ = (n + 1 : ℕ)) : IsLeftNegligible (jonesWenzlHom δ n) :=
+  (isLeftNegligible_jonesWenzlHom_iff
+    (isUnit_qInt_of_lt_quantumOrder (h ▸ Nat.cast_lt.2 n.lt_succ_self))).2
+      (qInt_eq_zero_of_quantumOrder_eq h)
 
 /-- **The negligible ideal is the largest tensor ideal other than `⊤`** of the Temperley–Lieb
 category over a field of any characteristic. -/
