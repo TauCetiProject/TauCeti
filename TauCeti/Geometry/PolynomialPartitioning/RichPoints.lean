@@ -6,6 +6,7 @@ Authors: Claude
 module
 
 public import TauCeti.Geometry.PolynomialPartitioning.Incidence
+import TauCeti.Analysis.SpecialFunctions.Pow.Absorb
 
 /-!
 # Rich points of families of lines and circles
@@ -57,24 +58,16 @@ open scoped Finset
 
 namespace Finset
 
-/-- Solving for `m` an inequality that bounds `m` by the main term of the incidence theorem. -/
-private theorem le_rpow_mul_sq_of_le_mul_rpow_mul_rpow {k m n c : ℝ} (hk1 : k - 1 ≠ 0)
-    (hk2 : 2 * k - 1 ≠ 0) (hk : 0 ≤ (2 * k - 1) / (k - 1)) (hm : 0 < m) (hn : 0 ≤ n) (hc : 0 ≤ c)
+/-- Solving for `m` an inequality that bounds `m` by the main term of the incidence theorem: this is
+`Real.le_rpow_mul_of_le_mul_rpow_mul_rpow` for the exponents of that theorem. -/
+private theorem le_rpow_mul_sq_of_le_mul_rpow_mul_rpow {k m n c : ℝ}
+    (hk : 0 < (2 * k - 1) / (k - 1)) (hn : 0 ≤ n) (hc : 0 ≤ c)
     (h : m ≤ c * (m ^ (k / (2 * k - 1)) * n ^ ((2 * k - 2) / (2 * k - 1)))) :
     m ≤ c ^ ((2 * k - 1) / (k - 1)) * n ^ 2 := by
-  have hsplit : m ^ ((k - 1) / (2 * k - 1)) * m ^ (k / (2 * k - 1)) = m := by
-    rw [← Real.rpow_add hm, ← add_div, show k - 1 + k = 2 * k - 1 by ring, div_self hk2,
-      Real.rpow_one]
-  have hroot : m ^ ((k - 1) / (2 * k - 1)) ≤ c * n ^ ((2 * k - 2) / (2 * k - 1)) := by
-    refine le_of_mul_le_mul_right ?_ (Real.rpow_pos_of_pos hm (k / (2 * k - 1)))
-    rw [hsplit]
-    linarith
-  calc m = (m ^ ((k - 1) / (2 * k - 1))) ^ ((2 * k - 1) / (k - 1)) := by
-        rw [← Real.rpow_mul hm.le, div_mul_div_cancel₀ hk2, div_self hk1, Real.rpow_one]
-    _ ≤ (c * n ^ ((2 * k - 2) / (2 * k - 1))) ^ ((2 * k - 1) / (k - 1)) := by gcongr
-    _ = c ^ ((2 * k - 1) / (k - 1)) * n ^ 2 := by
-        rw [Real.mul_rpow hc (by positivity), ← Real.rpow_mul hn, div_mul_div_cancel₀ hk2,
-          show 2 * k - 2 = 2 * (k - 1) by ring, mul_div_cancel_right₀ _ hk1, Real.rpow_two]
+  have hk2 : 2 * k - 1 ≠ 0 := (div_ne_zero_iff.1 hk.ne').1
+  refine Real.le_rpow_mul_of_le_mul_rpow_mul_rpow hk hc (sq_nonneg n) (h.trans_eq ?_)
+  rw [inv_div, one_sub_div hk2, ← Real.rpow_two, ← Real.rpow_mul hn, mul_comm (m ^ _)]
+  ring_nf
 
 /-- **Rich points of lines and circles**, a consequence of the incidence theorem of Pach and Sharir.
 Let `Γ` be a finite set of lines and circles of the Euclidean plane with `k` degrees of freedom and
@@ -94,10 +87,6 @@ theorem card_le_of_subset_richPoints_of_hasDegreesOfFreedom
       max 1 (s : ℝ) * (3 * (13 * k + (2 ^ k + 81) * s)) ^ ((2 * k - 1 : ℝ) / (k - 1)) *
           ((#Γ : ℝ) ^ 2 / (r : ℝ) ^ ((2 * k - 1 : ℝ) / (k - 1))) +
         3 * (13 * k + (2 ^ k + 81) * s) * (#Γ / r) := by
-  rcases P.eq_empty_or_nonempty with rfl | hPne
-  · rw [card_empty, Nat.cast_zero]
-    positivity
-  have hm : (0 : ℝ) < #P := Nat.cast_pos.2 hPne.card_pos
   have hr0 : (0 : ℝ) < r := by positivity
   set A : ℝ := 13 * k + (2 ^ k + 81) * s with hA
   set e : ℝ := (2 * k - 1) / (k - 1) with he
@@ -118,8 +107,7 @@ theorem card_le_of_subset_richPoints_of_hasDegreesOfFreedom
       _ = _ := by ring
   · -- Otherwise the incidence theorem bounds the number of points by one of its other two terms.
     have hr3 : 3 * A < r := lt_of_not_ge fun hle => hrA (Real.rpow_le_rpow hr0.le hle he0)
-    have hk1 : (k : ℝ) - 1 ≠ 0 := fun hk => hrA (by simp [he, hk])
-    have hk2 : 2 * (k : ℝ) - 1 ≠ 0 := sub_ne_zero.2 (by exact_mod_cast (by omega : 2 * k ≠ 1))
+    have he1 : 0 < e := he0.lt_of_ne' fun h0 => hrA (by simp [h0])
     have hinc := (Nat.cast_le (α := ℝ).2 (mul_card_le_incidences_of_subset_richPoints hP)).trans
       (incidences_le_of_hasDegreesOfFreedom h hΓ P)
     rw [← hA, Nat.cast_mul] at hinc
@@ -132,8 +120,7 @@ theorem card_le_of_subset_richPoints_of_hasDegreesOfFreedom
         rw [div_mul_eq_mul_div, le_div_iff₀ hr0]
         linarith
       calc (#P : ℝ) ≤ (3 * A / r) ^ e * (#Γ : ℝ) ^ 2 :=
-            le_rpow_mul_sq_of_le_mul_rpow_mul_rpow hk1 hk2 he0 hm (by positivity) (by positivity)
-              hmT
+            le_rpow_mul_sq_of_le_mul_rpow_mul_rpow he1 (by positivity) (by positivity) hmT
         _ = 1 * (3 * A) ^ e * ((#Γ : ℝ) ^ 2 / (r : ℝ) ^ e) := by
             rw [Real.div_rpow (by positivity) hr0.le]
             ring
