@@ -11,9 +11,10 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSect
 /-!
 # Compactly supported functionals on bundle tests
 
-Let `V → M` be a smooth real vector bundle over a manifold. The continuous linear functionals `T` on
-its bundle tests `TauCeti.BundleTest I F V` whose support `TauCeti.BundleTest.dsupport` is compact
-form a submodule `TauCeti.BundleTest.compactlySupportedDual`. Applied to the dual-density tests of
+Let `V → M` be a smooth real vector bundle over a manifold. The continuous linear maps `T` from its
+bundle tests `TauCeti.BundleTest I F V` to a topological vector space `Z` (functionals when
+`Z = ℝ`) whose support `TauCeti.BundleTest.dsupport` is compact form a submodule
+`TauCeti.BundleTest.compactlySupportedDual`. Applied to the dual-density tests of
 a bundle, this is the space `TauCeti.BundleDistribution.compactlySupported` of its compactly
 supported distributional sections, which contains the distributional sections of the compactly
 supported locally integrable sections
@@ -56,8 +57,9 @@ variable {Z : Type*} [AddCommGroup Z] [Module ℝ Z] [TopologicalSpace Z] [IsTop
   [ContinuousConstSMul ℝ Z]
 
 variable (I F V Z) in
-/-- The **compactly supported** continuous linear functionals on the bundle tests, those whose
-support `TauCeti.BundleTest.dsupport` is compact, as a submodule of all of them. -/
+/-- The **compactly supported** continuous linear maps from the bundle tests to `Z` (functionals
+when `Z = ℝ`), those whose support `TauCeti.BundleTest.dsupport` is compact, as a submodule of all
+of them. -/
 def compactlySupportedDual : Submodule ℝ (BundleTest I F V →L_c[ℝ] Z) where
   carrier := {T | IsCompact (dsupport T)}
   -- The coercions to functions of `0`, `S + T` and `c • T` are the pointwise operations.

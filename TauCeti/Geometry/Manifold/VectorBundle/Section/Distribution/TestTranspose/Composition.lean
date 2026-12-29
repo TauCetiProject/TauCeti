@@ -6,12 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.TestTranspose
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.DensityTranspose
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
-import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.DensityTranspose
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.CompactSupport
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.DensityTranspose
-import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Frechet
 
 /-!
 # Composites of operators from bundle tests to smooth sections
@@ -111,8 +107,7 @@ variable {E'' H'' : Type*} [NormedAddCommGroup E''] [InnerProductSpace ℝ E'']
   [TopologicalSpace (TotalSpace F'' U)] [FiberBundle F'' U] [VectorBundle ℝ F'' U]
   [ContMDiffVectorBundle ∞ F'' U K] {P : BundleTest K F'' U →L[ℝ] BundleTest J F' W}
 
-/-- If the values of `P t` for the tests `t` supported in `Z` are supported where `g = 1`, then
-`∫ (Pᵗ (g Aᵗ φ)) (t) = ∫ φ (A (P t))` for these tests. -/
+/-- If `g = 1` on the support of `P t`, then `∫ (Pᵗ (g Aᵗ φ)) (t) = ∫ φ (A (P t))`. -/
 private theorem integralDensity_densityTranspose_cutoffTestDensityTranspose_apply
     (hA : ∃ B, A.IsTestDensityTranspose B) (hP : ∃ S, P.IsDensityTranspose S)
     {g : C^∞⟮J, N; 𝓘(ℝ, ℝ), ℝ⟯} (hg : HasCompactSupport g) (φ : DualDensityTest I M F V)
@@ -141,25 +136,6 @@ theorem exists_isTestDensityTranspose_comp_right (hA : ∃ B, A.IsTestDensityTra
     (P.densityTranspose (A.cutoffTestDensityTranspose g hg φ))).val, fun t ht ↦
       integralDensity_densityTranspose_cutoffTestDensityTranspose_apply hA hP hg φ t
         fun y hy ↦ hg1.self_of_nhdsSet y (hPZ t ht hy)⟩
-
-/-- **Maps between bundle tests with proper outputs preserve compactly supported distributional
-sections.** If the continuous linear map `P : Γ_c(U) → Γ_c(W)` has a density transpose and sends the
-tests supported in each compact set to tests supported in one compact set, then its action on
-distributional sections preserves compact support. -/
-theorem _root_.ContinuousLinearMap.extendBundleDistributionCLM_mem_compactlySupported
-    (hP : ∃ S, P.IsDensityTranspose S)
-    (hPs : ∀ Z : Set L, IsCompact Z → ∃ Z' : Set N, IsCompact Z' ∧ ∀ t : BundleTest K F'' U,
-      closure {z | t z ≠ 0} ⊆ Z → closure {y | P t y ≠ 0} ⊆ Z')
-    (T : BundleDistribution.compactlySupported K L F'' U) :
-    P.extendBundleDistributionCLM T.val ∈ BundleDistribution.compactlySupported J N F' W := by
-  borelize E'
-  borelize E''
-  have (z : L) := VectorBundle.isTopologicalAddGroup ℝ F'' U z
-  have (z : L) := VectorBundle.continuousSMul ℝ F'' U z
-  exact BundleTest.mem_compactlySupportedDual.2 <|
-    P.isCompact_dsupport_extendBundleDistributionCLM
-      (hP.choose_spec.isDensityTranspose_densityTranspose.forall_exists_apply_eq_zero_iff.2 hPs)
-      (BundleTest.mem_compactlySupportedDual.1 T.property)
 
 /-- **The action of a composite with a map between bundle tests on the right.** Under the hypotheses
 of `LinearMap.exists_isTestDensityTranspose_comp_right`, `(A ∘ P) T = A (P T)` for every compactly

@@ -8,6 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.ChartComponent
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.DualDensityTest
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Cutoff
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.SmulLeft
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
 /-!
 # Pairing bundle tests with dual-density tests
@@ -29,7 +32,15 @@ asks of a bilinear map on bundle tests
 On continuous sections `ofSection` is injective
 (`TauCeti.BundleDistribution.ofSection_injective_of_continuous`). Applied to the dual-density
 bundle, this says that a dual-density test `φ` is determined by its pairings `u ↦ ∫ φ (u)` with the
-bundle tests (`TauCeti.BundleTest.ofSectionApplyCLM_injective`).
+bundle tests (`TauCeti.BundleTest.ofSectionApplyCLM_injective`), that is by the integrals
+`∫ φ (u)` (`TauCeti.BundleTest.ext_integralDensity`).
+
+The same holds for smooth sections `σ` of `Hom(V, |Λ|)` without compact support: the integrals
+`∫ σ (u)` with the bundle tests `u` supported in an open set determine `σ` there
+(`TauCeti.eqOn_of_forall_integralDensity_apply_eq`), and so all of them determine `σ`
+(`TauCeti.eq_of_forall_integralDensity_apply_eq`). Indeed, the pairing of a cutoff `g σ` with `u`
+is that of `σ` with `g u` (`TauCeti.BundleTest.integralDensity_cutoff_apply`), and `g σ` is a
+dual-density test.
 -/
 
 public section
@@ -111,5 +122,75 @@ theorem BundleTest.ofSectionApplyCLM_injective :
     rwa [key, key, ContinuousLinearEquiv.symm_apply_apply] at hχ
   exact BundleTest.ext fun x ↦ congrFun (BundleDistribution.ofSection_injective_of_continuous
     φ.contMDiff.continuous ψ.contMDiff.continuous h') x
+
+/-! ### Smooth sections of `Hom(V, |Λ|)` determined by their pairings -/
+
+section Pairing
+
+open Set
+
+variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+  [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+
+/-- Pairing the cutoff `g σ` of a smooth section `σ` of `Hom(V, |Λ|)` with a test `u` is pairing `σ`
+with the test `g u`. -/
+theorem BundleTest.integralDensity_cutoff_apply {g : C^∞⟮I, M; 𝓘(ℝ, ℝ), ℝ⟯}
+    (hg : HasCompactSupport g)
+    (σ : Cₛ^∞⟮I; F →L[ℝ] ℝ, fun x ↦ V x →L[ℝ] DensityBundle I M x⟯) (u : BundleTest I F V) :
+    integralDensity (fun x ↦ BundleTest.cutoff (F →L[ℝ] ℝ)
+      (fun x ↦ V x →L[ℝ] DensityBundle I M x) g hg σ x (u x)) =
+      integralDensity fun x ↦ σ x (BundleTest.smulLeftCLM g u x) := by
+  congr 1
+  funext x
+  simp
+
+variable [I.Boundaryless] [T2Space M] [SigmaCompactSpace M] [FiniteDimensional ℝ F]
+
+/-- **A dual-density test is determined by its integrals against the bundle tests**: if
+`∫ φ (u) = ∫ ψ (u)` for every bundle test `u` of `V`, then `φ = ψ`. -/
+theorem BundleTest.ext_integralDensity {φ ψ : DualDensityTest I M F V}
+    (h : ∀ u : BundleTest I F V,
+      integralDensity (fun x ↦ φ x (u x)) = integralDensity fun x ↦ ψ x (u x)) : φ = ψ := by
+  borelize E
+  refine BundleTest.ofSectionApplyCLM_injective (ContinuousLinearMap.ext fun u ↦ ?_)
+  rw [BundleTest.ofSectionApplyCLM_apply, BundleTest.ofSectionApplyCLM_apply,
+    BundleDistribution.ofSection_apply (u.contMDiff.continuous.locallyIntegrableSection I),
+    BundleDistribution.ofSection_apply (u.contMDiff.continuous.locallyIntegrableSection I)]
+  exact h u
+
+/-- **A smooth section of `Hom(V, |Λ|)` is determined on an open set by its pairings with the tests
+of `V` supported there.** -/
+theorem eqOn_of_forall_integralDensity_apply_eq {O : Set M} (hO : IsOpen O)
+    {σ τ : Cₛ^∞⟮I; F →L[ℝ] ℝ, fun x ↦ V x →L[ℝ] DensityBundle I M x⟯}
+    (h : ∀ u : BundleTest I F V, closure {x | u x ≠ 0} ⊆ O →
+      integralDensity (fun x ↦ σ x (u x)) = integralDensity fun x ↦ τ x (u x)) :
+    ∀ x ∈ O, σ x = τ x := by
+  intro x hx
+  obtain ⟨g, hg, hg1, hgc, hgO, -⟩ := isCompact_singleton.exists_contMDiff_one_nhds_tsupport_subset
+    I hO (singleton_subset_iff.2 hx)
+  let g' : C^∞⟮I, M; 𝓘(ℝ, ℝ), ℝ⟯ := ⟨g, hg⟩
+  have key : BundleTest.cutoff (F →L[ℝ] ℝ) (fun x ↦ V x →L[ℝ] DensityBundle I M x) g' hgc σ =
+      BundleTest.cutoff (F →L[ℝ] ℝ) (fun x ↦ V x →L[ℝ] DensityBundle I M x) g' hgc τ :=
+    BundleTest.ext_integralDensity fun u ↦ by
+      rw [BundleTest.integralDensity_cutoff_apply, BundleTest.integralDensity_cutoff_apply]
+      exact h _ ((BundleTest.tsupport_smulLeftCLM_subset g' u).trans
+        (inter_subset_left.trans hgO))
+  have hgx : g' x = 1 := (nhdsSet_singleton (x := x) ▸ hg1).self_of_nhds
+  simpa [hgx] using congrArg (fun s ↦ s x) key
+
+/-- **A smooth section of `Hom(V, |Λ|)` is determined by its pairings with the tests of `V`.** -/
+theorem eq_of_forall_integralDensity_apply_eq
+    {σ τ : Cₛ^∞⟮I; F →L[ℝ] ℝ, fun x ↦ V x →L[ℝ] DensityBundle I M x⟯}
+    (h : ∀ u : BundleTest I F V,
+      integralDensity (fun x ↦ σ x (u x)) = integralDensity fun x ↦ τ x (u x)) : σ = τ :=
+  ContMDiffSection.ext fun x ↦
+    eqOn_of_forall_integralDensity_apply_eq isOpen_univ (fun u _ ↦ h u) x (mem_univ x)
+
+end Pairing
 
 end TauCeti

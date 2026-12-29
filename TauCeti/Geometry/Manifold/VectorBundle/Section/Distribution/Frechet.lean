@@ -62,6 +62,35 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [LocallyComp
   [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
 
+variable (I F V) in
+/-- For the uniform structure of the frame seminorms, the smooth sections supported in a compact set
+`K` form an F-space, over a Hausdorff Lindelöf manifold and with Banach model fibre: the
+hypotheses of the closed graph theorem `AddMonoidHom.continuous_of_injective_comp`. -/
+private theorem supportedIn_fSpace [T2Space M] [LindelofSpace M] [CompleteSpace F]
+    (K : Compacts M) :
+    letI := frameUniformSpace (I := I) (n := ∞) (fun x : M ↦ trivializationAt F V x)
+      (fun x ↦ ⟨_, (trivializationAt F V x).open_baseSet⟩) fun _ ↦ subset_rfl
+    IsUniformAddGroup (supportedIn I F ∞ V K) ∧ CompleteSpace (supportedIn I F ∞ V K) ∧
+      (𝓝 (0 : supportedIn I F ∞ V K)).IsCountablyGenerated ∧ T0Space (supportedIn I F ∞ V K) ∧
+      ContinuousSMul ℝ (supportedIn I F ∞ V K) := by
+  let U (x : M) : Opens M := ⟨_, (trivializationAt F V x).open_baseSet⟩
+  have hcover (x : M) : ∃ y, x ∈ U y := ⟨x, mem_baseSet_trivializationAt F V x⟩
+  let _ := frameUniformSpace (I := I) (n := ∞) (fun x : M ↦ trivializationAt F V x) U
+    fun _ ↦ subset_rfl
+  have := isUniformAddGroup_frameUniformSpace (I := I) (n := ∞)
+    (fun x : M ↦ trivializationAt F V x) U fun _ ↦ subset_rfl
+  have := metrizableSpace_frameTopology (I := I) (n := ∞) (fun x : M ↦ trivializationAt F V x) U
+    (fun _ ↦ subset_rfl) hcover
+  have := continuousSMul_frameTopology (I := I) (n := ∞) (fun x : M ↦ trivializationAt F V x) U
+    fun _ ↦ subset_rfl
+  have := completeSpace_frameTopology (I := I) (n := ∞) (fun x : M ↦ trivializationAt F V x) U
+    (fun _ ↦ subset_rfl) hcover
+  refine ⟨(supportedIn I F ∞ V K).toAddSubgroup.isUniformAddGroup, (isClosed_supportedIn (I := I)
+    (n := ∞) (fun x : M ↦ trivializationAt F V x) U (fun _ ↦ subset_rfl) hcover
+    K.isCompact.isClosed).completeSpace_coe, ?_, inferInstance, inferInstance⟩
+  rw [nhds_induced]
+  infer_instance
+
 /-- **The closed graph theorem for families of bundle tests with a common compact support.** Let
 `e` be an additive map from a real F-space `A`, for instance a Fréchet space, to the bundle tests
 with Banach model fibre over a Hausdorff Lindelöf manifold, such that every `e a` is supported in
@@ -75,27 +104,11 @@ theorem continuous_of_injective_comp_of_forall_tsupport_subset [T2Space M] [Lind
     [T2Space G] (e : A →+ BundleTest I F V) {K : Set M} (hK : IsCompact K)
     (he : ∀ a, closure {x | e a x ≠ 0} ⊆ K) (g : BundleTest I F V →+ G) (hg : Continuous g)
     (hg_inj : Function.Injective g) (h : Continuous fun a ↦ g (e a)) : Continuous e := by
-  let U (x : M) : Opens M := ⟨_, (trivializationAt F V x).open_baseSet⟩
-  have hcover (x : M) : ∃ y, x ∈ U y := ⟨x, mem_baseSet_trivializationAt F V x⟩
-  let _ := frameUniformSpace (I := I) (n := ∞) (fun x : M ↦ trivializationAt F V x) U
-    fun _ ↦ subset_rfl
-  have := isUniformAddGroup_frameUniformSpace (I := I) (n := ∞)
-    (fun x : M ↦ trivializationAt F V x) U fun _ ↦ subset_rfl
-  have := completeSpace_frameTopology (I := I) (n := ∞) (fun x : M ↦ trivializationAt F V x) U
-    (fun _ ↦ subset_rfl) hcover
-  have := metrizableSpace_frameTopology (I := I) (n := ∞) (fun x : M ↦ trivializationAt F V x) U
-    (fun _ ↦ subset_rfl) hcover
-  have := continuousSMul_frameTopology (I := I) (n := ∞) (fun x : M ↦ trivializationAt F V x) U
-    fun _ ↦ subset_rfl
+  let _ := frameUniformSpace (I := I) (n := ∞) (fun x : M ↦ trivializationAt F V x)
+    (fun x ↦ ⟨_, (trivializationAt F V x).open_baseSet⟩) fun _ ↦ subset_rfl
   -- The sections supported in `K` form a Fréchet space, through which `e` factors.
   let S := supportedIn I F ∞ V K
-  have : IsUniformAddGroup S := S.toAddSubgroup.isUniformAddGroup
-  have : (𝓝 (0 : S)).IsCountablyGenerated := by
-    rw [nhds_induced]
-    infer_instance
-  have : CompleteSpace S := (isClosed_supportedIn (I := I) (n := ∞)
-    (fun x : M ↦ trivializationAt F V x) U (fun _ ↦ subset_rfl) hcover
-    hK.isClosed).completeSpace_coe
+  obtain ⟨_, _, _, _, _⟩ := supportedIn_fSpace I F V ⟨K, hK⟩
   let ι : S →+ BundleTest I F V := ((ofCompactlySupported I F V).toLinearMap ∘ₗ
     ofSupportedIn (⟨K, hK⟩ : Compacts M)).toAddMonoidHom
   have hι : Continuous ι := continuous_ofSupportedIn ⟨K, hK⟩
@@ -135,28 +148,11 @@ theorem continuous_linearMap_of_injective_comp_of_forall_tsupport_subset [T2Spac
     [T2Space G] (e : BundleTest J F' V' →ₗ[ℝ] BundleTest I F V) {K : Set M} (hK : IsCompact K)
     (he : ∀ s, closure {x | e s x ≠ 0} ⊆ K) (g : BundleTest I F V →+ G) (hg : Continuous g)
     (hg_inj : Function.Injective g) (h : Continuous fun s ↦ g (e s)) : Continuous e := by
-  let U (y : N) : Opens N := ⟨_, (trivializationAt F' V' y).open_baseSet⟩
-  have hcover (y : N) : ∃ z, y ∈ U z := ⟨y, mem_baseSet_trivializationAt F' V' y⟩
-  let _ := frameUniformSpace (I := J) (n := ∞) (fun y : N ↦ trivializationAt F' V' y) U
-    fun _ ↦ subset_rfl
-  have := isUniformAddGroup_frameUniformSpace (I := J) (n := ∞)
-    (fun y : N ↦ trivializationAt F' V' y) U fun _ ↦ subset_rfl
-  have := completeSpace_frameTopology (I := J) (n := ∞) (fun y : N ↦ trivializationAt F' V' y) U
-    (fun _ ↦ subset_rfl) hcover
-  have := metrizableSpace_frameTopology (I := J) (n := ∞) (fun y : N ↦ trivializationAt F' V' y) U
-    (fun _ ↦ subset_rfl) hcover
-  have := continuousSMul_frameTopology (I := J) (n := ∞) (fun y : N ↦ trivializationAt F' V' y) U
-    fun _ ↦ subset_rfl
+  let _ := frameUniformSpace (I := J) (n := ∞) (fun y : N ↦ trivializationAt F' V' y)
+    (fun y ↦ ⟨_, (trivializationAt F' V' y).open_baseSet⟩) fun _ ↦ subset_rfl
   -- It suffices to treat the tests supported in a fixed compact set `L`, a Fréchet space.
   refine (continuous_iff_continuous_comp e).2 fun L ↦ ?_
-  let S := supportedIn J F' ∞ V' L
-  have : IsUniformAddGroup S := S.toAddSubgroup.isUniformAddGroup
-  have : (𝓝 (0 : S)).IsCountablyGenerated := by
-    rw [nhds_induced]
-    infer_instance
-  have : CompleteSpace S := (isClosed_supportedIn (I := J) (n := ∞)
-    (fun y : N ↦ trivializationAt F' V' y) U (fun _ ↦ subset_rfl) hcover
-    L.isCompact.isClosed).completeSpace_coe
+  obtain ⟨_, _, _, _, _⟩ := supportedIn_fSpace J F' V' L
   exact continuous_of_injective_comp_of_forall_tsupport_subset
     (e ∘ₗ (ofCompactlySupported J F' V').toLinearMap ∘ₗ ofSupportedIn L).toAddMonoidHom hK
     (fun _ ↦ he _) g hg hg_inj (h.comp (continuous_ofSupportedIn L))

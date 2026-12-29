@@ -46,7 +46,7 @@ the action of properly supported operators on distributional sections hold for `
   supported distributional sections extends `A`.
 * `TauCeti.extendCompactlySupportedBundleDistribution_comp_toSection`: for a properly supported
   operator it is the action by the density transpose on bundle tests.
-* `TauCeti.extendCompactlySupportedBundleDistribution_comp_of_left`,
+* `TauCeti.extendCompactlySupportedBundleDistribution_comp_left`,
   `TauCeti.extendCompactlySupportedBundleDistribution_comp_testLinearMap`: `(Q A) T = Q (A T)` and
   `(A Q) T = A (Q T)` for `Q` properly supported.
 * `TauCeti.waveFrontSet_extendCompactlySupportedBundleDistribution_subset`,
@@ -157,11 +157,16 @@ theorem smulLeftDualCLM_extendCompactlySupportedBundleDistribution_eq
     (exists_isTestDensityTranspose_of_mem_testSectionClassicalPseudodifferentialOperators hA)
     ⟨_, BundleTest.isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM _⟩ hg
     (fun t x ↦ ?_) T hg1
+  -- The cutoff of `t` by `g` is the test `g t`.
+  have ht : BundleTest.cutoff V E (ContMDiffMap.ofReal g)
+      (ContMDiffMap.hasCompactSupport_ofReal.2 hg)
+      ((BundleTest.ofCompactlySupported 𝓘(ℝ, CoordinateSpace n) V E).symm t).val =
+        BundleTest.smulLeftCLM g t :=
+    BundleTest.ext fun y ↦ by simp [RCLike.real_smul_eq_coe_smul (K := ℂ)]
   rw [BundleTest.sectionPseudodifferentialCLM_apply, smul_comp_cutoff_apply,
     ContMDiffMap.ofReal_apply, LinearMap.restrictScalars_apply,
-    RCLike.real_smul_eq_coe_smul (K := ℂ)]
-  congr 3
-  exact BundleTest.ext fun y ↦ by simp [RCLike.real_smul_eq_coe_smul (K := ℂ)]
+    RCLike.real_smul_eq_coe_smul (K := ℂ), ht]
+  rfl
 
 /-- **Agreement with the action of properly supported operators.** For a properly supported
 classical pseudodifferential operator `P : Γ(E) → Γ(F)`, the action on compactly supported
@@ -196,7 +201,7 @@ variable {U : Type*} [NormedAddCommGroup U] [NormedSpace ℂ U] [FiniteDimension
 properly supported classical pseudodifferential operator. Then `(Q ∘ A) T = Q (A T)` for every
 compactly supported distributional section `T` of `E`. The distributional section `A T` need not
 have compact support, but `Q` acts on all distributional sections. -/
-theorem extendCompactlySupportedBundleDistribution_comp_of_left
+theorem extendCompactlySupportedBundleDistribution_comp_left
     {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); U, G⟯}
     (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m')
     (hA : A ∈ testSectionClassicalPseudodifferentialOperators m)
