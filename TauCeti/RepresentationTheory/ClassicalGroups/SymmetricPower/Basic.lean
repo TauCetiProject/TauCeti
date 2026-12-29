@@ -15,14 +15,14 @@ import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
 # Symmetric powers of the standard representation
 
 This file specializes symmetric powers of representations to the standard representation of the
-general linear group. The resulting action applies a matrix to every factor of a pure symmetric
-tensor.
+general linear group over a commutative semiring. The resulting action applies a matrix to every
+factor of a pure symmetric tensor.
 
-A diagonal matrix acts diagonally on the basis of `Sym[k]^d (Fin n → k)` given by the unordered
-`d`-tuples of standard basis vectors, with eigenvalue the product of the corresponding diagonal
-entries. Summing those eigenvalues, the character of the `d`th symmetric power at a diagonal
-matrix is the `d`th complete homogeneous symmetric polynomial in its diagonal entries, dual to the
-elementary symmetric polynomial the exterior power gives.
+The basis of `Sym[k]^d (Fin n → k)` is indexed by unordered `d`-tuples of standard basis vectors.
+A diagonal matrix scales each basis tensor by the product of the corresponding diagonal entries.
+Over a commutative ring, summing these products gives the character: the `d`th complete homogeneous
+symmetric polynomial in the diagonal entries, dual to the elementary symmetric polynomial the
+exterior power gives.
 
 ## Main definitions
 
@@ -46,22 +46,20 @@ public section
 open Matrix
 open scoped TensorProduct
 
+universe u
+
 namespace TauCeti
 
-variable (k : Type) (n d : ℕ)
+variable (k : Type u) (n d : ℕ)
 
-section CommRing
+section CommSemiring
 
-variable [CommRing k]
+variable [CommSemiring k]
 
 /-- The `d`th symmetric power of the standard representation of `GL n k`. -/
 noncomputable abbrev symPowerRep :
     Representation k (GL (Fin n) k) (Sym[k]^d (Fin n → k)) :=
   (stdRep k n).symmetricPower d
-
-/-- The symmetric power of the standard representation, bundled as an object of `FDRep`. -/
-noncomputable abbrev symPowerFDRep : FDRep k (GL (Fin n) k) :=
-  FDRep.of (symPowerRep k n d)
 
 variable {k n d} in
 /-- A scalar matrix `z` acts on the `d`th symmetric power of the standard representation by
@@ -76,11 +74,15 @@ theorem symPowerRep_scalar (z : kˣ) (x : Sym[k]^d(Fin n → k)) :
     simp
   rw [h, LinearMap.smul_apply, LinearMap.id_apply]
 
-end CommRing
+end CommSemiring
 
-section Field
+section CommRing
 
-variable [Field k]
+variable [CommRing k]
+
+/-- The symmetric power of the standard representation, bundled as an object of `FDRep`. -/
+noncomputable abbrev symPowerFDRep : FDRep k (GL (Fin n) k) :=
+  FDRep.of (symPowerRep k n d)
 
 /-- The character of the `d`th symmetric power on a diagonal matrix is the `d`th complete
 homogeneous symmetric polynomial in its diagonal entries. -/
@@ -88,12 +90,15 @@ homogeneous symmetric polynomial in its diagonal entries. -/
 theorem char_symPowerRep_diagonal (t : Fin n → kˣ) : (symPowerRep k n d).character
     (GeneralLinearGroup.diagonal t) =
       MvPolynomial.eval (fun i => (t i : k)) (MvPolynomial.hsymm (Fin n) k d) := by
-  rw [Representation.character, Representation.symmetricPower_apply,
-    Module.Basis.trace_map_symmetricPower_of_apply (Pi.basisFun k (Fin n))
-      (stdRep k n (GeneralLinearGroup.diagonal t)) (fun i =>
-          (t i : k)) d (stdRep_diagGL_apply_basisFun t)]
-  -- both sides sum, over the unordered `d`-tuples of indices, the product of the entries listed
-  rw [eval_hsymm]
+  rw [Representation.character, Representation.symmetricPower_apply, eval_hsymm]
+  exact (Pi.basisFun k (Fin n)).trace_map_symmetricPower_of_apply _ _ d
+    (stdRep_diagGL_apply_basisFun t)
+
+end CommRing
+
+section Field
+
+variable [Field k]
 
 /-- The character of the bundled `d`th symmetric power on a diagonal matrix is the `d`th complete
 homogeneous symmetric polynomial in its diagonal entries. -/

@@ -48,8 +48,8 @@ follows from the inversion `Real.tanh_artanh` together with the addition formula
 
 * `Real.hasDerivAt_artanh` — `Real.artanh` has derivative `(1 - x ^ 2)⁻¹` at each `x` of
   `(-1, 1)`, with `Real.deriv_artanh`, `Real.differentiableAt_artanh`,
-  `Real.differentiableOn_artanh`, `Real.continuousAt_artanh` and `Real.continuousOn_artanh` as
-  companions, and `HasDerivAt.artanh` as the chain-rule form.
+  `Real.differentiableOn_artanh`, `Real.contDiffAt_artanh`, `Real.continuousAt_artanh` and
+  `Real.continuousOn_artanh` as companions, and `HasDerivAt.artanh` as the chain-rule form.
 * `Real.tendsto_artanh_div_nhdsNE_zero` — `artanh t / t` tends to `1` as `t` tends to
   `0` through nonzero values: the derivative at the origin, read as a limit of slopes. This is
   what turns a closed-form hyperbolic distance into an infinitesimal one.
@@ -242,6 +242,18 @@ theorem _root_.Real.deriv_artanh {x : ℝ} (hx : x ∈ Ioo (-1 : ℝ) 1) :
 theorem _root_.Real.differentiableOn_artanh :
     DifferentiableOn ℝ Real.artanh (Ioo (-1 : ℝ) 1) := fun _ hx =>
   (Real.differentiableAt_artanh hx).differentiableWithinAt
+
+/-- `Real.artanh` is analytic, in particular `C^n` for every `n`, at each point of `(-1, 1)`. -/
+theorem _root_.Real.contDiffAt_artanh {n : WithTop ℕ∞} {x : ℝ} (hx : x ∈ Ioo (-1 : ℝ) 1) :
+    ContDiffAt ℝ n Real.artanh x := by
+  have hsub : 1 - x ≠ 0 := by linarith [hx.2]
+  have hpos : (1 + x) / (1 - x) ≠ 0 := div_ne_zero (by linarith [hx.1]) hsub
+  have h : ContDiffAt ℝ n (fun y : ℝ ↦ 1 / 2 * Real.log ((1 + y) / (1 - y))) x :=
+    contDiffAt_const.mul (((contDiffAt_const.add contDiffAt_id).div
+      (contDiffAt_const.sub contDiffAt_id) hsub).log hpos)
+  refine h.congr_of_eventuallyEq ?_
+  filter_upwards [isOpen_Ioo.mem_nhds hx] with y hy
+  exact Real.artanh_eq_half_log (Ioo_subset_Icc_self hy)
 
 /-- `Real.artanh` is continuous at each point of `(-1, 1)`. -/
 theorem _root_.Real.continuousAt_artanh {x : ℝ} (hx : x ∈ Ioo (-1 : ℝ) 1) :

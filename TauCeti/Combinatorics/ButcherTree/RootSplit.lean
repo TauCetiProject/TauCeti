@@ -59,6 +59,8 @@ by `Multiset.toFinset_sum_count_eq`, and `∑_j j m_j = ∑_{i ∈ s} i` is
 * `TauCeti.ButcherTree.Allowed.lt_of_mem`, `TauCeti.ButcherTree.Allowed.lt_of_mem_of_ne_singleton`:
   the parts of an allowed split are smaller than the size, except in the leaf split `(n)`; in the
   leaf convention this needs positive admissible sizes.
+* `TauCeti.ButcherTree.rootSplit_unary`: the root split of a unary root over `t` is the single
+  part `(size b t)`.
 
 ## References
 
@@ -173,10 +175,13 @@ theorem Allowed.lt_of_mem {i : ℕ} (h : Allowed .vertices A n s) (hi : i ∈ s)
   have := (allowed_vertices_iff.mp h).2
   omega
 
-/-- In the leaf convention every part of an allowed split with positive parts is smaller than the
-size, unless the split is the single part `(n)`. -/
-theorem Allowed.lt_of_mem_of_ne_singleton {i : ℕ} (h : Allowed .leaves A n s)
+/-- With positive admissible sizes, every part of an allowed split is smaller than the size,
+unless the split is the single part `(n)`. That split is only allowed in the leaf convention, and in
+the vertex convention `TauCeti.ButcherTree.Allowed.lt_of_mem` needs no assumption. -/
+theorem Allowed.lt_of_mem_of_ne_singleton {b : Size} {i : ℕ} (h : Allowed b A n s)
     (hA : A ⊆ Set.Ioi 0) (hi : i ∈ s) (hs : s ≠ {n}) : i < n := by
+  cases b
+  · exact h.lt_of_mem hi
   obtain ⟨hpos, hsum | ⟨-, rfl⟩⟩ := allowed_leaves_iff.mp h
   · subst hsum
     exact Nat.Partition.lt_of_mem_parts (μ := ⟨s, fun hj ↦ hA (hpos _ hj), rfl⟩) hs hi
@@ -251,6 +256,11 @@ theorem exists_rootSplit_eq_iff {b : Size} :
     ⟨fun i hi ↦ Set.mem_range.mp (by rwa [range_size])⟩
   lift s to Multiset ButcherTree using h.1 with s'
   exact ⟨node s', size_node_of_allowed h hn, rootSplit_node _ _⟩
+
+/-- The root split of the unary root over `t` is the single part `(size b t)`. -/
+@[simp] theorem rootSplit_unary (b : Size) (t : ButcherTree) :
+    rootSplit b (unary t) = {size b t} := by
+  simp [unary_def]
 
 /-! ### Examples
 

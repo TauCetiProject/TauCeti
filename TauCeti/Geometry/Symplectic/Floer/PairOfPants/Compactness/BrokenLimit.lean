@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Leve
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LimitOrbit
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree.Attachment
 import TauCeti.Geometry.Symplectic.Floer.Chart
-import TauCeti.Geometry.Symplectic.Floer.Compactness.RemovableSingularity.Cylinder
 import TauCeti.Geometry.Symplectic.Floer.Compactness.RemovableSingularity.Discrete
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Tree
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.TotalEnergy
@@ -44,9 +43,7 @@ and the reversed Hamiltonian `-H_∞(-t)` on the output end.
   (`exists_pos_forall_exists_strictMono_levels_positiveEndChart`), and so does every further
   subsequence of it. Every end is cut out of its own subsequence, and the properties of a chain
   pass to further subsequences, so one extraction serves the three ends
-  (`TauCeti.extraction_forall_of_finite`). A level is found as a limit off the translates of its
-  bubbling points, and extends across them by the removal of singularities, since its energy over
-  one period is finite (`exists_eqOn_and_contMDiff_of_finite_energy_cylindrical`).
+  (`TauCeti.extraction_forall_of_finite`).
 * **The broken limit**
   (`exists_pos_forall_exists_strictMono_levels_and_tendsto_positiveEndChart_of_cylindrical`, in the
   same namespace). For families of data over a compact window of parameters which are cylindrical
@@ -156,8 +153,7 @@ Let `uₖ` be smooth solutions on `S` of the Floer equation of perturbations `K�
 `e(uₖ(φ'_q(s, 0)))` converge to `e(x_q(0))` as `s → ∞`, for one-periodic orbits `x_q` of `H'_q`.
 Then there is a subsequence `φ` such that along `φ ∘ ψ`, for every further subsequence `ψ` and at
 every end `q`, the conclusion of `exists_pos_forall_exists_strictMono_levels_positiveEndChart` holds
-with the constants of `q`, with every level moreover extended across its bubbling points to a
-solution on the whole plane: there are heights `σ i n`, `i < m`, above `max T₀ 2 + 1`, escaping
+with the constants of `q`: there are heights `σ i n`, `i < m`, above `max T₀ 2 + 1`, escaping
 along the end and drifting apart, at which the energy of the ends concentrates, and levels `v i`,
 `C³` Floer cylinders of `H'_q(t) dt` and `J_q(t)` on the whole plane, to which the ends translated
 by the heights converge off finitely many bubbling points. The levels run between orbits
@@ -213,13 +209,11 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart
           (∀ j, γ j ∈ periodicSolutions
             (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1) ∧
           (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ q ≤ E₀ ∧
-            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧
-            (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn
               (fun n ↦ e ∘ fun z ↦ u (φ (ψ n)) (positiveEndChart q (z + (σ i n, 0)))) (e ∘ v i)
               atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ y,
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq q y.2 (v i y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq q y.2 (v i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
                   (v i) y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
@@ -251,24 +245,15 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart
     hlev q (K := fun k ↦ K (ψ k)) (J := fun k ↦ J (ψ k)) (u := fun k ↦ u (ψ k))
       (fun k ↦ hKH (ψ k) q) (fun k ↦ hJe (ψ k) q) (fun k ↦ hu (ψ k)) (fun k ↦ hfl (ψ k)) hE0
       (fun k ↦ hE (ψ k)) (hx q) fun k ↦ hux (ψ k) q
-  -- Every level extends across its bubbling points to a Floer cylinder on the whole plane.
-  have := T2Space.of_injective_continuous he_inj he.continuous
-  choose w hwv hwC hwper hwfl hwint hwE _ hwbot hwtop using fun i ↦ by
-    obtain ⟨-, -, hvC, hvper, -, hvfl, hvint, -⟩ := hlevi i
-    exact hω.exists_eqOn_and_contMDiff_of_finite_energy_cylindrical (n := 3) le_rfl
-      (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) (periodic_positiveEndHamiltonian (hH q))
-      (hJq q) (hJqt q) hvC hvper hvfl hvint
-  -- Its properties hold along every further subsequence `χ`, at the heights `σ i (χ n)`.
+  -- The properties of the chain hold along every further subsequence `χ`, at the heights
+  -- `σ i (χ n)`.
   refine ⟨φ, hφ, fun χ hχ ↦ ⟨m, fun i n ↦ σ i (χ n),
     fun i j hij ↦ (hσ i j hij).comp hχ.tendsto_atTop, fun i ↦ (htop i).comp hχ.tendsto_atTop,
     fun i n ↦ hb i (χ n), fun i n ↦ hheavy i (χ n),
-    hlight.imp fun D hD n s ↦ hD (χ n) s, γ, Z, w, hγm, hγ, fun i ↦ ?_,
+    hlight.imp fun D hD n s ↦ hD (χ n) s, γ, Z, v, hγm, hγ, fun i ↦ ?_,
     fun χ' hχ' g hg y hy hgy ↦ hbase (hχ.comp hχ') hg hy hgy⟩⟩
-  obtain ⟨hZ, hcard, -, -, hconv, -, -, hlE, hbot, hbot', htop, htop'⟩ := hlevi i
-  obtain ⟨hbotw, hbotw'⟩ := hbot.comp_and_tendsto_congr hbot' (hwbot i)
-  exact ⟨hZ, hcard, hwC i, hwper i, (hconv.comp_tendsto hχ.tendsto_atTop).congr_right
-    fun y hy ↦ congrArg e (hwv i hy).symm, hwfl i, hwint i, (hwE i).trans_le hlE, hbotw, hbotw',
-    htop.comp_and_tendsto_congr htop' (hwtop i)⟩
+  obtain ⟨hZ, hcard, hvC, hvper, hconv, hrest⟩ := hlevi i
+  exact ⟨hZ, hcard, hvC, hvper, hconv.comp_tendsto hχ.tendsto_atTop, hrest⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
 
@@ -422,13 +407,11 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_positiveEndChart_
             (∀ j, γ j ∈ periodicSolutions
               (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1) ∧
             (∀ i, (Zq i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Zq i).card * κ q ≤ E ∧
-              ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (w i) ∧
-              (∀ s t, w i (s, t + 1) = w i (s, t)) ∧
+              ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (w i) ∧ (∀ s t, w i (s, t + 1) = w i (s, t)) ∧
               TendstoLocallyUniformlyOn
                 (fun n ↦ e ∘ fun z ↦ u (φ n) (positiveEndChart q (z + (σ i n, 0)))) (e ∘ w i)
                 atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zq i} ∧
-              (∀ y,
-                IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq q y.2 (w i y))
+              (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq q y.2 (w i y))
                   (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
                     (w i) y).toLinearMap) ∧
               IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
@@ -477,19 +460,15 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_positiveEndChart_
       (fun k ↦ hu _) (fun k ↦ hfl _) (fun k ↦ hint _) fun k ↦ hE _
   -- The limit extends across the bubbling points to a solution `v'` on all of `S`.
   have := T2Space.of_injective_continuous he_inj he.continuous
-  obtain ⟨v', hv'v, hv', hv'fl, hint_v', hv'E, hball⟩ :=
-    hω.exists_eventuallyEq_and_contMDiffOn_of_finite_energy_of_finite (ℓ := 3) le_rfl
+  obtain ⟨v', hv'v, hv', hconv', hpt', hv'fl, hint_v', hm', hmE'⟩ :=
+    hω.exists_contMDiffOn_limit_of_finite_energy_of_finite (ℓ := 3) le_rfl
       isOpen_thricePuncturedSphereReal
       (fun α ↦ contDiffOn_almostComplexInChartAt_of_uncurry (hJ α) (hmaps hp₀ α))
       (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_of_uncurry (hXs α) (hmaps hp₀ α))
       (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_of_uncurry (hXt α) (hmaps hp₀ α))
-      (hJt p₀ hp₀) hZ hv hvfl hint_v
-  have hvv' : EqOn v v' (thricePuncturedSphereReal \ ↑Z) := fun y hy ↦ (hv'v y hy).eq_of_nhds.symm
-  refine ⟨φ ∘ ψ, hφ.comp hψ, p₀, hp₀, hpψ, Z, v', m, hZ, hcard, hconc, hv',
-    hconv.congr_right fun y hy ↦ congrArg e (hvv' hy), fun y hy ↦ hvv' hy ▸ hpt y hy, hv'fl,
-    hint_v', hδm, fun z hz ↦ ?_, hv'E.symm ▸ hmE, fun q ↦ ?_⟩
-  · filter_upwards [hm z hz, hball z hz] with r hr hr'
-    exact hr'.1 ▸ hr
+      (hJt p₀ hp₀) hZ hv hvfl hint_v hconv hpt hm hmE
+  refine ⟨φ ∘ ψ, hφ.comp hψ, p₀, hp₀, hpψ, Z, v', m, hZ, hcard, hconc, hv', hconv', hpt', hv'fl,
+    hint_v', hδm, hm', hmE', fun q ↦ ?_⟩
   obtain ⟨m, σ, hσ, htop, hb, hheavy, hlight, γ, Zq, w, hγm, hγ, hw, hbase⟩ := hch q hψ
   obtain ⟨y, hy, hyu, hyp⟩ := hend q
   -- The chain starts at the end orbit of `v`, which is that of `v'` since the end leaves `Z`.
@@ -497,7 +476,8 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_positiveEndChart_
     hpt hy hyu hyp fun g hg x hx hgx ↦ hbase strictMono_id hg hx hgx
   exact ⟨m, σ, hσ, htop, hb, hheavy, hlight, γ, Zq, w, hγm, hγ, hw,
     hvu.comp_and_tendsto_congr hvp
-      ((eventually_positiveEndChart_mem_sdiff q Z).mono fun _ hs t ↦ (hvv' (hs t)).symm)⟩
+      ((eventually_positiveEndChart_mem_sdiff q Z).mono fun _ hs t ↦
+        (hv'v _ (hs t)).eq_of_nhds)⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
 
@@ -591,13 +571,11 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_posit
           (∀ j, γ j ∈ periodicSolutions
             (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1) ∧
           (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ q ≤ E₀ ∧
-            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧
-            (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn
               (fun n ↦ e ∘ fun z ↦ u (φ (ψ n)) (positiveEndChart q (z + (σ i n, 0)))) (e ∘ v i)
               atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ y,
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq q y.2 (v i y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq q y.2 (v i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
                   (v i) y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
@@ -644,30 +622,22 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_posit
     (hKH (ψ k) q) (hH q) ((hHs q).of_le (by norm_num)) (hJqt q) (hJe (ψ k) q) (hu (ψ k))
     (hfl (ψ k)) hE0 (hE (ψ k))
   obtain ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, μ, hγm, hγ, hlevi, hbase⟩ :=
-    hlev q (u := fun k ↦ u (ψ k) ∘ positiveEndChart q) (by positivity) (fun k ↦ (hk k).1)
-      (fun k ↦ (hk k).2.1) (fun k ↦ (hk k).2.2.1) (fun k ↦ (hk k).2.2.2.1)
+    hlev q (hδ q) le_rfl le_rfl (u := fun k ↦ u (ψ k) ∘ positiveEndChart q) (by positivity)
+      (fun k ↦ (hk k).1) (fun k ↦ (hk k).2.1) (fun k ↦ (hk k).2.2.1) (fun k ↦ (hk k).2.2.2.1)
       (fun k ↦ (hk k).2.2.2.2) (hx q) fun k ↦ hux (ψ k) q
-  -- Every level extends across its bubbling points to a Floer cylinder on the whole plane.
-  have := T2Space.of_injective_continuous he_inj he.continuous
-  choose w hwv hwC hwper hwfl hwint hwE hwball hwbot hwtop using fun i ↦ by
-    obtain ⟨-, -, hvC, hvper, -, hvfl, hvint, -⟩ := hlevi i
-    exact hω.exists_eqOn_and_contMDiff_of_finite_energy_cylindrical (n := 3) le_rfl
-      (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) (periodic_positiveEndHamiltonian (hH q))
-      (hJq q) (hJqt q) hvC hvper hvfl hvint
-  -- Its properties hold along every further subsequence `χ`, at the heights `σ i (χ n)`.
+  -- The properties of the chain hold along every further subsequence `χ`, at the heights
+  -- `σ i (χ n)`.
   have hχt {χ : ℕ → ℕ} (hχ : StrictMono χ) := hχ.tendsto_atTop
   refine ⟨φ, hφ, fun χ hχ ↦ ⟨m, fun i n ↦ σ i (χ n),
     fun i j hij ↦ (hσ i j hij).comp (hχt hχ), fun i ↦ (htop i).comp (hχt hχ),
     fun i n ↦ hb i (χ n), fun i n ↦ hheavy i (χ n),
-    hlight.imp fun D hD n s ↦ hD (χ n) s, γ, Z, w, μ, hγm, hγ, fun i ↦ ?_,
+    hlight.imp fun D hD n s ↦ hD (χ n) s, γ, Z, v, μ, hγm, hγ, fun i ↦ ?_,
     fun χ' hχ' g hg y hy hgy ↦ hbase (hχ.comp hχ') (g := g ∘ positiveEndChart q) hg hy hgy⟩⟩
-  obtain ⟨hZ, hcard, -, -, hconv, -, -, hκμ, hμ, hμE, htree, hbot, hbot', htop, htop'⟩ := hlevi i
-  obtain ⟨hbotw, hbotw'⟩ := hbot.comp_and_tendsto_congr hbot' (hwbot i)
-  exact ⟨hZ, hcard, hwC i, hwper i, (hconv.comp_tendsto (hχt hχ)).congr_right
-    fun y hy ↦ congrArg e (hwv i hy).symm, hwfl i, hwint i, hκμ,
-    fun z hz ↦ (hμ z hz).mono fun r h ↦ hwball i z r ▸ h.comp (hχt hχ), (hwE i).symm ▸ hμE,
+  obtain ⟨hZ, hcard, hvC, hvper, hconv, hvfl, hvint, hκμ, hμ, hμE, htree, hends⟩ := hlevi i
+  exact ⟨hZ, hcard, hvC, hvper, hconv.comp_tendsto (hχt hχ), hvfl, hvint, hκμ,
+    fun z hz ↦ (hμ z hz).mono fun _ h ↦ h.comp (hχt hχ), hμE,
     fun z hz ↦ (htree z hz).imp fun _ ⟨hJz, η, hη, hT⟩ ↦ ⟨hJz, η, hη, hT.comp_strictMono hχ⟩,
-    hbotw, hbotw', htop.comp_and_tendsto_congr htop' (hwtop i)⟩
+    hends⟩
 
 omit [I.Boundaryless] [CompactSpace M] [FiniteDimensional ℝ P] in
 /-- The end structures `J_q(t)` of a family of data on `S`, those of every `J_p`, `p ∈ C`, along the
@@ -876,13 +846,11 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_cylindric
           (∀ j, γ q j ∈ periodicSolutions
             (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1) ∧
           (∀ i, (Zq q i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Zq q i).card * κ q ≤ E ∧
-            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (w q i) ∧
-            (∀ s t, w q i (s, t + 1) = w q i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (w q i) ∧ (∀ s t, w q i (s, t + 1) = w q i (s, t)) ∧
             TendstoLocallyUniformlyOn
               (fun n ↦ e ∘ fun z ↦ u (φ n) (positiveEndChart q (z + (σ q i n, 0)))) (e ∘ w q i)
               atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zq q i} ∧
-            (∀ y,
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq q y.2 (w q i y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq q y.2 (w q i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
                   (w q i) y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
@@ -1148,13 +1116,11 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isAttachedBubbleTree_of_c
           (∀ j, γ q j ∈ periodicSolutions
             (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1) ∧
           (∀ i, (Zq q i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Zq q i).card * κ q ≤ E ∧
-            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (w q i) ∧
-            (∀ s t, w q i (s, t + 1) = w q i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (w q i) ∧ (∀ s t, w q i (s, t + 1) = w q i (s, t)) ∧
             TendstoLocallyUniformlyOn
               (fun n ↦ e ∘ fun z ↦ u (φ n) (positiveEndChart q (z + (σ q i n, 0)))) (e ∘ w q i)
               atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zq q i} ∧
-            (∀ y,
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq q y.2 (w q i y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq q y.2 (w q i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
                   (w q i) y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)

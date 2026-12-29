@@ -144,14 +144,13 @@ end TauCeti.AlgebraicGeometry
 namespace TauCeti.GroupScheme
 
 /-- Let `i : H ⟶ G` be a monomorphism of group schemes into a commutative group scheme. If
-`H` is finite locally free of constant rank `n`, then the point of `G` given by `i` is killed by
+`H` is finite flat of constant rank `n`, then the point of `G` given by `i` is killed by
 `n`. This is the form of Deligne's rank theorem used to place finite locally free subgroup schemes
 inside torsion subgroup schemes. -/
 theorem pow_eq_one_of_finrank_of_mono {S X Y : Scheme.{u}} {p : X ⟶ S} {q : Y ⟶ S}
     [GrpObj (Over.mk p)] [GrpObj (Over.mk q)] [IsCommMonObj (Over.mk q)]
     (i : Over.mk p ⟶ Over.mk q) [IsMonHom i] [Mono i] {n : ℕ}
-    (hfinite : IsFinite p) (hflat : Flat p) (hlfp : LocallyOfFinitePresentation p)
-    (hn : ∀ s, p.finrank s = n) :
+    (hfinite : IsFinite p) (hflat : Flat p) (hn : ∀ s, p.finrank s = n) :
     i ^ n = 1 := by
   let K : AlgebraicGeometry.FiniteFlatCommGroupScheme S :=
     { carrier := X
@@ -160,7 +159,7 @@ theorem pow_eq_one_of_finrank_of_mono {S X Y : Scheme.{u}} {p : X ⟶ S} {q : Y 
       comm := TauCeti.isCommMonObj_of_mono i
       finite := hfinite
       flat := hflat
-      locallyOfFinitePresentation := hlfp }
+      locallyOfFinitePresentation := p.locallyOfFinitePresentation_of_finrank_eq hn }
   have hid : (𝟙 K.toOver) ^ n = 1 := K.pow_eq_one_of_finrank hn _
   rw [← Category.id_comp i, ← MonObj.pow_comp, hid, MonObj.one_comp]
 

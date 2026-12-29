@@ -24,6 +24,7 @@ It also relates the constants `√(2π)` and `√(2/π)`.
 
 ## Main results
 
+* `Real.sqrt_two_div_pi_mul_sqrt_two_mul_pi`: `√(2/π) √(2π) = 2`;
 * `Complex.ofReal_sqrt_two_mul_pi`: `√(2π) = √(2/π) π`;
 * `Complex.two_div_pi_mul_cpow_one_half`: `(2/(πz))^{1/2} = 1 / (√π (z/2)^{1/2})` for
   `arg z ≠ π`;
@@ -37,6 +38,11 @@ It also relates the constants `√(2π)` and `√(2/π)`.
 public section
 
 open scoped Real
+
+/-- The normalizing constants `√(2/π)` and `√(2π)` have product `2`. -/
+theorem Real.sqrt_two_div_pi_mul_sqrt_two_mul_pi : √(2 / π) * √(2 * π) = 2 := by
+  rw [← Real.sqrt_mul (by positivity), show 2 / π * (2 * π) = 2 ^ 2 by field_simp,
+    Real.sqrt_sq zero_le_two]
 
 namespace Complex
 

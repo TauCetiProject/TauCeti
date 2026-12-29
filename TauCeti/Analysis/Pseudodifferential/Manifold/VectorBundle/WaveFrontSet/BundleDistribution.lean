@@ -48,7 +48,9 @@ Distributional sections are real functionals, so `WF(u)` is symmetric under `ξ 
 reflected set `-Char(P)` is needed. It is not needed for the complex-linear functionals with real
 parts `u` and `P u`
 (`waveFrontSet_extendComplexCLM_subset_union_sectionClassicalCharacteristicSet`, in the namespace
-`TauCeti.BundleTest`).
+`TauCeti.BundleTest`), whose wave front sets are detected by test operators which are
+noncharacteristic at `ξ` alone
+(`notMem_waveFrontSet_extendComplexCLM_iff_exists_extendBundleDistributionCLM`).
 
 The corresponding statements for the transpose action `T ↦ T ∘ P` on functionals on the bundle
 tests of `F` are `TauCeti.BundleTest.waveFrontSet_sectionPseudodifferentialDualCLM_subset`,
@@ -306,7 +308,7 @@ private theorem exists_forall_exists_waveFrontSet_extendBundleDistributionCLM_eq
             ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) =
           sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) s
             (sectionPseudodifferentialDualCLM Q hQ (e u)) := by
-  obtain ⟨ϕ, hϕ, ψ, hψ, hQP⟩ :=
+  obtain ⟨ϕ, hϕ, ψ, hψ, -, -, hQP⟩ :=
     exists_forall_exists_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq (n := n)
       (M := M) (V := V) (E := E) (W := W) (F := F) (m := m)
   obtain ⟨he, he', hPQ⟩ := waveFrontSet_localOperatorDualCLM_dualDensity hϕ hψ

@@ -169,18 +169,18 @@ coefficients over the coordinate ring `TauCeti.WeierstrassChange.Universal.Coord
 the changes of variables: every pair `(W, C)` is a specialization of that one. -/
 theorem isIntegralModularForm_iff_universal : IsIntegralModularForm k f ↔
     ((universalChange ℤ).map (algebraMap CoordinateRing (MvPolynomial Coeff CoordinateRing)) •
-        Universal.curve.map (MvPolynomial.map (Int.castRingHom CoordinateRing))).specialize f =
+        Universal.curveOver CoordinateRing).specialize f =
       ↑((universalChange ℤ).map
           (algebraMap CoordinateRing (MvPolynomial Coeff CoordinateRing))).u⁻¹ ^ k *
-        (Universal.curve.map (MvPolynomial.map (Int.castRingHom CoordinateRing))).specialize f := by
+        (Universal.curveOver CoordinateRing).specialize f := by
   refine ⟨fun hf ↦ hf.specialize_smul _ _, fun h R _ W C ↦ ?_⟩
   -- Specialize `h` along the classifying homomorphism `ψ` of `(W, C)`.
-  set ψ := eval₂Hom C.specialize (Coeff.rec W.a₁ W.a₂ W.a₃ W.a₄ W.a₆) with hψ
-  have hW : (Universal.curve.map (MvPolynomial.map (Int.castRingHom _))).map ψ = W := by
-    ext <;> simp [hψ]
+  let : Algebra CoordinateRing R := C.specialize.toAlgebra
+  let ψ := (W.specializeOver CoordinateRing : MvPolynomial Coeff CoordinateRing →+* R)
+  have hW : (Universal.curveOver CoordinateRing).map ψ = W := W.map_specializeOver CoordinateRing
   -- On the change-of-variables coordinates, `ψ` restricts to the classifying map of `C`.
-  have hψC : ψ.comp (algebraMap CoordinateRing _) = C.specialize :=
-    RingHom.ext fun _ ↦ by simp [hψ]
+  have hψC : ψ.comp (algebraMap CoordinateRing _) = C.specialize := by
+    rw [AlgHom.comp_algebraMap, RingHom.algebraMap_toAlgebra]
   have hC : ((universalChange ℤ).map (algebraMap _ _)).map ψ = C := by
     rw [VariableChange.map_map, hψC, VariableChange.map_specialize]
   clear_value ψ
@@ -198,19 +198,20 @@ theorem isIntegralModularForm_iff_forall_isElliptic : IsIntegralModularForm k f 
       (C • W).specialize f = ↑C.u⁻¹ ^ k * W.specialize f := by
   refine ⟨fun hf R _ W _ C ↦ hf.specialize_smul W C, fun h ↦ ?_⟩
   apply isIntegralModularForm_iff_universal.mpr
-  let W := Universal.curve.map (MvPolynomial.map (Int.castRingHom CoordinateRing))
+  let W := Universal.curveOver CoordinateRing
   let C := (TauCeti.WeierstrassChange.ChangeRing.universalChange ℤ).map
     (algebraMap CoordinateRing (MvPolynomial Coeff CoordinateRing))
   have hΔ : W.Δ ≠ 0 := by
     rw [map_Δ]
     exact (map_ne_zero_iff _ (MvPolynomial.map_injective _ (Int.castRingHom _).injective_int)).mpr
       Universal.curve_Δ_ne_zero
-  let S := Localization.Away W.Δ
+  let S := Universal.EllipticRingOver CoordinateRing
   let φ := algebraMap (MvPolynomial Coeff CoordinateRing) S
   have hφ : Function.Injective φ :=
     IsLocalization.injective _ (powers_le_nonZeroDivisors_of_noZeroDivisors hΔ)
+  -- `baseChange` is `map` along `algebraMap` by definition
   have : (W.map φ).IsElliptic :=
-    ⟨(map_Δ W φ).symm ▸ IsLocalization.Away.algebraMap_isUnit W.Δ⟩
+    inferInstanceAs (Universal.ellipticCurveOver CoordinateRing).IsElliptic
   -- `W` and `C` name precisely the universal pair in the criterion above.
   change (C • W).specialize f = ↑C.u⁻¹ ^ k * W.specialize f
   apply hφ
@@ -276,7 +277,7 @@ theorem isWeightedHomogeneous_iff_forall_specialize_mk_smul :
   -- Test `h` on the universal curve over `ℚ[a₁, ⋯, a₆]` and the scaling with `u⁻¹ = 2`, which
   -- multiplies each monomial of weight `n` by `2 ^ n`; these powers are pairwise distinct.
   set φ := MvPolynomial.map (Int.castRingHom ℚ) f
-  set W := Universal.curve.map (MvPolynomial.map (Int.castRingHom ℚ))
+  set W := Universal.curveOver ℚ
   set v : (MvPolynomial Coeff ℚ)ˣ :=
     Units.map (algebraMap ℚ _).toMonoidHom (Units.mk0 2 two_ne_zero)
   have hv : (v : MvPolynomial Coeff ℚ) = C 2 := (rfl)
