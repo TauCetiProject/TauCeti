@@ -647,10 +647,7 @@ theorem norm_inv_sin_le_of_le_abs_im {z : ℂ} {a : ℝ} (ha : 0 < a) (h : a ≤
     _ ≤ (Real.exp |z.im| * (1 - Real.exp (-(2 * a))) / 2)⁻¹ :=
       inv_anti₀ (by positivity) hlow
     _ = 2 / (1 - Real.exp (-(2 * a))) * Real.exp (-|z.im|) := by
-      have h1 : Real.exp |z.im| * Real.exp (-|z.im|) = 1 := by
-        rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
-      field_simp
-      linear_combination -h1
+      rw [inv_div, div_mul_eq_div_div_swap, div_eq_mul_inv _ (Real.exp |z.im|), ← Real.exp_neg]
 
 /-- The norm of the complex cosine is at most `Real.cosh z.im`. -/
 theorem norm_cos_le_cosh_im (z : ℂ) : ‖cos z‖ ≤ Real.cosh z.im := by
