@@ -593,7 +593,8 @@ theorem nonempty_parametrizedCocycle_mooreHomotopyCocycle_comp [DecidableEq P]
       hpκ hbκ x z y)
     (fun x z y t ↦ markedContinuationEvaluation_markedTarget hθ₀ (homotopyAt F t) hp₀ hpb hb hpκ'
       hbκ' x z y)
-  refine ⟨h.copy rfl hmQ (fun x y ↦ ?_) fun x y ↦ ?_⟩
+  refine ⟨h.copy (by rw [TwistingChainSystem.mooreTwistingCocycle]) hmQ (fun x y ↦ ?_)
+    fun x y ↦ ?_⟩
   · rw [ContinuationChainSystem.continuationCocycle_ν, ContinuationCocycle.comp_ν_apply]
     simp only [hμ₀]
     exact cubicalChainSumMap_mark_chain he₀ he₁ he hθ₀ hθ₁ H₀ hp₀ hpb hb hr hpκ hbκ hpκ' hκ hκκ'

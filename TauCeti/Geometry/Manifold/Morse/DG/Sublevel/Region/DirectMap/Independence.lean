@@ -186,8 +186,10 @@ theorem IsMorseSmaleMap.nonempty_parametrizedCocycle_regionCollapseCocycle_comp 
       (hdense₁ z y) w)
     (fun x y _ ↦ h.injective_homologyMap_cokernel_π_morseContinuationSpaceBoundary h₀ h₁ hf₀ hφ'
       hc₀ hc₁ k (hdense₀ x) fun w ↦ hdense₁ w y)
-    (mooreLoopEvaluation_mul (hX₁.source_regionLevelPath hf₁ hdense₁ hW₁) _ hθ
-      (hX₁.regionLevelPath_morseBrokenTrajectorySpaceComp hf₁ hdense₁ hW₁ hc₁)) rfl
+    (mooreLoopEvaluation_mul (hX₁.source_regionLevelPath hf₁ hdense₁ hW₁)
+      (hX₁.target_regionLevelPath hf₁ hdense₁ hW₁) hθ
+      (hX₁.regionLevelPath_morseBrokenTrajectorySpaceComp hf₁ hdense₁ hW₁ hc₁))
+    (by rw [regionBarraudCorneaCocycle, TwistingChainSystem.mooreTwistingCocycle])
     (fun x y ↦ by rw [regionContinuationCocycle_ν, ContinuationChainSystem.restrict_chain])
     (fun x y ↦ by rw [regionContinuationCocycle_ν, ContinuationChainSystem.restrict_chain])
 

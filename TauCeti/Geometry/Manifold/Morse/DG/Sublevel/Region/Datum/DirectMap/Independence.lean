@@ -123,6 +123,10 @@ theorem nonempty_homotopy_hom_app (hT : T.toMap = T'.toMap)
   rw [ContinuationCocycle.continuationHom_comp, ContinuationCocycle.continuationHom_comp] at h
   rw [hom_app, hom_app, IsAdaptedPseudoGradient.dgMorseRegionComplexCollapseHom_def,
     IsAdaptedPseudoGradient.dgMorseRegionComplexCollapseHom_def]
+  -- The complexes of `h` are the twisted complexes of the Barraud–Cornea cocycles, which are the
+  -- DG Morse complexes of `D₀` and `D₁` by `complexFunctor_eq_twistedCochainComplexFunctor` and
+  -- `IsAdaptedPseudoGradient.dgMorseRegionComplex_def` (both `rfl`). The types of the goal and of
+  -- `h` depend on these complexes, so the identification is made by `exact` rather than `rw`.
   exact ⟨h⟩
 
 /-- **The direct maps of two direct data with the same Morse–Smale map agree in homology**, for

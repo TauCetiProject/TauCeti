@@ -177,6 +177,8 @@ theorem symm₂ {F F' : Homotopy f₀ f₁} (h : F.Homotopic F') : F.symm.Homoto
 /-- Composing homotopies with a map on the target respects homotopy relative to the ends. -/
 theorem refl_comp {Z : Type*} [TopologicalSpace Z] {F G : Homotopy f₀ f₁} (h : F.Homotopic G)
     (g : C(Y, Z)) : ((Homotopy.refl g).comp F).Homotopic ((Homotopy.refl g).comp G) :=
+  -- By the definitions of `Homotopy.comp` and `Homotopy.refl`, the underlying map of
+  -- `(Homotopy.refl g).comp F` is `g.comp F.toContinuousMap`.
   HomotopicRel.comp_continuousMap h g
 
 /-- A homotopy is homotopic to its reparametrization by an endpoint-preserving map `φ : I → I`. -/
