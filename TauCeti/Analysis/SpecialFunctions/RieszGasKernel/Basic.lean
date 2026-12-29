@@ -72,7 +72,7 @@ def gasKernel (s : ℝ) (x : E) : EReal :=
   else ((‖x‖ ^ (-s) / s : ℝ) : EReal)
 
 /-- The gas kernel is measurable, including at the pole. -/
-@[fun_prop] theorem measurable_gasKernel [MeasurableSpace E] [BorelSpace E]
+@[fun_prop] theorem measurable_gasKernel [MeasurableSpace E] [OpensMeasurableSpace E]
     [MeasurableSingletonClass E] (s : ℝ) :
     Measurable (gasKernel s : E → EReal) := by
   classical

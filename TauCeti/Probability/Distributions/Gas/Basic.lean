@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.ERealExp
 public import TauCeti.Analysis.SpecialFunctions.RieszGasKernel.Basic
 public import TauCeti.Probability.Distributions.BetaGas.Basic
+import Mathlib.Algebra.BigOperators.WithTop
 import Mathlib.Data.EReal.BigOperators
 import TauCeti.Algebra.BigOperators.Finset.Erase
 import TauCeti.Algebra.BigOperators.Finset.Pairs
@@ -78,7 +79,7 @@ theorem gasHamiltonian_def (s : ℝ) (V : E → ℝ) {N : ℕ} (x : Fin N → E)
     exact Equiv.sum_comp σ fun i ↦ V (x i)
 
 /-- The Hamiltonian is measurable when the potential is measurable. -/
-@[fun_prop] theorem measurable_gasHamiltonian [MeasurableSpace E] [BorelSpace E]
+@[fun_prop] theorem measurable_gasHamiltonian [MeasurableSpace E] [OpensMeasurableSpace E]
     [MeasurableSingletonClass E] [MeasurableSub₂ E] (s : ℝ) {V : E → ℝ}
     (hV : Measurable V) (N : ℕ) :
     Measurable (gasHamiltonian s V : (Fin N → E) → EReal) := by
@@ -120,7 +121,7 @@ theorem gasWeight_def (s : ℝ) (V : E → ℝ) (β : ℝ) (N : ℕ) (x : Fin (N
   rw [gasWeight, gasWeight, gasHamiltonian_comp_perm]
 
 /-- The Gibbs weight is measurable when the potential is measurable. -/
-@[fun_prop] theorem measurable_gasWeight [MeasurableSpace E] [BorelSpace E]
+@[fun_prop] theorem measurable_gasWeight [MeasurableSpace E] [OpensMeasurableSpace E]
     [MeasurableSingletonClass E] [MeasurableSub₂ E] (s : ℝ) {V : E → ℝ}
     (hV : Measurable V) (β : ℝ) (N : ℕ) :
     Measurable (gasWeight s V β N) := by
@@ -216,16 +217,15 @@ coordinates. -/
 
 end Exchangeable
 
-section LogGas
+section Evaluation
 
 open Finset
 
 variable [SeminormedAddGroup E]
 
-/-- At a collision-free configuration, the Hamiltonian is the sum of the external
-field and the sum of the real kernel over increasing pairs. -/
-theorem gasHamiltonian_of_injective (s : ℝ) (V : E → ℝ) {N : ℕ} {x : Fin N → E}
-    (hx : Function.Injective x) :
+private theorem gasHamiltonian_eq_pairSum (s : ℝ) (V : E → ℝ) {N : ℕ} {x : Fin N → E}
+    (hfinite : ∀ i j, i ≠ j →
+      ((gasKernel s (x i - x j)).toReal : EReal) = gasKernel s (x i - x j)) :
     gasHamiltonian s V x =
       ((∑ i, ∑ j ∈ Ioi i, (gasKernel s (x i - x j)).toReal +
         (N : ℝ) * ∑ i, V (x i) : ℝ) : EReal) := by
@@ -235,8 +235,7 @@ theorem gasHamiltonian_of_injective (s : ℝ) (V : E → ℝ) {N : ℕ} {x : Fin
         ((if i = j then (0 : ℝ) else (gasKernel s (x i - x j)).toReal : ℝ) : EReal) := by
     split_ifs with hij
     · exact EReal.coe_zero.symm
-    · have hne : x i - x j ≠ 0 := sub_ne_zero.mpr fun h ↦ hij (hx h)
-      simp [coe_toReal_gasKernel s hne]
+    · exact (hfinite i j hij).symm
   rw [gasHamiltonian]
   simp_rw [hterm, ← EReal.coe_finsetSum, ← EReal.coe_mul, ← EReal.coe_add]
   congr 1
@@ -257,6 +256,88 @@ theorem gasHamiltonian_of_injective (s : ℝ) (V : E → ℝ) {N : ℕ} {x : Fin
   rw [hdouble]
   ring
 
+/-- At a collision-free configuration, the Hamiltonian is the sum of the external
+field and the sum of the real kernel over increasing pairs. -/
+theorem gasHamiltonian_of_injective (s : ℝ) (V : E → ℝ) {N : ℕ} {x : Fin N → E}
+    (hx : Function.Injective x) :
+    gasHamiltonian s V x =
+      ((∑ i, ∑ j ∈ Ioi i, (gasKernel s (x i - x j)).toReal +
+        (N : ℝ) * ∑ i, V (x i) : ℝ) : EReal) :=
+  gasHamiltonian_eq_pairSum s V fun _ _ hij ↦
+    coe_toReal_gasKernel s (sub_ne_zero.mpr fun h ↦ hij (hx h))
+
+/-- For a negative exponent, the real pair-sum formula holds even at collisions. -/
+theorem gasHamiltonian_of_neg {s : ℝ} (hs : s < 0) (V : E → ℝ) {N : ℕ}
+    (x : Fin N → E) :
+    gasHamiltonian s V x =
+      ((∑ i, ∑ j ∈ Ioi i, (gasKernel s (x i - x j)).toReal +
+        (N : ℝ) * ∑ i, V (x i) : ℝ) : EReal) := by
+  apply gasHamiltonian_eq_pairSum
+  intro i j _
+  simp [gasKernel_of_neg hs]
+
+/-- At a collision, the Hamiltonian is infinite for a nonnegative interaction exponent. -/
+@[simp] theorem gasHamiltonian_eq_top_of_not_injective {s : ℝ} (hs : 0 ≤ s)
+    (V : E → ℝ) {N : ℕ} {x : Fin N → E} (hx : ¬ Function.Injective x) :
+    gasHamiltonian s V x = ⊤ := by
+  classical
+  obtain ⟨i, j, hcoll, hij⟩ := Function.not_injective_iff.mp hx
+  let f := fun i j : Fin N ↦ if i = j then (0 : EReal) else gasKernel s (x i - x j)
+  have hbot (i j : Fin N) : f i j ≠ ⊥ := by
+    dsimp [f]
+    split_ifs with hij
+    · simp
+    · by_cases hc : x i = x j
+      · simp [hc, hs]
+      · rw [← coe_toReal_gasKernel s (sub_ne_zero.mpr hc)]
+        exact EReal.coe_ne_bot _
+  have hsum (t : Finset (Fin N)) (i : Fin N) : ∑ j ∈ t, f i j ≠ ⊥ := by
+    exact (WithBot.sum_lt_bot (fun j _ ↦ hbot i j)).ne'
+  have hdouble (t : Finset (Fin N)) : ∑ i ∈ t, ∑ j, f i j ≠ ⊥ := by
+    exact (WithBot.sum_lt_bot (fun i _ ↦ hsum univ i)).ne'
+  have htop : f i j = ⊤ := by
+    simp [f, hij, hcoll, hs]
+  have hrow : ∑ j, f i j = ⊤ := by
+    rw [← add_sum_erase _ _ (mem_univ j), htop, EReal.top_add_of_ne_bot (hsum _ i)]
+  have htotal : ∑ i, ∑ j, f i j = ⊤ := by
+    rw [← add_sum_erase _ _ (mem_univ i), hrow, EReal.top_add_of_ne_bot (hdouble _)]
+  rw [gasHamiltonian_def, htotal, EReal.coe_mul_top_of_pos (by norm_num), EReal.top_add_coe]
+
+end Evaluation
+
+section WeightEvaluation
+
+open Finset
+
+variable [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- At a collision-free configuration, the Gibbs weight is the real exponential of the
+scaled real pair energy. -/
+theorem gasWeight_of_injective (s : ℝ) (V : E → ℝ) (β : ℝ) (N : ℕ)
+    {x : Fin (N + 1) → E} (hx : Function.Injective x) :
+    gasWeight s V β N x = ENNReal.ofReal (Real.exp
+      (-(β * (N + 1 : ℝ) ^ (-s / finrank ℝ E) *
+        (∑ i, ∑ j ∈ Ioi i, (gasKernel s (x i - x j)).toReal +
+          (N + 1 : ℝ) * ∑ i, V (x i))))) := by
+  rw [gasWeight_def, gasHamiltonian_of_injective s V hx]
+  simp only [Nat.cast_add, Nat.cast_one]
+  rw [← EReal.coe_mul, ← EReal.coe_neg, EReal.exp_coe]
+
+/-- At a collision, the Gibbs weight vanishes for a nonnegative exponent and positive
+inverse temperature. -/
+@[simp] theorem gasWeight_eq_zero_of_not_injective {s : ℝ} (hs : 0 ≤ s)
+    (V : E → ℝ) {β : ℝ} (hβ : 0 < β) (N : ℕ) {x : Fin (N + 1) → E}
+    (hx : ¬ Function.Injective x) : gasWeight s V β N x = 0 := by
+  rw [gasWeight_def, gasHamiltonian_eq_top_of_not_injective hs V hx,
+    EReal.coe_mul_top_of_pos (mul_pos hβ (Real.rpow_pos_of_pos (by positivity) _))]
+  simp
+
+end WeightEvaluation
+
+section LogGas
+
+open Finset
+
 /-- Almost everywhere, the one-dimensional logarithmic Gibbs weight is the beta-gas weight for
 `2V`. The weights can differ at collisions when `β < 0`, on the Lebesgue-null collision
 diagonal. -/
@@ -265,14 +346,12 @@ theorem gasWeight_zero_eq_ofReal_betaGasWeight_ae (V : ℝ → ℝ) (β : ℝ) (
       fun x ↦ ENNReal.ofReal (Probability.betaGasWeight (N + 1) β (fun t ↦ 2 * V t) x) := by
   rw [volume_pi]
   filter_upwards [Probability.ae_injective_pi fun _ : Fin (N + 1) ↦ (volume : Measure ℝ)] with x hx
-  rw [gasWeight]
-  simp only [neg_zero, zero_div, Real.rpow_zero, mul_one]
-  rw [gasHamiltonian_of_injective 0 V hx]
-  simp only [toReal_gasKernel_zero, Finset.sum_neg_distrib, Real.norm_eq_abs]
-  rw [← EReal.coe_mul, ← EReal.coe_neg, EReal.exp_coe]
+  rw [gasWeight_of_injective 0 V β N hx]
+  simp only [neg_zero, zero_div, Real.rpow_zero, mul_one,
+    toReal_gasKernel_zero, Finset.sum_neg_distrib, Real.norm_eq_abs]
   have harg :
       -(β * (-∑ i, ∑ j ∈ Ioi i, Real.log |x i - x j| +
-        ((N + 1 : ℕ) : ℝ) * ∑ i, V (x i))) =
+        (N + 1 : ℝ) * ∑ i, V (x i))) =
         Real.log (Probability.betaGasWeight (N + 1) β (fun t ↦ 2 * V t) x) := by
     rw [Probability.log_betaGasWeight_of_injective (N + 1) β (fun t ↦ 2 * V t) hx]
     simp_rw [← Finset.mul_sum]
