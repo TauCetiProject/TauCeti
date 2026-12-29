@@ -22,9 +22,11 @@ that is also a finitely generated module over a ring `A`. Then `M` is spanned ov
 finitely generated `R`-submodule. The coaction need not be `A`-linear.
 
 The main example is a comodule `M` over `A ⊗[R] C`, for a commutative `R`-algebra `A`, which is a
-comodule over `C` by restriction of scalars (`TauCeti.Comodule.restrictScalars`). If `A` is a
-localization of `R`, then `a ⊗ v ↦ a • v` is an isomorphism of comodules `A ⊗[R] L ≃ M` for every
-spanning subcomodule `L`.
+comodule over `C` by restriction of scalars (`TauCeti.Comodule.restrictScalars`). For a spanning
+subcomodule `L`, the map `a ⊗ v ↦ a • v` is a surjection of comodules `A ⊗[R] L → M`, so `M` is a
+quotient of the scalar extension of a comodule that is finitely generated over `R`. This also holds
+for a projective coalgebra `C` over any commutative semiring `R`. If `A` is a localization of `R`,
+the map is an isomorphism.
 
 For a noetherian domain `O` with fraction field `K` and the coordinate ring `C` of a flat affine
 group scheme `G` over `O`, these results say that every finite-dimensional representation `V` of the
@@ -38,6 +40,10 @@ of `G` on this lattice.
   a comodule in which every element lies in a finitely generated `C`-subcomodule.
 * `TauCeti.Subcomodule.exists_le_isFullLattice`: the existence of stable full lattices over a
   noetherian domain.
+* `TauCeti.Comodule.exists_finite_subcomodule_surjective_baseChange`: a finite comodule over
+  `A ⊗[R] C` is a quotient of the scalar extension of a finite comodule over `C`, for `C` projective
+  over `R`. The version with the suffix `_of_exists_mem` is for a flat `C` and a comodule in which
+  each element lies in a subcomodule that is finitely generated over `R`.
 * `TauCeti.Subcomodule.bijective_liftBaseChangeEquiv_subtype`: over a localization of `R`, the
   comodule is the scalar extension of each spanning subcomodule.
 
@@ -46,7 +52,8 @@ of `G` on this lattice.
 * J.-P. Serre, *Groupe de Grothendieck des schémas en groupes réductifs déployés*, Publ. Math.
   IHÉS 34 (1968), §1.5, Proposition 2 and its Corollary, for the local finiteness of comodules over
   a noetherian ring.
-* J. C. Jantzen, *Representations of Algebraic Groups*, I.10.4, for stable lattices.
+* J. C. Jantzen, *Representations of Algebraic Groups*, I.2, for the change of base ring and the
+  local finiteness of representations, and I.10.4, for stable lattices.
 -/
 
 public section
@@ -137,3 +144,50 @@ theorem bijective_liftBaseChangeEquiv_subtype (S : Submonoid R) [IsLocalization 
 end BaseChange
 
 end TauCeti.Subcomodule
+
+namespace TauCeti.Comodule
+
+variable {R A C M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+  [AddCommMonoid C] [Module R C] [Coalgebra R C]
+  [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M] [Comodule A (A ⊗[R] C) M]
+
+/-- **Finite comodules are quotients of scalar extensions.** Let `C` be flat over `R`. Let `M` be a
+comodule over `A ⊗[R] C` that is finitely generated over `A`, such that every element of `M` lies in
+a subcomodule of the restriction of `M` to `R` that is finitely generated over `R`. Then this
+restriction has a subcomodule `V`, finitely generated over `R`, for which `a ⊗ v ↦ a • v` is a
+surjection of `A ⊗[R] C`-comodules from the scalar extension of `V` onto `M`. -/
+theorem exists_finite_subcomodule_surjective_baseChange_of_exists_mem [Module.Flat R C]
+    [Module.Finite A M]
+    (hM : letI := restrictScalars (R := R) (A := A) (C := C) (M := M)
+      ∀ m : M, ∃ V : Subcomodule R C M, Module.Finite R V.toSubmodule ∧ m ∈ V) :
+    letI := restrictScalars (R := R) (A := A) (C := C) (M := M)
+    ∃ V : Subcomodule R C M, Module.Finite R V.toSubmodule ∧
+      letI := baseChange (R := R) (H := C) (M := V) A
+      ∃ p : Hom A (A ⊗[R] C) (A ⊗[R] V) M, Function.Surjective p ∧
+        ∀ (a : A) (v : V), p (a ⊗ₜ v) = a • (v : M) := by
+  let := restrictScalars (R := R) (A := A) (C := C) (M := M)
+  obtain ⟨V, hV, -, hspan⟩ :=
+    Subcomodule.exists_finite_le_span_eq_top_of_exists_mem (A := A) hM Submodule.fg_bot
+  let := baseChange (R := R) (H := C) (M := V) A
+  refine ⟨V, hV, Hom.liftBaseChangeEquiv V.subtype, ?_, fun a v ↦ by simp⟩
+  rw [← Hom.coe_toLinearMap, ← LinearMap.range_eq_top, Hom.liftBaseChangeEquiv_toLinearMap,
+    LinearMap.range_liftBaseChange, Subcomodule.range_subtype_toLinearMap]
+  exact hspan
+
+variable (R M) in
+/-- Let `C` be projective over `R`, and let `M` be a comodule over `A ⊗[R] C` that is finitely
+generated over `A`. Then the restriction of `M` to `R` has a subcomodule `V`, finitely generated
+over `R`, for which `a ⊗ v ↦ a • v` is a surjection of `A ⊗[R] C`-comodules from the scalar
+extension of `V` onto `M`. -/
+theorem exists_finite_subcomodule_surjective_baseChange [Module.Projective R C]
+    [Module.Finite A M] :
+    letI := restrictScalars (R := R) (A := A) (C := C) (M := M)
+    ∃ V : Subcomodule R C M, Module.Finite R V.toSubmodule ∧
+      letI := baseChange (R := R) (H := C) (M := V) A
+      ∃ p : Hom A (A ⊗[R] C) (A ⊗[R] V) M, Function.Surjective p ∧
+        ∀ (a : A) (v : V), p (a ⊗ₜ v) = a • (v : M) :=
+  letI := restrictScalars (R := R) (A := A) (C := C) (M := M)
+  exists_finite_subcomodule_surjective_baseChange_of_exists_mem
+    Subcomodule.exists_finite_subcomodule_mem
+
+end TauCeti.Comodule

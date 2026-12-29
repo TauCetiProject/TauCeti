@@ -25,7 +25,7 @@ Dedekind domain with fraction field `A`, the comodule over `C` can be chosen to 
 representation of the generic fiber comes from a representation on a finitely generated projective
 module.
 
-For an arbitrary commutative `R`-algebra `A` and a projective bialgebra `C`, it is still true that
+For an arbitrary commutative `R`-algebra `A` and a projective coalgebra `C`, it is still true that
 `M` is a quotient of a scalar extension: see `TauCeti.FGComoduleCat.exists_surjective_baseChange`.
 
 The Dedekind hypothesis cannot be weakened to a noetherian domain of dimension one. Let
