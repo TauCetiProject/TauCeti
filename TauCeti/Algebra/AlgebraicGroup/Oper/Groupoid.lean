@@ -438,6 +438,15 @@ theorem operOfCoordsFunctor_obj (q : Discrete (κ → B)) :
         t.isOper_operOfCoords (fun j ↦ (p j).property) q.as⟩ :=
   (rfl)
 
+/-- The oper with coordinates `q` is isomorphic to the oper `a` exactly when `q` is the tuple of
+Drinfeld–Sokolov coordinates of `a`. -/
+theorem isIsomorphic_operOfCoordsFunctor_obj_iff {q : Discrete (κ → B)} {a : D.OperGroupoid e} :
+    IsIsomorphic ((t.operOfCoordsFunctor D p).obj q) a ↔
+      q.as = t.operCoords hspan D p ((OperGroupoid.objEquiv D e).symm a).property := by
+  obtain ⟨A, rfl⟩ := (OperGroupoid.objEquiv D e).surjective a
+  rw [operOfCoordsFunctor_obj, t.isIsomorphic_operGroupoid_iff hspan D p, operCoords_operOfCoords,
+    Equiv.symm_apply_apply]
+
 include hspan in
 /-- For an adjoint root datum the functor from coordinates to opers is an equivalence: every
 oper is isomorphic to one of the opers `∑ᵢ fᵢ + ∑ⱼ qⱼ pⱼ`, and between two of these there is only an

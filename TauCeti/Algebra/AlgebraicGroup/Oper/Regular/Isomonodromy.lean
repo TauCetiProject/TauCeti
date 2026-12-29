@@ -56,6 +56,9 @@ and `g ∈ G(S)`.
   torsion.
 * `TauCeti.HopfAlgebra.regularToPuncturedOperGroupoid_comp_toGaugeGroupoid`: the functor
   `Op(D) → Loc(D^×)` is also restriction of opers followed by their connection.
+* `IsSl2Triple.regularOperIsomonodromyEquivalence_inverse_obj_as_fst`,
+  `IsSl2Triple.regularOperIsomonodromyEquivalence_inverse_obj_as_snd_fst`: the triple of a pair of
+  opers with an isomorphism over the punctured disc contains the coordinates of both opers.
 
 ## References
 
@@ -315,5 +318,31 @@ theorem puncturedHomEquiv_regularOperIsomonodromyEquivalence_functor_obj_iso_hom
       x.as.2.2 := by
   rw [regularOperIsomonodromyEquivalence_functor, ← puncturedIsoEquiv_apply]
   exact (Equiv.eq_symm_apply _).mp (CategoricalPullback.ofDiscrete_obj_iso ..)
+
+/-- The first tuple attached to a pair of opers with an isomorphism over the punctured disc consists
+of the Drinfeld–Sokolov coordinates of the first oper. -/
+@[simp]
+theorem regularOperIsomonodromyEquivalence_inverse_obj_as_fst
+    (x : (regularOperConnection e S) ⊡ (regularOperConnection e S)) :
+    ((t.regularOperIsomonodromyEquivalence hspan p S).inverse.obj x).as.1 =
+      t.operCoords hspan (d⁄dX.restrictScalars k) p
+        ((OperGroupoid.objEquiv _ e).symm x.fst).property :=
+  (t.isIsomorphic_operOfCoordsFunctor_obj_iff hspan _ p).mp
+    ⟨eqToIso (t.regularOperIsomonodromyEquivalence_functor_obj_fst hspan p S _).symm ≪≫
+      (CategoricalPullback.π₁ _ _).mapIso
+        ((t.regularOperIsomonodromyEquivalence hspan p S).counitIso.app x)⟩
+
+/-- The second tuple attached to a pair of opers with an isomorphism over the punctured disc consists
+of the Drinfeld–Sokolov coordinates of the second oper. -/
+@[simp]
+theorem regularOperIsomonodromyEquivalence_inverse_obj_as_snd_fst
+    (x : (regularOperConnection e S) ⊡ (regularOperConnection e S)) :
+    ((t.regularOperIsomonodromyEquivalence hspan p S).inverse.obj x).as.2.1 =
+      t.operCoords hspan (d⁄dX.restrictScalars k) p
+        ((OperGroupoid.objEquiv _ e).symm x.snd).property :=
+  (t.isIsomorphic_operOfCoordsFunctor_obj_iff hspan _ p).mp
+    ⟨eqToIso (t.regularOperIsomonodromyEquivalence_functor_obj_snd hspan p S _).symm ≪≫
+      (CategoricalPullback.π₂ _ _).mapIso
+        ((t.regularOperIsomonodromyEquivalence hspan p S).counitIso.app x)⟩
 
 end IsSl2Triple

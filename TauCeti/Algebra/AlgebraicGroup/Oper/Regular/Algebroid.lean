@@ -112,7 +112,8 @@ of the oper `D + A` with constant symbol, modulo infinitesimal gauge transformat
 deform its connection. -/
 theorem operAnchor_powerSeries_surjective :
     Function.Surjective (h.operAnchor (d⁄dX.restrictScalars R) hodd) :=
-  h.operAnchor_surjective _ hodd (Derivation.adConnection_derivative_surjective A)
+  (h.operAnchor_surjective_iff _ hodd).mpr fun x _ ↦
+    Derivation.adConnection_derivative_surjective A x
 
 /-- The map from `Lie(G)(S)` to the algebroid fibre at `D + A` that sends `x₀` to the class of the
 horizontal section `x` of `∇_ad` over the disc with `x(0) = x₀`. -/

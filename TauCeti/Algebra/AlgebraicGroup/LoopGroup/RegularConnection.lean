@@ -611,7 +611,8 @@ variable {C : Type*} [Category* C] {E : Type*} [Category* E]
 /-- **Pairs of connections on the disc with an isomorphism over the punctured disc.** For a
 `ℚ`-algebra `R` and functors `F`, `F'` to connections on the disc, the 2-fibre product of `F` and
 `F'` over the gauge groupoid of the punctured disc is equivalent to their 2-fibre product over the
-one-object groupoid of `G(R)`, formed with the fibres at `t = 0`. -/
+one-object groupoid of `G(R)`, formed with the fibres at `t = 0`. When `C` and `E` are groupoids, so
+are both 2-fibre products, by `CategoryTheory.Limits.CategoricalPullback.isGroupoid`. -/
 -- The components of the image of an object must reduce in the types of the lemmas below.
 @[expose] noncomputable def puncturedPullbackEquivalence [Algebra ℚ R] :
     (F ⋙ regularToPuncturedGaugeGroupoid k H R) ⊡ (F' ⋙ regularToPuncturedGaugeGroupoid k H R) ≌
