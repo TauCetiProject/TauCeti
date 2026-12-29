@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+import TauCeti.Analysis.Calculus.BumpFunction.Normed
 import TauCeti.Analysis.Convolution.Variation
 
 /-!

@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 public import Mathlib.Analysis.Calculus.BumpFunction.Normed
 public import Mathlib.Analysis.Convolution
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
-import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+import Mathlib.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.BoundedVariation.IntervalIntegral
 import TauCeti.Analysis.Calculus.BumpFunction.LpNorm
 import TauCeti.MeasureTheory.Integral.Bochner.Variation

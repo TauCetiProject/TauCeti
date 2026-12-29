@@ -91,22 +91,6 @@ open scoped Convolution Topology Pointwise NNReal ENNReal ContDiff
 
 namespace ContDiffBump
 
-section Translate
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [HasContDiffBump E]
-  [MeasurableSpace E] {c : E} (ρ : ContDiffBump c) (μ : Measure E) (x : E)
-
-/-- A reflected translate of a normalized bump is smooth. -/
-theorem contDiff_normed_sub {n : ℕ∞} : ContDiff ℝ n fun y ↦ ρ.normed μ (x - y) :=
-  ρ.contDiff_normed.comp (contDiff_const.sub contDiff_id)
-
-/-- A reflected translate of a normalized bump has compact support in finite dimensions. -/
-theorem hasCompactSupport_normed_sub [FiniteDimensional ℝ E] :
-    HasCompactSupport fun y ↦ ρ.normed μ (x - y) :=
-  (ρ.hasCompactSupport_normed' μ).comp_homeomorph (Homeomorph.subLeft x)
-
-end Translate
-
 section Shrinking
 
 variable {X : Type*} {c : X} {R : ℝ}
