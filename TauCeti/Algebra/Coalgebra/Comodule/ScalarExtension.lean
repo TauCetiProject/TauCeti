@@ -168,11 +168,7 @@ instance faithful_baseChange (R : Type u) [CommRing R] (C : Type v) [AddCommMono
     [Coalgebra R C] (A : Type x) [CommRing A] [Algebra R A] [Module.FaithfullyFlat R A] :
     (baseChange.{u, v, w, x} R C A).Faithful where
   map_injective {M N} f g h := by
-    let := Comodule.baseChange (R := R) (H := C) (M := M) A
-    let := Comodule.baseChange (R := R) (H := C) (M := N) A
-    refine Comodule.Hom.baseChange_injective (R := R) A (Comodule.Hom.toLinearMap_injective ?_)
-    rw [Comodule.Hom.baseChange_toLinearMap, Comodule.Hom.baseChange_toLinearMap,
-      ← baseChange_map_toLinearMap, h, baseChange_map_toLinearMap]
+    exact Comodule.Hom.baseChange_injective (R := R) (H := C) (M := M) (N := N) A h
 
 end CommRing
 

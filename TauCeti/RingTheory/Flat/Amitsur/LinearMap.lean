@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+import TauCeti.LinearAlgebra.Exact
 import TauCeti.RingTheory.Flat.Amitsur.Basic
 
 /-!
@@ -44,14 +45,14 @@ theorem LinearMap.exists_baseChange_eq_iff {g : S ⊗[R] M →ₗ[S] S ⊗[R] N}
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨f, rfl⟩ m
     simp
-  · have hg (m : M) : g (1 ⊗ₜ m) ∈ LinearMap.range (TensorProduct.mk R S N 1) := by
-      refine (Module.FaithfullyFlat.exact_mk_one_lTensor_sub_mk_one S N _).1 ?_
-      rw [TauCeti.Amitsur.d₀_def, LinearMap.sub_apply, h m, TensorProduct.mk_apply, sub_self]
-    have hg' (m : M) : (g.restrictScalars R ∘ₗ TensorProduct.mk R S M 1) m ∈
-        LinearMap.range (TensorProduct.mk R S N 1) := hg m
-    have hi : Function.Injective (TensorProduct.mk R S N 1) :=
+  · have hi : Function.Injective (TensorProduct.mk R S N 1) :=
       (injective_iff_map_eq_zero' _).2 (Module.FaithfullyFlat.one_tmul_eq_zero_iff R N (A := S))
-    refine ⟨LinearMap.codRestrictOfInjective _ _ hi hg', ?_⟩
+    have hex := (Module.FaithfullyFlat.exact_mk_one_lTensor_sub_mk_one S N).compRight_of_injective
+      (T := R) M hi
+    obtain ⟨f, hf⟩ := (hex (g.restrictScalars R ∘ₗ TensorProduct.mk R S M 1)).1 (by
+      ext m
+      change TauCeti.Amitsur.d₀ S N (g (1 ⊗ₜ m)) = 0
+      rw [TauCeti.Amitsur.d₀_def, LinearMap.sub_apply, h m, TensorProduct.mk_apply, sub_self])
+    refine ⟨f, ?_⟩
     ext m
-    simpa [-LinearMap.codRestrictOfInjective_comp_apply] using
-      LinearMap.codRestrictOfInjective_comp_apply _ _ hi hg' m
+    exact LinearMap.congr_fun hf m
