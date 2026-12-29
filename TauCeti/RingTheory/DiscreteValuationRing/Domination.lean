@@ -24,7 +24,7 @@ import TauCeti.RingTheory.Valuation.ValuationSubring
 
 Let `R` be a Noetherian subring of a field `L` that is finitely generated as a field over `R`. Every
 nonzero prime `P` of `R` is the centre on `R` of a discrete valuation ring of `L`
-(`ValuationSubring.exists_isCenteredAt_isDiscreteValuationRing`): a valuation subring `V` of `L`
+(`TauCeti.exists_isCenteredAt_isDiscreteValuationRing`): a valuation subring `V` of `L`
 that is a discrete valuation ring, contains `R`, and satisfies `m_V ∩ R = P`. When `R` is local and
 `P` is its maximal ideal, `V` dominates `R`.
 
@@ -44,9 +44,9 @@ case applies to `Q`.
 
 ## Main results
 
-* `ValuationSubring.exists_isCenteredAt_isDiscreteValuationRing`: every nonzero prime of `R` is the
+* `TauCeti.exists_isCenteredAt_isDiscreteValuationRing`: every nonzero prime of `R` is the
   centre of a discrete valuation ring of `L`.
-* `ValuationSubring.exists_isCenteredAt_isNoetherianRing`: every prime of `R` is the centre of a
+* `TauCeti.exists_isCenteredAt_isNoetherianRing`: every prime of `R` is the centre of a
   Noetherian valuation subring of `L`.
 
 ## References
@@ -63,7 +63,7 @@ public section
 
 open IsLocalRing Ideal
 
-namespace ValuationSubring
+namespace TauCeti
 
 variable {R L : Type*} [CommRing R] [Field L] [Algebra R L]
 
@@ -72,7 +72,7 @@ private theorem exists_isCenteredAt_of_dimensionLEOne [IsNoetherianRing R] [Ring
     [IsFractionRing R L] {P : Ideal R} [P.IsPrime] (hP : P ≠ ⊥) :
     ∃ V : ValuationSubring L, V.IsCenteredAt P ∧ IsDiscreteValuationRing V := by
   have : IsDomain R := (IsFractionRing.injective R L).isDomain _
-  have := TauCeti.integralClosure.isDedekindDomain R L L
+  have := integralClosure.isDedekindDomain R L L
   have : IsFractionRing (integralClosure R L) L :=
     integralClosure.isFractionRing_of_finite_extension L L
   have : FaithfulSMul R (integralClosure R L) := .of_field_isFractionRing R _ L L
@@ -101,42 +101,6 @@ private theorem exists_isCenteredAt_of_height_le_one [IsNoetherianRing R] [IsFra
     fun h ↦ hP (by rw [← hu, h, under_bot])
   exact ⟨V, hu ▸ hV.under, hV'⟩
 
-/-- Let the field `L` be finitely generated over `R`, let `V` be a valuation subring of `L`
-containing `R`, and let `t` be a finite subset of `V`. Some finitely generated `R`-subalgebra of `V`
-contains `t` and has fraction field `L`. -/
-private theorem exists_fg_subalgebra_isFractionRing [Algebra.EssFiniteType R L]
-    (V : ValuationSubring L) (hV : ∀ r, algebraMap R L r ∈ V) (t : Finset L) (ht : ∀ z ∈ t, z ∈ V) :
-    ∃ T : Subalgebra R L, T.FG ∧ (∀ z ∈ T, z ∈ V) ∧ (t : Set L) ⊆ T ∧ IsFractionRing T L := by
-  obtain ⟨σ, hσ⟩ := (Algebra.essFiniteType_iff R L).mp ‹_›
-  classical
-  let g (s : L) : L := if s ∈ V then s else s⁻¹
-  let T := Algebra.adjoin R ((t ∪ σ.image g : Finset L) : Set L)
-  refine ⟨T, ⟨_, rfl⟩, fun z hz ↦ ?_, fun z hz ↦ Algebra.subset_adjoin (by simp_all), ?_⟩
-  · refine Algebra.adjoin_induction (p := fun z _ ↦ z ∈ V) (fun z hz ↦ ?_) hV
-      (fun _ _ _ _ ↦ V.add_mem _ _) (fun _ _ _ _ ↦ V.mul_mem _ _) hz
-    obtain hz | hz := Finset.mem_union.mp hz
-    · exact ht z hz
-    obtain ⟨s, -, rfl⟩ := Finset.mem_image.mp hz
-    by_cases hs : s ∈ V
-    · simp [g, hs]
-    · simpa [g, hs] using (V.mem_or_inv_mem s).resolve_left hs
-  -- The fractions of elements of `T` form a subfield containing `σ`, hence `R[σ]`, hence `L`.
-  let F := Subfield.closure (T : Set L)
-  have hF : ∀ z ∈ Algebra.adjoin R (σ : Set L), z ∈ F := fun z hz ↦ by
-    refine Algebra.adjoin_induction (p := fun z _ ↦ z ∈ F) (fun s hs ↦ ?_)
-      (fun r ↦ Subfield.subset_closure (T.algebraMap_mem r))
-      (fun _ _ _ _ ↦ F.add_mem) (fun _ _ _ _ ↦ F.mul_mem) hz
-    have hgs : g s ∈ F := Subfield.subset_closure
-      (Algebra.subset_adjoin (Finset.mem_union_right _ (Finset.mem_image_of_mem g hs)))
-    by_cases h : s ∈ V <;> simpa [g, h] using hgs
-  refine .of_field T L fun z ↦ ?_
-  obtain ⟨b, hb, hbu, hzb⟩ := hσ z
-  have hz : z ∈ F := by simpa [hbu.ne_zero] using F.div_mem (hF _ hzb) (hF _ hb)
-  have hT : Subring.closure (T : Set L) = T.toSubring := T.toSubring.closure_eq
-  obtain ⟨c, hc, d, hd, rfl⟩ := Subfield.mem_closure_iff.mp hz
-  rw [hT] at hc hd
-  exact ⟨⟨c, hc⟩, ⟨d, hd⟩, rfl⟩
-
 variable [IsNoetherianRing R] [FaithfulSMul R L] [Algebra.EssFiniteType R L]
 
 variable (L) in
@@ -161,7 +125,7 @@ theorem exists_isCenteredAt_isDiscreteValuationRing {P : Ideal R} [P.IsPrime] (h
     obtain ⟨c, -, hc⟩ := hx y hy
     exact FaithfulSMul.algebraMap_injective R L (by rw [hc, h0, zero_mul, map_zero])
   classical
-  obtain ⟨T, hT, hTW, hsT, _⟩ := exists_fg_subalgebra_isFractionRing W hW.algebraMap_mem
+  obtain ⟨T, hT, hTW, hsT, _⟩ := W.exists_fg_subalgebra_isFractionRing hW.algebraMap_mem
     (s.image fun y ↦ algebraMap R L y * (algebraMap R L x)⁻¹) fun z hz ↦ by
       obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hz
       obtain ⟨c, hcW, hc⟩ := hx y (hs ▸ subset_span hy)
@@ -169,10 +133,13 @@ theorem exists_isCenteredAt_isDiscreteValuationRing {P : Ideal R} [P.IsPrime] (h
   have : Algebra.FiniteType R T := T.fg_iff_finiteType.mp hT
   have : IsNoetherianRing T := Algebra.FiniteType.isNoetherianRing R T
   -- The quotients `y / x` with `y ∈ P` lie in `T`, so every prime of `T` over `x` contains `P T`.
-  have hPT : P ≤ (Subalgebra.toSubmodule T).comap
-      (LinearMap.mulRight R (algebraMap R L x)⁻¹ ∘ₗ Algebra.linearMap R L) := by
-    rw [← hs, Submodule.span_le]
-    exact fun y hy ↦ hsT (Finset.mem_image_of_mem _ hy)
+  have hPT (y : R) (hy : y ∈ P) : algebraMap R L y * (algebraMap R L x)⁻¹ ∈ T := by
+    rw [← hs] at hy
+    induction hy using Submodule.span_induction with
+    | mem y hy => exact hsT (Finset.mem_image_of_mem _ hy)
+    | zero => simp
+    | add y z _ _ hy hz => simpa [add_mul] using add_mem hy hz
+    | smul r y _ hy => simpa [mul_assoc] using mul_mem (T.algebraMap_mem r) hy
   obtain ⟨M, hM⟩ : ∃ M : Ideal T, W.IsCenteredAt M :=
     ⟨_, W.isCenteredAt_centerIdeal fun z ↦ (W.valuation_le_one_iff _).mpr (hTW _ z.property)⟩
   have := hM.isPrime
@@ -183,8 +150,9 @@ theorem exists_isCenteredAt_isDiscreteValuationRing {P : Ideal R} [P.IsPrime] (h
   have hxQ : algebraMap R T x ∈ Q := hQ.1.2 (mem_span_singleton_self _)
   have hQP : Q.under R = P := by
     refine le_antisymm ((comap_mono hQM).trans hMP.le) fun y hy ↦ ?_
-    have : algebraMap R T y = ⟨_, hPT hy⟩ * algebraMap R T x :=
-      Subtype.ext (inv_mul_cancel_right₀ hx0 _).symm
+    have : algebraMap R T y =
+        ⟨algebraMap R L y * (algebraMap R L x)⁻¹, hPT y hy⟩ * algebraMap R T x :=
+      Subtype.ext (by simp [hx0])
     rw [mem_under, this]
     exact Q.mul_mem_left _ hxQ
   have hQ0 : Q ≠ ⊥ := by
@@ -197,13 +165,14 @@ theorem exists_isCenteredAt_isDiscreteValuationRing {P : Ideal R} [P.IsPrime] (h
 variable (L) in
 /-- **Existence of a Noetherian valuation with a given centre.** Let `R` be a Noetherian subring of
 a field `L` that is finitely generated as a field over `R`. Every prime `P` of `R` is the centre on
-`R` of a Noetherian valuation subring of `L`: a discrete valuation ring if `P ≠ ⊥`, and `L` itself
-if `P = ⊥`. -/
+`R` of a Noetherian valuation subring of `L`. For `P ≠ ⊥` there is even a discrete valuation ring
+with centre `P`, by `TauCeti.exists_isCenteredAt_isDiscreteValuationRing`. -/
 theorem exists_isCenteredAt_isNoetherianRing (P : Ideal R) [P.IsPrime] :
     ∃ V : ValuationSubring L, V.IsCenteredAt P ∧ IsNoetherianRing V := by
   rcases eq_or_ne P ⊥ with rfl | hP
-  · exact ⟨⊤, ⟨fun _ ↦ mem_top _, fun r ↦ by simp [mem_nonunits_iff_or]⟩, inferInstance⟩
+  · exact ⟨⊤, ⟨fun _ ↦ ValuationSubring.mem_top _,
+      fun r ↦ by simp [ValuationSubring.mem_nonunits_iff_or]⟩, inferInstance⟩
   · obtain ⟨V, hV, _⟩ := exists_isCenteredAt_isDiscreteValuationRing L hP
     exact ⟨V, hV, inferInstance⟩
 
-end ValuationSubring
+end TauCeti

@@ -57,9 +57,9 @@ Noetherian, which gives the criterion of
 * `Ideal.mem_integralClosure_of_aeval_inv_eq_one`: an element `x ≠ 0` of a subring of a field is
   integral over `I` if `p(x⁻¹) = 1` for some `p` in the Rees algebra of `I` with constant
   coefficient `0`.
-* `Ideal.exists_subalgebra_isMaximal_forall_valuation_lt`: if `x` is not integral over `I`, then the
-  subring `R[I / x]` of `K` has a maximal ideal containing all the `a / x` with `a ∈ I`, and its
-  contraction to `R` is maximal.
+* `Ideal.exists_subalgebra_isMaximal_forall_valuation_lt`: if `x` is not integral over `I`, then
+  some `R`-subalgebra `S` of `K` has a maximal ideal `Q`, with maximal contraction to `R`, such that
+  every valuation subring centred at `Q` gives each `a ∈ I` a strictly smaller value than `x`.
 * `Ideal.mem_integralClosure_iff_forall_valuationSubring` and
   `Ideal.integralClosure_eq_iInf_valuationSubring`: the criterion for a subring of a field.
 * `Ideal.mem_integralClosure_iff_forall_minimalPrimes_valuationSubring`: the criterion through the
@@ -190,8 +190,8 @@ private theorem exists_isMaximal_of_forall_ne_one {A S : Type*} [CommRing A] [Co
   refine ⟨r, (Quotient.eq.mpr ?_).symm⟩
   simpa using hNQ _ hr
 
-/-- Let `R` be a subring of a field `K`, and let `x ∈ R` not be integral over `I`. The subring
-`S = R[I / x]` of `K` has a maximal ideal `Q` containing all quotients `a / x` with `a ∈ I`: every
+/-- Let `R` be a subring of a field `K`, and let `x ∈ R` not be integral over `I`. There is an
+`R`-subalgebra `S` of `K` (in the proof, `R[I / x]`) with a maximal ideal `Q` such that every
 valuation subring of `K` centred at `Q` on `S` gives each `a ∈ I` a strictly smaller value than `x`.
 Moreover `Q ∩ R` is a maximal ideal of `R`, and `S` is a finitely generated `R`-algebra if `I` is a
 finitely generated ideal. -/
@@ -208,11 +208,11 @@ theorem exists_subalgebra_isMaximal_forall_valuation_lt [FaithfulSMul R K]
   let f : reesAlgebra I →ₐ[R] K := (aeval (algebraMap R K x)⁻¹).comp (reesAlgebra I).val
   let N : Ideal (reesAlgebra I) :=
     RingHom.ker ((constantCoeff : R[X] →+* R).comp (algebraMap (reesAlgebra I) R[X]))
-  have hN (p : reesAlgebra I) : p ∈ N ↔ (p : R[X]).coeff 0 = 0 := .rfl
+  have hN (p : reesAlgebra I) : p ∈ N ↔ (p : R[X]).coeff 0 = 0 := by simp [N]
   obtain ⟨Q, hQ, hQR, hNQ⟩ := exists_isMaximal_of_forall_ne_one f.rangeRestrict
     f.rangeRestrict_surjective (N := N) (fun p ↦ ⟨(p : R[X]).coeff 0, (hN _).mpr (by simp)⟩)
     fun p hp hpx ↦ hx (mem_integralClosure_of_aeval_inv_eq_one hx0 p.property ((hN p).mp hp)
-      congr(($hpx : K)))
+      (by simpa [f] using congr(($hpx : K))))
   refine ⟨f.range, Q, fun hI ↦ ?_, hQ, hQR, fun V hV a ha ↦ ?_⟩
   · rw [← Algebra.map_top]
     exact ((reesAlgebra I).fg_top.mpr (reesAlgebra.fg hI)).map f

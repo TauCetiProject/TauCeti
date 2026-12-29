@@ -31,10 +31,11 @@ zero ideal, but `k` has no discrete valuation ring between it and its fraction f
 
 Let `R` be a Noetherian subring of a field `K` that is finitely generated as a field over `R`, and
 let `x ∈ R` not be integral over `I`. By `Ideal.exists_subalgebra_isMaximal_forall_valuation_lt`
-the ring `S = R[I / x]` has a maximal ideal `Q` containing all the `a / x` with `a ∈ I`, such that
-`Q ∩ R` is maximal in `R`. As `S` is Noetherian, `Q` is the centre on `S` of a Noetherian valuation
-subring `V` of `K`. Then `V` is centred at `Q ∩ R` on `R`, and `x ∉ I V`. If `R` is not a field,
-then `Q ≠ 0`, and `V` can be taken to be a discrete valuation ring.
+there is a finitely generated `R`-subalgebra `S` of `K` (in the proof, `R[I / x]`) with a maximal
+ideal `Q` such that `Q ∩ R` is maximal in `R`, and `x ∉ I V` for every valuation subring `V` of `K`
+centred at `Q` on `S`. As `S` is Noetherian, some such `V` is Noetherian, and it is centred at
+`Q ∩ R` on `R`. If `R` is not a field, then `Q ≠ 0`, and `V` can be taken to be a discrete valuation
+ring.
 
 ## Main results
 
@@ -69,9 +70,9 @@ section Field
 variable {R : Type*} [CommRing R] [IsNoetherianRing R] {I : Ideal R} {x : R}
   (K : Type*) [Field K] [Algebra R K] [FaithfulSMul R K] [Algebra.EssFiniteType R K]
 
-/-- The subring `S = R[I / x]` of `Ideal.exists_subalgebra_isMaximal_forall_valuation_lt`, for a
-Noetherian ring `R` and a field `K` finitely generated over `R`: `S` is Noetherian, and `K` is
-finitely generated over `S`. -/
+/-- The Noetherian case of `Ideal.exists_subalgebra_isMaximal_forall_valuation_lt`: if `R` is
+Noetherian and the field `K` is finitely generated over `R`, then the subalgebra `S` can be taken
+Noetherian and such that `K` is finitely generated as a field over `S`. -/
 private theorem exists_isNoetherianRing_subalgebra_isMaximal (hx : x ∉ I.integralClosure) :
     ∃ (S : Subalgebra R K) (Q : Ideal S), IsNoetherianRing S ∧ Algebra.EssFiniteType S K ∧
       Q.IsMaximal ∧ (Q.under R).IsMaximal ∧ ∀ V : ValuationSubring K, V.IsCenteredAt Q →
@@ -91,7 +92,7 @@ theorem mem_integralClosure_iff_forall_isNoetherianRing_valuationSubring :
   refine ⟨fun hx V _ ↦ (mem_integralClosure_iff_forall_valuationSubring K).mp hx V, fun h ↦ ?_⟩
   by_contra hx
   obtain ⟨S, Q, _, _, hQ, -, hV⟩ := exists_isNoetherianRing_subalgebra_isMaximal K hx
-  obtain ⟨V, hVQ, hVN⟩ := ValuationSubring.exists_isCenteredAt_isNoetherianRing K Q
+  obtain ⟨V, hVQ, hVN⟩ := TauCeti.exists_isCenteredAt_isNoetherianRing K Q
   obtain ⟨a, ha, hxa⟩ := h V hVN hVQ.under.algebraMap_mem
   exact (hV V hVQ a ha).not_ge hxa
 
@@ -112,7 +113,7 @@ theorem mem_integralClosure_iff_forall_isDiscreteValuationRing (hR : ¬ IsField 
   have hQ0 : Q ≠ ⊥ := by
     rintro rfl
     exact Ring.ne_bot_of_isMaximal_of_not_isField hQR hR (under_bot R S)
-  obtain ⟨V, hVQ, hVD⟩ := ValuationSubring.exists_isCenteredAt_isDiscreteValuationRing K hQ0
+  obtain ⟨V, hVQ, hVD⟩ := TauCeti.exists_isCenteredAt_isDiscreteValuationRing K hQ0
   obtain ⟨a, ha, hxa⟩ := h V hVD _ hQR hVQ.under
   exact (hV V hVQ a ha).not_ge hxa
 
