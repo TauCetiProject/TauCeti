@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Order.Filter.AtTopBot.CompleteLattice
+import TauCeti.Topology.Algebra.InfiniteSum.Cumulative
 
 /-!
 # The `Lᵖ` integral is bounded by the `p`-th power of the `Lᵖ` seminorm
@@ -290,16 +291,7 @@ theorem eLpNorm_add_tsum_eq_iSup_eLpNorm {ι : Type*} [Preorder ι] [IsDirectedO
       ⨆ n : ι, eLpNorm (fun x ↦ a x + ∑' i : Set.Iic n, d i x) p μ := by
   have hmono (x : α) : Monotone fun n : ι ↦ ∑' i : Set.Iic n, d i x := fun _ _ hmn ↦
     tsum_mono_subtype (d · x) (Set.Iic_subset_Iic.2 hmn)
-  -- Every finite set of indices has an upper bound `n`, so its sum is at most the one up to `n`.
-  have hsup (x : α) : ∑' i, d i x = ⨆ n : ι, ∑' i : Set.Iic n, d i x := by
-    refine le_antisymm ?_ (iSup_le fun n ↦
-      tsum_comp_le_tsum_of_injective Subtype.val_injective (d · x))
-    rw [tsum_eq_iSup_sum]
-    refine iSup_le fun s ↦ ?_
-    obtain ⟨n, hn⟩ := s.exists_le
-    exact le_iSup_of_le n ((s.tsum_subtype' (d · x)).ge.trans
-      (tsum_mono_subtype (d · x) fun i hi ↦ hn i (Finset.mem_coe.1 hi)))
-  simp only [hsup, ENNReal.add_iSup]
+  simp only [TauCeti.tsum_eq_iSup_tsum_Iic (ι := ι), ENNReal.add_iSup]
   exact eLpNorm_iSup_eq_iSup_eLpNorm_of_monotone
     (f := fun n x ↦ a x + ∑' i : Set.Iic n, d i x) (fun n ↦ ha.add (hd n))
     (ae_of_all _ fun x ↦ (hmono x).const_add (a x))
