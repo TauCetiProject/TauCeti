@@ -304,7 +304,8 @@ private theorem norm_toW1p_le_of_cut [CompleteSpace V] (hρ : HasBoundedGeometry
     (h₂ : ∀ y : CylinderSobolev.W1p V p,
       ‖y‖ ≤ A₂ * (‖jetOperator p stripMeasure N (y : Lp (V × V × V) p stripMeasure)‖ +
         ‖L (CylinderSobolev.continuousValue p y z₀)‖))
-    (hR : 0 < R) (hRb : 2 * b ≤ R) (hRz : R ≤ z₀.1 + 2 * R) (hδ : 0 ≤ δ) (hθ : 0 ≤ θ) (hβ : ∀ s, |deriv (slowCutoff R) s| * τ ≤ ε)
+    (hR : 0 < R) (hRb : 2 * b ≤ R) (hRz : R ≤ z₀.1 + 2 * R)
+    (hδ : 0 ≤ δ) (hθ : 0 ≤ θ) (hβ : ∀ s, |deriv (slowCutoff R) s| * τ ≤ ε)
     (hMB : ∀ᵐ z ∂areaMeasure U ρ, ‖M' z‖ ≤ B)
     (hcore : ∀ᵐ z ∂areaMeasure U ρ, (Φ.bandCoord z).1 < R → ‖M' z - M z‖ ≤ δ)
     (hneck : ∀ᵐ ζ ∂stripMeasure, slowCutoff R ζ.1 ≠ 0 →

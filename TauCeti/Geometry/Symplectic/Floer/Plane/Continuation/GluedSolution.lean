@@ -113,8 +113,8 @@ such that for every large `R` the map `w_R` is continuous, `ρ^(-1/2) ∂t w_R` 
 the defect of `w_R` lies in `Lᵖ` with norm at most `CF e^{-κ R}`. For jointly `C²` Hamiltonians `G`
 and `H` and `C¹` structures `J`, moreover the derivatives `J'` and `G'_R` of `J` and of the
 zeroth-order term `ρ^(-1/2) G_R` in the target point are continuous, the zeroth-order term itself is
-continuous, and the Hamiltonian vector field of the `K_t` component of `K_R` is differentiable in the
-target point. -/
+continuous, and the Hamiltonian vector field of the `K_t` component of `K_R` is differentiable in
+the target point. -/
 private theorem exists_eventually_norm_le_and_continuousOn_preglueEnd_continuation
     (ω : SymplecticForm V) (hG : Periodic G 1) (hH : Periodic H 1)
     (hGs : ContDiff ℝ 2 (uncurry G)) (hHs : ContDiff ℝ 2 (uncurry H))
