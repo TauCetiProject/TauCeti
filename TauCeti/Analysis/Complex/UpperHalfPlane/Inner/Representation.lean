@@ -18,8 +18,8 @@ import TauCeti.Analysis.Meromorphic.Identity
 
 Let `θ` be a meromorphic inner function of the upper half-plane `ℂ₊`, and let `(aᵢ)` be its zeros in
 `ℂ₊`, counted with multiplicity: each `z` in `ℂ₊` is `aᵢ` for exactly `ord_z θ` indices `i`. Such a
-family exists for every inner function
-(`TauCeti.IsUpperHalfPlaneInner.exists_analyticOrderAt_eq_encard`). Then
+family exists by `TauCeti.exists_analyticOrderAt_eq_encard`, for the set
+`UpperHalfPlane.upperHalfPlaneSet`. Then
 
 * `∑ Im aᵢ / (1 + |aᵢ|²) < ∞` (`TauCeti.IsUpperHalfPlaneInner.summable_im_div`, for every inner
   function), and `|aᵢ| → ∞` (`TauCeti.IsMeromorphicInner.tendsto_cofinite_cocompact`);

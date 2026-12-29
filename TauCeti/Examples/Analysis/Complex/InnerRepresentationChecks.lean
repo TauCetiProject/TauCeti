@@ -29,8 +29,8 @@ A meromorphic inner function is `θ = α e^{icz} B(z)` on the upper half-plane, 
   `TauCeti.Examples.InnerRepresentation.hasDerivAt_phase_add_I`).
 * `θ = b_i b_{2i}`, with `b_l(z) = (z - l) / (z - conj l)`, has
   `|θ'(x)| = 2 / (1 + x²) + 4 / (4 + x²)`
-  (`TauCeti.Examples.InnerRepresentation.norm_deriv_mul`). Here `B = -θ`: the normalizing constant
-  of the factor with zero `2i` is `-1`.
+  (`TauCeti.Examples.InnerRepresentation.norm_deriv_sub_I_div_mul_sub_two_mul_I_div`). Here
+  `B = -θ`: the normalizing constant of the factor with zero `2i` is `-1`.
 * The normalized Blaschke factor with zero `1 + i` has the value `1 / √5 > 0` at `i`
   (`TauCeti.Examples.InnerRepresentation.upperHalfPlaneBlaschkeFactor_one_add_I`). So
   `θ = b_{1 + i}` has `c = 0` and `α = (1 + 2i) / √5`, and `|θ'(x)| = 2 / ((x - 1)² + 1)`
@@ -90,7 +90,7 @@ theorem hasDerivAt_phase_add_I {ψ : ℝ → ℝ} {x : ℝ} (hψ : ContinuousAt 
   rwa [DeBranges.deBrangesKernel_add_I, h2, h3, mul_one_div_cancel Real.pi_ne_zero] at h1
 
 /-- For `θ = b_i b_{2i}`, `|θ'(x)| = 2 / (1 + x²) + 4 / (4 + x²)`. -/
-theorem norm_deriv_mul (x : ℝ) :
+theorem norm_deriv_sub_I_div_mul_sub_two_mul_I_div (x : ℝ) :
     ‖deriv (fun z : ℂ ↦ (z - I) / (z + I) * ((z - 2 * I) / (z + 2 * I))) x‖ =
       2 / (1 + x ^ 2) + 4 / (4 + x ^ 2) := by
   set a : Fin 2 → ℂ := ![I, 2 * I]
@@ -195,7 +195,7 @@ theorem norm_sqrtZero_sq (n : ℕ) : ‖sqrtZero n‖ ^ 2 = n + 1 + (1 / (n + 1)
   ring
 
 /-- The points `√n + i / n` satisfy the Blaschke condition. -/
-theorem summable_sqrtZero : Summable fun n ↦ (sqrtZero n).im / (1 + ‖sqrtZero n‖ ^ 2) := by
+theorem summable_im_div_sqrtZero : Summable fun n ↦ (sqrtZero n).im / (1 + ‖sqrtZero n‖ ^ 2) := by
   refine Summable.of_nonneg_of_le (fun n ↦ div_nonneg (sqrtZero_im_pos n).le (by positivity))
     (fun n ↦ ?_) ((summable_nat_add_iff 1).2 (Real.summable_one_div_nat_pow.2 one_lt_two))
   rw [norm_sqrtZero_sq, sqrtZero_im, div_div]
@@ -213,7 +213,7 @@ theorem tendsto_sqrtZero : Tendsto sqrtZero cofinite (cocompact ℂ) := by
 /-- The Blaschke product with the zeros `√n + i / n`, `n ≥ 1`, is meromorphic inner. -/
 theorem isMeromorphicInner_upperHalfPlaneBlaschkeProduct_sqrtZero :
     IsMeromorphicInner (upperHalfPlaneBlaschkeProduct sqrtZero) :=
-  isMeromorphicInner_upperHalfPlaneBlaschkeProduct sqrtZero_im_pos summable_sqrtZero
+  isMeromorphicInner_upperHalfPlaneBlaschkeProduct sqrtZero_im_pos summable_im_div_sqrtZero
     tendsto_sqrtZero
 
 /-- For the Blaschke product `B` with the zeros `aₙ = √n + i / n`, `n ≥ 1`, the sum
@@ -226,10 +226,10 @@ theorem hasSum_norm_deriv_upperHalfPlaneBlaschkeProduct_sqrtZero (x : ℝ) :
       (fun n ↦ (sqrtZero_im_pos n).ne') tendsto_sqrtZero x
   simpa using
     hasSum_norm_deriv_sub_of_eqOn_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct
-    sqrtZero_im_pos summable_sqrtZero (α := 1) (c := 0)
+    sqrtZero_im_pos summable_im_div_sqrtZero (α := 1) (c := 0)
     (θ := upperHalfPlaneBlaschkeProduct sqrtZero) norm_one le_rfl (fun z _ ↦ by simp) hx
     ((differentiableOn_upperHalfPlaneBlaschkeProduct sqrtZero_im_pos
-      summable_sqrtZero).differentiableAt
+      summable_im_div_sqrtZero).differentiableAt
       (isClosed_closure.isOpen_compl.mem_nhds hx))
 
 /-- For the points `aₙ = √n + i / n`, `n ≥ 1`, the sum of the `|aₙ|⁻²` diverges. -/
@@ -257,7 +257,7 @@ theorem not_exists_isHermiteBiehler_orderLE_one_sqrtZero :
     have hn := sqrtZero_im_pos n
     have h1 := h hn
     have h2 := notMem_closure_range_conj_of_im_nonneg (fun i ↦ (sqrtZero_im_pos i).le) hn
-    rw [(upperHalfPlaneBlaschkeProduct_eq_zero_iff sqrtZero_im_pos summable_sqrtZero h2).2
+    rw [(upperHalfPlaneBlaschkeProduct_eq_zero_iff sqrtZero_im_pos summable_im_div_sqrtZero h2).2
       ⟨n, rfl⟩] at h1
     simpa [hE.ne_zero hn] using h1
   have hord (n : ℕ) : 1 ≤ analyticOrderNatAt E (conj (sqrtZero n)) := by
