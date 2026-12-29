@@ -81,6 +81,8 @@ In the following results the `β_λ` are raising bases, the weights of the `u_λ
   coefficients lie in the `T_λ`.
 * `TauCeti.mem_smul_iff_forall_isotypicCoord_mem`: for an ideal `I` of `O`, an element lies in `I L`
   if and only if its coefficients lie in the `I T_λ`.
+* `TauCeti.span_isotypicIncl_eq`: if families in the `H_λ` generate the `T_λ` over `O`, then their
+  members `h` give generators `c ⊗ h` of `L`, where `c` runs over the members of `β_λ`.
 * `TauCeti.projective_multiplicityLattice`, `TauCeti.span_multiplicityLattice_eq_top`: if `L` is
   projective, so are the `T_λ`, and if `L` spans `M` over `K`, then `T_λ` spans `H_λ`.
 
@@ -632,6 +634,34 @@ theorem mem_smul_iff_forall_isotypicCoord_mem [DecidableEq Λ]
   refine mem_of_forall_lof_tmul_isotypicCoord_mem β (A := (I • L).toAddSubmonoid) fun l j => ?_
   rw [← isotypicIncl_apply]
   exact isotypicIncl_mem_smul (hβ l).mem_span hF j (hx l j)
+
+/-- Suppose that every `V_λ` has a raising basis `β_λ` (`TauCeti.IsRaisingBasis`) with distinguished
+member `u_λ`, and that the weights of the `u_λ` for different `λ` are different. Let `L` be an
+`O`-submodule of `⨁ V_λ ⊗ H_λ` that is stable under the raising and lowering operators and is the
+sum of its weight parts. If the `t_(λ, a)` generate `T_λ = {h | u_λ ⊗ h ∈ L}` over `O`, for every
+`λ`, then the `c ⊗ t_(λ, a)` for `c` in `β_λ` generate `L`. -/
+theorem span_isotypicIncl_eq [DecidableEq Λ]
+    (hwt : Function.Injective fun l => wt l (u l))
+    (hF : ∀ k, ∀ x ∈ L, isotypicMap H (fun l => F l k) x ∈ L)
+    (hE : ∀ k, ∀ x ∈ L, isotypicMap H (fun l => E l k) x ∈ L)
+    (hL : L ≤ ⨆ μ, L ⊓ (isotypicWeightSpace H β wt μ).restrictScalars O) {α : Λ → Type*}
+    {t : ∀ l, α l → H l}
+    (ht : ∀ l, Submodule.span O (Set.range (t l)) = multiplicityLattice β u L l) :
+    Submodule.span O {x | ∃ l j a, isotypicIncl β l j (t l a) = x} = L := by
+  refine le_antisymm (Submodule.span_le.mpr ?_) fun x hx => ?_
+  · rintro _ ⟨l, j, a, rfl⟩
+    exact isotypicIncl_mem (hβ l).mem_span hF j
+      (ht l ▸ Submodule.subset_span (Set.mem_range_self a))
+  · refine mem_of_forall_lof_tmul_isotypicCoord_mem β (A := (Submodule.span O _).toAddSubmonoid)
+      fun l j => ?_
+    rw [← isotypicIncl_apply]
+    have hle : Submodule.span O (Set.range (t l)) ≤
+        (Submodule.span O {x | ∃ l j a, isotypicIncl β l j (t l a) = x}).comap
+          ((isotypicIncl β l j).restrictScalars O) :=
+      Submodule.span_le.mpr <| by
+        rintro _ ⟨a, rfl⟩
+        exact Submodule.subset_span ⟨l, j, a, rfl⟩
+    exact hle (ht l ▸ (mem_iff_forall_isotypicCoord_mem hβ hwt hF hE hL).mp hx l j)
 
 /-- Suppose that every `V_λ` has a raising basis `β_λ` (`TauCeti.IsRaisingBasis`) with distinguished
 member `u_λ`, and that the weights of the `u_λ` for different `λ` are different. Let `L` be an

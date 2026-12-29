@@ -222,19 +222,13 @@ theorem isCrystalBasis_kashiwara :
       (weightSpace D q (IrreducibleIntegrable D q lam))
       (Submodule.span O (Set.range fun k : Fin (n + 1) => f^(k) • highestVector D q lam))
       (Set.range fun k : Fin (n + 1) => f^(k) • highestVector D q lam) := by
-  have hqi := hq.pow (D.symmetrizer_pos i)
-  have hs (k : ℕ) : f^(k) • highestVector D q lam =
-      stringScalar D q i (lam - k • D.root i) k • F^(k) • highestVector D q lam :=
-    quantumDividedPower_normalizedF_smul_eq_stringScalar i (by simp)
-  -- The vectors `fᵢ^(k) u_λ` are nonzero multiples of the basis vectors `Fᵢ^(k) u_λ`.
-  let b := (dividedPowerBasisOfSubsingleton hq i hn).isUnitSMul fun k =>
-    (stringScalar_ne_zero (lam := lam - (k : ℕ) • D.root i) i hqi.ne_zero k).isUnit
-  have hb : ⇑b = fun k : Fin (n + 1) => f^(k) • highestVector D q lam := funext fun k => by
-    rw [Basis.isUnitSMul_apply, dividedPowerBasisOfSubsingleton_apply, hs]
+  have hb : ⇑(normalizedDividedPowerBasisOfSubsingleton hq i hn) =
+      fun k : Fin (n + 1) => f^(k) • highestVector D q lam :=
+    funext (normalizedDividedPowerBasisOfSubsingleton_apply hq i hn)
   rw [← hb]
   have hw := (hV).isWeightString_kashiwara hq highestVector_mem_weightSpace (e_smul_highestVector i)
     (show D.pairing lam (D.coroot i) = n by rw [← D.coweight_def, hn])
-  refine b.isCrystalBasis_of_isOperatorString
+  refine (normalizedDividedPowerBasisOfSubsingleton hq i hn).isCrystalBasis_of_isOperatorString
     (v := fun k => f^(k) • highestVector D q lam) (fun j => ?_) (congrFun hb) fun k => ?_
   · obtain rfl := Subsingleton.elim i j
     exact hw.isOperatorString
