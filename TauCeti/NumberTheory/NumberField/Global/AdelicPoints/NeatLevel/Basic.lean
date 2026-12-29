@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.Basic
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LevelArithmetic
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.Arithmetic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Neat
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
 import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Naturality
@@ -58,6 +58,8 @@ does not suffice: `(1, 1; -3, -2) ∈ GL₂(ℤ)` is upper unitriangular modulo 
 * `TauCeti.AdelicPoints.IsNeatLevel.eq_one_of_isOfFinOrder`,
   `TauCeti.AdelicPoints.IsNeatLevel.isMulTorsionFree`: the arithmetic groups of a neat level are
   torsion free.
+* `TauCeti.AdelicPoints.IsNeatLevel.mapDomain_eq_one_of_isOfFinOrder`: under any homomorphism of
+  affine groups, an element of such a group with image of finite order has trivial image.
 * `TauCeti.AdelicPoints.isNeatLevel_of_forall_isUnipotentPoint`: every level of a group with only
   unipotent rational points is neat.
 * `TauCeti.AdelicPoints.IsAdelicallyNeatSubgroup.isNeatLevel`: a level all of whose elements are
@@ -159,15 +161,28 @@ variable {R : Type*} {K H : Type u} [CommRing R] [IsDedekindDomain R] [Field K] 
   [IsFractionRing R K] [CommRing H] [HopfAlgebra K H] [Algebra.FiniteType K H]
   {L : Type*} [Field L] [Algebra K L] [IsAlgClosed L] [CharZero L]
 
+/-- **Images of the arithmetic groups of a neat level are torsion free**, elementwise: over an
+algebraically closed field of characteristic zero, if a homomorphism of affine groups sends an
+element of some `Γ_{x,U}` to an element of finite order, then it sends it to the identity. The
+target is assumed to be of finite type, but the source is not. -/
+theorem IsNeatLevel.mapDomain_eq_one_of_isOfFinOrder {H' : Type u} [CommRing H']
+    [HopfAlgebra K H'] {U : Subgroup (FiniteAdelicPoints R K H')} (hU : IsNeatLevel L U)
+    (φ : H →ₐc[K] H') {x : FiniteAdelicPoints R K H'} {γ : WithConv (H' →ₐ[K] K)}
+    (hγ : γ ∈ levelArithmetic x U) (hfin : IsOfFinOrder (BialgHom.mapDomain φ γ)) :
+    BialgHom.mapDomain φ γ = 1 := by
+  refine AlgHom.mapValue_injective (Algebra.ofId K L).toRingHom.injective ?_
+  rw [map_one]
+  refine IsNeatPoint.eq_one_of_isOfFinOrder ?_ ((AlgHom.mapValue _).isOfFinOrder hfin)
+  rw [← BialgHom.mapDomain_mapValue_apply]
+  exact (hU x γ hγ).mapDomain φ
+
 /-- **The arithmetic groups of a neat level are torsion free**, elementwise: over an algebraically
 closed field of characteristic zero, an element of finite order of some `Γ_{x,U}` is the
 identity. -/
 theorem IsNeatLevel.eq_one_of_isOfFinOrder {U : Subgroup (FiniteAdelicPoints R K H)}
     (hU : IsNeatLevel L U) {x : FiniteAdelicPoints R K H} {γ : WithConv (H →ₐ[K] K)}
     (hγ : γ ∈ levelArithmetic x U) (hfin : IsOfFinOrder γ) : γ = 1 := by
-  refine AlgHom.mapValue_injective (Algebra.ofId K L).toRingHom.injective ?_
-  rw [map_one]
-  exact (hU x γ hγ).eq_one_of_isOfFinOrder ((AlgHom.mapValue _).isOfFinOrder hfin)
+  simpa using hU.mapDomain_eq_one_of_isOfFinOrder (.id K H) hγ (by simpa using hfin)
 
 /-- **The arithmetic groups of a neat level are torsion free**: over an algebraically closed
 field of characteristic zero, every `Γ_{x,U}` of a neat level `U` is a torsion-free group. -/

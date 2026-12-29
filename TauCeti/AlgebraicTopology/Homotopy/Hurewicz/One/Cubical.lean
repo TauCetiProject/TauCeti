@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Cubical.Sign
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.One.Comparison
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.One.Naturality
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Cube.Pair
-import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Cubical.Sign
 
 /-!
 # The cubical and singular Hurewicz maps in degree one
@@ -20,15 +20,14 @@ A loop `p : Ω^ (Fin 1) X x` has two homology classes:
 * its **Hurewicz class** `GenLoop.hurewicz R p` in simplicial singular homology, the image of the
   generator of `H₁(I¹, ∂I¹; R) ≅ R` under `p : (I¹, ∂I¹) ⟶ (X, {x})`.
 
-The cubical–simplicial comparison `TauCeti.singularCubicalHomologyIso` identifies them,
-over every ring `k` up to the sign `-1` (`GenLoop.singularCubicalHomologyIso_inv_cubicalHurewicz`).
-This is the case `n = 0` of the comparison in degree `n + 1`, where the sign is
-`(-1) ^ ((n + 1) (n + 2) / 2)` (`GenLoop.hurewicz_hom_one_eq_neg_one_pow_smul_cubicalHurewicz`).
+The cubical–simplicial comparison `TauCeti.singularCubicalHomologyIso` identifies them, over every
+ring `k`, as it does in every positive degree
+(`GenLoop.singularCubicalHomologyIso_inv_cubicalHurewicz`).
 
-A third class is the one of Tau Ceti's degree-one Hurewicz isomorphism
-`TauCeti.HurewiczOne.hurewiczHomologyAddEquiv : π₁(X, x)ᵃᵇ ≃+ H₁(X; ℤ)`, the class of the singular
-`1`-simplex traced by the loop, which is minus the Hurewicz class
-(`GenLoop.hurewicz_eq_neg_ιHomology₁`). Composing that isomorphism with the comparison gives its
+The degree-one Hurewicz isomorphism
+`TauCeti.HurewiczOne.hurewiczHomologyAddEquiv : π₁(X, x)ᵃᵇ ≃+ H₁(X; ℤ)` sends a loop to the class
+of the singular `1`-simplex it traces, which is the Hurewicz class
+(`GenLoop.hurewicz_eq_ιHomology₁`). Composing that isomorphism with the comparison gives its
 cubical form `TauCeti.HurewiczOne.hurewiczCubicalHomologyAddEquiv : π₁(X, x)ᵃᵇ ≃+ H^□₁(X; ℤ)` for a
 path-connected space, with no further sign or map. It sends the class of a loop to the
 class of the same loop read as a `1`-cube: the cubical boundary of a `1`-cube `c` is
@@ -37,13 +36,9 @@ based maps and independent of the base point, as the singular isomorphism is.
 
 ## Main results
 
-* `GenLoop.singularCubicalHomologyIso_inv_cubicalHurewicz`: the comparison carries the cubical
-  Hurewicz class of a loop to minus its Hurewicz class.
-* `GenLoop.singularCubicalHomologyIso_inv_cubicalHurewicz_eq_loopClass`: the comparison carries it
-  to the class of the singular `1`-simplex traced by the loop, over every ring `k`.
-* `HomotopyGroup.singularCubicalHomologyIso_inv_cubicalHurewicz`,
-  `HomotopyGroup.singularCubicalHomologyIso_inv_cubicalHurewiczHom`: the same for the Hurewicz maps
-  and homomorphisms on `π₁(X, x)`.
+* `GenLoop.singularCubicalHomologyIso_inv_cubicalHurewicz_eq_loopClass`: the comparison carries the
+  cubical Hurewicz class of a loop to the class of the singular `1`-simplex traced by the loop,
+  over every ring `k`.
 * `TauCeti.HurewiczOne.hurewiczCubicalHomologyAddEquiv`: the degree-one Hurewicz isomorphism in
   cubical homology, and `TauCeti.HurewiczOne.hurewiczCubicalHomologyAddEquiv_ofMul_of_mk`, its value
   on a loop.
@@ -72,58 +67,19 @@ namespace GenLoop
 
 variable (k : Type u) [Ring k] {X : Type u} [TopologicalSpace X] {x : X}
 
-/-- **The degree-one cubical and singular Hurewicz classes agree up to sign**: over every ring `k`,
-the cubical–simplicial comparison carries the cubical Hurewicz class of a loop `p : Ω^ (Fin 1) X x`,
-the class of the `1`-cube `p`, to minus its Hurewicz class in simplicial singular homology. -/
-theorem singularCubicalHomologyIso_inv_cubicalHurewicz (p : Ω^ (Fin 1) X x) :
-    (singularCubicalHomologyIso k (TopCat.of X) 1).inv (cubicalHurewicz k p) =
-      -(hurewicz (ModuleCat.of k k) p).hom 1 := by
-  -- The sign `(-1) ^ ((0 + 1) * (0 + 2) / 2)` of the general comparison is `-1`.
-  have h := hurewicz_hom_one_eq_neg_one_pow_smul_cubicalHurewicz k p
-  rw [show (0 + 1) * (0 + 2) / 2 = 1 from rfl, pow_one, neg_one_smul] at h
-  exact neg_eq_iff_eq_neg.1 h.symm
-
 /-- **The cubical class of a loop is the class of the loop.** Over every ring `k`, the
 cubical–simplicial comparison carries the class of the `1`-cube `p` to the class of the singular
-`1`-simplex that the loop `p` traces: the two signs relating these classes to the Hurewicz class
-cancel. -/
+`1`-simplex that the loop `p` traces: both are the Hurewicz class of `p`. -/
 theorem singularCubicalHomologyIso_inv_cubicalHurewicz_eq_loopClass (p : Ω^ (Fin 1) X x) :
     (singularCubicalHomologyIso k (TopCat.of X) 1).inv (cubicalHurewicz k p) =
       HurewiczOne.H₁AddEquivHomology k (TopCat.of X)
-        (HurewiczOne.loopClass k (genLoopEquivOfUnique (Fin 1) p)) := by
-  rw [singularCubicalHomologyIso_inv_cubicalHurewicz]
+        (HurewiczOne.loopClass k (genLoopEquivOfUnique (Fin 1) p)) :=
   -- The Hurewicz class lives in `singularHomologyFunctor` in degree `0 + 1`, the class of the loop
   -- in the homology of `singularChains` in degree `1`. These agree only by unfolding, so the
-  -- comparison is applied as a term rather than rewritten.
-  exact neg_eq_iff_eq_neg.2 (hurewicz_hom_one_eq_neg_loopClass k p)
+  -- comparisons are composed as terms rather than rewritten.
+  (singularCubicalHomologyIso_inv_cubicalHurewicz k p).trans (hurewicz_hom_one_eq_loopClass k p)
 
 end GenLoop
-
-namespace HomotopyGroup
-
-variable (k : Type u) [Ring k] {X : Type u} [TopologicalSpace X] {x : X}
-
-/-- **The degree-one cubical and singular Hurewicz maps agree up to sign**: over every ring `k`, the
-cubical–simplicial comparison carries the cubical Hurewicz class of `a ∈ π₁(X, x)` to minus its
-Hurewicz class in simplicial singular homology. -/
-theorem singularCubicalHomologyIso_inv_cubicalHurewicz (a : HomotopyGroup (Fin 1) X x) :
-    (singularCubicalHomologyIso k (TopCat.of X) 1).inv (cubicalHurewicz k 0 a) =
-      -(hurewicz (ModuleCat.of k k) 0 a).hom 1 :=
-  Quotient.inductionOn a fun p ↦ by
-    rw [cubicalHurewicz_mk, hurewicz_mk]
-    exact GenLoop.singularCubicalHomologyIso_inv_cubicalHurewicz k p
-
-/-- **The degree-one cubical and singular Hurewicz homomorphisms agree up to sign**: over every
-ring `k`, the cubical–simplicial comparison carries the cubical Hurewicz class of `a ∈ π₁(X, x)` to
-minus its Hurewicz class in simplicial singular homology. -/
-theorem singularCubicalHomologyIso_inv_cubicalHurewiczHom
-    (a : Additive (HomotopyGroup (Fin 1) X x)) :
-    (singularCubicalHomologyIso k (TopCat.of X) 1).inv (cubicalHurewiczHom k 0 a) =
-      -(hurewiczHom (ModuleCat.of k k) 0 a).hom 1 := by
-  rw [cubicalHurewiczHom_apply, hurewiczHom_apply]
-  exact singularCubicalHomologyIso_inv_cubicalHurewicz k a.toMul
-
-end HomotopyGroup
 
 /-! ### The cubical form of the degree-one Hurewicz isomorphism -/
 
@@ -236,6 +192,6 @@ theorem cubicalHurewiczHom_zero_eq_hurewiczCubicalHomologyAddEquiv
     singularCubicalHomologyIso_inv_cubicalHurewiczHom]
   -- As in `GenLoop.singularCubicalHomologyIso_inv_cubicalHurewicz_eq_loopClass`, the homology
   -- groups of the two Hurewicz classes agree only by unfolding, so the last step is a term.
-  exact congrArg _ (neg_eq_iff_eq_neg.2 (hurewiczHom_hom_one_eq_neg_hurewiczHomologyAddEquiv a))
+  exact congrArg _ (hurewiczHom_hom_one_eq_hurewiczHomologyAddEquiv a)
 
 end HomotopyGroup

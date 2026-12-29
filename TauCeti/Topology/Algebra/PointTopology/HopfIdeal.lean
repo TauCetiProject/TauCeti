@@ -81,8 +81,10 @@ theorem quotientPointsSubgroupContinuousMulEquiv_toMulEquiv :
       (quotientPointsSubgroupContinuousMulEquiv A H I) =
       (quotientPointsSubgroupIso H I (CommAlgCat.of R A)).groupIsoToMulEquiv := by
   refine MulEquiv.ext fun x ↦ ?_
-  change quotientPointsSubgroupContinuousMulEquiv A H I x =
-    (quotientPointsSubgroupIso H I (CommAlgCat.of R A)).hom x
+  rw [MulEquiv.coe_toMulEquiv]
+  -- The forward function of `groupIsoToMulEquiv` is the underlying group morphism
+  -- by definition. Expose that morphism so the evaluation formula matches.
+  change _ = (quotientPointsSubgroupIso H I (CommAlgCat.of R A)).hom x
   rw [quotientPointsSubgroupIso_hom_apply]
   exact Subtype.ext (coe_quotientPointsSubgroupContinuousMulEquiv_apply A H I x)
 
@@ -92,9 +94,9 @@ theorem quotientPointsSubgroupContinuousMulEquiv_symm_apply
     (quotientPointsSubgroupContinuousMulEquiv A H I).symm g =
       liftQuotientPoint H I (CommAlgCat.of R A) g
         ((mem_quotientPointsSubgroup_iff H I (CommAlgCat.of R A) g).mp g.property) := by
-  change (quotientPointsSubgroupContinuousMulEquiv A H I).toMulEquiv.symm g = _
-  rw [ContinuousMulEquiv.toMulEquiv_eq_coe, quotientPointsSubgroupContinuousMulEquiv_toMulEquiv]
-  exact quotientPointsSubgroupIso_inv_apply H I (CommAlgCat.of R A) g
+  rw [ContinuousMulEquiv.symm_apply_eq]
+  apply Subtype.ext
+  rw [coe_quotientPointsSubgroupContinuousMulEquiv_apply, quotientPointsHom_liftQuotientPoint]
 
 -- Again index by the equivalence, for both bundled and unbundled Hopf algebras.
 /-- To evaluate the inverse on a residue class, evaluate the ambient point on a representative. -/

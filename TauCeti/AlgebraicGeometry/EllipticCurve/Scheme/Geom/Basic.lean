@@ -27,12 +27,9 @@ affine opens `U` of `S` with Weierstrass curves over `Γ(S, U)` and the chosen p
 
 The usual definition (Katz and Mazur, 2.1) asks instead for a smooth proper morphism with
 geometrically connected fibres of genus one and a section, and proves the local Weierstrass form as
-a theorem (2.2). Here the local form is the definition. That a family in the usual sense has it is
-proved in the library when `S` is the spectrum of a field
-(`TauCeti.AlgebraicGeometry.nonempty_pointedWeierstrassAtlas_of_genus_eq_one`) or of a Noetherian
-local ring
-(`TauCeti.AlgebraicGeometry.nonempty_pointedWeierstrassAtlas_of_isLocalRing_of_genus_eq_one`), but
-not over a general base.
+a theorem (2.2). Here the local form is the definition. That a family in the usual sense has it,
+over an arbitrary base, is
+`TauCeti.AlgebraicGeometry.nonempty_pointedWeierstrassAtlas_of_forall_genus_eq_one`.
 
 ## Main definitions
 
@@ -43,6 +40,8 @@ not over a general base.
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.ofIsPullback`: the pointed Weierstrass chart
   given by a projective Weierstrass model which is the base change of `π` along an open immersion
   `Spec R ⟶ S`.
+* `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.ofModelIso`: the pointed Weierstrass chart over
+  all of `S = Spec R` given by an isomorphism of `X` with a projective Weierstrass model.
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.ofIsOpenImmersion`: a chart of the restriction
   of a pointed scheme to an open subscheme of the base, as a chart of the pointed scheme.
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.restrict c V`: the restriction of a chart to
@@ -337,6 +336,35 @@ noncomputable def ofIsPullback {R : Type u} [CommRing R] (g : Spec (.of R) ⟶ S
   pulledZero_toBase := W.projModelZero_projModelOver
   pulledZero_toTotal := hz
   modelIso_zero := by simp
+
+-- The definition is reducible since its base, ring and equation occur in the types of the maps to
+-- the projective model, for example in `toProjModel`.
+/-- The pointed Weierstrass chart over all of `Spec R` given by an elliptic Weierstrass curve `W`
+over `R` and an isomorphism `e` of `X` with the projective model of `W`, lying over `Spec R` and
+carrying `zero` to the zero section `[0 : 1 : 0]`. Its restriction of `X` is `X` itself, and its
+identification with the projective model is `e`. -/
+@[simps]
+noncomputable abbrev ofModelIso {R : Type u} [CommRing R] {X : Scheme.{u}} {π : X ⟶ Spec (.of R)}
+    {zero : Spec (.of R) ⟶ X} (W : WeierstrassCurve R) [W.IsElliptic] (e : X ≅ W.projModel)
+    (he : e.hom ≫ W.projModelOver = π) (h₀ : zero ≫ e.hom = W.projModelZero) :
+    PointedWeierstrassChart π zero where
+  base := Spec (.of R)
+  baseMap := 𝟙 _
+  baseMap_open := inferInstance
+  ring := .of R
+  baseIso := .refl _
+  equation := W
+  equation_elliptic := inferInstance
+  pullbackCarrier := X
+  toTotal := 𝟙 _
+  toBase := π
+  isPullback := .of_id_fst
+  modelIso := e
+  modelIso_over := by simp [he]
+  pulledZero := zero
+  pulledZero_toBase := by simp [← he, reassoc_of% h₀]
+  pulledZero_toTotal := by simp
+  modelIso_zero := by simp [h₀]
 
 /-- Let `π' : X' ⟶ S'` be the restriction of `π : X ⟶ S` along an open immersion `j : S' ⟶ S`, and
 let `zero'` be the restriction of `zero`. A pointed Weierstrass chart of `π'` is a pointed
@@ -708,10 +736,8 @@ relative dimension one and proper and that `zero` is a section of it
 (`EllipticCurveGeom.smooth`, `EllipticCurveGeom.proper`, `EllipticCurveGeom.zero_comp`).
 
 The usual definition asks for a smooth proper morphism with geometrically connected fibres of genus
-one and a section. That such a family has a pointed Weierstrass atlas is proved in the library over
-the spectrum of a field (`nonempty_pointedWeierstrassAtlas_of_genus_eq_one`) and of a Noetherian
-local ring (`nonempty_pointedWeierstrassAtlas_of_isLocalRing_of_genus_eq_one`). Over a general base
-the equivalence of the two definitions is not proved. -/
+one and a section. Such a family has a pointed Weierstrass atlas over an arbitrary base
+(`nonempty_pointedWeierstrassAtlas_of_forall_genus_eq_one`). -/
 structure EllipticCurveGeom (S : Scheme.{u}) where
   /-- The total space. -/
   carrier : Scheme.{u}
