@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.InducedForm
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Topology.Algebra.Module.BilinearForm
+import TauCeti.Topology.Algebra.Module.BilinearForm.Pullback
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -35,7 +37,12 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
 ## Main results
 
-* `isInvertible_inducedFormL_iff`: in finite dimension, strong means nondegenerate.
+* `isInvertible_inducedFormL_iff`: if the model space of `M` has finite dimension, strong means
+  nondegenerate.
+* `isInvertible_inducedFormL_of_nondegenerate`: if the model space of `N` has finite dimension, a
+  nondegenerate induced form is strong.
+* `injective_mfderiv_of_isInvertible_inducedFormL`: where the induced form is strong, the
+  differential is injective.
 * `contMDiffAt_inducedFormL`: regularity of the induced form.
 * `eventually_isInvertible_inducedFormL`: a form which is strong at a point is strong near it.
 
@@ -92,6 +99,28 @@ theorem isInvertible_inducedFormL_iff [FiniteDimensional ℝ E] :
     (g.inducedFormL I f x).IsInvertible ↔ (g.inducedForm I f x).Nondegenerate := by
   have : FiniteDimensional ℝ (TangentSpace I x) := inferInstanceAs (FiniteDimensional ℝ E)
   rw [ContinuousLinearMap.isInvertible_iff_nondegenerate_toBilinForm, toBilinForm_inducedFormL]
+
+/-- If the ambient model space has finite dimension, a nondegenerate induced form is strong. The
+model space of the source then has finite dimension as well, since the differential is injective. -/
+theorem isInvertible_inducedFormL_of_nondegenerate [FiniteDimensional ℝ F]
+    (h : (g.inducedForm I f x).Nondegenerate) : (g.inducedFormL I f x).IsInvertible :=
+  have : FiniteDimensional ℝ E :=
+    finiteDimensional_of_injective_mfderiv (injective_mfderiv_of_nondegenerate_inducedForm h)
+  isInvertible_inducedFormL_iff.2 h
+
+/-- If the ambient model space has finite dimension, an induced form which is the value at `x` of a
+nondegenerate metric on the source is strong. -/
+theorem isInvertible_inducedFormL_of_apply_eq [FiniteDimensional ℝ F] [IsManifold I ∞ M] {l : ℕ∞ω}
+    {gM : ContMDiffNondegenerateMetric (I := I) (M := M) l} (h : gM x = g.inducedFormL I f x) :
+    (g.inducedFormL I f x).IsInvertible :=
+  isInvertible_inducedFormL_of_nondegenerate <| by
+    rw [← toBilinForm_inducedFormL, ← h]
+    exact gM.nondegenerate x
+
+/-- A map with strong induced form at `x` has injective differential there. -/
+theorem injective_mfderiv_of_isInvertible_inducedFormL (hx : (g.inducedFormL I f x).IsInvertible) :
+    Function.Injective (mfderiv I J f x) :=
+  ContinuousLinearMap.injective_of_isInvertible_pullback (inducedFormL_def I g f x ▸ hx)
 
 section Regularity
 

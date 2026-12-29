@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Induced
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Signature
 public import TauCeti.Topology.Algebra.Module.BilinearForm.Pullback
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
-import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
@@ -49,8 +48,6 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
 * `eq_tangentialPart_iff`: the characterization of the tangential part.
 * `isCompl_range_orthogonalNormalSpace`: the splitting.
-* `isInvertible_inducedFormL_of_nondegenerate`: for a finite-dimensional ambient space, a
-  nondegenerate induced form is strong.
 * `nondegenerate_restrict_orthogonalNormalSpace`: the normal space is nondegenerate.
 * `contMDiffAt_tangentialPart_apply`, `contMDiffAt_normalPart_apply`: regularity of the two parts of
   a field along `f`.
@@ -187,11 +184,6 @@ theorem tangentialPart_eq_zero_iff {w : TangentSpace J (f x)} :
   (ContinuousLinearMap.rangeCoord_eq_zero_iff (inducedFormL_def I g f x ▸ hx)).trans
     mem_orthogonalNormalSpace_iff.symm
 
-/-- A map with strong induced form at `x` has injective differential there. -/
-theorem injective_mfderiv_of_isInvertible_inducedFormL :
-    Function.Injective (mfderiv I J f x) :=
-  ContinuousLinearMap.injective_of_isInvertible_pullback (inducedFormL_def I g f x ▸ hx)
-
 /-- **The tangent and normal splitting.** Where the induced form is strong, the range of the
 differential and the normal space are complementary. -/
 theorem isCompl_range_orthogonalNormalSpace :
@@ -222,23 +214,6 @@ theorem apply_normalPart_of_mem {u : TangentSpace J (f x)}
     g (f x) (g.normalPart I f x w) u = g (f x) w u :=
   ContinuousLinearMap.apply_orthogonalComplementProjection_of_orthogonal (g.symm (f x)).isRefl
     (mem_orthogonalNormalSpace_iff.1 hu) w
-
-/-- If the ambient model space has finite dimension, a nondegenerate induced form is strong. The
-model space of the source then has finite dimension as well, since the differential is injective. -/
-theorem isInvertible_inducedFormL_of_nondegenerate [FiniteDimensional ℝ F]
-    (h : (g.inducedForm I f x).Nondegenerate) : (g.inducedFormL I f x).IsInvertible :=
-  have : FiniteDimensional ℝ E :=
-    finiteDimensional_of_injective_mfderiv (injective_mfderiv_of_nondegenerate_inducedForm h)
-  isInvertible_inducedFormL_iff.2 h
-
-/-- If the ambient model space has finite dimension, an induced form which is the value at `x` of a
-nondegenerate metric on the source is strong. -/
-theorem isInvertible_inducedFormL_of_apply_eq [FiniteDimensional ℝ F] [IsManifold I ∞ M] {l : ℕ∞ω}
-    {gM : ContMDiffNondegenerateMetric (I := I) (M := M) l} (h : gM x = g.inducedFormL I f x) :
-    (g.inducedFormL I f x).IsInvertible :=
-  isInvertible_inducedFormL_of_nondegenerate <| by
-    rw [← toBilinForm_inducedFormL, ← h]
-    exact gM.nondegenerate x
 
 /-! ### Regularity -/
 

@@ -84,6 +84,7 @@ section InducedConnection
 
 variable [IsManifold I 1 M]
 
+omit [IsManifold I 1 M] in
 /-- At a point where the induced form is strong, `(∇_X (df Y))^⊤ - (∇_Y (df X))^⊤ = [X, Y]` for a
 torsion-free covariant derivative. -/
 theorem tangentialPart_alongMap_mfderiv_sub [IsManifold I 2 M] (ht : cov.IsTorsionFree)
@@ -142,6 +143,7 @@ theorem inducedConnection_apply (hf : ContMDiff I J 2 f)
     g.inducedConnection cov hf hx Y x v =
       g.tangentialPart I f x (cov.alongMap I f (fun y ↦ mfderiv I J f y (Y y)) x v) := (rfl)
 
+omit [IsManifold I 1 M] in
 /-- **The Gauss formula for the induced connection.** The covariant derivative of `df Y` along `f`
 is the sum of the image of the induced derivative of `Y` and the second fundamental form. -/
 theorem alongMap_mfderiv_eq_mfderiv_inducedConnection_add_secondFundamentalForm
@@ -153,6 +155,7 @@ theorem alongMap_mfderiv_eq_mfderiv_inducedConnection_add_secondFundamentalForm
   rw [inducedConnection_apply, secondFundamentalForm_apply (hf x) (hx x) hY,
     mfderiv_tangentialPart_add_normalPart]
 
+omit [IsManifold I 1 M] in
 /-- The connection induced by a torsion-free covariant derivative is torsion free. -/
 theorem isTorsionFree_inducedConnection [IsManifold I 2 M]
     (hf : ContMDiff I J 2 f) (hx : ∀ x, (g.inducedFormL I f x).IsInvertible)
@@ -177,6 +180,7 @@ theorem isMetricCompatible_inducedConnection [IsManifold I ∞ M]
   simpa only [hgM, inducedConnection_apply] using
     hcov.mvfderiv_apply_mfderiv hk (hf x) (isInvertible_inducedFormL_of_apply_eq (hgM x)) hY hZ v
 
+omit [IsManifold I 1 M] in
 /-- **The induced connection is Levi-Civita.** The Levi-Civita connection of `g` induces the
 Levi-Civita connection of the induced metric, for `g` of class at least `C¹`. -/
 theorem isLeviCivitaConnection_inducedConnection [FiniteDimensional ℝ E] [IsManifold I ∞ M]
@@ -209,6 +213,7 @@ theorem contMDiffAt_inducedConnection_apply (hf : ContMDiff I J 2 f)
     contMDiffAt_tangentialPart_apply (hfx.of_le le_self_add) hnk le_rfl (hx x)
       (cov.contMDiffAt_alongMap_apply hdf hX)
 
+omit [IsManifold I 1 M] in
 /-- **Regularity of the induced connection.** The connection induced along a `C^{n+2}` map by a
 metric and a covariant derivative of class `C^n` has class `C^n`. -/
 theorem contMDiffCovariantDerivative_inducedConnection [IsManifold I ∞ M] [T2Space M]

@@ -256,8 +256,8 @@ def secondFundamentalForm : TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ
 
 private theorem secondFundamentalForm_eq_normalConnectionMFDerivHom [FiniteDimensional ℝ E]
     (hf : ContMDiffAt I J 2 f x) (hx : (g.inducedFormL I f x).IsInvertible) :
-    g.secondFundamentalForm I cov f x = normalConnectionMFDerivHom cov hf hx :=
-  dite_eq_left ⟨hf, hx⟩
+    g.secondFundamentalForm I cov f x = normalConnectionMFDerivHom cov hf hx := by
+  rw [secondFundamentalForm, dite_eq_left ⟨hf, hx⟩]
 
 /-- The second fundamental form at `(v, Y x)` is the normal part of the covariant derivative of
 `df Y` in the direction `v`. -/
@@ -277,7 +277,8 @@ theorem secondFundamentalForm_apply (hf : ContMDiffAt I J 2 f x)
 not strong. -/
 theorem secondFundamentalForm_of_not
     (h : ¬(ContMDiffAt I J 2 f x ∧ (g.inducedFormL I f x).IsInvertible)) :
-    g.secondFundamentalForm I cov f x = 0 := dite_eq_right h
+    g.secondFundamentalForm I cov f x = 0 := by
+  rw [secondFundamentalForm, dite_eq_right h]
 
 /-- The second fundamental form is zero at a point where the map is not `C²`. -/
 theorem secondFundamentalForm_of_not_contMDiffAt (hf : ¬ContMDiffAt I J 2 f x) :
