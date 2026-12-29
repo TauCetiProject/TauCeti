@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Functor.Derived.Adjunction
 public import TauCeti.AlgebraicTopology.ModelCategory.BrownLemma
-public import TauCeti.AlgebraicTopology.ModelCategory.Quillen
+public import TauCeti.AlgebraicTopology.ModelCategory.Quillen.Basic
 import Mathlib.AlgebraicTopology.ModelCategory.DerivabilityStructureCofibrant
 import Mathlib.AlgebraicTopology.ModelCategory.DerivabilityStructureFibrant
 import TauCeti.CategoryTheory.Localization.DerivabilityStructure.Derives
@@ -15,11 +15,11 @@ import TauCeti.CategoryTheory.Localization.DerivabilityStructure.Derives
 /-!
 # The derived adjunction of a Quillen adjunction
 
-Let `F : C ⥤ D` be a left Quillen functor between model categories. By Ken Brown's lemma, `F` sends
-weak equivalences between cofibrant objects to weak equivalences. So if `L : D ⥤ H` inverts the weak
-equivalences of `D`, then `F ⋙ L` has a pointwise left derived functor, and left derived functors of
-`F ⋙ L` are absolute: they are preserved by postcomposition with any functor. Dually for right
-Quillen functors.
+Let `F : C ⥤ D` be a left Quillen functor on a model category `C`. The target `D` only needs classes
+of cofibrations and weak equivalences. Ken Brown's lemma shows that, if `L : D ⥤ H` inverts the weak
+equivalences of `D`, then `F ⋙ L` inverts the weak equivalences between cofibrant objects. So
+`F ⋙ L` has a pointwise left derived functor, and left derived functors of `F ⋙ L` are absolute:
+they are preserved by postcomposition with any functor. Dually for right Quillen functors.
 
 For a Quillen adjunction `adj : F ⊣ G` this absoluteness is the hypothesis of Mathlib's
 `CategoryTheory.Adjunction.derived`. So any left derived functor `(LF, α)` of `F` is left adjoint to
@@ -47,14 +47,15 @@ open HomotopicalAlgebra
 
 namespace CategoryTheory
 
-variable {C D HC HD H E : Type*} [Category* C] [ModelCategory C] [Category* D] [ModelCategory D]
+variable {C D HC HD H E : Type*} [Category* C] [Category* D]
   [Category* HC] [Category* HD] [Category* H] [Category* E]
 
 namespace Functor
 
 namespace IsLeftQuillen
 
-variable (F : C ⥤ D) [F.IsLeftQuillen] {L : D ⥤ H}
+variable [ModelCategory C] [CategoryWithCofibrations D] [CategoryWithWeakEquivalences D]
+  (F : C ⥤ D) [F.IsLeftQuillen] {L : D ⥤ H}
 
 /-- If `F` is left Quillen and `L` inverts the weak equivalences of its target, then `F ⋙ L` is
 derived by the inclusion of cofibrant objects. -/
@@ -71,9 +72,9 @@ instance hasPointwiseLeftDerivedFunctor (L : D ⥤ H) [L.IsLocalization (weakEqu
     (Localization.inverts L _)).hasPointwiseLeftDerivedFunctor
 
 variable {F} in
-/-- Left derived functors of left Quillen functors are absolute: if `(LF, α)` is a left derived
-functor of `F ⋙ L`, then `LF ⋙ K` is a left derived functor of `(F ⋙ L) ⋙ K` for every functor
-`K`. -/
+/-- Let `F` be left Quillen and let `L` invert the weak equivalences of its target. Then left
+derived functors of `F ⋙ L` are absolute: if `(LF, α)` is one, then `LF ⋙ K` is a left derived
+functor of `(F ⋙ L) ⋙ K` for every functor `K`. -/
 lemma isLeftDerivedFunctor_comp (hL : (weakEquivalences D).IsInvertedBy L) {LC : C ⥤ HC}
     [LC.IsLocalization (weakEquivalences C)] {LF : HC ⥤ H} (α : LC ⋙ LF ⟶ F ⋙ L)
     [LF.IsLeftDerivedFunctor α (weakEquivalences C)] (K : H ⥤ E) :
@@ -85,7 +86,8 @@ end IsLeftQuillen
 
 namespace IsRightQuillen
 
-variable (G : D ⥤ C) [G.IsRightQuillen] {L : C ⥤ H}
+variable [ModelCategory D] [CategoryWithFibrations C] [CategoryWithWeakEquivalences C]
+  (G : D ⥤ C) [G.IsRightQuillen] {L : C ⥤ H}
 
 /-- If `G` is right Quillen and `L` inverts the weak equivalences of its target, then `G ⋙ L` is
 derived by the inclusion of fibrant objects. -/
@@ -102,9 +104,9 @@ instance hasPointwiseRightDerivedFunctor (L : C ⥤ H) [L.IsLocalization (weakEq
     (Localization.inverts L _)).hasPointwiseRightDerivedFunctor
 
 variable {G} in
-/-- Right derived functors of right Quillen functors are absolute: if `(RG, β)` is a right derived
-functor of `G ⋙ L`, then `RG ⋙ K` is a right derived functor of `(G ⋙ L) ⋙ K` for every functor
-`K`. -/
+/-- Let `G` be right Quillen and let `L` invert the weak equivalences of its target. Then right
+derived functors of `G ⋙ L` are absolute: if `(RG, β)` is one, then `RG ⋙ K` is a right derived
+functor of `(G ⋙ L) ⋙ K` for every functor `K`. -/
 lemma isRightDerivedFunctor_comp (hL : (weakEquivalences C).IsInvertedBy L) {LD : D ⥤ HD}
     [LD.IsLocalization (weakEquivalences D)] {RG : HD ⥤ H} (β : G ⋙ L ⟶ LD ⋙ RG)
     [RG.IsRightDerivedFunctor β (weakEquivalences D)] (K : H ⥤ E) :
@@ -118,7 +120,7 @@ end Functor
 
 namespace Adjunction
 
-variable {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G) [adj.IsQuillen]
+variable [ModelCategory C] [ModelCategory D] {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G) [adj.IsQuillen]
   {LC : C ⥤ HC} [LC.IsLocalization (weakEquivalences C)]
   {LD : D ⥤ HD} [LD.IsLocalization (weakEquivalences D)]
   {LF : HC ⥤ HD} (α : LC ⋙ LF ⟶ F ⋙ LD) [LF.IsLeftDerivedFunctor α (weakEquivalences C)]
