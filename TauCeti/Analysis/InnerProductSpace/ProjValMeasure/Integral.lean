@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.PosOpValMeasure.Integral
+public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Basic
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
-public import Mathlib.Analysis.CStarAlgebra.Spectrum
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 
@@ -185,16 +185,14 @@ theorem integral_ofSimpleFunc_map {β : Type*} (P : ProjValMeasure X H) (s : Sim
     (g : β → ℂ) :
     P.integral (BoundedBorelFunction.ofSimpleFunc (s.map g)) =
       ∑ c ∈ s.range, g c • P.proj (s ⁻¹' {c}) (s.measurableSet_fiber c) := by
-  simp [BoundedBorelFunction.ofSimpleFunc_map_eq_sum_indicator, map_sum]
+  simpa only [PosOpValMeasure.integral_toPosOpValMeasure, toPosOpValMeasure_effect] using
+    P.toPosOpValMeasure.integral_ofSimpleFunc_map s g
 
 /-- The projections `P(s ⁻¹' {c})` of the fibres of a simple function `s` sum to the identity:
 the fibres partition `X`. -/
 theorem sum_proj_preimage_singleton {β : Type*} (P : ProjValMeasure X H) (s : SimpleFunc X β) :
     ∑ c ∈ s.range, P.proj (s ⁻¹' {c}) (s.measurableSet_fiber c) = 1 := by
-  have h : BoundedBorelFunction.ofSimpleFunc (s.map fun _ ↦ (1 : ℂ)) = 1 := by
-    ext x
-    simp
-  simpa [h] using (P.integral_ofSimpleFunc_map s fun _ ↦ 1).symm
+  simpa only [toPosOpValMeasure_effect] using P.toPosOpValMeasure.sum_effect_preimage_singleton s
 
 /-- Multiplying an operator integral on the left by `P(B)` restricts the symbol to `B`. -/
 theorem proj_mul_integral (P : ProjValMeasure X H) {B : Set X} (hB : MeasurableSet B)

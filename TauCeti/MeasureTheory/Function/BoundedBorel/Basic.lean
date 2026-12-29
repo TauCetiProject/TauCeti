@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
+import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
 import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 
 /-!
@@ -527,23 +528,26 @@ theorem ofSimpleFunc_piecewise_const_zero (s : Set X) (hs : MeasurableSet s) (c 
 
 /-- The symbol `g ∘ s` for a simple function `s` is the finite linear combination of the indicators
 of its fibres weighted by `g`. -/
-theorem ofSimpleFunc_map_eq_sum_indicator {β : Type*} (s : MeasureTheory.SimpleFunc X β)
-    (g : β → ℂ) :
+theorem _root_.MeasureTheory.SimpleFunc.ofSimpleFunc_map_eq_sum_indicator {β : Type*}
+    (s : MeasureTheory.SimpleFunc X β) (g : β → ℂ) :
     ofSimpleFunc (s.map g) =
       ∑ c ∈ s.range, g c • indicator (s ⁻¹' {c}) (s.measurableSet_fiber c) 1 := by
-  ext x
-  rw [sum_apply, Finset.sum_eq_single_of_mem (s x) (s.mem_range_self x)]
-  · simp
-  · intro c _ hc
-    simp [Ne.symm hc]
+  rw [s.map_eq_sum_restrict_const g, map_sum]
+  refine Finset.sum_congr rfl fun c _ => ?_
+  rw [MeasureTheory.SimpleFunc.restrict_eq_piecewise _ (s.measurableSet_fiber c),
+    ofSimpleFunc_piecewise_const_zero]
 
 /-- A complex simple symbol is the finite linear combination of the indicators of its fibres
 weighted by its values. -/
-theorem ofSimpleFunc_eq_sum_indicator (s : MeasureTheory.SimpleFunc X ℂ) :
+theorem _root_.MeasureTheory.SimpleFunc.ofSimpleFunc_eq_sum_indicator
+    (s : MeasureTheory.SimpleFunc X ℂ) :
     ofSimpleFunc s =
       ∑ c ∈ s.range, c • indicator (s ⁻¹' {c}) (s.measurableSet_fiber c) 1 := by
-  have hs : s.map id = s := by ext x; rfl
-  simpa only [hs, id_eq] using ofSimpleFunc_map_eq_sum_indicator s id
+  conv_lhs => rw [s.eq_sum_restrict_const]
+  rw [map_sum]
+  refine Finset.sum_congr rfl fun c _ => ?_
+  rw [MeasureTheory.SimpleFunc.restrict_eq_piecewise _ (s.measurableSet_fiber c),
+    ofSimpleFunc_piecewise_const_zero]
 
 /-- **Uniform approximation by simple symbols.** Every bounded Borel symbol is the limit, in the
 supremum norm, of simple symbols whose values are bounded by its norm. -/
@@ -562,6 +566,50 @@ theorem exists_seq_tendsto_ofSimpleFunc (f : BoundedBorelFunction X) :
 theorem denseRange_ofSimpleFunc : DenseRange (ofSimpleFunc (X := X)) := fun f ↦ by
   obtain ⟨g, -, hg⟩ := exists_seq_tendsto_ofSimpleFunc f
   exact mem_closure_of_tendsto hg (Eventually.of_forall fun n ↦ Set.mem_range_self _)
+
+/-- The complex linear span of indicators of measurable sets is dense in
+`BoundedBorelFunction X`. -/
+theorem topologicalClosure_span_indicator_one :
+    (Submodule.span ℂ
+      {f : BoundedBorelFunction X | ∃ (B : Set X) (hB : MeasurableSet B),
+        f = indicator B hB 1}).topologicalClosure = ⊤ := by
+  let S := Submodule.span ℂ
+    {f : BoundedBorelFunction X | ∃ (B : Set X) (hB : MeasurableSet B),
+      f = indicator B hB 1}
+  rw [eq_top_iff]
+  intro f _
+  refine denseRange_ofSimpleFunc.induction_on f S.isClosed_topologicalClosure fun s => ?_
+  rw [s.ofSimpleFunc_eq_sum_indicator]
+  exact Submodule.sum_mem _ fun c _ => Submodule.smul_mem _ _
+    (Submodule.le_topologicalClosure S
+      (Submodule.subset_span ⟨s ⁻¹' {c}, s.measurableSet_fiber c, rfl⟩))
+
+/-- If a family of continuous complex-linear maps `T i : BoundedBorelFunction X →ₗ[ℂ] E` has
+values whose linear span is dense in `E`, then the images of indicators of measurable sets already
+have dense linear span in `E`. -/
+theorem topologicalClosure_span_indicator_apply_eq_top
+    {E ι : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    (T : ι → BoundedBorelFunction X →ₗ[ℂ] E) (hT : ∀ i, Continuous (T i))
+    (hmin : (Submodule.span ℂ
+      {x : E | ∃ (i : ι) (f : BoundedBorelFunction X), x = T i f}).topologicalClosure = ⊤) :
+    (Submodule.span ℂ
+      {x : E | ∃ (i : ι) (B : Set X) (hB : MeasurableSet B),
+        x = T i (indicator B hB 1)}).topologicalClosure = ⊤ := by
+  let S := Submodule.span ℂ
+    {x : E | ∃ (i : ι) (B : Set X) (hB : MeasurableSet B),
+      x = T i (indicator B hB 1)}
+  have hmem (i : ι) (f : BoundedBorelFunction X) : T i f ∈ S.topologicalClosure := by
+    refine denseRange_ofSimpleFunc.induction_on f
+      (S.isClosed_topologicalClosure.preimage (hT i)) fun s => ?_
+    rw [s.ofSimpleFunc_eq_sum_indicator, map_sum]
+    refine Submodule.sum_mem _ fun c _ => ?_
+    rw [map_smul]
+    exact Submodule.smul_mem _ _ (Submodule.le_topologicalClosure S
+      (Submodule.subset_span ⟨i, s ⁻¹' {c}, s.measurableSet_fiber c, rfl⟩))
+  rw [eq_top_iff, ← hmin]
+  exact Submodule.topologicalClosure_minimal _
+    (Submodule.span_le.mpr (by rintro _ ⟨i, f, rfl⟩; exact hmem i f))
+    S.isClosed_topologicalClosure
 
 section ContinuousMap
 

@@ -43,31 +43,29 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 
 /-- Push a projection-valued measure forward along a measurable map. -/
 noncomputable def map (P : ProjValMeasure X H) (f : X → Y) (hf : Measurable f) :
-    ProjValMeasure Y H where
-  proj B hB := P.proj (f ⁻¹' B) (hf hB)
-  diag ξ := Measure.map f (P.diag ξ)
-  diag_finite _ := inferInstance
-  inner_proj B hB ξ := by
-    simpa only [Measure.map_apply hf hB] using
-      P.inner_proj (f ⁻¹' B) (hf hB) ξ
-  proj_univ := by
-    simpa only [Set.preimage_univ] using P.proj_univ
-  proj_inter B C hB hC := by
-    simpa only [Set.preimage_inter] using
+    ProjValMeasure Y H :=
+  ofPosOpValMeasure (P.toPosOpValMeasure.map f hf) fun B C hB hC => by
+    simpa only [PosOpValMeasure.map_effect, toPosOpValMeasure_effect, Set.preimage_inter] using
       P.proj_inter (f ⁻¹' B) (f ⁻¹' C) (hf hB) (hf hC)
 
 /-- Evaluating the transported PVM on a measurable set is evaluating its preimage. -/
 @[simp]
 theorem map_proj (P : ProjValMeasure X H) (f : X → Y) (hf : Measurable f)
     (B : Set Y) (hB : MeasurableSet B) :
-    (P.map f hf).proj B hB = P.proj (f ⁻¹' B) (hf hB) :=
-  (rfl)
+    (P.map f hf).proj B hB = P.proj (f ⁻¹' B) (hf hB) := by
+  simp [map]
 
 /-- Diagonal scalar measures are pushed forward by the same measurable map. -/
 @[simp]
 theorem map_diag (P : ProjValMeasure X H) (f : X → Y) (hf : Measurable f) (ξ : H) :
-    (P.map f hf).diag ξ = Measure.map f (P.diag ξ) :=
-  (rfl)
+    (P.map f hf).diag ξ = Measure.map f (P.diag ξ) := by
+  simp [map]
+
+/-- Viewing a pushforward PVM as a POVM agrees with pushing forward the underlying POVM. -/
+@[simp]
+theorem toPosOpValMeasure_map (P : ProjValMeasure X H) (f : X → Y) (hf : Measurable f) :
+    (P.map f hf).toPosOpValMeasure = P.toPosOpValMeasure.map f hf := by
+  simp [map]
 
 /-- Measurable maps agreeing PVM-almost everywhere transport the same PVM. -/
 theorem map_congr_ae (P : ProjValMeasure X H) {f g : X → Y}
@@ -81,10 +79,8 @@ theorem map_congr_ae (P : ProjValMeasure X H) {f g : X → Y}
 /-- Transport along the identity measurable map leaves the PVM unchanged. -/
 @[simp]
 theorem map_id (P : ProjValMeasure X H) :
-    P.map (id : X → X) measurable_id = P := by
-  apply ProjValMeasure.ext
-  intro B hB
-  simp only [map_proj, Set.preimage_id]
+    P.map (id : X → X) measurable_id = P :=
+  toPosOpValMeasure_injective (by simp)
 
 /-- Two measurable maps into a countably separated space transport a PVM to the same
 projection-valued measure exactly when they agree PVM-almost everywhere. -/
@@ -112,17 +108,8 @@ theorem map_eq_self_iff [MeasurableSpace.CountablySeparated X] (P : ProjValMeasu
 @[simp]
 theorem map_map (P : ProjValMeasure X H) (f : X → Y) (g : Y → Z)
     (hf : Measurable f) (hg : Measurable g) :
-    (P.map f hf).map g hg = P.map (g ∘ f) (hg.comp hf) := by
-  apply ProjValMeasure.ext
-  intro B hB
-  simp only [map_proj, Set.preimage_comp]
-
-/-- Viewing a pushforward PVM as a POVM agrees with pushing forward the underlying POVM. -/
-@[simp]
-theorem toPosOpValMeasure_map (P : ProjValMeasure X H) (f : X → Y) (hf : Measurable f) :
-    (P.map f hf).toPosOpValMeasure = P.toPosOpValMeasure.map f hf := by
-  ext B hB
-  simp
+    (P.map f hf).map g hg = P.map (g ∘ f) (hg.comp hf) :=
+  toPosOpValMeasure_injective (by simp)
 
 /-- **Change of variables** for the integral against a projection-valued measure: integrating a
 bounded Borel symbol `f` on `Y` against the transported measure `P.map κ hκ` is integrating its

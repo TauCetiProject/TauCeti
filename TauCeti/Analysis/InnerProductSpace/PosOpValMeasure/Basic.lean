@@ -11,12 +11,27 @@ Copyright (c) 2026 Spectra Formalization Project.
 Authors: Adam Bornemann
 Released under the Apache 2.0 license.
 -/
+/-
+Adapted from: `TauCeti/Analysis/InnerProductSpace/ProjValMeasure/Basic.lean`
+  (carrier structure, effect/additivity laws, diagonal measure laws, and extensionality).
+Copyright (c) 2026 Kitware, Inc. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Jon Crall, Claude Opus 5, qwen3.8-27b-dbirks-hyperqwen-huge
+-/
+/-
+Adapted from: `TauCeti/Analysis/InnerProductSpace/ProjValMeasure/Map.lean`
+  (measurable pushforward `map`, `map_effect`, `map_diag`, `map_id`, and `map_map`).
+Copyright (c) 2026 Kitware, Inc. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Jon Crall, GPT-6
+-/
 module
 
 public import Mathlib.Analysis.InnerProductSpace.StarOrder
-public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Basic
+public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
+import Mathlib.MeasureTheory.Measure.Real
 import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 
 /-!
@@ -42,8 +57,8 @@ classical weak-operator countably additive axioms.
 * `TauCeti.PosOpValMeasure.mkOfEffect`: constructs a POVM from positive operators summing weakly
   to the identity on countable measurable partitions.
 * `TauCeti.PosOpValMeasure.isSelfAdjoint_effect`, `isPositive_effect`, `effect_nonneg`,
-  `effect_le_one`, `effect_mono`, `norm_effect_le_one`, `effect_union`, `effect_compl`,
-  `effect_empty`: the classical effect and additivity laws.
+  `effect_le_one`, `effect_mono`, `norm_effect_le_one`, `effect_union`, `effect_biUnion_finset`,
+  `effect_compl`, `effect_empty`: the classical effect and additivity laws.
 * `TauCeti.PosOpValMeasure.diag_real_univ`, `diag_univ`, `diag_zero`, `diag_smul`, `diag_neg`,
   `diag_add_add_diag_sub`: diagonal scalar measure properties.
 * `TauCeti.PosOpValMeasure.hasSum_inner_effect_self_of_pairwise_disjoint` and
@@ -52,7 +67,6 @@ classical weak-operator countably additive axioms.
   field.
 * `TauCeti.PosOpValMeasure.map`: measurable pushforward (outcome-label transport), with
   `map_id` and `map_map`.
-* `TauCeti.ProjValMeasure.toPosOpValMeasure`: the forgetful embedding of PVMs into POVMs.
 
 ## References
 
@@ -164,6 +178,29 @@ lemma effect_union (E : PosOpValMeasure X H) {B₁ B₂ : Set X}
   push_cast
   ring
 
+/-- For a finite pairwise disjoint family of measurable sets, the effect of their union is the
+sum of their effects. -/
+lemma effect_biUnion_finset {ι : Type*} (E : PosOpValMeasure X H) (s : Finset ι)
+    {f : ι → Set X} (hf : ∀ i, MeasurableSet (f i))
+    (hdisj : (s : Set ι).Pairwise (Disjoint on f)) :
+    E.effect (⋃ i ∈ s, f i) (Finset.measurableSet_biUnion s fun i _ => hf i) =
+      ∑ i ∈ s, E.effect (f i) (hf i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    simp only [Finset.sum_empty]
+    exact (E.effect_congr (by simp) _ MeasurableSet.empty).trans E.effect_empty
+  | @insert a t hat ih =>
+    have hdt : (t : Set ι).Pairwise (Disjoint on f) :=
+      hdisj.mono (by simp [Finset.coe_insert])
+    have hd : Disjoint (f a) (⋃ i ∈ t, f i) :=
+      Set.disjoint_iUnion_right.mpr fun i => Set.disjoint_iUnion_right.mpr fun hi =>
+        hdisj (Finset.mem_insert_self a t) (Finset.mem_insert_of_mem hi)
+          (ne_of_mem_of_not_mem hi hat).symm
+    rw [Finset.sum_insert hat, ← ih hdt,
+      ← E.effect_union (hf a) (Finset.measurableSet_biUnion t fun i _ => hf i) hd]
+    exact E.effect_congr (by simp) _ _
+
 /-- The effect of a complement is the complementary effect `1 - E(B)`. -/
 @[simp]
 lemma effect_compl (E : PosOpValMeasure X H) (B : Set X) (hB : MeasurableSet B) :
@@ -228,23 +265,27 @@ theorem diag_zero (E : PosOpValMeasure X H) : E.diag 0 = 0 := by
   have hne : (E.diag 0) B ≠ ⊤ := measure_ne_top (μ := E.diag 0) (s := B)
   simp [(ENNReal.toReal_eq_zero_iff _).mp hr |>.resolve_right hne]
 
+private lemma diag_real_eq_re_inner_effect (E : PosOpValMeasure X H) (B : Set X)
+    (hB : MeasurableSet B) (ξ : H) :
+    (E.diag ξ).real B = (⟪ξ, E.effect B hB ξ⟫_ℂ).re := by
+  rw [measureReal_def, E.inner_effect B hB ξ, Complex.ofReal_re]
+
+private lemma measure_eq_of_real_eq {μ ν : Measure X} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    (h : ∀ (B : Set X), MeasurableSet B → μ.real B = ν.real B) : μ = ν :=
+  Measure.ext fun B hB =>
+    (ENNReal.toReal_eq_toReal_iff' (measure_ne_top μ B) (measure_ne_top ν B)).mp (h B hB)
+
 /-- Scaling a vector by `c` scales its diagonal scalar measure by `‖c‖ₑ ^ 2`. -/
 theorem diag_smul (E : PosOpValMeasure X H) (c : ℂ) (ξ : H) :
     E.diag (c • ξ) = (‖c‖ₑ ^ 2) • E.diag ξ := by
-  refine Measure.ext fun B hB => ?_
-  have h : (((E.diag (c • ξ)) B).toReal : ℂ) =
-      (((‖c‖ ^ 2) * ((E.diag ξ) B).toReal : ℝ) : ℂ) := by
-    rw [← E.inner_effect B hB (c • ξ), map_smul, inner_smul_left, inner_smul_right,
-      ← mul_assoc, RCLike.conj_mul, E.inner_effect]
-    push_cast
-    rfl
-  have hr : ((E.diag (c • ξ)) B).toReal = ((‖c‖ₑ ^ 2 • E.diag ξ) B).toReal := by
-    rw [smul_apply, smul_eq_mul, ENNReal.toReal_mul, ENNReal.toReal_pow, toReal_eNorm]
-    exact_mod_cast h
-  exact (ENNReal.toReal_eq_toReal_iff'
-    (measure_ne_top (μ := E.diag (c • ξ)) (s := B))
-    (ENNReal.mul_ne_top (ENNReal.pow_ne_top eNorm_ne_top)
-      (measure_ne_top (μ := E.diag ξ) (s := B)))).mp hr
+  have : IsFiniteMeasure ((‖c‖ₑ ^ 2) • E.diag ξ) :=
+    ⟨by rw [smul_apply, smul_eq_mul]
+        exact ENNReal.mul_lt_top (ENNReal.pow_lt_top eNorm_lt_top) (measure_lt_top _ _)⟩
+  refine measure_eq_of_real_eq fun B hB => ?_
+  rw [measureReal_ennreal_smul_apply, ENNReal.toReal_pow, toReal_eNorm,
+    E.diag_real_eq_re_inner_effect B hB, E.diag_real_eq_re_inner_effect B hB,
+    map_smul, inner_smul_left, inner_smul_right, ← mul_assoc, RCLike.conj_mul]
+  simp [sq, Complex.mul_re, mul_assoc]
 
 /-- Negating a vector leaves its diagonal scalar measure unchanged. -/
 @[simp]
@@ -255,54 +296,45 @@ theorem diag_neg (E : PosOpValMeasure X H) (ξ : H) : E.diag (-ξ) = E.diag ξ :
 `ξ - η` equals twice the sum of the diagonal measures of `ξ` and `η`. -/
 theorem diag_add_add_diag_sub (E : PosOpValMeasure X H) (ξ η : H) :
     E.diag (ξ + η) + E.diag (ξ - η) = (2 : ℝ≥0∞) • E.diag ξ + (2 : ℝ≥0∞) • E.diag η := by
-  refine Measure.ext fun B hB => ?_
-  have hcomplex :
-      (((E.diag (ξ + η) + E.diag (ξ - η)) B).toReal : ℂ) =
-        ((((2 : ℝ≥0∞) • E.diag ξ + (2 : ℝ≥0∞) • E.diag η) B).toReal : ℂ) := by
-    have h₁ := measure_ne_top (μ := E.diag (ξ + η)) (s := B)
-    have h₂ := measure_ne_top (μ := E.diag (ξ - η)) (s := B)
-    have h₃ := measure_ne_top (μ := E.diag ξ) (s := B)
-    have h₄ := measure_ne_top (μ := E.diag η) (s := B)
-    rw [add_apply, ENNReal.toReal_add h₁ h₂, add_apply, smul_apply, smul_apply,
-      smul_eq_mul, smul_eq_mul,
-      ENNReal.toReal_add (ENNReal.mul_ne_top (by norm_num) h₃)
-        (ENNReal.mul_ne_top (by norm_num) h₄),
-      ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_ofNat]
-    push_cast
-    simp only [← E.inner_effect B hB, map_add, map_sub, inner_add_left, inner_add_right,
-      inner_sub_left, inner_sub_right]
-    ring
-  have hreal : ((E.diag (ξ + η) + E.diag (ξ - η)) B).toReal =
-      (((2 : ℝ≥0∞) • E.diag ξ + (2 : ℝ≥0∞) • E.diag η) B).toReal := by
-    exact_mod_cast hcomplex
-  exact (ENNReal.toReal_eq_toReal_iff'
-    (ENNReal.add_ne_top.mpr ⟨measure_ne_top _ _, measure_ne_top _ _⟩)
-    (ENNReal.add_ne_top.mpr ⟨ENNReal.mul_ne_top (by norm_num) (measure_ne_top _ _),
-      ENNReal.mul_ne_top (by norm_num) (measure_ne_top _ _)⟩)).mp hreal
+  have : IsFiniteMeasure ((2 : ℝ≥0∞) • E.diag ξ) :=
+    ⟨by rw [smul_apply, smul_eq_mul]
+        exact ENNReal.mul_lt_top (by norm_num) (measure_lt_top _ _)⟩
+  have : IsFiniteMeasure ((2 : ℝ≥0∞) • E.diag η) :=
+    ⟨by rw [smul_apply, smul_eq_mul]
+        exact ENNReal.mul_lt_top (by norm_num) (measure_lt_top _ _)⟩
+  refine measure_eq_of_real_eq fun B hB => ?_
+  rw [measureReal_add_apply, measureReal_add_apply, measureReal_ennreal_smul_apply,
+    measureReal_ennreal_smul_apply, ENNReal.toReal_ofNat]
+  simp only [E.diag_real_eq_re_inner_effect B hB, map_add, map_sub, inner_add_left, inner_add_right,
+    inner_sub_left, inner_sub_right, Complex.add_re, Complex.sub_re]
+  ring
 
 /-! ## Weak-operator countable additivity -/
 
-/-- Diagonal weak-operator countable additivity on pairwise disjoint measurable sequences. -/
-theorem hasSum_inner_effect_self_of_pairwise_disjoint (E : PosOpValMeasure X H)
-    {f : ℕ → Set X} (hf : ∀ n, MeasurableSet (f n)) (hdisj : Pairwise (Disjoint on f)) (ξ : H) :
-    HasSum (fun n => ⟪ξ, E.effect (f n) (hf n) ξ⟫_ℂ)
-      ⟪ξ, E.effect (⋃ n, f n) (MeasurableSet.iUnion hf) ξ⟫_ℂ := by
+/-- Diagonal weak-operator countable additivity on countable pairwise disjoint measurable
+families. -/
+theorem hasSum_inner_effect_self_of_pairwise_disjoint {ι : Type*} [Countable ι]
+    (E : PosOpValMeasure X H) {f : ι → Set X} (hf : ∀ i, MeasurableSet (f i))
+    (hdisj : Pairwise (Disjoint on f)) (ξ : H) :
+    HasSum (fun i => ⟪ξ, E.effect (f i) (hf i) ξ⟫_ℂ)
+      ⟪ξ, E.effect (⋃ i, f i) (MeasurableSet.iUnion hf) ξ⟫_ℂ := by
   simp_rw [E.inner_effect]
-  have htsum : ∑' n, E.diag ξ (f n) = E.diag ξ (⋃ n, f n) :=
+  have htsum : ∑' i, E.diag ξ (f i) = E.diag ξ (⋃ i, f i) :=
     (measure_iUnion hdisj hf).symm
-  have hne : ∑' n, E.diag ξ (f n) ≠ ⊤ := by
-    rw [htsum]; exact measure_ne_top (μ := E.diag ξ) (s := ⋃ n, f n)
-  have hreal : HasSum (fun n => (E.diag ξ (f n)).toReal) ((E.diag ξ (⋃ n, f n)).toReal) := by
-    rw [← htsum, ENNReal.tsum_toReal_eq fun n => measure_ne_top (μ := E.diag ξ) (s := f n)]
+  have hne : ∑' i, E.diag ξ (f i) ≠ ⊤ := by
+    rw [htsum]; exact measure_ne_top (μ := E.diag ξ) (s := ⋃ i, f i)
+  have hreal : HasSum (fun i => (E.diag ξ (f i)).toReal) ((E.diag ξ (⋃ i, f i)).toReal) := by
+    rw [← htsum, ENNReal.tsum_toReal_eq fun i => measure_ne_top (μ := E.diag ξ) (s := f i)]
     exact ENNReal.hasSum_toReal hne
   exact Complex.ofRealCLM.hasSum hreal
 
-/-- Weak-operator countable additivity of a POVM on pairwise disjoint measurable sequences. -/
-theorem hasSum_inner_effect_of_pairwise_disjoint (E : PosOpValMeasure X H)
-    {f : ℕ → Set X} (hf : ∀ n, MeasurableSet (f n)) (hdisj : Pairwise (Disjoint on f))
-    (η ξ : H) :
-    HasSum (fun n => ⟪η, E.effect (f n) (hf n) ξ⟫_ℂ)
-      ⟪η, E.effect (⋃ n, f n) (MeasurableSet.iUnion hf) ξ⟫_ℂ := by
+/-- Weak-operator countable additivity of a POVM on countable pairwise disjoint measurable
+families. -/
+theorem hasSum_inner_effect_of_pairwise_disjoint {ι : Type*} [Countable ι]
+    (E : PosOpValMeasure X H) {f : ι → Set X} (hf : ∀ i, MeasurableSet (f i))
+    (hdisj : Pairwise (Disjoint on f)) (η ξ : H) :
+    HasSum (fun i => ⟪η, E.effect (f i) (hf i) ξ⟫_ℂ)
+      ⟪η, E.effect (⋃ i, f i) (MeasurableSet.iUnion hf) ξ⟫_ℂ := by
   have h1 := E.hasSum_inner_effect_self_of_pairwise_disjoint hf hdisj (ξ + η)
   have h2 := E.hasSum_inner_effect_self_of_pairwise_disjoint hf hdisj (ξ + Complex.I • η)
   have h3 := E.hasSum_inner_effect_self_of_pairwise_disjoint hf hdisj (ξ - η)
@@ -365,6 +397,20 @@ theorem mkOfEffect_effect
     (hpos huniv hadd) (B : Set X) (hB : MeasurableSet B) :
     (mkOfEffect effect hpos huniv hadd).effect B hB = effect B hB :=
   (rfl)
+
+/-- Evaluating the diagonal measure of `mkOfEffect` on a measurable set gives the real part of the
+diagonal matrix element as an extended nonnegative real. -/
+@[simp]
+theorem mkOfEffect_diag_apply
+    (effect : ∀ B : Set X, MeasurableSet B → (H →L[ℂ] H))
+    (hpos huniv hadd) (ξ : H) (B : Set X) (hB : MeasurableSet B) :
+    (mkOfEffect effect hpos huniv hadd).diag ξ B =
+      ENNReal.ofReal (⟪ξ, effect B hB ξ⟫_ℂ).re := by
+  have h := (mkOfEffect effect hpos huniv hadd).inner_effect B hB ξ
+  rw [mkOfEffect_effect] at h
+  have hre := congrArg Complex.re h
+  simp only [Complex.ofReal_re] at hre
+  rw [hre, ENNReal.ofReal_toReal (measure_ne_top _ _)]
 
 /-! ## Extensionality -/
 
@@ -444,38 +490,5 @@ theorem map_map (E : PosOpValMeasure X H) (f : X → Y) (g : Y → Z)
   simp only [map_effect, Set.preimage_comp]
 
 end PosOpValMeasure
-
-/-! ## Embedding of PVMs into POVMs -/
-
-namespace ProjValMeasure
-
-/-- View a projection-valued measure as a positive operator-valued measure by forgetting
-multiplicativity. -/
-def toPosOpValMeasure (P : ProjValMeasure X H) : PosOpValMeasure X H where
-  effect := P.proj
-  diag := P.diag
-  diag_finite := P.diag_finite
-  inner_effect := P.inner_proj
-  effect_univ := P.proj_univ
-
-/-- The effect of `P.toPosOpValMeasure` on a measurable set is `P.proj`. -/
-@[simp]
-theorem toPosOpValMeasure_effect (P : ProjValMeasure X H) (B : Set X) (hB : MeasurableSet B) :
-    P.toPosOpValMeasure.effect B hB = P.proj B hB :=
-  (rfl)
-
-/-- The diagonal measure of `P.toPosOpValMeasure` is `P.diag`. -/
-@[simp]
-theorem toPosOpValMeasure_diag (P : ProjValMeasure X H) (ξ : H) :
-    P.toPosOpValMeasure.diag ξ = P.diag ξ :=
-  (rfl)
-
-/-- Forgetting multiplicativity is injective on projection-valued measures. -/
-theorem toPosOpValMeasure_injective :
-    Function.Injective (toPosOpValMeasure (X := X) (H := H)) :=
-  fun _ _ h => ProjValMeasure.ext fun B hB =>
-    congrArg (fun E : PosOpValMeasure X H => E.effect B hB) h
-
-end ProjValMeasure
 
 end TauCeti

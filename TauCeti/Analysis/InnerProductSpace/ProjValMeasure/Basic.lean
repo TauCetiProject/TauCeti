@@ -13,13 +13,14 @@ Released under the Apache 2.0 license.
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.PosOpValMeasure.Basic
 public import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 public import Mathlib.MeasureTheory.Measure.MutuallySingular
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import TauCeti.MeasureTheory.Measure.DisjointUnion
-import TauCeti.Analysis.InnerProductSpace.Parallelogram
+import TauCeti.Analysis.InnerProductSpace.Operator.OrthogonalSum
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
 /-!
@@ -117,6 +118,66 @@ attribute [simp] ProjValMeasure.proj_univ
 
 namespace ProjValMeasure
 
+/-! ## Conversion to and from `PosOpValMeasure` -/
+
+/-- View a projection-valued measure as a positive operator-valued measure by forgetting
+multiplicativity. -/
+def toPosOpValMeasure (P : ProjValMeasure X H) : PosOpValMeasure X H where
+  effect := P.proj
+  diag := P.diag
+  diag_finite := P.diag_finite
+  inner_effect := P.inner_proj
+  effect_univ := P.proj_univ
+
+/-- The effect of `P.toPosOpValMeasure` on a measurable set is `P.proj`. -/
+@[simp]
+theorem toPosOpValMeasure_effect (P : ProjValMeasure X H) (B : Set X) (hB : MeasurableSet B) :
+    P.toPosOpValMeasure.effect B hB = P.proj B hB :=
+  (rfl)
+
+/-- The diagonal measure of `P.toPosOpValMeasure` is `P.diag`. -/
+@[simp]
+theorem toPosOpValMeasure_diag (P : ProjValMeasure X H) (ξ : H) :
+    P.toPosOpValMeasure.diag ξ = P.diag ξ :=
+  (rfl)
+
+/-- Equip a multiplicative `PosOpValMeasure` with the structure of a `ProjValMeasure`. -/
+def ofPosOpValMeasure (E : PosOpValMeasure X H)
+    (hinter : ∀ (B₁ B₂ : Set X) (hB₁ : MeasurableSet B₁) (hB₂ : MeasurableSet B₂),
+      E.effect B₁ hB₁ * E.effect B₂ hB₂ = E.effect (B₁ ∩ B₂) (hB₁.inter hB₂)) :
+    ProjValMeasure X H where
+  proj := E.effect
+  diag := E.diag
+  diag_finite := E.diag_finite
+  inner_proj := E.inner_effect
+  proj_univ := E.effect_univ
+  proj_inter := hinter
+
+/-- The projection of `ofPosOpValMeasure` is the underlying effect. -/
+@[simp]
+theorem ofPosOpValMeasure_proj (E : PosOpValMeasure X H) (hinter)
+    (B : Set X) (hB : MeasurableSet B) :
+    (ofPosOpValMeasure E hinter).proj B hB = E.effect B hB :=
+  (rfl)
+
+/-- The diagonal measure of `ofPosOpValMeasure` is the underlying diagonal measure. -/
+@[simp]
+theorem ofPosOpValMeasure_diag (E : PosOpValMeasure X H) (hinter) (ξ : H) :
+    (ofPosOpValMeasure E hinter).diag ξ = E.diag ξ :=
+  (rfl)
+
+/-- Forgetting multiplicativity after `ofPosOpValMeasure` recovers the original POVM. -/
+@[simp]
+theorem toPosOpValMeasure_ofPosOpValMeasure (E : PosOpValMeasure X H) (hinter) :
+    (ofPosOpValMeasure E hinter).toPosOpValMeasure = E :=
+  (rfl)
+
+/-- Reconstructing a PVM from `P.toPosOpValMeasure` recovers `P`. -/
+@[simp]
+theorem ofPosOpValMeasure_toPosOpValMeasure (P : ProjValMeasure X H) (hinter) :
+    ofPosOpValMeasure P.toPosOpValMeasure hinter = P :=
+  (rfl)
+
 /-! ## The classical axioms, recovered as theorems -/
 
 /-- Each scalar diagonal measure is finite, as witnessed by the `diag_finite`
@@ -128,22 +189,20 @@ instance instIsFiniteMeasureDiag (P : ProjValMeasure X H) (ξ : H) :
 /-- The diagonal identity with the projection in the first inner-product slot. -/
 lemma inner_proj_apply_left (P : ProjValMeasure X H) (B : Set X)
     (hB : MeasurableSet B) (ξ : H) :
-    ⟪P.proj B hB ξ, ξ⟫_ℂ = (((P.diag ξ) B).toReal : ℂ) := by
-  rw [← inner_conj_symm (P.proj B hB ξ) ξ, P.inner_proj, Complex.conj_ofReal]
+    ⟪P.proj B hB ξ, ξ⟫_ℂ = (((P.diag ξ) B).toReal : ℂ) :=
+  P.toPosOpValMeasure.inner_effect_apply_left B hB ξ
 
 /-- The projections do not depend on the measurability witness — proof
 irrelevance: only the set matters. -/
 lemma proj_congr (P : ProjValMeasure X H) {B₁ B₂ : Set X} (h : B₁ = B₂)
     (h₁ : MeasurableSet B₁) (h₂ : MeasurableSet B₂) :
-    P.proj B₁ h₁ = P.proj B₂ h₂ := by
-  subst h; rfl
+    P.proj B₁ h₁ = P.proj B₂ h₂ :=
+  P.toPosOpValMeasure.effect_congr h h₁ h₂
 
 /-- The projection of the empty measurable set is zero. -/
 @[simp]
-lemma proj_empty (P : ProjValMeasure X H) : P.proj ∅ MeasurableSet.empty = 0 := by
-  apply ContinuousLinearMap.eq_of_diagonal
-  intro ξ
-  simp [P.inner_proj]
+lemma proj_empty (P : ProjValMeasure X H) : P.proj ∅ MeasurableSet.empty = 0 :=
+  P.toPosOpValMeasure.effect_empty
 
 /-- Every measurable-set projection is idempotent. -/
 @[simp]
@@ -154,12 +213,8 @@ lemma proj_idem (P : ProjValMeasure X H) (B : Set X) (hB : MeasurableSet B) :
 
 /-- Every measurable-set projection is self-adjoint. -/
 lemma isSelfAdjoint_proj (P : ProjValMeasure X H) (B : Set X) (hB : MeasurableSet B) :
-    IsSelfAdjoint (P.proj B hB) := by
-  rw [ContinuousLinearMap.isSelfAdjoint_iff']
-  apply ContinuousLinearMap.eq_of_diagonal
-  intro ξ
-  rw [ContinuousLinearMap.adjoint_inner_right, P.inner_proj_apply_left,
-    P.inner_proj]
+    IsSelfAdjoint (P.proj B hB) :=
+  P.toPosOpValMeasure.isSelfAdjoint_effect B hB
 
 /-- Applying a measurable-set projection twice is the same as applying it once. -/
 @[simp]
@@ -257,16 +312,8 @@ theorem proj_eq_zero_iff_range_eq_bot (P : ProjValMeasure X H) {B : Set X}
 their projections. -/
 lemma proj_union (P : ProjValMeasure X H) {B₁ B₂ : Set X}
     (hB₁ : MeasurableSet B₁) (hB₂ : MeasurableSet B₂) (hd : Disjoint B₁ B₂) :
-    P.proj (B₁ ∪ B₂) (hB₁.union hB₂) = P.proj B₁ hB₁ + P.proj B₂ hB₂ := by
-  have hdiag (ξ : H) :
-      ⟪ξ, P.proj (B₁ ∪ B₂) (hB₁.union hB₂) ξ⟫_ℂ =
-        ⟪ξ, (P.proj B₁ hB₁ + P.proj B₂ hB₂) ξ⟫_ℂ := by
-    simp only [add_apply, inner_add_right, P.inner_proj, measure_union hd hB₂,
-      ENNReal.toReal_add (measure_ne_top (μ := P.diag ξ) (s := B₁))
-        (measure_ne_top (μ := P.diag ξ) (s := B₂))]
-    push_cast
-    ring
-  exact ContinuousLinearMap.eq_of_diagonal _ _ hdiag
+    P.proj (B₁ ∪ B₂) (hB₁.union hB₂) = P.proj B₁ hB₁ + P.proj B₂ hB₂ :=
+  P.toPosOpValMeasure.effect_union hB₁ hB₂ hd
 
 /-- The range of the projection of a union is the sum of the ranges. The sets need not be
 disjoint. -/
@@ -287,11 +334,8 @@ theorem range_proj_union (P : ProjValMeasure X H) {B C : Set X} (hB : Measurable
 projection. -/
 @[simp]
 lemma proj_compl (P : ProjValMeasure X H) (B : Set X) (hB : MeasurableSet B) :
-    P.proj Bᶜ hB.compl = ContinuousLinearMap.id ℂ H - P.proj B hB := by
-  have hsum := P.proj_union hB hB.compl disjoint_compl_right
-  rw [P.proj_congr (Set.union_compl_self B) (hB.union hB.compl) MeasurableSet.univ,
-    P.proj_univ] at hsum
-  linear_combination (norm := module) -hsum
+    P.proj Bᶜ hB.compl = ContinuousLinearMap.id ℂ H - P.proj B hB :=
+  P.toPosOpValMeasure.effect_compl B hB
 
 /-- The squared norm of the projection of `ξ` equals its diagonal measure
 on the measurable set, interpreted as a real number. -/
@@ -321,51 +365,35 @@ theorem enorm_sq_proj_apply (P : ProjValMeasure X H) (B : Set X)
 /-- The total mass of the diagonal measure as a real number. -/
 @[simp]
 theorem diag_real_univ (P : ProjValMeasure X H) (ξ : H) :
-    (P.diag ξ).real Set.univ = ‖ξ‖ ^ 2 := by
-  -- The projection of the whole space is the identity, so its norm identity
-  -- already computes the mass, without any complex-real coercion argument.
-  simpa [measureReal_def, P.proj_univ] using
-    (P.norm_sq_proj_apply Set.univ MeasurableSet.univ ξ).symm
+    (P.diag ξ).real Set.univ = ‖ξ‖ ^ 2 :=
+  P.toPosOpValMeasure.diag_real_univ ξ
 
 /-- The total mass of the diagonal measure in `ℝ≥0∞`. -/
 @[simp]
 theorem diag_univ (P : ProjValMeasure X H) (ξ : H) :
-    P.diag ξ Set.univ = ‖ξ‖ₑ ^ 2 := by
-  calc
-    P.diag ξ Set.univ = ENNReal.ofReal ((P.diag ξ).real Set.univ) := by
-      rw [measureReal_def,
-        ENNReal.ofReal_toReal (measure_ne_top (μ := P.diag ξ) (s := Set.univ))]
-    _ = ENNReal.ofReal (‖ξ‖ ^ 2) := by rw [P.diag_real_univ]
-    _ = ‖ξ‖ₑ ^ 2 := by
-      rw [ENNReal.ofReal_pow (norm_nonneg ξ), ofReal_norm]
+    P.diag ξ Set.univ = ‖ξ‖ₑ ^ 2 :=
+  P.toPosOpValMeasure.diag_univ ξ
 
 /-- The diagonal scalar measure of the zero vector is the zero measure. -/
 @[simp]
-theorem diag_zero (P : ProjValMeasure X H) : P.diag 0 = 0 := by
-  ext B hB
-  rw [← P.enorm_sq_proj_apply B hB 0]
-  simp
+theorem diag_zero (P : ProjValMeasure X H) : P.diag 0 = 0 :=
+  P.toPosOpValMeasure.diag_zero
 
 /-- Scaling a vector by `c` scales its diagonal scalar measure by `‖c‖ₑ ^ 2`. -/
 theorem diag_smul (P : ProjValMeasure X H) (c : ℂ) (ξ : H) :
-    P.diag (c • ξ) = (‖c‖ₑ ^ 2) • P.diag ξ := by
-  ext B hB
-  rw [smul_apply, ← P.enorm_sq_proj_apply B hB (c • ξ), map_smul, eNorm_smul, mul_pow,
-    P.enorm_sq_proj_apply B hB ξ, smul_eq_mul]
+    P.diag (c • ξ) = (‖c‖ₑ ^ 2) • P.diag ξ :=
+  P.toPosOpValMeasure.diag_smul c ξ
 
 /-- Negating a vector leaves its diagonal scalar measure unchanged. -/
 @[simp]
-theorem diag_neg (P : ProjValMeasure X H) (ξ : H) : P.diag (-ξ) = P.diag ξ := by
-  simpa using P.diag_smul (-1 : ℂ) ξ
+theorem diag_neg (P : ProjValMeasure X H) (ξ : H) : P.diag (-ξ) = P.diag ξ :=
+  P.toPosOpValMeasure.diag_neg ξ
 
 /-- **Parallelogram law for diagonal measures**: the sum of the diagonal measures of `ξ + η` and
 `ξ - η` equals twice the sum of the diagonal measures of `ξ` and `η`. -/
 theorem diag_add_add_diag_sub (P : ProjValMeasure X H) (ξ η : H) :
-    P.diag (ξ + η) + P.diag (ξ - η) = (2 : ℝ≥0∞) • P.diag ξ + (2 : ℝ≥0∞) • P.diag η := by
-  refine Measure.ext fun B hB => ?_
-  simp only [add_apply, smul_apply, smul_eq_mul, ← P.enorm_sq_proj_apply B hB,
-    map_add, map_sub, ← mul_add]
-  exact TauCeti.parallelogram_law_with_enorm ℂ (P.proj B hB ξ) (P.proj B hB η)
+    P.diag (ξ + η) + P.diag (ξ - η) = (2 : ℝ≥0∞) • P.diag ξ + (2 : ℝ≥0∞) • P.diag η :=
+  P.toPosOpValMeasure.diag_add_add_diag_sub ξ η
 
 /-- The diagonal scalar measure of a sum is bounded by twice the sum of the two diagonal
 measures. -/
@@ -447,112 +475,11 @@ theorem norm_orthogonalProjectionOnto_comp_comp_subtypeL_le_of_subset
 /-! ## Strong countable additivity
 
 For a pairwise-disjoint measurable family `(B_k)` with measurable union `B`,
-write `S n = ∑_{k < n} P(B_k)`.  The diagonal measures are genuine measures,
+write `S n = ∑_{k < n} P(B_k)`. The diagonal measures are genuine measures,
 so `μ(B) = ∑' μ(B_k)` for every `ξ`; the squared distance
-`‖(S n) ξ - P(B) ξ‖²` then equals `μ(B) - ∑_{k < n} μ(B_k)` — the mass of
-`B` not yet covered — and that tends to `0`.  This is strong countable
+`‖(P(B) - S n) ξ‖²` then equals `μ(B) - ∑_{k < n} μ(B_k)` — the mass of
+`B` not yet covered — and that tends to `0`. This is strong countable
 additivity: the partial sums converge strongly to `P(B)`. -/
-
-private def partialSum (P : ProjValMeasure X H) (f : ℕ → Set X)
-    (hf : ∀ n, MeasurableSet (f n)) (n : ℕ) : H →L[ℂ] H :=
-  ∑ k < n, P.proj (f k) (hf k)
-
-private theorem partialSum_zero (P : ProjValMeasure X H) (f : ℕ → Set X)
-    (hf : ∀ n, MeasurableSet (f n)) : partialSum P f hf 0 = 0 :=
-  Finset.sum_empty
-
-private theorem partialSum_succ (P : ProjValMeasure X H) (f : ℕ → Set X)
-    (hf : ∀ n, MeasurableSet (f n)) (n : ℕ) :
-    partialSum P f hf (n + 1) = partialSum P f hf n + P.proj (f n) (hf n) := by
-  simp [partialSum]
-
-private theorem partialSum_idem (P : ProjValMeasure X H) {f : ℕ → Set X}
-    (hf : ∀ n, MeasurableSet (f n)) (hdisj : Pairwise (Disjoint on f)) (n : ℕ) :
-    partialSum P f hf n * partialSum P f hf n = partialSum P f hf n := by
-  induction n with
-  | zero => simp [partialSum_zero]
-  | succ n ih =>
-    rw [partialSum_succ, mul_add, add_mul, add_mul]
-    -- the cross terms vanish: the sets are pairwise disjoint
-    have hzero : partialSum P f hf n * P.proj (f n) (hf n) = 0 := by
-      rw [partialSum, Finset.sum_mul]
-      apply Finset.sum_eq_zero
-      intro k hk
-      have hlt : k < n := by simpa using hk
-      exact P.proj_mul_eq_zero_of_disjoint (hf k) (hf n) (hdisj (ne_of_lt hlt))
-    have hzero' : P.proj (f n) (hf n) * partialSum P f hf n = 0 := by
-      rw [partialSum, Finset.mul_sum]
-      apply Finset.sum_eq_zero
-      intro k hk
-      have hlt : k < n := by simpa using hk
-      exact P.proj_mul_eq_zero_of_disjoint (hf n) (hf k) (hdisj (by omega))
-    -- the only surviving term is `P_n P_n`, which is `P_n` again:
-    have hsq : P.proj (f n) (hf n) * P.proj (f n) (hf n) = P.proj (f n) (hf n) :=
-      P.proj_idem (f n) (hf n)
-    rw [hzero, hzero', add_zero, zero_add, ih, hsq]
-
-private theorem partialSum_selfAdjoint (P : ProjValMeasure X H) {f : ℕ → Set X}
-    (hf : ∀ n, MeasurableSet (f n)) (n : ℕ) :
-    IsSelfAdjoint (partialSum P f hf n) := by
-  induction n with
-  | zero => simp [partialSum_zero, IsSelfAdjoint.zero]
-  | succ n ih =>
-    rw [partialSum_succ]
-    exact IsSelfAdjoint.add ih
-      (P.isSelfAdjoint_proj (f n) (hf n))
-
-private theorem partialSum_mul_univ (P : ProjValMeasure X H) {f : ℕ → Set X}
-    (hf : ∀ n, MeasurableSet (f n)) (n : ℕ) :
-    partialSum P f hf n * P.proj (⋃ k, f k) (MeasurableSet.iUnion hf) =
-      partialSum P f hf n := by
-  induction n with
-  | zero => simp [partialSum_zero, zero_mul]
-  | succ n ih =>
-    rw [partialSum_succ, add_mul]
-    rw [ih, P.proj_mul_eq_left_of_subset (Set.subset_iUnion f n)
-      (hf n) (MeasurableSet.iUnion hf)]
-
-
-/-- The diagonal-measure mass `∑_{k < n} μ_ξ(B_k)` of the first `n` sets equals the squared norm of
-`(∑_{k < n} P(B_k)) ξ`. -/
-private theorem norm_sq_partialSum (P : ProjValMeasure X H) {f : ℕ → Set X}
-    (hf : ∀ n, MeasurableSet (f n)) (hdisj : Pairwise (Disjoint on f)) (ξ : H) (n : ℕ) :
-    ‖partialSum P f hf n ξ‖ ^ 2 = (∑ k ∈ Finset.range n, P.diag ξ (f k)).toReal := by
-  have hfin : ∀ k ∈ Finset.range n, P.diag ξ (f k) ≠ ⊤ :=
-    fun k _ => measure_ne_top (μ := P.diag ξ) (s := f k)
-  have hdiagCore : ⟪ξ, partialSum P f hf n ξ⟫_ℂ =
-      (((∑ k ∈ Finset.range n, P.diag ξ (f k)).toReal : ℝ) : ℂ) := by
-    rw [ENNReal.toReal_sum hfin]
-    push_cast
-    simp only [partialSum, Nat.Iio_eq_range, sum_apply, inner_sum]
-    exact Finset.sum_congr rfl fun k _ => P.inner_proj (f k) (hf k) ξ
-  have hself : ⟪partialSum P f hf n ξ, partialSum P f hf n ξ⟫_ℂ =
-      (((∑ k ∈ Finset.range n, P.diag ξ (f k)).toReal : ℝ) : ℂ) := by
-    calc
-      ⟪partialSum P f hf n ξ, partialSum P f hf n ξ⟫_ℂ
-          = ⟪ξ, partialSum P f hf n (partialSum P f hf n ξ)⟫_ℂ :=
-        (partialSum_selfAdjoint P hf n).isSymmetric ξ _
-      _ = ⟪ξ, partialSum P f hf n ξ⟫_ℂ := by
-        rw [← mul_apply_eq_comp, partialSum_idem P hf hdisj n]
-      _ = _ := hdiagCore
-  rw [norm_sq_eq_re_inner (𝕜 := ℂ), hself]
-  simp
-
-/-- The squared distance from `(∑_{k < n} P(B_k)) ξ` to `P(⋃ B_k) ξ` is the mass of the union not
-yet covered by the first `n` sets. -/
-private theorem norm_sq_partialSum_sub (P : ProjValMeasure X H) {f : ℕ → Set X}
-    (hf : ∀ n, MeasurableSet (f n)) (hdisj : Pairwise (Disjoint on f)) (ξ : H) (n : ℕ) :
-    ‖partialSum P f hf n ξ - P.proj (⋃ k, f k) (MeasurableSet.iUnion hf) ξ‖ ^ 2 =
-      (P.diag ξ (⋃ k, f k) - ∑ k ∈ Finset.range n, P.diag ξ (f k)).toReal := by
-  have hUle := sum_measure_le_measure_iUnion (μ := P.diag ξ) (fun k => (hf k).nullMeasurableSet)
-    hdisj.aedisjoint (Finset.range n)
-  have habs := LinearMap.norm_sub_sq_of_isSymmetric_idempotent_absorption _ _
-    (partialSum_selfAdjoint P hf n).isSymmetric
-    (congrArg ContinuousLinearMap.toLinearMap (partialSum_idem P hf hdisj n))
-    (congrArg ContinuousLinearMap.toLinearMap (partialSum_mul_univ P hf n)) ξ
-  rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe] at habs
-  rw [habs, P.norm_sq_proj_apply, norm_sq_partialSum P hf hdisj ξ n,
-    ENNReal.toReal_sub_of_le hUle (measure_ne_top (μ := P.diag ξ) (s := ⋃ k, f k))]
 
 /-- For pairwise disjoint measurable sets, the finite sums of their projections,
 applied to any vector, converge to the projection of their union applied to that vector. -/
@@ -560,16 +487,24 @@ theorem tendsto_sum_proj_of_pairwise_disjoint {P : ProjValMeasure X H} {f : ℕ 
     (hf : ∀ n, MeasurableSet (f n)) (hdisj : Pairwise (Disjoint on f)) (ξ : H) :
     Tendsto (fun n => (∑ k < n, P.proj (f k) (hf k) : H →L[ℂ] H) ξ) Filter.atTop
         (𝓝 (P.proj (⋃ k, f k) (MeasurableSet.iUnion hf) ξ)) := by
-  refine tendsto_iff_norm_sub_tendsto_zero.2 ?_
-  -- The uncovered mass of the union tends to zero, by countable additivity of `P.diag ξ`.
-  have hmass := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
-    (tendsto_measure_iUnion_sub_sum_range (μ := P.diag ξ) (fun k => (hf k).nullMeasurableSet)
-      hdisj.aedisjoint (measure_ne_top _ _))
-  have hsq := (hmass.sqrt : Tendsto _ _ (𝓝 (Real.sqrt (ENNReal.toReal 0))))
-  rw [ENNReal.toReal_zero, Real.sqrt_zero] at hsq
-  refine hsq.congr fun n => ?_
-  simp only [Function.comp_apply]
-  rw [← norm_sq_partialSum_sub P hf hdisj ξ n, Real.sqrt_sq (norm_nonneg _), partialSum]
+  refine tendsto_iff_norm_sub_tendsto_zero.2 <|
+    tendsto_zero_of_sq_eq_measure_iUnion_sub_sum_range (μ := P.diag ξ)
+      (fun k => (hf k).nullMeasurableSet) hdisj.aedisjoint (measure_ne_top _ _)
+      (fun _ => norm_nonneg _) fun n => ?_
+  have hPo : (Finset.range n : Set ℕ).Pairwise
+      (fun i j => IsStarOrtho (P.proj (f i) (hf i)) (P.proj (f j) (hf j))) :=
+    fun i _ j _ hij =>
+      (P.isSelfAdjoint_proj (f i) (hf i)).isStarOrtho_iff.2
+        ⟨P.proj_mul_eq_zero_of_disjoint (hf i) (hf j) (hdisj hij),
+         P.proj_mul_eq_zero_of_disjoint (hf j) (hf i) (hdisj hij.symm)⟩
+  have hPQ : ∀ k ∈ Finset.range n,
+      P.proj (f k) (hf k) * P.proj (⋃ j, f j) (MeasurableSet.iUnion hf) = P.proj (f k) (hf k) :=
+    fun k _ => P.proj_mul_eq_left_of_subset (Set.subset_iUnion f k) (hf k) _
+  rw [Nat.Iio_eq_range, norm_sub_rev, ← sub_apply,
+    ContinuousLinearMap.norm_sub_sum_sq_of_isStarProjection
+      (fun k _ => P.isStarProjection_proj (f k) (hf k)) hPo hPQ ξ,
+    P.norm_sq_proj_apply]
+  simp_rw [P.norm_sq_proj_apply]
 
 /-- **Unconditional** strong countable additivity: disjoint measurable-set
 projections form a summable family of vectors, and their sum is the projection
@@ -621,38 +556,30 @@ A `ProjValMeasure` is determined by either its projection field or its
 finite diagonal scalar measures. The identity `inner_proj` relates these
 fields; finite measure values are recovered from their real embeddings. -/
 
-/-- Two PVMs with the same data fields are equal; the remaining fields are
-propositions. -/
-private lemma ext_fields {P Q : ProjValMeasure X H} (hproj : P.proj = Q.proj)
-    (hdiag : P.diag = Q.diag) : P = Q := by
+/-- Forgetting multiplicativity is injective on projection-valued measures. -/
+theorem toPosOpValMeasure_injective :
+    Function.Injective (toPosOpValMeasure (X := X) (H := H)) := by
+  intro P Q h
   obtain ⟨p, d, _, _, _, _⟩ := P
   obtain ⟨q, e, _, _, _, _⟩ := Q
-  obtain rfl : p = q := hproj
-  obtain rfl : d = e := hdiag
+  have hp : p = q := congrArg PosOpValMeasure.effect h
+  have hd : d = e := congrArg PosOpValMeasure.diag h
+  subst hp hd
   rfl
 
 /-- Two projection-valued measures with the same diagonal scalar measures
 are equal. -/
 theorem ext_of_diag {P Q : ProjValMeasure X H}
-    (h : ∀ ξ : H, P.diag ξ = Q.diag ξ) : P = Q := by
-  refine ext_fields ?_ (funext h)
-  funext B hB
-  apply ContinuousLinearMap.eq_of_diagonal
-  intro ξ
-  rw [P.inner_proj, Q.inner_proj, h ξ]
+    (h : ∀ ξ : H, P.diag ξ = Q.diag ξ) : P = Q :=
+  toPosOpValMeasure_injective (PosOpValMeasure.ext_of_diag h)
 
 /-- Two projection-valued measures agreeing on all measurable-set projections
 are equal. -/
 @[ext]
 theorem ext {P Q : ProjValMeasure X H}
     (h : ∀ (B : Set X) (hB : MeasurableSet B), P.proj B hB = Q.proj B hB) :
-    P = Q := by
-  refine ext_of_diag fun ξ => Measure.ext fun B hB => ?_
-  have hr : (((P.diag ξ) B).toReal : ℂ) = (((Q.diag ξ) B).toReal : ℂ) := by
-    rw [← P.inner_proj B hB ξ, ← Q.inner_proj B hB ξ, h B hB]
-  exact (ENNReal.toReal_eq_toReal_iff' (measure_ne_top (μ := P.diag ξ) (s := B))
-      (measure_ne_top (μ := Q.diag ξ) (s := B))).mp
-    (by exact_mod_cast hr)
+    P = Q :=
+  toPosOpValMeasure_injective (PosOpValMeasure.ext h)
 
 /-- Equality of projection-valued measures is equivalent to equality of all
 diagonal scalar measures. -/

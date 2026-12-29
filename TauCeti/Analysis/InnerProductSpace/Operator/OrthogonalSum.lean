@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Star.Orthogonal
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 import TauCeti.Algebra.Ring.Idempotent.Basic
+import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 
 /-!
 # Sums of operators with orthogonal ranges
@@ -150,6 +151,40 @@ theorem summable_apply_of_isStarProjection {P : ι → H →L[𝕜] H}
     fun _ _ hij ↦ (hPo hij).inner_apply_apply_eq_zero x x).2 <|
       summable_of_sum_le (fun _ ↦ sq_nonneg _) fun s ↦
         sum_norm_apply_sq_le_of_isStarProjection (fun i _ ↦ hP i) (hPo.set_pairwise s) x
+
+/-- If `Q` and the `P i` (`i ∈ s`) are star projections with the `P i` pairwise star-orthogonal
+and absorbed on the right by `Q` (`P i * Q = P i`), then the residual `Q - ∑ i ∈ s, P i` is a
+star projection. -/
+theorem isStarProjection_sub_sum_of_isStarProjection {s : Finset ι} {Q : H →L[𝕜] H}
+    {P : ι → H →L[𝕜] H} (hQ : IsStarProjection Q) (hP : ∀ i ∈ s, IsStarProjection (P i))
+    (hPo : (s : Set ι).Pairwise ((· ⋆⟂ ·) on P)) (hPQ : ∀ i ∈ s, P i * Q = P i) :
+    IsStarProjection (Q - ∑ i ∈ s, P i) :=
+  (IsStarProjection.sum hP hPo).sub_of_mul_eq_left hQ <| by
+    rw [Finset.sum_mul]
+    exact Finset.sum_congr rfl hPQ
+
+/-- If the `P i` (`i ∈ s`) are pairwise star-orthogonal star projections absorbed on the right by
+`Q` (`P i * Q = P i`), then `‖(Q - ∑ i ∈ s, P i) x‖ ^ 2 = ‖Q x‖ ^ 2 - ∑ i ∈ s, ‖P i x‖ ^ 2`. -/
+theorem norm_sub_sum_sq_of_isStarProjection {s : Finset ι} {Q : H →L[𝕜] H}
+    {P : ι → H →L[𝕜] H} (hP : ∀ i ∈ s, IsStarProjection (P i))
+    (hPo : (s : Set ι).Pairwise ((· ⋆⟂ ·) on P)) (hPQ : ∀ i ∈ s, P i * Q = P i) (x : H) :
+    ‖(Q - ∑ i ∈ s, P i) x‖ ^ 2 = ‖Q x‖ ^ 2 - ∑ i ∈ s, ‖P i x‖ ^ 2 := by
+  have hS : IsStarProjection (∑ i ∈ s, P i) := IsStarProjection.sum hP hPo
+  have hSQ : (∑ i ∈ s, P i) * Q = ∑ i ∈ s, P i := by
+    rw [Finset.sum_mul]
+    exact Finset.sum_congr rfl hPQ
+  have habs := LinearMap.norm_sub_sq_of_isSymmetric_idempotent_absorption
+    (∑ i ∈ s, P i).toLinearMap Q.toLinearMap hS.isSelfAdjoint.isSymmetric
+    (congrArg ContinuousLinearMap.toLinearMap hS.isIdempotentElem.eq)
+    (congrArg ContinuousLinearMap.toLinearMap hSQ) x
+  have hnorm : ‖(∑ i ∈ s, P i) x‖ ^ 2 = ∑ i ∈ s, ‖P i x‖ ^ 2 := by
+    rw [sum_apply]
+    exact TauCeti.norm_sum_sq_eq_sum_norm_sq_of_pairwise_inner_eq_zero (𝕜 := 𝕜)
+      fun i hi j hj hij ↦ (hPo hi hj hij).inner_apply_apply_eq_zero x x
+  rw [sub_apply, norm_sub_rev]
+  calc ‖(∑ i ∈ s, P i) x - Q x‖ ^ 2
+      = ‖Q x‖ ^ 2 - ‖(∑ i ∈ s, P i) x‖ ^ 2 := habs
+    _ = ‖Q x‖ ^ 2 - ∑ i ∈ s, ‖P i x‖ ^ 2 := by rw [hnorm]
 
 /-- **Blocks of a compression.** Let the `P i`, `i ∈ u`, and the `Q j`, `j ∈ v`, be pairwise
 star-orthogonal star projections, and let `s ⊆ u` and `t ⊆ v`. Compressing `X` by `∑_{k ∈ s} Pₖ`

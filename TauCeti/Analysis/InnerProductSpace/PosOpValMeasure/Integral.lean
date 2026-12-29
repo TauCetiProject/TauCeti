@@ -3,18 +3,20 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
+/-
+Adapted from: `TauCeti/Analysis/InnerProductSpace/ProjValMeasure/Map.lean`
+  (change-of-variables theorem `integral_map`).
+Copyright (c) 2026 Kitware, Inc. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Jon Crall, GPT-6
+-/
 module
 
-public import Mathlib.Analysis.Normed.Operator.Extend
-public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
-public import Mathlib.MeasureTheory.Integral.FinMeasAdditive
 public import TauCeti.Analysis.InnerProductSpace.PosOpValMeasure.Basic
 public import TauCeti.MeasureTheory.Function.BoundedBorel.Basic
 public import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
 import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Integration of bounded Borel symbols against a positive operator-valued measure
@@ -41,8 +43,10 @@ sharp contraction bound `‖E.integral f‖ ≤ ‖f‖` follows from Naimark di
 ## Main declarations
 
 * `PosOpValMeasure.integral`: the operator integral `BoundedBorelFunction X →L[ℂ] (H →L[ℂ] H)`.
-* `PosOpValMeasure.integral_ofSimpleFunc`, `integral_indicator`, `integral_one`,
-  `integral_algebraMap`: values on simple symbols, indicators, the unit, and constants.
+* `PosOpValMeasure.integral_ofSimpleFunc`, `integral_ofSimpleFunc_map`,
+  `sum_effect_preimage_singleton`, `integral_indicator`, `integral_one`,
+  `integral_algebraMap`: values on simple symbols, mapped simple symbols, fibre partitions,
+  indicators, the unit, and constants.
 * `PosOpValMeasure.eq_integral_of_continuous`: uniqueness of a continuous extension from simple
   symbols.
 * `PosOpValMeasure.integral_diag_eq_inner_integral`: diagonal matrix elements are Bochner
@@ -64,7 +68,7 @@ public section
 noncomputable section
 
 open MeasureTheory Filter Topology
-open scoped ComplexOrder InnerProductSpace ENNReal
+open scoped ComplexOrder CStarAlgebra InnerProductSpace ENNReal
 
 namespace TauCeti
 namespace PosOpValMeasure
@@ -121,17 +125,9 @@ private def simpleIntegral (E : PosOpValMeasure X H) : SimpleFunc X ℂ →ₗ[�
   toFun s := s.setToSimpleFunc E.smulEffect
   map_add' := E.setToSimpleFunc_smulEffect_add
   map_smul' c s := by
-    induction s using SimpleFunc.induction with
-    | @const d B hB =>
-      have hsmul : c • SimpleFunc.piecewise B hB (SimpleFunc.const X d) 0 =
-          SimpleFunc.piecewise B hB (SimpleFunc.const X (c * d)) 0 := by
-        ext x; by_cases hx : x ∈ B <;> simp [hx]
-      simp only [RingHom.id_apply, SimpleFunc.const_zero, hsmul,
-        setToSimpleFunc_smulEffect_piecewise, smul_smul]
-    | add _ hs₁ hs₂ =>
-      simp only [RingHom.id_apply] at hs₁ hs₂ ⊢
-      rw [smul_add, setToSimpleFunc_smulEffect_add, setToSimpleFunc_smulEffect_add,
-        smul_add, hs₁, hs₂]
+    simp only [RingHom.id_apply]
+    exact SimpleFunc.setToSimpleFunc_smul E.smulEffect E.finMeasAdditive_smulEffect
+      (fun _ d => by simp [smulEffect_apply, smul_smul]) c integrable_zero_measure
 
 private theorem simpleIntegral_apply (E : PosOpValMeasure X H) (s : SimpleFunc X ℂ) :
     E.simpleIntegral s =
@@ -229,6 +225,25 @@ theorem integral_indicator (E : PosOpValMeasure X H) {B : Set X} (hB : Measurabl
     integral_ofSimpleFunc_eq_simpleIntegral]
   exact (E.setToSimpleFunc_smulEffect_piecewise 1 hB).trans (one_smul ℂ _)
 
+/-- The integral of the symbol `g ∘ s`, for a simple function `s` with values in any type, is the
+combination `∑ g c • E(s ⁻¹' {c})` of the effects of its fibres. -/
+theorem integral_ofSimpleFunc_map {β : Type*} (E : PosOpValMeasure X H) (s : SimpleFunc X β)
+    (g : β → ℂ) :
+    E.integral (BoundedBorelFunction.ofSimpleFunc (s.map g)) =
+      ∑ c ∈ s.range, g c • E.effect (s ⁻¹' {c}) (s.measurableSet_fiber c) := by
+  simp [s.ofSimpleFunc_map_eq_sum_indicator g, map_sum]
+
+/-- The effects `E(s ⁻¹' {c})` of the fibres of a simple function `s` sum to the identity:
+the fibres partition `X`. -/
+theorem sum_effect_preimage_singleton {β : Type*} (E : PosOpValMeasure X H) (s : SimpleFunc X β) :
+    ∑ c ∈ s.range, E.effect (s ⁻¹' {c}) (s.measurableSet_fiber c) = 1 := by
+  have h : BoundedBorelFunction.ofSimpleFunc (s.map fun _ ↦ (1 : ℂ)) = 1 := by
+    ext x; simp
+  have hone : E.integral 1 = 1 := by
+    rw [← BoundedBorelFunction.indicator_univ (1 : BoundedBorelFunction X),
+      E.integral_indicator MeasurableSet.univ, E.effect_univ, ContinuousLinearMap.one_def]
+  simpa [h, hone] using (E.integral_ofSimpleFunc_map s fun _ ↦ 1).symm
+
 /-- Integrating the constant symbol `1` yields the identity operator. -/
 @[simp]
 theorem integral_one (E : PosOpValMeasure X H) : E.integral 1 = 1 := by
@@ -264,16 +279,9 @@ theorem integral_star (E : PosOpValMeasure X H) (f : BoundedBorelFunction X) :
     E.integral (star f) = star (E.integral f) := by
   have h := congrFun (E.eq_integral_of_continuous (Φ := fun g => star (E.integral (star g)))
     (continuous_star.comp (E.integral.continuous.comp continuous_star)) fun s => by
-      induction s using SimpleFunc.induction with
-      | @const c B hB =>
-        rw [← map_star BoundedBorelFunction.ofSimpleFunc,
-          SimpleFunc.const_zero, SimpleFunc.star_piecewise, SimpleFunc.star_const, star_zero,
-          BoundedBorelFunction.ofSimpleFunc_piecewise_const_zero,
-          BoundedBorelFunction.ofSimpleFunc_piecewise_const_zero,
-          map_smul, map_smul, E.integral_indicator hB, star_smul,
-          (E.isSelfAdjoint_effect B hB).star_eq, star_star]
-      | add _ hs₁ hs₂ =>
-        simp only [map_add, star_add, hs₁, hs₂]) (star f)
+      rw [s.ofSimpleFunc_eq_sum_indicator, star_sum, map_sum, star_sum, map_sum]
+      refine Finset.sum_congr rfl fun c _ => ?_
+      simp [star_smul, (E.isSelfAdjoint_effect _ _).star_eq]) (star f)
   simpa using h.symm
 
 /-- The integral of a pointwise nonnegative bounded Borel symbol is a positive operator. -/
@@ -308,14 +316,8 @@ theorem integral_nonneg_of_nonneg (E : PosOpValMeasure X H) {f : BoundedBorelFun
 theorem integral_map (E : PosOpValMeasure X H) (g : X → Y) (hg : Measurable g)
     (f : BoundedBorelFunction Y) :
     (E.map g hg).integral f = E.integral (BoundedBorelFunction.compStarAlgHom' g hg f) := by
-  have hcont : Continuous (BoundedBorelFunction.compStarAlgHom' g hg) :=
-    AddMonoidHomClass.continuous_of_bound (BoundedBorelFunction.compStarAlgHom' g hg) 1 fun h => by
-      rw [one_mul]
-      exact (BoundedBorelFunction.norm_le (norm_nonneg h)).mpr fun x => by
-        rw [BoundedBorelFunction.compStarAlgHom'_apply]
-        exact BoundedBorelFunction.norm_coe_le_norm h (g x)
   refine (congrFun ((E.map g hg).eq_integral_of_continuous
-    (E.integral.continuous.comp hcont) fun s => ?_) f).symm
+    (E.integral.continuous.comp (map_continuous _)) fun s => ?_) f).symm
   rw [Function.comp_apply]
   induction s using SimpleFunc.induction with
   | @const c B hB =>
