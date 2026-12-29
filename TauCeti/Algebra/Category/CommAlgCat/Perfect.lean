@@ -17,6 +17,7 @@ import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import TauCeti.Algebra.Category.Ring.Perfect
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.RingTheory.Perfect.IsPRadical.Basic
 import TauCeti.RingTheory.Perfect.Localization
 
 /-!
@@ -68,6 +69,8 @@ along `x ↦ x ^ p`; neither `R` nor `A` has to have characteristic `p`.
 * `TauCeti.CommAlgCat.perfectionRingEquiv_unit_app_hom_apply`,
   `TauCeti.CommAlgCat.perfectionRingEquiv_map_hom_hom_apply`: the canonical map from `A` to its
   perfection, and the action of the perfection on maps, in terms of colimit perfections.
+* `TauCeti.CommAlgCat.isDomain_perfection_obj`: the perfection of `A` is a domain if `p`
+  generates a prime ideal of `A`.
 -/
 
 public section
@@ -129,6 +132,12 @@ theorem isPerfectFpAlgebra.natCast_eq_zero {A : CommAlgCat.{w} R} (hA : isPerfec
 theorem isPerfectFpAlgebra.charP_of_nontrivial [Fact p.Prime] {A : CommAlgCat.{w} R} [Nontrivial A]
     (hA : isPerfectFpAlgebra p A) : CharP A p :=
   (CharP.charP_iff_prime_eq_zero Fact.out).2 hA.natCast_eq_zero
+
+/-- A field `k` over which there is a nonzero perfect algebra with `p = 0` has
+characteristic `p`. -/
+theorem isPerfectFpAlgebra.charP_base [Fact p.Prime] {k : Type*} [Field k] {A : CommAlgCat.{w} k}
+    [Nontrivial A] (hA : isPerfectFpAlgebra p A) : CharP k p :=
+  (RingHom.charP_iff _ (algebraMap k A).injective p).2 hA.charP_of_nontrivial
 
 /-- Being perfect of characteristic `p` depends only on the underlying ring. -/
 @[simp]
@@ -470,6 +479,16 @@ theorem perfectionRingEquiv_symm_of_mk (A : CommAlgCat.{w} R) (a : A) :
     (perfectionRingEquiv p A).symm (ColimitPerfection.of _ p _ (Ideal.Quotient.mk _ a)) =
       dsimp% ((perfectionAdjunction p R).unit.app A).hom a :=
   (RingEquiv.symm_apply_eq _).2 (perfectionRingEquiv_unit_app_hom_apply A a).symm
+
+/-- The perfection of `A` is a domain if `p` generates a prime ideal of `A`, for instance if `A` is
+a domain in which `p = 0`. -/
+theorem isDomain_perfection_obj {A : CommAlgCat.{w} R} (hA : (Ideal.span {(p : A)}).IsPrime) :
+    IsDomain ((perfection p R).obj A).obj := by
+  have h := Ideal.Quotient.natCast_singleton_self (R := A) p
+  have : IsReduced (ColimitPerfection (A ⧸ Ideal.span {(p : A)}) p h) :=
+    isReduced_of_perfectRing _ p
+  have := IsPRadical.isDomain (ColimitPerfection.of _ p h) p
+  exact (perfectionRingEquiv p A).toMulEquiv.isDomain _
 
 /-- The perfection of `φ : A ⟶ B` is the map of colimit perfections induced by `A ⧸ p → B ⧸ p`. -/
 @[simp]
