@@ -11,8 +11,8 @@ public import Mathlib.RingTheory.Jacobson.Ring
 public import TauCeti.AlgebraicGeometry.Stack.PointSet.Topology
 
 import Mathlib.RingTheory.DedekindDomain.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Point
+import TauCeti.AlgebraicGeometry.Scheme.LocallyClosed
 import TauCeti.AlgebraicGeometry.Stack.PointSet.FiberProduct
 import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Comp
 import TauCeti.RingTheory.Spectrum.Prime.GenericPoint

@@ -9,7 +9,6 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.AlgebraicGeometry.ResidueField
 
 import Mathlib.AlgebraicGeometry.Morphisms.Immersion
-import Mathlib.Topology.Separation.Basic
 import TauCeti.RingTheory.Spectrum.Prime.GenericPoint
 
 /-!
@@ -29,10 +28,6 @@ These points are the finite type points of `X` (Stacks, Definition 29.16.3 (02J1
   locally of finite type from the spectrum of a field is a locally closed point.
 * `AlgebraicGeometry.Scheme.locallyOfFiniteType_fromSpecResidueField_iff`: `Spec κ(x) ⟶ X` is
   locally of finite type exactly when `{x}` is locally closed.
-* `AlgebraicGeometry.Scheme.exists_isAffineOpen_isClosed_singleton`: a locally closed point is a
-  closed point of an affine open subscheme.
-* `AlgebraicGeometry.Scheme.exists_isLocallyClosed_singleton_mem`: every nonempty locally closed
-  subset of a scheme contains a locally closed point.
 
 ## References
 
@@ -100,37 +95,6 @@ theorem exists_locallyOfFiniteType_apply_eq_iff {x : X} :
   · obtain ⟨s⟩ : Nonempty (Spec (X.residueField x)) := inferInstance
     exact ⟨X.residueField x, inferInstance, X.fromSpecResidueField x, s,
       locallyOfFiniteType_fromSpecResidueField_iff.2 h, X.fromSpecResidueField_apply x s⟩
-
-/-- Every point of a locally closed subset `S` of a scheme has an affine open neighbourhood in which
-`S` is closed. -/
-theorem exists_isAffineOpen_isClosed_preimage {S : Set X} (hS : IsLocallyClosed S) {x : X}
-    (hx : x ∈ S) : ∃ V : X.Opens, IsAffineOpen V ∧ x ∈ V ∧ IsClosed (V.ι ⁻¹' S) := by
-  obtain ⟨O, C, hO, hC, rfl⟩ := hS
-  obtain ⟨V, hV, hxV, hVO⟩ := exists_isAffineOpen_mem_and_subset (U := ⟨O, hO⟩) hx.1
-  have h : V.ι ⁻¹' O = Set.univ := Set.eq_univ_of_forall fun y ↦ hVO y.property
-  refine ⟨V, hV, hxV, ?_⟩
-  rw [Set.preimage_inter, h, Set.univ_inter]
-  exact hC.preimage V.ι.continuous
-
-/-- A locally closed point of a scheme is a closed point of an affine open subscheme. -/
-theorem exists_isAffineOpen_isClosed_singleton {x : X} (hx : IsLocallyClosed {x}) :
-    ∃ V : X.Opens, IsAffineOpen V ∧ ∃ y : V.toScheme, V.ι y = x ∧ IsClosed {y} := by
-  obtain ⟨V, hV, hxV, h⟩ := exists_isAffineOpen_isClosed_preimage hx rfl
-  obtain ⟨y, rfl⟩ : x ∈ Set.range V.ι := V.range_ι.symm ▸ hxV
-  refine ⟨V, hV, y, rfl, ?_⟩
-  rwa [← V.ι.isOpenEmbedding.injective.preimage_image {y}, Set.image_singleton]
-
-/-- Every nonempty locally closed subset of a scheme contains a locally closed point. -/
-theorem exists_isLocallyClosed_singleton_mem {S : Set X} (hS : IsLocallyClosed S)
-    (hne : S.Nonempty) : ∃ x ∈ S, IsLocallyClosed {x} := by
-  obtain ⟨x, hx⟩ := hne
-  obtain ⟨V, hV, hxV, h⟩ := exists_isAffineOpen_isClosed_preimage hS hx
-  have : IsAffine V := hV
-  obtain ⟨y, hyS, hy⟩ := h.exists_closed_singleton ⟨⟨x, hxV⟩, hx⟩
-  refine ⟨V.ι y, hyS, ?_⟩
-  rw [← Set.image_singleton]
-  exact hy.isLocallyClosed.image V.ι.isOpenEmbedding.isInducing
-    V.ι.isOpenEmbedding.isOpen_range.isLocallyClosed
 
 end Scheme
 
