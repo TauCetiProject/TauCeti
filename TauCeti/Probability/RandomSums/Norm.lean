@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 public import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
+import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
 # Moments of finite sums with a common coefficient law
@@ -18,10 +19,11 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 `MeasureTheory.Measure.lawNorm ν s x` is the extended Lˢ norm of a finite linear combination with
 independent coefficients of law `ν`. The product model makes sense for arbitrary laws, including
 laws without finite moments. It provides the random norm used in type and cotype tests. A finite
-scalar moment makes every finite-vector test finite (`MeasureTheory.MemLp.lawNorm_ne_top`), a tuple
-supported at one coordinate has the scalar moment times the norm of its vector
-(`MeasureTheory.AEStronglyMeasurable.lawNorm_single`), and a tuple of multiples of one vector has
-the random norm of its scalar coefficients times the norm of that vector
+scalar moment makes every finite-vector test finite (`MeasureTheory.MemLp.lawNorm_ne_top`), while
+for a probability law with infinite scalar moment the random norm of every nonzero tuple is infinite
+(`MeasureTheory.Measure.lawNorm_eq_top`). A tuple supported at one coordinate has the scalar moment
+times the norm of its vector (`MeasureTheory.AEStronglyMeasurable.lawNorm_single`), and a tuple of
+multiples of one vector has the random norm of its scalar coefficients times the norm of that vector
 (`MeasureTheory.Measure.lawNorm_smul_const`). Keeping the entries of one fiber of a map and
 replacing the others by zero leaves the random sum over that fiber
 (`MeasureTheory.Measure.lawNorm_ite_eq_eLpNorm_sum_fiber`). If the scalar moment of some nonzero
@@ -136,12 +138,15 @@ private theorem lawNorm_eq_of_measurePreserving_eval (hν : AEStronglyMeasurable
     hν.comp_quasiMeasurePreserving hi.quasiMeasurePreserving
   have hsum (z : ι → 𝕜) : ∑ j, z j • x j = z i • x i :=
     Fintype.sum_eq_single i fun j hj ↦ by rw [hx j hj, smul_zero]
-  calc lawNorm ν s x = eLpNorm (‖x i‖ • fun z : ι → 𝕜 ↦ ‖z i‖) s (Measure.pi fun _ : ι ↦ ν) := by
+  -- Pass to the separation quotient of `E`, a normed space, without changing any norm.
+  calc lawNorm ν s x = eLpNorm (fun z : ι → 𝕜 ↦ z i • SeparationQuotient.mk (x i)) s
+          (Measure.pi fun _ : ι ↦ ν) := by
         simp only [lawNorm_def, hsum]
-        exact eLpNorm_congr_eNorm_ae (hm.smul_const _) (hm.norm.const_smul _)
-          (.of_forall fun z ↦ by simp [eNorm_smul, mul_comm])
+        exact eLpNorm_congr_eNorm_ae (hm.smul_const _) (hm.smul_const _)
+          (.of_forall fun z ↦ by simp [← ofReal_norm, norm_smul])
     _ = eLpNorm (fun z : ι → 𝕜 ↦ z i) s (Measure.pi fun _ : ι ↦ ν) * ‖x i‖ₑ := by
-        rw [eLpNorm_const_smul, eNorm_norm, eLpNorm_norm _ hm, mul_comm]
+        rw [hm.eLpNorm_smul_const, ← ofReal_norm (SeparationQuotient.mk (x i)),
+          SeparationQuotient.norm_mk, ofReal_norm]
     _ = eLpNorm id s ν * ‖x i‖ₑ := by
         congr 1
         exact eLpNorm_comp_measurePreserving hν hi
@@ -207,6 +212,27 @@ theorem _root_.MeasureTheory.MemLp.lawNorm_ne_top [IsProbabilityMeasure ν]
     (hν : MemLp id s ν) (x : ι → E) :
     lawNorm ν s x ≠ ∞ :=
   (hν.sum_smul_pi x).eLpNorm_ne_top
+
+/-- For a probability law with infinite scalar moment of order `s`, the random norm of order `s` of
+every nonzero tuple is infinite. The law is otherwise arbitrary: it need not be symmetric, and `id`
+need not be a.e. strongly measurable. -/
+theorem lawNorm_eq_top [IsProbabilityMeasure ν] (hν : eLpNorm id s ν = ∞) {x : ι → E}
+    (hx : x ≠ 0) : lawNorm ν s x = ∞ := by
+  classical
+  obtain ⟨j, hj⟩ := Function.ne_iff.mp hx
+  by_contra hfin
+  have hsum : MemLp (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) s (Measure.pi fun _ : ι ↦ ν) :=
+    memLp_iff_eLpNorm_of_isFiniteMeasure.2 (lt_top_iff_ne_top.2 hfin)
+  -- Almost every section in the coordinate `j` has finite moment, and it is a translate of
+  -- `a ↦ a • x j`.
+  obtain ⟨z, hz⟩ := (TauCeti.ae_memLp_pi_update (fun _ : ι ↦ ν) j hsum).exists
+  have hsec : MemLp (fun a : 𝕜 ↦ a • x j) s ν := by
+    convert hz.sub (memLp_const (∑ i ∈ Finset.univ.erase j, z i • x i)) using 1
+    funext a
+    rw [Pi.sub_apply, ← Finset.add_sum_erase _ _ (Finset.mem_univ j), Function.update_self,
+      Finset.sum_congr rfl fun i hi ↦ by rw [Function.update_of_ne (Finset.ne_of_mem_erase hi)],
+      add_sub_cancel_right]
+  exact ((memLp_smul_const_iff (f := id) hj).1 hsec).eLpNorm_ne_top hν
 
 variable [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomSums.CoefficientLaw
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.Probability.Distributions.Steinhaus.Comparison
 import TauCeti.Probability.RandomSums.Bochner
@@ -46,9 +47,9 @@ theorem lawNorm_phaseLaw_Lp_eq_eLpNorm_prod {S ι E : Type*} [MeasurableSpace S]
   have hf (i : ι) : AEStronglyMeasurable (f i) μ := (Lp.aestronglyMeasurable (F i)).congr (h i)
   have hm : AEStronglyMeasurable (fun z : S × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) • f i z.1)
       (μ.prod (Measure.pi fun _ ↦ σ)) :=
-    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-      (by fun_prop : Continuous fun ω : ι → Circle ↦ (ω i : ℂ)).aestronglyMeasurable.comp_snd.smul
-        (hf i).comp_fst
+    aestronglyMeasurable_finsetSum_snd_smul_fst Finset.univ
+      (fun i _ ↦ (by fun_prop : Continuous fun ω : ι → Circle ↦ (ω i : ℂ)).aestronglyMeasurable)
+      fun i _ ↦ hf i
   rw [lawNorm_Lp_eq_eLpNorm_lawNorm hp, eLpNorm_prod_eq_eLpNorm_eLpNorm hm]
   refine eLpNorm_congr_ae ?_
   filter_upwards [ae_all_iff.2 h] with t ht

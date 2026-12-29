@@ -9,7 +9,6 @@ public import TauCeti.Probability.Distributions.Rademacher.Realization
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Probability.RandomSums.Norm.Index
 public import TauCeti.Probability.RandomSums.UnitRandomization
-import TauCeti.Probability.RandomSums.Norm.Symmetric
 
 /-!
 # Finite tests for R-bounds of operator families
@@ -48,8 +47,8 @@ The main statements are:
   the scalar `q`-moment is finite.
 * `TauCeti.RBounded.familyBound_eq_zero_of_eLpNorm_eq_zero` and
   `TauCeti.RBounded.familyBound_eq_zero_of_eLpNorm_eq_top`: every family has `familyBound` zero if
-  the scalar `p`-moment vanishes, or if the law is field-symmetric and the scalar `q`-moment is
-  infinite for some `q ≥ 1`.
+  the scalar `p`-moment vanishes, or if the law is a probability law with infinite scalar
+  `q`-moment.
 * `TauCeti.RBounded.familyBound_le_of_forall_injective`: for a field-symmetric law `g` (such as
   a standard Gaussian law) and an almost surely unimodular law `u` (such as signs or phases), a
   constant passing the equal-moment `u`-tests with pairwise distinct operators bounds the
@@ -233,8 +232,8 @@ theorem div_le_familyBound_of_fintype [OpensMeasurableSpace 𝕜] [SecondCountab
   rw [← lawNorm_comp_equiv e (fun i ↦ T i (x i)), ← lawNorm_comp_equiv e x]
   exact div_le_familyBound (fun k ↦ hT (e k)) (x ∘ e)
 
-/-- If the scalar output moment of the law vanishes, as it always does at `p = 0`, then every
-family has `familyBound` zero. -/
+/-- If the scalar output moment of the law vanishes, then every family has `familyBound` zero. At
+`p = 0` the scalar moment vanishes exactly when `id` is a.e. strongly measurable. -/
 theorem familyBound_eq_zero_of_eLpNorm_eq_zero (h : eLpNorm id p ν = 0) :
     familyBound ν p q S = 0 := by
   refine le_antisymm (familyBound_le_of_forall fun k T _ x ↦ ?_) bot_le
@@ -244,6 +243,16 @@ theorem familyBound_eq_zero_of_eLpNorm_eq_zero (h : eLpNorm id p ν = 0) :
       aestronglyMeasurable_of_eLpNorm_ne_top (h.trans_ne ENNReal.zero_ne_top)
     rw [lawNorm_def, eLpNorm_exponent_zero (hν.sum_smul_pi _)]
   · exact lawNorm_eq_zero_of_eLpNorm_eq_zero hp h _
+
+/-- If the scalar input moment of a probability law is infinite, then every family has `familyBound`
+zero: every nonzero tuple has infinite random norm, so its test ratio is zero. -/
+theorem familyBound_eq_zero_of_eLpNorm_eq_top [IsProbabilityMeasure ν] (h : eLpNorm id q ν = ∞) :
+    familyBound ν p q S = 0 := by
+  refine le_antisymm (familyBound_le_of_forall_of_ne_top fun k T _ x hx ↦ ?_) bot_le
+  obtain rfl : x = 0 := by_contra fun hx0 ↦ hx (lawNorm_eq_top h hx0)
+  have hT : (fun i ↦ T i ((0 : Fin k → X) i)) = 0 := funext fun i ↦ map_zero (T i)
+  rw [hT, lawNorm_zero]
+  exact zero_le
 
 /-- Testing a single coefficient bounds the operator norm of each member of a family with finite
 `familyBound` by that bound times the ratio of the scalar moments, when the output moment is
@@ -298,16 +307,6 @@ variable {𝕜 : Type*} [RCLike 𝕜]
   {X Y : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
   [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
   {g u : Measure 𝕜} [IsProbabilityMeasure g] [IsProbabilityMeasure u] {p : ℝ≥0∞}
-
-/-- If a field-symmetric law has infinite scalar input moment of order `q ≥ 1`, then every family
-has `familyBound` zero: every nonzero tuple has infinite random norm, so its test ratio is zero. -/
-theorem familyBound_eq_zero_of_eLpNorm_eq_top {S : Set (X →L[𝕜] Y)} (hg : SymmetricLaw 𝕜 id g)
-    {q : ℝ≥0∞} (hq : 1 ≤ q) (h : eLpNorm id q g = ∞) : familyBound g p q S = 0 := by
-  refine le_antisymm (familyBound_le_of_forall_of_ne_top fun k T _ x hx ↦ ?_) bot_le
-  obtain rfl : x = 0 := by_contra fun hx0 ↦ hx (lawNorm_eq_top hg hq h hx0)
-  have hT : (fun i ↦ T i ((0 : Fin k → X) i)) = 0 := funext fun i ↦ map_zero (T i)
-  rw [hT, lawNorm_zero]
-  exact zero_le
 
 /-- Tests with pairwise distinct operators control the bound for a field-symmetric law. Fix a
 moment `p`, possibly `p = ∞`, and an almost surely unimodular law `u`, such as signs or phases. If

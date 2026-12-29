@@ -60,7 +60,7 @@ private theorem familyBound_phaseLaw_intervalProjection_le
       (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C) (hp : p ≠ ∞) :
     familyBound phaseLaw p p
       (multiplierOperators p {m | ∃ a b, m = intervalProjectionSymbol X a b}) ≤ C := by
-  refine (isUnitLaw_phaseLaw.memLp_id p).familyBound_le_of_dense Fact.out
+  refine Dense.familyBound_le_of_forall
     (fourierInvLpDomain.denseRange_toLp (V := ℝ) (X := X) hp) fun k T hT x hx ↦ ?_
   choose m hm hTm using fun i ↦ mem_multiplierOperators.1 (hT i)
   have hm' (i : Fin k) : ∃ a b, m i = intervalProjectionSymbol X a b := hm i
@@ -88,11 +88,11 @@ theorem familyBound_multiplierOperators_indicator_id_le (hν : SymmetricLaw ℂ 
       C := by
   have hp1 : 1 ≤ p := Fact.out
   refine (familyBound_le_familyBound_of_symmetricLaw hν isUnitLaw_phaseLaw.ae_norm_eq_one _).trans
-    ((familyBound_multiplierOperators_le hp (isUnitLaw_phaseLaw.memLp_id p) hp1 ?_).trans
+    ((familyBound_multiplierOperators_le hp ?_).trans
       (familyBound_phaseLaw_intervalProjection_le h hp))
   rintro _ ⟨I, hI, rfl⟩
   -- The symbol is a limit of symbols of bounded open intervals.
-  obtain ⟨a, b, hlim⟩ := hI.exists_tendsto_intervalProjectionSymbol X
+  obtain ⟨a, b, hlim⟩ := hI.exists_ae_tendsto_intervalProjectionSymbol X
   refine ⟨fun n ↦ intervalProjectionSymbol X (a n) (b n),
     fun n ↦ (stronglyMeasurable_intervalProjectionSymbol _ _).aestronglyMeasurable, fun n ↦ ?_,
     hlim.mono fun _ hξ x ↦ hξ.eval_const x⟩
@@ -120,7 +120,7 @@ theorem familyBound_multiplierOperators_indicator_const_le (hν : SymmetricLaw �
   · rw [familyBound_eq_zero_of_eLpNorm_eq_zero h0]
     exact zero_le
   rcases eq_or_ne (eLpNorm id p ν) ∞ with htop | htop
-  · rw [familyBound_eq_zero_of_eLpNorm_eq_top hν hp1 htop]
+  · rw [familyBound_eq_zero_of_eLpNorm_eq_top htop]
     exact zero_le
   have hνp : MemLp id p ν :=
     (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp1).ne').2 htop.lt_top

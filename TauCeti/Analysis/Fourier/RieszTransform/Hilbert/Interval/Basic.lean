@@ -25,9 +25,9 @@ such control.
 
 The projection symbols of all intervals, described as order-connected subsets of `ℝ`, are almost
 everywhere limits of symbols of bounded open intervals
-(`Set.OrdConnected.exists_tendsto_intervalProjectionSymbol`). This extends the upper estimate from
-bounded open intervals to all intervals: if the Hilbert transform is bounded by `C` on `Lᵖ(ℝ; X)`,
-then so is the projection onto every order-connected set
+(`Set.OrdConnected.exists_ae_tendsto_intervalProjectionSymbol`). This extends the upper estimate
+from bounded open intervals to all intervals: if the Hilbert transform is bounded by `C` on
+`Lᵖ(ℝ; X)`, then so is the projection onto every order-connected set
 (`TauCeti.FourierMultiplierBound.indicator_ordConnected_id`). If it is bounded by `C` on `Lᵖ(ℝ; X)`
 or on `Lᵖ(ℝ; Y)`, then the symbol equal to an operator `A : X → Y` on such a set and to zero
 elsewhere has Fourier multiplier bound `‖A‖ C`
@@ -207,7 +207,7 @@ variable (X) in
 /-- For every order-connected subset `I` of `ℝ` there are bounded open intervals whose projection
 symbols converge almost everywhere in operator norm to the symbol equal to the identity on `I` and
 to zero elsewhere. -/
-theorem _root_.Set.OrdConnected.exists_tendsto_intervalProjectionSymbol {I : Set ℝ}
+theorem _root_.Set.OrdConnected.exists_ae_tendsto_intervalProjectionSymbol {I : Set ℝ}
     (hI : I.OrdConnected) :
     ∃ a b : ℕ → ℝ, ∀ᵐ ξ ∂volume,
       Tendsto (fun n ↦ intervalProjectionSymbol X (a n) (b n) ξ) atTop
@@ -350,7 +350,7 @@ theorem FourierMultiplierBound.indicator_ordConnected_id
       (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
     (hp : 1 ≤ p) {I : Set ℝ} (hI : I.OrdConnected) :
     FourierMultiplierBound p (I.indicator fun _ ↦ ContinuousLinearMap.id ℂ X) C := by
-  obtain ⟨a, b, hlim⟩ := hI.exists_tendsto_intervalProjectionSymbol X
+  obtain ⟨a, b, hlim⟩ := hI.exists_ae_tendsto_intervalProjectionSymbol X
   exact .of_ae_tendsto (zero_lt_one.trans_le hp).ne'
     (fun n ↦ (stronglyMeasurable_intervalProjectionSymbol (a n) (b n)).aestronglyMeasurable)
     (fun n ↦ h.intervalProjection_of_hilbert hp (a n) (b n))

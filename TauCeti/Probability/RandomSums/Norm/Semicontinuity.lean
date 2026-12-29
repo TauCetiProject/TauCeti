@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Basic
 public import TauCeti.Probability.RandomSums.Norm
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
+import TauCeti.MeasureTheory.Function.LpSeminorm.DominatedConvergence
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
 
 /-!
@@ -19,8 +20,8 @@ finite moments and `s = ∞`: this is Fatou's lemma for the pointwise convergent
 (`MeasureTheory.Measure.lowerSemicontinuous_lawNorm`). No measurability of the random sums is
 assumed. In particular, the random norms of the values of strongly measurable functions depend
 measurably on the point (`MeasureTheory.Measure.measurable_lawNorm_apply`). For a probability law
-with a finite scalar moment of order `s ≥ 1` the random norm is continuous
-(`MeasureTheory.MemLp.continuous_lawNorm`).
+with a finite scalar moment of order `s` the random norm of order `s` is continuous, at every
+exponent `0 ≤ s ≤ ∞` (`MeasureTheory.MemLp.continuous_lawNorm`).
 
 For `1 ≤ s` the sublevel sets of the random norm are moreover convex, by the triangle inequality
 (`MeasureTheory.Measure.convex_setOf_lawNorm_le`).
@@ -83,23 +84,44 @@ theorem measurable_lawNorm_apply {T : Type*} [MeasurableSpace T] {ν : Measure �
   exact (lowerSemicontinuous_lawNorm ν s).measurable.comp
     (StronglyMeasurable.of_eval hf).measurable
 
-/-- For a probability law with a finite scalar moment of order `s ≥ 1`, the random norm of order
-`s` of a finite sum is continuous in its vector coefficients. -/
+/-- For a probability law with a finite scalar moment of order `s`, the random norm of order `s` of
+a finite sum is continuous in its vector coefficients. The exponent is arbitrary, including `s < 1`
+and `s = ∞`. -/
 theorem _root_.MeasureTheory.MemLp.continuous_lawNorm {ν : Measure 𝕜} [IsProbabilityMeasure ν]
-    {s : ℝ≥0∞} (hν : MemLp id s ν) (hs : 1 ≤ s) :
-    Continuous (fun x : ι → E ↦ ν.lawNorm s x) := by
-  refine continuous_of_le_add_edist (eLpNorm id s ν * Fintype.card ι)
-    (ENNReal.mul_ne_top hν.eLpNorm_ne_top (ENNReal.natCast_ne_top _)) fun x y ↦ ?_
-  have hsum : ∑ i, ‖(x - y) i‖ₑ ≤ Fintype.card ι * edist x y := by
-    refine (Finset.sum_le_card_nsmul _ _ (edist x y) fun i _ ↦ ?_).trans_eq (by simp)
-    rw [Pi.sub_apply, ← eDist_eq_eNorm_sub]
-    exact edist_le_pi_edist x y i
-  calc ν.lawNorm s x = ν.lawNorm s (y + (x - y)) := by rw [add_sub_cancel]
-    _ ≤ ν.lawNorm s y + ν.lawNorm s (x - y) := lawNorm_add_le hs _ _
-    _ ≤ ν.lawNorm s y + eLpNorm id s ν * (Fintype.card ι * edist x y) := by
-      gcongr
-      exact (hν.aestronglyMeasurable.lawNorm_le_eLpNorm_mul_sum_eNorm hs _).trans (by gcongr)
-    _ = _ := by rw [mul_assoc]
+    {s : ℝ≥0∞} (hν : MemLp id s ν) : Continuous (fun x : ι → E ↦ ν.lawNorm s x) := by
+  rcases eq_or_ne s ∞ with rfl | hs
+  · -- At `s = ∞` the random norm is Lipschitz, by the triangle inequality.
+    refine continuous_of_le_add_edist (eLpNorm id ∞ ν * Fintype.card ι)
+      (ENNReal.mul_ne_top hν.eLpNorm_ne_top (ENNReal.natCast_ne_top _)) fun x y ↦ ?_
+    have hsum : ∑ i, ‖(x - y) i‖ₑ ≤ Fintype.card ι * edist x y := by
+      refine (Finset.sum_le_card_nsmul _ _ (edist x y) fun i _ ↦ ?_).trans_eq (by simp)
+      rw [Pi.sub_apply, ← eDist_eq_eNorm_sub]
+      exact edist_le_pi_edist x y i
+    calc ν.lawNorm ∞ x = ν.lawNorm ∞ (y + (x - y)) := by rw [add_sub_cancel]
+      _ ≤ ν.lawNorm ∞ y + ν.lawNorm ∞ (x - y) := lawNorm_add_le le_top _ _
+      _ ≤ ν.lawNorm ∞ y + eLpNorm id ∞ ν * (Fintype.card ι * edist x y) := by
+        gcongr
+        exact (hν.aestronglyMeasurable.lawNorm_le_eLpNorm_mul_sum_eNorm le_top _).trans (by gcongr)
+      _ = _ := by rw [mul_assoc]
+  -- At a finite exponent, use dominated convergence along a convergent, hence bounded, sequence.
+  refine continuous_iff_seqContinuous.2 fun u x hu ↦ ?_
+  obtain ⟨R, hR⟩ := hu.norm.bddAbove_range
+  have hm (y : ι → E) := hν.aestronglyMeasurable.sum_smul_pi y
+  have hG : MemLp (fun z : ι → 𝕜 ↦ ∑ i, ‖z i‖ * R) s (Measure.pi fun _ : ι ↦ ν) :=
+    memLp_finsetSum _ fun i _ ↦
+      (hν.comp_measurePreserving (measurePreserving_eval (fun _ : ι ↦ ν) i)).norm.mul_const R
+  have h := TauCeti.tendsto_eLpNorm_of_ae_tendsto (l := atTop) hs
+    (e := fun n (z : ι → 𝕜) ↦ ‖∑ i, z i • u n i‖ₑ) (g := fun z ↦ ‖∑ i, z i • x i‖ₑ)
+    (G := fun z ↦ ‖∑ i, ‖z i‖ * R‖ₑ) (fun n ↦ (hm (u n)).eNorm)
+    (by rw [eLpNorm_eNorm _ hG.aestronglyMeasurable]; exact hG.eLpNorm_lt_top)
+    (fun n ↦ .of_forall fun z ↦ ?_) (.of_forall fun z ↦ ?_)
+  · simpa only [Function.comp_def, lawNorm_def, eLpNorm_eNorm _ (hm _)] using h
+  · refine eNorm_le_iff_norm_le.2 ((norm_sum_le_of_le _ fun i _ ↦ ?_).trans (le_abs_self _))
+    rw [norm_smul]
+    gcongr
+    exact (norm_le_pi_norm (u n) i).trans (hR ⟨n, rfl⟩)
+  · have hz : Continuous fun y : ι → E ↦ ∑ i, z i • y i := by fun_prop
+    exact ((hz.tendsto x).comp hu).eNorm
 
 end NormedField
 

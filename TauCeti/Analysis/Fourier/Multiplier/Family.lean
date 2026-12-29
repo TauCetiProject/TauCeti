@@ -25,15 +25,16 @@ The main result is that such bounds pass to limits of symbols
 (`TauCeti.familyBound_multiplierOperators_le`). Let `F` be a family of operators on `Lᵖ`,
 `1 ≤ p < ∞`, between complete spaces, and suppose that every symbol in `M` is the strong almost
 everywhere limit of a sequence of norm measurable symbols realized by operators in `F`. Then
-`multiplierOperators p M` has bound at most that of `F`, for every output moment and every
-probability law with finite scalar input moment of order at least one.
+`multiplierOperators p M` has bound at most that of `F`, for every probability law and all output
+and input moments.
 
-No uniform bound on the approximating symbols is assumed. If the bound of `F` is finite and the
-scalar output moment of the law is nonzero, then `F` is bounded in operator norm, and hence the
-approximating symbols are uniformly essentially bounded. If the bound of `F` is infinite or the
-scalar output moment vanishes, then the comparison is trivial. The passage to the limit uses
-dominated convergence in the inverse Fourier integrals and Fatou's lemma for finite random sums, on
-the dense set of inverse Fourier transforms of integrable data.
+No uniform bound on the approximating symbols is assumed. If the bound of `F` is finite, the scalar
+output moment of the law is nonzero and its scalar input moment is finite, then `F` is bounded in
+operator norm, and hence the approximating symbols are uniformly essentially bounded. If the bound
+of `F` is infinite, the scalar output moment vanishes or the scalar input moment is infinite, then
+the comparison is trivial. The passage to the limit uses dominated convergence in the inverse
+Fourier integrals and Fatou's lemma for finite random sums, on the dense set of inverse Fourier
+transforms of integrable data.
 
 ## References
 
@@ -55,12 +56,13 @@ variable {V X Y : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- **Limits of symbols preserve family bounds.** Let `1 ≤ p < ∞`, let `X` and `Y` be complete, and
-let `ν` be a probability law with finite scalar moment of order `q ≥ 1`. Suppose that every symbol
-in `M` is the strong almost everywhere limit, with an exceptional null set common to all vectors, of
-a sequence of norm measurable symbols realized by operators in `F`. Then the operators realizing
-symbols in `M` have bound at most that of `F`, for every output moment `r`. -/
+let `ν` be a probability law. Suppose that every symbol in `M` is the strong almost everywhere
+limit, with an exceptional null set common to all vectors, of a sequence of norm measurable symbols
+realized by operators in `F`. Then the operators realizing symbols in `M` have bound at most that of
+`F`, for every output moment `r` and every input moment `q`. No scalar moment of `ν` is assumed to
+be finite or nonzero. -/
 theorem familyBound_multiplierOperators_le [CompleteSpace X] [CompleteSpace Y] {ν : Measure ℂ}
-    [IsProbabilityMeasure ν] {r q : ℝ≥0∞} (hp : p ≠ ∞) (hν : MemLp id q ν) (hq : 1 ≤ q)
+    [IsProbabilityMeasure ν] {r q : ℝ≥0∞} (hp : p ≠ ∞)
     {F : Set (Lp X p (volume : Measure V) →L[ℂ] Lp Y p (volume : Measure V))}
     {M : Set (V → X →L[ℂ] Y)}
     (hM : ∀ m ∈ M, ∃ m' : ℕ → V → X →L[ℂ] Y, (∀ n, AEStronglyMeasurable (m' n) volume) ∧
@@ -70,11 +72,14 @@ theorem familyBound_multiplierOperators_le [CompleteSpace X] [CompleteSpace Y] {
   rcases eq_or_ne (eLpNorm id r ν) 0 with h0 | h0
   · rw [RBounded.familyBound_eq_zero_of_eLpNorm_eq_zero h0]
     exact bot_le
+  rcases eq_or_ne (eLpNorm id q ν) ∞ with htop | htop
+  · rw [RBounded.familyBound_eq_zero_of_eLpNorm_eq_top htop]
+    exact bot_le
   rcases eq_or_ne (RBounded.familyBound ν r q F) ∞ with hF | hF
   · exact hF ▸ le_top
   obtain ⟨B, hB⟩ :=
-    (RBounded.isBounded_of_familyBound_ne_top h0 hν.eLpNorm_ne_top hF).exists_norm_le
-  refine hν.familyBound_Lp_le_of_ae_tendsto hq
+    (RBounded.isBounded_of_familyBound_ne_top h0 htop hF).exists_norm_le
+  refine Dense.familyBound_Lp_le_of_ae_tendsto
     (fourierInvLpDomain.denseRange_toLp (V := V) (X := X) hp) fun G hG ↦ ?_
   obtain ⟨m, hm, hG⟩ := mem_multiplierOperators.1 hG
   obtain ⟨m', hmeas, hreal, hlim⟩ := hM m hm

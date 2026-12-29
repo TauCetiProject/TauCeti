@@ -12,7 +12,6 @@ import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.Const
-import TauCeti.Probability.RandomSums.Norm.Sign
 
 /-!
 # Random norms with a symmetric coefficient law
@@ -40,9 +39,6 @@ gives comparisons with a separate weight for each coordinate:
 Splitting coefficient moduli at a nonnegative threshold also gives an upper comparison
 with an excess term (`MeasureTheory.Measure.lawNorm_le_add_excess`). It holds without a
 finite-moment assumption on the symmetric law.
-
-If the `p`-th moment norm of `ν` is infinite, so is the `ν`-random norm of every nonzero tuple
-(`MeasureTheory.Measure.lawNorm_eq_top`).
 
 Over `ℝ` the unit law is that of a fair sign, and the target may also be a complex space regarded
 as real.
@@ -235,18 +231,6 @@ theorem lawNorm_le_add_excess (hμ : IsUnitLaw μ)
           (g := fun z ↦ lawNorm μ p
             (fun i ↦ ((max (‖z i‖ - t) 0 : ℝ) : 𝕜) • x i))
 
-/-- For a symmetric coefficient law with infinite `p`-th moment norm, `1 ≤ p`, the random norm of
-every nonzero tuple is infinite. -/
-theorem lawNorm_eq_top (hν : TauCeti.SymmetricLaw 𝕜 id ν) {p : ℝ≥0∞} (hp : 1 ≤ p)
-    (hνp : eLpNorm id p ν = ∞) {x : ι → E} (hx : x ≠ 0) : lawNorm ν p x = ∞ := by
-  classical
-  obtain ⟨j, hj⟩ := Function.ne_iff.mp hx
-  have := hν.isNegInvariant
-  have hsingle := lawNorm_indicator_le (ν := ν) hp {j} x
-  rw [Set.indicator_singleton, aestronglyMeasurable_id.lawNorm_single, hνp,
-    ENNReal.top_mul (eNorm_ne_zero.2 hj)] at hsingle
-  exact top_unique hsingle
-
 /-- **Comparison with the first absolute moment.** For symmetric laws `μ` of unimodular scalars
 and `ν`, `‖ξ‖₁ Hₚ^μ(x) ≤ Hₚ^ν(x)` for `1 ≤ p ≤ ∞`. When `ν` has infinite first moment and
 `x ≠ 0`, both sides are infinite. -/
@@ -256,7 +240,7 @@ theorem eLpNorm_one_mul_lawNorm_le (hμ : IsUnitLaw μ)
   by_cases h₁ : eLpNorm id 1 ν = ∞
   · by_cases hx : x = 0
     · simp [hx]
-    rw [lawNorm_eq_top hν hp (top_unique (h₁ ▸ eLpNorm_le_eLpNorm_of_exponent_le hp)) hx]
+    rw [lawNorm_eq_top (ν := ν) (top_unique (h₁ ▸ eLpNorm_le_eLpNorm_of_exponent_le hp)) hx]
     exact le_top
   -- Apply the lower comparison to the coordinates of the product space.
   have hν₁ : Integrable id ν := memLp_one_iff_integrable.mp

@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+import Mathlib.Analysis.Normed.Module.Span
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
-import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
 
 /-!
 # Scalar multiplication and `Lᵖ` seminorms
@@ -22,10 +22,11 @@ In particular, dividing a function by a positive real number `c` divides its `L�
 
 For a scalar function `f` and a nonzero vector `c`, the function `x ↦ f x • c` lies in `Lᵖ(μ)`
 exactly when `f` does (`MeasureTheory.memLp_smul_const_iff`). This is the `Lᵖ` analogue of
-Mathlib's `MeasureTheory.integrable_smul_const`. It shows, for instance, that a path equal to
-`f • c` with `f` outside `Lᵖ` can only be in `Lᵖ` when `c = 0`. If `f` lies in `L^∞(μ)`, so does
-`x ↦ a - f x • b` (`MeasureTheory.MemLp.const_sub_smul_const`), for instance a path of scalar
-shifts `s ↦ B - λ(s) ι` of operators.
+Mathlib's `MeasureTheory.integrable_smul_const`, over normed fields that need not be complete. It
+shows, for instance, that a path equal to `f • c` with `f` outside `Lᵖ` can only be in `Lᵖ` when
+`c = 0`. If `f` lies in `L^∞(μ)`, so does `x ↦ a - f x • b`
+(`MeasureTheory.MemLp.const_sub_smul_const`), for instance a path of scalar shifts
+`s ↦ B - λ(s) ι` of operators.
 
 A finite multiple `x ↦ c * f x` of an `[0, ∞]`-valued function `f` of finite `Lᵖ` seminorm has
 finite `Lᵖ` seminorm (`MeasureTheory.eLpNorm_const_mul_lt_top`).
@@ -69,22 +70,23 @@ theorem toReal_eLpNorm_inv_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace 
     Real.norm_of_nonneg hlam.le]
   ring
 
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+variable {𝕜 : Type*} [NormedField 𝕜] {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 
 /-- **A scalar function times a nonzero vector is in `Lᵖ` exactly when the function is.** This is
-the `Lᵖ` analogue of `MeasureTheory.integrable_smul_const`. -/
+the `Lᵖ` analogue of `MeasureTheory.integrable_smul_const`. The normed field need not be
+complete. -/
 theorem memLp_smul_const_iff {f : α → 𝕜} {c : E} (hc : c ≠ 0) :
     MemLp (fun x ↦ f x • c) p μ ↔ MemLp f p μ := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have hf := (aestronglyMeasurable_smul_const_iff (f := f) hc).1 h.aestronglyMeasurable
+  · have hemb : Topology.IsEmbedding fun a : 𝕜 ↦ a • c := Topology.IsEmbedding.subtypeVal.comp
+      (ContinuousLinearEquiv.toSpanNonzeroSingleton 𝕜 c hc).toHomeomorph.isEmbedding
+    have hf := hemb.aestronglyMeasurable_comp_iff.1 h.aestronglyMeasurable
     have hnorm := h.norm.mul_const ‖c‖⁻¹
     simp only [norm_smul, mul_assoc, mul_inv_cancel₀ (norm_ne_zero_iff.2 hc), mul_one] at hnorm
     exact (memLp_norm_iff hf).1 hnorm
   · refine h.of_le_mul (c := ‖c‖) (h.aestronglyMeasurable.smul_const c) (.of_forall fun x ↦ ?_)
     rw [norm_smul, mul_comm]
 
-omit [CompleteSpace 𝕜] in
 /-- **The `L^∞` class of a scalar path through a vector.** If a scalar function `f` is essentially
 bounded, so is `x ↦ a - f x • b` for all vectors `a` and `b` of a normed space. -/
 theorem MemLp.const_sub_smul_const {f : α → 𝕜} (hf : MemLp f ∞ μ) (a b : E) :
