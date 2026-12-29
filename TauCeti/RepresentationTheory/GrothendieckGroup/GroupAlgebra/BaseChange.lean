@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.RepresentationTheory.GrothendieckGroup.BaseChange
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Projection
+public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Reduction
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Universal
 import TauCeti.RepresentationTheory.Induction.BaseChange
 import TauCeti.RepresentationTheory.FDRep.Basic
@@ -23,7 +25,9 @@ representation classes characterizes it without unfolding the equivalences. Scal
 is the identity over the original field and is transitive along field towers. It commutes
 with restriction along monoid homomorphisms, induction from subgroups of finite groups, and
 permutation classes. Thus relations between induced or permutation classes can be transported
-to an extension field, including a splitting field, in any characteristic.
+to an extension field, including a splitting field, in any characteristic. For a local ring
+map, scalar extension on residue fields takes a reduction class to the reduction class of the
+extended representation.
 
 The induction compatibility uses `Rep.indBaseChangeEquiv`, the scalar-extension comparison
 on the finite coset model of induction.
@@ -175,5 +179,29 @@ theorem groupAlgebraBaseChangeK0_indK0 (x : ExactK0 (finiteModulesExactStructure
   DFunLike.congr_fun (groupAlgebraBaseChangeK0_comp_indK0 K S) x
 
 end Group
+
+section LocalRing
+
+open IsLocalRing
+
+variable {O O' : Type u} [CommRing O] [CommRing O'] [Algebra O O']
+  [IsLocalRing O] [IsLocalRing O'] [IsLocalHom (algebraMap O O')]
+  {G : Type u} [Monoid G] [Finite G]
+
+local notation "k₀" => ResidueField O
+local notation "k₁" => ResidueField O'
+
+/-- Reducing an extended lattice gives the scalar extension of its original reduction class. -/
+@[simp]
+theorem _root_.Representation.groupAlgebraBaseChangeK0_reductionK0
+    {W : Type u} [AddCommGroup W] [Module O W] [Module.Finite O W] (ρ : Representation O G W) :
+    groupAlgebraBaseChangeK0 k₁ (reductionK0 k₀ ρ) =
+      reductionK0 k₁ (ρ.baseChange O') := by
+  rw [reductionK0_def k₀ ρ, groupAlgebraBaseChangeK0_of_asModule, reductionK0_def]
+  let e := (ρ.baseChangeTowerEquiv (A := k₀) (B := k₁)).trans
+    (ρ.baseChangeTowerEquiv (A := O') (B := k₁)).symm
+  exact ExactK0.of_congr (Representation.asModuleLinearEquivOfEquiv e).toFGModuleCatIso
+
+end LocalRing
 
 end TauCeti
