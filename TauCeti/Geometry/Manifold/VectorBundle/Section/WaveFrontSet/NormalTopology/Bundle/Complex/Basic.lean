@@ -38,7 +38,8 @@ Complex scalars act on `𝓓'_Γ(M; V)` through the fibres of `V`
   `TauCeti.BundleDistribution.ComplexBundleWaveFrontSpace.toBundleDistribution` and
   `TauCeti.BundleDistribution.ComplexBundleWaveFrontSpace.mk`.
 * `TauCeti.BundleDistribution.ComplexBundleWaveFrontSpace.toBundleWaveFrontSpace`: the closed
-  embedding `u ↦ u_ℂ`.
+  embedding `u ↦ u_ℂ`, whose range is described by
+  `TauCeti.BundleDistribution.ComplexBundleWaveFrontSpace.mem_range_toBundleWaveFrontSpace_iff`.
 * `TauCeti.BundleDistribution.ComplexBundleWaveFrontSpace.continuous_iff`,
   `TauCeti.BundleDistribution.ComplexBundleWaveFrontSpace.tendsto_nhds_iff`,
   `TauCeti.BundleDistribution.ComplexBundleWaveFrontSpace.continuous_clm_iff`: continuity and
@@ -87,16 +88,31 @@ def complexLinearSubmodule (Γ : Set (CotangentBundle I M)) :
     Submodule ℂ (BundleWaveFrontSpace F V ℂ Γ) :=
   LinearMap.eqLocus
     (BundleWaveFrontSpace.mapCLM (contMDiff_fiberSMulCLM F V Complex.I)).toLinearMap
-    (Complex.I • LinearMap.id)
+    (Complex.I • ContinuousLinearMap.id ℂ (BundleWaveFrontSpace F V ℂ Γ)).toLinearMap
+
+/-- The elements of `complexLinearSubmodule F V Γ` are the functionals on which multiplication by
+`i` on the fibres is multiplication of the values by `i`. -/
+theorem mem_complexLinearSubmodule_iff_mapCLM_eq {Γ : Set (CotangentBundle I M)}
+    {S : BundleWaveFrontSpace F V ℂ Γ} :
+    S ∈ complexLinearSubmodule F V Γ ↔
+      BundleWaveFrontSpace.mapCLM (contMDiff_fiberSMulCLM F V Complex.I) S = Complex.I • S := by
+  rw [complexLinearSubmodule, LinearMap.mem_eqLocus, ContinuousLinearMap.coe_coe,
+    ContinuousLinearMap.coe_coe, _root_.smul_apply, ContinuousLinearMap.id_apply]
 
 /-- The elements of `complexLinearSubmodule F V Γ` are the complex-linear extensions `u_ℂ`. -/
 theorem mem_complexLinearSubmodule_iff {Γ : Set (CotangentBundle I M)}
     {S : BundleWaveFrontSpace F V ℂ Γ} :
     S ∈ complexLinearSubmodule F V Γ ↔
       S.toBundleDistribution ∈ range (extendComplexCLM : BundleDistribution I M F V →L[ℝ] _) := by
-  rw [mem_range_extendComplexCLM_iff, complexLinearSubmodule, LinearMap.mem_eqLocus,
-    BundleWaveFrontSpace.ext_iff]
-  simp
+  rw [mem_range_extendComplexCLM_iff, mem_complexLinearSubmodule_iff_mapCLM_eq,
+    BundleWaveFrontSpace.ext_iff, BundleWaveFrontSpace.toBundleDistribution_mapCLM,
+    BundleWaveFrontSpace.toBundleDistribution_smul]
+
+variable (F V) in
+/-- The complex-linear functionals form a closed subspace of `𝓓'_Γ(M; V ⊗_ℝ ℂ)`. -/
+theorem isClosed_complexLinearSubmodule (Γ : Set (CotangentBundle I M)) :
+    IsClosed (complexLinearSubmodule F V Γ : Set (BundleWaveFrontSpace F V ℂ Γ)) :=
+  ContinuousLinearMap.isClosed_eqLocus _ _
 
 variable (F V) in
 /-- **Hörmander's space `𝓓'_Γ(M; V)` of a complex bundle `V`**, with the *normal topology*: the
@@ -141,22 +157,40 @@ def toBundleWaveFrontSpace :
     ComplexBundleWaveFrontSpace F V Γ →L[ℂ] BundleWaveFrontSpace F V ℂ Γ :=
   (complexLinearSubmodule F V Γ).subtypeL
 
+/-- The range of `u ↦ u_ℂ` is the subspace of complex-linear functionals. -/
+theorem range_toBundleWaveFrontSpace :
+    LinearMap.range (toBundleWaveFrontSpace :
+      ComplexBundleWaveFrontSpace F V Γ →L[ℂ] _).toLinearMap = complexLinearSubmodule F V Γ :=
+  Submodule.range_subtype _
+
+/-- An element `S` of `𝓓'_Γ(M; V ⊗_ℝ ℂ)` is of the form `u_ℂ` with `u ∈ 𝓓'_Γ(M; V)` exactly when
+multiplication by `i` on the fibres acts on it as multiplication of its values by `i`. -/
+theorem mem_range_toBundleWaveFrontSpace_iff {S : BundleWaveFrontSpace F V ℂ Γ} :
+    S ∈ LinearMap.range (toBundleWaveFrontSpace :
+        ComplexBundleWaveFrontSpace F V Γ →L[ℂ] _).toLinearMap ↔
+      BundleWaveFrontSpace.mapCLM (contMDiff_fiberSMulCLM F V Complex.I) S = Complex.I • S := by
+  rw [range_toBundleWaveFrontSpace, mem_complexLinearSubmodule_iff_mapCLM_eq]
+
 /-- The underlying distributional section `u` of an element of `𝓓'_Γ(M; V)`. -/
 def toBundleDistribution : ComplexBundleWaveFrontSpace F V Γ →ₗ[ℝ] BundleDistribution I M F V :=
   (Complex.reCLM.postcompCompactConvergenceCLM _).toLinearMap ∘ₗ
     (BundleWaveFrontSpace.toBundleDistribution ∘ₗ
       toBundleWaveFrontSpace.toLinearMap).restrictScalars ℝ
 
+/-- The distributional section of `u` is defined as the real part of `u_ℂ`. -/
+private theorem toBundleDistribution_eq_postcomp (u : ComplexBundleWaveFrontSpace F V Γ) :
+    u.toBundleDistribution = Complex.reCLM.postcompCompactConvergenceCLM _
+      u.toBundleWaveFrontSpace.toBundleDistribution :=
+  (rfl)
+
 /-- The complex-linear extension of the distributional section of `u` is `u_ℂ`. -/
 @[simp]
 theorem toBundleDistribution_toBundleWaveFrontSpace (u : ComplexBundleWaveFrontSpace F V Γ) :
     u.toBundleWaveFrontSpace.toBundleDistribution = extendComplexCLM u.toBundleDistribution := by
-  obtain ⟨v, hv⟩ := mem_complexLinearSubmodule_iff.1 u.property
-  have hv' : extendComplexCLM v = u.toBundleWaveFrontSpace.toBundleDistribution := hv
-  have h : u.toBundleDistribution = v :=
-    (congrArg (Complex.reCLM.postcompCompactConvergenceCLM _) hv').symm.trans
-      (re_postcomp_extendComplexCLM v)
-  rw [h, hv']
+  obtain ⟨v, hv⟩ := mem_complexLinearSubmodule_iff.1
+    (range_toBundleWaveFrontSpace.le (LinearMap.mem_range_self _ u))
+  rw [ContinuousLinearMap.coe_coe] at hv
+  rw [toBundleDistribution_eq_postcomp, ← hv, re_postcomp_extendComplexCLM]
 
 theorem toBundleWaveFrontSpace_injective :
     Injective (toBundleWaveFrontSpace : ComplexBundleWaveFrontSpace F V Γ → _) :=
@@ -226,9 +260,7 @@ theorem mem_range_toBundleDistribution_iff {T : BundleDistribution I M F V} :
 distributional sections with wave front set in `Γ`. -/
 theorem isClosedEmbedding_toBundleWaveFrontSpace :
     Topology.IsClosedEmbedding (toBundleWaveFrontSpace : ComplexBundleWaveFrontSpace F V Γ → _) :=
-  IsClosed.isClosedEmbedding_subtypeVal <| isClosed_eq
-    (map_continuous (BundleWaveFrontSpace.mapCLM (contMDiff_fiberSMulCLM F V Complex.I)))
-    (continuous_const_smul Complex.I)
+  (isClosed_complexLinearSubmodule F V Γ).isClosedEmbedding_subtypeVal
 
 /-- **Continuity into `𝓓'_Γ(M; V)`** is continuity of the complex-linear extensions. -/
 theorem continuous_iff {X : Type*} [TopologicalSpace X]
@@ -324,6 +356,13 @@ theorem toBundleDistribution_inclusionCLM (h : Γ ⊆ Γ') (u : ComplexBundleWav
     (inclusionCLM h u).toBundleDistribution = u.toBundleDistribution :=
   toBundleDistribution_mk _ _
 
+/-- The inclusions of cones commute with `u ↦ u_ℂ`. -/
+@[simp]
+theorem toBundleWaveFrontSpace_inclusionCLM (h : Γ ⊆ Γ') (u : ComplexBundleWaveFrontSpace F V Γ) :
+    (inclusionCLM h u).toBundleWaveFrontSpace =
+      BundleWaveFrontSpace.inclusionCLM h u.toBundleWaveFrontSpace :=
+  BundleWaveFrontSpace.ext (by simp)
+
 /-! ### Complex-linear smooth bundle maps -/
 
 section BundleMap
@@ -357,6 +396,13 @@ theorem toBundleDistribution_mapCLM (u : ComplexBundleWaveFrontSpace F V Γ) :
     (mapCLM hA hAI u).toBundleDistribution =
       BundleDistribution.mapCLM hA u.toBundleDistribution :=
   toBundleDistribution_mk _ _
+
+/-- Complex-linear smooth bundle maps commute with `u ↦ u_ℂ`: `(A u)_ℂ = A u_ℂ`. -/
+@[simp]
+theorem toBundleWaveFrontSpace_mapCLM (u : ComplexBundleWaveFrontSpace F V Γ) :
+    (mapCLM hA hAI u).toBundleWaveFrontSpace =
+      BundleWaveFrontSpace.mapCLM hA u.toBundleWaveFrontSpace :=
+  BundleWaveFrontSpace.ext (by simp [extendComplexCLM_mapCLM hA hAI])
 
 end BundleMap
 
