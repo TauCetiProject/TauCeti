@@ -28,8 +28,8 @@ inclusion of function fields `k(x) ⊆ k(y)` with `yⁿ = x` thus corresponds to
 `ℙ¹_k ⟶ ℙ¹_k`, whose degree `n` is `[k(y) : k(x)]`
 (`TauCeti.AlgebraicGeometry.projectiveLine.finrank_fieldRange_functionFieldMap_coordinatePower`).
 For `n = 2` the coordinate power is the squaring map `ℙ¹ → ℙ¹` corresponding to `k(x) ⊆ k(y)`
-with `y² = x`, of degree `2`, in every characteristic. Over any domain, a dominant endomorphism of
-the projective line is the coordinate power exactly when it pulls `x` back to `xⁿ`
+with `y² = x`, of degree `2`, in every characteristic. Over any domain `R`, a dominant
+`R`-endomorphism of `ℙ¹_R` is the `n`-th coordinate power exactly when it pulls `x` back to `xⁿ`
 (`TauCeti.AlgebraicGeometry.projectiveLine.eq_coordinatePower_iff`).
 
 ## Main results
