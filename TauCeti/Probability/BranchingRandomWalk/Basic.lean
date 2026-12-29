@@ -692,11 +692,8 @@ theorem lintegral_lintegral_population (n : ℕ) (μ : Measure Environment)
 /-- At time zero the path measure is a unit mass at the one-term path from zero. -/
 @[simp] theorem pathMeasure_zero (ω : Environment) : pathMeasure 0 ω = Measure.dirac 0 := by
   ext s -
-  have h0 : path 0 ω [] = 0 := by
-    ext k
-    simp [path_apply]
   rw [pathMeasure_apply, generation_zero, Measure.dirac_apply, tsum_eq_single []]
-  · simp [h0]
+  · simp
   · intro u hu
     simp [hu]
 

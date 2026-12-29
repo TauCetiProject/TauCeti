@@ -16,16 +16,15 @@ import TauCeti.MeasureTheory.Measure.Restrict
 # The marked law of a branching random walk with a distinguished ray
 
 Let `H` be a harmonic path weight for the family law `L`, with `H 0 0 = 1`, and let `P` be the law
-of the field of families. The *spine law* is the probability measure on pairs `(ω, r)` of an
-environment and a ray of slots, whose address `rayAddress r n` is the particle selected in
-generation `n`, such that
+of the field of families. The *spine law* is the measure on pairs `(ω, r)` of an environment and a
+ray of slots, whose address `rayAddress r n` is the particle selected in generation `n`, such that
 
 `Q (ω ∈ A, rayAddress r n = u) = ∫_A 1_{u ∈ Gₙ} H n (path of u) dP`
 
 for every address `u` and every event `A` of the families strictly below depth `n`. Here `Gₙ` is
-the `n`-th generation. Histories of weight zero are allowed, and
-the ray may a priori pass through absent addresses: under the spine law the selected particles are
-almost surely all present, with positive weights.
+the `n`-th generation. When `L` is a probability measure, so is the spine law. Histories of weight
+zero are allowed, and the ray may a priori pass through absent addresses: under the spine law the
+selected particles are almost surely all present, with positive weights.
 
 For a fixed environment the weights of the particles are not additive along the tree; they are so
 only in conditional mean. The spine law therefore does not come from a random measure on rays, but
@@ -40,8 +39,8 @@ is constructed on the environment and the ray together.
 * `TauCeti.BranchingRandomWalk.IsHarmonicWeight.existsUnique_isSpineLaw`: a measurable harmonic
   weight with `H 0 0 = 1` has exactly one spine law.
 * `TauCeti.BranchingRandomWalk.IsSpineLaw.unique`: uniqueness holds as soon as `H 0 0 ≠ ∞`.
-* `TauCeti.BranchingRandomWalk.IsSpineLaw.isProbabilityMeasure`: when `H 0 0 = 1`, the spine law
-  is a probability measure.
+* `TauCeti.BranchingRandomWalk.IsSpineLaw.isProbabilityMeasure`: when `L` is a probability
+  measure and `H 0 0 = 1`, the spine law is a probability measure.
 * `TauCeti.BranchingRandomWalk.IsSpineLaw.ae_present_and_pos`: almost surely, the selected
   particles of all generations are present and have positive weights.
 * `TauCeti.BranchingRandomWalk.measurable_position_rayAddress`: the position of the selected
@@ -125,11 +124,12 @@ theorem measurable_path_rayAddress (n : ℕ) :
   ((measurable_pi_iff.2 (measurable_path n)).comp measurable_fst).eval_index
     ((measurable_rayAddress n).comp measurable_snd)
 
-/-- The path of the particle selected in generation `n` records the positions of the particles
-selected up to generation `n`. -/
-theorem path_rayAddress_apply (n : ℕ) (z : Environment × (ℕ → ℕ)) (k : Fin (n + 1)) :
-    path n z.1 (rayAddress z.2 n) k = position z.1 (rayAddress z.2 k) := by
-  rw [path_apply, take_rayAddress z.2 (Nat.lt_succ_iff.1 k.isLt)]
+/-- The path of the address of generation `n` along a ray records the positions of the addresses
+along the ray up to generation `n`. -/
+@[simp]
+theorem path_rayAddress_apply (n : ℕ) (ω : Environment) (r : ℕ → ℕ) (k : Fin (n + 1)) :
+    path n ω (rayAddress r n) k = position ω (rayAddress r k) := by
+  rw [path_apply, take_rayAddress r (Nat.lt_succ_iff.1 k.isLt)]
 
 /-! ### Consequences of the selection identity -/
 
@@ -161,7 +161,8 @@ theorem IsSpineLaw.measure_univ (hQ : IsSpineLaw L H Q) :
   have h := hQ.measure_mem_and_rayAddress_eq (n := 0) MeasurableSet.univ []
   simpa using h
 
-/-- The spine law of a weight with `H 0 0 = 1` is a probability measure. -/
+/-- When the family law is a probability measure, the spine law of a weight with `H 0 0 = 1` is a
+probability measure. -/
 theorem IsSpineLaw.isProbabilityMeasure [IsProbabilityMeasure L] (hQ : IsSpineLaw L H Q)
     (hH0 : H 0 0 = 1) : IsProbabilityMeasure Q :=
   ⟨by simp [hQ.measure_univ, hH0]⟩
@@ -376,8 +377,9 @@ private theorem IsHarmonicWeight.exists_isSpineLaw [IsProbabilityMeasure L]
 /-- **Existence and uniqueness of the spine law.** A measurable harmonic path weight `H` with
 `H 0 0 = 1` has exactly one spine law: a measure on pairs of an environment and a ray of slots
 under which, on every event of the families strictly below depth `n`, the ray passes through the
-address `u` of generation `n` with mass the integral of the weight of `u`. It is a probability
-measure by `TauCeti.BranchingRandomWalk.IsSpineLaw.isProbabilityMeasure`. -/
+address `u` of generation `n` with mass the integral of the weight of `u`. When `L` is a
+probability measure, it is a probability measure by
+`TauCeti.BranchingRandomWalk.IsSpineLaw.isProbabilityMeasure`. -/
 theorem IsHarmonicWeight.existsUnique_isSpineLaw (hH : IsHarmonicWeight L H)
     (hHm : ∀ n, Measurable (H n)) (hH0 : H 0 0 = 1) : ∃! Q, IsSpineLaw L H Q := by
   have hex : ∃ Q, IsSpineLaw L H Q := by
