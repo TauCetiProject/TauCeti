@@ -7,9 +7,11 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.GiryMonad
+public import Mathlib.Probability.Kernel.Defs
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Measure.GiryMonad
 import TauCeti.MeasureTheory.Measure.Measurability
+import TauCeti.Probability.Kernel.Finite
 
 /-!
 # The intensity measure of a random measure
@@ -39,6 +41,8 @@ A random measure on `X` is a map `N : Ω → Measure X` on a measure space `(Ω,
 * `MeasureTheory.Measure.exists_partition_intensity_ne_top`: for σ-finite intensity, a countable
   measurable partition of `X` into sets of finite intensity on each of which almost every `N ω`
   is finite.
+* `MeasureTheory.Measure.exists_isSFiniteKernel_ae_eq`: a random measure with σ-finite intensity
+  agrees almost everywhere with an s-finite kernel.
 
 ## References
 
@@ -143,6 +147,13 @@ theorem exists_partition_intensity_ne_top (hN : AEMeasurable N P)
     ((measure_mono (disjointed_subset _ n)).trans_lt (measure_spanningSets_lt_top _ n)).ne
   exact ⟨C, hcm, disjoint_disjointed _, iUnion_disjointed.trans (iUnion_spanningSets _), hfin,
     (ae_forall_measure_lt_top_of_bind hN fun n ↦ (hfin n).lt_top).mono fun _ h n ↦ (h n).ne⟩
+
+/-- A random measure with σ-finite intensity agrees almost everywhere with an s-finite kernel. -/
+theorem exists_isSFiniteKernel_ae_eq (hN : AEMeasurable N P) [SigmaFinite (intensity P N)] :
+    ∃ κ : ProbabilityTheory.Kernel Ω X,
+      ProbabilityTheory.IsSFiniteKernel κ ∧ ∀ᵐ ω ∂P, κ ω = N ω := by
+  obtain ⟨C, hC, -, hCuniv, -, hfin⟩ := exists_partition_intensity_ne_top hN
+  exact TauCeti.ProbabilityTheory.Kernel.exists_isSFiniteKernel_ae_eq hN hC hCuniv hfin
 
 /-- The intensity of an enumerated point measure `∑_{n < κ} δ_{Y n}` is the sum over `n` of the
 laws of the points `Y n` on the events `{n < κ}`. In particular it is s-finite whenever `P` is. -/
