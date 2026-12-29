@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Root.Subgroup
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Tangent
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Weight
+import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 
 /-!
 # The root groups of `GSp₂ₘ`
@@ -25,6 +26,8 @@ In the namespace `TauCeti.SymplecticSimilitude`:
 * `splitRootDatum`: the root datum of `GSp₂ₘ` on the character lattice of the diagonal torus, with
   `splitRootDatum_root`, `splitRootDatum_coroot`, `splitRootDatum_toLinearMap_latticeEquiv` and
   `splitRootDatum_reflectionPerm`.
+* `splitRootDatumEquiv`: the equivalence from `TauCeti.gspRootDatum` to `splitRootDatum`; it gives
+  the reducedness of `splitRootDatum` and its base `splitBase`.
 * `coe_pointsMulEquiv_corootPoints`: the coroots on points.
 * `rootGroups`: the system of root groups of `GSp₂ₘ`.
 
@@ -146,6 +149,62 @@ theorem splitRootDatum_reflectionPerm_self (root : RootSubgroupIndex m) :
     (splitRootDatum.{u} m).reflectionPerm root root = root.opposite := by
   simp
 
+variable (m)
+
+/-- **The root datum on the character lattice of the diagonal torus is that of `GSp₂ₘ`**: the
+equivalence from `TauCeti.gspRootDatum` given by `latticeEquiv` on characters and by the identity on
+cocharacters and on the indices of the roots. -/
+noncomputable def splitRootDatumEquiv : (gspRootDatum.{u} m).Equiv (splitRootDatum.{u} m) where
+  weightMap := latticeEquiv m
+  coweightMap := LinearMap.id
+  indexEquiv := Equiv.refl _
+  weight_coweight_transpose :=
+    LinearMap.ext₂ fun y x ↦ splitRootDatum_toLinearMap_latticeEquiv x y
+  root_weightMap := by
+    ext1 root
+    simp only [Function.comp_apply, LinearEquiv.coe_toLinearMap, Equiv.refl_apply,
+      splitRootDatum_root, ← toGspCharacterLattice_rootWeight, latticeEquiv_toGspCharacterLattice]
+  coroot_coweightMap := by
+    ext1 root
+    simp only [Function.comp_apply, LinearMap.id_apply, Equiv.refl_symm, Equiv.refl_apply,
+      splitRootDatum_coroot]
+  bijective_weightMap := (latticeEquiv m).bijective
+  bijective_coweightMap := Function.bijective_id
+
+/-- On characters, `splitRootDatumEquiv` is the lattice comparison `latticeEquiv`. -/
+@[simp]
+theorem splitRootDatumEquiv_weightMap :
+    (splitRootDatumEquiv.{u} m).weightMap = (latticeEquiv.{u} m).toLinearMap :=
+  (rfl)
+
+/-- On cocharacters, `splitRootDatumEquiv` is the identity. -/
+@[simp]
+theorem splitRootDatumEquiv_coweightMap :
+    (splitRootDatumEquiv.{u} m).coweightMap = LinearMap.id :=
+  (rfl)
+
+/-- `splitRootDatumEquiv` keeps the indices of the roots. -/
+@[simp]
+theorem splitRootDatumEquiv_indexEquiv :
+    (splitRootDatumEquiv.{u} m).indexEquiv = Equiv.refl _ :=
+  (rfl)
+
+/-- The root datum of `GSp₂ₘ` on the character lattice of its diagonal torus is reduced. -/
+instance instIsReducedSplitRootDatum : (splitRootDatum.{u} m).IsReduced :=
+  (splitRootDatumEquiv m).isReduced
+
+/-- **The base of `GSp₂ₘ` on the character lattice of its diagonal torus**: the image of
+`TauCeti.gspBase`. -/
+noncomputable def splitBase : (splitRootDatum.{u} m).Base :=
+  (gspBase m).map (splitRootDatumEquiv m)
+
+/-- The simple roots of `splitBase` have the same indices as those of `TauCeti.gspBase`. -/
+@[simp]
+theorem splitBase_support : (splitBase.{u} m).support = (gspBase.{u} m).support := by
+  classical
+  rw [splitBase, RootPairing.Base.support_map_eq, splitRootDatumEquiv_indexEquiv, Equiv.coe_refl,
+    Finset.image_id]
+
 end RootDatum
 
 /-! ### The coroots on points -/
@@ -155,7 +214,9 @@ section Coroot
 variable {R : Type u} [CommRing R] {m : ℕ} {A : Type w} [CommRing A] [Algebra R A]
 
 /-- **The coroots of `GSp₂ₘ` on points**: the coroot of `α` sends `c` to the diagonal similitude
-with multiplier `1` and with the entries `c ^ ±⟨eᵢ, α^∨⟩` at the `i`-th hyperbolic pair. -/
+with multiplier `1` and with the entries `c ^ ±⟨eᵢ, α^∨⟩` at the `i`-th hyperbolic pair. The
+attribute is `simp↓` so that `simp` applies it before it rewrites the arguments of the left side. -/
+@[simp↓]
 theorem coe_pointsMulEquiv_corootPoints (root : RootSubgroupIndex m) (c : Aˣ) :
     (pointsMulEquiv R m A ((splitMaximalTorus R m).corootPoints (splitRootDatum.{u} m) root c) :
         GL (Fin (m + m)) A × Aˣ) =
@@ -220,7 +281,9 @@ theorem rootGroups_rootHom (root : RootSubgroupIndex m) :
 
 variable {R m}
 
-/-- The root group of `GSp₂ₘ` for the root `α` sends `a` to the similitude `(x_α(a), 1)`. -/
+/-- The root group of `GSp₂ₘ` for the root `α` sends `a` to the similitude `(x_α(a), 1)`. The
+attribute is `simp↓` so that `simp` applies it before it rewrites the arguments of the left side. -/
+@[simp↓]
 theorem coe_pointsMulEquiv_rootGroups_rootPoints (root : RootSubgroupIndex m) {A : Type w}
     [CommRing A] [Algebra R A] (a : A) :
     (pointsMulEquiv R m A ((rootGroups R m).rootPoints root (.ofAdd a)) :

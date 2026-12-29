@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude.MultiplierK
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.RootSubgroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.DiagonalTorus.Maximal
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.RootSubgroup.Surjective
+import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.ShortExact
 
 /-!
 # The root subgroups of `GSp₂ₘ`
@@ -120,7 +121,9 @@ theorem rootSubgroupCoordinateMap_surjective :
 variable {R} {A : Type w} [CommRing A] [Algebra R A]
 
 /-- **A root subgroup of `GSp₂ₘ` on points**: the parameter `a` goes to the similitude
-`(x_α(a), 1)`. -/
+`(x_α(a), 1)`. The attribute is `simp↓` so that `simp` applies it before `BialgHom.mapDomain_apply`
+rewrites the left side. -/
+@[simp↓]
 theorem coe_pointsMulEquiv_mapDomain_rootSubgroupCoordinateMap
     (q : WithConv (AdditiveGroup.coordinateHopfAlgebra R →ₐ[R] A)) :
     (pointsMulEquiv R m A (BialgHom.mapDomain (A := A) (rootSubgroupCoordinateMap R root).hom q) :
@@ -129,18 +132,13 @@ theorem coe_pointsMulEquiv_mapDomain_rootSubgroupCoordinateMap
         GL (Fin (m + m)) A), 1) := by
   have hq : BialgHom.mapDomain (A := A) (Symplectic.rootSubgroupCoordinateMap root).hom q =
       Symplectic.rootSubgroupPoints root q :=
-    ((BialgHom.mapDomain_apply _ _).trans
-      (CommHopfAlgCat.Hom.mapPointsFunctor_app_apply _ (CommAlgCat.of R A) _).symm).trans
-        (Symplectic.mapPointsFunctor_rootSubgroupCoordinateMap_app root (CommAlgCat.of R A) q)
+    -- A term, since `CommHopfAlgCat.pointsFunctor` on a morphism is `mapPointsFunctor` only by
+    -- definition, and `rw` does not see through this.
+    (CommHopfAlgCat.mapDomain_eq_pointsFunctor_map _ (CommAlgCat.of R A) q).trans
+      (Symplectic.mapPointsFunctor_rootSubgroupCoordinateMap_app root (CommAlgCat.of R A) q)
   rw [rootSubgroupCoordinateMap_def, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
-    MonoidHom.comp_apply, hq]
-  refine (ConstantFormSimilitude.coe_pointsMulEquiv_mapDomain_kernelInclusionCoordinateMap
-    (Symplectic.rootSubgroupPoints root q)).trans ?_
-  refine congrArg₂ Prod.mk ?_ rfl
-  rw [GeneralLinear.coe_hopfIdealPointsSubgroupMulEquiv_apply]
-  refine (Symplectic.pointsMulEquiv_coe (R := R) (m := m)
-    (Symplectic.rootSubgroupPoints root q)).trans ?_
-  rw [Symplectic.pointsMulEquiv_rootSubgroupPoints]
+    MonoidHom.comp_apply, hq, coe_pointsMulEquiv_mapDomain_kernelInclusionCoordinateMap,
+    Symplectic.pointsMulEquiv_rootSubgroupPoints]
 
 variable (R) in
 /-- A root subgroup sends the matrix coordinates to the entries of the root matrix with the
@@ -221,6 +219,8 @@ theorem hasConjugationWeight_rootSubgroupCoordinateMap :
       (.ofAdd (weightEquiv.{u} m (rootWeight root))) := by
   rw [splitMaximalTorus_coordinateMap]
   refine BialgHom.hasConjugationWeight_iff_forall.mpr fun A _ _ t a ↦ ?_
+  -- The criterion ranges over commutative semirings `A`. An algebra over the ring `R` is itself a
+  -- ring, with the given semiring structure.
   let : CommRing A := (algebraMap R A).commSemiringToCommRing
   exact mapDomain_splitTorusCoordinateMap_mul_mapDomain_rootSubgroupCoordinateMap root t a
 

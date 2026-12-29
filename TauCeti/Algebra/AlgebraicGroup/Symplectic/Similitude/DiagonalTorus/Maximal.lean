@@ -307,14 +307,17 @@ theorem pointsMulEquiv_mapDomain_splitTorusCoordinateMap :
       diagonalTorusPoints (BialgHom.mapDomain (A := A) (weightCoordinateIso R m).hom.hom t) := by
     rw [splitTorusCoordinateMap_def, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
       MonoidHom.comp_apply]
-    exact ((BialgHom.mapDomain_apply _ _).trans
-      (CommHopfAlgCat.Hom.mapPointsFunctor_app_apply _ (CommAlgCat.of R A) _).symm).trans
-        (mapPointsFunctor_diagonalTorusCoordinateMap_app (CommAlgCat.of R A) _)
+    -- `exact`, since `CommHopfAlgCat.pointsFunctor` on a morphism is `mapPointsFunctor` only by
+    -- definition, and `rw` does not see through this.
+    exact (CommHopfAlgCat.mapDomain_eq_pointsFunctor_map _ (CommAlgCat.of R A) _).trans
+      (mapPointsFunctor_diagonalTorusCoordinateMap_app (CommAlgCat.of R A) _)
   rw [h, pointsMulEquiv_diagonalTorusPoints]
 
 /-- **The diagonal torus on points.** The point with coordinates `(s₀, s₁, …, sₘ)` goes to the
 similitude `diag(s₁, …, sₘ, s₀/s₁, …, s₀/sₘ)` with multiplier `s₀`; the entries are the values of
-the characters `letterWeight` and `multiplierWeight`. -/
+the characters `letterWeight` and `multiplierWeight`. The attribute is `simp↓` so that `simp`
+applies it before `BialgHom.mapDomain_apply` rewrites the left side. -/
+@[simp↓]
 theorem coe_pointsMulEquiv_mapDomain_splitTorusCoordinateMap :
     (pointsMulEquiv R m A (BialgHom.mapDomain (A := A) (splitTorusCoordinateMap R m).hom t) :
         GL (Fin (m + m)) A × Aˣ) =
