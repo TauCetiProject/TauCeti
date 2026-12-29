@@ -62,7 +62,7 @@ functor `Q(E') ⥤ Q(E)` factors through `Q_P`, and Quillen's Theorem A applies 
 
 ## Main results
 
-* `TauCeti.ExactStructure.QConstruction.weakEquivalence_nerveMap_map`: the functor
+* `TauCeti.ExactStructure.QConstruction.weakEquivalence_nerveMap_map_of_isResolving`: the functor
   `Q(E') ⥤ Q(E)` induces a weak equivalence of nerves.
 
 ## References
@@ -408,15 +408,15 @@ private theorem isConflationExact_stage {m n : ℕ} (h : m ≤ n) :
   E.isConflationExact_ιOfLE _ _ _
 
 /-- The inclusion of the objects of `P`-dimension at most `n` in those of `P`-dimension at most
-`n + 1` satisfies the hypotheses of the comparison for resolutions of length one. -/
+`n + 1` induces a weak equivalence of nerves of Q-constructions. -/
 private theorem weakEquivalence_nerveMap_map_stage_succ (n : ℕ) :
     WeakEquivalence (nerveMap (map (isConflationExact_stage E P n.le_succ))) := by
   have : P.IsClosedUnderIsomorphisms := ObjectProperty.isClosedUnderIsomorphisms_of_containsZero P
   have hess : (ObjectProperty.ιOfLE
       (E.monotone_admitsFiniteResolutionOfLengthLE P n.le_succ)).essImage =
         (E.admitsFiniteResolutionOfLengthLE P n).inverseImage
-          (E.admitsFiniteResolutionOfLengthLE P (n + 1)).ι := by
-    rw [ObjectProperty.essImage_ιOfLE, ObjectProperty.isoClosure_eq_self]
+          (E.admitsFiniteResolutionOfLengthLE P (n + 1)).ι :=
+    ObjectProperty.essImage_ιOfLE_eq_inverseImage _
   have : (stage E P (n + 1)).IsResolving (ObjectProperty.ιOfLE
       (E.monotone_admitsFiniteResolutionOfLengthLE P n.le_succ)).essImage :=
     hess ▸ IsPreresolving.isResolving_admitsFiniteResolutionOfLengthLE E P n
@@ -430,13 +430,14 @@ private theorem weakEquivalence_nerveMap_map_stage {m n : ℕ} (h : m ≤ n) :
     WeakEquivalence (nerveMap (map (isConflationExact_stage E P h))) := by
   induction n, h using Nat.le_induction with
   | base =>
-    rw [show map (isConflationExact_stage E P le_rfl) = 𝟭 _ from map_id _, nerveMap_id]
+    rw [map_ιOfLE_refl, nerveMap_id]
     infer_instance
   | succ n h ih =>
     have := weakEquivalence_nerveMap_map_stage_succ E P n
-    rw [show map (isConflationExact_stage E P (Nat.le_succ_of_le h)) = _ from
-      map_comp (isConflationExact_stage E P h) (isConflationExact_stage E P n.le_succ),
-      nerveMap_comp]
+    rw [← map_ιOfLE_comp_map_ιOfLE _
+      (IsPreresolving.isExtensionClosed_admitsFiniteResolutionOfLengthLE E P n) _
+      (E.monotone_admitsFiniteResolutionOfLengthLE P h)
+      (E.monotone_admitsFiniteResolutionOfLengthLE P n.le_succ), nerveMap_comp]
     infer_instance
 
 end Stage
@@ -451,7 +452,7 @@ include hF'
 /-- **The Resolution theorem** (Quillen), for nerves. Let `F` be a fully faithful functor from an
 exact category `E'` to an exact category `E` that preserves and reflects conflations and whose
 essential image is resolving. Then `Q(E') ⥤ Q(E)` induces a weak equivalence of nerves. -/
-theorem weakEquivalence_nerveMap_map : WeakEquivalence (nerveMap (map hF)) := by
+theorem weakEquivalence_nerveMap_map_of_isResolving : WeakEquivalence (nerveMap (map hF)) := by
   -- `F` factors through the objects of dimension zero, which are those in its essential image.
   let P := E.admitsFiniteResolutionOfLengthLE F.essImage 0
   let G : B ⥤ P.FullSubcategory := P.lift F fun X ↦
@@ -475,7 +476,7 @@ theorem weakEquivalence_nerveMap_map : WeakEquivalence (nerveMap (map hF)) := by
       have ⟨n, hn⟩ := E.exists_admitsFiniteResolutionOfLengthLE F.essImage
         (IsResolving.finiteResolution X)
       ⟨⟨n⟩, hn⟩) ⟨0⟩ fun _ h ↦ weakEquivalence_nerveMap_map_stage E F.essImage h
-  rw [show map hF = _ from map_comp hG (E.isConflationExact_ι _), nerveMap_comp]
+  rw [map_eq_map_comp_map hG (P.lift_comp_ι F _) (E.isConflationExact_ι _) hF, nerveMap_comp]
   infer_instance
 
 /-- **The Resolution theorem** (Quillen). Let `F` be a fully faithful functor from an exact category
@@ -484,14 +485,14 @@ resolving. Then `F` induces a homotopy equivalence `BQ(E') ≃ BQ(E)`. -/
 noncomputable def resolutionHomotopyEquiv :
     ContinuousMap.HomotopyEquiv (classifyingSpace E'.QConstruction)
       (classifyingSpace E.QConstruction) :=
-  have := weakEquivalence_nerveMap_map.{v, u} hF hF'
+  have := weakEquivalence_nerveMap_map_of_isResolving.{v, u} hF hF'
   toTopHomotopyEquivOfWeakEquivalence (nerveMap (map hF))
 
 /-- The underlying map of `resolutionHomotopyEquiv` is the map `BQ(E') → BQ(E)` induced by `F`. -/
 @[simp]
 theorem resolutionHomotopyEquiv_toFun :
     (resolutionHomotopyEquiv.{v, u} hF hF').toFun = (map hF).classifyingSpaceMap.hom :=
-  have := weakEquivalence_nerveMap_map.{v, u} hF hF'
+  have := weakEquivalence_nerveMap_map_of_isResolving.{v, u} hF hF'
   toTopHomotopyEquivOfWeakEquivalence_toFun (nerveMap (map hF))
 
 end Resolution

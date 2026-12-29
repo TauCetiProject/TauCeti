@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Exact.Resolving
+import TauCeti.CategoryTheory.EssentialImage
+import TauCeti.CategoryTheory.Exact.Resolution.Extension
 import TauCeti.CategoryTheory.Exact.Resolution.FullSubcategory
 
 /-!
@@ -38,7 +40,8 @@ increasing unions, holds in general. This is how Quillen proves his resolution t
 * `TauCeti.ExactStructure.IsPreresolving.isResolving_admitsFiniteResolutionOfLengthLE` and
   `TauCeti.ExactStructure.IsPreresolving.exists_finiteResolution_length_le_one`: each term is
   resolving in the next one, with resolutions of length at most one.
-* `TauCeti.ExactStructure.IsPreresolving.isResolving_inverseImage_ι`: a preresolving property is
+* `TauCeti.ExactStructure.IsPreresolving.isResolving_inverseImage_ι` and
+  `TauCeti.ExactStructure.IsPreresolving.isResolving_essImage_ιOfLE`: a preresolving property is
   resolving in the full subcategory of the objects with finite resolutions.
 
 ## References
@@ -64,7 +67,9 @@ most `n`. -/
 def admitsFiniteResolutionOfLengthLE (n : ℕ) : ObjectProperty C :=
   fun X ↦ ∃ r : E.FiniteResolution P X, r.length ≤ n
 
-@[simp]
+/-- An object has `P`-dimension at most `n` if and only if it has a finite `P`-resolution of length
+at most `n`. This is not a simp lemma, because `admitsFiniteResolutionOfLengthLE_zero` is one and
+gives a different normal form for `n = 0`. -/
 theorem admitsFiniteResolutionOfLengthLE_iff {n : ℕ} {X : C} :
     E.admitsFiniteResolutionOfLengthLE P n X ↔ ∃ r : E.FiniteResolution P X, r.length ≤ n :=
   Iff.rfl
@@ -110,23 +115,13 @@ instance [P.ContainsZero] (n : ℕ) : (E.admitsFiniteResolutionOfLengthLE P n).C
   have ⟨X, hX, h⟩ := P.exists_prop_of_containsZero
   ⟨X, hX, E.le_admitsFiniteResolutionOfLengthLE P n X h⟩
 
-/-! A property containing a zero object and closed under binary products is closed under
-isomorphisms, so the next two instances do not ask for this separately. -/
-
+/-- The objects of `P`-dimension at most `n` are closed under binary products. Closure of `P` under
+isomorphisms is not assumed, as it follows from the other two hypotheses. -/
 instance [P.ContainsZero] [P.IsClosedUnderBinaryProducts] (n : ℕ) :
     (E.admitsFiniteResolutionOfLengthLE P n).IsClosedUnderBinaryProducts :=
   have : P.IsClosedUnderIsomorphisms := ObjectProperty.isClosedUnderIsomorphisms_of_containsZero P
   ObjectProperty.isClosedUnderBinaryProducts_of_prop_biprod _
     fun _ _ ⟨r, hr⟩ ⟨s, hs⟩ ↦ ⟨r.biprod s, by simpa using ⟨hr, hs⟩⟩
-
-instance [P.ContainsZero] [P.IsClosedUnderBinaryProducts] :
-    (E.admitsFiniteResolution P).IsClosedUnderBinaryProducts :=
-  have : P.IsClosedUnderIsomorphisms := ObjectProperty.isClosedUnderIsomorphisms_of_containsZero P
-  inferInstance
-
-instance [P.ContainsZero] : (E.admitsFiniteResolution P).ContainsZero :=
-  have ⟨X, hX, h⟩ := P.exists_prop_of_containsZero
-  ⟨X, hX, E.le_admitsFiniteResolution P X h⟩
 
 namespace IsPreresolving
 
@@ -141,14 +136,9 @@ theorem isExtensionClosed_admitsFiniteResolutionOfLengthLE (n : ℕ) :
 /-- For a preresolving property `P`, the objects with a finite `P`-resolution are closed under
 extensions. -/
 theorem isExtensionClosed_admitsFiniteResolution :
-    E.IsExtensionClosed (E.admitsFiniteResolution P) where
-  prop_X₂ hS h₁ h₃ := by
-    obtain ⟨m, hm⟩ := E.exists_admitsFiniteResolutionOfLengthLE P h₁
-    obtain ⟨n, hn⟩ := E.exists_admitsFiniteResolutionOfLengthLE P h₃
-    exact E.admitsFiniteResolutionOfLengthLE_le P (max m n) _
-      ((isExtensionClosed_admitsFiniteResolutionOfLengthLE E P _).prop_X₂ hS
-        (E.monotone_admitsFiniteResolutionOfLengthLE P (le_max_left m n) _ hm)
-        (E.monotone_admitsFiniteResolutionOfLengthLE P (le_max_right m n) _ hn))
+    E.IsExtensionClosed (E.admitsFiniteResolution P) :=
+  isExtensionClosed_admitsFiniteResolution_of_refinement IsPreresolving.isExtensionClosed
+    IsPreresolving.exists_conflation_comp
 
 end IsPreresolving
 
@@ -236,6 +226,17 @@ theorem isResolving_inverseImage_ι {Q : ObjectProperty C} [Q.ContainsZero]
     IsPreresolving.isExtensionClosed IsPreresolving.prop_X₁
     (eq_top_iff.2 fun X _ ↦ (admitsFiniteResolution_fullSubcategory_iff _ h.le X).2 <|
       h.ge _ X.property)
+
+/-- **A preresolving property `P` is resolving in the exact category of the objects with finite
+resolutions**, as the essential image of the inclusion of the objects of `P`. The property `Q` of
+having a finite `P`-resolution is a variable, as in `isResolving_inverseImage_ι`. -/
+theorem isResolving_essImage_ιOfLE {Q : ObjectProperty C} [Q.ContainsZero]
+    [Q.IsClosedUnderBinaryProducts] (hQ : E.IsExtensionClosed Q)
+    (h : E.admitsFiniteResolution P = Q) (hle : P ≤ Q) :
+    (E.fullSubcategory Q hQ).IsResolving (ObjectProperty.ιOfLE hle).essImage := by
+  have : P.IsClosedUnderIsomorphisms := ObjectProperty.isClosedUnderIsomorphisms_of_containsZero P
+  rw [ObjectProperty.essImage_ιOfLE_eq_inverseImage]
+  exact isResolving_inverseImage_ι E P hQ h
 
 end IsPreresolving
 

@@ -82,7 +82,7 @@ public section
 
 open CategoryTheory Limits Opposite Simplicial SimplexCategory
 
-universe u
+universe w w' u
 
 namespace SSet
 
@@ -504,9 +504,10 @@ end Colimit
 /-- **Filtered colimits of strict Segal simplicial sets are detected on edges.** A cocone over a
 small filtered (or empty) diagram of strict Segal simplicial sets whose point is strict Segal is a
 colimit cocone as soon as it is one on the sets of edges. -/
-theorem IsStrictSegal.nonempty_isColimit_of_evaluation_one {J : Type u} [SmallCategory J]
-    [IsFilteredOrEmpty J] {F : J ⥤ SSet.{u}} [∀ j, (F.obj j).IsStrictSegal] {c : Cocone F}
-    [c.pt.IsStrictSegal] (h : IsColimit (((evaluation _ _).obj (op ⦋1⦌)).mapCocone c)) :
+theorem IsStrictSegal.nonempty_isColimit_of_evaluation_one {J : Type w} [Category.{w'} J]
+    [UnivLE.{w, u}] [IsFilteredOrEmpty J] {F : J ⥤ SSet.{u}} [∀ j, (F.obj j).IsStrictSegal]
+    {c : Cocone F} [c.pt.IsStrictSegal]
+    (h : IsColimit (((evaluation _ _).obj (op ⦋1⦌)).mapCocone c)) :
     Nonempty (IsColimit c) := by
   have := IsStrictSegal.of_isColimit (colimit.isColimit F)
   have h' := isColimitOfPreserves ((evaluation _ _).obj (op ⦋1⦌)) (colimit.isColimit F)

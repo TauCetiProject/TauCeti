@@ -34,6 +34,10 @@ equivalences on Q-constructions, then so does its inclusion in `E`.
 
 ## Main results
 
+* `TauCeti.ExactStructure.QConstruction.map_ιOfLE_refl`,
+  `TauCeti.ExactStructure.QConstruction.map_ιOfLE_comp_map_ιOfLE` and
+  `TauCeti.ExactStructure.QConstruction.map_ιOfLE_comp_map_ι`: the functors induced by inclusions of
+  extension-closed subcategories compose.
 * `TauCeti.ExactStructure.QConstruction.nonempty_isColimit_directedCocone`: `Q(E)` is the colimit.
 * `TauCeti.ExactStructure.QConstruction.weakEquivalence_nerveMap_map_ι_of_monotone`: the inclusion
   of a stage induces a weak equivalence of nerves of Q-constructions if the transitions out of it
@@ -50,12 +54,44 @@ public section
 
 open CategoryTheory Limits ZeroObject HomotopicalAlgebra SSet.modelCategoryQuillen
 
-universe v u
+universe w v u
 
 namespace TauCeti.ExactStructure.QConstruction
 
+section Inclusion
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
+  {E : ExactStructure C} {P Q R : ObjectProperty C} [P.ContainsZero]
+  [P.IsClosedUnderBinaryProducts] [Q.ContainsZero] [Q.IsClosedUnderBinaryProducts]
+  [R.ContainsZero] [R.IsClosedUnderBinaryProducts] (hP : E.IsExtensionClosed P)
+  (hQ : E.IsExtensionClosed Q) (hR : E.IsExtensionClosed R)
+
+/-! In the next three lemmas, the equalities of inclusion functors hold by definition: `ιOfLE h` and
+`ι` keep the underlying object and the underlying morphism. -/
+
+/-- The inclusion of an extension-closed subcategory in itself induces the identity of its
+Q-construction. -/
+theorem map_ιOfLE_refl : map (E.isConflationExact_ιOfLE hP hP le_rfl) = 𝟭 _ :=
+  map_id _
+
+/-- The functors on Q-constructions induced by inclusions of extension-closed subcategories
+compose. -/
+theorem map_ιOfLE_comp_map_ιOfLE (h : P ≤ Q) (h' : Q ≤ R) :
+    map (E.isConflationExact_ιOfLE hP hQ h) ⋙ map (E.isConflationExact_ιOfLE hQ hR h') =
+      map (E.isConflationExact_ιOfLE hP hR (h.trans h')) :=
+  (map_eq_map_comp_map _ rfl _ _).symm
+
+/-- The functors on Q-constructions induced by the inclusions of extension-closed subcategories in
+the ambient category are compatible with the inclusions between the subcategories. -/
+theorem map_ιOfLE_comp_map_ι (h : P ≤ Q) :
+    map (E.isConflationExact_ιOfLE hP hQ h) ⋙ map (E.isConflationExact_ι hQ) =
+      map (E.isConflationExact_ι hP) :=
+  (map_eq_map_comp_map _ rfl _ _).symm
+
+end Inclusion
+
 variable {C : Type (max u v)} [Category.{v} C] [Preadditive C] [HasZeroObject C]
-  [HasBinaryBiproducts C] {E : ExactStructure C} {ι : Type (max u v)} [Preorder ι]
+  [HasBinaryBiproducts C] {E : ExactStructure C} {ι : Type w} [Preorder ι]
   {P : ι → ObjectProperty C} [∀ i, (P i).ContainsZero] [∀ i, (P i).IsClosedUnderBinaryProducts]
   (hP : ∀ i, E.IsExtensionClosed (P i)) (hmono : Monotone P)
 
@@ -65,10 +101,9 @@ extension-closed properties. -/
 noncomputable def directedDiagram : ι ⥤ Cat.{max u v, max u v} where
   obj i := Cat.of (E.fullSubcategory (P i) (hP i)).QConstruction
   map {i j} f := (map (E.isConflationExact_ιOfLE (hP i) (hP j) (hmono f.le))).toCatHom
-  map_id _ := Cat.ext (map_id _)
-  map_comp {i j k} f g := Cat.ext <|
-    map_comp (E.isConflationExact_ιOfLE (hP i) (hP j) (hmono f.le))
-      (E.isConflationExact_ιOfLE (hP j) (hP k) (hmono g.le))
+  map_id i := Cat.ext (map_ιOfLE_refl (hP i))
+  map_comp {i j k} f g := Cat.ext
+    (map_ιOfLE_comp_map_ιOfLE (hP i) (hP j) (hP k) (hmono f.le) (hmono g.le)).symm
 
 /-- The cocone over `directedDiagram` given by the inclusions of the subcategories, with point the
 Q-construction of the ambient exact category. -/
@@ -77,14 +112,12 @@ noncomputable def directedCocone : Cocone (directedDiagram hP hmono) where
   pt := Cat.of E.QConstruction
   ι :=
     { app i := (map (E.isConflationExact_ι (hP i))).toCatHom
-      naturality i j f := Cat.ext <|
-        (map_comp (E.isConflationExact_ιOfLE (hP i) (hP j) (hmono f.le))
-          (E.isConflationExact_ι (hP j))).symm }
+      naturality i j f := Cat.ext (map_ιOfLE_comp_map_ι (hP i) (hP j) (hmono f.le)) }
 
 /-- **The Q-construction of a directed union.** If every object satisfies some `P i`, then the
 Q-construction of `E` is the colimit of the Q-constructions of the full exact subcategories on the
 properties `P i`. -/
-theorem nonempty_isColimit_directedCocone [IsDirectedOrder ι]
+theorem nonempty_isColimit_directedCocone [UnivLE.{w, max u v}] [IsDirectedOrder ι]
     (hcover : ∀ X, ∃ i, P i X) : Nonempty (IsColimit (directedCocone hP hmono)) := by
   have : Nonempty ι := ⟨(hcover 0).choose⟩
   refine Cat.nonempty_isColimit_of_arrow (fun f ↦ ?_) fun j f g h ↦ ⟨j, 𝟙 j, ?_⟩
@@ -126,12 +159,14 @@ theorem nonempty_isColimit_directedCocone [IsDirectedOrder ι]
     obtain rfl := (map (E.isConflationExact_ι (hP j))).map_injective (Arrow.mk_injective _ _ h)
     rfl
 
-include hmono in
 /-- **Weak equivalences on Q-constructions pass to directed unions.** Let `P i` be a directed
 increasing family of extension-closed properties of the objects of `E`, such that every object
 satisfies some `P i`. If the inclusions of the exact subcategory on `P i` in the later ones induce
 weak equivalences of nerves of Q-constructions, then so does its inclusion in `E`. -/
-theorem weakEquivalence_nerveMap_map_ι_of_monotone [IsDirectedOrder ι]
+theorem weakEquivalence_nerveMap_map_ι_of_monotone {ι : Type (max u v)} [Preorder ι]
+    {P : ι → ObjectProperty C} [∀ i, (P i).ContainsZero]
+    [∀ i, (P i).IsClosedUnderBinaryProducts] (hP : ∀ i, E.IsExtensionClosed (P i))
+    (hmono : Monotone P) [IsDirectedOrder ι]
     (hcover : ∀ X, ∃ i, P i X) (i : ι)
     (h : ∀ ⦃j⦄ (hij : i ≤ j), WeakEquivalence
       (nerveMap (map (E.isConflationExact_ιOfLE (hP i) (hP j) (hmono hij))))) :

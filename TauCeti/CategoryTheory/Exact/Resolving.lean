@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Exact.Equivalence
 public import TauCeti.CategoryTheory.Exact.ExtensionClosed
 public import TauCeti.CategoryTheory.Exact.Projective
 import TauCeti.CategoryTheory.Exact.Bicartesian
+import TauCeti.CategoryTheory.Exact.Resolution.Extension
 
 /-!
 # Resolving subcategories of exact categories
@@ -38,7 +39,7 @@ conflations: for a conflation `X' ↪ X ↠ X''` they give Quillen's three inequ
 * `dim X'' ≤ max (dim X) (dim X' + 1)`,
 * `dim X' ≤ max (dim X) (dim X'' - 1)`.
 
-The proofs use only pullbacks of deflations and the Noether conflation of a composite deflation. The
+The first two hold more generally, by `TauCeti/CategoryTheory/Exact/Resolution/Extension.lean`. The
 inequalities are what make the Euler class of a finite resolution well defined in
 `TauCeti/CategoryTheory/GrothendieckGroup/Resolving.lean`, and the objects of bounded `P`-dimension
 exact subcategories in `TauCeti/CategoryTheory/Exact/Resolving/Dimension.lean`.
@@ -60,6 +61,8 @@ exact subcategories in `TauCeti/CategoryTheory/Exact/Resolving/Dimension.lean`.
 * `TauCeti.ExactStructure.isResolving_top`: the full category is resolving.
 * `TauCeti.ExactStructure.isResolving_isProjective`: finite projective resolutions make the
   relatively projective objects a resolving subcategory.
+* `TauCeti.ExactStructure.IsPreresolving.isResolving`: a preresolving property is resolving if every
+  object has a finite resolution.
 * `TauCeti.ExactStructure.isPreresolving_of_le_isProjective`: a retract-closed additive class of
   relative projectives is preresolving.
 * `TauCeti.ExactStructure.IsPreresolving.exists_finiteResolution_X₂_length_le`,
@@ -130,16 +133,24 @@ class IsPreresolving : Prop extends P.ContainsZero, P.IsClosedUnderBinaryProduct
   exists_isDeflation_comp {X Q : C} {p : X ⟶ Q} (hp : E.IsDeflation p) (hQ : P Q) :
     ∃ (Q' : C) (f : Q' ⟶ X), P Q' ∧ E.IsDeflation (f ≫ p)
 
-/-- A resolving property is preresolving: every object `X` is the target of a deflation from an
-object of the property. -/
+/-- A resolving property is preresolving. -/
 instance IsResolving.isPreresolving [E.IsResolving P] : E.IsPreresolving P where
   isExtensionClosed := IsResolving.isExtensionClosed
   prop_X₁ := IsResolving.prop_X₁
   exists_isDeflation_comp {X Q p} hp _ := by
+    -- Every object `X` is the target of a deflation from an object of `P`.
     have : P.IsClosedUnderIsomorphisms := ObjectProperty.isClosedUnderIsomorphisms_of_containsZero P
     obtain ⟨_, Q', _, f, _, hQ', hf, -⟩ := E.exists_conflation_prop_X₂_admitsFiniteResolution_X₁
       (P := P) X (IsResolving.finiteResolution X)
     exact ⟨Q', f, hQ', E.isDeflation_comp f p (E.isDeflation_g hf) hp⟩
+
+variable {E P} in
+/-- A preresolving property is resolving if every object has a finite resolution by its objects. -/
+theorem IsPreresolving.isResolving [E.IsPreresolving P]
+    (h : ∀ X, E.admitsFiniteResolution P X) : E.IsResolving P where
+  isExtensionClosed := IsPreresolving.isExtensionClosed
+  prop_X₁ := IsPreresolving.prop_X₁
+  finiteResolution := h
 
 /-- The exact structure on the full subcategory of resolving objects induced from the ambient
 exact structure. Its conflations are precisely the ambient conflations whose three terms satisfy
@@ -176,14 +187,15 @@ instance isResolving_top : E.IsResolving (⊤ : ObjectProperty C) where
 
 variable {E P} in
 /-- A class of relative projectives which contains a zero object and is closed under binary products
-and retracts is preresolving. A conflation with projective quotient splits, so its kernel is a
-retract of its middle term, and a deflation onto a projective object has a section. -/
+and retracts is preresolving. -/
 theorem isPreresolving_of_le_isProjective [P.ContainsZero] [P.IsClosedUnderBinaryProducts]
     [P.IsStableUnderRetracts] (hP : P ≤ E.isProjective) : E.IsPreresolving P where
   isExtensionClosed := E.isExtensionClosed_of_le_isProjective hP
+  -- A conflation with projective quotient splits, so its kernel is a retract of its middle term.
   prop_X₁ {S} hS h₂ h₃ :=
     let s := E.splittingOfProjective hS (hP _ h₃)
     P.prop_of_retract ⟨S.f, s.r, s.f_r⟩ h₂
+  -- A deflation onto a projective object has a section.
   exists_isDeflation_comp {X Q p} hp hQ :=
     ⟨Q, (hP _ hQ).factorThru hp (𝟙 Q), hQ, by simpa using E.isDeflation_id Q⟩
 
@@ -193,75 +205,30 @@ theorem isResolving_isProjective
     (hfinite : ∀ X : C, E.admitsFiniteResolution E.isProjective X) :
     E.IsResolving E.isProjective :=
   have := isPreresolving_of_le_isProjective (E := E) le_rfl
-  { isExtensionClosed := IsPreresolving.isExtensionClosed
-    prop_X₁ := IsPreresolving.prop_X₁
-    finiteResolution := hfinite }
+  IsPreresolving.isResolving hfinite
 
 section DimensionShifting
 
 variable {E P} [E.IsPreresolving P]
 
-/-- If the middle term of a conflation has `P`-dimension at most `n + 1`, and extensions of the
-kernel by objects of `P`-dimension at most `n` have `P`-dimension at most `n`, then the quotient has
-`P`-dimension at most `n + 1`. -/
-private theorem exists_finiteResolution_X₃_of_extension [P.IsClosedUnderIsomorphisms] {n : ℕ}
-    {S : ShortComplex C} (hS : E.Conflation S)
-    (ext : ∀ {T : ShortComplex C}, E.Conflation T → T.X₃ = S.X₁ →
-      (∃ r : E.FiniteResolution P T.X₁, r.length ≤ n) →
-      ∃ r : E.FiniteResolution P T.X₂, r.length ≤ n)
-    (h₂ : ∃ r : E.FiniteResolution P S.X₂, r.length ≤ n + 1) :
-    ∃ r : E.FiniteResolution P S.X₃, r.length ≤ n + 1 := by
-  -- Cover `X₂` by an object `Q` of `P`, with kernel `K` of `P`-dimension at most `n`. The kernel
-  -- of `Q ↠ X₂ ↠ X₃` is an extension of `X₁` by `K`.
-  obtain ⟨K, Q, i, a, hia, hQ, hc, hK⟩ :=
-    E.exists_conflation_of_exists_finiteResolution_length_le_succ h₂
-  obtain ⟨L, c, α, β, hc', hβ, hL, hKL, -, -⟩ := E.exists_conflation_comp' hS hc
-  obtain ⟨t, ht⟩ := ext hKL rfl hK
-  exact ⟨.step hQ c (a ≫ S.g) hc' hL t, by simpa using ht⟩
-
-/-- An extension of an object of `P` by an object of `P`-dimension at most `n` has `P`-dimension at
-most `n`. -/
-private theorem exists_finiteResolution_X₂_of_prop_X₃ (n : ℕ) {S : ShortComplex C}
-    (hS : E.Conflation S) (h₃ : P S.X₃) (h₁ : ∃ r : E.FiniteResolution P S.X₁, r.length ≤ n) :
-    ∃ r : E.FiniteResolution P S.X₂, r.length ≤ n := by
-  have : P.IsClosedUnderIsomorphisms := ObjectProperty.isClosedUnderIsomorphisms_of_containsZero P
-  induction n generalizing S with
-  | zero =>
-    obtain ⟨r, hr⟩ := h₁
-    have hX₁ : P S.X₁ := by simpa using r.prop_syzygy hr
-    exact ⟨.base (IsPreresolving.isExtensionClosed.prop_X₂ hS hX₁ h₃), by simp⟩
-  | succ n ih =>
-    -- Choose `f : Q ⟶ X₂` with `Q` in `P` such that `Q ⟶ X₂ ↠ X₃` is a deflation. The pullback of
-    -- `X₂ ↠ X₃` along it splits as `X₁ ⊞ Q`, and maps onto `X₂` with kernel in `P`.
-    obtain ⟨r, hr⟩ := h₁
-    obtain ⟨Q, f, hQ, hf⟩ := IsPreresolving.exists_isDeflation_comp (E.isDeflation_g hS) h₃
-    obtain ⟨L, i, hi, hL⟩ := (E.isDeflation_iff _).1 hf
-    obtain ⟨W, a, b, j, j', hj, hj', sq, hW, hW'⟩ := E.exists_conflation_of_common_target hS hL
-    let s := (E.isKernelCokernelPair _ hW).splittingOfSection (sq.lift f (𝟙 Q) (by simp)) (by simp)
-    refine exists_finiteResolution_X₃_of_extension hW' (fun hT h ↦ ih hT ?_)
-      ⟨(r.biprod (.base hQ)).ofIso s.isoBinaryBiproduct.symm, by simpa using hr⟩
-    rw [h]
-    exact IsPreresolving.prop_X₁ (S := ShortComplex.mk i (f ≫ S.g) hi) hL hQ h₃
+/-- A deflation onto an object of a preresolving property `P` is refined by a deflation from an
+object of `P` whose kernel is in `P`. -/
+theorem IsPreresolving.exists_conflation_comp {X Q : C} {p : X ⟶ Q}
+    (hp : E.IsDeflation p) (hQ : P Q) :
+    ∃ (K Q' : C) (i : K ⟶ Q') (f : Q' ⟶ X) (w : i ≫ f ≫ p = 0), P K ∧ P Q' ∧
+      E.Conflation (ShortComplex.mk i (f ≫ p) w) := by
+  obtain ⟨Q', f, hQ', hf⟩ := IsPreresolving.exists_isDeflation_comp hp hQ
+  obtain ⟨K, i, w, hK⟩ := (E.isDeflation_iff _).1 hf
+  exact ⟨K, Q', i, f, w, IsPreresolving.prop_X₁ hK hQ' hQ, hQ', hK⟩
 
 /-- **Extensions do not raise the `P`-dimension.** If the outer terms of a conflation have
 `P`-dimension at most `n`, then so does the middle term. -/
 theorem IsPreresolving.exists_finiteResolution_X₂_length_le {n : ℕ} {S : ShortComplex C}
     (hS : E.Conflation S) (h₁ : ∃ r : E.FiniteResolution P S.X₁, r.length ≤ n)
     (h₃ : ∃ r : E.FiniteResolution P S.X₃, r.length ≤ n) :
-    ∃ r : E.FiniteResolution P S.X₂, r.length ≤ n := by
-  have : P.IsClosedUnderIsomorphisms := ObjectProperty.isClosedUnderIsomorphisms_of_containsZero P
-  induction n generalizing S with
-  | zero =>
-    obtain ⟨r, hr⟩ := h₃
-    exact exists_finiteResolution_X₂_of_prop_X₃ 0 hS (by simpa using r.prop_syzygy hr) h₁
-  | succ n ih =>
-    -- The pullback `W` of `X₂ ↠ X₃` along `Q ↠ X₃`, with `Q` in `P`, is an extension of `Q` by
-    -- `X₁`, and maps onto `X₂` with the same kernel as `Q ↠ X₃`.
-    obtain ⟨K, Q, i, p, hip, hQ, hc, hK⟩ :=
-      E.exists_conflation_of_exists_finiteResolution_length_le_succ h₃
-    obtain ⟨W, a, b, j, j', hj, hj', -, hW, hW'⟩ := E.exists_conflation_of_common_target hS hc
-    exact exists_finiteResolution_X₃_of_extension hW' (fun hT h h₁ ↦ ih hT h₁ (by rw [h]; exact hK))
-      (exists_finiteResolution_X₂_of_prop_X₃ (n + 1) (S := ShortComplex.mk j b hj) hW hQ h₁)
+    ∃ r : E.FiniteResolution P S.X₂, r.length ≤ n :=
+  exists_finiteResolution_X₂_length_le_of_refinement IsPreresolving.isExtensionClosed
+    IsPreresolving.exists_conflation_comp hS h₁ h₃
 
 /-- If the kernel of a conflation has `P`-dimension at most `n` and the middle term has
 `P`-dimension at most `n + 1`, then the quotient has `P`-dimension at most `n + 1`. -/
@@ -269,9 +236,8 @@ theorem IsPreresolving.exists_finiteResolution_X₃_length_le_succ {n : ℕ} {S 
     (hS : E.Conflation S) (h₁ : ∃ r : E.FiniteResolution P S.X₁, r.length ≤ n)
     (h₂ : ∃ r : E.FiniteResolution P S.X₂, r.length ≤ n + 1) :
     ∃ r : E.FiniteResolution P S.X₃, r.length ≤ n + 1 :=
-  have : P.IsClosedUnderIsomorphisms := ObjectProperty.isClosedUnderIsomorphisms_of_containsZero P
-  exists_finiteResolution_X₃_of_extension hS
-    (fun hT h h₁' ↦ exists_finiteResolution_X₂_length_le hT h₁' (by rwa [h])) h₂
+  exists_finiteResolution_X₃_length_le_succ_of_refinement IsPreresolving.isExtensionClosed
+    IsPreresolving.exists_conflation_comp hS h₁ h₂
 
 /-- **Dimension shifting.** If the middle term of a conflation has `P`-dimension at most `n` and
 the quotient has `P`-dimension at most `n + 1`, then the kernel has `P`-dimension at most `n`. In
@@ -292,7 +258,8 @@ theorem IsPreresolving.exists_finiteResolution_X₁_length_le {n : ℕ} {S : Sho
     obtain ⟨W, a, b, j, j', hj, hj', -, hW, hW'⟩ := E.exists_conflation_of_common_target hT hc₀
     exact E.exists_finiteResolution_X₁_length_le_of_prop_X₃ (P := P) IsPreresolving.prop_X₁
       (S := ShortComplex.mk j b hj) hW hQ₀
-      (exists_finiteResolution_X₂_of_prop_X₃ m (S := ShortComplex.mk j' a hj') hW' hT₂ hK₀)
+      (exists_finiteResolution_X₂_length_le (S := ShortComplex.mk j' a hj') hW' hK₀
+        ⟨.base hT₂, by simp⟩)
   cases n with
   | zero =>
     obtain ⟨r, hr⟩ := h₂

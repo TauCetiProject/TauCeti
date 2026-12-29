@@ -77,7 +77,7 @@ theorem map_bijective_of_isResolving : Function.Bijective (map hF n) := by
   rw [map_def]
   exact Functor.classifyingSpaceHomotopyGroupHom_bijective_of_isWeakHomotopyEquivalence
     ((SSet.modelCategoryQuillen.weakEquivalence_iff _).1
-      (QConstruction.weakEquivalence_nerveMap_map.{v, u} hF hF')) _
+      (QConstruction.weakEquivalence_nerveMap_map_of_isResolving.{v, u} hF hF')) _
 
 /-- The isomorphism `K_n(E') ≃* K_n(E)` induced by a functor `F` as in
 `TauCeti.ExactStructure.KGroup.map_bijective_of_isResolving`. -/
@@ -161,13 +161,9 @@ noncomputable def admitsFiniteResolutionEquiv [E.IsPreresolving P] :
     (E.fullSubcategory P IsPreresolving.isExtensionClosed).SmallKGroup.{w} n ≃*
       (E.fullSubcategory (E.admitsFiniteResolution P)
         (IsPreresolving.isExtensionClosed_admitsFiniteResolution E P)).SmallKGroup.{w} n :=
-  have : (E.fullSubcategory (E.admitsFiniteResolution P)
-      (IsPreresolving.isExtensionClosed_admitsFiniteResolution E P)).IsResolving
-      (ObjectProperty.ιOfLE (E.le_admitsFiniteResolution P)).essImage := by
-    have : P.IsClosedUnderIsomorphisms :=
-      ObjectProperty.isClosedUnderIsomorphisms_of_containsZero P
-    rw [ObjectProperty.essImage_ιOfLE, ObjectProperty.isoClosure_eq_self]
-    exact IsPreresolving.isResolving_inverseImage_ι E P _ rfl
+  have := IsPreresolving.isResolving_essImage_ιOfLE E P
+    (IsPreresolving.isExtensionClosed_admitsFiniteResolution E P) rfl
+    (E.le_admitsFiniteResolution P)
   resolutionEquiv.{w} (E.isConflationExact_ιOfLE _ _ (E.le_admitsFiniteResolution P))
     (E.reflectsConflations_ιOfLE _ _ _) n
 

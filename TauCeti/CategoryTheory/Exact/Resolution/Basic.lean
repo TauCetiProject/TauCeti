@@ -628,9 +628,9 @@ instance [P.IsClosedUnderIsomorphisms] :
     (E.admitsFiniteResolution P).IsClosedUnderIsomorphisms where
   of_iso e hX := ⟨.ofIso e hX.some⟩
 
-instance [P.IsClosedUnderIsomorphisms] [P.ContainsZero] :
-    (E.admitsFiniteResolution P).ContainsZero where
-  exists_zero := ⟨0, isZero_zero C, ⟨.base P.prop_zero⟩⟩
+instance [P.ContainsZero] : (E.admitsFiniteResolution P).ContainsZero :=
+  have ⟨X, hX, h⟩ := P.exists_prop_of_containsZero
+  ⟨X, hX, E.le_admitsFiniteResolution P X h⟩
 
 /-- Admitting a finite `P`-resolution is closed under binary direct sums. -/
 theorem admitsFiniteResolution_biprod [P.IsClosedUnderIsomorphisms]
@@ -642,6 +642,13 @@ instance [P.IsClosedUnderIsomorphisms] [P.IsClosedUnderBinaryProducts] :
     (E.admitsFiniteResolution P).IsClosedUnderBinaryProducts :=
   ObjectProperty.isClosedUnderBinaryProducts_of_prop_biprod (E.admitsFiniteResolution P)
     fun _ _ hX hY => E.admitsFiniteResolution_biprod P hX hY
+
+/-- Admitting a finite `P`-resolution is closed under binary products if `P` is and contains a zero
+object. Closure of `P` under isomorphisms follows from these two hypotheses. -/
+instance [P.ContainsZero] [P.IsClosedUnderBinaryProducts] :
+    (E.admitsFiniteResolution P).IsClosedUnderBinaryProducts :=
+  have : P.IsClosedUnderIsomorphisms := ObjectProperty.isClosedUnderIsomorphisms_of_containsZero P
+  inferInstance
 
 /-- A conflation-exact functor carrying `P` into `P'` carries objects of finite `P`-dimension to
 objects of finite `P'`-dimension, by `TauCeti.ExactStructure.FiniteResolution.map`. -/

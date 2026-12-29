@@ -9,6 +9,8 @@ public import TauCeti.CategoryTheory.Exact.ExtensionClosed
 public import TauCeti.CategoryTheory.Exact.Resolution.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
 import TauCeti.Algebra.Homology.ShortComplex.Splitting
+import TauCeti.CategoryTheory.Exact.Bicartesian
+import TauCeti.CategoryTheory.Exact.Resolution.Extension
 import TauCeti.CategoryTheory.EqToHom
 
 /-!
@@ -36,10 +38,11 @@ K ↪ Q_X ⊞ Q_Z ↠ Y
 
 whose middle term is the direct sum of the two resolving terms and whose kernel `K` is itself an
 extension `K_X ↪ K ↠ K_Z` of the two syzygies, compatibly with the two given conflations.
-Iterating it resolves the middle term of a conflation from resolutions of the outer terms, and
-that is the form in which the last result of this file states it: for an object property `P`
+Iterating it resolves the middle term of a conflation from resolutions of the outer terms. For
+finite resolutions the last results of this file state this as follows: for an object property `P`
 consisting of projectives, containing a zero object and closed under binary biproducts, admitting
-a finite `P`-resolution is closed under extensions, with no increase in length.
+a finite `P`-resolution is closed under extensions, with no increase in length. They are deduced
+from the more general results of `TauCeti/CategoryTheory/Exact/Resolution/Extension.lean`.
 
 That closure property is what makes the objects of finite projective dimension an
 extension-closed subcategory, so that
@@ -484,14 +487,8 @@ theorem nonempty_iso_biprod_of_projective {X K Q : C} {m : K ⟶ Q} {a : Q ⟶ X
     {K' Q' : C} {m' : K' ⟶ Q'} {a' : Q' ⟶ X} {hm' : m' ≫ a' = 0}
     (hc' : E.Conflation (ShortComplex.mk m' a' hm')) (hQ' : E.isProjective Q') :
     Nonempty ((K ⊞ Q' : C) ≅ (K' ⊞ Q : C)) := by
-  have : HasPullback a a' := E.hasPullbacks_deflations.hasPullback a' (E.isDeflation_g hc)
-  have sq : IsPullback (pullback.fst a a') (pullback.snd a a') a a' :=
-    IsPullback.of_hasPullback _ _
   -- the pullback as an extension of `Q'` by `K`, and as an extension of `Q` by `K'`
-  have h₁ := E.conflation_baseChange hc sq
-  rw [baseChange_def] at h₁
-  have h₂ := E.conflation_baseChange hc' sq.flip
-  rw [baseChange_def] at h₂
+  obtain ⟨_, _, _, _, _, _, _, -, h₁, h₂⟩ := E.exists_conflation_of_common_target hc hc'
   exact ⟨(E.splittingOfProjective h₁ hQ').isoBinaryBiproduct.symm.trans
     (E.splittingOfProjective h₂ hQ).isoBinaryBiproduct⟩
 
@@ -506,8 +503,7 @@ The two conflations form a horseshoe over the given one: the new deflation `a` r
 first summand to `Q_X ↠ X ↪ Y` and covers `Q_Z ↠ Z` on the second, while the new inflation `u`
 restricts on `K_X` to `K_X ↪ Q_X ↪ Q_X ⊞ Q_Z` and covers `K_Z ↪ Q_Z` on the second summand.
 
-Iterating this is what lifts resolutions of `X` and of `Z` to a resolution of `Y`; see
-`TauCeti.ExactStructure.exists_finiteResolution_length_le_of_conflation`. -/
+Iterating this lifts resolutions of `X` and of `Z` to a resolution of `Y`. -/
 theorem exists_conflation_biprod_of_conflation_of_projective {S : ShortComplex C}
     (hS : E.Conflation S) {KX QX : C} {mX : KX ⟶ QX} {aX : QX ⟶ S.X₁} {hmX : mX ≫ aX = 0}
     (hcX : E.Conflation (ShortComplex.mk mX aX hmX))
@@ -613,37 +609,28 @@ theorem fullSubcategory_eq_split (hP : P ≤ E.isProjective) :
     s_g := ObjectProperty.hom_ext _ hs.s_g
     id := ObjectProperty.hom_ext _ hs.id }⟩
 
+omit [P.IsClosedUnderBinaryProducts] in
+/-- A deflation onto an object of a class `P` of projectives has a section, so it is refined by the
+identity of that object, whose kernel is zero. -/
+private theorem exists_conflation_comp_of_le_isProjective [P.IsClosedUnderIsomorphisms]
+    (hP : P ≤ E.isProjective) {X Q : C} {p : X ⟶ Q} (hp : E.IsDeflation p) (hQ : P Q) :
+    ∃ (K Q' : C) (i : K ⟶ Q') (f : Q' ⟶ X) (w : i ≫ f ≫ p = 0), P K ∧ P Q' ∧
+      E.Conflation (ShortComplex.mk i (f ≫ p) w) :=
+  ⟨0, Q, 0, (hP _ hQ).factorThru hp (𝟙 Q), by simp, P.prop_zero, hQ,
+    by simpa using E.conflation_zero_id Q⟩
+
 /-- **Finite resolutions by projectives lift along a conflation.** If `P` consists of
 `E`-projectives, contains a zero object and is closed under binary biproducts, and both outer
 terms of a conflation admit a finite `P`-resolution of length at most `n`, then so does its
-middle term.
-
-This is the horseshoe lemma, iterated: at each stage the two resolving terms are added, and the
-new syzygy is an extension of the two old ones. -/
+middle term. This is the case of projectives of
+`TauCeti.ExactStructure.exists_finiteResolution_X₂_length_le_of_refinement`. -/
 theorem exists_finiteResolution_length_le_of_conflation (hP : P ≤ E.isProjective) (n : ℕ)
     {S : ShortComplex C} (hS : E.Conflation S)
     (h₁ : ∃ r : E.FiniteResolution P S.X₁, r.length ≤ n)
     (h₃ : ∃ t : E.FiniteResolution P S.X₃, t.length ≤ n) :
-    ∃ u : E.FiniteResolution P S.X₂, u.length ≤ n := by
-  induction n generalizing S with
-  | zero =>
-      obtain ⟨r, hr⟩ := h₁
-      obtain ⟨t, ht⟩ := h₃
-      have hX₁ : P S.X₁ := by simpa using r.prop_syzygy hr
-      have hX₃ : P S.X₃ := by simpa using t.prop_syzygy ht
-      refine ⟨.base ((E.isExtensionClosed_of_le_isProjective hP).prop_X₂ hS hX₁ hX₃), by simp⟩
-  | succ n ih =>
-      obtain ⟨KX, QX, mX, aX, hmX, hQX, hcX, hKX⟩ :=
-        E.exists_conflation_of_exists_finiteResolution_length_le_succ h₁
-      obtain ⟨KZ, QZ, mZ, aZ, hmZ, hQZ, hcZ, hKZ⟩ :=
-        E.exists_conflation_of_exists_finiteResolution_length_le_succ h₃
-      obtain ⟨K, u, a, hu, v, w, hv, hKu, hKv, -, -, -, -⟩ :=
-        E.exists_conflation_biprod_of_conflation_of_projective hS hcX hcZ (hP _ hQZ)
-      obtain ⟨s, hs⟩ := ih (S := ShortComplex.mk v w hv) hKv hKX hKZ
-      have hQ : P (QX ⊞ QZ) :=
-        P.prop_biprod_of_isClosedUnderBinaryProducts hQX hQZ
-      exact ⟨.step hQ u a hu hKu s,
-        by rw [FiniteResolution.length_step]; exact Nat.succ_le_succ hs⟩
+    ∃ u : E.FiniteResolution P S.X₂, u.length ≤ n :=
+  exists_finiteResolution_X₂_length_le_of_refinement (E.isExtensionClosed_of_le_isProjective hP)
+    (exists_conflation_comp_of_le_isProjective hP) hS h₁ h₃
 
 /-- **The objects of finite `P`-dimension are extension closed**, for an object property `P`
 consisting of `E`-projectives which contains a zero object and is closed under binary
@@ -654,14 +641,9 @@ Together with `TauCeti.ExactStructure.fullSubcategory` this equips them with an 
 structure, in which the resolution theorem compares their Grothendieck group with the one
 generated by the objects satisfying `P`. -/
 theorem isExtensionClosed_admitsFiniteResolution (hP : P ≤ E.isProjective) :
-    E.IsExtensionClosed (E.admitsFiniteResolution P) := by
-  refine ⟨fun {S} hS h₁ h₃ => ?_⟩
-  rw [admitsFiniteResolution_iff] at h₁ h₃ ⊢
-  obtain ⟨r⟩ := h₁
-  obtain ⟨t⟩ := h₃
-  obtain ⟨u, -⟩ := exists_finiteResolution_length_le_of_conflation hP
-    (max r.length t.length) hS ⟨r, le_max_left _ _⟩ ⟨t, le_max_right _ _⟩
-  exact ⟨u⟩
+    E.IsExtensionClosed (E.admitsFiniteResolution P) :=
+  isExtensionClosed_admitsFiniteResolution_of_refinement
+    (E.isExtensionClosed_of_le_isProjective hP) (exists_conflation_comp_of_le_isProjective hP)
 
 end Resolutions
 
