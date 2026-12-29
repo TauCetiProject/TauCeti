@@ -218,8 +218,8 @@ theorem rigidFloerPairOfPantsSpace_vadd (B : Puncture → SphericalPeriodGroup a
   ext f
   simp only [mem_rigidFloerPairOfPantsSpace]
   refine exists₂_congr fun u hu ↦ ?_
-  rw [hu.index_eq_index hσ hc hHs _ κ, hu.productClass_vadd, sub_sub, sub_add_eq_add_sub,
-    sub_eq_iff_eq_add, eq_sub_iff_add_eq, add_assoc A]
+  rw [hu.index_eq_index hσ hc hHs _ κ, hu.productClass_vadd]
+  exact and_congr_right' <| and_congr_left' ⟨fun h ↦ by rw [← h]; abel, fun h ↦ by rw [h]; abel⟩
 
 /-- **The recapping law of the counts.** The count in the class `A` relative to the cap classes
 `B_q + κ_q` is the count in the class `A + B_0 + B_1 - B_∞` relative to the `κ_q`. -/

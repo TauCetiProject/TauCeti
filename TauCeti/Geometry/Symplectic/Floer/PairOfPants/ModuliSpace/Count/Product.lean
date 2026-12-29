@@ -378,17 +378,14 @@ def pairOfPantsProduct :
       (CappedOrbit.hamiltonianAction_vadd_eq_sub (c := c) hσ ha (hHs .one))
     letI := module (R := ZMod 2)
       (CappedOrbit.hamiltonianAction_vadd_eq_sub (c := c) hσ ha (hHs .inf))
-    haveI : SMulCommClass
-        (NovikovRing (ZMod 2) (a.comp (sphericalClasses M 1).subtype)
-          (c.comp (sphericalClasses M 1).subtype))
-        (NovikovRing (ZMod 2) (a.comp (sphericalClasses M 1).subtype)
-          (c.comp (sphericalClasses M 1).subtype))
-        (NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .inf))) :=
-      @smulCommClass_self
-        (NovikovRing (ZMod 2) (a.comp (sphericalClasses M 1).subtype)
-          (c.comp (sphericalClasses M 1).subtype))
-        (NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .inf)))
-        _ Module.toDistribMulAction.toMulAction
+    -- The linear maps into the output form a module over the Novikov ring only given this
+    -- instance. Instance search does not find it: applying `smulCommClass_self` there fails to
+    -- unify its scalar actions with those of the transported structure `NovikovModule.module`,
+    -- whereas with explicit types its `CommMonoid` and `MulAction` arguments are found.
+    haveI := smulCommClass_self
+      (NovikovRing (ZMod 2) (a.comp (sphericalClasses M 1).subtype)
+        (c.comp (sphericalClasses M 1).subtype))
+      (NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .inf)))
     NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .zero)) →ₗ[
         NovikovRing (ZMod 2) (a.comp (sphericalClasses M 1).subtype)
           (c.comp (sphericalClasses M 1).subtype)]
