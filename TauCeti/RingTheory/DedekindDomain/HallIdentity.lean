@@ -128,7 +128,7 @@ theorem sum_inv_natCard_linearEquiv (hf : Irreducible f) (n : ℕ) :
       (Nat.card (R ⧸ Ideal.span {f}) : ℚ) ^ n.choose 2 /
         ∏ i ∈ range n, ((Nat.card (R ⧸ Ideal.span {f}) : ℚ) ^ (i + 1) - 1) := by
   have : (Ideal.span {f}).IsPrime := (Ideal.span_singleton_prime hf.ne_zero).mpr hf.prime
-  simp only [Ideal.natCard_linearEquiv_pi_quotient_span_pow]
+  simp only [Ideal.natCard_linearEquiv_pi_quotient_span_singleton_pow_eq_pow_span_singleton]
   exact (Ideal.span {f}).sum_inv_natCard_linearEquiv
     (Ideal.span_singleton_eq_bot.not.mpr hf.ne_zero) n
 
@@ -143,7 +143,7 @@ theorem mk_sum_inv_natCard_linearEquiv (hf : Irreducible f) :
       PowerSeries.rescale (Nat.card (R ⧸ Ideal.span {f}) : ℚ)⁻¹
         (qPochhammerInvSeries (Nat.card (R ⧸ Ideal.span {f}) : ℚ)⁻¹) := by
   have : (Ideal.span {f}).IsPrime := (Ideal.span_singleton_prime hf.ne_zero).mpr hf.prime
-  simp only [Ideal.natCard_linearEquiv_pi_quotient_span_pow]
+  simp only [Ideal.natCard_linearEquiv_pi_quotient_span_singleton_pow_eq_pow_span_singleton]
   exact (Ideal.span {f}).mk_sum_inv_natCard_linearEquiv
     (Ideal.span_singleton_eq_bot.not.mpr hf.ne_zero)
 

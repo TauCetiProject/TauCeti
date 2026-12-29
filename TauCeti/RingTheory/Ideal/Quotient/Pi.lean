@@ -32,8 +32,8 @@ gives `(∏ i, R i) ⧸ (d) ≃+* ∏ i, R i ⧸ (d i)` (`Ideal.quotientSpanSing
 * `Ideal.piQuotRingEquiv`: `(∏ i, R i) ⧸ Ideal.pi I ≃+* ∏ i, (R i ⧸ I i)`.
 * `Ideal.quotientSpanSingletonPiEquiv`:
   `(∏ i, R i) ⧸ Ideal.span {d} ≃+* ∏ i, R i ⧸ Ideal.span {d i}`.
-* `Ideal.natCard_linearEquiv_pi_quotient_span_pow`: `∏ i, R ⧸ (f ^ e i)` and `∏ i, R ⧸ (f) ^ e i`
-  have the same number of automorphisms.
+* `Ideal.natCard_linearEquiv_pi_quotient_span_singleton_pow_eq_pow_span_singleton`:
+  `∏ i, R ⧸ (f ^ e i)` and `∏ i, R ⧸ (f) ^ e i` have the same number of automorphisms.
 -/
 
 public section
@@ -162,8 +162,8 @@ end CommRing
 
 /-- For an element `f` of a commutative ring `R` and any family `e` of exponents, the modules
 `∏ i, R ⧸ (f ^ e i)` and `∏ i, R ⧸ (f) ^ e i` have the same number of automorphisms. -/
-theorem natCard_linearEquiv_pi_quotient_span_pow {R : Type*} [CommRing R] (f : R)
-    {ι : Type*} (e : ι → ℕ) :
+theorem natCard_linearEquiv_pi_quotient_span_singleton_pow_eq_pow_span_singleton
+    {R : Type*} [CommRing R] (f : R) {ι : Type*} (e : ι → ℕ) :
     Nat.card ((Π i, R ⧸ Ideal.span {f ^ e i}) ≃ₗ[R] Π i, R ⧸ Ideal.span {f ^ e i}) =
       Nat.card ((Π i, R ⧸ Ideal.span {f} ^ e i) ≃ₗ[R] Π i, R ⧸ Ideal.span {f} ^ e i) :=
   congrArg (fun I : ι → Ideal R ↦ Nat.card ((Π i, R ⧸ I i) ≃ₗ[R] Π i, R ⧸ I i)) <|
