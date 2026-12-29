@@ -202,9 +202,7 @@ theorem IsLocalMartingale.sub_bot [CompleteSpace E] (hX : IsLocalMartingale X �
   obtain ⟨τ, hτ, h⟩ := locally_iff_stopIndicator.1 hX
   refine locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ?_⟩
   rw [stopIndicator_sub, stopIndicator_const, ← stopIndicator_bot]
-  exact ⟨⟨fun t ↦ ((h n).1.stronglyAdapted t).sub
-      (((h n).1.stronglyAdapted ⊥).mono (𝓕.mono bot_le)),
-    fun hst ↦ (h n).1.condExp_sub_ae_eq bot_le hst⟩, fun ω ↦ ((h n).2 ω).sub IsCadlag.const⟩
+  exact ⟨(h n).1.sub_bot, fun ω ↦ ((h n).2 ω).sub IsCadlag.const⟩
 
 /-! ### Progressive measurability and versions -/
 

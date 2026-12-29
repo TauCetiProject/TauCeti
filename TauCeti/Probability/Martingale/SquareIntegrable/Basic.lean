@@ -26,7 +26,8 @@ surely.
 
 * `TauCeti.IsSquareIntegrable X ℱ μ`: `X` is a martingale for `ℱ` and `μ`, with càdlàg paths and
   bounded in `L²`.
-* Algebra: `IsSquareIntegrable.add`, `.sub`, `.neg`, `.const_smul`, the zero process
+* Algebra: `IsSquareIntegrable.add`, `.sub`, `.neg`, `.const_smul`, subtraction of the initial value
+  `IsSquareIntegrable.sub_bot`, the zero process
   `MeasureTheory.Filtration.isSquareIntegrable_zero`, constants
   `MeasureTheory.Filtration.isSquareIntegrable_const` and
   `MeasureTheory.StronglyMeasurable.isSquareIntegrable_const_fun`, and images by continuous linear
@@ -170,6 +171,15 @@ theorem neg [CompleteSpace E] (hX : IsSquareIntegrable X ℱ μ) :
 theorem sub [CompleteSpace E] (hX : IsSquareIntegrable X ℱ μ) (hY : IsSquareIntegrable Y ℱ μ) :
     IsSquareIntegrable (X - Y) ℱ μ := by
   simpa only [sub_eq_add_neg] using hX.add hY.neg
+
+/-- A square-integrable martingale minus its initial value is a square-integrable martingale. The
+measure need not be finite. -/
+theorem sub_bot [OrderBot ι] [CompleteSpace E] (hX : IsSquareIntegrable X ℱ μ) :
+    IsSquareIntegrable (X - fun _ ↦ X ⊥) ℱ μ :=
+  hX.martingale.sub_bot.isSquareIntegrable_of_eLpNorm_le (fun ω ↦ (hX.isCadlag ω).sub .const)
+    (ENNReal.add_ne_top.2 ⟨hX.iSup_eLpNorm_lt_top.ne, hX.iSup_eLpNorm_lt_top.ne⟩)
+    fun t ↦ (eLpNorm_sub_le one_le_two).trans <|
+      add_le_add (le_iSup (fun t ↦ eLpNorm (X t) 2 μ) t) (le_iSup (fun t ↦ eLpNorm (X t) 2 μ) ⊥)
 
 /-- A continuous linear map between Banach spaces sends square-integrable martingales to
 square-integrable martingales. -/

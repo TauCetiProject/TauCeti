@@ -181,18 +181,8 @@ square-integrable martingale. The initial value need be neither integrable nor `
 theorem sub_bot (hX : IsLocallySquareIntegrable X ℱ μ) :
     IsLocallySquareIntegrable (X - fun _ ↦ X ⊥) ℱ μ := by
   refine locally_iff_stopIndicator.2 ⟨hX.localSeq, hX.isLocalizingSequence_localSeq, fun n ↦ ?_⟩
-  have hZ : IsSquareIntegrable (stopIndicator (hX.localSeq n) X) ℱ μ := hX.stopIndicator_localSeq n
   rw [stopIndicator_sub, stopIndicator_const, ← stopIndicator_bot]
-  have hM : Martingale (stopIndicator (hX.localSeq n) X - fun _ ↦
-      stopIndicator (hX.localSeq n) X ⊥) ℱ μ :=
-    ⟨fun t ↦ (hZ.martingale.stronglyAdapted t).sub
-      ((hZ.martingale.stronglyAdapted ⊥).mono (ℱ.mono bot_le)),
-      fun hst ↦ hZ.martingale.condExp_sub_ae_eq bot_le hst⟩
-  have hC := hZ.iSup_eLpNorm_lt_top.ne
-  exact hM.isSquareIntegrable_of_eLpNorm_le (fun ω ↦ (hZ.isCadlag ω).sub .const)
-    (ENNReal.add_ne_top.2 ⟨hC, hC⟩) fun t ↦ (eLpNorm_sub_le one_le_two).trans <|
-      add_le_add (le_iSup (fun t ↦ eLpNorm (stopIndicator (hX.localSeq n) X t) 2 μ) t)
-        (le_iSup (fun t ↦ eLpNorm (stopIndicator (hX.localSeq n) X t) 2 μ) ⊥)
+  exact IsSquareIntegrable.sub_bot (hX.stopIndicator_localSeq n)
 
 end Algebra
 
