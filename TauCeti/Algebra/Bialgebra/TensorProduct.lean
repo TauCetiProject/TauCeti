@@ -129,6 +129,22 @@ theorem projectRight_comp_includeRight :
   ext y
   simp
 
+/-- The left projection is trivial on the right factor: it is the counit followed by the unit. -/
+@[simp]
+theorem projectLeft_comp_includeRight :
+    (projectLeft (R := R) (H₁ := H₁) (H₂ := H₂)).comp includeRight =
+      (_root_.Bialgebra.unitBialgHom R H₁).comp (_root_.Bialgebra.counitBialgHom R H₂) := by
+  ext
+  simp [_root_.Bialgebra.unitBialgHom, Algebra.ofId_apply, Algebra.algebraMap_eq_smul_one]
+
+/-- The right projection is trivial on the left factor: it is the counit followed by the unit. -/
+@[simp]
+theorem projectRight_comp_includeLeft :
+    (projectRight (R := R) (H₁ := H₁) (H₂ := H₂)).comp includeLeft =
+      (_root_.Bialgebra.unitBialgHom R H₂).comp (_root_.Bialgebra.counitBialgHom R H₁) := by
+  ext
+  simp [_root_.Bialgebra.unitBialgHom, Algebra.ofId_apply, Algebra.algebraMap_eq_smul_one]
+
 /-- The left inclusion is injective, since the left projection retracts it. -/
 theorem includeLeft_injective :
     Function.Injective (includeLeft (R := R) (H₁ := H₁) (H₂ := H₂)) :=
