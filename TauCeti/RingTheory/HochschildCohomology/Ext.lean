@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Abelian.Projective.Ext
 public import TauCeti.RingTheory.HochschildCohomology.Bar
+import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # Hochschild cohomology as Ext over the enveloping algebra
@@ -118,14 +119,11 @@ out of the bar resolution: `TauCeti.hochschildBimoduleCohomologyExtEquiv_mk`. -/
 noncomputable def hochschildBimoduleCohomologyExtEquiv :
     hochschildBimoduleCohomology k A M n ≃ₗ[k]
       Ext.{w} (ModuleCat.of (A ⊗[k] Aᵐᵒᵖ) A) (ModuleCat.of (A ⊗[k] Aᵐᵒᵖ) M) n :=
-  .ofBijective (hochschildBimoduleCohomology.desc n (cocycleExt k A M n)
-      fun ψ ↦ (cocycleExt_eq_zero_iff ψ).2) <| by
-    refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun α ↦ ?_⟩
-    · obtain ⟨ψ, rfl⟩ := hochschildBimoduleCohomology.mk_surjective k A M n x
-      rw [hochschildBimoduleCohomology.desc_mk, cocycleExt_eq_zero_iff] at hx
-      exact (hochschildBimoduleCohomology.mk_eq_zero_iff ..).2 hx
-    · obtain ⟨ψ, rfl⟩ := cocycleExt_surjective α
-      exact ⟨_, hochschildBimoduleCohomology.desc_mk ..⟩
+  (hochschildBimoduleCohomology.mk k A M n).equivOfSurjectiveOfKerEq (cocycleExt k A M n)
+    (hochschildBimoduleCohomology.mk_surjective k A M n) cocycleExt_surjective <| by
+      ext ψ
+      rw [LinearMap.mem_ker, LinearMap.mem_ker, hochschildBimoduleCohomology.mk_eq_zero_iff,
+        cocycleExt_eq_zero_iff]
 
 /-- The isomorphism `HHⁿ(A, M) ≃ Extⁿ_{Aᵉ}(A, M)` sends the class of a cocycle `ψ` to the class of
 the cocycle `a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ ⊗ aₙ₊₁ ↦ a₀ ψ(a₁, …, aₙ) aₙ₊₁` of the bar resolution. -/
@@ -134,7 +132,7 @@ theorem hochschildBimoduleCohomologyExtEquiv_mk (ψ : hochschildBimoduleCocycles
     hochschildBimoduleCohomologyExtEquiv.{w} k A M n (hochschildBimoduleCohomology.mk k A M n ψ) =
       (hochschildBarResolution k A).extMk (hochschildBarComplexHomEquiv k A M n ψ) (n + 1) rfl
         (d_comp_hochschildBarComplexHomEquiv_eq_zero ψ) :=
-  hochschildBimoduleCohomology.desc_mk ..
+  LinearMap.equivOfSurjectiveOfKerEq_apply ..
 
 /-- The isomorphism `HHⁿ(A, M) ≃ Extⁿ_{Aᵉ}(A, M)` is natural in the bimodule `M`. -/
 theorem hochschildBimoduleCohomologyExtEquiv_naturality {N : Type u} [AddCommGroup N] [Module k N]

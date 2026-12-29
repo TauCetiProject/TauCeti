@@ -84,6 +84,8 @@ map induced by a homomorphism of bimodules, given as an `A ⊗[k] Aᵐᵒᵖ`-li
   `LinearMap.hochschildBimoduleCohomologyMap_comp`: functoriality in the bimodule.
 * `LinearMap.hochschildBimoduleCohomologyMap_mk`: the map induced by a homomorphism `f` of bimodules
   sends the class of `ψ` to the class of `f ∘ ψ`.
+* `LinearMap.hochschildBimoduleCohomologyMap_eq_nonUnitalAlgHom`: this map is
+  `NonUnitalAlgHom.hochschildBimoduleCohomologyMap` for the identity of `A`.
 * `NonUnitalAlgHom.hochschildBimoduleCohomologyMap_add`,
   `NonUnitalAlgHom.hochschildBimoduleCohomologyMap_smul`:
   additivity and `R`-linearity in the coefficient map.
@@ -810,6 +812,15 @@ theorem hochschildBimoduleCohomologyMap_def (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N
       (HomologicalComplex.homologyMap (hochschildBimoduleCochainComplexMap f) n).hom :=
   (rfl)
 
+/-- The map on Hochschild cohomology induced by a homomorphism `f` of bimodules is the one induced
+by the identity of `A` and the `k`-linear map underlying `f`. -/
+theorem hochschildBimoduleCohomologyMap_eq_nonUnitalAlgHom (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) (n : ℕ) :
+    hochschildBimoduleCohomologyMap f n =
+      (NonUnitalAlgHom.id k A).hochschildBimoduleCohomologyMap (f.restrictScalars k)
+        f.map_smul_left_of_tensorProductAlgebraModule
+        (fun a ↦ f.map_smul_right_of_tensorProductAlgebraModule (op a)) n :=
+  (rfl)
+
 /-- Postcomposition with a homomorphism of bimodules preserves Hochschild cocycles. -/
 theorem compMultilinearMap_mem_hochschildBimoduleCocycles (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) {n : ℕ}
     {ψ : (Fin n → A) →ₘₗ[k] M} (hψ : ψ ∈ hochschildBimoduleCocycles k A M n) :
@@ -831,9 +842,8 @@ theorem hochschildBimoduleCohomologyMap_mk (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N)
     hochschildBimoduleCohomologyMap f n (hochschildBimoduleCohomology.mk k A M n ψ) =
       hochschildBimoduleCohomology.mk k A N n ⟨(f.restrictScalars k).compMultilinearMap ψ.val,
         compMultilinearMap_mem_hochschildBimoduleCocycles f ψ.property⟩ :=
-  -- By definition the cochain map of `f` is the one attached to the identity of `A` and `f`.
-  (NonUnitalAlgHom.hochschildBimoduleCohomologyMap_mk (NonUnitalAlgHom.id k A)
-    (f.restrictScalars k) _ _ ψ).trans <| congrArg _ <| Subtype.ext <|
+  (LinearMap.congr_fun (hochschildBimoduleCohomologyMap_eq_nonUnitalAlgHom f n) _).trans <|
+    (NonUnitalAlgHom.hochschildBimoduleCohomologyMap_mk ..).trans <| congrArg _ <| Subtype.ext <|
       LinearMap.congr_fun
         (MultilinearMap.mapLinearMap_id_eq_compMultilinearMapₗ (f.restrictScalars k)) ψ.val
 
