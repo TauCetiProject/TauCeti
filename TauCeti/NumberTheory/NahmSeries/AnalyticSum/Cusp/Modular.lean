@@ -71,12 +71,6 @@ variable {ι : Type*} [Fintype ι] {Γ : Subgroup SL(2, ℤ)}
 
 /-! ### Modular Nahm sums are weak forms -/
 
-/-- A Nahm sum is holomorphic on the upper half-plane. -/
-private theorem mdifferentiable_analyticNahmSum (D : NahmDatum ℝ ι) :
-    MDiff fun τ : ℍ ↦ analyticNahmSum D τ :=
-  UpperHalfPlane.mdifferentiable_iff.mpr <|
-    (differentiableOn_analyticNahmSum D).congr fun z hz ↦ by simp [ofComplex_apply_of_im_pos hz]
-
 /-- **A modular Nahm sum is meromorphic at the cusps.** A Nahm sum is a weakly holomorphic modular
 function on a subgroup `Γ` of `SL(2, ℤ)` of positive strict level, for instance of finite index,
 exactly when it is invariant under `Γ`. -/
@@ -88,12 +82,9 @@ theorem isWeakForm_analyticNahmSum_iff [NeZero Γ.strictLevel] (D : NahmDatum �
         ∀ τ : ℍ, analyticNahmSum D (γ • τ : ℍ) = analyticNahmSum D τ := by
     rw [ModularForm.SL_slash_zero, funext_iff]
   refine ⟨fun h γ hγ ↦ (hiff γ).1 (h.slash_eq γ hγ), fun h ↦ ?_⟩
-  obtain ⟨C, hC⟩ := exists_eventually_forall_norm_analyticNahmSum_le D
-  obtain ⟨δ, hδ, hball⟩ := mem_nhdsGT_iff_exists_Ioo_subset.mp hC
-  refine isWeakForm_of_norm_le_exp_div_im (C := C) (M := nahmRogersValue D.A / (2 * π))
-    (mdifferentiable_analyticNahmSum D) (fun γ hγ ↦ (hiff γ).2 (h γ hγ)) hδ fun τ hτ ↦ ?_
-  rw [div_div]
-  exact hball ⟨τ.im_pos, hτ⟩ τ (coe_im τ)
+  obtain ⟨C, δ, hδ, hC⟩ := exists_forall_norm_analyticNahmSum_le_exp_div_im D
+  exact isWeakForm_of_norm_le_exp_div_im (mdifferentiable_analyticNahmSum D)
+    (fun γ hγ ↦ (hiff γ).2 (h γ hγ)) hδ hC
 
 /-! ### The bound at all cusps -/
 
@@ -283,47 +274,12 @@ end Zero
 
 /-! ### The weight -/
 
-/-- The matrix `γ = S T^N S⁻¹` carries `S τ` to `S (τ + N)`. -/
-private theorem conj_T_pow_smul_S_smul (N : ℕ) (τ : ℍ) :
-    (ModularGroup.S * ModularGroup.T ^ N * ModularGroup.S⁻¹) • (ModularGroup.S • τ : ℍ) =
-      ModularGroup.S • ((N : ℝ) +ᵥ τ : ℍ) := by
-  rw [smul_smul, inv_mul_cancel_right, mul_smul, ← zpow_natCast, modular_T_zpow_smul,
-    Int.cast_natCast]
-
-/-- For the principal branch, the factor `(c z + d) ^ w` of `S T^N S⁻¹` at `z = S τ` is the quotient
-of `(τ + N) ^ w` by `τ ^ w`. -/
-private theorem denom_conj_T_pow_cpow_mul (N : ℕ) (w : ℂ) (τ : ℍ) :
-    denom (ModularGroup.S * ModularGroup.T ^ N * ModularGroup.S⁻¹ : SL(2, ℤ))
-      (ModularGroup.S • τ : ℍ) ^ w * (τ : ℂ) ^ w = (((N : ℝ) +ᵥ τ : ℍ) : ℂ) ^ w := by
-  rcases N.eq_zero_or_pos with rfl | hN
-  · simp
-  have hT : ((ModularGroup.T ^ N : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ) =
-      !![1, (N : ℤ); 0, 1] := by
-    exact_mod_cast ModularGroup.coe_T_zpow N
-  have hd : denom (ModularGroup.S * ModularGroup.T ^ N * ModularGroup.S⁻¹ : SL(2, ℤ))
-      (ModularGroup.S • τ : ℍ) = 1 + N * (τ : ℂ)⁻¹ := by
-    rw [ModularGroup.denom_apply, ModularGroup.coe_S_smul]
-    simp [hT, ModularGroup.coe_S, Matrix.SpecialLinearGroup.coe_inv, add_comm,
-      div_eq_mul_inv]
-  have hmul : (1 + N * (τ : ℂ)⁻¹) * τ = ((N : ℝ) +ᵥ τ : ℍ) := by
-    rw [add_mul, inv_mul_cancel_right₀ τ.ne_zero, coe_vadd, one_mul, add_comm, ofReal_natCast]
-  -- the arguments lie in `(-π, 0)` and in `(0, π)`
-  have h₁ : (1 + N * (τ : ℂ)⁻¹).arg < 0 := by
-    have h := div_pos (mul_pos (Nat.cast_pos.2 hN) τ.im_pos) (normSq_pos.2 τ.ne_zero)
-    rw [arg_neg_iff]
-    simpa [inv_im, neg_div, mul_div_assoc] using h
-  have h₂ : 0 ≤ (τ : ℂ).arg := arg_nonneg_iff.2 τ.im_pos.le
-  rw [hd, ← mul_cpow ⟨?_, ?_⟩, hmul]
-  · linarith [neg_pi_lt_arg (1 + N * (τ : ℂ)⁻¹)]
-  · linarith [arg_le_pi (τ : ℂ)]
-
 /-- On a half-strip the function `τ ^ (-w) f(S τ)` grows at most exponentially in `Im τ`. -/
 private theorem exists_norm_cpow_mul_analyticNahmSum_S_smul_le (D : NahmDatum ℝ ι) (w N : ℝ) :
     ∃ A B C : ℝ, ∀ τ : ℍ, 0 ≤ τ.re → τ.re ≤ N → C ≤ τ.im →
       ‖(τ : ℂ) ^ (-w : ℂ) * analyticNahmSum D (ModularGroup.S • τ : ℍ)‖ ≤
         A * Real.exp (B * τ.im) := by
-  obtain ⟨C, hC⟩ := exists_eventually_forall_norm_analyticNahmSum_le D
-  obtain ⟨δ, hδ, hball⟩ := mem_nhdsGT_iff_exists_Ioo_subset.mp hC
+  obtain ⟨C, δ, hδ, hC⟩ := exists_forall_norm_analyticNahmSum_le_exp_div_im D
   have hc : ModularGroup.S 1 0 ≠ 0 := by simp
   set P : ℝ := |(ModularGroup.S 1 0 : ℝ)| * (N + 1) + |(ModularGroup.S 1 1 : ℝ)|
   refine ⟨|C|, |w| * P + |nahmRogersValue D.A / (2 * π)| * P ^ 2, max 1 (δ⁻¹ + 1),
@@ -339,11 +295,8 @@ private theorem exists_norm_cpow_mul_analyticNahmSum_S_smul_le (D : NahmDatum �
     · exact neg_le_abs w
     · exact (Real.log_le_self (norm_nonneg _)).trans hup
   rw [norm_mul, add_mul, Real.exp_add, mul_left_comm]
-  refine mul_le_mul hpow (UpperHalfPlane.norm_smul_le_exp_of_norm_le_exp_div_im
-    (f := fun τ : ℍ ↦ analyticNahmSum D τ) hδ (fun τ hτ ↦ ?_) hc h₀ h₁ hτ) (norm_nonneg _)
-    (Real.exp_pos _).le
-  rw [div_div]
-  exact hball ⟨τ.im_pos, hτ⟩ τ (coe_im τ)
+  exact mul_le_mul hpow (UpperHalfPlane.norm_smul_le_exp_of_norm_le_exp_div_im
+    (f := fun τ : ℍ ↦ analyticNahmSum D τ) hδ hC hc h₀ h₁ hτ) (norm_nonneg _) (Real.exp_pos _).le
 
 /-- The asymptotics on the imaginary axis, in terms of the absolute value of `τ ^ (-w) f(S τ)`. -/
 private theorem tendsto_rpow_mul_exp_mul_norm_S_smul [DecidableEq ι] (D : NahmDatum ℝ ι) (w : ℝ) :
@@ -391,12 +344,16 @@ theorem weight_eq_zero_of_analyticNahmSum_smul_eq [NeZero Γ.strictLevel] (D : N
     refine (differentiableOn_id.cpow_const (c := -w) fun z (hz : 0 < z.im) ↦ .inr hz.ne').congr
       fun z hz ↦ ?_
     simp [ofComplex_apply_of_im_pos hz]
-  · have hτ : (τ : ℂ) ^ (w : ℂ) ≠ 0 := by simp [cpow_eq_zero_iff, τ.ne_zero]
+  · have hcoc := ModularGroup.S.denom_conj_T_zpow_cpow_mul Γ.strictLevel w τ
+    have hsmul := ModularGroup.S.conj_T_zpow_smul_smul Γ.strictLevel τ
+    rw [zpow_natCast, Int.cast_natCast] at hcoc hsmul
+    rw [ModularGroup.denom_S, ModularGroup.denom_S] at hcoc
+    have hτ : (τ : ℂ) ^ (w : ℂ) ≠ 0 := by simp [cpow_eq_zero_iff, τ.ne_zero]
     have hτN : (((Γ.strictLevel : ℝ) +ᵥ τ : ℍ) : ℂ) ^ (w : ℂ) ≠ 0 := by
       simp [-coe_vadd, cpow_eq_zero_iff, UpperHalfPlane.ne_zero]
-    rw [← conj_T_pow_smul_S_smul, hμ, cpow_neg, cpow_neg]
+    rw [← hsmul, hμ, cpow_neg, cpow_neg]
     field_simp
-    rw [← denom_conj_T_pow_cpow_mul]
+    rw [← hcoc]
     ring
 
 end TauCeti

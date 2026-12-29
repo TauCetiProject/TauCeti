@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Exponential
-public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
+public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
@@ -57,8 +57,9 @@ the sum, and the sum of a block diagonal datum is the product of the sums of the
   `TauCeti.hasSum_nahmSummand`: the Nahm sum converges absolutely on the upper half-plane.
 * `TauCeti.exists_summable_forall_norm_nahmSummand_le_of_isCompact`: it converges normally on
   every compact subset of the upper half-plane.
-* `TauCeti.hasSumLocallyUniformlyOn_nahmSummand`, `TauCeti.differentiableOn_analyticNahmSum`: it
-  converges locally uniformly, and its sum is holomorphic on the upper half-plane.
+* `TauCeti.hasSumLocallyUniformlyOn_nahmSummand`, `TauCeti.differentiableOn_analyticNahmSum`,
+  `TauCeti.mdifferentiable_analyticNahmSum`: it converges locally uniformly, and its sum is
+  holomorphic on the upper half-plane.
 * `TauCeti.analyticNahmSum_mk_eq_cexp_mul`: `f_{A,B,C}(τ) = e(Cτ) f_{A,B,0}(τ)`.
 * `TauCeti.analyticNahmSum_reindex`, `TauCeti.analyticNahmSum_blockSum`: invariance under
   permutations, and multiplicativity for block diagonal data.
@@ -74,8 +75,8 @@ the sum, and the sum of a block diagonal datum is the product of the sums of the
 public section
 
 open Complex Filter Matrix
-open UpperHalfPlane (upperHalfPlaneSet isOpen_upperHalfPlaneSet)
-open scoped Real Topology
+open UpperHalfPlane (upperHalfPlaneSet isOpen_upperHalfPlaneSet ofComplex_apply_of_im_pos)
+open scoped Real Topology Manifold UpperHalfPlane
 
 namespace TauCeti
 
@@ -269,6 +270,12 @@ theorem differentiableOn_analyticNahmSum (D : NahmDatum ℝ ι) :
     (hasSumLocallyUniformlyOn_nahmSummand D)).differentiableOn
       (.of_forall fun _ ↦ DifferentiableOn.fun_sum fun n _ ↦ differentiableOn_nahmSummand D n)
       isOpen_upperHalfPlaneSet
+
+/-- The Nahm sum is holomorphic as a function on the manifold `ℍ`. -/
+theorem mdifferentiable_analyticNahmSum (D : NahmDatum ℝ ι) :
+    MDiff fun τ : ℍ ↦ analyticNahmSum D τ :=
+  UpperHalfPlane.mdifferentiable_iff.mpr <|
+    (differentiableOn_analyticNahmSum D).congr fun z hz ↦ by simp [ofComplex_apply_of_im_pos hz]
 
 /-! ### The constant term, rank zero, permutations and block sums -/
 

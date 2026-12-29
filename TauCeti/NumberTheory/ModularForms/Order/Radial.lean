@@ -43,6 +43,8 @@ The radial statements hold for matrices over any ring `R` with an algebra map to
   vertical line determines the order and the leading coefficient.
 * `TauCeti.UpperHalfPlane.eq_zero_of_tendsto_rpow_mul_exp_mul_norm`: the leading term along a
   vertical line contains no power of `t`, also for functions that are periodic up to a constant.
+  `TauCeti.UpperHalfPlane.eq_zero_of_tendsto_rpow_mul_exp_mul_norm_of_meromorphicAt` is the version
+  for a periodic function that is meromorphic at the cusp.
 * `TauCeti.UpperHalfPlane.isBigO_exp_mul_radial_sub`: the radial expansion with its remainder.
 * `TauCeti.UpperHalfPlane.isTheta_radial`: the exact radial rate.
 * `TauCeti.UpperHalfPlane.isBigO_radial_iff_le_orderAtInfty`: the comparison rule at a finite cusp.
@@ -151,8 +153,10 @@ theorem leadingCoeffAtInfty_eq_of_tendsto_vertical {f : ℍ → ℂ} {h v : ℝ}
   rw [comp_apply, orderAtInfty_eq_of_tendsto_vertical hh hper hf x ha hlim, EReal.toReal_coe,
     coe_ofComplex_add_mul_I ht]
 
-/-- The periodic case of `eq_zero_of_tendsto_rpow_mul_exp_mul_norm`. -/
-private theorem eq_zero_of_tendsto_rpow_mul_exp_mul_norm_of_periodic {F : ℍ → ℂ} {h : ℝ}
+/-- **No power of `t` occurs along a vertical line**, for periodic functions. Let `F` be
+`h`-periodic and meromorphic at the cusp. If `t ^ s exp (b t) ‖F (x + i t)‖` has a nonzero limit as
+`t → ∞`, then `s = 0`. -/
+theorem eq_zero_of_tendsto_rpow_mul_exp_mul_norm_of_meromorphicAt {F : ℍ → ℂ} {h : ℝ}
     (hh : 0 < h) (hper : Periodic (F ∘ ofComplex) h) (hmer : MeromorphicAt (cuspFunction h F) 0)
     {x s b r : ℝ} (hr : r ≠ 0) (hlim : Tendsto (fun t : ℝ ↦ t ^ s * Real.exp (b * t) *
       ‖F (ofComplex (x + t * I))‖) atTop (𝓝 r)) : s = 0 := by
@@ -216,7 +220,7 @@ theorem eq_zero_of_tendsto_rpow_mul_exp_mul_norm {f : ℍ → ℂ} (hhol : MDiff
       rw [mul_add, ← mul_assoc _ κ.re]
       gcongr
       exact le_abs_self _
-  refine eq_zero_of_tendsto_rpow_mul_exp_mul_norm_of_periodic hh hper hmer (x := x)
+  refine eq_zero_of_tendsto_rpow_mul_exp_mul_norm_of_meromorphicAt hh hper hmer (x := x)
     (b := b - 2 * π * κ.re) (mul_ne_zero hr (Real.exp_pos (2 * π * (κ.im * x))).ne')
     ((hlim.mul_const _).congr' ((eventually_gt_atTop 0).mono fun t ht ↦ ?_))
   have hre : (ofComplex (x + t * I) : ℍ).re = x := by
