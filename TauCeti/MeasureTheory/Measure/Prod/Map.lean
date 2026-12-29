@@ -9,12 +9,15 @@ public import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.MeasureTheory.Measure.WithDensity
 
 /-!
-# Pushing a product measure forward by a product of scaling maps
+# Product measures, pushforwards and scalar multiples
 
 If almost everywhere measurable maps `e` and `f` push measures forward to multiples of other
 measures, `μ.map e = c • μ'` and `ν.map f = d • ν'` with `ν` and `ν'` s-finite, then `Prod.map e f`
 pushes the product measure forward to `(c * d) • μ'.prod ν'`
 (`MeasureTheory.Measure.map_prodMap_eq_smul`).
+
+A probability measure that is a multiple of a product measure is the product of its two marginals
+(`MeasureTheory.Measure.eq_prod_map_fst_map_snd_of_eq_smul_prod`).
 -/
 
 public section
@@ -33,5 +36,19 @@ theorem map_prodMap_eq_smul {α β γ δ : Type*} [MeasurableSpace α] [Measurab
     (μ.prod ν).map (Prod.map e f) = (c * d) • μ'.prod ν' := by
   rw [← map_prod_map_of_aemeasurable _ _ he' hf', he, hf, prod_smul_left, prod_smul_right,
     smul_smul]
+
+/-- A probability measure that is a multiple of a product measure is the product of its two
+marginals. -/
+theorem eq_prod_map_fst_map_snd_of_eq_smul_prod {α β : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] {ρ : Measure (α × β)} [IsProbabilityMeasure ρ] {μ : Measure α}
+    {ν : Measure β} [SFinite ν] {c : ℝ≥0∞} (h : ρ = c • μ.prod ν) :
+    ρ = (ρ.map Prod.fst).prod (ρ.map Prod.snd) := by
+  have h1 : c * (μ Set.univ * ν Set.univ) = 1 := by
+    rw [← prod_prod, Set.univ_prod_univ, ← smul_eq_mul, ← smul_apply, ← h, measure_univ]
+  rw [h, Measure.map_smul _ measurable_fst.aemeasurable, Measure.map_smul _
+    measurable_snd.aemeasurable, map_fst_prod, map_snd_prod, smul_smul, smul_smul, prod_smul_left,
+    prod_smul_right, smul_smul]
+  congr 1
+  exact (mul_one c).symm.trans (by rw [← h1]; ring)
 
 end MeasureTheory.Measure

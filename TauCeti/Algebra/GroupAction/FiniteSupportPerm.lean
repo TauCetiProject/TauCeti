@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.GroupAction.FixedPoints
+public import Mathlib.GroupTheory.Perm.ViaEmbedding
 public import Mathlib.Algebra.Group.Action.End
 public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.Data.Set.Countable
@@ -253,6 +254,18 @@ theorem exists_finite_compl_fixedBy_apply_eq_on_finset {β : Type*} (s : Finset 
   obtain ⟨σ, hσ, hval⟩ := exists_finite_compl_fixedBy_apply_eq (Function.Embedding.subtype (· ∈ s))
     ⟨fun b ↦ π b, hπ.injective⟩
   exact ⟨σ, hσ, fun b hb => hval ⟨b, hb⟩⟩
+
+/-- The points moved by the extension of a permutation along an embedding are the images of the
+points it moves. In particular the extension of a finitely supported permutation is finitely
+supported. -/
+@[simp]
+theorem compl_fixedBy_viaEmbedding {α β : Type*} (σ : Equiv.Perm α) (e : α ↪ β) :
+    (MulAction.fixedBy β (σ.viaEmbedding e))ᶜ = e '' (MulAction.fixedBy α σ)ᶜ := by
+  ext b
+  by_cases hb : b ∈ Set.range e
+  · obtain ⟨a, rfl⟩ := hb
+    simp [viaEmbedding_apply]
+  · simpa [viaEmbedding_apply_of_notMem σ e b hb] using fun a _ h => hb ⟨a, h⟩
 
 /-- The support of a row-wise family, read on the product, is the set of cells that the family
 moves in their own row. -/

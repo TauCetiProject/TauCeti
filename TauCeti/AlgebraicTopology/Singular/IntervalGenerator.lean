@@ -13,26 +13,26 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.Class
 
 The identification `TauCeti.singularHomologyCubeBoundaryPairIso R 1 : H₁(I¹, ∂I¹; R) ≅ R` is
 transported from the disk pair `(D¹, S⁰)`, whose generator is sent by the connecting morphism to
-the standard generator `[-e₀] - [e₀]` of reduced `H₀(S⁰)`
+the standard generator `[e₀] - [-e₀]` of reduced `H₀(S⁰)`
 (`TauCeti.reducedSingularHomologyTopCatSphereIso`).
-This file computes the generator explicitly: it is the **negative** of the relative class of the
-standard singular simplex `t ↦ t` of the interval, that is, the class of the simplex running from
-`1` to `0` (`TauCeti.singularHomologyCubeBoundaryPairIso_one_inv`).
+This file computes the generator explicitly: it is the relative class of the standard singular
+simplex `t ↦ t` of the interval, which runs from `0` to `1`
+(`TauCeti.singularHomologyCubeBoundaryPairIso_one_inv`).
 
 The sign is checked through the connecting morphism, which is injective because `I¹` is
 contractible. Under the homeomorphism `TauCeti.diskHomeomorphCube 1`, the point `e₀` of `S⁰` goes
 to `1` and `-e₀` to `0` (the radial rescaling onto the sup-norm ball keeps the sign of the
-coordinate and the affine map `x ↦ (x + 1) / 2` follows), so the generator is sent to `[0] - [1]`.
-The standard simplex is sent to `[1] - [0]` (`TauCeti.cubeRelClass_singularHomologyδ`).
+coordinate and the affine map `x ↦ (x + 1) / 2` follows), so the generator is sent to `[1] - [0]`.
+So is the standard simplex (`TauCeti.cubeRelClass_singularHomologyδ`).
 
 ## Main definitions and results
 
 * `TauCeti.cubeSimplex`, `TauCeti.cubeRelClass`: the standard `1`-simplex of `I¹` and its class in
   `H₁(I¹, ∂I¹; R)`; `TauCeti.cubeRelClass_singularHomologyMap`: its image under a map of pairs.
 * `TauCeti.reducedSingularHomologyTopCatSphereIso_zero_inv_ι`: the generator of reduced `H₀(S⁰)` is
-  `[-e₀] - [e₀]` (`TauCeti.sphereMinus` and `TauCeti.spherePlus`) on `TopCat.sphere 0`.
+  `[e₀] - [-e₀]` (`TauCeti.spherePlus` and `TauCeti.sphereMinus`) on `TopCat.sphere 0`.
 * `TauCeti.singularHomologyCubeBoundaryPairIso_one_inv`: the generator of `H₁(I¹, ∂I¹; R)` is
-  `-cubeRelClass R`.
+  `cubeRelClass R`.
 * `TauCeti.pathPairHom`: a path with endpoints in `B`, as a map of pairs `(I¹, ∂I¹) ⟶ (X, B)`;
   `TauCeti.cubeRelClass_singularHomologyMap_pathPairHom_singularHomologyδ`: the connecting
   morphism sends the image of `cubeRelClass R` to `[γ 1] - [γ 0]`;
@@ -139,11 +139,11 @@ section Sphere
 
 variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C)
 
-/-- **The standard generator of reduced `H₀(S⁰)`** is the class `[-e₀] - [e₀]`. -/
+/-- **The standard generator of reduced `H₀(S⁰)`** is the class `[e₀] - [-e₀]`. -/
 lemma reducedSingularHomologyTopCatSphereIso_zero_inv_ι :
     (reducedSingularHomologyTopCatSphereIso R 0).inv ≫
         (reducedSingularHomologyι R 0).app (TopCat.sphere.{w} 0) =
-      singularHomology₀Section R sphereMinus - singularHomology₀Section R spherePlus := by
+      singularHomology₀Section R spherePlus - singularHomology₀Section R sphereMinus := by
   have hid : TopCat.ofHom (diskBoundaryHomeomorph.{w} 1).toHomotopyEquiv.toFun ≫
       TopCat.ofHom (diskBoundaryHomeomorph.{w} 1).toHomotopyEquiv.invFun = 𝟙 _ := by
     ext x
@@ -161,7 +161,7 @@ lemma reducedSingularHomologyTopCatSphereIso_zero_inv_ι :
       (reducedSingularHomologyFunctor R 0).map
         (TopCat.ofHom (diskBoundaryHomeomorph.{w} 1).toHomotopyEquiv.invFun) ≫
       (reducedSingularHomologyι R 0).app (TopCat.of (TopCat.diskBoundary.{w} 1)) =
-        singularHomology₀Section R sphereMinus - singularHomology₀Section R spherePlus := by
+        singularHomology₀Section R spherePlus - singularHomology₀Section R sphereMinus := by
     rw [(reducedSingularHomologyι R 0).naturality, ← Category.assoc,
       reducedSingularHomologySphereIso_inv_ι, Preadditive.sub_comp,
       singularHomology₀Section_naturality, singularHomology₀Section_naturality,
@@ -198,12 +198,12 @@ instance mono_cubeBoundaryPair_singularHomologyδ :
     ((isZero_singularHomologyFunctor_of_contractibleSpace R (cubeBoundaryPair.{w} 1).fst
       one_ne_zero).eq_of_src _ _)
 
-/-- The connecting morphism sends the generator of `H₁(I¹, ∂I¹; R)` to `[0] - [1]`. -/
+/-- The connecting morphism sends the generator of `H₁(I¹, ∂I¹; R)` to `[1] - [0]`. -/
 lemma singularHomologyCubeBoundaryPairIso_one_inv_singularHomologyδ :
     (singularHomologyCubeBoundaryPairIso R 1).inv ≫
         (cubeBoundaryPair.{w} 1).singularHomologyδ R 1 0 =
-      singularHomology₀Section R (cubeEnd.{w} 0 (Or.inl rfl)) -
-        singularHomology₀Section R (cubeEnd.{w} 1 (Or.inr rfl)) := by
+      singularHomology₀Section R (cubeEnd.{w} 1 (Or.inr rfl)) -
+        singularHomology₀Section R (cubeEnd.{w} 0 (Or.inl rfl)) := by
   have hm : singularHomology₀Section R sphereMinus ≫
       ((AlgebraicTopology.singularHomologyFunctor C 0).obj R).map
         (TopPair.Hom.snd (diskBoundaryPairToCube.{w} 1)) =
@@ -222,18 +222,16 @@ lemma singularHomologyCubeBoundaryPairIso_one_inv_singularHomologyδ :
   rw [singularHomologyCubeBoundaryPairIso_inv, Category.assoc]
   refine (congrArg (_ ≫ ·) hn.symm).trans ((Category.assoc _ _ _).symm.trans ?_)
   refine (congrArg (· ≫ _) hδ).trans ?_
-  exact (Preadditive.sub_comp _ _ _).trans (congrArg₂ (· - ·) hm hp)
+  exact (Preadditive.sub_comp _ _ _).trans (congrArg₂ (· - ·) hp hm)
 
-/-- **The generator of `H₁(I¹, ∂I¹; R)`** is the negative of the relative class of the standard
-singular simplex `t ↦ t` of the interval: it is the class of the simplex running from `1` to `0`.
-Indeed the connecting morphism sends the generator to `[0] - [1]`, the transport of the standard
-generator `[-e₀] - [e₀]` of reduced `H₀(S⁰)`, and the standard simplex to `[1] - [0]`. -/
+/-- **The generator of `H₁(I¹, ∂I¹; R)`** is the relative class of the standard singular simplex
+`t ↦ t` of the interval, which runs from `0` to `1`. Indeed the connecting morphism sends both to
+`[1] - [0]`, the transport of the standard generator `[e₀] - [-e₀]` of reduced `H₀(S⁰)`. -/
 theorem singularHomologyCubeBoundaryPairIso_one_inv :
-    (singularHomologyCubeBoundaryPairIso R 1).inv = -cubeRelClass.{w} R := by
+    (singularHomologyCubeBoundaryPairIso R 1).inv = cubeRelClass.{w} R := by
   rw [← cancel_mono ((cubeBoundaryPair.{w} 1).singularHomologyδ R 1 0 rfl)]
   exact (singularHomologyCubeBoundaryPairIso_one_inv_singularHomologyδ R).trans
-    ((neg_sub _ _).symm.trans ((congrArg Neg.neg (cubeRelClass_singularHomologyδ R)).symm.trans
-      (Preadditive.neg_comp _ _).symm))
+    (cubeRelClass_singularHomologyδ R).symm
 
 end Generator
 

@@ -191,8 +191,7 @@ theorem exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpa
     hX.mem_morseBrokenTrajectoryRecords_of_chain rfl hxk hxc hxne hzs (fun i ↦ hrec _)
       fun i ↦ i.property.2
   refine ⟨z, ⟨_, mem_morseBrokenTrajectorySpace.2 ⟨hxz,
-    hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property) (hxc 1) hxz _ ha⟩⟩,
+    hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hxz _ ha⟩⟩,
     ⟨_, mem_morseBrokenTrajectorySpace.2 ⟨hzy, hb⟩⟩,
     notMem_morseBrokenTrajectorySpaceBoundary.2 ha,
     Subtype.ext (funext fun i ↦ ?_)⟩
@@ -496,7 +495,7 @@ theorem exists_morseBrokenTrajectorySpaceComp_eq_of_le_add_two
   have hxz := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf a.property
   have hzy := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf b.property
   refine ⟨z, a, b, by omega, by omega, ha, ?_, hab⟩
-  rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf (by omega)]
+  rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty hf (by omega)]
   exact notMem_empty b
 
 include h hf hc hdense in

@@ -53,7 +53,8 @@ disconnected graph pairs in different components count as pairs at distance `0`.
   `a_i + b_i + c_i = b_0` for `i ≤ diam`.
 * `SimpleGraph.intersectionC_one`, `SimpleGraph.intersectionC_pos`: `c_1 = 1` when `diam ≥ 1`,
   and `c_i > 0` for `0 < i ≤ diam`, for every graph.
-* `SimpleGraph.intersectionB_eq_zero`: `b_i = 0` for `i ≥ diam` on a graph of finite diameter.
+* `SimpleGraph.intersectionB_pos`: `b_i > 0` for `i < diam`, for every graph;
+  `SimpleGraph.intersectionB_eq_zero`: `b_i = 0` for `i ≥ diam` on a graph of finite diameter.
 * `SimpleGraph.IsDistanceRegular.intersectionB_antitone`,
   `SimpleGraph.IsDistanceRegular.intersectionC_monotoneOn`: `b_(i+1) ≤ b_i`, and `c_i ≤ c_(i+1)`
   for `i < diam`.
@@ -61,6 +62,8 @@ disconnected graph pairs in different components count as pairs at distance `0`.
   distance `i`; and `SimpleGraph.IsDistanceRegular.sphereCount_succ_mul_intersectionC`:
   `k_(i+1) c_(i+1) = k_i b_i`; `SimpleGraph.IsDistanceRegular.sphereCount_zero`,
   `SimpleGraph.IsDistanceRegular.sphereCount_one`: `k_0 = 1` and `k_1 = b_0`.
+* `SimpleGraph.IsDistanceRegular.sphereCount_mul_intersectionCount_comm`:
+  `k_i p_(ij) = k_j p_(ji)` for the counts `p_(ij) = intersectionCount i j`.
 
 ## References
 
@@ -204,6 +207,16 @@ theorem intersectionC_one (hd : 1 ≤ G.diam) : G.intersectionC 1 = 1 := by
   have hz' := ((hxy'.reachable.trans hz.1.reachable).dist_eq_zero_iff).1 hz.2
   have hw' := ((hxy'.reachable.trans hw.1.reachable).dist_eq_zero_iff).1 hw.2
   rw [← hz', ← hw']
+
+/-- `b_i > 0` for `i < diam`: a vertex at distance `i + 1` from `x` has a neighbour at distance `i`
+from `x`, and that neighbour has a neighbour one step further from `x`. -/
+theorem intersectionB_pos {i : ℕ} (hi : i < G.diam) : 0 < G.intersectionB i := by
+  have := nontrivial_of_diam_ne_zero (by omega : G.diam ≠ 0)
+  obtain ⟨x, y, hxy⟩ := exists_dist_eq_of_le_diam (Nat.succ_le_of_lt hi)
+  obtain ⟨u, hu, hxu⟩ := exists_adj_dist_add_one_eq (by omega : G.dist x y ≠ 0)
+  obtain rfl : G.dist x u = i := by omega
+  refine lt_of_lt_of_le ?_ (card_adj_dist_le_intersectionCount x u (G.dist x u + 1))
+  exact card_pos.2 ⟨y, by simp [hu, hxu]⟩
 
 /-- `b_i = 0` for `i ≥ diam` on a graph of finite extended diameter: no vertex is farther than
 the diameter. -/
@@ -430,6 +443,24 @@ neighbours. -/
 theorem sphereCount_one : G.sphereCount 1 = G.intersectionB 0 := by
   obtain ⟨x⟩ := hG.connected.nonempty
   rw [← hG.card_dist_eq_sphereCount x, card_dist_eq_one_eq_degree, hG.isRegularOfDegree.degree_eq]
+
+/-- In a distance-regular graph `k_i p_(ij) = k_j p_(ji)` for the counts
+`p_(ij) = intersectionCount i j`, for all `i` and `j`: both sides count the ordered pairs
+`(y, z)` of adjacent vertices with `y` at distance `i` and `z` at distance `j` from a fixed
+vertex. -/
+theorem sphereCount_mul_intersectionCount_comm (i j : ℕ) :
+    G.sphereCount i * G.intersectionCount i j = G.sphereCount j * G.intersectionCount j i := by
+  have key (i : ℕ) : G.sphereCount i * G.intersectionCount i (i + 1) =
+      G.sphereCount (i + 1) * G.intersectionCount (i + 1) i := by
+    have h := hG.sphereCount_succ_mul_intersectionC i
+    rw [intersectionC_def, intersectionB_def, Nat.add_sub_cancel] at h
+    exact h.symm
+  obtain rfl | rfl | rfl | h :=
+    (by omega : j = i + 1 ∨ i = j + 1 ∨ i = j ∨ (i + 1 < j ∨ j + 1 < i))
+  · exact key i
+  · exact (key j).symm
+  · rfl
+  · rw [intersectionCount_eq_zero h, intersectionCount_eq_zero h.symm, mul_zero, mul_zero]
 
 end IsDistanceRegular
 

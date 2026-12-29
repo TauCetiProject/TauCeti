@@ -12,15 +12,15 @@ public import TauCeti.Algebra.Category.HopfModuleCat.Basic
 
 Let `g : H → H'` be a map of algebras over a commutative semiring `k`. Mathlib's restriction of
 scalars along `g` is a functor from all `H'`-modules to all `H`-modules. This file states it for
-`HopfModuleCat`, the category of left modules with carriers in the universe of `k`. If `k` is a
-field, the functor is `k`-linear. If `H` is a bialgebra over a field `k`, then `HopfModuleCat k H`
-has a tensor product over `k`, for which see `TauCeti.Algebra.Category.HopfModuleCat.Monoidal`.
+`HopfModuleCat`, the category of left modules with carriers in the universe of `k`.
+The functor is `k`-linear. If `H` is a bialgebra over a field `k`, then `HopfModuleCat k H` has a
+tensor product over `k`, for which see `TauCeti.Algebra.Category.HopfModuleCat.Monoidal`.
 
 ## Main definitions
 
 * `TauCeti.HopfModuleCat.restrictScalars`: the functor.
-* `TauCeti.HopfModuleCat.restrictScalarsEquiv`: the `k`-linear identification of the restriction of
-  `M` with `M`.
+* `TauCeti.HopfModuleCat.restrictScalarsEquiv`: when `k` is a field, the `k`-linear identification
+  of the restriction of `M` with `M`.
 -/
 
 public noncomputable section
@@ -38,7 +38,11 @@ section CommSemiring
 variable {k : Type u} [CommSemiring k] {H : Type v} [Ring H] [Algebra k H] {H' : Type v'}
   [Ring H'] [Algebra k H'] (g : H →ₐ[k] H')
 
-/-- Restriction of scalars along a map `g : H → H'` of `k`-algebras. -/
+/-- Restriction of scalars along a map `g : H → H'` of `k`-algebras. The body is exposed, so that
+this functor agrees by definition with `ModuleCat.restrictScalars`, for which adjoints are
+defined. The twisting action on modules also uses this identification to obtain its functors
+by restriction along the inverse bialgebra automorphisms. -/
+@[expose]
 def restrictScalars : HopfModuleCat k H' ⥤ HopfModuleCat k H :=
   ModuleCat.restrictScalars g.toRingHom
 
@@ -69,6 +73,10 @@ instance : (restrictScalars g).Additive :=
 
 instance : (restrictScalars g).Faithful :=
   inferInstanceAs (ModuleCat.restrictScalars g.toRingHom).Faithful
+
+open scoped ModuleCat.Algebra in
+instance : (restrictScalars g).Linear k :=
+  inferInstanceAs ((ModuleCat.restrictScalars g.toRingHom).Linear k)
 
 end CommSemiring
 
@@ -106,9 +114,6 @@ theorem restrictScalarsEquiv_map {M N : HopfModuleCat k H'} (f : M ⟶ N)
     restrictScalarsEquiv g N (((restrictScalars g).map f).hom m) =
       f.hom (restrictScalarsEquiv g M m) := by
   simp only [restrictScalarsEquiv_apply, cast_restrictScalars_map]
-
-instance : (restrictScalars g).Linear k :=
-  inferInstanceAs ((ModuleCat.restrictScalars g.toRingHom).Linear k)
 
 end Field
 

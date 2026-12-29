@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.ProjectionClass
 public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Stability
 public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.UnitalComparison
 public import TauCeti.Analysis.CStarAlgebra.Projection.KZero.Split
@@ -24,6 +25,11 @@ C⋆-algebras: for every index `i`, the corner embedding `a ↦ a eᵢᵢ` induc
 `K₀(A) ≃ K₀(M_n(A))` (`TauCeti.UnitizationKZero.cornerEquiv`), and so does the corner embedding
 into the C⋆-matrices
 (`TauCeti.UnitizationKZero.map_cstarMatrix_singleNonUnitalStarAlgHom_bijective`).
+
+As a consequence, every element of `K₀(A)` becomes a difference of classes of projections of a
+C⋆-algebra under a star homomorphism that is injective on `K₀`
+(`TauCeti.UnitizationKZero.exists_map_eq_projectionClass_sub`). This reduces an identity between
+additive maps on `K₀`, natural in `A`, to classes of projections.
 
 ## References
 
@@ -81,9 +87,8 @@ theorem map_singleNonUnitalStarAlgHom_bijective (i : n) :
   let εₙ : CStarMatrix n n (Unitization ℂ A) →⋆ₙₐ[ℂ] CStarMatrix n n ℂ := CStarMatrix.mapₙₐ ε
   let sₙ : CStarMatrix n n ℂ →⋆ₙₐ[ℂ] CStarMatrix n n (Unitization ℂ A) := CStarMatrix.mapₙₐ s
   have hι : Function.Injective ι := Unitization.inr_injective
-  have hε : ε.comp s = NonUnitalStarAlgHom.id ℂ ℂ := by ext; simp [ε, s]
-  have hex : Function.Exact ι ε := fun x ↦ by
-    simpa [ι, ε] using Unitization.exact_inr_fst x
+  have hε : ε.comp s = NonUnitalStarAlgHom.id ℂ ℂ := Unitization.fstStarAlgHom_comp_ofId ℂ A
+  have hex : Function.Exact ι ε := Unitization.exact_inrNonUnitalStarAlgHom_fstStarAlgHom ℂ A
   have hexₙ : Function.Exact (CStarMatrix.mapₙₐ (n := n) ι) εₙ := CStarMatrix.exact_mapₙₐ hex
   have hex' : Function.Exact ιₙ εₙ := fun M ↦ (hexₙ M).trans <| by
     rw [NonUnitalStarAlgHom.coe_comp, Function.Surjective.range_comp]
@@ -125,6 +130,60 @@ theorem map_cstarMatrix_singleNonUnitalStarAlgHom_bijective (i : n) :
   exact (map_starAlgEquiv_bijective _).comp (map_singleNonUnitalStarAlgHom_bijective i)
 
 end Corner
+
+section ProjectionClass
+
+universe u
+
+variable {A : Type u} [NonUnitalCStarAlgebra A]
+
+/-- **Reduction to classes of projections.** Every element of `K₀(A)` becomes a difference of
+classes of projections in a C⋆-algebra `D` under a star homomorphism `A → D` which is injective on
+`K₀`. One can take for `D` a matrix algebra over the unitization `A⁺`. An element of `K₀(A)` itself
+need not be such a difference, even after passing to matrices over `A`. -/
+theorem exists_map_eq_projectionClass_sub (x : UnitizationKZero ℂ A) :
+    ∃ (D : Type u) (_ : NonUnitalCStarAlgebra D) (φ : A →⋆ₙₐ[ℂ] D) (p q : D)
+      (hp : IsStarProjection p) (hq : IsStarProjection q),
+      Function.Injective (map φ) ∧ map φ x = projectionClass ℂ hp - projectionClass ℂ hq := by
+  obtain ⟨k, l, p, hp, q, hq, hx⟩ := ProjectionKZero.exists_eq_sub
+    (x : ProjectionKZero (Unitization ℂ A))
+  let _ : PartialOrder (Unitization ℂ A) := CStarAlgebra.spectralOrder _
+  let _ : StarOrderedRing (Unitization ℂ A) := CStarAlgebra.spectralOrderedRing _
+  let n := (Fin k ⊕ Fin l) ⊕ Fin 1
+  let e : Matrix n n (Unitization ℂ A) ≃⋆ₐ[ℂ] CStarMatrix n n (Unitization ℂ A) :=
+    CStarMatrix.ofMatrixStarAlgEquiv
+  let i : n := .inr 0
+  have hp' := (hp.fromBlocks_zero₁₂_zero₂₁
+    (.zero (Matrix (Fin l) (Fin l) _))).fromBlocks_zero₁₂_zero₂₁ (.zero (Matrix (Fin 1) (Fin 1) _))
+  have hq' := ((IsStarProjection.zero (Matrix (Fin k) (Fin k) _)).fromBlocks_zero₁₂_zero₂₁
+    hq).fromBlocks_zero₁₂_zero₂₁ (.zero (Matrix (Fin 1) (Fin 1) _))
+  refine ⟨CStarMatrix n n (Unitization ℂ A), inferInstance,
+    (CStarMatrix.singleNonUnitalStarAlgHom _ i).comp (Unitization.inrNonUnitalStarAlgHom ℂ A),
+    e.toNonUnitalStarAlgHom _, e.toNonUnitalStarAlgHom _, hp'.map e.toNonUnitalStarAlgHom,
+    hq'.map e.toNonUnitalStarAlgHom, ?_, ?_⟩
+  · rw [map_comp]
+    refine (map_cstarMatrix_singleNonUnitalStarAlgHom_bijective i).1.comp ?_
+    rw [funext (map_inr (R := ℂ) (A := A))]
+    exact ofProjectionKZero_bijective.1.comp Subtype.val_injective
+  · have hi : NonUnitalStarRingHom.ofClass (singleNonUnitalStarAlgHom ℂ (Unitization ℂ A) i) =
+        singleNonUnitalStarRingHom _ i := NonUnitalStarRingHom.ext fun _ ↦ by simp
+    -- the corner embedding sends the class of a projection in `M_n(A⁺)` to its class as an element
+    have h {r : Matrix n n (Unitization ℂ A)} (hr : IsStarProjection r) :
+        map (CStarMatrix.singleNonUnitalStarAlgHom _ i)
+            (ofProjectionKZero ℂ _ (GrothendieckAddGroup.of (.mk r hr))) =
+          projectionClass ℂ (hr.map e.toNonUnitalStarAlgHom) := by
+      rw [CStarMatrix.singleNonUnitalStarAlgHom_eq_comp, map_comp, AddMonoidHom.comp_apply,
+        map_ofProjectionKZero, hi, ProjectionKZero.map_of,
+        ProjectionMonoid.map_singleNonUnitalStarRingHom_mk i hr, ← projectionClass_def ℂ hr,
+        map_projectionClass]
+    rw [← h hp', ← h hq',
+      ProjectionMonoid.mk_fromBlocks_zero (hp.fromBlocks_zero₁₂_zero₂₁ (.zero _)),
+      ProjectionMonoid.mk_fromBlocks_zero hp,
+      ProjectionMonoid.mk_fromBlocks_zero ((IsStarProjection.zero _).fromBlocks_zero₁₂_zero₂₁ hq),
+      ProjectionMonoid.mk_zero_fromBlocks hq, map_comp, AddMonoidHom.comp_apply, map_inr, hx,
+      map_sub, map_sub]
+
+end ProjectionClass
 
 end UnitizationKZero
 

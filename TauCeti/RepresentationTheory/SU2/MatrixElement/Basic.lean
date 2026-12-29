@@ -31,17 +31,21 @@ follow from the corresponding properties of the unitary model. Since the centre 
 
 * `TauCeti.SU2.matrixElement`: the matrix element `D^j_{m'm}(g)` of spin `j = d / 2`.
 * `TauCeti.SU2.entrySum`: the polynomial in the entries of a `2 × 2` matrix that computes it.
+* `TauCeti.SU2.repMatrix`: the matrix `D^j(g)` of the matrix elements.
 
 ## Main results
 
 * `TauCeti.SU2.unitaryModel_single`: the basis expansion `T(g) e_m = ∑_{m'} D_{m'm}(g) e_{m'}`.
+* `TauCeti.SU2.continuous_matrixElement`: the matrix elements are continuous.
 * `TauCeti.SU2.matrixElement_eq_coeff_linearSubst`: `D^j_{m'm}(g)` as a rescaled coefficient of
   the binary form `(g₀₀ z₁ + g₁₀ z₂)^k (g₀₁ z₁ + g₁₁ z₂)^{d-k}`.
 * `TauCeti.SU2.matrixElement_eq_entrySum`: the explicit polynomial formula for `D^j_{m'm}(g)`.
 * `TauCeti.SU2.matrixElement_spinHalf`: in spin `1/2` the matrix of `T(g)` is `g`.
 * `TauCeti.SU2.matrixElement_last_last`: the highest-weight element `D^j_{jj}(g) = g₀₀^{2j}`.
-* `TauCeti.SU2.matrixElement_mul`: the group law `D(gh) = D(g) D(h)`.
-* `TauCeti.SU2.matrixElement_inv`: unitarity, `D_{m'm}(g⁻¹) = conj D_{mm'}(g)`.
+* `TauCeti.SU2.matrixElement_mul`, `TauCeti.SU2.repMatrix_mul`: the group law
+  `D(gh) = D(g) D(h)`.
+* `TauCeti.SU2.matrixElement_inv`, `TauCeti.SU2.repMatrix_inv`: unitarity,
+  `D_{m'm}(g⁻¹) = conj D_{mm'}(g)`.
 * `TauCeti.SU2.sum_conj_matrixElement_mul_matrixElement`,
   `TauCeti.SU2.sum_matrixElement_mul_conj_matrixElement`: the columns and the rows of `D(g)` are
   orthonormal.
@@ -64,7 +68,7 @@ follow from the corresponding properties of the unitary model. Since the centre 
 public section
 
 open MvPolynomial Finset
-open scoped InnerProductSpace Nat ComplexConjugate Real
+open scoped InnerProductSpace Nat ComplexConjugate Real Matrix
 
 namespace TauCeti
 
@@ -109,6 +113,12 @@ theorem matrixElement_eq_conj_matrixCoeff (i k : Fin (d + 1)) (g : SU2) :
       conj (ContRepresentation.matrixCoeff (unitaryModel d) (continuous_unitaryModel d)
         (EuclideanSpace.single k 1) (EuclideanSpace.single i 1) g) := by
   simp [matrixElement_def]
+
+/-- The matrix elements are continuous functions on `SU(2)`. -/
+@[fun_prop]
+theorem continuous_matrixElement (i k : Fin (d + 1)) : Continuous (matrixElement d i k) := by
+  simp only [funext (matrixElement_eq_conj_matrixCoeff d i k)]
+  exact Complex.continuous_conj.comp (ContinuousMap.continuous _)
 
 /-- The matrix coefficient `⟪T(g) e_m, e_{m'}⟫` is the conjugate of the matrix element
 `D_{m'm}(g)`. -/
@@ -253,12 +263,56 @@ theorem matrixElement_mul (i j : Fin (d + 1)) (g h : SU2) :
     unitaryModel_single, map_sum, inner_sum]
   simp [inner_smul_right, matrixElement_def, mul_comm]
 
+/-- The matrix `D^j(g)` of the matrix elements of spin `d / 2`, with entries
+`TauCeti.SU2.matrixElement d i k g`. -/
+noncomputable def repMatrix (g : SU2) : Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ :=
+  Matrix.of fun i k ↦ matrixElement d i k g
+
+/-- The entries of `D^j(g)` are the matrix elements. -/
+@[simp]
+theorem repMatrix_apply (g : SU2) (i k : Fin (d + 1)) :
+    repMatrix d g i k = matrixElement d i k g := by
+  rw [repMatrix, Matrix.of_apply]
+
+/-- **The group law in matrix form**: `D(gh) = D(g) D(h)`. -/
+theorem repMatrix_mul (g h : SU2) : repMatrix d (g * h) = repMatrix d g * repMatrix d h := by
+  ext i k
+  simp only [repMatrix_apply, Matrix.mul_apply, matrixElement_mul]
+
+/-- The matrix of the identity is the identity matrix. -/
+@[simp]
+theorem repMatrix_one : repMatrix d 1 = 1 := by
+  ext i k
+  rw [repMatrix_apply, matrixElement_one, Matrix.one_apply]
+
 /-- **Unitarity**: `D_{m'm}(g⁻¹) = conj D_{mm'}(g)`. -/
 @[simp]
 theorem matrixElement_inv (i j : Fin (d + 1)) (g : SU2) :
     matrixElement d i j g⁻¹ = conj (matrixElement d j i g) := by
   rw [matrixElement_def, (isUnitary_unitaryModel d).inner_map_right, inv_inv, matrixElement_def,
     inner_conj_symm]
+
+/-- **Unitarity in matrix form**: `D(g⁻¹) = D(g)ᴴ`. -/
+@[simp]
+theorem repMatrix_inv (g : SU2) : repMatrix d g⁻¹ = (repMatrix d g)ᴴ := by
+  ext i k
+  rw [repMatrix_apply, matrixElement_inv, Matrix.conjTranspose_apply, repMatrix_apply,
+    Complex.star_def]
+
+/-- The columns of `D(g)` are orthonormal: `D(g)ᴴ D(g) = 1`. -/
+@[simp]
+theorem conjTranspose_repMatrix_mul_self (g : SU2) : (repMatrix d g)ᴴ * repMatrix d g = 1 := by
+  rw [← repMatrix_inv, ← repMatrix_mul, inv_mul_cancel, repMatrix_one]
+
+/-- The rows of `D(g)` are orthonormal: `D(g) D(g)ᴴ = 1`. -/
+@[simp]
+theorem repMatrix_mul_conjTranspose_self (g : SU2) : repMatrix d g * (repMatrix d g)ᴴ = 1 := by
+  rw [← repMatrix_inv, ← repMatrix_mul, mul_inv_cancel, repMatrix_one]
+
+/-- `D(g)` is a unitary matrix. -/
+theorem repMatrix_mem_unitaryGroup (g : SU2) :
+    repMatrix d g ∈ Matrix.unitaryGroup (Fin (d + 1)) ℂ := by
+  rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose, repMatrix_mul_conjTranspose_self]
 
 /-- The columns of `D(g)` are orthonormal. -/
 theorem sum_conj_matrixElement_mul_matrixElement (i j : Fin (d + 1)) (g : SU2) :
@@ -282,6 +336,16 @@ theorem matrixElement_torusExp (i j : Fin (d + 1)) (θ : ℝ) :
   · subst h
     simp
   · simp [h]
+
+/-- The torus acts diagonally in matrix form: `D(diag(e^{iθ}, e^{-iθ}))` is the diagonal matrix
+with entries `e^{2imθ}`. -/
+@[simp]
+theorem repMatrix_torusExp (θ : ℝ) :
+    repMatrix d (torusExp θ) =
+      Matrix.diagonal fun i : Fin (d + 1) ↦
+        Complex.exp (2 * magneticWeight d i * θ * Complex.I) := by
+  ext i k
+  rw [repMatrix_apply, matrixElement_torusExp, Matrix.diagonal_apply]
 
 /-- **The centre**: `torusExp π = -1` acts by `(-1)^d`. -/
 theorem matrixElement_torusExp_pi_mul (i j : Fin (d + 1)) (g : SU2) :
