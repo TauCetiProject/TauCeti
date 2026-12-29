@@ -51,7 +51,6 @@ alphabets of this kind arise from the vector representation of the quantum super
 ## Main definitions
 
 * `TauCeti.signedCheckedR`: the signed checked R-matrix acting on two strands of the word space.
-* `TauCeti.signedCheckedRReverseOrder`: the reversed order on the original alphabet.
 * `TauCeti.signedCheckedRUnit`: for a unit `s`, the operator on two adjacent strands, as a unit.
 * `TauCeti.signedCheckedRep`: the braid group representation on the word space.
 
@@ -266,23 +265,19 @@ theorem signedCheckedR_apply (s : R) (j k : Fin n) (v : (Fin n → ι) →₀ R)
     split_ifs <;> simp only [sub_apply, smul_apply, neg_apply, single_apply,
       smul_eq_mul, eq_comm (a := w)] <;> split_ifs <;> ring
 
-/-- The reversed alphabet order on the original letter type, so that complementing a
-generator preserves the word space. -/
-abbrev signedCheckedRReverseOrder (ι : Type*) [LinearOrder ι] : LinearOrder ι :=
-  inferInstanceAs (LinearOrder ιᵒᵈ)
-
 /-- Complementing the generator reverses the order, exchanges the signs of the letters
 and negates the scale. -/
 theorem sub_signedCheckedR (s : R) (j k : Fin n) :
     (s ^ 2 - 1) • (1 : Module.End R ((Fin n → ι) →₀ R)) - signedCheckedR pos s j k =
-      @signedCheckedR R _ ι (signedCheckedRReverseOrder ι)
+      @signedCheckedR R _ ι (OrderDual.instLinearOrder ι)
         (fun a ↦ ¬ pos a) _ n (-s) j k := by
   apply LinearMap.ext
   intro x
   ext w
   -- Order duality only reverses the comparison of the two letters.
   simp only [LinearMap.sub_apply, LinearMap.smul_apply, one_apply_eq_self, sub_apply, smul_apply,
-    smul_eq_mul, signedCheckedR_apply, neg_sq, ite_not]
+    smul_eq_mul, signedCheckedR_apply,
+    @signedCheckedR_apply R _ ι (OrderDual.instLinearOrder ι), neg_sq, ite_not]
   split_ifs <;> try ring1
   · rename_i _ hab hba
     exact (hab.not_gt hba).elim

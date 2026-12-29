@@ -126,13 +126,14 @@ theorem l2SignedCheckedR_toLp (s : 𝕜) (j k : Fin n) (f : (Fin n → ι) →�
 and negates the scale. -/
 theorem sub_l2SignedCheckedR (s : 𝕜) (j k : Fin n) :
     (s ^ 2 - 1) • (1 : ℓ²(Fin n → ι, 𝕜) →L[𝕜] _) - l2SignedCheckedR pos s j k =
-      @l2SignedCheckedR 𝕜 _ ι (signedCheckedRReverseOrder ι)
+      @l2SignedCheckedR 𝕜 _ ι (OrderDual.instLinearOrder ι)
         (fun a ↦ ¬ pos a) _ n (-s) j k := by
   refine lp.ext_continuousLinearMap_toLp (by simp) fun f ↦ ?_
   have h := congr($(sub_signedCheckedR pos s j k) f)
   simp only [LinearMap.sub_apply, LinearMap.smul_apply, one_apply_eq_self] at h
   simpa only [_root_.sub_apply, _root_.smul_apply, one_apply_eq_self, l2SignedCheckedR_toLp,
-    map_sub, toLp_smul] using congrArg (toLp 2) h
+    @l2SignedCheckedR_toLp 𝕜 _ ι (OrderDual.instLinearOrder ι), map_sub, toLp_smul] using
+    congrArg (toLp 2) h
 
 /-- Scaling by the negative reciprocal of the quadratic parameter exchanges the signs
 of the letters and replaces the scale by its negative reciprocal. -/

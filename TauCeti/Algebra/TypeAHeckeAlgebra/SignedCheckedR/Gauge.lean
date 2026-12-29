@@ -163,7 +163,7 @@ the same underlying word space. -/
 theorem inversionGauge_mul_sub_l2SignedCheckedR_mul_inversionGauge (h : j ⋖ k) :
     inversionGauge 𝕜 ι n * ((s ^ 2 - 1) • (1 : ℓ²(Fin n → ι, 𝕜) →L[𝕜] _) -
       l2SignedCheckedR pos s j k) * inversionGauge 𝕜 ι n =
-      @l2SignedCheckedR 𝕜 _ ι (signedCheckedRReverseOrder ι)
+      @l2SignedCheckedR 𝕜 _ ι (OrderDual.instLinearOrder ι)
         (fun a ↦ ¬ pos a) _ n s j k := by
   rw [mul_sub, sub_mul, mul_smul_comm, mul_one, smul_mul_assoc, inversionGauge_mul_self,
     inversionGauge_mul_l2SignedCheckedR_mul_inversionGauge pos s h]
