@@ -32,7 +32,7 @@ the orders one and two has an integral value at `-1`, so `(3 - 2q)⁻¹` does no
 
 Completeness of the coefficients is essential: no ring homomorphism `ℤ⟦X⟧ →+* ℤ` sends `X` to `-2`.
 
-Let `B` be a domain, complete and Hausdorff for an adic topology in which the prime `p` is
+Let `B` be a domain, complete and Hausdorff for a linear topology in which the prime `p` is
 topologically nilpotent, and suppose that `B` has a primitive `n`-th root of unity. If `m` and `n`
 have the same prime-to-`p` part, then re-expansion relates each primitive `m`-th root of unity in
 `B` to some primitive `n`-th root.
@@ -56,8 +56,7 @@ example : IsAdic (Ideal.span {PowerSeries.C ((2 : ℕ) : ℤ_[2]), PowerSeries.X
 private theorem hasEval_neg_two : PowerSeries.HasEval (-(2 : ℤ_[2])) := by
   have h₂ : IsTopologicallyNilpotent ((2 : ℕ) : ℤ_[2]) :=
     Huber.PadicInt.isTopologicallyNilpotent_iff_dvd.mpr dvd_rfl
-  have hI := Huber.PadicInt.isAdic_maximalIdeal (p := 2)
-  have h := hI.isTopologicallyNilpotent_sub_of_pow_prime_pow_eq (e := 1)
+  have h := IsLinearTopology.isTopologicallyNilpotent_sub_of_pow_prime_pow_eq (e := 1)
     h₂ Nat.prime_two (a := (-1 : ℤ_[2])) (b := 1) (by simp [pow_two])
   have he : (-1 : ℤ_[2]) - 1 = -2 := by ring
   exact he ▸ h
@@ -110,14 +109,14 @@ example (f : ℤ⟦X⟧ →+* ℤ) : f X ≠ -2 := fun hf ↦ by
   rw [map_sub, map_one, hf, Int.isUnit_iff] at this
   omega
 
-/-- Let `B` be a complete Hausdorff adic domain in which `p` is topologically nilpotent, with a
-primitive `n`-th root of unity. If `m` and `n` have the same prime-to-`p` part, the expansion of a
-completed element at a primitive `m`-th root of unity in `B` determines its expansion at a suitable
-primitive `n`-th root. -/
+/-- Let `B` be a complete Hausdorff linearly topologized domain in which `p` is topologically
+nilpotent, with a primitive `n`-th root of unity. If `m` and `n` have the same prime-to-`p` part,
+the expansion of a completed element at a primitive `m`-th root of unity in `B` determines its
+expansion at a suitable primitive `n`-th root. -/
 example {R B : Type*} [CommRing R] [CommRing B] [IsDomain B] [Algebra R B]
     [UniformSpace B] [IsUniformAddGroup B] [IsTopologicalRing B] [IsLinearTopology B B]
     [CompleteSpace B] [T2Space B]
-    {I : Ideal B} (hI : IsAdic I) {p : ℕ} (hpn : IsTopologicallyNilpotent (p : B)) (hp : p.Prime)
+    {p : ℕ} (hpn : IsTopologicallyNilpotent (p : B)) (hp : p.Prime)
     {S : Set ℕ} {m n : ℕ} [NeZero m] [NeZero n] (hm : m ∈ S) (hn : n ∈ S)
     (hmn : ordCompl[p] m = ordCompl[p] n)
     {ζ ξ : B} (hζ : IsPrimitiveRoot ζ m) (hξ : IsPrimitiveRoot ξ n) :
@@ -125,8 +124,8 @@ example {R B : Type*} [CommRing R] [CommRing B] [IsDomain B] [Algebra R B]
       ∀ x : CycloCompletion R S, taylorAt hn ζ' hζ'.aeval_cyclotomic x =
         PowerSeries.taylorAlgHom hclose (taylorAt hm ζ hζ.aeval_cyclotomic x) := by
   obtain ⟨ζ', hζ', h⟩ :=
-    (hI.exists_isTopologicallyNilpotent_sub_iff_ordCompl_eq hpn hp hζ hξ (NeZero.ne m)
-      (NeZero.ne n)).mpr hmn
+    (IsLinearTopology.exists_isTopologicallyNilpotent_sub_iff_ordCompl_eq hpn hp hζ hξ
+      (NeZero.ne m) (NeZero.ne n)).mpr hmn
   have hclose : PowerSeries.HasEval (ζ' - ζ) := by simpa using h.neg
   exact ⟨ζ', hζ', hclose, taylorAt_reexpansion hm hn _ _ hclose⟩
 

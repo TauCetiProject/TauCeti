@@ -21,14 +21,15 @@ import TauCeti.RingTheory.RootsOfUnity.PPower
 
 If two roots have the same `p ^ e`-th power, then the `p ^ e`-th power of their
 difference belongs to `(p)`. This includes pairs whose ratio has order dividing
-`p ^ e`, and gives topological nilpotence in any adic topology for which `p` is
-topologically nilpotent.
+`p ^ e`, and gives topological nilpotence in any linear topology, for instance an
+adic one, for which `p` is topologically nilpotent.
 
 The converse holds in a ring separated for an ideal `I` whose radical contains `p`. Let `a` be a
 unit with `a ^ N = b ^ N` and `N ≠ 0`, and suppose that `a` and `b` are congruent modulo the radical
 of `I`. Raising both to the `p`-part of `N` gives `x` and `y` with `x ^ m = y ^ m` and `m` prime to
 `p`. Modulo each power of `I` the difference `x - y` is nilpotent while `m` and `x` are units, so
-`x ^ m = y ^ m` forces `x` and `y` to be congruent, and separation gives `x = y`. Hence two roots of
+`x ^ m = y ^ m` forces `x` and `y` to be congruent, and separation gives `x = y`. The same argument
+applies to the open ideals of a linear topology in which points are closed. Hence two roots of
 unity are close exactly when their ratio has `p`-power order. If `B` has a primitive `n`-th root of
 unity, then a primitive `m`-th root of unity is close to one of them exactly when `m` and `n` have
 the same prime-to-`p` part.
@@ -40,10 +41,10 @@ of definition, with no separation hypothesis.
 ## Main results
 
 * `TauCeti.sub_mem_radical_iff_exists_pow_prime_pow_eq`,
-  `IsAdic.isTopologicallyNilpotent_sub_iff_exists_pow_prime_pow_eq`: two roots of unity are close
-  exactly when they have a common `p ^ e`-th power.
+  `IsLinearTopology.isTopologicallyNilpotent_sub_iff_exists_pow_prime_pow_eq`: two roots of unity are
+  close exactly when they have a common `p ^ e`-th power.
 * `IsPrimitiveRoot.exists_sub_mem_radical_iff_ordCompl_eq`,
-  `IsAdic.exists_isTopologicallyNilpotent_sub_iff_ordCompl_eq`: in a ring with a primitive
+  `IsLinearTopology.exists_isTopologicallyNilpotent_sub_iff_ordCompl_eq`: in a ring with a primitive
   `n`-th root of unity, a primitive `m`-th root of unity is close to one of them exactly when `m`
   and `n` have the same prime-to-`p` part.
 * `Polynomial.IsRoot.isUnit_one_sub_of_cyclotomic_of_not_isPrimePow`: `1 - ω` is a unit when `ω`
@@ -93,32 +94,42 @@ theorem sub_mem_radical_of_pow_prime_pow_eq {e : ℕ} (hpI : (p : B) ∈ I.radic
   Ideal.mem_radical_of_pow_mem <|
     (Ideal.span_singleton_le_iff_mem _).mpr hpI (sub_pow_prime_pow_mem_span hp hab)
 
+/-- Let `p ∈ I.radical`, and let `a` be a unit with `a ^ N = b ^ N`, `N ≠ 0`. If `a` and `b` are
+congruent modulo the radical of `I`, then their powers with exponent the `p`-part of `N` are
+congruent modulo `I` itself. -/
+theorem pow_ordProj_sub_pow_ordProj_mem (hpI : (p : B) ∈ I.radical) (hp : p.Prime) (ha : IsUnit a)
+    {N : ℕ} (hN : N ≠ 0) (hab : a ^ N = b ^ N) (hsub : a - b ∈ I.radical) :
+    a ^ ordProj[p] N - b ^ ordProj[p] N ∈ I := by
+  let π := Ideal.Quotient.mk I
+  -- Elements of `I.radical` are nilpotent modulo `I`, hence lie in the Jacobson radical there.
+  have hJ {z : B} (hz : z ∈ I.radical) : π z ∈ Ring.jacobson (B ⧸ I) := by
+    obtain ⟨k, hk⟩ := hz
+    rw [← Ideal.jacobson_bot]
+    refine Ideal.radical_le_jacobson ⟨k, ?_⟩
+    rw [← map_pow, Submodule.mem_bot]
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr hk
+  have hm : IsUnit ((ordCompl[p] N : ℕ) : B ⧸ I) :=
+    Ring.isUnit_natCast_of_coprime_of_mem_jacobson (by simpa using hJ hpI)
+      (Nat.coprime_ordCompl hp hN)
+  have hxy : π (b ^ ordProj[p] N) - π (a ^ ordProj[p] N) ∈ Ring.jacobson (B ⧸ I) := by
+    rw [← map_sub]
+    exact hJ (Ideal.mem_of_dvd _ (sub_dvd_pow_sub_pow b a _) (sub_mem_comm_iff.mp hsub))
+  have h := (Ideal.pow_sub_pow_mem_iff_of_sub_mem_jacobson ⊥ hm hxy ((ha.pow _).map π)).mp <| by
+    simp only [← map_pow, ← pow_mul, Nat.ordProj_mul_ordCompl_eq_self, hab, sub_self, zero_mem]
+  exact Ideal.Quotient.eq.mp (sub_eq_zero.mp ((Submodule.mem_bot _).mp h)).symm
+
 /-- Let `B` be `I`-adically separated with `p ∈ I.radical`, and let `a` be a unit with
 `a ^ N = b ^ N`, `N ≠ 0`. If `a` and `b` are congruent modulo the radical of `I`, then their powers
 with exponent the `p`-part of `N` agree, so `b / a` has `p`-power order. -/
 theorem pow_ordProj_eq_of_sub_mem_radical [IsHausdorff I B] (hpI : (p : B) ∈ I.radical)
     (hp : p.Prime) (ha : IsUnit a) {N : ℕ} (hN : N ≠ 0) (hab : a ^ N = b ^ N)
-    (hsub : a - b ∈ I.radical) :
-    a ^ ordProj[p] N = b ^ ordProj[p] N := by
+    (hsub : a - b ∈ I.radical) : a ^ ordProj[p] N = b ^ ordProj[p] N := by
   refine (IsHausdorff.eq_iff_smodEq (I := I)).mpr fun n ↦ ?_
-  let π := Ideal.Quotient.mk (I ^ n)
-  -- Elements of `I.radical` are nilpotent modulo `I ^ n`, hence lie in the Jacobson radical there.
-  have hJ {z : B} (hz : z ∈ I.radical) : π z ∈ Ring.jacobson (B ⧸ I ^ n) := by
-    obtain ⟨k, hk⟩ := hz
-    rw [← Ideal.jacobson_bot]
-    refine Ideal.radical_le_jacobson ⟨k * n, ?_⟩
-    rw [← map_pow, pow_mul, Submodule.mem_bot]
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.pow_mem_pow hk n)
-  have hm : IsUnit ((ordCompl[p] N : ℕ) : B ⧸ I ^ n) :=
-    Ring.isUnit_natCast_of_coprime_of_mem_jacobson (by simpa using hJ hpI)
-      (Nat.coprime_ordCompl hp hN)
-  have hxy : π (b ^ ordProj[p] N) - π (a ^ ordProj[p] N) ∈ Ring.jacobson (B ⧸ I ^ n) := by
-    rw [← map_sub]
-    exact hJ (Ideal.mem_of_dvd _ (sub_dvd_pow_sub_pow b a _) (sub_mem_comm_iff.mp hsub))
-  have h := (Ideal.pow_sub_pow_mem_iff_of_sub_mem_jacobson ⊥ hm hxy ((ha.pow _).map π)).mp <| by
-    simp only [← map_pow, ← pow_mul, Nat.ordProj_mul_ordCompl_eq_self, hab, sub_self, zero_mem]
-  rw [smul_eq_mul, Ideal.mul_top]
-  exact SModEq.sub_mem.mpr (Ideal.Quotient.eq.mp (sub_eq_zero.mp ((Submodule.mem_bot _).mp h)).symm)
+  rw [smul_eq_mul, Ideal.mul_top, SModEq.sub_mem]
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  rw [← Ideal.radical_pow I hn] at hpI hsub
+  exact pow_ordProj_sub_pow_ordProj_mem hpI hp ha hN hab hsub
 
 /-- **Closeness of roots of unity.** Let `B` be `I`-adically separated with `p ∈ I.radical`, and
 let `a` be a unit with `a ^ N = b ^ N`, `N ≠ 0`. Then `a` and `b` are congruent modulo the
@@ -154,44 +165,53 @@ theorem _root_.IsPrimitiveRoot.exists_sub_mem_radical_iff_ordCompl_eq [IsHausdor
 
 end TauCeti
 
-namespace IsAdic
+namespace IsLinearTopology
 
-variable {B : Type*} [CommRing B] [TopologicalSpace B]
+variable {B : Type*} [CommRing B] [TopologicalSpace B] [IsLinearTopology B B] {p : ℕ} {a b : B}
 
-/-- For an adic topology in which `p` is topologically nilpotent, two elements with equal
+/-- In a linearly topologized ring in which `p` is topologically nilpotent, two elements with equal
 `p ^ e`-th powers have a topologically nilpotent difference. -/
-theorem isTopologicallyNilpotent_sub_of_pow_prime_pow_eq {p e : ℕ}
-    {I : Ideal B} (hI : IsAdic I) (hpn : IsTopologicallyNilpotent (p : B)) (hp : p.Prime) {a b : B}
-    (hab : a ^ p ^ e = b ^ p ^ e) : IsTopologicallyNilpotent (a - b) :=
-  hI.isTopologicallyNilpotent_iff_mem_radical.mpr
-    (TauCeti.sub_mem_radical_of_pow_prime_pow_eq
-      (hI.isTopologicallyNilpotent_iff_mem_radical.mp hpn) hp hab)
+theorem isTopologicallyNilpotent_sub_of_pow_prime_pow_eq {e : ℕ}
+    (hpn : IsTopologicallyNilpotent (p : B)) (hp : p.Prime) (hab : a ^ p ^ e = b ^ p ^ e) :
+    IsTopologicallyNilpotent (a - b) := by
+  refine hasBasis_ideal.tendsto_right_iff.mpr fun J hJ ↦ ?_
+  obtain ⟨k, hk⟩ := Ideal.mem_radical_iff.mp <| TauCeti.sub_mem_radical_of_pow_prime_pow_eq
+    (Ideal.mem_radical_iff.mpr (hpn.exists_pow_mem_of_mem_nhds hJ)) hp hab
+  filter_upwards [Filter.eventually_ge_atTop k] with n hn
+  exact J.pow_mem_of_pow_mem hk hn
 
-/-- **Closeness of roots of unity**, topological form. In a Hausdorff adic topology in which `p`
-is topologically nilpotent, let `a` be a unit with `a ^ N = b ^ N`, `N ≠ 0`. Then `a - b` is
+/-- **Closeness of roots of unity**, topological form. In a linearly topologized `T₁` ring in which
+`p` is topologically nilpotent, let `a` be a unit with `a ^ N = b ^ N`, `N ≠ 0`. Then `a - b` is
 topologically nilpotent if and only if `a` and `b` have a common `p ^ e`-th power. -/
-theorem isTopologicallyNilpotent_sub_iff_exists_pow_prime_pow_eq [T2Space B] {p : ℕ}
-    {I : Ideal B} (hI : IsAdic I) (hpn : IsTopologicallyNilpotent (p : B)) (hp : p.Prime) {a b : B}
-    (ha : IsUnit a) {N : ℕ} (hN : N ≠ 0) (hab : a ^ N = b ^ N) :
+theorem isTopologicallyNilpotent_sub_iff_exists_pow_prime_pow_eq [T1Space B]
+    (hpn : IsTopologicallyNilpotent (p : B)) (hp : p.Prime) (ha : IsUnit a) {N : ℕ} (hN : N ≠ 0)
+    (hab : a ^ N = b ^ N) :
     IsTopologicallyNilpotent (a - b) ↔ ∃ e, a ^ p ^ e = b ^ p ^ e := by
-  have := hI.isHausdorff_iff.mpr ‹_›
-  rw [hI.isTopologicallyNilpotent_iff_mem_radical] at hpn ⊢
-  rw [TauCeti.sub_mem_radical_iff_exists_pow_prime_pow_eq hpn hp ha hN hab]
+  refine ⟨fun h ↦ ⟨N.factorization p, ?_⟩,
+    fun ⟨_, h⟩ ↦ isTopologicallyNilpotent_sub_of_pow_prime_pow_eq hpn hp h⟩
+  rw [← sub_eq_zero, ← Set.mem_singleton_iff, ← ker_nhds, hasBasis_ideal.ker, Set.mem_iInter₂]
+  exact fun J hJ ↦ TauCeti.pow_ordProj_sub_pow_ordProj_mem
+    (Ideal.mem_radical_iff.mpr (hpn.exists_pow_mem_of_mem_nhds hJ)) hp ha hN hab
+    (Ideal.mem_radical_iff.mpr (h.exists_pow_mem_of_mem_nhds hJ))
 
-/-- **Matching prime-to-`p` parts**, topological form. Let `B` be a ring with a primitive `n`-th
-root of unity and a Hausdorff adic topology in which `p` is topologically nilpotent, and let `a` be
-a primitive `m`-th root of unity in `B`. Some primitive `n`-th root of unity differs from `a` by a
+/-- **Matching prime-to-`p` parts**, topological form. Let `B` be a linearly topologized `T₁` ring
+with a primitive `n`-th root of unity, in which `p` is topologically nilpotent, and let `a` be a
+primitive `m`-th root of unity in `B`. Some primitive `n`-th root of unity differs from `a` by a
 topologically nilpotent element if and only if `m` and `n` have the same prime-to-`p` part. -/
-theorem exists_isTopologicallyNilpotent_sub_iff_ordCompl_eq [T2Space B] {p m n : ℕ}
-    {I : Ideal B} (hI : IsAdic I) (hpn : IsTopologicallyNilpotent (p : B)) (hp : p.Prime) {a b : B}
-    (ha : IsPrimitiveRoot a m) (hb : IsPrimitiveRoot b n) (hm : m ≠ 0) (hn : n ≠ 0) :
+theorem exists_isTopologicallyNilpotent_sub_iff_ordCompl_eq [T1Space B] {m n : ℕ}
+    (hpn : IsTopologicallyNilpotent (p : B)) (hp : p.Prime) (ha : IsPrimitiveRoot a m)
+    (hb : IsPrimitiveRoot b n) (hm : m ≠ 0) (hn : n ≠ 0) :
     (∃ a' : B, IsPrimitiveRoot a' n ∧ IsTopologicallyNilpotent (a - a')) ↔
       ordCompl[p] m = ordCompl[p] n := by
-  have := hI.isHausdorff_iff.mpr ‹_›
-  simp only [hI.isTopologicallyNilpotent_iff_mem_radical] at hpn ⊢
-  exact ha.exists_sub_mem_radical_iff_ordCompl_eq hb hm hn hpn hp
+  refine ⟨fun ⟨a', ha', h⟩ ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨_, he⟩ := (isTopologicallyNilpotent_sub_iff_exists_pow_prime_pow_eq hpn hp
+      (ha.isUnit hm) (mul_ne_zero hm hn) (by
+        rw [pow_mul, ha.pow_eq_one, one_pow, pow_mul', ha'.pow_eq_one, one_pow])).mp h
+    exact ha.ordCompl_eq_of_pow_prime_pow_eq ha' hp he
+  · obtain ⟨a', ha', _, he⟩ := ha.exists_pow_prime_pow_eq_of_ordCompl_eq hb h
+    exact ⟨a', ha', isTopologicallyNilpotent_sub_of_pow_prime_pow_eq hpn hp he⟩
 
-end IsAdic
+end IsLinearTopology
 
 namespace Polynomial.IsRoot
 

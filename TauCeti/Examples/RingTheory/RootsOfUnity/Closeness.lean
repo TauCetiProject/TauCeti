@@ -38,15 +38,16 @@ namespace TauCeti.Examples
 
 /-- A primitive root of unity of `p`-power order is close to `1` when `p` is topologically
 nilpotent. -/
-example {B : Type*} [CommRing B] [TopologicalSpace B] {I : Ideal B} (hI : IsAdic I) {p e : ℕ}
+example {B : Type*} [CommRing B] [TopologicalSpace B] [IsLinearTopology B B] {p e : ℕ}
     (hpn : IsTopologicallyNilpotent (p : B)) (hp : p.Prime) {ζ : B}
     (hζ : IsPrimitiveRoot ζ (p ^ e)) :
     IsTopologicallyNilpotent (ζ - 1) :=
-  hI.isTopologicallyNilpotent_sub_of_pow_prime_pow_eq hpn hp (by rw [hζ.pow_eq_one, one_pow])
+  IsLinearTopology.isTopologicallyNilpotent_sub_of_pow_prime_pow_eq hpn hp
+    (by rw [hζ.pow_eq_one, one_pow])
 
 /-- The roots `1` and `-1` are not close in `ℤ_[3]`: their ratio has order two. -/
 example : ¬IsTopologicallyNilpotent (1 - -1 : ℤ_[3]) := by
-  rw [Huber.PadicInt.isAdic_maximalIdeal.isTopologicallyNilpotent_sub_iff_exists_pow_prime_pow_eq
+  rw [IsLinearTopology.isTopologicallyNilpotent_sub_iff_exists_pow_prime_pow_eq
     (p := 3) (Huber.PadicInt.isTopologicallyNilpotent_iff_dvd.mpr dvd_rfl) Nat.prime_three
     isUnit_one two_ne_zero (by norm_num)]
   rintro ⟨e, he⟩
