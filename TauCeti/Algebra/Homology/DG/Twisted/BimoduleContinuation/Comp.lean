@@ -222,8 +222,7 @@ private theorem continuation_comp (ν₁ : BimoduleContinuationCocycle mP mQ N�
       (fun w z ↦ (indQ w - ind x).negOnePow •
         (tmul R B (ν₁.ν x w) (mQ.m w z • ν₂.ν z y) : DGBimoduleCat.tensorObj N₁ N₂))
       fun w _ _ _ ↦ by
-        rw [(Int.negOnePow_eq_neg_iff _ (indQ w - ind x)).2 ⟨ind x - indQ w - 1, by ring⟩,
-          Units.neg_smul, neg_add_cancel]
+        rw [Int.negOnePow_sub_sub_one, Units.neg_smul, neg_add_cancel]
 
 /-- **The composite of two continuation cocycles through bimodules**: from continuation cocycles
 `ν₁` from `mP` to `mQ` through `N₁` and `ν₂` from `mQ` to `mS` through `N₂`, the continuation

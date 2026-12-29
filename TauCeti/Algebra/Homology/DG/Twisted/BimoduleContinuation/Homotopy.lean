@@ -427,8 +427,7 @@ private theorem parametrized_compRight (η : BimoduleParametrizedCocycle ν₀ �
       (fun w z ↦ (indQ w - ind x - 1).negOnePow •
         (tmul R B (η.h x w) (mQ.m w z • μ.ν z y) : DGBimoduleCat.tensorObj N N₂))
       fun w _ _ _ ↦ by
-        rw [(Int.negOnePow_eq_neg_iff _ (indQ w - ind x - 1)).2 ⟨ind x - indQ w, by ring⟩,
-          Units.neg_smul, neg_add_cancel]
+        rw [Int.negOnePow_sub_sub_one, Units.neg_smul, add_neg_cancel]
   have hcomm (a b c e f g : DGBimoduleCat.tensorObj N N₂) :
       a - b + c + e + (f + g) = a - b + c + g + (e + f) := by
     abel

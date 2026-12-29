@@ -111,8 +111,7 @@ private theorem continuation_compBimodule (μ : ContinuationCocycle mP mQ)
       (fun w z ↦ (ind x - indQ w - 1).negOnePow • ((μ.ν x w * mQ.m w z) • ν.ν z y))
       (fun w z ↦ (indQ w - ind x).negOnePow • ((μ.ν x w * mQ.m w z) • ν.ν z y))
       fun w _ _ _ ↦ by
-        rw [(Int.negOnePow_eq_neg_iff _ (indQ w - ind x)).2 ⟨ind x - indQ w - 1, by ring⟩,
-          Units.neg_smul, neg_add_cancel]
+        rw [Int.negOnePow_sub_sub_one, Units.neg_smul, neg_add_cancel]
 
 /-- **A continuation cocycle followed by a continuation cocycle through `N`**: for `μ` from `mP` to
 `mQ`, both over `𝒜`, and `ν` from `mQ` to `mS` through the DG `(𝒜, ℬ)`-bimodule `N`, the
@@ -217,8 +216,7 @@ private theorem continuation_compContinuation (ν : BimoduleContinuationCocycle 
       (fun w z ↦ (ind x - indQ w - 1).negOnePow • (op (mQ.m w z * μ.ν z y) • ν.ν x w))
       (fun w z ↦ (indQ w - ind x).negOnePow • (op (mQ.m w z * μ.ν z y) • ν.ν x w))
       fun w _ _ _ ↦ by
-        rw [(Int.negOnePow_eq_neg_iff _ (indQ w - ind x)).2 ⟨ind x - indQ w - 1, by ring⟩,
-          Units.neg_smul, neg_add_cancel]
+        rw [Int.negOnePow_sub_sub_one, Units.neg_smul, neg_add_cancel]
 
 /-- **A continuation cocycle through `N` followed by a continuation cocycle**: for `ν` from `mP` to
 `mQ` through the DG `(𝒜, ℬ)`-bimodule `N`, and `μ` from `mQ` to `mS`, both over `ℬ`, the

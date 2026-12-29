@@ -109,8 +109,7 @@ theorem nonempty_bimoduleParametrizedCocycle_of_homotopy {N' : Type uN'} [AddCom
     rw [← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun z _ ↦ ?_
     rw [koszulTwist_one_eq_negOnePow_smul (hmem x z), smul_comm (op (mQ.m z y)),
-      (Int.negOnePow_eq_neg_iff (ind x - indQ z) (indQ z - ind x - 1)).2
-        ⟨ind x - indQ z, by ring⟩, Units.neg_smul]
+      Int.negOnePow_sub_sub_one, Units.neg_smul, neg_neg]
   rw [h₁, h₂, ← hxy]
   abel
 

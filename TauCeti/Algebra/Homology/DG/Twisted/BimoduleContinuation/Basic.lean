@@ -259,8 +259,7 @@ theorem sum_smul_ν (ν : BimoduleContinuationCocycle mP mQ N) (x : P) :
   simp only [Pi.smul_apply]
   refine (add_eq_left.2 (Finset.sum_eq_zero fun z _ ↦ ?_)).symm
   rw [koszulTwist_one_eq_negOnePow_smul (ν.mem_graded x z), smul_comm (op (mQ.m z y)),
-    (Int.negOnePow_eq_neg_iff (ind x - indQ z - 1) (indQ z - ind x)).2
-      ⟨ind x - indQ z - 1, by ring⟩, Units.neg_smul, neg_add_cancel]
+    Int.negOnePow_sub_sub_one, Units.neg_smul, neg_add_cancel]
 
 /-- **The entries of a continuation cocycle through `N` between generators of equal index are
 cycles**, when `ν` has no entries strictly increasing the index: in the continuation equation, an

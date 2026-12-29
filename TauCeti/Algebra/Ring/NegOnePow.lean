@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Ring.NegOnePow
 import Mathlib.Algebra.Module.Basic
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Data.Nat.Choose.Basic
 
 /-!
 # Powers of negative one in a ground ring
@@ -241,7 +242,8 @@ as an additive subgroup, even one that is not closed under the scalar action. -/
 theorem neg_one_pow_smul_mem {R M S : Type*} [Ring R] [AddCommGroup M] [Module R M]
     [SetLike S M] [NegMemClass S M] {H : S} {x : M} (hx : x ∈ H) (j : ℕ) :
     ((-1 : R) ^ j) • x ∈ H := by
-  rcases neg_one_pow_eq_or R j with h | h <;> simp [h, hx]
+  simpa only [negOnePowCast_eq_intCast, Int.cast_negOnePow_natCast] using
+    negOnePowCast_smul_mem (R := R) (j : ℤ) hx
 
 end NegOnePowSMul
 
@@ -276,15 +278,10 @@ theorem neg_one_pow_mul_succ_div_two_mul_neg_one_pow_mul_succ_div_two {M : Type 
     [HasDistribNeg M] (a b : ℕ) :
     (-1 : M) ^ (a * (a + 1) / 2) * (-1) ^ (b * (b + 1) / 2) =
       (-1) ^ ((a + 1) * (b + 1)) * (-1) ^ ((a + 1 + b) * (a + 1 + b + 1) / 2) := by
-  rw [← pow_add, ← pow_add]
-  refine neg_one_pow_congr ?_
-  obtain ⟨x, hx⟩ := Nat.even_mul_succ_self a
-  obtain ⟨y, hy⟩ := Nat.even_mul_succ_self b
-  have h : (a + 1 + b) * (a + 1 + b + 1) = a * (a + 1) + b * (b + 1) + 2 * ((a + 1) * (b + 1)) :=
-    by ring
-  rw [h, hx, hy]
-  simp only [Nat.even_iff]
-  omega
+  have htri (n : ℕ) : n * (n + 1) / 2 = (n + 1).choose 2 := by
+    rw [Nat.choose_two_right, Nat.add_sub_cancel, mul_comm]
+  rw [htri, htri, htri, add_assoc (a + 1), Nat.add_choose_two (a + 1) (b + 1), ← pow_add, ← pow_add]
+  exact neg_one_pow_congr (by simp only [Nat.even_iff]; omega)
 
 /-- The product of an integer and one minus that integer is even, so its sign is one. -/
 @[simp]
@@ -352,7 +349,8 @@ end Parity
 
 section OppositeAction
 
-variable {A : Type uA} {M : Type uM} [Monoid A] [AddGroup M] [DistribMulAction Aᵐᵒᵖ M]
+variable {A : Type uA} {M : Type uM} [Semigroup A] [AddGroup M] [SemigroupAction Aᵐᵒᵖ M]
+  [SMulCommClass Aᵐᵒᵖ ℤˣ M]
 
 /-- Reassociating two right actions past two signs: when the shifts `n` and `m` add up to an odd
 integer, the two signs combine to a single opposite sign. -/
