@@ -15,8 +15,9 @@ import Mathlib.Algebra.BigOperators.NatAntidiagonal
 For a one-element alphabet, a word is determined by its length. The ring equivalence
 `TauCeti.WordSeries.powerSeriesEquiv` identifies its coefficient with the coefficient of that
 degree in Mathlib's `PowerSeries`. It preserves constant series and sends the ordinary
-indeterminate to the unique letter. The multiplication comparison identifies the cuts of a
-word with the natural-number antidiagonal, so it respects the formal Cauchy product.
+indeterminate to the unique letter, and hence a polynomial to its value at that letter. The
+multiplication comparison identifies the cuts of a word with the natural-number antidiagonal, so it
+respects the formal Cauchy product.
 -/
 
 public section
@@ -86,5 +87,25 @@ def powerSeriesEquiv : PowerSeries R ≃+* WordSeries ι R where
     simpa [Subsingleton.elim i default] using hi
   · intro h
     simp [h]
+
+@[simp] theorem powerSeriesEquiv_symm_C (r : R) :
+    powerSeriesEquiv.symm (C r : WordSeries ι R) = PowerSeries.C r :=
+  powerSeriesEquiv.symm_apply_eq.mpr (powerSeriesEquiv_C r).symm
+
+@[simp] theorem powerSeriesEquiv_symm_X (i : ι) :
+    powerSeriesEquiv.symm (X i : WordSeries ι R) = PowerSeries.X :=
+  powerSeriesEquiv.symm_apply_eq.mpr (Unique.eq_default i ▸ powerSeriesEquiv_X.symm)
+
+/-- The word series of a polynomial is the value of the polynomial at the unique letter. This is not
+a simp lemma, because it would hide the coefficients given by `coeff_powerSeriesEquiv`. -/
+theorem powerSeriesEquiv_coe {R : Type*} [CommSemiring R] (p : Polynomial R) :
+    powerSeriesEquiv (p : PowerSeries R) =
+      Polynomial.aeval (X default : WordSeries ι R) p := by
+  have hC : (powerSeriesEquiv : PowerSeries R ≃+* WordSeries ι R).toRingHom.comp PowerSeries.C =
+      algebraMap R (WordSeries ι R) := by
+    ext1 r
+    simp [algebraMap_eq_C]
+  rw [← Polynomial.eval₂_C_X_eq_coe, ← RingEquiv.coe_toRingHom, Polynomial.hom_eval₂, hC,
+    RingEquiv.coe_toRingHom, powerSeriesEquiv_X, Polynomial.aeval_def]
 
 end TauCeti.WordSeries
