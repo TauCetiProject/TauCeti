@@ -30,7 +30,7 @@ namespace CategoryTheory.Triangulated.TStructure
 open Abelian Limits Pretriangulated
 
 variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C ℤ]
-  [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] [IsTriangulated C]
+  [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C]
   {t s : TStructure C}
 
 /-- Let `t` and `s` be t-structures such that `t.le 0 ≤ s.le 0` and `t.ge 1 ≤ s.ge 0`, or
