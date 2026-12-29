@@ -415,20 +415,6 @@ namespace ContinuousLinearMap
 
 open TauCeti
 
--- Stated for general algebras, because unification is slow in algebras of operators.
-/-- An element that commutes with `φ (a, b)` commutes with `φ (f(a), f(b))`. -/
-private theorem commute_map_holomorphicCalculus_prodMk {A B C : Type*} [NormedRing A]
-    [NormedAlgebra ℂ A] [CompleteSpace A] [NormedRing B] [NormedAlgebra ℂ B] [CompleteSpace B]
-    [NormedRing C] [NormedAlgebra ℂ C] [CompleteSpace C] {φ : A × B →ₐ[ℂ] C} (hφ : Continuous φ)
-    {a : A} {b : B} {c : C} (h : Commute c (φ (a, b))) (g : holomorphicGerms (spectrum ℂ (a, b))) :
-    Commute c (φ (
-      holomorphicCalculus a (holomorphicGerms.restrict
-        (AlgHom.spectrum_apply_subset (AlgHom.fst ℂ A B) (a, b)) g),
-      holomorphicCalculus b (holomorphicGerms.restrict
-        (AlgHom.spectrum_apply_subset (AlgHom.snd ℂ A B) (a, b)) g))) := by
-  rw [← holomorphicCalculus_prodMk, AlgHom.map_holomorphicCalculus φ hφ]
-  exact h.holomorphicCalculus_right _
-
 /-- **The holomorphic calculus and intertwining operators.** If `S` intertwines the operators `T`
 and `T'`, then it intertwines their values under the holomorphic calculus at a germ on the union of
 their spectra, the spectrum of `(T, T')`. -/
@@ -447,9 +433,10 @@ theorem comp_holomorphicCalculus_of_comp_eq {E F : Type*} [NormedAddCommGroup E]
   have hN : Commute N (prodMapAlgHom ℂ E F (T, T')) := by
     refine ContinuousLinearMap.ext fun v ↦ ?_
     simpa [N] using DFunLike.congr_fun hS v.1
-  have hNP := commute_map_holomorphicCalculus_prodMk (A := E →L[ℂ] E) (B := F →L[ℂ] F)
-    (C := E × F →L[ℂ] E × F) continuous_prodMapAlgHom hN g
-  rw [prodMapAlgHom_apply] at hNP
+  have hNP := hN.holomorphicCalculus_right
+    (holomorphicGerms.restrict (AlgHom.spectrum_apply_subset (prodMapAlgHom ℂ E F) (T, T')) g)
+  rw [← AlgHom.map_holomorphicCalculus (prodMapAlgHom ℂ E F) continuous_prodMapAlgHom (T, T') g,
+    holomorphicCalculus_prodMk, prodMapAlgHom_apply] at hNP
   ext v
   simpa [N] using congrArg Prod.snd (DFunLike.congr_fun hNP.eq (v, 0))
 

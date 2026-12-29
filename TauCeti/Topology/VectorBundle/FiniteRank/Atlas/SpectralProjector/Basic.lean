@@ -152,6 +152,17 @@ theorem biprodMap (h : SpectrumAvoids f Z) (h' : SpectrumAvoids f' Z) :
 
 end SpectrumAvoids
 
+/-- The spectrum of a direct sum of endomorphisms avoids `Z` exactly when the spectra of both
+summands do. -/
+@[simp]
+theorem spectrumAvoids_biprodMap_iff {f : A ⟶ A} {f' : D ⟶ D} {Z : Set ℂ} :
+    SpectrumAvoids (biprod.map f f') Z ↔ SpectrumAvoids f Z ∧ SpectrumAvoids f' Z :=
+  ⟨fun h ↦ ⟨h.of_comp_eq (Retract.finiteRankAtlas_fiberMap_i_injective
+        ⟨biprod.inl, biprod.fst, biprod.inl_fst⟩) (biprod.inl_map f f').symm,
+      h.of_comp_eq (Retract.finiteRankAtlas_fiberMap_i_injective
+        ⟨biprod.inr, biprod.snd, biprod.inr_snd⟩) (biprod.inr_map f f').symm⟩,
+    fun h ↦ h.1.biprodMap h.2⟩
+
 /-! ### The spectral projector -/
 
 variable {f : A ⟶ A} {f' : D ⟶ D} {U : Set ℂ}
@@ -197,6 +208,7 @@ theorem fiberCLM_spectralProjector (h : SpectrumAvoids f (frontier U)) (x : X) :
   ContinuousLinearMap.coe_inj.1 (Hom.coe_fiberCLM _ x)
 
 /-- On each fibre, the spectral projector is the linear map underlying a Riesz idempotent. -/
+@[simp]
 theorem fiberMap_spectralProjector (h : SpectrumAvoids f (frontier U)) (x : X) :
     (spectralProjector f U h).fiberMap x =
       (rieszIdempotent (f.fiberCLM x) (spectrumClopensOf (f.fiberCLM x) U)).toLinearMap := (rfl)
@@ -347,14 +359,15 @@ theorem pullbackMap_spectralProjector (h : SpectrumAvoids f (frontier U)) {Y : T
     rfl
 
 /-- The spectral projector of a direct sum is the direct sum of the spectral projectors. -/
-theorem spectralProjector_biprodMap (h : SpectrumAvoids f (frontier U))
-    (h' : SpectrumAvoids f' (frontier U)) :
-    spectralProjector (biprod.map f f') U (h.biprodMap h') =
-      biprod.map (spectralProjector f U h) (spectralProjector f' U h') := by
+@[simp]
+theorem spectralProjector_biprodMap (h : SpectrumAvoids (biprod.map f f') (frontier U)) :
+    spectralProjector (biprod.map f f') U h =
+      biprod.map (spectralProjector f U (spectrumAvoids_biprodMap_iff.1 h).1)
+        (spectralProjector f' U (spectrumAvoids_biprodMap_iff.1 h).2) := by
   apply biprod.hom_ext
   · rw [biprod.map_fst]
-    exact spectralProjector_comp_of_comp_eq _ h (biprod.map_fst f f')
+    exact spectralProjector_comp_of_comp_eq _ _ (biprod.map_fst f f')
   · rw [biprod.map_snd]
-    exact spectralProjector_comp_of_comp_eq _ h' (biprod.map_snd f f')
+    exact spectralProjector_comp_of_comp_eq _ _ (biprod.map_snd f f')
 
 end TauCeti.FiniteRankAtlas

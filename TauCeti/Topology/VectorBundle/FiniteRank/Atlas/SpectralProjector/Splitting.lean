@@ -17,9 +17,11 @@ import TauCeti.CategoryTheory.Preadditive.IdempotentKernel
 Let `f` be an endomorphism of a complex vector bundle `A`, and let `U` be a set of complex numbers
 whose frontier contains no spectral value of `f` on any fibre. The image of the spectral projector
 of `f` for `U` is a bundle, the *spectral subbundle*
-`TauCeti.FiniteRankAtlas.spectralSubbundle`. Its fibre over `x` is the sum of the generalized
-eigenspaces of `f x` for the eigenvalues in `U`, so its rank counts these eigenvalues with their
-algebraic multiplicities (`TauCeti.FiniteRankAtlas.rank_spectralSubbundle`). The bundle `A` is the
+`TauCeti.FiniteRankAtlas.spectralSubbundle`. Its inclusion into `A` maps the fibre over `x`
+isomorphically onto the sum of the generalized eigenspaces of `f x` for the eigenvalues in `U`
+(`TauCeti.FiniteRankAtlas.range_fiberMap_spectralRetract_i`), so its rank counts these eigenvalues
+with their algebraic multiplicities (`TauCeti.FiniteRankAtlas.rank_spectralSubbundle`). The bundle
+`A` is the
 direct sum of the spectral subbundles for `U` and for its complement
 (`TauCeti.FiniteRankAtlas.spectralSplitting`), and `f` is the direct sum of its restrictions to
 them. All eigenvalues of the first restriction lie in `U`, and none of those of the second
@@ -43,6 +45,8 @@ compact Hausdorff space (`TauCeti.FiniteRankAtlas.isIdempotentComplete`).
 
 ## Main results
 
+* `TauCeti.FiniteRankAtlas.range_fiberMap_spectralRetract_i`: the range of the inclusion on each
+  fibre.
 * `TauCeti.FiniteRankAtlas.rank_spectralSubbundle`: the rank counts eigenvalues.
 * `TauCeti.FiniteRankAtlas.spectralSubbundleIsoOfIso`,
   `TauCeti.FiniteRankAtlas.spectralSubbundleBiprodIso`,
@@ -71,8 +75,9 @@ variable {X : Type u} [TopologicalSpace X] [IsIdempotentComplete (FiniteRankAtla
   {A D : FiniteRankAtlas ℂ X} {f : A ⟶ A} {f' : D ⟶ D} {U : Set ℂ}
 
 /-- The **spectral subbundle** of an endomorphism `f` of a complex bundle for a set `U` whose
-frontier contains no spectral value of `f`: the image of the spectral projector, whose fibres are
-the sums of the generalized eigenspaces of `f` for the eigenvalues in `U`. -/
+frontier contains no spectral value of `f`: the image of the spectral projector. The inclusion
+`(spectralRetract h).i` maps its fibres isomorphically onto the sums of the generalized eigenspaces
+of `f` for the eigenvalues in `U`. -/
 noncomputable def spectralSubbundle (f : A ⟶ A) (U : Set ℂ) (h : SpectrumAvoids f (frontier U)) :
     FiniteRankAtlas ℂ X :=
   haveI := hasKernel_id_sub_of_isIdempotentComplete (spectralProjector_comp_self h)
@@ -224,7 +229,7 @@ noncomputable def spectralSubbundleBiprodIso (h : SpectrumAvoids f (frontier U))
     { i := biprod.map (spectralRetract h).i (spectralRetract h').i
       r := biprod.map (spectralRetract h).r (spectralRetract h').r
       retract := by apply biprod.hom_ext <;> simp } (.refl _) (by
-    rw [spectralRetract_r_i, spectralProjector_biprodMap h h']
+    rw [spectralRetract_r_i, spectralProjector_biprodMap]
     apply biprod.hom_ext <;> simp)
 
 /-- The isomorphism from the spectral subbundle of a direct sum is compatible with the
