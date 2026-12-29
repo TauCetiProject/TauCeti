@@ -94,13 +94,6 @@ theorem lineBundleForm_pullback (h : IsUniformization e) (h' : IsUniformization 
     exact ⟨c, fun p hp ↦ hc p.2 ((hmem z p.1).2 hp)⟩
   · simpa [hFf] using hT' (f l) p.2 (F z)
 
-omit [FiniteDimensional ℂ V] in
-/-- The linear lift of the inversion of a commutative group scheme is multiplication by `-1`. -/
-@[simp]
-theorem linearLift_inv [IsCommMonObj A] (h : IsUniformization e) :
-    h.linearLift h ι[A] = -LinearMap.id := by
-  simpa [← GrpObj.inv_eq_inv] using h.linearLift_zpow h (𝟙 A) (-1)
-
 /-- **The pull-back of a line bundle along the inversion has the same form.** -/
 @[simp]
 theorem lineBundleForm_pullback_inv [IsCommMonObj A] (h : IsUniformization e)

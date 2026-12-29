@@ -184,8 +184,7 @@ theorem isRiemannForm_lineBundleForm_of_isAmple (h : IsUniformization e)
   have hE : h.lineBundleForm hL P.obj = 2 • h.lineBundleForm hL N.obj := by
     rw [h.lineBundleForm_eq_of_iso hL (InvertibleSheaf.tensorProductObjIso _ _),
       h.lineBundleForm_tensorObj hL, two_nsmul]
-    -- The sheaf underlying the pull-back of the line bundle is the pull-back of the sheaf.
-    exact congrArg (h.lineBundleForm hL N.obj + ·) (h.lineBundleForm_pullback_inv hL N.obj)
+    simp only [InvertibleSheaf.pullback_obj_obj, lineBundleForm_pullback_inv]
   exact .of_nsmul two_pos (hE ▸ h.isRiemannForm_lineBundleForm_of_parallelogramLaw hL hample
     (LineBundleClass.parallelogramLaw_of_cubeClass_eq_one (LineBundleClass.cubeClass_eq_one _)
       hsym))

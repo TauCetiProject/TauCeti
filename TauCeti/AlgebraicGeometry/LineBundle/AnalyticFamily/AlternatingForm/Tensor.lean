@@ -95,12 +95,12 @@ theorem lineBundleForm_tensorPow (M : A.left.Modules)
     h.lineBundleForm hL (TauCeti.tensorPow M n) = n • h.lineBundleForm hL M := by
   induction n with
   | zero =>
-    rw [zero_nsmul]
-    -- The zeroth tensor power is the structure sheaf by definition.
-    exact h.lineBundleForm_unit hL
+    rw [zero_nsmul, ← h.lineBundleForm_unit hL]
+    exact h.lineBundleForm_eq_of_iso hL
+      (eqToIso ((TauCeti.tensorPow_zero M).trans (SheafOfModules.tensorUnit_eq _)))
   | succ n ih =>
-    rw [succ_nsmul', ← ih]
-    exact h.lineBundleForm_tensorObj hL M (TauCeti.tensorPow M n)
+    rw [h.lineBundleForm_eq_of_iso hL (eqToIso (TauCeti.tensorPow_succ M n)),
+      h.lineBundleForm_tensorObj hL, ih, succ_nsmul']
 
 /-- **The form of a line bundle as a homomorphism** from the group of isomorphism classes of line
 bundles on `A`, written additively, to the integral bilinear forms on `L`. -/
