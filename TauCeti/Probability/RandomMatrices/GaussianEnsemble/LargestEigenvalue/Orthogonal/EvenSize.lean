@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Determinantal.TracyWidom
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Basic
+public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Eigenvalues
 import TauCeti.Analysis.Calculus.LadderSum
 import TauCeti.Analysis.InnerProductSpace.Gram.Resolvent
 import TauCeti.Analysis.SpecialFunctions.Airy.Recessive
@@ -20,7 +21,7 @@ import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.HalfLine
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LargestEigenvalue.TracyWidom
 
 /-!
-# The largest particle of the Hermite ensemble at `β = 1` at the soft edge, even size
+# The Tracy–Widom limit of the largest GOE eigenvalue along even sizes
 
 Let `F_N(s)` be the probability that all particles of the Hermite ensemble at `β = 1` with `N`
 particles satisfy `N^{2/3} (xᵢ - 2) ≤ s`. This file proves that along the even `N`
@@ -29,6 +30,8 @@ particles satisfy `N^{2/3} (xᵢ - 2) ≤ s`. This file proves that along the ev
 
 where `F₂ = TauCeti.tracyWidomTwo` is the GUE Tracy–Widom distribution function and
 `q = TauCeti.hastingsMcLeod` is the Hastings–McLeod solution of the Painlevé II equation.
+Taking the nonnegative square root and using the GOE eigenvalue law gives
+`P(N^{2/3} (λ_max - 2) ≤ s) → F₁(s)` for the GOE of even size `N`.
 
 At finite `N = 2m` the square of the distribution function is `det (1 - G + L Rᵀ)`, where `G` is the
 Gram matrix of the first `N` Hermite functions on a half-line and the factors `L` and `R` have two
@@ -47,6 +50,8 @@ converges to the one built from the Airy function, which is `exp(-∫ₛ^∞ q)`
 
 * `tendsto_sq_measureReal_hermiteBetaEnsemble_one_even_forall_mul_sub_le` (in
   `TauCeti.Probability`): the limit of `F_N(s)²` along the even `N`.
+* `tendsto_measureReal_mul_iSup_eigenvalues_gaussianEnsemble_even_sub_le_tracyWidomOne` gives the
+  limit of the largest GOE eigenvalue in Gaussian coordinates along the even sizes.
 
 ## References
 
@@ -590,5 +595,27 @@ theorem tendsto_sq_measureReal_hermiteBetaEnsemble_one_even_forall_mul_sub_le (s
   simp only [Real.rpow_two_div_three_eq_rpow_one_div_six_pow_four h0.le]
   rw [sq_measureReal_eq_mul_edgeDetOf_edgeHermiteFunction (Real.rpow_pos_of_pos h0 _)
     (by simpa [one_div] using Real.rpow_inv_natCast_pow h0.le (by norm_num : (6 : ℕ) ≠ 0)) hk]
+
+open ProbabilityTheory in
+/-- **The Tracy–Widom limit for the largest GOE eigenvalue along even sizes** (Tracy–Widom,
+Anderson–Guionnet–Zeitouni, Theorem 3.1.7). Let the entries of each array `G k` be independent
+standard Gaussian variables. For `N = 2(k + 1)` and the largest eigenvalue `λ_max` of
+`gaussianEnsemble 1 N (G k)`, the probability of `N^{2/3} (λ_max - 2) ≤ s` tends to `F₁(s)`
+for every real `s`. The probability space may vary with `k`. -/
+theorem tendsto_measureReal_mul_iSup_eigenvalues_gaussianEnsemble_even_sub_le_tracyWidomOne
+    {Ω : ℕ → Type*} [∀ k, MeasurableSpace (Ω k)] {P : ∀ k, Measure (Ω k)}
+    {G : ∀ k : ℕ, Ω k → Fin (2 * (k + 1)) × Fin (2 * (k + 1)) → ℝ}
+    (hG : ∀ k, HasLaw (G k) (Measure.pi fun _ ↦ gaussianReal 0 1) (P k)) (s : ℝ) :
+    Tendsto (fun k : ℕ ↦ (P k).real {ω | ((2 * (k + 1) : ℕ) : ℝ) ^ (2 / 3 : ℝ) *
+        ((⨆ i, (isHermitian_gaussianEnsemble 1 (2 * (k + 1)) (G k ω)).eigenvalues i) - 2) ≤ s})
+      atTop (𝓝 (tracyWidomOne s)) := by
+  have h := (tendsto_sq_measureReal_hermiteBetaEnsemble_one_even_forall_mul_sub_le s).sqrt
+  rw [← tracyWidomOne_sq, Real.sqrt_sq (tracyWidomOne_pos s).le] at h
+  refine h.congr fun k ↦ ?_
+  rw [Real.sqrt_sq measureReal_nonneg]
+  have hc : 0 < ((2 * (k + 1) : ℕ) : ℝ) ^ (2 / 3 : ℝ) := by positivity
+  simp only [← le_div_iff₀' hc, sub_le_iff_le_add]
+  simpa only [Nat.cast_one] using
+    ((hG k).measureReal_iSup_eigenvalues_gaussianEnsemble_le (.inl rfl) _).symm
 
 end TauCeti.Probability
