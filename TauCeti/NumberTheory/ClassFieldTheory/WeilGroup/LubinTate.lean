@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.LubinTate
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Reciprocity
 import TauCeti.NumberTheory.ClassFieldTheory.Local.ExplicitReciprocity
+import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 /-!
 # The Lubin–Tate reciprocity map of the Weil group
@@ -20,7 +21,7 @@ homomorphism
 `lubinTateReciprocity hπ : W_K^ab → Kˣ`, `γ ↦ π ^ (-deg γ) · χ_π(γ)`,
 
 out of the topological abelianization of `W_K`, and proves that it is an isomorphism of topological
-groups, `lubinTateReciprocityEquiv hπ : W_K^ab ≃ₜ* Kˣ`. Its normalization is fixed by three
+groups, `lubinTateReciprocityEquiv K : W_K^ab ≃ₜ* Kˣ`. Its normalization is fixed by three
 properties:
 
 * on inertia it is the Lubin–Tate character;
@@ -55,6 +56,8 @@ isomorphism, and it does not depend on the uniformizer `π`.
   the reciprocity isomorphism of local class field theory.
 * `TauCeti.ClassFieldTheory.lubinTateReciprocity_eq_lubinTateReciprocity`: independence of the
   uniformizer.
+* `TauCeti.ClassFieldTheory.coe_lubinTateReciprocityEquiv`: for every uniformizer `π`, the
+  isomorphism is the map `lubinTateReciprocity hπ`.
 
 ## References
 
@@ -174,32 +177,34 @@ theorem lubinTateReciprocity_mk_of_isArithFrobeniusLift (hπ : Irreducible π) {
     weilDegree_eq_ofAdd_one_iff.mpr hw, weilToAbsoluteAbelianization_mk,
     (lubinTateCharacter_mk_eq_one_iff hπ hf).mpr hwf, toAdd_ofAdd, map_one, mul_one, zpow_neg_one]
 
-/-- **The Lubin–Tate reciprocity isomorphism.** For every nonarchimedean local field `K` and every
-uniformizer `π`, the map `γ ↦ π ^ (-deg γ) · χ_π(γ)` is an isomorphism of topological groups from
-the topological abelianization of the Weil group onto `Kˣ`. As a map it is `localWeilArtinEquiv K`
-inverted and followed by inversion; it is given here by the formula in terms of `π`. -/
-def lubinTateReciprocityEquiv (hπ : Irreducible π) :
-    TopologicalAbelianization (WeilGroup K) ≃ₜ* Kˣ where
-  toFun := lubinTateReciprocity hπ
-  invFun x := localWeilArtinEquiv K x⁻¹
-  left_inv w := by simp [lubinTateReciprocity_eq_inv_localWeilArtinEquiv_symm]
-  right_inv x := by simp
-  map_mul' := map_mul _
-  continuous_toFun := map_continuous _
-  continuous_invFun := (map_continuous (localWeilArtinEquiv K)).comp continuous_inv
+variable (K) in
+/-- **The Lubin–Tate reciprocity isomorphism.** For every nonarchimedean local field `K` this is the
+isomorphism of topological groups from the topological abelianization of the Weil group onto `Kˣ`
+given by `localWeilArtinEquiv K` inverted and followed by inversion. For every uniformizer `π` it is
+the map `γ ↦ π ^ (-deg γ) · χ_π(γ)`
+(`TauCeti.ClassFieldTheory.coe_lubinTateReciprocityEquiv`). -/
+def lubinTateReciprocityEquiv : TopologicalAbelianization (WeilGroup K) ≃ₜ* Kˣ :=
+  (localWeilArtinEquiv K).symm.trans (ContinuousMulEquiv.inv Kˣ)
 
-/-- The isomorphism `W_K^ab ≃ₜ* Kˣ` is the Lubin–Tate reciprocity map. -/
+/-- The Lubin–Tate reciprocity isomorphism is the inverse of `localWeilArtinEquiv K` followed by
+inversion. -/
 @[simp]
-theorem lubinTateReciprocityEquiv_apply (hπ : Irreducible π)
-    (w : TopologicalAbelianization (WeilGroup K)) :
-    lubinTateReciprocityEquiv hπ w = lubinTateReciprocity hπ w :=
-  (rfl)
+theorem lubinTateReciprocityEquiv_apply (w : TopologicalAbelianization (WeilGroup K)) :
+    lubinTateReciprocityEquiv K w = ((localWeilArtinEquiv K).symm w)⁻¹ := by
+  rw [lubinTateReciprocityEquiv, ContinuousMulEquiv.trans_apply, ContinuousMulEquiv.inv_apply]
+
+/-- For every uniformizer `π`, the isomorphism `W_K^ab ≃ₜ* Kˣ` is the Lubin–Tate reciprocity map
+`γ ↦ π ^ (-deg γ) · χ_π(γ)`. -/
+theorem coe_lubinTateReciprocityEquiv (hπ : Irreducible π) :
+    ⇑(lubinTateReciprocityEquiv K) = lubinTateReciprocity hπ :=
+  funext fun w ↦ by
+    rw [lubinTateReciprocityEquiv_apply, lubinTateReciprocity_eq_inv_localWeilArtinEquiv_symm]
 
 /-- The inverse of the Lubin–Tate reciprocity isomorphism sends `x` to the Artin symbol of `x⁻¹`. -/
 @[simp]
-theorem lubinTateReciprocityEquiv_symm_apply (hπ : Irreducible π) (x : Kˣ) :
-    (lubinTateReciprocityEquiv hπ).symm x = weilArtinMap K x⁻¹ :=
-  -- the inverse function is by definition `x ↦ localWeilArtinEquiv K x⁻¹`
-  localWeilArtinEquiv_apply K x⁻¹
+theorem lubinTateReciprocityEquiv_symm_apply (x : Kˣ) :
+    (lubinTateReciprocityEquiv K).symm x = weilArtinMap K x⁻¹ := by
+  rw [lubinTateReciprocityEquiv, ContinuousMulEquiv.symm_trans_apply, ContinuousMulEquiv.symm_inv,
+    ContinuousMulEquiv.inv_apply, ContinuousMulEquiv.symm_symm, localWeilArtinEquiv_apply]
 
 end TauCeti.ClassFieldTheory
