@@ -47,6 +47,11 @@ curve need not carry a `HasMFDerivWithinAt` witness for it.
 
 ## Main definitions and results
 
+* `TauCeti.Manifold.hasMFDerivWithinAt_comp_curve`: a differentiable map between manifolds carries
+  a curve with velocity `v` to a curve whose velocity is the image of `v` under the differential,
+  with `TauCeti.Manifold.hasMFDerivAt_comp_curve` its unrestricted case and
+  `TauCeti.Manifold.hasMFDerivAt_comp_curve_of_eq` its form with the base point given by an
+  equation.
 * `TauCeti.Manifold.hasDerivWithinAt_comp_curve`: the chain rule
   `(g ∘ γ)' (t) = d g (γ t) (γ' t)` for a function `g` from the manifold to a normed space,
   with `TauCeti.Manifold.hasDerivAt_comp_curve` its unrestricted case.
@@ -158,6 +163,40 @@ variable
   {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   {γ : 𝕜 → M} {s : Set 𝕜} {t : 𝕜} {w : TangentSpace I (γ t)}
 
+section Map
+
+variable {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners 𝕜 F H'}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] {f : M → N}
+
+/-- **The chain rule for the image of a curve.** If `f` is a map between manifolds which is
+differentiable at `γ t`, and the curve `γ` has velocity `w` at `t` within the parameter set `s`,
+then `f ∘ γ` has velocity `df (γ t) w` there. -/
+theorem hasMFDerivWithinAt_comp_curve (hf : MDifferentiableAt I J f (γ t))
+    (hγ : HasMFDerivWithinAt 𝓘(𝕜, 𝕜) I γ s t ((1 : 𝕜 →L[𝕜] 𝕜).smulRight w)) :
+    HasMFDerivWithinAt 𝓘(𝕜, 𝕜) J (f ∘ γ) s t
+      ((1 : 𝕜 →L[𝕜] 𝕜).smulRight (mfderiv I J f (γ t) w)) :=
+  (hf.hasMFDerivAt.comp_hasMFDerivWithinAt t hγ).congr_mfderiv
+    (ContinuousLinearMap.comp_toSpanSingleton (mfderiv I J f (γ t)) w)
+
+/-- The unrestricted case of `TauCeti.Manifold.hasMFDerivWithinAt_comp_curve`. -/
+theorem hasMFDerivAt_comp_curve (hf : MDifferentiableAt I J f (γ t))
+    (hγ : HasMFDerivAt 𝓘(𝕜, 𝕜) I γ t ((1 : 𝕜 →L[𝕜] 𝕜).smulRight w)) :
+    HasMFDerivAt 𝓘(𝕜, 𝕜) J (f ∘ γ) t ((1 : 𝕜 →L[𝕜] 𝕜).smulRight (mfderiv I J f (γ t) w)) :=
+  hasMFDerivWithinAt_univ.mp (hasMFDerivWithinAt_comp_curve hf hγ.hasMFDerivWithinAt)
+
+/-- The chain rule `TauCeti.Manifold.hasMFDerivAt_comp_curve` with the base point `x = γ t` given by
+an equation. The velocity `v` is a tangent vector at `x`; since `x = γ t`, the hypothesis reads it
+as a tangent vector at `γ t`, and the conclusion reads its image as one at `f (γ t)`. Both readings
+are the identity of the model space. -/
+theorem hasMFDerivAt_comp_curve_of_eq {x : M} (hx : γ t = x) {v : TangentSpace I x}
+    (hf : MDifferentiableAt I J f x)
+    (hγ : HasMFDerivAt 𝓘(𝕜, 𝕜) I γ t ((1 : 𝕜 →L[𝕜] 𝕜).smulRight v)) :
+    HasMFDerivAt 𝓘(𝕜, 𝕜) J (f ∘ γ) t ((1 : 𝕜 →L[𝕜] 𝕜).smulRight (mfderiv I J f x v)) := by
+  subst hx
+  exact hasMFDerivAt_comp_curve hf hγ
+
+end Map
+
 /-- **The chain rule along a curve.** If `g` is a normed-space-valued function which is
 differentiable at `γ t`, and the curve `γ` has velocity `w` at `t` within the parameter set `s`,
 then `g ∘ γ` has derivative `d g (γ t) w` there.  The velocity is presented as in Mathlib's
@@ -167,8 +206,7 @@ theorem hasDerivWithinAt_comp_curve {g : M → F} (hg : MDifferentiableAt I 𝓘
     HasDerivWithinAt (g ∘ γ) (mvfderiv I g (γ t) w) s t := by
   have hmf : HasMFDerivWithinAt 𝓘(𝕜, 𝕜) 𝓘(𝕜, F) (g ∘ γ) s t
       ((1 : 𝕜 →L[𝕜] 𝕜).smulRight (mfderiv I 𝓘(𝕜, F) g (γ t) w)) :=
-    (hg.hasMFDerivAt.comp_hasMFDerivWithinAt t hγ).congr_mfderiv
-      (ContinuousLinearMap.comp_toSpanSingleton (mfderiv I 𝓘(𝕜, F) g (γ t)) w)
+    hasMFDerivWithinAt_comp_curve hg hγ
   rw [hasDerivWithinAt_iff_hasFDerivWithinAt]
   exact hmf.hasFDerivWithinAt
 

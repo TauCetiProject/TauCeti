@@ -5,20 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Lie.CurveProduct
 public import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
-public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
-import TauCeti.Geometry.Manifold.Algebra.Monoid
 
 /-!
 # Ordered exponential product coordinates
 
 The ordered product of the one-parameter subgroups of a finite family `v` in the Lie algebra,
 indexed by a finite linear order, at independent times. When `v` is a basis it gives coordinates
-of the second kind at the identity.
+of the second kind at the identity. It is the ordered product `TauCeti.curveProd` of the curves
+`s ↦ lieExp (s • v i)`, and its differential and the local diffeomorphism are those of a general
+ordered product of curves.
 
 ## Main results
 
-* `lieExpProd_def`: the product of the one-parameter subgroups at the given times.
+* `lieExpProd_eq_curveProd`: the product is the ordered product of the one-parameter subgroups.
+* `lieExpProd_def`: its value at the given times.
 * `lieExpProd_mem`: a submonoid containing every factor contains the product.
 * `lieExpProd_zero` and `lieExpProd_single`: evaluation at zero and on a coordinate axis.
 * `contMDiff_lieExpProd`: the product is smooth for any ordered family.
@@ -54,68 +56,45 @@ one-parameter subgroups of `v`, with the indices `i₁ < ⋯ < iₙ` in increasi
 times `t`. When `v` is a basis it gives local coordinates of the second kind at the identity
 (`Module.Basis.isLocalDiffeomorphAt_lieExpProd_zero`). -/
 noncomputable def lieExpProd (v : ι → LeftInvariantDerivation I G) (t : ι → ℝ) : G :=
-  ((Finset.univ.sort (· ≤ ·)).map fun i ↦ lieExp (t i • v i)).prod
+  curveProd (fun i (s : ℝ) ↦ lieExp (s • v i)) t
+
+/-- The ordered exponential product is the ordered product of the one-parameter subgroups; the body
+of `lieExpProd` is not exposed to importing modules. -/
+theorem lieExpProd_eq_curveProd (v : ι → LeftInvariantDerivation I G) :
+    lieExpProd v = curveProd fun i (s : ℝ) ↦ lieExp (s • v i) :=
+  (rfl)
 
 /-- The ordered exponential product at `t` is the product of the factors `lieExp (t i • v i)` in
-increasing order of `i`; the body of `lieExpProd` is not exposed to importing modules. -/
+increasing order of `i`. -/
 theorem lieExpProd_def (v : ι → LeftInvariantDerivation I G) (t : ι → ℝ) :
-    lieExpProd v t = ((Finset.univ.sort (· ≤ ·)).map fun i ↦ lieExp (t i • v i)).prod :=
-  (rfl)
+    lieExpProd v t = ((Finset.univ.sort (· ≤ ·)).map fun i ↦ lieExp (t i • v i)).prod := by
+  rw [lieExpProd_eq_curveProd, curveProd_def]
 
 /-- A submonoid containing each factor `lieExp (t i • v i)` contains their ordered product. -/
 theorem lieExpProd_mem {S : Type*} [SetLike S G] [SubmonoidClass S G] {s : S}
     {v : ι → LeftInvariantDerivation I G} {t : ι → ℝ}
     (h : ∀ i, lieExp (t i • v i) ∈ s) : lieExpProd v t ∈ s := by
-  rw [lieExpProd_def]
-  exact list_prod_mem fun _ hg ↦ by
-    obtain ⟨i, -, rfl⟩ := List.mem_map.mp hg
-    exact h i
+  rw [lieExpProd_eq_curveProd]
+  exact curveProd_mem h
 
 /-- The ordered exponential product at zero times is the identity. -/
 @[simp] theorem lieExpProd_zero (v : ι → LeftInvariantDerivation I G) :
-    lieExpProd v 0 = 1 := by simp [lieExpProd_def]
+    lieExpProd v 0 = 1 := by
+  rw [lieExpProd_eq_curveProd]
+  exact curveProd_zero fun i ↦ by simp
 
 /-- The product of the given one-parameter subgroups is smooth in the time coordinates. -/
 theorem contMDiff_lieExpProd (v : ι → LeftInvariantDerivation I G) :
     ContMDiff 𝓘(ℝ, ι → ℝ) I ∞ (lieExpProd v) := by
-  rw [funext (lieExpProd_def v)]
-  refine contMDiff_list_prod _ fun i _ ↦ ?_
-  have hline := (contMDiff_oneParameterSubgroup (I := I) (v i)).comp
-    (contDiff_apply ℝ (fun _ : ι ↦ ℝ) i).contMDiff
-  simpa only [Function.comp_def, oneParameterSubgroup_apply] using hline
+  rw [lieExpProd_eq_curveProd]
+  exact contMDiff_curveProd fun i ↦ (v i).contMDiff_lieExp_smul
 
 /-- Along the `i`-th coordinate axis the product is the one-parameter subgroup of `v i`. -/
 @[simp]
 theorem lieExpProd_single (v : ι → LeftInvariantDerivation I G) (i : ι) (s : ℝ) :
     lieExpProd v (Pi.single i s) = lieExp (s • v i) := by
-  rw [lieExpProd_def, List.prod_map_eq_pow_single i,
-    List.count_eq_one_of_mem (Finset.sort_nodup _ _) (by simp)]
-  · simp
-  · intro j hj _
-    simp [hj]
-
-/-- The differential at `0` of the product sends the `i`-th coordinate vector to `v i`, read in
-the tangent space at the identity. -/
-private theorem mfderiv_lieExpProd_single (v : ι → LeftInvariantDerivation I G) (i : ι) :
-    mfderiv 𝓘(ℝ, ι → ℝ) I (lieExpProd v) 0 (Pi.single i 1) =
-      leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
-        BoundarylessManifold.isInteriorPoint (v i) := by
-  set X := leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
-    BoundarylessManifold.isInteriorPoint (v i)
-  set L := ContinuousLinearMap.single ℝ (fun _ : ι ↦ ℝ) i
-  have hfun : lieExpProd v ∘ L = fun s : ℝ ↦ mulInvariantExp (I := I) (G := G) (s • X) := by
-    funext s
-    simp [L, lieExp_eq_mulInvariantExp, X]
-  have hexp := (hasMFDerivAt_mulInvariantExp_smul_zero (I := I) (G := G) X).mfderiv
-  rw [← hfun] at hexp
-  have hcomp := mfderiv_comp_apply_of_eq (0 : ℝ)
-    ((contMDiff_lieExpProd v).mdifferentiableAt (by simp)) L.mdifferentiableAt
-    (map_zero L) (1 : ℝ)
-  rw [hexp, ContinuousLinearMap.mfderiv_eq] at hcomp
-  -- `hcomp` is an equation in the tangent space at `lieExpProd v 0`, `hX` one in the tangent space
-  -- `GroupLieAlgebra I G` at `1`; both tangent spaces are the model space `E`.
-  have hX : (1 : ℝ →L[ℝ] ℝ).smulRight X 1 = X := by simp
-  exact hcomp.symm.trans hX
+  rw [lieExpProd_eq_curveProd]
+  exact curveProd_single (fun j ↦ by simp) i s
 
 /-- The differential at `0` of the product sends a tangent vector `t` to the combination
 `∑ i, t i • v i`, read in the tangent space at the identity. -/
@@ -123,35 +102,24 @@ theorem mfderiv_lieExpProd_zero_apply (v : ι → LeftInvariantDerivation I G) (
     mfderiv 𝓘(ℝ, ι → ℝ) I (lieExpProd v) 0 t =
       leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
         BoundarylessManifold.isInteriorPoint (∑ i, t i • v i) := by
-  set eG := leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
-    BoundarylessManifold.isInteriorPoint
-  -- The differential is typed into the tangent space at the identity, `GroupLieAlgebra I G`, so
-  -- that it can be compared with `eG` by extensionality on the standard basis.
-  set D : (ι → ℝ) →L[ℝ] GroupLieAlgebra I G := mfderiv 𝓘(ℝ, ι → ℝ) I (lieExpProd v) 0
-  have h : D.toLinearMap = eG.toLinearMap ∘ₗ Fintype.linearCombination ℝ v :=
-    (Pi.basisFun ℝ ι).ext fun i ↦ by
-      simp only [ContinuousLinearMap.coe_coe, Pi.basisFun_apply, LinearMap.comp_apply,
-        Fintype.linearCombination_apply_single, one_smul, LinearEquiv.coe_toLinearMap]
-      exact mfderiv_lieExpProd_single v i
-  have ht : (eG.toLinearMap ∘ₗ Fintype.linearCombination ℝ v) t = eG (∑ i, t i • v i) := by
-    rw [LinearMap.comp_apply, Fintype.linearCombination_apply, LinearEquiv.coe_toLinearMap]
-  exact (LinearMap.congr_fun h t).trans ht
+  rw [lieExpProd_eq_curveProd]
+  refine (mfderiv_curveProd_zero_apply (c := fun i (s : ℝ) ↦ lieExp (s • v i))
+    (w := fun i ↦ leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
+      BoundarylessManifold.isInteriorPoint (v i)) (fun i ↦ by simp)
+    (fun i ↦ (v i).hasMFDerivAt_lieExp_smul_zero) t).trans ?_
+  exact ((map_sum _ _ _).trans (Finset.sum_congr rfl fun i _ ↦ map_smul _ (t i) (v i))).symm
 
 /-- An ordered basis of the Lie algebra gives local coordinates of the second kind at the
 identity: the ordered exponential product of the basis is a local diffeomorphism at zero. -/
 theorem _root_.Module.Basis.isLocalDiffeomorphAt_lieExpProd_zero
     (v : Module.Basis ι ℝ (LeftInvariantDerivation I G)) :
     IsLocalDiffeomorphAt 𝓘(ℝ, ι → ℝ) I ∞ (lieExpProd v) 0 := by
-  let eG := leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
-    BoundarylessManifold.isInteriorPoint
-  -- The differential at zero is the coordinate equivalence of `v` followed by `eG`.
-  let e : TangentSpace 𝓘(ℝ, ι → ℝ) (0 : ι → ℝ) ≃L[ℝ] TangentSpace I (lieExpProd v 0) :=
-    (v.equivFun.symm.trans eG).toContinuousLinearEquiv
-  refine TauCeti.isLocalDiffeomorphAt_of_mfderiv_eq (contMDiff_lieExpProd v).contMDiffOn
-    isOpen_univ (mem_univ 0) BoundarylessManifold.isInteriorPoint (by simp) (e := e) ?_
-  have ht (t : ι → ℝ) : v.equivFun.symm.trans eG t = eG (∑ i, t i • v i) := by
-    rw [LinearEquiv.trans_apply, Module.Basis.equivFun_symm_apply]
-  ext t
-  exact (ht t).trans (mfderiv_lieExpProd_zero_apply v t).symm
+  rw [lieExpProd_eq_curveProd]
+  refine isLocalDiffeomorphAt_curveProd_zero (by simp)
+    (v.map (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
+      BoundarylessManifold.isInteriorPoint))
+    (fun i ↦ by simp) (fun i ↦ (v i).contMDiff_lieExp_smul) fun i ↦ ?_
+  rw [Module.Basis.map_apply]
+  exact (v i).hasMFDerivAt_lieExp_smul_zero
 
 end TauCeti
