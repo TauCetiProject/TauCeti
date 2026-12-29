@@ -39,7 +39,8 @@ theorem det_restrict_detConjLinear_eq_one_of_isNilpotent_sub_one (hn : IsNilpote
 
 /-- If conjugation by a unipotent matrix preserves `D`, right multiplication
 by that matrix preserves the projected determinant for every map to `D`. -/
-theorem blockDet_detConjLinear_mul_of_isNilpotent_sub_one (π : Matrix ι ι k →ₗ[k] D)
+theorem _root_.LinearMap.blockDet_detConjLinear_mul_of_isNilpotent_sub_one
+    (π : Matrix ι ι k →ₗ[k] D)
     (x : GeneralLinearGroup ι k) (hn : IsNilpotent (u.val - 1))
     (hu : ∀ v ∈ D, Units.conjLinear k u v ∈ D) :
     blockDet π (detConjLinear (x * u)) = blockDet π (detConjLinear x) := by

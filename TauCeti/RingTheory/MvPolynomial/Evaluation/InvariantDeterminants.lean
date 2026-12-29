@@ -97,7 +97,7 @@ theorem one_le_det_restrict_conjLinear [LE k] {D : Submodule k (Matrix ι ι k)}
     1 ≤ LinearMap.det ((Units.conjLinear k s).restrict hs) := by
   obtain ⟨π, hπ⟩ := D.subtype.exists_leftInverse_of_injective D.ker_subtype
   refine hbound (blockDet_detConjLinear_mem_polynomialsDegLEVia π)
-    (fun x u h ↦ blockDet_detConjLinear_mul_of_isNilpotent_sub_one π x (hn u h) (hu u h))
+    (fun x u h ↦ π.blockDet_detConjLinear_mul_of_isNilpotent_sub_one x (hn u h) (hu u h))
     (by rw [map_one, blockDet_one π hπ]) _ (fun x ↦ ?_)
   rw [map_mul, detConjLinear_eq_conjLinear_of_det_eq_one hd, End.mul_eq_comp,
     blockDet_comp _ _ hs]
@@ -129,7 +129,7 @@ theorem det_restrict_conjLinear_eq_one {D : Submodule k (Matrix ι ι k)}
     (fun u h ↦ Matrix.det_eq_one_of_isNilpotent_sub_one (hn u h))
   rw [← blockDet_restrict π hπ, ← detConjLinear_eq_conjLinear_of_det_eq_one hd]
   refine hfixed (blockDet_detConjLinear_mem_polynomialsDegLEVia π)
-    (fun x u h ↦ blockDet_detConjLinear_mul_of_isNilpotent_sub_one π x (hn u h) (hu u h))
+    (fun x u h ↦ π.blockDet_detConjLinear_mul_of_isNilpotent_sub_one x (hn u h) (hu u h))
     (by rw [map_one, blockDet_one π hπ]) ?_
     ⟨LinearMap.det ((detConjLinear g).restrict hg'), fun x ↦ ?_⟩
   · intro x hxm u hum
