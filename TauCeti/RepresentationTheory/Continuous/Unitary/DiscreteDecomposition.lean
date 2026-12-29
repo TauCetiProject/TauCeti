@@ -156,12 +156,18 @@ theorem IsTopologicallyIrreducible.isDiscretelyDecomposable [CompleteSpace H]
 /-- If the space of intertwining maps `σ → π` is finite dimensional, then only finitely many members
 of a set of pairwise orthogonal subrepresentations of `π` are unitarily equivalent to `σ`. -/
 theorem finite_setOf_unitarilyEquivalent {W : Type*} [NormedAddCommGroup W]
-    [InnerProductSpace 𝕜 W] [Nontrivial W] (π : ContRepresentation 𝕜 G H)
+    [InnerProductSpace 𝕜 W] (π : ContRepresentation 𝕜 G H)
     (σ : ContRepresentation 𝕜 G W) [FiniteDimensional 𝕜 (σ →ⁱL π)]
     {s : Set (Subrepresentation π.toRepresentation)}
     (hs : s.Pairwise fun V V' ↦ V.toSubmodule ⟂ V'.toSubmodule) :
     {V ∈ s | σ.UnitarilyEquivalent (π.subrepresentation V.toSubmodule
       V.contRepresentation_apply_mem_toSubmodule)}.Finite := by
+  obtain hW | hW := subsingleton_or_nontrivial W
+  · -- Only the zero subrepresentation is equivalent to the zero representation.
+    refine (Set.subsingleton_singleton (a := ⊥)).anti (fun V hV ↦ ?_) |>.finite
+    obtain ⟨e, -⟩ := unitarilyEquivalent_iff.1 hV.2
+    exact Subrepresentation.toSubmodule_injective
+      (Submodule.subsingleton_iff_eq_bot.1 e.symm.toEquiv.subsingleton)
   obtain ⟨w, hw⟩ := exists_ne (0 : W)
   set t := {V ∈ s | σ.UnitarilyEquivalent (π.subrepresentation V.toSubmodule
       V.contRepresentation_apply_mem_toSubmodule)}
@@ -208,9 +214,8 @@ theorem exists_inf_eigenspace_ne_bot (hπ : π.IsUnitary)
   have hS0 : S ≠ 0 := by
     intro h0
     have h1 : (star T * T) v = 0 := congr(($h0 ⟨v, hv⟩ : H))
-    have h2 := ContinuousLinearMap.apply_norm_sq_eq_inner_adjoint_left T v
-    rw [← ContinuousLinearMap.star_eq_adjoint] at h2
-    simp_all
+    rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.mul_def] at h1
+    exact hTv (LinearMap.mem_ker.1 (T.ker_adjoint_comp_self.le (LinearMap.mem_ker.2 h1)))
   have hS := mt (S.eq_zero_of_forall_hasEigenvalue_eq_zero (hSc.restrict' hSN)
     (hSs.restrict_invariant hSN)).1 hS0
   push Not at hS

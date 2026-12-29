@@ -51,7 +51,6 @@ example {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [CompleteSp
     (hs : s.Pairwise fun V V' ↦ V.toSubmodule ⟂ V'.toSubmodule) :
     {V ∈ s | σ.UnitarilyEquivalent (ContRepresentation.subrepresentation _ V.toSubmodule
       V.contRepresentation_apply_mem_toSubmodule)}.Finite := by
-  have := hirr.nontrivial
   have := Subgroup.finiteDimensional_contIntertwiningMap_lpRightTranslation
     (rationalSubgroupOfNormOne K H) (ν := ν) hσ hirr
   exact ContRepresentation.finite_setOf_unitarilyEquivalent _ σ hs

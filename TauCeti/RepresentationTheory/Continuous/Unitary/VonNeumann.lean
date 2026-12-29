@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.VonNeumannAlgebra.Adjoin
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.RepresentationTheory.Continuous.InvariantComplement
 
 /-!
@@ -60,8 +61,7 @@ theorem apply_mem_of_mem_adjoin_range (hπ : IsUnitary π) {T : H →L[ℂ] H}
     (hWc : IsClosed (W : Set H)) (hW : ∀ g, ∀ v ∈ W, π g v ∈ W) {v : H} (hv : v ∈ W) :
     T v ∈ W := by
   have : CompleteSpace W := hWc.completeSpace_coe
-  have h := congr($((hπ.commute_starProjection_of_mem_adjoin_range hT hW).eq) v)
-  rw [mul_apply_eq_comp, mul_apply_eq_comp, Submodule.starProjection_eq_self_iff.2 hv] at h
-  exact Submodule.starProjection_eq_self_iff.1 h
+  exact Submodule.apply_mem_of_commute_starProjection
+    (hπ.commute_starProjection_of_mem_adjoin_range hT hW) hv
 
 end ContRepresentation.IsUnitary

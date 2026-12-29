@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Group.Action
 public import TauCeti.RepresentationTheory.Continuous.LpKoopman
-public import TauCeti.Topology.Algebra.GroupAction.Quotient.Commuting
+public import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 /-!

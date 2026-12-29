@@ -102,8 +102,10 @@ private theorem exists_integral_smul_lpRightTranslation_eq_featureToLp {f : G �
     exact hf.smul (u.continuous_postcomp.comp φ.curry.continuous)
   have h1 (g : G) : (f g • Γ.lpRightTranslation ℂ ℂ 2 ν g) (ContinuousMap.toLp 2 ν ℂ u) =
       ContinuousMap.toLp 2 ν ℂ (F g) := by
-    rw [smul_apply, lpRightTranslation_toLp, map_smul]
-    rfl
+    have hcomp : u.comp ⟨(MulOpposite.op g • ·), continuous_const_smul _⟩ = u.comp (φ.curry g) := by
+      ext x
+      simp [φ]
+    simp only [F, smul_apply, lpRightTranslation_toLp, map_smul, hcomp]
   simp only [Function.comp_apply, orbitIntegralCLM_apply, h1, ContinuousMap.featureToLp_apply]
   rw [ContinuousLinearMap.integral_comp_comm _ hF]
   congr 1
