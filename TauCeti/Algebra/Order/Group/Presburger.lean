@@ -10,9 +10,12 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.Algebra.Order.Monoid.Prod
 public import Mathlib.Algebra.Order.Group.Synonym
 public import Mathlib.Algebra.Order.Ring.Rat
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Order.SuccPred.Int
+import TauCeti.Algebra.Order.Group.Basic
 import TauCeti.Algebra.Order.SuccPred.Prod
 import TauCeti.Data.Int.DivMod
+import TauCeti.Order.Compare
 
 /-!
 # `ℤ`-groups
@@ -44,6 +47,12 @@ subgroups are cyclic.
   `[Γ : Γⁿ] = n` for every `n`.
 * `TauCeti.isPresburgerGroup_iff_index`: conversely, an ordered abelian group with a least element
   `> 1` and `[Γ : Γⁿ] = n` for every `n` is a `ℤ`-group.
+* `TauCeti.mul_pow_le_of_lt_of_isLeast`: the gap inequality between two elements of prescribed
+  residue classes modulo `L`-th powers.
+* `TauCeti.exists_forall_mul_zpow_le_one_and_pow_iff`: solving finitely many inequalities
+  `p g * b ^ k ≤ 1` and `m`-th-power conditions `∃ y, y ^ m = p g * b ^ k` simultaneously in one
+  unknown, transferring a solution from a `ℤ`-group to any ordered abelian group with the same
+  order and power predicates on the coefficients.
 * `OrderMonoidIso.isPresburgerGroup`: being a `ℤ`-group is invariant under isomorphism of
   ordered groups.
 * `TauCeti.isPresburgerGroup_multiplicative_int`: `ℤ` is a `ℤ`-group, and
@@ -214,6 +223,299 @@ theorem isPresburgerGroup_iff_index :
   exact ⟨k, k.isLt, δ, by rw [hδ, mul_inv_cancel_left]⟩
 
 end OrderedGroup
+
+section WitnessTransfer
+
+/-- In an ordered abelian group with least element `ϖ > 1`, if `ϖ ^ r * δ₁ ^ L < ϖ ^ j * δ ^ L`
+with `r, j < L`, then stepping forward from `ϖ ^ r * δ₁ ^ L` by the minimal power of `ϖ` reaching
+the residue class of `ϖ ^ j * δ ^ L` modulo `L`-th powers stays at or below `ϖ ^ j * δ ^ L`. -/
+theorem mul_pow_le_of_lt_of_isLeast {Γ : Type*} [CommGroup Γ] [LinearOrder Γ]
+    [IsOrderedMonoid Γ] {ϖ : Γ} (hϖ : IsLeast {γ : Γ | 1 < γ} ϖ) {L r j : ℕ}
+    (hr : r < L) (hj : j < L) {δ₁ δ : Γ}
+    (h : ϖ ^ r * δ₁ ^ L < ϖ ^ j * δ ^ L) :
+    ϖ ^ r * δ₁ ^ L * ϖ ^ (if r < j then j - r else L + j - r) ≤ ϖ ^ j * δ ^ L := by
+  have hL : (0 : ℤ) < L := Int.natCast_pos.2 (by omega)
+  by_cases hrj : r < j
+  · simp only [ite_eq_left hrj]
+    have hpow : ϖ ^ r * δ₁ ^ L * ϖ ^ (j - r) = ϖ ^ j * δ₁ ^ L := by
+      rw [mul_right_comm, ← pow_add, Nat.add_sub_cancel' hrj.le]
+    rw [hpow]
+    refine mul_le_mul_right ?_ _
+    by_contra hlt
+    push Not at hlt
+    have hδ : δ < δ₁ := (zpow_lt_zpow_iff_left hL).1 (by simpa only [zpow_natCast] using hlt)
+    have hϖle : ϖ ≤ δ₁ * δ⁻¹ := hϖ.2 (by simpa [lt_mul_inv_iff_lt] using hδ)
+    have hϖpow : ϖ ^ L * δ ^ L ≤ δ₁ ^ L := by
+      calc ϖ ^ L * δ ^ L ≤ (δ₁ * δ⁻¹) ^ L * δ ^ L := by gcongr
+        _ = δ₁ ^ L := by rw [mul_pow, inv_pow, inv_mul_cancel_right]
+    have hstep : ϖ ^ j * δ ^ L < ϖ ^ r * (ϖ ^ L * δ ^ L) := by
+      rw [← mul_assoc, ← pow_add]
+      exact mul_lt_mul_left (pow_lt_pow_right hϖ.1 (by omega)) _
+    exact (h.trans hstep).not_ge (mul_le_mul_right hϖpow _)
+  · simp only [ite_eq_right hrj]
+    have hpow : ϖ ^ r * δ₁ ^ L * ϖ ^ (L + j - r) = ϖ ^ j * (ϖ * δ₁) ^ L := by
+      rw [mul_right_comm, ← pow_add, show r + (L + j - r) = j + L by omega, pow_add, mul_pow,
+        mul_assoc, mul_comm (ϖ ^ L)]
+    rw [hpow]
+    refine mul_le_mul_right ?_ _
+    have hδL : δ₁ ^ L < δ ^ L := by
+      have hle : ϖ ^ j ≤ ϖ ^ r := pow_le_pow_right hϖ.1.le (by omega)
+      exact (mul_lt_mul_iff_left (ϖ ^ r)).1 (h.trans_le (mul_le_mul_left hle _))
+    have hδ : δ₁ < δ := (zpow_lt_zpow_iff_left hL).1 (by simpa only [zpow_natCast] using hδL)
+    have hϖle : ϖ ≤ δ * δ₁⁻¹ := hϖ.2 (by simpa [lt_mul_inv_iff_lt] using hδ)
+    have h1 : ϖ * δ₁ ≤ δ := by
+      simpa only [inv_mul_cancel_right] using mul_le_mul_left hϖle δ₁
+    exact pow_le_pow_left h1 L
+
+/-- Decompose `p a` and `q a` simultaneously modulo `L`-th powers with the same remainder
+`r < L`. -/
+private theorem exists_mod_pow_of_isPresburgerGroup {G M N : Type*} [Group G]
+    [CommGroup M] [LinearOrder M] [CommGroup N]
+    {ϖ₀ : G} {ϖM : M} (hϖM : IsLeast {γ : M | 1 < γ} ϖM) (hM : IsPresburgerGroup M)
+    {p : G →* M} {q : G →* N} (hpϖ : p ϖ₀ = ϖM)
+    (hpow : ∀ (n : ℕ) (g : G), (∃ y : M, y ^ n = p g) ↔ (∃ y : N, y ^ n = q g))
+    {L : ℕ} (hL : 0 < L) (a : G) :
+    ∃ r < L, (∃ δ : M, p a = ϖM ^ r * δ ^ L) ∧ (∃ ε : N, q a = q ϖ₀ ^ r * ε ^ L) := by
+  obtain ⟨r, hr, δ, hδ⟩ := (isPresburgerGroup_iff_of_isLeast hϖM).1 hM L hL (p a)
+  obtain ⟨ε, hε⟩ := (hpow L ((ϖ₀ ^ r)⁻¹ * a)).1
+    ⟨δ, by rw [map_mul, map_inv, map_pow, hpϖ, hδ, inv_mul_cancel_left]⟩
+  refine ⟨r, hr, ⟨δ, hδ⟩, ⟨ε, ?_⟩⟩
+  rw [map_mul, map_inv, map_pow] at hε
+  rw [hε, mul_inv_cancel_left]
+
+/-- In an ordered abelian group, given `alo` and `ahi` in the image of `p` bracketing
+`ϖM ^ j * δ ^ L`, there is an element `w = q ϖ₀ ^ j * ε ^ L` strictly between `q alo` and
+`q ahi`. -/
+private theorem exists_between_mod_pow {G M N : Type*} [Group G]
+    [CommGroup M] [LinearOrder M] [IsOrderedMonoid M]
+    [CommGroup N] [LinearOrder N] [IsOrderedMonoid N]
+    {ϖ₀ : G} {ϖM : M} (hϖM : IsLeast {γ : M | 1 < γ} ϖM) (hM : IsPresburgerGroup M)
+    {p : G →* M} {q : G →* N} (hpϖ : p ϖ₀ = ϖM)
+    (hle' : ∀ g h : G, p g ≤ p h ↔ q g ≤ q h)
+    (hpow : ∀ (n : ℕ) (g : G), (∃ y : M, y ^ n = p g) ↔ (∃ y : N, y ^ n = q g))
+    {L j : ℕ} (hj : j < L) (hqϖ : 1 < q ϖ₀) {alo ahi : G} {δ : M}
+    (hlo : p alo < ϖM ^ j * δ ^ L) (hhi : ϖM ^ j * δ ^ L < p ahi) :
+    ∃ w : N, q alo < w ∧ w < q ahi ∧ ∃ ε : N, w = q ϖ₀ ^ j * ε ^ L := by
+  have hlt' (g h : G) : p g < p h ↔ q g < q h := by
+    simpa only [lt_iff_not_ge] using not_congr (hle' h g)
+  obtain ⟨r, hr, ⟨δ₁, hδ₁⟩, ⟨ε₁, hε₁⟩⟩ :=
+    exists_mod_pow_of_isPresburgerGroup hϖM hM hpϖ hpow (by omega : 0 < L) alo
+  let t := if r < j then j - r else L + j - r
+  have ht : 0 < t := by dsimp only [t]; split_ifs <;> omega
+  have hstep : p (alo * ϖ₀ ^ t) ≤ ϖM ^ j * δ ^ L := by
+    rw [map_mul, map_pow, hpϖ, hδ₁]
+    exact mul_pow_le_of_lt_of_isLeast hϖM hr hj (hδ₁ ▸ hlo)
+  have hqhi : q alo * q ϖ₀ ^ t < q ahi := by
+    have := (hlt' (alo * ϖ₀ ^ t) ahi).1 (hstep.trans_lt hhi)
+    simpa only [map_mul, map_pow] using this
+  refine ⟨q alo * q ϖ₀ ^ t, lt_mul_of_one_lt_right' _ (one_lt_pow hqϖ ht.ne'), hqhi, ?_⟩
+  by_cases hrj : r < j
+  · refine ⟨ε₁, ?_⟩
+    simp only [t, ite_eq_left hrj, hε₁]
+    rw [mul_right_comm, ← pow_add, Nat.add_sub_cancel' hrj.le]
+  · refine ⟨ε₁ * q ϖ₀, ?_⟩
+    simp only [t, ite_eq_right hrj, hε₁]
+    rw [mul_right_comm, ← pow_add, show r + (L + j - r) = j + L by omega, pow_add, mul_pow,
+      mul_assoc, mul_comm (q ϖ₀ ^ L)]
+
+/-- Given a finite set `A`, find `w = q ϖ₀ ^ j * ε ^ L` sitting strictly above all `q a` with
+`p a < u` and strictly below all `q a` with `u < p a`, when `p a ≠ u` on `A`. -/
+private theorem exists_strict_cut_and_mod_pow {G M N : Type*} [Group G]
+    [CommGroup M] [LinearOrder M] [IsOrderedMonoid M]
+    [CommGroup N] [LinearOrder N] [IsOrderedMonoid N]
+    {ϖ₀ : G} {ϖM : M} (hϖM : IsLeast {γ : M | 1 < γ} ϖM) (hM : IsPresburgerGroup M)
+    {p : G →* M} {q : G →* N} (hpϖ : p ϖ₀ = ϖM)
+    (hle' : ∀ g h : G, p g ≤ p h ↔ q g ≤ q h)
+    (hpow : ∀ (n : ℕ) (g : G), (∃ y : M, y ^ n = p g) ↔ (∃ y : N, y ^ n = q g))
+    {L j : ℕ} (hj : j < L) (hqϖ : 1 < q ϖ₀) (Alo Ahi : Finset G)
+    {δ : M} (hlo : ∀ a ∈ Alo, p a < ϖM ^ j * δ ^ L) (hhi : ∀ a ∈ Ahi, ϖM ^ j * δ ^ L < p a) :
+    ∃ w : N, (∀ a ∈ Alo, q a < w) ∧ (∀ a ∈ Ahi, w < q a) ∧
+      ∃ ε : N, w = q ϖ₀ ^ j * ε ^ L := by
+  have hL : 0 < L := by omega
+  by_cases hlo_ne : Alo.Nonempty <;> by_cases hhi_ne : Ahi.Nonempty
+  · obtain ⟨alo, halo, halomax⟩ := Alo.exists_max_image p hlo_ne
+    obtain ⟨ahi, hahi, hahimin⟩ := Ahi.exists_min_image p hhi_ne
+    obtain ⟨w, hwl, hwh, hε⟩ :=
+      exists_between_mod_pow hϖM hM hpϖ hle' hpow hj hqϖ (hlo alo halo) (hhi ahi hahi)
+    exact ⟨w, fun a ha => ((hle' a alo).1 (halomax a ha)).trans_lt hwl,
+      fun a ha => hwh.trans_le ((hle' ahi a).1 (hahimin a ha)), hε⟩
+  · rw [Finset.not_nonempty_iff_eq_empty] at hhi_ne
+    obtain ⟨alo, -, halomax⟩ := Alo.exists_max_image p hlo_ne
+    obtain ⟨r, hr, -, ⟨ε₁, hε₁⟩⟩ :=
+      exists_mod_pow_of_isPresburgerGroup hϖM hM hpϖ hpow hL alo
+    refine ⟨q ϖ₀ ^ j * (ε₁ * q ϖ₀) ^ L, fun a ha => ?_, by simp [hhi_ne], ε₁ * q ϖ₀, rfl⟩
+    refine ((hle' a alo).1 (halomax a ha)).trans_lt ?_
+    rw [hε₁, mul_pow, mul_comm (ε₁ ^ L), ← mul_assoc (q ϖ₀ ^ j), ← pow_add]
+    exact mul_lt_mul_left (pow_lt_pow_right hqϖ (by omega)) _
+  · rw [Finset.not_nonempty_iff_eq_empty] at hlo_ne
+    obtain ⟨ahi, -, hahimin⟩ := Ahi.exists_min_image p hhi_ne
+    obtain ⟨r, _, -, ⟨ε₁, hε₁⟩⟩ :=
+      exists_mod_pow_of_isPresburgerGroup hϖM hM hpϖ hpow hL ahi
+    refine ⟨q ϖ₀ ^ j * (ε₁ * (q ϖ₀)⁻¹) ^ L, by simp [hlo_ne], fun a ha => ?_, ε₁ * (q ϖ₀)⁻¹, rfl⟩
+    refine lt_of_lt_of_le ?_ ((hle' ahi a).1 (hahimin a ha))
+    rw [hε₁, mul_pow, inv_pow, mul_comm (ε₁ ^ L), ← mul_assoc (q ϖ₀ ^ j)]
+    refine mul_lt_mul_left ?_ _
+    have hpowlt : (q ϖ₀) ^ ((j : ℤ) - (L : ℤ)) < (q ϖ₀) ^ (r : ℤ) :=
+      zpow_lt_zpow_right hqϖ (by omega)
+    simpa only [zpow_sub, zpow_natCast, div_eq_mul_inv] using hpowlt
+  · rw [Finset.not_nonempty_iff_eq_empty] at hlo_ne hhi_ne
+    exact ⟨q ϖ₀ ^ j, by simp [hlo_ne], by simp [hhi_ne], 1, by simp⟩
+
+/-- Given a finite set of points `p a` in a `ℤ`-group `M` and an element `u = ϖM ^ j * δ ^ L`,
+find an element `w = q ϖ₀ ^ j * ε ^ L` in `N` that sits in the exact same cut relative to `q a`
+for all `a ∈ A`. -/
+private theorem exists_cmp_eq_and_mod_pow {G M N : Type*} [Group G]
+    [CommGroup M] [LinearOrder M] [IsOrderedMonoid M]
+    [CommGroup N] [LinearOrder N] [IsOrderedMonoid N]
+    {ϖ₀ : G} {ϖM : M} (hϖM : IsLeast {γ : M | 1 < γ} ϖM) (hM : IsPresburgerGroup M)
+    {p : G →* M} {q : G →* N} (hpϖ : p ϖ₀ = ϖM)
+    (hle : ∀ g, p g ≤ 1 ↔ q g ≤ 1)
+    (hpow : ∀ (n : ℕ) (g : G), (∃ y : M, y ^ n = p g) ↔ (∃ y : N, y ^ n = q g))
+    {L j : ℕ} (hj : j < L) (A : Finset G) {δ : M} :
+    ∃ w : N, (∀ a ∈ A, cmp (p a) (ϖM ^ j * δ ^ L) = cmp (q a) w) ∧
+      ∃ ε : N, w = q ϖ₀ ^ j * ε ^ L := by
+  classical
+  have hle' (g h : G) : p g ≤ p h ↔ q g ≤ q h := by
+    simpa only [map_mul, map_inv, mul_inv_le_one_iff_le] using hle (g * h⁻¹)
+  have hqϖ : 1 < q ϖ₀ := lt_of_not_ge fun h => hϖM.1.not_ge (hpϖ ▸ (hle ϖ₀).2 h)
+  by_cases heq : ∃ a ∈ A, p a = ϖM ^ j * δ ^ L
+  · obtain ⟨a, -, ha⟩ := heq
+    obtain ⟨ε, hε⟩ := (hpow L ((ϖ₀ ^ j)⁻¹ * a)).1
+      ⟨δ, by rw [map_mul, map_inv, map_pow, hpϖ, ha, inv_mul_cancel_left]⟩
+    refine ⟨q a, fun x _ => ha ▸ cmp_eq_cmp_of_le_iff_le (hle' x a) (hle' a x), ε, ?_⟩
+    rw [map_mul, map_inv, map_pow] at hε
+    rw [hε, mul_inv_cancel_left]
+  push Not at heq
+  obtain ⟨w, hlo, hhi, hε⟩ := exists_strict_cut_and_mod_pow hϖM hM hpϖ hle' hpow hj hqϖ
+    (A.filter fun a => p a < ϖM ^ j * δ ^ L) (A.filter fun a => ϖM ^ j * δ ^ L < p a)
+    (fun a ha => (Finset.mem_filter.1 ha).2) (fun a ha => (Finset.mem_filter.1 ha).2)
+  refine ⟨w, fun a ha => ?_, hε⟩
+  rcases lt_or_gt_of_ne (heq a ha) with h | h
+  · rw [(cmp_eq_lt_iff _ _).2 h, (cmp_eq_lt_iff _ _).2 (hlo a (Finset.mem_filter.2 ⟨ha, h⟩))]
+  · rw [(cmp_eq_gt_iff _ _).2 h, (cmp_eq_gt_iff _ _).2 (hhi a (Finset.mem_filter.2 ⟨ha, h⟩))]
+
+/-- Transfer a single inequality `p g * b ^ k ≤ 1` when `b ^ K` and `c ^ K` share the same cut
+relative to `g ^ (-(K / k))`. -/
+private theorem mul_zpow_le_one_iff_of_cmp_eq {G M N : Type*} [Group G]
+    [CommGroup M] [LinearOrder M] [IsOrderedMonoid M]
+    [CommGroup N] [LinearOrder N] [IsOrderedMonoid N]
+    {p : G →* M} {q : G →* N} (hle : ∀ g, p g ≤ 1 ↔ q g ≤ 1)
+    {K : ℕ} (hK : 0 < K) {b : M} {c : N} {g : G} {k : ℤ}
+    (hdvdK : k ≠ 0 → (K : ℤ) = k * ((K : ℤ) / k))
+    (hcut : cmp (p (g ^ (-((K : ℤ) / k)))) (b ^ K) = cmp (q (g ^ (-((K : ℤ) / k)))) (c ^ K)) :
+    p g * b ^ k ≤ 1 ↔ q g * c ^ k ≤ 1 := by
+  by_cases h0 : k = 0
+  · simpa [h0] using hle g
+  have hK' := hdvdK h0
+  let m : ℤ := (K : ℤ) / k
+  have hm : m ≠ 0 := right_ne_zero_of_mul (hK' ▸ Int.natCast_ne_zero.2 hK.ne')
+  have hcut' : cmp (p (g ^ (-m))) (b ^ (k * m)) = cmp (q (g ^ (-m))) (c ^ (k * m)) := by
+    rwa [← hK', zpow_natCast, zpow_natCast]
+  rcases hm.lt_or_gt with hm | hm
+  · rw [mul_zpow_le_one_iff_of_neg _ b _ hm, mul_zpow_le_one_iff_of_neg _ c _ hm,
+      ← map_zpow, ← map_zpow]
+    exact le_iff_le_of_cmp_eq_cmp hcut'
+  · rw [mul_zpow_le_one_iff_of_pos _ b _ hm, mul_zpow_le_one_iff_of_pos _ c _ hm,
+      ← map_zpow, ← map_zpow]
+    exact le_iff_le_of_cmp_eq_cmp (cmp_eq_cmp_symm.1 hcut')
+
+/-- Transfer a single power condition `∃ y, y ^ m = p g * b ^ k` when `b ^ K` and `c ^ K` share
+their cut and residue class modulo `L`-th powers. -/
+private theorem exists_pow_eq_mul_zpow_iff {G M N : Type*} [Group G]
+    [CommGroup M] [LinearOrder M] [IsOrderedMonoid M]
+    [CommGroup N] [LinearOrder N] [IsOrderedMonoid N]
+    {ϖ₀ : G} {ϖM : M} {p : G →* M} {q : G →* N}
+    (hpow : ∀ (n : ℕ) (g : G), (∃ y : M, y ^ n = p g) ↔ (∃ y : N, y ^ n = q g))
+    {K L j : ℕ} {δ : M} {ε : N} {b : M} {c : N}
+    (hbK : b ^ K = ϖM ^ j * δ ^ L) (hcK : c ^ K = q ϖ₀ ^ j * ε ^ L)
+    (hpϖ : p ϖ₀ = ϖM) {g : G} {k : ℤ} {m : ℕ}
+    (hdvdK : k ≠ 0 → (K : ℤ) = k * ((K : ℤ) / k)) (hK : 0 < K)
+    (hcut : cmp (p (g ^ (-((K : ℤ) / k)))) (b ^ K) = cmp (q (g ^ (-((K : ℤ) / k)))) (c ^ K))
+    (hdvdL : k ≠ 0 → m ≠ 0 → m * ((K : ℤ) / k).natAbs ∣ L) :
+    (∃ y : M, y ^ m = p g * b ^ k) ↔ (∃ y : N, y ^ m = q g * c ^ k) := by
+  by_cases h0 : k = 0
+  · simpa [h0] using hpow m g
+  have hK' := hdvdK h0
+  let r : ℤ := (K : ℤ) / k
+  have hr : r ≠ 0 := right_ne_zero_of_mul (hK' ▸ Int.natCast_ne_zero.2 hK.ne')
+  rw [← exists_pow_mul_natAbs_eq_zpow_iff m hr, ← exists_pow_mul_natAbs_eq_zpow_iff m hr,
+    mul_zpow, mul_zpow, ← zpow_mul, ← zpow_mul, ← hK', zpow_natCast, zpow_natCast,
+    ← map_zpow, ← map_zpow]
+  by_cases hm : m = 0
+  · simp only [hm, zero_mul, pow_zero, exists_const]
+    have heq : p (g ^ (-r)) = b ^ K ↔ q (g ^ (-r)) = c ^ K :=
+      Iff.of_eq (by simpa only [cmp_eq_eq_iff] using congrArg (· = Ordering.eq) hcut)
+    rw [map_zpow, zpow_neg, map_zpow, zpow_neg] at heq
+    simpa only [eq_comm (a := (1 : M)), eq_comm (a := (1 : N)), mul_eq_one_iff_inv_eq,
+      inv_inj, map_zpow] using heq
+  · obtain ⟨q', hq'⟩ := hdvdL h0 hm
+    have hL' : L = q' * (m * r.natAbs) := hq'.trans (mul_comm _ _)
+    rw [hbK, hcK, hL', pow_mul δ, pow_mul ε, ← mul_assoc, ← mul_assoc, ← hpϖ, ← map_pow,
+      ← map_pow, ← map_mul, ← map_mul]
+    have hM' := Subgroup.mul_mem_cancel_right (H := (powMonoidHom (m * r.natAbs) : M →* M).range)
+      (x := (δ ^ q') ^ (m * r.natAbs)) (y := p (g ^ r * ϖ₀ ^ j)) ⟨δ ^ q', rfl⟩
+    have hN' := Subgroup.mul_mem_cancel_right (H := (powMonoidHom (m * r.natAbs) : N →* N).range)
+      (x := (ε ^ q') ^ (m * r.natAbs)) (y := q (g ^ r * ϖ₀ ^ j)) ⟨ε ^ q', rfl⟩
+    exact hM'.trans ((hpow (m * r.natAbs) (g ^ r * ϖ₀ ^ j)).trans hN'.symm)
+
+/-- **Solving finitely many inequalities and power conditions in one unknown.** Let `p : G →* M`
+and `q : G →* N` be homomorphisms to ordered abelian groups that agree on `g ≤ 1` and on
+`∃ y, y ^ n = g` for all `n : ℕ` and `g : G`, where `M` is a `ℤ`-group with least element
+`ϖM = p ϖ₀ > 1`. For every `b : M` and every finite set of inequalities `p g * b ^ k ≤ 1` and
+power conditions `∃ y, y ^ m = p g * b ^ k`, some `c : N` satisfies the exact same subset of
+conditions in `N`. -/
+theorem exists_forall_mul_zpow_le_one_and_pow_iff {G M N : Type*} [Group G]
+    [CommGroup M] [LinearOrder M] [IsOrderedMonoid M]
+    [CommGroup N] [LinearOrder N] [IsOrderedMonoid N]
+    {ϖ₀ : G} {ϖM : M} (hϖM : IsLeast {γ : M | 1 < γ} ϖM) (hM : IsPresburgerGroup M)
+    {p : G →* M} {q : G →* N} (hpϖ : p ϖ₀ = ϖM)
+    (hle : ∀ g, p g ≤ 1 ↔ q g ≤ 1)
+    (hpow : ∀ (n : ℕ) (g : G), (∃ y : M, y ^ n = p g) ↔ (∃ y : N, y ^ n = q g))
+    (S : Finset (G × ℤ)) (T : Finset (G × ℤ × ℕ)) (b : M) :
+    ∃ c : N,
+      (∀ s ∈ S, p s.1 * b ^ s.2 ≤ 1 ↔ q s.1 * c ^ s.2 ≤ 1) ∧
+      (∀ t ∈ T, (∃ y : M, y ^ t.2.2 = p t.1 * b ^ t.2.1) ↔
+        (∃ y : N, y ^ t.2.2 = q t.1 * c ^ t.2.1)) := by
+  classical
+  let K : ℕ := (∏ s ∈ S with s.2 ≠ 0, s.2.natAbs) * (∏ t ∈ T with t.2.1 ≠ 0, t.2.1.natAbs)
+  have hK : 0 < K := Nat.mul_pos
+    (Finset.prod_pos fun s hs => Int.natAbs_pos.2 (Finset.mem_filter.1 hs).2)
+    (Finset.prod_pos fun t ht => Int.natAbs_pos.2 (Finset.mem_filter.1 ht).2)
+  have hdvdS (s) (hs : s ∈ S) (h0 : s.2 ≠ 0) : (K : ℤ) = s.2 * ((K : ℤ) / s.2) :=
+    (Int.mul_ediv_cancel' (Int.natAbs_dvd_natAbs.1 ((Finset.dvd_prod_of_mem
+      (fun s : G × ℤ => s.2.natAbs) (Finset.mem_filter.2 ⟨hs, h0⟩)).trans
+        (dvd_mul_right _ _)))).symm
+  have hdvdT (t) (ht : t ∈ T) (h0 : t.2.1 ≠ 0) : (K : ℤ) = t.2.1 * ((K : ℤ) / t.2.1) :=
+    (Int.mul_ediv_cancel' (Int.natAbs_dvd_natAbs.1 ((Finset.dvd_prod_of_mem
+      (fun t : G × ℤ × ℕ => t.2.1.natAbs) (Finset.mem_filter.2 ⟨ht, h0⟩)).trans
+        (dvd_mul_left _ _)))).symm
+  let qL : ℕ := ∏ t ∈ T with t.2.1 ≠ 0 ∧ t.2.2 ≠ 0, (t.2.2 * ((K : ℤ) / t.2.1).natAbs)
+  let L : ℕ := K * qL
+  have hqL : 0 < qL := Finset.prod_pos fun t ht => by
+    have ⟨h1, h2⟩ := (Finset.mem_filter.1 ht).2
+    have hK' := hdvdT t (Finset.mem_filter.1 ht).1 h1
+    exact Nat.mul_pos (Nat.pos_of_ne_zero h2)
+      (Int.natAbs_pos.2 (right_ne_zero_of_mul (hK' ▸ Int.natCast_ne_zero.2 hK.ne')))
+  let A : Finset G :=
+    (S.image fun s => s.1 ^ (-((K : ℤ) / s.2))) ∪ (T.image fun t => t.1 ^ (-((K : ℤ) / t.2.1)))
+  obtain ⟨j, hj, δ, hbK⟩ :=
+    (isPresburgerGroup_iff_of_isLeast hϖM).1 hM L (Nat.mul_pos hK hqL) (b ^ K)
+  obtain ⟨w, hcmp, ε, hw⟩ := exists_cmp_eq_and_mod_pow hϖM hM hpϖ hle hpow hj A (δ := δ)
+  obtain ⟨y, hy⟩ := (hpow K (ϖ₀ ^ j)).1 ⟨b * (δ ^ qL)⁻¹, by
+    rw [map_pow, hpϖ, mul_pow, inv_pow, ← pow_mul, mul_comm qL K, hbK, mul_inv_cancel_right]⟩
+  let c : N := y * ε ^ qL
+  have hcK : c ^ K = q ϖ₀ ^ j * ε ^ L := by rw [mul_pow, hy, map_pow, ← pow_mul, mul_comm qL K]
+  have hcmp' : ∀ a ∈ A, cmp (p a) (b ^ K) = cmp (q a) (c ^ K) := fun a ha => by
+    rw [hbK, hcK, ← hw]; exact hcmp a ha
+  refine ⟨c, fun s hs => mul_zpow_le_one_iff_of_cmp_eq hle hK (hdvdS s hs)
+      (hcmp' _ (Finset.mem_union_left _ (Finset.mem_image_of_mem _ hs))),
+    fun t ht => exists_pow_eq_mul_zpow_iff hpow hbK hcK hpϖ (hdvdT t ht) hK
+      (hcmp' _ (Finset.mem_union_right _ (Finset.mem_image_of_mem _ ht)))
+      fun h0 hm => (Finset.dvd_prod_of_mem
+        (fun t : G × ℤ × ℕ => t.2.2 * ((K : ℤ) / t.2.1).natAbs)
+        (Finset.mem_filter.2 ⟨ht, h0, hm⟩)).trans (dvd_mul_left _ _)⟩
+
+end WitnessTransfer
 
 /-- A `ℤ`-group structure transfers along an isomorphism of ordered groups. -/
 private theorem IsPresburgerGroup.of_orderMonoidIso {Γ Γ' : Type*} [CommGroup Γ] [LinearOrder Γ]
