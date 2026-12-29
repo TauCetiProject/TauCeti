@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.ModificationChain.Framed
 public import TauCeti.CategoryTheory.Limits.Shapes.FunctorToTypes
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Section
 import TauCeti.AlgebraicGeometry.VectorBundle.DenseOpen
+import TauCeti.Data.Fin.Crossing
 
 /-!
 # Beilinson–Drinfeld Grassmannians of the general linear group
@@ -165,6 +166,21 @@ lemma legsCompl_le_legsCompl_comp (q : J → Fin k) (ζ : I → J) {T : Over B}
     (y : J → (T ⟶ Over.mk f)) (j : Fin k) : legsCompl q y j ≤ legsCompl (q ∘ ζ) (y ∘ ζ) j :=
   fun _ hz ↦ mem_legsCompl_iff_notMem_support.mpr fun i hi ↦
     mem_legsCompl_iff_notMem_support.mp hz (ζ i) hi
+
+/-- If every leg `i` has `s (d i) ≤ c i < s (d i + 1)`, then for each block `j` of `d` the
+complement of its legs is contained in the complement of the legs in each block `l` of `c` with
+`s j ≤ l < s (j + 1)`. This is the condition for merging the consecutive blocks of `c` into those
+of `d` with unchanged legs. -/
+lemma legsCompl_le_legsCompl_of_mem_block {m : ℕ} {c : I → Fin k} {d : I → Fin m} {T : Over B}
+    (x : I → (T ⟶ Over.mk f)) (s : Fin (m + 1) →o Fin (k + 1))
+    (hcd : ∀ i, s (d i).castSucc ≤ (c i).castSucc ∧ (c i).castSucc < s (d i).succ)
+    (j : Fin m) (l : Fin k) (h₁ : s j.castSucc ≤ l.castSucc) (h₂ : l.castSucc < s j.succ) :
+    legsCompl d x j ≤ legsCompl c x l := by
+  refine fun z hz ↦ mem_legsCompl_iff_notMem_support.mpr fun i hi ↦
+    mem_legsCompl_iff_notMem_support.mp hz i ?_
+  subst hi
+  -- The intervals `[s j, s (j + 1))` for distinct `j` are disjoint.
+  exact s.monotone.eq_of_castSucc_le_and_lt_succ (hcd i) ⟨h₁, h₂⟩
 
 /-- If no leg lies in the `j`-th block, then `legsCompl p x j` is everything. -/
 lemma legsCompl_eq_top {p : I → Fin k} {T : Over B} (x : I → (T ⟶ Over.mk f))

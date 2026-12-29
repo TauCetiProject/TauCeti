@@ -10,7 +10,6 @@ public import TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import TauCeti.Probability.BrownianMotion.Integral.ByParts
 import TauCeti.Probability.BrownianMotion.Integral.Ito.L2
-import TauCeti.Probability.BrownianMotion.Regularity
 import TauCeti.Probability.BrownianMotion.Version
 
 /-!
@@ -155,14 +154,8 @@ theorem exists_isItoIntegral_of_memLp (hW : IsFilteredPreBrownianReal ℱ W P) {
     (hm : Measurable h) (hLp : ∀ T : ℝ≥0, MemLp h 2 (timeMeasure T)) :
     ∃ I, IsItoIntegral ℱ P W (fun t _ ↦ h t) I := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
-  -- Integrate against a continuous modification of `W`, relative to its natural filtration.
-  obtain ⟨B, hBm, hc, hB, hBW⟩ := hW.toIsPreBrownianReal.exists_continuous_modification
-  have hBf := hB.toIsPreBrownianReal.isFilteredPreBrownianReal_natural
-    fun t ↦ (hBm t).stronglyMeasurable
-  obtain ⟨I, hI, -⟩ := (brownianIntegrable_fst hm hLp).exists_isItoIntegral hBf (.of_forall hc)
-  refine ⟨I, (hW.isItoIntegral_iff_ae_eq_wienerIntegral hm hLp hI.ae_continuous).2 fun T ↦ ?_⟩
-  rw [← hB.toIsPreBrownianReal.wienerIntegral_congr hW.toIsPreBrownianReal T fun t _ ↦ hBW t]
-  exact hBf.ae_eq_wienerIntegral_of_isItoIntegral hm hLp hI T
+  obtain ⟨I, hI, -⟩ := (brownianIntegrable_fst hm hLp).exists_isItoIntegral hW
+  exact ⟨I, hI⟩
 
 /-- Every continuous deterministic `h` has an Itô integral, without path continuity of `W`. -/
 theorem exists_isItoIntegral_of_continuous (hW : IsFilteredPreBrownianReal ℱ W P) {h : ℝ≥0 → ℝ}

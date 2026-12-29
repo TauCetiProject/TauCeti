@@ -42,7 +42,9 @@ map `u ∘ φ`.
   (`TauCeti.ConformalBandChart.firstOrderJetCoeff_comp_transferCoeff`).
 * **Fredholm property and index.** Multiplication by the rotation `r⁻¹ (a + b J)` of the chart
   (`TauCeti.ConformalBandChart.rotation`) is invertible, with inverse multiplication by the rotation
-  `r⁻¹ (a - b J)` of `-J`, both bounded when `J` is bounded along `u`. So if `u` solves
+  `r⁻¹ (a - b J)` of `-J`, both bounded when `J` is bounded along `u`, so it changes neither the
+  Fredholm property nor the index
+  (`TauCeti.ConformalBandChart.isFredholm_and_index_jetOperator_rotation_comp`). So if `u` solves
   the Floer equation on all of `U`, the realization
   `D_u : W^{1,2}_0(U, V) → L²(U, V)` (`TauCeti.SymplecticForm.floerConformalSobolevOperator`) is
   Fredholm exactly when the realization `W^{1,2}(ℝ × S¹, V) → L²(ℝ × S¹, V)` of the read data
@@ -165,6 +167,25 @@ theorem memLp_rotation {μ : Measure (ℝ × ℝ)} {L : ℝ × ℝ → AlmostCom
     ((hdφ.fst.aestronglyMeasurable.smul aestronglyMeasurable_const).add
       (hdφ.snd.aestronglyMeasurable.smul hL))) (1 + B)
     (ae_of_all _ fun ζ ↦ (Φ.norm_rotation_le L ζ).trans (by linarith [hB ζ]))
+
+/-- **Rotating by a conformal band chart keeps a jet operator Fredholm of the same index.** For a
+field `L` of almost complex structures on the cylinder, the rotation `r⁻¹ (a + b L(ζ))` of the chart
+is invertible, with inverse the rotation of `-L(ζ)`. So if both rotations are essentially bounded,
+composing an essentially bounded coefficient field `N` with the rotation changes neither the
+Fredholm property nor the index of its operator on a space of jets mapped in by `ι`. -/
+theorem isFredholm_and_index_jetOperator_rotation_comp {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {μ : Measure (ℝ × ℝ)} {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    {L : ℝ × ℝ → AlmostComplexStructure V} {N : ℝ × ℝ → V × V × V →L[ℝ] V}
+    (hL : MemLp (Φ.rotation L) ∞ μ) (hL' : MemLp (Φ.rotation fun ζ ↦ -L ζ) ∞ μ)
+    (hN : MemLp N ∞ μ) {ι : X →L[ℝ] Lp (V × V × V) p μ}
+    (h : ((jetOperator p μ N).comp ι).IsFredholm) :
+    ((jetOperator p μ fun ζ ↦ (Φ.rotation L ζ).comp (N ζ)).comp ι).IsFredholm ∧
+      ((jetOperator p μ fun ζ ↦ (Φ.rotation L ζ).comp (N ζ)).comp ι).index =
+        ((jetOperator p μ N).comp ι).index := by
+  have h₁ := ae_of_all μ (Φ.rotation_comp_rotation_neg L)
+  have h₂ := ae_of_all μ (Φ.rotation_neg_comp_rotation L)
+  exact ⟨isFredholm_jetOperator_comp_comp hL hL' hN h₁ h₂ h,
+    index_jetOperator_comp_comp hL hL' hN h₁ h₂ ι⟩
 
 /-- **A first-order operator read along a conformal band chart.** The coefficient field on conformal
 jets of an operator `∂s + L ∂t + C` whose leading coefficient is the almost complex structure

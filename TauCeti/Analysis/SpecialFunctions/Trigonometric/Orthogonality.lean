@@ -54,6 +54,8 @@ degree-`0` cosine mode has square norm `π`.
   almost everywhere even, it is `cos (m t) • ∫_{-π}^π cos (m u) • g u du`.
 * `TauCeti.integral_zero_two_pi_complex_cos_int_mul`: over the full period `[0, 2π]`, the
   integral of the complex function `cos (k θ)` is `0` for a nonzero integer `k`.
+* `TauCeti.integral_cos_two_pi_mul_int_mul_sub`: over every interval of length `1`, the integral of
+  `cos (2πkv - φ)` is `0` for a nonzero integer `k` and every phase `φ`.
 * `TauCeti.integral_sin_int_mul_mul_sin_int_mul`: the orthogonality relation
   `∫₀^π sin (m θ) sin (n θ) dθ = (π / 2) · (δ_{m,n} - δ_{m,-n})` for all integers `m` and `n`.
 * `TauCeti.integral_sin_int_mul_sq` and `TauCeti.integral_cos_int_mul_sq`: `∫₀^π sin (k θ)² dθ`
@@ -91,6 +93,15 @@ theorem integral_zero_two_pi_complex_cos_int_mul {k : ℤ} (hk : k ≠ 0) :
   have hs : Complex.sin (k * (2 * Real.pi)) = 0 := by
     simpa using Complex.sin_add_int_mul_two_pi 0 k
   simp [integral_cos_mul_complex (Int.cast_ne_zero.mpr hk), hs]
+
+/-- For a nonzero integer `k` and every phase `φ`, the integral of `cos (2πkv - φ)` over an interval
+of length `1` vanishes. -/
+theorem integral_cos_two_pi_mul_int_mul_sub {k : ℤ} (hk : k ≠ 0) (b φ : ℝ) :
+    ∫ v in b..b + 1, Real.cos (2 * Real.pi * k * v - φ) = 0 := by
+  have hk' : 2 * Real.pi * k ≠ 0 := mul_ne_zero Real.two_pi_pos.ne' (Int.cast_ne_zero.2 hk)
+  rw [intervalIntegral.integral_comp_mul_sub (fun x ↦ Real.cos x) hk', integral_cos,
+    show 2 * Real.pi * k * (b + 1) - φ = 2 * Real.pi * k * b - φ + k * (2 * Real.pi) by ring,
+    Real.sin_add_int_mul_two_pi, sub_self, smul_zero]
 
 /-- `∫_{-π}^π cos (k θ) dθ` for an integer `k`: it is `2π` in degree `0`, and vanishes otherwise. -/
 theorem integral_cos_int_mul_neg_pi_pi (k : ℤ) :

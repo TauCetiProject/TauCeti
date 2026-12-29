@@ -435,6 +435,8 @@ namespace CategoryTheory.Limits.IsLimit
 
 open AlgebraicGeometry
 
+section
+
 variable {I : Type u} [Category.{u} I] [IsCofiltered I] {D : I ⥤ Scheme.{u}}
   [∀ {i j : I} (f : i ⟶ j), IsAffineHom (D.map f)] {c : Cone D} (hc : IsLimit c)
 
@@ -456,6 +458,11 @@ theorem exists_isPullback_of_finitePresentation (i₀ : I)
     exists_isPullback_of_finitePresentation_allStages hc' f
   exact ⟨i.left, i.hom, Y, p, hfp, hqc, hqs, a, hsq⟩
 
+end
+
+variable {I : Type u} [Category.{u} I] [IsCofilteredOrEmpty I] {D : I ⥤ Scheme.{u}}
+  [∀ {i j : I} (f : i ⟶ j), IsAffineHom (D.map f)] {c : Cone D} (hc : IsLimit c)
+
 include hc in
 /-- A finitely presented scheme over a cofiltered affine-transition limit whose structure morphism
 has a property `P` descending to a finite stage is the base change of a finitely presented model
@@ -474,6 +481,7 @@ theorem exists_isPullback_of_property (i₀ : I)
       (_ : LocallyOfFinitePresentation p) (_ : QuasiCompact p) (_ : QuasiSeparated p)
       (_ : P p) (a : X ⟶ Y),
       IsPullback a f p (c.π.app i) := by
+  have : IsCofiltered I := .mk (nonempty := ⟨i₀⟩)
   obtain ⟨i, ii₀, Z, p, hfp, hqc, hqs, a, H⟩ := hc.exists_isPullback_of_finitePresentation i₀ f
   have : CompactSpace (D.obj i) := QuasiCompact.compactSpace_of_compactSpace (D.map ii₀)
   have : QuasiSeparatedSpace (D.obj i) := quasiSeparatedSpace_of_quasiSeparated (D.map ii₀)

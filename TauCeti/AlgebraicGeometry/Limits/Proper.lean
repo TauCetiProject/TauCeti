@@ -285,7 +285,7 @@ theorem exists_isProper_baseChange
 descends to a proper finitely presented Cartesian model when one stage is quasi-compact and
 quasi-separated. -/
 theorem exists_isPullback_of_isProper
-    {I : Type u} [SmallCategory I] [IsCofiltered I] {D : I ⥤ Scheme.{u}}
+    {I : Type u} [SmallCategory I] [IsCofilteredOrEmpty I] {D : I ⥤ Scheme.{u}}
     [∀ {i j} (a : i ⟶ j), IsAffineHom (D.map a)]
     {c : Cone D} (hc : IsLimit c) (i₀ : I)
     [CompactSpace (D.obj i₀)] [QuasiSeparatedSpace (D.obj i₀)]
@@ -293,6 +293,7 @@ theorem exists_isPullback_of_isProper
     ∃ (i : I) (X₀ : Scheme.{u}) (f₀ : X₀ ⟶ D.obj i)
       (_ : IsProper f₀) (_ : LocallyOfFinitePresentation f₀) (a : X ⟶ X₀),
       IsPullback a f f₀ (c.π.app i) := by
+  have : IsCofiltered I := .mk (nonempty := ⟨i₀⟩)
   have : MorphismProperty.RespectsLeft @IsProper (MorphismProperty.isomorphisms Scheme.{u}) :=
     MorphismProperty.IsStableUnderBaseChange.respectsIso.toRespectsLeft
   obtain ⟨i, -, X₀, f₀, hfp, -, -, hp, a, H⟩ := hc.exists_isPullback_of_property i₀ @IsProper

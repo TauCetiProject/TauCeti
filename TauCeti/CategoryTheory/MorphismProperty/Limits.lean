@@ -479,9 +479,10 @@ theorem diagonal_iff_diag [P.RespectsIso] [HasPullbacks C] [HasBinaryProduct X X
 
 /-- If two base-change-stable properties each hold for the base change of `q` to some later stage
 of a cofiltered diagram, then their conjunction holds at a common later stage. -/
-theorem exists_inf_pullback_snd_of_cofiltered {C : Type*} [Category* C] [HasPullbacks C]
+theorem exists_inf_pullback_snd_of_cofiltered {C : Type*} [Category* C]
     {I : Type*} [Category* I] [IsCofilteredOrEmpty I] {D : I ⥤ C} {i : I} {Y : C}
-    (q : Y ⟶ D.obj i) {P Q : MorphismProperty C} [P.IsStableUnderBaseChange]
+    (q : Y ⟶ D.obj i) [∀ {j : I} (a : j ⟶ i), HasPullback q (D.map a)]
+    {P Q : MorphismProperty C} [P.IsStableUnderBaseChange]
     [Q.IsStableUnderBaseChange]
     (hP : ∃ (j : I) (a : j ⟶ i), P (pullback.snd q (D.map a)))
     (hQ : ∃ (j : I) (a : j ⟶ i), Q (pullback.snd q (D.map a))) :
@@ -489,8 +490,7 @@ theorem exists_inf_pullback_snd_of_cofiltered {C : Type*} [Category* C] [HasPull
   have hstage (R : MorphismProperty C) [R.IsStableUnderBaseChange]
       {j k : I} {a : j ⟶ i} (b : k ⟶ j) (hR : R (pullback.snd q (D.map a))) :
       R (pullback.snd q (D.map (b ≫ a))) := by
-    rw [D.map_comp]
-    exact pullback_snd_comp (P := R) q _ _ hR
+    exact pullback_snd_of_comp_eq q (D.map a) (D.map b) (D.map_comp b a).symm hR
   exact IsCofiltered.exists_and_of_stable (hstage P) (hstage Q) hP hQ
 
 omit [P.IsStableUnderBaseChange] in
