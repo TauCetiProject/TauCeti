@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.GaloisGerb.Grading
-public import TauCeti.Algebra.Module.LinearMap.Semilinear.Conj
+public import TauCeti.RepresentationTheory.GaloisDescent.Hom
 public import TauCeti.Algebra.Algebra.SMulDistribClass
 public import TauCeti.Algebra.Module.GradedModule.Dual.Basic
 
@@ -20,7 +20,7 @@ extension element in the Galois group. The dual weight `x` pairs only with weigh
 ## Main declarations
 
 * `GroupExtension.GerbRep.dual` constructs the dual representation.
-* `GroupExtension.GerbRep.dual_smul_apply_smul` computes the transported pairing.
+* `GroupExtension.GerbRep.dual_smul_apply` evaluates a translated functional.
 -/
 
 public section
@@ -38,16 +38,16 @@ variable {F K X E : Type*} [Field F] [Field K] [Algebra F K] [AddCommGroup X] [G
 @[expose] noncomputable def dual : GerbRep S ρ := by
   letI := MulSemiringAction.compHom K S.rightHom
   let D := Module.Dual K V.toEquivariant
-  letI : DistribMulAction E D :=
-    { smul := fun a φ ↦ φ.semilinearConj a
-      one_smul := LinearMap.semilinearConj_one
-      mul_smul := fun a b φ ↦ φ.semilinearConj_mul a b
-      smul_zero := LinearMap.semilinearConj_zero
-      smul_add := fun a φ ψ ↦ φ.semilinearConj_add ψ a }
-  letI : SMulDistribClass E K D := ⟨fun a c φ ↦ LinearMap.semilinearConj_smul c φ a⟩
+  letI := DistribMulAction.compHom D
+    (GaloisDescent.semilinearHomRep E K V.toEquivariant K)
+  have act_eq (a : E) (φ : D) : a • φ = φ.semilinearConj a :=
+    GaloisDescent.semilinearHomRep_apply a φ
+  letI : SMulDistribClass E K D := ⟨by
+    intro a c φ
+    rw [act_eq, act_eq, LinearMap.semilinearConj_smul]⟩
   have act_apply (a : E) (φ : D) (v : V.toEquivariant) :
-      (a • φ) v = a • φ (a⁻¹ • v) :=
-    LinearMap.semilinearConj_apply φ a v
+      (a • φ) v = a • φ (a⁻¹ • v) := by
+    rw [act_eq, LinearMap.semilinearConj_apply]
   refine ⟨EquivariantModuleCat.of K E D, inferInstance,
     V.grading.dual (V.grading.finite_dualPiece_ne_bot V.grading.finite_piece_ne_bot), ?_, ?_⟩
   · intro x d φ hφ
@@ -79,12 +79,8 @@ variable {F K X E : Type*} [Field F] [Field K] [Algebra F K] [AddCommGroup X] [G
     DFunLike.coe (F := Module.Dual K V.toEquivariant) (a • φ : V.dual.toEquivariant) v =
       S.rightHom a (DFunLike.coe (F := Module.Dual K V.toEquivariant) φ (a⁻¹ • v)) := by
   let := MulSemiringAction.compHom K S.rightHom
-  exact LinearMap.semilinearConj_apply (φ : Module.Dual K V.toEquivariant) a v
-
-/-- Acting simultaneously on a functional and a vector transports the pairing. -/
-theorem dual_smul_apply_smul (a : E) (φ : V.dual.toEquivariant) (v : V.toEquivariant) :
-    DFunLike.coe (F := Module.Dual K V.toEquivariant) (a • φ : V.dual.toEquivariant) (a • v) =
-      S.rightHom a (DFunLike.coe (F := Module.Dual K V.toEquivariant) φ v) := by
-  rw [dual_smul_apply, inv_smul_smul]
+  let ψ : Module.Dual K V.toEquivariant := φ
+  exact (LinearMap.congr_fun (GaloisDescent.semilinearHomRep_apply a ψ) v).trans
+    (LinearMap.semilinearConj_apply ψ a v)
 
 end GroupExtension.GerbRep
