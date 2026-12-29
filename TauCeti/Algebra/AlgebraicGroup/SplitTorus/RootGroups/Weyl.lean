@@ -55,6 +55,8 @@ groups are these weights is proved here; both are kept as hypotheses.
 * `TauCeti.SplitMaximalTorus.RootGroups.weylElement_reflectionPerm_self`: `n_{-i}(u) = n_i(-u⁻¹)`.
 * `TauCeti.SplitMaximalTorus.RootGroups.conjugatesBy_weylElement`: `n_i(u)` acts on `T` through the
   reflection `s_i`.
+* `TauCeti.SplitMaximalTorus.RootGroups.weylElement_mul_pointsHom_cocharacter`: `n_i(u)` acts on the
+  cocharacters of `T` through the coreflection of `α_i`.
 * `TauCeti.SplitMaximalTorus.RootGroups.normalizerCharacterHom_weylElement`: a rational Weyl element
   normalizes `T` and induces `s_i` on its characters.
 * `TauCeti.SplitMaximalTorus.RootGroups.reflection_mem_weylGroup`: the reflections of `P` lie in
@@ -367,6 +369,18 @@ theorem conjugatesBy_weylElement (i : ι) (u : Aˣ) :
   (BialgHom.conjugatesBy_iff _).mpr fun t ↦ by
     rw [mapValue_weylElement]
     exact D.weylElement_mul_mapDomain i t _
+
+/-- **A Weyl element acts on cocharacters through the coreflection:**
+`n_i(u) λ_y(c) = λ_{s_i y}(c) n_i(u)`. -/
+theorem weylElement_mul_pointsHom_cocharacter (i : ι) (u c : Aˣ) (y : Y) :
+    D.weylElement i u * Cocharacter.pointsHom A (T.cocharacter P y) c =
+      Cocharacter.pointsHom A (T.cocharacter P (P.coreflection i y)) c * D.weylElement i u := by
+  rw [cocharacter_def, BialgHom.pointsHom_cocharacter, weylElement_mul_mapDomain,
+    mapDomain_pointsMap_reflection, ← BialgHom.pointsHom_cocharacter, ← cocharacter_def,
+    pointsMulEquiv_cocharPoints_symm_zpowersHom, LinearMap.pairing_coweightCocharacter, toAdd_ofAdd,
+    P.coreflection_apply, sub_eq_neg_add, pointsHom_cocharacter_add, cocharacter_neg,
+    Cocharacter.pointsHom_oppositeCocharacter, cocharacter_zsmul,
+    BialgHom.pointsHom_powCocharacter, corootPoints_def, inv_zpow, map_inv]
 
 /-- A rational Weyl element normalizes the torus. -/
 theorem weylElement_mem_normalizerPoints (i : ι) (u : Rˣ) :
