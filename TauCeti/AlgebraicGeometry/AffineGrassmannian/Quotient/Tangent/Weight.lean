@@ -18,7 +18,7 @@ be a cocharacter of `D(M)`, given by `ψ : M →* Multiplicative ℤ`. Assume th
 sum of the weight spaces `𝔤_α` of `D(M)`.
 
 `TauCeti.HopfAlgebra.loopGrassmannianTangentEquiv` identifies the tangent space of `Gr_G` at the
-class of the loop `t^λ` with `Ad(t^λ) Lie(G)(t⁻¹R[t⁻¹])`. By
+class of the loop `t^λ` with `Ad(t^λ) Lie(G)(t⁻¹R[t⁻¹])`. By the case `a = 0` of
 `TauCeti.Bialgebra.adTangentValuedIn_loopPoint_principalPartSubmodule_eq_iSup` this is the direct
 sum over the characters `α` of the submodules `t^(⟨α, λ⟩ - 1) R[t⁻¹] ⊗ 𝔤_α`. The group `D(M)` fixes
 the class of `t^λ` and acts on the summand of `α` through `α`.
