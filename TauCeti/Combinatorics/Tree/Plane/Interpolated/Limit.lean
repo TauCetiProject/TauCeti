@@ -42,6 +42,9 @@ visited at the end.
 
 * `TauCeti.PlaneTree.tendstoInProbability_dist_smul_heightFunction_smul_contourFunction`: the
   uniform distance between the rescaled functions tends to `0` in probability.
+* `TauCeti.PlaneTree.tendstoInProbability_dist_smul_interpolate_contour_smul_contourFunction`: for
+  `c i → 0`, the same for the contour functions and the contours run at speed twice the number of
+  vertices, after a fixed delay.
 * `TauCeti.PlaneTree.tendstoInDistribution_smul_heightFunction_prodMk_smul_contourFunction`: joint
   convergence in distribution.
 * `TauCeti.PlaneTree.isTightMeasureSet_range_map_smul_contourFunction_of_stopAt`: tightness of the
@@ -109,6 +112,21 @@ theorem tendstoInProbability_dist_smul_heightFunction_smul_contourFunction {l : 
   rw [Real.dist_eq, sub_zero, abs_dist]
   exact ((T i ω).dist_smul_heightFunction_smul_contourFunction_le hδ hω hci hR hmod).trans_lt
     (half_lt_self hε)
+
+/-- **The contour at speed `2 n` follows the contour function.** Let `T i` be random plane trees,
+of any sizes and under any measures, and let `c i → 0`. Run the contour of `T i` at speed twice the
+number of its vertices, after waiting `d` steps at the root. The uniform distance between this path
+and the contour function, both multiplied by `c i`, tends to `0` in probability. -/
+theorem tendstoInProbability_dist_smul_interpolate_contour_smul_contourFunction {l : Filter ι}
+    (hc : Tendsto c l (𝓝 0)) (d : ℕ) :
+    TendstoInProbability μ (fun i ω ↦
+      dist (c i • interpolate (2 * (T i ω).size) fun k ↦ ((T i ω).contour.getD (k - d) 0 : ℝ))
+        (c i • (T i ω).contourFunction)) l 0 := by
+  refine tendstoInProbability_of_ae_dist_le (r := fun i ↦ ‖c i‖ * max (d : ℝ) (2 - d))
+    (by simpa using hc.norm.mul_const _) (.of_forall fun i ↦ .of_forall fun ω ↦ ?_)
+  rw [Real.dist_0_eq_abs, abs_dist]
+  exact (dist_smul_le _ _ _).trans (mul_le_mul_of_nonneg_left
+    ((T i ω).dist_interpolate_contour_contourFunction_le d) (norm_nonneg _))
 
 /-- **Contour functions follow height functions before a fixed time.** Let `T i` be random plane
 trees with at least `n i` vertices, almost surely, and let `n i * c i → ∞`. If the laws of the

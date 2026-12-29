@@ -93,11 +93,6 @@ theorem eval_bijective_of_finite : Bijective (eval (G := F)) := by
 
 end Finite
 
-/-- Bidual evaluation on a discrete abelian group is injective. -/
-theorem eval_injective_of_discrete {D : Type*} [CommGroup D] [TopologicalSpace D]
-    [DiscreteTopology D] : Injective (eval (G := D)) :=
-  eval_injective_of_separates fun _ ↦ exists_apply_ne_one_of_discrete
-
 /-- A nonidentity element of a Hausdorff nonarchimedean abelian group is detected by a
 continuous character. -/
 theorem exists_apply_ne_one_of_nonarchimedean {G : Type*} [CommGroup G] [TopologicalSpace G]
@@ -238,7 +233,7 @@ theorem _root_.IsMulTorsion.pontryaginDualEval_surjective_of_discrete
         exact ⟨d, rfl⟩
       simp [hd]
     simpa using DFunLike.congr_fun (map_eval_injective_of_compactSpace h) x
-  have hxq := (injective_iff_map_eq_one eval).1 eval_injective_of_discrete (q x) hx
+  have hxq := (injective_iff_map_eq_one eval).1 eval_injective_of_nonarchimedean (q x) hx
   have hxS : x ∈ S := by simpa [q] using hxq
   exact hxS
 
@@ -251,7 +246,7 @@ noncomputable def _root_.IsMulTorsion.pontryaginDualEvalEquivOfDiscrete (hD : Is
     D ≃ₜ* PontryaginDual (PontryaginDual D) :=
   let : CommGroup D := { hD.group, ‹CommMonoid D› with }
   { MulEquiv.ofBijective eval
-      ⟨eval_injective_of_discrete, hD.pontryaginDualEval_surjective_of_discrete⟩ with
+      ⟨eval_injective_of_nonarchimedean, hD.pontryaginDualEval_surjective_of_discrete⟩ with
     continuous_toFun := continuous_of_discreteTopology
     continuous_invFun := continuous_of_discreteTopology }
 
@@ -276,7 +271,6 @@ theorem _root_.IsMulTorsion.pontryaginDualEvalEquivOfDiscrete_symm_eval (hD : Is
     (x : D) : hD.pontryaginDualEvalEquivOfDiscrete.symm (eval x) = x := by
   rw [← hD.coe_pontryaginDualEvalEquivOfDiscrete]
   exact hD.pontryaginDualEvalEquivOfDiscrete.symm_apply_apply x
-
 
 end Discrete
 

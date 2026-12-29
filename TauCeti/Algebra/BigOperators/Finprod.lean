@@ -76,6 +76,9 @@ when the support is infinite.
   with product `1` preserves a product, without any finiteness assumption on the other factor.
 * `TauCeti.finprod_mem_Ioo_eq_mul` and `TauCeti.finsum_mem_Ioo_eq_add`: a product over an open
   interval splits at an interior point, when only finitely many factors differ from `1`.
+* `Set.BijOn.exists_eqOn_and_finprod_mem_union_eq` and
+  `Set.BijOn.exists_eqOn_and_finsum_mem_union_eq`: extend a function from a finite set to a disjoint
+  one with prescribed values along a bijection, multiplying (adding) the products (sums).
 * `TauCeti.finprod_comm`: the two iterated products of a family of two variables agree when the
   family has finite multiplicative support jointly in both variables.
 * `TauCeti.finprod_mem_eq_prod_filter_of_mulSupport_subset`: a product over `s` of a family
@@ -836,6 +839,31 @@ theorem finprod_mem_const {α M : Type*} [CommMonoid M] (s : Set α) (c : M) :
   by_cases hc : c = 1
   · simp [hc]
   exact finprod_mem_eq_one_of_infinite <| by simpa [Function.mulSupport_const hc] using hs
+
+/-- **Extending a function to a further piece, with its product.** Let `r` be a bijection from `s`
+onto a finite set `t` disjoint from a finite set `u`. Given a function `f` and factors `g i` for
+`i ∈ s`, some function `f'` agrees with `f` on `u`, takes the value `g i` at `r i` for `i ∈ s`, and
+has over `u ∪ t` the product of `f` over `u` times the product of `g` over `s`. -/
+@[to_additive /-- **Extending a function to a further piece, with its sum.** Let `r` be a bijection
+from `s` onto a finite set `t` disjoint from a finite set `u`. Given a function `f` and terms `g i`
+for `i ∈ s`, some function `f'` agrees with `f` on `u`, takes the value `g i` at `r i` for `i ∈ s`,
+and has over `u ∪ t` the sum of `f` over `u` plus the sum of `g` over `s`. -/]
+theorem BijOn.exists_eqOn_and_finprod_mem_union_eq {ι α M : Type*} [CommMonoid M] {s : Set ι}
+    {t u : Set α} {r : ι → α} (hr : BijOn r s t) (hut : Disjoint u t) (hu : u.Finite)
+    (ht : t.Finite) (f : α → M) (g : ι → M) :
+    ∃ f' : α → M, EqOn f' f u ∧ (∀ i ∈ s, f' (r i) = g i) ∧
+      ∏ᶠ x ∈ u ∪ t, f' x = (∏ᶠ x ∈ u, f x) * ∏ᶠ i ∈ s, g i := by
+  classical
+  let f' : α → M := fun x ↦ if h : ∃ i ∈ s, r i = x then g h.choose else f x
+  have hu' : EqOn f' f u := fun x hx ↦ dite_eq_right fun ⟨_, hi, hix⟩ ↦
+    disjoint_left.1 hut hx (hix ▸ hr.mapsTo hi)
+  have hs (i : ι) (hi : i ∈ s) : f' (r i) = g i := by
+    have h : ∃ j ∈ s, r j = r i := ⟨i, hi, rfl⟩
+    exact (dite_eq_left h).trans
+      (congrArg g (hr.injOn h.choose_spec.1 hi h.choose_spec.2))
+  refine ⟨f', hu', hs, ?_⟩
+  rw [finprod_mem_union hut hu ht, finprod_mem_congr rfl hu',
+    ← finprod_mem_eq_of_bijOn r hr fun i hi ↦ (hs i hi).symm]
 
 end Set
 

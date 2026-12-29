@@ -183,11 +183,9 @@ its flattening rank is `1`. -/
 theorem cutPrice_of_forall (h : (∀ s ∈ S, s ∈ A) ∨ ∀ s ∈ S, s ∉ A) (hT : T.coeff ≠ 0) :
     cutPrice A g S T = 0 := by
   classical
-  have hle : T.flatRank (univ.filter fun s : S => (s : X) ∈ A) ≤ 1 := h.elim
-    (fun h => flatRank_le_one_of_forall_mem T fun s => by simpa using h s s.property)
-    fun h => flatRank_le_one_of_forall_notMem T fun s => by simpa using h s s.property
   have h1 : T.flatRank (univ.filter fun s : S => (s : X) ∈ A) = 1 :=
-    le_antisymm hle (Nat.one_le_iff_ne_zero.2 (mt flatRank_eq_zero_iff.1 hT))
+    le_antisymm (flatRank_filter_le_one_of_forall h T)
+      (Nat.one_le_iff_ne_zero.2 (mt flatRank_eq_zero_iff.1 hT))
   rw [cutPrice_of_coeff_ne_zero hT, h1, Nat.cast_one, Real.logb_one, mul_zero, WithBot.coe_zero]
 
 /-- For the value `g = 0`, the cut price of a nonzero tensor is `0`. -/

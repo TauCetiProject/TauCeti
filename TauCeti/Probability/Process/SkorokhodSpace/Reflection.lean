@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
-public import TauCeti.Probability.Process.SkorokhodSpace.RunningSup
-import TauCeti.Probability.Process.SkorokhodSpace.Map.Basic
+public import TauCeti.Probability.Process.SkorokhodSpace.Reflected
 import TauCeti.Topology.Order.Monotone.OneSidedLimit
 
 /-!
@@ -36,6 +35,8 @@ regulator. This is not proved here.
 * `TauCeti.Cadlag.isSkorokhodReflection_iff`: a solution exists exactly when `0 ≤ x 0`, and
   then it is unique.
 * `TauCeti.Cadlag.IsSkorokhodReflection.le_of_forall_nonneg_add`: the regulator is minimal.
+* `TauCeti.Cadlag.skorokhodRegulator_eq_negPart_runningInf`: the regulator is the negative part of
+  the running infimum of the path.
 * `TauCeti.Cadlag.dist_skorokhodRegulator_le`, `TauCeti.Cadlag.dist_skorokhodReflection_le`: both
   maps are Lipschitz for the uniform distance up to a time, with constants `1` and `2`.
 * `TauCeti.Cadlag.skorokhodReflection_eq_self_iff`: reflection fixes exactly the nonnegative paths.
@@ -155,6 +156,12 @@ theorem skorokhodRegulator_le_iff {a : ℝ} :
   simp only [skorokhodRegulator, runningSup_le_iff, map_apply x continuous_negPart]
   simp only [negPart_def, sup_le_iff, neg_le]
   exact ⟨fun h ↦ ⟨(h t le_rfl).2, fun s hs ↦ (h s hs).1⟩, fun h s hs ↦ ⟨h.2 s hs, h.1⟩⟩
+
+/-- The regulator is the negative part of the running infimum of the path. -/
+theorem skorokhodRegulator_eq_negPart_runningInf (t : ℝ≥0) :
+    x.skorokhodRegulator t = (runningInf x t)⁻ :=
+  eq_of_forall_ge_iff fun a ↦ by
+    rw [skorokhodRegulator_le_iff, negPart_def, sup_le_iff, neg_le, le_runningInf_iff, and_comm]
 
 variable {x} in
 /-- The regulator at `t` dominates the negated path at every earlier time. -/

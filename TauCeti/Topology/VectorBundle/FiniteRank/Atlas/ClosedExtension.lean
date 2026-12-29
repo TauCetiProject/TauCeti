@@ -27,11 +27,13 @@ subspaces where both ranks are constant.
 An isomorphism over `Y` need not extend to an isomorphism over `X`, but whether it does depends only
 on its homotopy class through isomorphisms. If `σ₀, σ₁ : A|_Y ≅ D|_Y` are homotopic, then
 `σ₁ = σ₀ ∘ γ|_Y` for an automorphism `γ` of `A`
-(`TauCeti.FiniteRankAtlas.exists_mapIso_trans_eq_of_finiteRankAtlasHomotopic`). Extend the homotopy
-from `σ₀⁻¹ ∘ σ₀ = id` to `σ₀⁻¹ ∘ σ₁` to an endomorphism over `X × [0, 1]` that is the identity over
-`X × {0}` (`TauCeti.FiniteRankAtlas.exists_hom_of_fiberMap_eq_id`). It is invertible over
-`V × [0, 1]` for a neighbourhood `V` of `Y`, by compactness of the interval. Then `γ` is its value
-at a parameter `u(x)` depending on `x`, for a function `u` that is `1` on `Y` and `0` outside `V`.
+(`TauCeti.FiniteRankAtlas.exists_mapIso_trans_eq_of_finiteRankAtlasHomotopic`, stated for the
+pullback along any closed embedding `Y → X` and for isomorphisms to any bundle over `Y`). Extend the
+homotopy from `σ₀⁻¹ ∘ σ₀ = id` to `σ₀⁻¹ ∘ σ₁` to an endomorphism over `X × [0, 1]` that is the
+identity over `X × {0}` (`TauCeti.FiniteRankAtlas.exists_hom_of_fiberMap_eq_id`). It is invertible
+over `V × [0, 1]` for a neighbourhood `V` of `Y`, by compactness of the interval. Then `γ` is its
+value at a parameter `u(x)` depending on `x`, for a function `u` that is `1` on `Y` and `0` outside
+`V`.
 
 ## Main results
 
@@ -188,19 +190,20 @@ theorem exists_hom_of_fiberMap_eq_id [R1Space X] {W : Type*}
   exact (congrArg (_ - ·) (hε₀ w)).trans <| (sub_zero _).trans <|
     (congrArg (LinearMap.id + ·) (hε w)).trans (add_sub_cancel _ _)
 
-/-- **Homotopic isomorphisms over a closed subspace differ by an automorphism.** Let `Y` be a closed
-subspace of a paracompact R₁ space `X`, and let `σ₀, σ₁ : A|_Y ≅ D|_Y` be isomorphisms that
-are homotopic through isomorphisms. Then `σ₁` is `σ₀` after the restriction of an automorphism of
-`A` over `X`. In particular `σ₁` extends to an isomorphism over `X` if `σ₀` does. -/
-theorem exists_mapIso_trans_eq_of_finiteRankAtlasHomotopic [R1Space X] {Y : Set X}
-    (hY : IsClosed Y) {A D : FiniteRankAtlas 𝕜 X}
-    {σ₀ σ₁ : (restrictFunctor 𝕜 X Y).obj A ≅ (restrictFunctor 𝕜 X Y).obj D}
+/-- **Homotopic isomorphisms over a closed subspace differ by an automorphism.** Let `i : Y → X` be
+a closed embedding into a paracompact R₁ space, for instance the inclusion of a closed subspace, and
+let `σ₀, σ₁ : i* A ≅ C` be isomorphisms to a bundle `C` over `Y` that are homotopic through
+isomorphisms. Then `σ₁` is `σ₀` after the pullback of an automorphism of `A` over `X`. In
+particular, for `C = i* D`, `σ₁` extends to an isomorphism `A ≅ D` over `X` if `σ₀` does. -/
+theorem exists_mapIso_trans_eq_of_finiteRankAtlasHomotopic [R1Space X] {Y : Type*}
+    [TopologicalSpace Y] {i : C(Y, X)} (hi : IsClosedEmbedding i) {A : FiniteRankAtlas 𝕜 X}
+    {C : FiniteRankAtlas 𝕜 Y} {σ₀ σ₁ : (pullbackFunctor 𝕜 i).obj A ≅ C}
     (h : σ₀.FiniteRankAtlasHomotopic σ₁) :
-    ∃ γ : A ≅ A, (restrictFunctor 𝕜 X Y).mapIso γ ≪≫ σ₀ = σ₁ := by
+    ∃ γ : A ≅ A, (pullbackFunctor 𝕜 i).mapIso γ ≪≫ σ₀ = σ₁ := by
   obtain ⟨σ, hσ⟩ := h
-  let j : C(Y × unitInterval, X × unitInterval) := (ContinuousMap.subtypeVal Y).prodMap (.id _)
-  -- The fibres of the pullbacks over `(y, t)` are literally the fibres of `A` over `y`.
-  let τ (y : Y) (t : unitInterval) : A.Fiber y →ₗ[𝕜] A.Fiber y :=
+  let j : C(Y × unitInterval, X × unitInterval) := i.prodMap (.id _)
+  -- The fibres of the pullbacks over `(y, t)` are literally the fibres of `A` over `i y`.
+  let τ (y : Y) (t : unitInterval) : A.Fiber (i y) →ₗ[𝕜] A.Fiber (i y) :=
     σ₀.inv.fiberMap y ∘ₗ σ.hom.fiberMap (y, t)
   have hτ (p : Y × unitInterval) : (σ.hom ≫ pullbackMap .fst σ₀.inv).fiberMap p = τ p.1 p.2 :=
     (fiberMap_comp _ _ p).trans (congrArg (· ∘ₗ _) (fiberMap_pullbackMap .fst σ₀.inv p))
@@ -209,20 +212,19 @@ theorem exists_mapIso_trans_eq_of_finiteRankAtlasHomotopic [R1Space X] {Y : Set 
       (σ₀.finiteRankAtlas_fiberMap_hom_inv_id y)
   -- Extend `σ₀⁻¹ ∘ σ` to `X × [0, 1]`, by the identity over `X × {0}`.
   obtain ⟨ψ, hψ₀, hψ⟩ := exists_hom_of_fiberMap_eq_id (i := j)
-    (hY.isClosedEmbedding_subtypeVal.prodMap .id) (A := A) (σ.hom ≫ pullbackMap .fst σ₀.inv)
+    (hi.prodMap .id) (A := A) (σ.hom ≫ pullbackMap .fst σ₀.inv)
     fun p ↦ ⟨(p.1, 0), rfl, (hτ _).trans (hτ₀ p.1)⟩
-  have hψY (y : Y) (t : unitInterval) : ψ.fiberMap (y.val, t) = τ y t :=
+  have hψY (y : Y) (t : unitInterval) : ψ.fiberMap (i y, t) = τ y t :=
     (hψ (y, t)).trans (hτ (y, t))
-  obtain ⟨γ, hγ⟩ := exists_iso_fiberMap_eq_of_bijective hY ψ
+  obtain ⟨γ, hγ⟩ := exists_iso_fiberMap_eq_of_bijective hi.isClosed_range ψ
     (fun x ↦ hψ₀ x ▸ Function.bijective_id)
-    fun y hy t ↦ hψY ⟨y, hy⟩ t ▸ ((isIso_iff_bijective σ₀.inv).1 inferInstance _).comp
+    fun _ ⟨y, hy⟩ t ↦ hy ▸ hψY y t ▸ ((isIso_iff_bijective σ₀.inv).1 inferInstance _).comp
       ((isIso_iff_bijective σ.hom).1 inferInstance _)
   refine ⟨γ, Iso.ext (hom_ext fun y ↦ ?_)⟩
-  -- Over `y ∈ Y` both sides are `σ₀ ∘ (σ₀⁻¹ ∘ σ₁)`. The fibres of the restrictions of `A` and `D`
-  -- are those of `A` and `D` only up to unfolding `pullback`, so the lemmas are applied by
-  -- unification.
+  -- Over `y ∈ Y` both sides are `σ₀ ∘ (σ₀⁻¹ ∘ σ₁)`. The fibres of the pullback of `A` are those of
+  -- `A` only up to unfolding `pullback`, so the lemmas are applied by unification.
   refine (fiberMap_comp _ σ₀.hom y).trans <| (congrArg (σ₀.hom.fiberMap y ∘ₗ ·)
-    ((fiberMap_pullbackMap _ γ.hom y).trans <| (hγ y y.property).trans <| (hψY y 1).trans
+    ((fiberMap_pullbackMap _ γ.hom y).trans <| (hγ (i y) ⟨y, rfl⟩).trans <| (hψY y 1).trans
       (congrArg (σ₀.inv.fiberMap y ∘ₗ ·) (hσ y).2))).trans ?_
   refine (LinearMap.comp_assoc _ _ _).symm.trans <| Eq.trans ?_ (LinearMap.id_comp _)
   exact congrArg (· ∘ₗ σ₁.hom.fiberMap y) (σ₀.finiteRankAtlas_fiberMap_inv_hom_id y)

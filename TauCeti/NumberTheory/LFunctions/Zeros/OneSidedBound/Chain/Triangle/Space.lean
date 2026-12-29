@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Lower.Sp
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Host.FrameUnit
 public import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Neg
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SignedSpace
 import TauCeti.Data.Fintype.Fiber.Basic
@@ -101,6 +102,17 @@ theorem lowerChainSign_comp_symm_lowerChainGridEquiv (j : ℕ) :
   rw [← (D.exists_lowerChainGridEquiv j).choose_spec]
   ext i
   simp [lowerChainGridEquiv]
+
+/-- At the final stage `j = 2 ^ D.e`, the archimedean unitary group of `Y_m` is compact. -/
+instance compactSpace_infiniteAdelicUnitaryGroup_last [IsCMField (P.hostField (22 * D.e))] :
+    CompactSpace (infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e))) := by
+  have hs : D.gridSign false 0 0 (2 ^ D.e) = 1 :=
+    ThetaLift.gridSign_eq_one_iff.2 (by
+      have := D.chainLength_le_rank
+      simp only [Bool.toNat_false, add_zero]
+      omega)
+  rw [hs]
+  infer_instance
 
 /-- The lower space `Y_0` plus one positive line and the corner `(0, 0)` of the enlarged grid
 have the same number of signs `-1`. -/
