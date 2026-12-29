@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.MeasureTheory.Measure.Stieltjes
 public import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Algebra.Order.Group.Indicator
+import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 import TauCeti.Topology.Order.Cadlag
 
 /-!
@@ -692,6 +693,12 @@ Stieltjes measure. -/
 theorem Iic_ae_eq_Ioc_bot_stieltjesMeasureOfMono [OrderBot R] (f : R → ℝ) (b : R) :
     Iic b =ᵐ[stieltjesMeasureOfMono f] Ioc ⊥ b := by
   simpa only [Icc_bot] using (Ioc_ae_eq_Icc' (b := b) (stieltjesMeasureOfMono_singleton_bot f)).symm
+
+/-- The Stieltjes measure of a function is finite on `Iic b`, when closed intervals are compact and
+there is a bottom element. -/
+instance isFiniteMeasure_restrict_Iic_stieltjesMeasureOfMono [OrderBot R] [CompactIccSpace R]
+    (f : R → ℝ) (b : R) : IsFiniteMeasure ((stieltjesMeasureOfMono f).restrict (Iic b)) :=
+  isFiniteMeasure_restrict.2 measure_Iic_lt_top.ne
 
 /-- The Stieltjes measure of `f` gives mass at most `ofReal (f b - f a)` to the interval `(a, b]`.
 This upper bound holds for every `f` and without compactness of closed intervals; see

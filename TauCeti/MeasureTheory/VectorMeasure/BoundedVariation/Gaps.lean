@@ -45,6 +45,9 @@ measure on `(a, b]` is the variation of `f.rightLim` on the closed interval `[a,
   a bottom element, which has a predecessor, or neither.
 * `BoundedVariationOn.eq_stieltjesMeasure_of_apply_Ioc`: the Stieltjes vector measure is the only
   vector measure with these masses on the intervals `(a, b]` and on a bottom element.
+* `BoundedVariationOn.stieltjesMeasure_add`, `BoundedVariationOn.stieltjesMeasure_neg`,
+  `BoundedVariationOn.stieltjesMeasure_const_smul`, `BoundedVariationOn.stieltjesMeasure_const`:
+  linearity of the measure in the function.
 * `BoundedVariationOn.stieltjesMeasure_sub`: the Stieltjes vector measure of a difference is the
   difference of the measures.
 * `BoundedVariationOn.variation_stieltjesMeasure_Ioc`: the variation of the measure on `(a, b]`.
@@ -236,6 +239,44 @@ theorem eq_stieltjesMeasure_of_apply_Ioc (hf : BoundedVariationOn f univ) {μ : 
   · simp [h]
   · rw [botSet_eq_singleton_of_isBot ha, hbot a ha, hf.stieltjesMeasure_singleton_of_isBot ha]
 
+/-- The Stieltjes vector measure is additive in the function. -/
+theorem stieltjesMeasure_add {g : α → E} (hf : BoundedVariationOn f univ)
+    (hg : BoundedVariationOn g univ) :
+    (hf.add hg).stieltjesMeasure = hf.stieltjesMeasure + hg.stieltjesMeasure := by
+  have h (a : α) : (f + g).rightLim a = f.rightLim a + g.rightLim a :=
+    rightLim_add ⟨_, hf.tendsto_rightLim a⟩ ⟨_, hg.tendsto_rightLim a⟩
+  refine ((hf.add hg).eq_stieltjesMeasure_of_apply_Ioc (fun a b hab ↦ ?_) fun a ha ↦ ?_).symm
+  · rw [add_apply, hf.stieltjesMeasure_Ioc hab, hg.stieltjesMeasure_Ioc hab, h, h]
+    abel
+  · rw [add_apply, hf.stieltjesMeasure_singleton_of_isBot ha,
+      hg.stieltjesMeasure_singleton_of_isBot ha, h, Pi.add_apply]
+    abel
+
+/-- The Stieltjes vector measure of a scalar multiple of `f` is the multiple of the Stieltjes vector
+measure of `f`. -/
+theorem stieltjesMeasure_const_smul {𝕜 : Type*} [Semiring 𝕜] [DistribMulAction 𝕜 E]
+    [ContinuousConstSMul 𝕜 E] {c : 𝕜} (hf : BoundedVariationOn f univ)
+    (hcf : BoundedVariationOn (c • f) univ) :
+    hcf.stieltjesMeasure = c • hf.stieltjesMeasure := by
+  have h (a : α) : (c • f).rightLim a = c • f.rightLim a :=
+    (continuous_const_smul c).continuousAt.rightLim_comp ⟨_, hf.tendsto_rightLim a⟩
+  refine (hcf.eq_stieltjesMeasure_of_apply_Ioc (fun a b hab ↦ ?_) fun a ha ↦ ?_).symm
+  · rw [smul_apply, hf.stieltjesMeasure_Ioc hab, h, h, smul_sub]
+  · rw [smul_apply, hf.stieltjesMeasure_singleton_of_isBot ha, h, Pi.smul_apply, smul_sub]
+
+/-- The Stieltjes vector measure of `-f` is the opposite of the Stieltjes vector measure of `f`. -/
+theorem stieltjesMeasure_neg (hf : BoundedVariationOn f univ) :
+    hf.neg.stieltjesMeasure = -hf.stieltjesMeasure := by
+  have hcf : BoundedVariationOn ((-1 : ℤ) • f) univ := by simpa using hf.neg
+  simpa using hf.stieltjesMeasure_const_smul hcf
+
+/-- The Stieltjes vector measure of a constant function is zero. -/
+@[simp]
+theorem stieltjesMeasure_const {c : E} (hc : BoundedVariationOn (fun _ : α ↦ c) univ) :
+    hc.stieltjesMeasure = 0 := by
+  have h : (fun _ : α ↦ c).rightLim = fun _ ↦ c := IsRightContinuous.const.rightLim_eq
+  exact (hc.eq_stieltjesMeasure_of_apply_Ioc (fun _ _ _ ↦ by simp [h]) fun _ _ ↦ by simp [h]).symm
+
 /-- The Stieltjes vector measure of a difference of functions of bounded variation is the difference
 of their measures. No right continuity is needed. -/
 theorem stieltjesMeasure_sub {g : α → E} (hf : BoundedVariationOn f univ)
@@ -324,16 +365,14 @@ variable {g : α → E} {c : α}
 `(a, b]`. -/
 theorem stieltjesMeasure_Ioc_of_isRightContinuous (hf : BoundedVariationOn f univ)
     (hf_rc : IsRightContinuous f) (hab : a ≤ b) : hf.stieltjesMeasure (Ioc a b) = f b - f a := by
-  rw [hf.stieltjesMeasure_Ioc hab, (continuousWithinAt_Ioi_iff_Ici.1 (hf_rc a)).rightLim_eq,
-    (continuousWithinAt_Ioi_iff_Ici.1 (hf_rc b)).rightLim_eq]
+  rw [hf.stieltjesMeasure_Ioc hab, hf_rc.rightLim_eq]
 
 /-- The variation of the Stieltjes vector measure of a right-continuous function `f` on `(a, b]` is
 the variation of `f` on `[a, b]`. -/
 theorem variation_stieltjesMeasure_Ioc_of_isRightContinuous (hf : BoundedVariationOn f univ)
     (hf_rc : IsRightContinuous f) :
     hf.stieltjesMeasure.variation (Ioc a b) = eVariationOn f (Icc a b) := by
-  have h : f.rightLim = f := funext fun x ↦ (continuousWithinAt_Ioi_iff_Ici.1 (hf_rc x)).rightLim_eq
-  rw [hf.variation_stieltjesMeasure_Ioc, h]
+  rw [hf.variation_stieltjesMeasure_Ioc, hf_rc.rightLim_eq]
 
 /-- Let `f` be right-continuous, and let `g x = f (min x c)` be the function `f` stopped at `c`. On
 `(a, b]`, the Stieltjes vector measure of `g` is that of `f` restricted to `(a, min b c]`. -/
