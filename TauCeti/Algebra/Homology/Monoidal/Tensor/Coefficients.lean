@@ -28,6 +28,8 @@ homology of `N ⊗ P` is `Tor(N, M)`.
 * `HomologicalComplex.tensorCoefficientsMap φ`: the natural map `N ⊗ P ⟶ N ⊗ P'` induced by a
   morphism of complexes `φ : P ⟶ P'`.
 * `HomologicalComplex.tensorCoefficientsUnitIso P`: the complex `𝟙_ C ⊗ P` is `P`.
+* `HomologicalComplex.unitAction P`: the map `𝟙_ C ⊗ P ⟶ P` of `tensorCoefficientsUnitIso`, on the
+  image of `P` under the functor `𝟙_ C ⊗ -`.
 * `HomologicalComplex.tensorRightIsoTensorCoefficients P N`: the complex with terms `Pᵢ ⊗ N` is
   `N ⊗ P`, if `C` is braided.
 * `HomologicalComplex.homologyCoefficients P i`: the functor `N ↦ Hᵢ(N ⊗ P)`.
@@ -136,6 +138,26 @@ theorem tensorCoefficientsUnitIso_hom_naturality {P P' : HomologicalComplex C c}
   -- the term of `𝟙_ C ⊗ P` in degree `i` is `𝟙_ C ⊗ P.X i`
   -- by definition (`tensorCoefficients_obj_X`)
   exact leftUnitor_naturality (φ.f i)
+
+/-- **The action of the unit object on a complex**: the map `𝟙_ C ⊗ P ⟶ P` given by the left
+unitors, on the complex `𝟙_ C ⊗ P` written as the image of `P` under the functor `𝟙_ C ⊗ -`. A
+cochain with values in the unit object is capped along this map. -/
+def unitAction : ((tensorLeft (𝟙_ C)).mapHomologicalComplex c).obj P ⟶ P :=
+  -- by definition, `𝟙_ C ⊗ P` is the image of `P` under the functor `tensorLeft (𝟙_ C)`
+  P.tensorCoefficientsUnitIso.hom
+
+/-- The components of the action of the unit object are the left unitors. -/
+@[simp]
+theorem unitAction_f (i : ι) : P.unitAction.f i = (λ_ (P.X i)).hom :=
+  (rfl)
+
+/-- The action of the unit object is natural in the complex. -/
+@[reassoc]
+theorem unitAction_naturality {P P' : HomologicalComplex C c} (φ : P ⟶ P') :
+    P.unitAction ≫ φ =
+      ((tensorLeft (𝟙_ C)).mapHomologicalComplex c).map φ ≫ P'.unitAction := by
+  ext i : 1
+  simp
 
 section Braided
 
