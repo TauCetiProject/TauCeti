@@ -28,12 +28,15 @@ and holds on `H`, so it holds on the closure of `H` and in particular on `B`: th
 over any perfect field). A nonempty closed set over an algebraically closed field has a rational
 point, which gives the finiteness criterion.
 
-The stabilizer is then kept as a scheme: for a closed subscheme `D`, for instance an effective
-divisor, whose support is nonempty and contains no translate of a positive-dimensional closed
-abelian subvariety, the closed transporter of `D` into itself, with its nilpotent structure, is
-finite over `K`
-(`TauCeti.AlgebraicGeometry.AbelianVariety.isFinite_transporterIdeal_subschemeι_comp`). The
-remaining steps of the criterion, that the kernel of the Mumford map of `O(D)` is finite, by
+Finiteness of the stabilizer of the support implies finiteness of a scheme-theoretic variant. For
+a closed subscheme `D`, for instance an effective divisor, whose support is nonempty and contains no
+translate of a positive-dimensional closed abelian subvariety, the closed transporter of `D` into
+itself, with its nilpotent structure, is finite over `K`
+(`TauCeti.AlgebraicGeometry.AbelianVariety.isFinite_transporterIdeal_subschemeι_comp`). Its rational
+points lie in the stabilizer of the support and may form a smaller subgroup, since they preserve the
+scheme structure of `D` and not only its support.
+
+The remaining steps of the criterion, that the kernel of the Mumford map of `O(D)` is finite, by
 showing that its reduced identity component stabilizes `D`, and that the resulting nondegenerate
 effective line bundle is ample, need the theorem of the square and Riemann–Roch and are not
 treated here.

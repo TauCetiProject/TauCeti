@@ -13,8 +13,6 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 public import TauCeti.GroupTheory.Divisible.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
 import TauCeti.AlgebraicGeometry.Noetherian
-import TauCeti.AlgebraicGeometry.RationalPoint.Basic
-import TauCeti.Topology.KrullDimension.Irreducible
 import TauCeti.Topology.NoetherianSpace.ConnectedComponents
 
 /-!
@@ -38,8 +36,8 @@ corresponding results for group schemes locally of finite type in
 
 For an arbitrary subgroup, if the identity component is a point, the subgroup is finite
 (`AbelianVariety.finite_of_dim_pointSubgroupClosureIdentityComponent_eq_zero`):
-the connected component of every rational point of the closure is then a point, so distinct
-points of the subgroup lie in distinct connected components of the closure.
+the closure then has finitely many rational points
+(`TauCeti.GroupScheme.finite_points_of_subsingleton_connectedComponent`).
 
 ## Main results
 
@@ -200,25 +198,13 @@ theorem finite_of_dim_pointSubgroupClosureIdentityComponent_eq_zero
   have he : (connectedComponent (Over.pointValue η[G.X])).Subsingleton := by
     rw [← G.range_identityComponentι]
     exact Set.subsingleton_range _
+  have := GroupScheme.finite_points_of_subsingleton_connectedComponent he
   -- Every point of `H` lifts to a rational point of the closure.
   have hlift : ∀ h : H, ∃ q : 𝟙_ (Over (Spec (.of K))) ⟶ G.X, q ≫ C.val.arrow.hom.hom = h :=
     fun h ↦ (ClosedSubgroupScheme.exists_comp_ofPointSubgroup_arrow_iff (G := Grp.mk A.toOver)
       H).2 (subset_closure ⟨h, h.property, rfl⟩)
   choose q hq using hlift
-  refine Finite.of_injective (fun h ↦ (Over.pointValue (q h) : ConnectedComponents G.X.left))
-    fun h₁ h₂ h₁₂ ↦ ?_
-  have hmem := ConnectedComponents.coe_eq_coe'.mp h₁₂
-  have hpt := GroupScheme.subsingleton_connectedComponent_pointValue he (q h₂) hmem
-    mem_connectedComponent
-  have := congrArg C.val.arrow.hom.hom.left hpt
-  rw [← Over.pointValue_comp, ← Over.pointValue_comp, hq, hq] at this
-  -- Two sections of `A` over `Spec K` agreeing at the closed point are equal.
-  have hw (x : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver) : x.left ≫ A.toOver.hom = 𝟙 _ := by
-    simp
-  refine Subtype.ext (Over.OverMorphism.ext ?_)
-  simpa only [Category.id_comp] using
-    (TauCeti.AlgebraicGeometry.comp_eq_comp_iff_of_section (hw h₁) (hw h₂) (𝟙 _)
-      (IsLocalRing.closedPoint K)).mpr this
+  exact Finite.of_injective q fun h₁ h₂ h₁₂ ↦ Subtype.ext (by rw [← hq, ← hq, h₁₂])
 
 variable {A H}
 

@@ -5,15 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
-public import TauCeti.AlgebraicGeometry.GroupAction.Transporter
+public import TauCeti.AlgebraicGeometry.GroupAction.Transporter.Stabilizer
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Closure
-import Mathlib.Algebra.Pointwise.Stabilizer
-import TauCeti.AlgebraicGeometry.GroupScheme.Translation
-import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 import TauCeti.AlgebraicGeometry.Noetherian
-import TauCeti.AlgebraicGeometry.RationalPoint.Over
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Mod
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.Topology.JacobsonSpace
 import TauCeti.Topology.NoetherianSpace.Iterate
 
@@ -30,8 +26,9 @@ A global point whose left translation and that of its inverse both carry `Z` int
 stabilizes `Z`. When the underlying space of `G` is Noetherian and `Z` is closed, it is enough
 that the translation itself carries `Z` into itself
 (`TauCeti.GroupScheme.mem_translationStabilizer_iff_mapsTo`): the images of `Z` under the powers
-of the translation form a decreasing sequence of closed sets. In particular a rational point of
-the closed transporter of a closed subscheme `D` into itself stabilizes the support of `D`
+of the translation form a decreasing sequence of closed sets. In particular, under the same
+Noetherian hypothesis, a rational point of the closed transporter of a closed subscheme `D` into
+itself stabilizes the support of `D`
 (`TauCeti.GroupScheme.mem_translationStabilizer_of_transporterIdeal_le_ker`).
 
 Over a field, if a rational point `x` lies in a closed set `Z`, then the whole Zariski closure of
@@ -47,17 +44,22 @@ reduced closure
 (`TauCeti.GroupScheme.exists_comp_ofPointSubgroup_translationStabilizer_arrow_iff`). If moreover
 `G` is of finite type and the stabilizer of the support of a closed subscheme `D` is finite, then
 the closed transporter of `D` into itself, with its nilpotent structure, is finite over the field
-(`TauCeti.GroupScheme.isFinite_transporterIdeal_subschemeι_comp_of_finite`).
+(`TauCeti.GroupScheme.isFinite_transporterIdeal_subschemeι_comp_of_finite`). The statements on
+transporters are the case of the action of `G` on itself of those in
+`TauCeti.AlgebraicGeometry.GroupAction.Transporter.Stabilizer`.
 
 ## Main declarations
 
 * `TauCeti.GroupScheme.translationStabilizer`: the translation stabilizer of a set of points.
+* `TauCeti.GroupScheme.translationMulAction_regular_smul`: a global point acts on the underlying
+  space of `G` through its left translation.
 * `TauCeti.GroupScheme.mem_translationStabilizer_iff_mapsTo`: for closed sets in a Noetherian
   group scheme, stabilizing is carrying into itself.
 * `TauCeti.GroupScheme.closure_pointValue_translationStabilizer_subset`: the closure of the
   stabilizer of a closed set `Z` moves rational points of `Z` inside `Z`.
-* `TauCeti.GroupScheme.mem_translationStabilizer_of_transporterIdeal_le_ker`: rational points of
-  the closed transporter of `D` into itself stabilize the support of `D`.
+* `TauCeti.GroupScheme.mem_translationStabilizer_of_transporterIdeal_le_ker`: when the underlying
+  space of `G` is Noetherian, rational points of the closed transporter of `D` into itself stabilize
+  the support of `D`.
 * `TauCeti.GroupScheme.exists_comp_ofPointSubgroup_translationStabilizer_arrow_iff`: for a group
   scheme locally of finite type over an algebraically closed field and a closed set `Z`, the
   stabilizer of `Z` is the group of rational points of its closure.
@@ -101,6 +103,20 @@ theorem translationStabilizer_def (Z : Set G.left) :
       MulAction.stabilizer (𝟙_ (Over S) ⟶ G) Z :=
   (rfl)
 
+/-- For the action of `G` on itself by multiplication, a global point `x` acts on the underlying
+space through the left translation by `x`. -/
+theorem translationMulAction_regular_smul (x : 𝟙_ (Over S) ⟶ G) (y : G.left) :
+    letI := ModObj.regular G
+    letI := SchemeAction.translationMulAction G G
+    x • y = (MonObj.mulLeft x).left y := by
+  let := ModObj.regular G
+  let := SchemeAction.translationMulAction G G
+  have h : (translation G x).hom = MonObj.mulLeft x := by
+    rw [← Category.id_comp (translation G x).hom, comp_translation_hom,
+      ← Category.id_comp (MonObj.mulLeft x), MonObj.comp_mulLeft,
+      TauCeti.ModObj.regular_smul_eq_mul]
+  rw [SchemeAction.translationMulAction_smul, h]
+
 /-- A global point lies in the translation stabilizer of `Z` exactly when its left translation
 has `Z` as its preimage. -/
 @[simp]
@@ -108,13 +124,8 @@ theorem mem_translationStabilizer_iff {Z : Set G.left} {x : 𝟙_ (Over S) ⟶ G
     x ∈ translationStabilizer Z ↔ (MonObj.mulLeft x).left ⁻¹' Z = Z := by
   let := ModObj.regular G
   let := SchemeAction.translationMulAction G G
-  -- For the action of `G` on itself by multiplication, translation is left multiplication.
-  have htr : (translation G x).hom = MonObj.mulLeft x := by
-    rw [← Category.id_comp (translation G x).hom, comp_translation_hom,
-      ← Category.id_comp (MonObj.mulLeft x), MonObj.comp_mulLeft,
-      TauCeti.ModObj.regular_smul_eq_mul]
   rw [translationStabilizer_def, MulAction.mem_stabilizer_set, Set.ext_iff]
-  simp only [SchemeAction.translationMulAction_smul, htr, Set.mem_preimage]
+  simp only [translationMulAction_regular_smul, Set.mem_preimage]
 
 /-- A global point stabilizes `Z` as soon as its left translation and the left translation by its
 inverse both carry `Z` into itself. -/
@@ -122,26 +133,22 @@ theorem mem_translationStabilizer_of_mapsTo_of_mapsTo_inv {Z : Set G.left}
     {x : 𝟙_ (Over S) ⟶ G} (h : Set.MapsTo (MonObj.mulLeft x).left Z Z)
     (hinv : Set.MapsTo (MonObj.mulLeft x⁻¹).left Z Z) :
     x ∈ translationStabilizer Z := by
-  rw [mem_translationStabilizer_iff]
-  refine Set.Subset.antisymm (fun y hy ↦ ?_) h
-  have hy' := hinv hy
-  rw [← Scheme.Hom.comp_apply, ← Over.comp_left, MonObj.mulLeft_comp_mulLeft, inv_mul_cancel,
-    MonObj.mulLeft_one] at hy'
-  simpa using hy'
+  let := ModObj.regular G
+  let := SchemeAction.translationMulAction G G
+  rw [translationStabilizer_def, TauCeti.mem_stabilizer_set_iff_mapsTo]
+  simp only [translationMulAction_regular_smul]
+  exact ⟨h, hinv⟩
 
 /-- If the underlying space of `G` is Noetherian, a global point stabilizes a closed set `Z`
 as soon as its left translation carries `Z` into itself. -/
 theorem mem_translationStabilizer_iff_mapsTo [TopologicalSpace.NoetherianSpace G.left]
     {Z : Set G.left} (hZ : IsClosed Z) {x : 𝟙_ (Over S) ⟶ G} :
     x ∈ translationStabilizer Z ↔ Set.MapsTo (MonObj.mulLeft x).left Z Z := by
-  refine ⟨fun hx z hz ↦ ?_, fun h ↦ ?_⟩
-  · rw [mem_translationStabilizer_iff] at hx
-    rw [← hx] at hz
-    exact hz
-  · have hx := AlgebraicGeometry.isHomeomorph_mulLeft_left x
-    rw [mem_translationStabilizer_iff]
-    exact IsClosedMap.preimage_eq_of_mapsTo_of_noetherianSpace (X := G.left) hx.isClosedMap
-      hx.injective hZ h
+  let := ModObj.regular G
+  let := SchemeAction.translationMulAction G G
+  have := SchemeAction.continuousConstSMul_translationMulAction (G := G) (X := G)
+  rw [translationStabilizer_def, mem_stabilizer_iff_mapsTo_of_noetherianSpace hZ]
+  simp only [translationMulAction_regular_smul]
 
 end Base
 
@@ -173,20 +180,9 @@ theorem mem_translationStabilizer_of_transporterIdeal_le_ker
       SchemeAction.transporterIdeal G
         (Over.homMk D.subschemeι rfl : Over.mk (D.subschemeι ≫ G.hom) ⟶ G) D ≤ x.left.ker) :
     x ∈ translationStabilizer (D.support : Set G.left) := by
-  let _ : ModObj G G := ModObj.regular G
-  let Y : Over (Spec (.of K)) := Over.mk (D.subschemeι ≫ G.hom)
-  let j : Y ⟶ G := Over.homMk D.subschemeι rfl
-  rw [mem_translationStabilizer_iff_mapsTo D.support.isClosed]
-  have h := (SchemeAction.transporterIdeal_le_ker_iff_forall_smul G j D x).1 hx (toUnit Y) (𝟙 Y)
-  have hj : (toUnit Y ≫ x) • (𝟙 Y ≫ j) = j ≫ MonObj.mulLeft x := by
-    rw [MonObj.comp_mulLeft, Category.id_comp, TauCeti.ModObj.regular_smul_eq_mul]
-  rw [hj] at h
-  have hsupp : ((j ≫ MonObj.mulLeft x).left.ker.support : Set G.left) ⊆ D.support :=
-    SetLike.coe_subset_coe.mpr (Scheme.IdealSheafData.support_antitone h)
-  rintro _ hz
-  rw [← Scheme.IdealSheafData.range_subschemeι] at hz
-  obtain ⟨w, rfl⟩ := hz
-  exact hsupp ((j ≫ MonObj.mulLeft x).left.range_subset_ker_support ⟨w, rfl⟩)
+  let := ModObj.regular G
+  rw [translationStabilizer_def]
+  exact SchemeAction.mem_stabilizer_support_of_transporterIdeal_le_ker D hx
 
 end Field
 
@@ -231,12 +227,13 @@ theorem mem_translationStabilizer_of_pointValue_mem_closure [LocallyOfFiniteType
     (mapsTo_mulLeft_of_pointValue_mem_closure hZ hg)
     (mapsTo_mulLeft_of_pointValue_mem_closure hZ ?_)
   -- Inversion is continuous and carries the stabilizer into itself.
-  have hinv : ι[G].left '' (Over.pointValue ''
-      (translationStabilizer Z : Set (𝟙_ (Over (Spec (.of K))) ⟶ G))) ⊆
-      Over.pointValue '' (translationStabilizer Z : Set (𝟙_ (Over (Spec (.of K))) ⟶ G)) := by
-    rintro _ ⟨_, ⟨h, hh, rfl⟩, rfl⟩
-    exact ⟨h⁻¹, inv_mem hh, rfl⟩
-  exact closure_mono hinv (image_closure_subset_closure_image ι[G].left.continuous ⟨_, hg, rfl⟩)
+  have hinv : Set.MapsTo ι[G].left
+      (Over.pointValue '' (translationStabilizer Z : Set (𝟙_ (Over (Spec (.of K))) ⟶ G)))
+      (Over.pointValue '' (translationStabilizer Z : Set (𝟙_ (Over (Spec (.of K))) ⟶ G))) := by
+    rintro _ ⟨h, hh, rfl⟩
+    exact ⟨h⁻¹, inv_mem hh, by rw [Hom.inv_def, Over.pointValue_comp]⟩
+  rw [Hom.inv_def, Over.pointValue_comp]
+  exact hinv.closure ι[G].left.continuous hg
 
 /-- **The translation stabilizer as a reduced closed subgroup scheme.** Over an algebraically
 closed field, the rational points of the reduced Zariski closure of the translation stabilizer of
@@ -261,39 +258,10 @@ theorem isFinite_transporterIdeal_subschemeι_comp_of_finite [LocallyOfFiniteTyp
       SchemeAction.transporterIdeal G
         (Over.homMk D.subschemeι rfl : Over.mk (D.subschemeι ≫ G.hom) ⟶ G) D).subschemeι ≫
           G.hom) := by
-  let _ : ModObj G G := ModObj.regular G
+  let := ModObj.regular G
   have : IsNoetherian G.left := TauCeti.AlgebraicGeometry.isNoetherian_of_finiteType G.hom
-  set T := SchemeAction.transporterIdeal G
-    (Over.homMk D.subschemeι rfl : Over.mk (D.subschemeι ≫ G.hom) ⟶ G) D
-  let X : Over (Spec (.of K)) := Over.mk (T.subschemeι ≫ G.hom)
-  have : LocallyOfFiniteType X.hom := by
-    dsimp only [X, Over.mk_hom]
-    infer_instance
-  -- Every closed point of the transporter is a rational point of the stabilizer of the support.
-  let φ : closedPoints T.subscheme → translationStabilizer (D.support : Set G.left) :=
-    fun p ↦ ⟨RationalPoint.pointOfClosedPoint (A := X) p.val (mem_closedPoints_iff.mp p.property) ≫
-        Over.homMk T.subschemeι rfl,
-      mem_translationStabilizer_of_transporterIdeal_le_ker D
-        ((Scheme.IdealSheafData.ker_subschemeι T).symm.le.trans
-          (Scheme.Hom.le_ker_comp _ T.subschemeι))⟩
-  have hpt : ∀ x hx, Over.pointValue (RationalPoint.pointOfClosedPoint (A := X) x hx) = x :=
-    fun x hx ↦ RationalPoint.pointOfClosedPoint_apply x hx _
-  have hφ : Function.Injective φ := by
-    intro p q hpq
-    have h := congrArg (fun y ↦ Over.pointValue y.val) hpq
-    simp only [φ, Over.pointValue_comp, Over.homMk_left, hpt] at h
-    exact Subtype.ext (T.subschemeι.isClosedEmbedding.injective h)
-  -- In the Jacobson scheme `T` the finitely many closed points make up the whole space.
-  have : JacobsonSpace T.subscheme := LocallyOfFiniteType.jacobsonSpace X.hom
-  have huniv : (Set.univ : Set T.subscheme).Finite :=
-    isClosed_univ.isLocallyClosed.finite_of_finite_inter_closedPoints (by
-      simpa only [Set.univ_inter] using Set.finite_coe_iff.mp (Finite.of_injective φ hφ))
-  -- A closed subscheme with finitely many points is finite over the field.
-  let _ : G.left.Over (Spec (.of K)) := ⟨G.hom⟩
-  have : LocallyOfFiniteType (G.left ↘ Spec (.of K)) := inferInstanceAs (LocallyOfFiniteType G.hom)
-  refine T.isFinite_subschemeι_comp_of_finite_support K ?_
-  rw [← Scheme.IdealSheafData.range_subschemeι, ← Set.image_univ]
-  exact huniv.image _
+  rw [translationStabilizer_def] at hfin
+  exact SchemeAction.isFinite_transporterIdeal_subschemeι_comp_of_finite_stabilizer D hfin
 
 end AlgClosed
 

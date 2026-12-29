@@ -18,6 +18,7 @@ import TauCeti.AlgebraicGeometry.GroupScheme.Translation
 import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Connected.Component
 import TauCeti.GroupTheory.Divisible.Basic
 
@@ -65,6 +66,8 @@ homomorphism maps the connected component of the identity into that of its targe
   to an extension field is the identity component of the base change.
 * `TauCeti.GroupScheme.subsingleton_connectedComponent_pointValue`: if the connected component of
   the identity is a point, so is the connected component of every rational point.
+* `TauCeti.GroupScheme.finite_points_of_subsingleton_connectedComponent`: if moreover there are
+  finitely many connected components, there are finitely many rational points.
 
 ## References
 
@@ -474,12 +477,23 @@ theorem subsingleton_connectedComponent_pointValue
   let τ := (MonObj.mulLeft q⁻¹).left
   have hτ : Function.Injective τ := (AlgebraicGeometry.isHomeomorph_mulLeft_left q⁻¹).injective
   have hq : τ (Over.pointValue q) = Over.pointValue η[G] := by
-    rw [← Over.pointValue_comp]
-    simp only [MonObj.comp_mulLeft, toUnit_unit, Category.id_comp, inv_mul_cancel,
-      CategoryTheory.Hom.one_def]
+    dsimp only [τ]
+    rw [← Over.pointValue_mul, inv_mul_cancel, Over.pointValue_one]
   intro y hy z hz
   have hsub := τ.continuous.image_connectedComponent_subset (Over.pointValue q)
   rw [hq] at hsub
   exact hτ (he (hsub ⟨y, hy, rfl⟩) (hsub ⟨z, hz, rfl⟩))
+
+/-- A group scheme over a field with finitely many connected components, in which the connected
+component of the identity is a point, has finitely many rational points. -/
+theorem finite_points_of_subsingleton_connectedComponent [Finite (ConnectedComponents G.left)]
+    (he : (connectedComponent (Over.pointValue η[G])).Subsingleton) :
+    Finite (𝟙_ (Over (Spec (.of K))) ⟶ G) := by
+  -- Distinct rational points lie in distinct connected components.
+  refine Finite.of_injective (fun q ↦ (Over.pointValue q : ConnectedComponents G.left))
+    fun p q hpq ↦ ?_
+  exact (AlgebraicGeometry.left_apply_eq_iff_eq p q (IsLocalRing.closedPoint K)).1
+    (subsingleton_connectedComponent_pointValue he q (ConnectedComponents.coe_eq_coe'.1 hpq)
+      mem_connectedComponent)
 
 end TauCeti.GroupScheme
