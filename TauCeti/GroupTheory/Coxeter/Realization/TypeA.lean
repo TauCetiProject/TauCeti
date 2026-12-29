@@ -36,9 +36,11 @@ which type `A` Soergel bimodules, Rouquier complexes and triply graded link homo
 is faithful on `k^n`, but not on the span of the roots in general: for `n = 2` and `k = 𝔽₂` the
 reflection fixes `α_1 = -α_1`.
 
-The module `k^n` is `Fin n →₀ k`, the module on which `TauCeti.adjDemazure` is defined, and the
-coordinates are numbered from `0`: the coordinates `i` and `i + 1` of the `i`-th simple reflection
-are `TauCeti.BraidGroup.strand i` and `TauCeti.BraidGroup.strandSucc i`.
+The module `k^n` is `Fin n →₀ k`, the module from whose symmetric algebra the divided differences
+`TauCeti.demazure` and `TauCeti.adjDemazure` on `k[x_1, …, x_n]` are built, by transport along
+`SymmetricAlgebra.equivMvPolynomial Finsupp.basisSingleOne`, so the comparison theorems need no
+change of carrier. The coordinates are numbered from `0`: the coordinates `i` and `i + 1` of the
+`i`-th simple reflection are `TauCeti.BraidGroup.strand i` and `TauCeti.BraidGroup.strandSucc i`.
 
 ## Main definitions
 
