@@ -14,14 +14,17 @@ import TauCeti.RingTheory.Finiteness.Tower
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
-# Stable lattices in comodules over a scalar extension
+# Stable lattices in comodules
 
-Let `C` be a flat coalgebra over a noetherian commutative ring `R`, and let `A` be a commutative
-`R`-algebra. A comodule `M` over `A ⊗[R] C` is a comodule over `C` by restriction of scalars
-(`TauCeti.Comodule.restrictScalars`). If `M` is finitely generated over `A`, it is spanned over `A`
-by a `C`-subcomodule `L` that is finitely generated over `R`, and `L` can be chosen to contain any
-given finitely generated `R`-submodule. If `A` is a localization of `R`, then `a ⊗ v ↦ a • v` is an
-isomorphism of comodules `A ⊗[R] L ≃ M` for every spanning subcomodule `L`.
+Let `C` be a flat coalgebra over a noetherian commutative ring `R`, and let `M` be a `C`-comodule
+that is also a finitely generated module over a ring `A`. Then `M` is spanned over `A` by a
+`C`-subcomodule `L` that is finitely generated over `R`, and `L` can be chosen to contain any given
+finitely generated `R`-submodule. The coaction need not be `A`-linear.
+
+The main example is a comodule `M` over `A ⊗[R] C`, for a commutative `R`-algebra `A`, which is a
+comodule over `C` by restriction of scalars (`TauCeti.Comodule.restrictScalars`). If `A` is a
+localization of `R`, then `a ⊗ v ↦ a • v` is an isomorphism of comodules `A ⊗[R] L ≃ M` for every
+spanning subcomodule `L`.
 
 For a noetherian domain `O` with fraction field `K` and the coordinate ring `C` of a flat affine
 group scheme `G` over `O`, these results say that every finite-dimensional representation `V` of the
@@ -54,41 +57,36 @@ namespace TauCeti.Subcomodule
 
 section Existence
 
-variable {A M : Type*} [CommSemiring A] [AddCommMonoid M] [Module A M] [Module.Finite A M]
+variable {A M : Type*} [Semiring A] [AddCommMonoid M] [Module A M] [Module.Finite A M]
 
 /-- **Finitely generated spanning subcomodules**, for a locally finite comodule. Let `M` be a
-comodule over `A ⊗[R] C` that is finitely generated over `A`, such that every element of `M` lies in
-a `C`-subcomodule that is finitely generated over `R`. Then every finitely generated `R`-submodule
-`P` of `M` is contained in a `C`-subcomodule of `M` that is finitely generated over `R` and spans
-`M` over `A`. The assumption on elements holds if `C` is projective over `R`
+`C`-comodule that is also a finitely generated module over a semiring `A`, such that every element
+of `M` lies in a subcomodule that is finitely generated over `R`. Then every finitely generated
+`R`-submodule `P` of `M` is contained in a subcomodule of `M` that is finitely generated over `R`
+and spans `M` over `A`. The assumption on elements holds if `C` is projective over `R`
 (`TauCeti.Subcomodule.exists_finite_subcomodule_mem`), and if `C` is flat and `R` is a noetherian
-ring (`TauCeti.Subcomodule.exists_finite_subcomodule_mem_of_flat`). -/
-theorem exists_finite_le_span_eq_top_of_exists_mem {R C : Type*} [CommSemiring R] [Algebra R A]
-    [AddCommMonoid C] [Module R C] [Coalgebra R C] [Module R M] [IsScalarTower R A M]
-    [Comodule A (A ⊗[R] C) M]
-    (hM : letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
-      ∀ m : M, ∃ N : Subcomodule R C M, Module.Finite R N.toSubmodule ∧ m ∈ N)
+ring (`TauCeti.Subcomodule.exists_finite_subcomodule_mem_of_flat`). For a comodule over
+`A ⊗[R] C`, use the structure `TauCeti.Comodule.restrictScalars`. -/
+theorem exists_finite_le_span_eq_top_of_exists_mem {R C : Type*} [CommSemiring R]
+    [AddCommMonoid C] [Module R C] [Coalgebra R C] [Module R M] [Comodule R C M]
+    (hM : ∀ m : M, ∃ N : Subcomodule R C M, Module.Finite R N.toSubmodule ∧ m ∈ N)
     {P : Submodule R M} (hP : P.FG) :
-    letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
     ∃ L : Subcomodule R C M, Module.Finite R L.toSubmodule ∧ P ≤ L.toSubmodule ∧
       Submodule.span A (L : Set M) = ⊤ := by
-  let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
   obtain ⟨Q, hQ, hspan⟩ := Module.Finite.exists_fg_span_eq_top R (A := A) (M := M)
   obtain ⟨L, hL, hPQL⟩ := exists_finite_subcomodule_of_fg_of_exists_mem hM (P ⊔ Q) (hP.sup hQ)
   have hQL : (Q : Set M) ⊆ L := SetLike.coe_subset_coe.mpr (le_sup_right.trans hPQL)
   exact ⟨L, hL, le_sup_left.trans hPQL, top_unique (hspan.ge.trans (Submodule.span_mono hQL))⟩
 
 /-- **Finitely generated spanning subcomodules.** Let `C` be a flat coalgebra over a noetherian ring
-`R`, and `M` a comodule over `A ⊗[R] C` that is finitely generated over `A`. Every finitely
-generated `R`-submodule `P` of `M` is contained in a `C`-subcomodule of `M` that is finitely
+`R`, and `M` a `C`-comodule that is also a finitely generated module over a semiring `A`. Every
+finitely generated `R`-submodule `P` of `M` is contained in a subcomodule of `M` that is finitely
 generated over `R` and spans `M` over `A`. -/
-theorem exists_finite_le_span_eq_top {R C : Type*} [CommRing R] [IsNoetherianRing R] [Algebra R A]
+theorem exists_finite_le_span_eq_top {R C : Type*} [CommRing R] [IsNoetherianRing R]
     [AddCommMonoid C] [Module R C] [Coalgebra R C] [Module.Flat R C] [Module R M]
-    [IsScalarTower R A M] [Comodule A (A ⊗[R] C) M] {P : Submodule R M} (hP : P.FG) :
-    letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
+    [Comodule R C M] {P : Submodule R M} (hP : P.FG) :
     ∃ L : Subcomodule R C M, Module.Finite R L.toSubmodule ∧ P ≤ L.toSubmodule ∧
       Submodule.span A (L : Set M) = ⊤ :=
-  let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
   exists_finite_le_span_eq_top_of_exists_mem exists_finite_subcomodule_mem_of_flat hP
 
 end Existence
@@ -97,15 +95,15 @@ section FullLattice
 
 variable {O C V : Type*} (K : Type*) [CommRing O] [IsNoetherianRing O] [Field K] [Algebra O K]
   [IsFractionRing O K] [AddCommMonoid C] [Module O C] [Coalgebra O C] [Module.Flat O C]
-  [AddCommGroup V] [Module K V] [Module O V] [IsScalarTower O K V] [Comodule K (K ⊗[O] C) V]
+  [AddCommGroup V] [Module K V] [Module O V] [IsScalarTower O K V] [Comodule O C V]
 
 /-- **Existence of stable lattices.** Let `C` be a flat coalgebra over a noetherian domain `O` with
-fraction field `K`, and `V` a finite-dimensional comodule over `K ⊗[O] C`. Every finitely generated
-`O`-submodule `P` of `V` is contained in a full `O`-lattice of `V` that is a `C`-subcomodule. -/
+fraction field `K`, and `V` a finite-dimensional `K`-vector space with a `C`-comodule structure over
+`O`. Every finitely generated `O`-submodule `P` of `V` is contained in a full `O`-lattice of `V`
+that is a subcomodule. For a comodule over `K ⊗[O] C`, use the structure
+`TauCeti.Comodule.restrictScalars`. -/
 theorem exists_le_isFullLattice [Module.Finite K V] {P : Submodule O V} (hP : P.FG) :
-    letI := Comodule.restrictScalars (R := O) (A := K) (C := C) (M := V)
     ∃ L : Subcomodule O C V, P ≤ L.toSubmodule ∧ L.toSubmodule.IsFullLattice K := by
-  let := Comodule.restrictScalars (R := O) (A := K) (C := C) (M := V)
   obtain ⟨L, hL, hPL, hspan⟩ := exists_finite_le_span_eq_top (A := K) (C := C) hP
   have := Submodule.IsLattice.of_fg K (Module.Finite.iff_fg.mp hL)
   exact ⟨L, hPL, ⟨hspan⟩⟩
