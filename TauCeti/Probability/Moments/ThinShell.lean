@@ -110,6 +110,20 @@ theorem MeasureTheory.Measure.directionalThinShellWidth_def (μ : Measure E) :
       (⨆ u : Metric.sphere (0 : E) 1, ∫ x, ⟪x, (u : E)⟫ * ‖x‖ ^ 2 ∂μ) /
         Real.sqrt (finrank ℝ E) := (rfl)
 
+/-- A uniform upper bound on mixed third moments in unit directions bounds the
+directional width after normalization by the square root of the dimension. -/
+theorem MeasureTheory.Measure.directionalThinShellWidth_le_div (μ : Measure E) {C : ℝ}
+    (h : ∀ u : E, ‖u‖ = 1 → (∫ x, ⟪x, u⟫ * ‖x‖ ^ 2 ∂μ) ≤ C) :
+    μ.directionalThinShellWidth ≤ C / Real.sqrt (finrank ℝ E) := by
+  rw [Measure.directionalThinShellWidth_def]
+  rcases Nat.eq_zero_or_pos (finrank ℝ E) with hn | hn
+  · simp [hn]
+  have := Module.nontrivial_of_finrank_pos hn
+  have : Nonempty (Metric.sphere (0 : E) 1) :=
+    (NormedSpace.sphere_nonempty.mpr zero_le_one).coe_sort
+  exact div_le_div_of_nonneg_right
+    (ciSup_le fun u ↦ h u (norm_eq_of_mem_sphere u)) (Real.sqrt_nonneg _)
+
 /-- Opposite unit directions give opposite mixed moments, so the width is nonnegative. -/
 @[simp] theorem MeasureTheory.Measure.directionalThinShellWidth_nonneg (μ : Measure E) :
     0 ≤ μ.directionalThinShellWidth := by
@@ -185,12 +199,10 @@ theorem directionalThinShellWidth_le [IsFiniteMeasure μ]
     (h : IsCenteredWithCovariance id LinearMap.id μ)
     (h4 : MemLp (fun x ↦ ‖x‖ ^ 2) 2 μ) :
     μ.directionalThinShellWidth ≤ Real.sqrt (μ.thinShellVar / finrank ℝ E) := by
-  rw [Measure.directionalThinShellWidth_def, Real.sqrt_div μ.thinShellVar_nonneg]
-  refine div_le_div_of_nonneg_right
-    (Real.iSup_le (fun u ↦ Real.le_sqrt_of_sq_le ?_) (Real.sqrt_nonneg _)) (Real.sqrt_nonneg _)
-  simpa only [LinearMap.id_apply, real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere u,
-    one_pow, one_mul] using
-    h.sq_integral_inner_mul_norm_sq_le h4 (u : E)
+  rw [Real.sqrt_div μ.thinShellVar_nonneg]
+  refine μ.directionalThinShellWidth_le_div fun u hu ↦ Real.le_sqrt_of_sq_le ?_
+  simpa only [LinearMap.id_apply, real_inner_self_eq_norm_sq, hu, one_pow, one_mul] using
+    h.sq_integral_inner_mul_norm_sq_le h4 u
 
 end TauCeti.IsCenteredWithCovariance
 
