@@ -135,8 +135,7 @@ theorem isGeneralPosition_iff_of_rank_eq_three (h : Module.rank K V = 3) {x : ι
     have := (linearIndepOn_univ_iff.2 ((key i j k).1 (hc i j k hij hik hjk))).image_of_comp
     convert this using 1
     ext a
-    simp only [Finset.coe_insert, Finset.coe_singleton, Set.image_univ, Matrix.range_cons,
-      Matrix.range_empty, Set.union_empty, Set.singleton_union]
+    simp [or_comm, or_left_comm]
 
 /-- A family indexed by `Fin (n + 1)` is in general position if its tail is, and the representative
 of its first point avoids the span of any finite number, less than the dimension of `V`, of the
@@ -186,7 +185,8 @@ theorem exists_forall_isGeneralPosition_cons [Infinite K] [Nontrivial V] {n : �
     cases o with
     | none => exact bot_ne_top
     | some a =>
-      intro (htop : span K _ = ⊤)
+      simp only [W, Option.elim_some]
+      intro htop
       have hle := rank_span_finset_le (R := K) (a.2.val.image fun i ↦ (a.1.val i).rep)
       rw [Finset.coe_image, htop, rank_top] at hle
       exact (hle.trans (Nat.cast_le.2 Finset.card_image_le)).not_gt a.2.property

@@ -77,8 +77,7 @@ theorem exact_iff_forall_exists (S : ShortComplex (Rep.{w} k G)) :
   refine (exact_iff_function_exact S).trans
     ⟨fun h x ↦ (h x).1, fun h x ↦ ⟨h x, ?_⟩⟩
   rintro ⟨y, rfl⟩
-  rw [← Representation.IntertwiningMap.comp_apply, ← Rep.hom_comp, S.zero, Rep.zero_hom,
-    Representation.IntertwiningMap.coe_zero, Pi.zero_apply]
+  simpa [-ShortComplex.zero] using congr(($S.zero).hom y)
 
 /-- In a short exact sequence of representations with maps `f` and `g`, a `k`-linear section `s`
 of `g` has a complementary `k`-linear retraction `r` of `f`: `f r + s g = 1`. -/

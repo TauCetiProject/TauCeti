@@ -132,9 +132,8 @@ theorem reindexHom_refl :
 theorem reindexHom_comp (e : Fin m ↪ Fin n) (f : Fin l ↪ Fin m) :
     S.reindexHom k e ≫ S.reindexHom k f = S.reindexHom k (f.trans e) :=
   Rep.ofMulAction_hom_ext fun x ↦ by
-    rw [Rep.hom_comp, Representation.IntertwiningMap.comp_apply, reindexHom_single,
-      reindexHom_single, reindexHom_single]
-    exact congrArg (single · 1) (Subtype.ext (Function.Embedding.ext fun _ ↦ rfl))
+    have h : S.reindex f (S.reindex e x) = S.reindex (f.trans e) x := by ext; simp
+    simp [h]
 
 variable (n) in
 /-- Iterating a permutation of the entries. -/
@@ -216,15 +215,16 @@ instance : Mono (S.inclusionHom k n) :=
 theorem hochschildBoundary_comp_inclusionHom (n : ℕ) :
     (S.precyclic k).hochschildBoundary n ≫ S.inclusionHom k (n + 1) =
       S.inclusionHom k (n + 2) ≫ configurationDifferential k G X (n + 1) := by
-  rw [PrecyclicObject.hochschildBoundary_def, configurationDifferential_def, Preadditive.sum_comp,
-    Preadditive.comp_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Preadditive.zsmul_comp, Preadditive.comp_zsmul]
-  refine congrArg _ (Rep.ofMulAction_hom_ext fun x ↦ ?_)
-  rw [Rep.hom_comp, Rep.hom_comp, Representation.IntertwiningMap.comp_apply,
-    Representation.IntertwiningMap.comp_apply, precyclic_δ, reindexHom_single,
-    inclusionHom_single, inclusionHom_single, coe_reindex_succAboveEmb]
-  exact (MulActionHom.toRepRes_hom_single (φ := MonoidHom.id G) (configurationFace G X i) _ _).symm
+  have hface (i : Fin (n + 2)) : S.reindexHom k (Fin.succAboveEmb i) ≫ S.inclusionHom k (n + 1) =
+      S.inclusionHom k (n + 2) ≫ (configurationFace G X i).toRepRes (φ := MonoidHom.id G) :=
+    Rep.ofMulAction_hom_ext fun x ↦ by
+      have h : single (configurationFace G X i x) 1 =
+          ((configurationFace G X i).toRepRes (k := k) (φ := MonoidHom.id G)).hom
+            (single (x : Fin (n + 2) ↪ X) 1) :=
+        (MulActionHom.toRepRes_hom_single (φ := MonoidHom.id G) _ _ _).symm
+      simpa [-coe_reindex, coe_reindex_succAboveEmb] using h
+  simp [PrecyclicObject.hochschildBoundary_def, configurationDifferential_def,
+    Preadditive.sum_comp, Preadditive.comp_sum, hface]
 
 /-- The Hochschild complex of a system of configurations in `X` is a subcomplex of the complex of
 ordered configurations of `X`. -/
@@ -390,17 +390,15 @@ private theorem barBoundary_hom_apply (c : MonoidAlgebra k (S.carrier (n + 2))) 
     ((S.precyclic k).barBoundary n).hom c =
       ∑ i : Fin (n + 1), (-1 : ℤ) ^ (i : ℕ) •
         (S.reindexHom k (Fin.succAboveEmb i.castSucc)).hom c := by
-  simp only [PrecyclicObject.barBoundary_def, precyclic_δ, Rep.sum_hom, Rep.zsmul_hom,
-    Pi.smul_apply, Representation.IntertwiningMap.sum_apply,
-    Representation.IntertwiningMap.coe_zsmul]
+  simp [PrecyclicObject.barBoundary_def, Rep.sum_hom, Rep.zsmul_hom,
+    Representation.IntertwiningMap.sum_apply]
 
 /-- The Hochschild boundary of a chain is the alternating sum of all its faces. -/
 private theorem hochschildBoundary_hom_apply (c : MonoidAlgebra k (S.carrier (n + 2))) :
     ((S.precyclic k).hochschildBoundary n).hom c =
       ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • (S.reindexHom k (Fin.succAboveEmb i)).hom c := by
-  simp only [PrecyclicObject.hochschildBoundary_def, precyclic_δ, Rep.sum_hom, Rep.zsmul_hom,
-    Pi.smul_apply, Representation.IntertwiningMap.sum_apply,
-    Representation.IntertwiningMap.coe_zsmul]
+  simp [PrecyclicObject.hochschildBoundary_def, Rep.sum_hom, Rep.zsmul_hom,
+    Representation.IntertwiningMap.sum_apply]
 
 /-- For the alternating sum of all the faces but the last, the cone contracts cycles. -/
 private theorem barBoundary_cone {a : X} {c : MonoidAlgebra k (S.carrier (n + 2))}
@@ -509,9 +507,7 @@ configurations. -/
 theorem toConfigurationComplex_comp_εToSingle₀ :
     S.toConfigurationComplex k ≫ configurationComplex.εToSingle₀ k G X = S.εToSingle₀ k := by
   refine HomologicalComplex.to_single_hom_ext ?_
-  rw [HomologicalComplex.comp_f, configurationComplex.εToSingle₀_f_zero, toConfigurationComplex_f,
-    Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp,
-    inclusionHom_comp_permutationAugmentation, εToSingle₀_f_zero]
+  simp
 
 variable {k S} in
 /-- Up to the coefficient of the empty word, the last remaining face of a word of length `1` is the
@@ -538,10 +534,13 @@ instance quasiIso_εToSingle₀ [S.HasCommonExtensions] : QuasiIso (S.εToSingle
     ((Rep.exact_iff_forall_exists _).2 fun c hc ↦ ?_)
   obtain ⟨a, ha⟩ := exists_mem_supported_canPrepend c
   refine ⟨S.cone k a 1 c, ?_⟩
-  have h₁ := reindexHom_succ_cone ha 0
-  rw [reindexHom_carrier_zero (Classical.arbitrary _), hc, single_zero, map_zero] at h₁
-  rw [hochschildBoundary_hom_apply, Fin.sum_univ_succ, Fin.sum_univ_one]
-  simpa [reindexHom_zero_cone ha] using h₁
+  -- deleting the only letter of the words of `c` gives the coefficient sum of `c`, which is `0`
+  have h₁ : (S.reindexHom k (Fin.succAboveEmb (Fin.succ 0))).hom (S.cone k a 1 c) = 0 := by
+    rw [reindexHom_succ_cone ha, reindexHom_carrier_zero (Classical.arbitrary _), hc, single_zero,
+      map_zero]
+  rw [hochschildBoundary_hom_apply, Fin.sum_univ_succ, Fin.sum_univ_one,
+    reindexHom_zero_cone ha, h₁]
+  simp
 
 /-- The inclusion of the Hochschild complex of a system of configurations with common extensions in
 the complex of ordered configurations is a quasi-isomorphism. -/
