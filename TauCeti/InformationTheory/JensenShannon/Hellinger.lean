@@ -8,6 +8,8 @@ module
 public import TauCeti.InformationTheory.Hellinger.Basic
 public import TauCeti.InformationTheory.JensenShannon.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Basic.ENNReal.Real
 import TauCeti.InformationTheory.JensenShannon.Fun
 import TauCeti.InformationTheory.JensenShannon.Integral
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
@@ -72,8 +74,7 @@ private lemma mul_mul_log_add_le_mul_sub_rpow_of_pos {a b u v : ℝ} (ha0 : 0 < 
     linarith
   have hlog := mul_log_div u hv.ne'
   have hrpow : v * (u / v) ^ b = u ^ b * v ^ (1 - b) := by
-    rw [div_rpow hu hv.le, rpow_sub hv, rpow_one]
-    ring
+    rw [div_eq_inv_mul, mul_inv_mul_rpow_eq_rpow_one_sub_mul_rpow b hv, mul_comm]
   calc a * (u * log u) + (1 - a) * (v * log v) = v * jensenShannonFun a (u / v) := by
         rw [jensenShannonFun_def, hsum, log_inv]
         have hvv : v * v⁻¹ = 1 := mul_inv_cancel₀ hv.ne'
@@ -196,9 +197,8 @@ theorem jensenShannon_le_sqrt_mul_sqHellinger (hα : α ≤ 1) (μ ν : Measure 
       mul_self_sqrt (by norm_num), sqrt_mul α.coe_nonneg]
     ring
   have hone : ENNReal.ofReal (1 / 2) * μ univ + ENNReal.ofReal (1 - 1 / 2) * ν univ = 1 := by
-    rw [measure_univ, measure_univ, mul_one, mul_one, ← ENNReal.ofReal_add (by norm_num)
-      (by norm_num)]
-    norm_num
+    rw [measure_univ, measure_univ, mul_one, mul_one, add_comm,
+      ofReal_sub_add_ofReal (by norm_num) (by norm_num), ENNReal.ofReal_one]
   rw [hC, hone, mul_one, hellingerIntegral_one_half, ← ENNReal.ofReal_mul (by positivity)] at h
   refine (ENNReal.le_sub_of_add_le_right ENNReal.ofReal_ne_top h).trans_eq ?_
   rw [← ENNReal.ofReal_sub _ (mul_nonneg (by positivity) (hellingerAffinity_nonneg μ ν)),
