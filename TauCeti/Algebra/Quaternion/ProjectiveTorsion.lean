@@ -48,8 +48,9 @@ theorem exists_pow_eq_one_of_pow_eq_algebraMap {x : ℍ[K,a,b,c]} {n : ℕ} {s :
       minpoly.dvd K x (by rw [map_sub, aeval_X_pow, aeval_C, hpow, sub_self])
     rw [TauCeti.QuaternionAlgebra.minpoly_eq_of_notMem_range hx, ← reducedTrace_apply] at h
     simpa [q] using Polynomial.map_dvd f h
+  have hs' := (map_ne_zero f).mpr hs
   have hsep := (separable_X_pow_sub_C (f s) (n := n)
-    (by simpa using (map_ne_zero f).mpr hn) ((map_ne_zero f).mpr hs)).of_dvd hd
+    (by simpa using (map_ne_zero f).mpr hn) hs').of_dvd hd
   have hcard : q.roots.card = 2 := by
     rw [IsAlgClosed.card_roots_eq_natDegree]
     exact (isMonicOfDegree_sub_add_two _ _).natDegree_eq
@@ -60,9 +61,9 @@ theorem exists_pow_eq_one_of_pow_eq_algebraMap {x : ℍ[K,a,b,c]} {n : ℕ} {s :
   have hα := hroot α (by simp [hr])
   have hβ := hroot β (by simp [hr])
   have hn' : n ≠ 0 := fun h ↦ hn (by simp [h])
-  have hα0 : α ≠ 0 := fun h ↦ (map_ne_zero f).mpr hs (by rw [← hα, h, zero_pow hn'])
-  have hβ0 : β ≠ 0 := fun h ↦ (map_ne_zero f).mpr hs (by rw [← hβ, h, zero_pow hn'])
-  refine ⟨α / β, by rw [div_pow, hα, hβ, div_self ((map_ne_zero f).mpr hs)],
+  have hα0 := ne_zero_pow hn' (hα.trans_ne hs')
+  have hβ0 := ne_zero_pow hn' (hβ.trans_ne hs')
+  refine ⟨α / β, by rw [div_pow, hα, hβ, div_self hs'],
     (div_eq_one_iff_eq hβ0).not.mpr hne, ?_⟩
   obtain ⟨ht, hd⟩ := roots_X_sq_sub_C_mul_X_add_C_eq_pair_iff.mp hr
   rw [map_sub, map_div₀, map_pow, map_ofNat, ht, hd]

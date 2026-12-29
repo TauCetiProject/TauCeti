@@ -371,10 +371,7 @@ theorem add_inv_mem_range_iff_finrank_adjoin_le_two [NumberField k] [NeZero n]
   by_cases hn : 2 < n
   · let E := k⟮ξ⟯
     let z := AdjoinSimple.gen k ξ
-    have hz : IsPrimitiveRoot z n := by
-      apply IsPrimitiveRoot.of_map_of_injective (f := E.val) _ E.val.injective
-      rw [coe_val, AdjoinSimple.coe_gen]
-      exact hξ
+    have hz : IsPrimitiveRoot z n := IsPrimitiveRoot.coe_submonoidClass_iff.mp hξ
     have : IsCyclotomicExtension {n} k E := hξ.intermediateField_adjoin_isCyclotomicExtension k
     have : NumberField E := IsCyclotomicExtension.numberField {n} k E
     rw [← Module.finrank_mul_finrank k k⟮z + z⁻¹⟯ E, hz.finrank_adjoin_add_inv_eq_two hn] at h
