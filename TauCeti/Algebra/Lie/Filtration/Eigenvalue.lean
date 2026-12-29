@@ -110,8 +110,8 @@ theorem ofEigenspaceAd_layer_eq_eigenspace_sup (h : L) (i : ℤ) :
 theorem ofEigenspaceAd_neg_layer_neg (h : L) (i : ℤ) :
     (ofEigenspaceAd R (-h)).layer (-i) =
       ⨆ (j : ℤ) (_ : j ≤ i), (ad R L h).eigenspace (j : R) := by
-  rw [ofEigenspaceAd_layer]
-  exact (Equiv.neg ℤ).iSup_congr fun j ↦ by simp [Module.End.eigenspace_neg, neg_le]
+  simpa only [neg_neg, weightFiltration_def, ← ad_eq_toEnd] using
+    ofEigenspaceAd_layer_eq_weightFiltration (R := R) (-h) (-i)
 
 /-- **Opposite filtrations meet in the eigenspaces.** Layer `i` of the filtration of `h` is the sum
 of the eigenspaces of `ad h` at the integers `j ≥ i`, and layer `-i` of the filtration of `-h` is

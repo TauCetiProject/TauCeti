@@ -22,7 +22,6 @@ import TauCeti.RingTheory.Ideal.Quotient.Defs
 import TauCeti.RingTheory.PowerSeries.DifferentialEquation
 import TauCeti.RingTheory.PowerSeries.Exp.Basic
 import TauCeti.RingTheory.PowerSeries.Jet.Basic
-import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
 # Horizontal reductions of a connection on the formal disc
@@ -68,25 +67,6 @@ namespace TauCeti
 
 variable {K 𝔤 : Type*} [CommRing K] [LieRing 𝔤] [LieAlgebra K 𝔤]
   {𝔫 : LieSubalgebra K 𝔤} {𝔭 : Submodule K 𝔤}
-
-/-! ### The derivation term of the gauge transformation -/
-
-section Series
-
-variable [Algebra ℚ K] {L : Type*} [LieRing L] [LieAlgebra K L]
-
-/-- The contribution of the derivation to the exponential gauge transformation. -/
-private theorem expGauge_eq_zero_expGauge_sub (D : LieDerivation K L L) {x : L} {N : ℕ}
-    (hx : ad K L x ^ N = 0) (A : L) :
-    D.expGauge x A = (0 : LieDerivation K L L).expGauge x A -
-      PowerSeries.aevalOfPowEqZero (ad K L x) hx (PowerSeries.expSubOneDivX K) (D x) := by
-  rw [D.expGauge_eq_sum hx, LieDerivation.expGauge_eq_sum _ hx, PowerSeries.aevalOfPowEqZero_apply,
-    PowerSeries.aeval_trunc, LinearMap.sum_apply]
-  simp only [PowerSeries.coeff_expSubOneDivX, one_div, LieDerivation.coe_zero, Pi.zero_apply,
-    sub_zero, map_sub, smul_sub, sum_sub_distrib, LinearMap.smul_apply]
-  abel
-
-end Series
 
 /-! ### The inclusion of `C ⊗ 𝔫` and the projection to it -/
 
@@ -176,12 +156,10 @@ private theorem expGauge_inclC_mem_iff (h : IsCompl 𝔫.toSubmodule 𝔭) (δ :
       IsSolution h a z (Lie.Derivation.ofDerivation 𝔫 δ z) := by
   obtain ⟨M, hM⟩ := isNilpotent_ad_of_inclC h hz
   obtain ⟨N, hN⟩ := hz
-  replace hM := pow_eq_zero_of_le (le_max_left M N) hM
-  replace hN := pow_eq_zero_of_le (le_max_right M N) hN
   have hproj (w : C ⊗[K] 𝔫) : projC C h (inclC 𝔫 C w) = w :=
     Submodule.baseChange_projectionOnto_baseChange_subtype h w
   rw [isSolution_iff h hM, ← projC_eq_zero_iff h,
-    expGauge_eq_zero_expGauge_sub _ hN, map_sub,
+    LieDerivation.expGauge_eq_zero_expGauge_sub _ hN, map_sub,
     Lie.Derivation.ofDerivation_map (d := δ) _ (by simp),
     ← LieHom.map_aevalOfPowEqZero_ad _ hM, hproj, sub_eq_zero, eq_comm]
 
