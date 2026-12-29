@@ -28,6 +28,8 @@ invariant `κ : B(GL_n) → π₁(GL_n)_Γ = ℤ`.
 
 ## Main results
 
+* `Matrix.GeneralLinearGroup.range_map_le_ker_kottwitzHom`: the Kottwitz homomorphism is trivial on
+  integral matrices with integral inverse.
 * `MonoidHom.TwistedConjClasses.toCoinvariants_kottwitzHom`: this is the general construction
   `MonoidHom.TwistedConjClasses.toCoinvariants` for the homomorphism `b ↦ ord (det b)` and the
   trivial action on `ℤ`.
@@ -67,6 +69,19 @@ theorem kottwitzHom_map {σ : R →+* R} (hv : ∀ x, v (σ x) = v x) (b : Gener
   apply Multiplicative.toAdd.injective
   rw [toAdd_kottwitzHom_apply, toAdd_kottwitzHom_apply, ← val_det_apply, GeneralLinearGroup.map_det]
   simp [Valuation.ord_def, hv]
+
+variable {v} in
+/-- If `v` is at most `1` on the image of `f : S →+* R`, the matrices in the image of `GL_n(S)` lie
+in the kernel of the Kottwitz homomorphism. -/
+theorem range_map_le_ker_kottwitzHom {S : Type*} [CommRing S] {f : S →+* R}
+    (hf : ∀ x, v (f x) ≤ 1) : (map (n := ι) f).range ≤ (kottwitzHom v).ker := by
+  rintro _ ⟨g, rfl⟩
+  let := f.toAlgebra
+  have hone : v (f (g : Matrix ι ι S).det) = 1 :=
+    Valuation.Integers.one_of_isUnit' (det g).isUnit hf
+  rw [MonoidHom.mem_ker, ← toAdd_eq_zero, toAdd_kottwitzHom_apply, ← val_det_apply,
+    GeneralLinearGroup.map_det]
+  simp [Valuation.ord_def, hone]
 
 end Matrix.GeneralLinearGroup
 
