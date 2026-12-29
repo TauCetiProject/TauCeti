@@ -285,41 +285,31 @@ private theorem ker_toBorelTensor :
     obtain ⟨y, rfl⟩ := (tensorCoordinateAlgEquiv R m).surjective x
     rw [RingHom.mem_ker, RingHom.coe_coe, toBorelTensor_tensorCoordinateAlgEquiv] at hx
     have hy := RingHom.mem_ker.mp (hle ((Ideal.ker_tensorProduct_map_id_quotient _).le hx))
-    rwa [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
-      Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem] at hy
+    simpa [q, Ideal.Quotient.eq_zero_iff_mem] using hy
   · -- The point `toBorelTensor` lies in `B`, because its symplectic part lies in `B ∩ Sp₂ₘ`.
     have hs : (toBorelTensor R m).comp (symplecticPartAlgHom R m) =
         Algebra.TensorProduct.includeRight.comp
           (Ideal.Quotient.mkₐ R (Symplectic.IsotropicFlag.definingHopfIdeal R m).toIdeal) := by
       ext x
-      rw [← tensorCoordinateAlgEquiv_comp_includeRight, AlgHom.comp_apply, AlgHom.comp_apply,
-        AlgEquiv.toAlgHom_apply, toBorelTensor_tensorCoordinateAlgEquiv,
-        Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.map_tmul, map_one,
-        AlgHom.comp_apply, Algebra.TensorProduct.includeRight_apply]
+      simp [← tensorCoordinateAlgEquiv_comp_includeRight, toBorelTensor]
     have h := (comp_symplecticPartAlgHom_mem_iff (toBorelTensor R m)).mp <| hs ▸
       CommHopfAlgCat.toConv_comp_mkₐ_mem_quotientPointsSubgroup _ _ _ _
     exact fun x hx ↦ (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mp h x
       (HopfIdeal.mem_toIdeal.mp hx)
-
-/-- `borelTensorAlgEquiv`, for the quotient ring that underlies the coordinate Hopf algebra of the
-Borel subgroup. -/
-private noncomputable def borelQuotientAlgEquiv :
-    (coordinateHopfAlgebra R m ⧸ (borelHopfIdeal R m).toIdeal) ≃ₐ[R]
-      R[T;T⁻¹] ⊗[R] Symplectic.IsotropicFlag.coordinateHopfAlgebra R m :=
-  (Ideal.quotientEquivAlgOfEq R (ker_toBorelTensor R m).symm).trans
-    (Ideal.quotientKerAlgEquivOfSurjective (toBorelTensor_surjective R m))
-
-private theorem borelQuotientAlgEquiv_mk (x : coordinateHopfAlgebra R m) :
-    borelQuotientAlgEquiv R m (Ideal.Quotient.mk _ x) = toBorelTensor R m x := by
-  rw [borelQuotientAlgEquiv, AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk,
-    Ideal.quotientKerAlgEquivOfSurjective_mk]
 
 /-- **The Borel subgroup of `GSp₂ₘ` is `𝔾_m × (B ∩ Sp₂ₘ)` as a scheme**, by
 `(h, r) ↦ (r, h μ(r)⁻¹)`, over every commutative ring. It is not an isomorphism of groups. -/
 noncomputable def borelTensorAlgEquiv :
     CommHopfAlgCat.quotient (coordinateHopfAlgebra R m) (borelHopfIdeal R m) ≃ₐ[R]
       R[T;T⁻¹] ⊗[R] Symplectic.IsotropicFlag.coordinateHopfAlgebra R m :=
-  borelQuotientAlgEquiv R m
+  (Ideal.quotientEquivAlgOfEq R (ker_toBorelTensor R m).symm).trans
+    (Ideal.quotientKerAlgEquivOfSurjective (toBorelTensor_surjective R m))
+
+private theorem borelTensorAlgEquiv_mk (x : coordinateHopfAlgebra R m) :
+    borelTensorAlgEquiv R m (Ideal.Quotient.mk (borelHopfIdeal R m).toIdeal x) =
+      toBorelTensor R m x := by
+  rw [borelTensorAlgEquiv, AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk,
+    Ideal.quotientKerAlgEquivOfSurjective_mk]
 
 /-- `borelTensorAlgEquiv` is the restriction to the Borel subgroup of the isomorphism
 `GSp₂ₘ ≅ 𝔾_m × Sp₂ₘ` of schemes. -/
@@ -339,9 +329,8 @@ theorem borelTensorAlgEquiv_mk_tensorCoordinateAlgEquiv
         Symplectic.IsotropicFlag.coordinateHopfAlgebra R m) =
       Ideal.Quotient.mkₐ R (Symplectic.IsotropicFlag.definingHopfIdeal R m).toIdeal :=
     AlgHom.ext fun y ↦ CommHopfAlgCat.mkQuotient_apply _ _ y
-  rw [CommHopfAlgCat.mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk, borelTensorAlgEquiv, h,
-    ← toBorelTensor_tensorCoordinateAlgEquiv]
-  exact borelQuotientAlgEquiv_mk R m _
+  rw [CommHopfAlgCat.mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk, borelTensorAlgEquiv_mk, h,
+    toBorelTensor_tensorCoordinateAlgEquiv]
 
 /-- **The Borel subgroup of `GSp₂ₘ` is smooth** over every commutative ring. -/
 instance instSmoothQuotientBorelHopfIdeal :
