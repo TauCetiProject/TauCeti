@@ -73,7 +73,7 @@ theorem reindex_companionGL {e : ℕ} (h : d = e) :
     GeneralLinearGroup.reindex R (finCongr h) (hp.companionGL hd h0) =
       hp.companionGL (hd.trans h) h0 := by
   subst h
-  rfl
+  rw [finCongr_refl, GeneralLinearGroup.reindex_refl, MulEquiv.refl_apply]
 
 /-- The companion matrix is compatible with ring homomorphisms. -/
 @[simp]

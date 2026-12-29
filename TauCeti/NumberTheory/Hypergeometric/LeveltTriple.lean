@@ -199,13 +199,11 @@ theorem charpoly_inv_hZero : P.hZero.val⁻¹.charpoly = P.qZero := by
 negated parameter pair. -/
 @[simp]
 theorem charpoly_hZero : P.hZero.val.charpoly = (-P).qZero := by
+  have h0 : P.qZero.coeff 0 ≠ 0 := P.isUnit_coeff_zero_qZero.ne_zero
   -- Both sides are monic, so it is enough to compare roots, and reversal inverts the roots.
   have hroots : P.hZero.val.charpoly.roots = (-P).qZero.roots := by
-    rw [hZero, coe_units_inv, Monic.charpoly_inv_companionGL, Ring.inverse_eq_inv,
-      roots_C_mul _ (inv_ne_zero P.isUnit_coeff_zero_qZero.ne_zero),
-      roots_reverse P.isUnit_coeff_zero_qZero.ne_zero, roots_qZero, roots_qZero, neg_β,
-      Multiset.map_map, Multiset.map_map]
-    exact Multiset.map_congr rfl fun b _ ↦ (AddChar.map_neg_eq_inv _ b).symm
+    rw [hZero, coe_units_inv, Monic.charpoly_inv_companionGL]
+    simp [roots_C_mul, roots_reverse, h0, AddChar.map_neg_eq_inv]
   rw [(IsAlgClosed.splits _).eq_prod_roots_of_monic (charpoly_monic _), hroots,
     ← (IsAlgClosed.splits _).eq_prod_roots_of_monic (-P).monic_qZero]
 
@@ -227,9 +225,8 @@ theorem det_hInf : P.hInf.val.det = expCircle P.α.sum := by
 /-- The determinant of `h_0` is `e(-∑ β)`. -/
 @[simp]
 theorem det_hZero : P.hZero.val.det = expCircle (-P.β.sum) := by
-  rw [det_eq_sign_charpoly_coeff, charpoly_hZero, coeff_zero_qZero, degree_neg, neg_β,
-    Multiset.sum_map_neg, Fintype.card_fin, ← mul_assoc, ← mul_pow]
-  simp
+  rw [det_eq_sign_charpoly_coeff, charpoly_hZero, coeff_zero_qZero, neg_β, Multiset.sum_map_neg]
+  simp [← mul_assoc, ← mul_pow]
 
 /-- The determinant of `h_1` is `e(∑ β - ∑ α)`. -/
 @[simp]
@@ -390,13 +387,20 @@ theorem hInfInt_mul_hOneInt_mul_hZeroInt : D.hInfInt * D.hOneInt * D.hZeroInt = 
 @[simp]
 theorem charpoly_hInfInt : D.hInfInt.val.charpoly = D.phiA ℤ := Monic.charpoly_companionGL ..
 
+/-- The characteristic polynomial of the inverse of the integral `h_0` is `Φ_B`. -/
+@[simp]
+theorem charpoly_inv_hZeroInt : D.hZeroInt.val⁻¹.charpoly = D.phiB ℤ := by
+  rw [← coe_units_inv, hZeroInt, inv_inv]
+  exact Monic.charpoly_companionGL ..
+
 /-- The characteristic polynomial of `h_0`, and not only that of `h_0⁻¹`, is `Φ_B`: the product
 `Φ_B` is reciprocal up to the sign `Φ_B(0)`. -/
 @[simp]
 theorem charpoly_hZeroInt : D.hZeroInt.val.charpoly = D.phiB ℤ := by
-  rw [hZeroInt, coe_units_inv, Monic.charpoly_inv_companionGL, reverse_phiB, coeff_zero_phiB,
-    smul_eq_C_mul, ← mul_assoc, ← C_mul, Ring.inverse_mul_cancel _ (isUnit_one.neg.pow _), C_1,
-    one_mul]
+  have hinv : Ring.inverse ((-1 : ℤ) ^ D.multOneB) * (-1) ^ D.multOneB = 1 :=
+    Ring.inverse_mul_cancel _ (isUnit_one.neg.pow _)
+  rw [hZeroInt, coe_units_inv, Monic.charpoly_inv_companionGL, reverse_phiB, coeff_zero_phiB]
+  simp only [C_mul', smul_smul, hinv, one_smul]
 
 /-- The determinant of the integral `h_∞` is `(-1) ^ (d + m_A)`, where `m_A` is the multiplicity of
 `1` in `A`. -/
@@ -432,6 +436,11 @@ theorem rank_hOneInt_sub_one_eq_zero_of_degree_eq_zero (hd : D.degree = 0) :
     (D.hOneInt.val - 1).rank = 0 := by
   have : IsEmpty (Fin D.degree) := hd ▸ Fin.isEmpty
   simp [Subsingleton.elim (D.hOneInt.val - 1) 0]
+
+/-- In every degree the integral `h_1 - 1` has rank at most one. -/
+theorem rank_hOneInt_sub_one_le_one : (D.hOneInt.val - 1).rank ≤ 1 := by
+  rw [hOneInt, hZeroInt, inv_inv]
+  exact Monic.rank_inv_companionGL_mul_companionGL_sub_one_le_one ..
 
 /-- Extending scalars from `ℤ` to `ℂ` takes the integral `h_∞` to that of the parameter pair. -/
 theorem map_hInfInt : GeneralLinearGroup.map (Int.castRingHom ℂ) D.hInfInt =

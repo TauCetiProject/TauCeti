@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Examples.NumberTheory.Hypergeometric.Parameters
 public import TauCeti.NumberTheory.Hypergeometric.LeveltTriple
+import TauCeti.Examples.NumberTheory.Hypergeometric.CyclotomicData
 import TauCeti.Examples.NumberTheory.Hypergeometric.Dictionary
-import TauCeti.Examples.NumberTheory.Hypergeometric.Parameters
 
 /-!
 # Examples of Levelt triples
@@ -34,13 +35,15 @@ private theorem GL_ext_of_det_eq {n : ℕ} (hn : n = 1) {g h : GL (Fin n) ℂ}
   rw [Subsingleton.elim i 0, Subsingleton.elim j 0]
   simpa using H
 
-private theorem hInf_half : half.hInf = -1 :=
+/-- For `α = {1/2}`, `β = {1}` the matrix `h_∞` is `-1`. -/
+theorem hInf_half : half.hInf = -1 :=
   GL_ext_of_det_eq degree_half <| by
     rw [Parameters.det_hInf, half_α, Multiset.sum_singleton, expCircle_one_div_two,
       Units.val_neg, Units.val_one, det_neg, det_one, Fintype.card_fin, degree_half]
     norm_num
 
-private theorem hZero_half : half.hZero = 1 :=
+/-- For `α = {1/2}`, `β = {1}` the matrix `h_0` is `1`. -/
+theorem hZero_half : half.hZero = 1 :=
   GL_ext_of_det_eq degree_half <| by
     rw [Parameters.det_hZero, half_β, Multiset.sum_singleton, neg_zero, AddChar.map_zero_eq_one,
       Units.val_one, det_one]
@@ -59,24 +62,10 @@ example : (half.hypergeometricGroup : Set (GL (Fin half.degree) ℂ)) = {1, -1} 
   · rintro (rfl | rfl)
     exacts [⟨0, by simp⟩, ⟨1, by simp⟩]
 
-/-- The datum `A = {2, 2}`, `B = {1, 1}` of the Legendre family. -/
-def legendre : CyclotomicData where
-  A := {2, 2}
-  B := {1, 1}
-  pos := by decide
-  disjoint := Multiset.disjoint_left.2 (by simp)
-  totient_sum_eq := by decide
-
-theorem degree_legendre : legendre.degree = 2 := by
-  rw [← CyclotomicData.sum_map_totient_A]
-  decide
-
 example : (GeneralLinearGroup.reindex ℤ (finCongr degree_legendre) legendre.hInfInt).val =
     !![0, -1; 1, -2] := by
   have h : legendre.phiA ℤ = X ^ 2 + C 2 * X + 1 := by
-    simp only [CyclotomicData.phiA_def, legendre, Multiset.insert_eq_cons, Multiset.map_cons,
-      Multiset.map_singleton, Multiset.prod_cons, Multiset.prod_singleton, cyclotomic_two]
-    simp only [map_ofNat]
+    rw [phiA_legendre, map_ofNat]
     ring
   rw [CyclotomicData.hInfInt_def, Monic.reindex_companionGL, Monic.coe_companionGL]
   ext i j
@@ -87,8 +76,7 @@ example : (GeneralLinearGroup.reindex ℤ (finCongr degree_legendre) legendre.hI
 
 example : (legendre.hOneInt.val - 1).rank = 1 ∧ legendre.hOneInt.val.det = 1 :=
   ⟨legendre.rank_hOneInt_sub_one_eq_one (by simp [degree_legendre]), by
-    rw [CyclotomicData.det_hOneInt, ← CyclotomicData.count_one_A, ← CyclotomicData.count_one_B]
-    decide⟩
+    simp [multOneA_legendre, multOneB_legendre]⟩
 
 example : sixthThird.hZero.val.charpoly.roots =
       {expCircle (-((1 / 3 : ℚ) : AddCircle (1 : ℚ)))} ∧
