@@ -139,9 +139,9 @@ private theorem side_mass_le {t h : ℝ} {I : Set ℝ} {T : Set (EuclideanSpace 
   refine hT !₂[x, y] ?_ (by simpa using hx)
   rw [← cthickening_closure]
   refine mem_cthickening_of_dist_le !₂[x, y] _ _ _ (hside y hy) ?_
-  rw [← sq_le_sq₀ dist_nonneg ((abs_nonneg _).trans (hI x hx)), dist_eq_norm,
-    EuclideanSpace.norm_sq_fin_two]
-  simpa using pow_le_pow_left₀ (abs_nonneg _) (hI x hx) 2
+  rw [dist_eq_norm, ← WithLp.toLp_sub, Matrix.cons_sub_cons, Matrix.cons_sub_cons,
+    Matrix.empty_sub_empty, sub_self, EuclideanSpace.norm_toLp_vec2_zero]
+  exact hI x hx
 
 private theorem interior_add_side_mass_le (hw : 0 ≤ w) (hstrip : ∀ z ∈ A, |z 0| ≤ w)
     (hright : ∀ y ∈ S₁, !₂[w, y] ∈ closure A) (hleft : ∀ y ∈ S₂, !₂[-w, y] ∈ closure A)

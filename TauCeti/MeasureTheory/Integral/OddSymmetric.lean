@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
 import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # Integrals of odd and even functions over symmetric domains
@@ -301,8 +302,8 @@ theorem setIntegral_Ioo_eq_two_smul_of_even {E : Type*} [NormedAddCommGroup E] [
     ∫ x in Set.Ioo (-w) w, g x = ∫ x in Set.Ioo (-w) w, g |x| := by
       refine integral_congr_ae (heven.mono fun x hx ↦ ?_)
       rcases abs_choice x with h | h <;> simp only [h, hx]
-    _ = ∫ x in (-w)..w, g |x| := by
-      rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le (by linarith)]
+    _ = ∫ x in (-w)..w, g |x| :=
+      (TauCeti.intervalIntegral.integral_eq_integral_Ioo_of_le (by linarith)).symm
     _ = (2 : ℝ) • ∫ x in (0 : ℝ)..w, g |x| :=
       intervalIntegral.integral_eq_two_smul_of_even (.of_forall fun x ↦ by rw [abs_neg]) w
     _ = _ := by
