@@ -113,14 +113,13 @@ variable {U : Set B} {g : B → ℝ}
 as `2π` times an action coordinate. Then transporting periods along a path `γ` in `U` carries
 `dg` at the start of `γ` to `dg` at its end. -/
 theorem latticeMonodromy_mk_mvfderiv
-    (hL : IsCoveringMap (latticeProj (F →L[ℝ] ℝ) (E := fun b : B ↦ TangentSpace J b →L[ℝ] ℝ)
-      (h.periodLattice hσc)))
     (hg : ∀ b ∈ U, ContMDiffAt J 𝓘(ℝ) 1 g b)
     (hgΛ : ∀ b ∈ U, mvfderiv J g b ∈ h.periodLattice hσc b) {x y : B} (γ : Path x y)
     (hγ : ∀ t, γ t ∈ U) :
-    latticeMonodromy hL (.mk γ) ⟨mvfderiv J g x, hgΛ x (γ.source ▸ hγ 0)⟩ =
+    latticeMonodromy (h.isCoveringMap_latticeProj_periodLattice hσc) (.mk γ)
+        ⟨mvfderiv J g x, hgΛ x (γ.source ▸ hγ 0)⟩ =
       ⟨mvfderiv J g y, hgΛ y (γ.target ▸ hγ 1)⟩ :=
-  latticeMonodromy_mk_of_continuousOn hL
+  latticeMonodromy_mk_of_continuousOn (h.isCoveringMap_latticeProj_periodLattice hσc)
     (fun b hb ↦ ((zero_add (1 : WithTop ℕ∞)).symm ▸ hg b hb :
       ContMDiffAt J 𝓘(ℝ) (0 + 1) g b).contMDiffAt_totalSpaceMk_mvfderiv.continuousAt
       |>.continuousWithinAt) hgΛ γ hγ
@@ -130,12 +129,10 @@ Lagrangian torus fibration is spanned over `ℤ` at every point of the base by t
 finitely many `C¹` functions on the whole base, such as `2π` times global action coordinates, then
 its linear monodromy is trivial. -/
 theorem latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_mvfderiv {ι : Type*} [Finite ι]
-    (hL : IsCoveringMap (latticeProj (F →L[ℝ] ℝ) (E := fun b : B ↦ TangentSpace J b →L[ℝ] ℝ)
-      (h.periodLattice hσc)))
     {g : ι → B → ℝ} (hg : ∀ i, ContMDiff J 𝓘(ℝ) 1 (g i))
     (hΛ : ∀ b, h.periodLattice hσc b = AddSubgroup.closure (range fun i ↦ mvfderiv J (g i) b))
-    (x : B) : latticeMonodromyHom hL x = 1 :=
-  latticeMonodromyHom_eq_one hL
+    (x : B) : latticeMonodromyHom (h.isCoveringMap_latticeProj_periodLattice hσc) x = 1 :=
+  latticeMonodromyHom_eq_one (h.isCoveringMap_latticeProj_periodLattice hσc)
     (fun i ↦ ((zero_add (1 : WithTop ℕ∞)).symm ▸ hg i :
       ContMDiff J 𝓘(ℝ) (0 + 1) (g i)).contMDiff_totalSpaceMk_mvfderiv.continuous) hΛ x
 
@@ -146,14 +143,14 @@ every point of a set `U` of the base, by the differentials of finitely many func
 of every loop in `U` is trivial. -/
 theorem latticeMonodromyHom_fromPath_eq_one_of_periodLattice_eq_closure_mvfderiv {ι : Type*}
     [Finite ι]
-    (hL : IsCoveringMap (latticeProj (F →L[ℝ] ℝ) (E := fun b : B ↦ TangentSpace J b →L[ℝ] ℝ)
-      (h.periodLattice hσc)))
     {g : ι → B → ℝ} (hg : ∀ i, ∀ b ∈ U, ContMDiffAt J 𝓘(ℝ) 1 (g i) b)
     (hΛ : ∀ b ∈ U, h.periodLattice hσc b =
       AddSubgroup.closure (range fun i ↦ mvfderiv J (g i) b))
     {x : B} (γ : Path x x) (hγ : ∀ t, γ t ∈ U) :
-    latticeMonodromyHom hL x (FundamentalGroup.fromPath (.mk γ)) = 1 :=
-  latticeMonodromyHom_fromPath_eq_one_of_continuousOn hL
+    latticeMonodromyHom (h.isCoveringMap_latticeProj_periodLattice hσc) x
+      (FundamentalGroup.fromPath (.mk γ)) = 1 :=
+  latticeMonodromyHom_fromPath_eq_one_of_continuousOn
+    (h.isCoveringMap_latticeProj_periodLattice hσc)
     (fun i b hb ↦ ((zero_add (1 : WithTop ℕ∞)).symm ▸ hg i b hb :
       ContMDiffAt J 𝓘(ℝ) (0 + 1) (g i) b).contMDiffAt_totalSpaceMk_mvfderiv.continuousAt
       |>.continuousWithinAt) hΛ γ hγ
@@ -214,9 +211,8 @@ trivial. Then there are closed one-forms `α_1, …, α_n` on `B`, `n = dim B`, 
 of `T*B`, which span the period lattice over `ℤ` at every point:
 `Λ_b = ℤ α_1(b) + ⋯ + ℤ α_n(b)`. -/
 theorem exists_periodLattice_eq_closure_of_latticeMonodromyHom_eq_one
-    [PreconnectedSpace B]
-    (hL : IsCoveringMap (latticeProj (F →L[ℝ] ℝ) (E := fun b : B ↦ TangentSpace J b →L[ℝ] ℝ)
-      (h.periodLattice hσc))) {x : B} (hx : latticeMonodromyHom hL x = 1) :
+    [PreconnectedSpace B] {x : B}
+    (hx : latticeMonodromyHom (h.isCoveringMap_latticeProj_periodLattice hσc) x = 1) :
     ∃ α : Fin (finrank ℝ F) → SmoothForm J B ℝ 1, (∀ i, (α i).IsClosed) ∧
       IsLocalFrameOn J (F →L[ℝ] ℝ) ∞ (fun i b ↦ SmoothForm.degreeOneEquiv (α i) b) univ ∧
       ∀ b, h.periodLattice hσc b =
@@ -231,7 +227,8 @@ theorem exists_periodLattice_eq_closure_of_latticeMonodromyHom_eq_one
     obtain ⟨a, V, -, hb, -, -, hΛ⟩ := h.exists_periodLattice_eq_closure_mvfderiv hσc b
     exact ⟨_, h.linearIndependent_of_periodLattice_le_closure hσc (by simp [n]) (hΛ b hb).le,
       hΛ b hb⟩
-  obtain ⟨s, hs, hsL⟩ := TauCeti.exists_frame_of_latticeMonodromyHom_eq_one hL hLb hx
+  obtain ⟨s, hs, hsL⟩ := TauCeti.exists_frame_of_latticeMonodromyHom_eq_one
+    (h.isCoveringMap_latticeProj_periodLattice hσc) hLb hx
   have hsmem (i : Fin n) (b : B) : s i b ∈ h.periodLattice hσc b :=
     (hsL b).2 ▸ AddSubgroup.subset_closure ⟨i, rfl⟩
   have hloc (i : Fin n) (b₀ : B) := h.exists_contMDiffOn_eq_mvfderiv_of_continuous hσc (hs i)
@@ -269,16 +266,14 @@ connected base, the linear monodromy of a regular Lagrangian torus fibration at 
 if and only if there are closed one-forms `α_1, …, α_n`, `n = dim B`, forming a smooth frame of
 `T*B` and spanning the period lattice over `ℤ` at every point. -/
 theorem latticeMonodromyHom_eq_one_iff_exists_periodLattice_eq_closure
-    [PreconnectedSpace B]
-    (hL : IsCoveringMap (latticeProj (F →L[ℝ] ℝ) (E := fun b : B ↦ TangentSpace J b →L[ℝ] ℝ)
-      (h.periodLattice hσc))) (x : B) :
-    latticeMonodromyHom hL x = 1 ↔ ∃ α : Fin (finrank ℝ F) → SmoothForm J B ℝ 1,
-      (∀ i, (α i).IsClosed) ∧
+    [PreconnectedSpace B] (x : B) :
+    latticeMonodromyHom (h.isCoveringMap_latticeProj_periodLattice hσc) x = 1 ↔
+      ∃ α : Fin (finrank ℝ F) → SmoothForm J B ℝ 1, (∀ i, (α i).IsClosed) ∧
         IsLocalFrameOn J (F →L[ℝ] ℝ) ∞ (fun i b ↦ SmoothForm.degreeOneEquiv (α i) b) univ ∧
         ∀ b, h.periodLattice hσc b =
           AddSubgroup.closure (range fun i ↦ (SmoothForm.degreeOneEquiv (α i) b : F →L[ℝ] ℝ)) :=
-  ⟨fun hx ↦ h.exists_periodLattice_eq_closure_of_latticeMonodromyHom_eq_one hσc hL hx,
-    fun ⟨α, _, _, hΛ⟩ ↦ latticeMonodromyHom_eq_one hL
+  ⟨fun hx ↦ h.exists_periodLattice_eq_closure_of_latticeMonodromyHom_eq_one hσc hx,
+    fun ⟨α, _, _, hΛ⟩ ↦ latticeMonodromyHom_eq_one (h.isCoveringMap_latticeProj_periodLattice hσc)
       (fun i ↦ (SmoothForm.degreeOneEquiv (α i)).contMDiff.continuous) hΛ x⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration

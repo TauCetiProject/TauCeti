@@ -326,9 +326,6 @@ theorem latticeMonodromy_sphericalPendulum_rotation (hU : U ≤ sphericalPendulu
   have h := latticeMonodromy_mk_mvfderiv
     (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec hU)
     (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed
-    (isCoveringMap_latticeProj_periodLattice
-      (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec hU)
-      (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed)
     (U := univ) (g := α ∘ Subtype.val)
     (fun _ _ ↦ (α.contMDiff.comp contMDiff_subtypeVal).contMDiffAt)
     (fun b _ ↦ by rw [hd]; exact mem_periodLattice_sphericalPendulum_rotation hU b hα) ℓ

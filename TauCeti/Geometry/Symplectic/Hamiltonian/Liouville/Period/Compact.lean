@@ -31,8 +31,8 @@ or minimum (`IsLagrangianTorusFibration.not_isLocalExtr_of_periodLattice_le_clos
 points of the base are interior because the projection is a surjective submersion from a
 boundaryless manifold.
 
-An action coordinate is continuous since its differential never vanishes. On a nonempty compact
-base it would attain a minimum. Hence **a regular Lagrangian torus fibration over a nonempty
+Every real-valued function on a nonempty compact boundaryless manifold has a critical point
+(`TauCeti.criticalPoints_nonempty`). Hence **a regular Lagrangian torus fibration over a nonempty
 compact base of positive dimension has no global action coordinates**
 (`IsLagrangianTorusFibration.not_forall_periodLattice_le_closure_of_compactSpace`): its
 period lattice is never spanned over `ℤ` by the differentials of at most `dim B` functions,
@@ -134,13 +134,11 @@ theorem not_forall_periodLattice_le_closure_of_compactSpace [CompactSpace B]
     ¬ ∀ b, h.periodLattice hσc b ≤
       AddSubgroup.closure (range fun i ↦ mvfderiv J (fun y ↦ a y i) b) := fun hall ↦ by
   obtain ⟨i⟩ := ‹Nonempty ι›
-  have hc : Continuous fun b ↦ a b i := continuous_iff_continuousAt.2 fun b ↦
-    (isRegularPoint_iff_mvfderiv_ne_zero.2
-      (h.mvfderiv_ne_zero_of_periodLattice_le_closure hσc hcard (hall b) i)).mdifferentiableAt
-      |>.continuousAt
-  obtain ⟨b, -, hb⟩ := isCompact_univ.exists_isMinOn univ_nonempty hc.continuousOn
-  exact h.not_isLocalExtr_of_periodLattice_le_closure hσc hcard (hall b) i
-    (.inl (hb.isLocalMin Filter.univ_mem))
+  have : BoundarylessManifold J B :=
+    h.isSubmersion.boundarylessManifold_of_surjective (by simp) h.surjective
+  obtain ⟨b, hb⟩ := criticalPoints_nonempty (I := J) (f := fun y ↦ a y i)
+  exact h.mvfderiv_ne_zero_of_periodLattice_le_closure hσc hcard (hall b) i
+    (mem_criticalPoints.1 hb)
 
 end TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration
 

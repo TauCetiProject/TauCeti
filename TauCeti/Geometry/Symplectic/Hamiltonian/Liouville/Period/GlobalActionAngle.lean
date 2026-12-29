@@ -297,14 +297,12 @@ by the exact one-forms `p • da_j` of a `C¹` map `a : B → ℝ^ι`, then its 
 trivial: these are the differentials of the `C¹` functions `p • a_j`
 (`latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_mvfderiv`). -/
 theorem latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_smul_mfderiv
-    (hL : IsCoveringMap (latticeProj (F →L[ℝ] ℝ) (E := fun b : B ↦ TangentSpace J b →L[ℝ] ℝ)
-      (h.periodLattice hσc)))
     (ha : ContMDiff J 𝓘(ℝ, ι → ℝ) 1 a)
     (hΛ : ∀ b, h.periodLattice hσc b = AddSubgroup.closure (range fun j ↦
       p • ((ContinuousLinearMap.proj j : (ι → ℝ) →L[ℝ] ℝ).comp
         (mfderiv J 𝓘(ℝ, ι → ℝ) a b) : F →L[ℝ] ℝ))) (x : B) :
-    latticeMonodromyHom hL x = 1 := by
-  refine h.latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_mvfderiv hσc hL
+    latticeMonodromyHom (h.isCoveringMap_latticeProj_periodLattice hσc) x = 1 := by
+  refine h.latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_mvfderiv hσc
     (g := fun j b ↦ p • a b j) (fun j ↦ (contMDiff_pi_module_iff.1 ha j).const_smul p)
     (fun b ↦ ?_) x
   have hab := ha.mdifferentiableAt (x := b) one_ne_zero

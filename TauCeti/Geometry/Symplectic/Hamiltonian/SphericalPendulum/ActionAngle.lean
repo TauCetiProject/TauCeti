@@ -149,7 +149,7 @@ theorem not_forall_periodLattice_eq_closure_sphericalPendulum
   rw [map_one]
   exact latticeMonodromyHom_fromPath_eq_one_of_periodLattice_eq_closure_mvfderiv
     (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumMapVec le_rfl)
-    (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed _
+    (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed
     (U := {b | (b : Fin 2 → ℝ) ∈ U}) (fun j b hb ↦ (hG j b hb).1) hΛB ℓ hℓU
 
 /-- **Obstruction to action–angle coordinates on `U × Tⁿ`.** Let `U` be an open set of

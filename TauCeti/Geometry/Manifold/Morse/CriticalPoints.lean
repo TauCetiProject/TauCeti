@@ -565,6 +565,17 @@ theorem notMem_criticalPoints_smul_add_smul_of_isLocalMin {g : M → ℝ} {a b :
   · nlinarith
   · nlinarith [mul_nonneg hb hgv.le]
 
+/-- A function on a nonempty compact boundaryless manifold has a critical point: a point where it
+attains its minimum if it is continuous, and otherwise a point where it is not differentiable. -/
+theorem criticalPoints_nonempty [BoundarylessManifold I M] [CompactSpace M] [Nonempty M] :
+    (criticalPoints I f).Nonempty := by
+  by_cases hf : Continuous f
+  · obtain ⟨x, -, hx⟩ := isCompact_univ.exists_isMinOn univ_nonempty hf.continuousOn
+    exact ⟨x, hx.mem_criticalPoints BoundarylessManifold.isInteriorPoint⟩
+  · obtain ⟨x, hx⟩ := not_forall.1 (mt continuous_iff_continuousAt.2 hf)
+    exact ⟨x, mem_criticalPoints_iff_mfderiv_eq_zero.2
+      (mfderiv_zero_of_not_mdifferentiableAt fun hd ↦ hx hd.continuousAt)⟩
+
 section Boundaryless
 
 variable [I.Boundaryless]
@@ -633,16 +644,6 @@ theorem _root_.IsMaxOn.eq_of_le_of_two_criticalPoints {x₀ x₁ y : M} (hx₁ :
   refine (hcrit y (hy'.mem_criticalPoints BoundarylessManifold.isInteriorPoint)).resolve_left ?_
   rintro rfl
   exact hy.not_gt hlt
-
-/-- A function on a nonempty compact boundaryless manifold has a critical point: a point where it
-attains its minimum if it is continuous, and otherwise a point where it is not differentiable. -/
-theorem criticalPoints_nonempty [CompactSpace M] [Nonempty M] : (criticalPoints I f).Nonempty := by
-  by_cases hf : Continuous f
-  · obtain ⟨x, -, hx⟩ := isCompact_univ.exists_isMinOn univ_nonempty hf.continuousOn
-    exact ⟨x, hx.mem_criticalPoints BoundarylessManifold.isInteriorPoint⟩
-  · obtain ⟨x, hx⟩ := not_forall.1 (mt continuous_iff_continuousAt.2 hf)
-    exact ⟨x, mem_criticalPoints_iff_mfderiv_eq_zero.2
-      (mfderiv_zero_of_not_mdifferentiableAt fun hd ↦ hx hd.continuousAt)⟩
 
 /-- A function on a boundaryless manifold has a critical point in each nonempty compact sublevel
 `{f ≤ t}` on which it is continuous, for instance a point where it attains its minimum. -/
