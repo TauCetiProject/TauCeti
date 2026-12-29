@@ -9,9 +9,11 @@ public import TauCeti.Analysis.InnerProductSpace.Covector
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
 import Mathlib.Analysis.Distribution.Distribution
+import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Normed.Module.Alternating.Uncurry.Fin
 import TauCeti.Analysis.Sobolev.DifferentialForm.LocallyIntegrable
+import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 /-!
 # Weak exterior derivatives
@@ -27,6 +29,8 @@ minus the adjoint of directional differentiation relative to that measure, as in
 When open sets are measurable, local integrability ensures that every tested integrand is
 integrable (`HasWeakExtDerivOn.integrable_testFunction` and
 `HasWeakExtDerivOn.integrable_lineDeriv_testFunction`), so none of the integrals is a junk value.
+Then the testing identities for all coefficients combine into one identity of alternating forms,
+`∫ χ • w = -∫ alt(Dχ ⊗ u)` (`HasWeakExtDerivOn.integral_smul_ofCovector`).
 
 The basic API supplies restriction, almost-everywhere congruence, linearity and uniqueness.
 `HasWeakFDerivOn.hasWeakExtDerivOn` identifies the weak exterior derivative with alternatization
@@ -124,6 +128,28 @@ theorem HasWeakExtDerivOn.integrable_lineDeriv_testFunction
       (u x).ofCovector (i.removeNth v)) μ :=
   integrable_lineDeriv_smul_of_locallyIntegrableOn
     (h.locallyIntegrableOn.covector_coefficient _) φ _
+
+/-- The testing identity of a weak exterior derivative, for all coefficients at once: tested
+against `χ`, the form `w` is minus the integral of the alternation of `a ↦ Dχ(a) • u`. -/
+theorem HasWeakExtDerivOn.integral_smul_ofCovector (h : HasWeakExtDerivOn μ Ω u w)
+    (χ : 𝓓(Ω, ℝ)) :
+    ∫ x, χ x • (w x).ofCovector ∂μ =
+      -∫ x, ContinuousAlternatingMap.alternatizeUncurryFin
+        ((fderiv ℝ (χ : V → ℝ) x).smulRight (u x).ofCovector) ∂μ := by
+  ext v
+  rw [neg_apply, ContinuousAlternatingMap.integral_apply
+      (χ.integrable_smul h.locallyIntegrableOn_deriv.covector_ofCovector) v,
+    ContinuousAlternatingMap.integral_apply (χ.integrable_alternatizeUncurryFin_fderiv_smulRight
+      le_top h.locallyIntegrableOn.covector_ofCovector) v]
+  simp only [smul_apply, ContinuousAlternatingMap.alternatizeUncurryFin_apply,
+    ContinuousLinearMap.smulRight_apply,
+    ← Int.cast_smul_eq_zsmul ℝ, Int.cast_pow, Int.cast_neg, Int.cast_one,
+    ← (χ.contDiff.differentiable (by simp) _).lineDeriv_eq_fderiv]
+  have hI (i : Fin (k + 1)) : Integrable (fun x ↦ (-1 : ℝ) ^ (i : ℕ) •
+      (lineDeriv ℝ (χ : V → ℝ) x (v i) • (u x).ofCovector (i.removeNth v))) μ :=
+    (h.integrable_lineDeriv_testFunction χ v i).smul ((-1 : ℝ) ^ (i : ℕ))
+  rw [h.integral_testFunction χ v, integral_finsetSum _ fun i _ ↦ hI i]
+  simp_rw [integral_smul]
 
 omit [OpensMeasurableSpace V] in
 /-- The zero form has zero weak exterior derivative for every measure. -/
