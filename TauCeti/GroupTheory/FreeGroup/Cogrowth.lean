@@ -39,7 +39,7 @@ cogrowth is compared with the return probabilities of random walks.
 
 * `MonoidHom.summable_inv_pow_norm_of_cogrowth_lt` and
   `MonoidHom.cogrowth_le_of_summable_inv_pow_norm`: the series `∑_{w ∈ ker φ} t^(-|w|)` converges
-  if `cogrowth φ < t`, and only if `cogrowth φ ≤ t`.
+  if `cogrowth φ < t`, and, for `0 < t`, only if `cogrowth φ ≤ t`.
 * `MonoidHom.cogrowth_le_cogrowth_of_ker_le`, `MonoidHom.cogrowth_eq_cogrowth_of_ker_eq`: the
   cogrowth is monotone in the kernel and depends only on it.
 * `MonoidHom.cogrowth_nonneg`, `MonoidHom.cogrowth_le`: `0 ≤ cogrowth φ ≤ 2k - 1`.

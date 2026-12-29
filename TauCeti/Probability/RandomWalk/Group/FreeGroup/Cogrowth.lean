@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.Amenable.Basic
 public import TauCeti.GroupTheory.FreeGroup.Cogrowth
 public import TauCeti.Probability.RandomWalk.Group.FreeGroup.Basic
+import TauCeti.Algebra.MonoidAlgebra.Order
 import TauCeti.Data.Finsupp.Order
 import TauCeti.GroupTheory.FreeGroup.StartsWith
 import TauCeti.Probability.RandomWalk.Group.Kesten
@@ -116,22 +117,6 @@ private theorem two_mul_sqrt_lt_eigen [Nonempty α] {t : ℝ}
     ring
   linarith
 
-omit [DecidableEq α] in
-/-- One step of the walk: `μ^{*(n+1)}(g)` is the average of `μ^{*n}` over the neighbours of `g`. -/
-private theorem coeff_freeGroupStep_pow_succ (n : ℕ) (g : FreeGroup α) :
-    (freeGroupStep α ^ (n + 1)).coeff g =
-      (2 * Fintype.card α : ℝ)⁻¹ *
-        ∑ x : α × Bool, (freeGroupStep α ^ n).coeff (mk [x] * g) := by
-  classical
-  rw [pow_succ', freeGroupStep_eq_smul_sphereSum_one, smul_mul_assoc, coeff_smul_apply,
-    coeff_sphereSum_one_mul, smul_eq_mul]
-
-omit [DecidableEq α] in
-private theorem coeff_freeGroupStep_pow_nonneg (n : ℕ) (g : FreeGroup α) :
-    0 ≤ (freeGroupStep α ^ n).coeff g := by
-  rw [← MonoidAlgebra.convPow_coeff]
-  exact convPow_nonneg coeff_freeGroupStep_nonneg n g
-
 /-- For `t ≥ 1` the radial function `x ↦ t^(-|x|)` is superharmonic for the eigenvalue `λ(t)`. -/
 private theorem sum_inv_pow_norm_le {t : ℝ} (ht : 1 ≤ t) (g : FreeGroup α) :
     ∑ x : α × Bool, t⁻¹ ^ norm (mk [x] * g) ≤ eigen α t * t⁻¹ ^ norm g := by
@@ -227,12 +212,6 @@ section Image
 
 variable {Γ : Type*} [Monoid Γ]
 
-omit [DecidableEq α] in
-private theorem coeff_mapDomain_freeGroupStep_nonneg (φ : FreeGroup α →* Γ) (g : Γ) :
-    0 ≤ (mapDomain φ (freeGroupStep α)).coeff g := by
-  rw [coeff_mapDomain]
-  exact Finsupp.mapDomain_nonneg (fun w ↦ coeff_freeGroupStep_nonneg w) g
-
 /-- For `t ≥ 1` above the cogrowth, `2k ρ ≤ λ(t)`. -/
 private theorem mul_walkSpectralRadius_le_eigen [Nonempty α] {φ : FreeGroup α →* Γ} {t : ℝ}
     (ht : 1 ≤ t) (hc : φ.cogrowth < t) :
@@ -244,7 +223,7 @@ private theorem mul_walkSpectralRadius_le_eigen [Nonempty α] {φ : FreeGroup α
   rw [mul_comm, ← le_div_iff₀ (by positivity)]
   refine walkSpectralRadius_le_of_returnProb_le_mul_pow
     (K := ∑' w : φ.ker, t⁻¹ ^ norm (w : FreeGroup α))
-    (coeff_mapDomain_freeGroupStep_nonneg φ) (by positivity) (.of_forall fun n ↦ ?_)
+    (coeff_mapDomain_nonneg coeff_freeGroupStep_nonneg φ) (by positivity) (.of_forall fun n ↦ ?_)
   rw [mul_comm]
   exact hasSum_le (fun w ↦ coeff_freeGroupStep_pow_le ht n _) (hasSum_ker_coeff_pow φ _ n)
     (hsum.hasSum.mul_left _)
@@ -262,7 +241,7 @@ private theorem cogrowth_le_of_mul_walkSpectralRadius_lt_eigen [Nonempty α]
   have hu : 1 ≤ u := Real.one_le_sqrt.2 (by linarith)
   have ht0 : 0 < t := by linarith
   have hE := eigen_pos (α := α) ht0
-  have hν0 := coeff_mapDomain_freeGroupStep_nonneg φ
+  have hν0 := coeff_mapDomain_nonneg (coeff_freeGroupStep_nonneg (α := α)) φ
   have hρ0 : 0 ≤ ρ := walkSpectralRadius_nonneg hν0
   -- the Green function of the image walk at `z = 2k/λ(t)` is finite at `1`
   have hq0 : 0 ≤ 2 * k / eigen α t * ρ := by positivity
@@ -286,7 +265,7 @@ private theorem cogrowth_le_of_mul_walkSpectralRadius_lt_eigen [Nonempty α]
       |>.trans_eq (tsum_geometric_of_lt_one hq0 hq1)
     rw [← mul_sum, mul_pow]
     gcongr
-    exact (sum_le_hasSum s (fun w _ ↦ coeff_freeGroupStep_pow_nonneg n _)
+    exact (sum_le_hasSum s (fun w _ ↦ coeff_pow_nonneg coeff_freeGroupStep_nonneg n _)
       (hasSum_ker_coeff_pow φ _ n)).trans (returnProb_le_walkSpectralRadius_pow hν0
         (summable_of_hasFiniteSupport ν.hasFiniteSupport) n)
   refine ge_of_tendsto' (x := atTop) ?_ hbound

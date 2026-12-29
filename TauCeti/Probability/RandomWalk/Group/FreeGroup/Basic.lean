@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.MonoidAlgebra.FreeGroup
 public import TauCeti.Probability.RandomWalk.Group.Basic
+import TauCeti.Algebra.MonoidAlgebra.Order
 import TauCeti.GroupTheory.FreeGroup.Reduce
 import TauCeti.Probability.RandomWalk.Group.OperatorNorm
 import TauCeti.Topology.Algebra.InfiniteSum.FreeGroup
@@ -54,6 +55,8 @@ return probabilities, so the image walk has spectral radius at least `√(2k - 1
 
 * `TauCeti.freeGroupStep_eq_smul_sphereSum_one`: `freeGroupStep α = d⁻¹ A₁`.
 * `TauCeti.coeff_freeGroupStep`: the step law is `1 / d` on the elements of word length one.
+* `TauCeti.coeff_freeGroupStep_pow_succ`: the law of the walk after `n + 1` steps at `g` is the
+  average of its law after `n` steps over the neighbours of `g`.
 * `TauCeti.isSymmetricStep_freeGroupStep`: for nonempty `α` it is a symmetric step measure.
 * `TauCeti.returnProb_freeGroupStep`: `p_n = (A₁ⁿ)(1) / dⁿ`.
 * `TauCeti.returnProb_freeGroupStep_le`: `p_n ≤ (√(2k - 1)/k)ⁿ`.
@@ -109,6 +112,17 @@ theorem _root_.FreeGroup.coeff_freeGroupStep_nonneg (g : FreeGroup α) :
   classical
   rw [coeff_freeGroupStep]
   split_ifs <;> positivity
+
+omit [DecidableEq α] in
+/-- **One step of the simple random walk.** The law `μ^{*(n+1)}` at `g` is the average of the law
+`μ^{*n}` over the `2 |α|` neighbours `mk [x] * g` of `g` in the Cayley tree. -/
+theorem coeff_freeGroupStep_pow_succ (n : ℕ) (g : FreeGroup α) :
+    (freeGroupStep α ^ (n + 1)).coeff g =
+      (2 * Fintype.card α : ℝ)⁻¹ *
+        ∑ x : α × Bool, (freeGroupStep α ^ n).coeff (mk [x] * g) := by
+  classical
+  rw [pow_succ', freeGroupStep_eq_smul_sphereSum_one, smul_mul_assoc, coeff_smul_apply,
+    coeff_sphereSum_one_mul, smul_eq_mul]
 
 omit [DecidableEq α] in
 /-- **The simple random walk is symmetric.** For nonempty `α`, the coefficient function of
@@ -308,9 +322,7 @@ private theorem tsum_coeff_freeGroupStep_pow_succ_mul_radial_le
     simp
   · simp only [show norm g ≠ N + 1 by omega, show norm g ≠ N + 2 by omega, ↓reduceIte, mul_zero,
       sub_zero, add_zero]
-    have hP : 0 ≤ (freeGroupStep α ^ j).coeff g := by
-      rw [← MonoidAlgebra.convPow_coeff]
-      exact convPow_nonneg hμ.nonneg j g
+    have hP : 0 ≤ (freeGroupStep α ^ j).coeff g := coeff_pow_nonneg hμ.nonneg j g
     have h3 : 0 ≤ (freeGroupStep α ^ j).coeff g * (2 / r - 2 * k * r) *
         (if norm g = 0 then 1 else 0) := by
       have : (0 : ℝ) ≤ if norm g = 0 then 1 else 0 := by split_ifs <;> norm_num
@@ -398,7 +410,7 @@ theorem returnProb_freeGroupStep_le (n : ℕ) :
         simp [W, coeff_radial]
     _ ≤ L n := (summable_mul_of_summable_sq (Finsupp.summable_sq _)
         (Finsupp.summable_sq _)).le_tsum 1 fun g _ ↦ mul_nonneg
-        (by rw [← MonoidAlgebra.convPow_coeff]; exact convPow_nonneg hμ.nonneg n g)
+        (coeff_pow_nonneg hμ.nonneg n g)
         (by rw [coeff_radial]; split_ifs <;> positivity)
     _ ≤ (t / k) ^ n := hL n le_rfl
 
