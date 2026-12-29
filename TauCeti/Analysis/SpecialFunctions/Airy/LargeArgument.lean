@@ -61,6 +61,8 @@ On the positive axis the case `N = 1` for `Ai` gives `Ai(x) ∼ e^{-ζ}/(2√π 
 * `TauCeti.airyAi_eq_mul_sum_add_airyRemainderAi`,
   `TauCeti.deriv_airyAi_eq_mul_sum_add_airyRemainderAiDeriv`: `Ai` and `Ai′` through the partial
   sums and the remainders.
+* `TauCeti.differentiableAt_airyRemainderAi`, `TauCeti.differentiableAt_airyRemainderAiDeriv`: both
+  remainders are differentiable on the slit plane.
 * `TauCeti.airyRemainderAiDeriv_eq`: `S_N` through `R_N` and its derivative.
 * `TauCeti.isBigO_airyRemainderAi`, `TauCeti.isBigO_airyRemainderAiDeriv`: both remainders are
   `O(|ζ|^{-N})` in the sector `|arg z| ≤ π - δ`.
@@ -306,6 +308,26 @@ private theorem hasDerivAt_airyRemainderAi (N : ℕ) {z : ℂ} (hz : z ∈ slitP
   rw [Finset.sum_congr rfl fun k _ ↦ hterm k, Finset.sum_neg_distrib, ← Finset.mul_sum]
   ring
 
+/-- The remainder `R_N` in the expansion of `Ai` is differentiable on the slit plane. -/
+theorem differentiableAt_airyRemainderAi {z : ℂ} (hz : z ∈ slitPlane) (N : ℕ) :
+    DifferentiableAt ℂ N.airyRemainderAi z :=
+  (hasDerivAt_airyRemainderAi N hz).differentiableAt
+
+/-- The remainder `S_N` in the expansion of `Ai′` is differentiable on the slit plane. -/
+theorem differentiableAt_airyRemainderAiDeriv {z : ℂ} (hz : z ∈ slitPlane) (N : ℕ) :
+    DifferentiableAt ℂ N.airyRemainderAiDeriv z := by
+  have hz0 : z ≠ 0 := slitPlane_ne_zero hz
+  have hζ := (hasDerivAt_two_thirds_mul_cpow_three_halves hz).differentiableAt
+  have hζ0 : ζ[z] ≠ 0 :=
+    mul_ne_zero (by norm_num) ((cpow_ne_zero_iff_of_exponent_ne_zero (by norm_num)).2 hz0)
+  have hP : DifferentiableAt ℂ (fun z : ℂ ↦ z ^ (1 / 4 : ℂ)) z :=
+    differentiableAt_id.cpow_const hz
+  have hP0 : z ^ (1 / 4 : ℂ) ≠ 0 := (cpow_ne_zero_iff_of_exponent_ne_zero (by norm_num)).2 hz0
+  rw [funext (airyRemainderAiDeriv_eq_neg_sub N)]
+  exact (((hζ.cexp.const_mul _).fun_mul differentiable_airyAi.deriv.differentiableAt).fun_div
+    hP hP0).fun_neg.fun_sub
+      (.fun_sum fun k _ ↦ ((hζ.fun_inv hζ0).fun_pow k).const_mul _)
+
 /-- The remainder in the expansion of `Ai′` through that in the expansion of `Ai` and its
 derivative: `S_N = R_N + ζ⁻¹ R_N / 6 - z^{-1/2} R_N′ - (-1)^N (u_N - v_N) ζ^{-N}` on the slit
 plane. -/
@@ -360,8 +382,8 @@ theorem isBigO_inv_cpow_mul_deriv_airyRemainderAi {δ : ℝ} (hδ : 0 < δ) (N :
       (inf_le_inf_left _ (principal_mono.2 (ofPred_subset_ofPred.2 fun _ ↦ le_of_lt)))).norm_right
         ).trans ((isBigO_const_mul_self ((3 / 2) ^ N) _ _).congr_left fun z ↦ (hnorm z).symm)
   have hD : DifferentiableOn ℂ N.airyRemainderAi {z | 0 < ‖z‖ ∧ |arg z| < π - δ / 2} :=
-    fun z hz ↦ (hasDerivAt_airyRemainderAi N (mem_slitPlane_of_abs_arg_lt (by linarith [hz.2])
-      (norm_pos_iff.1 hz.1))).differentiableAt.differentiableWithinAt
+    fun z hz ↦ (differentiableAt_airyRemainderAi (mem_slitPlane_of_abs_arg_lt
+      (by linarith [hz.2]) (norm_pos_iff.1 hz.1)) N).differentiableWithinAt
   have hR := isBigO_deriv_of_isBigO_sector (θ' := π - δ) (by linarith) hD hO
   have hQ : (fun z : ℂ ↦ (z ^ (1 / 2 : ℂ))⁻¹) =O[cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π - δ}]
       fun _ ↦ (1 : ℝ) := by
