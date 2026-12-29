@@ -351,16 +351,17 @@ section VectorValued
 
 open Bundle
 
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+variable {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
+  {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
 /-- The differential of a function that is `C^(n+1)` at a point is a `C^n` section of the
 bundle of linear maps at that point. -/
 theorem ContMDiffAt.contMDiffAt_totalSpaceMk_mvfderiv [IsManifold I 1 M]
-    {n : WithTop ℕ∞} {f : M → F} {x : M} (hf : ContMDiffAt I 𝓘(ℝ, F) (n + 1) f x) :
-    ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] F)) n (fun y ↦ TotalSpace.mk' (E →L[ℝ] F)
-      (E := fun y : M ↦ TangentSpace I y →L[ℝ] F) y (mvfderiv I f y)) x := by
+    {n : WithTop ℕ∞} {f : M → F} {x : M} (hf : ContMDiffAt I 𝓘(𝕜, F) (n + 1) f x) :
+    ContMDiffAt I (I.prod 𝓘(𝕜, E →L[𝕜] F)) n (fun y ↦ TotalSpace.mk' (E →L[𝕜] F)
+      (E := fun y : M ↦ TangentSpace I y →L[𝕜] F) y (mvfderiv I f y)) x := by
   rw [contMDiffAt_hom_bundle]
   refine ⟨contMDiffAt_id, (hf.mfderiv_const le_rfl).congr_of_eventuallyEq
     (Filter.Eventually.of_forall fun y ↦ ?_)⟩
@@ -374,12 +375,12 @@ theorem ContMDiffAt.contMDiffAt_totalSpaceMk_mvfderiv [IsManifold I 1 M]
     (NormedSpace.fromTangentSpace_apply _ _)
 
 /-- **The differential of a `C^(n+1)` function is a `C^n` covector field**: `x ↦ df_x` is a `C^n`
-section of the bundle of linear maps `TangentSpace I x →L[ℝ] F`, which is the cotangent bundle
-when `F = ℝ`. -/
+section of the bundle of linear maps `TangentSpace I x →L[𝕜] F`, which is the cotangent bundle
+when `F = 𝕜`. -/
 theorem ContMDiff.contMDiff_totalSpaceMk_mvfderiv [IsManifold I 1 M] {n : WithTop ℕ∞}
-    {f : M → F} (hf : ContMDiff I 𝓘(ℝ, F) (n + 1) f) :
-    ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F)) n (fun x ↦ TotalSpace.mk' (E →L[ℝ] F)
-      (E := fun x : M ↦ TangentSpace I x →L[ℝ] F) x (mvfderiv I f x)) :=
+    {f : M → F} (hf : ContMDiff I 𝓘(𝕜, F) (n + 1) f) :
+    ContMDiff I (I.prod 𝓘(𝕜, E →L[𝕜] F)) n (fun x ↦ TotalSpace.mk' (E →L[𝕜] F)
+      (E := fun x : M ↦ TangentSpace I x →L[𝕜] F) x (mvfderiv I f x)) :=
   fun x ↦ (hf x).contMDiffAt_totalSpaceMk_mvfderiv
 
 end VectorValued

@@ -21,6 +21,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Canonical
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Hom
 public import TauCeti.GroupTheory.Perm.Inversion
 public import TauCeti.LinearAlgebra.ExteriorPower.Plucker
+public import TauCeti.LinearAlgebra.Matrix.MaximalMinor
 public import TauCeti.LinearAlgebra.Matrix.Rank
 public import TauCeti.LinearAlgebra.LinearEquiv.Basic
 public import TauCeti.LinearAlgebra.Projectivization.EnriquesCover
@@ -74,18 +75,13 @@ theorem cover_eq_zeroLocus_inter_univ :
       TauCeti.complexProjectiveZeroLocus TauCeti.enriquesQuadric ∩ Set.univ := by
   simp [TauCeti.enriquesZeroSet_eq]
 
-/-- The landed cone-rank theorem in the form consumed by the zero-locus atlas constructor. -/
-theorem cover_rank
-    (L : ℙ ℂ (Fin 6 → ℂ)) (hL : L ∈ TauCeti.enriquesZeroSet) :
-    Function.Surjective (TauCeti.jacobiMatrixAt TauCeti.enriquesQuadric L.rep).mulVec :=
-  TauCeti.mulVec_surjective_jacobiMatrixAt_rep_of_mem_enriquesZeroSet hL
-
 /-- The landed analytic zero-locus atlas on the actual Enriques three-quadric cover. -/
 noncomputable instance instChartedSpaceCover : ChartedSpace CoverModel Cover :=
   TauCeti.complexProjectiveZeroLocusChartedSpace
     (p := TauCeti.enriquesQuadric) (d := fun _ : Fin 3 ↦ 2)
     TauCeti.isHomogeneous_enriquesQuadric (V := Set.univ) isOpen_univ
-    cover_eq_zeroLocus_inter_univ cover_rank
+    cover_eq_zeroLocus_inter_univ
+    @TauCeti.mulVec_surjective_jacobiMatrixAt_rep_of_mem_enriquesZeroSet
 
 /-- The actual Enriques three-quadric cover is a complex analytic surface. -/
 noncomputable instance instIsManifoldCover (r : WithTop ℕ∞) :
@@ -93,7 +89,8 @@ noncomputable instance instIsManifoldCover (r : WithTop ℕ∞) :
   TauCeti.isManifold_complexProjectiveZeroLocus
     (p := TauCeti.enriquesQuadric) (d := fun _ : Fin 3 ↦ 2)
     TauCeti.isHomogeneous_enriquesQuadric (V := Set.univ) isOpen_univ
-    cover_eq_zeroLocus_inter_univ cover_rank r
+    cover_eq_zeroLocus_inter_univ
+    @TauCeti.mulVec_surjective_jacobiMatrixAt_rep_of_mem_enriquesZeroSet r
 
 /-- The inclusion of the native Enriques cover into projective five-space is analytic. -/
 theorem isSmoothEmbedding_subtypeVal_cover (r : WithTop ℕ∞) :
@@ -102,7 +99,8 @@ theorem isSmoothEmbedding_subtypeVal_cover (r : WithTop ℕ∞) :
   TauCeti.isSmoothEmbedding_subtypeVal_complexProjectiveZeroLocus
     (p := TauCeti.enriquesQuadric) (d := fun _ : Fin 3 ↦ 2)
     TauCeti.isHomogeneous_enriquesQuadric (V := Set.univ) isOpen_univ
-    cover_eq_zeroLocus_inter_univ cover_rank r
+    cover_eq_zeroLocus_inter_univ
+    @TauCeti.mulVec_surjective_jacobiMatrixAt_rep_of_mem_enriquesZeroSet r
 
 /-- The ordered three equations in the standard affine chart normalized at `r`. -/
 noncomputable abbrev affineEquations (r : Fin 6) (z : Fin 5 → ℂ) : Fin 3 → ℂ :=
@@ -117,7 +115,7 @@ theorem surjective_fderiv_affineEquations (r : Fin 6) (L : Cover)
   apply (TauCeti.surjective_fderiv_eval_dehomogenize_affineChart_iff r
     TauCeti.isHomogeneous_enriquesQuadric (TauCeti.enriquesZeroSet_eq ▸ L.property) hr).2
   simpa only [affineEquations]
-  using cover_rank L L.property
+  using TauCeti.mulVec_surjective_jacobiMatrixAt_rep_of_mem_enriquesZeroSet L.property
 
 /-- The ordered affine Jacobian: equations stay in the declared order and columns are the
 increasing affine coordinates supplied by `Fin.succAbove`. -/
@@ -198,6 +196,13 @@ theorem mem_range_freeIndex_iff (p : PivotSet) (k : Fin 5) :
     k ∈ Set.range (freeIndex p) ↔ k ∈ freeSet p :=
   Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem (freeSet p) k
 
+/-- A free coordinate is not a pivot coordinate. -/
+theorem freeIndex_notMem_range_pivotIndex (p : PivotSet) (i : Fin 2) :
+    freeIndex p i ∉ Set.range (pivotIndex p) := by
+  rw [mem_range_pivotIndex_iff]
+  have h : freeIndex p i ∈ freeSet p := (mem_range_freeIndex_iff p _).1 ⟨i, rfl⟩
+  simpa [freeSet] using h
+
 private theorem pivot_compl_card (p : PivotSet) : Finset.card (p.valᶜ) = 2 := by
   rw [Finset.card_compl, Fintype.card_fin, Set.powersetCard.card_eq p]
 
@@ -225,94 +230,9 @@ theorem pivotRows_natAdd (p : PivotSet) (i : Fin 2) :
 
 theorem pivotRows_sign (p : PivotSet) :
     Equiv.Perm.sign (pivotRows p) = Set.powersetCard.sign p := by
-  let e : Fin 3 ⊕ Fin 2 ≃ Fin 5 :=
-    finSumEquivOfFinset (Set.powersetCard.card_eq p) (pivot_compl_card p)
-  have h := TauCeti.sign_shuffle (rfl : 3 + 2 = 5) e
-    (by simpa only [e, Function.comp_def, finSumEquivOfFinset_inl] using
-      (p.val.orderEmbOfFin (Set.powersetCard.card_eq p)).strictMono)
-    (by simpa only [e, Function.comp_def, finSumEquivOfFinset_inr] using
-      (p.valᶜ.orderEmbOfFin (pivot_compl_card p)).strictMono)
-  have heleft : ∑ a : Fin 3, (e (.inl a) : ℕ) =
-      ∑ i ∈ (p : Finset (Fin 5)), (i : ℕ) := by
-    simp only [e, finSumEquivOfFinset_inl,
-      ← Set.powersetCard.ofFinEmbEquiv_symm_apply]
-    exact Set.powersetCard.sum_comp_ofFinEmbEquiv_symm p (fun i : Fin 5 ↦ (i : ℕ))
-  rw [heleft] at h
-  rw [Set.powersetCard.sign_fin_eq_neg_one_pow_add]
-  simpa [pivotRows, e, Fin.sum_univ_succ] using h
-
-/-- Insert three coordinates into the increasing pivot positions and put zero on the free
-positions. -/
-noncomputable def pivotInclusion (p : PivotSet) :
-    (Fin 3 → ℂ) →ₗ[ℂ] (Fin 5 → ℂ) where
-  toFun z k := Fin.addCases (m := 3) (n := 2) (fun i ↦ z i) (fun _ ↦ 0)
-    ((pivotRows p).symm k)
-  map_add' x y := by
-    funext k
-    simp only [Pi.add_apply]
-    generalize (pivotRows p).symm k = j
-    refine Fin.addCases (m := 3) (n := 2) (fun i ↦ ?_) (fun i ↦ ?_) j
-    · simp
-    · simp
-  map_smul' c x := by
-    funext k
-    simp only [Pi.smul_apply, RingHom.id_apply]
-    generalize (pivotRows p).symm k = j
-    refine Fin.addCases (m := 3) (n := 2) (fun i ↦ ?_) (fun i ↦ ?_) j
-    · simp
-    · simp
-
-@[simp]
-theorem pivotInclusion_pivot (p : PivotSet) (z : Fin 3 → ℂ) (i : Fin 3) :
-    pivotInclusion p z (pivotIndex p i) = z i := by
-  have h := (pivotRows p).symm_apply_apply (Fin.castAdd 2 i)
-  rw [pivotRows_castAdd] at h
-  simp [pivotInclusion, h]
-
-/-- Zero-extension from the pivot coordinates vanishes on the free coordinates. This is not a
-simp lemma: `freeIndex` is reducible, so simp would first unfold its left-hand side. -/
-theorem pivotInclusion_free (p : PivotSet) (z : Fin 3 → ℂ) (i : Fin 2) :
-    pivotInclusion p z (freeIndex p i) = 0 := by
-  have h := (pivotRows p).symm_apply_apply (Fin.natAdd 3 i)
-  rw [pivotRows_natAdd] at h
-  unfold pivotInclusion
-  simp only [LinearMap.coe_mk, AddHom.coe_mk]
-  rw [h]
-  simp only [Fin.addCases_right]
-
-theorem pivotInclusion_single (p : PivotSet) (j : Fin 3) :
-    pivotInclusion p (Pi.single j 1) = Pi.single (pivotIndex p j) 1 := by
-  funext k
-  by_cases hk : k ∈ p
-  · obtain ⟨i, rfl⟩ := (mem_range_pivotIndex_iff p k).2 hk
-    simp [pivotInclusion_pivot, Pi.single_apply, (pivotIndex p).injective.eq_iff]
-  · have hkf : k ∈ freeSet p := by simpa [freeSet] using hk
-    obtain ⟨i, rfl⟩ := (mem_range_freeIndex_iff p k).2 hkf
-    have hne : freeIndex p i ≠ pivotIndex p j := by
-      intro h
-      exact hk ((mem_range_pivotIndex_iff p _).1 ⟨j, h.symm⟩)
-    change pivotInclusion p (Pi.single j 1) (freeIndex p i) =
-      (Pi.single (pivotIndex p j) (1 : ℂ) : Fin 5 → ℂ) (freeIndex p i)
-    rw [pivotInclusion_free, Pi.single_eq_of_ne hne]
-
-/-- The ordered pivot matrix as the Jacobian composed with zero-extension from the pivot
-coordinates. -/
-noncomputable def pivotMatrix (r : Fin 6) (z : Fin 5 → ℂ) (p : PivotSet) :
-    Matrix (Fin 3) (Fin 3) ℂ :=
-  (affineJacobian r z).mulVecLin.toMatrix' *
-    (pivotInclusion p).toMatrix'
-
-theorem pivotMatrix_apply (r : Fin 6) (z : Fin 5 → ℂ) (p : PivotSet) (i j : Fin 3) :
-    pivotMatrix r z p i j = affineJacobian r z i (pivotIndex p j) := by
-  rw [pivotMatrix, ← LinearMap.toMatrix'_comp, LinearMap.toMatrix'_apply]
-  change (affineJacobian r z).mulVec (pivotInclusion p (Pi.single j 1)) i = _
-  rw [pivotInclusion_single]
-  simp [Matrix.mulVec, dotProduct, Pi.single_apply]
-
-theorem pivotMatrix_eq (r : Fin 6) (z : Fin 5 → ℂ) (p : PivotSet) :
-    pivotMatrix r z p = Matrix.of fun i j ↦ affineJacobian r z i (pivotIndex p j) := by
-  ext i j
-  exact pivotMatrix_apply r z p i j
+  have h := Set.powersetCard.sign_finSumFinEquiv_symm_trans_finSumEquivOfFinset
+    (m := 5) (r := 3) rfl (Set.powersetCard.card_eq p) (pivot_compl_card p)
+  simpa [pivotRows] using h
 
 /-- An ordered right inverse to the affine Jacobian. -/
 structure AffineNormalFrame (r : Fin 6) (z : Fin 5 → ℂ) where
@@ -321,19 +241,16 @@ structure AffineNormalFrame (r : Fin 6) (z : Fin 5 → ℂ) where
   jacobian_vector : ∀ j,
     (affineJacobian r z).mulVec (vector j) = (Pi.basisFun ℂ (Fin 3)) j
 
-/-- The normal frame supported on a nonsingular increasing pivot. -/
+/-- The normal frame supported on a nonsingular increasing pivot: the inverse of the invertible
+maximal minor on the pivot columns, extended by zero to the free coordinates. -/
 noncomputable def pivotNormalFrame (r : Fin 6) (z : Fin 5 → ℂ) (p : PivotSet)
     (hp : pivotMinor r z p ≠ 0) : AffineNormalFrame r z where
-  vector j := pivotInclusion p
-    ((pivotMatrix r z p)⁻¹ |>.mulVec ((Pi.basisFun ℂ (Fin 3)) j))
-  jacobian_vector j := by
-    change ((affineJacobian r z).mulVecLin.comp (pivotInclusion p)) _ = _
-    rw [← LinearMap.toMatrix'_mulVec, Matrix.mulVec_mulVec]
-    rw [show LinearMap.toMatrix'
-      ((affineJacobian r z).mulVecLin.comp (pivotInclusion p)) = pivotMatrix r z p by
-        rw [pivotMatrix, LinearMap.toMatrix'_comp]]
-    rw [(pivotMatrix r z p).mul_nonsing_inv (isUnit_iff_ne_zero.mpr (by
-      rwa [pivotMatrix_eq, ← pivotMinor])), Matrix.one_mulVec]
+  vector j := Function.extend (pivotIndex p)
+    (Matrix.mulVec ((affineJacobian r z).submatrix id (pivotIndex p))⁻¹
+      ((Pi.basisFun ℂ (Fin 3)) j)) 0
+  jacobian_vector _ :=
+    Matrix.mulVec_extend_zero_nonsing_inv_mulVec (affineJacobian r z)
+      (pivotIndex p).injective (isUnit_iff_ne_zero.mpr hp) _
 
 /-- The ambient affine determinant with ordered normal columns first and two tangent columns
 last. -/
@@ -472,36 +389,6 @@ theorem det_affineCoordinateMatrix_independent_normalFrame (r : Fin 6) (z : Fin 
         _ = (M ∅).det := ih
   simpa [M, N] using (h Finset.univ).symm
 
-theorem eq_zero_of_pivot_free_zero (p : PivotSet) {v : Fin 5 → ℂ}
-    (hp : ∀ i, v (pivotIndex p i) = 0) (hf : ∀ i, v (freeIndex p i) = 0) : v = 0 := by
-  funext k
-  by_cases hk : k ∈ p
-  · obtain ⟨i, rfl⟩ := (mem_range_pivotIndex_iff p k).2 hk
-    exact hp i
-  · have hkf : k ∈ freeSet p := by
-      simpa [freeSet] using hk
-    obtain ⟨i, rfl⟩ := (mem_range_freeIndex_iff p k).2 hkf
-    exact hf i
-
-theorem mulVec_eq_pivot_mulVec_of_free_eq_zero (A : Matrix (Fin 3) (Fin 5) ℂ)
-    (p : PivotSet) (v : Fin 5 → ℂ) (hf : ∀ i, v (freeIndex p i) = 0) :
-    A.mulVec v =
-      (Matrix.of fun i j ↦ A i (pivotIndex p j)).mulVec (fun j ↦ v (pivotIndex p j)) := by
-  have hvout (k : Fin 5) (hk : k ∉ p) : v k = 0 := by
-    have hkf : k ∈ freeSet p := by simpa [freeSet] using hk
-    obtain ⟨i, rfl⟩ := (mem_range_freeIndex_iff p k).2 hkf
-    exact hf i
-  funext i
-  simp only [Matrix.mulVec, dotProduct, Matrix.of_apply]
-  calc
-    ∑ k, A i k * v k = ∑ k ∈ p.val, A i k * v k := by
-      symm
-      exact Finset.sum_subset (Finset.subset_univ p.val)
-        (fun k _ hk ↦ by simp [hvout k hk])
-    _ = ∑ j, A i (pivotIndex p j) * v (pivotIndex p j) := by
-      symm
-      exact Set.powersetCard.sum_comp_ofFinEmbEquiv_symm p (fun k ↦ A i k * v k)
-
 /-- Projection onto the two increasing free affine coordinates. -/
 @[expose]
 noncomputable def freeProjection (p : PivotSet) :
@@ -526,7 +413,7 @@ theorem det_affineCoordinateMatrix_pivotNormalFrame (r : Fin 6) (z : Fin 5 → �
   let F : Matrix (Fin 2) (Fin 2) ℂ := fun i j ↦ u j (freeIndex p i)
   let e : Fin 3 ⊕ Fin 2 ≃ Fin 5 := finSumFinEquiv
   have hblock : (M.submatrix (pivotRows p) id).submatrix e e =
-      Matrix.fromBlocks (pivotMatrix r z p)⁻¹ P 0 F := by
+      Matrix.fromBlocks ((affineJacobian r z).submatrix id (pivotIndex p))⁻¹ P 0 F := by
     ext i j
     dsimp only [e]
     rcases i with i | i <;> rcases j with j | j
@@ -536,7 +423,8 @@ theorem det_affineCoordinateMatrix_pivotNormalFrame (r : Fin 6) (z : Fin 5 → �
       simp only [Matrix.fromBlocks_apply₁₁, id_eq,
         pivotRows_castAdd, M, affineCoordinateMatrix_normal]
       dsimp only [n, pivotNormalFrame]
-      simp [pivotInclusion_pivot, Pi.basisFun_apply, Matrix.col_apply]
+      rw [(pivotIndex p).injective.extend_apply]
+      simp
     · simp only [Matrix.submatrix_apply]
       rw [show finSumFinEquiv (Sum.inl i) = Fin.castAdd 2 i from rfl,
         show finSumFinEquiv (Sum.inr j) = Fin.natAdd 3 j from rfl]
@@ -548,7 +436,8 @@ theorem det_affineCoordinateMatrix_pivotNormalFrame (r : Fin 6) (z : Fin 5 → �
         show finSumFinEquiv (Sum.inl j) = Fin.castAdd 2 j from rfl]
       simp only [Matrix.fromBlocks_apply₂₁, id_eq,
         pivotRows_natAdd, M, affineCoordinateMatrix_normal, Matrix.zero_apply]
-      exact pivotInclusion_free p _ i
+      dsimp only [n, pivotNormalFrame]
+      exact Function.extend_apply' _ _ _ (freeIndex_notMem_range_pivotIndex p i)
     · simp only [Matrix.submatrix_apply]
       rw [show finSumFinEquiv (Sum.inr i) = Fin.natAdd 3 i from rfl,
         show finSumFinEquiv (Sum.inr j) = Fin.natAdd 3 j from rfl]
@@ -556,7 +445,7 @@ theorem det_affineCoordinateMatrix_pivotNormalFrame (r : Fin 6) (z : Fin 5 → �
         pivotRows_natAdd, M, affineCoordinateMatrix_tangent]
       rfl
   have hdet : (M.submatrix (pivotRows p) id).det =
-      (pivotMatrix r z p).det⁻¹ * F.det := by
+      ((affineJacobian r z).submatrix id (pivotIndex p)).det⁻¹ * F.det := by
     rw [← Matrix.det_submatrix_equiv_self e, hblock,
       Matrix.det_fromBlocks_zero₂₁, Matrix.det_nonsing_inv, Ring.inverse_eq_inv]
   rw [Matrix.det_permute] at hdet
@@ -566,8 +455,7 @@ theorem det_affineCoordinateMatrix_pivotNormalFrame (r : Fin 6) (z : Fin 5 → �
       Module.Basis.continuousDet_apply]
     rw [Pi.basisFun_det_apply, ← Matrix.det_transpose]
     congr
-  have hminor : (pivotMatrix r z p).det = pivotMinor r z p := by
-    rw [pivotMatrix_eq]
+  have hminor : ((affineJacobian r z).submatrix id (pivotIndex p)).det = pivotMinor r z p := rfl
   have hsign : (((Equiv.Perm.sign (pivotRows p) : ℤ) : ℂ)) ^ 2 = 1 := by
     rcases Int.units_eq_one_or (Equiv.Perm.sign (pivotRows p)) with h | h <;> simp [h]
   have hsign' : pivotShuffleSign p = ((Equiv.Perm.sign (pivotRows p) : ℤ) : ℂ) := by
@@ -583,33 +471,6 @@ theorem det_affineCoordinateMatrix_pivotNormalFrame (r : Fin 6) (z : Fin 5 → �
         ((pivotMinor r z p)⁻¹ * F.det) := by rw [hdet]
     _ = ((Equiv.Perm.sign (pivotRows p) : ℤ) : ℂ) /
         pivotMinor r z p * F.det := by ring
-
-/-- All nonsingular increasing pivots give the same signed local residue on the affine tangent
-kernel. -/
-theorem localResidueCoefficient_mul_freeCoordinateForm_eq (r : Fin 6) (z : Fin 5 → ℂ)
-    (u : Fin 2 → Fin 5 → ℂ)
-    (hsurj : Function.Surjective (affineJacobian r z).mulVec)
-    (hu : ∀ k, (affineJacobian r z).mulVec (u k) = 0)
-    (p q : PivotSet) (hp : pivotMinor r z p ≠ 0) (hq : pivotMinor r z q ≠ 0) :
-    localResidueCoefficient r z p * freeCoordinateForm p u =
-      localResidueCoefficient r z q * freeCoordinateForm q u := by
-  have hpdet := det_affineCoordinateMatrix_pivotNormalFrame r z p hp u
-  have hqdet := det_affineCoordinateMatrix_pivotNormalFrame r z q hq u
-  have hind := det_affineCoordinateMatrix_independent_normalFrame r z hsurj u hu
-    (pivotNormalFrame r z p hp) (pivotNormalFrame r z q hq)
-  rw [localResidueCoefficient, localResidueCoefficient]
-  calc
-    projectiveVolumeSign r * pivotShuffleSign p / pivotMinor r z p *
-        freeCoordinateForm p u = projectiveVolumeSign r *
-          (pivotShuffleSign p / pivotMinor r z p * freeCoordinateForm p u) := by ring
-    _ = projectiveVolumeSign r *
-        (affineCoordinateMatrix u (pivotNormalFrame r z p hp).vector).det := by rw [hpdet]
-    _ = projectiveVolumeSign r *
-        (affineCoordinateMatrix u (pivotNormalFrame r z q hq).vector).det := by rw [hind]
-    _ = projectiveVolumeSign r *
-          (pivotShuffleSign q / pivotMinor r z q * freeCoordinateForm q u) := by rw [hqdet]
-    _ = projectiveVolumeSign r * pivotShuffleSign q / pivotMinor r z q *
-        freeCoordinateForm q u := by ring
 
 /-- The five local coordinates consisting of the three equations followed by the two increasing
 free affine coordinates. -/
@@ -642,29 +503,25 @@ theorem injective_pivotCoordinateLinear {r : Fin 6} {p : PivotSet} {z : Fin 5 �
   have hsnd := congrArg Prod.snd hu
   change fderiv ℂ (affineEquations r) z (v - w) = 0 at hfst
   change freeProjection p (v - w) = 0 at hsnd
-  have hfree : ∀ i, (v - w) (freeIndex p i) = 0 := by
-    intro i
-    have hi := congrFun hsnd i
-    simpa [freeProjection] using hi
-  have hD : (affineJacobian r z).mulVec (v - w) = 0 := by
+  -- `v - w` lies both in the kernel of the Jacobian and in the space of vectors supported on
+  -- the pivot columns, and an invertible maximal minor makes those two spaces complementary.
+  have hker : v - w ∈ LinearMap.ker (affineJacobian r z).mulVecLin := by
     have hmatrix := congrArg
       (fun f : (Fin 5 → ℂ) →ₗ[ℂ] (Fin 3 → ℂ) ↦ f (v - w))
       (fderiv_affineEquations_toLinearMap r z)
     exact hmatrix.symm.trans hfst
-  have hpivot :
-      (Matrix.of fun i j ↦ affineJacobian r z i (pivotIndex p j)).mulVec
-        (fun j ↦ (v - w) (pivotIndex p j)) = 0 := by
-    rw [← mulVec_eq_pivot_mulVec_of_free_eq_zero (affineJacobian r z) p (v - w) hfree]
-    exact hD
-  have hinj : Function.Injective
-      (Matrix.of fun i j ↦ affineJacobian r z i (pivotIndex p j)).mulVec :=
-    Matrix.mulVec_injective_iff_isUnit.mpr
-      ((Matrix.isUnit_iff_isUnit_det _).2 (isUnit_iff_ne_zero.mpr hp))
-  have hpzero : ∀ i, (v - w) (pivotIndex p i) = 0 := by
-    intro i
-    exact congrFun (hinj (hpivot.trans
-      (Matrix.mulVec_zero (Matrix.of fun i j ↦ affineJacobian r z i (pivotIndex p j))).symm)) i
-  exact sub_eq_zero.mp (eq_zero_of_pivot_free_zero p hpzero hfree)
+  have hsupp : v - w ∈ LinearMap.ker
+      (LinearMap.funLeft ℂ ℂ (Subtype.val : ↥(Set.range (pivotIndex p))ᶜ → Fin 5)) := by
+    refine LinearMap.mem_ker.2 (funext fun k ↦ ?_)
+    obtain ⟨k, hk⟩ := k
+    have hkf : k ∈ freeSet p := by
+      have hkp : k ∉ p := fun h ↦ hk ((mem_range_pivotIndex_iff p k).2 h)
+      simpa [freeSet] using hkp
+    obtain ⟨i, rfl⟩ := (mem_range_freeIndex_iff p k).2 hkf
+    simpa [freeProjection] using congrFun hsnd i
+  exact sub_eq_zero.mp (Submodule.disjoint_def.1
+    (Matrix.isCompl_ker_mulVecLin_ker_funLeft (affineJacobian r z)
+      (pivotIndex p).injective (isUnit_iff_ne_zero.mpr hp)).disjoint _ hker hsupp)
 
 /-- The equation/free-coordinate derivative is an isomorphism whenever the pivot is nonzero. -/
 theorem bijective_pivotCoordinateLinear {r : Fin 6} {p : PivotSet} {z : Fin 5 → ℂ}
@@ -749,18 +606,13 @@ theorem injective_affineTangentMap (r : Fin 6) (x : Cover)
     Function.Injective (affineTangentMap r x) := by
   have hinj : Function.Injective
       (mfderiv 𝓘(ℂ, CoverModel) 𝓘(ℂ, Fin 5 → ℂ)
-        (Projectivization.affineChart r ∘
-          (Subtype.val : Cover → ℙ ℂ (Fin 6 → ℂ))) x) := by
+        (fun y : Cover ↦ Projectivization.affineChart r (y : ℙ ℂ (Fin 6 → ℂ))) x) := by
     apply Projectivization.injective_mfderiv_affineChart_comp
     · exact (isSmoothEmbedding_subtypeVal_cover 1).contMDiff.mdifferentiableAt one_ne_zero
     · exact hr
     · exact (isSmoothEmbedding_subtypeVal_cover 1).isImmersion.isImmersionAt x
         |>.mfderiv_injective one_ne_zero
-  intro v w hvw
-  apply hinj
-  apply (NormedSpace.fromTangentSpace
-    (Projectivization.affineChart r (x : ℙ ℂ (Fin 6 → ℂ)))).injective
-  simpa [affineTangentMap, mvfderiv, Function.comp_def] using hvw
+  exact TauCeti.injective_mvfderiv_iff.mpr hinj
 
 /-- Tangent vectors to the native cover satisfy the linearized three affine equations. -/
 theorem fderiv_affineEquations_comp_affineTangentMap_eq_zero (r : Fin 6) (x : Cover)
@@ -778,6 +630,11 @@ theorem fderiv_affineEquations_comp_affineTangentMap_eq_zero (r : Fin 6) (x : Co
       ((Projectivization.isOpen_affineOpen r).mem_nhds hr)).mdifferentiableAt one_ne_zero
   have hh : MDifferentiableAt 𝓘(ℂ, CoverModel) 𝓘(ℂ, Fin 5 → ℂ) h x :=
     hchart.comp x hsub
+  have hdiff : DifferentiableAt ℂ (affineEquations r) (h x) := by
+    have ha : AnalyticAt ℂ (affineEquations r) (h x) := analyticAt_pi_iff.2 fun j ↦
+      AnalyticOnNhd.eval_mvPolynomial (dehomogenize r (TauCeti.enriquesQuadric j))
+        (h x) (Set.mem_univ (h x))
+    exact ha.differentiableAt
   have heq : (fun y : Cover ↦ affineEquations r (h y)) =ᶠ[nhds x]
       (fun _ ↦ (0 : Fin 3 → ℂ)) := by
     filter_upwards [continuous_subtypeVal.continuousAt.preimage_mem_nhds
@@ -785,35 +642,15 @@ theorem fderiv_affineEquations_comp_affineTangentMap_eq_zero (r : Fin 6) (x : Co
     exact funext ((TauCeti.mem_complexProjectiveZeroLocus_iff_eval_affineChart
       TauCeti.isHomogeneous_enriquesQuadric hy).1
         (TauCeti.enriquesZeroSet_eq ▸ y.property))
-  have houter : MDifferentiableAt 𝓘(ℂ, Fin 5 → ℂ) 𝓘(ℂ, Fin 3 → ℂ)
-      (affineEquations r) (h x) := by
-    have ha : AnalyticAt ℂ (affineEquations r) (h x) := analyticAt_pi_iff.2 fun j ↦
-      AnalyticOnNhd.eval_mvPolynomial (dehomogenize r (TauCeti.enriquesQuadric j))
-        (h x) (Set.mem_univ (h x))
-    exact ha.differentiableAt.hasFDerivAt.hasMFDerivAt.mdifferentiableAt
-  have hchain := mfderiv_comp x houter hh
-  have hzero := heq.mfderiv_eq
-    (I := 𝓘(ℂ, CoverModel)) (I' := 𝓘(ℂ, Fin 3 → ℂ))
-  rw [mfderiv_const] at hzero
-  have hchain' :
-      mfderiv 𝓘(ℂ, CoverModel) 𝓘(ℂ, Fin 3 → ℂ)
-          (fun y : Cover ↦ affineEquations r (h y)) x =
-        (mfderiv 𝓘(ℂ, Fin 5 → ℂ) 𝓘(ℂ, Fin 3 → ℂ)
-          (affineEquations r) (h x)).comp
-          (mfderiv 𝓘(ℂ, CoverModel) 𝓘(ℂ, Fin 5 → ℂ) h x) := by
-    simpa only [Function.comp_def] using hchain
-  rw [hchain', mfderiv_eq_fderiv] at hzero
-  simp only [ContinuousLinearMap.comp_zero] at hzero
-  have hzero' := congrArg
-    (fun L ↦ (NormedSpace.fromTangentSpace
-      (affineEquations r (h x))).toContinuousLinearMap.comp L) hzero
-  simp only [← ContinuousLinearMap.comp_assoc,
-    ContinuousLinearEquiv.coe_comp_coe_symm, ContinuousLinearMap.id_comp,
-    ContinuousLinearMap.comp_zero] at hzero'
-  change (fderiv ℂ (affineEquations r) (h x)).comp
-    ((NormedSpace.fromTangentSpace (h x)).toContinuousLinearMap.comp
-      (mfderiv 𝓘(ℂ, CoverModel) 𝓘(ℂ, Fin 5 → ℂ) h x)) = 0
-  simpa [ContinuousLinearMap.comp_assoc] using hzero'
+  -- The composite is locally constant, so its vector-valued derivative vanishes; the chain rule
+  -- then reads the composite derivative as the one in the statement.
+  have hzero : mvfderiv 𝓘(ℂ, CoverModel) (fun y : Cover ↦ affineEquations r (h y)) x = 0 :=
+    heq.mvfderiv_eq.trans (mvfderiv_const (0 : Fin 3 → ℂ))
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  have hv := TauCeti.mvfderiv_comp_apply_of_differentiableAt (I := 𝓘(ℂ, CoverModel))
+    (φ := affineEquations r) (g := h) hdiff hh v
+  simpa only [Function.comp_def, hzero, ContinuousLinearMap.comp_apply,
+    affineTangentMap, h] using hv.symm
 
 /-- The two increasing free affine coordinates, restricted to the native tangent space. -/
 noncomputable def freeTangentMap (r : Fin 6) (p : PivotSet) (x : Cover) :
@@ -898,40 +735,6 @@ noncomputable def localResidueFormTwo (r : Fin 6) (p : PivotSet) (x : Cover) :
 noncomputable def localResidueForm (r : Fin 6) (p : PivotSet) (x : Cover) :
     TauCeti.CanonicalBundle 𝓘(ℂ, CoverModel) Cover x :=
   residueDegreeEquiv x (localResidueFormTwo r p x)
-
-/-- At a native cover point, every two nonsingular increasing pivots in the same normalized
-projective chart define the same degree-two residue. -/
-theorem localResidueFormTwo_pivot_independent (r : Fin 6) (p q : PivotSet) (x : Cover)
-    (hr : (x : ℙ ℂ (Fin 6 → ℂ)) ∈ Projectivization.affineOpen r)
-    (hp : pivotMinor r (Projectivization.affineChart r x) p ≠ 0)
-    (hq : pivotMinor r (Projectivization.affineChart r x) q ≠ 0) :
-    localResidueFormTwo r p x = localResidueFormTwo r q x := by
-  ext v
-  let u : Fin 2 → Fin 5 → ℂ := affineTangentMap r x ∘ v
-  have hu : ∀ k, (affineJacobian r (Projectivization.affineChart r x)).mulVec (u k) = 0 := by
-    intro k
-    have hzero := congrArg
-      (fun L : TangentSpace 𝓘(ℂ, CoverModel) x →L[ℂ] (Fin 3 → ℂ) ↦ L (v k))
-      (fderiv_affineEquations_comp_affineTangentMap_eq_zero r x hr)
-    have hmatrix := congrArg
-      (fun L : (Fin 5 → ℂ) →ₗ[ℂ] (Fin 3 → ℂ) ↦ L (u k))
-      (fderiv_affineEquations_toLinearMap r (Projectivization.affineChart r x))
-    change fderiv ℂ (affineEquations r) (Projectivization.affineChart r x) (u k) = 0 at hzero
-    exact hmatrix.symm.trans hzero
-  have hscalar := localResidueCoefficient_mul_freeCoordinateForm_eq r
-    (Projectivization.affineChart r x) u
-    (surjective_affineJacobian r x hr) hu p q hp hq
-  simpa [localResidueFormTwo, u,
-    ContinuousAlternatingMap.compContinuousLinearMap_apply, smul_apply, smul_eq_mul] using hscalar
-
-/-- Pivot independence on the actual native canonical fibre. -/
-theorem localResidueForm_pivot_independent (r : Fin 6) (p q : PivotSet) (x : Cover)
-    (hr : (x : ℙ ℂ (Fin 6 → ℂ)) ∈ Projectivization.affineOpen r)
-    (hp : pivotMinor r (Projectivization.affineChart r x) p ≠ 0)
-    (hq : pivotMinor r (Projectivization.affineChart r x) q ≠ 0) :
-    localResidueForm r p x = localResidueForm r q x := by
-  exact congrArg (residueDegreeEquiv x)
-    (localResidueFormTwo_pivot_independent r p q x hr hp hq)
 
 /-- Every valid local residue formula is nonzero on the native tangent space. -/
 theorem localResidueForm_ne_zero (r : Fin 6) (p : PivotSet) (x : Cover)

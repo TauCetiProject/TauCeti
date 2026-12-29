@@ -6,6 +6,7 @@ Authors: Jin-Cheng Guu
 module
 
 public import TauCeti.AlgebraicGeometry.EnriquesSurface.ComplexIntersection.CanonicalResidue.Local
+import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 
 /-!
 # Chart transitions and holomorphic gluing for the Enriques residue
@@ -561,6 +562,25 @@ theorem localResidueForm_chart_independent (r s : Fin 6) (p q : PivotSet) (x : C
   exact congrArg (residueDegreeEquiv x)
     (localResidueFormTwo_chart_independent r s p q x hr hs hp hq)
 
+/-- At a native cover point, every two nonsingular increasing pivots in the same normalized
+projective chart define the same degree-two residue. This is the same-chart case of
+`localResidueFormTwo_chart_independent`. -/
+theorem localResidueFormTwo_pivot_independent (r : Fin 6) (p q : PivotSet) (x : Cover)
+    (hr : (x : ℙ ℂ (Fin 6 → ℂ)) ∈ Projectivization.affineOpen r)
+    (hp : pivotMinor r (Projectivization.affineChart r x) p ≠ 0)
+    (hq : pivotMinor r (Projectivization.affineChart r x) q ≠ 0) :
+    localResidueFormTwo r p x = localResidueFormTwo r q x :=
+  localResidueFormTwo_chart_independent r r p q x hr hr hp hq
+
+/-- Pivot independence on the actual native canonical fibre. This is the same-chart case of
+`localResidueForm_chart_independent`. -/
+theorem localResidueForm_pivot_independent (r : Fin 6) (p q : PivotSet) (x : Cover)
+    (hr : (x : ℙ ℂ (Fin 6 → ℂ)) ∈ Projectivization.affineOpen r)
+    (hp : pivotMinor r (Projectivization.affineChart r x) p ≠ 0)
+    (hq : pivotMinor r (Projectivization.affineChart r x) q ≠ 0) :
+    localResidueForm r p x = localResidueForm r q x :=
+  localResidueForm_chart_independent r r p q x hr hr hp hq
+
 /-- The deterministic pointwise residue agrees with every valid local chart/pivot formula. -/
 theorem canonicalResidue_eq_localResidueForm (r : Fin 6) (p : PivotSet) (x : Cover)
     (hr : (x : ℙ ℂ (Fin 6 → ℂ)) ∈ Projectivization.affineOpen r)
@@ -600,29 +620,13 @@ private theorem contMDiffAt_affineTangentMap_total (r : Fin 6) (x : Cover)
       (𝓘(ℂ, CoverModel).prod 𝓘(ℂ, CoverModel →L[ℂ] (Fin 5 → ℂ))) ω
       (fun y : Cover ↦ TotalSpace.mk' (CoverModel →L[ℂ] (Fin 5 → ℂ)) y
         (affineTangentMap r y)) x := by
-  rw [contMDiffAt_hom_bundle]
-  refine ⟨contMDiffAt_id, ?_⟩
-  let h : Cover → (Fin 5 → ℂ) :=
-    fun y ↦ Projectivization.affineChart r (y : ℙ ℂ (Fin 6 → ℂ))
-  have hh : ContMDiffAt 𝓘(ℂ, CoverModel) 𝓘(ℂ, Fin 5 → ℂ) ω h x :=
-    ((Projectivization.contMDiffOn_affineChart r ω).contMDiffAt
+  have hh : ContMDiffAt 𝓘(ℂ, CoverModel) 𝓘(ℂ, Fin 5 → ℂ) (ω + 1)
+      (fun y : Cover ↦ Projectivization.affineChart r (y : ℙ ℂ (Fin 6 → ℂ))) x := by
+    rw [show (ω : WithTop ℕ∞) + 1 = ω by simp]
+    exact ((Projectivization.contMDiffOn_affineChart r ω).contMDiffAt
       ((Projectivization.isOpen_affineOpen r).mem_nhds hr)).comp x
         ((isSmoothEmbedding_subtypeVal_cover ω).contMDiff.contMDiffAt)
-  have hd := hh.mfderiv_const (m := ω) (by simp)
-  refine hd.congr_of_eventuallyEq (Filter.Eventually.of_forall fun y ↦ ?_)
-  simp only [ContinuousLinearMap.inCoordinates,
-    Bundle.Trivial.fiberBundle_trivializationAt',
-    Bundle.Trivial.continuousLinearMapAt_trivialization,
-    ContinuousLinearMap.id_comp, inTangentCoordinates,
-    TangentBundle.continuousLinearMapAt_model_space]
-  ext v i
-  let u := (trivializationAt CoverModel (TangentSpace 𝓘(ℂ, CoverModel)) x).symmL ℂ y v
-  have heq := congrFun
-    ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply h y u).trans
-    (NormedSpace.fromTangentSpace_apply (h y)
-      (mfderiv 𝓘(ℂ, CoverModel) 𝓘(ℂ, Fin 5 → ℂ) h y u))) i
-  simpa only [u, h, affineTangentMap, ContinuousLinearMap.comp_apply, id_eq] using
-    heq.trans (by rfl)
+  exact ContMDiffAt.contMDiffAt_totalSpaceMk_mvfderiv hh
 
 private noncomputable def nativeFreeCoordinateForm (p : PivotSet) :
     (Fin 5 → ℂ) [⋀^Fin (Module.finrank ℂ CoverModel)]→L[ℂ] ℂ :=

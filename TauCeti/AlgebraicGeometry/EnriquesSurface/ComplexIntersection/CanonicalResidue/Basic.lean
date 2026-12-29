@@ -160,13 +160,6 @@ theorem enriquesProjectiveInvolution_mem_affineOpen_iff (r : Fin 6) (L : ℙ ℂ
       L ∈ Projectivization.affineOpen r := by
   rw [← enriquesSigns_smul_projective, TauCeti.signs_smul_mem_affineOpen_iff]
 
-/-- The deck map preserves every standard affine open. Its simp normal form is
-`enriquesProjectiveInvolution_mem_affineOpen_iff`. -/
-theorem deck_mem_affineOpen_iff (r : Fin 6) (x : Cover) :
-    ((deck x : Cover) : ℙ ℂ (Fin 6 → ℂ)) ∈ Projectivization.affineOpen r ↔
-      (x : ℙ ℂ (Fin 6 → ℂ)) ∈ Projectivization.affineOpen r := by
-  rw [deck_coe, enriquesProjectiveInvolution_mem_affineOpen_iff]
-
 /-- In every standard affine chart, the deck map is the landed diagonal sign change. -/
 theorem affineChart_deck (r : Fin 6) (x : Cover) :
     Projectivization.affineChart r (deck x : Cover) =
@@ -227,22 +220,17 @@ theorem pivotMinor_chartSignMap (r : Fin 6) (z : Fin 5 → ℂ) (p : PivotSet) :
     pivotMinor r (chartSignMap r z) p =
       (∏ j, ((TauCeti.chartSigns enriquesSigns r (pivotIndex p j) : ℤ) : ℂ)) *
         pivotMinor r z p := by
-  let A : Matrix (Fin 3) (Fin 3) ℂ :=
-    Matrix.of fun i j ↦ affineJacobian r z i (pivotIndex p j)
-  let s : Fin 3 → ℂ :=
-    fun j ↦ ((TauCeti.chartSigns enriquesSigns r (pivotIndex p j) : ℤ) : ℂ)
   have hmatrix :
       (Matrix.of fun i j ↦ affineJacobian r (chartSignMap r z) i (pivotIndex p j)) =
-        A * Matrix.diagonal s := by
+        Matrix.of fun i j ↦
+          ((TauCeti.chartSigns enriquesSigns r (pivotIndex p j) : ℤ) : ℂ) *
+            affineJacobian r z i (pivotIndex p j) := by
     ext i j
-    change affineJacobian r (chartSignMap r z) i (pivotIndex p j) =
-      (A * Matrix.diagonal s) i j
-    rw [affineJacobian_chartSignMap]
-    rw [Matrix.mul_diagonal]
-    exact mul_comm _ _
-  rw [pivotMinor, hmatrix, Matrix.det_mul, Matrix.det_diagonal]
-  change A.det * (∏ j, s j) = (∏ j, s j) * A.det
-  exact mul_comm _ _
+    exact affineJacobian_chartSignMap r z i (pivotIndex p j)
+  rw [pivotMinor, hmatrix]
+  exact Matrix.det_mul_row
+    (fun j ↦ ((TauCeti.chartSigns enriquesSigns r (pivotIndex p j) : ℤ) : ℂ))
+    (Matrix.of fun i j ↦ affineJacobian r z i (pivotIndex p j))
 
 /-- Pulling the increasing free-coordinate two-form through the affine deck signs multiplies it
 by the product of the two free-coordinate signs. -/
@@ -257,9 +245,15 @@ theorem freeCoordinateForm_comp_chartSignMap (r : Fin 6) (p : PivotSet) :
   change (Matrix.of fun x i ↦ freeProjection p (chartSignMap r (v x)) i).det =
     (∏ i, ((TauCeti.chartSigns enriquesSigns r (freeIndex p i) : ℤ) : ℂ)) *
       (Matrix.of fun x i ↦ freeProjection p (v x) i).det
-  rw [Matrix.det_fin_two, Matrix.det_fin_two]
-  simp [freeProjection, chartSignMap_apply, Units.smul_def, zsmul_eq_mul]
-  ring
+  have hmatrix : (Matrix.of fun x i ↦ freeProjection p (chartSignMap r (v x)) i) =
+      Matrix.of fun x i ↦ ((TauCeti.chartSigns enriquesSigns r (freeIndex p i) : ℤ) : ℂ) *
+        freeProjection p (v x) i := by
+    ext x i
+    simp [freeProjection, chartSignMap_apply, Units.smul_def, zsmul_eq_mul]
+  rw [hmatrix]
+  exact Matrix.det_mul_row
+    (fun i ↦ ((TauCeti.chartSigns enriquesSigns r (freeIndex p i) : ℤ) : ℂ))
+    (Matrix.of fun x i ↦ freeProjection p (v x) i)
 
 /-- The products of the pivot and complementary free deck signs together give the full affine
 determinant `-1`. -/
@@ -372,7 +366,7 @@ theorem affineTangentMap_deck (r : Fin 6) (x : Cover)
   have hdeckx : MDifferentiableAt 𝓘(ℂ, CoverModel) 𝓘(ℂ, Fin 5 → ℂ) h (deck x) := by
     exact (((Projectivization.contMDiffOn_affineChart r 1).contMDiffAt
       ((Projectivization.isOpen_affineOpen r).mem_nhds
-        ((deck_mem_affineOpen_iff r x).2 hr))).mdifferentiableAt one_ne_zero).comp (deck x)
+        (by simpa using hr))).mdifferentiableAt one_ne_zero).comp (deck x)
           ((isSmoothEmbedding_subtypeVal_cover 1).contMDiff.mdifferentiableAt one_ne_zero)
   rw [mvfderiv_comp_apply x hdeckx
       ((contMDiff_deck 1).mdifferentiableAt one_ne_zero),
@@ -441,8 +435,8 @@ theorem canonicalResidue_deck (x : Cover) :
   let p := chosenPivot x
   have hr : (x : ℙ ℂ (Fin 6 → ℂ)) ∈ Projectivization.affineOpen r :=
     mem_affineOpen_chosenChart x
-  have hrdeck : (deck x : ℙ ℂ (Fin 6 → ℂ)) ∈ Projectivization.affineOpen r :=
-    (deck_mem_affineOpen_iff r x).2 hr
+  have hrdeck : (deck x : ℙ ℂ (Fin 6 → ℂ)) ∈ Projectivization.affineOpen r := by
+    simpa using hr
   have hp : pivotMinor r (Projectivization.affineChart r x) p ≠ 0 :=
     chosenPivot_ne_zero x
   have hz : Projectivization.affineChart r (deck x : Cover) =
