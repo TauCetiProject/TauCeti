@@ -12,6 +12,7 @@ public import TauCeti.Combinatorics.Tree.Plane.Labelling.Positive
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fintype.BigOperators
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.BigOperators.Finset.PartialSum.Block
 import TauCeti.Order.Interval.Finset.Fin
 
 /-!
@@ -151,19 +152,6 @@ private theorem getElem?_concatWalk (z : Fin h → Σ m, LabelledTree m) (j : Fi
         List.length_map, length_ancestralWalk, Nat.add_sub_cancel_left]
       exact ih (fun j ↦ z j.castSucc) j ht
 
-/-- Every time of the concatenated walk belongs to the walk around one of the trees. -/
-private theorem exists_eq_sum_Ioi_add (m : Fin h → ℕ) {s : ℕ} (hs : s < ∑ j, (2 * m j + 1)) :
-    ∃ (j : Fin h) (t : ℕ), t ≤ 2 * m j ∧ s = ∑ l ∈ Ioi j, (2 * m l + 1) + t := by
-  induction h generalizing s with
-  | zero => simp at hs
-  | succ h ih =>
-    rw [Fin.sum_univ_castSucc] at hs
-    rcases le_or_gt s (2 * m (Fin.last h)) with hs' | hs'
-    · exact ⟨Fin.last h, s, hs', by simp⟩
-    · obtain ⟨j, t, ht, hj⟩ := ih (fun j ↦ m j.castSucc) (s := s - (2 * m (Fin.last h) + 1))
-        (by omega)
-      exact ⟨j.castSucc, t, ht, by rw [Fin.sum_Ioi_castSucc]; omega⟩
-
 /-- The concatenated walk determines the trees. -/
 private theorem concatWalk_injective : Function.Injective (concatWalk W h) := by
   induction h with
@@ -255,7 +243,9 @@ private theorem exploresAfter_iff {y : LabelledTree n} {z : Fin (h + 1) → Σ m
         getElem_ancestralWalk, hh]
     · refine List.ext_getElem? fun s ↦ ?_
       rcases lt_or_ge s (∑ j, (2 * (z j).1 + 1)) with hs | hs
-      · obtain ⟨j, t, ht, rfl⟩ := exists_eq_sum_Ioi_add (fun j ↦ (z j).1) hs
+      · obtain ⟨j, t, ht', rfl⟩ :=
+          exists_eq_sum_Ioi_add (fun j ↦ 2 * (z j).1 + 1) (Nat.zero_le s) hs
+        have ht := Nat.lt_succ_iff.mp ht'
         rw [hstate j ht, hvisit (by omega), ← add_assoc, hy.visit_eq j t ht]
       · rw [List.getElem?_eq_none (by simp; omega),
           List.getElem?_eq_none (by simpa [length_concatWalk] using hs)]
@@ -310,7 +300,9 @@ theorem forall_visit_iff (hy : y.ExploresAfter k z) (P : ℤ → Prop) :
       rw [sum_insert (by simp)] at this
       omega)
     rwa [hy.visit_eq j t ht] at this
-  · obtain ⟨j, t, ht, hj⟩ := exists_eq_sum_Ioi_add (fun j ↦ (z j).1) (s := s - k) (by omega)
+  · obtain ⟨j, t, ht', hj⟩ :=
+      exists_eq_sum_Ioi_add (fun j ↦ 2 * (z j).1 + 1) (Nat.zero_le (s - k)) (by omega)
+    have ht := Nat.lt_succ_iff.mp ht'
     obtain rfl : s = k + ∑ l ∈ Ioi j, (2 * (z l).1 + 1) + t := by omega
     rw [hy.visit_eq j t ht]
     exact h j t ht
