@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.Semisimple.CharacterTwist
 public import Mathlib.Algebra.Group.Hom.Instances
 public import Mathlib.GroupTheory.OrderOfElement
-import TauCeti.Data.Nat.Digits
 import TauCeti.RepresentationTheory.Charpoly
 import TauCeti.RepresentationTheory.Dual
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
@@ -46,7 +45,9 @@ open Module
 
 namespace Representation
 
-variable {G k V : Type*} [Group G] [CommRing k] [AddCommGroup V] [Module k V]
+section
+
+variable {G k V : Type*} [Group G] [CommSemiring k] [AddCommMonoid V] [Module k V]
   {ρ : Representation k G V} {I : Subgroup G} {α β : I →* kˣ}
 
 /-- After a common twist by a character of the ambient group, the two characters
@@ -79,6 +80,40 @@ theorem hasInertialPair_charTwist_iff (ψ : G →* kˣ) :
     (charTwist ψ ρ).HasInertialPair I α β ↔ ρ.HasInertialPair I α β := by
   exact ⟨fun h ↦ by simpa using h.charTwist ψ⁻¹, fun h ↦ h.charTwist ψ⟩
 
+/-- Duality inverts the characters on the two lines of the dual basis. -/
+theorem HasInertialPair.dual_inv (h : ρ.HasInertialPair I α β) :
+    ρ.dual.HasInertialPair I α⁻¹ β⁻¹ := by
+  obtain ⟨χ, e, he⟩ := h
+  refine ⟨χ⁻¹, e.dualBasis, fun g ↦ ?_⟩
+  have hg := he g⁻¹
+  simp only [Subgroup.coe_inv, map_inv] at hg
+  constructor <;> apply e.ext <;> intro i <;> fin_cases i <;>
+    rw [dual_apply_apply] <;> simp [hg.1, hg.2]
+
+/-- A representation with an inertial pair is finite over its coefficient ring. -/
+theorem HasInertialPair.finite (h : ρ.HasInertialPair I α β) : Module.Finite k V := by
+  obtain ⟨_, e, _⟩ := h
+  exact Module.Finite.of_basis e
+
+/-- Distinct eigencharacters force ramification, regardless of the common twist. -/
+theorem HasInertialPair.not_le_ker (h : ρ.HasInertialPair I α β) (hne : α ≠ β) :
+    ¬ I ≤ ρ.ker := by
+  obtain ⟨χ, e, he⟩ := h
+  intro hI
+  apply hne
+  refine MonoidHom.ext fun g ↦ mul_left_cancel (a := χ g) (Units.ext ?_)
+  have hg : ρ g = 1 := MonoidHom.mem_ker.mp (hI g.property)
+  trans (1 : k)
+  · apply e.linearIndependent.smul_left_injective 0
+    simpa only [hg, one_apply_eq_self, one_smul] using (he g).1.symm
+  · apply e.linearIndependent.smul_left_injective 1
+    simpa only [hg, one_apply_eq_self, one_smul] using (he g).2
+
+end
+
+variable {G k V : Type*} [Group G] [CommRing k] [AddCommGroup V] [Module k V]
+  {ρ : Representation k G V} {I : Subgroup G} {α β : I →* kˣ}
+
 /-- The product of the two characters extends from inertia to the whole group. -/
 theorem HasInertialPair.exists_extend_mul (h : ρ.HasInertialPair I α β) :
     ∃ ψ : G →* kˣ, ψ.comp I.subtype = α * β := by
@@ -103,49 +138,20 @@ theorem HasInertialPair.inv (h : ρ.HasInertialPair I α β) :
   rw [mul_assoc (χ _), mul_inv_cancel_comm, mul_assoc (χ _), mul_inv_cancel_right]
   exact ⟨rfl, rfl⟩
 
-/-- Duality inverts the characters on the two lines of the dual basis. -/
-theorem HasInertialPair.dual_inv (h : ρ.HasInertialPair I α β) :
-    ρ.dual.HasInertialPair I α⁻¹ β⁻¹ := by
-  obtain ⟨χ, e, he⟩ := h
-  refine ⟨χ⁻¹, e.dualBasis, fun g ↦ ?_⟩
-  have hg := he g⁻¹
-  simp only [Subgroup.coe_inv, map_inv] at hg
-  constructor <;> apply e.ext <;> intro i <;> fin_cases i <;>
-    rw [dual_apply_apply] <;> simp [hg.1, hg.2]
-
 /-- In dimension two the contragredient has the very same pair up to twist. -/
 theorem HasInertialPair.dual (h : ρ.HasInertialPair I α β) :
     ρ.dual.HasInertialPair I α β := by
   simpa only [inv_inv α, inv_inv β] using h.dual_inv.inv
 
-/-- A representation with an inertial pair is finite over its coefficient ring. -/
-theorem HasInertialPair.finite (h : ρ.HasInertialPair I α β) : Module.Finite k V := by
-  obtain ⟨_, e, _⟩ := h
-  exact Module.Finite.of_basis e
-
-/-- Distinct eigencharacters force ramification, regardless of the common twist. -/
-theorem HasInertialPair.not_le_ker (h : ρ.HasInertialPair I α β) (hne : α ≠ β) :
-    ¬ I ≤ ρ.ker := by
-  obtain ⟨χ, e, he⟩ := h
-  intro hI
-  apply hne
-  refine MonoidHom.ext fun g ↦ mul_left_cancel (a := χ g) (Units.ext ?_)
-  have h₀ := congrArg (e.coord 0) (he g).1
-  have h₁ := congrArg (e.coord 1) (he g).2
-  have hg : ρ g = 1 := MonoidHom.mem_ker.mp (hI g.property)
-  simp only [hg, one_apply_eq_self, map_smul, Basis.coord_apply, Basis.repr_self,
-    Finsupp.single_eq_same, smul_eq_mul, mul_one] at h₀ h₁
-  exact h₀.symm.trans h₁
-
 end Representation
 
-namespace TauCeti
+namespace Nat
 
 variable {p f : ℕ} {r : Fin f → ℕ}
 
 /-- The exponent of the first fundamental character in the two semisimple recipes.
 The zeroth coordinate gives the units digit. -/
-def inertialExponent (p : ℕ) (r : Fin f → ℕ) : ℕ :=
+def inertialExponent (p : ℕ) {f : ℕ} (r : Fin f → ℕ) : ℕ :=
   ∑ i : Fin f, (r i + 1) * p ^ (i : ℕ)
 
 theorem inertialExponent_def :
@@ -156,9 +162,15 @@ theorem inertialExponent_one (p : ℕ) (r : Fin 1 → ℕ) :
     inertialExponent p r = r 0 + 1 := by
   simp [inertialExponent_def]
 
+/-- The exponent fits in `f` base-`p` digits when each digit is less than `p`. -/
+theorem inertialExponent_lt_pow (hr : ∀ i, r i + 1 < p) :
+    inertialExponent p r < p ^ f := by
+  simpa only [inertialExponent_def, finFunctionFinEquiv_apply] using
+    (finFunctionFinEquiv (fun i ↦ ⟨r i + 1, hr i⟩ : Fin f → Fin p)).isLt
+
 /-- The reducible exponent bounds of Emerton–Gee–Savitt. Both constant endpoint
 tuples are excluded. -/
-def EGSReducibleBounds (p : ℕ) (r : Fin f → ℕ) : Prop :=
+def EGSReducibleBounds (p : ℕ) {f : ℕ} (r : Fin f → ℕ) : Prop :=
   (∀ i, r i + 3 ≤ p) ∧ (∃ i, r i ≠ 0) ∧ (∃ i, r i ≠ p - 3)
 
 theorem egsReducibleBounds_iff :
@@ -167,7 +179,7 @@ theorem egsReducibleBounds_iff :
   Iff.rfl
 
 /-- The reducible exponent bounds at the distinguished place. -/
-def BHHMSReducibleBounds (p : ℕ) (r : Fin f → ℕ) : Prop :=
+def BHHMSReducibleBounds (p : ℕ) {f : ℕ} (r : Fin f → ℕ) : Prop :=
   0 < f ∧ ∀ i, 12 ≤ r i ∧ r i ≤ p - 15
 
 theorem bhhmsReducibleBounds_iff :
@@ -184,7 +196,7 @@ variable [NeZero f]
 
 /-- The irreducible exponent bounds of Emerton–Gee–Savitt. The first digit
 has both endpoints shifted up by one. -/
-def EGSIrreducibleBounds (p : ℕ) (r : Fin f → ℕ) : Prop :=
+def EGSIrreducibleBounds (p : ℕ) {f : ℕ} [NeZero f] (r : Fin f → ℕ) : Prop :=
   (1 ≤ r 0 ∧ r 0 + 2 ≤ p) ∧ ∀ i ≠ 0, r i + 3 ≤ p
 
 theorem egsIrreducibleBounds_iff :
@@ -193,7 +205,7 @@ theorem egsIrreducibleBounds_iff :
 
 /-- The irreducible exponent bounds at the distinguished place, with the
 exceptional interval at index zero only. -/
-def BHHMSIrreducibleBounds (p : ℕ) (r : Fin f → ℕ) : Prop :=
+def BHHMSIrreducibleBounds (p : ℕ) {f : ℕ} [NeZero f] (r : Fin f → ℕ) : Prop :=
   (13 ≤ r 0 ∧ r 0 ≤ p - 14) ∧ ∀ i ≠ 0, 12 ≤ r i ∧ r i ≤ p - 15
 
 theorem bhhmsIrreducibleBounds_iff :
@@ -232,7 +244,7 @@ theorem BHHMSIrreducibleBounds.egs (h : BHHMSIrreducibleBounds p r) :
   ⟨by have := h.1; omega, fun i hi ↦ by have := h.2 i hi; omega⟩
 
 /-- Either exponent box forces the prime to be at least 29. -/
-theorem twentyNine_le_of_bhhmsBounds (hp : p.Prime)
+theorem Prime.twentyNine_le_of_bhhmsBounds (hp : p.Prime)
     (h : BHHMSReducibleBounds p r ∨ BHHMSIrreducibleBounds p r) : 29 ≤ p := by
   have h27 : 27 ≤ p := by
     rcases h with h | h
@@ -245,7 +257,8 @@ theorem twentyNine_le_of_bhhmsBounds (hp : p.Prime)
   omega
 
 /-- The inertial exponent is positive in positive residue degree. -/
-theorem inertialExponent_pos (p : ℕ) (r : Fin f → ℕ) : 0 < inertialExponent p r := by
+theorem inertialExponent_pos (p : ℕ) {f : ℕ} [NeZero f] (r : Fin f → ℕ) :
+    0 < inertialExponent p r := by
   rw [inertialExponent_def]
   exact Finset.sum_pos' (fun _ _ ↦ Nat.zero_le _) ⟨0, Finset.mem_univ _, by simp⟩
 
@@ -265,27 +278,23 @@ theorem inertialExponent_lt_pow_sub_one (hr : ∀ i, r i + 3 ≤ p) :
 still smaller than `p ^ f`. -/
 theorem EGSIrreducibleBounds.inertialExponent_lt_pow (h : EGSIrreducibleBounds p r) :
     inertialExponent p r < p ^ f := by
-  let d (i : ℕ) := if hi : i < f then r ⟨i, hi⟩ + 1 else 0
-  have hd (i : ℕ) (hi : i < f) : d i < p := by
-    simp only [d, dite_eq_left hi]
-    by_cases h0 : (⟨i, hi⟩ : Fin f) = 0
-    · rw [h0]
-      have := h.1
-      omega
-    · have := h.2 _ h0
-      omega
-  rw [inertialExponent_def, Finset.sum_fin_eq_sum_range]
-  simpa only [d, dite_mul, zero_mul] using Nat.sum_range_mul_pow_lt hd
+  apply Nat.inertialExponent_lt_pow
+  intro i
+  by_cases hi : i = 0
+  · subst i
+    exact h.1.2
+  · have := h.2 i hi
+    omega
 
-end TauCeti
+end Nat
 
 namespace Representation
 
-open TauCeti
+open Nat
 
 section
 
-variable {G k V : Type*} [Group G] [CommRing k] [AddCommGroup V] [Module k V]
+variable {G k V : Type*} [Group G] [CommSemiring k] [AddCommMonoid V] [Module k V]
   {ρ : Representation k G V} {I : Subgroup G} {ω ω' : I →* kˣ}
   {p f : ℕ} [NeZero f]
 
@@ -336,6 +345,20 @@ theorem hasEGSInertialPair_charTwist_iff (χ : G →* kˣ) :
 
 end
 
+section
+
+variable {G k V : Type*} [Group G] [CommRing k] [AddCommGroup V] [Module k V]
+  {ρ : Representation k G V} {I : Subgroup G} {ω ω' : I →* kˣ}
+  {p f : ℕ} [NeZero f]
+
+/-- Duality preserves the EGS inertial condition for the given fundamental characters. -/
+theorem HasEGSInertialPair.dual (h : ρ.HasEGSInertialPair I p f ω ω') :
+    ρ.dual.HasEGSInertialPair I p f ω ω' := by
+  obtain ⟨r, hr⟩ := h
+  exact ⟨r, hr.imp (And.imp_right HasInertialPair.dual) (And.imp_right HasInertialPair.dual)⟩
+
+end
+
 variable {G k V : Type*} [Group G] [Field k] [AddCommGroup V] [Module k V]
   {ρ : Representation k G V} {I : Subgroup G} {ω ω' : I →* kˣ}
   {p f : ℕ} [NeZero f]
@@ -361,7 +384,7 @@ theorem isBHHMSGeneric_iff :
 theorem IsBHHMSGeneric.twentyNine_le (h : ρ.IsBHHMSGeneric I p f ω ω') (hp : p.Prime) :
     29 ≤ p := by
   obtain ⟨r, hr⟩ := h.2
-  exact twentyNine_le_of_bhhmsBounds hp (hr.imp And.left And.left)
+  exact hp.twentyNine_le_of_bhhmsBounds (hr.imp And.left And.left)
 
 /-- Genericity gives the EGS pair in the inverse fundamental character convention. -/
 theorem IsBHHMSGeneric.hasEGSInertialPair (h : ρ.IsBHHMSGeneric I p f ω ω') :
@@ -377,8 +400,8 @@ theorem isBHHMSGeneric_charTwist_iff (χ : G →* kˣ) :
     (charTwist χ ρ).IsBHHMSGeneric I p f ω ω' ↔ ρ.IsBHHMSGeneric I p f ω ω' := by
   simp [isBHHMSGeneric_iff]
 
-/-- The dual is semisimple and generic with the same shape and the same exponents
-(Breuil–Herzig–Hu–Morra–Schraen, §8.1 (i)). -/
+/-- Duality preserves semisimplicity and genericity (Breuil–Herzig–Hu–Morra–Schraen,
+§8.1 (i)). For preservation of a fixed inertial pair, see `HasInertialPair.dual`. -/
 theorem IsBHHMSGeneric.dual (h : ρ.IsBHHMSGeneric I p f ω ω') :
     ρ.dual.IsBHHMSGeneric I p f ω ω' := by
   obtain ⟨hs, r, hr⟩ := h
