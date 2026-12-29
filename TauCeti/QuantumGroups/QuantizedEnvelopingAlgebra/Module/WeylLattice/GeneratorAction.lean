@@ -7,7 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.WeylLattice.BaseChange
 import TauCeti.LinearAlgebra.Basis.Basic
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.LinearMap
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Generators
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.RankOneString
 import TauCeti.RingTheory.Jacobson.Module.Largest
 

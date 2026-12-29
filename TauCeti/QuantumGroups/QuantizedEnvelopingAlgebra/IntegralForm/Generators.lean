@@ -27,6 +27,10 @@ is stable under `U_R` if it is stable under these elements.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.integralForm_eq_adjoin`: three families generate `U_A`
   when `v` is not a root of unity.
+* `TauCeti.QuantizedEnvelopingAlgebra.adjoin_one_tmul_generators_eq_top`: then their images generate
+  the `R`-algebra `R ⊗_A U_A`, for `U_A` over any such `K`.
+* `TauCeti.QuantizedEnvelopingAlgebra.smul_mem_of_forall_generators_smul_mem`: and an `R`-submodule
+  of an `R ⊗_A U_A`-module which is stable under them is stable under `R ⊗_A U_A`.
 * `TauCeti.QuantizedEnvelopingAlgebra.specializedGenerators`: the images of the three families in
   `U_R`.
 * `TauCeti.QuantizedEnvelopingAlgebra.adjoin_specializedGenerators_eq_top`: they generate `U_R`.
@@ -89,6 +93,43 @@ theorem integralForm_eq_adjoin (hv : IsGenericQuantumParameter (laurentParameter
     quantumDividedPower_f_mem_integralForm p.1 p.2,
     toralBinomial_mem_integralForm p.1 p.2.1 p.2.2]
 
+variable {R : Type*} [CommRing R] [Algebra ℤ[T;T⁻¹] R]
+
+variable (D R) in
+/-- If `v` is not a root of unity in `K`, then the elements `1 ⊗ Eᵢ^(m)`, `1 ⊗ Fᵢ^(m)` and
+`1 ⊗ [K_y; c choose m]`, `y ∈ Y`, generate the `R`-algebra `R ⊗_A U_A`. -/
+theorem adjoin_one_tmul_generators_eq_top
+    (hv : IsGenericQuantumParameter (laurentParameter K)) :
+    Algebra.adjoin R {u : R ⊗[ℤ[T;T⁻¹]] integralForm D K |
+      (∃ i m, u = 1 ⊗ₜ ⟨_, quantumDividedPower_e_mem_integralForm i m⟩) ∨
+      (∃ i m, u = 1 ⊗ₜ ⟨_, quantumDividedPower_f_mem_integralForm i m⟩) ∨
+      ∃ y c m, u = 1 ⊗ₜ ⟨_, toralBinomial_mem_integralForm y c m⟩} = ⊤ := by
+  have hU := integralForm_eq_adjoin D K hv
+  have hgen := (Algebra.comap_val_adjoin hU.ge).symm.trans
+    (eq_top_iff.mpr fun x _ => hU.le x.property)
+  refine top_unique ((Algebra.TensorProduct.adjoin_one_tmul_image_eq_top (R := ℤ[T;T⁻¹]) (A := R) _
+    hgen).ge.trans (Algebra.adjoin_mono ?_))
+  rintro _ ⟨⟨_, _⟩, (⟨⟨i, m⟩, rfl⟩ | ⟨⟨i, m⟩, rfl⟩) | ⟨⟨y, c, m⟩, rfl⟩, rfl⟩
+  exacts [.inl ⟨i, m, rfl⟩, .inr (.inl ⟨i, m, rfl⟩), .inr (.inr ⟨y, c, m, rfl⟩)]
+
+/-- An `R`-submodule of a module over `R ⊗_A U_A` which is stable under `1 ⊗ x`, for `x` in the
+three families of generators `Eᵢ^(m)`, `Fᵢ^(m)` and `[K_y; c choose m]` of `U_A`, is stable under
+`R ⊗_A U_A`. -/
+theorem smul_mem_of_forall_generators_smul_mem {M : Type*} [AddCommMonoid M] [Module R M]
+    [Module (R ⊗[ℤ[T;T⁻¹]] integralForm D K) M] [IsScalarTower R (R ⊗[ℤ[T;T⁻¹]] integralForm D K) M]
+    (hv : IsGenericQuantumParameter (laurentParameter K)) {S : Submodule R M}
+    (he : ∀ i m, ∀ x ∈ S, ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]]
+      (⟨_, quantumDividedPower_e_mem_integralForm i m⟩ : integralForm D K)) • x ∈ S)
+    (hf : ∀ i m, ∀ x ∈ S, ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]]
+      (⟨_, quantumDividedPower_f_mem_integralForm i m⟩ : integralForm D K)) • x ∈ S)
+    (ht : ∀ y c m, ∀ x ∈ S, ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]]
+      (⟨_, toralBinomial_mem_integralForm y c m⟩ : integralForm D K)) • x ∈ S)
+    (u : R ⊗[ℤ[T;T⁻¹]] integralForm D K) {x : M} (hx : x ∈ S) : u • x ∈ S := by
+  refine S.smul_mem_of_mem_adjoin ?_
+    ((adjoin_one_tmul_generators_eq_top D R hv).ge Algebra.mem_top) hx
+  rintro _ (⟨i, m, rfl⟩ | ⟨i, m, rfl⟩ | ⟨y, c, m, rfl⟩) x hx
+  exacts [he i m x hx, hf i m x hx, ht y c m x hx]
+
 end Generators
 
 variable {R : Type*} [CommRing R] [Algebra ℤ[T;T⁻¹] R]
@@ -115,20 +156,13 @@ variable (D R) in
 `Fᵢ^(n)` and of the toral binomials `[K_y; c choose n]`, `y ∈ Y`, generate the `R`-algebra `U_R`. -/
 theorem adjoin_specializedGenerators_eq_top :
     Algebra.adjoin R (specializedGenerators D R) = ⊤ := by
-  let U := integralForm D (FractionRing ℤ[T;T⁻¹])
-  let s : Set U :=
-    (Set.range fun p : ι × ℕ => ⟨_, quantumDividedPower_e_mem_integralForm p.1 p.2⟩) ∪
-      (Set.range fun p : ι × ℕ => ⟨_, quantumDividedPower_f_mem_integralForm p.1 p.2⟩) ∪
-      Set.range fun p : Y × ℤ × ℕ => ⟨_, toralBinomial_mem_integralForm p.1 p.2.1 p.2.2⟩
-  have hs : Algebra.adjoin ℤ[T;T⁻¹] s = ⊤ := by
-    apply Subalgebra.map_injective (f := U.val) Subtype.val_injective
-    rw [AlgHom.map_adjoin, Algebra.map_top, Subalgebra.range_val]
-    refine Eq.trans ?_
-      (integralForm_eq_adjoin D _ (isGenericQuantumParameter_laurentParameter _)).symm
-    simp only [s, Set.image_union, ← Set.range_comp, Function.comp_def, Subalgebra.coe_val]
-  rw [← Algebra.TensorProduct.adjoin_one_tmul_image_eq_top (A := R) s hs]
-  simp only [specializedGenerators, s, Set.image_union, ← Set.range_comp, Function.comp_def,
-    specializedDividedE_def, specializedDividedF_def, specializedToralBinomial_def]
+  refine top_unique ((adjoin_one_tmul_generators_eq_top D R
+    (isGenericQuantumParameter_laurentParameter (FractionRing ℤ[T;T⁻¹]))).ge.trans
+      (Algebra.adjoin_mono ?_))
+  obtain ⟨hE, hF, hT⟩ := (specializedGenerators_subset_iff D R).1 subset_rfl
+  rintro _ (⟨i, n, rfl⟩ | ⟨i, n, rfl⟩ | ⟨y, c, n, rfl⟩)
+  exacts [specializedDividedE_def D R i n ▸ hE i n, specializedDividedF_def D R i n ▸ hF i n,
+    specializedToralBinomial_def D R y c n ▸ hT y c n]
 
 /-- **Induction on the specialized integral form**: a predicate that holds on the images of the
 divided powers and of the toral binomials and on the scalars, and is closed under addition and
@@ -178,9 +212,10 @@ families with `specializedGenerators_subset_iff`. -/
 theorem smul_mem_of_specializedGenerators_subset {S : Submodule R M}
     (hS : specializedGenerators D R ⊆ {x | ∀ s ∈ S, x • s ∈ S})
     (x : IntegralFormBaseChange D R) {s : M} (hs : s ∈ S) : x • s ∈ S := by
-  have hx : x ∈ (⊤ : Subalgebra R (IntegralFormBaseChange D R)) := Algebra.mem_top
-  rw [← adjoin_specializedGenerators_eq_top] at hx
-  exact S.smul_mem_of_mem_adjoin (fun _ hy => hS hy) hx hs
+  simp only [specializedGenerators_subset_iff, Set.mem_ofPred_eq, specializedDividedE_def,
+    specializedDividedF_def, specializedToralBinomial_def] at hS
+  exact smul_mem_of_forall_generators_smul_mem
+    (isGenericQuantumParameter_laurentParameter (FractionRing ℤ[T;T⁻¹])) hS.1 hS.2.1 hS.2.2 x hs
 
 local notation "K₀" => FractionRing ℤ[T;T⁻¹]
 
