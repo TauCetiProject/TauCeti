@@ -249,8 +249,8 @@ section Collapse
 
 variable {r : M} {φ : MorseChart E f r} {O : Set M} (m : hX.LocalModel φ O)
 
-/-- For a form `ξ` on `E` vanishing on the shell `2 R ≤ ‖z‖ < 3 R`, near every point the cutoff is
-constant with value `0` or `1`, or `ξ` vanishes. -/
+/-- For a form `ξ` on `E` vanishing near the shell `2 R ≤ ‖z‖ < 3 R`, near every point the cutoff is
+constant with value `0` or `1`, or `ξ` vanishes near the image under the coordinate map. -/
 private theorem IsAdaptedPseudoGradient.LocalModel.eventually_or (ξ : SmoothForm 𝓘(ℝ, E) E ℝ k)
     (hξ : ∀ z, 2 * m.R ≤ ‖z‖ → ‖z‖ < 3 * m.R → ∀ᶠ w in 𝓝 z, ξ.val w = 0) (y : M) :
     m.cutoff =ᶠ[𝓝 y] 0 ∨ m.cutoff =ᶠ[𝓝 y] 1 ∨ ∀ᶠ z in 𝓝 (m.coordMap y), ξ.val z = 0 := by

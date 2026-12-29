@@ -30,7 +30,7 @@ reduces statements about them to forms on the vector space.
   `TauCeti.SmoothForm.localPullback_apply_eq_zero_right`: `a g^* ζ` vanishes where `a` does and
   over the points where `ζ` does.
 * `TauCeti.SmoothForm.mextDerivₗ_localPullback`: `d (a g^* ζ) = a g^* dζ`, when near every point `a`
-  is constant with value `0` or `1`, or `g^* ζ` vanishes.
+  is constant with value `0` or `1`, or `ζ` vanishes near the image under `g`.
 * `TauCeti.SmoothForm.localPullback_mpullback`: localized pullbacks compose with pullbacks.
 * `TauCeti.SmoothForm.exists_localPullback_eq`: a compactly supported form supported in a ball of a
   chart where `a = 1` is a localized pullback of a form supported in this ball.
