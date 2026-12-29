@@ -10,6 +10,7 @@ public import TauCeti.SecondOrderArithmetic.OmegaModels.Basic
 import Mathlib.Data.Fintype.Order
 import Mathlib.Order.CompleteLattice.Finset
 import TauCeti.Computability.RE
+import TauCeti.Computability.SingleOracle.Code
 
 /-!
 # Turing ideals and the computable sets
@@ -51,6 +52,8 @@ least Turing ideal.
   `isTuringIdeal_iUnion_of_directed`: intersections and directed unions of Turing ideals are
   Turing ideals.
 * `isLeast_REC`: `REC` is the least Turing ideal.
+* `exists_isTuringIdeal_mem_subset`: dovetailing construction of a countable Turing ideal inside a
+  Turing-downward-closed class closed under adjoining solutions to computable instances.
 
 ## References
 
@@ -354,5 +357,98 @@ theorem recModel_def : recModel = omegaModel REC isTuringIdeal_REC.nonempty :=
 
 @[simp] theorem sets_recModel : recModel.sets = REC := by
   rw [recModel_def, sets_omegaModel]
+
+/-! ### Dovetailing construction of countable Turing ideals -/
+
+/-- Step-by-step dovetailing sequence of oracles inside `C`: at stage `n + 1`, decode
+`n = ⟨m, k⟩` with `m ≤ n`, interpret `k` as a single-oracle program `e`, and if `e` computes an
+instance `X ∈ I` from stage `m` that admits a solution `Y ∈ Sol X` with `Y ⊕ Aₙ ∈ C`, adjoin
+such a `Y` via the parity join; otherwise repeat `Aₙ`. -/
+private noncomputable def dovetailChain (C I : Set (Set ℕ)) (Sol : Set ℕ → Set (Set ℕ))
+    (A₀ : Set ℕ) : ℕ → Set ℕ
+  | 0 => A₀
+  | n + 1 =>
+    let m := (Nat.unpair n).1
+    have : m < n + 1 := Nat.lt_succ_of_le (Nat.unpair_left_le n)
+    let e := TauCeti.Oracle.Single.Code.ofNatCode (Nat.unpair n).2
+    let prev := dovetailChain C I Sol A₀ n
+    let src := dovetailChain C I Sol A₀ m
+    open Classical in
+    if h : ∃ X : Set ℕ, X ∈ I ∧ TauCeti.Oracle.Single.Code.eval src.oracle e = X.oracle ∧
+        ∃ Y ∈ Sol X, Y.join prev ∈ C then
+      h.choose_spec.2.2.choose.join prev
+    else
+      prev
+
+private theorem dovetailChain_turingReducible_succ (C I : Set (Set ℕ))
+    (Sol : Set ℕ → Set (Set ℕ)) (A₀ : Set ℕ) (n : ℕ) :
+    (dovetailChain C I Sol A₀ n).oracle ≤ᵀ (dovetailChain C I Sol A₀ (n + 1)).oracle := by
+  rw [dovetailChain]
+  dsimp only
+  split_ifs
+  · exact Set.turingReducible_join_right
+  · exact TuringReducible.refl _
+
+private theorem dovetailChain_turingReducible_of_le (C I : Set (Set ℕ))
+    (Sol : Set ℕ → Set (Set ℕ)) (A₀ : Set ℕ) {m n : ℕ} (hmn : m ≤ n) :
+    (dovetailChain C I Sol A₀ m).oracle ≤ᵀ (dovetailChain C I Sol A₀ n).oracle := by
+  induction hmn with
+  | refl => exact TuringReducible.refl _
+  | step _ ih => exact ih.trans (dovetailChain_turingReducible_succ C I Sol A₀ _)
+
+private theorem dovetailChain_mem {C I : Set (Set ℕ)} {Sol : Set ℕ → Set (Set ℕ)}
+    {A₀ : Set ℕ} (hA₀ : A₀ ∈ C) (n : ℕ) : dovetailChain C I Sol A₀ n ∈ C := by
+  induction n with
+  | zero => rw [dovetailChain]; exact hA₀
+  | succ n ih =>
+    rw [dovetailChain]
+    dsimp only
+    split_ifs with h
+    · exact h.choose_spec.2.2.choose_spec.2
+    · exact ih
+
+/-- **Dovetailing construction of a countable Turing ideal inside a downward-closed class**:
+if `C` is downward closed under Turing reducibility, contains `A₀`, and for every `A ∈ C` and
+every `A`-computable instance `X ∈ I` admits a solution `Y ∈ Sol X` with `Y ⊕ A ∈ C`, then
+there is a countable Turing ideal `S ⊆ C` containing `A₀` such that every `X ∈ I ∩ S` has a
+solution `Y ∈ Sol X ∩ S` [DM, Thm. 4.6.13]. -/
+theorem exists_isTuringIdeal_mem_subset {C I : Set (Set ℕ)} {Sol : Set ℕ → Set (Set ℕ)}
+    {A₀ : Set ℕ} (hA₀ : A₀ ∈ C)
+    (hdown : ∀ ⦃X Y : Set ℕ⦄, Y ∈ C → X.oracle ≤ᵀ Y.oracle → X ∈ C)
+    (hstep : ∀ ⦃A X : Set ℕ⦄, A ∈ C → X ∈ I → X.oracle ≤ᵀ A.oracle →
+      ∃ Y ∈ Sol X, Y.join A ∈ C) :
+    ∃ S : Set (Set ℕ), IsTuringIdeal S ∧ S.Countable ∧ A₀ ∈ S ∧ S ⊆ C ∧
+      ∀ X ∈ I, X ∈ S → ∃ Y ∈ Sol X, Y ∈ S := by
+  let A := dovetailChain C I Sol A₀
+  let S : Set (Set ℕ) := {Y : Set ℕ | ∃ n : ℕ, Y.oracle ≤ᵀ (A n).oracle}
+  refine ⟨S,
+    isTuringIdeal_setOf_exists_turingReducible (dovetailChain_turingReducible_succ C I Sol A₀),
+    ?_, ⟨0, by dsimp only [A]; rw [dovetailChain]; exact TuringReducible.refl _⟩,
+    fun _ ⟨n, hn⟩ => hdown (dovetailChain_mem hA₀ n) hn, ?_⟩
+  · have hU := Set.countable_iUnion fun n => PFun.countable_setOf_turingReducible (A n).oracle
+    exact (hU.preimage Set.oracle_injective).mono fun _ ⟨n, hn⟩ =>
+      Set.mem_preimage.2 (Set.mem_iUnion.2 ⟨n, hn⟩)
+  · rintro X hXI ⟨m, hm⟩
+    obtain ⟨e, he⟩ := TauCeti.Oracle.Single.Code.turingReducible_iff_exists_code.1 hm
+    let n := Nat.pair m e.encodeCode
+    have hXAn : X.oracle ≤ᵀ (A n).oracle :=
+      hm.trans (dovetailChain_turingReducible_of_le C I Sol A₀ (Nat.left_le_pair m e.encodeCode))
+    obtain ⟨Y, hY, hYC⟩ := hstep (dovetailChain_mem hA₀ n) hXI hXAn
+    have he' : TauCeti.Oracle.Single.Code.eval (A (Nat.unpair n).1).oracle
+        (TauCeti.Oracle.Single.Code.ofNatCode (Nat.unpair n).2) = X.oracle := by
+      simpa [n, Nat.unpair_pair, TauCeti.Oracle.Single.Code.ofNatCode_encodeCode] using he
+    have hex : ∃ X' : Set ℕ, X' ∈ I ∧
+        TauCeti.Oracle.Single.Code.eval (A (Nat.unpair n).1).oracle
+          (TauCeti.Oracle.Single.Code.ofNatCode (Nat.unpair n).2) = X'.oracle ∧
+        ∃ Y' ∈ Sol X', Y'.join (A n) ∈ C :=
+      ⟨X, hXI, he', Y, hY, hYC⟩
+    have hAn1 : A (n + 1) = hex.choose_spec.2.2.choose.join (A n) := by
+      dsimp only [A]
+      rw [dovetailChain]
+      dsimp only
+      exact dite_eq_left hex
+    have hXeq : hex.choose = X := Set.oracle_injective (hex.choose_spec.2.1.symm.trans he')
+    exact ⟨hex.choose_spec.2.2.choose, hXeq ▸ hex.choose_spec.2.2.choose_spec.1,
+      n + 1, hAn1.symm ▸ Set.turingReducible_join_left⟩
 
 end TauCeti.SecondOrderArithmetic
