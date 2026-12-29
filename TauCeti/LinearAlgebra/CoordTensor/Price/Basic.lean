@@ -38,9 +38,9 @@ finite set of sites.
 Proved here, from the definition: `H 1 = 0` by additivity; with at least one party, `H T ≥ 0` at a
 tensor `T` with a unit coordinate, hence at every nonzero tensor over a field, because the unit
 tensor `1` is then a restriction of `T`; and `H` takes one value on nonzero tensors that are
-restrictions of each other. The sum constant also bounds direct sums, because the direct sum `T + U`
-is the ordinary sum, in its format, of `T` and `U` each padded by a block of zeros, and these padded
-tensors are equivalent to `T` and `U`.
+restrictions of each other. With at least one party, the sum constant also bounds direct sums of
+nonzero tensors, because the direct sum `T + U` is the ordinary sum, in its format, of `T` and `U`
+each padded by a block of zeros, and these padded tensors are equivalent to `T` and `U`.
 
 ## Main definitions
 

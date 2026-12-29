@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Order.AbsoluteValue.Basic
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Order.ConditionallyCompleteLattice.Finset
 import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Data.Fintype.Lattice

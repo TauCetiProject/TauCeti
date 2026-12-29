@@ -98,14 +98,20 @@ theorem map_add_of_map_add_le_mul_max [PartialOrder S] [IsOrderedRing S] {f : S 
   have hf {z : S} (hz : 0 ≤ z) : 0 ≤ f z := hf0.symm.trans_le (hmono Set.self_mem_Ici hz hz)
   have hκ : 0 ≤ κ := zero_le_one.trans (by simpa [hf0] using hadd 1 0 zero_le_one le_rfl)
   obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt κ one_lt_two
+  -- The restriction of `f` to the semiring of nonnegative elements, for the upper bound. Its values
+  -- are those of `f` by the definition of `Nonneg.coeRingHom`, which has no lemma for its values.
+  obtain ⟨g, hg⟩ : ∃ g : Nonneg S →* ℝ, ∀ z, g z = f z :=
+    ⟨f.comp (Nonneg.coeRingHom : Nonneg S →+* S).toMonoidHom, fun _ => rfl⟩
   refine le_antisymm ?_ ?_
   · refine Real.le_of_eventually_pow_le_mul_pow_mul_pow (C := κ) (k := k)
       (add_nonneg (hf hx) (hf hy)) ?_
     filter_upwards [Filter.eventually_ne_atTop 0] with N hN
-    -- The upper bound for the restriction of `f` to the semiring of nonnegative elements.
-    refine (pow_map_add_le (f := f.comp (Nonneg.coeRingHom : Nonneg S →+* S).toMonoidHom)
-      (x := ⟨x, hx⟩) (y := ⟨y, hy⟩) (by simpa using hnat)
-      (fun a b => hadd a b a.val_nonneg b.val_nonneg) (hf hx) (hf hy) N).trans ?_
+    have key := pow_map_add_le (f := g) (κ := κ) (x := ⟨x, hx⟩) (y := ⟨y, hy⟩)
+      (fun n => by rw [hg, Nonneg.coe_natCast, hnat])
+      (fun a b => by simpa only [hg, Nonneg.coe_add] using hadd a b a.val_nonneg b.val_nonneg)
+      (by simpa only [hg] using hf hx) (by simpa only [hg] using hf hy) N
+    simp only [hg, Nonneg.mk_add_mk] at key
+    refine key.trans ?_
     have hlog : (2 : ℝ) ^ Nat.log 2 N ≤ N := by exact_mod_cast Nat.pow_log_le_self 2 hN
     rw [pow_succ']
     gcongr ?_ * ?_ * _

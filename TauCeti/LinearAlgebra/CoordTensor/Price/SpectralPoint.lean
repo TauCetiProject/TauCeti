@@ -27,7 +27,7 @@ at every party and both diagonal entries `1`. This file proves the normalisation
   products into sums, hence a multiple of the logarithm by the Erdős–Kátai–Máté theorem
   (`TauCeti.exists_eq_mul_log_of_logarithmic`). For this statement `K` may be any nontrivial
   commutative semiring.
-* *Scale zero.* If `δ = 0`, `H` vanishes on nonzero tensors
+* *Scale zero.* With at least one party, if `δ = 0`, `H` vanishes on nonzero tensors
   (`TauCeti.IsPrice.apply_eq_zero_of_apply_diagonal_eq_zero`): a nonzero tensor `T` of tensor rank
   `r` is a restriction of `⟨r⟩`, so `0 ≤ H T ≤ δ · log₂ r = 0`.
 * *Spectral points.* With at least two parties, `H = δ · log₂ F` on nonzero tensors for a point `F`
@@ -45,9 +45,10 @@ here: its sum constant needs ordinary sums as restrictions of direct sums.
 
 ## Main results
 
-* `TauCeti.IsPrice.apply_diagonal_one`: the value of a price at the label `Δ(q)`.
-* `TauCeti.IsPrice.apply_eq_zero_of_apply_diagonal_eq_zero`: a price vanishing at `Δ(2)` vanishes
-  on nonzero tensors.
+* `TauCeti.IsPrice.apply_diagonal_one`: with at least one party, the value of a price at the label
+  `Δ(q)` for `q ≠ 0`.
+* `TauCeti.IsPrice.apply_eq_zero_of_apply_diagonal_eq_zero`: with at least one party, a price
+  vanishing at `Δ(2)` vanishes on nonzero tensors.
 * `TauCeti.IsPrice.exists_mem_asymptoticSpectrum`: with at least two parties, a price with
   value `δ` at `Δ(2)` is `δ · log₂` of a spectral point on nonzero tensors.
 
