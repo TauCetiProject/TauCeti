@@ -25,6 +25,8 @@ coefficientwise algebra structure of `A⟦Γ⟧`, is the ring map `HahnSeries.of
 * `TauCeti.hahnSeries_isScalarTower_algebra`: for a scalar tower `R → S → A⟦X⟧`, the inherited
   algebra actions of `R` and `S` on `A⟦Γ⟧` form a scalar tower.
 * `HahnSeries.coe_ofPowerSeriesAlg`: `HahnSeries.ofPowerSeriesAlg` is `HahnSeries.ofPowerSeries`.
+* `HahnSeries.ofPowerSeries_apply_coeff_of_forall_ne`: the image of a power series has zero
+  coefficient at every exponent that is not a natural number.
 * `HahnSeries.C_mem_range_ofPowerSeries`: constant Hahn series are images of power series.
 -/
 
@@ -48,6 +50,15 @@ theorem coe_ofPowerSeriesAlg (Γ R : Type*) [CommSemiring R] {A : Type*} [Semiri
     [Algebra R A] [Semiring Γ] [PartialOrder Γ] [IsStrictOrderedRing Γ] :
     ⇑(ofPowerSeriesAlg Γ R : A⟦X⟧ →ₐ[R] HahnSeries Γ A) = ofPowerSeries Γ A :=
   rfl
+
+/-- The Hahn series of a power series has zero coefficient at every exponent that is not a natural
+number. -/
+theorem ofPowerSeries_apply_coeff_of_forall_ne {Γ R : Type*} [Semiring Γ] [PartialOrder Γ]
+    [IsStrictOrderedRing Γ] [Semiring R] (x : R⟦X⟧) {g : Γ} (hg : ∀ n : ℕ, (n : Γ) ≠ g) :
+    (ofPowerSeries Γ R x).coeff g = 0 := by
+  rw [ofPowerSeries_apply, embDomain_of_notMem_range]
+  rintro ⟨n, hn⟩
+  exact hg n (by simpa using hn)
 
 /-- A constant Hahn series is the image of a power series. -/
 theorem C_mem_range_ofPowerSeries {Γ R : Type*} [Semiring Γ] [PartialOrder Γ]

@@ -52,6 +52,9 @@ equations of a formal inverse, the first part is `e`.
 
 ## Main results
 
+* `Finset.Nat.sum_antidiagonal_iterate_of_apply_eq_zero`: only the right exponent zero
+  contributes when the first iterate vanishes.
+
 * `Finset.Nat.prod_antidiagonal_prod_antidiagonal_fst`: associativity of the antidiagonal
   convolution.
 * `Finset.Nat.prod_antidiagonal_prod_antidiagonal_cycle` and
@@ -85,6 +88,18 @@ equations of a formal inverse, the first part is `e`.
 public section
 
 namespace Finset.Nat
+
+/-- If a zero-preserving self-map kills `a`, the antidiagonal sum of its iterates
+evaluated by zero-preserving maps reduces to the term with right exponent zero. -/
+theorem sum_antidiagonal_iterate_of_apply_eq_zero {X M : Type*} [Zero X] [AddCommMonoid M]
+    (L : X → X) (hL : L 0 = 0) (a : X) (ha : L a = 0)
+    (f : ℕ → X → M) (hf : ∀ i, f i 0 = 0) (n : ℕ) :
+    ∑ ij ∈ antidiagonal n, f ij.1 (L^[ij.2] a) = f n a := by
+  rw [sum_eq_single_of_mem (n, 0) (by simp)]
+  · rfl
+  · rintro ⟨i, _ | j⟩ hij hne
+    · exact (hne (Prod.ext (by simpa using hij) rfl)).elim
+    · simp only [Function.iterate_succ_apply, ha, Function.iterate_fixed hL, hf]
 
 /-- **Associativity of the antidiagonal convolution**: the product over `a + b + c = n` taken as
 `(a + b) + c` agrees with the product taken as `a + (b + c)`. -/
