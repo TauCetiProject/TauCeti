@@ -151,6 +151,7 @@ theorem mem_restrictedTopology_iff_of_essSurj_of_full_post {X : C} {S : Sieve X}
 /-- **Covering sieves of the induced topology.** If `G` is essentially surjective and full on
 slices, a sieve on `X` is covering for the topology induced from `K` exactly when its image
 generates a `K`-covering sieve of `G X`. -/
+@[simp]
 theorem mem_inducedTopology_iff_of_essSurj_of_full_post {X : C} {S : Sieve X} :
     S ∈ G.inducedTopology K X ↔ S.functorPushforward G ∈ K (G.obj X) := by
   rw [← restrictedTopology_eq_inducedTopology, mem_restrictedTopology_iff_of_essSurj_of_full_post]

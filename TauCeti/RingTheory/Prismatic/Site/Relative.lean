@@ -277,6 +277,7 @@ variable {A R}
 
 /-- **Covering sieves of `(R/A)_Δ`.** A sieve is covering exactly when its image generates a
 covering sieve in the site of bounded prisms. -/
+@[simp]
 theorem mem_flatTopology_iff {S : Sieve (op X)} : S ∈ flatTopology A R (op X) ↔
     S.functorPushforward (forget A R).op ∈ BoundedPrismCat.flatTopology p (op X.prism) :=
   Functor.mem_inducedTopology_iff_of_essSurj_of_full_post
