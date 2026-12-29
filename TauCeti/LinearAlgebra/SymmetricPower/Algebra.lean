@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.DirectSum.Component
 public import TauCeti.LinearAlgebra.SymmetricPower.Basis
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
+import TauCeti.LinearAlgebra.Quotient.Lift
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Projective
 import TauCeti.Algebra.MvPolynomial.Monomial
+import TauCeti.RingTheory.GradedAlgebra.Degree.Filtration
 
 /-!
 # Symmetric powers as homogeneous symmetric polynomials
@@ -26,6 +29,8 @@ degreewise on the symmetric algebra.
 * `SymmetricPower.toSymmetricAlgebra` multiplies the generators of a pure symmetric tensor.
 * `SymmetricPower.toHomogeneous` restricts multiplication to its homogeneous component.
 * `SymmetricPower.equivHomogeneous` is the resulting equivalence.
+* `SymmetricPower.exists_linearMap_mk_eq_homogeneousProj` factors the projection to the `n`-th
+  symmetric power through the quotient by the `(n + 1)`-st power of the irrelevant ideal.
 
 ## References
 
@@ -278,5 +283,33 @@ theorem equivHomogeneous_symm_prod_ι (n : ℕ) (m : Fin n → M)
       ⨂ₛ[R] i, m i := by
   apply (equivHomogeneous (R := R) (M := M) n).injective
   simp only [LinearEquiv.apply_symm_apply, equivHomogeneous_tprod]
+
+/-- Let `I` be the irrelevant ideal of `Sym N`. The projection of `Sym N` to its degree-`n`
+component `Symⁿ N` factors through the truncated symmetric algebra `Sym N / I ^ (n + 1)`. Since the
+projection is a left inverse of the multiplication map `Symⁿ N → Sym N`, this makes `Symⁿ N` a
+retract of `Sym N / I ^ (n + 1)`. -/
+theorem exists_linearMap_mk_eq_homogeneousProj (S N : Type*) [CommRing S] [AddCommMonoid N]
+    [Module S N] (n : ℕ) :
+    ∃ p : (SymmetricAlgebra S N ⧸ (HomogeneousIdeal.irrelevant
+        (TauCeti.SymmetricAlgebra.homogeneousSubmodule S N)).toIdeal ^ (n + 1)) →ₗ[S] Sym[S]^n N,
+      ∀ s, p (Ideal.Quotient.mk _ s) = (equivHomogeneous n).symm
+        (TauCeti.homogeneousProj (TauCeti.SymmetricAlgebra.homogeneousSubmodule S N) n s) := by
+  let : AddCommGroup (Sym[S]^n N) := Module.addCommMonoidToAddCommGroup S
+  let 𝒮 := TauCeti.SymmetricAlgebra.homogeneousSubmodule S N
+  let I := (HomogeneousIdeal.irrelevant 𝒮).toIdeal
+  let q := (equivHomogeneous n).symm.toLinearMap ∘ₗ TauCeti.homogeneousProj 𝒮 n
+  have hker : LinearMap.ker (Ideal.Quotient.mkₐ S (I ^ (n + 1))).toLinearMap ≤
+      LinearMap.ker q := by
+    intro s hs
+    rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk,
+      Ideal.Quotient.eq_zero_iff_mem] at hs
+    -- All components of `s` of degree at most `n` vanish.
+    have hs' := (TauCeti.GradedAlgebra.mem_degreeIdeal_iff _ _ _ _ _).1 <|
+      TauCeti.GradedAlgebra.irrelevant_pow_le_degreeIdeal 𝒮 (Nat.castAddMonoidHom ℤ)
+        (by simp) (by simp) (n + 1) hs
+    simpa [q] using (TauCeti.DirectSum.mem_degreeTail_iff _ _).1 hs' n (by simp)
+  obtain ⟨p, hp, -⟩ := (LinearMap.existsUnique_comp_eq_iff_ker_le q _
+    (Ideal.Quotient.mkₐ_surjective S _)).2 hker
+  exact ⟨p, fun s ↦ congr($hp s)⟩
 
 end SymmetricPower
