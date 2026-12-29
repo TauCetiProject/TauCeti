@@ -104,8 +104,8 @@ theorem exists_quasiIsometryWith_map [Finite ι] [Finite κ] (Q : Generators H �
   exact ⟨P.toWithWordMetric g, by simpa [Q.dist_eq_wordLength] using hg⟩
 
 /-- If `t * a * t⁻¹ = a ^ m` with `m ≠ ±1`, then `n ↦ a ^ n` is not a quasi-isometric embedding of
-`ℤ` into any word metric of the group. The generating family may be infinite, and `a` may have finite
-order. -/
+`ℤ` into any word metric of the group. The generating family may be infinite, and `a` may have
+finite order. -/
 theorem not_quasiIsometricEmbeddingWith_zpow {a t : G} {m : ℤ} (hm : m.natAbs ≠ 1)
     (h : t * a * t⁻¹ = a ^ m) (L C : ℝ) :
     ¬ QuasiIsometricEmbeddingWith L C fun n : ℤ ↦ P.toWithWordMetric (a ^ n) := by
