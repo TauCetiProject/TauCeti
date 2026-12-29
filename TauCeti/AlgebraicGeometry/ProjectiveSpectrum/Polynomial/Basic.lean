@@ -23,6 +23,8 @@ A basis `b` of an `R`-module `M`, indexed by `ι`, identifies the projective spe
 `Proj R[Xᵢ | i ∈ ι]` over `Spec R` (`Module.Basis.projSymmetricAlgebraIsoPolynomial`), sending the
 generator of `b i` to `Xᵢ`. For the standard basis of `σ →₀ R` this gives the closed immersion
 into the ambient scheme used by `Scheme.IsProjectiveOver`.
+Composing two such isomorphisms, a bijection `σ ≃ τ` of the coordinates identifies `Proj R[σ]`
+with `Proj R[τ]` over `Spec R` (`Proj.polynomialIsoOfEquiv`).
 
 For a singleton variable type the unique standard chart is the whole scheme, and its
 coefficient morphism is an isomorphism. This supplies the empty finite product of projective
@@ -251,6 +253,35 @@ theorem map_toSpecCoeff_polynomial
     ((MvPolynomial.mem_homogeneousSubmodule _ _).mp hmem).eq_C_constantCoeff
 
 end Map
+
+section Reindex
+
+variable {σ} {τ : Type u}
+
+/-- The isomorphism `Proj R[σ] ≅ Proj R[τ]` of polynomial projective spaces induced by a bijection
+`e : σ ≃ τ` of the coordinates. It identifies both with `Proj (Sym_R (σ →₀ R))`, through the
+standard basis of `σ →₀ R` indexed by `σ` and its reindexing along `e`. -/
+noncomputable def polynomialIsoOfEquiv (e : σ ≃ τ) :
+    Proj (MvPolynomial.homogeneousSubmodule σ R) ≅ Proj (MvPolynomial.homogeneousSubmodule τ R) :=
+  (Finsupp.basisSingleOne : Module.Basis σ R (σ →₀ R)).projSymmetricAlgebraIsoPolynomial.symm ≪≫
+    (Finsupp.basisSingleOne.reindex e).projSymmetricAlgebraIsoPolynomial
+
+/-- The isomorphism induced by a bijection of the coordinates lies over `Spec R`. -/
+@[reassoc (attr := simp)]
+theorem polynomialIsoOfEquiv_hom_toSpecCoeff (e : σ ≃ τ) :
+    (polynomialIsoOfEquiv R e).hom ≫ toSpecCoeff (MvPolynomial.homogeneousSubmodule τ R) =
+      toSpecCoeff (MvPolynomial.homogeneousSubmodule σ R) := by
+  simp [polynomialIsoOfEquiv]
+
+/-- The inverse of the isomorphism induced by a bijection of the coordinates lies over
+`Spec R`. -/
+@[reassoc (attr := simp)]
+theorem polynomialIsoOfEquiv_inv_toSpecCoeff (e : σ ≃ τ) :
+    (polynomialIsoOfEquiv R e).inv ≫ toSpecCoeff (MvPolynomial.homogeneousSubmodule σ R) =
+      toSpecCoeff (MvPolynomial.homogeneousSubmodule τ R) := by
+  rw [Iso.inv_comp_eq, polynomialIsoOfEquiv_hom_toSpecCoeff]
+
+end Reindex
 
 /-- A polynomial projective spectrum on finitely many coordinates is projective over the base. -/
 instance isProjectiveOver_polynomial [Finite σ] :
