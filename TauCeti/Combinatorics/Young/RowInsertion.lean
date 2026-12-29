@@ -24,9 +24,11 @@ increasing row the letter enters at the position given by the number of entries 
 The step common to this rule and to dual row insertion, which bumps the first entry at least the
 inserted letter, is `TauCeti.bumpFirst`: it replaces the first entry with a given property.
 
-Reverse insertion replaces the rightmost entry strictly smaller than the incoming letter.
-This is the same operation on the reversed row over the order-dual alphabet.
-`TauCeti.reverseRowBump` exposes this step in the original row orientation.
+Reverse insertion replaces the rightmost entry strictly smaller than the incoming letter
+(`TauCeti.reverseRowBump`). It is a case of `TauCeti.bumpLast`, which replaces the last entry with a
+given property and is `TauCeti.bumpFirst` on the reversed row. For any comparison `r`, the two
+replacements undo each other in a row in which no entry is `r`-related to an earlier one
+(`List.Pairwise.bumpLast_bumpFirst`, `List.Pairwise.bumpFirst_bumpLast`).
 The recovery theorems prove both inverse directions for bumps in weakly increasing rows,
 including when a row has repeated entries. These local inverse steps are iterated along the
 bumping route in the Robinson--Schensted--Knuth correspondence.
@@ -204,6 +206,164 @@ theorem pairwise_bumpFirst {r : α → α → Prop} {row : List α} (hrow : row.
 
 end BumpFirst
 
+/-! ### Replacing the last entry with a given property -/
+
+/-- Insert a letter `x` into a row from the right, replacing and returning its last entry satisfying
+`p`. If there is none, prepend `x` and return `none`. This is `TauCeti.bumpFirst` on the reversed
+row. Reverse row bumping of `y` is the case `p = (· < y)`, and reverse dual row bumping is the case
+`p = (· ≤ y)`. -/
+def bumpLast (p : α → Prop) [DecidablePred p] (x : α) (row : List α) : List α × Option α :=
+  ((bumpFirst p x row.reverse).1.reverse, (bumpFirst p x row.reverse).2)
+
+section BumpLast
+
+variable (p : α → Prop) [DecidablePred p] (x : α)
+
+/-- Replacing the last entry satisfying `p` is replacing the first one in the reversed row. -/
+theorem bumpLast_def (row : List α) : bumpLast p x row =
+    ((bumpFirst p x row.reverse).1.reverse, (bumpFirst p x row.reverse).2) := (rfl)
+
+@[simp]
+theorem bumpLast_nil : bumpLast p x [] = ([x], none) := by simp [bumpLast_def]
+
+variable {p}
+
+/-- A suffix without an entry satisfying `p` is unchanged. -/
+theorem bumpLast_append (row after : List α) (h : ∀ z ∈ after, ¬ p z) :
+    bumpLast p x (row ++ after) = ((bumpLast p x row).1 ++ after, (bumpLast p x row).2) := by
+  simp [bumpLast_def, bumpFirst_append x after.reverse row.reverse (by simpa using h)]
+
+/-- A final entry satisfying `p` is replaced and returned. -/
+@[simp]
+theorem bumpLast_append_singleton_of_pos {y : α} (row : List α) (h : p y) :
+    bumpLast p x (row ++ [y]) = (row ++ [x], some y) := by
+  simp [bumpLast_def, h]
+
+/-- A final entry not satisfying `p` is passed without changing it. -/
+@[simp]
+theorem bumpLast_append_singleton_of_neg {y : α} (row : List α) (h : ¬ p y) :
+    bumpLast p x (row ++ [y]) = ((bumpLast p x row).1 ++ [y], (bumpLast p x row).2) :=
+  bumpLast_append x row [y] (by simpa using h)
+
+variable (p) in
+/-- Nothing is returned precisely when no entry satisfies `p`. -/
+@[simp]
+theorem bumpLast_snd_eq_none_iff (row : List α) :
+    (bumpLast p x row).2 = none ↔ ∀ z ∈ row, ¬ p z := by
+  simp [bumpLast_def]
+
+/-- If no entry satisfies `p`, the letter is prepended. -/
+theorem bumpLast_of_forall_not (row : List α) (h : ∀ z ∈ row, ¬ p z) :
+    bumpLast p x row = (x :: row, none) := by
+  simpa using bumpLast_append x [] row h
+
+/-- The full characterization of a replacement from the right: an entry `y` satisfying `p` is
+followed by a suffix without an entry satisfying `p`, and only that entry is replaced. -/
+theorem bumpLast_eq_some_iff (y : α) (row result : List α) :
+    bumpLast p x row = (result, some y) ↔
+      ∃ before after, row = before ++ y :: after ∧ result = before ++ x :: after ∧
+        (∀ z ∈ after, ¬ p z) ∧ p y := by
+  constructor
+  · intro h
+    rw [bumpLast_def, Prod.mk.injEq, List.reverse_eq_iff] at h
+    obtain ⟨after, before, hrow, hres, hafter, hy⟩ :=
+      (bumpFirst_eq_some_iff x y row.reverse result.reverse).mp (Prod.ext h.1 h.2)
+    exact ⟨before.reverse, after.reverse, by simpa using congrArg List.reverse hrow,
+      by simpa using congrArg List.reverse hres, by simpa using hafter, hy⟩
+  · rintro ⟨before, after, rfl, rfl, hafter, hy⟩
+    rw [List.append_cons, bumpLast_append x _ after hafter,
+      bumpLast_append_singleton_of_pos x before hy, ← List.append_cons]
+
+variable {x} in
+/-- The letter returned was an entry of the original row. -/
+theorem mem_of_bumpLast_snd_eq_some {y : α} {row : List α}
+    (h : (bumpLast p x row).2 = some y) : y ∈ row :=
+  List.mem_reverse.mp (mem_of_bumpFirst_snd_eq_some h)
+
+variable {x} in
+/-- The letter returned satisfies `p`. -/
+theorem of_bumpLast_snd_eq_some {y : α} {row : List α}
+    (h : (bumpLast p x row).2 = some y) : p y :=
+  of_bumpFirst_snd_eq_some h
+
+variable {x} in
+/-- Index form of a replacement from the right: the entry at some position `d` satisfies `p` and is
+replaced, and no later entry satisfies `p`. -/
+theorem exists_set_of_bumpLast_snd_eq_some {y : α} {row : List α}
+    (h : (bumpLast p x row).2 = some y) :
+    ∃ d, ∃ hd : d < row.length, (bumpLast p x row).1 = row.set d x ∧ row[d] = y ∧
+      (∀ (i : ℕ) (hi : i < row.length), d < i → ¬ p row[i]) ∧ p y := by
+  obtain ⟨before, after, hrow, hres, hafter, hy⟩ :=
+    (bumpLast_eq_some_iff x y row (bumpLast p x row).1).mp (Prod.ext rfl h)
+  rw [hres]
+  subst hrow
+  refine ⟨before.length, by simp, by simp, by simp, fun i hi hdi => ?_, hy⟩
+  rw [List.getElem_append_right hdi.le]
+  simp only [List.getElem_cons, show i - before.length ≠ 0 by omega, ↓reduceDIte]
+  exact hafter _ (List.getElem_mem _)
+
+variable (p) in
+/-- The changed row together with the letter returned has the content of the original row together
+with the inserted letter. -/
+theorem bumpLast_perm (row : List α) :
+    ((bumpLast p x row).1 ++ (bumpLast p x row).2.toList).Perm (x :: row) :=
+  ((List.reverse_perm _).append_right _).trans
+    ((bumpFirst_perm p x row.reverse).trans ((List.reverse_perm row).cons x))
+
+variable (p) in
+/-- The changed row is not empty. -/
+@[simp]
+theorem bumpLast_fst_ne_nil (row : List α) : (bumpLast p x row).1 ≠ [] := by
+  simp [bumpLast_def]
+
+variable (p) in
+/-- A replacement preserves row length; prepending increases it by one. -/
+theorem length_bumpLast (row : List α) :
+    (bumpLast p x row).1.length + (bumpLast p x row).2.toList.length = row.length + 1 := by
+  simpa using (bumpLast_perm p x row).length_eq
+
+/-- Replacing the last entry satisfying `p` preserves a row in which every entry is `r`-related to
+all later ones, when `r x z` for every entry `z` not satisfying `p`, and every entry which is
+`r`-related to an entry satisfying `p` is `r`-related to `x`. -/
+theorem pairwise_bumpLast {r : α → α → Prop} {row : List α} (hrow : row.Pairwise r)
+    (hneg : ∀ z ∈ row, ¬ p z → r x z) (hpos : ∀ y ∈ row, ∀ z ∈ row, p y → r z y → r z x) :
+    (bumpLast p x row).1.Pairwise r := by
+  rw [bumpLast_def, List.pairwise_reverse]
+  exact pairwise_bumpFirst (r := fun a b => r b a) x (List.pairwise_reverse.mpr hrow)
+    (by simpa using hneg) (by simpa using hpos)
+
+end BumpLast
+
+/-! ### The two replacements undo each other -/
+
+section Inverse
+
+variable {r : α → α → Prop} [DecidableRel r] {x y : α} {row : List α}
+
+/-- Bumping from the right undoes bumping from the left: if `x` bumps `y`, the first entry with
+`r x y`, out of a row in which no entry is `r`-related to an earlier one, then `y` bumps `x` back
+as the last entry with `r x y`. -/
+theorem _root_.List.Pairwise.bumpLast_bumpFirst (hrow : row.Pairwise fun a b => ¬ r b a)
+    (hbump : (bumpFirst (r x) x row).2 = some y) :
+    bumpLast (r · y) y (bumpFirst (r x) x row).1 = (row, some x) := by
+  obtain ⟨before, after, rfl, hout, -, hxy⟩ :=
+    (bumpFirst_eq_some_iff x y _ (bumpFirst (r x) x _).1).mp (Prod.ext rfl hbump)
+  exact (bumpLast_eq_some_iff y x _ _).mpr ⟨before, after, hout, rfl,
+    (List.pairwise_cons.mp (List.pairwise_append.mp hrow).2.1).1, hxy⟩
+
+/-- Bumping from the left undoes bumping from the right: if `y` bumps `x`, the last entry with
+`r x y`, out of a row in which no entry is `r`-related to an earlier one, then `x` bumps `y` back
+as the first entry with `r x y`. -/
+theorem _root_.List.Pairwise.bumpFirst_bumpLast (hrow : row.Pairwise fun a b => ¬ r b a)
+    (hbump : (bumpLast (r · y) y row).2 = some x) :
+    bumpFirst (r x) x (bumpLast (r · y) y row).1 = (row, some y) := by
+  obtain ⟨before, after, rfl, hout, -, hxy⟩ :=
+    (bumpLast_eq_some_iff y x _ (bumpLast (r · y) y _).1).mp (Prod.ext rfl hbump)
+  exact (bumpFirst_eq_some_iff x y _ _).mpr ⟨before, after, hout, rfl,
+    fun z hz => (List.pairwise_append.mp hrow).2.2 z hz x List.mem_cons_self, hxy⟩
+
+end Inverse
+
 /-! ### Row bumping -/
 
 variable [LinearOrder α]
@@ -380,56 +540,50 @@ theorem exists_rowBump_snd_eq_some_le_of_lt {x x' : α} (hxx' : x' < x)
       · exact ⟨z, by simp [rowBump_cons_of_lt _ hx'z], not_lt.mp hxz⟩
       · simpa only [rowBump_cons_of_le _ (not_lt.mp hx'z)] using ih
 
+/-! ### Reverse row bumping -/
+
 /-- Reverse insert a letter by replacing and returning the rightmost strictly smaller entry.
 If no entry is smaller, prepend the letter and return `none`. The row is returned in its
 original orientation. -/
-def reverseRowBump (y : α) (row : List α) : List α × Option α :=
-  let result := rowBump (α := OrderDual α) (OrderDual.toDual y) (row.reverse.map OrderDual.toDual)
-  (result.1.map OrderDual.ofDual |>.reverse, result.2.map OrderDual.ofDual)
+def reverseRowBump (y : α) (row : List α) : List α × Option α := bumpLast (· < y) y row
+
+/-- Reverse row bumping replaces the last strictly smaller entry. -/
+theorem reverseRowBump_def (y : α) (row : List α) :
+    reverseRowBump y row = bumpLast (· < y) y row := (rfl)
 
 @[simp]
-theorem reverseRowBump_nil (y : α) : reverseRowBump y [] = ([y], none) := by
-  simp [reverseRowBump]
+theorem reverseRowBump_nil (y : α) : reverseRowBump y [] = ([y], none) := bumpLast_nil _ y
 
 /-- A suffix whose letters are at least the incoming letter is unchanged. -/
 theorem reverseRowBump_append (y : α) (row after : List α)
     (h : ∀ z ∈ after, y ≤ z) :
     reverseRowBump y (row ++ after) =
-      ((reverseRowBump y row).1 ++ after, (reverseRowBump y row).2) := by
-  have hd : ∀ z ∈ after.reverse.map OrderDual.toDual, z ≤ OrderDual.toDual y := by
-    simpa using h
-  dsimp only [reverseRowBump]
-  simp only [List.reverse_append, List.map_append]
-  rw [rowBump_append _ _ _ hd]
-  simp [List.map_reverse, List.reverse_append]
+      ((reverseRowBump y row).1 ++ after, (reverseRowBump y row).2) :=
+  bumpLast_append y row after fun z hz => (h z hz).not_gt
 
 /-- A final entry at least the incoming letter is passed without changing it. -/
 @[simp]
 theorem reverseRowBump_append_singleton_of_le {x y : α} (row : List α) (h : y ≤ x) :
     reverseRowBump y (row ++ [x]) =
-      ((reverseRowBump y row).1 ++ [x], (reverseRowBump y row).2) := by
-  simpa using reverseRowBump_append y row [x] (by simpa using h)
+      ((reverseRowBump y row).1 ++ [x], (reverseRowBump y row).2) :=
+  bumpLast_append_singleton_of_neg y row h.not_gt
 
 /-- A strictly smaller final entry is replaced and returned. -/
 @[simp]
 theorem reverseRowBump_append_singleton_of_lt {x y : α} (row : List α) (h : x < y) :
-    reverseRowBump y (row ++ [x]) = (row ++ [y], some x) := by
-  simp [reverseRowBump, List.reverse_append, h, List.map_reverse]
+    reverseRowBump y (row ++ [x]) = (row ++ [y], some x) :=
+  bumpLast_append_singleton_of_pos y row h
 
 /-- Reverse insertion prepends precisely when no entry is strictly smaller. -/
 @[simp]
 theorem reverseRowBump_snd_eq_none_iff (y : α) (row : List α) :
     (reverseRowBump y row).2 = none ↔ ∀ z ∈ row, y ≤ z := by
-  simp [reverseRowBump, rowBump_snd_eq_none_iff]
+  simp [reverseRowBump_def]
 
 /-- With no smaller entry to replace, reverse insertion prepends the incoming letter. -/
 theorem reverseRowBump_of_forall_le (y : α) (row : List α) (h : ∀ z ∈ row, y ≤ z) :
-    reverseRowBump y row = (y :: row, none) := by
-  have hd : ∀ z ∈ row.reverse.map OrderDual.toDual, z ≤ OrderDual.toDual y := by
-    simpa using h
-  dsimp only [reverseRowBump]
-  rw [rowBump_of_forall_le _ _ hd]
-  simp [List.map_reverse]
+    reverseRowBump y row = (y :: row, none) :=
+  bumpLast_of_forall_not y row fun z hz => (h z hz).not_gt
 
 /-- Reverse insertion replaces the rightmost entry `x < y`, passing a suffix of entries at
 least `y`. No ordering hypothesis on the row is needed. -/
@@ -437,85 +591,19 @@ theorem reverseRowBump_eq_some_iff (x y : α) (row result : List α) :
     reverseRowBump y row = (result, some x) ↔
       ∃ before after, row = before ++ x :: after ∧ result = before ++ y :: after ∧
         (∀ z ∈ after, y ≤ z) ∧ x < y := by
-  constructor
-  · intro h
-    have hs : (rowBump (OrderDual.toDual y) (row.reverse.map OrderDual.toDual)).2 =
-        some (OrderDual.toDual x) := by
-      simpa [reverseRowBump] using congrArg Prod.snd h
-    obtain ⟨after, before, hr, hout, hle, hxy⟩ :=
-      (rowBump_eq_some_iff (α := OrderDual α) (OrderDual.toDual y)
-        (OrderDual.toDual x) _ _).mp (Prod.ext rfl hs)
-    refine ⟨before.reverse.map OrderDual.ofDual, after.reverse.map OrderDual.ofDual,
-      ?_, ?_, ?_, hxy⟩
-    · simpa [List.map_reverse, List.reverse_append, List.reverse_cons, List.append_assoc]
-        using congrArg (fun l => (l.map OrderDual.ofDual).reverse) hr
-    · have hf := congrArg Prod.fst h
-      dsimp only [reverseRowBump] at hf
-      have he := congrArg (fun l : List (OrderDual α) => (l.map OrderDual.ofDual).reverse) hout
-      simpa [List.map_reverse, List.reverse_append,
-        List.reverse_cons, List.append_assoc] using hf.symm.trans he
-    · simpa using hle
-  · rintro ⟨before, after, rfl, rfl, hle, hxy⟩
-    have hd : ∀ z ∈ after.reverse.map OrderDual.toDual, z ≤ OrderDual.toDual y := by
-      simpa using hle
-    simp only [reverseRowBump, List.reverse_append, List.reverse_cons, List.map_append,
-      List.map_cons, List.singleton_append, List.append_assoc]
-    rw [rowBump_append _ _ _ hd,
-      rowBump_cons_of_lt (α := OrderDual α) (x := OrderDual.toDual y)
-        (y := OrderDual.toDual x) _ hxy]
-    simp [List.map_reverse, List.reverse_append, List.reverse_cons, List.append_assoc]
-
-/-- The letter returned by reverse insertion was an entry of the original row. -/
-theorem mem_of_reverseRowBump_snd_eq_some {x y : α} {row : List α}
-    (h : (reverseRowBump y row).2 = some x) : x ∈ row := by
-  obtain ⟨before, after, rfl, _, _, _⟩ :=
-    (reverseRowBump_eq_some_iff x y row (reverseRowBump y row).1).mp (Prod.ext rfl h)
-  simp
-
-/-- A letter returned by reverse insertion is strictly smaller than the incoming letter. -/
-theorem lt_of_reverseRowBump_snd_eq_some {x y : α} {row : List α}
-    (h : (reverseRowBump y row).2 = some x) : x < y := by
-  obtain ⟨_, _, _, _, _, hxy⟩ :=
-    (reverseRowBump_eq_some_iff x y row (reverseRowBump y row).1).mp (Prod.ext rfl h)
-  exact hxy
-
-/-- Index form of a reverse bump: it replaces the entry at some position `d` by `y`, where every
-later entry is at least `y` and the replaced entry is strictly smaller. -/
-theorem exists_set_of_reverseRowBump_snd_eq_some {x y : α} {row : List α}
-    (h : (reverseRowBump y row).2 = some x) :
-    ∃ d, ∃ hd : d < row.length, (reverseRowBump y row).1 = row.set d y ∧ row[d] = x ∧
-      (∀ (i : ℕ) (hi : i < row.length), d < i → y ≤ row[i]) ∧ x < y := by
-  obtain ⟨before, after, hrow, hres, hle, hxy⟩ :=
-    (reverseRowBump_eq_some_iff x y row (reverseRowBump y row).1).mp (Prod.ext rfl h)
-  rw [hres]
-  subst hrow
-  refine ⟨before.length, by simp, by simp, by simp, fun i hi hdi => ?_, hxy⟩
-  rw [List.getElem_append_right hdi.le]
-  simp only [List.getElem_cons, show i - before.length ≠ 0 by omega, ↓reduceDIte]
-  exact hle _ (List.getElem_mem _)
+  simp only [reverseRowBump_def, bumpLast_eq_some_iff, not_lt]
 
 /-- Reverse insertion conserves the letters: the changed row together with the returned letter
 has the content of the original row together with the incoming letter. -/
 theorem reverseRowBump_perm (y : α) (row : List α) :
-    ((reverseRowBump y row).1 ++ (reverseRowBump y row).2.toList).Perm (y :: row) := by
-  dsimp only [reverseRowBump]
-  refine ((List.reverse_perm _).append_right _).trans
-    (List.Perm.trans ?_ ((List.reverse_perm row).cons y))
-  simpa [Option.toList_map] using (rowBump_perm (OrderDual.toDual y)
-    (row.reverse.map OrderDual.toDual)).map OrderDual.ofDual
-
-/-- A reverse bump preserves row length; prepending increases it by one. -/
-theorem length_reverseRowBump (y : α) (row : List α) :
-    (reverseRowBump y row).1.length + (reverseRowBump y row).2.toList.length =
-      row.length + 1 := by
-  simpa using (reverseRowBump_perm y row).length_eq
+    ((reverseRowBump y row).1 ++ (reverseRowBump y row).2.toList).Perm (y :: row) :=
+  bumpLast_perm (· < y) y row
 
 /-- Reverse inserting into a weakly increasing row preserves weak increase. -/
 theorem sortedLE_reverseRowBump (y : α) {row : List α} (hrow : row.SortedLE) :
-    (reverseRowBump y row).1.SortedLE := by
-  have hd : (row.reverse.map OrderDual.toDual).SortedLE :=
-    List.sortedLE_map_toDual.mpr hrow.reverse
-  simpa [reverseRowBump] using sortedLE_rowBump (OrderDual.toDual y) hd
+    (reverseRowBump y row).1.SortedLE :=
+  (pairwise_bumpLast y hrow.pairwise (fun _ _ => le_of_not_gt)
+    fun _ _ _ _ h h' => h'.trans h.le).sortedLE
 
 /-- Reverse inserting a new letter into a row without repetitions introduces no repetition. -/
 theorem nodup_reverseRowBump (y : α) {row : List α} (hrow : row.Nodup) (hy : y ∉ row) :
@@ -531,20 +619,13 @@ theorem sortedLT_reverseRowBump (y : α) {row : List α} (hrow : row.SortedLT) (
 /-- Reverse insertion recovers a forward bump in a weakly increasing row. -/
 theorem reverseRowBump_rowBump_of_sortedLE (x y : α) {row : List α}
     (hrow : row.SortedLE) (hbump : (rowBump x row).2 = some y) :
-    reverseRowBump y (rowBump x row).1 = (row, some x) := by
-  obtain ⟨before, after, rfl, hout, -, hxy⟩ :=
-    (rowBump_eq_some_iff x y _ (rowBump x _).1).mp (Prod.ext rfl hbump)
-  rw [List.sortedLE_append, List.sortedLE_cons] at hrow
-  exact (reverseRowBump_eq_some_iff x y _ _).mpr ⟨before, after, hout, rfl, hrow.2.1.1, hxy⟩
+    reverseRowBump y (rowBump x row).1 = (row, some x) :=
+  (hrow.pairwise.imp not_lt_of_ge).bumpLast_bumpFirst (r := (· < ·)) hbump
 
 /-- Forward insertion recovers a reverse bump in a weakly increasing row. -/
 theorem rowBump_reverseRowBump_of_sortedLE (x y : α) {row : List α}
     (hrow : row.SortedLE) (hbump : (reverseRowBump y row).2 = some x) :
-    rowBump x (reverseRowBump y row).1 = (row, some y) := by
-  obtain ⟨before, after, rfl, hout, -, hxy⟩ :=
-    (reverseRowBump_eq_some_iff x y _ (reverseRowBump y _).1).mp (Prod.ext rfl hbump)
-  rw [List.sortedLE_append] at hrow
-  exact (rowBump_eq_some_iff x y _ _).mpr
-    ⟨before, after, hout, rfl, fun z hz => hrow.2.2 z hz x (by simp), hxy⟩
+    rowBump x (reverseRowBump y row).1 = (row, some y) :=
+  (hrow.pairwise.imp not_lt_of_ge).bumpFirst_bumpLast (r := (· < ·)) hbump
 
 end TauCeti

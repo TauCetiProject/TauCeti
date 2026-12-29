@@ -12,10 +12,13 @@ public import Mathlib.RingTheory.AdicCompletion.Noetherian
 public import TauCeti.RingTheory.AdicCompletion.Pi
 import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.RingTheory.Finiteness.Projective
+import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.LinearAlgebra.Dimension.Localization
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.Ideal.GoingUp
+import TauCeti.RingTheory.Ideal.Quotient.Radical
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
 
 /-!
@@ -61,10 +64,15 @@ their restrictions to the module.
   finite module over a Noetherian algebra `S` in whose Jacobson radical `I S` lies, for instance a
   Noetherian local algebra over a local ring `R` along a local map, is finite over the
   precomplete ring `R` once its reduction modulo `I` is. The algebra `S` need not be complete.
+* `Module.Finite.of_radical_map_maximalIdeal_eq`: a Noetherian local algebra over a precomplete
+  local ring is finite if its residue field is and the extended maximal ideal is primary to its
+  maximal ideal.
 * `IsAdicComplete.of_finite`: a finite module over an adically complete Noetherian ring is
   complete.
 * `IsAdicComplete.of_finite_projective`: a finite projective module over an adically complete
   ring is complete, without a Noetherian hypothesis.
+* `IsAdicComplete.tensorProduct_left_of_finite_projective`: the tensor product of a finite
+  projective module with an adically complete module is complete, over any ring.
 * `IsAdicComplete.tensorProduct_of_finite_projective` and
   `IsAdicComplete.tensorProduct_right_of_finite_projective`: base-changing an `I`-adically complete
   `A`-algebra `S` by a finite projective `A`-algebra `T` yields an adically complete ring (both for
@@ -224,6 +232,27 @@ theorem Module.Finite.of_finite_quotient_maximalIdeal_smul_top [IsLocalRing R]
     (Ideal.map_le_iff_le_comap.mpr fun _ ↦ map_nonunit _ _).trans
       (IsLocalRing.ringJacobson_eq_maximalIdeal S).ge
 
+/-- **Finiteness over a complete local ring from a primary extended maximal ideal.** Let `S` be a
+Noetherian local algebra over a local ring `R` which is precomplete for its maximal ideal `𝔪`. If
+the residue field of `S` is finite over `R` and the radical of `𝔪 S` is the maximal ideal of `S`,
+then `S` is finite over `R`. -/
+theorem Module.Finite.of_radical_map_maximalIdeal_eq (R S : Type*) [CommRing R] [IsLocalRing R]
+    [IsPrecomplete (IsLocalRing.maximalIdeal R) R] [CommRing S] [IsLocalRing S]
+    [IsNoetherianRing S] [Algebra R S] [Module.Finite R (IsLocalRing.ResidueField S)]
+    (h : ((IsLocalRing.maximalIdeal R).map (algebraMap R S)).radical =
+      IsLocalRing.maximalIdeal S) : Module.Finite R S := by
+  let J := (IsLocalRing.maximalIdeal R).map (algebraMap R S)
+  have : IsLocalHom (algebraMap R S) :=
+    ((IsLocalRing.local_hom_tfae _).out 3 1).mp (Ideal.le_radical.trans h.le)
+  have : Module.Finite R (S ⧸ J.radical) := by
+    rw [h]
+    exact inferInstanceAs (Module.Finite R (IsLocalRing.ResidueField S))
+  have hJ : Module.Finite R (S ⧸ J) :=
+    J.moduleFinite_quotient_of_radical (IsNoetherian.noetherian _)
+  have : Module.Finite R (S ⧸ (IsLocalRing.maximalIdeal R • ⊤ : Submodule R S)) := by
+    rwa [Ideal.smul_top_eq_map]
+  exact .of_finite_quotient_maximalIdeal_smul_top (S := S) S
+
 /-- A finite module over an `I`-adically complete Noetherian ring is `I`-adically complete. -/
 theorem IsAdicComplete.of_finite [IsNoetherianRing R] [IsAdicComplete I R] [Module.Finite R M] :
     IsAdicComplete I M where
@@ -237,6 +266,24 @@ theorem IsAdicComplete.of_finite_projective [IsAdicComplete I R] [Module.Finite 
   obtain ⟨n, _, g, _, hg, _⟩ := Module.Finite.exists_comp_eq_id_of_projective R M
   exact { toIsHausdorff := IsHausdorff.of_injective I g hg
           toIsPrecomplete := IsPrecomplete.of_finite I M }
+
+open scoped TensorProduct in
+/-- The tensor product of a finite projective module `P` with an `I`-adically complete module `M`
+is `I`-adically complete. No completeness of `R` is needed: `P ⊗[R] M` is a direct summand of a
+finite power of `M`. -/
+theorem IsAdicComplete.tensorProduct_left_of_finite_projective (P : Type*) [AddCommGroup P]
+    [Module R P] [Module.Finite R P] [Module.Projective R P] [IsAdicComplete I M] :
+    IsAdicComplete I (P ⊗[R] M) := by
+  obtain ⟨n, f, g, -, -, hfg⟩ := Module.Finite.exists_comp_eq_id_of_projective R P
+  have : IsAdicComplete I ((Fin n → R) ⊗[R] M) := IsAdicComplete.of_linearEquiv
+    ((TensorProduct.comm R _ M).trans (TensorProduct.piScalarRight R R M (Fin n))).symm
+  have hfg' : f.rTensor M ∘ₗ g.rTensor M = .id := by
+    rw [← LinearMap.rTensor_comp, hfg, LinearMap.rTensor_id]
+  exact
+    { toIsHausdorff :=
+        IsHausdorff.of_injective I (g.rTensor M) (LinearMap.injective_of_comp_eq_id _ _ hfg')
+      toIsPrecomplete :=
+        IsPrecomplete.of_surjective I (f.rTensor M) (LinearMap.surjective_of_comp_eq_id _ _ hfg') }
 
 open scoped TensorProduct in
 /-- If `S` is an `I`-adically complete `A`-algebra and `T` is a finite projective `A`-algebra, then

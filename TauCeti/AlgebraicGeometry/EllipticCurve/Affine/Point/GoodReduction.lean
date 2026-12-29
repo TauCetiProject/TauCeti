@@ -42,6 +42,8 @@ nonsingular reduction. The reduction homomorphism is then the homomorphism
   addition.
 * `WeierstrassCurve.Affine.Point.reductionHom_eq_zero_iff`: the kernel of the reduction
   homomorphism consists of the point at infinity and the points whose `x`-coordinate has a pole.
+* `WeierstrassCurve.Affine.Point.exists_reductionHom_eq_some`: a point that does not reduce to the
+  point at infinity has integral coordinates, whose residues are those of its reduction.
 * `WeierstrassCurve.Affine.Point.reductionHom_surjective`: if the valuation ring is Henselian, the
   reduction homomorphism is surjective.
 
@@ -140,6 +142,23 @@ theorem reductionHom_eq_zero_iff (P : W.Point) :
 theorem reductionHom_some_of_one_lt {x y : F} (h : W.Nonsingular x y) (hx : 1 < v x) :
     reductionHom v (some x y h) = 0 :=
   (reductionHom_eq_zero_iff v _).mpr (.inr (by rwa [xCoord_some]))
+
+/-- **A point that does not reduce to the point at infinity is integral**: its coordinates are
+integral, and its reduction is the point whose coordinates are their residues. -/
+theorem exists_reductionHom_eq_some {P : W.Point} (hP : reductionHom v P ≠ 0) :
+    ∃ (x y : v.valuationSubring) (h : W.Nonsingular x y)
+      (h' : ((integralModel v.valuationSubring W).map
+        (residue v.valuationSubring)).toAffine.Nonsingular (residue _ x) (residue _ y)),
+      P = .some _ _ h ∧ reductionHom v P = .some _ _ h' := by
+  rw [ne_eq, reductionHom_eq_zero_iff, not_or, not_lt] at hP
+  rcases P with _ | ⟨x, y, h⟩
+  · exact absurd rfl hP.1
+  have hx : v x ≤ 1 := by simpa using hP.2
+  have hy := valuation_y_le_one_of_valuation_x_le_one v h.left hx
+  have h' : ((integralModel v.valuationSubring W).map
+      (residue v.valuationSubring)).toAffine.Nonsingular (residue _ ⟨x, hx⟩) (residue _ ⟨y, hy⟩) :=
+    equation_iff_nonsingular.mp (((equation_integralModel_iff v).mpr h.left).map (residue _))
+  exact ⟨⟨x, hx⟩, ⟨y, hy⟩, h, h', rfl, reductionHom_some_of_valuation_le_one v h hx h'⟩
 
 /-- **Reduction is onto at good reduction** when the valuation ring is Henselian, for instance
 complete: every point of the reduced elliptic curve is the reduction of a point of `W(F)`. -/

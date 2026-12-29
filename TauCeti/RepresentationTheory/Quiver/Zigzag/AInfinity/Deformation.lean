@@ -50,8 +50,9 @@ the relation quotient `nonisolatedZigzagQuotient k G`. In particular:
   `nonisolatedZigzagQuotient` transports to a non-formal minimal strictly unital `A∞` deformation on
   `zigzagAlgebra k G`, refuting intrinsic formality
   (`TauCeti.not_isZigzagAlgebraIntrinsicallyFormal_of_not_isFormal_zigzagLoopAInfinityAlgebra`);
-  for the resulting degree, affine, and non-Dynkin tree non-formality theorems (and Liu--Wang's
-  Example 4.7) see `TauCeti.RepresentationTheory.Quiver.Zigzag.AInfinity.NonFormal`,
+  for the resulting degree, affine, and non-Dynkin tree non-formality theorems (and the formal
+  common-scalar quartic algebra supported on the rotations of the walk of Liu--Wang's Example 4.7)
+  see `TauCeti.RepresentationTheory.Quiver.Zigzag.AInfinity.NonFormal`,
   `TauCeti.RepresentationTheory.Quiver.Zigzag.AInfinity.Affine.D.Four`,
   `TauCeti.RepresentationTheory.Quiver.Zigzag.AInfinity.Affine.D.Basic`,
   `TauCeti.RepresentationTheory.Quiver.Zigzag.AInfinity.Affine.E`, and

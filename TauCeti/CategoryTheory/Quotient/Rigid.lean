@@ -181,27 +181,20 @@ noncomputable instance instRigidCategory [RigidCategory C] :
 @[simp]
 theorem leftAdjointMate_map {X Y : C} [HasLeftDual X] [HasLeftDual Y] (f : X ⟶ Y) :
     (ᘁ((functor r).map f)) = (functor r).map (ᘁf) := by
-  apply ExactPairing.leftDualHom_ext (Y := (functor r).obj X)
-  rw [leftAdjointMate_comp_evaluation]
-  simp only [evaluation_leftDual_obj, whiskerLeft_map, ← Functor.map_comp]
-  -- Rewriting `leftDual_obj` here gives an ill-typed motive: the following mapped evaluation
-  -- has fixed source the image of `Y ⊗ ᘁY`, while rewriting abstracts its dual object alone.
-  -- The chosen dual and quotient whiskering are definitionally the source images, so applying
-  -- `map` to the characteristic equation identifies the entire composite without transport.
-  exact congrArg (functor r).map (leftAdjointMate_comp_evaluation f).symm
+  rw [leftAdjointMate_eq_leftMate, leftAdjointMate_eq_leftMate]
+  have h (A : C) [HasLeftDual A] :
+      ε_ (ᘁ((functor r).obj A)) ((functor r).obj A) =
+        μ (functor r) A (ᘁA) ≫ (functor r).map (ε_ (ᘁA) A) ≫ η (functor r) := by
+    simp [evaluation_leftDual_obj]
+  exact ((functor r).map_leftMate_of_evaluation (η (functor r)) _ _ _ _ (h X) (h Y) f).symm
 
 /-- The right adjoint mate of a class is the class of the right adjoint mate. -/
 @[simp]
 theorem rightAdjointMate_map {X Y : C} [HasRightDual X] [HasRightDual Y] (f : X ⟶ Y) :
     ((functor r).map f)ᘁ = (functor r).map (fᘁ) := by
-  apply ExactPairing.rightHom_ext (X := (functor r).obj X)
-  rw [rightAdjointMate_comp_evaluation]
-  simp only [evaluation_rightDual_obj, map_whiskerRight, ← Functor.map_comp]
-  -- As above, rewriting `rightDual_obj` abstracts the whiskering object but leaves the mapped
-  -- evaluation's fixed source, the image of `Yᘁ ⊗ Y`; the resulting motive is ill-typed.
-  -- The descended dual and whiskering are definitionally the source images, allowing `map`
-  -- to identify the entire characteristic composite without transporting its evaluation.
-  exact congrArg (functor r).map (rightAdjointMate_comp_evaluation f).symm
+  rw [rightAdjointMate_eq_rightMate, rightAdjointMate_eq_rightMate]
+  exact ((functor r).map_rightMate_of_evaluation (η (functor r)) _ _ _ _
+    (evaluation_rightDual_obj_eq_μ_comp X) (evaluation_rightDual_obj_eq_μ_comp Y) f).symm
 
 /-- The left-dual comparison for the quotient functor is the identity: its chosen left duals
 are exactly the images of the source left duals. -/

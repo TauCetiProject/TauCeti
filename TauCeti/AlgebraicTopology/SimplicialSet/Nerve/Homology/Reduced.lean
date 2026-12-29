@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Reduced
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Reduced.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Preorder
+import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.Homotopy
 import TauCeti.Data.Fin.SuccAbove
 import TauCeti.Data.Fin.Tuple.Basic
 
@@ -26,6 +27,13 @@ omitting one element, also for chains with a single element.
 * `CategoryTheory.nerve.ιChain_d`: the differential of a chain.
 * `CategoryTheory.nerve.ιChain_augmentedChainComplexMap_f`: the effect of a monotone map.
 * `CategoryTheory.nerve.descChain`: the morphism out of the chains given by a family of morphisms.
+* `CategoryTheory.nerve.exactAt_augmentedChainComplex_of_forall_le`: the complex of a conically
+  contractible preorder is exact.
+
+## References
+
+* D. Quillen, *Homotopy properties of the poset of nontrivial p-subgroups of a group*, Adv. Math.
+  28 (1978), 1.5, for conically contractible posets.
 -/
 
 public section
@@ -101,6 +109,17 @@ lemma ιChain_descChain {n : ℕ} (φ : (Fin n →o P) → (R ⟶ T)) (s : Fin n
   · rw [ιChain_zero, descChain, Iso.inv_hom_id_assoc]
     exact congrArg φ (OrderHom.ext _ _ (Subsingleton.elim _ _))
   · simp [ιChain_succ, descChain]
+
+/-- The reduced homology of the nerve of a conically contractible preorder vanishes: here `g` is a
+monotone map with `x ≤ g x` for all `x`, and `c` is an element with `c ≤ g x` for all `x`. -/
+lemma exactAt_augmentedChainComplex_of_forall_le [CategoryWithHomology C] (g : P →o P) (c : P)
+    (hg : ∀ x, x ≤ g x) (hc : ∀ x, c ≤ g x) (R : C) (n : ℕ) :
+    ((nerve P).augmentedChainComplex R).ExactAt n := by
+  obtain _ | n := n
+  · have : (nerve P).Nonempty := ⟨nerveEquiv.symm c⟩
+    exact augmentedChainComplex_exactAt_zero _ R
+  · have := isIso_homologyMap_terminal_of_forall_le g c hg hc R n
+    exact (augmentedChainComplex_exactAt_succ_iff _ R n).2 inferInstance
 
 section Coord
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Coinvariants.Semisimple
 public import TauCeti.RepresentationTheory.InvariantForm
+import TauCeti.RepresentationTheory.Dual
 
 /-!
 # Fixed vectors of a semisimple representation with an invariant form
@@ -33,10 +34,17 @@ be dropped: over a field in which `2 ≠ 0`, the unipotent map of `k³` with
 `TauCeti.Representation.IsInvariantForm.separatingLeft_restrict_invariants` for real symplectic
 forms.
 
+For a nondegenerate invariant form on a finite-dimensional space the representation is self-dual, so
+without any semisimplicity `dim ⟨ρ g v - v⟩ + dim V^G = dim V`
+(`TauCeti.Representation.IsInvariantForm.finrank_coinvariantsKer_add_finrank_invariants`).
+
 ## Main results
 
 * `TauCeti.Representation.IsInvariantForm.apply_eq_zero_of_mem_coinvariantsKer`: a fixed vector is
   orthogonal to the coinvariant kernel.
+* `TauCeti.Representation.IsInvariantForm.finrank_coinvariantsKer_add_finrank_invariants`: for a
+  nondegenerate invariant form, the dimensions of the coinvariant kernel and of the space of fixed
+  vectors add up to the dimension of the representation.
 * `TauCeti.Representation.IsInvariantForm.exists_mem_invariants_apply_ne_zero`: for a semisimple
   representation, a fixed vector `x` with `B x ≠ 0` pairs nontrivially with a fixed vector.
 * `TauCeti.Representation.IsInvariantForm.separatingLeft_restrict_invariants`: for a semisimple
@@ -70,6 +78,25 @@ theorem IsInvariantForm.apply_eq_zero_of_mem_coinvariantsKer (hB : IsInvariantFo
   simp [h]
 
 end CommRing
+
+section FiniteDimensional
+
+variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V] [FiniteDimensional k V]
+  {ρ : Representation k G V} {B : BilinForm k V}
+
+/-- **The coinvariant kernel and the fixed vectors have complementary dimensions** for a
+representation with a nondegenerate invariant form: `dim ⟨ρ g v - v⟩ + dim V^G = dim V`. The
+representation need not be semisimple, and the two subspaces may intersect. -/
+theorem IsInvariantForm.finrank_coinvariantsKer_add_finrank_invariants (hB : IsInvariantForm ρ B)
+    (hB' : B.Nondegenerate) :
+    Module.finrank k (_root_.Representation.Coinvariants.ker ρ) + Module.finrank k ρ.invariants =
+      Module.finrank k V := by
+  rw [(hB.equivDual hB').invariantsLinearEquiv.finrank_eq,
+    ← _root_.Representation.finrank_coinvariants_eq_finrank_invariants_dual, add_comm]
+  -- `ρ.Coinvariants` is by definition the quotient `V ⧸ Coinvariants.ker ρ`.
+  exact Submodule.finrank_quotient_add_finrank (_root_.Representation.Coinvariants.ker ρ)
+
+end FiniteDimensional
 
 section Field
 

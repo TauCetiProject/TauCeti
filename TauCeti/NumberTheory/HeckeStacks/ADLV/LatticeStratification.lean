@@ -11,7 +11,9 @@ public import TauCeti.NumberTheory.HeckeStacks.ADLV.DeterminantShift
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Spherical
 public import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.RingTheory.Perfect.PerfectClosure
+import TauCeti.RingTheory.WittVector.Frobenius.Inverted
 import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.Topology.LocallyClosed
 
@@ -68,6 +70,10 @@ numbers determine the label
   exactly one label.
 * `TauCeti.ADLV.superbasicFrobenius_mem_of_hasRelativePosition`: such a point is stable under `bσ`.
 * `TauCeti.ADLV.HasSuperbasicLabel.A_eq`: the semi-module of the label is `A(M) - d`.
+* `TauCeti.ADLV.hasHodgeType_iff_hasRelativePosition` and
+  `TauCeti.ADLV.hasSuperbasicLabel_zero_iff`: membership in `X_μ(b)`, and the labels in degree `0`,
+  in terms of the Hodge type, the leading indices and the function `φ_M` of the lattice over the
+  integer subring of `W(K)[1/p]`.
 * `TauCeti.ADLV.isLocallyClosed_superbasicStratumSet`: the strata are locally closed.
 * `TauCeti.ADLV.pairwise_disjoint_superbasicStratumSet` and
   `TauCeti.ADLV.iUnion_superbasicStratumSet`: they partition each determinant component.
@@ -79,6 +85,13 @@ numbers determine the label
   the lattices with label `E` in degree `d`.
 * `TauCeti.ADLV.superbasicStratumSet_wittSuperbasicElement_smul` and
   `TauCeti.ADLV.wittSuperbasicElement_smul_mem_superbasicStratum_iff`: the shift by `b_n`.
+* `TauCeti.ADLV.exists_mem_superbasicStratum_degree`: every point of `X_μ(b)` over a perfect field
+  lies in a stratum in its own degree.
+* `TauCeti.ADLV.sum_eq_of_mem_wittBoundedSphericalLocus_wittSuperbasicElement`: a point of
+  `X_{≤ν}(b)` over a perfect field forces `∑ i, ν i = m`.
+* `TauCeti.ADLV.wittSphericalLocus_wittSuperbasicElement_add_mul` and
+  `TauCeti.ADLV.wittBoundedSphericalLocus_wittSuperbasicElement_add_mul`: the central shift, which
+  adds `n h` to `m` and `n` to every entry of `ν`, changes neither `X_ν(b)` nor `X_{≤ν}(b)`.
 
 ## References
 
@@ -118,6 +131,15 @@ variable {h m r : ℕ} [NeZero h] {μ : Fin h → ℕ} {d : ℤ} {E : ExtendedSe
 theorem wittSuperbasicElement_def (A : Type*) [CommRing A] : wittSuperbasicElement p h m A =
     superbasicElement m (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 A)).unit :=
   (rfl)
+
+/-- Adding `n h` to `m` multiplies the superbasic element by the scalar `p ^ n`:
+`b_{m + n h} = p ^ n b_m`. -/
+theorem wittSuperbasicElement_add_mul (A : Type*) [CommRing A] (n : ℕ) :
+    wittSuperbasicElement p h (m + n * h) A = GeneralLinearGroup.scalar (Fin h)
+      ((IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 A))
+        (p : 𝕎 A)).unit ^ (n : ℤ)) * wittSuperbasicElement p h m A := by
+  rw [wittSuperbasicElement_def, wittSuperbasicElement_def, add_comm, superbasicElement_add,
+    superbasicElement_mul_eq_scalar, zpow_natCast]
 
 /-- Ring maps `W(A) → W(B)` carry the superbasic element over `A` to that over `B`. -/
 @[simp]
@@ -228,35 +250,13 @@ private theorem existsUnique_φ_eq (hM : HasRelativePosition
           (a + M.degree) := by
   let := IsFractionRing.toField (𝕎 K) (K := Localization.Away (p : 𝕎 K))
   obtain ⟨g, rfl⟩ := exists_GL_smul_standard_eq (Submonoid.powers (p : 𝕎 K)) M
-  have hσ : wittFrobeniusGL p (Fin h) r K = GeneralLinearGroup.map
-      (Localization.awayNatCastMap p ((WittVector.frobenius : 𝕎 K →+* 𝕎 K) ^ r)) := by
-    ext g i j
-    simp
-  have hg : (g : GL (Fin h) (Localization.Away (p : 𝕎 K)) ⧸ (GeneralLinearGroup.map (n := Fin h)
-      (algebraMap (𝕎 K) (Localization.Away (p : 𝕎 K)))).range) ∈
-      affineDeligneLusztigPoints (GeneralLinearGroup.map (Localization.awayNatCastMap p
-        ((WittVector.frobenius : 𝕎 K →+* 𝕎 K) ^ r))) _ (superbasicElement m
-          (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)).unit)
-        (GeneralLinearGroup.diagonal fun i ↦
-          (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)).unit ^ μ i) := by
-    rw [← hσ, mk_mem_affineDeligneLusztigPoints_iff _ mapsTo_wittFrobeniusGL_range,
-      MonoidHom.twistedConjugate_apply, mul_assoc]
-    rw [wittFrobeniusTwist_smul_standard, hasRelativePosition_smul_standard_iff] at hM
-    simpa only [zpow_natCast, wittSuperbasicElement] using hM
-  have hsurj : Function.Surjective ((WittVector.frobenius : 𝕎 K →+* 𝕎 K) ^ r) := by
-    rw [RingHom.coe_pow]
-    exact (WittVector.frobenius_bijective p K).surjective.iterate r
-  have : IsLocalization.Away (((WittVector.frobenius : 𝕎 K →+* 𝕎 K) ^ r) (p : 𝕎 K))
-      (Localization.Away (p : 𝕎 K)) := by
-    rw [map_natCast]
-    infer_instance
+  rw [hasRelativePosition_wittFrobeniusTwist_smul_standard_iff, wittFrobeniusGL_def,
+    wittSuperbasicElement_def] at hM
+  simp only [zpow_natCast] at hM
   exact (existsUnique_extendedSemiModule_superbasicPhi
     WittVector.integers_awayAddVal (WittVector.awayAddVal_awayNatCastMap _)
-    (RingHom.surjective_of_surjective_of_isLocalizationAway _ _ _
-      (Localization.awayNatCastMap_algebraMap p _) hsurj
-      (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K))) (by simp) _ (by simp)
-    (valuation_det_eq_degree WittVector.integers_awayAddVal
-      (ϖ := (p : 𝕎 K)) (by simp) g) hg).2
+    (WittVector.surjective_awayNatCastMap_frobenius_pow r) (by simp) _ (by simp)
+    (valuation_det_eq_degree WittVector.integers_awayAddVal (ϖ := (p : 𝕎 K)) (by simp) g) hM).2
 
 /-- **Every point of the superbasic locus has exactly one label.** A lattice `M` in `X_μ(b)` over a
 perfect field has a unique extended semi-module for `μ` as its label in its degree. -/
@@ -283,6 +283,92 @@ theorem HasSuperbasicLabel.A_eq (hM : HasSuperbasicLabel r d E M) :
       (WittVector.awayAddVal_awayNatCastMap _)
       (M.fg.bddBelow_leadingIndices_of_integers WittVector.integers_awayAddVal)
       (fun _ ↦ hM.superbasicFrobenius_mem), not_not, coe_toSubmodule]
+
+/-- The set of leading indices of a lattice with a label is a normalized semi-module exactly when
+the label is in degree `0`. -/
+theorem HasSuperbasicLabel.isNormalizedSemiModule_leadingIndices_iff
+    (hM : HasSuperbasicLabel r d E M) :
+    IsNormalizedSemiModule m h (leadingIndices (WittVector.awayAddVal p K)
+      (M : Set (Fin h → Localization.Away (p : 𝕎 K)))) ↔ d = 0 := by
+  have hA : leadingIndices (WittVector.awayAddVal p K)
+      (M : Set (Fin h → Localization.Away (p : 𝕎 K))) = d +ᵥ E.A := by simp [hM.A_eq]
+  obtain ⟨c, hc⟩ := E.exists_Ici_subset
+  rw [hA]
+  refine ⟨fun hd ↦ (E.isNormalizedSemiModule.toIsSemiModule.existsUnique_isNormalizedSemiModule_vadd
+    E.h_pos hc).unique hd ?_, ?_⟩
+  · simpa using E.isNormalizedSemiModule
+  · rintro rfl
+    simpa using E.isNormalizedSemiModule
+
+section HodgeType
+
+variable {N : Submodule (AddValuation.toValuation (WittVector.awayAddVal p K)).integer
+  (Fin h → Localization.Away (p : WittVector p K))}
+
+/-- **Hodge types and relative positions.** A lattice over `W(K)` lies in `X_μ(b)` exactly when it
+has Hodge type `μ` for `bσ`, as a lattice `N` over the integer subring of `W(K)[1/p]`. -/
+theorem hasHodgeType_iff_hasRelativePosition
+    (hN : (N : Set (Fin h → Localization.Away (p : 𝕎 K))) = M) :
+    HasHodgeType (WittVector.awayAddVal p K) (superbasicFrobenius m
+        (Localization.awayNatCastMap p ((WittVector.frobenius : 𝕎 K →+* 𝕎 K) ^ r))
+        (p : Localization.Away (p : 𝕎 K))) (p : Localization.Away (p : 𝕎 K)) μ N ↔
+      HasRelativePosition (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)) (fun i ↦ (μ i : ℤ)) M
+        (wittFrobeniusTwist r (wittSuperbasicElement p h m K) M) := by
+  let := IsFractionRing.toField (𝕎 K) (K := Localization.Away (p : 𝕎 K))
+  obtain ⟨g, rfl⟩ := exists_GL_smul_standard_eq (Submonoid.powers (p : 𝕎 K)) M
+  obtain rfl : GeneralLinearGroup.coefficientLattice g = N := SetLike.coe_injective <|
+    (GeneralLinearGroup.coe_smul_standard_eq_coefficientLattice_integer
+      WittVector.integers_awayAddVal g).symm.trans hN.symm
+  have hp : ((IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 K))
+      (p : 𝕎 K)).unit : Localization.Away (p : 𝕎 K)) = (p : Localization.Away (p : 𝕎 K)) := by
+    simp
+  rw [hasRelativePosition_wittFrobeniusTwist_smul_standard_iff, wittFrobeniusGL_def,
+    wittSuperbasicElement_def]
+  simp only [zpow_natCast]
+  rw [← hp, ← mulVecSemilinear_superbasicElement,
+    hasHodgeType_coefficientLattice_iff (WittVector.awayAddVal_awayNatCastMap _)
+      (WittVector.surjective_awayNatCastMap_frobenius_pow r),
+    WittVector.integers_awayAddVal.range_map_algebraMap_integer]
+
+/-- **Labels in degree zero.** A lattice has label `E` in degree `0` exactly when, as a lattice `N`
+over the integer subring of `W(K)[1/p]`, it has Hodge type `μ` for `bσ`, set of leading indices
+`E.A` and Viehmann function `E.φ`. -/
+theorem hasSuperbasicLabel_zero_iff
+    (hN : (N : Set (Fin h → Localization.Away (p : 𝕎 K))) = M) :
+    HasSuperbasicLabel r 0 E M ↔
+      HasHodgeType (WittVector.awayAddVal p K) (superbasicFrobenius m
+        (Localization.awayNatCastMap p ((WittVector.frobenius : 𝕎 K →+* 𝕎 K) ^ r))
+        (p : Localization.Away (p : 𝕎 K))) (p : Localization.Away (p : 𝕎 K)) μ N ∧
+      leadingIndices (WittVector.awayAddVal p K)
+        (N : Set (Fin h → Localization.Away (p : 𝕎 K))) = E.A ∧
+      letI := IsFractionRing.toField (𝕎 K) (K := Localization.Away (p : 𝕎 K))
+      frobeniusDivisibility (WittVector.awayAddVal p K) m
+        (Localization.awayNatCastMap p ((WittVector.frobenius : 𝕎 K →+* 𝕎 K) ^ r))
+        (p : Localization.Away (p : 𝕎 K)) N = E.φ := by
+  let := IsFractionRing.toField (𝕎 K) (K := Localization.Away (p : 𝕎 K))
+  have hφ (hM : HasRelativePosition (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K))
+      (fun i ↦ (μ i : ℤ)) M (wittFrobeniusTwist r (wittSuperbasicElement p h m K) M)) :
+      M.toSubmodule.superbasicPhi (WittVector.awayAddVal p K)
+        (Localization.awayNatCastMap p ((WittVector.frobenius : 𝕎 K →+* 𝕎 K) ^ r)) (p : 𝕎 K) m =
+      frobeniusDivisibility (WittVector.awayAddVal p K) m
+        (Localization.awayNatCastMap p ((WittVector.frobenius : 𝕎 K →+* 𝕎 K) ^ r))
+        (p : Localization.Away (p : 𝕎 K)) N := by
+    rw [Submodule.superbasicPhi_eq_frobeniusDivisibility (by simp)
+      (WittVector.awayAddVal_awayNatCastMap _)
+      (M.fg.bddBelow_leadingIndices_of_integers WittVector.integers_awayAddVal)
+      (fun _ ↦ superbasicFrobenius_mem_of_hasRelativePosition hM)
+      ((coe_toSubmodule M).trans hN.symm),
+      map_natCast]
+  rw [hasHodgeType_iff_hasRelativePosition hN, hN]
+  refine ⟨fun hM ↦ ⟨hM.hasRelativePosition, ?_, ?_⟩, fun ⟨hM, hA, hE⟩ ↦ ?_⟩
+  · simpa using hM.A_eq.symm
+  · simpa [← hφ hM.hasRelativePosition] using hM.φ_eq.symm
+  -- The set of leading indices of `M` is normalized, and so `M` has degree `0`.
+  obtain ⟨E', hE', -⟩ := existsUnique_hasSuperbasicLabel hM
+  exact ⟨hM, hE'.isNormalizedSemiModule_leadingIndices_iff.mp (hA ▸ E.isNormalizedSemiModule),
+    by simp [hφ hM, hE]⟩
+
+end HodgeType
 
 /-- **The label counts colengths.** Let `F` be the lattice of the vectors of leading index at least
 `c`. If `M` has label `E` in degree `d`, the colength in `F` of `F ∩ bσ(M) ∩ p ^ n M` is the number
@@ -608,5 +694,65 @@ theorem wittSuperbasicElement_smul_mem_superbasicStratum_iff (n : ℕ)
       Λ ∈ (superbasicStratum r d E k).obj S := by
   simp only [mem_superbasicStratum, awayNatCastBaseChange_GL_smul, map_wittSuperbasicElement,
     hasSuperbasicLabel_wittSuperbasicElement_smul_iff]
+
+/-! ### Points of the superbasic locus and central shift -/
+
+section Shift
+
+variable {k : Type v} [CommRing k] {ν : Fin h → ℤ}
+
+/-- Every point of `X_μ(b)` over a perfect field lies in a stratum in its own degree. -/
+theorem exists_mem_superbasicStratum_degree {K : Type w} [Field K]
+    [Algebra k K] {hK : CommAlgCat.isPerfectFpAlgebra p (CommAlgCat.of k K)}
+    {Λ : ProjectiveLattice (𝕎 K) (Localization.Away (p : 𝕎 K))
+      (Fin h → Localization.Away (p : 𝕎 K))}
+    (hΛ : Λ ∈ (wittSphericalLocus r (wittSuperbasicElement p h m k) (fun i ↦ (μ i : ℤ))).obj
+      ⟨CommAlgCat.of k K, hK⟩) :
+    ∃ E : ExtendedSemiModule m h μ,
+      Λ ∈ (superbasicStratum r Λ.degree E k).obj ⟨CommAlgCat.of k K, hK⟩ := by
+  have : CharP K p := hK.charP_of_nontrivial
+  have : PerfectRing K p := hK.perfectRing
+  rw [mem_wittSphericalLocus_field_iff, wittMapGL_wittSuperbasicElement] at hΛ
+  exact (existsUnique_hasSuperbasicLabel hΛ).exists.imp fun _ ↦ mem_superbasicStratum_field_iff.2
+
+/-- A point of `X_{≤ν}(b)` over a perfect field, for the superbasic element `b` of slope `m / h`,
+forces `∑ i, ν i = m`. -/
+theorem sum_eq_of_mem_wittBoundedSphericalLocus_wittSuperbasicElement {K : Type w} [Field K]
+    [Algebra k K] {hK : CommAlgCat.isPerfectFpAlgebra p (CommAlgCat.of k K)}
+    {Λ : ProjectiveLattice (𝕎 K) (Localization.Away (p : 𝕎 K))
+      (Fin h → Localization.Away (p : 𝕎 K))}
+    (hΛ : Λ ∈ (wittBoundedSphericalLocus r (wittSuperbasicElement p h m k) ν).obj
+      ⟨CommAlgCat.of k K, hK⟩) : ∑ i, ν i = m := by
+  have : CharP K p := hK.charP_of_nontrivial
+  have : PerfectRing K p := hK.perfectRing
+  let := IsFractionRing.toField (𝕎 K) (K := Localization.Away (p : 𝕎 K))
+  -- Compare the valuations of the two sides of `det b = u p ^ (∑ i, ν i)`, for a unit `u`.
+  obtain ⟨u, hu⟩ := exists_det_wittMapGL_eq_of_mem_wittBoundedSphericalLocus hΛ
+  rw [wittMapGL_wittSuperbasicElement, wittSuperbasicElement_def, Units.ext_iff,
+    GeneralLinearGroup.val_det_apply] at hu
+  have hp := WittVector.awayAddVal_natCast_p (p := p) (k := K)
+  have hv : WittVector.awayAddVal p K (algebraMap (𝕎 K) (Localization.Away (p : 𝕎 K)) u) = 0 :=
+    WittVector.integers_awayAddVal.one_of_isUnit u.isUnit
+  have hval := congrArg (WittVector.awayAddVal p K) hu
+  simp only [valuation_det_superbasicElement, IsUnit.unit_spec, map_natCast, hp, nsmul_one,
+    Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, Units.val_zpow_eq_zpow_val,
+    AddValuation.map_mul, hv, AddValuation.map_zpow_of_map_eq_one hp, zero_add] at hval
+  exact_mod_cast hval.symm
+
+/-- Replacing the slope `m / h` by `m / h + n` and `ν` by `ν + (n, …, n)` does not change the locus
+`X_ν(b)` of the superbasic element. -/
+theorem wittSphericalLocus_wittSuperbasicElement_add_mul (n : ℕ) :
+    wittSphericalLocus.{w, v} r (wittSuperbasicElement p h (m + n * h) k) (fun i ↦ ν i + n) =
+      wittSphericalLocus r (wittSuperbasicElement p h m k) ν := by
+  rw [wittSuperbasicElement_add_mul, wittSphericalLocus_scalar_mul]
+
+/-- Replacing the slope `m / h` by `m / h + n` and `ν` by `ν + (n, …, n)` does not change the locus
+`X_{≤ν}(b)` of the superbasic element. -/
+theorem wittBoundedSphericalLocus_wittSuperbasicElement_add_mul (n : ℕ) :
+    wittBoundedSphericalLocus.{w, v} r (wittSuperbasicElement p h (m + n * h) k)
+        (fun i ↦ ν i + n) = wittBoundedSphericalLocus r (wittSuperbasicElement p h m k) ν := by
+  rw [wittSuperbasicElement_add_mul, wittBoundedSphericalLocus_scalar_mul]
+
+end Shift
 
 end TauCeti.ADLV
