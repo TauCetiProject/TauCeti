@@ -22,7 +22,7 @@ embedded `J`-holomorphic curves in a class `A ∈ H₂(X_φ; ℤ)` runs over all
 pairwise disjoint embedded `J`-holomorphic images in class `A`
 (`TauCeti.embeddedCurveConfigurations`): its candidates are all embedded pseudoholomorphic images
 `{S | IsEmbeddedPseudoholomorphicImage J S}`. This file computes it in the classes
-`χ c = -[ℝ / ℤ] × c` of the cross summand, for `c ∈ H₁(Y_φ; ℤ)`
+`χ c = [ℝ / ℤ] × c` of the cross summand, for `c ∈ H₁(Y_φ; ℤ)`
 (`TauCeti.SmoothMappingTorus.circleCrossHom`), torsion classes included.
 
 **Reduction to chosen orbit tori.** Let `x i` be points of least periods `d i > 0` such that every
@@ -65,11 +65,11 @@ with no hypothesis on the periodic points.
 
 **Pulled-back classes.** For a homological orientation of the closed three-manifold `Y_φ` and the
 product orientation of `X_φ`, the Poincaré dual of a class `pr₂^* ψ` pulled back from
-`ψ ∈ H²(Y_φ; ℤ)` is `-χ (PD_Y(ψ))`
+`ψ ∈ H²(Y_φ; ℤ)` is `χ (PD_Y(ψ))`
 (`TauCeti.SmoothMappingTorus.`
-`secondPoincareDualEquiv_singularCohomologyMap_snd_eq_neg_circleCrossHom`).
+`secondPoincareDualEquiv_singularCohomologyMap_snd_eq_circleCrossHom`).
 So Taubes's count in the class `PD_X(pr₂^* ψ)` of a pulled-back label is the coefficient at
-`-PD_Y(ψ)` of the zeta function
+`PD_Y(ψ)` of the zeta function
 (`TauCeti.SmoothMappingTorus.`
 `intCast_configurationCount_secondPoincareDualEquiv_eq_coeff_orbitZeta`).
 
@@ -104,11 +104,11 @@ counts of this file are not restated with these weights.
   `configurationCount_isEmbeddedPseudoholomorphicImage_eq_zero_of_notMem_range_circleCrossHom`:
   it vanishes in every class of zero vertical period off the range of `χ`.
 * `TauCeti.SmoothMappingTorus.`
-  `secondPoincareDualEquiv_singularCohomologyMap_snd_eq_neg_circleCrossHom`:
-  `PD_X(pr₂^* ψ) = -χ (PD_Y(ψ))`.
+  `secondPoincareDualEquiv_singularCohomologyMap_snd_eq_circleCrossHom`:
+  `PD_X(pr₂^* ψ) = χ (PD_Y(ψ))`.
 * `TauCeti.SmoothMappingTorus.`
   `intCast_configurationCount_secondPoincareDualEquiv_eq_coeff_orbitZeta`:
-  Taubes's count in the class `PD_X(pr₂^* ψ)` is the coefficient at `-PD_Y(ψ)` of the zeta
+  Taubes's count in the class `PD_X(pr₂^* ψ)` is the coefficient at `PD_Y(ψ)` of the zeta
   function.
 
 ## References
@@ -202,7 +202,7 @@ end Reduction
 include hJs hJV hJtame in
 /-- **Taubes's count vanishes off the cross classes.** Let `J` be an almost complex structure on
 `X_φ = (ℝ / ℤ) × Y_φ` of block form everywhere with vertical restriction tamed by `ω_v`, and let
-`ω_v` have zero period on `A ∈ H₂(X_φ; ℤ)`. If `A` is not of the form `χ c = -[ℝ / ℤ] × c` for a
+`ω_v` have zero period on `A ∈ H₂(X_φ; ℤ)`. If `A` is not of the form `χ c = [ℝ / ℤ] × c` for a
 class `c ∈ H₁(Y_φ; ℤ)`, that is (`TauCeti.SmoothMappingTorus.mem_range_circleCrossHom_iff`), if
 its image in `H₂(Y_φ; ℤ)` does not vanish, then the weighted count of the configurations of
 embedded `J`-holomorphic curves in class `A` vanishes, whatever the weights. -/
@@ -262,7 +262,7 @@ be points of least periods `d i > 0`, one on each periodic orbit of `φ`, and le
 each `x i` carry the four-twist weights of the label read off from its linearized return map
 `D i = d(φ^[d i])_(x i)`, the other embedded images carrying arbitrary weights. Then for every class
 `c ∈ H₁(Y_φ; ℤ)`, torsion classes included, the weighted count of the configurations of embedded
-`J`-holomorphic curves in the class `χ c = -[ℝ / ℤ] × c` is the coefficient at `c` of the Euler
+`J`-holomorphic curves in the class `χ c = [ℝ / ℤ] × c` is the coefficient at `c` of the Euler
 product `∏ᵢ (1 - σ' i e^[γ_(x i)]) ^ (-(ε i σ' i))` of the closed orbits in
 `Nov(ℤ, H₁(Y_φ; ℤ), N)`, with `ε i = sgn det (1 - D i)` and `σ' i = -1` if `det (1 + D i) < 0`,
 `σ' i = 1` otherwise. -/
@@ -300,7 +300,7 @@ hypotheses of
 `configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_eulerProduct`,
 over any `ℚ`-algebra `K` and for every class `c ∈ H₁(Y_φ; ℤ)`, torsion classes included, the
 weighted count of the configurations of embedded `J`-holomorphic curves in the class
-`χ c = -[ℝ / ℤ] × c` is the coefficient at `c` of the orbit zeta function
+`χ c = [ℝ / ℤ] × c` is the coefficient at `c` of the orbit zeta function
 `exp (∑ᵢ ∑_{n ≥ 1} sgn det (1 - d(φ^[d i * n])_(x i)) e^(n [γ_(x i)]) / n)` of the closed orbits in
 `Nov(K, H₁(Y_φ; ℤ), N)`. -/
 theorem
@@ -373,24 +373,24 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [SigmaCompa
 /-- **The Poincaré dual of a pulled-back class is a cross class.** For a homological orientation
 of the closed three-manifold `Y_φ` and the product orientation of `X_φ = (ℝ / ℤ) × Y_φ`, the
 Poincaré dual in `X_φ` of the pullback `pr₂^* ψ` of a class `ψ ∈ H²(Y_φ; ℤ)` is
-`-χ (PD_Y(ψ)) = [ℝ / ℤ] × PD_Y(ψ)`. -/
-theorem secondPoincareDualEquiv_singularCohomologyMap_snd_eq_neg_circleCrossHom
+`χ (PD_Y(ψ)) = [ℝ / ℤ] × PD_Y(ψ)`. -/
+theorem secondPoincareDualEquiv_singularCohomologyMap_snd_eq_circleCrossHom
     (ψ : (TopCat.of (SmoothMappingTorus φ)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
       (𝟙_ (ModuleCat.{0} ℤ)) 2) :
     (HomologicalOrientation.prod (by simp)
-        ((-AddCircle.orientation 1).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1))
+        ((AddCircle.orientation 1).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1))
           oN).secondPoincareDualEquiv (by rw [finrank_prod, hN]; simp) rfl
         (TopCat.singularCohomologyMap (TopCat.ofHom
           (ContinuousMap.snd : C(UnitAddCircle × SmoothMappingTorus φ, SmoothMappingTorus φ)))
             2 ψ) =
-      -circleCrossHom φ ((TopCat.of (SmoothMappingTorus φ)).singularCapLinearMap ℤ (p := 2)
+      circleCrossHom φ ((TopCat.of (SmoothMappingTorus φ)).singularCapLinearMap ℤ (p := 2)
         (q := 1) rfl (oN.intFundamentalClass hN) ψ) := by
   rw [← Iso.hom_inv_id_apply (uliftIntHomologyIso (TopCat.of (UnitAddCircle × SmoothMappingTorus φ))
       2) (HomologicalOrientation.secondPoincareDualEquiv _ _ _ _),
     oN.uliftIntHomologyIso_hom_secondPoincareDualEquiv_singularCohomologyMap_snd_addCircle_prod hN]
   -- The cap product lands in `H₁(Y_φ; ℤ)` written through the singular homology functor, which is
   -- the domain of `χ` only up to unfolding, so `circleCrossHom_apply` is used as an equation.
-  exact (neg_neg _).symm.trans (congrArg Neg.neg (circleCrossHom_apply _)).symm
+  exact (circleCrossHom_apply _).symm
 
 variable {ι : Type*} {x : ι → M} {d : ι → ℕ}
   (hxd : ∀ i, IsPeriodicPt φ (d i) (x i)) (hφ : ∀ N, IsNondegenerateUpToPeriod I φ N)
@@ -413,7 +413,7 @@ function.** Under the hypotheses of
 give the closed three-manifold `Y_φ` a homological orientation and `X_φ = (ℝ / ℤ) × Y_φ` the
 product orientation. Then over any `ℚ`-algebra `K` and for every class `ψ ∈ H²(Y_φ; ℤ)`, torsion
 classes included, the weighted count of the configurations of embedded `J`-holomorphic curves in
-the class `PD_X(pr₂^* ψ)` is the coefficient at `-PD_Y(ψ)` of the orbit zeta function
+the class `PD_X(pr₂^* ψ)` is the coefficient at `PD_Y(ψ)` of the orbit zeta function
 `exp (∑ᵢ ∑_{n ≥ 1} sgn det (1 - d(φ^[d i * n])_(x i)) e^(n [γ_(x i)]) / n)` of the closed orbits in
 `Nov(K, H₁(Y_φ; ℤ), N)`. -/
 theorem intCast_configurationCount_secondPoincareDualEquiv_eq_coeff_orbitZeta
@@ -424,7 +424,7 @@ theorem intCast_configurationCount_secondPoincareDualEquiv_eq_coeff_orbitZeta
     ((configurationCount Disjoint (embeddedCurveClass J) w
         {S | IsEmbeddedPseudoholomorphicImage J S}
         ((HomologicalOrientation.prod (by simp)
-          ((-AddCircle.orientation 1).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1))
+          ((AddCircle.orientation 1).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1))
             oN).secondPoincareDualEquiv (by rw [finrank_prod, hN]; simp) rfl
           (TopCat.singularCohomologyMap (TopCat.ofHom
             (ContinuousMap.snd : C(UnitAddCircle × SmoothMappingTorus φ, SmoothMappingTorus φ)))
@@ -432,7 +432,7 @@ theorem intCast_configurationCount_secondPoincareDualEquiv_eq_coeff_orbitZeta
       (orbitZeta K (timePeriodHom φ) (fun i ↦ closedOrbitHomologyClass (hxd i))
           (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
             fixedPointDerivative I (⇑φ)^[d i * n] ⟨x i, ((hxd i).mul_const n).eq⟩)))).coeff
-        (-(TopCat.of (SmoothMappingTorus φ)).singularCapLinearMap ℤ (p := 2) (q := 1) rfl
+        ((TopCat.of (SmoothMappingTorus φ)).singularCapLinearMap ℤ (p := 2) (q := 1) rfl
           (oN.intFundamentalClass hN) ψ) := by
   -- Name `PD_Y(ψ)` as a class of `H₁(Y_φ; ℤ)`, the domain of `χ`: the cap product lands in the
   -- same group written through the singular homology functor, equal to it only up to unfolding.
@@ -440,11 +440,10 @@ theorem intCast_configurationCount_secondPoincareDualEquiv_eq_coeff_orbitZeta
       c = (TopCat.of (SmoothMappingTorus φ)).singularCapLinearMap ℤ (p := 2) (q := 1) rfl
         (oN.intFundamentalClass hN) ψ :=
     ⟨_, rfl⟩
-  rw [secondPoincareDualEquiv_singularCohomologyMap_snd_eq_neg_circleCrossHom oN hN, ← hc,
-    ← map_neg (circleCrossHom φ)]
+  rw [secondPoincareDualEquiv_singularCohomologyMap_snd_eq_circleCrossHom oN hN, ← hc]
   exact
     intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_orbitZeta
-      hJs hJV hJtame hxd hφ hd hmin hrep hw hE hσc hσn K (-c)
+      hJs hJV hJtame hxd hφ hd hmin hrep hw hE hσc hσn K c
 
 end PoincareDual
 

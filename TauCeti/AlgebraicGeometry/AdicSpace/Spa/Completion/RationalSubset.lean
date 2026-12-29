@@ -99,8 +99,11 @@ theorem spaCompletionHomeomorph_preimage_mem_spaRationalFamily_iff (Aplus : Subr
     spaCompletionHomeomorph Aplus ⁻¹' U ∈ spaRationalFamily (completionPlus Aplus) ↔
       U ∈ spaRationalFamily Aplus := by
   refine ⟨fun h ↦ ?_, spaCompletionHomeomorph_preimage_mem_spaRationalFamily Aplus⟩
-  have himage := spaCompletionHomeomorph_image_mem_spaRationalFamily Aplus h
-  rwa [Set.image_preimage_eq _ (spaCompletionHomeomorph Aplus).surjective] at himage
+  have hsurj := (spaCompletionHomeomorph Aplus).surjective
+  rw [coe_spaCompletionHomeomorph] at hsurj h
+  exact mem_spaRationalFamily_of_preimage_of_denseRange Completion.continuous_coeRingHom
+    Completion.denseRange_coe Aplus (completionPlus Aplus)
+    (fun _ ha ↦ map_mem_completionPlus ha) hsurj h
 
 end TauCeti.ValuationSpectrum
 

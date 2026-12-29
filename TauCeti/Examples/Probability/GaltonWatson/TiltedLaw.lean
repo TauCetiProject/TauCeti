@@ -65,21 +65,6 @@ example : (poissonMeasure 0).sizeConditionedLaw 3 = 0 :=
 
 /-! ### Constant weights -/
 
-/-- The constant weights tilted at `t` have mass `t^k (1 - t)` at `k`. For `t ≥ 1` both sides are
-zero. -/
-private theorem tiltedLaw_one_singleton (t : ℝ≥0∞) (k : ℕ) :
-    tiltedLaw (fun _ ↦ 1) t {k} = t ^ k * (1 - t) := by
-  simp [tiltedLaw_singleton, ENNReal.tsum_geometric, div_eq_mul_inv]
-
-/-- The constant weights tilted at `1 - p` give the geometric law of parameter `p`. -/
-theorem tiltedLaw_one_eq_geometricMeasure {p : unitInterval} (hp : p ≠ 0) :
-    tiltedLaw (fun _ ↦ 1) (ENNReal.ofReal (1 - p)) = geometricMeasure p := by
-  have hp1 : 0 ≤ 1 - (p : ℝ) := sub_nonneg.2 (unitInterval.le_one p)
-  refine Measure.ext_of_singleton fun k ↦ ?_
-  rw [tiltedLaw_one_singleton, geometricMeasure_singleton hp, ← ENNReal.ofReal_one,
-    ← ENNReal.ofReal_sub _ hp1, sub_sub_cancel, ENNReal.ofReal_mul (by positivity),
-    ENNReal.ofReal_pow hp1]
-
 /-- The constant weights tilted at `½` have mass `2^(-k-1)` at `k`. -/
 theorem tiltedLaw_one_half_singleton (k : ℕ) :
     tiltedLaw (fun _ ↦ 1) 2⁻¹ {k} = 2⁻¹ ^ (k + 1) := by

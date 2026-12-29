@@ -340,7 +340,8 @@ theorem TendstoInDistribution.sub_div_of_tendsto_sub_div {𝕜 : Type*} [NormedD
 
 /-- **Change of scale.** If `X i` converges in distribution to `Z` and the deterministic scalars
 `c i` converge to `a`, then `c i • X i` converges in distribution to `a • Z`, along any filter. The
-scalar action only has to be bounded, as that of `ℝ≥0` on itself. -/
+scalar action has to be bounded, as that of `ℝ≥0` on itself, and multiplication by each fixed scalar
+has to be measurable. -/
 theorem TendstoInDistribution.smul_of_tendsto {𝕜 E : Type*} [PseudoMetricSpace 𝕜] [Zero 𝕜]
     [PseudoMetricSpace E] [Zero E] [SMul 𝕜 E] [IsBoundedSMul 𝕜 E] [MeasurableSpace E]
     [OpensMeasurableSpace E] [MeasurableConstSMul 𝕜 E] {X : ∀ i, Ω i → E} {Z : Ω' → E}

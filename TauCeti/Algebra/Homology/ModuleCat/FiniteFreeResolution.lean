@@ -19,6 +19,7 @@ import Mathlib.Algebra.Homology.HomologicalComplexBiprod
 import Mathlib.Algebra.Homology.HomotopyCategory.Pretriangulated
 import Mathlib.RingTheory.Finiteness.Prod
 import TauCeti.Algebra.Homology.Contractible
+import TauCeti.Algebra.Homology.HomologicalComplex.Biprod
 import TauCeti.Algebra.Homology.ModuleCat.Extend
 import TauCeti.Algebra.Module.Projective.FreeComplement
 
@@ -384,8 +385,8 @@ theorem exists_homotopyEquiv_finite_free (P : CochainComplex (ModuleCat.{u} R) �
     rw [gradedComplement_X, show (b + 1 - i).toNat = 0 by lia, complement]
     exact ModuleCat.isZero_of_subsingleton _
   have hzero (i : ℤ) (hi : b < i) : IsZero ((P ⊞ D).X i) :=
-    ((biprod_isZero_iff _ _).2 ⟨P.isZero_of_isStrictlyLE b i hi,
-      (mappingCone.isZero_X_iff _ i).2 ⟨hG _ (by lia), hG i hi⟩⟩).of_iso (biprodXIso P D i)
+    (isZero_X_biprod_iff P D i).2 ⟨P.isZero_of_isStrictlyLE b i hi,
+      (mappingCone.isZero_X_iff _ i).2 ⟨hG _ (by lia), hG i hi⟩⟩
   refine ⟨P ⊞ D, ⟨(mappingCone.homotopyToZeroOfId G).biprodInl⟩,
     (isStrictlyLE_iff _ b).2 hzero, fun i ↦ ?_⟩
   by_cases hi : b < i
