@@ -27,6 +27,12 @@ the coefficient of `X ^ (n + d)` in this product. No condition on the coefficien
   degree less than `d` if and only if `f` satisfies the recurrence.
 * `PowerSeries.exists_coe_mul_mk_eq_iff`: `Q * ∑ f(n) Xⁿ` is a polynomial of degree less than `d` if
   and only if `f` satisfies the recurrence.
+* `PowerSeries.isGreatest_sum_coeff_mul_ne_zero`: if `Q * ∑ f(n) Xⁿ` is a polynomial `P` of degree
+  at least `d`, then the recurrence fails for the last time at `deg P - d`.
+* `PowerSeries.coeff_coe_mul_mk_eq_add_sum`: the coefficient of `X ^ n` in `Q * ∑ f(m) Xᵐ` is
+  `Q₀ f(n) + ∑_{1 ≤ i ≤ min(n, d)} Qᵢ f(n - i)`.
+* `PowerSeries.coe_mul_mk_eq_iff`: over a ring, if `Q` has constant coefficient `1`, then
+  `Q * ∑ f(m) Xᵐ = P` if and only if `f(n) = Pₙ - ∑_{1 ≤ i ≤ min(n, d)} Qᵢ f(n - i)` for all `n`.
 * `PowerSeries.coeff_one_sub_C_mul_X_add_C_mul_X_sq_of_three_le`: over a ring, the coefficients of
   `1 - a X + b X²` vanish from `X ^ 3` on.
 * `PowerSeries.coeff_add_two_of_mul_one_sub_C_mul_X_add_C_mul_X_sq_eq`: over a commutative ring,
@@ -37,12 +43,17 @@ the coefficient of `X ^ (n + d)` in this product. No condition on the coefficien
 
 ## References
 
-* R. P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed., Theorem 4.1.1, pp. 464–465.
+* R. P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed., Theorem 4.1.1, pp. 464–465;
+  Proposition 4.2.2 (ii) (the last failure of the recurrence) and equation (4.8), pp. 539–540 of
+  the author's version.
 * The statements are adapted from AxiomMath/EnumerativeCombinatorics (Colin Defant,
   Apache 2.0), commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, directory
   `EnumerativeCombinatorics/RationalSeries`: `coeff_mk_mul_coe_of_natDegree_le` and
   `exists_degree_lt_mk_mul_eq_iff_satisfiesRecurrence` in `Basic.lean`, and
-  `exists_degree_lt_mk_mul_eq_iff` in `MinimalRecurrence.lean`.
+  `exists_degree_lt_mk_mul_eq_iff` in `MinimalRecurrence.lean`. From `ExceptionalSet.lean` in the
+  same directory, `isGreatest_not_recurrence_max'_support_exceptionalCorrection` is adapted as
+  `isGreatest_sum_coeff_mul_ne_zero`, and `apply_eq_neg_sum_add_coeff_of_mk_mul_eq` as
+  `coe_mul_mk_eq_iff`.
 -/
 
 public section
@@ -93,7 +104,44 @@ theorem exists_coe_mul_mk_eq_iff {Q : R[X]} {d : ℕ} (hQ : Q.natDegree ≤ d) (
   obtain ⟨P, hP, hPQ⟩ := exists_degree_lt_coe_eq _ ((coeff_coe_mul_mk_eq_zero_iff hQ f).2 h)
   exact ⟨P, hP, hPQ.symm⟩
 
+/-- Let `Q` be a polynomial of degree at most `d` and let `Q * ∑ f(n) Xⁿ` be a polynomial `P` of
+degree at least `d`; for `d = 0` this means `P ≠ 0`. Then `deg P - d` is the largest `n` at which
+the recurrence `∑_{i ≤ d} Qᵢ f(n + d - i) = 0` fails. -/
+theorem isGreatest_sum_coeff_mul_ne_zero {Q P : R[X]} {d : ℕ} (hQ : Q.natDegree ≤ d) {f : ℕ → R}
+    (h : (Q : R⟦X⟧) * mk f = P) (hd : d ≤ P.degree) :
+    IsGreatest {n | ∑ i ∈ range (d + 1), Q.coeff i * f (n + d - i) ≠ 0} (P.natDegree - d) := by
+  have hP : P ≠ 0 := by rintro rfl; simp at hd
+  simp_rw [← coeff_add_coe_mul_mk hQ, h, Polynomial.coeff_coe]
+  refine ⟨?_, fun n hn ↦ ?_⟩
+  · simpa [Nat.sub_add_cancel (Polynomial.le_natDegree_of_coe_le_degree hd)] using hP
+  · exact Nat.le_sub_of_add_le (Polynomial.le_natDegree_of_ne_zero hn)
+
+/-- For a polynomial `Q` of degree at most `d`, the coefficient of `X ^ n` in `Q * ∑ f(m) Xᵐ` is
+`Q₀ f(n) + ∑_{1 ≤ i ≤ min(n, d)} Qᵢ f(n - i)`. -/
+theorem coeff_coe_mul_mk_eq_add_sum {Q : R[X]} {d : ℕ} (hQ : Q.natDegree ≤ d) (f : ℕ → R) (n : ℕ) :
+    coeff n ((Q : R⟦X⟧) * mk f) =
+      Q.coeff 0 * f n + ∑ i ∈ Icc 1 (min n d), Q.coeff i * f (n - i) := by
+  have hs : {i ∈ range (d + 1) | i ≤ n} = insert 0 (Icc 1 (min n d)) := by grind
+  rw [coeff_coe_mul_eq_sum Q (mk f) (Nat.lt_succ_of_le hQ)]
+  simp only [coeff_X_pow_mul', coeff_mk, mul_ite, mul_zero, ← sum_filter, hs]
+  rw [sum_insert (by simp), Nat.sub_zero]
+
 end Semiring
+
+section Ring
+
+variable [Ring R]
+
+/-- **The recurrence of the coefficients of a fraction**: let `Q` be a polynomial of degree at most
+`d` with constant coefficient `1`, and let `P` be a power series. Then `Q * ∑ f(m) Xᵐ = P` if and
+only if `f(n) = Pₙ - ∑_{1 ≤ i ≤ min(n, d)} Qᵢ f(n - i)` for all `n`. -/
+theorem coe_mul_mk_eq_iff {Q : R[X]} {d : ℕ} (hQ : Q.natDegree ≤ d) (hQ₀ : Q.coeff 0 = 1)
+    {f : ℕ → R} {P : R⟦X⟧} :
+    (Q : R⟦X⟧) * mk f = P ↔
+      ∀ n, f n = coeff n P - ∑ i ∈ Icc 1 (min n d), Q.coeff i * f (n - i) := by
+  simp_rw [PowerSeries.ext_iff, coeff_coe_mul_mk_eq_add_sum hQ, hQ₀, one_mul, eq_sub_iff_add_eq]
+
+end Ring
 
 /-! ### Recurrences of order two -/
 
