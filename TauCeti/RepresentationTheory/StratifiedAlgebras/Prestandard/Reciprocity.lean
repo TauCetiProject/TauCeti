@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Module.ProjectiveCover.Length
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.HomMultiplicity
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Orthogonality
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.ArtinAlgebra
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard.Hom
 import TauCeti.RingTheory.Length.Free
 
@@ -100,7 +99,10 @@ theorem weighted_reciprocity (i j : I)
 
 /-- The dimension formula over a field. In the infinite-dimensional case
 `Module.finrank` records an infinite weight as zero.
-For a finite-dimensional algebra, finite length gives both instances on the target.
+
+For a finite-dimensional algebra, also import
+`TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.ArtinAlgebra`.
+Then finite length gives both the Noetherian and Artinian instances on the proper costandard.
 ```lean
 obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp
   (isFiniteLength_properCostandard k ι j ((ModuleCat.isEssentialMono_iff _).mp (hι j)).2)
