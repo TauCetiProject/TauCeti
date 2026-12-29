@@ -238,7 +238,8 @@ omit [Fintype ι] in
 facets of each of its monomials form a nonface. -/
 theorem mem_stanleyReisnerIdeal_iff {p : MvPolynomial ι k} :
     p ∈ stanleyReisnerIdeal i u c k ↔ ∀ d ∈ p.support, IsNonface i u c d.support :=
-  TauCeti.MvPolynomial.mem_squarefreeMonomialIdeal_iff fun _ _ hst hs ↦ IsNonface.mono hs hst
+  TauCeti.MvPolynomial.mem_squarefreeMonomialIdeal_iff_of_isUpperSet fun _ _ hst hs ↦
+    IsNonface.mono hs hst
 
 omit [Fintype ι] in
 /-- The empty set of facets is a nonface exactly when the polyhedron is empty. -/

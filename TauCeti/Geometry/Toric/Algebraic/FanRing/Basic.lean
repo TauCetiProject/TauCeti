@@ -404,6 +404,12 @@ theorem basis_apply (hC : MeetInFaces C) (p : {p // ∃ σ ∈ C, p ∈ σ}) :
     basis R hC p = monomial R C (p : N) :=
   Module.Basis.mk_apply _ _ _
 
+/-- The coordinates of a monomial of the support in the basis of monomials. -/
+@[simp]
+theorem basis_repr_monomial (hC : MeetInFaces C) (p : {p // ∃ σ ∈ C, p ∈ σ}) :
+    (basis R hC).repr (monomial R C (p : N)) = Finsupp.single p 1 := by
+  rw [← basis_apply hC, Module.Basis.repr_self]
+
 /-- The coefficients of the restriction to a member are the coordinates in the basis of
 monomials. -/
 theorem coeff_toMember (hC : MeetInFaces C) (hσ : σ ∈ C) (x : FanRing R C) (p : σ) :

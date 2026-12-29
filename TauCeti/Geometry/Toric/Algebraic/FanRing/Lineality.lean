@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Geometry.Toric.Algebraic.FanRing.Basic
 
 import Mathlib.Algebra.MonoidAlgebra.Module
+import TauCeti.Algebra.Group.Submonoid.Prod
 
 /-!
 # The monoid ring of a fan with lineality
@@ -38,7 +39,9 @@ open scoped TensorProduct
 
 namespace TauCeti.Toric
 
-variable {R N L Q : Type*} [CommRing R] [AddCommMonoid N] [AddCommGroup L] [AddCommMonoid Q]
+section Slices
+
+variable {N L Q : Type*} [AddCommMonoid N] [AddCommMonoid L] [AddCommMonoid Q]
   {C : Set (AddSubmonoid N)}
 
 /-- The slices `σ ∩ Q` of the members `σ` of a family of submonoids of a commutative monoid `N`
@@ -65,17 +68,12 @@ theorem forall_mem_slices {e : L × Q ≃+ N} {P : AddSubmonoid Q → Prop} :
 theorem MeetInFaces.slices (hC : MeetInFaces C) (e : L × Q ≃+ N) : MeetInFaces (slices e C) :=
   hC.image_comap _
 
-/-- If a member contains `L`, then it is the preimage of its slice. -/
-private theorem apply_mem_iff {e : L × Q ≃+ N} {σ : AddSubmonoid N} (h : ∀ l : L, e (l, 0) ∈ σ)
-    (x : L × Q) : e x ∈ σ ↔ e (0, x.2) ∈ σ := by
-  obtain ⟨l, q⟩ := x
-  constructor <;> intro hx
-  · simpa [← map_add] using add_mem (h (-l)) hx
-  · simpa [← map_add] using add_mem (h l) hx
+end Slices
 
 namespace FanRing
 
-variable (e : L × Q ≃+ N) (h : ∀ σ ∈ C, ∀ l : L, e (l, 0) ∈ σ)
+variable {R N L Q : Type*} [CommRing R] [AddCommMonoid N] [AddCommGroup L] [AddCommMonoid Q]
+  {C : Set (AddSubmonoid N)} (e : L × Q ≃+ N) (h : ∀ σ ∈ C, ∀ l : L, e (l, 0) ∈ σ)
 
 /-- The homomorphism `z^(l, q) ↦ z^l ⊗ z^q` underlying `FanRing.tensorEquiv`. -/
 private def toTensor : FanRing R C →ₐ[R] AddMonoidAlgebra R L ⊗[R] FanRing R (slices e C) :=
@@ -85,10 +83,10 @@ private def toTensor : FanRing R C →ₐ[R] AddMonoidAlgebra R L ⊗[R] FanRing
       rw [monomial_eq_zero, TensorProduct.tmul_zero]
       refine forall_mem_slices.2 fun σ hσ hq ↦ hp σ hσ ?_
       rw [← e.apply_symm_apply p]
-      exact (apply_mem_iff (h σ hσ) _).2 hq)
+      exact (AddSubmonoid.map_mem_iff_map_zero_snd_mem (h σ hσ) _).2 hq)
     (fun σ hσ p hp q hq ↦ by
-      rw [← e.apply_symm_apply p, apply_mem_iff (h σ hσ)] at hp
-      rw [← e.apply_symm_apply q, apply_mem_iff (h σ hσ)] at hq
+      rw [← e.apply_symm_apply p, AddSubmonoid.map_mem_iff_map_zero_snd_mem (h σ hσ)] at hp
+      rw [← e.apply_symm_apply q, AddSubmonoid.map_mem_iff_map_zero_snd_mem (h σ hσ)] at hq
       rw [Algebra.TensorProduct.tmul_mul_tmul, AddMonoidAlgebra.single_mul_single,
         monomial_mul_monomial (comap_mem_slices e hσ) hp hq]
       simp)
@@ -97,9 +95,9 @@ private def toTensor : FanRing R C →ₐ[R] AddMonoidAlgebra R L ⊗[R] FanRing
         TensorProduct.tmul_zero]
       refine forall_mem_slices.2 fun σ hσ hp hq ↦ hpq σ hσ ?_ ?_
       · rw [← e.apply_symm_apply p]
-        exact (apply_mem_iff (h σ hσ) _).2 hp
+        exact (AddSubmonoid.map_mem_iff_map_zero_snd_mem (h σ hσ) _).2 hp
       · rw [← e.apply_symm_apply q]
-        exact (apply_mem_iff (h σ hσ) _).2 hq)
+        exact (AddSubmonoid.map_mem_iff_map_zero_snd_mem (h σ hσ) _).2 hq)
 
 /-- The homomorphism `z^l ↦ z^(l, 0)` on the monoid algebra of the lineality. -/
 private def ofLineality : AddMonoidAlgebra R L →ₐ[R] FanRing R C :=
@@ -136,7 +134,8 @@ def tensorEquiv : FanRing R C ≃ₐ[R] AddMonoidAlgebra R L ⊗[R] FanRing R (s
       · intro _ _ q _
         simp [toTensor, ofSlices, ← AddMonoidAlgebra.one_def])
     (algHom_ext fun σ hσ p hp ↦ by
-      have hp' := (apply_mem_iff (h σ hσ) (e.symm p)).1 (by simpa using hp)
+      have hp' := (AddSubmonoid.map_mem_iff_map_zero_snd_mem (h σ hσ) (e.symm p)).1
+        (by simpa using hp)
       simp only [toTensor, ofLineality, ofSlices, AlgHom.comp_apply, lift_monomial,
         Algebra.TensorProduct.lift_tmul, AddMonoidAlgebra.lift_single, AlgHom.id_apply]
       simp [monomial_mul_monomial hσ (h σ hσ _) hp', ← map_add])
@@ -151,6 +150,16 @@ theorem tensorEquiv_symm_tmul_monomial (l : L) (q : Q) :
     (tensorEquiv (R := R) e h).symm
       (AddMonoidAlgebra.single l 1 ⊗ₜ monomial R (slices e C) q) = monomial R C (e (l, q)) := by
   rw [AlgEquiv.symm_apply_eq, tensorEquiv_monomial]
+
+@[simp]
+theorem tensorEquiv_symm_tmul_one (l : L) : (tensorEquiv (R := R) e h).symm
+    (AddMonoidAlgebra.single l 1 ⊗ₜ 1) = monomial R C (e (l, 0)) := by
+  rw [← monomial_zero, tensorEquiv_symm_tmul_monomial]
+
+@[simp]
+theorem tensorEquiv_symm_one_tmul (q : Q) : (tensorEquiv (R := R) e h).symm
+    (1 ⊗ₜ monomial R (slices e C) q) = monomial R C (e (0, q)) := by
+  rw [AddMonoidAlgebra.one_def, tensorEquiv_symm_tmul_monomial]
 
 end FanRing
 

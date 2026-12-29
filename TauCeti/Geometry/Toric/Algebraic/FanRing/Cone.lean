@@ -96,8 +96,7 @@ theorem meetInFaces_latticePointsFamily_faces (i : N →+ V) (σ : PointedCone �
 faces. -/
 theorem isGreatest_latticePointsFamily_faces (i : N →+ V) (σ : PointedCone 𝕜 V) :
     IsGreatest (latticePointsFamily i {τ | τ.IsFaceOf σ}) (σ.latticePoints i) :=
-  ⟨latticePoints_mem_latticePointsFamily (.refl σ),
-    forall_mem_latticePointsFamily.2 fun _ hτ ↦ PointedCone.latticePoints_mono hτ.le i⟩
+  (PointedCone.latticePoints_monotone i).map_isGreatest ⟨.refl σ, fun _ hτ ↦ hτ.le⟩
 
 variable (R) in
 /-- The monoid ring of the family of faces of a cone `σ` is the monoid algebra of the lattice points
