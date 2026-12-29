@@ -336,6 +336,20 @@ theorem eq_reducedSigma_of_mem_thetaSpace_sigmaSignData
     f = L.reducedSigma := by
   simpa [hf1] using PeriodPair.eq_deriv_smul_reducedSigma_of_mem_thetaSpace_sigmaSignData hf
 
+variable (L) in
+/-- The Weierstrass product is a theta function of degree one for the lattice sign datum exactly
+when the sigma correction vanishes. -/
+@[simp]
+theorem weierstrassSigma_mem_thetaSpace_sigmaSignData_iff :
+    L.weierstrassSigma ∈ (sigmaSignData L.lattice).thetaSpace ↔ L.sigmaCorrection = 0 := by
+  rw [← L.reducedSigma_eq_weierstrassSigma_iff]
+  constructor
+  · intro h
+    exact (eq_reducedSigma_of_mem_thetaSpace_sigmaSignData h L.deriv_weierstrassSigma_zero).symm
+  · intro h
+    rw [← h]
+    exact L.reducedSigma_mem_thetaSpace_sigmaSignData
+
 /-- If `F` has the quasi-periodicity factor of the Weierstrass `σ` function at a period `l` with
 `l / 2 ∉ Λ`, then `F / σ` is periodic with period `l`. -/
 private theorem periodic_div_weierstrassSigma {F : ℂ → ℂ} {l : L.lattice}

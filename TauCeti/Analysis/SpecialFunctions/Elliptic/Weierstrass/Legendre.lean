@@ -320,4 +320,14 @@ theorem sigmaCorrection_smul (c : ℂˣ) :
   field_simp [hc, hconj, hcov_pos] at hL ⊢
   linear_combination hL
 
+/-- A scaling symmetry whose square differs from `1` forces the sigma correction to vanish. -/
+theorem sigmaCorrection_eq_zero_of_smul_lattice_eq_of_sq_ne_one {c : ℂˣ}
+    (hL : (c • L).lattice = L.lattice) (hc : (c : ℂ) ^ 2 ≠ 1) :
+    L.sigmaCorrection = 0 := by
+  by_contra hne
+  have hscale := (L.sigmaCorrection_smul c).symm.trans (sigmaCorrection_eq_of_lattice_eq hL)
+  have hinv := (mul_eq_right₀ hne).mp hscale
+  rw [inv_pow, inv_eq_one] at hinv
+  exact hc hinv
+
 end PeriodPair

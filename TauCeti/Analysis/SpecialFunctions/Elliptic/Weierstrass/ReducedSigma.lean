@@ -277,6 +277,21 @@ theorem hasDerivAt_logDeriv_reducedSigma {z : ℂ} (hz : z ∉ L.lattice) :
   filter_upwards [L.isClosed_lattice.isOpen_compl.mem_nhds hz] with w hw using
     L.logDeriv_reducedSigma hw
 
+/-- The reduced sigma function equals the Weierstrass product exactly when its sigma correction
+vanishes. -/
+@[simp]
+theorem reducedSigma_eq_weierstrassSigma_iff :
+    L.reducedSigma = L.weierstrassSigma ↔ L.sigmaCorrection = 0 := by
+  constructor
+  · intro h
+    have hReduced := L.hasDerivAt_logDeriv_reducedSigma L.ω₁_div_two_notMem_lattice
+    rw [h] at hReduced
+    exact sub_eq_self.mp
+      (hReduced.unique (L.hasDerivAt_logDeriv_weierstrassSigma L.ω₁_div_two_notMem_lattice))
+  · intro h
+    funext z
+    simp only [L.reducedSigma_def, h, zero_mul, zero_div, neg_zero, exp_zero, one_mul]
+
 /-! ### Scaling under lattice homotheties -/
 
 /-- **Homothety scaling of reduced sigma**: `(c • L).reducedSigma (c * z) = c * L.reducedSigma z`
