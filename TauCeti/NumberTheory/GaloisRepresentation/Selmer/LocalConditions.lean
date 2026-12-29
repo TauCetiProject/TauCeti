@@ -32,12 +32,15 @@ coefficients can all be cut out by one set of relations. A *relation* is a finit
 
 ## Main results
 
+* `TauCeti.GaloisRep.SelmerDatum.mem_placeRelations_iff`,
+  `TauCeti.GaloisRep.SelmerDatum.mem_localRelations_iff`,
+  `TauCeti.GaloisRep.SelmerDatum.mem_classRelations_iff`: membership in the three sets of relations.
 * `TauCeti.GaloisRep.SelmerDatum.mem_relationSolutions_localRelations_iff`: a function obeys the
   local conditions exactly when, at each `w ∣ ℓ`, its restriction to the decomposition group obeys
   `placeRelations`.
 * `TauCeti.GaloisRep.SelmerDatum.length_relationSolutions_placeRelations_le`: the maps from the
   decomposition group at `w ∣ ℓ` into `Bⁿ` obeying `placeRelations` form a module of length at
-  most `rk (Z_w) · ℓ(B)`; this bounds the local term at `w`.
+  most `rk (Z_w) · ℓ(B)`, the length bound for the local condition at `w`.
 * `TauCeti.GaloisRep.SelmerDatum.mem_relationSolutions_classRelations_iff`: a function obeys the
   class relations exactly when it obeys the local conditions and vanishes at `γ_*`.
 
@@ -80,6 +83,14 @@ noncomputable def placeRelations (w : {w : T.places // (ℓ : 𝓞 E) ∈ w.val.
     Set (((T.place w).decompositionSubgroup E) →₀ Matrix n n O) :=
   relationsOn (Matrix n n O) (↑(T.Z w) : Set (((T.place w).decompositionSubgroup E) → n → O))
 
+/-- A relation belongs to `T.placeRelations w` if and only if it holds on every cocycle in
+`Z_w = T.Z w`. -/
+@[simp]
+theorem mem_placeRelations_iff {w : {w : T.places // (ℓ : 𝓞 E) ∈ w.val.asIdeal}}
+    {R : ((T.place w).decompositionSubgroup E) →₀ Matrix n n O} :
+    R ∈ T.placeRelations w ↔ ∀ z ∈ T.Z w, Finsupp.linearCombination (Matrix n n O) z R = 0 :=
+  mem_relationsOn_iff
+
 /-- The local conditions of a Selmer datum `T` as relations that do not depend on the
 coefficients: the `placeRelations` at each place `w ∣ ℓ`, pushed forward from the decomposition
 group at `w` to `G_E` by `Finsupp.mapDomain`. -/
@@ -87,27 +98,30 @@ noncomputable def localRelations : Set ((Ω ≃ₐ[E] Ω) →₀ Matrix n n O) :
   ⋃ w : {w : T.places // (ℓ : 𝓞 E) ∈ w.val.asIdeal},
     Finsupp.mapDomain ((T.place w).decompositionSubgroup E).subtype '' T.placeRelations w
 
-/-- A function `c : G_E → Bⁿ` obeys the local conditions `T.localRelations` if and only if, at each
-`w ∣ ℓ`, its restriction to the decomposition group obeys `placeRelations`. -/
-theorem mem_relationSolutions_localRelations_iff {B : Type*} [AddCommGroup B] [Module O B]
-    {cc : (Ω ≃ₐ[E] Ω) → n → B} :
-    cc ∈ relationSolutions O (n → B) T.localRelations ↔
+/-- A relation belongs to `T.localRelations` if and only if it is the pushforward to `G_E` of a
+relation in `T.placeRelations w` for some `w ∣ ℓ`. -/
+theorem mem_localRelations_iff {R : (Ω ≃ₐ[E] Ω) →₀ Matrix n n O} :
+    R ∈ T.localRelations ↔
+      ∃ w : {w : T.places // (ℓ : 𝓞 E) ∈ w.val.asIdeal}, ∃ R₀ ∈ T.placeRelations w,
+        Finsupp.mapDomain ((T.place w).decompositionSubgroup E).subtype R₀ = R := by
+  simp only [localRelations, Set.mem_iUnion, Set.mem_image]
+
+/-- A function `c : G_E → V` into a module over `Mₙ(O)`, for instance `V = Bⁿ`, obeys the local
+conditions `T.localRelations` if and only if, at each `w ∣ ℓ`, its restriction to the decomposition
+group obeys `placeRelations`. -/
+theorem mem_relationSolutions_localRelations_iff {V : Type*} [AddCommMonoid V]
+    [Module (Matrix n n O) V] [Module O V] [SMulCommClass (Matrix n n O) O V]
+    {cc : (Ω ≃ₐ[E] Ω) → V} :
+    cc ∈ relationSolutions O V T.localRelations ↔
       ∀ w : {w : T.places // (ℓ : 𝓞 E) ∈ w.val.asIdeal},
         cc ∘ ((T.place w).decompositionSubgroup E).subtype ∈
-          relationSolutions O (n → B) (T.placeRelations w) := by
-  rw [mem_relationSolutions_iff]
-  simp only [localRelations, Set.mem_iUnion, Set.mem_image]
-  constructor
-  · intro h w
-    refine mem_relationSolutions_iff.2 fun R₀ hR₀ ↦ ?_
-    have := h (Finsupp.mapDomain _ R₀) ⟨w, R₀, hR₀, rfl⟩
-    rwa [Finsupp.linearCombination_mapDomain] at this
-  · rintro h R ⟨w, R₀, hR₀, rfl⟩
-    rw [Finsupp.linearCombination_mapDomain]
-    exact mem_relationSolutions_iff.1 (h w) R₀ hR₀
+          relationSolutions O V (T.placeRelations w) := by
+  simp only [localRelations, relationSolutions_iUnion, Submodule.mem_iInf,
+    mem_relationSolutions_image_mapDomain_iff]
 
-/-- The local term at a place `w ∣ ℓ`: the maps from the decomposition group at `w` into `Bⁿ` that
-obey `placeRelations` form a module of length at most `rk (Z_w) · ℓ(B)`. -/
+/-- The length bound for the local condition at a place `w ∣ ℓ`: the maps from the decomposition
+group at `w` into `Bⁿ` that obey `placeRelations` form a module of length at most
+`rk (Z_w) · ℓ(B)`. -/
 theorem length_relationSolutions_placeRelations_le {B : Type*} [AddCommGroup B] [Module O B]
     (w : {w : T.places // (ℓ : 𝓞 E) ∈ w.val.asIdeal}) :
     length O (relationSolutions O (n → B) (T.placeRelations w)) ≤
@@ -121,26 +135,23 @@ in each cohomology class. -/
 noncomputable def classRelations : Set ((Ω ≃ₐ[E] Ω) →₀ Matrix n n O) :=
   T.localRelations ∪ {Finsupp.single T.γ 1}
 
-/-- A function `c : G_E → Bⁿ` obeys the class relations `T.classRelations` if and only if it obeys
-the local conditions `T.localRelations` and vanishes at `γ_* = T.γ`. -/
-theorem mem_relationSolutions_classRelations_iff {B : Type*} [AddCommGroup B] [Module O B]
-    {cc : (Ω ≃ₐ[E] Ω) → n → B} :
-    cc ∈ relationSolutions O (n → B) T.classRelations ↔
-      cc ∈ relationSolutions O (n → B) T.localRelations ∧ cc T.γ = 0 := by
-  constructor
-  · intro h
-    refine ⟨mem_relationSolutions_iff.2 fun R hR ↦ ?_, ?_⟩
-    · exact mem_relationSolutions_iff.1 h R (Or.inl hR)
-    · have h1 := mem_relationSolutions_iff.1 h (Finsupp.single T.γ 1) (Or.inr rfl)
-      rwa [Finsupp.linearCombination_single, one_smul] at h1
-  · rintro ⟨h1, h2⟩
-    refine mem_relationSolutions_iff.2 fun R hR ↦ ?_
-    rcases hR with hR | hR
-    · exact mem_relationSolutions_iff.1 h1 R hR
-    · rw [Set.mem_singleton_iff] at hR
-      subst hR
-      rw [Finsupp.linearCombination_single, one_smul]
-      exact h2
+/-- A relation belongs to `T.classRelations` if and only if it belongs to `T.localRelations` or is
+the relation `c(γ_*) = 0`. -/
+theorem mem_classRelations_iff {R : (Ω ≃ₐ[E] Ω) →₀ Matrix n n O} :
+    R ∈ T.classRelations ↔ R ∈ T.localRelations ∨ R = Finsupp.single T.γ 1 :=
+  Iff.rfl
+
+/-- A function `c : G_E → V` into a module over `Mₙ(O)`, for instance `V = Bⁿ`, obeys the class
+relations `T.classRelations` if and only if it obeys the local conditions `T.localRelations` and
+vanishes at `γ_* = T.γ`. -/
+theorem mem_relationSolutions_classRelations_iff {V : Type*} [AddCommMonoid V]
+    [Module (Matrix n n O) V] [Module O V] [SMulCommClass (Matrix n n O) O V]
+    {cc : (Ω ≃ₐ[E] Ω) → V} :
+    cc ∈ relationSolutions O V T.classRelations ↔
+      cc ∈ relationSolutions O V T.localRelations ∧ cc T.γ = 0 := by
+  rw [classRelations, relationSolutions_union, Submodule.mem_inf]
+  simp only [mem_relationSolutions_iff, Set.forall_mem_singleton, Finsupp.linearCombination_single,
+    one_smul]
 
 end SelmerDatum
 
