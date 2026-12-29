@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.WittVector.Truncated.Frobenius
 import Mathlib.Algebra.Group.Subgroup.Basic
 import Mathlib.RingTheory.Spectrum.Prime.Homeomorph
 import Mathlib.RingTheory.WittVector.Identities
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
@@ -164,9 +165,8 @@ the length of `x`, is `p * x`. This is the version of
 theorem truncate_verschiebung_map_powRingHom (h : (p : R) = 0) (n : ℕ)
     (x : TruncatedWittVector p n R) :
     truncate n.le_succ (verschiebung n (map n (TauCeti.powRingHom R p h) x)) = p * x := by
-  rcases subsingleton_or_nontrivial R with _ | _
+  rcases TauCeti.subsingleton_or_charP_of_natCast_eq_zero Fact.out h with _ | _
   · exact Subsingleton.elim _ _
-  have : CharP R p := (CharP.charP_iff_prime_eq_zero Fact.out).2 h
   obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n R x
   rw [TauCeti.powRingHom_eq_frobenius, map_frobenius_wittVector_truncate,
     verschiebung_wittVector_truncate, WittVector.verschiebung_frobenius,

@@ -107,6 +107,7 @@ theorem frobenius_dieudonneScalar (ξ : WittVector p k) :
     Function.iterate_succ_apply', frobenius_frobeniusEquiv_symm]
 
 /-- Truncation `W_{n+1}(A) → W_n(A)` carries the scalar `σ⁻ⁿ⁻¹(σ(ξ))` to `σ⁻ⁿ(ξ)`. -/
+@[simp]
 theorem truncate_dieudonneScalar_frobenius (ξ : WittVector p k) :
     truncate n.le_succ (dieudonneScalar p k (n + 1) A (WittVector.frobenius ξ)) =
       dieudonneScalar p k n A ξ := by
@@ -131,8 +132,7 @@ def dieudonneToEnd : DieudonneRing p k →+* Module.End ℤ (TruncatedWittVector
     ((truncate n.le_succ).toAddMonoidHom.comp (verschiebung n)).toIntLinearMap
     (fun ξ ↦ LinearMap.ext fun x ↦ by simp)
     (fun ξ ↦ LinearMap.ext fun x ↦ by
-      simp [verschiebung_dieudonneScalar_mul, truncate_dieudonneScalar_frobenius,
-        -truncate_verschiebung])
+      simp [verschiebung_dieudonneScalar_mul, -truncate_verschiebung])
     (LinearMap.ext fun x ↦ by
       simp [map_truncate, truncate_verschiebung_map_powRingHom, -truncate_verschiebung])
     (LinearMap.ext fun x ↦ by
