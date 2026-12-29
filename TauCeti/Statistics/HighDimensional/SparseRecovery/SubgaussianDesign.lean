@@ -8,6 +8,7 @@ module
 public import TauCeti.Statistics.HighDimensional.SparseRecovery.RestrictedIsometry
 public import Mathlib.Probability.Moments.SubGaussian
 import Mathlib.Analysis.Complex.Exponential
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Probability.Moments.SubGaussian.IsotropicRows
 
 /-!
@@ -191,9 +192,7 @@ theorem rip_of_subgaussian (K : ℝ≥0) :
   have hs' : (0 : ℝ) < s := by exact_mod_cast hs
   have hps : (s : ℝ) ≤ p := by exact_mod_cast hsp
   have hp : (0 : ℝ) < p := hs'.trans_le hps
-  have hL₁ : 1 ≤ log (exp 1 * p / s) := by
-    rw [mul_div_assoc, log_mul (exp_pos 1).ne' (div_pos hp hs').ne', log_exp]
-    linarith [log_nonneg ((one_le_div hs').2 hps)]
+  have hL₁ : 1 ≤ log (exp 1 * p / s) := one_le_log_exp_one_mul_div hs' hps
   set L : ℝ := s * log (exp 1 * p / s) with hL_def
   have hsL : (s : ℝ) ≤ L := by rw [hL_def]; nlinarith
   have hnL : 32 * a ^ 2 * L ≤ δ ^ 2 * n := by

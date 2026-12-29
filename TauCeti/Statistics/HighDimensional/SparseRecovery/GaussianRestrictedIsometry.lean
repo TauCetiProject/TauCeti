@@ -10,9 +10,10 @@ public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Analysis.Matrix.RestrictedIsometry
 import TauCeti.Analysis.Matrix.RestrictedIsometry.SingularValues
-import TauCeti.Analysis.SpecialFunctions.Choose
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolev.Multivariate
 import TauCeti.Probability.RandomMatrices.Ginibre.LowerTail
+import TauCeti.Statistics.HighDimensional.SparseRecovery.Concentration
 
 /-!
 # The restricted isometry property of Gaussian matrices
@@ -32,8 +33,9 @@ largest singular value exceeds `1 + √(s / m) + η`, and its smallest falls bel
 `1 - √(s / m) - η`, each with probability at most `exp (-m η² / 2)`; outside these events the Gram
 deviation `‖m⁻¹ A_Sᵀ A_S - 1‖` is at most `2 u + u²` with `u = √(s / m) + η`
 (`TauCeti.measureReal_lt_restrictedGramDeviation_le_of_gaussian`). A union bound over the at most
-`(e N / s) ^ s` sets of `s` columns, with `√(s / m) ≤ γ η`, gives the theorem. Unlike the bound
-from the concentration inequality,
+`(e N / s) ^ s` sets of `s` columns
+(`TauCeti.measureReal_lt_restrictedIsometryConstant_le_of_restrictedGramDeviation`), with
+`√(s / m) ≤ γ η`, gives the theorem. Unlike the bound from the concentration inequality,
 `TauCeti.measureReal_lt_restrictedIsometryConstant_le_of_gaussian`, this route needs no net.
 
 ## Main results
@@ -145,30 +147,35 @@ theorem measureReal_lt_restrictedGramDeviation_le_of_gaussian {A : Ω → Matrix
           ((hpre _).trans (Probability.singularValues_toMatrix_lower_tail_of_fintype ht))
     _ = 2 * exp (-M * t ^ 2 / 2) := by ring
 
-/-- `log (e N / s) ≥ 1` for `0 < s ≤ N`. -/
-private lemma one_le_log_exp_one_mul_div {s N : ℝ} (hs : 0 < s) (hsN : s ≤ N) :
-    1 ≤ log (exp 1 * N / s) := by
-  have hN := hs.trans_le hsN
-  rw [le_log_iff_exp_le (by positivity), mul_div_assoc]
-  exact le_mul_of_one_le_right (exp_pos 1).le ((one_le_div hs).2 hsN)
-
 /-- The choice of the sample size in `TauCeti.gaussian_restrictedIsometryConstant_tail`: it makes
 the union bound over the sets of `s` columns at most `ε`, and `√(s / m) ≤ γ η`. -/
-private lemma sample_size_bounds {s : ℕ} {N M η ε : ℝ} (hs : 1 ≤ s) (hsN : (s : ℝ) ≤ N)
+private lemma sample_size_bounds {s : ℕ} {N M η ε : ℝ} (hsN : (s : ℝ) ≤ N)
     (hη : 0 < η) (hε0 : 0 < ε) (hε1 : ε < 1)
     (hm : 2 / η ^ 2 * (s * log (exp 1 * N / s) + log (2 / ε)) ≤ M) :
     (exp 1 * N / s) ^ s * (2 * exp (-M * η ^ 2 / 2)) ≤ ε ∧
       √(s / M) ≤ (√(2 * log (exp 1 * N / s)))⁻¹ * η := by
-  have hs0 : (0 : ℝ) < s := by exact_mod_cast hs
-  have hN : 0 < N := hs0.trans_le hsN
   set L := log (exp 1 * N / s)
-  have hL : 1 ≤ L := one_le_log_exp_one_mul_div hs0 hsN
   have hl : 0 < log (2 / ε) := log_pos (by rw [lt_div_iff₀ hε0]; linarith)
   -- The sample size condition reads `s L + log (2 / ε) ≤ M η² / 2`.
   have hX : s * L + log (2 / ε) ≤ M * η ^ 2 / 2 := by
     have h := hm
     rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)] at h
     linarith
+  -- At `s = 0` the union bound is the single term `2 exp (-M η² / 2)`, and `√(0 / M) = 0`.
+  rcases Nat.eq_zero_or_pos s with rfl | hs
+  · refine ⟨?_, by simp [L]⟩
+    calc (exp 1 * N / ((0 : ℕ) : ℝ)) ^ 0 * (2 * exp (-M * η ^ 2 / 2))
+        ≤ 2 * exp (-log (2 / ε)) := by
+          rw [pow_zero, one_mul]
+          gcongr
+          simp only [Nat.cast_zero, zero_mul, zero_add] at hX
+          linarith
+      _ = ε := by
+          rw [exp_neg, exp_log (by positivity)]
+          field_simp
+  have hs0 : (0 : ℝ) < s := by exact_mod_cast hs
+  have hN : 0 < N := hs0.trans_le hsN
+  have hL : 1 ≤ L := one_le_log_exp_one_mul_div hs0 hsN
   refine ⟨?_, ?_⟩
   · have h1 : (exp 1 * N / s) ^ s = exp (s * L) := by
       rw [exp_natCast_mul, exp_log (by positivity)]
@@ -206,50 +213,25 @@ theorem gaussian_restrictedIsometryConstant_tail {A : Ω → Matrix m ι ℝ}
         ((√(Fintype.card m : ℝ))⁻¹ • A ω).restrictedIsometryConstant s} ≤ ε := by
   have := hind.isProbabilityMeasure
   set γ := (√(2 * log (exp 1 * Fintype.card ι / s)))⁻¹
-  have hγ : 0 ≤ γ := inv_nonneg.2 (sqrt_nonneg _)
-  -- The bound is trivial for `ε ≥ 1`, and at order `0`, where the constant is `0`.
+  -- The bound is trivial for `ε ≥ 1`.
   rcases le_or_gt 1 ε with hε1 | hε1
   · exact measureReal_le_one.trans hε1
-  rcases Nat.eq_zero_or_pos s with rfl | hs0
-  · have hpos : ¬ (2 * (1 + γ) * η + (1 + γ) ^ 2 * η ^ 2 < 0) := not_lt.2 (by positivity)
-    simp only [restrictedIsometryConstant_zero, hpos, Set.ofPred_false, measureReal_empty]
-    exact hε.le
   set M : ℝ := (Fintype.card m : ℝ)
   set u := √((s : ℝ) / M) + η
-  obtain ⟨hunion, hroot⟩ := sample_size_bounds (s := s) (M := M) hs0
-    (by exact_mod_cast hs) hη hε hε1 hm
+  obtain ⟨hunion, hroot⟩ := sample_size_bounds (s := s) (M := M) (by exact_mod_cast hs) hη hε
+    hε1 hm
   -- `2 u + u² ≤ 2 (1 + γ) η + (1 + γ)² η²`, since `0 ≤ u ≤ (1 + γ) η`.
   have hu : 2 * u + u ^ 2 ≤ 2 * (1 + γ) * η + (1 + γ) ^ 2 * η ^ 2 := by
     have hu0 : 0 ≤ u := by positivity
     have hu1 : u ≤ (1 + γ) * η := by linarith
     nlinarith [mul_le_mul hu1 hu1 hu0 (hu0.trans hu1)]
-  -- If `δₛ` is large, some set of `s` columns has a large Gram deviation.
-  have hsub : {ω | 2 * (1 + γ) * η + (1 + γ) ^ 2 * η ^ 2 <
-      ((√M)⁻¹ • A ω).restrictedIsometryConstant s} ⊆
-      ⋃ S ∈ powersetCard s (univ : Finset ι),
-        {ω | 2 * (√(#S / M) + η) + (√(#S / M) + η) ^ 2 <
-          (((√M)⁻¹ • A ω).restrictedGramDeviation S : ℝ)} := by
-    intro ω hω
-    by_contra hnot
-    simp only [Set.mem_iUnion, mem_powersetCard_univ, Set.mem_ofPred_eq, not_exists,
-      not_lt] at hnot hω
-    refine hω.not_ge ((restrictedIsometryConstant_le_iff_of_le_card hs).2 fun S hS ↦ ?_)
-    have := hnot S hS
-    rw [hS] at this
-    exact this.trans hu
-  calc _ ≤ ∑ S ∈ powersetCard s (univ : Finset ι),
-          μ.real {ω | 2 * (√(#S / M) + η) + (√(#S / M) + η) ^ 2 <
-            (((√M)⁻¹ • A ω).restrictedGramDeviation S : ℝ)} :=
-        (measureReal_mono hsub (measure_ne_top _ _)).trans (measureReal_biUnion_finset_le _ _)
-    _ ≤ #(powersetCard s (univ : Finset ι)) * (2 * exp (-M * η ^ 2 / 2)) := by
-        rw [← nsmul_eq_mul]
-        exact sum_le_card_nsmul _ _ _ fun S _ ↦
-          measureReal_lt_restrictedGramDeviation_le_of_gaussian hind hlaw S hη.le
-    _ ≤ (exp 1 * Fintype.card ι / s) ^ s * (2 * exp (-M * η ^ 2 / 2)) := by
-        rw [card_powersetCard, card_univ]
-        gcongr
-        exact Nat.choose_le_exp_one_mul_div_pow _ _
-    _ ≤ ε := hunion
+  -- A union bound over the sets of `s` columns, each with Gram deviation tail `2 exp (-m η² / 2)`.
+  refine (measureReal_lt_restrictedIsometryConstant_le_of_restrictedGramDeviation hs
+    fun S hS ↦ (measureReal_mono (fun ω hω ↦ ?_) (measure_ne_top _ _)).trans
+      (measureReal_lt_restrictedGramDeviation_le_of_gaussian hind hlaw S hη.le)).trans ?_
+  · simp only [Set.mem_ofPred_eq, hS] at hω ⊢
+    exact hu.trans_lt hω
+  · rwa [div_mul_eq_mul_div]
 
 /-- **The simplified Gaussian bound** (Foucart–Rauhut, Remark 9.28). Let `A` be an `m × N` matrix
 with independent standard Gaussian entries, and let `C = 2 (1 + 2^{-1/2}) + (1 + 2^{-1/2})²`. If

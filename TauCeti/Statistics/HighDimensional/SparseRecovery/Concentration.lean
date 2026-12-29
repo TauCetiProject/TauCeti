@@ -40,6 +40,8 @@ hypothesis with `c = 1/12`, by the distributional Johnson–Lindenstrauss lemma.
 
 * `TauCeti.measureReal_lt_restrictedGramDeviation_le`: the bound on one set `S` of columns, from a
   tail bound at the unit vectors supported on `S`.
+* `TauCeti.measureReal_lt_restrictedIsometryConstant_le_of_restrictedGramDeviation`: the union
+  bound over the sets of `s` columns, from a tail bound for the Gram deviation of each.
 * `TauCeti.measureReal_lt_restrictedIsometryConstant_le`: the bound for `δₛ`, from a tail bound at
   the `s`-sparse unit vectors.
 * `TauCeti.measureReal_lt_restrictedIsometryConstant_le_of_concentration`: the restricted isometry
@@ -97,6 +99,36 @@ theorem measureReal_lt_restrictedGramDeviation_le [IsFiniteMeasure μ] {B : Ω �
         simpa using sum_le_card_nsmul N _ p fun x hx ↦ h x (hN hx).1 (hN hx).2
     _ ≤ (1 + 2 / (η : ℝ)) ^ #S * p := mul_le_mul_of_nonneg_right hcard hp
 
+/-- **Union bound over supports.** Let `B` be a random matrix with `N ≥ s` columns. If for every
+set `S` of `s` columns the Gram deviation `‖B_Sᵀ B_S - 1‖` exceeds `r` with probability at most `p`,
+then the restricted isometry constant `δₛ` of `B` exceeds `r` with probability at most
+`(e N / s) ^ s * p`. -/
+theorem measureReal_lt_restrictedIsometryConstant_le_of_restrictedGramDeviation
+    {B : Ω → Matrix m ι ℝ} {s : ℕ} (hs : s ≤ Fintype.card ι) {r p : ℝ}
+    (h : ∀ S : Finset ι, #S = s → μ.real {ω | r < (B ω).restrictedGramDeviation S} ≤ p) :
+    μ.real {ω | r < (B ω).restrictedIsometryConstant s} ≤
+      (exp 1 / s * Fintype.card ι) ^ s * p := by
+  obtain ⟨S₀, -, hS₀⟩ := exists_subset_card_eq (s := (univ : Finset ι)) (by simpa using hs)
+  have hp : 0 ≤ p := measureReal_nonneg.trans (h S₀ hS₀)
+  -- `δₛ` exceeds `r` exactly when the Gram deviation of some set of `s` columns does.
+  have hset : {ω | r < (B ω).restrictedIsometryConstant s} =
+      ⋃ S ∈ powersetCard s (univ : Finset ι), {ω | r < (B ω).restrictedGramDeviation S} := by
+    ext ω
+    simp only [Set.mem_ofPred_eq, Set.mem_iUnion, mem_powersetCard_univ, exists_prop, ← not_le,
+      restrictedIsometryConstant_le_iff_of_le_card hs, not_forall]
+  have hchoose : ((Fintype.card ι).choose s : ℝ) ≤ (exp 1 / s * Fintype.card ι) ^ s :=
+    (single_le_sum (f := fun i ↦ ((Fintype.card ι).choose i : ℝ)) (fun _ _ ↦ Nat.cast_nonneg _)
+      (self_mem_range_succ s)).trans (sum_choose_le_exp_pow hs)
+  calc _ ≤ ∑ S ∈ powersetCard s (univ : Finset ι),
+          μ.real {ω | r < (B ω).restrictedGramDeviation S} :=
+        hset ▸ measureReal_biUnion_finset_le _ _
+    _ ≤ #(powersetCard s (univ : Finset ι)) * p := by
+        rw [← nsmul_eq_mul]
+        exact sum_le_card_nsmul _ _ _ fun S hS ↦ h S (mem_powersetCard_univ.1 hS)
+    _ ≤ _ := by
+        rw [card_powersetCard, card_univ]
+        gcongr
+
 /-- **Restricted isometry constants from a tail bound at each sparse vector.** Let `B` be a random
 matrix with `N ≥ s` columns. If for every `s`-sparse unit vector `x` the probability that `‖B x‖²`
 differs from `1` by more than `t` is at most `p`, then for `0 < η < 1/2` the probability that the
@@ -109,32 +141,13 @@ theorem measureReal_lt_restrictedIsometryConstant_le [IsFiniteMeasure μ] {B : �
       μ.real {ω | t < |‖toEuclideanLin (B ω) x‖ ^ 2 - 1|} ≤ p) :
     μ.real {ω | (1 - 2 * (η : ℝ))⁻¹ * t < (B ω).restrictedIsometryConstant s} ≤
       (exp 1 / s * Fintype.card ι) ^ s * ((1 + 2 / (η : ℝ)) ^ s * p) := by
-  have hsub : {ω | (1 - 2 * (η : ℝ))⁻¹ * t < (B ω).restrictedIsometryConstant s} ⊆
-      ⋃ S ∈ powersetCard s (univ : Finset ι),
-        {ω | (1 - 2 * (η : ℝ))⁻¹ * t < (B ω).restrictedGramDeviation S} := by
-    intro ω hω
-    by_contra hnot
-    simp only [Set.mem_iUnion, mem_powersetCard_univ, Set.mem_ofPred_eq, not_exists,
-      not_lt] at hnot
-    exact hω.not_ge ((restrictedIsometryConstant_le_iff_of_le_card hs).2 hnot)
-  have hchoose : ((Fintype.card ι).choose s : ℝ) ≤ (exp 1 / s * Fintype.card ι) ^ s :=
-    (single_le_sum (f := fun i ↦ ((Fintype.card ι).choose i : ℝ)) (fun _ _ ↦ Nat.cast_nonneg _)
-      (self_mem_range_succ s)).trans (sum_choose_le_exp_pow hs)
-  calc _ ≤ ∑ S ∈ powersetCard s (univ : Finset ι),
-          μ.real {ω | (1 - 2 * (η : ℝ))⁻¹ * t < (B ω).restrictedGramDeviation S} :=
-        (measureReal_mono hsub (measure_ne_top _ _)).trans (measureReal_biUnion_finset_le _ _)
-    _ ≤ #(powersetCard s (univ : Finset ι)) * ((1 + 2 / (η : ℝ)) ^ s * p) := by
-        rw [← nsmul_eq_mul]
-        refine sum_le_card_nsmul _ _ _ fun S hS ↦ ?_
-        rw [← mem_powersetCard_univ.1 hS]
-        refine measureReal_lt_restrictedGramDeviation_le hη0 hη ht hp fun x hx hxS ↦ h x hx ?_
-        rw [← mem_powersetCard_univ.1 hS, hammingNorm]
-        refine card_le_card fun i hi ↦ ?_
-        by_contra hiS
-        exact (mem_filter.1 hi).2 (hxS i hiS)
-    _ ≤ _ := by
-        rw [card_powersetCard, card_univ]
-        gcongr
+  refine measureReal_lt_restrictedIsometryConstant_le_of_restrictedGramDeviation hs fun S hS ↦ ?_
+  rw [← hS]
+  refine measureReal_lt_restrictedGramDeviation_le hη0 hη ht hp fun x hx hxS ↦ h x hx ?_
+  rw [← hS, hammingNorm]
+  refine card_le_card fun i hi ↦ ?_
+  by_contra hiS
+  exact (mem_filter.1 hi).2 (hxS i hiS)
 
 /-- `33 ≤ e ^ (7 / 2)`, where `33 = 1 + 2 / η` is the base of the net bound for `η = 1/16`. -/
 private lemma thirtyThree_le_exp : (33 : ℝ) ≤ exp (7 / 2) := by
