@@ -82,7 +82,9 @@ theorem LowerSemicontinuous.separationQuotient_lift {X β : Type*} [TopologicalS
     [LinearOrder β] {f : X → β} (hf : LowerSemicontinuous f) :
     LowerSemicontinuous (SeparationQuotient.lift f fun _ _ ↦ hf.eq_of_inseparable) :=
   lowerSemicontinuous_iff_isOpen_preimage.2 fun a ↦
-    SeparationQuotient.isQuotientMap_mk.isOpen_preimage.1 (hf.isOpen_preimage a)
+    SeparationQuotient.isQuotientMap_mk.isOpen_preimage.1 <| by
+      rw [← Set.preimage_comp, SeparationQuotient.lift_comp_mk]
+      exact hf.isOpen_preimage a
 
 /-- A function lower semicontinuous on a closed set becomes lower semicontinuous everywhere when
 it is redefined to be `⊤` off that set. -/

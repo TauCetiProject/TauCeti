@@ -15,7 +15,6 @@ import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecificLimits.DiscreteGronwall
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import TauCeti.Topology.Order.Interval.Basic
-import TauCeti.Topology.Semicontinuity.Basic
 import TauCeti.Topology.UniformSpace.UniformConvergence.Complete
 
 /-!
@@ -24,10 +23,12 @@ import TauCeti.Topology.UniformSpace.UniformConvergence.Complete
 Let `φ : X → EReal` be a lower semicontinuous energy on a pseudometric space which is penalized
 convex with parameter `m` (`TauCeti.PenalizedConvexAt`) at every base point `w` with `φ w ≠ ⊤`, for
 all small time steps, for instance an `m`-geodesically convex energy on a CAT(0) space, or an energy
-on the quadratic Wasserstein space which is `m`-convex along generalized geodesics. Then every
-continuous curve which is a limit, in the metric, of piecewise constant interpolants of minimizing
-movements with time steps tending to `0` is an `EVI_m` solution for `φ`: the discrete variational
-inequality of the implicit Euler scheme passes to the limit. On a complete space the interpolants do
+on the quadratic Wasserstein space which is `m`-convex along generalized geodesics. Suppose that
+`φ` is not identically `⊤`. Then every continuous curve which is a limit, in the metric, of
+piecewise constant interpolants of minimizing movements with time steps tending to `0`, and along
+which `φ` never takes the value `⊥` at positive times, is an `EVI_m` solution for `φ`: the discrete
+variational inequality of the implicit Euler scheme passes to the limit. On a complete space, for a
+coercive energy, the interpolants of minimizing movements from one point of finite energy do
 converge, without any compactness hypothesis, so the `EVI_m` flow exists.
 
 Along a minimizing movement sequence `U` with time step `τ` and `r = 1 + m τ ≥ 0`, the discrete
@@ -50,9 +51,9 @@ curve. For a generalized minimizing movement of an energy that never takes the v
 (`TauCeti.IsGeneralizedMinimizingMovement`, for the metric convergence) the limit is absolutely
 continuous, so it is an `EVI_m` solution (`TauCeti.IsGeneralizedMinimizingMovement.isEVISolution`).
 On a metric space, by uniqueness of `EVI_m` solutions, all generalized minimizing movements from one
-point agree. When bounded subsets of sublevels of `φ` are relatively compact, generalized minimizing
-movements exist, and so does the `EVI_m` flow from every point of finite energy
-(`TauCeti.exists_isEVISolution`).
+point agree. When `φ` is coercive and bounded subsets of its sublevels are relatively compact,
+generalized minimizing movements exist, and so does the `EVI_m` flow from every point of finite
+energy (`TauCeti.exists_isEVISolution`).
 
 Without the compactness hypothesis, on a complete pseudometric space, a coercive (`φ_{τ₀}(x₁) > -∞`
 for some `τ₀ > 0`, `x₁`) energy satisfying `PenalizedConvexAt m τ φ w` for small `τ > 0` and every
@@ -76,21 +77,22 @@ hypotheses automatically whenever the effective domain is nonempty.
 ## Main results
 
 * `TauCeti.isEVISolution_of_forall_mem_moreauYosidaResolvent`: a continuous metric limit of
-  piecewise constant interpolants of minimizing movements of a penalized convex energy is an
-  `EVI_m` solution.
+  piecewise constant interpolants of minimizing movements of a penalized convex energy, not
+  identically `⊤`, is an `EVI_m` solution if the energy is never `⊥` along it at positive times.
 * `TauCeti.IsGeneralizedMinimizingMovement.isEVISolution`: generalized minimizing movements of
   penalized convex energies that never take the value `⊥` are `EVI_m` solutions.
-* `TauCeti.IsGeneralizedMinimizingMovement.eqOn`: two such generalized minimizing movements from
-  the same point agree on `[0, ∞)`.
-* `TauCeti.exists_isEVISolution`: existence of the `EVI_m` flow from every point of finite energy
-  when bounded subsets of sublevels are relatively compact.
-* `TauCeti.exists_isEVISolution_tendstoUniformlyOn_of_penalizedConvexAt`: existence of the `EVI_m`
-  solution and uniform convergence on compact time intervals of minimizing movement interpolants
-  as `τ → 0`, on a complete space (Ambrosio–Gigli–Savaré, Theorem 4.0.4).
+* `TauCeti.IsGeneralizedMinimizingMovement.eqOn`: on a metric space, two such generalized
+  minimizing movements from the same point agree on `[0, ∞)`.
+* `TauCeti.exists_isEVISolution`: existence of the `EVI_m` flow of a coercive energy from every
+  point of finite energy when bounded subsets of sublevels are relatively compact.
+* `TauCeti.exists_isEVISolution_tendstoUniformlyOn_of_penalizedConvexAt`: on a complete space, for a
+  coercive energy and a point `x₀` of finite energy, existence of the `EVI_m` solution from `x₀` and
+  uniform convergence to it, on compact time intervals and as `τ → 0`, of the interpolants of
+  minimizing movements starting at `x₀` (Ambrosio–Gigli–Savaré, Theorem 4.0.4).
 * `TauCeti.exists_isEVISolution_of_mem_closure_of_penalizedConvexAt` and
   `TauCeti.eviDomain_eq_closure_of_penalizedConvexAt`: existence on `closure {x | φ x ≠ ⊤}` and
-  `TauCeti.eviDomain m φ = closure {x | φ x ≠ ⊤}` under penalized convexity
-  (Ambrosio–Gigli–Savaré, Theorem 4.0.4).
+  `TauCeti.eviDomain m φ = closure {x | φ x ≠ ⊤}` for a coercive penalized convex energy on a
+  complete space (Ambrosio–Gigli–Savaré, Theorem 4.0.4).
 * `TauCeti.GeodesicallyConvex.exists_isEVISolution_tendstoUniformlyOn`,
   `TauCeti.GeodesicallyConvex.exists_isEVISolution_of_mem_closure`, and
   `TauCeti.GeodesicallyConvex.eviDomain_eq_closure`: CAT(0) corollaries (Jost; Mayer, Theorem 1.13).
@@ -123,56 +125,6 @@ open Filter Set Topology Real
 open scoped NNReal ENNReal
 
 namespace TauCeti
-
-/-- Existence of generalized minimizing movements for the metric convergence, on a pseudo-extended
-metric space. `TauCeti.exists_isGeneralizedMinimizingMovement` allows other convergences, but asks
-points at distance `0` to be equal. Here it is applied on the separation quotient, and the
-minimizing movement sequences obtained there are lifted to `X`. -/
-private theorem exists_isGeneralizedMinimizingMovement_nhds {X : Type*} [PseudoEMetricSpace X]
-    {φ : X → EReal} {x₀ x₁ : X} {τ₀ : ℝ≥0} (hφ : LowerSemicontinuous φ)
-    (hseq : ∀ (c : ℝ) ⦃v : ℕ → X⦄, Metric.ediam (range v) ≠ ⊤ → (∀ n, φ (v n) ≤ c) →
-      ∃ y, ∃ θ : ℕ → ℕ, StrictMono θ ∧ Tendsto (v ∘ θ) atTop (𝓝 y))
-    (hτ₀ : 0 < τ₀) (h₀ : moreauYosida φ τ₀ x₁ ≠ ⊥) (hx₀ : edist x₀ x₁ ≠ ⊤)
-    (hφx₀ : φ x₀ ≠ ⊤) :
-    ∃ u : ℝ → X, IsGeneralizedMinimizingMovement 𝓝 φ x₀ u ∧ u 0 = x₀ := by
-  let mk : X → SeparationQuotient X := SeparationQuotient.mk
-  let s : SeparationQuotient X → X := Quotient.out
-  have hs q : mk (s q) = q := Quotient.out_eq q
-  have htend {ι : Type} {F : Filter ι} {v : ι → SeparationQuotient X} {y : X}
-      (h : Tendsto v F (𝓝 (mk y))) : Tendsto (s ∘ v) F (𝓝 y) :=
-    SeparationQuotient.isInducing_mk.tendsto_nhds_iff.2 (h.congr fun i ↦ (hs (v i)).symm)
-  have hd x q : edist x (s q) = edist (mk x) q := by
-    rw [← SeparationQuotient.edist_mk]; exact congrArg (edist (mk x)) (hs q)
-  have hss : Isometry s := fun q r ↦ by rw [hd, hs]
-  set ψ := SeparationQuotient.lift φ fun _ _ ↦ hφ.eq_of_inseparable
-  have hψ : LowerSemicontinuous ψ := hφ.separationQuotient_lift
-  have hψs q : φ (s q) = ψ q := congrArg ψ (hs q)
-  -- A generalized minimizing movement on the quotient, from the class of `x₀`.
-  obtain ⟨u, hu, hu0, -⟩ := exists_isGeneralizedMinimizingMovement (φ := ψ) (x₀ := mk x₀)
-    (x₁ := mk x₁) (fun _ ↦ pure_le_nhds _) (fun _ _ _ _ hv hw ↦ (hv.edist hw).liminf_eq.ge)
-    (fun _ _ _ hv ↦ (hψ.le_liminf _).trans (liminf_le_liminf_of_le hv))
-    (fun c v hv hc ↦ by
-      obtain ⟨y, θ, hθ, hy⟩ := hseq c (v := s ∘ v) (by rwa [range_comp, hss.ediam_image])
-        fun n ↦ (hψs _).trans_le (hc n)
-      refine ⟨mk y, θ, hθ, ?_⟩
-      exact ((SeparationQuotient.continuous_mk.tendsto y).comp hy).congr fun n ↦ hs _)
-    hτ₀ (ne_bot_of_le_ne_bot h₀ <| le_moreauYosida_iff.2 fun q hq ↦ by
-      simpa only [hψs, hd] using moreauYosida_le φ τ₀ ((hd x₁ q).trans_ne hq))
-    hx₀ hφx₀
-  -- Lift the minimizing movement sequences to representatives, and the limit curve to one that
-  -- starts at `x₀` itself.
-  obtain ⟨τ, U, hτ, hτ0, hU, hU0, ⟨S, hS⟩, hlim⟩ := isGeneralizedMinimizingMovement_iff.1 hu
-  refine ⟨Function.update (s ∘ u) 0 x₀, isGeneralizedMinimizingMovement_iff.2
-    ⟨τ, fun k ↦ s ∘ U k, hτ, hτ0, fun k n ↦ mem_moreauYosidaResolvent_iff.2
-      ⟨(hss _ _).trans_ne (edist_ne_top_of_mem_moreauYosidaResolvent (hU k n)), fun z hz ↦ ?_⟩,
-      htend hU0, ⟨S, fun k ↦ (hψs _).trans_le (hS k)⟩, fun t ht ↦ htend ?_⟩,
-    Function.update_self ..⟩
-  · have hz' : edist (s (U k n)) z = edist (U k n) (mk z) := by rw [edist_comm, hd, edist_comm]
-    have := (mem_moreauYosidaResolvent_iff.1 (hU k n)).2 (mk z) (hz'.symm.trans_ne hz)
-    rwa [← hψs, ← hss.edist_eq, ← hz'] at this
-  · rcases eq_or_ne t 0 with rfl | h0
-    · simpa only [Function.update_self, hu0] using hlim 0 le_rfl
-    · simpa only [Function.update_of_ne h0, Function.comp_apply, hs] using hlim t ht
 
 section PseudoMetricSpace
 
@@ -298,7 +250,7 @@ theorem exists_isEVISolution {x₀ x₁ : X} {τ₀ : ℝ≥0} (hφ : LowerSemic
     obtain ⟨y, -, ψ, hψ, hy⟩ := (hcpt c (Metric.isBounded_iff_ediam_ne_top.2 hv)).tendsto_subseq
       fun n ↦ subset_closure ⟨mem_range_self n, hc n⟩
     exact ⟨y, ψ, hψ, hy⟩
-  obtain ⟨u, hu, hu0⟩ := exists_isGeneralizedMinimizingMovement_nhds hφ hseq hτ₀ h₀
+  obtain ⟨u, hu, hu0, -⟩ := exists_isGeneralizedMinimizingMovement_nhds hφ hseq hτ₀ h₀
     (edist_ne_top _ _) hx₀
   exact ⟨u, hu.isEVISolution hφ hconv fun z ↦
     apply_ne_bot_of_moreauYosida_ne_bot (edist_ne_top x₁ z) h₀, hu0⟩
@@ -309,9 +261,10 @@ section MetricSpace
 
 variable {X : Type*} [MetricSpace X] {m : ℝ} {φ : X → EReal} {u v : ℝ → X} {x₀ : X}
 
-/-- **Uniqueness of generalized minimizing movements.** Under the hypotheses of
-`TauCeti.IsGeneralizedMinimizingMovement.isEVISolution`, two generalized minimizing movements of
-`φ` from the same point, for the metric convergence, agree on `[0, ∞)`. -/
+/-- **Uniqueness of generalized minimizing movements.** On a metric space, under the hypotheses on
+`φ` of `TauCeti.IsGeneralizedMinimizingMovement.isEVISolution`, two generalized minimizing movements
+of `φ` from the same point, for the metric convergence, agree on `[0, ∞)`. On a pseudometric space
+this fails, since points at distance `0` need not be equal. -/
 theorem IsGeneralizedMinimizingMovement.eqOn (hφ : LowerSemicontinuous φ)
     (hconv : ∀ᶠ τ in 𝓝[>] 0, ∀ w, φ w ≠ ⊤ → PenalizedConvexAt m τ φ w)
     (hbot : ∀ z, φ z ≠ ⊥) (hu : IsGeneralizedMinimizingMovement 𝓝 φ x₀ u)
