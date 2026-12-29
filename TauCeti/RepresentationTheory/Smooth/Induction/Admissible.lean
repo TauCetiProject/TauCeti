@@ -15,7 +15,8 @@ import TauCeti.Topology.Algebra.Group.FiniteType
 /-!
 # Admissibility of smooth induction
 
-Let `H` be a closed subgroup of a topological group `G` with compact `G ⧸ H`.
+Let `G` be a group with separately continuous multiplication and `H` a closed subgroup
+with compact `G ⧸ H`.
 The coefficient ring may be any commutative ring.
 
 ## Main results
@@ -46,7 +47,7 @@ namespace TauCeti.SmoothRep
 universe u v v' w
 
 variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
-  [IsTopologicalGroup G] {H : Subgroup G} [CompactSpace (G ⧸ H)]
+  [SeparatelyContinuousMul G] {H : Subgroup G} [CompactSpace (G ⧸ H)]
 
 /-- Smooth induction from a closed subgroup with compact quotient preserves admissibility. -/
 theorem isAdmissible_indFunctor_obj (σ : SmoothRep.{max v w} A H) [IsAdmissible σ.obj.ρ]
