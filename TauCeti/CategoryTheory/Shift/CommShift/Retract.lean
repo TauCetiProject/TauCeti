@@ -23,9 +23,9 @@ This generalizes Mathlib's `CategoryTheory.Functor.CommShift.ofIso` from isomorp
 ## Main declarations
 
 * `CategoryTheory.Functor.CommShift.ofRetract`: the structure on the retract;
-* `CategoryTheory.Functor.CommShift.ofRetract_i` and
-  `CategoryTheory.Functor.CommShift.ofRetract_r`: the section and the retraction commute with the
-  shifts;
+* `CategoryTheory.Functor.CommShift.ofRetract_compatibility_i` and
+  `CategoryTheory.Functor.CommShift.ofRetract_compatibility_r`: the section and the retraction
+  commute with the shifts;
 * `CategoryTheory.NatTrans.CommShift.of_retract`: the criterion for transformations.
 -/
 
@@ -98,7 +98,7 @@ lemma ofRetract_commShiftIso_inv_app (a : A) (X : C) :
   (rfl)
 
 /-- The section of a retract commutes with the shifts, for the structure `ofRetract`. -/
-lemma ofRetract_i :
+lemma ofRetract_compatibility_i :
     letI := ofRetract r (A := A)
     NatTrans.CommShift r.i A :=
   letI := ofRetract r (A := A)
@@ -107,7 +107,7 @@ lemma ofRetract_i :
     simp [ofRetract_commShiftIso_hom_app, commShiftIso_hom_app_comp_shift_map_r_comp_i]⟩
 
 /-- The retraction of a retract commutes with the shifts, for the structure `ofRetract`. -/
-lemma ofRetract_r :
+lemma ofRetract_compatibility_r :
     letI := ofRetract r (A := A)
     NatTrans.CommShift r.r A :=
   letI := ofRetract r (A := A)

@@ -145,8 +145,8 @@ private lemma tensorRight_commShiftIso_hom_app_comp_shift_map_f (P Q : Karoubi C
 instance instCommShift₂IntCurriedTensor : (curriedTensor (Karoubi C)).CommShift₂Int where
   commShiftObj P := instCommShiftTensorLeft P
   commShift_map {P Q} f := by
-    have := Functor.CommShift.ofRetract_i (A := ℤ) (retractTensorLeft P)
-    have := Functor.CommShift.ofRetract_r (A := ℤ) (retractTensorLeft Q)
+    have := Functor.CommShift.ofRetract_compatibility_i (A := ℤ) (retractTensorLeft P)
+    have := Functor.CommShift.ofRetract_compatibility_r (A := ℤ) (retractTensorLeft Q)
     have : NatTrans.CommShift ((retractTensorLeft P).r ≫ (curriedTensor (Karoubi C)).map f ≫
         (retractTensorLeft Q).i) ℤ := by
       rw [retractTensorLeft_r_comp_map_comp_i]
@@ -154,8 +154,8 @@ instance instCommShift₂IntCurriedTensor : (curriedTensor (Karoubi C)).CommShif
     exact .of_retract (retractTensorLeft P) (retractTensorLeft Q) _
   commShiftFlipObj P := instCommShiftTensorRight P
   commShift_flip_map {P Q} f := by
-    have := Functor.CommShift.ofRetract_i (A := ℤ) (retractTensorRight P)
-    have := Functor.CommShift.ofRetract_r (A := ℤ) (retractTensorRight Q)
+    have := Functor.CommShift.ofRetract_compatibility_i (A := ℤ) (retractTensorRight P)
+    have := Functor.CommShift.ofRetract_compatibility_r (A := ℤ) (retractTensorRight Q)
     have : NatTrans.CommShift ((retractTensorRight P).r ≫ (curriedTensor (Karoubi C)).flip.map f ≫
         (retractTensorRight Q).i) ℤ := by
       rw [retractTensorRight_r_comp_map_comp_i]
@@ -186,16 +186,16 @@ variable [HasZeroObject C] [Pretriangulated C]
 `P ⊗ -`. -/
 instance isTriangulated_tensorLeft (P : Karoubi C) [(tensorLeft P.X).IsTriangulated] :
     (tensorLeft P).IsTriangulated :=
-  have := Functor.CommShift.ofRetract_i (A := ℤ) (retractTensorLeft P)
-  have := Functor.CommShift.ofRetract_r (A := ℤ) (retractTensorLeft P)
+  have := Functor.CommShift.ofRetract_compatibility_i (A := ℤ) (retractTensorLeft P)
+  have := Functor.CommShift.ofRetract_compatibility_r (A := ℤ) (retractTensorLeft P)
   Functor.isTriangulated_of_retract (retractTensorLeft P)
 
 /-- For an object `P = (X, p)` of `Karoubi C`, if `- ⊗ X` is a triangle functor, then so is
 `- ⊗ P`. -/
 instance isTriangulated_tensorRight (P : Karoubi C) [(tensorRight P.X).IsTriangulated] :
     (tensorRight P).IsTriangulated :=
-  have := Functor.CommShift.ofRetract_i (A := ℤ) (retractTensorRight P)
-  have := Functor.CommShift.ofRetract_r (A := ℤ) (retractTensorRight P)
+  have := Functor.CommShift.ofRetract_compatibility_i (A := ℤ) (retractTensorRight P)
+  have := Functor.CommShift.ofRetract_compatibility_r (A := ℤ) (retractTensorRight P)
   Functor.isTriangulated_of_retract (retractTensorRight P)
 
 end Triangulated
