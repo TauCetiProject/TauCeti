@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.Dissection.Basic
-public import Mathlib.Data.Finsupp.Defs
-public import Mathlib.Algebra.BigOperators.Finsupp.Basic
+public import Mathlib.Data.Finsupp.Weight
 
 /-!
 # Dissections of a convex polygon with prescribed numbers of sides
@@ -27,8 +26,8 @@ these copies bounds one more region, which has two sides.
 
 ## Main results
 
-* `TauCeti.Polygon.isTriangulation_iff_isSDissection`: the triangulations are the `{2}`-dissections
-  without two-sided regions.
+* `TauCeti.Polygon.isTriangulation_iff_isSDissection`: for `N ≥ 3`, the triangulations of the
+  `N`-gon are the `{2}`-dissections without two-sided regions.
 
 ## References
 
@@ -109,10 +108,10 @@ theorem isTriangulation_iff_isSDissection (hN : 3 ≤ N) :
 /-- The number of regions of a dissection `D` with `μ c` further copies of each chord `c`: one below
 the root side, one below each diagonal of `D`, and one with two sides for each further copy. -/
 def regionCount (D : Finset (Fin N × Fin N)) (μ : Fin N × Fin N →₀ ℕ) : ℕ :=
-  #D + 1 + μ.sum fun _ j ↦ j
+  #D + 1 + μ.degree
 
 /-- Unfolding lemma for `regionCount`. -/
-theorem regionCount_def : regionCount D μ = #D + 1 + μ.sum fun _ j ↦ j := by
+theorem regionCount_def : regionCount D μ = #D + 1 + μ.degree := by
   rw [regionCount]
 
 /-- Without two-sided regions, there is one region more than there are diagonals. -/

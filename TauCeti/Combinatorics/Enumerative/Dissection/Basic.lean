@@ -34,8 +34,9 @@ is recorded by the set of its vertices; its number of sides is the cardinality o
 
 ## Main results
 
-* `TauCeti.Polygon.isSide_or_mem_of_mem_consecutivePairs_regionVertices`: consecutive vertices of a
-  region are joined by a side of the polygon or by a diagonal of the dissection.
+* `TauCeti.Polygon.isSide_or_mem_of_mem_consecutivePairs_regionVertices`: for pairwise noncrossing
+  chords, consecutive vertices of a region are joined by a side of the polygon or by one of the
+  chords.
 * `TauCeti.Polygon.sum_card_regionVertices`: the numbers of sides of all the regions add up to
   `N + 2 |D|`.
 * `TauCeti.Polygon.isTriangulation_iff_card_regionVertices`: the triangulations, defined as the

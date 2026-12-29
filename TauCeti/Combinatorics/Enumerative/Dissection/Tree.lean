@@ -15,17 +15,17 @@ import TauCeti.Data.List.Chain
 /-!
 # The plane tree of a dissection of a convex polygon
 
-A dissection of a convex polygon is recorded by a plane tree. The internal vertices of the tree are
-the regions of the dissection and its leaves are the sides of the polygon other than the root side,
-from left to right. The root is the region at the root side `(0, N - 1)`. The children of a region
-correspond to its other sides, read from left to right: behind a side of the region there is either
-the next region, when the side is a diagonal of the dissection, or nothing, when it is a side of the
-polygon, and then the child is a leaf. A further copy of a chord, drawn beside it, bounds a region
-with two sides and gives a vertex with one child.
+For a convex polygon with at least three vertices, a dissection is recorded by a plane tree. The
+internal vertices of the tree are the regions of the dissection and its leaves are the sides of
+the polygon other than the root side, from left to right. The root chord is `(0, N - 1)`. The
+children of a region correspond to its other sides, read from left to right. A diagonal of the
+dissection leads to the next region. A side of the polygon leads to a leaf. A further copy of
+either kind of chord, or of the root side, bounds a region with two sides and gives a vertex with
+one child.
 
-For a set `S` of natural numbers, this is a bijection from the `S`-dissections of the `(m + 1)`-gon
-with `r` regions onto the plane `S`-trees with `m` leaves and `r` internal vertices: a region with
-`k + 1` sides becomes a vertex with `k` children.
+For `m ≥ 2` and a set `S` of natural numbers, this is a bijection from the `S`-dissections of the
+`(m + 1)`-gon with `r` regions onto the plane `S`-trees with `m` leaves and `r` internal vertices.
+A region with `k + 1` sides becomes a vertex with `k` children.
 
 ## Main definitions
 
@@ -34,14 +34,19 @@ with `r` regions onto the plane `S`-trees with `m` leaves and `r` internal verti
 
 ## Main results
 
-* `TauCeti.Polygon.leafCount_dissectionTree`: the tree below the chord `(a, b)` has `b - a` leaves.
-* `TauCeti.Polygon.size_dissectionTree`: the tree of a dissection of the `(m + 1)`-gon with `r`
-  regions has `m + r` vertices.
-* `TauCeti.Polygon.isSTree_dissectionTree_iff`: the tree of a dissection is an `S`-tree if and only
-  if the dissection is an `S`-dissection.
-* `TauCeti.Polygon.count_spans_dissectionTree`: the internal vertices of the tree of a dissection
-  span the chords below which there is a region, each as many times as there are such regions.
-* `TauCeti.Polygon.bijOn_dissectionTree`: the tree of a dissection is a bijection from the
+* `TauCeti.Polygon.leafCount_dissectionTree`: for pairwise noncrossing chords and `a < b`, the tree
+  below `(a, b)` has `b - a` leaves.
+
+For an `(m + 1)`-gon with `m ≥ 2`, any further copies are of diagonals in the dissection or sides of
+the polygon, including the root side. Under these assumptions:
+
+* `TauCeti.Polygon.size_dissectionTree`: the tree of a dissection with `r` regions has `m + r`
+  vertices.
+* `TauCeti.Polygon.isSTree_dissectionTree_iff`: the tree is an `S`-tree if and only if the
+  dissection is an `S`-dissection.
+* `TauCeti.Polygon.count_spans_dissectionTree`: each chord is spanned by as many internal vertices
+  as there are regions below that chord.
+* `TauCeti.Polygon.bijOn_dissectionTree`: sending a dissection to its tree is a bijection from the
   `S`-dissections of the `(m + 1)`-gon with `r` regions onto the plane `S`-trees with `m + r`
   vertices, of which `m` are leaves.
 * `TauCeti.Polygon.card_sDissections`: these two sets have the same cardinality.
@@ -372,9 +377,10 @@ private theorem spanSum_dissectionTree_root {A : Type*} [AddCommMonoid A] (φ : 
   have hs : ¬IsSide (m + 1) (0, Fin.last m) := by simp [isSide_iff]; omega
   exact sum_congr rfl fun e _ ↦ by simp [weight, hs, Fin.le_last]
 
-/-- **The internal vertices of the tree of a dissection are its regions.** The number of internal
-vertices that span the chord `e` is the number `μ e` of further copies of `e`, plus one, for the
-region below `e`, if `e` is a diagonal of the dissection or the root side. -/
+/-- **The internal vertices of the tree of a dissection are its regions.** For `m ≥ 2`, assume only
+diagonals of the dissection and sides have further copies. The number of internal vertices spanning
+`e` is the number `μ e` of further copies of `e`, plus one if `e` is a diagonal of the dissection
+or the root side. -/
 theorem count_spans_dissectionTree (hm : 2 ≤ m) (hD : IsDissection (m + 1) D)
     (hμ : ∀ e ∈ μ.support, e ∈ D ∨ IsSide (m + 1) e ∨ IsRootSide (m + 1) e)
     (e : Fin (m + 1) × Fin (m + 1)) :
@@ -391,25 +397,26 @@ theorem count_spans_dissectionTree (hm : 2 ≤ m) (hD : IsDissection (m + 1) D)
     split_ifs <;> simp [this]
   · simp
 
-/-- The tree of a dissection of the `(m + 1)`-gon has `m` leaves. -/
+/-- For `m ≥ 2`, the tree of a dissection of the `(m + 1)`-gon has `m` leaves. -/
 private theorem leafCount_dissectionTree_root (hm : 2 ≤ m) (hD : IsDissection (m + 1) D) :
     (dissectionTree D μ (0, Fin.last m)).leafCount = m :=
   (leafCount_dissectionTree (isDissection_iff.1 hD).2 (Fin.lt_def.2 (by simp; omega))).trans
     (by simp)
 
-/-- The vertices of the tree of a dissection of the `(m + 1)`-gon are its `m` leaves and one vertex
-for each region. -/
+/-- For `m ≥ 2`, the tree of a dissection of the `(m + 1)`-gon has `m` leaves and one internal
+vertex per region, provided only diagonals of the dissection and sides have further copies. -/
 theorem size_dissectionTree (hm : 2 ≤ m) (hD : IsDissection (m + 1) D)
     (hμ : ∀ e ∈ μ.support, e ∈ D ∨ IsSide (m + 1) e ∨ IsRootSide (m + 1) e) :
     (dissectionTree D μ (0, Fin.last m)).size = m + regionCount D μ := by
-  have hsum := μ.sum_fintype (fun _ j ↦ j) fun _ ↦ rfl
   rw [← countP_ne_zero_degrees_add_leafCount, ← spanSum_one _ 0,
-    spanSum_dissectionTree_root _ hm hD hμ, leafCount_dissectionTree_root hm hD, regionCount_def,
-    ← card_filter_mem_or_isRootSide hD, hsum]
+    spanSum_dissectionTree_root _ hm hD hμ, leafCount_dissectionTree_root hm hD]
+  rw [regionCount_def, ← card_filter_mem_or_isRootSide hD, Finsupp.degree_eq_sum μ]
   simp only [weight, sum_add_distrib, smul_eq_mul, mul_one, card_filter]
   omega
 
-/-- The tree of a dissection is an `S`-tree if and only if the dissection is an `S`-dissection. -/
+/-- For `m ≥ 2`, the tree of a dissection of the `(m + 1)`-gon is an `S`-tree exactly when the
+dissection is an `S`-dissection, provided only diagonals of the dissection and sides have further
+copies. -/
 theorem isSTree_dissectionTree_iff (hm : 2 ≤ m) (hD : IsDissection (m + 1) D)
     (hμ : ∀ e ∈ μ.support, e ∈ D ∨ IsSide (m + 1) e ∨ IsRootSide (m + 1) e) :
     (dissectionTree D μ (0, Fin.last m)).IsSTree S ↔ IsSDissection S (m + 1) D μ := by

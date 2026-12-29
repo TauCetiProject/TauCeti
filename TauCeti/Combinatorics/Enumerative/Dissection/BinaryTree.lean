@@ -12,11 +12,11 @@ import TauCeti.Logic.Equiv.Set
 /-!
 # Triangulations of a convex polygon and binary trees
 
-A triangulation of a convex polygon is a dissection into triangles, so every internal vertex of its
-plane tree has two children: the tree is the plane tree of a binary tree. This gives the classical
-bijection between the triangulations of the convex `(n + 2)`-gon and the binary trees with `n`
-internal nodes. The internal nodes are the triangles, and the empty subtrees are the `n + 1` sides
-other than the root side.
+For `n ≥ 1`, a triangulation of the convex `(n + 2)`-gon is a dissection into triangles. Every
+internal vertex of its plane tree has two children, so the tree comes from a binary tree. The
+triangles correspond to the `n` internal nodes, and the sides other than the root side correspond
+to the `n + 1` empty subtrees. For `n = 0`, the empty triangulation of the two-vertex polygon
+corresponds to the empty binary tree. Together these give the bijection for all `n`.
 
 ## Main definitions
 
