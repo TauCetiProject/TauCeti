@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Dynamics.BirkhoffSum.Basic
 public import Mathlib.Dynamics.TopologicalEntropy.DynamicalEntourage
-public import Mathlib.GroupTheory.GroupAction.IterateAct
 public import Mathlib.MeasureTheory.Group.Arithmetic
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
+public import TauCeti.GroupTheory.GroupAction.IterateAct
 
 /-!
 # Finite orbit observations
@@ -317,17 +317,15 @@ variable (T : X → X)
 
 /-- The window `{0, …, n - 1}` of `IterateMulAct T`. -/
 def iterateWindow (n : ℕ) : Finset (IterateMulAct T) :=
-  (range n).map
-    ⟨IterateMulAct.mk, Function.LeftInverse.injective (g := IterateMulAct.val) fun _ ↦ rfl⟩
+  (range n).map (IterateMulAct.ofNatEmbedding T)
 
 @[simp]
 theorem mem_iterateWindow {n : ℕ} {g : IterateMulAct T} : g ∈ iterateWindow T n ↔ g.val < n := by
+  simp only [iterateWindow, mem_map, mem_range, IterateMulAct.ofNatEmbedding_apply]
   constructor
-  · rintro hg
-    obtain ⟨k, hk, rfl⟩ := mem_map.1 hg
-    exact mem_range.1 hk
-  · intro hg
-    exact mem_map.2 ⟨g.val, mem_range.2 hg, rfl⟩
+  · rintro ⟨k, hk, rfl⟩
+    exact hk
+  · exact fun hg ↦ ⟨g.val, hg, rfl⟩
 
 /-- The window `{0, …, n - 1}` has `n` elements. -/
 @[simp]
@@ -367,7 +365,7 @@ theorem iterateWindowEquivFin_symm_apply_coe (n : ℕ) (k : Fin n) :
 theorem windowSum_iterateWindow [AddCommMonoid E] (f : X → E) (n : ℕ) :
     windowSum (iterateWindow T n) f = birkhoffSum T f n := by
   ext x
-  simp only [windowSum, iterateWindow, birkhoffSum, sum_map, Function.Embedding.coeFn_mk,
+  simp only [windowSum, iterateWindow, birkhoffSum, sum_map, IterateMulAct.ofNatEmbedding_apply,
     IterateMulAct.mk_smul]
 
 /-- Orbit entourages of `IterateMulAct T` along `{0, …, n - 1}` are dynamical entourages. -/

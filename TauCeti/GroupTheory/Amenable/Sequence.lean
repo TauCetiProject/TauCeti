@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Amenable.Foelner
 import Mathlib.Order.Filter.AtTopBot.CountablyGenerated
+import TauCeti.MeasureTheory.Group.Foelner.Count
 
 /-!
 # Følner sequences in countable groups
