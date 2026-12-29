@@ -261,7 +261,7 @@ structure IsHalfDisc (s : T.Side) (a : ℂ) (r ε : ℝ) : Prop where
 interior of the side. -/
 theorem IsHalfDisc.center_mem_sideInterior {s : T.Side} {a : ℂ} {r ε : ℝ} (h : IsHalfDisc s a r ε)
     (hr : 0 < r) : a ∈ T.sideInterior s :=
-  h.mem_sideInterior (mem_ball_self hr) (by simp [sideHeight_def])
+  h.mem_sideInterior (mem_ball_self hr) (by simp)
 
 /-- **About a point of the relative interior of a side the table is a half-disc**, for some radius
 `r > 0` and some sign `ε = ±1`, and in this disc the line through the side stays in the relative
