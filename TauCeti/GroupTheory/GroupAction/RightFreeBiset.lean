@@ -11,6 +11,7 @@ public import TauCeti.GroupTheory.GroupAction.BisetProduct
 public import TauCeti.GroupTheory.GroupAction.Quotient.Equiv
 public import TauCeti.GroupTheory.Subgroup.PartialGraph
 public import TauCeti.GroupTheory.Subgroup.RightMulAction
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.GroupAction.Free
 import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 import TauCeti.GroupTheory.GroupAction.Transitive
@@ -68,7 +69,7 @@ theorem isCancelSMul_quotient_partialGraph (φ : K →* H) :
   have he := one_mk_mem_partialGraph_iff.mp hb
   simpa [mul_assoc, inv_mul_eq_iff_eq_mul] using he
 
-/-- Isomorphism of transitive bisets amounts to carrying one domain onto the other
+/-- Isomorphism of graph coset bisets amounts to carrying one domain onto the other
 by conjugation and intertwining the two homomorphisms up to conjugation in `H`. -/
 theorem exists_equiv_quotient_partialGraph_iff (φ : K →* H) (ψ : L →* H) :
     (∃ e : (G × H) ⧸ φ.partialGraph ≃ (G × H) ⧸ ψ.partialGraph,
@@ -81,16 +82,10 @@ theorem exists_equiv_quotient_partialGraph_iff (φ : K →* H) (ψ : L →* H) :
     obtain ⟨⟨g, h⟩, rfl⟩ := ConjAct.toConjAct.surjective c
     have hc' := Subgroup.eq_conjAct_smul_iff.mp hc.symm
     have hg : ∀ x : G, g * x * g⁻¹ ∈ K ↔ x ∈ L := by
-      intro x
-      constructor
-      · intro hx
-        have hm : (g * x * g⁻¹, φ ⟨_, hx⟩) ∈ φ.partialGraph :=
-          mem_partialGraph_iff.mpr ⟨hx, rfl⟩
-        rw [← hc, Subgroup.mem_conjAct_smul_iff, mem_partialGraph_iff] at hm
-        simpa [mul_assoc] using hm.choose
-      · intro hx
-        exact (mem_partialGraph_iff.mp ((hc' (x, ψ ⟨x, hx⟩)).mpr
-          (mem_partialGraph_iff.mpr ⟨hx, rfl⟩))).choose
+      have hdom := congrArg (fun S : Subgroup (G × H) ↦ S.map (fst G H)) hc.symm
+      rw [Subgroup.conjAct_smul_eq_map, Subgroup.map_map_conj, map_fst_partialGraph,
+        map_fst_partialGraph, ← Subgroup.conjAct_smul_eq_map] at hdom
+      exact Subgroup.eq_conjAct_smul_iff.mp hdom
     refine ⟨g, h, hg, fun x ↦ ?_⟩
     exact (mem_partialGraph_iff.mp ((hc' (x.val, ψ x)).mpr
       (mem_partialGraph_iff.mpr ⟨x.property, rfl⟩))).choose_spec
@@ -114,15 +109,17 @@ end MonoidHom
 
 namespace TauCeti
 
-/-- The stabilizer of each point in a right-free biset is a graph subgroup. -/
+/-- A point with trivial right stabilizer has a graph subgroup as its full stabilizer. -/
 theorem exists_stabilizer_eq_partialGraph (G H : Type*) [Group G] [Group H]
     {X : Type*} [MulAction (G × H) X] (x : X)
     (hf : letI := MulAction.compHom X (MonoidHom.inr G H)
-          IsCancelSMul H X) :
+          stabilizer H x = ⊥) :
     ∃ (K : Subgroup G) (φ : K →* H), stabilizer (G × H) x = φ.partialGraph := by
   let := MulAction.compHom X (MonoidHom.inr G H)
   exact (stabilizer (G × H) x).exists_eq_partialGraph_iff.mpr
-    fun h hh ↦ IsCancelSMul.eq_one_of_smul (g := h) (mem_stabilizer_iff.mp hh)
+    fun h hh ↦ by
+      have hm : h ∈ stabilizer H x := hh
+      rwa [hf, Subgroup.mem_bot] at hm
 
 /-- Decompose a right-free biset into graph coset spaces, indexed by its actual
 orbits. With a representative chosen for each orbit, the equivalence takes the
@@ -136,7 +133,9 @@ theorem exists_equiv_sigma_quotient_partialGraph (G H : Type*) [Group G] [Group 
       (e : (Σ i, (G × H) ⧸ (φ i).partialGraph) ≃ X),
       (∀ i a, e ⟨i, QuotientGroup.mk a⟩ = a • r i) ∧
         ∀ (a : G × H) q, e (a • q) = a • e q := by
-  choose K φ hφ using fun i ↦ exists_stabilizer_eq_partialGraph G H (r i) hf
+  let := MulAction.compHom X (MonoidHom.inr G H)
+  choose K φ hφ using fun i ↦
+    exists_stabilizer_eq_partialGraph G H (r i) (IsCancelSMul.stabilizer_eq_bot (r i))
   let S := fun i ↦ stabilizer (G × H) (r i)
   have he : ∃ e : (Σ i, (G × H) ⧸ S i) ≃ X,
       (∀ i a, e ⟨i, QuotientGroup.mk a⟩ = a • r i) ∧
@@ -171,7 +170,8 @@ theorem exists_equiv_quotient_partialGraph_iff (G H : Type*) [Group G] [Group H]
     exact MulActionHom.isCancelSMul Function.injective_id
       (f.inverse e.symm e.left_inv e.right_inv)
   · rintro ⟨ht, hf⟩
-    obtain ⟨K, φ, hφ⟩ := exists_stabilizer_eq_partialGraph G H x hf
+    obtain ⟨K, φ, hφ⟩ :=
+      exists_stabilizer_eq_partialGraph G H x (IsCancelSMul.stabilizer_eq_bot x)
     have h : ∃ e : (G × H) ⧸ stabilizer (G × H) x ≃ X,
         e (QuotientGroup.mk 1) = x ∧ ∀ (a : G × H) q, e (a • q) = a • e q :=
       ⟨quotientStabilizerEquiv _ x, by simp [quotientStabilizerEquiv_mk],
@@ -244,14 +244,14 @@ theorem bisetProductEquivQuotientPartialGraph_symm_mk (g : G) (h : H) :
 The inverse in the right translation accounts for the left action of `H` on cosets. -/
 theorem bisetProductEquivQuotientPartialGraph_smul (g : G) (h : H) :
     letI := MulAction.compHom H φ
-    letI : SMulCommClass G Kᵐᵒᵖ G := ⟨fun a k b ↦ (mul_assoc a b k.unop.val).symm⟩
-    letI : SMulCommClass K Hᵐᵒᵖ H := ⟨fun k a b ↦ (mul_assoc (φ k) b a.unop).symm⟩
+    letI := K.rightMulAction_smulCommClass
+    letI := φ.compHom_smulCommClass_op
     ∀ x : BisetProduct K G H,
       φ.bisetProductEquivQuotientPartialGraph (g • MulOpposite.op h⁻¹ • x) =
         (g, h) • φ.bisetProductEquivQuotientPartialGraph x := by
   let := MulAction.compHom H φ
-  let : SMulCommClass G Kᵐᵒᵖ G := ⟨fun a k b ↦ (mul_assoc a b k.unop.val).symm⟩
-  let : SMulCommClass K Hᵐᵒᵖ H := ⟨fun k a b ↦ (mul_assoc (φ k) b a.unop).symm⟩
+  let := K.rightMulAction_smulCommClass
+  let := φ.compHom_smulCommClass_op
   intro x
   induction x using BisetProduct.ind with
   | h a b =>

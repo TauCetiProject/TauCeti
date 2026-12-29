@@ -10,7 +10,6 @@ public import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.Algebra.GroupAction.CosetRepresentation
 import TauCeti.Data.Setoid.Basic
 import TauCeti.GroupTheory.GroupAction.Hom
-import TauCeti.GroupTheory.QuotientGroup.Basic
 
 /-!
 # Equivalences for coset actions
@@ -77,9 +76,7 @@ noncomputable def orbitRelQuotientInrEquiv :
     orbitRel.Quotient H ((G × H) ⧸ S) ≃ G ⧸ S.map (MonoidHom.fst G H) :=
   Setoid.surjectiveKerEqEquiv _
     ⟨(S.map (MonoidHom.fst G H)).quotientMapₑ _ (le_comap_map _ _),
-      quotientMapₑ_surjective _ (fun q ↦ by
-        obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-        exact ⟨(g, 1), rfl⟩),
+      quotientMapₑ_surjective _ (QuotientGroup.mk_surjective.comp Prod.fst_surjective),
       Setoid.ext fun x y ↦ by
         obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective x
         obtain ⟨b, rfl⟩ := QuotientGroup.mk_surjective y

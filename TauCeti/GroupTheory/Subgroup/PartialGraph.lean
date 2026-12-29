@@ -29,8 +29,8 @@ def partialGraph (φ : K →* H) : Subgroup (G × H) :=
 /-- Description as the image of the ordinary graph. -/
 theorem partialGraph_eq_map_graph (φ : K →* H) :
     φ.partialGraph = φ.graph.map (K.subtype.prodMap (MonoidHom.id H)) := by
-  rw [partialGraph, graph_eq_range_prod, ← range_comp]
-  rfl
+  rw [partialGraph, graph_eq_range_prod, ← range_comp, prod_comp_prodMap,
+    comp_id, id_comp]
 
 /-- Membership records both the domain condition and the value. -/
 @[simp]
@@ -58,9 +58,7 @@ theorem one_mk_mem_partialGraph_iff {φ : K →* H} {h : H} :
 @[simp]
 theorem map_fst_partialGraph (φ : K →* H) :
     φ.partialGraph.map (fst G H) = K := by
-  rw [partialGraph, ← range_comp]
-  -- The first projection of the paired homomorphism reduces to the inclusion.
-  exact K.range_subtype
+  rw [partialGraph, ← range_comp, fst_comp_prod, K.range_subtype]
 
 /-- The graph determines the homomorphism on its domain. -/
 theorem partialGraph_injective : Function.Injective (partialGraph (K := K) (H := H)) := by
@@ -91,6 +89,7 @@ theorem Subgroup.exists_eq_partialGraph_iff (S : Subgroup (G × H)) :
     obtain ⟨φ, hφ⟩ := MonoidHom.exists_range_eq_graph (f := f) p.rangeRestrict_surjective
       fun a b hab ↦ congrArg (fun x ↦ (f x).2) (hp (congrArg Subtype.val hab))
     refine ⟨p.range, φ, ?_⟩
-    rw [MonoidHom.partialGraph_eq_map_graph, ← hφ, ← MonoidHom.range_comp]
-    -- Including the restricted first projection back into G recovers the subtype map.
-    exact S.range_subtype.symm
+    dsimp only [f] at hφ
+    rw [MonoidHom.partialGraph_eq_map_graph, ← hφ, ← MonoidHom.range_comp,
+      MonoidHom.prod_comp_prodMap, MonoidHom.subtype_comp_rangeRestrict,
+      MonoidHom.id_comp, MonoidHom.prod_unique, S.range_subtype]

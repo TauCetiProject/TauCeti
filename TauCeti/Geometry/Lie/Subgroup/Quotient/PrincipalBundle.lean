@@ -70,19 +70,6 @@ variable {G : Type*} [Group G] {K : Subgroup G}
 
 attribute [local instance] rightMulAction
 
-/-- Two elements of `G` have the same coset in `G ⧸ K` exactly when they are in one orbit of the
-right action of `K`. -/
-theorem quotientMk_eq_iff_exists_op_smul {g h : G} :
-    (QuotientGroup.mk g : G ⧸ K) = QuotientGroup.mk h ↔ ∃ k : K, op k • g = h := by
-  simp only [rightMulAction_op_smul]
-  rw [QuotientGroup.eq]
-  exact ⟨fun hgh ↦ ⟨⟨_, hgh⟩, mul_inv_cancel_left g h⟩,
-    fun ⟨k, hk⟩ ↦ by simp [← hk]⟩
-
-/-- The right action of `K` on `G` is free. -/
-theorem eq_one_of_op_smul_eq (g : G) (k : K) (h : op k • g = g) : k = 1 := by
-  simpa using h
-
 variable (K) in
 /-- The right action of `K` on the cosets, the fibres of `G → G ⧸ K`. -/
 @[instance_reducible]
