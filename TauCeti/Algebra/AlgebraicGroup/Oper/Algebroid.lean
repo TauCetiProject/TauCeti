@@ -31,9 +31,9 @@ algebra `B`, as in `TauCeti.Algebra.AlgebraicGroup.Oper.Basic`. Its adjoint conn
 Let `ψ` be the symbol of `A`. The cokernel of the first map classifies the first-order deformations
 of `A` with the constant symbol `ψ`, modulo infinitesimal gauge transformations by `N`: the points
 of `N(B[ε])` that reduce to the identity modulo `ε`. Points of `N(B)` that fix `D + A` are not
-divided out. The kernel of the second, here called the **algebroid fibre** at `D + A`, classifies the
-first-order gauge transformations, also reducing to the identity, from the constant deformation of
-`A` to a connection with the constant symbol `ψ`, up to composition with the same points of
+divided out. The kernel of the second, here called the **algebroid fibre** at `D + A`, classifies
+the first-order gauge transformations, also reducing to the identity, from the constant deformation
+of `A` to a connection with the constant symbol `ψ`, up to composition with the same points of
 `N(B[ε])`. These interpretations are proved in `TauCeti.Algebra.AlgebraicGroup.Oper.Deformation`,
 together with a comparison, for `ψ = 1`, with the arrows of the isomonodromy groupoid of normalized
 opers; this file studies the two modules. The kernel and the cokernel are related by the **anchor**
@@ -230,6 +230,13 @@ noncomputable def HasOperSymbol.unipotentAdConnection (h : HasOperSymbol e A ψ)
 theorem HasOperSymbol.coe_unipotentAdConnection_apply (h : HasOperSymbol e A ψ) (x : 𝔫) :
     (h.unipotentAdConnection D hodd x : 𝔤) = D.adConnection A x :=
   (rfl)
+
+/-- The map `𝔫 ⊗ B → 𝔟 ⊗ B` depends only on `A`. -/
+theorem HasOperSymbol.unipotentAdConnection_congr (h : HasOperSymbol e A ψ) {A' : 𝔤}
+    {ψ' : b.support → B} (h' : HasOperSymbol e A' ψ') (hA : A = A') :
+    h.unipotentAdConnection D hodd = h'.unipotentAdConnection D hodd :=
+  LinearMap.ext fun x ↦ Subtype.ext <| by
+    rw [coe_unipotentAdConnection_apply, coe_unipotentAdConnection_apply, hA]
 
 /-- The map `(𝔤/𝔫) ⊗ B → (𝔤/𝔟) ⊗ B` induced by the adjoint connection `∇_ad` of a connection with an
 oper symbol. Its kernel is the algebroid fibre at `A`: it classifies the first-order gauge
@@ -455,6 +462,33 @@ theorem HasOperSymbol.deformationMap_mk (h : HasOperSymbol e A ψ) (v : 𝔟[B])
       Submodule.Quotient.mk
         ⟨Derivation.mapValue φ v, HopfIdeal.mapValue_mem_lieSubalgebra _ φ v.property⟩ :=
   (rfl)
+
+/-- Base change of deformations along the identity is the identity, up to the equality of the
+cokernels for `A` and for its base change along the identity. -/
+theorem HasOperSymbol.deformationMap_id (h : HasOperSymbol e A ψ)
+    (y : 𝔟[B] ⧸ LinearMap.range (h.unipotentAdConnection D hodd)) :
+    h.deformationMap D (D' := D) hodd (AlgHom.id R B) (fun _ ↦ by simp) y =
+      Submodule.quotEquivOfEq _ _
+        (congrArg LinearMap.range <| h.unipotentAdConnection_congr D hodd _ <| by
+          rw [Derivation.mapValue_id, LinearMap.id_apply]) y := by
+  obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+  rw [deformationMap_mk, Submodule.quotEquivOfEq_mk]
+  exact congrArg _ (Subtype.ext (LinearMap.congr_fun Derivation.mapValue_id v.val))
+
+/-- Base change of deformations along a composite is the composite of the base changes, up to the
+equality of the cokernels for the two ways to write the base change of `A`. -/
+theorem HasOperSymbol.deformationMap_comp (h : HasOperSymbol e A ψ)
+    {E : Type*} [CommRing E] [Algebra R E] {D'' : Derivation R E E} (φ' : C →ₐ[R] E)
+    (hφ' : ∀ x, D'' (φ' x) = φ' (D' x)) (hφ'' : ∀ x, D'' (φ'.comp φ x) = φ'.comp φ (D x))
+    (y : 𝔟[B] ⧸ LinearMap.range (h.unipotentAdConnection D hodd)) :
+    h.deformationMap D hodd (φ'.comp φ) hφ'' y =
+      Submodule.quotEquivOfEq _ _
+        (congrArg LinearMap.range <| ((h.mapValue φ).mapValue φ').unipotentAdConnection_congr D''
+          hodd _ (Derivation.mapValue_mapValue φ' φ A))
+        ((h.mapValue φ).deformationMap D' hodd φ' hφ' (h.deformationMap D hodd φ hφ y)) := by
+  obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+  rw [deformationMap_mk, deformationMap_mk, deformationMap_mk, Submodule.quotEquivOfEq_mk]
+  exact congrArg _ (Subtype.ext (Derivation.mapValue_mapValue φ' φ v.val).symm)
 
 /-- **Forgetting the oper structure commutes with base change** of first-order deformations. -/
 theorem HasOperSymbol.cokerForget_deformationMap (h : HasOperSymbol e A ψ)

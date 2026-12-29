@@ -56,9 +56,11 @@ and `g ∈ G(S)`.
   torsion.
 * `TauCeti.HopfAlgebra.regularToPuncturedOperGroupoid_comp_toGaugeGroupoid`: the functor
   `Op(D) → Loc(D^×)` is also restriction of opers followed by their connection.
-* `IsSl2Triple.regularOperIsomonodromyEquivalence_inverse_obj_as_fst`,
+* `IsSl2Triple.regularOperIsomonodromyEquivalence_inverse_obj`,
+  `IsSl2Triple.regularOperIsomonodromyEquivalence_inverse_obj_as_fst`,
   `IsSl2Triple.regularOperIsomonodromyEquivalence_inverse_obj_as_snd_fst`: the triple of a pair of
-  opers with an isomorphism over the punctured disc contains the coordinates of both opers.
+  opers with an isomorphism over the punctured disc consists of the coordinates of both opers and of
+  the value at `t = 0` of the isomorphism between their normal forms.
 
 ## References
 
@@ -319,6 +321,23 @@ theorem puncturedHomEquiv_regularOperIsomonodromyEquivalence_functor_obj_iso_hom
   rw [regularOperIsomonodromyEquivalence_functor, ← puncturedIsoEquiv_apply]
   exact (Equiv.eq_symm_apply _).mp (CategoricalPullback.ofDiscrete_obj_iso ..)
 
+/-- **The triple attached to a pair of opers with an isomorphism over the punctured disc.** Let `i`
+and `j` be isomorphisms of opers from those with coordinates `q` and `q'` to the two opers of `x`.
+Then the triple of `x` is `(q, q', g)`, where `g` is the value at `t = 0` of the isomorphism
+`j⁻¹ ∘ x ∘ i` between the connections with coordinates `q` and `q'`. -/
+theorem regularOperIsomonodromyEquivalence_inverse_obj [Algebra ℚ S]
+    {x : (regularOperConnection e S) ⊡ (regularOperConnection e S)} {q q' : κ → S⟦X⟧}
+    (i : (t.operOfCoordsFunctor (d⁄dX.restrictScalars k) p).obj ⟨q⟩ ≅ x.fst)
+    (j : (t.operOfCoordsFunctor (d⁄dX.restrictScalars k) p).obj ⟨q'⟩ ≅ x.snd) :
+    (t.regularOperIsomonodromyEquivalence hspan p S).inverse.obj x =
+      ⟨q, q', puncturedIsoEquiv _ _ ((regularOperConnection e S).mapIso i ≪≫ x.iso ≪≫
+        (regularOperConnection e S).mapIso j.symm)⟩ := by
+  have := t.isEquivalence_operOfCoordsFunctor hspan
+    (d⁄dX.restrictScalars k : Derivation k S⟦X⟧ S⟦X⟧) p
+  obtain rfl :=
+    Subsingleton.elim ((algebraMap k S).comp (algebraMap ℚ k)).toAlgebra ‹Algebra ℚ S›
+  exact CategoricalPullback.discreteEquivalence_inverse_obj _ i j
+
 /-- The first tuple attached to a pair of opers with an isomorphism over the punctured disc consists
 of the Drinfeld–Sokolov coordinates of the first oper. -/
 @[simp]
@@ -332,8 +351,8 @@ theorem regularOperIsomonodromyEquivalence_inverse_obj_as_fst
       (CategoricalPullback.π₁ _ _).mapIso
         ((t.regularOperIsomonodromyEquivalence hspan p S).counitIso.app x)⟩
 
-/-- The second tuple attached to a pair of opers with an isomorphism over the punctured disc consists
-of the Drinfeld–Sokolov coordinates of the second oper. -/
+/-- The second tuple attached to a pair of opers with an isomorphism over the punctured disc
+consists of the Drinfeld–Sokolov coordinates of the second oper. -/
 @[simp]
 theorem regularOperIsomonodromyEquivalence_inverse_obj_as_snd_fst
     (x : (regularOperConnection e S) ⊡ (regularOperConnection e S)) :

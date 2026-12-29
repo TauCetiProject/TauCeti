@@ -30,6 +30,11 @@ For example, this applies to two maps from sets to the classifying groupoid of a
   `X × Y × W` to `F ⊡ G`.
 * `CategoryTheory.Limits.CategoricalPullback.discreteEquivalence`: the equivalence given by it when
   `A` and `C` are equivalent to the discrete categories on `X` and `Y`.
+
+## Main results
+
+* `CategoryTheory.Limits.CategoricalPullback.discreteEquivalence_inverse_obj`: the triple
+  `(x, y, w)` that the inverse equivalence attaches to an object of `F ⊡ G`.
 -/
 
 public section
@@ -82,17 +87,29 @@ instance full_ofDiscrete [P.Full] [Q.Full] : (ofDiscrete P Q F G Φ).Full where
     obtain rfl := Subsingleton.elim q (𝟙 _)
     simp only [Functor.map_id, Category.id_comp, Category.comp_id] at hw
     obtain rfl : w' = w := (Φ x y).symm.injective (Iso.ext hw)
-    exact ⟨𝟙 _, hom_ext ((P.map_id _).symm.trans hp) ((Q.map_id _).symm.trans hq)⟩
+    refine ⟨𝟙 _, ?_⟩
+    rw [Functor.map_id]
+    exact hom_ext ((P.map_id _).symm.trans hp) ((Q.map_id _).symm.trans hq)
+
+variable {P Q F G} in
+/-- An object `a` of `F ⊡ G` whose components are isomorphic to the images of `x` and `y` is
+isomorphic to the image of `(x, y, w)`, where `w` labels the isomorphism between the images of `x`
+and `y` obtained from that of `a`. -/
+theorem nonempty_ofDiscrete_obj_iso {a : F ⊡ G} {x : X} {y : Y} (i : P.obj ⟨x⟩ ≅ a.fst)
+    (j : Q.obj ⟨y⟩ ≅ a.snd) :
+    Nonempty ((ofDiscrete P Q F G Φ).obj
+      ⟨x, y, Φ x y (F.mapIso i ≪≫ a.iso ≪≫ G.mapIso j.symm)⟩ ≅ a) :=
+  have w : F.map i.hom ≫ a.iso.hom =
+      ((Φ x y).symm (Φ x y (F.mapIso i ≪≫ a.iso ≪≫ G.mapIso j.symm))).hom ≫ G.map j.hom := by
+    rw [Equiv.symm_apply_apply]
+    simp [← G.map_comp]
+  ⟨mkIso i j w⟩
 
 instance essSurj_ofDiscrete [P.EssSurj] [Q.EssSurj] : (ofDiscrete P Q F G Φ).EssSurj where
   mem_essImage a := by
     obtain ⟨⟨x⟩, ⟨i⟩⟩ := Functor.EssSurj.mem_essImage P a.fst
     obtain ⟨⟨y⟩, ⟨j⟩⟩ := Functor.EssSurj.mem_essImage Q a.snd
-    let f := F.mapIso i ≪≫ a.iso ≪≫ G.mapIso j.symm
-    have w : F.map i.hom ≫ a.iso.hom = ((Φ x y).symm (Φ x y f)).hom ≫ G.map j.hom := by
-      rw [Equiv.symm_apply_apply]
-      simp [f, ← G.map_comp]
-    exact ⟨⟨x, y, Φ x y f⟩, ⟨mkIso i j w⟩⟩
+    exact ⟨_, nonempty_ofDiscrete_obj_iso Φ i j⟩
 
 /-- The functor `ofDiscrete` is an equivalence when `P` and `Q` are. -/
 instance isEquivalence_ofDiscrete [P.IsEquivalence] [Q.IsEquivalence] :
@@ -111,5 +128,18 @@ noncomputable def discreteEquivalence [P.IsEquivalence] [Q.IsEquivalence] :
 theorem discreteEquivalence_functor [P.IsEquivalence] [Q.IsEquivalence] :
     (discreteEquivalence P Q F G Φ).functor = ofDiscrete P Q F G Φ :=
   (rfl)
+
+variable {P Q F G} in
+/-- The inverse equivalence sends an object `a` whose components are isomorphic to the images of `x`
+and `y` to `(x, y, w)`, where `w` labels the isomorphism between the images of `x` and `y` obtained
+from that of `a`. -/
+theorem discreteEquivalence_inverse_obj [P.IsEquivalence] [Q.IsEquivalence] {a : F ⊡ G} {x : X}
+    {y : Y} (i : P.obj ⟨x⟩ ≅ a.fst) (j : Q.obj ⟨y⟩ ≅ a.snd) :
+    (discreteEquivalence P Q F G Φ).inverse.obj a =
+      ⟨x, y, Φ x y (F.mapIso i ≪≫ a.iso ≪≫ G.mapIso j.symm)⟩ :=
+  have ⟨k⟩ := nonempty_ofDiscrete_obj_iso Φ i j
+  Discrete.ext <| Discrete.eq_of_hom <|
+    (discreteEquivalence P Q F G Φ).inverse.map k.inv ≫
+      (discreteEquivalence P Q F G Φ).unitIso.inv.app _
 
 end CategoryTheory.Limits.CategoricalPullback

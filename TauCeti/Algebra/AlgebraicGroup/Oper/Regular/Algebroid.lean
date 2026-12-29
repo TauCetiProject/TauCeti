@@ -44,12 +44,13 @@ symbol `1`, and normalized opers are isomorphic as opers exactly when a point of
 see `TauCeti.Algebra.AlgebraicGroup.Oper.Normalization`. Moreover an oper has only the identity
 automorphism (`IsSl2Triple.subsingleton_operGroupoid_hom`), so every isomorphism between two
 first-order deformations of a normalized oper `D + A` is the identity modulo `ε`. Hence the
-deformations above are the tangent vectors at `D + A` to the space of opers up to isomorphism. The exact sequence is then the fibre at `D + A` of the one that
-expresses the Lie algebroid of the regular isomonodromy groupoid as an extension of the tangent
-bundle of the space of regular opers by the adjoint bundle of its universal `G`-torsor, and the
-statement about restriction says that this algebroid consists of the elements of the algebroid over
-all opers whose anchor is tangent to the regular ones. Without these hypotheses the results below
-hold as stated, but the deformations need not be such tangent vectors.
+deformations above are the tangent vectors at `D + A` to the space of opers up to isomorphism. The
+exact sequence is then the fibre at `D + A` of the one that expresses the Lie algebroid of the
+regular isomonodromy groupoid as an extension of the tangent bundle of the space of regular opers by
+the adjoint bundle of its universal `G`-torsor, and the statement about restriction says that this
+algebroid consists of the elements of the algebroid over all opers whose anchor is tangent to the
+regular ones. Without these hypotheses the results below hold as stated, but the deformations need
+not be such tangent vectors.
 
 ## Main definitions
 
