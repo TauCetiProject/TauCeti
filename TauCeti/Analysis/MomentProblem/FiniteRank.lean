@@ -12,6 +12,7 @@ import Mathlib.FieldTheory.IsRealClosed.Real
 import TauCeti.Algebra.MvPolynomial.Lift
 import TauCeti.Analysis.MomentProblem.SupportFromMoments
 import TauCeti.RingTheory.Artinian.FormallyReal
+import TauCeti.RingTheory.TraceFunctional.SquareNonneg
 
 /-!
 # Positive functionals of finite rank on polynomials
@@ -59,7 +60,7 @@ theorem exists_finset_eq_sum_eval_of_eventually_hankelRank_eq (L : MvPolynomial 
   · simpa using fun x ↦ hw (e x)
   · ext x
     rw [Finset.mem_coe, Finset.mem_map_equiv]
-    simpa [LinearMap.mem_nullIdeal_iff_map_sq_eq_zero hL, e, aeval_eq_eval] using
+    simpa [LinearMap.mem_traceRadical_iff_map_sq_eq_zero hL, e, aeval_eq_eval] using
       Set.ext_iff.1 hs (e x)
   · rw [hLs, Finset.sum_map]
     refine Finset.sum_congr rfl fun χ _ ↦ ?_

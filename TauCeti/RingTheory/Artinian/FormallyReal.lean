@@ -5,22 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.IsFormallyReal
 public import Mathlib.FieldTheory.IsRealClosed.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Spectrum.Maximal.Basic
-public import TauCeti.RingTheory.Ideal.NullIdeal
+public import TauCeti.RingTheory.TraceFunctional.Radical
 import Mathlib.RingTheory.Artinian.Module
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.Algebra.Ring.IsFormallyReal
 import TauCeti.FieldTheory.RealClosure.AlgebraicClosed
+import TauCeti.RingTheory.TraceFunctional.SquareNonneg
 
 /-!
 # Finite formally real algebras and positive functionals of finite rank
 
 Let `R` be a real closed field, such as `ℝ`. A finite-dimensional commutative `R`-algebra that is
 formally real is a product of copies of `R`. Consequently a functional `L` on a commutative
-`R`-algebra `A` that is nonnegative on squares, and whose null ideal `N` has finite codimension `r`,
+`R`-algebra `A` that is nonnegative on squares, and whose trace radical `N` (the ideal
+`LinearMap.traceRadical` of the `a` with `L (a * b) = 0` for every `b`) has finite codimension `r`,
 is a combination with positive weights of exactly `r` characters `A →ₐ[R] R`, namely of all those
 that vanish on `N`.
 
@@ -28,8 +31,8 @@ that vanish on `N`.
 
 * `IsFormallyReal.nonempty_algEquiv_pi`: a finite-dimensional commutative formally real algebra
   over a real closed field `R` is isomorphic to `R ^ m`, with one factor for each maximal ideal.
-* `LinearMap.exists_finset_algHom_eq_sum`: a functional nonnegative on squares with null ideal of
-  finite codimension `r` is a positive combination of `r` characters.
+* `LinearMap.exists_finset_algHom_eq_sum`: a functional nonnegative on squares with trace radical
+  of finite codimension `r` is a positive combination of `r` characters.
 
 ## References
 
@@ -71,18 +74,18 @@ theorem IsFormallyReal.nonempty_algEquiv_pi [Module.Finite R A] [IsFormallyReal 
   exact ⟨e.trans (AlgEquiv.piCongrRight fun m ↦ (h m).some)⟩
 
 /-- **Positive functionals of finite rank.** Let `L` be a functional on a commutative algebra `A`
-over a real closed field `R`, nonnegative on squares, whose null ideal has finite codimension `r`.
-Then exactly `r` characters of `A` vanish on the null ideal, and `L` is a combination of them with
-positive weights. -/
+over a real closed field `R`, nonnegative on squares, whose trace radical has finite codimension
+`r`. Then exactly `r` characters of `A` vanish on the trace radical, and `L` is a combination of
+them with positive weights. -/
 theorem LinearMap.exists_finset_algHom_eq_sum (L : A →ₗ[R] R) (hL : ∀ a, 0 ≤ L (a ^ 2))
-    [Module.Finite R (A ⧸ L.nullIdeal)] :
+    [Module.Finite R (A ⧸ L.traceRadical fun x y ↦ by rw [mul_comm])] :
     ∃ s : Finset (A →ₐ[R] R), ∃ w : (A →ₐ[R] R) → R,
-      s.card = finrank R (A ⧸ L.nullIdeal) ∧ (∀ χ ∈ s, 0 < w χ) ∧
-      (s : Set (A →ₐ[R] R)) = {χ | ∀ a ∈ L.nullIdeal, χ a = 0} ∧
+      s.card = finrank R (A ⧸ L.traceRadical fun x y ↦ by rw [mul_comm]) ∧ (∀ χ ∈ s, 0 < w χ) ∧
+      (s : Set (A →ₐ[R] R)) = {χ | ∀ a ∈ L.traceRadical (fun x y ↦ by rw [mul_comm]), χ a = 0} ∧
       ∀ a, L a = ∑ χ ∈ s, w χ * χ a := by
   classical
-  set N := L.nullIdeal
-  have : IsFormallyReal (A ⧸ N) := N.isReal_iff_isFormallyReal_quotient.1 (isReal_nullIdeal hL)
+  set N := L.traceRadical fun x y ↦ by rw [mul_comm]
+  have : IsFormallyReal (A ⧸ N) := N.isReal_iff_isFormallyReal_quotient.1 (isReal_traceRadical hL)
   have : IsArtinianRing (A ⧸ N) := IsArtinianRing.of_finite R _
   have := Fintype.ofFinite (MaximalSpectrum (A ⧸ N))
   obtain ⟨e⟩ := IsFormallyReal.nonempty_algEquiv_pi R (A ⧸ N)
@@ -92,7 +95,7 @@ theorem LinearMap.exists_finset_algHom_eq_sum (L : A →ₗ[R] R) (hL : ∀ a, 0
   have hker (a : A) : π a = 0 ↔ a ∈ N := by simp [π, Ideal.Quotient.eq_zero_iff_mem]
   have hLπ {a b : A} (h : π a = π b) : L a = L b := by
     rw [← sub_eq_zero, ← map_sub]
-    exact map_eq_zero_of_mem_nullIdeal ((hker _).1 (by rw [map_sub, h, sub_self]))
+    exact L.traceRadical_le_ker _ ((hker _).1 (by rw [map_sub, h, sub_self]))
   choose u hu using fun i ↦ hπ (Pi.single i 1)
   let ev (i) : A →ₐ[R] R := (Pi.evalAlgHom R (fun _ ↦ R) i).comp π
   have hev : Function.Injective ev := fun i j h ↦
@@ -104,7 +107,7 @@ theorem LinearMap.exists_finset_algHom_eq_sum (L : A →ₗ[R] R) (hL : ∀ a, 0
     intro i
     rw [hLπ (show π (u i) = π (u i ^ 2) by simp [hu, sq, ← Pi.single_mul])]
     refine (hL (u i)).lt_of_ne' fun h ↦ ?_
-    have := (hker _).2 ((mem_nullIdeal_iff_map_sq_eq_zero hL).2 h)
+    have := (hker _).2 ((mem_traceRadical_iff_map_sq_eq_zero hL).2 h)
     simp [hu] at this
   · ext χ
     simp only [Finset.coe_map, Finset.coe_univ, Set.image_univ, Function.Embedding.coeFn_mk,
