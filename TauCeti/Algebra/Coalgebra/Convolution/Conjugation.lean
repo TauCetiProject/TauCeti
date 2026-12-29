@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Coalgebra.CoassocSimps
+public import TauCeti.Algebra.Coalgebra.Convolution.Action
 public import TauCeti.Algebra.Coalgebra.Convolution.Scalar
-public import TauCeti.Algebra.Coalgebra.Repr
-import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
-import TauCeti.Algebra.Coalgebra.Contraction
 import TauCeti.Algebra.Coalgebra.Convolution.TensorProduct
 
 /-!
@@ -41,121 +38,8 @@ open Units (mulTensorUnits mulTensorUnits_one_right mulTensorUnits_one_left)
 
 namespace LinearMap.ScalarConvolution
 
-open TauCeti.Comodule
-
 section
 variable {A B : Type*} [AddCommMonoid A] [Module R A] [AddCommMonoid B] [Module R B]
-
-section
-variable {X : Type*} [AddCommMonoid X] [Module R X] [CoalgebraStruct R X]
-
-private def pair (f : X →ₗ[R] A) (g : X →ₗ[R] B) : X →ₗ[R] A ⊗[R] B :=
-  TensorProduct.map f g ∘ₗ comul
-
-/-- Left convolution by a scalar functional on module-valued maps. -/
-def _root_.LinearMap.convScalarLeft (u : X →ₗ[R] R) (f : X →ₗ[R] A) : X →ₗ[R] A :=
-  (TensorProduct.lid R A).toLinearMap ∘ₗ pair u f
-
-/-- Right convolution by a scalar functional on module-valued maps. -/
-def _root_.LinearMap.convScalarRight (f : X →ₗ[R] A) (u : X →ₗ[R] R) : X →ₗ[R] A :=
-  (TensorProduct.rid R A).toLinearMap ∘ₗ pair f u
-
-/-- The left action contracts the first component of the coproduct. -/
-theorem _root_.LinearMap.convScalarLeft_def (u : X →ₗ[R] R) (f : X →ₗ[R] A) :
-    convScalarLeft u f = (TensorProduct.lid R A).toLinearMap ∘ₗ TensorProduct.map u f ∘ₗ comul :=
-  (rfl)
-
-/-- The right action contracts the second component of the coproduct. -/
-theorem _root_.LinearMap.convScalarRight_def (f : X →ₗ[R] A) (u : X →ₗ[R] R) :
-    convScalarRight f u = (TensorProduct.rid R A).toLinearMap ∘ₗ TensorProduct.map f u ∘ₗ comul :=
-  (rfl)
-
-end
-
-private theorem pair_precomp (f : C →ₗ[R] A) (g : C →ₗ[R] B) (h : D →ₗc[R] C) :
-    pair f g ∘ₗ h.toLinearMap = pair (f ∘ₗ h.toLinearMap) (g ∘ₗ h.toLinearMap) := by
-  unfold pair
-  rw [LinearMap.comp_assoc, ← h.map_comp_comul, ← LinearMap.comp_assoc, ← TensorProduct.map_comp]
-
-private theorem left_eq (u : C →ₗ[R] R) (f : C →ₗ[R] A) :
-    convScalarLeft u f = f ∘ₗ (TensorProduct.lid R C).toLinearMap ∘ₗ u.rTensor C ∘ₗ comul := by
-  rw [convScalarLeft, pair, CoassocSimps.lid_comp_map_assoc, LinearMap.rTensor_def]
-
-private theorem right_eq (f : C →ₗ[R] A) (u : C →ₗ[R] R) :
-    convScalarRight f u = f ∘ₗ coactComponent (M := C) u := by
-  rw [convScalarRight, pair, CoassocSimps.rid_comp_map_assoc]
-  ext c
-  simp [coactComponent_apply, LinearMap.tensorComponent_def, LinearMap.lTensor_def]
-
-private theorem pair_left (u : C →ₗ[R] R) (f : C →ₗ[R] A) (g : C →ₗ[R] B) :
-    pair (convScalarLeft u f) g = convScalarLeft u (pair f g) := by
-  have h := LinearMap.comp_lid_rTensor_of_coassoc (comul (R := R) (A := C))
-    Coalgebra.coassoc_apply u
-  rw [left_eq, left_eq, pair, pair, LinearMap.comp_assoc, h]
-  conv_rhs =>
-    rw [← LinearMap.comp_assoc, LinearMap.rTensor_def, ← TensorProduct.map_comp, LinearMap.comp_id]
-
-private theorem pair_right (f : C →ₗ[R] A) (g : C →ₗ[R] B) (u : C →ₗ[R] R) :
-    pair f (convScalarRight g u) = convScalarRight (pair f g) u := by
-  have h : comul ∘ₗ coactComponent (M := C) u =
-      (coactComponent (M := C) u).lTensor C ∘ₗ comul := by
-    apply LinearMap.ext
-    intro x
-    have e : coactComponent (M := C) u = LinearMap.tensorComponent u ∘ₗ comul := by
-      ext z
-      simp [coactComponent_apply]
-    have hc := coact_coactComponent (M := C) u x
-    rw [instSelf_coact, ← e] at hc
-    exact hc
-  rw [right_eq, right_eq, pair, pair, LinearMap.comp_assoc, h]
-  rw [← LinearMap.comp_assoc, LinearMap.lTensor_def, ← TensorProduct.map_comp, LinearMap.comp_id]
-
-private theorem pair_middle (f : C →ₗ[R] A) (u : C →ₗ[R] R) (g : C →ₗ[R] B) :
-    pair (convScalarRight f u) g = pair f (convScalarLeft u g) := by
-  have h : (coactComponent (M := C) u).rTensor C ∘ₗ comul =
-      (((TensorProduct.lid R C).toLinearMap ∘ₗ u.rTensor C ∘ₗ comul).lTensor C ∘ₗ comul) := by
-    apply LinearMap.ext
-    intro x
-    simpa only [instSelf_coact, LinearMap.comp_apply] using
-      rTensor_coactComponent_coact (M := C) u x
-  rw [LinearMap.rTensor_def, LinearMap.lTensor_def] at h
-  have e := congrArg (fun k ↦ TensorProduct.map f g ∘ₗ k) h
-  simpa only [pair, right_eq, left_eq, ← LinearMap.comp_assoc, ← TensorProduct.map_comp,
-    LinearMap.comp_id] using e
-
-/-- Left scalar convolution specializes to convolution multiplication. -/
-theorem _root_.LinearMap.ofConv_mul_eq_convScalarLeft (u v : WithConv (C →ₗ[R] R)) :
-    (u * v).ofConv = convScalarLeft u.ofConv v.ofConv := by
-  have h : LinearMap.mul' R R = (TensorProduct.lid R R).toLinearMap :=
-    TensorProduct.ext' fun x y ↦ by simp [smul_eq_mul]
-  rw [LinearMap.convMul_def, ofConv_toConv, convScalarLeft, pair, h]
-
-/-- Right scalar convolution specializes to convolution multiplication. -/
-theorem _root_.LinearMap.ofConv_mul_eq_convScalarRight (u v : WithConv (C →ₗ[R] R)) :
-    (u * v).ofConv = convScalarRight u.ofConv v.ofConv := by
-  rw [LinearMap.convMul_eq_comp_tensorComponent, right_eq]
-  ext x
-  simp [coactComponent_apply]
-
-theorem _root_.LinearMap.convScalarLeft_mul
-    (u v : WithConv (C →ₗ[R] R)) (f : C →ₗ[R] A) :
-    convScalarLeft (u * v).ofConv f = convScalarLeft u.ofConv (convScalarLeft v.ofConv f) := by
-  rw [ofConv_mul_eq_convScalarRight, convScalarLeft, pair_middle]
-  rfl
-
-theorem _root_.LinearMap.convScalarRight_mul
-    (u v : WithConv (C →ₗ[R] R)) (f : C →ₗ[R] A) :
-    convScalarRight f (u * v).ofConv = convScalarRight (convScalarRight f u.ofConv) v.ofConv := by
-  have h (w : WithConv (C →ₗ[R] R)) :
-      coactComponent (M := C) w.ofConv = convolutionAction w := by
-    ext x
-    rw [coactComponent_apply, convolutionAction_apply]
-  simp only [right_eq, h, map_mul, Module.End.mul_eq_comp, LinearMap.comp_assoc]
-
-theorem _root_.LinearMap.convScalarLeft_convScalarRight
-    (u v : C →ₗ[R] R) (f : C →ₗ[R] A) :
-    convScalarLeft u (convScalarRight f v) = convScalarRight (convScalarLeft u f) v := by
-  rw [convScalarLeft, pair_right, right_eq, right_eq, convScalarLeft, LinearMap.comp_assoc]
 
 /-- Convolution conjugation of a map into a module, by contracting both outer legs. -/
 noncomputable def _root_.LinearMap.convConj (u : (WithConv (C →ₗ[R] R))ˣ)
@@ -170,7 +54,8 @@ theorem _root_.LinearMap.convConj_def (u : (WithConv (C →ₗ[R] R))ˣ) (f : C 
 
 theorem _root_.LinearMap.comp_convConj (k : A →ₗ[R] B) (u : (WithConv (C →ₗ[R] R))ˣ)
     (f : C →ₗ[R] A) : k ∘ₗ f.convConj u = (k ∘ₗ f).convConj u := by
-  simp only [LinearMap.convConj, left_eq, right_eq, LinearMap.comp_assoc]
+  ext x
+  simp only [LinearMap.convConj, scalarLeft_apply, scalarRight_apply, LinearMap.comp_apply]
 
 theorem _root_.LinearMap.convConj_apply_eq_sum (u : (WithConv (C →ₗ[R] R))ˣ) (f : C →ₗ[R] A) {c : C}
     {ι : Type*} (r : Repr R c ι) {κ : ι → Type*} (s : ∀ i, Repr R (r.right i) (κ i)) :
@@ -183,19 +68,6 @@ theorem _root_.LinearMap.convConj_apply_eq_sum (u : (WithConv (C →ₗ[R] R))ˣ
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← (s i).eq]
   simp [Finset.smul_sum, smul_smul]
-
-private theorem scalarLeft_apply (u : C →ₗ[R] R) (f : C →ₗ[R] A) (x : C) :
-    convScalarLeft u f x =
-      f (LinearMap.tensorComponent u (TensorProduct.comm R C C (comul x))) := by
-  have h : (TensorProduct.lid R C).toLinearMap ∘ₗ u.rTensor C =
-      LinearMap.tensorComponent u ∘ₗ (TensorProduct.comm R C C).toLinearMap :=
-    TensorProduct.ext' fun c d ↦ by simp
-  rw [left_eq]
-  exact congrArg f (LinearMap.congr_fun h (comul x))
-
-private theorem scalarRight_apply (f : C →ₗ[R] A) (u : C →ₗ[R] R) (x : C) :
-    convScalarRight f u x = f (LinearMap.tensorComponent u (comul x)) := by
-  simp only [right_eq, LinearMap.comp_apply, coactComponent_apply, instSelf_coact]
 
 /-- Conjugation of both factors uses the exterior product of the functionals. -/
 theorem _root_.TensorProduct.map_convConj
@@ -210,19 +82,6 @@ theorem _root_.TensorProduct.map_convConj
     TensorProduct.comul_tmul, TensorProduct.AlgebraTensorModule.tensorTensorTensorComm_eq,
     ← TensorProduct.tensorTensorTensorComm_comm_tmul_comm,
     LinearMap.tensorComponent_dualDistrib_tensorTensorTensorComm]
-
-@[simp]
-theorem _root_.LinearMap.convScalarLeft_counit
-    (f : C →ₗ[R] A) : convScalarLeft counit f = f := by
-  unfold convScalarLeft pair
-  rw [CoassocSimps.map_counit_comp_comul_left]
-  ext x
-  simp
-
-@[simp]
-theorem _root_.LinearMap.convScalarRight_counit
-    (f : C →ₗ[R] A) : convScalarRight f counit = f := by
-  rw [right_eq, coactComponent_counit, LinearMap.comp_id]
 
 @[simp]
 theorem _root_.LinearMap.convConj_one (f : C →ₗ[R] A) : f.convConj 1 = f := by
@@ -281,6 +140,11 @@ noncomputable def convConj (u : (WithConv (C →ₗ[R] R))ˣ) (f : C →ₗc[R] 
 @[simp]
 theorem convConj_toLinearMap (u : (WithConv (C →ₗ[R] R))ˣ) (f : C →ₗc[R] A) :
     (f.convConj u : C →ₗ[R] A) = LinearMap.convConj u (f : C →ₗ[R] A) := (rfl)
+
+/-- Evaluation of the conjugate agrees with evaluation of the underlying linear map. -/
+theorem convConj_apply (u : (WithConv (C →ₗ[R] R))ˣ) (f : C →ₗc[R] A) (x : C) :
+    f.convConj u x = LinearMap.convConj u (f : C →ₗ[R] A) x := by
+  rw [← CoalgHom.coe_linearMapOfClass (f.convConj u), convConj_toLinearMap]
 
 /-- The formula for conjugation on an iterated coproduct. -/
 theorem convConj_apply_eq_sum (u : (WithConv (C →ₗ[R] R))ˣ) (f : C →ₗc[R] A) {c : C}
@@ -355,7 +219,8 @@ theorem _root_.Coalgebra.TensorProduct.map_convConj
     Coalgebra.TensorProduct.map (f.convConj u) (g.convConj v) =
       (Coalgebra.TensorProduct.map f g).convConj (mulTensorUnits u v) := by
   apply linearMapOfClass_injective
-  simp only [Coalgebra.TensorProduct.map_toLinearMap, convConj_toLinearMap]
+  simp only [Coalgebra.TensorProduct.map_toLinearMap, convConj_toLinearMap,
+    TensorProduct.AlgebraTensorModule.map_eq]
   exact TensorProduct.map_convConj u v (f : C →ₗ[R] A) (g : D →ₗ[R] B)
 
 /-- Conjugation in the left factor of a tensor product of coalgebra homomorphisms. -/

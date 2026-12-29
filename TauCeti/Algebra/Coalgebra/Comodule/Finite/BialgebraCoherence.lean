@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import TauCeti.Algebra.Bialgebra.OfMulCoalgHom
-import Mathlib.RingTheory.Bialgebra.GroupLike
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Symmetric
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
 

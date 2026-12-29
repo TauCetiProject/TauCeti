@@ -109,13 +109,13 @@ private theorem inv_precomp (j : H →ₗc[R] H ⊗[R] H)
   rw [← map_inv, inv_one] at h
   simpa using congrArg (fun w : WithConv (H →ₗ[R] R) ↦ w x) (congrArg Units.val h)
 
-/-- The inverse cocycle is normalized on the left. -/
+/-- The convolution inverse of σ is normalized on the left. -/
 @[simp]
 theorem inv_one_tmul (x : H) :
     (↑σ.toUnits⁻¹ : WithConv (H ⊗[R] H →ₗ[R] R)) (1 ⊗ₜ x) = counit (R := R) x := by
   simpa using σ.inv_precomp TensorProduct.includeRight.toCoalgHom (by simp) x
 
-/-- The inverse cocycle is normalized on the right. -/
+/-- The convolution inverse of σ is normalized on the right. -/
 @[simp]
 theorem inv_tmul_one (x : H) :
     (↑σ.toUnits⁻¹ : WithConv (H ⊗[R] H →ₗ[R] R)) (x ⊗ₜ 1) = counit (R := R) x := by
@@ -206,11 +206,12 @@ noncomputable instance : Algebra R σ.Twist :=
 noncomputable instance : Bialgebra R σ.Twist :=
   have h : IsGroupLikeElem R (1 : σ.Twist) := by
     simpa only [equiv_symm_one] using (IsGroupLikeElem.one (R := R) (A := H)).map (equiv σ).symm
-  -- Transport the original multiplication map to the synonym before installing its bialgebra.
+  -- Transport the twisted multiplication σ.mulCoalgHom to the synonym.
   let μ : σ.Twist ⊗[R] σ.Twist →ₗc[R] σ.Twist :=
     (equiv σ).symm.toCoalgHom.comp (σ.mulCoalgHom.comp
       (Coalgebra.TensorProduct.map (equiv σ).toCoalgHom (equiv σ).toCoalgHom))
-  have hμ : ∀ x y, μ (x ⊗ₜ[R] y) = x * y := fun _ _ ↦ rfl
+  have hμ : ∀ x y, μ (x ⊗ₜ[R] y) = x * y :=
+    fun x y ↦ (equiv σ).injective (by simp [μ, equiv_mul])
   Bialgebra.ofMulCoalgHom μ hμ h
 
 section Ring
@@ -302,10 +303,7 @@ noncomputable def IsGauge.twistEquiv (h : IsGauge σ τ v) : τ.Twist ≃ₐc[R]
     (by simp [CoalgHom.id_convConj_comp_id_convConj])
     (by simp [CoalgHom.id_convConj_comp_id_convConj]))).trans (Twist.equiv σ).symm
   map_mul' x y := (Twist.equiv σ).injective (by
-    have he (z : H) : (CoalgHom.id R H).convConj v z =
-        LinearMap.convConj v (CoalgHom.id R H : H →ₗ[R] H) z :=
-      DFunLike.congr_fun (CoalgHom.convConj_toLinearMap v (CoalgHom.id R H)) z
-    simpa [he] using
+    simpa [CoalgHom.convConj_apply] using
       h.convConj_mulCoalgHom (Twist.equiv τ x) (Twist.equiv τ y))
 
 @[simp]

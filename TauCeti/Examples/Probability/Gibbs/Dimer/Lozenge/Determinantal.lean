@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Determinantal
+public import TauCeti.Combinatorics.Tiling.Lozenge.SineWeights
 public import TauCeti.Examples.Combinatorics.Tiling.Lozenge.CharacteristicFunction
 import TauCeti.Examples.Combinatorics.Tiling.Lozenge.KernelAngles
+import TauCeti.Examples.Combinatorics.Tiling.Lozenge.SineWeights
 
 /-!
 # Checks for the determinantal Gibbs measure of liquid weights
@@ -19,6 +21,8 @@ import TauCeti.Examples.Combinatorics.Tiling.Lozenge.KernelAngles
 * For one lozenge the formula gives the densities `θ_k / π`, which sum to `1`.
 * Two different lozenges sharing a face never both occur: the determinant has two equal rows or two
   equal columns.
+* At the slope `(1/3, 1/3)` the sine weights are `√3/2` times the uniform weights, and they have the
+  same determinantal measure as the uniform weights.
 -/
 
 public section
@@ -86,5 +90,18 @@ theorem lozengeLiquidMeasure_real_setOf_and_eq_zero {w : Fin 3 → ℝ}
   rcases h with h | h
   · exact Matrix.det_zero_of_column_eq zero_ne_one fun i => by simp [h]
   · exact Matrix.det_zero_of_row_eq zero_ne_one (by ext j; simp [h])
+
+/-- The determinantal measure of the sine weights of `(1/3, 1/3)` is that of the uniform
+weights. -/
+theorem lozengeLiquidMeasure_lozengeSineWeights_third_third
+    (h : IsLiquidWeights (lozengeSineWeights (1 / 3) (1 / 3) 0)
+      (lozengeSineWeights (1 / 3) (1 / 3) 1) (lozengeSineWeights (1 / 3) (1 / 3) 2)) :
+    lozengeLiquidMeasure (lozengeSineWeights (1 / 3) (1 / 3)) h =
+      lozengeLiquidMeasure (fun _ => 1) LozengeCharFun.isLiquidWeights_one_one_one := by
+  refine Eq.trans ?_ (lozengeLiquidMeasure_const_mul (w := fun _ => 1)
+    LozengeCharFun.isLiquidWeights_one_one_one (c := √3 / 2) (by positivity))
+  congr 1
+  rw [LozengeSineWeights.lozengeSineWeights_third_third]
+  simp only [mul_one]
 
 end TauCeti.Examples.LozengeDeterminantal
