@@ -80,8 +80,8 @@ theorem riemannCurvatureNorm_sq_prodTangentSpace
   let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g₁.toRiemannianMetric⟩
   let _ : RiemannianBundle (TangentSpace J : N → Type _) := ⟨g₂.toRiemannianMetric⟩
   have hg : (g₁.prodTangentSpace g₂).toRiemannianMetric = RiemannianBundle.g := by
-    rw [prodTangentSpace_toRiemannianMetric, TauCeti.Manifold.riemannianBundleProd_g]
-    rfl
+    exact congrArg (fun b : RiemannianBundle (fun q : M × N ↦ TangentSpace (I.prod J) q) ↦ b.g)
+      (g₁.prodTangentSpace_riemannianBundle_eq_instRiemannianBundleProd g₂)
   rw [(g₁.prodTangentSpace g₂).riemannCurvatureNorm_eq_of_toRiemannianMetric_eq hg p,
     TauCeti.Manifold.riemannCurvatureNorm_sq_leviCivitaConnection_prod, riemannCurvatureNorm_def,
     riemannCurvatureNorm_def]

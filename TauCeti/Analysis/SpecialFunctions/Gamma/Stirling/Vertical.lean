@@ -76,10 +76,9 @@ Negative `t` reduces to positive `t` by `Γ(conj s) = conj (Γ s)`.
 * `TauCeti.exists_norm_Gamma_add_I_le_of_isCompact`: the sharp bound for `Γ(w + i y)` at all
   heights, with one constant for all `w` in a compact set of points whose real parts are not
   nonpositive integers.
-* `TauCeti.exists_norm_Gamma_add_vertical_strip_le`,
-  `TauCeti.exists_norm_inv_Gamma_add_vertical_strip_le`: bounds for the shifted values
-  `‖Γ(w + x + i T)‖` (for `|T|` large) and `‖Γ(w + x + i T)⁻¹‖`, uniform in `x ∈ [A, B]`, of the
-  form `C (1 + |T|) ^ K exp (-π |T| / 2)` and `C (1 + |T|) ^ K exp (π |T| / 2)`.
+* `TauCeti.exists_norm_Gamma_add_vertical_strip_le`: the bound
+  `‖Γ(w + x + i T)‖ ≤ C (1 + |T|) ^ K exp (-π |T| / 2)` for the shifted values, uniform in
+  `x ∈ [A, B]`, for `|T|` large.
 * `TauCeti.exists_norm_inv_Gamma_vertical_strip_le`,
   `TauCeti.exists_norm_deriv_inv_Gamma_vertical_strip_le`,
   `TauCeti.exists_norm_inv_Gamma_and_deriv_ball_add_I_le`: uniform upper bounds for `‖(Γ s)⁻¹‖`
@@ -601,7 +600,7 @@ theorem exists_norm_inv_Gamma_vertical_strip_le (a b : ℝ) :
           gcongr
           exact (le_max_left C₁ C_mid).trans (le_max_left _ 1)
 
-/-- Comparison of the polynomial factors in the shifted strip bounds: for `s = w + (x + i T)`,
+/-- Comparison of the polynomial factors in the shifted strip bound: for `s = w + (x + i T)`,
 `e ≤ K` and `0 ≤ K`, `(1 + |Im s|) ^ e ≤ (1 + |Im w|) ^ K (1 + |T|) ^ K`. -/
 private theorem one_add_abs_im_add_rpow_le (w : ℂ) (x T : ℝ) {e K : ℝ} (he : e ≤ K)
     (hK : 0 ≤ K) :
@@ -613,15 +612,6 @@ private theorem one_add_abs_im_add_rpow_le (w : ℂ) (x T : ℝ) {e K : ℝ} (he
         Real.rpow_le_rpow (by positivity) (by nlinarith [abs_nonneg T, abs_nonneg w.im]) hK
     _ = (1 + |w.im|) ^ K * (1 + |T|) ^ K := Real.mul_rpow (by positivity) (by positivity)
 
-/-- Comparison of the growing exponential factors in the shifted strip bounds: for
-`s = w + (x + i T)`, `exp (π |Im s| / 2) ≤ exp (π |Im w| / 2) exp (π |T| / 2)`. -/
-private theorem exp_abs_im_add_le (w : ℂ) (x T : ℝ) :
-    Real.exp ((π / 2) * |(w + (x + T * I)).im|) ≤
-      Real.exp ((π / 2) * |w.im|) * Real.exp ((π / 2) * |T|) := by
-  have hup : |(w + (x + T * I)).im| ≤ |w.im| + |T| := by simpa using abs_add_le w.im T
-  rw [← Real.exp_add]
-  exact Real.exp_le_exp.mpr (by nlinarith [Real.pi_pos])
-
 /-- For `s = w + (x + i T)`, `|T| - |Im w| ≤ |Im s|`. -/
 private theorem abs_sub_abs_im_le_abs_im_add (w : ℂ) (x T : ℝ) :
     |T| - |w.im| ≤ |(w + (x + T * I)).im| := by
@@ -629,7 +619,7 @@ private theorem abs_sub_abs_im_le_abs_im_add (w : ℂ) (x T : ℝ) :
   rw [abs_neg, sub_neg_eq_add, add_comm] at this
   simpa using this
 
-/-- Comparison of the decaying exponential factors in the shifted strip bounds: for
+/-- Comparison of the exponential factors in the shifted strip bound: for
 `s = w + (x + i T)`, `exp (-π |Im s| / 2) ≤ exp (π |Im w| / 2) exp (-π |T| / 2)`. -/
 private theorem exp_neg_abs_im_add_le (w : ℂ) (x T : ℝ) :
     Real.exp (-(π / 2) * |(w + (x + T * I)).im|) ≤
@@ -661,27 +651,6 @@ theorem exists_norm_Gamma_add_vertical_strip_le (w : ℂ) (A B : ℝ) :
           (exp_neg_abs_im_add_le w x T) (by positivity) (by positivity)
     _ = C₀ * (1 + m) ^ K * Real.exp ((π / 2) * m) * (1 + |T|) ^ K *
           Real.exp (-(π / 2) * |T|) := by ring
-
-/-- Shifted Stirling bound for the reciprocal Gamma function on a vertical strip, uniform in the
-real part: for `w : ℂ` and `A ≤ x ≤ B`, `‖Γ(w + x + i T)⁻¹‖ ≤ C (1 + |T|) ^ K exp (π |T| / 2)`. -/
-theorem exists_norm_inv_Gamma_add_vertical_strip_le (w : ℂ) (A B : ℝ) :
-    ∃ C ≥ 0, ∃ K : ℝ, ∀ x ∈ Icc A B, ∀ T : ℝ,
-      ‖(Complex.Gamma (w + (x + T * I)))⁻¹‖ ≤ C * (1 + |T|) ^ K * Real.exp ((π / 2) * |T|) := by
-  obtain ⟨C₀, hC₀, h⟩ := exists_norm_inv_Gamma_vertical_strip_le (w.re + A) (w.re + B)
-  set m := |w.im|
-  set K := max (1 / 2 - w.re - A) 0
-  refine ⟨C₀ * (1 + m) ^ K * Real.exp ((π / 2) * m), by positivity, K, fun x hx T ↦ ?_⟩
-  set s : ℂ := w + (x + T * I)
-  have hre : s.re = w.re + x := by simp [s]
-  calc ‖(Complex.Gamma s)⁻¹‖ ≤ C₀ * (1 + |s.im|) ^ (1 / 2 - s.re) * Real.exp ((π / 2) * |s.im|) :=
-        h s (by rw [hre]; exact ⟨by linarith [hx.1], by linarith [hx.2]⟩)
-    _ ≤ C₀ * ((1 + m) ^ K * (1 + |T|) ^ K) *
-          (Real.exp ((π / 2) * m) * Real.exp ((π / 2) * |T|)) :=
-        mul_le_mul (mul_le_mul_of_nonneg_left (one_add_abs_im_add_rpow_le w x T
-            (le_max_of_le_left (by rw [hre]; linarith [hx.1])) (le_max_right _ _)) hC₀.le)
-          (exp_abs_im_add_le w x T) (by positivity) (by positivity)
-    _ = C₀ * (1 + m) ^ K * Real.exp ((π / 2) * m) * (1 + |T|) ^ K *
-          Real.exp ((π / 2) * |T|) := by ring
 
 /-- Uniform upper bound for the derivative of the entire function `z ↦ (Γ z)⁻¹` across a vertical
 strip `a ≤ Re s ≤ b`:

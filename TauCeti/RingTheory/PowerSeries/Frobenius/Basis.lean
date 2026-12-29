@@ -52,6 +52,8 @@ and Hausdorffness for the same ideal.
 ## Main results
 
 * `PowerSeries.frobeniusSubst_eq_expand`: if `p = 0` in `S`, then `φ` is the expansion by `p`.
+* `PowerSeries.natCast_dvd_frobeniusSubst_sub_expand`: over every `R`, `φ` is congruent modulo `p`
+  to the expansion by `p`.
 * `PowerSeries.frobeniusSubst_frobeniusSubst`: the substitutions for `p` and `q` compose to the one
   for `p * q`.
 * `PowerSeries.natCast_dvd_pow_sub_frobeniusSubst`: `p ∣ g ^ p - φ g` when the Frobenius of
@@ -159,6 +161,12 @@ theorem frobeniusSubst_eq_expand [hp : Fact p.Prime] {S : Type*} [CommRing S]
   rw [frobeniusSubst_apply, expand_apply, hr, hp']
   simp
 
+/-- Modulo `p`, the Frobenius substitution is the expansion `g ↦ g (X ^ p)`. -/
+theorem natCast_dvd_frobeniusSubst_sub_expand [hp : Fact p.Prime] (g : R⟦X⟧) :
+    (p : R⟦X⟧) ∣ frobeniusSubst R p g - expand p hp.out.ne_zero g := by
+  rw [← map_natCast C, C_dvd_iff_map_mk_eq_zero, map_sub, map_frobeniusSubst,
+    frobeniusSubst_eq_expand p (Ideal.Quotient.natCast_singleton_self p), map_expand, sub_self]
+
 /-- **The Frobenius substitution modulo `p`.** If `p ∣ r ^ p - r` for every `r : R`, that is the
 Frobenius of `R ⧸ p` is the identity, then `φ g` is congruent to `g ^ p` modulo `p`. -/
 theorem natCast_dvd_pow_sub_frobeniusSubst [Fact p.Prime] (hF : ∀ r : R, (p : R) ∣ r ^ p - r)
@@ -171,11 +179,7 @@ theorem natCast_dvd_pow_sub_frobeniusSubst [Fact p.Prime] (hF : ∀ r : R, (p : 
     simp only [pow_one, MvPowerSeries.map_id, RingHom.id_apply] at h
     -- `PowerSeries.expand` is by definition `MvPowerSeries.expand` in one variable.
     exact h
-  -- Modulo `p`, `φ` is the expansion by `p`.
-  have h₂ : (p : R⟦X⟧) ∣ expand p hp g - frobeniusSubst R p g := by
-    rw [← map_natCast C, C_dvd_iff_map_mk_eq_zero, map_sub, map_frobeniusSubst,
-      frobeniusSubst_eq_expand p (Ideal.Quotient.natCast_singleton_self p), map_expand, sub_self]
-  simpa using dvd_add h₁ h₂
+  simpa using dvd_sub h₁ (natCast_dvd_frobeniusSubst_sub_expand p g)
 
 /-! ### The Frobenius scalar algebra -/
 

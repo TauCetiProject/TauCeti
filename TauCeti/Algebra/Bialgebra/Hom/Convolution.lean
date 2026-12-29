@@ -67,12 +67,19 @@ def convPostcomp (g : A →ₐc[R] B) : WithConv (C →ₐc[R] A) →* WithConv 
 theorem convPostcomp_apply (g : A →ₐc[R] B) (f : WithConv (C →ₐc[R] A)) :
     convPostcomp C g f = toConv (g.comp f.ofConv) := (rfl)
 
+omit [Coalgebra.IsCocomm R C] [Coalgebra.IsCocomm R D] in
+/-- The composite of the convolution unit with a bialgebra morphism is the convolution unit. -/
+@[simp]
+theorem convOne_comp (g : D →ₐc[R] C) :
+    (1 : WithConv (C →ₐc[R] A)).ofConv.comp g = (1 : WithConv (D →ₐc[R] A)).ofConv := by
+  ext; simp
+
 variable (A) in
 /-- Composition with a fixed bialgebra morphism `g : D → C`, as a homomorphism of convolution
 monoids. -/
 def convPrecomp (g : D →ₐc[R] C) : WithConv (C →ₐc[R] A) →* WithConv (D →ₐc[R] A) where
   toFun f := toConv (f.ofConv.comp g)
-  map_one' := by ext; simp
+  map_one' := by rw [convOne_comp, toConv_ofConv]
   map_mul' f₁ f₂ := convToAlgHom_injective <| by
     have h (f : WithConv (C →ₐc[R] A)) : convToAlgHom R A D (toConv (f.ofConv.comp g)) =
         (mapDomain g).comp (convToAlgHom R A C) f := by simp [comp_toAlgHom]

@@ -8,12 +8,13 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
 
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
 /-!
 # The negative half of the specialized integral form
 
 For a commutative `ℤ[v, v⁻¹]`-algebra `R` this file studies the algebra `R ⊗ U_A⁻`, its generators
-`Fᵢ^(n)`, its map to the specialized integral form, and its base change maps. In particular it
+`Fᵢ^(n)`, and the maps from `R ⊗ U_A⁻` to `S ⊗ U_A` and `S ⊗ U_A⁻` for `R`-algebras `S`. The file
 gives three ways to construct homomorphisms from `R ⊗ U_A⁻` with given values on the `Fᵢ^(n)`: from
 the relations between the `Fᵢ^(n)`, from a homomorphism over an `R`-algebra, and by base change.
 
@@ -21,14 +22,19 @@ the relations between the `Fᵢ^(n)`, from a homomorphism over an `R`-algebra, a
 
 * `TauCeti.QuantizedEnvelopingAlgebra.NegativeBaseChange`: the algebra `R ⊗ U_A⁻`.
 * `TauCeti.QuantizedEnvelopingAlgebra.negativeDividedF`: the element `1 ⊗ Fᵢ^(n)`.
-* `TauCeti.QuantizedEnvelopingAlgebra.negativeToForm`: the map `R ⊗ U_A⁻ → S ⊗ U_A`.
-* `TauCeti.QuantizedEnvelopingAlgebra.negativeMap`: the map `R ⊗ U_A⁻ → S ⊗ U_A⁻`.
-* `TauCeti.QuantizedEnvelopingAlgebra.negativeWord`: the words in the `Fᵢ^(n)`.
+* `TauCeti.QuantizedEnvelopingAlgebra.negativeToForm`: the map `R ⊗ U_A⁻ → S ⊗ U_A`, for an
+  `R`-algebra `S`.
+* `TauCeti.QuantizedEnvelopingAlgebra.negativeMap`: the map `R ⊗ U_A⁻ → S ⊗ U_A⁻`, for an
+  `R`-algebra `S`.
+* `TauCeti.QuantizedEnvelopingAlgebra.negativeWord`: the words in the `Fᵢ^(n)`, as a map from
+  a free algebra to `R ⊗ U_A⁻`.
 
 ## Main results
 
 * `TauCeti.QuantizedEnvelopingAlgebra.negativeMap_injective`: if `R` is contained in `S` and
   `U_A⁻` is flat over `ℤ[v, v⁻¹]`, the map `R ⊗ U_A⁻ → S ⊗ U_A⁻` is injective.
+* `TauCeti.QuantizedEnvelopingAlgebra.adjoin_range_negativeDividedF`: the `Fᵢ^(n)` generate
+  `R ⊗ U_A⁻`.
 * `TauCeti.QuantizedEnvelopingAlgebra.negative_algHom_ext`: homomorphisms from `R ⊗ U_A⁻` are
   determined by the images of the `Fᵢ^(n)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_negative_algHom_iff`: elements `bᵢₙ` of an
@@ -39,8 +45,9 @@ the relations between the `Fᵢ^(n)`, from a homomorphism over an `R`-algebra, a
   `R ⊗ U_A⁻(D) → R ⊗ U_A⁻(D')` that sends `Fᵢ^(n)` to `bᵢₙ`.
   `AlgHom.existsUnique_negative_algHom_of_map` is the case where `R` is contained in `S` and
   `U_A⁻(D')` is flat over `ℤ[v, v⁻¹]`.
-* `TauCeti.QuantizedEnvelopingAlgebra.negativeBaseChangeMap`: the base change of a homomorphism,
-  with its values on pure tensors in `AlgHom.negativeBaseChangeMap_tmul`.
+* `TauCeti.QuantizedEnvelopingAlgebra.negativeBaseChangeMap`: the base change to `S` of a
+  homomorphism `R ⊗ U_A⁻(D) → R ⊗ U_A⁻(D')`. `AlgHom.negativeBaseChangeMap_tmul` gives the values of
+  the base change on pure tensors.
 
 ## References
 
@@ -123,6 +130,16 @@ theorem negativeMap_injective [FaithfulSMul R S]
     ((Algebra.ofId R S).restrictScalars ℤ[T;T⁻¹]).toLinearMap
     (FaithfulSMul.algebraMap_injective R S)
 
+/-- The `Fᵢ^(n)` generate `R ⊗ U_A⁻`. -/
+theorem adjoin_range_negativeDividedF :
+    Algebra.adjoin R (Set.range fun p : ι × ℕ => negativeDividedF D R p.1 p.2) = ⊤ := by
+  have h := Algebra.TensorProduct.adjoin_one_tmul_image_eq_top (A := R) _
+    (Algebra.adjoin_range_eq_top_of_adjoin_range_coe_eq
+      (fun p : ι × ℕ => ⟨_, quantumDividedPower_f_mem_integralFormNegative p.1 p.2⟩)
+      (integralFormNegative_def D (FractionRing ℤ[T;T⁻¹])).symm)
+  rw [← Set.range_comp] at h
+  simpa only [negativeDividedF_def, Function.comp_def] using h
+
 /-- The words in the divided powers `Fᵢ^(n)`, as a map from a free algebra. -/
 noncomputable def negativeWord : FreeAlgebra R (ι × ℕ) →ₐ[R] NegativeBaseChange D R :=
   FreeAlgebra.lift R fun p => negativeDividedF D R p.1 p.2
@@ -135,15 +152,7 @@ theorem negativeWord_ι (i : ι) (n : ℕ) :
 /-- The words in the `Fᵢ^(n)` span `R ⊗ U_A⁻`. -/
 theorem negativeWord_surjective : Function.Surjective (negativeWord D R) := by
   rw [← AlgHom.range_eq_top, negativeWord, ← Algebra.adjoin_range_eq_range_freeAlgebra_lift]
-  have h {U : Subalgebra ℤ[T;T⁻¹] (QuantizedEnvelopingAlgebra D
-      (laurentParameter (FractionRing ℤ[T;T⁻¹])))} {s} (hU : U = Algebra.adjoin _ s) :
-      Algebra.adjoin ℤ[T;T⁻¹] (((↑) : U → _) ⁻¹' s) = ⊤ := by
-    subst hU
-    exact Algebra.adjoin_adjoin_coe_preimage
-  refine top_le_iff.1 ((Algebra.TensorProduct.adjoin_one_tmul_image_eq_top _
-    (h (integralFormNegative_def D _))).ge.trans (Algebra.adjoin_mono ?_))
-  rintro _ ⟨⟨_, _⟩, ⟨p, rfl⟩, rfl⟩
-  exact ⟨p, negativeDividedF_def D R p.1 p.2⟩
+  exact adjoin_range_negativeDividedF D R
 
 /-- Algebra homomorphisms from `R ⊗ U_A⁻` are determined by the images of the `Fᵢ^(n)`. -/
 theorem negative_algHom_ext {B : Type*} [Semiring B] [Algebra R B]

@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Action
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet
+public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Asymptotic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent
 import TauCeti.Analysis.ODE.PeriodicOrbitLimit.Convergence
 import TauCeti.Geometry.Symplectic.Floer.Compactness.Limit
 import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay.SquareIntegrable
-import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Basic
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.ThinNeck
 import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
 
@@ -29,13 +29,17 @@ restriction on the growth of `H₋` and `H₊`. When moreover the one-periodic o
 in `B` are nondegenerate, this file describes the cylinders near the ends, one at a time and along a
 convergent sequence.
 
-* **One cylinder.** Its loops converge uniformly to a one-periodic orbit at each end
+* **One cylinder.** Beyond the radius of the data it is a Floer half-cylinder of the end data
+  (`TauCeti.SymplecticForm.isFloerHalfCylinder_of_mem_floerCylinderSet`). Its loops converge
+  uniformly to a one-periodic orbit at each end
   (`TauCeti.SymplecticForm.exists_periodic_tendstoUniformly_atTop_of_mem_floerCylinderSet`,
   `TauCeti.SymplecticForm.exists_periodic_tendstoUniformly_atBot_of_mem_floerCylinderSet`). If one
   point of the loops is known to converge to a point of an orbit, the loops converge uniformly to
   that orbit, nondegenerate or not
   (`TauCeti.SymplecticForm.tendstoUniformly_atTop_of_mem_floerCylinderSet`,
-  `TauCeti.SymplecticForm.tendstoUniformly_atBot_of_mem_floerCylinderSet`). The defect
+  `TauCeti.SymplecticForm.tendstoUniformly_atBot_of_mem_floerCylinderSet`), and the actions of the
+  loops tend to its action
+  (`TauCeti.SymplecticForm.tendsto_hamiltonianAction_of_mem_floerCylinderSet`). The defect
   `∂t u - X_{H±}(u)` decays there
   (`TauCeti.SymplecticForm.tendstoUniformlyOn_sliceDefect_atTop_of_mem_floerCylinderSet`,
   `TauCeti.SymplecticForm.tendstoUniformlyOn_sliceDefect_atBot_of_mem_floerCylinderSet`).
@@ -129,6 +133,20 @@ private theorem setLIntegral_neg_le (hu : u ∈ ω.floerCylinderSet J Ks Kt B E)
     rw [(floer_neg hcyl hu (hSR hz.1)).2]]
   exact (lintegral_mono_set (prod_mono (subset_univ _) le_rfl)).trans
     (setLIntegral_floerEnergyDensity_le_of_mem_floerCylinderSet hu)
+
+/-- **The positive end of a cylinder is a half-cylinder.** Beyond `R`, a Floer cylinder with values
+in `B` and energy at most `E` whose loops converge uniformly to `x` at `+∞` is a Floer half-cylinder
+of the data `(H₊, J₊)` of the positive end. -/
+theorem isFloerHalfCylinder_of_mem_floerCylinderSet (hu : u ∈ ω.floerCylinderSet J Ks Kt B E)
+    {x : ℝ → V} (hlim : TendstoUniformly (fun s t ↦ u (s, t)) x atTop) :
+    ω.IsFloerHalfCylinder Hp Jp B E R x u where
+  contDiffOn := (contDiff_of_mem_floerCylinderSet hu).contDiffOn
+  periodic s _ := periodic_of_mem_floerCylinderSet hu s
+  mem _ _ _ := mem_of_mem_floerCylinderSet hu _
+  isComplexLinearMap _ hz := (floer_pos hcyl hu (mem_Ioi.1 hz.1).le).1
+  setLIntegral_floerEnergyDensity_le :=
+    setLIntegral_pos_le hcyl hu measurableSet_Ioi Ioi_subset_Ici_self
+  tendstoUniformly := hlim
 
 end Ends
 
@@ -320,9 +338,12 @@ theorem tendstoUniformly_atBot_of_mem_floerCylinderSet {L : ℝ≥0}
     (fun y _ hy hy0 ↦ ω.eq_of_hasDerivAt_hamiltonianVectorField_of_apply_eq _ hL hx hy hy0) hux
 
 omit hJper in
-/-- The actions of the loops of a cylinder converge to the action of the loop to which they
-converge uniformly, along `s → ∞` or `s → -∞`. -/
-private theorem tendsto_hamiltonianAction_of_mem {H : ℝ → V → ℝ}
+/-- **The action of the loops of a cylinder at its ends.** Let the Floer data be smooth and
+cylindrical near the ends, with `Ks` and `Kt` of period one in `t` and `J` tamed by `ω` on the
+compact set `B`. If the loops `u(s, ·)` of a Floer cylinder with values in `B` and finite energy
+converge uniformly to an orbit `x` of `H`, along `s → ∞` or `s → -∞`, then their actions for `H`
+converge to the action of `x`. -/
+theorem tendsto_hamiltonianAction_of_mem_floerCylinderSet {H : ℝ → V → ℝ}
     (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) {l : Filter ℝ} [l.NeBot] [l.IsCountablyGenerated]
     (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) {x : ℝ → V}
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
@@ -348,8 +369,8 @@ private theorem hamiltonianAction_slice_mem_Icc_pos (hu : u ∈ ω.floerCylinder
       Icc (ω.hamiltonianAction Hp x - max E 0) (ω.hamiltonianAction Hp x) := by
   obtain ⟨-, hH⟩ := hcyl.contDiff_endData_pos hJ hKt
   have hJet := hcyl.tames_almostComplex_pos hJt
-  have hA := tendsto_hamiltonianAction_of_mem hcyl hKs hKt hJ hKsper hKtper hB hJt hH hu hx
-    hlim
+  have hA := tendsto_hamiltonianAction_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper hB hJt
+    hH hu hx hlim
   exact ω.hamiltonianAction_mem_Icc_of_tendsto_hamiltonianAction (hH.of_le (by simp))
     (contDiff_of_mem_floerCylinderSet hu).contDiffOn
     (fun s _ t ↦ periodic_of_mem_floerCylinderSet hu s t)
@@ -368,8 +389,8 @@ private theorem hamiltonianAction_slice_mem_Icc_neg (hu : u ∈ ω.floerCylinder
       Icc (ω.hamiltonianAction Hm x) (ω.hamiltonianAction Hm x + max E 0) := by
   obtain ⟨-, hH⟩ := hcyl.contDiff_endData_neg hJ hKt
   have hJet := hcyl.tames_almostComplex_neg hJt
-  have hA := tendsto_hamiltonianAction_of_mem hcyl hKs hKt hJ hKsper hKtper hB hJt hH hu hx
-    hlim
+  have hA := tendsto_hamiltonianAction_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper hB hJt
+    hH hu hx hlim
   have hF (z : ℝ × ℝ) (hz : z ∈ Iio (-R) ×ˢ Icc (0 : ℝ) 1) :=
     (floer_neg hcyl hu (mem_Iio.1 hz.1).le).1
   have hEn := ω.setLIntegral_floerEnergyDensity_Iic_eq_of_tendsto_hamiltonianAction
@@ -407,8 +428,8 @@ theorem hamiltonianAction_mem_Icc_of_tendstoLocallyUniformly_atTop {x y : ℝ �
     ω.hamiltonianAction Hp y ∈
       Icc (ω.hamiltonianAction Hp x - max E 0) (ω.hamiltonianAction Hp x) := by
   have hH := (hcyl.contDiff_endData_pos hJ hKt).2
-  refine isClosed_Icc.mem_of_tendsto (tendsto_hamiltonianAction_of_mem hcyl hKs hKt hJ hKsper hKtper
-    hB hJt hH hv hy hvy) ((eventually_gt_atTop R).mono fun s hs ↦ ?_)
+  refine isClosed_Icc.mem_of_tendsto (tendsto_hamiltonianAction_of_mem_floerCylinderSet hcyl hKs hKt
+    hJ hKsper hKtper hB hJt hH hv hy hvy) ((eventually_gt_atTop R).mono fun s hs ↦ ?_)
   exact isClosed_Icc.mem_of_tendsto
     (ω.tendsto_hamiltonianAction_slice_of_tendstoLocallyUniformly hH.continuous
       (.of_forall fun n ↦ contDiff_of_mem_floerCylinderSet (n := 1) (hw n))
@@ -430,8 +451,8 @@ theorem hamiltonianAction_mem_Icc_of_tendstoLocallyUniformly_atBot {x y : ℝ �
     ω.hamiltonianAction Hm y ∈
       Icc (ω.hamiltonianAction Hm x) (ω.hamiltonianAction Hm x + max E 0) := by
   have hH := (hcyl.contDiff_endData_neg hJ hKt).2
-  refine isClosed_Icc.mem_of_tendsto (tendsto_hamiltonianAction_of_mem hcyl hKs hKt hJ hKsper hKtper
-    hB hJt hH hv hy hvy) ((eventually_lt_atBot (-R)).mono fun s hs ↦ ?_)
+  refine isClosed_Icc.mem_of_tendsto (tendsto_hamiltonianAction_of_mem_floerCylinderSet hcyl hKs hKt
+    hJ hKsper hKtper hB hJt hH hv hy hvy) ((eventually_lt_atBot (-R)).mono fun s hs ↦ ?_)
   exact isClosed_Icc.mem_of_tendsto
     (ω.tendsto_hamiltonianAction_slice_of_tendstoLocallyUniformly hH.continuous
       (.of_forall fun n ↦ contDiff_of_mem_floerCylinderSet (n := 1) (hw n))
@@ -459,8 +480,8 @@ private theorem exists_eventually_forall_norm_sub_le_pos {L : ℝ≥0}
   have hJeper := hcyl.periodic_almostComplex_pos hJper
   have hJet := hcyl.tames_almostComplex_pos hJt
   have hAct (u : ℝ × ℝ → V) (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) {x : ℝ → V} :=
-    tendsto_hamiltonianAction_of_mem hcyl hKs hKt hJ hKsper hKtper hB hJt hH (l := atTop) hu
-      (x := x)
+    tendsto_hamiltonianAction_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper hB hJt hH
+      (l := atTop) hu (x := x)
   have hyB := mem_of_tendsto_of_mem_floerCylinderSet hB.isClosed hv hvy.tendsto_at
   have hyper := periodic_of_tendsto_of_mem_floerCylinderSet hv hvy.tendsto_at
   have hwv (s : ℝ) : Tendsto (fun n ↦ w n (s, 0)) atTop (𝓝 (v (s, 0))) :=
@@ -502,8 +523,8 @@ private theorem exists_eventually_forall_norm_sub_le_neg {L : ℝ≥0}
   have hJeper := hcyl.periodic_almostComplex_neg hJper
   have hJet := hcyl.tames_almostComplex_neg hJt
   have hAct (u : ℝ × ℝ → V) (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) {x : ℝ → V} :=
-    tendsto_hamiltonianAction_of_mem hcyl hKs hKt hJ hKsper hKtper hB hJt hH (l := atBot) hu
-      (x := x)
+    tendsto_hamiltonianAction_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper hB hJt hH
+      (l := atBot) hu (x := x)
   have hyB := mem_of_tendsto_of_mem_floerCylinderSet hB.isClosed hv hvy.tendsto_at
   have hyper := periodic_of_tendsto_of_mem_floerCylinderSet hv hvy.tendsto_at
   have hwv (s : ℝ) : Tendsto (fun n ↦ w n (s, 0)) atTop (𝓝 (v (s, 0))) :=

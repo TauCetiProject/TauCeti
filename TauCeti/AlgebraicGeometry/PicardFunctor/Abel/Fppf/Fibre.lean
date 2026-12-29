@@ -6,7 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Fibre
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf.Basic
 
 /-!
 # Fibres of the Abel map after fppf sheafification
@@ -53,8 +53,7 @@ theorem relativePicardToFppfSheafOfMul_app_abelMap_app_eq_mk_iff_exists_cover
             ((InvertibleSheaf.pullback ((Over.pullback f).map g).left).obj L).obj),
           (InvertibleSheaf.twistedToUnit _ _ ψ).imageIdealSheaf =
             ((relativeEffectiveCartierSubfunctor f).toFunctor.map g.op D).val := by
-  let a := (LineBundleClass.mk ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp
-    D.property).isEffectiveCartier.toInvertibleSheaf)⁻¹
+  let a := divisorBundleClass f D
   let b := LineBundleClass.mk L
   have hD : (abelMap f).app (op T) (ULift.up D) =
       (QuotientGroup.mk a : (relativePicardPresheaf f).obj (op T)) :=

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
+import TauCeti.CategoryTheory.Limits.Preserves.FunctorCategory
 
 /-!
 # Product comparisons and preservation of coproducts
@@ -17,6 +18,9 @@ cocone to preserve. So a functor preserves all colimits of shape `Discrete J` as
 preserves the coproducts of shape `J` that exist. This reduces a proof of coproduct preservation
 to the case of an existing coproduct, where its cofan and the comparison map are available.
 
+A functor which is, objectwise and naturally, a coproduct of functors that preserve a colimit also
+preserves it.
+
 ## Main results
 
 * `CategoryTheory.Limits.piComparison_id`: the comparison for an existing product under
@@ -25,6 +29,8 @@ to the case of an existing coproduct, where its cofan and the comparison map are
   comparison for a composite functor is the composite of the comparisons.
 * `CategoryTheory.Limits.preservesColimitsOfShape_discrete_of_hasCoproduct`: a functor that
   preserves every existing coproduct of shape `J` preserves all colimits of shape `Discrete J`.
+* `CategoryTheory.Limits.preservesColimit_of_isColimit_cofan`: a natural coproduct of functors
+  that preserve a colimit preserves it.
 -/
 
 public section
@@ -89,5 +95,16 @@ lemma preservesColimitsOfShape_discrete_of_hasCoproduct {C : Type u'} [Category.
     · exact h X hX
     · exact ⟨fun hc ↦ (hX ⟨⟨_, hc⟩⟩).elim⟩
   exact preservesColimitsOfShape_of_discrete F
+
+/-- A functor `F` whose values are, naturally, coproducts of the values of functors `G s` preserves
+every colimit that all the `G s` preserve. -/
+lemma preservesColimit_of_isColimit_cofan {J C D : Type*} [Category* J] [Category* C]
+    [Category* D] {K : J ⥤ D} {F : D ⥤ C} {S : Type*} {G : S → D ⥤ C} (ι : ∀ s, G s ⟶ F)
+    (hι : ∀ X, IsColimit (Cofan.mk (F.obj X) fun s ↦ (ι s).app X))
+    [∀ s, PreservesColimit K (G s)] : PreservesColimit K F :=
+  have (s : Discrete S) : PreservesColimit K ((Discrete.functor G).obj s) :=
+    inferInstanceAs (PreservesColimit K (G s.as))
+  preservesColimit_of_isColimit_mapCocone_evaluation (Cofan.mk F ι) fun X ↦
+    (Cofan.isColimitMapCoconeEquiv _ _ _).symm (hι X)
 
 end CategoryTheory.Limits

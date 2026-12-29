@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Subgroup.Centralizer
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.InvariantCosets
+import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
 # Rational conjugacy classes inside a geometric conjugacy class
@@ -164,6 +164,8 @@ end FixedOrbit
 
 section FixedConjClass
 
+open ConjPoint
+
 variable (G : Type*) {B : Type*} [Monoid G] [Group B] [MulDistribMulAction G B]
 
 /-- The **`G`-fixed points of the conjugacy class** of `δ`: the elements of `B` fixed by `G` that
@@ -214,45 +216,55 @@ theorem smul_coe_fixedConjClass {δ : B} (δ' : fixedConjClass G δ) (g : G) :
 theorem isConj_coe_fixedConjClass {δ : B} (δ' : fixedConjClass G δ) : IsConj δ (δ' : B) :=
   (mem_fixedConjClass_iff.mp δ'.property).1
 
-variable (B) in
-/-- The action of `B` on itself by conjugation, `b • δ = b * δ * b⁻¹`, through which the results on
-`TauCeti.fixedOrbit` specialise to `TauCeti.fixedConjClass`. It is not an instance, since it
-differs from the action of `B` on itself by left multiplication. -/
-private abbrev conjMulAction : MulAction B B :=
-  MulAction.compHom B (MulAut.conj (G := B))
+/-- `G` acts on the points of the conjugation action of `B` as it acts on `B`. Through this action
+the results on `TauCeti.fixedOrbit` specialise to `TauCeti.fixedConjClass`. -/
+private abbrev conjPointMulAction : MulAction G (ConjPoint B) :=
+  toPoint.symm.mulAction G
 
-/-- The conjugation action computes as `b • δ = b * δ * b⁻¹`. -/
-@[simp]
-private theorem conjMulAction_smul (b δ : B) :
-    @HSMul.hSMul B B B (@instHSMul B B (conjMulAction B).toSMul) b δ = b * δ * b⁻¹ :=
-  rfl
+attribute [local instance] conjPointMulAction
 
-/-- `G` acts compatibly with the conjugation action of `B` on itself. -/
-private theorem smulDistribClass_conjMulAction :
-    @SMulDistribClass G B B _ _ (conjMulAction B).toSMul :=
-  @SMulDistribClass.mk G B B _ _ (conjMulAction B).toSMul fun g b δ ↦ by
-    rw [conjMulAction_smul, conjMulAction_smul, smul_mul', smul_mul', smul_inv']
+/-- The action of `G` on a point is the action on the element. -/
+private theorem smul_toPoint_eq_toPoint_smul (g : G) (δ : B) : g • toPoint δ = toPoint (g • δ) := by
+  rw [Equiv.smul_def, Equiv.symm_symm, Equiv.symm_apply_apply]
 
-/-- Under conjugation, the stabilizer of `δ` is its centralizer. -/
-private theorem stabilizer_conjMulAction (δ : B) :
-    @MulAction.stabilizer B B _ (conjMulAction B) δ = Subgroup.centralizer {δ} :=
-  Subgroup.ext fun _ ↦ by
-    rw [@MulAction.mem_stabilizer_iff _ _ _ (conjMulAction B), conjMulAction_smul,
-      Subgroup.mem_centralizer_singleton_iff_mul_mul_inv_eq]
+/-- `G` acts compatibly with the conjugation action of `B`. -/
+private theorem smulDistribClass_conjPoint : SMulDistribClass G B (ConjPoint B) where
+  smul_distrib_smul g b p := by
+    obtain ⟨δ, rfl⟩ := toPoint.surjective p
+    simp only [smul_toPoint, smul_toPoint_eq_toPoint_smul, smul_mul', smul_inv']
+
+attribute [local instance] smulDistribClass_conjPoint
+
+/-- The point of an element fixed by `G` is fixed by `G`. -/
+private theorem smul_toPoint_eq_self {δ : B} (hδ : ∀ g : G, g • δ = δ) (g : G) :
+    g • toPoint δ = toPoint δ := by
+  rw [smul_toPoint_eq_toPoint_smul, hδ]
 
 /-- For `δ` fixed by `G`, the element `b⁻¹ * g • b` centralizes `δ` exactly when `g` fixes
 `b * δ * b⁻¹`. -/
 theorem inv_mul_smul_mem_centralizer_singleton_iff {δ : B} (hδ : ∀ g : G, g • δ = δ) (b : B)
     (g : G) : b⁻¹ * g • b ∈ Subgroup.centralizer {δ} ↔ g • (b * δ * b⁻¹) = b * δ * b⁻¹ := by
-  let _ := conjMulAction B
-  have := smulDistribClass_conjMulAction (G := G) (B := B)
-  rw [← stabilizer_conjMulAction]
-  simpa only [conjMulAction_smul] using inv_mul_smul_mem_stabilizer_iff hδ b g
+  rw [← stabilizer_toPoint, inv_mul_smul_mem_stabilizer_iff (smul_toPoint_eq_self hδ),
+    smul_toPoint, smul_toPoint_eq_toPoint_smul, toPoint.apply_eq_iff_eq]
 
 /-- Under conjugation, `fixedConjClass G δ` is the `G`-fixed points of the orbit of `δ`. -/
-private theorem mem_fixedConjClass_iff_mem_fixedOrbit {δ δ' : B} :
-    δ' ∈ fixedConjClass G δ ↔ δ' ∈ @fixedOrbit G B B _ _ (conjMulAction B) _ δ :=
-  and_congr_left' <| isConj_iff.trans <| by simp only [MulAction.mem_orbit_iff, conjMulAction_smul]
+private def fixedConjClassEquiv (δ : B) : fixedConjClass G δ ≃ fixedOrbit G B (toPoint δ) :=
+  toPoint.subtypeEquiv fun δ' ↦ by
+    simp only [mem_fixedConjClass_iff, mem_fixedOrbit_iff, isConj_iff, MulAction.mem_orbit_iff,
+      smul_toPoint, smul_toPoint_eq_toPoint_smul, toPoint.apply_eq_iff_eq]
+
+/-- The point of `fixedOrbit G B δ` that belongs to an element of `fixedConjClass G δ`. -/
+private theorem coe_fixedConjClassEquiv {δ : B} (δ' : fixedConjClass G δ) :
+    (fixedConjClassEquiv δ δ' : ConjPoint B) = toPoint (δ' : B) :=
+  rfl
+
+/-- The identification of `fixedConjClass G δ` with an orbit respects the actions of `Bᴳ`. -/
+private theorem fixedConjClassEquiv_smul {δ : B} (t : FixedPoints.subgroup G B)
+    (δ' : fixedConjClass G δ) :
+    fixedConjClassEquiv δ (t • δ') = t • fixedConjClassEquiv δ δ' :=
+  Subtype.ext <| by
+    rw [coe_fixedConjClassEquiv, coe_smul_fixedConjClass, coe_smul_fixedOrbit,
+      coe_fixedConjClassEquiv, smul_toPoint]
 
 end FixedConjClass
 
@@ -443,6 +455,10 @@ end FixedOrbit
 
 section FixedConjClass
 
+open ConjPoint
+
+attribute [local instance] conjPointMulAction smulDistribClass_conjPoint
+
 variable {G A B : Type*} [Group G] [Group A] [TopologicalSpace A] [Group B] [TopologicalSpace B]
   [MulDistribMulAction G B] {i : A →ₜ* B} {δ : B} (hδ : ∀ g : G, g • δ = δ)
   (hrange : (i : A →* B).range = Subgroup.centralizer {δ})
@@ -451,19 +467,17 @@ include hδ hrange in
 /-- If `G` fixes `b * δ * b⁻¹`, then `g ↦ b⁻¹ * g • b` takes values in the range of `i`. -/
 theorem inv_mul_smul_mem_range_of_smul_mul_mul_inv_eq {b : B}
     (hb : ∀ g : G, g • (b * δ * b⁻¹) = b * δ * b⁻¹) (g : G) : b⁻¹ * g • b ∈ Set.range i :=
-  let _ := conjMulAction B
-  have := smulDistribClass_conjMulAction (G := G) (B := B)
-  inv_mul_smul_mem_range_of_smul_eq (X := B) hδ (hrange.trans (stabilizer_conjMulAction δ).symm)
-    (by simpa only [conjMulAction_smul] using hb) g
+  inv_mul_smul_mem_range_of_smul_eq (smul_toPoint_eq_self hδ)
+    (hrange.trans (stabilizer_toPoint δ).symm)
+    (fun g ↦ by rw [smul_toPoint, smul_toPoint_eq_toPoint_smul, hb]) g
 
 include hδ hrange in
 /-- If `g ↦ b⁻¹ * g • b` takes values in the range of `i`, then `G` fixes `b * δ * b⁻¹`. -/
 theorem smul_mul_mul_inv_eq_of_inv_mul_smul_mem_range {b : B}
     (hb : ∀ g : G, b⁻¹ * g • b ∈ Set.range i) (g : G) : g • (b * δ * b⁻¹) = b * δ * b⁻¹ := by
-  let _ := conjMulAction B
-  have := smulDistribClass_conjMulAction (G := G) (B := B)
-  simpa only [conjMulAction_smul] using smul_eq_of_inv_mul_smul_mem_range (X := B) hδ
-    (hrange.trans (stabilizer_conjMulAction δ).symm) hb g
+  simpa only [smul_toPoint, smul_toPoint_eq_toPoint_smul, toPoint.apply_eq_iff_eq] using
+    smul_eq_of_inv_mul_smul_mem_range (smul_toPoint_eq_self hδ)
+      (hrange.trans (stabilizer_toPoint δ).symm) hb g
 
 variable [TopologicalSpace G] [MulDistribMulAction G A] [ContinuousMul B] [ContinuousSMul G B]
   (h : ∀ (g : G) (a : A), i (ContinuousMonoidHom.id G g • a) = g • i a) (hi : IsEmbedding i)
@@ -474,10 +488,8 @@ variable [TopologicalSpace G] [MulDistribMulAction G A] [ContinuousMul B] [Conti
 In the notation `δ' = x⁻¹ δ x` of Galois cohomology it is the class of `σ ↦ x σ(x)⁻¹`. It is
 `TauCeti.NonabelianH1.orbitInvariant` for the action of `B` on itself by conjugation. -/
 noncomputable def conjInvariant (δ' : fixedConjClass G δ) : NonabelianH1 G A :=
-  letI := conjMulAction B
-  haveI := smulDistribClass_conjMulAction (G := G) (B := B)
-  orbitInvariant hδ (hrange.trans (stabilizer_conjMulAction δ).symm) h hi
-    ⟨δ', mem_fixedConjClass_iff_mem_fixedOrbit.mp δ'.property⟩
+  orbitInvariant (smul_toPoint_eq_self hδ) (hrange.trans (stabilizer_toPoint δ).symm) h hi
+    (fixedConjClassEquiv δ δ')
 
 /-- **The invariant on a representative**: if `δ' = b * δ * b⁻¹`, then `inv(δ, δ')` is the class
 of the connecting cocycle `g ↦ b⁻¹ * g • b`. The hypothesis `hb'` follows from `hb` by
@@ -485,27 +497,22 @@ of the connecting cocycle `g ↦ b⁻¹ * g • b`. The hypothesis `hb'` follows
 theorem conjInvariant_eq_mk_connecting {δ' : fixedConjClass G δ} {b : B} (hb : b * δ * b⁻¹ = δ')
     (hb' : ∀ g : G, b⁻¹ * g • b ∈ Set.range i) :
     conjInvariant hδ hrange h hi δ' = mk (Cocycle.connecting h hi b hb') :=
-  let _ := conjMulAction B
-  have := smulDistribClass_conjMulAction (G := G) (B := B)
-  orbitInvariant_eq_mk_connecting (X := B) hδ _ h hi ((conjMulAction_smul b δ).trans hb) hb'
+  orbitInvariant_eq_mk_connecting (smul_toPoint_eq_self hδ) _ h hi
+    (by rw [smul_toPoint, hb, coe_fixedConjClassEquiv]) hb'
 
 /-- **The fibres of the invariant** are the orbits of `Bᴳ`: two elements fixed by `G` and conjugate
 to `δ` have the same invariant exactly when they are conjugate under `Bᴳ`. -/
 theorem conjInvariant_eq_conjInvariant_iff {δ₁ δ₂ : fixedConjClass G δ} :
     conjInvariant hδ hrange h hi δ₁ = conjInvariant hδ hrange h hi δ₂ ↔
       ∃ t : FixedPoints.subgroup G B, t • δ₁ = δ₂ :=
-  let _ := conjMulAction B
-  have := smulDistribClass_conjMulAction (G := G) (B := B)
-  (orbitInvariant_eq_orbitInvariant_iff (X := B) hδ _ h hi).trans
+  (orbitInvariant_eq_orbitInvariant_iff (smul_toPoint_eq_self hδ) _ h hi).trans
     (exists_congr fun _ ↦ by
-      simp only [Subtype.ext_iff, coe_smul_fixedOrbit, coe_smul_fixedConjClass, conjMulAction_smul])
+      rw [← fixedConjClassEquiv_smul, (fixedConjClassEquiv δ).apply_eq_iff_eq])
 
 /-- The invariant of `δ` itself is the base point. -/
 @[simp]
 theorem conjInvariant_self : conjInvariant hδ hrange h hi ⟨δ, self_mem_fixedConjClass hδ⟩ = 1 :=
-  let _ := conjMulAction B
-  have := smulDistribClass_conjMulAction (G := G) (B := B)
-  orbitInvariant_self (X := B) hδ _ h hi
+  orbitInvariant_self (smul_toPoint_eq_self hδ) _ h hi
 
 /-- **Trivial invariants**: `inv(δ, δ')` is the base point exactly when `δ'` is conjugate to `δ`
 under `Bᴳ`. -/
@@ -524,12 +531,10 @@ theorem map_conjInvariant (δ' : fixedConjClass G δ) :
 it becomes trivial in `H¹(G, B)`. -/
 theorem map_eq_one_iff_mem_range_conjInvariant {z : NonabelianH1 G A} :
     map (ContinuousMonoidHom.id G) i h z = 1 ↔ z ∈ Set.range (conjInvariant hδ hrange h hi) := by
-  let _ := conjMulAction B
-  have := smulDistribClass_conjMulAction (G := G) (B := B)
-  rw [map_eq_one_iff_mem_range_orbitInvariant (X := B) hδ
-    (hrange.trans (stabilizer_conjMulAction δ).symm) h hi]
-  exact ⟨fun ⟨δ', hδ'⟩ ↦ ⟨⟨δ', mem_fixedConjClass_iff_mem_fixedOrbit.mpr δ'.property⟩, hδ'⟩,
-    fun ⟨δ', hδ'⟩ ↦ ⟨⟨δ', mem_fixedConjClass_iff_mem_fixedOrbit.mp δ'.property⟩, hδ'⟩⟩
+  rw [map_eq_one_iff_mem_range_orbitInvariant (smul_toPoint_eq_self hδ)
+    (hrange.trans (stabilizer_toPoint δ).symm) h hi]
+  exact ((fixedConjClassEquiv δ).exists_congr_right (q := fun x ↦
+    orbitInvariant _ (hrange.trans (stabilizer_toPoint δ).symm) h hi x = z)).symm
 
 /-- **Rational classes inside a geometric conjugacy class**: the invariant induces a bijection from
 the `Bᴳ`-conjugacy classes of elements fixed by `G` and conjugate to `δ` onto the kernel of
@@ -537,15 +542,11 @@ the `Bᴳ`-conjugacy classes of elements fixed by `G` and conjugate to `δ` onto
 noncomputable def fixedConjClassQuotientEquivKerMap :
     MulAction.orbitRel.Quotient (FixedPoints.subgroup G B) (fixedConjClass G δ) ≃
       {x : NonabelianH1 G A // map (ContinuousMonoidHom.id G) i h x = 1} :=
-  letI := conjMulAction B
-  haveI := smulDistribClass_conjMulAction (G := G) (B := B)
-  (Quotient.congr (Equiv.subtypeEquivRight fun _ ↦ mem_fixedConjClass_iff_mem_fixedOrbit)
-    fun _ _ ↦ by
-      rw [MulAction.orbitRel_apply, MulAction.orbitRel_apply]
-      exact exists_congr fun _ ↦ by
-        simp only [Subtype.ext_iff, coe_smul_fixedOrbit, coe_smul_fixedConjClass,
-          conjMulAction_smul, Equiv.subtypeEquivRight_apply_coe]).trans
-    (fixedOrbitQuotientEquivKerMap hδ (hrange.trans (stabilizer_conjMulAction δ).symm) h hi)
+  (Quotient.congr (fixedConjClassEquiv δ) fun _ _ ↦ by
+    simp only [MulAction.orbitRel_apply, MulAction.mem_orbit_iff, ← fixedConjClassEquiv_smul,
+      (fixedConjClassEquiv δ).apply_eq_iff_eq]).trans
+    (fixedOrbitQuotientEquivKerMap (smul_toPoint_eq_self hδ)
+      (hrange.trans (stabilizer_toPoint δ).symm) h hi)
 
 /-- The class of `δ'` goes to its invariant `inv(δ, δ')`. -/
 @[simp]
@@ -566,10 +567,9 @@ side says that `δ'` is stably conjugate to `δ`. -/
 theorem conjInvariant_mem_range_map_iff (hj' : IsEmbedding j) {δ' : fixedConjClass G δ} :
     conjInvariant hδ hrange h hi δ' ∈ Set.range (map (ContinuousMonoidHom.id G) j hj) ↔
       ∃ b : B, b * δ * b⁻¹ = δ' ∧ ∀ g : G, b⁻¹ * g • b ∈ Set.range (fun c ↦ i (j c)) :=
-  let _ := conjMulAction B
-  have := smulDistribClass_conjMulAction (G := G) (B := B)
-  (orbitInvariant_mem_range_map_iff (X := B) hδ _ h hi hj hj').trans <|
-    exists_congr fun b ↦ by rw [conjMulAction_smul]
+  (orbitInvariant_mem_range_map_iff (smul_toPoint_eq_self hδ) _ h hi hj hj').trans <|
+    exists_congr fun b ↦ by
+      rw [smul_toPoint, coe_fixedConjClassEquiv, toPoint.apply_eq_iff_eq]
 
 end FixedConjClass
 

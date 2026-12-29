@@ -280,8 +280,8 @@ theorem wassersteinEDist_eq_top_of_not_exists_isCoupling (h : ¬ ∃ π, IsCoupl
     (p : ℝ≥0∞) : wassersteinEDist p μ ν = ⊤ :=
   wassersteinEDist_eq_top_iff.2 fun π hπ ↦ absurd ⟨π, hπ⟩ h
 
-/-- A finite Wasserstein distance is witnessed by a coupling. The converse fails: a coupling whose
-ground distance is not `p`-integrable leaves the value `∞`. -/
+/-- A finite Wasserstein distance is witnessed by a coupling. The converse fails: the value is `∞`
+when no coupling has `p`-integrable ground distance. -/
 theorem exists_isCoupling_of_wassersteinEDist_ne_top (h : wassersteinEDist p μ ν ≠ ⊤) :
     ∃ π, IsCoupling π μ ν := by
   obtain ⟨π, hπ, -⟩ := wassersteinEDist_lt_iff.1 h.lt_top

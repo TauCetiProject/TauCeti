@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Opposite
 public import Mathlib.Algebra.Algebra.RestrictScalars
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Module.Torsion.Basic
@@ -188,6 +189,29 @@ theorem AlgHom.isScalarTower_compHom {R A B M : Type*} [CommSemiring R] [Semirin
   let : Module A M := Module.compHom M f.toRingHom
   exact IsScalarTower.of_algebraMap_smul fun r m ↦ by
     simp [MulAction.compHom_smul_def, algebraMap_smul]
+
+namespace AlgHom
+
+variable {K : Type*} [Semiring K] [Algebra R K]
+
+/-- The right `K`-module structure `a · k = a γ(k)` on `A`. -/
+@[implicit_reducible]
+def rightModule (γ : K →ₐ[R] A) : Module Kᵐᵒᵖ A :=
+  Module.compHom A (AlgHom.op γ).toRingHom
+
+/-- The right action along `γ` is right multiplication by its image. -/
+@[simp]
+theorem rightModule_op_smul (γ : K →ₐ[R] A) (k : K) (a : A) :
+    letI := rightModule γ
+    MulOpposite.op k • a = a * γ k := (rfl)
+
+/-- The right action along `γ` respects the scalar tower. -/
+theorem rightModule_isScalarTower (γ : K →ₐ[R] A) :
+    letI := rightModule γ
+    IsScalarTower R Kᵐᵒᵖ A :=
+  (AlgHom.op γ).isScalarTower_compHom (M := A)
+
+end AlgHom
 
 /-- Making `M` an `A`-module through a representation `φ : A →ₐ[R] Module.End R M`, the action
 `Algebra.lsmul R R M` of `A` on `M` is `φ` itself. -/

@@ -290,6 +290,13 @@ theorem derivWithin_ofReal_comp (f : ℝ → ℝ) (s : Set ℝ) (x : ℝ) :
   · rw [derivWithin_zero_of_not_uniqueDiffWithinAt hs,
       derivWithin_zero_of_not_uniqueDiffWithinAt hs, Complex.ofReal_zero]
 
+/-- The derivative of a real function viewed as complex-valued is the real derivative
+viewed in `ℂ`. -/
+@[simp]
+theorem deriv_ofReal_comp (f : ℝ → ℝ) (x : ℝ) :
+    deriv (fun t ↦ (f t : ℂ)) x = deriv f x := by
+  simpa only [derivWithin_univ] using derivWithin_ofReal_comp f Set.univ x
+
 /-- For a real function `f`, the iterated derivatives within `s` of `t ↦ (f t : ℂ)` are the
 coercions of those of `f`. -/
 @[simp]

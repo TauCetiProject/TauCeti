@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.CStarMatrix
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Data.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.ScalarMulMul
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Algebra.Order.GroupWithZero.Basic
+import TauCeti.Analysis.CStarAlgebra.Matrix.EuclideanCLM
 import TauCeti.Analysis.CStarAlgebra.Matrix.Rectangular
 
 /-!
@@ -38,6 +40,9 @@ The levels `m = 0` and `n = 0` are included; there the matrix space and the norm
 * `TauCeti.OperatorSpace.norm_entry_le_matrixNorm`,
   `TauCeti.OperatorSpace.matrixNorm_le_sum_norm_entry`: the matrix norm lies between the largest
   norm of an entry and the sum of the norms of the entries.
+* `TauCeti.OperatorSpace.norm_sum_smul_le_matrixNorm`: a matrix acts on pairs of scalar vectors with
+  norm at most its matrix norm.
+* `TauCeti.OperatorSpace.matrixNorm_diagonal`: the norm of a diagonal matrix.
 * `TauCeti.OperatorSpace.Core`: Ruan matrix norms on a complex vector space without a given norm,
   with the normed space and the operator space that they define (`Core.norm_def`,
   `Core.matrixNorm_toOperatorSpace`).
@@ -128,7 +133,7 @@ private theorem norm_scalarCol_sq_le {m : ℕ} (s t : ℂ) :
   have h : (ofMatrix (scalarCol m s t)).conjTranspose =
       ofMatrix (scalarRow m (star s) (star t)) := by
     ext i (j | j) <;> simp [scalarRow, scalarCol, Matrix.one_apply, eq_comm]
-  rw [← norm_conjTranspose, h]
+  rw [← CStarMatrix.norm_conjTranspose, h]
   simpa using norm_scalarRow_sq_le (m := m) (star s) (star t)
 
 /-- The sum of two matrices is the block-diagonal matrix `s⁻² x ⊕ t⁻² y` multiplied by the scalar
@@ -329,6 +334,16 @@ theorem norm_entry_le_matrixNorm (x : Matrix m n E) (i : m) (j : n) :
     (e := fun _ : Unit ↦ i) (f := fun _ : Unit ↦ j) (Function.injective_of_subsingleton _)
     (Function.injective_of_subsingleton _)
 
+/-- In every operator space, `‖∑ i j, (w i v j) • x i j‖ ≤ ‖x‖ ‖w‖ ‖v‖` for scalar vectors `w` and
+`v`. -/
+theorem norm_sum_smul_le_matrixNorm (x : Matrix m n E) (w : EuclideanSpace ℂ m)
+    (v : EuclideanSpace ℂ n) :
+    ‖∑ i, ∑ j, (w i * v j) • x i j‖ ≤ matrixNorm x * ‖w‖ * ‖v‖ := by
+  have h := matrixNorm_scalarMulMul_le (replicateRow Unit w.ofLp) x (replicateCol Unit v.ofLp)
+  rw [matrixNorm_of_unique, scalarMulMul_apply, norm_ofMatrix_replicateRow_ofLp,
+    norm_ofMatrix_replicateCol_ofLp, mul_comm ‖w‖] at h
+  exact h
+
 /-- The triangle inequality for matrix norms, a consequence of Ruan's axioms: the class does not
 assume it. -/
 theorem matrixNorm_add_le (x y : Matrix m n E) :
@@ -400,6 +415,33 @@ theorem matrixNorm_le_sum_norm_entry (x : Matrix m n E) :
   conv_lhs => rw [matrix_eq_sum_single x]
   exact (matrixNorm_sum_le _ _).trans <| Finset.sum_le_sum fun i _ ↦
     (matrixNorm_sum_le _ _).trans (by simp)
+
+private theorem matrixNorm_diagonal_fin_le {k : ℕ} (d : Fin k → E) :
+    matrixNorm (diagonal d) ≤ ‖d‖ := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have h : (diagonal d).submatrix finSumFinEquiv finSumFinEquiv =
+        fromBlocks (diagonal (d ∘ Fin.castAdd 1)) 0 0 (diagonal (d ∘ Fin.natAdd k)) := by
+      rw [fromBlocks_diagonal, submatrix_diagonal_equiv]
+      congr 1
+      ext (i | i) <;> simp
+    rw [← matrixNorm_submatrix_equiv _ finSumFinEquiv finSumFinEquiv, h,
+      matrixNorm_fromBlocks_zero₁₂_zero₂₁]
+    refine max_le ((ih _).trans ?_) ?_
+    · exact (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i ↦ norm_le_pi_norm d _
+    · rw [matrixNorm_of_unique]
+      simpa using norm_le_pi_norm d _
+
+/-- The norm of a diagonal matrix is the largest norm of a diagonal entry. -/
+@[simp]
+theorem matrixNorm_diagonal [DecidableEq m] (d : m → E) : matrixNorm (diagonal d) = ‖d‖ := by
+  refine le_antisymm ?_ ((pi_norm_le_iff_of_nonneg (matrixNorm_nonneg _)).2 fun i ↦ by
+    simpa using norm_entry_le_matrixNorm (diagonal d) i i)
+  let e := (Fintype.equivFin m).symm
+  rw [← matrixNorm_submatrix_equiv _ e e, submatrix_diagonal_equiv]
+  exact (matrixNorm_diagonal_fin_le _).trans <|
+    (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i ↦ norm_le_pi_norm d _
 
 end MatrixNorm
 

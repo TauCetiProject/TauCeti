@@ -126,11 +126,9 @@ private lemma isIso_homologyMap_terminal_nerve_sup_ne_top (a : ProperPart L) (n 
     { toFun x := ⟨⟨x.val.val ⊔ a.val, ne_bot_of_le_ne_bot a.property.1 le_sup_right,
         x.property⟩, by simpa using x.property⟩
       monotone' _ _ h := sup_le_sup_right h _ }
-  have h₁ : 𝟭 _ ⟶ g.monotone.functor :=
-    { app x := homOfLE (Subtype.mk_le_mk.2 (Subtype.mk_le_mk.2 le_sup_left)) }
-  have h₂ : (Functor.const _).obj a' ⟶ g.monotone.functor :=
-    { app x := homOfLE (Subtype.mk_le_mk.2 (Subtype.mk_le_mk.2 le_sup_right)) }
-  exact ((Zigzag.of_hom h₁).trans (Zigzag.of_inv h₂)).isIso_homologyMap_terminal_nerve R n
+  exact nerve.isIso_homologyMap_terminal_of_forall_le g a'
+    (fun _ ↦ Subtype.mk_le_mk.2 (Subtype.mk_le_mk.2 le_sup_left))
+    (fun _ ↦ Subtype.mk_le_mk.2 (Subtype.mk_le_mk.2 le_sup_right)) R n
 
 /-- The order complex of the proper part of a bounded partially ordered set of Krull dimension less
 than `n + 2` has the homology of a point in degree `n` if `n` is positive. -/

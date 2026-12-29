@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.CompletedBaseChange
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.CompletedBaseChange.Basic
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.HabiroComplete.RestrictScalars
 import TauCeti.CategoryTheory.Equivalence.Trans
 
@@ -73,7 +73,7 @@ theorem habiroCompleteEquivalenceLaurent_functor :
 theorem habiroCompleteEquivalenceLaurent_inverse :
     (habiroCompleteEquivalenceLaurent.{w, w'} R).inverse =
       restrictScalarsDerivedCompleteAt (toLaurent : R[X] →+* R[T;T⁻¹])
-          (map_toLaurent_xPowSubOneSubmonoid R).ge ⋙
+        ((map_toLaurent_xPowSubOneSubmonoid R).ge.trans Submonoid.le_toSubmonoid_saturation) ⋙
         ObjectProperty.ιOfLE (habiroComplete_eq_derivedCompleteAt R).ge :=
   congrArg (· ⋙ _) (derivedCompleteAtEquivalence_inverse ..)
 
@@ -84,7 +84,8 @@ theorem habiroCompleteEquivalenceLaurent_unitIso_hom_app_hom
     (M : (habiroComplete.{w} R).FullSubcategory) :
     ((habiroCompleteEquivalenceLaurent.{w, w'} R).unitIso.hom.app M).hom =
       ((completedBaseChangeAtAdj (toLaurent : R[X] →+* R[T;T⁻¹])
-        (map_toLaurent_xPowSubOneSubmonoid R).ge).unit.app
+        ((map_toLaurent_xPowSubOneSubmonoid R).ge.trans
+          Submonoid.le_toSubmonoid_saturation)).unit.app
           ((ObjectProperty.ιOfLE (habiroComplete_eq_derivedCompleteAt R).le).obj M)).hom := by
   refine (congrArg InducedCategory.Hom.hom (Equivalence.trans_unit_app _ _ M)).trans ?_
   -- The unit of `fullSubcategoryCongr` is the identity by definition.
@@ -101,7 +102,8 @@ theorem habiroCompleteEquivalenceLaurent_counitIso_hom_app
       (Set.range fun n : ℕ ↦ (T (n + 1) - 1 : R[T;T⁻¹])))).FullSubcategory) :
     (habiroCompleteEquivalenceLaurent.{w, w'} R).counitIso.hom.app N =
       (completedBaseChangeAtAdj (toLaurent : R[X] →+* R[T;T⁻¹])
-        (map_toLaurent_xPowSubOneSubmonoid R).ge).counit.app N := by
+        ((map_toLaurent_xPowSubOneSubmonoid R).ge.trans
+          Submonoid.le_toSubmonoid_saturation)).counit.app N := by
   refine (Equivalence.trans_counit_app _ _ N).trans ?_
   -- The counit of `fullSubcategoryCongr` is the identity by definition.
   refine (congrArg (· ≫ _) (CategoryTheory.Functor.map_id _ _)).trans ?_

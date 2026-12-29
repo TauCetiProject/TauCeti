@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.Holder
 public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
 import TauCeti.Analysis.Convolution.PointwiseWeight
+import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.SchwartzSpace.KernelMoment
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
@@ -466,12 +467,8 @@ private theorem exists_norm_inner_sub_heatSemigroup_le (R : ℝ) :
         ((Lp.fourierMultiplierCLM_toTemperedDistribution_eq w (hmg k) (hm k)).symm.trans
           (fourierMultiplierCLM_eq_self_of_isVanishingOn hw (hmg k) ?_))
       have hsub : tsupport ((fun ξ ↦ (ψ ((r k)⁻¹ • ξ) : ℂ)) - 1) ⊆ (ball 0 (r k))ᶜ := by
-        refine closure_minimal (fun ξ hξ hξr ↦ hξ ?_) isOpen_ball.isClosed_compl
-        have h1 : (r k)⁻¹ • ξ ∈ closedBall (0 : E) ψ.rIn := by
-          rw [mem_closedBall_zero_iff, norm_smul, norm_inv, Real.norm_of_nonneg (hr k).le,
-            inv_mul_le_iff₀ (hr k), mul_one]
-          exact (mem_ball_zero_iff.1 hξr).le
-        simp [ψ.one_of_mem_closedBall h1]
+        simpa only [ψ.coe_lowPassSchwartz, show ψ.rIn = 1 from rfl, mul_one] using
+          ψ.tsupport_lowPassSchwartz_sub_one_subset_compl_ball (hr k)
       refine hsub.trans (compl_subset_compl.2 (closedBall_subset_ball ?_))
       exact mul_lt_mul_of_pos_left (by linarith [le_abs_self R]) (by positivity)
     have hsymm := (Lp.isSelfAdjoint_fourierMultiplierCLM (F := H)

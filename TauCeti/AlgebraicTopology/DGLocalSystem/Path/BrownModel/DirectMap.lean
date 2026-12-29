@@ -10,13 +10,14 @@ public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Homology
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Map
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.SMul
 -- The coefficient complexes are graded cochain complexes, and the fibration comparison to the
--- chains on `E` a graded cochain map followed by the cubical identification; the homotopy of this
--- file is built on that description, which stays hidden from consumers. The map of fibres of a
--- square is `fibrationLocalSystemSquareMap`, read through the restriction-of-scalars functor as a
--- morphism into the unbundled restriction of scalars.
+-- chains on `E` a coefficient pairing cochain map, a graded cochain map followed by the cubical
+-- identification; the homotopy of this file is built on that description, which stays hidden from
+-- consumers. The direct map reads the pullback of a DG local system through the
+-- restriction-of-scalars functor as the unbundled restriction of scalars.
 import all TauCeti.Algebra.Homology.DG.Module.Right.Restriction.Functor
 import all TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Coefficients
 import all TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Homology
+import all TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.CoefficientPairing.CochainMap
 
 /-!
 # Direct maps of Brown models and maps of total spaces
@@ -168,28 +169,6 @@ variable {E E' B B' : Type u} [TopologicalSpace E] [TopologicalSpace E'] [Topolo
   [TopologicalSpace B'] {b : B} {b' : B'} {R : Type u} [CommRing R]
   {P : Type u} {ind : P → ℤ}
 
-/-- The morphism `fibrationLocalSystemSquareMap` of DG local systems induced by a commutative square
-`p' ∘ h = φ ∘ p`, as a morphism of DG right modules from `C_*(F'_p)` to the restriction of scalars
-of `C_*(F'_{p'})` along `C_*(Ωφ)`, the form the coefficient maps of twisted complexes take. -/
-private def squareMapDGRightModuleHom {p : C(E, B)} {p' : C(E', B')} (h : C(E, E'))
-    (φ : C(B, B')) (hsq : p'.comp h = φ.comp p) (hb : φ b = b') :
-    DGRightModuleHom (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
-      ((cubicalChainModule_isDGRightModule (Fiber p' b') (MooreLoopSpace B' b') R).restrictScalars
-        (loopChainMap R φ hb)) :=
-  fibrationLocalSystemSquareMap R h φ hsq hb
-
-/-- Pushing coefficients forward along `squareMapDGRightModuleHom` and forgetting the restriction
-of scalars is pushing them forward along the map of fibres. -/
-private theorem mapRange_linearEquiv_mapRange_squareMapDGRightModuleHom {p : C(E, B)}
-    {p' : C(E', B')} (h : C(E, E')) (φ : C(B, B')) (hsq : p'.comp h = φ.comp p) (hb : φ b = b')
-    (u : P →₀ cubicalChainModule (Fiber p b) (MooreLoopSpace B b) R) :
-    mapRange.linearEquiv (DGRightModule.RestrictScalars.linearEquiv (loopChainMap R φ hb) _)
-        (mapRange.linearMap
-          ((squareMapDGRightModuleHom h φ hsq hb).toLinearMap.restrictScalars R) u) =
-      mapRange.linearMap (cubicalChainModuleLinearMap R (Fiber.squareMap h φ hsq hb)) u := by
-  ext x
-  exact restrictScalarsEquiv_fibrationLocalSystemSquareMap_apply R h φ hsq hb (u x)
-
 namespace RowFiniteTwistingCocycle
 
 /-- **Pushing coefficients along the map of fibres of a square commutes with the twisted
@@ -213,10 +192,10 @@ theorem coefficientDifferential_map_mapRange_squareMap
   -- whose twisted complex with `m` is that of the image cocycle.
   have hd := congrArg
     (mapRange.linearEquiv (DGRightModule.RestrictScalars.linearEquiv (loopChainMap R φ hb) _))
-    (m.coefficientDifferential_mapRange _ _ (squareMapDGRightModuleHom h φ hsq hb) u)
+    (m.coefficientDifferential_mapRange _ _ (fibrationLocalSystemSquareMapRestrict R h φ hsq hb) u)
   rwa [mapRange_linearEquiv_coefficientDifferential_restrictScalars,
-    mapRange_linearEquiv_mapRange_squareMapDGRightModuleHom,
-    mapRange_linearEquiv_mapRange_squareMapDGRightModuleHom] at hd
+    mapRange_linearEquiv_mapRange_fibrationLocalSystemSquareMapRestrict R,
+    mapRange_linearEquiv_mapRange_fibrationLocalSystemSquareMapRestrict R] at hd
 
 end RowFiniteTwistingCocycle
 
@@ -247,8 +226,8 @@ private theorem isHomogeneous_coefficientMap_comp_mapRange_squareMap
         indQ) 0 :=
   LinearMap.isHomogeneous_def.mpr fun _ _ hu ↦ by
     have hsqu := (mapRange_linearEquiv_mem_rowFiniteTotalGrading_iff (loopChainMap R φ hb)).2
-      ((squareMapDGRightModuleHom h φ hsq hb).mapRange_mem_rowFiniteTotalGrading hu)
-    rw [mapRange_linearEquiv_mapRange_squareMapDGRightModuleHom] at hsqu
+      ((fibrationLocalSystemSquareMapRestrict R h φ hsq hb).mapRange_mem_rowFiniteTotalGrading hu)
+    rw [mapRange_linearEquiv_mapRange_fibrationLocalSystemSquareMapRestrict R] at hsqu
     simpa only [add_zero, LinearMap.comp_apply] using ν.coefficientMap_mem_totalGrading hsqu
 
 /-- The **direct map of a commutative square** `p' ∘ h = φ ∘ p` with `φ b = b'`, along a
@@ -264,7 +243,7 @@ def fibrationDirectMap (ν : RowFiniteContinuationCocycle (mP.map (loopChainMap 
         (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) ⟶
       mQ.coefficientCochainComplex
         (cubicalChainModule_isDGRightModule (Fiber p' b') (MooreLoopSpace B' b') R) :=
-  mP.coefficientCochainComplexMap _ _ (squareMapDGRightModuleHom h φ hsq hb) ≫
+  mP.coefficientCochainComplexMap _ _ (fibrationLocalSystemSquareMapRestrict R h φ hsq hb) ≫
     (mP.coefficientCochainComplexRestrictScalarsIso (loopChainMap R φ hb) _).hom ≫
       ν.continuationHom _
 
@@ -286,7 +265,7 @@ theorem fibrationDirectMap_f_apply
     LinearMap.comp_apply, LinearMap.comp_apply, continuationHom_f_apply,
     RowFiniteTwistingCocycle.coefficientCochainComplexXEquiv_restrictScalarsIso_hom_f_apply,
     RowFiniteTwistingCocycle.coefficientCochainComplexXEquiv_coefficientCochainComplexMap_f_apply,
-    mapRange_linearEquiv_mapRange_squareMapDGRightModuleHom]
+    mapRange_linearEquiv_mapRange_fibrationLocalSystemSquareMapRestrict R]
 
 /-- The direct map of a commutative square is the graded cochain map of the coefficient map of `ν`
 after pushing the coefficients forward along the map of fibres. -/
@@ -388,10 +367,20 @@ theorem fibrationDirectMap_eq_comp_directMap
     (hsq : p'.comp h = φ.comp p) :
     ν.fibrationDirectMap h hsq =
       mP.coefficientCochainComplexMap _ _ (fibrationLocalSystemSquareMap R h φ hsq hb) ≫
-        ν.directMap (fibrationLocalSystem R p' b') :=
-  -- `squareMapDGRightModuleHom` is defined as `fibrationLocalSystemSquareMap`, and the last two
-  -- factors of `fibrationDirectMap` are the definition of `directMap`.
-  (rfl)
+        ν.directMap (fibrationLocalSystem R p' b') := by
+  -- On coefficient vectors both sides push each coefficient forward along the map of fibres and
+  -- then apply the coefficient map of `ν`.
+  ext n x
+  apply (mQ.coefficientCochainComplexXEquiv _ n).injective
+  apply Subtype.ext
+  rw [fibrationDirectMap_f_apply, comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
+  refine Eq.trans ?_ (directMap_f_apply ν (fibrationLocalSystem R p' b') n _).symm
+  congr 1
+  ext y : 1
+  rw [RowFiniteTwistingCocycle.coefficientCochainComplexXEquiv_coefficientCochainComplexMap_f_apply,
+    mapRange.linearEquiv_apply, mapRange.linearMap_apply, mapRange.linearMap_apply, mapRange_apply,
+    mapRange_apply, mapRange_apply, LinearMap.restrictScalars_apply]
+  exact (restrictScalarsEquiv_fibrationLocalSystemSquareMap_apply R h φ hsq hb _).symm
 
 end RowFiniteContinuationCocycle
 
@@ -482,6 +471,27 @@ private theorem fibrationComparison_eq_directHomotopy (M : BrownModel B b H R P 
   rw [← hproj]
   abel
 
+/-- The coefficient pairing cochain map is the graded cochain map of any linear map equal to the
+pairing, followed by the cubical identification. -/
+private theorem exists_coefficientPairingCochainMap_eq {G K : Type*} [Monoid G]
+    [TopologicalSpace G] [ContinuousMul G] {X Z : Type u} [TopologicalSpace X] [TopologicalSpace Z]
+    {Y : Type*} [TopologicalSpace Y] [MulAction Gᵐᵒᵖ X] [ContinuousSMul Gᵐᵒᵖ X] [MulAction G Y]
+    [ContinuousSMul G Y]
+    (m : RowFiniteTwistingCocycle (R := R) (A := normalizedCubicalChainAlgebra G R)
+      (cubicalChainGrading G R) (cubicalChainDifferential G R) P ind)
+    {c : P → cubicalChainModule Y K R}
+    (hdeg : ∀ x, c x ∈ cubicalChainModuleGrading Y K R (-ind x))
+    (hc : ∀ x, linearCombination (normalizedCubicalChainAlgebra G R) c (m.m x) =
+      cubicalChainModuleDifferential Y K R (c x)) {f : C(X × Y, Z)}
+    (hf : ∀ (g : G) (x : X) (y : Y), f (MulOpposite.op g • x, y) = f (x, g • y))
+    {L : (P →₀ cubicalChainModule X G R) →ₗ[R] cubicalChainModule Z K R}
+    (hL : L = coefficientPairing c f) :
+    ∃ hdegL hcommL, coefficientPairingCochainMap m hdeg hc hf =
+      gradedCochainComplexHom L hdegL hcommL ≫ (cubicalChainModuleCochainComplexIso Z K R).hom := by
+  subst hL
+  -- This is the definition of `coefficientPairingCochainMap`, read through its private graded hom.
+  exact ⟨_, _, rfl⟩
+
 /-- The direct map of a square followed by the fibration comparison of `N` to the chains on `E'` is
 the graded cochain map of the composite linear map, followed by the cubical identification. -/
 private theorem exists_fibrationDirectMap_comp_projFibrationComparisonCochainMap_eq
@@ -496,15 +506,24 @@ private theorem exists_fibrationDirectMap_comp_projFibrationComparisonCochainMap
           N.fibrationComparison p') ∘ₗ (ν.coefficientMap ∘ₗ mapRange.linearMap
             (cubicalChainModuleLinearMap R (Fiber.squareMap h φ hsq hb)))) hL hcommL ≫
         (cubicalChainModuleCochainComplexIso E' H R).hom := by
+  obtain ⟨hL, hcommL, e⟩ := exists_coefficientPairingCochainMap_eq N.cocycle N.comparison_mem
+    N.linearCombination_comparison_m
+    (fun a x y ↦ congrArg (proj p') (Fiber.appendFromMap_op_smul (p := p') a x y))
+    (L := cubicalChainModuleLinearMap R (proj p') ∘ₗ N.fibrationComparison p')
+    (LinearMap.ext fun u ↦ by
+      rw [LinearMap.comp_apply, fibrationComparison_def,
+        cubicalChainModuleLinearMap_coefficientPairing])
   refine ⟨?_, fun _ u ↦ ?_, ?_⟩
-  · simpa only [add_zero] using (N.isHomogeneous_proj_fibrationComparison p').comp
-      (ν.isHomogeneous_coefficientMap_comp_mapRange_squareMap h hsq)
+  · simpa only [add_zero] using
+      hL.comp (ν.isHomogeneous_coefficientMap_comp_mapRange_squareMap h hsq)
   · simp only [LinearMap.comp_apply]
     rw [cubicalChainModuleDifferential_linearMap, ← N.fibrationComparison_coefficientDifferential,
       ν.coefficientMap_differential, mP.coefficientDifferential_map_mapRange_squareMap]
-  · rw [projFibrationComparisonCochainMap, ← Category.assoc,
-      ν.fibrationDirectMap_eq_gradedCochainComplexHom]
-    exact congrArg (· ≫ _) (gradedCochainComplexHom_comp _ _ _ _ _ _).symm
+  · rw [projFibrationComparisonCochainMap, ν.fibrationDirectMap_eq_gradedCochainComplexHom]
+    -- The coefficient complexes are graded cochain complexes only up to unfolding, which `rw` does
+    -- not see through, so the equations are composed as terms.
+    exact (whisker_eq _ e).trans <| (Category.assoc _ _ _).symm.trans <|
+      congrArg (· ≫ _) (gradedCochainComplexHom_comp _ _ _ _ _ _).symm
 
 /-- The fibration comparison of `M` to the chains on `E` followed by `h_*` is the graded cochain map
 of the composite linear map, followed by the cubical identification. -/
@@ -516,16 +535,10 @@ private theorem exists_projFibrationComparisonCochainMap_comp_extendMap_eq
       gradedCochainComplexHom (cubicalChainModuleLinearMap (G := H) (G' := H) R h ∘ₗ
           (cubicalChainModuleLinearMap (G := H) (G' := H) R (proj p) ∘ₗ M.fibrationComparison p))
         hL' hcommL' ≫ (cubicalChainModuleCochainComplexIso E' H R).hom := by
-  refine ⟨?_, fun _ u ↦ ?_, ?_⟩
-  · simpa only [add_zero] using (cubicalChainModuleLinearMap_isHomogeneous h).comp
-      (M.isHomogeneous_proj_fibrationComparison p)
-  · simp only [LinearMap.comp_apply]
-    rw [cubicalChainModuleDifferential_linearMap, cubicalChainModuleDifferential_linearMap,
-      ← M.fibrationComparison_coefficientDifferential]
-  · rw [projFibrationComparisonCochainMap, Category.assoc,
-      ← cubicalChainModuleCochainComplexHom_comp_cubicalChainModuleCochainComplexIso_hom,
-      ← Category.assoc]
-    exact congrArg (· ≫ _) (gradedCochainComplexHom_comp _ _ _ _ _ _).symm
+  rw [projFibrationComparisonCochainMap, coefficientPairingCochainMap_comp_extendMap]
+  exact exists_coefficientPairingCochainMap_eq _ _ _ _ <| LinearMap.ext fun u ↦ by
+    simp only [LinearMap.comp_apply, fibrationComparison_def,
+      cubicalChainModuleLinearMap_coefficientPairing]
 
 /-- **The direct map of a commutative square corresponds to the map of total spaces.** Let `M`
 and `N` be Brown models at `b` and `b'`, `φ : B → B'` a map with `φ b = b'`, and `ν` a continuation

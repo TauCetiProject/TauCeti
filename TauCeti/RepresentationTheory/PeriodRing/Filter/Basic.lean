@@ -35,6 +35,7 @@ invariants and admissibility for `ρ.comp φ` along `l'` equal those for `ρ` al
   `Representation.range_periodComparisonFilter`,
   `Representation.periodComparisonFilter_surjective_iff_span_eq_top`
 * `Representation.periodComparisonFilter_surjective_of_le`,
+  `Representation.periodComparisonFilter_surjective_of_surjective`,
   `Representation.periodComparisonFilter_injective_top_iff`,
   `Representation.periodComparisonFilter_surjective_top_iff`,
   `Representation.periodComparisonFilter_bijective_top_iff`,
@@ -60,7 +61,9 @@ invariants and admissibility for `ρ.comp φ` along `l'` equal those for `ρ` al
 * `baseChange_mem_periodInvariantsFilter` is adapted from
   `New.Period.fixedPeriods.periodTensorMap_mem` in `src/Lib/PadicHodge/Crystalline/Basic.lean` of
   https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-  descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
+  descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC), and
+  `periodComparisonFilter_surjective_of_surjective` from
+  `New.Period.IsAdmissible.periodTensorMap_mem_span_fixedPeriods` in the same file.
 -/
 
 public section
@@ -154,6 +157,20 @@ theorem periodComparisonFilter_surjective_of_le (ρ : Representation F G V) {l l
     Function.Surjective (ρ.periodComparisonFilter B E l') := by
   rw [← LinearMap.range_eq_top, range_periodComparisonFilter] at h ⊢
   exact eq_top_mono (Submodule.span_mono (ρ.periodInvariantsFilter_antitone hle)) h
+
+/-- Admissibility along `l` passes to quotients: it is carried along a surjective linear map that
+intertwines `ρ₁` and `ρ₂` at `l`-almost every `g`. -/
+theorem periodComparisonFilter_surjective_of_surjective {V₁ V₂ : Type*} [AddCommMonoid V₁]
+    [Module F V₁] [AddCommMonoid V₂] [Module F V₂] {ρ₁ : Representation F G V₁}
+    {ρ₂ : Representation F G V₂} {l : Filter G} (f : V₁ →ₗ[F] V₂)
+    (hf : ∀ᶠ g in l, ∀ v, f (ρ₁ g v) = ρ₂ g (f v)) (hsurj : Function.Surjective f)
+    (h : Function.Surjective (ρ₁.periodComparisonFilter B E l)) :
+    Function.Surjective (ρ₂.periodComparisonFilter B E l) := by
+  rw [periodComparisonFilter_surjective_iff_span_eq_top] at h ⊢
+  rw [eq_top_iff, ← LinearMap.range_eq_top.2 (f.baseChange_surjective B hsurj),
+    LinearMap.range_eq_map, ← h, Submodule.map_span]
+  exact Submodule.span_mono (Set.image_subset_iff.2 fun _ hx ↦
+    baseChange_mem_periodInvariantsFilter hf hx)
 
 /-- Injectivity of `periodComparisonFilter B E ⊤` equals injectivity of `periodComparison B E`. -/
 theorem periodComparisonFilter_injective_top_iff (ρ : Representation F G V) :

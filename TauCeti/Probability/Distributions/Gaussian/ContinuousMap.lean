@@ -11,8 +11,8 @@ import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Analysis.Convex.PartitionOfUnity
 import TauCeti.MeasureTheory.Constructions.BorelSpace.ContinuousMap
-import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
 import TauCeti.MeasureTheory.Measure.Comap
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.Distributions.Gaussian.Limit
 import TauCeti.Probability.RandomField.GaussianField.Basic
 

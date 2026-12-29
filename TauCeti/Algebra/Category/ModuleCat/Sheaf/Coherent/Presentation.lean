@@ -48,8 +48,6 @@ sequences follows by linear algebra in the stalks.
   `TauCeti.SheafOfModules.isClosedUnderCokernels_isFinitePresentation`,
   `TauCeti.SheafOfModules.isClosedUnderExtensions_isFinitePresentation`: the same statements as
   instances for cokernels and as closure properties.
-* `SheafOfModules.finitePresentation_stalk`: the stalks of a sheaf of modules of finite
-  presentation are finitely presented.
 
 ## References
 

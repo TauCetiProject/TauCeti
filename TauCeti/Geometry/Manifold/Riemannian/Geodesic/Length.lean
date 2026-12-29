@@ -36,6 +36,8 @@ argument for geodesic completeness.
   `geodesicInterval`.
 * `TauCeti.Manifold.riemannianEDist_riemannianExp_smul_le`: the intrinsic distance along
   a radial geodesic is bounded by its speed times the elapsed time.
+* `TauCeti.Manifold.riemannianEDist_riemannianExp_le`: the intrinsic distance from `p` to `exp_p v`
+  is at most `‖v‖ₑ`.
 
 ## References
 
@@ -185,6 +187,15 @@ theorem riemannianEDist_riemannianExp_smul_le {s t : ℝ} (hst : s ≤ t)
     (h.contMDiffOn.mono (ordConnected_geodesicInterval.out hs ht)).of_le (by norm_num)
   exact (riemannianEDist_le_pathELength hsmooth rfl rfl hst).trans_eq
     (pathELength_riemannianExp_smul_of_mem_geodesicInterval hs ht)
+
+/-- The intrinsic distance from `p` to `exp_p v` is at most `‖v‖ₑ`, for every tangent vector `v`
+at `p`. -/
+theorem riemannianEDist_riemannianExp_le (p : M) (v : TangentSpace I p) :
+    riemannianEDist I p (riemannianExp I M p v) ≤ ‖v‖ₑ := by
+  by_cases hv : v ∈ expDomain I M p
+  · simpa using riemannianEDist_riemannianExp_smul_le zero_le_one zero_mem_geodesicInterval
+      (mem_expDomain_iff.1 hv)
+  · simp [hv, riemannianEDist_self]
 
 end TauCeti.Manifold
 

@@ -123,14 +123,10 @@ theorem slice.rlp_map_const_unionProd_boundary {n : ℕ} (Φ : (unionProd S ∂�
   let w : Δ[0] ⟶ (unionProd S Λ[n + 1, 0] : SSet) :=
     const p ≫ lift (𝟙 P) (const (horn.vertex n 0)) ≫ unionProd.ι₁ _ _
   have hw : leftAnodyneExtensions w := by
-    refine leftAnodyneExtensions.comp_mem _ _ hp (leftAnodyneExtensions.comp_mem _ _ ?_ ?_)
-    · have h : lift (𝟙 P) (const (horn.vertex n 0)) =
-          (fstStdSimplexZeroIso P).inv ≫ P ◁ const (horn.vertex n 0) := by
-        simp
-      rw [h, cancel_left_of_respectsIso leftAnodyneExtensions.{u}]
-      exact (leftAnodyneExtensions_const_horn_vertex_zero n).whiskerLeft P
-    · exact MorphismProperty.of_isPushout (unionProd.isPushout S Λ[n + 1, 0])
-        ((leftAnodyneExtensions.horn_ι Fin.last_pos).whiskerLeft _)
+    refine leftAnodyneExtensions.comp_mem _ _ hp (leftAnodyneExtensions.comp_mem _ _
+      ((leftAnodyneExtensions_const_horn_vertex_zero n).lift_const P) ?_)
+    exact MorphismProperty.of_isPushout (unionProd.isPushout S Λ[n + 1, 0])
+      ((leftAnodyneExtensions.horn_ι Fin.last_pos).whiskerLeft _)
   have hwv : w ≫ homOfLE (unionProd_horn_le_unionProd_boundary S 0) = const v := by
     have h : lift (𝟙 P) (const (horn.vertex n 0)) ≫ unionProd.ι₁ _ _ ≫
         (unionProd S Λ[n + 1, 0]).ι = lift (𝟙 P) (const (stdSimplex.obj₀Equiv.symm 0)) := by

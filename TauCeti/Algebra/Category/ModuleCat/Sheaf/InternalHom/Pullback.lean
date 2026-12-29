@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.InternalHom.Stalk
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Presentation
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.InternalHom.FinitePresentation
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.FinitePresentation
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pullback.Stalk
 public import TauCeti.CategoryTheory.Monoidal.Closed.Functor
 
@@ -19,7 +20,7 @@ For a morphism of ringed spaces, the canonical pullback comparison
 commutes, on stalks, with the linear-map base change map. The vertical maps are
 `SheafOfModules.ihomStalkComparison` and its scalar extension, using
 `TauCeti.SheafOfModules.pullbackStalkEquiv` to identify stalks of pullbacks.
-Consequently, if the morphism is flat on all stalks and both `M` and its pullback are of finite
+Consequently, if the morphism is flat on all stalks and `M` is of finite
 presentation, the pullback of `𝓗om(M, N)` is the internal Hom of the pullbacks, naturally in `N`
 (Stacks Project, Tag 0C6I). The comparison square itself applies to arbitrary module sheaves
 and arbitrary morphisms of ringed spaces.
@@ -27,7 +28,7 @@ and arbitrary morphisms of ringed spaces.
 ## Main declarations
 
 * `SheafOfModules.pullback_ihomComparison_stalk`: the comparison square on stalks;
-* `SheafOfModules.isIso_pullback_ihomComparison`: for a flat morphism and `M` and its pullback of
+* `SheafOfModules.isIso_pullback_ihomComparison`: for a flat morphism and `M` of
   finite presentation, the comparison is an isomorphism;
 * `SheafOfModules.pullbackIhomIso`: the resulting natural isomorphism.
 -/
@@ -165,9 +166,9 @@ theorem pullback_ihomComparison_stalk (y : Y) :
 
 section Flat
 
-variable [M.IsFinitePresentation] [((pullback φ).obj M).IsFinitePresentation]
+variable [M.IsFinitePresentation]
 
-/-- If the morphism of ringed spaces is flat on all stalks and `M` and its pullback are of finite
+/-- If the morphism of ringed spaces is flat on all stalks and `M` is of finite
 presentation, then pullback commutes with the internal Hom out of `M`. -/
 theorem isIso_pullback_ihomComparison
     (hφ : ∀ y : Y, letI := stalkAlgebra φ y
@@ -216,7 +217,7 @@ theorem isIso_pullback_ihomComparison
     ((Function.Bijective.of_comp_iff' (LinearEquiv.bijective _) _).1 h))
 
 /-- Pullback along a flat morphism of ringed spaces commutes with the internal Hom out of a sheaf
-of modules `M` of finite presentation whose pullback is of finite presentation. -/
+of modules `M` of finite presentation. -/
 def pullbackIhomIso
     (hφ : ∀ y : Y, letI := stalkAlgebra φ y
       Module.Flat ↑(TopCat.Presheaf.stalk 𝒪X.obj (f y)) ↑(TopCat.Presheaf.stalk 𝒪Y.obj y)) :

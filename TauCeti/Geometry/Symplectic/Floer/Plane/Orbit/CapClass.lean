@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Action
-public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.Area
-public import TauCeti.Geometry.Symplectic.Floer.Cap.Plane
+public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.LoopLimit
+public import TauCeti.Geometry.Symplectic.Floer.Cap.Plane.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.Energy
 import TauCeti.Geometry.Manifold.SmoothSingular.Sphere
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
@@ -233,7 +233,7 @@ section Area
 -- not opened, and smoothness `∞` is written out.
 variable {E H V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [FiniteDimensional ℝ E] [I.Boundaryless]
-  [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  [NormedAddCommGroup V] [NormedSpace ℝ V]
   {M : Type} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [CompactSpace M] [T2Space M]
   {σ : RoughForm I M ℝ 2} {hσ : IsSmoothForm I 1 σ} {hdσ : mextDeriv σ = 0}
@@ -324,8 +324,10 @@ theorem tendsto_setIntegral_closedBall_area_capClass (p : PSSPlane)
     · rw [max_eq_left hl]
   -- The area of a cap lifted along a convergent end, for the trivial cap of the constant loop.
   have key := RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong hσ hdσ
-    (p.contMDiff_endLoopMap hv₁) (fun z ↦ p.periodic_endLoopMap (v ∘ squash 1) z.1 z.2) hξ hξp hξΦ
-    hsrc₁ hconv₁ (p.endLoopHomotopy hv₁.continuous hγ₁) hF ⟨_, isSmoothBasedCap_refl _⟩ h (𝟙 _)
+    (p.contMDiff_endLoopMap hv₁) (fun z ↦ p.periodic_endLoopMap (v ∘ squash 1) z.1 z.2)
+    (.of_partialDiffeomorph (a := 0) ((p.contMDiff_endLoopMap hv₁).of_le (by simp)).contMDiffOn hξ
+      hξp hξΦ hsrc₁ hconv₁)
+    (p.endLoopHomotopy hv₁.continuous hγ₁) hF ⟨_, isSmoothBasedCap_refl _⟩ h (𝟙 _)
   rw [RawCap.area_id hσ hdσ, zero_sub, ← rawCap_def] at key
   rw [capClass_comp_squash, capClass_def, SphericalCapClass.area_mk, ← mul_neg]
   refine (key.const_mul p.endSign).congr' ((eventually_ge_atTop 1).mono fun T hT ↦ ?_)
@@ -397,7 +399,7 @@ open Floer Floer.PSSPlane
 -- notation includes `ω`, is not opened, and smoothness `∞` is written out.
 variable {E G V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [FiniteDimensional ℝ E] [I.Boundaryless]
-  [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  [NormedAddCommGroup V] [NormedSpace ℝ V]
   {M : Type} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M]
   [T2Space M] {ω : SmoothTwoForm I M} {hσ : IsSmoothForm I 1 ω.val} {hdσ : mextDeriv ω.val = 0}
   {a : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj

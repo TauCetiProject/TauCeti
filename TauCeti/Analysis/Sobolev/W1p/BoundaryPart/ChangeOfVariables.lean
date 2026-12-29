@@ -14,6 +14,7 @@ import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 import TauCeti.Dynamics.Ergodic.MeasurePreserving
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # Changes of variables in the spaces `W^{1,p}_Γ(Ω)`
@@ -314,7 +315,7 @@ theorem W1p.compMeasurePreservingL_mem_w1pVanishingOnSubmodule_of_locallyLipschi
     tsupport_comp_subset_preimage (φ : E' → ℝ) hΦp.continuous
   refine W1p.mem_w1pVanishingOnSubmodule_of_locallyLipschitz hp
     ((φ.contDiff.of_le (by simp)).locallyLipschitz.comp hΦlip)
-    ((hΦp.isCompact_preimage φ.hasCompactSupport.isCompact).of_isClosed_subset isClosed_closure hts)
+    (φ.hasCompactSupport.comp_isProperMap hΦp)
     (((hφ.preimage Φ).mono_left hts).mono_right (hΦp.continuous.closure_preimage_subset Γ)) ?_
   filter_upwards [W1p.value_compMeasurePreservingL_ae (p := p) hΦ hUV hΦl hM _,
     (hΦ.restrict_of_preimage_eq V.isOpen.measurableSet hUV).quasiMeasurePreserving.ae

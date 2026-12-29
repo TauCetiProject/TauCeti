@@ -14,7 +14,9 @@ public import TauCeti.LinearAlgebra.TensorProduct.Homology.Basic
 The canonical comparison takes scalar extension of homology to homology of the extended complex.
 The kernel-modulo-image model gives its action on classes and criteria for bijectivity; in
 particular it is bijective when the coefficient algebra is flat
-(`HomologicalComplex.homologyBaseChange_bijective_of_flat`).
+(`HomologicalComplex.homologyBaseChange_bijective_of_flat`). It is natural in the complex
+(`HomologicalComplex.homologyBaseChange_naturality`), also after composition with chain maps out of
+the extended complexes (`HomologicalComplex.homologyMap_comp_homologyBaseChange_naturality`).
 -/
 
 public section
@@ -118,6 +120,24 @@ theorem homologyBaseChange_naturality {L : HomologicalComplex (ModuleCat.{w} R) 
       (K.extendScalarsTmulCycle S s z).val = (L.extendScalarsTmulCycle S s _).val
   simp only [Functor.mapHomologicalComplex_map_f, extendScalarsTmulCycle_val]
   exact ModuleCat.extendScalars_map_extendScalarsAlgebraMapIso_inv_tmul (φ.f i) s z.val
+
+/-- Naturality of the canonical homology base-change map followed by chain maps out of the extended
+complexes: a commutative square `S ⊗[R] f ≫ ψ' = ψ ≫ g` of chain maps induces a commutative square
+on homology. -/
+theorem homologyMap_comp_homologyBaseChange_naturality (S : Type v) [CommRing S] [Algebra R S]
+    {L : HomologicalComplex (ModuleCat.{w} R) c} {K' L' : HomologicalComplex (ModuleCat S) c}
+    {f : K ⟶ L}
+    {ψ : ((ModuleCat.extendScalars (algebraMap R S)).mapHomologicalComplex c).obj K ⟶ K'}
+    {ψ' : ((ModuleCat.extendScalars (algebraMap R S)).mapHomologicalComplex c).obj L ⟶ L'}
+    {g : K' ⟶ L'}
+    (h : ((ModuleCat.extendScalars (algebraMap R S)).mapHomologicalComplex c).map f ≫ ψ' =
+      ψ ≫ g) :
+    ((homologyMap ψ' i).hom ∘ₗ L.homologyBaseChange hi' hij S) ∘ₗ
+        (homologyMap f i).hom.baseChange S =
+      (homologyMap g i).hom ∘ₗ (homologyMap ψ i).hom ∘ₗ K.homologyBaseChange hi' hij S := by
+  rw [LinearMap.comp_assoc, ← homologyBaseChange_naturality, ← LinearMap.comp_assoc,
+    ← LinearMap.comp_assoc, ← ModuleCat.hom_comp, ← ModuleCat.hom_comp, ← homologyMap_comp,
+    ← homologyMap_comp, h]
 
 /-- Bijectivity of the comparison can be checked in the kernel-modulo-image model. -/
 theorem homologyBaseChange_bijective_iff (S : Type v) [CommRing S] [Algebra R S] :

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Variation
 import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.Metric
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Musical
 
@@ -36,21 +37,6 @@ open TauCeti.Manifold
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-
-/-- The gradient for the Riemannian bundle installed by a metric is the inverse metric
-applied to the differential. -/
-theorem inverse_mvfderiv_eq_mgradient
-    (g : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)) (f : M → ℝ) (x : M) :
-    (g.toNondegenerateMetric x).inverse (mvfderiv I f x) =
-      let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-      mgradient I f x := by
-  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-  have hi := g.toNondegenerateMetric.isStrong.isInvertible x
-  apply hi.injective
-  rw [hi.self_apply_inverse]
-  ext v
-  rw [g.toNondegenerateMetric_apply]
-  exact (inner_mgradient (I := I) (f := f) (x := x) v).symm
 
 /-- Squared gradient norm with the inner product supplied by the displayed metric. -/
 def gradientNormSq
@@ -96,8 +82,8 @@ theorem gradientNormSq_eq_mvfderiv_inverse
     g.gradientNormSq f x =
       mvfderiv I f x ((g.toNondegenerateMetric x).inverse (mvfderiv I f x)) := by
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-  rw [g.inverse_mvfderiv_eq_mgradient, gradientNormSq, ← real_inner_self_eq_norm_sq,
-    inner_mgradient]
+  rw [g.toNondegenerateMetric_eq_inner, g.inverse_inner_mvfderiv_eq_mgradient, gradientNormSq,
+    ← real_inner_self_eq_norm_sq, inner_mgradient]
 
 end Bundle.ContMDiffRiemannianMetric
 
@@ -138,7 +124,10 @@ theorem hasDerivAt_gradientNormSq
         exact hg u v)
   have hpair (d e : E →L[ℝ] ℝ) : d (A t e) = e (A t d) :=
     (g t).toNondegenerateMetric.isStrong.apply_inverse_apply_comm x d e
-  have hv : v = mgradient I (f t) x := (g t).inverse_mvfderiv_eq_mgradient _ _
+  have hv : v = mgradient I (f t) x :=
+    (congrArg (fun B : E →L[ℝ] E →L[ℝ] ℝ ↦ B.inverse (D t))
+      ((g t).toNondegenerateMetric_eq_inner x)).trans
+        ((g t).inverse_inner_mvfderiv_eq_mgradient _ _)
   simp only [ContMDiffRiemannianMetric.gradientNormSq_eq_mvfderiv_inverse]
   refine (hD.clm_apply (hA.clm_apply hD)).congr_deriv ?_
   rw [← hv]
