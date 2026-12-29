@@ -170,6 +170,20 @@ theorem HasWeakExtDerivOn.sub {u₁ u₂ : V → Covector V k}
     (h₂ : HasWeakExtDerivOn μ Ω u₂ w₂) : HasWeakExtDerivOn μ Ω (u₁ - u₂) (w₁ - w₂) := by
   simpa [sub_eq_add_neg] using h₁.add h₂.neg
 
+/-- Weak exterior differentiation commutes with finite sums. -/
+theorem HasWeakExtDerivOn.sum {ι : Type*} (s : Finset ι) {u : ι → V → Covector V k}
+    {w : ι → V → Covector V (k + 1)} (h : ∀ i ∈ s, HasWeakExtDerivOn μ Ω (u i) (w i)) :
+    HasWeakExtDerivOn μ Ω (fun x ↦ ∑ i ∈ s, u i x) (fun x ↦ ∑ i ∈ s, w i x) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    simp only [Finset.sum_empty]
+    exact hasWeakExtDerivOn_zero
+  | insert i s hi ih =>
+    simp_rw [Finset.sum_insert hi]
+    exact (h i (Finset.mem_insert_self i s)).add
+      (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj))
+
 /-- Alternating the weak Fréchet derivative gives the weak exterior derivative. -/
 theorem HasWeakFDerivOn.hasWeakExtDerivOn {U : V → V →L[ℝ] Covector V k}
     (h : HasWeakFDerivOn μ Ω u U) :

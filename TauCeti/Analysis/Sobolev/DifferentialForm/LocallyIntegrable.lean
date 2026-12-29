@@ -13,6 +13,8 @@ public import TauCeti.Analysis.InnerProductSpace.Covector
 
 Evaluating a locally integrable Gram-normed covector field on a fixed tuple gives a locally
 integrable scalar coefficient. This lets scalar test functions act on individual coefficients.
+Forgetting the Gram norm gives a locally integrable field of continuous alternating forms, to which
+continuous linear operations on alternating forms, such as wedge products, apply.
 -/
 
 public section
@@ -31,5 +33,12 @@ theorem LocallyIntegrableOn.covector_coefficient (hf : LocallyIntegrableOn f s �
     (v : Fin k → V) : LocallyIntegrableOn (fun x ↦ (f x).ofCovector v) s μ := by
   simpa only [Function.comp_def, Covector.coefficientCLM_apply] using
     (Covector.coefficientCLM v).locallyIntegrableOn_comp hf
+
+/-- The underlying continuous alternating forms of a locally integrable covector field are
+locally integrable on the same set. -/
+theorem LocallyIntegrableOn.covector_ofCovector (hf : LocallyIntegrableOn f s μ) :
+    LocallyIntegrableOn (fun x ↦ (f x).ofCovector) s μ := by
+  simpa only [Function.comp_def, ContinuousLinearEquiv.coe_coe, Covector.ofCovectorL_apply] using
+    (Covector.ofCovectorL V k).toContinuousLinearMap.locallyIntegrableOn_comp hf
 
 end MeasureTheory
