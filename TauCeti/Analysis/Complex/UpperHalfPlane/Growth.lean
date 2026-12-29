@@ -13,6 +13,7 @@ public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import TauCeti.Analysis.Complex.VerticalStrip.AtImInfty
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.NumberTheory.Modular
+import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 
 /-!
@@ -38,7 +39,10 @@ Integer translation `τ ↦ T ^ m • τ = τ + m` does not change `Im τ`, so i
 such a translation, as at the cusps of a congruence subgroup reached through `T ^ m`. Likewise,
 for an `h`-periodic function an exponential bound on one vertical half-strip `0 ≤ Re τ ≤ h` is a
 bound at `i∞` (`TauCeti.UpperHalfPlane.isBigO_exp_of_periodic_of_strip_bound`), since every point
-is the translate of a point of the strip by an integer multiple of `h`.
+is the translate of a point of the strip by an integer multiple of `h`. Conversely, a continuous
+function that is `O(exp (B · Im τ))` at `i∞` has an exponential bound on every half-strip
+`a ≤ Re τ ≤ b`, `Im τ ≥ C > 0` (`TauCeti.UpperHalfPlane.exists_strip_bound_of_isBigO_exp`): above
+some height the bound at `i∞` applies, and below it the strip is a compact rectangle.
 
 -/
 
@@ -211,5 +215,35 @@ theorem isBigO_exp_of_periodic_of_strip_bound {E : Type*} [Norm E] {h : ℝ} {f 
     simpa only [Function.comp_apply, hτ, hτ₀, ofComplex_apply] using hfy
   rw [hfτ, Real.norm_of_nonneg (Real.exp_pos _).le, ← him]
   exact hbound τ₀ (hre ▸ hy.1) (hre ▸ hy.2.le) (him ▸ hτ)
+
+/-- **From a bound at `i∞` to a strip bound.** If `f` is continuous and
+`f = O(exp (B · Im τ))` at `i∞`, then `f` has an exponential bound
+`‖f τ‖ ≤ A exp (B' · Im τ)` on every half-strip `a ≤ Re τ ≤ b`, `Im τ ≥ C`, with `C > 0`. -/
+theorem exists_strip_bound_of_isBigO_exp {E : Type*} [SeminormedAddGroup E] {f : ℍ → E}
+    (hf : Continuous f) {B : ℝ} (hB : f =O[atImInfty] fun τ ↦ Real.exp (B * τ.im))
+    (a b : ℝ) {C : ℝ} (hC : 0 < C) :
+    ∃ A B' : ℝ, ∀ τ : ℍ, a ≤ τ.re → τ.re ≤ b → C ≤ τ.im →
+      ‖f τ‖ ≤ A * Real.exp (B' * τ.im) := by
+  obtain ⟨A, hA⟩ := (isBigO_exp_mul_im_of_le (le_max_left B 0) hB).bound
+  obtain ⟨D, hD⟩ := (atImInfty_mem _).mp hA
+  -- Below height `D` the half-strip is a compact rectangle, where `f` is bounded.
+  obtain ⟨M, hM⟩ := (isCompact_setOf_re_mem_Icc_im_mem_Icc (a := a) (b := b) (d := D)
+    hC).exists_bound_of_continuousOn hf.continuousOn
+  let N := max (max A M) 0
+  have hN : 0 ≤ N := le_max_right _ _
+  refine ⟨N, max B 0, fun τ ha hb hτ ↦ ?_⟩
+  by_cases hDτ : D ≤ τ.im
+  · have hTail : ‖f τ‖ ≤ A * Real.exp (max B 0 * τ.im) := by
+      simpa only [Set.mem_ofPred_eq, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
+        using hD τ hDτ
+    exact hTail.trans (mul_le_mul_of_nonneg_right
+      ((le_max_left A M).trans (le_max_left _ 0)) (Real.exp_pos _).le)
+  · have hExp : 1 ≤ Real.exp (max B 0 * τ.im) := by
+      rw [← Real.exp_zero, Real.exp_le_exp]
+      exact mul_nonneg (le_max_right _ _) τ.im_pos.le
+    calc
+      ‖f τ‖ ≤ M := hM τ ⟨⟨ha, hb⟩, hτ, le_of_not_ge hDτ⟩
+      _ ≤ N := (le_max_right A M).trans (le_max_left _ 0)
+      _ ≤ N * Real.exp (max B 0 * τ.im) := le_mul_of_one_le_right hN hExp
 
 end TauCeti.UpperHalfPlane
