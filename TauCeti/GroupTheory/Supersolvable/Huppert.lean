@@ -188,6 +188,12 @@ private theorem natCard_eq_of_le_frattini [Finite G] {p : ℕ} [hp : Fact p.Prim
   rw [map_commutatorElement]
   exact commutator_mem_commutator (mem_top _) (mem_top _)
 
+/-- A subgroup contained in every maximal subgroup is contained in the Frattini subgroup. -/
+private theorem le_frattini_of_forall_isCoatom_le {N : Subgroup G}
+    (h : ∀ M : Subgroup G, IsCoatom M → N ≤ M) : N ≤ frattini G :=
+  -- `frattini G` is by definition the infimum of the maximal subgroups.
+  le_iInf₂ h
+
 /-- **Huppert's theorem**: a finite group whose maximal subgroups all have prime index is
 supersolvable. -/
 private theorem isSupersolvable_of_forall_isCoatom [Finite G]
@@ -215,8 +221,7 @@ private theorem isSupersolvable_of_forall_isCoatom [Finite G]
   have := hquot N hN.ne_bot
   have hprime : (Nat.card N).Prime := by
     by_cases hmax : ∀ M : Subgroup G, IsCoatom M → N ≤ M
-    · have hNΦ : N ≤ frattini G := by simpa [frattini, Order.radical] using hmax
-      exact natCard_eq_of_le_frattini P hN hNP hNΦ ▸ Fact.out
+    · exact natCard_eq_of_le_frattini P hN hNP (le_frattini_of_forall_isCoatom_le hmax) ▸ Fact.out
     push Not at hmax
     obtain ⟨M, hM, hNM⟩ := hmax
     have : Group.IsNilpotent N := (P.isPGroup.to_le hNP).isNilpotent
