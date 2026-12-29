@@ -32,6 +32,8 @@ Taking `μ = ν` recovers the existing Riesz `s`-energy `TauCeti.energy s μ` wi
 * `TauCeti.rieszMutualEnergy_self`: the self-interaction is the corresponding Riesz energy.
 * `TauCeti.rieszEnergyDiff`: the energy of the difference `μ₁ - μ₂` of two measures, as a real
   number.
+* `TauCeti.rieszEnergyDiff_add_right_cancel`: that energy is unchanged when a common measure is
+  added to both arguments.
 
 ## References
 
@@ -178,6 +180,31 @@ theorem rieszEnergyDiff_comm [OpensMeasurableSpace E] [SecondCountableTopology E
     (α : ℝ) (μ₁ μ₂ : Measure E) [SFinite μ₁] [SFinite μ₂] :
     rieszEnergyDiff α μ₁ μ₂ = rieszEnergyDiff α μ₂ μ₁ := by
   rw [rieszEnergyDiff_def, rieszEnergyDiff_def, rieszMutualEnergy_comm α μ₁ μ₂]
+  ring
+
+/-- Scaling both measures by `c` scales the energy of their difference by `c ^ 2`. For `c = ∞`
+both sides are `0`. -/
+@[simp]
+theorem rieszEnergyDiff_smul (α : ℝ) (μ₁ μ₂ : Measure E) (c : ℝ≥0∞) :
+    rieszEnergyDiff α (c • μ₁) (c • μ₂) = c.toReal ^ 2 * rieszEnergyDiff α μ₁ μ₂ := by
+  by_cases hc : c = ∞
+  · simp [rieszEnergyDiff_def, hc]
+  · simp only [rieszEnergyDiff_def, rieszMutualEnergy_smul_left,
+      rieszMutualEnergy_smul_right _ _ _ hc, ENNReal.toReal_mul]
+    ring
+
+/-- Adding a common measure `ν` to both arguments does not change the energy of their difference,
+when all the mutual energies of `μ₁`, `μ₂` and `ν` are finite: `rieszEnergyDiff α μ₁ μ₂` depends
+only on the signed measure `μ₁ - μ₂`. -/
+theorem rieszEnergyDiff_add_right_cancel [OpensMeasurableSpace E] [SecondCountableTopology E]
+    {α : ℝ} {μ₁ μ₂ ν : Measure E} [SFinite μ₁] [SFinite μ₂] [SFinite ν]
+    (h₁ : rieszMutualEnergy α μ₁ μ₁ ≠ ∞) (h₂ : rieszMutualEnergy α μ₂ μ₂ ≠ ∞)
+    (hν : rieszMutualEnergy α ν ν ≠ ∞) (h₁₂ : rieszMutualEnergy α μ₁ μ₂ ≠ ∞)
+    (h₁ν : rieszMutualEnergy α μ₁ ν ≠ ∞) (h₂ν : rieszMutualEnergy α μ₂ ν ≠ ∞) :
+    rieszEnergyDiff α (μ₁ + ν) (μ₂ + ν) = rieszEnergyDiff α μ₁ μ₂ := by
+  simp only [rieszEnergyDiff_def, rieszMutualEnergy_add_left, rieszMutualEnergy_add_right,
+    rieszMutualEnergy_comm α ν μ₁, rieszMutualEnergy_comm α ν μ₂]
+  repeat rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
   ring
 
 end TauCeti

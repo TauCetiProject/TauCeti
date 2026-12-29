@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import TauCeti.MeasureTheory.Integral.RieszPotential.Composition
 public import TauCeti.MeasureTheory.Integral.RieszPotential.Energy
 
-import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 
 /-!
@@ -142,6 +142,14 @@ theorem rieszMutualEnergy_ne_top (hα : 0 < α) (hαn : α < finrank ℝ E)
     (rieszMutualEnergy_sq_le (μ := μ₁) (ν := μ₂) hα hαn)
   simpa using h
 
+/-- For `0 < α < n`, adding a common measure `ν` to both arguments does not change the energy of
+their difference, when `μ₁`, `μ₂` and `ν` have finite energy. -/
+theorem rieszEnergyDiff_add_right_cancel_of_energy_ne_top (hα : 0 < α) (hαn : α < finrank ℝ E)
+    (h₁ : energy ((finrank ℝ E : ℝ) - α) μ₁ ≠ ∞) (h₂ : energy ((finrank ℝ E : ℝ) - α) μ₂ ≠ ∞)
+    (hν : energy ((finrank ℝ E : ℝ) - α) ν ≠ ∞) :
+    rieszEnergyDiff α (μ₁ + ν) (μ₂ + ν) = rieszEnergyDiff α μ₁ μ₂ := by
+  apply rieszEnergyDiff_add_right_cancel <;> apply rieszMutualEnergy_ne_top hα hαn <;> assumption
+
 /-- If `μ` has finite Riesz energy of order `α`, `0 < α < n`, then its potential of order `α/2` is
 finite almost everywhere. -/
 theorem ae_rieszPotential_half_lt_top (hα : 0 < α) (hαn : α < finrank ℝ E)
@@ -190,22 +198,15 @@ theorem rieszEnergyDiff_eq_integral_sq (hα : 0 < α) (hαn : α < finrank ℝ E
   set U₂ : E → ℝ := fun z ↦ (rieszPotential μ₂ (α / 2) (fun _ : E ↦ (1 : ℝ)) z).toReal
   have hL₁ : MemLp U₁ 2 volume := memLp_two_toReal_rieszPotential_half hα hαn h₁
   have hL₂ : MemLp U₂ 2 volume := memLp_two_toReal_rieszPotential_half hα hαn h₂
-  have h₁₁ : Integrable fun z ↦ U₁ z * U₁ z := hL₁.integrable_mul hL₁
-  have h₁₂ : Integrable fun z ↦ 2 * (U₁ z * U₂ z) := (hL₁.integrable_mul hL₂).const_mul 2
-  have h₂₂ : Integrable fun z ↦ U₂ z * U₂ z := hL₂.integrable_mul hL₂
   -- Expand the square into the three pairings of the two potentials.
-  have hexp : ∫ z, (U₁ z - U₂ z) ^ 2 =
-      (∫ z, U₁ z * U₁ z) - 2 * (∫ z, U₁ z * U₂ z) + ∫ z, U₂ z * U₂ z := by
-    calc ∫ z, (U₁ z - U₂ z) ^ 2
-        = ∫ z, (U₁ z * U₁ z - 2 * (U₁ z * U₂ z) + U₂ z * U₂ z) := by
-          congr 1 with z
-          ring
-      _ = _ := by
-          rw [integral_add (h₁₁.sub' h₁₂) h₂₂, integral_sub h₁₁ h₁₂, integral_const_mul]
+  have hexp := hL₁.integral_add_sq hL₂.neg
+  simp only [Pi.neg_apply, ← sub_eq_add_neg, neg_sq, mul_neg, integral_neg] at hexp
+  simp only [sq (U₁ _), sq (U₂ _)] at hexp
   rw [hexp, hpair h₁ h₁, hpair h₁ h₂, hpair h₂ h₂, rieszEnergyDiff_def]
   have hA := (rieszPotentialConst_pos hα hαn).ne'
   have hA' := (rieszPotentialConst_pos (half_pos hα) ((half_lt_self hα).trans hαn)).ne'
   field_simp
+  ring
 
 /-- **Positivity of the Riesz energy** (Landkof, Theorem 1.15, p. 79): for `0 < α < n`, the energy
 of the difference of two measures of finite energy is nonnegative. -/
