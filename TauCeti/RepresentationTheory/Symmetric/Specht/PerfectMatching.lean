@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.DirectSum.Finite
 import TauCeti.Data.List.GetD
 import TauCeti.Data.Nat.Bitwise
 import TauCeti.RepresentationTheory.CharacterTable.Determined
+import TauCeti.RepresentationTheory.Induction.DoubleCosetPairing
 import TauCeti.RepresentationTheory.OfMulAction
 import TauCeti.RepresentationTheory.Rep.DirectSum.Character
 import TauCeti.RepresentationTheory.Symmetric.MatchingGelfandPair
@@ -23,12 +24,14 @@ import TauCeti.RepresentationTheory.Symmetric.Specht.SubgroupInvariants
 # The permutation representation on perfect matchings
 
 Let `D` be a perfect matching of `2 n` points and let `K` be its centralizer in the symmetric group
-`S_{2 n}`, the hyperoctahedral group. This file proves that, over a field of characteristic zero,
-the representation of `S_{2 n}` induced from the trivial representation of `K`, which is the
-permutation representation on the perfect matchings of `2 n` points, is the direct sum of the Specht
-modules `S^{2λ}` over the partitions `λ` of `n`, each occurring once. Here `2λ` is obtained from `λ`
-by doubling every part. Equivalently, over such a field, the `K`-invariants of the Specht module
-`S^μ` have dimension `1` if all parts of `μ` are even, and are zero otherwise.
+`S_{2 n}`, the hyperoctahedral group. This file proves that, over `ℚ` and over `ℂ`, the
+representation of `S_{2 n}` induced from the trivial representation of `K`, which is the permutation
+representation on the perfect matchings of `2 n` points, is the direct sum of the Specht modules
+`S^{2λ}` over the partitions `λ` of `n`, each occurring once. Here `2λ` is obtained from `λ` by
+doubling every part. Equivalently, over `ℚ` and over `ℂ`, the `K`-invariants of the Specht module
+`S^μ` have dimension `1` if all parts of `μ` are even, and are zero otherwise. Over an arbitrary
+field of characteristic zero, both statements are proved for representations that are assumed to
+have the characters `χ^{2λ}` and `χ^μ` of these Specht modules.
 
 ## The proof
 
@@ -55,7 +58,7 @@ of them contributes exactly `1`, and the other partitions contribute `0`.
 * `TauCeti.PerfectMatching.finrank_invariants_spechtModule` and
   `TauCeti.PerfectMatching.finrank_invariants_spechtModuleℂ`: the dimensions of the invariants of
   the rational and of the complex Specht modules, and
-  `Representation.finrank_invariants_centralizer_of_character_eq` for any representation over a
+  `TauCeti.PerfectMatching.finrank_invariants_of_character_eq` for any representation over a
   field of characteristic zero with the character of a Specht module.
 * `Equiv.Perm.natCard_perfectMatching_congr_eq_self_eq_sum_spechtChar`: the number of perfect
   matchings fixed by `σ` is `∑_λ χ^{2λ}(σ)`.
@@ -157,19 +160,25 @@ private noncomputable def fixedCoeffSum (D : PerfectMatching (Fin μ.card)) :
     MonoidAlgebra R (Perm (Fin μ.card) ⧸ youngSubgroup (shapePartition μ)) →ₗ[R] R :=
   (fixedCoeffSumHom D).hom.toLinearMap
 
+private theorem fixedCoeffSum_apply (D : PerfectMatching (Fin μ.card))
+    (v : MonoidAlgebra R (Perm (Fin μ.card) ⧸ youngSubgroup (shapePartition μ))) :
+    fixedCoeffSum D v = (fixedCoeffSumHom D).hom v :=
+  rfl
+
 open scoped Classical in
 private theorem fixedCoeffSum_single (D : PerfectMatching (Fin μ.card))
     (T : Perm (Fin μ.card) ⧸ youngSubgroup (shapePartition μ)) :
-    fixedCoeffSum (R := R) D (MonoidAlgebra.single T 1) = if D.val • T = T then 1 else 0 :=
-  (Rep.ofMulActionLift_hom_single _ _ _ T 1).trans (one_smul R _)
+    fixedCoeffSum (R := R) D (MonoidAlgebra.single T 1) = if D.val • T = T then 1 else 0 := by
+  rw [fixedCoeffSum_apply, fixedCoeffSumHom]
+  exact (Rep.ofMulActionLift_hom_single _ _ _ T 1).trans (one_smul R _)
 
 /-- The linear form `fixedCoeffSum D` is invariant under the centralizer of `D`. -/
 private theorem fixedCoeffSum_ρ {D : PerfectMatching (Fin μ.card)} (g : centralizer {D.val})
     (v : MonoidAlgebra R (Perm (Fin μ.card) ⧸ youngSubgroup (shapePartition μ))) :
     fixedCoeffSum D ((permutationModule (R := R) (shapePartition μ)).ρ g v) =
       fixedCoeffSum D v := by
-  rw [← Representation.ofMulAction_subgroup]
-  exact Rep.hom_comm_apply (fixedCoeffSumHom D) g v
+  rw [← Representation.ofMulAction_subgroup, fixedCoeffSum_apply, fixedCoeffSum_apply]
+  exact (Rep.hom_comm_apply (fixedCoeffSumHom D) g v).trans (Rep.trivial_ρ_apply g _)
 
 attribute [local instance] YoungTableau.decidablePredMemColSubgroup
 
@@ -266,41 +275,28 @@ theorem finrank_invariants_spechtModule (μ : (2 * n).Partition) :
   have hsum : ∑ ν : (2 * n).Partition, (if ∀ r ∈ ν.parts, Even r then 1 else 0) =
       ∑ ν, d ν * d ν := by
     rw [sum_finrank_invariants_spechtModule_mul_finrank_invariants_spechtModule,
-      D.card_doubleCosetQuotient_centralizer (Fintype.card_fin _), ← card_filter,
-      Nat.card_eq_fintype_card, ← card_univ,
-      ← card_image_of_injective univ (Nat.Partition.scale_injective two_ne_zero),
-      Nat.Partition.image_scale_univ]
+      D.card_doubleCosetQuotient_centralizer (Fintype.card_fin _), Nat.card_eq_fintype_card,
+      ← Nat.Partition.card_filter_forall_dvd_parts two_ne_zero, card_filter]
     simp only [even_iff_two_dvd]
   have h := (sum_eq_sum_iff_of_le fun ν _ ↦ hle ν).1 hsum μ (mem_univ μ)
   split_ifs at h ⊢
   · exact Nat.eq_one_of_mul_eq_one_right h.symm
   · exact mul_self_eq_zero.1 h.symm
 
-end PerfectMatching
-
-end TauCeti
-
-open TauCeti
-
 /-- **The invariants of a representation with a Specht character under the centralizer of a perfect
 matching.** Let `K` be the centralizer of a perfect matching of `2 n` points. For a representation
 over a field of characteristic zero with the character `χ^μ`, the `K`-invariants have dimension `1`
 if all parts of `μ` are even, and are zero otherwise. -/
-theorem Representation.finrank_invariants_centralizer_of_character_eq {n : ℕ} {k V : Type*}
-    [Field k] [CharZero k] [AddCommGroup V] [Module k V] [FiniteDimensional k V]
-    (ρ : Representation k (Perm (Fin (2 * n))) V) {μ : (2 * n).Partition}
-    (hρ : ∀ σ, ρ.character σ = spechtChar μ σ) (D : PerfectMatching (Fin (2 * n))) :
-    finrank k (invariants (ρ.comp (centralizer {D.val}).subtype)) =
+theorem finrank_invariants_of_character_eq {k V : Type*} [Field k] [CharZero k] [AddCommGroup V]
+    [Module k V] [FiniteDimensional k V] (ρ : Representation k (Perm (Fin (2 * n))) V)
+    {μ : (2 * n).Partition} (hρ : ∀ σ, ρ.character σ = spechtChar μ σ) :
+    finrank k (Representation.invariants (ρ.comp (centralizer {D.val}).subtype)) =
       if ∀ r ∈ μ.parts, Even r then 1 else 0 := by
   rw [← D.finrank_invariants_spechtModule μ]
-  have h := (ρ.factorial_mul_finrank_invariants_of_character_eq hρ (centralizer {D.val})).trans
-    (factorial_mul_finrank_invariants_of_character_eq (spechtModule (R := ℚ) μ).ρ
+  have h := (ρ.natCard_mul_finrank_invariants_of_character_eq hρ (centralizer {D.val})).trans
+    (Representation.natCard_mul_finrank_invariants_of_character_eq (spechtModule (R := ℚ) μ).ρ
       (fun σ ↦ (spechtChar_cast μ σ).symm) (centralizer {D.val})).symm
-  exact_mod_cast mul_left_cancel₀ (Nat.cast_ne_zero.2 (2 * n).factorial_ne_zero) h
-
-namespace TauCeti.PerfectMatching
-
-variable {n : ℕ} (D : PerfectMatching (Fin (2 * n)))
+  exact_mod_cast mul_left_cancel₀ (Nat.cast_ne_zero.2 Nat.card_pos.ne') h
 
 /-- **The invariants of the complex Specht modules under the centralizer of a perfect matching.**
 Let `K` be the centralizer of a perfect matching of `2 n` points. The `K`-invariants of the complex
@@ -309,8 +305,7 @@ theorem finrank_invariants_spechtModuleℂ (μ : (2 * n).Partition) :
     finrank ℂ (Representation.invariants
         ((spechtModuleℂ μ).ρ.comp (centralizer {D.val}).subtype)) =
       if ∀ r ∈ μ.parts, Even r then 1 else 0 :=
-  Representation.finrank_invariants_centralizer_of_character_eq (spechtModuleℂ μ).ρ
-    (character_spechtModuleℂ_intCast μ) D
+  D.finrank_invariants_of_character_eq (spechtModuleℂ μ).ρ (character_spechtModuleℂ_intCast μ)
 
 /-! ### The permutation representation on perfect matchings -/
 
@@ -320,9 +315,7 @@ private theorem natCard_fixedBy_quotient_centralizer_eq_sum_spechtChar (σ : Per
     (Nat.card (MulAction.fixedBy (Perm (Fin (2 * n)) ⧸ centralizer {D.val}) σ) : ℤ) =
       ∑ l : n.Partition, spechtChar (l.scale 2) σ := by
   rw [natCard_fixedBy_quotient_eq_sum_finrank_invariants_mul_spechtChar,
-    ← sum_image (s := univ) (g := Nat.Partition.scale 2) (f := fun μ ↦ spechtChar μ σ)
-      (Nat.Partition.scale_injective two_ne_zero).injOn, Nat.Partition.image_scale_univ,
-    sum_filter]
+    ← Nat.Partition.sum_filter_forall_dvd_parts two_ne_zero fun μ ↦ spechtChar μ σ, sum_filter]
   refine sum_congr rfl fun μ _ ↦ ?_
   simp only [D.finrank_invariants_spechtModule, even_iff_two_dvd]
   split_ifs <;> simp
@@ -384,4 +377,6 @@ theorem nonempty_equiv_ind_trivial_directSum_spechtModuleℂ :
   D.nonempty_equiv_ind_trivial_directSum_of_character_eq _
     fun l σ ↦ character_spechtModuleℂ_intCast (l.scale 2) σ
 
-end TauCeti.PerfectMatching
+end PerfectMatching
+
+end TauCeti

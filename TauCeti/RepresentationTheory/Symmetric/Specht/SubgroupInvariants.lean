@@ -22,12 +22,11 @@ integers:
 * for two subgroups, `∑_μ dim (S^μ)^H · dim (S^μ)^K` is the number of double cosets `H \ Sₙ / K`.
 
 The dimension of the invariants depends only on the character `χ^μ`, so it is the same for every
-representation with that character over a field of characteristic zero.
+representation with that character over a field of characteristic zero
+(`Representation.natCard_mul_finrank_invariants_of_character_eq`).
 
 ## Main results
 
-* `Representation.factorial_mul_finrank_invariants_of_character_eq`: the dimension of the
-  `H`-invariants of a representation with character `χ^μ`, as a sum over `Sₙ`.
 * `Subgroup.natCard_fixedBy_quotient_eq_sum_finrank_invariants_mul_spechtChar`: the expansion of the
   permutation character of `Sₙ ⧸ H` in the characters `χ^μ`.
 * `Subgroup.sum_finrank_invariants_spechtModule_mul_finrank_invariants_spechtModule`: the count of
@@ -42,39 +41,10 @@ representation with that character over a field of characteristic zero.
 public section
 
 open Equiv Finset Module MulAction TauCeti
-open scoped Nat
 
 variable {n : ℕ}
 
-namespace Representation
-
-variable {k V : Type*} [Field k] [CharZero k] [AddCommGroup V] [Module k V] [FiniteDimensional k V]
-
-/-- **Frobenius reciprocity for a representation with a Specht character.** If `ρ` has the character
-`χ^μ`, then `n !` times the dimension of its `H`-invariants is the sum over `Sₙ` of the products of
-`χ^μ` with the permutation character of `Sₙ ⧸ H`. In particular, among fields of characteristic
-zero, the dimension depends only on `μ` and `H`, and not on the field or on the model of the
-representation. This is `Representation.natCard_mul_finrank_invariants_of_character_eq` for the
-symmetric group. -/
-theorem factorial_mul_finrank_invariants_of_character_eq (ρ : Representation k (Perm (Fin n)) V)
-    {μ : n.Partition} (hρ : ∀ σ, ρ.character σ = spechtChar μ σ) (H : Subgroup (Perm (Fin n))) :
-    (n ! : ℤ) * finrank k (invariants (ρ.comp H.subtype)) =
-      ∑ σ, Nat.card (fixedBy (Perm (Fin n) ⧸ H) σ) * spechtChar μ σ := by
-  rw [← ρ.natCard_mul_finrank_invariants_of_character_eq hρ H, Nat.card_perm, Nat.card_fin]
-
-end Representation
-
 namespace Subgroup
-
-/-- `Representation.factorial_mul_finrank_invariants_of_character_eq` for the rational Specht
-module. -/
-private theorem factorial_mul_finrank_invariants_spechtModule (H : Subgroup (Perm (Fin n)))
-    (μ : n.Partition) :
-    (n ! : ℤ) * finrank ℚ (Representation.invariants
-        ((spechtModule (R := ℚ) μ).ρ.comp H.subtype)) =
-      ∑ σ, Nat.card (fixedBy (Perm (Fin n) ⧸ H) σ) * spechtChar μ σ :=
-  Representation.factorial_mul_finrank_invariants_of_character_eq (spechtModule (R := ℚ) μ).ρ
-    (fun σ ↦ (spechtChar_cast μ σ).symm) H
 
 /-- **The permutation character of `Sₙ ⧸ H` in terms of the Specht characters.** The number of
 cosets of `H` fixed by `σ` is the sum of the values `χ^μ(σ)`, each multiplied by the dimension of
@@ -90,7 +60,10 @@ theorem natCard_fixedBy_quotient_eq_sum_finrank_invariants_mul_spechtChar
   rw [← Int.cast_inj (α := ℚ)]
   push_cast
   refine h.trans (sum_congr rfl fun μ _ ↦ ?_)
-  have hμ := congrArg (Int.cast : ℤ → ℚ) (H.factorial_mul_finrank_invariants_spechtModule μ)
+  have hμ := congrArg (Int.cast : ℤ → ℚ)
+    (Representation.natCard_mul_finrank_invariants_of_character_eq (spechtModule (R := ℚ) μ).ρ
+      (fun τ ↦ (spechtChar_cast μ τ).symm) H)
+  rw [Nat.card_perm, Nat.card_fin] at hμ
   push_cast at hμ
   rw [mul_eq_mul_right_iff]
   exact .inl <| (inv_mul_eq_iff_eq_mul₀ (Nat.cast_ne_zero.2 n.factorial_ne_zero)).2 hμ.symm
@@ -104,16 +77,17 @@ theorem sum_finrank_invariants_spechtModule_mul_finrank_invariants_spechtModule
         finrank ℚ (Representation.invariants ((spechtModule (R := ℚ) μ).ρ.comp H.subtype)) *
           finrank ℚ (Representation.invariants ((spechtModule (R := ℚ) μ).ρ.comp K.subtype)) =
       Nat.card (DoubleCoset.Quotient (H : Set (Perm (Fin n))) K) := by
-  have hn : (n ! : ℤ) ≠ 0 := Nat.cast_ne_zero.2 n.factorial_ne_zero
+  have hn : (Nat.card (Perm (Fin n)) : ℤ) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
   have h := sum_card_fixedBy_mul_card_fixedBy_eq_card_doubleCosetQuotient_mul_card_group H K
-  rw [Nat.card_perm, Nat.card_fin] at h
   rw [← Nat.cast_inj (R := ℤ)] at h ⊢
   refine mul_right_cancel₀ hn (Eq.trans ?_ (h.trans (Nat.cast_mul _ _)))
   push_cast
   simp_rw [H.natCard_fixedBy_quotient_eq_sum_finrank_invariants_mul_spechtChar, sum_mul]
   rw [sum_comm]
   refine sum_congr rfl fun μ _ ↦ ?_
-  rw [mul_assoc, mul_comm _ (n ! : ℤ), K.factorial_mul_finrank_invariants_spechtModule, mul_sum]
+  rw [mul_assoc, mul_comm _ (Nat.card _ : ℤ),
+    Representation.natCard_mul_finrank_invariants_of_character_eq (spechtModule (R := ℚ) μ).ρ
+      (fun τ ↦ (spechtChar_cast μ τ).symm) K, mul_sum]
   exact sum_congr rfl fun σ _ ↦ by ring
 
 end Subgroup

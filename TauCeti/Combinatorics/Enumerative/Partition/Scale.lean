@@ -26,6 +26,9 @@ identifies the partitions of `n` with the partitions of `m * n` all of whose par
 * `Nat.Partition.exists_scale_eq_iff`: a partition of `m * n` is a multiple by `m` exactly when `m`
   divides all of its parts.
 * `Nat.Partition.image_scale_univ`: the same statement as an equality of finite sets.
+* `Nat.Partition.sum_filter_forall_dvd_parts` and `Nat.Partition.card_filter_forall_dvd_parts`: for
+  `m ≠ 0`, a sum over the partitions of `m * n` with all parts divisible by `m` is a sum over the
+  partitions of `n`, and there are as many of the former as of the latter.
 -/
 
 public section
@@ -89,5 +92,20 @@ theorem image_scale_univ (m n : ℕ) :
       ({μ | ∀ r ∈ μ.parts, m ∣ r} : Finset (m * n).Partition) := by
   ext μ
   simp [exists_scale_eq_iff]
+
+/-- For `m ≠ 0`, a product over the partitions of `m * n` all of whose parts are divisible by `m` is
+the product over the partitions `ν` of `n` of the factors at `ν.scale m`. -/
+@[to_additive /-- For `m ≠ 0`, a sum over the partitions of `m * n` all of whose parts are divisible
+by `m` is the sum over the partitions `ν` of `n` of the terms at `ν.scale m`. -/]
+theorem prod_filter_forall_dvd_parts {M : Type*} [CommMonoid M] (hm : m ≠ 0)
+    (f : (m * n).Partition → M) :
+    ∏ μ with ∀ r ∈ μ.parts, m ∣ r, f μ = ∏ ν : n.Partition, f (ν.scale m) := by
+  rw [← image_scale_univ, Finset.prod_image (scale_injective hm).injOn]
+
+/-- For `m ≠ 0`, there are as many partitions of `m * n` with all parts divisible by `m` as there
+are partitions of `n`. -/
+theorem card_filter_forall_dvd_parts (hm : m ≠ 0) :
+    Finset.card {μ : (m * n).Partition | ∀ r ∈ μ.parts, m ∣ r} = Fintype.card n.Partition := by
+  rw [← image_scale_univ, Finset.card_image_of_injective _ (scale_injective hm), Finset.card_univ]
 
 end Nat.Partition
