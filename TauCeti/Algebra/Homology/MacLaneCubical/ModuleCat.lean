@@ -97,12 +97,13 @@ theorem free_map_two_zsmul_zmod_two_ne :
       (2 : ℤ) • 𝟙 ((forget (ModuleCat.{0} ℤ) ⋙ free ℤ).obj (of ℤ (ZMod 2))) := by
   intro h
   have h₁ : freeMk (R := ℤ) (0 : ZMod 2) = (2 : ℤ) • freeMk (1 : ZMod 2) := by
-    have h₀ := ConcreteCategory.congr_hom h (freeMk (1 : ZMod 2))
-    simp only [Functor.comp_obj, Functor.comp_map, hom_smul, hom_id, zsmul_eq_mul, Int.cast_ofNat,
-      FunLike.coe_mul_eq_comp, LinearMap.id_coe, CompTriple.comp_eq, free_map_apply,
-      TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, Module.End.ofNat_apply, nsmul_eq_mul, Nat.cast_ofNat,
-      mul_one] at h₀
-    rwa [show (2 : ZMod 2) = 0 by decide] at h₀
+    calc freeMk (0 : ZMod 2)
+        = (forget (ModuleCat.{0} ℤ) ⋙ free ℤ).map ((2 : ℤ) • 𝟙 (of ℤ (ZMod 2)))
+            (freeMk (1 : ZMod 2)) := by simp [show (2 : ZMod 2) = 0 by decide]
+      _ = _ := ConcreteCategory.congr_hom h _
+      _ = (2 : ℤ) • freeMk (1 : ZMod 2) := by
+        -- Plain `simp` stops at a goal whose sides differ only in the implicit carrier type.
+        simp only [hom_smul, hom_id, LinearMap.smul_apply, LinearMap.id_apply]
   -- The linear map `ℤ[ℤ/2] ⟶ ℤ` with `[0] ↦ 1` and `[1] ↦ 0` turns this into `1 = 2 * 0`.
   let φ : ZMod 2 ⟶ (forget (ModuleCat.{0} ℤ)).obj (of ℤ ℤ) := ↾fun x ↦ if x = 0 then (1 : ℤ) else 0
   have h₂ := congrArg (freeDesc (M := of ℤ ℤ) φ) h₁

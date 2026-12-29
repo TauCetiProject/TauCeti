@@ -203,7 +203,11 @@ theorem macLaneFace_comp_macLaneFace (A : C) {n : ℕ} (i : Fin (n + 2)) (j : Fi
   simp only [macLaneFace_def]
   simp only [deviation_def, Preadditive.sub_comp, Preadditive.comp_sub, ← F.map_comp,
     Preadditive.add_comp, Preadditive.comp_add, cubePowerFace_comp_cubePowerFace A i j]
-  rw [add_add_add_comm]
+  -- `abel` treats each `F.map (…)` as an atom, so the four-term sum inside the leading `F.map` on
+  -- the left must first be put into the order used inside the leading `F.map` on the right.
+  rw [add_add_add_comm
+    (cubePowerFace A (i.succAbove j) false ≫ cubePowerFace A (j.predAbove i) false)
+    (cubePowerFace A (i.succAbove j) false ≫ cubePowerFace A (j.predAbove i) true)]
   abel
 
 /-- The maps `macLaneFace` are natural in the object. -/
