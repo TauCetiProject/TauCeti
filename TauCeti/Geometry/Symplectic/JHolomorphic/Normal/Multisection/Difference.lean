@@ -75,10 +75,7 @@ theorem IsNormalMultisection.map_product_sub (hR : A.IsNormalMultisection ν μ 
     A.IsNormalMultisection ν μ (m * m) fun x ↦ (R x ×ˢ R x).map fun p ↦ p.1 - p.2 where
   card_eq x := by simp [hR.card_eq]
   contDiffOn_esymm i j _ := by
-    obtain ⟨q, hq⟩ := MvPolynomial.exists_esymm_map_product_eq_aeval_esymm
-      (X 0 - X 1 : MvPolynomial (Fin 2) ℂ) m j
-    replace hq (s : Multiset ℂ) (hs : Multiset.card s = m) := hq s hs
-    simp only [map_sub, aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one] at hq
+    obtain ⟨q, hq⟩ := MvPolynomial.exists_esymm_map_product_sub_eq_aeval_esymm ℂ m j
     refine (ContDiffOn.aeval_mvPolynomial (f := fun z (k : Fin m) ↦
       (A.multisectionCoord i R z).esymm (k + 1)) (fun k ↦ hR.contDiffOn_esymm i (k + 1)
         (Finset.mem_Icc.2 ⟨by omega, k.isLt⟩)) q).congr fun z hz ↦ ?_

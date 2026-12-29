@@ -86,10 +86,9 @@ theorem conjWirtingerDeriv_esymm_map_product_sub {S : V → Multiset ℂ} {x : V
       (((S x ×ˢ S x).map fun p ↦ p.1 - p.2).map fun u ↦
         (((S x ×ˢ S x).map fun p ↦ p.1 - p.2).erase u).esymm k • δ u).sum := by
   classical
-  obtain ⟨q, hq⟩ := MvPolynomial.exists_esymm_map_product_eq_aeval_esymm
-    (X 0 - X 1 : MvPolynomial (Fin 2) ℂ) m (k + 1)
+  obtain ⟨q, hq⟩ := MvPolynomial.exists_esymm_map_product_sub_eq_aeval_esymm ℂ m (k + 1)
   replace hq (s : Multiset ℂ) (hs : Multiset.card s = m) := hq s hs
-  simp only [map_sub, aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one, aeval_eq_eval] at hq
+  simp only [aeval_eq_eval] at hq
   -- the affine functions `v w` have the value `w` and the derivative `δ w` at `x`
   let v (w : ℂ) (y : V) : ℂ := w + δ w (y - x)
   have hvx (w : ℂ) : v w x = w := by simp [v]

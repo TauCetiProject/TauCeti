@@ -37,6 +37,7 @@ a symmetric polynomial in the elementary symmetric polynomials is unique.
 * `MvPolynomial.exists_esymm_map_product_eq_aeval_esymm`: the elementary symmetric functions of the
   values `f(a, b)` of a polynomial at the pairs of elements of a multiset `s`, for instance of the
   differences `a - b`, are polynomial expressions in those of `s`.
+* `MvPolynomial.exists_esymm_map_product_sub_eq_aeval_esymm`: the case of the differences.
 * `TauCeti.esymmSubst`: the substitution of the elementary symmetric polynomials
   `e_1, …, e_n` for the variables `X_0, …, X_(n-1)`.
 * `TauCeti.esymmSubst_injective`: over a commutative ring, elementary-symmetric substitution is
@@ -112,6 +113,21 @@ theorem exists_esymm_map_product_eq_aeval_esymm {R : Type*} [CommRing R]
   rw [← AlgHom.comp_apply, comp_aeval]
   refine congrArg (fun v ↦ aeval v f) (funext fun i ↦ ?_)
   fin_cases i <;> simp
+
+/-- **The elementary symmetric functions of the differences of the elements of a multiset.** The
+elementary symmetric functions of the multiset of the `m²` differences `a - b` of the elements of a
+multiset `s` of `m` elements of a commutative algebra are polynomials in the elementary symmetric
+functions `e₁(s), …, e_m(s)`, which do not depend on `s`. This is
+`MvPolynomial.exists_esymm_map_product_eq_aeval_esymm` for `f = X 0 - X 1`. -/
+theorem exists_esymm_map_product_sub_eq_aeval_esymm (R : Type*) [CommRing R] (m j : ℕ) :
+    ∃ q : MvPolynomial (Fin m) R, ∀ {A : Type*} [CommRing A] [Algebra R A] (s : Multiset A),
+      Multiset.card s = m →
+        ((s ×ˢ s).map fun x ↦ x.1 - x.2).esymm j =
+          aeval (fun i : Fin m ↦ s.esymm (i + 1)) q := by
+  obtain ⟨q, hq⟩ :=
+    exists_esymm_map_product_eq_aeval_esymm (X 0 - X 1 : MvPolynomial (Fin 2) R) m j
+  refine ⟨q, fun s hs ↦ ?_⟩
+  simpa only [map_sub, aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one] using hq s hs
 
 end Esymm
 
