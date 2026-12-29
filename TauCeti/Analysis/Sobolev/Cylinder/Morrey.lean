@@ -49,7 +49,9 @@ function of period one in `t` is at most three times its integral over that wind
 localizes Morrey's estimate to windows of the strip. By Hölder's inequality, the `L²` norms over
 unit balls of the sum of a bounded measurable map and of a measurable map in `Lᵖ` on the strip of
 period one in `t`, `2 ≤ p < ∞`, are bounded uniformly in the centre
-(`TauCeti.CylinderSobolev.exists_forall_setLIntegral_ball_enorm_add_sq_le`).
+(`TauCeti.CylinderSobolev.exists_forall_setLIntegral_ball_enorm_add_sq_le`); for maps measurable on
+a band `A × ℝ` the same holds for the unit balls in the band
+(`TauCeti.CylinderSobolev.exists_forall_setLIntegral_ball_enorm_add_sq_le_of_subset`).
 
 For points `z` and `w` at distance at most one there is also the Hölder bound
 
@@ -175,6 +177,36 @@ theorem exists_forall_setLIntegral_ball_enorm_add_sq_le {q : ℝ≥0∞} (hq : 2
     (p := 2) two_ne_zero (hf.add hg.aestronglyMeasurable).restrict
   simp only [NNReal.coe_ofNat, ENNReal.rpow_ofNat, ENNReal.coe_ofNat, Pi.add_apply] at hsq
   exact hsq ▸ pow_le_pow_left h 2
+
+/-- **Local `L²` bounds from `L^q` bounds on a band.** Let `A ⊆ ℝ` be measurable, and let `f` and
+`g` be measurable on the band `A × ℝ`, with `‖f‖ ≤ M` there. Let `g` have period one in `t` over `A`
+and lie in `L^q` on `A × [0, 1]`, `2 ≤ q < ∞`. Then the integrals of `‖f + g‖²` over the balls of
+radius one contained in the band are bounded. For `A = ℝ` this is
+`TauCeti.CylinderSobolev.exists_forall_setLIntegral_ball_enorm_add_sq_le`. -/
+theorem exists_forall_setLIntegral_ball_enorm_add_sq_le_of_subset {q : ℝ≥0∞} (hq : 2 ≤ q)
+    (hqt : q ≠ ∞) {A : Set ℝ} (hA : MeasurableSet A) {f g : ℝ × ℝ → E} {M : ℝ}
+    (hf : AEStronglyMeasurable f (volume.restrict (A ×ˢ univ)))
+    (hfM : ∀ z ∈ A ×ˢ univ, ‖f z‖ ≤ M) (hg : StronglyMeasurable ((A ×ˢ univ).indicator g))
+    (hgper : ∀ s ∈ A, ∀ t, g (s, t + 1) = g (s, t))
+    (hgq : MemLp g q (stripMeasure.restrict (A ×ˢ univ))) :
+    ∃ E : ℝ≥0, ∀ z, ball z 1 ⊆ A ×ˢ univ → ∫⁻ y in ball z 1, ‖f y + g y‖ₑ ^ 2 ≤ E := by
+  have hS : MeasurableSet (A ×ˢ (univ : Set ℝ)) := hA.prod .univ
+  -- Extend `f` and `g` by zero to the plane.
+  have hbd (z : ℝ × ℝ) : ‖(A ×ˢ univ).indicator f z‖ ≤ max M 0 := by
+    by_cases hz : z ∈ A ×ˢ univ
+    · simpa only [indicator_of_mem hz] using (hfM z hz).trans (le_max_left _ _)
+    · simp [indicator_of_notMem hz]
+  have hper (s t : ℝ) :
+      (A ×ˢ univ).indicator g (s, t + 1) = (A ×ˢ univ).indicator g (s, t) := by
+    by_cases hs : s ∈ A
+    · simp [indicator, hs, hgper s hs t]
+    · simp [indicator, hs]
+  obtain ⟨E, hE⟩ := exists_forall_setLIntegral_ball_enorm_add_sq_le hq hqt
+    ((aestronglyMeasurable_indicator_iff hS).2 hf) hbd hg hper
+    ((memLp_indicator_iff_restrict hS.nullMeasurableSet).2 hgq)
+  refine ⟨E, fun z hz ↦ (setLIntegral_congr_fun isOpen_ball.measurableSet fun y hy ↦ ?_).trans_le
+    (hE z)⟩
+  simp only [indicator_of_mem (hz hy)]
 
 /-- **Unit balls of the cylinder and windows.** The integral over the ball of radius one about `z`
 of a function of period one in `t` is at most three times its integral over the window
