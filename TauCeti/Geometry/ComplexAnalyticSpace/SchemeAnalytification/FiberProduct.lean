@@ -86,21 +86,12 @@ private def compCoyonedaIso (A : ComplexAnalyticSpace.{u}) :
     -- The maps of `coyoneda.obj _` are composition by definition.
     exact homEquiv_comp_map l f
 
-/-- Analytification preserves every limit which the forgetful functor to locally ringed spaces over
-`ℂ` preserves. -/
-theorem preservesLimit_of_preservesLimit_forgetToLocallyRingedSpace {J : Type*} [Category* J]
-    (K : J ⥤ LocallyOfFiniteTypeComplexScheme.{u})
-    [PreservesLimit K forgetToLocallyRingedSpace.{u}] :
-    PreservesLimit K complexSchemeAnalytification.{u} where
-  preserves hc := ⟨coyonedaJointlyReflectsLimits _ _ fun A ↦
-    have : PreservesLimit K (complexSchemeAnalytification.{u} ⋙ coyoneda.obj A) :=
-      preservesLimit_of_natIso K (compCoyonedaIso A.unop).symm
-    isLimitOfPreserves (complexSchemeAnalytification.{u} ⋙ coyoneda.obj A) hc⟩
-
 /-- **Analytification preserves finite limits.** -/
 instance preservesFiniteLimits : PreservesFiniteLimits complexSchemeAnalytification.{u} where
-  preservesFiniteLimits _ _ _ :=
-    ⟨fun {K} ↦ preservesLimit_of_preservesLimit_forgetToLocallyRingedSpace K⟩
+  preservesFiniteLimits _ _ _ := ⟨fun {K} ↦ ⟨fun hc ↦ ⟨coyonedaJointlyReflectsLimits _ _ fun A ↦
+    have : PreservesLimit K (complexSchemeAnalytification.{u} ⋙ coyoneda.obj A) :=
+      preservesLimit_of_natIso K (compCoyonedaIso A.unop).symm
+    isLimitOfPreserves (complexSchemeAnalytification.{u} ⋙ coyoneda.obj A) hc⟩⟩⟩
 
 variable {P X Y S : LocallyOfFiniteTypeComplexScheme.{u}}
 
