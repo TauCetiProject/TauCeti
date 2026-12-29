@@ -283,6 +283,15 @@ theorem pathEdges_nil (x : ι → ℤ) : pathEdges x [] = [] := (rfl)
 theorem pathEdges_cons (x : ι → ℤ) (s : ι × Bool) (p : List (ι × Bool)) :
     pathEdges x (s :: p) = stepEdge x s :: pathEdges (x + stepVec s.1 s.2) p := (rfl)
 
+/-- The edges crossed by a concatenation are those crossed by the first path, followed by those
+crossed by the second path from the endpoint of the first. -/
+@[simp]
+theorem pathEdges_append (x : ι → ℤ) (p q : List (ι × Bool)) :
+    pathEdges x (p ++ q) = pathEdges x p ++ pathEdges (pathEnd x p) q := by
+  induction p generalizing x with
+  | nil => simp
+  | cons s p ih => simp [ih]
+
 /-- A path crosses one edge per step. -/
 @[simp]
 theorem length_pathEdges (x : ι → ℤ) (p : List (ι × Bool)) : (pathEdges x p).length = p.length := by
@@ -294,8 +303,7 @@ theorem length_pathEdges (x : ι → ℤ) (p : List (ι × Bool)) : (pathEdges x
 sum of the weights of the edges crossed. The edge `(i, z)` joins `z` and `z + eᵢ`. -/
 def pathWeight (τ : ι × (ι → ℤ) → ℝ≥0) : (ι → ℤ) → List (ι × Bool) → ℝ≥0
   | _, [] => 0
-  | x, s :: p => τ (s.1, if s.2 then x else x - Pi.single s.1 1) +
-      pathWeight τ (x + stepVec s.1 s.2) p
+  | x, s :: p => τ (stepEdge x s) + pathWeight τ (x + stepVec s.1 s.2) p
 
 variable (τ : ι × (ι → ℤ) → ℝ≥0)
 
@@ -304,15 +312,14 @@ theorem pathWeight_nil (x : ι → ℤ) : pathWeight τ x [] = 0 := (rfl)
 
 @[simp]
 theorem pathWeight_cons (x : ι → ℤ) (s : ι × Bool) (p : List (ι × Bool)) :
-    pathWeight τ x (s :: p) = τ (s.1, if s.2 then x else x - Pi.single s.1 1) +
-      pathWeight τ (x + stepVec s.1 s.2) p := (rfl)
+    pathWeight τ x (s :: p) = τ (stepEdge x s) + pathWeight τ (x + stepVec s.1 s.2) p := (rfl)
 
 /-- The travel time of a path is the sum of the weights of the edges it crosses. -/
 theorem pathWeight_eq_sum_pathEdges (x : ι → ℤ) (p : List (ι × Bool)) :
     pathWeight τ x p = ((pathEdges x p).map τ).sum := by
   induction p generalizing x with
   | nil => rfl
-  | cons s p ih => simp [ih, stepEdge_def]
+  | cons s p ih => simp [ih]
 
 variable {τ} in
 /-- A path whose edges all have weight at most `t` has travel time at most `t` per step. -/

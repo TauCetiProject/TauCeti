@@ -9,6 +9,8 @@ public import Mathlib.MeasureTheory.Integral.Layercake
 public import Mathlib.Probability.Independence.InfinitePi
 public import TauCeti.Probability.Independence.Growth
 public import TauCeti.Probability.Percolation.TimeConstant
+import TauCeti.Probability.Independence.InfinitePi
+import TauCeti.Probability.ProductMeasure
 
 /-!
 # First-passage percolation: the moment condition
@@ -77,15 +79,6 @@ private theorem measurable_iInf_coe {κ : Type*} [Countable κ] :
 
 /-! ### The lower bound -/
 
-/-- The weights of the `2 |ι|` edges at a site are independent copies of a weight. -/
-private theorem measurePreserving_stepEdge [Fintype ι] [IsProbabilityMeasure ν] (x : ι → ℤ) :
-    MeasurePreserving (fun (τ : ι × (ι → ℤ) → ℝ≥0) (s : ι × Bool) ↦ τ (stepEdge x s))
-      (Measure.infinitePi fun _ ↦ ν) (Measure.pi fun _ ↦ ν) where
-  measurable := by fun_prop
-  map_eq := by
-    rw [← Measure.infinitePi_eq_pi]
-    exact Measure.map_infinitePi_infinitePi_of_inj (stepEdge_injective x)
-
 /-- **The lower bound of the moment condition.** The minimum of `2 |ι|` independent copies of a
 weight has mean at most the mean passage time `E T(0, x)` to any site `x ≠ 0`, since every path to
 `x` reaches `x` along one of the `2 |ι|` edges at `x`. -/
@@ -96,7 +89,8 @@ theorem lintegral_iInf_le_meanPassageTime [Fintype ι] [IsProbabilityMeasure ν]
     by_contra h
     rw [not_nonempty_iff] at h
     exact hx (Subsingleton.elim _ _)
-  rw [← (measurePreserving_stepEdge ν x).lintegral_comp measurable_iInf_coe, meanPassageTime_def]
+  rw [← (measurePreserving_infinitePi_pi_comp_of_injective (fun _ ↦ ν)
+    (stepEdge_injective x)).lintegral_comp measurable_iInf_coe, meanPassageTime_def]
   refine lintegral_mono fun τ ↦ ?_
   rw [← ENNReal.coe_iInf, ENNReal.coe_le_coe]
   exact iInf_stepEdge_le_passageTime τ (exists_pathEnd_eq 0 x) (Ne.symm hx)
@@ -118,8 +112,8 @@ private def disjointPath (k : ι × Bool) : List (ι × Bool) :=
   if k.1 = i then (if k.2 then [(i, true)] else longPath i j) else [k, (i, true), (k.1, !k.2)]
 
 open scoped Classical in
-/-- The index of the path through a given edge: the edges of `disjointPath i j k` are exactly
-those sent to `k`, which makes the paths edge-disjoint. -/
+/-- The index of the path through a given edge: every edge of `disjointPath i j k` is sent
+to `k`, which makes the paths edge-disjoint. -/
 private noncomputable def pathIndex (e : ι × (ι → ℤ)) : ι × Bool :=
   if e.1 = i then
     if e.2 = 0 then (i, true)
@@ -224,50 +218,6 @@ end DisjointPaths
 
 /-! ### The upper bound -/
 
-/-- For edge sets `E k` that are pairwise disjoint, the probability that each of them has an edge
-of weight above `t` is at most `∏ₖ |E k| P(τ > t)`, by independence across the sets and a union
-bound within each. -/
-private theorem infinitePi_setOf_forall_exists_lt_le {α κ : Type*} [Fintype κ]
-    [IsProbabilityMeasure ν] (E : κ → Finset α)
-    (hE : ∀ k k' a, a ∈ E k → a ∈ E k' → k = k') (t : ℝ≥0) :
-    Measure.infinitePi (fun _ : α ↦ ν) {τ | ∀ k, ∃ a ∈ E k, t < τ a} ≤
-      ∏ k, ((E k).card * ν (Set.Ioi t)) := by
-  classical
-  -- Regroup the weights of the edges of the sets `E k` by the set they lie in.
-  let σ : (Σ k, E k) → α := fun p ↦ p.2
-  have hσ : Function.Injective σ := fun p q h ↦ by
-    have hq : (p.snd : α) ∈ E q.fst := by
-      rw [show (p.snd : α) = q.snd from h]
-      exact q.snd.property
-    exact Sigma.subtype_ext (hE _ _ _ p.snd.property hq) h
-  let Φ : (α → ℝ≥0) → (k : κ) → E k → ℝ≥0 := fun τ k a ↦ τ a
-  have hΦm : Measurable Φ := by fun_prop
-  have hΦ : (Measure.infinitePi fun _ : α ↦ ν).map Φ =
-      Measure.infinitePi fun k ↦ Measure.infinitePi fun _ : E k ↦ ν := by
-    have : Φ = (MeasurableEquiv.piCurry fun (k : κ) (_ : E k) ↦ ℝ≥0) ∘ fun τ p ↦ τ (σ p) := rfl
-    rw [this, ← Measure.map_map (by fun_prop) (by fun_prop),
-      Measure.map_infinitePi_infinitePi_of_inj hσ]
-    exact Measure.infinitePi_map_piCurry fun (k : κ) (_ : E k) ↦ ν
-  have hA (k : κ) : MeasurableSet {ω : E k → ℝ≥0 | ∃ a, t < ω a} := by
-    simp only [Set.ofPred_exists]
-    exact MeasurableSet.iUnion fun a ↦ measurableSet_lt measurable_const (measurable_pi_apply a)
-  have hset : {τ : α → ℝ≥0 | ∀ k, ∃ a ∈ E k, t < τ a} =
-      Φ ⁻¹' ((Finset.univ : Finset κ) : Set κ).pi fun k ↦ {ω | ∃ a, t < ω a} := by
-    ext τ
-    simp [Φ]
-  rw [hset, ← Measure.map_apply hΦm (.pi (Finset.countable_toSet _) fun k _ ↦ hA k), hΦ,
-    Measure.infinitePi_pi _ fun k _ ↦ hA k]
-  refine Finset.prod_le_prod fun k _ ↦ ?_
-  -- A union bound over the edges of `E k`.
-  have hU : {ω : E k → ℝ≥0 | ∃ a, t < ω a} = ⋃ a, (fun ω ↦ ω a) ⁻¹' Set.Ioi t := by
-    ext ω
-    simp
-  rw [hU]
-  refine (measure_iUnion_fintype_le _ _).trans_eq ?_
-  simp only [(measurePreserving_eval_infinitePi (fun _ : E k ↦ ν) _).measure_preimage
-    measurableSet_Ioi.nullMeasurableSet, Finset.sum_const, Finset.card_univ, Fintype.card_coe,
-    nsmul_eq_mul]
-
 /-- **A tail bound for the passage time across an edge.** If `|ι| ≥ 2`, the probability that
 `T(0, eᵢ)` exceeds `9 t` is at most `9 ^ (2 |ι|)` times the probability that each of `2 |ι|`
 independent copies of a weight exceeds `t`. -/
@@ -278,9 +228,10 @@ private theorem measure_lt_passageTime_single_le [Fintype ι] [Nontrivial ι]
   classical
   obtain ⟨j, hji⟩ := exists_ne i
   let E (k : ι × Bool) := (pathEdges 0 (disjointPath i j k)).toFinset
-  have hE : ∀ k k' e, e ∈ E k → e ∈ E k' → k = k' := fun k k' e he he' ↦
-    (pathIndex_of_mem hji.symm (List.mem_toFinset.1 he)).symm.trans
-      (pathIndex_of_mem hji.symm (List.mem_toFinset.1 he'))
+  have hE : Pairwise (Function.onFun Disjoint E) := fun k k' hk ↦
+    Finset.disjoint_left.2 fun e he he' ↦ hk <|
+      (pathIndex_of_mem hji.symm (List.mem_toFinset.1 he)).symm.trans
+        (pathIndex_of_mem hji.symm (List.mem_toFinset.1 he'))
   have hcard (k : ι × Bool) : ((E k).card : ℝ≥0∞) ≤ 9 := by
     have := (List.toFinset_card_le (pathEdges 0 (disjointPath i j k))).trans
       ((length_pathEdges _ _).trans_le (length_disjointPath_le k))
@@ -303,9 +254,11 @@ private theorem measure_lt_passageTime_single_le [Fintype ι] [Nontrivial ι]
       Measure.pi_pi, Finset.prod_const, Finset.card_univ, Fintype.card_prod, Fintype.card_bool,
       mul_comm]
   calc _ ≤ Measure.infinitePi (fun _ ↦ ν) {τ | ∀ k, ∃ e ∈ E k, t < τ e} := measure_mono hsub
-    _ ≤ ∏ k, ((E k).card * ν (Set.Ioi t)) := infinitePi_setOf_forall_exists_lt_le ν E hE t
-    _ ≤ ∏ _k : ι × Bool, (9 * ν (Set.Ioi t)) :=
-        Finset.prod_le_prod fun k _ ↦ mul_le_mul_left (hcard k) _
+    _ ≤ ∏ k, ∑ _e ∈ E k, ν (Set.Ioi t) :=
+        infinitePi_setOf_forall_exists_mem_le (fun _ ↦ ν) hE fun _ ↦ Set.Ioi t
+    _ ≤ ∏ _k : ι × Bool, (9 * ν (Set.Ioi t)) := Finset.prod_le_prod fun k _ ↦ by
+        rw [Finset.sum_const, nsmul_eq_mul]
+        exact mul_le_mul_left (hcard k) _
     _ = _ := by
         rw [hpi, Finset.prod_const, Finset.card_univ, Fintype.card_prod, Fintype.card_bool,
           mul_pow, mul_comm (Fintype.card ι)]
@@ -403,15 +356,8 @@ private theorem ae_frequently_lt_iInf_div {κ : Type*} [Fintype κ] [Nonempty κ
   have hind : iIndepFun Y Q :=
     iIndepFun_infinitePi (P := fun _ ↦ Measure.infinitePi fun _ : κ ↦ ν)
       (X := fun _ ω ↦ ((⨅ s, ω s : ℝ≥0) : ℝ)) fun _ ↦ hYm
-  have hid (n : ℕ) : IdentDistrib (Y n) (Y 0) Q Q := by
-    have hev (m : ℕ) : Q.map (Y m) =
-        (Measure.infinitePi fun _ : κ ↦ ν).map fun ω ↦ ((⨅ s, ω s : ℝ≥0) : ℝ) := by
-      rw [← (measurePreserving_eval_infinitePi
-        (fun _ : ℕ ↦ Measure.infinitePi fun _ : κ ↦ ν) m).map_eq,
-        Measure.map_map hYm (by fun_prop)]
-      rfl
-    exact ⟨(hYm.comp (measurable_pi_apply n)).aemeasurable,
-      (hYm.comp (measurable_pi_apply 0)).aemeasurable, by rw [hev, hev]⟩
+  have hid (n : ℕ) : IdentDistrib (Y n) (Y 0) Q Q :=
+    (Measure.identDistrib_eval_infinitePi (Measure.infinitePi fun _ : κ ↦ ν) n 0).comp hYm
   have htop : ∫⁻ ω, ENNReal.ofReal (Y 0 ω) ∂Q = ∞ := by
     rw [← hν, ← Measure.infinitePi_eq_pi, ← (measurePreserving_eval_infinitePi
       (fun _ : ℕ ↦ Measure.infinitePi fun _ : κ ↦ ν) 0).lintegral_comp measurable_iInf_coe]
@@ -428,7 +374,9 @@ private theorem map_stepEdge_nsmul [IsProbabilityMeasure ν] (i : ι) :
   have : (fun (τ : ι × (ι → ℤ) → ℝ≥0) (n : ℕ) (s : ι × Bool) ↦
       τ (stepEdge ((2 * n + 2) • Pi.single i (1 : ℤ)) s)) =
       (MeasurableEquiv.curry ℕ (ι × Bool) ℝ≥0) ∘
-        fun τ q ↦ τ (stepEdge ((2 * q.1 + 2) • Pi.single i (1 : ℤ)) q.2) := rfl
+        fun τ q ↦ τ (stepEdge ((2 * q.1 + 2) • Pi.single i (1 : ℤ)) q.2) := by
+    rw [MeasurableEquiv.coe_curry]
+    rfl
   rw [this, ← Measure.map_map (by fun_prop) (by fun_prop),
     Measure.map_infinitePi_infinitePi_of_inj (injective_stepEdge_nsmul i),
     Measure.infinitePi_map_curry (fun _ _ ↦ ν)]
