@@ -9,9 +9,10 @@ public import Mathlib.CategoryTheory.ConcreteCategory.Basic
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.LinearAlgebra.SymplecticGroup
-public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Symplectic.Coordinates
+public import TauCeti.LinearAlgebra.BilinearForm.Isometry
 public import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 public import TauCeti.LinearAlgebra.SymplecticGroup
+import Mathlib.LinearAlgebra.Dimension.Localization
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis.Unimodular
 import TauCeti.LinearAlgebra.Dimension.Basis
@@ -203,12 +204,12 @@ the automorphism does. -/
 @[simp]
 theorem autStandardEquiv_mulVec (f : Aut (standard R l)) (x : l ⊕ l → R) :
     (autStandardEquiv R l f : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ x = f.asIso.hom x := by
-  rw [autStandardEquiv, MulEquiv.trans_apply,
-    LinearMap.BilinForm.coe_isometryGroupEquivSymplecticGroup, LinearMap.toMatrix_eq_toMatrix',
-    LinearMap.toMatrix'_mulVec, LinearEquiv.coe_toLinearMap, autEquivIsometryGroup_apply]
+  simpa [autStandardEquiv, LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_mulVec] using
+    autEquivIsometryGroup_apply _ f x
 
 /-- The automorphism of the standard symplectic module given by a symplectic matrix is
 multiplication by this matrix. -/
+@[simp]
 theorem autStandardEquiv_symm_apply (A : symplecticGroup l R) (x : l ⊕ l → R) :
     ((autStandardEquiv R l).symm A).asIso.hom x =
       (A : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ x := by

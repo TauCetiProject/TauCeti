@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Prod
 public import TauCeti.LinearAlgebra.SymplecticGroup.Sum
+import TauCeti.LinearAlgebra.BilinearForm.Isometry
 
 /-!
 # Products of symplectic bases
@@ -14,7 +16,13 @@ public import TauCeti.LinearAlgebra.SymplecticGroup.Sum
 The product of a basis indexed by `l ⊕ l` and a basis indexed by `m ⊕ m` is indexed by
 `(l ⊕ l) ⊕ (m ⊕ m)`. Regrouped by `Equiv.sumSumSumComm` it is indexed by `(l ⊕ m) ⊕ (l ⊕ m)`, the
 shape of a symplectic basis. This file computes the matrix of an orthogonal sum of bilinear forms
-in the regrouped basis.
+in the regrouped basis. In particular the orthogonal sum of the standard symplectic forms on
+`R^{l ⊕ l}` and `R^{m ⊕ m}` is isometric to the standard symplectic form on `R^{(l ⊕ m) ⊕ (l ⊕ m)}`.
+
+## Main definitions
+
+* `LinearMap.BilinForm.toBilin'JProdIsometryEquiv`: the isometry from the orthogonal sum of two
+  standard symplectic forms to the standard symplectic form.
 
 ## Main results
 
@@ -56,5 +64,44 @@ theorem toMatrix_prod_reindex_sumSumSumComm_eq_J {R M N l m : Type*} [CommRing R
     LinearMap.BilinForm.toMatrix ((b.prod c).reindex (Equiv.sumSumSumComm l m l m).symm)
         (B.prod C) = J (l ⊕ m) R := by
   rw [toMatrix_prod_reindex_sumSumSumComm, hb, hc, symplecticSum_J]
+
+section Standard
+
+variable (R l m : Type*) [CommRing R] [Fintype l] [DecidableEq l] [Fintype m] [DecidableEq m]
+
+/-- **The orthogonal sum of standard symplectic forms is standard.** The isometry regroups the
+coordinates along `Equiv.sumSumSumComm`. -/
+noncomputable def toBilin'JProdIsometryEquiv :
+    ((toBilin' (J l R)).prod (toBilin' (J m R))).IsometryEquiv (toBilin' (J (l ⊕ m) R)) :=
+  (((Pi.basisFun R (l ⊕ l)).prod (Pi.basisFun R (m ⊕ m))).reindex
+    (Equiv.sumSumSumComm l m l m).symm).isometryEquivOfToMatrixEq
+      (Pi.basisFun R ((l ⊕ m) ⊕ (l ⊕ m))) <| by
+    rw [toMatrix_prod_reindex_sumSumSumComm_eq_J] <;>
+      rw [toMatrix_basisFun, toMatrix'_toBilin']
+
+/-- On the coordinates of the first summand, `toBilin'JProdIsometryEquiv` is the first
+component. -/
+@[simp]
+theorem toBilin'JProdIsometryEquiv_apply_sumMap_inl (x : (l ⊕ l → R) × (m ⊕ m → R)) (i : l ⊕ l) :
+    toBilin'JProdIsometryEquiv R l m x (Sum.map Sum.inl Sum.inl i) = x.1 i := by
+  cases i <;> simp [toBilin'JProdIsometryEquiv]
+
+/-- On the coordinates of the second summand, `toBilin'JProdIsometryEquiv` is the second
+component. -/
+@[simp]
+theorem toBilin'JProdIsometryEquiv_apply_sumMap_inr (x : (l ⊕ l → R) × (m ⊕ m → R)) (i : m ⊕ m) :
+    toBilin'JProdIsometryEquiv R l m x (Sum.map Sum.inr Sum.inr i) = x.2 i := by
+  cases i <;> simp [toBilin'JProdIsometryEquiv]
+
+/-- The inverse of `toBilin'JProdIsometryEquiv` restricts a vector to the coordinates of each
+summand. -/
+@[simp]
+theorem toBilin'JProdIsometryEquiv_symm_apply (y : (l ⊕ m) ⊕ (l ⊕ m) → R) :
+    (toBilin'JProdIsometryEquiv R l m).symm y =
+      (fun i ↦ y (Sum.map Sum.inl Sum.inl i), fun i ↦ y (Sum.map Sum.inr Sum.inr i)) := by
+  obtain ⟨x, rfl⟩ := (toBilin'JProdIsometryEquiv R l m).surjective y
+  simp
+
+end Standard
 
 end LinearMap.BilinForm

@@ -21,8 +21,8 @@ of symplectic modules with `ℕ`, and hence `KSp₀(R)` with `ℤ`.
 
 ## Main definitions
 
-* `TauCeti.SymplecticModule.skeletonEquiv`: the isomorphism from the monoid of isometry classes of
-  symplectic modules over a principal ideal domain to `ℕ`, given by the half-rank.
+* `TauCeti.SymplecticModule.skeletonMulEquiv`: the isomorphism from the monoid of isometry classes
+  of symplectic modules over a principal ideal domain to `ℕ`, given by the half-rank.
 * `TauCeti.kSpSpace`, `TauCeti.KSp`: the symplectic K-theory space and the symplectic K-groups.
 * `TauCeti.kSpZeroEquivInt`: the bijection `KSp₀(R) ≃ ℤ` over a principal ideal domain, sending the
   component of a pair `(X, Y)` to the difference of the half-ranks.
@@ -51,7 +51,7 @@ variable [IsDomain R] [IsPrincipalIdealRing R]
 
 /-- **Isometry classes of symplectic modules over a principal ideal domain are counted by the
 half-rank.** The monoid of isometry classes, under orthogonal sum, is isomorphic to `ℕ`. -/
-noncomputable def skeletonEquiv : Skeleton (SymplecticModule.{u} R) ≃* Multiplicative ℕ where
+noncomputable def skeletonMulEquiv : Skeleton (SymplecticModule.{u} R) ≃* Multiplicative ℕ where
   toFun := Quotient.lift (fun X ↦ .ofAdd X.halfRank)
     fun _ _ ⟨e⟩ ↦ congrArg Multiplicative.ofAdd (halfRank_eq_of_iso e)
   -- Below, the class of `X` in the quotient is `toSkeleton X` by definition, and the lift takes the
@@ -68,13 +68,13 @@ noncomputable def skeletonEquiv : Skeleton (SymplecticModule.{u} R) ≃* Multipl
       (congrArg Multiplicative.ofAdd (halfRank_tensorObj X Y))
 
 @[simp]
-theorem skeletonEquiv_toSkeleton (X : SymplecticModule.{u} R) :
-    skeletonEquiv R (toSkeleton X) = .ofAdd X.halfRank :=
+theorem skeletonMulEquiv_toSkeleton (X : SymplecticModule.{u} R) :
+    skeletonMulEquiv R (toSkeleton X) = .ofAdd X.halfRank :=
   (rfl)
 
 @[simp]
-theorem skeletonEquiv_symm_ofAdd (n : ℕ) :
-    (skeletonEquiv R).symm (.ofAdd n) = toSkeleton (standard R (Fin n)) :=
+theorem skeletonMulEquiv_symm_ofAdd (n : ℕ) :
+    (skeletonMulEquiv R).symm (.ofAdd n) = toSkeleton (standard R (Fin n)) :=
   (rfl)
 
 end SymplecticModule
@@ -98,8 +98,8 @@ variable [IsDomain R] [IsPrincipalIdealRing R]
 /-- **`KSp₀(R) ≃ ℤ`** over a principal ideal domain, by the half-rank. -/
 noncomputable def kSpZeroEquivInt : KSp R 0 ≃ ℤ :=
   (kGroupZeroEquiv (SymplecticModule.{u} R)).trans <|
-    (GrothendieckGroup.mulEquivMultiplicativeInt (SymplecticModule.skeletonEquiv R)).toEquiv.trans
-      Multiplicative.toAdd
+    (GrothendieckGroup.mulEquivMultiplicativeInt
+      (SymplecticModule.skeletonMulEquiv R)).toEquiv.trans Multiplicative.toAdd
 
 /-- The component of the vertex of a pair `(X, Y)` of symplectic modules corresponds to the
 difference of their half-ranks. -/
@@ -108,10 +108,10 @@ theorem kSpZeroEquivInt_pi0EquivZerothHomotopy_symm_mk_vertex
     (x : Loc (SymplecticModule.{u} R) (SymplecticModule.{u} R)) :
     kSpZeroEquivInt R (HomotopyGroup.pi0EquivZerothHomotopy.symm (.mk (vertex x))) =
       x.of.1.halfRank - x.of.2.halfRank := by
-  rw [kSpZeroEquivInt, Equiv.trans_apply, kGroupZeroEquiv_pi0EquivZerothHomotopy_symm_mk_vertex,
-    locClass_def, Equiv.trans_apply, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, map_div,
-    GrothendieckGroup.mulEquivMultiplicativeInt_of, GrothendieckGroup.mulEquivMultiplicativeInt_of]
-  simp
+  have h (X : SymplecticModule.{u} R) := GrothendieckGroup.mulEquivMultiplicativeInt_of
+    (SymplecticModule.skeletonMulEquiv R) (toSkeleton X)
+  simpa [kSpZeroEquivInt, kGroupZeroEquiv_pi0EquivZerothHomotopy_symm_mk_vertex, locClass_def] using
+    congrArg Multiplicative.toAdd (congrArg₂ (· / ·) (h x.of.1) (h x.of.2))
 
 /-- The base point of `KSp(R)` corresponds to `0`. -/
 @[simp]

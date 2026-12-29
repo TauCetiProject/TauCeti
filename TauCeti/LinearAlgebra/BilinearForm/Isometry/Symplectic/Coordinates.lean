@@ -5,20 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.BilinearForm.Isometry
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Symplectic.Generation
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Unipotent
 public import Mathlib.LinearAlgebra.FixedSubmodule
 import TauCeti.LinearAlgebra.Dimension.Submodule
-import TauCeti.LinearAlgebra.Matrix.ToLinearEquiv
 
 /-!
 # Change of coordinates for symplectic isometries
 
 The symplectic coordinate equivalence identifies the linear action of an
 isometry with its conjugate in standard coordinates. In all ranks, this
-preserves unipotence and the dimension of the fixed submodule. In a symplectic basis, indexed by
-`l ⊕ l`, taking matrices identifies the isometry group with `Matrix.symplecticGroup`.
+preserves unipotence and the dimension of the fixed submodule.
 
 ## Main declarations
 
@@ -27,8 +24,6 @@ preserves unipotence and the dimension of the fixed submodule. In a symplectic b
 * `LinearMap.BilinForm.isUnipotent_isometryGroupEquivGLSymplecticFin_iff`: unipotence is invariant.
 * `LinearMap.BilinForm.finrank_fixedSubmodule_isometryGroupEquivGLSymplecticFin`: fixed dimensions
   are invariant.
-* `LinearMap.BilinForm.isometryGroupEquivSymplecticGroup`: in a basis in which the form has the
-  matrix `Matrix.J`, taking matrices identifies the isometry group with `Matrix.symplecticGroup`.
 -/
 
 public section
@@ -84,45 +79,5 @@ theorem finrank_fixedSubmodule_isometryGroupEquivGLSymplecticFin (g : ω.isometr
   exact h
 
 end Coordinates
-
-section SymplecticBasis
-
-variable {R M l : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Fintype l] [DecidableEq l]
-  {B : LinearMap.BilinForm R M} (b : Basis (l ⊕ l) R M)
-  (hb : LinearMap.BilinForm.toMatrix b B = J l R)
-
-/-- **The isometry group in a symplectic basis.** If the matrix of `B` in the basis `b` is the
-standard symplectic matrix `Matrix.J`, then taking matrices in `b` identifies the isometry group of
-`B` with the symplectic group. -/
-noncomputable def isometryGroupEquivSymplecticGroup :
-    B.isometryGroup ≃* symplecticGroup l R where
-  toFun g := ⟨LinearMap.toMatrix b b (g : M ≃ₗ[R] M).toLinearMap,
-    (mem_isometryGroup.1 g.property).toMatrix_mem_symplecticGroup b hb⟩
-  invFun A := ⟨Matrix.toLinearEquiv b (A : Matrix (l ⊕ l) (l ⊕ l) R)
-    (SymplecticGroup.symplectic_det A.property), mem_isometryGroup.2 <| by
-      rw [toLinearMap_toLinearEquiv, BilinForm.isIsometry_toLin_iff_mem_isometryMatrices, hb,
-        mem_isometryMatrices]
-      exact SymplecticGroup.mem_iff'.1 A.property⟩
-  left_inv g := Subtype.ext <| LinearEquiv.ext fun x ↦ by simp
-  right_inv A := Subtype.ext <| by
-    simp only [toLinearMap_toLinearEquiv, LinearMap.toMatrix_toLin]
-  map_mul' g h := Subtype.ext <| LinearMap.toMatrix_mul b _ _
-
-/-- The symplectic matrix of an isometry is its matrix in the symplectic basis. -/
-@[simp]
-theorem coe_isometryGroupEquivSymplecticGroup (g : B.isometryGroup) :
-    (isometryGroupEquivSymplecticGroup b hb g : Matrix (l ⊕ l) (l ⊕ l) R) =
-      LinearMap.toMatrix b b (g : M ≃ₗ[R] M).toLinearMap :=
-  (rfl)
-
-/-- The isometry of a symplectic matrix `A` is the linear map with matrix `A` in the symplectic
-basis. -/
-@[simp]
-theorem isometryGroupEquivSymplecticGroup_symm_apply (A : symplecticGroup l R) (x : M) :
-    ((isometryGroupEquivSymplecticGroup b hb).symm A : M ≃ₗ[R] M) x =
-      Matrix.toLin b b (A : Matrix (l ⊕ l) (l ⊕ l) R) x :=
-  (rfl)
-
-end SymplecticBasis
 
 end LinearMap.BilinForm

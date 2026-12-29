@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
+public import Mathlib.RingTheory.Finiteness.Prod
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Prod
 public import TauCeti.LinearAlgebra.SymplecticGroup.Sum
 public import TauCeti.LinearAlgebra.SymplecticModule.Basic
+import Mathlib.LinearAlgebra.Dimension.Localization
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis.Prod
 import TauCeti.LinearAlgebra.Dimension.Prod
 
@@ -216,52 +218,34 @@ section Standard
 
 variable (R) (l m : Type w) [Fintype l] [DecidableEq l] [Fintype m] [DecidableEq m]
 
-/-- The isometry underlying `standardTensorIso`. -/
-private noncomputable def standardProdIsometry :
-    ((toBilin' (J l R)).prod (toBilin' (J m R))).IsometryEquiv (toBilin' (J (l ⊕ m) R)) :=
-  (((Pi.basisFun R (l ⊕ l)).prod (Pi.basisFun R (m ⊕ m))).reindex
-    (Equiv.sumSumSumComm l m l m).symm).isometryEquivOfToMatrixEq
-      (Pi.basisFun R ((l ⊕ m) ⊕ (l ⊕ m))) <| by
-    rw [LinearMap.BilinForm.toMatrix_prod_reindex_sumSumSumComm_eq_J
-      (toMatrix_basisFun_standard_form R l) (toMatrix_basisFun_standard_form R m),
-      toMatrix_basisFun_standard_form]
-
 /-- **The orthogonal sum of standard symplectic modules is standard.** The isometry regroups the
 coordinates along `Equiv.sumSumSumComm`. -/
 noncomputable def standardTensorIso :
     standard R l ⊗ standard R m ≅ standard R (l ⊕ m) :=
-  isoMk (standardProdIsometry R l m)
+  isoMk (LinearMap.BilinForm.toBilin'JProdIsometryEquiv R l m)
 
 private theorem standardTensorIso_hom_apply (x : (l ⊕ l → R) × (m ⊕ m → R)) :
-    (standardTensorIso R l m).hom x = standardProdIsometry R l m x :=
-  isoMk_hom_apply (X := standard R l ⊗ standard R m) (Y := standard R (l ⊕ m))
-    (standardProdIsometry R l m) x
+    (standardTensorIso R l m).hom x = LinearMap.BilinForm.toBilin'JProdIsometryEquiv R l m x :=
+  isoMk_hom_apply (X := standard R l ⊗ standard R m) (Y := standard R (l ⊕ m)) _ x
 
 /-- On the coordinates of the first summand, `standardTensorIso` is the first component. -/
 theorem standardTensorIso_hom_apply_sumMap_inl (x : (l ⊕ l → R) × (m ⊕ m → R)) (i : l ⊕ l) :
-    (standardTensorIso R l m).hom x (Sum.map Sum.inl Sum.inl i) = x.1 i := by
-  have h : standardProdIsometry R l m x (Sum.map Sum.inl Sum.inl i) = x.1 i := by
-    rw [standardProdIsometry, Basis.isometryEquivOfToMatrixEq_apply]
-    cases i <;> simp
-  exact (congrFun (standardTensorIso_hom_apply R l m x) _).trans h
+    (standardTensorIso R l m).hom x (Sum.map Sum.inl Sum.inl i) = x.1 i :=
+  (congrFun (standardTensorIso_hom_apply R l m x) _).trans <|
+    LinearMap.BilinForm.toBilin'JProdIsometryEquiv_apply_sumMap_inl R l m x i
 
 /-- On the coordinates of the second summand, `standardTensorIso` is the second component. -/
 theorem standardTensorIso_hom_apply_sumMap_inr (x : (l ⊕ l → R) × (m ⊕ m → R)) (i : m ⊕ m) :
-    (standardTensorIso R l m).hom x (Sum.map Sum.inr Sum.inr i) = x.2 i := by
-  have h : standardProdIsometry R l m x (Sum.map Sum.inr Sum.inr i) = x.2 i := by
-    rw [standardProdIsometry, Basis.isometryEquivOfToMatrixEq_apply]
-    cases i <;> simp
-  exact (congrFun (standardTensorIso_hom_apply R l m x) _).trans h
+    (standardTensorIso R l m).hom x (Sum.map Sum.inr Sum.inr i) = x.2 i :=
+  (congrFun (standardTensorIso_hom_apply R l m x) _).trans <|
+    LinearMap.BilinForm.toBilin'JProdIsometryEquiv_apply_sumMap_inr R l m x i
 
 /-- The inverse of `standardTensorIso` restricts a vector to the coordinates of each summand. -/
 theorem standardTensorIso_inv_apply (y : (l ⊕ m) ⊕ (l ⊕ m) → R) :
     (standardTensorIso R l m).inv y =
-      (fun i ↦ y (Sum.map Sum.inl Sum.inl i), fun i ↦ y (Sum.map Sum.inr Sum.inr i)) := by
-  refine Prod.ext (funext fun i ↦ ?_) (funext fun i ↦ ?_)
-  · rw [← standardTensorIso_hom_apply_sumMap_inl R l m ((standardTensorIso R l m).inv y) i]
-    simp
-  · rw [← standardTensorIso_hom_apply_sumMap_inr R l m ((standardTensorIso R l m).inv y) i]
-    simp
+      (fun i ↦ y (Sum.map Sum.inl Sum.inl i), fun i ↦ y (Sum.map Sum.inr Sum.inr i)) :=
+  (isoMk_inv_apply (X := standard R l ⊗ standard R m) (Y := standard R (l ⊕ m)) _ y).trans <|
+    LinearMap.BilinForm.toBilin'JProdIsometryEquiv_symm_apply R l m y
 
 /-- **Orthogonal sums of automorphisms are direct sums of symplectic matrices.** Under
 `standardTensorIso`, the automorphism `f ⊗ g` of `standard R l ⊗ standard R m` corresponds to the

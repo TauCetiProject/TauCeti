@@ -117,14 +117,13 @@ noncomputable def mulEquivMultiplicativeInt (e : M ≃* Multiplicative ℕ) :
   MonoidHom.toMulEquiv
     (lift ((Nat.castAddMonoidHom ℤ).toMultiplicative.comp e.toMonoidHom))
     (zpowersHom _ (of (e.symm (.ofAdd 1))))
-    (lift.symm.injective <| MonoidHom.ext fun m ↦ by
-      obtain ⟨n, rfl⟩ := e.symm.surjective m
-      rw [lift_symm_apply, lift_symm_apply, MonoidHom.comp_apply, MonoidHom.comp_apply,
-        MonoidHom.comp_apply, MonoidHom.id_apply, lift_of]
-      simp [zpowersHom_apply, -Submonoid.LocalizationMap.toMonoidHom_apply, ← map_pow,
-        ← ofAdd_nsmul])
+    -- Both composites are the identity on a generator, where `lift_of` evaluates the lift.
+    (lift.symm.injective <| (MonoidHom.cancel_right (f := e.symm.toMonoidHom)
+        e.symm.surjective).1 <| MonoidHom.ext_mnat <| by
+      simp only [lift_symm_apply, MonoidHom.comp_apply, lift_of]
+      simp)
     (MonoidHom.ext_mint <| by
-      rw [MonoidHom.comp_apply, zpowersHom_apply, toAdd_ofAdd, zpow_one, lift_of]
+      simp only [MonoidHom.comp_apply, zpowersHom_apply, toAdd_ofAdd, zpow_one, lift_of]
       simp)
 
 /-- The isomorphism `mulEquivMultiplicativeInt e` sends `of m` to `e m`. Not `@[simp]`, as for

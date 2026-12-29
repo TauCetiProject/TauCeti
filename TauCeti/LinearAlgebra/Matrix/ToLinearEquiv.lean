@@ -30,6 +30,7 @@ variable {R ι : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
 
 /-- The linear equivalence of a matrix `A` with unit determinant is, as a linear map, the linear map
 of `A`. -/
+@[simp]
 theorem toLinearMap_toLinearEquiv {M : Type*} [AddCommGroup M] [Module R M] (b : Module.Basis ι R M)
     (A : Matrix ι ι R) (hA : IsUnit A.det) :
     (A.toLinearEquiv b hA).toLinearMap = toLin b b A :=
