@@ -195,7 +195,6 @@ theorem hasSmoothLocalProperty_iff_of_isEquivalence (f : Y ⟶ X)
 
 /-- **Agreement for schemes.** The stack of a scheme `U` has the smooth-local property `P` exactly
 when `U` has `P`. -/
-@[simp]
 theorem hasSmoothLocalProperty_ofScheme_iff [IsSmoothLocal P] :
     HasSmoothLocalProperty P (StackInGroupoids.ofScheme U).toSchPseudofunctor ↔ P U :=
   ((StackInGroupoids.smoothAtlas_ofSheafMap_yoneda_map_iff (𝟙 U)).2
