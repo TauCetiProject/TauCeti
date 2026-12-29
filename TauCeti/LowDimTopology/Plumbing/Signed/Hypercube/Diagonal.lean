@@ -343,7 +343,7 @@ theorem nonempty_linearHomotopyEquiv_completedSignedLatticeDifferential (hH : H.
       hw ?_ hH hi hp hh hN₀ hN₁ h
     simp
   · obtain ⟨-, E, -⟩ := P.exists_homotopyEquiv_completedSignedLatticeHypercube k h
-      fun S T hST hne ↦ PlumbingCube.arrow_transfer_eq_zero_of_not_covBy hH hi hp hh hN₀ hN₁ hST
+      fun S T hST hne ↦ (hH.transfer hi hp hh).arrow_eq_zero_of_not_covBy (hN₀ S) (hN₁ T) hST
         fun hsub ho h₃ ↦ hodd hsub ho h₃ hne
     exact PlumbingCube.nonempty_linearHomotopyEquiv_of_homotopyEquiv_transfer hw E
 

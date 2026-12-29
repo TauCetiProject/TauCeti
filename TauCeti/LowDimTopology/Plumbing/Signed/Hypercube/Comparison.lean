@@ -419,26 +419,6 @@ theorem nonempty_linearHomotopyEquiv_of_homotopyEquiv_transfer (hw : IsFaceMonot
   rw [total_completedSignedWeightedHypercube]
   exact LinearMap.ext fun _ ↦ by simp
 
-/-- **Parity of the transferred arrows.** If a hypercube is graded modulo two and its vertex
-complexes contract by graded contractions onto the functions from the lattice to `R[[U]]`, placed in
-even degree, then a transferred arrow which is not along an edge vanishes, provided that it does
-when its length is odd and at least three. -/
-theorem arrow_transfer_eq_zero_of_not_covBy (hH : H.IsGraded Cg 1)
-    (hi : ∀ S, (c S).incl.IsHomogeneous (Ng S) (Cg S) 0)
-    (hp : ∀ S, (c S).proj.IsHomogeneous (Cg S) (Ng S) 0)
-    (hh : ∀ S, (c S).homotopy.IsHomogeneous (Cg S) (Cg S) 1) (hN₀ : ∀ S, Ng S 0 = ⊤)
-    (hN₁ : ∀ S, Ng S 1 = ⊥) {S T : Finset V} (hST : ¬S ⋖ T)
-    (hodd : S ⊆ T → Odd #(T \ S) → 3 ≤ #(T \ S) → (H.transfer c).arrow S T = 0) :
-    (H.transfer c).arrow S T = 0 := by
-  by_cases hsub : S ⊆ T
-  · rcases Nat.even_or_odd #(T \ S) with heven | hodd'
-    · exact (hH.transfer hi hp hh).arrow_eq_zero_of_even (hN₀ S) (hN₁ T) heven
-    · refine hodd hsub hodd' ?_
-      have hne : #(T \ S) ≠ 1 := fun h₁ ↦ hST (covBy_iff_card_sdiff_eq_one.2 ⟨hsub, h₁⟩)
-      obtain ⟨m, hm⟩ := hodd'
-      omega
-  · exact (H.transfer c).arrow_eq_zero hsub
-
 /-- **Comparison of a hypercube which contracts onto the lattice with the complex of the cubes.**
 Let `H` be a hypercube of chain complexes over `R[[U]]` on the subsets of `V`, graded modulo two,
 whose vertex complexes contract by graded contractions onto the functions from the lattice `ℤ^V` to
@@ -459,7 +439,7 @@ theorem nonempty_linearHomotopyEquiv_completedSignedWeightedBoundary (hw : IsFac
       (H.transfer c).arrow S T = 0) :
     Nonempty (LinearHomotopyEquiv H.total (completedSignedWeightedBoundary R w)) := by
   obtain ⟨-, E, -⟩ := h.exists_homotopyEquiv hw fun S T hST ↦
-    arrow_transfer_eq_zero_of_not_covBy hH hi hp hh hN₀ hN₁ hST (@hodd S T)
+    (hH.transfer hi hp hh).arrow_eq_zero_of_not_covBy (hN₀ S) (hN₁ T) hST (@hodd S T)
   exact nonempty_linearHomotopyEquiv_of_homotopyEquiv_transfer hw E
 
 /-- **The comparison for at most two vertices.** Let `H` be a hypercube of chain complexes over
