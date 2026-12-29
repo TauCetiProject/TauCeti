@@ -70,7 +70,10 @@ For `h : P ≤ Q`, the inclusion `ιOfLE h` is, after such a comparison, the inc
 `P.inverseImage Q.ι` in `Q.FullSubcategory`
 (`CategoryTheory.ObjectProperty.ιOfLE_eq_comp_inverseImage_ι`). So it preserves finite limits
 (colimits) when that inclusion does (`CategoryTheory.ObjectProperty.preservesFiniteLimits_ιOfLE`,
-`CategoryTheory.ObjectProperty.preservesFiniteColimits_ιOfLE`).
+`CategoryTheory.ObjectProperty.preservesFiniteColimits_ιOfLE`), and also when the inclusion of
+`P.FullSubcategory` in the ambient category does
+(`CategoryTheory.ObjectProperty.preservesFiniteLimits_ιOfLE_of_ι`,
+`CategoryTheory.ObjectProperty.preservesFiniteColimits_ιOfLE_of_ι`).
 -/
 
 public section
@@ -302,6 +305,20 @@ instance preservesFiniteColimits_ιOfLE (h : P ≤ Q)
     [PreservesFiniteColimits (P.inverseImage Q.ι).ι] : PreservesFiniteColimits (ιOfLE h) := by
   rw [ιOfLE_eq_comp_inverseImage_ι h]
   infer_instance
+
+/-- For `h : P ≤ Q`, the inclusion `ιOfLE h` preserves finite limits when the inclusion of
+`P.FullSubcategory` in the ambient category does. -/
+instance preservesFiniteLimits_ιOfLE_of_ι (h : P ≤ Q) [PreservesFiniteLimits P.ι] :
+    PreservesFiniteLimits (ιOfLE h) :=
+  have := preservesFiniteLimits_of_natIso (ιOfLECompιIso h).symm
+  preservesFiniteLimits_of_reflects_of_preserves _ Q.ι
+
+/-- For `h : P ≤ Q`, the inclusion `ιOfLE h` preserves finite colimits when the inclusion of
+`P.FullSubcategory` in the ambient category does. -/
+instance preservesFiniteColimits_ιOfLE_of_ι (h : P ≤ Q) [PreservesFiniteColimits P.ι] :
+    PreservesFiniteColimits (ιOfLE h) :=
+  have := preservesFiniteColimits_of_natIso (ιOfLECompιIso h).symm
+  preservesFiniteColimits_of_reflects_of_preserves _ Q.ι
 
 end Exactness
 

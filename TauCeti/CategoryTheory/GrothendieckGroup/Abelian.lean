@@ -273,7 +273,8 @@ theorem exists_isAdditiveOn_of {A : Type*} [Category* A] [Abelian A] (P : Object
     (ObjectProperty.homMk S.f : (⟨S.X₁, h₁⟩ : P.FullSubcategory) ⟶ ⟨S.X₂, h₂⟩)
     (ObjectProperty.homMk S.g : (⟨S.X₂, h₂⟩ : P.FullSubcategory) ⟶ ⟨S.X₃, h₃⟩)
     (by ext; simp)
-  -- the inclusion of the full subcategory is faithful and preserves zero morphisms
+  -- the inclusion of the full subcategory is faithful and preserves zero morphisms, and
+  -- `S'.map P.ι` is `S` by definition
   exact of_shortExact (S := S') (ShortExact.reflects_shortExact_of_faithful P.ι hS)
 
 omit [EssentiallySmall.{w} C] in

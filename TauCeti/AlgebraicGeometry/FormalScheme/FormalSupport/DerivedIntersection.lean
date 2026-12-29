@@ -66,6 +66,8 @@ namespace TauCeti.FormalScheme
 
 open IdealSheafData
 
+section Coherent
+
 variable {X Y Y' Z Z' W W' : FormalScheme.{u}} [X.sheaf.IsCoherentRing]
   [HasDerivedCategory.{w} X.Modules] [X.IsRegular]
   [Y.IsLocallyNoetherian] [CompactSpace Y] [Z.IsLocallyNoetherian] [CompactSpace Z]
@@ -182,35 +184,6 @@ theorem cohK0TorPairing_assoc {U V : FormalScheme.{u}} [Y'.IsLocallyNoetherian] 
   simp only [cohK0EquivCohSupported_cohK0TorPairing]
   exact torPairing_assoc hX h₁₂ h₁₂₃ h₂₃ h₁₂₃' _ _ _
 
-/-- The class of the structure sheaf of `X` is a left unit. -/
-@[simp]
-theorem cohK0TorPairing_tensorUnit_left [X.IsLocallyNoetherian] [CompactSpace X]
-    [EssentiallySmall.{w₄} X.Coh] (h : ker j ≤ ker (𝟙 X) ⊔ ker j) (x : CohK0 Z) :
-    cohK0TorPairing hX (𝟙 X) j j h (.of (𝟙_ X.Coh) : CohK0 X) x = x := by
-  refine (cohK0EquivCohSupported.{w₂, u + 1} j rfl).injective ?_
-  have hker : ker (𝟙 X) ≤ ⊥ := (ker_eq_bot_of_isIso (𝟙 X)).le
-  -- the direct image of the structure sheaf along the identity is the structure sheaf
-  have hunit : (cohK0EquivCohSupported (𝟙 X) rfl (.of (𝟙_ X.Coh) : CohK0 X) :
-      AbelianK0.{u + 1} (ker (𝟙 X)).cohSupported.FullSubcategory) =
-        AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti hker))
-          (.of ⟨SheafOfModules.unit X.ringCatSheaf, cohSupported_unit⟩ :
-            AbelianK0.{u + 1} (⊥ : X.IdealSheafData).cohSupported.FullSubcategory) := by
-    rw [cohK0EquivCohSupported_of, AbelianK0.map_of]
-    exact AbelianK0.of_congr (ObjectProperty.isoMk _ ((Modules.pushforwardId X).app _))
-  rw [cohK0EquivCohSupported_cohK0TorPairing, hunit, torPairing_map_ιOfLE_left _ _ hker,
-    torPairing_unit_left]
-  -- the inclusion of a full subcategory in itself does not change the classes of objects
-  exact (DFunLike.congr_fun (AbelianK0.map_unique _ (.id _) fun F ↦
-    (AddMonoidHom.id_apply _ _).trans (congrArg AbelianK0.of
-      (ObjectProperty.FullSubcategory.ext (ObjectProperty.ιOfLE_obj_obj _ F).symm))) _).symm
-
-/-- The class of the structure sheaf of `X` is a right unit. -/
-@[simp]
-theorem cohK0TorPairing_tensorUnit_right [X.IsLocallyNoetherian] [CompactSpace X]
-    [EssentiallySmall.{w₄} X.Coh] (h : ker i ≤ ker i ⊔ ker (𝟙 X)) (x : CohK0 Y) :
-    cohK0TorPairing hX i (𝟙 X) i h x (.of (𝟙_ X.Coh) : CohK0 X) = x := by
-  rw [cohK0TorPairing_comm, cohK0TorPairing_tensorUnit_left]
-
 /-- **The homology class map carries the cup product to the Tor pairing**: for the maps
 `h_Y : K₀^Y(X) → K′₀(Y)` given by the homology class and dévissage,
 `h_W(a ∪ b) = h_Y(a) · h_Z(b)`. -/
@@ -267,19 +240,62 @@ theorem derivedIntersectionClass_comm (h : ker k ≤ ker i ⊔ ker j) :
       derivedIntersectionClass hX j i k (h.trans_eq (sup_comm _ _)) := by
   rw [derivedIntersectionClass, cohK0TorPairing_comm, derivedIntersectionClass]
 
+end Coherent
+
+/-! ### Products with the class of the whole formal scheme -/
+
+section Noetherian
+
+variable {X Y Z : FormalScheme.{u}} [X.IsLocallyNoetherian] [CompactSpace X]
+  [HasDerivedCategory.{w} X.Modules] [X.IsRegular] [Y.IsLocallyNoetherian] [CompactSpace Y]
+  [Z.IsLocallyNoetherian] [CompactSpace Z] (hX : X.dim < ⊤) (i : Y ⟶ X) (j : Z ⟶ X)
+  [IsClosedImmersion i] [IsClosedImmersion j]
+
+/-- The class of the structure sheaf of `X` is a left unit. -/
+@[simp]
+theorem cohK0TorPairing_tensorUnit_left [EssentiallySmall.{w₁} X.Coh] [EssentiallySmall.{w₂} Z.Coh]
+    (h : ker j ≤ ker (𝟙 X) ⊔ ker j) (x : CohK0 Z) :
+    cohK0TorPairing hX (𝟙 X) j j h (.of (𝟙_ X.Coh) : CohK0 X) x = x := by
+  refine (cohK0EquivCohSupported.{w₂, u + 1} j rfl).injective ?_
+  have hker : ker (𝟙 X) ≤ ⊥ := (ker_eq_bot_of_isIso (𝟙 X)).le
+  -- the module underlying the unit of `X.Coh` is by definition the structure sheaf, and its direct
+  -- image along the identity is again the structure sheaf
+  have hunit : (cohK0EquivCohSupported (𝟙 X) rfl (.of (𝟙_ X.Coh) : CohK0 X) :
+      AbelianK0.{u + 1} (ker (𝟙 X)).cohSupported.FullSubcategory) =
+        AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti hker))
+          (.of ⟨SheafOfModules.unit X.ringCatSheaf, cohSupported_unit⟩ :
+            AbelianK0.{u + 1} (⊥ : X.IdealSheafData).cohSupported.FullSubcategory) := by
+    rw [cohK0EquivCohSupported_of, AbelianK0.map_of]
+    exact AbelianK0.of_congr (ObjectProperty.isoMk _ ((Modules.pushforwardId X).app _))
+  rw [cohK0EquivCohSupported_cohK0TorPairing, hunit, torPairing_map_ιOfLE_left _ _ hker,
+    torPairing_unit_left]
+  -- the inclusion of a full subcategory in itself does not change the classes of objects
+  exact (DFunLike.congr_fun (AbelianK0.map_unique _ (.id _) fun F ↦
+    (AddMonoidHom.id_apply _ _).trans (congrArg AbelianK0.of
+      (ObjectProperty.FullSubcategory.ext (ObjectProperty.ιOfLE_obj_obj _ F).symm))) _).symm
+
+/-- The class of the structure sheaf of `X` is a right unit. -/
+@[simp]
+theorem cohK0TorPairing_tensorUnit_right [EssentiallySmall.{w₁} X.Coh]
+    [EssentiallySmall.{w₂} Y.Coh] (h : ker i ≤ ker i ⊔ ker (𝟙 X)) (x : CohK0 Y) :
+    cohK0TorPairing hX i (𝟙 X) i h x (.of (𝟙_ X.Coh) : CohK0 X) = x := by
+  rw [cohK0TorPairing_comm, cohK0TorPairing_tensorUnit_left]
+
 /-- The derived intersection of `X` with `Z` has the class of the structure sheaf of `Z`. -/
 @[simp]
-theorem derivedIntersectionClass_id_left [X.IsLocallyNoetherian] [CompactSpace X]
-    [EssentiallySmall.{w₂} Z.Coh] (h : ker j ≤ ker (𝟙 X) ⊔ ker j) :
+theorem derivedIntersectionClass_id_left [EssentiallySmall.{w₁} Z.Coh]
+    (h : ker j ≤ ker (𝟙 X) ⊔ ker j) :
     derivedIntersectionClass hX (𝟙 X) j j h = (.of (𝟙_ Z.Coh) : CohK0 Z) := by
-  rw [← cohK0TorPairing_of_tensorUnit_of_tensorUnit.{w, u + 1, w₂, w₂},
+  rw [← cohK0TorPairing_of_tensorUnit_of_tensorUnit.{w, u + 1, w₁, w₁},
     cohK0TorPairing_tensorUnit_left]
 
 /-- The derived intersection of `Y` with `X` has the class of the structure sheaf of `Y`. -/
 @[simp]
-theorem derivedIntersectionClass_id_right [X.IsLocallyNoetherian] [CompactSpace X]
-    [EssentiallySmall.{w₁} Y.Coh] (h : ker i ≤ ker i ⊔ ker (𝟙 X)) :
+theorem derivedIntersectionClass_id_right [EssentiallySmall.{w₁} Y.Coh]
+    (h : ker i ≤ ker i ⊔ ker (𝟙 X)) :
     derivedIntersectionClass hX i (𝟙 X) i h = (.of (𝟙_ Y.Coh) : CohK0 Y) := by
   rw [derivedIntersectionClass_comm, derivedIntersectionClass_id_left]
+
+end Noetherian
 
 end TauCeti.FormalScheme

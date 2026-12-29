@@ -397,6 +397,7 @@ theorem homologyClass_strictK0Cup [X.IsRegular] (hX : X.dim < ⊤) (h : ℒ ≤ 
     homologyClass_of_eq_homologyClass_Q_obj, homologyClass_of_eq_homologyClass_Q_obj,
     torPairing_homologyClass_homologyClass hX h hE hF
       (bounded_inf_homologyIn_derivedTensor hX h hE hF)]
+  -- the tensor product `⊗` of complexes is by definition `HomologicalComplex.tensorObj`
   exact DerivedCategory.homologyClass_congr
     (CochainComplex.derivedTensorKFlatLeftIso E.obj F.obj).symm _ _
 

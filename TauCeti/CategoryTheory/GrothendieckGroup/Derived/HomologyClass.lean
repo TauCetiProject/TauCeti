@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.Homology.In
 public import TauCeti.CategoryTheory.GrothendieckGroup.Abelian
+public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 
 import TauCeti.Algebra.Homology.DerivedCategory.Bounded.Basic
@@ -273,7 +274,7 @@ theorem mapOfTriangulated_homologyClass
   refine TStructure.t.prop_of_bounded_of_truncGELT_of_truncLT W hK.1 hgr (fun n hn ↦ ?_) hK hF
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by lia⟩
   obtain ⟨⟨a, _⟩, -⟩ := hK.1
-  -- the truncations of `K` have homology in `P`
+  -- the truncations of `K` have homology in `P`; `truncLE m` is by definition `truncLT (m + 1)`
   have hlt : (TStructure.t.bounded ⊓ homologyIn P) ((TStructure.t.truncLT (m + 1)).obj K) :=
     ⟨⟨⟨a, inferInstance⟩, ⟨m, inferInstance⟩⟩, homologyIn_truncLE_obj hK.2 m⟩
   have hGELT := ObjectProperty.prop_of_iso _ (truncGETruncLTIsoSingleFunctor K (m + 1)).symm
