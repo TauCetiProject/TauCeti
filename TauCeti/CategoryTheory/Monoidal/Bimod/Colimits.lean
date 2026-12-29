@@ -18,6 +18,18 @@ The carrier of bimodules over independent monoid objects creates colimits when b
 tensor functors preserve the carrier diagram and their iterates. No braiding is required.
 The coequalizer result follows by specializing the indexing category.
 
+## Main results
+
+* `Bimod.isColimitOfForget`: a bimodule cocone is colimiting whenever its carrier cocone is
+  colimiting and both whiskered injection families are jointly epic.
+* `Bimod.isColimitOfForgetOfPreserves` and `Bimod.forgetReflectsColimit`: the same reflection
+  under the two single-diagram preservation hypotheses, with no iterated assumption.
+* `Bimod.ColimitConstruction`: the induced actions `actLeft` and `actRight`, their unit,
+  associativity and middle-interchange laws, the bimodule `bimod` they assemble, the lifted
+  `cocone` and its colimit witness `isColimit`, all keeping the specified carrier.
+* `Bimod.forgetCreatesColimit`, `Bimod.forgetCreatesColimitsOfShape` and
+  `Bimod.hasColimitsOfShape`: colimit creation and inheritance for internal bimodules.
+
 The action conventions follow Etingof–Gelaki–Nikshych–Ostrik, Tensor Categories (2015),
 Definition 7.8.25 and equation (7.18), printed pages 145–146. The construction extends
 `CategoryTheory.Mod.isColimitOfForget` and `CategoryTheory.Mod.ColimitConstruction` in
