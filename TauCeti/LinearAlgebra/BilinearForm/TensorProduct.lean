@@ -106,10 +106,8 @@ theorem tmul_compl₁₂ {M' N' : Type*} [AddCommMonoid M'] [Module R M'] [Modul
     BilinForm.tmul (B.compl₁₂ f f') (C.compl₁₂ g g') =
       (B.tmul C).compl₁₂ (TensorProduct.AlgebraTensorModule.map f g)
         (TensorProduct.AlgebraTensorModule.map f' g') := by
-  refine LinearMap.ext₂ fun x y ↦ ?_
-  simpa [BilinForm.tmul, BilinForm.tensorDistrib] using
-    congr(TensorProduct.AlgebraTensorModule.rid R A A
-      ($(BilinMap.tmul_compl₁₂ B C f f' g g') x y))
+  ext
+  simp
 
 /-- Composing the second factor of a tensor product of forms with linear maps on both sides is
 composing the tensor product form with the maps they induce on the tensor products. -/
@@ -119,8 +117,8 @@ theorem tmul_compl₁₂_right {N' : Type*} [AddCommMonoid N'] [Module R N'] (B 
     B.tmul (C.compl₁₂ g g') =
       (B.tmul C).compl₁₂ (TensorProduct.AlgebraTensorModule.lTensor A M g)
         (TensorProduct.AlgebraTensorModule.lTensor A M g') := by
-  simpa only [LinearMap.compl₁₂_id_id, TensorProduct.AlgebraTensorModule.lTensor, LinearMap.coe_mk,
-    AddHom.coe_mk] using tmul_compl₁₂ B C LinearMap.id LinearMap.id g g'
+  ext
+  simp
 
 /-- Exchanging the arguments of a tensor product of forms exchanges them in both factors. -/
 theorem flip_tmul (B : BilinForm A M) (C : BilinForm R N) :
