@@ -38,7 +38,10 @@ natural in maps over `Y` (in the namespace `TauCeti.IsAdaptedPseudoGradient`,
 The fibration theorem of Barraud, Damian, Humilière and Oancea (their Theorem 7.2.1) says that for
 `Y = M` and `θ` homotopic to the identity, `Ψ` is a quasi-isomorphism for every Hurewicz fibration
 `p`, so that the DG Morse homology of `M` with coefficients in the chains on the fibre is the
-homology of the total space `Z' ≃ Z`. That theorem is not proved here.
+homology of the total space `Z' ≃ Z`. This file reduces that theorem to a statement about the
+path-loop fibration; over a ring whose only unit is `1`, the homology isomorphism over a closed
+connected manifold is `TauCeti.IsMorse.exists_dgMorseFibrationHomologyIso_naturality`, in
+`TauCeti.Geometry.Manifold.Morse.DG.Fibration.Homology`.
 
 Following Brown, this reduces to the path-loop fibration. The Barraud–Cornea cocycle is a
 twisting cocycle on the finitely many critical points, so its free module

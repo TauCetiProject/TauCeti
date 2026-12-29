@@ -32,6 +32,9 @@ The projection has the following properties:
   through it (`SheafOfModules.Submodule.quotientLift`, `toQuotient_quotientLift`,
   `quotient_hom_ext`).
 
+In particular, for ideal sheaves `N ≤ N'` the projection onto `R ⧸ N'` induces the reduction
+`R ⧸ N ⟶ R ⧸ N'` (`SheafOfModules.Submodule.quotientFactor`), functorially in the inclusion.
+
 When `R` is the structure sheaf of a locally ringed space and `N` is proper over every nonempty
 open set, the quotient sheaf is the structure sheaf of the closed subspace cut out by `N`
 (`AlgebraicGeometry.LocallyRingedSpace.quotient`); for an ideal of definition `𝒥` of a formal
@@ -168,6 +171,40 @@ theorem quotient_hom_ext {ψ₁ ψ₂ : N.quotient ⟶ S} (h : N.toQuotient ≫ 
 instance : Epi N.toQuotient :=
   ⟨fun _ _ h ↦ quotient_hom_ext N h⟩
 
+/-! ### Functoriality in the ideal sheaf -/
+
+/-- The projection onto the quotient sheaf kills `N`. -/
+theorem le_idealKernel_toQuotient : N ≤ Sheaf.idealKernel N.toQuotient := by
+  refine (Sheaf.le_idealKernel_iff _ _).mpr fun U s hs ↦ ?_
+  have key (t : R.obj.obj U) (ht : t ∈ N.sections U) : N.toQuotient.hom.app U t = 0 := by
+    have h0 : N.toQuotientPresheaf.app U t = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr ht
+    rw [toQuotient_hom_app_apply, h0, map_zero]
+  exact key s (mem_sections.mpr hs)
+
+variable {N} {N' N'' : (SheafOfModules.unit (ringCatSheaf R)).Submodule}
+
+/-- For ideal sheaves `N ≤ N'`, the reduction `R ⧸ N ⟶ R ⧸ N'` induced by the identity of `R`:
+the sheaf analogue of `Ideal.Quotient.factor`. -/
+noncomputable def quotientFactor (h : N ≤ N') : N.quotient ⟶ N'.quotient :=
+  N.quotientLift N'.toQuotient (h.trans N'.le_idealKernel_toQuotient)
+
+/-- The reduction commutes with the projections from `R`. -/
+@[reassoc (attr := simp)]
+theorem toQuotient_quotientFactor (h : N ≤ N') :
+    N.toQuotient ≫ quotientFactor h = N'.toQuotient :=
+  N.toQuotient_quotientLift _ _
+
+/-- The reduction from a quotient to itself is the identity. -/
+@[simp]
+theorem quotientFactor_refl : quotientFactor (le_refl N) = 𝟙 _ :=
+  N.quotient_hom_ext (by simp)
+
+/-- The reductions compose. -/
+@[reassoc (attr := simp)]
+theorem quotientFactor_comp (h : N ≤ N') (h' : N' ≤ N'') :
+    quotientFactor h ≫ quotientFactor h' = quotientFactor (h.trans h') :=
+  N.quotient_hom_ext (by simp)
+
 /-! ### The kernel of the projection
 
 Sheafification is locally injective and locally surjective when the forgetful functor of
@@ -195,24 +232,19 @@ instance isLocallySurjective_toQuotient :
 @[simp]
 theorem idealKernel_toQuotient :
     Sheaf.idealKernel N.toQuotient = N := by
-  refine le_antisymm (le_iff_sections.mpr fun U s hs ↦ ?_)
-    ((Sheaf.le_idealKernel_iff _ _).mpr fun U s hs ↦ ?_)
-  · -- a section killed by the sheafification map is locally killed in the quotient presheaf,
-    -- so it lies locally in `N`, hence in `N` because `N` is a sheaf
-    rw [mem_sections, Sheaf.idealKernel_obj] at hs
-    have h0 : N.toQuotient.hom.app U s = 0 := RingHom.mem_ker.mp hs
-    rw [toQuotient_hom_app_apply] at h0
-    have hmem := Presheaf.equalizerSieve_mem J (toSheafify J N.quotientPresheaf)
-      (N.toQuotientPresheaf.app U s) 0 (h0.trans (map_zero _).symm)
-    refine mem_sections.mpr (N.isSheaf s (J.superset_covering (fun V f hf ↦ ?_) hmem))
-    have hf' : N.quotientPresheaf.map f.op (N.toQuotientPresheaf.app U s) = 0 :=
-      hf.trans (map_zero _)
-    rw [← NatTrans.naturality_apply, toQuotientPresheaf_app_apply] at hf'
-    exact mem_sections.mp (Ideal.Quotient.eq_zero_iff_mem.mp hf')
-  · have key (t : R.obj.obj U) (ht : t ∈ N.sections U) : N.toQuotient.hom.app U t = 0 := by
-      have h0 : N.toQuotientPresheaf.app U t = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr ht
-      rw [toQuotient_hom_app_apply, h0, map_zero]
-    exact key s (mem_sections.mpr hs)
+  refine le_antisymm (le_iff_sections.mpr fun U s hs ↦ ?_) N.le_idealKernel_toQuotient
+  -- a section killed by the sheafification map is locally killed in the quotient presheaf,
+  -- so it lies locally in `N`, hence in `N` because `N` is a sheaf
+  rw [mem_sections, Sheaf.idealKernel_obj] at hs
+  have h0 : N.toQuotient.hom.app U s = 0 := RingHom.mem_ker.mp hs
+  rw [toQuotient_hom_app_apply] at h0
+  have hmem := Presheaf.equalizerSieve_mem J (toSheafify J N.quotientPresheaf)
+    (N.toQuotientPresheaf.app U s) 0 (h0.trans (map_zero _).symm)
+  refine mem_sections.mpr (N.isSheaf s (J.superset_covering (fun V f hf ↦ ?_) hmem))
+  have hf' : N.quotientPresheaf.map f.op (N.toQuotientPresheaf.app U s) = 0 :=
+    hf.trans (map_zero _)
+  rw [← NatTrans.naturality_apply, toQuotientPresheaf_app_apply] at hf'
+  exact mem_sections.mp (Ideal.Quotient.eq_zero_iff_mem.mp hf')
 
 /-- A section of `R` maps to zero in the quotient sheaf `R ⧸ N` exactly when it is a section
 of `N`. -/
