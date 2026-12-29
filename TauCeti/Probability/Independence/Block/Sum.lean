@@ -20,13 +20,15 @@ commutative additive monoid. The sums of the `X i` over pairwise disjoint finite
 are independent, and the sum over a block of `n` indices has law `μ.convolutionPower n`
 (`MeasureTheory.Measure.infinitePi_map_finset_sum_of_pairwise_disjoint`).
 
-The main result of this file lets the blocks be random. They are the consecutive intervals
-`[S j, S (j + 1))` cut out by random times `S 0 ≤ S 1 ≤ …` that are independent of the `X i`. If the
-block lengths `S (j + 1) - S j` are independent with common law `ρ`, then so are the sums over the
-blocks, with common law the mixture `ρ.bind μ.convolutionPower` of convolution powers. If moreover
-the block lengths are independent of a further random element `U`, so are the sums
-(`ProbabilityTheory.iIndepFun.hasLaw_prodMk_sum_Ico`). For a single block starting at `0` this is
-the law of a random sum, `ProbabilityTheory.iIndepFun.hasLaw_sum_range_bind`.
+The main result of this file, `ProbabilityTheory.iIndepFun.hasLaw_prodMk_sum_Ico`, lets the blocks
+be random. They are the consecutive intervals `[S j, S (j + 1))` cut out by random times
+`S 0 ≤ S 1 ≤ …`, and `U` is a further random element such that the pair `(U, S)` is independent of
+the whole sequence `X`. If the block lengths `S (j + 1) - S j` are independent of `U` and of each
+other, with common law `ρ`, then the sums over the blocks are independent of `U` and of each other,
+with common law the mixture `ρ.bind μ.convolutionPower` of convolution powers. It is not enough
+that `U` and `S` are each independent of `X`: a sum could then still depend on `U`. For a single
+block starting at `0` this is the law of a random sum,
+`ProbabilityTheory.iIndepFun.hasLaw_sum_range_bind`.
 
 A process observed at two nested sequences of random times leads to this situation. If `X i` is
 the time between the observations `i` and `i + 1` of the finer sequence, and the coarser sequence
