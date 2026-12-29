@@ -32,6 +32,8 @@ When every nonzero ideal of `A` has finite index, each component group `Γ₀(�
 
 * `TauCeti.GL2K0.finite_orbitRel_quotient_map`: the congruence subgroup `K₀(I)` of an ideal of
   finite norm has finitely many orbits on `ℙ¹(K)`.
+* `TauCeti.GL2K0.finite_orbitRel_quotient_map_comap_toGL`: so does its determinant-one part
+  `K₀(I) ∩ SL₂(A)`.
 * `TauCeti.Gamma0Component.finite_orbitRel_quotient`: a component group `Γ₀(𝔫, 𝔞)` with nonzero
   level and nonzero component has finitely many orbits on `ℙ¹(K)`.
 -/
@@ -53,6 +55,15 @@ theorem GL2K0.finite_orbitRel_quotient_map [Finite (ClassGroup A)] (I : Ideal A)
     Finite (orbitRel.Quotient ((GL2K0 I).map (GeneralLinearGroup.map (algebraMap A K)))
       (ℙ K (Fin 2 → K))) :=
   finite_orbitRel_quotient_map_of_finiteIndex
+
+/-- For an ideal `I` of finite norm in a Dedekind domain `A` with finite class group, the image in
+`GL₂(K)` of the determinant-one part `K₀(I) ∩ SL₂(A)` has finitely many orbits on `ℙ¹(K)`. -/
+theorem GL2K0.finite_orbitRel_quotient_map_comap_toGL [Finite (ClassGroup A)] (I : Ideal A)
+    [Finite (A ⧸ I)] :
+    Finite (orbitRel.Quotient (((GL2K0 I).comap SpecialLinearGroup.toGL).map
+        ((GeneralLinearGroup.map (algebraMap A K)).comp SpecialLinearGroup.toGL))
+      (ℙ K (Fin 2 → K))) :=
+  finite_orbitRel_quotient_map_toGL_of_finiteIndex
 
 /-- **Finitely many cusps for the component groups**: if every nonzero ideal of the Dedekind
 domain `A` has finite index and its class group is finite, then for a nonzero level `𝔫` and a

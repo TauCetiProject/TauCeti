@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Ideal.Maps
 
 import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.RingTheory.Regular.Pair
 import Mathlib.Algebra.Ring.Regular
 import Mathlib.Tactic.Nontriviality
@@ -75,6 +76,9 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
   nontrivial `R`-algebra, then `I • S ≠ S`.
 * `Ideal.span_range_fin_two_eq_top_iff`: a pair generates the unit ideal exactly when its entries
   are coprime.
+* `IsCoprime.algebraMap_comp_ne_zero`: a coprime pair stays nonzero under an algebra map to a
+  nontrivial semiring.
+* `Ideal.mem_of_mul_mem_of_isCoprime`: an element coprime to a member of `J` cancels modulo `J`.
 * `Ideal.mem_span_pair_sq`: the elements of `(u, v)²` are the binary quadratic forms in `u, v`.
 * `Ideal.eq_one_of_sq_eq_one_of_sub_one_mem`: when `2` is a unit, a square root of `1` congruent
   to `1` modulo a square-zero ideal is `1`.
@@ -300,6 +304,21 @@ theorem smul_top_eq_top_of_isIdempotentElem {I : Ideal R} (hI : IsIdempotentElem
 theorem span_range_fin_two_eq_top_iff (v : Fin 2 → R) :
     span (Set.range v) = ⊤ ↔ IsCoprime (v 0) (v 1) := by
   rw [Fin.range_fin_two, span_insert, sup_eq_top_iff_isCoprime]
+
+/-- A coprime pair stays nonzero under an algebra map to a nontrivial semiring. -/
+theorem _root_.IsCoprime.algebraMap_comp_ne_zero {K : Type*} [Semiring K] [Nontrivial K]
+    [Algebra R K] {y : Fin 2 → R} (hy : IsCoprime (y 0) (y 1)) : algebraMap R K ∘ y ≠ 0 :=
+  TauCeti.algebraMap_comp_ne_zero_of_span_range_eq_top ((span_range_fin_two_eq_top_iff y).2 hy)
+
+/-- **An element coprime to a member of `J` cancels modulo `J`.** If `a` is coprime to some
+`c ∈ J`, then `a z ∈ J` forces `z ∈ J`, since `a` and `c` generate the unit ideal and both
+multiply `z` into `J`. -/
+theorem mem_of_mul_mem_of_isCoprime {J : Ideal R} {a c z : R} (hac : IsCoprime a c) (hc : c ∈ J)
+    (h : a * z ∈ J) : z ∈ J := by
+  refine Submodule.mem_of_span_top_of_smul_mem J {a, c}
+    (by rw [span_insert, sup_eq_top_iff_isCoprime]; exact hac) z ?_
+  rintro ⟨r, rfl | rfl⟩
+  exacts [h, J.mul_mem_right z hc]
 
 /-- The elements of `(u, v)²` are the binary quadratic forms `a u² + b u v + c v²`. -/
 theorem mem_span_pair_sq {u v f : R} :

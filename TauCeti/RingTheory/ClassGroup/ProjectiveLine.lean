@@ -52,6 +52,8 @@ has finitely many cusps.
   orbits on `ℙ¹(K)`.
 * `Projectivization.finite_orbitRel_quotient_map_of_finiteIndex`: for a finite class group, the
   image of a finite-index subgroup of `GL₂(A)` has finitely many orbits on `ℙ¹(K)`.
+* `Projectivization.finite_orbitRel_quotient_map_toGL_of_finiteIndex`: the same for finite-index
+  subgroups of `SL₂(A)`.
 
 ## References
 
@@ -268,5 +270,26 @@ theorem finite_orbitRel_quotient_map_of_finiteIndex [Finite (ClassGroup A)]
     (GeneralLinearGroup.map_injective (IsFractionRing.injective A K)),
     Subgroup.relIndex_top_right]
   exact Subgroup.FiniteIndex.index_ne_zero
+
+/-- If the class group of `A` is finite, the image in `GL₂(K)` of every finite-index subgroup of
+`SL₂(A)` has finitely many orbits on `ℙ¹(K)`. -/
+theorem finite_orbitRel_quotient_map_toGL_of_finiteIndex [Finite (ClassGroup A)]
+    {H : Subgroup SL(2, A)} [H.FiniteIndex] :
+    Finite (orbitRel.Quotient
+      (H.map ((GeneralLinearGroup.map (algebraMap A K)).comp SpecialLinearGroup.toGL))
+      (ℙ K (Fin 2 → K))) := by
+  set f := (GeneralLinearGroup.map (algebraMap A K)).comp
+    (SpecialLinearGroup.toGL : SL(2, A) →* GL (Fin 2) A)
+  have : Finite (orbitRel.Quotient f.range (ℙ K (Fin 2 → K))) :=
+    .of_equiv _ (orbitRelQuotientEquivClassGroup A _ le_rfl
+      (by rintro _ ⟨g, rfl⟩; exact ⟨_, rfl⟩)).symm
+  have hf : Function.Injective f :=
+    (GeneralLinearGroup.map_injective (IsFractionRing.injective A K)).comp
+      SpecialLinearGroup.toGL_injective
+  have : (H.map f).IsFiniteRelIndex f.range := ⟨by
+    rw [MonoidHom.range_eq_map, Subgroup.relIndex_map_map_of_injective _ _ hf,
+      Subgroup.relIndex_top_right]
+    exact Subgroup.FiniteIndex.index_ne_zero⟩
+  exact TauCeti.finite_orbitRelQuotient_of_le (X := ℙ K (Fin 2 → K)) (H.map_le_range f)
 
 end Projectivization
