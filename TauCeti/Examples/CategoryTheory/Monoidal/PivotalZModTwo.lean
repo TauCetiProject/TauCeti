@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.GroupDuality
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Spherical
 public import Mathlib.Data.ZMod.Basic
+import TauCeti.Data.ZMod.Two
 
 /-!
 # Checks for duality and pivotal structures of the group of order two
@@ -38,13 +39,8 @@ abbrev C₂ : Type := Multiplicative (ZMod 2)
 /-- The nontrivial element of the group of order two. -/
 abbrev g : C₂ := .ofAdd 1
 
-/-- The elements of the group of order two are `1` and `g`. -/
-theorem eq_one_or_g (a : C₂) : a = 1 ∨ a = g := by decide +revert
-
-private theorem inv_eq_self (a : C₂) : a⁻¹ = a := by decide +revert
-
-/-- The nontrivial element of the group of order two has square `1`. -/
-theorem g_mul_g : g * g = 1 := by decide
+private theorem inv_eq_self (a : C₂) : a⁻¹ = a :=
+  congrArg Multiplicative.ofAdd (ZMod.neg_eq_self_mod_two a.toAdd)
 
 section Monoid
 
@@ -55,7 +51,7 @@ abbrev w : Rˣ := c.ω (.ofMul g) (.ofMul g) (.ofMul g)
 
 /-- The square of `ω(1, 1, 1)` is `1`. -/
 theorem w_mul_w : w c * w c = 1 := by
-  have hg : -(.ofMul g : Additive C₂) = .ofMul g := by decide
+  have hg : -(.ofMul g : Additive C₂) = .ofMul g := congrArg Additive.ofMul (inv_eq_self g)
   simpa only [hg] using c.ω_mul_ω_neg_eq_one (.ofMul g)
 
 /-- `ω(1, 1, 1)` is its own inverse. -/
@@ -80,11 +76,11 @@ private theorem scalar_g : (isDuality_ofTwistingCocycle c).scalar g = w c := by
 /-- The zigzag scalars are multiplicative. -/
 private theorem scalar_mul (a b : C₂) : (isDuality_ofTwistingCocycle c).scalar (a * b) =
     (isDuality_ofTwistingCocycle c).scalar a * (isDuality_ofTwistingCocycle c).scalar b := by
-  obtain rfl | rfl := eq_one_or_g a
+  obtain rfl | rfl := a.eq_one_or_eq_ofAdd_one
   · rw [one_mul, scalar_one, one_mul]
-  obtain rfl | rfl := eq_one_or_g b
+  obtain rfl | rfl := b.eq_one_or_eq_ofAdd_one
   · rw [mul_one, scalar_one, mul_one]
-  · rw [g_mul_g, scalar_one, scalar_g, w_mul_w]
+  · rw [ofAdd_one_mul_ofAdd_one, scalar_one, scalar_g, w_mul_w]
 
 /-- The zigzag scalar is `s_1 = F^{111}_1`. -/
 example (x y) : (isDuality_ofTwistingCocycle c).scalar g = (ofTwistingCocycle c).F g g g g x y := by
@@ -109,7 +105,8 @@ example (i m) : (isDuality_ofTwistingCocycle c).rotation
 
 /-- `D^{11}_0 = 1`. -/
 example : (isDuality_ofTwistingCocycle c).doubleDual g g 1 = 1 := by
-  rw [doubleDual_ofTwistingCocycle, ← scalar_mul, g_mul_g, div_self', Units.val_one, one_smul]
+  rw [doubleDual_ofTwistingCocycle, ← scalar_mul, ofAdd_one_mul_ofAdd_one, div_self',
+    Units.val_one, one_smul]
 
 /-- The equations for a pivotal structure are `t_0 = 1` and `t_1² = 1`. -/
 theorem isPivotalScalar_iff (t : C₂ → Rˣ) :
@@ -124,15 +121,15 @@ theorem isPivotalScalar_iff (t : C₂ → Rˣ) :
   · intro ht
     have hm (a b : C₂) : t (a * b) = t a * t b := (hs a b).1 (ht a b (a * b) (by simp))
     have h₁ : t 1 = 1 := left_eq_mul.1 ((congrArg t (one_mul 1)).symm.trans (hm 1 1))
-    exact ⟨h₁, by rw [← hm, g_mul_g, h₁]⟩
+    exact ⟨h₁, by rw [← hm, ofAdd_one_mul_ofAdd_one, h₁]⟩
   · rintro ⟨h₁, hg⟩ a b d hN
     obtain rfl : a * b = d := FusionRules.mul_eq_of_ofMul ⟨0, Nat.pos_of_ne_zero hN⟩
     refine (hs a b).2 ?_
-    obtain rfl | rfl := eq_one_or_g a
+    obtain rfl | rfl := a.eq_one_or_eq_ofAdd_one
     · rw [one_mul, h₁, one_mul]
-    obtain rfl | rfl := eq_one_or_g b
+    obtain rfl | rfl := b.eq_one_or_eq_ofAdd_one
     · rw [mul_one, h₁, mul_one]
-    · rw [g_mul_g, h₁, hg]
+    · rw [ofAdd_one_mul_ofAdd_one, h₁, hg]
 
 end CommSemiring
 
@@ -146,7 +143,7 @@ example : Function.Injective fun Q ↦
   have h₁ (Q) : ((isDuality_ofTwistingCocycle c).modelPivotalEquiv Q).val 1 = 1 :=
     ((isPivotalScalar_iff c _).1 (Subtype.property _)).1
   intro a
-  obtain rfl | rfl := eq_one_or_g a
+  obtain rfl | rfl := a.eq_one_or_eq_ofAdd_one
   · rw [h₁, h₁]
   · exact h
 
@@ -195,7 +192,7 @@ example :
   obtain ⟨h₁, hg⟩ := (isPivotalScalar_iff c _).1
     ((isDuality_ofTwistingCocycle c).modelPivotalEquiv Q).property
   rw [inv_eq_self, div_self', sq]
-  obtain rfl | rfl := eq_one_or_g a
+  obtain rfl | rfl := a.eq_one_or_eq_ofAdd_one
   · rw [h₁, one_mul]
   · exact hg
 

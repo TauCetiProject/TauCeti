@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Zsqrtd.GaussianInt
+public import TauCeti.Algebra.Group.AddChar.Equiv
 public import TauCeti.Algebra.Group.AddChar.Int
 public import TauCeti.CategoryTheory.GradedObject.VecTwisted.RSymbols
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.RSymbols.Cocycle
 public import TauCeti.Examples.CategoryTheory.Monoidal.PivotalZModTwo
 import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Braiding.Unit
+import TauCeti.Data.ZMod.Two
 
 /-!
 # Checks for R-symbols of the group of order two
@@ -38,9 +40,10 @@ namespace TauCeti.Examples.RSymbolsZModTwo
 /-- Every unit `w` with `w² = 1` is the value `ω(1, 1, 1)` of a normalized `3`-cocycle on `ℤ/2`. -/
 theorem exists_ω_eq {R : Type*} [Monoid R] (w : Rˣ) (hw : w * w = 1) :
     ∃ c : TwistingCocycle (Additive C₂) R, PivotalZModTwo.w c = w := by
-  have h (a : Additive C₂) : a = 0 ∨ a = .ofMul g := eq_one_or_g a.toMul
-  have hg : (0 : Additive C₂) ≠ .ofMul g := by decide
-  have hgg : (.ofMul g + .ofMul g : Additive C₂) = 0 := by decide
+  have h (a : Additive C₂) : a = 0 ∨ a = .ofMul g := a.toMul.eq_one_or_eq_ofAdd_one
+  have hg : (0 : Additive C₂) ≠ .ofMul g := one_ne_ofAdd_one
+  have hgg : (.ofMul g + .ofMul g : Additive C₂) = 0 :=
+    congrArg Additive.ofMul ofAdd_one_mul_ofAdd_one
   refine ⟨{ ω := fun i j k ↦ if i = .ofMul g ∧ j = .ofMul g ∧ k = .ofMul g then w else 1
             cocycle := fun i j k l ↦ ?_
             ω_zero := fun i k ↦ by simp [hg] }, by simp [PivotalZModTwo.w]⟩
@@ -67,13 +70,13 @@ example {P : FSymbols R (FusionRules.ofMul C₂)} (i₀ j₀ : Fin ((FusionRules
       Subsingleton.elim j ((FusionRules.ofMul C₂).unitRight a), Q.R_unit_left]
   ext a b d i j
   have hd := FusionRules.mul_eq_of_ofMul i
-  obtain rfl | rfl := eq_one_or_g a
+  obtain rfl | rfl := a.eq_one_or_eq_ofAdd_one
   · obtain rfl : b = d := (one_mul b).symm.trans hd
     rw [hl Q FusionRules.ofMul_unit.symm, hl Q' FusionRules.ofMul_unit.symm]
-  obtain rfl | rfl := eq_one_or_g b
+  obtain rfl | rfl := b.eq_one_or_eq_ofAdd_one
   · obtain rfl : g = d := (mul_one g).symm.trans hd
     rw [hr Q FusionRules.ofMul_unit.symm, hr Q' FusionRules.ofMul_unit.symm]
-  · obtain rfl : 1 = d := g_mul_g.symm.trans hd
+  · obtain rfl : 1 = d := ofAdd_one_mul_ofAdd_one.symm.trans hd
     rw [Subsingleton.elim i i₀, Subsingleton.elim j j₀]
     exact h
 
@@ -89,7 +92,6 @@ theorem range_R (i j : Fin ((FusionRules.ofMul C₂).N g g 1)) :
     exact (Q.R_mul_self_eq_F i j ⟨1, i, ⟨0, by simp⟩⟩ ⟨1, i, ⟨0, by simp⟩⟩).trans (F_eq_w c _ _)
   · intro hr
     obtain ⟨u, rfl⟩ : IsUnit r := isUnit_mul_self_iff.1 (hr ▸ Units.isUnit _)
-    have hg : (1 : C₂) ≠ g := by decide
     have hu : u * u = w c := Units.ext hr
     have huw : u * w c * u = 1 := by rw [mul_right_comm, hu, w_mul_w]
     -- The R-symbols are `u` on two nontrivial labels, and `1` otherwise.
@@ -97,9 +99,10 @@ theorem range_R (i j : Fin ((FusionRules.ofMul C₂).N g g 1)) :
       (fun a b ↦ if a = g ∧ b = g then u else 1) (fun _ _ _ _ ↦ ofTwistingCocycle_F c)
       (fun a b d ↦ ?_) (fun a b d ↦ ?_), by simp⟩
     all_goals
-      obtain rfl | rfl := eq_one_or_g a <;> obtain rfl | rfl := eq_one_or_g b <;>
-        obtain rfl | rfl := eq_one_or_g d <;>
-          simp [g_mul_g, hg, w_inv, w_mul_w, huw]
+      obtain rfl | rfl := a.eq_one_or_eq_ofAdd_one <;>
+        obtain rfl | rfl := b.eq_one_or_eq_ofAdd_one <;>
+          obtain rfl | rfl := d.eq_one_or_eq_ofAdd_one <;>
+            simp [ofAdd_one_mul_ofAdd_one, one_ne_ofAdd_one, w_inv, w_mul_w, huw]
 
 end CommSemiring
 
@@ -114,7 +117,7 @@ example (c : TwistingCocycle (Additive C₂) ℤ) (hc : w c = 1) (i j) :
 example (P : FSymbols ℤ (FusionRules.ofMul C₂)) (hP : ∀ x y, P.F g g g g x y = -1) :
     IsEmpty (RSymbols P) := by
   refine ⟨fun Q ↦ ?_⟩
-  let i : Fin ((FusionRules.ofMul C₂).N g g 1) := ⟨0, by simp [g_mul_g]⟩
+  let i : Fin ((FusionRules.ofMul C₂).N g g 1) := ⟨0, by simp [ofAdd_one_mul_ofAdd_one]⟩
   have h := (Q.R_mul_self_eq_F i i ⟨1, i, ⟨0, by simp⟩⟩ ⟨1, i, ⟨0, by simp⟩⟩).trans (hP _ _)
   linarith [mul_self_nonneg (Q.R g g 1 i i)]
 
@@ -141,16 +144,16 @@ example (i j) :
 
 /-- The Koszul sign of `ℤ/2`, with values in the units of `R`: `-1` on two odd elements, and `1`
 otherwise. -/
-private noncomputable def superSign : AddChar (Additive C₂) (AddChar (Additive C₂) Rˣ) where
-  toFun a :=
-    { toFun b := ((koszulBichar R a.toMul.toAdd).val_isUnit b.toMul.toAdd).unit
-      map_zero_eq_one' := Units.ext (by simp)
-      map_add_eq_mul' b d := Units.ext (by simp [mul_add, uzpow_add]) }
-  map_zero_eq_one' := by ext b; simp
-  map_add_eq_mul' a b := by ext d; simp [add_mul, uzpow_add]
+private def superSign : AddChar (Additive C₂) (AddChar (Additive C₂) Rˣ) :=
+  let e := AddEquiv.additiveMultiplicative (ZMod 2)
+  let toUnits : AddChar (ZMod 2) R ≃* AddChar (ZMod 2) Rˣ :=
+    AddChar.toMonoidHomMulEquiv.trans
+      (MonoidHom.toHomUnitsMulEquiv.trans AddChar.toMonoidHomMulEquiv.symm)
+  let χ := (toUnits.trans (AddChar.congrLeft e)).toMonoidHom.compAddChar (koszulBichar R)
+  χ.compAddMonoidHom e
 
 private theorem superSign_g : superSign R (.ofMul g) (.ofMul g) = -1 :=
-  Units.ext (by simp [superSign])
+  Units.ext (by simp [superSign, AddChar.toMonoidHomMulEquiv])
 
 /-- The braiding of super modules over `R` has `R^{11}_0 = -1`. -/
 example (i j) :
