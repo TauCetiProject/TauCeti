@@ -113,6 +113,7 @@ lemma latchingIndexIioEquivalence_functor_obj_inverse_obj (j : J)
     (latchingIndexIioEquivalence j).functor.obj
       ((latchingIndexIioEquivalence j).inverse.obj u) = u := by
   ext
+  -- Compute the two latching-index object functions.
   rfl
 
 end CategoryTheory.MorphismProperty

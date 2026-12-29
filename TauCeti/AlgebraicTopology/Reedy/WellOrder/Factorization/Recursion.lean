@@ -95,16 +95,8 @@ def empty [OrderBot J] : FactorizationOn φ (Set.Iio (⊥ : J)) where
       map := fun {i} ↦ (not_lt_bot i.property).elim
       map_id := fun ⟨i, hi⟩ ↦ (not_lt_bot hi).elim
       map_comp := fun {i} ↦ (not_lt_bot i.property).elim }
-  i :=
-    { app := fun ⟨i, hi⟩ ↦ (not_lt_bot hi).elim
-      naturality := by
-        intro ⟨i, hi⟩
-        exact (not_lt_bot hi).elim }
-  p :=
-    { app := fun ⟨i, hi⟩ ↦ (not_lt_bot hi).elim
-      naturality := by
-        intro ⟨i, hi⟩
-        exact (not_lt_bot hi).elim }
+  i := natTransIioBot
+  p := natTransIioBot
   fac := by
     apply NatTrans.ext
     funext ⟨i, hi⟩

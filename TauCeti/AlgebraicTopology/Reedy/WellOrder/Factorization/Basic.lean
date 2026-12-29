@@ -160,10 +160,11 @@ noncomputable def newCocone (d : FactorizationOn φ (Set.Iio j))
             (iicDiagram X j) ⟨j, le_rfl⟩) (latchingObjMap ⊤ ⟨j, le_rfl⟩ (topI d)) ≫ hf.i)
         have h := congrArg (fun q ↦ (ofCoconeObjIso (targetCocone d)
           s.val s.property).inv ≫ q) w
-        -- Compute the composite latching diagram on the chosen index map.
         have hm : (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
           ofCocone (targetCocone d)).map g = (ofCocone (targetCocone d)).map
-            (homOfLE (leOfHom f)) := rfl
+            (homOfLE (leOfHom f)) := by
+          -- Compute the composite latching diagram on the chosen index map.
+          rfl
         simp only [hm] at h
         -- Close the associativity-normalized conversion side goals.
         convert h using 1 <;> simp only [Category.assoc, Category.comp_id] <;> rfl }

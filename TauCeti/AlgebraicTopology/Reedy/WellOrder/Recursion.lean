@@ -60,13 +60,8 @@ private lemma restrictIic_l_app (d : LiftOn φ π a b sq (Set.Iic j)) {i : J} (h
 
 /-- The empty partial lift. -/
 private def empty [OrderBot J] : LiftOn φ π a b sq (Set.Iio (⊥ : J)) where
-  l :=
-    { app := fun ⟨i, hi⟩ ↦ (not_lt_bot hi).elim
-      naturality := by
-        intro ⟨i, hi⟩
-        exact (not_lt_bot hi).elim }
+  l := natTransIioBot
   fac_left := by
-    dsimp only
     apply NatTrans.ext
     funext ⟨i, hi⟩
     exact (not_lt_bot hi).elim
@@ -614,7 +609,7 @@ lemma natTrans_heq_of_heq_app {D : Type w} [Category D] {F G H K : D ⥤ C}
   funext a
   exact eq_of_heq (happ a)
 
-/-- Restricting glued factorizations recovers the corresponding section. -/
+/-- The intermediate diagram obtained by restricting glued factorizations. -/
 private lemma restrictIicOfLT_glue_Z (x : ((Set.Iio j).subtypeVal_monotone.functor.op ⋙
     factorizationPresheaf φ).sections) {i : J} (hi : i < j) :
     ((glue x).restrictIicOfLT hi).Z = (stage x ⟨i, hi⟩).Z := by
@@ -633,6 +628,7 @@ private lemma restrictIicOfLT_glue_Z (x : ((Set.Iio j).subtypeVal_monotone.funct
     exact heq_of_eq (congrArg (fun q : a ⟶ b ↦ (stage x ⟨i, hi⟩).Z.map q)
       (Subsingleton.elim _ _))
 
+/-- Restricting glued factorizations recovers the corresponding section. -/
 lemma restrictIicOfLT_glue (x : ((Set.Iio j).subtypeVal_monotone.functor.op ⋙
     factorizationPresheaf φ).sections) {i : J} (hi : i < j) :
     (glue x).restrictIicOfLT hi = x.val (Opposite.op ⟨i, hi⟩) := by

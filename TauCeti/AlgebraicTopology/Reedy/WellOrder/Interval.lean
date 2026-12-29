@@ -36,6 +36,14 @@ variable {J : Type w} [LinearOrder J] {C : Type u} [Category.{v} C]
 abbrev iicDiagram (X : J ⥤ C) (j : J) : Set.Iic j ⥤ C :=
   (Set.initialSegIic j).monotone.functor ⋙ X
 
+/-- A natural transformation between diagrams on the empty strict interval below a bottom
+stage. -/
+def natTransIioBot [OrderBot J] {X Y : Set.Iio (⊥ : J) ⥤ C} : X ⟶ Y where
+  app := fun ⟨i, hi⟩ ↦ (not_lt_bot hi).elim
+  naturality := by
+    intro ⟨i, hi⟩
+    exact (not_lt_bot hi).elim
+
 /-- Inclusion of a closed interval into the strict interval of a later stage. -/
 -- Restriction map statements require this embedding to compute on objects.
 @[expose]
