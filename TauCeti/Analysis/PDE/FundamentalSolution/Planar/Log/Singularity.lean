@@ -28,13 +28,13 @@ on `Ω` is `Δu + 2π c δ_p`:
 `∫ Δφ • u = ∫ φ • Δu + 2π φ(p) • c` for every test function `φ` on `Ω`.
 
 So the source of `u` at `p` is read off from its leading term, without estimates for the
-derivatives of `u`. This applies to Green functions of operators `Δ + V` in two variables with a
-continuous potential `V`: off the pole `Δu = -V u`, which is at most logarithmic at the pole.
+derivatives of `u`. Such a `u` is locally integrable
+(`ContinuousOn.locallyIntegrableOn_of_tendsto_sub_log`). This applies to Green functions of
+operators `Δ + V` in two variables with a continuous potential `V`: off the pole `Δu = -V u`, which
+is at most logarithmic at the pole.
 
 ## Main results
 
-* `ContinuousOn.locallyIntegrableOn_of_tendsto_sub_log`: a function that is continuous off `p` with
-  a logarithmic singularity at `p` is locally integrable.
 * `ContDiffOn.integral_laplacian_smul_eq_add_of_tendsto_sub_log`: the distributional Laplacian of a
   function with a logarithmic singularity, with
   `ContDiffOn.integral_laplacian_smul_eq_add_of_tendsto_sub_log_complex` for complex-valued test
@@ -55,29 +55,6 @@ namespace TauCeti
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {Ω : Opens ℂ} {u : ℂ → F} {p : ℂ}
   {c b : F}
-
-/-- Removing the logarithm from a function with a logarithmic singularity at `p`, and filling in
-the limit at `p`, gives a continuous function. -/
-private theorem continuousOn_update_sub_log (hu : ContinuousOn u (Ω \ {p}))
-    (hlog : Tendsto (fun z ↦ u z - Real.log ‖z - p‖ • c) (𝓝[≠] p) (𝓝 b)) :
-    ContinuousOn (Function.update (fun z ↦ u z - Real.log ‖z - p‖ • c) p b) Ω := by
-  refine continuousOn_update_iff.2 ⟨hu.sub (ContinuousOn.smul (fun z hz ↦ ?_) continuousOn_const),
-    fun _ ↦ hlog.mono_left (nhdsWithin_mono _ fun z hz ↦ hz.2)⟩
-  exact ((continuous_id.sub continuous_const).norm.continuousAt.log
-    (norm_ne_zero_iff.2 (sub_ne_zero.2 hz.2))).continuousWithinAt
-
-/-- A function on an open set `Ω ⊆ ℂ` that is continuous off a point `p` and has a logarithmic
-singularity at `p` is locally integrable on `Ω`. -/
-theorem _root_.ContinuousOn.locallyIntegrableOn_of_tendsto_sub_log (hu : ContinuousOn u (Ω \ {p}))
-    (hlog : Tendsto (fun z ↦ u z - Real.log ‖z - p‖ • c) (𝓝[≠] p) (𝓝 b)) :
-    LocallyIntegrableOn u Ω := by
-  have hv := (continuousOn_update_sub_log hu hlog).locallyIntegrableOn (μ := volume)
-    Ω.isOpen.measurableSet
-  have hl : LocallyIntegrable (fun z ↦ Real.log ‖z - p‖ • c) :=
-    fun z ↦ (locallyIntegrable_log_norm_sub_right p z).imp fun _ h ↦ ⟨h.1, h.2.smul_const c⟩
-  refine (hv.add (hl.locallyIntegrableOn _)).congr ?_
-  filter_upwards [compl_mem_ae_iff.2 (measure_singleton p)] with z hz
-  simp [Function.update_of_ne hz]
 
 /-- Off `p`, removing a logarithm with pole `p` keeps `C²` regularity and the Laplacian. -/
 private theorem contDiffAt_and_laplacian_update_sub_log (c b : F) {z : ℂ} (hz : z ≠ p)
@@ -114,7 +91,7 @@ theorem _root_.ContDiffOn.integral_laplacian_smul_eq_add_of_tendsto_sub_log [Com
     filter_upwards [compl_mem_ae_iff.2 (measure_singleton p)] with z hz hzΩ
     exact ((contDiffAt_and_laplacian_update_sub_log c b hz
       (hu.contDiffAt ((Ω.isOpen.sdiff isClosed_singleton).mem_nhds ⟨hzΩ, hz⟩))).2).symm
-  have hvc := continuousOn_update_sub_log hu.continuousOn hlog
+  have hvc := hu.continuousOn.update_sub_log_norm_sub hlog
   have hv2 : ContDiffOn ℝ 2 v (Ω \ {p}) := fun z hz ↦ (contDiffAt_and_laplacian_update_sub_log c b
     hz.2 (hu.contDiffAt ((Ω.isOpen.sdiff isClosed_singleton).mem_nhds hz))).1.contDiffWithinAt
   have h := hv2.integral_laplacian_smul_eq_integral_smul_laplacian_of_continuousOn (μ := volume)
@@ -161,7 +138,8 @@ theorem _root_.ContDiffOn.integral_laplacian_smul_eq_add_of_tendsto_sub_log_comp
       Complex.imCLM_apply]
   have hsplit (w : ℂ) (x : F) : w • x = w.re • x + Complex.I • (w.im • x) := by
     rw [smul_comm Complex.I w.im, Complex.re_smul_add_im_smul]
-  have hloc := hu.continuousOn.locallyIntegrableOn_of_tendsto_sub_log hlog
+  have hloc := hu.continuousOn.locallyIntegrableOn_of_tendsto_sub_log (μ := volume)
+    Ω.isOpen.measurableSet hlog
   have h₁ := hu.integral_laplacian_smul_eq_add_of_tendsto_sub_log hlog hΔ φ₁
   have h₂ := hu.integral_laplacian_smul_eq_add_of_tendsto_sub_log hlog hΔ φ₂
   have hi₁ := φ₁.integrable_laplacian_smul (by simp) hloc

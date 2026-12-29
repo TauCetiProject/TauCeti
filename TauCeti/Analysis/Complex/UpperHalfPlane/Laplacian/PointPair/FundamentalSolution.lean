@@ -10,9 +10,10 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.PointPair.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.TestFunction
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Measure
+import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.PDE.FundamentalSolution.Planar.Log.Singularity
-import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
 /-!
@@ -131,7 +132,7 @@ private theorem contDiffOn_pointPairInvariant_comp_ofComplex (hs : 0 < s.re) (z 
 private theorem locallyIntegrableOn_pointPairInvariant_comp_ofComplex (hs : 0 < s.re) (z : ℍ) :
     LocallyIntegrableOn (pointPairInvariant s z ∘ ofComplex) upperHalfPlaneOpens :=
   (contDiffOn_pointPairInvariant_comp_ofComplex hs z).continuousOn
-    |>.locallyIntegrableOn_of_tendsto_sub_log
+    |>.locallyIntegrableOn_of_tendsto_sub_log upperHalfPlaneOpens.isOpen.measurableSet
     (tendsto_pointPairInvariant_comp_ofComplex_sub_log hs z)
 
 /-- The point-pair invariant is locally integrable in its second variable, for `0 < re s`: its
@@ -192,9 +193,9 @@ theorem integral_pointPairInvariant_mul_hyperbolicLaplacian_sub (hs : 0 < s.re) 
   have hi₁ : Integrable fun w ↦ φ w • Δ u w :=
     φ.integrable_bilin (𝕜 := ℝ) (ContinuousLinearMap.mul ℝ ℂ) hΔ
   have hi₂ : Integrable fun w ↦ Δ (φ : ℂ → ℂ) w • u w := by
-    have hφ : ContDiff ℝ 2 (φ : ℂ → ℂ) := φ.contDiff.of_le (by simp)
-    exact hu.integrable_smul_left_of_hasCompactSupport hφ.continuous_laplacian.continuousOn
-      φ.hasCompactSupport.laplacian ((tsupport_laplacian_subset _).trans φ.tsupport_subset)
+    simpa only [TestFunction.laplacianCLM_apply, ContinuousLinearMap.mul_apply', smul_eq_mul] using
+      (LineDeriv.laplacianCLM ℝ ℂ 𝓓(upperHalfPlaneOpens, ℂ) φ).integrable_bilin (𝕜 := ℝ)
+        (ContinuousLinearMap.mul ℝ ℂ) hu
   calc ∫ w, pointPairInvariant s z w *
         (hyperbolicLaplacian (restrictTestFunction φ) w - s * (1 - s) * φ w)
       = ∫ w in upperHalfPlaneOpens, φ w • Δ u w - Δ (φ : ℂ → ℂ) w • u w := by

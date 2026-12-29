@@ -110,9 +110,8 @@ theorem tendsto_setLIntegral_inv_natCast_mul_log_eNorm_sub (μ : Measure E) [μ.
     {K : Set E} (hK : IsCompact K) :
     Tendsto (fun k : ℕ ↦
       ∫⁻ x in K, ‖((((k : ℝ)⁻¹ : ℝ) : EReal) * ENNReal.log ‖x - a‖ₑ).toReal‖ₑ ∂μ) atTop (𝓝 0) := by
-  have hint : IntegrableOn (fun x ↦ Real.log ‖x - a‖) K μ := by
-    simp_rw [norm_sub_rev _ a]
-    exact (TauCeti.locallyIntegrable_log_norm_sub a).integrableOn_isCompact hK
+  have hint : IntegrableOn (fun x ↦ Real.log ‖x - a‖) K μ :=
+    (TauCeti.locallyIntegrable_log_norm_sub_right a).integrableOn_isCompact hK
   simp_rw [TauCeti.toReal_coe_mul_log_eNorm_sub, eNorm_mul]
   simp_rw [lintegral_const_mul' _ _ eNorm_ne_top]
   have hinv : Tendsto (fun k : ℕ ↦ ‖(k : ℝ)⁻¹‖ₑ) atTop (𝓝 0) := by

@@ -227,19 +227,10 @@ theorem locallyIntegrable_iff_locallyIntegrableOn_comp_ofComplex {E : Type*}
       TauCeti.memLpLoc_withDensity_iff
         (by fun_prop (disch := exact fun τ _ ↦ (pow_pos τ.im_pos 2).ne'))
         fun τ _ ↦ inv_pos.2 (pow_pos τ.im_pos 2)]
-  have hset {K : Set ℂ} (hK : K ⊆ upperHalfPlaneSet) :
-      IntegrableOn f (UpperHalfPlane.coe ⁻¹' K) (Measure.comap UpperHalfPlane.coe volume) ↔
-        IntegrableOn (f ∘ ofComplex) K := by
-    rw [measurableEmbedding_coe.integrableOn_iff_comap (by rwa [range_coe]), hcomp]
-  rw [hdensity, locallyIntegrable_iff,
-    locallyIntegrableOn_iff isOpen_upperHalfPlaneSet.isLocallyClosed]
-  refine ⟨fun h K hK hKc ↦ (hset hK).1 (h _ ?_), fun h K hK ↦ ?_⟩
-  · exact isOpenEmbedding_coe.isInducing.isCompact_preimage' hKc (by rwa [range_coe])
-  · have hsub : UpperHalfPlane.coe '' K ⊆ upperHalfPlaneSet := by
-      rintro _ ⟨z, -, rfl⟩
-      exact z.im_pos
-    have := (hset hsub).2 (h _ hsub (hK.image continuous_coe))
-    rwa [preimage_image_eq _ isOpenEmbedding_coe.injective] at this
+  -- The embedding identifies neighbourhoods in `ℍ` with neighbourhoods within its range.
+  rw [hdensity, ← range_coe, LocallyIntegrableOn, forall_mem_range]
+  simp only [LocallyIntegrable, ← isOpenEmbedding_coe.isEmbedding.map_nhds_eq,
+    measurableEmbedding_coe.integrableAtFilter_iff_comap, hcomp]
 
 /-- **The invariant lintegral over a vertical strip as an iterated integral.** For a measurable set
 `S` of real parts and a height `A ≥ 0`, the integral of an almost everywhere measurable
