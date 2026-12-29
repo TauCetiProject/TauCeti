@@ -78,6 +78,14 @@ theorem coe_padicPhi_zpow_right (m : ℤ) :
     ((padicPhi p ^ m).right : ℚ_[p]) = (p : ℚ_[p]) ^ m := by
   simp [padicPhi, ← map_zpow]
 
+open SemidirectProduct Multiplicative in
+/-- Conjugation by `φ^m` multiplies the displacement of a translation by `p^m`. -/
+theorem semiconjBy_padicPhi_zpow_inl (m : ℤ) (x : ℚ_[p]) :
+    SemiconjBy (padicPhi p ^ m) (inl (ofAdd x)) (inl (ofAdd ((p : ℚ_[p]) ^ m * x))) := by
+  have h := inl_left_mul_inr_right (padicPhi p ^ m)
+  rw [padicPhi_zpow_left, map_one, one_mul] at h
+  simpa only [h, coe_padicPhi_zpow_right] using semiconjBy_inr_inl (padicPhi p ^ m).right x
+
 /-- `φ^k` acts on `ℚ_p` by `x ↦ p^k x`. -/
 @[simp]
 theorem padicPhi_pow_smul (k : ℕ) (x : ℚ_[p]) : padicPhi p ^ k • x = (p : ℚ_[p]) ^ k * x := by
