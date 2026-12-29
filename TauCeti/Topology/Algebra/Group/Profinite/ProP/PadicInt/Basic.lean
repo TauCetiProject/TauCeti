@@ -53,6 +53,9 @@ scalar multiplication by `l`, that is coordinatewise multiplication by `l`.
 * `Subgroup.exists_eq_padicIntLevel_of_isClosed`: every nontrivial closed subgroup of
   `Multiplicative ℤ_[p]` is a level. Closed additive subgroups are `ℤ_[p]`-submodules, and
   Mathlib's classification of ideals of `ℤ_[p]` therefore applies.
+* `ContinuousMonoidHom.isOpen_of_isClosed_of_ker_le_padicInt`: let `t` be a continuous homomorphism
+  from a compact group to `Multiplicative ℤ_[p]`. A closed subgroup that contains the kernel of `t`
+  and an element outside this kernel is open.
 * `TauCeti.isProP_multiplicative_padicInt`: `Multiplicative ℤ_[p]` is pro-`p`.
 * `TauCeti.profiniteOrder_multiplicative_padicInt`: its supernatural order is `p ^ ∞`.
 * `TauCeti.topologicallyGenerates_ofAdd_one_padicInt`: the element `1` topologically
@@ -220,6 +223,19 @@ theorem _root_.Subgroup.exists_eq_padicIntLevel_of_isClosed {p : ℕ} [Fact p.Pr
     x ∈ H ↔ x.toAdd ∈ I := by simpa using (hmem x.toAdd).symm
     _ ↔ (p : ℤ_[p]) ^ n ∣ x.toAdd := by rw [hn, Ideal.mem_span_singleton]
     _ ↔ x ∈ (padicIntLevel p n).toSubgroup := (mem_padicIntLevel_iff p n).symm
+
+/-- Let `t` be a continuous homomorphism from a compact group `G` to `ℤ_p`. A closed subgroup of `G`
+that contains the kernel of `t` and an element at which `t` is not trivial is open: it is the
+preimage of its image, which is a nontrivial closed subgroup of `ℤ_p`, that is, a level. -/
+theorem _root_.ContinuousMonoidHom.isOpen_of_isClosed_of_ker_le_padicInt {p : ℕ} [Fact p.Prime]
+    {G : Type*} [Group G] [TopologicalSpace G] [CompactSpace G] (t : G →ₜ* Multiplicative ℤ_[p])
+    {E : Subgroup G} (hE : IsClosed (E : Set G)) (hker : t.ker ≤ E) {g : G} (hg : g ∈ E)
+    (hg1 : t g ≠ 1) : IsOpen (E : Set G) := by
+  obtain ⟨n, hn⟩ := (E.map t.toMonoidHom).exists_eq_padicIntLevel_of_isClosed
+    (hE.isCompact.image t.continuous).isClosed fun h ↦
+      hg1 (Subgroup.mem_bot.1 (h ▸ Subgroup.mem_map_of_mem t.toMonoidHom hg))
+  rw [← Subgroup.comap_map_eq_self hker, hn]
+  exact (padicIntLevel p n).isOpen'.preimage t.continuous
 
 /-- The additive group of the `p`-adic integers, written multiplicatively, is pro-`p`: every open
 normal subgroup contains a level `p ^ m ℤ_p`, whose quotient is `ℤ ⧸ p ^ m`. -/

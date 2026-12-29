@@ -30,6 +30,7 @@ with `y`.
 * `ENNReal.tendsto_ofReal_log_add_one_div_natCast_atTop`: the same limit along `ℕ`, in `ℝ≥0∞`.
 * `Real.tendsto_pow_log_add_div_add_atTop`: more generally `log (x + a) ^ n / (x + b) → 0` as
   `x → ∞`, for all shifts `a`, `b`.
+* `Real.tendsto_mul_log_add_div_atTop`: `(a * log x + b) / x → 0` as `x → ∞`, for all `a`, `b`.
 * `Real.tendsto_rpow_mul_one_add_abs_log_pow_nhdsGT_zero`: `x ^ σ (1 + |log x|) ^ k → 0` as
   `x → 0+`, for `σ > 0`.
 * `Real.rpow_mul_one_add_abs_log_pow_le`: the bound `x ^ σ (1 + |log x|) ^ k ≤ exp σ k! / σ ^ k`
@@ -82,6 +83,13 @@ theorem tendsto_pow_log_add_div_add_atTop (a b : ℝ) (n : ℕ) :
 theorem tendsto_log_add_one_div_atTop :
     Tendsto (fun y : ℝ ↦ Real.log (y + 1) / y) atTop (𝓝 0) := by
   simpa using tendsto_pow_log_add_div_add_atTop 1 0 1
+
+/-- For all real `a` and `b`, `(a * log x + b) / x → 0` as `x → ∞`. -/
+theorem tendsto_mul_log_add_div_atTop (a b : ℝ) :
+    Tendsto (fun x : ℝ ↦ (a * log x + b) / x) atTop (𝓝 0) := by
+  have hlog : Tendsto (fun x : ℝ ↦ log x / x) atTop (𝓝 0) := by
+    simpa using tendsto_pow_log_add_div_add_atTop 0 0 1
+  simpa [add_div, mul_div_assoc] using (hlog.const_mul a).add (tendsto_id.const_div_atTop b)
 
 /-- For `σ > 0` and `k : ℕ`, `x ^ σ * (1 + |log x|) ^ k → 0` as `x → 0+`: a positive power of
 `x` beats every power of the logarithm. -/

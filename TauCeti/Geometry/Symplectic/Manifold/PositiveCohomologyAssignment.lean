@@ -128,6 +128,9 @@ built.
 * `TauCeti.PositiveCohomologyAssignment.localCharge_eq_charge_comp_subdisc`: if `σ⁻¹(Z)` meets
   the disc `B(z, R)` only in `z`, the local charge of `σ` at `z` is the integer
   of `σ` on every round disc `B(z, r) ⊆ 𝔻` with `0 < r < R`.
+* `TauCeti.PositiveCohomologyAssignment.exists_forall_localCharge_eq_charge`: at an isolated
+  point of `σ⁻¹(Z)`, the local charge of `σ` is the integer of a small subdisc of `σ` meeting `Z`
+  at most at its centre, the same subdisc for every assignment.
 * `TauCeti.PositiveCohomologyAssignment.charge_eq_sum_localCharge`: for finite `σ⁻¹(Z)`, `I(σ)` is
   the sum of the local charges.
 * `TauCeti.PositiveCohomologyAssignment.localCharge_comp`: the local charge of `σ ∘ θ` at `w` is
@@ -337,6 +340,29 @@ theorem localCharge_eq_charge_comp_subdisc {σ : C(𝔻, Y)} {z : 𝔻} {r R : �
   refine (A.charge_comp_subdisc_eq_of_le hc' hc hr' hr'r (fun w hw hwb ↦ ?_) _ _).symm
   rw [hiso w hw (ball_subset_ball hrR.le hwb)]
   exact mem_ball_self hr'
+
+/-- **A local charge is the charge of a small disc.** Let `σ⁻¹(Z)` meet the disc `B(z, R)` only in
+`z`. For every neighbourhood `O` of `σ z`, some round subdisc of `σ` about `z` lies in `O`, meets
+`Z` at most at its centre, and has as charge the local charge of `σ` at `z`, for every positive
+cohomology assignment to `Z`. -/
+theorem exists_forall_localCharge_eq_charge {σ : C(𝔻, Y)} {z : 𝔻} {R : ℝ} (hR : 0 < R)
+    (hiso : ∀ w, σ w ∈ Z → (w : ℂ) ∈ ball (z : ℂ) R → w = z) {O : Set Y} (hO : O ∈ 𝓝 (σ z)) :
+    ∃ (τ : C(𝔻, Y)) (h : IsCompact (τ ⁻¹' Z)), τ 0 = σ z ∧ range τ ⊆ O ∧
+      (∀ w, τ w ∈ Z → w = 0) ∧
+      ∀ (J : SmoothAlmostComplexStructure I Y) (A : PositiveCohomologyAssignment J Z),
+        A.localCharge σ z = A.charge τ h := by
+  have hmem := σ.continuous.continuousAt.preimage_mem_nhds hO
+  rw [isEmbedding_coe.isInducing.nhds_eq_comap, mem_comap] at hmem
+  obtain ⟨T, hT, hTO⟩ := hmem
+  obtain ⟨R', hR', hball⟩ := Metric.mem_nhds_iff.1 hT
+  obtain ⟨r, hr, hrR, hc⟩ := exists_pos_lt_and_norm_add_le_one z (lt_min hR hR')
+  have hrR₁ : r < R := hrR.trans_le (min_le_left _ _)
+  refine ⟨σ.comp (subdisc z r hc hr),
+    isCompact_preimage_comp_subdisc_of_isolated hc hr hrR₁ hiso, by simp,
+    range_subset_iff.2 fun w ↦ hTO (hball ?_),
+    fun w hw ↦ eq_zero_of_comp_subdisc_mem_of_isolated hc hr hrR₁ hiso hw,
+    fun J A ↦ A.localCharge_eq_charge_comp_subdisc hc hr hrR₁ hiso⟩
+  exact ball_subset_ball (hrR.le.trans (min_le_right _ _)) (mem_range_subdisc.1 ⟨w, rfl⟩)
 
 /-- The local charge vanishes at points that `σ` does not send into `Z`. -/
 theorem localCharge_eq_zero {σ : C(𝔻, Y)} (hσ : IsCompact (σ ⁻¹' Z)) {z : 𝔻} (hz : σ z ∉ Z) :
