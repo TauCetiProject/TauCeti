@@ -52,7 +52,7 @@ does not give a well-defined value.
 * `TauCeti.AdelicGL2.IsAdelicLift.apply_ofReal_mul_ofFinite`: the value of an adelic lift at
   `g u`, for a finite part `u` that a rational matrix moves into the level.
 * `TauCeti.AdelicGL2.IsAdelicLift.of_apply_mul`: a function with `φ(γ g u) = η(u) (f |ᵤ g)(i)` is an
-  adelic lift of `f`, under the same hypotheses on `J`.
+  adelic lift of `f`, if `J` is open and `det J` contains the everywhere-integral units.
 * `TauCeti.AdelicGL2.IsAdelicLift.unique`: there is at most one adelic lift, if `J` is open and
   `det J` contains the everywhere-integral units.
 * `TauCeti.AdelicGL2.exists_isAdelicLift_iff`: `f` has an adelic lift exactly when it has level `J`

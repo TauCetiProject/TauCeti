@@ -16,8 +16,7 @@ public import TauCeti.Geometry.Lie.Adjoint.Units.Basic
 The Lie algebra of the Lie group `GLₙ(ℝ)` is `𝔤𝔩ₙ(ℝ)`
 (`TauCeti.Lie.groupLieAlgebraUnitsLieEquiv`), so its complexification is `𝔤𝔩ₙ(ℂ)`, the Lie algebra
 of complex matrices with the commutator bracket. Under this identification `1 ⊗ X` corresponds to
-the entrywise image of the real matrix `X`. The entries of `s ↦ exp (s X)` have the entries of `X`
-as derivatives at `0`.
+the entrywise image of the real matrix `X`.
 
 ## Main definitions
 
@@ -26,7 +25,8 @@ as derivatives at `0`.
 
 ## Main results
 
-* `TauCeti.Lie.hasDerivAt_expUnit_smul_entry`: the derivatives of the entries of `exp (s X)` at `0`.
+* `TauCeti.Lie.complexGroupLieAlgebraGLLieEquiv_tmul`: it sends `c ⊗ X` to `c` times the entrywise
+  image of `X`.
 
 ## Implementation notes
 
@@ -77,16 +77,5 @@ theorem complexGroupLieAlgebraGLLieEquiv_symm_map (X : Matrix n n ℝ) :
   have h := complexGroupLieAlgebraGLLieEquiv_tmul 1 X
   rw [one_smul] at h
   exact (LinearEquiv.symm_apply_eq (complexGroupLieAlgebraGLLieEquiv n).toLinearEquiv).mpr h.symm
-
-/-- The entries of the one-parameter subgroup `s ↦ exp (s X)` of `GLₙ(ℝ)` have the entries of `X`
-as derivatives at `0`. -/
-theorem hasDerivAt_expUnit_smul_entry (X : Matrix n n ℝ) (i j : n) :
-    HasDerivAt (fun s : ℝ ↦ (TauCeti.expUnit (s • X) : GL n ℝ) i j) (X i j) 0 := by
-  have h := (LinearMap.toContinuousLinearMap (Matrix.entryLinearMap ℝ ℝ i j)).hasFDerivAt
-    |>.comp_hasDerivAt (0 : ℝ) (TauCeti.hasDerivAt_expUnitHom_val_zero X)
-  refine (h.congr_deriv ?_).congr_of_eventuallyEq (Filter.Eventually.of_forall fun s ↦ ?_)
-  · rw [LinearMap.coe_toContinuousLinearMap', Matrix.entryLinearMap_apply]
-  · rw [Function.comp_apply, LinearMap.coe_toContinuousLinearMap', Matrix.entryLinearMap_apply,
-      TauCeti.expUnitHom_apply]
 
 end TauCeti.Lie

@@ -11,7 +11,8 @@ public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.NumberTheory.ModularForms.Adelization.Nebentypus
 public import TauCeti.RepresentationTheory.Automorphic.SmoothFunction
 import Mathlib.Topology.Algebra.OpenSubgroup
-import TauCeti.NumberTheory.ModularForms.RaisingLowering.GroupDerivative
+import TauCeti.NumberTheory.ModularForms.UnitarySlash.GroupDerivative
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos.Basic
 
 /-!
 # The adelization of a smooth function is smooth
@@ -46,7 +47,7 @@ Near a point `(g, t)` with `t = γ_f u`, `γ ∈ GL₂(ℚ)`, `u ∈ J`, the fun
 
 * J. Getz, [*An introduction to automorphic
   representations*](https://sites.math.duke.edu/~jgetz/aut_reps.pdf),
-  §6.5, Lemma 6.19 and Remark 6.20.
+  §6.4, Lemma 6.19 and Remark 6.20.
 -/
 
 public noncomputable section
@@ -106,19 +107,19 @@ theorem IsAdelicLift.contMDiff_glEquiv_symm (h : IsAdelicLift J η k f φ)
   have h₁ : ContMDiffAt 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ) 𝓘(ℝ, ℂ) ∞
       (fun x : GL (Fin 2) ℝ ↦ unitarySlash k x f UpperHalfPlane.I) (M⁻¹ * (M * g)) := by
     rw [inv_mul_cancel_left]
-    exact contMDiffAt_unitarySlash_apply_I k hf hg
+    exact contMDiffAt_unitarySlash_apply_I k (hf.contDiffAt ⊤ _) hg
   have h₂ : ContMDiffAt 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ) 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ) ∞
       (fun x : GL (Fin 2) ℝ ↦ M⁻¹ * x) (M * g) := contMDiffAt_mul_left
   have h₃ : ContMDiffAt 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ) 𝓘(ℝ, ℂ) ∞
       (fun x : GL (Fin 2) ℝ ↦ (η u : ℂ) * unitarySlash k (M⁻¹ * x) f UpperHalfPlane.I) (M * g) :=
     contMDiffAt_const.mul (ContMDiffAt.comp (M * g) h₁ h₂)
   refine h₃.congr_of_eventuallyEq ?_
-  have hpos : ∀ᶠ x : GL (Fin 2) ℝ in 𝓝 (M * g), 0 < (M⁻¹ * x).det.val := by
+  have hpos : ∀ᶠ x : GL (Fin 2) ℝ in 𝓝 (M * g), M⁻¹ * x ∈ GLPos (Fin 2) ℝ := by
     have hlim : Filter.Tendsto (fun x : GL (Fin 2) ℝ ↦ M⁻¹ * x) (𝓝 (M * g)) (𝓝 g) := by
       simpa only [inv_mul_cancel_left] using (continuous_const_mul M⁻¹).tendsto (M * g)
-    exact hlim.eventually (eventually_det_pos hg)
+    exact hlim.eventually (GLPos.isOpen.mem_nhds ((mem_glpos g).mpr hg))
   filter_upwards [hpos] with x hx
-  exact h.apply_glEquiv_symm γ hx u
+  exact h.apply_glEquiv_symm γ ((mem_glpos _).mp hx) u
 
 /-- **An adelic lift of a smooth function is smooth of finite level**, if `J` is open, `det J`
 contains the everywhere-integral units and the kernel of `η` is open. The kernel of `η` fixes the
@@ -148,8 +149,8 @@ theorem IsAdelicLift.isSmoothOnUpperHalfPlane {Φ : smoothFunctions}
     (h : IsAdelicLift J η k f fun x ↦ Φ.val (glEquiv x)) : IsSmoothOnUpperHalfPlane f := by
   refine (isSmoothOnUpperHalfPlane_iff_contMDiffAt_unitarySlash k).mpr fun g hg ↦ ?_
   refine (adelicSmoothFunctions.contMDiff_slice Φ 1).contMDiffAt.congr_of_eventuallyEq ?_
-  filter_upwards [eventually_det_pos hg] with x hx
-  rw [← h.apply_ofReal_eq_unitarySlash hx, glEquiv_ofReal]
+  filter_upwards [GLPos.isOpen.mem_nhds ((mem_glpos g).mpr hg)] with x hx
+  rw [← h.apply_ofReal_eq_unitarySlash ((mem_glpos x).mp hx), glEquiv_ofReal]
 
 /-- Two smooth functions of finite level that restrict to adelic lifts of the same function agree,
 if `J` is open and `det J` contains the everywhere-integral units. -/

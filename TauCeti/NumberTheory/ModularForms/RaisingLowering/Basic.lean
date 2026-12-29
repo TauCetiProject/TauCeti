@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Smoothness
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
 public import TauCeti.NumberTheory.ModularForms.UnitarySlash
-import Mathlib.Analysis.Complex.CauchyIntegral
+import TauCeti.Analysis.Calculus.FDeriv.OfReal
+import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
+import TauCeti.NumberTheory.ModularForms.UnitarySlash.Smooth
 
 /-!
 # The weight raising and lowering operators on the upper half-plane
@@ -24,7 +25,7 @@ They commute with the unitary slash action of `GL₂⁺(ℝ)` up to a shift of t
 
 `δ_k (f |ᵤ[k] g) = (δ_k f) |ᵤ[k+2] g`,  `λ (f |ᵤ[k] g) = (λ f) |ᵤ[k-2] g`.
 
-A smooth function is holomorphic exactly when the lowering operator annihilates it.
+A real-differentiable function is holomorphic exactly when the lowering operator annihilates it.
 
 As for the weight-`k` Laplacian (`TauCeti.UpperHalfPlane.weightLaplacian`), derivatives are taken of
 `f ∘ ofComplex` on `ℂ`, at points of the open upper half-plane.
@@ -38,19 +39,21 @@ As for the weight-`k` Laplacian (`TauCeti.UpperHalfPlane.weightLaplacian`), deri
 
 * `TauCeti.raisingOperator_unitarySlash`, `TauCeti.loweringOperator_unitarySlash`: covariance under
   the unitary slash.
-* `TauCeti.differentiableAt_unitarySlash_comp_ofComplex_iff`: the unitary slash preserves
-  real-differentiability at a point.
-* `TauCeti.loweringOperator_eq_zero_iff`: a smooth `f` is holomorphic exactly when `λ f = 0`.
-* `TauCeti.UpperHalfPlane.IsSmoothOnUpperHalfPlane.unitarySlash`,
-  `TauCeti.UpperHalfPlane.IsSmoothOnUpperHalfPlane.raisingOperator`,
-  `TauCeti.UpperHalfPlane.IsSmoothOnUpperHalfPlane.loweringOperator`: all three operations preserve
+* `TauCeti.loweringOperator_eq_zero_iff`: a real-differentiable `f` is holomorphic exactly when
+  `λ f = 0`.
+* `TauCeti.UpperHalfPlane.IsSmoothOnUpperHalfPlane.raisingOperator`,
+  `TauCeti.UpperHalfPlane.IsSmoothOnUpperHalfPlane.loweringOperator`: both operators preserve
   smoothness.
-* `MDifferentiable.isSmoothOnUpperHalfPlane`: holomorphic functions are smooth.
+* `TauCeti.loweringOperator_apply_I`, `TauCeti.raisingOperator_apply_I`: both operators at `i` in
+  the coordinates `x` and `y`.
 
 ## References
 
 * J. Getz, [*An introduction to automorphic
   representations*](https://sites.math.duke.edu/~jgetz/aut_reps.pdf), §6.5.
+* W. Zhang, [*Weil representation and arithmetic fundamental
+  lemma*](https://arxiv.org/abs/1909.02697), arXiv:1909.02697, §1.2, pp. 6–7, for the lowering
+  operator.
 -/
 
 public noncomputable section
@@ -101,6 +104,23 @@ theorem loweringOperator_const_smul (c : ℂ) (f : ℍ → ℂ) :
   simp only [smul_eq_mul]
   ring
 
+/-- The raising operator is additive, at a point where both functions are real-differentiable. -/
+theorem raisingOperator_add (k : ℤ) {f₁ f₂ : ℍ → ℂ} {z : ℍ}
+    (h₁ : DifferentiableAt ℝ (f₁ ∘ ofComplex) (z : ℂ))
+    (h₂ : DifferentiableAt ℝ (f₂ ∘ ofComplex) (z : ℂ)) :
+    raisingOperator k (f₁ + f₂) z = raisingOperator k f₁ z + raisingOperator k f₂ z := by
+  rw [raisingOperator_apply, raisingOperator_apply, raisingOperator_apply, Pi.add_comp,
+    wirtingerDeriv_add h₁ h₂, add_apply, Pi.add_apply]
+  ring
+
+/-- The lowering operator is additive, at a point where both functions are real-differentiable. -/
+theorem loweringOperator_add {f₁ f₂ : ℍ → ℂ} {z : ℍ}
+    (h₁ : DifferentiableAt ℝ (f₁ ∘ ofComplex) (z : ℂ))
+    (h₂ : DifferentiableAt ℝ (f₂ ∘ ofComplex) (z : ℂ)) :
+    loweringOperator (f₁ + f₂) z = loweringOperator f₁ z + loweringOperator f₂ z := by
+  rw [loweringOperator_apply, loweringOperator_apply, loweringOperator_apply, Pi.add_comp,
+    conjWirtingerDeriv_add h₁ h₂, add_apply, mul_add]
+
 /-- The raising operator on constants: `δ_k c = k c / (2iy)`. -/
 theorem raisingOperator_const (k : ℤ) (c : ℂ) (z : ℍ) :
     raisingOperator k (fun _ ↦ c) z = k / (2 * I * z.im) * c := by
@@ -114,34 +134,17 @@ theorem loweringOperator_const (c : ℂ) : loweringOperator (fun _ ↦ c) = 0 :=
 
 /-! ### Smoothness and holomorphy -/
 
-/-- A holomorphic function on `ℍ` is smooth. -/
-theorem _root_.MDifferentiable.isSmoothOnUpperHalfPlane {f : ℍ → ℂ}
-    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) : IsSmoothOnUpperHalfPlane f := by
-  rw [isSmoothOnUpperHalfPlane_iff]
-  have h : ContDiffOn ℂ ∞ (f ∘ ofComplex) upperHalfPlaneSet :=
-    DifferentiableOn.contDiffOn (UpperHalfPlane.mdifferentiable_iff.mp hf) isOpen_upperHalfPlaneSet
-  exact h.restrict_scalars ℝ
-
-/-- The coordinate expression of a smooth function on `ℍ` is real-differentiable at every point of
-`ℍ`. -/
-theorem UpperHalfPlane.IsSmoothOnUpperHalfPlane.differentiableAt {f : ℍ → ℂ}
-    (hf : IsSmoothOnUpperHalfPlane f) (z : ℍ) : DifferentiableAt ℝ (f ∘ ofComplex) (z : ℂ) :=
-  (hf.contDiffAt 1 z).differentiableAt (by simp)
-
-/-- **Holomorphy through the lowering operator**: a smooth function on `ℍ` is holomorphic exactly
-when the lowering operator annihilates it. -/
-theorem loweringOperator_eq_zero_iff {f : ℍ → ℂ} (hf : IsSmoothOnUpperHalfPlane f) :
+/-- **Holomorphy through the lowering operator**: a real-differentiable function on `ℍ` is
+holomorphic exactly when the lowering operator annihilates it. -/
+theorem loweringOperator_eq_zero_iff {f : ℍ → ℂ}
+    (hf : ∀ z : ℍ, DifferentiableAt ℝ (f ∘ ofComplex) (z : ℂ)) :
     loweringOperator f = 0 ↔ MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f := by
   have h (z : ℍ) : loweringOperator f z = 0 ↔ DifferentiableAt ℂ (f ∘ ofComplex) (z : ℂ) := by
-    rw [differentiableAt_iff_conjWirtingerDeriv_apply_one_eq_zero (hf.differentiableAt z),
+    rw [differentiableAt_iff_conjWirtingerDeriv_apply_one_eq_zero (hf z),
       loweringOperator_apply, mul_eq_zero,
       or_iff_right (pow_ne_zero 2 (ofReal_ne_zero.2 z.im_ne_zero))]
   rw [funext_iff]
   exact forall_congr' fun z ↦ (h z).trans UpperHalfPlane.mdifferentiableAt_iff.symm
-
-/-- The imaginary part, as a complex-valued function on `ℂ`, is smooth. -/
-private theorem contDiffAt_ofReal_im (z : ℂ) : ContDiffAt ℝ ∞ (fun w : ℂ ↦ (w.im : ℂ)) z :=
-  (ofRealCLM.comp imCLM).contDiff.contDiffAt
 
 /-- The raising operator preserves smoothness. -/
 theorem UpperHalfPlane.IsSmoothOnUpperHalfPlane.raisingOperator {f : ℍ → ℂ}
@@ -157,7 +160,7 @@ theorem UpperHalfPlane.IsSmoothOnUpperHalfPlane.raisingOperator {f : ℍ → ℂ
     mul_ne_zero (mul_ne_zero two_ne_zero I_ne_zero) (ofReal_ne_zero.2 z.im_ne_zero)
   refine ContDiffAt.congr_of_eventuallyEq ?_ hev
   exact ((hf.contDiffAt ⊤ z).wirtingerDeriv_apply (m := ∞) (by simp) 1).add
-    ((contDiffAt_const.mul ((contDiffAt_const.mul (contDiffAt_ofReal_im z)).inv hz)).mul
+    ((contDiffAt_const.mul ((contDiffAt_const.mul contDiff_ofReal_im.contDiffAt).inv hz)).mul
       (hf.contDiffAt ⊤ z))
 
 /-- The lowering operator preserves smoothness. -/
@@ -170,7 +173,7 @@ theorem UpperHalfPlane.IsSmoothOnUpperHalfPlane.loweringOperator {f : ℍ → �
     filter_upwards with τ
     simp only [Function.comp_apply, ofComplex_apply, loweringOperator_apply, coe_im]
   refine ContDiffAt.congr_of_eventuallyEq ?_ hev
-  exact ((contDiffAt_ofReal_im z).pow 2).mul
+  exact (contDiff_ofReal_im.contDiffAt.pow 2).mul
     ((hf.contDiffAt ⊤ z).conjWirtingerDeriv_apply (m := ∞) (by simp) 1)
 
 /-! ### Covariance under the unitary slash -/
@@ -178,36 +181,6 @@ theorem UpperHalfPlane.IsSmoothOnUpperHalfPlane.loweringOperator {f : ℍ → �
 section Slash
 
 variable {g : GL (Fin 2) ℝ} {f : ℍ → ℂ} {z : ℍ}
-
-/-- **The unitary slash read through `ofComplex`**: near each point of `ℍ` it is the product of the
-holomorphic factor `(det g)^{k/2} j(g, w)^{-k}` and `f ∘ ofComplex` composed with the Möbius
-transformation `w ↦ g • ofComplex w`, for `g` of positive determinant. -/
-theorem unitarySlash_comp_ofComplex_eventuallyEq (k : ℤ) (hg : 0 < g.det.val) (f : ℍ → ℂ)
-    (z : ℍ) :
-    unitarySlash k g f ∘ ofComplex =ᶠ[𝓝 (z : ℂ)] fun w ↦
-      ((g.det.val ^ ((k : ℝ) / 2) : ℝ) : ℂ) * denom g w ^ (-k) *
-        ((f ∘ ofComplex) ∘ fun w ↦ ((g • ofComplex w : ℍ) : ℂ)) w := by
-  rw [← isOpenEmbedding_coe.map_nhds_eq, Filter.eventuallyEq_map]
-  filter_upwards with τ
-  simp only [Function.comp_apply, ofComplex_apply, unitarySlash_apply_of_det_pos k hg]
-
-/-- The unitary slash by a matrix of positive determinant preserves smoothness. -/
-theorem UpperHalfPlane.IsSmoothOnUpperHalfPlane.unitarySlash (hf : IsSmoothOnUpperHalfPlane f)
-    (k : ℤ) (hg : 0 < g.det.val) : IsSmoothOnUpperHalfPlane (unitarySlash k g f) := by
-  refine isSmoothOnUpperHalfPlane_of_contDiffAt fun z ↦ ?_
-  have hg' : 0 < (g : Matrix (Fin 2) (Fin 2) ℝ).det := by
-    rwa [← GeneralLinearGroup.val_det_apply]
-  refine ContDiffAt.congr_of_eventuallyEq ?_
-    (unitarySlash_comp_ofComplex_eventuallyEq k hg f z)
-  have hJ : ContDiffAt ℂ ∞
-      (fun w : ℂ ↦ ((g.det.val ^ ((k : ℝ) / 2) : ℝ) : ℂ) * denom g w ^ (-k)) z := by
-    refine (analyticAt_const.mul (AnalyticAt.zpow ?_ (denom_ne_zero g z))).contDiffAt
-    unfold denom
-    fun_prop
-  refine (hJ.restrict_scalars ℝ).mul (ContDiffAt.comp (z : ℂ) ?_
-    ((analyticAt_smul hg' z).contDiffAt.restrict_scalars ℝ))
-  rw [ofComplex_apply]
-  exact hf.contDiffAt ⊤ (g • z)
 
 /-- `(det g)^{(k+2)/2} = (det g)^{k/2} det g`. -/
 private theorem ofReal_rpow_add_two (k : ℤ) (hg : 0 < g.det.val) :
@@ -225,36 +198,6 @@ private theorem ofReal_im_smul (hg : 0 < g.det.val) (z : ℍ) :
   push_cast
   ring
 
-/-- The derivative of the Möbius transformation of `g`, read through `ofComplex`. -/
-private theorem hasDerivAt_coe_smul_ofComplex (hg : 0 < g.det.val) (z : ℍ) :
-    HasDerivAt (fun w : ℂ ↦ ((g • ofComplex w : ℍ) : ℂ))
-      ((g.det.val : ℂ) / denom g z ^ 2) z := by
-  have hg' : 0 < (g : Matrix (Fin 2) (Fin 2) ℝ).det := by
-    rwa [← GeneralLinearGroup.val_det_apply]
-  have h := (hasStrictDerivAt_smul hg' z).hasDerivAt
-  rwa [← GeneralLinearGroup.val_det_apply] at h
-
-/-- For `g` of positive determinant, `f |ᵤ g` is real-differentiable at `z` exactly when `f` is
-real-differentiable at `g • z`. -/
-theorem differentiableAt_unitarySlash_comp_ofComplex_iff (k : ℤ) (hg : 0 < g.det.val) :
-    DifferentiableAt ℝ (unitarySlash k g f ∘ ofComplex) (z : ℂ) ↔
-      DifferentiableAt ℝ (f ∘ ofComplex) ((g • z : ℍ) : ℂ) := by
-  have key {g : GL (Fin 2) ℝ} (hg : 0 < g.det.val) {f : ℍ → ℂ} {z : ℍ}
-      (hf : DifferentiableAt ℝ (f ∘ ofComplex) ((g • z : ℍ) : ℂ)) :
-      DifferentiableAt ℝ (unitarySlash k g f ∘ ofComplex) (z : ℂ) := by
-    refine DifferentiableAt.congr_of_eventuallyEq (DifferentiableAt.mul
-      (((hasDerivAt_denom_zpow g (-k) z).const_mul _).differentiableAt.restrictScalars ℝ)
-      (DifferentiableAt.comp (z : ℂ) ?_
-        ((hasDerivAt_coe_smul_ofComplex hg z).differentiableAt.restrictScalars ℝ)))
-      (unitarySlash_comp_ofComplex_eventuallyEq k hg f z)
-    rwa [ofComplex_apply]
-  refine ⟨fun h ↦ ?_, key hg⟩
-  have hg' : 0 < (g⁻¹).det.val := by
-    rw [map_inv, Units.val_inv_eq_inv_val]
-    exact inv_pos.mpr hg
-  have h' := key hg' (f := unitarySlash k g f) (z := g • z) (by rwa [inv_smul_smul])
-  rwa [← unitarySlash_mul, mul_inv_cancel, unitarySlash_one] at h'
-
 /-- `\bar∂ (f |ᵤ g) = (det g)^{k/2} j^{-k} conj (det g / j²) (\bar∂ f)(g • z)`. -/
 private theorem conjWirtingerDeriv_unitarySlash (k : ℤ) (hg : 0 < g.det.val)
     (hf : DifferentiableAt ℝ (f ∘ ofComplex) ((g • z : ℍ) : ℂ)) :
@@ -262,19 +205,13 @@ private theorem conjWirtingerDeriv_unitarySlash (k : ℤ) (hg : 0 < g.det.val)
       ((g.det.val ^ ((k : ℝ) / 2) : ℝ) : ℂ) * denom g z ^ (-k) *
         (conj ((g.det.val : ℂ) / denom g z ^ 2) *
           conjWirtingerDeriv (f ∘ ofComplex) ((g • z : ℍ) : ℂ) 1) := by
-  set m : ℂ → ℂ := fun w ↦ ((g • ofComplex w : ℍ) : ℂ)
-  set J : ℂ → ℂ := fun w ↦ ((g.det.val ^ ((k : ℝ) / 2) : ℝ) : ℂ) * denom g w ^ (-k)
-  have hm : HasDerivAt m ((g.det.val : ℂ) / denom g z ^ 2) z := hasDerivAt_coe_smul_ofComplex hg z
-  have hmz : m z = ((g • z : ℍ) : ℂ) := congrArg (fun τ : ℍ ↦ ((g • τ : ℍ) : ℂ)) (ofComplex_apply z)
-  have hF : DifferentiableAt ℝ (f ∘ ofComplex) (m z) := hmz ▸ hf
-  have hJ : DifferentiableAt ℂ J z :=
-    ((hasDerivAt_denom_zpow g (-k) z).const_mul _).differentiableAt
-  have hprod := conjWirtingerDeriv_fun_mul (hJ.restrictScalars ℝ)
-    (hF.comp (z : ℂ) (hm.differentiableAt.restrictScalars ℝ))
+  have hJ := (hasDerivAt_det_rpow_mul_denom_zpow k g z).differentiableAt
   rw [(unitarySlash_comp_ofComplex_eventuallyEq k hg f z).conjWirtingerDeriv_eq]
-  refine (DFunLike.congr_fun hprod 1).trans ?_
-  rw [hJ.conjWirtingerDeriv_eq_zero, conjWirtingerDeriv_comp_eq_conj_smul hF hm, hmz]
-  simp only [smul_apply, smul_eq_mul, smul_zero, add_zero, J]
+  refine (DFunLike.congr_fun (conjWirtingerDeriv_fun_mul (hJ.restrictScalars ℝ)
+    (differentiableAt_comp_ofComplex_comp_coe_smul hg hf)) 1).trans ?_
+  rw [hJ.conjWirtingerDeriv_eq_zero, conjWirtingerDeriv_comp_eq_conj_smul
+    (by rwa [ofComplex_apply]) (hasStrictDerivAt_smul hg z).hasDerivAt, ofComplex_apply]
+  simp only [smul_apply, smul_eq_mul, smul_zero, add_zero, GeneralLinearGroup.val_det_apply]
 
 /-- `∂ (f |ᵤ g) = (det g)^{k/2} j^{-k} (det g / j²) (∂ f)(g • z) + (∂ of the factor) f(g • z)`. -/
 private theorem wirtingerDeriv_unitarySlash (k : ℤ) (hg : 0 < g.det.val)
@@ -285,28 +222,15 @@ private theorem wirtingerDeriv_unitarySlash (k : ℤ) (hg : 0 < g.det.val)
           wirtingerDeriv (f ∘ ofComplex) ((g • z : ℍ) : ℂ) 1) +
       ((g.det.val ^ ((k : ℝ) / 2) : ℝ) : ℂ) *
         ((-k : ℤ) * (g 1 0 : ℂ) * denom g z ^ (-k - 1)) * f (g • z) := by
-  set m : ℂ → ℂ := fun w ↦ ((g • ofComplex w : ℍ) : ℂ)
-  set J : ℂ → ℂ := fun w ↦ ((g.det.val ^ ((k : ℝ) / 2) : ℝ) : ℂ) * denom g w ^ (-k)
-  have hm : HasDerivAt m ((g.det.val : ℂ) / denom g z ^ 2) z := hasDerivAt_coe_smul_ofComplex hg z
-  have hmz : m z = ((g • z : ℍ) : ℂ) := congrArg (fun τ : ℍ ↦ ((g • τ : ℍ) : ℂ)) (ofComplex_apply z)
-  have hF : DifferentiableAt ℝ (f ∘ ofComplex) (m z) := hmz ▸ hf
-  have hJd : HasDerivAt J (((g.det.val ^ ((k : ℝ) / 2) : ℝ) : ℂ) *
-      ((-k : ℤ) * (g 1 0 : ℂ) * denom g z ^ (-k - 1))) z :=
-    (hasDerivAt_denom_zpow g (-k) z).const_mul _
-  have hJ : DifferentiableAt ℂ J z := hJd.differentiableAt
-  have hprod := wirtingerDeriv_smul_apply (hJ.restrictScalars ℝ)
-    (hF.comp (z : ℂ) (hm.differentiableAt.restrictScalars ℝ)) 1
-  have hJ1 : wirtingerDeriv J z 1 = ((g.det.val ^ ((k : ℝ) / 2) : ℝ) : ℂ) *
-      ((-k : ℤ) * (g 1 0 : ℂ) * denom g z ^ (-k - 1)) := by
-    rw [hJ.wirtingerDeriv_eq_fderiv, hJd.hasFDerivAt.fderiv]
-    simp
-  have hFz : ((f ∘ ofComplex) ∘ m) z = f (g • z) := by
-    rw [Function.comp_apply, hmz, Function.comp_apply, ofComplex_apply]
+  have hJ := hasDerivAt_det_rpow_mul_denom_zpow k g z
   rw [(unitarySlash_comp_ofComplex_eventuallyEq k hg f z).wirtingerDeriv_eq]
   -- Multiplication in `ℂ` is the scalar action in the product rule.
-  refine hprod.trans ?_
-  rw [hJ1, hFz, wirtingerDeriv_comp_eq_smul hF hm, hmz]
-  simp only [smul_apply, smul_eq_mul, J]
+  refine (wirtingerDeriv_smul_apply (hJ.differentiableAt.restrictScalars ℝ)
+    (differentiableAt_comp_ofComplex_comp_coe_smul hg hf) 1).trans ?_
+  rw [hJ.differentiableAt.wirtingerDeriv_eq_fderiv, hJ.hasFDerivAt.fderiv,
+    wirtingerDeriv_comp_eq_smul (by rwa [ofComplex_apply]) (hasStrictDerivAt_smul hg z).hasDerivAt,
+    ofComplex_apply]
+  simp [ofComplex_apply]
 
 /-- **The lowering operator lowers the weight by `2`**: `λ (f |ᵤ[k] g) = (λ f) |ᵤ[k-2] g` for `g` of
 positive determinant. If `f` is not real-differentiable at `g • z`, both sides vanish at `z`. -/
@@ -356,13 +280,8 @@ theorem raisingOperator_unitarySlash (k : ℤ) (hg : 0 < g.det.val)
     raisingOperator k (unitarySlash k g f) z =
       unitarySlash (k + 2) g (raisingOperator k f) z := by
   have hD : denom g z ≠ 0 := denom_ne_zero g z
-  have hrel : denom g z - conj (denom g z) = 2 * I * (g 1 0 : ℂ) * z.im := by
-    rw [denom, map_add, map_mul, conj_ofReal, conj_ofReal, add_sub_add_right_eq_sub, ← mul_sub,
-      sub_conj, coe_im]
-    push_cast
-    ring
   have hcoeff := raising_coeff (k := (k : ℂ)) (ofReal_ne_zero.2 hg.ne') hD ((map_ne_zero _).2 hD)
-    (ofReal_ne_zero.2 z.im_ne_zero) hrel
+    (ofReal_ne_zero.2 z.im_ne_zero) (denom_sub_conj_denom g z)
   have hz : denom g z ^ (-(k + 2)) = denom g z ^ (-k) * (denom g z ^ 2)⁻¹ := by
     rw [neg_add, zpow_add₀ hD, _root_.zpow_neg _ 2, zpow_ofNat]
   rw [unitarySlash_apply_of_det_pos (k + 2) hg, raisingOperator_apply, raisingOperator_apply,
@@ -372,5 +291,28 @@ theorem raisingOperator_unitarySlash (k : ℤ) (hg : 0 < g.det.val)
   linear_combination ((g.det.val ^ ((k : ℝ) / 2) : ℝ) : ℂ) * denom g z ^ (-k) * f (g • z) * hcoeff
 
 end Slash
+
+/-! ### The operators at `i` -/
+
+/-- The lowering operator at `i`: `(λ f)(i) = (∂f/∂x (i) + i ∂f/∂y (i)) / 2`. -/
+theorem loweringOperator_apply_I (f : ℍ → ℂ) :
+    loweringOperator f UpperHalfPlane.I =
+      (fderiv ℝ (f ∘ ofComplex) I 1 + I * fderiv ℝ (f ∘ ofComplex) I I) / 2 := by
+  rw [loweringOperator_apply, conjWirtingerDeriv_apply, UpperHalfPlane.I_im, coe_I]
+  simp only [smul_eq_mul, mul_one, ofReal_one]
+  ring
+
+/-- The raising operator at `i`:
+`(δ_k f)(i) = (∂f/∂x (i) - i ∂f/∂y (i)) / 2 - (i k / 2) f(i)`. -/
+theorem raisingOperator_apply_I (k : ℤ) (f : ℍ → ℂ) :
+    raisingOperator k f UpperHalfPlane.I =
+      (fderiv ℝ (f ∘ ofComplex) I 1 - I * fderiv ℝ (f ∘ ofComplex) I I) / 2 -
+        I * k / 2 * f UpperHalfPlane.I := by
+  have hk : (k : ℂ) / (2 * I) = -(I * k / 2) := by
+    rw [div_eq_iff (mul_ne_zero two_ne_zero I_ne_zero)]
+    linear_combination (k : ℂ) * I_sq
+  rw [raisingOperator_apply, wirtingerDeriv_apply, UpperHalfPlane.I_im, coe_I]
+  simp only [smul_eq_mul, mul_one, ofReal_one, hk]
+  ring
 
 end TauCeti

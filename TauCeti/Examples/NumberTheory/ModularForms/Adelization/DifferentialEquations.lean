@@ -57,8 +57,8 @@ theorem exists_smooth_lift_discriminant : ∃ Φ : smoothFunctions,
     exact isOpen_univ
   have h := isAdelicLift_smoothAdelize hJ hdet hη discriminant_mem_levelFunctions hs
   refine ⟨smoothAdelize hJ hdet hη discriminant_mem_levelFunctions hs, h, ?_,
-    (h.compactCartanY_lie_eq_zero_iff hJ hdet).mpr hf, ?_⟩
-  · simpa using h.compactCartanH_lie hJ hdet
+    (h.lie_compactCartanY_eq_zero_iff hJ hdet).mpr hf, ?_⟩
+  · simpa using h.lie_compactCartanH hJ hdet
   · rw [h.gl2Casimir_eq hJ hdet hf]
     norm_num
 

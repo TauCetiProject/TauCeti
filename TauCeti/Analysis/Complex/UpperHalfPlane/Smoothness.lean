@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
-public import Mathlib.Analysis.Complex.UpperHalfPlane.Topology
+public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
+import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Calculus.ContDiff.Indicator
 
 /-!
@@ -17,7 +18,7 @@ Using Mathlib’s `UpperHalfPlane.ofComplex`, we express smoothness on `ℍ` in 
 constant functions and functions with pointwise smooth coordinate expressions satisfy it, and it
 is closed under addition and complex scalars. A smooth function is continuous and, read through
 `ofComplex`, `Cⁿ` at every point of `ℍ` for every finite `n`, which is the regularity the
-Laplacian needs.
+Laplacian needs. Holomorphic functions are smooth (`MDifferentiable.isSmoothOnUpperHalfPlane`).
 
 A function on `ℂ` that is `Cⁿ` on the open half-plane is `Cⁿ` at every point of `ℍ`
 (`ContDiffOn.contDiffAt_coe_upperHalfPlane`), and a function on `ℍ` whose coordinate expression
@@ -34,7 +35,7 @@ coordinate expression is `Cⁿ` extends by zero to a compactly supported `Cⁿ` 
 public section
 
 open UpperHalfPlane
-open scoped ContDiff Topology
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti.UpperHalfPlane
 
@@ -101,6 +102,20 @@ order `n ≤ ∞`. -/
 theorem IsSmoothOnUpperHalfPlane.contDiffAt {f : ℍ → ℂ} (hf : IsSmoothOnUpperHalfPlane f)
     (n : ℕ∞) (z : ℍ) : ContDiffAt ℝ n (f ∘ ofComplex) z :=
   (ContDiffOn.contDiffAt_coe_upperHalfPlane hf z).of_le (mod_cast le_top)
+
+/-- The coordinate expression of a smooth function on `ℍ` is real-differentiable at every point of
+`ℍ`. -/
+theorem IsSmoothOnUpperHalfPlane.differentiableAt {f : ℍ → ℂ} (hf : IsSmoothOnUpperHalfPlane f)
+    (z : ℍ) : DifferentiableAt ℝ (f ∘ ofComplex) (z : ℂ) :=
+  (hf.contDiffAt 1 z).differentiableAt (by simp)
+
+/-- A holomorphic function on `ℍ` is smooth. -/
+theorem _root_.MDifferentiable.isSmoothOnUpperHalfPlane {f : ℍ → ℂ}
+    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) : IsSmoothOnUpperHalfPlane f := by
+  rw [isSmoothOnUpperHalfPlane_iff]
+  have h : ContDiffOn ℂ ∞ (f ∘ ofComplex) upperHalfPlaneSet :=
+    DifferentiableOn.contDiffOn (UpperHalfPlane.mdifferentiable_iff.mp hf) isOpen_upperHalfPlaneSet
+  exact h.restrict_scalars ℝ
 
 /-- A smooth function on `ℍ` is continuous. -/
 theorem IsSmoothOnUpperHalfPlane.continuous {f : ℍ → ℂ} (hf : IsSmoothOnUpperHalfPlane f) :

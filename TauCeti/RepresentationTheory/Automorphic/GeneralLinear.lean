@@ -26,8 +26,8 @@ A real matrix `X` acts by differentiation along `s ↦ x exp (s X)`.
 
 * `TauCeti.adelicSmoothFunctions.hasDerivAt_apply_mul_expUnit_smul_zero`: for the units of a normed
   algebra, the derived action of `X` differentiates along `s ↦ x exp (s X)`.
-* `TauCeti.adelicSmoothFunctions.hasDerivAt_matrix_lie`: the same for the bracket with a real
-  matrix.
+* `TauCeti.adelicSmoothFunctions.hasDerivAt_apply_mul_expUnit_smul_zero_lie_map_algebraMap`: the
+  same for the bracket with a real matrix.
 
 ## Implementation notes
 
@@ -101,28 +101,28 @@ instance instLieModuleMatrix :
   LieModule.compLieHom _ (matrixDerivedAction n D)
 
 /-- Rewrite the bracket with a complex matrix in terms of the operator `matrixDerivedAction`. -/
-theorem matrix_lie_eq_matrixDerivedAction (M : Matrix n n ℂ)
+theorem lie_eq_matrixDerivedAction (M : Matrix n n ℂ)
     (f : adelicSmoothFunctions 𝓘(ℝ, Matrix n n ℝ) (GL n ℝ) D) :
     ⁅M, f⁆ = matrixDerivedAction n D M f :=
   (rfl)
 
 /-- The bracket with a real matrix `X` is the derived action of `1 ⊗ X`. -/
-theorem map_ofReal_lie_eq_derivedAction (X : Matrix n n ℝ)
+theorem lie_map_algebraMap_eq_derivedAction (X : Matrix n n ℝ)
     (f : adelicSmoothFunctions 𝓘(ℝ, Matrix n n ℝ) (GL n ℝ) D) :
     ⁅X.map (algebraMap ℝ ℂ), f⁆ = derivedAction 𝓘(ℝ, Matrix n n ℝ) (GL n ℝ) D
       (1 ⊗ₜ[ℝ] (X : GroupLieAlgebra 𝓘(ℝ, Matrix n n ℝ) (GL n ℝ))) f := by
-  rw [matrix_lie_eq_matrixDerivedAction, matrixDerivedAction_apply]
+  rw [lie_eq_matrixDerivedAction, matrixDerivedAction_apply]
   exact congrArg (derivedAction 𝓘(ℝ, Matrix n n ℝ) (GL n ℝ) D · f)
     (Lie.complexGroupLieAlgebraGLLieEquiv_symm_map X)
 
 /-- **A real matrix `X` acts by differentiation along `s ↦ x exp (s X)`**, with the finite component
 fixed. -/
-theorem hasDerivAt_matrix_lie (X : Matrix n n ℝ)
+theorem hasDerivAt_apply_mul_expUnit_smul_zero_lie_map_algebraMap (X : Matrix n n ℝ)
     (f : adelicSmoothFunctions 𝓘(ℝ, Matrix n n ℝ) (GL n ℝ) D) (x : GL n ℝ) (t : D) :
     HasDerivAt (fun s : ℝ ↦ f.val (x * TauCeti.expUnit (s • X), t))
       ((⁅X.map (algebraMap ℝ ℂ), f⁆ : adelicSmoothFunctions 𝓘(ℝ, Matrix n n ℝ) (GL n ℝ) D).val
         (x, t)) 0 := by
-  rw [map_ofReal_lie_eq_derivedAction]
+  rw [lie_map_algebraMap_eq_derivedAction]
   exact hasDerivAt_apply_mul_expUnit_smul_zero X f x t
 
 end TauCeti.adelicSmoothFunctions
