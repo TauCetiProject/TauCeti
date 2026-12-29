@@ -114,7 +114,7 @@ theorem exists_hasWeakFDerivOn_eLpNorm_le_of_hasWeakConjWirtingerDerivOn_of_le
     hC₀ u hloc v _ hA fun φ => (hC u f hUeq φ v).trans_eq (by rw [hv, mul_one])
   obtain ⟨g₁, hg₁, hg₁n⟩ := hdir 1 (by simp)
   obtain ⟨gI, hgI, hgIn⟩ := hdir I (by simp [eNorm_eq_nnNorm])
-  obtain ⟨D, hD, hDn⟩ := exists_hasWeakFDerivOn_eLpNorm_le_add (q := p) hloc hg₁ hgI
+  obtain ⟨D, hD, hDn⟩ := exists_hasWeakFDerivOn_eLpNorm_le_add (q := p) hg₁ hgI
   refine ⟨D, hD, hDn.trans ?_⟩
   refine (add_le_add hg₁n hgIn).trans_eq ?_
   push_cast; ring

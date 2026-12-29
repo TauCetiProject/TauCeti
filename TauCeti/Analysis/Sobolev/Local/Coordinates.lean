@@ -132,19 +132,19 @@ theorem MemLpLoc.memWkpLoc_succ_of_hasWeakFDerivOn {ξ : ℂ → V} {D : ℂ →
   rw [ContinuousLinearMap.fun_eq_smulRightL_reCLM_add_smulRightL_imCLM D]
   exact (h1.clm_comp _).add (hI.clm_comp _)
 
-/-- **A weak derivative from two weak partial derivatives.** If a locally integrable `u` on an
-open set of `ℂ` has weak derivatives `g₁` and `gI` along `1` and `I`, then it has a weak Fréchet
+/-- **A weak derivative from two weak partial derivatives.** If `u` on an open set of `ℂ` has weak
+derivatives `g₁` and `gI` along `1` and `I`, then it has a weak Fréchet
 derivative there, whose `L^q` norm is at most the sum of the `L^q` norms of `g₁` and `gI`. -/
-theorem exists_hasWeakFDerivOn_eLpNorm_le_add [CompleteSpace V] [Fact (1 ≤ q)] {W : Opens ℂ}
-    {u g₁ gI : ℂ → V} (hloc : LocallyIntegrableOn u W volume)
+theorem exists_hasWeakFDerivOn_eLpNorm_le_add [Fact (1 ≤ q)] {W : Opens ℂ} {u g₁ gI : ℂ → V}
     (hg₁ : HasWeakLineDerivOn volume W u g₁ 1) (hgI : HasWeakLineDerivOn volume W u gI I) :
     ∃ D : ℂ → ℂ →L[ℝ] V, HasWeakFDerivOn volume W u D ∧
       eLpNorm D q (volume.restrict W) ≤
         eLpNorm g₁ q (volume.restrict W) + eLpNorm gI q (volume.restrict W) := by
+  have := hg₁.completeSpace
   let D : ℂ → ℂ →L[ℝ] V := fun z => reCLM.smulRight (g₁ z) + imCLM.smulRight (gI z)
   have hD1 (z : ℂ) : D z 1 = g₁ z := by simp [D]
   have hDI (z : ℂ) : D z I = gI z := by simp [D]
-  refine ⟨D, Complex.basisOneI.hasWeakFDerivOn_of_forall hloc fun i => ?_, ?_⟩
+  refine ⟨D, Complex.basisOneI.hasWeakFDerivOn_of_forall hg₁.locallyIntegrableOn fun i => ?_, ?_⟩
   · fin_cases i
     · simpa [hD1] using hg₁
     · simpa [hDI] using hgI
