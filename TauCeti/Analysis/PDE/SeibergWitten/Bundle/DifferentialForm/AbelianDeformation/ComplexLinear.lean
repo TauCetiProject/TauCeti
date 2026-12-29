@@ -146,18 +146,6 @@ private theorem deformationTargetToSection_apply (q : DeformationTargetSection o
       ((q x).1 0, s.selfDualPartForm o hQ b x (q x).2) := by
   simp [deformationTargetToSection]
 
-omit [IsContMDiffRiemannianBundle I ∞ EM (fun x : M ↦ TangentSpace I x)]
-  [ContinuousFiberNorm EM (fun x : M ↦ TangentSpace I x)] in
-/-- The self-dual two-form of a vector of `Λ⁺_s` has the same two-vector as that vector. -/
-private theorem alternatingFormEquiv_symm_selfDualFormEquiv_symm {x : M}
-    (hsx : o[s, x] = oM.orientationAt x) (α : s.selfDualTwoFormBundle o hQ b x) :
-    (alternatingFormEquiv (TangentSpace I x) 2).symm
-        ((selfDualFormEquiv hsx).symm α : TangentSpace I x [⋀^Fin 2]→L[ℝ] ℝ) =
-      s.selfDualTwoVector o hQ b x α := by
-  rw [coe_selfDualFormEquiv_symm_apply, selfDualTwoVector_apply, LinearEquiv.symm_apply_eq,
-    ← s.twoFormBundleEquivAlternatingForm_twoFormEquiv (hQ := hQ) (b := b),
-    LinearEquiv.apply_symm_apply]
-
 variable [T2Space M] [ContMDiffFiberBundle ∞ SpinC s.P I IC]
 
 /-- The map `(f, η) ↦ (f, η⁺)` is bijective when `s` induces the orientation of `M`: at every point
@@ -218,7 +206,7 @@ theorem deformationTargetEquiv_apply_eq_deformationTargetFiberEval (q : Deformat
       s.selfDualTwoVector o hQ b x (s.deformationTargetEquiv o hQ b hs hso q x).2) =
       deformationTargetFiberEval oM x (q x) := by
   rw [deformationTargetEquiv_apply, ← selfDualFormEquiv_apply (hso x),
-    ← s.alternatingFormEquiv_symm_selfDualFormEquiv_symm (hso x), LinearEquiv.symm_apply_apply,
+    ← alternatingFormEquiv_symm_selfDualFormEquiv_symm (hso x), LinearEquiv.symm_apply_apply,
     SeibergWitten.deformationTargetFiberEval_apply]
 
 omit [FiniteDimensional ℝ EM] [ContinuousFiberNorm EM (fun x : M ↦ TangentSpace I x)]
