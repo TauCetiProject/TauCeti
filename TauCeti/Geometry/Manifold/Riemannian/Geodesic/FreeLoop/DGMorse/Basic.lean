@@ -38,9 +38,9 @@ homotopy.
 
 Consequently, when `c` is a regular value of the energy, this part of the carrier has a DG Morse
 datum (`TauCeti.DGMorseRegionDatum`) whose Morse function has the energy carrier as strict sublevel
-at `c` (`TauCeti.Manifold.exists_dgMorseRegionDatum_freeLoopRegion`), with coefficients in a ring
-whose only unit is `1`, such as `ZMod 2`. By Sard's theorem every interval below `r² / 2` contains
-one level `t` at which this holds for all numbers of vertices
+at `c` (`TauCeti.Manifold.exists_dgMorseRegionDatum_freeLoopRegion`), with coefficients in any
+commutative ring. By Sard's theorem every interval below `r² / 2` contains one level `t` at which
+this holds for all numbers of vertices
 (`TauCeti.Manifold.exists_forall_exists_dgMorseRegionDatum_freeLoopRegion`).
 
 Repeating the base vertex, `ιⁿ(q₀, …, qₙ) = (q₀, q₀, q₁, …, qₙ)`, preserves the energy and the
@@ -483,15 +483,14 @@ variable
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M] [CompactSpace M] {r : ℝ}
-  (hr : ∀ q : M, IsNormalDomain I M q (ball 0 r)) (k : Type) [CommRing k] [Subsingleton kˣ]
+  (hr : ∀ q : M, IsNormalDomain I M q (ball 0 r)) (k : Type) [CommRing k]
   (γ₀ : MooreFreeLoopSpace M)
 
 /-- **DG Morse data on the energy carriers of the free loop space.** Let `M` be a closed Riemannian
 manifold, `c` a cut-off with `√(2c) < r` which is a regular value of the energy on `Mⁿ⁺¹`, and `γ₀`
-a free loop. With coefficients in a ring whose only unit is `1`, the region of the energy carrier
-over the path component of `γ₀` has a DG Morse datum for the closed broken geodesic map to
-`(𝓛M, γ₀)`, whose Morse function has `c` as a regular value and the energy carrier as strict
-sublevel at `c`. -/
+a free loop. With coefficients in any commutative ring, the region of the energy carrier over the
+path component of `γ₀` has a DG Morse datum for the closed broken geodesic map to `(𝓛M, γ₀)`, whose
+Morse function has `c` as a regular value and the energy carrier as strict sublevel at `c`. -/
 theorem exists_dgMorseRegionDatum_freeLoopRegion {c : ℝ} (hc : √(2 * c) < r) {n : ℕ}
     (hreg : IsRegularValue (ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) 𝓘(ℝ)
       (cyclicDiscreteEnergy (X := M) (1 : Fin (n + 1) → ℝ)) c) :
@@ -514,7 +513,7 @@ theorem exists_dgMorseRegionDatum_freeLoopRegion {c : ℝ} (hc : √(2 * c) < r)
   have hjoined (q : freeLoopRegion hr hc n (pathComponent γ₀)) :
       Joined (freeLoopRegionMap hr hc n (pathComponent γ₀) q) γ₀ :=
     Joined.symm (freeLoopRegionMap_mem hr hc q)
-  obtain ⟨D, hD⟩ := DGMorseRegionDatum.exists_morseFunction_eq (k := k) (y₀ := γ₀)
+  obtain ⟨D, hD, -⟩ := DGMorseRegionDatum.exists_morseFunction_eq (k := k) (y₀ := γ₀)
     (φ := freeLoopRegionMap hr hc n (pathComponent γ₀)) ((BoundarylessModel.isMorse_iff _ f).2 hf)
     (isOpen_freeLoopRegion hr hc hS) (isSublevelSaturated_freeLoopRegion hr hc hS hf')
     fun x ↦ hjoined ⟨_, x.property⟩
@@ -522,11 +521,11 @@ theorem exists_dgMorseRegionDatum_freeLoopRegion {c : ℝ} (hc : √(2 * c) < r)
   exact ⟨D, by rw [hD]; exact ⟨hfc, hf'⟩⟩
 
 /-- **DG Morse data on all finite approximations of the free loop space, at one level.** On a closed
-Riemannian manifold, with coefficients in a ring whose only unit is `1`, such as `ZMod 2`, every
-interval `(a, b)` with `2 b ≤ r²` contains a level `t` such that, for every number `n + 1` of
-vertices, the region of the energy carrier `{E < t} ⊆ Mⁿ⁺¹` over the path component of `γ₀` has a
-DG Morse datum for the closed broken geodesic map to `(𝓛M, γ₀)`, whose Morse function has `t` as a
-regular value and the energy carrier as strict sublevel at `t`. -/
+Riemannian manifold, with coefficients in any commutative ring, every interval `(a, b)` with
+`2 b ≤ r²` contains a level `t` such that, for every number `n + 1` of vertices, the region of the
+energy carrier `{E < t} ⊆ Mⁿ⁺¹` over the path component of `γ₀` has a DG Morse datum for the closed
+broken geodesic map to `(𝓛M, γ₀)`, whose Morse function has `t` as a regular value and the energy
+carrier as strict sublevel at `t`. -/
 theorem exists_forall_exists_dgMorseRegionDatum_freeLoopRegion {a b : ℝ}
     (hab : a < b) (hb : 2 * b ≤ r ^ 2) :
     ∃ t ∈ Ioo a b, ∃ ht : √(2 * t) < r, ∀ n : ℕ,

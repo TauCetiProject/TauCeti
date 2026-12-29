@@ -16,17 +16,16 @@ import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.SpectralSequence.
 
 Let `f` be a Morse function on a compact boundaryless manifold `M` with a Morse–Smale adapted
 pseudo-gradient `X`, `θ : M → Y` a weak homotopy equivalence sending every critical point to one
-point `y₀` of a path-connected space `Y`, and `S` a chain system representing the fundamental
-classes of the trajectory spaces. For a Serre fibration `p : Z → Y`, the DG Morse complex with
-coefficients in the chains `C_*(F')` on the fibre at `y₀` of the Moore-path replacement of `p`
-computes the homology of `Z`
+point `y₀` of a path-connected space `Y`, and `S` a chain system with representing cell chains
+(`TauCeti.IsAdaptedPseudoGradient.HasRepresentingCellChains`). For a Serre fibration `p : Z → Y`,
+the DG Morse complex with coefficients in the chains `C_*(F')` on the fibre at `y₀` of the
+Moore-path replacement of `p` computes the homology of `Z`
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_dgMorseFibrationHomologyIso_naturality`).
 Filtering it by the Morse index gives the index spectral sequence, and filtering the chains of the
 pullback `ΓY ×_Y Z` of `p` to a CW approximation `ΓY` of `Y` by the preimages of the skeleta of `ΓY`
-gives the Serre spectral sequence of `p`
-(`TopCat.Hom.arbitraryBaseSerreSpectralSequence`). This file proves that the two are isomorphic
-from the second page on, page `3` in Mathlib's numbering, over a commutative ring whose only unit
-is `1`, such as `ZMod 2` (in the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`,
+gives the Serre spectral sequence of `p` (`TopCat.Hom.arbitraryBaseSerreSpectralSequence`). This
+file proves that the two are isomorphic from the second page on, page `3` in Mathlib's numbering,
+over every commutative ring (in the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`,
 `exists_forall_isIso_hom_arbitraryBaseSerreSpectralSequence`). For a closed connected manifold `M`,
 the case `Y = M` and `θ` homotopic to the identity, all the data exist for every Morse function
 (`TauCeti.IsMorse.exists_isMorseSmale_representsFundamentalClasses`,
@@ -74,11 +73,11 @@ namespace IsAdaptedPseudoGradient.IsMorseSmale
 
 /-- **The index spectral sequence of the DG Morse complex is the Serre spectral sequence from `E²`
 on.** Let `θ : M → Y` be a weak homotopy equivalence to a path-connected space sending the critical
-points of the Morse function `f` to `y₀`, and `S` a chain system representing the fundamental
-classes of the trajectory spaces, over a commutative ring whose only unit is `1`. For every Serre
-fibration `p : Z → Y`, there is a morphism from the index spectral sequence of the DG Morse complex
-with coefficients in the chains on the fibre of the Moore-path replacement of `p` to the Serre
-spectral sequence of `p`, which is an isomorphism on every page `r ≥ 3`, that is from `E²` on. -/
+points of the Morse function `f` to `y₀`, and `S` a chain system with representing cell chains, over
+any commutative ring. For every Serre fibration `p : Z → Y`, there is a morphism from the index
+spectral sequence of the DG Morse complex with coefficients in the chains on the fibre of the
+Moore-path replacement of `p` to the Serre spectral sequence of `p`, which is an isomorphism on
+every page `r ≥ 3`, that is from `E²` on. -/
 theorem exists_forall_isIso_hom_arbitraryBaseSerreSpectralSequence
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
@@ -89,10 +88,10 @@ theorem exists_forall_isIso_hom_arbitraryBaseSerreSpectralSequence
     {Y : Type} [TopologicalSpace Y] [PathConnectedSpace Y] {θ : C(M, Y)} {y₀ : Y}
     (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
     (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
-    {k : Type} [CommRing k] [Subsingleton kˣ] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
+    {k : Type} [CommRing k] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
     {S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
       (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) k}
-    (hS : hX.RepresentsFundamentalClasses hc S) (hθw : θ.IsWeakHomotopyEquivalence)
+    (hS : hX.HasRepresentingCellChains hc S) (hθw : θ.IsWeakHomotopyEquivalence)
     {Z : Type} [TopologicalSpace Z] {p : C(Z, Y)} (hp : TopCat.serreFibrations (TopCat.ofHom p)) :
     ∃ φ : (hX.barraudCorneaCocycle hf hdense hθ hc S).indexSpectralSequence
         (fibrationLocalSystem k p y₀).differential (fibrationLocalSystem k p y₀).isDGRightModule ⟶
@@ -118,8 +117,8 @@ end IsAdaptedPseudoGradient.IsMorseSmale
 from `E²` on.** Let `f` be a Morse function on a closed connected manifold `M` and `m₀` a point of
 `M`. Then `f` has a Morse–Smale adapted pseudo-gradient `X`, levels `c` on which to record its
 trajectories, a map `θ : M → M` homotopic to the identity which sends every critical point to `m₀`,
-and a chain system `S` representing the fundamental classes of the trajectory spaces, over any
-commutative ring whose only unit is `1`, such as `ZMod 2`. With all these data, for every Serre
+and, over any commutative ring, a chain system `S` representing the fundamental classes of the
+trajectory spaces and with representing cell chains. With all these data, for every Serre
 fibration `p : Z → M` there is a morphism from the index spectral sequence of the DG Morse complex
 with coefficients in the chains on the fibre of the Moore-path replacement of `p` to the Serre
 spectral sequence of `p`, which is an isomorphism on every page `r ≥ 3`, that is from `E²` on. -/
@@ -127,7 +126,7 @@ theorem IsMorse.exists_forall_isIso_hom_arbitraryBaseSerreSpectralSequence
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
     [CompactSpace M] [T2Space M] [ConnectedSpace M] {f : M → ℝ} (hf : IsMorse 𝓘(ℝ, E) f) (m₀ : M)
-    [Fintype (criticalPoints 𝓘(ℝ, E) f)] (k : Type) [CommRing k] [Subsingleton kˣ] :
+    [Fintype (criticalPoints 𝓘(ℝ, E) f)] (k : Type) [CommRing k] :
     ∃ (X : (x : M) → TangentSpace 𝓘(ℝ, E) x) (hX : IsAdaptedPseudoGradient f X) (ι : Type)
       (_ : Countable ι) (c : ι → ℝ) (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
       (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
@@ -135,7 +134,7 @@ theorem IsMorse.exists_forall_isIso_hom_arbitraryBaseSerreSpectralSequence
       (S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
         (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) k),
       hX.IsMorseSmale ∧ (ContinuousMap.id M).Homotopic θ ∧
-      hX.RepresentsFundamentalClasses hc S ∧
+      hX.RepresentsFundamentalClasses hc S ∧ hX.HasRepresentingCellChains hc S ∧
       ∀ (Z : Type) [TopologicalSpace Z] (p : C(Z, M)),
         TopCat.serreFibrations (TopCat.ofHom p) →
         ∃ φ : (hX.barraudCorneaCocycle hf hdense hθ hc S).indexSpectralSequence
@@ -145,10 +144,10 @@ theorem IsMorse.exists_forall_isIso_hom_arbitraryBaseSerreSpectralSequence
           ∀ (r : ℤ) (hr : 3 ≤ r), IsIso (φ.hom r) := by
   have := ChartedSpace.locallyPathConnectedSpace E M
   have := pathConnectedSpace_iff_connectedSpace.2 ‹ConnectedSpace M›
-  obtain ⟨X, hX, ι, hι, c, hc, hdense, θ, hθm, S, h, hθ, hS⟩ :=
+  obtain ⟨X, hX, ι, hι, c, hc, hdense, θ, hθm, S, h, hθ, hS, hS'⟩ :=
     hf.exists_isMorseSmale_representsFundamentalClasses m₀ k
-  exact ⟨X, hX, ι, hι, c, hc, hdense, θ, hθm, S, h, hθ, hS,
-    fun _ _ _ hp ↦ h.exists_forall_isIso_hom_arbitraryBaseSerreSpectralSequence hf hdense _ hc hS
+  exact ⟨X, hX, ι, hι, c, hc, hdense, θ, hθm, S, h, hθ, hS, hS',
+    fun _ _ _ hp ↦ h.exists_forall_isIso_hom_arbitraryBaseSerreSpectralSequence hf hdense _ hc hS'
       (.of_homotopic .id hθ) hp⟩
 
 end TauCeti

@@ -7,9 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.ConstantLoop
 public import TauCeti.Geometry.Manifold.Morse.DG.Fibration.Pullback
-import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Levels
-import TauCeti.Geometry.Manifold.Morse.Stable.Existence
-import TauCeti.Topology.Homotopy.Extension.Finite
 
 /-!
 # DG Morse homology, the constant loops and the double loop space
@@ -41,8 +38,8 @@ The space `𝓛₀Y` is not a manifold, so its homology with DG coefficients is 
 `N'` (`TauCeti.BrownModel`; one exists by `TauCeti.nonempty_brownModel`), and `i_*` is the direct
 map `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexRowFiniteDirectHom` along a continuation cocycle
 `ψ` lifting `i` up to a homotopy. The Barraud–Cornea cocycle of `f` must be the cocycle of a Brown
-model `N` of `Y`. For a Morse function on a closed connected manifold, over a commutative ring whose
-only unit is `1`, such as `ZMod 2`, all of this data exists
+model `N` of `Y`. For a Morse function on a closed connected manifold, over every commutative ring,
+all of this data exists
 (`TauCeti.IsMorse.exists_dgMorseConstContractibleLoopPullbackDoubleLoopHomologyIso`).
 
 ## Main definitions
@@ -436,11 +433,11 @@ end IsAdaptedPseudoGradient
 /-! ### Closed manifolds -/
 
 /-- **The kernel of the constant loops on the DG Morse homology of a closed connected manifold**,
-with coefficients in a commutative ring whose only unit is `1`, such as `ZMod 2`. Let `f` be a Morse
-function on a closed connected manifold `M` and `m₀` a point of `M`. Then `f` has a Morse–Smale
-adapted pseudo-gradient `X`, levels `c` on which to record its trajectories, a map `θ : M → M`
-homotopic to the identity which sends every critical point to `m₀`, and a chain system `S`
-representing the fundamental classes of the trajectory spaces, with the following property. For
+with coefficients in any commutative ring, such as `ℤ`. Let `f` be a Morse function on a closed
+connected manifold `M` and `m₀` a point of `M`. Then `f` has a Morse–Smale adapted pseudo-gradient
+`X`, levels `c` on which to record its trajectories, a map `θ : M → M` homotopic to the identity
+which sends every critical point to `m₀`, and a chain system `S` representing the fundamental
+classes of the trajectory spaces and with representing cell chains, with the following property. For
 every Brown model `N'` of the contractible free loops `𝓛₀M` at the constant loop `⋆` at `m₀`, some
 continuation cocycle `ψ` lifts the constant loops `i : M → 𝓛₀M` up to a homotopy `k`, and with
 coefficients in `𝓕 = C_*(Ω𝓛₀M)`:
@@ -456,8 +453,7 @@ theorem IsMorse.exists_dgMorseConstContractibleLoopPullbackDoubleLoopHomologyIso
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
     [CompactSpace M] [T2Space M] [PathConnectedSpace M] {f : M → ℝ} (hf : IsMorse 𝓘(ℝ, E) f)
-    (m₀ : M) [Fintype (criticalPoints 𝓘(ℝ, E) f)] (K : Type*) (R : Type) [CommRing R]
-    [Subsingleton Rˣ] :
+    (m₀ : M) [Fintype (criticalPoints 𝓘(ℝ, E) f)] (K : Type*) (R : Type) [CommRing R] :
     ∃ (X : (x : M) → TangentSpace 𝓘(ℝ, E) x) (hX : IsAdaptedPseudoGradient f X) (ι : Type)
       (_ : Countable ι) (c : ι → ℝ) (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
       (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
@@ -465,6 +461,7 @@ theorem IsMorse.exists_dgMorseConstContractibleLoopPullbackDoubleLoopHomologyIso
       (S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
         (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R),
       hX.IsMorseSmale ∧ (ContinuousMap.id M).Homotopic θ ∧ hX.RepresentsFundamentalClasses hc S ∧
+      hX.HasRepresentingCellChains hc S ∧
       ∀ (P : Type) (indP : P → ℤ)
         (N' : BrownModel (contractibleLoops M) (constContractibleLoop m₀) K R P indP),
         ∃ (N : BrownModel M m₀ K R (criticalPoints 𝓘(ℝ, E) f)
@@ -510,15 +507,12 @@ theorem IsMorse.exists_dgMorseConstContractibleLoopPullbackDoubleLoopHomologyIso
                   (-n)) ≅
               (reducedSingularHomologyFunctor (ModuleCat.of R R) n).obj
                 (TopCat.of (Ω (Ω M m₀) (Path.refl m₀)))) := by
-  obtain ⟨X, hX, h⟩ := hf.exists_isMorseSmale
-  obtain ⟨c, hc, hdense⟩ := hf.exists_levels
-  obtain ⟨θ, hθ, hθm⟩ := hf.finite_criticalPoints.exists_homotopic_forall_eq E
-    (ContinuousMap.id M) (y := fun _ ↦ m₀) fun x _ ↦ PathConnectedSpace.joined x m₀
-  obtain ⟨S, hS⟩ := h.exists_representsFundamentalClasses hf hc hdense R
-  refine ⟨X, hX, ℕ, inferInstance, c, hc, hdense, θ, fun x ↦ hθm x x.property, S, h, hθ, hS,
+  obtain ⟨X, hX, ι, hι, c, hc, hdense, θ, hθm, S, h, hθ, hS, hS'⟩ :=
+    hf.exists_isMorseSmale_representsFundamentalClasses m₀ R
+  refine ⟨X, hX, ι, hι, c, hc, hdense, θ, hθm, S, h, hθ, hS, hS',
     fun P indP N' ↦ ?_⟩
   obtain ⟨N, hN, ψ, k, hk_mem, hk⟩ :=
-    h.exists_brownModel_rowFiniteContinuationCocycle_map_homotopy hf hdense _ hc hS
+    h.exists_brownModel_rowFiniteContinuationCocycle_map_homotopy hf hdense _ hc hS'
       (.of_homotopic .id hθ) constContractibleLoop rfl N'
   exact ⟨N, hN, ψ, k,
     hX.dgMorseConstContractibleLoopPullbackDoubleLoopHomologyIso hf hdense _ hc hN, hk_mem, hk,

@@ -135,7 +135,8 @@ theorem exists_not_ker_homologyMap_directHom_le_ker_homologyMap_umkehrHom_zmod_t
     ..).1 T.continuation.representsFundamentalClasses
   obtain ⟨μT', hμT', hT'⟩ := (D₀.neg.isAdapted.continuationRepresentsFundamentalClasses_iff
     ..).1 T.negContinuation.representsFundamentalClasses
-  obtain ⟨μΓ, Γ, hμΓ, hΓ, hε⟩ := D₁.neg.exists_cellChainSystem_isRepresenting hp₁ Unit
+  obtain ⟨μΓ, Γ, hμΓ, hΓ, hε⟩ := D₁.neg.exists_cellChainSystem_isRepresenting
+    D₁.neg.hasRepresentingCellChains hp₁ Unit
   rw [ContinuousMap.singularHomologyFunctor_map_eq_of_homotopic _ _ ⟨T.mapHomotopy⟩] at hj
   -- The degree is the coefficient of the image of `μ` in the fundamental class of `M'`.
   obtain ⟨ν, hν⟩ := exists_isFundamentalClass_of_two_eq_zero (M := M') (Λ := ZMod 2) (by decide)

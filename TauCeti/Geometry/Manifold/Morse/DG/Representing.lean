@@ -58,9 +58,9 @@ So any two twisting chain systems representing the fundamental classes are homot
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_homotopy_of_subsingleton_units`) and give
 isomorphic DG Morse complexes
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_dgMorseComplex_iso`). Such chain systems
-exist (`IsMorseSmale.exists_isRepresenting_of_subsingleton_units`). So the DG Morse complex of a
-representing chain system does not depend on the chain system, up to isomorphism. This
-is the uniqueness half of Barraud and Cornea's representing chain systems.
+exist (`IsMorseSmale.exists_representsFundamentalClasses_and_hasRepresentingCellChains`). So the DG
+Morse complex of a representing chain system does not depend on the chain system, up to isomorphism.
+This is the uniqueness half of Barraud and Cornea's representing chain systems.
 
 Representing chain systems of the fundamental classes are also natural under diffeomorphisms. Let
 `σ : M → M'` be a diffeomorphism intertwining a pseudo-gradient `X` adapted to `f' ∘ σ` with a

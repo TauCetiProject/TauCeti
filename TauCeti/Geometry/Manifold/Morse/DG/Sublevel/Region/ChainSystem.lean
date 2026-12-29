@@ -29,9 +29,10 @@ depend on these choices. Both choices exist, by results proved elsewhere and rec
   the fundamental classes of the trajectory spaces
   (`TauCeti.IsAdaptedPseudoGradient.RepresentsFundamentalClasses`, in
   `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Representing`) are homotopic, so they give
-  isomorphic complexes. Such chain systems exist
-  (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_representsFundamentalClasses`, in the same
-  module).
+  isomorphic complexes. Such chain systems exist over every commutative ring
+  (`exists_representsFundamentalClasses_and_hasRepresentingCellChains`, in the namespace
+  `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`, in
+  `TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.FundamentalClasses`).
 * **The evaluation map.** Usually a map `φ : W → Y` is given which does not collapse the critical
   points. If `W` is open and the images of its critical points can be joined to `y₀`, then `φ` is
   homotopic to a map `θ` sending all of them to `y₀`

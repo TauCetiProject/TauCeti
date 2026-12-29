@@ -51,8 +51,6 @@ coefficients for oriented cells.
   (`IsMorseSmale.exists_cellChainSystem_isRepresenting_of_subsingleton_units`). The faces of the
   boundaries are those of `TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Face`, and the
   assembly is `TauCeti.CellChainSystem.exists_isRepresenting_of_subsingleton_units`.
-* The twisting chain system exists in every index difference
-  (`IsMorseSmale.exists_isRepresenting_of_subsingleton_units`).
 * **With integral coefficients** the fundamental classes are those of orientations `τ x` of the
   unbroken half-trajectories, and the local generators are no longer unique, so the faces must
   carry the right orientations. If along the interior of each face `L(x, y) × Ū(y)` the product of
@@ -396,13 +394,12 @@ private theorem exists_cellChainSystem_isRepresenting_compl_range [Countable ι]
 
 /-- **Representing cell chain systems on the Latour cells.** Let `k` be a commutative ring whose
 only unit is `1`, such as `ZMod 2`, and let `S` be a twisting chain system on the trajectory spaces
-representing their fundamental classes relative to the boundaries `μ x y`, as the chain systems of
-`exists_isRepresenting_of_subsingleton_units` do. Then every Latour cell has a fundamental class
-`ν x` relative to its boundary, and some cell chain system over `S` represents these classes: its
-chains are fundamental chains of the cells relative to their boundaries, whose boundaries are the
-sums of the products of the chains of `S` with the chains of the smaller cells
-(Barraud–Damian–Humilière–Oancea, Chapter 7, the existence of the representing chains of the Latour
-cells). -/
+representing their fundamental classes relative to the boundaries `μ x y`. Then every Latour cell
+has a fundamental class `ν x` relative to its boundary, and some cell chain system over `S`
+represents these classes: its chains are fundamental chains of the cells relative to their
+boundaries, whose boundaries are the sums of the products of the chains of `S` with the chains of
+the smaller cells (Barraud–Damian–Humilière–Oancea, Chapter 7, the existence of the representing
+chains of the Latour cells). -/
 theorem exists_cellChainSystem_isRepresenting_of_subsingleton_units [Countable ι]
     [Fintype (criticalPoints 𝓘(ℝ, E) f)] (k : Type) [CommRing k] [Subsingleton kˣ]
     {μ : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
