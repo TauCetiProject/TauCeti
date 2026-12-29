@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Fourier.Multiplier.HatExtension
 public import TauCeti.Analysis.Fourier.Multiplier.Mihlin.Isotropic
 public import TauCeti.Analysis.Fourier.Multiplier.Periodic.DyadicBlock
-import TauCeti.Analysis.Fourier.AddCircle.Rescaling
 import TauCeti.Analysis.Fourier.Multiplier.HatExtension.Mihlin
 import TauCeti.Analysis.Fourier.Torus.TrigonometricSeries
 import TauCeti.MeasureTheory.Integral.Average.Tendsto
@@ -16,12 +15,14 @@ import TauCeti.MeasureTheory.Integral.Average.Tendsto
 /-!
 # Periodic Mihlin multiplier theorems
 
-Let `X` and `Y` be complex UMD spaces and `1 < p < ∞`. This file gives quantitative bounds
-for operator-valued Fourier multipliers on Bochner `Lᵖ` of the torus and the circle, in terms
-of Rademacher bounds of the symbol. All three estimates include the constant Fourier mode.
+Let `X` and `Y` be complex UMD spaces and `1 < p < ∞`. This file gives quantitative `Lᵖ`-norm
+estimates for operator-valued Fourier multipliers acting on `X`-valued trigonometric polynomials
+on the torus and the circle, in terms of Rademacher bounds of the symbol. All three estimates
+include the constant Fourier mode. On the circle, `TauCeti.exists_periodicMultiplier_extension`
+extends such estimates to a unique bounded operator on Bochner `Lᵖ`.
 
 * **Torus.** A lattice symbol `a : ℤⁿ → 𝓛(X, Y)` whose weighted mixed inward differences
-  `|k|^|B| Δᴮa(k)` have Rademacher bounds `C B` acts on `Y`-valued trigonometric polynomials
+  `|k|^|B| Δᴮa(k)` have Rademacher bounds `C B` acts on `X`-valued trigonometric polynomials
   with norm at most `81 · 2ⁿ · 2ⁿ(2ⁿ - 1) · min(hₓ, hᵧ)ⁿ · βₓ βᵧ · ∑_B C B`
   (`TauCeti.eLpNorm_sum_mFourier_smul_le_of_radBound_inwardDifference`).
 * **Circle.** For `a : ℤ → 𝓛(X, Y)` this reads `324 · min(hₓ, hᵧ) · βₓ βᵧ · (C₀ + C₁)`, where
@@ -137,17 +138,9 @@ theorem eLpNorm_sum_fourier_smul_le_of_radBound_bwdDiff {T : ℝ} [Fact (0 < T)]
       rintro _ ⟨k, rfl⟩
       refine ⟨k 0, ?_⟩
       simp [inwardDifference_singleton, bwdDiff_apply, hnorm]
-  have hb := eLpNorm_sum_mFourier_smul_le_of_radBound_inwardDifference hp hX hY ha
-    (s.map (Equiv.funUnique (Fin 1) ℤ).symm.toEmbedding) (fun k ↦ c (k 0))
-  rw [UnitAddTorus.eLpNorm_sum_mFourier_smul_unique,
-    UnitAddTorus.eLpNorm_sum_mFourier_smul_unique] at hb
-  simp only [Finset.map_map, Function.Embedding.equiv_symm_toEmbedding_trans_toEmbedding,
-    Finset.map_refl, Equiv.funUnique_symm_apply, uniqueElim_const] at hb
-  have he := AddCircle.measurePreserving_equivAddCircle (T := T) (T' := 1)
-  rw [← eLpNorm_comp_measurePreserving (by fun_prop) he,
-    ← eLpNorm_comp_measurePreserving (by fun_prop) he] at hb
-  simp only [Function.comp_def, AddCircle.fourier_equivAddCircle] at hb
-  refine hb.trans (le_of_eq ?_)
+  refine (UnitAddTorus.eLpNorm_sum_fourier_smul_le_of_unique (m := fun k ↦ a k)
+    (eLpNorm_sum_mFourier_smul_le_of_radBound_inwardDifference hp hX hY ha) s c).trans
+    (mul_le_mul_left (le_of_eq ?_) _)
   simp [C, huniv]
   ring
 
@@ -170,13 +163,12 @@ theorem eLpNorm_sum_fourier_smul_dyadicBlock_le {P : ℝ} [Fact (0 < P)]
         UMD.beta ℂ X (.ofReal p) * UMD.beta ℂ Y (.ofReal p) *
       eLpNorm (fun t : AddCircle P ↦ ∑ k ∈ s, AddCircle.fourier k t • c k) (.ofReal p)
         haarAddCircle := by
-  have : Fact (1 ≤ ENNReal.ofReal p) := ⟨ENNReal.one_le_ofReal.mpr hp.le⟩
   have hm := mihlinBound_dyadicBlockSymbol (zero_lt_one.trans hp) T hT
   have hfin := hm.fourierMultiplierNorm_ne_top hp hX hY
-  obtain ⟨A, hA, hcoeff, -⟩ :=
-    (fourierMultiplierBound_norm_toNNReal hfin).exists_periodicMultiplier_dyadicBlock
-      ENNReal.ofReal_ne_top P
-  have hb := (A.norm_le_iff_periodicMultiplier ENNReal.ofReal_ne_top hcoeff _).mp hA s c
+  have hb := UnitAddTorus.eLpNorm_sum_fourier_smul_le_of_unique
+    (m := fun k ↦ T (k.sign * (Nat.log 2 k.natAbs + 1)))
+    ((fourierMultiplierBound_norm_toNNReal hfin).eLpNorm_sum_mFourier_smul_dyadicBlock_le
+      (ENNReal.one_le_ofReal.mpr hp.le) ENNReal.ofReal_ne_top) (P := P) s c
   rw [ENNReal.coe_toNNReal hfin] at hb
   refine hb.trans (mul_le_mul_left ((hm.fourierMultiplierNorm_le hp hX hY).trans (le_of_eq ?_)) _)
   simp only [Fintype.card_unique]

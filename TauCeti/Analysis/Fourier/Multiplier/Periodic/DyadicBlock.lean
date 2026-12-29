@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Fourier.Multiplier.Mihlin.DyadicBlock
 public import TauCeti.Analysis.Fourier.Multiplier.Periodic
 public import TauCeti.Analysis.Fourier.Multiplier.TorusRestriction
-import TauCeti.Analysis.Fourier.AddCircle.Rescaling
 import TauCeti.Analysis.Fourier.Torus.TrigonometricSeries
 import TauCeti.MeasureTheory.Integral.Average.Tendsto
 import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.LatticeDilation
@@ -87,16 +86,8 @@ theorem FourierMultiplierBound.exists_periodicMultiplier_dyadicBlock [Fact (1 �
   refine exists_periodicMultiplier_extension htop
     (fun n ↦ T (n.sign * (Nat.log 2 n.natAbs + 1))) C
     ((periodicMultiplier_polynomial_bound_iff _ _).mpr ?_)
-  intro s c
-  have hb := h.eLpNorm_sum_mFourier_smul_dyadicBlock_le Fact.out htop
-    (s.map (Equiv.funUnique (Fin 1) ℤ).symm.toEmbedding) (fun k ↦ c (k 0))
-  rw [UnitAddTorus.eLpNorm_sum_mFourier_smul_unique,
-    UnitAddTorus.eLpNorm_sum_mFourier_smul_unique] at hb
-  simp only [Finset.map_map, Function.Embedding.equiv_symm_toEmbedding_trans_toEmbedding,
-    Finset.map_refl, Equiv.funUnique_symm_apply, uniqueElim_const] at hb
-  have he := measurePreserving_equivAddCircle (T := P) (T' := 1)
-  rw [← eLpNorm_comp_measurePreserving (by fun_prop) he,
-    ← eLpNorm_comp_measurePreserving (by fun_prop) he] at hb
-  simpa only [Function.comp_def, fourier_equivAddCircle] using hb
+  exact UnitAddTorus.eLpNorm_sum_fourier_smul_le_of_unique
+    (m := fun n ↦ T (n.sign * (Nat.log 2 n.natAbs + 1)))
+    (h.eLpNorm_sum_mFourier_smul_dyadicBlock_le Fact.out htop)
 
 end TauCeti

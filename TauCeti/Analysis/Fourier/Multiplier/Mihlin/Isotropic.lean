@@ -134,10 +134,11 @@ theorem fourierMultiplierNorm_ne_top (hm : MihlinBound p m B) (hp : 1 < p)
     cubeBound_and_fourierMultiplierBound_hilbert_of_beta_ne_top hp1 ENNReal.ofReal_ne_top hX
   obtain ⟨hβY, -⟩ :=
     cubeBound_and_fourierMultiplierBound_hilbert_of_beta_ne_top hp1 ENNReal.ofReal_ne_top hY
-  refine ne_top_of_le_ne_top ?_ (hm.fourierMultiplierNorm_le hp hX hY)
-  exact ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) (ENNReal.mul_ne_top (ENNReal.mul_ne_top
-    (ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.ofNat_ne_top ENNReal.coe_ne_top)
-      (ENNReal.pow_ne_top ((min_le_left _ _).trans_lt hHX.lt_top).ne))
-    hβX) hβY)
+  have hH : min (fourierMultiplierNorm (.ofReal p)
+        (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X))
+      (fourierMultiplierNorm (.ofReal p)
+        (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ Y)) ≠ ∞ :=
+    ((min_le_left _ _).trans_lt hHX.lt_top).ne
+  exact ne_top_of_le_ne_top (by finiteness) (hm.fourierMultiplierNorm_le hp hX hY)
 
 end TauCeti.MihlinBound
