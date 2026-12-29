@@ -9,8 +9,8 @@ public import TauCeti.RepresentationTheory.GKModule.CommutingAction
 public import TauCeti.RepresentationTheory.GKModule.InfinitesimalCharacter
 public import TauCeti.RepresentationTheory.Admissible
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.LinearAlgebra.Eigenspace.JointGenEigenspace
 import TauCeti.RepresentationTheory.Admissible.Quotient
-import TauCeti.RepresentationTheory.GenWeightSpace
 import TauCeti.RepresentationTheory.Subrepresentation.Core
 
 /-!
@@ -29,8 +29,10 @@ have to contain each `K`-type with finite multiplicity. For automorphic forms th
 theorem of Harish-Chandra. The translates of `v` share its level and its `K`-types, and one ideal of
 finite codimension kills them all.
 
-Over an algebraically closed field it follows that `M` is the direct sum of the joint generalized
-eigenspaces of `C`, indexed by characters. Each summand is a `(𝔤, K)`-submodule stable under `G`.
+Suppose that the translates of every vector under `C` span a finite-dimensional space and that the
+operators of `C` commute with each other, as they do for the action of the centre. Then, over an
+algebraically closed field, `M` is the direct sum of the joint generalized eigenspaces of `C`,
+indexed by characters. Each summand is a `(𝔤, K)`-submodule stable under `G`.
 
 The acting object `H` is any monoid. In the application it is the group of adelic points of the
 centre, which acts at infinity too, so it need not act through `G`.
@@ -46,8 +48,9 @@ centre, which acts at infinity too, so it need not act through `G`.
   a commuting action span a finite-dimensional space.
 * `TauCeti.GKModule.CommutingAction.isGFinite_of_isSmooth`: the same for all vectors, when the
   action of `G` is smooth and every vector is finite under `Z(U(𝔤))`.
-* `TauCeti.GKModule.CommutingAction.isInternal_genWeightSubmodule`: the decomposition into
-  generalized characters.
+* `TauCeti.GKModule.CommutingAction.isInternal_genWeightSubmodule`: over an algebraically closed
+  field, the decomposition into generalized characters under an action by commuting operators with
+  finite-dimensional orbit spans.
 
 ## References
 

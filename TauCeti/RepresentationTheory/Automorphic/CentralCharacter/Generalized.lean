@@ -9,7 +9,7 @@ public import TauCeti.RepresentationTheory.Automorphic.CentralCharacter
 public import TauCeti.RepresentationTheory.GFinite
 import TauCeti.LinearAlgebra.Eigenspace.Commute
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
-import TauCeti.RepresentationTheory.GenWeightSpace
+import TauCeti.LinearAlgebra.Eigenspace.JointGenEigenspace
 
 /-!
 # Functions on a group with a generalized central character
@@ -22,11 +22,11 @@ kills it for every `z ∈ Z`.
 Not every automorphic form is a sum of functions with a central character. The function `log |x|` on
 the ideles is invariant under the rational points, and its translate by `z` is
 `log |x| + log |z|`; so it has trivial generalized central character but no central character. For
-generalized characters the decomposition does hold: if the translates of `f` by a central subgroup
-`Z` span a finite-dimensional space, then `f` is a finite sum of functions with generalized central
-characters, and left invariance under a subgroup `Γ` passes to the summands. For automorphic forms
-the finite-dimensionality is a consequence of
-`TauCeti.GKModule.CommutingAction.isGFinite_of_isCenterFinite`.
+generalized characters the decomposition does hold over an algebraically closed field `k`: if the
+translates of `f` by a central subgroup `Z` span a finite-dimensional space, then `f` is a finite
+sum of functions with generalized central characters, and left invariance under a subgroup `Γ`
+passes to the summands. For automorphic forms the finite-dimensionality follows from the finiteness
+theorem of Harish-Chandra by `TauCeti.GKModule.CommutingAction.isGFinite_of_isCenterFinite`.
 
 ## Main definitions
 
@@ -42,8 +42,9 @@ the finite-dimensionality is a consequence of
 * `TauCeti.HasGeneralizedCentralCharacter.eq_one_of_leftInvariant`: the character of a nonzero left
   `Γ`-invariant function is trivial on `Γ ∩ Z`, for central `Z`.
 * `TauCeti.exists_finsupp_hasGeneralizedCentralCharacter`,
-  `TauCeti.exists_finsupp_leftInvariant_hasGeneralizedCentralCharacter`: the decomposition of a
-  function whose translates by `Z` span a finite-dimensional space.
+  `TauCeti.exists_finsupp_leftInvariant_hasGeneralizedCentralCharacter`: over an algebraically
+  closed field, the decomposition of a function whose translates by `Z` span a finite-dimensional
+  space, for `Z` commutative and for `Z` central respectively.
 * `TauCeti.hasGeneralizedCentralCharacter_one_of_map_mul_eq_add`,
   `TauCeti.span_range_rightRegular_eq_of_map_mul_eq_add`: the example of an additive character.
 
