@@ -14,7 +14,7 @@ import TauCeti.Data.Nat.Cast.Prime
 # The scalar-torsion ideal of an algebra
 
 The elements of an algebra killed by a regular scalar form an ideal. Its underlying scalar
-submodule is Mathlib's torsion submodule, and its quotient is torsion-free over a domain.
+submodule is Mathlib's torsion submodule, and its quotient is torsion-free.
 This ideal is useful for constructing flat closures of affine group schemes over Dedekind domains.
 
 Over `ℤ`, the ideal `scalarTorsionIdeal ℤ A` of a ring `A` consists of the elements of finite
@@ -109,7 +109,7 @@ theorem _root_.AlgHom.scalarTorsionIdeal_le_ker [Module.IsTorsionFree R B] (f : 
 
 end TorsionFree
 
-variable (R : Type u) [CommRing R] [IsDomain R] (A : Type v) [Ring A] [Algebra R A]
+variable (R : Type u) [CommRing R] (A : Type v) [Ring A] [Algebra R A]
 
 /-- Quotienting an algebra by its scalar-torsion ideal gives a torsion-free scalar module. -/
 instance isTorsionFree_quotient_scalarTorsionIdeal :
