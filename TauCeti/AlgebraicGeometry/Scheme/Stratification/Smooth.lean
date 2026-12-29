@@ -169,7 +169,8 @@ theorem closure_range_smoothStratumι_inter_closedPoints [PerfectField K] (S : C
     closure (Set.range (g.smoothStratumι S) ∩ closedPoints X) = (S : Set X) := by
   let : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian g
   let : JacobsonSpace X := LocallyOfFiniteType.jacobsonSpace g
-  rw [JacobsonSpace.closure_inter_closedPoints_eq_closure (g.smoothStratumι S).isLocallyClosed_range,
+  rw [JacobsonSpace.closure_inter_closedPoints_eq_closure
+    (g.smoothStratumι S).isLocallyClosed_range,
     g.closure_range_smoothStratumι]
 
 /-- The scheme-theoretic image of the smooth stratum has the reduced induced structure
