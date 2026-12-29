@@ -38,18 +38,6 @@ attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpac
 
 variable {d : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin d))}
 
-/-- On a bounded open set of positive dimension, the Dirichlet Laplacian has exactly one variational
-solution map on each closed subspace of `H¹₀(Ω)`: the inverse of the weak Dirichlet Laplacian on
-the whole space, and its Galerkin approximation on a closed trial space. -/
-theorem existsUnique_isSolutionMap_dirichletLaplacianFormPair [NeZero d]
-    (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d)))) {S : Submodule ℝ (W1p0 volume Ω 2)}
-    (hS : IsClosed (S : Set (W1p0 volume Ω 2))) :
-    ∃! U, (dirichletLaplacianFormPair hΩ).IsSolutionMap S U := by
-  obtain ⟨α, hα, hcoer⟩ := isCoercive_dirichletFormH1L0 hΩ
-  refine (dirichletLaplacianFormPair hΩ).existsUnique_isSolutionMap hα (fun u _ ↦ ?_) hS
-  simpa only [CompactFormPair.energy_def, dirichletLaplacianFormPair_form, RCLike.re_to_real,
-    pow_two, mul_assoc] using hcoer u
-
 /-- Under adjoint `H²` regularity and approximation order two, the value compositions of any
 variational solution maps `U` on `H¹₀(Ω)` and `Uₕ` on the trial space `S h` differ by at most
 `K h²` in the `L²` operator norm for `0 < h < 1`. Here `Ω` is bounded; the solution maps are

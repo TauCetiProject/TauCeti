@@ -36,6 +36,8 @@ the Dirichlet solution operator of `-Δ`.
   `TauCeti.dirichletFormH1L0_self_pos`: `a(u, u) ≥ 0`, with equality only for `u = 0` when `d ≥ 1`.
 * `TauCeti.isCoercive_dirichletFormH1L0`: coercivity on a bounded open set in positive dimension,
   the corollary of `TauCeti.PDE.exists_isCoercive_laplacian_of_isBounded` for this form.
+* `TauCeti.existsUnique_isSolutionMap_dirichletLaplacianFormPair`: in positive dimension, the form
+  pair has exactly one solution map on each closed subspace of `H¹₀(Ω)`.
 * `TauCeti.CompactFormPair.IsSolutionMap.valueL_comp_eq_dirichletSolutionOperator`: the pivot
   composition of a solution map of the form pair on `H¹₀(Ω)` is
   `TauCeti.PDE.dirichletSolutionOperator`.
@@ -157,6 +159,18 @@ theorem dirichletLaplacianFormPair_form
     (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d)))) :
     (dirichletLaplacianFormPair hΩ).form = dirichletFormH1L0 Ω :=
   (rfl)
+
+/-- On a bounded open set of positive dimension, the Dirichlet Laplacian has exactly one variational
+solution map on each closed subspace of `H¹₀(Ω)`: the inverse of the weak Dirichlet Laplacian on
+the whole space, and its Galerkin approximation on a closed trial space. -/
+theorem existsUnique_isSolutionMap_dirichletLaplacianFormPair [NeZero d]
+    (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d)))) {S : Submodule ℝ (W1p0 volume Ω 2)}
+    (hS : IsClosed (S : Set (W1p0 volume Ω 2))) :
+    ∃! U, (dirichletLaplacianFormPair hΩ).IsSolutionMap S U := by
+  obtain ⟨α, hα, hcoer⟩ := isCoercive_dirichletFormH1L0 hΩ
+  refine (dirichletLaplacianFormPair hΩ).existsUnique_isSolutionMap hα (fun u _ ↦ ?_) hS
+  simpa only [CompactFormPair.energy_def, dirichletLaplacianFormPair_form, RCLike.re_to_real,
+    pow_two, mul_assoc] using hcoer u
 
 /-- The value of a solution map of the Dirichlet Laplacian form pair on all of `H¹₀(Ω)` is the
 Dirichlet solution operator of `-Δ`, for any integrability witness and coercivity proof of the
