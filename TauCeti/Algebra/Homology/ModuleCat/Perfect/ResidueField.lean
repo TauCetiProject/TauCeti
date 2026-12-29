@@ -70,10 +70,9 @@ theorem exists_finite_projective_model_of_fiber_vanishing
     ⟨(asIso (Q.map (U.πTruncGE a))).symm ≪≫ e⟩⟩
   by_cases hab : b < a
   · intro i
-    have hz : IsZero ((U.truncGE a).X i) := by
-      by_cases hi : i < a
-      · exact (U.truncGE a).isZero_of_isStrictlyGE a i hi
-      · exact (U.truncGE a).isZero_of_isStrictlyLE b i (by lia)
+    have hz := (U.truncGE a).isZero_X_of_notMem_Icc a b (n := i) (by
+      rw [Finset.mem_Icc]
+      omega)
     have := ModuleCat.subsingleton_of_isZero hz
     exact ⟨inferInstance, inferInstance⟩
   have hU (m : Ideal R) [m.IsMaximal] : Subsingleton
@@ -84,12 +83,13 @@ theorem exists_finite_projective_model_of_fiber_vanishing
       have : IsIso ((P.ιTruncLE b).f i) :=
         P.isIso_ιTruncLE_f (ComplexShape.embeddingUpIntLE b) (i := (b - i).toNat) (by simp; lia)
           (by rw [ComplexShape.boundaryLE_embeddingUpIntLE_iff]; lia)
-      change IsIso (F.map ((P.ιTruncLE b).f i))
+      simp only [φ, Functor.mapHomologicalComplex_map_f]
       infer_instance
     -- The two incoming terms suffice for the map on opcycles to be an isomorphism.
     let ψ := (HomologicalComplex.shortComplexFunctor _ _ (a - 1)).map φ
     have : IsIso ψ.τ₁ := by
-      change IsIso (φ.f ((ComplexShape.up ℤ).prev (a - 1)))
+      dsimp only [ψ, HomologicalComplex.shortComplexFunctor,
+        HomologicalComplex.shortComplexFunctor']
       exact hIso _ (by simp; lia)
     have : IsIso ψ.τ₂ := hIso (a - 1) (by lia)
     have hmono : Mono (HomologicalComplex.homologyMap φ (a - 1)) :=
