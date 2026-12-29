@@ -5,10 +5,11 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
 public import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Regular
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 
 /-!
@@ -38,6 +39,9 @@ orbits in projective space.
   regular subcomodule `V` with `Φ` its inclusion, Chevalley's construction.
 * `TauCeti.HopfIdeal.exists_finite_subcomodule_stabilizer`: a closed subgroup with finitely
   generated defining ideal is the stabilizer of a subspace of a finite regular subcomodule.
+* `TauCeti.HopfIdeal.stabilizerHopfIdeal_definingSubspace` and
+  `TauCeti.HopfIdeal.exists_finite_subcomodule_stabilizerHopfIdeal_eq`: the last two statements as
+  equalities of Hopf ideals, for `Submodule.stabilizerHopfIdeal`.
 
 ## References
 
@@ -281,5 +285,25 @@ theorem exists_finite_subcomodule_stabilizer (I : HopfIdeal k H) (hI : I.toIdeal
             (I.definingSubspace V).baseChange A := by
   obtain ⟨V, hV, hgen⟩ := I.exists_finite_subcomodule_generating hI
   exact ⟨V, hV, fun A g ↦ I.mem_quotientPointsSubgroup_iff_map_definingSubspace_eq V hgen A g⟩
+
+/-- If a regular subcomodule `V` contains generators of the Hopf ideal `I`, the stabilizer Hopf
+ideal of the subspace `V ∩ I` of `V` is `I`. -/
+theorem stabilizerHopfIdeal_definingSubspace (I : HopfIdeal k H) (V : Subcomodule k H H)
+    (hgen : I.toIdeal ≤ Ideal.span ((V : Set H) ∩ (I : Set H))) :
+    (I.definingSubspace V).stabilizerHopfIdeal H = I := by
+  refine eq_of_forall_quotientPointsSubgroup_eq fun A ↦ ?_
+  ext g
+  rw [I.mem_quotientPointsSubgroup_iff_map_definingSubspace_eq V hgen A g,
+    ← Submodule.stabilizerHopfIdeal_le_ker_iff, CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
+  exact ⟨fun h _ hx ↦ h _ hx, fun h _ hx ↦ h hx⟩
+
+/-- A finitely generated Hopf ideal is the stabilizer Hopf ideal of a subspace of a
+finite-dimensional regular subcomodule. -/
+theorem exists_finite_subcomodule_stabilizerHopfIdeal_eq (I : HopfIdeal k H)
+    (hI : I.toIdeal.FG) :
+    ∃ V : Subcomodule k H H, Module.Finite k V ∧
+      ∃ W : Submodule k V, W.stabilizerHopfIdeal H = I := by
+  obtain ⟨V, hV, hgen⟩ := I.exists_finite_subcomodule_generating hI
+  exact ⟨V, hV, I.definingSubspace V, I.stabilizerHopfIdeal_definingSubspace V hgen⟩
 
 end TauCeti.HopfIdeal
