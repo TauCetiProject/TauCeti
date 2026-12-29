@@ -10,7 +10,6 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Curvature
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.MaximumPrinciple
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
-import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Metric
 
 /-!
@@ -50,8 +49,7 @@ at each point, with `Δ = div ∘ grad`. If `D_A⁺ ψ = 0` on a closed manifold
 **The curvature term.** For a two-vector `G` the endomorphism `R_G = Scal / 4 + C(G) / 2` of `W⁺`
 (`TauCeti.SpinCStructure.weitzenbockTerm`) is the zeroth-order part of the formula, so that
 `D_A⁻ D_A⁺ = ∇_A*∇_A + R_F` and harmonic spinors satisfy `∇_A*∇_A ψ + R_F ψ = 0`. It is bounded by
-`K` where `|G| ≤ K` and `|Scal| ≤ K`, and on a compact manifold such a `K` exists for the curvature
-of any circle connection.
+`K` where `|G| ≤ K` and `|Scal| ≤ K`.
 
 ## Main definitions
 
@@ -64,8 +62,6 @@ of any circle connection.
 * `TauCeti.SpinCStructure.roughLaplacian_add_weitzenbockTerm_eq_zero`: `∇_A*∇_A ψ + R_F ψ = 0` if
   `D_A⁺ ψ = 0`.
 * `TauCeti.SpinCStructure.norm_weitzenbockTerm_le`: the bound `‖R_G‖ ≤ K`.
-* `TauCeti.SpinCStructure.exists_norm_circleCurvature_le_and_abs_scalarCurvature_le`: a common
-  bound for the curvature of a circle connection and the scalar curvature on a compact manifold.
 * `TauCeti.SpinCStructure.contMDiffCovariantDerivative_connectionForm`: the `Spinᶜ` connection on a
   half-spinor bundle is smooth.
 * `TauCeti.SpinCStructure.halfSpinorDiracOperator_halfSpinorDiracOperator_eq_of_selfDualPart_eq`:
@@ -159,34 +155,6 @@ local instance instIsContinuousRiemannianBundleTangentSpaceWeitzenbockTerm :
     IsContinuousRiemannianBundle EB (fun x : B ↦ TangentSpace IB x) :=
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
     (IB := IB) (n := ∞) (F := EB) (V := fun x : B ↦ TangentSpace IB x)
-
-/-- The curvature two-form `F` of a circle connection at `x`, `F_A = i F`, as a two-vector. -/
-local notation "F♯[" hA' ", " x "]" => LinearEquiv.symm (alternatingFormEquiv (TangentSpace IB x) 2)
-  (Subtype.val (IsConnectionForm.circleCurvature hA') x)
-
-variable [IB.Boundaryless] in
-/-- On a compact Riemannian manifold the curvature two-form of a circle connection, as a field of
-two-vectors, and the scalar curvature are bounded by a common constant. -/
-theorem exists_norm_circleCurvature_le_and_abs_scalarCurvature_le [CompactSpace B]
-    {P : B → Type*} [TopologicalSpace (TotalSpace Circle P)] [∀ b, TopologicalSpace (P b)]
-    [FiberBundle Circle P] [∀ b, MulAction Circleᵐᵒᵖ (P b)] [PrincipalBundle Circle P]
-    [ContMDiffFiberBundle ∞ Circle P IB (𝓡 1)]
-    {A : SmoothForm (IB.prod (𝓡 1)) (ManifoldTotalSpace Circle P) (EuclideanSpace ℝ (Fin 1)) 1}
-    (hA : IsConnectionForm A) :
-    ∃ K, ∀ x : B, ‖F♯[hA, x]‖ ≤ K ∧ |(leviCivitaConnection IB B).scalarCurvature x| ≤ K := by
-  have : IsManifold IB (∞ + 1) B := by simpa using (inferInstance : IsManifold IB ∞ B)
-  have h₁ : Continuous fun x : B ↦ ‖F♯[hA, x]‖ := by
-    simp only [← ContinuousAlternatingMap.sqrt_alternatingFormInner_self]
-    exact (hA.circleCurvature.isSmoothForm.contMDiff_alternatingFormInner (n := ∞)
-      hA.circleCurvature.isSmoothForm).continuous.sqrt
-  have hS : ContMDiff IB 𝓘(ℝ) ∞ fun x : B ↦ (leviCivitaConnection IB B).scalarCurvature x :=
-    (leviCivitaConnection IB B).contMDiff_scalarCurvature
-  have h₂ : Continuous fun x : B ↦ |(leviCivitaConnection IB B).scalarCurvature x| :=
-    hS.continuous.abs
-  obtain ⟨K₁, hK₁⟩ := (isCompact_range h₁).bddAbove
-  obtain ⟨K₂, hK₂⟩ := (isCompact_range h₂).bddAbove
-  exact ⟨max K₁ K₂, fun x ↦
-    ⟨(hK₁ ⟨x, rfl⟩).trans (le_max_left _ _), (hK₂ ⟨x, rfl⟩).trans (le_max_right _ _)⟩⟩
 
 variable (o hQ b ρ hρ) (s : SpinCStructure EB (fun x : B ↦ TangentSpace IB x) 4)
 

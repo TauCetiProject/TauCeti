@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CliffordProjection
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Weitzenbock
-import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Metric
 
 /-!
 # The Weitzenböck formula at large parameter
@@ -138,10 +137,8 @@ local notation "∇⁺" => AssociatedBundle.covariantDerivative (F := o.HalfSpin
       (isMetricCompatible_leviCivitaConnection IB)) A)
 
 /-- The `Spinᶜ` connection on `W⁺` of a connection form is smooth. -/
-local notation "smooth∇⁺" hA => AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
-  (F := o.HalfSpinModel hQ b ρ hρ 1) (SpinCStructure.isConnectionForm_connectionForm s hs _ A
-    (CovariantDerivative.isConnectionForm_orthonormalFrameConnectionForm
-      (leviCivitaConnection IB B) (isMetricCompatible_leviCivitaConnection IB)) hA) ⊤
+local notation "smooth∇⁺" hA => SpinCStructure.contMDiffCovariantDerivative_connectionForm
+  o hQ b ρ hρ 1 s hs _ _ (isMetricCompatible_leviCivitaConnection IB) hA
 
 /-- The chiral Dirac operator `D_A⁺`, over the Levi-Civita connection. -/
 local notation "D⁺" => SpinCStructure.halfSpinorDiracOperator o hQ b ρ hρ s hs A

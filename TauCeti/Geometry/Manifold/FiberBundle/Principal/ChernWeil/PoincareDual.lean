@@ -138,11 +138,11 @@ theorem poincarePairing_neg_circleCurvature_eq
     [ContMDiffFiberBundle ∞ Circle P I (𝓡 1)]
     {A : SmoothForm (I.prod (𝓡 1)) (ManifoldTotalSpace Circle P) (EuclideanSpace ℝ (Fin 1)) 1}
     (hE : finrank ℝ E = 3 + 1) (o : Manifold.Orientation I M (Fin (2 + 2)))
-    (hA : IsConnectionForm A) (σ : closedForms I M 2)
-    (hσ : σ.val ∈ compactlySupportedClosedForms I M 2)
-    (hF : -hA.circleCurvature ∈ closedForms I M 2) :
-    poincarePairing I M o (deRhamCohomology.mk I 2 ⟨_, hF⟩)
-        (compactlySupportedDeRhamCohomology.mk I 2 ⟨σ.val, hσ⟩) =
+    (hA : IsConnectionForm A) (σ : closedForms I M 2) :
+    poincarePairing I M o
+        (deRhamCohomology.mk I 2 ⟨_, neg_mem hA.isClosed_circleCurvature.mem_closedForms⟩)
+        (compactlySupportedDeRhamCohomology.mk I 2 ⟨σ.val, (mem_compactlySupportedClosedForms I).2
+          ⟨(mem_compactlySupportedForms I).2 (HasCompactSupport.of_compactSpace _), σ.property⟩⟩) =
       2 * π * areaHom σ ((o.toHomologicalOrientation hE).secondPoincareDualEquiv hE rfl
         ((TopCat.of M).uliftIntegralCohomologyEquiv 2
           (lineFirstChernClass ℂ (AssociatedBundle Circle P ℂ) (finrank_self ℂ)))) := by

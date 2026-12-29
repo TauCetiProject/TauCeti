@@ -16,6 +16,7 @@ import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Twist
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Twist
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.Label
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.ChernWeil.PoincareDual
+import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.HermitianLine.Circle
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Metric
 import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Twist
@@ -515,7 +516,7 @@ private theorem eq_zero_and_norm_eq_one_of_isSolution_twist
     (fun x ↦ norm_sq_le_one_add_of_isSolution_twist hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hW he
       (hs := hs) hA₀.isConnectionForm hA ht.ne' hK hχ hD hcurv (hsp x) (hPβ x))
     (fun x ↦ ?_) hdbar (fun x ↦ ?_)
-    ((ha.poincarePairing_neg_circleCurvature_eq hF oX ⟨_, hω.mem_closedForms⟩ _ _).trans_le
+    ((ha.poincarePairing_neg_circleCurvature_eq hF oX ⟨_, hω.mem_closedForms⟩).trans_le
       (mul_nonpos_of_nonneg_of_nonpos (by positivity) harea)) x
   · simp only [← hsp]
     exact roughLaplacian_add_eq_zero_of_isSolution_twist hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hW
@@ -607,8 +608,16 @@ theorem IsCanonicalConnection.exists_forall_ge_eq_vacuum_twist_of_areaHom_nonpos
             (𝔲[u] x ⊗ₜ[ℂ] α x) ∧ ‖α x‖ = 1 ∧
           AssociatedBundle.covariantDerivative (F := ℂ) a α x = 0 := by
   have := smooth∇⁺[hA₀.isConnectionForm]
-  obtain ⟨K, hK⟩ :=
-    SpinCStructure.exists_norm_circleCurvature_le_and_abs_scalarCurvature_le hA₀.isConnectionForm
+  have : IsContinuousRiemannianBundle EB (fun x : B ↦ TangentSpace IB x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+      (IB := IB) (n := ∞) (F := EB) (V := fun x : B ↦ TangentSpace IB x)
+  obtain ⟨K₁, hK₁⟩ := (hA₀.isConnectionForm.circleCurvature.isSmoothForm.of_le
+    bot_le).exists_norm_alternatingFormEquiv_symm_le isCompact_univ (by simp)
+  obtain ⟨K₂, hK₂⟩ := (leviCivitaConnection IB B).exists_forall_abs_scalarCurvature_le
+  set K : ℝ := max K₁ K₂
+  have hK (x : B) : ‖F♯[hA₀.isConnectionForm, x]‖ ≤ K ∧
+      |(leviCivitaConnection IB B).scalarCurvature x| ≤ K :=
+    ⟨(hK₁ x).trans (le_max_left _ _), (hK₂ x).trans (le_max_right _ _)⟩
   obtain ⟨c₀, hc₀⟩ := CovariantDerivative.exists_norm_covariantDerivative_le (∇⁺[A₀])
     (contMDiff_canonicalSpinor (IB := IB) (n := ∞) _ _ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu)
   set c : ℝ := max (2 * finrank ℝ EB * c₀ + K) (finrank ℝ EB)

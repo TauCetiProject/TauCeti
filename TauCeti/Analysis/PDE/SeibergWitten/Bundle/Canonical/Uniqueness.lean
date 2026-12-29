@@ -12,6 +12,7 @@ import TauCeti.Analysis.PDE.SeibergWitten.Bundle.ProjectedCurvature
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.LargeParameter
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.Rigidity
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Circle
+import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Complex
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Metric
 import TauCeti.Geometry.Manifold.VectorBundle.Complexification
@@ -522,8 +523,13 @@ theorem IsCanonicalConnection.exists_forall_ge_exists_gauge_eq
           canonicalPerturbation hj hJ₀ hF e h₀ h₂ o b hA.isConnectionForm r x) →
       ∃ v : C^∞⟮IB, B; 𝓡 1, Circle⟯, A₁ = A' +ᵢ ((-2 : ℝ) • v.circleLogDeriv) ∧
         ∀ x, ψ x = (v x : ℂ) • ((√r : ℝ) : ℂ) • 𝔲[u] x := by
-  obtain ⟨K, hK⟩ :=
-    SpinCStructure.exists_norm_circleCurvature_le_and_abs_scalarCurvature_le hA.isConnectionForm
+  obtain ⟨K₁, hK₁⟩ := (hA.isConnectionForm.circleCurvature.isSmoothForm.of_le
+    bot_le).exists_norm_alternatingFormEquiv_symm_le isCompact_univ (by simp)
+  obtain ⟨K₂, hK₂⟩ := (leviCivitaConnection IB B).exists_forall_abs_scalarCurvature_le
+  set K : ℝ := max K₁ K₂
+  have hK (x : B) : ‖F♯[hA.isConnectionForm, x]‖ ≤ K ∧
+      |(leviCivitaConnection IB B).scalarCurvature x| ≤ K :=
+    ⟨(hK₁ x).trans (le_max_left _ _), (hK₂ x).trans (le_max_right _ _)⟩
   obtain ⟨c₀, hc₀⟩ :=
     exists_norm_covariantDerivative_canonicalSpinor_le hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hA
   set c : ℝ := max (4 * finrank ℝ EB * c₀ + K) (finrank ℝ EB)
