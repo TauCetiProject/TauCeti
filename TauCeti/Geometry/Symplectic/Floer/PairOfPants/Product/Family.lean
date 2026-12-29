@@ -457,21 +457,16 @@ theorem floerMatrix_mul_pairOfPantsFamilyMatrix_add_apply
       ω.pairOfPantsFamilyMatrix K J C hHs * (ω.floerMatrix (Je zero) B (hHs zero) ⊗ₖ 1 +
         1 ⊗ₖ ω.floerMatrix (Je one) B (hHs one)) : Matrix _ _ (ZMod 2)) z (x, y) =
       (brokenProductCount (ω.pairOfPantsFamilyCount K J C) Je x y z : ZMod 2) := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   -- The end data inherit their regularity from the data at any parameter, if there is one.
   obtain rfl | ⟨p, hp⟩ := C.eq_empty_or_nonempty
   · simp [pairOfPantsFamilyMatrix_def]
   have hs : MapsTo (Prod.mk _) thricePuncturedSphereReal (O ×ˢ thricePuncturedSphereReal) :=
     fun _ ↦ mk_mem_prod (hCO hp)
-  have hend := contDiff_and_periodic_and_compatible_endData (hKH p (hCO hp)) hH (hJeq p (hCO hp))
-    (hKs.comp_prodMap_prodMk_right hs) (hKt.comp_prodMap_prodMk_right hs)
-    (hJ.comp_prodMap_prodMk_right hs) (hJc p (hCO hp))
   rw [pairOfPantsFamilyMatrix_eq_productCountMatrix]
   refine floerMatrix_mul_productCountMatrix_add_apply
-    (fun r _ _ hxy hne ↦
-      have := (Nat.card_ne_zero.1 hne).1
-      floerDegree_add_one_le hω (hH r) (hend r).2.2.1 hB (hend r).2.2.2 (hL r) (hnd r) (hregC r)
-        ((hend r).1.of_le (hle (n := 3))) ((hend r).2.1.of_le (hle (n := 2))) hxy)
+    (fun _ _ _ ↦ floerDegree_add_one_le_of_card_connectingModuliSpace_ne_zero hω (hKH p (hCO hp))
+      hH hB (hJeq p (hCO hp)) hL hnd (hKs.comp_prodMap_prodMk_right hs)
+      (hKt.comp_prodMap_prodMk_right hs) (hJ.comp_prodMap_prodMk_right hs) (hJc p (hCO hp)) hregC)
     (fun x y z hne ↦ ?_) (by omega)
   have := floerDegree_add_finrank_le_of_pairOfPantsFamilyCount_ne_zero (hHs := hHs) hω hKH hH hB
     hJeq hL hnd hKs hKt hJ hJc hCO hreg hne

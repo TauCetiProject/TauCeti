@@ -493,6 +493,25 @@ variable (hregC : ∀ r y₀ y₁ v, ω.IsConnectingTrajectory (H r) (Je r) B y�
       (fun w y ↦ (Je r w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
       (fun w ↦ H r w.2) v))
 
+include hregC in
+/-- **The degree increases along the connecting trajectories at each end.** Under the assumptions of
+`TauCeti.SymplecticForm.isFredholm_and_index_eq_of_mem_floerPairsOfPantsWithEnds`, suppose that the
+linearized operator of every nonstationary connecting trajectory in `B` for `(H_q, J_q)` is
+surjective, at every end `q` (`hregC`). If the number of connecting trajectories modulo translation
+between different orbits `x` and `y` of `H_q` is not zero, then `deg x + 1 ≤ deg y`. This is
+`TauCeti.SymplecticForm.floerDegree_add_one_le` for the end data, whose regularity is derived from
+that of the data on the pair of pants by
+`TauCeti.SymplecticForm.contDiff_and_periodic_and_compatible_endData`. -/
+theorem floerDegree_add_one_le_of_card_connectingModuliSpace_ne_zero {q : Puncture}
+    {x y : ω.periodicOrbitsIn (H q) B} (hxy : x ≠ y)
+    (h : Nat.card (ω.ConnectingModuliSpace (H q) (Je q) B x y) ≠ 0) :
+    floerDegree (hHs q) x + 1 ≤ floerDegree (hHs q) y := by
+  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
+  have hend := contDiff_and_periodic_and_compatible_endData hKH hH hJeq hKs hKt hJ hJc q
+  have := (Nat.card_ne_zero.1 h).1
+  exact floerDegree_add_one_le hω (hH q) hend.2.2.1 hB hend.2.2.2 (hL q) (hnd q) (hregC q)
+    (hend.1.of_le (hle (n := 3))) (hend.2.1.of_le (hle (n := 2))) hxy
+
 include hreg
 
 include hregC in
@@ -569,14 +588,10 @@ theorem floerMatrix_mul_pairOfPantsMatrix_add_apply
       ω.pairOfPantsMatrix K J hHs * (ω.floerMatrix (Je zero) B (hHs zero) ⊗ₖ 1 +
         1 ⊗ₖ ω.floerMatrix (Je one) B (hHs one)) : Matrix _ _ (ZMod 2)) z (x, y) =
       (brokenProductCount (ω.pairOfPantsCount K J) Je x y z : ZMod 2) := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  have hend := contDiff_and_periodic_and_compatible_endData hKH hH hJeq hKs hKt hJ hJc
   rw [pairOfPantsMatrix_eq_productCountMatrix]
   exact floerMatrix_mul_productCountMatrix_add_apply
-    (fun r _ _ hxy hne ↦
-      have := (Nat.card_ne_zero.1 hne).1
-      floerDegree_add_one_le hω (hH r) (hend r).2.2.1 hB (hend r).2.2.2 (hL r) (hnd r) (hregC r)
-        ((hend r).1.of_le (hle (n := 3))) ((hend r).2.1.of_le (hle (n := 2))) hxy)
+    (fun _ _ _ ↦ floerDegree_add_one_le_of_card_connectingModuliSpace_ne_zero hω hKH hH hB hJeq hL
+      hnd hKs hKt hJ hJc hregC)
     (fun _ _ _ ↦ floerDegree_add_finrank_le_of_pairOfPantsCount_ne_zero hω hKH hH hB hJeq hL hnd
       hKs hKt hJ hJc hreg) h
 
@@ -596,16 +611,12 @@ theorem forall_floerMatrix_mulVec_pairOfPantsProduct_eq_iff :
         (z : ω.periodicOrbitsIn (H inf) B), floerDegree (hHs zero) x + floerDegree (hHs one) y =
           floerDegree (hHs inf) z + Module.finrank ℂ F + 1 →
           Even (brokenProductCount (ω.pairOfPantsCount K J) Je x y z) := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  have hend := contDiff_and_periodic_and_compatible_endData hKH hH hJeq hKs hKt hJ hJc
   simp only [pairOfPantsProduct_def]
   rw [forall_mulVec_mulVecLin₂_eq_iff_mul_eq_mul_kronecker, ← sub_eq_zero, ZModModule.sub_eq_add,
     pairOfPantsMatrix_eq_productCountMatrix]
   exact floerMatrix_mul_productCountMatrix_add_eq_zero_iff
-    (fun r _ _ hxy hne ↦
-      have := (Nat.card_ne_zero.1 hne).1
-      floerDegree_add_one_le hω (hH r) (hend r).2.2.1 hB (hend r).2.2.2 (hL r) (hnd r) (hregC r)
-        ((hend r).1.of_le (hle (n := 3))) ((hend r).2.1.of_le (hle (n := 2))) hxy)
+    (fun _ _ _ ↦ floerDegree_add_one_le_of_card_connectingModuliSpace_ne_zero hω hKH hH hB hJeq hL
+      hnd hKs hKt hJ hJc hregC)
     (fun _ _ _ ↦ floerDegree_add_finrank_le_of_pairOfPantsCount_ne_zero hω hKH hH hB hJeq hL hnd
       hKs hKt hJ hJc hreg)
 
