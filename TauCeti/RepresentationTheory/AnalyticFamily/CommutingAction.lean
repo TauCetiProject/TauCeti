@@ -55,7 +55,7 @@ open Filter Topology Module
 
 namespace TauCeti.GKModule.CommutingAction
 
-variable {𝕜 P 𝔤 K G : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [CharZero 𝕜]
+variable {𝕜 P 𝔤 K G : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [NormedAddCommGroup P] [NormedSpace 𝕜 P] [LieRing 𝔤] [LieAlgebra 𝕜 𝔤] [Monoid K]
   {Ad : Representation 𝕜 K 𝔤} [Representation.IsLieAction Ad]
   {V : Type*} [AddCommGroup V] [Module 𝕜 V] [LieRingModule 𝔤 V] [LieModule 𝕜 𝔤 V]

@@ -53,18 +53,19 @@ theorem AnalyticAt.apply_eq_zero_of_analyticOrderAt_det_lt {𝕜 ι : Type*}
   by_contra hi
   -- Cramer's rule: `det A * c i` is a combination of the entries of `A *ᵥ c`.
   have hcramer (z : 𝕜) : (A z).det * c z i = ∑ j, (A z).adjugate i j * (A z).mulVec (c z) j := by
-    have := congrFun (Matrix.mulVec_mulVec (c z) (A z).adjugate (A z)) i
-    rw [Matrix.adjugate_mul, Matrix.smul_mulVec, Matrix.one_mulVec] at this
-    exact this.symm
+    rw [← smul_eq_mul, ← Pi.smul_apply, ← Matrix.one_mulVec (c z), ← Matrix.smul_mulVec,
+      ← Matrix.adjugate_mul, ← Matrix.mulVec_mulVec, Matrix.one_mulVec, Matrix.mulVec, dotProduct]
   have hO : (fun z ↦ (A z).det * c z i) =O[nhds z₀] fun z ↦ (z - z₀) ^ n := by
     simp_rw [hcramer]
     refine Asymptotics.IsBigO.fun_sum fun j _ ↦ ?_
     simpa using ((AnalyticAt.matrix_adjugate hA i j).continuousAt.isBigO_one 𝕜).mul
       ((AnalyticAt.matrix_mulVec_apply hA hc j).natCast_le_analyticOrderAt_iff_isBigO.1 (h j))
+  -- Since `c i` does not vanish at `z₀`, the product `det A * c i` has the order of `det A`.
   have hdet' := AnalyticAt.matrix_det hA
+  have hmul := analyticOrderAt_mul hdet' (hc i)
+  rw [(hc i).analyticOrderAt_eq_zero.2 hi, add_zero] at hmul
   refine hdet.not_ge ?_
-  rw [← add_zero (analyticOrderAt _ _), ← (hc i).analyticOrderAt_eq_zero.2 hi,
-    ← analyticOrderAt_mul hdet' (hc i)]
+  rw [← hmul]
   exact (hdet'.mul (hc i)).natCast_le_analyticOrderAt_iff_isBigO.2 hO
 
 namespace ContinuousLinearMap

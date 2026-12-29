@@ -134,7 +134,7 @@ theorem of_adjoin_eq_top {G : Set A} (hG : Algebra.adjoin 𝕜 G = ⊤)
     · simpa using apply_mem_of_mem_analyticSections
         (fun _ hf _ ↦ smul_mem_analyticSections hf) h.2 (h'.2 v)
 
-variable [CharZero 𝕜] [AddCommGroup D] [Module 𝕜 D] [Module A D] [IsSimpleModule A D]
+variable [AddCommGroup D] [Module 𝕜 D] [Module A D] [IsSimpleModule A D]
 
 /-- **Constituents of a fibre of an analytic family occur in the target.** Let `F` be a
 finite-dimensional subspace of `V` and `E x : F → W` an analytic family of intertwining maps at `a`,
