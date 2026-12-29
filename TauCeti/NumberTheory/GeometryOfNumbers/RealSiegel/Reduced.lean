@@ -161,7 +161,8 @@ private theorem IsReduced.cholesky_lt (hN : N.IsUpperUnitriangular) (hd : ∀ i,
 
 /-- One step of the bound for the rows of `N`: bounds on the earlier rows bound row `i`. -/
 private theorem IsReduced.abs_cholesky_apply_le (hN : N.IsUpperUnitriangular)
-    (hd : ∀ i, 0 < d i) (h : IsReduced C (Nᵀ * diagonal d * N)) {M : ℝ} {i j : Fin n} (hM : ∀ k l, k < i → k < l → |N k l| ≤ M) :
+    (hd : ∀ i, 0 < d i) (h : IsReduced C (Nᵀ * diagonal d * N)) {M : ℝ} {i j : Fin n}
+    (hM : ∀ k l, k < i → k < l → |N k l| ≤ M) :
     |N i j| ≤ C ^ 2 + n * (C ^ 2 * M ^ 2) := by
   have hC : 1 < C := (lt_mul_iff_one_lt_left (hd i)).1 <|
     (hN.le_transpose_mul_diagonal_mul_apply_self fun k _ ↦ (hd k).le).trans_lt

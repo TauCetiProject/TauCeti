@@ -75,22 +75,26 @@ namespace IsUpperUnitriangular
 
 /-- The entry `(i, j)` of `Nᵀ * diagonal d * N`, for `N` upper unitriangular, with the summand
 `d i * N i j` of row `i` split off. -/
-theorem transpose_mul_diagonal_mul_apply (hN : N.IsUpperUnitriangular) (d : m → R) (i j : m) :
+theorem transpose_mul_diagonal_mul_apply {m R : Type*} [Fintype m] [DecidableEq m] [LT m]
+    [NonAssocSemiring R] {N : Matrix m m R} (hN : N.IsUpperUnitriangular) (d : m → R) (i j : m) :
     (Nᵀ * diagonal d * N) i j = d i * N i j + ∑ k ∈ Finset.univ.erase i, N k i * d k * N k j := by
   rw [Matrix.mul_apply]
   simp only [mul_diagonal, transpose_apply]
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), hN.apply_diag, one_mul]
 
 /-- The `i`-th diagonal entry of `Nᵀ * diagonal d * N`, for `N` upper unitriangular, is `d i` plus
-the terms `d k * N k i ^ 2` with `k < i`, so it is at least `d i` if these `d k` are nonnegative. -/
-theorem le_transpose_mul_diagonal_mul_apply_self [LinearOrder R] [IsOrderedRing R]
-    (hN : N.IsUpperUnitriangular) {d : m → R} {i : m} (hd : ∀ k < i, 0 ≤ d k) :
+the terms `N k i * d k * N k i` with `k < i`, so it is at least `d i` if these `d k` are
+nonnegative. -/
+theorem le_transpose_mul_diagonal_mul_apply_self {R : Type*} [Ring R] [LinearOrder R]
+    [IsOrderedRing R] {N : Matrix m m R} (hN : N.IsUpperUnitriangular) {d : m → R} {i : m}
+    (hd : ∀ k < i, 0 ≤ d k) :
     d i ≤ (Nᵀ * diagonal d * N) i i := by
   rw [hN.transpose_mul_diagonal_mul_apply, hN.apply_diag, mul_one]
   refine le_add_of_nonneg_right (Finset.sum_nonneg fun k hk ↦ ?_)
   obtain hki | hik := lt_or_gt_of_ne (Finset.ne_of_mem_erase hk)
-  · rw [mul_right_comm]
-    exact mul_nonneg (mul_self_nonneg _) (hd k hki)
+  · obtain h | h := le_total 0 (N k i)
+    · exact mul_nonneg (mul_nonneg h (hd k hki)) h
+    · exact mul_nonneg_of_nonpos_of_nonpos (mul_nonpos_of_nonpos_of_nonneg h (hd k hki)) h
   · simp [hN.isUpperTriangular hik]
 
 /-- The determinant of `Nᵀ * diagonal d * N`, for `N` upper unitriangular, is the product of the
