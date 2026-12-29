@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Perturbation
-public import TauCeti.Analysis.InnerProductSpace.LinearPMap.RayleighBottom
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Rayleigh.Bottom
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Separation
 public import TauCeti.Analysis.Normed.Operator.Resolvent.RealSpectrum
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Conj

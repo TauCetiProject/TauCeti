@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.LinearPMap.RayleighQuotients
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Rayleigh.Quotients
 
 /-!
 # The Rayleigh infimum of a partial linear map on a subspace

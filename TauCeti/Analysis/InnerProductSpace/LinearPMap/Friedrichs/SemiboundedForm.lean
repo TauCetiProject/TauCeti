@@ -224,8 +224,8 @@ theorem IsFormCore.dense_toFormSpace {D : Submodule 𝕜 E} (hD : IsFormCore hS 
 /-- The closed form on vectors of the domain of `S`, included in its domain. -/
 private theorem friedrichsClosedForm_form_inclusion (x y : S.domain) :
     (friedrichsClosedForm hS).form (Submodule.inclusion (domain_le_friedrichsClosedForm hS) x)
-      (Submodule.inclusion (domain_le_friedrichsClosedForm hS) y) = ⟪S x, (y : E)⟫_𝕜 :=
-  friedrichsClosedForm_form_coe hS x y
+      (Submodule.inclusion (domain_le_friedrichsClosedForm hS) y) = ⟪S x, (y : E)⟫_𝕜 := by
+  rw [Submodule.inclusion_apply, Submodule.inclusion_apply, friedrichsClosedForm_form_coe]
 
 /-- The domain of `S` is dense in every form space of the closed form. -/
 private theorem denseRange_toFormSpace_inclusion {α : ℝ}

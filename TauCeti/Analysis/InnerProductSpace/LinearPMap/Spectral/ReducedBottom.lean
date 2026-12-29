@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.LinearPMap.RayleighBottom
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Rayleigh.Bottom
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Bottom
 
 /-!

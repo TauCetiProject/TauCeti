@@ -44,8 +44,9 @@ through the form `TauCeti.SemiboundedForm.ofModel` on the range of `j`.
   reducing subspace.
 * `ContinuousLinearMap.isGLB_formRayleighQuotients_top`,
   `ContinuousLinearMap.isGLB_formRayleighQuotients_spectralBottom`,
-  `ContinuousLinearMap.isLeast_sInf_formRayleighQuotients`,
-  `ContinuousLinearMap.le_sInf_formRayleighQuotients_iff`: the spectral form of the infimum.
+  `ContinuousLinearMap.isLeast_realSpectrum_restrict_sInf_formRayleighQuotients`,
+  `ContinuousLinearMap.le_sInf_formRayleighQuotients_iff_spectralPVM_proj_Iio_eq_zero`: the
+  spectral form of the infimum.
 
 ## References
 
@@ -143,6 +144,15 @@ include hc hcoercive in
 private theorem exists_lowerBound : ∃ γ : ℝ, ∀ u, γ * ‖j u‖ ^ 2 ≤ re (p u u) :=
   ⟨-ω, neg_mul_norm_sq_le_re_of_coercive j p hc.le hcoercive⟩
 
+include hdense in
+/-- The form transported to the range of `j` is closed and densely defined. -/
+private theorem isClosed_and_dense_ofModel :
+    (SemiboundedForm.ofModel j hj p hp (exists_lowerBound j hc hcoercive)).IsClosed ∧
+      Dense ((SemiboundedForm.ofModel j hj p hp (exists_lowerBound j hc hcoercive)).domain :
+        Set H) :=
+  ⟨SemiboundedForm.isClosed_ofModel j hj p hp _ hc hcoercive,
+    SemiboundedForm.dense_ofModel_domain j hj p hp _ hdense⟩
+
 /-! ### The form through sequences of the operator domain -/
 
 include hp hc hcoercive in
@@ -156,11 +166,9 @@ theorem mem_range_iff_exists_tendsto_closedFormOperator (α : ℝ) {x : H} :
           ((s k.1 - s k.2 : (closedFormOperator j hj hdense p).domain) : H)⟫_𝕜 +
         α * ‖((s k.1 - s k.2 : (closedFormOperator j hj hdense p).domain) : H)‖ ^ 2)
           atTop (𝓝 0) := by
-  have hb := exists_lowerBound j hc hcoercive
-  have h := SemiboundedForm.mem_domain_iff_exists_tendsto_operator
-    (SemiboundedForm.isClosed_ofModel j hj p hp hb hc hcoercive)
-    (SemiboundedForm.dense_ofModel_domain j hj p hp hb hdense) α (x := x)
-  rw [SemiboundedForm.operator_ofModel j hj p hp hb hdense, SemiboundedForm.ofModel_domain] at h
+  obtain ⟨hq, hd⟩ := isClosed_and_dense_ofModel j hj hdense hp hc hcoercive
+  have h := SemiboundedForm.mem_domain_iff_exists_tendsto_operator hq hd α (x := x)
+  rw [SemiboundedForm.operator_ofModel j hj p hp _ hdense, SemiboundedForm.ofModel_domain] at h
   exact h
 
 include hp hc hcoercive in
@@ -181,12 +189,11 @@ theorem tendsto_inner_closedFormOperator (α : ℝ)
           atTop (𝓝 0)) :
     Tendsto (fun n ↦ ⟪closedFormOperator j hj hdense p (s n), (t n : H)⟫_𝕜) atTop
       (𝓝 (p u v)) := by
-  have hb := exists_lowerBound j hc hcoercive
-  let e := SemiboundedForm.toOfModel j hj p hp hb
-  have h := fun s t ↦ SemiboundedForm.tendsto_inner_operator (s := s) (t := t)
-    (SemiboundedForm.isClosed_ofModel j hj p hp hb hc hcoercive)
-    (SemiboundedForm.dense_ofModel_domain j hj p hp hb hdense) α (x := e u) (y := e v)
-  rw [SemiboundedForm.operator_ofModel j hj p hp hb hdense] at h
+  obtain ⟨hq, hd⟩ := isClosed_and_dense_ofModel j hj hdense hp hc hcoercive
+  let e := SemiboundedForm.toOfModel j hj p hp (exists_lowerBound j hc hcoercive)
+  have h := fun s t ↦ SemiboundedForm.tendsto_inner_operator (s := s) (t := t) hq hd α
+    (x := e u) (y := e v)
+  rw [SemiboundedForm.operator_ofModel j hj p hp _ hdense] at h
   simp only [e, SemiboundedForm.coe_toOfModel, SemiboundedForm.ofModel_form_toOfModel] at h
   exact h s t hsu hs htv ht
 
@@ -197,28 +204,31 @@ variable {K : Submodule 𝕜 H} [K.HasOrthogonalProjection]
 
 include hp hc hcoercive hK
 
+/-- A subspace that reduces the represented operator reduces the operator of the form transported
+to the range of `j`. -/
+private theorem isReducing_operator_ofModel :
+    ((SemiboundedForm.ofModel j hj p hp (exists_lowerBound j hc hcoercive)).operator
+      (isClosed_and_dense_ofModel j hj hdense hp hc hcoercive).2).IsReducing K := by
+  rwa [SemiboundedForm.operator_ofModel j hj p hp _ hdense]
+
 /-- On a subspace that reduces the represented operator, the Rayleigh quotients of the form and of
 the operator have the same lower bounds. -/
 theorem lowerBounds_formRayleighQuotients_eq :
     lowerBounds (formRayleighQuotients j p K) =
       lowerBounds ((closedFormOperator j hj hdense p).rayleighQuotients K) := by
-  have hb := exists_lowerBound j hc hcoercive
-  have h := SemiboundedForm.lowerBounds_rayleighQuotients_eq (K := K)
-    (SemiboundedForm.isClosed_ofModel j hj p hp hb hc hcoercive)
-    (SemiboundedForm.dense_ofModel_domain j hj p hp hb hdense)
-    (by rwa [SemiboundedForm.operator_ofModel j hj p hp hb hdense])
-  rwa [SemiboundedForm.operator_ofModel j hj p hp hb hdense,
+  obtain ⟨hq, hd⟩ := isClosed_and_dense_ofModel j hj hdense hp hc hcoercive
+  have h := SemiboundedForm.lowerBounds_rayleighQuotients_eq hq hd
+    (isReducing_operator_ofModel j hj hdense hp hc hcoercive hK)
+  rwa [SemiboundedForm.operator_ofModel j hj p hp _ hdense,
     SemiboundedForm.rayleighQuotients_ofModel] at h
 
 /-- The form has Rayleigh quotients on every nonzero subspace that reduces the represented
 operator. -/
 theorem formRayleighQuotients_nonempty (hK0 : K ≠ ⊥) : (formRayleighQuotients j p K).Nonempty := by
-  have hb := exists_lowerBound j hc hcoercive
-  rw [← SemiboundedForm.rayleighQuotients_ofModel j hj p hp hb]
-  exact SemiboundedForm.rayleighQuotients_nonempty
-    (SemiboundedForm.isClosed_ofModel j hj p hp hb hc hcoercive)
-    (SemiboundedForm.dense_ofModel_domain j hj p hp hb hdense)
-    (by rwa [SemiboundedForm.operator_ofModel j hj p hp hb hdense]) hK0
+  obtain ⟨hq, hd⟩ := isClosed_and_dense_ofModel j hj hdense hp hc hcoercive
+  rw [← SemiboundedForm.rayleighQuotients_ofModel j hj p hp (exists_lowerBound j hc hcoercive)]
+  exact SemiboundedForm.rayleighQuotients_nonempty hq hd
+    (isReducing_operator_ofModel j hj hdense hp hc hcoercive hK) hK0
 
 /-- **The two Rayleigh infima agree.** On a subspace `K` that reduces the operator `A` of the closed
 form `p`, the infimum of `re (p u u) / ‖j u‖ ^ 2` over the nonzero `u` with `j u ∈ K` is the infimum
@@ -226,12 +236,10 @@ of `re ⟪A x, x⟫ / ‖x‖ ^ 2` over the nonzero vectors `x` of `dom A ∩ K`
 theorem sInf_formRayleighQuotients_eq_rayleighBottom :
     sInf (formRayleighQuotients j p K) =
       (closedFormOperator j hj hdense p).rayleighBottom K := by
-  have hb := exists_lowerBound j hc hcoercive
-  have h := SemiboundedForm.sInf_rayleighQuotients_eq_rayleighBottom (K := K)
-    (SemiboundedForm.isClosed_ofModel j hj p hp hb hc hcoercive)
-    (SemiboundedForm.dense_ofModel_domain j hj p hp hb hdense)
-    (by rwa [SemiboundedForm.operator_ofModel j hj p hp hb hdense])
-  rwa [SemiboundedForm.operator_ofModel j hj p hp hb hdense,
+  obtain ⟨hq, hd⟩ := isClosed_and_dense_ofModel j hj hdense hp hc hcoercive
+  have h := SemiboundedForm.sInf_rayleighQuotients_eq_rayleighBottom hq hd
+    (isReducing_operator_ofModel j hj hdense hp hc hcoercive hK)
+  rwa [SemiboundedForm.operator_ofModel j hj p hp _ hdense,
     SemiboundedForm.rayleighQuotients_ofModel] at h
 
 end RCLike
@@ -281,7 +289,7 @@ theorem isGLB_formRayleighQuotients_spectralBottom :
 
 /-- The infimum of the Rayleigh quotients of a closed form on a nonzero subspace that reduces its
 operator is the least point of the spectrum of the reduced part. -/
-theorem isLeast_sInf_formRayleighQuotients :
+theorem isLeast_realSpectrum_restrict_sInf_formRayleighQuotients :
     IsLeast (LinearPMap.realSpectrum
       ((closedFormOperator j hj hdense p).restrict hK.isInvariant.apply_mem))
       (sInf (formRayleighQuotients j p K)) := by
@@ -293,7 +301,7 @@ theorem isLeast_sInf_formRayleighQuotients :
 /-- The infimum of the Rayleigh quotients of a closed form on a nonzero subspace that reduces its
 operator is at least `t` exactly when the spectral measure of the reduced part vanishes on
 `(-∞, t)`. -/
-theorem le_sInf_formRayleighQuotients_iff {t : ℝ} :
+theorem le_sInf_formRayleighQuotients_iff_spectralPVM_proj_Iio_eq_zero {t : ℝ} :
     t ≤ sInf (formRayleighQuotients j p K) ↔
       (((closedFormOperator j hj hdense p).restrict hK.isInvariant.apply_mem).spectralPVM
         (hK.isSelfAdjoint_restrict

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.LinearPMap.RayleighBottom
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Rayleigh.Bottom
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Bottom
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm.Representation
@@ -44,9 +44,10 @@ Reduction is needed: `dom A ∩ K` can be zero for a line `K` spanned by a vecto
 * `TauCeti.SemiboundedForm.sInf_rayleighQuotients_eq_rayleighBottom`: the two infima agree.
 * `TauCeti.SemiboundedForm.isGLB_rayleighQuotients_top`,
   `TauCeti.SemiboundedForm.isGLB_rayleighQuotients_spectralBottom`,
-  `TauCeti.SemiboundedForm.isLeast_sInf_rayleighQuotients`,
-  `TauCeti.SemiboundedForm.le_sInf_rayleighQuotients_iff`: over `ℂ`, the infimum is the least point
-  of the spectrum of the reduced part, and its lower bounds through the spectral measure.
+  `TauCeti.SemiboundedForm.isLeast_realSpectrum_restrict_sInf_rayleighQuotients`,
+  `TauCeti.SemiboundedForm.le_sInf_rayleighQuotients_iff_spectralPVM_proj_Iio_eq_zero`: over `ℂ`,
+  the infimum is the least point of the spectrum of the reduced part, and its lower bounds through
+  the spectral measure.
 -/
 
 public section
@@ -133,7 +134,7 @@ theorem mul_norm_starProjection_sq_add_le_re_form (hq : q.IsClosed)
       re (q.form u u) := by
   refine le_re_form_of_forall_operator hq hd (f := fun x ↦ t * ‖K.starProjection x‖ ^ 2 +
     γ * ‖x - K.starProjection x‖ ^ 2) (by fun_prop) (fun x ↦ ?_) u
-  rw [hK.inner_apply x x, _root_.map_add]
+  rw [hK.inner_apply_eq_add_starProjection x x, _root_.map_add]
   exact add_le_add
     (ht ⟨_, hK.starProjection_mem_domain x.property⟩ (K.starProjection_apply_mem _))
     (q.mul_norm_sq_le_re_inner_operator hd hγ ⟨_, hK.sub_starProjection_mem_domain x.property⟩)
@@ -161,8 +162,9 @@ theorem rayleighQuotients_nonempty (hq : q.IsClosed) (hd : Dense (q.domain : Set
     (rayleighQuotients_operator_subset hd K)
 
 /-- **The two Rayleigh infima agree.** On a subspace `K` that reduces the operator `A` of a closed
-form `q`, the infimum of `re (q u u) / ‖u‖ ^ 2` over the form domain is the infimum of
-`re ⟪A x, x⟫ / ‖x‖ ^ 2` over the domain of `A`. For `K = 0` both are infima of the empty set. -/
+form `q`, the infimum of `re (q u u) / ‖u‖ ^ 2` over the nonzero vectors `u` of the form domain in
+`K` is the infimum of `re ⟪A x, x⟫ / ‖x‖ ^ 2` over the nonzero vectors `x` of `dom A ∩ K`. For
+`K = 0` both are infima of the empty set. -/
 theorem sInf_rayleighQuotients_eq_rayleighBottom (hq : q.IsClosed) (hd : Dense (q.domain : Set H))
     (hK : (q.operator hd).IsReducing K) :
     sInf (q.rayleighQuotients K) = (q.operator hd).rayleighBottom K := by
@@ -212,8 +214,8 @@ theorem isGLB_rayleighQuotients_spectralBottom (hq : q.IsClosed) (hd : Dense (q.
 
 /-- The infimum of the Rayleigh quotients of a closed form on a nonzero subspace that reduces its
 operator is the least point of the spectrum of the reduced part. -/
-theorem isLeast_sInf_rayleighQuotients (hq : q.IsClosed) (hd : Dense (q.domain : Set H))
-    (hK : (q.operator hd).IsReducing K) :
+theorem isLeast_realSpectrum_restrict_sInf_rayleighQuotients (hq : q.IsClosed)
+    (hd : Dense (q.domain : Set H)) (hK : (q.operator hd).IsReducing K) :
     IsLeast (LinearPMap.realSpectrum ((q.operator hd).restrict hK.isInvariant.apply_mem))
       (sInf (q.rayleighQuotients K)) := by
   rw [sInf_rayleighQuotients_eq_rayleighBottom hq hd hK]
@@ -223,8 +225,8 @@ theorem isLeast_sInf_rayleighQuotients (hq : q.IsClosed) (hd : Dense (q.domain :
 /-- The infimum of the Rayleigh quotients of a closed form on a nonzero subspace that reduces its
 operator is at least `t` exactly when the spectral measure of the reduced part vanishes on
 `(-∞, t)`. -/
-theorem le_sInf_rayleighQuotients_iff (hq : q.IsClosed) (hd : Dense (q.domain : Set H))
-    (hK : (q.operator hd).IsReducing K) {t : ℝ} :
+theorem le_sInf_rayleighQuotients_iff_spectralPVM_proj_Iio_eq_zero (hq : q.IsClosed)
+    (hd : Dense (q.domain : Set H)) (hK : (q.operator hd).IsReducing K) {t : ℝ} :
     t ≤ sInf (q.rayleighQuotients K) ↔
       (((q.operator hd).restrict hK.isInvariant.apply_mem).spectralPVM
         (hK.isSelfAdjoint_restrict (q.isSelfAdjoint_operator hd hq))).proj

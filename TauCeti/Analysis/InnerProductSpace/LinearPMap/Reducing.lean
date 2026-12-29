@@ -50,7 +50,8 @@ reduced part of `B`, for instance along the normalized pullback of a finite cove
 * `LinearPMap.IsFormalAdjoint.isReducing_of_le_ker`: a subspace of the kernel of a symmetric map
   reduces it.
 * `LinearPMap.isReducing_top`: the whole space reduces every partial linear map.
-* `LinearPMap.IsReducing.inner_apply`: the form `⟪A x, y⟫` splits along `U ⊕ Uᗮ`.
+* `LinearPMap.IsReducing.inner_apply_eq_add_starProjection`: the form `⟪A x, y⟫` splits along
+  `U ⊕ Uᗮ`.
 * `LinearPMap.isReducing_iff_starProjection_mem_graph`: `U` reduces `A` exactly when the
   orthogonal projection onto `U` commutes with `A`.
 * `LinearPMap.isReducing_iff_intertwines_starProjection`: equivalently, the orthogonal projection
@@ -181,7 +182,7 @@ theorem isReducing_top (A : E →ₗ.[𝕜] E) : A.IsReducing ⊤ :=
 /-- **The sesquilinear form splits along a reducing subspace.** If `U` reduces `A` and `P` is the
 orthogonal projection onto `U`, then `⟪A x, y⟫` is the sum of `⟪A (P x), P y⟫` and
 `⟪A (x - P x), y - P y⟫` for every `x` in the domain of `A` and every `y`. -/
-theorem IsReducing.inner_apply (hR : A.IsReducing U) (x : A.domain) (y : E) :
+theorem IsReducing.inner_apply_eq_add_starProjection (hR : A.IsReducing U) (x : A.domain) (y : E) :
     ⟪A x, y⟫_𝕜 =
       ⟪A ⟨_, hR.starProjection_mem_domain x.property⟩, U.starProjection y⟫_𝕜 +
         ⟪A ⟨_, hR.sub_starProjection_mem_domain x.property⟩, y - U.starProjection y⟫_𝕜 := by

@@ -10,13 +10,12 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.RayleighQ
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Diagonal
 public import TauCeti.Examples.Analysis.InnerProductSpace.LinearPMap.Spectral.EssentialSpectrum
 public import TauCeti.Examples.Analysis.InnerProductSpace.Variational.WeightedPair.Basic
-import Mathlib.Analysis.PSeries
-import Mathlib.NumberTheory.ZetaValues
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Projection
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Diagonal
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.ReducedBottom
 import TauCeti.Analysis.Normed.Lp.Basic
+import TauCeti.Analysis.PSeries
 
 /-!
 # The form of `diag(1, 2, 3, …)` and its Rayleigh quotients
@@ -70,8 +69,7 @@ def incl : ℓ²(ℕ, ℂ) →L[ℂ] ℓ²(ℕ, ℂ) := stdBasis.diagonal invSqr
 @[simp]
 theorem incl_apply (u : ℓ²(ℕ, ℂ)) (n : ℕ) :
     incl u n = (((√((n : ℝ) + 1))⁻¹ : ℝ) : ℂ) * u n := by
-  rw [← HilbertBasis.inner_default_apply, ← stdBasis.repr_apply_apply, incl, stdBasis.repr_diagonal,
-    stdBasis.repr_apply_apply, HilbertBasis.inner_default_apply, invSqrt_apply]
+  simpa [incl, stdBasis.repr_apply_apply] using stdBasis.repr_diagonal invSqrt u n
 
 /-- The inclusion multiplies the basis vector with index `n` by `1 / √(n + 1)`. -/
 theorem incl_stdBasis (n : ℕ) :
@@ -121,8 +119,7 @@ private def sqrtMul (x : ℓ²(ℕ, ℂ)) (hx : Summable fun n : ℕ ↦ ((n : �
     ℓ²(ℕ, ℂ) :=
   ⟨fun n ↦ ((√((n : ℝ) + 1) : ℝ) : ℂ) * x n, memℓp_gen (hx.congr fun n ↦ by
     have h : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-    norm_num
-    rw [mul_pow, sq_abs, Real.sq_sqrt h.le])⟩
+    simp [mul_pow, Real.sq_sqrt h.le])⟩
 
 private theorem sqrtMul_apply {x : ℓ²(ℕ, ℂ)}
     (hx : Summable fun n : ℕ ↦ ((n : ℝ) + 1) * ‖x n‖ ^ 2) (n : ℕ) :
@@ -174,10 +171,8 @@ private theorem forall_inner_eq_iff {u y : ℓ²(ℕ, ℂ)} :
     ⟨fun h ↦ ContinuousLinearMap.ext h, fun h v ↦ DFunLike.congr_fun h v⟩
   have hb (n : ℕ) : form u (stdBasis n) = (innerSL ℂ y ∘L incl) (stdBasis n) ↔
       u n = incl y n := by
-    rw [ContinuousLinearMap.comp_apply, innerSL_apply_apply, innerSL_apply_apply, incl_stdBasis,
-      inner_smul_right, ← inner_conj_symm, ← inner_conj_symm y, HilbertBasis.inner_default_apply,
-      HilbertBasis.inner_default_apply, incl_apply, ← (starRingEnd ℂ).injective.eq_iff, map_mul,
-      Complex.conj_ofReal, Complex.conj_conj, Complex.conj_conj]
+    rw [← (starRingEnd ℂ).injective.eq_iff]
+    simp [incl_stdBasis]
   rw [h]
   exact ⟨fun h ↦ lp.ext <| funext fun n ↦ (hb n).1 (by rw [h]),
     fun h ↦ stdBasis.ext_continuousLinearMap fun n ↦ (hb n).2 (by rw [← h])⟩
@@ -206,13 +201,9 @@ private theorem norm_x_apply (n : ℕ) :
     Nat.cast_succ]
 
 /-- **Check.** For the vector `v` with entries `1 / (n + 1)`, `‖v‖² = ∑ 1 / (n + 1)² = π² / 6`. -/
-theorem norm_x_sq : ‖(WeightedPair.x : ℓ²(ℕ, ℂ))‖ ^ 2 = Real.pi ^ 2 / 6 := by
-  refine (lp.hasSum_norm_sq _).unique ?_
-  have h := (hasSum_nat_add_iff' (f := fun n : ℕ ↦ (1 : ℝ) / (n : ℝ) ^ 2) 1).2 hasSum_zeta_two
-  simp only [Finset.range_one, Finset.sum_singleton, Nat.cast_zero, ne_eq, OfNat.ofNat_ne_zero,
-    not_false_eq_true, zero_pow, div_zero, sub_zero] at h
-  refine h.congr_fun fun n ↦ ?_
-  rw [norm_x_apply, inv_pow, one_div, Nat.cast_add, Nat.cast_one]
+theorem norm_x_sq : ‖(WeightedPair.x : ℓ²(ℕ, ℂ))‖ ^ 2 = Real.pi ^ 2 / 6 :=
+  (lp.hasSum_norm_sq _).unique (hasSum_one_div_add_one_sq.congr_fun fun n ↦ by
+    rw [norm_x_apply, inv_pow, one_div])
 
 private theorem norm_incl_x_apply_sq (n : ℕ) :
     ‖incl WeightedPair.x n‖ ^ 2 = 1 / ((n : ℝ) + 1) ^ 3 := by
@@ -404,9 +395,7 @@ theorem succ_mem_formRayleighQuotients {K : Submodule ℂ ℓ²(ℕ, ℂ)} {n : 
   have hq := div_mem_formRayleighQuotients (p := form) (u := stdBasis n) (K := K)
     (by rw [incl_stdBasis]; exact K.smul_mem _ hn)
     ((map_ne_zero_iff incl incl_injective).2 (stdBasis.orthonormal.ne_zero n))
-  rwa [innerSL_apply_apply, inner_self_eq_norm_sq, incl_stdBasis, norm_smul,
-    stdBasis.orthonormal.1 n, Complex.norm_real, Real.norm_of_nonneg (by positivity), mul_one,
-    inv_pow, Real.sq_sqrt h.le, one_pow, one_div, inv_inv] at hq
+  simpa [incl_stdBasis, norm_smul, stdBasis.orthonormal.1 n, Real.sq_sqrt h.le] using hq
 
 /-- **Check.** The infimum `2` on `evenSpan` is attained, at the basis vector with entry `2`. -/
 theorem two_mem_formRayleighQuotients_evenSpan :

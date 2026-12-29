@@ -50,8 +50,8 @@ variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpac
 included in the form domain by `Submodule.inclusion`. -/
 private theorem form_inclusion_eq_inner_operator (hd : Dense (q.domain : Set H))
     (x : (q.operator hd).domain) (v : q.domain) :
-    q.form (Submodule.inclusion (q.domain_operator_le hd) x) v = ⟪q.operator hd x, (v : H)⟫_𝕜 :=
-  q.form_eq_inner_operator hd x v
+    q.form (Submodule.inclusion (q.domain_operator_le hd) x) v = ⟪q.operator hd x, (v : H)⟫_𝕜 := by
+  rw [Submodule.inclusion_apply, form_eq_inner_operator]
 
 /-- **The form domain through the operator.** Let a closed form `q` represent `A`, and let `α` be
 real. A vector `x` lies in the domain of `q` exactly when it is the limit in `H` of a sequence `xₙ`
