@@ -82,19 +82,19 @@ private theorem
   exact (subsingleton_cohomology_one_and_fiberCohomologyFinrank_zero_of_two_mul_genus_sub_two_lt
     (f := f) L x.val hx).1
 
-/-- Every positive-degree cohomology vanishes on the residue fibres when the degree of the line
-bundle is greater than `2g - 2` on each of them: in degree one by Riemann–Roch, and above
-because the fibres are curves. -/
-private theorem subsingleton_cohomology_fiber_of_two_mul_genus_sub_two_lt
-    (h : ∀ s : S, letI := f.fiberOverSpecResidueField s
+/-- On a residue fibre where the line bundle has degree greater than `2g - 2`, with `g` the
+genus of that fibre, every positive-degree cohomology vanishes: in degree one by Riemann–Roch, and
+above because the fibre is a curve. The base need not be locally Noetherian. -/
+theorem subsingleton_cohomology_fiber_of_two_mul_genus_sub_two_lt
+    (s : S) (h : letI := f.fiberOverSpecResidueField s
       2 * (finrank (S.residueField s) (Cohomology (trivial (f.fiber s)).obj 1) : ℤ) - 2 <
         L[s].eulerDegree (S.residueField s))
-    (s : S) (n : ℕ) (hn : 0 < n) :
+    (n : ℕ) (hn : 0 < n) :
     Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι s)).obj L.obj) n) := by
   by_cases h₁ : n = 1
   · subst n
     exact (subsingleton_cohomology_one_and_fiberCohomologyFinrank_zero_of_two_mul_genus_sub_two_lt
-      (f := f) L s (h s)).1
+      (f := f) L s h).1
   · let := f.fiberOverSpecResidueField s
     have : IsProper (f.fiber s ↘ Spec (S.residueField s)) :=
       f.isProper_fiberToSpecResidueField s
@@ -116,7 +116,7 @@ theorem isZero_higherDirectImage_of_forall_two_mul_genus_sub_two_lt_eulerDegree
   have := SmoothOfRelativeDimension.smooth 1 f
   exact f.isZero_higherDirectImage_of_forall_subsingleton_cohomology_fiber L.obj
     (fun x ↦ L.obj.flat_stalk_over_target f x) n
-    (fun s ↦ L.subsingleton_cohomology_fiber_of_two_mul_genus_sub_two_lt h s n hn)
+    (fun s ↦ L.subsingleton_cohomology_fiber_of_two_mul_genus_sub_two_lt s (h s) n hn)
 
 /-- The ordinary direct image of a fibrewise high-degree line bundle is finite locally free.
 The base need not be reduced. -/
@@ -193,7 +193,7 @@ theorem higherDirectImageCommutesWithBaseChange_of_forall_two_mul_genus_sub_two_
     f.isIso_higherDirectImageBaseChange_app_of_subsingletonCohomologyAtChartClosedPoints_succ L.obj
       (fun U : S.affineOpens ↦ U.val) (fun U ↦ U.property)
       (fun _ x _ ↦ L.obj.flat_stalk_over_target f x) n
-      (fun _ _ _ ↦ L.subsingleton_cohomology_fiber_of_two_mul_genus_sub_two_lt h _ (n + 1)
+      (fun _ _ _ ↦ L.subsingleton_cohomology_fiber_of_two_mul_genus_sub_two_lt _ (h _) (n + 1)
         n.succ_pos)
       (g.iSup_preimage_eq_top (iSup_affineOpens_eq_top S)) G
 

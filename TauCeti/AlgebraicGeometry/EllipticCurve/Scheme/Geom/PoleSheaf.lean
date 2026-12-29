@@ -159,7 +159,8 @@ end Fiber
 variable {n}
 
 /-- On the fibre of `π` at a point `s`, the pole sheaf `𝒪_E(n[0])` has degree `n`. -/
-private theorem eulerDegree_fiber_poleSheaf (s : S) :
+@[simp]
+theorem eulerDegree_fiber_poleSheaf (s : S) :
     letI := E.structureMap.fiberOverSpecResidueField s
     ((InvertibleSheaf.pullback (E.structureMap.fiberι s)).obj (E.poleSheaf n)).eulerDegree
       (S.residueField s) = n := by

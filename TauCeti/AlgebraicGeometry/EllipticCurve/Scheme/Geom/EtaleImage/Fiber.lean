@@ -61,6 +61,7 @@ theorem finrank_cohomology_one_trivial_eq_one_of_isPullback_finite_etale_cover {
 
 /-- Every fibre of an elliptic curve over a residue field of the base has genus one: its first
 structure-sheaf cohomology is one-dimensional. -/
+@[simp↓]
 theorem finrank_cohomology_one_trivial_fiber {S : Scheme.{u}} (E : EllipticCurveGeom S) (s : S) :
     letI := E.structureMap.fiberOverSpecResidueField s
     Module.finrank (S.residueField s)
