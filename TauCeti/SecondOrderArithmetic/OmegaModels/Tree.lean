@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Set.BoolIndicator
 public import Mathlib.SetTheory.Descriptive.Tree
 public import TauCeti.Computability.Hierarchy.Basic
 public import TauCeti.Computability.Jump.Basic
@@ -259,6 +260,12 @@ def pathSet (f : ℕ → Bool) : Set ℕ :=
 
 theorem pathSet_def (f : ℕ → Bool) : pathSet f = {n | f n = true} :=
   (rfl)
+
+/-- The coded set of a set's Boolean indicator recovers the set itself. -/
+@[simp]
+theorem pathSet_boolIndicator (S : Set ℕ) : pathSet S.boolIndicator = S := by
+  rw [pathSet_def]
+  exact S.preimage_boolIndicator_true
 
 @[simp]
 theorem mem_pathSet_iff {f : ℕ → Bool} {n : ℕ} : n ∈ pathSet f ↔ f n = true :=

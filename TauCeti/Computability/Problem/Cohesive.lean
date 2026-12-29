@@ -341,18 +341,13 @@ private theorem exists_isPath_turingReducible_of_avoid_cases_fail {A : Set ℕ} 
     decide (Code.AgreesAt (Code.bitAnswers (A.joinBits (c.bits ++ (seq (j + 1)).1)))
       (seq (j + 1)).2 e (fun _ => 1) j)
   have hf_comp : ComputableIn {A.oracle} f := by
-    have hprim : PrimrecPred fun q : (List Bool × ℕ × Code) × ℕ =>
-        Code.AgreesAt (Code.bitAnswers q.1.1) q.1.2.1 q.1.2.2 (fun _ => 1) q.2 :=
-      Code.primrecPred_agreesAt Code.primrec₂_bitAnswers (Primrec.const 1).to₂
     have hs := hseq_comp.comp Primrec.succ.computableIn
-    have hbits : ComputableIn {A.oracle} fun j => A.joinBits (c.bits ++ (seq (j + 1)).1) :=
-      A.computableIn_joinBits.comp
-        (Primrec.list_append.computableIn.comp
-          ((ComputableIn.const c.bits).pair (ComputableIn.fst.comp hs)))
-    have hargs : ComputableIn {A.oracle} fun j =>
-        ((A.joinBits (c.bits ++ (seq (j + 1)).1), (seq (j + 1)).2, e), j) :=
-      (hbits.pair ((ComputableIn.snd.comp hs).pair (ComputableIn.const e))).pair ComputableIn.id
-    exact (hprim.decide.computableIn.comp hargs).of_eq fun _ => by simp [f]
+    exact (Code.computableIn_decide_agreesAt_joinBits A).comp <|
+      (Primrec.list_append.computableIn.comp
+        ((ComputableIn.const c.bits).pair (ComputableIn.fst.comp hs))).pair <|
+      (ComputableIn.snd.comp hs).pair <|
+      (ComputableIn.const e).pair <|
+      ComputableIn.id.pair (ComputableIn.const 1)
   refine ⟨f, isPath_iff.2 fun n => ?_, (turingReducible_pathSet_iff_computableIn f A).2 hf_comp⟩
   refine htree (seq n).1 (seq n).2 (Descriptive.Tree.initialSegment f n) (hseq_valid n)
     fun j hj => ?_
@@ -662,11 +657,9 @@ theorem exists_turingReducible_coh_forall_exists_isDNC2 (A : Set ℕ) :
       (Set.turingReducible_jump_jump
         (Set.join_turingReducible Set.turingReducible_join_left
           ((turingReducible_jumpDiagInst A).trans Set.turingReducible_join_right)))
-  have hpf : pathSet D.boolIndicator = D := by
-    rw [pathSet_def]
-    exact D.preimage_boolIndicator_true
   refine ⟨D.boolIndicator,
-    (turingReducible_pathSet_iff_computableIn D.boolIndicator _).1 (hpf.symm ▸ hDred),
+    (turingReducible_pathSet_iff_computableIn D.boolIndicator _).1
+      ((pathSet_boolIndicator D).symm ▸ hDred),
     isDNC2_iff.2 fun c hc => ?_⟩
   by_cases hmem : c.encodeCode ∈ D
   · rw [(D.mem_iff_boolIndicator _).1 hmem] at hc

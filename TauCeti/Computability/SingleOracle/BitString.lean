@@ -78,11 +78,12 @@ This file develops the three components of that finite-extension machinery:
 * `TauCeti.Oracle.Single.Code.evaln_bitAnswers_use_le_length`,
   `TauCeti.Oracle.Single.Code.evaln_bitAnswers_of_prefix`,
   `TauCeti.Oracle.Single.Code.agreesAt_bitAnswers_of_prefix_of_le`,
+  `TauCeti.Oracle.Single.Code.computableIn_decide_agreesAt_joinBits`,
   `TauCeti.Oracle.Single.Code.mem_eval_oracle_of_evaln_bitAnswers`,
   `TauCeti.Oracle.Single.Code.exists_evaln_bitAnswers_of_mem_eval_oracle`,
   `TauCeti.Oracle.Single.Code.exists_append_evaln_bitAnswers_of_mem_eval_oracle`: use bound,
-  persistence of evaluation and agreement, soundness, and completeness of bounded evaluation on
-  binary oracle strings.
+  persistence of evaluation and agreement, relative decidability of agreement against `joinBits`,
+  soundness, and completeness of bounded evaluation on binary oracle strings.
 * `TauCeti.Oracle.Single.Code.prefixJoinAnswers_two_mul`,
   `TauCeti.Oracle.Single.Code.prefixJoinAnswers_two_mul_add_one`,
   `TauCeti.Oracle.Single.Code.prefixJoinAnswers_of_prefix`,
@@ -488,6 +489,25 @@ theorem agreesAt_bitAnswers_of_prefix_of_le {σ τ : List Bool} (hστ : σ <+: 
     AgreesAt (bitAnswers τ) k₂ c g x := by
   obtain ⟨d, hd, hout⟩ := agreesAt_iff.1 h
   exact agreesAt_iff.2 ⟨d, evaln_mono hk (evaln_bitAnswers_of_prefix hστ hd), hout⟩
+
+/-- Bounded agreement of a program `e` with a constant target `v` at `x` within fuel `k` against
+`bitAnswers (X.joinBits w)` is uniformly decidable relative to `{X.oracle}`. -/
+theorem computableIn_decide_agreesAt_joinBits (X : Set ℕ) :
+    ComputableIn {X.oracle} fun p : List Bool × ℕ × Code × ℕ × ℕ =>
+      decide (AgreesAt (bitAnswers (X.joinBits p.1)) p.2.1 p.2.2.1
+        (fun _ => p.2.2.2.2) p.2.2.2.1) := by
+  have hprim : PrimrecPred fun q : ((List Bool × ℕ) × ℕ × Code) × ℕ =>
+      AgreesAt (bitAnswers q.1.1.1) q.1.2.1 q.1.2.2 (fun _ => q.1.1.2) q.2 :=
+    primrecPred_agreesAt (primrec₂_bitAnswers.comp (fst.comp fst) snd).to₂ (snd.comp fst).to₂
+  have hargs : ComputableIn {X.oracle} fun p : List Bool × ℕ × Code × ℕ × ℕ =>
+      (((X.joinBits p.1, p.2.2.2.2), p.2.1, p.2.2.1), p.2.2.2.1) :=
+    (((X.computableIn_joinBits.comp ComputableIn.fst).pair
+      (ComputableIn.snd.comp
+        (ComputableIn.snd.comp (ComputableIn.snd.comp ComputableIn.snd)))).pair
+        ((ComputableIn.fst.comp ComputableIn.snd).pair
+          (ComputableIn.fst.comp (ComputableIn.snd.comp ComputableIn.snd)))).pair
+      (ComputableIn.fst.comp (ComputableIn.snd.comp (ComputableIn.snd.comp ComputableIn.snd)))
+  exact (hprim.decide.computableIn.comp hargs).of_eq fun _ => by simp
 
 /-- A successful run against `bitAnswers σ` succeeds with the same output and use against
 `setAnswers A` for every set `A` extending `σ`. -/

@@ -116,10 +116,8 @@ theorem exists_isDNC2_of_forall_exists_separating {X : Set ℕ} {Q : Set ℕ →
     ∃ f : ℕ → Bool, IsDNC2 X f ∧ Q (pathSet f) := by
   obtain ⟨A, B, hA, hB, hAB, hiff⟩ := exists_disjoint_isSigma_one_isDNC2_iff_separates X
   obtain ⟨Y, hQY, hAY, hYB⟩ := hsep A B hA hB hAB
-  have hpf : pathSet Y.boolIndicator = Y := by
-    rw [pathSet_def]
-    exact Y.preimage_boolIndicator_true
-  exact ⟨Y.boolIndicator, (hiff Y.boolIndicator).2 (hpf.symm ▸ ⟨hAY, hYB⟩), hpf.symm ▸ hQY⟩
+  exact ⟨Y.boolIndicator, (hiff Y.boolIndicator).2 ((pathSet_boolIndicator Y).symm ▸ ⟨hAY, hYB⟩),
+    (pathSet_boolIndicator Y).symm ▸ hQY⟩
 
 /-- No `DNC₂(X)` function is computable in `X`. Extracted from
 `exists_turingReducible_infinite_tree_bool_not_turingReducible_branch` in
