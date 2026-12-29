@@ -508,16 +508,13 @@ theorem denseRange_restrictionRingHomOfSubset :
   let _ := locUniformSpace P T' s S' hden'
   have _ := isUniformAddGroup_locUniformSpace P T' s S' hden'
   have _ := isTopologicalRing_locUniformSpace P T' s S' hden'
-  let e : S' →+* S := IsLocalization.Away.lift s (IsLocalization.Away.isUnit_of_dvd s (dvd_refl s))
-  have h : (restrictionRingHomOfSubset P T s S hden T' S' hden' hTT').comp
-      (UniformSpace.Completion.coeRingHom.comp e) = UniformSpace.Completion.coeRingHom := by
-    refine IsLocalization.ringHom_ext (Submonoid.powers s) (RingHom.ext fun a ↦ ?_)
-    simpa only [e, RingHom.comp_apply, UniformSpace.Completion.coe_coeRingHom,
-      IsLocalization.Away.lift_eq, toCompletionLoc_apply] using RingHom.congr_fun
-      (restrictionRingHomOfSubset_comp_toCompletionLoc P T s S hden T' S' hden' hTT') a
+  let f : S →+* S' := IsLocalization.Away.lift s (IsLocalization.Away.isUnit_of_dvd s (dvd_refl s))
   refine UniformSpace.Completion.denseRange_coe.mono ?_
-  rintro _ ⟨x, rfl⟩
-  exact ⟨↑(e x), RingHom.congr_fun h x⟩
+  rintro _ ⟨y, rfl⟩
+  obtain ⟨x, rfl⟩ := (IsLocalization.bijective (.powers s) f
+    (IsLocalization.Away.lift_comp s _)).surjective y
+  exact ⟨↑x, restrictionRingHom_coe P T s S hden T' s S' hden' 1 (mul_one s).symm
+    (fun u hu ↦ by simpa using hTT' u hu) x⟩
 
 /-- **The two properties determine the enlargement restriction map**, the specialisation of
 `TauCeti.Huber.PairOfDefinition.eq_restrictionRingHom`. -/
