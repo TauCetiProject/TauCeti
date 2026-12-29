@@ -29,6 +29,8 @@ differentials of `G` along `g` is the module of invariant differentials of `G'`.
 * `TauCeti.GroupScheme.invariantDifferentialsBaseChangeIso_id` and
   `TauCeti.GroupScheme.invariantDifferentialsBaseChangeIso_comp`: base change of invariant
   differentials is compatible with the identity square and with composition of squares.
+* `TauCeti.GroupScheme.invariantDifferentialsPullbackHom_naturality`: naturality of the pullback
+  map of invariant differentials over a commutative square.
 * `TauCeti.GroupScheme.rank_invariantDifferentialsBundle_baseChange`: base change preserves the
   rank at corresponding points.
 
@@ -72,6 +74,7 @@ noncomputable def invariantDifferentialsBaseChangeIso
 
 /-- On underlying modules, the base-change isomorphism of invariant differentials is the
 general pullback map of the cartesian square. -/
+@[simp]
 theorem invariantDifferentialsBaseChangeIso_hom
     (g : S' ⟶ S) (G : Over S) [MonObj G] (G' : Over S') [MonObj G']
     (p : G'.left ⟶ G.left) (H : IsPullback p G'.hom G.hom g)
@@ -83,7 +86,6 @@ theorem invariantDifferentialsBaseChangeIso_hom
 
 /-- Base change of invariant differentials along the identity square is the identity pullback
 comparison. -/
-@[simp]
 theorem invariantDifferentialsBaseChangeIso_id (G : Over S) [MonObj G] :
     (invariantDifferentialsBaseChangeIso (𝟙 S) G G (𝟙 G.left)
       IsPullback.of_id_fst (by simp)).hom =
@@ -115,83 +117,52 @@ section
 
 open Scheme.Modules
 
-private lemma baseChange_pullbackMap_left
+private lemma invariantDifferentialsPullbackHom_pullbackMap_left
     {S S' : Scheme.{u}} {g : S' ⟶ S}
     (G H : Over S) [MonObj G] [MonObj H] (f : G ⟶ H)
     (hleft : η[G].left ≫ f.left = η[H].left)
     (G' : Over S') [MonObj G']
-    (p : G'.left ⟶ G.left) (Hp : IsPullback p G'.hom G.hom g)
+    (p : G'.left ⟶ G.left) (Hp : CommSq p G'.hom G.hom g)
     (hp : η[G'].left ≫ p = g ≫ η[G].left) :
     (Scheme.Modules.pullback g).map (pullbackMap G H f hleft) ≫
-        (invariantDifferentialsBaseChangeIso g G G' p Hp hp).hom =
+        invariantDifferentialsPullbackHom g G G' p Hp hp =
       (Scheme.Modules.pullbackCongr (Category.comp_id g)).inv.app
           (invariantDifferentials H) ≫
         invariantDifferentialsPullbackHom (g ≫ 𝟙 S) H G' (p ≫ f.left)
-          (Hp.toCommSq.horiz_comp (Over.hom_commSq G H f))
+          (Hp.horiz_comp (Over.hom_commSq G H f))
           (by
             have hunit_f : η[G].left ≫ f.left = 𝟙 S ≫ η[H].left := by simpa using hleft
             rw [← Category.assoc, hp, Category.assoc, hunit_f, ← Category.assoc]) := by
-  rw [pullbackMap_def, invariantDifferentialsBaseChangeIso_hom]
+  rw [pullbackMap_def]
   simp only [Functor.map_comp, Category.assoc]
   have hunit_f : η[G].left ≫ f.left = 𝟙 S ≫ η[H].left := by simpa using hleft
   have hcompL := invariantDifferentialsPullbackHom_comp (S := S) (S' := S) (S'' := S')
     (g₁ := 𝟙 S) (g₂ := g) (G := H) (G' := G) (G'' := G')
-    f.left (Over.hom_commSq G H f) hunit_f p Hp.toCommSq hp
+    f.left (Over.hom_commSq G H f) hunit_f p Hp hp
   rw [(Scheme.Modules.pullbackComp_id_hom_inv_app g (invariantDifferentials H)).symm]
   simp only [Category.assoc]
   rw [← hcompL]
 
-private lemma baseChange_pullbackMap_right
-    {S S' : Scheme.{u}} {g : S' ⟶ S}
-    (H : Over S) [MonObj H]
-    (H' : Over S') [MonObj H']
-    (q : H'.left ⟶ H.left) (Hq : IsPullback q H'.hom H.hom g)
-    (hq : η[H'].left ≫ q = g ≫ η[H].left)
-    (G' : Over S') [MonObj G'] (f' : G' ⟶ H')
-    (hleft' : η[G'].left ≫ f'.left = η[H'].left) :
-    (invariantDifferentialsBaseChangeIso g H H' q Hq hq).hom ≫
-        pullbackMap G' H' f' hleft' =
-      (Scheme.Modules.pullbackCongr (Category.id_comp g)).inv.app
-          (invariantDifferentials H) ≫
-        invariantDifferentialsPullbackHom (𝟙 S' ≫ g) H G' (f'.left ≫ q)
-          ((Over.hom_commSq G' H' f').horiz_comp Hq.toCommSq)
-          (by
-            have hunit_f' : η[G'].left ≫ f'.left = 𝟙 S' ≫ η[H'].left := by
-              simpa using hleft'
-            rw [← Category.assoc, hunit_f', Category.assoc, hq, ← Category.assoc]) := by
-  rw [invariantDifferentialsBaseChangeIso_hom, pullbackMap_def]
-  have hunit_f' : η[G'].left ≫ f'.left = 𝟙 S' ≫ η[H'].left := by simpa using hleft'
-  have hcompR := invariantDifferentialsPullbackHom_comp (S := S) (S' := S') (S'' := S')
-    (g₁ := g) (g₂ := 𝟙 S') (G := H) (G' := H') (G'' := G')
-    q Hq.toCommSq hq f'.left (Over.hom_commSq G' H' f') hunit_f'
-  have hnatQ := (Scheme.Modules.pullbackId S').inv.naturality
-    (invariantDifferentialsPullbackHom g H H' q Hq.toCommSq hq)
-  simp only [CategoryTheory.Functor.id_map] at hnatQ
-  rw [← Category.assoc, hnatQ,
-    ← Scheme.Modules.pullbackCongr_inv_app_comp_pullbackComp_inv_app_id
-      (f₁ := g) (invariantDifferentials H)]
-  simp only [Category.assoc]
-  rw [← hcompR]
-
-/-- Naturality of the invariant-differential base-change isomorphism with respect to change of the
-monoid scheme. -/
-theorem invariantDifferentialsBaseChangeIso_pullbackMap
+/-- Naturality of `invariantDifferentialsPullbackHom` with respect to morphisms of monoid
+schemes over a commutative square. -/
+@[reassoc]
+theorem invariantDifferentialsPullbackHom_naturality
     {S S' : Scheme.{u}} {g : S' ⟶ S}
     (G H : Over S) [MonObj G] [MonObj H] (f : G ⟶ H)
     (hleft : η[G].left ≫ f.left = η[H].left)
     (G' H' : Over S') [MonObj G'] [MonObj H']
-    (p : G'.left ⟶ G.left) (Hp : IsPullback p G'.hom G.hom g)
+    (p : G'.left ⟶ G.left) (Hp : CommSq p G'.hom G.hom g)
     (hp : η[G'].left ≫ p = g ≫ η[G].left)
-    (q : H'.left ⟶ H.left) (Hq : IsPullback q H'.hom H.hom g)
+    (q : H'.left ⟶ H.left) (Hq : CommSq q H'.hom H.hom g)
     (hq : η[H'].left ≫ q = g ≫ η[H].left)
     (f' : G' ⟶ H') (hleft' : η[G'].left ≫ f'.left = η[H'].left)
     (hf : p ≫ f.left = f'.left ≫ q) :
     (Scheme.Modules.pullback g).map (pullbackMap G H f hleft) ≫
-        (invariantDifferentialsBaseChangeIso g G G' p Hp hp).hom =
-      (invariantDifferentialsBaseChangeIso g H H' q Hq hq).hom ≫
+        invariantDifferentialsPullbackHom g G G' p Hp hp =
+      invariantDifferentialsPullbackHom g H H' q Hq hq ≫
         pullbackMap G' H' f' hleft' := by
-  rw [baseChange_pullbackMap_left G H f hleft G' p Hp hp,
-    baseChange_pullbackMap_right H H' q Hq hq G' f' hleft']
+  rw [invariantDifferentialsPullbackHom_pullbackMap_left G H f hleft G' p Hp hp,
+    invariantDifferentialsPullbackHom_comp_pullbackMap (g := g) H H' q Hq hq G' f' hleft']
   have hunit_f : η[G].left ≫ f.left = 𝟙 S ≫ η[H].left := by simpa using hleft
   have hunit_f' : η[G'].left ≫ f'.left = 𝟙 S' ≫ η[H'].left := by simpa using hleft'
   have hunitL : η[G'].left ≫ (p ≫ f.left) = (g ≫ 𝟙 S) ≫ η[H].left := by
@@ -204,11 +175,51 @@ theorem invariantDifferentialsBaseChangeIso_pullbackMap
     (G := H) (G' := G')
     (g₁ := g ≫ 𝟙 S) (g₂ := 𝟙 S' ≫ g)
     (p₁ := p ≫ f.left) (p₂ := f'.left ≫ q)
-    (Hp.toCommSq.horiz_comp (Over.hom_commSq G H f))
-    ((Over.hom_commSq G' H' f').horiz_comp Hq.toCommSq)
+    (Hp.horiz_comp (Over.hom_commSq G H f))
+    ((Over.hom_commSq G' H' f').horiz_comp Hq)
     hf hg hunitL hunitR
   rw [← hcongrLaw, ← Category.assoc]
   simp [Scheme.Modules.pullbackCongr]
+
+/-- Naturality of the invariant-differential base-change isomorphism with respect to change of the
+monoid scheme. -/
+theorem invariantDifferentialsBaseChangeIso_pullbackMap
+    {S S' : Scheme.{u}} {g : S' ⟶ S}
+    (G H : Over S) [MonObj G] [MonObj H] (f : G ⟶ H)
+    (hleft : η[G].left ≫ f.left = η[H].left)
+    (G' H' : Over S') [MonObj G'] [MonObj H']
+    (p : G'.left ⟶ G.left) (Hp : IsPullback p G'.hom G.hom g)
+    (hp : η[G'].left ≫ p = g ≫ η[G].left)
+    (q : H'.left ⟶ H.left) (Hq : IsPullback q H'.hom H.hom g)
+    (hq : η[H'].left ≫ q = g ≫ η[H].left)
+    (f' : G' ⟶ H')
+    (hf : p ≫ f.left = f'.left ≫ q) :
+    (Scheme.Modules.pullback g).map (pullbackMap G H f hleft) ≫
+        (invariantDifferentialsBaseChangeIso g G G' p Hp hp).hom =
+      (invariantDifferentialsBaseChangeIso g H H' q Hq hq).hom ≫
+        pullbackMap G' H' f' (by
+          apply Hq.hom_ext
+          · calc
+              (η[G'].left ≫ f'.left) ≫ q = η[G'].left ≫ (f'.left ≫ q) := by
+                rw [Category.assoc]
+              _ = η[G'].left ≫ (p ≫ f.left) := by rw [hf]
+              _ = (η[G'].left ≫ p) ≫ f.left := by rw [Category.assoc]
+              _ = (g ≫ η[G].left) ≫ f.left := by rw [hp]
+              _ = g ≫ (η[G].left ≫ f.left) := by rw [Category.assoc]
+              _ = g ≫ η[H].left := by rw [hleft]
+              _ = η[H'].left ≫ q := by rw [hq]
+          · calc
+              (η[G'].left ≫ f'.left) ≫ H'.hom = η[G'].left ≫ (f'.left ≫ H'.hom) := by
+                rw [Category.assoc]
+              _ = η[G'].left ≫ G'.hom := by rw [Over.w f']
+              _ = 𝟙 S' := by
+                simpa only [Over.tensorUnit_hom] using (Over.w η[G'])
+              _ = η[H'].left ≫ H'.hom := by
+                symm
+                simpa only [Over.tensorUnit_hom] using (Over.w η[H'])) := by
+  rw [invariantDifferentialsBaseChangeIso_hom, invariantDifferentialsBaseChangeIso_hom]
+  exact invariantDifferentialsPullbackHom_naturality G H f hleft G' H' p Hp.toCommSq hp
+    q Hq.toCommSq hq f' _ hf
 end
 
 /-- The base change of the invariant-differential bundle of a smooth monoid scheme along a

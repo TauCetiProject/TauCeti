@@ -161,7 +161,7 @@ theorem genericIso_pullback {B : Over T} [GrpObj B] {M : NeronModel j A}
   exact TauCeti.GroupScheme.invariantDifferentialsBaseChangeIso_pullbackMap
     (S := S) (S' := T) (g := j) M.model N.model (NeronModel.extendHom M N φ)
     (Over.one_hom_left _) A B M.genericι M.isPullback_genericι (one_left_comp_genericι M)
-    N.genericι N.isPullback_genericι (one_left_comp_genericι N) φ (Over.one_hom_left φ)
+    N.genericι N.isPullback_genericι (one_left_comp_genericι N) φ
     (NeronModel.genericι_comp_extendHom_left (M := M) N φ)
 
 /-- The pullback along an extended homomorphism is compatible with smooth base change of Néron
@@ -191,7 +191,7 @@ theorem baseChangeIso_pullback {T' S' : Scheme.{u}} {j' : T' ⟶ S'} {g' : T' �
     (baseChange_one_left_fst sq M) (pullback.fst N.model.hom g)
     (IsPullback.of_hasPullback N.model.hom g) (baseChange_one_left_fst sq N)
     ((NeronModel.baseChange sq M).extendHom (NeronModel.baseChange sq N)
-      ((Over.pullback g').map φ)) (Over.one_hom_left _) hf
+      ((Over.pullback g').map φ)) hf
 
 /-- The pullback along an extended homomorphism is compatible with localization of Néron
 models. -/
@@ -220,8 +220,7 @@ theorem localize_pullback {S : Scheme.{u}} [IsIntegral S] [QuasiSeparatedSpace S
     (IsPullback.of_hasPullback M.model.hom (S.fromSpecStalk s))
     (localize_one_left_fst M s) (pullback.fst N.model.hom (S.fromSpecStalk s))
     (IsPullback.of_hasPullback N.model.hom (S.fromSpecStalk s))
-    (localize_one_left_fst N s) ((M.localize s).extendHom (N.localize s) φ)
-    (Over.one_hom_left _) hf
+    (localize_one_left_fst N s) ((M.localize s).extendHom (N.localize s) φ) hf
 
 /-- Pullback of invariant differentials along the identity of a model is the identity. -/
 @[simp]

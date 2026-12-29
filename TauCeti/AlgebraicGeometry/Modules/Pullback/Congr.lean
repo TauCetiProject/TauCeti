@@ -214,17 +214,17 @@ lemma pullbackComp_id_hom_inv_app {A B : Scheme.{u}} (a : A ⟶ B) (M : B.Module
   rw [CategoryTheory.Functor.map_id]
 
 /-- Naturality of the unit condition for the pullback identity comparison in the target
-module. -/
+module, for a pullback along any morphism `g : Y ⟶ X`. -/
 @[reassoc]
-lemma pullbackCongr_inv_app_comp_pullbackComp_inv_app_map {X : Scheme.{u}}
-    {M N : X.Modules} (f : (pullback (𝟙 X)).obj M ⟶ N) :
-    (pullbackCongr (Category.id_comp (𝟙 X))).inv.app M ≫
-        (pullbackComp (𝟙 X) (𝟙 X)).inv.app M ≫ (pullback (𝟙 X)).map f =
-      f ≫ (pullbackId X).inv.app N := by
+lemma pullbackCongr_inv_app_comp_pullbackComp_inv_app_map {X Y : Scheme.{u}} {g : Y ⟶ X}
+    {M : X.Modules} {N : Y.Modules} (f : (pullback g).obj M ⟶ N) :
+    (pullbackCongr (Category.id_comp g)).inv.app M ≫
+        (pullbackComp (𝟙 Y) g).inv.app M ≫ (pullback (𝟙 Y)).map f =
+      f ≫ (pullbackId Y).inv.app N := by
   rw [← Category.assoc,
-    Scheme.Modules.pullbackCongr_inv_app_comp_pullbackComp_inv_app_id (f₁ := 𝟙 X) M]
+    Scheme.Modules.pullbackCongr_inv_app_comp_pullbackComp_inv_app_id (f₁ := g) M]
   simpa only [CategoryTheory.Functor.id_map] using
-    ((Scheme.Modules.pullbackId X).inv.naturality f).symm
+    ((Scheme.Modules.pullbackId Y).inv.naturality f).symm
 
 /-- **The cocycle condition** for the identifications `f₁^* M ⟶ g^* f₂^* M` of a factorization
 `g ≫ f₂ = f₁` through `(g ≫ f₂)^* M`: for factorizations `g ≫ f₂ = f₁` and `h ≫ f₃ = f₂`, the
