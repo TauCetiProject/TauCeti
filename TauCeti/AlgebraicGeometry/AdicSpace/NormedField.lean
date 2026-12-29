@@ -23,7 +23,10 @@ pair of definition. Its morphisms can be computed using `AdicSpace.ofPairHomEqui
 `Spa(K, K°)` has exactly one point. A continuous ring map `f : L →+* Ω` of such fields induces
 `AdicSpace.comapOfNormedField f : Spa(Ω, Ω°) ⟶ Spa(L, L°)`, contravariantly functorial in `f`
 (`AdicSpace.comapOfNormedField_id`, `AdicSpace.comapOfNormedField_comp`,
-`AdicSpace.comapOfNormedField_comp_comapOfNormedField`). For maps of Huber field pairs,
+`AdicSpace.comapOfNormedField_comp_comapOfNormedField`).
+For a Huber pair `S = (K, K⁺)` on such a field,
+`AdicSpace.fieldPairRestriction S : Spa(K, K°) ⟶ Spa(K, K⁺)` is induced by the identity of `K`.
+For maps of Huber field pairs,
 `fieldPairRestriction_naturality` relates the induced map to the one on maximal pairs.
 `fieldPairRestriction_eq_comapOfPair` identifies restriction with the map of affinoids.
 The whole space

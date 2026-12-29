@@ -35,7 +35,8 @@ also requires local +weak finite type. We prove no comparison between the two pr
 * `isFieldPairPartiallyProper_comapOfPair_of_mem_closure_isIntegral` gives the test for maps of
   complete Hausdorff sheafy pairs when the target plus ring lies in the closure of the
   elements integral over the image of the source plus ring.
-* `isFieldPairPartiallyProper_comapOfPair_iff` characterizes the test by this inclusion
+* `isFieldPairPartiallyProper_comapOfPair_iff` characterizes the test by containment of the
+  target plus ring in the plus closure of the image of the source plus ring
   for maps from the spectrum of a pair on a complete nontrivially normed ultrametric field
   to a complete Hausdorff sheafy affinoid.
 * `not_isFieldPairPartiallyProper_fieldPairRestriction` rules out restriction to a strictly

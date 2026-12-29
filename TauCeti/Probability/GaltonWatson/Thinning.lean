@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Probability.Distributions.Binomial.Basic
 public import TauCeti.Probability.GaltonWatson.Kernel
+public import TauCeti.Probability.StochasticOrder.UpperSets
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Measure.GiryMonad
 import TauCeti.Probability.Distributions.Binomial.LIntegral
+import TauCeti.Probability.Distributions.Binomial.StochasticOrder
 
 /-!
 # The binomial thinning of an offspring law
@@ -42,6 +44,8 @@ the critical point and the survival probability of that cluster are computed.
   function of the thinned law is `s ↦ f(1 - p + p s)`, where `f` is the generating function of `ν`.
 * `TauCeti.Probability.thinLaw_real_singleton_zero`: for a finite measure `ν`, the thinned law has
   mass `f(1 - p)` at `0`.
+* `TauCeti.Probability.stochasticLE_thinLaw`: the thinned law increases with the retention
+  probability in the usual stochastic order.
 
 ## References
 
@@ -162,6 +166,16 @@ theorem thinLaw_binomial (n : ℕ) (p q : I) : thinLaw q (binomial n p) = binomi
   refine measure_eq_of_pgf_eqOn fun s hs ↦ ?_
   rw [pgf_thinLaw q _ (abs_le.2 ⟨hs.1.le, hs.2.le⟩), pgf_binomial, pgf_binomial, Set.Icc.coe_mul]
   ring
+
+/-- Increasing the retention probability increases the thinned law in the usual stochastic
+order. -/
+theorem stochasticLE_thinLaw {p q : I} (hpq : p ≤ q) :
+    StochasticLE (thinLaw p ν) (thinLaw q ν) := by
+  refine (stochasticLE_def _ _).2 fun s hs hu ↦ ?_
+  rw [thinLaw_apply, thinLaw_apply]
+  refine tsum_le_tsum fun k ↦ ?_
+  gcongr ν {k} * ?_
+  exact (stochasticLE_binomial_of_le_prob k hpq).measure_le hs hu
 
 end TauCeti.Probability
 

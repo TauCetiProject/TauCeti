@@ -111,6 +111,15 @@ lemma mem_legsCompl_iff [IsSeparated f] {p : I → Fin k} {T : Over B} {x : I �
       (graphSection (x i)).isClosedEmbedding.isClosed_range.closure_eq]
   simp only [mem_legsCompl_iff_notMem_support, h]
 
+/-- The preimage of `legsCompl` under base change in `T` is contained in `legsCompl` for the base
+changes of the legs. If `f` is separated the two are equal, by `legsCompl_comp`. -/
+lemma preimage_legsCompl_le_comp (p : I → Fin k) {T T' : Over B} (φ : T' ⟶ T)
+    (x : I → (T ⟶ Over.mk f)) (j : Fin k) :
+    baseChangeMap f φ ⁻¹ᵁ legsCompl p x j ≤ legsCompl p (fun i ↦ φ ≫ x i) j :=
+  fun _ hz ↦ mem_legsCompl_iff_notMem_support.mpr fun i hi hz' ↦
+    mem_legsCompl_iff_notMem_support.mp hz i hi
+      (Scheme.Hom.apply_mem_support_ker (graphSection_comp_baseChangeMap φ (x i)) hz')
+
 /-- If `f` is separated, the complement of the graphs commutes with base change in `T`. -/
 lemma legsCompl_comp [IsSeparated f] (p : I → Fin k) {T T' : Over B} (φ : T' ⟶ T)
     (x : I → (T ⟶ Over.mk f)) (j : Fin k) :
@@ -198,6 +207,13 @@ instance pullback_legsCompl_faithful [IsSeparated f] [SmoothOfRelativeDimension 
   exact FiniteLocallyFreeSheaf.pullback_ι_faithful_of_isEffectiveCartier
     (isRelativeEffectiveCartier_prod_ker_finset (f := pullback.fst T.hom f)
       fun i _ ↦ graphSection_fst (x i)).isEffectiveCartier
+
+/-- Without legs, `legsCompl p x j` is everything, so restriction of vector bundles to it is an
+equivalence. -/
+instance pullback_legsCompl_isEquivalence [IsEmpty I] (p : I → Fin k) {T : Over B}
+    (x : I → (T ⟶ Over.mk f)) (j : Fin k) :
+    (FiniteLocallyFreeSheaf.pullback (legsCompl p x j).ι).IsEquivalence :=
+  FiniteLocallyFreeSheaf.isEquivalence_pullback_ι_of_eq_top (legsCompl_eq_top x isEmptyElim)
 
 end LegsCompl
 
