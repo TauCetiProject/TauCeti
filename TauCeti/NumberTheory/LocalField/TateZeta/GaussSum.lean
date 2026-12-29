@@ -269,11 +269,9 @@ theorem fourierIntegral_ramifiedTestVector_mul [MeasurableSpace K] [BorelSpace K
     have hv := congrArg (fun g : compactlySupported ℂ K ℂ ↦ (g : LocallyConstant K ℂ) v)
       (compactlySupportedRep_ramifiedTestVector (ω := ω) hu)
     simpa [coe_compactlySupportedRep_units, Units.smul_def] using hv
-  rw [hf, VectorFourier.fourierIntegral_const_smul, Pi.smul_apply,
-    normalizedAbsoluteValue_of_mem_unitFiltration_zero (inv_mem hu), Module.finrank_self,
-    NNRat.cast_one, one_pow, inv_one, one_smul, inv_inv, Units.smul_def, smul_eq_mul,
-    smul_eq_mul] at h
-  rw [Fourier.fourierIntegral_eq_vectorFourierIntegral, ← h]
+  rw [hf, VectorFourier.fourierIntegral_const_smul,
+    normalizedAbsoluteValue_of_mem_unitFiltration_zero (inv_mem hu)] at h
+  simpa [Fourier.fourierIntegral_eq_vectorFourierIntegral, Units.smul_def] using h.symm
 
 variable [MeasurableSpace K] [BorelSpace K] {ψ : AddChar K Circle} (hψ : Continuous ψ) (h1 : ψ ≠ 1)
 
@@ -441,7 +439,7 @@ theorem fourierCompactlySupported_ramifiedTestVector (hω : ¬ unitFiltration K 
           localGaussSum ψ ω ϖ) •
         compactlySupportedRep ℂ Kˣ K ℂ (ϖ ^ (-(ψ.conductorExponent + characterConductorExp K ω)))
           (ramifiedTestVector ω⁻¹) := by
-  set n : ℤ := ψ.conductorExponent + characterConductorExp K ω
+  set n : ℤ := ψ.conductorExponent + characterConductorExp K ω with hn
   refine compactlySupported.ext fun x ↦ ?_
   simp only [Submodule.coe_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
     coe_compactlySupportedRep_units, zpow_neg, inv_inv]
@@ -457,11 +455,15 @@ theorem fourierCompactlySupported_ramifiedTestVector (hω : ¬ unitFiltration K 
       simp only [u, Units.val_mk0, zpow_neg, Units.val_inv_eq_inv_val]
       field_simp
     have hu_val : (u : K) = ((ϖ ^ n : Kˣ) : K) * x := Units.val_mk0 hu0
-    rw [← hu_val, ramifiedTestVector_apply_of_mem hu,
-      _root_.inv_apply, Units.val_inv_eq_inv_val, inv_inv, localGaussSum_eq_fourierIntegral,
-      ← mul_assoc, ← Complex.ofReal_mul, natCard_rpow_neg_half_mul_rpow_half, Complex.ofReal_one,
-      one_mul, hxu, coe_fourierCompactlySupported_apply, selfDualMeasure_inv,
-      fourierIntegral_ramifiedTestVector_mul _ _ hu, zpow_neg, mul_comm]
+    have hq : (((Nat.card 𝓀[K] : ℝ) ^ (-(n : ℝ) / 2) : ℝ) : ℂ) *
+        (((Nat.card 𝓀[K] : ℝ) ^ ((n : ℝ) / 2) : ℝ) : ℂ) = 1 := by
+      rw [← Complex.ofReal_mul, natCard_rpow_neg_half_mul_rpow_half, Complex.ofReal_one]
+    rw [← hu_val, ramifiedTestVector_apply_of_mem hu, localGaussSum_eq_fourierIntegral, hxu,
+      coe_fourierCompactlySupported_apply, selfDualMeasure_inv,
+      fourierIntegral_ramifiedTestVector_mul _ _ hu]
+    simp only [← hn, _root_.inv_apply, Units.val_inv_eq_inv_val, inv_inv, zpow_neg]
+    linear_combination (-(ω u : ℂ) * Fourier.fourierIntegral ψ⁻¹ ψ.selfDualMeasure
+      (ramifiedTestVector ω : LocallyConstant K ℂ) ((ϖ ^ n : Kˣ) : K)⁻¹) * hq
   · rw [fourierCompactlySupported_ramifiedTestVector_apply_eq_zero ω hψ h1 hω hx,
       ramifiedTestVector_apply_of_valuation_ne_one _
         (fun h ↦ hx ((hϖ.valuation_zpow_mul_eq_one_iff n x).1 h)), mul_zero]
@@ -628,11 +630,18 @@ theorem epsilonFactor_of_ramified (hω : ¬ unitFiltration K 0 ≤ ω.ker) {ϖ :
     coe_normalizedAbsCpowCharacter_apply_eq_zpow,
     normalizedValuation_zpow_of_eq_ofAdd_one ((isUniformizer_def ϖ).1 hϖ), toAdd_ofAdd,
     ← map_inv, ← zpow_neg, neg_neg]
-  rw [Complex.ofReal_cpow (Nat.cast_nonneg _), Complex.ofReal_natCast, ← Complex.cpow_int_mul,
-    show ∀ a g b c d : ℂ, a * g * (b * c * d) = b * (a * c) * g * d from
-      fun _ _ _ _ _ ↦ by ring, ← Complex.cpow_add _ _ hq]
-  congr 4
-  push_cast
+  rw [Complex.ofReal_cpow (Nat.cast_nonneg _), Complex.ofReal_natCast, ← Complex.cpow_int_mul]
+  -- The two powers of `q` combine to `q ^ ((1/2 - s) n)`.
+  have hexp : (Nat.card 𝓀[K] : ℂ) ^
+        (((-((ψ.conductorExponent + characterConductorExp K ω : ℤ) : ℝ) / 2 : ℝ)) : ℂ) *
+      (Nat.card 𝓀[K] : ℂ) ^
+        (((-(ψ.conductorExponent + characterConductorExp K ω) : ℤ) : ℂ) * -(1 - s)) =
+      (Nat.card 𝓀[K] : ℂ) ^ ((1 / 2 - s) * (ψ.conductorExponent + characterConductorExp K ω)) := by
+    rw [← Complex.cpow_add _ _ hq]
+    congr 1
+    push_cast
+    ring
+  rw [← hexp]
   ring
 
 include hψ h1 in
