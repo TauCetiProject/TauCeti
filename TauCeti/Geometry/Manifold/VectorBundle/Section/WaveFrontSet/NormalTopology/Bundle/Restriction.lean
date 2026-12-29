@@ -453,7 +453,7 @@ nonzero covectors, closed in the complement of the zero section. The normal topo
 `M` are continuous. -/
 theorem isInducing_restrictCLM :
     IsInducing fun (u : BundleWaveFrontSpace F V Γ) i ↦ restrictCLM (U := U i) subset_rfl u := by
-  have hΓU := ScalarWaveFrontSpace.isInducing_restrictCLM hU hΓ hcone hΓ0
+  have hΓU := ScalarWaveFrontSpace.isInducing_restrictCLM (𝕜 := ℝ) hU hΓ hcone hΓ0
   -- The scalar statement, for the contractions with all the smooth sections of `V*`.
   have hscalar := (IsInducing.piMap fun _ ↦ hΓU).comp (isInducing_contractCLM F V Γ)
   -- The contraction with the restriction of `ε` to `U i`.

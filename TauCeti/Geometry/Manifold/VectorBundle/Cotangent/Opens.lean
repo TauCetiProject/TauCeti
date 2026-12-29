@@ -115,7 +115,7 @@ theorem openInclusion_snd_eq_zero_iff (U : Opens M) {z : CotangentBundle I U} :
 theorem snd_ne_zero_of_mem_preimage_openInclusion {U : Opens M} {Γ : Set (CotangentBundle I M)}
     (hΓ0 : ∀ p ∈ Γ, p.snd ≠ 0) :
     ∀ p ∈ openInclusion U ⁻¹' Γ, p.snd ≠ 0 :=
-  fun p hp ↦ (openInclusion_snd_eq_zero_iff U).not.1 (hΓ0 _ hp)
+  fun _ hp ↦ (openInclusion_snd_eq_zero_iff U).not.1 (hΓ0 _ hp)
 
 variable [IsManifold I 1 M]
 

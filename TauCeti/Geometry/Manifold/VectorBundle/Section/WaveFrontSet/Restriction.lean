@@ -182,8 +182,11 @@ theorem chartCone_preimage_openInclusion (Γ : Set (CotangentBundle I M)) (α : 
   refine Subset.antisymm (fun q hq ↦ ?_) fun q hq ↦
     (chartCone_inter_subset_chartCone_preimage_openInclusion α Γ subset_rfl hq).1
   obtain ⟨p, hp, hps, rfl⟩ := mem_chartCone_iff.1 hq
-  exact ⟨mem_chartCone_iff.2 ⟨_, hp, (mem_scalarDensityChart_opens_source_iff α).1 hps,
-    Prod.ext (scalarDensityChart_opens_apply α _).symm (readCovector_openInclusion α hps).symm⟩,
+  exact ⟨mem_chartCone_iff.2 ⟨CotangentBundle.openInclusion U p, hp,
+    CotangentBundle.proj_openInclusion U p ▸ (mem_scalarDensityChart_opens_source_iff α).1 hps,
+    Prod.ext (by
+      rw [CotangentBundle.proj_openInclusion]
+      exact (scalarDensityChart_opens_apply α _).symm) (readCovector_openInclusion α hps)⟩,
     (scalarDensityChart I α).map_source hps, mem_univ _⟩
 
 end Cone
@@ -265,8 +268,8 @@ theorem waveFrontSet_pullback_subtypeVal [MeasurableSpace E] [BorelSpace E]
   rw [isMicrolocallySmoothAt_iff_chartReading _ _ hs, ← readCovector_def,
     chartReading_pullback_subtypeVal, Distribution.isMicrolocallySmoothAt_restrictCLM_iff
       (scalarDensityChart_opens_target_subset _) hz, ← readCovector_openInclusion _ hs,
-    scalarDensityChart_opens_apply] at hsm
-  rw [isMicrolocallySmoothAt_iff_chartReading _ _
+    scalarDensityChart_opens_apply, CotangentBundle.openInclusion_def] at hsm
+  rw [CotangentBundle.openInclusion_def, isMicrolocallySmoothAt_iff_chartReading _ _
     ((mem_scalarDensityChart_opens_source_iff _).1 hs), ← readCovector_def]
   exact hsm
 
