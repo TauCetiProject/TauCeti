@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SplitExtension.BaseChange
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Automorphism
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.BaseChange
@@ -44,7 +43,7 @@ in the namespace `TauCeti.ConstantGroup`.
 
 * `nonempty_retract_biproduct`: a representation with a free orbit basis is a retract of a sum of
   representations in which the orbits of vectors of its weights are split off freely.
-* `exists_surjective_of_tensorPowRetractHull`: covers by retracts of sums of tensor powers of `U`.
+* `exists_tensorPowRetractHull_surjective`: covers by retracts of sums of tensor powers of `U`.
 * `exists_isLeftResolution_tensorPowRetractHull`: the criterion for generation above.
 * `exists_forall_exists_isLeftResolution_tensorPowRetractHull`: the existence of `U`.
 * `exists_forall_exists_isLeftResolution_tensorPowRetractHull_semidirectProduct`: the existence of
@@ -224,7 +223,7 @@ that the weights which split off `U` generate `G` as a monoid, and such that the
 weight vector is split off `U` freely. Then every finitely generated representation `X` is a
 quotient of a representation on a finite projective module which is a retract of a finite sum of
 tensor powers of `U` and has only weights which occur in `X`. -/
-theorem exists_surjective_of_tensorPowRetractHull (U : FGComoduleCat.{u, v, u} R C) {S : Set G}
+theorem exists_tensorPowRetractHull_surjective (U : FGComoduleCat.{u, v, u} R C) {S : Set G}
     (hS : ∀ g ∈ S, HasSplitWeight R G ((corestrict f.toCoalgHom).obj U) g)
     (hS' : Submonoid.closure S = ⊤) {g₀ : G} (hg₀ : HasSplitOrbitWeight f s U g₀)
     (X : FGComoduleCat.{u, v, u} R C) :
@@ -280,18 +279,19 @@ theorem exists_isLeftResolution_tensorPowRetractHull (U : FGComoduleCat.{u, v, u
     (fun X hX ↦ ⟨hX.1, hX.2.2⟩) (fun X _ hXT ↦ ?_) V hV
     (hasWeightsIn_setOf_weightSpace_ne_bot R G _)).imp
       fun K ↦ Exists.imp fun ε hK ↦ ⟨hK.1, fun n ↦ (hK.2 n).2⟩
-  obtain ⟨E, hE, hUE, hEX, p, hp⟩ := h.exists_surjective_of_tensorPowRetractHull U hS hS' hg₀ X
+  obtain ⟨E, hE, hUE, hEX, p, hp⟩ := h.exists_tensorPowRetractHull_surjective U hS hS' hg₀ X
   exact ⟨E, ⟨hE, hUE, hEX.mono (hasWeightsIn_iff_subset.mp hXT)⟩, p, hp⟩
 
 end Resolution
 
-section Existence
+section Generator
 
-variable {R : Type u} [CommRing R] {C : Type v} [CommRing C] [HopfAlgebra R C] {G : Type w}
-  [CommGroup G] {Γ : Type*} [Group Γ] [Finite Γ] [MulAction Γ G] {f : C →ₐc[R] MonoidAlgebra R G}
+variable {R : Type u} [CommSemiring R] {C : Type v} [CommSemiring C] [HopfAlgebra R C] {G : Type w}
+  [CommMonoid G] {Γ : Type*} [Group Γ] [Finite Γ] [MulAction Γ G] {f : C →ₐc[R] MonoidAlgebra R G}
   {s : Γ →* WithConv (C →ₐ[R] R)} (h : IsSplitExtension f s (.ofMulAction R Γ G))
 
-include h in
+include h
+
 /-- If `G` is finitely generated, then there is a representation `U` on a finite projective module
 and a finite nonempty family of weights which generates `G` as a monoid, such that for each of
 these weights the `Γ`-orbit of some weight vector is split off `U` freely. -/
@@ -311,6 +311,14 @@ theorem exists_isProjective_forall_hasSplitOrbitWeight [IsMulFG G] :
   have hU : Module.Projective R U :=
     inferInstanceAs (Module.Projective R (Fin (n + 1) × Fin (Nat.card Γ) → R))
   exact ⟨U, (isProjective_iff U).mpr hU, n, wt, hwt', hb.hasSplitOrbitWeight⟩
+
+end Generator
+
+section Existence
+
+variable {R : Type u} [CommRing R] {C : Type v} [CommRing C] [HopfAlgebra R C] {G : Type w}
+  [CommGroup G] {Γ : Type*} [Group Γ] [Finite Γ] [MulAction Γ G] {f : C →ₐc[R] MonoidAlgebra R G}
+  {s : Γ →* WithConv (C →ₐ[R] R)} (h : IsSplitExtension f s (.ofMulAction R Γ G))
 
 include h in
 /-- **An integral tensor generator.** Let `L` be a split extension of a finite group `Γ` by `D(G)`,
@@ -344,18 +352,6 @@ end Existence
 end IsSplitExtension
 
 section SemidirectProduct
-
-/-- For an action of a finite group `Γ` on a commutative group `G` by automorphisms, `D(G) ⋊ Γ` is a
-split extension of `Γ` by `D(G)`. -/
-theorem isSplitExtension_semidirectProduct_monoidAlgebraAut (R : Type u) [CommRing R] (Γ : Type u)
-    [Group Γ] [Finite Γ] (G : Type u) [CommGroup G] [MulDistribMulAction Γ G] :
-    IsSplitExtension (action (DiagonalizableGroup.monoidAlgebraAut R Γ G)).coordinateInl.hom
-      ((semidirectPoint _ R).comp SemidirectProduct.inr) (.ofMulAction R Γ G) :=
-  isSplitExtension_semidirectProduct _ _ fun γ x ↦ by
-    induction x using MonoidAlgebra.induction_linear with
-    | zero => simp
-    | add x y hx hy => rw [map_add, map_add, hx, hy]
-    | single g r => simp
 
 /-- **An integral tensor generator for `D(G) ⋊ Γ`.** Let a finite group `Γ` act on a finitely
 generated commutative group `G` by automorphisms. There is a single representation `U` of the group

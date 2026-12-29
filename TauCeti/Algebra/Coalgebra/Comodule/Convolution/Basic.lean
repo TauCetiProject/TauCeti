@@ -85,7 +85,7 @@ theorem Hom.map_convolutionAction (f : Hom R C M N) (g : WithConv (C →ₗ[R] R
 
 /-- The coaction of `f ⇀ m` is obtained from the coaction of `m` by letting `f` act on `C`, which
 is a comodule over itself. -/
-theorem coact_convolutionAction (f : WithConv (C →ₗ[R] R)) (m : M) :
+theorem _root_.WithConv.coact_convolutionAction (f : WithConv (C →ₗ[R] R)) (m : M) :
     coact (R := R) (C := C) (convolutionAction f m) =
       (convolutionAction (M := C) f).lTensor M (coact (R := R) (C := C) m) := by
   have hf : convolutionAction (M := C) f =
@@ -98,6 +98,6 @@ the coalgebra. -/
 theorem convolutionAction_eq_self_iff {f : WithConv (C →ₗ[R] R)} {m : M} :
     convolutionAction f m = m ↔
       (convolutionAction (M := C) f).lTensor M (coact (R := R) (C := C) m) = coact m := by
-  rw [← coact_convolutionAction, coact_inj]
+  rw [← f.coact_convolutionAction, coact_inj]
 
 end TauCeti.Comodule

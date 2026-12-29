@@ -7,9 +7,10 @@ module
 
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.Algebra.Coalgebra.Comodule.ExternalTensor
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Adjoin
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.ExternalTensor
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # External tensor products of finite comodules
@@ -25,6 +26,9 @@ tensor products.
 If the matrix coefficients of two families of comodules span `B` and `C`, those of the external
 tensor products of their members span `B ⊗[R] C`
 (`TauCeti.FGComoduleCat.iSup_matrixCoefficientSubmodule_externalTensor`).
+
+Corestricting an external tensor product along a tensor product `f ⊗ g` of coalgebra maps is
+corestricting its two factors (`CoalgHom.corestrictExternalTensorIso`).
 
 This construction needs neither multiplication on the coalgebras nor a field assumption.
 
@@ -143,3 +147,46 @@ theorem iSup_matrixCoefficientSubmodule_externalTensor {ι κ : Type*}
   exact iSup_mono fun j ↦ Comodule.map₂_matrixCoefficientSubmodule_le_externalTensor
 
 end TauCeti.FGComoduleCat
+
+namespace CoalgHom
+
+open TauCeti TauCeti.FGComoduleCat
+
+universe u v₁ v₂ w₁ w₂ x
+
+variable {R : Type u} [CommSemiring R]
+  {B : Type v₁} {C : Type v₂} {B' : Type w₁} {C' : Type w₂}
+  [AddCommMonoid B] [Module R B] [Coalgebra R B] [AddCommMonoid C] [Module R C] [Coalgebra R C]
+  [AddCommMonoid B'] [Module R B'] [Coalgebra R B'] [AddCommMonoid C'] [Module R C']
+  [Coalgebra R C']
+  (f : B →ₗc[R] B') (g : C →ₗc[R] C')
+  (M : FGComoduleCat.{u, v₁, x} R B) (N : FGComoduleCat.{u, v₂, x} R C)
+
+attribute [local instance] Comodule.externalTensor
+
+/-- Corestricting an external tensor product along `f ⊗ g` is corestricting its two factors along
+`f` and along `g`. The isomorphism is the identity of the tensor-product module. -/
+noncomputable def corestrictExternalTensorIso :
+    (corestrict (Coalgebra.TensorProduct.map f g)).obj (externalTensor R B C M N) ≅
+      externalTensor R B' C' ((corestrict f).obj M) ((corestrict g).obj N) :=
+  isoOfLinearEquiv (LinearEquiv.refl R (M ⊗[R] N)) <| by
+    -- Both comodules have carrier `M ⊗[R] N` by definition, and their comodule structures are the
+    -- two sides of `Comodule.externalTensor_corestrict`.
+    exact TensorProduct.map_refl_id_comp_of_eq (R₀ := R) (C₀ := B' ⊗[R] C') (M := M ⊗[R] N)
+      (congrArg (fun ρ : Comodule R (B' ⊗[R] C') (M ⊗[R] N) ↦ ρ.coact)
+        (Comodule.externalTensor_corestrict (M := M) (N := N) f g)).symm
+
+/-- The comparison `corestrictExternalTensorIso` is the identity on the underlying module. -/
+@[simp]
+theorem corestrictExternalTensorIso_hom_toLinearMap :
+    (f.corestrictExternalTensorIso g M N).hom.hom.toLinearMap = LinearMap.id :=
+  (isoOfLinearEquiv_hom_toLinearMap _ _).trans LinearEquiv.refl_toLinearMap
+
+/-- The inverse of `corestrictExternalTensorIso` is the identity on the underlying module. -/
+@[simp]
+theorem corestrictExternalTensorIso_inv_toLinearMap :
+    (f.corestrictExternalTensorIso g M N).inv.hom.toLinearMap = LinearMap.id :=
+  (isoOfLinearEquiv_inv_toLinearMap _ _).trans <|
+    (congrArg _ LinearEquiv.refl_symm).trans LinearEquiv.refl_toLinearMap
+
+end CoalgHom

@@ -19,10 +19,8 @@ the internal tensor product, naturally in both factors. For coordinate Hopf alge
 this is restriction along the diagonal of the affine group, the representation-side
 fusion identification used in Hecke data.
 
-More generally, `TauCeti.FGComoduleCat.pairFusion` is the restriction of an external tensor product
-along a pair of homomorphisms to two groups, and
-`TauCeti.FGComoduleCat.corestrictExternalTensorIso` is the restriction along a product of two
-homomorphisms.
+More generally, `CoalgHom.pairFusion` is the restriction of an external tensor product along a pair
+of homomorphisms to two groups.
 
 See Fargues–Scholze, *Geometrization of the local Langlands correspondence*, §VIII.4, pp. 290–291.
 -/
@@ -131,92 +129,52 @@ theorem diagonalFusionIso_inv_app (P : FGComoduleCat.{u, v, x} R H × FGComodule
     (diagonalFusionIso R H).inv.app P = (diagonalFusion R H P.1 P.2).inv :=
   (rfl)
 
-section Pair
+end TauCeti.FGComoduleCat
 
-universe v₁ v₂ w₁ w₂
+namespace CoalgHom
 
-variable {R}
-variable {B : Type v₁} {C : Type v₂} {B' : Type w₁} {C' : Type w₂}
-  [AddCommMonoid B] [Module R B] [Coalgebra R B] [AddCommMonoid C] [Module R C] [Coalgebra R C]
-  [AddCommMonoid B'] [Module R B'] [Coalgebra R B'] [AddCommMonoid C'] [Module R C']
-  [Coalgebra R C']
+open CategoryTheory TauCeti TauCeti.FGComoduleCat
 
-/-- Corestricting an external tensor product along `f ⊗ g` is corestricting its two factors along
-`f` and along `g`. The isomorphism is the identity of the tensor-product module. -/
-noncomputable def corestrictExternalTensorIso (f : B →ₗc[R] B') (g : C →ₗc[R] C')
-    (M : FGComoduleCat.{u, v₁, x} R B) (N : FGComoduleCat.{u, v₂, x} R C) :
-    (corestrict (Coalgebra.TensorProduct.map f g)).obj (externalTensor R B C M N) ≅
-      externalTensor R B' C' ((corestrict f).obj M) ((corestrict g).obj N) :=
-  isoOfLinearEquiv (LinearEquiv.refl R (M ⊗[R] N)) <| by
-    -- Both comodules have carrier `M ⊗[R] N` by definition, and their comodule structures are the
-    -- two sides of `Comodule.externalTensor_corestrict`.
-    exact TensorProduct.map_refl_id_comp_of_eq (R₀ := R) (C₀ := B' ⊗[R] C') (M := M ⊗[R] N)
-      (congrArg (fun ρ : Comodule R (B' ⊗[R] C') (M ⊗[R] N) ↦ ρ.coact)
-        (Comodule.externalTensor_corestrict (M := M) (N := N) f g)).symm
+universe u v v₁ v₂ x
 
-/-- The comparison `corestrictExternalTensorIso` is the identity on the underlying module. -/
-@[simp]
-theorem corestrictExternalTensorIso_hom_toLinearMap (f : B →ₗc[R] B') (g : C →ₗc[R] C')
-    (M : FGComoduleCat.{u, v₁, x} R B) (N : FGComoduleCat.{u, v₂, x} R C) :
-    (corestrictExternalTensorIso f g M N).hom.hom.toLinearMap = LinearMap.id :=
-  (rfl)
+variable {R : Type u} [CommSemiring R] {H : Type v} [Semiring H] [Bialgebra R H]
+  {B : Type v₁} {C : Type v₂} [AddCommMonoid B] [Module R B] [Coalgebra R B]
+  [AddCommMonoid C] [Module R C] [Coalgebra R C]
+  (f : B →ₗc[R] H) (g : C →ₗc[R] H)
+  (M : FGComoduleCat.{u, v₁, x} R B) (N : FGComoduleCat.{u, v₂, x} R C)
 
-/-- The inverse of `corestrictExternalTensorIso` is the identity on the underlying module. -/
-@[simp]
-theorem corestrictExternalTensorIso_inv_toLinearMap (f : B →ₗc[R] B') (g : C →ₗc[R] C')
-    (M : FGComoduleCat.{u, v₁, x} R B) (N : FGComoduleCat.{u, v₂, x} R C) :
-    (corestrictExternalTensorIso f g M N).inv.hom.toLinearMap = LinearMap.id :=
-  (rfl)
-
-variable {H}
-
-/-- Corestricting the external tensor product `M ⊠ N` along `b ⊗ c ↦ f b * g c` gives the same
-coaction as the tensor product of the corestrictions of `M` along `f` and of `N` along `g`. -/
-theorem corestrict_mulCoalgHom_comp_map_obj_externalTensor_coact (f : B →ₗc[R] H) (g : C →ₗc[R] H)
-    (M : FGComoduleCat.{u, v₁, x} R B) (N : FGComoduleCat.{u, v₂, x} R C) :
-    Comodule.coact (R := R) (C := H)
-      (M := (corestrict ((Bialgebra.mulCoalgHom R H).comp (Coalgebra.TensorProduct.map f g))).obj
-        (externalTensor R B C M N)) =
-    Comodule.coact (R := R) (C := H)
-      (M := tensor R H ((corestrict f).obj M) ((corestrict g).obj N)) := by
-  refine Eq.trans ?_ (corestrict_mulCoalgHom_obj_externalTensor_coact R H
-    ((corestrict f).obj M) ((corestrict g).obj N))
-  refine (Comodule.corestrictCoact_comp (M := externalTensor R B C M N)
-    (Coalgebra.TensorProduct.map f g) (Bialgebra.mulCoalgHom R H)).trans ?_
-  -- Both comodules have carrier `M ⊗[R] N` by definition.
-  exact congrArg (fun ρ : Comodule R (H ⊗[R] H) (M ⊗[R] N) ↦
-    letI := ρ
-    Comodule.corestrictCoact (M := M ⊗[R] N) (Bialgebra.mulCoalgHom R H))
-      (Comodule.externalTensor_corestrict (M := M) (N := N) f g).symm
+attribute [local instance] Comodule.tensor Comodule.externalTensor
 
 /-- Let `f : B → H` and `g : C → H` be coalgebra maps to a bialgebra. Corestricting the external
 tensor product `M ⊠ N` along `b ⊗ c ↦ f b * g c` gives the tensor product of the corestrictions of
 `M` and `N`. For homomorphisms `f' : G → G₁` and `g' : G → G₂` of affine groups this is the
 restriction of `M ⊠ N` along `(f', g') : G → G₁ × G₂`. -/
-noncomputable def pairFusion (f : B →ₗc[R] H) (g : C →ₗc[R] H)
-    (M : FGComoduleCat.{u, v₁, x} R B) (N : FGComoduleCat.{u, v₂, x} R C) :
+noncomputable def pairFusion :
     (corestrict ((Bialgebra.mulCoalgHom R H).comp (Coalgebra.TensorProduct.map f g))).obj
         (externalTensor R B C M N) ≅
       tensor R H ((corestrict f).obj M) ((corestrict g).obj N) :=
-  isoOfLinearEquiv (LinearEquiv.refl R (M ⊗[R] N)) <| by
-    -- Both comodules have carrier `M ⊗[R] N` by definition.
-    exact TensorProduct.map_refl_id_comp_of_eq (R₀ := R) (C₀ := H) (M := M ⊗[R] N)
-      (corestrict_mulCoalgHom_comp_map_obj_externalTensor_coact f g M N)
+  ((Coalgebra.TensorProduct.map f g).corestrictCompIso (Bialgebra.mulCoalgHom R H)).app _ ≪≫
+    (corestrict (Bialgebra.mulCoalgHom R H)).mapIso (f.corestrictExternalTensorIso g M N) ≪≫
+      diagonalFusion R H _ _
 
 /-- The comparison `pairFusion` is the identity on the underlying module. -/
 @[simp]
-theorem pairFusion_hom_toLinearMap (f : B →ₗc[R] H) (g : C →ₗc[R] H)
-    (M : FGComoduleCat.{u, v₁, x} R B) (N : FGComoduleCat.{u, v₂, x} R C) :
-    (pairFusion f g M N).hom.hom.toLinearMap = LinearMap.id :=
-  (rfl)
+theorem pairFusion_hom_toLinearMap :
+    (f.pairFusion g M N).hom.hom.toLinearMap = LinearMap.id := by
+  rw [pairFusion, Iso.trans_hom, Iso.trans_hom, toLinearMap_comp, toLinearMap_comp, Iso.app_hom,
+    corestrictCompIso_hom_app_toLinearMap, Functor.mapIso_hom, corestrict_map_toLinearMap,
+    corestrictExternalTensorIso_hom_toLinearMap, diagonalFusion_hom_toLinearMap]
+  -- All carriers are `M ⊗[R] N` by definition, and both sides are the identity of this module.
+  rfl
 
 /-- The inverse of `pairFusion` is the identity on the underlying module. -/
 @[simp]
-theorem pairFusion_inv_toLinearMap (f : B →ₗc[R] H) (g : C →ₗc[R] H)
-    (M : FGComoduleCat.{u, v₁, x} R B) (N : FGComoduleCat.{u, v₂, x} R C) :
-    (pairFusion f g M N).inv.hom.toLinearMap = LinearMap.id :=
-  (rfl)
+theorem pairFusion_inv_toLinearMap :
+    (f.pairFusion g M N).inv.hom.toLinearMap = LinearMap.id := by
+  rw [pairFusion, Iso.trans_inv, Iso.trans_inv, toLinearMap_comp, toLinearMap_comp, Iso.app_inv,
+    corestrictCompIso_inv_app_toLinearMap, Functor.mapIso_inv, corestrict_map_toLinearMap,
+    corestrictExternalTensorIso_inv_toLinearMap, diagonalFusion_inv_toLinearMap]
+  -- All carriers are `M ⊗[R] N` by definition, and both sides are the identity of this module.
+  rfl
 
-end Pair
-
-end TauCeti.FGComoduleCat
+end CoalgHom

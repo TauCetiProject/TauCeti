@@ -153,7 +153,10 @@ noncomputable def corestrictCompBaseChangeIso (f : C →ₗc[R] D) :
       (.trans ?_ (congrArg (_ ∘ₗ ·) (isoOfLinearEquiv_hom_toLinearMap _ _)).symm)
     exact (LinearMap.id_comp _).trans <|
       (baseChange_map_toLinearMap R D A ((corestrict f).map g)).trans <|
-        (baseChange_map_toLinearMap R C A g).symm.trans (LinearMap.comp_id _).symm
+        (congrArg (LinearMap.baseChange A) (corestrict_map_toLinearMap f g)).trans <|
+          (baseChange_map_toLinearMap R C A g).symm.trans <|
+            (corestrict_map_toLinearMap _ ((baseChange R C A).map g)).symm.trans
+              (LinearMap.comp_id _).symm
 
 /-- The components of `corestrictCompBaseChangeIso` are the identity on the underlying modules. -/
 @[simp]

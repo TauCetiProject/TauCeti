@@ -6,29 +6,29 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.EnoughFree
 public import TauCeti.CategoryTheory.Monoidal.ListTensor
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.RetractHull
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Bounded
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Comp
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Diagonal
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.SumOfUnits
+import TauCeti.CategoryTheory.ObjectProperty.ColimitsOfShape
 
 /-!
 # Resolutions of representations of finite products of groups
 
 Let `G i` be a finite family of affine group schemes over a commutative ring `R`, and let `𝒰 i` be a
 class of representations of `G i` which contains enough free comodules
-(`TauCeti.FGComoduleCat.ContainsEnoughFree`). Then the finite sums of exterior products `⊠ i, M i`
-with `M i` in `𝒰 i` contain enough free comodules for the product of the `G i`. For, if `D i` is a
-finite projective coalgebra for each `i` and the family is not empty, then a finite free comodule
-over the tensor product of the `D i` is an exterior product of finite free comodules over the `D i`.
-The sums are needed for the empty family, where the only exterior product is the unit.
+(`CategoryTheory.ObjectProperty.ContainsEnoughFree`). Then the finite sums of exterior products
+`⊠ i, M i` with `M i` in `𝒰 i` contain enough free comodules for the product of the `G i`. For, if
+`D i` is a finite projective coalgebra for each `i` and the family is not empty, then a finite free
+comodule over the tensor product of the `D i` is an exterior product of finite free comodules over
+the `D i`. The sums are needed for the empty family, where the only exterior product is the unit.
 
 So over every `R`-algebra `A`, in the universe of `R`, every representation of the product on a
 finite projective module has a left resolution by extensions of scalars to `A` of finite sums of
-exterior products over `R`, in which only finitely many weights occur.
+exterior products over `R`, in which only finitely many weights occur. This is
+`CategoryTheory.ObjectProperty.ContainsEnoughFree.exists_isLeftResolution_baseChange`.
 
 If the objects of `𝒰 i` are retracts of finite sums of tensor powers of a representation `U i`, then
 the finite sums of exterior products are retracts of finite sums of tensor powers of `⨁ i, U i`,
@@ -41,12 +41,10 @@ where the product acts on `U i` through the projection to `G i`.
 
 ## Main results
 
-* `TauCeti.FGComoduleCat.ContainsEnoughFree.sumsOfExteriorProducts`: finite sums of exterior
-  products contain enough free comodules, if the classes of the factors do.
+* `CategoryTheory.ObjectProperty.ContainsEnoughFree.sumsOfExteriorProducts`: finite sums of
+  exterior products contain enough free comodules, if the classes of the factors do.
 * `TauCeti.FGComoduleCat.sumsOfExteriorProducts_le_tensorPowRetractHull`: comparison with the tensor
   powers of `⨁ i, U i`.
-* `TauCeti.FGComoduleCat.ContainsEnoughFree.exists_isLeftResolution_baseChange`: resolutions over
-  all `R`-algebras.
 
 ## References
 
@@ -65,16 +63,6 @@ namespace TauCeti.FGComoduleCat
 universe u
 
 variable {R : Type u} [CommRing R]
-
-/-- If every element of the bialgebra `B` is a scalar, then the corestriction along `f : B → C` of a
-`B`-comodule on a finite free `R`-module is a finite sum of copies of the unit. -/
-private theorem isSumOfUnits_corestrict_of_algebraMap_surjective {B C : Type u} [CommRing B]
-    [Bialgebra R B] [CommRing C] [Bialgebra R C] (f : B →ₐc[R] C)
-    (hB : Function.Surjective (algebraMap R B)) (M : FGComoduleCat.{u, u, u} R B)
-    [Module.Free R M] : IsSumOfUnits ((corestrict f.toCoalgHom).obj M) :=
-  (corestrict.{u, u, u, u} f.toCoalgHom).map_isSumOfUnits <|
-    isSumOfUnits_of_fixedSubcomodule_eq_top
-      (Comodule.fixedSubcomodule_eq_top_of_algebraMap_surjective (M := M) hB)
 
 section ExteriorProduct
 
@@ -124,9 +112,7 @@ theorem sumsOfExteriorProducts_le
     [𝒲.IsClosedUnderFiniteProducts]
     (h : ∀ i M, 𝒰 i M → 𝒲 ((corestrict (includeFactor R H i).hom.toCoalgHom).obj M)) :
     sumsOfExteriorProducts 𝒰 ≤ 𝒲 := by
-  -- An object isomorphic to `X` is a product of the family with the single member `X`.
-  have : 𝒲.IsClosedUnderIsomorphisms := ⟨fun e hX ↦
-    𝒲.prop_of_isLimit_fan (Fan.isLimitMkOfUnique e.symm Unit) fun _ ↦ hX⟩
+  have := 𝒲.isClosedUnderIsomorphisms_of_isClosedUnderLimitsOfShape (Discrete PUnit.{1})
   rintro X ⟨l, -, -, κ, _, M, hM, ⟨e⟩⟩
   exact 𝒲.prop_of_iso e.symm <| 𝒲.prop_of_isLimit_fan (biproduct.isLimit _) fun k ↦
     𝒲.prop_listTensor fun i _ ↦ h i _ (hM k i)
@@ -140,20 +126,20 @@ theorem sumsOfExteriorProducts_le_tensorPowRetractHull {U : ∀ i, FGComoduleCat
       (⨁ fun i ↦ (corestrict (includeFactor R H i).hom.toCoalgHom).obj (U i)) :=
   sumsOfExteriorProducts_le fun i _ hM ↦
     tensorPowRetractHull_le_iff.mpr
-      ((tensorPowRetractHull _).prop_of_retract
-        ⟨biproduct.ι (fun i ↦ (corestrict (includeFactor R H i).hom.toCoalgHom).obj (U i)) i,
-          biproduct.π _ i, biproduct.ι_π_self _ i⟩ (tensorPowRetractHull_self _)) _
+      ((tensorPowRetractHull _).prop_of_retract ((biproduct.bicone fun i ↦
+        (corestrict (includeFactor R H i).hom.toCoalgHom).obj (U i)).retract i)
+          (tensorPowRetractHull_self _)) _
       (tensorPowRetractHull_obj (corestrict (includeFactor R H i).hom.toCoalgHom) (h i _ hM))
 
 /-- **Enough free comodules for a finite product.** If for each `i` the class `𝒰 i` of
 representations of `G i` contains enough free comodules, then so does the class of finite sums of
 exterior products of objects of the `𝒰 i`, for the product of the `G i`. -/
-theorem ContainsEnoughFree.sumsOfExteriorProducts (h : ∀ i, ContainsEnoughFree (𝒰 i)) :
-    ContainsEnoughFree (sumsOfExteriorProducts 𝒰) := by
+theorem _root_.CategoryTheory.ObjectProperty.ContainsEnoughFree.sumsOfExteriorProducts
+    (h : ∀ i, (𝒰 i).ContainsEnoughFree) : (sumsOfExteriorProducts 𝒰).ContainsEnoughFree := by
   classical
   have key := iteratedTensorProductDesc_induction R H (includeFactor R H)
     (P := fun l X g ↦
-      ContainsEnoughFree ((sumsOfListTensor 𝒰 l).inverseImage (corestrict g.hom.toCoalgHom)))
+      ((sumsOfListTensor 𝒰 l).inverseImage (corestrict g.hom.toCoalgHom)).ContainsEnoughFree)
     (fun X g e ↦ ?_) (fun i l Y g hi hY ↦ ?_)
   · obtain ⟨l, hl, hl', key⟩ := key
     rw [iteratedTensorProductDesc_includeFactor] at key
@@ -165,14 +151,16 @@ theorem ContainsEnoughFree.sumsOfExteriorProducts (h : ∀ i, ContainsEnoughFree
     choose M hM using fun i ↦ (h i).nonempty.exists_prop
     refine .of_finite_of_projective fun n ↦ ?_
     obtain ⟨κ, hκ, ⟨i⟩⟩ := isSumOfUnits_iff.mp <|
-      isSumOfUnits_corestrict_of_algebraMap_surjective g.hom (fun x ↦
-        ⟨e x, (e.symm.commutes (e x)).symm.trans (e.symm_apply_apply x)⟩) (free R X (Fin n → R))
+      (corestrict.{u, u, u, u} g.hom.toCoalgHom).map_isSumOfUnits <|
+        isSumOfUnits_of_fixedSubcomodule_eq_top (X := free R X (Fin n → R)) <|
+          Comodule.fixedSubcomodule_eq_top_of_algebraMap_surjective fun x ↦
+            ⟨e x, (e.symm.commutes (e x)).symm.trans (e.symm_apply_apply x)⟩
     exact ⟨κ, hκ, fun _ ↦ M, fun _ ↦ hM, ⟨i⟩⟩
   · refine (h i).externalTensor hY fun M N hM ⟨κ, hκ, M', hM', ⟨e⟩⟩ ↦ ?_
     rw [ObjectProperty.prop_inverseImage_iff, tensorProductDesc_hom]
     refine ⟨κ, hκ, fun k ↦ Function.update (M' k) i M,
       fun k ↦ (Function.forall_update_iff _ _).mpr ⟨hM, fun j _ ↦ hM' k j⟩,
-      ⟨pairFusion _ _ M N ≪≫ (Iso.refl _ ⊗ᵢ e) ≪≫ leftDistributor _ _ ≪≫
+      ⟨CoalgHom.pairFusion _ _ M N ≪≫ (Iso.refl _ ⊗ᵢ e) ≪≫ leftDistributor _ _ ≪≫
         biproduct.mapIso fun k ↦ eqToIso ?_⟩⟩
     beta_reduce
     rw [listTensor_cons, Function.update_self]
@@ -180,29 +168,5 @@ theorem ContainsEnoughFree.sumsOfExteriorProducts (h : ∀ i, ContainsEnoughFree
       rw [Function.update_of_ne (ne_of_mem_of_not_mem hj hi)])
 
 end ExteriorProduct
-
-/-- **Resolutions over all `R`-algebras.** Suppose that the class `𝒲` of representations over `R`
-contains enough free comodules. Then for every `R`-algebra `A` in the universe of `R`, every
-representation `V` over `A` on a finite projective module has a left resolution whose terms are
-finite projective modules and extensions of scalars `A ⊗[R] W` of objects `W` of `𝒲`. For every
-homomorphism from a diagonalizable group over `A`, only finitely many weights occur in the
-resolution. -/
-theorem ContainsEnoughFree.exists_isLeftResolution_baseChange {C : Type u} [CommRing C]
-    [Bialgebra R C] {𝒲 : ObjectProperty (FGComoduleCat.{u, u, u} R C)}
-    (h : ContainsEnoughFree 𝒲) (A : Type u) [CommRing A] [Algebra R A]
-    (V : FGComoduleCat.{u, u, u} A (A ⊗[R] C)) (hV : isProjective A _ V) :
-    ∃ (K : ChainComplex (FGComoduleCat.{u, u, u} A (A ⊗[R] C)) ℕ) (ε : K.X 0 ⟶ V),
-      IsLeftResolution ε ∧
-        (∀ n, 𝒲.map (FGComoduleCat.baseChange.{u, u, u, u} R C A) (K.X n) ∧
-          isProjective A _ (K.X n)) ∧
-        ∀ {X : Type*} (f : A ⊗[R] C →ₗc[A] MonoidAlgebra A X),
-          ∃ S : Finset X, ∀ n, ∀ x ∉ S, DiagonalizableGroup.weightSpace (K.X n) f x = ⊥ := by
-  obtain ⟨K, ε, hε, hK, E, hE, hKE⟩ :=
-    (h.baseChange (A := A) fun _ ↦ 𝒲.prop_map_obj _).exists_isLeftResolution V hV
-  refine ⟨K, ε, hε, hK, fun f ↦ ?_⟩
-  obtain ⟨S, hS⟩ := DiagonalizableGroup.exists_finset_forall_weightSpace_eq_bot f hE
-  refine ⟨S, fun n ↦ ?_⟩
-  have := (isProjective_iff _).mp (hK n).2
-  exact hS _ (hKE n)
 
 end TauCeti.FGComoduleCat

@@ -11,19 +11,20 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.BaseChan
 public import TauCeti.Algebra.Coalgebra.Comodule.Free.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Free.ExternalTensor
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Basic
-import TauCeti.Algebra.Coalgebra.Comodule.Finite.Iso
 
 /-!
 # Finite free comodules
 
 Let `C` be a finite projective coalgebra over `R`. The free `C`-comodule on a finite `R`-module `K`
 is finite over `R`, so it is an object `TauCeti.FGComoduleCat.free R C K` of the category of finite
-comodules. Every finite comodule is a quotient of the free comodule on some `R^n`. A surjection onto
-the free comodule on a projective module `K` splits.
+comodules. Morphisms from it to a finite comodule `V` are the linear maps from `K` to `V`. Every
+finite comodule is a quotient of the free comodule on some `R^n`. A surjection onto the free
+comodule on a projective module `K` splits.
 
 ## Main definitions
 
 * `TauCeti.FGComoduleCat.free`: the free comodule on a finite module, as a finite comodule.
+* `TauCeti.FGComoduleCat.freeHomEquiv`: the universal property of the free comodule.
 * `TauCeti.FGComoduleCat.freeCongr`: linearly equivalent modules have isomorphic free comodules.
 * `TauCeti.FGComoduleCat.externalTensorFreeIso`: the external tensor product of free comodules is
   free.
@@ -96,32 +97,85 @@ theorem freeCongr_hom_toLinearMap {K' : Type w} [AddCommMonoid K'] [Module R K']
   (congrArg Comodule.Hom.toLinearMap (ComoduleCat.freeIsoOfLinearEquiv_hom R C e)).trans
     (Comodule.Hom.freeMap_toLinearMap _)
 
-variable {R C}
+variable {K} in
+/-- The inverse of `freeCongr R C e` is `id ⊗ e.symm` on the underlying modules. -/
+@[simp]
+theorem freeCongr_inv_toLinearMap {K' : Type w} [AddCommMonoid K'] [Module R K']
+    [Module.Finite R K'] (e : K ≃ₗ[R] K') :
+    (freeCongr R C e).inv.hom.toLinearMap = e.symm.toLinearMap.lTensor _ :=
+  -- By definition, the inverse of `freeCongr R C e` is that of `ComoduleCat.freeIsoOfLinearEquiv`.
+  (congrArg Comodule.Hom.toLinearMap (ComoduleCat.freeIsoOfLinearEquiv_inv R C e)).trans
+    (Comodule.Hom.freeMap_toLinearMap _)
+
+variable {R C K}
+
+section HomEquiv
+
+variable {V W : FGComoduleCat.{u, v, max u v w} R C}
+
+/-- **The universal property of the free comodule.** Morphisms from the free comodule on `K` to a
+finite comodule `V` are the linear maps from `K` to `V`. -/
+def freeHomEquiv : (free R C K ⟶ V) ≃ₗ[R] (K →ₗ[R] V) :=
+  -- By definition, `free R C K` is the module `WithConv (Module.Dual R C) ⊗[R] K` with the comodule
+  -- structure `Comodule.free`. This is used in the next lemmas as well.
+  homLinearEquiv _ _ ≪≫ₗ Comodule.Hom.freeEquiv
+
+/-- The universal property restricts a morphism to the generators `1 ⊗ k`. -/
+@[simp]
+theorem freeHomEquiv_apply (f : free R C K ⟶ V) (k : K) :
+    freeHomEquiv f k = f ((1 : WithConv (Module.Dual R C)) ⊗ₜ[R] k) :=
+  (congrArg (fun q ↦ Comodule.Hom.freeEquiv (R := R) (C := C) (M := K) (V := V) q k)
+    (homLinearEquiv_apply f)).trans (Comodule.Hom.freeEquiv_apply _ k)
+
+/-- The morphism which extends a linear map is `Comodule.Hom.freeLift`. -/
+private theorem freeHomEquiv_symm_eq (g : K →ₗ[R] V) :
+    (freeHomEquiv.symm g : free R C K ⟶ V) = ofHom (Comodule.Hom.freeLift g) :=
+  (homLinearEquiv_symm_apply _).trans <|
+    congrArg ObjectProperty.homMk (Comodule.Hom.freeEquiv_symm_apply g)
+
+/-- The morphism which extends the linear map `g` contracts the coaction of `g k`. -/
+@[simp]
+theorem freeHomEquiv_symm_tmul (g : K →ₗ[R] V) (φ : WithConv (Module.Dual R C)) (k : K) :
+    (freeHomEquiv.symm g : free R C K ⟶ V) (φ ⊗ₜ[R] k) =
+      LinearMap.tensorComponent φ.ofConv (Comodule.coact (R := R) (C := C) (g k)) :=
+  (congrArg (fun q : free R C K ⟶ V ↦ q (φ ⊗ₜ[R] k)) (freeHomEquiv_symm_eq g)).trans
+    (Comodule.Hom.freeLift_tmul g φ k)
+
+/-- The morphism which extends the linear map `g` takes the value `g k` on the generator `1 ⊗ k`. As
+a simp lemma it has priority over `freeHomEquiv_symm_tmul`, which also applies to `1 ⊗ k`. -/
+@[simp high]
+theorem freeHomEquiv_symm_one_tmul (g : K →ₗ[R] V) (k : K) :
+    (freeHomEquiv.symm g : free R C K ⟶ V) ((1 : WithConv (Module.Dual R C)) ⊗ₜ[R] k) = g k :=
+  (congrArg (fun q : free R C K ⟶ V ↦ q ((1 : WithConv (Module.Dual R C)) ⊗ₜ[R] k))
+    (freeHomEquiv_symm_eq g)).trans (Comodule.Hom.freeLift_one_tmul g k)
+
+/-- The universal property is natural in the target. -/
+theorem freeHomEquiv_comp (f : free R C K ⟶ V) (p : V ⟶ W) :
+    freeHomEquiv (f ≫ p) = p.hom.toLinearMap ∘ₗ freeHomEquiv f :=
+  LinearMap.ext fun k ↦ (freeHomEquiv_apply (f ≫ p) k).trans <|
+    (ConcreteCategory.comp_apply f p _).trans (congrArg p (freeHomEquiv_apply f k)).symm
+
+end HomEquiv
 
 /-- Every finite comodule over a finite projective coalgebra is a quotient of the free comodule on
 some `R^n`. -/
 theorem exists_free_surjective (V : FGComoduleCat.{u, v, max u v} R C) :
     ∃ (n : ℕ) (p : free R C (Fin n → R) ⟶ V), Function.Surjective p := by
   obtain ⟨n, g, hg⟩ := Module.Finite.exists_fin' R V
-  refine ⟨n, ofHom (Comodule.Hom.freeLift g), fun v ↦ ?_⟩
+  refine ⟨n, freeHomEquiv.symm g, fun v ↦ ?_⟩
   obtain ⟨x, rfl⟩ := hg v
-  exact ⟨1 ⊗ₜ x, Comodule.Hom.freeLift_one_tmul g x⟩
+  exact ⟨_, freeHomEquiv_symm_one_tmul g x⟩
 
+variable (K) in
 /-- **Free comodules on projective modules are projective.** A morphism from the free comodule on a
 projective module lifts along every surjective morphism. -/
 theorem exists_comp_eq_of_free [Module.Projective R K] {V W : FGComoduleCat.{u, v, max u v w} R C}
     (f : free R C K ⟶ V) (p : W ⟶ V) (hp : Function.Surjective p) :
     ∃ g : free R C K ⟶ W, g ≫ p = f := by
-  -- By definition, `free R C K` is the module `WithConv (Module.Dual R C) ⊗[R] K` with the
-  -- comodule structure `Comodule.free`.
-  let f' : Comodule.Hom R C (WithConv (Module.Dual R C) ⊗[R] K) V := f.hom
-  obtain ⟨g, hg⟩ := Module.projective_lifting_property p.hom.toLinearMap
-    (Comodule.Hom.freeEquiv f') hp
-  exact ⟨ofHom (Comodule.Hom.freeLift g), ObjectProperty.hom_ext _ <|
-    (Comodule.Hom.comp_freeLift p.hom g).trans <| (congrArg _ hg).trans <|
-      (Comodule.Hom.freeEquiv_symm_apply _).symm.trans (Comodule.Hom.freeEquiv.symm_apply_apply f')⟩
+  obtain ⟨g, hg⟩ := Module.projective_lifting_property p.hom.toLinearMap (freeHomEquiv f) hp
+  exact ⟨freeHomEquiv.symm g, freeHomEquiv.injective <| by
+    rw [freeHomEquiv_comp, LinearEquiv.apply_symm_apply, hg]⟩
 
-variable {K} in
 /-- A surjection onto the free comodule on a projective module splits. -/
 theorem nonempty_retract_free_of_surjective [Module.Projective R K]
     {W : FGComoduleCat.{u, v, max u v w} R C} (p : W ⟶ free R C K) (hp : Function.Surjective p) :
@@ -144,8 +198,7 @@ variable (R : Type u) [CommSemiring R]
 `K ⊗[R] L`. -/
 def externalTensorFreeIso :
     externalTensor R B C (free R B K) (free R C L) ≅ free R (B ⊗[R] C) (K ⊗[R] L) :=
-  isoOfLinearEquiv (Comodule.externalTensorFreeEquiv R B C K L)
-    Comodule.map_externalCoact_externalTensorFreeEquiv
+  (ComoduleCat.isFG (R := R) (C := B ⊗[R] C)).isoMk (ComoduleCat.externalTensorFreeIso R B C K L)
 
 /-- The isomorphism `externalTensorFreeIso` is `Comodule.externalTensorFreeEquiv` on the underlying
 modules. -/
@@ -153,7 +206,15 @@ modules. -/
 theorem externalTensorFreeIso_hom_toLinearMap :
     (externalTensorFreeIso R B C K L).hom.hom.toLinearMap =
       (Comodule.externalTensorFreeEquiv R B C K L).toLinearMap :=
-  isoOfLinearEquiv_hom_toLinearMap _ _
+  ComoduleCat.externalTensorFreeIso_hom_toLinearMap R B C K L
+
+/-- The inverse of `externalTensorFreeIso` is the inverse of `Comodule.externalTensorFreeEquiv` on
+the underlying modules. -/
+@[simp]
+theorem externalTensorFreeIso_inv_toLinearMap :
+    (externalTensorFreeIso R B C K L).inv.hom.toLinearMap =
+      (Comodule.externalTensorFreeEquiv R B C K L).symm.toLinearMap :=
+  ComoduleCat.externalTensorFreeIso_inv_toLinearMap R B C K L
 
 end ExternalTensor
 
@@ -167,19 +228,29 @@ variable (R : Type u) [CommSemiring R] (C : Type v) [AddCommMonoid C] [Module R 
 /-- The scalar extension of the free comodule on `K` is the free comodule on `A ⊗[R] K`. -/
 def baseChangeFreeIso :
     (baseChange.{u, v, max u v w, u} R C A).obj (free R C K) ≅ free A (A ⊗[R] C) (A ⊗[R] K) :=
-  (isoOfBijective (M := free A (A ⊗[R] C) (A ⊗[R] K))
+  (isoOfLinearEquiv (M := free A (A ⊗[R] C) (A ⊗[R] K))
     (N := (baseChange.{u, v, max u v w, u} R C A).obj (free R C K))
-    (Comodule.freeBaseChangeHom R C K A) (Comodule.freeBaseChangeHom_bijective A)).symm
+    (Comodule.freeBaseChangeEquiv R C K A).symm <| by
+      let := Comodule.baseChange (R := R) (H := C) (M := WithConv (Module.Dual R C) ⊗[R] K) A
+      rw [← Comodule.freeBaseChangeHom_toLinearMap]
+      exact (Comodule.freeBaseChangeHom R C K A).map_coact).symm
 
-/-- The inverse of `baseChangeFreeIso` is `Comodule.freeBaseChangeHom` on the underlying modules. -/
+/-- The isomorphism `baseChangeFreeIso` is `Comodule.freeBaseChangeEquiv` on the underlying
+modules. -/
+@[simp]
+theorem baseChangeFreeIso_hom_toLinearMap :
+    (baseChangeFreeIso R C K A).hom.hom.toLinearMap =
+      (Comodule.freeBaseChangeEquiv R C K A).toLinearMap :=
+  (isoOfLinearEquiv_inv_toLinearMap _ _).trans
+    (congrArg _ (Comodule.freeBaseChangeEquiv R C K A).symm_symm)
+
+/-- The inverse of `baseChangeFreeIso` is the inverse of `Comodule.freeBaseChangeEquiv` on the
+underlying modules. -/
 @[simp]
 theorem baseChangeFreeIso_inv_toLinearMap :
     (baseChangeFreeIso R C K A).inv.hom.toLinearMap =
-      (Comodule.freeBaseChangeEquiv R C K A).symm.toLinearMap := by
-  have h := isoOfBijective_hom (M := free A (A ⊗[R] C) (A ⊗[R] K))
-    (N := (baseChange.{u, v, max u v w, u} R C A).obj (free R C K))
-    (Comodule.freeBaseChangeHom R C K A) (Comodule.freeBaseChangeHom_bijective A)
-  exact (congrArg (fun q ↦ q.hom.toLinearMap) h).trans (Comodule.freeBaseChangeHom_toLinearMap A)
+      (Comodule.freeBaseChangeEquiv R C K A).symm.toLinearMap :=
+  isoOfLinearEquiv_hom_toLinearMap _ _
 
 end BaseChange
 

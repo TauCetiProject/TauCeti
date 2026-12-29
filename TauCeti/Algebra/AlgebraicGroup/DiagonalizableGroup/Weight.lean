@@ -374,22 +374,18 @@ theorem convolutionAction_convPrecomp_of_mem_weightSpace {π : C →ₗc[R] Mono
   simp
 
 /-- Convolution by a functional pulled back along `π` commutes with the coaction of `R[X]`. -/
-theorem corestrictCoact_convolutionAction_convPrecomp (π : C →ₗc[R] MonoidAlgebra R X)
-    (ψ : MonoidAlgebra R X →ₗ[R] R) (v : V) :
+theorem _root_.CoalgHom.corestrictCoact_convolutionAction_convPrecomp
+    (π : C →ₗc[R] MonoidAlgebra R X) (ψ : MonoidAlgebra R X →ₗ[R] R) (v : V) :
     Comodule.corestrictCoact π (Comodule.convolutionAction (π.convPrecomp (toConv ψ)) v) =
       (Comodule.convolutionAction (M := V) (π.convPrecomp (toConv ψ))).rTensor _
         (Comodule.corestrictCoact π v) := by
-  have hv : v ∈ ⨆ x, weightSpace V π x := by
-    rw [(isInternal_weightSpace V π).submodule_iSup_eq_top]
-    exact Submodule.mem_top
-  induction hv using Submodule.iSup_induction' with
-  | zero => simp only [map_zero]
-  | add v w _ _ hv hw => simp only [map_add, hv, hw]
-  | mem x v hv =>
-    have hv' : Comodule.corestrictCoact π v = v ⊗ₜ MonoidAlgebra.single x 1 :=
-      (LinearMap.congr_fun (Comodule.corestrictCoact_eq_lTensor π) v).trans (mem_weightSpace.mp hv)
-    rw [convolutionAction_convPrecomp_of_mem_weightSpace hv, map_smul, hv', LinearMap.rTensor_tmul,
-      convolutionAction_convPrecomp_of_mem_weightSpace hv, TensorProduct.smul_tmul']
+  let : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict (M := V) π
+  exact (Comodule.Hom.ofMapWeightSpace (Comodule.convolutionAction (M := V)
+    (π.convPrecomp (toConv ψ))) fun x v hv ↦ by
+      rw [← weightSpace_eq_comoduleWeightSpace] at hv ⊢
+      rw [convolutionAction_convPrecomp_of_mem_weightSpace hv]
+      exact Submodule.smul_mem _ _ hv).coact_apply_of_toLinearMap_eq
+        (Comodule.Hom.ofMapWeightSpace_toLinearMap _ _) v
 
 variable (V) in
 /-- **The image of convolution by the pullback along `π` of the coefficient functional of `x` is

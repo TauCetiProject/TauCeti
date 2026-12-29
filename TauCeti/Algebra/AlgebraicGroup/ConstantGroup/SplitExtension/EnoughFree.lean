@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SplitExtension.TensorGeneration
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProductResolution
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.LeftResolution
 
 /-!
 # Tensor generation for powers of extensions of a finite group by a diagonalizable group
@@ -14,12 +15,13 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.ProductResolution
 Let `L` be a split extension of a finite group `Γ` by the diagonalizable group `D(G)` of a
 commutative group `G`, over a commutative ring `R`; for example `L = D(G) ⋊ Γ`. We show that the
 tensor powers of a representation `U` of `L` give enough free comodules
-(`TauCeti.FGComoduleCat.ContainsEnoughFree`), under the conditions on `U` of
-`TauCeti.ConstantGroup.IsSplitExtension.exists_isLeftResolution_tensorPowRetractHull`. Since that
-property passes to finite products of groups and to extensions of scalars, this gives resolutions of
-the representations of the powers `L^I`, over all `R`-algebras, by finite sums of exterior products
-of representations of `L` over `R`. These are retracts of finite sums of tensor powers of a single
-representation of `L^I` over `R`.
+(`CategoryTheory.ObjectProperty.ContainsEnoughFree`), under the conditions on `U` of
+`TauCeti.ConstantGroup.IsSplitExtension.exists_isLeftResolution_tensorPowRetractHull`. That property
+passes to finite products of groups and to extensions of scalars. So for every `R`-algebra `A` in
+the universe of `R`, we obtain resolutions of the representations of the powers `L^I` over `A` on
+finite projective modules. The terms are extensions of scalars of finite sums of exterior products
+of representations of `L` over `R`. These sums are retracts of finite sums of tensor powers of a
+single representation of `L^I` over `R`.
 
 For a finite `Γ`-stable set `T` of characters let `τ` be the functional on functions on `L` which
 restricts a function to `D(G)` and sums its coefficients at the characters in `T`. It acts on every
@@ -54,117 +56,57 @@ universe u v w x
 
 namespace TauCeti.ConstantGroup
 
-variable {R : Type u} [CommRing R] {C : Type v} [CommRing C] [HopfAlgebra R C] {G : Type w}
-
-/-- The functional on functions on `L` which sums the coefficients at the characters in `T` of the
-restriction to `D(G)`. -/
-private noncomputable def weightSum [Monoid G] (f : C →ₐc[R] MonoidAlgebra R G) (T : Finset G) :
-    WithConv (C →ₗ[R] R) :=
-  f.toCoalgHom.convPrecomp (toConv (∑ g ∈ T, monoidCoeff R G g))
-
-section Monoid
-
-variable [Monoid G] {f : C →ₐc[R] MonoidAlgebra R G} {T : Finset G}
-  {M : Type*} [AddCommGroup M] [Module R M] [Comodule R C M]
-
-/-- The functional `weightSum f T` is the sum of the coefficient functionals for the elements of
-`T`. -/
-private theorem weightSum_eq_sum :
-    weightSum f T = ∑ g ∈ T, f.toCoalgHom.convPrecomp (toConv (monoidCoeff R G g)) := by
-  rw [weightSum, toConv_sum, map_sum]
-
-/-- The functional `weightSum f T` is idempotent for convolution. -/
-private theorem isIdempotentElem_weightSum : IsIdempotentElem (weightSum f T) := by
-  rw [weightSum_eq_sum]
-  exact (DiagonalizableGroup.orthogonalIdempotents_convPrecomp_monoidCoeff
-    f.toCoalgHom).isIdempotentElem_sum
-
-/-- The functional `weightSum f T` acts on vectors of weight `g` as the identity if `g ∈ T`, and as
-zero otherwise. -/
-private theorem convolutionAction_weightSum_of_mem [DecidableEq G] {g : G} {m : M}
-    (hm : m ∈ DiagonalizableGroup.weightSpace M f.toCoalgHom g) :
-    convolutionAction (weightSum f T) m = if g ∈ T then m else 0 := by
-  rw [weightSum, DiagonalizableGroup.convolutionAction_convPrecomp_of_mem_weightSpace hm]
-  simp [Finsupp.single_apply, ite_smul]
-
-/-- The weights of `M` lie in `T` if and only if `weightSum f T` acts as the identity. -/
-private theorem hasWeightsIn_iff_weightSum (M : FGComoduleCat.{u, v, x} R C) :
-    HasWeightsIn R G ((corestrict f.toCoalgHom).obj M) T ↔
-      ∀ m : M, convolutionAction (weightSum f T) m = m := by
-  classical
-  refine ⟨fun h m ↦ ?_, fun h ↦ hasWeightsIn_iff.mpr fun g hg ↦
-    (Submodule.eq_bot_iff _).mpr fun m hm ↦ ?_⟩
-  · -- The comodule `(corestrict f.toCoalgHom).obj M` is by definition `M` with the comodule
-    -- structure `Corestrict f.toCoalgHom`.
-    have hg (g : G) :
-        convolutionAction (M := M) (f.toCoalgHom.convPrecomp (toConv (monoidCoeff R G g))) m =
-          weightProj R G ((corestrict f.toCoalgHom).obj M) g m :=
-      LinearMap.congr_fun
-        (DiagonalizableGroup.convolutionAction_convPrecomp_monoidCoeff M f.toCoalgHom g) m
-    rw [weightSum_eq_sum, map_sum, LinearMap.sum_apply]
-    exact (Finset.sum_congr rfl fun g _ ↦ hg g).trans
-      (HasWeightsIn.sum_weightProj (V := (corestrict f.toCoalgHom).obj M) h m)
-  · rw [← DiagonalizableGroup.weightSpace_eq_weightSpace_corestrict_obj] at hm
-    exact (h m).symm.trans
-      ((convolutionAction_weightSum_of_mem (M := M) hm).trans (ite_eq_right hg))
-
-end Monoid
-
 namespace IsSplitExtension
 
-variable [CommMonoid G] {Γ : Type*} [Group Γ] [Finite Γ] [MulAction Γ G]
+variable {R : Type u} [CommRing R] {C : Type v} [CommRing C] [HopfAlgebra R C] {G : Type w}
+  [CommMonoid G] {Γ : Type*} [Group Γ] [Finite Γ] [MulAction Γ G]
   {f : C →ₐc[R] MonoidAlgebra R G} {s : Γ →* WithConv (C →ₐ[R] R)}
   (h : IsSplitExtension f s (.ofMulAction R Γ G)) {T : Finset G}
 
 include h
 
-/-- For a `Γ`-stable finite set `T`, the action of `weightSum f T` commutes with `L`. -/
+/-- For a `Γ`-stable finite set `T`, the action of `f.toCoalgHom.weightSum T` commutes with `L`. -/
 private theorem coact_weightSum (hT : ∀ (γ : Γ), ∀ g ∈ T, γ • g ∈ T) {M : Type*} [AddCommGroup M]
     [Module R M] [Comodule R C M] (m : M) :
-    coact (R := R) (C := C) (convolutionAction (weightSum f T) m) =
-      (convolutionAction (weightSum f T)).rTensor C (coact (R := R) (C := C) m) := by
-  have hΓ (γ : Γ) : convolutionAction (weightSum f T) ∘ₗ basePointsRepresentation (H := C) M (s γ) =
-      basePointsRepresentation (H := C) M (s γ) ∘ₗ convolutionAction (weightSum f T) := by
+    coact (R := R) (C := C) (convolutionAction (f.toCoalgHom.weightSum T) m) =
+      (convolutionAction (f.toCoalgHom.weightSum T)).rTensor C (coact (R := R) (C := C) m) := by
+  let P : Module.End R M := convolutionAction (f.toCoalgHom.weightSum T)
+  have hΓ (γ : Γ) : P ∘ₗ basePointsRepresentation (H := C) M (s γ) =
+      basePointsRepresentation (H := C) M (s γ) ∘ₗ P := by
     ext m
-    simp only [weightSum_eq_sum, map_sum, LinearMap.comp_apply, LinearMap.sum_apply]
+    simp only [P, CoalgHom.weightSum_eq_sum, map_sum, LinearMap.comp_apply, LinearMap.sum_apply]
     refine (Finset.sum_equiv (MulAction.toPerm γ) (fun g ↦ ⟨hT γ g, fun hg ↦ ?_⟩) fun g _ ↦
       (h.convolutionAction_convPrecomp_monoidCoeff_smul_basePointsRepresentation γ g m).symm).symm
     simpa using hT γ⁻¹ _ hg
-  let F := h.homOfCommute (convolutionAction (weightSum f T)) (LinearMap.ext fun m ↦
-    (DiagonalizableGroup.corestrictCoact_convolutionAction_convPrecomp f.toCoalgHom _ m).symm) hΓ
-  have hF : F.toLinearMap = convolutionAction (weightSum f T) :=
-    LinearMap.ext (h.homOfCommute_apply _ _ _)
-  have := F.map_coact_apply m
-  rw [hF, h.homOfCommute_apply] at this
-  exact this.symm
+  let F := h.homOfCommute P (LinearMap.ext fun m ↦ by
+    simp only [P, CoalgHom.weightSum_def]
+    exact (f.toCoalgHom.corestrictCoact_convolutionAction_convPrecomp _ m).symm) hΓ
+  exact F.coact_apply_of_toLinearMap_eq (LinearMap.ext (h.homOfCommute_apply _ _ _)) m
 
 omit [Finite Γ] in
 /-- On the coset of `γ`, a function of weight `g` on `L` is a multiple of the character `γ • g`. -/
 private theorem restrictMulRight_of_mem_weightSpace {g : G} {x : C}
     (hx : x ∈ DiagonalizableGroup.weightSpace C f.toCoalgHom g) (γ : Γ) :
     ∃ r : R, f.restrictMulRight (s γ) x = MonoidAlgebra.single (γ • g) r := by
-  have h₁ := h.map_restrictMulRight_comul γ 1 x
-  have hx' : (f : C →ₐ[R] MonoidAlgebra R G).toLinearMap.lTensor C (Coalgebra.comul (R := R) x) =
-      x ⊗ₜ MonoidAlgebra.single g 1 := DiagonalizableGroup.mem_weightSpace.mp hx
-  rw [map_one, BialgHom.restrictMulRight_one, mul_one, ← LinearMap.map_comp_lTensor,
-    LinearMap.comp_apply, hx', map_tmul, Representation.ofMulAction_single] at h₁
-  have h₂ := congrArg (fun t ↦ TensorProduct.lid R _ (Coalgebra.counit.rTensor _ t)) h₁
-  simp only [Coalgebra.rTensor_counit_comul, LinearMap.rTensor_tmul, lid_tmul, one_smul] at h₂
-  exact ⟨_, h₂.symm.trans (MonoidAlgebra.smul_single' _ _ _)⟩
+  have hγ := DiagonalizableGroup.map_eq_counit_smul_single_of_mem_weightSpace f.toCoalgHom
+    (h.basePointsRepresentation_mem_weightSpace γ hx)
+  rw [basePointsRepresentation_regular, MonoidAlgebra.smul_single'] at hγ
+  exact ⟨_, (f.restrictMulRight_apply (s γ) x).trans hγ⟩
 
 /-- The functions on `L` which have only weights in `T` form a finitely generated module. -/
 private theorem fg_range_weightSum :
-    (LinearMap.range (convolutionAction (M := C) (weightSum f T))).FG := by
+    (LinearMap.range (convolutionAction (M := C) (f.toCoalgHom.weightSum T))).FG := by
   classical
   let := Fintype.ofFinite Γ
-  let P : Module.End R C := convolutionAction (weightSum f T)
+  let P : Module.End R C := convolutionAction (f.toCoalgHom.weightSum T)
+  have hP : IsIdempotentElem P := (f.toCoalgHom.isIdempotentElem_weightSum T).map convolutionAction
   -- The function which is the character `γ • g` on the coset of `γ`, and `0` elsewhere.
   let b (p : Γ × T) : C :=
     h.isRightTransversal.algEquiv.symm (Pi.single p.1 (MonoidAlgebra.single (p.1 • p.2.val) 1))
   have hb (x : C) : P x ∈ Submodule.span R (Set.range b) := by
     have hPx : P x = ∑ g ∈ T,
         convolutionAction (f.toCoalgHom.convPrecomp (toConv (monoidCoeff R G g))) x := by
-      simp only [P, weightSum_eq_sum, map_sum, LinearMap.sum_apply]
+      simp only [P, CoalgHom.weightSum_eq_sum, map_sum, LinearMap.sum_apply]
     rw [hPx]
     refine Submodule.sum_mem _ fun g hg ↦ ?_
     choose r hr using h.restrictMulRight_of_mem_weightSpace
@@ -178,37 +120,19 @@ private theorem fg_range_weightSum :
     rw [this]
     exact Submodule.sum_mem _ fun γ _ ↦
       Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self _))
-  have hP : LinearMap.range P = (Submodule.span R (Set.range b)).map P := by
+  have hPb : LinearMap.range P = (Submodule.span R (Set.range b)).map P := by
     refine le_antisymm ?_ LinearMap.map_le_range
     rintro - ⟨x, rfl⟩
-    exact ⟨P x, hb x, LinearMap.congr_fun (isIdempotentElem_weightSum.map convolutionAction) x⟩
-  exact hP ▸ (Submodule.fg_span (Set.finite_range b)).map P
-
-omit h in
-/-- Every finitely generated module of functions on `L` has only weights in some finite `Γ`-stable
-set. -/
-private theorem exists_le_range_weightSum (N : Submodule R C) (hN : N.FG) :
-    ∃ T : Finset G, (∀ (γ : Γ), ∀ g ∈ T, γ • g ∈ T) ∧
-      N ≤ LinearMap.range (convolutionAction (M := C) (weightSum f T)) := by
-  classical
-  let := Fintype.ofFinite Γ
-  obtain ⟨S, hS⟩ := ((Submodule.fg_iff_compact N).mp hN).exists_finset_of_le_iSup
-    (DiagonalizableGroup.weightSpace C f.toCoalgHom)
-    (le_top.trans (DiagonalizableGroup.isInternal_weightSpace C _).submodule_iSup_eq_top.ge)
-  refine ⟨(Finset.univ ×ˢ S).image fun p : Γ × G ↦ p.1 • p.2, fun γ g hg ↦ ?_,
-    hS.trans (iSup₂_le fun g hg x hx ↦ ⟨x, ?_⟩)⟩
-  · obtain ⟨⟨δ, g⟩, hδ, rfl⟩ := Finset.mem_image.mp hg
-    exact Finset.mem_image.mpr ⟨(γ * δ, g),
-      Finset.mem_product.mpr ⟨Finset.mem_univ _, (Finset.mem_product.mp hδ).2⟩, mul_smul _ _ _⟩
-  · rw [convolutionAction_weightSum_of_mem hx, ite_eq_left]
-    exact Finset.mem_image.mpr ⟨(1, g), by simpa using hg, one_smul _ _⟩
+    exact ⟨P x, hb x, LinearMap.congr_fun hP x⟩
+  exact hPb ▸ (Submodule.fg_span (Set.finite_range b)).map P
 
 end IsSplitExtension
 
 section Generator
 
-variable {C : Type u} [CommRing C] [HopfAlgebra R C] [CommGroup G] {Γ : Type*} [Group Γ] [Finite Γ]
-  [MulAction Γ G] {f : C →ₐc[R] MonoidAlgebra R G} {s : Γ →* WithConv (C →ₐ[R] R)}
+variable {R : Type u} [CommRing R] {C : Type u} [CommRing C] [HopfAlgebra R C] {G : Type w}
+  [CommGroup G] {Γ : Type*} [Group Γ] [Finite Γ] [MulAction Γ G] {f : C →ₐc[R] MonoidAlgebra R G}
+  {s : Γ →* WithConv (C →ₐ[R] R)}
   (h : IsSplitExtension f s (.ofMulAction R Γ G))
 
 include h
@@ -220,29 +144,31 @@ powers of `U` contain enough free comodules. -/
 theorem IsSplitExtension.containsEnoughFree_tensorPowRetractHull (U : FGComoduleCat.{u, u, u} R C)
     {S : Set G} (hS : ∀ g ∈ S, HasSplitWeight R G ((corestrict f.toCoalgHom).obj U) g)
     (hS' : Submonoid.closure S = ⊤) {g₀ : G} (hg₀ : HasSplitOrbitWeight f s U g₀) :
-    ContainsEnoughFree (tensorPowRetractHull U) := by
+    (tensorPowRetractHull U).ContainsEnoughFree := by
   have : Module.Free R C := h.free
   refine .of_exists_surjective fun N hN ↦ ?_
-  obtain ⟨T, hT, hNT⟩ := exists_le_range_weightSum (Γ := Γ) (f := f) N hN
-  let P : Module.End R C := convolutionAction (weightSum f T)
-  have hP : IsIdempotentElem P := isIdempotentElem_weightSum.map convolutionAction
-  obtain ⟨D, _, _, _, i, r, hD, hD', hr, hi⟩ := exists_coalgHom_comp_eq_of_isIdempotentElem hP
-    (h.coact_weightSum hT) (coact_convolutionAction (weightSum f T)) h.fg_range_weightSum
+  obtain ⟨T, hT, hNT⟩ := f.toCoalgHom.exists_finset_le_range_convolutionAction_weightSum Γ hN
+  let P : Module.End R C := convolutionAction (f.toCoalgHom.weightSum T)
+  have hP : IsIdempotentElem P := (f.toCoalgHom.isIdempotentElem_weightSum T).map convolutionAction
+  obtain ⟨D, _, _, _, i, r, hD, hD', hr, hi⟩ := hP.exists_coalgHom_comp_eq
+    (h.coact_weightSum hT) (f.toCoalgHom.weightSum T).coact_convolutionAction h.fg_range_weightSum
   have hPi : P ∘ₗ i.toLinearMap = i.toLinearMap := by
     rw [← hi, LinearMap.comp_assoc]
     exact LinearMap.ext fun d ↦ congrArg i (hr d)
   refine ⟨D, _, _, _, hD, hD', i, r, hr, hNT.trans ?_, fun n ↦ ?_⟩
   · exact (congrArg LinearMap.range hi).ge.trans (LinearMap.range_comp_le_range r i.toLinearMap)
   let F : FGComoduleCat.{u, u, u} R C := (corestrict i).obj (FGComoduleCat.free R D (Fin n → R))
-  obtain ⟨E, -, hE, hE', p, hp⟩ := h.exists_surjective_of_tensorPowRetractHull U hS hS' hg₀ F
+  obtain ⟨E, -, hE, hE', p, hp⟩ := h.exists_tensorPowRetractHull_surjective U hS hS' hg₀ F
   have hF (X : FGComoduleCat.{u, u, u} R D) :
       HasWeightsIn R G ((corestrict f.toCoalgHom).obj ((corestrict i).obj X)) T :=
-    (hasWeightsIn_iff_weightSum _).mpr fun x ↦ convolutionAction_eq_self_iff.mpr <| by
-      -- By `corestrict_obj_coact_apply`, the coaction of `x` is the image under `X ⊗ i` of its
-      -- coaction over `D`.
-      have hx := congrArg (fun q ↦ q.lTensor X (coact (R := R) (C := D) (M := X) x)) hPi
-      exact (LinearMap.lTensor_comp_apply _ _ _ _).symm.trans hx
-  have hET := (hasWeightsIn_iff_weightSum E).mp (hE'.mono (hasWeightsIn_iff_subset.mp (hF _)))
+    (f.toCoalgHom.hasWeightsIn_corestrict_obj_iff _ T).mpr fun x ↦
+      convolutionAction_eq_self_iff.mpr <| by
+        -- By `corestrict_obj_coact_apply`, the coaction of `x` is the image under `X ⊗ i` of its
+        -- coaction over `D`.
+        have hx := congrArg (fun q ↦ q.lTensor X (coact (R := R) (C := D) (M := X) x)) hPi
+        exact (LinearMap.lTensor_comp_apply _ _ _ _).symm.trans hx
+  have hET := (f.toCoalgHom.hasWeightsIn_corestrict_obj_iff E T).mp <|
+    hE'.mono (hasWeightsIn_iff_subset.mp (hF _))
   refine ⟨E, hE, fun e ↦ ⟨r.lTensor E (coact e), ?_⟩, p, hp⟩
   rw [← LinearMap.lTensor_comp_apply, hi, convolutionAction_eq_self_iff.mp (hET e)]
 
@@ -251,7 +177,7 @@ module, such that the retracts of finite sums of tensor powers of `U` contain en
 comodules. -/
 theorem IsSplitExtension.exists_containsEnoughFree_tensorPowRetractHull [IsMulFG G] :
     ∃ U : FGComoduleCat.{u, u, u} R C, isProjective R C U ∧
-      ContainsEnoughFree (tensorPowRetractHull U) := by
+      (tensorPowRetractHull U).ContainsEnoughFree := by
   obtain ⟨U, hU, n, wt, hwt, hUwt⟩ := h.exists_isProjective_forall_hasSplitOrbitWeight
   exact ⟨U, hU, h.containsEnoughFree_tensorPowRetractHull U (S := Set.range wt)
     (Set.forall_mem_range.mpr fun i ↦ (hUwt i).hasSplitWeight_corestrict_obj) hwt (hUwt 0)⟩
@@ -296,9 +222,9 @@ theorem exists_forall_exists_isLeftResolution_tensorPower_semidirectProduct
     (isSplitExtension_semidirectProduct_monoidAlgebraAut R Γ
       G).exists_containsEnoughFree_tensorPowRetractHull
   refine ⟨U, hU, fun A _ _ V hV ↦ ?_⟩
-  obtain ⟨K, ε, hε, hK, hKf⟩ := (ContainsEnoughFree.sumsOfExteriorProducts fun _ : I ↦
-    h.mono (le_inf le_rfl (tensorPowRetractHull_le_iff.mpr hU))).exists_isLeftResolution_baseChange
-      A V hV
+  have hI := ObjectProperty.ContainsEnoughFree.sumsOfExteriorProducts fun _ : I ↦
+    h.mono (le_inf le_rfl (tensorPowRetractHull_le_iff.mpr hU))
+  obtain ⟨K, ε, hε, hK, hKf⟩ := hI.exists_isLeftResolution_baseChange A V hV
   refine ⟨K, ε, hε, fun n ↦ ⟨(hK n).2, (hK n).1, ?_⟩, hKf⟩
   obtain ⟨X, hX, ⟨e⟩⟩ := (hK n).1
   exact (tensorPowRetractHull _).prop_of_iso e (tensorPowRetractHull_obj _
