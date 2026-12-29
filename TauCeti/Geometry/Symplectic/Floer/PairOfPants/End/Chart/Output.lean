@@ -67,7 +67,8 @@ with the norm and signed longitudinal coordinate of the end chart `φ_∞`
   followed by the translation `w ↦ c + 1 w` is `ζ ↦ φ_∞(-ζ) + (c, 0)`; so a map read through it is
   `ζ ↦ u(φ_∞(-ζ) + (c, 0))`
   (`TauCeti.Floer.comp_realChart_ofReal_add_one_mul_comp_positiveEndChart_inf`).
-* `TauCeti.Floer.exchangeEndChart`: the positive end charts with the output end recentred at `c`.
+* `TauCeti.Floer.endOffset`, `TauCeti.Floer.exchangeEndChart`: the translation of each end when the
+  output end is recentred at `c`, and the positive end charts moved by it.
   The exchange `w ↦ 1 - w` of the inputs swaps the two input ends
   (`TauCeti.Floer.const_sub_exchangeEndChart_zero`, `TauCeti.Floer.const_sub_exchangeEndChart_one`)
   and carries the output end recentred at `c` to the output end recentred at `1 - c`, rotated by
@@ -426,28 +427,47 @@ theorem comp_realChart_ofReal_add_one_mul_comp_positiveEndChart_inf {α : Type*}
 
 /-! ### The output end recentred at `c` -/
 
+/-- **The offset of an end** when the output end is recentred at `c`: the translation `(c, 0)` on
+the output end, and `0` on the two input ends. -/
+noncomputable def endOffset (c : ℝ) (r : Puncture) : ℝ × ℝ :=
+  if r = inf then (c, 0) else 0
+
+/-- The offset of the output end is `(c, 0)`. -/
+@[simp]
+theorem endOffset_inf (c : ℝ) : endOffset c inf = (c, 0) :=
+  ite_eq_left rfl
+
+/-- The input ends are not moved. -/
+theorem endOffset_of_ne {c : ℝ} {r : Puncture} (hr : r ≠ inf) : endOffset c r = 0 :=
+  ite_eq_right hr
+
+/-- Recentring at `0` moves no end. -/
+@[simp]
+theorem endOffset_zero (r : Puncture) : endOffset 0 r = 0 := by
+  rw [endOffset, Prod.mk_zero_zero, ite_self]
+
 /-- **The positive end charts with output end recentred at `c`.** On the input ends this is the
 positive end chart `φ'_r` (`TauCeti.Floer.positiveEndChart`), and on the output end it is
 `ζ ↦ φ'_∞(ζ) + c`. For `0 ≤ c ≤ 1` these are the ends on which the member `c` of the
 input-exchange family `TauCeti.Floer.exchangePerturbation` is cylindrical. -/
 noncomputable def exchangeEndChart (c : ℝ) (r : Puncture) (ζ : ℝ × ℝ) : ℝ × ℝ :=
-  positiveEndChart r ζ + if r = inf then (c, 0) else 0
+  positiveEndChart r ζ + endOffset c r
 
 /-- On the output end, the recentred chart is `ζ ↦ φ'_∞(ζ) + c`. -/
 theorem exchangeEndChart_inf (c : ℝ) (ζ : ℝ × ℝ) :
     exchangeEndChart c inf ζ = positiveEndChart inf ζ + (c, 0) := by
-  rw [exchangeEndChart, ite_eq_left rfl]
+  rw [exchangeEndChart, endOffset_inf]
 
 /-- On an input end, the recentred chart is the positive end chart. -/
 theorem exchangeEndChart_of_ne_inf (c : ℝ) {r : Puncture} (hr : r ≠ inf) (ζ : ℝ × ℝ) :
     exchangeEndChart c r ζ = positiveEndChart r ζ := by
-  rw [exchangeEndChart, ite_eq_right hr, add_zero]
+  rw [exchangeEndChart, endOffset_of_ne hr, add_zero]
 
 /-- Recentring at `0` changes nothing. -/
 @[simp]
 theorem exchangeEndChart_zero (r : Puncture) : exchangeEndChart 0 r = positiveEndChart r := by
   funext ζ
-  rw [exchangeEndChart, Prod.mk_zero_zero, ite_self, add_zero]
+  rw [exchangeEndChart, endOffset_zero, add_zero]
 
 /-- The recentred charts have period one in the angular coordinate. -/
 theorem exchangeEndChart_add_one (c : ℝ) (r : Puncture) (s t : ℝ) :

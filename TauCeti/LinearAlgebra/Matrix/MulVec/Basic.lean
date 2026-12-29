@@ -69,7 +69,8 @@ the linear maps of the casts of `A` and of `A⁻¹` compose to the identity.
 
 A matrix invariant under row and column reindexing sends vectors invariant under the column
 permutation to vectors invariant under the row map. A matrix whose entries are those of another
-reindexed by an equivalence `e` multiplies the vectors reindexed by `e` as the other one does.
+with rows and columns reindexed by equivalences multiplies the reindexed vectors as the other one
+does.
 
 A right null vector whose last coordinate is a unit lets the submatrix omitting the last column
 reproduce every product `A *ᵥ x`.
@@ -110,8 +111,8 @@ An entrywise ring isomorphism `σ : R₁ ≃+* R₂` intertwines `M.mulVecLin` w
   omitting its last column.
 * `Matrix.mulVec_comp_of_submatrix_eq`: multiplying an `e₂`-invariant vector by an
   `(e₁, e₂)`-invariant matrix yields an `e₁`-invariant vector.
-* `Matrix.mulVec_comp_equiv_symm_of_apply_eq`: if `N (e i) (e j) = M i j`, then
-  `N *ᵥ (v ∘ e.symm) = (M *ᵥ v) ∘ e.symm`.
+* `Matrix.mulVec_comp_equiv_symm_of_apply_eq`: if `N (e₁ i) (e₂ j) = M i j`, then
+  `N *ᵥ (v ∘ e₂.symm) = (M *ᵥ v) ∘ e₁.symm`.
 * `Matrix.diagonal_const_sub_mulVec_eq_zero_iff`: `(a - A) v = 0` for a constant diagonal `a`
   is the eigenvector equation `A v = a • v`.
 * `Matrix.of_sub_mulVec_add_sub`: the coordinate differences `(W *ᵥ x + b) i - (W *ᵥ x + b) j`
@@ -270,12 +271,13 @@ theorem mulVec_comp_of_submatrix_eq {M : Matrix m n R} {e₁ : m → m} {e₂ : 
   conv_rhs => rw [← hM, ← hv]
   rw [submatrix_mulVec_equiv, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id]
 
-/-- **Multiplication along a reindexing.** If `N (e i) (e j) = M i j` for an equivalence `e`, then
-multiplying the reindexed vector `v ∘ e.symm` by `N` reindexes the product `M *ᵥ v`. -/
-theorem mulVec_comp_equiv_symm_of_apply_eq [Fintype m] {M : Matrix m m R} {N : Matrix n n R}
-    (e : m ≃ n) (h : ∀ i j, N (e i) (e j) = M i j) (v : m → R) :
-    N *ᵥ (v ∘ e.symm) = (M *ᵥ v) ∘ e.symm := by
-  have hN : N = M.submatrix e.symm e.symm := Matrix.ext fun i j ↦ by
+/-- **Multiplication along a reindexing.** If `N (e₁ i) (e₂ j) = M i j` for equivalences `e₁` of the
+rows and `e₂` of the columns, then multiplying the reindexed vector `v ∘ e₂.symm` by `N` reindexes
+the product `M *ᵥ v` by `e₁`. -/
+theorem mulVec_comp_equiv_symm_of_apply_eq {m' n' : Type*} [Fintype n'] {M : Matrix m n R}
+    {N : Matrix m' n' R} (e₁ : m ≃ m') (e₂ : n ≃ n') (h : ∀ i j, N (e₁ i) (e₂ j) = M i j)
+    (v : n → R) : N *ᵥ (v ∘ e₂.symm) = (M *ᵥ v) ∘ e₁.symm := by
+  have hN : N = M.submatrix e₁.symm e₂.symm := Matrix.ext fun i j ↦ by
     rw [submatrix_apply, ← h, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
   rw [hN, submatrix_mulVec_equiv, Equiv.symm_symm, Function.comp_assoc, Equiv.symm_comp_self,
     Function.comp_id]

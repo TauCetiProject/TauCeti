@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End
 import TauCeti.Data.ENNReal.NatCastDiv
 import TauCeti.Geometry.Symplectic.Floer.Compactness.EndWindow
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Recentered
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.BubblingSet
@@ -144,19 +145,6 @@ open scoped Manifold
 namespace TauCeti.SymplecticForm
 
 open Floer
-
-/-- The offset of the end `q` in a family whose output end is recentred at `a ∈ ℝ`: the translation
-`(a, 0)` on the output end, and `0` on the two input ends. -/
-private def endOffset (a : ℝ) (q : Puncture) : ℝ × ℝ := if q = .inf then (a, 0) else 0
-
-private theorem endOffset_inf (a : ℝ) : endOffset a .inf = (a, 0) := by simp [endOffset]
-
-private theorem endOffset_of_ne {a : ℝ} {q : Puncture} (hq : q ≠ .inf) : endOffset a q = 0 := by
-  simp [endOffset, hq]
-
-private theorem endOffset_zero (q : Puncture) : endOffset 0 q = 0 := by
-  unfold endOffset
-  split_ifs <;> rfl
 
 /-- The points of `S` whose signed longitudinal coordinate on each input end is below `c` and which
 lie in the open disc of radius `2 exp (2πc)` about `a` form an open set. -/
