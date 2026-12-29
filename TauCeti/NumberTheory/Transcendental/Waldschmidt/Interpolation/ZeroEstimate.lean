@@ -7,8 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Component
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Stabilizer.Dimension
-import Mathlib.RingTheory.Localization.Away.Basic
-import TauCeti.Data.Set.Card
+import TauCeti.Algebra.Module.Submodule.Saturation
 import TauCeti.RingTheory.Nullstellensatz
 
 /-!
@@ -76,7 +75,7 @@ proved here.
 * `TauCeti.add_one_mul_ncard_mul_waldschmidtMultidegree_le_of_forall_ringKrullDim_quotient_le`,
   `TauCeti.ncard_mul_waldschmidtMultidegree_le_of_forall_ringKrullDim_quotient_le`: Philippon's
   inequality for the stabilizer of a component.
-* `TauCeti.eq_zero_of_mem_zeroLocus_waldschmidtDifferentialTranslateIdeal`,
+* `TauCeti.apply_none_eq_zero_of_mem_zeroLocus_waldschmidtDifferentialTranslateIdeal`,
   `TauCeti.eq_zero_of_forall_eval_iterate_waldschmidtDerivation_eq_zero`: the zero estimate of the
   rank argument when the residual subspace is the whole space.
 
@@ -269,17 +268,14 @@ private theorem exists_saturation_waldschmidtTranslateSup [p.IsPrime] (hY : X no
         (n + 2) * T₀ ^ (n + 1) * (2 * T₁) := by
   set J := (waldschmidtDifferentialTranslateIdeal α b F (r • A) (r * S₀)).waldschmidtTranslateSup
     (zeroLocus K p ∩ {v | v none ≠ 0})
-  -- The saturation `L = J : Y^∞`, the contraction of the extension of `J` to `K[z, Y][1/Y]`.
-  set L := (J.map (algebraMap 𝔸 (Localization.Away (X none : 𝔸)))).comap
-    (algebraMap 𝔸 (Localization.Away (X none : 𝔸)))
+  -- The saturation `L = J : Y^∞`.
+  set L : Ideal 𝔸 := Submodule.saturation (Submonoid.powers (X none)) J
   have hmem (f : 𝔸) : f ∈ L ↔ ∃ k, X none ^ k * f ∈ J := by
-    rw [Ideal.mem_comap,
-      IsLocalization.algebraMap_mem_map_algebraMap_iff (Submonoid.powers (X none : 𝔸))]
-    simp only [Submonoid.mem_powers_iff, exists_exists_eq_and]
-  have hJL : J ≤ L := fun f hf ↦ (hmem f).mpr ⟨0, by simpa using hf⟩
-  have hLsat (f : 𝔸) (hf : X none * f ∈ L) : f ∈ L := by
-    obtain ⟨k, hk⟩ := (hmem _).mp hf
-    exact (hmem f).mpr ⟨k + 1, by rwa [pow_succ, mul_assoc]⟩
+    simp only [L, Submodule.mem_saturation_iff, Submonoid.mem_powers_iff, smul_eq_mul,
+      exists_exists_eq_and]
+  have hJL : J ≤ L := (Submodule.saturation _).le_closure J
+  have hLsat (f : 𝔸) (hf : X none * f ∈ L) : f ∈ L :=
+    Submodule.mem_saturation_of_smul_mem dvd_rfl (Submonoid.mem_powers _) hf
   -- the primes over `J` meeting `G` have dimension at most that of the stabilizer
   have he := fun (q : Ideal 𝔸) (hq : q.IsPrime) (hYq : X none ∉ q) hJq ↦
     Ideal.ringKrullDim_quotient_le_of_waldschmidtTranslateSup_le (q := q) hY hmax hYq hJq
@@ -363,8 +359,8 @@ and `b = (β₀, …, β_{m-1})`: the `α_j` have multiplicative rank at least `
 `β₀ ≠ 0` or `(S - S)[2]` meets the line through `(β₁, …, β_{m-1}, -1)` only in `0`. If `F ≠ 0`
 has bidegree at most `(T₀, 2T₁)`, then `I((n + 2) (S - S), (n + 2) S₀)` has no zero in the
 group `G`: each of its zeros has torus coordinate `0`. -/
-theorem eq_zero_of_mem_zeroLocus_waldschmidtDifferentialTranslateIdeal (b : Fin (n + 1) → K)
-    (α : Fin (n + 1) → Kˣ)
+theorem apply_none_eq_zero_of_mem_zeroLocus_waldschmidtDifferentialTranslateIdeal
+    (b : Fin (n + 1) → K) (α : Fin (n + 1) → Kˣ)
     (hα : n + 1 ≤ finrank ℤ (Submodule.span ℤ (range fun j ↦ Additive.ofMul (α j))) + 1)
     {S : Set (Fin (n + 1) → ℤ)} {T₀ T₁ S₀ : ℕ} (hS : ∀ s ∈ S, ∀ i, 4 * |s i| < T₀)
     (hT₁ : 0 < T₁) (hS₀ : 2 * T₀ ≤ S₀ + 1)
@@ -423,8 +419,8 @@ theorem eq_zero_of_forall_eval_iterate_waldschmidtDerivation_eq_zero (b : Fin (n
     F = 0 := by
   by_contra hF0
   -- The identity `(0, 1)` of `G` is a zero of `I((n + 2) (S - S), (n + 2) S₀)`.
-  refine one_ne_zero (eq_zero_of_mem_zeroLocus_waldschmidtDifferentialTranslateIdeal b α hα hS
-    hT₁ hS₀ hcard hb hV hF0 hF (x := fun i ↦ i.elim (1 : K) 0) ?_)
+  refine one_ne_zero (apply_none_eq_zero_of_mem_zeroLocus_waldschmidtDifferentialTranslateIdeal b α
+    hα hS hT₁ hS₀ hcard hb hV hF0 hF (x := fun i ↦ i.elim (1 : K) 0) ?_)
   rw [MvPolynomial.mem_zeroLocus_iff_le_ker_eval, waldschmidtDifferentialTranslateIdeal_le_iff]
   intro s hs k hk
   have h := eval_waldschmidtTranslate α b s 0 (waldschmidtDerivation^[k] F)

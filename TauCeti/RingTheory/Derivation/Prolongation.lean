@@ -25,9 +25,7 @@ the prime is already minimal. The same bound holds after localization at the pri
 For a component, the localized length is its intersection multiplicity;
 this gives the factor attached to a transverse direction in a zero estimate.
 
-Prolongation commutes with suprema of ideals. If the first `N + 1` iterates of `D` on `y * f` lie
-in an ideal saturated with respect to `y`, so do those on `f`; this lets vanishing conditions pass
-to the saturation of an ideal.
+Prolongation commutes with suprema of ideals.
 
 ## References
 
@@ -238,35 +236,6 @@ theorem add_one_le_length_quotient_of_prolongation_le (D : Derivation R A A) {I 
       simpa only [heq, Nat.cast_add, Nat.cast_one] using h'.trans h
   simpa only [Nat.sub_zero, Nat.cast_add, Nat.cast_one, D.prolongation_zero,
     Module.length_quotient] using hbound 0 (Nat.zero_le N)
-
-/-- **Removing a factor that is a non-zero-divisor modulo an ideal.** Let the ideal `P` be
-saturated with respect to `y`: `y * g ∈ P` implies `g ∈ P`. If the first `N + 1` iterates of `D` on
-`y * f` lie in `P`, so do those on `f`. -/
-theorem iterate_mem_of_forall_iterate_mul_mem (D : Derivation R A A) {y : A} {P : Ideal A}
-    (hP : ∀ g, y * g ∈ P → g ∈ P) {N : ℕ} {f : A} (h : ∀ k ≤ N, D^[k] (y * f) ∈ P) :
-    ∀ k ≤ N, D^[k] f ∈ P := by
-  induction N generalizing f with
-  | zero =>
-    intro k hk
-    obtain rfl := Nat.le_zero.mp hk
-    exact hP f (by simpa using h 0 le_rfl)
-  | succ N ih =>
-    have hf := ih fun k hk ↦ h k (hk.trans N.le_succ)
-    -- `y D f = D (y f) - D y · f`, and the first `N + 1` iterates of both terms lie in `P`.
-    have hDf := ih (f := D f) fun k hk ↦ by
-      have hyf : y * D f = D (y * f) - D y * f := by
-        rw [D.leibniz, smul_eq_mul, smul_eq_mul]
-        ring
-      rw [hyf, iterate_map_sub, ← Function.iterate_succ_apply]
-      have hmul := D.iterate_mul_mem_ideal_mul (RingHom.id A) (I := ⊤) (x := D y)
-        (fun _ _ ↦ Submodule.mem_top) (by simpa using hf) k hk
-      rw [Ideal.top_mul, RingHom.id_apply] at hmul
-      exact P.sub_mem (h (k + 1) (by omega)) hmul
-    intro k hk
-    rcases k with _ | k
-    · exact hf 0 (Nat.zero_le _)
-    · rw [Function.iterate_succ_apply]
-      exact hDf k (by omega)
 
 end Ring
 

@@ -39,9 +39,10 @@ intersection of these ideals is the vanishing ideal of the union of their zero l
 the coset `(u, a) · (U × μ_N)`, so these intersections are the ideals `J = I(Σ + G*)` of the finite
 unions of translates of an algebraic subgroup `G*` to which Wüstholz's lemma (W00, Theorem 8.18) is
 applied. For `N = 0` the zero locus `(u + U) × K` is larger than the coset `(u + U) × 𝔾ₘ`; as `K`
-is infinite, both have the same vanishing ideal, but this is not proved here. Pullback by
-translation by a grid point `(s · y, α^s)` (`TauCeti.waldschmidtTranslate`) maps `J(u, a)` onto
-`J(u - s · y, α^(-s) a)`.
+is infinite, both have the same vanishing ideal, but this is not proved here. The preimage of
+`J(u, a)` under pullback by translation by `(u', a')` (`TauCeti.waldschmidtGroupTranslate`), for a
+unit `a'`, is `J(u + u', a' a)`. In particular pullback by translation by a grid point
+`(s · y, α^s)` (`TauCeti.waldschmidtTranslate`) maps `J(u, a)` onto `J(u - s · y, α^(-s) a)`.
 
 The generators have constant derivatives along `D` modulo the ideal: `D (L - L(u)) = L(e₀)`, and
 `D (Y^N - a^N) = N Y^N ≡ N a^N`. Hence, over a field of characteristic zero and when `a ≠ 0`,
@@ -74,6 +75,9 @@ the zero estimate are not treated here.
 * `Submodule.mem_waldschmidtCosetIdeal_iff`: the members of the coset ideal.
 * `Submodule.waldschmidtCosetIdeal_le_ker_eval_iff`: the zero locus of the coset ideal over a
   field.
+* `Submodule.comap_waldschmidtGroupTranslate_waldschmidtCosetIdeal`: the preimage of a coset
+  ideal under translation by a point `(u', a')` with `a'` a unit is the ideal of the translated
+  coset.
 * `Submodule.map_waldschmidtTranslate_waldschmidtCosetIdeal`: translation by a grid point
   `(s · y, α^s)` permutes the coset ideals.
 * `Submodule.waldschmidtCosetIdeal_eq_iff`, `Submodule.isCoprime_waldschmidtCosetIdeal_iff`:
@@ -209,58 +213,6 @@ theorem waldschmidtCosetIdeal_eq_of_sub_mem {u' : Fin (n + 1) → R} {a' : R} (h
   rw [waldschmidtCosetIdeal_def, waldschmidtCosetIdeal_def, ha,
     Set.image_congr fun L hL ↦ by rw [h L hL]]
 
-/-- Pullback by translation by `γ(s) = (s · y, α^s)` maps the ideal of the coset
-`(u, a) · (U × μ_N)` onto the ideal of its translate `(u - s · y, α^(-s) a) · (U × μ_N)` by `-γ(s)`.
--/
-theorem map_waldschmidtTranslate_waldschmidtCosetIdeal (α : Fin (n + 1) → Rˣ)
-    (b : Fin (n + 1) → R) (s : Fin (n + 1) → ℤ) :
-    (U.waldschmidtCosetIdeal N u a).map (waldschmidtTranslate α b s) =
-      U.waldschmidtCosetIdeal N (u - waldschmidtPoint b s) (↑(∏ j, α j ^ s j)⁻¹ * a) := by
-  have hc := (∏ j, α j ^ s j).isUnit
-  -- the image of `Y^N - a^N` is `α^(sN) (Y^N - (α^(-s) a)^N)`
-  have hY : waldschmidtTranslate α b s (X none ^ N - C (a ^ N)) =
-      C ((↑(∏ j, α j ^ s j) : R) ^ N) * (X none ^ N - C ((↑(∏ j, α j ^ s j)⁻¹ * a) ^ N)) := by
-    have key := congrArg (C (σ := Option (Fin (n + 1))))
-      (show (↑(∏ j, α j ^ s j) : R) ^ N * (↑(∏ j, α j ^ s j)⁻¹ * a) ^ N = a ^ N by
-        rw [← mul_pow, ← mul_assoc, Units.mul_inv, one_mul])
-    simp only [map_sub, map_pow, map_mul, waldschmidtTranslate_X_none, algHom_C,
-      algebraMap_eq] at key ⊢
-    linear_combination key
-  -- the image of `L(z) - L(u)` is `L(z) - L(u - s · y)`
-  have hL (L : Dual R (Fin (n + 1) → R)) :
-      waldschmidtTranslate α b s (rename some L.toAffineMap.toMvPolynomial - C (L u)) =
-        rename some L.toAffineMap.toMvPolynomial - C (L (u - waldschmidtPoint b s)) := by
-    rw [map_sub, AffineMap.waldschmidtTranslate_rename_toMvPolynomial, algHom_C, algebraMap_eq,
-      LinearMap.toAffineMap_linear, map_sub, C_sub]
-    ring
-  rw [waldschmidtCosetIdeal_def, waldschmidtCosetIdeal_def, Ideal.map_span, Set.image_insert_eq,
-    Set.image_image, Ideal.span_insert, Ideal.span_insert]
-  simp only [RingHom.coe_coe, hY, hL]
-  rw [Ideal.span_singleton_mul_left_unit ((hc.pow N).map C)]
-
-/-- Contraction by a grid translation gives the ideal of the forward translate of the coset.
-The additive coordinate gains `s · y` and the torus coordinate is multiplied by `α^s`. -/
-theorem comap_waldschmidtTranslate_waldschmidtCosetIdeal (α : Fin (n + 1) → Rˣ)
-    (b : Fin (n + 1) → R) (s : Fin (n + 1) → ℤ) :
-    (U.waldschmidtCosetIdeal N u a).comap (waldschmidtTranslate α b s) =
-      U.waldschmidtCosetIdeal N (u + waldschmidtPoint b s) (↑(∏ j, α j ^ s j) * a) := by
-  have hinv (s : Fin (n + 1) → ℤ) : Function.LeftInverse
-      (waldschmidtTranslate α b (-s)) (waldschmidtTranslate α b s) := by
-    intro F
-    rw [← AlgHom.comp_apply, ← waldschmidtTranslate_add]
-    simp
-  have heq : (U.waldschmidtCosetIdeal N u a).comap (waldschmidtTranslate α b s) =
-      (U.waldschmidtCosetIdeal N u a).map (waldschmidtTranslate α b (-s)).toRingHom := by
-    apply le_antisymm
-    · exact Ideal.comap_le_map_of_inverse _ _ _ (hinv s)
-    · apply Ideal.map_le_comap_of_inverse
-      simpa using hinv (-s)
-  have hneg : waldschmidtPoint b (-s) = -waldschmidtPoint b s := by
-    apply eq_neg_of_add_eq_zero_left
-    rw [← waldschmidtPoint_add, neg_add_cancel, waldschmidtPoint_zero]
-  rw [heq, AlgHom.toRingHom_eq_coe, map_waldschmidtTranslate_waldschmidtCosetIdeal]
-  simp [hneg, zpow_neg, ← Finset.prod_inv_distrib]
-
 /-- Pullback by translation by `(u', a')` sends the ideal of the coset
 `(u + u', a' a) · (U × μ_N)` into the ideal of `(u, a) · (U × μ_N)`: if `F` vanishes on the
 translate, `F(z + u', a' Y)` vanishes on the coset. -/
@@ -283,6 +235,54 @@ theorem waldschmidtCosetIdeal_le_comap_waldschmidtGroupTranslate (u' : Fin (n + 
       ring
     rw [Ideal.mem_comap, RingHom.coe_coe, h]
     exact Ideal.mul_mem_left _ _ X_none_pow_sub_C_mem_waldschmidtCosetIdeal
+
+/-- Pullback by translation by `(u', a')`, for a unit `a'`, maps the ideal of the coset
+`(u, a) · (U × μ_N)` onto the ideal of its translate `(u + u', a' a) · (U × μ_N)`. -/
+theorem comap_waldschmidtGroupTranslate_waldschmidtCosetIdeal (u' : Fin (n + 1) → R) (a' : Rˣ) :
+    (U.waldschmidtCosetIdeal N u a).comap (waldschmidtGroupTranslate u' (a' : R)) =
+      U.waldschmidtCosetIdeal N (u + u') (↑a' * a) := by
+  refine le_antisymm (fun F hF ↦ ?_)
+    (waldschmidtCosetIdeal_le_comap_waldschmidtGroupTranslate u' a')
+  -- the reverse inclusion is the inclusion for the inverse translation `(-u', a'⁻¹)`
+  rw [Ideal.mem_comap] at hF
+  have h := waldschmidtCosetIdeal_le_comap_waldschmidtGroupTranslate (U := U) (N := N)
+    (u := u + u') (a := ↑a' * a) (-u') ↑a'⁻¹ (by simpa using hF)
+  simpa using h
+
+/-- Contraction by a grid translation gives the ideal of the forward translate of the coset.
+The additive coordinate gains `s · y` and the torus coordinate is multiplied by `α^s`. -/
+theorem comap_waldschmidtTranslate_waldschmidtCosetIdeal (α : Fin (n + 1) → Rˣ)
+    (b : Fin (n + 1) → R) (s : Fin (n + 1) → ℤ) :
+    (U.waldschmidtCosetIdeal N u a).comap (waldschmidtTranslate α b s) =
+      U.waldschmidtCosetIdeal N (u + waldschmidtPoint b s) (↑(∏ j, α j ^ s j) * a) := by
+  rw [waldschmidtTranslate_eq_waldschmidtGroupTranslate]
+  exact comap_waldschmidtGroupTranslate_waldschmidtCosetIdeal _ (∏ j, α j ^ s j)
+
+/-- Pullback by translation by `γ(s) = (s · y, α^s)` maps the ideal of the coset
+`(u, a) · (U × μ_N)` onto the ideal of its translate `(u - s · y, α^(-s) a) · (U × μ_N)` by `-γ(s)`.
+-/
+theorem map_waldschmidtTranslate_waldschmidtCosetIdeal (α : Fin (n + 1) → Rˣ)
+    (b : Fin (n + 1) → R) (s : Fin (n + 1) → ℤ) :
+    (U.waldschmidtCosetIdeal N u a).map (waldschmidtTranslate α b s) =
+      U.waldschmidtCosetIdeal N (u - waldschmidtPoint b s) (↑(∏ j, α j ^ s j)⁻¹ * a) := by
+  have hinv (s : Fin (n + 1) → ℤ) : Function.LeftInverse
+      (waldschmidtTranslate α b (-s)) (waldschmidtTranslate α b s) := by
+    intro F
+    rw [← AlgHom.comp_apply, ← waldschmidtTranslate_add]
+    simp
+  -- the image under `γ(s)` is the preimage under `-γ(s)`
+  have heq : (U.waldschmidtCosetIdeal N u a).comap (waldschmidtTranslate α b (-s)) =
+      (U.waldschmidtCosetIdeal N u a).map (waldschmidtTranslate α b s :
+        MvPolynomial (Option (Fin (n + 1))) R →+* MvPolynomial (Option (Fin (n + 1))) R) := by
+    apply le_antisymm
+    · apply Ideal.comap_le_map_of_inverse
+      simpa using hinv (-s)
+    · exact Ideal.map_le_comap_of_inverse _ _ _ (hinv s)
+  have hneg : waldschmidtPoint b (-s) = -waldschmidtPoint b s := by
+    apply eq_neg_of_add_eq_zero_left
+    rw [← waldschmidtPoint_add, neg_add_cancel, waldschmidtPoint_zero]
+  rw [← heq, comap_waldschmidtTranslate_waldschmidtCosetIdeal]
+  simp [hneg, sub_eq_add_neg, zpow_neg, ← Finset.prod_inv_distrib]
 
 /-- If `(e₀, 1)` is tangent to `U × 𝔾ₘ`, that is `e₀ ∈ U`, the invariant direction maps the
 ideal of every coset of `U × 𝔾ₘ` into itself. -/
