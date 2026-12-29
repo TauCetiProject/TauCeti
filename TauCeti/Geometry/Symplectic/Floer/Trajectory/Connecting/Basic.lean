@@ -19,6 +19,7 @@ import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.Trajectory
 import TauCeti.Geometry.Symplectic.Floer.Translation.Basic
 import TauCeti.Topology.Order.Compact
+import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 import TauCeti.Topology.UniformSpace.UniformConvergence.Shift
 
 /-!
@@ -37,6 +38,10 @@ the conditions on `u`, together with its confinement to a set `K`, for arbitrary
 hypothesis of the results that need it. This file records the facts that follow at once. The
 stationary cylinder over a one-periodic orbit is a connecting trajectory from the orbit to itself
 (`TauCeti.SymplecticForm.isConnectingTrajectory_comp_snd`).
+
+Whatever the set `K`, a connecting trajectory is bounded
+(`TauCeti.SymplecticForm.IsConnectingTrajectory.isBounded_range`), so it is also a connecting
+trajectory in a compact ball (`TauCeti.SymplecticForm.IsConnectingTrajectory.exists_closedBall`).
 
 The data do not depend on `s`, so the translates `(s, t) ↦ u(s + c, t)` of a connecting trajectory
 are connecting trajectories with the same ends
@@ -161,6 +166,23 @@ theorem left_periodic (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) : Period
 theorem right_periodic (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) : Periodic x₁ 1 := fun t ↦
   tendsto_nhds_unique (h.tendstoUniformly_atTop.tendsto_at (t + 1))
     ((h.tendstoUniformly_atTop.tendsto_at t).congr fun s ↦ (h.periodic s t).symm)
+
+/-- **A connecting trajectory is bounded**: its range is bounded, with no assumption on the set
+`K`. -/
+theorem isBounded_range (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) :
+    Bornology.IsBounded (range u) :=
+  let ⟨C, hC⟩ := exists_forall_norm_le_of_periodic_of_tendstoUniformlyOn h.contDiff.continuous
+    h.periodic h.tendstoUniformly_atBot.tendstoUniformlyOn
+    h.tendstoUniformly_atTop.tendstoUniformlyOn
+  isBounded_iff_forall_norm_le.2 ⟨C, forall_mem_range.2 hC⟩
+
+/-- A connecting trajectory is bounded (`isBounded_range`), so it is also a connecting trajectory
+in a closed ball, whatever the set `K`. In finite dimension the ball is compact, which is what the
+results that assume `K` compact need. -/
+theorem exists_closedBall (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) :
+    ∃ r : ℝ, ω.IsConnectingTrajectory H J (Metric.closedBall 0 r) x₀ x₁ u :=
+  let ⟨r, hr⟩ := (Metric.isBounded_iff_subset_closedBall 0).1 h.isBounded_range
+  ⟨r, { h with mem := fun z ↦ hr (mem_range_self z) }⟩
 
 /-- **Translates of connecting trajectories are connecting trajectories**, with the same ends. -/
 theorem comp_add_right (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) (c : ℝ) :
