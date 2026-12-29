@@ -272,6 +272,22 @@ theorem RenormEvent.exists_isPreconnected (h : μ.RenormEvent x α) :
     · exact (connectedComponentIn_subset _ _ (hUsub hq).1).resolve_right fun h ↦
         (hUsub hq).2 (ball_subset_closedBall h)
 
+/-- The covering step common to the first inclusion and to annulus crossings: when no ball centred
+outside `ball k (10 * α)` meets `ball k (9 * α)`, the criterion for `μ.RenormEvent k α` needs only a
+cover by the whole ball union, because the balls which reach `closedBall k (8 * α)` have their
+centre in `ball k (10 * α)`. -/
+private theorem renormEvent_of_isPreconnected_of_far {k : E}
+    (hfar : μ {p | 10 * α ≤ dist p.1 k ∧ dist p.1 k < 9 * α + p.2} = 0) {P : Set E}
+    (hP : IsPreconnected P) (hPk : (P ∩ closedBall k α).Nonempty) (hP8 : ¬ P ⊆ ball k (8 * α))
+    (hPU : P ⊆ μ.ballUnion) : μ.RenormEvent k α := by
+  refine renormEvent_of_isPreconnected hP hPk hP8 fun q hq ↦
+    mem_ballUnion_restrict_of_measure_sdiff_eq_zero (hPU hq.1) (measure_mono_null ?_ hfar)
+  rintro ⟨c, r⟩ ⟨hc, hcs⟩
+  have hqk := mem_closedBall.1 hq.2
+  simp only [mem_prod, mem_ball, mem_univ, and_true, not_lt] at hcs
+  simp only [mem_ofPred_eq] at hc ⊢
+  exact ⟨hcs, by linarith [dist_triangle c q k, dist_comm q c, dist_nonneg (x := q) (y := k)]⟩
+
 /-- **A large cluster forces a renormalisation event.** Let `α > 0`. If the cluster of the
 origin has diameter at least `18 * α`, and no ball centred outside `ball 0 (10 * α)` meets
 `ball 0 (9 * α)`, then `μ.RenormEvent 0 α` holds. -/
@@ -284,21 +300,14 @@ theorem renormEvent_zero_of_le_clusterDiam (hα : 0 < α)
     rw [connectedComponentIn_eq_empty h0, ediam_empty, nonpos_iff_eq_zero,
       ENNReal.ofReal_eq_zero] at hD
     linarith
-  refine renormEvent_of_isPreconnected isPreconnected_connectedComponentIn
-    ⟨0, mem_connectedComponentIn h0, mem_closedBall_self hα.le⟩ (fun hS ↦ ?_) fun p hp ↦ ?_
-  · have := hD.trans ((ediam_mono hS).trans ediam_ball_le)
-    rw [show (2 : ℝ≥0∞) = ENNReal.ofReal 2 by simp, ← ENNReal.ofReal_mul zero_le_two,
-      ENNReal.ofReal_le_ofReal_iff (by positivity)] at this
-    linarith
-  · refine mem_ballUnion_restrict_of_measure_sdiff_eq_zero (connectedComponentIn_subset _ _ hp.1)
-      (measure_mono_null ?_ hfar)
-    rintro ⟨c, r⟩ ⟨hc, hcs⟩
-    have hp8 := mem_closedBall_zero_iff.1 hp.2
-    simp only [mem_prod, mem_ball_zero_iff, mem_univ, and_true, not_lt] at hcs
-    simp only [mem_ofPred_eq] at hc ⊢
-    have := norm_le_norm_add_norm_sub p c
-    rw [dist_eq_norm] at hc
-    exact ⟨hcs, by linarith⟩
+  refine renormEvent_of_isPreconnected_of_far (by simpa only [dist_zero_right] using hfar)
+    isPreconnected_connectedComponentIn
+    ⟨0, mem_connectedComponentIn h0, mem_closedBall_self hα.le⟩ (fun hS ↦ ?_)
+    (connectedComponentIn_subset _ _)
+  have := hD.trans ((ediam_mono hS).trans ediam_ball_le)
+  rw [show (2 : ℝ≥0∞) = ENNReal.ofReal 2 by simp, ← ENNReal.ofReal_mul zero_le_two,
+    ENNReal.ofReal_le_ofReal_iff (by positivity)] at this
+  linarith
 
 /-- The step common to the two spheres in the second inclusion: when no ball centred in
 `ball x (100 * α)` has radius at least `α`, the criterion for `μ.RenormEvent k α` needs only a cover
@@ -405,17 +414,11 @@ theorem CrossesAnnulus.exists_renormEvent_or_measure_ne_zero (h : μ.CrossesAnnu
   rw [← dist_zero_right] at hx hy
   -- The component of `x` starts within `α` of `k` and reaches distance `9 * α` from `k`; a ball
   -- meeting it in `closedBall k (8 * α)` is centred in `ball k (10 * α)`, or it is a far ball.
-  refine renormEvent_of_isPreconnected isPreconnected_connectedComponentIn
-    ⟨x, mem_connectedComponentIn hxU, mem_closedBall.2 hxk⟩ (fun hsub ↦ ?_) fun q hq ↦ ?_
-  · have := mem_ball.1 (hsub hyC)
-    linarith [dist_triangle y k 0, dist_triangle k x 0, dist_comm x k]
-  · refine mem_ballUnion_restrict_of_measure_sdiff_eq_zero (connectedComponentIn_subset _ _ hq.1)
-      (measure_mono_null ?_ (not_not.1 hfar))
-    rintro ⟨c, r⟩ ⟨hc, hcs⟩
-    have hqk := mem_closedBall.1 hq.2
-    simp only [mem_prod, mem_ball, mem_univ, and_true, not_lt] at hcs
-    simp only [mem_ofPred_eq] at hc ⊢
-    exact ⟨hcs, by linarith [dist_triangle c q k, dist_comm q c]⟩
+  refine renormEvent_of_isPreconnected_of_far (not_not.1 hfar) isPreconnected_connectedComponentIn
+    ⟨x, mem_connectedComponentIn hxU, mem_closedBall.2 hxk⟩ (fun hsub ↦ ?_)
+    (connectedComponentIn_subset _ _)
+  have := mem_ball.1 (hsub hyC)
+  linarith [dist_triangle y k 0, dist_triangle k x 0, dist_comm x k]
 
 end Normed
 
