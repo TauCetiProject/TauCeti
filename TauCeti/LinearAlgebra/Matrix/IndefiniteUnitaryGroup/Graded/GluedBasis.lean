@@ -142,6 +142,7 @@ theorem gradedGluedBasis_of_even [Fintype X] [Semiring R] [StarMul R] (hs : Even
 
 /-- At even string length, the glued basis is diagonal. Its definite entries are `1`, and the
 string entries are `u * a⁻¹` in the first half and `u * star a` in the second half. -/
+@[simp]
 theorem gradedGluedBasis_eq_diagonal_of_even [Fintype X] [Semiring R] [StarMul R]
     (hs : Even s) (u : unitary R) (a π : Rˣ) :
     gradedGluedBasis X s u a π = diagonal (fun
@@ -230,7 +231,7 @@ the identity matrix. -/
 theorem gradedGluedBasis_apply_inl_of_even [Fintype X] [Semiring R] [StarMul R] (hs : Even s)
     (u : unitary R) (a π : Rˣ) (i : X ⊕ Unit) (j : (X ⊕ Unit) ⊕ Fin s) :
     gradedGluedBasis X s u a π (.inl i) j = if (.inl i : (X ⊕ Unit) ⊕ Fin s) = j then 1 else 0 := by
-  simp [gradedGluedBasis_eq_diagonal_of_even hs, diagonal_apply]
+  simp [hs, diagonal_apply]
 
 /-- The glued basis acts as the identity on the ordinary definite coordinates `X`, for any string
 length `s`. -/
