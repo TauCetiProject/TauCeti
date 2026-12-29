@@ -37,7 +37,7 @@ itself an isomorphism.
 * `TauCeti.Huber.PairOfDefinition.Presentation.toCompletionLocObjHom` : the structure map
   `A → A⟨p⟩` as a morphism of `CompleteSeparatedTopCommRingCat`.
 * `TauCeti.ValuationSpectrum.toPresentationLimitTopHom` : the canonical continuous ring homomorphism
-  `A → presentationLimit V`, for an arbitrary topological ring `A`.
+  `A → presentationLimit V`, for a Huber ring `A`, not necessarily complete.
 * `TauCeti.ValuationSpectrum.toPresentationLimit` : the canonical map `A ⟶ presentationLimit V` for
   complete Hausdorff `A`.
 * `TauCeti.ValuationSpectrum.presentationLimitTopIso` : the isomorphism
@@ -48,6 +48,8 @@ itself an isomorphism.
 * `TauCeti.Huber.PairOfDefinition.Presentation.toCompletionLocObjHom_comp_completionLocObjHom`
   and `TauCeti.Huber.PairOfDefinition.Presentation.toCompletionLocObjHom_comp_restrictionHom` :
   comparison and restriction morphisms commute with the structure maps.
+* `TauCeti.ValuationSpectrum.toPresentationLimitTopHom_comp_presentationLimitPresheaf_map` : the
+  canonical map is compatible with the restriction maps of `presentationLimitPresheaf`.
 * `TauCeti.ValuationSpectrum.toPresentationLimit_comp_πToPresentation` and
   `TauCeti.ValuationSpectrum.toPresentationLimit_comp_presentationLimitMap` : the canonical map
   projects to the structure maps and commutes with restriction.
@@ -74,16 +76,16 @@ namespace TauCeti.ValuationSpectrum
 
 open TauCeti.Huber TauCeti.Huber.PairOfDefinition
 
-/-! ### The canonical map from an arbitrary topological ring -/
+/-! ### The canonical map from a Huber ring, not necessarily complete -/
 
 section TopHom
 
 variable {A : Type v} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
   {P : PairOfDefinition A} (Aplus : Subring A)
 
-/-- **The canonical map `A → presentationLimit V`** as a continuous ring homomorphism, for a
-topological ring `A` that need not be complete: it is induced by the structure maps `A → A⟨T/s⟩` of
-the presentations refining `V`. For complete Hausdorff `A` it is `toPresentationLimit`
+/-- **The canonical map `A → presentationLimit V`** as a continuous ring homomorphism, for a Huber
+ring `A`, not necessarily complete: it is induced by the structure maps `A → A⟨T/s⟩` of the
+presentations refining `V`. For complete Hausdorff `A` it is `toPresentationLimit`
 (`toPresentationLimit_hom`). -/
 noncomputable def toPresentationLimitTopHom (V : Opens ↥(spa Aplus)) :
     TopCommRingCat.of A ⟶ (presentationLimit (P := P) Aplus V).obj :=
@@ -111,6 +113,20 @@ theorem toPresentationLimitTopHom_comp_presentationLimitMap {V V' : Opens ↥(sp
     toPresentationLimitTopHom_comp_πToPresentation_assoc,
     toPresentationLimitTopHom_comp_πToPresentation]
   exact Presentation.toCompletionLocTopHom_comp_eqToHom_hom (presentationIndexRestrict_obj_pres h i)
+
+/-- The canonical map to the sections of the structure presheaf commutes with the restriction maps
+of the presheaf. -/
+@[reassoc]
+theorem toPresentationLimitTopHom_comp_presentationLimitPresheaf_map
+    {U V : (Opens ↥(spa Aplus))ᵒᵖ} (i : U ⟶ V) :
+    (toPresentationLimitTopHom Aplus U.unop ≫
+        (eqToHom (presentationLimitPresheaf_obj P Aplus U).symm).hom) ≫
+        ((presentationLimitPresheaf P Aplus).map i).hom =
+      toPresentationLimitTopHom Aplus V.unop ≫
+        (eqToHom (presentationLimitPresheaf_obj P Aplus V).symm).hom := by
+  rw [presentationLimitPresheaf_map, Category.assoc, ← ObjectProperty.FullSubcategory.comp_hom,
+    eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, ObjectProperty.FullSubcategory.comp_hom,
+    toPresentationLimitTopHom_comp_presentationLimitMap_assoc]
 
 end TopHom
 

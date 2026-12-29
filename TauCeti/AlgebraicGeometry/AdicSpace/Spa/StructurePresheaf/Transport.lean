@@ -228,6 +228,22 @@ noncomputable def presentationLimitPresheafIsoPushforward :
         (hV := (Opens.map _).monotone (leOfHom f.unop))
         (hVU₁ := mem_of_spaComap_mem_map φ hφ hplus ψ hψ hψφ hplus' W.unop)]
 
+/-- The component over `W` of `presentationLimitPresheafIsoPushforward`, transported to the
+presentation limits, is the comparison map `presentationLimitHom`. -/
+@[reassoc]
+private theorem presentationLimitPresheafIsoPushforward_hom_app_eq_presentationLimitHom
+    (W : Opens ↥(spa Aplus)) :
+    eqToHom (presentationLimitPresheaf_obj P Aplus (Opposite.op W)).symm ≫
+        (presentationLimitPresheafIsoPushforward φ hφ hplus ψ hψ hψφ hφψ hplus').hom.app
+          (Opposite.op W) ≫
+        eqToHom (presentationLimitPresheaf_obj P' Bplus _) =
+      presentationLimitHom (P := P) (P' := P') φ hφ ψ hψ hψφ hφψ hplus'
+        (mem_of_spaComap_mem_map φ hφ hplus ψ hψ hψφ hplus' W) := by
+  simp only [presentationLimitPresheafIsoPushforward, NatIso.ofComponents_hom_app,
+    Iso.trans_hom, eqToIso.hom, presentationLimitIso, Category.assoc, eqToHom_trans_assoc,
+    eqToHom_refl, Category.id_comp, eqToHom_trans, Category.comp_id, Functor.op_obj,
+    Opposite.unop_op]
+
 /-- **The transport isomorphism is the base change on rational opens.** On the sections over `W`,
 the component of `presentationLimitPresheafIsoPushforward`, restricted to an open `V ⊆ φ⁻¹W` and
 followed by the projection at an index `m` of `V`, is the projection at an index `i` of `W`
@@ -245,10 +261,9 @@ theorem presentationLimitPresheafIsoPushforward_hom_app_comp_map_comp_π
         eqToHom (presentationLimitPresheaf_obj P' Bplus _) ≫ presentationLimitMap hV ≫
         presentationLimitπToPresentation Bplus V m =
       presentationLimitπToPresentation Aplus W i ≫ i.pres.mapHom φ hφ m.pres hden hnum := by
-  simp only [presentationLimitPresheafIsoPushforward, NatIso.ofComponents_hom_app,
-    Iso.trans_hom, eqToIso.hom, presentationLimitIso, Category.assoc, eqToHom_trans_assoc,
-    eqToHom_refl, Category.id_comp, presentationLimitMap_comp_πToPresentation, Functor.op_obj,
-    Opposite.unop_op, presentationLimitHom_comp_πToPresentation_assoc, presentationLimitLeg]
+  rw [presentationLimitPresheafIsoPushforward_hom_app_eq_presentationLimitHom_assoc]
+  simp only [presentationLimitMap_comp_πToPresentation, Functor.op_obj, Opposite.unop_op,
+    presentationLimitHom_comp_πToPresentation_assoc, presentationLimitLeg, Category.assoc]
   -- `i` refines the index `ψ(m)` of `W`, and both maps out of the projections restrict to
   -- `A → B → B⟨m⟩` on `A`
   refine (presentationLimitπToPresentation_comp_eq ?_ ?_).symm
@@ -274,11 +289,9 @@ theorem toPresentationLimitTopHom_comp_presentationLimitPresheafIsoPushforward_h
           eqToHom (presentationLimitPresheaf_obj P' Bplus _)).hom =
       (⟨φ, hφ⟩ : TopCommRingCat.of A ⟶ TopCommRingCat.of B) ≫
         toPresentationLimitTopHom Bplus ((Opens.map (spaComapTopHom φ hφ hplus)).obj W) := by
+  rw [presentationLimitPresheafIsoPushforward_hom_app_eq_presentationLimitHom]
   refine presentationLimit_topHom_ext fun j ↦ ?_
-  simp only [presentationLimitPresheafIsoPushforward, NatIso.ofComponents_hom_app,
-    Iso.trans_hom, eqToIso.hom, presentationLimitIso, Category.assoc, eqToHom_trans_assoc,
-    eqToHom_refl, Category.id_comp, eqToHom_trans, Category.comp_id, Functor.op_obj,
-    Opposite.unop_op]
+  simp only [Category.assoc, Functor.op_obj, Opposite.unop_op]
   rw [← ObjectProperty.FullSubcategory.comp_hom,
     presentationLimitHom_comp_πToPresentation, presentationLimitLeg,
     ObjectProperty.FullSubcategory.comp_hom, toPresentationLimitTopHom_comp_πToPresentation_assoc,

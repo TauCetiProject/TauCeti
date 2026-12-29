@@ -56,6 +56,9 @@ projection `q` and its universal property among presheafed spaces do not need it
 * `TauCeti.FarguesFontaine.quotientPresheafedDesc` and
   `TauCeti.FarguesFontaine.quotientPreAdicDesc`: the factorization through `q` of a
   Frobenius-invariant morphism out of `𝒴`.
+* `TauCeti.FarguesFontaine.spaYRingSheafedSpace` and `TauCeti.FarguesFontaine.spaXRingSheafedSpace`:
+  `𝒴` and `𝒳` as ringed spaces, forgetting the topology on sections, with the projection
+  `TauCeti.FarguesFontaine.quotientRingHom`, when `𝒪_𝒴` is a sheaf.
 
 ## Main results
 
@@ -68,10 +71,6 @@ projection `q` and its universal property among presheafed spaces do not need it
 * `TauCeti.FarguesFontaine.isIso_stalkMap_quotientPresheafedHom`: the stalk maps of `q` are
   isomorphisms.
 * `TauCeti.FarguesFontaine.isSheafy_spaXPreAdicSpace`: the pre-adic space `𝒳` is sheafy.
-* `TauCeti.FarguesFontaine.spaXRingSheaf_eq_sheaf` and
-  `TauCeti.FarguesFontaine.pushforwardSpaYRingSheaf_eq_pushforward_sheaf`: the sheaves of rings
-  `spaXRingSheaf` and `pushforwardSpaYRingSheaf` are the structure sheaf of the pre-adic space `𝒳`
-  and the direct image of that of `𝒴`.
 * `TauCeti.FarguesFontaine.isOpenImmersion_ofRestrict_comp_quotientPreAdicHom`: the window charts
   `V → 𝒳` are open immersions of pre-adic spaces.
 * `TauCeti.FarguesFontaine.exists_isOpenImmersion_ofRestrict_comp_quotientPreAdicHom`:
@@ -82,6 +81,7 @@ projection `q` and its universal property among presheafed spaces do not need it
   `TauCeti.FarguesFontaine.isColimitQuotientPreAdicCofork`: `q` is the coequalizer of the
   identity and Frobenius on `𝒴`, among presheafed spaces and in `𝒱^pre`; uniqueness is
   `quotientPresheafedHom_hom_ext` and `quotientPreAdicHom_hom_ext`.
+* `TauCeti.FarguesFontaine.isColimitQuotientRingCofork`: the same for the ringed spaces.
 
 ## References
 
@@ -508,24 +508,6 @@ theorem isSheafy_spaXPreAdicSpace (h : (spaYPresheaf P ϖ).IsSheaf) :
     PreAdicSpace.isSheafy (spaXPreAdicSpace P hI h) :=
   isSheaf_spaXPresheaf P hI h
 
-variable (P hI) in
-/-- `spaXRingSheaf` is the structure sheaf of the pre-adic space `𝒳`, as a sheaf of commutative
-rings. -/
-theorem spaXRingSheaf_eq_sheaf (h : (spaYPresheaf P ϖ).IsSheaf) :
-    spaXRingSheaf P hI h = (SheafyPreAdicSpace.forgetToRingSheafedSpace.obj
-      ⟨spaXPreAdicSpace P hI h, isSheafy_spaXPreAdicSpace h⟩).sheaf :=
-  -- both sides are `𝒪_𝒳` followed by the forgetful functors to commutative rings
-  (rfl)
-
-variable (P hI) in
-/-- `pushforwardSpaYRingSheaf` is the direct image under `q : 𝒴 → 𝒳` of the structure sheaf of the
-pre-adic space `𝒴`, as a sheaf of commutative rings. -/
-theorem pushforwardSpaYRingSheaf_eq_pushforward_sheaf (h : (spaYPresheaf P ϖ).IsSheaf) :
-    pushforwardSpaYRingSheaf P hI h = (TopCat.Sheaf.pushforward _ (quotientTopHom hI)).obj
-      (SheafyPreAdicSpace.forgetToRingSheafedSpace.obj ⟨spaYPreAdicSpace P hI, h⟩).sheaf :=
-  -- both sides are `q_* 𝒪_𝒴` followed by the forgetful functors to commutative rings
-  (rfl)
-
 /-- **The projection to `𝒳` is Frobenius-invariant** as a morphism of pre-adic spaces. -/
 @[reassoc (attr := simp)]
 theorem spaYFrobenius_comp_quotientPreAdicHom (h : (spaYPresheaf P ϖ).IsSheaf) :
@@ -620,6 +602,44 @@ instance (h : (spaYPresheaf P ϖ).IsSheaf) : Epi (quotientPreAdicHom P hI h) :=
   Cofork.IsColimit.epi (isColimitQuotientPreAdicCofork P hI h)
 
 end Desc
+
+/-! ### The underlying ringed spaces -/
+
+section RingSheafedSpace
+
+open CategoryTheory.Limits
+
+variable (P hI) (h : (spaYPresheaf P ϖ).IsSheaf)
+
+/-- The period domain `𝒴` as a ringed space, forgetting the topology on sections. -/
+abbrev spaYRingSheafedSpace : SheafedSpace.{_, _, v} CommRingCat.{v} :=
+  SheafyPreAdicSpace.forgetToRingSheafedSpace.obj ⟨spaYPreAdicSpace P hI, h⟩
+
+/-- The curve `𝒳` as a ringed space, forgetting the topology on sections. -/
+abbrev spaXRingSheafedSpace : SheafedSpace.{_, _, v} CommRingCat.{v} :=
+  SheafyPreAdicSpace.forgetToRingSheafedSpace.obj
+    ⟨spaXPreAdicSpace P hI h, isSheafy_spaXPreAdicSpace h⟩
+
+/-- The projection `q : 𝒴 → 𝒳` as a morphism of ringed spaces. -/
+abbrev quotientRingHom : spaYRingSheafedSpace P hI h ⟶ spaXRingSheafedSpace P hI h :=
+  PreAdicSpace.toCyclicQuotientRingSheafedSpaceHom (isColimitQuotientPresheafedCofork P hI) h
+    (nonwanderingSet_spaYFrobenius_base P hI)
+
+/-- Frobenius of `𝒴`, as an automorphism of ringed spaces. -/
+abbrev spaYFrobeniusRingIso : spaYRingSheafedSpace P hI h ≅ spaYRingSheafedSpace P hI h :=
+  SheafyPreAdicSpace.forgetToRingSheafedSpace.mapIso
+    (ObjectProperty.isoMk _ (asIso (spaYFrobenius P hI)))
+
+/-- `𝒳` is the quotient of `𝒴` by Frobenius in ringed spaces. -/
+def isColimitQuotientRingCofork :
+    IsColimit (Cofork.ofπ (f := 𝟙 _) (g := (spaYFrobeniusRingIso P hI h).hom.hom)
+      (quotientRingHom P hI h).hom
+      (PreAdicSpace.comp_toCyclicQuotientRingSheafedSpaceHom_hom
+        (isColimitQuotientPresheafedCofork P hI) h _)) :=
+  PreAdicSpace.isColimitToCyclicQuotientRingSheafedSpaceHomCofork
+    (isColimitQuotientPresheafedCofork P hI) h _
+
+end RingSheafedSpace
 
 end SpaX
 

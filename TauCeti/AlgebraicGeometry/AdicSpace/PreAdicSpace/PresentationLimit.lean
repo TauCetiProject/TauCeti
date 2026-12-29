@@ -155,17 +155,6 @@ theorem presentationLimitPreAdicSpaceStructureHom_def
 
 variable {P Aplus}
 
-private theorem toPresentationLimitTopHom_comp_presentationLimitPresheaf_map
-    {U V : (Opens ↥(spa Aplus))ᵒᵖ} (i : U ⟶ V) :
-    (toPresentationLimitTopHom Aplus U.unop ≫
-        (eqToHom (presentationLimitPresheaf_obj P Aplus U).symm).hom) ≫
-        ((presentationLimitPresheaf P Aplus).map i).hom =
-      toPresentationLimitTopHom Aplus V.unop ≫
-        (eqToHom (presentationLimitPresheaf_obj P Aplus V).symm).hom := by
-  rw [presentationLimitPresheaf_map, Category.assoc, ← ObjectProperty.FullSubcategory.comp_hom,
-    eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, ObjectProperty.FullSubcategory.comp_hom,
-    toPresentationLimitTopHom_comp_presentationLimitMap_assoc]
-
 variable {hAplus hP}
 
 /-- The functions given by elements of `A` are compatible with restriction. -/
@@ -176,7 +165,7 @@ theorem presentationLimitPreAdicSpaceStructureHom_comp_map
         ((presentationLimitPreAdicSpace P Aplus hAplus hP).toPresheafedSpace.presheaf.map i).hom =
       presentationLimitPreAdicSpaceStructureHom P Aplus hAplus hP V.unop :=
   -- the presheaf of `presentationLimitPreAdicSpace` is `presentationLimitPresheaf` by definition
-  toPresentationLimitTopHom_comp_presentationLimitPresheaf_map i
+  toPresentationLimitTopHom_comp_presentationLimitPresheaf_map Aplus i
 
 /-- **An element `a` of `A` is an invertible function on `U` exactly when it vanishes at no point of
 `U`.** -/

@@ -27,9 +27,9 @@ equalizer of the two maps `Γ(Y, q⁻¹ U) ⟶ Γ(X, f⁻¹ q⁻¹ U)` given by 
 again for an arbitrary colimit cocone. In particular `q` is a monomorphism on sections.
 
 Conversely, `q` is a coequalizer as soon as it is one on points and its sections are these
-equalizers. Hence a functor `C ⥤ D` that preserves equalizers, such as the one that forgets the
-topology of a topological ring, carries coequalizers of presheafed spaces with values in `C` to
-coequalizers of presheafed spaces with values in `D`.
+equalizers. Hence, when `C` has equalizers, a functor `C ⥤ D` that preserves them, such as the one
+that forgets the topology of a topological ring, carries coequalizers of presheafed spaces with
+values in `C` to coequalizers of presheafed spaces with values in `D`.
 
 ## Main definitions
 
@@ -37,8 +37,9 @@ coequalizers of presheafed spaces with values in `D`.
   coequalizer of presheafed spaces are an equalizer.
 * `AlgebraicGeometry.PresheafedSpace.isColimitCoforkOfIsLimitSectionsFork`: a cofork which is a
   coequalizer on points and an equalizer on sections is a coequalizer.
-* `AlgebraicGeometry.PresheafedSpace.isColimitCoforkMapPresheaf`: changing coefficients along a
-  functor that preserves equalizers preserves coequalizers of presheafed spaces.
+* `AlgebraicGeometry.PresheafedSpace.isColimitCoforkMapPresheaf`: when `C` has equalizers, changing
+  coefficients along a functor `C ⥤ D` that preserves them preserves coequalizers of presheafed
+  spaces.
 
 ## Main results
 
@@ -209,16 +210,16 @@ theorem mono_c_app_of_isColimit_cofork (U : Opens Z) : Mono (q.c.app (op U)) :=
 variable {D : Type u'} [Category.{v} D] (F : C ⥤ D)
   [PreservesLimitsOfShape WalkingParallelPair F]
 
-/-- **Changing coefficients preserves coequalizers** of presheafed spaces: if `q` is a coequalizer
-of `f` and `g` and `F : C ⥤ D` preserves equalizers, then `F.mapPresheaf.map q` is a coequalizer of
-`F.mapPresheaf.map f` and `F.mapPresheaf.map g`. For instance `F` can forget a topology on the
-sections. -/
+/-- **Changing coefficients preserves coequalizers** of presheafed spaces, when `C` has equalizers:
+if `q` is a coequalizer of `f` and `g` and `F : C ⥤ D` preserves equalizers, then
+`F.mapPresheaf.map q` is a coequalizer of `F.mapPresheaf.map f` and `F.mapPresheaf.map g`. For
+instance `F` can forget a topology on the sections. -/
 noncomputable def isColimitCoforkMapPresheaf :
     IsColimit (Cofork.ofπ (f := F.mapPresheaf.map f) (g := F.mapPresheaf.map g)
       (F.mapPresheaf.map q) (by rw [← Functor.map_comp, w, Functor.map_comp])) :=
   isColimitCoforkOfIsLimitSectionsFork (isColimitCoforkMapOfIsColimit (forget C) w hq) fun U ↦ by
     refine IsLimit.equivOfNatIsoOfIso (parallelPair.eqOfHomEq
-      (Hom.mapPresheaf_map_appLE F f _).symm (Hom.mapPresheaf_map_appLE F g _).symm) _ _ ?_
+      (F.mapPresheaf_map_appLE f _).symm (F.mapPresheaf_map_appLE g _).symm) _ _ ?_
       (isLimitForkMapOfIsLimit F _ (isLimitSectionsForkOfIsColimitCofork hq U))
     exact Fork.ext (Iso.refl _) ((Category.id_comp _).trans (Category.comp_id _).symm)
 

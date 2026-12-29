@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.CyclicQuotient
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.Zpow
-public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.WindowSections
+public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.PreAdicSpace
 
 /-!
 # The Frobenius twists `𝒪(n)` on the adic Fargues–Fontaine curve
@@ -26,12 +27,14 @@ Frobenius, although the Frobenius of the descended module carries the multiplier
 
 The file proves that `𝒪(n)` is invertible, that `𝒪(0)` is the structure sheaf, that multiplication
 of functions is an isomorphism `𝒪(m) ⊗ 𝒪(n) ≅ 𝒪(m + n)`, and that the dual of `𝒪(n)` is `𝒪(-n)`.
-All of this is the general theory of eigensheaves in
-`TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.Zpow`, applied to the inclusion of `𝒪_𝒳`
-into `q_* 𝒪_𝒴` as the subsheaf of Frobenius-invariant functions. Its input is that locally on `𝒳`
-there is an invertible function `u` on `𝒴` with `φ u = pⁿ u`: over the image `q V` of an open
-`V ⊆ 𝒴` meeting none of its nontrivial Frobenius translates, `u` is `p⁻ᵏⁿ` on `φ⁻ᵏ V`. For the same
-reason `𝒪(n)(q V)` is `𝒪_𝒴(V)`, by restriction.
+All of this is the general theory of eigensheaves on quotients by an automorphism
+(`TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.CyclicQuotient`) and of eigensheaves for the
+integer powers of a unit (`TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.Zpow`), applied to the
+invertible function `p` on `𝒳`. Its input is that locally on `𝒳` there is an invertible function `u`
+on `𝒴` with `φ u = pⁿ u`: over the image `q V` of an open `V ⊆ 𝒴` meeting none of its nontrivial
+Frobenius translates, `u` is `p⁻ᵏⁿ` on `φ⁻ᵏ V`. For the same reason `𝒪(n)(q V)` is `𝒪_𝒴(V)`, by
+restriction. The twists on the curve for ramified Witt vectors are in
+`TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Ramified.Twist`.
 
 The sheaf condition on `𝒪_𝒴` is a hypothesis; `TauCeti.FarguesFontaine.isSheaf_spaYPresheaf` proves
 it when `R` is the ring of integers of a valuation on a field.
@@ -44,8 +47,8 @@ it when `R` is the ring of integers of a valuation on a field.
   functions by `TauCeti.SheafOfModules.coe_zpowEigensheafTensorIso_hom_app_forget_μ_app_tmul`.
 * `TauCeti.FarguesFontaine.twistTensorNegIso`: `𝒪(n) ⊗ 𝒪(-n) ≅ 𝒪_𝒳`.
 * `TauCeti.FarguesFontaine.twistDualIso`: the dual of `𝒪(n)` is `𝒪(-n)`.
-* `TauCeti.FarguesFontaine.twistRestrict`: restriction of sections of `𝒪(n)` over `q V` to
-  functions on `V`.
+* `TauCeti.FarguesFontaine.twistRestrict`: restriction of sections of `𝒪(n)` to functions on opens
+  of `𝒴`.
 
 ## Main results
 
@@ -72,7 +75,8 @@ universe v
 
 namespace TauCeti.FarguesFontaine
 
-open CategoryTheory CategoryTheory.Limits MonoidalCategory Opposite
+open AlgebraicGeometry AlgebraicGeometry.SheafedSpace CategoryTheory CategoryTheory.Limits
+  MonoidalCategory Opposite
 open _root_.TopologicalSpace Topology
 open TauCeti.Huber TauCeti.ValuationSpectrum TauCeti.SheafOfModules _root_.WittVector
 
@@ -82,191 +86,152 @@ variable {p : ℕ} [Fact p.Prime] {R : Type v} [CommRing R] [TopologicalSpace (W
   (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ}))
   (h : (spaYPresheaf P ϖ).IsSheaf)
 
+/-! ### Frobenius on `q_* 𝒪_𝒴` -/
+
+/-- The endomorphism of `q_* 𝒪_𝒴` given by Frobenius of `𝒴`. -/
+abbrev pushforwardFrobenius :
+    pushforwardSheaf (quotientRingHom P hI h) ⟶ pushforwardSheaf (quotientRingHom P hI h) :=
+  pushforwardSheafEnd (φ := (spaYFrobeniusRingIso P hI h).hom)
+    (PreAdicSpace.comp_toCyclicQuotientRingSheafedSpaceHom_hom
+      (isColimitQuotientPresheafedCofork P hI) h _)
+
+/-- **The functions on `𝒳` are the Frobenius-invariant functions on `𝒴`**: `𝒪_𝒳` is the fixed
+subsheaf of Frobenius on `q_* 𝒪_𝒴`. -/
+theorem isFixedSubsheaf_pushforwardFrobenius :
+    IsFixedSubsheaf (pushforwardSheafι (quotientRingHom P hI h)) (pushforwardFrobenius P hI h) :=
+  isFixedSubsheaf_pushforwardSheafι (isColimitQuotientRingCofork P hI h)
+
 /-! ### The twists -/
 
-/-- `𝒪_𝒳` is the sheaf of Frobenius-invariant sections of `q_* 𝒪_𝒴`. -/
-theorem isFixedSubsheaf_spaXRingSheafι :
-    IsFixedSubsheaf (spaXRingSheafι P hI h) (pushforwardSpaYRingSheafFrobenius P hI h) where
-  -- the sections of `spaXRingSheaf` and `pushforwardSpaYRingSheaf` are by definition those of
-  -- `spaXPresheaf` and of the direct image of `spaYPresheaf`
-  injective U := by
-    rw [funext (spaXRingSheafι_hom_app_apply P hI h)]
-    exact (isClosedEmbedding_spaXPresheafι_app P hI U).injective
-  range_eq U := by
-    rw [funext (spaXRingSheafι_hom_app_apply P hI h)]
-    simp only [pushforwardSpaYRingSheafFrobenius_hom_app_apply]
-    exact range_spaXPresheafι_app P hI U
-
 /-- The prime `p` as a unit of the ring of global functions on `𝒳`. -/
-def primeUnit : ((spaXRingSheaf P hI h).obj.obj (op ⊤))ˣ :=
-  (isUnit_natCast_p_spaXRingSheaf _).unit
+def primeUnit : ((spaXRingSheafedSpace P hI h).sheaf.obj.obj (op ⊤))ˣ :=
+  -- the functions on the ringed space `𝒳` are by definition the sections of `spaXPresheaf`
+  (show IsUnit (p : (spaXRingSheafedSpace P hI h).sheaf.obj.obj (op ⊤)) from
+    isUnit_natCast_p_spaX (P := P) hI ⊤).unit
 
 @[simp]
-theorem coe_primeUnit : (primeUnit P hI h : (spaXRingSheaf P hI h).obj.obj (op ⊤)) = p := (rfl)
+theorem coe_primeUnit :
+    (primeUnit P hI h : (spaXRingSheafedSpace P hI h).sheaf.obj.obj (op ⊤)) = p :=
+  (rfl)
 
 /-- **The Frobenius twist `𝒪(n)`** on the adic Fargues–Fontaine curve: the sheaf of `𝒪_𝒳`-modules
 whose sections over `U` are the functions `f ∈ 𝒪_𝒴(q⁻¹ U)` with `φ f = pⁿ f`. -/
-abbrev twist (n : ℤ) : _root_.SheafOfModules.{v} (ringCatSheaf (spaXRingSheaf P hI h)) :=
-  zpowEigensheaf.{v} (isFixedSubsheaf_spaXRingSheafι P hI h) isTerminalTop (primeUnit P hI h) n
+abbrev twist (n : ℤ) :
+    _root_.SheafOfModules.{v} (ringCatSheaf (spaXRingSheafedSpace P hI h).sheaf) :=
+  zpowEigensheaf.{v} (isFixedSubsheaf_pushforwardFrobenius P hI h).comp_eq isTerminalTop
+    (primeUnit P hI h) n
 
-variable {P hI h}
+section Sections
+
+variable {P hI h} {U : (Opens (spaXRingSheafedSpace P hI h))ᵒᵖ}
+  {s : (pushforwardSheaf (quotientRingHom P hI h)).obj.obj U}
+
+/-- The prime `p` is an invertible section of `q_* 𝒪_𝒴`. -/
+theorem isUnit_natCast_p_pushforwardSheaf (U : (Opens (spaXRingSheafedSpace P hI h))ᵒᵖ) :
+    IsUnit (p : (pushforwardSheaf (quotientRingHom P hI h)).obj.obj U) :=
+  -- the sections of `q_* 𝒪_𝒴` over `U` are by definition those of `spaYPresheaf` over `q⁻¹ U`
+  isUnit_natCast_p_spaY (P := P) hI ((Opens.map (quotientRingHom P hI h).hom.base).obj U.unop)
 
 /-- The pullback of `p` to `q_* 𝒪_𝒴` over `U` is `p`. -/
-private theorem spaXRingSheafι_hom_app_primeUnit (U : (Opens (spaX hI))ᵒᵖ) :
-    (spaXRingSheafι P hI h).hom.app U ((spaXRingSheaf P hI h).obj.map (isTerminalTop.from U.unop).op
-      (primeUnit P hI h)) = p := by
+private theorem pushforwardSheafι_hom_app_primeUnit
+    (U : (Opens (spaXRingSheafedSpace P hI h))ᵒᵖ) :
+    (pushforwardSheafι (quotientRingHom P hI h)).hom.app U
+      ((spaXRingSheafedSpace P hI h).sheaf.obj.map (isTerminalTop.from U.unop).op
+        (primeUnit P hI h).val) = p := by
   rw [coe_primeUnit, map_natCast, map_natCast]
 
 /-- **The sections of `𝒪(n)`** are the functions `f` with `φ f = pⁿ f`. -/
-theorem isEigensection_primeUnit_zpow_iff {n : ℤ} {U : (Opens (spaX hI))ᵒᵖ}
-    {s : (pushforwardSpaYRingSheaf P hI h).obj.obj U} :
-    IsEigensection (spaXRingSheafι P hI h) (pushforwardSpaYRingSheafFrobenius P hI h)
-        isTerminalTop ↑(primeUnit P hI h ^ n) s ↔
-      (pushforwardSpaYRingSheafFrobenius P hI h).hom.app U s =
-        ↑((isUnit_natCast_p_pushforwardSpaYRingSheaf (h := h) U).unit ^ n) * s :=
-  isEigensection_zpow_iff ((IsUnit.unit_spec _).trans (spaXRingSheafι_hom_app_primeUnit U).symm)
+theorem isEigensection_primeUnit_zpow_iff {n : ℤ} :
+    IsEigensection (pushforwardSheafι (quotientRingHom P hI h)) (pushforwardFrobenius P hI h)
+        isTerminalTop (primeUnit P hI h ^ n).val s ↔
+      (pushforwardFrobenius P hI h).hom.app U s =
+        ((isUnit_natCast_p_pushforwardSheaf U).unit ^ n).val * s :=
+  isEigensection_zpow_iff ((IsUnit.unit_spec _).trans (pushforwardSheafι_hom_app_primeUnit U).symm)
 
 /-- For a natural number `n` the sections of `𝒪(n)` are the functions `f` with `φ f = pⁿ f`. In
 particular those of `𝒪(1)` are multiplied by `p`, not by its inverse. -/
-theorem isEigensection_primeUnit_zpow_natCast_iff {n : ℕ} {U : (Opens (spaX hI))ᵒᵖ}
-    {s : (pushforwardSpaYRingSheaf P hI h).obj.obj U} :
-    IsEigensection (spaXRingSheafι P hI h) (pushforwardSpaYRingSheafFrobenius P hI h)
-        isTerminalTop ↑(primeUnit P hI h ^ (n : ℤ)) s ↔
-      (pushforwardSpaYRingSheafFrobenius P hI h).hom.app U s = (p : _) ^ n * s := by
-  rw [isEigensection_zpow_natCast_iff, spaXRingSheafι_hom_app_primeUnit]
+theorem isEigensection_primeUnit_zpow_natCast_iff {n : ℕ} :
+    IsEigensection (pushforwardSheafι (quotientRingHom P hI h)) (pushforwardFrobenius P hI h)
+        isTerminalTop (primeUnit P hI h ^ (n : ℤ)).val s ↔
+      (pushforwardFrobenius P hI h).hom.app U s = (p : _) ^ n * s := by
+  rw [isEigensection_zpow_natCast_iff, pushforwardSheafι_hom_app_primeUnit]
 
 /-- For a natural number `n` the sections of `𝒪(-n)` are the functions `f` with `pⁿ φ f = f`. -/
-theorem isEigensection_primeUnit_zpow_neg_natCast_iff {n : ℕ} {U : (Opens (spaX hI))ᵒᵖ}
-    {s : (pushforwardSpaYRingSheaf P hI h).obj.obj U} :
-    IsEigensection (spaXRingSheafι P hI h) (pushforwardSpaYRingSheafFrobenius P hI h)
-        isTerminalTop ↑(primeUnit P hI h ^ (-n : ℤ)) s ↔
-      (p : (pushforwardSpaYRingSheaf P hI h).obj.obj U) ^ n *
-        (pushforwardSpaYRingSheafFrobenius P hI h).hom.app U s = s := by
-  rw [isEigensection_zpow_neg_natCast_iff, spaXRingSheafι_hom_app_primeUnit]
+theorem isEigensection_primeUnit_zpow_neg_natCast_iff {n : ℕ} :
+    IsEigensection (pushforwardSheafι (quotientRingHom P hI h)) (pushforwardFrobenius P hI h)
+        isTerminalTop (primeUnit P hI h ^ (-n : ℤ)).val s ↔
+      (p : (pushforwardSheaf (quotientRingHom P hI h)).obj.obj U) ^ n *
+        (pushforwardFrobenius P hI h).hom.app U s = s := by
+  rw [isEigensection_zpow_neg_natCast_iff, pushforwardSheafι_hom_app_primeUnit]
+
+end Sections
 
 /-! ### Invertibility -/
 
-/-- **Eigenunits over the image of a wandering open.** Let `V ⊆ 𝒴` be an open set meeting none of
-its nontrivial integer Frobenius translates. For every invertible global function `c` on `𝒳` there
-is an invertible function `u` on `q⁻¹(q V)` with `φ u = c u` that restricts to `1` on `V`. -/
-theorem exists_isUnit_isEigensection_spaXRingSheafι
-    (c : ((spaXRingSheaf P hI h).obj.obj (op ⊤))ˣ) {V : Opens (spaY p ϖ)}
-    (hV : ∀ k : ℤ, k ≠ 0 → Disjoint (⇑(frobeniusHomeomorph hI ^ k) ⁻¹' (V : Set (spaY p ϖ))) V) :
-    ∃ u : (pushforwardSpaYRingSheaf P hI h).obj.obj (op ((IsOpenMap.functor (f := quotientTopHom hI)
-        (isOpenQuotientMap_quotientMap hI).isOpenMap).obj V)), IsUnit u ∧
-      IsEigensection (spaXRingSheafι P hI h) (pushforwardSpaYRingSheafFrobenius P hI h)
-        isTerminalTop (c : (spaXRingSheaf P hI h).obj.obj (op ⊤)) u ∧
-      pushforwardSpaYRingSheafRestrict P hI h V u = 1 := by
-  -- the sections of `spaXRingSheaf` and `pushforwardSpaYRingSheaf` are by definition those of
-  -- `spaXPresheaf` and of the direct image of `spaYPresheaf`
-  obtain ⟨u, hu, hφ, hu1⟩ := exists_isUnit_pushforwardSpaYPresheafFrobenius_eq_mul P hI h hV
-    (c.isUnit.map ((spaXRingSheaf P hI h).obj.map (isTerminalTop.from _).op).hom)
-  exact ⟨u, hu, isEigensection_iff.mpr <|
-    (pushforwardSpaYRingSheafFrobenius_hom_app_apply P hI h u).trans <| hφ.trans <|
-      congrArg (· * u) (spaXRingSheafι_hom_app_apply P hI h _).symm,
-    (pushforwardSpaYRingSheafRestrict_apply P hI h V u).trans hu1⟩
-
 /-- **Local eigenunits.** For every invertible global function `c` on `𝒳` there are, locally on `𝒳`,
 invertible functions `u` on `𝒴` with `φ u = c u`. -/
-theorem hasLocalEigenunits_spaXRingSheafι (c : ((spaXRingSheaf P hI h).obj.obj (op ⊤))ˣ) :
-    HasLocalEigenunits (spaXRingSheafι P hI h) (pushforwardSpaYRingSheafFrobenius P hI h)
-      isTerminalTop (c : (spaXRingSheaf P hI h).obj.obj (op ⊤)) := by
-  -- the images of the wandering opens cover `𝒳`
-  choose V hV hy using exists_wandering_open_mem hI
-  let W (y : spaY p ϖ) : Opens (spaX hI) := (IsOpenMap.functor (f := quotientTopHom hI)
-    (isOpenQuotientMap_quotientMap hI).isOpenMap).obj (V y)
-  have hW : (Opens.grothendieckTopology (spaX hI)).CoversTop W := by
-    refine (Opens.coversTop_iff _ W).mpr (top_unique fun x _ ↦ ?_)
-    obtain ⟨y, rfl⟩ := (isOpenQuotientMap_quotientMap hI).surjective x
-    exact Opens.mem_iSup.mpr ⟨y, y, hy y, rfl⟩
-  refine .of_coversTop hW fun y ↦ ?_
-  obtain ⟨u, hu, hφ, -⟩ := exists_isUnit_isEigensection_spaXRingSheafι c (hV y)
-  exact ⟨u, hu, hφ⟩
-
-variable (P hI h)
+theorem hasLocalEigenunits_pushforwardFrobenius
+    (c : ((spaXRingSheafedSpace P hI h).sheaf.obj.obj (op ⊤))ˣ) :
+    HasLocalEigenunits (pushforwardSheafι (quotientRingHom P hI h)) (pushforwardFrobenius P hI h)
+      isTerminalTop c.val :=
+  hasLocalEigenunits_pushforwardSheafι (φ := (spaYFrobeniusRingIso P hI h).hom)
+    (isColimitQuotientRingCofork P hI h) (nonwanderingSet_spaYFrobenius_base P hI) c.isUnit
 
 /-- **`𝒪(n)` is an invertible sheaf** of `𝒪_𝒳`-modules. -/
 instance isInvertible_twist (n : ℤ) : SheafOfModules.IsInvertible.{v} (twist P hI h n) :=
-  isInvertible_eigensheaf.{v} (isFixedSubsheaf_spaXRingSheafι P hI h)
-    (hasLocalEigenunits_spaXRingSheafι _)
+  isInvertible_eigensheaf.{v} (isFixedSubsheaf_pushforwardFrobenius P hI h)
+    (hasLocalEigenunits_pushforwardFrobenius P hI h _)
 
 /-! ### The zero twist, tensor products and duals -/
 
 /-- **The zero twist** is the structure sheaf: `𝒪_𝒳 ≅ 𝒪(0)`. -/
-abbrev twistZeroIso : _root_.SheafOfModules.unit.{v} (ringCatSheaf (spaXRingSheaf P hI h)) ≅
-    twist P hI h 0 :=
-  zpowEigensheafZeroIso.{v} _ _ _
+abbrev twistZeroIso :
+    _root_.SheafOfModules.unit.{v} (ringCatSheaf (spaXRingSheafedSpace P hI h).sheaf) ≅
+      twist P hI h 0 :=
+  zpowEigensheafZeroIso.{v} (isFixedSubsheaf_pushforwardFrobenius P hI h) _ _
 
 /-- **Twists add under tensor products**: multiplication of functions is an isomorphism
 `𝒪(m) ⊗ 𝒪(n) ≅ 𝒪(m + n)`. -/
 abbrev twistTensorIso (m n : ℤ) : twist P hI h m ⊗ twist P hI h n ≅ twist P hI h (m + n) :=
-  zpowEigensheafTensorIso.{v} _ (hasLocalEigenunits_spaXRingSheafι (primeUnit P hI h)) m n
+  zpowEigensheafTensorIso.{v} (isFixedSubsheaf_pushforwardFrobenius P hI h)
+    (hasLocalEigenunits_pushforwardFrobenius P hI h (primeUnit P hI h)) m n
 
 /-- Multiplication of functions is an isomorphism of `𝒪(n) ⊗ 𝒪(-n)` with the structure sheaf. -/
 abbrev twistTensorNegIso (n : ℤ) : twist P hI h n ⊗ twist P hI h (-n) ≅
-    _root_.SheafOfModules.unit.{v} (ringCatSheaf (spaXRingSheaf P hI h)) :=
-  zpowEigensheafTensorNegIso.{v} _ (hasLocalEigenunits_spaXRingSheafι (primeUnit P hI h)) n
+    _root_.SheafOfModules.unit.{v} (ringCatSheaf (spaXRingSheafedSpace P hI h).sheaf) :=
+  zpowEigensheafTensorNegIso.{v} (isFixedSubsheaf_pushforwardFrobenius P hI h)
+    (hasLocalEigenunits_pushforwardFrobenius P hI h (primeUnit P hI h)) n
 
 /-- **The dual of `𝒪(n)` is `𝒪(-n)`.** -/
 abbrev twistDualIso (n : ℤ) : (twist P hI h n).dual ≅ twist P hI h (-n) :=
-  zpowEigensheafDualIso.{v} _ (hasLocalEigenunits_spaXRingSheafι (primeUnit P hI h)) n
+  zpowEigensheafDualIso.{v} (isFixedSubsheaf_pushforwardFrobenius P hI h)
+    (hasLocalEigenunits_pushforwardFrobenius P hI h (primeUnit P hI h)) n
 
 /-! ### Restriction to opens of `𝒴` -/
 
-/-- **Restriction of sections of `𝒪(n)` from `q V` to `V`**, for an open `V ⊆ 𝒴`: a section of
-`𝒪(n)` over `q V` is a function on `q⁻¹(q V) ⊇ V`. It is semilinear over `𝒪_𝒳(q V) → 𝒪_𝒴(V)`. -/
-def twistRestrict (n : ℤ) (V : Opens (spaY p ϖ)) :
-    (twist P hI h n).val.obj (op ((IsOpenMap.functor (f := quotientTopHom hI)
-      (isOpenQuotientMap_quotientMap hI).isOpenMap).obj V)) →ₛₗ[spaXRingSheafRestrict P hI h V]
-      ((spaYPresheaf P ϖ).obj (op V)).obj where
-  toFun s := pushforwardSpaYRingSheafRestrict P hI h V (eigensheaf.coe.{v} s)
-  map_add' s t := by rw [eigensheaf.coe_add.{v}, map_add]
-  map_smul' r s := by
-    rw [eigensheaf.coe_smul.{v}, map_mul, pushforwardSpaYRingSheafRestrict_spaXRingSheafι,
-      smul_eq_mul]
+variable {U : Opens (spaXRingSheafedSpace P hI h)} {V : Opens (spaYRingSheafedSpace P hI h)}
 
-variable {P hI h}
-
-@[simp]
-theorem twistRestrict_apply (n : ℤ) (V : Opens (spaY p ϖ)) (s : (twist P hI h n).val.obj
-    (op ((IsOpenMap.functor (f := quotientTopHom hI)
-      (isOpenQuotientMap_quotientMap hI).isOpenMap).obj V))) :
-    twistRestrict P hI h n V s = pushforwardSpaYRingSheafRestrict P hI h V (eigensheaf.coe.{v} s) :=
-  (rfl)
-
-/-- Restriction of sections of `𝒪(n)` to `V` is compatible with shrinking `V`. -/
-theorem map_twistRestrict (n : ℤ) {V V' : Opens (spaY p ϖ)} (i : V' ⟶ V)
-    (s : (twist P hI h n).val.obj (op ((IsOpenMap.functor (f := quotientTopHom hI)
-      (isOpenQuotientMap_quotientMap hI).isOpenMap).obj V))) :
-    ((spaYPresheaf P ϖ).map i.op).hom.val (twistRestrict P hI h n V s) =
-      twistRestrict P hI h n V' ((twist P hI h n).val.map
-        ((IsOpenMap.functor (f := quotientTopHom hI)
-          (isOpenQuotientMap_quotientMap hI).isOpenMap).map i).op s) := by
-  rw [twistRestrict_apply, map_pushforwardSpaYRingSheafRestrict]
-  -- `rw` cannot be used on the right, where the restriction maps of `𝒪(n)` take values in a
-  -- restriction of scalars of the module of sections
-  exact ((twistRestrict_apply n V' _).trans <|
-    congrArg (pushforwardSpaYRingSheafRestrict P hI h V') (eigensheaf.coe_map.{v} _ s)).symm
+/-- **Restriction of sections of `𝒪(n)` to an open `V ⊆ 𝒴`** lying over an open `U ⊆ 𝒳`. It is
+semilinear over the pullback of functions `𝒪_𝒳(U) → 𝒪_𝒴(V)`. -/
+abbrev twistRestrict (n : ℤ)
+    (hVU : V ≤ (Opens.map (quotientRingHom P hI h).hom.base).obj U) :
+    (twist P hI h n).val.obj (op U) →ₛₗ[((quotientRingHom P hI h).hom.appLE U V hVU).hom]
+      (spaYRingSheafedSpace P hI h).presheaf.obj (op V) :=
+  eigensheafRestrict _ _ hVU
 
 /-- **Local triviality of `𝒪(n)` on opens of `𝒴`**: when `V ⊆ 𝒴` meets none of its nontrivial
-integer Frobenius translates, restriction `𝒪(n)(q V) → 𝒪_𝒴(V)` is bijective. -/
-theorem bijective_twistRestrict (n : ℤ) {V : Opens (spaY p ϖ)}
-    (hV : ∀ k : ℤ, k ≠ 0 → Disjoint (⇑(frobeniusHomeomorph hI ^ k) ⁻¹' (V : Set (spaY p ϖ))) V) :
-    Function.Bijective (twistRestrict P hI h n V) := by
-  -- the sections of `𝒪(n)` over `q V` are the multiples of `u`, and `u` restricts to `1`
-  obtain ⟨u, hu, hφ, hu1⟩ :=
-    exists_isUnit_isEigensection_spaXRingSheafι (primeUnit P hI h ^ n) hV
-  refine (Function.Bijective.of_comp_iff _ (bijective_smul_eigensheaf_mk.{v}
-    (hφ := (isFixedSubsheaf_spaXRingSheafι P hI h).comp_eq)
-    (isFixedSubsheaf_spaXRingSheafι P hI h) hu hφ)).mp ?_
-  have hcomp : ⇑(twistRestrict P hI h n V) ∘ (fun r ↦ r • eigensheaf.mk.{v} u hφ) =
-      spaXRingSheafRestrict P hI h V := funext fun r ↦ by
-    rw [Function.comp_apply, map_smulₛₗ, twistRestrict_apply, eigensheaf.coe_mk.{v}, hu1,
-      smul_eq_mul, mul_one]
-  rw [hcomp, funext (spaXRingSheafRestrict_apply P hI h V)]
-  have := isIso_spaXPresheafRestrict P hI h hV
-  -- by definition the sections of `spaXRingSheaf` are those of `spaXPresheaf`, and the function of
-  -- a morphism of complete separated topological rings is that of its ring homomorphism
-  exact ConcreteCategory.bijective_of_isIso (spaXPresheafRestrict P hI V)
+integer Frobenius translates and `U = q(V)` is its image in `𝒳`, restriction `𝒪(n)(U) → 𝒪_𝒴(V)` is
+bijective. -/
+theorem bijective_twistRestrict (n : ℤ)
+    (hV : ∀ k : ℤ, k ≠ 0 → Disjoint (⇑(frobeniusHomeomorph hI ^ k) ⁻¹' (SetLike.coe V))
+      (SetLike.coe V))
+    (hVU : V ≤ (Opens.map (quotientRingHom P hI h).hom.base).obj U)
+    (hU : (U : Set (spaXRingSheafedSpace P hI h)) ⊆ (quotientRingHom P hI h).hom.base '' V) :
+    Function.Bijective (twistRestrict P hI h n hVU) :=
+  bijective_eigensheafRestrict (φ := (spaYFrobeniusRingIso P hI h).hom)
+    (isColimitQuotientRingCofork P hI h)
+    ((spaYFrobenius_base P hI).symm ▸
+      (frobeniusHomeomorph hI).isWanderingOpen_iff_forall_disjoint_preimage_zpow.mpr
+        ⟨V.isOpen, hV⟩) hVU hU ((Units.isUnit _).map (CommRingCat.Hom.hom _))
 
 end TauCeti.FarguesFontaine

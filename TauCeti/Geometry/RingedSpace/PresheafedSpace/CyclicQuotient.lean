@@ -10,6 +10,7 @@ public import TauCeti.Dynamics.WanderingSet
 public import TauCeti.Geometry.RingedSpace.PresheafedSpace.HasColimits
 
 import TauCeti.CategoryTheory.Aut.Basic
+import TauCeti.CategoryTheory.Sites.IsSheafForTrans
 import TauCeti.CategoryTheory.Thin
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.Topology.Algebra.ConstMulAction
@@ -62,10 +63,9 @@ powers can be taken in the form in which they are known in an application.
 * L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*, §II.1, where
   the relative Fargues–Fontaine curve is formed as such a quotient.
 * `TauCeti.FarguesFontaine.isIso_spaXPresheafRestrict`, for the `p`-typical Fargues–Fontaine curve,
-  is the case of Frobenius of the theorem on sections over wandering opens, and
-  `TauCeti.FarguesFontaine.exists_isUnit_pushforwardSpaYPresheafFrobenius_eq_mul` that of the
-  theorem on eigenunits. The arguments here, which glue sections over the translates of the open,
-  are due to the original formalizations of these cases.
+  is the case of Frobenius of the theorem on sections over wandering opens. The arguments here,
+  which glue sections over the translates of the open, are due to the original formalizations of
+  this case and of the eigenunits on that curve.
 -/
 
 public section
@@ -223,11 +223,11 @@ private theorem translate_le (he : ⇑φ.base = e) {U : Opens Z}
 private theorem ofArrows_translate_mem (he : ⇑φ.base = e) {U : Opens Z}
     (hVU : V ≤ (Opens.map q.base).obj U) (hU : (U : Set Z) ⊆ q.base '' V) :
     Sieve.ofArrows _ (fun k ↦ homOfLE (translate_le hq he hVU k)) ∈
-      Opens.grothendieckTopology _ ((Opens.map q.base).obj U) := fun x hx ↦ by
+      Opens.grothendieckTopology _ ((Opens.map q.base).obj U) := by
+  refine (TauCeti.TopologicalSpace.Opens.ofArrows_mem_grothendieckTopology_iff _).mpr fun x hx ↦ ?_
   obtain ⟨y, hy, hxy⟩ : q.base x ∈ q.base '' V := hU hx
   obtain ⟨k, hk⟩ := (base_eq_base_iff_of_isColimit_cyclicQuotient hq he).mp hxy
-  exact ⟨_, homOfLE (translate_le hq he hVU k), Sieve.ofArrows_mk _ _ k,
-    (hk ▸ hy : (e ^ k) x ∈ V)⟩
+  exact ⟨k, (hk ▸ hy : (e ^ k) x ∈ V)⟩
 
 /-- A section over the image of `V` in the quotient is determined by its restriction to `V`. -/
 private theorem mono_appLE [IsIso φ] (hX : X.presheaf.IsSheaf) (he : ⇑φ.base = e) {U : Opens Z}
@@ -339,16 +339,15 @@ private theorem existsUnique_map_translate_eq (hq : IsColimit (Cofork.ofπ q w))
       X.presheaf.map (homOfLE (translate_le hq he hVU k)).op (f k) := by
   let G : TopCat.Sheaf CommRingCat X := ⟨X.presheaf, hX⟩
   refine G.existsUnique_gluing' (translate e V) _ (fun k ↦ homOfLE (translate_le hq he hVU k))
-    (fun x hx ↦ ?_) _ fun i j ↦ ?_
-  · obtain ⟨W, _, hW, hxW⟩ := ofArrows_translate_mem hq he hVU hU x hx
-    obtain ⟨k, ⟨a⟩⟩ := (Sieve.mem_ofArrows_iff _ _ _).mp hW
-    exact Opens.mem_iSup.mpr ⟨k, a.le hxW⟩
-  · rcases eq_or_ne i j with rfl | hij
-    · rfl
-    · -- distinct translates are disjoint, and a sheaf has only one section over the empty set
-      have := CommRingCat.subsingleton_of_isTerminal
-        (G.isTerminalOfEqEmpty (disjoint_translate hV hij))
-      exact Subsingleton.elim _ _
+    (fun x hx ↦ Opens.mem_iSup.mpr
+      ((TauCeti.TopologicalSpace.Opens.ofArrows_mem_grothendieckTopology_iff _).mp
+        (ofArrows_translate_mem hq he hVU hU) x hx)) _ fun i j ↦ ?_
+  rcases eq_or_ne i j with rfl | hij
+  · rfl
+  · -- distinct translates are disjoint, and a sheaf has only one section over the empty set
+    have := CommRingCat.subsingleton_of_isTerminal
+      (G.isTerminalOfEqEmpty (disjoint_translate hV hij))
+    exact Subsingleton.elim _ _
 
 /-- Pulling back along `φ` shifts the translates of `V`: functions that agree on `φ⁻⁽ˡ⁻¹⁾ V` have
 pullbacks that agree on `φ⁻ˡ V`. -/
@@ -370,8 +369,8 @@ private theorem map_translate_appLE_congr (hq : IsColimit (Cofork.ofπ q w)) (he
 
 /-- **Eigenunits over the image of a wandering open.** Let `q : X ⟶ Z` be the quotient of a ringed
 space `X` by an endomorphism `φ` that is a homeomorphism `e` on points, for instance an
-automorphism. Let `V` be a wandering open and `U` an open of `Z` contained in the image of `V`, and
-let `c` be a unit of `𝒪_Z(U)`. Then there is a unit `u` of `𝒪_X(q⁻¹ U)` with `φ u = c * u` that
+automorphism. Let `V` be a wandering open and `U = q(V)` its image, and let `c` be a unit of
+`𝒪_Z(U)`. Then there is a unit `u` of `𝒪_X(q⁻¹ U)` with `φ u = c * u` that
 restricts to `1` on `V`: on the translate `φ⁻ᵏ V` it is `c⁻ᵏ`. -/
 theorem exists_isUnit_appLE_eq_mul_of_isWanderingOpen (hq : IsColimit (Cofork.ofπ q w))
     (hX : X.presheaf.IsSheaf) (he : ⇑φ.base = e) (hV : IsWanderingOpen e V) {U : Opens Z}
@@ -394,10 +393,12 @@ theorem exists_isUnit_appLE_eq_mul_of_isWanderingOpen (hq : IsColimit (Cofork.of
       exact congr($h c)
     simpa [-map_zpow] using congrArg Units.val ((map_zpow (Units.map Φ.toMonoidHom) a m).trans
       (congrArg (· ^ m) this))
-  obtain ⟨u, hu, -⟩ := hglue fun k ↦ ↑(a ^ (-k))
-  obtain ⟨v, hv, -⟩ := hglue fun k ↦ ↑(a ^ k)
+  -- the glued functions `u` and `v`, with their restrictions written through the ring
+  -- homomorphisms `r k`, to which the application of a morphism of `CommRingCat` reduces
+  obtain ⟨u, hu⟩ : ∃ u, ∀ k, r k u = r k ↑(a ^ (-k)) := (hglue fun k ↦ ↑(a ^ (-k))).exists
+  obtain ⟨v, hv⟩ : ∃ v, ∀ k, r k v = r k ↑(a ^ k) := (hglue fun k ↦ ↑(a ^ k)).exists
   have huv : u * v = 1 := hext fun k ↦ by
-    rw [map_mul, show r k u = _ from hu k, show r k v = _ from hv k, ← map_mul, ← Units.val_mul,
+    rw [map_mul, hu, hv, ← map_mul, ← Units.val_mul,
       ← zpow_add, neg_add_cancel, zpow_zero, Units.val_one]
   refine ⟨u, .of_mul_eq_one _ huv, hext fun l ↦ ?_, ?_⟩
   · -- `φ` carries `c⁻ᵏ` on `φ⁻ᵏ V` to `c⁻ᵏ = c * c⁻⁽ᵏ⁺¹⁾` on `φ⁻⁽ᵏ⁺¹⁾ V`
@@ -407,13 +408,13 @@ theorem exists_isUnit_appLE_eq_mul_of_isWanderingOpen (hq : IsColimit (Cofork.of
           rw [ha, ← map_mul, ← Units.val_mul, ← zpow_one_add]
           congr! 3
           omega
-      _ = r l (a * u) := by rw [map_mul, show r l u = _ from hu l]
+      _ = r l (a * u) := by rw [map_mul, hu]
   · -- on `V = φ⁰ V` the glued section is `c⁰ = 1`
     have h0 : V ≤ translate e V 0 := fun x hx ↦ by simpa using hx
     have h (s) : X.presheaf.map (homOfLE hVU).op s = X.presheaf.map (homOfLE h0).op (r 0 s) :=
       (congr($(X.presheaf.map_comp_map_eq (homOfLE (translate_le hq he hVU 0)).op (homOfLE h0).op
         (homOfLE hVU).op) s)).symm
-    rw [h, show r 0 u = _ from hu 0, neg_zero, zpow_zero, Units.val_one, map_one, map_one]
+    rw [h, hu, neg_zero, zpow_zero, Units.val_one, map_one, map_one]
 
 end Eigenunits
 

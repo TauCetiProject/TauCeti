@@ -27,8 +27,8 @@ subset, by
   section whose image in `A⟨T/s⟩` is that of `a`, for every presentation refining `V`.
 * `TauCeti.ValuationSpectrum.isUnit_natCast_presentationLimit_iff` : the case of a natural number.
 * `TauCeti.ValuationSpectrum.isUnit_toPresentationLimit_iff` : the case of the image of `a` under
-  the canonical map `toPresentationLimit`, for complete Hausdorff `A`. For an arbitrary topological
-  ring `A` see `TauCeti.ValuationSpectrum.isUnit_toPresentationLimitTopHom_iff`.
+  the canonical map `toPresentationLimit`, for complete Hausdorff `A`. For a Huber ring `A`, not
+  necessarily complete, see `TauCeti.ValuationSpectrum.isUnit_toPresentationLimitTopHom_iff`.
 -/
 
 open CategoryTheory CategoryTheory.Limits _root_.TopologicalSpace
@@ -87,7 +87,7 @@ theorem isUnit_natCast_presentationLimit_iff
       (map_natCast i.pres.toCompletionLocTopHom.val n).symm
 
 /-- **The image of `a` in the sections over `V` is a unit exactly when `a` vanishes at no point of
-`V`**, for a topological ring `A`, not assumed complete, and a subring `A⁺` of power-bounded
+`V`**, for a Huber ring `A`, not necessarily complete, and a subring `A⁺` of power-bounded
 elements. -/
 theorem isUnit_toPresentationLimitTopHom_iff
     (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) (a : A) :

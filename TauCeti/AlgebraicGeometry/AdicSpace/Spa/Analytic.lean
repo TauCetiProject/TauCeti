@@ -357,16 +357,14 @@ the trivial valuation. -/
 theorem exists_mem_rationalSubset_powerBoundedSubring_supp_eq [IsHuberRing A] {Aplus : Subring A}
     {T : Finset A} {s : A} {v : Spv A} (hv : v ∈ rationalSubset Aplus T s) :
     ∃ w ∈ rationalSubset (powerBoundedSubring A) T s, w.supp = v.supp := by
-  obtain ⟨hspa, hT, hs⟩ := (mem_rationalSubset_iff _ _ _ _).mp hv
+  rw [rationalSubset_def] at hv
   suffices h : ∃ w ∈ spa (powerBoundedSubring A), w ⤳ v ∧ w.supp = v.supp by
     obtain ⟨w, hw, hwv, hsupp⟩ := h
-    refine ⟨w, (mem_rationalSubset_iff _ _ _ _).mpr ⟨hw, fun t ht ↦ ?_, fun h ↦ hs ?_⟩, hsupp⟩
-    · exact (valuation_le_iff w t s).mp (valuation_le_of_specializes_of_supp_eq hwv hsupp
-        ((valuation_le_iff v t s).mpr (hT t ht)))
-    · exact (mem_supp_iff v s).mp (hsupp ▸ (mem_supp_iff w s).mpr h)
+    rw [rationalSubset_def]
+    exact ⟨w, ⟨hw, hwv.mem_open (isOpen_basicOpenFinset T s) hv.2⟩, hsupp⟩
   by_cases hana : IsAnalyticPoint v
   · obtain ⟨H, -, -, hH, hsupp⟩ := hana.exists_coarsenByUnits_mem_spaAnalytic _ le_rfl
-      ((mem_spa_iff _ _).mp hspa).1
+      ((mem_spa_iff _ _).mp hv.1).1
     refine ⟨_, ((mem_spaAnalytic_iff _ _).mp hH).1, ?_, hsupp⟩
     have h := ofValuation_coarsenByUnits_specializes v.valuation.restrict H
     rwa [ofValuation_valuation_restrict] at h

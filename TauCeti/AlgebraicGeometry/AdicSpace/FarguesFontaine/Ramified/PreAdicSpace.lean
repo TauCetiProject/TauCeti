@@ -53,6 +53,9 @@ The sheaf condition on `𝒪_𝒴` is a hypothesis, as it is for
 * `TauCeti.FarguesFontaine.ramifiedQuotientPreAdicHom`: the projection `𝒴 ⟶ X`.
 * `TauCeti.FarguesFontaine.isColimitRamifiedQuotientPreAdicCofork`: `X` is the quotient of `𝒴` by
   Frobenius in `𝒱^pre`.
+* `TauCeti.FarguesFontaine.ramifiedQuotientRingHom` and
+  `TauCeti.FarguesFontaine.isColimitRamifiedQuotientRingCofork`: the projection as a morphism of
+  ringed spaces, forgetting the topology on sections, and its quotient property.
 
 ## Main results
 
@@ -280,6 +283,8 @@ theorem ramifiedSpaYStructureHom_apply (x : W R) :
 
 variable {V} in
 /-- The functions given by elements of `W_π(R)` are compatible with restriction. -/
+-- Not `@[simp]`: `simp` rewrites the restriction map of `toRingPresheafedSpace`, a composite with
+-- forgetful functors, so the `simpNF` linter rejects the left-hand side.
 theorem map_ramifiedSpaYStructureHom {V' : Opens (ramifiedSpaYPreAdicSpace P hI)}
     (i : op V ⟶ op V') (x : W R) :
     (ramifiedSpaYPreAdicSpace P hI).toRingPresheafedSpace.presheaf.map i
@@ -316,6 +321,8 @@ theorem isUnit_ramifiedSpaYStructureHom_algebraMap :
 
 /-- **Frobenius of `𝒴` on elements of `W_π(R)`**: the pullback along Frobenius of `𝒴` of the
 function given by `x` is the function given by the Frobenius of `x`. -/
+-- Not `@[simp]`: `simp` rewrites the rings of sections of `toRingPresheafedSpace` in the type of
+-- the map, so the `simpNF` linter rejects the left-hand side.
 theorem ramifiedSpaYFrobeniusIso_hom_appLE_ramifiedSpaYStructureHom (hπ : algebraMap O R π = 0)
     (hR : Function.Bijective fun a : R ↦ a ^ Nat.card (ResidueField O))
     {U V : Opens (ramifiedSpaYPreAdicSpace P hI)}
@@ -329,7 +336,7 @@ theorem ramifiedSpaYFrobeniusIso_hom_appLE_ramifiedSpaYStructureHom (hπ : algeb
   have h₂ := PresheafedSpace.Hom.congr_appLE h₁ (U := ⊤) (V := V) le_top le_top
   rw [← PresheafedSpace.Hom.appLE_comp_appLE _ _ ⊤ U V le_top hVU,
     ← PresheafedSpace.Hom.appLE_comp_appLE _ _ ⊤ ⊤ V le_top le_top] at h₂
-  rw [PresheafedSpace.Hom.mapPresheaf_map_appLE]
+  rw [Functor.mapPresheaf_map_appLE]
   exact (congr(($h₂).hom.val ((presentationLimitPreAdicSpaceStructureHom P (⊤ : Subring (W R))
     _ _ ⊤).val x))).trans <| congrArg ((ramifiedSpaYι P hI).toHom.appLE ⊤ V le_top).hom.val
       congr(($(presentationLimitPreAdicSpaceStructureHom_comp_ramifiedSpaFrobeniusIso_hom_appLE
@@ -465,5 +472,36 @@ def isColimitRamifiedQuotientPreAdicCofork :
   PreAdicSpace.isColimitCyclicQuotientCofork
     (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR) h
     (nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
+
+/-! ### The underlying ringed spaces -/
+
+/-- The period domain `𝒴` as a ringed space, forgetting the topology on sections. -/
+abbrev ramifiedSpaYRingSheafedSpace : SheafedSpace.{_, _, v} CommRingCat.{v} :=
+  SheafyPreAdicSpace.forgetToRingSheafedSpace.obj ⟨ramifiedSpaYPreAdicSpace P hI, h⟩
+
+/-- The curve `X` as a ringed space, forgetting the topology on sections. -/
+abbrev ramifiedSpaXRingSheafedSpace : SheafedSpace.{_, _, v} CommRingCat.{v} :=
+  SheafyPreAdicSpace.forgetToRingSheafedSpace.obj
+    ⟨ramifiedSpaXPreAdicSpace P hI hπ hR h, isSheafy_ramifiedSpaXPreAdicSpace P hI hπ hR h⟩
+
+/-- The projection `q : 𝒴 ⟶ X` as a morphism of ringed spaces. -/
+abbrev ramifiedQuotientRingHom :
+    ramifiedSpaYRingSheafedSpace P hI h ⟶ ramifiedSpaXRingSheafedSpace P hI hπ hR h :=
+  PreAdicSpace.toCyclicQuotientRingSheafedSpaceHom
+    (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR) h
+    (nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
+
+/-- Frobenius of `𝒴`, as an automorphism of ringed spaces. -/
+abbrev ramifiedSpaYFrobeniusRingIso :
+    ramifiedSpaYRingSheafedSpace P hI h ≅ ramifiedSpaYRingSheafedSpace P hI h :=
+  SheafyPreAdicSpace.forgetToRingSheafedSpace.mapIso
+    (ObjectProperty.isoMk _ (ramifiedSpaYFrobeniusIso P hI hπ hR))
+
+/-- `X` is the quotient of `𝒴` by Frobenius in ringed spaces. -/
+def isColimitRamifiedQuotientRingCofork :
+    IsColimit (Cofork.ofπ (f := 𝟙 _) (g := (ramifiedSpaYFrobeniusRingIso P hI hπ hR h).hom.hom)
+      (ramifiedQuotientRingHom P hI hπ hR h).hom
+      (PreAdicSpace.comp_toCyclicQuotientRingSheafedSpaceHom_hom _ h _)) :=
+  PreAdicSpace.isColimitToCyclicQuotientRingSheafedSpaceHomCofork _ h _
 
 end TauCeti.FarguesFontaine
