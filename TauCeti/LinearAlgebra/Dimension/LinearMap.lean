@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.LinearMap
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
@@ -34,6 +35,8 @@ import TauCeti.LinearAlgebra.Span.Basic
   `Fintype.card ι - #S`.
 * `LinearMap.finrank_le_add_of_range_sup_range_eq_top`: two linear maps whose ranges span the target
   bound its dimension by the sum of the dimensions of their sources.
+* `LinearMap.rank_lt_finrank_iff_not_isUnit`: an endomorphism of a finite-dimensional space has
+  rank less than the dimension exactly when it is not invertible.
 -/
 
 public section
@@ -127,5 +130,15 @@ theorem finrank_le_add_of_range_sup_range_eq_top {R M₀ M₁ N : Type*} [Semiri
     Module.finrank R N ≤ Module.finrank R M₀ + Module.finrank R M₁ := by
   rw [← Module.finrank_prod]
   exact finrank_le_finrank_of_surjective ((surjective_coprod_iff f₀ f₁).2 h)
+
+/-- An endomorphism of a finite-dimensional vector space over a division ring has rank less than
+the dimension exactly when it is not invertible. -/
+theorem rank_lt_finrank_iff_not_isUnit {K V : Type*} [DivisionRing K] [AddCommGroup V]
+    [Module K V] [FiniteDimensional K V] {f : V →ₗ[K] V} :
+    f.rank < Module.finrank K V ↔ ¬IsUnit f := by
+  rw [isUnit_iff_range_eq_top, rank, ← Module.finrank_eq_rank, Nat.cast_lt]
+  refine ⟨fun h htop ↦ ?_, Submodule.finrank_lt⟩
+  rw [htop, finrank_top] at h
+  exact h.false
 
 end LinearMap
