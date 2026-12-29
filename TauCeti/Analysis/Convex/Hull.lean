@@ -30,6 +30,8 @@ to have the whole space as convex hull, as Voronoi tessellations require.
 ## Main results
 
 * `TauCeti.convexHull_range_intCast`: the convex hull of the integers is the whole field.
+* `TauCeti.convexHull_range_natCast`: the convex hull of the natural numbers is the set of
+  nonnegative elements.
 * `TauCeti.convexHull_eq_univ_iff`: in a nontrivial finite-dimensional real normed space, the
   convex hull of `A` is the whole space exactly when no nonzero continuous linear functional is
   bounded above on `A`.
@@ -52,6 +54,18 @@ theorem convexHull_range_intCast {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] 
   refine segment_subset_convexHull (mem_range_self m) (mem_range_self n) ?_
   rw [segment_eq_Icc (hm.trans hn).le]
   exact ⟨hm.le, hn.le⟩
+
+/-- In an archimedean linearly ordered field, for instance `ℝ`, the convex hull of the natural
+numbers is the set of nonnegative elements. -/
+theorem convexHull_range_natCast {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    [Archimedean 𝕜] : convexHull 𝕜 (range ((↑) : ℕ → 𝕜)) = Ici 0 := by
+  refine (convexHull_min (range_subset_iff.2 fun n ↦ n.cast_nonneg) (convex_Ici 0)).antisymm
+    fun y hy ↦ ?_
+  -- `y` lies on the segment between `0` and a natural number `n ≥ y`
+  obtain ⟨n, hn⟩ := exists_nat_ge y
+  refine segment_subset_convexHull (mem_range.2 ⟨0, Nat.cast_zero⟩) (mem_range_self n) ?_
+  rw [segment_eq_Icc n.cast_nonneg]
+  exact ⟨hy, hn⟩
 
 /-- In a nontrivial finite-dimensional real normed space, the convex hull of a set `A` is the whole
 space exactly when every nonzero continuous linear functional is unbounded above on `A`. -/

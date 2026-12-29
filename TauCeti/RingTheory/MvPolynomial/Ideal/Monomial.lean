@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.MvPolynomial.Groebner.NormalForm
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.HilbertFunction
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 import Mathlib.Algebra.MvPolynomial.Division
+import TauCeti.Algebra.MonoidAlgebra.Ideal
 import TauCeti.Data.Finsupp.Diagram
 import TauCeti.Data.Finsupp.MonomialOrder.Basic
 import TauCeti.Data.Finsupp.WellQuasiOrder
@@ -52,6 +53,8 @@ The exponents of degree `d + 1` in an ideal contain the upper shadow of those of
 * `Ideal.isMonomial_span_monomial`: an ideal spanned by monomials is monomial.
 * `Ideal.IsMonomial.mul`, `Ideal.IsMonomial.pow`: products and powers of monomial ideals are
   monomial.
+* `Ideal.IsMonomial.monomial_mem_mul_iff`, `Ideal.IsMonomial.monomial_mem_pow_iff`: the monomials
+  in products and powers of monomial ideals.
 * `Ideal.IsMonomial.smul_mem_iff`: coefficients that are not zero divisors can be cancelled from
   membership in a monomial ideal.
 * `Ideal.isLowerSet_setOf_monomial_notMem`: the monomials outside any ideal form a lower set.
@@ -184,6 +187,47 @@ theorem IsMonomial.pow (hI : I.IsMonomial) (n : ℕ) : (I ^ n).IsMonomial := by
   induction n with
   | zero => simp
   | succ n ih => rw [pow_succ]; exact ih.mul hI
+
+/-- A monomial lies in the product of two monomial ideals exactly when it is divisible by the
+product of a monomial of each. -/
+theorem IsMonomial.monomial_mem_mul_iff (hI : I.IsMonomial) (hJ : J.IsMonomial) {s : σ →₀ ℕ} :
+    monomial s (1 : R) ∈ I * J ↔
+      ∃ a, monomial a (1 : R) ∈ I ∧ ∃ b, monomial b (1 : R) ∈ J ∧ a + b ≤ s := by
+  refine ⟨fun h ↦ ?_, fun ⟨a, ha, b, hb, hab⟩ ↦ ?_⟩
+  · cases subsingleton_or_nontrivial R
+    · exact ⟨0, by simp [Subsingleton.elim (1 : R) 0], 0, by simp [Subsingleton.elim (1 : R) 0],
+        by simp⟩
+    have hmul := AddMonoidAlgebra.ideal_span_of'_image_add (R := R)
+      {a : σ →₀ ℕ | monomial a (1 : R) ∈ I} {b | monomial b (1 : R) ∈ J}
+    rw [hI.eq_span, hJ.eq_span] at h
+    obtain ⟨_, ⟨a, ha, b, hb, rfl⟩, hab⟩ :=
+      mem_ideal_span_monomial_image.1 (hmul.ge h) s
+        (by classical simp [mem_support_iff, coeff_monomial])
+    exact ⟨a, ha, b, hb, hab⟩
+  · refine (I * J).mem_of_dvd (monomial_dvd_monomial.2 ⟨Or.inr hab, dvd_rfl⟩) ?_
+    rw [← mul_one (1 : R), ← monomial_mul_monomial]
+    exact Ideal.mul_mem_mul ha hb
+
+/-- A monomial `X ^ s` lies in the `n`-th power of a monomial ideal exactly when `s` dominates a sum
+of `n` exponents, with repetitions allowed, of monomials of the ideal. -/
+theorem IsMonomial.monomial_mem_pow_iff (hI : I.IsMonomial) {n : ℕ} {s : σ →₀ ℕ} :
+    monomial s (1 : R) ∈ I ^ n ↔
+      ∃ t : Multiset (σ →₀ ℕ), (∀ a ∈ t, monomial a (1 : R) ∈ I) ∧ t.card = n ∧ t.sum ≤ s := by
+  induction n generalizing s with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ', hI.monomial_mem_mul_iff (hI.pow n)]
+    constructor
+    · rintro ⟨a, ha, b, hb, hab⟩
+      obtain ⟨t, ht, hcard, hsum⟩ := ih.1 hb
+      exact ⟨a ::ₘ t, by simpa using ⟨ha, ht⟩, by simp [hcard],
+        by simpa using (add_le_add_right hsum a).trans hab⟩
+    · rintro ⟨t, ht, hcard, hsum⟩
+      obtain ⟨a, ha⟩ := Multiset.card_pos_iff_exists_mem.1 (n.succ_pos.trans_eq hcard.symm)
+      obtain ⟨t, rfl⟩ := Multiset.exists_cons_of_mem ha
+      simp only [Multiset.mem_cons, forall_eq_or_imp, Multiset.card_cons,
+        Nat.add_right_cancel_iff, Multiset.sum_cons] at ht hcard hsum
+      exact ⟨a, ht.1, t.sum, ih.2 ⟨t, ht.2, hcard, le_rfl⟩, hsum⟩
 
 /-- A coefficient that is not a zero divisor can be cancelled from membership in a monomial
 ideal. -/
