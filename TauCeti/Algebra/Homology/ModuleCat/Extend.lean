@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
 public import TauCeti.Algebra.Homology.Embedding.DownNatDownInt
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.RingTheory.Flat.Basic
 
 /-!
 # Extended complexes of modules: terms, homology classes and bases
@@ -18,7 +19,8 @@ Mathlib identifies the homology of a complex `K` in degree `j` with the homology
 (`HomologicalComplex.extendHomologyIso`). For complexes of modules, this file describes the
 inverse of that identification on classes of cycles: it sends the class of a cycle `x` of `K` to
 the class of `x`, regarded as an element of `K.extend e` through `HomologicalComplex.extendXIso`.
-If the terms of `K` are finite, projective or free modules, then so are those of `K.extend e`.
+If the terms of `K` are finite, projective, flat or free modules, then so are those of
+`K.extend e`.
 
 A chain complex of modules indexed by `ℕ` with ordered bases `b n : Basis (Fin (k n)) R (K.X n)`
 extends by zero to a chain complex indexed by `ℤ` along `ComplexShape.embeddingDownNatDownInt`.
@@ -38,8 +40,9 @@ the form taken by based-complex constructions such as `HomologicalComplex.matrix
 * `HomologicalComplex.extendHomologyIso_inv_homologyπ_moduleCatCyclesMk`: the class of a cycle is
   sent to the class of the same element of the extended complex.
 * `HomologicalComplex.finite_extend_X`, `HomologicalComplex.projective_extend_X`,
-  `HomologicalComplex.free_extend_X`: the terms of the extension of a complex of finite, projective
-  or free modules are finite, projective or free.
+  `HomologicalComplex.flat_extend_X`, `HomologicalComplex.free_extend_X`: the terms of the
+  extension of a complex of finite, projective, flat or free modules are finite, projective, flat or
+  free.
 * `ChainComplex.extendBasis_repr_extend_d`, `ChainComplex.toMatrix_extend_d`: the differentials of
   the extension have the coordinates and matrices of those of `K`.
 -/
@@ -72,6 +75,13 @@ instance projective_extend_X [∀ i, Module.Projective R (K.X i)] (i' : ι') :
     Module.Projective R ((K.extend e).X i') := by
   obtain ⟨_, ⟨f⟩⟩ | _ := K.nonempty_extend_X_linearEquiv_or_subsingleton e i'
   exacts [.of_equiv f, inferInstance]
+
+/-- The terms of the extension of a complex of flat modules are flat. This is not an
+instance: as an instance it makes the search for flatness of terms of other complexes time out. -/
+theorem flat_extend_X {R : Type*} [CommRing R] (K : HomologicalComplex (ModuleCat R) c)
+    [∀ i, Module.Flat R (K.X i)] (i' : ι') : Module.Flat R ((K.extend e).X i') := by
+  obtain ⟨_, ⟨f⟩⟩ | _ := K.nonempty_extend_X_linearEquiv_or_subsingleton e i'
+  exacts [.of_linearEquiv f.symm, inferInstance]
 
 /-- The terms of the extension of a complex of free modules are free. -/
 instance free_extend_X [∀ i, Module.Free R (K.X i)] (i' : ι') :

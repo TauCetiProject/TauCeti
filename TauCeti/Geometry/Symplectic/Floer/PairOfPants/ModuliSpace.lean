@@ -857,9 +857,10 @@ theorem exists_subseq_tendsto_isFloerPairOfPants {u : ℕ → ℝ × ℝ → M}
             u (φ p.1) (positiveEndChart q (p.2 + (σ i p.1, 0)))) (atTop ×ˢ 𝓝 z) (𝓝 (w i z)) := by
   -- The energies are bounded, since the integrated curvatures are.
   obtain ⟨C, -, hC⟩ := hω.exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm
-    (fun z hz x v ↦ (hK z hz x v).of_le (by simp)) hKH hH fun q ↦ (hHs q).of_le (by simp)
+    (fun z hz x v ↦ (hK z hz x v).of_le (by simp)) hKH hH (fun q ↦ (hHs q).of_le (by simp))
+    isCompact_univ
   have hA (k : ℕ) := (hu k).setIntegral_floerEnergyDensity_le hω hωe hK hKH hH hHs hJ hJt hJ₀ hJe hx
-    (neg_le_of_abs_le (hC (u k)))
+    (neg_le_of_abs_le (hC (u k) (mapsTo_univ _ _)))
   obtain ⟨φ, v, hφ, hv, hvfl, hvint, hconv⟩ :=
     exists_subseq_tendsto_core hω hωe hK hKH hH hHs hJ hJt hJ₀ hJe hu hA
   obtain ⟨y, hy, hvy⟩ := exists_isFloerPairOfPants hω hK hKH hH hHs hJ hJt hJe hnd hv hvfl hvint
@@ -871,13 +872,12 @@ theorem exists_subseq_tendsto_isFloerPairOfPants {u : ℕ → ℝ × ℝ → M}
   -- The orbit `y q` starts the first trajectory of the chain, or it is `x q`.
   obtain ⟨m, σ, γ, w, h0, hm, -, -, -, hw⟩ := hlev q
   obtain ⟨hJq, hJqt, hJqp⟩ := endStructures hω hJ hJt hJe
-  have hJq₀ := exists_smooth_endStructure hJ₀ hJe
   rw [← h0]
   cases m with
   | zero => exact hm ▸ (hu 0).exists_isCap hω hωe hK hKH hH hHs hJ hJt hJ₀ hJe hx q
   | succ m =>
-    exact (hw 0).1.exists_isCap_left hω hωe (contMDiff_uncurry_positiveEndHamiltonian (hHs q))
-      (periodic_positiveEndHamiltonian (hH q)) (hJq q) (hJqp q) (hJqt q) (hJq₀ q)
+    exact (hw 0).1.exists_isCap_left hω (contMDiff_uncurry_positiveEndHamiltonian (hHs q))
+      (periodic_positiveEndHamiltonian (hH q)) (hJq q) (hJqp q) (hJqt q)
 
 /-- **Compactness of the moduli space of Floer pairs of pants.** Suppose that the one-periodic
 orbits of the end Hamiltonians `H'_q` are nondegenerate, and that the orbits `x_q` at the two inputs

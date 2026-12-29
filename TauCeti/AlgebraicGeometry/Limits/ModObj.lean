@@ -60,10 +60,10 @@ action of `M ×_{Dᵢ} S` on `X` transports to `Y ×_{Dⱼ} S` and spreads out a
 identifications of the iterated base changes then make `Y ×_{Dⱼ} S ≅ X` equivariant. A
 `G ×_{Dᵢ} S`-torsor over `S` is of finite presentation, quasi-compact and quasi-separated over `S`
 when `G` is so over `Dᵢ` (`TauCeti.GroupScheme.locallyOfFinitePresentation_of_isTorsor`,
-`TauCeti.GroupScheme.quasiCompact_of_isTorsor`, `TauCeti.GroupScheme.quasiSeparated_of_isTorsor`),
-so every such torsor spreads out. For these two results only the member `Dᵢ` need be quasi-compact
-and quasi-separated: the members over `Dᵢ` are so, as the transition maps are affine, and the
-diagram restricted to them has the same limit
+`TauCeti.GroupScheme.quasiCompact_of_isTorsor`,
+`TauCeti.GroupScheme.quasiSeparated_of_isIso_leftSMul`), so every such torsor spreads out. For these
+two results only the member `Dᵢ` need be quasi-compact and quasi-separated: the members over `Dᵢ`
+are so, as the transition maps are affine, and the diagram restricted to them has the same limit
 (`CategoryTheory.Functor.Initial.isLimitWhiskerEquiv`).
 
 ## Main results
@@ -521,9 +521,11 @@ theorem exists_isTorsor_overPullback {i : I} (G : Grp (Over (D.obj i))) (X : Ove
   -- `((Over.pullback _).mapGrp.obj G).X` by `Functor.mapGrp_obj_X`.
   let _ : ModObj ((Over.pullback (c.π.app i)).obj G.X) ((Over.pullback (c.π.app i)).obj X) := ‹_›
   have : Flat (pullback.snd X.hom (c.π.app i)) := by
-    simpa only [Over.pullback_obj_hom] using TauCeti.GroupScheme.flat_of_isTorsor hX
+    simpa only [Over.pullback_obj_hom] using
+      TauCeti.GroupScheme.flat_of_isTorsor Scheme.fppfTopology_le_fpqcTopology hX
   have : Surjective (pullback.snd X.hom (c.π.app i)) := by
-    simpa only [Over.pullback_obj_hom] using TauCeti.GroupScheme.surjective_of_isTorsor hX
+    simpa only [Over.pullback_obj_hom] using
+      TauCeti.GroupScheme.surjective_of_isTorsor Scheme.fppfTopology_le_fpqcTopology hX
   -- A property of the structure morphism stable under base change persists along `h`.
   have hbc (P : MorphismProperty Scheme.{u}) [P.IsStableUnderBaseChange] {j k : I} {g : j ⟶ i}
       (h : k ⟶ j) (hP : P ((Over.pullback (D.map g)).obj X).hom) :
@@ -641,11 +643,12 @@ private theorem exists_isTorsor_pullback_iso_allStages {i : I} (G : Grp (Over (D
   have := hbc @QuasiSeparated ‹_›
   have := hbc @Flat ‹_›
   have := hbc @LocallyOfFinitePresentation ‹_›
-  have := TauCeti.GroupScheme.quasiCompact_of_isTorsor hX
-  have := TauCeti.GroupScheme.quasiSeparated_of_isTorsor hX
-  have := TauCeti.GroupScheme.locallyOfFinitePresentation_of_isTorsor hX
-  have := TauCeti.GroupScheme.flat_of_isTorsor hX
-  have := TauCeti.GroupScheme.surjective_of_isTorsor hX
+  have := TauCeti.GroupScheme.quasiCompact_of_isTorsor Scheme.fppfTopology_le_fpqcTopology hX
+  have := TauCeti.GroupScheme.quasiSeparated_of_isIso_leftSMul hX.isIso_leftSMul
+  have := TauCeti.GroupScheme.locallyOfFinitePresentation_of_isTorsor
+    Scheme.fppfTopology_le_fpqcTopology hX
+  have := TauCeti.GroupScheme.flat_of_isTorsor Scheme.fppfTopology_le_fpqcTopology hX
+  have := TauCeti.GroupScheme.surjective_of_isTorsor Scheme.fppfTopology_le_fpqcTopology hX
   obtain ⟨j, g, Y, T, e₀, _, _, _, hT⟩ := hc.exists_modObj_pullback_iso_of_cone G.X X
   -- The transported action makes `Y ×_{Dⱼ} S` a torsor, as `e₀` is equivariant.
   let G' := (Over.pullback (D.map g)).mapGrp.obj G
@@ -675,9 +678,10 @@ private theorem exists_isTorsor_pullback_iso_allStages {i : I} (G : Grp (Over (D
   obtain ⟨A, hiso, hA'⟩ := exists_modObj_comp_iso G.X g h e₀ hT hA
   let A' : ModObj ((Over.pullback (D.map (h ≫ g))).mapGrp.obj G).X
       ((Over.pullback (D.map h)).obj Y) := A
-  have := TauCeti.GroupScheme.flat_of_isTorsor htors
-  have := TauCeti.GroupScheme.surjective_of_isTorsor htors
-  have := TauCeti.GroupScheme.locallyOfFinitePresentation_of_isTorsor htors
+  have := TauCeti.GroupScheme.flat_of_isTorsor Scheme.fppfTopology_le_fpqcTopology htors
+  have := TauCeti.GroupScheme.surjective_of_isTorsor Scheme.fppfTopology_le_fpqcTopology htors
+  have := TauCeti.GroupScheme.locallyOfFinitePresentation_of_isTorsor
+    Scheme.fppfTopology_le_fpqcTopology htors
   exact ⟨k, h ≫ g, _, A', _,
     TauCeti.GroupScheme.isTorsor_of_isIso_leftSMul (hiso htors.isIso_leftSMul), hA'⟩
 

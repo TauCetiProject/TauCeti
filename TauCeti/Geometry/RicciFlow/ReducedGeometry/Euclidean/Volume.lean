@@ -123,6 +123,23 @@ theorem reducedVolume_eq_euclideanReducedVolume (p : E) {τ : ℝ} (hτ : 0 < τ
     ← ENNReal.ofReal_mul (by positivity), euclideanReducedVolume_eq_integral]
 
 omit [MeasurableSpace E] [BorelSpace E] in
+/-- The standard static Euclidean reduced-volume weight is measurable on the earlier
+metric copy. On an invalid slab the weight is identically zero. -/
+theorem measurable_exp_neg_reducedDistance_euclidean (p : E) {S : Set ℝ} {T τ : ℝ} :
+    Measurable (fun q : WithMetric ((riemannianMetricVectorSpace E).ofLE (m := ∞) le_top) ↦
+      EReal.exp (-Manifold.reducedDistance 𝓘(ℝ, E)
+        (fun _ ↦ (riemannianMetricVectorSpace E).ofLE le_top) S T p q.ofWithMetric τ)) := by
+  by_cases hs : 0 < τ ∧ Icc (T - τ) T ⊆ S
+  swap
+  · simp only [Manifold.reducedDistance_eq_top_of_invalid_slab hs, EReal.neg_top, EReal.exp_bot]
+    exact measurable_const
+  simp_rw [reducedDistance_eq_euclideanReducedLength _ _ hs.1 hs.2, ← EReal.coe_neg,
+    EReal.exp_coe, euclideanReducedLength_eq _ _ hs.1.le]
+  exact ENNReal.continuous_ofReal.measurable.comp
+    (((WithMetric.continuous_ofWithMetric.sub continuous_const).norm.pow 2).div_const
+      (4 * τ)).neg.rexp.measurable
+
+omit [MeasurableSpace E] [BorelSpace E] in
 /-- The normalized reduced volume of the standard static Euclidean flow is one. -/
 @[simp]
 theorem reducedVolume_euclidean_eq_one (p : E) {τ : ℝ} (hτ : 0 < τ)

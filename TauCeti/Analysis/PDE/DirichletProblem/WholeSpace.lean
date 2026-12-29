@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.DirichletProblem
+public import TauCeti.Analysis.PDE.Ellipticity.InverseCoercive
 public import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.Analysis.PDE.EnergyForm.SmallDrift
@@ -29,6 +30,9 @@ namely `∫ ⟨a ∇u, ∇φ⟩ + κ ∫ u φ = ∫ f φ + ∫ ⟨G, ∇φ⟩` f
   exactly one solution in `H¹(ℝ^ι)`. The zero-order term makes the energy form coercive on
   `H¹(ℝ^ι)`, so this is Lax–Milgram. It is the whole-space counterpart of
   `TauCeti.PDE.UniformlyEllipticOn.existsUnique_forall_energyFormH1_eq_of_measure_ne_top`.
+  `TauCeti.PDE.IsUniformlyEllipticAE.existsUnique_forall_energyFormH1_eq_of_pos` is the same
+  statement for coefficients that are uniformly elliptic in the almost-everywhere
+  inverse-coercive sense.
 * `TauCeti.PDE.energyFormH1_ofTestFunctionₗ_eq_integral`: against a test function `φ`, the shifted
   energy form is `∫ ⟨∇φ, a ∇u⟩ + κ u φ`.
 * `TauCeti.PDE.forall_energyFormH1_zero_zero_eq_of_shift`: tested against test functions, the
@@ -334,6 +338,33 @@ theorem UniformlyEllipticOn.existsUnique_forall_energyFormH1_eq_of_pos [Decidabl
       (forall_energyFormH1_zero_zero_eq_of_shift hcoeff₀ hf hu)
     exact congrArg Subtype.val (hwu ⟨u, W1p.mem_w1p0Submodule_top (by norm_num) u⟩ fun v => by
       rw [h v, add_apply])
+
+/-- **Existence and uniqueness for the whole-space equation with a zero-order shift under
+inverse-coercive ellipticity.** Let `a` be a measurable coefficient matrix on
+`ℝ^ι = EuclideanSpace ℝ ι`, uniformly elliptic in the inverse-coercive sense with constants `λ, Λ`,
+not necessarily symmetric, and let `κ > 0`. For all `f ∈ L²(ℝ^ι)` and `G ∈ L²(ℝ^ι; ℝ^ι)` there is
+exactly one `u ∈ H¹(ℝ^ι)` solving
+
+`-∂ᵢ(aⁱʲ ∂ⱼu) + κ u = f - div G`
+
+weakly, that is `∫ ⟨a ∇u, ∇φ⟩ + κ ∫ u φ = ∫ f φ + ∫ ⟨G, ∇φ⟩` for every test function `φ`. The
+field `a` agrees almost everywhere with one satisfying the operator bounds with the same constants
+(`TauCeti.PDE.IsUniformlyEllipticAE.exists_ae_eq_uniformlyEllipticOn`), so this is
+`TauCeti.PDE.UniformlyEllipticOn.existsUnique_forall_energyFormH1_eq_of_pos` applied to it. -/
+theorem IsUniformlyEllipticAE.existsUnique_forall_energyFormH1_eq_of_pos [DecidableEq ι]
+    {lam Lam κ : ℝ} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+    (h : IsUniformlyEllipticAE volume univ a lam Lam) (ha : AEStronglyMeasurable a volume)
+    (hκ : 0 < κ) {G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {f : EuclideanSpace ℝ ι → ℝ}
+    (hG : MemLp G 2 volume) (hf : MemLp f 2 volume) :
+    ∃! u : W1p volume (⊤ : Opens (EuclideanSpace ℝ ι)) 2,
+      ∀ φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ ι)), ℝ),
+        energyFormH1 a 0 (fun _ => κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
+          ∫ x, f x * φ x ∂volume +
+            ∫ x, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂volume := by
+  obtain ⟨b, hab, hb⟩ := h.exists_ae_eq_uniformlyEllipticOn
+  rw [Measure.restrict_univ] at hab
+  simpa only [energyFormH1_congr_ae (ae_restrict_of_ae hab) .rfl .rfl] using
+    hb.existsUnique_forall_energyFormH1_eq_of_pos (ha.congr hab) hκ hG hf
 
 /-- On `ℝ^ι`, the `L²` seminorm of the gradient of `u ∈ H¹(ℝ^ι)` is the `ENNReal` form of its
 norm in `L²`. -/

@@ -5,15 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Grp.Limits
-public import Mathlib.Algebra.Category.ModuleCat.Limits
-public import Mathlib.CategoryTheory.Sites.Sheaf
+public import TauCeti.CategoryTheory.Action.ModuleSheaf
 public import TauCeti.CategoryTheory.Action.Smooth.Site
-public import TauCeti.RepresentationTheory.FunLeft
 public import TauCeti.RepresentationTheory.Smooth.Category
-public import TauCeti.RepresentationTheory.ToAction
 import Mathlib.CategoryTheory.Limits.Shapes.ConcreteCategory
-import TauCeti.CategoryTheory.Sites.JointlySurjective
 
 /-!
 # Sheaves of modules on smooth sets
@@ -30,7 +25,7 @@ module sheaves on the site that models the classifying stack of `G`.
 * `Action.SmoothSet.isSheaf_modulePresheaf` proves descent for the jointly surjective topology.
 * `TauCeti.SmoothRep.moduleSheafFunctor` sends smooth representations to sheaves of modules.
 
-Compare `ContAction.moduleSheaf` on finite continuous sets.
+The functor uses `Action.moduleSheaf` with the inclusion of smooth sets into `G`-sets.
 -/
 
 public section
@@ -47,15 +42,36 @@ variable {G : Type u} [Group G] [TopologicalSpace G]
 
 variable (G) in
 /-- The presheaf of equivariant maps to a `G`-set, functorial in the target. -/
-def homPresheaf : Action (Type u) G ⥤ (SmoothSet G)ᵒᵖ ⥤ Type u where
-  obj X :=
-    { obj S := S.unop.obj.V →[G] X.V
-      map f := TypeCat.ofHom fun φ ↦ φ.comp f.unop.hom.toMulActionHom
-      map_id _ := rfl
-      map_comp _ _ := rfl }
-  map f := { app S := TypeCat.ofHom fun φ ↦ f.toMulActionHom.comp φ }
-  map_id _ := rfl
-  map_comp _ _ := rfl
+def homPresheaf : Action (Type u) G ⥤ (SmoothSet G)ᵒᵖ ⥤ Type u :=
+  Action.homPresheaf (Action.isSmooth G).ι
+
+/-- A section of `(homPresheaf G).obj X` over `S` is a `G`-map from `S` to `X`. -/
+noncomputable def homPresheafObjEquiv (X : Action (Type u) G) (S : SmoothSet G) :
+    ((homPresheaf G).obj X).obj (op S) ≃ (S.obj.V →[G] X.V) :=
+  Action.homPresheafObjEquiv (Action.isSmooth G).ι X S
+
+/-- Restriction of `G`-maps is precomposition. -/
+@[simp]
+theorem homPresheafObjEquiv_map (X : Action (Type u) G) {S T : SmoothSet G}
+    (f : T ⟶ S) (φ : ((homPresheaf G).obj X).obj (op S)) (t : T.obj.V) :
+    homPresheafObjEquiv X T (((homPresheaf G).obj X).map f.op φ) t =
+      homPresheafObjEquiv X S φ (f.hom.toMulActionHom t) :=
+  Action.homPresheafObjEquiv_map (Action.isSmooth G).ι X f φ t
+
+/-- A morphism of `G`-sets acts on `G`-maps into its source by postcomposition. -/
+@[simp]
+theorem homPresheafObjEquiv_map_app {X Y : Action (Type u) G} (f : X ⟶ Y)
+    (S : SmoothSet G) (φ : ((homPresheaf G).obj X).obj (op S))
+    (s : S.obj.V) :
+    homPresheafObjEquiv Y S (((homPresheaf G).map f).app (op S) φ) s =
+      f.hom (homPresheafObjEquiv X S φ s) :=
+  Action.homPresheafObjEquiv_map_app (Action.isSmooth G).ι f S φ s
+
+/-- Sections of `(homPresheaf G).obj X` are determined by their values. -/
+theorem homPresheafObj_ext {X : Action (Type u) G} {S : SmoothSet G}
+    {φ ψ : ((homPresheaf G).obj X).obj (op S)}
+    (h : ∀ s, homPresheafObjEquiv X S φ s = homPresheafObjEquiv X S ψ s) : φ = ψ :=
+  Action.homPresheafObj_ext (Action.isSmooth G).ι h
 
 /-- The concrete forgetful functor preserves pullbacks because it agrees with the site functor. -/
 local instance {T U S : SmoothSet G} (f : T ⟶ S) (k : U ⟶ S) :
@@ -75,45 +91,19 @@ private theorem exists_forgetToType_pullback {T U S : SmoothSet G} (f : T ⟶ S)
 /-- Equivariant maps to any `G`-set form a sheaf on smooth sets. -/
 theorem isSheaf_homPresheaf (X : Action (Type u) G) :
     Presheaf.IsSheaf (jointlySurjectivePretopology G).toGrothendieck
-      ((homPresheaf G).obj X) := by
-  rw [isSheaf_iff_isSheaf_of_type]
-  intro S R hR x hx
-  have cover := mem_toGrothendieck_jointlySurjectivePretopology_iff.1 hR
-  let y (T : SmoothSet G) (f : T ⟶ S) (hf : R f) : T.obj.V →[G] X.V := x f hf
-  obtain ⟨z, hz, unique⟩ := Types.existsUnique_glue_of_jointlySurjective
-    (F := forgetToType G) (R := R) (M := X.V) cover
-    (fun f k t v h ↦ exists_forgetToType_pullback f k t v h)
-    (fun f hf t ↦ y _ f hf t) (by
-      intro T U f k hf hk p
-      exact congrArg (fun φ : (pullback f k).obj.V →[G] X.V ↦ φ p)
-        (hx (pullback.fst f k) (pullback.snd f k) hf hk pullback.condition))
-  refine ⟨(⟨z, fun g s ↦ ?_⟩ : S.obj.V →[G] X.V),
-    fun T f hf ↦ MulActionHom.ext fun t ↦ hz T f hf t, fun b hb ↦ ?_⟩
-  · obtain ⟨T, f, hf, t, ht⟩ := cover s
-    rw [← ht, hz, forgetToType_map_apply, ← forgetToType_map_smul, hz]
-    exact (y T f hf).map_smul g t
-  · let b' : S.obj.V →[G] X.V := b
-    have e : (fun s ↦ b' s) = z := by
-      apply unique
-      intro T f hf t
-      exact congrArg (fun φ : T.obj.V →[G] X.V ↦ φ t) (hb f hf)
-    exact MulActionHom.ext fun s ↦ congrFun e s
+      ((homPresheaf G).obj X) :=
+  Action.isSheaf_homPresheaf (Action.isSmooth G).ι
+    (fun h ↦ mem_toGrothendieck_jointlySurjectivePretopology_iff.1 h)
+    (fun f k t v h ↦ exists_forgetToType_pullback f k t v h) X
 
 /-- The presheaf of equivariant functions, with restriction by precomposition. -/
-noncomputable def modulePresheaf : (SmoothSet G)ᵒᵖ ⥤ ModuleCat.{u} Λ where
-  obj S := ModuleCat.of Λ (ρ.funLeft S.unop.obj.V).invariants
-  map f := ModuleCat.ofHom
-    { toFun φ := ⟨φ.val ∘ f.unop.hom.toMulActionHom,
-        (Representation.mem_invariants_funLeft_iff ρ).2 fun g s ↦ by
-          simp only [Function.comp_apply, map_smul,
-            (Representation.mem_invariants_funLeft_iff ρ).1 φ.property]⟩
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl }
+noncomputable def modulePresheaf : (SmoothSet G)ᵒᵖ ⥤ ModuleCat.{u} Λ :=
+  Action.modulePresheaf (Action.isSmooth G).ι ρ
 
 /-- The sections over a smooth set as equivariant functions. -/
 noncomputable def modulePresheafObjEquiv (S : SmoothSet G) :
     (modulePresheaf ρ).obj (op S) ≃ₗ[Λ] (ρ.funLeft S.obj.V).invariants :=
-  LinearEquiv.refl _ _
+  Action.modulePresheafObjEquiv (Action.isSmooth G).ι ρ S
 
 /-- Restricting a section evaluates it at the image of the point. -/
 @[simp]
@@ -121,34 +111,33 @@ theorem modulePresheafObjEquiv_map_apply {S T : SmoothSet G} (f : T ⟶ S)
     (φ : (modulePresheaf ρ).obj (op S)) (t : T.obj.V) :
     (modulePresheafObjEquiv ρ T ((modulePresheaf ρ).map f.op φ)).val t =
       (modulePresheafObjEquiv ρ S φ).val (f.hom.toMulActionHom t) :=
-  (rfl)
+  Action.modulePresheafObjEquiv_map_apply (Action.isSmooth G).ι ρ f φ t
 
 /-- Sections are determined by their values. -/
 theorem modulePresheafObj_ext {S : SmoothSet G} {φ ψ : (modulePresheaf ρ).obj (op S)}
     (h : ∀ s, (modulePresheafObjEquiv ρ S φ).val s = (modulePresheafObjEquiv ρ S ψ).val s) :
     φ = ψ :=
-  (modulePresheafObjEquiv ρ S).injective (Subtype.ext (funext h))
+  Action.modulePresheafObj_ext (Action.isSmooth G).ι ρ h
 
 /-- Forgetting the module structure gives the presheaf of maps to the underlying action. -/
 noncomputable def modulePresheafCompForgetIso :
     modulePresheaf ρ ⋙ forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u} ⋙
       CategoryTheory.forget AddCommGrpCat.{u} ≅ (homPresheaf G).obj ρ.toAction :=
-  NatIso.ofComponents (fun S ↦ Equiv.toIso
-    { toFun φ := (⟨φ.val, (Representation.mem_invariants_funLeft_iff ρ).1 φ.property⟩ :
-        S.unop.obj.V →[G] ρ.toAction.V)
-      invFun φ :=
-        let ψ : S.unop.obj.V →[G] ρ.toAction.V := φ
-        ⟨ψ, (Representation.mem_invariants_funLeft_iff ρ).2 ψ.map_smul'⟩
-      left_inv _ := rfl
-      right_inv _ := rfl }) fun _ ↦ rfl
+  Action.modulePresheafCompForgetIso (Action.isSmooth G).ι ρ
+
+/-- Under `modulePresheafCompForgetIso`, a section keeps its values. -/
+-- Use this evaluation explicitly: simp first rewrites the source of the composite
+-- forgetful functor by Functor.comp_obj and ModuleCat.forget₂_obj.
+theorem homPresheafObjEquiv_modulePresheafCompForgetIso (S : SmoothSet G)
+    (φ : (modulePresheaf ρ).obj (op S)) (s : S.obj.V) :
+    homPresheafObjEquiv ρ.toAction S ((modulePresheafCompForgetIso ρ).hom.app (op S) φ) s =
+      (modulePresheafObjEquiv ρ S φ).val s :=
+  Action.homPresheafObjEquiv_modulePresheafCompForgetIso (Action.isSmooth G).ι ρ S φ s
 
 /-- Equivariant functions form a sheaf of modules for the jointly surjective topology. -/
 theorem isSheaf_modulePresheaf :
     Presheaf.IsSheaf (jointlySurjectivePretopology G).toGrothendieck (modulePresheaf ρ) :=
-  Presheaf.isSheaf_of_isSheaf_comp _ _ (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})
-    (Presheaf.isSheaf_of_isSheaf_comp _ _ (CategoryTheory.forget AddCommGrpCat.{u})
-      ((Presheaf.isSheaf_of_iso_iff (modulePresheafCompForgetIso ρ)).2
-        (isSheaf_homPresheaf ρ.toAction)))
+  Action.isSheaf_modulePresheaf (Action.isSmooth G).ι ρ (isSheaf_homPresheaf ρ.toAction)
 
 /-- The sheaf of equivariant functions with values in a representation. -/
 -- The formula for the action on sections unfolds the underlying presheaf.
@@ -164,21 +153,13 @@ theorem moduleSheaf_obj : (moduleSheaf ρ).obj = modulePresheaf ρ :=
 
 section Map
 
-variable {ρ} {N P : Type u} [AddCommGroup N] [Module Λ N] [AddCommGroup P] [Module Λ P]
+variable {ρ} {N : Type u} {P : Type u} [AddCommGroup N] [Module Λ N] [AddCommGroup P] [Module Λ P]
   {ρ' : Representation Λ G N} {ρ'' : Representation Λ G P}
 
 /-- An intertwining map acts by postcomposition on equivariant sections. -/
 noncomputable def modulePresheafMap (f : ρ.IntertwiningMap ρ') :
     modulePresheaf ρ ⟶ modulePresheaf ρ' :=
-    { app S := ModuleCat.ofHom
-        { toFun φ := ⟨f ∘ φ.val,
-            (Representation.mem_invariants_funLeft_iff ρ').2 fun g s ↦ by
-              simp only [Function.comp_apply,
-                (Representation.mem_invariants_funLeft_iff ρ).1 φ.property]
-              exact f.isIntertwining _ _ g (φ.val s)⟩
-          map_add' φ ψ := Subtype.ext (funext fun s ↦ map_add _ _ _)
-          map_smul' c φ := Subtype.ext (funext fun s ↦ map_smul _ _ _) }
-      naturality _ _ _ := rfl }
+  Action.modulePresheafMap (Action.isSmooth G).ι f
 
 /-- Evaluation of the induced map of presheaves. -/
 @[simp]
@@ -186,20 +167,20 @@ theorem modulePresheafMap_app_apply (f : ρ.IntertwiningMap ρ') (S : SmoothSet 
     (φ : (modulePresheaf ρ).obj (op S)) (s : S.obj.V) :
     (modulePresheafObjEquiv ρ' S ((modulePresheafMap f).app (op S) φ)).val s =
       f ((modulePresheafObjEquiv ρ S φ).val s) :=
-  (rfl)
+  Action.modulePresheafMap_app_apply (Action.isSmooth G).ι f S φ s
 
 variable (ρ) in
 /-- The identity intertwiner induces the identity on sections. -/
 @[simp]
 theorem modulePresheafMap_id :
     modulePresheafMap (Representation.IntertwiningMap.id ρ) = 𝟙 (modulePresheaf ρ) :=
-  (rfl)
+  Action.modulePresheafMap_id (Action.isSmooth G).ι ρ
 
 /-- Postcomposition preserves composition. -/
 @[simp]
 theorem modulePresheafMap_comp (f : ρ.IntertwiningMap ρ') (f' : ρ'.IntertwiningMap ρ'') :
     modulePresheafMap (f'.comp f) = modulePresheafMap f ≫ modulePresheafMap f' :=
-  (rfl)
+  Action.modulePresheafMap_comp (Action.isSmooth G).ι f f'
 
 end Map
 
@@ -236,13 +217,5 @@ theorem moduleSheafFunctor_obj (V : SmoothRep.{u} Λ G) :
 theorem moduleSheafFunctor_map_hom {V W : SmoothRep.{u} Λ G} (f : V ⟶ W) :
     ((moduleSheafFunctor Λ G).map f).hom = modulePresheafMap f.hom.hom :=
   (rfl)
-
-/-- On sections, a morphism acts by postcomposition. -/
-theorem moduleSheafFunctor_map_app_apply {V W : SmoothRep.{u} Λ G} (f : V ⟶ W)
-    (S : Action.SmoothSet G)
-    (φ : (modulePresheaf V.obj.ρ).obj (op S)) (s : S.obj.V) :
-    (modulePresheafObjEquiv W.obj.ρ S (((moduleSheafFunctor Λ G).map f).hom.app (op S) φ)).val s =
-      f.hom.hom ((modulePresheafObjEquiv V.obj.ρ S φ).val s) :=
-  modulePresheafMap_app_apply f.hom.hom S φ s
 
 end TauCeti.SmoothRep

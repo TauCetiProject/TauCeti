@@ -338,7 +338,7 @@ theorem powerResidueSymbolIdeal_mk_of_pow_eq_one (h𝔞 : (absNorm 𝔞).Coprime
     -- With `N P = 1 + n u` and `N 𝔞 = 1 + n v`, the exponent at `P 𝔞` is `u + v + n u v`.
     obtain ⟨u, hu⟩ := dvd_absNorm_sub_one h𝔞.1
     have h𝔞₁ : 1 ≤ absNorm 𝔞 := Nat.one_le_iff_ne_zero.mpr (absNorm_eq_zero_iff.not.mpr h𝔞₀)
-    obtain ⟨v, hv⟩ := (Nat.modEq_iff_dvd' h𝔞₁).mp (absNorm_modEq_one h𝔞.2).symm
+    obtain ⟨v, hv⟩ := dvd_absNorm_sub_one h𝔞.2
     have hP₁ : 1 ≤ absNorm P := Nat.one_le_iff_ne_zero.mpr (absNorm_eq_zero_iff.not.mpr hP.ne_zero)
     have hPu : absNorm P = n * u + 1 := by omega
     have h𝔞v : absNorm 𝔞 = n * v + 1 := by omega

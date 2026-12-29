@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.UqSl2.Casimir.Basic
-public import TauCeti.QuantumGroups.UqSl2.LadderModule.Basic
-public import TauCeti.QuantumGroups.UqSl2.TensorProduct
+public import TauCeti.QuantumGroups.UqSl2.LadderModule.TensorBasis
 
-import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.Tactic
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.QuantumGroups.UqSl2.HighestWeight
@@ -225,10 +223,10 @@ theorem e_smul_clebschGordanVector (hq : IsGenericQuantumParameter q) {j : ℕ} 
 theorem clebschGordanVector_ne_zero {j : ℕ} (hj : j ≤ n) :
     clebschGordanVector q m ε n δ j ≠ 0 := by
   intro h
-  have := congrArg (fun x => ((basis q m ε).tensorProduct (basis q n δ)).repr
-    (tensorEquiv ℂ (UqSl2 q) _ _ x) (0, ⟨j, by omega⟩)) h
-  simp only [clebschGordanVector_def, map_sum, map_smul, tensorEquiv_tmul, sum_apply,
-    smul_apply, Basis.tensorProduct_repr_tmul_apply, basis_repr_vec, smul_eq_mul,
+  have := congrArg (fun x => (LadderModule.tensorBasis (q := q) m ε n δ).repr x
+    (0, ⟨j, by omega⟩)) h
+  simp only [clebschGordanVector_def, map_sum, map_smul, sum_apply,
+    smul_apply, LadderModule.tensorBasis_repr_tmul, basis_repr_vec, smul_eq_mul,
     map_zero, FunLike.coe_zero, Pi.zero_apply] at this
   rw [Finset.sum_eq_single 0 (fun i _ hi => by simp [show (0 : ℤ) ≠ i by omega]) (by simp)]
     at this

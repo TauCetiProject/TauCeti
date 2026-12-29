@@ -29,6 +29,8 @@ not commute with each other. As a consequence `⟨xⁿ, y⟩ = n • ⟨x, y⟩`
 
 * `TauCeti.groupHomology.homologicalCommutator`: the class `⟨x, y⟩ ∈ H₂(G, k)` of the cycle
   `[x | y] - [y | x]` for commuting `x, y`.
+* `TauCeti.groupHomology.homologicalCommutatorHom`: for a commutative group, the biadditive pairing
+  `(x, y) ↦ ⟨x, y⟩`.
 
 ## Main results
 
@@ -241,5 +243,21 @@ theorem orderOf_nsmul_homologicalCommutator_left {x y : G} (h : Commute x y) :
 theorem orderOf_nsmul_homologicalCommutator_right {x y : G} (h : Commute x y) :
     orderOf y • homologicalCommutator k h = 0 :=
   nsmul_homologicalCommutator_eq_zero_of_pow_eq_one_right h (pow_orderOf_eq_one y)
+
+/-- **The commutator pairing** of a commutative group `G`, written additively: the biadditive map
+`(x, y) ↦ ⟨x, y⟩ ∈ H₂(G, k)` given by the homological commutator. -/
+noncomputable def homologicalCommutatorHom (k G : Type u) [CommRing k] [CommGroup G] :
+    Additive G →+ Additive G →+ H2 (Rep.trivial k G k) :=
+  AddMonoidHom.mk' (fun x ↦ AddMonoidHom.mk'
+      (fun y ↦ homologicalCommutator k (Commute.all x.toMul y.toMul))
+      fun _ _ ↦ homologicalCommutator_mul_right (Commute.all x.toMul _) (Commute.all _ _))
+    fun _ _ ↦ AddMonoidHom.ext fun z ↦
+      homologicalCommutator_mul_left (Commute.all _ z.toMul) (Commute.all _ _)
+
+@[simp]
+theorem homologicalCommutatorHom_apply {k G : Type u} [CommRing k] [CommGroup G]
+    (x y : Additive G) :
+    homologicalCommutatorHom k G x y = homologicalCommutator k (Commute.all x.toMul y.toMul) :=
+  (rfl)
 
 end TauCeti.groupHomology
