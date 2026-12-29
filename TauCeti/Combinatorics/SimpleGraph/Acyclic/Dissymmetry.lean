@@ -18,7 +18,7 @@ that commutes with isomorphisms of trees, `SimpleGraph.IsTree.dissymmetryEquiv`:
 edges of the tree, with one of them left out, correspond to its oriented edges.
 
 Write `D v` for the sum of the distances from `v` to all vertices. Then `D` is strictly convex along
-the paths of the tree (`SimpleGraph.IsTree.two_mul_sum_dist_lt`), so a vertex `v` has at most one
+the paths of the tree (`SimpleGraph.IsAcyclic.two_mul_sum_dist_lt`), so a vertex `v` has at most one
 neighbour `w` with `D w ≤ D v`. The bijection sends the oriented edge from `v` to `w` to its source
 `v` when `D w ≤ D v`, and to the underlying edge otherwise. The element left out is a vertex all of
 whose neighbours have a larger `D`, or an edge whose endpoints have the same `D`; in this file it is
@@ -67,7 +67,7 @@ private theorem dartToSum_eq_inr_iff {d : G.Dart} {e : G.edgeSet} :
   · simp [h]
   · simp [Subtype.ext_iff, not_le.1 h]
 
-private theorem dartToSum_injective (hG : G.IsTree) : Function.Injective G.dartToSum := by
+private theorem dartToSum_injective (hG : G.IsAcyclic) : Function.Injective G.dartToSum := by
   intro d d' h
   rcases hd' : G.dartToSum d' with v | e
   · obtain ⟨h₁, h₂⟩ := dartToSum_eq_inl_iff.1 (h.trans hd')
@@ -92,7 +92,7 @@ private theorem map_dartToSum (φ : G ≃g H) (d : G.Dart) :
 private theorem exists_bijective_elim_dartToSum (hG : G.IsTree) :
     ∃ c, Function.Bijective fun o : Option G.Dart ↦ o.elim c G.dartToSum := by
   classical
-  have hinj := dartToSum_injective hG
+  have hinj := dartToSum_injective hG.isAcyclic
   have hcard : Nat.card (Option G.Dart) = Nat.card (V ⊕ G.edgeSet) := by
     rw [Finite.card_option, Nat.card_sum, hG.card_dart_add_one]
   obtain ⟨c, hc⟩ : ∃ c, c ∉ Set.range G.dartToSum := by
@@ -100,12 +100,9 @@ private theorem exists_bijective_elim_dartToSum (hG : G.IsTree) :
     have := Nat.card_congr (Equiv.ofBijective _ ⟨hinj, h⟩)
     rw [← hcard, Finite.card_option] at this
     omega
-  refine ⟨c, Function.Injective.bijective_of_nat_card_le ?_ hcard.ge⟩
-  rintro (_ | d) (_ | d') h
-  · rfl
-  · exact (hc ⟨d', h.symm⟩).elim
-  · exact (hc ⟨d, h⟩).elim
-  · exact congrArg some (hinj h)
+  have h : Function.Injective fun o : Option G.Dart ↦ o.elim c G.dartToSum :=
+    Option.injective_iff.2 ⟨hinj, hc⟩
+  exact ⟨c, h.bijective_of_nat_card_le hcard.ge⟩
 
 /-- The **dissymmetry bijection** of a finite tree: its oriented edges, together with one more
 element `none`, correspond to its vertices and edges. An oriented edge along which the sum of

@@ -75,9 +75,9 @@ its finite subgraphs are.
   neighbour closer to it, and every other vertex has exactly one.
 * `SimpleGraph.IsTree.card_filter_dist_lt_add_card_filter_dist_gt`: no neighbour of a vertex of a
   tree is at its distance from a root.
-* `SimpleGraph.IsTree.two_mul_sum_dist_lt`: the sum of the distances to all vertices is strictly
-  convex along the paths of a finite tree.
-* `SimpleGraph.IsTree.eq_of_adj_of_sum_dist_le`: a vertex of a finite tree has at most one
+* `SimpleGraph.IsAcyclic.two_mul_sum_dist_lt`: the sum of the distances to all vertices is strictly
+  convex along the paths of a finite forest.
+* `SimpleGraph.IsAcyclic.eq_of_adj_of_sum_dist_le`: a vertex of a finite forest has at most one
   neighbour whose sum of distances to all vertices is at most its own.
 * `SimpleGraph.childCount`: the number of children of a vertex in a rooted graph, that is, of
   neighbours farther from the root.
@@ -500,28 +500,30 @@ theorem IsTree.card_filter_dist_lt_add_card_filter_dist_gt {V : Type*} {G : Simp
   omega
 
 open Finset in
-/-- The sum of the distances to all vertices is strictly convex along the paths of a finite tree:
-at a vertex `a` it is less than the average of its values at two different neighbours of `a`. -/
-theorem IsTree.two_mul_sum_dist_lt {V : Type*} {G : SimpleGraph V} [Fintype V] (hG : G.IsTree)
-    {a b c : V} (hab : G.Adj a b) (hac : G.Adj a c) (hbc : b ≠ c) :
+/-- The sum of the distances to all vertices is strictly convex along the paths of a finite forest:
+at a vertex `a` it is less than the average of its values at two different neighbours of `a`.
+Vertices outside the component of `a` do not contribute, since their distance to it is `0`. -/
+theorem IsAcyclic.two_mul_sum_dist_lt {V : Type*} {G : SimpleGraph V} [Fintype V]
+    (hG : G.IsAcyclic) {a b c : V} (hab : G.Adj a b) (hac : G.Adj a c) (hbc : b ≠ c) :
     2 * ∑ u, G.dist u a < ∑ u, G.dist u b + ∑ u, G.dist u c := by
   rw [mul_sum, ← sum_add_distrib]
   refine sum_lt_sum (fun u _ ↦ ?_) ⟨a, mem_univ a, ?_⟩
-  · have hb := hG.dist_eq_dist_add_one_of_adj u hab
-    have hc := hG.dist_eq_dist_add_one_of_adj u hac
-    by_contra! hlt
-    -- Otherwise one neighbour is closer to `u` than `a`, and so is the other.
-    have hau : a ≠ u := by
-      rintro rfl
-      simp at hlt
-    exact hbc ((hG.isAcyclic.existsUnique_adj_dist_lt (hG.connected u a) hau).unique
-      ⟨hab, by omega⟩ ⟨hac, by omega⟩)
+  · by_cases hua : G.Reachable u a
+    · have hb := hG.dist_eq_dist_add_one_of_adj_of_reachable u hab hua
+      have hc := hG.dist_eq_dist_add_one_of_adj_of_reachable u hac hua
+      by_contra! hlt
+      -- Otherwise one neighbour is closer to `u` than `a`, and so is the other.
+      have hau : a ≠ u := by
+        rintro rfl
+        simp at hlt
+      exact hbc ((hG.existsUnique_adj_dist_lt hua hau).unique ⟨hab, by omega⟩ ⟨hac, by omega⟩)
+    · simp [dist_eq_zero_of_not_reachable hua]
   · simp [dist_eq_one_iff_adj.2 hab, dist_eq_one_iff_adj.2 hac]
 
-/-- A vertex of a finite tree has at most one neighbour whose sum of distances to all vertices is
+/-- A vertex of a finite forest has at most one neighbour whose sum of distances to all vertices is
 at most its own. -/
-theorem IsTree.eq_of_adj_of_sum_dist_le {V : Type*} {G : SimpleGraph V} [Fintype V]
-    (hG : G.IsTree) {a b c : V} (hab : G.Adj a b) (hac : G.Adj a c)
+theorem IsAcyclic.eq_of_adj_of_sum_dist_le {V : Type*} {G : SimpleGraph V} [Fintype V]
+    (hG : G.IsAcyclic) {a b c : V} (hab : G.Adj a b) (hac : G.Adj a c)
     (hb : ∑ u, G.dist u b ≤ ∑ u, G.dist u a) (hc : ∑ u, G.dist u c ≤ ∑ u, G.dist u a) :
     b = c := by
   by_contra hbc
