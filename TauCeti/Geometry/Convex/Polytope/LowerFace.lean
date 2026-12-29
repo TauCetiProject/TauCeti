@@ -118,13 +118,10 @@ theorem isLowerFace_image_iff {F : Type*} [AddCommGroup F] [Module 𝕜 F] [Deci
     {f : E →ᵃ[𝕜] F} {r : F →ᵃ[𝕜] E} (hr : LeftInvOn r f A) {ω : F → 𝕜} {t : Finset F} :
     (f '' A).IsLowerFace ω t ↔ ∃ s : Finset E, A.IsLowerFace (ω ∘ f) s ∧ s.image f = t := by
   constructor
-  · intro ht
-    obtain ⟨s, hsA, rfl⟩ := Finset.subset_set_image_iff.1 ht.subset
-    obtain ⟨-, g, hg, hlt⟩ := ht
-    refine ⟨s, ⟨hsA, g.comp f, fun x hx => hg _ (Finset.mem_image_of_mem f hx),
-      fun x hx hxs => hlt _ (mem_image_of_mem f hx) fun h => hxs ?_⟩, rfl⟩
-    obtain ⟨y, hy, hyx⟩ := Finset.mem_image.1 h
-    exact hr.injOn (hsA hy) hx hyx ▸ hy
+  · classical
+    intro ht
+    refine ⟨t.image r, hr.image_image ▸ ht.image hr.rightInvOn_image, Finset.coe_injective ?_⟩
+    simpa only [Finset.coe_image] using hr.rightInvOn_image.image_image' ht.subset
   · rintro ⟨s, hs, rfl⟩
     refine (EqOn.isLowerFace_iff ?_).1 (hs.image hr)
     rintro _ ⟨x, hx, rfl⟩

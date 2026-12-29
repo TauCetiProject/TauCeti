@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.Convex.SimplicialComplex.Weights
 public import TauCeti.Combinatorics.TopologicalCombinatorics.Cells
-import Mathlib.Data.Fin.Tuple.Sort
+import TauCeti.Data.Fintype.Sort
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
 # Ordering the vertices of a refinement along the canonical cells
@@ -45,17 +46,6 @@ namespace Geometry.SimplicialComplex
 variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E]
   [Module 𝕜 E]
 
-omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] in
-/-- A combination of points `g (e j)` is the combination of the points `g i` whose weight at `i` is
-the sum of the weights at the `j` with `e j = i`. -/
-private theorem sum_sum_fiber_smul {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι]
-    (e : κ → ι) (z : κ → 𝕜) (g : ι → E) :
-    ∑ i, (∑ j with e j = i, z j) • g i = ∑ j, z j • g (e j) := by
-  rw [← sum_fiberwise univ e fun j ↦ z j • g (e j)]
-  refine sum_congr rfl fun i _ ↦ ?_
-  rw [sum_smul]
-  exact sum_congr rfl fun j hj ↦ by rw [(mem_filter.1 hj).2]
-
 /-- **Listing the vertices of a refinement along the canonical cells.** Let `w 0, …, w (n - 1)` be
 distinct points, and let `A` be a finite set of points, for instance the vertices of a refinement of
 the dilate `N • K`. There is a list `u` of the points of `A`, without repetition, with the following
@@ -77,11 +67,9 @@ theorem exists_range_eq_forall_kuhnVertex_lt (K : SimplicialComplex 𝕜 E) {n :
   have hω {x : Fin n → 𝕜} (hx : x ∈ K.barycentricWeights w N) : ω (φ x) = ψ x :=
     congrArg ψ ((K.injOn_sum_smul_barycentricWeights hw N).leftInvOn_invFunOn hx)
   have := hA.fintype
-  let u₀ : Fin (Fintype.card A) → E := fun a ↦ (Fintype.equivFin A).symm a
-  have hu₀ : u₀.Injective := Subtype.val_injective.comp (Fintype.equivFin A).symm.injective
-  refine ⟨_, u₀ ∘ Tuple.sort (ω ∘ u₀), hu₀.comp (Equiv.injective _), ?_, ?_⟩
-  · rw [(Tuple.sort (ω ∘ u₀)).surjective.range_comp]
-    exact ((Fintype.equivFin A).symm.surjective.range_comp _).trans Subtype.range_coe
+  obtain ⟨σ, hσ⟩ := Fintype.exists_equiv_fin_monotone_comp_symm fun a : A ↦ ω a
+  refine ⟨_, Subtype.val ∘ σ.symm, Subtype.val_injective.comp σ.symm.injective,
+    by rw [σ.symm.surjective.range_comp, Subtype.range_coe], ?_⟩
   intro s hs k e he hes c hc t t' htt' a b ha hb
   have hωt (t : Fin (k + 1)) : ω (∑ j, kuhnVertex c.1 c.2 t j • w (e j)) =
       ∑ j, kuhnVertex c.1 c.2 t j • ((e j : ℕ) : 𝕜) := by
@@ -95,10 +83,14 @@ theorem exists_range_eq_forall_kuhnVertex_lt (K : SimplicialComplex 𝕜 E) {n :
         exact_mod_cast hsum
       · obtain ⟨j, hj, -⟩ := exists_ne_zero_of_sum_ne_zero hi
         exact (mem_filter.1 hj).2 ▸ hes j
-    simpa only [φ, ψ, x, sum_sum_fiber_smul, Int.cast_smul_eq_zsmul] using hω hmem
+    have hx := hω hmem
+    simp only [φ, ψ, x, ← Fintype.linearCombination_apply 𝕜] at hx
+    simp only [← Fintype.linearCombination_comp_eq_sum_fiber] at hx
+    simpa only [Fintype.linearCombination_apply, Function.comp_apply, Int.cast_smul_eq_zsmul]
+      using hx
   have hlt := strictAnti_sum_kuhnVertex_smul (p := fun j ↦ ((e j : ℕ) : 𝕜))
     (fun i j hij ↦ Nat.cast_lt.2 (he hij)) c.1 c.2 htt'
   simp only [← hωt, ← ha, ← hb] at hlt
-  exact (Tuple.monotone_sort (ω ∘ u₀)).reflect_lt hlt
+  exact hσ.reflect_lt hlt
 
 end Geometry.SimplicialComplex

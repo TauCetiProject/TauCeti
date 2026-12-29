@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.SimplicialComplex.Basic
 public import TauCeti.Geometry.Convex.Polytope.LowerFace
 import TauCeti.Analysis.Convex.Combination
+import TauCeti.Analysis.Convex.StdSimplex.Combination
 import TauCeti.LinearAlgebra.AffineSpace.Independent
 
 /-!
@@ -56,15 +57,6 @@ open scoped Pointwise
 
 namespace Geometry.SimplicialComplex
 
-/-- A sum over a finite set `t` of points `w i` as a sum over all indices. -/
-private theorem sum_ite_mem_eq {ι X M : Type*} [Fintype ι] [DecidableEq X] [AddCommMonoid M]
-    {w : ι → X} (hw : w.Injective) {t : Finset X} (ht : (t : Set X) ⊆ Set.range w) (f : X → M) :
-    ∑ i, (if w i ∈ t then f (w i) else 0) = ∑ v ∈ t, f v := by
-  rw [← sum_preimage w t hw.injOn f fun v hv h ↦ absurd (ht hv) h, ← sum_filter]
-  congr 1
-  ext i
-  simp
-
 variable {𝕜 E ι : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E]
   [Module 𝕜 E] [Fintype ι] {K : SimplicialComplex 𝕜 E} {w : ι → E} {c : 𝕜} {s : Finset E}
   {x : ι → 𝕜}
@@ -98,23 +90,17 @@ private theorem sum_smul_mem_smul_convexHull (hs : s.Nonempty) (hx₀ : 0 ≤ x)
 
 /-- A point of `c • conv t`, where `t` consists of points `w i`, has barycentric weights supported
 on `t`. -/
-private theorem exists_sum_smul_eq_of_mem_smul_convexHull (hw : w.Injective) (hc : 0 ≤ c)
-    {t : Finset E} (ht : (t : Set E) ⊆ Set.range w) {p : E}
-    (hp : p ∈ c • convexHull 𝕜 (t : Set E)) :
+private theorem exists_sum_smul_eq_of_mem_smul_convexHull (hc : 0 ≤ c) {t : Finset E}
+    (ht : (t : Set E) ⊆ Set.range w) {p : E} (hp : p ∈ c • convexHull 𝕜 (t : Set E)) :
     ∃ x : ι → 𝕜, 0 ≤ x ∧ ∑ i, x i = c ∧ (∀ i, x i ≠ 0 → w i ∈ t) ∧ ∑ i, x i • w i = p := by
-  classical
   obtain ⟨q, hq, rfl⟩ := hp
-  obtain ⟨μ, hμ₀, hμ₁, rfl⟩ := Finset.mem_convexHull'.1 hq
-  refine ⟨fun i ↦ if w i ∈ t then c * μ (w i) else 0, fun i ↦ ?_, ?_, fun i hi ↦ ?_, ?_⟩
-  · dsimp only
-    split_ifs with hi
-    exacts [mul_nonneg hc (hμ₀ _ hi), le_rfl]
-  · rw [sum_ite_mem_eq hw ht fun v ↦ c * μ v, ← mul_sum, hμ₁, mul_one]
-  · by_contra h
-    simp [h] at hi
-  · simp only [ite_smul, zero_smul]
-    rw [sum_ite_mem_eq hw ht fun v ↦ (c * μ v) • v]
-    simp only [mul_smul, smul_sum]
+  rw [← Set.image_preimage_eq_of_subset ht,
+    TauCeti.mem_convexHull_image_iff_exists_stdSimplex] at hq
+  obtain ⟨μ, hμ, rfl⟩ := hq
+  refine ⟨c • ⇑μ.weights, smul_nonneg hc μ.nonneg, ?_,
+    fun i hi ↦ hμ i (right_ne_zero_of_mul hi), ?_⟩
+  · simp [← mul_sum]
+  · simp [Finsupp.sum_fintype, smul_sum, mul_smul]
 
 /-- The point with barycentric weights `x` lies in the dilate `c • conv s` of a face `s` exactly
 when the weights are supported on `s`. -/
@@ -137,7 +123,7 @@ theorem sum_smul_mem_smul_convexHull_iff (hw : w.Injective) (hx : x ∈ K.baryce
     ⟨(Set.mem_smul_set_iff_inv_smul_mem₀ hc _ _).1 (sum_smul_mem_smul_convexHull hune hx₀ hxc hxu),
       (Set.mem_smul_set_iff_inv_smul_mem₀ hc _ _).1 h⟩
   rw [← coe_inter, ← Set.mem_smul_set_iff_inv_smul_mem₀ hc] at hmem
-  obtain ⟨y, -, hyc, hyu, hyx⟩ := exists_sum_smul_eq_of_mem_smul_convexHull hw
+  obtain ⟨y, -, hyc, hyu, hyx⟩ := exists_sum_smul_eq_of_mem_smul_convexHull (w := w)
     (hxc ▸ sum_nonneg fun i _ ↦ hx₀ i) (t := u ∩ s) (by grind) hmem
   -- Weights supported on `u` are unique.
   obtain ⟨r, hr⟩ := (K.indep hu).exists_affineMap_apply_sum_smul_eq hw hc
@@ -160,8 +146,7 @@ theorem injOn_sum_smul_barycentricWeights (K : SimplicialComplex 𝕜 E) (hw : w
 
 /-- If the points `w i` include all vertices of `K`, the points with barycentric weights of sum `c`
 are exactly the points of the dilate `c • |K|`. -/
-theorem image_sum_smul_barycentricWeights (hw : w.Injective) (hK : K.vertices ⊆ Set.range w)
-    (hc : 0 ≤ c) :
+theorem image_sum_smul_barycentricWeights (hK : K.vertices ⊆ Set.range w) (hc : 0 ≤ c) :
     (fun x : ι → 𝕜 ↦ ∑ i, x i • w i) '' K.barycentricWeights w c = c • K.space := by
   ext p
   constructor
@@ -170,7 +155,7 @@ theorem image_sum_smul_barycentricWeights (hw : w.Injective) (hK : K.vertices �
       (sum_smul_mem_smul_convexHull (K.nonempty_of_mem_faces hs) hx₀ hxc hxs)
   · rintro ⟨q, hq, rfl⟩
     obtain ⟨s, hs, hqs⟩ := mem_space_iff.1 hq
-    obtain ⟨x, hx₀, hxc, hxs, hx⟩ := exists_sum_smul_eq_of_mem_smul_convexHull hw hc
+    obtain ⟨x, hx₀, hxc, hxs, hx⟩ := exists_sum_smul_eq_of_mem_smul_convexHull hc
       (fun v hv ↦ hK (K.down_closed hs (singleton_subset_iff.2 hv) (singleton_nonempty v)))
       (Set.smul_mem_smul_set (a := c) hqs)
     exact ⟨x, ⟨hx₀, hxc, s, hs, hxs⟩, hx⟩
@@ -181,12 +166,9 @@ theorem image_sum_smul_inter_smul_convexHull (hw : w.Injective) (hs : s ∈ K.fa
     {B : Set (ι → 𝕜)} (hB : B ⊆ K.barycentricWeights w c) :
     (fun x : ι → 𝕜 ↦ ∑ i, x i • w i) '' B ∩ c • convexHull 𝕜 (s : Set E) =
       (fun x : ι → 𝕜 ↦ ∑ i, x i • w i) '' {x ∈ B | ∀ i, x i ≠ 0 → w i ∈ s} := by
-  ext p
-  constructor
-  · rintro ⟨⟨x, hx, rfl⟩, hp⟩
-    exact ⟨x, ⟨hx, (sum_smul_mem_smul_convexHull_iff hw (hB hx) hs).1 hp⟩, rfl⟩
-  · rintro ⟨x, ⟨hx, hxs⟩, rfl⟩
-    exact ⟨⟨x, hx, rfl⟩, (sum_smul_mem_smul_convexHull_iff hw (hB hx) hs).2 hxs⟩
+  rw [← Set.image_inter_preimage]
+  exact congrArg _ <| Set.ext fun x ↦ and_congr_right fun hx ↦
+    sum_smul_mem_smul_convexHull_iff hw (hB hx) hs
 
 /-- **Lower faces in barycentric coordinates.** Let `B` be a set of barycentric weights of points
 of `c • |K|`, and let `s` be a face of `K`. The lower faces of those of the points that lie in
