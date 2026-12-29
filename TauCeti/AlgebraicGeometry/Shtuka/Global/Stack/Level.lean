@@ -99,6 +99,10 @@ abbrev shtukaLevelStack : LocallyDiscrete (Over S.left)ᵒᵖ ⥤ᵖ Cat.{u, u +
 
 namespace shtukaLevelStack
 
+-- The lemmas on points and morphisms below are those of `Stack.twoFiberProduct.overPoint`, stated
+-- for `forget` and `levelStructure`, which are by definition its first projection and its
+-- `structureIso`.
+
 /-- The fibres of the stack of global shtukas with level structure are groupoids. This is not an
 instance, because instance search already finds it. -/
 theorem isGroupoid_obj (T : LocallyDiscrete (Over S.left)ᵒᵖ) :
@@ -117,8 +121,11 @@ theorem isStack_fppfTopology :
     (shtukaLevelStack ha n i h).IsStack (Scheme.fppfTopology.over S.left) :=
   inferInstance
 
+-- The body is exposed because the statements of the lemmas below on level structures and morphisms
+-- involve the shtuka underlying `mk z φ` or a pullback.
 /-- Forget the level structure. -/
-abbrev forget : shtukaLevelStack ha n i h ⟶ shtukaStack ha c n x :=
+@[expose]
+def forget : shtukaLevelStack ha n i h ⟶ shtukaStack ha c n x :=
   Stack.twoFiberProduct.fst.{u + 1, u} _ _
 
 /-- The universal level structure: a trivialization of the restriction to `N` of the universal
@@ -132,23 +139,107 @@ variable {ha n i h} {T : LocallyDiscrete (Over S.left)ᵒᵖ}
 
 /-- The point of the stack of shtukas with level structure given by a point `z` of the stack of
 shtukas and a trivialization `φ` of its restriction to `N`. Its underlying shtuka and level
-structure are computed by `Stack.twoFiberProduct.overPoint.mk_fst` and
-`Stack.twoFiberProduct.overPoint.structureIso_mk`. -/
+structure are computed by `forget_app_obj_mk` and `levelStructure_mk`. -/
 abbrev mk (z : (shtukaStack ha c n x).obj T)
     (φ : ((shtukaStack.restrictLevel ha n i h).app T).toFunctor.obj z ≅
       ((shtukaStack.trivial ha n PEmpty.elim PEmpty.elim).app T).toFunctor.obj default) :
     (shtukaLevelStack ha n i h).obj T :=
   Stack.twoFiberProduct.overPoint.mk.{u + 1, u} z φ
 
+/-- The shtuka underlying `mk z φ` is `z`. -/
+@[simp]
+lemma forget_app_obj_mk (z : (shtukaStack ha c n x).obj T)
+    (φ : ((shtukaStack.restrictLevel ha n i h).app T).toFunctor.obj z ≅
+      ((shtukaStack.trivial ha n PEmpty.elim PEmpty.elim).app T).toFunctor.obj default) :
+    ((forget ha n i h).app T).toFunctor.obj (mk z φ) = z := (rfl)
+
+/-- The shtuka underlying the pullback of a shtuka with level structure is the pullback of the
+underlying shtuka. -/
+@[simp]
+lemma forget_app_obj_map_obj {T' : LocallyDiscrete (Over S.left)ᵒᵖ} (g : T ⟶ T')
+    (z : (shtukaLevelStack ha n i h).obj T) :
+    ((forget ha n i h).app T').toFunctor.obj
+        (((shtukaLevelStack ha n i h).map g).toFunctor.obj z) =
+      ((shtukaStack ha c n x).map g).toFunctor.obj
+        (((forget ha n i h).app T).toFunctor.obj z) := (rfl)
+
+/-- The morphism of shtukas underlying the pullback of a morphism of shtukas with level structure is
+the pullback of the underlying morphism. -/
+@[simp]
+lemma forget_app_map_map_map {T' : LocallyDiscrete (Over S.left)ᵒᵖ} (g : T ⟶ T')
+    {z z' : (shtukaLevelStack ha n i h).obj T} (b : z ⟶ z') :
+    ((forget ha n i h).app T').toFunctor.map
+        (((shtukaLevelStack ha n i h).map g).toFunctor.map b) =
+      ((shtukaStack ha c n x).map g).toFunctor.map
+        (((forget ha n i h).app T).toFunctor.map b) := (rfl)
+
 /-- The level structure of a point of the stack of shtukas with level structure: the trivialization
 of the restriction to `N` of its underlying shtuka. The point is recovered from its shtuka and its
-level structure by `Stack.twoFiberProduct.overPoint.mk_structureIso`, and the level structure of a
-pullback is computed by `Stack.twoFiberProduct.overPoint.structureIso_map_obj_hom`. -/
-abbrev levelStructure (z : (shtukaLevelStack ha n i h).obj T) :
+level structure by `mk_levelStructure`, and the level structure of a pullback is computed by
+`levelStructure_map_obj_hom`. -/
+def levelStructure (z : (shtukaLevelStack ha n i h).obj T) :
     ((shtukaStack.restrictLevel ha n i h).app T).toFunctor.obj
         (((forget ha n i h).app T).toFunctor.obj z) ≅
       ((shtukaStack.trivial ha n PEmpty.elim PEmpty.elim).app T).toFunctor.obj default :=
   Stack.twoFiberProduct.overPoint.structureIso.{u + 1, u} z
+
+/-- The level structure of `mk z φ` is `φ`. -/
+@[simp]
+lemma levelStructure_mk (z : (shtukaStack ha c n x).obj T)
+    (φ : ((shtukaStack.restrictLevel ha n i h).app T).toFunctor.obj z ≅
+      ((shtukaStack.trivial ha n PEmpty.elim PEmpty.elim).app T).toFunctor.obj default) :
+    levelStructure (mk z φ) = φ :=
+  Stack.twoFiberProduct.overPoint.structureIso_mk.{u + 1, u} z φ
+
+/-- A shtuka with level structure is given by its underlying shtuka and its level structure. -/
+@[simp]
+lemma mk_levelStructure (z : (shtukaLevelStack ha n i h).obj T) :
+    mk (((forget ha n i h).app T).toFunctor.obj z) (levelStructure z) = z :=
+  Stack.twoFiberProduct.overPoint.mk_structureIso.{u + 1, u} z
+
+/-- The level structure of the pullback of `z` along `g` is the pullback of that of `z`, up to the
+naturality isomorphisms of the restriction to `N` and of the trivial shtuka. The last factor is the
+image of the equality between the pullback of the unique object of the terminal pseudofunctor and
+the unique object. -/
+@[simp]
+lemma levelStructure_map_obj_hom {T' : LocallyDiscrete (Over S.left)ᵒᵖ} (g : T ⟶ T')
+    (z : (shtukaLevelStack ha n i h).obj T) :
+    (levelStructure (((shtukaLevelStack ha n i h).map g).toFunctor.obj z)).hom =
+      ((shtukaStack.restrictLevel ha n i h).naturality g).hom.toNatTrans.app
+          (((forget ha n i h).app T).toFunctor.obj z) ≫
+        ((shtukaStack ha (PEmpty.elim : PEmpty.{1} → Fin m) n
+            (PEmpty.elim : PEmpty.{1} → (S ⟶ Over.mk N.hom))).map g).toFunctor.map
+              (levelStructure z).hom ≫
+          ((shtukaStack.trivial ha n PEmpty.elim PEmpty.elim).naturality g).inv.toNatTrans.app
+              default ≫
+            ((shtukaStack.trivial ha n PEmpty.elim PEmpty.elim).app T').toFunctor.map
+              (eqToHom (Unique.eq_default _)) :=
+  Stack.twoFiberProduct.overPoint.structureIso_map_obj_hom.{u + 1, u} g z
+
+/-- The inverse of the level structure of the pullback of `z` along `g`, as in
+`levelStructure_map_obj_hom`. -/
+@[simp]
+lemma levelStructure_map_obj_inv {T' : LocallyDiscrete (Over S.left)ᵒᵖ} (g : T ⟶ T')
+    (z : (shtukaLevelStack ha n i h).obj T) :
+    (levelStructure (((shtukaLevelStack ha n i h).map g).toFunctor.obj z)).inv =
+      ((shtukaStack.trivial ha n PEmpty.elim PEmpty.elim).app T').toFunctor.map
+          (eqToHom (Unique.eq_default _).symm) ≫
+        ((shtukaStack.trivial ha n PEmpty.elim PEmpty.elim).naturality g).hom.toNatTrans.app
+            default ≫
+          ((shtukaStack ha (PEmpty.elim : PEmpty.{1} → Fin m) n
+            (PEmpty.elim : PEmpty.{1} → (S ⟶ Over.mk N.hom))).map g).toFunctor.map
+              (levelStructure z).inv ≫
+            ((shtukaStack.restrictLevel ha n i h).naturality g).inv.toNatTrans.app
+              (((forget ha n i h).app T).toFunctor.obj z) :=
+  Stack.twoFiberProduct.overPoint.structureIso_map_obj_inv.{u + 1, u} g z
+
+/-- Morphisms of shtukas with level structure commute with the level structures. -/
+@[reassoc (attr := simp)]
+lemma map_forget_comp_levelStructure_hom {z z' : (shtukaLevelStack ha n i h).obj T} (b : z ⟶ z') :
+    ((shtukaStack.restrictLevel ha n i h).app T).toFunctor.map
+        (((forget ha n i h).app T).toFunctor.map b) ≫ (levelStructure z').hom =
+      (levelStructure z).hom :=
+  Stack.twoFiberProduct.overPoint.map_fst_comp_structureIso_hom.{u + 1, u} b
 
 /-- **Morphisms of shtukas with level structure.** A morphism between the underlying shtukas comes
 from a morphism of shtukas with level structure if and only if its restriction to `N` commutes with
@@ -158,26 +249,46 @@ theorem exists_forget_map_eq_iff {z z' : (shtukaLevelStack ha n i h).obj T}
     (∃ g' : z ⟶ z', ((forget ha n i h).app T).toFunctor.map g' = g) ↔
       ((shtukaStack.restrictLevel ha n i h).app T).toFunctor.map g ≫ (levelStructure z').hom =
         (levelStructure z).hom :=
-  -- The first projection sends objects and morphisms to their component `fst` by definition.
+  -- `forget` sends objects and morphisms to their component `fst`, and `levelStructure` is
+  -- `overPoint.structureIso`, by definition.
   Stack.twoFiberProduct.overPoint.exists_fst_eq_iff.{u + 1, u} g
 
 /-- An isomorphism of shtukas with level structure, from an isomorphism of the underlying shtukas
 whose restriction to `N` commutes with the trivializations. The underlying isomorphism is computed
-by `Stack.twoFiberProduct.overPoint.isoMk_hom_fst`. -/
-abbrev isoMk {z z' : (shtukaLevelStack ha n i h).obj T}
+by `forget_app_map_isoMk_hom`. -/
+def isoMk {z z' : (shtukaLevelStack ha n i h).obj T}
     (g : ((forget ha n i h).app T).toFunctor.obj z ≅ ((forget ha n i h).app T).toFunctor.obj z')
     (hg : ((shtukaStack.restrictLevel ha n i h).app T).toFunctor.map g.hom ≫
       (levelStructure z').hom = (levelStructure z).hom) : z ≅ z' :=
   -- As for `exists_forget_map_eq_iff`.
   Stack.twoFiberProduct.overPoint.isoMk.{u + 1, u} g hg
 
+/-- The isomorphism of shtukas underlying `isoMk g hg` is `g`. -/
+@[simp]
+lemma forget_app_map_isoMk_hom {z z' : (shtukaLevelStack ha n i h).obj T}
+    (g : ((forget ha n i h).app T).toFunctor.obj z ≅ ((forget ha n i h).app T).toFunctor.obj z')
+    (hg : ((shtukaStack.restrictLevel ha n i h).app T).toFunctor.map g.hom ≫
+      (levelStructure z').hom = (levelStructure z).hom) :
+    ((forget ha n i h).app T).toFunctor.map (isoMk g hg).hom = g.hom :=
+  -- As for `exists_forget_map_eq_iff`.
+  Stack.twoFiberProduct.overPoint.isoMk_hom_fst.{u + 1, u} g hg
+
+/-- The inverse of the isomorphism of shtukas underlying `isoMk g hg` is the inverse of `g`. -/
+@[simp]
+lemma forget_app_map_isoMk_inv {z z' : (shtukaLevelStack ha n i h).obj T}
+    (g : ((forget ha n i h).app T).toFunctor.obj z ≅ ((forget ha n i h).app T).toFunctor.obj z')
+    (hg : ((shtukaStack.restrictLevel ha n i h).app T).toFunctor.map g.hom ≫
+      (levelStructure z').hom = (levelStructure z).hom) :
+    ((forget ha n i h).app T).toFunctor.map (isoMk g hg).inv = g.inv :=
+  -- As for `exists_forget_map_eq_iff`.
+  Stack.twoFiberProduct.overPoint.isoMk_inv_fst.{u + 1, u} g hg
+
 variable (ha n i h) in
 /-- **A morphism of shtukas with level structure is determined by the morphism of shtukas**: the
-functor forgetting the level structure is faithful. This is not an instance, because instance search
-already finds it. -/
-theorem faithful_forget_app (T : LocallyDiscrete (Over S.left)ᵒᵖ) :
+functor forgetting the level structure is faithful. -/
+instance faithful_forget_app (T : LocallyDiscrete (Over S.left)ᵒᵖ) :
     ((forget ha n i h).app T).toFunctor.Faithful :=
-  inferInstance
+  Stack.twoFiberProduct.faithful_fst_app.{u + 1, u} _ _ T
 
 end shtukaLevelStack
 
