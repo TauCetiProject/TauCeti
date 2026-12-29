@@ -115,24 +115,6 @@ variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM]
   {HM : Type*} [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM}
   {M : Type*} [TopologicalSpace M] [ChartedSpace HM M] {b : M → B}
 
-omit [∀ b, FiniteDimensional ℝ (E b)] in
-/-- A family `β m` of bilinear forms on the fibres `E (b m)` which is `C^n` at `x`, read in the
-preferred trivialization at `b x`, is a family of bilinear forms on the model fibre which is `C^n`
-at `x`. For `b = id` this is `TauCeti.Manifold.exists_contMDiffAt_apply_eq_apply_symm`. -/
-private theorem exists_contMDiffAt_apply_eq_apply_symm_along
-    {β : ∀ m, E (b m) →L[ℝ] E (b m) →L[ℝ] ℝ} {x : M}
-    (hβ : ContMDiffAt IM (IB.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
-      (fun m ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ) (E := fun b ↦ E b →L[ℝ] E b →L[ℝ] ℝ) (b m)
-        (β m)) x) :
-    ∃ φ : M → F →L[ℝ] F →L[ℝ] ℝ, ContMDiffAt IM 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ) n φ x ∧
-      ∀ m, b m ∈ (trivializationAt F E (b x)).baseSet → ∀ u v,
-        φ m u v = β m ((trivializationAt F E (b x)).symm (b m) u)
-          ((trivializationAt F E (b x)).symm (b m) v) := by
-  refine ⟨_, ((contMDiffAt_hom_bundle _).1 hβ).2, fun m hm u v ↦ ?_⟩
-  rw [inCoordinates_apply_eq₂ (𝕜 := ℝ) (F₃ := ℝ) (E₃ := Trivial B ℝ) hm hm (Set.mem_univ _)]
-  simp only [Trivial.fiberBundle_trivializationAt', Trivial.linearMapAt_trivialization,
-    LinearMap.id_coe, id_eq]
-
 /-- **The canonical transport between two smooth bundle metrics is smooth.** Let `β m` and `γ m` be
 bilinear forms on the fibres `E (b m)` of `E` along a map `b : M → B`, which are `C^n` at `x₀` as
 maps into the bundle of bilinear forms, with strictly positive Riesz operators near `x₀`. Then the
@@ -164,8 +146,8 @@ theorem ContMDiffAt.clm_bundle_metricChangeBetween {β γ : ∀ m, E (b m) →L[
   let K (m : M) (hm : b m ∈ (trivializationAt F E (b x₀)).baseSet) : E (b x₀) ≃L[ℝ] E (b m) :=
     T.trans ((trivializationAt F E (b x₀)).continuousLinearEquivAt ℝ (b m) hm).symm
   let pull := (ContinuousLinearMap.compL ℝ (E (b x₀)) F ℝ).flip (T : E (b x₀) →L[ℝ] F)
-  obtain ⟨βc, hβc, hβc_apply⟩ := exists_contMDiffAt_apply_eq_apply_symm_along hβ
-  obtain ⟨γc, hγc, hγc_apply⟩ := exists_contMDiffAt_apply_eq_apply_symm_along hγ
+  obtain ⟨βc, hβc, hβc_apply⟩ := TauCeti.Manifold.exists_contMDiffAt_apply_eq_apply_symm hβ
+  obtain ⟨γc, hγc, hγc_apply⟩ := TauCeti.Manifold.exists_contMDiffAt_apply_eq_apply_symm hγ
   let βr (m : M) : E (b x₀) →L[ℝ] E (b x₀) →L[ℝ] ℝ :=
     pull.comp ((βc m).comp (T : E (b x₀) →L[ℝ] F))
   let γr (m : M) : E (b x₀) →L[ℝ] E (b x₀) →L[ℝ] ℝ :=
