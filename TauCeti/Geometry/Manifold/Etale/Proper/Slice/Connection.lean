@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
 public import TauCeti.Geometry.Manifold.Etale.Proper.Slice.PrincipalBundle
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.LeftAction
 public import TauCeti.Geometry.Manifold.GroupAction.LocallyFree.Connection
+import TauCeti.Geometry.Manifold.Etale.Proper.Slice.InvariantForm
+import TauCeti.Geometry.Manifold.GroupAction.BasicCohomology
 
 /-!
 # The connection of a slice presentation
@@ -64,12 +67,16 @@ is trivial.
 
 * `TauCeti.isConnectionForm_mpullback_diffeomorphProd_sliceConnectionForm`: `π^* A` is a principal
   connection on the trivial bundle `X × G`.
+* `TauCeti.sliceConnectionForm_comp`: composing the slices with a smooth equivariant map `e` turns
+  the slice connection of `B` into that of `e^* B`.
 * `TauCeti.sliceConnectionForm_apply_mfderiv_of_eventuallyEq`: `π^* A` is invariant under every
   map commuting with `π` near a point.
 * `TauCeti.sliceConnectionForm_apply_mfderiv_of_eventually_smul_eq`: `π^* A` is invariant under
   the action of local sections of the arrows that are differentiable at a point.
 * `TauCeti.exists_sliceConnectionForm_act_apply_mfderiv`: when the slice map is a local
   diffeomorphism, every arrow acts through a local section of the arrows preserving `π^* A`.
+* `TauCeti.mapCoeff_mextDerivₗ_sliceConnectionForm`: the pairing of `d (π^* A)` with a
+  coadjoint-fixed covector is pulled back from the objects `X`.
 * `TauCeti.exists_isConnectionForm_mpullback_diffeomorphProd_sliceConnectionForm`: for a locally
   free action of a compact Lie group, the bundle of every family of slices carries a principal
   connection `π^* A`.
@@ -135,6 +142,19 @@ theorem mpullback_prodMk_one_sliceConnectionForm :
         (sliceConnectionForm I G σ hσ A) = SmoothForm.mpullback σ hσ A := by
   rw [sliceConnectionForm_def, SmoothForm.mpullback_mpullback]
   exact SmoothForm.mpullback_congr _ _ (funext fun x ↦ sliceBundleMap_mk_one x) A
+
+/-- **Transport along an equivariant map.** If `e : M → N` is smooth and commutes with the actions,
+the slice connection of the slices `e ∘ σ` built from a form `B` on `N` is the slice connection of
+the slices `σ` built from `e^* B`, on the same bundle `X × G`. -/
+theorem sliceConnectionForm_comp {E'' H'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
+    [TopologicalSpace H''] {I'' : ModelWithCorners ℝ E'' H''} {N : Type*} [TopologicalSpace N]
+    [ChartedSpace H'' N] [IsManifold I'' ∞ N] [MulAction G N] [ContMDiffSMul I I'' ∞ G N]
+    {e : M → N} (he : ContMDiff I' I'' ∞ e) (heG : ∀ (g : G) (y : M), e (g • y) = g • e y)
+    (B : SmoothForm I'' N E 1) :
+    sliceConnectionForm I G (e ∘ σ) (he.comp hσ) B =
+      sliceConnectionForm I G σ hσ (SmoothForm.mpullback e he B) := by
+  rw [sliceConnectionForm_def, sliceConnectionForm_def, SmoothForm.mpullback_mpullback]
+  exact SmoothForm.mpullback_congr _ _ (sliceBundleMap_comp heG) B
 
 /-! ### Invariance under the arrows -/
 
@@ -225,6 +245,35 @@ theorem isConnectionForm_mpullback_diffeomorphProd_sliceConnectionForm
       ManifoldTotalSpace.diffeomorphProd_homeomorph]
     exact Prod.ext rfl (op_smul_eq_mul g p.snd)
   rw [Function.comp_apply, Function.comp_apply, hd, sliceBundleMap_mk_mul]
+
+/-! ### Curvature -/
+
+/-- **The curvature of the slice connection is pulled back from the objects.** Let `A` be a
+`𝔤`-valued one-form on `M` with `(a • ·)^* A = Ad(a) ∘ A` and `A(ξ_M) = -ξ`, and let `ν ∈ 𝔤*` be
+fixed by the coadjoint action. Then the pairing `⟨ν, d (π^* A)⟩` of the exterior derivative of the
+slice connection on `X × G` with `ν` is the pullback along the first projection `X × G → X` of the
+form `⟨ν, d (σ^* A)⟩` on the objects. For a torus, `d (π^* A)` is the curvature of the slice
+connection, which is thus pulled back from the form `d (σ^* A)` on the objects of the
+presentation. -/
+theorem mapCoeff_mextDerivₗ_sliceConnectionForm [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
+    [I'.Boundaryless] [T2Space M]
+    {ν : Module.Dual ℝ (GroupLieAlgebra I G)}
+    (hν : ∀ a : G, Lie.coadjointRepresentation ℝ I G a ν = ν)
+    (hAg : ∀ a : G, SmoothForm.mpullback (fun y : M ↦ a • y)
+        (ContMDiffSMul.contMDiff_const_smul (I := I) a) A =
+      SmoothForm.mapCoeff (F := E) (G := E) (Lie.adjointContinuousLinearMap (I := I) a) A)
+    (hAξ : ∀ (y : M) (ξ : GroupLieAlgebra I G), A.val y ![fundamentalVectorField I' ξ y] = -ξ) :
+    SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν)
+        (mextDerivₗ (J.prod I) 1 (sliceConnectionForm I G σ hσ A)) =
+      SmoothForm.mpullback Prod.fst contMDiff_fst
+        (SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν)
+          (mextDerivₗ J 1 (SmoothForm.mpullback σ hσ A))) := by
+  -- `⟨ν, dA⟩` is basic on `M`, so its pullbacks along `π` and along `σ ∘ fst` agree.
+  have hbasic := mem_basicForms.1 (mapCoeff_mextDerivₗ_mem_basicForms_of_connection hν hAg hAξ)
+  rw [sliceConnectionForm_def, SmoothForm.mextDerivₗ_mpullback, ← SmoothForm.mpullback_mapCoeff,
+    SmoothForm.mextDerivₗ_mpullback, ← SmoothForm.mpullback_mapCoeff]
+  exact ((hσ.mpullback_fst_eq_mpullback_sliceBundleMap_iff (contMDiff_sliceBundleMap hσ)
+    hbasic.1 hbasic.2).2 rfl).symm
 
 /-! ### Locally free actions -/
 

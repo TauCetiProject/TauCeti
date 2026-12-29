@@ -56,6 +56,8 @@ is an isomorphism exactly when the other is.
   `Pic⁰_{X/S}`;
 * `TauCeti.AlgebraicGeometry.abelMorphismToPicardComponent`: the section-free Abel morphism
   `X ⟶ Pic¹_{X/S}`;
+* `TauCeti.AlgebraicGeometry.abelMorphismOfDegree_curveDegreeOneRepresentableBy`: it is the Abel
+  morphism on divisors of degree one;
 * `TauCeti.AlgebraicGeometry.abelMorphismToPicardComponent_comp_picardComponentBaseChangeIso_hom`:
   its compatibility with base change;
 * `TauCeti.AlgebraicGeometry.abelJacobi_comp_picardComponentTrivialization_hom`: for a section
@@ -160,7 +162,7 @@ theorem relativePicardDegreeZeroFppfSheafι_hom_app_abelJacobiMapToPicZeroFppf_a
         (abelMapToPicFppf f).app (op T) ⟨basePoint hx₀ T⟩ := by
   rw [← abelJacobiMapOfDegreeToPicZeroFppf_one_app_graphDivisorDegreeOne,
     relativePicardDegreeZeroFppfSheafι_hom_app_abelJacobiMapOfDegreeToPicZeroFppf_app,
-    abelMapOfDegreeToPicardDegreeFppf_app_val, abelMapOfDegreeToPicardDegreeFppf_app_val,
+    abelMapOfDegreeToPicardDegreeFppf_app_val, basePointClass_val,
     graphDivisorDegreeOne_app_apply_val]
   simp only [pow_one, ← abelMapToPicFppf_app_eq_relativePicardToFppfSheafOfMul]
 
@@ -194,6 +196,19 @@ theorem picardComponentRepresentableBy_homEquiv_comp_abelMorphismToPicardCompone
       (abelMapToPicFppf f).app (op T) ⟨x⟩ := by
   rw [abelMorphismToPicardComponent, Functor.RepresentableBy.homEquiv_comp_homOfNatTrans,
     Functor.RepresentableBy.uliftYoneda_homEquiv_apply, abelMapToPicOneFppf_app_val]
+
+/-- The Abel morphism on divisors of degree one, represented by the curve, is the section-free Abel
+morphism of the curve. -/
+@[simp]
+theorem abelMorphismOfDegree_curveDegreeOneRepresentableBy :
+    abelMorphismOfDegree f (curveDegreeOneRepresentableBy f) (picardComponentRepresentableBy f 1) =
+      abelMorphismToPicardComponent f := by
+  refine (picardComponentRepresentableBy f 1).homEquiv.injective (Subtype.ext ?_)
+  rw [picardComponentRepresentableBy_homEquiv_abelMorphismToPicardComponent_val,
+    abelMapToPicFppf_app_eq_relativePicardToFppfSheafOfMul, ← graphDivisorDegreeOne_app_apply_val,
+    ← curveDegreeOneRepresentableBy_homEquiv, ← representedAbelMapOfDegree_app_apply]
+  simpa only [Category.id_comp] using homEquiv_comp_abelMorphismOfDegree_val f
+    (curveDegreeOneRepresentableBy f) (picardComponentRepresentableBy f 1) (𝟙 _)
 
 /-- The section-free Abel morphism into `Pic¹` followed by the inclusion of `Pic¹` into the
 Picard scheme is the Abel morphism into the Picard scheme. -/

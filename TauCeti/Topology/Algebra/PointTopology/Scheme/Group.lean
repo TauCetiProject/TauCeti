@@ -53,6 +53,8 @@ lives on the type `Points`, on which the point topology and the analytic familie
 * `TauCeti.SchemePointTopology.one_val`, `TauCeti.SchemePointTopology.mul_val`,
   `TauCeti.SchemePointTopology.inv_val`: the unit point, the product of two points and the inverse
   of a point, as morphisms of schemes.
+* `TauCeti.SchemePointTopology.homEquivAlgHom_symm_ofId_comp_counitAlgHom`: the unit point of the
+  spectrum of a bialgebra is the point of the counit.
 * `TauCeti.SchemePointTopology.inv_eq_map_inv`: the inverse of a point is its image under the
   inversion of `A` (`TauCeti.SchemePointTopology.map`).
 * `TauCeti.SchemePointTopology.mapMonoidHom_comp`,
@@ -138,6 +140,28 @@ section. -/
 theorem one_val : (1 : Points (R := R) A.hom).val = Spec.algebraMap k R ≫ η[A].left := by
   rw [← overHomEquiv_symm_apply_left, overHomEquiv_symm_one]
   simp [Hom.one_def]
+
+/-- **The unit point of an affine monoid scheme is the counit.** For a bialgebra `H` over `k`, the
+unit of the monoid of `R`-points of `Spec H` is the point of the counit of `H`, followed by the
+structure map of `R`. -/
+theorem homEquivAlgHom_symm_ofId_comp_counitAlgHom {H : Type u} [CommRing H] [Bialgebra k H] :
+    Spec.homEquivAlgHom.symm ((Algebra.ofId k R).comp (Bialgebra.counitAlgHom k H)) =
+      (1 : Points (R := R) ((Spec (.of H)).asOver (Spec (.of k))).hom) := by
+  refine Subtype.ext ?_
+  rw [one_val, one_spec_asOver_spec_left, Spec.homEquivAlgHom_symm_apply_val,
+    AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom, Algebra.toRingHom_ofId, CommRingCat.ofHom_comp,
+    Spec.map_comp]
+  -- the two sides differ only in writing `H` and `k` as the carriers of `CommRingCat.of H` and
+  -- `CommRingCat.of k`, which they are by definition
+  rfl
+
+/-- The unit of the monoid of `k`-points of `Spec H`, for a bialgebra `H` over `k`, is the point of
+the counit of `H`. -/
+@[simp]
+theorem homEquivAlgHom_symm_counitAlgHom {H : Type u} [CommRing H] [Bialgebra k H] :
+    Spec.homEquivAlgHom.symm (Bialgebra.counitAlgHom k H) =
+      (1 : Points (R := k) ((Spec (.of H)).asOver (Spec (.of k))).hom) :=
+  homEquivAlgHom_symm_ofId_comp_counitAlgHom (R := k)
 
 /-- The unit point with values in `R'`, in the form `overHomOfAlgHom ψ` over `Spec R`, is the unit
 of the monoid of morphisms over `Spec k`. -/

@@ -216,9 +216,8 @@ theorem integralCoeffComul_comp_tensorHom :
 
 /-- The multiplication of the integral cochain values is the left unitor of `ℤ`. -/
 theorem integralCoeffMul_eq_leftUnitor_hom :
-    integralCoeffMul = (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom := by
-  refine ModuleCat.MonoidalCategory.tensor_ext fun a b ↦ ?_
-  exact (ModuleCat.MonoidalCategory.leftUnitor_hom_apply (M := 𝟙_ (ModuleCat.{0} ℤ)) a b).symm
+    integralCoeffMul = (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom :=
+  ModuleCat.ofHom_mul'_eq_leftUnitor_hom ℤ
 
 end TauCeti
 

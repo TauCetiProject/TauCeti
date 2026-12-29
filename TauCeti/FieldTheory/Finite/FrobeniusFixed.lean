@@ -37,6 +37,8 @@ conjugacy classes of `GL₂(𝔽_q)` are read off from.
 
 * `TauCeti.FiniteField.pow_card_eq_self_iff_mem_range_algebraMap`: the criterion above, with
   `TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap` its `Nat.card` spelling.
+* `TauCeti.FiniteField.add_div_mem_range_algebraMap_of_pow_natCard_add_one_eq`: if
+  `u ^ (q + 1) = a` with `a` in the base field, then `u + a / u` lies in the base field.
 * `TauCeti.FiniteField.pow_mem_range_algebraMap_of_orderOf_dvd`: `a ^ m` comes from the base field
   when the order of `a` divides `m * (q - 1)`.
 * `TauCeti.FiniteField.splits_of_forall_aeval_eq_zero_pow_natCard_eq` and
@@ -110,10 +112,14 @@ Changes from the source. It is stated there only for `L = AlgebraicClosure K`; h
 arbitrary commutative `K`-algebra with connected spectrum: each `a - c` is zero or a unit
 (`TauCeti.eq_zero_or_isUnit_of_pow_eq_self`), and the product of these elements is `a ^ q - a`. The
 source builds the root-set transport by hand, through a
-separability argument and a finset count; here it is the factorization of `X ^ q - X` into the
-linear factors `X - c` (`TauCeti.FiniteField.prod_X_sub_C_eq_X_pow_card_sub_X`). And the source's
+separability argument and a finset count; here it is the identity `∏ c : K, (a - c) = a ^ q - a`
+(`TauCeti.FiniteField.prod_sub_algebraMap_eq_pow_card_sub`). And the source's
 other public theorem is stated in terms of its own `private` finsets, so it cannot be applied from
 outside; it is not reproduced. Nine declarations become one.
+
+`add_div_mem_range_algebraMap_of_pow_natCard_add_one_eq` is adapted from the Dickson criterion of
+B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>), file
+`POLY/FiniteField/PermutationPolynomial.lean`.
 
 `splits_of_forall_aeval_eq_zero_pow_natCard_eq` and
 `splits_iff_forall_aeval_eq_zero_pow_natCard_eq` are adapted from
@@ -158,13 +164,34 @@ theorem pow_card_eq_self_iff_mem_range_algebraMap {K L : Type*} [Field K] [Finty
       simpa only [AlgHom.commutes, _root_.FiniteField.coe_frobeniusAlgHom, h] using h1
     -- The product of these units is `a ^ q - a = 0`.
     have hprod : ∏ c : K, (a - algebraMap K L c) = 0 := by
-      have h1 := congrArg (aeval a) (prod_X_sub_C_eq_X_pow_card_sub_X K)
-      simpa [map_prod, h] using h1
+      rw [prod_sub_algebraMap_eq_pow_card_sub, h, sub_self]
     have hunit := IsUnit.prod_univ_iff.mpr hu
     rw [hprod] at hunit
     exact not_isUnit_zero hunit
   · rintro ⟨c, rfl⟩
     rw [← map_pow, _root_.FiniteField.pow_card]
+
+/-- If `u ^ (q + 1) = a` in a field extension `L` of a field `K` with `q` elements, then
+`u + a / u` comes from `K`: the `q`-power map sends `u` to `a / u` and so fixes `u + a / u`. For
+infinite `K`, where `Nat.card K = 0`, the hypothesis says `u = a`. -/
+theorem add_div_mem_range_algebraMap_of_pow_natCard_add_one_eq {K L : Type*} [Field K]
+    [Field L] [Algebra K L] {a : K} {u : L} (hua : u ^ (Nat.card K + 1) = algebraMap K L a) :
+    u + algebraMap K L a / u ∈ Set.range (algebraMap K L) := by
+  cases finite_or_infinite K
+  swap
+  · rw [Nat.card_eq_zero_of_infinite, zero_add, pow_one] at hua
+    exact ⟨a + a / a, by rw [map_add, map_div₀, hua]⟩
+  rcases eq_or_ne u 0 with rfl | hu
+  · exact ⟨0, by simp⟩
+  have := Fintype.ofFinite K
+  have hq : u ^ Fintype.card K = algebraMap K L a / u := by
+    rw [eq_div_iff hu, ← pow_succ, ← hua, Nat.card_eq_fintype_card]
+  have hf := _root_.FiniteField.coe_frobeniusAlgHom K L
+  refine (pow_card_eq_self_iff_mem_range_algebraMap _).mp ?_
+  have h1 := congrFun hf (u + algebraMap K L a / u)
+  rw [map_add, map_div₀, AlgHom.commutes, congrFun hf u, hq] at h1
+  have ha0 : algebraMap K L a ≠ 0 := by rw [← hua]; exact pow_ne_zero _ hu
+  rw [← h1, div_div_cancel₀ ha0, add_comm]
 
 section Finite
 
@@ -472,8 +499,8 @@ theorem frobeniusAlgHom_eq_inv_and_sq_ne_four_of_notMem_range_algebraMap
         (b := -t) (c := 1) hns (by simpa [sub_eq_add_neg] using hμ),
       _root_.map_neg, neg_neg, (sq_sub_mul_add_one_eq_zero_iff.mp hμ).2, add_sub_cancel_left]
   refine ⟨hf, fun h ↦ ?_⟩
-  have he := sq_sub_four_eq_sub_inv_sq hμ
-  rw [← _root_.map_pow, h, map_ofNat, sub_self, eq_comm, sq_eq_zero_iff, sub_eq_zero] at he
+  have he : μ = μ⁻¹ :=
+    (sq_eq_four_iff_eq_inv hμ).1 (by rw [← _root_.map_pow, h, map_ofNat])
   exact hns ((pow_card_eq_self_iff_mem_range_algebraMap μ).mp (hf.trans he.symm))
 
 end FiniteField

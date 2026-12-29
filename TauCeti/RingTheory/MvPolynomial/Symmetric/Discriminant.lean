@@ -43,6 +43,8 @@ variables `X (τ, i)`: it divides every polynomial divisible by each within-labe
 * `MvPolynomial.vandermonde_dvd_of_forall_dvd`: `δ` divides every polynomial divisible by each
   difference `X j - X i`.
 * `TauCeti.alternant_fin_val_dvd_alternant`: the Vandermonde alternant divides every alternant.
+* `TauCeti.C_dvd_of_alternant_mul_eq_sum_smul`: a scalar divides a polynomial `F` if it divides the
+  coefficients of an expansion of `F` times the Vandermonde alternant in alternants.
 * `MvPolynomial.vandermonde_dvd_of_rename_swap`: `δ` divides every antisymmetric polynomial.
 * `MvPolynomial.exists_isSymmetric_eq_vandermonde_mul`: if `2` is regular, a polynomial that
   every permutation multiplies by its sign is `δ` times a symmetric polynomial.
@@ -104,6 +106,21 @@ theorem _root_.TauCeti.alternant_fin_val_dvd_alternant (α : Fin n → ℕ) :
   apply Matrix.det_zero_of_row_eq hij.ne'
   funext k
   simp [Function.update_of_ne hij.ne]
+
+/-- **Divisibility by a constant through the alternant form**: if `a_δ F = ∑_{i ∈ s} cᵢ a_{eᵢ}`,
+with `δ = (0, 1, …, n - 1)`, and the scalar `a` divides every coefficient `cᵢ`, then `a` divides
+the polynomial `F`, over every commutative ring. -/
+theorem _root_.TauCeti.C_dvd_of_alternant_mul_eq_sum_smul {ι : Type*} {s : Finset ι} {a : R}
+    {F : MvPolynomial (Fin n) R} {c : ι → R} {e : ι → Fin n → ℕ}
+    (hF : TauCeti.alternant (Fin n) R (fun i ↦ i) * F =
+      ∑ i ∈ s, c i • TauCeti.alternant (Fin n) R (e i)) (hc : ∀ i ∈ s, a ∣ c i) : C a ∣ F := by
+  have hreg : IsLeftRegular (TauCeti.alternant (Fin n) R fun i ↦ i) := by
+    rw [TauCeti.alternant_fin_val_eq_vandermonde]
+    exact isRegular_vandermonde.left
+  rw [← hreg.dvd_cancel_left, hF, mul_comm]
+  refine dvd_sum fun i hi ↦ ?_
+  rw [smul_eq_C_mul]
+  exact mul_dvd_mul (map_dvd C (hc i hi)) (TauCeti.alternant_fin_val_dvd_alternant _)
 
 open TauCeti in
 /-- A polynomial divisible by each difference `X (τ, j) - X (τ, i)` of two

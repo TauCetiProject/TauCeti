@@ -41,6 +41,29 @@ theorem mono (h : IsPolynomialNorm d f) (hde : d ≤ e) : IsPolynomialNorm e f :
   obtain ⟨p, hd, hp, hb⟩ := h.exists_polynomial t
   exact ⟨p, hd.trans hde, hp, hb⟩
 
+/-- A nonnegative scalar preserves the degree bound for a polynomial norm. -/
+theorem const_mul
+    (h : IsPolynomialNorm d f) {c : ℝ} (hc : 0 ≤ c) :
+    IsPolynomialNorm d (fun t ↦ c * f t) := by
+  refine ⟨continuous_const.mul h.continuous, fun t ↦ ?_⟩
+  obtain ⟨p, hd, hp, hb⟩ := h.exists_polynomial t
+  refine ⟨C c * p, (natDegree_C_mul_le _ _).trans hd, ?_, fun u ↦ ?_⟩
+  · rw [eval_mul, eval_C, abs_mul, abs_of_nonneg hc, hp]
+  rw [eval_mul, eval_C, abs_mul, abs_of_nonneg hc]
+  exact mul_le_mul_of_nonneg_left (hb u) hc
+
+/-- The maximum of two polynomial norms is a polynomial norm
+with the same degree bound. -/
+theorem max {g : ℝ → ℝ}
+    (hf : IsPolynomialNorm d f) (hg : IsPolynomialNorm d g) :
+    IsPolynomialNorm d (fun t ↦ max (f t) (g t)) := by
+  refine ⟨hf.continuous.max hg.continuous, fun t ↦ ?_⟩
+  rcases le_total (f t) (g t) with h | h
+  · obtain ⟨p, hp, he, hb⟩ := hg.exists_polynomial t
+    exact ⟨p, hp, he.trans (max_eq_right h).symm, fun u ↦ (hb u).trans (le_max_right ..)⟩
+  obtain ⟨p, hp, he, hb⟩ := hf.exists_polynomial t
+  exact ⟨p, hp, he.trans (max_eq_left h).symm, fun u ↦ (hb u).trans (le_max_left ..)⟩
+
 end IsPolynomialNorm
 
 /-- The maximum norm of a polynomial path of degree at most `d` is a polynomial norm

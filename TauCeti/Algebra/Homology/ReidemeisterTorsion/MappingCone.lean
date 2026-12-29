@@ -397,11 +397,12 @@ private theorem torsionBracket_coneBoundaryBasis {n : ℤ → ℕ}
     simp only [Function.comp_apply, hk, Fin.append_right, coneLift]
     exact inlX_hom_cast ζ g (add_sub_cancel_right j 1) k _ _
 
-include hG hy hζ in
+include hy hζ in
 /-- **The torsion with homology bases is the torsion of a mapping cone.** Let `ζ : G ⟶ C` be a
-chain map from a complex `G` with zero differential, with bases `g i` of `G.X i`, which carries
-each basis vector `g i k` to a cycle representing the vector `h i k` of a basis of `Hᵢ(C)`. Then
-the mapping cone of `ζ` is acyclic (`acyclic_homotopyCofiber_of_bijective`, applied to
+chain map from a complex `G` with bases `g i` of `G.X i`, which carries each basis vector `g i k`
+to a cycle representing the vector `h i k` of a basis of `Hᵢ(C)`. Then `ζ` is injective with values
+in the cycles, so the differential of `G` is zero. The mapping cone of `ζ` is acyclic
+(`acyclic_homotopyCofiber_of_bijective`, applied to
 `moduleCatHomologyClass_bijective_of_basis`), and its torsion, for
 the basis `homotopyCofiber.basis` made of the basis of `C.X i` followed by that of `G.X (i - 1)`,
 is the torsion `τ(C, c, h)` of `C` with the homology bases `h`. -/
@@ -409,6 +410,16 @@ theorem reidemeisterTorsion_homotopyCofiber_eq_reidemeisterTorsionWithHomology {
     (c : ∀ i, Basis (Fin (n i)) F (C.X i)) :
     (homotopyCofiber ζ).reidemeisterTorsion (basis ζ g c) =
       C.reidemeisterTorsionWithHomology c h := by
+  have hinj (i : ℤ) : Function.Injective (ζ.f i).hom := by
+    refine LinearMap.injective_of_linearIndependent (g i).span_eq ?_
+    have hli : LinearIndependent F (y i) := .of_comp (C.homologyπ i).hom <| by
+      simpa only [Function.comp_def, hy] using (h i).linearIndependent
+    simpa only [Function.comp_def, hζ] using
+      hli.map' (C.iCycles i).hom (LinearMap.ker_eq_bot.2 (C.moduleCat_iCycles_injective i))
+  have hG (i j : ℤ) : G.d i j = 0 := by
+    refine ModuleCat.hom_ext ((g i).ext fun k ↦ hinj j ?_)
+    have := ζ.comm_apply i j (g i k)
+    simp_all [← hζ]
   by_cases hn : {i | n i ≠ 0}.Finite
   swap
   · rw [reidemeisterTorsionWithHomology_of_not_finite _ _ _ hn,

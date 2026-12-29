@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.SymmetricAlgebra.Coinvariant.HilbertS
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Hyperplane.Jacobian
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Weyl.Invariants
 import Mathlib.LinearAlgebra.RootSystem.BaseExists
+import TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.ActsBy
 import TauCeti.RepresentationTheory.SymmetricAlgebra.CoprimeExponents
 import TauCeti.RepresentationTheory.SymmetricAlgebra.Degrees
 import TauCeti.RepresentationTheory.SymmetricAlgebra.Free

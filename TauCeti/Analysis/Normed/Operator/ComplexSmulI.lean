@@ -18,6 +18,8 @@ On a complex normed space `X` with `IsScalarTower ℝ ℂ X`, multiplication by 
 since `‖i‖ = 1`. Upgrading `Complex.smulIEquiv` to `Complex.smulILinearIsometryEquiv : X ≃ₗᵢ[ℝ] X`
 shows `‖(Complex.I • L).inverse‖ = ‖L.inverse‖` (`ContinuousLinearMap.norm_inverse_I_smul`) for any
 `L : Y →L[ℝ] X`, as needed when passing between a first-order ODE operator `L` and `i • L`.
+Multiplication by `i` also moves across a distance, `dist x (i • y) = dist (-(i • x)) y`
+(`Complex.dist_I_smul_right`).
 -/
 
 public section
@@ -44,6 +46,13 @@ variable {X}
 /-- Forgetting the isometry property recovers `Complex.smulIEquiv`. -/
 @[simp] theorem toContinuousLinearEquiv_smulILinearIsometryEquiv :
     (smulILinearIsometryEquiv X).toContinuousLinearEquiv = smulIEquiv X := by ext; simp
+
+/-- Multiplication by `i` moves across a distance with a change of sign: `i` is an isometry, and
+its inverse is `-i`. -/
+theorem dist_I_smul_right {G : Type*} [SeminormedAddCommGroup G] [NormedSpace ℂ G] (x y : G) :
+    dist x (I • y) = dist (-(I • x)) y := by
+  have h := dist_smul₀ I (-(I • x)) y
+  rwa [norm_I, one_mul, smul_neg, smul_smul, I_mul_I, neg_one_smul, neg_neg] at h
 
 end Complex
 

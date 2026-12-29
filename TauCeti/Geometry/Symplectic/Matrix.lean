@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.AlmostComplex
 public import TauCeti.RepresentationTheory.ClassicalGroups.Symplectic
+import TauCeti.LinearAlgebra.SymplecticGroup
 
 /-!
 # The symplectic form of the symplectic matrices
@@ -78,8 +79,8 @@ theorem stdSumSymplecticForm_apply (u w : Fin n ⊕ Fin n → ℝ) :
 theorem stdSumSymplecticForm_apply_eq_sum (u w : Fin n ⊕ Fin n → ℝ) :
     stdSumSymplecticForm n u w =
       ∑ i, (u (Sum.inr i) * w (Sum.inl i) - u (Sum.inl i) * w (Sum.inr i)) := by
-  simp [J, fromBlocks_mulVec, neg_mulVec, dotProduct,
-    Fintype.sum_sum_type, Finset.sum_add_distrib, sub_eq_neg_add]
+  rw [stdSumSymplecticForm_apply, ← toBilin'_apply']
+  exact toBilin'_J_apply u w
 
 /-- **The linear symplectomorphisms of `u ⬝ᵥ J w` are the symplectic matrices.** A matrix `A`
 preserves the standard symplectic form, `ω(A u, A w) = ω(u, w)` for all `u` and `w`, exactly when

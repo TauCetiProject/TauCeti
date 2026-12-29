@@ -492,7 +492,7 @@ private theorem exists_move_odd_odd (h : B.IsJordanSplitting 2 N) (hB : B.IsSymm
       (∀ i, i ≠ k → i ≠ k + 1 → N' i = N i) ∧
       pairState h' hB k = pairStep (pairState h hB k) a b := by
   obtain ⟨x, hx, u, hu, hxx, humod⟩ := (isValidOdd_constituent_and_exists_mem h hB hodd0).2 a ha
-  obtain ⟨y, hy, v, hv, hyy, hvmod⟩ := (isValidOdd_constituent_and_exists_mem h hB hodd1).2 b hb
+  obtain ⟨y, hy, v, -, hyy, hvmod⟩ := (isValidOdd_constituent_and_exists_mem h hB hodd1).2 b hb
   have h2v : PadicInt.toZModPow 3 (2 * v) = if b then 6 else 2 := by
     cases b
     · have hv' : PadicInt.toZModPow 2 v = PadicInt.toZModPow 2 1 := by simpa using hvmod
@@ -509,7 +509,7 @@ private theorem exists_move_odd_odd (h : B.IsJordanSplitting 2 N) (hB : B.IsSymm
     have huv : (4 : ℤ_[2]) ∣ u - v := by
       rw [PadicInt.four_dvd_sub_iff_toZModPow_two_eq, humod, hvmod, hab]
     obtain ⟨N', h', hagree, hdk, hdl, hok, hol⟩ :=
-      h.exists_signWalk_succ_of_odd_of_odd hB hx hy hu hv hxx hyy huv
+      h.exists_signWalk_succ_of_odd_of_odd hB hx hy hu hxx hyy huv
     have h3 : IsUnit (3 : ℤ_[2]) :=
       PadicInt.isUnit_iff_toZModPow_three_mul_self.mpr (by rw [map_ofNat]; decide)
     have hχ3 : χ₈ (PadicInt.toZModPow 3 (3 : ℤ_[2])) = -1 := by rw [map_ofNat]; decide
@@ -529,7 +529,7 @@ private theorem exists_move_odd_odd (h : B.IsJordanSplitting 2 N) (hB : B.IsSymm
       cases a <;> cases b <;>
         first | exact absurd rfl hab | (simp only [↓reduceIte, Bool.false_eq_true]; decide)
     obtain ⟨N', h', hagree, hdk, hdl, hok, hol⟩ :=
-      h.exists_oddityFusion_succ hB hx hy hu hv hxx hyy huv
+      h.exists_oddityFusion_succ hB hx hy hu hxx hyy huv
     have hχm1 : χ₈ (PadicInt.toZModPow 3 (-1 : ℤ_[2])) = 1 := by rw [map_neg, map_one]; decide
     have hsk := h.constituentSign_eq_mul_of_isSquare_det h' isUnit_one.neg
       (fun n d d' ↦ by simpa using hdk n d d')

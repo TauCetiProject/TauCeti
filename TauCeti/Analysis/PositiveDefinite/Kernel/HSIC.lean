@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.Order
-public import TauCeti.Analysis.PositiveDefinite.Kernel.MMDStatistic
+public import TauCeti.Analysis.PositiveDefinite.Kernel.MMD.Statistic
 public import TauCeti.LinearAlgebra.Matrix.Centering
 
 /-!

@@ -57,7 +57,7 @@ the coordinate map of `σ` composed with the antipode.
 public section
 
 open CategoryTheory WithConv
-open scoped Matrix
+open scoped Matrix TensorProduct
 
 namespace TauCeti.GeneralLinear
 
@@ -147,6 +147,30 @@ theorem transposeCoordinateAlgEquiv_X (i j : Fin n) :
       coordinateHopfAlgebraAlgEquiv R n (coordinateRingMap R n (MvPolynomial.X (j, i))) := by
   rw [← genericMatrix_apply, ← genericMatrix_apply]
   exact congrFun (congrFun (map_transposeCoordinateAlgEquiv_genericMatrix R n) i) j
+
+/-- Extending coefficients in a general linear coordinate function commutes with transposition. -/
+@[simp]
+theorem coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_transposeCoordinateAlgEquiv
+    (R S : Type*) [CommRing R] [CommRing S] [Algebra R S] (n : ℕ)
+    (F : coordinateHopfAlgebra R n) :
+    coordinateHopfAlgebraBaseChangeBialgEquiv R S n
+        (1 ⊗ₜ[R] transposeCoordinateAlgEquiv R n F) =
+      transposeCoordinateAlgEquiv S n
+        (coordinateHopfAlgebraBaseChangeBialgEquiv R S n (1 ⊗ₜ[R] F)) := by
+  let e := coordinateHopfAlgebraBaseChangeBialgEquiv R S n
+  have h : e.toAlgEquiv.toAlgHom.comp
+      (Algebra.TensorProduct.map (AlgHom.id S S) (transposeCoordinateAlgEquiv R n).toAlgHom) =
+      (transposeCoordinateAlgEquiv S n).toAlgHom.comp e.toAlgEquiv.toAlgHom := by
+    apply coordinateHopfAlgebra_baseChange_algHom_ext R S n
+    intro i j
+    simp only [e, AlgHom.comp_apply, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
+      AlgEquiv.coe_toAlgHom, BialgEquiv.coe_toAlgEquiv, transposeCoordinateAlgEquiv_X]
+    rw [coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_X R S n j i,
+      coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_X R S n i j,
+      transposeCoordinateAlgEquiv_X]
+  simpa only [e, AlgHom.comp_apply, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
+    AlgEquiv.coe_toAlgHom, BialgEquiv.coe_toAlgEquiv] using
+    DFunLike.congr_fun h ((1 : S) ⊗ₜ[R] F)
 
 /-- The coordinate map of transposition is an involution. -/
 @[simp]

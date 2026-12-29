@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.MetricDerivative.Variation
 public import TauCeti.MeasureTheory.VectorMeasure.FiniteHorizon
+import TauCeti.MeasureTheory.Measure.Interval
 
 /-!
 # Stieltjes vector measures of absolutely continuous curves
@@ -93,7 +94,8 @@ theorem variation_vectorMeasure_IccExtend_absolutelyContinuous
   have hBV : BoundedVariationOn γ (Icc a b) := by
     simpa [uIcc_of_le hab] using hγ.boundedVariationOn
   have hcont : ContinuousOn γ (Icc a b) := by simpa [uIcc_of_le hab] using hγ.continuousOn
-  rw [← hBV.vectorMeasureIcc_eq_vectorMeasure_IccExtend hab (hcont a (left_mem_Icc.2 hab))]
+  rw [← hF.stieltjesMeasure_eq_vectorMeasure,
+    ← hBV.vectorMeasureIcc_eq_stieltjesMeasure_IccExtend hab (hcont a (left_mem_Icc.2 hab))]
   exact hγ.variation_vectorMeasureIcc_absolutelyContinuous hBV hab
 
 end AbsolutelyContinuousOnInterval
@@ -110,6 +112,5 @@ theorem LipschitzOnWith.variation_vectorMeasureIcc_le {E : Type*} [NormedAddComm
     ← withDensity_const]
   refine withDensity_mono ?_
   -- The Lipschitz bound on the speed holds on the interior `(a, b)`, which has full measure.
-  rw [Measure.restrict_congr_set Ioo_ae_eq_Ioc.symm]
-  filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
+  filter_upwards [ae_restrict_Ioc_mem_Ioo a b] with t ht
   exact hγ.metricDerivative_le (Icc_mem_nhds ht.1 ht.2)

@@ -68,7 +68,8 @@ abbrev compactTateCoefficients : TopRep ℤ_[p] (AbsoluteGaloisGroup K) :=
 theorem compactTateCoefficients_ρ_apply (g : AbsoluteGaloisGroup K)
     (x : PadicTateTwist p (SeparableClosure K)) :
     (compactTateCoefficients p K).ρ g x = PadicTateTwist.galoisRepresentation g x :=
-  (PadicTateTwist.galoisRepresentation_apply_eq_smul g x).symm
+  ((PadicTateTwist.galoisRepresentation_apply g x).trans
+    (PadicTateTwist.smul_eq_cyclotomicCharacter_smul g x)).symm
 
 /-- Projection from the underlying additive Tate representation to its discrete `μ_{p^m}`. -/
 def compactTateCoeffProj (m : ℕ) :
@@ -78,21 +79,19 @@ def compactTateCoeffProj (m : ℕ) :
     toContinuousLinearMap := {
       toLinearMap := (PadicTateTwist.proj m).toIntLinearMap
       cont := by
-        have hc := ((TateModule.isLocallyConstant_proj (p := p)
-          (A := Additive (SeparableClosure K)ˣ) m).comp
-            (PadicTateTwist.levelAddEquivRootsOfUnity m)).continuous
         -- Unfold the additive-to-integer-linear and continuous-map wrappers of the constructor.
         change Continuous (fun x : PadicTateTwist p (SeparableClosure K) ↦
           PadicTateTwist.proj m x)
-        simpa only [Function.comp_def, ← PadicTateTwist.proj_def] using hc }
+        exact (PadicTateTwist.isLocallyConstant_proj m).continuous }
     isIntertwining' g := by
       apply ContinuousLinearMap.ext
       intro x
       -- Evaluate the restricted action and use the named Tate-action comparison.
       change PadicTateTwist.proj m
         ((restrictScalarsInt.obj (compactTateCoefficients p K)).ρ g x) = _
-      rw [restrictScalarsInt_obj_ρ_apply, compactTateCoefficients_ρ_apply]
-      exact PadicTateTwist.proj_galoisRepresentation g x m }
+      rw [restrictScalarsInt_obj_ρ_apply, compactTateCoefficients_ρ_apply,
+        PadicTateTwist.galoisRepresentation_apply]
+      exact PadicTateTwist.proj_galois_smul g x m }
 
 /-- The additive coefficient projection is the roots-of-unity component. -/
 @[simp]
@@ -110,16 +109,7 @@ theorem smul_comp_compactTateCoeffProj (m : ℕ) (a : ℤ_[p]) :
   let t : PadicTateTwist p (SeparableClosure K) := x
   -- Evaluate the coefficient maps before switching from the bundled object to the Tate carrier.
   have ht : PadicTateTwist.proj m (a • t) = (a.appr m : ℤ) • PadicTateTwist.proj m t := by
-    rw [natCast_zsmul, PadicTateTwist.proj_def, PadicTateTwist.proj_def,
-      TateModule.proj_smul]
-    apply Additive.toMul.injective
-    apply Subtype.ext
-    have h := TateModule.coe_zmod_smul (PadicInt.toZModPow m a) (TateModule.proj m t)
-    -- The finite-level equivalence packages the same torsion unit as a root of unity.
-    change (↑((PadicInt.toZModPow m a) • TateModule.proj m t) :
-      Additive (SeparableClosure K)ˣ).toMul =
-      ((PadicTateTwist.proj m t).toMul.val) ^ a.appr m
-    rw [h, toMul_nsmul, PadicInt.val_toZModPow_eq_appr, PadicTateTwist.coe_proj]
+    rw [natCast_zsmul, PadicTateTwist.proj_smul, PadicInt.val_toZModPow_eq_appr]
   change PadicTateTwist.proj m (a • t) = (a.appr m : ℤ) • PadicTateTwist.proj m t
   exact ht
 
@@ -220,7 +210,7 @@ private def compactTateCoeffConeLiftHom (s : Cone (kummerCoeffTower p K)) :
       change PadicTateTwist.proj m (compactTateCoeffConeLift p K s (s.pt.ρ g x)) =
         PadicTateTwist.proj m ((compactTateCoefficients p K).ρ g (compactTateCoeffConeLift p K s x))
       rw [compactTateCoefficients_ρ_apply, proj_compactTateCoeffConeLift,
-        PadicTateTwist.proj_galoisRepresentation,
+        PadicTateTwist.galoisRepresentation_apply, PadicTateTwist.proj_galois_smul,
         proj_compactTateCoeffConeLift]
       let q : s.pt ⟶ ofDiscreteModule ℤ (AbsoluteGaloisGroup K)
           (KummerCoeff K (p ^ m)) := s.π.app (op m)

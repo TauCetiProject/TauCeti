@@ -73,8 +73,10 @@ nondegenerate.
   number of similitudes is invariant under congruence and reindexing.
 * `Matrix.mem_similitudeGroupOf_iff_transpose_mul_mul_map`: for an involutive `K`-algebra map `σ`
   fixing `Q`, the defining equation may equally be written `gᵀ Q σ(g) = c Q`.
-* `Matrix.mem_similitudeGroupOf_iff_sesqTraceForm`: over a finite separable field extension,
-  similitudes are detected by the trace form.
+* `Matrix.mem_similitudeGroupOf_iff_sesqTraceForm_of_nondegenerate`,
+  `Matrix.mem_similitudeGroupOf_iff_sesqTraceForm`: when the trace form of `F / K` is
+  nondegenerate, as over a finite separable field extension, similitudes are detected by the trace
+  form.
 * `Matrix.sesqTraceForm_injective`: over a finite separable field extension, the trace form
   determines the matrix `Q`.
 
@@ -398,6 +400,25 @@ omit [DecidableEq n] in
 theorem sesqTraceForm_apply (σ : F →ₐ[K] F) (Q : Matrix n n F) (x y : n → F) :
     sesqTraceForm K σ Q x y = Algebra.trace K F ((σ ∘ x) ⬝ᵥ (Q *ᵥ y)) := (rfl)
 
+/-- **Similitudes are detected by the trace form** of a commutative `K`-algebra `F` whose trace form
+is nondegenerate: a pair `(g, c) ∈ GL n F × Kˣ` is a similitude of `Q` exactly when it scales the
+`K`-valued trace form by `c`. The algebra `F` need not be a field; for instance it may be
+`K ⊗ E` for a finite separable extension `E` of a subfield of `K`. -/
+theorem mem_similitudeGroupOf_iff_sesqTraceForm_of_nondegenerate {σ : F →ₐ[K] F}
+    {Q : Matrix n n F} {p : GL n F × Kˣ} (hF : (Algebra.traceForm K F).Nondegenerate) :
+    p ∈ similitudeGroupOf K (σ : F →+* F) Q ↔ ∀ x y : n → F,
+      sesqTraceForm K σ Q ((p.1 : Matrix n n F) *ᵥ x) ((p.1 : Matrix n n F) *ᵥ y) =
+        (p.2 : K) • sesqTraceForm K σ Q x y := by
+  simp only [mem_similitudeGroupOf_iff_forall, AlgHom.coe_toRingHom, sesqTraceForm_apply]
+  refine ⟨fun h x y ↦ by rw [h, ← Algebra.smul_def, map_smul], fun h x y ↦ ?_⟩
+  -- scaling `y` by `a ∈ F` scales both sides by `a`, so their difference is orthogonal to all of
+  -- `F` for the trace form
+  refine sub_eq_zero.mp (hF.1 _ fun a ↦ ?_)
+  have ha := h x (a • y)
+  simp only [mulVec_smul, dotProduct_smul, smul_eq_mul] at ha
+  rw [Algebra.traceForm_apply, sub_mul, map_sub, sub_eq_zero, mul_comm _ a, ha, mul_assoc,
+    ← Algebra.smul_def, map_smul, smul_eq_mul, mul_comm a]
+
 /-- **Similitudes are detected by the trace form.** For a finite separable extension of fields
 `F / K` and a `K`-algebra endomorphism `σ` of `F`, a pair `(g, c) ∈ GL n F × Kˣ` is a similitude of
 `Q` exactly when it scales the `K`-valued trace form by `c`, since the trace form of `F / K` is
@@ -407,16 +428,8 @@ theorem mem_similitudeGroupOf_iff_sesqTraceForm {K F : Type*} [Field K] [Field F
     {p : GL n F × Kˣ} :
     p ∈ similitudeGroupOf K (σ : F →+* F) Q ↔ ∀ x y : n → F,
       sesqTraceForm K σ Q ((p.1 : Matrix n n F) *ᵥ x) ((p.1 : Matrix n n F) *ᵥ y) =
-        (p.2 : K) • sesqTraceForm K σ Q x y := by
-  simp only [mem_similitudeGroupOf_iff_forall, AlgHom.coe_toRingHom, sesqTraceForm_apply]
-  refine ⟨fun h x y ↦ by rw [h, ← Algebra.smul_def, map_smul], fun h x y ↦ ?_⟩
-  -- scaling `y` by `a ∈ F` scales both sides by `a`, so their difference is orthogonal to all of
-  -- `F` for the trace form
-  refine sub_eq_zero.mp ((traceForm_nondegenerate K F).1 _ fun a ↦ ?_)
-  have ha := h x (a • y)
-  simp only [mulVec_smul, dotProduct_smul, smul_eq_mul] at ha
-  rw [Algebra.traceForm_apply, sub_mul, map_sub, sub_eq_zero, mul_comm _ a, ha, mul_assoc,
-    ← Algebra.smul_def, map_smul, smul_eq_mul, mul_comm a]
+        (p.2 : K) • sesqTraceForm K σ Q x y :=
+  mem_similitudeGroupOf_iff_sesqTraceForm_of_nondegenerate (traceForm_nondegenerate K F)
 
 omit [DecidableEq n] in
 /-- **The trace form determines the matrix.** For a finite separable extension of fields `F / K`

@@ -17,7 +17,7 @@ Let `ψ` be a diffeomorphism of a compact surface `M` preserving a closed nondeg
 nondegenerate up to every period, and let `X_ψ = (ℝ / ℤ) × Y_ψ` be its symplectic suspension with
 an almost complex structure `J` of block form whose vertical restriction is tamed by the vertical
 form. Taubes's weighted count `Gr(χ c)` of embedded `J`-holomorphic curves in the class
-`χ c = -[ℝ / ℤ] × c`, for `c ∈ H₁(Y_ψ; ℤ)`, is the coefficient at `c` of the orbit zeta function
+`χ c = [ℝ / ℤ] × c`, for `c ∈ H₁(Y_ψ; ℤ)`, is the coefficient at `c` of the orbit zeta function
 of `ψ`, when each orbit torus carries the four-twist weights of the label read off from its
 linearized return map
 (`TauCeti.SmoothMappingTorus.`
@@ -202,7 +202,7 @@ restriction tamed by `ω_v`. Let `x i` be points of least periods `d i > 0`, one
 orbit of `ψ`, and let the orbit torus of each `x i` with `d i ≤ T` carry the four-twist weights of
 the label read off from its linearized return map. Then over a field `k` of characteristic zero,
 for every `a ≤ T`, the sum of the weighted counts of the configurations of embedded
-`J`-holomorphic curves in the classes `χ c = -[ℝ / ℤ] × c`, over the classes `c ∈ H₁(Y_ψ; ℤ)` of
+`J`-holomorphic curves in the classes `χ c = [ℝ / ℤ] × c`, over the classes `c ∈ H₁(Y_ψ; ℤ)` of
 time period `a`, is the coefficient of `tᵃ` in the Lefschetz zeta function
 `exp (∑_{n ≥ 1} L(fⁿ) tⁿ / n)` of `f`. The periodic points of `ψ` of period above `T` may be
 degenerate. -/
@@ -225,7 +225,7 @@ tamed by `ω_v`. Let `x i` be points of least periods `d i > 0`, one on each per
 and let the orbit torus of each `x i` carry the four-twist weights of the label read off from its
 linearized return map. Then over a field `k` of characteristic zero, for every `a ∈ ℕ`, the sum of
 the weighted counts of the configurations of embedded `J`-holomorphic curves in the classes
-`χ c = -[ℝ / ℤ] × c`, over the classes `c ∈ H₁(Y_ψ; ℤ)` of time period `a`, is the coefficient of
+`χ c = [ℝ / ℤ] × c`, over the classes `c ∈ H₁(Y_ψ; ℤ)` of time period `a`, is the coefficient of
 `tᵃ` in the Lefschetz zeta function `exp (∑_{n ≥ 1} L(fⁿ) tⁿ / n)` of `f`. -/
 theorem
     finsum_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_lefschetzZeta

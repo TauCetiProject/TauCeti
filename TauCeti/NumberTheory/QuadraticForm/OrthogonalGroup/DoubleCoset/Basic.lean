@@ -18,7 +18,10 @@ The finite adelic class sets attached to `U` are
 
 for `G = O`, `SO`, and `Spin`. The left subgroup is the range of the corresponding rational
 diagonal, rather than an unrelated copy of `G(ℚ)`, and the right subgroup is the
-everywhere-integral subgroup of the restricted product.
+everywhere-integral subgroup of the restricted product. Here `G(𝔸_f)` is the restricted product
+relative to `U`. It is the adelic group of `Q`, and the quotient is a class set in the usual sense,
+when the reference subgroups are the stabilisers of a fixed lattice at almost every prime; for a
+general tuple both can differ from these.
 
 The comparisons for these types are deliberately the general double-coset constructions:
 
@@ -54,19 +57,22 @@ variable {V : Type*} [AddCommGroup V] [Module ℚ V]
   {Q : QuadraticForm ℚ V} (U : OrthogonalCompactOpens Q)
 
 /-- The finite adelic orthogonal double-coset set
-`O(V)(ℚ) \ O(V)(𝔸_f) / ∏_p U_p^O`. -/
+`O(V)(ℚ) \ O(V)(𝔸_f) / ∏_p U_p^O`, with `O(V)(𝔸_f)` read as the restricted product
+`U.finiteAdelicOrthogonal` relative to `U`. -/
 abbrev finiteAdelicOrthogonalDoubleCoset : Type _ :=
   DoubleCoset.Quotient (U.finiteAdelicOrthogonalDiagonal.range : Set U.finiteAdelicOrthogonal)
     (integralSubgroup U.orthogonal : Set U.finiteAdelicOrthogonal)
 
 /-- The finite adelic Spin double-coset set
-`Spin(V)(ℚ) \ Spin(V)(𝔸_f) / ∏_p U_p^{Spin}`. -/
+`Spin(V)(ℚ) \ Spin(V)(𝔸_f) / ∏_p U_p^{Spin}`, with `Spin(V)(𝔸_f)` read as the restricted product
+`U.finiteAdelicSpin` relative to `U`. -/
 abbrev finiteAdelicSpinDoubleCoset : Type _ :=
   DoubleCoset.Quotient (U.finiteAdelicSpinDiagonal.range : Set U.finiteAdelicSpin)
     (integralSubgroup U.spin : Set U.finiteAdelicSpin)
 
 /-- The finite adelic special-orthogonal double-coset set
-`SO(V)(ℚ) \ SO(V)(𝔸_f) / ∏_p U_p^{SO}`. -/
+`SO(V)(ℚ) \ SO(V)(𝔸_f) / ∏_p U_p^{SO}`, with `SO(V)(𝔸_f)` read as the restricted product
+`U.finiteAdelicSpecialOrthogonal` relative to `U`. -/
 abbrev finiteAdelicSpecialOrthogonalDoubleCoset [FiniteDimensional ℚ V] : Type _ :=
   DoubleCoset.Quotient
     (U.finiteAdelicSpecialOrthogonalDiagonal.range : Set U.finiteAdelicSpecialOrthogonal)

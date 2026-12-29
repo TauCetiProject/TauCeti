@@ -7,6 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.CategoryTheory.EffectiveEpi.Descent.Basic
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum.Tensor
+public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 public import TauCeti.CategoryTheory.Monoidal.Mod.Faithful
 
 /-!
@@ -31,6 +33,15 @@ pseudo-torsor condition descends as well: the morphism `G ×_S X ⟶ X ×_S X`,
 `(g, x) ↦ (g • x, x)`, of the descended action is an isomorphism exactly when that of the given
 action is.
 
+The same holds for an action on an object `Y` over `S'` with a descent datum `D` relative to `p`,
+when the action is *compatible* with `D`, that is, when the action morphism `G' ×_{S'} Y ⟶ Y` is a
+morphism of descent data from the fibre product `(baseChange p G).tensor D`
+(`TauCeti.DescentDatum.tensor`). If `D` is effective, through an isomorphism of descent data
+`f : X' ≅ Y`, then the action descends to an action of `G` on `X` for which `f` is equivariant
+(`TauCeti.DescentDatum.Hom.exists_modObj_isModHom`); this action is unique, since base change is
+faithful (`CategoryTheory.Functor.modObj_eq_of_isModHom`), and so is `X` with its action up to
+equivariant isomorphism (`TauCeti.DescentDatum.Hom.isModHom_descendIso_hom`).
+
 The base change functor is faithful and monoidal, so the action axioms on `X` follow from those on
 `X'` (`CategoryTheory.Functor.modObjOfFaithful`); descent of morphisms supplies the action
 morphism itself. For schemes, Mathlib shows that a flat surjective morphism which is
@@ -51,6 +62,10 @@ apply to fpqc and fppf descent of actions of group schemes and of finite groups.
   to an equivariant morphism.
 * `TauCeti.isIso_lift_smul_snd_descendModObj_iff`: the descended action satisfies the
   pseudo-torsor condition exactly when the given one does.
+* `TauCeti.DescentDatum.Hom.exists_modObj_isModHom`: an action compatible with an effective descent
+  datum descends.
+* `TauCeti.DescentDatum.Hom.isModHom_descendIso_hom`: uniqueness of the descended object with its
+  action.
 
 ## References
 
@@ -145,5 +160,65 @@ theorem isModHom_descendHom {X Y : Over S} [ModObj G X] [ModObj G Y]
     IsModHom G (descendHom p φ h) := by
   rw [← (Over.pullback p).isModHom_map_iff, pullback_map_descendHom]
   exact hφ
+
+namespace DescentDatum
+
+open TauCeti.CategoryTheory
+
+section Compatible
+
+variable {p G} {Y : Over S'} [ModObj ((Over.pullback p).obj G) Y] {D : DescentDatum p Y}
+  {X : Over S}
+
+/-- **Descent of an action compatible with a descent datum.** Let `G ×_S S'` act on `Y` over `S'`,
+compatibly with a descent datum `D` on `Y`: the action morphism is a morphism of descent data `a`
+from the fibre product of the canonical descent datum on `G ×_S S'` with `D`. If
+`f : X ×_S S' ≅ Y` is an isomorphism of descent data, then the action descends to an action of `G`
+on `X` for which `f` is equivariant, the action on `X ×_S S'` being the base-changed one. -/
+theorem Hom.exists_modObj_isModHom (f : Hom (baseChange p X) D) [IsIso f.hom]
+    (a : Hom ((baseChange p G).tensor D) D) (ha : a.hom = γ[(Over.pullback p).obj G,Y]) :
+    ∃ _ : ModObj G X,
+      letI := (Over.pullback p).modObjObj G X
+      IsModHom ((Over.pullback p).obj G) f.hom := by
+  -- The action of `G ×_S S'` transported along `f` to `X ×_S S'`.
+  let v : (Over.pullback p).obj G ⊗ (Over.pullback p).obj X ⟶ (Over.pullback p).obj X :=
+    ((Over.pullback p).obj G ◁ f.hom) ≫ γ[(Over.pullback p).obj G,Y] ≫
+      CategoryTheory.inv f.hom
+  let : ModObj ((Over.pullback p).obj G) ((Over.pullback p).obj X) :=
+    ModObj.ofMono f.hom v (by simp [v])
+  -- The transported action morphism is a morphism of canonical descent data, so it descends.
+  let φ : Hom (baseChange p (G ⊗ X)) (baseChange p X) :=
+    f.inv.comp (a.comp (((Hom.id (baseChange p G)).tensor f).comp
+      (baseChangeTensorHom p G X).inv))
+  have hφ : (Over.pullback p).map φ.descend =
+      Functor.OplaxMonoidal.δ (Over.pullback p) G X ≫
+        γ[(Over.pullback p).obj G,(Over.pullback p).obj X] := by
+    rw [← baseChangeHom_hom, baseChangeHom_descend, ModObj.ofMono_smul]
+    simp [φ, v, ha, id_tensorHom]
+  refine ⟨(Over.pullback p).modObjOfFaithful G X φ.descend hφ, ?_⟩
+  rw [Functor.modObjObj_modObjOfFaithful (h_smul := hφ)]
+  exact ModObj.isModHom_ofMono _ _ _
+
+/-- **Uniqueness of the descended object with its action.** Let `X` and `X₁` be objects over `S`
+with actions of `G`, and `f : X ×_S S' ≅ Y` and `g : X₁ ×_S S' ≅ Y` isomorphisms of descent data,
+both equivariant. Then the isomorphism `X ≅ X₁` over `S` compatible with `f` and `g`
+(`TauCeti.DescentDatum.Hom.descendIso`) is equivariant. -/
+theorem Hom.isModHom_descendIso_hom {X₁ : Over S} [ModObj G X] [ModObj G X₁]
+    (f : Hom (baseChange p X) D) (g : Hom (baseChange p X₁) D) [IsIso f.hom] [IsIso g.hom]
+    (hf : letI := (Over.pullback p).modObjObj G X
+      IsModHom ((Over.pullback p).obj G) f.hom)
+    (hg : letI := (Over.pullback p).modObjObj G X₁
+      IsModHom ((Over.pullback p).obj G) g.hom) :
+    IsModHom G (f.descendIso g).hom := by
+  let := (Over.pullback p).modObjObj G X
+  let := (Over.pullback p).modObjObj G X₁
+  rw [← (Over.pullback p).isModHom_map_iff, ← baseChangeHom_hom, Hom.descendIso_hom,
+    baseChangeHom_descend, Hom.comp_hom, Hom.inv_hom, ← asIso_inv g.hom]
+  have : IsModHom ((Over.pullback p).obj G) (asIso g.hom).hom := hg
+  infer_instance
+
+end Compatible
+
+end DescentDatum
 
 end TauCeti

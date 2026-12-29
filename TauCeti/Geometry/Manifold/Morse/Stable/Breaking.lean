@@ -12,6 +12,7 @@ import TauCeti.Dynamics.Flow.Breaking
 import TauCeti.Dynamics.Flow.ConnectingOrbit
 import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+import TauCeti.Order.Interval.Set.Basic
 
 /-!
 # Breaking of trajectories and finiteness of index-one trajectories on a compact manifold
@@ -62,6 +63,10 @@ ambient space.
   than `x`.
 * `IsAdaptedPseudoGradient.tendsto_atTop_of_tendsto_flow_of_mem_stableSet`: the times taking points
   near `W^s(x)` to points near `W^u(x)` below them tend to `+∞`.
+* `IsAdaptedPseudoGradient.tendsto_levelCrossingTime_atTop_of_tendsto_lowerLevelPoint`: so do the
+  times at which points near a trajectory broken at a critical point cross a level below it, while
+  those at which they cross a level above it tend to `-∞`
+  (`IsAdaptedPseudoGradient.tendsto_levelCrossingTime_atBot_of_tendsto_upperLevelPoint`).
 * `IsAdaptedPseudoGradient.exists_mem_closure_inter_unstableSet_of_mem_closure_inter_stableSet`
   and its time reversal: limits of trajectories break at a critical point.
 * `reflTransGen_of_mem_closure_unstableSet` and its time reversal
@@ -225,6 +230,51 @@ theorem tendsto_atTop_of_tendsto_flow_of_mem_stableSet {y₀ z₀ : M}
     rw [Flow.map_zero_apply]
     exact hn₁.trans hn₂
   exact habs.congr' (hpos.mono fun _ hn ↦ abs_of_pos hn)
+
+/-- **Crossing times near a broken trajectory diverge.** Let `yₙ` tend to a point `y₀` of `W^s(b)`,
+and let the lower level points of `yₙ` on a level `c` between `f r` and `f b` tend to the level
+point of a point `z₀` of a trajectory from `b` to `r`. Then the orbits of `yₙ`, eventually
+starting above `c`, cross it at times tending to `+∞` and at points tending to the level point of
+`z₀`. -/
+theorem tendsto_levelCrossingTime_atTop_of_tendsto_lowerLevelPoint {b r : M} {c : ℝ}
+    (hrc : f r < c) (hcb : c < f b) {y₀ : M} (hy₀ : y₀ ∈ hX.flow.stableSet b) {z₀ : M}
+    (hz₀ : z₀ ∈ hX.flow.unstableSet b ∩ hX.flow.stableSet r) {ι : Type*} {l : Filter ι}
+    {y : ι → M} (hy : Tendsto y l (𝓝 y₀))
+    (hz : Tendsto (fun n ↦ hX.lowerLevelPoint c (y n)) l (𝓝 (hX.levelPoint c z₀))) :
+    Tendsto (fun n ↦ Flow.levelCrossingTime hX.flow f c (y n)) l atTop ∧
+      Tendsto (fun n ↦ hX.flow (Flow.levelCrossingTime hX.flow f c (y n)) (y n)) l
+        (𝓝 (hX.levelPoint c z₀)) ∧ ∀ᶠ n in l, c < f (y n) := by
+  have hcont : Continuous f := hX.mdifferentiable.continuous
+  obtain ⟨hz₁, hz₁c⟩ := hX.mapsTo_levelPoint hrc hcb hz₀
+  have hlt : c < f y₀ := hcb.trans_le
+    (Flow.le_of_mem_stableSet_of_antitone hy₀ hcont.continuousAt (hX.antitone_flow _))
+  have hev : ∀ᶠ n in l, c < f (y n) := ((hcont.tendsto _).comp hy).eventually (lt_mem_nhds hlt)
+  have hz' := hz.congr' (hev.mono fun n hn ↦ by rw [hX.lowerLevelPoint_of_lt hn, levelPoint_def])
+  exact ⟨hX.tendsto_atTop_of_tendsto_flow_of_mem_stableSet hy₀ hz₁.1 (hz₁c.trans_lt hlt) hy hz',
+    hz', hev⟩
+
+/-- **Crossing times near a broken trajectory diverge**, before the critical point. Let `yₙ` tend to
+a point `y₀` of `W^u(a)`, and let the upper level points of `yₙ` on a level `c` between `f a` and
+`f p` tend to the level point of a point `z₀` of a trajectory from `p` to `a`. Then the orbits
+of `yₙ`, eventually starting below `c`, cross it at times tending to `-∞` and at points tending to
+the level point of `z₀`. -/
+theorem tendsto_levelCrossingTime_atBot_of_tendsto_upperLevelPoint {p a : M} {c : ℝ}
+    (hac : f a < c) (hcp : c < f p) {y₀ : M} (hy₀ : y₀ ∈ hX.flow.unstableSet a) {z₀ : M}
+    (hz₀ : z₀ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet a) {ι : Type*} {l : Filter ι}
+    {y : ι → M} (hy : Tendsto y l (𝓝 y₀))
+    (hz : Tendsto (fun n ↦ hX.upperLevelPoint c (y n)) l (𝓝 (hX.levelPoint c z₀))) :
+    Tendsto (fun n ↦ Flow.levelCrossingTime hX.flow f c (y n)) l atBot ∧
+      Tendsto (fun n ↦ hX.flow (Flow.levelCrossingTime hX.flow f c (y n)) (y n)) l
+        (𝓝 (hX.levelPoint c z₀)) ∧ ∀ᶠ n in l, f (y n) < c := by
+  have hcont : Continuous f := hX.mdifferentiable.continuous
+  obtain ⟨hz₁, hz₁c⟩ := hX.mapsTo_levelPoint hac hcp hz₀
+  have hlt : f y₀ < c := (Flow.le_of_mem_unstableSet_of_antitone hy₀ hcont.continuousAt
+    (hX.antitone_flow _)).trans_lt hac
+  have hev : ∀ᶠ n in l, f (y n) < c := ((hcont.tendsto _).comp hy).eventually (gt_mem_nhds hlt)
+  have hz' := hz.congr' (hev.mono fun n hn ↦ by rw [hX.upperLevelPoint_of_lt hn, levelPoint_def])
+  -- The opposite times take the level points back to `yₙ`.
+  exact ⟨tendsto_neg_atTop_iff.1 (hX.tendsto_atTop_of_tendsto_flow_of_mem_stableSet hz₁.2 hy₀
+    (hlt.trans_eq hz₁c.symm) hz' (by simpa only [Flow.map_neg_apply_map] using hy)), hz', hev⟩
 
 /-- **Limits of trajectories break at a critical point.** Let `x` be a critical point of the Morse
 function `f`, and `S` a set invariant under the flow and disjoint from the stable manifold `W^s(x)`.
@@ -470,7 +520,7 @@ theorem IsMorseSmale.finite_unstableSet_inter_stableSet_inter_level
       (hX.isDiscrete_unstableSet_inter_stableSet_level hf hind
         fun _ hy ↦ h.span_mtangentConeAt_sup_eq_top hy.1)
   · -- Outside `(f q, f p)` the slice is empty.
-    have hpq : p ≠ q := by rintro rfl; omega
+    have hpq : p ≠ q := ne_of_manifoldMorseIndex_eq_add_one hind
     refine finite_empty.subset fun y hy ↦ hc ?_
     exact hy.2 ▸ hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hpq hy.1
 
@@ -491,7 +541,7 @@ theorem mem_of_tendsto_upperLevelPoint_of_mem_unstableSet {hX : IsAdaptedPseudoG
     (hu : ∀ n, u n ∈ hX.flow.unstableSet p) (hlim : Tendsto u atTop (𝓝 y))
     (hw : Tendsto (fun n ↦ hX.upperLevelPoint c (u n)) atTop (𝓝 w)) :
     w ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet a ∧ f w = c := by
-  have hpa : p ≠ a := by rintro rfl; omega
+  have hpa : p ≠ a := ne_of_manifoldMorseIndex_eq_add_one hind
   have hcont : Continuous f := hX.mdifferentiable.continuous
   -- Flowing backward, the `u n` accumulate at a point `z ≠ a` of `W^s(a)`.
   obtain ⟨z, hz, hza, n, t, hn, -, hzlim⟩ :=
@@ -527,9 +577,9 @@ theorem mem_of_tendsto_upperLevelPoint_of_mem_unstableSet {hX : IsAdaptedPseudoG
       hX.levelPoint c (hX.flow (t k) (u (n k))) = hX.levelPoint c (u (n k)) := by
     filter_upwards [hbelow, hex] with k hk hk'
     obtain ⟨a', hpa', hxa'⟩ := hX.exists_mem_unstableSet_inter_stableSet_of_mem_unstableSet
-      (hu (n k)) (ne_of_apply_ne f (hk.trans hcp).ne)
+      (hu (n k)) (Set.ne_of_mem_Ioo_apply ⟨hk, hcp⟩).symm
     exact hX.levelPoint_flow hpa' hxa' hk' _
-  obtain ⟨hmem, hc⟩ := hX.mapsTo_levelPoint hpa hac hcp ⟨hzp', hz⟩
+  obtain ⟨hmem, hc⟩ := hX.mapsTo_levelPoint hac hcp ⟨hzp', hz⟩
   exact tendsto_nhds_unique (hw'.comp hn) (h1.congr' h2) ▸ ⟨hmem, hc⟩
 
 omit hX in

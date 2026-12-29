@@ -37,7 +37,8 @@ endomorphisms of the unit to those of `Y`. It is natural in `Y`
 (`CategoryTheory.End.scalarRightHom_naturality`). On a tensor product it is the action on the
 right factor (`CategoryTheory.End.whiskerLeft_scalarRightHom`), and in a braided category also the
 action on the left factor (`CategoryTheory.End.scalarRightHom_whiskerRight`). Monoidal functors
-preserve it (`CategoryTheory.Functor.map_scalarRightHom`).
+preserve it (`CategoryTheory.Functor.map_scalarRightHom`), and induce a homomorphism between the
+monoids of endomorphisms of the units (`CategoryTheory.Functor.mapEndTensorUnit`).
 
 `TauCeti.CirclesCommuteAt d X` records agreement of the two actions of a particular scalar `d`
 on a particular object `X`. These objects form a replete monoidal full subcategory: agreement
@@ -174,6 +175,42 @@ theorem CategoryTheory.Functor.map_scalarRightHom {C D : Type*} [Category* C] [M
     Functor.Monoidal.map_rightUnitor, MonoidalCategory.whiskerLeft_comp, Category.assoc,
     Functor.Monoidal.μ_δ_assoc]
 
+namespace CategoryTheory.Functor
+
+open LaxMonoidal OplaxMonoidal
+
+section Monoidal
+
+variable {C D : Type*} [Category* C] [Category* D] [MonoidalCategory C] [MonoidalCategory D]
+  (F : C ⥤ D) [F.Monoidal]
+
+/-- The homomorphism of the endomorphisms of the unit objects that a monoidal functor induces. -/
+def mapEndTensorUnit : End (𝟙_ C) →* End (𝟙_ D) :=
+  (Monoidal.εIso F).symm.conj.toMonoidHom.comp (F.mapEnd (𝟙_ C))
+
+/-- The morphism underlying the image of an endomorphism of the unit under `F.mapEndTensorUnit`. -/
+@[simp]
+theorem mapEndTensorUnit_apply_asHom (e : End (𝟙_ C)) :
+    (F.mapEndTensorUnit e).asHom = ε F ≫ F.map e.asHom ≫ η F := by
+  simp [mapEndTensorUnit, mapEnd]
+
+/-- The identity functor induces the identity of the endomorphisms of the unit. -/
+@[simp]
+theorem mapEndTensorUnit_id : (𝟭 C).mapEndTensorUnit = MonoidHom.id (End (𝟙_ C)) := by
+  refine MonoidHom.ext fun e ↦ End.ext ?_
+  simp
+
+/-- A composite of monoidal functors induces the composite homomorphism. -/
+theorem mapEndTensorUnit_comp {E : Type*} [Category* E] [MonoidalCategory E]
+    (G : D ⥤ E) [G.Monoidal] :
+    (F ⋙ G).mapEndTensorUnit = G.mapEndTensorUnit.comp F.mapEndTensorUnit := by
+  refine MonoidHom.ext fun e ↦ End.ext ?_
+  simp
+
+end Monoidal
+
+end CategoryTheory.Functor
+
 namespace TauCeti
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
@@ -201,6 +238,19 @@ theorem circlesCommuteAt_iff (d : 𝟙_ C ⟶ 𝟙_ C) (X : C) :
     CirclesCommuteAt d X ↔
       (ρ_ X).inv ≫ X ◁ d ≫ (ρ_ X).hom = (λ_ X).inv ≫ d ▷ X ≫ (λ_ X).hom := Iff.rfl
 
+/-- A scalar central at `X` acting from the left on `Y`, tensored on the left with `X`, is its left
+action on `X ⊗ Y`. -/
+theorem CirclesCommuteAt.whiskerLeft_leftUnitor_inv_scalar_whiskerRight_leftUnitor_hom
+    {d : 𝟙_ C ⟶ 𝟙_ C} {X : C} (h : CirclesCommuteAt d X) (Y : C) :
+    X ◁ ((λ_ Y).inv ≫ d ▷ Y ≫ (λ_ Y).hom) =
+      (λ_ (X ⊗ Y)).inv ≫ d ▷ (X ⊗ Y) ≫ (λ_ (X ⊗ Y)).hom := by
+  rw [circlesCommuteAt_iff] at h
+  -- Move the scalar across the middle unit, then through `X`.
+  calc
+    _ = ((ρ_ X).inv ≫ X ◁ d ≫ (ρ_ X).hom) ▷ Y := by monoidal
+    _ = ((λ_ X).inv ≫ d ▷ X ≫ (λ_ X).hom) ▷ Y := congrArg (· ▷ Y) h
+    _ = _ := by monoidal
+
 /-- The objects at which a fixed scalar is central form a monoidal full subcategory. In
 particular, centrality holds at the unit and propagates from generators to their tensor words
 by `CategoryTheory.ObjectProperty.prop_projectObj`. -/
@@ -208,15 +258,14 @@ instance circlesCommuteAt_isMonoidal (d : 𝟙_ C ⟶ 𝟙_ C) :
     ObjectProperty.IsMonoidal (CirclesCommuteAt d) where
   prop_unit := by simp [circlesCommuteAt_iff, ← unitors_equal, ← unitors_inv_equal]
   prop_tensor X Y hX hY := by
-    rw [circlesCommuteAt_iff] at hX hY ⊢
-    -- Move the scalar from the far right, through `Y`, across the middle unit, and through `X`.
+    rw [circlesCommuteAt_iff] at hY ⊢
+    -- Move the scalar from the far right through `Y`, then through `X`.
     calc
       (ρ_ (X ⊗ Y)).inv ≫ (X ⊗ Y) ◁ d ≫ (ρ_ (X ⊗ Y)).hom =
           X ◁ ((ρ_ Y).inv ≫ Y ◁ d ≫ (ρ_ Y).hom) := by monoidal
       _ = X ◁ ((λ_ Y).inv ≫ d ▷ Y ≫ (λ_ Y).hom) := congrArg (X ◁ ·) hY
-      _ = ((ρ_ X).inv ≫ X ◁ d ≫ (ρ_ X).hom) ▷ Y := by monoidal
-      _ = ((λ_ X).inv ≫ d ▷ X ≫ (λ_ X).hom) ▷ Y := congrArg (· ▷ Y) hX
-      _ = (λ_ (X ⊗ Y)).inv ≫ d ▷ (X ⊗ Y) ≫ (λ_ (X ⊗ Y)).hom := by monoidal
+      _ = (λ_ (X ⊗ Y)).inv ≫ d ▷ (X ⊗ Y) ≫ (λ_ (X ⊗ Y)).hom :=
+        hX.whiskerLeft_leftUnitor_inv_scalar_whiskerRight_leftUnitor_hom Y
 
 /-- Centrality of a scalar at an object is invariant under isomorphism. The full monoidal
 subcategory of central objects is therefore replete. -/

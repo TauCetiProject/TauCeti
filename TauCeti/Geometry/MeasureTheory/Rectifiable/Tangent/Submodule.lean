@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.TangentialFDeriv
+public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane.Field
 import TauCeti.Geometry.Euclidean.Volume.Density
+import TauCeti.Geometry.MeasureTheory.Rectifiable.Subspace
 
 /-!
 # Approximate tangent planes and tangential derivatives along a subspace
@@ -28,6 +30,7 @@ restriction (`ContinuousLinearMap.euclideanHausdorffMeasure_image_eq_tangentialJ
 
 * `Submodule.isApproximateTangentPlane_iff`, `Submodule.approximateTangentPlane_eq`,
   `Submodule.approximateTangentProjection_eq`: the approximate tangent plane of `S` at `x ∈ S`.
+* `Submodule.isTangentPlaneField`: `S` has the constant tangent plane field given by itself.
 * `Submodule.hasTangentialFDerivAt_of_hasFDerivWithinAt`,
   `Submodule.tangentialFDeriv_eq_of_hasFDerivWithinAt`,
   `Submodule.tangentialJacobian_eq_of_hasFDerivWithinAt`: the tangential derivative and Jacobian
@@ -86,6 +89,12 @@ theorem existsUnique_isApproximateTangentPlane (hx : x ∈ S) :
     ∃! Q : Submodule ℝ V, IsApproximateTangentPlane (finrank ℝ S) (S : Set V) x Q :=
   ⟨S, (S.isApproximateTangentPlane_iff hx).mpr rfl, fun _ hQ ↦
     (S.isApproximateTangentPlane_iff hx).mp hQ⟩
+
+/-- **The tangent planes of a subspace.** A subspace `S` has the constant tangent plane field `S`,
+in its own dimension. -/
+theorem isTangentPlaneField : IsTangentPlaneField (finrank ℝ S) S fun _ ↦ S :=
+  isTangentPlaneField_of_ae_isApproximateTangentPlane S.countablyRectifiable
+    (.of_forall fun _ hx ↦ (S.isApproximateTangentPlane_iff hx).2 rfl)
 
 section Deriv
 

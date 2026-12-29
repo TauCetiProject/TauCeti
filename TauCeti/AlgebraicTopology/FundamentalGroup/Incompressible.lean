@@ -25,9 +25,9 @@ The main predicate `IsIncompressible` combines a topological embedding with inje
 fundamental-group map at every basepoint.  A continuous retraction supplies both properties, and
 the product inclusion `x ↦ (x, y₀)` is the basic example.
 
-A continuous left inverse `r ∘ i = id` makes `i` incompressible (`isIncompressible_of_leftInverse`);
-the homotopy-retract transfer of fundamental-group injectivity and simple connectivity used in its
-proof is in `TauCeti.AlgebraicTopology.FundamentalGroup.HomotopyEquiv`.
+A continuous left inverse `r ∘ i = id` makes `i` incompressible (`isIncompressible_of_leftInverse`).
+The homotopy-retract version of fundamental-group injectivity used here, and the corresponding
+transfer of simple connectivity, are in `TauCeti.AlgebraicTopology.FundamentalGroup.HomotopyEquiv`.
 
 The definition follows the standard usage in 3-manifold topology; see A. Hatcher,
 *Algebraic Topology*, §1.2, and W. Jaco, *Lectures on Three-Manifold Topology*, Chapter II.
@@ -43,7 +43,10 @@ variable {S M : Type*} [TopologicalSpace S] [TopologicalSpace M]
 
 /-- A continuous map is incompressible when it is a topological embedding and induces an injective
 map on fundamental groups at every basepoint.  The separate embedding conjunct is intentional:
-π₁-injectivity alone does not prevent a map from identifying points. -/
+π₁-injectivity alone does not prevent a map from identifying points.
+
+If `S` is simply connected, every embedding of `S` satisfies this, so an embedded sphere counts as
+incompressible even when it bounds a ball. Many authors exclude spheres from the notion. -/
 def IsIncompressible (f : C(S, M)) : Prop :=
   IsEmbedding f ∧ ∀ s : S, Function.Injective (FundamentalGroup.map f s)
 

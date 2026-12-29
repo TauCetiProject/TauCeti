@@ -47,6 +47,8 @@ compatible with `K → L`.
   integrality passes back down.
 * `WeierstrassCurve.integralModel_eq_of_baseChange_eq`: the integral model is the equation over
   `R` with the given base change.
+* `WeierstrassCurve.integralModel_j_eq`: the j-invariant of an elliptic integral model maps to the
+  j-invariant of the equation.
 * `WeierstrassCurve.isIntegral_baseChange_of_isScalarTower` and
   `WeierstrassCurve.integralModel_baseChange_eq_map`: an equation over the bottom ring of a tower
   is integral over the intermediate ring, where its integral model is the mapped equation.
@@ -331,6 +333,15 @@ theorem integralModel_eq_of_baseChange_eq {R : Type*} [CommRing R] {K : Type*} [
     {W₀ : WeierstrassCurve R} (h : W₀.baseChange K = W) : integralModel R W = W₀ :=
   map_injective (FaithfulSMul.algebraMap_injective R K)
     ((baseChange_integralModel_eq R W).trans h.symm)
+
+/-- **The j-invariant of an integral model.** If the integral model over `R` of an elliptic curve
+`W` over `K` is itself elliptic, its j-invariant maps to that of `W`. -/
+theorem integralModel_j_eq (R : Type*) [CommRing R] {K : Type*} [Field K] [Algebra R K]
+    (W : WeierstrassCurve K) [W.IsElliptic] [IsIntegral R W] [(integralModel R W).IsElliptic] :
+    algebraMap R K (integralModel R W).j = W.j := by
+  have h := baseChange_integralModel_eq R W
+  rw [baseChange] at h
+  simp only [← map_j, h]
 
 /-- An equation over `R` has integral coefficients in every intermediate ring `S` of a tower
 `R → S → K`. -/

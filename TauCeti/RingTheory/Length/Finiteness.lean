@@ -51,4 +51,16 @@ theorem length_quotient_prod :
       Module.length R (M ⧸ P) = ⊤ ∨ Module.length R (N ⧸ Q) = ⊤ := by
   simp only [P.length_quotient_prod Q, ENat.add_eq_top]
 
+/-- Relative quotient lengths add for product pairs, including infinite lengths. -/
+theorem length_quotient_comap_subtype_prod (A B : Submodule R M) (C D : Submodule R N) :
+    Module.length R (A.prod C ⧸ (B.prod D).comap (A.prod C).subtype) =
+      Module.length R (A ⧸ B.comap A.subtype) + Module.length R (C ⧸ D.comap C.subtype) := by
+  have hc : (B.prod D).comap (A.prod C).subtype =
+      ((B.comap A.subtype).prod (D.comap C.subtype)).comap (A.prodEquiv C).toLinearMap := by
+    ext x
+    simp [Submodule.mem_prod]
+  rw [hc, ← length_quotient_prod]
+  exact (Submodule.Quotient.equiv _ _ (A.prodEquiv C)
+    (map_comap_eq_of_surjective (A.prodEquiv C).surjective _)).length_eq
+
 end Submodule

@@ -11,6 +11,7 @@ import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Proximity
 import TauCeti.Analysis.Contour.Winding.Number.Periodic
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
+import TauCeti.Topology.MetricSpace.Pseudo.Defs
 
 /-!
 # The argument principle in winding-number form
@@ -156,7 +157,7 @@ theorem windingNumber_comp_circleMap_eq_card_zeroMultiset {k : ℂ → ℂ} {c :
   have hmem (θ : ℝ) : circleMap c ρ θ ∈ closedBall c ρ := circleMap_mem_closedBall c hρ θ
   have hne (θ : ℝ) : (k ∘ circleMap c ρ) θ ≠ 0 := hsphere _ (circleMap_mem_sphere c hρ θ)
   have hγ : ContDiff ℝ 1 (k ∘ circleMap c ρ) :=
-    (hk.mono (by rw [abs_of_nonneg hρ]; exact sphere_subset_closedBall)).contDiff_comp_circleMap
+    (hk.mono (sphere_abs_subset_closedBall hρ)).contDiff_comp_circleMap
   have hper : Periodic (k ∘ circleMap c ρ) (2 * π) := fun θ ↦ by
     simp only [comp_apply, periodic_circleMap c ρ θ]
   -- Shift the parameter interval to `[0, 2π]`, where the integral is a circle integral.
@@ -187,7 +188,7 @@ theorem windingNumber_comp_circleMap_eq_card_zeroMultiset_of_norm_sub_lt {F k : 
   have hk₀ : ∀ z ∈ sphere c ρ, k z ≠ 0 := fun z hz h ↦ by simpa [h] using hlt z hz
   rw [← windingNumber_comp_circleMap_eq_card_zeroMultiset hρ hk hk₀]
   have hkγ : ContDiff ℝ 1 (k ∘ circleMap c ρ) :=
-    (hk.mono (by rw [abs_of_nonneg hρ]; exact sphere_subset_closedBall)).contDiff_comp_circleMap
+    (hk.mono (sphere_abs_subset_closedBall hρ)).contDiff_comp_circleMap
   refine (hF.windingNumber_eq_of_dist_lt_dist (IsPiecewiseC1On.of_contDiffOn
       hkγ.contDiffOn).absolutelyContinuousOnInterval
     (congrArg F (circleMap_neg_pi c ρ)) (congrArg k (circleMap_neg_pi c ρ)) fun t _ ↦ ?_).symm
