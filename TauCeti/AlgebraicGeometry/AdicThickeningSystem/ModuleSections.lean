@@ -168,12 +168,13 @@ theorem bijective_toFormalSections_iff_of_iso (e : M ≅ N) :
 
 private theorem toFormalSections_unit_apply (I : X.IdealSheafData) (s : Γ(X, ⊤)) (n : ℕ) :
     ((𝟙_ X.Modules).toFormalSections I s).val n =
-      (pullbackObjUnitIso (toScheme X I n)).inv.app ⊤ ((toScheme X I n).appTop s) :=
-  (coe_toFormalSections_apply (𝟙_ X.Modules) I s n).trans <|
-    ((toScheme X I n).pullbackSectionsLE_top (𝟙_ X.Modules) s).trans <|
-    (Iso.modules_hom_inv_id_app_apply (pullbackObjUnitIso (toScheme X I n)) ⊤ _).symm.trans <|
-      congrArg ((pullbackObjUnitIso (toScheme X I n)).inv.app ⊤)
-        (Hom.pullbackObjUnitIso_hom_app_pullbackSections (toScheme X I n) ⊤ s)
+      (pullbackObjUnitIso (toScheme X I n)).inv.app ⊤ ((toScheme X I n).appTop s) := by
+  refine (coe_toFormalSections_apply (𝟙_ X.Modules) I s n).trans ?_
+  let i := toScheme X I n
+  have happ : i.appLE ⊤ ⊤ i.preimage_top.ge = i.appTop := i.appLE_eq_app
+  have h := i.pullbackObjUnitIso_inv_app_appLE (U := ⊤) ⊤ i.preimage_top.ge s
+  exact h.symm.trans (congrArg (fun f : Γ(X, ⊤) ⟶ Γ((X.formalCompletion I).X n, ⊤) ↦
+    (pullbackObjUnitIso i).inv.app ⊤ (f s)) happ)
 
 /-- **Formal sections of the structure sheaf are formal functions.** Every formal section of `𝒪_X`
 along `V(I)` comes from a unique global section if and only if the ring `Γ(X, 𝒪_X)` is the limit of
@@ -216,6 +217,36 @@ end
 
 /-! ### Vanishing on thickenings -/
 
+/-- On a locally Noetherian scheme, a section of a finite-type module that vanishes on
+all thickenings of an ideal sheaf has zero germ at every point of its support. -/
+theorem germ_eq_zero_of_toFormalSections_eq_zero
+    {X : Scheme.{u}} [IsLocallyNoetherian X] (M : X.Modules) [M.IsFiniteType]
+    (I : X.IdealSheafData) {s : Γ(M, ⊤)} (hs : M.toFormalSections I s = 0)
+    (y : X) (hy : y ∈ I.support) : M.presheaf.germ ⊤ y (Opens.mem_top y) s = 0 := by
+  have hproper := (I.mem_support_iff_stalkIdeal_ne_top y).mp hy
+  rw [← Submodule.mem_bot (R := X.presheaf.stalk y),
+    ← (I.stalkIdeal y).iInf_pow_smul_eq_bot_of_isLocalRing hproper,
+    Submodule.mem_iInf]
+  intro n
+  cases n with
+  | zero => simp
+  | succ n =>
+    let i := formalCompletion.toScheme X I n
+    have hres : i.pullbackSections M ⊤ s = 0 := by
+      have h := congrArg (fun t : M.formalSections I ↦ t.val n) hs
+      -- Display the subgroup coercion so that `AddSubgroup.coe_zero` can rewrite it.
+      change (M.toFormalSections I s : ∀ n, (M.formalSectionsTower I).obj n) n =
+        ((0 : M.formalSections I) : ∀ n, (M.formalSectionsTower I).obj n) n at h
+      rw [coe_toFormalSections_apply, AddSubgroup.coe_zero, Pi.zero_apply] at h
+      exact (i.pullbackSectionsLE_top M s).symm.trans h
+    let η := (pullbackPushforwardAdjunction i).unit.app M
+    have hker := i.ker_stalkₗ_unit_app_of_isClosedImmersion M y
+    rw [formalCompletion.ker_toScheme, IdealSheafData.stalkIdeal_pow] at hker
+    rw [← hker, LinearMap.mem_ker]
+    have hη : η.app ⊤ s = 0 := (i.pullbackSections_apply M ⊤ s).symm.trans hres
+    exact (Hom.stalkₗ_germ (M := M) η ⊤ y (Opens.mem_top y) s).trans
+      ((congrArg _ hη).trans (map_zero _))
+
 /-- If every point of a locally Noetherian scheme specializes into the support of an ideal
 sheaf, restriction to the thickenings of that support detects global sections of any
 module of finite type. -/
@@ -225,36 +256,13 @@ theorem toFormalSections_injective {X : Scheme.{u}} [IsLocallyNoetherian X]
     Function.Injective (M.toFormalSections I) := by
   apply (injective_iff_map_eq_zero (M.toFormalSections I)).mpr
   intro s hs
-  have hgerm (y : X) (hy : y ∈ I.support) : M.presheaf.germ ⊤ y (Opens.mem_top y) s = 0 := by
-    have hproper := (I.mem_support_iff_stalkIdeal_ne_top y).mp hy
-    rw [← Submodule.mem_bot (R := X.presheaf.stalk y),
-      ← (I.stalkIdeal y).iInf_pow_smul_eq_bot_of_isLocalRing hproper,
-      Submodule.mem_iInf]
-    intro n
-    cases n with
-    | zero => simp
-    | succ n =>
-      let i := formalCompletion.toScheme X I n
-      have hres : i.pullbackSections M ⊤ s = 0 := by
-        have h := congrArg (fun t : M.formalSections I ↦ t.val n) hs
-        -- Display the subgroup coercion so that `AddSubgroup.coe_zero` can rewrite it.
-        change (M.toFormalSections I s : ∀ n, (M.formalSectionsTower I).obj n) n =
-          ((0 : M.formalSections I) : ∀ n, (M.formalSectionsTower I).obj n) n at h
-        rw [coe_toFormalSections_apply, AddSubgroup.coe_zero, Pi.zero_apply] at h
-        exact (i.pullbackSectionsLE_top M s).symm.trans h
-      let η := (pullbackPushforwardAdjunction i).unit.app M
-      have hker := i.ker_stalkₗ_unit_app_of_isClosedImmersion M y
-      rw [formalCompletion.ker_toScheme, IdealSheafData.stalkIdeal_pow] at hker
-      rw [← hker, LinearMap.mem_ker]
-      have hη : η.app ⊤ s = 0 := (i.pullbackSections_apply M ⊤ s).symm.trans hres
-      exact (Hom.stalkₗ_germ (M := M) η ⊤ y (Opens.mem_top y) s).trans
-        ((congrArg _ hη).trans (map_zero _))
   refine TopCat.Presheaf.section_ext (F := (SheafOfModules.toSheaf _).obj M) ⊤ s 0 fun x hx ↦ ?_
   obtain ⟨y, hy, hxy⟩ := hI x
   -- Use the underlying presheaf to transport the vanishing germ along specialization.
   change M.presheaf.germ ⊤ x hx s = M.presheaf.germ ⊤ x hx 0
   rw [← M.presheaf.germ_stalkSpecializes (Opens.mem_top y) hxy]
-  simp only [ConcreteCategory.comp_apply, map_zero, hgerm y hy]
+  simp only [ConcreteCategory.comp_apply, map_zero,
+    M.germ_eq_zero_of_toFormalSections_eq_zero I hs y hy]
 
 end AlgebraicGeometry.Scheme.Modules
 
