@@ -179,7 +179,7 @@ theorem indist (hY : IsPredictableProjection 𝓕 P X Y) (hY' : IsPredictablePro
 /-- *Monotonicity of the predictable projection*: for an s-finite measure, if `X ≤ X'` up to an
 evanescent set, and if the values of `X` and `X'` at the predictable times are integrable, then
 their predictable projections satisfy `Y ≤ Y'` up to an evanescent set. -/
-theorem ae_le [CompleteSpace E] [PartialOrder E] [OrderClosedTopology E] [IsOrderedAddMonoid E]
+theorem ae_le [CompleteSpace E] [PartialOrder E] [ClosedIciTopology E] [IsOrderedAddMonoid E]
     [IsOrderedModule ℝ E] (hY : IsPredictableProjection 𝓕 P X Y)
     (hY' : IsPredictableProjection 𝓕 P X' Y')
     (hX : ∀ τ, IsPredictableTime 𝓕 τ →

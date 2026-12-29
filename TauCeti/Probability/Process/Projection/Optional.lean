@@ -25,7 +25,7 @@ property, the characterization by expectations at stopping times, and the reduct
 the rectangles `[a, b] × G`.
 
 An optional projection `Y` of `X` satisfies `Y_t = E[X_t | 𝓕_t]` almost surely for every `t`. When
-time is countable and linearly ordered, the values of `X` at the stopping times are integrable and
+time is countable and partially ordered, the values of `X` at the stopping times are integrable and
 the measure is finite, or only σ-finite on the σ-algebras `𝓕_t`, every strongly optional process
 with this property is an optional projection of `X`. In continuous time this description at fixed
 times does not determine the values at stopping times.
@@ -126,11 +126,11 @@ theorem IsOptionalProjection.ae_eq_condExp [Preorder ι] [Nonempty ι] [Topologi
     {X Y : ι → Ω → E} (h : IsOptionalProjection 𝓕 P X Y) (t : ι) : Y t =ᵐ[P] P[X t | 𝓕 t] := by
   simpa using h.indicator_stoppedValue_ae_eq _ (isStoppingTime_const 𝓕 t)
 
-/-- *The optional projection in countable time.* If time is countable and linearly ordered, the
+/-- *The optional projection in countable time.* If time is countable and partially ordered, the
 values of `X` at the stopping times are integrable and the measure is σ-finite on the σ-algebras
 `𝓕_t`, for instance finite, then `Y` is an optional projection of `X` if and only if `Y` is strongly
 optional and `Y_t` is a version of `E[X_t | 𝓕_t]` for every time `t`. -/
-theorem isOptionalProjection_iff_forall_ae_eq_condExp [LinearOrder ι] [Nonempty ι] [Countable ι]
+theorem isOptionalProjection_iff_forall_ae_eq_condExp [PartialOrder ι] [Nonempty ι] [Countable ι]
     [TopologicalSpace ι] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
     {𝓕 : Filtration ι mΩ} {P : Measure Ω} [SigmaFiniteFiltration P 𝓕] {X Y : ι → Ω → E}
     (hX : ∀ τ, IsStoppingTime 𝓕 τ → Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ)) P) :
@@ -159,7 +159,7 @@ theorem IsOptionalProjection.indist (hY : IsOptionalProjection 𝓕 P X Y)
 /-- *Monotonicity of the optional projection*: for an s-finite measure, if `X ≤ X'` up to an
 evanescent set, and if the values of `X` and `X'` at the stopping times are integrable, then their
 optional projections satisfy `Y ≤ Y'` up to an evanescent set. -/
-theorem IsOptionalProjection.ae_le [CompleteSpace E] [PartialOrder E] [OrderClosedTopology E]
+theorem IsOptionalProjection.ae_le [CompleteSpace E] [PartialOrder E] [ClosedIciTopology E]
     [IsOrderedAddMonoid E] [IsOrderedModule ℝ E] (hY : IsOptionalProjection 𝓕 P X Y)
     (hY' : IsOptionalProjection 𝓕 P X' Y')
     (hX : ∀ τ, IsStoppingTime 𝓕 τ → Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ)) P)

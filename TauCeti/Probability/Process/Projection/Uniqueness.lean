@@ -73,13 +73,14 @@ setting `S` form a section class and that the σ-algebra of `S` is contained in 
 their stochastic intervals `[[σ, τ[[`. If `X ≤ X'` up to an evanescent set, and if the values of `X`
 and `X'` at the times of `S` are integrable, then their projections satisfy `Y ≤ Y'` up to an
 evanescent set. -/
-theorem ae_le [CompleteSpace E] [PartialOrder E] [OrderClosedTopology E] [IsOrderedAddMonoid E]
+theorem ae_le [CompleteSpace E] [PartialOrder E] [ClosedIciTopology E] [IsOrderedAddMonoid E]
     [IsOrderedModule ℝ E] (hY : IsProjection S P X Y) (hY' : IsProjection S P X' Y')
     (hV : IsSectionClass S.times)
     (hS : S.measurableSpace ≤ MeasurableSpace.generateFrom (image2 stochIco S.times S.times))
     (hX : ∀ τ ∈ S.times, Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ)) P)
     (hX' : ∀ τ ∈ S.times, Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue X' τ)) P)
     (h : ∀ᵐ ω ∂P, ∀ t, X t ω ≤ X' t ω) : ∀ᵐ ω ∂P, ∀ t, Y t ω ≤ Y' t ω := by
+  have : OrderClosedTopology E := ⟨isClosed_le_of_isClosed_nonneg isClosed_Ici⟩
   refine hV.ae_le_of_stoppedValue (hY.stronglyMeasurable.mono hS)
     (hY'.stronglyMeasurable.mono hS) fun τ hτ ↦ ?_
   have hle : {ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ) ≤ᵐ[P]
