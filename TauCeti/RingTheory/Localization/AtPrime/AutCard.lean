@@ -19,8 +19,8 @@ automorphisms as the `Rₚ`-module `∏ i, Rₚ ⧸ 𝔪 ^ e i`. This reduces co
 
 ## Main result
 
-* `IsLocalization.AtPrime.natCard_linearEquiv_pi_quotient_pow`: the two automorphism groups have the
-  same number of elements.
+* `Ideal.natCard_linearEquiv_pi_quotient_pow_eq_maximalIdeal_pow`: the two automorphism groups have
+  the same number of elements.
 -/
 
 public section
@@ -30,12 +30,12 @@ open IsLocalRing
 /-- Let `Rₚ` be the localization of `R` at a maximal ideal `p`, with maximal ideal `𝔪`. For every
 family `e` of exponents, the `R`-module `∏ i, R ⧸ p ^ e i` has as many automorphisms as the
 `Rₚ`-module `∏ i, Rₚ ⧸ 𝔪 ^ e i`. -/
-theorem IsLocalization.AtPrime.natCard_linearEquiv_pi_quotient_pow {R : Type*} [CommRing R]
-    (p : Ideal R) [p.IsMaximal] (Rₚ : Type*) [CommRing Rₚ] [Algebra R Rₚ]
+theorem Ideal.natCard_linearEquiv_pi_quotient_pow_eq_maximalIdeal_pow {R : Type*}
+    [CommRing R] (p : Ideal R) [p.IsMaximal] (Rₚ : Type*) [CommRing Rₚ] [Algebra R Rₚ]
     [IsLocalization.AtPrime Rₚ p] [IsLocalRing Rₚ] {ι : Type*} (e : ι → ℕ) :
     Nat.card ((Π i, R ⧸ p ^ e i) ≃ₗ[R] Π i, R ⧸ p ^ e i) =
       Nat.card ((Π i, Rₚ ⧸ maximalIdeal Rₚ ^ e i) ≃ₗ[Rₚ] Π i, Rₚ ⧸ maximalIdeal Rₚ ^ e i) := by
   let f : (Π i, R ⧸ p ^ e i) ≃ₗ[R] Π i, Rₚ ⧸ maximalIdeal Rₚ ^ e i :=
-    .piCongrRight fun i ↦ (equivQuotMaximalIdealPow p Rₚ (e i)).toLinearEquiv
+    .piCongrRight fun i ↦ (IsLocalization.AtPrime.equivQuotMaximalIdealPow p Rₚ (e i)).toLinearEquiv
   exact Nat.card_congr <|
     f.autCongr.toEquiv.trans (LinearEquiv.extendScalarsOfIsLocalizationEquiv p.primeCompl Rₚ)

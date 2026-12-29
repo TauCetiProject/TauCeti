@@ -81,7 +81,7 @@ theorem sum_inv_natCard_linearEquiv_eq_qPochhammer (hP : P ≠ ⊥) (n : ℕ) :
   rw [Nat.card_congr e, ← ModuleCat.groupoidMass_hasLength O n,
     ModuleCat.groupoidMass_hasLength_eq_sum_inv_natCard_linearEquiv]
   exact sum_congr rfl fun μ _ ↦ by
-    rw [IsLocalization.AtPrime.natCard_linearEquiv_pi_quotient_pow P O]
+    rw [P.natCard_linearEquiv_pi_quotient_pow_eq_maximalIdeal_pow O]
 
 /-- **Hall's identity** at a nonzero prime ideal `P` of a Dedekind domain `R` whose residue field
 has `Q` elements: the modules `∏ i, R ⧸ P ^ μ i`, one for each partition `μ` of `n`, satisfy
@@ -128,7 +128,7 @@ theorem sum_inv_natCard_linearEquiv (hf : Irreducible f) (n : ℕ) :
       (Nat.card (R ⧸ Ideal.span {f}) : ℚ) ^ n.choose 2 /
         ∏ i ∈ range n, ((Nat.card (R ⧸ Ideal.span {f}) : ℚ) ^ (i + 1) - 1) := by
   have : (Ideal.span {f}).IsPrime := (Ideal.span_singleton_prime hf.ne_zero).mpr hf.prime
-  simp only [Ideal.natCard_linearEquiv_pi_quotient_span_singleton_pow_eq_pow_span_singleton]
+  simp only [natCard_linearEquiv_pi_quotient_span_singleton_pow_eq_pow_span_singleton]
   exact (Ideal.span {f}).sum_inv_natCard_linearEquiv
     (Ideal.span_singleton_eq_bot.not.mpr hf.ne_zero) n
 
@@ -143,7 +143,7 @@ theorem mk_sum_inv_natCard_linearEquiv (hf : Irreducible f) :
       PowerSeries.rescale (Nat.card (R ⧸ Ideal.span {f}) : ℚ)⁻¹
         (qPochhammerInvSeries (Nat.card (R ⧸ Ideal.span {f}) : ℚ)⁻¹) := by
   have : (Ideal.span {f}).IsPrime := (Ideal.span_singleton_prime hf.ne_zero).mpr hf.prime
-  simp only [Ideal.natCard_linearEquiv_pi_quotient_span_singleton_pow_eq_pow_span_singleton]
+  simp only [natCard_linearEquiv_pi_quotient_span_singleton_pow_eq_pow_span_singleton]
   exact (Ideal.span {f}).mk_sum_inv_natCard_linearEquiv
     (Ideal.span_singleton_eq_bot.not.mpr hf.ne_zero)
 

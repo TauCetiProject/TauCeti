@@ -29,11 +29,11 @@ gives `(∏ i, R i) ⧸ (d) ≃+* ∏ i, R i ⧸ (d i)` (`Ideal.quotientSpanSing
 * `TauCeti.Ideal.Quotient.piFactorₐ_surjective`: it is surjective.
 * `TauCeti.Ideal.Quotient.bijective_pi_restrict_pow`: dropping the factors `A ⧸ I ^ 0 = 0` from
   `∏ i, A ⧸ I i ^ n i` is a linear bijection.
+* `TauCeti.natCard_linearEquiv_pi_quotient_span_singleton_pow_eq_pow_span_singleton`:
+  `∏ i, R ⧸ (f ^ e i)` and `∏ i, R ⧸ (f) ^ e i` have the same number of automorphisms.
 * `Ideal.piQuotRingEquiv`: `(∏ i, R i) ⧸ Ideal.pi I ≃+* ∏ i, (R i ⧸ I i)`.
 * `Ideal.quotientSpanSingletonPiEquiv`:
   `(∏ i, R i) ⧸ Ideal.span {d} ≃+* ∏ i, R i ⧸ Ideal.span {d i}`.
-* `Ideal.natCard_linearEquiv_pi_quotient_span_singleton_pow_eq_pow_span_singleton`:
-  `∏ i, R ⧸ (f ^ e i)` and `∏ i, R ⧸ (f) ^ e i` have the same number of automorphisms.
 -/
 
 public section
@@ -81,6 +81,15 @@ theorem bijective_pi_restrict_pow {A ι : Type*} [Ring A] (I : ι → Ideal A) (
     simp only [LinearMap.pi_apply, LinearMap.proj_apply, i.property, ↓reduceDIte]
 
 end Ideal.Quotient
+
+/-- For an element `f` of a commutative ring `R` and any family `e` of exponents, the modules
+`∏ i, R ⧸ (f ^ e i)` and `∏ i, R ⧸ (f) ^ e i` have the same number of automorphisms. -/
+theorem natCard_linearEquiv_pi_quotient_span_singleton_pow_eq_pow_span_singleton
+    {R : Type*} [CommRing R] (f : R) {ι : Type*} (e : ι → ℕ) :
+    Nat.card ((Π i, R ⧸ Ideal.span {f ^ e i}) ≃ₗ[R] Π i, R ⧸ Ideal.span {f ^ e i}) =
+      Nat.card ((Π i, R ⧸ Ideal.span {f} ^ e i) ≃ₗ[R] Π i, R ⧸ Ideal.span {f} ^ e i) :=
+  congrArg (fun I : ι → Ideal R ↦ Nat.card ((Π i, R ⧸ I i) ≃ₗ[R] Π i, R ⧸ I i)) <|
+    funext fun i ↦ (Ideal.span_singleton_pow f (e i)).symm
 
 end TauCeti
 
@@ -159,14 +168,5 @@ theorem quotientSpanSingletonPiEquiv_symm_mk (d x : ∀ i, R i) :
   (quotientSpanSingletonPiEquiv d).symm_apply_eq.mpr (quotientSpanSingletonPiEquiv_mk d x).symm
 
 end CommRing
-
-/-- For an element `f` of a commutative ring `R` and any family `e` of exponents, the modules
-`∏ i, R ⧸ (f ^ e i)` and `∏ i, R ⧸ (f) ^ e i` have the same number of automorphisms. -/
-theorem natCard_linearEquiv_pi_quotient_span_singleton_pow_eq_pow_span_singleton
-    {R : Type*} [CommRing R] (f : R) {ι : Type*} (e : ι → ℕ) :
-    Nat.card ((Π i, R ⧸ Ideal.span {f ^ e i}) ≃ₗ[R] Π i, R ⧸ Ideal.span {f ^ e i}) =
-      Nat.card ((Π i, R ⧸ Ideal.span {f} ^ e i) ≃ₗ[R] Π i, R ⧸ Ideal.span {f} ^ e i) :=
-  congrArg (fun I : ι → Ideal R ↦ Nat.card ((Π i, R ⧸ I i) ≃ₗ[R] Π i, R ⧸ I i)) <|
-    funext fun i ↦ (Ideal.span_singleton_pow f (e i)).symm
 
 end Ideal
