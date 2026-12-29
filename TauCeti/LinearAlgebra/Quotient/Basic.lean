@@ -12,7 +12,6 @@ public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Regular.IsSMulRegular
 
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import TauCeti.Algebra.Module.Submodule.Map
 
 /-!
 # Basic facts about quotient modules
@@ -40,8 +39,6 @@ form a basis of the quotient by any submodule.
 * `Submodule.mapQ_surjective`: induced maps on quotients preserve surjectivity.
 * `Submodule.mapQ_injective_iff`: the map `M ⧸ p → M₂ ⧸ q` induced by `f` is injective exactly
   when `f⁻¹(q) ≤ p`.
-* `Submodule.isUnit_restrict_and_mapQ`: over a ring with the Orzech property, an automorphism
-  preserving a submodule with finitely generated quotient induces automorphisms on both pieces.
 * `Submodule.le_comap_of_mkQ_apply_eq`, `Submodule.mapQ_eq_of_mkQ_apply_eq`,
   `Submodule.eq_comap_of_mkQ_apply_eq_of_injective`: a linear map `f` inducing
   `c : M ⧸ p → M₂ ⧸ q` sends `p` into `q` with quotient map `c`, and `p = f⁻¹(q)` when `c` is
@@ -132,19 +129,6 @@ under `f` lies in `p`. -/
 theorem mapQ_injective_iff (f : M →ₛₗ[τ₁₂] M₂) (h : p ≤ comap f q) :
     Function.Injective (p.mapQ q f h) ↔ comap f q ≤ p := by
   rw [← LinearMap.ker_eq_bot, ker_mapQ, ← le_bot_iff, map_le_iff_le_comap, comap_bot, ker_mkQ]
-
-/-- Over a ring with the Orzech property, an invertible endomorphism induces invertible maps
-on a stable submodule and its quotient whenever the quotient is finitely generated. -/
-theorem isUnit_restrict_and_mapQ [OrzechProperty R] (p : Submodule R M) [Module.Finite R (M ⧸ p)]
-    {f : M →ₗ[R] M} (hp : p ≤ p.comap f) (hf : IsUnit f) :
-    IsUnit (f.restrict hp) ∧ IsUnit (p.mapQ p f hp) := by
-  rw [Module.End.isUnit_iff] at hf ⊢
-  have hq := OrzechProperty.bijective_of_surjective_endomorphism _
-    (p.mapQ_surjective p f hp hf.surjective)
-  have hpre := (p.mapQ_injective_iff p f hp).mp hq.injective
-  have hb : Set.BijOn f (p.comap f) p := hf.bijOn_preimage
-  rw [le_antisymm hpre hp] at hb
-  exact ⟨(LinearMap.bijective_restrict_iff _).2 hb, (Module.End.isUnit_iff _).mpr hq⟩
 
 variable {p q} in
 /-- A linear map `f` inducing a map `c : M ⧸ p → M₂ ⧸ q` on quotients, in the sense that

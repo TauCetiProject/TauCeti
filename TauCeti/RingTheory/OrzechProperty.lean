@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.RingTheory.OrzechProperty
 import Mathlib.LinearAlgebra.DFinsupp
 import Mathlib.RingTheory.Finiteness.Basic
+import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
@@ -36,6 +37,8 @@ submodules need not be independent.
   spanning family indexed by `ι` is linearly independent.
 * `Submodule.map_eq_iff_mapsTo_of_surjective`: a surjective endomorphism that maps a submodule
   with finitely generated quotient into itself maps it onto itself.
+* `Submodule.isUnit_restrict_and_mapQ`: over a ring with the Orzech property, an automorphism
+  preserving a submodule with finitely generated quotient induces automorphisms on both pieces.
 * `LinearMap.bijective_of_forall_mem_eq_units_smul`: an endomorphism that is multiplication by a
   unit on each member of a spanning family of submodules is bijective.
 
@@ -78,6 +81,20 @@ theorem Submodule.map_eq_iff_mapsTo_of_surjective {R M : Type*} [Ring R] [Orzech
   have hinj := OrzechProperty.injective_of_surjective_endomorphism _ (mapQ_surjective _ _ f h hf)
   conv_lhs => rw [← le_antisymm ((mapQ_injective_iff _ _ _ h).mp hinj) h]
   exact map_comap_eq_of_surjective hf N
+
+/-- Over a ring with the Orzech property, an invertible endomorphism induces invertible maps
+on a stable submodule and its quotient whenever the quotient is finitely generated. -/
+theorem Submodule.isUnit_restrict_and_mapQ {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    [OrzechProperty R] (p : Submodule R M) [Module.Finite R (M ⧸ p)]
+    {f : M →ₗ[R] M} (hp : p ≤ p.comap f) (hf : IsUnit f) :
+    IsUnit (f.restrict hp) ∧ IsUnit (p.mapQ p f hp) := by
+  rw [Module.End.isUnit_iff] at hf ⊢
+  have hq := OrzechProperty.bijective_of_surjective_endomorphism _
+    (p.mapQ_surjective p f hp hf.surjective)
+  have hpre := (p.mapQ_injective_iff p f hp).mp hq.injective
+  have hb : Set.BijOn f (p.comap f) p := hf.bijOn_preimage
+  rw [le_antisymm hpre hp] at hb
+  exact ⟨(LinearMap.bijective_restrict_iff _).2 hb, (Module.End.isUnit_iff _).mpr hq⟩
 
 namespace LinearMap
 
