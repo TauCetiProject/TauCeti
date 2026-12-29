@@ -69,8 +69,8 @@ theorem kummerPairing_bijective [(powMonoidHom n : Kˣ →* Kˣ).range.IsFiniteR
   set Q := Δ ⧸ (powMonoidHom n : Kˣ →* Kˣ).range.subgroupOf Δ
   obtain ⟨e⟩ : Nonempty (Q ≃ (kummerField E n Δ ≃ₐ[K] kummerField E n Δ)) := by
     apply Finite.card_eq.mp
-    rw [IsGalois.card_aut_eq_finrank, finrank_kummerField hroots]
-    rfl
+    rw [IsGalois.card_aut_eq_finrank, finrank_kummerField hroots,
+      Subgroup.relIndex, Subgroup.index_eq_card]
   exact (e.bijective_comp (kummerPairing hroots)).mp <|
     bijective_of_injective_to_monoidHom
       (ι := (Units.coeHom K).comp (rootsOfUnity n K).subtype) rootsOfUnity.coe_injective

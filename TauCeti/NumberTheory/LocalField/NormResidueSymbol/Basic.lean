@@ -44,12 +44,6 @@ open ClassFieldTheory
 variable (K : Type) [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] (n : ℕ) [NeZero n] [HasEnoughRootsOfUnity K n]
 
-/-- The roots of unity in the algebraic closure descend to the base field. -/
-private def symbolRootsEquiv : rootsOfUnity n K ≃* rootsOfUnity n (AlgebraicClosure K) :=
-  rootsOfUnityEquivOfPrimitiveRoots (algebraMap K (AlgebraicClosure K)).injective (by
-    obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K n
-    exact ⟨ζ, (mem_primitiveRoots (NeZero.pos n)).2 hζ⟩)
-
 /-- An auxiliary radical used only to construct the symbol. -/
 private def symbolRoot (b : Kˣ) : AlgebraicClosure K :=
   (IsAlgClosed.exists_pow_nat_eq (algebraMap K (AlgebraicClosure K) (b : K))
@@ -65,22 +59,15 @@ private theorem symbolRoot_pow (b : Kˣ) :
 /-- The radical character, before descent through the topological abelianization. -/
 private def symbolCharacter (b : Kˣ) :
     Gal(AlgebraicClosure K/K) →* rootsOfUnity n K :=
-  (symbolRootsEquiv K n).symm.toMonoidHom.comp
-    (kummerCharacterOfPowEq (ne_zero_of_pow_eq_algebraMap (symbolRoot_pow K n b))
-      (symbolRoot_pow K n b))
-
-omit [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
-private theorem algebraMap_symbolCharacter (b : Kˣ) (σ : Gal(AlgebraicClosure K/K)) :
-    algebraMap K (AlgebraicClosure K) ((symbolCharacter K n b σ : Kˣ) : K) =
-      σ (symbolRoot K n b) / symbolRoot K n b := by
-  simp [symbolCharacter, symbolRootsEquiv, rootsOfUnityEquivOfPrimitiveRoots_symm_apply]
+  kummerCharacterOfPowEqBase (ne_zero_of_pow_eq_algebraMap (symbolRoot_pow K n b))
+    (symbolRoot_pow K n b)
 
 omit [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
 private theorem symbolCharacter_eq_one_iff (b : Kˣ) (σ : Gal(AlgebraicClosure K/K)) :
     symbolCharacter K n b σ = 1 ↔ σ (symbolRoot K n b) = symbolRoot K n b := by
   rw [← Subtype.coe_inj, ← Units.val_inj,
     ← (algebraMap K (AlgebraicClosure K)).injective.eq_iff,
-    algebraMap_symbolCharacter]
+    symbolCharacter, algebraMap_kummerCharacterOfPowEqBase_apply]
   simp only [Subgroup.coe_one, Units.val_one, map_one,
     div_eq_one_iff_eq (ne_zero_of_pow_eq_algebraMap (symbolRoot_pow K n b))]
 
@@ -117,7 +104,8 @@ theorem algebraMap_normResidueSymbol (a b : Kˣ) (σ : Gal(AlgebraicClosure K/K)
     algebraMap K (AlgebraicClosure K) ((normResidueSymbol K n a b : Kˣ) : K) =
       σ β / β := by
   rw [normResidueSymbol, ← hσ, symbolCharacterAb, TopologicalAbelianization.lift_mk,
-    ContinuousMonoidHom.coe_mk, algebraMap_symbolCharacter]
+    ContinuousMonoidHom.coe_mk, symbolCharacter,
+    algebraMap_kummerCharacterOfPowEqBase_apply]
   exact σ.apply_div_self_eq_of_pow_eq ((symbolRoot_pow K n b).trans hβ.symm)
 
 /-- **The Artin characterization of the norm-residue symbol.** Every representative of
