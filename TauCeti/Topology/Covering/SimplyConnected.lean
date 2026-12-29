@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Topology.Connected.LocallyPathConnected
 public import Mathlib.Topology.Covering.Basic
 import TauCeti.Topology.Covering.Clopen
+import TauCeti.Topology.FiberBundle.GroupCocycle
 import TauCeti.Topology.Homotopy.Covering
 import TauCeti.Topology.SeparatedMap
 
@@ -37,6 +38,13 @@ Neither form assumes the total space simply connected. They are how a connected 
 connected homogeneous covering of a simply connected space is shown to be trivial; see
 `TauCeti.Topology.Algebra.GroupAction.Covering` for orbit maps.
 
+A two-chart cocycle on such a base therefore splits: a locally constant function `g` on the
+intersection of two open sets covering a simply connected, locally path-connected space, with values
+in a discrete group, has the form `-a + b` with `a` and `b` locally constant on the two sets
+(`IsOpen.exists_continuousOn_eq_add_of_simplyConnectedSpace`). Indeed `g` is the transition function
+of a covering space which is trivial over each of the two sets, and a global section of it, read in
+the two charts, gives `a` and `b`.
+
 ## Main results
 
 * `IsCoveringMap.exists_rightInverse_of_simplyConnectedSpace`: a covering map of a simply
@@ -46,6 +54,9 @@ connected homogeneous covering of a simply connected space is shown to be trivia
   space is a homeomorphism.
 * `IsCoveringMap.isHomeomorph_of_connectedSpace`: a covering map from a connected space to a
   simply connected, locally path-connected space is a homeomorphism.
+* `IsOpen.exists_continuousOn_eq_add_of_simplyConnectedSpace`: a locally constant function to a
+  discrete group on the intersection of two open sets covering a simply connected, locally
+  path-connected space splits.
 
 ## References
 
@@ -85,3 +96,56 @@ theorem isHomeomorph_of_connectedSpace [ConnectedSpace E] [SimplyConnectedSpace 
     hp.continuous hs hsec
 
 end IsCoveringMap
+
+open Bundle MulOpposite Multiplicative Set TauCeti in
+/-- Let two open sets `U` and `V` cover a simply connected, locally path-connected space, and let
+`g` be a function to a discrete group which is locally constant on `U ∩ V`. Then there are `a`
+locally constant on `U` and `b` locally constant on `V` with `b = a + g` on `U ∩ V`. -/
+theorem IsOpen.exists_continuousOn_eq_add_of_simplyConnectedSpace {X A : Type*}
+    [TopologicalSpace X] [SimplyConnectedSpace X] [LocallyPathConnectedSpace X] [AddGroup A]
+    [TopologicalSpace A] [DiscreteTopology A] {U V : Set X} (hU : IsOpen U) (hV : IsOpen V)
+    (hUV : U ∪ V = univ) {g : X → A} (hg : ContinuousOn g (U ∩ V)) :
+    ∃ a b : X → A, ContinuousOn a U ∧ ContinuousOn b V ∧ ∀ x ∈ U ∩ V, b x = a x + g x := by
+  classical
+  -- The transition functions: `g` from `U` to `V`, and `-g` back, acting by right translations.
+  let τ : Bool → Bool → X → A
+    | false, true => g
+    | true, false => -g
+    | _, _ => 0
+  let c : Bool → Bool → X → (Multiplicative A)ᵐᵒᵖ := fun i j x ↦ op (ofAdd (τ i j x))
+  let W : Bool → Set X := fun i ↦ cond i V U
+  have hW : ∀ i, IsOpen (W i) := Bool.rec hU hV
+  have hc : ∀ i j k x, x ∈ W i ∩ W j ∩ W k → c j k x * c i j x = c i k x := fun i j k x _ ↦ by
+    cases i <;> cases j <;> cases k <;> simp [c, τ]
+  have hτ : ∀ i j, ContinuousOn (τ i j) (W i ∩ W j) := by
+    rintro (_ | _) (_ | _)
+    exacts [continuousOn_const, hg, (hg.mono (inter_comm V U).subset).neg, continuousOn_const]
+  have hindex : ∀ x, x ∈ W (decide (x ∉ U)) := fun x ↦ by
+    by_cases hx : x ∈ U
+    · simp [W, hx]
+    · simpa [W, hx] using (hUV.ge (mem_univ x)).resolve_left hx
+  -- The covering space which is trivial over `U` and over `V`, with these transition functions.
+  let Z := fiberBundleCoreOfGroupCocycle W c hc (Multiplicative A) hW _ hindex fun i j ↦
+    (continuous_op.comp continuous_ofAdd).comp_continuousOn (hτ i j)
+  have hbase : ∀ i, (Z.localTriv i).baseSet = W i :=
+    fiberBundleCoreOfGroupCocycle_localTriv_baseSet W c hc _ hW _ hindex _
+  have hchange : ∀ x ∈ U ∩ V, ∀ v,
+      (Z.localTriv false).coordChange (Z.localTriv true) x v = c false true x • v := fun x hx ↦
+    fiberBundleCoreOfGroupCocycle_localTriv_coordChange W c hc _ hW _ hindex _ false true hx
+  have cov : IsCoveringMap (π (Multiplicative A) Z.Fiber) := FiberBundle.isCoveringMap
+  -- It has a global section `l`; the functions `a` and `b` are `l` read in the two charts.
+  obtain ⟨x₀⟩ : Nonempty X := inferInstance
+  obtain ⟨l, hl, hlx, -⟩ :=
+    cov.exists_rightInverse_of_simplyConnectedSpace ⟨x₀, (1 : Multiplicative A)⟩
+  have hproj : ∀ x, Z.proj (l x) = x := hlx
+  have hmem : ∀ i, ∀ x ∈ W i, Z.proj (l x) ∈ (Z.localTriv i).baseSet := fun i x hx ↦ by
+    rwa [hbase, hproj]
+  have hchart : ∀ i, ContinuousOn (fun x ↦ toAdd (Z.localTriv i (l x)).2) (W i) := fun i ↦
+    continuous_toAdd.comp_continuousOn <| continuous_snd.comp_continuousOn <|
+      (Z.localTriv i).continuousOn.comp hl.continuousOn fun x hx ↦
+        (Z.localTriv i).mem_source.2 (hmem i x hx)
+  refine ⟨_, _, hchart false, hchart true, fun x hx ↦ ?_⟩
+  have h := (Z.localTriv false).coordChange_apply_snd (Z.localTriv true) (hmem false x hx.1)
+  rw [hproj, hchange x hx] at h
+  rw [← h]
+  simp [c, τ]

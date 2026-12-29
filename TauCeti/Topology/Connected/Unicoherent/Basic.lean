@@ -8,9 +8,8 @@ module
 public import Mathlib.Algebra.Group.Defs
 public import Mathlib.Topology.Homeomorph.Defs
 public import TauCeti.Topology.Connected.Basic
-import Mathlib.Topology.Algebra.Monoid
-import Mathlib.Topology.Connected.TotallyDisconnected
 import Mathlib.Topology.Homeomorph.Lemmas
+import TauCeti.Topology.Connected.TotallyDisconnected
 
 /-!
 # Unicoherent spaces
@@ -37,7 +36,7 @@ Jordan curve theorem.
 * `TauCeti.UnicoherentSpace.of_forall_exists_continuousOn_eq_add`, the cocycle criterion: a
   connected space is unicoherent if, for some nontrivial discrete group `A`, every locally constant
   `A`-valued function on the intersection of two open sets covering the space is a difference of
-  locally constant functions on the two sets.
+  locally constant functions on the two sets. A left-cancellative addition on `A` is enough.
 
 ## Implementation notes
 
@@ -123,61 +122,45 @@ theorem of_forall_not_disjoint [ConnectedSpace X]
   isPreconnected_inter s t hsc htc hs ht h :=
     (hsc.inter htc).isPreconnected_iff_forall_disjoint.2 fun c d ↦ H s t c d hsc htc hs ht h
 
-variable {A : Type*} [AddGroup A] [TopologicalSpace A] [DiscreteTopology A]
-
-/-- Let `c` and `d` be disjoint closed sets, and let `a` and `b` be locally constant off `d` and off
-`c` respectively. If `b = a + k` on the part of a preconnected set `r` outside `c ∪ d`, then
-`b q = a p + k` for all points `p ∉ d` and `q ∈ d` of `r`. -/
-private theorem eq_add_of_isPreconnected {r c d : Set X} (hr : IsPreconnected r) (hc : IsClosed c)
-    (hd : IsClosed d) (hcd : Disjoint c d) {a b : X → A} (ha : ContinuousOn a dᶜ)
-    (hb : ContinuousOn b cᶜ) {k : A} (hab : ∀ x ∈ r, x ∉ c → x ∉ d → b x = a x + k) {p q : X}
-    (hp : p ∈ r) (hpd : p ∉ d) (hq : q ∈ r) (hqd : q ∈ d) : b q = a p + k := by
-  classical
-  -- `b` on `d` and `a + k` off `d` glue to a locally constant function on `r`.
-  have hcont : ContinuousOn (d.piecewise b (a · + k)) r := by
-    refine continuousOn_of_locally_continuousOn fun z _ ↦ ?_
-    by_cases hz : z ∈ d
-    · refine ⟨cᶜ, hc.isOpen_compl, hcd.notMem_of_mem_right hz,
-        (hb.mono inter_subset_right).congr fun w hw ↦ ?_⟩
-      by_cases hwd : w ∈ d
-      · simp [hwd]
-      · simp [hwd, hab w hw.1 hw.2 hwd]
-    · exact ⟨dᶜ, hd.isOpen_compl, hz,
-        ((ha.mono inter_subset_right).add continuousOn_const).congr fun w hw ↦
-          piecewise_eq_of_notMem _ _ _ hw.2⟩
-  simpa [hpd, hqd] using hr.constant hcont hq hp
-
-/-- **Cocycle criterion.** Let `A` be a nontrivial discrete group. A connected space is unicoherent
-if, for every two open sets `U` and `V` covering it, every function `g` to `A` that is locally
-constant on `U ∩ V` satisfies `b = a + g` on `U ∩ V` for some `a` locally constant on `U` and `b`
-locally constant on `V`. -/
-theorem of_forall_exists_continuousOn_eq_add [Nontrivial A] [ConnectedSpace X]
+/-- **Cocycle criterion.** Let `A` be a nontrivial discrete space with a left-cancellative addition,
+for example a discrete group. A connected space is unicoherent if, for every two open sets `U` and
+`V` covering it, every function `g` to `A` that is locally constant on `U ∩ V` satisfies `b = a + g`
+on `U ∩ V` for some `a` locally constant on `U` and `b` locally constant on `V`. -/
+theorem of_forall_exists_continuousOn_eq_add {A : Type*} [Add A] [IsLeftCancelAdd A]
+    [TopologicalSpace A] [DiscreteTopology A] [Nontrivial A] [ConnectedSpace X]
     (H : ∀ U V : Set X, IsOpen U → IsOpen V → U ∪ V = univ → ∀ g : X → A,
       ContinuousOn g (U ∩ V) → ∃ a b : X → A, ContinuousOn a U ∧ ContinuousOn b V ∧
         ∀ x ∈ U ∩ V, b x = a x + g x) :
     UnicoherentSpace X := by
   classical
-  obtain ⟨k, hk⟩ := exists_ne (0 : A)
+  obtain ⟨k, l, hkl⟩ := exists_pair_ne A
   refine of_forall_not_disjoint fun s t c d hsc htc hs ht hst hc hd hcd hu ⟨p, hp⟩ ⟨q, hq⟩ ↦ ?_
   have hpst : p ∈ s ∩ t := hu ▸ Or.inl hp
   have hqst : q ∈ s ∩ t := hu ▸ Or.inr hq
-  have hpd : p ∉ d := hcd.notMem_of_mem_left hp
-  -- The function equal to `0` on `s` and to `k` off `s` is locally constant off `s ∩ t`.
-  have hg : ContinuousOn (s.piecewise (fun _ ↦ 0) fun _ ↦ k) (dᶜ ∩ cᶜ) := by
+  have hpd : p ∈ dᶜ := hcd.notMem_of_mem_left hp
+  have hqc : q ∈ cᶜ := hcd.notMem_of_mem_right hq
+  have hcov : dᶜ ∪ cᶜ = univ := by rw [← compl_inter, hcd.symm.inter_eq, compl_empty]
+  -- The function equal to `k` on `s` and to `l` off `s` is locally constant off `s ∩ t`.
+  have hg : ContinuousOn (s.piecewise (fun _ ↦ k) fun _ ↦ l) (dᶜ ∩ cᶜ) := by
     rw [← compl_union, union_comm, hu, compl_inter]
     refine ContinuousOn.union_of_isOpen ?_ ?_ hsc.isOpen_compl htc.isOpen_compl
     · exact continuousOn_const.congr fun x hx ↦ piecewise_eq_of_notMem _ _ _ hx
     · exact continuousOn_const.congr fun x hx ↦ piecewise_eq_of_mem _ _ _
         ((hst.ge (mem_univ x)).resolve_right hx)
-  obtain ⟨a, b, ha, hb, hab⟩ := H dᶜ cᶜ hd.isOpen_compl hc.isOpen_compl
-    (by rw [← compl_inter, hcd.symm.inter_eq, compl_empty]) _ hg
-  have h₀ : b q = a p + 0 := eq_add_of_isPreconnected hs hc hd hcd ha hb
-    (fun x hx hxc hxd ↦ by simp [hab x ⟨hxd, hxc⟩, hx]) hpst.1 hpd hqst.1 hq
-  have h₁ : b q = a p + k := eq_add_of_isPreconnected ht hc hd hcd ha hb
-    (fun x hx hxc hxd ↦ by
-      have hxs : x ∉ s := fun hxs ↦ (hu.ge ⟨hxs, hx⟩).elim hxc hxd
-      simp [hab x ⟨hxd, hxc⟩, hxs]) hpst.2 hpd hqst.2 hq
-  exact hk (add_left_cancel (h₁.symm.trans h₀))
+  obtain ⟨a, b, ha, hb, hab⟩ := H dᶜ cᶜ hd.isOpen_compl hc.isOpen_compl hcov _ hg
+  -- If `b = a + m` on the part of a preconnected set `r` off `c ∪ d`, then `b q = a p + m`.
+  have key {r : Set X} (hr : IsPreconnected r) (m : A) (hpr : p ∈ r) (hqr : q ∈ r)
+      (h : ∀ x ∈ r, x ∈ dᶜ ∩ cᶜ → s.piecewise (fun _ ↦ k) (fun _ ↦ l) x = m) : a p + m = b q :=
+    hr.eq_of_eqOn_inter (f := (a · + m)) hd.isOpen_compl hc.isOpen_compl
+      ((subset_univ r).trans hcov.ge)
+      ((continuous_of_discreteTopology (f := (· + m))).comp_continuousOn
+        (ha.mono inter_subset_right))
+      (hb.mono inter_subset_right) (fun x hx ↦ by simp only [hab x hx.2, h x hx.1 hx.2])
+      ⟨hpr, hpd⟩ ⟨hqr, hqc⟩
+  have hk : a p + k = b q := key hs k hpst.1 hqst.1 fun x hx _ ↦ piecewise_eq_of_mem _ _ _ hx
+  have hl : a p + l = b q := key ht l hpst.2 hqst.2 fun x hx hxcd ↦
+    piecewise_eq_of_notMem _ _ _ fun hxs ↦ (hu.ge ⟨hxs, hx⟩).elim hxcd.2 hxcd.1
+  exact hkl (add_left_cancel (hk.trans hl.symm))
 
 end UnicoherentSpace
 

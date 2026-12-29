@@ -16,8 +16,10 @@ A discrete set is totally disconnected, since a preconnected discrete set has at
 In a `T₁` space every finite set is discrete (`Set.Finite.isDiscrete`), which is how a finite
 ω-limit set is shown to be a single point. Likewise a continuous map from a preconnected space to a
 discrete space is constant, so it is the constant map at its limit along any nontrivial filter
-(`Continuous.eq_const_of_tendsto`). In a totally disconnected space every connected component is
-a single point, so the projection to the connected components is injective
+(`Continuous.eq_const_of_tendsto`). Two functions to a totally disconnected space, each continuous
+on one of two open sets covering a preconnected set, take one and the same value there if they agree
+on the overlap (`IsPreconnected.eq_of_eqOn_inter`). In a totally disconnected space every connected
+component is a single point, so the projection to the connected components is injective
 (`ConnectedComponents.mk_injective`). A space that acts faithfully on a totally disconnected space
 with continuous orbit maps is totally disconnected
 (`TotallyDisconnectedSpace.of_continuous_smul`).
@@ -46,6 +48,27 @@ theorem Continuous.eq_const_of_tendsto {X Y : Type*} [TopologicalSpace X] [Preco
     [l.NeBot] {y : Y} (h : Tendsto f l (𝓝 y)) : f = Function.const X y :=
   funext fun x => tendsto_const_nhds_iff.1 <|
     h.congr fun x' => hf.isConst_of_preconnectedSpace x' x
+
+open Set in
+/-- Let two open sets `U` and `V` cover a preconnected set `s`, and let `f` and `g` be functions to
+a totally disconnected space, continuous on `s ∩ U` and on `s ∩ V` respectively, that agree on
+`s ∩ (U ∩ V)`. Then `f` on `s ∩ U` and `g` on `s ∩ V` take one and the same value. -/
+theorem IsPreconnected.eq_of_eqOn_inter {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    [TotallyDisconnectedSpace Y] {s U V : Set X} (hs : IsPreconnected s) (hU : IsOpen U)
+    (hV : IsOpen V) (hsUV : s ⊆ U ∪ V) {f g : X → Y} (hf : ContinuousOn f (s ∩ U))
+    (hg : ContinuousOn g (s ∩ V)) (hfg : EqOn f g (s ∩ (U ∩ V))) {x y : X} (hx : x ∈ s ∩ U)
+    (hy : y ∈ s ∩ V) : f x = g y := by
+  classical
+  -- The function equal to `f` on `U` and to `g` off `U` is continuous on `s`.
+  have hfU : EqOn (U.piecewise f g) f (s ∩ U) := fun z hz ↦ piecewise_eq_of_mem _ _ _ hz.2
+  have hgV : EqOn (U.piecewise f g) g (s ∩ V) := fun z hz ↦ by
+    by_cases hzU : z ∈ U
+    · rw [piecewise_eq_of_mem _ _ _ hzU, hfg ⟨hz.1, hzU, hz.2⟩]
+    · exact piecewise_eq_of_notMem _ _ _ hzU
+  have hcont : ContinuousOn (U.piecewise f g) s := continuousOn_of_locally_continuousOn fun z hz ↦
+    (hsUV hz).elim (fun hzU ↦ ⟨U, hU, hzU, hf.congr hfU⟩) fun hzV ↦ ⟨V, hV, hzV, hg.congr hgV⟩
+  rw [← hfU hx, ← hgV hy]
+  exact (hs.image _ hcont).subsingleton (mem_image_of_mem _ hx.1) (mem_image_of_mem _ hy.1)
 
 /-- On a totally disconnected space every connected component is a single point, so the projection
 to the connected components is injective. -/
