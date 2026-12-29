@@ -192,9 +192,12 @@ theorem isoPresheaf_map_apply (P Q : PeriodicSystem.{u, u} D R) {X Y : (CommAlgC
 the fpqc topology. -/
 theorem isSheaf_isoPresheaf (P Q : PeriodicSystem.{u, u} D R)
     (hJ : J ≤ CommAlgCat.fpqcTopology R) : Presieve.IsSheaf J (isoPresheaf P Q) :=
-  Presieve.isSheaf_of_le _ hJ fun _ _ hW a ha ↦
-    Iso.existsUnique_mapAlgHom_eq_of_mem_fpqcTopology hW a
-      fun _ _ f g hf ↦ (Presieve.compatible_iff_sieveCompatible a).mp ha f g hf
+  Presieve.isSheaf_of_le _ hJ fun _ _ hW a ha ↦ by
+    obtain ⟨c, hc, hu⟩ := Iso.existsUnique_mapAlgHom_eq_of_mem_fpqcTopology hW a
+      fun _ _ f g hf ↦ ((Presieve.compatible_iff_sieveCompatible a).mp ha f g hf).trans
+        (isoPresheaf_map_apply P Q g.op (a f hf))
+    exact ⟨c, fun _ f hf ↦ (isoPresheaf_map_apply P Q f.op c).trans (hc f hf),
+      fun d hd ↦ hu d fun _ f hf ↦ (isoPresheaf_map_apply P Q f.op d).symm.trans (hd f hf)⟩
 
 /-- The sheaf `A ↦ Isom(A ⊗ P, A ⊗ Q)` of isomorphisms between two periodic systems over `R`, for a
 topology `J` coarser than the fpqc topology. -/

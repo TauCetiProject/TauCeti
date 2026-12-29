@@ -169,6 +169,7 @@ theorem isoTorsor_smul (h : IsLocallyIso J P Q) (X : (CommAlgCat.{u} R)ᵒᵖᵒ
     (e : (P.baseChange X.unop.unop).Iso (Q.baseChange X.unop.unop)) :
     (show (autSheaf P hJ).obj.obj X from g) • (show (isoTorsor hJ h).sheaf.obj.obj X from e) =
       g.symm.trans e :=
+  -- the torsor is `isoSheaf P Q hJ` with its action, by definition
   isoSheaf_smul_def hJ X g e
 
 /-- An isomorphism `e : Q ≃ Q'` gives the morphism `φ ↦ e ∘ φ` from the torsor of isomorphisms
@@ -182,8 +183,10 @@ def isoTorsorMap (h : IsLocallyIso J P Q) (h' : IsLocallyIso J P Q') (e : Q.Iso 
         ((isoPresheaf_map_apply P Q' f (φ.trans (e.baseChange X.unop.unop))).trans <|
           (Iso.mapAlgHom_trans f.unop.unop.hom φ (e.baseChange X.unop.unop)).trans
             (congrArg (Iso.trans _) (e.mapAlgHom_baseChange f.unop.unop.hom))).symm }⟩
-  -- both sides are composites of `g⁻¹`, `φ` and the extension of scalars of `e`
-  map_smul X g φ := Iso.trans_assoc (Iso.symm g) φ (e.baseChange X.unop.unop)
+  map_smul X g φ :=
+    (congrArg (Iso.trans · (e.baseChange X.unop.unop)) (isoTorsor_smul hJ h X g φ)).trans <|
+      (Iso.trans_assoc (Iso.symm g) φ (e.baseChange X.unop.unop)).trans
+        (isoTorsor_smul hJ h' X g (Iso.trans φ (e.baseChange X.unop.unop))).symm
 
 @[simp]
 theorem isoTorsorMap_hom_hom_app (h : IsLocallyIso J P Q) (h' : IsLocallyIso J P Q')

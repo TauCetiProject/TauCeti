@@ -214,16 +214,26 @@ def torsorHomEquiv (M M' : ModuleChain.{u, u} D R) :
   (isoTorsorHomEquiv hJ (M.isLocallyIso_standard hϖ hZ) (M'.isLocallyIso_standard hϖ hZ)).trans
     (Sheaf.Torsor.congr (autPointsSheafIso hϖ hJ).symm).fullyFaithfulFunctor.homEquiv
 
+/-- The morphism of torsors given by an isomorphism `e` of chains is the morphism `isoTorsorMap` of
+torsors under the automorphisms of the standard chain, with the structure group changed to the
+points of the group scheme. -/
+private theorem torsorHomEquiv_apply {M M' : ModuleChain.{u, u} D R}
+    (e : M.toPeriodicSystem.Iso M'.toPeriodicSystem) :
+    torsorHomEquiv hϖ hJ hZ M M' e =
+      (Sheaf.Torsor.congr (autPointsSheafIso hϖ hJ).symm).functor.map
+        (isoTorsorMap hJ (M.isLocallyIso_standard hϖ hZ) (M'.isLocallyIso_standard hϖ hZ) e) :=
+  congrArg (Sheaf.Torsor.congr (autPointsSheafIso hϖ hJ).symm).functor.map
+    (isoTorsorHomEquiv_apply hJ _ _ e)
+
 @[simp]
 theorem torsorHomEquiv_hom_hom_app {M M' : ModuleChain.{u, u} D R}
     (e : M.toPeriodicSystem.Iso M'.toPeriodicSystem) (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ)
     (φ : ((D.standard R).baseChange X.unop.unop).Iso (M.toPeriodicSystem.baseChange X.unop.unop)) :
     (torsorHomEquiv hϖ hJ hZ M M' e).hom.hom.app X φ = φ.trans (e.baseChange X.unop.unop) :=
-  have h : (torsorHomEquiv hϖ hJ hZ M M' e).hom = (isoTorsorMap hJ (M.isLocallyIso_standard hϖ hZ)
-      (M'.isLocallyIso_standard hϖ hZ) e).hom :=
-    -- the change of the structure group keeps the underlying morphisms of sheaves
-    congrArg Sheaf.Torsor.Hom.hom (isoTorsorHomEquiv_apply hJ _ _ e)
-  (congrArg (fun f ↦ f.hom.app X φ) h).trans <| isoTorsorMap_hom_hom_app hJ _ _ e X φ
+  -- the change of the structure group keeps the underlying morphisms of sheaves
+  (congrArg (fun f ↦ f.hom.app X φ) ((congrArg Sheaf.Torsor.Hom.hom
+    (torsorHomEquiv_apply hϖ hJ hZ e)).trans (Sheaf.Torsor.congr_functor_map_hom _ _))).trans <|
+      isoTorsorMap_hom_hom_app hJ _ _ e X φ
 
 /-- The isomorphism `e : M ≃ M'` given by a morphism `f` of torsors is determined by
 `e ∘ φ = f(φ)` for the sections `φ` of the torsor of `M`. -/
@@ -238,23 +248,20 @@ theorem trans_baseChange_torsorHomEquiv_symm {M M' : ModuleChain.{u, u} D R}
 
 @[simp]
 theorem torsorHomEquiv_refl (M : ModuleChain.{u, u} D R) :
-    torsorHomEquiv hϖ hJ hZ M M (.refl _) = 𝟙 _ := by
-  ext X (φ : PeriodicSystem.Iso _ _)
-  exact (torsorHomEquiv_hom_hom_app hϖ hJ hZ _ X φ).trans <|
-    (congrArg φ.trans (Iso.baseChange_refl _)).trans φ.trans_refl
+    torsorHomEquiv hϖ hJ hZ M M (.refl _) = 𝟙 _ :=
+  (torsorHomEquiv_apply hϖ hJ hZ _).trans <|
+    (congrArg _ (isoTorsorMap_refl hJ _)).trans (CategoryTheory.Functor.map_id _ _)
 
 @[simp]
 theorem torsorHomEquiv_trans {M M' M'' : ModuleChain.{u, u} D R}
     (e : M.toPeriodicSystem.Iso M'.toPeriodicSystem)
     (e' : M'.toPeriodicSystem.Iso M''.toPeriodicSystem) :
     torsorHomEquiv hϖ hJ hZ M M'' (e.trans e') =
-      torsorHomEquiv hϖ hJ hZ M M' e ≫ torsorHomEquiv hϖ hJ hZ M' M'' e' := by
-  ext X (φ : PeriodicSystem.Iso _ _)
-  refine (torsorHomEquiv_hom_hom_app hϖ hJ hZ _ X φ).trans <|
-    (congrArg φ.trans (Iso.baseChange_trans _ e e')).trans <| (φ.trans_assoc _ _).symm.trans ?_
-  -- a composite of morphisms of torsors is evaluated one morphism after the other
-  exact ((torsorHomEquiv_hom_hom_app hϖ hJ hZ e' X _).trans <|
-    congrArg (PeriodicSystem.Iso.trans · _) (torsorHomEquiv_hom_hom_app hϖ hJ hZ e X φ)).symm
+      torsorHomEquiv hϖ hJ hZ M M' e ≫ torsorHomEquiv hϖ hJ hZ M' M'' e' :=
+  (torsorHomEquiv_apply hϖ hJ hZ _).trans <|
+    (congrArg _ (isoTorsorMap_trans hJ _ (M'.isLocallyIso_standard hϖ hZ) _ e e')).trans <|
+      (CategoryTheory.Functor.map_comp _ _ _).trans <| congrArg₂ (· ≫ ·)
+        (torsorHomEquiv_apply hϖ hJ hZ e).symm (torsorHomEquiv_apply hϖ hJ hZ e').symm
 
 /-- Two chains of modules are isomorphic if and only if their torsors have the same class. -/
 theorem mk_torsor_eq_mk_torsor_iff {M M' : ModuleChain.{u, u} D R} :

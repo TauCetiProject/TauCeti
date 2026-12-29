@@ -81,17 +81,18 @@ theorem baseChangeMap_apply (g : S →ₐ[R] S') (Λ : D.Lattice) (x : S ⊗[R] 
 @[simp]
 theorem baseChangeMap_tmul (g : S →ₐ[R] S') (Λ : D.Lattice) (s : S) (m : P.obj Λ) :
     P.baseChangeMap g Λ (s ⊗ₜ[R] m) = g s ⊗ₜ[R] m :=
-  LinearMap.rTensor_tmul ..
+  (P.baseChangeMap_apply g Λ _).trans (LinearMap.rTensor_tmul ..)
 
 @[simp]
 theorem baseChangeMap_id (Λ : D.Lattice) (x : (P.baseChange S).obj Λ) :
     P.baseChangeMap (.id R S) Λ x = x :=
-  LinearMap.rTensor_id_apply (P.obj Λ) S x
+  (P.baseChangeMap_apply (.id R S) Λ x).trans (LinearMap.rTensor_id_apply (P.obj Λ) S x)
 
 @[simp]
 theorem baseChangeMap_baseChangeMap (g : S →ₐ[R] S') (g' : S' →ₐ[R] S'') (Λ : D.Lattice)
     (x : (P.baseChange S).obj Λ) :
     P.baseChangeMap g' Λ (P.baseChangeMap g Λ x) = P.baseChangeMap (g'.comp g) Λ x :=
+  -- all three maps are of the form `rTensor` by definition (`baseChangeMap_apply`)
   (LinearMap.rTensor_comp_apply (P.obj Λ) g'.toLinearMap g.toLinearMap x).symm
 
 @[simp]
@@ -99,8 +100,23 @@ theorem baseChangeMap_map (g : S →ₐ[R] S') (b : D.normalizer) {Λ Λ' : D.La
     (x : (P.baseChange S).obj Λ) :
     P.baseChangeMap g Λ' ((P.baseChange S).map b h x) =
       (P.baseChange S').map b h (P.baseChangeMap g Λ x) :=
-  -- the structure maps of the extensions of scalars are extensions of scalars (`baseChange_map`)
+  -- by definition the structure maps are extensions of scalars (`baseChange_map`) and
+  -- `baseChangeMap` is `rTensor` (`baseChangeMap_apply`)
   LinearMap.rTensor_baseChange g x (P.map b h)
+
+@[simp]
+theorem baseChangeMap_transition (g : S →ₐ[R] S') {Λ Λ' : D.Lattice} (h : Λ ≤ Λ')
+    (x : (P.baseChange S).obj Λ) :
+    P.baseChangeMap g Λ' ((P.baseChange S).transition h x) =
+      (P.baseChange S').transition h (P.baseChangeMap g Λ x) := by
+  rw [transition_apply, transition_apply, baseChangeMap_map]
+
+@[simp]
+theorem baseChangeMap_periodicity (g : S →ₐ[R] S') (b : D.normalizer) (Λ : D.Lattice)
+    (x : (P.baseChange S).obj Λ) :
+    P.baseChangeMap g (b • Λ) ((P.baseChange S).periodicity b Λ x) =
+      (P.baseChange S').periodicity b Λ (P.baseChangeMap g Λ x) := by
+  rw [periodicity_apply, periodicity_apply, baseChangeMap_map]
 
 @[simp]
 theorem baseChangeMap_action (g : S →ₐ[R] S') (Λ : D.Lattice) (a : D.order)
@@ -108,6 +124,7 @@ theorem baseChangeMap_action (g : S →ₐ[R] S') (Λ : D.Lattice) (a : D.order)
     P.baseChangeMap g Λ ((P.baseChange S).action Λ a x) =
       (P.baseChange S').action Λ a (P.baseChangeMap g Λ x) := by
   rw [baseChange_action, baseChange_action]
+  -- `baseChangeMap` is `rTensor` by definition (`baseChangeMap_apply`)
   exact LinearMap.rTensor_baseChange g x (P.action Λ a)
 
 @[simp]
@@ -261,6 +278,7 @@ theorem mapAlgHom_refl (g : S →ₐ[R] S') :
 @[simp]
 theorem mapAlgHom_symm (g : S →ₐ[R] S') (e : (P.baseChange S).Iso (Q.baseChange S)) :
     e.symm.mapAlgHom g = (e.mapAlgHom g).symm :=
+  -- `e.mapAlgHom g` is defined by `ofHom` from the extensions of scalars of `e` and `e.symm`
   toHom_injective <| (toHom_mapAlgHom ..).trans (toHom_symm_ofHom ..).symm
 
 @[simp]
@@ -280,6 +298,7 @@ of `S ⊗ P` and of `S' ⊗ P`. -/
 def mapAlgHomMonoidHom (g : S →ₐ[R] S') :
     (P.baseChange S).Iso (P.baseChange S) →* (P.baseChange S').Iso (P.baseChange S') where
   toFun := mapAlgHom g
+  -- `1` is `refl` and `e * e'` is `e'.trans e` by definition (`one_def`, `mul_def`)
   map_one' := mapAlgHom_refl g
   map_mul' e e' := mapAlgHom_trans g e' e
 
@@ -320,6 +339,29 @@ theorem baseChange_ofPoint (g : S →ₐ[R] R) (e : (P.baseChange S).Iso (Q.base
       Representation.Equiv.coe_toIntertwiningMap, baseChange_equiv_toBaseChange,
       mapAlgHom_equiv_toBaseChange, ofPoint_equiv_apply, toBaseChange_baseChangeSelfIso_equiv,
       baseChangeMap_baseChangeMap]
+
+/-- The value at an `R`-point `g'` of the extension of scalars of `e` along `g` is the value of `e`
+at the composite `S → S' → R`. -/
+@[simp]
+theorem ofPoint_mapAlgHom (g : S →ₐ[R] S') (g' : S' →ₐ[R] R)
+    (e : (P.baseChange S).Iso (Q.baseChange S)) :
+    ofPoint g' (e.mapAlgHom g) = ofPoint (g'.comp g) e := by
+  rw [ofPoint, ofPoint, mapAlgHom_mapAlgHom]
+
+@[simp]
+theorem ofPoint_refl (g : S →ₐ[R] R) : ofPoint g (refl (P.baseChange S)) = refl P := by
+  rw [ofPoint, mapAlgHom_refl, refl_trans, symm_trans_self]
+
+@[simp]
+theorem ofPoint_symm (g : S →ₐ[R] R) (e : (P.baseChange S).Iso (Q.baseChange S)) :
+    ofPoint g e.symm = (ofPoint g e).symm := by
+  rw [ofPoint, ofPoint, mapAlgHom_symm, symm_trans, symm_trans, symm_symm, trans_assoc]
+
+@[simp]
+theorem ofPoint_trans (g : S →ₐ[R] R) (e : (P.baseChange S).Iso (Q.baseChange S))
+    (e' : (Q.baseChange S).Iso (T.baseChange S)) :
+    ofPoint g (e.trans e') = (ofPoint g e).trans (ofPoint g e') := by
+  simp only [ofPoint, mapAlgHom_trans, trans_assoc, self_trans_symm_assoc]
 
 end Iso
 
