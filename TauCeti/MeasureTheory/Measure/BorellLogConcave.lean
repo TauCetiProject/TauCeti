@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import TauCeti.MeasureTheory.Measure.LogConcave
+import Mathlib.Algebra.Order.Field.Pointwise
 import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.MeasureTheory.Measure.Portmanteau
@@ -173,12 +174,13 @@ private theorem IsBorellLogConcave.ratio_rpow_mul_le (hμ : μ.IsBorellLogConcav
     (μ (closedBall x r) / ρ (closedBall x r)) ^ (1 - θ) *
         (μ (closedBall y r) / ρ (closedBall y r)) ^ θ ≤
       μ (closedBall ((1 - θ) • x + θ • y) r) / ρ (closedBall ((1 - θ) • x + θ • y) r) := by
+  have hball : TauCeti.LogConcave fun x ↦ μ (closedBall x r) := by
+    refine TauCeti.logConcave_def.2 fun x y a b ha hb hab ↦ ?_
+    obtain rfl : a = 1 - b := by linarith
+    exact hμ.measure_closedBall_rpow_mul_le hr x y hb (by linarith)
   simp only [addHaar_closedBall_center ρ _ r, div_eq_mul_inv]
-  rw [ENNReal.mul_rpow_of_nonneg _ _ (sub_nonneg.2 hθ₁), ENNReal.mul_rpow_of_nonneg _ _ hθ₀,
-    mul_mul_mul_comm, ← ENNReal.rpow_add_of_nonneg _ _ (sub_nonneg.2 hθ₁) hθ₀, sub_add_cancel,
-    ENNReal.rpow_one]
-  gcongr
-  exact hμ.measure_closedBall_rpow_mul_le hr x y hθ₀ hθ₁
+  exact (hball.mul (TauCeti.logConcave_const (ρ (closedBall 0 r))⁻¹)).rpow_mul_rpow_le
+    (sub_nonneg.2 hθ₁) hθ₀ (sub_add_cancel 1 θ)
 
 /-- If the ratio of `μ` to a Haar measure on small balls about `x` tends to infinity, and on
 small balls about `y` it is eventually at least `c ≠ 0`, then it tends to infinity about every
@@ -319,10 +321,11 @@ theorem not_isBorellLogConcave_smul_restrict_Icc_union_Icc {c : ℝ≥0∞} (hc 
     inter_eq_left.2 (subset_union_of_subset_right (Icc_subset_Icc (by norm_num) le_rfl) _)
   have hmid : ((1 - 1 / 2 : ℝ) • Icc (0 : ℝ) (1 / 2) + (1 / 2 : ℝ) • Icc (5 / 2) 3) ∩
       (Icc 0 1 ∪ Icc 2 3) = ∅ := by
-    refine eq_empty_of_forall_notMem ?_
-    rintro _ ⟨⟨_, ⟨a, ⟨ha₀, ha₁⟩, rfl⟩, _, ⟨b, ⟨hb₀, hb₁⟩, rfl⟩, rfl⟩, hS'⟩
-    simp only [smul_eq_mul, mem_union, mem_Icc] at hS'
-    rcases hS' with ⟨-, h1⟩ | ⟨h2, -⟩ <;> linarith
+    rw [LinearOrderedField.smul_Icc (by norm_num), LinearOrderedField.smul_Icc (by norm_num)]
+    refine subset_empty_iff.1 <|
+      (inter_subset_inter_left _ (Icc_add_Icc_subset _ _ _ _)).trans ?_
+    rw [inter_union_distrib_left, Icc_inter_Icc, Icc_inter_Icc, Icc_eq_empty_of_lt (by norm_num),
+      Icc_eq_empty_of_lt (by norm_num), union_empty]
   simp only [smul_apply, restrict_apply' hS, hA, hB, hmid, Real.volume_Icc, measure_empty,
     smul_eq_mul, mul_zero] at key
   have h3 : (3 : ℝ) - 5 / 2 = 1 / 2 - 0 := by norm_num
