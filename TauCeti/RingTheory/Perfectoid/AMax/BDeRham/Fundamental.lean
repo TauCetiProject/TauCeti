@@ -18,7 +18,9 @@ is surjective even on elements mapping into `B_dR⁺`. Consequently one can pres
 Frobenius difference and a principal part in `B_dR / B_dR⁺`.
 
 The denominator calculation follows `New.Period.Bmax.exists_frobEnd_sub_eq_and_coe_eq` in
-`grh-lean`, `src/Lib/PadicHodge/PeriodRings/DeRhamPeriods.lean` at `72fead1` (Apache 2.0).
+`grh/src/Lib/PadicHodge/PeriodRings/DeRhamPeriods.lean` of `grh-lean`
+(https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -108,13 +110,12 @@ theorem exists_frobenius_sub_eq_and_toBDeRham_eq_algebraMap (a : B) :
     ∃ y : B, ∃ z : D₀, φ y - y = a ∧ ι y = k z := by
   obtain ⟨hτ, n, m, c, d, hy⟩ := exists_frobenius_sub_eq_natCast_pow_mul a
   let y := i c * Ring.inverse (i τ) ^ m - i μ * j d
-  have hp₀ : IsUnit (p : B₀) := by
-    simpa only [map_natCast] using IsLocalization.Away.algebraMap_isUnit (S := B₀) (p : AMax p ε)
-  set q := Ring.inverse (p : B₀) with hq
+  set q := IsLocalization.Away.invSelf (S := B₀) (p : AMax p ε)
   have hqp : (p : B) * j q = 1 := by
-    rw [hq, ← map_natCast j p, ← map_mul, Ring.mul_inverse_cancel _ hp₀, map_one]
+    rw [← map_natCast j p, ← map_natCast (algebraMap (AMax p ε) B₀) p, ← map_mul,
+      IsLocalization.Away.mul_invSelf, map_one]
   have hφq : φ (j q) = j q := by
-    rw [hq, hp₀.map_ringInverse j, (hp₀.map j).map_ringInverse φ, map_natCast, map_natCast]
+    rw [bMaxAwayFrobenius_algebraMap, BMaxPlus.frobenius_invSelf]
   set τD := TauCeti.toBDeRhamPlus A p τ with hτDdef
   have hτD : IsUnit τD := PreTilt.isUnit_toBDeRhamPlus_frobeniusEquiv_symm_mu ε hp hmax
     (PreTilt.untilt_frobeniusEquiv_symm_ne_one_of_ker hp hker)
