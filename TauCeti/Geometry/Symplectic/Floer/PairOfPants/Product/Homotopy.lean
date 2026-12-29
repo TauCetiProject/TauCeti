@@ -140,22 +140,15 @@ theorem pairOfPantsFamilyCount_def : ω.pairOfPantsFamilyCount K J C x y z =
 @[simp]
 theorem pairOfPantsFamilyCount_singleton {p : P} :
     ω.pairOfPantsFamilyCount K J {p} x y z = ω.pairOfPantsCount (K p) (J p) x y z := by
-  have h : Prod.map id thricePuncturedSphereReal.domRestrict ''
-      ω.floerPairsOfPantsFamilyWithEnds K J {p}
+  have h : ω.floerPairsOfPantsFamilyWithEnds K J {p}
         (Puncture.rec x y z : ∀ r, ω.periodicOrbitsIn (H r) B) =
-      Prod.mk p '' (thricePuncturedSphereReal.domRestrict ''
-        ω.floerPairsOfPantsWithEnds (K p) (J p)
-          (Puncture.rec x y z : ∀ r, ω.periodicOrbitsIn (H r) B)) := by
-    ext ⟨p', v⟩
-    simp only [mem_image, mem_floerPairsOfPantsFamilyWithEnds, mem_singleton_iff, Prod.exists,
-      Prod.map_apply, id_eq, Prod.mk.injEq]
-    constructor
-    · rintro ⟨_, u, ⟨rfl, hu⟩, rfl, rfl⟩
-      exact ⟨_, ⟨u, hu, rfl⟩, rfl, rfl⟩
-    · rintro ⟨_, ⟨u, hu, rfl⟩, rfl, rfl⟩
-      exact ⟨p, u, ⟨rfl, hu⟩, rfl, rfl⟩
-  rw [pairOfPantsFamilyCount_def, h, ncard_image_of_injective _ (Prod.mk_right_injective p),
-    pairOfPantsCount_def]
+      {p} ×ˢ ω.floerPairsOfPantsWithEnds (K p) (J p)
+        (Puncture.rec x y z : ∀ r, ω.periodicOrbitsIn (H r) B) := by
+    ext ⟨p', u⟩
+    simp only [mem_floerPairsOfPantsFamilyWithEnds, mem_prod, mem_singleton_iff]
+    exact and_congr_right (by rintro rfl; rfl)
+  rw [pairOfPantsFamilyCount_def, h, prodMap_image_prod, image_id, singleton_prod,
+    ncard_image_of_injective _ (Prod.mk_right_injective p), pairOfPantsCount_def]
 
 /-- A family over no parameters has no solutions. -/
 @[simp]

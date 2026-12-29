@@ -1068,11 +1068,9 @@ theorem continuousOn_hamiltonianCurvature_comp (ω : SymplecticForm V) {U : Set 
     (hKt : ContDiffOn ℝ 1 (uncurry Kt) (U ×ˢ univ)) :
     ContinuousOn (fun z ↦ ω.hamiltonianCurvature Ks Kt z (u z)) U := by
   -- Regard the data as a family which does not depend on its parameter in `ℝ`.
-  have hK {K : ℝ × ℝ → V → ℝ} (hK : ContDiffOn ℝ 1 (uncurry K) (U ×ˢ univ)) :
-      ContDiffOn ℝ 1 (uncurry (uncurry fun _ : ℝ ↦ K)) ((univ ×ˢ U) ×ˢ univ) :=
-    hK.comp (g := uncurry K) (f := fun q : (ℝ × (ℝ × ℝ)) × V ↦ (q.1.2, q.2)) (by fun_prop)
-      fun _ hq ↦ ⟨hq.1.2, hq.2⟩
-  exact (ω.continuousOn_hamiltonianCurvature_family (isOpen_univ.prod hU) (hK hKs) (hK hKt)).comp
+  exact (ω.continuousOn_hamiltonianCurvature_family (P := ℝ) (Ks := fun _ ↦ Ks)
+    (Kt := fun _ ↦ Kt) (isOpen_univ.prod hU) (hKs.comp_prodMap_snd univ)
+    (hKt.comp_prodMap_snd univ)).comp
     ((continuousOn_const (c := (0 : ℝ)).prodMk continuousOn_id).prodMk hu)
     fun _ hz ↦ ⟨⟨mem_univ _, hz⟩, mem_univ _⟩
 
