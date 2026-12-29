@@ -86,16 +86,11 @@ theorem isMinorSparse_div [Finite G.toSimpleGraph.edgeSet] (hc : 0 < c) :
   obtain ⟨p, -, hpA⟩ := hS.exists_isConnectedLabeling
   have hsub : Sym2.map Subtype.val '' (G.quotientGraph S).edgeSet ⊆
       Sym2.map p '' G.toSimpleGraph.edgeSet := by
-    rintro _ ⟨z, hz, rfl⟩
+    refine (image_edgeSet_quotientGraph_subset hpA).trans fun z hz ↦ ?_
     induction z with
     | mk A B =>
-      obtain ⟨hne, x, hx, y, hy, hxy⟩ := quotientGraph_adj.mp hz
-      have hpx := hpA A A.property ⟨x, hxy.left_mem⟩ hx
-      have hpy := hpA B B.property ⟨y, hxy.right_mem⟩ hy
-      refine ⟨s(⟨x, hxy.left_mem⟩, ⟨y, hxy.right_mem⟩), ?_, ?_⟩
-      · rw [SimpleGraph.mem_edgeSet]
-        exact ⟨fun h ↦ hne (Subtype.ext (by rw [← hpx, ← hpy, h])), hxy⟩
-      · rw [Sym2.map_mk, Sym2.map_mk, hpx, hpy]
+      obtain ⟨-, x, y, hxy, rfl, rfl⟩ := (SimpleGraph.map_adj' _ _ _ _).mp hz
+      exact ⟨s(x, y), hxy, rfl⟩
   rw [mul_add, mul_div_cancel₀ _ hc.ne']
   refine le_add_of_nonneg_of_le (mul_nonneg hc.le (Nat.cast_nonneg _)) (mod_cast ?_)
   rw [← ncard_image_of_injective _ (Sym2.map.injective Subtype.val_injective)]

@@ -41,10 +41,13 @@ graph `G.toSimpleGraph.map p` on the labels, whose edges are described by
   number of cut edges.
 * `Graph.two_mul_ncard_labelCut_id_le`: a bound on the number of non-loop edges by the degrees.
 * `Graph.IsConnectedLabeling.comp`: merging parts along edges keeps a labelling connected.
-* `Graph.IsConnectedLabeling.isConnectedFamily`: nonempty parts of a connected labelling form a
-  connected family.
+* `Graph.IsConnectedLabeling.isConnectedFamily`: any finite set of nonempty parts of a connected
+  labelling is a connected family.
 * `Graph.IsConnectedFamily.exists_isConnectedLabeling`: the members of a connected family are parts
   of a connected labelling.
+* `Graph.image_edgeSet_quotientGraph_subset`: if the vertices of each member of a family are
+  labelled by that member, the quotient graph of the family is part of the quotient by the
+  labelling.
 -/
 
 public section
@@ -301,8 +304,7 @@ theorem IsConnectedLabeling.comp (hp : G.IsConnectedLabeling p) {f : ι → ι}
 
 /-! ### Connected families -/
 
-/-- The nonempty parts of a connected labelling over a finite set of labels form a connected
-family. -/
+/-- Any finite set of nonempty parts of a connected labelling is a connected family. -/
 theorem IsConnectedLabeling.isConnectedFamily (hp : G.IsConnectedLabeling p)
     {S : Finset (Set V)} (hS : ∀ A ∈ S, ∃ i ∈ range p, labelPart p i = A) :
     G.IsConnectedFamily S where
@@ -355,5 +357,21 @@ theorem IsConnectedFamily.exists_isConnectedLabeling {S : Finset (Set V)}
     · simpa [hy] using hmem ⟨y, hyG⟩
     · rintro rfl
       exact ⟨x.property, hpx x hx⟩
+
+/-- Let `p` be a labelling of the vertices by sets of vertices which labels the vertices of each
+member `A` of a family `S` by `A`. Then every edge of the quotient graph of `S` is an edge of the
+quotient of `G` by `p`. -/
+theorem image_edgeSet_quotientGraph_subset {S : Finset (Set V)} {p : V(G) → Set V}
+    (hp : ∀ A ∈ S, ∀ x : V(G), x.val ∈ A → p x = A) :
+    Sym2.map Subtype.val '' (G.quotientGraph S).edgeSet ⊆ (G.toSimpleGraph.map p).edgeSet := by
+  refine SimpleGraph.Hom.image_edgeSet_subset
+    (G := G.quotientGraph S) (G' := G.toSimpleGraph.map p) ⟨Subtype.val, fun {A B} hAB ↦ ?_⟩
+  obtain ⟨hne, x, hx, y, hy, hxy⟩ := quotientGraph_adj.mp hAB
+  have hpx := hp A A.property ⟨x, hxy.left_mem⟩ hx
+  have hpy := hp B B.property ⟨y, hxy.right_mem⟩ hy
+  have hne' : A.val ≠ B.val := Subtype.coe_ne_coe.mpr hne
+  refine (SimpleGraph.map_adj' _ _ _ _).mpr
+    ⟨hne', ⟨x, hxy.left_mem⟩, ⟨y, hxy.right_mem⟩, ⟨fun h ↦ hne' ?_, hxy⟩, hpx, hpy⟩
+  rw [← hpx, ← hpy, h]
 
 end Graph

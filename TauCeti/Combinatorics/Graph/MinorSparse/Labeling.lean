@@ -41,9 +41,9 @@ namespace Graph
 
 variable {V E ι : Type*} {G : Graph V E} {p : V(G) → ι} {c k : ℝ}
 
-/-- A labelling is `(c, k)`-sparse when, for every finite set `T` of labels, an edge of `G` joins
-the parts of at most `c (t + k)` pairs of distinct labels in `T`, where `t` is the number of labels
-in `T` whose parts are nonempty. -/
+/-- A labelling is `(c, k)`-sparse when, for every finite set `T` of labels, at most `c (t + k)`
+pairs of distinct labels in `T` have parts joined by an edge of `G`, where `t` is the number of
+labels in `T` whose parts are nonempty. -/
 def IsSparseLabeling (G : Graph V E) (p : V(G) → ι) (c k : ℝ) : Prop :=
   ∀ T : Finset ι, (((G.toSimpleGraph.map p).edgeSet ∩ T.sym2).ncard : ℝ) ≤
     c * (((T : Set ι) ∩ range p).ncard + k)
@@ -123,17 +123,10 @@ theorem isMinorSparse_iff_forall_isSparseLabeling :
   rw [hrange, ncard_coe_finset] at hT
   refine le_trans (mod_cast ?_) hT
   rw [← ncard_image_of_injective _ (Sym2.map.injective Subtype.val_injective)]
-  refine ncard_le_ncard ?_ ((Finset.finite_toSet _).subset inter_subset_right)
-  rintro _ ⟨z, hz, rfl⟩
+  refine ncard_le_ncard (subset_inter (image_edgeSet_quotientGraph_subset hpA) ?_)
+    ((Finset.finite_toSet _).subset inter_subset_right)
+  rintro _ ⟨z, -, rfl⟩
   induction z with
-  | mk A B =>
-    obtain ⟨hne, x, hx, y, hy, hxy⟩ := quotientGraph_adj.mp hz
-    have hpx := hpA A A.property ⟨x, hxy.left_mem⟩ hx
-    have hpy := hpA B B.property ⟨y, hxy.right_mem⟩ hy
-    have hne' : A.val ≠ B.val := fun h ↦ hne (Subtype.ext h)
-    refine ⟨?_, by simp [Sym2.map_mk]⟩
-    rw [Sym2.map_mk, SimpleGraph.mem_edgeSet, SimpleGraph.map_adj']
-    refine ⟨hne', ⟨x, hxy.left_mem⟩, ⟨y, hxy.right_mem⟩, ⟨fun h ↦ hne' ?_, hxy⟩, hpx, hpy⟩
-    rw [← hpx, ← hpy, h]
+  | mk A B => simp [Sym2.map_mk]
 
 end Graph
