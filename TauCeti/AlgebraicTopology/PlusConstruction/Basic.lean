@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.Subgroup.Sdiff
+public import TauCeti.AlgebraicTopology.Cellular.CellAttachment
 public import TauCeti.AlgebraicTopology.Homotopy.CellAttachment
 public import TauCeti.AlgebraicTopology.Homotopy.Relative.TwoCellAttachment
 public import TauCeti.AlgebraicTopology.Sphere.CubeQuotient
@@ -235,13 +236,13 @@ abbrev triple : TopTriple.{u} :=
 /-- The inner pair of `triple γ` is the pair `(Y, X)` of `TauCeti.TwoCellAttachment.basedPair γ`. -/
 lemma innerPair_obj_triple :
     TopTriple.innerPair.obj (triple γ) = (TwoCellAttachment.basedPair γ).pair :=
-  rfl
+  (rfl)
 
 /-- The outer pair of `triple γ` is the pair `(X⁺, Y)`. -/
 lemma outerPair_obj_triple :
     TopTriple.outerPair.obj (triple γ) =
       TopPair.of (TopCat.ofHom (twoCellIncl γ)) (isClosedEmbedding_twoCellIncl γ).isEmbedding :=
-  rfl
+  (rfl)
 
 /-- The total pair of `triple γ` is the pair `(X⁺, X)`. -/
 lemma totalPair_obj_triple :
@@ -252,17 +253,17 @@ lemma totalPair_obj_triple :
 /-- The `i`-th 3-cell of the plus construction as a map of pairs `(D³, S²) ⟶ (X⁺, Y)`. -/
 def threeCellPairMap (i : ι) :
     diskBoundaryPair.{u} 3 ⟶ TopTriple.outerPair.obj (triple γ) :=
-  TopPair.ofHom (threeCell γ i) (attachingMap γ i) (attachingMap_comp_twoCellIncl γ i)
+  cellAttachmentPairMap (attachingMap γ) i
 
 /-- On the disk, `threeCellPairMap γ i` is the characteristic map of the 3-cell. -/
 @[simp]
 lemma threeCellPairMap_fst (i : ι) : TopPair.Hom.fst (threeCellPairMap γ i) = threeCell γ i :=
-  (rfl)
+  cellAttachmentPairMap_fst (attachingMap γ) i
 
 /-- On the boundary sphere, `threeCellPairMap γ i` is the attaching map of the 3-cell. -/
 @[simp]
 lemma threeCellPairMap_snd (i : ι) : TopPair.Hom.snd (threeCellPairMap γ i) = attachingMap γ i :=
-  (rfl)
+  cellAttachmentPairMap_snd (attachingMap γ) i
 
 /-- The plus construction of a space of CW type has CW type. -/
 instance instCWType [CWType X] : CWType (PlusConstruction γ) :=
