@@ -20,7 +20,9 @@ import TauCeti.Geometry.Manifold.ModelWithCorners.Boundaryless
 `ModelWithCorners.isCompactPAdicAnalytic` passes from a compact analytic Lie group over the
 p-adics to the group-theoretic description by an open normal uniform pro-p subgroup.
 
-Small chart balls are subgroups by the left translation formula. The power map shrinks
+Compactness gives finite dimensionality, so we first transport the model to a coordinate
+space with the ultrametric sup norm. In this model the left translation formula shows
+that sufficiently small chart balls are subgroups. The power map shrinks
 their radii by the norm of the exponent. For exponent p this gives both convergence of
 iterated powers and openness of the Frattini subgroup. Commutators shrink the radius
 even faster, giving powerfulness with fourth powers at 2. Normality and uniformity
