@@ -36,8 +36,11 @@ that the weights of `E` occur in `F`. So `E` is also a `D`-comodule, and `F` is 
   for the tensor powers of `U` to give enough free comodules.
 * `TauCeti.ConstantGroup.IsSplitExtension.exists_containsEnoughFree_tensorPowRetractHull`: the
   existence of such a `U` on a finite projective module, if `G` is finitely generated.
-* `TauCeti.ConstantGroup.exists_forall_exists_isLeftResolution_tensorPower_semidirectProduct`:
-  resolutions for the powers of `D(G) ⋊ Γ` by finite sums of exterior products.
+* `TauCeti.ConstantGroup.IsSplitExtension.exists_forall_exists_isLeftResolution_tensorPower`:
+  resolutions for the powers of `L` by finite sums of exterior products, if `G` is finitely
+  generated.
+* `TauCeti.ConstantGroup.exists_forall_exists_isLeftResolution_tensorPower_semidirectProduct`: the
+  case of `D(G) ⋊ Γ`.
 
 ## References
 
@@ -110,6 +113,36 @@ theorem IsSplitExtension.exists_containsEnoughFree_tensorPowRetractHull [IsMulFG
   exact ⟨U, hU, h.containsEnoughFree_tensorPowRetractHull U (S := Set.range wt)
     (Set.forall_mem_range.mpr fun i ↦ (hUwt i).hasSplitWeight_corestrict_obj) hwt (hUwt 0)⟩
 
+/-- **Resolutions by exterior products for powers of a split extension.** Let `L` be a split
+extension of a finite group `Γ` by `D(G)` with `G` finitely generated, and let `I` be a finite set.
+There is a single representation `U` of `L` over `R` on a finite projective module, such that for
+every `R`-algebra `A` in the universe of `R`, every representation of `L^I` over `A` on a finite
+projective module has a left resolution as in
+`TauCeti.FGComoduleCat.exists_isLeftResolution_iteratedTensorProduct`. Its terms are extensions of
+scalars of finite sums of exterior products of retracts of finite sums of tensor powers of `U`, and
+only finitely many weights occur in it. -/
+theorem IsSplitExtension.exists_forall_exists_isLeftResolution_tensorPower [IsMulFG G]
+    (I : Type*) [Finite I] :
+    letI H : CommHopfAlgCat R := .of R C
+    letI L := CommHopfAlgCat.tensorPower R H I
+    ∃ U : FGComoduleCat.{u, u, u} R H, isProjective R H U ∧
+      ∀ (A : Type u) [CommRing A] [Algebra R A] (V : FGComoduleCat.{u, u, u} A (A ⊗[R] L)),
+        isProjective A _ V →
+        ∃ (K : ChainComplex (FGComoduleCat.{u, u, u} A (A ⊗[R] L)) ℕ) (ε : K.X 0 ⟶ V),
+          FGComoduleCat.IsLeftResolution ε ∧
+            (∀ n, isProjective A _ (K.X n) ∧
+              (sumsOfExteriorProducts fun _ : I ↦ tensorPowRetractHull U ⊓ isProjective R H).map
+                (FGComoduleCat.baseChange.{u, u, u, u} R L A) (K.X n) ∧
+              tensorPowRetractHull ((FGComoduleCat.baseChange.{u, u, u, u} R L A).obj
+                (⨁ fun i : I ↦ (corestrict
+                  (CommHopfAlgCat.includeFactor R (fun _ ↦ H) i).hom.toCoalgHom).obj U))
+                (K.X n)) ∧
+            ∀ {X : Type*} (f : A ⊗[R] L →ₗc[A] MonoidAlgebra A X),
+              ∃ S : Finset X, ∀ n, ∀ x ∉ S, DiagonalizableGroup.weightSpace (K.X n) f x = ⊥ := by
+  obtain ⟨U, hU, hU'⟩ := h.exists_containsEnoughFree_tensorPowRetractHull
+  exact ⟨U, hU, fun A _ _ V hV ↦
+    exists_isLeftResolution_iteratedTensorProduct (H := fun _ ↦ .of R C) (fun _ ↦ hU') A V hV⟩
+
 end Generator
 
 /-- **Resolutions by exterior products for `(D(G) ⋊ Γ)^I`.** Let a finite group `Γ` act on a
@@ -145,11 +178,8 @@ theorem exists_forall_exists_isLeftResolution_tensorPower_semidirectProduct
                   (CommHopfAlgCat.includeFactor R (fun _ ↦ H) i).hom.toCoalgHom).obj U))
                 (K.X n)) ∧
             ∀ {X : Type*} (f : A ⊗[R] L →ₗc[A] MonoidAlgebra A X),
-              ∃ S : Finset X, ∀ n, ∀ x ∉ S, DiagonalizableGroup.weightSpace (K.X n) f x = ⊥ := by
-  obtain ⟨U, hU, h⟩ :=
-    (isSplitExtension_semidirectProduct_monoidAlgebraAut R Γ
-      G).exists_containsEnoughFree_tensorPowRetractHull
-  exact ⟨U, hU, fun A _ _ V hV ↦
-    exists_isLeftResolution_iteratedTensorProduct (fun _ ↦ h) A V hV⟩
+              ∃ S : Finset X, ∀ n, ∀ x ∉ S, DiagonalizableGroup.weightSpace (K.X n) f x = ⊥ :=
+  (isSplitExtension_semidirectProduct_monoidAlgebraAut R Γ
+    G).exists_forall_exists_isLeftResolution_tensorPower I
 
 end TauCeti.ConstantGroup

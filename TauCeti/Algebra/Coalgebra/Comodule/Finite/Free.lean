@@ -266,26 +266,26 @@ def baseChangeFreeIso :
   -- `A ⊗[R] (WithConv (Module.Dual R C) ⊗[R] K)` with the structure `Comodule.baseChange`.
   (isoOfLinearEquiv (M := free A (A ⊗[R] C) (A ⊗[R] K))
     (N := (baseChange.{u, v, max u v w, max u x} R C A).obj (free R C K))
-    (Comodule.freeBaseChangeEquiv R C K A).symm <| by
+    (Comodule.baseChangeFreeEquiv R C K A).symm <| by
       let := Comodule.baseChange (R := R) (H := C) (M := WithConv (Module.Dual R C) ⊗[R] K) A
       rw [← Comodule.freeBaseChangeHom_toLinearMap]
       exact (Comodule.freeBaseChangeHom R C K A).map_coact).symm
 
-/-- The isomorphism `baseChangeFreeIso` is `Comodule.freeBaseChangeEquiv` on the underlying
+/-- The isomorphism `baseChangeFreeIso` is `Comodule.baseChangeFreeEquiv` on the underlying
 modules. -/
 @[simp]
 theorem baseChangeFreeIso_hom_toLinearMap :
     (baseChangeFreeIso R C K A).hom.hom.toLinearMap =
-      (Comodule.freeBaseChangeEquiv R C K A).toLinearMap :=
+      (Comodule.baseChangeFreeEquiv R C K A).toLinearMap :=
   (isoOfLinearEquiv_inv_toLinearMap _ _).trans
-    (congrArg _ (Comodule.freeBaseChangeEquiv R C K A).symm_symm)
+    (congrArg _ (Comodule.baseChangeFreeEquiv R C K A).symm_symm)
 
-/-- The inverse of `baseChangeFreeIso` is the inverse of `Comodule.freeBaseChangeEquiv` on the
+/-- The inverse of `baseChangeFreeIso` is the inverse of `Comodule.baseChangeFreeEquiv` on the
 underlying modules. -/
 @[simp]
 theorem baseChangeFreeIso_inv_toLinearMap :
     (baseChangeFreeIso R C K A).inv.hom.toLinearMap =
-      (Comodule.freeBaseChangeEquiv R C K A).symm.toLinearMap :=
+      (Comodule.baseChangeFreeEquiv R C K A).symm.toLinearMap :=
   isoOfLinearEquiv_hom_toLinearMap _ _
 
 end BaseChange

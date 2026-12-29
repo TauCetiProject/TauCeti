@@ -19,7 +19,7 @@ scalar extension to `A` of the free `C`-comodule on an `R`-module `M` is the fre
 
 ## Main declarations
 
-* `TauCeti.Comodule.freeBaseChangeEquiv`: the linear equivalence of underlying modules.
+* `TauCeti.Comodule.baseChangeFreeEquiv`: the linear equivalence of underlying modules.
 * `TauCeti.Comodule.freeBaseChangeHom`: its inverse, as a morphism of comodules. It is the free lift
   of the inclusion of generators.
 
@@ -43,7 +43,7 @@ variable (R C M) in
 /-- The underlying modules of the scalar extension of the free comodule on `M` and of the free
 comodule on `A ⊗[R] M` are identified by `a ⊗ (φ ⊗ m) ↦ (a • φ_A) ⊗ (1 ⊗ m)`, where `φ_A` is the
 scalar extension of the functional `φ`. -/
-def freeBaseChangeEquiv :
+def baseChangeFreeEquiv :
     A ⊗[R] (WithConv (Module.Dual R C) ⊗[R] M) ≃ₗ[A]
       WithConv (Module.Dual A (A ⊗[R] C)) ⊗[A] (A ⊗[R] M) :=
   TensorProduct.AlgebraTensorModule.distribBaseChange R A _ M ≪≫ₗ
@@ -51,12 +51,12 @@ def freeBaseChangeEquiv :
 
 /-- The comparison on pure tensors. -/
 @[simp]
-theorem freeBaseChangeEquiv_tmul (a : A) (φ : WithConv (Module.Dual R C)) (m : M) :
-    freeBaseChangeEquiv R C M A (a ⊗ₜ (φ ⊗ₜ m)) = (a • baseChangeDual A φ) ⊗ₜ (1 ⊗ₜ m) := by
+theorem baseChangeFreeEquiv_tmul (a : A) (φ : WithConv (Module.Dual R C)) (m : M) :
+    baseChangeFreeEquiv R C M A (a ⊗ₜ (φ ⊗ₜ m)) = (a • baseChangeDual A φ) ⊗ₜ (1 ⊗ₜ m) := by
   have h : ConvolutionDual.baseChangeLinearEquiv R A C (a ⊗ₜ φ) = a • baseChangeDual A φ := by
     ext
     simp [Algebra.smul_def, mul_comm]
-  simp [freeBaseChangeEquiv, h]
+  simp [baseChangeFreeEquiv, h]
 
 variable [Coalgebra R C]
 
@@ -79,14 +79,14 @@ theorem freeBaseChangeHom_one_tmul (a : A) (m : M) :
     freeBaseChangeHom R C M A (1 ⊗ₜ (a ⊗ₜ m)) = a ⊗ₜ (1 ⊗ₜ m) := by
   simp [freeBaseChangeHom]
 
-/-- The morphism `freeBaseChangeHom` is the inverse of `freeBaseChangeEquiv`. -/
+/-- The morphism `freeBaseChangeHom` is the inverse of `baseChangeFreeEquiv`. -/
 @[simp]
 theorem freeBaseChangeHom_toLinearMap :
     letI := baseChange (R := R) (H := C) (M := WithConv (Module.Dual R C) ⊗[R] M) A
-    (freeBaseChangeHom R C M A).toLinearMap = (freeBaseChangeEquiv R C M A).symm.toLinearMap := by
+    (freeBaseChangeHom R C M A).toLinearMap = (baseChangeFreeEquiv R C M A).symm.toLinearMap := by
   let := baseChange (R := R) (H := C) (M := WithConv (Module.Dual R C) ⊗[R] M) A
   suffices h : (freeBaseChangeHom R C M A).toLinearMap ∘ₗ
-      (freeBaseChangeEquiv R C M A).toLinearMap = .id by
+      (baseChangeFreeEquiv R C M A).toLinearMap = .id by
     exact (LinearEquiv.eq_comp_toLinearMap_symm _ _).mpr h
   refine LinearMap.ext_one_tmul_tmul fun φ m ↦ ?_
   simp [freeBaseChangeHom, TensorProduct.smul_tmul']
@@ -97,6 +97,6 @@ theorem freeBaseChangeHom_bijective :
     Function.Bijective (freeBaseChangeHom R C M A) := by
   let := baseChange (R := R) (H := C) (M := WithConv (Module.Dual R C) ⊗[R] M) A
   rw [← Hom.coe_toLinearMap, freeBaseChangeHom_toLinearMap]
-  exact (freeBaseChangeEquiv R C M A).symm.bijective
+  exact (baseChangeFreeEquiv R C M A).symm.bijective
 
 end TauCeti.Comodule

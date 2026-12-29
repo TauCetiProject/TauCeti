@@ -168,7 +168,6 @@ variable {R : Type u} [CommSemiring R] {C : Type v} {D : Type w} [AddCommMonoid 
   [Coalgebra R C] [AddCommMonoid D] [Module R D] [Coalgebra R D]
 
 /-- Corestriction does not change whether the underlying module is projective. -/
-@[simp]
 theorem isProjective_corestrict_obj_iff (f : C →ₗc[R] D) (M : FGComoduleCat.{u, v, x} R C) :
     isProjective R D ((corestrict f).obj M) ↔ isProjective R C M :=
   -- By `corestrict_obj_coe` both comodules have the same carrier, and the module structure is also

@@ -66,7 +66,7 @@ theorem includeFactor_diagonalHom (i : I) :
 /-- On elements, the restriction to the diagonal is `p` on each factor. -/
 theorem diagonalHom_includeFactor_apply (i : I) (x : H) :
     (diagonalHom p I).hom ((includeFactor R (fun _ : I ↦ H) i).hom x) = p.hom x :=
-  iteratedTensorProductDesc_includeFactor_apply R (fun _ ↦ H) (fun _ ↦ p) i x
+  includeFactor_iteratedTensorProductDesc_apply R (fun _ ↦ H) (fun _ ↦ p) i x
 
 /-- The pullback of functions along `G^J → G^I` does not change the restriction to the diagonal. -/
 @[reassoc (attr := simp)]
