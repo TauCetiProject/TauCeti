@@ -124,6 +124,14 @@ private theorem cond_castSucc_succ_pos (hN : N.graph = pathGraph (n + 1)) (k : F
 
 /-! ### The equilibrium potential and the capacity between two states -/
 
+/-- There are no edges between `a` and `b` when `b ≤ a`. -/
+private theorem sum_filter_le_castSucc_succ_le_eq_zero {M : Type*} [AddCommMonoid M]
+    {a b : Fin (n + 1)} (hba : b ≤ a) (g : Fin n → M) :
+    ∑ k : Fin n with a ≤ k.castSucc ∧ k.succ ≤ b, g k = 0 := by
+  refine sum_eq_zero fun k hk => ?_
+  simp only [mem_filter, Fin.le_def, Fin.val_castSucc, Fin.val_succ] at hk hba
+  omega
+
 /-- The series resistance of the edges between `a` and `b` is positive when `a < b`. -/
 private theorem sum_inv_cond_pos (hN : N.graph = pathGraph (n + 1)) {a b : Fin (n + 1)}
     (hab : a < b) :
@@ -175,9 +183,7 @@ theorem hitBefore_eq_sum_div_of_graph_eq_pathGraph (hN : N.graph = pathGraph (n 
         ∑ k : Fin n with a ≤ k.castSucc ∧ k.succ ≤ b, (N.cond k.castSucc k.succ)⁻¹ := by
   rcases hab.eq_or_lt with rfl | hab
   · rw [hitBefore_self, Pi.zero_apply, eq_comm, div_eq_zero_iff]
-    refine Or.inl (sum_eq_zero fun k hk => ?_)
-    simp only [mem_filter, le_min_iff, Fin.le_def, Fin.val_castSucc, Fin.val_succ] at hk
-    omega
+    exact Or.inl (sum_filter_le_castSucc_succ_le_eq_zero (min_le_right _ _) _)
   have hR := sum_inv_cond_pos hN hab
   have hf := sum_cond_mul_sub_sum_div hN hab
   set R := ∑ k : Fin n with a ≤ k.castSucc ∧ k.succ ≤ b, (N.cond k.castSucc k.succ)⁻¹
@@ -189,9 +195,8 @@ theorem hitBefore_eq_sum_div_of_graph_eq_pathGraph (hN : N.graph = pathGraph (n 
     fun v => ⟨a, Or.inl rfl, hN ▸ preconnected_pathGraph (n + 1) v a⟩) x
   · rintro v (rfl | rfl)
     · rw [hitBefore_eq_zero_of_mem rfl]
-      refine (div_eq_zero_iff.2 (Or.inl (sum_eq_zero fun k hk => ?_))).symm
-      simp only [mem_filter, le_min_iff, Fin.le_def, Fin.val_castSucc, Fin.val_succ] at hk
-      omega
+      exact (div_eq_zero_iff.2
+        (Or.inl (sum_filter_le_castSucc_succ_le_eq_zero (min_le_left _ _) _))).symm
     · rw [hitBefore_eq_one_of_mem_of_notMem rfl hab.ne']
       simp only [f, min_self]
       exact (div_self hR.ne').symm
@@ -230,14 +235,33 @@ theorem effResistance_eq_sum_of_graph_eq_pathGraph (hN : N.graph = pathGraph (n 
     N.effResistance a b =
       ∑ k : Fin n with a ≤ k.castSucc ∧ k.succ ≤ b, (N.cond k.castSucc k.succ)⁻¹ := by
   rcases hab.eq_or_lt with rfl | hab
-  · rw [effResistance_self, eq_comm]
-    refine sum_eq_zero fun k hk => ?_
-    simp only [mem_filter, Fin.le_def, Fin.val_castSucc, Fin.val_succ] at hk
-    omega
+  · exact (effResistance_self _ _).trans (sum_filter_le_castSucc_succ_le_eq_zero le_rfl _).symm
   rw [← inv_inj, ← capacity_singleton_eq_inv_sum_of_graph_eq_pathGraph hN hab,
     capacity_singleton (hN ▸ preconnected_pathGraph (n + 1)) hab.ne]
 
 /-! ### Mean hitting times -/
+
+/-- The mean hitting time of `b` from `x`, read in `ℝ`, as a double sum: if `cap({x}, {b}) * R = 1`
+and each state `y` contributes `R * c y * P_y(τ_x < τ_b) = ∑ r k * c y` over the `k ∈ s` with
+`Q k y`, then `E_x τ_b = ∑ k ∈ s, r k * ∑ y with Q k y, c y`. -/
+private theorem toReal_meanHittingTime_walk_eq_sum_of_mul_hitBefore
+    (hconn : N.graph.Preconnected) {x b : Fin (n + 1)} {R : ℝ}
+    (hcap : N.capacity {x} {b} * R = 1) (s : Finset (Fin n)) (r : Fin n → ℝ)
+    (Q : Fin n → Fin (n + 1) → Prop) [∀ k y, Decidable (Q k y)]
+    (hy : ∀ y, R * (N.weight y * N.hitBefore {x} {b} y) =
+      ∑ k ∈ s, if Q k y then r k * N.weight y else 0) :
+    (N.walk.meanHittingTime (Measure.dirac x) {b}).toReal =
+      ∑ k ∈ s, r k * ∑ y with Q k y, N.weight y := by
+  have hR : R ≠ 0 := by
+    rintro rfl
+    rw [mul_zero] at hcap
+    exact zero_ne_one hcap
+  -- `cap({x}, {b}) * E_x τ_b = ∑ y, c y * P_y(τ_x < τ_b)`.
+  have h := N.capacity_mul_toReal_meanHittingTime (B := {b})
+    (fun v => ⟨b, mem_singleton_self b, hconn v b⟩) x
+  rw [coe_singleton, eq_inv_of_mul_eq_one_left hcap, inv_mul_eq_iff_eq_mul₀ hR, mul_sum,
+    sum_congr rfl fun y _ => hy y, sum_comm] at h
+  simpa only [← sum_filter, ← mul_sum] using h
 
 /-- Below `b`, the mean hitting time of `b` from `x` is the sum, over the edges `k` between `x` and
 `b`, of `r k` times the weight of the states below the edge. -/
@@ -248,31 +272,19 @@ private theorem toReal_meanHittingTime_walk_eq_sum_of_lt (hN : N.graph = pathGra
         (N.cond k.castSucc k.succ)⁻¹ * ∑ j with j ≤ k.castSucc, N.weight j := by
   have hconn : N.graph.Preconnected := hN ▸ preconnected_pathGraph (n + 1)
   have hR := sum_inv_cond_pos hN hxb
-  -- `cap({x}, {b}) * E_x τ_b = ∑ y, c y * P_y(τ_x < τ_b)`, and `cap({x}, {b}) = 1 / R`.
-  have hcap := N.capacity_mul_toReal_meanHittingTime (B := {b})
-    (fun v => ⟨b, mem_singleton_self b, hconn v b⟩) x
-  rw [coe_singleton, capacity_singleton_eq_inv_sum_of_graph_eq_pathGraph hN hxb,
-    inv_mul_eq_iff_eq_mul₀ hR.ne'] at hcap
-  set R := ∑ k : Fin n with x ≤ k.castSucc ∧ k.succ ≤ b, (N.cond k.castSucc k.succ)⁻¹
+  refine toReal_meanHittingTime_walk_eq_sum_of_mul_hitBefore hconn
+    (by rw [capacity_singleton_eq_inv_sum_of_graph_eq_pathGraph hN hxb, inv_mul_cancel₀ hR.ne'])
+    _ _ (fun k y => y ≤ k.castSucc) fun y => ?_
   -- By `P_y(τ_x < τ_b) = 1 - P_y(τ_b < τ_x)`, each `y` contributes `r k * c y` for the edges `k`
   -- between `x` and `b` above `y`.
-  have hy (y : Fin (n + 1)) : R * (N.weight y * N.hitBefore {x} {b} y) =
-      ∑ k : Fin n, if (x ≤ k.castSucc ∧ k.succ ≤ b) ∧ y ≤ k.castSucc then
-        (N.cond k.castSucc k.succ)⁻¹ * N.weight y else 0 := by
-    rw [eq_sub_of_add_eq (hitBefore_add_hitBefore (Set.disjoint_singleton.2 hxb.ne)
-        ⟨x, Set.mem_union_left _ rfl, hconn y x⟩),
-      hitBefore_eq_sum_div_of_graph_eq_pathGraph hN hxb.le, mul_left_comm, mul_one_sub,
-      mul_div_cancel₀ _ hR.ne']
-    simp only [R, sum_filter, ← sum_sub_distrib, mul_sum]
-    refine sum_congr rfl fun k _ => ?_
-    simp only [le_min_iff, Fin.le_def, Fin.val_castSucc, Fin.val_succ]
-    split_ifs <;> first | (exfalso; omega) | ring
-  rw [hcap, mul_sum, sum_congr rfl fun y _ => hy y, sum_comm, sum_filter]
+  rw [eq_sub_of_add_eq (hitBefore_add_hitBefore (Set.disjoint_singleton.2 hxb.ne)
+      ⟨x, Set.mem_union_left _ rfl, hconn y x⟩),
+    hitBefore_eq_sum_div_of_graph_eq_pathGraph hN hxb.le, mul_left_comm, mul_one_sub,
+    mul_div_cancel₀ _ hR.ne']
+  simp only [sum_filter, ← sum_sub_distrib, mul_sum]
   refine sum_congr rfl fun k _ => ?_
-  split_ifs with hk
-  · rw [sum_filter, mul_sum]
-    exact sum_congr rfl fun y _ => by simp [hk, mul_ite]
-  · exact sum_eq_zero fun y _ => ite_eq_right fun h => hk h.1
+  simp only [le_min_iff, Fin.le_def, Fin.val_castSucc, Fin.val_succ]
+  split_ifs <;> first | (exfalso; omega) | ring
 
 /-- Above `b`, the mean hitting time of `b` from `x` is the sum, over the edges `k` between `b` and
 `x`, of `r k` times the weight of the states above the edge. -/
@@ -281,31 +293,19 @@ private theorem toReal_meanHittingTime_walk_eq_sum_of_gt (hN : N.graph = pathGra
     (N.walk.meanHittingTime (Measure.dirac x) {b}).toReal =
       ∑ k : Fin n with b ≤ k.castSucc ∧ k.succ ≤ x,
         (N.cond k.castSucc k.succ)⁻¹ * ∑ j with k.succ ≤ j, N.weight j := by
-  have hconn : N.graph.Preconnected := hN ▸ preconnected_pathGraph (n + 1)
   have hR := sum_inv_cond_pos hN hbx
-  -- `cap({x}, {b}) * E_x τ_b = ∑ y, c y * P_y(τ_x < τ_b)`, and `cap({x}, {b}) = cap({b}, {x})`
-  -- `= 1 / R`.
-  have hcap := N.capacity_mul_toReal_meanHittingTime (B := {b})
-    (fun v => ⟨b, mem_singleton_self b, hconn v b⟩) x
-  rw [coe_singleton, capacity_comm (disjoint_singleton.2 hbx.ne'),
-    capacity_singleton_eq_inv_sum_of_graph_eq_pathGraph hN hbx,
-    inv_mul_eq_iff_eq_mul₀ hR.ne'] at hcap
-  set R := ∑ k : Fin n with b ≤ k.castSucc ∧ k.succ ≤ x, (N.cond k.castSucc k.succ)⁻¹
+  -- `cap({x}, {b}) = cap({b}, {x})`.
+  refine toReal_meanHittingTime_walk_eq_sum_of_mul_hitBefore (hN ▸ preconnected_pathGraph (n + 1))
+    (by rw [capacity_comm (disjoint_singleton.2 hbx.ne'),
+      capacity_singleton_eq_inv_sum_of_graph_eq_pathGraph hN hbx, inv_mul_cancel₀ hR.ne'])
+    _ _ (fun k y => k.succ ≤ y) fun y => ?_
   -- Each `y` contributes `r k * c y` for the edges `k` between `b` and `x` below `y`.
-  have hy (y : Fin (n + 1)) : R * (N.weight y * N.hitBefore {x} {b} y) =
-      ∑ k : Fin n, if (b ≤ k.castSucc ∧ k.succ ≤ x) ∧ k.succ ≤ y then
-        (N.cond k.castSucc k.succ)⁻¹ * N.weight y else 0 := by
-    rw [hitBefore_eq_sum_div_of_graph_eq_pathGraph hN hbx.le, mul_left_comm,
-      mul_div_cancel₀ _ hR.ne', sum_filter, mul_sum]
-    refine sum_congr rfl fun k _ => ?_
-    simp only [le_min_iff, Fin.le_def, Fin.val_castSucc, Fin.val_succ]
-    split_ifs <;> first | (exfalso; omega) | ring
-  rw [hcap, mul_sum, sum_congr rfl fun y _ => hy y, sum_comm, sum_filter]
+  rw [hitBefore_eq_sum_div_of_graph_eq_pathGraph hN hbx.le, mul_left_comm,
+    mul_div_cancel₀ _ hR.ne', mul_sum]
+  simp only [sum_filter]
   refine sum_congr rfl fun k _ => ?_
-  split_ifs with hk
-  · rw [sum_filter, mul_sum]
-    exact sum_congr rfl fun y _ => by simp [hk, mul_ite]
-  · exact sum_eq_zero fun y _ => ite_eq_right fun h => hk h.1
+  simp only [le_min_iff, Fin.le_def, Fin.val_castSucc, Fin.val_succ]
+  split_ifs <;> first | (exfalso; omega) | ring
 
 /-- **The mean hitting time of a state of a path, in `ℝ`.** On a network whose graph is the path
 `0 — 1 — ⋯ — n`, the mean time for the walk from `x` to hit `b`, read in `ℝ`, is the double sum
@@ -321,19 +321,13 @@ theorem toReal_meanHittingTime_walk_eq_sum_of_graph_eq_pathGraph
           (N.cond k.castSucc k.succ)⁻¹ * ∑ j with k.succ ≤ j, N.weight j := by
   rcases lt_trichotomy x b with hxb | rfl | hbx
   · rw [toReal_meanHittingTime_walk_eq_sum_of_lt hN hxb,
-      sum_eq_zero (s := {k : Fin n | b ≤ k.castSucc ∧ k.succ ≤ x}) fun k hk => ?_, add_zero]
-    simp only [mem_filter, Fin.le_def, Fin.val_castSucc, Fin.val_succ] at hk hxb
-    omega
+      sum_filter_le_castSucc_succ_le_eq_zero hxb.le, add_zero]
   · -- At `b` both sides vanish.
     rw [Kernel.meanHittingTime_dirac_of_mem (measurableSet_singleton x) rfl, ENNReal.toReal_zero,
-      sum_eq_zero fun k hk => ?_, sum_eq_zero fun k hk => ?_, add_zero]
-    all_goals
-      simp only [mem_filter, Fin.le_def, Fin.val_castSucc, Fin.val_succ] at hk
-      omega
+      sum_filter_le_castSucc_succ_le_eq_zero le_rfl, sum_filter_le_castSucc_succ_le_eq_zero le_rfl,
+      add_zero]
   · rw [toReal_meanHittingTime_walk_eq_sum_of_gt hN hbx,
-      sum_eq_zero (s := {k : Fin n | x ≤ k.castSucc ∧ k.succ ≤ b}) fun k hk => ?_, zero_add]
-    simp only [mem_filter, Fin.le_def, Fin.val_castSucc, Fin.val_succ] at hk hbx
-    omega
+      sum_filter_le_castSucc_succ_le_eq_zero hbx.le, zero_add]
 
 /-- **The mean hitting time of a state of a path.** On a network whose graph is the path
 `0 — 1 — ⋯ — n`, the mean time for the walk from `x` to hit `b` is the double sum
