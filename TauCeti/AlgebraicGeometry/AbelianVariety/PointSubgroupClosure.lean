@@ -200,11 +200,10 @@ theorem finite_of_dim_pointSubgroupClosureIdentityComponent_eq_zero
     exact Set.subsingleton_range _
   have := GroupScheme.finite_points_of_subsingleton_connectedComponent he
   -- Every point of `H` lifts to a rational point of the closure.
-  have hlift : ∀ h : H, ∃ q : 𝟙_ (Over (Spec (.of K))) ⟶ G.X, q ≫ C.val.arrow.hom.hom = h :=
-    fun h ↦ (ClosedSubgroupScheme.exists_comp_ofPointSubgroup_arrow_iff (G := Grp.mk A.toOver)
-      H).2 (subset_closure ⟨h, h.property, rfl⟩)
-  choose q hq using hlift
-  exact Finite.of_injective q fun h₁ h₂ h₁₂ ↦ Subtype.ext (by rw [← hq, ← hq, h₁₂])
+  exact Set.finite_coe_iff.mpr <|
+    (Set.finite_range fun q : 𝟙_ (Over (Spec (.of K))) ⟶ G.X ↦ q ≫ C.val.arrow.hom.hom).subset
+      fun p hp ↦ (ClosedSubgroupScheme.exists_comp_ofPointSubgroup_arrow_iff
+        (G := Grp.mk A.toOver) H).2 (subset_closure ⟨p, hp, rfl⟩)
 
 variable {A H}
 

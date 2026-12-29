@@ -479,10 +479,9 @@ theorem subsingleton_connectedComponent_pointValue
   have hq : τ (Over.pointValue q) = Over.pointValue η[G] := by
     dsimp only [τ]
     rw [← Over.pointValue_mul, inv_mul_cancel, Over.pointValue_one]
-  intro y hy z hz
   have hsub := τ.continuous.image_connectedComponent_subset (Over.pointValue q)
   rw [hq] at hsub
-  exact hτ (he (hsub ⟨y, hy, rfl⟩) (hsub ⟨z, hz, rfl⟩))
+  exact Set.subsingleton_of_image hτ.injOn (he.anti hsub)
 
 /-- A group scheme over a field with finitely many connected components, in which the connected
 component of the identity is a point, has finitely many rational points. -/

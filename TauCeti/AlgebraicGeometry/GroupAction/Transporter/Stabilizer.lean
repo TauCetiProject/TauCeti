@@ -30,8 +30,8 @@ field, although it may be nonreduced.
 * `TauCeti.SchemeAction.mem_stabilizer_support_of_transporterIdeal_le_ker`: rational points of the
   closed transporter of `D` into itself stabilize the support of `D`.
 * `TauCeti.SchemeAction.isFinite_transporterIdeal_subschemeι_comp_of_finite_stabilizer`: over an
-  algebraically closed field, the closed transporter of `D` into itself is finite as soon as the
-  stabilizer of the support of `D` is.
+  algebraically closed field, for `G` locally of finite type, the closed transporter of `D` into
+  itself is finite as soon as the stabilizer of the support of `D` is.
 -/
 
 public section

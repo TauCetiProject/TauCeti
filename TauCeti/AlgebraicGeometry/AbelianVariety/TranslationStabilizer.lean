@@ -93,9 +93,8 @@ theorem exists_range_subset_of_infinite_translationStabilizer [PerfectField K]
     have hb : Hom.toSchemeHom (A.pointSubgroupClosureIdentityComponentι H) b ∈
         closure (Over.pointValue '' (H : Set (𝟙_ (Over (Spec (.of K))) ⟶ A.toOver))) := by
       rw [← ClosedSubgroupScheme.range_ofPointSubgroup_arrow (G := Grp.mk A.toOver)]
-      have := range_pointSubgroupClosureIdentityComponentι A H ▸ Set.mem_range_self b
-      obtain ⟨c, -, hc⟩ := this
-      exact ⟨c, hc⟩
+      exact Set.image_subset_range _ _
+        (range_pointSubgroupClosureIdentityComponentι A H ▸ Set.mem_range_self b)
     exact closure_pointValue_translationStabilizer_subset hZ hx hb
 
 variable [IsAlgClosed K]
