@@ -12,9 +12,10 @@ public import Mathlib.Algebra.Free
 
 The list of leaves records the generators in a formal non-associative product or sum, in order.
 Its length agrees with the existing free-magma length. The depth counts operations along the
-longest path from a leaf to the root, and is strictly smaller than the number of leaves.
-Both projections commute with relabelling. They support reasoning about evaluation trees
-without choosing an operation on the leaf values.
+longest path from a leaf to the root; it is strictly smaller than the number of leaves, and the
+number of leaves is at most `2 ^ depth`. Leaf list, depth, and length commute with relabelling,
+and relabellings compose functorially. They support reasoning about evaluation trees without
+choosing an operation on the leaf values.
 
 The leaf and depth constructions are adapted from `lean-NASC`
 (https://github.com/bjbraams/lean-NASC), `NASC/FloatingPoint/RoundingError.lean`.
@@ -67,6 +68,17 @@ theorem depth_lt_length (t : FreeMagma ι) : t.depth < t.length := by
     simp only [depth_mul, length]
     omega
 
+/-- A binary tree of depth `d` has at most `2 ^ d` leaves. -/
+@[to_additive length_le_two_pow_depth /-- A binary tree of depth `d` has at most `2 ^ d` leaves. -/]
+theorem length_le_two_pow_depth (t : FreeMagma ι) : t.length ≤ 2 ^ t.depth := by
+  induction t using FreeMagma.recOnMul with
+  | ih1 _ => simp
+  | ih2 a b iha ihb =>
+    have ha := Nat.pow_le_pow_right (by omega : 0 < 2) (Nat.le_max_left a.depth b.depth)
+    have hb := Nat.pow_le_pow_right (by omega : 0 < 2) (Nat.le_max_right a.depth b.depth)
+    simp only [length, depth_mul, Nat.pow_succ, Nat.mul_two]
+    omega
+
 @[to_additive (attr := simp)]
 theorem leaves_map (f : ι → κ) (t : FreeMagma ι) : (map f t).leaves = t.leaves.map f := by
   induction t using FreeMagma.recOnMul with
@@ -78,5 +90,18 @@ theorem depth_map (f : ι → κ) (t : FreeMagma ι) : (map f t).depth = t.depth
   induction t using FreeMagma.recOnMul with
   | ih1 i => simp
   | ih2 a b iha ihb => simp [iha, ihb]
+
+/-- Relabelling leaves preserves the number of leaves of a free magma element. -/
+@[to_additive (attr := simp)
+  /-- Relabelling leaves preserves the number of leaves of a free additive magma element. -/]
+theorem length_map (f : ι → κ) (t : FreeMagma ι) : (map f t).length = t.length := by
+  rw [← length_leaves, leaves_map, List.length_map, length_leaves]
+
+/-- Composing two leaf relabellings is the relabelling by their composition. -/
+@[to_additive (attr := simp)
+  /-- Composing two leaf relabellings is the relabelling by their composition. -/]
+theorem map_map {μ : Type*} (g : κ → μ) (f : ι → κ) (t : FreeMagma ι) :
+    map g (map f t) = map (g ∘ f) t :=
+  DFunLike.congr_fun (hom_ext (f := (map g).comp (map f)) (g := map (g ∘ f)) rfl) t
 
 end FreeMagma
