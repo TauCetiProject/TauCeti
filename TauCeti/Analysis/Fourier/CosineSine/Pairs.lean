@@ -191,7 +191,6 @@ theorem fourierSin_mul_gaussian_pi (hb : 0 < b.re) (ξ : ℝ) :
     inv_cpow _ _ (slitPlane_arg_ne_pi (.inl hb)),
     show (3 / 2 : ℂ) = 1 + 1 / 2 by norm_num, cpow_add _ _ hb0, cpow_one,
     show -(π : ℂ) ^ 2 * ξ ^ 2 / (π * b) = -π / b * ξ ^ 2 by field_simp]
-  rw [← mul_assoc, ← mul_assoc, ← mul_assoc, mul_comm I, mul_assoc _ I, mul_neg, I_mul_I]
-  ring
+  linear_combination (-(ξ / (b * b ^ (1 / 2 : ℂ)) * cexp (-π / b * ξ ^ 2))) * I_mul_I
 
 end TauCeti
