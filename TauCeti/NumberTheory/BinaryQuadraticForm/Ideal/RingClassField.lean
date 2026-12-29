@@ -62,7 +62,8 @@ without repetition (`ringClassArtinMap_primitiveReducedForms_bijective`), and th
 
 ## References
 
-* D. A. Cox, *Primes of the Form x² + ny²*, §7, Theorem 7.7, and §9, Theorem 9.18.
+* D. A. Cox, *Primes of the Form x² + ny²*, §7, Theorem 7.7, and §9, the isomorphisms after (9.1)
+  in the definition of the ring class field.
 -/
 
 public section

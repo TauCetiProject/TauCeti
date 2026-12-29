@@ -41,6 +41,8 @@ built: properness of the action makes the slice map injective after shrinking th
   critical along a slice is critical, when the slice map is a local diffeomorphism.
 * `TauCeti.isLocalDiffeomorph_smul_comp_of_isLocalDiffeomorph_smul`: composing slices with an
   equivariant local diffeomorphism gives slices.
+* `TauCeti.exists_smul_comp_eq_of_surjective`: composing slices that meet every orbit with an
+  equivariant surjection gives slices that meet every orbit.
 * `TauCeti.mfderiv_smul_slice_apply`: the differential `(ξ, v) ↦ ξ_M(σ s₀) + dσ v` of the slice
   map at `(1, s₀)`.
 * `TauCeti.isLocalDiffeomorphAt_smul_slice_iff`: the slice map is a local diffeomorphism at
@@ -145,6 +147,18 @@ theorem isLocalDiffeomorph_smul_comp_of_isLocalDiffeomorph_smul {n : ℕ∞ω}
     funext fun p ↦ (heG p.1 (σ p.2)).symm
   rw [hcomp]
   exact fun p ↦ (hΦ p).comp (hg := he _)
+
+omit [TopologicalSpace G] [TopologicalSpace M] [TopologicalSpace S] in
+/-- **Covering families of slices along an equivariant surjection.** If the slices `σ` meet every
+orbit of `M` and `e : M → N` is an equivariant surjection, the slices `e ∘ σ` meet every orbit of
+`N`. -/
+theorem exists_smul_comp_eq_of_surjective {N : Type*} [MulAction G N] {e : M → N}
+    (heG : ∀ (g : G) (m : M), e (g • m) = g • e m) (hsurj : Surjective e)
+    (hcov : ∀ m : M, ∃ g : G, ∃ s : S, g • σ s = m) (n : N) :
+    ∃ g : G, ∃ s : S, g • e (σ s) = n := by
+  obtain ⟨m, rfl⟩ := hsurj n
+  obtain ⟨g, s, rfl⟩ := hcov m
+  exact ⟨g, s, (heG g (σ s)).symm⟩
 
 /-- **Slice maps are differentiable.** If `σ` is differentiable at `s₀`, then the slice map
 `(h, s) ↦ h • σ s` is differentiable at `(g, s₀)` for every `g`. -/

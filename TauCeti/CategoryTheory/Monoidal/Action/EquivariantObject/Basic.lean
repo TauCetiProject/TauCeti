@@ -31,6 +31,9 @@ is an equivalence induces an equivalence between the categories of equivariant o
 equivariant object whose underlying object satisfies a property `P` stable under the action is an
 equivariant object of the full subcategory `P.FullSubcategory` (`TauCeti.EquivariantObject.lift`).
 
+The conjugation action on morphisms between underlying objects has the equivariant morphisms
+as its fixed points (`TauCeti.EquivariantObject.conjHom_eq_self_iff`).
+
 ## References
 
 * P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor Categories*, Mathematical Surveys and
@@ -135,6 +138,90 @@ instance : (forget H C).ReflectsIsomorphisms where
   reflects f h := by
     have : IsIso f.hom := h
     exact (isoMk (asIso f.hom) f.comm).isIso_hom
+
+section Conjugation
+
+variable {G C : Type*} [Monoid G] [Category* C] [MonoidalLeftAction (Discrete G) C]
+  {X Y Z : EquivariantObject G C}
+
+/-- The conjugate of a morphism `f : X.obj ⟶ Y.obj` by `g : G`: the twist of `f` by `g`,
+transported along the equivariant structures of `X` and `Y`. -/
+def conjHom (g : G) (f : X.obj ⟶ Y.obj) : X.obj ⟶ Y.obj :=
+  (X.iso (Discrete.mk g)).inv ≫ (Discrete.mk g) ⊴ₗ f ≫ (Y.iso (Discrete.mk g)).hom
+
+/-- The conjugate of `f` by `g` is `f` twisted by `g` between the equivariant structures. -/
+lemma conjHom_def (g : G) (f : X.obj ⟶ Y.obj) :
+    conjHom g f =
+      (X.iso (.mk g)).inv ≫ (Discrete.mk g) ⊴ₗ f ≫ (Y.iso (.mk g)).hom :=
+  (rfl)
+
+/-- A morphism is fixed by `g` precisely when it intertwines the two structure maps at `g`. -/
+lemma conjHom_eq_iff (g : G) (f : X.obj ⟶ Y.obj) :
+    conjHom g f = f ↔
+      (Discrete.mk g) ⊴ₗ f ≫ (Y.iso (.mk g)).hom = (X.iso (.mk g)).hom ≫ f := by
+  rw [conjHom_def, Iso.inv_comp_eq]
+
+/-- Conjugation by the unit fixes every morphism. -/
+@[simp]
+lemma conjHom_one (f : X.obj ⟶ Y.obj) : conjHom (1 : G) f = f := by
+  rw [conjHom_eq_iff]
+  -- `rw` cannot match the tensor unit until we unfold it to `.mk 1` in the discrete category.
+  change (𝟙_ (Discrete G)) ⊴ₗ f ≫ (Y.iso (𝟙_ _)).hom = (X.iso (𝟙_ _)).hom ≫ f
+  rw [iso_unit, iso_unit, MonoidalLeftAction.actionUnitIso_hom_naturality]
+
+/-- Conjugation does not change equivariant morphisms. -/
+@[simp]
+lemma conjHom_hom (g : G) (f : X ⟶ Y) : conjHom g f.hom = f.hom :=
+  (conjHom_eq_iff g f.hom).2 (f.comm _)
+
+/-- The fixed points of conjugation are exactly the equivariant morphisms. -/
+lemma conjHom_eq_self_iff (f : X.obj ⟶ Y.obj) :
+    (∀ g, conjHom g f = f) ↔ ∃ φ : X ⟶ Y, φ.hom = f := by
+  constructor
+  · intro h
+    exact ⟨{ hom := f, comm := fun ⟨g⟩ ↦ (conjHom_eq_iff g f).1 (h g) }, rfl⟩
+  · rintro ⟨φ, rfl⟩
+    exact fun g ↦ conjHom_hom g φ
+
+/-- Conjugation preserves composition. -/
+lemma conjHom_comp (g : G) (f : X.obj ⟶ Y.obj) (h : Y.obj ⟶ Z.obj) :
+    conjHom g (f ≫ h) = conjHom g f ≫ conjHom g h := by
+  simp [conjHom_def]
+
+/-- Conjugation commutes with postcomposition by an equivariant morphism. -/
+@[simp]
+lemma conjHom_comp_hom (g : G) (f : X.obj ⟶ Y.obj) (h : Y ⟶ Z) :
+    conjHom g (f ≫ h.hom) = conjHom g f ≫ h.hom := by
+  rw [conjHom_comp, conjHom_hom]
+
+/-- Conjugation commutes with precomposition by an equivariant morphism. -/
+@[simp]
+lemma conjHom_hom_comp (g : G) (h : X ⟶ Y) (f : Y.obj ⟶ Z.obj) :
+    conjHom g (h.hom ≫ f) = h.hom ≫ conjHom g f := by
+  rw [conjHom_comp, conjHom_hom]
+
+/-- Conjugation by a product is successive conjugation. -/
+lemma conjHom_mul (c g : G) (f : X.obj ⟶ Y.obj) :
+    conjHom (c * g) f = conjHom c (conjHom g f) := by
+  -- In both formulas, `.mk (c * g)` is `.mk c ⊗ .mk g` by definition.
+  have iso_mk_mul (A : EquivariantObject G C) :
+      (A.iso (.mk (c * g))).hom = (αₗ (Discrete.mk c) (Discrete.mk g) A.obj).hom ≫
+        (Discrete.mk c) ⊴ₗ (A.iso (.mk g)).hom ≫ (A.iso (.mk c)).hom :=
+    A.iso_tensor _ _
+  have hf : (Discrete.mk (c * g)) ⊴ₗ f = (αₗ (Discrete.mk c) (Discrete.mk g) X.obj).hom ≫
+      (Discrete.mk c) ⊴ₗ (Discrete.mk g) ⊴ₗ f ≫ (αₗ (Discrete.mk c) (Discrete.mk g) Y.obj).inv :=
+    tensor_actionHomRight _ _ _
+  rw [conjHom_def, Iso.inv_comp_eq, iso_mk_mul X, iso_mk_mul Y, hf]
+  simp [conjHom_def]
+
+/-- Twisting the conjugate of `f` by `g` with `c` gives the conjugate of `f` by `c * g`. -/
+@[reassoc]
+lemma actionHomRight_conjHom (c g : G) (f : X.obj ⟶ Y.obj) :
+    (Discrete.mk c) ⊴ₗ conjHom g f ≫ (Y.iso (Discrete.mk c)).hom =
+      (X.iso (Discrete.mk c)).hom ≫ conjHom (c * g) f := by
+  rw [conjHom_mul, ← Iso.inv_comp_eq, ← conjHom_def]
+
+end Conjugation
 
 section FullSubcategory
 

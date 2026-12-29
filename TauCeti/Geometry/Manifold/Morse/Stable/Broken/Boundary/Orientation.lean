@@ -51,11 +51,12 @@ minimum at the broken pairs of sign `1` and a local maximum at those of sign `-1
 (`IsMorseSmale.exists_isOrientingCoordinates_closure_morseTrajectoryPairs`, by which the integral
 Morse boundary squares to zero). Pulled back to `L(p, r)` and then to its unbroken trajectories,
 the coordinates give a homological orientation
-(`TauCeti.IsOrientingCoordinates.homologicalOrientation`), whose boundary orientation is the class
-of the point at an incoming end and minus that class at an outgoing end (in the namespace
+(`TauCeti.IsOrientingCoordinates.homologicalOrientation`), whose boundary orientation is minus the
+class of the point at an incoming end and that class at an outgoing end (in the namespace
 `TauCeti.IsOrientingCoordinates`,
-`coe_boundary_homologicalOrientation_apply_eq_localHomologyPointClass_of_isLocalMin` and
-`coe_boundary_homologicalOrientation_apply_eq_neg_localHomologyPointClass_of_isLocalMax`).
+`coe_boundary_homologicalOrientation_apply_eq_neg_localHomologyPointClass_of_isLocalMin` and
+`coe_boundary_homologicalOrientation_apply_eq_localHomologyPointClass_of_isLocalMax`). The
+orientation used here is the opposite one, which has the signs of the broken pairs at the ends.
 
 ## Main results
 
@@ -173,8 +174,10 @@ theorem exists_homologicalOrientation_coe_boundary_apply_eq_brokenTrajectorySign
   obtain ⟨U, φ, hφ, hQ⟩ := exists_isOrientingCoordinates_closure_morseTrajectoryPairs h hf 𝔬 hind
     j₂.property.1 h₂₁ j₁.property.2 hgap
   have hφL := hφ.comp Ψ.continuous Ψ.injective
-  refine ⟨(hφL.comp hι.continuous hι.injective).homologicalOrientation hE₁,
+  refine ⟨-(hφL.comp hι.continuous hι.injective).homologicalOrientation hE₁,
     fun q hpq hqr u v z hz ↦ ?_⟩
+  rw [HomologicalOrientation.boundary_neg, HomologicalOrientation.neg_apply,
+    LocalOrientation.coe_neg]
   set e₁ := h.morseBrokenTrajectorySpaceEquivSlice hf (hdense p q) hpq
   set e₂ := h.morseBrokenTrajectorySpaceEquivSlice hf (hdense q r) hqr
   have hmem : (q, (e₁ u : M), (e₂ v : M)) ∈ hX.morseBrokenTrajectorySet p r :=
@@ -186,11 +189,11 @@ theorem exists_homologicalOrientation_coe_boundary_apply_eq_brokenTrajectorySign
   obtain ⟨hmin, hmax⟩ := hQ (Ψ z) _ hmem <| (hΨ z).trans <| hz ▸
     morseBrokenTrajectorySpaceComp_apply_eq_levelPoint h hf hc hdense hpq hqr u v hq
   rcases h.brokenTrajectorySign_eq_one_or_eq_neg_one hf (𝔬 := 𝔬) hmem with hs | hs
-  · rw [hs, one_smul]
-    exact hφL.coe_boundary_homologicalOrientation_apply_eq_localHomologyPointClass_of_isLocalMin
+  · rw [hs, one_smul, neg_eq_iff_eq_neg]
+    exact hφL.coe_boundary_homologicalOrientation_apply_eq_neg_localHomologyPointClass_of_isLocalMin
       hE₁ hι _ hcol z ((hmin hs).comp_continuous Ψ.continuous.continuousAt)
-  · rw [hs, neg_one_zsmul]
-    exact hφL.coe_boundary_homologicalOrientation_apply_eq_neg_localHomologyPointClass_of_isLocalMax
+  · rw [hs, neg_one_zsmul, neg_inj]
+    exact hφL.coe_boundary_homologicalOrientation_apply_eq_localHomologyPointClass_of_isLocalMax
       hE₁ hι _ hcol z ((hmax hs).comp_continuous Ψ.continuous.continuousAt)
 
 end TauCeti.IsAdaptedPseudoGradient.IsMorseSmale

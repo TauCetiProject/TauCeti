@@ -12,8 +12,11 @@ public import TauCeti.Topology.Algebra.PointTopology.Basic
 /-!
 # Continuity of the point map for a semidirect product by a finite constant group
 
-Give the finite factor the discrete topology. On each component, evaluation
-of a coordinate function is evaluation of its restriction to that component.
+For any topology on `R`, the map `semidirectPoint` from the pairs `H(R) ⋊ Q` to the
+`R`-points of the semidirect product is continuous. The source carries the product
+of the point topology on `H(R)` and the discrete topology on `Q`. The target carries
+the point topology. Thus a continuous matrix representation on those points
+gives a continuous matrix representation on pairs.
 -/
 
 public section

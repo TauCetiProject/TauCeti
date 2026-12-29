@@ -74,8 +74,8 @@ theorem realize_eq_iff {x y : Pairs} :
 theorem realize_injective [Nontrivial R] : Function.Injective (s.realize R) :=
   fun _ _ h ↦ semidirectPoint_injective a ((s.realize_eq_iff R).mp h)
 
-/-- A test acts continuously for a discrete finite factor. Extending a point on a pure
-tensor only multiplies its value by a fixed scalar from `K`. -/
+/-- If addition and multiplication by each fixed scalar from `K` are continuous on `R`
+and `Q` is discrete, the matrix representation `s.realize R` is continuous on pairs. -/
 theorem continuous_realize [TopologicalSpace R] [ContinuousAdd R] [ContinuousConstSMul K R]
     [TopologicalSpace Q] [DiscreteTopology Q] : Continuous (s.realize R) := by
   refine ((GeneralLinear.continuous_pointsMulEquiv s.dim).comp
@@ -144,6 +144,10 @@ theorem normalCoord_surjective : Function.Surjective (e.normalCoord R) := by
     (_root_.CommHopfAlgCat.ofHom e.coord) e.surjective
     (coordinateHopfAlgebraBaseChangeIso E R e.dim).symm
     (CommHopfAlgCat.baseChangeTowerIso (E := E) k R (D).coordinateHopfAlgebra)
+  simp only [_root_.CommHopfAlgCat.hom_comp, BialgHom.coe_comp, Iso.symm_hom,
+    Function.comp_assoc] at h
+  rw [normalCoord]
+  simp only [BialgHom.coe_comp]
   exact (CommHopfAlgCat.baseChangeMap_surjective (K := R) (D).coordinateInl
     (D).coordinateInl_surjective).comp h
 
