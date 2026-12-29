@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovDiffusion.DiffusionTriple
+import Mathlib.Analysis.Calculus.ContDiff.Deriv
 
 /-!
 # The iterated carré du champ and the curvature-dimension condition
@@ -25,7 +26,11 @@ This file develops the algebra of `Γ₂` and `H` on the test algebra `A₀`, wh
 * `Γ₂` is symmetric and bilinear;
 * `H(f)` is symmetric, and a first-order operator in each argument: it satisfies the Leibniz rule
   `H(f)(gk, h) = g H(f)(k, h) + k H(f)(g, h)`;
+* `H(f)` is a second-order operator in `f`: it satisfies the chain rule
+  `H(ψ(f))(g, h) = ψ'(f) H(f)(g, h) + ψ''(f) Γ(f, g) Γ(f, h)`;
 * the product rule `Γ₂(fg, h) = f Γ₂(g, h) + g Γ₂(f, h) + 2 H(h)(f, g)`;
+* the chain rule
+  `Γ₂(ψ(f), ψ(f)) = ψ'(f)² Γ₂(f, f) + ψ'(f) ψ''(f) Γ(f, Γ(f, f)) + ψ''(f)² Γ(f, f)²`;
 * the integrated identity `∫ Γ₂(f, g) dμ = ∫ Lf Lg dμ`, from the invariance of `μ` and
   integration by parts;
 * `CD(ρ, n)` is monotone in `ρ` and `n`, and its integrated form is
@@ -48,8 +53,13 @@ only because both depend just on the almost everywhere class of their arguments 
   rule for `Γ₂`.
 * `TauCeti.DiffusionTriple.hessian_mul_left`, `TauCeti.DiffusionTriple.hessian_mul_right`: the
   Leibniz rule for the Hessian.
+* `TauCeti.DiffusionTriple.hessian_mul`, `TauCeti.DiffusionTriple.hessian_comp`: the Hessian of a
+  product and of a smooth function of a test function.
+* `TauCeti.DiffusionTriple.Γ₂_comp_left`, `TauCeti.DiffusionTriple.Γ₂_comp_self`: the chain rule
+  for `Γ₂`.
 * `TauCeti.DiffusionTriple.integral_Γ₂`: `∫ Γ₂(f, g) dμ = ∫ Lf Lg dμ`.
 * `TauCeti.DiffusionTriple.CD.mono`: monotonicity of `CD(ρ, n)`.
+* `TauCeti.DiffusionTriple.CD.mul_Γ_self_le_Γ₂`: `CD(ρ, n)` implies `ρ Γ(f, f) ≤ Γ₂(f, f)`.
 * `TauCeti.DiffusionTriple.CD.integral_le`: the integrated curvature-dimension inequality.
 
 ## References
@@ -211,6 +221,62 @@ theorem hessian_mul_right (hf : f ∈ T.A₀) (hg : g ∈ T.A₀) (hh : h ∈ T.
   simp only [Pi.add_apply, Pi.mul_apply] at h₂ ⊢
   rw [h₁, h₂, h₃, h₄]
 
+/-- On the diagonal in one argument, `H(f)(g, f) = ½ Γ(g, Γ(f, f))`. -/
+theorem hessian_self_right (hf : f ∈ T.A₀) (hg : g ∈ T.A₀) :
+    T.hessian f g f =ᵐ[T.μ] fun x ↦ T.Γ g (T.Γ f f) x / 2 := by
+  filter_upwards [Γ_congr_ae_right hf (T.Γ_mem f hf g hg) (T.Γ_mem g hg f hf)
+    (T.Γ_comm f hf g hg)] with x hx
+  simp only [hessian_apply, hx]
+  ring
+
+/-- On the diagonal in one argument, `H(f)(f, g) = ½ Γ(g, Γ(f, f))`. -/
+theorem hessian_self_left (hf : f ∈ T.A₀) (hg : g ∈ T.A₀) :
+    T.hessian f f g =ᵐ[T.μ] fun x ↦ T.Γ g (T.Γ f f) x / 2 :=
+  (hessian_comm hf hf hg).trans (hessian_self_right hf hg)
+
+/-- The Hessian is a second-order operator in the function it is taken of:
+`H(fg)(h, k) = f H(g)(h, k) + g H(f)(h, k) + Γ(f, h) Γ(g, k) + Γ(g, h) Γ(f, k)`. -/
+theorem hessian_mul (hf : f ∈ T.A₀) (hg : g ∈ T.A₀) (hh : h ∈ T.A₀) (hk : k ∈ T.A₀) :
+    T.hessian (f * g) h k =ᵐ[T.μ] f * T.hessian g h k + g * T.hessian f h k +
+      (T.Γ f h * T.Γ g k + T.Γ g h * T.Γ f k) := by
+  -- `Γ(b, Γ(fg, a)) = f Γ(b, Γ(g, a)) + g Γ(b, Γ(f, a)) + Γ(g, a) Γ(f, b) + Γ(f, a) Γ(g, b)`
+  have key {a b : E → ℝ} (ha : a ∈ T.A₀) (hb : b ∈ T.A₀) : ∀ᵐ x ∂T.μ,
+      T.Γ b (T.Γ (f * g) a) x = f x * T.Γ b (T.Γ g a) x + g x * T.Γ b (T.Γ f a) x +
+        T.Γ g a x * T.Γ f b x + T.Γ f a x * T.Γ g b x := by
+    have hga := T.Γ_mem g hg a ha
+    have hfa := T.Γ_mem f hf a ha
+    filter_upwards [Γ_congr_ae_right hb (T.Γ_mem _ (mul_mem hf hg) a ha)
+        (add_mem (mul_mem hf hga) (mul_mem hg hfa)) (Γ_mul_left hf hg ha),
+      Γ_add_right hb (mul_mem hf hga) (mul_mem hg hfa), Γ_mul_right hb hf hga,
+      Γ_mul_right hb hg hfa, T.Γ_comm b hb f hf, T.Γ_comm b hb g hg] with x h₁ h₂ h₃ h₄ h₅ h₆
+    simp only [Pi.add_apply, Pi.mul_apply] at h₂ h₃ h₄
+    rw [h₁, h₂, h₃, h₄, h₅, h₆]
+    ring
+  filter_upwards [key hk hh, key hh hk, Γ_mul_left hf hg (T.Γ_mem h hh k hk)] with x h₁ h₂ h₃
+  simp only [Pi.add_apply, Pi.mul_apply] at h₃ ⊢
+  simp only [hessian_apply, h₁, h₂, h₃]
+  ring
+
+/-- The chain rule for the Hessian:
+`H(ψ(f))(g, h) = ψ'(f) H(f)(g, h) + ψ''(f) Γ(f, g) Γ(f, h)`. -/
+theorem hessian_comp {ψ : ℝ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (hψ0 : ψ 0 = 0) (hf : f ∈ T.A₀)
+    (hg : g ∈ T.A₀) (hh : h ∈ T.A₀) : T.hessian (ψ ∘ f) g h =ᵐ[T.μ] fun x ↦
+      deriv ψ (f x) * T.hessian f g h x + deriv (deriv ψ) (f x) * (T.Γ f g x * T.Γ f h x) := by
+  have hψ' := (contDiff_infty_iff_deriv.1 hψ).2
+  -- `Γ(b, Γ(ψ(f), a)) = ψ'(f) Γ(b, Γ(f, a)) + ψ''(f) Γ(f, a) Γ(f, b)`
+  have key {a b : E → ℝ} (ha : a ∈ T.A₀) (hb : b ∈ T.A₀) : ∀ᵐ x ∂T.μ,
+      T.Γ b (T.Γ (ψ ∘ f) a) x = deriv ψ (f x) * T.Γ b (T.Γ f a) x +
+        deriv (deriv ψ) (f x) * T.Γ f a x * T.Γ f b x := by
+    have hfa := T.Γ_mem f hf a ha
+    filter_upwards [Γ_congr_ae_right hb (T.Γ_mem _ (comp_mem_of_contDiff hψ hψ0 hf) a ha)
+        (comp_mul_mem_of_contDiff hψ' hf hfa) (Γ_comp_left hψ hψ0 hf ha),
+      Γ_comp_mul_right hψ' hb hf hfa, T.Γ_comm b hb f hf] with x h₁ h₂ h₃
+    rw [h₁, h₂, h₃]
+  filter_upwards [key hh hg, key hg hh, Γ_comp_left hψ hψ0 hf (T.Γ_mem g hg h hh)]
+    with x h₁ h₂ h₃
+  simp only [hessian_apply, h₁, h₂, h₃]
+  ring
+
 /-! ### The product rule for `Γ₂` -/
 
 /-- `L Γ(fg, h) = f L Γ(g, h) + g L Γ(f, h) + Γ(g, h) Lf + Γ(f, h) Lg + 2 Γ(f, Γ(g, h))
@@ -271,6 +337,55 @@ theorem Γ₂_mul_right (hh : h ∈ T.A₀) (hf : f ∈ T.A₀) (hg : g ∈ T.A�
   simp only [Pi.add_apply, Pi.mul_apply, Pi.smul_apply] at h₂ ⊢
   rw [h₁, h₂, h₃, h₄]
 
+/-! ### The chain rule for `Γ₂` -/
+
+/-- The chain rule in the first argument, `Γ₂(ψ(f), g) = ψ'(f) Γ₂(f, g) + ψ''(f) H(g)(f, f)`. -/
+theorem Γ₂_comp_left {ψ : ℝ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (hψ0 : ψ 0 = 0) (hf : f ∈ T.A₀)
+    (hg : g ∈ T.A₀) : T.Γ₂ (ψ ∘ f) g =ᵐ[T.μ] fun x ↦
+      deriv ψ (f x) * T.Γ₂ f g x + deriv (deriv ψ) (f x) * T.hessian g f f x := by
+  have hψ' := (contDiff_infty_iff_deriv.1 hψ).2
+  have hψ'' := (contDiff_infty_iff_deriv.1 hψ').2
+  have hψf := comp_mem_of_contDiff hψ hψ0 hf
+  have hfg := T.Γ_mem f hf g hg
+  have hff := T.Γ_mem f hf f hf
+  have hLf := T.L_mem f hf
+  have h₁Lf := comp_mul_mem_of_contDiff hψ' hf hLf
+  have h₂ff := comp_mul_mem_of_contDiff hψ'' hf hff
+  filter_upwards [
+    -- `L Γ(ψ(f), g) = L (ψ'(f) Γ(f, g))`
+    L_congr_ae (T.Γ_mem _ hψf g hg) (comp_mul_mem_of_contDiff hψ' hf hfg)
+      (Γ_comp_left hψ hψ0 hf hg),
+    L_comp_mul hψ' hf hfg, Γ_comp_left hψ hψ0 hf (T.L_mem g hg),
+    -- `Γ(L ψ(f), g) = Γ(ψ'(f) Lf + ψ''(f) Γ(f, f), g)`
+    Γ_congr_ae_left (T.L_mem _ hψf) (add_mem h₁Lf h₂ff) hg (L_comp_of_contDiff hψ hψ0 hf),
+    Γ_add_left h₁Lf h₂ff hg, Γ_comp_mul_left hψ' hf hLf hg, Γ_comp_mul_left hψ'' hf hff hg,
+    Γ_congr_ae_right hf hfg (T.Γ_mem g hg f hf) (T.Γ_comm f hf g hg), T.Γ_comm _ hff g hg]
+    with x h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈ h₉
+  simp only [Pi.add_apply] at h₅
+  simp only [Γ₂_apply, hessian_apply, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉]
+  ring
+
+/-- The chain rule in the second argument, `Γ₂(g, ψ(f)) = ψ'(f) Γ₂(g, f) + ψ''(f) H(g)(f, f)`. -/
+theorem Γ₂_comp_right {ψ : ℝ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (hψ0 : ψ 0 = 0) (hg : g ∈ T.A₀)
+    (hf : f ∈ T.A₀) : T.Γ₂ g (ψ ∘ f) =ᵐ[T.μ] fun x ↦
+      deriv ψ (f x) * T.Γ₂ g f x + deriv (deriv ψ) (f x) * T.hessian g f f x := by
+  filter_upwards [Γ₂_comm hg (comp_mem_of_contDiff hψ hψ0 hf), Γ₂_comp_left hψ hψ0 hf hg,
+    Γ₂_comm hf hg] with x h₁ h₂ h₃
+  rw [h₁, h₂, h₃]
+
+/-- The chain rule for `Γ₂` on the diagonal,
+`Γ₂(ψ(f), ψ(f)) = ψ'(f)² Γ₂(f, f) + ψ'(f) ψ''(f) Γ(f, Γ(f, f)) + ψ''(f)² Γ(f, f)²`. -/
+theorem Γ₂_comp_self {ψ : ℝ → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (hψ0 : ψ 0 = 0) (hf : f ∈ T.A₀) :
+    T.Γ₂ (ψ ∘ f) (ψ ∘ f) =ᵐ[T.μ] fun x ↦
+      deriv ψ (f x) ^ 2 * T.Γ₂ f f x +
+        deriv ψ (f x) * deriv (deriv ψ) (f x) * T.Γ f (T.Γ f f) x +
+          deriv (deriv ψ) (f x) ^ 2 * T.Γ f f x ^ 2 := by
+  filter_upwards [Γ₂_comp_left hψ hψ0 hf (comp_mem_of_contDiff hψ hψ0 hf),
+    Γ₂_comp_right hψ hψ0 hf hf, hessian_comp hψ hψ0 hf hf hf, hessian_self_right hf hf]
+    with x h₁ h₂ h₃ h₄
+  rw [h₁, h₂, h₃, h₄]
+  ring
+
 /-! ### The integrated identity -/
 
 /-- The integrated identity `∫ Γ₂(f, g) dμ = ∫ Lf Lg dμ` (Bakry–Gentil–Ledoux, (3.3.8)): the
@@ -318,6 +433,13 @@ theorem CD.mono (h : T.CD ρ n) (hρ : ρ' ≤ ρ) (hn : n ≤ n') : T.CD ρ' n'
     rw [Pi.zero_apply] at h₂
     have := mul_le_mul_of_nonneg_right hρ h₂
     linarith
+
+/-- Under `CD(ρ, n)`, `ρ Γ(f, f) ≤ Γ₂(f, f)` almost everywhere: the dimension term is dropped. -/
+theorem CD.mul_Γ_self_le_Γ₂ (h : T.CD ρ n) (hf : f ∈ T.A₀) :
+    (fun x ↦ ρ * T.Γ f f x) ≤ᵐ[T.μ] T.Γ₂ f f := by
+  filter_upwards [h.ae_le_Γ₂ f hf] with x hx
+  have := mul_nonneg (ENNReal.toReal_nonneg (a := n⁻¹)) (sq_nonneg (T.L f x))
+  linarith
 
 /-- The integrated curvature-dimension inequality: under `CD(ρ, n)`,
 `ρ ∫ Γ(f, f) dμ + (1 / n) ∫ (Lf)² dμ ≤ ∫ (Lf)² dμ` for `f ∈ A₀`. -/
