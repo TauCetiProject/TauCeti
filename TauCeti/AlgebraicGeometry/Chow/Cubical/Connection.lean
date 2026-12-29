@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Chow.Cubical.Degeneracy
-import TauCeti.AlgebraicGeometry.AffineSpace.BaseChange
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.BaseChange
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.PreimmersionBaseChange
 import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic

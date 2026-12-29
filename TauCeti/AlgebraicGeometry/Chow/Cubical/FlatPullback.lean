@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.AffineSpace.PureRelativeDimension
 public import TauCeti.AlgebraicGeometry.Chow.Cubical.Pushforward
 public import TauCeti.AlgebraicGeometry.Chow.FlatPullback
-import TauCeti.AlgebraicGeometry.AffineSpace.BaseChange
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.BaseChange
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.PreimmersionBaseChange
 import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
