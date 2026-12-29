@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.RingTheory.Connection.DeRham
 public import TauCeti.RingTheory.Connection.Quotient
+public import TauCeti.RingTheory.Connection.Submodule
 
 /-!
 # Integrability along horizontal maps
@@ -27,8 +28,12 @@ does not imply the one here, because the two notions may differ if `Ω[A⁄R]` i
 
 * `TauCeti.ModuleConnection.IsHorizontal.isIntegrable_of_surjective`,
   `TauCeti.ModuleConnection.IsIntegrable.quotient`: targets of surjective horizontal maps.
-* `TauCeti.ModuleConnection.IsHorizontal.isIntegrable_of_injective`: sources of injective ones, if
-  `⋀Ω` is flat.
+* `TauCeti.ModuleConnection.IsHorizontal.isIntegrable_of_injective`,
+  `TauCeti.ModuleConnection.IsIntegrable.restrict_of_rTensor_injective`,
+  `TauCeti.ModuleConnection.IsIntegrable.restrict`,
+  `TauCeti.ModuleConnection.IsIntegrable.kerConnection_of_rTensor_injective`,
+  `TauCeti.ModuleConnection.IsIntegrable.kerConnection`: sources of injective horizontal maps,
+  horizontal submodules, and kernel connections.
 * `TauCeti.ModuleConnection.IsHorizontal.isIntegrable_congr`: invariance under isomorphisms.
 
 ## References
@@ -82,5 +87,42 @@ theorem IsHorizontal.isIntegrable_congr {e : M ≃ₗ[A] N} (he : c.IsHorizontal
 theorem IsIntegrable.quotient (hc : c.IsIntegrable hD) (P : Submodule A M)
     (hP : ∀ m ∈ P, P.mkQ.rTensor Ω (c m) = 0) : (c.quotient P hP).IsIntegrable hD :=
   (c.isHorizontal_mkQ P hP).isIntegrable_of_surjective P.mkQ_surjective hc
+
+/-- A horizontal submodule of an integrable connection is integrable when `P ⊗ ⋀Ω → M ⊗ ⋀Ω` is
+injective. -/
+theorem IsIntegrable.restrict_of_rTensor_injective (hc : c.IsIntegrable hD) (P : Submodule A M)
+    (hP : Function.Injective (P.subtype.rTensor Ω))
+    (h : ∀ m ∈ P, c m ∈ LinearMap.range (P.subtype.rTensor Ω))
+    (hPext : Function.Injective (P.subtype.rTensor (ExteriorAlgebra A Ω))) :
+    (c.restrict P hP h).IsIntegrable hD :=
+  (isHorizontal_subtype_restrict hP h).isIntegrable_of_rTensor_injective hPext hc
+
+/-- A horizontal submodule of an integrable connection is integrable when `⋀Ω` is flat. -/
+theorem IsIntegrable.restrict [Module.Flat A (ExteriorAlgebra A Ω)] (hc : c.IsIntegrable hD)
+    (P : Submodule A M) (hP : Function.Injective (P.subtype.rTensor Ω))
+    (h : ∀ m ∈ P, c m ∈ LinearMap.range (P.subtype.rTensor Ω)) :
+    (c.restrict P hP h).IsIntegrable hD :=
+  (isHorizontal_subtype_restrict hP h).isIntegrable_of_injective Subtype.val_injective hc
+
+omit [Module R N] [IsScalarTower R A N] in
+/-- The kernel connection of a horizontal map out of an integrable connection is integrable when
+`(ker f) ⊗ ⋀Ω → M ⊗ ⋀Ω` is injective. -/
+theorem IsIntegrable.kerConnection_of_rTensor_injective (hc : c.IsIntegrable hD) {f : M →ₗ[A] N}
+    (hf : c.IsHorizontal c' f)
+    (hr : Function.Injective ((LinearMap.range f).subtype.rTensor Ω))
+    (hk : Function.Injective ((LinearMap.ker f).subtype.rTensor Ω))
+    (hkext : Function.Injective ((LinearMap.ker f).subtype.rTensor (ExteriorAlgebra A Ω))) :
+    (hf.kerConnection hr hk).IsIntegrable hD :=
+  (hf.isHorizontal_subtype_kerConnection hr hk).isIntegrable_of_rTensor_injective hkext hc
+
+omit [Module R N] [IsScalarTower R A N] in
+/-- The kernel connection of a horizontal map out of an integrable connection is integrable when
+`⋀Ω` is flat. -/
+theorem IsIntegrable.kerConnection [Module.Flat A (ExteriorAlgebra A Ω)] (hc : c.IsIntegrable hD)
+    {f : M →ₗ[A] N} (hf : c.IsHorizontal c' f)
+    (hr : Function.Injective ((LinearMap.range f).subtype.rTensor Ω))
+    (hk : Function.Injective ((LinearMap.ker f).subtype.rTensor Ω)) :
+    (hf.kerConnection hr hk).IsIntegrable hD :=
+  (hf.isHorizontal_subtype_kerConnection hr hk).isIntegrable_of_injective Subtype.val_injective hc
 
 end TauCeti.ModuleConnection
