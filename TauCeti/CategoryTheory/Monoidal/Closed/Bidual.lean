@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Monoidal.Closed.Dualizable
 public import TauCeti.CategoryTheory.Monoidal.Closed.Basic
 public import TauCeti.CategoryTheory.Monoidal.Closed.InternalCurrying
 public import TauCeti.CategoryTheory.Monoidal.InvertibleObject
+import TauCeti.CategoryTheory.Monoidal.Braided.Basic
 
 /-!
 # Biduality with an invertible target
@@ -31,60 +32,69 @@ universe v u
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
   (A D : C) [Closed A] [IsInvertible D]
 
-/-- For an invertible target the dual-tensor comparison is invertible without a chosen dual. -/
-instance _root_.CategoryTheory.MonoidalClosed.isIso_dualTensorIhom_app_of_isInvertible :
-    IsIso ((dualTensorIhom A).app D) := by
-  let : HasLeftDual D := Classical.choice (IsInvertible.nonempty_hasLeftDual D)
-  exact isIso_dualTensorIhom_app_of_hasLeftDual A D
-
 variable [BraidedCategory C] [Closed D] [Closed (A ⟶[C] D)] [Closed (A ⟶[C] 𝟙_ C)]
-  [Closed ((A ⟶[C] 𝟙_ C) ⊗ D)] [Closed (D ⊗ (A ⟶[C] 𝟙_ C))]
+/-- Closedness of the tensor in the dual-tensor comparison. -/
+local instance closedDualTensorObj : Closed ((tensorLeft (A ⟶[C] 𝟙_ C)).obj D) :=
+  tensorClosed ‹_› ‹_›
+/-- The braiding uses tensor notation, while the comparison uses the object of tensorLeft.
+Both presentations use the same closed structure. -/
+local instance closedDualTensor : Closed ((A ⟶[C] 𝟙_ C) ⊗ D) := tensorClosed ‹_› ‹_›
+
+/-- Closedness of the tensor after braiding. -/
+local instance closedTensorDual : Closed (D ⊗ (A ⟶[C] 𝟙_ C)) :=
+  tensorClosed ‹_› ‹_›
+
+/-- The internal identity is invertible by full faithfulness of tensoring with D. -/
+local instance isIsoInternalIdentity : IsIso (MonoidalClosed.id D) := by
+  rw [MonoidalClosed.id_eq, curry_eq]
+  infer_instance
 
 /-- For an invertible object `D`, the canonical isomorphism between the bidual `[[A, D], D]`
 of `A` with respect to `D` and its bidual `[[A, 𝟙_ C], 𝟙_ C]` with respect to the unit.
 It identifies the biduality maps by `doubleDualMapTo_comp_bidualIsoOfInvertible_hom`. -/
 noncomputable def bidualIsoOfInvertible :
     ((A ⟶[C] D) ⟶[C] D) ≅ ((A ⟶[C] 𝟙_ C) ⟶[C] 𝟙_ C) := by
-  exact (asIso (pre (B := (A ⟶[C] 𝟙_ C) ⊗ D) ((dualTensorIhom A).app D))).app D ≪≫
-    (asIso (pre (β_ D (A ⟶[C] 𝟙_ C)).hom)).app D ≪≫
+  exact (asIso ((dualTensorIhom A).app D)).symm.ihomCongrLeft.app D ≪≫
+    (β_ D (A ⟶[C] 𝟙_ C)).symm.ihomCongrLeft.app D ≪≫
     ihomCurryIso D (A ⟶[C] 𝟙_ C) D ≪≫
-    (ihom (A ⟶[C] 𝟙_ C)).mapIso
-      (asIso ((ihom.coev D).app (𝟙_ C)) ≪≫ (ihom D).mapIso (ρ_ D)).symm
+    (ihom (A ⟶[C] 𝟙_ C)).mapIso (asIso (MonoidalClosed.id D)).symm
 
 /-- The comparison is precomposition followed by currying and cancellation. -/
 theorem bidualIsoOfInvertible_hom :
     (bidualIsoOfInvertible A D).hom =
-      (pre (B := (A ⟶[C] 𝟙_ C) ⊗ D) ((dualTensorIhom A).app D)).app D ≫
+      (pre ((dualTensorIhom A).app D)).app D ≫
       (pre (β_ D (A ⟶[C] 𝟙_ C)).hom).app D ≫
       (ihomCurryIso D (A ⟶[C] 𝟙_ C) D).hom ≫
-      (ihom (A ⟶[C] 𝟙_ C)).map
-        ((ihom D).map (ρ_ D).inv ≫ inv ((ihom.coev D).app (𝟙_ C))) := (rfl)
+      (ihom (A ⟶[C] 𝟙_ C)).map (inv (MonoidalClosed.id D)) := by
+  simp only [bidualIsoOfInvertible, Iso.trans_hom, Iso.app_hom, Iso.ihomCongrLeft_hom,
+    Iso.symm_inv, Functor.mapIso_hom, Iso.symm_hom, asIso_hom, asIso_inv]
 
-/-- The inverse inserts the tensor adjunction unit and undoes currying and restriction. -/
+/-- The inverse inserts the internal identity and undoes currying and restriction. -/
 theorem bidualIsoOfInvertible_inv :
     (bidualIsoOfInvertible A D).inv =
-      (ihom (A ⟶[C] 𝟙_ C)).map ((ihom.coev D).app (𝟙_ C) ≫ (ihom D).map (ρ_ D).hom) ≫
+      (ihom (A ⟶[C] 𝟙_ C)).map (MonoidalClosed.id D) ≫
       (ihomCurryIso D (A ⟶[C] 𝟙_ C) D).inv ≫
-      ((asIso (pre (β_ D (A ⟶[C] 𝟙_ C)).hom)).app D).inv ≫
-      ((asIso (pre (B := (A ⟶[C] 𝟙_ C) ⊗ D) ((dualTensorIhom A).app D))).app D).inv := by
-  simp only [bidualIsoOfInvertible, Iso.trans_inv, Category.assoc, Functor.mapIso_inv,
-    Iso.symm_inv, Iso.trans_hom, Functor.mapIso_hom]
-  exact (rfl)
+      (pre (β_ D (A ⟶[C] 𝟙_ C)).inv).app D ≫
+      (pre (inv ((dualTensorIhom A).app D))).app D := by
+  simp only [bidualIsoOfInvertible, Iso.trans_inv, Iso.app_inv, Iso.ihomCongrLeft_inv,
+    Iso.symm_hom, Functor.mapIso_inv, Iso.symm_inv, asIso_hom, asIso_inv, Category.assoc]
 
 /-- The comparison of biduals carries the biduality map for `D` to the usual one. -/
 @[reassoc (attr := simp)]
 theorem doubleDualMapTo_comp_bidualIsoOfInvertible_hom :
     doubleDualMapTo A D ≫ (bidualIsoOfInvertible A D).hom = doubleDualMap A := by
   let B := A ⟶[C] 𝟙_ C
-  have hex : (α_ D B A).inv ≫ (β_ D B).hom ▷ A ≫ (β_ (B ⊗ D) A).hom ≫ (α_ A B D).inv =
+  have hex : (α_ D B A).inv ≫ (β_ D B).hom ▷ A ≫ (β_ ((tensorLeft B).obj D) A).hom ≫
+      (α_ A B D).inv =
       D ◁ (β_ B A).hom ≫ (β_ D (A ⊗ B)).hom := by
-    rw [braiding_naturality_left_assoc, braiding_tensor_left_hom, braiding_tensor_right_hom]
-    simp only [Category.assoc, Iso.inv_hom_id_assoc]
-  let e := asIso ((ihom.coev D).app (𝟙_ C)) ≪≫ (ihom D).mapIso (ρ_ D)
+    rw [← cancel_epi (D ◁ (β_ B A).inv),
+      whiskerLeft_braiding_inv_comp_braiding_whiskerRight_assoc]
+    simp
+  let e := asIso (MonoidalClosed.id D)
   rw [bidualIsoOfInvertible_hom, ← Category.assoc, ← Category.assoc, ← Category.assoc]
   apply ((ihom B).mapIso e).comp_inv_eq.mpr
-  dsimp only [e, Functor.mapIso_hom, Iso.trans_hom, asIso_hom]
-  rw [← curry_eq]
+  dsimp only [e, Functor.mapIso_hom, asIso_hom]
+  rw [MonoidalClosed.id_eq]
   apply uncurry_injective
   apply uncurry_injective
   rw [uncurry_uncurry_comp_ihomCurryIso_hom, uncurry_pre_app, uncurry_pre_app,

@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.Rigid.OfClosed
 public import TauCeti.CategoryTheory.Monoidal.Closed.Preadditive
 public import TauCeti.CategoryTheory.Monoidal.Closed.Unit
+public import TauCeti.CategoryTheory.Monoidal.InvertibleObject
 import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
 import TauCeti.CategoryTheory.Monoidal.Action.InternalHom.TensorStrength
 import TauCeti.CategoryTheory.Monoidal.Opposite.Rigid
@@ -208,6 +209,12 @@ dual. -/
 instance isIso_dualTensorIhom_app_of_hasLeftDual (Y : C) [HasLeftDual Y] :
     IsIso ((TauCeti.dualTensorIhom A).app Y) :=
   isIso_dualTensorIhom_app_of_exactPairing A (ᘁY) Y
+
+/-- For an invertible target the dual-tensor comparison is invertible without a chosen dual. -/
+instance isIso_dualTensorIhom_app_of_isInvertible (D : C) [IsInvertible D] :
+    IsIso ((TauCeti.dualTensorIhom A).app D) := by
+  let : HasLeftDual D := Classical.choice (IsInvertible.nonempty_hasLeftDual D)
+  exact isIso_dualTensorIhom_app_of_hasLeftDual A D
 
 end TensorStrength
 
