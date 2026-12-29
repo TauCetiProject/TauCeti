@@ -8,7 +8,8 @@ module
 public import TauCeti.Probability.LevyProcesses.ShellSum
 public import Mathlib.NumberTheory.Harmonic.Defs
 import Mathlib.Analysis.PSeries
-import TauCeti.Probability.PointProcess.Poisson.Intensity
+import Mathlib.NumberTheory.Harmonic.Int
+import TauCeti.Probability.LevyProcesses.CompensatedSmallJumps
 
 /-!
 # Examples: the compensated sum of the small jumps
@@ -24,7 +25,10 @@ sums are computed for two measures `ν`.
   `1` are the harmonic numbers, while `M` is `0` because they diverge.
 * For `ν = r δ₁`, almost surely the shell sums over `S_n`, `n ≥ 1`, and `M` are all equal to the
   number of points of `N` up to time `t` minus `r t`: this is the compensated Poisson process
-  (`ae_compensatedShellSum_eq_and_compensatedSmallJumps_eq_of_smul_dirac_one`).
+  (`ae_compensatedShellSum_eq_and_compensatedSmallJumps_eq_of_smul_dirac_one`). It is the case
+  `a = 1` of the formulas for `ν = r δ_a` in
+  `TauCeti.Probability.IsPoissonRandomMeasure.ae_forall_compensatedShellSum_smul_dirac_eq` and
+  `TauCeti.Probability.IsPoissonRandomMeasure.ae_forall_compensatedSmallJumps_smul_dirac_eq`.
 
 ## References
 
@@ -112,6 +116,14 @@ theorem compensatedSmallJumps_harmonicPoints_false {t : ℝ≥0} (ht : 1 ≤ t) 
   compensatedSmallJumps_eq_zero_of_not_exists_tendsto fun ⟨c, hc⟩ ↦
     not_tendsto_nhds_of_tendsto_atTop (tendsto_compensatedShellSum_harmonicPoints_false ht) c hc
 
+/-- At the outcome `false`, no shell sum of `harmonicPoints` over `S_n`, `n ≥ 1`, is equal to the
+compensated sum at time `1`. -/
+example {n : ℕ} (hn : n ≠ 0) : compensatedShellSum harmonicPoints 0 n 1 false ≠
+    compensatedSmallJumps harmonicPoints 0 1 false := by
+  rw [compensatedShellSum_harmonicPoints_false n le_rfl,
+    compensatedSmallJumps_harmonicPoints_false le_rfl]
+  exact_mod_cast (harmonic_pos hn).ne'
+
 /-- **The exceptional null set cannot be dropped.** The random measure `harmonicPoints` is Poisson
 of intensity `0`, but at the outcome `false`, of probability `0`, its shell sums do not converge to
 the compensated sum, even at the single time `1`. -/
@@ -120,6 +132,18 @@ example : (Measure.dirac true : Measure Bool) {false} = 0 ∧
       (𝓝 (compensatedSmallJumps harmonicPoints 0 1 false)) :=
   ⟨by simp, not_tendsto_nhds_of_tendsto_atTop
     (tendsto_compensatedShellSum_harmonicPoints_false le_rfl) _⟩
+
+/-- The shell sums of `harmonicPoints` converge to the compensated sum uniformly on bounded time
+intervals at almost every outcome, but at the outcome `false` they do not converge uniformly on
+`[0, 1]`. -/
+example : (∀ᵐ ω ∂Measure.dirac true, ∀ T : ℝ≥0,
+      TendstoUniformlyOn (fun n t ↦ compensatedShellSum harmonicPoints 0 n t ω)
+        (fun t ↦ compensatedSmallJumps harmonicPoints 0 t ω) atTop (Iic T)) ∧
+    ¬ TendstoUniformlyOn (fun n t ↦ compensatedShellSum harmonicPoints 0 n t false)
+        (fun t ↦ compensatedSmallJumps harmonicPoints 0 t false) atTop (Iic 1) :=
+  ⟨isPoissonRandomMeasure_harmonicPoints.ae_tendstoUniformlyOn_compensatedShellSum (by simp),
+    fun h ↦ not_tendsto_nhds_of_tendsto_atTop
+      (tendsto_compensatedShellSum_harmonicPoints_false le_rfl) _ (h.tendsto_at self_mem_Iic)⟩
 
 /-! ### Marks equal to one -/
 
@@ -133,25 +157,12 @@ theorem ae_compensatedShellSum_eq_and_compensatedSmallJumps_eq_of_smul_dirac_one
         (N ω).real (Ioc 0 t ×ˢ univ) - r * t) ∧
       compensatedSmallJumps N (r • Measure.dirac 1) t ω =
         (N ω).real (Ioc 0 t ×ˢ univ) - r * t := by
-  -- Almost surely all marks are equal to `1`, which lies in every shell but the empty one.
-  have h1 : ∀ᵐ p ∂nnvolume.prod (r • Measure.dirac (1 : ℝ)), p.2 = 1 :=
-    Measure.quasiMeasurePreserving_snd.ae (p := (· = 1))
-      (Measure.ae_smul_measure (by simp [ae_dirac_eq]) r)
-  filter_upwards [hN.ae_ae_of_ae h1] with ω hae t
-  have hshell (n : ℕ) (hn : n ≠ 0) : compensatedShellSum N (r • Measure.dirac 1) n t ω =
-      (N ω).real (Ioc 0 t ×ˢ univ) - r * t := by
-    have hmem : (1 : ℝ) ∈ smallJumpShell n := by
-      rw [mem_smallJumpShell, abs_one]
-      exact ⟨inv_lt_one_of_one_lt₀ (by simpa using Nat.pos_of_ne_zero hn), le_rfl⟩
-    have hset : (Ioc 0 t ×ˢ smallJumpShell n : Set (ℝ≥0 × ℝ)) =ᵐ[N ω] Ioc 0 t ×ˢ univ := by
-      refine eventuallyEqSet_iff.2 ?_
-      filter_upwards [hae] with p hp
-      simp [mem_prod, hp, hmem]
-    rw [compensatedShellSum_def, setIntegral_congr_set hset,
-      integral_congr_ae (ae_restrict_of_ae hae),
-      ← integral_indicator (measurableSet_smallJumpShell n)]
-    simp [hmem, NNReal.smul_def, mul_comm]
-  exact ⟨hshell, compensatedSmallJumps_eq_of_tendsto (tendsto_const_nhds.congr' <|
-    (eventually_ne_atTop 0).mono fun n hn ↦ (hshell n hn).symm)⟩
+  filter_upwards [hN.ae_forall_compensatedShellSum_smul_dirac_eq,
+    hN.ae_forall_compensatedSmallJumps_smul_dirac_eq (by simp)] with ω hS hM t
+  refine ⟨fun n hn ↦ ?_, by simpa using hM t⟩
+  have hmem : (1 : ℝ) ∈ smallJumpShell n := by
+    rw [mem_smallJumpShell, abs_one]
+    exact ⟨inv_lt_one_of_one_lt₀ (by simpa using Nat.pos_of_ne_zero hn), le_rfl⟩
+  simpa [indicator_of_mem hmem] using hS n t
 
 end TauCeti.Examples.CompensatedSmallJumps
