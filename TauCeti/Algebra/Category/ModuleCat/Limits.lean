@@ -8,8 +8,6 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import TauCeti.LinearAlgebra.Pi.Telescope
 public import Mathlib.CategoryTheory.Limits.IsLimit
-import Mathlib.Algebra.Module.Submodule.Ker
-import Mathlib.LinearAlgebra.Span.Basic
 
 /-!
 # Limits of modules
@@ -25,7 +23,7 @@ For constant scalar sequences this gives closure of derived complete modules und
 
 ## Main declarations
 
-* `TauCeti.ModuleCat.isLimit_ext`: the legs of a limiting cone distinguish elements.
+* `CategoryTheory.Limits.IsLimit.moduleCat_ext`: the legs of a limiting cone distinguish elements.
 * `TauCeti.ModuleCat.smul_eq_smul_of_isLimit`: two ring elements which act in the same way on every
   module of a diagram act in the same way on its limit. The dual statement for colimits is
   `TauCeti.ModuleCat.smul_eq_smul_of_isColimit`.
@@ -44,7 +42,8 @@ namespace TauCeti.ModuleCat
 variable {R : Type u} [Ring R]
 
 /-- The projections of a limiting cone of modules distinguish elements of its vertex. -/
-theorem isLimit_ext {J : Type*} [Category* J] {F : J ⥤ ModuleCat.{v} R}
+theorem _root_.CategoryTheory.Limits.IsLimit.moduleCat_ext {J : Type*} [Category* J]
+    {F : J ⥤ ModuleCat.{v} R}
     {c : Cone F} (hc : IsLimit c) {x y : c.pt}
     (h : ∀ j, (c.π.app j).hom x = (c.π.app j).hom y) : x = y := by
   let N := Submodule.span R ({x - y} : Set c.pt)
@@ -52,17 +51,15 @@ theorem isLimit_ext {J : Type*} [Category* J] {F : J ⥤ ModuleCat.{v} R}
     (Submodule.span_singleton_le_iff_mem _ _).2 (LinearMap.sub_mem_ker_iff.2 (h j))
   have h0 : ofHom N.subtype = 0 := hc.hom_ext fun j ↦
     (ModuleCat.hom_ext (LinearMap.le_ker_iff_comp_subtype_eq_zero.1 (hN j))).trans zero_comp.symm
-  let z : N := ⟨x - y, Submodule.subset_span (Set.mem_singleton _)⟩
-  have hz := congrArg (fun f ↦ f.hom z) h0
-  rw [ModuleCat.hom_ofHom, ModuleCat.hom_zero, LinearMap.zero_apply] at hz
-  exact sub_eq_zero.mp hz
+  exact sub_eq_zero.mp (ConcreteCategory.congr_hom h0
+    (⟨x - y, Submodule.mem_span_singleton_self _⟩ : N))
 
 /-- If two ring elements act in the same way on every module of a diagram, they act in the same way
 on its limit. -/
 theorem smul_eq_smul_of_isLimit {J : Type*} [Category* J] {F : J ⥤ ModuleCat.{v} R}
     {c : Cone F} (hc : IsLimit c) {a b : R} (h : ∀ j (x : F.obj j), a • x = b • x)
     (y : c.pt) : a • y = b • y := by
-  apply isLimit_ext hc
+  apply hc.moduleCat_ext
   intro j
   rw [map_smul, map_smul, h j]
 
@@ -131,13 +128,13 @@ theorem CategoryTheory.Limits.IsLimit.bijective_seqTelescope {c : Cone F} (hc : 
   constructor
   · intro x z hxz
     funext n
-    apply TauCeti.ModuleCat.isLimit_ext hc
+    apply hc.moduleCat_ext
     intro j
     have e := (b j).1 ((ht j x).symm.trans
       ((congrArg ((c.π.app j).hom.compLeft ℕ) hxz).trans (ht j z)))
     exact congrFun e n
   · intro x
-    refine ⟨y x, funext fun n ↦ TauCeti.ModuleCat.isLimit_ext hc fun j ↦ ?_⟩
+    refine ⟨y x, funext fun n ↦ hc.moduleCat_ext fun j ↦ ?_⟩
     refine (congrFun (ht j (y x)) n).trans ?_
     refine (congrArg (fun w ↦ seqTelescope (F.obj j) a w n) (funext (hp j x))).trans ?_
     exact congrFun (LinearEquiv.apply_ofBijective_symm_apply
