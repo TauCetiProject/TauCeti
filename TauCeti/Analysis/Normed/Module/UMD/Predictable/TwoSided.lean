@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Predictable.Martingale
 public import TauCeti.Probability.Martingale.Transform.OperatorField.Lp.Extension
-import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
@@ -63,40 +62,13 @@ theorem CubeBound.eLpNorm_add_sum_Ioc_smul_predictable_le {a b : ℤ}
       C * eLpNorm (f b) p μ := by
   obtain ⟨N, rfl⟩ : ∃ N : ℕ, b = a + N := ⟨(b - a).toNat, by omega⟩
   let G := F.comp (Nat.mono_cast.const_add a)
-  have hG (j : ℕ) : G j = F (a + j) := Filtration.comp_apply _ _ _
   let : SigmaFiniteFiltration μ G :=
     Filtration.sigmaFiniteFiltration_comp_of_le _
       (fun j ↦ le_add_of_nonneg_right (Int.natCast_nonneg j))
-  let w (j : ℕ) := if j = 0 then z else v (a + j)
-  have hw (j : ℕ) (hj : j ≤ N) : AEStronglyMeasurable[G (j - 1)] (w j) μ := by
-    rw [hG]
-    cases j with
-    | zero =>
-      rw [Nat.zero_sub, Nat.cast_zero, add_zero]
-      simpa only [w, ite_true] using hz
-    | succ j =>
-      rw [Nat.add_sub_cancel]
-      have hm := hv (a + (j + 1 : ℕ)) (by simp; omega)
-      have hi : a + (j + 1 : ℕ) - 1 = a + j := by omega
-      rw [hi] at hm
-      simpa only [w, Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false] using hm
-  have hwB (j : ℕ) (hj : j ≤ N) : eLpNorm (w j) ∞ μ ≤ 1 := by
-    by_cases hj0 : j = 0
-    · simpa [w, hj0] using hzB
-    · simpa [w, hj0] using hB (a + j) (by simp; omega)
-  have ht := hC.eLpNorm_scalarTransform_predictable_le_of_martingaleOnCover
+  obtain ⟨w, hw, hwB, heq⟩ := F.exists_scalarTransform_eq_add_sum_Ioc E a N z v hz hzB hv hB
+  rw [← heq f]
+  exact hC.eLpNorm_scalarTransform_predictable_le_of_martingaleOnCover
     (hf.comp (Nat.mono_cast.const_add a)) hp hptop w hw hwB
-  have heq : scalarTransform w (fun j : ℕ ↦ f (a + j)) N =
-      (fun ω ↦ z ω • f a ω + ∑ j ∈ Ioc a (a + N), v j ω • (f j ω - f (j - 1) ω)) := by
-    ext ω
-    rw [scalarTransform_apply, sum_Ioc_add_eq_sum_range]
-    simp only [w, ite_true, Nat.cast_zero, add_zero, Nat.add_eq_zero_iff,
-      one_ne_zero, and_false, ite_false]
-    congr 1
-    apply sum_congr rfl
-    intro j _
-    simp [Nat.cast_add, ← add_assoc]
-  rwa [heq] at ht
 
 /-- Predictable scalar contractions on a generating integer-time filtration have a unique
 bounded real-linear extension to Bochner Lᵖ, with norm at most any admissible UMD cube

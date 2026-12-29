@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.Difference.Conditional
+import TauCeti.Algebra.BigOperators.Intervals
 
 /-!
 # Scalar martingale transforms
@@ -228,6 +229,51 @@ theorem exists_scalarTransform_ae_eq_of_monotone {n : ℕ}
     rw [scalarTransform_succ, hadd _ _ hle _ hc, hω, h₀, h₁]
 
 end TimeRefinement
+
+/-- Reindex predictable scalar contractions on an integer window starting at `a` as
+natural-time coefficients, with `z` at time zero. The same coefficients work for every path. -/
+theorem _root_.MeasureTheory.Filtration.exists_scalarTransform_eq_add_sum_Ioc
+    [SeminormedAddCommGroup 𝕜] {m : MeasurableSpace Ω} {μ : Measure Ω}
+    (F : Filtration ℤ m) (E : Type*)
+    [AddCommGroup E] [SMul 𝕜 E] (a : ℤ) (N : ℕ)
+    (z : Ω → 𝕜) (v : ℤ → Ω → 𝕜)
+    (hz : AEStronglyMeasurable[F a] z μ) (hzB : eLpNorm z ∞ μ ≤ 1)
+    (hv : ∀ j ∈ Finset.Ioc a (a + N), AEStronglyMeasurable[F (j - 1)] (v j) μ)
+    (hB : ∀ j ∈ Finset.Ioc a (a + N), eLpNorm (v j) ∞ μ ≤ 1) :
+    ∃ w : ℕ → Ω → 𝕜,
+      (∀ j ≤ N,
+        AEStronglyMeasurable[(F.comp (Nat.mono_cast.const_add a)) (j - 1)] (w j) μ) ∧
+      (∀ j ≤ N, eLpNorm (w j) ∞ μ ≤ 1) ∧
+      ∀ f : ℤ → Ω → E,
+        scalarTransform w (fun j ↦ f (a + j)) N =
+          fun ω ↦ z ω • f a ω + ∑ j ∈ Finset.Ioc a (a + N), v j ω • (f j ω - f (j - 1) ω) := by
+  let w (j : ℕ) := if j = 0 then z else v (a + j)
+  have hw (j : ℕ) (hj : j ≤ N) :
+      AEStronglyMeasurable[(F.comp (Nat.mono_cast.const_add a)) (j - 1)] (w j) μ := by
+    rw [Filtration.comp_apply]
+    cases j with
+    | zero =>
+      rw [Nat.zero_sub, Nat.cast_zero, add_zero]
+      simpa only [w, ite_true] using hz
+    | succ j =>
+      rw [Nat.add_sub_cancel]
+      have hm := hv (a + (j + 1 : ℕ)) (by simp; omega)
+      have hi : a + (j + 1 : ℕ) - 1 = a + j := by omega
+      rw [hi] at hm
+      simpa only [w, Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false] using hm
+  have hwB (j : ℕ) (hj : j ≤ N) : eLpNorm (w j) ∞ μ ≤ 1 := by
+    by_cases hj0 : j = 0
+    · simpa [w, hj0] using hzB
+    · simpa [w, hj0] using hB (a + j) (by simp; omega)
+  refine ⟨w, hw, hwB, fun f ↦ ?_⟩
+  ext ω
+  rw [scalarTransform_apply, Finset.sum_Ioc_add_eq_sum_range]
+  simp only [w, ite_true, Nat.cast_zero, add_zero, Nat.add_eq_zero_iff,
+    one_ne_zero, and_false, ite_false]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro j _
+  simp [Nat.cast_add, ← add_assoc]
 
 /-- The scalar transform vanishes at a point where every level of the process vanishes. -/
 theorem scalarTransform_apply_eq_zero [AddCommGroup E] [SMulZeroClass 𝕜 E] (v : ℕ → Ω → 𝕜)
