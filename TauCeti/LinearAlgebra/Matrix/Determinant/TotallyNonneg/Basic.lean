@@ -35,6 +35,7 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.TotallyNonneg
 public import TauCeti.LinearAlgebra.Matrix.CornerBlockSucc
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
 
 /-!
 # Products and corner extensions of totally nonnegative matrices
@@ -122,9 +123,7 @@ private theorem isTotallyNonneg_transvection_of_covBy {ι : Type*} [LinearOrder 
             c • fun b ↦ (1 : Matrix ι ι R) i (cols b)) := by
       ext x y
       by_cases hx : x = a
-      · rw [hx, updateRow_self, submatrix_apply, transvection, Matrix.add_apply, single_apply,
-          Pi.add_apply, Pi.smul_apply, submatrix_apply, Matrix.one_apply (i := i)]
-        simp
+      · simp [hx, transvection, single_apply, Matrix.one_apply (i := i)]
       · simp [hx, transvection, hrows.injective.ne (Ne.symm hx)]
     have hupd : ((1 : Matrix ι ι R).submatrix rows cols).updateRow a
         (fun b ↦ (1 : Matrix ι ι R) i (cols b)) =
@@ -163,7 +162,8 @@ theorem isTotallyNonneg_transvection {ι : Type*} [LinearOrder ι] {i j : ι} (h
     {c : R} (hc : 0 ≤ c) : (transvection i j c).IsTotallyNonneg := by
   rcases h with h | h
   · rw [← isTotallyNonneg_transpose_iff]
-    simpa [transvection] using isTotallyNonneg_transvection_of_covBy h hc
+    rw [transpose_transvection]
+    exact isTotallyNonneg_transvection_of_covBy h hc
   · exact isTotallyNonneg_transvection_of_covBy h hc
 
 /-- Adjoining a nonnegative scalar as the first diagonal block preserves total nonnegativity. -/

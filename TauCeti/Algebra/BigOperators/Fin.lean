@@ -19,6 +19,7 @@ import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.List.OfFn
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.Algebra.BigOperators.Finset.Powerset
+import TauCeti.Algebra.BigOperators.GroupWithZero.Finset
 import TauCeti.Data.Fin.PartialProd
 import TauCeti.Data.Fin.PrefixCount
 import TauCeti.Logic.Equiv.Fin.Rotate
@@ -81,7 +82,8 @@ product of the entries at any `k` distinct positions. This is what makes the lea
 minors of a diagonal matrix with chained entries the smallest ones in divisibility.
 
 A tuple is determined by its leading partial sums `∑_{j < k} a j`, and a tuple without zero entries
-by its leading partial products (`Fin.eq_of_forall_prod_castLE_eq₀`). In a canonically ordered
+by its leading partial products (`Fin.eq_of_forall_prod_castLE_eq₀`). For the tuple of quotients
+`f (j + 1) / f j` these telescope (`Fin.prod_castLE_div₀`). In a canonically ordered
 monoid each leading partial sum is at most the total. These are the facts about the dominance order
 of exponent vectors (compare leading partial sums) that triangular expansions in Hecke rings use.
 
@@ -408,6 +410,15 @@ theorem eq_of_forall_prod_castLE_eq₀ {M : Type*} [CommMonoidWithZero M] [IsLef
   rw [← h i i.isLt.le] at h₁
   have hi : castLE i.isLt (last i) = i := Fin.ext (by simp)
   simpa only [hi] using mul_left_cancel₀ (Finset.prod_ne_zero_iff.2 fun _ _ ↦ h0 _) h₁
+
+/-- **Telescoping product** in a commutative group with zero, for the leading partial products of
+the tuple `j ↦ f (j + 1) / f j` on `Fin n`: if `f` does not vanish on `0, …, m`, then the product of
+the first `m` entries is `f m / f 0`. -/
+theorem prod_castLE_div₀ {G₀ : Type*} [CommGroupWithZero G₀] {m n : ℕ} (h : m ≤ n) {f : ℕ → G₀}
+    (hf : ∀ i ≤ m, f i ≠ 0) :
+    ∏ j : Fin m, f (castLE h j + 1) / f (castLE h j) = f m / f 0 := by
+  simp only [val_castLE]
+  rw [prod_univ_eq_prod_range (fun i ↦ f (i + 1) / f i), Finset.prod_range_div₀ hf]
 
 /-- A product over `Fin i` through `Fin.castLE` is the product over the indices of `Fin n` below
 `i`. -/

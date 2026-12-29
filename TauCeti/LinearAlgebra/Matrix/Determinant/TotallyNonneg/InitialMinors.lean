@@ -12,6 +12,7 @@ import Mathlib.Topology.Instances.Matrix
 import Mathlib.Topology.Order.DenselyOrdered
 import TauCeti.Combinatorics.NonintersectingPaths.Binomial.Basic
 import TauCeti.Data.Fin.StrictMono
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.DesnanotJacobi
 import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
 import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Basic
@@ -118,9 +119,12 @@ theorem eq_of_forall_initialMinor_eq {A B : Matrix (Fin p) (Fin q) R}
         ext i j
         rw [submatrix_apply, submatrix_apply, hS]
         exact congrArg₂ A (Fin.ext (by simp)) (Fin.ext (by simp))
+      -- The cofactor of the last entry is the initial minor of order `m`.
+      have hcof : (S A).adjugate (Fin.last m) (Fin.last m) ∈ nonZeroDivisors R := by
+        rw [adjugate_last_last_eq_det_submatrix_castSucc, hinit]
+        exact mem_nonZeroDivisors_of_ne_zero (h0 i₀ j₀ (by omega) (by omega) hij)
       rw [← hlast A, ← hlast B]
-      refine apply_last_last_eq_of_det_eq (fun i j hne ↦ ?_) (h i₀ j₀ hi₀ hj₀ hij)
-        (hinit ▸ mem_nonZeroDivisors_of_ne_zero (h0 i₀ j₀ (by omega) (by omega) hij))
+      refine apply_eq_of_det_eq (fun i j hne ↦ ?_) (h i₀ j₀ hi₀ hj₀ hij) hcof
       have hne' : (i : ℕ) ≠ m ∨ (j : ℕ) ≠ m := by
         simpa [Fin.ext_iff, imp_iff_not_or] using hne
       rw [hS, hS]

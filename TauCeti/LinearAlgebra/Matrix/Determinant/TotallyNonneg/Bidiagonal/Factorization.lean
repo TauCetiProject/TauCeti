@@ -13,7 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Bidiagonal.
 public import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.TotallyPos
 
 import Mathlib.Topology.Instances.Real.Lemmas
-import TauCeti.Algebra.BigOperators.GroupWithZero.Finset
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Data.Fin.Cast
 import TauCeti.Data.List.OfFn
 import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Bidiagonal.Minors
@@ -21,7 +21,6 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Density
 import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.InitialMinors
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.LU
-import TauCeti.Order.Fin.Basic
 
 /-!
 # Bidiagonal factorization of totally positive and totally nonnegative matrices
@@ -110,23 +109,24 @@ private theorem isLU_imaxProduct (s : Fin (imaxWord n).length → R) (d : Fin (n
       (diagonal d * upperBidiagProd ((imaxWord n).zip (List.ofFn u))) := by
   have h1 := blockUnitriangular_lowerBidiagProd ((imaxWord n).zip (List.ofFn s))
   have h2 := blockUnitriangular_upperBidiagProd ((imaxWord n).zip (List.ofFn u))
-  exact ⟨h1.blockTriangular, fun i ↦ by simpa using h1.apply_of_eq (i := i) (j := i) rfl,
+  exact ⟨h1.blockTriangular, lowerBidiagProd_apply_self _,
     (blockTriangular_diagonal d).mul h2.blockTriangular, by rw [imaxProduct_def, Matrix.mul_assoc]⟩
 
 /-- **Uniqueness of the parameters**: nonzero parameters `s`, `d` and `u`, in particular positive
 ones, are determined by the product `imaxProduct s d u`. Nothing is assumed about the other
 parameters. For vanishing parameters uniqueness fails, as the identity matrix of size `3` is a
 product with lower parameters `(t, 0, -t)` for every `t`. -/
-theorem eq_of_imaxProduct_eq [IsDomain R] {s s' : Fin (imaxWord n).length → R}
+theorem eq_of_imaxProduct_eq [NoZeroDivisors R] {s s' : Fin (imaxWord n).length → R}
     {d d' : Fin (n + 1) → R} {u u' : Fin (imaxWord n).length → R}
     (hs : ∀ i, s i ≠ 0) (hd : ∀ i, d i ≠ 0) (hu : ∀ i, u i ≠ 0)
     (h : imaxProduct s d u = imaxProduct s' d' u') : s = s' ∧ d = d' ∧ u = u' := by
+  have : Nontrivial R := ⟨_, _, hd 0⟩
   have hLU := isLU_imaxProduct s d u
   have hLU' := isLU_imaxProduct s' d' u'
   rw [← h] at hLU'
   have hdiag (d : Fin (n + 1) → R) (w : List (Fin n × R)) (i : Fin (n + 1)) :
       (diagonal d * upperBidiagProd w) i i = d i := by
-    rw [diagonal_mul, (blockUnitriangular_upperBidiagProd w).apply_of_eq rfl, one_apply_eq, mul_one]
+    rw [diagonal_mul, upperBidiagProd_apply_self, mul_one]
   obtain ⟨hL, hU⟩ := hLU.unique hLU' fun k hk ↦ by
     rw [hLU.det_leadingBlock]
     simp only [hdiag]
@@ -150,14 +150,11 @@ private theorem det_submatrix_castLE_imaxProduct (s : Fin (imaxWord n).length �
     (cols : Fin m → Fin (n + 1)) :
     ((imaxProduct s d u).submatrix (Fin.castLE hm) cols).det = (∏ j, d (Fin.castLE hm j)) *
       ((upperBidiagProd ((imaxWord n).zip (List.ofFn u))).submatrix (Fin.castLE hm) cols).det := by
-  have hL := (blockUnitriangular_lowerBidiagProd ((imaxWord n).zip (List.ofFn s))).blockTriangular
   rw [imaxProduct_def, Matrix.mul_assoc,
-    IsLowerTriangular.submatrix_mul hL _ (Fin.castLE_injective hm)
-      (Fin.isLowerSet_range_castLE hm),
-    IsLowerTriangular.submatrix_mul (blockTriangular_diagonal d) _ (Fin.castLE_injective hm)
-      (Fin.isLowerSet_range_castLE hm), det_mul, det_mul, det_submatrix_castLE_lowerBidiagProd,
-    one_mul, submatrix_diagonal _ _ (Fin.castLE_injective hm), det_diagonal]
-  rfl
+    (blockUnitriangular_lowerBidiagProd _).det_submatrix_castLE_mul_left, ← det_mul_column]
+  congr 1
+  ext i j
+  simp
 
 /-- The minors of `imaxProduct s d u` on its first columns are those of the lower part, up to the
 factors from `d`. -/
@@ -167,19 +164,11 @@ private theorem det_submatrix_imaxProduct_castLE (s : Fin (imaxWord n).length �
     ((imaxProduct s d u).submatrix rows (Fin.castLE hm)).det =
       ((lowerBidiagProd ((imaxWord n).zip (List.ofFn s))).submatrix rows (Fin.castLE hm)).det *
         ∏ j, d (Fin.castLE hm j) := by
-  have hU := (blockUnitriangular_upperBidiagProd
-    ((imaxWord n).zip (List.ofFn u))).blockTriangular.transpose
-  have h : (imaxProduct s d u)ᵀ = (upperBidiagProd ((imaxWord n).zip (List.ofFn u)))ᵀ *
-      (diagonal d * (lowerBidiagProd ((imaxWord n).zip (List.ofFn s)))ᵀ) := by
-    simp [imaxProduct_def, transpose_mul]
-  rw [← det_transpose, transpose_submatrix, h,
-    IsLowerTriangular.submatrix_mul hU _ (Fin.castLE_injective hm)
-      (Fin.isLowerSet_range_castLE hm),
-    IsLowerTriangular.submatrix_mul (blockTriangular_diagonal d) _ (Fin.castLE_injective hm)
-      (Fin.isLowerSet_range_castLE hm), det_mul, det_mul, ← transpose_submatrix, det_transpose,
-    det_submatrix_castLE_upperBidiagProd, one_mul, submatrix_diagonal _ _ (Fin.castLE_injective hm),
-    det_diagonal, ← transpose_submatrix, det_transpose, mul_comm]
-  rfl
+  rw [imaxProduct_def, (blockUnitriangular_upperBidiagProd _).det_submatrix_castLE_mul_right,
+    mul_comm, ← det_mul_row]
+  congr 1
+  ext i j
+  simp [mul_comm]
 
 end CommRing
 
@@ -235,8 +224,8 @@ private theorem IsTotallyPos.exists_eq_imaxProduct {A : Matrix (Fin (n + 1)) (Fi
   obtain ⟨u, rfl⟩ := List.exists_ofFn_eq hl'
   let d : Fin (n + 1) → K := fun i ↦ M 0 0 (i + 1) / M 0 0 i
   have hd (m : ℕ) (hm : m ≤ n + 1) : ∏ j : Fin m, d (Fin.castLE hm j) = M 0 0 m := by
-    have h := Finset.prod_range_div₀ (f := M 0 0) (n := m) fun _ _ ↦ (hpos _ _ _).ne'
-    rwa [hzero, div_one, ← Fin.prod_univ_eq_prod_range] at h
+    simp only [d]
+    rw [Fin.prod_castLE_div₀ (f := M 0 0) hm fun _ _ ↦ (hpos _ _ _).ne', hzero, div_one]
   refine ⟨s, d, u, by simpa [List.mem_ofFn] using hlpos, fun i ↦ div_pos (hpos _ _ _) (hpos _ _ _),
     by simpa [List.mem_ofFn] using hlpos', eq_of_forall_initialMinor_eq ?_ ?_⟩
   · rintro m i₀ j₀ hi hj (rfl | rfl)
@@ -261,16 +250,10 @@ section Topology
 
 variable {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
 
-/-- Pairing a list `w` with the values of a tuple of the same length lists the pairs
-`(w.get k, s k)` for the positions `k` of `w`. -/
-private theorem zip_ofFn_eq_map_finRange {α β : Type*} (w : List α) (s : Fin w.length → β) :
-    w.zip (List.ofFn s) = (List.finRange w.length).map fun k ↦ (w.get k, s k) :=
-  List.ext_getElem (by simp) fun i h₁ h₂ ↦ by simp
-
 /-- The lower product depends continuously on its parameters. -/
 theorem continuous_lowerBidiagProd (w : List (Fin n)) :
     Continuous fun s : Fin w.length → R ↦ lowerBidiagProd (w.zip (List.ofFn s)) := by
-  simp only [zip_ofFn_eq_map_finRange, lowerBidiagProd_def, List.map_map, Function.comp_def,
+  simp only [List.zip_ofFn_eq_map_finRange, lowerBidiagProd_def, List.map_map, Function.comp_def,
     transvection]
   refine continuous_list_prod _ fun k _ ↦ ?_
   fun_prop
@@ -278,7 +261,7 @@ theorem continuous_lowerBidiagProd (w : List (Fin n)) :
 /-- The upper product depends continuously on its parameters. -/
 theorem continuous_upperBidiagProd (w : List (Fin n)) :
     Continuous fun s : Fin w.length → R ↦ upperBidiagProd (w.zip (List.ofFn s)) := by
-  simp only [zip_ofFn_eq_map_finRange, upperBidiagProd_def, List.map_map, Function.comp_def,
+  simp only [List.zip_ofFn_eq_map_finRange, upperBidiagProd_def, List.map_map, Function.comp_def,
     transvection]
   refine continuous_list_prod _ fun k _ ↦ ?_
   fun_prop
@@ -297,20 +280,13 @@ section OrderedRing
 
 variable {R : Type*} [CommRing R] [PartialOrder R] [IsOrderedRing R]
 
-/-- Pairing a list with the values of a nonnegative family gives pairs with nonnegative second
-entries. -/
-private theorem nonneg_of_mem_zip_ofFn {α M : Type*} [Zero M] [LE M] {w : List α} {N : ℕ}
-    {s : Fin N → M} (hs : ∀ i, 0 ≤ s i) : ∀ p ∈ w.zip (List.ofFn s), 0 ≤ p.2 := fun p hp ↦ by
-  obtain ⟨k, hk⟩ := List.mem_ofFn.1 (List.of_mem_zip hp).2
-  exact hk ▸ hs k
-
 /-- A product `imaxProduct s d u` with nonnegative parameters is totally nonnegative. -/
 theorem isTotallyNonneg_imaxProduct {s : Fin (imaxWord n).length → R} {d : Fin (n + 1) → R}
     {u : Fin (imaxWord n).length → R} (hs : ∀ i, 0 ≤ s i) (hd : ∀ i, 0 ≤ d i)
     (hu : ∀ i, 0 ≤ u i) : (imaxProduct s d u).IsTotallyNonneg := by
   rw [imaxProduct_def]
-  exact ((isTotallyNonneg_lowerBidiagProd (nonneg_of_mem_zip_ofFn hs)).mul (.diagonal hd)).mul
-    (isTotallyNonneg_upperBidiagProd (nonneg_of_mem_zip_ofFn hu))
+  exact ((isTotallyNonneg_lowerBidiagProd (List.forall_mem_zip_ofFn _ hs)).mul (.diagonal hd)).mul
+    (isTotallyNonneg_upperBidiagProd (List.forall_mem_zip_ofFn _ hu))
 
 /-- For nonnegative parameters, `d i` is at most the entry `(i, i)` of `imaxProduct s d u`, and for
 the `k`-th letter `i` of `imaxWord n` the products `s k * d i` and `d i * u k` are at most the
@@ -325,26 +301,22 @@ private theorem imaxProduct_bounds {s : Fin (imaxWord n).length → R} {d : Fin 
       imaxProduct s d u ((imaxWord n).get k).castSucc ((imaxWord n).get k).succ := by
   set wL := (imaxWord n).zip (List.ofFn s) with hwL
   set wU := (imaxWord n).zip (List.ofFn u) with hwU
-  have hs' : ∀ p ∈ wL, 0 ≤ p.2 := nonneg_of_mem_zip_ofFn hs
-  have hu' : ∀ p ∈ wU, 0 ≤ p.2 := nonneg_of_mem_zip_ofFn hu
-  have hL1 (i) : lowerBidiagProd wL i i = 1 := by
-    simpa using (blockUnitriangular_lowerBidiagProd wL).apply_of_eq (i := i) (j := i) rfl
-  have hU1 (i) : upperBidiagProd wU i i = 1 := by
-    simpa using (blockUnitriangular_upperBidiagProd wU).apply_of_eq (i := i) (j := i) rfl
+  have hs' : ∀ p ∈ wL, 0 ≤ p.2 := List.forall_mem_zip_ofFn _ hs
+  have hu' : ∀ p ∈ wU, 0 ≤ p.2 := List.forall_mem_zip_ofFn _ hu
   have key (i j k) := mul_mul_le_mul_diagonal_mul_apply
     ((isTotallyNonneg_lowerBidiagProd hs').nonneg i) hd
     ((isTotallyNonneg_upperBidiagProd hu').nonneg · j) k
   rw [imaxProduct_def, ← hwL, ← hwU]
-  refine ⟨fun i ↦ by simpa [hL1, hU1] using key i i i, fun k ↦ ?_, fun k ↦ ?_⟩
+  refine ⟨fun i ↦ by simpa using key i i i, fun k ↦ ?_, fun k ↦ ?_⟩
   · have hk : ((imaxWord n).get k, s k) ∈ wL :=
       List.mem_iff_getElem.2 ⟨k, by simp [hwL], by simp [hwL]⟩
     refine le_trans ?_ (key _ _ ((imaxWord n).get k).castSucc)
-    rw [hU1, mul_one]
+    rw [upperBidiagProd_apply_self, mul_one]
     exact mul_le_mul_of_nonneg_right (le_lowerBidiagProd_apply hs' hk) (hd _)
   · have hk : ((imaxWord n).get k, u k) ∈ wU :=
       List.mem_iff_getElem.2 ⟨k, by simp [hwU], by simp [hwU]⟩
     refine le_trans ?_ (key _ _ ((imaxWord n).get k).castSucc)
-    rw [hL1, one_mul]
+    rw [lowerBidiagProd_apply_self, one_mul]
     exact mul_le_mul_of_nonneg_left (le_upperBidiagProd_apply hu' hk) (hd _)
 
 end OrderedRing

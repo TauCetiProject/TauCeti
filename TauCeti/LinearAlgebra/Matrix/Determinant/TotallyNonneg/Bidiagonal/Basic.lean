@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.LDU
 
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.Fin.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
 
 /-!
 # Products of elementary bidiagonal matrices
@@ -37,8 +38,9 @@ along `Matrix.imaxWord` are proved by induction with this decomposition.
 * `Matrix.transpose_lowerBidiagProd`: transposition exchanges lower and upper products and reverses
   the list.
 * `Matrix.blockUnitriangular_lowerBidiagProd`, `Matrix.blockUnitriangular_upperBidiagProd`: the
-  products are unit triangular. So they have determinant `1` (`Matrix.det_lowerBidiagProd`,
-  `Matrix.det_upperBidiagProd`).
+  products are unit triangular. So their diagonal entries are `1`
+  (`Matrix.lowerBidiagProd_apply_self`, `Matrix.upperBidiagProd_apply_self`) and they have
+  determinant `1` (`Matrix.det_lowerBidiagProd`, `Matrix.det_upperBidiagProd`).
 * `Matrix.lowerBidiagProd_eq_one_add_sum`, `Matrix.upperBidiagProd_eq_one_add_sum`: the lower
   product for increasing indices and the upper product for decreasing indices are bidiagonal.
 * `Matrix.lowerBidiagProd_mul_reverse_neg`, `Matrix.upperBidiagProd_mul_reverse_neg`: the inverses
@@ -60,7 +62,7 @@ public section
 
 namespace Matrix
 
-variable {R : Type*} [CommRing R] {n m : ℕ}
+variable {R : Type*} [CommRing R] {n : ℕ}
 
 /-- The word of Fomin and Zelevinsky for `(n + 1) × (n + 1)` matrices: the blocks `[n - 1]`,
 `[n - 2, n - 1]`, …, `[0, 1, …, n - 1]` in this order. For `n = 3` it is `[2, 1, 2, 0, 1, 2]`. As a
@@ -81,22 +83,20 @@ theorem imaxWord_zero : imaxWord 0 = [] := (rfl)
 all indices in increasing order. -/
 theorem imaxWord_succ (n : ℕ) :
     imaxWord (n + 1) = (imaxWord n).map Fin.succ ++ List.finRange (n + 1) := by
-  have h (j : ℕ) : (List.finRange (n + 1)).filter (fun i : Fin (n + 1) ↦ j + 1 ≤ (i : ℕ)) =
+  have h (j : ℕ) : (List.finRange (n + 1)).filter (fun i : Fin (n + 1) ↦ j < (i : ℕ)) =
       ((List.finRange n).filter fun i : Fin n ↦ j ≤ (i : ℕ)).map Fin.succ := by
     rw [List.finRange_succ, List.filter_cons_of_neg (by simp), List.filter_map]
     simp [Function.comp_def]
-  rw [imaxWord_def, List.range_succ_eq_map, List.reverse_cons, ← List.map_reverse,
-    List.flatMap_append, List.flatMap_map, imaxWord_def, List.map_flatMap]
-  simp only [h]
-  simp
+  simp [imaxWord_def, List.range_succ_eq_map, ← List.map_reverse, List.flatMap_map,
+    List.map_flatMap, h]
 
 /-- The word `Matrix.imaxWord n` has `n (n + 1) / 2` letters. -/
 theorem length_imaxWord (n : ℕ) : (imaxWord n).length = (n + 1).choose 2 := by
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [imaxWord_succ, List.length_append, List.length_map, ih, List.length_finRange,
-      Nat.choose_succ_succ' (n + 1) 1, Nat.choose_one_right, add_comm]
+    rw [imaxWord_succ, Nat.choose_succ_succ' (n + 1) 1]
+    simp [ih, add_comm]
 
 /-- The product, in the order of the list, of the lower elementary bidiagonal matrices
 `1 + t Eᵢ₊₁,ᵢ` for the pairs `(i, t)` of `w`. -/
@@ -150,7 +150,7 @@ theorem transpose_lowerBidiagProd (w : List (Fin n × R)) :
     (lowerBidiagProd w)ᵀ = upperBidiagProd w.reverse := by
   induction w with
   | nil => simp
-  | cons p w ih => simp [transpose_mul, ih, transvection]
+  | cons p w ih => simp [transpose_mul, ih]
 
 /-- Transposition turns upper factors into lower ones and reverses their order. -/
 @[simp]
@@ -178,6 +178,18 @@ theorem blockUnitriangular_upperBidiagProd (w : List (Fin n × R)) :
     rw [transpose_upperBidiagProd]
     exact blockUnitriangular_lowerBidiagProd _)
 
+/-- The diagonal entries of a product of lower elementary bidiagonal matrices are `1`. -/
+@[simp]
+theorem lowerBidiagProd_apply_self (w : List (Fin n × R)) (i : Fin (n + 1)) :
+    lowerBidiagProd w i i = 1 := by
+  rw [(blockUnitriangular_lowerBidiagProd w).apply_of_eq rfl, one_apply_eq]
+
+/-- The diagonal entries of a product of upper elementary bidiagonal matrices are `1`. -/
+@[simp]
+theorem upperBidiagProd_apply_self (w : List (Fin n × R)) (i : Fin (n + 1)) :
+    upperBidiagProd w i i = 1 := by
+  rw [(blockUnitriangular_upperBidiagProd w).apply_of_eq rfl, one_apply_eq]
+
 /-- A product of lower elementary bidiagonal matrices has determinant `1`. -/
 @[simp]
 theorem det_lowerBidiagProd (w : List (Fin n × R)) : (lowerBidiagProd w).det = 1 :=
@@ -195,9 +207,9 @@ theorem lowerBidiagProd_map_succ (w : List (Fin n × R)) :
   induction w with
   | nil => simp
   | cons p w ih =>
-    rw [lowerBidiagProd_cons, ← one_mul (1 : R), ← cornerBlockSucc_mul_cornerBlockSucc,
-      cornerBlockSucc_transvection, List.map_cons, lowerBidiagProd_cons, ih]
-    simp
+    have h := cornerBlockSucc_mul_cornerBlockSucc 1 1
+      (transvection p.1.succ p.1.castSucc p.2) (lowerBidiagProd w)
+    simpa [ih] using h
 
 /-- Shifting all indices by one puts the upper bidiagonal product into the block matrix
 `diag(1, ·)`. -/
@@ -206,9 +218,9 @@ theorem upperBidiagProd_map_succ (w : List (Fin n × R)) :
   induction w with
   | nil => simp
   | cons p w ih =>
-    rw [upperBidiagProd_cons, ← one_mul (1 : R), ← cornerBlockSucc_mul_cornerBlockSucc,
-      cornerBlockSucc_transvection, List.map_cons, upperBidiagProd_cons, ih]
-    simp
+    have h := cornerBlockSucc_mul_cornerBlockSucc 1 1
+      (transvection p.1.castSucc p.1.succ p.2) (upperBidiagProd w)
+    simpa [ih] using h
 
 /-- A product of lower elementary bidiagonal matrices with strictly increasing indices is the sum
 of the identity and the subdiagonal entries. -/
@@ -243,7 +255,7 @@ increasing order is the bidiagonal matrix with ones on the diagonal and the para
 theorem lowerBidiagProd_ofFn (t : Fin n → R) :
     lowerBidiagProd (List.ofFn fun i ↦ (i, t i)) = 1 + ∑ i, single i.succ i.castSucc (t i) := by
   rw [lowerBidiagProd_eq_one_add_sum, List.map_ofFn, List.sum_ofFn]
-  · rfl
+  · simp only [Function.comp_apply]
   · exact List.pairwise_ofFn.2 fun _ _ h ↦ h
 
 /-- The product of the upper elementary bidiagonal matrices for the indices `0, …, n - 1` in
@@ -265,6 +277,7 @@ theorem mul_lowerBidiagProd_ofFn_apply_castSucc {ι : Type*} (M : Matrix ι (Fin
   simp
 
 /-- Multiplication on the right by lower factors does not change the last column. -/
+@[simp]
 theorem mul_lowerBidiagProd_apply_last {ι : Type*} (M : Matrix ι (Fin (n + 1)) R)
     (w : List (Fin n × R)) (a : ι) : (M * lowerBidiagProd w) a (Fin.last n) = M a (Fin.last n) := by
   induction w generalizing M with
@@ -277,20 +290,17 @@ theorem mul_lowerBidiagProd_apply_last {ι : Type*} (M : Matrix ι (Fin (n + 1))
 parameters in the reverse order. -/
 theorem upperBidiagProd_mul_reverse_neg (w : List (Fin n × R)) :
     upperBidiagProd w * upperBidiagProd (w.reverse.map (Prod.map id Neg.neg)) = 1 := by
-  induction w with
-  | nil => simp
-  | cons p w ih =>
-    rw [List.reverse_cons, List.map_append, upperBidiagProd_append, upperBidiagProd_cons,
-      Matrix.mul_assoc, ← Matrix.mul_assoc (upperBidiagProd w), ih, Matrix.one_mul]
-    simp [transvection_mul_transvection_same _ _ p.1.castSucc_lt_succ.ne]
+  have h := TransvectionStruct.prod_mul_reverse_inv_prod
+    (w.map fun p ↦ ⟨p.1.castSucc, p.1.succ, p.1.castSucc_lt_succ.ne, p.2⟩)
+  simpa [upperBidiagProd_def, ← List.map_reverse, Function.comp_def, TransvectionStruct.inv] using h
 
 /-- The inverse of a lower bidiagonal product is the product of the factors with opposite
 parameters in the reverse order. -/
 theorem lowerBidiagProd_mul_reverse_neg (w : List (Fin n × R)) :
     lowerBidiagProd w * lowerBidiagProd (w.reverse.map (Prod.map id Neg.neg)) = 1 := by
-  have h := upperBidiagProd_mul_reverse_neg (w.map (Prod.map id Neg.neg))
-  rw [← transpose_inj]
-  simpa [← List.map_reverse, Function.comp_def, Prod.map] using h
+  have h := TransvectionStruct.prod_mul_reverse_inv_prod
+    (w.map fun p ↦ ⟨p.1.succ, p.1.castSucc, p.1.castSucc_lt_succ.ne', p.2⟩)
+  simpa [lowerBidiagProd_def, ← List.map_reverse, Function.comp_def, TransvectionStruct.inv] using h
 
 /-- Multiplication on the right by the product of the upper factors for `0, …, n - 1` adds to column
 `j + 1` the multiple `u j` of the *new* column `j`. -/
@@ -301,8 +311,8 @@ theorem mul_upperBidiagProd_ofFn_apply_succ {ι : Type*} (M : Matrix ι (Fin (n 
   have h1 := upperBidiagProd_mul_reverse_neg (List.ofFn fun i ↦ (i, u i))
   have h2 : upperBidiagProd ((List.ofFn fun i ↦ (i, u i)).reverse.map (Prod.map id Neg.neg)) =
       1 + ∑ i, single i.castSucc i.succ (-u i) := by
-    rw [List.map_reverse, List.map_ofFn]
-    exact upperBidiagProd_reverse_ofFn fun i ↦ -u i
+    rw [List.map_reverse, List.map_ofFn, ← upperBidiagProd_reverse_ofFn fun i ↦ -u i]
+    simp only [Function.comp_def, Prod.map_apply, id_eq]
   rw [h2] at h1
   have h3 : (M * upperBidiagProd (List.ofFn fun i ↦ (i, u i)) *
       (1 + ∑ i : Fin n, single i.castSucc i.succ (-u i))) = M := by
@@ -314,6 +324,7 @@ theorem mul_upperBidiagProd_ofFn_apply_succ {ι : Type*} (M : Matrix ι (Fin (n 
   linear_combination h3
 
 /-- Multiplication on the right by upper factors does not change the first column. -/
+@[simp]
 theorem mul_upperBidiagProd_apply_zero {ι : Type*} (M : Matrix ι (Fin (n + 1)) R)
     (w : List (Fin n × R)) (a : ι) : (M * upperBidiagProd w) a 0 = M a 0 := by
   induction w generalizing M with
@@ -382,9 +393,7 @@ theorem le_lowerBidiagProd_apply (hw : ∀ p ∈ w, 0 ≤ p.2) {p : Fin n × S} 
     have h0 := (isTotallyNonneg_lowerBidiagProd hw').nonneg
     rw [lowerBidiagProd_cons]
     rcases List.mem_cons.1 hp with rfl | hp
-    · rw [transvection_mul_apply_same,
-        (blockUnitriangular_lowerBidiagProd w).apply_of_eq (i := p.1.castSucc) rfl,
-        one_apply_eq, mul_one]
+    · rw [transvection_mul_apply_same, lowerBidiagProd_apply_self, mul_one]
       exact le_add_of_nonneg_left (h0 _ _)
     · refine (ih hw' hp).trans ?_
       by_cases hi : p.1.succ = q.1.succ

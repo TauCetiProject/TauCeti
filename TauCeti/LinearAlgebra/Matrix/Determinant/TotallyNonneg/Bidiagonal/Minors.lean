@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Bidiagonal.
 
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import TauCeti.Algebra.BigOperators.Fin
-import TauCeti.Algebra.BigOperators.GroupWithZero.Finset
 import TauCeti.Data.Fin.Cast
 import TauCeti.Data.List.OfFn
 
@@ -73,7 +72,7 @@ theorem det_submatrix_cornerBlockSucc_mul_lowerBidiagProd_ofFn
   let D : Matrix (Fin m) (Fin m) R := of fun k j ↦
     if k = j then t (Fin.castLE hm j) else if (k : ℕ) + 1 = j then 1 else 0
   have hD : D.IsUpperTriangular := fun k j hjk ↦ by
-    have hjk : j < k := hjk
+    have hjk : j < k := by simpa using hjk
     simp only [D, of_apply]
     rw [ite_eq_right hjk.ne', ite_eq_right (by omega)]
   have h : (cornerBlockSucc 1 P * lowerBidiagProd (List.ofFn fun i ↦ (i, t i))).submatrix
@@ -126,13 +125,14 @@ private theorem cornerBlockSucc_mul_upperBidiagProd_ofFn_zero_apply
 `u₀ ⋯ u_(j₀ - 1)` times the minor of `P` on the first `m` rows and the columns
 `j₀, …, j₀ + m - 1`. -/
 theorem det_submatrix_cornerBlockSucc_mul_upperBidiagProd_ofFn
-    (P : Matrix (Fin (n + 1)) (Fin (n + 1)) R) (u : Fin (n + 1) → R) (hm : m ≤ n + 1) (j₀ : ℕ)
+    (P : Matrix (Fin (n + 1)) (Fin (n + 1)) R) (u : Fin (n + 1) → R) (j₀ : ℕ)
     (hj : j₀ + m ≤ n + 1) :
     ((cornerBlockSucc 1 P * upperBidiagProd (List.ofFn fun i ↦ (i, u i))).submatrix
-      (Fin.castLE (Nat.succ_le_succ hm))
+      (Fin.castLE (by omega))
       (fun r : Fin (m + 1) ↦ Fin.castLE (Nat.succ_le_succ hj) (Fin.natAdd j₀ r))).det =
       (∏ j : Fin j₀, u (Fin.castLE (by omega) j)) *
-        (P.submatrix (Fin.castLE hm) (fun r ↦ Fin.castLE hj (Fin.natAdd j₀ r))).det := by
+        (P.submatrix (Fin.castLE (by omega)) (fun r ↦ Fin.castLE hj (Fin.natAdd j₀ r))).det := by
+  have hm : m ≤ n + 1 := by omega
   have hrow := cornerBlockSucc_mul_upperBidiagProd_ofFn_zero_apply P u
   set U := cornerBlockSucc 1 P * upperBidiagProd (List.ofFn fun i ↦ (i, u i))
   have hstep (a : Fin (n + 2)) (j : Fin (n + 1)) :
@@ -171,12 +171,14 @@ theorem det_submatrix_cornerBlockSucc_mul_upperBidiagProd_ofFn
     simp
 
 /-- The leading principal minors of a product of lower elementary bidiagonal matrices are `1`. -/
+@[simp]
 theorem det_submatrix_castLE_lowerBidiagProd (w : List (Fin n × R)) (hm : m ≤ n + 1) :
     ((lowerBidiagProd w).submatrix (Fin.castLE hm) (Fin.castLE hm)).det = 1 := by
   have h := (blockUnitriangular_lowerBidiagProd w).submatrix (Fin.castLE_injective hm)
   exact BlockUnitriangular.det_eq_one h
 
 /-- The leading principal minors of a product of upper elementary bidiagonal matrices are `1`. -/
+@[simp]
 theorem det_submatrix_castLE_upperBidiagProd (w : List (Fin n × R)) (hm : m ≤ n + 1) :
     ((upperBidiagProd w).submatrix (Fin.castLE hm) (Fin.castLE hm)).det = 1 := by
   have h := (blockUnitriangular_upperBidiagProd w).submatrix (Fin.castLE_injective hm)
@@ -184,7 +186,7 @@ theorem det_submatrix_castLE_upperBidiagProd (w : List (Fin n × R)) (hm : m ≤
 
 /-- Nonzero parameters of a lower bidiagonal product along `Matrix.imaxWord` are determined by
 it. -/
-theorem eq_of_lowerBidiagProd_imaxWord_eq [IsDomain R] {l l' : List R}
+theorem eq_of_lowerBidiagProd_imaxWord_eq [NoZeroDivisors R] {l l' : List R}
     (hl : l.length = (imaxWord n).length) (hl' : l'.length = (imaxWord n).length)
     (h0 : ∀ x ∈ l, x ≠ 0)
     (h : lowerBidiagProd ((imaxWord n).zip l) = lowerBidiagProd ((imaxWord n).zip l')) :
@@ -209,7 +211,7 @@ theorem eq_of_lowerBidiagProd_imaxWord_eq [IsDomain R] {l l' : List R}
 
 /-- Nonzero parameters of an upper bidiagonal product along `Matrix.imaxWord` are determined by
 it. -/
-theorem eq_of_upperBidiagProd_imaxWord_eq [IsDomain R] {l l' : List R}
+theorem eq_of_upperBidiagProd_imaxWord_eq [NoZeroDivisors R] {l l' : List R}
     (hl : l.length = (imaxWord n).length) (hl' : l'.length = (imaxWord n).length)
     (h0 : ∀ x ∈ l, x ≠ 0)
     (h : upperBidiagProd ((imaxWord n).zip l) = upperBidiagProd ((imaxWord n).zip l')) :
@@ -225,8 +227,8 @@ theorem eq_of_upperBidiagProd_imaxWord_eq [IsDomain R] {l l' : List R}
         fun m hm ↦ ?_
       have hdet := congrArg (fun M ↦ (M.submatrix (Fin.castLE (Nat.succ_le_succ (Nat.zero_le _)))
         (fun r : Fin (0 + 1) ↦ Fin.castLE (Nat.succ_le_succ hm) (Fin.natAdd m r))).det) h
-      simpa only [det_submatrix_cornerBlockSucc_mul_upperBidiagProd_ofFn _ _
-        (Nat.zero_le (n + 1)) m hm, det_fin_zero, mul_one] using hdet
+      simpa only [det_submatrix_cornerBlockSucc_mul_upperBidiagProd_ofFn (m := 0) _ _ m hm,
+        det_fin_zero, mul_one] using hdet
     have hunit : IsUnit (upperBidiagProd (List.ofFn fun i ↦ (i, u i))) :=
       (isUnit_iff_isUnit_det _).2 (blockUnitriangular_upperBidiagProd _).isUnit_det
     rw [ih hl₁ hl₁' (fun x hx ↦ h0 x (by simp [hx]))
@@ -286,8 +288,7 @@ theorem det_submatrix_upperBidiagProd_imaxWord_pos {l : List R}
     | succ m =>
       obtain ⟨l, u, hl', rfl⟩ := exists_eq_append_ofFn hl
       rw [upperBidiagProd_imaxWord_succ hl',
-        det_submatrix_cornerBlockSucc_mul_upperBidiagProd_ofFn _ _
-          (by omega : m ≤ n + 1) j (by omega)]
+        det_submatrix_cornerBlockSucc_mul_upperBidiagProd_ofFn _ _ j (by omega)]
       exact mul_pos (Finset.prod_pos fun j _ ↦ hpos _ (by simp [-List.ofFn_succ]))
         (ih hl' (fun x hx ↦ hpos x (by simp [hx])) (by omega))
 
@@ -338,8 +339,8 @@ theorem exists_det_submatrix_lowerBidiagProd_imaxWord_eq {p : ℕ → ℕ → K}
           det_submatrix_cornerBlockSucc_mul_lowerBidiagProd_ofFn _ _ _ (by omega : m ≤ n + 1),
           hdet i m (by omega)]
         have hprod : ∏ j : Fin m, t (Fin.castLE (by omega) j) = p 1 m := by
-          have h := Finset.prod_range_div₀ (f := p 1) (n := m) fun k hk ↦ (hp1 k (by omega)).ne'
-          rwa [h1 1 (by omega), div_one, ← Fin.prod_univ_eq_prod_range] at h
+          simp only [t]
+          rw [Fin.prod_castLE_div₀ _ fun k hk ↦ (hp1 k (by omega)).ne', h1 1 (by omega), div_one]
         rw [hprod, mul_div_cancel₀ _ (hp1 m (by omega)).ne']
 
 /-- The minors of the upper bidiagonal product along `Matrix.imaxWord` on the first rows and
@@ -377,13 +378,12 @@ theorem exists_det_submatrix_upperBidiagProd_imaxWord_eq {p : ℕ → ℕ → K}
       | zero => rw [det_fin_zero, h1 j (by omega)]
       | succ m =>
         rw [upperBidiagProd_imaxWord_succ hl,
-          det_submatrix_cornerBlockSucc_mul_upperBidiagProd_ofFn _ _
-          (by omega : m ≤ n + 1) j (by omega),
+          det_submatrix_cornerBlockSucc_mul_upperBidiagProd_ofFn _ _ j (by omega),
           hdet j m (by omega)]
         have hprod : ∏ k : Fin j, u (Fin.castLE (by omega) k) = p j 1 := by
-          have h := Finset.prod_range_div₀ (f := (p · 1)) (n := j) fun k hk ↦ (hp1 k (by omega)).ne'
-          rwa [h0 1 (by omega), div_one,
-            ← Fin.prod_univ_eq_prod_range (fun k ↦ p (k + 1) 1 / p k 1)] at h
+          simp only [u]
+          rw [Fin.prod_castLE_div₀ (f := (p · 1)) _ fun k hk ↦ (hp1 k (by omega)).ne',
+            h0 1 (by omega), div_one]
         rw [hprod, mul_div_cancel₀ _ (hp1 j (by omega)).ne']
 
 end LinearOrderedField
