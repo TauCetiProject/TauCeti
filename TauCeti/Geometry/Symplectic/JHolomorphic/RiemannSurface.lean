@@ -212,11 +212,13 @@ private theorem fderiv_writtenInExtChartAt_I (hJu : IsPseudoholomorphic (ofCompl
     (hu.continuousAt.comp (continuousAt_extChartAt_symm'' hz)) hzu h
 
 omit [FiniteDimensional ℝ E] in
-/-- The local data of a pseudoholomorphic curve near `x`: a connected open neighbourhood `B` of the
-chart image of `x` on which the coordinate expression `ψ ∘ u ∘ φ⁻¹` is `C^n` and solves the
-Cauchy–Riemann equation for a `C¹` field of complex structures. -/
-private theorem exists_chartBall (n : WithTop ℕ∞) [IsManifold 𝓘(ℝ, ℂ) n S] [IsManifold I n N]
-    (hu : ContMDiff 𝓘(ℝ, ℂ) I n u)
+/-- **A pseudoholomorphic curve in charts.** Let `φ` and `ψ` be the preferred charts at `x` and at
+`u x`. There is a connected open neighbourhood `B` of `φ x` on which the coordinate expression
+`w = ψ ∘ u ∘ φ⁻¹` is defined and of class `C^n` and solves the Cauchy–Riemann equation
+`∂ₜw = J(w) ∂ₛw`, where `J`, read in the chart `ψ`, is a `C¹` field of complex structures near each
+point of `w(B)`. -/
+theorem IsPseudoholomorphic.exists_chartBall (n : WithTop ℕ∞) [IsManifold 𝓘(ℝ, ℂ) n S]
+    [IsManifold I n N] (hu : ContMDiff 𝓘(ℝ, ℂ) I n u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (x : S) :
     ∃ B : Set ℂ, IsOpen B ∧ IsPreconnected B ∧ extChartAt 𝓘(ℝ, ℂ) x x ∈ B ∧
       B ⊆ (extChartAt 𝓘(ℝ, ℂ) x).target ∧
@@ -245,7 +247,7 @@ private theorem isClosed_setOf_eventually_eq (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) :
     IsClosed {x | ∀ᶠ x' in 𝓝 x, u x' = u x} := by
   refine isClosed_iff_clusterPt.2 fun x hx ↦ ?_
-  obtain ⟨B, hBo, hBc, hxB, hBt, hBs, hcd, hJ, hCR⟩ := exists_chartBall 1 hu hJu x
+  obtain ⟨B, hBo, hBc, hxB, hBt, hBs, hcd, hJ, hCR⟩ := hJu.exists_chartBall 1 hu x
   set φ := extChartAt 𝓘(ℝ, ℂ) x
   set ψ := extChartAt I (u x)
   -- A point `y` near `x` near which `u` is constant.
@@ -358,7 +360,7 @@ theorem setOf_ne_mem_codiscrete_of_isPseudoholomorphic [PreconnectedSpace S]
   refine mem_codiscrete_iff_forall_mem_nhdsNE.2 fun x ↦ ?_
   by_cases hxy : u x = y
   · subst hxy
-    obtain ⟨B, hBo, hBc, hxB, -, -, hcd, hJ, hCR⟩ := exists_chartBall 1 hu hJu x
+    obtain ⟨B, hBo, hBc, hxB, -, -, hcd, hJ, hCR⟩ := hJu.exists_chartBall 1 hu x
     have hJx := hJ _ hxB
     rw [writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)] at hJx
     have hdisc := setOf_ne_mem_codiscreteWithin_of_cauchyRiemann hJx.1.exists_lipschitzOnWith
@@ -379,7 +381,7 @@ constant near `x`, then its manifold derivative does not vanish at the points ne
 theorem eventually_nhdsNE_mfderiv_ne_zero_of_isPseudoholomorphic (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) {x : S}
     (hx : ∃ᶠ y in 𝓝 x, u y ≠ u x) : ∀ᶠ y in 𝓝[≠] x, mfderiv 𝓘(ℝ, ℂ) I u y ≠ 0 := by
-  obtain ⟨B, hBo, hBc, hxB, -, hBs, hcd, hJ, hCR⟩ := exists_chartBall 1 hu hJu x
+  obtain ⟨B, hBo, hBc, hxB, -, hBs, hcd, hJ, hCR⟩ := hJu.exists_chartBall 1 hu x
   obtain ⟨z, ⟨hz, -⟩, hzne⟩ := exists_writtenInExtChartAt_ne_of_frequently_apply_ne
     (I := 𝓘(ℝ, ℂ)) (I' := I) hx (mem_nhdsWithin_of_mem_nhds (hBo.mem_nhds hxB))
     (fun z hz ↦ hBs z hz.1)
@@ -447,8 +449,8 @@ theorem exists_cauchyRiemann_extChartAt_of_isPseudoholomorphic_of_apply_eq {n₀
           (fderiv ℝ (extChartAt I (u₀ a₀) ∘ u₁ ∘ (extChartAt 𝓘(ℝ, ℂ) b₀).symm) z Complex.I) =
             0 := by
   -- Read both curves in the preferred charts at `a₀`, at `b₀` and at their common image point.
-  obtain ⟨B₀, hB₀o, -, ha₀B, hB₀t, hB₀s, hcd₀, -, hCR₀⟩ := exists_chartBall n₀ hu₀ hJu₀ a₀
-  obtain ⟨B₁, hB₁o, -, hb₀B, -, hB₁s, hcd₁, -, hCR₁⟩ := exists_chartBall n₁ hu₁ hJu₁ b₀
+  obtain ⟨B₀, hB₀o, -, ha₀B, hB₀t, hB₀s, hcd₀, -, hCR₀⟩ := hJu₀.exists_chartBall n₀ hu₀ a₀
+  obtain ⟨B₁, hB₁o, -, hb₀B, -, hB₁s, hcd₁, -, hCR₁⟩ := hJu₁.exists_chartBall n₁ hu₁ b₀
   simp only [writtenInExtChartAt, hub] at hB₁s hcd₁ hCR₁
   simp only [writtenInExtChartAt] at hcd₀ hCR₀
   have hmaps₀ : MapsTo (extChartAt I (u₀ a₀) ∘ u₀ ∘ (extChartAt 𝓘(ℝ, ℂ) a₀).symm) B₀
