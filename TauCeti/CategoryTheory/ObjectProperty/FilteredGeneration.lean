@@ -20,6 +20,11 @@ directed presentation by its bounded filtered subpresentations. Their colimits r
 property and, after enlarging the cardinal, are presentable. This gives a presentation by
 `ObjectProperty.cardinalInd`, whose general accessibility API then applies.
 
+The refinement (`cardinalInd_le_cardinalInd_inf`) is adapted from Joël Riou's
+`Cardinal.SharplyLT.isCardinalFilteredGenerator'` in
+`Mathlib/CategoryTheory/Presentable/SharplyLT/Basic.lean`, which treats all objects of a
+`κ₁`-accessible category in place of the `κ₁`-filtered colimits of a class `P₀`.
+
 ## References
 
 * J. Lurie, *Higher Topos Theory*, Definition A.2.6.2 and Proposition A.2.6.5, which treat the

@@ -15,7 +15,8 @@ Mathlib proves this for locally `w`-small categories
 (`CategoryTheory.isCardinalPresentable_of_isColimit`), and for categories in whose morphism universe
 `Type v` the limits of the opposite shape exist
 (`CategoryTheory.isCardinalPresentable_of_isColimit'`). For a `w`-small diagram neither hypothesis
-is needed, if one uses the corepresentable functors lifted to a universe containing `w`.
+is needed, if one uses the corepresentable functors lifted to a universe containing `w`. The proof
+is adapted from that of `CategoryTheory.isCardinalPresentable_of_isColimit'` by Joël Riou.
 -/
 
 public section
