@@ -96,15 +96,9 @@ theorem restrictPreimage (V : Opens B) :
   have hsurj (x : W) : Surjective (mfderiv I J πV x) := fun w ↦ by
     obtain ⟨v, hv⟩ := h.surjective_mfderiv x w
     exact ⟨v, (hdπ x v).trans hv⟩
-  have hsub : Manifold.IsSubmersionOfComplement
-      (Fin (Module.finrank ℝ E - Module.finrank ℝ F) → ℝ) I J ∞ πV := by
-    rw [Manifold.isSubmersionOfComplement_iff]
-    intro x
-    have := h.finiteDimensional_base (π x)
-    exact hπs.contMDiffOn.isSubmersionAtOfComplement_of_surjective_mfderiv
-      isOpen_univ (mem_univ x) (by simp) (hsurj x)
   refine
-    { isSubmersion := hsub.isSubmersion
+    { isSubmersion :=
+        (hπs.isSubmersionOfComplement_of_surjective_mfderiv (by simp) hsurj).isSubmersion
       isLagrangian_ker_mfderiv := fun x ↦ ?_
       isProperMap := h.isProperMap.restrictPreimage (V : Set B)
       isConnected_preimage_singleton := fun b ↦ ?_ }

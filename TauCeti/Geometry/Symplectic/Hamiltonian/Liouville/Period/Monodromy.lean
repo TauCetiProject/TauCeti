@@ -47,9 +47,9 @@ monodromy of every loop in `U` based at `x` is trivial
 So nontrivial linear monodromy is an obstruction to global action coordinates.
 
 Conversely, over a connected base, trivial linear monodromy gives a global frame of the period
-lattice. A continuous covector field whose values are periods is locally exact: near every point
-it is the differential of a smooth function
-(`IsLagrangianTorusFibration.exists_contMDiffOn_eq_mvfderiv_of_continuous`). The proof takes an
+lattice. A covector field continuous and period-valued on a neighbourhood of a point is the
+differential of a smooth function on a smaller neighbourhood
+(`IsLagrangianTorusFibration.exists_contMDiffOn_eq_mvfderiv_of_continuousOn`). The proof takes an
 integer combination of `2π` times local action coordinates, using that two continuous lifts of a
 connected open set to the period lattice bundle which agree at one point agree everywhere.
 Trivial monodromy lifts the identity of `B` to continuous sections of periods through a basis of
@@ -72,7 +72,7 @@ public section
 
 open Bundle (TotalSpace)
 open Function Module Set
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff Topology
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration
 
@@ -151,22 +151,22 @@ theorem latticeMonodromyHom_fromPath_eq_one_of_periodLattice_eq_closure_mvfderiv
       ContMDiffAt J 𝓘(ℝ) (0 + 1) (g i) b).contMDiffAt_totalSpaceMk_mvfderiv.continuousAt
       |>.continuousWithinAt) hgΛ hΛ γ hγ
 
-/-- **Continuous sections of periods are locally exact.** A continuous covector field `s` on the
-base of a regular Lagrangian torus fibration whose values are periods is, near every point, the
-differential of a smooth function. -/
-theorem exists_contMDiffOn_eq_mvfderiv_of_continuous
-    {s : ∀ b, TangentSpace J b →L[ℝ] ℝ}
-    (hs : Continuous fun b ↦ TotalSpace.mk' (F →L[ℝ] ℝ)
-      (E := fun b : B ↦ TangentSpace J b →L[ℝ] ℝ) b (s b))
-    (hsΛ : ∀ b, s b ∈ h.periodLattice hσc b) (b₀ : B) :
-    ∃ g : B → ℝ, ∃ U, IsOpen U ∧ b₀ ∈ U ∧ ContMDiffOn J 𝓘(ℝ) ∞ g U ∧
-      ∀ b ∈ U, s b = mvfderiv J g b := by
+/-- **Continuous sections of periods are locally exact.** If a covector field `s` is continuous
+and takes values in the period lattice on a neighbourhood `U` of `b₀`, it is the differential of
+a smooth function on an open neighbourhood of `b₀` contained in `U`. -/
+theorem exists_contMDiffOn_eq_mvfderiv_of_continuousOn
+    {s : ∀ b, TangentSpace J b →L[ℝ] ℝ} {b₀ : B} (hU : U ∈ 𝓝 b₀)
+    (hs : ContinuousOn (fun b ↦ TotalSpace.mk' (F →L[ℝ] ℝ)
+      (E := fun b : B ↦ TangentSpace J b →L[ℝ] ℝ) b (s b)) U)
+    (hsΛ : ∀ b ∈ U, s b ∈ h.periodLattice hσc b) :
+    ∃ g : B → ℝ, ∃ W ⊆ U, IsOpen W ∧ b₀ ∈ W ∧ ContMDiffOn J 𝓘(ℝ) ∞ g W ∧
+      ∀ b ∈ W, s b = mvfderiv J g b := by
   have := J.locallyPathConnectedSpace_of_chartedSpace B
   obtain ⟨a, V, hV, hb₀, -, hlocd, hΛ⟩ := h.exists_periodLattice_eq_closure_mvfderiv hσc b₀
   have ha (b : B) (hb : b ∈ V) : ContMDiffAt J 𝓘(ℝ, Fin (finrank ℝ F) → ℝ) ∞ a b :=
     (hlocd b hb).contMDiffAt
   obtain ⟨k, hk⟩ := AddSubgroup.mem_closure_range_iff_of_fintype.1
-    ((hΛ b₀ hb₀).le (hsΛ b₀))
+    ((hΛ b₀ hb₀).le (hsΛ b₀ (mem_of_mem_nhds hU)))
   set ℓ : (Fin (finrank ℝ F) → ℝ) →L[ℝ] ℝ :=
     (2 * Real.pi) • ∑ j, (k j : ℝ) • ContinuousLinearMap.proj j
   -- On `V`, the differential of `ℓ ∘ a` is the integer combination of the periods `2π da_j`.
@@ -186,20 +186,22 @@ theorem exists_contMDiffOn_eq_mvfderiv_of_continuous
     rw [hdg b hb, hΛ b hb]
     exact AddSubgroup.sum_mem _ fun j _ ↦
       AddSubgroup.zsmul_mem _ (AddSubgroup.subset_closure (mem_range_self j)) _
-  -- On the connected component `W` of `b₀` in `V`, the continuous sections of periods `s` and
-  -- `d(ℓ ∘ a)` agree at `b₀`, hence everywhere.
-  set W := connectedComponentIn V b₀
-  have hWV : W ⊆ V := connectedComponentIn_subset V b₀
+  -- Use the component of `b₀` in the common domain of the two continuous sections of periods.
+  set W := connectedComponentIn (V ∩ interior U) b₀
+  have hW : W ⊆ V ∩ interior U := connectedComponentIn_subset _ _
+  have hWV : W ⊆ V := hW.trans inter_subset_left
+  have hWU : W ⊆ U := hW.trans (inter_subset_right.trans interior_subset)
+  have hbW : b₀ ∈ W := mem_connectedComponentIn ⟨hb₀, mem_interior_iff_mem_nhds.2 hU⟩
   have hcont : ContinuousOn (fun b ↦ TotalSpace.mk' (F →L[ℝ] ℝ)
       (E := fun b : B ↦ TangentSpace J b →L[ℝ] ℝ) b (mvfderiv J (ℓ ∘ a) b)) V := fun b hb ↦
     ((ℓ.contMDiff.contMDiffAt.comp b (ha b hb)).of_le (by simp) :
       ContMDiffAt J 𝓘(ℝ) (0 + 1) (ℓ ∘ a) b).contMDiffAt_totalSpaceMk_mvfderiv.continuousAt
       |>.continuousWithinAt
-  refine ⟨ℓ ∘ a, W, hV.connectedComponentIn, mem_connectedComponentIn hb₀, fun b hb ↦
+  refine ⟨ℓ ∘ a, W, hWU, (hV.inter isOpen_interior).connectedComponentIn, hbW, fun b hb ↦
     (ℓ.contMDiff.contMDiffAt.comp b (ha b (hWV hb))).contMDiffWithinAt, ?_⟩
   exact eqOn_of_continuousOn_of_mem_lattice (h.isCoveringMap_latticeProj_periodLattice hσc)
-    isPreconnected_connectedComponentIn hs.continuousOn (hcont.mono hWV) (fun b _ ↦ hsΛ b)
-    (fun b hb ↦ hdgΛ b (hWV hb)) (mem_connectedComponentIn hb₀) (hk.trans (hdg b₀ hb₀).symm)
+    isPreconnected_connectedComponentIn (hs.mono hWU) (hcont.mono hWV) (fun b hb ↦ hsΛ b (hWU hb))
+    (fun b hb ↦ hdgΛ b (hWV hb)) hbW (hk.trans (hdg b₀ hb₀).symm)
 
 /-- **Trivial linear monodromy gives a global frame of period one-forms.** Let the base `B` of a
 regular Lagrangian torus fibration be connected, and let its linear monodromy at some point be
@@ -228,12 +230,12 @@ theorem exists_periodLattice_eq_closure_of_latticeMonodromyHom_eq_one
     (h.isCoveringMap_latticeProj_periodLattice hσc) hLb hx
   have hsmem (i : Fin n) (b : B) : s i b ∈ h.periodLattice hσc b :=
     (hsL b).2 ▸ AddSubgroup.subset_closure ⟨i, rfl⟩
-  have hloc (i : Fin n) (b₀ : B) := h.exists_contMDiffOn_eq_mvfderiv_of_continuous hσc (hs i)
-    (hsmem i) b₀
+  have hloc (i : Fin n) (b₀ : B) := h.exists_contMDiffOn_eq_mvfderiv_of_continuousOn hσc
+    (Filter.univ_mem : univ ∈ 𝓝 b₀) (hs i).continuousOn (fun b _ ↦ hsmem i b)
   -- So each `s i` is smooth.
   have hsmooth (i : Fin n) : ContMDiff J (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞ (fun b ↦ TotalSpace.mk'
       (F →L[ℝ] ℝ) (E := fun b : B ↦ TangentSpace J b →L[ℝ] ℝ) b (s i b)) := fun b₀ ↦ by
-    obtain ⟨g, U, hU, hb₀, hg, hgs⟩ := hloc i b₀
+    obtain ⟨g, U, -, hU, hb₀, hg, hgs⟩ := hloc i b₀
     have hg' : ContMDiffAt J 𝓘(ℝ) (∞ + 1) g b₀ :=
       ((hg b₀ hb₀).contMDiffAt (hU.mem_nhds hb₀)).of_le (by simp)
     refine hg'.contMDiffAt_totalSpaceMk_mvfderiv.congr_of_eventuallyEq ?_
@@ -250,7 +252,7 @@ theorem exists_periodLattice_eq_closure_of_latticeMonodromyHom_eq_one
   · -- `α i` has the local primitives `g`.
     refine (SmoothForm.isClosed_def _).2 (mextDeriv_eq_zero_of_forall_exists_isPrimitiveOn
       fun b₀ ↦ ?_)
-    obtain ⟨g, U, hU, hb₀, hg, hgs⟩ := hloc i b₀
+    obtain ⟨g, U, -, hU, hb₀, hg, hgs⟩ := hloc i b₀
     refine ⟨g, U, hb₀, ⟨hU, hg.mdifferentiableOn (by simp), fun b hb ↦ ?_⟩, hg.of_le (by simp)⟩
     rw [mextDeriv_ofFunction, ← hgs b hb]
     exact ContinuousAlternatingMap.ext fun v ↦ by simp [α]

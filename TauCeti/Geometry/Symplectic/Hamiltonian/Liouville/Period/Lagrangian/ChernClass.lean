@@ -121,7 +121,7 @@ namespace TauCeti
 
 section LatticeSheaf
 
-variable {F : Type u} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+variable {F : Type u} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {H : Type*} [TopologicalSpace H] {J : ModelWithCorners ℝ F H} {B : Type u} [TopologicalSpace B]
   [ChartedSpace H B] [IsManifold J ∞ B] {ι : Type*}
   {Λ : (b : B) → AddSubgroup (TangentSpace J b →L[ℝ] ℝ)}
@@ -130,12 +130,14 @@ variable {F : Type u} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensio
 family `Λ`, such as the period lattice of a regular Lagrangian torus fibration, the morphism from
 the sheaf `Λ` of `0 → Λ → Z¹ → Z¹/Λ → 0` to the sheaf `Λ` of `0 → Λ → Ω¹ → Ω¹/Λ → 0` induced by
 the inclusion `Z¹ → Ω¹` is an isomorphism: a local one-form with values in `Λ` is closed
-(`TauCeti.CotangentBundle.IsClosedLatticeFamily.eventually_mextDerivₗ_eq_zero`). -/
+(`TauCeti.CotangentBundle.IsClosedLatticeFamily.eventually_mextDerivₗ_eq_zero`). The base model
+need only be finite-dimensional when the base is nonempty. -/
 theorem CotangentBundle.IsClosedLatticeFamily.isIso_formModSequenceMap_τ₁
-    (hΛ : CotangentBundle.IsClosedLatticeFamily ι Λ) :
+    (hΛ : CotangentBundle.IsClosedLatticeFamily ι Λ) (hfin : B → FiniteDimensional ℝ F) :
     IsIso (formModSequenceMap J Λ (P := closedAtForms J 1) (P' := fun _ ↦ ⊤)
       fun _ ↦ le_top).τ₁ :=
-  TauCeti.isIso_formModSequenceMap_τ₁ J Λ _ fun _ _ _ hγ ↦
+  TauCeti.isIso_formModSequenceMap_τ₁ J Λ _ fun _ b _ hγ ↦
+    have := hfin b
     (hΛ.eventually_mextDerivₗ_eq_zero hγ).mono fun _ hy ↦ mem_closedAtForms_iff_mextDerivₗ.2 hy
 
 end LatticeSheaf
@@ -506,7 +508,7 @@ map between the cohomologies of the two sheaves `Λ` is an isomorphism, the peri
 closed lattice family
 (`TauCeti.CotangentBundle.IsClosedLatticeFamily.isIso_formModSequenceMap_τ₁`), and it sends the
 image of the Lagrangian class under the connecting map to minus the Chern class. -/
-theorem cechCohomologyδ_lagrangianClass_eq_zero_iff_chernClass_eq_zero [FiniteDimensional ℝ F] :
+theorem cechCohomologyδ_lagrangianClass_eq_zero_iff_chernClass_eq_zero :
     letI := h.t2Space_base
     (formModSequence_shortExact J (closedAtForms J 1) (h.periodLatticeFamily hσc)).cechCohomologyδ 1
         (h.lagrangianClass hσc) = 0 ↔
@@ -514,6 +516,7 @@ theorem cechCohomologyδ_lagrangianClass_eq_zero_iff_chernClass_eq_zero [FiniteD
   have := h.t2Space_base
   -- The map between the cohomologies of the two sheaves `Λ` is an isomorphism.
   have := (h.isClosedLatticeFamily_periodLatticeFamily hσc).isIso_formModSequenceMap_τ₁
+    h.finiteDimensional_base
   have : IsIso (formModSequenceMap J (h.periodLatticeFamily hσc) (P := closedAtForms J 1)
       (P' := fun _ ↦ ⊤) fun _ ↦ le_top).τ₁.hom :=
     (sheafToPresheaf _ _).map_isIso _

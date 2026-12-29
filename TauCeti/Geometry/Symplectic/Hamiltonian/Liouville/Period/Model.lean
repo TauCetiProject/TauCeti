@@ -154,8 +154,9 @@ theorem mpullback_sectionDiffeomorph (hsm : ContMDiff J I ∞ s) :
         SmoothForm.mpullback (LatticeQuotient.proj hα) (LatticeQuotient.contMDiff_proj hα)
           (SmoothForm.mpullback s hsm σ) := by
   have := h.t2Space_base
-  rw [sectionDiffeomorph, SmoothForm.mpullback_trans,
-    h.mpullback_torusBundleSectionDiffeomorph hσc (isSmoothLatticeFamily_closure_range hα) _ hs,
+  rw [sectionDiffeomorph, SmoothForm.mpullback_trans]
+  simp only [coe_torusBundleSectionDiffeomorph]
+  rw [h.mpullback_torusBundleSectionMap hσc (isSmoothLatticeFamily_closure_range hα) _ hs hsm,
     map_add, mpullback_diffeomorphTorusBundle_symplecticForm _
       (h.isClosed_of_periodLattice_eq hσc hΛ),
     SmoothForm.mpullback_mpullback]

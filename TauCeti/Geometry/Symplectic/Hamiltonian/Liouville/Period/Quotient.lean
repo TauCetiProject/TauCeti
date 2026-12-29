@@ -37,12 +37,12 @@ for the spherical pendulum.
   canonical form `ω = -dλ` of `T*B`, and a regular Lagrangian torus fibration over `B`.
 * **The section map descends to `T*B/Λ`.** For a section `s` of `π`, the section map
   `Φ_s : T*B → M`, `Φ_s(ξ) = (-ξ) • s(b)` (`IsLagrangianTorusFibration.sectionMap`), identifies
-  exactly the covectors over the same point differing by a period. So it descends to a bijection
-  `T*B/Λ → M` over `B` (`IsLagrangianTorusFibration.torusBundleSectionMap`), stated for the torus
-  bundle of any smooth lattice family equal to the period lattice. For a smooth section this
-  bijection is a local diffeomorphism, hence a diffeomorphism
+  exactly the covectors over the same point differing by a period. For any smooth sublattice
+  `Λ` of the periods, it descends to a surjection `T*B/Λ → M` over `B`
+  (`IsLagrangianTorusFibration.torusBundleSectionMap`). For a smooth section this is a local
+  diffeomorphism, and for the full period lattice a diffeomorphism
   (`IsLagrangianTorusFibration.torusBundleSectionDiffeomorph`). Since `Φ_s` pulls `σ` back to
-  `ω + π^* (s^* σ)`, this diffeomorphism pulls `σ` back to the descended form plus the pullback of
+  `ω + π^* (s^* σ)`, the induced map pulls `σ` back to the descended form plus the pullback of
   `s^* σ` to `T*B/Λ`.
 * **Lagrangian sections and the model.** Hence `π` has a smooth Lagrangian section exactly when
   there is a diffeomorphism `T*B/Λ ≃ M` over `B` pulling `σ` back to the symplectic form of
@@ -60,9 +60,9 @@ for the spherical pendulum.
   the cotangent spaces of `B`.
 * `IsLagrangianTorusFibration.periodTorusBundle`: the torus bundle `T*B/Λ` of the period lattice.
 * `IsLagrangianTorusFibration.torusBundleSectionMap`: the map `T*B/Λ → M` induced by the section
-  map of a section.
-* `IsLagrangianTorusFibration.torusBundleSectionDiffeomorph`: for a smooth section, this map as a
-  diffeomorphism.
+  map of a section for any smooth family of sublattices of the period lattice.
+* `IsLagrangianTorusFibration.torusBundleSectionDiffeomorph`: for a smooth section and the full
+  period lattice, this map as a diffeomorphism.
 
 ## Main results
 
@@ -76,10 +76,10 @@ for the spherical pendulum.
   smooth lattice family.
 * `IsLagrangianTorusFibration.bijective_torusBundleSectionMap`,
   `IsLagrangianTorusFibration.isLocalDiffeomorph_torusBundleSectionMap`: the induced map is a
-  bijective local diffeomorphism over `B`.
-* `IsLagrangianTorusFibration.mpullback_torusBundleSectionDiffeomorph`,
-  `IsLagrangianTorusFibration.mpullback_torusBundleSectionDiffeomorph_eq_symplecticForm`: the
-  diffeomorphism pulls `σ` back to the model form plus the pullback of `s^* σ`, and to the model
+  local diffeomorphism over `B` for a smooth section, bijective for the full period lattice.
+* `IsLagrangianTorusFibration.mpullback_torusBundleSectionMap`,
+  `IsLagrangianTorusFibration.mpullback_torusBundleSectionMap_eq_symplecticForm`: the
+  map pulls `σ` back to the model form plus the pullback of `s^* σ`, and to the model
   form for a Lagrangian section.
 * `IsLagrangianTorusFibration.exists_lagrangian_section_iff_torusBundle`,
   `IsLagrangianTorusFibration.exists_lagrangian_section_iff_periodTorusBundle`: `π` has a smooth
@@ -206,48 +206,51 @@ abbrev periodTorusBundle : Type _ :=
 
 /-! ### The section map on `T*B/Λ` -/
 
-/- The section map is set up for any smooth lattice family `Λ` equal to the period lattice, so that
-it applies both to `periodTorusBundle` and to the torus bundle of the lattices spanned by a global
-frame, which is identified with the orbit-space model `LatticeQuotient`. -/
 variable {ι : Type*} {Λ : ∀ b : B, AddSubgroup (TangentSpace J b →L[ℝ] ℝ)}
-  (hΛ : IsSmoothLatticeFamily ι Λ) (hΛπ : ∀ b, Λ b = h.periodLattice hσc b)
-  {s : B → M} (hs : ∀ b, π (s b) = b)
+  (hΛ : IsSmoothLatticeFamily ι Λ) (hsub : Λ ≤ h.periodLatticeFamily hσc)
+  (hΛπ : ∀ b, Λ b = h.periodLattice hσc b) {s : B → M} (hs : ∀ b, π (s b) = b)
 
-include hΛπ in
 /-- **The section map on `T*B/Λ`.** The section map `Φ_s : T*B → M` of a section `s` identifies
-exactly the covectors over the same point differing by a period, so it descends to the torus bundle
-`T*B/Λ` of any lattice family `Λ` equal to the period lattice, such as the period torus bundle
-`periodTorusBundle`. -/
+covectors over the same point differing by a period. It therefore descends to the torus bundle
+of any smooth family `Λ` of sublattices of the period lattice. -/
 def torusBundleSectionMap : TorusBundle Λ hΛ → M :=
   TorusBundle.lift _ (h.sectionMap hσc hs) fun z w hzw ↦ by
     obtain ⟨p, hp, rfl⟩ := (TorusBundle.mk_eq_mk_iff _).1 hzw
-    exact h.sectionMap_mk_add_of_mem hσc hs w.proj w.snd p (hΛπ w.proj ▸ hp)
+    exact h.sectionMap_mk_add_of_mem hσc hs w.proj w.snd p (hsub w.proj hp)
 
 /-- The map induced on `T*B/Λ` by the section map sends the class of a covector to the image of
 that covector under the section map. -/
 @[simp]
 theorem torusBundleSectionMap_mk (z : CotangentBundle J B) :
-    h.torusBundleSectionMap hσc hΛ hΛπ hs (TorusBundle.mk _ z) = h.sectionMap hσc hs z :=
+    h.torusBundleSectionMap hσc hΛ hsub hs (TorusBundle.mk _ z) = h.sectionMap hσc hs z :=
   TorusBundle.lift_mk _ _ _ z
 
 /-- The map induced on `T*B/Λ` by the section map lifts the section map along the quotient
 map. -/
 theorem torusBundleSectionMap_comp_mk :
-    h.torusBundleSectionMap hσc hΛ hΛπ hs ∘ TorusBundle.mk _ = h.sectionMap hσc hs :=
+    h.torusBundleSectionMap hσc hΛ hsub hs ∘ TorusBundle.mk _ = h.sectionMap hσc hs :=
   TorusBundle.lift_comp_mk _ _ _
 
 /-- **The map induced by the section map lies over the base**: its composite with `π` is the
 projection `T*B/Λ → B`. -/
 theorem proj_torusBundleSectionMap (y : TorusBundle Λ hΛ) :
-    π (h.torusBundleSectionMap hσc hΛ hΛπ hs y) = TorusBundle.proj _ y := by
+    π (h.torusBundleSectionMap hσc hΛ hsub hs y) = TorusBundle.proj _ y := by
   induction y using TorusBundle.ind with
   | h z =>
     rw [torusBundleSectionMap_mk, h.proj_sectionMap hσc hs]
     exact (TorusBundle.proj_mk _ z).symm
 
-/-- The map induced on `T*B/Λ` by the section map is injective: two covectors with the same image
+/-- The map induced on `T*B/Λ` by the section map is surjective, since the section map is. -/
+theorem surjective_torusBundleSectionMap :
+    Surjective (h.torusBundleSectionMap hσc hΛ hsub hs) := by
+  intro y
+  obtain ⟨z, rfl⟩ := h.surjective_sectionMap hσc hs y
+  exact ⟨TorusBundle.mk _ z, h.torusBundleSectionMap_mk hσc hΛ hsub hs z⟩
+
+/-- For the full period lattice the induced map is injective: two covectors with the same image
 lie over the same point and differ by a period. -/
-theorem injective_torusBundleSectionMap : Injective (h.torusBundleSectionMap hσc hΛ hΛπ hs) := by
+theorem injective_torusBundleSectionMap :
+    Injective (h.torusBundleSectionMap hσc hΛ (fun b ↦ (hΛπ b).le) hs) := by
   intro y y' hyy'
   induction y using TorusBundle.ind with | h z => ?_
   induction y' using TorusBundle.ind with | h w => ?_
@@ -260,24 +263,18 @@ theorem injective_torusBundleSectionMap : Injective (h.torusBundleSectionMap hσ
   rw [hΛπ]
   exact (h.sectionMap_mk_eq_sectionMap_mk_iff hσc hs b ξ η).1 hyy'
 
-/-- The map induced on `T*B/Λ` by the section map is surjective, since the section map is. -/
-theorem surjective_torusBundleSectionMap :
-    Surjective (h.torusBundleSectionMap hσc hΛ hΛπ hs) := by
-  intro y
-  obtain ⟨z, rfl⟩ := h.surjective_sectionMap hσc hs y
-  exact ⟨TorusBundle.mk _ z, h.torusBundleSectionMap_mk hσc hΛ hΛπ hs z⟩
-
-/-- The map induced on `T*B/Λ` by the section map is a bijection onto `M`. -/
-theorem bijective_torusBundleSectionMap : Bijective (h.torusBundleSectionMap hσc hΛ hΛπ hs) :=
+/-- For the full period lattice the induced map is a bijection onto `M`. -/
+theorem bijective_torusBundleSectionMap :
+    Bijective (h.torusBundleSectionMap hσc hΛ (fun b ↦ (hΛπ b).le) hs) :=
   ⟨h.injective_torusBundleSectionMap hσc hΛ hΛπ hs,
-    h.surjective_torusBundleSectionMap hσc hΛ hΛπ hs⟩
+    h.surjective_torusBundleSectionMap hσc hΛ (fun b ↦ (hΛπ b).le) hs⟩
 
 variable [FiniteDimensional ℝ F] [Finite ι]
 
 /-- **For a smooth section, the induced map is a local diffeomorphism** `T*B/Λ → M`: its composite
 with the quotient map, a local diffeomorphism, is the section map, which is one. -/
 theorem isLocalDiffeomorph_torusBundleSectionMap (hsm : ContMDiff J I ∞ s) :
-    IsLocalDiffeomorph (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) I ∞ (h.torusBundleSectionMap hσc hΛ hΛπ hs) := by
+    IsLocalDiffeomorph (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) I ∞ (h.torusBundleSectionMap hσc hΛ hsub hs) := by
   intro y
   obtain ⟨z, rfl⟩ := TorusBundle.mk_surjective _ y
   refine IsLocalDiffeomorphAt.of_comp_right ?_ (TorusBundle.isLocalDiffeomorph_mk _ z)
@@ -289,31 +286,32 @@ torus fibration: the class of a covector `ξ` at `b` goes to `(-ξ) • s(b)`. I
 (`proj_torusBundleSectionDiffeomorph`). -/
 def torusBundleSectionDiffeomorph (hsm : ContMDiff J I ∞ s) :
     TorusBundle Λ hΛ ≃ₘ⟮J.prod 𝓘(ℝ, F →L[ℝ] ℝ), I⟯ M :=
-  (h.isLocalDiffeomorph_torusBundleSectionMap hσc hΛ hΛπ hs hsm).diffeomorphOfBijective
-    (h.bijective_torusBundleSectionMap hσc hΛ hΛπ hs)
+  (h.isLocalDiffeomorph_torusBundleSectionMap hσc hΛ (fun b ↦ (hΛπ b).le) hs hsm)
+    |>.diffeomorphOfBijective (h.bijective_torusBundleSectionMap hσc hΛ hΛπ hs)
 
 /-- The diffeomorphism defined by a smooth section is the map induced by its section map. -/
 @[simp]
 theorem coe_torusBundleSectionDiffeomorph (hsm : ContMDiff J I ∞ s) :
     ⇑(h.torusBundleSectionDiffeomorph hσc hΛ hΛπ hs hsm) =
-      h.torusBundleSectionMap hσc hΛ hΛπ hs :=
+      h.torusBundleSectionMap hσc hΛ (fun b ↦ (hΛπ b).le) hs :=
   IsLocalDiffeomorph.coe_diffeomorphOfBijective _ _
 
 /-- **The diffeomorphism defined by a smooth section lies over the base.** -/
 theorem proj_torusBundleSectionDiffeomorph (hsm : ContMDiff J I ∞ s) (y : TorusBundle Λ hΛ) :
     π (h.torusBundleSectionDiffeomorph hσc hΛ hΛπ hs hsm y) = TorusBundle.proj _ y := by
-  rw [coe_torusBundleSectionDiffeomorph, h.proj_torusBundleSectionMap hσc hΛ hΛπ hs]
+  rw [coe_torusBundleSectionDiffeomorph, h.proj_torusBundleSectionMap hσc]
 
 /-! ### The pullback of the symplectic form -/
 
-/-- **The pullback of the symplectic form along the diffeomorphism of a smooth section** is the
-symplectic form of `T*B/Λ` plus the pullback of `s^* σ` along the projection `T*B/Λ → B`. -/
-theorem mpullback_torusBundleSectionDiffeomorph
+/-- **Pullback of the symplectic form along the map induced by a smooth section.** For any
+smooth family `Λ` of sublattices of the period lattice, the pullback is the symplectic form of
+`T*B/Λ` plus the pullback of `s^* σ` along the projection `T*B/Λ → B`. -/
+theorem mpullback_torusBundleSectionMap
     (hsm : ContMDiff J I ∞ s) :
-    SmoothForm.mpullback (h.torusBundleSectionDiffeomorph hσc hΛ hΛπ hs hsm)
-        (h.torusBundleSectionDiffeomorph hσc hΛ hΛπ hs hsm).contMDiff σ =
+    SmoothForm.mpullback (h.torusBundleSectionMap hσc hΛ hsub hs)
+        (h.isLocalDiffeomorph_torusBundleSectionMap hσc hΛ hsub hs hsm).contMDiff σ =
       TorusBundle.symplecticForm hΛ
-          ((h.isClosedLatticeFamily_periodLatticeFamily hσc).of_le hΛ (fun b ↦ (hΛπ b).le)) +
+          ((h.isClosedLatticeFamily_periodLatticeFamily hσc).of_le hΛ hsub) +
         SmoothForm.mpullback (TorusBundle.proj _) (TorusBundle.contMDiff_proj _)
           (SmoothForm.mpullback s hsm σ) := by
   refine SmoothForm.mpullback_injective_of_surjective (TorusBundle.contMDiff_mk _)
@@ -321,20 +319,18 @@ theorem mpullback_torusBundleSectionDiffeomorph
       ((TorusBundle.isLocalDiffeomorph_mk _).isInvertible_mfderiv (by simp) z).surjective) ?_
   rw [SmoothForm.mpullback_mpullback, map_add, TorusBundle.mpullback_mk_symplecticForm,
     SmoothForm.mpullback_mpullback]
-  simp only [coe_torusBundleSectionDiffeomorph, torusBundleSectionMap_comp_mk,
-    TorusBundle.proj_comp_mk]
+  simp only [torusBundleSectionMap_comp_mk, TorusBundle.proj_comp_mk]
   exact h.mpullback_sectionMap hσc hs hsm
 
-/-- **A Lagrangian section identifies the fibration with `T*B/Λ`.** If `s` is a smooth Lagrangian
-section, `s^* σ = 0`, the diffeomorphism `T*B/Λ ≃ M` it defines over `B` pulls `σ` back to the
-symplectic form of `T*B/Λ` descended from the canonical form `ω = -dλ`. -/
-theorem mpullback_torusBundleSectionDiffeomorph_eq_symplecticForm
+/-- **A smooth Lagrangian section induces a symplectic map from `T*B/Λ`.** Since `s^* σ = 0`,
+the induced map pulls `σ` back to the symplectic form descended from the canonical form. -/
+theorem mpullback_torusBundleSectionMap_eq_symplecticForm
     (hsm : ContMDiff J I ∞ s) (hsσ : SmoothForm.mpullback s hsm σ = 0) :
-    SmoothForm.mpullback (h.torusBundleSectionDiffeomorph hσc hΛ hΛπ hs hsm)
-        (h.torusBundleSectionDiffeomorph hσc hΛ hΛπ hs hsm).contMDiff σ =
+    SmoothForm.mpullback (h.torusBundleSectionMap hσc hΛ hsub hs)
+        (h.isLocalDiffeomorph_torusBundleSectionMap hσc hΛ hsub hs hsm).contMDiff σ =
       TorusBundle.symplecticForm hΛ
-        ((h.isClosedLatticeFamily_periodLatticeFamily hσc).of_le hΛ (fun b ↦ (hΛπ b).le)) := by
-  rw [mpullback_torusBundleSectionDiffeomorph, hsσ, map_zero, add_zero]
+        ((h.isClosedLatticeFamily_periodLatticeFamily hσc).of_le hΛ hsub) := by
+  rw [h.mpullback_torusBundleSectionMap hσc hΛ hsub hs hsm, hsσ, map_zero, add_zero]
 
 /-- **Lagrangian sections and `T*B/Λ`.** For a smooth lattice family `Λ` equal to the period
 lattice of a regular Lagrangian torus fibration `π : M → B`, `π` has a smooth Lagrangian section
@@ -351,9 +347,10 @@ theorem exists_lagrangian_section_iff_torusBundle :
                 (fun b ↦ (hΛπ b).le)) := by
   constructor
   · rintro ⟨s, hsm, hs, hsσ⟩
-    exact ⟨h.torusBundleSectionDiffeomorph hσc hΛ hΛπ hs hsm,
-      h.proj_torusBundleSectionDiffeomorph hσc hΛ hΛπ hs hsm,
-      h.mpullback_torusBundleSectionDiffeomorph_eq_symplecticForm hσc hΛ hΛπ hs hsm hsσ⟩
+    refine ⟨h.torusBundleSectionDiffeomorph hσc hΛ hΛπ hs hsm,
+      h.proj_torusBundleSectionDiffeomorph hσc hΛ hΛπ hs hsm, ?_⟩
+    simpa only [coe_torusBundleSectionDiffeomorph] using
+      h.mpullback_torusBundleSectionMap_eq_symplecticForm hσc hΛ (fun b ↦ (hΛπ b).le) hs hsm hsσ
   · rintro ⟨Ψ, hΨπ, hΨσ⟩
     -- The image under `Ψ` of the zero section of `T*B/Λ` is a Lagrangian section of `π`.
     set z₀ : B → TorusBundle Λ hΛ := fun x ↦
