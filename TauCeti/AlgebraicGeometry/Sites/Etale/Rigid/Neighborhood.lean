@@ -280,8 +280,8 @@ noncomputable def componentLift (a : V.left ⟶ W) (ha : a ≫ h = V.hom ≫ f)
   have hmem : a (V.lift default) = w default := by
     rw [← Scheme.Hom.comp_apply, hl, Scheme.Hom.comp_apply, Subsingleton.elim (ψ default) default]
   have hrange : Set.range a ⊆ Set.range (componentι h w hw) := by
-    rw [range_componentι, ← hmem]
-    exact (isPreconnected_range a.continuous).subset_connectedComponent ⟨_, rfl⟩
+    rw [range_componentι, ← hmem, ← Scheme.coe_connectedComponentOpen, ← Scheme.Opens.range_ι]
+    exact Scheme.range_subset_range_connectedComponentOpen_ι a (V.lift default)
   exact
     { left := IsOpenImmersion.lift (componentι h w hw) a hrange
       left_hom := by rw [← componentι_comp, IsOpenImmersion.lift_fac_assoc, ha]

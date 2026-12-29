@@ -112,13 +112,9 @@ theorem connectedSpace_pullback_totalHom_affineLine (U : RigidCover (pointedSpec
   have : IsIso (U PUnit.unit).hom :=
     RigidNeighborhood.isIso_hom_of_isSepClosed (K := K) (U PUnit.unit)
   -- the cover has a single piece, so its total space is `Spec K`
-  have : IsIso U.totalHom := by
-    refine ⟨inv (U PUnit.unit).hom ≫ U.ι PUnit.unit, ?_, ?_⟩
-    · refine RigidCover.total_hom_ext fun ⟨⟩ ↦ ?_
-      rw [U.ι_totalHom_assoc PUnit.unit, Category.comp_id]
-      exact IsIso.hom_inv_id_assoc _ _
-    · rw [Category.assoc, U.ι_totalHom PUnit.unit]
-      exact IsIso.inv_hom_id _
+  have : Unique (pointedSpec K).ι := inferInstanceAs (Unique PUnit)
+  have := U.isIso_ι PUnit.unit
+  have : IsIso U.totalHom := .of_isIso_fac_left (U.ι_totalHom PUnit.unit)
   exact (asIso (pullback.snd U.totalHom (pointedAffineLineHom K).base)).schemeIsoToHomeo.symm
     |>.surjective.connectedSpace (Homeomorph.continuous _)
 
