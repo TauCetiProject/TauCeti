@@ -78,13 +78,15 @@ invariance of `f` under `G(K)` this uses `γ` and the rational points of the uni
 theorem constantTerm_conjugate (P : HopfIdeal K G)
     (hf : Measurable[borel (AdelicPoints (𝓞 K) K G), borel V] f)
     (γ : WithConv (G →ₐ[K] K)) (hγf : ∀ x, f (diagonal (𝓞 K) K G γ * x) = f x)
-    (hinv : ∀ δ, diagonal (𝓞 K) K G δ ∈ unipotentRadicalPoints (P.conjugate γ) →
+    (hinv : ∀ δ ∈ quotientPointsSubgroup G.obj (P.conjugate γ).unipotentRadical (CommAlgCat.of K K),
       ∀ x, f (diagonal (𝓞 K) K G δ * x) = f x)
     (g : AdelicPoints (𝓞 K) K G) :
     constantTerm (P.conjugate γ) f (diagonal (𝓞 K) K G γ * g) = constantTerm P f g :=
   Subgroup.constantTerm_mul_left_of_map_conj_eq _ _ (MonoidHom.mem_range.mpr ⟨γ, rfl⟩)
     (map_conj_unipotentRadicalPoints P γ) hf hγf
-    (by rintro _ ⟨⟨δ, rfl⟩, hδ⟩ x; exact hinv δ hδ x) g
+    (by
+      rintro _ ⟨⟨δ, rfl⟩, hδ⟩ x
+      exact hinv δ ((diagonal_mem_unipotentRadicalPoints_iff _ δ).mp hδ) x) g
 
 /-- The constant term along `P` is left invariant under each `p ∈ P(K)` under which `f` is, if `f`
 is left invariant under `N(K)`. In particular it is left invariant under `P(K)` if `f` is. -/
@@ -92,7 +94,7 @@ theorem constantTerm_diagonal_mul (P : HopfIdeal K G)
     (hf : Measurable[borel (AdelicPoints (𝓞 K) K G), borel V] f)
     {p : WithConv (G →ₐ[K] K)} (hp : p ∈ quotientPointsSubgroup G.obj P (CommAlgCat.of K K))
     (hpf : ∀ x, f (diagonal (𝓞 K) K G p * x) = f x)
-    (hinv : ∀ γ, diagonal (𝓞 K) K G γ ∈ unipotentRadicalPoints P →
+    (hinv : ∀ γ ∈ quotientPointsSubgroup G.obj P.unipotentRadical (CommAlgCat.of K K),
       ∀ x, f (diagonal (𝓞 K) K G γ * x) = f x)
     (g : AdelicPoints (𝓞 K) K G) :
     constantTerm P f (diagonal (𝓞 K) K G p * g) = constantTerm P f g := by
@@ -103,11 +105,13 @@ theorem constantTerm_diagonal_mul (P : HopfIdeal K G)
 radical of `P`. This only uses that `f` is left invariant under `N(K)`. -/
 theorem constantTerm_mul_left_of_mem_unipotentRadicalPoints (P : HopfIdeal K G)
     (hf : Measurable[borel (AdelicPoints (𝓞 K) K G), borel V] f)
-    (hinv : ∀ γ, diagonal (𝓞 K) K G γ ∈ unipotentRadicalPoints P →
+    (hinv : ∀ γ ∈ quotientPointsSubgroup G.obj P.unipotentRadical (CommAlgCat.of K K),
       ∀ x, f (diagonal (𝓞 K) K G γ * x) = f x)
     {n : AdelicPoints (𝓞 K) K G} (hn : n ∈ unipotentRadicalPoints P) (g : AdelicPoints (𝓞 K) K G) :
     constantTerm P f (n * g) = constantTerm P f g :=
-  Subgroup.constantTerm_mul_left _ _ hn hf (by rintro _ ⟨⟨γ, rfl⟩, hγ⟩ x; exact hinv γ hγ x) g
+  Subgroup.constantTerm_mul_left _ _ hn hf (by
+    rintro _ ⟨⟨γ, rfl⟩, hγ⟩ x
+    exact hinv γ ((diagonal_mem_unipotentRadicalPoints_iff P γ).mp hγ) x) g
 
 end AdelicPoints
 

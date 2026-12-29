@@ -86,14 +86,19 @@ def constantTerm (f : 𝒢 → V) (g : 𝒢) : V :=
   haveI : BorelSpace N := ⟨rfl⟩
   ⨍ n : N, f (n * g) ∂(Γ.subgroupOf N).cutoffMeasure haar
 
+/-- The constant term as an average for the chosen Haar measure of `N`. -/
+theorem constantTerm_def [mN : MeasurableSpace N] [BorelSpace N] (f : 𝒢 → V) (g : 𝒢) :
+    Γ.constantTerm N f g = ⨍ n : N, f (n * g) ∂(Γ.subgroupOf N).cutoffMeasure haar := by
+  obtain rfl : mN = borel N := BorelSpace.measurable_eq
+  rfl
+
 /-- The constant term can be computed with any Haar measure on `N`. -/
 theorem constantTerm_eq_average [SecondCountableTopology N] [MeasurableSpace N] [BorelSpace N]
     (μ : Measure N) [μ.IsHaarMeasure] (f : 𝒢 → V) (g : 𝒢) :
     Γ.constantTerm N f g = ⨍ n : N, f (n * g) ∂(Γ.subgroupOf N).cutoffMeasure μ := by
-  borelize ↥N
   have h : (haar : Measure N) = (haarScalarFactor haar μ : ℝ≥0∞) • μ :=
     (isMulLeftInvariant_eq_smul haar μ).trans (ENNReal.smul_def _ _)
-  rw [constantTerm, h, Subgroup.cutoffMeasure, Measure.cutoffMeasure_smul,
+  rw [constantTerm_def, h, Subgroup.cutoffMeasure, Measure.cutoffMeasure_smul,
     TauCeti.average_smul_measure
       (ENNReal.coe_ne_zero.mpr (haarScalarFactor_pos_of_isHaarMeasure haar μ).ne')
       ENNReal.coe_ne_top]
@@ -105,7 +110,7 @@ variable {Γ N} in
 theorem norm_constantTerm_le {f : 𝒢 → V} {g : 𝒢} {c : ℝ} (h : ∀ n ∈ N, ‖f (n * g)‖ ≤ c) :
     ‖Γ.constantTerm N f g‖ ≤ c := by
   borelize ↥N
-  rw [constantTerm, ← Measure.restrict_univ (μ := (Γ.subgroupOf N).cutoffMeasure haar)]
+  rw [constantTerm_def, ← Measure.restrict_univ (μ := (Γ.subgroupOf N).cutoffMeasure haar)]
   exact TauCeti.norm_setAverage_le_of_norm_le_const ((norm_nonneg _).trans (h 1 N.one_mem))
     fun n _ ↦ h n n.property
 
@@ -130,16 +135,6 @@ theorem constantTerm_comp_mul_right (f : 𝒢 → V) (y : 𝒢) :
     Γ.constantTerm N (fun x ↦ f (x * y)) = fun g ↦ Γ.constantTerm N f (g * y) := by
   ext g
   simp only [constantTerm, mul_assoc]
-
-omit [NormedSpace ℝ V] [LocallyCompactSpace N] in
-variable {N} in
-/-- A Borel function on `𝒢` restricts to a Borel function on each coset `N g`. -/
-private theorem measurable_coe_mul [MeasurableSpace N] [OpensMeasurableSpace N] [MeasurableSpace V]
-    [BorelSpace V] {f : 𝒢 → V} (hf : Measurable[borel 𝒢, borel V] f) (g : 𝒢) :
-    Measurable fun n : N ↦ f (n * g) := by
-  borelize 𝒢
-  rw [BorelSpace.measurable_eq (X := V)]
-  exact hf.comp (by fun_prop : Continuous fun n : N ↦ (n : 𝒢) * g).measurable
 
 omit [TopologicalSpace 𝒢] [IsTopologicalGroup 𝒢] [LocallyCompactSpace N] in
 variable {Γ N} in
@@ -171,11 +166,12 @@ theorem constantTerm_eq_setAverage [MeasurableSpace N] [BorelSpace N] {μ : Meas
     [μ.IsHaarMeasure] {D : Set N} (hD : IsFundamentalDomain (Γ.subgroupOf N) D μ) {f : 𝒢 → V}
     (hf : Measurable[borel 𝒢, borel V] f) (hinv : ∀ γ ∈ Γ ⊓ N, ∀ x, f (γ * x) = f x) (g : 𝒢) :
     Γ.constantTerm N f g = ⨍ n in D, f (n * g) ∂μ := by
-  borelize V
+  borelize 𝒢 V
   have : Countable (Γ.subgroupOf N) := countable_of_discreteTopology _
   rw [constantTerm_eq_average Γ N μ]
   exact (identDistrib_cutoffMeasure_restrict hD (F := fun n : N ↦ f (n * g))
-    (measurable_coe_mul hf g) (apply_smul_coe_mul hinv g)).average_eq
+    (hf.comp (by fun_prop : Continuous fun n : N ↦ (n : 𝒢) * g).measurable)
+    (apply_smul_coe_mul hinv g)).average_eq
 
 /-- **Transport of structure.** An isomorphism `e` of topological groups carrying `Γ` to `Γ'` and
 `N` to `N'` carries the constant term of `f ∘ e` along `N` to the constant term of `f` along
@@ -187,7 +183,7 @@ theorem constantTerm_map_continuousMulEquiv {𝒢' : Type*} [Group 𝒢'] [Topol
     (hinv : ∀ γ ∈ Γ' ⊓ N', ∀ x, f (γ * x) = f x) (g : 𝒢) :
     Γ'.constantTerm N' f (e g) = Γ.constantTerm N (f ∘ e) g := by
   subst hΓ hN
-  borelize ↥N ↥(N.map (e : 𝒢 →* 𝒢')) V
+  borelize 𝒢' ↥N ↥(N.map (e : 𝒢 →* 𝒢')) V
   let eN : N ≃ₜ* N.map (e : 𝒢 →* 𝒢') := e.subgroupMap N
   have he (n : N) : (eN n : 𝒢') = e n := e.coe_subgroupMap_apply N n
   have := eN.toHomeomorph.symm.isEmbedding.secondCountableTopology
@@ -215,7 +211,8 @@ theorem constantTerm_map_continuousMulEquiv {𝒢' : Type*} [Group 𝒢'] [Topol
       σm.measurable T hT).hasOrbitCutoff
   rw [constantTerm_eq_average _ _ (μ.map T), constantTerm_eq_average _ _ μ]
   refine ((identDistrib_cutoffMeasure_comp hσ ⟨T.measurable, rfl⟩ hT (F := fun n ↦ f (n * e g))
-    (measurable_coe_mul hf (e g)) (apply_smul_coe_mul hinv (e g))).average_eq.symm).trans ?_
+    (hf.comp (by fun_prop : Continuous fun n : N.map (e : 𝒢 →* 𝒢') ↦ (n : 𝒢') * e g).measurable)
+    (apply_smul_coe_mul hinv (e g))).average_eq.symm).trans ?_
   refine congrArg (fun F : N → V ↦ ⨍ n, F n ∂(Γ.subgroupOf N).cutoffMeasure μ) (funext fun n ↦ ?_)
   simp [hTe, he]
 
@@ -240,14 +237,13 @@ theorem constantTerm_mul_left_of_map_conj_eq {γ : 𝒢} (hγ : γ ∈ Γ) {N' :
   rw [hfc, constantTerm_comp_mul_right, hc] at h
   simpa [mul_assoc] using h
 
-/-- The constant term along `N` is left invariant under the elements of `Γ` normalising `N`, if `f`
-is. -/
+/-- The constant term along `N` is left invariant under each element of `Γ` normalising `N` under
+which `f` is, if `f` is left invariant under `Γ ∩ N`. -/
 theorem constantTerm_mul_left_of_mem_normalizer {γ : 𝒢} (hγ : γ ∈ Γ)
     (hN : γ ∈ normalizer (N : Set 𝒢)) {f : 𝒢 → V} (hf : Measurable[borel 𝒢, borel V] f)
-    (hinv : ∀ δ ∈ Γ ⊓ normalizer (N : Set 𝒢), ∀ x, f (δ * x) = f x) (g : 𝒢) :
+    (hγf : ∀ x, f (γ * x) = f x) (hinv : ∀ δ ∈ Γ ⊓ N, ∀ x, f (δ * x) = f x) (g : 𝒢) :
     Γ.constantTerm N f (γ * g) = Γ.constantTerm N f g :=
-  constantTerm_mul_left_of_map_conj_eq Γ N hγ (mem_normalizer_iff_map_conj_eq.mp hN) hf
-    (hinv γ ⟨hγ, hN⟩) (fun δ hδ ↦ hinv δ ⟨hδ.1, le_normalizer hδ.2⟩) g
+  constantTerm_mul_left_of_map_conj_eq Γ N hγ (mem_normalizer_iff_map_conj_eq.mp hN) hf hγf hinv g
 
 /-! ### Invariance under `N` -/
 
@@ -256,7 +252,7 @@ theorem constantTerm_mul_left {n : 𝒢} (hn : n ∈ N) {f : 𝒢 → V}
     (hf : Measurable[borel 𝒢, borel V] f)
     (hinv : ∀ γ ∈ Γ ⊓ N, ∀ x, f (γ * x) = f x) (g : 𝒢) :
     Γ.constantTerm N f (n * g) = Γ.constantTerm N f g := by
-  borelize ↥N V
+  borelize 𝒢 ↥N V
   let μ : Measure N := haar
   simp only [constantTerm_eq_average Γ N μ]
   by_cases hfin : IsFiniteMeasure ((Γ.subgroupOf N).cutoffMeasure μ)
@@ -264,24 +260,26 @@ theorem constantTerm_mul_left {n : 𝒢} (hn : n ∈ N) {f : 𝒢 → V}
     -- `N` has a discrete subgroup of finite covolume, so it is unimodular
     have := (Γ.subgroupOf N).isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure (μ := μ)
     have h := (identDistrib_cutoffMeasure_mul_right (ν := (count : Measure (Γ.subgroupOf N)))
-      (μ := μ) (⟨n, hn⟩ : N) (F := fun n : N ↦ f (n * g)) (measurable_coe_mul hf g)
+      (μ := μ) (⟨n, hn⟩ : N) (F := fun n : N ↦ f (n * g))
+      (hf.comp (by fun_prop : Continuous fun n : N ↦ (n : 𝒢) * g).measurable)
       (apply_smul_coe_mul hinv g)).average_eq
     simpa only [coe_mul, mul_assoc] using h
   · -- averages for an infinite measure are zero
     simp [average_eq, measureReal_def, not_isFiniteMeasure_iff.mp hfin]
 
-/-- The constant term along `N` is left invariant under the subgroup generated by `N` and the
-elements of `Γ` normalising `N`, if `f` is left invariant under the latter. -/
-theorem constantTerm_mul_left_of_mem_sup {γ : 𝒢} (hγ : γ ∈ N ⊔ Γ ⊓ normalizer (N : Set 𝒢))
-    {f : 𝒢 → V} (hf : Measurable[borel 𝒢, borel V] f)
-    (hinv : ∀ δ ∈ Γ ⊓ normalizer (N : Set 𝒢), ∀ x, f (δ * x) = f x) (g : 𝒢) :
+/-- Let `Δ` be a group of elements of `Γ` normalising `N`. If `f` is left invariant under `Δ` and
+`Γ ∩ N`, its constant term along `N` is left invariant under the subgroup generated by `N` and
+`Δ`. -/
+theorem constantTerm_mul_left_of_mem_sup {Δ : Subgroup 𝒢} (hΔ : Δ ≤ Γ ⊓ normalizer (N : Set 𝒢))
+    {γ : 𝒢} (hγ : γ ∈ N ⊔ Δ) {f : 𝒢 → V} (hf : Measurable[borel 𝒢, borel V] f)
+    (hΔf : ∀ δ ∈ Δ, ∀ x, f (δ * x) = f x) (hinv : ∀ δ ∈ Γ ⊓ N, ∀ x, f (δ * x) = f x) (g : 𝒢) :
     Γ.constantTerm N f (γ * g) = Γ.constantTerm N f g := by
   rw [sup_eq_closure] at hγ
   induction hγ using closure_induction generalizing g with
   | mem γ hγ =>
     rcases hγ with hγ | hγ
-    · exact constantTerm_mul_left Γ N hγ hf (fun δ hδ ↦ hinv δ ⟨hδ.1, le_normalizer hδ.2⟩) g
-    · exact constantTerm_mul_left_of_mem_normalizer Γ N hγ.1 hγ.2 hf hinv g
+    · exact constantTerm_mul_left Γ N hγ hf hinv g
+    · exact constantTerm_mul_left_of_mem_normalizer Γ N (hΔ hγ).1 (hΔ hγ).2 hf (hΔf γ hγ) hinv g
   | one => rw [one_mul]
   | mul x y _ _ hx hy => rw [mul_assoc, hx, hy]
   | inv x _ hx => rw [← hx, mul_inv_cancel_left]

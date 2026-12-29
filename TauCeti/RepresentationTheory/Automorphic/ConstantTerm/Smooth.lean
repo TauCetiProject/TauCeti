@@ -114,17 +114,17 @@ private theorem contMDiff_integral_mul_left [MeasurableSpace N] [BorelSpace N]
     (Φ := fun x y ↦ a (y * x)) (q := fun n : N ↦ (n : G × D).1) (by fun_prop)
     fun n _ ↦ (a.contMDiff.comp (contMDiff_snd.mul contMDiff_fst)).contMDiffAt
 
-/-- The constant term of a left `Γ`-invariant smooth function of finite level is smooth of the same
-level. -/
+/-- The constant term of a left `Γ ∩ N`-invariant smooth function of finite level is smooth of the
+same level. -/
 theorem constantTerm_mem_level {J : Subgroup D} {f : adelicSmoothFunctions I G D}
-    (hf : f ∈ leftInvariant I Γ) (hJ : f.val ∈ level I G J) :
+    (hf : f ∈ leftInvariant I (Γ ⊓ N)) (hJ : f.val ∈ level I G J) :
     Γ.constantTerm N f.val ∈ level I G J := by
   borelize ↥N
   obtain ⟨C, ρ, hC, _, hρC, hρ⟩ := Γ.exists_isProbabilityMeasure_constantTerm_eq_integral N
   refine mem_level_iff.mpr ⟨fun t ↦ ?_, fun x u hu ↦ mem_rightTranslationStabilizer.mpr fun t ↦ ?_⟩
   · exact (contMDiff_integral_mul_left hC hρC f t).congr fun x ↦
       hρ (adelicSmoothFunctions.continuous f).borel_measurable
-        (fun γ hγ ↦ mem_leftInvariant_iff.mp hf γ hγ.1) (x, t)
+        (mem_leftInvariant_iff.mp hf) (x, t)
   · -- right translation by `(1, u)` fixes `f`, hence its constant term
     have h : (fun p : G × D ↦ f.val (p * (1, u))) = f.val := funext fun p ↦ by
       simpa [Prod.mul_def] using
@@ -137,7 +137,8 @@ complex-linear map into the smooth functions of finite level. -/
 def constantTerm : leftInvariant I Γ →ₗ[ℂ] adelicSmoothFunctions I G D where
   toFun f := ⟨Γ.constantTerm N f.val.val, by
     obtain ⟨J, hJ⟩ := mem_iff.mp f.val.property
-    exact level_le J (constantTerm_mem_level f.property hJ)⟩
+    exact level_le J (constantTerm_mem_level (mem_leftInvariant_iff.mpr fun γ hγ ↦
+      mem_leftInvariant_iff.mp f.property γ hγ.1) hJ)⟩
   map_add' f f' := Subtype.ext <|
     Γ.constantTerm_add N (adelicSmoothFunctions.continuous f.val)
       (fun γ hγ ↦ mem_leftInvariant_iff.mp f.property γ hγ.1)
@@ -203,8 +204,9 @@ normalising `N`. -/
 theorem constantTerm_mem_leftInvariant (f : leftInvariant I Γ) :
     constantTerm I Γ N f ∈ leftInvariant I (N ⊔ Γ ⊓ Subgroup.normalizer (N : Set (G × D))) :=
   mem_leftInvariant_iff.mpr fun γ hγ ↦ by
-    simpa only [coe_constantTerm] using Γ.constantTerm_mul_left_of_mem_sup N hγ
+    simpa only [coe_constantTerm] using Γ.constantTerm_mul_left_of_mem_sup N le_rfl hγ
       (adelicSmoothFunctions.continuous f.val).borel_measurable
+      (fun δ hδ ↦ mem_leftInvariant_iff.mp f.property δ hδ.1)
       fun δ hδ ↦ mem_leftInvariant_iff.mp f.property δ hδ.1
 
 section Derived
