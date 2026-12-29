@@ -237,7 +237,8 @@ has integrable supremum. -/
 theorem _root_.MeasureTheory.StronglyMeasurable.hasIntegrableSup_const {ξ : Ω → E}
     (hξ : StronglyMeasurable ξ) (hξ_int : Integrable ξ P) : HasIntegrableSup (fun _ : ι ↦ ξ) P :=
   .of_lintegral_iSup_lt_top (.const hξ) <|
-    (lintegral_mono fun _ ↦ iSup_const_le).trans_lt hξ_int.hasFiniteIntegral
+    (lintegral_mono fun _ ↦ iSup_const_le).trans_lt <| by
+      simpa only [hasFiniteIntegral_def] using hξ_int.hasFiniteIntegral
 
 /-- A process with integrable supremum and almost everywhere strongly measurable values is
 integrable at each time. -/
@@ -281,11 +282,13 @@ protected theorem const_smul (hX : HasIntegrableSup X P) (c : 𝕜) : HasIntegra
 /-- The running supremum of the sum of two processes with integrable supremum has finite integral at
 each time, whether or not it is measurable. -/
 theorem lintegral_biSup_add_lt_top (hX : HasIntegrableSup X P) (hY : HasIntegrableSup Y P)
-    (t : ι) : ∫⁻ ω, ⨆ s ≤ t, ‖X s ω + Y s ω‖ₑ ∂P < ∞ :=
-  (lintegral_mono fun ω ↦ by
-    simpa only [iSup_subtype, sub_neg_eq_add, eNorm_neg, Pi.add_apply, eNorm_eq_self] using
-      iSup_eNorm_sub_le (fun s : {s // s ≤ t} ↦ X s ω) fun s ↦ -Y s ω).trans_lt
-    ((hX.integrable_biSup t).add' (hY.integrable_biSup t))
+    (t : ι) : ∫⁻ ω, ⨆ s ≤ t, ‖X s ω + Y s ω‖ₑ ∂P < ∞ := by
+  have h : ∫⁻ ω, (⨆ s ≤ t, ‖X s ω‖ₑ) + ⨆ s ≤ t, ‖Y s ω‖ₑ ∂P < ∞ := by
+    simpa only [hasFiniteIntegral_def, Pi.add_apply, eNorm_eq_self] using
+      (hX.integrable_biSup t).add' (hY.integrable_biSup t)
+  refine (lintegral_mono fun ω ↦ ?_).trans_lt h
+  simpa only [iSup_subtype, sub_neg_eq_add, eNorm_neg] using
+    iSup_eNorm_sub_le (fun s : {s // s ≤ t} ↦ X s ω) fun s ↦ -Y s ω
 
 /-- The sum of two processes with integrable supremum has integrable supremum, provided its running
 supremum is strongly measurable. For a strongly progressive sum, on a complete filtration with an
@@ -526,9 +529,9 @@ theorem HasLocallyIntegrableSup.sub_bot [SFinite P] (hX : HasLocallyIntegrableSu
     (h n).sub_bot (isStable_iff_stopIndicator.1 ℱ.isStable_isStronglyProgressive X hX_prog _
       (hτ.isStoppingTime n))
 
-/-- Let `X` be a strongly progressive process on a complete filtration which is σ-finite at the
-initial time. Then `X` has locally integrable supremum if and only if `X - X ⊥` does: the initial
-value plays no role, and need not be integrable. -/
+/-- Let `X` be a strongly progressive process on a complete filtration, for a measure which is
+σ-finite on the initial σ-algebra `ℱ ⊥`. Then `X` has locally integrable supremum if and only if
+`X - X ⊥` does: the initial value plays no role, and need not be integrable. -/
 theorem _root_.MeasureTheory.IsStronglyProgressive.hasLocallyIntegrableSup_sub_bot_iff
     [SigmaFinite (P.trim (ℱ.le ⊥))] (hX : IsStronglyProgressive ℱ X) :
     HasLocallyIntegrableSup (X - fun _ ↦ X ⊥) ℱ P ↔ HasLocallyIntegrableSup X ℱ P := by

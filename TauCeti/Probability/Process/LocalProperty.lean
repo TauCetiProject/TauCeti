@@ -205,9 +205,9 @@ theorem isLocalizingSequence_coe {ι Ω : Type*} [LinearOrder ι] [NoMaxOrder ι
   tendsto_top := .of_forall fun _ ↦ WithTop.tendsto_coe_atTop.comp hv_top
   mono := .of_forall fun _ _ _ hmn ↦ WithTop.coe_le_coe.2 (hv hmn)
 
-/-- If `atTop` is countably generated, some deterministic times `T n` form a localizing sequence for
-every filtration, each of them truncating the time index at one of its elements. The index may have
-a greatest element. -/
+/-- If `atTop` is countably generated, then for every filtration and measure there are deterministic
+times `T n` which form a localizing sequence, each of them truncating the time index at one of its
+elements. The index may have a greatest element. -/
 theorem exists_isLocalizingSequence_const_min_eq {ι Ω : Type*} [LinearOrder ι] [Nonempty ι]
     [TopologicalSpace ι] [OrderTopology ι] [(atTop : Filter ι).IsCountablyGenerated]
     {mΩ : MeasurableSpace Ω} (ℱ : Filtration ι mΩ) (P : Measure Ω) :
