@@ -42,7 +42,9 @@ lost by reading it on the Borel model. For the circle one may take for `N` an od
 of dimension at least three. The rational images of the Chern classes on the Borel model are
 pulled back from rational first Chern classes of the reduced orbifold `P₀ ⧸ G`. The formula in terms
 of those is `borelAreaHom_gaussManinTransport_basicClass_eq_sub_rationalFirstChernClass`, in the
-namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
+namespace `TauCeti.SmoothTwoForm.IsMomentMap`. Its extensions to connected sets of values and to
+contractible chambers are in
+`TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Orbifold.OrbitRationalChernClass`.
 
 The connection form does not appear in the statements. It exists because the action on a level of
 regular values is locally free

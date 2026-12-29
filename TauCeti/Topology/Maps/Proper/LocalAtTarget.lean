@@ -19,6 +19,10 @@ Closedness is already local on the target; each fibre is homeomorphic to the cor
 fibre of a restriction. In particular, this argument does not require local compactness or a
 compactly generated target, as a characterization using compact preimages alone would.
 
+A map which is proper only over a subset `s` of the target still has compact preimages of the
+compact subsets of `s` (`IsProperMap.isCompact_preimage_of_restrictPreimage`), and in particular
+compact fibres over the points of `s`.
+
 The continuity hypothesis is essential: continuity of restrictions over an open cover of the
 *target* does not, by itself, imply continuity of the original map.
 
@@ -34,6 +38,24 @@ open Set Topology TopologicalSpace
 variable {X Y ι : Type*} [TopologicalSpace X] [TopologicalSpace Y]
   {f : X → Y} {U : ι → Opens Y}
 
+/-- If `f` is proper over a subset `s` of its target, then the preimage under `f` of a compact
+subset of `s` is compact. -/
+theorem IsProperMap.isCompact_preimage_of_restrictPreimage {s : Set Y}
+    (hf : IsProperMap (s.restrictPreimage f)) {K : Set Y} (hK : IsCompact K) (hKs : K ⊆ s) :
+    IsCompact (f ⁻¹' K) := by
+  have h := hf.isCompact_preimage
+    (IsEmbedding.subtypeVal.isInducing.isCompact_preimage' hK (by rwa [Subtype.range_coe]))
+  rwa [IsEmbedding.subtypeVal.isCompact_iff, image_val_preimage_restrictPreimage,
+    Subtype.image_preimage_coe, inter_eq_right.2 hKs] at h
+
+/-- If `f` is proper over a subset `s` of its target, then a space mapped by an inducing map onto
+the fibre of `f` over a point of `s` is compact. -/
+theorem IsProperMap.compactSpace_of_isInducing_of_restrictPreimage {Z : Type*} [TopologicalSpace Z]
+    {s : Set Y} (hf : IsProperMap (s.restrictPreimage f)) {i : Z → X} (hi : IsInducing i) {y : Y}
+    (hy : y ∈ s) (hiy : range i = f ⁻¹' {y}) : CompactSpace Z := by
+  rw [← isCompact_univ_iff, hi.isCompact_iff, image_univ, hiy]
+  exact hf.isCompact_preimage_of_restrictPreimage isCompact_singleton (singleton_subset_iff.2 hy)
+
 /-- Properness of a continuous map can be checked over any open cover of its target.
 No finiteness or separation hypothesis is needed. -/
 theorem TopologicalSpace.IsOpenCover.isProperMap_iff_restrictPreimage
@@ -43,10 +65,7 @@ theorem TopologicalSpace.IsOpenCover.isProperMap_iff_restrictPreimage
   refine isProperMap_iff_isClosedMap_and_compact_fibers.2
     ⟨hf, hU.isClosedMap_iff_restrictPreimage.2 (fun i ↦ (h i).isClosedMap), fun y ↦ ?_⟩
   obtain ⟨i, hy⟩ := hU.exists_mem y
-  have hK := (h i).isCompact_preimage (isCompact_singleton (x := (⟨y, hy⟩ : U i)))
-  rw [IsEmbedding.subtypeVal.isCompact_iff, image_val_preimage_restrictPreimage,
-    image_singleton] at hK
-  exact hK
+  exact (h i).isCompact_preimage_of_restrictPreimage isCompact_singleton (singleton_subset_iff.2 hy)
 
 /-- A continuous map is proper if, around each target point, its restriction over some open
 neighbourhood is proper. The neighbourhoods need not form a locally finite family. -/
