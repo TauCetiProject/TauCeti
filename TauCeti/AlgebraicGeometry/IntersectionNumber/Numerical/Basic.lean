@@ -8,7 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Multilinear.Basic
 public import TauCeti.Algebra.Group.MixedDifference
 public import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic.Twist
+import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
+import TauCeti.AlgebraicGeometry.Modules.Pushforward.Unit
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.Topology.KrullDimension.Basic
@@ -55,6 +57,8 @@ along `Z` is the numerical intersection number of the restrictions `i^* aᵢ` on
   morphism `f`, `(∏ᵢ aᵢ · f_* M) = (∏ᵢ f^* aᵢ · M)`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.eulerIntersectionNumber`: the number `(∏ᵢ aᵢ)` on `X`
   itself, the case `M = 𝒪_X`.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.eulerIntersectionNumber_pullback_of_isIso`: invariance
+  under isomorphisms over `k`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.exists_mvPolynomial_coeff_eq_eulerIntersectionNumber`:
   on a proper `X` of dimension at most `|ι|` it is the coefficient of `∏ᵢ nᵢ` in the polynomial
   `χ(X, ∏ᵢ aᵢ^{nᵢ})`.
@@ -379,6 +383,19 @@ theorem eulerIntersectionNumber_option (L : InvertibleSheaf X) (a : ι → LineB
   rw [eulerIntersectionNumber_def, eulerIntersectionNumber_def,
     Scheme.Modules.eulerIntersectionNumber_option, Scheme.Modules.eulerIntersectionNumber_congr
       (whiskerRightIso (InvertibleSheaf.trivialObjIsoUnit X) L.obj ≪≫ λ_ L.obj)]
+
+/-- An isomorphism over `k` preserves numerical intersection numbers. -/
+@[simp]
+theorem eulerIntersectionNumber_pullback_of_isIso (f : X ⟶ Y) [IsIso f] [f.IsOver (Spec (.of k))]
+    (a : ι → LineBundleClass Y) :
+    eulerIntersectionNumber k (fun j ↦ pullback f (a j)) = eulerIntersectionNumber k a := by
+  rw [eulerIntersectionNumber_def, eulerIntersectionNumber_def,
+    ← f.eulerIntersectionNumber_pushforward k]
+  have := f.isIso_unitToPushforwardObjUnit_of_isIso_app inferInstance
+  exact Scheme.Modules.eulerIntersectionNumber_congr
+    ((Scheme.Modules.pushforward f).mapIso (InvertibleSheaf.trivialObjIsoUnit X) ≪≫
+      (asIso (SheafOfModules.unitToPushforwardObjUnit f.toRingCatSheafHom)).symm ≪≫
+        (InvertibleSheaf.trivialObjIsoUnit Y).symm) a
 
 section Proper
 
