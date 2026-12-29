@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.Geometry
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.EndOrder
+public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.MapAlgHom
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.StandardHom
 
 /-!
@@ -32,7 +33,8 @@ form the algebra `R ⊗ E`, and the automorphisms are its units.
 
 ## Main results
 
-* `TauCeti.ELDatum.autPointsEquiv_mapValue`: the description of the points is natural in `R`.
+* `TauCeti.ELDatum.autPointsEquiv_mapValue` and `TauCeti.ELDatum.mapAlgHom_autPointsEquiv`: the
+  description of the points is natural in `R`.
 
 The group scheme is a unit group, so the general results on unit groups apply to it:
 `TauCeti.UnitGroup.smooth_coordinateHopfAlgebra` says that it is smooth over `O`, and
@@ -206,6 +208,19 @@ theorem autPointsEquiv_mapValue {S : Type u} [CommRing S] [Algebra O S] (g : R �
       (autPointsEquiv_equiv_apply hϖ R f Λ _).symm)
   rw [UnitGroup.pointsMulEquiv_mapValue, Units.coe_map, MonoidHom.coe_ofClass]
   exact standardEndOrderEquiv_comm_map hϖ g _ Λ v
+
+/-- The automorphism of the standard chain given by the image of a point `f` under `g : R → S` is
+the extension of scalars along `g` of the automorphism given by `f`. -/
+theorem mapAlgHom_autPointsEquiv {S : Type u} [CommRing S] [Algebra O S] (g : R →ₐ[O] S)
+    (f : WithConv (D.autHopfAlgebra →ₐ[O] R)) :
+    (autPointsEquiv hϖ R f).mapAlgHom g = autPointsEquiv hϖ S (AlgHom.mapValue g f) :=
+  Iso.ext_baseChange fun Λ v ↦ by
+    rw [Iso.mapAlgHom_equiv_toBaseChange]
+    -- The vectors lie in the tensor products `S ⊗[O] Λ` by definition of the standard systems
+    -- (`baseChange_obj`), so the equations are composed, not rewritten.
+    refine (D.latticeSystem.baseChangeMap_apply g Λ _).trans ?_
+    rw [toBaseChange_apply, toBaseChange_apply]
+    exact (autPointsEquiv_mapValue hϖ g f Λ v).symm
 
 /-- The automorphism of the standard chain over `O` given by an automorphism `u` of `V` mapping
 every lattice onto itself is `1 ⊗ v ↦ 1 ⊗ u v`. -/
