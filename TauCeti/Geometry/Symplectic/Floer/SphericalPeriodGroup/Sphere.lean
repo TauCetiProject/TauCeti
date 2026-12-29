@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Sphere
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Tangent.Clutching
 public import TauCeti.Geometry.Symplectic.Floer.SphericalPeriodGroup
+import TauCeti.Topology.Homotopy.HomotopyGroup.HomotopyEquiv
 
 /-!
 # The class of a map of the Riemann sphere in the period group
@@ -22,6 +23,8 @@ the pair-of-pants product and the quantum product, and the spheres that bubble o
 * Its area is the value of `ω`, and its first Chern number that of `c`, on the Hurewicz class of
   `f` (`area_ofSphere`, `chern_ofSphere`). If `ω` is the integral of a closed two-form `σ` over
   spheres, the area is the integral of `σ` over `f_*[S²]` (`area_ofSphere_eq_sphereIntegral`).
+* The class depends only on the free homotopy class of `f` (`ofSphere_eq_of_homotopic`), vanishes on
+  constant maps (`ofSphere_const`), and is natural in the space (`map_ofSphere`).
 * If `X` is spherically monotone, `ω = τ c` on spheres, the area of the class of a sphere is `τ`
   times its first Chern number (`area_ofSphere_eq_mul_chern`,
   `sphereIntegral_eq_mul_chern_ofSphere`).
@@ -74,6 +77,42 @@ theorem chern_ofSphere (f : C(OnePoint ℂ, X)) :
     PeriodGroup.chern _ _ (ofSphere ω c f) = c (hurewiczIntHom X (f ∞) 1
       (Additive.ofMul (HomotopyGroup.map f rfl ⟦riemannSphereSquare⟧))) := by
   rw [ofSphere_def, chern_ofHomotopyGroup]
+
+/-- **The class of a sphere is a free homotopy invariant.** The base point `f ∞` may move along the
+homotopy. -/
+theorem ofSphere_eq_of_homotopic {f g : C(OnePoint ℂ, X)} (h : f.Homotopic g) :
+    ofSphere ω c f = ofSphere ω c g := by
+  obtain ⟨H⟩ := h
+  rw [ofSphere_def, ofSphere_def]
+  exact (ofHomotopyGroup_homotopyGroupTransport (H.evalAt ∞) _).symm.trans
+    (congrArg (fun a ↦ ofHomotopyGroup ω c (g ∞) (Additive.ofMul a))
+      (homotopyGroupTransport_map H rfl rfl ⟦riemannSphereSquare⟧))
+
+/-- The class of a constant sphere is zero. -/
+@[simp]
+theorem ofSphere_const (x : X) : ofSphere ω c (.const _ x) = 0 := by
+  rw [ofSphere_def]
+  exact (congrArg (fun a ↦ ofHomotopyGroup ω c x (Additive.ofMul a))
+    (HomotopyGroup.map_continuousMap_const_apply_eq_one x rfl ⟦riemannSphereSquare⟧)).trans
+      (map_zero _)
+
+variable {ω c} in
+/-- The induced map of period groups sends the class of a sphere `f` to the class of its image
+`g ∘ f`. -/
+@[simp]
+theorem map_ofSphere {Y : Type} [TopologicalSpace Y]
+    {ω' : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+      (TopCat.of Y) →+ ℝ}
+    {c' : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+      (TopCat.of Y) →+ ℤ} (g : C(X, Y))
+    (hω : (ω'.comp (sphericalClasses Y 1).subtype).comp (sphericalClassesMap g 1) =
+      ω.comp (sphericalClasses X 1).subtype)
+    (hc : (c'.comp (sphericalClasses Y 1).subtype).comp (sphericalClassesMap g 1) =
+      c.comp (sphericalClasses X 1).subtype) (f : C(OnePoint ℂ, X)) :
+    map g hω hc (ofSphere ω c f) = ofSphere ω' c' (g.comp f) := by
+  rw [ofSphere_def, ofSphere_def, map_ofHomotopyGroup]
+  exact congrArg (fun a ↦ ofHomotopyGroup ω' c' (g (f ∞)) (Additive.ofMul a))
+    (HomotopyGroup.map_comp_apply g rfl f rfl ⟦riemannSphereSquare⟧)
 
 variable {ω} in
 /-- **The area of the class of a sphere is its symplectic area.** If `ω` is the integral of a closed

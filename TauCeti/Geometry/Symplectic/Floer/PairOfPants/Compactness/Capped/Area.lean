@@ -15,6 +15,7 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capped.Bubble
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capped.Pole
 import TauCeti.Topology.Instances.Real.Periodic
 import TauCeti.Topology.MetricSpace.SeparatedBalls
+import TauCeti.Topology.Separation.Regular
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -459,11 +460,7 @@ private theorem eq_of_tendsto_infty (hv : Continuous v) {Z : Finset (ℝ × ℝ)
     have h := hlim (equivRealProdCLM z) fun h ↦ hz _ h (by
       rw [ContinuousLinearEquiv.symm_apply_apply])
     rwa [plane, ContinuousLinearEquiv.symm_apply_apply] at h
-  refine tendsto_nhds_unique ((closed_nhds_basis x).tendsto_right_iff.2 fun K hK ↦ ?_)
-    ((hv.tendsto ∞).mono_left (nhdsWithin_le_nhds (s := {(∞ : OnePoint ℂ)}ᶜ)))
-  have h := (hx.comp (tendsto_snd.prodMk tendsto_fst)).eventually_mem hK.1
-  filter_upwards [hZ, h.curry.filter_mono nhdsWithin_le_nhds] with z hz hzK
-  exact hK.2.mem_of_tendsto hz hzK
+  exact hx.eq_of_eventually_tendsto_nhdsNE hZ hv.continuousAt
 
 omit [ChartedSpace G M] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [CompactSpace M] [T2Space M] in
 /-- Joint convergence on the plane is joint convergence at the finite points of the sphere. -/
