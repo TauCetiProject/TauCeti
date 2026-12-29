@@ -311,7 +311,8 @@ private theorem curvatureTensor_prodVectorField {X Y Z : Π x : M, TangentSpace 
     cov.curvatureTensor p ((tangentSpaceProdEquiv p).symm (X p.1, U p.2))
         ((tangentSpaceProdEquiv p).symm (Y p.1, V p.2))
         ((tangentSpaceProdEquiv p).symm (Z p.1, W p.2)) =
-      cov.curvatureOperator (prodVectorField X U) (prodVectorField Y V) (prodVectorField Z W) p := by
+      cov.curvatureOperator (prodVectorField X U) (prodVectorField Y V)
+        (prodVectorField Z W) p := by
   rw [tangentSpaceProdEquiv_symm_eq_prodVectorField, tangentSpaceProdEquiv_symm_eq_prodVectorField,
     tangentSpaceProdEquiv_symm_eq_prodVectorField,
     cov.curvatureTensor_apply p (contMDiff_prodVectorField hX hU) (contMDiff_prodVectorField hY hV)
