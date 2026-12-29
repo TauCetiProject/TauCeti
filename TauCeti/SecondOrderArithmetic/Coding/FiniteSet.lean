@@ -32,7 +32,6 @@ and `Σ⁰₀` comprehension, every triple `(k, m, n)` defines a unique coded se
 
 * `TauCeti.SecondOrderArithmetic.L2.BetaMem` and `L2.betaMemFormula`: `β`-membership predicate and
   its `Σ⁰₀` formula.
-* `TauCeti.SecondOrderArithmetic.L2.IsBounded`: bounded subsets of an `L₂`-structure.
 * `TauCeti.SecondOrderArithmetic.L2.RepresentsFiniteSet` and `L2.CodesFiniteSet`:
   representatives and unique `<`-least codes of bounded sets.
 * `TauCeti.SecondOrderArithmetic.L2.IsCanonBeta` and `L2.isCanonBetaFormula`: bounded
@@ -147,21 +146,9 @@ theorem betaMemFormula_def {α : Type u'} {β : Type v'} {n s : ℕ} (k m nr i :
 
 /-! ### Bounded sets, representatives, and canonical codes -/
 
-/-- A subset `X` of an `L₂`-structure is bounded if all its elements lie below some `k`. -/
-def IsBounded {N : Type w} [L2.Structure N] (X : Set N) : Prop :=
-  ∃ k : N, ∀ i ∈ X, lt i k
-
-theorem isBounded_def {N : Type w} [L2.Structure N] (X : Set N) :
-    IsBounded X ↔ ∃ k : N, ∀ i ∈ X, lt i k :=
-  (Iff.rfl)
-
-/-- The empty set is bounded in every `L₂`-structure. -/
-theorem isBounded_empty {N : Type w} [L2.Structure N] : IsBounded (∅ : Set N) :=
-  ⟨zero, fun _ h => h.elim⟩
-
 /-- The set encoded by any `β`-triple `(k, m, n)` is bounded by `k`. -/
-theorem isBounded_setOf_betaMem {N : Type w} [L2.Structure N] (k m n : N) :
-    IsBounded {i : N | BetaMem k m n i} :=
+theorem bounded_lt_setOf_betaMem {N : Type w} [L2.Structure N] (k m n : N) :
+    Set.Bounded lt {i : N | BetaMem k m n i} :=
   ⟨k, fun _ h => h.1⟩
 
 /-- `c = (k, (m, n))` represents `X : Set N` via Gödel's `β`-encoding [S, II.2.5; DM, 5.5.5]. -/
@@ -174,8 +161,8 @@ theorem representsFiniteSet_def {N : Type w} [L2.Structure N] (c : N) (X : Set N
   (Iff.rfl)
 
 /-- Any set represented by a `β`-code is bounded. -/
-theorem RepresentsFiniteSet.isBounded {N : Type w} [L2.Structure N] {c : N} {X : Set N}
-    (h : RepresentsFiniteSet c X) : IsBounded X := by
+theorem RepresentsFiniteSet.bounded_lt {N : Type w} [L2.Structure N] {c : N} {X : Set N}
+    (h : RepresentsFiniteSet c X) : Set.Bounded lt X := by
   obtain ⟨k, m, n, -, hmem⟩ := h
   exact ⟨k, fun i hi => ((hmem i).mp hi).1⟩
 
@@ -310,34 +297,13 @@ theorem isCanonBetaFormula_def {α : Type u'} {β : Type v'} {n s : ℕ}
         (k.subst (Sum.elim (Term.var ∘ Sum.inl) σ))
         (m.subst (Sum.elim (Term.var ∘ Sum.inl) σ))
         (nr.subst (Sum.elim (Term.var ∘ Sum.inl) σ)) := by
-  have h4 : ∀ t : L2.Term (α ⊕ Fin m'),
-      (t.liftAt 4 m').subst (Sum.elim (Term.var ∘ Sum.inl)
-          (Term.liftSubst (Term.liftSubst (Term.liftSubst (Term.liftSubst σ))))) =
-        (t.subst (Sum.elim (Term.var ∘ Sum.inl) σ)).liftAt 4 n := fun t => by
-    rw [Term.liftAt_self, Term.liftAt_self, Term.subst_relabel, Term.relabel_subst]
-    congr 1; funext x; rcases x with a | i
-    · simp
-    · have hi : (Fin.castAdd 4 i : Fin (m' + 4)) = i.castSucc.castSucc.castSucc.castSucc :=
-        Fin.ext (by simp)
-      have hj : (Fin.castAdd 4 : Fin n → Fin (n + 4)) =
-          Fin.castSucc ∘ Fin.castSucc ∘ Fin.castSucc ∘ Fin.castSucc :=
-        funext fun j => Fin.ext (by simp)
-      simp [hi, hj, Term.relabel_relabel, Function.comp_def]; rfl
-  have h5 : ∀ t : L2.Term (α ⊕ Fin m'),
-      (t.liftAt 5 m').subst (Sum.elim (Term.var ∘ Sum.inl)
-          (Term.liftSubst (Term.liftSubst (Term.liftSubst (Term.liftSubst (Term.liftSubst σ)))))) =
-        (t.subst (Sum.elim (Term.var ∘ Sum.inl) σ)).liftAt 5 n := fun t => by
-    rw [Term.liftAt_self, Term.liftAt_self, Term.subst_relabel, Term.relabel_subst]
-    congr 1; funext x; rcases x with a | i
-    · simp
-    · have hi : (Fin.castAdd 5 i : Fin (m' + 5)) =
-          i.castSucc.castSucc.castSucc.castSucc.castSucc :=
-        Fin.ext (by simp)
-      have hj : (Fin.castAdd 5 : Fin n → Fin (n + 5)) =
-          Fin.castSucc ∘ Fin.castSucc ∘ Fin.castSucc ∘ Fin.castSucc ∘ Fin.castSucc :=
-        funext fun j => Fin.ext (by simp)
-      simp [hi, hj, Term.relabel_relabel, Function.comp_def]; rfl
-  simp [isCanonBetaFormula_def, term_one_def, term_add_def, h4, h5]
+  have hlift : ∀ {l : ℕ} (d : ℕ) (t : L2.Term (α ⊕ Fin l)),
+      t.liftAt (d + 1) l = (t.liftAt d l).liftAt 1 (l + d) := fun d t => by
+    rw [Term.liftAt_self, Term.liftAt_one_self, Term.liftAt_self, Term.relabel_relabel,
+      Sum.map_comp_map, Function.comp_id]
+    rfl
+  simp [isCanonBetaFormula_def, term_one_def, term_add_def, hlift 4, hlift 3, hlift 2, hlift 1,
+    Term.subst_liftAt_one_self_liftSubst]
 
 /-- Relabelling free variables commutes with `isCanonBetaFormula`. -/
 @[simp] theorem relabel_isCanonBetaFormula {α : Type u'} {α' : Type u''} {β : Type v'}
@@ -345,18 +311,14 @@ theorem isCanonBetaFormula_def {α : Type u'} {β : Type v'} {n s : ℕ}
     (isCanonBetaFormula c k m nr : SecondOrder.BoundedFormula L2 α β n s).relabel f g =
       isCanonBetaFormula (c.relabel (Sum.map f id)) (k.relabel (Sum.map f id))
         (m.relabel (Sum.map f id)) (nr.relabel (Sum.map f id)) := by
-  have h4 : ∀ t : L2.Term (α ⊕ Fin n),
-      (t.liftAt 4 n).subst (fun x => Term.var (Sum.map f id x)) =
-        (t.subst (fun x => Term.var (Sum.map f id x))).liftAt 4 n := fun t => by
-    rw [Term.liftAt_self, Term.liftAt_self, Term.subst_relabel, Term.relabel_subst]
-    congr 1; funext x; rcases x with a | i <;> rfl
-  have h5 : ∀ t : L2.Term (α ⊕ Fin n),
-      (t.liftAt 5 n).subst (fun x => Term.var (Sum.map f id x)) =
-        (t.subst (fun x => Term.var (Sum.map f id x))).liftAt 5 n := fun t => by
-    rw [Term.liftAt_self, Term.liftAt_self, Term.subst_relabel, Term.relabel_subst]
-    congr 1; funext x; rcases x with a | i <;> rfl
+  have hrel (d : ℕ) (t : L2.Term (α ⊕ Fin n)) :
+      (t.liftAt d n).subst (fun x => Term.var (Sum.map f id x)) =
+        (t.subst (fun x => Term.var (Sum.map f id x))).liftAt d n := by
+    simpa [Term.relabel_eq_subst, Function.comp_def] using
+      (by simp [Term.liftAt_self, Term.relabel_relabel, Sum.map_comp_map] :
+        (t.liftAt d n).relabel (Sum.map f id) = (t.relabel (Sum.map f id)).liftAt d n)
   simp [isCanonBetaFormula_def, term_one_def, term_add_def, Term.relabel_eq_subst,
-    Function.comp_def, h4, h5]
+    Function.comp_def, hrel]
 
 /-- Renaming bound set variables leaves `isCanonBetaFormula` unchanged. -/
 @[simp] theorem renameS_isCanonBetaFormula {α : Type u'} {β : Type v'} {n s s' : ℕ}
@@ -372,6 +334,18 @@ theorem isCanonBetaFormula_def {α : Type u'} {β : Type v'} {n s : ℕ}
   rw [isCanonBetaFormula_def]
   simp
 
+/-- Every coordinate of a nested pair code `c = (k, (m, n))` is strictly below `c + 1`. -/
+private theorem lt_add_one_of_eq_pair_pair {N : Type w} [L2.Structure N]
+    {M : SecondOrder.Model N} (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+    {c k m n : N} (hc : c = pair k (pair m n)) :
+    lt k (add c one) ∧ lt m (add c one) ∧ lt n (add c one) := by
+  subst hc
+  exact ⟨(lt_add_one_iff hB).mpr (left_le_pair hB hI k (pair m n)),
+    (lt_add_one_iff hB).mpr
+      (le_trans hB hI (left_le_pair hB hI m n) (right_le_pair hB hI k (pair m n))),
+    (lt_add_one_iff hB).mpr
+      (le_trans hB hI (right_le_pair hB hI m n) (right_le_pair hB hI k (pair m n)))⟩
+
 /-- `isCanonBetaFormula` realizes `L2.IsCanonBeta` in any model of `basicAxioms` and `Σ⁰₀`
 induction. -/
 @[simp] theorem realize_isCanonBetaFormula {α : Type u'} {β : Type v'} {N : Type w}
@@ -381,34 +355,19 @@ induction. -/
     (isCanonBetaFormula c k m nr).Realize M v xs V Xs ↔
       IsCanonBeta (c.realize (Sum.elim v xs)) (k.realize (Sum.elim v xs))
         (m.realize (Sum.elim v xs)) (nr.realize (Sum.elim v xs)) := by
-  have hreal4 : ∀ (t : L2.Term (α ⊕ Fin n)) (a b c' d : N),
-      (t.liftAt 4 n).realize (Sum.elim v (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc xs a) b) c') d)) =
-        t.realize (Sum.elim v xs) := fun t a b c' d => by
-    rw [Term.liftAt_self, Term.realize_relabel]; congr 1; funext x; rcases x with y | j
-    · rfl
-    · simp [show Fin.castAdd 4 j = j.castSucc.castSucc.castSucc.castSucc from Fin.ext (by simp)]
-  have hreal5 : ∀ (t : L2.Term (α ⊕ Fin n)) (a b c' d e : N),
-      (t.liftAt 5 n).realize
-          (Sum.elim v (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc xs a) b) c') d) e)) =
-        t.realize (Sum.elim v xs) := fun t a b c' d e => by
-    rw [Term.liftAt_self, Term.realize_relabel]; congr 1; funext x; rcases x with y | j
-    · rfl
-    · simp [show Fin.castAdd 5 j = j.castSucc.castSucc.castSucc.castSucc.castSucc from
-        Fin.ext (by simp)]
   simp only [isCanonBetaFormula_def, isCanonBeta_def, SecondOrder.BoundedFormula.realize_inf,
     SecondOrder.BoundedFormula.realize_equal, realize_pairTerm, realize_allLtN,
     SecondOrder.BoundedFormula.realize_imp, SecondOrder.BoundedFormula.realize_not,
     SecondOrder.BoundedFormula.realize_iff, realize_betaMemFormula hB hI,
     realize_add, realize_one, FirstOrder.Language.Term.realize_var,
-    Function.comp_apply, Sum.elim_inr, Fin.snoc_last, Fin.snoc_castSucc, hreal4, hreal5]
+    Function.comp_apply, Sum.elim_inr, Fin.snoc_last, Fin.snoc_castSucc,
+    Term.realize_liftAt_self (k := 4), Term.realize_liftAt_self (k := 5),
+    Fin.snoc_comp_castAdd (m := 4), Fin.snoc_comp_castAdd (m := 3),
+    Fin.snoc_comp_castAdd (m := 2), Fin.snoc_comp_castAdd (m := 1),
+    Fin.snoc_comp_castAdd (m := 0), Fin.castAdd_zero, Fin.cast_refl, Function.comp_id]
   refine and_congr_right fun _ => forall_congr' fun c' => ?_
   refine ⟨fun h k' m' n' hlt hc' hmem => ?_, fun h hlt k' _ m' _ n' _ hc' hmem => ?_⟩
-  · have hkl : lt k' (add c' one) :=
-      (lt_add_one_iff hB).mpr (hc' ▸ left_le_pair hB hI k' (pair m' n'))
-    have hml : lt m' (add c' one) := (lt_add_one_iff hB).mpr <|
-      le_trans hB hI (left_le_pair hB hI m' n') (hc' ▸ right_le_pair hB hI k' (pair m' n'))
-    have hnl : lt n' (add c' one) := (lt_add_one_iff hB).mpr <|
-      le_trans hB hI (right_le_pair hB hI m' n') (hc' ▸ right_le_pair hB hI k' (pair m' n'))
+  · obtain ⟨hkl, hml, hnl⟩ := lt_add_one_of_eq_pair_pair hB hI hc'
     exact h hlt k' hkl m' hml n' hnl hc' fun i _ => hmem i
   · refine h k' m' n' hlt hc' fun i => ?_
     by_cases hi : lt i (add (k.realize (Sum.elim v xs)) k')
@@ -441,21 +400,17 @@ private theorem beta_prefix_step (hB : M ⊨ basicAxioms) (hI0 : M ⊨ sigma0kIn
     have hprev := hn (le_of_lt hrlk)
     by_cases hrX : r ∈ X
     · refine ⟨mul n (add (mul m (add r one)) one), fun _ i hik => ?_⟩
-      rcases lt_trichotomy hB hI0 i r with hir | rfl | hri
-      · have hdi : dvd (add (mul m (add i one)) one) n ↔
+      have hdvd_iff (h : RelPrime (add (mul m (add r one)) one) (add (mul m (add i one)) one)) :
+          dvd (add (mul m (add i one)) one) n ↔
             dvd (add (mul m (add i one)) one) (mul n (add (mul m (add r one)) one)) :=
-          ⟨fun h => dvd_trans hB hI0 h ((dvd_def _ _).mpr ⟨_, rfl⟩), fun h =>
-            ((relPrime_def _ _).mp
-              ((relPrime_comm hB hI0).mp (hrel i r hir (le_of_lt hrlk)))).2.2 n
-              (by rwa [mul_comm hB hI0 n] at h)⟩
+        ⟨fun h' => dvd_trans hB hI0 h' ((dvd_def _ _).mpr ⟨_, rfl⟩), fun h' =>
+          ((relPrime_def _ _).mp h).2.2 n (by rwa [mul_comm hB hI0 n] at h')⟩
+      rcases lt_trichotomy hB hI0 i r with hir | rfl | hri
+      · have hdi := hdvd_iff ((relPrime_comm hB hI0).mp (hrel i r hir (le_of_lt hrlk)))
         simpa [lt_trans hB hI0 hir (lt_add_one hB r), hir] using (hprev i hik).trans hdi
       · exact ⟨fun _ => (dvd_def _ _).mpr ⟨n, mul_comm hB hI0 _ n⟩,
           fun _ => ⟨lt_add_one hB i, hrX⟩⟩
-      · have hdi : dvd (add (mul m (add i one)) one) n ↔
-            dvd (add (mul m (add i one)) one) (mul n (add (mul m (add r one)) one)) :=
-          ⟨fun h => dvd_trans hB hI0 h ((dvd_def _ _).mpr ⟨_, rfl⟩), fun h =>
-            ((relPrime_def _ _).mp (hrel r i hri (le_of_lt hik))).2.2 n
-              (by rwa [mul_comm hB hI0 n] at h)⟩
+      · have hdi := hdvd_iff (hrel r i hri (le_of_lt hik))
         have hnot : ¬ lt i (add r one) := fun hlt =>
           lt_irrefl hB hI0 r (lt_of_lt_of_le hB hI0 hri ((lt_add_one_iff hB).mp hlt))
         have hnr : ¬ lt i r := lt_asymm hB hI0 hri
@@ -473,7 +428,7 @@ private theorem beta_prefix_step (hB : M ⊨ basicAxioms) (hI0 : M ⊨ sigma0kIn
 /-- In any model of `basicAxioms` and `Σ⁰₁` induction, every bounded coded set has a Gödel
 `β`-representative [S, II.2.5; DM, 5.5.8]. -/
 theorem exists_representsFiniteSet (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1)
-    (X : CodedSet M) (hX : IsBounded (X : Set N)) :
+    (X : CodedSet M) (hX : Set.Bounded lt (X : Set N)) :
     ∃ c : N, RepresentsFiniteSet c (X : Set N) := by
   have hI0 : M ⊨ sigma0kInd 0 := hI.mono (sigma0kInd_mono zero_le_one)
   obtain ⟨k, hk⟩ := hX
@@ -508,7 +463,7 @@ theorem exists_representsFiniteSet (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kI
 /-- Every bounded coded set in a model of `basicAxioms` and `Σ⁰₁` induction has a unique
 `<`-least Gödel `β`-code [S, II.2.5; DM, 5.5.9]. -/
 theorem existsUnique_codesFiniteSet (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1)
-    (X : CodedSet M) (hX : IsBounded (X : Set N)) :
+    (X : CodedSet M) (hX : Set.Bounded lt (X : Set N)) :
     ∃! c : N, CodesFiniteSet c (X : Set N) := by
   have hI0 : M ⊨ sigma0kInd 0 := hI.mono (sigma0kInd_mono zero_le_one)
   obtain ⟨c₀, hc₀⟩ := exists_representsFiniteSet hB hI X hX
@@ -536,12 +491,7 @@ theorem existsUnique_codesFiniteSet (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0k
         have hik : ¬ lt i k := fun h => hi (lt_of_lt_of_le hB hI0 h (le_add_left hB hI0 b k))
         exact ⟨fun h => absurd (hb i h) hib, fun h => absurd h.1 hik⟩
     · rintro ⟨k, m, n, hc, hmem⟩
-      have hkl : lt k (add c one) :=
-        (lt_add_one_iff hB).mpr (hc ▸ left_le_pair hB hI0 k (pair m n))
-      have hml : lt m (add c one) := (lt_add_one_iff hB).mpr <|
-        le_trans hB hI0 (left_le_pair hB hI0 m n) (hc ▸ right_le_pair hB hI0 k (pair m n))
-      have hnl : lt n (add c one) := (lt_add_one_iff hB).mpr <|
-        le_trans hB hI0 (right_le_pair hB hI0 m n) (hc ▸ right_le_pair hB hI0 k (pair m n))
+      obtain ⟨hkl, hml, hnl⟩ := lt_add_one_of_eq_pair_pair hB hI0 hc
       exact ⟨k, hkl, m, hml, n, hnl, hc, fun i _ => hmem i⟩
   obtain ⟨c, hc, hmin⟩ :=
     exists_least_of_models_sigma0kInd_zero hB hI0 ψ (by simp [ψ]) ![b] ![X] hψ ⟨c₀, hc₀⟩
