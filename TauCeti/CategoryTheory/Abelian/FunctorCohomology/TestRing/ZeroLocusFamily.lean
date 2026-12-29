@@ -158,21 +158,21 @@ theorem isCohomologyEquiv_of_forall_fromPreimage (hU : IsZeroLocusFamily.{max (u
     obtain h_bij | ⟨e, he, hea, hea'⟩ :=
       bijective_cohomologyMap_fromPreimage_or_exists_isIdempotentElem Λ hU u h_conn a n
     · exact h_bij.2 y
-    · have hlt := Submodule.lt_sup_iff_notMem.2 hea
-      have hlt' := Submodule.lt_sup_iff_notMem.2 hea'
-      obtain ⟨x₁, hx₁⟩ := h_later _ hlt
-      obtain ⟨x₂, hx₂⟩ := h_later _ hlt'
+    · obtain ⟨x₁, hx₁⟩ := h_later _ (Submodule.lt_sup_iff_notMem.2 hea)
+      obtain ⟨x₂, hx₂⟩ := h_later _ (Submodule.lt_sup_iff_notMem.2 hea')
       obtain ⟨x, hx⟩ := (bijective_cohomologyMap_prod_sup_span Λ hU (h_dense e he) a n).2 (x₁, x₂)
       -- the preimages of the zero loci of `(e)` and `(1 - e)` also have dense union
       have h_dense' := (h_dense e he).preimage u
       rw [Subfunctor.preimage_sup] at h_dense'
       refine ⟨x, (bijective_cohomologyMap_prod_sup_span Λ (hU.preimage u) h_dense' a n).1 ?_⟩
-      have h₁ := ConcreteCategory.congr_hom (π.naturality (homOfLE hlt.le)) x
-      have h₂ := ConcreteCategory.congr_hom (π.naturality (homOfLE hlt'.le)) x
-      exact Prod.ext
-        ((hK hlt _).symm.trans (h₁.symm.trans
-          ((congr_arg _ ((hG hlt x).trans congr($(hx).1))).trans (hx₁.trans (hK hlt y)))))
-        ((hK hlt' _).symm.trans (h₂.symm.trans
-          ((congr_arg _ ((hG hlt' x).trans congr($(hx).2))).trans (hx₂.trans (hK hlt' y)))))
+      -- if `x` restricts to `z` and `z` pulls back to `y` over `u⁻¹(U b)`, then so does `x`
+      have h_eq {b : Ideal R} (h : a < b) {x : G.obj a} {z : G.obj b}
+          (hz : cohomologyMap Λ (Subfunctor.homOfLe (hU.antitone h.le)) n x = z)
+          (hzy : π.app b z = K.map (homOfLE h.le) y) :
+          cohomologyMap Λ (Subfunctor.homOfLe ((hU.preimage u).antitone h.le)) n (π.app a x) =
+            cohomologyMap Λ (Subfunctor.homOfLe ((hU.preimage u).antitone h.le)) n y := by
+        rw [← hK h, ← hK h, ← hzy, ← hz, ← hG h, NatTrans.naturality_apply]
+      exact Prod.ext (h_eq (Submodule.lt_sup_iff_notMem.2 hea) congr($(hx).1) hx₁)
+        (h_eq (Submodule.lt_sup_iff_notMem.2 hea') congr($(hx).2) hx₂)
 
 end TauCeti.TestRingCat

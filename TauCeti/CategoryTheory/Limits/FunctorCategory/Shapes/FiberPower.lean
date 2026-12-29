@@ -206,15 +206,16 @@ theorem fiberPower.condition (p : E ⟶ Y) {J : Type} (i j : J) :
   ext A x
   exact (fiberPowerObjEquiv p J A x).property i j
 
-/-- The map to a fibre power of `p` given by a family of maps with the same composite with `p`. -/
+/-- The map to a fibre power of `p` given by a family of maps with the same composite with `p`: the
+`Multiequalizer.lift` of the family, without the lift of `E` along `uliftFunctor`. -/
 noncomputable def fiberPower.lift {p : E ⟶ Y} {J : Type} {Z : B ⥤ Type w} (f : J → (Z ⟶ E))
-    (h : ∀ i j, f i ≫ p = f j ≫ p) : Z ⟶ fiberPower p J where
-  app A := ↾fun z ↦ (fiberPowerObjEquiv p J A).symm
-    ⟨fun j ↦ (f j).app A z, fun i j ↦ ConcreteCategory.congr_hom (congr_app (h i j) A) z⟩
-  naturality A A' g := by
-    refine ConcreteCategory.hom_ext _ _ fun z ↦ ?_
-    refine fiberPower.obj_ext_proj fun j ↦ ?_
-    simp
+    (h : ∀ i j, f i ≫ p = f j ≫ p) : Z ⟶ fiberPower p J :=
+  Multiequalizer.lift (fiberPowerIndex p J) Z
+    (fun j ↦ f j ≫ { app A := ↾ULift.up })
+    fun r ↦ by
+      refine NatTrans.ext (funext fun A ↦ ConcreteCategory.hom_ext _ _ fun (z : Z.obj A) ↦ ?_)
+      have hz := ConcreteCategory.congr_hom (congr_app (h r.fst r.snd) A) z
+      exact congrArg ULift.up hz
 
 /-- The `j`-th projection of `fiberPower.lift f h` is `f j`. -/
 @[reassoc (attr := simp)]
@@ -222,7 +223,12 @@ theorem fiberPower.lift_proj {p : E ⟶ Y} {J : Type} {Z : B ⥤ Type w} (f : J 
     (h : ∀ i j, f i ≫ p = f j ≫ p) (j : J) :
     fiberPower.lift f h ≫ fiberPower.proj p j = f j := by
   ext A z
-  simp [fiberPower.lift]
+  -- `fiberPower.proj p j` takes a point to its projection `Multiequalizer.ι`, unlifted
+  refine (fiberPowerObjEquiv_apply_val p J A _ j).trans ?_
+  have hι : fiberPower.lift f h ≫ Multiequalizer.ι (fiberPowerIndex p J) j =
+      f j ≫ { app A := ↾ULift.up } :=
+    Multiequalizer.lift_ι (fiberPowerIndex p J) Z (fun j ↦ f j ≫ { app A := ↾ULift.up }) _ j
+  exact congrArg ULift.down (ConcreteCategory.congr_hom (congr_app hι A) z)
 
 /-- Reindexing along `σ` followed by the `j`-th projection is the `σ j`-th projection. -/
 @[reassoc (attr := simp)]
@@ -260,12 +266,10 @@ theorem isPullback_fiberPower_reindex_castSucc (p : E ⟶ Y) (k : ℕ) :
 
 /-- The projection from a fibre power with one factor is an isomorphism. -/
 instance (p : E ⟶ Y) {J : Type} [Unique J] (j : J) : IsIso (fiberPower.proj p j) := by
-  rw [FunctorToTypes.isIso_iff_bijective]
-  refine fun A ↦
-    ⟨fun x y h ↦ fiberPower.obj_ext_proj fun i ↦ ?_, fun e ↦
-      ⟨(fiberPowerObjEquiv p _ A).symm ⟨fun _ ↦ e, fun _ _ ↦ rfl⟩, by simp⟩⟩
-  rw [Subsingleton.elim i j]
-  exact h
+  refine ⟨fiberPower.lift (fun _ ↦ 𝟙 E) (fun _ _ ↦ rfl), fiberPower.hom_ext_proj fun i ↦ ?_,
+    fiberPower.lift_proj _ _ j⟩
+  rw [Subsingleton.elim i j, Category.assoc, fiberPower.lift_proj, Category.comp_id,
+    Category.id_comp]
 
 /-- Let `W` be a property of maps of functors `C ⥤ Type w` stable under base change and composition,
 and `X : C ⥤ B`. If `p : E ⟶ Y` has `W` after restriction along `X`, so has the map

@@ -265,8 +265,9 @@ lemma cohomologyFunctor_obj (n : ℕ) (Y : (CommRingCat.{u} ⥤ Type (max w u))�
 @[simp]
 lemma cohomologyFunctor_map (n : ℕ) {Y Z : (CommRingCat.{u} ⥤ Type (max w u))ᵒᵖ} (f : Y ⟶ Z) :
     (cohomologyFunctor.{t} Λ n).map f = AddCommGrpCat.ofHom (cohomologyMap Λ f.unop n) := by
-  ext x
-  exact (cohomologyMap_apply Λ f.unop x).symm
+  simp only [cohomologyFunctor, Functor.comp_map, Functor.flip_obj_map, extFunctor_map_app]
+  -- both sides are `AddCommGrpCat.ofHom` of composition with the class of the map induced by `f`
+  exact congrArg AddCommGrpCat.ofHom (AddMonoidHom.ext fun x ↦ (cohomologyMap_apply Λ _ x).symm)
 
 /-- The direct system `a ↦ Hⁿ_Λ(V a)` of an antitone family of subfunctors `V a ⊆ Y`, with the
 restriction maps. -/
@@ -297,7 +298,7 @@ lemma cohomologyFunctorOfAntitone_map_apply {α : Type*} [Preorder α] {V : α �
     (cohomologyFunctorOfAntitone.{t} Λ hV n).map f x =
       cohomologyMap Λ (Subfunctor.homOfLe (hV f.le)) n x := by
   rw [cohomologyFunctorOfAntitone_map]
-  rfl
+  exact AddCommGrpCat.ofHom_apply _ x
 
 /-- Pull-back along `u : X ⟶ Y` over the members of an antitone family of subfunctors `V a ⊆ Y`, as
 a natural transformation `Hⁿ_Λ(V a) ⟶ Hⁿ_Λ(u⁻¹(V a))` of direct systems. -/

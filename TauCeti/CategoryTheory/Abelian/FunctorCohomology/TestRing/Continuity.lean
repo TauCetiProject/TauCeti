@@ -195,44 +195,6 @@ end Levels
 
 /-! ### Covers of a system affine over `Y` -/
 
-/-- If the pull-backs of the `D j` along `q : Hom(T, -) ⟶ Y` are the `Hom(B j, -)`, then a point of
-the vertex of a cone over `D` whose image in `Y` lifts to `Hom(T, -)` comes from a map out of
-`colimit B`. -/
-private theorem exists_hom_colimit {J : Type*} [Category* J] {B : J ⥤ CommRingCat.{u}}
-    [HasColimit B] {Y : CommRingCat.{u} ⥤ Type (max w u)}
-    {D : Jᵒᵖ ⥤ CommRingCat.{u} ⥤ Type (max w u)} {π : D ⟶ (Functor.const _).obj Y}
-    {T : CommRingCat.{u}} {q : uliftCoyoneda.{w}.obj (op T) ⟶ Y}
-    {ρ : (Functor.const J).obj T ⟶ B} {s : B.op ⋙ uliftCoyoneda.{w} ⟶ D}
-    (hs : ∀ j, IsPullback (uliftCoyoneda.{w}.map (ρ.app j.unop).op) (s.app j) q (π.app j))
-    (c : Cone D) {A : CommRingCat.{u}} (x : ULift.{w} (T ⟶ A)) (d : c.pt.obj A)
-    (h : ∀ j, q.app A x = (π.app j).app A ((c.π.app j).app A d)) :
-    ∃ φ : colimit B ⟶ A, ∀ j : J, (s.app (op j)).app A (ULift.up (colimit.ι B j ≫ φ)) =
-      (c.π.app (op j)).app A d := by
-  have hs' (j : Jᵒᵖ) := (hs j).map ((evaluation _ _).obj A)
-  choose g hg₁ hg₂ using fun j : Jᵒᵖ ↦ Types.exists_of_isPullback (hs' j) x _ (h j)
-  have hρ (j : J) : ρ.app j ≫ (g (op j)).down = x.down := congrArg ULift.down (hg₁ (op j))
-  have hs₂ {i j : J} (f : i ⟶ j) (y : B.obj j ⟶ A) :
-      (s.app (op i)).app A (ULift.up (B.map f ≫ y)) =
-        (D.map f.op).app A ((s.app (op j)).app A (ULift.up y)) :=
-    congr($(s.naturality f.op).app A (ULift.up y))
-  have hc {i j : J} (f : i ⟶ j) :
-      (D.map f.op).app A ((c.π.app (op j)).app A d) = (c.π.app (op i)).app A d :=
-    ConcreteCategory.congr_hom (congr_app (c.w f.op) A) d
-  have hg {i j : J} (f : i ⟶ j) : B.map f ≫ (g (op j)).down = (g (op i)).down := by
-    have hρf : ρ.app i ≫ B.map f = ρ.app j := (ρ.naturality f).symm.trans (Category.id_comp _)
-    refine congrArg ULift.down (Types.ext_of_isPullback (hs' (op i))
-      (x₁ := ULift.up (B.map f ≫ (g (op j)).down)) (y₁ := g (op i)) (congrArg ULift.up ?_) ?_)
-    · -- on `Hom(B i, -)`, `uliftCoyoneda.map (ρ.app i).op` is precomposition with `ρ.app i`
-      change ρ.app i ≫ B.map f ≫ (g (op j)).down = ρ.app i ≫ (g (op i)).down
-      rw [reassoc_of% hρf, hρ, hρ]
-    · exact (hs₂ f _).trans ((congrArg _ (hg₂ (op j))).trans ((hc f).trans (hg₂ (op i)).symm))
-  let k : Cocone B :=
-    { pt := A
-      ι := { app j := (g (op j)).down, naturality i j f := by simp [hg f] } }
-  refine ⟨colimit.desc B k, fun j ↦ ?_⟩
-  rw [colimit.ι_desc]
-  exact hg₂ (op j)
-
 /-- The composites of `B j ⟶ E (B j)` and of `B j ⟶ colimit B ⟶ E (colimit B)` with a map
 `E (colimit B) ⟶ A` agree. -/
 private theorem app_comp_colimit_post {J : Type*} [Category* J] (B : J ⥤ CommRingCat.{u})
@@ -292,7 +254,8 @@ private theorem exists_covers {Y : CommRingCat.{u} ⥤ Type (max w u)} {T : Comm
     obtain ⟨ψ, hψ⟩ := hθ' j.unop A g.down
     exact ⟨ULift.up ψ.hom, (congrArg (fun f ↦ (s.app j).app A.obj (ULift.up f)) hψ).trans hg⟩
   · have := IsFiltered.isConnected J
-    obtain ⟨φ', hφ'⟩ := exists_hom_colimit (ρ := NatTrans.unop r) (s := s) hs c x d fun j ↦
+    obtain ⟨φ', hφ'⟩ := (colimit.isColimit B).exists_hom_app_eq_of_isPullback
+      (ρ := NatTrans.unop r) (s := s) hs c x d fun j ↦
       h.trans congr($(nat_trans_from_is_connected (c.π ≫ π) j₀ j).app A.obj d)
     obtain ⟨ψ, hψ⟩ := hθ none A φ'
     refine ⟨ULift.up (colimit.post B E ≫ ψ).hom, Concrete.isLimit_ext _
