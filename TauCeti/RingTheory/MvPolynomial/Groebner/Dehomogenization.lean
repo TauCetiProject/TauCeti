@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.MvPolynomial.Groebner.Reduced
 public import TauCeti.RingTheory.MvPolynomial.Homogenization
 import TauCeti.RingTheory.MvPolynomial.Groebner.Homogeneous
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.CoefficientMap
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.HilbertFunction
 
 /-!
 # Dehomogenizing Gröbner bases of homogeneous ideals
@@ -272,9 +273,8 @@ theorem IsReducedGroebnerBasis.monic_dehomogenize
     (hI : I.IsHomogeneous (homogeneousSubmodule _ R))
     (hG : (m.insertNth i).IsReducedGroebnerBasis G I) {g : MvPolynomial (Fin (n + 1)) R}
     (hg : g ∈ G) : m.Monic (dehomogenize i g) :=
-  -- `homogeneousSubmodule` is by definition `weightedHomogeneousSubmodule` for the weight `1`
-  -- (`weightedHomogeneousSubmodule_one`), so `hI` is the weighted homogeneity used here.
-  (hG.monic g hg).dehomogenize_of_isHomogeneous (hG.isWeightedHomogeneous hI hg)
+  (hG.monic g hg).dehomogenize_of_isHomogeneous
+    (hG.isWeightedHomogeneous (Ideal.isHomogeneous_weightedHomogeneousSubmodule_one_iff.2 hI) hg)
 
 /-- **Dehomogenizing a Gröbner basis of a homogenization.** Let `J` be an ideal of
 `A[X₀, …, Xₙ₋₁]` with homogenization `Jʰ` with respect to `Xᵢ`, and let `φ : A →+* R`. A Gröbner
