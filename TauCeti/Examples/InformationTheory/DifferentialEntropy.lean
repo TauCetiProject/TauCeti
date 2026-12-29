@@ -32,7 +32,7 @@ namespace TauCeti.DifferentialEntropyExamples
 
 /-- The uniform law on `[0, 2]` has differential entropy `log 2`. -/
 example : differentialEntropy (volume[|Icc (0 : ℝ) 2]) = Real.log 2 := by
-  simp [differentialEntropy_cond]
+  simp
 
 /-- A point mass on the line has differential entropy `⊥`. -/
 example (a : ℝ) : differentialEntropy (Measure.dirac a) = ⊥ := by

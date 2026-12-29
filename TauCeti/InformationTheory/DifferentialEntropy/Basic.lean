@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Measure
-public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.InternalEnergy.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Data.EReal.Operations
@@ -26,10 +25,10 @@ invariance under volume-preserving measurable equivalences via internal energy.
 
 Two kinds of laws have explicit entropies. The uniform law `volume[|s]` on a set `s` has entropy
 `log (volume s)` (`TauCeti.differentialEntropy_cond`); so the uniform law on `[0, 2]` has entropy
-`log 2`, and the uniform law on a set of volume less than `1` has negative entropy. When `volume`
-vanishes on points, a nonzero measure concentrated on a countable set, such as a point mass or a
-finite mixture of point masses, has entropy `⊥` (`TauCeti.differentialEntropy_eq_bot_of_countable`,
-`TauCeti.differentialEntropy_dirac`).
+`log 2`, and the uniform law on a set of positive volume less than `1` has negative entropy. When
+`volume` vanishes on points, a nonzero measure concentrated on a countable set, such as a point mass
+or a finite mixture of point masses, has entropy `⊥`
+(`TauCeti.differentialEntropy_eq_bot_of_countable`, `TauCeti.differentialEntropy_dirac`).
 
 On a finite-dimensional real normed space `E` whose `volume` is an additive Haar measure, an
 invertible affine map `x ↦ c + A x` shifts the differential entropy of a finite measure `μ` by
@@ -103,42 +102,13 @@ theorem differentialEntropy_map_add_right {G : Type*} [AddGroup G] [MeasureSpace
 /-! ### Uniform laws and laws without a density -/
 
 /-- **The differential entropy of a uniform law.** The uniform law `volume[|s]` on a set `s` has
-differential entropy `log (volume s)`: its density is the constant `(volume s)⁻¹` on `s`. No
-hypothesis on `s` is needed: when `volume s` is `0` or `∞` the uniform law is the zero measure,
-with entropy `0 = log 0`, the junk value of `Real.log`. -/
+differential entropy `log (volume s)`: its density is the constant `(volume s)⁻¹` on `s`
+(`TauCeti.boltzmannEntropy_cond`). No hypothesis on `s` is needed: when `volume s` is `0` or `∞`
+the uniform law is the zero measure, with entropy `0 = log 0`, the junk value of `Real.log`. -/
+@[simp]
 theorem differentialEntropy_cond {X : Type*} [MeasureSpace X] [SigmaFinite (volume : Measure X)]
     (s : Set X) : differentialEntropy (volume[|s]) = Real.log (volume.real s) := by
-  have hs : volume.real s = volume.real (toMeasurable volume s) := by
-    simp [measureReal_def, measure_toMeasurable]
-  rw [← ProbabilityTheory.cond_toMeasurable_eq, hs]
-  set t := toMeasurable volume s
-  have ht : MeasurableSet t := measurableSet_toMeasurable _ _
-  rcases eq_or_ne (volume t) 0 with h0 | h0
-  · simp [ProbabilityTheory.cond_eq_zero_of_meas_eq_zero h0, measureReal_def, h0,
-      differentialEntropy_eq_neg_boltzmannEntropy]
-  rcases eq_or_ne (volume t) ∞ with htop | htop
-  · simp [ProbabilityTheory.cond, htop, measureReal_def,
-      differentialEntropy_eq_neg_boltzmannEntropy]
-  -- The uniform law has the density `c = (volume t)⁻¹` on `t` and `0` off `t`.
-  set c : ℝ≥0 := (volume t)⁻¹.toNNReal
-  have hc : (c : ℝ) = (volume.real t)⁻¹ := by
-    simp [c, measureReal_def, ENNReal.coe_toNNReal_eq_toReal]
-  have hμ : volume[|t] =
-      volume.withDensity fun x ↦ ((t.indicator (fun _ ↦ c) x : ℝ≥0) : ℝ≥0∞) := by
-    simp_rw [ENNReal.coe_indicator, withDensity_indicator ht, withDensity_const,
-      ProbabilityTheory.cond, c, ENNReal.coe_toNNReal (ENNReal.inv_ne_top.2 h0)]
-  have hf : (fun x ↦ ((t.indicator (fun _ ↦ c) x : ℝ≥0) : ℝ) *
-      Real.log (t.indicator (fun _ ↦ c) x : ℝ≥0)) =
-      t.indicator fun _ ↦ (c : ℝ) * Real.log c := by
-    ext x
-    by_cases hx : x ∈ t <;> simp [hx]
-  have hpos : 0 < volume.real t := ENNReal.toReal_pos h0 htop
-  have hi : Integrable (t.indicator fun _ ↦ (c : ℝ) * Real.log c) volume :=
-    (integrableOn_const htop).integrable_indicator ht
-  rw [hμ, differentialEntropy_eq_neg_boltzmannEntropy,
-    boltzmannEntropy_withDensity (by fun_prop), hf, potentialEnergy_of_integrable hi,
-    integral_indicator_const _ ht, smul_eq_mul, hc, Real.log_inv, ← mul_assoc,
-    mul_inv_cancel₀ hpos.ne', one_mul, ← EReal.coe_neg, neg_neg]
+  rw [differentialEntropy_eq_neg_boltzmannEntropy, boltzmannEntropy_cond, neg_neg]
 
 /-- A nonzero measure concentrated on a countable set, such as a finite mixture of point masses,
 has differential entropy `⊥` when `volume` vanishes on points, for instance on Euclidean space
