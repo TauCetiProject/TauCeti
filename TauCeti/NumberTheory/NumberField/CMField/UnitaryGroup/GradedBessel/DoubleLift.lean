@@ -288,13 +288,11 @@ theorem splitting_k (D : DoubleLiftData X'' q Y Y' Y'') :
         ((1 : Matrix ((ι ⊕ ι'') × ι') ((ι ⊕ ι'') × ι') E).submatrix id Subtype.val)
         (D.zeroPart.ι.submatrix id (Sum.inl ∘ Sum.inr) ⊗ₖ
           (1 : Matrix ι' ι' E).submatrix id (Y'.indexEquiv.symm ∘ Sum.inl)) := by
-  rw [splitting, IsotropicSplitting.comp_k, GradeZeroPart.splitting_k, GradeZeroPart.splitting_ι,
-    IsotropicSplitting.copy_k, IsotropicSplitting.kroneckerTarget_k,
-    IsotropicSplitting.removePlanes_k, homZeroPart_ι, transpose_one, ← mul_kronecker_mul,
-    Matrix.mul_one]
-  congr 2
-  ext a k
-  simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+  have h : D.zeroPart.ι * fromRows (fromRows (0 : Matrix q q E) 1) 0 =
+      D.zeroPart.ι.submatrix id (Sum.inl ∘ Sum.inr) := by
+    ext a k
+    simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+  simp [splitting, ← mul_kronecker_mul, h]
 
 /-- The dual frame of `splitting`: the dual basis of the vectors of positive degree, followed by the
 first basis vectors of the planes. -/
@@ -306,12 +304,11 @@ theorem splitting_l (D : DoubleLiftData X'' q Y Y' Y'') :
           (1 : Matrix ((ι ⊕ ι'') × ι') ((ι ⊕ ι'') × ι') E).submatrix id Subtype.val)
         (D.zeroPart.ι.submatrix id (Sum.inl ∘ Sum.inl) ⊗ₖ
           (1 : Matrix ι' ι' E).submatrix id (Y'.indexEquiv.symm ∘ Sum.inl)) := by
-  rw [splitting, IsotropicSplitting.comp_l, GradeZeroPart.splitting_l, GradeZeroPart.splitting_ι,
-    IsotropicSplitting.copy_l, IsotropicSplitting.kroneckerTarget_l,
-    IsotropicSplitting.removePlanes_l, homZeroPart_ι, ← mul_kronecker_mul, Matrix.mul_one]
-  congr 2
-  ext a k
-  simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+  have h : D.zeroPart.ι * fromRows (fromRows (1 : Matrix q q E) 0) 0 =
+      D.zeroPart.ι.submatrix id (Sum.inl ∘ Sum.inl) := by
+    ext a k
+    simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+  simp [splitting, ← mul_kronecker_mul, h]
 
 /-- The core of `splitting` is included by the columns of the grade-zero part at `X` and `X′′`. -/
 @[simp]
@@ -319,12 +316,11 @@ theorem splitting_ι (D : DoubleLiftData X'' q Y Y' Y'') :
     D.splitting.ι =
       D.zeroPart.ι.submatrix id Sum.inr ⊗ₖ
         (1 : Matrix ι' ι' E).submatrix id (Y'.indexEquiv.symm ∘ Sum.inl) := by
-  rw [splitting, IsotropicSplitting.comp_ι, GradeZeroPart.splitting_ι,
-    IsotropicSplitting.copy_ι, IsotropicSplitting.kroneckerTarget_ι,
-    IsotropicSplitting.removePlanes_ι, homZeroPart_ι, ← mul_kronecker_mul, Matrix.mul_one]
-  congr 1
-  ext a k
-  simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+  have h : D.zeroPart.ι * fromRows (0 : Matrix (q ⊕ q) (X ⊕ X'') E) 1 =
+      D.zeroPart.ι.submatrix id Sum.inr := by
+    ext a k
+    simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+  simp [splitting, ← mul_kronecker_mul, h]
 
 end DoubleLiftData
 
@@ -392,25 +388,9 @@ private theorem middleIdx_mem_range_iff (Y : V.gram.Grading X s N c)
   have hodd'' : Odd s'' := by obtain ⟨k, rfl⟩ := hodd; exact ⟨k - 1, by omega⟩
   rcases a with i | i
   · rw [Sum.elim_inl, Y.grade_eq_zero_iff_of_odd hodd]
-    refine ⟨?_, ?_⟩
-    · rintro ⟨((⟨⟩ | ⟨⟩) | x | x), h⟩ <;>
-        simp only [middleIdx, Sum.elim_inl, Sum.elim_inr, Sum.map_inl, Sum.map_inr,
-          Sum.inl.injEq, reduceCtorEq] at h
-      · exact .inr h
-      · exact .inl ⟨x, h⟩
-    · rintro (⟨x, rfl⟩ | rfl)
-      · exact ⟨.inr (.inl x), by simp [middleIdx]⟩
-      · exact ⟨.inl (.inl ()), by simp [middleIdx]⟩
+    simp [Set.mem_range, middleIdx, or_comm, eq_comm]
   · rw [Sum.elim_inr, Y''.grade_eq_zero_iff_of_odd hodd'']
-    refine ⟨?_, ?_⟩
-    · rintro ⟨((⟨⟩ | ⟨⟩) | x | x), h⟩ <;>
-        simp only [middleIdx, Sum.elim_inl, Sum.elim_inr, Sum.map_inl, Sum.map_inr,
-          Sum.inr.injEq, reduceCtorEq] at h
-      · exact .inr h
-      · exact .inl ⟨x, h⟩
-    · rintro (⟨x, rfl⟩ | rfl)
-      · exact ⟨.inr (.inr x), by simp [middleIdx]⟩
-      · exact ⟨.inl (.inr ()), by simp [middleIdx]⟩
+    simp [Set.mem_range, middleIdx, or_comm, eq_comm]
 
 private def middleZeroPart (Y : V.gram.Grading X s N c) (Y'' : V''.gram.Grading X₀ s'' N c'')
     (hodd : Odd s) (hs'' : s'' = s - 2) (hs : s ≠ 1) :
@@ -665,29 +645,9 @@ private theorem lastIdx_mem_range_iff (Y : V.gram.Grading X s N c)
     ext; simp [hs]
   rcases a with i | i
   · rw [Sum.elim_inl, Y.grade_eq_zero_iff_of_odd hodd, h0]
-    refine ⟨?_, ?_⟩
-    · rintro ⟨((e | e) | x | x | ⟨⟩), h⟩
-      · exact Empty.elim e
-      · exact Empty.elim e
-      · simp only [lastIdx, Sum.elim_inl, Sum.elim_inr, Sum.inl.injEq] at h
-        exact .inl ⟨x, h⟩
-      · simp only [lastIdx, Sum.elim_inr, Sum.elim_inl, reduceCtorEq] at h
-      · simp only [lastIdx, Sum.elim_inr, Sum.inl.injEq] at h
-        exact .inr h
-    · rintro (⟨x, rfl⟩ | rfl)
-      · exact ⟨.inr (.inl x), by simp [lastIdx]⟩
-      · exact ⟨.inr (.inr (.inr ())), by simp [lastIdx]⟩
+    simp [Set.mem_range, lastIdx, or_comm, eq_comm]
   · rw [Sum.elim_inr, Y''.grade_eq_zero_iff_of_even heven'']
-    refine ⟨?_, ?_⟩
-    · rintro ⟨((e | e) | x | x | ⟨⟩), h⟩
-      · exact Empty.elim e
-      · exact Empty.elim e
-      · simp only [lastIdx, Sum.elim_inr, Sum.elim_inl, reduceCtorEq] at h
-      · simp only [lastIdx, Sum.elim_inr, Sum.elim_inl, Sum.inr.injEq] at h
-        exact ⟨x, h⟩
-      · simp only [lastIdx, Sum.elim_inr, reduceCtorEq] at h
-    · rintro ⟨x, rfl⟩
-      exact ⟨.inr (.inr (.inl x)), by simp [lastIdx]⟩
+    simp [Set.mem_range, lastIdx]
 
 private def lastZeroPart (Y : V.gram.Grading X s N c) (Y'' : V''.gram.Grading X₀ s'' N c'')
     {p : E} (hp : p * star p = N) (hs : s = 1) (hs'' : s'' = 0) :

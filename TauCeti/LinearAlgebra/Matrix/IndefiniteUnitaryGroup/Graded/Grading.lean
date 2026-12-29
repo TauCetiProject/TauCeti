@@ -365,6 +365,12 @@ end NonAssocRing
 
 /-! ### The string map of two gradings -/
 
+private theorem mul_gradedGram_apply_inr {R X n : Type*} {s : ℕ} [DecidableEq X] [Fintype X]
+    [NonAssocRing R] (N : R) (M : Matrix n (X ⊕ Fin s) R) (i : n) (b : Fin s) :
+    (M * gradedGram X s N) i (.inr b) =
+      M i (.inr b.rev) * gradedGram X s N (.inr b.rev) (.inr b) := by
+  simp [Matrix.mul_apply, Fintype.sum_sum_type, Fin.rev_eq_iff]
+
 section StringMap
 
 variable {R ι ι' X X' : Type*} [DecidableEq X] [DecidableEq X'] {m : ℕ}
@@ -461,16 +467,12 @@ theorem formAdjoint_stringMap_apply_symm_inr {N' : R} (h : N * N' = 1) (a : Fin 
   let : Fintype X' := @Fintype.sumLeft X' (Fin m) (Fintype.ofEquiv ι' Y'.indexEquiv)
   have hab : a.rev = b.rev.castSucc ↔ a = b.succ := by
     rw [← Fin.rev_succ, Fin.rev_inj]
-  rw [formAdjoint_stringMap, submatrix_apply, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
-    formAdjoint_def, inv_gradedGram h, Matrix.mul_assoc, gradedGram_mul_apply_inr,
-    gradedGram_inr_inr_rev, Matrix.mul_apply, Fintype.sum_eq_single (Sum.inr b.rev)]
-  · rw [conjTranspose_apply, stringMap_inr_inr]
-    simp only [hab]
-    by_cases ha : a = b.succ <;> simp [ha, eq_comm]
-  · rintro (y | d) hd
-    · simp
-    · have : d.rev ≠ b := fun h ↦ hd (by rw [← h, Fin.rev_rev])
-      simp [this]
+  simp only [formAdjoint_stringMap, submatrix_apply, Equiv.apply_symm_apply]
+  rw [formAdjoint_def, inv_gradedGram h, Matrix.mul_assoc, gradedGram_mul_apply_inr,
+    mul_gradedGram_apply_inr]
+  simp only [conjTranspose_apply, stringMap_inr_inr, gradedGram_inr_inr,
+    Fin.rev_rev, ite_true, hab]
+  by_cases ha : a = b.succ <;> simp [ha, eq_comm]
 
 /-- **The rows of nonnegative grade of the form adjoint of the string map**: for a string of `Y'` of
 even length `m`, the only nonzero entry in the row of `e_{b+1}`, for `2 (b + 1) ≤ m`, is `star c`,
