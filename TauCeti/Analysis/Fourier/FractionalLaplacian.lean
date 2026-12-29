@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.RieszDerivative.Moments
 public import TauCeti.Analysis.Fourier.RieszDerivative.Even
 import TauCeti.Analysis.Bochner.Fourier.Nonneg
+import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
 import TauCeti.Analysis.Fourier.RieszDerivative.Symmetry
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 
@@ -67,13 +68,8 @@ theorem fracLaplacian_apply (σ : ℝ) (x : E) :
 theorem fracLaplacian_natCast (n : ℕ) :
     φ.fracLaplacian n = ⇑((fun ψ : 𝓢(E, ℝ) ↦ -Δ ψ)^[n] φ) := by
   have h : Function.Semiconj (postcompCLM Complex.ofRealCLM)
-      (fun ψ : 𝓢(E, ℝ) ↦ -Δ ψ) (fun ψ : 𝓢(E, ℂ) ↦ -Δ ψ) := by
-    intro ψ
-    rw [map_neg]
-    congr 1
-    ext x
-    rw [postcompCLM_apply, laplacian_apply, laplacian_apply]
-    exact ((ψ.smooth 2).contDiffAt.laplacian_CLM_comp_left (l := Complex.ofRealCLM)).symm
+      (fun ψ : 𝓢(E, ℝ) ↦ -Δ ψ) (fun ψ : 𝓢(E, ℂ) ↦ -Δ ψ) :=
+    fun ψ ↦ by simp only [map_neg, laplacian_postcompCLM]
   funext x
   rw [fracLaplacian_apply, rieszDeriv_even, ← h.iterate_right n φ]
   simp
@@ -137,13 +133,13 @@ theorem uniformContinuous_fracLaplacian (σ : ℝ) :
     simp
   rw [h, rieszDeriv_compSubConstCLM]
 
-/-- For positive `σ` the fractional Laplacian has finite absolute moments for
-`-dim E < β < 2σ`, also for `β = 0` in dimension zero. -/
-theorem integrable_norm_rpow_mul_fracLaplacian {σ β : ℝ} (hσ : 0 < σ)
+/-- For nonnegative `σ` the fractional Laplacian has finite absolute moments for
+`-dim E < β < 2σ`. For `σ > 0` this also covers `β = 0` in dimension zero. -/
+theorem integrable_norm_rpow_mul_fracLaplacian {σ β : ℝ} (hσ : 0 ≤ σ)
     (hβ : 0 ≤ β ∨ -(finrank ℝ E : ℝ) < β) (hβσ : β < 2 * σ) :
     Integrable (fun x ↦ ‖x‖ ^ β * φ.fracLaplacian σ x) := by
   have hi := (φ.postcompCLM Complex.ofRealCLM).integrable_norm_rpow_mul_norm_rieszDeriv
-    (mul_pos two_pos hσ) hβ hβσ
+    (mul_nonneg two_pos.le hσ) hβ hβσ
   refine hi.mono' ((measurable_norm.pow_const β).aestronglyMeasurable.mul
     (φ.uniformContinuous_fracLaplacian σ).continuous.aestronglyMeasurable) (.of_forall fun x ↦ ?_)
   rw [fracLaplacian, norm_mul, Real.norm_of_nonneg (by positivity)]

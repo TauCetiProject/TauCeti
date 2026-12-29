@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.RieszDerivative.Basic
 public import TauCeti.Analysis.Fourier.RieszDerivative.FrequencyCutoff
+import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.Termwise
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
@@ -17,13 +18,13 @@ import TauCeti.Analysis.Fourier.Continuous
 /-!
 # Integrable moments of Riesz derivatives of Schwartz tests
 
-Away from the origin the symbol is smooth and has polynomial growth with its derivatives.
-Near the origin the inverse transform of a dyadic shell at scale 2⁻ⁿ has absolute moment
-of order β proportional to 2⁻ⁿ⁽ᵅ⁻ᵝ⁾. This gives an integrable convolution kernel for
-the low frequencies. Convolution then gives the same moment for Riesz derivatives of
-Schwartz tests with values in a complex normed space. For negative exponents above
-minus the dimension, boundedness controls the singularity and the zeroth moment
-controls the tail. Fourier inversion identifies the transform and the mean.
+For a Schwartz function `f` with values in a complex normed space and order `α ≥ 0`,
+the Riesz derivative is integrable with Fourier transform `(2π‖ξ‖)^α • 𝓕 f ξ`.
+Its integral vanishes for `α > 0`.
+
+The absolute moment `‖x‖^β * ‖f.rieszDeriv α x‖` is integrable for `-dim E < β < α`.
+The zeroth moment is finite even in dimension zero. These bounds allow pairing the derivative,
+which need not be Schwartz, with weights singular at zero or growing at infinity.
 -/
 
 public section
@@ -108,26 +109,19 @@ theorem integrable_rieszDeriv {s : ℝ} (hs : 0 ≤ s) : Integrable (f.rieszDeri
   simpa only [Real.rpow_zero, one_mul] using
     f.integrable_moment_rieszDeriv_of_nonneg le_rfl hs
 
-/-- At positive order `α` the absolute moment of the Riesz derivative is finite for
-`-dim E < β < α`, also for `β = 0` in dimension zero. -/
+/-- At nonnegative order `α` the absolute moment of the Riesz derivative is finite
+for `-dim E < β < α`. For `α > 0` this also covers `β = 0` in dimension zero. -/
 theorem integrable_norm_rpow_mul_norm_rieszDeriv {α β : ℝ}
-    (hα : 0 < α) (hβ : 0 ≤ β ∨ -(Module.finrank ℝ E : ℝ) < β) (hβα : β < α) :
+    (hα : 0 ≤ α) (hβ : 0 ≤ β ∨ -(Module.finrank ℝ E : ℝ) < β) (hβα : β < α) :
     Integrable (fun x ↦ ‖x‖ ^ β * ‖f.rieszDeriv α x‖) := by
   by_cases h : 0 ≤ β
   · by_cases hF : CompleteSpace F
     · exact f.integrable_moment_rieszDeriv_of_nonneg h hβα
     simp [f.rieszDeriv_eq_zero_of_not_completeSpace hF]
-  rw [← integrableOn_univ, ← Set.union_compl_self (Metric.ball (0 : E) 1), integrableOn_union]
-  constructor
-  · exact (integrableOn_norm_rpow_ball (mu := volume) (hβ.resolve_left h)).mul_of_top_left
-      ((f.memLp_top_rieszDeriv α).norm.mono_measure Measure.restrict_le_self)
-  refine (f.integrable_rieszDeriv hα.le).norm.integrableOn.mono'
-    ((measurable_norm.pow_const β).aestronglyMeasurable.mul
-      (f.uniformContinuous_rieszDeriv α).continuous.norm.aestronglyMeasurable) ?_
-  filter_upwards [ae_restrict_mem measurableSet_ball.compl] with x hx
-  have hx' : 1 ≤ ‖x‖ := by simpa [Metric.mem_ball] using hx
-  rw [Real.norm_of_nonneg (by positivity)]
-  exact mul_le_of_le_one_left (norm_nonneg _) (rpow_le_one_of_one_le_of_nonpos hx' (le_of_not_ge h))
+  simpa only [zero_sub, norm_neg] using
+    (integrable_norm_sub_rpow_mul_norm_and_integral_le (f.integrable_rieszDeriv hα)
+      (ae_le_lpNorm_exponent_top (f.memLp_top_rieszDeriv α)) (le_of_not_ge h)
+      (hβ.resolve_left h) 0).1
 
 /-- At nonnegative orders the weighted Fourier transform defining the Riesz derivative
 is continuous on the whole frequency space. -/
