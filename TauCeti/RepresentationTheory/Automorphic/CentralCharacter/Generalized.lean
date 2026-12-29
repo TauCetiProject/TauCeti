@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Automorphic.CentralCharacter
 public import TauCeti.RepresentationTheory.GFinite
-import TauCeti.LinearAlgebra.Eigenspace.Commute
+import TauCeti.LinearAlgebra.Eigenspace.AlgHom
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Eigenspace.JointGenEigenspace
 
@@ -125,31 +125,14 @@ protected theorem smul (c : k) (hf : HasGeneralizedCentralCharacter Z χ f) :
 protected theorem mul (hf : HasGeneralizedCentralCharacter Z χ f)
     (hf' : HasGeneralizedCentralCharacter Z χ' f') :
     HasGeneralizedCentralCharacter Z (χ * χ') (f * f') := fun z ↦ by
-  -- `f * f'` is the restriction to the diagonal of `F (g, h) = f g * f' h`, on which translation in
-  -- each variable has a generalized eigenvalue.
-  let T₁ : End k (G × G → k) := LinearMap.funLeft k k fun p ↦ (p.1 * z, p.2)
-  let T₂ : End k (G × G → k) := LinearMap.funLeft k k fun p ↦ (p.1, p.2 * z)
-  let L₁ : (G → k) →ₗ[k] G × G → k :=
-    LinearMap.mulRight k (fun p : G × G ↦ f' p.2) ∘ₗ LinearMap.funLeft k k Prod.fst
-  let L₂ : (G → k) →ₗ[k] G × G → k :=
-    LinearMap.mulLeft k (fun p : G × G ↦ f p.1) ∘ₗ LinearMap.funLeft k k Prod.snd
-  -- Both sides are evaluated at `p` by the definitions of `T₁`, `L₁`, `T₂` and `L₂`.
-  have hL₁ : T₁ ∘ₗ L₁ = L₁ ∘ₗ Representation.rightRegular k G k z :=
-    LinearMap.ext fun φ ↦ funext fun p ↦ (congrArg (· * f' p.2)
-      (Representation.rightRegular_apply (z : G) φ p.1)).symm
-  have hL₂ : T₂ ∘ₗ L₂ = L₂ ∘ₗ Representation.rightRegular k G k z :=
-    LinearMap.ext fun φ ↦ funext fun p ↦ (congrArg (f p.1 * ·)
-      (Representation.rightRegular_apply (z : G) φ p.2)).symm
-  have h₁ : L₁ f ∈ End.genEigenspace T₁ (χ z : k) ⊤ :=
-    End.mapsTo_genEigenspace_of_comp L₁ hL₁ _ ⊤ ((End.mem_maxGenEigenspace _ _ _).2 (hf z))
-  have h₂ : L₂ f' ∈ End.genEigenspace T₂ (χ' z : k) ⊤ :=
-    End.mapsTo_genEigenspace_of_comp L₂ hL₂ _ ⊤ ((End.mem_maxGenEigenspace _ _ _).2 (hf' z))
-  have h₁₂ := End.genEigenspace_inf_le_mul T₁ T₂ (χ z : k) (χ' z) ⊤ ⊤ (LinearMap.ext fun _ ↦ rfl)
-    ⟨h₁, h₂⟩
-  rw [top_add] at h₁₂
-  exact (End.mem_maxGenEigenspace _ _ _).1 <| End.mapsTo_genEigenspace_of_comp
-    (LinearMap.funLeft k k fun g : G ↦ (g, g)) (g := Representation.rightRegular k G k z)
-    (LinearMap.ext fun φ ↦ funext fun g ↦ by simp [T₁, T₂, LinearMap.funLeft_apply]) _ ⊤ h₁₂
+  -- Right translation by `z` is an algebra endomorphism `T` of the functions on `G`.
+  let T : (G → k) →ₐ[k] (G → k) := AlgHom.pi fun g ↦ Pi.evalAlgHom k (fun _ : G ↦ k) (g * z)
+  have hT : T.toLinearMap = Representation.rightRegular k G k z :=
+    LinearMap.ext fun φ ↦ funext fun g ↦ (Representation.rightRegular_apply (z : G) φ g).symm
+  have h := T.mul_mem_maxGenEigenspace (a := χ z) (b := χ' z) (x := f) (y := f')
+  rw [hT] at h
+  exact (End.mem_maxGenEigenspace _ _ _).1 <|
+    h ((End.mem_maxGenEigenspace _ _ _).2 (hf z)) ((End.mem_maxGenEigenspace _ _ _).2 (hf' z))
 
 /-- A generalized central character for `Z` restricts to one for a smaller subgroup. -/
 theorem mono {Z' : Subgroup G} (h : Z' ≤ Z) (hf : HasGeneralizedCentralCharacter Z χ f) :
@@ -297,13 +280,13 @@ theorem exists_finsupp_leftInvariant_hasGeneralizedCentralCharacter [IsAlgClosed
   have : IsMulCommutative Z := ⟨⟨fun z z' ↦
     Subtype.ext (Subgroup.mem_center_iff.1 (hZ z'.property) z)⟩⟩
   obtain ⟨F, hF, hs⟩ := exists_finsupp_hasGeneralizedCentralCharacter hf
+  -- Left translation by `γ` and the identity agree on the translates of `f`, so on their span.
   have hinv (χ : Z →* kˣ) (γ : G) (hγ : γ ∈ Γ) (g : G) : F χ (γ * g) = F χ g := by
-    refine Submodule.span_induction (p := fun φ _ ↦ φ (γ * g) = φ g) ?_ rfl
-      (fun φ ψ _ _ h h' ↦ ?_) (fun c φ _ h ↦ ?_) (hF χ).2
-    · rintro _ ⟨z, rfl⟩
-      simp [mul_assoc, hΓ γ hγ]
-    · rw [Pi.add_apply, Pi.add_apply, h, h']
-    · rw [Pi.smul_apply, Pi.smul_apply, h]
+    refine congrFun (LinearMap.eqOn_span (f := LinearMap.funLeft k k (γ * ·)) (g := .id) ?_
+      (hF χ).2) g
+    rintro _ ⟨z, rfl⟩
+    ext g
+    simp [LinearMap.funLeft_apply, mul_assoc, hΓ γ hγ]
   exact ⟨F, fun χ ↦ ⟨(hF χ).1, hinv χ⟩, fun χ hχ z hz ↦
     (hF χ).1.eq_one_of_leftInvariant hZ (hinv χ) (Finsupp.mem_support_iff.1 hχ) hz, hs⟩
 

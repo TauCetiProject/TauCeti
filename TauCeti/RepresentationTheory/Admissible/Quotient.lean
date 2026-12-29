@@ -106,17 +106,17 @@ theorem isGFinite_of_commute {H : Type*} [Monoid H] {σ : Representation k H V}
   have := hP.finiteDimensional_of_finiteDimensional W.toRepresentation
   -- `σ a` restricts to an intertwining map from the span `W` of the `ρ`-orbit of `v` to `P`.
   let s (a : H) : IntertwiningMap ρ ρ := ⟨σ a, fun g ↦ (hc g a).symm⟩
-  have hW (a : H) (w : W.toSubmodule) : σ a w ∈ P.toSubmodule :=
-    Subrepresentation.mem_comap.1 <| cyclicSubrepresentation_le_iff.2
+  have hW (a : H) (w : W.toSubmodule) : (s a).comp W.subtype w ∈ P.toSubmodule := by
+    simpa using Subrepresentation.mem_comap.1 <| cyclicSubrepresentation_le_iff.2
       (Subrepresentation.mem_comap.2 (h a) : v ∈ P.comap (s a)) w.property
   let T (a : H) : IntertwiningMap W.toRepresentation P.toRepresentation :=
-    ⟨(σ a ∘ₗ W.toSubmodule.subtype).codRestrict P.toSubmodule (hW a), fun g ↦
-      LinearMap.ext fun w ↦ Subtype.ext congr($((hc g a).symm) (w : V))⟩
+    ((s a).comp W.subtype).codRestrict P (hW a)
   -- The orbit of `v` is the image of the maps `T a` under evaluation at `v`.
-  exact IsGFinite.of_apply_eq (M := IntertwiningMap W.toRepresentation P.toRepresentation) (u := T)
+  refine IsGFinite.of_apply_eq (M := IntertwiningMap W.toRepresentation P.toRepresentation) (u := T)
     (P.toSubmodule.subtype ∘ₗ
       LinearMap.applyₗ (⟨v, mem_cyclicSubrepresentation_self v⟩ : W.toSubmodule) ∘ₗ
-        IntertwiningMap.toLinearMapl W.toRepresentation P.toRepresentation) fun _ ↦ rfl
+        IntertwiningMap.toLinearMapl W.toRepresentation P.toRepresentation) fun a ↦ ?_
+  simpa [T] using congrFun (IntertwiningMap.coe_mk ρ ρ (σ a) fun g ↦ (hc g a).symm).symm v
 
 /-- **Quotients of a semisimple representation with finite multiplicities.** The target of a
 surjective intertwining map from a semisimple representation with finite multiplicities has finite
