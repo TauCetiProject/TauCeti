@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.CoarseBounds
-public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SolutionBounds
+public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.Bounds
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Total
 import TauCeti.Analysis.InnerProductSpace.Covector
@@ -26,7 +26,7 @@ perturbed by `r ω` through its normalized spinor `χ = φ + β`, with `φ` on t
 `r ∫ |1 - |χ|²| ≤ C`,
 
 with `C` independent of `r` and of the solution. This file derives it for the solutions of
-`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SolutionBounds`: a Clifford module bundle with
+`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.Bounds`: a Clifford module bundle with
 a reference connection `∇`, twisted by a real one-form `θ` to `∇' = ∇ + θ ⊗ J`, whose curvature
 two-form `dθ` is read in the frames `τ` as `G : M → ⋀² U`, and a field `Ω` of self-dual
 two-vectors of norm `√2`, read in the same frames.
@@ -154,11 +154,9 @@ private theorem inner_eq_alternatingFormInner
     (hΩω : ∀ x u v, ⟪Ω x, exteriorPower.ιMulti ℝ 2 ![τ x u, τ x v]⟫ = ω₀.val x ![u, v]) (x : M) :
     ⟪Ω x, G x⟫ = alternatingFormInner (TangentSpace I x) 2
       ((mextDerivₗ I (F := ℝ) 1 θ).val x) (ω₀.val x) := by
-  rw [mextDerivₗ_apply,
-    (τ x).toContinuousLinearMap.eq_compContinuousLinearMap_alternatingFormEquiv _ _ (hG x),
-    (τ x).toContinuousLinearMap.eq_compContinuousLinearMap_alternatingFormEquiv _ _ (hΩω x),
-    LinearIsometryEquiv.alternatingFormInner_compContinuousLinearMap,
-    alternatingFormInner_alternatingFormEquiv, real_inner_comm]
+  rw [alternatingFormInner_comm, mextDerivₗ_apply]
+  exact (τ x).inner_eq_alternatingFormInner_of_inner_ιMulti_eq
+    (forall_inner_ιMulti_two_comp_iff.2 (hΩω x)) (forall_inner_ιMulti_two_comp_iff.2 (hG x))
 
 omit [T2Space M] [MeasurableSpace M] [BorelSpace M] in
 /-- The pointwise inner product `⟨dθ, ω₀⟩` of the two-forms is continuous. -/
@@ -188,30 +186,15 @@ theorem integral_inner_eq_zero_of_codifferential_eq_zero [CompactSpace M]
 
 omit [T2Space M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [MeasurableSpace M] [BorelSpace M] in
-/-- In frames `τ x` carrying the orientation of `T_x M` to `o`, the two-vector `⋆G x` represents
-`⋆dθ`, so the two-form `a dθ + b ⋆dθ` has pointwise norm `|a G + b ⋆G|`. -/
-private theorem alternatingFormInner_smul_add_smul_hodgeStar (hkl : 2 + 2 = finrank ℝ U)
-    (oM : Manifold.Orientation I M (Fin (2 + 2)))
-    (hτo : ∀ x, Orientation.map (Fin (2 + 2)) (τ x).toLinearEquiv (oM.orientationAt x) = o)
+/-- In frames `τ x` the two-form `dθ` has pointwise norm `|G|`. -/
+private theorem alternatingFormInner_mextDerivₗ
     (hG : ∀ x u v, ⟪G x, exteriorPower.ιMulti ℝ 2 ![τ x u, τ x v]⟫ = mextDeriv θ.val x ![u, v])
-    (a b : ℝ) (x : M) :
-    alternatingFormInner (TangentSpace I x) 2
-        (a • mextDeriv θ.val x + b • RoughForm.hodgeStar oM rfl (mextDeriv θ.val) x)
-        (a • mextDeriv θ.val x + b • RoughForm.hodgeStar oM rfl (mextDeriv θ.val) x) =
-      ‖a • G x + b • o.hodgeStar hkl (G x)‖ ^ 2 := by
-  let := oM.fact_finrank_tangentSpace x
-  have hα :=
-    (τ x).toContinuousLinearMap.eq_compContinuousLinearMap_alternatingFormEquiv (G x) _ (hG x)
-  have hstar := RoughForm.hodgeStar_eq_compContinuousLinearMap_of_inner_eq o hkl oM (hτo x)
-    (α := mextDeriv θ.val) (G := G x) fun v ↦ by simp [hα, alternatingFormEquiv_apply]
-  have hcomb : a • mextDeriv θ.val x + b • RoughForm.hodgeStar oM rfl (mextDeriv θ.val) x =
-      (alternatingFormEquiv U 2 (a • G x + b • o.hodgeStar hkl (G x))).compContinuousLinearMap
-        (τ x).toContinuousLinearMap := by
-    rw [hstar, hα]
-    ext v
-    simp
-  rw [hcomb, LinearIsometryEquiv.alternatingFormInner_compContinuousLinearMap,
-    alternatingFormInner_alternatingFormEquiv, real_inner_self_eq_norm_sq]
+    (x : M) :
+    alternatingFormInner (TangentSpace I x) 2 ((mextDerivₗ I (F := ℝ) 1 θ).val x)
+      ((mextDerivₗ I (F := ℝ) 1 θ).val x) = ‖G x‖ ^ 2 := by
+  rw [← real_inner_self_eq_norm_sq, mextDerivₗ_apply]
+  have h := forall_inner_ιMulti_two_comp_iff.2 (hG x)
+  exact ((τ x).inner_eq_alternatingFormInner_of_inner_ιMulti_eq h h).symm
 
 /-! ### The anti-self-dual part of the curvature has the energy of the self-dual part -/
 
@@ -231,10 +214,9 @@ private theorem alternatingFormInner_selfDualPart_mextDerivₗ (x : M) :
         ((SmoothForm.selfDualPart oM (mextDerivₗ I (F := ℝ) 1 θ)).val x)
         ((SmoothForm.selfDualPart oM (mextDerivₗ I (F := ℝ) 1 θ)).val x) =
       ‖(2⁻¹ : ℝ) • (G x + o.hodgeStar hkl (G x))‖ ^ 2 := by
-  have h := alternatingFormInner_smul_add_smul_hodgeStar o τ θ hkl oM hτo hG 2⁻¹ 2⁻¹ x
-  rw [← smul_add, ← smul_add] at h
-  simpa only [SmoothForm.coe_selfDualPart, RoughForm.selfDualPart_apply, mextDerivₗ_apply,
-    Pi.smul_apply, Pi.add_apply] using h
+  rw [SmoothForm.coe_selfDualPart, mextDerivₗ_apply]
+  exact RoughForm.alternatingFormInner_selfDualPart_of_inner_eq (k := 2) o oM (hτo x)
+    (forall_inner_ιMulti_two_comp_iff.2 (hG x))
 
 omit [T2Space M] [MeasurableSpace M] [BorelSpace M] in
 /-- In frames `τ x` carrying the orientation of `T_x M` to `o`, the anti-self-dual part of `dθ` has
@@ -244,21 +226,9 @@ private theorem alternatingFormInner_antiSelfDualPart_mextDerivₗ (x : M) :
         ((SmoothForm.antiSelfDualPart oM (mextDerivₗ I (F := ℝ) 1 θ)).val x)
         ((SmoothForm.antiSelfDualPart oM (mextDerivₗ I (F := ℝ) 1 θ)).val x) =
       ‖(2⁻¹ : ℝ) • (G x - o.hodgeStar hkl (G x))‖ ^ 2 := by
-  have h := alternatingFormInner_smul_add_smul_hodgeStar o τ θ hkl oM hτo hG 2⁻¹ (-2⁻¹) x
-  simp only [SmoothForm.coe_antiSelfDualPart, RoughForm.antiSelfDualPart_apply, mextDerivₗ_apply,
-    Pi.smul_apply, Pi.sub_apply]
-  rw [smul_sub, sub_eq_add_neg, ← neg_smul, smul_sub, sub_eq_add_neg, ← neg_smul]
-  exact h
-
-omit [T2Space M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  [MeasurableSpace M] [BorelSpace M] in
-/-- In frames `τ x` carrying the orientation of `T_x M` to `o`, the two-form `dθ` has pointwise
-norm `|G|`. -/
-private theorem alternatingFormInner_mextDerivₗ (x : M) :
-    alternatingFormInner (TangentSpace I x) 2 ((mextDerivₗ I (F := ℝ) 1 θ).val x)
-      ((mextDerivₗ I (F := ℝ) 1 θ).val x) = ‖G x‖ ^ 2 := by
-  simpa only [one_smul, zero_smul, add_zero, mextDerivₗ_apply] using
-    alternatingFormInner_smul_add_smul_hodgeStar o τ θ hkl oM hτo hG 1 0 x
+  rw [SmoothForm.coe_antiSelfDualPart, mextDerivₗ_apply]
+  exact RoughForm.alternatingFormInner_antiSelfDualPart_of_inner_eq (k := 2) o oM (hτo x)
+    (forall_inner_ιMulti_two_comp_iff.2 (hG x))
 
 /-- **The self-dual and anti-self-dual parts of the curvature of a twist have equal energy.** On a
 closed oriented Riemannian four-manifold, let `θ` be a real one-form, and let the two-vectors `G x`
@@ -285,7 +255,7 @@ theorem integral_norm_sq_eq_two_mul_integral_norm_smul_add_hodgeStar_sq [Compact
     [BoundarylessManifold I M] :
     ∫ x, ‖G x‖ ^ 2 ∂riemannianVolume I M =
       2 * ∫ x, ‖(2⁻¹ : ℝ) • (G x + o.hodgeStar hkl (G x))‖ ^ 2 ∂riemannianVolume I M := by
-  simpa only [alternatingFormInner_mextDerivₗ o τ θ hkl oM hτo hG,
+  simpa only [alternatingFormInner_mextDerivₗ τ θ hG,
     alternatingFormInner_selfDualPart_mextDerivₗ o τ θ hkl oM hτo hG] using
     SmoothForm.integral_inner_self_eq_two_mul_selfDualPart_of_mem_exactForms oM
       (β := mextDerivₗ I (F := ℝ) 1 θ)
@@ -299,7 +269,7 @@ end Chern
 /-! ### The `L¹` defect bound for solutions and its consequences -/
 
 /-- The thresholds `32 C ≤ r` and `C² + 8 C ≤ r` of the pointwise bounds of
-`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SolutionBounds` hold once `r ≥ 1` and
+`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.Bounds` hold once `r ≥ 1` and
 `r ≥ 64 (C + 1)⁶`. -/
 private theorem le_of_mul_pow_six_le {C r : ℝ} (hr1 : 1 ≤ r) (h : 64 * (C + 1) ^ 6 ≤ r) :
     32 * C ≤ r ∧ C ^ 2 + 8 * C ≤ r := by
@@ -432,7 +402,7 @@ private theorem coarse_inputs [CompactSpace M] [I.Boundaryless] {C C₀ : ℝ}
     simp only [ContinuousLinearMap.coe_coe]
     ring
   have hσc := continuous_norm_sq hσ
-  -- The constants of `SolutionBounds` are dominated by `r`.
+  -- The constants of `Solution.Bounds` are dominated by `r`.
   have : 0 ≤ 64 * (C + 1) ^ 6 := by positivity
   obtain ⟨hr32, hrK⟩ := le_of_mul_pow_six_le (C := C) hr1 (by linarith)
   refine ⟨?_, ?_, fun x ↦ ?_⟩
