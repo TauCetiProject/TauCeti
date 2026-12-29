@@ -15,11 +15,12 @@ import TauCeti.Algebra.Polynomial.Homogenize.Basic
 /-!
 # Weighted homogeneous polynomials in two variables
 
-Give the variables `x = X 0` and `y = X 1` weights in `ℕ` for which `x ^ p` and `y ^ q` have the
-same weight, with `p` and `q` coprime. The monomials of a given weight then lie on a line, so a
-weighted homogeneous polynomial is a monomial times a binary form in `x ^ p` and `y ^ q`. Over an
-algebraically closed field, the zeros of such a polynomial with nonzero coordinates therefore lie on
-the curves `x ^ p = r y ^ q` for which `x ^ p - r y ^ q` divides the polynomial.
+Give the variables `x = X 0` and `y = X 1` weights in `ℕ` for which `y` has positive weight and
+`x ^ p` and `y ^ q` have the same weight, with `p` and `q` coprime. The monomials of a given weight
+then lie on a line, so a weighted homogeneous polynomial is a monomial times a binary form in
+`x ^ p` and `y ^ q`. Over an algebraically closed field, the zeros of such a polynomial with nonzero
+coordinates therefore lie on the curves `x ^ p = r y ^ q` for which `x ^ p - r y ^ q` divides the
+polynomial.
 
 ## Main results
 
@@ -36,8 +37,8 @@ namespace MvPolynomial.IsWeightedHomogeneous
 open Finsupp
 
 /-- The monomials of a given weight in two variables lie on a line: if `p w₀ = q w₁` with `p` and
-`q` coprime, the exponents `(a, b)` and `(i, j)` of the same weight with `i ≤ a` differ by a
-multiple of `(p, -q)`. -/
+`q` coprime and `w₁` positive, the exponents `(a, b)` and `(i, j)` of the same weight with `i ≤ a`
+differ by a multiple of `(p, -q)`. -/
 private theorem exists_exponent {w₀ w₁ p q i j a b : ℕ} (hw : p * w₀ = q * w₁) (hpq : p.Coprime q)
     (hw₁ : 0 < w₁) (hi : i ≤ a) (h : a * w₀ + b * w₁ = i * w₀ + j * w₁) :
     ∃ s, a = i + p * s ∧ j = b + q * s := by
@@ -59,8 +60,9 @@ private theorem exists_exponent {w₀ w₁ p q i j a b : ℕ} (hw : p * w₀ = q
     exact (Nat.eq_of_mul_eq_mul_left hp (by linarith)).symm
 
 /-- A nonzero weighted homogeneous polynomial in `x` and `y` is a monomial times a binary form in
-`x ^ p` and `y ^ q`, when `x ^ p` and `y ^ q` have the same weight and `p` and `q` are coprime. The
-binary form is the homogenization of degree `N` of a nonzero polynomial `f` in one variable. -/
+`x ^ p` and `y ^ q`, when `x ^ p` and `y ^ q` have the same weight, `p` and `q` are coprime, and `y`
+has positive weight. The binary form is the homogenization of degree `N` of a nonzero polynomial `f`
+in one variable. -/
 theorem exists_eq_X_pow_mul_aeval_homogenize {R : Type*} [CommSemiring R] {w : Fin 2 → ℕ} {n : ℕ}
     {F : MvPolynomial (Fin 2) R} (hF : F.IsWeightedHomogeneous w n) (hF0 : F ≠ 0) {p q : ℕ}
     (hw : p * w 0 = q * w 1) (hpq : p.Coprime q) (hw₁ : 0 < w 1) :
@@ -107,9 +109,9 @@ theorem exists_eq_X_pow_mul_aeval_homogenize {R : Type*} [CommSemiring R] {w : F
     ring
 
 /-- Let `F ≠ 0` be weighted homogeneous over an algebraically closed field `K`, for weights for
-which `x ^ p` and `y ^ q` have the same weight, with `p` and `q` coprime. If `F` vanishes at a point
-`x` with nonzero coordinates in a domain over `K`, then `x 0 ^ p = r * x 1 ^ q` for some nonzero
-`r ∈ K`, and `X 0 ^ p - r * X 1 ^ q` divides `F`. -/
+which `X 1` has positive weight and `X 0 ^ p` and `X 1 ^ q` have the same weight, with `p` and `q`
+coprime. If `F` vanishes at a point `x` with nonzero coordinates in a domain over `K`, then
+`x 0 ^ p = r * x 1 ^ q` for some nonzero `r ∈ K`, and `X 0 ^ p - r * X 1 ^ q` divides `F`. -/
 theorem exists_pow_eq_and_dvd {K A : Type*} [Field K] [IsAlgClosed K] [CommRing A] [IsDomain A]
     [Algebra K A] {w : Fin 2 → ℕ} {n : ℕ} {F : MvPolynomial (Fin 2) K}
     (hF : F.IsWeightedHomogeneous w n) (hF0 : F ≠ 0) {p q : ℕ} (hw : p * w 0 = q * w 1)
