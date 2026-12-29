@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.LocalBasis
-import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 
 /-!
@@ -35,9 +35,7 @@ its base change to `𝒪_{X,x}` (`AlgebraicGeometry.Scheme.Modules.isBaseChange_
   rank computed from a basis of the sections over an affine open;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.forall_rankAtStalk_sections_iff`: a condition
   on the rank of `E` can be checked on the sections of `E` over affine opens;
-* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.finite_stalk` and
-  `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.free_stalk`: `E_x` is finite and free over
-  `𝒪_{X,x}`;
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.free_stalk`: `E_x` is free over `𝒪_{X,x}`;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.finrank_stalk`: its rank is `E.rank x`.
 -/
 
@@ -96,11 +94,6 @@ private lemma exists_isBaseChange_germₗ :
   obtain ⟨V, hV, hxV, -⟩ := exists_isAffineOpen_mem_and_subset (x := x) (U := ⊤) trivial
   obtain ⟨_, _⟩ := E.obj.isFiniteLocallyFree_iff_forall_isAffineOpen.mp E.property V hV
   exact ⟨V, ⟨x, hxV⟩, hV, rfl, ‹_›, ‹_›, E.obj.isBaseChange_germₗ ⟨x, hxV⟩ hV⟩
-
-/-- The stalk of a finite locally free sheaf is a finitely generated module over the local
-ring. -/
-instance finite_stalk : Module.Finite (X.presheaf.stalk x) (E.obj.presheaf.stalk x) :=
-  Scheme.Modules.finite_stalk E.obj x
 
 /-- The stalk of a finite locally free sheaf is a free module over the local ring. -/
 instance free_stalk : Module.Free (X.presheaf.stalk x) (E.obj.presheaf.stalk x) :=

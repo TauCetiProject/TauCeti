@@ -73,15 +73,15 @@ private noncomputable def infinitesimalFiberSectionsQuotientMap (n : ℕ) :
     exact ⟨h⟩
   let U := g ⁻¹ᵁ ⊤
   let N := Γ((pullback g).obj M, U)
-  letI : Algebra R Γ(X, ⊤) := ((X.baseRingToStructurePresheaf R).app (op ⊤)).hom.toAlgebra
-  letI : Algebra S Γ(Y, U) := ((Y.baseRingToStructurePresheaf S).app (op U)).hom.toAlgebra
+  letI : Algebra R Γ(X, ⊤) := X.algebraOfOver R ⊤
+  letI : Algebra S Γ(Y, U) := Y.algebraOfOver S U
   letI : Module S N := sectionsBaseModule S ((pullback g).obj M) U
   letI : Module R N := Module.compHom N (algebraMap R S)
-  have : IsScalarTower R S N := .of_algebraMap_smul fun _ _ ↦ rfl
+  have : IsScalarTower R S N := IsScalarTower.of_compHom R S N
   have : IsScalarTower R Γ(X, ⊤) Γ(M, ⊤) :=
     .of_algebraMap_smul fun r s ↦ (base_smul_globalSections_eq_baseRingToStructurePresheaf_smul
       R X M r s).symm
-  have : IsScalarTower S Γ(Y, U) N := .of_algebraMap_smul fun _ _ ↦ rfl
+  have : IsScalarTower S Γ(Y, U) N := isScalarTower_sectionsBaseModule S ((pullback g).obj M) U
   have hI : J ^ (n + 1) ≤ Module.annihilator R N :=
     (Module.isTorsionBySet_iff_subset_annihilator R N).mp
       ((J ^ (n + 1)).isTorsionBySet_of_isScalarTower N)
