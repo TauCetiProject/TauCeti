@@ -54,6 +54,7 @@ variable {M N : Type*}
 variable (M N) in
 /-- The braiding `c'_{M,N}` of the reverse R-matrix `R₂₁⁻¹` is the inverse of the braiding
 `c_{N,M}` of `R`. -/
+@[simp]
 theorem braiding_reverse : braiding r.reverse M N = (braiding r N M).symm := by
   refine LinearEquiv.ext fun x => (tensorEquiv k H N M).injective ?_
   rw [tensorEquiv_braiding, tensorEquiv_braiding_symm, comm_tensorPairAction,

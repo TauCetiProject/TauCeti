@@ -53,6 +53,7 @@ variable {k : Type u} [Field k] {H : Type v} [Ring H] [Bialgebra k H] (r : RMatr
 
 /-- The braiding of the reverse R-matrix `R₂₁⁻¹` is the inverse of the braiding of `R` with its
 factors exchanged: `c'_{M,N} = c_{N,M}⁻¹`. -/
+@[simp]
 theorem braidedCategory_reverse_braiding (M N : HopfModuleCat k H) :
     (braidedCategory r.reverse).braiding M N = ((braidedCategory r).braiding N M).symm :=
   Iso.ext (hom_ext (by

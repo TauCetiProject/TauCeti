@@ -11,6 +11,8 @@ public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.LinearAlgebra.Contraction
 public import TauCeti.Algebra.TensorProduct.Ideal
 
+import TauCeti.Algebra.Algebra.Bilinear
+
 /-!
 # Modules over tensor-product algebras
 
@@ -369,14 +371,12 @@ variable {R} [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
 /-- On the regular modules, `t : A ⊗[R] B` acts on `A ⊗[R] B` by left multiplication. -/
 theorem tensorPairAction_eq_mulLeft (t : A ⊗[R] B) :
     tensorPairAction R A B t = LinearMap.mulLeft R t := by
-  refine LinearMap.ext fun x => ?_
-  rw [LinearMap.mulLeft_apply]
-  induction t using TensorProduct.inductionOn with
-  | add s t hs ht => rw [map_add, LinearMap.add_apply, hs, ht, add_mul]
-  | tmul a b =>
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => rw [map_add, hx, hy, mul_add]
-    | tmul m n => simp
+  have h : tensorPairAction R A B = Algebra.lsmul R R (A ⊗[R] B) :=
+    Algebra.TensorProduct.ext' fun a b => by
+      rw [tensorPairAction_tmul_eq_map, TauCeti.Algebra.lsmul_eq_mulLeft,
+        TauCeti.Algebra.lsmul_eq_mulLeft, TauCeti.Algebra.lsmul_eq_mulLeft,
+        LinearMap.mulLeft_tmul]
+  rw [h, TauCeti.Algebra.lsmul_eq_mulLeft]
 
 end Regular
 

@@ -57,11 +57,12 @@ variable {k : Type u} [Field k] {H : Type v} [Ring H] [Bialgebra k H] (r : RMatr
 
 /-- The braiding of the reverse R-matrix `R₂₁⁻¹` is the inverse of the braiding of `R` with its
 factors exchanged: `c'_{M,N} = c_{N,M}⁻¹`. -/
+@[simp]
 theorem braidedCategory_reverse_braiding (M N : FiniteHopfModuleCat k H) :
-    (braidedCategory r.reverse).braiding M N = ((braidedCategory r).braiding N M).symm :=
-  Iso.ext (hom_ext (by
-    rw [Iso.symm_hom, braidedCategory_braiding_hom_hom, braidedCategory_braiding_inv_hom,
-      braiding_reverse]))
+    (braidedCategory r.reverse).braiding M N = ((braidedCategory r).braiding N M).symm := by
+  rw [braidedCategory_def, braidedCategory_def]
+  exact (toHopfModuleCat k H).mapIso_injective
+    (HopfModuleCat.braidedCategory_reverse_braiding r M.obj N.obj)
 
 /-- The symmetric structure on finite-dimensional modules over a bialgebra `H` defined by a
 triangular R-matrix `R = Σ aᵢ ⊗ bᵢ`, with braiding `c_{M,N}(m ⊗ n) = Σ bᵢ • n ⊗ aᵢ • m`: the
@@ -77,7 +78,7 @@ def symmetricCategory (hr : r.IsTriangular) : SymmetricCategory (FiniteHopfModul
 theorem symmetricCategory_toBraidedCategory (hr : r.IsTriangular) :
     (symmetricCategory r hr).toBraidedCategory = braidedCategory r := by
   -- Both sides restrict a braiding of `HopfModuleCat k H` to the finite-dimensional modules.
-  unfold symmetricCategory braidedCategory
+  rw [braidedCategory_def]
   exact congrArg (fun b : BraidedCategory (HopfModuleCat k H) =>
     letI := b; ObjectProperty.fullBraidedSubcategory (HopfModuleCat.isFinite k H))
     (HopfModuleCat.symmetricCategory_toBraidedCategory r hr)
