@@ -122,43 +122,49 @@ theorem nonempty_prodClutchingFunctor_obj_companionPencil_iso_biprod_pullback
   simp only [circlePowIso_zero] at e
   exact ⟨e ≪≫ biprod.mapIso (.refl _) (biproduct.mapIso fun _ ↦ e')⟩
 
-/-- **Additivity of the linearization.** Let `q` be the direct sum of finitely many polynomials
-`p j` with coefficients endomorphisms of bundles `E j`. For every `k`, the bundle clutched by `zᵏ`
-times the companion pencil of `q` is the sum of the bundles clutched by `zᵏ` times the companion
-pencils of the `p j`, all with `d + 1` blocks. -/
+/-- **Additivity of the linearization.** Let `c` be a biproduct of finitely many bundles `E j`, and
+`q` the direct sum of polynomials `p j` with coefficients endomorphisms of the `E j`. For every `k`,
+the bundle clutched by `zᵏ` times the companion pencil of `q` is the sum of the bundles clutched by
+`zᵏ` times the companion pencils of the `p j`, all with `d + 1` blocks. -/
 theorem nonempty_prodClutchingFunctor_obj_companionPencil_iso_biproduct {J : Type} [Finite J]
-    {E : J → FiniteRankAtlas ℂ X} {p : ∀ j, (End (E j))[X]} {q : (End (⨁ E))[X]}
-    (hq : ∀ k, (q.coeff k).asHom = biproduct.map fun j ↦ ((p j).coeff k).asHom)
-    {ψ : ∀ j, (⨁ fun _ : Fin (d + 1) ↦ E j).pullback (ContinuousMap.fst : C(X × Circle, X)) ≅
-      (⨁ fun _ : Fin (d + 1) ↦ E j).pullback ContinuousMap.fst}
-    (hψ : ∀ j, (ψ j).hom = companionPencilHom (biproduct.isBilimit _) (p j))
-    {χ : (⨁ fun _ : Fin (d + 1) ↦ ⨁ E).pullback (ContinuousMap.fst : C(X × Circle, X)) ≅
-      (⨁ fun _ : Fin (d + 1) ↦ ⨁ E).pullback ContinuousMap.fst}
-    (hχ : χ.hom = companionPencilHom (biproduct.isBilimit _) q) (k : ℤ) :
+    {E : J → FiniteRankAtlas ℂ X} {c : Bicone E} (hc : c.IsBilimit)
+    {b : ∀ j, Bicone fun _ : Fin (d + 1) ↦ E j} (hb : ∀ j, (b j).IsBilimit)
+    {b' : Bicone fun _ : Fin (d + 1) ↦ c.pt} (hb' : b'.IsBilimit)
+    {p : ∀ j, (End (E j))[X]} {q : (End c.pt)[X]}
+    (hq : ∀ k j, (q.coeff k).asHom ≫ c.«π» j = c.«π» j ≫ ((p j).coeff k).asHom)
+    {ψ : ∀ j, (b j).pt.pullback (ContinuousMap.fst : C(X × Circle, X)) ≅
+      (b j).pt.pullback ContinuousMap.fst}
+    (hψ : ∀ j, (ψ j).hom = companionPencilHom (hb j) (p j))
+    {χ : b'.pt.pullback (ContinuousMap.fst : C(X × Circle, X)) ≅ b'.pt.pullback ContinuousMap.fst}
+    (hχ : χ.hom = companionPencilHom hb' q) (k : ℤ) :
     Nonempty ((prodClutchingFunctor ℂ sq hm).obj ⟨_, _, χ ≪≫ circlePowIso _ k⟩ ≅
       ⨁ fun j ↦ (prodClutchingFunctor ℂ sq hm).obj ⟨_, _, ψ j ≪≫ circlePowIso _ k⟩) := by
-  classical
   have := Fintype.ofFinite J
-  -- Sums of `d + 1` copies commute with the biproduct over `J`.
-  let b : Bicone fun j ↦ ⨁ fun _ : Fin (d + 1) ↦ E j :=
-    { pt := ⨁ fun _ : Fin (d + 1) ↦ ⨁ E
-      «π» j := biproduct.map fun _ ↦ biproduct.π E j
-      ι j := biproduct.map fun _ ↦ biproduct.ι E j
-      ι_π i j := by
+  -- Sums of `d + 1` copies commute with the biproduct over `J`: take the sums of copies of the
+  -- projections and inclusions of `c`.
+  let r (j : J) : b'.pt ⟶ (b j).pt := hb'.isColimit.desc (Cofan.mk _ fun i ↦ c.«π» j ≫ (b j).ι i)
+  let s (j : J) : (b j).pt ⟶ b'.pt := (hb j).isColimit.desc (Cofan.mk _ fun i ↦ c.ι j ≫ b'.ι i)
+  have hr (j : J) (i : Fin (d + 1)) : b'.ι i ≫ r j = c.«π» j ≫ (b j).ι i :=
+    hb'.isColimit.fac _ ⟨i⟩
+  have hs (j : J) (i : Fin (d + 1)) : (b j).ι i ≫ s j = c.ι j ≫ b'.ι i :=
+    (hb j).isColimit.fac _ ⟨i⟩
+  let B : Bicone fun j ↦ (b j).pt :=
+    { pt := b'.pt
+      «π» := r
+      ι := s
+      ι_π i j := (hb i).isColimit.hom_ext fun ⟨l⟩ ↦ by
         obtain rfl | h := eq_or_ne i j
-        · ext; simp
-        · ext; simp [h] }
-  have hb : b.IsBilimit := isBilimitOfTotal _ <| biproduct.hom_ext _ _ fun i ↦ by
-    simp [b, Preadditive.sum_comp, ← Preadditive.comp_sum, biproduct.total]
-  have hπ (j : J) : pullbackMap .fst (b.«π» j) ≫ (ψ j ≪≫ circlePowIso _ k).hom =
-      (χ ≪≫ circlePowIso _ k).hom ≫ pullbackMap .fst (b.«π» j) := by
-    have h := companionPencilHom_comp_pullbackMap (biproduct.isBilimit _) (biproduct.isBilimit _)
-      (g := biproduct.π E j) (G := b.«π» j) (fun i ↦ by simp [b]) (p := q) (p' := p j)
-      fun k ↦ by simp [hq]
+        · simp [reassoc_of% hs, hr]
+        · simp [reassoc_of% hs, hr, bicone_ι_π_ne_assoc c h, h] }
+  have hB : B.IsBilimit := isBilimitOfTotal _ <| hb'.isColimit.hom_ext fun ⟨i⟩ ↦ by
+    simpa [B, Preadditive.comp_sum, Preadditive.sum_comp, reassoc_of% hr, hs] using
+      congrArg (· ≫ b'.ι i) (IsBilimit.total hc)
+  have hπ (j : J) : pullbackMap .fst (B.«π» j) ≫ (ψ j ≪≫ circlePowIso _ k).hom =
+      (χ ≪≫ circlePowIso _ k).hom ≫ pullbackMap .fst (B.«π» j) := by
     rw [Iso.trans_hom, Iso.trans_hom, Category.assoc, ← circlePowIso_hom_naturality, hψ, hχ,
-      reassoc_of% h]
+      reassoc_of% companionPencilHom_comp_pullbackMap hb' (hb j) (hr j) (hq · j)]
   exact nonempty_prodClutchingFunctor_obj_iso_biproduct
-    (P := fun j ↦ ⟨_, _, ψ j ≪≫ circlePowIso _ k⟩) hb hb _ hπ
+    (P := fun j ↦ ⟨_, _, ψ j ≪≫ circlePowIso _ k⟩) hB hB _ hπ
 
 end Product
 
