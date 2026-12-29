@@ -22,7 +22,7 @@ extension given by the choice `c`. Every extension of `p` arises from exactly on
 
 A new singleton adds an entry `1` to the multiset of block sizes, and joining a block replaces its
 size `k` by `k + 1`. Hence a sum over the extensions of `p` of a function of the block sizes is a
-sum over the block sizes of `p` (`Setoid.sum_sizes_snoc`). This is the recursion behind the
+sum over the block sizes of `p` (`Setoid.sum_apply_sizes_snoc`). This is the recursion behind the
 addition rule of exchangeable partition probability functions.
 
 ## Main declarations
@@ -30,7 +30,7 @@ addition rule of exchangeable partition probability functions.
 * `Setoid.snoc`: the extension of a partition of `Fin n` by one label.
 * `Setoid.snocEquiv`: the extensions of `p` correspond to `Option (Quotient p)`.
 * `Setoid.sizes_snoc_none`, `Setoid.sizes_snoc_some`: the block sizes of an extension.
-* `Setoid.sum_sizes_snoc`: summing a function of the block sizes over all extensions.
+* `Setoid.sum_apply_sizes_snoc`: summing a function of the block sizes over all extensions.
 -/
 
 public section
@@ -124,11 +124,6 @@ theorem coe_snocEquiv_apply (c : Option (Quotient p)) :
 
 /-! ### Block sizes of an extension -/
 
-/-- The size of the block of `i`, as a fibre of the quotient map and as a set of related labels. -/
-private theorem card_quotientMk_eq (i : Fin n) :
-    Nat.card {j // Quotient.mk p j = Quotient.mk p i} = Nat.card {j // p i j} :=
-  Nat.card_congr (Equiv.subtypeEquivRight fun j => by rw [Quotient.eq, Setoid.comm'])
-
 /-- If the new label forms its own block, the block sizes gain an entry `1`. -/
 @[simp]
 theorem sizes_snoc_none : (p.snoc none).sizes = 1 ::ₘ p.sizes := by
@@ -163,11 +158,12 @@ theorem sizes_snoc_some (i : Fin n) :
   -- Split off the block `x` on both sides; the other blocks keep their sizes.
   have hp : p.sizes = Nat.card {j // p i j} ::ₘ
       (Finset.univ.erase x).val.map fun y => Nat.card {j // Quotient.mk p j = y} := by
-    rw [sizes_eq_map_quotient p, Multiset.map_univ_val_eq_cons_erase _ x, card_quotientMk_eq]
+    rw [sizes_eq_map_quotient p, Multiset.map_univ_val_eq_cons_erase _ x,
+      card_quotientMk_eq_card_rel p i]
   have hq : (ker g).sizes = (Nat.card {j // p i j} + 1) ::ₘ
       (Finset.univ.erase x).val.map fun y => Nat.card {j // Quotient.mk p j = y} := by
     rw [sizes_ker_of_surjective hsurj, Multiset.map_univ_val_eq_cons_erase _ x,
-      Fin.card_fiber_snoc, ite_eq_left rfl, card_quotientMk_eq]
+      Fin.card_fiber_snoc, ite_eq_left rfl, card_quotientMk_eq_card_rel p i]
     refine congrArg _ (Multiset.map_congr rfl fun y hy => ?_)
     rw [Fin.card_fiber_snoc, ite_eq_right (Finset.ne_of_mem_erase hy).symm, add_zero]
   rw [hg, hq, hp, Multiset.erase_cons_head]
@@ -175,7 +171,7 @@ theorem sizes_snoc_some (i : Fin n) :
 /-- **Summing over the extensions by one label.** The sum of a function of the block sizes over the
 extensions of `p` has one term for the new singleton and one for each block of `p`, whose size `k`
 is replaced by `k + 1`. Blocks of the same size contribute separate terms. -/
-theorem sum_sizes_snoc {M : Type*} [AddCommMonoid M] [Fintype (Quotient p)]
+theorem sum_apply_sizes_snoc {M : Type*} [AddCommMonoid M] [Fintype (Quotient p)]
     (f : Multiset ℕ → M) :
     ∑ c, f (p.snoc c).sizes =
       f (1 ::ₘ p.sizes) + (p.sizes.map fun k => f ((k + 1) ::ₘ p.sizes.erase k)).sum := by
@@ -187,6 +183,6 @@ theorem sum_sizes_snoc {M : Type*} [AddCommMonoid M] [Fintype (Quotient p)]
   rw [Fintype.sum_option, sizes_snoc_none, hsum]
   refine congrArg _ (Finset.sum_congr rfl fun x _ => ?_)
   obtain ⟨i, rfl⟩ := Quotient.exists_rep x
-  rw [sizes_snoc_some, card_quotientMk_eq]
+  rw [sizes_snoc_some, card_quotientMk_eq_card_rel p i]
 
 end Setoid

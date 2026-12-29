@@ -75,7 +75,7 @@ structure IsEPPF (f : Multiset ℕ → ℝ) : Prop where
 the block sizes of the extensions by one label. -/
 theorem IsEPPF.eq_sum_snoc {f : Multiset ℕ → ℝ} (hf : IsEPPF f) {n : ℕ} (p : Setoid (Fin n))
     [Fintype (Quotient p)] : f p.sizes = ∑ c, f (p.snoc c).sizes := by
-  rw [sum_sizes_snoc, ← hf.eq_add_sum p.zero_notMem_sizes]
+  rw [sum_apply_sizes_snoc, ← hf.eq_add_sum p.zero_notMem_sizes]
 
 /-- The weights given by a nonnegative function `f` of the block sizes are consistent exactly when
 `f` satisfies the addition rule at the block sizes of every partition of an initial segment. -/
@@ -91,7 +91,7 @@ private theorem isConsistent_ofReal_sizes_iff {f : Multiset ℕ → ℝ} (hf : �
     rw [← p.snocEquiv.tsum_eq, tsum_fintype, ENNReal.ofReal_sum_of_nonneg fun _ _ => hf _]
     simp only [coe_snocEquiv_apply]
   rw [hsum, ENNReal.ofReal_eq_ofReal_iff (hf _) (Finset.sum_nonneg fun _ _ => hf _),
-    sum_sizes_snoc]
+    sum_apply_sizes_snoc]
 
 /-- The weights that an EPPF gives to the partitions of the initial segments are consistent. -/
 theorem IsEPPF.isConsistent {f : Multiset ℕ → ℝ} (hf : IsEPPF f) :
