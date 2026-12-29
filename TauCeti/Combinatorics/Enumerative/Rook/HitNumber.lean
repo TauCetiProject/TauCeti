@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.Enumerative.Rook.Basic
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import TauCeti.Data.Finite.Equiv
 import TauCeti.Data.Finset.Card
+import TauCeti.Data.Finset.Powerset
 
 /-!
 # Hit numbers of boards
@@ -39,7 +40,7 @@ is Touchard's formula.
   the hit polynomial in terms of the rook numbers (Stanley, Theorem 2.3.1, (2.22)).
 * `Finset.hitNumber_zero_eq_sum`: the number of permutations avoiding `B` (Stanley, (2.23)).
 * `Finset.hitNumber_eq_of_rookNumber_eq`: the rook numbers of a board determine its hit numbers. In
-  particular the hit numbers do not change when the rows and the columns are relabelled or exchanged.
+  particular the hit numbers do not change when rows and columns are relabelled or exchanged.
 
 ## References
 
@@ -134,9 +135,9 @@ theorem sum_choose_mul_hitNumber (B : Finset (α × α)) (k : ℕ) :
     (t := B.powersetCard k) (r := fun w C ↦ ∀ c ∈ C, w c.1 = c.2)
   have habove (w : Perm α) : (B.powersetCard k).bipartiteAbove (fun w C ↦ ∀ c ∈ C, w c.1 = c.2) w =
       {c ∈ B | w c.1 = c.2}.powersetCard k := by
-    ext C
-    simp only [bipartiteAbove, mem_filter, mem_powersetCard, subset_iff]
-    grind
+    -- The two sides decide `∀ c ∈ C, w c.1 = c.2` by different instances.
+    rw [bipartiteAbove, powersetCard_filter]
+    congr!
   simp only [habove] at hdc
   rw [hdc, rookNumber_eq_card_filter, card_eq_sum_ones, sum_filter, sum_mul]
   refine sum_congr rfl fun C hC ↦ ?_
