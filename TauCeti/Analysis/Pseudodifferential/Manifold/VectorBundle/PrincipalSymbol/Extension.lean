@@ -55,6 +55,9 @@ norm limits of pseudodifferential operators and continuous symbols
   readings which extends `σ`.
 * `TauCeti.continuous_apply_continuousSymbolExtension`: the values of the extended symbol at a
   covector depend continuously on the element of the closure.
+* `TauCeti.continuousOn_chartFrameReading_continuousSymbolExtension`: the readings of the extended
+  symbol are jointly continuous in the element of the closure, the position and the nonzero
+  frequency.
 * `TauCeti.norm_chartFrameReading_continuousSymbolExtension_le`: estimates of readings of symbols
   pass to the closure.
 * `TauCeti.exists_mem_norm_sub_le_of_forall_norm_chartFrameReading_continuousSymbolExtension_le`:
@@ -80,7 +83,8 @@ open scoped ContDiff Manifold Distributions Topology
 namespace TauCeti
 
 open Bundle.Trivialization (chartFrameDomain chartFrameReading chartFrameReading_apply
-  chartFrameReading_add chartFrameReading_const_smul isOpen_chartFrameDomain mem_chartFrameDomain
+  chartFrameReading_add chartFrameReading_const_smul chartFrameReading_sub isOpen_chartFrameDomain
+  mem_chartFrameDomain
   tsupport_prod_sphere_subset_chartFrameDomain)
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
@@ -340,6 +344,33 @@ theorem norm_chartFrameReading_continuousSymbolExtension_le
     (hC : ∀ u, ‖chartFrameReading t t' c (σ u).val z‖ ≤ C * ‖R u - k‖) (T : R.rangeClosure) :
     ‖chartFrameReading t t' c (continuousSymbolExtension h T).val z‖ ≤ C * ‖(T : H) - k‖ :=
   norm_chartFrameReading_limitSymbol_le h t t' hC T
+
+/-- **Joint continuity of the readings.** The reading of the extended symbol of `T` at a position
+over the base sets and a nonzero frequency depends continuously on the element `T` of the closure,
+the position and the frequency together. -/
+theorem continuousOn_chartFrameReading_continuousSymbolExtension
+    {c : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (hc : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+    (t' : Trivialization W (π W F)) [MemTrivializationAtlas t'] :
+    ContinuousOn (fun p : R.rangeClosure × CoordinateSpace n × CoordinateSpace n ↦
+      chartFrameReading t t' c (continuousSymbolExtension h p.1).val p.2)
+      (univ ×ˢ chartFrameDomain t t' c) := by
+  rintro ⟨T₀, z₀⟩ ⟨-, hz₀⟩
+  -- Over a compact neighbourhood `Q` of `z₀` the readings are Lipschitz in `T`, uniformly on `Q`.
+  obtain ⟨Q, hQ, hz₀Q, hQt⟩ := exists_compact_subset (isOpen_chartFrameDomain t t' c) hz₀
+  obtain ⟨C, hC⟩ := h c hc t t' Q hQt hQ
+  refine ((continuousOn_prod_of_continuousOn_lipschitzOnWith _ ⟨|C|, abs_nonneg C⟩
+    (fun T _ ↦ ?_) fun z hz ↦ ?_).continuousAt (prod_mem_nhds Filter.univ_mem
+      (mem_interior_iff_mem_nhds.1 hz₀Q))).continuousWithinAt
+  · exact ((mem_continuousSectionHomogeneousCotangentSymbols_iff.1
+      (continuousSymbolExtension h T).property).2.2 c hc t t').mono hQt
+  · refine LipschitzOnWith.of_dist_le_mul fun T _ T' _ ↦ ?_
+    have hle := norm_chartFrameReading_continuousSymbolExtension_le h t t' (k := 0)
+      (fun u ↦ by simpa only [sub_zero] using hC u z hz) (T - T')
+    rw [map_sub, Submodule.coe_sub, chartFrameReading_sub, sub_zero, Submodule.norm_coe] at hle
+    rw [dist_eq_norm, dist_eq_norm]
+    exact hle.trans (mul_le_mul_of_nonneg_right (le_abs_self C) (norm_nonneg _))
 
 /-! ### The kernel and the range -/
 
