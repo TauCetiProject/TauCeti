@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Euclidean.Volume.Basic
 public import TauCeti.Geometry.Euclidean.Altitude
 public import TauCeti.NumericalAnalysis.FiniteElement.BoundaryFacet
+import Mathlib.Geometry.Euclidean.Volume.MeasureSimplex
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
 
 /-!
@@ -148,6 +150,13 @@ theorem closedInterior_faceOpposite_eq_of_neighborFacet_eq_some {i j : Fin M.num
     ((M.cell j).faceOpposite b).closedInterior = ((M.cell i).faceOpposite a).closedInterior := by
   rw [← convexHull_eq_closedInterior, ← convexHull_eq_closedInterior,
     ((M.neighborFacet_eq_some_iff).1 h).2]
+
+/-- The two orientations of a shared facet give the same intrinsic volume. -/
+theorem volume_faceOpposite_eq_of_neighborFacet_eq_some {i j : Fin M.numCells}
+    {a b : Fin (d + 1)} (h : M.neighborFacet i a = some (j, b)) :
+    ((M.cell j).faceOpposite b).volume = ((M.cell i).faceOpposite a).volume := by
+  simp_rw [Affine.Simplex.volume_eq_euclideanHausdorffMeasure_real_closedInterior,
+    M.closedInterior_faceOpposite_eq_of_neighborFacet_eq_some h]
 
 /-- **Opposite normals across an interior facet.** The outward unit normals of the two cells
 sharing an interior facet are opposite. -/

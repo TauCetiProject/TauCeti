@@ -172,7 +172,7 @@ private theorem mem_domain_and_apply_flow {c : N} {s : ℝ} {x : P} (hx : f x = 
     rw [hD.mdifferentiable.mem_timeDependentFlowDomain_iff_of_isProperMap hfp hX hY hXY, hx]
     exact mem_timeDependentFlowDomain_of_forall_hasMFDerivAt (X := Y) hpath s t
   refine ⟨hmem, ?_⟩
-  rw [hD.mdifferentiable.apply_timeDependentFlowOf hX hY hXY hmem, hx]
+  rw [hD.mdifferentiable.apply_timeDependentFlowOf (fun _ _ _ ↦ hY.contMDiffAt) hXY hmem, hx]
   exact timeDependentFlowOf_eq_of_forall_hasMFDerivAt (X := Y) (fun _ ↦ hY.contMDiffAt) hpath s t
 
 /-- Horizontal transport between two fixed times is smooth in the path and the point. -/
@@ -274,8 +274,8 @@ theorem exists_diffeomorph_prod_of_contractibleSpace [CompleteSpace E] [T2Space 
   -- `φ` commutes with every transport.
   have hcomm {c : U} {s : ℝ} {x : P} (hx : f x = Γ (s, c)) (t : ℝ) :
       φ (τ s t (c, x)) = τ s t (c, φ x) :=
-    hφ.mdifferentiable.apply_timeDependentFlowOf (hD.contMDiff_pathLift_one hf hΓ c)
-      (hD.contMDiff_pathLift_one hf hΓ c)
+    hφ.mdifferentiable.apply_timeDependentFlowOf
+      (fun _ _ _ ↦ (hD.contMDiff_pathLift_one hf hΓ c).contMDiffAt)
       (fun u y ↦ hD.mfderiv_apply_pathLift hφ c u y)
       (hD.mem_domain_and_apply_flow hf hΓ hfp hx t).1
   rw [hΨ, hΨ, hcomm (h₁ c (hτi z)), hcomm (h₀ c₀ (hfi z)), hzw]

@@ -43,6 +43,10 @@ is the scalar matrix `p`: the diagonal of `(a b; 0 d)` is `(1, p²)`, `(p, p)` o
   `FixedDetMatrices.reps n` into `FixedDetMatrices.reps n` is `g = 1`; hence
   (`FixedDetMatrices.eq_of_smul_eq_of_mem_reps`) two matrices of `FixedDetMatrices.reps n` in the
   same `SL(2, ℤ)`-orbit are equal.
+* `FixedDetMatrices.exists_smul_eq_of_map_mk_eq`: over a commutative ring `R`, two matrices of
+  determinant `m`, a nonzerodivisor, that are congruent modulo `m` are in the same `SL(ι, R)`-orbit;
+  hence (`FixedDetMatrices.finite_orbitRel_quotient`) there are finitely many orbits if `R ⧸ m` is
+  finite.
 * `FixedDetMatrices.adjugate_mul_eq_adjugate_iff_inv_smul_eq`: over a commutative ring,
   `adjugate A * g = adjugate B` exactly when `g⁻¹ • A = B`, for `g ∈ SL(2, R)`.
 * `FixedDetMatrices.exists_mem_reps_eq_adjugate_mul`,
@@ -95,7 +99,7 @@ The action `FixedDetMatrices.scaleRep` and its permutation lemmas are adapted fr
 public section
 
 open Matrix
-open scoped MatrixGroups
+open scoped MatrixGroups nonZeroDivisors
 
 /-- The diagonal matrix with entries `a` and `b` in the determinant fibre over `a * b`. -/
 def FixedDetMatrix.diagonal {R : Type*} [CommRing R] {n : R} (a b : R) (h : a * b = n) :
@@ -120,6 +124,44 @@ theorem exists_smul_mem_reps (hn : n ≠ 0) (A : FixedDetMatrix (Fin 2) ℤ n) :
   | hS B hB | hT B hB =>
     obtain ⟨g, hg⟩ := hB
     exact ⟨g * _⁻¹, by rwa [mul_smul, inv_smul_smul]⟩
+
+/-- Two matrices of the same determinant `m`, a nonzerodivisor, that are congruent modulo `m` differ
+by left multiplication by a matrix of determinant one. -/
+theorem exists_smul_eq_of_map_mk_eq {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R] {m : R}
+    (hm : m ∈ R⁰) {A B : FixedDetMatrix ι R m}
+    (h : A.val.map (Ideal.Quotient.mk (Ideal.span {m})) =
+      B.val.map (Ideal.Quotient.mk (Ideal.span {m}))) :
+    ∃ g : SpecialLinearGroup ι R, g • A = B := by
+  -- `(B - A) * adjugate A` is divisible by `m`; write it as `m • C` and take `g = 1 + C`.
+  have hdvd (i j : ι) : ∃ c, B.val i j - A.val i j = m * c := by
+    have := congrFun₂ h i j
+    rw [map_apply, map_apply, eq_comm, Ideal.Quotient.mk_eq_mk_iff_sub_mem,
+      Ideal.mem_span_singleton] at this
+    exact this
+  choose C hC using hdvd
+  have hBA : B.val = A.val + m • of C := by ext i j; simp [← hC]
+  have hg : (1 + of C * A.val.adjugate) * A.val = B.val := by
+    rw [add_mul, one_mul, Matrix.mul_assoc, adjugate_mul, A.property, hBA, Matrix.mul_smul,
+      Matrix.mul_one]
+  have hdet : (1 + of C * A.val.adjugate).det = 1 := by
+    refine (mul_cancel_right_mem_nonZeroDivisors hm).1 ?_
+    have := congrArg det hg
+    rw [det_mul, A.property, B.property] at this
+    rwa [one_mul]
+  exact ⟨⟨_, hdet⟩, ext' _ _ ((smul_coe _ _ _ _ _).trans hg)⟩
+
+/-- **Finitely many orbits of matrices of fixed determinant.** If `m` is a nonzerodivisor of `R` and
+`R ⧸ m` is finite, then `SL(ι, R)` has finitely many orbits on the matrices of determinant `m`. -/
+theorem finite_orbitRel_quotient {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R] {m : R}
+    (hm : m ∈ R⁰) [Finite (R ⧸ Ideal.span {m})] :
+    Finite (MulAction.orbitRel.Quotient (SpecialLinearGroup ι R) (FixedDetMatrix ι R m)) := by
+  let f (A : FixedDetMatrix ι R m) : Matrix ι ι (R ⧸ Ideal.span {m}) :=
+    A.val.map (Ideal.Quotient.mk (Ideal.span {m}))
+  have : Finite (Quotient (Setoid.ker f)) := .of_equiv _ (Setoid.quotientKerEquivRange f).symm
+  have hle : Setoid.ker f ≤ MulAction.orbitRel (SpecialLinearGroup ι R) (FixedDetMatrix ι R m) :=
+    fun _ _ h ↦ MulAction.orbitRel_apply.2 <|
+      exists_smul_eq_of_map_mk_eq hm (Setoid.ker_def.1 h).symm
+  exact .of_surjective (Quotient.map id hle) (Quotient.map_surjective hle Function.surjective_id)
 
 /-- The entries of `g • A` for `g ∈ SL(2, R)` and a `2 × 2` matrix `A` of fixed determinant. -/
 theorem smul_coe_apply {R : Type*} [CommRing R] {m : R} (g : SpecialLinearGroup (Fin 2) R)
