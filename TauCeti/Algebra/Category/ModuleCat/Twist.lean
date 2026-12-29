@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Smooth.Basic
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import TauCeti.CategoryTheory.Groupoid.ActionCategory.Map
 public import TauCeti.CategoryTheory.Monoidal.Action.Exact
+public import TauCeti.CategoryTheory.Monoidal.Action.LinearFunctor
 public import TauCeti.CategoryTheory.Monoidal.Action.StrongTrans
 import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 
@@ -53,6 +54,8 @@ sense of Mathlib's `MonoidalLeftAction`, that is, a coherent categorical action 
   action functors on discrete modules are additive and exact.
 * `RingHom.leftLinearRestrictScalars`: restriction of scalars along a ring homomorphism
   intertwining two such actions is equivariant for the twisting actions, with identity lineators.
+* `RingHom.leftLinearRestrictScalarsOfUnits`: the same for a ring homomorphism which intertwines the
+  two actions up to conjugation by a cocycle of units; the lineators are multiplication by units.
 
 Through `MonoidalLeftAction.pseudofunctor`, the action is a pseudofunctor out of the one-object
 bicategory of `H` whose unit and composition comparisons are those of restriction of scalars.
@@ -583,6 +586,170 @@ lemma leftLinearRestrictScalars_δₗ_apply (c : Discrete H) (M : ModuleCat.{v} 
     letI := f.leftLinearRestrictScalars hf
     δₗ (ModuleCat.restrictScalars.{v} f) c M x = x :=
   (rfl)
+
+section UnitCocycle
+
+/-- **Restriction of scalars commutes with a twist up to a unit.** Suppose that a ring homomorphism
+`f : A →+* B` intertwines the automorphisms `a h` and `b h` up to conjugation by a unit `u` of `B`.
+Then the twist by `h` of the restriction of a `B`-module `M` is isomorphic to the restriction of the
+twist of `M`, by multiplication by `(b h)⁻¹ u` on `M`. -/
+noncomputable def restrictScalarsTwistIso {c : Discrete H} {u : Bˣ}
+    (hu : ∀ x, ↑u * b c.as (f x) = f (a c.as x) * ↑u) :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    letI := b.restrictScalarsMonoidalLeftAction.{v}
+    ModuleCat.restrictScalars.{v} f ⋙ actionLeft (ModuleCat.{v} A) c ≅
+      actionLeft (ModuleCat.{v} B) c ⋙ ModuleCat.restrictScalars.{v} f :=
+  -- Both composites are by definition restrictions of scalars along composite homomorphisms.
+  restrictScalarsIsoOfUnit (f.comp ((a c.as).symm : A →+* A))
+    (((b c.as).symm : B →+* B).comp f) (Units.map ((b c.as).symm : B →* B) u) fun x ↦ by
+      apply (b c.as).injective
+      simpa using hu ((a c.as).symm x)
+
+/-- The comparison `RingHom.restrictScalarsTwistIso` multiplies the elements of `M` by
+`(b h)⁻¹ u`. -/
+@[simp↓]
+lemma restrictScalarsTwistIso_hom_app_twistElem {c : Discrete H} {u : Bˣ}
+    (hu : ∀ x, ↑u * b c.as (f x) = f (a c.as x) * ↑u) (M : ModuleCat.{v} B) (x : M) :
+    ((f.restrictScalarsTwistIso hu).hom.app M).hom
+        (a.twistElem c (X := (ModuleCat.restrictScalars f).obj M) x) =
+      b.twistElem c ((b c.as).symm ↑u • x) :=
+  restrictScalarsIsoOfUnit_hom_app_apply _ _ _ _ M x
+
+/-- The inverse of `RingHom.restrictScalarsTwistIso` multiplies the elements of `M` by
+`(b h)⁻¹ u⁻¹`. -/
+@[simp↓]
+lemma restrictScalarsTwistIso_inv_app_twistElem {c : Discrete H} {u : Bˣ}
+    (hu : ∀ x, ↑u * b c.as (f x) = f (a c.as x) * ↑u) (M : ModuleCat.{v} B) (x : M) :
+    ((f.restrictScalarsTwistIso hu).inv.app M).hom (b.twistElem c x) =
+      a.twistElem c (X := (ModuleCat.restrictScalars f).obj M) ((b c.as).symm ↑u⁻¹ • x) :=
+  restrictScalarsIsoOfUnit_inv_app_apply _ _ _ _ M x
+
+variable {u : H → Bˣ} (hu : ∀ h x, ↑(u h) * b h (f x) = f (a h x) * ↑(u h))
+  (hmul : ∀ g h, (u (g * h) : B) = u g * b g (u h))
+
+/-- The lax equivariant structure underlying `RingHom.leftLinearRestrictScalarsOfUnits`. Its
+lineators are isomorphisms. -/
+@[instance_reducible]
+private noncomputable def laxLeftLinearRestrictScalarsOfUnits :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    letI := b.restrictScalarsMonoidalLeftAction.{v}
+    (ModuleCat.restrictScalars.{v} f).LaxLeftLinear (Discrete H) :=
+  letI := a.restrictScalarsMonoidalLeftAction.{v}
+  letI := b.restrictScalarsMonoidalLeftAction.{v}
+  { μₗ c M := (f.restrictScalarsTwistIso (hu c.as)).hom.app M
+    μₗ_naturality_left := by
+      rintro c c' p M
+      obtain rfl := Discrete.ext (Discrete.eq_of_hom p)
+      obtain rfl : p = 𝟙 _ := Subsingleton.elim _ _
+      rw [id_actionHomLeft, id_actionHomLeft, CategoryTheory.Functor.map_id]
+      exact (Category.id_comp _).trans (Category.comp_id _).symm
+    μₗ_naturality_right c _ _ g := (f.restrictScalarsTwistIso (hu c.as)).hom.naturality g
+    μₗ_associativity c c' M := by
+      refine ModuleCat.hom_ext <| LinearMap.ext fun (x : M) ↦ ?_
+      have key : (b (c.as * c'.as)).symm (u (c.as * c'.as) : B) =
+          (b c'.as).symm ((b c.as).symm (u c.as)) * (b c'.as).symm (u c'.as) := by
+        rw [hmul, RingEquiv.symm_apply_eq, map_mul b, RingAut.mul_apply]
+        simp
+      -- The associators are identities, and `c ⊙ₗ -` does not change the comparison for `c'`.
+      refine (f.restrictScalarsTwistIso_hom_app_twistElem (hu (c.as * c'.as)) M x).trans <| .trans
+        ?_ <| .symm <| (congrArg ((f.restrictScalarsTwistIso (hu c.as)).hom.app (c' ⊙ₗ M)).hom <|
+          f.restrictScalarsTwistIso_hom_app_twistElem (hu c'.as) M x).trans <|
+          f.restrictScalarsTwistIso_hom_app_twistElem (hu c.as) (c' ⊙ₗ M) _
+      exact (congrArg (· • x) key).trans (mul_smul _ _ x)
+    μₗ_unitality M := by
+      refine ModuleCat.hom_ext <| LinearMap.ext fun (x : M) ↦ ?_
+      have h1 : u 1 = 1 := mul_eq_left.1 <| Units.ext <| by simpa using (hmul 1 1).symm
+      refine .symm <| (f.restrictScalarsTwistIso_hom_app_twistElem (hu 1) M x).trans ?_
+      rw [h1, Units.val_one, map_one, one_smul]
+      rfl }
+
+/-- The lineators of `RingHom.laxLeftLinearRestrictScalarsOfUnits` are isomorphisms. -/
+private lemma isIso_μₗ_restrictScalarsOfUnits (c : Discrete H) (M : ModuleCat.{v} B) :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    letI := b.restrictScalarsMonoidalLeftAction.{v}
+    letI := f.laxLeftLinearRestrictScalarsOfUnits.{v} hu hmul
+    IsIso (μₗ (ModuleCat.restrictScalars.{v} f) c M) :=
+  ((f.restrictScalarsTwistIso (hu c.as)).app M).isIso_hom
+
+/-- **Restriction of scalars is equivariant up to a cocycle of units.** Suppose that a ring
+homomorphism `f : A →+* B` intertwines actions `a` and `b` of `H` by ring automorphisms up to
+conjugation by units `u h` of `B`, and that `u (g * h) = u g * b g (u h)`. Then restriction of
+scalars along `f` is equivariant for the twisting actions, with lineators
+`RingHom.restrictScalarsTwistIso`. If `f` intertwines the two actions strictly,
+`RingHom.leftLinearRestrictScalars` gives a structure whose lineators are identity maps. -/
+@[instance_reducible]
+noncomputable def leftLinearRestrictScalarsOfUnits :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    letI := b.restrictScalarsMonoidalLeftAction.{v}
+    (ModuleCat.restrictScalars.{v} f).LeftLinear (Discrete H) :=
+  letI := a.restrictScalarsMonoidalLeftAction.{v}
+  letI := b.restrictScalarsMonoidalLeftAction.{v}
+  letI := f.laxLeftLinearRestrictScalarsOfUnits.{v} hu hmul
+  haveI := f.isIso_μₗ_restrictScalarsOfUnits.{v} hu hmul
+  .ofLaxLeftLinear _
+
+/-- The lax lineators of `RingHom.leftLinearRestrictScalarsOfUnits` are the comparisons
+`RingHom.restrictScalarsTwistIso`. -/
+@[simp]
+lemma leftLinearRestrictScalarsOfUnits_μₗ (c : Discrete H) (M : ModuleCat.{v} B) :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    letI := b.restrictScalarsMonoidalLeftAction.{v}
+    letI := f.leftLinearRestrictScalarsOfUnits.{v} hu hmul
+    μₗ (ModuleCat.restrictScalars.{v} f) c M = (f.restrictScalarsTwistIso (hu c.as)).hom.app M :=
+  letI := a.restrictScalarsMonoidalLeftAction.{v}
+  letI := b.restrictScalarsMonoidalLeftAction.{v}
+  letI := f.laxLeftLinearRestrictScalarsOfUnits.{v} hu hmul
+  haveI := f.isIso_μₗ_restrictScalarsOfUnits.{v} hu hmul
+  Functor.LeftLinear.ofLaxLeftLinear_μₗ _ c M
+
+/-- The oplax lineators of `RingHom.leftLinearRestrictScalarsOfUnits` are the inverses of the
+comparisons `RingHom.restrictScalarsTwistIso`. -/
+@[simp]
+lemma leftLinearRestrictScalarsOfUnits_δₗ (c : Discrete H) (M : ModuleCat.{v} B) :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    letI := b.restrictScalarsMonoidalLeftAction.{v}
+    letI := f.leftLinearRestrictScalarsOfUnits.{v} hu hmul
+    δₗ (ModuleCat.restrictScalars.{v} f) c M = (f.restrictScalarsTwistIso (hu c.as)).inv.app M :=
+  letI := a.restrictScalarsMonoidalLeftAction.{v}
+  letI := b.restrictScalarsMonoidalLeftAction.{v}
+  letI := f.laxLeftLinearRestrictScalarsOfUnits.{v} hu hmul
+  haveI := f.isIso_μₗ_restrictScalarsOfUnits.{v} hu hmul
+  (Functor.LeftLinear.ofLaxLeftLinear_δₗ _ c M).trans
+    (IsIso.Iso.inv_hom ((f.restrictScalarsTwistIso (hu c.as)).app M))
+
+/-- **Comparisons by units are equivariant.** Let `w` be a unit of `B` with `w * f x = g x * w`, and
+let `u` and `u'` be cocycles of units for `f` and `g`. If `u' h * b h w = w * u h` for all `h`, then
+the isomorphism `RingHom.restrictScalarsIsoOfUnit` between the restrictions along `f` and `g` is
+compatible with the equivariant structures given by `u` and `u'`. -/
+lemma isLeftLinear_restrictScalarsIsoOfUnit_hom {g : A →+* B} {u' : H → Bˣ}
+    (hu' : ∀ h x, ↑(u' h) * b h (g x) = g (a h x) * ↑(u' h))
+    (hmul' : ∀ g h, (u' (g * h) : B) = u' g * b g (u' h))
+    (w : Bˣ) (hw : ∀ x, ↑w * f x = g x * ↑w) (hwu : ∀ h, (u' h : B) * b h w = w * u h) :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    letI := b.restrictScalarsMonoidalLeftAction.{v}
+    letI := f.leftLinearRestrictScalarsOfUnits.{v} hu hmul
+    letI := g.leftLinearRestrictScalarsOfUnits.{v} hu' hmul'
+    NatTrans.IsLeftLinear (f.restrictScalarsIsoOfUnit.{v} g w hw).hom (Discrete H) := by
+  let := a.restrictScalarsMonoidalLeftAction.{v}
+  let := b.restrictScalarsMonoidalLeftAction.{v}
+  let := f.leftLinearRestrictScalarsOfUnits.{v} hu hmul
+  let := g.leftLinearRestrictScalarsOfUnits.{v} hu' hmul'
+  refine ⟨fun c M ↦ ?_⟩
+  rw [leftLinearRestrictScalarsOfUnits_μₗ, leftLinearRestrictScalarsOfUnits_μₗ]
+  refine ModuleCat.hom_ext <| LinearMap.ext fun (x : M) ↦ ?_
+  have key : (b c.as).symm (w : B) * (b c.as).symm (u c.as : B) =
+      (b c.as).symm (u' c.as : B) * w := by
+    rw [← map_mul, ← hwu, map_mul, RingEquiv.symm_apply_apply]
+  refine (congrArg ((f.restrictScalarsIsoOfUnit g w hw).hom.app (c ⊙ₗ M)).hom
+    (f.restrictScalarsTwistIso_hom_app_twistElem (hu c.as) M x)).trans <|
+    (f.restrictScalarsIsoOfUnit_hom_app_apply g w hw (c ⊙ₗ M) _).trans <| .trans ?_ <| .symm <|
+    (congrArg ((g.restrictScalarsTwistIso (hu' c.as)).hom.app M).hom
+      (f.restrictScalarsIsoOfUnit_hom_app_apply g w hw M x)).trans
+        (g.restrictScalarsTwistIso_hom_app_twistElem (hu' c.as) M ((w : B) • x))
+  exact (mul_smul ((b c.as).symm (w : B)) _ x).symm.trans <|
+    (congrArg (· • x) key).trans (mul_smul _ _ x)
+
+end UnitCocycle
 
 end RingHom
 

@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Lie.Derivation.FirstOrder
-import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
-import TauCeti.Algebra.Ring.SquareZero
+public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
+public import TauCeti.Algebra.Ring.SquareZero
 
 /-!
 # Inner changes of first-order restrictions
@@ -39,6 +38,15 @@ noncomputable def firstOrderRestrictionInnerIso (b : B) (h : E = D + innerDeriva
     -- Applying the underlying ring homomorphism computes to applying the algebra equivalence.
     rw [val_oneAddSmulUnit]
     exact firstOrderAlgEquiv_intertwine he b h a
+
+/-- The comparison is the one given by the intertwining unit `1 + e • b`. -/
+theorem firstOrderRestrictionInnerIso_eq_restrictScalarsIsoOfUnit (b : B)
+    (h : E = D + innerDerivation K b) :
+    firstOrderRestrictionInnerIso.{w} he b h =
+      RingHom.restrictScalarsIsoOfUnit _ _ (oneAddSmulUnit he b) (fun a ↦ by
+        rw [val_oneAddSmulUnit]
+        exact firstOrderAlgEquiv_intertwine he b h a) :=
+  (rfl)
 
 @[simp↓]
 theorem firstOrderRestrictionInnerIso_hom_app_apply (b : B) (h : E = D + innerDerivation K b)

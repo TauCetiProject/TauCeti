@@ -33,7 +33,8 @@ homomorphism to a commutative group, so the corrections agree on the commutator 
 (`IsInnerCorrection.apply_eq_of_mem_commutator`). If `A` has a topology and `H` acts continuously,
 the pairs are also closed under convergent series (`IsInnerCorrection.of_hasSum`), and a continuous
 derivation has a correction as soon as another one with the same outer class has
-(`IsInnerCorrection.exists_of_mkQ_eq`).
+(`IsInnerCorrection.exists_of_mkQ_eq`). They can be transported along isomorphisms of rings
+(`IsInnerCorrection.of_ringEquiv`).
 
 Such pairs come from deformations (`isInnerCorrection_of_mul_eq`). Let `π : B → A` be a surjective
 ring homomorphism, equivariant for actions of `H`, and let `t : B` be central, left-regular and
@@ -194,6 +195,19 @@ theorem apply_eq_of_mem_commutator {G : Type*} [Group G] {a : G →* RingAut A} 
   exact sub_eq_zero.1 (Group.Abelianization.commutator_le_ker d hg)
 
 end IsInnerCorrection
+
+/-- **Transport of inner corrections.** Let `e : A ≃ B` be an isomorphism of rings which intertwines
+actions of `H` and derivations `δ` and `δ'`, which may be linear over different rings. A correction
+`b` of `δ'` gives the correction `e⁻¹ ∘ b` of `δ`. -/
+theorem IsInnerCorrection.of_ringEquiv {S B : Type*} [CommRing S] [Ring B] [Algebra S B]
+    {a : H →* RingAut A} {a' : H →* RingAut B} {δ : derivationLieAlgebra R A}
+    {δ' : derivationLieAlgebra S B} {b : H → B} (hb : IsInnerCorrection a' δ' b) (e : A ≃+* B)
+    (ha : ∀ h x, e (a h x) = a' h (e x))
+    (hδ : ∀ x, e ((δ : Module.End R A) x) = (δ' : Module.End S B) (e x)) :
+    IsInnerCorrection a δ fun h ↦ e.symm (b h) := by
+  refine .of_apply_mul (fun h x ↦ e.injective ?_) fun g h ↦ e.injective ?_
+  · simp [ha, hδ, hb.conj_apply, Ring.lie_def]
+  · simp [ha, hb.apply_mul]
 
 /-- **Corrections of a convergent series.** Let `H` act on `A` by continuous automorphisms. If the
 derivations `δ i` have the corrections `b i`, and the series `δ x = ∑ δ i x` and `b h = ∑ b i h`
