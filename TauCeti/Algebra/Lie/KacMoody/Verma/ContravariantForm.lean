@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.KacMoody.ContravariantDual
 public import TauCeti.Algebra.Lie.KacMoody.Irreducible
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
+public import TauCeti.LinearAlgebra.BilinearMap.QuotKer
 import Mathlib.LinearAlgebra.Quotient.Bilinear
 
 /-!
@@ -398,13 +399,8 @@ theorem irreducibleContravariantForm_irreducibleGenerator_irreducibleGenerator
     contravariantForm_vermaGenerator_vermaGenerator R lam h]
 
 /-- **The contravariant form on `L(lam)` is symmetric.** -/
-theorem irreducibleContravariantForm_isSymm : (irreducibleContravariantForm R lam).IsSymm := by
-  refine ⟨fun m n => ?_⟩
-  obtain ⟨m, rfl⟩ := LieSubmodule.Quotient.surjective_mk' _ m
-  obtain ⟨n, rfl⟩ := LieSubmodule.Quotient.surjective_mk' _ n
-  rw [LieSubmodule.Quotient.mk'_apply, LieSubmodule.Quotient.mk'_apply,
-    irreducibleContravariantForm_mk_mk, irreducibleContravariantForm_mk_mk,
-    (contravariantForm_isSymm R lam).eq]
+theorem irreducibleContravariantForm_isSymm : (irreducibleContravariantForm R lam).IsSymm :=
+  (contravariantForm_isSymm R lam).liftQ₂ _ (ker_contravariantForm R lam).ge
 
 variable {R lam} in
 /-- **Weight spaces of distinct weights are orthogonal** for the contravariant form on

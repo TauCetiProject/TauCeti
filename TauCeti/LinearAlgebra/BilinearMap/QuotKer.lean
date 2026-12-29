@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.BilinearMap
+public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.LinearAlgebra.Quotient.Bilinear
 
@@ -31,6 +32,10 @@ kernel.
 * `LinearMap.BilinMap.map_ker_eq_ker`: `e` carries the kernel of `B` onto the kernel of `B'`.
 * `LinearMap.IsRefl.separatingLeft_liftQ₂_ker`: a reflexive sesquilinear map descended to the
   quotient by its kernel is left-separating.
+* `LinearMap.IsRefl.nondegenerate_liftQ₂_ker`: that descent is in fact nondegenerate.
+* `LinearMap.BilinForm.IsSymm.liftQ₂`: a symmetric bilinear form stays symmetric when it is
+  descended by
+  any submodule of its kernel.
 -/
 
 public section
@@ -92,4 +97,32 @@ theorem separatingLeft_liftQ₂_ker (hB : B.IsRefl) :
   ext y
   exact hx (Submodule.Quotient.mk y)
 
+/-- A reflexive sesquilinear map descended to the quotient by its kernel is nondegenerate.
+Neither symmetry nor finite dimensionality is needed: reflexivity turns the left kernel of the
+descent, which `separatingLeft_liftQ₂_ker` already computes, into the right one. -/
+theorem nondegenerate_liftQ₂_ker (hB : B.IsRefl) :
+    (hB.liftQ₂ B (LinearMap.ker B) le_rfl).Nondegenerate := by
+  have hleft := hB.separatingLeft_liftQ₂_ker
+  refine ⟨hleft, fun q hq ↦ hleft q fun p ↦ ?_⟩
+  induction q using Submodule.Quotient.induction_on with | H x => ?_
+  induction p using Submodule.Quotient.induction_on with | H y => ?_
+  exact hB.eq_zero (hq (Submodule.Quotient.mk y))
+
 end LinearMap.IsRefl
+
+namespace LinearMap.BilinForm.IsSymm
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- A symmetric bilinear form stays symmetric when it is descended by any submodule of its
+kernel. -/
+theorem liftQ₂ {B : LinearMap.BilinForm R M} (hB : LinearMap.BilinForm.IsSymm B)
+    (N : Submodule R M) (hN : N ≤ LinearMap.ker B) :
+    LinearMap.BilinForm.IsSymm (hB.isRefl.liftQ₂ B N hN) := by
+  constructor
+  intro p q
+  induction p using Submodule.Quotient.induction_on with | H x => ?_
+  induction q using Submodule.Quotient.induction_on with | H y => ?_
+  exact hB.eq x y
+
+end LinearMap.BilinForm.IsSymm
