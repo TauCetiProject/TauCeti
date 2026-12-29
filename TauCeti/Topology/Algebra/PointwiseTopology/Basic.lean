@@ -11,7 +11,6 @@ public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Algebra.ProperAction.Basic
 public import TauCeti.GroupTheory.GroupAction.ConjAct
 public import TauCeti.Topology.Algebra.Group.ConjAct
-public import TauCeti.Topology.Algebra.ProperAction.SubMulAction
 import TauCeti.Topology.Algebra.ProperAction.Basic
 
 /-!
@@ -48,8 +47,7 @@ homomorphisms to monoid homomorphisms.
 
 The conjugation action of `H` on `M →* H` is jointly continuous
 (`TauCeti.PointwiseTopology.continuous_conjAct_smul`), and proper when `H` is compact and Hausdorff
-(`TauCeti.PointwiseTopology.instProperSMulConjAct`), so also on every invariant subset
-(`SubMulAction.properSMul`). Automorphisms of `M` act by homeomorphisms.
+(`TauCeti.PointwiseTopology.instProperSMulConjAct`). Automorphisms of `M` act by homeomorphisms.
 
 ## Main definitions
 
