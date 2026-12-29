@@ -59,8 +59,8 @@ theorem existsUnique_maximalPath [Nontrivial k] (h : IsQuadraticMonomial I)
     ∃! p : List (Σ x y : Q, x ⟶ y) × List (Σ x y : Q, x ⟶ y),
       IsMaximalPath I (p.1 ++ a :: p.2) := by
   simp only [isMaximalPath_iff_isMaximalChain h]
-  exact existsUnique_split (chain_bounded h hb) (permitted_right_unique hc.successor)
-    (permitted_left_unique hc.predecessor) a
+  exact existsUnique_isMaximalChain_append_cons (chain_bounded h hb)
+    (permitted_right_unique hc.successor) (permitted_left_unique hc.predecessor) a
 
 end
 

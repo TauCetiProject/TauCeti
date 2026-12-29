@@ -10,7 +10,8 @@ public import Mathlib.SetTheory.Cardinal.Finite
 /-!
 # The involution of a two-element type
 
-Each element is paired with the unique element distinct from it.
+Each element is paired with the unique element distinct from it. A type of size at most
+two can first be padded to size two by adjoining the missing number of elements.
 -/
 
 public section
@@ -40,5 +41,14 @@ theorem partner_involutive (h : Nat.card X = 2) : Function.Involutive (partner h
 @[simp]
 theorem partner_partner (h : Nat.card X = 2) (x : X) : partner h (partner h x) = x :=
   partner_involutive h x
+
+/-- Adjoin a distinct formal position for each missing element up to two. -/
+abbrev Padded (X : Type*) := X ⊕ Fin (2 - Nat.card X)
+
+/-- Padding any type of size at most two gives exactly two positions. -/
+theorem card_padded (h : ENat.card X ≤ 2) : Nat.card (Padded X) = 2 := by
+  have : Finite X := ENat.card_lt_top.mp (h.trans_lt (ENat.natCast_lt_top 2))
+  rw [Padded, Nat.card_sum, Nat.card_fin, Nat.add_sub_of_le]
+  simpa using ENat.toNat_le_toNat h (ENat.natCast_ne_top 2)
 
 end TauCeti.CardTwo

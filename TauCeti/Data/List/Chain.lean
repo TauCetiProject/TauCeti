@@ -149,7 +149,8 @@ theorem IsMaximalChain.reverse_split {a : α} {l r : List α}
 
 /-- For a relation with bounded chain lengths and unique continuation in both directions,
 each element occurs exactly once among all maximal chains. -/
-theorem existsUnique_split (bound : ∃ n : ℕ, ∀ l : List α, l.IsChain R → l.length ≤ n)
+theorem existsUnique_isMaximalChain_append_cons
+    (bound : ∃ n : ℕ, ∀ l : List α, l.IsChain R → l.length ≤ n)
     (succ : Relator.RightUnique R) (pred : Relator.LeftUnique R)
     (a : α) : ∃! p : List α × List α, IsMaximalChain R (p.1 ++ a :: p.2) := by
   obtain ⟨p, hp⟩ := exists_isMaximalChain_append_cons bound a

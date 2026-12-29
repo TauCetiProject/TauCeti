@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Data.Finite.CardTwo
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching
-public import TauCeti.RepresentationTheory.Quiver.Gentle.Incidence
 public import TauCeti.RepresentationTheory.Quiver.SpecialBiserial.Paths
+import TauCeti.Data.Finite.Matching
 
 /-!
 # Vertex occurrences in the maximal paths of a gentle algebra
@@ -28,7 +28,7 @@ namespace TauCeti.PathAlgebra.Gentle
 
 universe u v w
 
-open List Incidence CardTwo
+open List CardTwo
 
 variable {Q : Type u} [Quiver.{v} Q] [Finite Q] {k : Type w}
 
@@ -57,7 +57,7 @@ For a gentle presentation each fibre has exactly two elements by
 abbrev HalfEdge (I : Ideal (pathAlgebra k Q)) := Σ i : Q, Padded (Occurrence I i)
 
 /-- An incoming arrow is terminal exactly when no total arrow can follow it. -/
-theorem terminal_iff {a : Σ j : Q, j ⟶ i} :
+theorem forall_not_permitted_iff {a : Σ j : Q, j ⟶ i} :
     (∀ b : Σ j : Q, i ⟶ j, ¬ Permitted I ⟨a.1, i, a.2⟩ ⟨i, b.1, b.2⟩) ↔
       ∀ b, ¬ Permitted I ⟨a.1, i, a.2⟩ b := by
   constructor
@@ -85,7 +85,7 @@ theorem existsUnique_ending
   | nil => exact ⟨l, hp, fun m hm => congrArg Prod.fst (hu (m, []) hm)⟩
   | cons b r =>
     have hc := ((isMaximalPath_iff_isMaximalChain h).mp hp).isChain
-    exact (terminal_iff.mp ha b (List.isChain_split.mp hc).2.rel).elim
+    exact (forall_not_permitted_iff.mp ha b (List.isChain_split.mp hc).2.rel).elim
 
 /-- Forgetting the rest of the path identifies the non-final cuts with outgoing arrows. -/
 noncomputable def beforeEquiv (i : Q) :
@@ -113,12 +113,12 @@ theorem beforeEquiv_symm_apply_fst (b : Σ j : Q, i ⟶ j) :
 noncomputable def endingEquiv (i : Q) :
     Ending I i ≃ {a : Σ j : Q, j ⟶ i //
       ∀ b : Σ j : Q, i ⟶ j, ¬ Permitted I ⟨a.1, i, a.2⟩ ⟨i, b.1, b.2⟩} := by
-  refine Equiv.ofBijective (fun p => ⟨p.1, terminal_iff.mpr
+  refine Equiv.ofBijective (fun p => ⟨p.1, forall_not_permitted_iff.mpr
     ((isMaximalPath_iff_isMaximalChain h).mp p.2.property).not_rel_of_append_singleton⟩) ?_
   constructor
   · rintro ⟨a, p⟩ ⟨c, q⟩ he
     obtain rfl : a = c := congrArg Subtype.val he
-    have ha := terminal_iff.mpr
+    have ha := forall_not_permitted_iff.mpr
       ((isMaximalPath_iff_isMaximalChain h).mp p.property).not_rel_of_append_singleton
     exact congrArg (Sigma.mk a) (Subtype.ext ((existsUnique_ending h hb hc ha).unique
       p.property q.property))
@@ -139,7 +139,7 @@ theorem endingEquiv_symm_apply_fst (a : {a : Σ j : Q, j ⟶ i //
 /-- A vertex lies on no maximal path precisely when it is isolated. -/
 theorem isEmpty_occurrence_iff (i : Q) :
     IsEmpty (Occurrence I i) ↔ IsEmpty (Σ j : Q, j ⟶ i) ∧ IsEmpty (Σ j : Q, i ⟶ j) := by
-  rw [← isEmpty_incidence_iff (fun (a : Σ j : Q, j ⟶ i) (b : Σ j : Q, i ⟶ j) =>
+  rw [← Relation.isEmpty_sum_unrelated_iff (fun (a : Σ j : Q, j ⟶ i) (b : Σ j : Q, i ⟶ j) =>
     Permitted I ⟨a.1, i, a.2⟩ ⟨i, b.1, b.2⟩)]
   exact (Equiv.sumCongr (beforeEquiv h hb hc i) (endingEquiv h hb hc i)).isEmpty_congr
 
@@ -165,7 +165,7 @@ theorem card_occurrence_le_two (h : IsGentlePresentation I) (i : Q) :
   have hn := h.isSpecialBiserialPresentation.isAdmissibleIdeal.exists_ofPath_mem
   have hc := h.isSpecialBiserialPresentation.hasUniqueContinuation
   rw [ENat.card_congr (Equiv.sumCongr (beforeEquiv hq hn hc i) (endingEquiv hq hn hc i))]
-  apply card_incidence_le_two (fun (a : Σ j : Q, j ⟶ i) (b : Σ j : Q, i ⟶ j) =>
+  apply Relation.card_sum_unrelated_le_two (fun (a : Σ j : Q, j ⟶ i) (b : Σ j : Q, i ⟶ j) =>
     Permitted I ⟨a.1, i, a.2⟩ ⟨i, b.1, b.2⟩) (hb.incoming i) (hb.outgoing i)
   · intro a
     exact (Equiv.subtypeEquivRight fun b : Σ j : Q, i ⟶ j =>
