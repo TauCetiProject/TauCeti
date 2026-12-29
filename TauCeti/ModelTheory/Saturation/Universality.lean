@@ -99,7 +99,7 @@ private theorem exists_partialElementary_forall_isCoord {I : Type*} (σ : I → 
     ∀ p ∈ G, ∃ i, IsCoord p (σ i) ∧ ∀ j, g j < g i → ∃ q ∈ G, IsCoord q (σ j)}
   have hS₀ : ∅ ∈ S := ⟨h₀, by simp⟩
   obtain ⟨G, -, hG⟩ := zorn_subset_nonempty S (fun C hCS hC hne => ⟨⋃₀ C,
-    ⟨partialElementary_sUnion hC hne fun G hG => (hCS hG).1, fun p ⟨G', hG'C, hp⟩ =>
+    ⟨partialElementary_sUnion hC.directedOn hne fun G hG => (hCS hG).1, fun p ⟨G', hG'C, hp⟩ =>
       ((hCS hG'C).2 p hp).imp fun _ ⟨hi, hlt⟩ => ⟨hi, fun j hj =>
         (hlt j hj).imp fun _ ⟨hq, hqj⟩ => ⟨⟨G', hG'C, hq⟩, hqj⟩⟩⟩,
     fun _ => Set.subset_sUnion_of_mem⟩) ∅ hS₀

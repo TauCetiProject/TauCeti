@@ -20,9 +20,9 @@ map* in the sense of Marker, *Model Theory: An Introduction*, §4.3.
 Tuples of first and second coordinates of pairs of a partial elementary set satisfy the same
 formulas, and the pairs of two tuples satisfying the same formulas form a partial elementary set.
 The empty set is partial elementary exactly between elementarily equivalent structures. Passing to
-a subset and swapping coordinates preserve the notion, and the union of a nonempty chain of partial
-elementary sets is partial elementary. The graph of an elementary embedding is partial elementary,
-and a partial elementary set defined at every point contains such a graph.
+a subset and swapping coordinates preserve the notion, and the union of a nonempty directed family
+of partial elementary sets is partial elementary. The graph of an elementary embedding is partial
+elementary, and a partial elementary set defined at every point contains such a graph.
 -/
 
 public section
@@ -101,15 +101,15 @@ theorem partialElementary_preimage_swap_iff {G : Set (M × N)} :
     L.PartialElementary (Prod.swap ⁻¹' G) ↔ L.PartialElementary G :=
   ⟨fun hG => hG.swap, PartialElementary.swap⟩
 
-/-- The union of a nonempty chain of partial elementary sets is partial elementary: a formula
-has finitely many free variables, which lie in one member of the chain. -/
-theorem partialElementary_sUnion {C : Set (Set (M × N))} (hC : IsChain (· ⊆ ·) C)
+/-- The union of a nonempty directed family of partial elementary sets is partial elementary: a
+formula has finitely many free variables, which lie in one member of the family. -/
+theorem partialElementary_sUnion {C : Set (Set (M × N))} (hC : DirectedOn (· ⊆ ·) C)
     (hne : C.Nonempty) (h : ∀ G ∈ C, L.PartialElementary G) :
     L.PartialElementary (⋃₀ C) := by
   classical
   intro φ
   obtain ⟨G, hGC, hsG⟩ := DirectedOn.exists_mem_subset_of_finite_of_subset_sUnion hne
-    hC.directedOn ((φ.freeVarFinset.finite_toSet).image Subtype.val)
+    hC ((φ.freeVarFinset.finite_toSet).image Subtype.val)
     (by rintro _ ⟨x, -, rfl⟩; exact x.property)
   let f : φ.freeVarFinset → G := fun x => ⟨x.val.val, hsG ⟨x.val, x.property, rfl⟩⟩
   have hφ := h G hGC (φ.restrictFreeVar f)
