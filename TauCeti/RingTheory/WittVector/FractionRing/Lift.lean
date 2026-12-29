@@ -27,8 +27,9 @@ constructs the extension and records that it is compatible with ring homomorphis
 
 * `TauCeti.WittVector.FractionRing.liftAway_padicMap`: compatibility with the scalars from `ℚ_[p]`.
 * `TauCeti.WittVector.FractionRing.awayNatCastMap_liftAway`: compatibility with a map `A →+* B`.
-* `TauCeti.WittVector.FractionRing.awayNatCastMap_liftAway_frobenius`: if `h : A →+* A` extends the
-  Frobenius of `W(k)`, then its localization extends the Frobenius of `K(p, k)`.
+* `TauCeti.WittVector.FractionRing.awayNatCastMap_liftAway_frobenius`: if `k` is perfect and
+  `h : A →+* A` extends the Frobenius of `W(k)`, then its localization extends the Frobenius of
+  `K(p, k)`.
 * `TauCeti.WittVector.FractionRing.liftAway_injective`: the extension is injective when `p` is not
   nilpotent in `A`.
 
@@ -87,8 +88,8 @@ theorem awayNatCastMap_liftAway (h : A →+* B) (f : W k →+* A) (x : K(p, k)) 
   rw [Localization.awayNatCastMap_def p h (Submonoid.powers_le.mpr (by simp))]
   exact IsLocalization.map_map _ _ x
 
-/-- If `h : A →+* A` restricts to the Frobenius of `W(k)` along `f`, then its localization restricts
-to the Frobenius of `K(p, k)` along `liftAway p f`. -/
+/-- Let `k` be perfect. If `h : A →+* A` restricts to the Frobenius of `W(k)` along `f`, then its
+localization restricts to the Frobenius of `K(p, k)` along `liftAway p f`. -/
 theorem awayNatCastMap_liftAway_frobenius [PerfectRing k p] {h : A →+* A} {f : W k →+* A}
     (hf : ∀ w, h (f w) = f (_root_.WittVector.frobenius w)) (x : K(p, k)) :
     Localization.awayNatCastMap p h (liftAway p f x) = liftAway p f (φ(p, k) x) := by

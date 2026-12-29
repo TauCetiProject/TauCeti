@@ -26,12 +26,14 @@ unit multiple of `p μ` with `φ(x) = p x` and `σ x = χ(σ) x` for every `σ`.
 
 ## Main results
 
-* `TauCeti.PadicComplexInt.smul_tateLogarithm`, `TauCeti.PadicComplexInt.smul_eq_of_mem_periodLine`:
-  `σ` multiplies the logarithms in `A_cris` and the period line of `B⁺_cris` by `χ(σ)`.
-* `smul_toAMax_tateLogarithm`: `σ t = χ(σ) t` in `A_max`.
+The names are in the namespace `TauCeti.PadicComplexInt`.
+
+* `smul_tateLogarithm_eq_cyclotomicCharacter_smul`, `smul_eq_of_mem_bCrisPlusPeriodLine`: `σ`
+  multiplies the logarithms in `A_cris` and the period line of `B⁺_cris` by `χ(σ)`.
+* `smul_toAMax_tateLogarithm_eq_cyclotomicCharacter_smul`: `σ t = χ(σ) t` in `A_max`.
 * `exists_aMax_period_cyclotomicCharacter`: for a primitive `ε`, a unit multiple `x` of `p μ`
   in `A_max` with `φ(x) = p x` and `σ x = χ(σ) x`.
-* `BMaxPlus.smul_eq_cyclotomicCharacter_smul`: `σ` multiplies the period line of `B⁺_max` by `χ(σ)`.
+* `smul_eq_of_mem_bMaxPlusPeriodLine`: `σ` multiplies the period line of `B⁺_max` by `χ(σ)`.
 
 ## Provenance
 
@@ -62,7 +64,7 @@ variable (p : ℕ) [Fact p.Prime] {K : Type*} [Field K] [Algebra ℚ_[p] K]
 
 /-- For the integers of `ℂ_p`, the Galois group acts on the values of the integral Tate logarithm by
 the cyclotomic character of the algebraic closure of `ℚ_p`. -/
-theorem smul_tateLogarithm (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
+theorem smul_tateLogarithm_eq_cyclotomicCharacter_smul (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
     (x : TateModule p (Additive 𝓞_ℂ_[p]ˣ)) :
     σ • ACris.tateLogarithm p 𝓞_ℂ_[p] x =
       (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv).val •
@@ -70,29 +72,24 @@ theorem smul_tateLogarithm (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
   rw [ACris.smul_tateLogarithm_eq_cyclotomicCharacter_smul,
     PadicComplex.cyclotomicCharacter_integer]
 
+variable {p}
+
 /-- For the integers of `ℂ_p`, the Galois group acts on the period line of `B⁺_cris` by the
 cyclotomic character of the algebraic closure of `ℚ_p`. -/
-theorem smul_eq_of_mem_periodLine (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) {x : BCrisPlus p 𝓞_ℂ_[p]}
+theorem smul_eq_of_mem_bCrisPlusPeriodLine (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) {x : BCrisPlus p 𝓞_ℂ_[p]}
     (hx : x ∈ BCrisPlus.periodLine p 𝓞_ℂ_[p]) :
     σ • x = (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv).val • x := by
   rw [BCrisPlus.smul_eq_of_mem_periodLine σ hx, PadicComplex.cyclotomicCharacter_integer]
 
-end PadicComplexInt
-
-namespace Perfectoid
-
-variable {p : ℕ} [Fact p.Prime] {K : Type*} [Field K] [Algebra ℚ_[p] K]
-  [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
-
 /-- An element `σ` of `Gal(PadicAlgCl p / K)` multiplies the image in `A_max` of the logarithm of an
 element of the Tate module by the cyclotomic character `χ(σ)`. -/
-theorem smul_toAMax_tateLogarithm (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
+theorem smul_toAMax_tateLogarithm_eq_cyclotomicCharacter_smul (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
     (x : TateModule p (Additive 𝓞_ℂ_[p]ˣ)) :
     σ • toAMax p 𝓞_ℂ_[p] (ACris.tateLogarithm p 𝓞_ℂ_[p] x) =
       (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv).val •
         toAMax p 𝓞_ℂ_[p] (ACris.tateLogarithm p 𝓞_ℂ_[p] x) := by
-  rw [← toAMax_smul, PadicComplexInt.smul_tateLogarithm, ← AlgHom.coe_restrictScalars' ℤ_[p],
-    map_smul]
+  rw [← toAMax_smul, smul_tateLogarithm_eq_cyclotomicCharacter_smul,
+    ← AlgHom.coe_restrictScalars' ℤ_[p], map_smul]
 
 /-- Let `ε` be a primitive compatible system of `p`-power roots of unity in `𝓞_ℂ_[p]` and
 `μ = [ε] - 1`. There is `x ∈ A_max`, a unit multiple of `p μ`, with `φ(x) = p x` and
@@ -106,18 +103,19 @@ theorem exists_aMax_period_cyclotomicCharacter {ε : PreTilt 𝓞_ℂ_[p] p}
         σ • x = (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv).val • x := by
   let t := PreTilt.tateModuleEquiv 𝓞_ℂ_[p] p hε.toTateSubgroup
   refine ⟨toAMax p 𝓞_ℂ_[p] (ACris.tateLogarithm p 𝓞_ℂ_[p] (p • t)), ?_,
-    frobenius_toAMax_tateLogarithm p _, fun σ ↦ smul_toAMax_tateLogarithm σ _⟩
+    frobenius_toAMax_tateLogarithm p _,
+    fun σ ↦ smul_toAMax_tateLogarithm_eq_cyclotomicCharacter_smul σ _⟩
   rw [map_nsmul, map_nsmul, nsmul_eq_mul]
   exact (associated_toAMax_tateLogarithm_mu p hε).mul_left _
 
 /-- An element `σ` of `Gal(PadicAlgCl p / K)` acts on the period line of `B⁺_max` by multiplication
 with the cyclotomic character `χ(σ)`. -/
-theorem BMaxPlus.smul_eq_cyclotomicCharacter_smul (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
+theorem smul_eq_of_mem_bMaxPlusPeriodLine (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
     {y : BMaxPlus p 𝓞_ℂ_[p]} (hy : y ∈ BMaxPlus.periodLine p 𝓞_ℂ_[p]) :
     σ • y = ((cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv).val : ℚ_[p]) • y := by
   rw [BMaxPlus.smul_eq_of_mem_periodLine σ hy, PadicComplex.cyclotomicCharacter_integer,
     ← algebraMap_smul ℚ_[p], PadicInt.algebraMap_apply]
 
-end Perfectoid
+end PadicComplexInt
 
 end TauCeti

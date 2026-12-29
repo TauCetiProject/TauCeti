@@ -61,13 +61,19 @@ theorem adjoin_divP_eq_top : Algebra.adjoin A {divP p I ξ} = ⊤ := by
 
 variable (hreg : IsWeaklyRegular A [(p : A), (ξ : A)])
 
+include hI in
+/-- If `ξ` generates `I`, then `A[I/p]` is the affine blowup algebra of `(p, ξ)` at `p`. -/
+theorem affineBlowup_span_pair_eq :
+    (span {(p : A), (ξ : A)}).affineBlowup (p : A) (Localization.Away (p : A)) =
+      periodMaxEnvelopeOfIdeal p I := by
+  rw [periodMaxEnvelopeOfIdeal, span_insert, sup_comm, affineBlowup_sup_span_singleton, ← hI]
+
 /-- If `ξ` generates `I` and the sequence `p, ξ` is weakly regular, then `X ↦ ξ / p` defines an
 isomorphism `A[X] ⧸ (p X - ξ) ≃ₐ[A] A[I/p]`. -/
 def adjoinRootEquiv :
     AdjoinRoot (C (p : A) * X - C (ξ : A)) ≃ₐ[A] periodMaxEnvelopeOfIdeal p I :=
   (adjoinRootEquivAffineBlowup (Localization.Away (p : A)) hreg).trans
-    (Subalgebra.equivOfEq _ _ (by
-      rw [periodMaxEnvelopeOfIdeal, span_insert, sup_comm, affineBlowup_sup_span_singleton, ← hI]))
+    (Subalgebra.equivOfEq _ _ (affineBlowup_span_pair_eq hI))
 
 @[simp]
 theorem adjoinRootEquiv_root : adjoinRootEquiv hI hreg (AdjoinRoot.root _) = divP p I ξ :=

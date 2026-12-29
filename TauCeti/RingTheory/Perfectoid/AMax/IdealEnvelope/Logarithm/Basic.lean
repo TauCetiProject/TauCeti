@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.DividedPowers.Logarithm
 public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Completion
-public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
+public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.DividedPowers
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.DividedPowers.Padic.Basic
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Comparison.Basic
@@ -134,14 +134,6 @@ section Perfect
 
 variable {S : Type*} [CommRing S] [CharP S p] [PerfectRing S p] [Algebra ℤ_[p] (WittVector p S)]
   {I : Ideal (WittVector p S)} {ε : S} (hξ : xi p ε ∈ I)
-
-include hξ in
-/-- If `I` contains `ξ = xi p ε`, then `μ = ξ φ⁻¹(μ)` lies in the divided-power ideal of the
-completed envelope of `I`. -/
-theorem Completion.algebraMap_mu_mem_pdIdeal :
-    algebraMap _ (Completion p I) (mu p ε) ∈ Completion.pdIdeal p I :=
-  Completion.algebraMap_mem_pdIdeal p I
-    (mu_eq_xi_mul_frobeniusEquiv_symm p ε ▸ I.mul_mem_right _ hξ)
 
 /-- Let `S` be a perfect ring of characteristic `p`, `ε : S` and `μ = [ε] - 1`, and let `I` be an
 ideal of `W(S)` which contains `ξ = xi p ε`. In the completion of `W(S)[I/p]`, the image of

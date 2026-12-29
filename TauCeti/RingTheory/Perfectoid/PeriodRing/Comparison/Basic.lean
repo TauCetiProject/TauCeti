@@ -34,6 +34,7 @@ No generator of `ker θ` occurs. The description of these maps through a generat
 
 ## Main results
 
+* `toAMax_algebraMap_periodPDEnvelopeOfIdeal`: the comparison map on the divided-power envelope.
 * `toAMax_dpow`: the comparison map sends `x ^ n / n!` to `(p ^ n / n!) (x / p) ^ n`.
 * `toAMax_frobeniusToACris`, `frobeniusToACris_toAMax`, `toBMaxPlus_frobeniusToBCrisPlus`,
   `frobeniusToBCrisPlus_toBMaxPlus`: the composites are the Frobenius endomorphisms.
@@ -67,6 +68,17 @@ variable (p : ℕ) [Fact p.Prime] {R S : Type*} [CommRing R] [CommRing S]
   [Fact ¬IsUnit (p : S)] [IsAdicComplete (Ideal.span {(p : S)}) S]
 
 section ToMax
+
+/-- On the divided-power envelope of `ker θ`, the comparison map `A_cris → A_max` is the inclusion in
+the maximal period envelope. -/
+@[simp]
+theorem toAMax_algebraMap_periodPDEnvelopeOfIdeal
+    (d : periodPDEnvelopeOfIdeal p (RingHom.ker (fontaineTheta R p))) :
+    toAMax p R (algebraMap _ (ACris p R) d) =
+      algebraMap (periodMaxEnvelopeOfIdeal p (RingHom.ker (fontaineTheta R p))) (AMax p R)
+        (periodPDEnvelopeOfIdeal.toMax p _ d) := by
+  rw [toAMax_def]
+  exact periodPDEnvelopeOfIdeal.completionToMax_algebraMap ..
 
 /-- The comparison map `A_cris → A_max` sends the divided power `x ^ n / n!` of `x ∈ ker θ` to
 `(p ^ n / n!) (x / p) ^ n`. -/
@@ -137,9 +149,7 @@ section FrobeniusToCris
 
 variable (R) in
 /-- The factorization `A_max → A_cris` of the Frobenius of `A_max`: the extension of the Witt vector
-Frobenius to `A_max` with values in `A_cris`.
-
-Roadmap section: PadicPeriodRings §5.2. -/
+Frobenius to `A_max` with values in `A_cris`. -/
 def frobeniusToACris : AMax p R →ₐ[ℤ_[p]] ACris p R where
   __ := frobeniusLiftToPD p (RingHom.ker (fontaineTheta R p)) WittVector.frobenius
     (WittVector.isFrobeniusLift_frobenius p _)
@@ -216,9 +226,7 @@ theorem frobeniusToACris_map (f : R →+* S) (y : AMax p R) :
 
 variable (R) in
 /-- The factorization `B⁺_max → B⁺_cris` of the Frobenius of `B⁺_max`, obtained from
-`frobeniusToACris` by inverting `p`.
-
-Roadmap section: PadicPeriodRings §5.1. -/
+`frobeniusToACris` by inverting `p`. -/
 def frobeniusToBCrisPlus : BMaxPlus p R →ₐ[ℚ_[p]] BCrisPlus p R :=
   Localization.awayNatCastMapₐ ℚ_[p] p (frobeniusToACris p R)
 

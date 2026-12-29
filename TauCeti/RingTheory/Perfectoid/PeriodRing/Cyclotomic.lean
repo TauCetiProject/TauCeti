@@ -49,9 +49,7 @@ variable (p : ℕ) [Fact p.Prime] (R : Type*) [CommRing R] [Fact ¬IsUnit (p : R
   [IsAdicComplete (Ideal.span {(p : R)}) R]
 
 /-- The rational Tate logarithm `ℚ_p(1) → B⁺_cris`, the scalar extension of the logarithm
-`ε ↦ log[ε]` on the whole Tate module.
-
-Roadmap section: PadicPeriodRings §4.3. -/
+`ε ↦ log[ε]` on the whole Tate module. -/
 def rationalTateLogarithm :
     ℚ_[p] ⊗[ℤ_[p]] TateModule p (Additive Rˣ) →ₗ[ℚ_[p]] BCrisPlus p R :=
   ((IsScalarTower.toAlgHom ℤ_[p] (ACris p R) (BCrisPlus p R)).toLinearMap.comp
@@ -63,9 +61,7 @@ theorem rationalTateLogarithm_tmul (a : ℚ_[p]) (x : TateModule p (Additive Rˣ
       a • algebraMap (ACris p R) (BCrisPlus p R) (ACris.tateLogarithm p R x) := by
   simp [rationalTateLogarithm]
 
-/-- The cyclotomic period line of `B⁺_cris`: the image of `ℚ_p(1)` under the logarithm.
-
-Roadmap section: PadicPeriodRings §5.1. -/
+/-- The cyclotomic period line of `B⁺_cris`: the image of `ℚ_p(1)` under the logarithm. -/
 def BCrisPlus.periodLine : Submodule ℚ_[p] (BCrisPlus p R) :=
   LinearMap.range (rationalTateLogarithm p R)
 
@@ -87,15 +83,11 @@ theorem rationalTateLogarithm_mem_periodLine (y : ℚ_[p] ⊗[ℤ_[p]] TateModul
 
 /-- The crystalline period ring `B_cris` of `R`: the localization of `B⁺_cris` obtained by inverting
 all nonzero elements of the cyclotomic period line. No period is chosen, and `R` is not assumed to
-be a domain, since the construction does not use it.
-
-Roadmap section: PadicPeriodRings §5.1. -/
+be a domain, since the construction does not use it. -/
 abbrev BCris := Localization (BCrisPlus.periodLine p R).nonzeroClosure
 
 /-- The cyclotomic period line of `B⁺_max`: the image of the period line of `B⁺_cris` under the
-comparison map.
-
-Roadmap section: PadicPeriodRings §5.2. -/
+comparison map. -/
 def BMaxPlus.periodLine : Submodule ℚ_[p] (BMaxPlus p R) :=
   (BCrisPlus.periodLine p R).map (toBMaxPlus p R).toLinearMap
 
@@ -109,7 +101,7 @@ variable {p R} in
 theorem BMaxPlus.mem_periodLine_iff {y : BMaxPlus p R} :
     y ∈ BMaxPlus.periodLine p R ↔ ∃ x ∈ BCrisPlus.periodLine p R, toBMaxPlus p R x = y := by
   rw [BMaxPlus.periodLine_def, Submodule.mem_map]
-  rfl
+  simp only [AlgHom.toLinearMap_apply]
 
 variable {p R} in
 /-- The comparison map `B⁺_cris → B⁺_max` sends the period line to the period line. -/
@@ -119,9 +111,7 @@ theorem toBMaxPlus_mem_periodLine {x : BCrisPlus p R} (hx : x ∈ BCrisPlus.peri
 
 /-- The maximal period ring `B_max` of `R`: the localization of `B⁺_max` obtained by inverting all
 nonzero elements of the cyclotomic period line. No period is chosen, and `R` is not assumed to be a
-domain, since the construction does not use it.
-
-Roadmap section: PadicPeriodRings §5.2. -/
+domain, since the construction does not use it. -/
 abbrev BMax := Localization (BMaxPlus.periodLine p R).nonzeroClosure
 
 end TauCeti.Perfectoid

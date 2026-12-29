@@ -28,10 +28,13 @@ like the elements.
 * `TauCeti.map_mul_apply`, `TauCeti.apply_apply_comm`: for a multiplicative map
   `ψ : M →ₙ* (R →+* R)` to the ring endomorphisms, `ψ (m * k) x = ψ m (ψ k x)`, and the
   endomorphisms commute when `M` is commutative.
-* `TauCeti.MulSemiringAction.powProdHom`: a ring endomorphism commuting with the action of `M` gives
+* `TauCeti.MulSemiringAction.ofMonoidHom`: a scalar multiplication given by a homomorphism to the
+  ring endomorphisms is an action by ring endomorphisms.
+* `TauCeti.MulSemiringAction.mapRingEnd` transports an action through a functorial construction
+  on ring endomorphisms; `TauCeti.MulSemiringAction.map_transport_of_map_smul` is the naturality.
+* `RingHom.powProdHom`: a ring endomorphism commuting with the action of `M` gives
   an action of `ℕ × M`, in which `(n, g)` acts by `f ^ n ∘ g`.
-* `TauCeti.MulSemiringAction.mapAlgEnd` transports an action through a functorial construction
-  on ring endomorphisms when the transported action fixes the target scalars.
+* `TauCeti.MulSemiringAction.mapAlgEnd`: the same with values in algebra endomorphisms, when the transported action fixes the target scalars.
 * `TauCeti.MulSemiringAction.mem_ker_toRingAut_iff`: membership in the kernel is acting trivially
   on every element.
 * `TauCeti.MulSemiringAction.ker_toRingAut_eq_bot`: a faithful action is a faithful
@@ -63,31 +66,51 @@ theorem toRingHom_mul (g h : M) :
       (_root_.MulSemiringAction.toRingHom M S g).comp (_root_.MulSemiringAction.toRingHom M S h) :=
   RingHom.ext (mul_smul g h)
 
-/-- A ring endomorphism `f` of `S` which commutes with the action of a monoid `M` gives an action of
-`Multiplicative ℕ × M`, in which `(n, g)` acts by `f ^ n ∘ g`.
-
-For the Witt vector Frobenius `f` this is `WittVector.frobeniusPowSMulHom`. -/
-def powProdHom (f : S →+* S) (hf : ∀ (g : M) (x : S), f (g • x) = g • f x) :
-    Multiplicative ℕ × M →* S →+* S :=
-  MonoidHom.noncommCoprod (powersHom (S →+* S) f)
-    { toFun := _root_.MulSemiringAction.toRingHom M S
-      map_one' := toRingHom_one M S
-      map_mul' := toRingHom_mul } fun n g ↦ by
-    rw [powersHom_apply]
-    exact Commute.pow_left (RingHom.ext (hf g)) n.toAdd
-
-/-- `(n, g)` acts through `powProdHom f hf` by `x ↦ f^[n] (g • x)`. -/
-@[simp]
-theorem powProdHom_apply_apply (f : S →+* S) (hf : ∀ (g : M) (x : S), f (g • x) = g • f x)
-    (a : Multiplicative ℕ × M) (x : S) :
-    powProdHom f hf a x = f^[a.1.toAdd] (a.2 • x) := by
-  rw [powProdHom, MonoidHom.noncommCoprod_apply, RingHom.coe_mul, Function.comp_apply,
-    powersHom_apply, RingHom.coe_pow, MonoidHom.coe_mk, OneHom.coe_mk,
-    _root_.MulSemiringAction.toRingHom_apply]
+/-- A monoid homomorphism `φ` from `M` to the ring endomorphisms of `S` whose values are given by a
+scalar multiplication makes the latter an action by ring endomorphisms. The scalar multiplication is
+kept as it is, so that no second one arises. -/
+abbrev ofMonoidHom {M S : Type*} [Monoid M] [Semiring S] [SMul M S] (φ : M →* (S →+* S))
+    (h : ∀ (g : M) (x : S), g • x = φ g x) : MulSemiringAction M S where
+  one_smul x := by rw [h, map_one, RingHom.one_def, RingHom.id_apply]
+  mul_smul g k x := by rw [h, h, h, map_mul, RingHom.mul_def, RingHom.comp_apply]
+  smul_zero g := by rw [h, map_zero]
+  smul_add g x y := by rw [h, h, h, map_add]
+  smul_one g := by rw [h, map_one]
+  smul_mul g x y := by rw [h, h, h, map_mul]
 
 end Monoid
 
 variable {O A B : Type*} [Semiring O] [CommSemiring A] [Semiring B] [Algebra A B]
+
+/-- Transport an action through a map of ring endomorphisms preserving identity and composition. -/
+def mapRingEnd (G : Type*) [Monoid G] [MulSemiringAction G O] (f : (O →+* O) → (B →+* B))
+    (hid : f (RingHom.id O) = RingHom.id B)
+    (hcomp : ∀ g k, f (g.comp k) = (f g).comp (f k)) : G →* (B →+* B) where
+  toFun g := f (_root_.MulSemiringAction.toRingHom G O g)
+  map_one' := by rw [toRingHom_one, hid, RingHom.one_def]
+  map_mul' g k := by rw [toRingHom_mul, hcomp, RingHom.mul_def]
+
+@[simp]
+theorem mapRingEnd_apply (G : Type*) [Monoid G] [MulSemiringAction G O]
+    (f : (O →+* O) → (B →+* B)) (hid : f (RingHom.id O) = RingHom.id B)
+    (hcomp : ∀ g k, f (g.comp k) = (f g).comp (f k)) (g : G) :
+    mapRingEnd G f hid hcomp g = f (_root_.MulSemiringAction.toRingHom G O g) :=
+  (rfl)
+
+/-- **Transported actions are natural.** Let `F`, `F'` and `F''` be the maps which a functorial
+construction attaches to the endomorphisms of `O`, the endomorphisms of `P` and the homomorphisms
+`O →+* P`. If `f : O →+* P` intertwines the action of `g` on `O` with that of `h` on `P`, then
+`F'' f` intertwines the transported actions. The acting monoids may differ. -/
+theorem map_transport_of_map_smul {G H P C D : Type*} [Monoid G] [Monoid H] [Semiring P]
+    [MulSemiringAction G O] [MulSemiringAction H P] {F : (O →+* O) → C → C}
+    {F' : (P →+* P) → D → D} {F'' : (O →+* P) → C → D}
+    (hF : ∀ f e x, F'' (f.comp e) x = F'' f (F e x))
+    (hF' : ∀ e f x, F'' (e.comp f) x = F' e (F'' f x))
+    {f : O →+* P} {g : G} {h : H} (hf : ∀ r, f (g • r) = h • f r) (x : C) :
+    F'' f (F (_root_.MulSemiringAction.toRingHom G O g) x) =
+      F' (_root_.MulSemiringAction.toRingHom H P h) (F'' f x) := by
+  rw [← hF, ← hF']
+  exact congrArg (F'' · x) (RingHom.ext hf)
 
 /-- Transport an action through a map of ring endomorphisms preserving identity and
 composition, when the resulting endomorphisms fix the scalars. -/
@@ -98,13 +121,9 @@ def mapAlgEnd (G : Type*) [Monoid G] [MulSemiringAction G O]
     (hscalar : ∀ (g : G) a,
       f (_root_.MulSemiringAction.toRingHom G O g) (algebraMap A B a) = algebraMap A B a) :
     G →* (B →ₐ[A] B) where
-  toFun g := { f (_root_.MulSemiringAction.toRingHom G O g) with commutes' := hscalar g }
-  map_one' := by
-    ext x
-    simp only [AlgHom.coe_mk, toRingHom_one, hid, RingHom.id_apply, AlgHom.one_apply]
-  map_mul' g k := by
-    ext x
-    simp only [AlgHom.coe_mk, toRingHom_mul, hcomp, RingHom.comp_apply, AlgHom.mul_apply]
+  toFun g := { mapRingEnd G f hid hcomp g with commutes' := hscalar g }
+  map_one' := AlgHom.ext fun x ↦ RingHom.congr_fun (map_one (mapRingEnd G f hid hcomp)) x
+  map_mul' g k := AlgHom.ext fun x ↦ RingHom.congr_fun (map_mul (mapRingEnd G f hid hcomp) g k) x
 
 @[simp]
 theorem mapAlgEnd_apply_apply (G : Type*) [Monoid G] [MulSemiringAction G O]
@@ -138,6 +157,33 @@ theorem ker_toRingAut_eq_bot [FaithfulSMul G S] :
     rw [mem_ker_toRingAut_iff.1 hσ x, one_smul]
 
 end TauCeti.MulSemiringAction
+
+namespace RingHom
+
+variable {M : Type*} [Monoid M] {S : Type*} [Semiring S] [MulSemiringAction M S]
+
+/-- A ring endomorphism `f` of `S` which commutes with the action of a monoid `M` gives an action of
+`Multiplicative ℕ × M`, in which `(n, g)` acts by `f ^ n ∘ g`.
+
+For the Witt vector Frobenius `f` this is `WittVector.frobeniusPowSMulHom`. -/
+def powProdHom (f : S →+* S) (hf : ∀ (g : M) (x : S), f (g • x) = g • f x) :
+    Multiplicative ℕ × M →* S →+* S :=
+  MonoidHom.noncommCoprod (powersHom (S →+* S) f)
+    { toFun := MulSemiringAction.toRingHom M S
+      map_one' := TauCeti.MulSemiringAction.toRingHom_one M S
+      map_mul' := TauCeti.MulSemiringAction.toRingHom_mul } fun n g ↦ by
+    rw [powersHom_apply]
+    exact Commute.pow_left (RingHom.ext (hf g)) n.toAdd
+
+/-- `(n, g)` acts through `f.powProdHom hf` by `x ↦ f^[n] (g • x)`. -/
+@[simp]
+theorem powProdHom_apply_apply (f : S →+* S) (hf : ∀ (g : M) (x : S), f (g • x) = g • f x)
+    (a : Multiplicative ℕ × M) (x : S) :
+    f.powProdHom hf a x = f^[a.1.toAdd] (a.2 • x) := by
+  rw [powProdHom, MonoidHom.noncommCoprod_apply]
+  simp
+
+end RingHom
 
 namespace TauCeti
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.BCris.Plus
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.BMax.Plus
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.Cyclotomic
+import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.Algebra.Ring.Action.End
 import TauCeti.RingTheory.Perfectoid.PeriodRing.Comparison.Basic
@@ -24,9 +25,9 @@ logarithm, is therefore stable under these maps.
 Let `R` be a domain such that the kernel of Fontaine's map `θ : W(R♭) → R` is principal. Then the
 logarithm is injective, even after composition with `B⁺_cris → B⁺_max`. If `R` has a primitive
 compatible system `ε` of `p`-power roots of unity, the period lines of `B⁺_cris` and `B⁺_max` are
-one-dimensional, with basis `t = log [ε]`. Another system `η` changes `t` by a unit of `ℤ_p`, so the
-line does not depend on `ε`. The nonzero elements of the line of `B⁺_max` are nonzerodivisors, and
-`B_max` is also the localization of `B⁺_max` away from `μ = [ε] - 1`.
+one-dimensional, with basis `t = log [ε]`. Another primitive system `η` changes `t` by a unit of
+`ℤ_p`, so the line does not depend on `ε`. The nonzero elements of the line of `B⁺_max` are
+nonzerodivisors.
 
 ## Main results
 
@@ -257,12 +258,14 @@ theorem algebraMap_tateLogarithm_ne_zero :
 
 include hε
 
-/-- The period line of `B⁺_cris` has dimension one if `R` has a primitive root system. -/
+/-- Let `R` be a domain such that the kernel of Fontaine's map is principal. If `R` has a primitive
+root system, then the period line of `B⁺_cris` has dimension one. -/
 theorem BCrisPlus.finrank_periodLine : Module.finrank ℚ_[p] (periodLine p R) = 1 := by
   rw [periodLine_eq_span p hε]
   exact finrank_span_singleton (algebraMap_tateLogarithm_ne_zero p h hε)
 
-/-- The period line of `B⁺_max` has dimension one if `R` has a primitive root system. -/
+/-- Let `R` be a domain such that the kernel of Fontaine's map is principal. If `R` has a primitive
+root system, then the period line of `B⁺_max` has dimension one. -/
 theorem BMaxPlus.finrank_periodLine : Module.finrank ℚ_[p] (periodLine p R) = 1 := by
   rw [periodLine_eq_span p hε]
   exact finrank_span_singleton (toBMaxPlus_tateLogarithm_ne_zero p hε h)

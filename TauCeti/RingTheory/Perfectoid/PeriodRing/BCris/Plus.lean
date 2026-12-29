@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.ACris.Basic
-import TauCeti.Algebra.Ring.Action.End
 
 /-!
 # Structures on the period ring `B⁺_cris`
@@ -56,6 +55,12 @@ theorem algebraMap_injective : Function.Injective (algebraMap (ACris p R) (BCris
 /-- The ring `B⁺_cris(R)` is not zero, because `A_cris(R)` is not zero. -/
 instance instNontrivial : Nontrivial (BCrisPlus p R) :=
   (algebraMap_injective p R).nontrivial
+
+variable (R) in
+/-- `p` is a unit of `B⁺_cris`. -/
+theorem isUnit_natCast : IsUnit (p : BCrisPlus p R) := by
+  simpa only [map_natCast] using
+    IsLocalization.Away.algebraMap_isUnit (S := BCrisPlus p R) (p : ACris p R)
 
 section Map
 
@@ -191,15 +196,11 @@ theorem smul_def (g : G) (x : BCrisPlus p R) :
   (rfl)
 
 /-- A monoid acting on `R` by ring endomorphisms acts on `B⁺_cris(R)` by functoriality. -/
-instance instMulSemiringAction : MulSemiringAction G (BCrisPlus p R) where
-  one_smul x := by rw [smul_def, MulSemiringAction.toRingHom_one, map_id, AlgHom.id_apply]
-  mul_smul g h x := by
-    rw [smul_def, MulSemiringAction.toRingHom_mul, map_comp, AlgHom.comp_apply, ← smul_def,
-      ← smul_def]
-  smul_zero _ := map_zero _
-  smul_add _ := map_add _
-  smul_one _ := map_one _
-  smul_mul _ := map_mul _
+instance instMulSemiringAction : MulSemiringAction G (BCrisPlus p R) :=
+  TauCeti.MulSemiringAction.ofMonoidHom
+    (TauCeti.MulSemiringAction.mapRingEnd G (fun e : R →+* R ↦ (map p e : _ →+* BCrisPlus p R))
+      (by rw [map_id, AlgHom.id_toRingHom]) fun g h ↦ by rw [map_comp, AlgHom.comp_toRingHom])
+    fun g x ↦ by rw [TauCeti.MulSemiringAction.mapRingEnd_apply, smul_def, RingHom.coe_coe]
 
 theorem smul_algebraMap (g : G) (x : ACris p R) :
     g • algebraMap (ACris p R) (BCrisPlus p R) x =
@@ -218,10 +219,10 @@ instance : SMulCommClass G ℤ_[p] (BCrisPlus p R) :=
 /-- A ring homomorphism which intertwines actions on `R` and `S` induces a map which intertwines the
 actions on `B⁺_cris(R)` and `B⁺_cris(S)`. -/
 theorem map_smul_of_map_smul {f : R →+* S} {g : G} {h : H} (hf : ∀ r, f (g • r) = h • f r)
-    (x : BCrisPlus p R) : map p f (g • x) = h • map p f x := by
-  have hcomp : f.comp (MulSemiringAction.toRingHom G R g) =
-      (MulSemiringAction.toRingHom H S h).comp f := RingHom.ext hf
-  rw [smul_def, smul_def, ← AlgHom.comp_apply, ← AlgHom.comp_apply, ← map_comp, ← map_comp, hcomp]
+    (x : BCrisPlus p R) : map p f (g • x) = h • map p f x :=
+  TauCeti.MulSemiringAction.map_transport_of_map_smul (F'' := fun f ↦ map p f)
+    (fun f e x ↦ by rw [map_comp, AlgHom.comp_apply])
+    (fun e f x ↦ by rw [map_comp, AlgHom.comp_apply]) hf x
 
 /-- The Frobenius of `B⁺_cris` commutes with the action. -/
 @[simp]

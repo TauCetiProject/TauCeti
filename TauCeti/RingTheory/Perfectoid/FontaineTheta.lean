@@ -202,8 +202,9 @@ section Kernel
 variable {A : Type*} [CommRing A] {p : ℕ} [Fact p.Prime] [Fact ¬IsUnit (p : A)]
   [IsAdicComplete (span {(p : A)}) A]
 
-/-- If `ξ ∈ ker θ`, then `A♭` is complete for the zeroth Witt coordinate of `ξ`. -/
-private theorem isAdicComplete_span_coeff_zero_of_mem_ker {ξ : WittVector p (PreTilt A p)}
+/-- If `ξ ∈ ker θ`, then the tilt `A♭` is adically complete for the zeroth Witt coordinate
+of `ξ`. -/
+theorem isAdicComplete_span_coeff_zero_of_mem_ker_fontaineTheta {ξ : WittVector p (PreTilt A p)}
     (hξ : ξ ∈ RingHom.ker (fontaineTheta A p)) :
     IsAdicComplete (span {ξ.coeff 0}) (PreTilt A p) :=
   Perfection.isAdicComplete_span_singleton_of_coeff_zero_eq_zero <|
@@ -214,7 +215,7 @@ private theorem isAdicComplete_span_coeff_zero_of_mem_ker {ξ : WittVector p (Pr
 theorem isAdicComplete_span_pair_of_mem_ker_fontaineTheta {ξ : WittVector p (PreTilt A p)}
     (hξ : ξ ∈ RingHom.ker (fontaineTheta A p)) :
     IsAdicComplete (span {(p : WittVector p (PreTilt A p)), ξ}) (WittVector p (PreTilt A p)) :=
-  have := isAdicComplete_span_coeff_zero_of_mem_ker hξ
+  have := isAdicComplete_span_coeff_zero_of_mem_ker_fontaineTheta hξ
   isAdicComplete_span_pair_of_dvd_coeff_zero (ϖ := ξ.coeff 0) (by simp) dvd_rfl
 
 /-- **Zeroth Witt coordinates of `ker θ` lie in the Jacobson radical.** If `ξ ∈ ker θ`, its zeroth
@@ -222,7 +223,7 @@ Witt coordinate `ξ₀ ∈ A♭` reduces modulo `p` to `θ ξ = 0` (`WittVector.
 `PreTilt A p` is `(ξ₀)`-adically complete and `ξ₀` lies in its Jacobson radical. -/
 theorem coeff_zero_mem_jacobson_of_mem_ker_fontaineTheta {ξ : WittVector p (PreTilt A p)}
     (hξ : ξ ∈ RingHom.ker (fontaineTheta A p)) : ξ.coeff 0 ∈ Ring.jacobson (PreTilt A p) :=
-  have := isAdicComplete_span_coeff_zero_of_mem_ker hξ
+  have := isAdicComplete_span_coeff_zero_of_mem_ker_fontaineTheta hξ
   IsAdicComplete.le_jacobson _ (mem_span_singleton_self _)
 
 /-- If `ξ` generates the kernel of Fontaine's map, it is a unit multiple of every distinguished

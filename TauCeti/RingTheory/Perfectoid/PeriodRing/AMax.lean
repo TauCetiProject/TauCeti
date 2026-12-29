@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Ring.Action.End
 public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Functoriality
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Action
-import TauCeti.Algebra.Ring.Action.End
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.AdicCompletion.Localization.Subalgebra
 
@@ -209,15 +209,11 @@ theorem smul_def (g : G) (x : AMax p R) :
   (rfl)
 
 /-- A monoid acting on `R` by ring endomorphisms acts on `A_max(R)` by functoriality. -/
-instance instMulSemiringAction : MulSemiringAction G (AMax p R) where
-  one_smul x := by rw [smul_def, MulSemiringAction.toRingHom_one, map_id, AlgHom.id_apply]
-  mul_smul g h x := by
-    rw [smul_def, MulSemiringAction.toRingHom_mul, map_comp, AlgHom.comp_apply, ← smul_def,
-      ← smul_def]
-  smul_zero _ := map_zero _
-  smul_add _ := map_add _
-  smul_one _ := map_one _
-  smul_mul _ := map_mul _
+instance instMulSemiringAction : MulSemiringAction G (AMax p R) :=
+  TauCeti.MulSemiringAction.ofMonoidHom
+    (TauCeti.MulSemiringAction.mapRingEnd G (fun e : R →+* R ↦ (map p e : _ →+* AMax p R))
+      (by rw [map_id, AlgHom.id_toRingHom]) fun g h ↦ by rw [map_comp, AlgHom.comp_toRingHom])
+    fun g x ↦ by rw [TauCeti.MulSemiringAction.mapRingEnd_apply, smul_def, RingHom.coe_coe]
 
 @[simp]
 theorem smul_algebraMap (g : G) (w : WittVector p (PreTilt R p)) :
@@ -236,10 +232,10 @@ instance : SMulCommClass G ℤ_[p] (AMax p R) :=
 actions on `A_max(R)` and `A_max(S)`. The acting monoids may differ, as for the restriction of an
 action to a subgroup. -/
 theorem map_smul_of_map_smul {f : R →+* S} {g : G} {h : H} (hf : ∀ r, f (g • r) = h • f r)
-    (x : AMax p R) : map p f (g • x) = h • map p f x := by
-  have hcomp : f.comp (MulSemiringAction.toRingHom G R g) =
-      (MulSemiringAction.toRingHom H S h).comp f := RingHom.ext hf
-  rw [smul_def, smul_def, ← AlgHom.comp_apply, ← AlgHom.comp_apply, ← map_comp, ← map_comp, hcomp]
+    (x : AMax p R) : map p f (g • x) = h • map p f x :=
+  TauCeti.MulSemiringAction.map_transport_of_map_smul (F'' := fun f ↦ map p f)
+    (fun f e x ↦ by rw [map_comp, AlgHom.comp_apply])
+    (fun e f x ↦ by rw [map_comp, AlgHom.comp_apply]) hf x
 
 /-- The Frobenius of `A_max` commutes with the action. -/
 @[simp]

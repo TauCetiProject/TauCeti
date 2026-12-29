@@ -67,15 +67,13 @@ section FrobeniusToBCris
 variable (R) in
 /-- The factorization `B_max → B_cris` of the Frobenius of `B_max`: the extension of
 `frobeniusToBCrisPlus`, which sends nonzero periods to nonzero periods. No hypothesis on `R` is
-needed.
-
-Roadmap section: PadicPeriodRings §5.2. -/
+needed. -/
 def frobeniusToBCris : BMax p R →ₐ[ℚ_[p]] BCris p R :=
-  Localization.nonzeroClosureMap (frobeniusToBCrisPlus p R) mapsTo_frobeniusToBCrisPlus_periodLine
+  AlgHom.nonzeroClosureMap (frobeniusToBCrisPlus p R) mapsTo_frobeniusToBCrisPlus_periodLine
 
 variable (R) in
 /-- `frobeniusToBCris` is the localization of `frobeniusToBCrisPlus`. -/
-theorem frobeniusToBCris_def : frobeniusToBCris p R = Localization.nonzeroClosureMap
+theorem frobeniusToBCris_def : frobeniusToBCris p R = AlgHom.nonzeroClosureMap
     (frobeniusToBCrisPlus p R) mapsTo_frobeniusToBCrisPlus_periodLine := (rfl)
 
 /-- `frobeniusToBCris` extends `frobeniusToBCrisPlus`. This is not a simp lemma, because `simp`
@@ -83,7 +81,7 @@ times out on its left-hand side while searching for unrelated instances. -/
 theorem frobeniusToBCris_algebraMap (y : BMaxPlus p R) :
     frobeniusToBCris p R (algebraMap (BMaxPlus p R) (BMax p R) y) =
       algebraMap (BCrisPlus p R) (BCris p R) (frobeniusToBCrisPlus p R y) :=
-  Localization.nonzeroClosureMap_algebraMap ..
+  AlgHom.nonzeroClosureMap_algebraMap ..
 
 /-- `frobeniusToBCris` extends the Witt vector Frobenius. -/
 @[simp]
@@ -98,24 +96,24 @@ theorem eq_frobeniusToBCris {g : BMax p R →+* BCris p R}
     (hg : ∀ y, g (algebraMap (BMaxPlus p R) (BMax p R) y) =
       algebraMap (BCrisPlus p R) (BCris p R) (frobeniusToBCrisPlus p R y)) :
     g = frobeniusToBCris p R :=
-  Localization.eq_nonzeroClosureMap _ mapsTo_frobeniusToBCrisPlus_periodLine hg
+  AlgHom.eq_nonzeroClosureMap _ mapsTo_frobeniusToBCrisPlus_periodLine hg
 
-/-- `frobeniusToBCris` is natural in the ring. -/
+/-- `frobeniusToBCris` is natural in the ring, for a ring homomorphism which sends nonzero periods of
+`B⁺_cris` to nonzero periods. -/
 theorem frobeniusToBCris_map (f : R →+* S)
     (hc : Set.MapsTo (BCrisPlus.map p f)
       {x | x ∈ BCrisPlus.periodLine p R ∧ x ≠ 0} {y | y ∈ BCrisPlus.periodLine p S ∧ y ≠ 0})
-    (hm : Set.MapsTo (BMaxPlus.map p f)
-      {x | x ∈ BMaxPlus.periodLine p R ∧ x ≠ 0} {y | y ∈ BMaxPlus.periodLine p S ∧ y ≠ 0})
     (y : BMax p R) :
-    frobeniusToBCris p S (BMax.map p f hm y) = BCris.map p f hc (frobeniusToBCris p R y) := by
+    frobeniusToBCris p S (BMax.map p f (BMaxPlus.mapsTo_map_periodLine_of_bCrisPlus hc) y) =
+      BCris.map p f hc (frobeniusToBCris p R y) := by
   rw [frobeniusToBCris_def, frobeniusToBCris_def, BMax.map_def, BCris.map_def]
-  exact Localization.nonzeroClosureMap_comm hm mapsTo_frobeniusToBCrisPlus_periodLine
+  exact AlgHom.nonzeroClosureMap_comm _ mapsTo_frobeniusToBCrisPlus_periodLine
     mapsTo_frobeniusToBCrisPlus_periodLine hc (frobeniusToBCrisPlus_map p f) y
 
 /-- The Frobenius factorization `B_max → B_cris` is equivariant for a group acting on `R`. -/
 theorem frobeniusToBCris_smul {G : Type*} [Group G] [MulSemiringAction G R] (g : G) (y : BMax p R) :
     frobeniusToBCris p R (g • y) = g • frobeniusToBCris p R y :=
-  frobeniusToBCris_map p _ _ _ y
+  frobeniusToBCris_map p _ (BCrisPlus.mapsTo_smul_periodLine g) y
 
 end FrobeniusToBCris
 
@@ -123,23 +121,21 @@ section ToBMax
 
 variable (R) in
 /-- The comparison map `B_cris → B_max`: the extension of `B⁺_cris → B⁺_max`, which sends nonzero
-periods to nonzero periods. No hypothesis on `R` is needed.
-
-Roadmap section: PadicPeriodRings §5.2. -/
+periods to nonzero periods. No hypothesis on `R` is needed. -/
 def toBMax : BCris p R →ₐ[ℚ_[p]] BMax p R :=
-  Localization.nonzeroClosureMap (toBMaxPlus p R) mapsTo_toBMaxPlus_periodLine
+  AlgHom.nonzeroClosureMap (toBMaxPlus p R) mapsTo_toBMaxPlus_periodLine
 
 variable (R) in
 /-- `toBMax` is the localization of `toBMaxPlus`. -/
 theorem toBMax_def : toBMax p R =
-    Localization.nonzeroClosureMap (toBMaxPlus p R) mapsTo_toBMaxPlus_periodLine := (rfl)
+    AlgHom.nonzeroClosureMap (toBMaxPlus p R) mapsTo_toBMaxPlus_periodLine := (rfl)
 
 /-- `toBMax` extends `toBMaxPlus`. This is not a simp lemma, because `simp` times out on its
 left-hand side while searching for unrelated instances. -/
 theorem toBMax_algebraMap (x : BCrisPlus p R) :
     toBMax p R (algebraMap (BCrisPlus p R) (BCris p R) x) =
       algebraMap (BMaxPlus p R) (BMax p R) (toBMaxPlus p R x) :=
-  Localization.nonzeroClosureMap_algebraMap ..
+  AlgHom.nonzeroClosureMap_algebraMap ..
 
 /-- The comparison map `B_cris → B_max` is the identity on `A_inf`. -/
 @[simp]
@@ -154,7 +150,7 @@ theorem toBMax_algebraMap_wittVector (w : WittVector p (PreTilt R p)) :
 theorem eq_toBMax {g : BCris p R →+* BMax p R}
     (hg : ∀ x, g (algebraMap (BCrisPlus p R) (BCris p R) x) =
       algebraMap (BMaxPlus p R) (BMax p R) (toBMaxPlus p R x)) : g = toBMax p R :=
-  Localization.eq_nonzeroClosureMap _ _ hg
+  AlgHom.eq_nonzeroClosureMap _ _ hg
 
 /-- The comparison map `B_cris → B_max` is injective, if `ker θ` is generated by an element `ξ` with
 `p, ξ` weakly regular. The ring `R` need not be a domain, because `B⁺_cris → B⁺_max` is injective
@@ -163,7 +159,7 @@ theorem toBMax_injective (h : ∃ ξ : WittVector p (PreTilt R p),
     RingHom.ker (fontaineTheta R p) = Ideal.span {ξ} ∧
       IsWeaklyRegular (WittVector p (PreTilt R p)) [(p : WittVector p (PreTilt R p)), ξ]) :
     Function.Injective (toBMax p R) :=
-  Localization.nonzeroClosureMap_injective_of_map_eq _ (toBMaxPlus_injective p h)
+  AlgHom.nonzeroClosureMap_injective_of_map_eq _ (toBMaxPlus_injective p h)
     (BMaxPlus.periodLine_def p R).symm
 
 /-- The composite `B_max → B_cris → B_max` is the Frobenius of `B_max`. -/
@@ -171,14 +167,14 @@ theorem toBMax_injective (h : ∃ ξ : WittVector p (PreTilt R p),
 theorem toBMax_frobeniusToBCris (y : BMax p R) :
     toBMax p R (frobeniusToBCris p R y) = BMax.frobenius p R y := by
   rw [toBMax_def, frobeniusToBCris_def, BMax.frobenius_def]
-  exact Localization.nonzeroClosureMap_apply_eq _ _ _ (toBMaxPlus_frobeniusToBCrisPlus p) y
+  exact AlgHom.nonzeroClosureMap_apply_eq _ _ _ (toBMaxPlus_frobeniusToBCrisPlus p) y
 
 /-- The composite `B_cris → B_max → B_cris` is the Frobenius of `B_cris`. -/
 @[simp]
 theorem frobeniusToBCris_toBMax (x : BCris p R) :
     frobeniusToBCris p R (toBMax p R x) = BCris.frobenius p R x := by
   rw [toBMax_def, frobeniusToBCris_def, BCris.frobenius_def]
-  exact Localization.nonzeroClosureMap_apply_eq _ _ _ (frobeniusToBCrisPlus_toBMaxPlus p) x
+  exact AlgHom.nonzeroClosureMap_apply_eq _ _ _ (frobeniusToBCrisPlus_toBMaxPlus p) x
 
 /-- The comparison map `B_cris → B_max` commutes with the Frobenius endomorphisms. -/
 theorem frobenius_toBMax (x : BCris p R) :
@@ -190,21 +186,21 @@ theorem range_frobenius_subset_range_toBMax :
     Set.range (BMax.frobenius p R) ⊆ Set.range (toBMax p R) :=
   Set.range_subset_iff.mpr fun y ↦ ⟨frobeniusToBCris p R y, toBMax_frobeniusToBCris p y⟩
 
-/-- The comparison map `B_cris → B_max` is natural in the ring. -/
+/-- The comparison map `B_cris → B_max` is natural in the ring, for a ring homomorphism which sends
+nonzero periods of `B⁺_cris` to nonzero periods. -/
 theorem toBMax_map (f : R →+* S)
     (hc : Set.MapsTo (BCrisPlus.map p f)
       {x | x ∈ BCrisPlus.periodLine p R ∧ x ≠ 0} {y | y ∈ BCrisPlus.periodLine p S ∧ y ≠ 0})
-    (hm : Set.MapsTo (BMaxPlus.map p f)
-      {x | x ∈ BMaxPlus.periodLine p R ∧ x ≠ 0} {y | y ∈ BMaxPlus.periodLine p S ∧ y ≠ 0})
     (x : BCris p R) :
-    toBMax p S (BCris.map p f hc x) = BMax.map p f hm (toBMax p R x) := by
+    toBMax p S (BCris.map p f hc x) =
+      BMax.map p f (BMaxPlus.mapsTo_map_periodLine_of_bCrisPlus hc) (toBMax p R x) := by
   rw [toBMax_def, toBMax_def, BMax.map_def, BCris.map_def]
-  exact Localization.nonzeroClosureMap_comm hc _ _ hm (toBMaxPlus_map p f) x
+  exact AlgHom.nonzeroClosureMap_comm hc _ _ _ (toBMaxPlus_map p f) x
 
 /-- The comparison map `B_cris → B_max` is equivariant for a group acting on `R`. -/
 theorem toBMax_smul {G : Type*} [Group G] [MulSemiringAction G R] (g : G) (x : BCris p R) :
     toBMax p R (g • x) = g • toBMax p R x :=
-  toBMax_map p _ _ _ x
+  toBMax_map p _ (BCrisPlus.mapsTo_smul_periodLine g) x
 
 end ToBMax
 
@@ -215,9 +211,7 @@ local notation "B_max^φ" => AlgHom.equalizer (BMax.frobenius p R) (AlgHom.id �
 
 variable (R) in
 /-- The maps `toBMax` and `frobeniusToBCris` restrict to inverse isomorphisms of `ℚ_p`-algebras
-`B_cris^{φ=1} ≃ B_max^{φ=1}`.
-
-Roadmap section: PadicPeriodRings §5.2. -/
+`B_cris^{φ=1} ≃ B_max^{φ=1}`. -/
 def bMaxFrobeniusEqualizerEquiv : B_cris^φ ≃ₐ[ℚ_[p]] B_max^φ :=
   AlgHom.equalizerIdEquivOfFactor (toBMax p R) (frobeniusToBCris p R) (toBMax_frobeniusToBCris p)
     (frobeniusToBCris_toBMax p)

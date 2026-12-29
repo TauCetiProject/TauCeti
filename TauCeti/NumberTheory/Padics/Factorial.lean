@@ -30,6 +30,7 @@ one-parameter subgroup. Divisibility by each fixed prime power suffices for the 
   `v_p(n!) = v_p(⌊n / pʰ⌋!) + ∑_{k = 1}^{h} ⌊n / pᵏ⌋`.
 * `TauCeti.sub_one_mul_padicValNat_factorial_pow`: Legendre's formula for `(pᵏ)!`,
   `(p - 1) v_p((pᵏ)!) = pᵏ - 1`, and its real form `TauCeti.cast_multiplicity_factorial_pow`.
+* `TauCeti.sub_padicValNat_factorial_add_two`: the recursion for `n - v_p(n!)`.
 * `TauCeti.multiplicity_factorial_lt_div`, `TauCeti.multiplicity_factorial_le_div`: Legendre's
   bound `v_p(n!) < n / (p - 1)` for `n ≠ 0`, and its non-strict form for every `n`.
 * `TauCeti.norm_factorial_eq_norm_factorial_div_mul_pow`,
@@ -250,6 +251,19 @@ theorem norm_prod_factorial_eq_rpow (p : ℕ) [Fact p.Prime] {K : Type*} [Semino
   rw [Finsupp.prod, ← Nat.cast_prod, norm_natCast_eq_norm_padic (p := p),
     Padic.norm_natCast_eq_rpow (Finset.prod_ne_zero_iff.2 fun _ _ ↦ Nat.factorial_ne_zero _),
     Nat.padicValNat_def, Finsupp.prod]
+
+/-- The recursion for `n - v_p(n!)`, in truncated subtraction: `v_p((n + 1)!) = v_p(n + 1) + v_p(n!)`,
+and `v_p(m!) ≤ m`. -/
+theorem sub_padicValNat_factorial_add_two (p : ℕ) [Fact p.Prime] (n : ℕ) :
+    n - padicValNat p n.factorial + 2 =
+      (n + 1 - padicValNat p (n + 1).factorial) + padicValNat p (n + 1) + 1 := by
+  simp only [Nat.padicValNat_def]
+  have h1 : multiplicity p (n + 1).factorial =
+      multiplicity p (n + 1) + multiplicity p n.factorial := by
+    rw [Nat.factorial_succ, Nat.multiplicity_mul n.succ_ne_zero n.factorial_ne_zero]
+  have h2 := multiplicity_factorial_le p (n + 1)
+  have h3 := multiplicity_factorial_le p n
+  omega
 
 open Nat in
 /-- In `ℤ_p`, `n!` has the norm of `⌊n / pʰ⌋! p ^ (∑_{k = 1}^{h} ⌊n / pᵏ⌋)`: by Legendre's formula

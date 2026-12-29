@@ -112,13 +112,15 @@ noncomputable def awayNatCastEquivₐ (e : A ≃ₐ[R] B) :
 theorem coe_awayNatCastEquivₐ (e : A ≃ₐ[R] B) :
     ⇑(awayNatCastEquivₐ n e) = awayNatCastMap n (e : A →+* B) := by
   rw [awayNatCastMap_def n _ (Submonoid.powers_le.mpr (by simp))]
-  rfl
+  exact congrArg DFunLike.coe (IsLocalization.algEquivOfAlgEquiv_eq_map
+    (S := Localization.Away (n : A)) (Q := Localization.Away (n : B)) (h := e)
+    (by rw [Submonoid.map_powers, map_natCast]))
 
 @[simp]
 theorem coe_awayNatCastEquivₐ_symm (e : A ≃ₐ[R] B) :
     ⇑(awayNatCastEquivₐ n e).symm = awayNatCastMap n (e.symm : B →+* A) := by
-  rw [awayNatCastMap_def n _ (Submonoid.powers_le.mpr (by simp))]
-  rfl
+  rw [awayNatCastEquivₐ, IsLocalization.algEquivOfAlgEquiv_symm]
+  exact coe_awayNatCastEquivₐ n e.symm
 
 end Equiv
 

@@ -54,25 +54,17 @@ variable (p : ℕ) [Fact p.Prime] (R : Type*) [CommRing R] [Fact ¬IsUnit (p : R
   [IsAdicComplete (Ideal.span {(p : R)}) R]
 
 /-- The integral crystalline period ring `A_cris` of `R`: the `p`-adic completion of the
-divided-power envelope `A_inf[x ^ n / n! | x ∈ ker θ]`.
-
-Roadmap section: PadicPeriodRings §4.3. -/
+divided-power envelope `A_inf[x ^ n / n! | x ∈ ker θ]`. -/
 abbrev ACris := periodPDEnvelopeOfIdeal.Completion p (RingHom.ker (fontaineTheta R p))
 
-/-- The ring `B⁺_cris = A_cris[1/p]` of `R`.
-
-Roadmap section: PadicPeriodRings §5.1. -/
+/-- The ring `B⁺_cris = A_cris[1/p]` of `R`. -/
 abbrev BCrisPlus := Localization.Away (p : ACris p R)
 
 /-- The integral maximal period ring `A_max` of `R`: the `p`-adic completion of
-`A_inf[x / p | x ∈ ker θ]`.
-
-Roadmap section: PadicPeriodRings §5.2. -/
+`A_inf[x / p | x ∈ ker θ]`. -/
 abbrev AMax := periodMaxEnvelopeOfIdeal.Completion p (RingHom.ker (fontaineTheta R p))
 
-/-- The ring `B⁺_max = A_max[1/p]` of `R`.
-
-Roadmap section: PadicPeriodRings §5.2. -/
+/-- The ring `B⁺_max = A_max[1/p]` of `R`. -/
 abbrev BMaxPlus := Localization.Away (p : AMax p R)
 
 /-- The rational scalars of `B⁺_cris = A_cris[1/p]`, extending the `p`-adic integer scalars of

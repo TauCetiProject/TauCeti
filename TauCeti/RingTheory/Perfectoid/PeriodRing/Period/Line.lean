@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Perfectoid.PeriodRing.Comparison.Basic
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.Comparison.Injective
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.RationalLogarithm
 import Mathlib.RingTheory.Flat.Localization
+import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
 
 /-!
@@ -36,6 +37,8 @@ the line of `B⁺_cris` are nonzerodivisors.
   `mapsTo_toBMaxPlus_periodLine`: nonzero elements go to nonzero elements.
 * `BCrisPlus.mapsTo_map_periodLine_of_injective`, `BMaxPlus.mapsTo_map_periodLine_of_injective`: the
   case of an injective homomorphism `R → S`.
+* `BMaxPlus.mapsTo_map_periodLine_of_bCrisPlus`: if nonzero elements of the line of `B⁺_cris(R)` go
+  to nonzero elements, then so do those of the line of `B⁺_max(R)`.
 * `BCrisPlus.finrank_periodLine_of_mem`, `BMaxPlus.finrank_periodLine_of_mem`: the dimension.
 * `BCrisPlus.nonzeroClosure_periodLine_le_nonZeroDivisors`: nonzero periods are nonzerodivisors of
   `B⁺_cris`.
@@ -125,6 +128,17 @@ theorem mapsTo_frobeniusToBCrisPlus_periodLine :
     exact Submodule.smul_mem _ _ hx
   · rw [← toBMaxPlus_frobeniusToBCrisPlus, h, map_zero]
 
+/-- If the map induced by `f` sends nonzero elements of the period line of `B⁺_cris(R)` to nonzero
+elements of that of `B⁺_cris(S)`, then the same holds for the period lines of `B⁺_max`. -/
+theorem BMaxPlus.mapsTo_map_periodLine_of_bCrisPlus {f : R →+* S}
+    (hf : Set.MapsTo (BCrisPlus.map p f) {x | x ∈ BCrisPlus.periodLine p R ∧ x ≠ 0}
+      {y | y ∈ BCrisPlus.periodLine p S ∧ y ≠ 0}) :
+    Set.MapsTo (map p f) {x | x ∈ periodLine p R ∧ x ≠ 0} {y | y ∈ periodLine p S ∧ y ≠ 0} := by
+  refine fun y hy ↦ ⟨map_mem_periodLine f hy.1, ?_⟩
+  obtain ⟨x, hx, rfl⟩ := mem_periodLine_iff.mp hy.1
+  rw [← toBMaxPlus_map]
+  exact (mapsTo_toBMaxPlus_periodLine (hf ⟨hx, fun h0 ↦ hy.2 (by rw [h0, map_zero])⟩)).2
+
 section Injective
 
 variable [IsDomain S] (h : (RingHom.ker (fontaineTheta S p)).IsPrincipal) {f : R →+* S}
@@ -153,12 +167,8 @@ theorem BCrisPlus.mapsTo_map_periodLine_of_injective :
 injective homomorphism `R → S` sends nonzero elements of the period line of `B⁺_max(R)` to nonzero
 elements of the period line of `B⁺_max(S)`. -/
 theorem BMaxPlus.mapsTo_map_periodLine_of_injective :
-    Set.MapsTo (map p f) {x | x ∈ periodLine p R ∧ x ≠ 0} {y | y ∈ periodLine p S ∧ y ≠ 0} := by
-  refine fun y hy ↦ ⟨map_mem_periodLine f hy.1, ?_⟩
-  obtain ⟨x, hx, rfl⟩ := mem_periodLine_iff.mp hy.1
-  rw [← toBMaxPlus_map]
-  exact (mapsTo_toBMaxPlus_periodLine (BCrisPlus.mapsTo_map_periodLine_of_injective h hf
-    ⟨hx, fun h0 ↦ hy.2 (by rw [h0, map_zero])⟩)).2
+    Set.MapsTo (map p f) {x | x ∈ periodLine p R ∧ x ≠ 0} {y | y ∈ periodLine p S ∧ y ≠ 0} :=
+  mapsTo_map_periodLine_of_bCrisPlus (BCrisPlus.mapsTo_map_periodLine_of_injective h hf)
 
 end Injective
 

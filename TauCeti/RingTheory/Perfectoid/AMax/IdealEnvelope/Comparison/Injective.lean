@@ -7,9 +7,8 @@ module
 
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.XiAdic.Completion
 public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.AdicCompletion
-public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Comparison.Basic
 import TauCeti.RingTheory.AdicCompletion.Basic
-import TauCeti.RingTheory.AdicCompletion.Quotient
+import TauCeti.RingTheory.AdicCompletion.Localization.Quotient
 import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.XiAdic.Injective
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Approximation
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Divisibility
@@ -55,11 +54,12 @@ variable {p : ℕ} {A : Type*} [CommRing A] {I : Ideal A} [IsAdicComplete (span 
 namespace periodMaxEnvelopeOfIdeal.Completion
 
 /-- Modulo `J ^ n`, the image of an element of the completion of `A[I/p]` lies in `p ^ (-n) A`. -/
-private theorem exists_natCast_pow_mul_evalₐ_eq {ξ : A} (hξ : I = span {ξ})
+private theorem exists_natCast_pow_mul_evalₐ_eq
     (h : ∃ ξ : A, I = span {ξ} ∧ IsWeaklyRegular A [(p : A), ξ]) (n : ℕ) (y : Completion p I) :
     ∃ a : A, (p : Localization.Away (p : A) ⧸ J ^ n) ^ n *
       AdicCompletion.evalₐ J n (toAdicCompletion hJ h (algebraMap _ _ y)) =
         Ideal.Quotient.mk (J ^ n) (algebraMap A _ a) := by
+  obtain ⟨ξ, hξ, -⟩ := id h
   obtain ⟨a, z, hz⟩ := exists_natCast_pow_mul_eq_algebraMap_add
     (ξ := ⟨ξ, hξ ▸ mem_span_singleton_self ξ⟩) hξ (ν := ξ) (b := 0) (by simp) n y
   refine ⟨a, ?_⟩
@@ -77,44 +77,6 @@ private theorem exists_natCast_pow_mul_evalₐ_eq {ξ : A} (hξ : I = span {ξ})
   have hz' := congrArg F hz
   simp only [map_mul, map_add, map_pow, map_natCast, hF, h0, zero_mul, add_zero] at hz'
   exact hz'
-
-include hJ in
-/-- An element of `A[1/p] ⧸ J ^ n` is zero if its `p ^ n`-multiple is divisible by every power of
-`p` in the image of `A`. -/
-private theorem eq_zero_of_forall_exists_natCast_pow_mul {ξ : A} (hξ : I = span {ξ})
-    (hreg : IsWeaklyRegular A [(p : A), ξ]) {n : ℕ} {u : Localization.Away (p : A) ⧸ J ^ n}
-    (hu : ∀ k : ℕ, ∃ a : A, (p : Localization.Away (p : A) ⧸ J ^ n) ^ n * u =
-      (p : Localization.Away (p : A) ⧸ J ^ n) ^ k * Ideal.Quotient.mk (J ^ n) (algebraMap A _ a)) :
-    u = 0 := by
-  have hJ' : J ^ n = span {algebraMap A (Localization.Away (p : A)) ξ ^ n} := by
-    rw [hJ, hξ, map_span, Set.image_singleton, span_singleton_pow]
-  -- `A ⧸ (ξ ^ n)` embeds in `A[1/p] ⧸ J ^ n`
-  have hinj (a : A) (ha : Ideal.Quotient.mk (J ^ n) (algebraMap A _ a) = 0) :
-      a ∈ span {ξ ^ n} := by
-    rw [Ideal.Quotient.eq_zero_iff_mem, hJ', mem_span_singleton,
-      ← algebraMap_pow_dvd_ofInvertP_iff hξ hreg, AlgHom.commutes] at ha
-    exact mem_span_singleton.mpr ((algebraMap_pow_dvd_algebraMap_iff
-      (ξ := ⟨ξ, hξ ▸ mem_span_singleton_self ξ⟩) hξ hreg).mp ha)
-  have hp : IsUnit (p : Localization.Away (p : A) ⧸ J ^ n) := by
-    simpa using (IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : A))
-      (p : A)).map (Ideal.Quotient.mk (J ^ n))
-  obtain ⟨a, ha⟩ := hu 0
-  rw [pow_zero, one_mul] at ha
-  have ha0 : Ideal.Quotient.mk (span {ξ ^ n}) a = 0 := by
-    have := hreg.isAdicComplete_quotient_span_pow n
-    refine IsHausdorff.eq_zero_of_forall_pow_dvd (Ideal.Quotient.mk (span {ξ ^ n}) (p : A))
-      fun k ↦ ?_
-    obtain ⟨b, hb⟩ := hu k
-    refine ⟨Ideal.Quotient.mk _ b, ?_⟩
-    rw [← map_pow, ← map_mul, ← sub_eq_zero, ← map_sub, Ideal.Quotient.eq_zero_iff_mem]
-    refine hinj _ ?_
-    rw [map_sub, map_sub, ← ha, hb]
-    simp
-  refine (hp.pow n).mul_right_eq_zero.mp ?_
-  rw [ha, Ideal.Quotient.eq_zero_iff_mem, hJ']
-  obtain ⟨c, rfl⟩ := mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp ha0)
-  rw [map_mul, map_pow]
-  exact mul_mem_right _ _ (mem_span_singleton_self _)
 
 end periodMaxEnvelopeOfIdeal.Completion
 
@@ -138,8 +100,11 @@ private theorem ringHom_ext_of_exists_natCast_pow_mul_evalₐ_eq {ξ : A} (hξ :
     (hG : ∀ (n : ℕ) (y : Completion p I), ∃ a : A,
       (p : Localization.Away (p : A) ⧸ J ^ n) ^ n * AdicCompletion.evalₐ J n (G y) =
         Ideal.Quotient.mk (J ^ n) (algebraMap A _ a)) : F = G := by
+  have hJ' (n : ℕ) : J ^ n = span {algebraMap A (Localization.Away (p : A)) ξ ^ n} := by
+    rw [hJ, hξ, map_span, Set.image_singleton, span_singleton_pow]
   refine RingHom.ext fun x ↦ AdicCompletion.ext_evalₐ fun n ↦ sub_eq_zero.mp <|
-    eq_zero_of_forall_exists_natCast_pow_mul hJ hξ hreg fun k ↦ ?_
+    hreg.eq_zero_of_forall_exists_pow_mul_eq (hJ' n) (m := n) fun k ↦ ?_
+  simp only [map_natCast]
   obtain ⟨d, y, hy⟩ := AdicCompletion.exists_algebraMap_pow_dvd_sub x k
   obtain ⟨a, ha⟩ := hF n y
   obtain ⟨b, hb⟩ := hG n y
@@ -191,7 +156,7 @@ theorem toAdicCompletion_completionToMax {ξ : A} (hξ : I = span {ξ})
   have hbF (n : ℕ) (y : Completion p I) : ∃ a : A,
       (p : Localization.Away (p : A) ⧸ J ^ n) ^ n * AdicCompletion.evalₐ J n (F y) =
         Ideal.Quotient.mk (J ^ n) (algebraMap A _ a) :=
-    exists_natCast_pow_mul_evalₐ_eq hJ hξ h n _
+    exists_natCast_pow_mul_evalₐ_eq hJ h n _
   have hbG (n : ℕ) (y : Completion p I) : ∃ a : A,
       (p : Localization.Away (p : A) ⧸ J ^ n) ^ n * AdicCompletion.evalₐ J n (G y) =
         Ideal.Quotient.mk (J ^ n) (algebraMap A _ a) := by

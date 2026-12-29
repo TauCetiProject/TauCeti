@@ -48,9 +48,7 @@ local notation "Dhat" => Completion p I
 local notation "Phat" => periodPDEnvelopeCompletion p A ξ
 
 /-- For a generator `ξ` of `I`, the isomorphism obtained by inverting `p` in the presentation of the
-completed envelope of `I` as the completed divided-power envelope of `ξ`.
-
-Roadmap section: PadicPeriodRings §5.1. -/
+completed envelope of `I` as the completed divided-power envelope of `ξ`. -/
 abbrev localizationAwayPresentation (h : I = span {ξ}) :
     Localization.Away (p : Dhat) ≃ₐ[A] Localization.Away (p : Phat) :=
   Localization.awayNatCastEquivₐ p (presentation p h)

@@ -43,7 +43,10 @@ descending from `grh-lean`, https://github.com/lsernau/grh-lean, Copyright 2026 
 `New.Period.xi_pow_dvd_of_algebraMap_BPlus_dvd`, `New.Period.Amax.exists_lift_quotient`,
 `New.Period.dvd_of_algebraMap_BPlus_dvd`) and `src/Lib/PadicHodge/Kisin/Bicommutant.lean`
 (`New.Lift.Chart.dvd_of_dvd_E_pow_mul`), generalized from `A_inf` to a principal ideal of a
-commutative ring.
+commutative ring. The result `natCast_pow_dvd_algebraMap_of_mem_pow` is adapted and generalized from
+`grh-lean` (https://github.com/lsernau/grh-lean, commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`src/Lib/PadicComparison/Crystalline/ComparisonMap.lean` (`New.Variety.exists_crysPeriodAlgebra`).
 
 ## References
 

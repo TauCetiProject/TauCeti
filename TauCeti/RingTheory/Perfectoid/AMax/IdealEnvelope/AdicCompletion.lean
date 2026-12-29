@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Completion
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.RingHom
 import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
+import TauCeti.RingTheory.Localization.Away.Subalgebra
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Approximation
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Divisibility
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Reduction
@@ -85,19 +86,14 @@ theorem coe_ofInvertP : (ofInvertP p I : _ →+* Localization.Away (p : Completi
 theorem ofInvertP_coe (d : periodMaxEnvelopeOfIdeal p I) :
     ofInvertP p I (d : Localization.Away (p : A)) =
       algebraMap (Completion p I) _ (algebraMap (periodMaxEnvelopeOfIdeal p I) _ d) := by
-  obtain ⟨k, a, ha⟩ := IsLocalization.Away.surj (p : A) (d : Localization.Away (p : A))
-  have hd : d * (p : periodMaxEnvelopeOfIdeal p I) ^ k = algebraMap A _ a :=
-    Subtype.ext (by simpa using ha)
-  have hu : IsUnit ((p : Localization.Away (p : Completion p I)) ^ k) := by
-    simpa using (IsLocalization.Away.algebraMap_isUnit
-      (S := Localization.Away (p : Completion p I)) (p : Completion p I)).pow k
-  refine hu.mul_right_cancel ?_
-  have h₁ := congrArg (ofInvertP p I) ha
-  have h₂ := congrArg (algebraMap (Completion p I) (Localization.Away (p : Completion p I)))
-    (congrArg (algebraMap _ (Completion p I)) hd)
-  simp only [map_mul, map_pow, map_natCast, AlgHom.commutes,
-    ← IsScalarTower.algebraMap_apply] at h₁ h₂
-  rw [h₁, ← h₂, IsScalarTower.algebraMap_apply _ (Completion p I)]
+  have hp : IsUnit (p : Localization.Away (p : Completion p I)) := by
+    simpa using IsLocalization.Away.algebraMap_isUnit
+      (S := Localization.Away (p : Completion p I)) (p : Completion p I)
+  exact RingHom.congr_fun ((periodMaxEnvelopeOfIdeal p I).ringHom_ext_of_isLocalizationAway p
+    (E := Localization.Away (p : Completion p I)) (hp.isSMulRegular _)
+    (f := (ofInvertP p I : _ →+* _).comp (periodMaxEnvelopeOfIdeal p I).val.toRingHom)
+    (g := (algebraMap (Completion p I) _).comp (algebraMap _ _)) fun a ↦ by
+      simp [← IsScalarTower.algebraMap_apply]) d
 
 variable {p I} [IsAdicComplete (span {(p : A)}) A]
 
@@ -213,7 +209,7 @@ theorem algebraMap_pow_dvd_toAdicCompletion_iff {ξ : A} (hξ : I = span {ξ}) {
     algebraMap A (AdicCompletion J (Localization.Away (p : A))) ξ ^ n ∣ toAdicCompletion hJ h y ↔
       algebraMap A (Localization.Away (p : Completion p I)) ξ ^ n ∣ y := by
   rw [toAdicCompletion_apply]
-  exact AdicCompletion.algebraMap_pow_dvd_symm_algebraMap_iff _ (by
+  exact AlgEquiv.algebraMap_pow_dvd_symm_algebraMap_iff _ (by
     rw [hξ, map_span, Set.image_singleton])
 
 /-- The map from `Â[1/p]` to the `I`-adic completion of `A[1/p]` is injective. -/

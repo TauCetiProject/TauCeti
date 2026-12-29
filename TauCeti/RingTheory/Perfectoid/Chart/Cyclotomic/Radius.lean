@@ -226,19 +226,6 @@ private theorem exists_mul_eq_mul_teichmuller_pow_sub_one {n : ℕ} (hn : n ≠ 
   · rw [← c.coe_frobE]
     simpa using map_dvd c.S.subtype (c.z_dvd_frobE_sub_p (b + 1))
 
-/-- The exponents of the successive approximation: `v_p((n + 1)!) = v_p(n + 1) + v_p(n!)`, and
-`v_p(m!) ≤ m`. -/
-private theorem sub_padicValNat_factorial_add_two (p : ℕ) [Fact p.Prime] (n : ℕ) :
-    n - padicValNat p n.factorial + 2 =
-      (n + 1 - padicValNat p (n + 1).factorial) + padicValNat p (n + 1) + 1 := by
-  simp only [Nat.padicValNat_def]
-  have h1 : multiplicity p (n + 1).factorial =
-      multiplicity p (n + 1) + multiplicity p n.factorial := by
-    rw [Nat.factorial_succ, Nat.multiplicity_mul n.succ_ne_zero n.factorial_ne_zero]
-  have h2 := multiplicity_factorial_le p (n + 1)
-  have h3 := multiplicity_factorial_le p n
-  omega
-
 include hε in
 /-- The image of `φ⁻¹(μ) z ^ n` in `B⁺_max` is a nonzerodivisor. -/
 private theorem algebraMap_frobeniusEquiv_symm_mu_mul_z_pow_mem_nonZeroDivisors [CompleteSpace C]

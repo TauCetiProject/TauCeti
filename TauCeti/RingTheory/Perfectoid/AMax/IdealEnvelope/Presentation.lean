@@ -125,9 +125,7 @@ section Presentation
 variable {P : Type*} [CommRing P] [Algebra A P] (e : P ≃ₐ[A] periodMaxEnvelopeOfIdeal p I)
 
 /-- The isomorphism from the `p`-adic completion of `P` to that of `A[I/p]` induced by a
-presentation `e : P ≃ₐ[A] A[I/p]`, for example by `adjoinEquiv` or `adjoinRootEquiv`.
-
-Roadmap section: PadicPeriodRings §5.2. -/
+presentation `e : P ≃ₐ[A] A[I/p]`, for example by `adjoinEquiv` or `adjoinRootEquiv`. -/
 def equivOfPresentation : AdicCompletion (span {(p : P)}) P ≃ₐ[A] Completion p I :=
   AdicCompletion.congrₐ e (Ideal.map_span_natCast (e : P →+* periodMaxEnvelopeOfIdeal p I) p)
 
@@ -146,15 +144,14 @@ theorem equivOfPresentation_symm_algebraMap (x : periodMaxEnvelopeOfIdeal p I) :
 
 /-- The inverse of the completed presentation sends the fraction `x / p` to the image in the
 completion of `P` of the element of `P` which `e` sends to `x / p`. -/
+@[simp]
 theorem equivOfPresentation_symm_divP (x : I) :
     (equivOfPresentation e).symm (divP p I x) =
       algebraMap P (AdicCompletion (span {(p : P)}) P)
         (e.symm (periodMaxEnvelopeOfIdeal.divP p I x)) := by
   rw [← algebraMap_divP, equivOfPresentation_symm_algebraMap]
 
-/-- The isomorphism obtained from `equivOfPresentation e` by inverting `p`.
-
-Roadmap section: PadicPeriodRings §5.2. -/
+/-- The isomorphism obtained from `equivOfPresentation e` by inverting `p`. -/
 abbrev localizationAwayEquivOfPresentation :
     Localization.Away (p : AdicCompletion (span {(p : P)}) P) ≃ₐ[A]
       Localization.Away (p : Completion p I) :=

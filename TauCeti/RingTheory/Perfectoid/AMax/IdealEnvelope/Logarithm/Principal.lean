@@ -31,6 +31,15 @@ The names are in the namespace `TauCeti.periodPDEnvelopeOfIdeal`.
 * `algebraMap_completionToMax_logOneAdd_mu_ne_zero`: it is not zero if `I + (p) ≠ W(S)`.
 * `algebraMap_completionToMax_logOneAdd_mu_ne_zero_of_fontaineTheta_eq_zero`: the same for a
   tilt, if `θ(ξ) = 0`.
+
+## Provenance
+
+The nonvanishing of the period corresponds to a result of the community Riemann hypothesis
+repository (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`,
+Apache 2.0, Copyright 2026 Anthropic, PBC, descending from `grh-lean`,
+https://github.com/lsernau/grh-lean), `src/Lib/PadicHodge/PeriodRings/CrystallineRings.lean`. The
+proof here is different: it uses the unit relation between `log [ε]` and `μ` and the regularity
+of `μ`.
 -/
 
 public section

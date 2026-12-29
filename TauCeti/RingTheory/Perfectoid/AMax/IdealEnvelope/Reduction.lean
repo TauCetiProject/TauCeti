@@ -9,7 +9,8 @@ public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Principal
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Multiplicity
 import TauCeti.RingTheory.AdicCompletion.Principal
-import TauCeti.RingTheory.Ideal.Quotient.EquivOfEqKer
+import TauCeti.RingTheory.AdicCompletion.Algebra
+import TauCeti.RingTheory.Ideal.AffineBlowup.RegularPair
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Approximation
 import TauCeti.RingTheory.Regular.PrimePair
 
@@ -70,35 +71,66 @@ namespace TauCeti.periodMaxEnvelopeOfIdeal.Completion
 
 variable {p : ℕ} {A : Type*} [CommRing A] {I : Ideal A}
 
-variable (p I) in
-/-- `p` vanishes in the polynomial ring over `A ⧸ (I + (p))`. -/
-theorem natCast_polynomial_quotient_eq_zero : (p : (A ⧸ (I ⊔ span {(p : A)}))[X]) = 0 := by
-  rw [← map_natCast C, ← map_natCast (Ideal.Quotient.mk _), Ideal.Quotient.eq_zero_iff_mem.mpr
-    (mem_sup_right (mem_span_singleton_self _)), map_zero]
-
-/-- The polynomial ring over `A ⧸ (I + (p))` is `p`-adically complete, because `p` vanishes. -/
-instance : IsAdicComplete (span {(p : (A ⧸ (I ⊔ span {(p : A)}))[X])})
-    (A ⧸ (I ⊔ span {(p : A)}))[X] := by
-  rw [natCast_polynomial_quotient_eq_zero]
-  infer_instance
-
 variable {ξ : I} (hI : I = span {(ξ : A)}) (hreg : IsWeaklyRegular A [(p : A), (ξ : A)])
+
+include hI in
+private theorem span_natCast_pair_eq : span {(p : A), (ξ : A)} = I ⊔ span {(p : A)} := by
+  rw [span_insert, sup_comm, ← hI]
+
+/-- If `ξ` generates `I` and `p, ξ` is weakly regular, then the quotient by `p` of the completion of
+`A[I/p]` is the polynomial ring over `A ⧸ (I + (p))` in the variable `ξ / p`. The completion and
+`A[I/p]` have the same quotient, which is the exceptional fibre of the affine blowup of `(p, ξ)`. -/
+def quotientSpanNatCastEquiv :
+    Completion p I ⧸ span {(p : Completion p I)} ≃+* (A ⧸ (I ⊔ span {(p : A)}))[X] :=
+  (quotEquivOfEq (by rw [pow_one, map_span_natCast])).trans <|
+    (AdicCompletion.quotientMapPowAlgEquiv (I := span {(p : periodMaxEnvelopeOfIdeal p I)})
+      (Submodule.fg_span_singleton _) 1).toRingEquiv.trans <|
+    (quotientEquiv _ _
+      (Subalgebra.equivOfEq _ _ (affineBlowup_span_pair_eq hI).symm).toRingEquiv
+      (by simp [map_span])).trans <|
+    (affineBlowupQuotEquivPolynomial (Localization.Away (p : A)) hreg).toRingEquiv.trans <|
+    mapEquiv (quotEquivOfEq (span_natCast_pair_eq hI))
 
 /-- Let `ξ` generate `I`, with `p, ξ` weakly regular. The reduction modulo `p` of the completion of
 `A[I/p]` is the homomorphism to `(A ⧸ (I + (p)))[X]` which reduces `A` and sends `ξ / p` to `X`. -/
 def reductionModP : Completion p I →+* (A ⧸ (I ⊔ span {(p : A)}))[X] :=
-  liftOfSpanSingleton hI hreg (C.comp (Ideal.Quotient.mk _)) X (by
-    rw [natCast_polynomial_quotient_eq_zero, zero_mul, RingHom.comp_apply,
-      Ideal.Quotient.eq_zero_iff_mem.mpr (mem_sup_left ξ.property), map_zero])
+  (quotientSpanNatCastEquiv hI hreg).toRingHom.comp (Ideal.Quotient.mk _)
+
+@[simp]
+theorem quotientSpanNatCastEquiv_mk (y : Completion p I) :
+    quotientSpanNatCastEquiv hI hreg (Ideal.Quotient.mk _ y) = reductionModP hI hreg y :=
+  (rfl)
+
+/-- On `A[I/p]`, the reduction modulo `p` is the projection to the exceptional fibre. -/
+private theorem reductionModP_algebraMap_envelope (d : periodMaxEnvelopeOfIdeal p I) :
+    reductionModP hI hreg (algebraMap _ (Completion p I) d) =
+      (affineBlowupQuotEquivPolynomial (Localization.Away (p : A)) hreg (Ideal.Quotient.mk _
+        (Subalgebra.equivOfEq _ _ (affineBlowup_span_pair_eq hI).symm d))).map
+          (quotEquivOfEq (span_natCast_pair_eq (p := p) hI) : A ⧸ span {(p : A), (ξ : A)} →+*
+            A ⧸ (I ⊔ span {(p : A)})) := by
+  have h : AdicCompletion.evalₐ (span {(p : periodMaxEnvelopeOfIdeal p I)}) 1
+      (algebraMap _ (Completion p I) d) = Ideal.Quotient.mk _ d := AlgHom.commutes _ d
+  rw [← quotientSpanNatCastEquiv_mk, quotientSpanNatCastEquiv]
+  simp only [RingEquiv.trans_apply, quotEquivOfEq_mk, AlgEquiv.coe_toRingEquiv, mapEquiv_apply]
+  exact congrArg (fun y ↦ ((affineBlowupQuotEquivPolynomial (Localization.Away (p : A)) hreg)
+      (quotientEquiv _ _ _ _ y)).map _) ((AdicCompletion.quotientMapPowAlgEquiv_mk _ 1 _).trans h)
 
 @[simp]
 theorem reductionModP_algebraMap (a : A) :
-    reductionModP hI hreg (algebraMap A (Completion p I) a) = C (Ideal.Quotient.mk _ a) :=
-  liftOfSpanSingleton_algebraMap ..
+    reductionModP hI hreg (algebraMap A (Completion p I) a) = C (Ideal.Quotient.mk _ a) := by
+  rw [IsScalarTower.algebraMap_apply A (periodMaxEnvelopeOfIdeal p I) (Completion p I),
+    reductionModP_algebraMap_envelope, AlgEquiv.commutes, Ideal.Quotient.mk_algebraMap,
+    AlgEquiv.commutes, Polynomial.algebraMap_apply, map_C]
+  simp
 
 @[simp]
-theorem reductionModP_divP : reductionModP hI hreg (divP p I ξ) = X :=
-  liftOfSpanSingleton_divP ..
+theorem reductionModP_divP : reductionModP hI hreg (divP p I ξ) = X := by
+  have h : Subalgebra.equivOfEq _ _ (affineBlowup_span_pair_eq hI).symm
+      (periodMaxEnvelopeOfIdeal.divP p I ξ) =
+        affineBlowupChartRatio (Localization.Away (p : A)) (p : A) (ξ : A) :=
+    Subtype.ext (by simp)
+  rw [← algebraMap_divP, reductionModP_algebraMap_envelope, h,
+    affineBlowupQuotEquivPolynomial_mk_affineBlowupChartRatio, map_X]
 
 /-- The reduction modulo `p` sends `P(ξ / p)` to the reduction of `P`. -/
 @[simp]
@@ -109,44 +141,20 @@ theorem reductionModP_aeval (P : A[X]) :
     Polynomial.ringHom_ext (fun a ↦ by simp) (by simp)
   simpa using DFunLike.congr_fun h P
 
+/-- The kernel of the reduction modulo `p` is generated by `p`. -/
+theorem ker_reductionModP : RingHom.ker (reductionModP hI hreg) = span {(p : Completion p I)} := by
+  rw [reductionModP, RingHom.ker_comp_of_injective _ (quotientSpanNatCastEquiv hI hreg).injective,
+    mk_ker]
+
 /-- An element of the completion of `A[I/p]` is divisible by `p` exactly when its reduction
 vanishes. -/
 theorem natCast_dvd_iff_reductionModP_eq_zero (y : Completion p I) :
     (p : Completion p I) ∣ y ↔ reductionModP hI hreg y = 0 := by
-  have hp : reductionModP hI hreg (p : Completion p I) = 0 := by
-    rw [map_natCast, natCast_polynomial_quotient_eq_zero]
-  refine ⟨fun ⟨z, hz⟩ ↦ by rw [hz, map_mul, hp, zero_mul], fun hy ↦ ?_⟩
-  -- `y` is congruent modulo `p` to some `P(ξ / p)`, and the coefficients of `P` lie in `I + (p)`
-  obtain ⟨P, w, rfl⟩ := exists_eq_aeval_add_natCast_mul hI y
-  rw [map_add, map_mul, hp, zero_mul, add_zero, reductionModP_aeval] at hy
-  have hP : P ∈ (I ⊔ span {(p : A)}).map (algebraMap A A[X]) := by
-    rw [algebraMap_eq, ← mk_ker (I := I ⊔ span {(p : A)}), ← ker_mapRingHom, RingHom.mem_ker,
-      coe_mapRingHom, hy]
-  have h := mem_map_of_mem (aeval (divP p I ξ)).toRingHom hP
-  rw [Ideal.map_map, AlgHom.toRingHom_eq_coe, AlgHom.comp_algebraMap] at h
-  exact dvd_add (mem_span_singleton.mp (map_algebraMap_sup_span_natCast_le p I h))
-    (dvd_mul_right _ _)
+  rw [← RingHom.mem_ker, ker_reductionModP, mem_span_singleton]
 
-/-- The kernel of the reduction modulo `p` is generated by `p`. -/
-theorem ker_reductionModP : RingHom.ker (reductionModP hI hreg) = span {(p : Completion p I)} := by
-  ext y
-  rw [RingHom.mem_ker, mem_span_singleton, natCast_dvd_iff_reductionModP_eq_zero]
-
-/-- The reduction modulo `p` is surjective: polynomials over `A ⧸ (I + (p))` lift to `A`. -/
-theorem reductionModP_surjective : Function.Surjective (reductionModP hI hreg) := fun f ↦ by
-  obtain ⟨P, rfl⟩ := Polynomial.map_surjective _ Ideal.Quotient.mk_surjective f
-  exact ⟨_, reductionModP_aeval hI hreg P⟩
-
-/-- If `ξ` generates `I` and `p, ξ` is weakly regular, then the quotient by `p` of the completion of
-`A[I/p]` is the polynomial ring over `A ⧸ (I + (p))` in the variable `ξ / p`. -/
-def quotientSpanNatCastEquiv :
-    Completion p I ⧸ span {(p : Completion p I)} ≃+* (A ⧸ (I ⊔ span {(p : A)}))[X] :=
-  RingHom.quotientEquivOfEqKer (reductionModP_surjective hI hreg) (ker_reductionModP hI hreg).symm
-
-@[simp]
-theorem quotientSpanNatCastEquiv_mk (y : Completion p I) :
-    quotientSpanNatCastEquiv hI hreg (Ideal.Quotient.mk _ y) = reductionModP hI hreg y :=
-  RingHom.quotientEquivOfEqKer_mk _ _ y
+/-- The reduction modulo `p` is surjective. -/
+theorem reductionModP_surjective : Function.Surjective (reductionModP hI hreg) :=
+  (quotientSpanNatCastEquiv hI hreg).surjective.comp Ideal.Quotient.mk_surjective
 
 include hI hreg
 

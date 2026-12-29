@@ -8,11 +8,11 @@ module
 public import TauCeti.RingTheory.Perfectoid.BDeRham.AlgebraicClosure
 public import TauCeti.RingTheory.Perfectoid.BDeRham.PadicComplex
 public import TauCeti.RingTheory.Perfectoid.Chart.BMaxPlus
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.LocalizedGalois
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.BDeRham.Basic
 
 import TauCeti.RingTheory.DiscreteValuationRing.ResidueRatio
 import TauCeti.RingTheory.Perfectoid.Chart.Divisibility
-import TauCeti.RingTheory.WittVector.FiniteField
+import TauCeti.RingTheory.WittVector.AlgebraicRatio
 
 /-!
 # Algebraic ratios of elements of `B_max` over a chart
@@ -70,67 +70,6 @@ open scoped TauCeti.Perfectoid.ACris
 namespace TauCeti.Perfectoid.Chart
 
 variable {p : ℕ} [Fact p.Prime] {f : ℕ}
-
-/-- Descent of an algebraic ratio `β`, in a domain `L` containing `M`, to the Witt vectors of the
-finite field fixed by the `p ^ f`-power Frobenius, along coordinates of `M` that preserve ratios by
-`β`. It is applied to `B⁺_max`, its localization `B_max` and the field `B_dR`, but stated for
-arbitrary rings because instance search on the period rings is slow. -/
-private theorem exists_natCast_pow_mul_eq_mul_of_coordinates {P M B L ι : Type*}
-    [CommRing P] [CharP P p] [IsDomain P] [Algebra ℤ_[p] (WittVector p P)] (hf : f ≠ 0)
-    [CommRing M] [Algebra (WittVector p P) M] [Algebra ℤ_[p] M] [Algebra ℚ_[p] M]
-    [IsScalarTower ℤ_[p] (WittVector p P) M] [IsScalarTower ℤ_[p] ℚ_[p] M]
-    (hpM : IsUnit (p : M)) [CommRing B] [Algebra M B] [Algebra (WittVector p P) B]
-    [IsScalarTower (WittVector p P) M B] (T : Submonoid M) [IsLocalization T B]
-    [CommRing L] [IsDomain L] [Algebra ℚ_[p] L] {i : M →ₐ[ℚ_[p]] L} (hi : Function.Injective i)
-    {g : B →+* L} (hg : ∀ x, g (algebraMap M B x) = i x)
-    {z : M} (hz : ∀ x : M, (∀ n : ℕ, z ^ n ∣ x) → x = 0)
-    {S : Set M} (hsat : ∀ n x, IsLeftRegular (z ^ n) → z ^ n * x ∈ S → x ∈ S)
-    (hdec : ∀ x ∈ S, ∀ᶠ m : ℕ in Filter.atTop,
-      ∃ w : WittVector p (frobeniusFixedSubring P p f), ∃ u ∈ S, (p : M) ^ m * x =
-        algebraMap (WittVector p P) M
-          (WittVector.map (frobeniusFixedSubring P p f).subtype w) + z * u)
-    {β : L} (hβ : IsIntegral ℚ_[p] β) (coord : ι → M → M) (hmem : ∀ l x, coord l x ∈ S)
-    (hsep : ∀ x, (∀ l, coord l x = 0) → x = 0)
-    (hratio : ∀ l {x y : M}, i x = β * i y → i (coord l x) = β * i (coord l y))
-    {a b : B} (hab : g a = β * g b) :
-    ∃ (r : ℕ) (w : WittVector p (frobeniusFixedSubring P p f)),
-      (p : B) ^ r * a = algebraMap (WittVector p P) B
-        (WittVector.map (frobeniusFixedSubring P p f).subtype w) * b := by
-  have := hi.isDomain i.toRingHom
-  let : Algebra M L := i.toRingHom.toAlgebra
-  let : Algebra B L := g.toAlgebra
-  have : IsScalarTower ℚ_[p] M L := .of_algebraMap_eq fun x ↦ (i.commutes x).symm
-  have : IsScalarTower M B L := .of_algebraMap_eq fun x ↦ (hg x).symm
-  have : FaithfulSMul M L := (faithfulSMul_iff_algebraMap_injective M L).mpr hi
-  -- the generic descent along separating coordinates, for `Λ → M → B → L`
-  set k := frobeniusFixedSubring P p f
-  let : Field k := (isField_frobeniusFixedSubring P p hf).toField
-  have : Finite k := finite_frobeniusFixedSubring P p f hf
-  let : Algebra (WittVector p k) M :=
-    ((algebraMap (WittVector p P) M).comp (WittVector.map k.subtype)).toAlgebra
-  let : Algebra (WittVector p k) B := ((algebraMap M B).comp (algebraMap _ M)).toAlgebra
-  let : Algebra (WittVector p k) L := ((algebraMap M L).comp (algebraMap _ M)).toAlgebra
-  have : IsScalarTower (WittVector p k) M B := .of_algebraMap_eq fun _ ↦ rfl
-  have : IsScalarTower (WittVector p k) M L := .of_algebraMap_eq fun _ ↦ rfl
-  have : IsScalarTower (WittVector p k) B L := IsScalarTower.to₁₃₄ (WittVector p k) M B L
-  have hcop : IsCoprime z (algebraMap (WittVector p k) M p) := by
-    rw [map_natCast]
-    obtain ⟨u, hu⟩ := hpM
-    exact ⟨0, ↑u⁻¹, by rw [← hu, zero_mul, zero_add, u.inv_mul]⟩
-  obtain ⟨r, w, h⟩ :=
-    (WittVector.irreducible p (k := k)).exists_pow_smul_eq_smul_of_localization_ratio (M := T)
-      (fun w ↦ (((TauCeti.WittVector.isIntegral_map_frobeniusFixedSubring hf w).algebraMap
-        (B := M)).tower_top (A := ℚ_[p])).algebraMap) hcop hz
-      (fun n x h0 ↦ hsat n x (IsRegular.of_ne_zero h0).left)
-      (fun y hy ↦ (hdec y hy).mono
-        fun m ⟨w, u, _, h⟩ ↦ ⟨w, u, by rwa [Algebra.smul_def, map_pow, map_natCast]⟩)
-      hβ coord hmem hsep hratio hab
-  refine ⟨r, w, ?_⟩
-  simp only [Algebra.smul_def, map_pow, map_natCast] at h
-  rw [h, IsScalarTower.algebraMap_apply (WittVector p k) M B,
-    IsScalarTower.algebraMap_apply (WittVector p P) M B]
-  -- `algebraMap (W k) M` is by construction the composite through `W(P)`
-  rfl
 
 section PadicComplex
 
@@ -201,7 +140,7 @@ theorem exists_natCast_pow_mul_eq_mul_of_toBDeRham_eq_mul {α : PadicAlgCl p} {n
   have : IsDomain (BDeRham 𝓞_ℂ_[p] p) := (bDeRham_isField p ℂ_[p] 𝓞_ℂ_[p]).isDomain
   have hinj := algebraMap_bDeRhamPlus_injective 𝓞_ℂ_[p] p c.ker_fontaineTheta_eq_span_E
     (maximalIdeal_bDeRhamPlus_of_isAlgClosed p ℂ_[p] 𝓞_ℂ_[p])
-  exact exists_natCast_pow_mul_eq_mul_of_coordinates c.f_ne_zero (BMaxPlus.isUnit_natCast p _)
+  exact TauCeti.WittVector.exists_natCast_pow_mul_eq_mul_of_coordinates c.f_ne_zero
     (BMaxPlus.periodLine p 𝓞_ℂ_[p]).nonzeroClosure
     (i := (IsScalarTower.toAlgHom ℚ_[p] (BDeRhamPlus 𝓞_ℂ_[p] p) (BDeRham 𝓞_ℂ_[p] p)).comp ι)
     (hinj.comp (BMaxPlus.toBDeRhamPlus_injective p _))

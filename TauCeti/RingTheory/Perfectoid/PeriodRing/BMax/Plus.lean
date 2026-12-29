@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.AMax
-import TauCeti.Algebra.Ring.Action.End
 
 /-!
 # Structures on the period ring `B⁺_max`
@@ -201,15 +200,11 @@ theorem smul_def (g : G) (x : BMaxPlus p R) :
   (rfl)
 
 /-- A monoid acting on `R` by ring endomorphisms acts on `B⁺_max(R)` by functoriality. -/
-instance instMulSemiringAction : MulSemiringAction G (BMaxPlus p R) where
-  one_smul x := by rw [smul_def, MulSemiringAction.toRingHom_one, map_id, AlgHom.id_apply]
-  mul_smul g h x := by
-    rw [smul_def, MulSemiringAction.toRingHom_mul, map_comp, AlgHom.comp_apply, ← smul_def,
-      ← smul_def]
-  smul_zero _ := map_zero _
-  smul_add _ := map_add _
-  smul_one _ := map_one _
-  smul_mul _ := map_mul _
+instance instMulSemiringAction : MulSemiringAction G (BMaxPlus p R) :=
+  TauCeti.MulSemiringAction.ofMonoidHom
+    (TauCeti.MulSemiringAction.mapRingEnd G (fun e : R →+* R ↦ (map p e : _ →+* BMaxPlus p R))
+      (by rw [map_id, AlgHom.id_toRingHom]) fun g h ↦ by rw [map_comp, AlgHom.comp_toRingHom])
+    fun g x ↦ by rw [TauCeti.MulSemiringAction.mapRingEnd_apply, smul_def, RingHom.coe_coe]
 
 theorem smul_algebraMap (g : G) (x : AMax p R) :
     g • algebraMap (AMax p R) (BMaxPlus p R) x =
@@ -228,10 +223,10 @@ instance : SMulCommClass G ℤ_[p] (BMaxPlus p R) :=
 /-- A ring homomorphism which intertwines actions on `R` and `S` induces a map which intertwines the
 actions on `B⁺_max(R)` and `B⁺_max(S)`. -/
 theorem map_smul_of_map_smul {f : R →+* S} {g : G} {h : H} (hf : ∀ r, f (g • r) = h • f r)
-    (x : BMaxPlus p R) : map p f (g • x) = h • map p f x := by
-  have hcomp : f.comp (MulSemiringAction.toRingHom G R g) =
-      (MulSemiringAction.toRingHom H S h).comp f := RingHom.ext hf
-  rw [smul_def, smul_def, ← AlgHom.comp_apply, ← AlgHom.comp_apply, ← map_comp, ← map_comp, hcomp]
+    (x : BMaxPlus p R) : map p f (g • x) = h • map p f x :=
+  TauCeti.MulSemiringAction.map_transport_of_map_smul (F'' := fun f ↦ map p f)
+    (fun f e x ↦ by rw [map_comp, AlgHom.comp_apply])
+    (fun e f x ↦ by rw [map_comp, AlgHom.comp_apply]) hf x
 
 /-- The Frobenius of `B⁺_max` commutes with the action. -/
 @[simp]

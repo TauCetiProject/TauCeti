@@ -149,12 +149,12 @@ acts on `W(R)` by ring endomorphisms, `(n, g)` acting by `φ ^ n ∘ g` with `φ
 Frobenius. This is an action because `φ` commutes with the action of `G`. -/
 noncomputable def frobeniusPowSMulHom :
     Multiplicative ℕ × G →* (WittVector p R →+* WittVector p R) :=
-  TauCeti.MulSemiringAction.powProdHom frobenius frobenius_smul
+  RingHom.powProdHom frobenius frobenius_smul
 
 /-- `(n, g) ∈ ℕ × G` acts on `W(R)` by `φ ^ n ∘ g`. -/
 @[simp]
 theorem frobeniusPowSMulHom_apply (x : Multiplicative ℕ × G) (w : WittVector p R) :
     frobeniusPowSMulHom p G R x w = frobenius^[x.1.toAdd] (x.2 • w) :=
-  TauCeti.MulSemiringAction.powProdHom_apply_apply ..
+  RingHom.powProdHom_apply_apply ..
 
 end WittVector

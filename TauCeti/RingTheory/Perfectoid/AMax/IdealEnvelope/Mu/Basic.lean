@@ -29,6 +29,13 @@ This file computes with `μ = φ⁻¹(μ) ξ` in the completion of `W(S)[I/p]`, 
   `φ⁻¹(μ) (ξ / p)` lies in the Jacobson radical.
 * `TauCeti.periodMaxEnvelopeOfIdeal.Completion.natCast_pow_dvd_algebraMap_iterate_frobenius_mu`:
   `p ^ (k + 1)` divides `φ ^ k μ`.
+
+## Provenance
+
+The proof of `natCast_pow_dvd_algebraMap_iterate_frobenius_mu` is adapted and generalized from
+`grh-lean` (https://github.com/lsernau/grh-lean, commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`src/Lib/PadicComparison/Crystalline/ComparisonMap.lean` (`New.Variety.exists_crysPeriodAlgebra`).
 -/
 
 public section

@@ -221,7 +221,9 @@ theorem maxPeriodsAlong_comp {Γ' : Type*} [Monoid Γ'] (φ : Γ' →* Γ) (l' :
   haveI := BMax.smulCommClass_mulSemiringActionComp p R j
   letI := BMax.mulSemiringActionComp p R (j.comp φ)
   haveI := BMax.smulCommClass_mulSemiringActionComp p R (j.comp φ)
-  ρ.periodInvariantsFilter_comp φ (fun _ _ ↦ rfl) l'
+  ρ.periodInvariantsFilter_comp φ (fun γ b ↦ by
+    rw [BMax.mulSemiringActionComp_smul_def, BMax.mulSemiringActionComp_smul_def,
+      MonoidHom.comp_apply]) l'
 
 variable {R} {j}
 
@@ -279,8 +281,9 @@ theorem periodUnit_zpow_neg_tmul_mem_maxPeriodsAlong {c : ℤ} {x : T}
   letI := BMax.mulSemiringActionComp p R j
   haveI := BMax.smulCommClass_mulSemiringActionComp p R j
   Representation.tmul_mem_periodInvariantsFilter hρ
-    (.of_forall fun γ ↦
-      BMax.zpow_smul_smul_periodUnit_zpow_neg ht h0 (hχ (j γ)) c)
+    (.of_forall fun γ ↦ by
+      rw [BMax.mulSemiringActionComp_smul_def]
+      exact BMax.zpow_smul_smul_periodUnit_zpow_neg ht h0 (hχ (j γ)) c)
 
 include ht h0
 
@@ -295,8 +298,9 @@ theorem maxAdmissibleAlong_of_zpow {c : ℤ}
   have := BMax.smulCommClass_mulSemiringActionComp p R j
   exact Representation.periodComparisonFilter_surjective_of_smul_smul_eq _ _
     (BMax.periodUnit ht h0 ^ (-c)).isUnit hρ
-    (.of_forall fun γ ↦
-      BMax.zpow_smul_smul_periodUnit_zpow_neg ht h0 (hχ (j γ)) c)
+    (.of_forall fun γ ↦ by
+      rw [BMax.mulSemiringActionComp_smul_def]
+      exact BMax.zpow_smul_smul_periodUnit_zpow_neg ht h0 (hχ (j γ)) c)
 
 end PeriodCharacter
 
@@ -324,7 +328,7 @@ private theorem exists_mem_periodLine_smul_eq (K : Type*) [Field K] [Algebra ℚ
       (PreTilt.tateModuleEquiv 𝓞_ℂ_[p] p hε.toTateSubgroup))
   refine ⟨_, ht, toBMaxPlus_tateLogarithm_ne_zero p hε isPrincipal_ker_fontaineTheta,
     fun σ ↦ ?_⟩
-  rw [BMaxPlus.smul_eq_cyclotomicCharacter_smul σ ht, ← PadicInt.algebraMap_apply,
+  rw [smul_eq_of_mem_bMaxPlusPeriodLine σ ht, ← PadicInt.algebraMap_apply,
     algebraMap_smul]
 
 /-- **Tate twists are admissible.** For a monoid `Γ` over `Gal(PadicAlgCl p / K)`, a representation
@@ -347,8 +351,9 @@ theorem maxAdmissible_of_cyclotomicCharacter_zpow {c : ℤ}
   maxAdmissibleAlong_of_cyclotomicCharacter_zpow j (.of_forall hρ)
 
 /-- For a representation of a monoid `Γ` over `Gal(PadicAlgCl p / K)` on `ℤ_p` in which `γ` acts by
-`χ(j γ) ^ c` for `l`-almost all `γ`, with `χ` the cyclotomic character, the periods along `l` are
-not zero: they contain `t ^ (-c) ⊗ 1` for every nonzero period `t`. -/
+`χ(j γ) ^ c` for `l`-almost all `γ`, with `χ` the cyclotomic character, the module of periods along
+`l` is not zero. For a nonzero period `t` it contains `t ^ (-c) ⊗ 1`, by
+`periodUnit_zpow_neg_tmul_mem_maxPeriodsAlong`. -/
 theorem maxPeriodsAlong_ne_bot_of_cyclotomicCharacter_zpow {l : Filter Γ}
     {ρ : Representation ℤ_[p] Γ ℤ_[p]} {c : ℤ}
     (hρ : ∀ᶠ γ in l, ρ γ 1 =
@@ -363,8 +368,8 @@ theorem maxPeriodsAlong_ne_bot_of_cyclotomicCharacter_zpow {l : Filter Γ}
 
 /-- For a representation of a monoid `Γ` over `Gal(PadicAlgCl p / K)` on `ℤ_p` in which `γ` acts by
 `χ(j γ) ^ c` for all `γ` with `j γ` near `1` in the Krull topology, with `χ` the cyclotomic
-character, `D_pcris(ℤ_p(c))` is not zero: it contains `t ^ (-c) ⊗ 1` for every nonzero
-period `t`. -/
+character, the module `D_pcris(ℤ_p(c))` is not zero. For explicit elements see
+`periodUnit_zpow_neg_tmul_mem_maxPeriodsAlong`. -/
 theorem dPcris_ne_bot_of_cyclotomicCharacter_zpow
     {ρ : Representation ℤ_[p] Γ ℤ_[p]} {c : ℤ}
     (hρ : ∀ᶠ γ in (𝓝 1).comap j, ρ γ 1 =

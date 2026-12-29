@@ -15,6 +15,7 @@ import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.DividedPowers.DPMorphism
 import TauCeti.RingTheory.DividedPowers.Subring
 import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Map
+import TauCeti.RingTheory.Localization.Away.Subalgebra
 
 /-!
 # The Fontaine envelope of an ideal
@@ -221,24 +222,8 @@ variable {I} in
 /-- Ring homomorphisms from the envelope of `I` to a ring without `p`-torsion are determined by
 their restrictions to the base ring. -/
 theorem ringHom_ext {E : Type*} [Semiring E] (hE : IsSMulRegular E (p : E)) {f g : D →+* E}
-    (h : ∀ a : A, f (algebraMap A D a) = g (algebraMap A D a)) : f = g := by
-  have hfac (n : ℕ) : IsSMulRegular E (n.factorial : E) :=
-    hE.natCast_of_coprime_isUnit (fun m hm ↦ by
-      simpa using (PadicInt.isUnit_natCast_of_coprime hm).map (f.comp (algebraMap ℤ_[p] D)))
-      n.factorial_ne_zero
-  ext d
-  have hd : d ∈ Algebra.adjoin A (Set.range fun y : I × ℕ ↦
-      inclusion p I y.1 (periodPDEnvelope.dp p A y.1 y.2)) :=
-    adjoin_range_inclusion_dp p I ▸ Algebra.mem_top
-  induction hd using Algebra.adjoin_induction with
-  | mem y hy =>
-    obtain ⟨⟨x, n⟩, rfl⟩ := hy
-    exact RingHom.congr_fun (periodPDEnvelope.ringHom_ext p A (x : A) hfac
-      (f := f.comp (inclusion p I x).toRingHom) (g := g.comp (inclusion p I x).toRingHom)
-      fun a ↦ by simpa using h a) _
-  | algebraMap a => exact h a
-  | add x y _ _ hx hy => simp only [map_add, hx, hy]
-  | mul x y _ _ hx hy => simp only [map_mul, hx, hy]
+    (h : ∀ a : A, f (algebraMap A D a) = g (algebraMap A D a)) : f = g :=
+  Subalgebra.ringHom_ext_of_isLocalizationAway _ p hE h
 
 theorem augmentationIdeal_le_pdIdeal : augmentationIdeal p I ≤ pdIdeal p I :=
   le_sup_left

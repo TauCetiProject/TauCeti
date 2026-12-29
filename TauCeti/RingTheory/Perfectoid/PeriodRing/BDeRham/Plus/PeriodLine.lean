@@ -91,11 +91,9 @@ theorem BCrisPlus.toBDeRhamPlus_mem_bDeRhamPeriodLine {x : BCrisPlus p R}
     (hx : x ∈ periodLine p R) : toBDeRhamPlus p h x ∈ bDeRhamPeriodLine R p := by
   rw [periodLine_def] at hx
   obtain ⟨y, rfl⟩ := hx
-  induction y using TensorProduct.inductionOn with
-  | tmul a x =>
-    rw [toBDeRhamPlus_rationalTateLogarithm_tmul]
-    exact Submodule.smul_mem _ _ (PreTilt.bDeRhamTateLogarithm_mem_bDeRhamPeriodLine x)
-  | add x y hx hy => rw [map_add, map_add]; exact add_mem hx hy
+  rw [toBDeRhamPlus_rationalTateLogarithm, ← PreTilt.range_bDeRhamRationalTateLogarithm
+    (PreTilt.bDeRhamTateLogarithm_smul_of_isWeaklyRegular h)]
+  exact ⟨y, rfl⟩
 
 /-- The map `B⁺_max → B_dR⁺` sends the period line to the period line. -/
 theorem BMaxPlus.toBDeRhamPlus_mem_bDeRhamPeriodLine {x : BMaxPlus p R}

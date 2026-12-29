@@ -143,9 +143,9 @@ theorem localizationAwayEquivOfPresentation_eq_completionToMax
         (completionToMax p I : _ →+* Completion p I) := RingHom.ext fun y ↦ by
     simpa using algEquiv_apply_eq_completionToMax p (presentation p hξ).symm
       (equivOfPresentation e) hg (presentation p hξ y)
-  rw [Localization.coe_awayNatCastEquivₐ, Localization.coe_awayNatCastEquivₐ, ← RingHom.comp_apply,
-    ← RingHom.comp_apply, ← Localization.awayNatCastMap_comp, ← Localization.awayNatCastMap_comp,
-    he]
+  have h := congrArg (Localization.awayNatCastMap p) he
+  simp only [Localization.awayNatCastMap_comp] at h
+  simpa only [Localization.coe_awayNatCastEquivₐ, RingHom.comp_apply] using RingHom.congr_fun h x
 
 /-- **Localized presentations are compatible with the factorization of a Frobenius lift.** Let `ξ`
 generate `I`, and let `e` be a presentation of `A[I/p]`. If a ring homomorphism `g` from the
@@ -165,9 +165,9 @@ theorem localizationAwayPresentation_frobeniusLiftToPD (φ : A →+* A)
     RingHom.ext fun z ↦ by
       simp [← algEquiv_apply_eq_frobeniusLiftToPD p (presentation p hξ).symm
         (equivOfPresentation e) φ hφ hg]
-  rw [Localization.coe_awayNatCastEquivₐ, Localization.coe_awayNatCastEquivₐ, ← RingHom.comp_apply,
-    ← RingHom.comp_apply, ← Localization.awayNatCastMap_comp, ← Localization.awayNatCastMap_comp,
-    he]
+  have h := congrArg (Localization.awayNatCastMap p) he
+  simp only [Localization.awayNatCastMap_comp] at h
+  simpa only [Localization.coe_awayNatCastEquivₐ, RingHom.comp_apply] using RingHom.congr_fun h y
 
 end Presentation
 

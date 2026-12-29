@@ -13,6 +13,8 @@ public import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
 import TauCeti.Algebra.Ring.Action.End
 import TauCeti.NumberTheory.Padics.Module
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.DividedPowers
 
 /-!
 # The integral Tate logarithm
@@ -39,6 +41,7 @@ values by `p`.
   finite sums which represent it modulo the powers of `p`.
 * `ACris.presentation_logTeichmuller`: for a generator `ξ` of `ker θ`, the logarithm in the
   presentation of `A_cris` as the completed divided-power envelope of `ξ`.
+* `ACris.theta_logTeichmuller`, `ACris.theta_tateLogarithm`: `θ_cris` kills the logarithms.
 * `ACris.map_tateLogarithm`: naturality.
 * `ACris.smul_tateLogarithm_eq_cyclotomicCharacter_smul`: the action of a group on a domain.
 * `ACris.frobenius_tateLogarithm`: `φ(log [x]) = p log [x]`.
@@ -50,23 +53,6 @@ values by `p`.
 -/
 
 public noncomputable section
-
-namespace TauCeti.periodPDEnvelopeOfIdeal.Completion
-
-variable (p : ℕ) [Fact p.Prime] {S : Type*} [CommRing S] [CharP S p] [PerfectRing S p]
-  [Algebra ℤ_[p] (WittVector p S)] {I : Ideal (WittVector p S)} {ε : S}
-
-/-- Let `ξ = xi p ε` lie in `I`, and let `μ = [ε] - 1`, so that `μ = ξ φ⁻¹(μ)`. In the completed
-divided-power envelope of `I`, the divided powers of `μ` are `φ⁻¹(μ) ^ n` times those of `ξ`. -/
-theorem dividedPowers_dpow_algebraMap_mu (hξ : Perfectoid.xi p ε ∈ I) (n : ℕ) :
-    (dividedPowers p I).dpow n (algebraMap _ (Completion p I) (Perfectoid.mu p ε)) =
-      algebraMap _ (Completion p I)
-          ((_root_.WittVector.frobeniusEquiv p S).symm (Perfectoid.mu p ε)) ^ n *
-        (dividedPowers p I).dpow n (algebraMap _ (Completion p I) (Perfectoid.xi p ε)) := by
-  conv_lhs => rw [Perfectoid.mu_eq_xi_mul_frobeniusEquiv_symm, mul_comm, map_mul,
-    (dividedPowers p I).dpow_mul (algebraMap_mem_pdIdeal p I hξ)]
-
-end TauCeti.periodPDEnvelopeOfIdeal.Completion
 
 namespace TauCeti.Perfectoid.ACris
 
@@ -190,9 +176,7 @@ theorem presentation_logTeichmuller {ξ : _root_.WittVector p (PreTilt R p)}
 variable (R) in
 /-- **The integral Tate logarithm.** The `ℤ_p`-linear map `ℤ_p(1) → A_cris(R)` which sends a
 compatible system of `p`-power roots of unity to `log [x]`, for the corresponding element `x` of the
-tilt.
-
-Roadmap section: PadicPeriodRings §4.3. -/
+tilt. -/
 def tateLogarithm : T →ₗ[ℤ_[p]] ACris p R :=
   let f := (logTeichmuller p).comp (tateModuleEquiv R p).symm.toAddMonoidHom
   have : IsHausdorff (IsLocalRing.maximalIdeal ℤ_[p]) (ACris p R) :=
@@ -209,6 +193,26 @@ theorem tateLogarithm_apply (x : T) :
 theorem tateLogarithm_tateModuleEquiv (x : Additive (tateSubgroup R p)) :
     tateLogarithm p R (tateModuleEquiv R p x) = logTeichmuller p x := by
   rw [tateLogarithm_apply, AddEquiv.symm_apply_apply]
+
+/-- The map `θ_cris` kills the logarithms: `log [x]` is the limit of sums of multiples of the
+divided powers of `[x] - 1 ∈ ker θ`. -/
+@[simp]
+theorem theta_logTeichmuller (hp : IsSMulRegular R (p : R)) (x : Additive (tateSubgroup R p)) :
+    theta p hp (logTeichmuller p x) = 0 := by
+  have hdpow (n : ℕ) : theta p hp ((γ).dpow (n + 1)
+      (algebraMap W (ACris p R) (mu p x.toMul.val.val))) = 0 := by
+    rw [dividedPowers_dpow_algebraMap p kerθ ⟨_, mu_mem_ker p x⟩]
+    exact theta_inclusion_dp p hp ⟨_, mu_mem_ker p x⟩ n.succ_ne_zero
+  refine IsHausdorff.eq_zero_of_forall_pow_dvd (p : R) fun k ↦ ?_
+  have h := logTeichmuller_sub_sum_mem p x le_rfl (k := k)
+  rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton] at h
+  simpa [hdpow] using map_dvd (theta p hp) h
+
+/-- The map `θ_cris` kills the values of the integral Tate logarithm. -/
+@[simp]
+theorem theta_tateLogarithm (hp : IsSMulRegular R (p : R)) (x : T) :
+    theta p hp (tateLogarithm p R x) = 0 :=
+  theta_logTeichmuller p hp _
 
 /-- If the `p ^ k`-th roots of unity of the system `y` are those of the system `x` raised to the
 residues of `c ∈ ℤ_p` modulo `p ^ k`, then `log [y] = c log [x]`. -/

@@ -10,6 +10,7 @@ import Mathlib.Algebra.Polynomial.Div
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 import TauCeti.RingTheory.AdicCompletion.SaturatedExtension
+import TauCeti.RingTheory.Ideal.Quotient.Ker.OfRepresentatives
 import TauCeti.RingTheory.Localization.Away.NatCast.Algebra
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Principal
 
@@ -191,15 +192,15 @@ theorem ker_lift {T : Type*} [CommRing T] [IsAdicComplete (span {(p : T)}) T]
   have hf := ((Ideal.map_eq_bot_iff_le_ker f).mpr hker.ge).trans_le (bot_le (a := span {(p : T)}))
   have hξ : lift hp f hf (divP p I ξ) = 0 := by
     rw [lift_divP_eq_iff, RingHom.mem_ker.mp (hker.ge ξ.property), mul_zero]
-  refine le_antisymm (fun y hy ↦ ?_) ((span_singleton_le_iff_mem _).mpr hξ)
-  -- `y = c + (ξ / p) w` with `c ∈ A`, and `f c = 0`
-  obtain ⟨c, w, rfl⟩ := exists_eq_algebraMap_add_divP_sub_mul hI 0 y
-  have hc : c ∈ I := by
-    rw [← hker]
-    simpa [RingHom.mem_ker, hξ] using hy
-  obtain ⟨d, rfl⟩ := mem_span_singleton.mp (hI ▸ hc)
-  rw [mem_span_singleton, map_zero, sub_zero, map_mul, ← natCast_mul_divP]
-  exact dvd_add (((dvd_mul_left _ _).mul_right _)) (dvd_mul_right _ _)
+  refine RingHom.ker_eq_of_ker_comp_le_of_exists_sub_mem (algebraMap A (Completion p I)) _
+    ((span_singleton_le_iff_mem _).mpr hξ) (fun c hc ↦ ?_) fun y ↦ ?_
+  · -- an element of `A` in the kernel lies in `I`, so it is a multiple of `ξ = p (ξ / p)`
+    have hcI : c ∈ I := by simpa [RingHom.mem_ker, ← hker] using hc
+    obtain ⟨d, rfl⟩ := mem_span_singleton.mp (hI ▸ hcI)
+    rw [mem_comap, mem_span_singleton, map_mul, ← natCast_mul_divP]
+    exact (dvd_mul_left _ _).mul_right _
+  · obtain ⟨c, w, hw⟩ := exists_eq_algebraMap_add_divP_sub_mul hI 0 y
+    exact ⟨c, mem_span_singleton.mpr ⟨w, by rw [hw]; simp⟩⟩
 
 variable {ν b : A} (hν : ν ∣ (ξ : A) - p * b)
 

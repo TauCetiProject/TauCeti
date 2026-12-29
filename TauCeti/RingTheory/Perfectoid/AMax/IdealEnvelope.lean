@@ -18,7 +18,8 @@ For an ideal `I` of a commutative ring `A`, the maximal period envelope `A[I/p]`
 algebra of `I` at `p`. When `I` is the kernel of Fontaine's map, its `p`-adic completion is the
 period ring `A_max`. No generator of `I` enters the construction.
 
-The divided-power envelope `periodPDEnvelopeOfIdeal p I` is contained in `A[I/p]`, because
+Let `p` be a prime and `A` a `ℤ_p`-algebra. Then the divided-power envelope
+`periodPDEnvelopeOfIdeal p I` is contained in `A[I/p]`, because
 `x ^ n / n! = (p ^ n / n!) (x / p) ^ n` and `p ^ n / n!` is a `p`-adic integer. Completing the
 inclusion gives the map from which `A_cris → A_max` is obtained.
 

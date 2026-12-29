@@ -57,18 +57,6 @@ variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [Algebra ℤ_[p] A] {
 
 local notation "L" => Localization.Away (p : A)
 
-/-- Every element of the envelope is a finite sum `∑ aᵢ ξ ^ i / i!`. -/
-private theorem exists_eq_sum_range (d : periodPDEnvelope p A ξ) :
-    ∃ (a : ℕ → A) (N : ℕ), (∀ i, N ≤ i → a i = 0) ∧ ∀ n, N ≤ n →
-      d = ∑ i ∈ Finset.range n, algebraMap A _ (a i) * dp p A ξ i := by
-  have hd : d ∈ Submodule.span A (Set.range (dp p A ξ)) := by simp [span_range_dp]
-  obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hd
-  obtain ⟨N, hN⟩ := c.support.exists_nat_subset_range
-  refine ⟨c, N, fun i hi ↦ Finsupp.notMem_support_iff.mp fun h ↦ ?_, fun n hn ↦ ?_⟩
-  · exact (Finset.mem_range.mp (hN h)).not_ge hi
-  simp only [← Algebra.smul_def]
-  exact Finsupp.sum_of_support_subset c (hN.trans (Finset.range_mono hn)) _ (by simp)
-
 /-- If the pair `(p, ξ)` is weakly regular, `A` is `p`-adically separated and `a ξ ^ n / n!` lies in
 `ξ ^ (n + 1) A[1/p]`, then `ξ` divides `a`. -/
 private theorem dvd_of_mul_dp_mem [IsHausdorff (span {(p : A)}) A]
@@ -216,12 +204,12 @@ theorem toAdicCompletion_injective (hreg : IsWeaklyRegular A [(p : A), ξ])
     have := map_dvd (algebraMap _ (periodPDEnvelopeCompletion p A ξ)) hd
     rw [map_pow, map_natCast] at this
     exact (dvd_sub_left this).mp ⟨y, hy⟩
-  obtain ⟨a, N, ha, hN⟩ := exists_eq_sum_range d
+  obtain ⟨a, N, ha, hN⟩ := exists_eq_sum_range p A ξ d
   -- Truncate in degree `n = N + p ^ k`, where `y` is represented by an envelope element `e`.
   set n := N + p ^ k with hn
   obtain ⟨e, he⟩ := exists_evalₐ_toAdicCompletion_eq_mk hreg
     (hJ.ge (mem_span_singleton_self _)) n y
-  obtain ⟨c, M, -, hM⟩ := exists_eq_sum_range e
+  obtain ⟨c, M, -, hM⟩ := exists_eq_sum_range p A ξ e
   have hmem : ((d + p ^ k * e : periodPDEnvelope p A ξ) : Localization.Away (p : A)) ∈
       span {algebraMap A (Localization.Away (p : A)) ξ ^ n} := by
     rw [← span_singleton_pow, ← hJ, ← Ideal.Quotient.eq_zero_iff_mem]
