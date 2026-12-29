@@ -22,7 +22,10 @@ with the billiard ball map `T = T.billiardHomeomorph` of the phase cylinder
   `AddCircle ℓ × (-1, 1)`;
 * `TauCeti.ConvexTable.cosPhaseHomeomorph_billiardHomeomorph`: `Ψ ∘ T = β ∘ Ψ`, and
   `TauCeti.ConvexTable.billiardHomeomorph_eq_trans`: `T = Ψ⁻¹ ∘ β ∘ Ψ`;
-* `TauCeti.ConvexTable.isPeriodicPt_billiardHomeomorph_iff`: periodic points correspond.
+* `TauCeti.ConvexTable.isPeriodicPt_billiardHomeomorph_iff`: periodic points correspond;
+* `TauCeti.ConvexTable.prodMap_cos_iterate_billiardLift`: on the open strip `ℝ × (0, π)`,
+  `(s, δ) ↦ (s, cos δ)` carries the iterates of the billiard lift to those of the next-collision
+  map of `T.toStrictConvexBilliardTable`.
 
 The conjugacy holds for every table of class `C¹`. On the circle of radius `R`, where
 `T(s, δ) = (s + 2Rδ, δ)` (`TauCeti.ConvexTable.billiardHomeomorph_circle_mk`) and the underlying
@@ -82,6 +85,28 @@ namespace ConvexTable
 attribute [local instance] Complex.finrank_real_complex_fact
 
 variable {k : ℕ∞} {ℓ : ℝ} [Fact (0 < ℓ)] (T : ConvexTable k ℓ)
+
+/-- On the open strip `ℝ × (0, π)`, the map `(s, δ) ↦ (s, cos δ)` carries the billiard lift to the
+next-collision map of the underlying strictly convex billiard table. -/
+theorem prodMap_cos_billiardLift {p : ℝ × ℝ} (hp : p.2 ∈ Ioo 0 Real.pi) :
+    Prod.map id Real.cos (T.billiardLift p) =
+      T.toStrictConvexBilliardTable.nextCollision (Prod.map id Real.cos p) := by
+  obtain ⟨s, δ⟩ := p
+  rw [StrictConvexBilliardTable.nextCollision_apply]
+  exact Prod.ext ((T.billiardLift_fst hp).trans (T.exitParam_eq_nextParam hp))
+    (T.cos_billiardLift_snd hp)
+
+/-- On the open strip `ℝ × (0, π)`, the map `(s, δ) ↦ (s, cos δ)` carries the iterates of the
+billiard lift to those of the next-collision map of the underlying strictly convex billiard
+table. -/
+theorem prodMap_cos_iterate_billiardLift {p : ℝ × ℝ} (hp : p.2 ∈ Ioo 0 Real.pi) (n : ℕ) :
+    Prod.map id Real.cos (T.billiardLift^[n] p) =
+      T.toStrictConvexBilliardTable.nextCollision^[n] (Prod.map id Real.cos p) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [iterate_succ_apply', iterate_succ_apply', ← ih]
+    exact T.prodMap_cos_billiardLift (T.mapsTo_billiardLift.iterate n ⟨mem_univ _, hp⟩).2
 
 /-- **Comparison with the billiard map in the coordinate `cos δ`.** `Ψ ∘ T = β ∘ Ψ`, where `T`
 is the billiard ball map of the table in the coordinates `(s, δ)`, `β` the billiard map of the
