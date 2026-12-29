@@ -25,6 +25,8 @@ Scholze.
 
 * `TauCeti.AffineGrassmannian.isPerfectFpAlgebra_le_isReducedFpAlgebra`: perfect rings with `p = 0`
   are reduced.
+* `TauCeti.CommAlgCat.perfectForgetToRing p k`: the functor from perfect `k`-algebras to perfect
+  rings which forgets the `k`-algebra structure.
 * `TauCeti.AffineGrassmannian.perfectWittLatticeFunctor p n`: the functor of `W(A)`-lattices in
   `W(A)[1/p]ⁿ` on perfect rings with `p = 0`.
 * `TauCeti.AffineGrassmannian.perfectWittLatticeFunctor_map_apply`: ring maps act by base change.
@@ -47,9 +49,18 @@ public section
 
 open CategoryTheory
 
-namespace TauCeti.AffineGrassmannian
-
 universe v u
+
+/-- The functor from perfect `k`-algebras of characteristic `p` to perfect rings of characteristic
+`p` which forgets the `k`-algebra structure. An abbreviation, so that its values and maps unfold to
+the underlying rings and ring homomorphisms. -/
+noncomputable abbrev TauCeti.CommAlgCat.perfectForgetToRing (p : ℕ) (k : Type v) [CommRing k] :
+    PerfectFpAlgCat.{u} p k ⥤ (isPerfectFpAlgebra.{u} p).FullSubcategory :=
+  ObjectProperty.lift (isPerfectFpAlgebra.{u} p)
+    (ObjectProperty.ι _ ⋙ forget₂ (CommAlgCat.{u} k) CommRingCat.{u})
+    fun S ↦ isPerfectFpAlgebra_iff.mpr (_root_.CommAlgCat.isPerfectFpAlgebra_iff.mp S.property)
+
+namespace TauCeti.AffineGrassmannian
 
 variable {p : ℕ} [Fact p.Prime]
 
@@ -125,10 +136,7 @@ The value at `S` unfolds to the type of `W(S)`-lattices in `W(S)[1/p]ⁿ`; give 
 explicitly to use the lattice structure on them. -/
 noncomputable abbrev perfectAlgebraWittLatticeFunctor :
     (CommAlgCat.isPerfectFpAlgebra.{u} (R := k) p).FullSubcategory ⥤ Type u :=
-  ObjectProperty.lift (isPerfectFpAlgebra.{u} p)
-    (ObjectProperty.ι _ ⋙ forget₂ (CommAlgCat.{u} k) CommRingCat.{u})
-    (fun S ↦ isPerfectFpAlgebra_iff.mpr (CommAlgCat.isPerfectFpAlgebra_iff.mp S.property)) ⋙
-      perfectWittLatticeFunctor p n
+  CommAlgCat.perfectForgetToRing p k ⋙ perfectWittLatticeFunctor p n
 
 variable {p n k}
 

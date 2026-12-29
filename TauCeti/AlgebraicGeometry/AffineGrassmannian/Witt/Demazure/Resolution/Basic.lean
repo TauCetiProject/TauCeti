@@ -272,10 +272,8 @@ goes to the points of `TauCeti.AffineGrassmannian.wittDemazureResolution` over `
 `W(S)ⁿ`; give its elements this type explicitly to use the structure on them. -/
 noncomputable abbrev perfectAlgebraWittDemazureResolution :
     CommAlgCat.PerfectFpAlgCat.{u} p k ⥤ Type u :=
-  ObjectProperty.lift (isPerfectFpAlgebra.{u} p)
-    (ObjectProperty.ι _ ⋙ forget₂ (CommAlgCat.{u} k) CommRingCat.{u})
-    (fun S ↦ isPerfectFpAlgebra_iff.mpr (CommAlgCat.isPerfectFpAlgebra_iff.mp S.property)) ⋙
-      ObjectProperty.ιOfLE isPerfectFpAlgebra_le_isReducedFpAlgebra ⋙ wittDemazureResolution p n μ
+  CommAlgCat.perfectForgetToRing p k ⋙
+    ObjectProperty.ιOfLE isPerfectFpAlgebra_le_isReducedFpAlgebra ⋙ wittDemazureResolution p n μ
 
 variable {p n μ k}
 

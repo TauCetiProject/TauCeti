@@ -139,7 +139,7 @@ variable {ι : Type*} [Finite ι] {S T : Type w} [CommRing S] [CommRing T]
 
 /-- **Points along an isomorphism of rings.** An isomorphism `e : S ≃+* T` identifies the points
 over `S` of the Grassmannian of `Sᶥ` with the points over `T` of the Grassmannian of `Tᶥ`, by
-applying `e` to the coordinates (`mem_piMapEquiv_iff`). -/
+applying `e` to the coordinates (`apply_mem_piMapEquiv_iff`). -/
 noncomputable def piMapEquiv (e : S ≃+* T) : G(k, ι → S; S) ≃ G(k, ι → T; T) :=
   letI := Fintype.ofFinite ι
   letI := Classical.decEq ι
@@ -149,8 +149,7 @@ noncomputable def piMapEquiv (e : S ≃+* T) : G(k, ι → S; S) ≃ G(k, ι →
 
 /-- A vector lies in a point over `S` exactly when its image under `e` lies in the corresponding
 point over `T`. -/
-@[simp]
-theorem mem_piMapEquiv_iff {e : S ≃+* T} {N : G(k, ι → S; S)} {x : ι → S} :
+theorem apply_mem_piMapEquiv_iff {e : S ≃+* T} {N : G(k, ι → S; S)} {x : ι → S} :
     (fun i ↦ e (x i)) ∈ (piMapEquiv e N).toSubmodule ↔ x ∈ N.toSubmodule := by
   let := Fintype.ofFinite ι
   let := Classical.decEq ι
@@ -164,14 +163,20 @@ theorem mem_piMapEquiv_iff {e : S ≃+* T} {N : G(k, ι → S; S)} {x : ι → S
     LinearEquiv.toSubmodule_grassmannianCongr_apply, Submodule.mem_map_equiv,
     LinearEquiv.symm_symm, LinearEquiv.apply_symm_apply]
 
+/-- A vector over `T` lies in the point `piMapEquiv e N` exactly when its image under `e⁻¹` lies in
+`N`. -/
+@[simp]
+theorem mem_piMapEquiv_iff {e : S ≃+* T} {N : G(k, ι → S; S)} {y : ι → T} :
+    y ∈ (piMapEquiv e N).toSubmodule ↔ (fun i ↦ e.symm (y i)) ∈ N.toSubmodule := by
+  simpa using apply_mem_piMapEquiv_iff (e := e) (N := N) (x := fun i ↦ e.symm (y i))
+
 /-- The inverse of `piMapEquiv e` applies `e⁻¹` to the coordinates. -/
 @[simp]
 theorem piMapEquiv_symm (e : S ≃+* T) :
     (piMapEquiv e : G(k, ι → S; S) ≃ G(k, ι → T; T)).symm = piMapEquiv e.symm := by
   refine Equiv.ext fun N ↦ (Equiv.symm_apply_eq _).2 (Module.Grassmannian.ext ?_)
   ext x
-  simpa using (mem_piMapEquiv_iff (e := e) (N := piMapEquiv e.symm N)
-    (x := fun i ↦ e.symm (x i))).symm
+  simp
 
 end Pi
 

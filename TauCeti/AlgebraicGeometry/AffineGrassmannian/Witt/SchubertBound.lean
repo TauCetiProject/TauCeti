@@ -587,11 +587,8 @@ to the points over `S` of the Schubert cell of type `μ` in the Witt vector affi
 a map of `k`-algebras to base change of lattices. -/
 noncomputable abbrev perfectAlgebraSchubertCellWittLattice (k : Type u) [CommRing k] :
     PerfectFpAlgCat.{u} p k ⥤ Type u :=
-  ObjectProperty.lift (isPerfectFpAlgebra.{u} p)
-    (ObjectProperty.ι _ ⋙ forget₂ (CommAlgCat.{u} k) CommRingCat.{u})
-    (fun S ↦ isPerfectFpAlgebra_iff.mpr (CommAlgCat.isPerfectFpAlgebra_iff.mp S.property)) ⋙
-      ObjectProperty.ιOfLE isPerfectFpAlgebra_le_isReducedFpAlgebra ⋙
-        (schubertCellWittLatticeSubfunctor p n μ).toFunctor
+  perfectForgetToRing p k ⋙ ObjectProperty.ιOfLE isPerfectFpAlgebra_le_isReducedFpAlgebra ⋙
+    (schubertCellWittLatticeSubfunctor p n μ).toFunctor
 
 /-- The functor of points of the cell sends a morphism to base change of lattices along the induced
 map of Witt vectors. -/

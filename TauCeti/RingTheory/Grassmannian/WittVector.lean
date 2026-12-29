@@ -160,7 +160,7 @@ theorem mem_wittReductionPiEquiv_iff
     (fun i ↦ (x i).coeff 0) ∈ (wittReductionPiEquiv hS N).toSubmodule ↔
       (fun i ↦ Ideal.Quotient.mk _ (x i)) ∈ N.toSubmodule := by
   simp_rw [wittReductionPiEquiv, ← WittVector.quotientPEquivOfNatCastEqZero_mk hS,
-    mem_piMapEquiv_iff]
+    apply_mem_piMapEquiv_iff]
 
 /-- The inverse of `wittReductionPiEquiv` is given by the coordinatewise reduction `W(S) → S`. -/
 @[simp]
