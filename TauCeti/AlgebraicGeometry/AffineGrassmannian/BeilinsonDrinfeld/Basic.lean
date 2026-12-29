@@ -196,6 +196,19 @@ lemma legsCompl_eq_top {p : I → Fin k} {T : Over B} (x : I → (T ⟶ Over.mk 
     {j : Fin k} (hj : ∀ i, p i ≠ j) : legsCompl p x j = ⊤ :=
   top_le_iff.mp fun _ _ ↦ mem_legsCompl_iff_notMem_support.mpr fun i hi ↦ (hj i hi).elim
 
+/-- If `f` is separated and the graphs of the legs `x_i` in the block `j` are disjoint from those of
+the legs `y_i` in the block `j'`, then the complements of these legs cover `T ×_B X`. -/
+lemma legsCompl_sup_legsCompl_eq_top [IsSeparated f] {k' : ℕ} {p : I → Fin k} {q : J → Fin k'}
+    {T : Over B} {x : I → (T ⟶ Over.mk f)} {y : J → (T ⟶ Over.mk f)} {j : Fin k} {j' : Fin k'}
+    (h : ∀ i i', p i = j → q i' = j' →
+      Disjoint (Set.range (graphSection (x i))) (Set.range (graphSection (y i')))) :
+    legsCompl p x j ⊔ legsCompl q y j' = ⊤ := by
+  refine top_le_iff.mp fun z _ ↦ ?_
+  by_contra hz
+  simp only [TopologicalSpace.Opens.mem_sup, mem_legsCompl_iff, not_or, not_forall, not_not] at hz
+  obtain ⟨⟨i, hi, hz⟩, i', hi', hz'⟩ := hz
+  exact Set.disjoint_left.mp (h i i' hi hi') hz hz'
+
 /-- If `f` is separated and smooth of relative dimension one, restriction of vector bundles on
 `T ×_B X` to the complement of the graphs of finitely many legs is faithful, because the graphs are
 relative effective Cartier divisors. -/

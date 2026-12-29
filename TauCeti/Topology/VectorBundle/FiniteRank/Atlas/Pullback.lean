@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Preadditive.BiproductEnd
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Preadditive
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Trivial
 public import TauCeti.Topology.VectorBundle.FiniteRank.Pullback
@@ -27,7 +28,10 @@ image under the canonical lift `pullbackLift` to the total space of `A` are cont
 
 Bundle maps pull back fibrewise (`pullbackMap`), giving the additive functor
 `pullbackFunctor f : FiniteRankAtlas 𝕜 Y ⥤ FiniteRankAtlas 𝕜 X`. Being additive it preserves the
-zero atlas and Whitney sums, which are the biproducts of the atlas category. Pullback along a
+zero atlas and Whitney sums, which are the biproducts of the atlas category
+(`pullbackBiconeIsBilimit`). It is a ring homomorphism on endomorphisms (`pullbackEnd`), and acts
+entrywise on the matrix of an endomorphism of a sum of copies of an atlas
+(`pullbackMap_endRingEquivMatrix_symm`). Pullback along a
 composite is literally the iterated pullback (`pullback_comp`, `pullbackFunctor_comp`), pullback
 along the identity is naturally isomorphic to the identity (`pullbackIdIso`,
 `pullbackFunctorIdIso`), and trivial atlases pull back to trivial atlases (`pullback_trivial`).
@@ -207,6 +211,11 @@ original map at `f x`. -/
 @[simp] theorem pullbackMap_add (g h : A ⟶ D) :
     pullbackMap f (g + h) = pullbackMap f g + pullbackMap f h := (rfl)
 
+@[simp] theorem pullbackMap_neg (g : A ⟶ D) : pullbackMap f (-g) = -pullbackMap f g := (rfl)
+
+@[simp] theorem pullbackMap_sub (g h : A ⟶ D) :
+    pullbackMap f (g - h) = pullbackMap f g - pullbackMap f h := (rfl)
+
 @[simp] theorem pullbackMap_smul (c : C(Y, 𝕜)) (g : A ⟶ D) :
     pullbackMap f (c • g) = c.comp f • pullbackMap f g := (rfl)
 
@@ -223,6 +232,46 @@ def pullbackFunctor : FiniteRankAtlas 𝕜 Y ⥤ FiniteRankAtlas 𝕜 X where
 /-- Pullback is additive; in particular it preserves the zero atlas and Whitney sums. -/
 instance : (pullbackFunctor 𝕜 f).Additive where
   map_add := pullbackMap_add f _ _
+
+/-- Pullback along a continuous map as a ring homomorphism from the endomorphisms of `A` to those of
+`A.pullback f`. -/
+def pullbackEnd : End A →+* End (A.pullback f) :=
+  -- By definition `A.pullback f` is the image of `A` under the functor.
+  (pullbackFunctor 𝕜 f).mapEndRingHom A
+
+variable {A} in
+@[simp] theorem asHom_pullbackEnd (g : End A) : (pullbackEnd A f g).asHom = pullbackMap f g.asHom :=
+  (pullbackFunctor 𝕜 f).mapEndRingHom_apply_asHom A g
+
+/-- The pullback of a bicone of bundles along a continuous map, with the pulled-back projections and
+inclusions. It is the image of the bicone under `pullbackFunctor`. -/
+-- Reducible, so that its point is seen to be a pullback in the types of bundle maps.
+@[simps]
+abbrev pullbackBicone {J : Type*} {F : J → FiniteRankAtlas 𝕜 Y} (b : Limits.Bicone F) :
+    Limits.Bicone fun j ↦ (F j).pullback f where
+  pt := b.pt.pullback f
+  «π» j := pullbackMap f (b.«π» j)
+  ι j := pullbackMap f (b.ι j)
+  ι_π := ((pullbackFunctor 𝕜 f).mapBicone b).ι_π
+
+/-- The pullback of a biproduct of finitely many bundles is the biproduct of their pullbacks. -/
+noncomputable def pullbackBiconeIsBilimit {J : Type} [Finite J] {F : J → FiniteRankAtlas 𝕜 Y}
+    {b : Limits.Bicone F} (hb : b.IsBilimit) : (pullbackBicone f b).IsBilimit :=
+  -- By definition `pullbackBicone f b` is the image of `b` under the functor.
+  Limits.isBilimitOfPreserves (pullbackFunctor 𝕜 f) hb
+
+/-- Pullback of endomorphisms of a sum of copies of `A` pulls back the entries of their matrices. -/
+theorem pullbackMap_endRingEquivMatrix_symm {J : Type} [Fintype J] {b : Limits.Bicone fun _ : J ↦ A}
+    (hb : b.IsBilimit) (M : Matrix J J (End A)) :
+    pullbackMap f (hb.endRingEquivMatrix.symm M).asHom =
+      ((pullbackBiconeIsBilimit f hb).endRingEquivMatrix.symm (M.map (pullbackEnd A f))).asHom := by
+  rw [← asHom_pullbackEnd]
+  refine congrArg End.asHom ((RingEquiv.eq_symm_apply _).2 ?_)
+  -- By definition `pullbackEnd` and `pullbackBicone` are given by the functor.
+  refine (Limits.Bicone.IsBilimit.endRingEquivMatrix_mapEndRingHom (pullbackFunctor 𝕜 f) hb
+    (pullbackBiconeIsBilimit f hb) _).trans ?_
+  rw [RingEquiv.apply_symm_apply]
+  rfl
 
 /-- Evaluating a pulled-back atlas at `x` is evaluating the original atlas at `f x`. -/
 theorem pullbackFunctor_comp_fiberFunctor (x : X) :

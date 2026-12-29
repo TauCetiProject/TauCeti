@@ -21,8 +21,8 @@ open Coalgebra
 open scoped TensorProduct
 
 /-- A multiplication coalgebra map with the given product and a group-like unit
-make an algebra into a bialgebra with its original coalgebra. The body is exposed so that
-the original coalgebra is recovered by definitional equality. -/
+make an algebra into a bialgebra with its original coalgebra. -/
+-- Expose the constructor to preserve definitional equality with the given coalgebra.
 @[instance_reducible, expose]
 noncomputable def Bialgebra.ofMulCoalgHom {R A : Type*} [CommSemiring R] [Semiring A]
     [Algebra R A] [Coalgebra R A] (μ : A ⊗[R] A →ₗc[R] A)

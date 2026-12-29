@@ -97,6 +97,8 @@ injective.
   normalization rules, `WithConv.mulTensor_convMul` and `WithConv.mulTensor_one_one`; its
   products with the convolution unit on opposite sides commute
   (`WithConv.commute_mulTensor_one_mulTensor_one`).
+* `Units.mulTensorUnits`: the exterior product of convolution units, with multiplication
+  and inversion on each factor (`Units.mulTensorUnits_mul` and `Units.mulTensorUnits_inv`).
 * `WithConv.mulTensorAlgHom`: the exterior product as an algebra map from the tensor product
   of convolution algebras.
 * `WithConv.ofConv_mul'_map_apply`: multiplying the legs of a tensor of convolution functionals
