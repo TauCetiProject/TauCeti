@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import TauCeti.Algebra.Ring.Periodic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # Interval integrals of antiperiodic functions
@@ -15,15 +17,18 @@ Translating an interval by `c` then negates the integral of `f` over it
 (`Function.Antiperiodic.intervalIntegral_add_eq_neg`), and the integral of `f` over any interval
 of length `2 * c`, a period of `f`, vanishes
 (`Function.Antiperiodic.intervalIntegral_add_two_mul_eq_zero`). These are the half-period
-integration rules for functions such as `sin` with `c = π`.
+integration rules for functions such as `sin` with `c = π`. An antiperiodic function that is
+interval integrable over `[0, 2 * c]` is interval integrable over every bounded interval
+(`Function.Antiperiodic.intervalIntegrable₀`).
 
-Neither result needs an integrability hypothesis. The first is a change of variables, and the
-second compares the integral over `[a, a + 2 * c]` with the integral over the same interval
-translated by `c`: periodicity says the two agree, antiperiodicity says they are opposite, and in a
-real vector space the only element equal to its own negative is zero.
+The integration rules need no integrability hypothesis. The first is a change of variables, and
+the second is the case of the multiplier `-1` and two periods of
+`intervalIntegral.integral_add_nsmul_eq_geom_sum_smul`, whose coefficient `1 + (-1)` is zero.
 -/
 
 public section
+
+open MeasureTheory
 
 namespace Function.Antiperiodic
 
@@ -39,9 +44,19 @@ theorem intervalIntegral_add_eq_neg (h : Antiperiodic f c) (a b : ℝ) :
 antiperiod. -/
 theorem intervalIntegral_add_two_mul_eq_zero (h : Antiperiodic f c) (a : ℝ) :
     ∫ x in a..a + 2 * c, f x = 0 := by
-  have hper := h.periodic_two_mul.intervalIntegral_add_eq (a + c) a
-  rw [show a + c + 2 * c = a + 2 * c + c by ring, h.intervalIntegral_add_eq_neg,
-    neg_eq_iff_add_eq_zero, ← two_smul ℝ] at hper
-  exact (smul_eq_zero.1 hper).resolve_left two_ne_zero
+  have h2 := intervalIntegral.integral_add_nsmul_eq_geom_sum_smul (f := f) (T := c)
+    (c := (-1 : ℝ)) (fun x => by rw [h x, neg_one_smul]) a 2
+  simpa [Finset.sum_range_succ, nsmul_eq_mul] using h2
+
+/-- An antiperiodic function that is interval integrable over `[0, 2 * c]` is interval integrable
+over every bounded interval. This is the antiperiodic counterpart of
+`Function.Periodic.intervalIntegrable₀`. -/
+theorem intervalIntegrable₀ (h : Antiperiodic f c) (hf : IntervalIntegrable f volume 0 (2 * c))
+    (a b : ℝ) : IntervalIntegrable f volume a b := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · have := HasUniqueDiv.of_isTorsionFree ℝ E
+    rw [antiperiodic_zero_iff.1 h]
+    exact intervalIntegrable_const
+  · exact h.periodic_two_mul.intervalIntegrable₀ (mul_ne_zero two_ne_zero hc) hf a b
 
 end Function.Antiperiodic
