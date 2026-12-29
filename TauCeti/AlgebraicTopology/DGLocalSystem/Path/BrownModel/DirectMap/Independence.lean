@@ -75,37 +75,19 @@ universe u
 variable {E B : Type u} [TopologicalSpace E] [TopologicalSpace B] {b : B} {H H' : Type*}
   {R : Type u} [CommRing R] {P : Type u} {ind : P → ℤ}
 
-/-- The change of phantom monoid sends a homogeneous chain to itself. -/
-private theorem cubicalChainModulePhantomEquiv_lof {Y : Type u} [TopologicalSpace Y] {n : ℕ}
-    (c : NormalizedCubicalChain Y R n) :
-    cubicalChainModulePhantomEquiv Y H' H R (cubicalChainModuleLof Y H' R n c) =
-      cubicalChainModuleLof Y H R n c := by
-  rw [cubicalChainModulePhantomEquiv_apply, cubicalChainModuleLinearMap_lof,
-    NormalizedCubicalChain.map_id, LinearMap.id_apply]
-
 variable {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B b R)
     (cubicalChainGrading (MooreLoopSpace B b) R) (cubicalChainDifferential (MooreLoopSpace B b) R)
     P ind}
 
-/-- The fibration comparison of a Brown model moved to the phantom parameter `H`, with its cocycle
-replaced by an equal one, is that of the model followed by the change of phantom monoid. -/
+/-- `TauCeti.BrownModel.fibrationComparison_changePhantom` for the copies of the two models with
+the cocycle `m`, whose twisted complexes are the same. -/
 private theorem fibrationComparison_copy_changePhantom (M : BrownModel B b H' R P ind)
     (hM : M.cocycle = m) (hM' : (M.changePhantom H).cocycle = m) (p : C(E, B))
     (u : P →₀ cubicalChainModule (MooreReplacement.Fiber p b) (MooreLoopSpace B b) R) :
     ((M.changePhantom H).copy m hM').fibrationComparison p u =
       cubicalChainModulePhantomEquiv (MooreReplacement p) H' H R
         ((M.copy m hM).fibrationComparison p u) := by
-  induction u using Finsupp.induction_linear with
-  | zero => rw [map_zero, map_zero, map_zero]
-  | add u v hu hv => rw [map_add, map_add, map_add, hu, hv]
-  | single x σ =>
-    rw [fibrationComparison_single, fibrationComparison_single, copy_comparison, copy_comparison,
-      changePhantom_comparison, cubicalChainModuleLeftPhantomEquiv_apply]
-    refine (cubicalChainModuleEquiv (MooreReplacement p) H R).injective ?_
-    rw [cubicalChainModuleEquiv_cubicalChainPairing, cubicalChainModulePhantomEquiv_apply,
-      cubicalChainModulePhantomEquiv_apply, cubicalChainModuleEquiv_linearMap,
-      cubicalChainModuleEquiv_linearMap, cubicalChainModuleEquiv_cubicalChainPairing,
-      cubicalChainSumMap_id, cubicalChainSumMap_id, LinearMap.id_apply, LinearMap.id_apply]
+  rw [copy_eq, copy_eq, fibrationComparison_changePhantom]
 
 /-- The fibration comparison to the chains on `E` does not change when the Brown model is moved to
 another phantom parameter. Both models are copied to the cocycle `m`, so that the two cochain maps
