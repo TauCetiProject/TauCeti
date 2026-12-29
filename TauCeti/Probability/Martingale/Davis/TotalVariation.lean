@@ -132,8 +132,9 @@ theorem exists_davis_decomposition_of_eLpNorm_iSup_ne_top (hf : MartingaleOnCove
   have hmax {p : ℝ≥0∞} (hp : 1 ≤ p) :
       eLpNorm (fun ω ↦ max (⨆ j, ‖g j ω‖ₑ) (2 * ⨆ j, ‖f j ω‖ₑ)) p μ ≤
         (p + 2) * eLpNorm (fun ω ↦ ⨆ j, ‖f j ω‖ₑ) p μ := by
-    rw [eLpNorm_max_iSup_eq_iSup_eLpNorm (fun j ↦ (hgm j).eNorm.aemeasurable)
-      fun j ↦ (hfm j).eNorm.aemeasurable]
+    rw [eLpNorm_max_iSup_eq_iSup_eLpNorm (f := fun j ω ↦ ‖g j ω‖ₑ) (g := fun j ω ↦ ‖f j ω‖ₑ)
+      (fun n ↦ .iSup fun j ↦ .iSup fun _ ↦ (hgm j).eNorm.aemeasurable)
+      fun n ↦ .iSup fun j ↦ .iSup fun _ ↦ (hfm j).eNorm.aemeasurable]
     exact iSup_le fun n ↦ (hbd n hp).2.trans (by gcongr; exact hMn n p)
   -- The variation part has finite variation after time `0`, so it converges at `+∞`.
   have hV : eLpNorm (fun ω ↦ ∑' k : ℕ, ‖h (k + 0 + 1) ω - h (k + 0) ω‖ₑ) p₀ μ ≠ ∞ := by

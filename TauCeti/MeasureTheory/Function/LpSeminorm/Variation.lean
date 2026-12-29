@@ -10,7 +10,6 @@ import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
-import TauCeti.Topology.Algebra.InfiniteSum.Cumulative
 
 /-!
 # Sequences of functions whose variation lies in `Lᵖ`
@@ -26,9 +25,9 @@ of the indicators of infinitely many disjoint sets of positive measure have vari
 and any two of them are at distance one.
 
 For a sequence indexed by `ℤ`, the variation over all of `ℤ` is controlled by the variations up
-to each time `n`, by monotone convergence for the `Lᵖ` seminorm
-(`MeasureTheory.eLpNorm_iSup_eq_iSup_eLpNorm_of_monotone`), stated here for series over the
-integers with almost everywhere measurable terms.
+to each time `n`, by monotone convergence for the `Lᵖ` seminorm of a cumulative sum
+(`MeasureTheory.eLpNorm_add_tsum_eq_iSup_eLpNorm`), stated here for series over the integers with
+almost everywhere measurable terms.
 
 ## Main results
 
@@ -57,17 +56,11 @@ theorem eLpNorm_add_tsum_int_eq_iSup {a : α → ℝ≥0∞} {d : ℤ → α →
     (hd : ∀ j, AEMeasurable (d j) μ) :
     eLpNorm (fun x ↦ a x + ∑' j, d j x) p μ =
       ⨆ n : ℤ, eLpNorm (fun x ↦ a x + ∑' k : ℕ, d (n - k) x) p μ := by
-  have hsum (n : ℤ) (x : α) : ∑' k : ℕ, d (n - k) x = ∑' j : Set.Iic n, d j x :=
-    (tsum_subtype_int_le (fun j ↦ d j x) n).symm
-  have htot (x : α) : ∑' j, d j x = ⨆ n : ℤ, ∑' k : ℕ, d (n - k) x := by
-    rw [← tsum_univ fun j ↦ d j x, isLowerSet_univ.tsum_eq_iSup_tsum_Iic fun j ↦ d j x]
-    simp only [Set.mem_univ, iSup_pos, hsum]
-  simp only [htot, ENNReal.add_iSup]
-  refine eLpNorm_iSup_eq_iSup_eLpNorm_of_monotone (f := fun n x ↦ a x + ∑' k : ℕ, d (n - k) x)
-    (fun n ↦ ha.add (AEMeasurable.tsum fun k ↦ hd (n - k))) (ae_of_all _ fun x i j hij ↦ ?_)
+  have hsum (n : ℤ) (x : α) : ∑' j : Set.Iic n, d j x = ∑' k : ℕ, d (n - k) x :=
+    tsum_subtype_int_le (fun j ↦ d j x) n
+  rw [eLpNorm_add_tsum_eq_iSup_eLpNorm (d := d) ha
+    fun n ↦ AEMeasurable.tsum fun j : Set.Iic n ↦ hd j]
   simp only [hsum]
-  gcongr
-  exact tsum_mono_subtype (fun j ↦ d j x) (Set.Iic_subset_Iic.2 hij)
 
 /-- **Sequences whose variation lies in `Lᵖ` converge.** Let `f n` be almost everywhere strongly
 measurable functions with values in a complete normed group, and let `0 < p < ∞`. If the variation

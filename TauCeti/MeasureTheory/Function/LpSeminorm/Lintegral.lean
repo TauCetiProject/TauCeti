@@ -62,10 +62,13 @@ generated, through its running suprema `⨆ t ≤ T, f t` when these are almost 
 (`MeasureTheory.eLpNorm_iSup_eq_iSup_eLpNorm_biSup_le`). If the members of such a family are almost
 everywhere measurable and the family is monotone almost everywhere, each running supremum agrees
 almost everywhere with a member, and the seminorm of the supremum is the supremum of the seminorms
-(`MeasureTheory.eLpNorm_iSup_eq_iSup_eLpNorm_of_monotone`). For two countable families of almost
-everywhere measurable functions, indexed by a directed order without maximal elements, this computes
-the seminorm of the larger of one supremum and a multiple of the other from the suprema up to each
-index (`MeasureTheory.eLpNorm_max_iSup_eq_iSup_eLpNorm`). Fatou's lemma bounds
+(`MeasureTheory.eLpNorm_iSup_eq_iSup_eLpNorm_of_monotone`). For two families indexed by such an
+order without maximal elements, this computes the seminorm of the larger of one supremum and a
+multiple of the other from the suprema up to each index, when these are almost everywhere measurable
+(`MeasureTheory.eLpNorm_max_iSup_eq_iSup_eLpNorm`). Likewise the seminorm of a sum over a nonempty
+directed order whose filter `atTop` is countably generated is the supremum of the seminorms of its
+cumulative sums, when these are almost everywhere measurable
+(`MeasureTheory.eLpNorm_add_tsum_eq_iSup_eLpNorm`). Fatou's lemma bounds
 the seminorm of an almost everywhere limit of such functions by the `liminf` of their seminorms
 (`MeasureTheory.eLpNorm_le_liminf_eLpNorm_of_ae_tendsto`), also for `p = ∞`. More generally, a
 function dominated almost everywhere by the pointwise `liminf` of such functions has seminorm at
@@ -254,24 +257,52 @@ theorem eLpNorm_iSup_eq_iSup_eLpNorm_of_monotone {ι : Type*} [Preorder ι] [IsD
   rw [eLpNorm_iSup_eq_iSup_eLpNorm_biSup_le fun i ↦ (hf i).congr (h i).symm]
   exact iSup_congr fun i ↦ eLpNorm_congr_ae (h i)
 
-/-- **Monotone convergence for the maximum of two suprema.** For two families of almost everywhere
-measurable functions with values in `[0, ∞]`, indexed by a countable directed order without maximal
-elements, the `Lᵖ` seminorm of `max (⨆ i, f i) (c * ⨆ i, g i)` is the supremum over `n` of those of
-`max (⨆ i ≤ n, f i) (c * ⨆ i < n, g i)`. -/
+/-- **Monotone convergence for the maximum of two suprema.** For two families of functions with
+values in `[0, ∞]`, indexed by a directed order without maximal elements whose filter `atTop` is
+countably generated, and whose running suprema `⨆ i ≤ n, f i` and `⨆ i < n, g i` are almost
+everywhere measurable, the `Lᵖ` seminorm of `max (⨆ i, f i) (c * ⨆ i, g i)` is the supremum over
+`n` of those of `max (⨆ i ≤ n, f i) (c * ⨆ i < n, g i)`. The index need not be countable. -/
 theorem eLpNorm_max_iSup_eq_iSup_eLpNorm {ι : Type*} [Preorder ι] [IsDirectedOrder ι]
-    [NoMaxOrder ι] [Countable ι] {f g : ι → α → ℝ≥0∞} (hf : ∀ i, AEMeasurable (f i) μ)
-    (hg : ∀ i, AEMeasurable (g i) μ) (c : ℝ≥0∞) {p : ℝ≥0∞} :
+    [NoMaxOrder ι] [(atTop : Filter ι).IsCountablyGenerated] {f g : ι → α → ℝ≥0∞}
+    (hf : ∀ n, AEMeasurable (fun x ↦ ⨆ i ≤ n, f i x) μ)
+    (hg : ∀ n, AEMeasurable (fun x ↦ ⨆ i < n, g i x) μ) (c : ℝ≥0∞) {p : ℝ≥0∞} :
     eLpNorm (fun x ↦ max (⨆ i, f i x) (c * ⨆ i, g i x)) p μ =
       ⨆ n, eLpNorm (fun x ↦ max (⨆ i ≤ n, f i x) (c * ⨆ i < n, g i x)) p μ := by
   have hsup (x : α) : max (⨆ i, f i x) (c * ⨆ i, g i x) =
       ⨆ n, max (⨆ i ≤ n, f i x) (c * ⨆ i < n, g i x) := by
     rw [iSup_sup_eq, ← ENNReal.mul_iSup, biSup_le_eq_iSup, biSup_lt_eq_iSup]
   simp only [hsup]
-  refine eLpNorm_iSup_eq_iSup_eLpNorm_of_monotone (fun n ↦ ?_) (ae_of_all _ fun x i j hij ↦ ?_)
-  · exact (AEMeasurable.iSup fun i ↦ .iSup fun _ ↦ hf i).max
-      ((AEMeasurable.iSup fun i ↦ .iSup fun _ ↦ hg i).const_mul c)
-  · exact max_le_max (biSup_mono fun _ hk ↦ hk.trans hij)
-      (mul_le_mul_right (biSup_mono fun _ hk ↦ hk.trans_le hij) c)
+  refine eLpNorm_iSup_eq_iSup_eLpNorm_of_monotone (fun n ↦ (hf n).max ((hg n).const_mul c))
+    (ae_of_all _ fun x i j hij ↦ ?_)
+  exact max_le_max (biSup_mono fun _ hk ↦ hk.trans hij)
+    (mul_le_mul_right (biSup_mono fun _ hk ↦ hk.trans_le hij) c)
+
+/-- **Monotone convergence for the `Lᵖ` seminorm of a cumulative sum.** Let `a` be an almost
+everywhere measurable function and `d` a family of functions, all with values in `[0, ∞]`. If `d` is
+indexed by a nonempty directed order whose filter `atTop` is countably generated, and its cumulative
+sums `∑_{i ≤ n} d i` are almost everywhere measurable, then the `Lᵖ` seminorm of `a + ∑ᵢ d i` is the
+supremum over `n` of those of `a + ∑_{i ≤ n} d i`. The index need not be countable. -/
+theorem eLpNorm_add_tsum_eq_iSup_eLpNorm {ι : Type*} [Preorder ι] [IsDirectedOrder ι] [Nonempty ι]
+    [(atTop : Filter ι).IsCountablyGenerated] {a : α → ℝ≥0∞} {d : ι → α → ℝ≥0∞}
+    (ha : AEMeasurable a μ) (hd : ∀ n : ι, AEMeasurable (fun x ↦ ∑' i : Set.Iic n, d i x) μ)
+    {p : ℝ≥0∞} :
+    eLpNorm (fun x ↦ a x + ∑' i, d i x) p μ =
+      ⨆ n : ι, eLpNorm (fun x ↦ a x + ∑' i : Set.Iic n, d i x) p μ := by
+  have hmono (x : α) : Monotone fun n : ι ↦ ∑' i : Set.Iic n, d i x := fun _ _ hmn ↦
+    tsum_mono_subtype (d · x) (Set.Iic_subset_Iic.2 hmn)
+  -- Every finite set of indices has an upper bound `n`, so its sum is at most the one up to `n`.
+  have hsup (x : α) : ∑' i, d i x = ⨆ n : ι, ∑' i : Set.Iic n, d i x := by
+    refine le_antisymm ?_ (iSup_le fun n ↦
+      tsum_comp_le_tsum_of_injective Subtype.val_injective (d · x))
+    rw [tsum_eq_iSup_sum]
+    refine iSup_le fun s ↦ ?_
+    obtain ⟨n, hn⟩ := s.exists_le
+    exact le_iSup_of_le n ((s.tsum_subtype' (d · x)).ge.trans
+      (tsum_mono_subtype (d · x) fun i hi ↦ hn i (Finset.mem_coe.1 hi)))
+  simp only [hsup, ENNReal.add_iSup]
+  exact eLpNorm_iSup_eq_iSup_eLpNorm_of_monotone
+    (f := fun n x ↦ a x + ∑' i : Set.Iic n, d i x) (fun n ↦ ha.add (hd n))
+    (ae_of_all _ fun x ↦ (hmono x).const_add (a x))
 
 /-- **Minkowski's inequality for series.** For `1 ≤ p`, the `Lᵖ` seminorm of the pointwise sum of
 a countable family of almost everywhere measurable functions with values in `[0, ∞]` is at most the
