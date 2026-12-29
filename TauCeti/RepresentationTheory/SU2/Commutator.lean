@@ -12,7 +12,7 @@ import TauCeti.Analysis.Matrix.UnitaryGroup.Connected
 # Commutators in `SU(2)`
 
 This file collects facts about commutators `⁅a, b⁆ = a b a⁻¹ b⁻¹` in `SU(2)` and the central element
-`-1 = diag (e^{iπ}, e^{-iπ})` (`TauCeti.SU2.negOne`).
+`-1 = diag (-1, -1)` (`TauCeti.SU2.negOne`).
 
 If `⁅a, b⁆ = -1`, then `a` is conjugate to `-a`, so `a` has trace `0`
 (`TauCeti.SU2.trace_eq_zero_of_commutatorElement_eq_negOne`). Consequently the pairs `(a, b)` with
@@ -47,7 +47,7 @@ theorem trace_eq_zero_of_commutatorElement_eq_negOne {a b : SU2} (h : ⁅a, b⁆
   have hconj : ((b * a * b⁻¹ : SU2) : Matrix (Fin 2) (Fin 2) ℂ).trace =
       (a : Matrix (Fin 2) (Fin 2) ℂ).trace :=
     (trace_eq_of_isConj (isConj_iff.2 ⟨b, rfl⟩)).symm
-  simp only [Submonoid.coe_mul, coe_torusExp_pi, neg_mul, one_mul, trace_neg] at htr hconj
+  simp only [Submonoid.coe_mul, coe_torusHom_neg_one, neg_mul, one_mul, trace_neg] at htr hconj
   rw [hconj] at htr
   exact self_eq_neg.1 htr
 
@@ -70,7 +70,8 @@ theorem isPreconnected_setOf_commutatorElement_ne_negOne :
       rw [torusExp_zero]
       exact Commute.one_left u
     · exact ⟨Icc θ Real.pi, Real.pi, isPreconnected_Icc, ⟨le_rfl, hθ.2⟩, ⟨hθ.2, le_rfl⟩,
-        commute_negOne, fun s hs h0 ↦ le_antisymm (hcos ⟨hθ.1.trans hs.1, hs.2⟩ h0 ▸ hle) hs.1⟩
+        torusExp_pi ▸ commute_negOne,
+        fun s hs h0 ↦ le_antisymm (hcos ⟨hθ.1.trans hs.1, hs.2⟩ h0 ▸ hle) hs.1⟩
   have hne {u v : SU2} (huv : Commute u v) : ⁅u, v⁆ ≠ negOne := by
     rw [commutatorElement_eq_one_iff_commute.2 huv]
     exact negOne_ne_one.symm

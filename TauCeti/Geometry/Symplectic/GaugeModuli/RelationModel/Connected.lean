@@ -134,7 +134,7 @@ private theorem dense_setOf_commutatorProduct_ne_one (hg : 1 ≤ g) :
 
 private theorem mem_relationSet_neg_one_iff {x : Fin g → SU2 × SU2} :
     x ∈ relationSet 2 (-1) g ↔ commutatorProduct g x = negOne := by
-  rw [mem_relationSet, ← Subtype.coe_inj, SU2.coe_torusExp_pi, neg_one_smul]
+  rw [mem_relationSet, ← Subtype.coe_inj, SU2.coe_torusHom_neg_one, neg_one_smul]
 
 /-- In the solutions `(x, p)` of `F(x) ⁅p.1, p.2⁆ = -1`, with `F` the commutator product in positive
 genus, those with `⁅p.1, p.2⁆ ≠ -1` are dense. If `⁅p.1, p.2⁆ = -1`, then `F(x) = 1`, and there are
