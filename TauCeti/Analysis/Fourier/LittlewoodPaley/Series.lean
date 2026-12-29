@@ -54,8 +54,8 @@ transform in `Lᵖ`. Their randomized sum converges unconditionally in the joint
 to a bounded linear operator. For independent phases use, for example,
 `independentPhases_infinitePi_addCircle`. -/
 structure SharpLittlewoodPaleyEstimate (X : Type*) [NormedAddCommGroup X] [NormedSpace ℂ X]
-    (p : ℝ≥0∞) [Fact (1 ≤ p)] (B : ι → Set V) (ν : Measure Ω) (r : ι → Ω → Circle)
-    (C D : ℝ≥0∞) : Prop where
+    [CompleteSpace X] (p : ℝ≥0∞) [Fact (1 ≤ p)] (B : ι → Set V) (ν : Measure Ω)
+    (r : ι → Ω → Circle) (C D : ℝ≥0∞) : Prop where
   /-- All partial sums use the same independent uniform phases. -/
   independentPhases : IndependentPhases ν r
   /-- The band projections and their bounded randomized sum on the entire space. -/
@@ -69,6 +69,8 @@ structure SharpLittlewoodPaleyEstimate (X : Type*) [NormedAddCommGroup X] [Norme
           ‖R f‖ₑ ≤ C * ‖f‖ₑ ∧ ‖f‖ₑ ≤ D * ‖R f‖ₑ
 
 namespace SharpLittlewoodPaleyEstimate
+
+variable [CompleteSpace X]
 
 /-- Enlarge the two constants independently, keeping the projections and sum operator. -/
 theorem mono {p C D C' D' : ℝ≥0∞} [Fact (1 ≤ p)]
@@ -90,8 +92,6 @@ variable (hB : ∀ i, MeasurableSet (B i))
     Integrable a → Integrable (𝓕⁻ a) → MemLp (𝓕⁻ a) (.ofReal q) volume →
     eLpNorm (fun x ↦ steinhausMoment q (fun j ↦ 𝓕⁻ ((-B (b j)).indicator a) x))
       (.ofReal q) volume ≤ D * eLpNorm (𝓕⁻ a) (.ofReal q) volume)
-
-variable [CompleteSpace X]
 
 include hB hu in
 private theorem exists_projections (i : ι) :
