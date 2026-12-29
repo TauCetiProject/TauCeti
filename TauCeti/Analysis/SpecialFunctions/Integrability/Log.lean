@@ -95,8 +95,8 @@ logarithmic derivative of a gamma factor.
 * `TauCeti.locallyIntegrable_log_norm`: `x ↦ log ‖x‖` is locally integrable.
 * `TauCeti.integrable_log_norm_sub_of_notMem`: the log kernel is integrable against a finite
   measure when the pole lies outside a compact carrier.
-* `TauCeti.locallyIntegrable_log_norm_sub`: the translated kernel `w ↦ log ‖z - w‖` is locally
-  integrable.
+* `TauCeti.locallyIntegrable_log_norm_sub`, `TauCeti.locallyIntegrable_log_norm_sub_right`: the
+  translated kernels `w ↦ log ‖z - w‖` and `w ↦ log ‖w - z‖` are locally integrable.
 * `TauCeti.integrableOn_closedBall_log_norm_sub`, `TauCeti.integrableOn_ball_log_norm_sub`: the
   translated kernel is integrable on every closed and open ball.
 * `TauCeti.intervalIntegrable_log_pow`: `t ↦ (log t) ^ k` is interval integrable.
@@ -414,6 +414,14 @@ theorem locallyIntegrable_log_norm_sub {E : Type*} [NormedAddCommGroup E] [Norme
     [μ.IsAddHaarMeasure] (z : E) :
     LocallyIntegrable (fun w : E ↦ Real.log ‖z - w‖) μ :=
   locallyIntegrable_log_norm.comp_sub_left z
+
+/-- On a finite-dimensional real normed space with an additive Haar measure, the function
+`w ↦ log ‖w - z‖`, with its singularity at `z`, is locally integrable. -/
+theorem locallyIntegrable_log_norm_sub_right {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
+    [μ.IsAddHaarMeasure] (z : E) :
+    LocallyIntegrable (fun w : E ↦ Real.log ‖w - z‖) μ := by
+  simpa only [norm_sub_rev z] using locallyIntegrable_log_norm_sub (μ := μ) z
 
 /-- On a finite-dimensional real normed space with an additive Haar measure, the logarithmic
 kernel `w ↦ log ‖z - w‖` is integrable on every closed ball. -/

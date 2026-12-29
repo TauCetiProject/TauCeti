@@ -79,10 +79,12 @@ eigenfunction with eigenvalue `s (1 - s)`
 * `TauCeti.UpperHalfPlane.summable_norm_pointPairInvariant_smul` and
   `TauCeti.UpperHalfPlane.hasSum_automorphicGreen`: absolute convergence of the defining series
   for `1 < re s`.
-* `TauCeti.UpperHalfPlane.exists_summable_forall_norm_pointPairInvariant_smul_le`: uniform
-  convergence of the Green series for `z` and `w` in compact sets, up to finitely many terms.
+* `TauCeti.UpperHalfPlane.exists_summable_eventually_forall_norm_pointPairInvariant_smul_le`:
+  uniform convergence of the Green series for `z` and `w` in compact sets, up to finitely many
+  terms.
 * `TauCeti.UpperHalfPlane.automorphicGreen_smul_left`,
-  `TauCeti.UpperHalfPlane.automorphicGreen_smul_right`: `Γ₀(N)`-invariance in each variable.
+  `TauCeti.UpperHalfPlane.automorphicGreen_smul_right`: `Γ₀(N)`-invariance in each variable, with
+  `TauCeti.UpperHalfPlane.automorphicGreenQuotient_smul` for the function on the quotient.
 * `TauCeti.UpperHalfPlane.automorphicGreen_comm`: `G_{N,s}(z, w) = G_{N,s}(w, z)`.
 * `TauCeti.UpperHalfPlane.hyperbolicLaplacian_automorphicGreen_left`,
   `TauCeti.UpperHalfPlane.hyperbolicLaplacian_automorphicGreen_right`: off the orbit diagonal,
@@ -323,7 +325,7 @@ theorem hasSum_automorphicGreen (N : ℕ) (hs : 1 < s.re) (z w : ℍ) :
 `K₁, K₂ ⊆ ℍ`, all but finitely many terms `g_s(z, γ w)` of the Green series are bounded, uniformly
 in `z ∈ K₁` and `w ∈ K₂`, by the terms of a convergent series. The exceptions are needed because
 `g_s(z, γ w)` is unbounded near `γ w = z`. -/
-theorem exists_summable_forall_norm_pointPairInvariant_smul_le (N : ℕ) (hs : 1 < s.re)
+theorem exists_summable_eventually_forall_norm_pointPairInvariant_smul_le (N : ℕ) (hs : 1 < s.re)
     {K₁ K₂ : Set ℍ} (hK₁ : IsCompact K₁) (hK₂ : IsCompact K₂) :
     ∃ a : Gamma0Projective N → ℝ, Summable a ∧
       ∀ᶠ γ : Gamma0Projective N in cofinite, ∀ z ∈ K₁, ∀ w ∈ K₂,
@@ -403,6 +405,15 @@ def automorphicGreenQuotient (N : ℕ) (s : ℂ) (z : ℍ) :
 theorem automorphicGreenQuotient_mk (N : ℕ) (s : ℂ) (z w : ℍ) :
     automorphicGreenQuotient N s z (Quotient.mk _ w) = automorphicGreen N s z w :=
   (rfl)
+
+/-- The function `automorphicGreenQuotient N s z` on `Γ₀(N) \ ℍ` depends on `z` only through its
+`Γ₀(N)`-orbit. -/
+theorem automorphicGreenQuotient_smul {N : ℕ} {γ : SL(2, ℤ)}
+    (hγ : γ ∈ CongruenceSubgroup.Gamma0 N) (s : ℂ) (z : ℍ) :
+    automorphicGreenQuotient N s (γ • z) = automorphicGreenQuotient N s z := by
+  ext x
+  induction x using Quotient.inductionOn with | _ w =>
+  simp only [automorphicGreenQuotient_mk, automorphicGreen_smul_left hγ]
 
 /-- **Symmetry of the automorphic Green function**: `G_{N,s}(z, w) = G_{N,s}(w, z)`. -/
 theorem automorphicGreen_comm (N : ℕ) (s : ℂ) (z w : ℍ) :

@@ -218,14 +218,15 @@ theorem ae_quotientMk_iff {p : orbitRel.Quotient Γ ℍ → Prop} :
     ((Γ.quotientVolume_image_quotientMk_le _).trans_eq h))
   induction x using Quotient.inductionOn with | _ z => exact ⟨z, hx, rfl⟩
 
-/-- A function on `Γ \ ℍ` is almost everywhere strongly measurable if its lift to `ℍ` is. The null
-set on which the lift differs from a strongly measurable function has a null image in `Γ \ ℍ`; off
-the preimage of this image the lift is strongly measurable, hence so is `f` off the image. -/
+/-- A function on `Γ \ ℍ` is almost everywhere strongly measurable for `Γ.quotientVolume` if its
+lift to `ℍ` is so for the invariant measure. -/
 theorem aestronglyMeasurable_of_comp_quotientMk {E : Type*} [TopologicalSpace E]
     [TopologicalSpace.PseudoMetrizableSpace E] {f : orbitRel.Quotient Γ ℍ → E}
     (hf : AEStronglyMeasurable fun z ↦ f (Quotient.mk (orbitRel Γ ℍ) z)) :
     AEStronglyMeasurable f Γ.quotientVolume := by
   classical
+  -- The null set on which the lift differs from a strongly measurable `g` has a null image `A` in
+  -- `Γ \ ℍ`. Off the preimage of `A` the lift is strongly measurable, hence so is `f` off `A`.
   obtain ⟨g, hg, hfg⟩ := hf
   obtain ⟨Z, hZ, hZm, hZ0⟩ := exists_measurable_superset_of_null (ae_iff.1 hfg)
   have hAm := Γ.measurableSet_image_quotientMk hZm
@@ -253,8 +254,8 @@ theorem aestronglyMeasurable_of_comp_quotientMk {E : Type*} [TopologicalSpace E]
   filter_upwards [compl_mem_ae_iff.2 hA0] with x hx
   exact (piecewise_eq_of_notMem _ _ _ hx).symm
 
-/-- A function on `Γ \ ℍ` is locally integrable if its lift to `ℍ` is: the image in `Γ \ ℍ` of a
-subset of `ℍ` has at most its hyperbolic area. -/
+/-- A function on `Γ \ ℍ` is locally integrable for `Γ.quotientVolume` if its lift to `ℍ` is so for
+the invariant measure. -/
 theorem locallyIntegrable_of_comp_quotientMk {E : Type*} [TopologicalSpace E]
     [TopologicalSpace.PseudoMetrizableSpace E] [ContinuousENorm E]
     {f : orbitRel.Quotient Γ ℍ → E}
@@ -265,6 +266,7 @@ theorem locallyIntegrable_of_comp_quotientMk {E : Type*} [TopologicalSpace E]
   obtain ⟨U, hU, hfU⟩ := hf z
   refine ⟨_, isOpenQuotientMap_quotientMk.isOpenMap.image_mem_nhds hU,
     (Γ.aestronglyMeasurable_of_comp_quotientMk hf.aestronglyMeasurable).restrict, ?_⟩
+  -- The image in `Γ \ ℍ` of a subset of `ℍ` has at most its hyperbolic area.
   have hle : Γ.quotientVolume.restrict (Quotient.mk (orbitRel Γ ℍ) '' U) ≤
       (volume.restrict U).map (Quotient.mk (orbitRel Γ ℍ)) := Measure.le_iff.2 fun A hA ↦ by
     rw [Measure.restrict_apply hA, Measure.map_apply measurable_quotient_mk'' hA,

@@ -56,10 +56,6 @@ namespace TauCeti
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {Ω : Opens ℂ} {u : ℂ → F} {p : ℂ}
   {c b : F}
 
-private theorem locallyIntegrable_log_norm_sub_right (p : ℂ) :
-    LocallyIntegrable fun z ↦ Real.log ‖z - p‖ := by
-  simpa only [norm_sub_rev p] using locallyIntegrable_log_norm_sub (μ := volume) p
-
 /-- Removing the logarithm from a function with a logarithmic singularity at `p`, and filling in
 the limit at `p`, gives a continuous function. -/
 private theorem continuousOn_update_sub_log (hu : ContinuousOn u (Ω \ {p}))

@@ -34,9 +34,9 @@ The point `z` may be elliptic; the orders of the stabilizers are accounted for b
 
 ## The argument
 
-The orbit series converges uniformly on compact subsets of `ℍ` after finitely many terms are
-removed (`TauCeti.UpperHalfPlane.exists_summable_forall_norm_pointPairInvariant_smul_le`). The
-finitely many remaining terms are locally integrable, their singularities being logarithmic. So
+The orbit series converges uniformly on compact subsets of `ℍ` after finitely many terms are removed
+(`TauCeti.UpperHalfPlane.exists_summable_eventually_forall_norm_pointPairInvariant_smul_le`).
+The finitely many remaining terms are locally integrable, their singularities being logarithmic. So
 `G_{N,s}(z, ·)` is locally integrable and may be integrated term by term against a continuous
 function with compact support. Each term contributes `-4π φ(γ⁻¹ z)` by the source of a single
 point-pair invariant
@@ -92,7 +92,7 @@ private theorem summable_setIntegral_norm_pointPairInvariant_smul (N : ℕ) (hs 
     Summable fun γ : Gamma0Projective N ↦
       ∫ w in K, ‖pointPairInvariant s z ((γ : PSL(2, ℤ)) • w)‖ := by
   obtain ⟨a, ha, hle⟩ :=
-    exists_summable_forall_norm_pointPairInvariant_smul_le N hs isCompact_singleton hK
+    exists_summable_eventually_forall_norm_pointPairInvariant_smul_le N hs isCompact_singleton hK
   refine (ha.mul_right (volume.real K)).of_norm_bounded_eventually (hle.mono fun γ hγ ↦ ?_)
   exact norm_setIntegral_le_of_norm_le_const hK.measure_lt_top fun w hw ↦ by
     simpa only [norm_norm] using hγ z rfl w hw

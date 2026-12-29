@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Group.QuasiInvariant
 import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.MeasureTheory.Function.MemLpLoc
 
 /-!
 # The invariant measure on `ℍ` and the Lebesgue measure on `ℂ`
@@ -37,8 +38,6 @@ by `g` has density `(Im (g⁻¹ • τ) / Im τ)²`, which for `g ∈ SL(2, ℝ)
   integral is at most `M²` times the invariant one.
 * `UpperHalfPlane.aestronglyMeasurable_comp_ofComplex`: almost everywhere strong measurability
   passes from the invariant measure to the Lebesgue measure.
-* `IsCompact.integrableOn_volume_iff_integrableOn_comap_coe`: on a compact set, integrability for
-  the invariant measure and for the pulled-back Lebesgue measure agree.
 * `UpperHalfPlane.locallyIntegrable_iff_locallyIntegrableOn_comp_ofComplex`: local integrability on
   `ℍ` for the invariant measure is local integrability on the upper half-plane of `ℂ` for the
   Lebesgue measure.
@@ -207,34 +206,6 @@ theorem aestronglyMeasurable_comp_ofComplex {E : Type*} [TopologicalSpace E] {f 
   rw [hcomp]
   exact hf.mono_ac comap_absolutelyContinuous_volume
 
-/-- **Integrability on a compact set of `ℍ`**: the density `(Im τ)⁻²` is bounded above and below on
-a compact set, so integrability there for the invariant measure `dx dy / y²` and for the pulled-back
-Lebesgue measure agree. -/
-theorem _root_.IsCompact.integrableOn_volume_iff_integrableOn_comap_coe {E : Type*}
-    [NormedAddCommGroup E] {f : ℍ → E} {K : Set ℍ} (hK : IsCompact K) :
-    IntegrableOn f K ↔ IntegrableOn f K (Measure.comap UpperHalfPlane.coe volume) := by
-  -- It is enough to treat the real-valued function `‖f‖`: the null sets of the measures agree.
-  have hmeas : AEStronglyMeasurable f (volume.restrict K) ↔
-      AEStronglyMeasurable f ((Measure.comap UpperHalfPlane.coe volume).restrict K) :=
-    ⟨fun h ↦ h.mono_ac (comap_absolutelyContinuous_volume.restrict K),
-      fun h ↦ h.mono_ac (volume_absolutelyContinuous_comap.restrict K)⟩
-  have hnorm : IntegrableOn (fun τ ↦ ‖f τ‖) K ↔
-      IntegrableOn (fun τ ↦ ‖f τ‖) K (Measure.comap UpperHalfPlane.coe volume) := by
-    rw [IntegrableOn, volume_def, restrict_withDensity hK.measurableSet,
-      integrable_withDensity_iff_integrable_smul (by fun_prop)]
-    have hd (c g : ℍ → ℝ) (hc : Continuous c)
-        (hg : IntegrableOn g K (Measure.comap UpperHalfPlane.coe volume)) :
-        IntegrableOn (fun τ ↦ c τ • g τ) K (Measure.comap UpperHalfPlane.coe volume) :=
-      hg.continuousOn_smul hc.continuousOn hK
-    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-    · refine (hd (fun τ ↦ τ.im ^ 2) _ (by fun_prop) h).congr (ae_of_all _ fun τ ↦ ?_)
-      simp [NNReal.smul_def, τ.im_pos.ne']
-    · refine (hd (fun τ ↦ (1 / τ.im) ^ 2) _
-        (by fun_prop (disch := exact fun τ ↦ τ.im_pos.ne')) h).congr (ae_of_all _ fun τ ↦ ?_)
-      simp [NNReal.smul_def]
-  exact ⟨fun h ↦ (integrable_norm_iff (hmeas.1 h.1)).1 (hnorm.1 h.norm),
-    fun h ↦ (integrable_norm_iff (hmeas.2 h.1)).1 (hnorm.2 h.norm)⟩
-
 /-- **Local integrability on `ℍ`**: a function on `ℍ` is locally integrable for the invariant
 measure `dx dy / y²` exactly when, read through `ofComplex`, it is locally integrable on the upper
 half-plane of `ℂ` for the Lebesgue measure. -/
@@ -242,20 +213,32 @@ theorem locallyIntegrable_iff_locallyIntegrableOn_comp_ofComplex {E : Type*}
     [NormedAddCommGroup E] {f : ℍ → E} :
     LocallyIntegrable f ↔ LocallyIntegrableOn (f ∘ ofComplex) upperHalfPlaneSet := by
   have hcomp : (f ∘ ofComplex) ∘ UpperHalfPlane.coe = f := funext fun z ↦ by simp
-  have hset {K : Set ℂ} (hK : K ⊆ upperHalfPlaneSet) (hKc : IsCompact K) :
-      IntegrableOn f (UpperHalfPlane.coe ⁻¹' K) ↔ IntegrableOn (f ∘ ofComplex) K := by
-    have hK' : K ⊆ range UpperHalfPlane.coe := by rwa [range_coe]
-    rw [(isOpenEmbedding_coe.isInducing.isCompact_preimage'
-      hKc hK').integrableOn_volume_iff_integrableOn_comap_coe,
-      measurableEmbedding_coe.integrableOn_iff_comap hK', hcomp]
-  rw [locallyIntegrable_iff, locallyIntegrableOn_iff isOpen_upperHalfPlaneSet.isLocallyClosed]
-  refine ⟨fun h K hK hKc ↦ (hset hK hKc).1 (h _ ?_), fun h K hK ↦ ?_⟩
+  -- The density `(Im τ)⁻²` is continuous and positive, so it does not affect local integrability.
+  have hdensity : LocallyIntegrable f ↔
+      LocallyIntegrable f (Measure.comap UpperHalfPlane.coe volume) := by
+    have hvol : (volume : Measure ℍ) = (Measure.comap UpperHalfPlane.coe volume).withDensity
+        fun τ ↦ ENNReal.ofReal (τ.im ^ 2)⁻¹ := by
+      rw [volume_def]
+      congr 1 with τ
+      simp [← ENNReal.ofReal_coe_nnreal]
+    rw [← locallyIntegrableOn_univ, ← locallyIntegrableOn_univ,
+      ← TauCeti.memLpLoc_one_iff_locallyIntegrableOn isOpen_univ.isLocallyClosed,
+      ← TauCeti.memLpLoc_one_iff_locallyIntegrableOn isOpen_univ.isLocallyClosed, hvol,
+      TauCeti.memLpLoc_withDensity_iff
+        (by fun_prop (disch := exact fun τ _ ↦ (pow_pos τ.im_pos 2).ne'))
+        fun τ _ ↦ inv_pos.2 (pow_pos τ.im_pos 2)]
+  have hset {K : Set ℂ} (hK : K ⊆ upperHalfPlaneSet) :
+      IntegrableOn f (UpperHalfPlane.coe ⁻¹' K) (Measure.comap UpperHalfPlane.coe volume) ↔
+        IntegrableOn (f ∘ ofComplex) K := by
+    rw [measurableEmbedding_coe.integrableOn_iff_comap (by rwa [range_coe]), hcomp]
+  rw [hdensity, locallyIntegrable_iff,
+    locallyIntegrableOn_iff isOpen_upperHalfPlaneSet.isLocallyClosed]
+  refine ⟨fun h K hK hKc ↦ (hset hK).1 (h _ ?_), fun h K hK ↦ ?_⟩
   · exact isOpenEmbedding_coe.isInducing.isCompact_preimage' hKc (by rwa [range_coe])
   · have hsub : UpperHalfPlane.coe '' K ⊆ upperHalfPlaneSet := by
       rintro _ ⟨z, -, rfl⟩
       exact z.im_pos
-    have hKc := hK.image continuous_coe
-    have := (hset hsub hKc).2 (h _ hsub hKc)
+    have := (hset hsub).2 (h _ hsub (hK.image continuous_coe))
     rwa [preimage_image_eq _ isOpenEmbedding_coe.injective] at this
 
 /-- **The invariant lintegral over a vertical strip as an iterated integral.** For a measurable set
