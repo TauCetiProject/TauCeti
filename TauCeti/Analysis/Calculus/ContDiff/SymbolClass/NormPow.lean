@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Euclidean.Inversion.Basic
 public import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Infinity
+public import TauCeti.Analysis.InnerProductSpace.Harmonic.Kelvin
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Geometry.Euclidean.Inversion
 
@@ -22,8 +23,11 @@ Composing with the inversion turns a function `h` that is smooth at the origin i
 near infinity which differs from its limit `h 0` by a symbol of order `-1`
 (`TauCeti.isSymbolAtInfinity_comp_inversion_zero_sub`). Products `‖x‖ ^ p • h (inversion 0 R x)` are
 therefore equal to `h 0 • ‖x‖ ^ p` up to a symbol of order `p - 1`
-(`TauCeti.isSymbolAtInfinity_norm_rpow_smul_comp_inversion_zero_sub`). This is the form in which
-expansions at infinity of harmonic functions and of their Kelvin transforms arise.
+(`TauCeti.isSymbolAtInfinity_norm_rpow_smul_comp_inversion_zero_sub`). For `p = 2 - n`, where `n` is
+the dimension, and `R = 1` this product is the Kelvin transform `TauCeti.kelvinTransform h`: it is a
+symbol of order `2 - n` (`TauCeti.isSymbolAtInfinity_kelvinTransform`) with leading term
+`‖x‖ ^ (2 - n) • h 0` (`TauCeti.isSymbolAtInfinity_kelvinTransform_sub`). This is the form in which
+expansions at infinity of harmonic functions arise.
 
 ## References
 
@@ -33,7 +37,7 @@ expansions at infinity of harmonic functions and of their Kelvin transforms aris
 
 public section
 
-open Asymptotics Bornology EuclideanGeometry Filter Metric Set
+open Asymptotics Bornology EuclideanGeometry Filter Metric Module Set
 open scoped RealInnerProductSpace Topology
 
 namespace TauCeti
@@ -97,5 +101,23 @@ theorem isSymbolAtInfinity_norm_rpow_smul_comp_inversion_zero_sub {k : ℕ} {h :
     IsSymbolAtInfinity k (p - 1) fun x ↦ ‖x‖ ^ p • h (inversion 0 R x) - ‖x‖ ^ p • h 0 := by
   simpa only [smul_sub, sub_eq_add_neg p] using
     (isSymbolAtInfinity_norm_rpow k p).smul (isSymbolAtInfinity_comp_inversion_zero_sub hh R)
+
+/-- **Decay of the Kelvin transform.** If `h` is smooth at the origin of a real inner product space
+of dimension `n`, then its Kelvin transform is a symbol of order `2 - n` at infinity. -/
+theorem isSymbolAtInfinity_kelvinTransform {k : ℕ} {h : E → F} (hh : ContDiffAt ℝ k h 0) :
+    IsSymbolAtInfinity k (2 - finrank ℝ E : ℝ) (kelvinTransform h) := by
+  simpa only [← kelvinTransform_apply] using
+    isSymbolAtInfinity_norm_rpow_smul_comp_inversion_zero hh (2 - finrank ℝ E) 1
+
+/-- **Leading term of the Kelvin transform.** If `h` is smooth at the origin of a real inner product
+space of dimension `n`, then its Kelvin transform is equal to `‖x‖ ^ (2 - n) • h 0` up to a symbol
+of order `1 - n` at infinity. -/
+theorem isSymbolAtInfinity_kelvinTransform_sub {k : ℕ} {h : E → F}
+    (hh : ContDiffAt ℝ (max k 1 : ℕ) h 0) :
+    IsSymbolAtInfinity k (1 - finrank ℝ E : ℝ) fun x ↦
+      kelvinTransform h x - ‖x‖ ^ (2 - finrank ℝ E : ℝ) • h 0 := by
+  have key := isSymbolAtInfinity_norm_rpow_smul_comp_inversion_zero_sub hh (2 - finrank ℝ E) 1
+  rw [show (2 - finrank ℝ E - 1 : ℝ) = 1 - finrank ℝ E by ring] at key
+  simpa only [← kelvinTransform_apply] using key
 
 end TauCeti

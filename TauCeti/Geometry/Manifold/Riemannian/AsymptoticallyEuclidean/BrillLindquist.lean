@@ -42,7 +42,11 @@ at infinity and one at each `cᵢ`
 is parametrized by the identity. The end at `cᵢ` is parametrized by `y ↦ cᵢ + aᵢ² y / ‖y‖²`, the
 inversion of radius `aᵢ = (mᵢ / 2) ^ (1 / (n - 2))` followed by the translation by `cᵢ`; this
 choice of the radius makes the metric coefficients tend to `δ_ij`. The ends are indexed by
-`Option ι`, where `none` is the end at infinity and `some i` the end at `cᵢ`.
+`Option ι`, where `none` is the end at infinity and `some i` the end at `cᵢ`. The parametrizations
+are conformal (`TauCeti.inner_fderiv_brillLindquistEndMap`), which gives the metric coefficients in
+the coordinates of an end (`TauCeti.pullbackMetricCoeff_brillLindquistEnd`). They map the exterior
+of a large ball onto itself for the end at infinity (`TauCeti.image_brillLindquistEnd_none`) and
+onto a punctured ball about `cᵢ` for the end at `cᵢ` (`TauCeti.image_brillLindquistEnd_some`).
 
 The mass of the end at infinity is `Σᵢ mᵢ`, and the mass of the end at `cᵢ` is
 
@@ -186,6 +190,11 @@ Brill–Lindquist metric at `cᵢ`, for `μ = mᵢ` and a space `E` of dimension
 def brillLindquistRadius (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] (μ : ℝ) : ℝ :=
   (μ / 2) ^ (finrank ℝ E - 2 : ℝ)⁻¹
 
+/-- The defining formula of the radius of the inversion at a pole. -/
+theorem brillLindquistRadius_def (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (μ : ℝ) : brillLindquistRadius E μ = (μ / 2) ^ (finrank ℝ E - 2 : ℝ)⁻¹ :=
+  (rfl)
+
 /-- The radius of the inversion at a pole with positive parameter is positive. -/
 theorem brillLindquistRadius_pos {μ : ℝ} (hμ : 0 < μ) : 0 < brillLindquistRadius E μ :=
   Real.rpow_pos_of_pos (half_pos hμ) _
@@ -222,6 +231,7 @@ def brillLindquistEnd [Finite ι] (m : ι → ℝ) (c : ι → E) (p : brillLind
 
 /-- Where the map `TauCeti.brillLindquistEndMap` avoids the poles, the parametrization of an end is
 given by this map. -/
+@[simp]
 theorem coe_brillLindquistEnd [Finite ι] {p : brillLindquistDomain c} {e : Option ι} {y : E}
     (h : brillLindquistEndMap m c e y ∈ brillLindquistDomain c) :
     (brillLindquistEnd m c p e y : E) = brillLindquistEndMap m c e y := by
@@ -248,7 +258,7 @@ theorem eventually_brillLindquistEndMap_mem [Finite ι] (hm : ∀ i, 0 < m i)
     exact h.eventually_ne (hc.ne hij)
 
 /-- For positive parameters the parametrizations of the ends are injective on all of `E`. -/
-private theorem injective_brillLindquistEndMap (hm : ∀ i, 0 < m i) (e : Option ι) :
+theorem injective_brillLindquistEndMap (hm : ∀ i, 0 < m i) (e : Option ι) :
     Function.Injective (brillLindquistEndMap m c e) := by
   rcases e with _ | i
   · exact fun _ _ h ↦ h
@@ -256,14 +266,14 @@ private theorem injective_brillLindquistEndMap (hm : ∀ i, 0 < m i) (e : Option
       (inversion_injective 0 (brillLindquistRadius_pos (hm i)).ne')
 
 /-- The parametrizations of the ends are smooth away from the origin. -/
-private theorem contDiffAt_brillLindquistEndMap (e : Option ι) {y : E} (hy : y ≠ 0) :
+theorem contDiffAt_brillLindquistEndMap (e : Option ι) {y : E} (hy : y ≠ 0) :
     ContDiffAt ℝ ∞ (brillLindquistEndMap m c e) y := by
   rcases e with _ | i
   · exact contDiffAt_id
   · exact contDiffAt_const.add (contDiffAt_inversion hy)
 
 /-- The parametrizations of the ends have invertible derivative away from the origin. -/
-private theorem isInvertible_fderiv_brillLindquistEndMap (hm : ∀ i, 0 < m i) (e : Option ι) {y : E}
+theorem isInvertible_fderiv_brillLindquistEndMap (hm : ∀ i, 0 < m i) (e : Option ι) {y : E}
     (hy : y ≠ 0) : (fderiv ℝ (brillLindquistEndMap m c e) y).IsInvertible := by
   rcases e with _ | i
   · rw [show brillLindquistEndMap m c none = id from funext (brillLindquistEndMap_none m c),
@@ -273,21 +283,33 @@ private theorem isInvertible_fderiv_brillLindquistEndMap (hm : ∀ i, 0 < m i) (
       (hasFDerivAt_inversionFDerivEquiv 0 y _ (brillLindquistRadius_pos (hm i)).ne' hy).fderiv]
     exact ⟨_, rfl⟩
 
-/-- The factor by which the parametrization of an end multiplies squared lengths. -/
-private def endScale (m : ι → ℝ) : Option ι → E → ℝ
+/-- The factor by which the parametrization `TauCeti.brillLindquistEndMap` of an end multiplies
+squared lengths at `y`: it is `1` for the end at infinity, and `(aᵢ / ‖y‖) ^ 4` with
+`aᵢ = TauCeti.brillLindquistRadius E mᵢ` for the end at `cᵢ`. -/
+def brillLindquistEndScale (m : ι → ℝ) : Option ι → E → ℝ
   | none, _ => 1
   | some i, y => (brillLindquistRadius E (m i) / ‖y‖) ^ 4
 
-/-- The parametrization of an end is conformal. -/
-private theorem inner_fderiv_brillLindquistEndMap (e : Option ι) (y v w : E) :
+@[simp]
+theorem brillLindquistEndScale_none (m : ι → ℝ) (y : E) : brillLindquistEndScale m none y = 1 :=
+  (rfl)
+
+@[simp]
+theorem brillLindquistEndScale_some (m : ι → ℝ) (i : ι) (y : E) :
+    brillLindquistEndScale m (some i) y = (brillLindquistRadius E (m i) / ‖y‖) ^ 4 :=
+  (rfl)
+
+/-- The parametrization of an end is conformal, with conformal factor
+`TauCeti.brillLindquistEndScale`. -/
+theorem inner_fderiv_brillLindquistEndMap (e : Option ι) (y v w : E) :
     ⟪fderiv ℝ (brillLindquistEndMap m c e) y v, fderiv ℝ (brillLindquistEndMap m c e) y w⟫ =
-      endScale m e y * ⟪v, w⟫ := by
+      brillLindquistEndScale m e y * ⟪v, w⟫ := by
   rcases e with _ | i
   · rw [show brillLindquistEndMap m c none = id from funext (brillLindquistEndMap_none m c),
       fderiv_id]
-    simp [endScale]
+    simp
   · rw [funext (brillLindquistEndMap_some m c i), fderiv_const_add, inner_fderiv_inversion,
-      dist_zero_right, endScale]
+      dist_zero_right, brillLindquistEndScale_some]
 
 /-! ### The conformal factor in the coordinates of an end -/
 
@@ -375,13 +397,13 @@ private theorem brillLindquist_eq_one_add_kelvinTransform_endProfile (hE : 2 ≤
 private theorem brillLindquist_endMap_rpow_mul_endScale (hE : 3 ≤ finrank ℝ E) (hm : ∀ i, 0 < m i)
     (e : Option ι) {y : E} (hy : y ≠ 0) :
     brillLindquist m c (brillLindquistEndMap m c e y) ^ (4 / (finrank ℝ E - 2 : ℝ)) *
-        endScale m e y =
+        brillLindquistEndScale m e y =
       (1 + kelvinTransform (endProfile m c e) y) ^ (4 / (finrank ℝ E - 2 : ℝ)) := by
   have hE' : (3 : ℝ) ≤ finrank ℝ E := by exact_mod_cast hE
   have hE2 : (finrank ℝ E - 2 : ℝ) ≠ 0 := by linarith
   have hy' : 0 < ‖y‖ := norm_pos_iff.2 hy
   rcases e with _ | i
-  · rw [endScale, mul_one, brillLindquistEndMap_none,
+  · rw [brillLindquistEndScale_none, mul_one, brillLindquistEndMap_none,
       brillLindquist_eq_one_add_kelvinTransform_endProfile (by omega) hy]
   · set a := brillLindquistRadius E (m i) with ha
     have ha0 : 0 < a := brillLindquistRadius_pos (hm i)
@@ -389,9 +411,10 @@ private theorem brillLindquist_endMap_rpow_mul_endScale (hE : 3 ≤ finrank ℝ 
     have ham : a ^ (finrank ℝ E - 2 : ℝ) = m i / 2 :=
       brillLindquistRadius_rpow (by omega) (hm i).le
     -- The scale is the `4 / (n - 2)`-th power of `(a / ‖y‖) ^ (n - 2)`.
-    have hscale : endScale m (some i) y =
+    have hscale : brillLindquistEndScale m (some i) y =
         ((a / ‖y‖) ^ (finrank ℝ E - 2 : ℝ)) ^ (4 / (finrank ℝ E - 2 : ℝ)) := by
-      rw [endScale, ← ha, ← Real.rpow_mul hq0.le, mul_div_cancel₀ _ hE2, Real.rpow_ofNat]
+      rw [brillLindquistEndScale_some, ← ha, ← Real.rpow_mul hq0.le, mul_div_cancel₀ _ hE2,
+        Real.rpow_ofNat]
     have hq : (a / ‖y‖) ^ (finrank ℝ E - 2 : ℝ) = m i / 2 * ‖y‖ ^ (2 - finrank ℝ E : ℝ) := by
       rw [Real.div_rpow ha0.le hy'.le, ham, div_eq_mul_inv, ← Real.rpow_neg hy'.le, neg_sub]
     -- The summand of the pole `cᵢ` itself contributes the constant `1`.
@@ -429,31 +452,55 @@ section EuclideanSpace
 
 variable {ι : Type*} [Fintype ι] {n : ℕ} {m : ι → ℝ} {c : ι → EuclideanSpace ℝ (Fin n)}
 
-/-- **The metric coefficients of the Brill–Lindquist metric in the coordinates of an end.** -/
-private theorem pullbackMetricCoeff_brillLindquistEnd [DecidableEq ι] (hn : 3 ≤ n)
-    (hm : ∀ i, 0 < m i) (p : brillLindquistDomain c) (e : Option ι) {y : EuclideanSpace ℝ (Fin n)}
-    (hy : y ≠ 0) (hmem : ∀ᶠ z in 𝓝 y, brillLindquistEndMap m c e z ∈ brillLindquistDomain c) :
+/-- **The metric coefficients of the Brill–Lindquist metric in the coordinates of an end.** Where
+the parametrization `ψ` of an end avoids the poles, they are `φ(ψ(y)) ^ (4 / (n - 2)) s(y) δ_ij`,
+for the Brill–Lindquist factor `φ` and the factor `s = TauCeti.brillLindquistEndScale m e` by which
+`ψ` multiplies squared lengths. -/
+theorem pullbackMetricCoeff_brillLindquistEnd (hm : ∀ i, 0 ≤ m i) (p : brillLindquistDomain c)
+    (e : Option ι) {y : EuclideanSpace ℝ (Fin n)}
+    (hmem : ∀ᶠ z in 𝓝 y, brillLindquistEndMap m c e z ∈ brillLindquistDomain c) :
+    (letI : RiemannianBundle
+        (fun x : brillLindquistDomain c ↦ TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) x) :=
+      ⟨(brillLindquistMetric m c hm).toRiemannianMetric⟩;
+      pullbackMetricCoeff 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (brillLindquistEnd m c p e) y) =
+      (brillLindquist m c (brillLindquistEndMap m c e y) ^ (4 / (n - 2 : ℝ)) *
+        brillLindquistEndScale m e y) • 1 := by
+  have hE : finrank ℝ (EuclideanSpace ℝ (Fin n)) = n := finrank_euclideanSpace_fin
+  have hcoe : (fun z ↦ (brillLindquistEnd m c p e z : EuclideanSpace ℝ (Fin n))) =ᶠ[𝓝 y]
+      brillLindquistEndMap m c e := hmem.mono fun z hz ↦ coe_brillLindquistEnd hz
+  have hsmooth : ContDiffAt ℝ ∞ (brillLindquistEndMap m c e) y := by
+    rcases e with _ | i
+    · exact contDiffAt_id
+    · -- The parametrization of the end at `cᵢ` maps the origin to the pole `cᵢ`.
+      refine contDiffAt_brillLindquistEndMap _ ?_
+      rintro rfl
+      exact mem_brillLindquistDomain.1 hmem.self_of_nhds i (by simp)
+  have hφ : MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 𝓘(ℝ, EuclideanSpace ℝ (Fin n))
+      (brillLindquistEnd m c p e) y := by
+    refine ContMDiffAt.mdifferentiableAt (n := ∞) ?_ (by simp)
+    rw [← ContMDiffAt.subtypeVal_comp_iff]
+    exact (hsmooth.congr_of_eventuallyEq hcoe).contMDiffAt
+  refine (pullbackMetricCoeff_conformallyFlatMetric _ _ hφ).trans ?_
+  rw [hE, hcoe.fderiv_eq, hcoe.eq_of_nhds, mul_smul]
+  congr 1
+  ext i j
+  rw [Matrix.gram_apply, inner_fderiv_brillLindquistEndMap, Matrix.smul_apply, smul_eq_mul,
+    Matrix.one_apply, orthonormal_iff_ite.1 (EuclideanSpace.basisFun (Fin n) ℝ).orthonormal]
+
+/-- The metric coefficients in the coordinates of an end, in terms of the profile of the end. -/
+private theorem pullbackMetricCoeff_brillLindquistEnd_eq_kelvinTransform [DecidableEq ι]
+    (hn : 3 ≤ n) (hm : ∀ i, 0 < m i) (p : brillLindquistDomain c) (e : Option ι)
+    {y : EuclideanSpace ℝ (Fin n)} (hy : y ≠ 0)
+    (hmem : ∀ᶠ z in 𝓝 y, brillLindquistEndMap m c e z ∈ brillLindquistDomain c) :
     (letI : RiemannianBundle
         (fun x : brillLindquistDomain c ↦ TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) x) :=
       ⟨(brillLindquistMetric m c fun i ↦ (hm i).le).toRiemannianMetric⟩;
       pullbackMetricCoeff 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (brillLindquistEnd m c p e) y) =
       (1 + kelvinTransform (endProfile m c e) y) ^ (4 / (n - 2 : ℝ)) • 1 := by
-  have hE : finrank ℝ (EuclideanSpace ℝ (Fin n)) = n := finrank_euclideanSpace_fin
-  have hcoe : (fun z ↦ (brillLindquistEnd m c p e z : EuclideanSpace ℝ (Fin n))) =ᶠ[𝓝 y]
-      brillLindquistEndMap m c e := hmem.mono fun z hz ↦ coe_brillLindquistEnd hz
-  have hφ : MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 𝓘(ℝ, EuclideanSpace ℝ (Fin n))
-      (brillLindquistEnd m c p e) y := by
-    refine ContMDiffAt.mdifferentiableAt (n := ∞) ?_ (by simp)
-    rw [← ContMDiffAt.subtypeVal_comp_iff]
-    exact ((contDiffAt_brillLindquistEndMap e hy).congr_of_eventuallyEq hcoe).contMDiffAt
-  refine (pullbackMetricCoeff_conformallyFlatMetric _ _ hφ).trans ?_
-  have key := brillLindquist_endMap_rpow_mul_endScale (c := c) (by rwa [hE]) hm e hy
-  rw [hE] at key ⊢
-  rw [← key, hcoe.fderiv_eq, hcoe.eq_of_nhds, mul_smul]
-  congr 1
-  ext i j
-  rw [Matrix.gram_apply, inner_fderiv_brillLindquistEndMap, Matrix.smul_apply, smul_eq_mul,
-    Matrix.one_apply, orthonormal_iff_ite.1 (EuclideanSpace.basisFun (Fin n) ℝ).orthonormal]
+  have key := brillLindquist_endMap_rpow_mul_endScale (c := c) (by simpa using hn) hm e hy
+  rw [finrank_euclideanSpace_fin] at key
+  rw [← key]
+  exact pullbackMetricCoeff_brillLindquistEnd (fun i ↦ (hm i).le) p e hmem
 
 /-- Each parametrization of an end of the Brill–Lindquist metric is, on the exterior of every
 sufficiently large ball, an asymptotically Euclidean end of order `n - 2`. -/
@@ -496,7 +543,7 @@ theorem eventually_isAsymptoticallyEuclideanEnd_brillLindquistEnd (hn : 3 ≤ n)
     exact (isInvertible_mfderiv_of_isInvertible_mfderiv_comp rfl
       (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero) hd hinv).1
   · filter_upwards [(hasBasis_cobounded_compl_closedBall 0).mem_of_mem (i := R) trivial] with y hy
-    exact pullbackMetricCoeff_brillLindquistEnd hn hm p e (hne hy)
+    exact pullbackMetricCoeff_brillLindquistEnd_eq_kelvinTransform hn hm p e (hne hy)
       (eventually_of_mem (hopen.mem_nhds hy) fun z hz ↦ (hR hz).1)
 
 /-- **The masses of the Brill–Lindquist data.** The normalized fluxes of the Brill–Lindquist metric
@@ -518,7 +565,7 @@ theorem tendsto_normalizedCoordinateFlux_brillLindquistEnd [DecidableEq ι] (hn 
   filter_upwards [tendsto_norm_cobounded_atTop.eventually_gt_atTop 0,
     Metric.eventually_cobounded_eventually_nhds.2 (eventually_brillLindquistEndMap_mem hm hc e)]
     with y hy hmem
-  exact pullbackMetricCoeff_brillLindquistEnd hn hm p e (norm_pos_iff.1 hy) hmem
+  exact pullbackMetricCoeff_brillLindquistEnd_eq_kelvinTransform hn hm p e (norm_pos_iff.1 hy) hmem
 
 /-- **The mass at infinity as a flux on `ℝⁿ`.** For arbitrary real parameters `mᵢ` and points `cᵢ`,
 the normalized fluxes of the coefficients `φ ^ (4 / (n - 2)) δ_ij`, for the Brill–Lindquist factor
@@ -539,8 +586,8 @@ theorem tendsto_normalizedCoordinateFlux_brillLindquist (hn : 3 ≤ n) (m : ι �
 /-! ### The finite-ended structure -/
 
 omit [Fintype ι] in
-/-- The image of the end at infinity is the exterior of a ball. -/
-private theorem image_brillLindquistEnd_none [Finite ι] (p : brillLindquistDomain c) {r : ℝ}
+/-- **The end at infinity.** Its image is the exterior of a ball about the origin. -/
+theorem image_brillLindquistEnd_none [Finite ι] (p : brillLindquistDomain c) {r : ℝ}
     (hmem : ∀ y ∈ (closedBall (0 : EuclideanSpace ℝ (Fin n)) r)ᶜ, y ∈ brillLindquistDomain c) :
     brillLindquistEnd m c p none '' (closedBall 0 r)ᶜ =
       {x : brillLindquistDomain c | r < ‖(x : EuclideanSpace ℝ (Fin n))‖} := by
@@ -550,9 +597,11 @@ private theorem image_brillLindquistEnd_none [Finite ι] (p : brillLindquistDoma
   simpa [coe_brillLindquistEnd (m := m) (e := none) (hmem y hy)] using hy
 
 omit [Fintype ι] in
-/-- The image of the end at `cᵢ` is a punctured ball about `cᵢ`. -/
-private theorem image_brillLindquistEnd_some [Finite ι] (hm : ∀ i, 0 < m i)
-    (p : brillLindquistDomain c) (i : ι) {r : ℝ} (hr : 0 < r)
+/-- **The end at a pole.** The parametrization of the end at `cᵢ` maps the exterior of the ball of
+radius `r` onto the punctured ball of radius `aᵢ² / r` about `cᵢ`, where
+`aᵢ = TauCeti.brillLindquistRadius _ mᵢ`. -/
+theorem image_brillLindquistEnd_some [Finite ι] {i : ι} (hi : 0 < m i)
+    (p : brillLindquistDomain c) {r : ℝ} (hr : 0 < r)
     (hmem : ∀ y ∈ (closedBall (0 : EuclideanSpace ℝ (Fin n)) r)ᶜ,
       brillLindquistEndMap m c (some i) y ∈ brillLindquistDomain c) :
     brillLindquistEnd m c p (some i) '' (closedBall 0 r)ᶜ =
@@ -560,7 +609,7 @@ private theorem image_brillLindquistEnd_some [Finite ι] (hm : ∀ i, 0 < m i)
         brillLindquistRadius (EuclideanSpace ℝ (Fin n)) (m i) ^ 2 / r} := by
   ext x
   set a := brillLindquistRadius (EuclideanSpace ℝ (Fin n)) (m i) with ha
-  have ha0 : 0 < a := brillLindquistRadius_pos (hm i)
+  have ha0 : 0 < a := brillLindquistRadius_pos hi
   have hx0 : 0 < ‖(x : EuclideanSpace ℝ (Fin n)) - c i‖ :=
     norm_pos_iff.2 (sub_ne_zero.2 (mem_brillLindquistDomain.1 x.property i))
   refine ⟨?_, fun hx ↦ ?_⟩
@@ -620,7 +669,7 @@ private theorem pairwise_disjoint_image_brillLindquistEnd [Finite ι] (hm : ∀ 
     Pairwise fun e e' : Option ι ↦ Disjoint (brillLindquistEnd m c p e '' (closedBall 0 r)ᶜ)
       (brillLindquistEnd m c p e' '' (closedBall 0 r)ᶜ) := by
   have hinfty := image_brillLindquistEnd_none (m := m) p (hmem none)
-  have hpole (i : ι) := image_brillLindquistEnd_some hm p i hr0 (hmem (some i))
+  have hpole (i : ι) := image_brillLindquistEnd_some (hm i) p hr0 (hmem (some i))
   -- The exterior of the large ball is disjoint from the small balls.
   have hnone (i : ι) : Disjoint (brillLindquistEnd m c p none '' (closedBall 0 r)ᶜ)
       (brillLindquistEnd m c p (some i) '' (closedBall 0 r)ᶜ) := by
@@ -658,7 +707,7 @@ theorem eventually_isFiniteEndedAsymptoticallyEuclidean_brillLindquistEnd (hn : 
     eventually_isAsymptoticallyEuclideanEnd_brillLindquistEnd hn hm hc p e]
     with r ⟨hr0, hfar, hsep, hmem⟩ hend
   have hinfty := image_brillLindquistEnd_none (m := m) p (hmem none)
-  have hpole (i : ι) := image_brillLindquistEnd_some hm p i hr0 (hmem (some i))
+  have hpole (i : ι) := image_brillLindquistEnd_some (hm i) p hr0 (hmem (some i))
   refine
     { finite := inferInstance
       nonempty := inferInstance

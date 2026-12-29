@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Harmonic.Basic
 public import TauCeti.Analysis.PDE.Yamabe.ConformalLaplacian
 public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
+import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Restriction
 import TauCeti.Geometry.Manifold.Riemannian.Restriction.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.VectorSpace
@@ -49,13 +50,6 @@ namespace TauCeti.Yamabe
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   {U : Opens E} {u : E → ℝ}
 
-/-- A real power of a function that is smooth and positive on an open set is smooth on the
-corresponding open submanifold. -/
-private theorem contMDiff_rpow_subtypeVal (hu : ContDiffOn ℝ ∞ u U) (hpos : ∀ x ∈ U, 0 < u x)
-    (p : ℝ) : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ fun x : U ↦ u x ^ p := fun x ↦
-  contMDiffAt_subtype_iff.2 ((hu.contDiffAt (U.isOpen.mem_nhds x.property)).rpow_const_of_ne
-    (hpos x x.property).ne').contMDiffAt
-
 /-- The conformally flat metric `u ^ (4 / (n - 2)) ⟪·, ·⟫` on an open subset `U` of a real inner
 product space of dimension `n`, for a function `u` which is smooth and positive on `U`. -/
 def conformallyFlatMetric (U : Opens E) (u : E → ℝ) (hu : ContDiffOn ℝ ∞ u U)
@@ -63,10 +57,12 @@ def conformallyFlatMetric (U : Opens E) (u : E → ℝ) (hu : ContDiffOn ℝ ∞
     ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ E (fun x : U ↦ TangentSpace 𝓘(ℝ, E) x) :=
   (((riemannianMetricVectorSpace E).ofLE (m := ∞) le_top).restrictOpenTangentSpace U).rescale
     (fun x ↦ u x ^ (4 / ((finrank ℝ E : ℝ) - 2)))
-    (contMDiff_rpow_subtypeVal hu hpos _) fun x ↦ Real.rpow_pos_of_pos (hpos x x.property) _
+    (hu.rpow_const_of_ne fun x hx ↦ (hpos x hx).ne').contMDiff_comp_subtypeVal
+    fun x ↦ Real.rpow_pos_of_pos (hpos x x.property) _
 
 /-- The conformally flat metric with factor `u` is `u ^ (4 / (n - 2))` times the inner product of
 the ambient space, transported to `U` by the inclusion. -/
+@[simp]
 theorem conformallyFlatMetric_inner (hu : ContDiffOn ℝ ∞ u U) (hpos : ∀ x ∈ U, 0 < u x) (x : U)
     (v w : TangentSpace 𝓘(ℝ, E) x) :
     (conformallyFlatMetric U u hu hpos).inner x v w =

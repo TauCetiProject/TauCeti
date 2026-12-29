@@ -35,7 +35,7 @@ this is the mass of the spatial Schwarzschild metric
 
 The expansion of the conformal factor is
 `‖x‖ ^ (2 - n) h(x*) = h(0) ‖x‖ ^ (2 - n) + O₂(‖x‖ ^ (1 - n))`, by
-`TauCeti.isSymbolAtInfinity_norm_rpow_smul_comp_inversion_zero_sub`.
+`TauCeti.isSymbolAtInfinity_kelvinTransform_sub`.
 
 The file also computes the coefficients of the conformally flat metric
 `TauCeti.Yamabe.conformallyFlatMetric U u` in a parametrization `φ` of an open subset `U` of
@@ -94,15 +94,6 @@ theorem pullbackMetricCoeff_conformallyFlatMetric {E : Type*} [NormedAddCommGrou
 
 /-! ### The conformal factor -/
 
-/-- The factor `1 + K[h]`, for the Kelvin transform `K[h](x) = ‖x‖ ^ (2 - n) h(x*)`, minus `1`, is a
-symbol of order `2 - n` at infinity. -/
-private theorem isSymbolAtInfinity_factor_sub_one {k : ℕ} {h : EuclideanSpace ℝ (Fin n) → ℝ}
-    (hh : ContDiffAt ℝ k h 0) :
-    IsSymbolAtInfinity k (2 - n : ℝ) fun x : EuclideanSpace ℝ (Fin n) ↦
-      1 + kelvinTransform h x - 1 := by
-  simpa [kelvinTransform_apply] using
-    isSymbolAtInfinity_norm_rpow_smul_comp_inversion_zero hh (2 - n) 1
-
 /-- **The flux of a conformally flat end.** In dimension `n ≥ 3`, let `h` be continuously
 differentiable at the origin. Then the normalized flux of the coefficients
 `(1 + K[h]) ^ (4 / (n - 2)) δ_ij` tends to `2 h(0)`, where `K[h](x) = ‖x‖ ^ (2 - n) h(x / ‖x‖²)` is
@@ -113,30 +104,29 @@ theorem tendsto_normalizedCoordinateFlux_one_add_kelvinTransform_rpow (hn : 3 �
       if i = j then (1 + kelvinTransform h x) ^ (4 / (n - 2 : ℝ)) else 0)
       atTop (𝓝 (2 * h 0)) := by
   have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have hs := isSymbolAtInfinity_factor_sub_one (k := 1) hh
+  have hs : IsSymbolAtInfinity 1 (2 - n : ℝ) (kelvinTransform h) := by
+    simpa using isSymbolAtInfinity_kelvinTransform (k := 1) hh
   -- The gradient of the factor is `h(0) ∇(‖x‖ ^ (2 - n)) + O(‖x‖ ^ (-n))`.
   have hD : (fun x : EuclideanSpace ℝ (Fin n) ↦
       fderiv ℝ (fun y ↦ 1 + kelvinTransform h y) x -
         h 0 • fderiv ℝ (fun y ↦ ‖y‖ ^ (2 - n : ℝ)) x) =o[cobounded _]
       fun x ↦ ‖x‖ ^ (1 - n : ℝ) := by
-    have h1 : IsSymbolAtInfinity 1 (2 - n - 1 : ℝ) fun x : EuclideanSpace ℝ (Fin n) ↦
+    have h1 : IsSymbolAtInfinity 1 (1 - n : ℝ) fun x : EuclideanSpace ℝ (Fin n) ↦
         kelvinTransform h x - ‖x‖ ^ (2 - n : ℝ) * h 0 := by
-      simpa [kelvinTransform_apply] using
-        isSymbolAtInfinity_norm_rpow_smul_comp_inversion_zero_sub (k := 1) hh (2 - n) 1
+      simpa using isSymbolAtInfinity_kelvinTransform_sub (k := 1) hh
     refine (h1.fderiv.isBigO.congr' ?_ EventuallyEq.rfl).trans_isLittleO
       (isLittleO_norm_rpow_norm_rpow_cobounded (by linarith))
     filter_upwards [hs.eventually_differentiableAt le_rfl,
       (isSymbolAtInfinity_norm_rpow (E := EuclideanSpace ℝ (Fin n)) 1 (2 - n)
         ).eventually_differentiableAt le_rfl] with x hx hx'
-    have hx1 : DifferentiableAt ℝ (kelvinTransform h) x := by simpa using hx
-    rw [fderiv_fun_sub hx1 (hx'.mul_const _), fderiv_mul_const hx', fderiv_const_add]
+    rw [fderiv_fun_sub hx (hx'.mul_const _), fderiv_mul_const hx', fderiv_const_add]
   have key := tendsto_normalizedCoordinateFlux_rpow_mul_sub hn (4 / (n - 2 : ℝ))
     (u := fun x ↦ 1 + kelvinTransform h x)
     (g := fun _ i j ↦ if i = j then 1 else 0) (c := h 0)
     (.of_forall fun _ _ _ ↦ differentiableAt_const _) (fun _ _ ↦ tendsto_const_nhds)
     (fun i j ↦ by simp)
-    ((hs.eventually_differentiableAt le_rfl).mono fun x hx ↦ by simpa using hx)
-    hs.isBigO hD
+    ((hs.eventually_differentiableAt le_rfl).mono fun x hx ↦ hx.const_add 1)
+    (by simpa using hs.isBigO) hD
   have hc : (n - 2 : ℝ) * (4 / (n - 2 : ℝ) * h 0) / 2 = 2 * h 0 := by
     have : (n - 2 : ℝ) ≠ 0 := by linarith
     field_simp
@@ -174,8 +164,10 @@ theorem IsAsymptoticallyEuclideanEnd.eventually_of_pullbackMetricCoeff_eq_smul_o
   -- The factor to the power `4 / (n - 2)`, minus `1`, is again a symbol of order `2 - n`.
   have hs : IsSymbolAtInfinity 2 (2 - n : ℝ) fun x : EuclideanSpace ℝ (Fin n) ↦
       (1 + kelvinTransform h x) ^ (4 / (n - 2 : ℝ)) - 1 := by
-    simpa using (isSymbolAtInfinity_factor_sub_one (k := 2) hh).comp_sub (by linarith)
-      (g := fun s : ℝ ↦ s ^ (4 / (n - 2 : ℝ)))
+    have hK : IsSymbolAtInfinity 2 (2 - n : ℝ) fun x : EuclideanSpace ℝ (Fin n) ↦
+        1 + kelvinTransform h x - 1 := by
+      simpa using isSymbolAtInfinity_kelvinTransform (k := 2) hh
+    simpa using hK.comp_sub (by linarith) (g := fun s : ℝ ↦ s ^ (4 / (n - 2 : ℝ)))
       (contDiffAt_id.rpow_const_of_ne one_ne_zero)
   rw [neg_sub]
   have hij := hs.mul (isSymbolAlong_const ((1 : Matrix (Fin n) (Fin n) ℝ) i j))
