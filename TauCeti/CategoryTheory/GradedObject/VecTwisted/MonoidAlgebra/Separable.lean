@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.GradedObject.VecTwisted.Homogeneous
 public import TauCeti.CategoryTheory.GradedObject.VecTwisted.MonoidAlgebra
+import Mathlib.LinearAlgebra.Basis.Bilinear
 
 /-!
 # The separability section of a finite twisted subgroup algebra
@@ -99,16 +100,11 @@ lemma mul_tmul_monoidAlgebraFiberSingle {i j n : Additive G} (hij : i + j = n)
   simp only [monoidAlgebraFiberSingle]
   rw [monoidAlgebraMul_single_tmul_single, eqToHom_monoidAlgebraObj_single]
   · simp only [_root_.mul_one]
-    change Finsupp.single _ (ψ.u a b : k) =
-      (ψ.u a b : k) • (Finsupp.single _ 1 : {x : K // f x = n} →₀ k)
-    rw [Finsupp.smul_single, smul_eq_mul, _root_.mul_one]
+    exact (Finsupp.smul_single_one _ _).symm
   · exact hij
 
 /-- The inverse of the order of the finite indexing group in the coefficient field. -/
 def monoidAlgebraCardInv : k := (Fintype.card K : k)⁻¹
-
-private lemma monoidAlgebra_card_cast_ne_zero : (Fintype.card K : k) ≠ 0 := by
-  exact_mod_cast Fintype.card_ne_zero
 
 /-- The averaging section on one homogeneous basis vector. -/
 def monoidAlgebraSectionSingle {n : Additive G} (g : {a : K // f a = n}) :
@@ -136,60 +132,11 @@ lemma mul_monoidAlgebraSectionSingle {n : Additive G} (g : {a : K // f a = n}) :
         (ψ.u h (-h + g.val) : k) • monoidAlgebraFiberSingle (c := c) g := by
     have hdeg : f h + f (-h + g.val) = n := by
       simp [map_add, map_neg, g.property]
-    change (ModuleCat.Hom.hom
-      (CategoryTheory.GradedObject.Monoidal.mulOfHomogeneous (monoidAlgebraObj f)
-        (monoidAlgebraMul ψ) n))
-      (tmul (monoidAlgebra c f) (monoidAlgebra c f)
-        hdeg
-        (monoidAlgebraSingle (c := c) (f := f) h)
-        (monoidAlgebraSingle (c := c) (f := f) (-h + g.val))) = _
-    rw [tmul_def]
-    have happ := congrArg
-      (fun q ↦ q.hom
-        (monoidAlgebraSingle (c := c) (f := f) h ⊗ₜ[k]
-          monoidAlgebraSingle (c := c) (f := f) (-h + g.val)))
-      (ιTensorObj_mul_monMonoidAlgebra ψ (f h) (f (-h + g.val)) n
-        hdeg)
-    change
-      (ModuleCat.Hom.hom
-        (CategoryTheory.GradedObject.Monoidal.mulOfHomogeneous (monoidAlgebraObj f)
-          (monoidAlgebraMul ψ) n))
-          ((ModuleCat.Hom.hom
-            (CategoryTheory.GradedObject.Monoidal.ιTensorObj (monoidAlgebraObj f)
-              (monoidAlgebraObj f) (f h) (f (-h + g.val)) n
-              hdeg))
-            (monoidAlgebraSingle (c := c) (f := f) h ⊗ₜ[k]
-              monoidAlgebraSingle (c := c) (f := f) (-h + g.val))) =
-        (ModuleCat.Hom.hom (eqToHom
-          (congrArg (monoidAlgebraObj (R := k) f)
-            hdeg)))
-          ((ModuleCat.Hom.hom (monoidAlgebraMul ψ (f h) (f (-h + g.val))))
-            (monoidAlgebraSingle (c := c) (f := f) h ⊗ₜ[k]
-              monoidAlgebraSingle (c := c) (f := f) (-h + g.val))) at happ
-    change
-      (ModuleCat.Hom.hom
-        (CategoryTheory.GradedObject.Monoidal.mulOfHomogeneous (monoidAlgebraObj f)
-          (monoidAlgebraMul ψ) n))
-          ((ModuleCat.Hom.hom
-            (CategoryTheory.GradedObject.Monoidal.ιTensorObj (monoidAlgebraObj f)
-              (monoidAlgebraObj f) (f h) (f (-h + g.val)) n
-              hdeg))
-            (monoidAlgebraSingle (c := c) (f := f) h ⊗ₜ[k]
-              monoidAlgebraSingle (c := c) (f := f) (-h + g.val))) = _
-    rw [happ]
-    simp only [monoidAlgebraSingle]
-    rw [monoidAlgebraMul_single_tmul_single]
-    simp only [monoidAlgebraFiberSingle, _root_.mul_one]
-    rw [eqToHom_monoidAlgebraObj_single]
-    all_goals try exact hdeg
-    change Finsupp.single _ (ψ.u h (-h + g.val) : k) =
-      (ψ.u h (-h + g.val) : k) •
-        (Finsupp.single g 1 : {a : K // f a = n} →₀ k)
-    rw [Finsupp.smul_single]
-    simp only [smul_eq_mul, _root_.mul_one]
-    apply congrArg (fun a : {a : K // f a = n} ↦
-      Finsupp.single a (ψ.u h (-h + g.val) : k))
-    exact Subtype.ext (add_neg_cancel_left h g.val)
+    rw [show monoidAlgebraFiberSingle (c := c) g =
+        monoidAlgebraFiberSingle (c := c) (⟨h + (-h + g.val), by rw [map_add]; exact hdeg⟩ :
+          {a : K // f a = n}) from
+      congrArg _ (Subtype.ext (add_neg_cancel_left h g.val)).symm]
+    exact mul_tmul_monoidAlgebraFiberSingle ψ hdeg ⟨h, rfl⟩ ⟨-h + g.val, rfl⟩
   calc
     _ = ∑ h : K,
         (monoidAlgebraCardInv (k := k) (K := K) * ((ψ.u h (-h + g.val) : k)⁻¹)) •
@@ -202,7 +149,7 @@ lemma mul_monoidAlgebraSectionSingle {n : Additive G} (g : {a : K // f a = n}) :
       simp only [smul_smul, monoidAlgebraCardInv, _root_.mul_assoc,
         inv_mul_cancel₀ (Units.ne_zero _), _root_.mul_one, Finset.sum_const, Finset.card_univ]
       rw [← Nat.cast_smul_eq_nsmul k, smul_smul,
-        mul_inv_cancel₀ monoidAlgebra_card_cast_ne_zero, one_smul]
+        mul_inv_cancel₀ (NeZero.ne (Fintype.card K : k)), one_smul]
 
 /-- The averaging section, extended linearly on each homogeneous component. -/
 def monoidAlgebraSection :
@@ -231,10 +178,7 @@ lemma monoidAlgebraSection_mul :
   change (μ[(monMonoidAlgebra ψ).X].hom n).hom
     (((monoidAlgebraSection ψ).hom n).hom (Finsupp.single g r)) = Finsupp.single g r
   rw [monoidAlgebraSection_single, map_smul, mul_monoidAlgebraSectionSingle]
-  change (r • Finsupp.single g 1 : {a : K // f a = n} →₀ k) = Finsupp.single g r
-  have h : r • (Finsupp.single g 1 : {a : K // f a = n} →₀ k) = Finsupp.single g r := by
-    rw [Finsupp.smul_single, smul_eq_mul, _root_.mul_one]
-  exact h
+  exact Finsupp.smul_single_one g r
 
 omit [CharZero k] [Fintype K] [DecidableEq G] in
 private lemma left_section_coeff (a h b : K) :
@@ -386,22 +330,7 @@ private lemma mul_monoidAlgebraSection_basis {i j n : Additive G} (hij : i + j =
         congrArg (fun z ↦ ωinv • tmul (monMonoidAlgebra ψ).X
           (monMonoidAlgebra ψ).X hfin z
           (monoidAlgebraSingle (c := c) (f := f) (-h + b.val))) hmul
-      _ = _ := by
-        have ht := congrArg
-          (fun L ↦ L (monoidAlgebraSingle (c := c) (f := f) (-h + b.val)))
-          ((tmul (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X hfin).map_smul
-            (ψ.u a h : k)
-            (monoidAlgebraFiberSingle (c := c)
-              (⟨a.val + h, rfl⟩ : {x : K // f x = f (a.val + h)})))
-        calc
-          _ = ωinv • ((ψ.u a h : k) •
-              tmul (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X hfin
-                (monoidAlgebraFiberSingle (c := c)
-                  (⟨a.val + h, rfl⟩ : {x : K // f x = f (a.val + h)}))
-                (monoidAlgebraSingle (c := c) (f := f) (-h + b.val))) := by
-            apply congrArg (fun z ↦ ωinv • z)
-            exact ht.trans (LinearMap.smul_apply _ _ _)
-          _ = _ := by rw [smul_smul]
+      _ = _ := (congrArg (fun z ↦ ωinv • z) (LinearMap.map_smul₂ _ _ _ _)).trans (smul_smul _ _ _)
   refine Eq.trans ?_ (congrArg
     (fun z ↦ (monoidAlgebraCardInv (k := k) (K := K) *
       (ψ.u h (-h + b.val) : k)⁻¹) • z) hright).symm
@@ -448,6 +377,28 @@ private lemma mul_monoidAlgebraSection_basis {i j n : Additive G} (hij : i + j =
     _ = _ := by ring
 
 omit [CharZero k] in
+/-- Two linear maps out of a homogeneous component of `A ⊗ A` agree on every `tmul` once they agree
+on the `tmul` of every pair of homogeneous basis vectors. -/
+private lemma tmul_ext {i j n : Additive G} (hij : i + j = n) {N : Type u} [AddCommMonoid N]
+    [Module k N]
+    {L R : ((monMonoidAlgebra ψ).X ⊗ (monMonoidAlgebra ψ).X).obj n →ₗ[k] N}
+    (h : ∀ (a : {a : K // f a = i}) (b : {b : K // f b = j}),
+      L (tmul (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X hij
+          (monoidAlgebraFiberSingle (c := c) a) (monoidAlgebraFiberSingle (c := c) b)) =
+        R (tmul (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X hij
+          (monoidAlgebraFiberSingle (c := c) a) (monoidAlgebraFiberSingle (c := c) b)))
+    (x : (monMonoidAlgebra ψ).X.obj i) (y : (monMonoidAlgebra ψ).X.obj j) :
+    L (tmul (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X hij x y) =
+      R (tmul (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X hij x y) :=
+  LinearMap.congr_fun₂ (LinearMap.ext_basis (Finsupp.basisSingleOne (R := k))
+    (Finsupp.basisSingleOne (R := k))
+    (B := (tmul (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X hij).compr₂ L)
+    (B' := (tmul (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X hij).compr₂ R)
+    fun a b ↦ by
+      simp only [Finsupp.coe_basisSingleOne]
+      exact h a b) x y
+
+omit [CharZero k] in
 /-- The averaging section is linear for the left regular action, with the inverse associator of
 `Vec^c_G` appearing explicitly. -/
 lemma mul_monoidAlgebraSection :
@@ -458,102 +409,7 @@ lemma mul_monoidAlgebraSection :
         (μ[(monMonoidAlgebra ψ).X] ▷ (monMonoidAlgebra ψ).X) := by
   apply tensor_hom_ext
   intro i j n hij x y
-  have maps_zero {M N : Type u} [AddCommMonoid M] [AddCommMonoid N] [Module k M]
-      [Module k N] (L R : M →ₗ[k] N) {z : M} (hz : z = 0) : L z = R z := by
-    rw [hz, map_zero, map_zero]
-  have maps_add {M N : Type u} [AddCommMonoid M] [AddCommMonoid N] [Module k M]
-      [Module k N] (L R : M →ₗ[k] N) {z z₁ z₂ : M} (hz : z = z₁ + z₂)
-      (h₁ : L z₁ = R z₁) (h₂ : L z₂ = R z₂) : L z = R z := by
-    rw [hz, map_add, map_add, h₁, h₂]
-  have maps_smul {M N : Type u} [AddCommMonoid M] [AddCommMonoid N] [Module k M]
-      [Module k N] (L R : M →ₗ[k] N) {z z₁ : M} (t : k) (hz : z = t • z₁)
-      (h₁ : L z₁ = R z₁) : L z = R z := by
-    rw [hz, map_smul, map_smul, h₁]
-  induction x using Finsupp.induction_linear with
-  | zero =>
-    have hz : tmul (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X hij 0 y = 0 := by
-      rw [map_zero, LinearMap.zero_apply]
-    exact maps_zero _ _ hz
-  | add x x' hx hx' =>
-    have hz : tmul (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X hij (x + x') y =
-        tmul (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X hij x y +
-          tmul (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X hij x' y := by
-      change tmul (monoidAlgebra c f) (monoidAlgebra c f) hij (x + x') y =
-        tmul (monoidAlgebra c f) (monoidAlgebra c f) hij x y +
-          tmul (monoidAlgebra c f) (monoidAlgebra c f) hij x' y
-      exact (congrArg (fun L ↦ L y)
-        ((tmul (monoidAlgebra c f) (monoidAlgebra c f) hij).map_add x x')).trans
-          (LinearMap.add_apply _ _ y)
-    exact maps_add _ _ hz hx hx'
-  | single a r =>
-    induction y using Finsupp.induction_linear with
-    | zero =>
-      have hz : tmul (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X hij
-          (Finsupp.single a r) 0 = 0 := by
-        rw [map_zero]
-      exact maps_zero _ _ hz
-    | add y y' hy hy' =>
-      have hz : tmul (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X hij
-          (Finsupp.single a r) (y + y') =
-          tmul (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X hij
-              (Finsupp.single a r) y +
-            tmul (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X hij
-              (Finsupp.single a r) y' := by
-        change tmul (monoidAlgebra c f) (monoidAlgebra c f) hij
-            (Finsupp.single a r) (y + y') =
-          tmul (monoidAlgebra c f) (monoidAlgebra c f) hij (Finsupp.single a r) y +
-            tmul (monoidAlgebra c f) (monoidAlgebra c f) hij (Finsupp.single a r) y'
-        exact (tmul (monoidAlgebra c f) (monoidAlgebra c f) hij
-          (Finsupp.single a r)).map_add y y'
-      exact maps_add _ _ hz hy hy'
-    | single b s =>
-      have ha : (Finsupp.single a r : {x : K // f x = i} →₀ k) =
-          r • monoidAlgebraFiberSingle (c := c) a := by
-        change Finsupp.single a r = r • Finsupp.single a 1
-        have h : r • (Finsupp.single a 1 : {x : K // f x = i} →₀ k) =
-            Finsupp.single a r := by
-          rw [Finsupp.smul_single, smul_eq_mul, _root_.mul_one]
-        exact h.symm
-      have hb : (Finsupp.single b s : {x : K // f x = j} →₀ k) =
-          s • monoidAlgebraFiberSingle (c := c) b := by
-        change Finsupp.single b s = s • Finsupp.single b 1
-        have h : s • (Finsupp.single b 1 : {x : K // f x = j} →₀ k) =
-            Finsupp.single b s := by
-          rw [Finsupp.smul_single, smul_eq_mul, _root_.mul_one]
-        exact h.symm
-      have hz : tmul (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X hij
-          (Finsupp.single a r) (Finsupp.single b s) =
-          (r * s) • tmul (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X hij
-            (monoidAlgebraFiberSingle (c := c) a)
-            (monoidAlgebraFiberSingle (c := c) b) := by
-        change tmul (monoidAlgebra c f) (monoidAlgebra c f) hij
-            (Finsupp.single a r) (Finsupp.single b s) = _
-        rw [ha, hb]
-        let T := tmul (monoidAlgebra c f) (monoidAlgebra c f) hij
-        calc
-          T (r • monoidAlgebraFiberSingle (c := c) a)
-              (s • monoidAlgebraFiberSingle (c := c) b) =
-              s • T (r • monoidAlgebraFiberSingle (c := c) a)
-                (monoidAlgebraFiberSingle (c := c) b) :=
-            (T (r • monoidAlgebraFiberSingle (c := c) a)).map_smul s _
-          _ = s • (r • T (monoidAlgebraFiberSingle (c := c) a)
-                (monoidAlgebraFiberSingle (c := c) b)) := by
-            apply congrArg (fun z ↦ s • z)
-            calc
-              T (r • monoidAlgebraFiberSingle (c := c) a)
-                  (monoidAlgebraFiberSingle (c := c) b) =
-                  (r • T (monoidAlgebraFiberSingle (c := c) a))
-                    (monoidAlgebraFiberSingle (c := c) b) :=
-                congrArg (fun L ↦ L (monoidAlgebraFiberSingle (c := c) b))
-                  (T.map_smul r (monoidAlgebraFiberSingle (c := c) a))
-              _ = r • T (monoidAlgebraFiberSingle (c := c) a)
-                    (monoidAlgebraFiberSingle (c := c) b) :=
-                LinearMap.smul_apply _ _ _
-          _ = (r * s) • T (monoidAlgebraFiberSingle (c := c) a)
-                (monoidAlgebraFiberSingle (c := c) b) := by
-            rw [smul_smul, _root_.mul_comm]
-      apply maps_smul _ _ (r * s) hz
-      exact mul_monoidAlgebraSection_basis ψ hij a b
+  exact tmul_ext ψ hij (fun a b ↦ mul_monoidAlgebraSection_basis ψ hij a b) x y
 
 omit [CharZero k] in
 private lemma whiskerLeft_mul_monoidAlgebra_term {i j n : Additive G}
@@ -620,22 +476,9 @@ private lemma whiskerLeft_mul_monoidAlgebra_term {i j n : Additive G}
       congrArg (fun z ↦ ω • tmul (monMonoidAlgebra ψ).X
         (monMonoidAlgebra ψ).X hfin
         (monoidAlgebraSingle (c := c) (f := f) h) z) hmul
-    _ = _ := by
-      have ht := (tmul (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X hfin
-        (monoidAlgebraSingle (c := c) (f := f) h)).map_smul
-          (ψ.u (-h + a.val) b : k)
-          (monoidAlgebraFiberSingle (c := c)
-            (⟨(-h + a.val) + b.val, congrArg f hx⟩ :
-              {x : K // f x = f (-h + (a.val + b.val))}))
-      calc
-        _ = ω • ((ψ.u (-h + a.val) b : k) •
-              tmul (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X hfin
-                (monoidAlgebraSingle (c := c) (f := f) h)
-                (monoidAlgebraFiberSingle (c := c)
-                  (⟨(-h + a.val) + b.val, congrArg f hx⟩ :
-                    {x : K // f x = f (-h + (a.val + b.val))}))) :=
-          congrArg (fun z ↦ ω • z) ht
-        _ = _ := by rw [smul_smul]
+    _ = _ := (congrArg (fun z ↦ ω • z) (map_smul (tmul (monMonoidAlgebra ψ).X
+        (monMonoidAlgebra ψ).X hfin (monoidAlgebraSingle (c := c) (f := f) h)) _ _)).trans
+      (smul_smul _ _ _)
 
 omit [CharZero k] in
 private lemma monoidAlgebraSection_mul_right_basis {i j n : Additive G} (hij : i + j = n)
@@ -675,40 +518,12 @@ private lemma monoidAlgebraSection_mul_right_basis {i j n : Additive G} (hij : i
           (((monoidAlgebraSection ψ).hom i).hom (Finsupp.single a 1))
           (monoidAlgebraFiberSingle (c := c) b)))
   rw [monoidAlgebraSection_single, one_smul]
+  rw [← LinearMap.flip_apply (tmul ((monMonoidAlgebra ψ).X ⊗ (monMonoidAlgebra ψ).X)
+    (monMonoidAlgebra ψ).X hij) _ (monoidAlgebraFiberSingle (c := c) b)]
   simp only [monoidAlgebraSectionSingle, map_sum, map_smul]
-  let T := tmul ((monMonoidAlgebra ψ).X ⊗ (monMonoidAlgebra ψ).X)
-    (monMonoidAlgebra ψ).X hij
-  let v (h : K) := tmul (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X
-    (n := i) (by
-      rw [map_add, map_neg, a.property]
-      exact add_neg_cancel_left (f h) i)
-    (monoidAlgebraSingle (c := c) (f := f) h)
-    (monoidAlgebraSingle (c := c) (f := f) (-h + a.val))
-  let W (h : K) := (monoidAlgebraCardInv (k := k) (K := K) *
-    (ψ.u h (-h + a.val) : k)⁻¹) • T (v h)
-  have hsum :
-      (∑ h, W h) (monoidAlgebraFiberSingle (c := c) b) =
-        ∑ h, W h (monoidAlgebraFiberSingle (c := c) b) :=
-    map_sum (LinearMap.applyₗ (R := k)
-      (monoidAlgebraFiberSingle (c := c) b)) W Finset.univ
   rw [Finset.smul_sum]
-  change _ =
-    (((monMonoidAlgebra ψ).X.obj ◁ μ[(monMonoidAlgebra ψ).X].hom) n).hom
-      (((α_ (monMonoidAlgebra ψ).X.obj (monMonoidAlgebra ψ).X.obj
-        (monMonoidAlgebra ψ).X.obj).hom n).hom
-        ((∑ h, W h) (monoidAlgebraFiberSingle (c := c) b)))
-  rw [hsum]
-  rw [map_sum, map_sum]
   apply Finset.sum_congr rfl
   intro h _
-  have hW :
-      W h (monoidAlgebraFiberSingle (c := c) b) =
-        (monoidAlgebraCardInv (k := k) (K := K) *
-          (ψ.u h (-h + a.val) : k)⁻¹) •
-            T (v h) (monoidAlgebraFiberSingle (c := c) b) := by
-    dsimp [W]
-    exact LinearMap.smul_apply _ _ _
-  rw [hW, map_smul, map_smul]
   have hxy : f h + f (-h + a.val) = i := by
     rw [map_add, map_neg, a.property]
     exact add_neg_cancel_left (f h) i
@@ -782,152 +597,35 @@ lemma monoidAlgebraSection_mul_right :
         ((monMonoidAlgebra ψ).X ◁ μ[(monMonoidAlgebra ψ).X]) := by
   apply tensor_hom_ext
   intro i j n hij x y
-  have maps_zero {M N : Type u} [AddCommMonoid M] [AddCommMonoid N] [Module k M]
-      [Module k N] (L R : M →ₗ[k] N) {z : M} (hz : z = 0) : L z = R z := by
-    rw [hz, map_zero, map_zero]
-  have maps_add {M N : Type u} [AddCommMonoid M] [AddCommMonoid N] [Module k M]
-      [Module k N] (L R : M →ₗ[k] N) {z z₁ z₂ : M} (hz : z = z₁ + z₂)
-      (h₁ : L z₁ = R z₁) (h₂ : L z₂ = R z₂) : L z = R z := by
-    rw [hz, map_add, map_add, h₁, h₂]
-  have maps_smul {M N : Type u} [AddCommMonoid M] [AddCommMonoid N] [Module k M]
-      [Module k N] (L R : M →ₗ[k] N) {z z₁ : M} (t : k) (hz : z = t • z₁)
-      (h₁ : L z₁ = R z₁) : L z = R z := by
-    rw [hz, map_smul, map_smul, h₁]
-  induction x using Finsupp.induction_linear with
-  | zero =>
-    have hz : tmul (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X hij 0 y = 0 := by
-      rw [map_zero, LinearMap.zero_apply]
-    exact maps_zero _ _ hz
-  | add x x' hx hx' =>
-    have hz : tmul (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X hij (x + x') y =
-        tmul (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X hij x y +
-          tmul (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X hij x' y := by
-      change tmul (monoidAlgebra c f) (monoidAlgebra c f) hij (x + x') y =
-        tmul (monoidAlgebra c f) (monoidAlgebra c f) hij x y +
-          tmul (monoidAlgebra c f) (monoidAlgebra c f) hij x' y
-      exact (congrArg (fun L ↦ L y)
-        ((tmul (monoidAlgebra c f) (monoidAlgebra c f) hij).map_add x x')).trans
-          (LinearMap.add_apply _ _ y)
-    exact maps_add _ _ hz hx hx'
-  | single a r =>
-    induction y using Finsupp.induction_linear with
-    | zero =>
-      have hz : tmul (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X hij
-          (Finsupp.single a r) 0 = 0 := by
-        rw [map_zero]
-      exact maps_zero _ _ hz
-    | add y y' hy hy' =>
-      have hz : tmul (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X hij
-          (Finsupp.single a r) (y + y') =
-          tmul (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X hij
-              (Finsupp.single a r) y +
-            tmul (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X hij
-              (Finsupp.single a r) y' := by
-        change tmul (monoidAlgebra c f) (monoidAlgebra c f) hij
-            (Finsupp.single a r) (y + y') =
-          tmul (monoidAlgebra c f) (monoidAlgebra c f) hij (Finsupp.single a r) y +
-            tmul (monoidAlgebra c f) (monoidAlgebra c f) hij (Finsupp.single a r) y'
-        exact (tmul (monoidAlgebra c f) (monoidAlgebra c f) hij
-          (Finsupp.single a r)).map_add y y'
-      exact maps_add _ _ hz hy hy'
-    | single b s =>
-      have ha : (Finsupp.single a r : {x : K // f x = i} →₀ k) =
-          r • monoidAlgebraFiberSingle (c := c) a := by
-        change Finsupp.single a r = r • Finsupp.single a 1
-        have h : r • (Finsupp.single a 1 : {x : K // f x = i} →₀ k) =
-            Finsupp.single a r := by
-          rw [Finsupp.smul_single, smul_eq_mul, _root_.mul_one]
-        exact h.symm
-      have hb : (Finsupp.single b s : {x : K // f x = j} →₀ k) =
-          s • monoidAlgebraFiberSingle (c := c) b := by
-        change Finsupp.single b s = s • Finsupp.single b 1
-        have h : s • (Finsupp.single b 1 : {x : K // f x = j} →₀ k) =
-            Finsupp.single b s := by
-          rw [Finsupp.smul_single, smul_eq_mul, _root_.mul_one]
-        exact h.symm
-      have hz : tmul (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X hij
-          (Finsupp.single a r) (Finsupp.single b s) =
-          (r * s) • tmul (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X hij
-            (monoidAlgebraFiberSingle (c := c) a)
-            (monoidAlgebraFiberSingle (c := c) b) := by
-        change tmul (monoidAlgebra c f) (monoidAlgebra c f) hij
-            (Finsupp.single a r) (Finsupp.single b s) = _
-        rw [ha, hb]
-        let T := tmul (monoidAlgebra c f) (monoidAlgebra c f) hij
-        calc
-          T (r • monoidAlgebraFiberSingle (c := c) a)
-              (s • monoidAlgebraFiberSingle (c := c) b) =
-              s • T (r • monoidAlgebraFiberSingle (c := c) a)
-                (monoidAlgebraFiberSingle (c := c) b) :=
-            (T (r • monoidAlgebraFiberSingle (c := c) a)).map_smul s _
-          _ = s • (r • T (monoidAlgebraFiberSingle (c := c) a)
-                (monoidAlgebraFiberSingle (c := c) b)) := by
-            apply congrArg (fun z ↦ s • z)
-            calc
-              T (r • monoidAlgebraFiberSingle (c := c) a)
-                  (monoidAlgebraFiberSingle (c := c) b) =
-                  (r • T (monoidAlgebraFiberSingle (c := c) a))
-                    (monoidAlgebraFiberSingle (c := c) b) :=
-                congrArg (fun L ↦ L (monoidAlgebraFiberSingle (c := c) b))
-                  (T.map_smul r (monoidAlgebraFiberSingle (c := c) a))
-              _ = r • T (monoidAlgebraFiberSingle (c := c) a)
-                    (monoidAlgebraFiberSingle (c := c) b) :=
-                LinearMap.smul_apply _ _ _
-          _ = (r * s) • T (monoidAlgebraFiberSingle (c := c) a)
-                (monoidAlgebraFiberSingle (c := c) b) := by
-            rw [smul_smul, _root_.mul_comm]
-      apply maps_smul _ _ (r * s) hz
-      exact monoidAlgebraSection_mul_right_basis ψ hij a b
+  exact tmul_ext ψ hij (fun a b ↦ monoidAlgebraSection_mul_right_basis ψ hij a b) x y
 
-/-! ### Ordinary sanity-check consumers -/
+/-! ### Ordinary sanity checks
 
-/-- The ordinary grading of an additive group, viewed as grading by its multiplicative type tag. -/
-def ordinaryMonoidAlgebraGrading (L : Type u) [AddMonoid L] :
-    L →+ Additive (Multiplicative L) :=
-  (AddEquiv.additiveMultiplicative L).symm.toAddMonoidHom
+For the ordinary group algebra of `ZMod n` over `ℚ`, graded through the multiplicative type tag,
+the identity gauge `Gauge.refl 1` of the trivial cocycle trivializes the pulled back associator,
+and the three equations of the averaging section apply. -/
 
-/-- The constant-one gauge for an ordinary, untwisted graded group algebra. -/
-def ordinaryMonoidAlgebraGauge {F L : Type u} [CommMonoid F] [AddMonoid L] :
+example (n : ℕ) :
     GradedObject.TwistingCocycle.Gauge 1
-      ((1 : GradedObject.TwistingCocycle (Additive (Multiplicative L)) F).comap
-        (ordinaryMonoidAlgebraGrading L)) where
-  u _ _ := 1
-  u_zero_left _ := rfl
-  u_zero_right _ := rfl
-  coherence _ _ _ := by simp
+      ((1 : GradedObject.TwistingCocycle (Additive (Multiplicative (ZMod n))) ℚ).comap
+        (AddEquiv.additiveMultiplicative (ZMod n)).symm.toAddMonoidHom) :=
+  cast (congrArg (GradedObject.TwistingCocycle.Gauge 1)
+    (GradedObject.TwistingCocycle.ext (by funext; simp)))
+    (GradedObject.TwistingCocycle.Gauge.refl 1)
 
-/-- The averaging section for the ordinary rational group algebra of the trivial group. -/
-abbrev trivialGroupMonoidAlgebraSection :=
-  monoidAlgebraSection (ordinaryMonoidAlgebraGauge (F := Rat) (L := ZMod 1))
-
-/-- For the ordinary trivial-group algebra, the displayed averaging section splits multiplication
-and satisfies both bimodule equations. -/
-theorem trivialGroupMonoidAlgebraSection_equations :
-    let ψ := ordinaryMonoidAlgebraGauge (F := Rat) (L := ZMod 1)
-    let A := (monMonoidAlgebra ψ).X
-    trivialGroupMonoidAlgebraSection ≫ μ[A] = 𝟙 A ∧
-      μ[A] ≫ trivialGroupMonoidAlgebraSection =
-        (A ◁ trivialGroupMonoidAlgebraSection) ≫ (α_ A A A).inv ≫ (μ[A] ▷ A) ∧
-      μ[A] ≫ trivialGroupMonoidAlgebraSection =
-        (trivialGroupMonoidAlgebraSection ▷ A) ≫ (α_ A A A).hom ≫ (A ◁ μ[A]) := by
-  exact ⟨monoidAlgebraSection_mul _, mul_monoidAlgebraSection _,
-    monoidAlgebraSection_mul_right _⟩
-
-/-- The averaging section for the ordinary rational group algebra of the cyclic group `C₂`. -/
-abbrev cyclicTwoMonoidAlgebraSection :=
-  monoidAlgebraSection (ordinaryMonoidAlgebraGauge (F := Rat) (L := ZMod 2))
-
-/-- For the ordinary `C₂` group algebra, the displayed averaging section splits multiplication
-and satisfies both bimodule equations. -/
-theorem cyclicTwoMonoidAlgebraSection_equations :
-    let ψ := ordinaryMonoidAlgebraGauge (F := Rat) (L := ZMod 2)
-    let A := (monMonoidAlgebra ψ).X
-    cyclicTwoMonoidAlgebraSection ≫ μ[A] = 𝟙 A ∧
-      μ[A] ≫ cyclicTwoMonoidAlgebraSection =
-        (A ◁ cyclicTwoMonoidAlgebraSection) ≫ (α_ A A A).inv ≫ (μ[A] ▷ A) ∧
-      μ[A] ≫ cyclicTwoMonoidAlgebraSection =
-        (cyclicTwoMonoidAlgebraSection ▷ A) ≫ (α_ A A A).hom ≫ (A ◁ μ[A]) := by
-  exact ⟨monoidAlgebraSection_mul _, mul_monoidAlgebraSection _,
-    monoidAlgebraSection_mul_right _⟩
+example (n : ℕ) [NeZero n]
+    (ψ : GradedObject.TwistingCocycle.Gauge 1
+      ((1 : GradedObject.TwistingCocycle (Additive (Multiplicative (ZMod n))) ℚ).comap
+        (AddEquiv.additiveMultiplicative (ZMod n)).symm.toAddMonoidHom)) :
+    monoidAlgebraSection ψ ≫ μ[(monMonoidAlgebra ψ).X] = 𝟙 _ ∧
+      μ[(monMonoidAlgebra ψ).X] ≫ monoidAlgebraSection ψ =
+        ((monMonoidAlgebra ψ).X ◁ monoidAlgebraSection ψ) ≫
+          (α_ (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X).inv ≫
+          (μ[(monMonoidAlgebra ψ).X] ▷ (monMonoidAlgebra ψ).X) ∧
+      μ[(monMonoidAlgebra ψ).X] ≫ monoidAlgebraSection ψ =
+        (monoidAlgebraSection ψ ▷ (monMonoidAlgebra ψ).X) ≫
+          (α_ (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X (monMonoidAlgebra ψ).X).hom ≫
+          ((monMonoidAlgebra ψ).X ◁ μ[(monMonoidAlgebra ψ).X]) :=
+  ⟨monoidAlgebraSection_mul ψ, mul_monoidAlgebraSection ψ, monoidAlgebraSection_mul_right ψ⟩
 
 end TauCeti.VecTwisted
