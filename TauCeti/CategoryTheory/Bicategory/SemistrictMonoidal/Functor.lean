@@ -147,6 +147,7 @@ end Tensor
 
 variable (B) in
 /-- The identity structure-preserving map. -/
+@[expose]
 def id : SemistrictMonoidalFunctor B B where
   toStrictPseudofunctor := StrictPseudofunctor.id B
   obj_tensorObj _ _ := rfl
@@ -158,6 +159,7 @@ def id : SemistrictMonoidalFunctor B B where
   map₂_tensorator_hom _ _ := HEq.rfl
 
 /-- The composite of two structure-preserving maps, first `F` and then `G`. -/
+@[expose]
 def comp (F : SemistrictMonoidalFunctor B C) (G : SemistrictMonoidalFunctor C D) :
     SemistrictMonoidalFunctor B D where
   toStrictPseudofunctor := F.toStrictPseudofunctor.comp G.toStrictPseudofunctor
