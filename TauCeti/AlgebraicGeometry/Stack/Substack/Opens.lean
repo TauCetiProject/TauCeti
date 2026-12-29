@@ -38,7 +38,7 @@ open substacks (`IsAlgebraicStack.toStack_of_isLocallyClosed`).
 
 * `TauCeti.AlgebraicGeometry.Substack.ofOpens_comap`: the open substack of the inverse image of `W`
   under `|Y| → |X|` is the inverse image of the open substack of `W`.
-* `TauCeti.AlgebraicGeometry.Substack.comap_ofOpens_eq_ofOpenImmersion`: the inverse image of the
+* `TauCeti.AlgebraicGeometry.Substack.comap_ofOpens_eq_ofMono`: the inverse image of the
   open substack of `W` in a scheme.
 * `TauCeti.AlgebraicGeometry.Substack.IsOpen.prop_iff`: an open substack is determined by its
   points.
@@ -116,12 +116,12 @@ theorem ofOpens_comap (f : Y.Hom X) (W : Opens X.toSchPseudofunctor.pointSet) :
 
 /-- The inverse image of the open substack of `W` under a morphism from a scheme `T` is the open
 subscheme of `T` which is the inverse image of `W`. -/
-theorem comap_ofOpens_eq_ofOpenImmersion (W : Opens X.toSchPseudofunctor.pointSet) {T : Scheme.{u}}
+theorem comap_ofOpens_eq_ofMono (W : Opens X.toSchPseudofunctor.pointSet) {T : Scheme.{u}}
     (y : (ofScheme T).Hom X) (V : T.Opens)
     (hV : (V : Set T) = pointSetOfHom (X := X.toSchPseudofunctor) y ⁻¹' W) :
-    (ofOpens W).comap y = ofOpenImmersion V.ι := by
+    (ofOpens W).comap y = ofMono V.ι := by
   refine Substack.ext fun S M ↦ ?_
-  rw [comap_prop_iff, ofOpens_prop_iff, ofOpenImmersion_prop_iff]
+  rw [comap_prop_iff, ofOpens_prop_iff, ofMono_prop_iff]
   have h : (∀ s : S, pointSetOfObj ((y.app (.mk (op S))).toFunctor.obj M) s ∈ W) ↔
       Set.range (ofScheme.objEquiv T S M) ⊆ V := by
     rw [hV, Set.range_subset_iff]
@@ -137,7 +137,7 @@ theorem comap_ofOpens_eq_ofOpenImmersion (W : Opens X.toSchPseudofunctor.pointSe
 theorem isOpen_ofOpens (W : Opens X.toSchPseudofunctor.pointSet) : (ofOpens W).IsOpen :=
   isOpen_of_forall_comap_eq fun _ y ↦
     ⟨⟨_, W.isOpen.preimage (continuous_pointSetOfHom (X := X.toSchPseudofunctor) y)⟩,
-      comap_ofOpens_eq_ofOpenImmersion W y _ rfl⟩
+      comap_ofOpens_eq_ofMono W y _ rfl⟩
 
 /-- The set of points of the open substack of `W` is `W`. -/
 @[simp]

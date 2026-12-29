@@ -45,8 +45,9 @@ stack in groupoids, and nothing is required of `Z.toStack` beyond the condition 
   fibres factors uniquely as an equivalence onto a substack followed by the inclusion.
 * `TauCeti.AlgebraicGeometry.Substack.existsUnique_isLocallyClosed_isFiberwiseEquiv`, and its
   variants for open and closed immersions: the substack is locally closed for an immersion.
-* `TauCeti.AlgebraicGeometry.Substack.ofOpenImmersion`: the open substack of the stack of a scheme
-  given by an open subscheme.
+* `TauCeti.AlgebraicGeometry.Substack.ofMono`: the substack of the stack of a scheme given by a
+  monomorphism of schemes. It is open, closed or locally closed exactly when the monomorphism is an
+  open immersion, a closed immersion or an immersion.
 * `TauCeti.AlgebraicGeometry.Substack.range_eq_range_iff`: two morphisms fully faithful on fibres
   have the same range exactly when they are equivalent over `X`.
 * `TauCeti.AlgebraicGeometry.Substack.comap`: the inverse image of a substack, which is open, closed
@@ -477,43 +478,69 @@ lemma isClosed_top : (⊤ : Substack X).IsClosed := by
 lemma isLocallyClosed_top : (⊤ : Substack X).IsLocallyClosed :=
   isOpen_top.isLocallyClosed
 
-/-- The open substack of the stack of `S` given by an open immersion `j : U ⟶ S`. -/
-def ofOpenImmersion {U S : Scheme.{u}} (j : U ⟶ S) [_root_.AlgebraicGeometry.IsOpenImmersion j] :
-    Substack (StackInGroupoids.ofScheme S) :=
-  range _ (StackInGroupoids.isOpenImmersion_ofSheafMap_yoneda_map
-    j).isImmersion.isFiberwiseFullyFaithful
+/-- The substack of the stack of `S` given by a monomorphism of schemes `j : U ⟶ S`, for instance by
+an immersion: its objects are the morphisms to `S` which factor through `j`. -/
+def ofMono {U S : Scheme.{u}} (j : U ⟶ S) [Mono j] : Substack (StackInGroupoids.ofScheme S) :=
+  range (StackInGroupoids.ofSheafMap (Scheme.fppfTopology.yoneda.map j))
+    ((StackInGroupoids.Hom.isFiberwiseFullyFaithful_ofSheafMap_iff _).2 inferInstance)
 
-/-- A morphism `T ⟶ S` belongs to the open substack given by `j : U ⟶ S` when it factors through
-`j`. -/
+section OfMono
+
+variable {S U V : Scheme.{u}} (j : U ⟶ S) [Mono j]
+
+/-- A morphism `T ⟶ S` belongs to the substack given by `j : U ⟶ S` when it factors through `j`. -/
 @[simp]
-lemma ofOpenImmersion_prop_iff {U S : Scheme.{u}} (j : U ⟶ S)
-    [_root_.AlgebraicGeometry.IsOpenImmersion j] {T : Scheme.{u}}
+lemma ofMono_prop_iff {T : Scheme.{u}}
     (M : (StackInGroupoids.ofScheme S).toSchPseudofunctor.obj (.mk (op T))) :
-    (ofOpenImmersion j).prop _ M ↔
-      ∃ t : T ⟶ U, t ≫ j = StackInGroupoids.ofScheme.objEquiv S T M := by
-  rw [ofOpenImmersion, StackInGroupoids.ofScheme.objEquiv_def]
+    (ofMono j).prop _ M ↔ ∃ t : T ⟶ U, t ≫ j = StackInGroupoids.ofScheme.objEquiv S T M := by
+  rw [ofMono, StackInGroupoids.ofScheme.objEquiv_def]
   exact range_ofSheafMap_prop_iff (Scheme.fppfTopology.yoneda.map j) _ M
 
-/-- The open substack of the stack of `S` given by an open immersion `j` is the range of the
-morphism of stacks induced by `j`. -/
-lemma ofOpenImmersion_eq_range {U S : Scheme.{u}} (j : U ⟶ S)
-    [_root_.AlgebraicGeometry.IsOpenImmersion j] :
-    ofOpenImmersion j = range (X := StackInGroupoids.ofScheme S) (Y := StackInGroupoids.ofScheme U)
+/-- The substack given by a monomorphism `j` is the range of the morphism of stacks induced by
+`j`. -/
+lemma ofMono_eq_range :
+    ofMono j = range (X := StackInGroupoids.ofScheme S) (Y := StackInGroupoids.ofScheme U)
       (StackInGroupoids.ofSheafMap (Scheme.fppfTopology.yoneda.map j))
-      (StackInGroupoids.isOpenImmersion_ofSheafMap_yoneda_map
-        j).isImmersion.isFiberwiseFullyFaithful :=
+      ((StackInGroupoids.Hom.isFiberwiseFullyFaithful_ofSheafMap_iff _).2 inferInstance) :=
   (rfl)
 
-/-- The substack given by an open immersion `j` is open. -/
-lemma isOpen_ofOpenImmersion {U S : Scheme.{u}} (j : U ⟶ S)
-    [_root_.AlgebraicGeometry.IsOpenImmersion j] : (ofOpenImmersion j).IsOpen :=
-  (isOpen_range_iff _ _).2 (StackInGroupoids.isOpenImmersion_ofSheafMap_yoneda_map j)
+/-- The substack given by a monomorphism of schemes `j` is open exactly when `j` is an open
+immersion. -/
+@[simp]
+theorem isOpen_ofMono_iff : (ofMono j).IsOpen ↔ _root_.AlgebraicGeometry.IsOpenImmersion j :=
+  (isOpen_range_iff _ _).trans (StackInGroupoids.isOpenImmersion_ofSheafMap_yoneda_map_iff j)
 
-/-- The stack of `U` is equivalent to the open substack given by an open immersion `j : U ⟶ S`. -/
-theorem exists_isFiberwiseEquiv_ofOpenImmersion {U S : Scheme.{u}} (j : U ⟶ S)
-    [_root_.AlgebraicGeometry.IsOpenImmersion j] :
-    ∃ g : (StackInGroupoids.ofScheme U).Hom (ofOpenImmersion j).toStack, g.IsFiberwiseEquiv :=
+/-- The substack given by a monomorphism of schemes `j` is closed exactly when `j` is a closed
+immersion. -/
+@[simp]
+theorem isClosed_ofMono_iff : (ofMono j).IsClosed ↔ _root_.AlgebraicGeometry.IsClosedImmersion j :=
+  (isClosed_range_iff _ _).trans (StackInGroupoids.isClosedImmersion_ofSheafMap_yoneda_map_iff j)
+
+/-- The substack given by a monomorphism of schemes `j` is locally closed exactly when `j` is an
+immersion. -/
+@[simp]
+theorem isLocallyClosed_ofMono_iff :
+    (ofMono j).IsLocallyClosed ↔ _root_.AlgebraicGeometry.IsImmersion j :=
+  (isLocallyClosed_range_iff _ _).trans (StackInGroupoids.isImmersion_ofSheafMap_yoneda_map_iff j)
+
+variable {j} in
+/-- The substack given by `j` is contained in the one given by `k` exactly when `j` factors through
+`k`. -/
+@[simp]
+theorem ofMono_le_ofMono_iff {k : V ⟶ S} [Mono k] :
+    ofMono j ≤ ofMono k ↔ ∃ g : U ⟶ V, g ≫ k = j := by
+  refine ⟨fun h ↦ ?_, fun ⟨g, hg⟩ ↦ le_iff.2 fun T M hM ↦ ?_⟩
+  · simpa using le_iff.1 h ((StackInGroupoids.ofScheme.objEquiv S U).symm j)
+      (by simpa using ⟨𝟙 U, Category.id_comp j⟩)
+  · obtain ⟨t, ht⟩ := (ofMono_prop_iff j M).1 hM
+    exact (ofMono_prop_iff k M).2 ⟨t ≫ g, by rw [Category.assoc, hg, ht]⟩
+
+/-- The stack of `U` is equivalent to the substack given by a monomorphism `j : U ⟶ S`. -/
+theorem exists_isFiberwiseEquiv_ofMono :
+    ∃ g : (StackInGroupoids.ofScheme U).Hom (ofMono j).toStack, g.IsFiberwiseEquiv :=
   ⟨_, isFiberwiseEquiv_toRange _ _⟩
+
+end OfMono
 
 end Immersion
 
@@ -632,11 +659,11 @@ variable {Z}
 /-- A substack is open as soon as its inverse images in schemes are open subschemes. -/
 theorem isOpen_of_forall_comap_eq
     (H : ∀ ⦃T : Scheme.{u}⦄ (y : (StackInGroupoids.ofScheme T).Hom X), ∃ V : T.Opens,
-      Z.comap y = ofOpenImmersion V.ι) : Z.IsOpen := by
+      Z.comap y = ofMono V.ι) : Z.IsOpen := by
   refine Z.isOpen_iff.2 ((StackInGroupoids.Hom.isOpenImmersion_iff _).2 fun T y ↦ ?_)
   obtain ⟨V, hV⟩ := H y
   obtain ⟨e, he, ⟨i⟩⟩ := range_eq_range_iff.1 <|
-    (ofOpenImmersion_eq_range V.ι).symm.trans (hV.symm.trans (range_twoFiberProduct_fst y Z).symm)
+    (ofMono_eq_range V.ι).symm.trans (hV.symm.trans (range_twoFiberProduct_fst y Z).symm)
   exact ⟨V.toScheme, V.ι, e, fun S ↦ (StackInGroupoids.Hom.isFiberwiseEquiv_iff e).1 he S.as.unop,
     Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete i, inferInstance⟩
 
