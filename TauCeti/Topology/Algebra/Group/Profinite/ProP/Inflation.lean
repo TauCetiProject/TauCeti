@@ -122,37 +122,14 @@ omit [Fact p.Prime] in
 theorem inflH2MaximalProP_injective :
     Function.Injective
       (cohomFpMap p (QuotientTopGroup.mk (proPKernel p G)) 2) := by
-  -- Transport to the explicit models and apply `explicitInfl2_proPKernel_injective`.
-  let R : Subgroup G := proPKernel p G
-  -- The explicit models need actions on `ZMod p`; the trivial ones are installed for the proof.
+  -- Transport to the explicit models and apply `explicitInfl2_proPKernel_injective`; the explicit
+  -- model needs an action on `ZMod p`, and the trivial one is installed for the proof.
   let := trivialZModAction p G
-  let := trivialZModAction p (G ⧸ R)
   have : ContinuousSMul G (ZMod p) := ⟨continuous_snd⟩
-  have : ContinuousSMul (G ⧸ R) (ZMod p) := ⟨continuous_snd⟩
   have htrivG : ∀ (g : G) (m : ZMod p), g • m = m := fun _ _ ↦ rfl
-  have htrivQ : ∀ (q : G ⧸ R) (m : ZMod p), q • m = m := fun _ _ ↦ rfl
-  let eR : ZMod p ≃+ FixedPoints.addSubgroup R (ZMod p) :=
-    AddSubgroup.topEquiv.symm.trans (AddEquiv.addSubgroupCongr
-      (fixedPoints_addSubgroup_eq_top_of_smul_eq (ZMod p) R htrivG).symm)
-  have heR (m : ZMod p) : (eR m).val = m := by simp [eR]
-  have hequiv : ∀ (q : G ⧸ R) (m : ZMod p),
-      eR ((ContinuousMulEquiv.refl (G ⧸ R)) q • m) = q • eR m := by
-    intro q m
-    simp only [ContinuousMulEquiv.coe_refl, id_eq, htrivQ,
-      quotient_smul_fixedPoints_addSubgroup_eq_of_smul_eq htrivG]
-  let eFix := explicitMap2Equiv (G ⧸ R) (ZMod p) (G ⧸ R) (FixedPoints.addSubgroup R (ZMod p))
-    (ContinuousMulEquiv.refl (G ⧸ R)) eR continuous_of_discreteTopology
-      continuous_of_discreteTopology hequiv
-  intro x y hxy
-  apply (cohomFpAddEquivH2 p (G ⧸ R) htrivQ).injective
-  apply eFix.injective
-  apply explicitInfl2_proPKernel_injective (p := p) htrivG
-    fun m ↦ by rw [nsmul_eq_mul, ZMod.natCast_self, zero_mul]
-  rw [← cohomFpAddEquivH2_cohomFpMap_quotientMk_eq_explicitInfl2 p G R htrivG htrivQ
-      eR heR hequiv,
-    ← cohomFpAddEquivH2_cohomFpMap_quotientMk_eq_explicitInfl2 p G R htrivG htrivQ eR
-      heR hequiv,
-    hxy]
+  exact (injective_cohomFpMap_quotientMk_two_iff p G (proPKernel p G) htrivG).2
+    (explicitInfl2_proPKernel_injective (p := p) htrivG
+      fun m ↦ by rw [nsmul_eq_mul, ZMod.natCast_self, zero_mul])
 
 omit [CompactSpace G] [TotallyDisconnectedSpace G] in
 /-- **Degree-two inflation from the maximal pro-`p` quotient is surjective when `H²(G, 𝔽_p)` is

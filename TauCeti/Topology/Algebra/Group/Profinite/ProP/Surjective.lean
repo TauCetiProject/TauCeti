@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Burnside
+public import TauCeti.Topology.Algebra.Group.Profinite.ProP.ContinuousDual
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicPow
 import Mathlib.Topology.Separation.Connected
 
@@ -15,7 +16,11 @@ import Mathlib.Topology.Separation.Connected
 A homomorphism into a profinite pro-`p` group has dense range exactly when its composites
 with all index-`p` quotient maps are surjective. Equivalently, its composite with the
 Frattini quotient map has dense range. For continuous homomorphisms from compact groups,
-the images are closed, so these criteria detect surjectivity itself.
+the images are closed, so these criteria detect surjectivity itself. Since every open normal
+subgroup of index `p` is the kernel of a continuous `𝔽_p`-valued character, surjectivity is also
+detected by the transpose on continuous `𝔽_p`-duals: a continuous homomorphism from a compact group
+to a pro-`p` group is surjective exactly when every nonzero character of the target stays nonzero
+on the source (`IsProP.surjective_iff_injective_continuousZModDualMap`).
 
 These are the homomorphism forms of Burnside's basis theorem: they check surjectivity of a
 map given on generators by checking its values modulo the Frattini subgroup. The source
@@ -105,6 +110,34 @@ theorem surjective_iff_surjective_frattiniQuotient (hH : IsProP p H) (f : G →*
   simpa only [denseRange_iff_closure_range, hf.isClosedMap.isClosed_range.closure_eq,
     hfq.isClosedMap.isClosed_range.closure_eq,
     Set.range_eq_univ] using h
+
+/-- **Surjectivity detected by continuous `𝔽_p`-valued characters.** A continuous homomorphism
+`f` from a compact group to a profinite pro-`p` group `H` is surjective exactly when its transpose
+on continuous `𝔽_p`-duals is injective, that is, when no nonzero continuous character
+`H → 𝔽_p` vanishes on the image of `f`. -/
+theorem surjective_iff_injective_continuousZModDualMap (hH : IsProP p H) (f : G →ₜ* H) :
+    Function.Surjective f ↔ Function.Injective (f.continuousZModDualMap (n := p)) := by
+  refine ⟨ContinuousMonoidHom.continuousZModDualMap_injective_of_surjective, fun hf ↦ ?_⟩
+  refine (hH.surjective_iff_surjective_quotient_index_eq f.toMonoidHom f.continuous).2
+    fun U hU ↦ ?_
+  -- `U` is the kernel of a character `χ`; injectivity of the transpose makes `χ ∘ f` nontrivial,
+  -- so the image of `G` in the quotient of prime order `p` is not trivial, hence everything.
+  obtain ⟨χ, hχ⟩ := exists_continuousMonoidHom_ker_eq hU
+  have hcard : Nat.card (H ⧸ U.toSubgroup) = p := (Subgroup.index_eq_card _).symm.trans hU
+  have : Fact (Nat.card (H ⧸ U.toSubgroup)).Prime := ⟨hcard ▸ Fact.out⟩
+  rcases ((QuotientGroup.mk' U.toSubgroup).comp f.toMonoidHom).range.eq_bot_or_eq_top_of_prime_card
+    with hbot | htop
+  · refine absurd hU fun hU ↦ (Fact.out : p.Prime).ne_one ?_
+    have hχ1 : χ = 1 := Additive.ofMul.injective <| hf <| Additive.toMul.injective <|
+      ContinuousMonoidHom.ext fun g ↦ by
+        have hg : f g ∈ U.toSubgroup := (QuotientGroup.eq_one_iff _).1 <|
+          DFunLike.congr_fun (MonoidHom.range_eq_bot_iff.1 hbot) g
+        rw [ContinuousMonoidHom.toMul_continuousZModDualMap_apply,
+          ContinuousMonoidHom.toMul_continuousZModDualMap_apply, toMul_ofMul, toMul_ofMul]
+        simpa using (hχ ▸ hg : f g ∈ χ.ker)
+    rw [← hU, ← hχ, hχ1]
+    exact Subgroup.index_eq_one.2 (MonoidHom.ker_one)
+  · exact MonoidHom.range_eq_top.1 htop
 
 /-- **Conjugates of unit powers of topological generators generate.** If `x` topologically
 generates a profinite pro-`p` group `H` and each `y i` is conjugate to the `p`-adic power of `x i`
