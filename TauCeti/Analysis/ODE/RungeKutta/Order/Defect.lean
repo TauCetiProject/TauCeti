@@ -11,6 +11,7 @@ public import TauCeti.Analysis.ODE.RungeKutta.Order.Basic
 public import TauCeti.Analysis.ODE.RungeKutta.Order.Conditions
 import TauCeti.Analysis.ODE.OneStep.UniformDefect
 import TauCeti.Analysis.ODE.Regularity
+import TauCeti.Analysis.ODE.RungeKutta.Order.Bound
 import TauCeti.Analysis.ODE.RungeKutta.Order.Necessity
 import TauCeti.Analysis.ODE.RungeKutta.Order.Sufficiency
 import TauCeti.Analysis.ODE.RungeKutta.Smoothness
@@ -38,7 +39,9 @@ both sides, since a step of size `h < 0` for `y' = f(t, y)` is a step of size `-
 reversed equation `w' = -f(-t, w)`, solved by `t ↦ y (-t)`
 (`TauCeti.ButcherTableau.increment_neg_comp_neg`). So for explicit tableaux the uniform and the
 local order coincide, and the necessity of the tree conditions for the local order makes the order
-conditions through `p ≤ 4` necessary as well.
+conditions through `p ≤ 4` necessary as well. It also bounds the order of an explicit method by its
+number of stages, since an explicit tableau with `s` stages fails the tree condition of the tall
+tree with `s + 1` vertices.
 
 ## Main declarations
 
@@ -62,6 +65,8 @@ conditions through `p ≤ 4` necessary as well.
   local order coincide.
 * `TauCeti.ButcherTableau.HasOrder.treeConditions`: an explicit tableau of order `p` satisfies the
   tree conditions through `p`.
+* `TauCeti.ButcherTableau.not_hasOrder_of_isExplicit`: an explicit tableau with `s` stages does not
+  have order `p > s`.
 * `TauCeti.ButcherTableau.hasOrder_iff_orderConditions`: an explicit tableau with `c = A 𝟙` has
   order `p ≤ 4` exactly when it satisfies the order conditions through `p`.
 
@@ -70,7 +75,8 @@ conditions through `p ≤ 4` necessary as well.
 * E. Hairer, S. P. Nørsett and G. Wanner, *Solving Ordinary Differential Equations I: Nonstiff
   Problems*, 2nd ed., Springer, 1993, Definition II.1.2, p. 134, and Theorems II.3.1 and II.3.4.
 * J. C. Butcher, *Runge–Kutta methods*, Scholarpedia **2**(9):3147, 2007, section Order
-  conditions, for the necessity of the order conditions.
+  conditions, for the necessity of the order conditions, and section Explicit Runge–Kutta
+  methods, for the bound on the order of explicit methods.
 -/
 
 public section
@@ -246,6 +252,11 @@ theorem hasOrder_iff_hasLocalOrder (hT : T.IsExplicit) : T.HasOrder p ↔ T.HasL
 conditions through `p`: `Φ(t) = 1 / γ(t)` for every rooted tree `t` with at most `p` vertices. -/
 theorem HasOrder.treeConditions (hT : T.IsExplicit) (hord : T.HasOrder p) : T.TreeConditions p :=
   (hord.hasLocalOrder hT).hasAutonomousOrder.treeConditions
+
+/-- **The order barrier for explicit methods.** An explicit tableau with `s` stages does not have
+order `p > s`. -/
+theorem not_hasOrder_of_isExplicit (hT : T.IsExplicit) (hp : s < p) : ¬T.HasOrder p :=
+  fun hord ↦ hp.not_ge (le_of_treeConditions_of_isExplicit hT (hord.treeConditions hT))
 
 /-- **The order conditions characterise the order.** An explicit tableau with `c = A 𝟙` has order
 `p ≤ 4` exactly when it satisfies the order conditions through `p`. -/

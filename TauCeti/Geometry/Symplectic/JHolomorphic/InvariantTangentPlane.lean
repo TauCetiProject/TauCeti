@@ -368,9 +368,12 @@ theorem exists_isEmbedding_image_ball_eq_inter_preimage_zero
   -- The tangent plane `ker dg_p` has dimension `4 - 2`, so it is identified with `ℂ`.
   have hdim : finrank ℝ ℂ = finrank ℝ (fderiv ℝ g p).ker := by
     rw [LinearMap.finrank_ker_eq_sub_of_surjective _ hsurj, hE, finrank_real_complex]
-  obtain ⟨φ, ψ, V₀, hV₀, hφ0, hφ, hinj, hψ, hφψ, hev⟩ :=
+  obtain ⟨φ, ψ, V₀, hV₀, hφ0, hφ, hφ', hψ, hφψ, hev⟩ :=
     exists_parametrization_levelSet hn hg hgp (LinearMap.range_eq_top.2 hsurj)
       (.of_finiteDimensional _) (.ofFinrankEq hdim)
+  have hinj : Injective (fderiv ℝ φ 0) := by
+    rw [hφ']
+    exact Subtype.val_injective.comp (ContinuousLinearEquiv.injective _)
   have hφt : Tendsto φ (𝓝 0) (𝓝 p) := hφ0 ▸ hφ.continuousAt
   obtain ⟨e, he0, hes, het, hu, hCR⟩ := exists_openPartialHomeomorph_target_eq_ball k hφ
     hinj (hφ0.symm ▸ hJ) (hφt.eventually hJJ)
