@@ -40,7 +40,7 @@ the spectrum of `T` lies in `[0, 1]` exactly when every eigenvalue is at most `1
   eigenvectors of nonzero eigenvalue are orthonormal.
 * `TauCeti.SpectralForm.memLp`: the kernel is square-integrable on `W × W`.
 * `TauCeti.SpectralForm.exists_isKernelOperatorL2`: the kernel admits an integral operator on
-  `L²(μ|W)` for s-finite `μ`.
+  `L²(μ|W)`.
 * `TauCeti.SpectralForm.hasSum_rankOne`: `T = ∑ₖ λₖ |φₖ⟩⟨φₖ|` in operator norm.
 * `TauCeti.SpectralForm.isPositive`: `T` is positive.
 * `TauCeti.SpectralForm.nuclearENorm_eq_tsum`: `‖T‖₁ = ∑ₖ λₖ` in `ℝ≥0∞`.
@@ -152,29 +152,79 @@ theorem memLp (hW : MeasurableSet W) :
     MemLp (fun z ↦ K z.1 z.2) 2 ((μ.restrict W).prod (μ.restrict W)) :=
   (Lp.memLp _).ae_eq (F.tsum_kernelTerm_ae_eq hW)
 
-variable [SFinite (μ.restrict W)]
-  {T : Lp 𝕜 2 (μ.restrict W) →L[𝕜] Lp 𝕜 2 (μ.restrict W)}
+variable {T : Lp 𝕜 2 (μ.restrict W) →L[𝕜] Lp 𝕜 2 (μ.restrict W)}
+
+/-- The diagonal expansion bounds the series for the conjugate kernel row in L². -/
+private theorem summable_conj_row {x : S} (hx : x ∈ F.carrier) :
+    Summable fun k ↦ conj ((F.eigenvalue k : 𝕜) * F.eigenfunction k x) • F.eigenvector k := by
+  refine Summable.of_norm_bounded
+    ((F.hasSum_re_apply_self hx).summable.add F.summable_eigenvalue) fun k ↦ ?_
+  rw [norm_smul, RCLike.norm_conj, norm_mul, RCLike.norm_ofReal,
+    abs_of_nonneg (F.eigenvalue_nonneg k)]
+  by_cases hk : F.eigenvalue k = 0
+  · simp [hk]
+  rw [F.norm_eigenvector hk, mul_one, ← mul_add_one]
+  exact mul_le_mul_of_nonneg_left (by nlinarith [sq_nonneg (‖F.eigenfunction k x‖ - 1)])
+    (F.eigenvalue_nonneg k)
+
+/-- Pair the conjugate kernel row with a vector to integrate the series termwise. -/
+private theorem hasSum_integral_mul (hW : MeasurableSet W) {x : S} (hx : x ∈ F.carrier)
+    (f : Lp 𝕜 2 (μ.restrict W)) :
+    HasSum (fun k ↦ (F.eigenvalue k : 𝕜) * F.eigenfunction k x * ⟪F.eigenvector k, f⟫_𝕜)
+      (∫ y, K x y * f y ∂μ.restrict W) := by
+  let c := fun k ↦ conj ((F.eigenvalue k : 𝕜) * F.eigenfunction k x)
+  obtain ⟨v, hv⟩ : Summable (fun k ↦ c k • F.eigenvector k) := F.summable_conj_row hx
+  have he : ⇑v =ᵐ[μ.restrict W] fun y ↦ conj (K x y) := by
+    refine Lp.ae_eq_of_hasSum_of_ae_hasSum hv ?_
+    filter_upwards [F.ae_mem_carrier hW, ae_all_iff.2 F.coeFn_eigenvector,
+      ae_all_iff.2 (fun k ↦ Lp.coeFn_smul (c k) (F.eigenvector k))] with y hy he hs
+    simp only [hs, Pi.smul_apply, he, smul_eq_mul]
+    simpa only [c, RCLike.star_def, map_mul, starRingEnd_self_apply]
+      using (F.hasSum x hx y hy).star
+  have hi : ⟪v, f⟫_𝕜 = ∫ y, K x y * f y ∂μ.restrict W := by
+    rw [L2.inner_def]
+    refine integral_congr_ae ?_
+    filter_upwards [he] with y hy
+    simp [RCLike.inner_apply, hy, mul_comm]
+  rw [← hi]
+  simpa only [innerSL_apply_apply, RCLike.star_def, inner_conj_symm, inner_smul_left,
+    c, starRingEnd_self_apply] using (hv.mapL (innerSL 𝕜 f)).star
+
+private theorem exists_hasSum_rankOne (hW : MeasurableSet W) :
+    ∃ T : Lp 𝕜 2 (μ.restrict W) →L[𝕜] Lp 𝕜 2 (μ.restrict W),
+      (IsKernelOperatorL2 T fun z ↦ K z.1 z.2) ∧
+      HasSum (fun k ↦ (F.eigenvalue k : 𝕜) • rankOne 𝕜 (F.eigenvector k) (F.eigenvector k)) T := by
+  have hs : Summable fun k ↦ (F.eigenvalue k : 𝕜) •
+      rankOne 𝕜 (F.eigenvector k) (F.eigenvector k) :=
+    Summable.of_norm_bounded F.summable_eigenvalue fun k ↦
+      F.norm_eigenvalue_smul_le k (v := rankOne 𝕜 (F.eigenvector k) (F.eigenvector k))
+        (by rw [norm_rankOne, sq])
+  refine ⟨_, ?_, hs.hasSum⟩
+  rw [isKernelOperatorL2_def]
+  intro f
+  have h := hs.hasSum.mapL (ContinuousLinearMap.apply 𝕜 _ f)
+  simp only [ContinuousLinearMap.apply_apply, smul_apply, rankOne_apply, smul_smul] at h
+  refine Lp.ae_eq_of_hasSum_of_ae_hasSum h ?_
+  filter_upwards [F.ae_mem_carrier hW, ae_all_iff.2 F.coeFn_eigenvector,
+    ae_all_iff.2 (fun k ↦ Lp.coeFn_smul ((F.eigenvalue k : 𝕜) * ⟪F.eigenvector k, f⟫_𝕜)
+      (F.eigenvector k))] with x hx he ha
+  simpa only [ha, Pi.smul_apply, he, smul_eq_mul, mul_right_comm] using
+    F.hasSum_integral_mul hW hx f
 
 include F in
 /-- A kernel with a spectral form on a measurable window admits an integral operator. -/
 theorem exists_isKernelOperatorL2 (hW : MeasurableSet W) :
     ∃ T : Lp 𝕜 2 (μ.restrict W) →L[𝕜] Lp 𝕜 2 (μ.restrict W),
       IsKernelOperatorL2 T fun z ↦ K z.1 z.2 :=
-  ⟨_, isKernelOperatorL2_integralOperatorL2_toLp (F.memLp hW)⟩
+  (F.exists_hasSum_rankOne hW).imp fun _ h ↦ h.1
 
 /-- **The spectral expansion of the integral operator**: an integral operator `T` of a kernel
 with a spectral form on a measurable window `W` is `∑ₖ λₖ |φₖ⟩⟨φₖ|`, the series converging in
 operator norm. -/
 theorem hasSum_rankOne (hW : MeasurableSet W) (hT : IsKernelOperatorL2 T fun z ↦ K z.1 z.2) :
     HasSum (fun k ↦ (F.eigenvalue k : 𝕜) • rankOne 𝕜 (F.eigenvector k) (F.eigenvector k)) T := by
-  have hTeq : T = integralOperatorL2 (μ.restrict W) (μ.restrict W) (∑' k, F.kernelTerm k) :=
-    isKernelOperatorL2_iff_eq_integralOperatorL2.1
-      (hT.congr_kernel (F.tsum_kernelTerm_ae_eq hW).symm)
-  rw [hTeq]
-  convert F.summable_kernelTerm.hasSum.mapL (integralOperatorL2 (μ.restrict W) (μ.restrict W))
-    using 1
-  ext1 k
-  rw [kernelTerm, map_smul, integralOperatorL2_prodMul_star]
+  obtain ⟨S, hS, hs⟩ := F.exists_hasSum_rankOne hW
+  rwa [hT.unique hS]
 
 include F in
 /-- **The integral operator of a spectral form is positive.** -/
@@ -295,7 +345,7 @@ section Complex
 open scoped ComplexOrder
 
 variable {S : Type*} [MeasurableSpace S] {K : S → S → ℂ} {μ : Measure S} {W : Set S}
-  (F : SpectralForm K μ W) [SFinite (μ.restrict W)]
+  (F : SpectralForm K μ W)
   {T : Lp ℂ 2 (μ.restrict W) →L[ℂ] Lp ℂ 2 (μ.restrict W)}
 
 /-- **The complex spectrum of the integral operator** of a spectral form lies in `[0, 1]`
