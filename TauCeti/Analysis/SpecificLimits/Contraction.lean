@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
-import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
 # Cumulative weights for a geometrically decreasing sequence
