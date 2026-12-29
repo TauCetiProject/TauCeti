@@ -38,7 +38,7 @@ The transitions of the tower are the restriction maps of the presheaf `(T, h) �
 schemes over `X` (`Scheme.Modules.bigSectionsRestrictLE`).
 These constructions apply to arbitrary modules.
 
-For finite type quasi-coherent modules on a locally Noetherian scheme,
+For finite-type modules on a locally Noetherian scheme,
 `Scheme.Modules.toFormalSections_injective` detects sections when every point specializes to
 the support of the ideal sheaf. For a closed map to an affine base,
 `Scheme.Modules.toFormalSections_injective_of_isClosedMap` applies to fibres over an ideal
@@ -59,9 +59,7 @@ in the Jacobson radical.
   bijectivity of this comparison for vector bundles to the full faithfulness of completion.
 * [Stacks, Lemma 52.28.2](https://stacks.math.columbia.edu/tag/0EL2) for stalkwise Krull
   intersection.
-* The section detection argument extends the structure-sheaf proof formerly in
-  `AdicThickeningSystem.GlobalSections` and the completed-base argument in
-  `AdicThickeningSystem.InfinitesimalFiberSections`. Both draw on
+* The section detection argument extends to modules the argument for functions in
   [QPainleve's ideal-sheaf completion
   file](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IdealSheaf/Completion.lean)
   (Apache-2.0).
@@ -220,9 +218,9 @@ end
 
 /-- If every point of a locally Noetherian scheme specializes into the support of an ideal
 sheaf, restriction to the thickenings of that support detects global sections of any
-quasi-coherent module of finite type. -/
+module of finite type. -/
 theorem toFormalSections_injective {X : Scheme.{u}} [IsLocallyNoetherian X]
-    (M : X.Modules) [M.IsQuasicoherent] [M.IsFiniteType] (I : X.IdealSheafData)
+    (M : X.Modules) [M.IsFiniteType] (I : X.IdealSheafData)
     (hI : ∀ x : X, ∃ y ∈ I.support, x ⤳ y) :
     Function.Injective (M.toFormalSections I) := by
   apply (injective_iff_map_eq_zero (M.toFormalSections I)).mpr
@@ -299,9 +297,9 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.exists_specializes_mem_support_comap
 open IdealSheafData in
 /-- For a closed map from a locally Noetherian scheme to an affine base, restriction to the
 infinitesimal fibres of an ideal in the Jacobson radical detects global sections of a
-quasi-coherent module of finite type. -/
+module of finite type. -/
 theorem toFormalSections_injective_of_isClosedMap {R : Type u} [CommRing R]
-    {X : Scheme.{u}} [IsLocallyNoetherian X] (M : X.Modules) [M.IsQuasicoherent] [M.IsFiniteType]
+    {X : Scheme.{u}} [IsLocallyNoetherian X] (M : X.Modules) [M.IsFiniteType]
     (f : X ⟶ Spec (.of R)) (hf : IsClosedMap f)
     (J : Ideal R) (hJ : J ≤ Ring.jacobson R) :
     Function.Injective (M.toFormalSections ((ofIdealSpec J).comap f)) :=

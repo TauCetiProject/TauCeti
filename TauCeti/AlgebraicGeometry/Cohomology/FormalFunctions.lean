@@ -165,9 +165,8 @@ private theorem pullbackSections_completedSection_eq_of_eval_eq
       iY.pullbackSections N ⊤ (e (AdicCompletion.of J Γ(M, ⊤) s)) := by
   dsimp only
   have hm : x - AdicCompletion.of J Γ(M, ⊤) s ∈
-      J ^ (n + 1) • (⊤ : Submodule R (AdicCompletion J Γ(M, ⊤))) := by
-    rw [AdicCompletion.pow_smul_top_eq_ker_eval J.fg_of_isNoetherianRing, LinearMap.mem_ker,
-      map_sub, AdicCompletion.eval_of, Submodule.mkQ_apply, ← hs, sub_self]
+      J ^ (n + 1) • (⊤ : Submodule R (AdicCompletion J Γ(M, ⊤))) :=
+    SModEq.sub_mem.mp (J.fg_of_isNoetherianRing.smodEq_of_eval_eq Γ(M, ⊤) hs.symm)
   have hm' : x - AdicCompletion.of J Γ(M, ⊤) s ∈
       Jhat ^ (n + 1) • (⊤ : Submodule Rhat (AdicCompletion J Γ(M, ⊤))) := by
     rw [← Submodule.restrictScalars_mem R, ← Ideal.map_pow, Ideal.smul_restrictScalars]
