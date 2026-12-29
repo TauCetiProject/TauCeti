@@ -193,11 +193,8 @@ theorem loopGrassmannianDeformation_zero :
 theorem derivationMulEquivLoopTangentKer_smul_loopGrassmannianDeformation :
     (derivationMulEquivLoopTangentKer k H R (.ofAdd x)).val • loopGrassmannianDeformation z y =
       loopGrassmannianDeformation z (x + y) := by
-  rw [loopGrassmannianDeformation_def, loopGrassmannianDeformation_def, ofAdd_add, map_mul,
-    Subgroup.coe_mul]
-  -- `exact`, not `rw`: the two instances on the loops over `R[ε]` that occur here agree only after
-  -- unfolding.
-  exact (mul_smul _ _ _).symm
+  rw [loopGrassmannianDeformation_def, loopGrassmannianDeformation_def, ← mul_smul,
+    ← Subgroup.coe_mul, ← map_mul, ofAdd_add]
 
 /-- The deformation of the class of a loop `g` is the class of `(1 + ε x) g`. -/
 theorem loopGrassmannianDeformation_loopGrassmannianClass :
@@ -211,10 +208,8 @@ theorem loopGrassmannianDeformation_loopGrassmannianClass :
 theorem loopGrassmannianDeformation_basePoint :
     loopGrassmannianDeformation (loopGrassmannianBasePoint k H (op (op (CommAlgCat.of k R)))) x =
       loopGrassmannianClass (derivationMulEquivLoopTangentKer k H R (.ofAdd x)).val := by
-  rw [← loopGrassmannianClass_one, loopGrassmannianDeformation_loopGrassmannianClass, map_one]
-  -- `exact`, not `rw`: the two instances on the loops over `R[ε]` that occur here agree only after
-  -- unfolding.
-  exact congrArg _ (mul_one (M := WithConv (H →ₐ[k] R[ε]⸨X⸩)) _)
+  rw [loopGrassmannianDeformation_def, loopGrassmannianMapValue_basePoint,
+    smul_loopGrassmannianBasePoint_eq_loopGrassmannianClass]
 
 /-- A deformation of `z` reduces to `z` modulo `ε`. -/
 @[simp]
@@ -327,11 +322,7 @@ theorem exists_loopGrassmannianDeformation_loopGrassmannianClass_eq
     rw [loopGrassmannianMapValue_smul, hc, hy, smul_loopGrassmannianClass, inv_mul_cancel,
       loopGrassmannianClass_one]
   refine ⟨_, Bialgebra.adDerivation_mem_adTangentValuedIn_iff.2 hx, ?_⟩
-  have h : c g • c g⁻¹ • y = y := by
-    rw [← mul_smul, ← map_mul, mul_inv_cancel, map_one]
-    -- `exact`, not `rw`: the two instances on the loops over `R[ε]` that occur here agree only
-    -- after unfolding.
-    exact one_smul (WithConv (H →ₐ[k] R[ε]⸨X⸩)) y
+  have h : c g • c g⁻¹ • y = y := by rw [map_inv, smul_inv_smul]
   rwa [← hxy, smul_loopGrassmannianDeformation_basePoint] at h
 
 variable (g) in
