@@ -38,29 +38,7 @@ namespace TauCeti.DimensionSequence.LabeledGraph.IsSimplyLacedLabeling
 universe u v
 
 variable {V : Type u} [q : _root_.Quiver.{v} V] [hq : ∀ a b : V, Fintype (a ⟶ b)]
-  [DecidableEq V] {G : LabeledGraph V}
-
-/-- Reflecting once at each vertex restores a simply laced labeling, since both
-allowed labels are constant under rotation. -/
-theorem reflectList_eq_self (h : G.IsSimplyLacedLabeling q) {l : List V} (hnd : l.Nodup)
-    (hall : ∀ i, i ∈ l) : G.reflectList l = G := by
-  have lab (w : List V) :
-      @IsSimplyLacedLabeling V (G.reflectList w) (Quiver.reflectList q w)
-        (Quiver.fintypeHomReflectList w q hq) := by
-    induction w generalizing G q with
-    | nil => exact h
-    | cons i _ ih =>
-      exact ih (q := Quiver.reflectAt q i) (hq := @Quiver.instFintypeReflectHom V q hq i)
-        (h.reflectAt i)
-  ext a b : 3
-  have hc := @Fintype.card_congr _ _ (Quiver.fintypeHomReflectList l q hq a b) (hq a b)
-    (Equiv.cast (Quiver.hom_reflectList_of_forall_mem q hnd hall a b))
-  have h₁ := @IsSimplyLacedLabeling.label V _ _ (Quiver.fintypeHomReflectList l q hq)
-    (lab l) a b
-  have h₂ := h.label a b
-  grind
-
-variable [Fintype V]
+  [DecidableEq V] {G : LabeledGraph V} [Fintype V]
 
 /-- At the source obtained by reflecting a sink, a branch other than the vertex simple has
 nonnegative reflected coordinates. -/
@@ -70,27 +48,14 @@ theorem reflection_nonneg_of_mem_branchSystem_reflectAt
     0 ≤ G.reflection i x := by
   obtain ⟨hnn, l, hl, j, hj⟩ := (G.reflectAt i).mem_branchSystem_iff.mp hx
   have h' := h.reflectAt i
-  have hr : 0 ≤ @vertexPreReflection V (Quiver.reflectAt q i) _
-      (@Quiver.instFintypeReflectHom V q hq i) _ i x := by
-    let q' := Quiver.reflectAt q i
-    let hq' := @Quiver.instFintypeReflectHom V q hq i
-    have hadm := (isSinkAdmissible_iff (q := q') (hq := hq') h' l).mp hl
-    rw [reflectionList_eq_vertexPreReflectionList (q := q') (hq := hq') h' hadm] at hj
-    have hbound := le_sum_outgoing_of_vertexPreReflectionList_eq_single
-      (q := q') (hq := hq') hi.isSource_reflectAt hadm hj hnn hne
-    intro k
-    rcases eq_or_ne k i with rfl | hk
-    · have hzero (a : V) : Fintype.card (a ⟶ k) = 0 :=
-        Fintype.card_eq_zero_iff.mpr (hi.isSource_reflectAt.isEmpty_hom a)
-      rw [vertexPreReflection_apply_self]
-      simpa only [Pi.zero_apply, hzero, Nat.cast_zero, add_zero, ← sub_eq_neg_add, sub_nonneg]
-        using hbound
-    · rw [vertexPreReflection_apply_of_ne V i _ hk]
-      exact hnn k
-  rw [h.reflection_eq_vertexPreReflection hi]
-  intro j
-  rw [← vertexPreReflection_reflect_apply (V := V) i i x j]
-  exact hr j
+  rw [h.reflection_eq_vertexPreReflection hi,
+    ← funext (vertexPreReflection_reflect_apply (V := V) i i x)]
+  let _ := Quiver.reflectAt q i
+  let _ := @Quiver.instFintypeReflectHom V q hq i
+  have hadm := (h'.isSinkAdmissible_iff l).mp hl
+  rw [h'.reflectionList_eq_vertexPreReflectionList hadm] at hj
+  exact (vertexPreReflection_nonneg_and_le_sum_outgoing_of_vertexPreReflectionList_eq_single
+    hi.isSource_reflectAt hadm hj hnn hne).1
 
 /-- Pulling a branch back across a sink reflection gives a branch, apart from the
 simple at the new source, which pulls back to its negative. -/
@@ -145,16 +110,18 @@ private theorem sum_branchSystem_reflectAt (h : G.IsSimplyLacedLabeling q)
     rw [(G.reflection i).injective.encard_image,
       Set.encard_sdiff_singleton_of_mem (G.single_mem_branchSystem i),
       Set.encard_sdiff_singleton_of_mem ((G.reflectAt i).single_mem_branchSystem i), hc]
-  have hneg : G.reflection i (Pi.single i (1 : ℤ)) = -Pi.single i 1 := by
-    rw [h.reflection_eq_vertexPreReflection hi,
-      vertexPreReflection_single_self V hi.isEmpty_hom_self]
-  rw [← finsum_mem_add_sdiff (Set.singleton_subset_iff.mpr (G.single_mem_branchSystem i)) hf,
-    ← finsum_mem_add_sdiff
-      (Set.singleton_subset_iff.mpr ((G.reflectAt i).single_mem_branchSystem i)) hf',
-    finsum_mem_singleton, ← himg, finsum_mem_image (G.reflection i).injective.injOn,
-    map_add, hneg, two_smul]
-  rw [finsum_mem_eq_finite_toFinset_sum _ hf'.sdiff,
-    finsum_mem_eq_finite_toFinset_sum _ hf'.sdiff, map_sum]
+  have hneg : G.reflection i (Pi.single i (1 : ℤ)) = -Pi.single i 1 :=
+    Module.reflection_apply_self (G.coroot_single i)
+  have hsum : G.reflection i (∑ᶠ x ∈ (G.reflectAt i).branchSystem \ {Pi.single i 1}, x) =
+      ∑ᶠ x ∈ G.branchSystem \ {Pi.single i 1}, x := by
+    rw [← himg, finsum_mem_image (G.reflection i).injective.injOn]
+    exact (G.reflection i).toAddEquiv.map_finsum_mem _ hf'.sdiff
+  have hsplit (H : LabeledGraph V) (hH : H.branchSystem.Finite) :
+      (∑ᶠ x ∈ H.branchSystem, x) = Pi.single i 1 + ∑ᶠ x ∈ H.branchSystem \ {Pi.single i 1}, x := by
+    rw [← finsum_mem_add_sdiff (Set.singleton_subset_iff.mpr (H.single_mem_branchSystem i)) hH,
+      finsum_mem_singleton]
+  rw [hsplit G hf, hsplit _ hf']
+  simp only [map_add, hneg, hsum, two_smul]
   abel
 
 -- A repetition-free word updates each coordinate at most once. When the sum returns
@@ -217,8 +184,7 @@ theorem finite_branchSystem_iff_titsForm_posDef (h : G.IsSimplyLacedLabeling q)
     (ha : Quiver.IsAcyclic V) : G.branchSystem.Finite ↔ (titsForm V).PosDef := by
   refine ⟨fun hf => ?_, h.finite_branchSystem⟩
   apply titsForm_posDef_of_forall_titsPolarForm_single_pos V (d := ∑ᶠ x ∈ G.branchSystem, x)
-  · rw [finsum_mem_eq_finite_toFinset_sum _ hf]
-    exact Finset.sum_nonneg fun x hx => (G.mem_branchSystem_iff.mp (hf.mem_toFinset.mp hx)).1
+  · exact finsum_nonneg fun _ => finsum_nonneg fun hx => (G.mem_branchSystem_iff.mp hx).1
   · intro i
     rw [h.titsPolarForm_single_sum_branchSystem ha hf]
     decide

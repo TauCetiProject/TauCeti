@@ -14,9 +14,10 @@ import TauCeti.RepresentationTheory.Quiver.Reflection.Source.Indecomposable
 /-!
 # Signs along admissible reflection words
 
-For a nonnegative vector carried to a simple vector by sink reflections, the coordinate
-at any source is bounded by the sum over its outgoing arrows, except at the corresponding
-simple. The Tits form can be indefinite and intermediate vectors can have either sign.
+A nonnegative vector carried to a simple vector by sink reflections stays nonnegative
+under a source reflection, except at the corresponding simple. Its source coordinate is
+then bounded by the sum over the outgoing arrows. The Tits form can be indefinite and
+intermediate vectors can have either sign.
 
 We read the word backwards with the Bernstein–Gelfand–Ponomarev source reflection
 functors. At the exceptional simple the linear reflection reverses the sign, so we
@@ -98,14 +99,15 @@ private theorem isSignedDimension_of_vertexPreReflectionList_eq_single
       funext (vertexPreReflection_reflect_apply (V := V) i i y)
     rwa [Quiver.reflectAt_reflectAt, he, involutive_vertexPreReflection V hi.isEmpty_hom_self] at hr
 
-/-- If a sink-admissible word carries a nonnegative vector to a simple, the coordinate at a
-source is at most the sum over its outgoing arrows, except for the source simple itself.
-There is no sign condition on the intermediate vectors of the word. -/
-theorem le_sum_outgoing_of_vertexPreReflectionList_eq_single
+/-- Suppose a sink-admissible word carries a nonnegative vector to a simple. At a source
+`i` with `d ≠ Pi.single i 1`, the reflected vector is nonnegative and the original coordinate
+is at most the sum over the outgoing arrows. There is no sign condition on the intermediate
+vectors of the word. -/
+theorem vertexPreReflection_nonneg_and_le_sum_outgoing_of_vertexPreReflectionList_eq_single
     {i j : V} (hi : Quiver.IsSource i) {l : List V} (hl : Quiver.IsSinkAdmissible q l)
     {d : V → ℤ} (he : vertexPreReflectionList V l d = Pi.single j 1)
     (hd : 0 ≤ d) (hne : d ≠ Pi.single i 1) :
-    d i ≤ ∑ j : V, (Fintype.card (i ⟶ j) : ℤ) * d j := by
+    0 ≤ vertexPreReflection V i d ∧ d i ≤ ∑ j : V, (Fintype.card (i ⟶ j) : ℤ) * d j := by
   obtain ⟨M, hM, hfd, hdim⟩ := isSignedDimension_of_vertexPreReflectionList_eq_single hl he
   have heq : d = (fun j => (dimVector M j : ℤ)) := by
     rcases hdim with h | h
@@ -115,7 +117,9 @@ theorem le_sum_outgoing_of_vertexPreReflectionList_eq_single
       rw [hz, neg_zero]
   rw [heq] at hne ⊢
   rcases outgoingMap_injective_or_forall_subsingleton hi hM with hinj | hsub
-  · have h := dimVector_sourceReflectRep_self_add M hi (fun e => hfd e.1) hinj
+  · rw [← dimVector_sourceReflectRep M hi (fun e => hfd e.1) hinj]
+    refine ⟨fun _ => Int.natCast_nonneg _, ?_⟩
+    have h := dimVector_sourceReflectRep_self_add M hi (fun e => hfd e.1) hinj
     dsimp only
     exact_mod_cast (Nat.le_add_left _ _).trans_eq h
   · exact (hne (dimVector_eq_single_of_forall_subsingleton hi.path_self_eq_nil hM hsub)).elim
