@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.UniversalEnveloping.Derivation.Basic
+public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Derivation
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Injective
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Module
 import TauCeti.RingTheory.GradedAlgebra.Basic
@@ -168,28 +168,6 @@ theorem pbwSymbol_prod_map_ι {n : ℕ} (l : List L) (hl : l.length = n)
   pbwSymbol_eq_of_pbwHomogeneousComponentMap_eq (u := ⟨_, h⟩) <| by
     rw [pbwHomogeneousComponentMap_prod_map_ι_of_length_eq R L l hl, pbwGradedPieceMk_apply]
 
-omit [Module.Free R L] in
-/-- **The extension of a Lie derivation to `U(L)` preserves the PBW filtration.** -/
-theorem envelopingDerivation_mem_pbwFiltration (D : LieDerivation R L L) {n : ℕ} {u : U}
-    (hu : u ∈ pbwFiltration R L n) :
-    (envelopingDerivation R L D : Module.End R U) u ∈ pbwFiltration R L n := by
-  suffices h : ∀ (l : List L) (n : ℕ), l.length ≤ n → (envelopingDerivation R L D : Module.End R U)
-      (l.map (_root_.UniversalEnvelopingAlgebra.ι R)).prod ∈ pbwFiltration R L n from
-    (pbwFiltration_le_iff R L (p := (pbwFiltration R L n).comap (envelopingDerivation R L D).val)).2
-      (fun l hl ↦ h l n hl) hu
-  intro l
-  induction l with
-  | nil => simp [derivationLieAlgebra.apply_one_eq_zero]
-  | cons x l ih =>
-    intro n hl
-    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (n := n) (by simp at hl; omega)
-    replace hl : l.length ≤ n := by simpa using hl
-    rw [List.map_cons, List.prod_cons, envelopingDerivation_mul, envelopingDerivation_ι, add_comm n]
-    exact add_mem
-      (mul_mem_pbwFiltration R L (ι_mem_pbwFiltration_one R L _)
-        (prod_map_ι_mem_pbwFiltration R L hl))
-      (mul_mem_pbwFiltration R L (ι_mem_pbwFiltration_one R L _) (ih n hl))
-
 /-- The extension of a Lie derivation, as a linear endomorphism of `U_{≤ n}`. -/
 private noncomputable def derivationFiltration (D : LieDerivation R L L) (n : ℕ) :
     pbwFiltration R L n →ₗ[R] pbwFiltration R L n :=
@@ -200,7 +178,7 @@ omit [Module.Free R L] in
 private theorem coe_derivationFiltration (D : LieDerivation R L L) (n : ℕ)
     (u : pbwFiltration R L n) :
     (derivationFiltration D n u : U) = (envelopingDerivation R L D : Module.End R U) u :=
-  (rfl)
+  LinearMap.coe_restrict_apply _ _
 
 /-- The case of a word in `pbwSymbol_envelopingDerivation`, by induction on its length. -/
 private theorem pbwSymbol_derivationFiltration_prod_map_ι (D : LieDerivation R L L) (l : List L)
@@ -241,9 +219,9 @@ private theorem pbwSymbol_derivationFiltration_prod_map_ι (D : LieDerivation R 
 /-- **Lie derivations act on symbols by derivations.** For a derivation `D` of `L` with extension
 `Dᵁ` to `U(L)`, the symbol in degree `n` of `Dᵁ u`, for `u ∈ U_{≤ n}`, is obtained from the symbol
 of `u` by the derivation of `Sym L` extending `D`. -/
-theorem pbwSymbol_envelopingDerivation (D : LieDerivation R L L) {n : ℕ} (u : pbwFiltration R L n)
-    (h : (envelopingDerivation R L D : Module.End R U) u ∈ pbwFiltration R L n) :
-    pbwSymbol R L n ⟨_, h⟩ =
+theorem pbwSymbol_envelopingDerivation (D : LieDerivation R L L) {n : ℕ}
+    (u : pbwFiltration R L n) :
+    pbwSymbol R L n ⟨_, envelopingDerivation_mem_pbwFiltration D u.property⟩ =
       SymmetricAlgebra.derivationOfEnd R L D (pbwSymbol R L n u) := by
   -- both sides are linear in `u`, and words of length at most `n` span
   have hle : pbwFiltration R L n ≤
@@ -269,7 +247,7 @@ theorem pbwSymbol_lie_ι (x : L) {n : ℕ} (u : pbwFiltration R L n)
   have hx : (LieDerivation.ad R L x : L →ₗ[R] L) = LieModule.toEnd R L L x :=
     LinearMap.ext fun y ↦ by simp
   simpa only [hu, hx, ← SymmetricAlgebra.lieModuleDerivation_apply] using
-    pbwSymbol_envelopingDerivation (LieDerivation.ad R L x) u (hu ▸ h)
+    pbwSymbol_envelopingDerivation (LieDerivation.ad R L x) u
 
 /-- Symbols in degree `n` are homogeneous of degree `n`. -/
 theorem pbwSymbol_mem_homogeneousSubmodule {n : ℕ} (u : pbwFiltration R L n) :

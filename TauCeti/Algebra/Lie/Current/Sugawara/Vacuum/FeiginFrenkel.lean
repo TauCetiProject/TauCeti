@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Lie.Current.Sugawara.Vacuum.Center
 public import TauCeti.Algebra.Lie.Current.Vacuum.Symbol
-public import TauCeti.Algebra.Lie.Killing.CurrentInvariants
 import TauCeti.Algebra.Lie.Killing.ArcCasimir
 import TauCeti.Algebra.Lie.SpecialLinear.ArcInvariants
 
@@ -19,18 +18,13 @@ zero, and let `V` be the affine vertex algebra of an invariant symmetric form `�
 value `a` (`TauCeti.CurrentAlgebra.vacuumFormalVertexAxioms`). Its center `𝔷` is a commutative
 algebra for the product `u₍₋₁₎ v`, with the translation as a derivation. The theorem of Feigin and
 Frenkel says that for simple `L` at the critical level `2 a Φ = κ_L` the differential algebra `𝔷` is
-free on `ℓ` generators, for the rank `ℓ` of `L`.
+free on `ℓ` generators, for the rank `ℓ` of `L`. This file treats the quadratic generator, which
+suffices for `sl₂`. The reduction of the general case to the construction of central states with
+given symbols is in `TauCeti.Algebra.Lie.Current.Vacuum.FeiginFrenkel`.
 
-**From symbols to generators.** For split semisimple `L`, let `Pᵢ` be polynomial generators of the
-algebra `S(L)^L` of invariant functions on `L*`. If `𝔷` contains states `zᵢ` whose symbols are the
-functions `Pᵢ(A(0))` on the arcs `A(u) ∈ L*⟦u⟧`, then `𝔷` is the free commutative differential
-algebra on the `zᵢ`
-(`LieSubalgebra.lift_centerDerivation_bijective_of_bijective_aeval`). The theorem of Feigin
-and Frenkel is thus reduced to the existence of these states, which is not proved here.
-
-**The quadratic state.** The state `S₋₂|0⟩` has as symbol the quadratic Casimir element of `S(L)`,
-at every level (`TauCeti.CurrentAlgebra.hasVacuumSymbol_sugawaraVacuum`). At the critical level it
-is central. For nontrivial `L`, it and its translates `Tᵏ S₋₂|0⟩` satisfy no polynomial relation
+The state `S₋₂|0⟩` has as symbol the quadratic Casimir element of `S(L)`, at every level
+(`TauCeti.CurrentAlgebra.hasVacuumSymbol_sugawaraVacuum`). At the critical level it is central. For
+nontrivial `L`, it and its translates `Tᵏ S₋₂|0⟩` satisfy no polynomial relation
 (`TauCeti.CurrentAlgebra.lift_sugawaraVacuum_injective`). For `L` isomorphic to `sl₂` they generate
 the center, so that `𝔷` is the free commutative differential algebra on `S₋₂|0⟩`
 (`TauCeti.CurrentAlgebra.lift_sugawaraVacuum_bijective_of_lieEquiv_slTwo`).
@@ -40,8 +34,6 @@ The counterpart for the center of the completed enveloping algebra is in
 
 ## Main results
 
-* `LieSubalgebra.lift_centerDerivation_bijective_of_bijective_aeval`: central states with
-  the symbols `Pᵢ(A(0))` generate the center freely as a commutative differential algebra.
 * `TauCeti.CurrentAlgebra.hasVacuumSymbol_sugawaraVacuum`: the symbol of `S₋₂|0⟩`.
 * `TauCeti.CurrentAlgebra.lift_sugawaraVacuum_injective`: at the critical level `S₋₂|0⟩` generates
   a free commutative differential algebra.
@@ -68,39 +60,6 @@ namespace TauCeti.CurrentAlgebra
 attribute [local instance] TauCeti.finite_of_isKilling
 
 open HasseSchmidtAlgebra
-
-/-! ### Split semisimple Lie algebras -/
-
-section Split
-
-variable {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
-  [LieAlgebra.IsKilling K L] (H : LieSubalgebra K L) [H.IsCartanSubalgebra]
-  [LieModule.IsTriangularizable K H L]
-  {Φ : LinearMap.BilinForm K L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm} {a : K}
-
-include H in
-/-- **Free generation of the center from symbols.** Let `L` be a split semisimple Lie algebra, and
-let `Pᵢ` be polynomial generators of the algebra `S(L)^L` of invariant functions on `L*`. If `zᵢ`
-are central states of the affine vertex algebra whose symbols are the functions `Pᵢ(A(0))` on the
-arcs `A(u) ∈ L*⟦u⟧`, then the center is the free commutative differential algebra on the `zᵢ`, for
-the derivation given by translation. -/
-theorem _root_.LieSubalgebra.lift_centerDerivation_bijective_of_bijective_aeval {ι : Type*}
-    {P : ι → SymmetricAlgebra.lieInvariants K L L}
-    (hP : Function.Bijective (MvPolynomial.aeval (R := K) P)) {d : ι → ℕ}
-    {z : ι → (vacuumFormalVertexAxioms Φ hΦ hΦs a).center}
-    (hz : ∀ i, HasVacuumSymbol Φ hΦ hΦs a (d i) (z i)
-      (jetCoord K ⊤ (P i : SymmetricAlgebra K L) 0)) :
-    Function.Bijective (DifferentialPolynomial.lift
-      (vacuumFormalVertexAxioms Φ hΦ hΦs a).centerDerivation z) :=
-  ⟨lift_centerDerivation_injective_of_jetCoord hz (H.algebraicIndependent_jetCoord hP),
-    lift_centerDerivation_surjective_of_jetCoord hz
-      (H.currentInvariants_eq_adjoin hP.surjective).le⟩
-
-end Split
-
-/-! ### The quadratic Segal--Sugawara state -/
-
-section Quadratic
 
 variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
   [LieAlgebra.IsKilling K L]
@@ -161,7 +120,5 @@ theorem lift_sugawaraVacuum_bijective_of_lieEquiv_slTwo
   ⟨lift_sugawaraVacuum_injective h, lift_sugawaraVacuum_surjective_of_currentInvariants_le h <|
     e.currentInvariants_le_adjoin_jetCoord_symmetricCasimir
       (currentInvariants_sl_two_eq_adjoin K).le⟩
-
-end Quadratic
 
 end TauCeti.CurrentAlgebra
