@@ -260,25 +260,23 @@ theorem rankOne_self_nonneg [CompleteSpace E] (x : E) : 0 ≤ rankOne A x x :=
     exact mul_star_self_nonneg _
 
 variable (A E F) in
-/-- The rank-one operator `θ_{x,y}` as a continuous sesquilinear map, conjugate-linear in the first
-argument `y` and linear in the second argument `x`. -/
-noncomputable def rankOneSL : E →L⋆[ℂ] F →L[ℂ] AdjointableMap A E F :=
+/-- The rank-one operator `θ_{x,y}` as a continuous sesquilinear map, linear in the first argument
+`x` and conjugate-linear in the second argument `y`. -/
+noncomputable def rankOneSL : F →L[ℂ] E →L⋆[ℂ] AdjointableMap A E F :=
   LinearMap.mkContinuous₂
-    (LinearMap.mk₂'ₛₗ (starRingEnd ℂ) (RingHom.id ℂ) (fun y x ↦ rankOne A x y)
-      (fun _ _ _ ↦ rankOne_add_right _ _ _)
-      (fun _ _ _ ↦ rankOne_smul_right _ _ _)
-      (fun _ _ _ ↦ rankOne_add_left _ _ _)
-      (fun _ _ _ ↦ rankOne_smul_left _ _ _)) 1
-    fun y x ↦ by
-      rw [one_mul, mul_comm]
+    (LinearMap.mk₂'ₛₗ (RingHom.id ℂ) (starRingEnd ℂ) (rankOne A)
+      rankOne_add_left rankOne_smul_left rankOne_add_right rankOne_smul_right) 1
+    fun x y ↦ by
+      rw [one_mul]
       exact norm_rankOne_le x y
 
 @[simp]
-theorem rankOneSL_apply (x : F) (y : E) : rankOneSL A E F y x = rankOne A x y := (rfl)
+theorem rankOneSL_apply (x : F) (y : E) : rankOneSL A E F x y = rankOne A x y := (rfl)
 
 /-- The rank-one operator `θ_{x,y}` depends continuously on `(x, y)`. -/
-theorem continuous_rankOne : Continuous fun p : F × E ↦ rankOne A p.1 p.2 :=
-  ((rankOneSL A E F).continuous.comp continuous_snd).clm_apply continuous_fst
+theorem continuous_rankOne : Continuous fun p : F × E ↦ rankOne A p.1 p.2 := by
+  simpa only [Function.comp_apply, ContinuousLinearMap.flip_apply, rankOneSL_apply] using
+    ((rankOneSL A E F).flip.continuous.comp continuous_snd).clm_apply continuous_fst
 
 end RankOne
 
