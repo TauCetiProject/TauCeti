@@ -39,9 +39,9 @@ finite `(α - 1 / 2)`-energy, then its image on the graph almost surely has fini
 the graph has dimension at least `α` (`TauCeti.ae_le_dimH_image_of_capacity_ne_zero`). An open set
 of times carries such a measure for every `α < 3 / 2`.
 
-The exponent `3 / 2` is also where this method stops: for `0 ≤ α` and `a < b`, the lift of Lebesgue
-measure on the bounded time interval `[a, b]` to the graph has finite expected `α`-energy exactly
-for `α < 3 / 2`. For times at bounded distance, the increment `B t - B s` is at most `|t - s|` in
+The exponent `3 / 2` is also where this method stops: for `a < b`, the lift of Lebesgue measure on
+the bounded time interval `[a, b]` to the graph has finite expected `α`-energy exactly for
+`α < 3 / 2`. For times at bounded distance, the increment `B t - B s` is at most `|t - s|` in
 absolute value with probability of order `√|t - s|`, so a constant times
 `|t - s| ^ (-(α - 1 / 2))` bounds the mean of the kernel from below too.
 
@@ -55,12 +55,14 @@ not totally bounded.
 * `ProbabilityTheory.IsPreBrownianReal.exists_lintegral_energy_map_graph_le`: the expected
   `α`-energy of the image of `μ` on the graph is at most a constant times the `(α - 1 / 2)`-energy
   of `μ`, for `1 < α`.
+* `ProbabilityTheory.IsPreBrownianReal.exists_mul_energy_le_lintegral_energy_map_graph`: for times
+  at bounded distance, it is also at least a constant times that energy, for every `α`.
 * `ProbabilityTheory.IsBrownianReal.ae_le_dimH_graph_of_capacity_ne_zero`: if `A ⊆ ℝ≥0` has nonzero
   `(α - 1 / 2)`-capacity, where `1 < α`, then almost surely the graph over `A` has Hausdorff
   dimension at least `α`.
 * `ProbabilityTheory.IsBrownianReal.lintegral_energy_map_graph_nnvolume_Icc_lt_top_iff`: for
-  `0 ≤ α` and `a < b`, the image on the graph of Lebesgue measure on `[a, b]` has finite expected
-  `α`-energy if and only if `α < 3 / 2`.
+  `a < b`, the image on the graph of Lebesgue measure on `[a, b]` has finite expected `α`-energy if
+  and only if `α < 3 / 2`.
 * `ProbabilityTheory.IsBrownianReal.ae_dimH_graph_eq`: the dimensions of the graph over a set of
   times with nonempty interior.
 
@@ -107,7 +109,7 @@ theorem IsPreBrownianReal.exists_lintegral_edist_graph_rpow_neg_le (hB : IsPreBr
   exact h 0 _
 
 /-- For times `s` and `t` at distance at most `V`, the mean of the kernel `edist · · ^ (-α)` between
-the points of the graph at `s` and `t` is at least a constant multiple of
+the points of the graph at `s` and `t` is at least a nonzero constant multiple of
 `edist s t ^ (-(α - 1 / 2))`. The constant does not depend on `α`, `s` or `t`. -/
 theorem IsPreBrownianReal.exists_mul_edist_rpow_neg_le_lintegral_edist_graph
     (hB : IsPreBrownianReal B P) (V : ℝ≥0) :
@@ -135,57 +137,118 @@ theorem IsPreBrownianReal.exists_lintegral_energy_map_graph_le (hB : IsPreBrowni
     (measurable_coe_nnreal_real.comp measurable_fst).prodMk hBm
   exact lintegral_energy_map_le hG hC hkernel μ
 
+/-- **Lower bound for the expected energy on the graph of Brownian motion.** Let `B` be a
+pre-Brownian motion that is jointly measurable in time and chance, and let `μ` be an s-finite
+measure on the times for which almost all pairs of times are at distance at most `V`. The image of
+`μ` on the random graph has expected `α`-energy at least a nonzero constant multiple of
+`energy (α - 1 / 2) μ`. The constant depends only on `V`. -/
+theorem IsPreBrownianReal.exists_mul_energy_le_lintegral_energy_map_graph
+    (hB : IsPreBrownianReal B P) (hBm : Measurable (Function.uncurry B)) (V : ℝ≥0) :
+    ∃ c : ℝ≥0∞, c ≠ 0 ∧ ∀ (α : ℝ) (μ : Measure ℝ≥0) [SFinite μ],
+      (∀ᵐ t ∂μ, ∀ᵐ s ∂μ, nnDist t s ≤ V) →
+        c * energy (α - 1 / 2) μ ≤
+          ∫⁻ ω, energy α (μ.map fun t : ℝ≥0 ↦ ((t : ℝ), B t ω)) ∂P := by
+  have := (hB.hasLaw_eval 0).isProbabilityMeasure
+  have hG : Measurable (Function.uncurry fun (t : ℝ≥0) ω ↦ ((t : ℝ), B t ω)) :=
+    (measurable_coe_nnreal_real.comp measurable_fst).prodMk hBm
+  obtain ⟨c, hc, hkernel⟩ := hB.exists_mul_edist_rpow_neg_le_lintegral_edist_graph V
+  refine ⟨c, hc, fun α μ _ hμ ↦ ?_⟩
+  calc c * energy (α - 1 / 2) μ ≤ ∫⁻ t, ∫⁻ s, c * edist t s ^ (-(α - 1 / 2)) ∂μ ∂μ := by
+        rw [energy_def]
+        exact (lintegral_const_mul_le _ _).trans (lintegral_mono fun t ↦ lintegral_const_mul_le _ _)
+    _ ≤ _ := by
+        rw [TauCeti.lintegral_energy_map hG μ α]
+        exact lintegral_mono_ae <| hμ.mono fun t ht ↦ lintegral_mono_ae <|
+          ht.mono fun s hs ↦ hkernel α t s hs
+
 /-- For `3 / 2 ≤ α` and `a < b`, the image of Lebesgue measure on `[a, b]` on the graph of a
 jointly measurable pre-Brownian motion has infinite expected `α`-energy. -/
 private theorem IsPreBrownianReal.lintegral_energy_map_graph_nnvolume_Icc_eq_top
     (hB : IsPreBrownianReal B P) (hBm : Measurable (Function.uncurry B)) {a b : ℝ≥0} (hab : a < b)
     {α : ℝ} (hα : 3 / 2 ≤ α) :
     ∫⁻ ω, energy α ((nnvolume.restrict (Icc a b)).map fun t : ℝ≥0 ↦ ((t : ℝ), B t ω)) ∂P = ∞ := by
-  have := (hB.hasLaw_eval 0).isProbabilityMeasure
-  have hG : Measurable (Function.uncurry fun (t : ℝ≥0) ω ↦ ((t : ℝ), B t ω)) :=
-    (measurable_coe_nnreal_real.comp measurable_fst).prodMk hBm
-  set μ := nnvolume.restrict (Icc a b)
-  obtain ⟨c, hc, hkernel⟩ := hB.exists_mul_edist_rpow_neg_le_lintegral_edist_graph (nnDist a b)
-  have htop : energy (α - 1 / 2) μ = ∞ := by
-    rw [energy_nnvolume_restrict, NNReal.image_coe_Icc,
-      energy_volume_restrict_Icc_eq_top (by linarith) (NNReal.coe_lt_coe.2 hab)]
-  refine top_le_iff.1 ?_
-  calc ∞ = c * energy (α - 1 / 2) μ := by rw [htop, ENNReal.mul_top hc]
-    _ ≤ ∫⁻ t, ∫⁻ s, c * edist t s ^ (-(α - 1 / 2)) ∂μ ∂μ := by
-        rw [energy_def]
-        exact (lintegral_const_mul_le _ _).trans (lintegral_mono fun t ↦ lintegral_const_mul_le _ _)
-    _ ≤ _ := by
-        rw [TauCeti.lintegral_energy_map hG μ α]
-        exact setLIntegral_mono' measurableSet_Icc fun t ht ↦
-          setLIntegral_mono' measurableSet_Icc fun s hs ↦ hkernel α t s <|
-            NNReal.dist_le_of_mem_uIcc (Icc_subset_uIcc ht) (Icc_subset_uIcc hs)
+  obtain ⟨c, hc, hle⟩ := hB.exists_mul_energy_le_lintegral_energy_map_graph hBm (nnDist a b)
+  have h := hle α (nnvolume.restrict (Icc a b)) <|
+    ae_restrict_of_forall_mem measurableSet_Icc fun t ht ↦
+      ae_restrict_of_forall_mem measurableSet_Icc fun s hs ↦
+        NNReal.dist_le_of_mem_uIcc (Icc_subset_uIcc ht) (Icc_subset_uIcc hs)
+  rwa [energy_nnvolume_restrict, NNReal.image_coe_Icc,
+    energy_volume_restrict_Icc_eq_top (by linarith) (NNReal.coe_lt_coe.2 hab),
+    ENNReal.mul_top hc, top_le_iff] at h
 
-/-- For `0 ≤ α < 3 / 2`, the image of Lebesgue measure on a bounded time interval `[a, b]` on the
-graph of a jointly measurable pre-Brownian motion has finite expected `α`-energy. -/
+/-- For `α ≤ 0` and times `s` and `t` at distance at most `V`, the mean of the kernel
+`edist · · ^ (-α)` between the points of the graph at `s` and `t` is bounded. -/
+private theorem IsPreBrownianReal.exists_lintegral_edist_graph_rpow_neg_le_of_nonpos
+    (hB : IsPreBrownianReal B P) {α : ℝ} (hα : α ≤ 0) (V : ℝ≥0) :
+    ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ s t : ℝ≥0, nnDist s t ≤ V →
+      ∫⁻ ω, edist ((s : ℝ), B s ω) ((t : ℝ), B t ω) ^ (-α) ∂P ≤ C := by
+  obtain ⟨q, rfl⟩ : ∃ q, α = -q := ⟨-α, (neg_neg α).symm⟩
+  have hq : 0 ≤ q := neg_nonpos.1 hα
+  rw [neg_neg]
+  refine ⟨V ^ q + ENNReal.ofReal ((2 * V) ^ (q / 2) * Real.Gamma ((q + 1) / 2) / √Real.pi),
+    by finiteness, fun s t hst ↦ ?_⟩
+  rw [hB.lintegral_edist_graph_rpow]
+  set v := nnDist (s : ℝ) t
+  have hv : v ≤ V := hst
+  have hint : Integrable (fun x : ℝ ↦ |x| ^ q) (gaussianReal 0 v) := by
+    simpa [ENNReal.toReal_ofReal hq] using
+      (memLp_id_gaussianReal' (μ := 0) (v := v) (ENNReal.ofReal q) (by simp)).integrable_norm_rpow'
+  have hmoment : ∫⁻ x, ‖x‖ₑ ^ q ∂gaussianReal 0 v =
+      ENNReal.ofReal ((2 * v) ^ (q / 2) * Real.Gamma ((q + 1) / 2) / √Real.pi) := by
+    rw [← TauCeti.Probability.integral_abs_sub_rpow_gaussianReal 0 v (by linarith)]
+    simp_rw [sub_zero]
+    rw [ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun x ↦ by positivity)]
+    simp_rw [Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) hq]
+  calc ∫⁻ x, max (v : ℝ≥0∞) ‖x‖ₑ ^ q ∂gaussianReal 0 v
+      ≤ ∫⁻ x, ((v : ℝ≥0∞) ^ q + ‖x‖ₑ ^ q) ∂gaussianReal 0 v := by
+        refine lintegral_mono fun x ↦ ?_
+        rw [ENNReal.max_rpow hq]
+        exact max_le le_self_add le_add_self
+    _ = (v : ℝ≥0∞) ^ q +
+          ENNReal.ofReal ((2 * v) ^ (q / 2) * Real.Gamma ((q + 1) / 2) / √Real.pi) := by
+        rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one, hmoment]
+    _ ≤ _ := by
+        have := (Real.Gamma_pos_of_pos (by linarith : 0 < (q + 1) / 2)).le
+        gcongr
+
+/-- For `α < 3 / 2`, the image of Lebesgue measure on a bounded time interval `[a, b]` on the graph
+of a jointly measurable pre-Brownian motion has finite expected `α`-energy. -/
 private theorem IsPreBrownianReal.lintegral_energy_map_graph_nnvolume_Icc_lt_top
     (hB : IsPreBrownianReal B P) (hBm : Measurable (Function.uncurry B)) {a b : ℝ≥0} (hab : a ≤ b)
-    {α : ℝ} (hα : 0 ≤ α) (hα' : α < 3 / 2) :
+    {α : ℝ} (hα : α < 3 / 2) :
     ∫⁻ ω, energy α ((nnvolume.restrict (Icc a b)).map fun t : ℝ≥0 ↦ ((t : ℝ), B t ω)) ∂P < ∞ := by
   have := (hB.hasLaw_eval 0).isProbabilityMeasure
   set μ := nnvolume.restrict (Icc a b) with hμ
-  have hG (ω : Ω) : Measurable fun t : ℝ≥0 ↦ ((t : ℝ), B t ω) :=
-    measurable_coe_nnreal_real.prodMk (hBm.comp (measurable_id.prodMk measurable_const))
+  have hG : Measurable (Function.uncurry fun (t : ℝ≥0) ω ↦ ((t : ℝ), B t ω)) :=
+    (measurable_coe_nnreal_real.comp measurable_fst).prodMk hBm
+  have hGω (ω : Ω) : Measurable fun t : ℝ≥0 ↦ ((t : ℝ), B t ω) :=
+    hG.comp (measurable_id.prodMk measurable_const)
+  have hμu : μ univ ≠ ∞ := by
+    rw [hμ, Measure.restrict_apply_univ, nnvolume_apply, NNReal.image_coe_Icc]
+    exact measure_Icc_lt_top.ne
+  rcases le_total α 0 with hα₀ | hα₀
+  · -- the mean of the kernel is bounded
+    obtain ⟨C, hC, hle⟩ :=
+      hB.exists_lintegral_edist_graph_rpow_neg_le_of_nonpos hα₀ (nnDist a b)
+    rw [TauCeti.lintegral_energy_map hG μ α]
+    calc _ ≤ ∫⁻ _, ∫⁻ _, C ∂μ ∂μ :=
+          setLIntegral_mono' measurableSet_Icc fun t ht ↦
+            setLIntegral_mono' measurableSet_Icc fun s hs ↦ hle t s <|
+              NNReal.dist_le_of_mem_uIcc (Icc_subset_uIcc ht) (Icc_subset_uIcc hs)
+      _ < ∞ := by simp only [lintegral_const]; finiteness
   -- compare with an exponent `β ∈ (1, 3 / 2)`
-  obtain ⟨β, hβ, hβ'⟩ := exists_between (max_lt hα' (by norm_num : (1 : ℝ) < 3 / 2))
+  obtain ⟨β, hβ, hβ'⟩ := exists_between (max_lt hα (by norm_num : (1 : ℝ) < 3 / 2))
   obtain ⟨C, hC, hle⟩ :=
     hB.exists_lintegral_energy_map_graph_le hBm ((le_max_right _ _).trans_lt hβ)
   have hfin : energy (β - 1 / 2) μ ≠ ∞ := by
     rw [energy_nnvolume_restrict, NNReal.image_coe_Icc,
       energy_volume_restrict_Icc (by linarith) (NNReal.coe_le_coe.2 hab)]
     exact ENNReal.ofReal_ne_top
-  have hμu : μ univ ≠ ∞ := by
-    rw [hμ, Measure.restrict_apply_univ, nnvolume_apply, NNReal.image_coe_Icc]
-    exact measure_Icc_lt_top.ne
   calc ∫⁻ ω, energy α (μ.map fun t : ℝ≥0 ↦ ((t : ℝ), B t ω)) ∂P
       ≤ ∫⁻ ω, (μ univ ^ 2 + energy β (μ.map fun t : ℝ≥0 ↦ ((t : ℝ), B t ω))) ∂P := by
-        refine lintegral_mono fun ω ↦ (energy_le_measure_univ_sq_add_energy hα
+        refine lintegral_mono fun ω ↦ (energy_le_measure_univ_sq_add_energy hα₀
           ((le_max_left _ _).trans hβ.le) _).trans_eq ?_
-        rw [Measure.map_apply (hG ω) .univ, preimage_univ]
+        rw [Measure.map_apply (hGω ω) .univ, preimage_univ]
     _ ≤ μ univ ^ 2 + C * energy (β - 1 / 2) μ := by
         rw [lintegral_add_left measurable_const, lintegral_const, measure_univ (μ := P), mul_one]
         gcongr
@@ -245,11 +308,11 @@ theorem ae_le_dimH_graph_of_capacity_ne_zero (hB : IsBrownianReal B P) {A : Set 
   filter_upwards [ae_le_dimH_image_of_capacity_ne_zero hG hC hkernel hA, hYB] with ω hω hYω
   rwa [image_congr fun t _ ↦ by rw [← hYω t]]
 
-/-- **The expected energy on the graph is finite exactly below `3 / 2`.** For `0 ≤ α`, the image of
-Lebesgue measure on a nondegenerate time interval `[a, b]` under `t ↦ (t, B t)` has finite expected
-`α`-energy if and only if `α < 3 / 2`. -/
+/-- **The expected energy on the graph is finite exactly below `3 / 2`.** For every real `α`, the
+image of Lebesgue measure on a nondegenerate time interval `[a, b]` under `t ↦ (t, B t)` has finite
+expected `α`-energy if and only if `α < 3 / 2`. -/
 theorem lintegral_energy_map_graph_nnvolume_Icc_lt_top_iff (hB : IsBrownianReal B P) {a b : ℝ≥0}
-    (hab : a < b) {α : ℝ} (hα : 0 ≤ α) :
+    (hab : a < b) {α : ℝ} :
     ∫⁻ ω, energy α ((nnvolume.restrict (Icc a b)).map fun t : ℝ≥0 ↦ ((t : ℝ), B t ω)) ∂P < ∞ ↔
       α < 3 / 2 := by
   -- a version `Y` of `B` with continuous paths, jointly measurable in time and chance
@@ -261,9 +324,9 @@ theorem lintegral_energy_map_graph_nnvolume_Icc_lt_top_iff (hB : IsBrownianReal 
         ∫⁻ ω, energy α ((nnvolume.restrict (Icc a b)).map fun t : ℝ≥0 ↦ ((t : ℝ), Y t ω)) ∂P :=
     lintegral_congr_ae (hYB.mono fun ω hω ↦ by simp only [hω])
   rw [hcongr]
-  refine ⟨fun h ↦ ?_, hY.lintegral_energy_map_graph_nnvolume_Icc_lt_top hYj hab.le hα⟩
-  by_contra! hα'
-  exact h.ne (hY.lintegral_energy_map_graph_nnvolume_Icc_eq_top hYj hab hα')
+  refine ⟨fun h ↦ ?_, hY.lintegral_energy_map_graph_nnvolume_Icc_lt_top hYj hab.le⟩
+  by_contra! hα
+  exact h.ne (hY.lintegral_energy_map_graph_nnvolume_Icc_eq_top hYj hab hα)
 
 /-- The dimension `1` of an interval and the excess `1 / 2` of the graph add up to `3 / 2`. -/
 private theorem one_add_one_half : (1 : ℝ≥0∞) + 1 / 2 = 3 / 2 := by

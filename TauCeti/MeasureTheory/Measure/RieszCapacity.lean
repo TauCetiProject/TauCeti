@@ -112,11 +112,12 @@ theorem energy_mono {μ ν : Measure X} (h : μ ≤ ν) (s : ℝ) : energy s μ 
 theorem energy_zero_left (μ : Measure X) : energy 0 μ = μ univ ^ 2 := by
   simp [energy, pow_two]
 
-/-- Energies of smaller nonnegative exponent are controlled by energies of larger exponent: the
-kernel of exponent `s` is at most `1` at distances at least `1`, and at most the kernel of exponent
-`t` at smaller distances. -/
+/-- For `0 ≤ s ≤ t`, the `s`-energy of a measure `μ` is at most its `t`-energy plus the square of
+its total mass. In particular, a finite measure of finite `t`-energy has finite `s`-energy. -/
 theorem energy_le_measure_univ_sq_add_energy {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t)
     (μ : Measure X) : energy s μ ≤ μ univ ^ 2 + energy t μ := by
+  -- the kernel of exponent `s` is at most `1` at distances at least `1`, and at most the kernel of
+  -- exponent `t` at smaller distances
   have h (d : ℝ≥0∞) : d ^ (-s) ≤ 1 + d ^ (-t) := by
     rcases le_total 1 d with hd | hd
     · have := ENNReal.rpow_le_rpow_of_exponent_le hd (neg_nonpos.2 hs)

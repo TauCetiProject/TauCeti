@@ -309,8 +309,8 @@ theorem exists_lintegral_max_eNorm_rpow_neg_gaussianReal_le {α : ℝ} (hα : 1 
 
 open scoped ENNReal in
 /-- For variances `v ≤ V`, the mean of `max v |x| ^ (-α)` under the centred real Gaussian law of
-variance `v` is at least a constant multiple of `v ^ (-(α - 1 / 2))`, and the constant depends only
-on `V`: the kernel is `v ^ (-α)` on `[-v, v]`, an interval of mass of order `√v`. -/
+variance `v` is at least a nonzero constant multiple of `v ^ (-(α - 1 / 2))`, and the constant
+depends only on `V`. -/
 theorem exists_mul_rpow_neg_le_lintegral_max_eNorm_rpow_neg_gaussianReal (V : ℝ≥0) :
     ∃ c : ℝ≥0∞, c ≠ 0 ∧ ∀ (α : ℝ), ∀ v ≤ V,
       c * (v : ℝ≥0∞) ^ (-(α - 1 / 2)) ≤ ∫⁻ x, max (v : ℝ≥0∞) ‖x‖ₑ ^ (-α) ∂gaussianReal 0 v := by
@@ -324,7 +324,7 @@ theorem exists_mul_rpow_neg_le_lintegral_max_eNorm_rpow_neg_gaussianReal (V : �
     · simp [ENNReal.zero_rpow_of_neg (neg_neg_of_pos hα)]
   have hv' : (0 : ℝ) < v := by positivity
   have hv0 : (v : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 hv
-  -- the mass of `[-v, v]`
+  -- the kernel is `v ^ (-α)` on `[-v, v]`, an interval of mass of order `√v`
   have hmass : ENNReal.ofReal k * (v : ℝ≥0∞) ^ (1 / 2 : ℝ) ≤ gaussianReal 0 v (Icc (-v) v) := by
     have h := ofReal_mul_le_gaussianReal_Icc 0 0 v v
     simp only [zero_sub, sub_self, abs_zero, zero_add] at h

@@ -71,7 +71,7 @@ example (t : ℝ≥0) (ω : Ω) :
 graph, is finite. -/
 example (hB : IsBrownianReal B P) :
     ∫⁻ ω, energy 1.49 ((nnvolume.restrict (Icc 0 1)).map fun t : ℝ≥0 ↦ ((t : ℝ), B t ω)) ∂P < ∞ :=
-  (hB.lintegral_energy_map_graph_nnvolume_Icc_lt_top_iff zero_lt_one (by norm_num)).2 (by norm_num)
+  (hB.lintegral_energy_map_graph_nnvolume_Icc_lt_top_iff zero_lt_one).2 (by norm_num)
 
 /-- At the exponent `3 / 2` it is infinite: the energy method reaches exactly the exponents below
 the dimension of the graph. -/
@@ -79,5 +79,5 @@ example (hB : IsBrownianReal B P) :
     ∫⁻ ω, energy (3 / 2) ((nnvolume.restrict (Icc 0 1)).map fun t : ℝ≥0 ↦ ((t : ℝ), B t ω)) ∂P =
       ∞ := by
   by_contra h
-  simpa using (hB.lintegral_energy_map_graph_nnvolume_Icc_lt_top_iff zero_lt_one
-    (by norm_num)).1 (lt_top_iff_ne_top.2 h)
+  simpa using (hB.lintegral_energy_map_graph_nnvolume_Icc_lt_top_iff zero_lt_one).1
+    (lt_top_iff_ne_top.2 h)
