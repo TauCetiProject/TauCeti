@@ -22,6 +22,7 @@ point (`IsLocalRing.specializes_closedPoint`).
 
 * `TauCeti.IsLocalSpace`: local spaces;
 * `TauCeti.isLocalSpace_iff_forall_univ_mem`: the characterization by open covers;
+* `SpecializingMap.isLocalSpace`: locality from a subsingleton fibre over a common specialization;
 * `TauCeti.IsLocalSpace.of_surjective` and `Homeomorph.isLocalSpace_iff`: transport of locality.
 * `TauCeti.isLocalSpace_iff_existsUnique_isClosed_singleton`: the characterization by closed points.
 
@@ -56,6 +57,18 @@ theorem IsLocalSpace.of_surjective {Y : Type*} [TopologicalSpace Y] [IsLocalSpac
   refine (isLocalSpace_iff Y).mpr ⟨f x, fun y ↦ ?_⟩
   obtain ⟨z, rfl⟩ := hs y
   exact (hx z).map hf
+
+/-- A nonempty space is local if a specializing map has a subsingleton fibre over a point
+to which every point of the target specializes. -/
+theorem _root_.SpecializingMap.isLocalSpace {Y : Type*} [TopologicalSpace Y] {f : X → Y}
+    (hf : SpecializingMap f) [Nonempty X] {y : Y} (hy : ∀ y', y' ⤳ y)
+    (hfib : (f ⁻¹' {y}).Subsingleton) : IsLocalSpace X := by
+  obtain ⟨x⟩ := ‹Nonempty X›
+  obtain ⟨z, _, hz⟩ := hf (hy (f x))
+  refine (isLocalSpace_iff X).mpr ⟨z, fun w ↦ ?_⟩
+  obtain ⟨v, hw, hv⟩ := hf (hy (f w))
+  have hvz : v = z := hfib hv hz
+  exact hvz ▸ hw
 
 /-- Locality is invariant under homeomorphism. -/
 theorem _root_.Homeomorph.isLocalSpace_iff {Y : Type*} [TopologicalSpace Y] (e : X ≃ₜ Y) :

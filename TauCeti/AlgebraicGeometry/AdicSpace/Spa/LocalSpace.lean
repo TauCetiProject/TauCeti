@@ -38,10 +38,10 @@ namespace TauCeti.ValuationSpectrum
 theorem isLocalSpace_reductionSpectrum_of_nonempty {A : Type*} [CommRing A] [TopologicalSpace A]
     {Aplus : Subring A} [IsLocalRing Aplus] (hne : (reductionSpectrum Aplus).Nonempty) :
     IsLocalSpace (reductionSpectrum Aplus) := by
-  obtain ⟨x, hx⟩ := hne
-  have hc := (specializes_closedPoint x).mem_closed (isClosed_reductionSpectrum Aplus) hx
-  exact (isLocalSpace_iff _).mpr ⟨⟨closedPoint Aplus, hc⟩, fun y ↦
-    IsInducing.subtypeVal.specializes_iff.mp (specializes_closedPoint y.val)⟩
+  have : Nonempty (reductionSpectrum Aplus) := Set.nonempty_coe_sort.mpr hne
+  have hf := (isClosed_reductionSpectrum Aplus).isClosedEmbedding_subtypeVal.isClosedMap
+  exact hf.specializingMap.isLocalSpace (fun x ↦ specializes_closedPoint x)
+      (fun _ hx _ hy ↦ Subtype.ext (Eq.trans hx (Eq.symm hy)))
 
 /-- If the ambient topology is nontrivial and addition and multiplication are separately
 continuous, a local subring of power-bounded elements has a local reduction spectrum. -/
@@ -60,15 +60,13 @@ theorem isLocalSpace_spa_of_nonempty [SeparatelyContinuousAdd K] {Kplus : Subrin
     (hK : ∀ t : K, t ∈ Kplus ∨ t⁻¹ ∈ Kplus) (hne : (spa Kplus).Nonempty) :
     IsLocalSpace (spa Kplus) := by
   let : IsLocalRing Kplus := (⟨Kplus, hK⟩ : ValuationSubring K).isLocalRing
-  obtain ⟨x⟩ := Set.nonempty_coe_sort.mpr hne
+  have hspa : Nonempty (spa Kplus) := Set.nonempty_coe_sort.mpr hne
+  let x := hspa.some
   have hl := isLocalSpace_reductionSpectrum_of_nonempty (Aplus := Kplus)
     ⟨_, (specialization x).property⟩
   obtain ⟨p, hp⟩ := (isLocalSpace_iff _).mp hl
-  have hlift := specializingMap_specialization Kplus
-  obtain ⟨z, _, hz⟩ := hlift (hp (specialization x))
-  refine (isLocalSpace_iff _).mpr ⟨z, fun y ↦ ?_⟩
-  obtain ⟨w, hy, hw⟩ := hlift (hp (specialization y))
-  exact (specialization_injective_of_forall_mem_or_inv_mem hK (hw.trans hz.symm)) ▸ hy
+  exact (specializingMap_specialization Kplus).isLocalSpace hp fun _ hx _ hy ↦
+    specialization_injective_of_forall_mem_or_inv_mem hK (Eq.trans hx (Eq.symm hy))
 
 variable [IsTopologicalRing K] [Huber.IsHuberRing K] [NontrivialTopology K]
 

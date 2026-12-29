@@ -354,13 +354,26 @@ theorem isClosed_singleton_spa_iff_specialization_eq_closedPoint
   have hinj := specialization_injective_of_forall_mem_or_inv_mem hK
   have hcl := (specializingMap_iff_closure_singleton (continuous_specialization Kplus)).mp
     (specializingMap_specialization Kplus) x
-  rw [← closure_eq_iff_isClosed, ← hinj.image_injective.eq_iff, hcl, Set.image_singleton,
-    closure_eq_iff_isClosed]
-  rw [(isClosed_reductionSpectrum Kplus).isClosedEmbedding_subtypeVal.isClosed_iff_image_isClosed,
-    Set.image_singleton]
-  rw [PrimeSpectrum.isClosed_singleton_iff_isMaximal, IsLocalRing.isMaximal_iff,
-    PrimeSpectrum.ext_iff]
-  rfl
+  constructor
+  · intro hx
+    have hs : IsClosed ({specialization x} : Set (reductionSpectrum Kplus)) := by
+      rw [hx.closure_eq, Set.image_singleton] at hcl
+      exact closure_eq_iff_isClosed.mp hcl.symm
+    have hc := (isClosed_reductionSpectrum Kplus).isClosedEmbedding_subtypeVal.isClosedMap _ hs
+    rw [Set.image_singleton] at hc
+    have he : closedPoint Kplus = (specialization x).val :=
+      (specializes_closedPoint (specialization x).val).mem_closed hc rfl
+    exact he.symm
+  · intro hx
+    have he : ({x} : Set (spa Kplus)) =
+        (Subtype.val ∘ specialization) ⁻¹' {closedPoint Kplus} := by
+      ext z
+      -- Unfold preimage membership to expose the composite map at z.
+      change z = x ↔ (specialization z).val = closedPoint Kplus
+      rw [← hx, Subtype.val_injective.eq_iff, hinj.eq_iff]
+    rw [he]
+    exact (isClosed_singleton_closedPoint Kplus).preimage
+      (continuous_subtypeVal.comp (continuous_specialization Kplus))
 
 variable [IsTopologicalRing K] [Huber.IsTateRing K]
 

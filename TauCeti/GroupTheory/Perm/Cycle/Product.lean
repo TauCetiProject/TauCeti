@@ -10,7 +10,7 @@ public import Mathlib.GroupTheory.Perm.Cycle.Factors
 public import TauCeti.GroupTheory.Perm.ComputedCycleType
 import Mathlib.Dynamics.PeriodicPts.Lemmas
 import TauCeti.Dynamics.PeriodicPts.Basic
-import TauCeti.GroupTheory.Perm.Cycle.InsertLast
+import TauCeti.GroupTheory.Perm.Cycle.Insert.Last
 import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
 
 /-!
@@ -302,7 +302,7 @@ section Insert
 A permutation `τ` of `Fin (n + 1)` restricts to a permutation `σ` of `Fin n` by deleting the last
 point `Fin.last n` from its cycle. Either that point is fixed by `τ`, or it sits in the cycle of
 `σ` just before some `k`. In the second case the cycles of `τ` are those of `σ` with the last point
-inserted, and their least elements are the same (`TauCeti.GroupTheory.Perm.Cycle.InsertLast`). -/
+inserted, and their least elements are the same (`TauCeti.GroupTheory.Perm.Cycle.Insert.Last`). -/
 
 variable {σ : Perm (Fin n)} {τ : Perm (Fin (n + 1))} {k : Fin n}
 
