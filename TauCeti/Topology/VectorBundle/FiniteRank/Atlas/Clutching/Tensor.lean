@@ -21,7 +21,8 @@ tensor product, formed on each side and on the isomorphisms over `S`, and the eq
 monoidal in both directions. In matrices, the bundle clutched by the Kronecker product of two
 invertible matrices `u` and `v` is the tensor product of the bundles clutched by `u` and by `v`
 (`TauCeti.FiniteRankAtlas.nonempty_matrixClutching_kroneckerHom_iso`). In particular the tensor
-product of two clutched line bundles is clutched by the product of their clutching functions.
+product of two clutched line bundles is clutched by the product of their clutching functions
+(`TauCeti.FiniteRankAtlas.nonempty_matrixClutching_mul_iso_tensor`).
 
 ## Main results
 
@@ -33,6 +34,8 @@ product of two clutched line bundles is clutched by the product of their clutchi
   the pullbacks.
 * `TauCeti.FiniteRankAtlas.nonempty_matrixClutching_kroneckerHom_iso`: Kronecker products clutch
   tensor products.
+* `TauCeti.FiniteRankAtlas.nonempty_matrixClutching_mul_iso_tensor`: for line bundles, products of
+  clutching functions clutch tensor products.
 
 ## References
 
@@ -156,5 +159,19 @@ theorem nonempty_matrixClutching_kroneckerHom_iso {k n : ℕ} (u : GL (Fin k) C(
   rw [matrixClutching_def, matrixClutching_def, matrixClutching_def]
   exact h.map fun e ↦ (clutchingEquivalence 𝕜 sq hm).inverse.mapIso e.symm ≪≫
     (Functor.Monoidal.μIso (clutchingEquivalence 𝕜 sq hm).inverse P Q).symm
+
+/-- **Products of clutching functions clutch tensor products of line bundles.** The line bundle
+clutched by the product of the `1 × 1` matrices `u` and `v` is the tensor product of the line
+bundles clutched by `u` and by `v`. -/
+theorem nonempty_matrixClutching_mul_iso_tensor (u v : GL (Fin 1) C(S, 𝕜)) :
+    Nonempty (matrixClutching sq hm (u * v) ≅
+      tensor (matrixClutching sq hm u) (matrixClutching sq hm v)) := by
+  -- The Kronecker product of two matrices of size one is their product.
+  have h : finProdFinEquiv.reindexGL _ (GeneralLinearGroup.kroneckerHom (R := C(S, 𝕜))
+      (m := Fin 1) (n := Fin 1) (u, v)) = u * v := by
+    ext i j
+    simp [Matrix.mul_apply, Subsingleton.elim _ (0 : Fin 1)]
+  rw [← h]
+  exact nonempty_matrixClutching_kroneckerHom_iso sq hm u v
 
 end TauCeti.FiniteRankAtlas

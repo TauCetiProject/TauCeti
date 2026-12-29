@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.AddCircle
+public import TauCeti.Analysis.Complex.Circle.Basic
 
 /-!
 # The Fourier monomials as invertible loops in an algebra
@@ -13,11 +14,13 @@ public import Mathlib.Analysis.Fourier.AddCircle
 Let `A` be a complex topological algebra. The loop `zⁿ = fourier n`, with values in the scalars
 of `A`, is a unit of the algebra `C(AddCircle T, A)` of continuous loops in `A`, with inverse
 `z⁻ⁿ`. This file defines the unit `AddCircle.fourierUnit A n` and shows that it is the `n`-th
-power of `AddCircle.fourierUnit A 1`.
+power of `AddCircle.fourierUnit A 1`. On the unit circle of `ℂ` in place of `AddCircle T`, the loop
+`z` is the coordinate function, a unit of `C(S¹, ℂ)` (`TauCeti.circleCoordinateUnit`).
 
 ## Main definitions
 
 * `AddCircle.fourierUnit`: the invertible loop `zⁿ`, with values in the scalars of `A`.
+* `TauCeti.circleCoordinateUnit`: the coordinate function `z` as a unit of `C(S¹, ℂ)`.
 
 ## Main statements
 
@@ -98,3 +101,16 @@ theorem fourierUnit_one_zpow (n : ℤ) : fourierUnit A (T := T) 1 ^ n = fourierU
   obtain ⟨k, rfl | rfl⟩ := n.eq_nat_or_neg <;> simp
 
 end AddCircle
+
+namespace TauCeti
+
+/-- The coordinate function `z ↦ z` of the circle, as an invertible continuous function. -/
+noncomputable def circleCoordinateUnit : C(Circle, ℂ)ˣ :=
+  Unitary.toUnits ⟨Circle.coordinate, Circle.coordinate_mem_unitary⟩
+
+/-- The underlying function of the unit `z` is the coordinate function. -/
+@[simp] theorem coe_circleCoordinateUnit :
+    (circleCoordinateUnit : C(Circle, ℂ)) = Circle.coordinate :=
+  (rfl)
+
+end TauCeti

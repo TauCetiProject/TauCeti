@@ -7,10 +7,9 @@ module
 
 public import Mathlib.Algebra.DualNumber
 public import TauCeti.Analysis.CStarAlgebra.ContinuousMap.CircleKTheory
-public import TauCeti.Topology.Compactification.OnePoint.ClosedDiscs
 public import TauCeti.Topology.KTheory.Clutching
 public import TauCeti.Topology.KTheory.Reduced
-import TauCeti.Analysis.Convex.Contractible
+public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Clutching.Sphere
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.StableComponent
 
 /-!
@@ -18,9 +17,9 @@ import TauCeti.Analysis.Matrix.GeneralLinearGroup.StableComponent
 
 Let `S² = ℂ ∪ {∞}` be the Riemann sphere, glued from the unit disc `D₀` about `0`, with coordinate
 `z`, and the unit disc `D∞` about `∞`, with its reciprocal coordinate. Let `L` be the line bundle
-clutched by the function `z ↦ z` on the circle, with transition from `D₀` to `D∞`, and let
-`β = [L] - 1` be the Bott class in `K⁰(S²)`. This file proves that `K⁰(S²)` is the ring
-`ℤ[β] / (β²)` (`TauCeti.TopologicalKZero.sphereEquiv`).
+`TauCeti.sphereLine` clutched by the function `z ↦ z` on the circle, with transition from `D₀` to
+`D∞`, and let `β = [L] - 1` be the Bott class in `K⁰(S²)`. This file proves that `K⁰(S²)` is the
+ring `ℤ[β] / (β²)` (`TauCeti.TopologicalKZero.sphereEquiv`).
 
 Since the discs are contractible, `K⁰(S²)` is the sum of `ℤ` and the image of the clutching
 homomorphism (`TauCeti.TopologicalKZero.clutchingHom`), which is injective on the stable component
@@ -31,14 +30,12 @@ for `K⁰(X × S²)`; the input is the computation of `K₁(C(S¹, ℂ))`.
 
 ## Main definitions
 
-* `TauCeti.sphereLine`: the line bundle `L` over `S²`.
 * `TauCeti.TopologicalKZero.sphereBottClass`: the Bott class `β = [L] - 1`.
 * `TauCeti.TopologicalKZero.sphereClutchingHom`: the clutching homomorphism of `S²`.
 * `TauCeti.TopologicalKZero.sphereEquiv`: the isomorphism `ℤ[β] / (β²) ≃+* K⁰(S²)`.
 
 ## Main results
 
-* `TauCeti.nonempty_whitneySum_sphereLine_iso`: `L ⊕ L ≅ L² ⊕ 1`.
 * `TauCeti.TopologicalKZero.sphereClutchingHom_unitalEquiv`: the clutching homomorphism sends a
   class of winding number `k` to `k β`.
 * `TauCeti.TopologicalKZero.sphereBottClass_mul_self`: `β² = 0`.
@@ -60,41 +57,6 @@ open CategoryTheory DualNumber Matrix OnePoint
 namespace TauCeti
 
 open FiniteRankAtlas
-
-/-- The line bundle over `S² = ℂ ∪ {∞}` clutched by the function `z ↦ z` on the circle, from the
-unit disc `D₀` about `0` to the unit disc `D∞` about `∞`. -/
-noncomputable def sphereLine : FiniteRankAtlas ℂ (OnePoint ℂ) :=
-  matrixClutching isPushout_disc (isClosedEmbedding_circleToClosedBall zero_lt_one)
-    (GeneralLinearGroup.scalar (Fin 1) circleCoordinateUnit)
-
-/-- The line bundle `L` is the bundle clutched by the `1 × 1` matrix `(z)`. -/
-theorem sphereLine_def : sphereLine =
-    matrixClutching isPushout_disc (isClosedEmbedding_circleToClosedBall zero_lt_one)
-      (GeneralLinearGroup.scalar (Fin 1) circleCoordinateUnit) := (rfl)
-
-/-- The bundle `L` has rank one. -/
-@[simp] theorem rank_sphereLine : sphereLine.rank = .const (OnePoint ℂ) 1 := by
-  rw [sphereLine_def]
-  exact rank_matrixClutching ..
-
-/-- **The rotation isomorphism on the two-sphere** `L ⊕ L ≅ L² ⊕ 1`. -/
-theorem nonempty_whitneySum_sphereLine_iso :
-    Nonempty (whitneySum sphereLine sphereLine ≅
-      whitneySum (tensor sphereLine sphereLine) (trivial ℂ (OnePoint ℂ) (.const _ 1))) := by
-  let z := GeneralLinearGroup.scalar (Fin 1) circleCoordinateUnit
-  -- The Kronecker product of two matrices of size one is their product.
-  have hz : finProdFinEquiv.reindexGL _ (GeneralLinearGroup.kroneckerHom (R := C(Circle, ℂ))
-      (m := Fin 1) (n := Fin 1) (z, z)) = z * z := by
-    ext i j
-    rw [Fin.fin_one_eq_zero i, Fin.fin_one_eq_zero j]
-    simp [z, Matrix.mul_apply]
-  obtain ⟨e⟩ := nonempty_whitneySum_matrixClutching_iso isPushout_disc
-    (isClosedEmbedding_circleToClosedBall zero_lt_one) z z
-  obtain ⟨t⟩ := nonempty_matrixClutching_kroneckerHom_iso isPushout_disc
-    (isClosedEmbedding_circleToClosedBall zero_lt_one) z z
-  rw [hz] at t
-  rw [sphereLine_def]
-  exact ⟨e ≪≫ whitneyMapIso t (.refl _)⟩
 
 namespace TopologicalKZero
 

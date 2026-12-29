@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.Contractible
+public import TauCeti.Analysis.Fourier.AddCircle.FourierUnit
 public import TauCeti.Topology.Compactification.OnePoint.ClosedDiscs
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Clutching.Product
+public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Clutching.Tensor
 
 /-!
-# Clutching bundles over the product with the two-sphere
+# Clutching bundles over the two-sphere and over products with it
 
 Let `X` be a paracompact regular space, for instance a paracompact Hausdorff space, and consider
 real or complex vector bundles. Let `S² = ℂ ∪ {∞}` be the Riemann sphere, glued from the unit disc
@@ -36,6 +38,10 @@ clutching of the identity, and the homotopy class of the clutching automorphism
 The last uses that the boundary circles are nullhomotopic in the discs
 (`TauCeti.nullhomotopic_circleToClosedBall`).
 
+Over `S²` itself, the line bundle `L` clutched by the function `z ↦ z` on the circle, from `D₀` to
+`D∞`, is `TauCeti.sphereLine`. It satisfies `L ⊕ L ≅ L² ⊕ 1`
+(`TauCeti.nonempty_whitneySum_sphereLine_iso`).
+
 ## References
 
 * M. F. Atiyah, *K-Theory*, W. A. Benjamin (1967), Chapter II, §2.2.
@@ -45,7 +51,7 @@ The last uses that the boundary circles are nullhomotopic in the discs
 
 public section
 
-open CategoryTheory OnePoint
+open CategoryTheory Matrix OnePoint
 open scoped CategoryTheory.Limits.CategoricalPullback
 
 namespace TauCeti.FiniteRankAtlas
@@ -98,3 +104,40 @@ theorem nonempty_sphereClutchingFunctor_obj_pullback_iso {X' : Type*} [Topologic
   nonempty_prodClutchingFunctor_obj_pullback_iso h P
 
 end TauCeti.FiniteRankAtlas
+
+namespace TauCeti
+
+open FiniteRankAtlas
+
+/-- The line bundle over `S² = ℂ ∪ {∞}` clutched by the function `z ↦ z` on the circle, from the
+unit disc `D₀` about `0` to the unit disc `D∞` about `∞`. -/
+noncomputable def sphereLine : FiniteRankAtlas ℂ (OnePoint ℂ) :=
+  matrixClutching isPushout_disc (isClosedEmbedding_circleToClosedBall zero_lt_one)
+    (GeneralLinearGroup.scalar (Fin 1) circleCoordinateUnit)
+
+/-- The line bundle `L` is the bundle clutched by the `1 × 1` matrix `(z)`. -/
+theorem sphereLine_def : sphereLine =
+    matrixClutching isPushout_disc (isClosedEmbedding_circleToClosedBall zero_lt_one)
+      (GeneralLinearGroup.scalar (Fin 1) circleCoordinateUnit) := (rfl)
+
+/-- The bundle `L` has rank one. -/
+@[simp] theorem rank_sphereLine : sphereLine.rank = .const (OnePoint ℂ) 1 := by
+  rw [sphereLine_def]
+  exact rank_matrixClutching ..
+
+/-- **The rotation isomorphism on the two-sphere** `L ⊕ L ≅ L² ⊕ 1`. -/
+theorem nonempty_whitneySum_sphereLine_iso :
+    Nonempty (whitneySum sphereLine sphereLine ≅
+      whitneySum (tensor sphereLine sphereLine) (trivial ℂ (OnePoint ℂ) (.const _ 1))) := by
+  obtain ⟨e⟩ := nonempty_whitneySum_matrixClutching_iso isPushout_disc
+    (isClosedEmbedding_circleToClosedBall zero_lt_one)
+    (GeneralLinearGroup.scalar (Fin 1) circleCoordinateUnit)
+    (GeneralLinearGroup.scalar (Fin 1) circleCoordinateUnit)
+  obtain ⟨t⟩ := nonempty_matrixClutching_mul_iso_tensor isPushout_disc
+    (isClosedEmbedding_circleToClosedBall zero_lt_one)
+    (GeneralLinearGroup.scalar (Fin 1) circleCoordinateUnit)
+    (GeneralLinearGroup.scalar (Fin 1) circleCoordinateUnit)
+  rw [sphereLine_def]
+  exact ⟨e ≪≫ whitneyMapIso t (.refl _)⟩
+
+end TauCeti
