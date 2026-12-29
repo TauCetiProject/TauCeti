@@ -33,6 +33,18 @@ The descent step is Mathlib's `Module.finite_of_surjective_of_ker_le_nilradical`
 
 public section
 
+/-- Every map into a reduced semiring factors uniquely through a surjection with nil kernel. -/
+theorem RingHom.comp_left_bijective_of_surjective_of_ker_le_nilradical
+    {R S T : Type*} [CommRing R] [Semiring S] [Semiring T] [IsReduced T] {f : R →+* S}
+    (hs : Function.Surjective f) (hker : RingHom.ker f ≤ nilradical R) :
+    Function.Bijective (fun l : S →+* T ↦ l.comp f) := by
+  refine ⟨fun _ _ h ↦ (RingHom.cancel_right hs).mp h, fun g ↦ ?_⟩
+  -- Adapted from RingHom.IsArcCover.of_surjective_of_ker_le_nilradical.
+  let l := Ideal.Quotient.lift (RingHom.ker f) g fun _ ha ↦
+    ((mem_nilradical.mp (hker ha)).map g).eq_zero
+  refine ⟨l.comp (f.quotientKerEquivOfSurjective hs).symm.toRingHom, ?_⟩
+  exact congrArg l.comp (RingHom.quotientKerEquivOfSurjective_symm_comp hs)
+
 namespace Ideal
 
 variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
@@ -54,8 +66,7 @@ theorem Quotient.bijective_comp_factor_radical (I : Ideal A) (T : Type*) [Semiri
 /-- Maps to a reduced semiring factor uniquely through the reduction. -/
 theorem Quotient.comp_left_bijective_mk_nilradical {T : Type*} [Semiring T] [IsReduced T] :
     Function.Bijective (fun l : A ⧸ nilradical A →+* T ↦ l.comp (Quotient.mk (nilradical A))) :=
-  ⟨fun _ _ h ↦ Quotient.ringHom_ext h, fun g ↦
-    ⟨Quotient.lift _ g (fun _ ha ↦ ((mem_nilradical.mp ha).map g).eq_zero), rfl⟩⟩
+  RingHom.comp_left_bijective_of_surjective_of_ker_le_nilradical Quotient.mk_surjective mk_ker.le
 
 /-- Finiteness of the quotient by the radical descends to the original quotient when the
 nilradical of the original quotient is finitely generated. That hypothesis holds in particular

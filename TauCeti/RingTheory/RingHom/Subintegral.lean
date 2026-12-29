@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Spectrum.Prime.Point
 import Mathlib.RingTheory.Spectrum.Prime.Homeomorph
+import TauCeti.RingTheory.Ideal.Quotient.Radical
 import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
 
 /-!
@@ -99,15 +100,9 @@ theorem comp_left_injective (hf : f.IsSubintegral) [IsReduced T] :
 /-- Every map into a reduced semiring lifts uniquely across a surjective subintegral map. -/
 theorem comp_left_bijective_of_surjective {U : Type*} [Semiring U] [IsReduced U]
     (hf : f.IsSubintegral) (hs : Function.Surjective f) :
-    Function.Bijective (fun l : S →+* U ↦ l.comp f) := by
-  refine ⟨fun _ _ h ↦ (RingHom.cancel_right hs).mp h, fun g ↦ ?_⟩
-  -- Adapted from RingHom.IsArcCover.of_surjective_of_ker_le_nilradical.
-  have hker := (PrimeSpectrum.denseRange_comap_iff_ker_le_nilRadical f).mp
-    hf.comap_bijective.2.denseRange
-  let l := Ideal.Quotient.lift (RingHom.ker f) g fun a ha ↦
-    ((mem_nilradical.mp (hker ha)).map g).eq_zero
-  refine ⟨l.comp (f.quotientKerEquivOfSurjective hs).symm.toRingHom, ?_⟩
-  exact congrArg l.comp (RingHom.quotientKerEquivOfSurjective_symm_comp hs)
+    Function.Bijective (fun l : S →+* U ↦ l.comp f) :=
+  comp_left_bijective_of_surjective_of_ker_le_nilradical hs
+    ((PrimeSpectrum.denseRange_comap_iff_ker_le_nilRadical f).mp hf.comap_bijective.2.denseRange)
 
 end IsSubintegral
 
