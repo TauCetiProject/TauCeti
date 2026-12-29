@@ -273,7 +273,10 @@ theorem exists_subseq_tendsto_floerPairsOfPants_or_broken
   refine ⟨φ, v, hφ, hconv, hdconv, h.imp_right ?_⟩
   rintro ⟨q, y, hy, g, σ, hCZ, hv, hvy, hbij, h⟩
   refine ⟨q, y, hy, g, σ, hCZ, hv, hvy, ?_, h⟩
-  rw [floerPairOfPantsExtendedOperator_const] at hbij
-  exact (Function.Bijective.of_comp_iff _ (Equiv.prodPUnit _).bijective).1 hbij
+  rw [floerPairOfPantsExtendedOperator_const, ContinuousLinearMap.coe_comp,
+    ContinuousLinearMap.coe_fst'] at hbij
+  -- Over the point `Unit`, the projection `Prod.fst` is bijective, so it can be cancelled.
+  exact (Function.Bijective.of_comp_iff _
+    ⟨fun _ _ h ↦ Prod.ext h (Subsingleton.elim _ _), Prod.fst_surjective⟩).1 hbij
 
 end TauCeti.SymplecticForm

@@ -583,8 +583,7 @@ theorem exists_subseq_tendsto_floerPairsOfPants_homotopy_or_broken
     -- The parameter direction spans the cokernel, so the limit is not regular for the data at `p₀`.
     obtain ⟨hinj, hinj', hcompl⟩ := LinearMap.bijective_coprod_iff.1
       (floerPairOfPantsExtendedOperator_def ω K J p₀ v ▸ hbij)
-    have hcoker := (LinearEquiv.ofBijective _
-      ((ContinuousLinearMap.parameterToCoker_bijective_iff _ _).2 ⟨hcompl, hinj'⟩)).finrank_eq.symm
+    have hcoker := (ContinuousLinearMap.parameterToCokerEquiv _ _ hcompl hinj').finrank_eq.symm
     rw [Module.finrank_self] at hcoker
     refine ⟨hIoo hp₀ fun h₀ ↦ ?_, q, y, hy, g, σ, hCZ, hv, hvy, hinj, hcoker, hbij, h⟩
     rw [LinearMap.range_eq_top.2 (hregBdry p₀ h₀ _ v hv), Module.finrank_zero_of_subsingleton]
