@@ -44,7 +44,6 @@ are `0`, `1`, `-1` and `-N`, so it is defined over any ring containing `N`. It i
   `TauCeti.gradedGluedBasis_mulVec_inr_of_odd`: the action of the glued basis on vectors.
 * `TauCeti.gradedGluedBasis_mem_weightSubmodule_zero`: the glued basis has weight zero for the
   grading `TauCeti.gradedGrade`.
-* `TauCeti.gradedGluedBasis_mulVec_indicator`: the glued basis commutes with grade projections.
 
 ## Attribution
 
@@ -297,13 +296,5 @@ theorem gradedGluedBasis_mem_weightSubmodule_zero [Fintype X] [Semiring R] [Star
         rw [← h, hgrade, gradedGrade_inl, sub_self]
       simp only [ite_eq_left hb, Pi.single_eq_of_ne hlast, mul_zero, zero_add]
     · simp only [ite_eq_right hb]
-
-/-- The glued basis commutes with projection onto each grade. -/
-theorem gradedGluedBasis_mulVec_indicator [Fintype X] [Semiring R] [StarMul R]
-    (u : unitary R) (a π : Rˣ) (p : ℤ) (v : (X ⊕ Unit) ⊕ Fin s → R) :
-    gradedGluedBasis X s u a π *ᵥ ((gradedGrade (X ⊕ Unit) s ⁻¹' {p}).indicator v) =
-      (gradedGrade (X ⊕ Unit) s ⁻¹' {p}).indicator (gradedGluedBasis X s u a π *ᵥ v) := by
-  simpa only [zero_add] using
-    mulVec_indicator_of_mem_weightSubmodule (gradedGluedBasis_mem_weightSubmodule_zero u a π) p v
 
 end TauCeti

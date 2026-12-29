@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.GluedLattice
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice.Basic
-import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # Grade projections on a glued lattice
@@ -41,7 +40,9 @@ theorem SpansGluedLattice.mapsTo_indicator_finiteLattice_one
     Set.MapsTo (fun v ↦ (Y.grade ⁻¹' {p}).indicator v)
       (V.finiteLattice 1 : Set (ι → 𝔸ᶠ[E])) (V.finiteLattice 1) := by
   let B := gradedGluedBasis X m u a π
-  have hB : IsUnit B.det := (isUnit_iff_isUnit_det B).mp (isUnit_gradedGluedBasis u a π)
+  have hBinv : B⁻¹ ∈ weightSubmodule 𝔸ᶠ[E] (gradedGrade (X ⊕ Unit) m) 0 := by
+    simpa only [neg_zero] using
+      inv_mem_weightSubmodule (gradedGluedBasis_mem_weightSubmodule_zero u a π)
   have hmem (v : ι → 𝔸ᶠ[E]) :
       v ∈ V.finiteLattice 1 ↔ ∀ i, (B⁻¹ *ᵥ (v ∘ Y.indexEquiv.symm)) i ∈
         FiniteAdeleRing.integralAdeles (𝓞 E) E := by
@@ -60,12 +61,8 @@ theorem SpansGluedLattice.mapsTo_indicator_finiteLattice_one
     funext i
     simpa only [Function.comp_apply, hpreimage] using
       (Set.indicator_comp_right Y.indexEquiv.symm (s := Y.grade ⁻¹' {p}) (g := v) (x := i)).symm
-  let w := B⁻¹ *ᵥ (v ∘ Y.indexEquiv.symm)
-  have hw : B *ᵥ w = v ∘ Y.indexEquiv.symm := mulVec_nonsing_inv_mulVec hB _
-  have hproj : B *ᵥ S.indicator w = S.indicator (v ∘ Y.indexEquiv.symm) :=
-    (gradedGluedBasis_mulVec_indicator u a π p w).trans (congrArg (S.indicator) hw)
   intro i
-  rw [hreindex, ← hproj, nonsing_inv_mulVec_mulVec hB]
+  rw [hreindex, mulVec_indicator_of_mem_weightSubmodule hBinv, zero_add]
   by_cases hi : i ∈ S
   · rw [Set.indicator_of_mem hi]
     exact hint i
