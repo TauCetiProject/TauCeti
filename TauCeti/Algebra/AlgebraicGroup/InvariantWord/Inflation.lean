@@ -63,8 +63,6 @@ theorem cocycleInvariantsEquiv_map (f : Δ →* Δ') (h : η'.comp f = η)
       (comapHom e e' f fun _ ↦ by rw [MonoidHom.comp_assoc, h]).hom
         (cocycleInvariantsEquiv N φ hφ ν hν η e F : A) := by
   rw [coe_cocycleInvariantsEquiv_apply, coe_cocycleInvariantsEquiv_apply]
-  rw [← val_homEquiv N φ hφ η e F (comapHom e e' f fun _ ↦ by rw [MonoidHom.comp_assoc, h])]
-  exact cocycleInvariantsMap_apply_eq N φ hφ f h F _ _
-    (homEquiv_comapHom_apply e e' f _)
+  simpa only [evalUniversal_apply] using evalUniversal_cocycleInvariantsMap N φ hφ e e' f h F
 
 end TauCeti.InvariantWordAlgebra
