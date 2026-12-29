@@ -60,6 +60,8 @@ spatial data on `X_φ` given by a block structure pull back to deck-compatible t
   which is determined by this action.
 * `TauCeti.SmoothMappingTorus.verticalFamily_suspensionAlmostComplexStructure`: the vertical family
   of the descent of a vertical family `K` is `K`.
+* `TauCeti.SmoothMappingTorus.verticalFamily_seamAlmostComplexStructure`: the vertical family of
+  the seam structure of `J₀` is the seam family of `J₀`.
 * `TauCeti.SmoothMappingTorus.contMDiff_verticalFamily`,
   `TauCeti.SmoothMappingTorus.verticalFamily_add_fst`,
   `TauCeti.SmoothMappingTorus.mfderiv_symm_verticalFamily`: the vertical family is smooth,
@@ -244,6 +246,20 @@ theorem verticalFamily_suspensionAlmostComplexStructure
       K :=
   (verticalFamily_eq_iff _ K).2 fun s t x v ↦ by
     have h := suspensionAlmostComplexStructure_mk φ hK hs ht s t x 0 0 v
+    rwa [neg_zero] at h
+
+omit hJV in
+/-- The vertical family of the seam structure built from a `σ`-compatible structure `J₀` on `M` is
+the seam family of `J₀`. -/
+@[simp]
+theorem verticalFamily_seamAlmostComplexStructure {σ : SmoothTwoForm I M}
+    (hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ) {J₀ : SmoothAlmostComplexStructure I M}
+    (hJ₀ : σ.Compatible J₀) :
+    verticalFamily (seamAlmostComplexStructure hσ hJ₀)
+        (fun y _ hξ ↦ seamAlmostComplexStructure_apply_mem_suspensionVerticalSubspace hσ hJ₀ y hξ) =
+      seamFamily hσ hJ₀ :=
+  (verticalFamily_eq_iff _ _).2 fun s t x v ↦ by
+    have h := seamAlmostComplexStructure_mk_apply hσ hJ₀ s t x 0 0 v
     rwa [neg_zero] at h
 
 /-! ### Smoothness, periodicity and the seam identity -/

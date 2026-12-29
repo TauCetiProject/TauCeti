@@ -72,7 +72,10 @@ nondegenerate up to `C` and every class `g` of time period at most `C`, Taubes's
 `intCast_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_perturbedOrbitZeta`).
 
 As for the counts this file combines, the labels of the orbit tori are those that their return
-maps prescribe.
+maps prescribe. For block almost complex structures not depending on `s` along the orbit tori, the
+weights of Taubes's count have these labels, and
+`TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.TaubesCount.Perturbation` states the results
+for that count.
 
 ## Main results
 
@@ -121,7 +124,7 @@ variable {E H M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
     0 < SmoothBundleForm.eval₂ (SmoothForm.mpullback Prod.snd contMDiff_snd
       (fiberForm ψ σ hσ)) q v (J q v))
   {C : ℕ} {w : Set (UnitAddCircle × SmoothMappingTorus ψ) → ℕ → ℤ}
-  (hw : ∀ ⦃x : M⦄ ⦃n : ℕ⦄ (hx : IsPeriodicPt ψ n x), minimalPeriod ψ x = n → n ≤ C →
+  (hw : ∀ ⦃x : M⦄ ⦃n : ℕ⦄ (hx : IsPeriodicPt ψ n x), minimalPeriod ψ x = n → 0 < n → n ≤ C →
     w (range (orbitTorus ψ hx)) =
       torusWeight
         (decide (0 < LinearMap.det
@@ -181,7 +184,7 @@ theorem
   -- The count is a coefficient of the orbit zeta function of `ψ`, which `F⁻¹` transports.
   rw [
 intCast_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_orbitZeta_of_existsUnique_of_le
-      hJs hJV hJtame hxd hd hmin hrep (fun i hi ↦ hw (hxd i) (hmin i) hi) hψ hE hσc hσn K hc,
+      hJs hJV hJtame hxd hd hmin hrep (fun i hi ↦ hw (hxd i) (hmin i) (hd i) hi) hψ hE hσc hσn K hc,
     ← mapRingHom_orbitZeta_symm_congrDiffeotopy_of_finite Φ hΦ (fun i : {i // d i ≤ C} ↦ hxd i)
       (fun i ↦ hd i) K, mapRingHom_apply]
   -- Read `g` as `F⁻¹_* (F_* g)`; the exponent map of the pushforward is `F⁻¹_*` as an additive map.
@@ -211,8 +214,8 @@ theorem configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_congr
       0 < SmoothBundleForm.eval₂ (SmoothForm.mpullback Prod.snd contMDiff_snd
         (fiberForm ψ' σ hσ')) q v (J' q v))
     {w' : Set (UnitAddCircle × SmoothMappingTorus ψ') → ℕ → ℤ}
-    (hw' : ∀ ⦃x : M⦄ ⦃n : ℕ⦄ (hx : IsPeriodicPt ψ' n x), minimalPeriod ψ' x = n → n ≤ C →
-      w' (range (orbitTorus ψ' hx)) =
+    (hw' : ∀ ⦃x : M⦄ ⦃n : ℕ⦄ (hx : IsPeriodicPt ψ' n x), minimalPeriod ψ' x = n → 0 < n →
+      n ≤ C → w' (range (orbitTorus ψ' hx)) =
         torusWeight
           (decide (0 < LinearMap.det
             (LinearMap.id - fixedPointDerivative I (⇑ψ')^[n] ⟨x, hx.eq⟩)))

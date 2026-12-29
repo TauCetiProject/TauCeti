@@ -95,7 +95,7 @@ variable {E M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
 include hJs hJV hJtame in
 /-- The fibre form `σ` is symplectic when a block almost complex structure has vertical restriction
 tamed by `ω_v`: it is closed because the fibre is a surface, and nondegenerate by tameness. -/
-private theorem isSymplectic_of_block (hW : finrank ℝ (ℝ × (ℝ × E)) = 4) : σ.IsSymplectic :=
+theorem isSymplectic_of_block (hW : finrank ℝ (ℝ × (ℝ × E)) = 4) : σ.IsSymplectic :=
   ⟨SmoothForm.isClosed_of_finrank_le (finrank_eq_two_of_finrank_prod_prod hW).le σ,
     isNondegenerate_suspensionForm_iff.1
       (tames_suspensionForm_of_block hJV hJs hJtame).isNondegenerate⟩
