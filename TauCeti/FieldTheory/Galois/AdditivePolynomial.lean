@@ -7,19 +7,22 @@ module
 
 public import Mathlib.FieldTheory.Galois.Infinite
 public import TauCeti.Algebra.Polynomial.AdditivePolynomial
-import TauCeti.Algebra.Polynomial.Lifts
+import Mathlib.FieldTheory.Galois.IsGaloisGroup
+import TauCeti.RingTheory.Invariant.Basic
 
 /-!
 # Galois descent of additive polynomials
 
-Let `K / k` be a Galois extension, possibly infinite, and `V` a finite additive subgroup of `K`. The
-additive polynomial `a_V = ∏_{c ∈ V} (X - c)` has its coefficients in `k` exactly when `V` is stable
-under `Gal(K/k)`: an automorphism that preserves `V` permutes the factors of `a_V`, and conversely
-`V` is the set of roots of `a_V`.
+Let `K / k` be a Galois extension, possibly infinite, and `s` a finite subset of `K`. The polynomial
+`∏_{x ∈ s} (X - x)` has its coefficients in `k` exactly when `s` is stable under `Gal(K/k)`: an
+automorphism that preserves `s` permutes the factors, and conversely `s` is the set of roots. For a
+finite additive subgroup `V` of `K` this is the descent criterion for the additive polynomial
+`a_V = ∏_{c ∈ V} (X - c)`.
 
 ## Main statements
 
-* `AddSubgroup.additivePolynomial_mem_lifts_iff`: the descent criterion.
+* `Polynomial.prod_X_sub_C_mem_lifts_iff`: the descent criterion for a finite subset.
+* `AddSubgroup.additivePolynomial_mem_lifts_iff`: the descent criterion for `a_V`.
 
 ## References
 
@@ -30,33 +33,34 @@ public section
 
 open Polynomial
 
-namespace AddSubgroup
+variable {k K : Type*} [Field k] [Field K] [Algebra k K] [IsGalois k K]
 
-variable {k K : Type*} [Field k] [Field K] [Algebra k K] [IsGalois k K] (V : AddSubgroup K)
-  [Fintype V]
+/-- **Galois descent of `∏_{x ∈ s} (X - x)`.** For a finite subset `s` of a Galois extension `K` of
+`k`, the polynomial `∏_{x ∈ s} (X - x)` has coefficients in `k` exactly when `s` is stable under the
+Galois group. -/
+theorem Polynomial.prod_X_sub_C_mem_lifts_iff {s : Finset K} :
+    ∏ x ∈ s, (X - C x) ∈ lifts (algebraMap k K) ↔ ∀ σ : Gal(K/k), ∀ x ∈ s, σ x ∈ s := by
+  constructor
+  · intro h σ x hx
+    obtain ⟨f, hf⟩ := (mem_lifts _).1 h
+    have hs (y : K) : y ∈ s ↔ aeval y f = 0 := by
+      rw [← aeval_map_algebraMap K, hf]
+      simp [Finset.prod_eq_zero_iff, sub_eq_zero]
+    rw [hs, ← AlgHom.coe_ofClass σ, aeval_algHom_apply, (hs x).1 hx, map_zero]
+  · refine fun h ↦ TauCeti.Algebra.IsInvariant.mem_lifts (G := Gal(K/k)) fun σ ↦ ?_
+    -- The automorphism `σ` permutes the finite set `s`, hence the factors of the product.
+    have hs : s.map σ.toEquiv.toEmbedding = s :=
+      Finset.eq_of_subset_of_card_le (Finset.map_subset_iff_subset_preimage.2 fun x hx ↦ by
+        simpa using h σ x hx) (by simp)
+    conv_rhs => rw [← hs, Finset.prod_map]
+    simp [smul_eq_map, Polynomial.map_prod]
 
 /-- **Galois descent of `a_V`.** For a finite additive subgroup `V` of a Galois extension `K` of
 `k`, the polynomial `a_V = ∏_{c ∈ V} (X - c)` has coefficients in `k` exactly when `V` is stable
 under the Galois group. -/
-theorem additivePolynomial_mem_lifts_iff :
-    V.additivePolynomial ∈ lifts (algebraMap k K) ↔
-      ∀ σ : Gal(K/k), ∀ x ∈ V, σ x ∈ V := by
-  constructor
-  · intro h σ x hx
-    obtain ⟨f, hf⟩ := (mem_lifts _).1 h
-    have hV (y : K) : y ∈ V ↔ aeval y f = 0 := by
-      rw [← aeval_map_algebraMap K, hf, V.aeval_additivePolynomial_eq_zero_iff]
-      simp
-    rw [hV, ← AlgHom.coe_ofClass σ, aeval_algHom_apply, (hV x).1 hx, map_zero]
-  · intro h
-    refine mem_lifts_of_forall_map_eq (S := Set.range fun σ : Gal(K/k) ↦ (σ : K →+* K))
-      (fun c hc ↦ (InfiniteGalois.mem_range_algebraMap_iff_fixed c).2 fun σ ↦ hc _ ⟨σ, rfl⟩) ?_
-    rintro _ ⟨σ, rfl⟩
-    -- The automorphism `σ` permutes the finite set `V`, hence the factors of `a_V`.
-    let e : V ≃ V := .ofBijective (fun c ↦ ⟨σ c, h σ c c.property⟩) <|
-      Finite.injective_iff_bijective.1 fun a b hab ↦
-        Subtype.ext (σ.injective (congrArg Subtype.val hab))
-    rw [additivePolynomial_eq_prod, Polynomial.map_prod]
-    exact Fintype.prod_equiv e _ _ fun c ↦ by simp [e]
-
-end AddSubgroup
+theorem AddSubgroup.additivePolynomial_mem_lifts_iff (V : AddSubgroup K) [Fintype V] :
+    V.additivePolynomial ∈ lifts (algebraMap k K) ↔ ∀ σ : Gal(K/k), ∀ x ∈ V, σ x ∈ V := by
+  rw [additivePolynomial_eq_prod,
+    ← Finset.prod_subtype (V : Set K).toFinset (by simp) fun c : K ↦ X - C c,
+    prod_X_sub_C_mem_lifts_iff]
+  simp

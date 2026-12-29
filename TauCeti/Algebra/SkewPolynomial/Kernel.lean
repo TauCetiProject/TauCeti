@@ -20,13 +20,13 @@ twisted polynomials, with `τ * a = a ^ q * τ`. A twisted polynomial `f = ∑ a
 commutative `L`-algebra `A` by the `K`-linear map `x ↦ ∑ aᵢ x ^ q ^ i`
 (`SkewPolynomial.twistedEval`). This file studies its kernel, a `K`-subspace of `A`.
 
-The polynomial `∑ aᵢ X ^ q ^ i` has derivative `a₀`, so it is separable exactly when `a₀ ≠ 0`. In
-this case the kernel of `f` in a separable closure `E` of `L` has dimension the degree of `f`, and
-it is stable under `Gal(E/L)`. These kernels classify the twisted polynomials with constant term
-`1`: every finite-dimensional Galois-stable `K`-subspace `V` of `E` is the kernel of exactly one of
-them, the one with polynomial `X * ∏_{v ∈ V, v ≠ 0} (1 - v⁻¹ X)`. They also detect divisibility: if
-`a₀ ≠ 0`, then `f` divides `g` on the right exactly when the kernel of `f` is contained in the
-kernel of `g`.
+The polynomial `∑ aᵢ X ^ q ^ i` is separable exactly when `a₀ ≠ 0`
+(`SkewPolynomial.separable_twistedEval_natCard_X_right_iff`). In this case the kernel of `f` in a
+separable closure `E` of `L` has dimension the degree of `f`, and it is stable under `Gal(E/L)`.
+These kernels classify the twisted polynomials with constant term `1`: every finite-dimensional
+Galois-stable `K`-subspace `V` of `E` is the kernel of exactly one of them, the one with polynomial
+`X * ∏_{v ∈ V, v ≠ 0} (1 - v⁻¹ X)`. They also detect divisibility: if `a₀ ≠ 0`, then `f` divides `g`
+on the right exactly when the kernel of `f` is contained in the kernel of `g`.
 
 A condition on the constant term is needed, since `f`, `c f` for `c ≠ 0`, and `τ f` have the same
 kernel (`SkewPolynomial.twistedKer_smul`, `SkewPolynomial.twistedKer_X_mul`). The kernel of `f τ` is
@@ -44,8 +44,6 @@ The degree of `f` is written `f.support.sup id`, the largest exponent in the sup
 
 ## Main statements
 
-* `SkewPolynomial.separable_twistedEval_natCard_X_right_iff`: `∑ aᵢ X ^ q ^ i` is separable exactly
-  when `a₀ ≠ 0`.
 * `SkewPolynomial.finrank_twistedKer`: if `a₀ ≠ 0`, the kernel in a separably closed field has
   dimension the degree of `f`.
 * `SkewPolynomial.map_twistedEval_twistedKerEquiv_symm_apply`: the twisted polynomial with kernel
@@ -68,25 +66,6 @@ open Multiplicative Module
 open scoped Polynomial
 
 namespace SkewPolynomial
-
-section Degree
-
-variable {R : Type*} [CommSemiring R] {p : ℕ} {f : SkewPolynomial R}
-
-/-- The polynomial `∑ aᵢ X ^ p ^ i` of a twisted polynomial `f` of degree `n` has degree `p ^ n`. -/
-theorem natDegree_twistedEval_X_right (hp : 1 < p) (hf : f ≠ 0) :
-    (twistedEval p f (Polynomial.X : R[X])).natDegree = p ^ f.support.sup id := by
-  have hs : f.support.Nonempty := Finset.ne_empty_iff_nonempty.1 (support_eq_empty.not.2 hf)
-  obtain ⟨n, hn, hsup⟩ := Finset.exists_mem_eq_sup f.support hs id
-  refine Polynomial.natDegree_eq_of_le_of_coeff_ne_zero ?_ ?_
-  · rw [twistedEval_X_right_eq_sum]
-    exact Polynomial.natDegree_sum_le_of_forall_le _ _ fun i hi ↦
-      (Polynomial.natDegree_monomial_le _).trans
-        (Nat.pow_le_pow_right hp.le (Finset.le_sup (f := id) hi))
-  · rw [coeff_twistedEval_X_right_pow p hp, hsup]
-    exact mem_support_iff.1 hn
-
-end Degree
 
 section Kernel
 
@@ -113,11 +92,12 @@ theorem twistedKer_zero : twistedKer K A (0 : SkewPolynomial R) = ⊤ := by
 theorem twistedKer_one : twistedKer K A (1 : SkewPolynomial R) = ⊥ := by
   ext; simp
 
-/-- Multiplying by a unit of the coefficient ring does not change the kernel. -/
-theorem twistedKer_smul {a : R} (ha : IsUnit a) :
+/-- Multiplying by a scalar that acts injectively on `A`, such as a unit of the coefficient ring,
+does not change the kernel. -/
+theorem twistedKer_smul {a : R} (ha : IsSMulRegular A a) :
     twistedKer K A (a • f) = twistedKer K A f := by
   ext x
-  rw [mem_twistedKer, mem_twistedKer, twistedEval_smul, ha.smul_eq_zero]
+  rw [mem_twistedKer, mem_twistedKer, twistedEval_smul, ha.eq_iff' (smul_zero a)]
 
 /-- Algebra maps preserve kernels of twisted polynomials. In particular the kernel of `f` in an
 extension of `R` is stable under the automorphisms over `R`. -/
@@ -174,11 +154,12 @@ theorem twistedKer_one_sub_X [PreconnectedSpace (PrimeSpectrum A)] :
   ext x
   rw [mem_twistedKer, twistedEval_sub, twistedEval_one, twistedEval_X, sub_eq_zero, eq_comm,
     Nat.card_eq_fintype_card, TauCeti.FiniteField.pow_card_eq_self_iff_mem_range_algebraMap]
-  rfl
+  simp only [LinearMap.mem_range, Set.mem_range, Algebra.linearMap_apply]
 
 variable [IsDomain A] [FaithfulSMul R A]
 
-/-- The kernel of `f ≠ 0` in a domain is the set of roots of its polynomial `∑ aᵢ X ^ q ^ i`. -/
+/-- The kernel of `f ≠ 0` in a domain containing `R` is the set of roots of its polynomial
+`∑ aᵢ X ^ q ^ i`. -/
 theorem coe_twistedKer_eq_rootSet (hf : f ≠ 0) :
     (twistedKer K A f : Set A) =
       (twistedEval (Nat.card K) f (Polynomial.X : R[X])).rootSet A := by
@@ -187,62 +168,32 @@ theorem coe_twistedKer_eq_rootSet (hf : f ≠ 0) :
   ext x
   rw [Polynomial.mem_rootSet_of_injective (FaithfulSMul.algebraMap_injective R A) h0,
     aeval_twistedEval_X_right]
-  rfl
+  exact SetLike.mem_coe.trans mem_twistedKer
 
-/-- The kernel of `f ≠ 0` in a domain is finite. -/
+/-- The kernel of `f ≠ 0` in a domain containing `R` is finite. -/
 theorem finite_twistedKer (hf : f ≠ 0) : Finite (twistedKer K A f) := by
   have h : (twistedKer K A f : Set A).Finite :=
     coe_twistedKer_eq_rootSet (K := K) (A := A) hf ▸ Polynomial.rootSet_finite _ A
-  exact h
+  exact h.to_subtype
 
-/-- The dimension of the kernel of `f ≠ 0` in a domain is at most the degree of `f`. -/
+/-- The number of elements of the kernel of `f ≠ 0` in a domain containing `R` is the number of
+roots of its polynomial `∑ aᵢ X ^ q ^ i`. -/
+private theorem natCard_twistedKer (hf : f ≠ 0) :
+    Nat.card (twistedKer K A f) =
+      ((twistedEval (Nat.card K) f (Polynomial.X : R[X])).rootSet A).ncard := by
+  rw [← coe_twistedKer_eq_rootSet hf, ← Nat.card_coe_set_eq, SetLike.coe_sort_coe]
+
+/-- The dimension of the kernel of `f ≠ 0` in a domain containing `R` is at most the degree of
+`f`. -/
 theorem finrank_twistedKer_le (hf : f ≠ 0) :
     finrank K (twistedKer K A f) ≤ f.support.sup id := by
   have := finite_twistedKer (K := K) (A := A) hf
   have hq : 1 < Nat.card K := Finite.one_lt_card
   rw [← Nat.pow_le_pow_iff_right hq, ← Module.natCard_eq_pow_finrank,
-    ← natDegree_twistedEval_X_right hq hf]
-  exact (congrArg Set.ncard (coe_twistedKer_eq_rootSet (K := K) (A := A) hf)).trans_le
-    (Polynomial.ncard_rootSet_le _ A)
+    ← natDegree_twistedEval_X_right _ hq hf, natCard_twistedKer hf]
+  exact Polynomial.ncard_rootSet_le _ A
 
 end CommRing
-
-section Separable
-
-variable {K R : Type*} [Field K] [Finite K]
-
-/-- The derivative of `∑ aᵢ X ^ q ^ i` is the constant `a₀`. -/
-@[simp]
-theorem derivative_twistedEval_natCard_X_right [CommRing R] [Algebra K R] (f : SkewPolynomial R) :
-    Polynomial.derivative (twistedEval (Nat.card K) f (Polynomial.X : R[X])) =
-      Polynomial.C (f.coeff 0) := by
-  have hq : (Nat.card K : R) = 0 := by
-    have := Fintype.ofFinite K
-    rw [← map_natCast (algebraMap K R), Nat.card_eq_fintype_card, Nat.cast_card_eq_zero,
-      map_zero]
-  induction f using SkewPolynomial.induction with
-  | h0 => simp
-  | ha n a f _ _ ih =>
-    rw [twistedEval_add, Polynomial.derivative_add, ih, twistedEval_monomial, coeff_add,
-      Polynomial.C_add, Polynomial.algebraMap_eq, Polynomial.derivative_C_mul_X_pow,
-      coeff_monomial]
-    rcases n with _ | n <;> simp [hq]
-
-/-- Over a field, the polynomial `∑ aᵢ X ^ q ^ i` is separable exactly when `a₀ ≠ 0`. -/
-theorem separable_twistedEval_natCard_X_right_iff [Field R] [Algebra K R] {f : SkewPolynomial R} :
-    (twistedEval (Nat.card K) f (Polynomial.X : R[X])).Separable ↔ f.coeff 0 ≠ 0 := by
-  rw [Polynomial.separable_def, derivative_twistedEval_natCard_X_right]
-  have : NeZero (Nat.card K) := ⟨Nat.card_pos.ne'⟩
-  constructor
-  · rintro h h0
-    rw [h0, Polynomial.C_0, isCoprime_zero_right, Polynomial.isUnit_iff] at h
-    obtain ⟨c, hc, h⟩ := h
-    have h' := congrArg (Polynomial.aeval (0 : R)) h
-    rw [aeval_twistedEval_X_right, twistedEval_zero_right, Polynomial.aeval_C] at h'
-    exact hc.ne_zero h'
-  · exact fun h ↦ ⟨0, Polynomial.C (f.coeff 0)⁻¹, by simp [← Polynomial.C_mul, h]⟩
-
-end Separable
 
 section Field
 
@@ -259,10 +210,10 @@ theorem finrank_twistedKer_of_splits (hf : f.coeff 0 ≠ 0)
   have hq : 1 < Nat.card K := Finite.one_lt_card
   refine Nat.pow_right_injective hq ?_
   dsimp only
-  rw [← Module.natCard_eq_pow_finrank, ← natDegree_twistedEval_X_right hq hf0,
+  rw [← Module.natCard_eq_pow_finrank, ← natDegree_twistedEval_X_right _ hq hf0,
     ← Polynomial.card_rootSet_eq_natDegree (K := E)
-      (separable_twistedEval_natCard_X_right_iff.2 hf) hs, ← Nat.card_eq_fintype_card]
-  exact congrArg Set.ncard (coe_twistedKer_eq_rootSet (K := K) (A := E) hf0)
+      (separable_twistedEval_natCard_X_right_iff.2 hf.isUnit) hs, ← Nat.card_eq_fintype_card,
+    natCard_twistedKer hf0, Nat.card_coe_set_eq]
 
 /-- If `a₀ ≠ 0` and `∑ aᵢ X ^ q ^ i` splits in the extension `E`, it is
 `a₀ X * ∏_{v ≠ 0} (1 - v⁻¹ X)`, the product being over the nonzero elements of the kernel of `f`
@@ -280,9 +231,9 @@ theorem map_twistedEval_X_right_of_splits (hf : f.coeff 0 ≠ 0)
   set P := (twistedEval (Nat.card K) f (Polynomial.X : L[X])).map (algebraMap L E)
   have hP : P = Polynomial.C P.leadingCoeff * V.additivePolynomial :=
     V.eq_C_leadingCoeff_mul_additivePolynomial hs
-      (separable_twistedEval_natCard_X_right_iff.2 hf).map fun x ↦ by
-        rw [Polynomial.eval_map_algebraMap, aeval_twistedEval_X_right]
-        rfl
+      (separable_twistedEval_natCard_X_right_iff.2 hf.isUnit).map fun x ↦ by
+        rw [Polynomial.eval_map_algebraMap, aeval_twistedEval_X_right,
+          Submodule.mem_toAddSubgroup, mem_twistedKer]
   have h1 : algebraMap L E (f.coeff 0) = P.leadingCoeff * V.additivePolynomial.coeff 1 := by
     have h := congrArg (fun Q : E[X] ↦ Q.coeff 1) hP
     simp only [Polynomial.coeff_C_mul] at h
@@ -349,7 +300,7 @@ omit [Algebra K E] in
 /-- If `a₀ ≠ 0`, the polynomial `∑ aᵢ X ^ q ^ i` splits in every separably closed extension. -/
 theorem splits_map_twistedEval_X_right [IsSepClosed E] (hf : f.coeff 0 ≠ 0) :
     ((twistedEval (Nat.card K) f (Polynomial.X : L[X])).map (algebraMap L E)).Splits :=
-  IsSepClosed.splits_codomain _ (separable_twistedEval_natCard_X_right_iff.2 hf)
+  IsSepClosed.splits_codomain _ (separable_twistedEval_natCard_X_right_iff.2 hf.isUnit)
 
 /-- **The dimension of the kernel.** If `a₀ ≠ 0`, the kernel of `f = ∑ aᵢ τⁱ` in a separably closed
 extension has dimension the degree of `f`. -/

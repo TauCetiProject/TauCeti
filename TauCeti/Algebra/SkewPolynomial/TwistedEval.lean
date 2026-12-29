@@ -39,6 +39,8 @@ in one variable, under addition and composition.
   the same two statements for any exponent `q` whose power map is additive on the algebra.
 * `SkewPolynomial.twistedEval_X_right_injective`: the evaluation at the variable of `R[X]` is
   injective.
+* `SkewPolynomial.natDegree_twistedEval_X_right`: for `p > 1`, the polynomial `∑ aᵢ X ^ p ^ i` of a
+  skew polynomial of degree `n` has degree `p ^ n`.
 * `SkewPolynomial.range_twistedEval`: the values at a point `x` of an `R`-algebra are the span of
   the powers `x ^ p ^ i`. At the variable this is the span of the powers `X ^ p ^ i`.
 * `SkewPolynomial.twistedEval_mul_X_right`: the evaluation at the variable sends products to
@@ -171,6 +173,19 @@ theorem twistedEval_X_right_injective (hp : 1 < p) :
   intro n
   rw [← coeff_twistedEval_X_right_pow p hp, ← coeff_twistedEval_X_right_pow p hp]
   exact congrArg (fun q : R[X] ↦ q.coeff (p ^ n)) h
+
+/-- The polynomial `∑ aᵢ X ^ p ^ i` of a twisted polynomial `f` of degree `n` has degree `p ^ n`. -/
+theorem natDegree_twistedEval_X_right (hp : 1 < p) (hf : f ≠ 0) :
+    (twistedEval p f (Polynomial.X : R[X])).natDegree = p ^ f.support.sup id := by
+  have hs : f.support.Nonempty := Finset.ne_empty_iff_nonempty.1 (support_eq_empty.not.2 hf)
+  obtain ⟨n, hn, hsup⟩ := Finset.exists_mem_eq_sup f.support hs id
+  refine Polynomial.natDegree_eq_of_le_of_coeff_ne_zero ?_ ?_
+  · rw [twistedEval_X_right_eq_sum]
+    exact Polynomial.natDegree_sum_le_of_forall_le _ _ fun i hi ↦
+      (Polynomial.natDegree_monomial_le _).trans
+        (Nat.pow_le_pow_right hp.le (Finset.le_sup (f := id) hi))
+  · rw [coeff_twistedEval_X_right_pow p hp, hsup]
+    exact mem_support_iff.1 hn
 
 /-- **The image of twisted evaluation at a point.** The values `∑ aᵢ x ^ p ^ i` of the skew
 polynomials at a point `x` are exactly the `R`-linear combinations of the powers `x ^ p ^ i`. In

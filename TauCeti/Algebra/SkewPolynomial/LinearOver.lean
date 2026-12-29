@@ -24,7 +24,8 @@ commutative `R`-algebra by the twisted evaluation `x ↦ ∑ aᵢ x ^ q ^ i`
 
 This action is `K`-linear and turns products into composition. At the variable of `R[X]` it
 identifies `R{τ}` with the `K`-linear polynomials (`Polynomial.IsLinearOver`), the polynomials with
-`f(X + Y) = f(X) + f(Y)` and `f(c X) = c f(X)` for `c ∈ K`, under addition and composition.
+`f(X + Y) = f(X) + f(Y)` and `f(c X) = c f(X)` for `c ∈ K`, under addition and composition. The
+derivative of `∑ aᵢ X ^ q ^ i` is the constant `a₀`, so it is separable exactly when `a₀` is a unit.
 
 If `q = p ^ r`, then `R{τ}` embeds by `τ ↦ F ^ r` in the ring `R{F}` of twisted polynomials
 with `F * a = a ^ p * F` (`SkewPolynomial.expandRingHom`). The image consists of the
@@ -43,6 +44,10 @@ elements of `R{F}` whose polynomial is `K`-linear, and it is the centralizer of 
   `∑ aᵢ X ^ q ^ i` with `∑ aᵢ τⁱ` in `R{τ}`.
 * `SkewPolynomial.twistedEval_natCard_mul_X_right`: the polynomial of a product in `R{τ}` is the
   composite of the polynomials of the factors.
+* `SkewPolynomial.derivative_twistedEval_natCard_X_right`: the polynomial `∑ aᵢ X ^ q ^ i` has
+  derivative `a₀`.
+* `SkewPolynomial.separable_twistedEval_natCard_X_right_iff`: `∑ aᵢ X ^ q ^ i` is separable exactly
+  when `a₀` is a unit.
 * `SkewPolynomial.isLinearOver_twistedEval_X_right_iff`: the polynomial of an element of `R{F}` is
   `K`-linear exactly when the element lies in the image of `R{τ}`.
 * `SkewPolynomial.range_expandRingHom`: the image of the ring homomorphism `R{τ} → R{F}` is the
@@ -128,6 +133,39 @@ theorem twistedEval_natCard_mul_X_right [MulSemiringAction (Multiplicative ℕ) 
 theorem isLinearOver_twistedEval_natCard_X_right (f : SkewPolynomial R) :
     (twistedEval (Nat.card K) f (Polynomial.X : R[X])).IsLinearOver K :=
   Polynomial.isLinearOver_iff_mem_span.2 ((range_twistedEval _ Polynomial.X).subset ⟨f, rfl⟩)
+
+/-- The derivative of `∑ aᵢ X ^ q ^ i` is the constant `a₀`. -/
+@[simp]
+theorem derivative_twistedEval_natCard_X_right (f : SkewPolynomial R) :
+    Polynomial.derivative (twistedEval (Nat.card K) f (Polynomial.X : R[X])) =
+      Polynomial.C (f.coeff 0) := by
+  have hq : (Nat.card K : R) = 0 := by
+    have := Fintype.ofFinite K
+    rw [← map_natCast (algebraMap K R), Nat.card_eq_fintype_card, Nat.cast_card_eq_zero,
+      map_zero]
+  induction f using SkewPolynomial.induction with
+  | h0 => simp
+  | ha n a f _ _ ih =>
+    rw [twistedEval_add, Polynomial.derivative_add, ih, twistedEval_monomial, coeff_add,
+      Polynomial.C_add, Polynomial.algebraMap_eq, Polynomial.derivative_C_mul_X_pow,
+      coeff_monomial]
+    rcases n with _ | n <;> simp [hq]
+
+variable {K} in
+/-- The polynomial `∑ aᵢ X ^ q ^ i` is separable exactly when `a₀` is a unit. -/
+theorem separable_twistedEval_natCard_X_right_iff {f : SkewPolynomial R} :
+    (twistedEval (Nat.card K) f (Polynomial.X : R[X])).Separable ↔ IsUnit (f.coeff 0) := by
+  rw [Polynomial.separable_def, derivative_twistedEval_natCard_X_right]
+  refine ⟨fun ⟨a, b, h⟩ ↦ ?_, fun h ↦ ?_⟩
+  swap
+  · obtain ⟨b, hb⟩ := (h.map Polynomial.C).exists_left_inv
+    exact ⟨0, b, by rw [zero_mul, zero_add, hb]⟩
+  -- The polynomial vanishes at `0`, so evaluating the Bézout identity there inverts `a₀`.
+  have : NeZero (Nat.card K) := ⟨Nat.card_pos.ne'⟩
+  have h0 := congrArg (Polynomial.aeval (0 : R)) h
+  rw [map_add, map_mul, map_mul, aeval_twistedEval_X_right, twistedEval_zero_right, mul_zero,
+    zero_add, Polynomial.aeval_C, map_one] at h0
+  exact .of_mul_eq_one_right _ h0
 
 end SkewPolynomial
 
