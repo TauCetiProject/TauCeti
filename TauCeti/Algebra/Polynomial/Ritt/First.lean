@@ -23,8 +23,8 @@ decompositions of lengths `3` and `2`.
 
 ## Main results
 
-* `Polynomial.IsCompleteDecomposition.reflTransGen_rittMove`: two complete decompositions of `f`
-  are connected by Ritt moves.
+* `Polynomial.IsCompleteDecomposition.reflTransGen_rittMove`: two complete decompositions of a
+  polynomial whose degree is nonzero in `F` are connected by finitely many Ritt moves.
 * `Polynomial.ritt_first`: Ritt's first theorem.
 
 ## Implementation notes
@@ -95,9 +95,10 @@ private theorem Indecomposable.of_adjoin_inf_eq {G H A C : F[X]} (hH : Indecompo
     · simp [natDegree_comp]
     · exact hCH ▸ hpq ▸ natDegree_dvd_natDegree_comp p q
 
-/-- Let `u ∘ G = v ∘ H` with `G` and `H` indecomposable, `F(G) ≠ F(H)` and degree nonzero in `F`.
-Then `u = w ∘ C` and `v = w ∘ D` where `C` and `D` are indecomposable, `C ∘ G = D ∘ H`, and
-`deg C = deg H` and `deg D = deg G` are coprime. -/
+/-- Let `u ∘ G = v ∘ H` with `G` and `H` indecomposable and `F(G) ≠ F(H)`, and let the degree of
+`u ∘ G` be nonzero in `F`. Then `u = w ∘ C` and `v = w ∘ D` for a polynomial `w` and indecomposable
+polynomials `C` and `D` such that `C ∘ G = D ∘ H`, and `deg C = deg H` and `deg D = deg G` are
+coprime. -/
 private theorem exists_eq_comp_of_comp_eq_comp {G H u v : F[X]} (hG : Indecomposable G)
     (hH : Indecomposable H) (huv : u.comp G = v.comp H) (hdeg : ((u.comp G).natDegree : F) ≠ 0)
     (hne : F⟮algebraMap F[X] (RatFunc F) G⟯ ≠ F⟮algebraMap F[X] (RatFunc F) H⟯) :

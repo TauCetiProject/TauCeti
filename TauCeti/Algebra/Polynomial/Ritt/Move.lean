@@ -11,12 +11,13 @@ public import TauCeti.Algebra.Polynomial.Indecomposable
 /-!
 # Ritt moves between decompositions of polynomials
 
-A list `[g₁, …, gᵣ]` of polynomials is regarded as the decomposition `g₁ ∘ ⋯ ∘ gᵣ`. There are two
-ways to change two adjacent entries `a`, `b` without changing the composite. If `b = c ∘ d` with `c`
-of degree one, then `a`, `b` can be replaced by `a ∘ c`, `d`. If `a ∘ b = c ∘ d`, where
-`deg a = deg d` and `deg b = deg c` are coprime, then `a`, `b` can be replaced by `c`, `d`. These
-are the moves by which Ritt's first theorem relates any two complete decompositions of a polynomial
-over a field, provided that the degree of the polynomial is nonzero in that field.
+A list `[g₁, …, gᵣ]` of polynomials is regarded as the decomposition `g₁ ∘ ⋯ ∘ gᵣ`. This file
+studies two ways to change two adjacent entries `a`, `b` without changing the composite. If
+`b = c ∘ d` with `c` of degree one, then `a`, `b` can be replaced by `a ∘ c`, `d`. If
+`a ∘ b = c ∘ d`, where `deg a = deg d` and `deg b = deg c` are coprime, then `a`, `b` can be
+replaced by `c`, `d`. These are the moves by which Ritt's first theorem relates any two complete
+decompositions of a polynomial over a field, provided that the degree of the polynomial is nonzero
+in that field.
 
 ## Main definitions
 
@@ -69,9 +70,9 @@ inductive RittMove : List R[X] → List R[X] → Prop
       (hcop : Nat.Coprime a.natDegree b.natDegree) :
       RittMove (l₁ ++ a :: b :: l₂) (l₁ ++ c :: d :: l₂)
 
-/-- There is a Ritt move from `l` to `l'` exactly when they differ in two adjacent entries `a`, `b`
-of `l` and `c`, `d` of `l'`, such that either `b = e ∘ d` and `c = a ∘ e` with `e` of degree one, or
-`a ∘ b = c ∘ d` with `deg a = deg d` and `deg b = deg c` coprime. -/
+/-- There is a Ritt move from `l` to `l'` exactly when `l'` arises from `l` by replacing two
+adjacent entries `a`, `b` by `c`, `d`, where either `b = e ∘ d` and `c = a ∘ e` with `e` of degree
+one, or `a ∘ b = c ∘ d` with `deg a = deg d` and `deg b = deg c` coprime. -/
 theorem rittMove_iff {l l' : List R[X]} :
     RittMove l l' ↔ ∃ (l₁ l₂ : List R[X]) (a b c d : R[X]),
       l = l₁ ++ a :: b :: l₂ ∧ l' = l₁ ++ c :: d :: l₂ ∧
@@ -86,7 +87,8 @@ theorem rittMove_iff {l l' : List R[X]} :
     · exact .linear l₁ l₂ a b e d he hd
     · exact .swap l₁ l₂ a b c d h had hbc hcop
 
-/-- The Ritt moves between lists of length two. -/
+/-- There is a Ritt move from `[a, b]` to `[c, d]` exactly when either `b = e ∘ d` and `c = a ∘ e`
+with `e` of degree one, or `a ∘ b = c ∘ d` with `deg a = deg d` and `deg b = deg c` coprime. -/
 theorem rittMove_pair_iff {a b c d : R[X]} :
     RittMove [a, b] [c, d] ↔
       (∃ e : R[X], e.natDegree = 1 ∧ e.comp d = b ∧ c = a.comp e) ∨
