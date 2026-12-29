@@ -39,9 +39,11 @@ The proof does not use surjectivity of `D_u`, but only that its range is closed.
   because its range is closed and its kernel is the line spanned by `∂_s u`.
 * **Uniqueness on the slice.** The difference `v - u` decays exponentially, so it lies in `W^{1,2}`
   (`TauCeti.SymplecticForm.IsConnectingTrajectory.exists_ae_eq_jet_sub`).
-  Since `u` and `v` solve the same equation, `D_u (v - u)` is the quadratic remainder, whose norm is
-  at most a multiple of `sup ‖v - u‖` times the norm of `v - u`, in `W^{1,p}` for every
-  `1 ≤ p ≤ ∞` (`TauCeti.SymplecticForm.IsConnectingTrajectory.`
+  The coefficients of `D_u` are bounded
+  (`TauCeti.SymplecticForm.IsConnectingTrajectory.exists_forall_norm_floerJetCoeff_le`). Since `u`
+  and `v` solve the same equation, `D_u (v - u)` is the quadratic remainder, whose norm is at most a
+  multiple of `sup ‖v - u‖` times the norm of `v - u`, in `W^{1,p}` for every `1 ≤ p ≤ ∞`
+  (`TauCeti.SymplecticForm.IsConnectingTrajectory.`
   `exists_pos_forall_norm_floerSobolevOperator_le_mul`). When the supremum is small, this
   contradicts the linear estimate unless `v = u`
   (`TauCeti.SymplecticForm.IsConnectingTrajectory.exists_pos_forall_eq_of_integral_inner_eq_zero`).
@@ -156,6 +158,19 @@ private theorem floerData_bounds (h : ω.IsConnectingTrajectory H J K x₀ x₁ 
     fun z ↦ ⟨(0, Int.fract z.2), ⟨rfl, Int.fract_nonneg _, (Int.fract_lt_one _).le⟩,
       by simp only [hJper.apply_fract], rfl, hHper.apply_fract z.2⟩,
     D, fun z ↦ (ContinuousLinearMap.unit_le_opNorm _ (0, 1) (by simp)).trans (hD z)⟩
+
+/-- **The coefficients of the linearized operator along a connecting trajectory are bounded**, for a
+trajectory in a compact set `K` on which `ω` tames `J`. The bound holds at every point, not only
+almost everywhere. -/
+theorem exists_forall_norm_floerJetCoeff_le (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
+    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x)) :
+    ∃ C, ∀ z, ‖ω.floerJetCoeff (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun w ↦ H w.2) u z‖ ≤ C := by
+  obtain ⟨hJ', hH', hJQ, D, hD⟩ := h.floerData_bounds hH hHper hJ hJper hK hJt
+  exact exists_forall_norm_floerJetCoeff_le_of_isCompact (hJ'.of_le one_le_two) contDiff_const
+    (hH'.of_le (by norm_num)) (isCompact_singleton.prod isCompact_Icc) hJQ hK h.mem hD
 
 /-- **The linearized operator is quadratically small on differences of trajectories.** Let
 `1 ≤ p ≤ ∞`. If `v` is a connecting trajectory with the same ends as `u` and `‖v - u‖ ≤ ε` is small,

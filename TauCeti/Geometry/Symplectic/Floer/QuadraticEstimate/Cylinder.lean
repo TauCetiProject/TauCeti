@@ -20,6 +20,7 @@ Let `u` be a solution of the Floer equation
 vector space `(V, ω)`, with values in a compact set and with `∂_t u` bounded, for data that take all
 their values on a compact set of the domain, as data do that have period one in `t` and are
 cylindrical near the ends. The coefficients of the linearized operator `D_u` along `u` are then
+bounded (`TauCeti.SymplecticForm.exists_forall_norm_floerJetCoeff_le_of_isCompact`), hence
 essentially bounded (`TauCeti.SymplecticForm.memLp_floerJetCoeff_of_isCompact`), so that `D_u` acts
 on Sobolev spaces. If `v` is a second solution, then `D_u (v - u)` is the quadratic remainder of the
 Floer operator. This file draws two consequences for solutions `v` whose difference to `u`
@@ -60,14 +61,13 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 
 /-- **The coefficients of the linearized operator are bounded over compact data.** Let the Floer
 data `(J, K_s, K_t)`, with `J` of class `C¹` and `K_s`, `K_t` of class `C²`, take all their values
-on a compact set `Q` of domain points, and let `u` be a `C¹` map with values in a compact set and
-with `∂_t u` bounded. Then the coefficients of the linearized operator `D_u` are essentially
-bounded. -/
-theorem memLp_floerJetCoeff_of_isCompact (hJ : ContDiff ℝ 1 (uncurry J))
+on a compact set `Q` of domain points, and let `u` be a map with values in a compact set and with
+`∂_t u` bounded. Then the coefficients of the linearized operator `D_u` are bounded. -/
+theorem exists_forall_norm_floerJetCoeff_le_of_isCompact (hJ : ContDiff ℝ 1 (uncurry J))
     (hKs : ContDiff ℝ 2 (uncurry Ks)) (hKt : ContDiff ℝ 2 (uncurry Kt)) (hQ : IsCompact Q)
     (hJQ : ∀ z, ∃ z' ∈ Q, J z' = J z ∧ Ks z' = Ks z ∧ Kt z' = Kt z) (hB : IsCompact B)
-    (hu : ContDiff ℝ 1 u) (huB : ∀ z, u z ∈ B) (huD : ∀ z, ‖fderiv ℝ u z (0, 1)‖ ≤ D) :
-    MemLp (ω.floerJetCoeff J Ks Kt u) ∞ stripMeasure := by
+    (huB : ∀ z, u z ∈ B) (huD : ∀ z, ‖fderiv ℝ u z (0, 1)‖ ≤ D) :
+    ∃ C, ∀ z, ‖ω.floerJetCoeff J Ks Kt u z‖ ≤ C := by
   have hG := ω.contDiff_uncurry_floerZerothOrder (n := 1) hJ (hKs.of_le (by norm_num))
     (hKt.of_le (by norm_num))
   have hd {W : Type _} [NormedAddCommGroup W] [NormedSpace ℝ W] {f : ℝ × ℝ → V → W}
@@ -84,11 +84,7 @@ theorem memLp_floerJetCoeff_of_isCompact (hJ : ContDiff ℝ 1 (uncurry J))
     hQB.exists_bound_of_continuousOn (continuous_fderiv_slice_right hJ).continuousOn
   obtain ⟨C₂, hC₂⟩ :=
     hQB.exists_bound_of_continuousOn (continuous_fderiv_slice_right hG).continuousOn
-  have hc : Continuous (ω.floerJetCoeff J Ks Kt u) := ω.continuous_floerJetCoeff
-    (fun _ ↦ hJ.contDiffAt) (fun _ ↦ hKs.contDiffAt) (fun _ ↦ hKt.contDiffAt) hu
-  have hm : AEStronglyMeasurable (ω.floerJetCoeff J Ks Kt u) stripMeasure := hc.aestronglyMeasurable
-  refine memLp_top_of_bound (E := V × V × V →L[ℝ] V) hm (1 + C + (C₁ * D + C₂))
-    (.of_forall fun z ↦ ?_)
+  refine ⟨1 + C + (C₁ * D + C₂), fun z ↦ ?_⟩
   obtain ⟨z', hz', h₁, h₂, h₃⟩ := hJQ z
   have hGz : ω.floerZerothOrder J Ks Kt z' = ω.floerZerothOrder J Ks Kt z :=
     funext fun y ↦ by simp only [floerZerothOrder_def, h₁, h₂, h₃]
@@ -100,6 +96,19 @@ theorem memLp_floerJetCoeff_of_isCompact (hJ : ContDiff ℝ 1 (uncurry J))
   have hb₂ := hC₂ _ hzB
   simp only [uncurry_apply_pair, h₁, hGz] at hb hb₁ hb₂
   exact norm_firstOrderJetCoeff_flip_add_le hb hb₁ hb₂ (huD z)
+
+/-- **The coefficients of the linearized operator are essentially bounded over compact data**, along
+a `C¹` map `u`, under the hypotheses of
+`TauCeti.SymplecticForm.exists_forall_norm_floerJetCoeff_le_of_isCompact`. -/
+theorem memLp_floerJetCoeff_of_isCompact (hJ : ContDiff ℝ 1 (uncurry J))
+    (hKs : ContDiff ℝ 2 (uncurry Ks)) (hKt : ContDiff ℝ 2 (uncurry Kt)) (hQ : IsCompact Q)
+    (hJQ : ∀ z, ∃ z' ∈ Q, J z' = J z ∧ Ks z' = Ks z ∧ Kt z' = Kt z) (hB : IsCompact B)
+    (hu : ContDiff ℝ 1 u) (huB : ∀ z, u z ∈ B) (huD : ∀ z, ‖fderiv ℝ u z (0, 1)‖ ≤ D) :
+    MemLp (ω.floerJetCoeff J Ks Kt u) ∞ stripMeasure := by
+  obtain ⟨C, hC⟩ := ω.exists_forall_norm_floerJetCoeff_le_of_isCompact hJ hKs hKt hQ hJQ hB huB huD
+  exact memLp_top_of_bound (E := V × V × V →L[ℝ] V) (ω.continuous_floerJetCoeff
+    (fun _ ↦ hJ.contDiffAt) (fun _ ↦ hKs.contDiffAt) (fun _ ↦ hKt.contDiffAt)
+      hu).aestronglyMeasurable C (.of_forall hC)
 
 variable (hJ : ContDiff ℝ 2 (uncurry J)) (hKs : ContDiff ℝ 3 (uncurry Ks))
   (hKt : ContDiff ℝ 3 (uncurry Kt)) (hQ : IsCompact Q)
