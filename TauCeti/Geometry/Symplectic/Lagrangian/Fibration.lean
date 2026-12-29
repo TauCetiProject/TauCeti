@@ -44,8 +44,8 @@ The dimension, section and completeness results use a finite-dimensional model f
   Lagrangian map as soon as it is isotropic
   (`IsLagrangianFibration.isLagrangianMap_iff_isIsotropicMap`), that is, for a smooth section, as
   soon as it pulls `σ` back to zero (`IsLagrangianFibration.isLagrangianMap_iff_mpullback_eq_zero`);
-* between total spaces of two Lagrangian fibrations over the same base, an injective differential
-  is surjective when the target is finite-dimensional
+* between total spaces of two Lagrangian fibrations over bases of equal dimension, an injective
+  differential is surjective when the target is finite-dimensional
   (`IsLagrangianFibration.surjective_mfderiv_of_injective`);
 * the Hamiltonian vector field of an arbitrary pullback `g ∘ π` is vertical, tangent to the fibres
   (`IsLagrangianFibration.hamiltonianVectorField_comp_mem_ker_mfderiv`), because `d(g ∘ π)`
@@ -168,20 +168,23 @@ theorem two_mul_card_fin_finrank [FiniteDimensional ℝ E] [Nonempty M] :
     2 * Fintype.card (Fin (finrank ℝ F)) = finrank ℝ E := by
   rw [Fintype.card_fin, h.two_mul_finrank]
 
-/-- **An injective differential between total spaces over the same base is surjective.**
+/-- **An injective differential over bases of equal dimension is surjective.**
 When the target total space is finite-dimensional, injectivity gives finite dimension of the
 source, and the two Lagrangian fibrations give equal dimensions. The map need not
 preserve the fibres. In particular this applies to symplectic maps, whose differentials are
 injective. -/
 theorem surjective_mfderiv_of_injective [FiniteDimensional ℝ E₂]
-    (h₂ : hσ₂.IsLagrangianFibration J π₂) {Ψ : M → M₂} {x : M}
+    {F₂ H₂' B₂ : Type*} [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] [TopologicalSpace H₂']
+    {J₂ : ModelWithCorners ℝ F₂ H₂'} [TopologicalSpace B₂] [ChartedSpace H₂' B₂] {π₂ : M₂ → B₂}
+    (h₂ : hσ₂.IsLagrangianFibration J₂ π₂) (hdim : finrank ℝ F = finrank ℝ F₂)
+    {Ψ : M → M₂} {x : M}
     (hΨ : Injective (mfderiv I I₂ Ψ x)) : Surjective (mfderiv I I₂ Ψ x) := by
   have : Nonempty M := ⟨x⟩
   have : Nonempty M₂ := ⟨Ψ x⟩
   have := finiteDimensional_of_injective_mfderiv hΨ
   refine (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
     (f := (mfderiv I I₂ Ψ x).toLinearMap) ?_).1 hΨ
-  simpa only [finrank_tangentSpace] using h.two_mul_finrank.symm.trans h₂.two_mul_finrank
+  rw [finrank_tangentSpace, finrank_tangentSpace, ← h.two_mul_finrank, ← h₂.two_mul_finrank, hdim]
 
 /-- **A section of a Lagrangian fibration is Lagrangian as soon as it is isotropic.** A
 differentiable section `s` of the projection `π` of a Lagrangian fibration is an immersion of the

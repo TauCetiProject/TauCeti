@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Action.Fibration
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Compact
-public import TauCeti.Topology.VectorBundle.Lattice
+public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.TorusBundle.Covering
 public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Quotient
@@ -32,8 +32,9 @@ Near every point of `B` there are action coordinates `a : B → ℝⁿ` with
 Their differentials are continuous covector fields, linearly independent because `Λ_b` is a full
 lattice. So the period lattice bundle is a covering space of `B`
 (`IsLagrangianTorusFibration.isCoveringMap_latticeProj_periodLattice`), by the general
-`TauCeti.isCoveringMap_latticeProj`. Lifting paths to this covering transports periods along paths
-in `B`: a homotopy class of paths from `x` to `y` gives a group isomorphism `Λ_x ≃+ Λ_y`
+`TauCeti.CotangentBundle.IsSmoothLatticeFamily.isCoveringMap_latticeProj`. Lifting paths to
+this covering transports periods along paths in `B`. A homotopy class of paths from `x` to `y`
+gives a group isomorphism `Λ_x ≃+ Λ_y`
 (`TauCeti.latticeMonodromy`), and loops at `x` give the **linear monodromy** of the fibration, the
 representation `π₁(B, x) → GL(Λ_x) ≅ GL(n, ℤ)` (`TauCeti.latticeMonodromyHom`).
 
@@ -95,19 +96,9 @@ near every point, the integer coordinates in the frame `2π da₁, …, 2π da�
 coordinates `a` identify it with the product of a neighbourhood and `ℤⁿ`. -/
 theorem isCoveringMap_latticeProj_periodLattice :
     IsCoveringMap (latticeProj (F →L[ℝ] ℝ) (E := fun b : B ↦ TangentSpace J b →L[ℝ] ℝ)
-      (h.periodLattice hσc)) := by
-  intro x
-  have := h.finiteDimensional_base x
-  refine isCoveringMap_latticeProj _ (ι := Fin (finrank ℝ F))
-    (by rw [Fintype.card_fin, ContinuousLinearMap.dual_finrank_eq]) (fun b₀ ↦ ?_) x
-  obtain ⟨a, V, hV, hb₀, -, hloc, hΛ⟩ := h.exists_periodLattice_eq_closure_mvfderiv hσc b₀
-  refine ⟨fun i b ↦ (2 * Real.pi) • mvfderiv J (fun c ↦ a c i) b, V, hV, hb₀,
-    fun i b hb ↦ ?_, fun b hb ↦ ⟨?_, hΛ b hb⟩⟩
-  · have hai : ContMDiffAt J 𝓘(ℝ) (0 + 1) (fun c ↦ a c i) b :=
-      ((contMDiffAt_pi_module_iff.1 (hloc b hb).contMDiffAt) i).of_le (by simp)
-    exact (continuousAt_const.smul_section
-      hai.contMDiffAt_totalSpaceMk_mvfderiv.continuousAt).continuousWithinAt
-  · exact h.linearIndependent_of_periodLattice_le_closure hσc (by simp) (hΛ b hb).le
+      (h.periodLattice hσc)) :=
+  (h.isSmoothLatticeFamily_periodLatticeFamily hσc).isCoveringMap_latticeProj
+    h.finiteDimensional_base
 
 variable {U : Set B} {g : B → ℝ}
 

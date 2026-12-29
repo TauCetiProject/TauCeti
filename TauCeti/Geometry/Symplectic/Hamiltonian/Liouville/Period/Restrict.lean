@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Naturalit
 public import TauCeti.Geometry.Symplectic.Manifold.Opens
 import Mathlib.Topology.LocalAtTarget
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.Geometry.Manifold.Submersion.LocalDiffeomorph
@@ -130,8 +129,7 @@ theorem coe_fiberAction_restrictPreimage (b : V) (α : F →L[ℝ] ℝ)
         V.comap ⟨π, h.contMDiff.continuous⟩) : M) =
       h.fiberAction hσc b α ⟨x, congrArg Subtype.val x.property⟩ := by
   have := (h.restrictPreimage V).apply_fiberAction_comp_mfderiv hσc
-    contMDiff_subtypeVal rfl (fun z ↦ (bijective_mfderiv_subtype_val z).surjective) rfl h b α x
-    ⟨x, congrArg Subtype.val x.property⟩ rfl
+    contMDiff_subtypeVal rfl (hdim := rfl) rfl h b α x ⟨x, congrArg Subtype.val x.property⟩ rfl
   have hα : (α.comp (mfderiv J J (Subtype.val : V → B) b) : F →L[ℝ] ℝ) = α :=
     α.comp_mfderiv_subtype_val
   rwa [hα] at this
@@ -142,7 +140,7 @@ theorem coe_fiberAction_restrictPreimage (b : V) (α : F →L[ℝ] ℝ)
 theorem periodLattice_restrictPreimage (b : V) :
     (h.restrictPreimage V).periodLattice (hσc.mpullback _ _) b = h.periodLattice hσc b := by
   have := (h.restrictPreimage V).periodLattice_eq_comap hσc
-    contMDiff_subtypeVal rfl (fun z ↦ (bijective_mfderiv_subtype_val z).surjective)
+    contMDiff_subtypeVal rfl rfl
     (g := (Subtype.val : V → B)) rfl h (b := b) Subtype.val_injective.injOn
   rw [this]
   ext α

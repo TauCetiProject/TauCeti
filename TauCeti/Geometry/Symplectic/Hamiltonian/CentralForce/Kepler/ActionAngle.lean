@@ -375,8 +375,8 @@ theorem exists_injective_actionAngle_centralForceEnergyMomentumMap_kepler (hm : 
   obtain ⟨s, hsm, hs, hsσ⟩ :=
     exists_lagrangian_section_centralForceEnergyMomentumMap_kepler b hm hκ hU
   obtain ⟨Φ, hΦ, hΦi, hΦσ, hΦa⟩ := (h.exists_injective_actionAngle_iff (2 * π) hσc
-    (a := keplerActionMap m κ ∘ Subtype.val) (by simp)).2
-      ⟨ha, hinj, hΛ, s, hsm, fun c ↦ Subtype.ext (hs c), hsσ⟩
+    (a := keplerActionMap m κ ∘ Subtype.val)).2
+      ⟨by simp, ha, hinj, hΛ, s, hsm, fun c ↦ Subtype.ext (hs c), hsσ⟩
   refine ⟨Φ, hΦ, hΦi, hΦσ, fun y ↦ ?_⟩
   rw [hΦa y]
   funext i
