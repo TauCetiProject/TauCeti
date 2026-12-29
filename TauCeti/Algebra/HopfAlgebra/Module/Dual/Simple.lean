@@ -136,7 +136,7 @@ variable (k H M) in
 the antipode or the dimension. -/
 theorem isSimpleModule_of_isSimpleModule_dual [IsSimpleModule H (Dual k H M)] :
     IsSimpleModule H M :=
-  isSimpleModule_of_linearEquiv_dual (dualEquiv k H M) fun h =>
+  isSimpleModule_of_addEquiv_dual (dualEquiv k H M).toAddEquiv fun h =>
     ⟨_, dualEquiv_smul_apply k H M h⟩
 
 /-- Over a Hopf algebra with surjective antipode, the contragredient dual of a finite-dimensional
@@ -160,7 +160,7 @@ contragredient is. Nothing is assumed about the dimension. -/
 theorem isSimpleModule_of_isSimpleModule_leftDual
     (hS : Function.Bijective (HopfAlgebra.antipode k : H →ₗ[k] H))
     [IsSimpleModule H (LeftDual k H M hS)] : IsSimpleModule H M :=
-  isSimpleModule_of_linearEquiv_dual (leftDualEquiv k H M hS) fun h =>
+  isSimpleModule_of_addEquiv_dual (leftDualEquiv k H M hS).toAddEquiv fun h =>
     ⟨_, leftDualEquiv_smul_apply k H M hS h⟩
 
 /-- Over a Hopf algebra with bijective antipode, the inverse-antipode contragredient of a
