@@ -9,8 +9,10 @@ public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.RingTheory.DividedPowers.RatAlgebra
 public import Mathlib.RingTheory.DividedPowers.SubDPIdeal
 public import TauCeti.RingTheory.FilteredAlgebra.Adjoin
-import Mathlib.NumberTheory.Padics.PadicVal.Basic
+import TauCeti.Algebra.Regular.NatCast
+import TauCeti.Data.Nat.Factorial.PFree.Basic
 import TauCeti.RingTheory.DividedPowers.DPMorphism
+import TauCeti.RingTheory.DividedPowers.RegularFactorial
 import TauCeti.RingTheory.DividedPowers.SubDPIdeal
 
 /-!
@@ -439,28 +441,30 @@ section Prime
 variable {R : Type*} [CommSemiring R] {I : Ideal R} (hI : DividedPowers I) {p : ℕ} [Fact p.Prime]
   {F : TauCeti.AlgFiltration R}
 
-/-- Let `g₀, g₁, …` satisfy `p g_{k + 1} = g_k ^ p`. If `g_k ∈ F.ideal (p ^ k)` for all `k`, then
-`g_k ^ m` is `p ^ v` times an element of `F.ideal (m p ^ k)`, where `v` is the multiplicity of `p`
-in `m!`. -/
-private theorem exists_mem_ideal_pow_multiplicity_factorial_mul_eq {g : ℕ → R}
-    (hg : ∀ k, (p : R) * g (k + 1) = g k ^ p) (hgF : ∀ k, g k ∈ F.ideal (p ^ k)) (m k : ℕ) :
-    ∃ w ∈ F.ideal (m * p ^ k), (p : R) ^ multiplicity p m.factorial * w = g k ^ m := by
+/-- Let the integers prime to `p` be units, and let `g₀, g₁, …` satisfy `p g_{k + 1} = g_k ^ p`. If
+`g_k ∈ F.ideal (p ^ k)` for all `k`, then `g_k ^ m` is `m!` times an element of
+`F.ideal (m p ^ k)`. -/
+private theorem exists_mem_ideal_factorial_mul_eq (hu : ∀ m : ℕ, p.Coprime m → IsUnit (m : R))
+    {g : ℕ → R} (hg : ∀ k, (p : R) * g (k + 1) = g k ^ p) (hgF : ∀ k, g k ∈ F.ideal (p ^ k))
+    (m k : ℕ) : ∃ w ∈ F.ideal (m * p ^ k), (m.factorial : R) * w = g k ^ m := by
   induction m using Nat.strong_induction_on generalizing k with
   | _ m ih =>
     obtain rfl | hm := Nat.eq_zero_or_pos m
     · exact ⟨1, by simp, by simp⟩
     obtain ⟨w, hw, hwg⟩ := ih (m / p) (Nat.div_lt_self hm (Fact.out : p.Prime).one_lt) (k + 1)
-    refine ⟨g k ^ (m % p) * w, ?_, ?_⟩
+    obtain ⟨c, hc⟩ := (hu _ ((Fact.out : p.Prime).coprime_pFreeFactorial m)).exists_right_inv
+    refine ⟨c * (g k ^ (m % p) * w), Ideal.mul_mem_left _ _ ?_, ?_⟩
     · convert F.mul_mem (SetLike.pow_mem_graded (m % p) (hgF k)) hw using 2
       conv_lhs => rw [← Nat.mod_add_div m p]
       rw [smul_eq_mul]
       ring
-    · have hv : multiplicity p m.factorial = multiplicity p (m / p).factorial + m / p := by
-        rw [← multiplicity_mul_div_factorial m, multiplicity_factorial_mul]
-      have hm' : g k ^ m = g k ^ (m % p) * (g k ^ p) ^ (m / p) := by
+    · have hm' : g k ^ m = g k ^ (m % p) * (g k ^ p) ^ (m / p) := by
         rw [← pow_mul, ← pow_add, Nat.mod_add_div]
-      rw [hv, hm', ← hg, mul_pow, ← hwg]
-      ring
+      rw [Nat.factorial_eq_pow_mul_factorial_mul_pFreeFactorial p m, hm', ← hg, mul_pow, ← hwg]
+      push_cast
+      calc _ = p ^ (m / p) * (m / p).factorial * (g k ^ (m % p) * w) *
+            (Nat.pFreeFactorial p m * c) := by ring
+        _ = _ := by rw [hc]; ring
 
 /-- **Divided powers from iterated ones**: let `p` be a nonzerodivisor of `R`, and let the integers
 prime to `p` be units. For `y ∈ R` write `g_k = y ^ (p ^ k) / p ^ (1 + p + ⋯ + p ^ (k - 1))` for the
@@ -482,20 +486,9 @@ theorem dpow_mem_ideal_of_natCast_pow_mul_eq (hp : IsLeftRegular (p : R))
       _ = (y ^ p ^ k) ^ p := by rw [← pow_mul, mul_comm (p ^ k), ← h]; ring
       _ = _ := by rw [← hg]; ring
   have hg0 : g 0 = y := by simpa using hg 0
-  obtain ⟨w, hw, hwy⟩ := exists_mem_ideal_pow_multiplicity_factorial_mul_eq hstep hgF m 0
-  have hfin : FiniteMultiplicity p m.factorial :=
-    Nat.finiteMultiplicity_iff.2 ⟨(Fact.out : p.Prime).ne_one, m.factorial_pos⟩
-  obtain ⟨c, hc, hpc⟩ := hfin.exists_eq_pow_mul_and_not_dvd
-  -- As `m! = p ^ v c`, the element `w` is `c` times the divided power, and `c` is a unit.
-  have hcw : (c : R) * hI.dpow m y = w := by
-    refine hp.pow (multiplicity p m.factorial) ?_
-    have h := hI.factorial_mul_dpow_eq_pow (n := m) hy
-    rw [hc] at h
-    push_cast at h
-    simp only
-    rw [hwy, hg0, ← h, mul_assoc]
-  rw [← (F.ideal m).unit_mul_mem_iff_mem
-    (hu c ((Fact.out : p.Prime).coprime_iff_not_dvd.2 hpc)), hcw]
+  obtain ⟨w, hw, hwy⟩ := exists_mem_ideal_factorial_mul_eq hu hstep hgF m 0
+  have hreg := hp.isSMulRegular.natCast_of_coprime_isUnit hu m.factorial_ne_zero
+  rw [(hI.dpow_eq_iff_of_isSMulRegular hreg hy).2 (by rw [hwy, hg0])]
   simpa using hw
 
 /-- Let `p` be a nonzerodivisor of `R`, let the integers prime to `p` be units, and let `I` be
