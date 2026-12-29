@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Presentation
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.McLaughlin.Basic
 import Mathlib.Algebra.Group.Subgroup.Pointwise
+import TauCeti.GroupTheory.OrderOfElement.InvMulInv
 import TauCeti.GroupTheory.Perm.Table
 
 /-!
@@ -105,10 +106,7 @@ private theorem relator2 : ⁅x⁻¹, y⁻¹⁆ ^ 5 = 1 :=
   Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 private theorem relator3 : s₁ ^ 11 = 1 := by
-  -- `b * a` is conjugate to `a * b`, so it has the same order
-  have h : orderOf (b * a) = 11 :=
-    (SemiconjBy.orderOf_eq a (mul_assoc a b a).symm).trans orderOf_a_mul_b
-  rw [s₁, ← mul_inv_rev, inv_pow, inv_eq_one, ← h, pow_orderOf_eq_one]
+  rw [s₁, ← orderOf_a_mul_b, ← orderOf_inv_mul_inv, pow_orderOf_eq_one]
 
 private theorem relator4 : s₂ ^ 12 = 1 :=
   Equiv.Perm.eq_one_of_table (by decide +kernel)

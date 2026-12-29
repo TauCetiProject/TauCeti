@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Presentation
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.Data.Fin.Tuple.Basic
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
+import TauCeti.GroupTheory.OrderOfElement.InvMulInv
 import TauCeti.GroupTheory.Perm.Table
 
 /-!
@@ -185,10 +186,7 @@ private theorem relator2 : (b⁻¹) ^ 5 = 1 := by
   simpa only [orderOf_inv, orderOf_b] using pow_orderOf_eq_one b⁻¹
 
 private theorem relator3 : s1 ^ 11 = 1 := by
-  -- `b * a` is conjugate to `a * b`, so it has the same order
-  have h : orderOf (b * a) = 11 :=
-    (SemiconjBy.orderOf_eq a (mul_assoc a b a).symm).trans orderOf_a_mul_b
-  rw [s1, ← mul_inv_rev, inv_pow, inv_eq_one, ← h, pow_orderOf_eq_one]
+  rw [s1, ← orderOf_a_mul_b, ← orderOf_inv_mul_inv, pow_orderOf_eq_one]
 
 private theorem relator4 : s2 ^ 10 = 1 :=
   Equiv.Perm.eq_one_of_table (by decide +kernel)
