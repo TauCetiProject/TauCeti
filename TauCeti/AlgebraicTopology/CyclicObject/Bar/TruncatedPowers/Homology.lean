@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
+public import TauCeti.AlgebraicTopology.CyclicObject.Bar.TruncatedPowers.Basic
 public import TauCeti.AlgebraicTopology.CyclicObject.Bar.TruncatedPowers.Periodicity
-import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Abel
 import TauCeti.Algebra.Homology.ComplexShape.Basic
 
 /-!
@@ -15,8 +16,9 @@ import TauCeti.Algebra.Homology.ComplexShape.Basic
 
 Let `Π_e = {0, 1, x, …, x ^ (e - 1)}` be the pointed monoid of truncated powers, with `e ≥ 1`, and
 let `B^cy(Π_e; s)` be the part of its reduced cyclic bar construction formed by the tuples whose
-exponents have sum `s`. This file computes the reduced homology of `B^cy(Π_e; s)` over a commutative
-ring `k` for `s ≥ 1`. Let `d = ⌊(s - 1) / e⌋`.
+exponents have sum `s`. This file computes the reduced homology of `B^cy(Π_e; s)` over a ring `k`
+for `s ≥ 1`. The ring is assumed to be commutative for the nonzero groups of the weights which `e`
+divides. Let `d = ⌊(s - 1) / e⌋`.
 
 * If `e` does not divide `s`, so that `s = d e + i` with `0 < i < e`, the homology is `k` in the
   degrees `2 d` and `2 d + 1`, and zero in the other degrees.
@@ -27,17 +29,15 @@ This is the homology of the cofibre of the projection
 `S^λ ∧ (𝕋 / C_{s/e})₊ → S^λ ∧ (𝕋 / C_s)₊` for a complex representation `λ` of the circle of
 dimension `d`, where the source is a point if `e` does not divide `s`. Hesselholt and Madsen prove
 that `B^cy(Π_e; s)` has this equivariant homotopy type, which is not shown here. The part of weight
-zero is `S⁰`. As `B^cy(Π_e)` is the wedge of its weight parts, the groups above are the summands of
-the Hochschild homology of `k[x] / (x ^ e)`
+zero is `S⁰` (`TauCeti.TruncatedPowerMonoid.constIsoDegreePartZero`). As `B^cy(Π_e)` is the wedge of
+its weight parts, the groups above are the summands of the Hochschild homology of `k[x] / (x ^ e)`
 (`TauCeti.reducedCyclicBar.isColimitHomologyWeightPart`).
 
-The proof reduces the degree by two and the weight by `e` with the periodicity map `S` and its
-section `J`, until the degree is zero or one.
+The proof reduces the degree by two and the weight by `e` with the periodicity map `S` and the
+map `J`, which is a section of `S` for `e > 1`, until the degree is zero or one.
 
 ## Main definitions
 
-* `TauCeti.TruncatedPowerMonoid.degreePart e s`: the weight part `B^cy(Π_e; s)`.
-* `TauCeti.TruncatedPowerMonoid.constIsoDegreePartZero`: the isomorphism `S⁰ ≅ B^cy(Π_e; 0)`.
 * `TauCeti.TruncatedPowerMonoid.evenChain`, `TauCeti.TruncatedPowerMonoid.oddChain`: the chains
   `J ^ m (x ^ i)` and `J ^ m (x ^ (i - 1), x)`. Every homology class is represented by a multiple of
   one of them. They are cycles, except possibly for the chain `J ^ (d + 1) (1)` of weight
@@ -72,7 +72,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Finset Opposite
+open CategoryTheory Finset
 
 universe u
 
@@ -81,86 +81,9 @@ namespace TauCeti.TruncatedPowerMonoid
 open reducedCyclicBar
 open SimplicialObject (reducedChains)
 
-variable {k : Type u} [CommRing k] {e n : ℕ}
+section Ring
 
-/-! ### Weights -/
-
-/-- The generator of `(y, R)` has weight `s` if the degrees of its entries have sum `s`. -/
-private lemma chainCons_mem {s : ℕ} {y : TruncatedPowerMonoid.{u} e}
-    {R : Fin n → TruncatedPowerMonoid.{u} e}
-    (h : y ≠ 0 → (∀ i, R i ≠ 0) → degree y + ∑ i, degree (R i) = s) :
-    chainCons k y R ∈ weightChains k n degree s :=
-  chainMk_mem_weightChains fun hx ↦ by
-    rw [Fin.sum_univ_succ]
-    simpa using h (hx 0) fun i ↦ by simpa using hx i.succ
-
-/-- If `(y, R)` has weight `s`, then the divided difference
-`∑_{j < a} (y x ^ (a - 1 - j), x, x ^ j, R)` has weight `s + a`. -/
-lemma dividedDifference_mem_weightChains {s a : ℕ} {y : TruncatedPowerMonoid.{u} e}
-    {R : Fin n → TruncatedPowerMonoid.{u} e}
-    (h : y ≠ 0 → (∀ i, R i ≠ 0) → degree y + ∑ i, degree (R i) = s) :
-    dividedDifference k a y R ∈ weightChains k (n + 2) degree (s + a) := by
-  rw [dividedDifference_def]
-  refine sum_mem fun j hj ↦ chainCons_mem fun hy hR ↦ ?_
-  have hj := mem_range.1 hj
-  have h₀ : (X : TruncatedPowerMonoid.{u} e) ≠ 0 := by simpa using hR 0
-  have h₁ : (X : TruncatedPowerMonoid.{u} e) ^ j ≠ 0 := by simpa using hR (Fin.succ 0)
-  have h₂ := h (left_ne_zero_of_mul hy) fun i ↦ by simpa using hR i.succ.succ
-  simp only [degree_mul_X_pow hy, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ,
-    degree_X (not_le.1 (X_eq_zero_iff.not.1 h₀)),
-    degree_X_pow (not_le.1 (X_pow_eq_zero_iff.not.1 h₁))]
-  omega
-
-/-- The section `J` raises the weight by `e`. -/
-lemma periodicitySection_mem_weightChains {s : ℕ}
-    {z : (barChains k e).X n} (hz : z ∈ weightChains k n degree s) :
-    periodicitySection k e n z ∈ weightChains k (n + 2) degree (s + e) := by
-  refine (weightChains_le_iff (Z := (weightChains k (n + 2) degree (s + e)).comap
-    (periodicitySection k e n))).2 (fun x _ hx ↦ ?_) hz
-  have h := periodicitySection_chainCons k (x 0) (Fin.tail x)
-  rw [chainCons, Fin.cons_self_tail] at h
-  rw [Submodule.mem_comap, h]
-  exact dividedDifference_mem_weightChains fun _ _ ↦ (Fin.sum_univ_succ _).symm.trans hx
-
-/-- The periodicity map sends the generator of a tuple of weight `s` to a chain of weight `s - e`,
-which is zero if `s < e`. -/
-private lemma periodicityMap_chainMk_mem {s : ℕ} {x : Fin (n + 3) → TruncatedPowerMonoid.{u} e}
-    (hx : ∑ i, degree (x i) = s) :
-    periodicityMap k e n (chainMk k x) ∈ weightChains k n degree (s - e) ∧
-      (s < e → periodicityMap k e n (chainMk k x) = 0) := by
-  cases x using Fin.consCases with | _ y R
-  cases R using Fin.consCases with | _ u R
-  cases R using Fin.consCases with | _ v R
-  rw [Fin.sum_univ_succ, Fin.sum_univ_succ, Fin.sum_univ_succ] at hx
-  simp only [Fin.cons_zero, Fin.cons_succ] at hx
-  induction u with
-  | zero => simp
-  | X_pow a ha =>
-  induction v with
-  | zero => simp
-  | X_pow b hb =>
-  rw [degree_X_pow ha, degree_X_pow hb] at hx
-  rw [periodicityMap_chainCons k ha hb]
-  split_ifs with h
-  · refine ⟨chainCons_mem fun hy _ ↦ ?_, fun _ ↦ by omega⟩
-    rw [degree_mul_X_pow hy]
-    omega
-  · simp
-
-/-- The periodicity map lowers the weight by `e`. -/
-lemma periodicityMap_mem_weightChains {s : ℕ}
-    {z : (barChains k e).X (n + 2)}
-    (hz : z ∈ weightChains k (n + 2) degree s) :
-    periodicityMap k e n z ∈ weightChains k n degree (s - e) :=
-  (weightChains_le_iff (Z := (weightChains k n degree (s - e)).comap
-    (periodicityMap k e n))).2 (fun _ _ hx ↦ (periodicityMap_chainMk_mem hx).1) hz
-
-/-- The periodicity map vanishes on the chains of weight less than `e`. -/
-lemma periodicityMap_eq_zero_of_lt {s : ℕ} (hs : s < e)
-    {z : (barChains k e).X (n + 2)}
-    (hz : z ∈ weightChains k (n + 2) degree s) : periodicityMap k e n z = 0 :=
-  (weightChains_le_iff (Z := LinearMap.ker (periodicityMap k e n))).2
-    (fun _ _ hx ↦ (periodicityMap_chainMk_mem hx).2 hs) hz
+variable {k : Type u} [Ring k] {e n : ℕ}
 
 /-! ### Generators and coefficients -/
 
@@ -252,7 +175,7 @@ lemma evenChain_mem_weightChains (m i : ℕ) :
   induction m with
   | zero =>
     rw [evenChain_zero]
-    refine chainCons_mem fun h _ ↦ ?_
+    refine chainCons_mem_weightChains fun h _ ↦ ?_
     rw [degree_X_pow (not_le.1 (X_pow_eq_zero_iff.not.1 h))]
     simp
   | succ m ih =>
@@ -265,7 +188,7 @@ lemma oddChain_mem_weightChains (m : ℕ) {i : ℕ} (hi : i ≠ 0) :
   induction m with
   | zero =>
     rw [oddChain_zero]
-    refine chainCons_mem fun h h' ↦ ?_
+    refine chainCons_mem_weightChains fun h h' ↦ ?_
     have h' : (X : TruncatedPowerMonoid.{u} e) ≠ 0 := by simpa using h' 0
     rw [degree_X_pow (not_le.1 (X_pow_eq_zero_iff.not.1 h)), Fin.sum_univ_one, Fin.cons_zero,
       degree_X (not_le.1 (X_eq_zero_iff.not.1 h'))]
@@ -315,22 +238,6 @@ private lemma d_two_mul_zero (z : (barChains k e).X (2 * 0)) :
     (barChains k e).d (2 * 0) (2 * 0 - 1) z = 0 := by
   rw [HomologicalComplex.shape _ _ _ (by simp)]
   exact LinearMap.zero_apply _
-
-/-- The periodicity map sends cycles to cycles. -/
-private lemma d_periodicityMap_eq_zero {z : (barChains k e).X (n + 3)}
-    (hd : (barChains k e).d (n + 3) (n + 2) z = 0) :
-    (barChains k e).d (n + 1) n (periodicityMap k e (n + 1) z) = 0 := by
-  rw [d_periodicityMap, hd, map_zero]
-
-/-- If `z` is a cycle and `S z` is homologous to `g`, then `z` is homologous to `J g`. -/
-private lemma exists_eq_periodicitySection_add_d {z : (barChains k e).X (n + 2)}
-    {g : (barChains k e).X n} (hd : (barChains k e).d (n + 2) (n + 1) z = 0)
-    (h : ∃ w, periodicityMap k e n z = g + (barChains k e).d (n + 1) n w) :
-    ∃ w, z = periodicitySection k e n g + (barChains k e).d (n + 3) (n + 2) w := by
-  obtain ⟨w, hw⟩ := exists_eq_periodicitySection_periodicityMap_add_d k hd
-  obtain ⟨w', hw'⟩ := h
-  refine ⟨periodicitySection k e (n + 1) w' + w, hw.trans ?_⟩
-  rw [hw', map_add, map_add, d_periodicitySection, add_assoc]
 
 /-- Every cycle of degree `2 m` and weight `m e + i` is homologous to a multiple of
 `J ^ m (x ^ i)`. -/
@@ -457,10 +364,10 @@ private lemma d_two_one_chainCons (g a b : ℕ) (R : Fin 0 → TruncatedPowerMon
         chainCons k (X ^ (g + a)) (Fin.cons (X ^ b) R) -
           (chainCons k (X ^ g) (Fin.cons (X ^ (a + b)) R) -
             chainCons k (X ^ (g + b)) (Fin.cons (X ^ a) R)) := by
-  rw [d_chainCons, positiveFaceSum_cons_cons, positiveFaceSum_cons, ← pow_add, ← pow_add, ← pow_add]
+  rw [d_chainCons_cons, positiveFaceSum_cons, mul_comm (X ^ b), ← pow_add, ← pow_add, ← pow_add]
 
-/-- The coefficient `∑ q` of the boundary of `(x ^ g, x ^ a, x ^ b)`: the contributions of the three
-faces cancel if `a + b < e`, and add up to `a + b` otherwise. -/
+/-- For `i ≤ e`, the functional `oddCoeff` in degree one sends the boundary of
+`(x ^ g, x ^ a, x ^ b)` to `e` if `a + b ≥ e` and `g + a + b = i`, and to zero otherwise. -/
 private lemma oddCoeff_d_two_one_chainCons {g a b i : ℕ} (hg : g < e) (ha : a < e) (hb : b < e)
     (hi : i ≤ e) (R : Fin 0 → TruncatedPowerMonoid.{u} e) :
     oddCoeff k e 0 i ((barChains k e).d 2 1 (chainCons k (X ^ g)
@@ -480,11 +387,11 @@ private lemma oddCoeff_d_two_one_chainCons {g a b i : ℕ} (hg : g < e) (ha : a 
         · exact ite_eq_left (by omega)
       rw [h₁, h₂, ite_eq_left (by omega), ite_eq_right (by omega)]
       push_cast
-      ring
+      abel
     · rw [ite_eq_left (by omega), ite_eq_right (by omega), ite_eq_left (by omega),
         ite_eq_left ⟨hab, h⟩, show e = a + b by omega]
       push_cast
-      ring
+      abel
   · rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
       ite_eq_right (by omega)]
     simp
@@ -563,43 +470,6 @@ lemma d_oddChain (m i : ℕ) :
     exact (d_periodicitySection k _).trans ((congrArg _ ih).trans (map_zero _))
 
 /-! ### The homology of the weight parts -/
-
-variable (e) in
-/-- The part `B^cy(Π_e; s)` of the reduced cyclic bar construction of `Π_e` formed by the tuples
-whose exponents have sum `s`. -/
-abbrev degreePart (s : ℕ) : ConnesCyclicObject Pointed.{u} :=
-  weightPart (degree : PointedMonoidWeight (TruncatedPowerMonoid.{u} e) ℕ) s
-
-/-- The only tuple of nonzero elements of weight zero is `(1, …, 1)`. -/
-private lemma eq_one_of_sum_degree_eq_zero {x : Fin (n + 1) → TruncatedPowerMonoid.{u} e}
-    (hx : ∀ i, x i ≠ 0) (h : id (List.ofFn fun i ↦ degree (x i)).sum = 0) : x = 1 :=
-  funext fun i ↦ by
-    rw [id_eq, List.sum_ofFn, Finset.sum_eq_zero_iff] at h
-    rw [← X_pow_degree (hx i), h i (Finset.mem_univ i), pow_zero, Pi.one_apply]
-
-variable (e) in
-/-- **The part of weight zero.** The only tuple of weight zero in each degree is `(1, …, 1)`, so
-`B^cy(Π_e; 0)` is the constant cyclic pointed set `S⁰`. -/
-def constIsoDegreePartZero [NeZero e] :
-    (Functor.const _).obj (typeToPointed.obj PUnit.{u + 1}) ≅ degreePart.{u} e 0 :=
-  constIsoTraceWeightPart degree id add_comm rfl eq_one_of_sum_degree_eq_zero
-
-/-- The isomorphism `S⁰ ≅ B^cy(Π_e; 0)` sends the element other than the basepoint to `(1, …, 1)`.
--/
-@[simp]
-lemma val_constIsoDegreePartZero_hom_app_some [NeZero e] (a : CyclicCategory) :
-    (((constIsoDegreePartZero.{u} e).hom.app (op a)).toFun (some PUnit.unit)).val =
-      reducedCyclicBar.mk 1 := by
-  rw [constIsoDegreePartZero,
-    val_constIsoTraceWeightPart_hom_app_some _ _ _ _ eq_one_of_sum_degree_eq_zero]
-
-/-- The isomorphism `B^cy(Π_e; 0) ≅ S⁰` sends every simplex other than the basepoint to the element
-of `S⁰` other than the basepoint. -/
-lemma constIsoDegreePartZero_inv_app_of_ne_point [NeZero e] {a : CyclicCategory}
-    {z : (degreePart.{u} e 0).obj (op a)} (hz : z ≠ ((degreePart.{u} e 0).obj (op a)).point) :
-    ((constIsoDegreePartZero.{u} e).inv.app (op a)).toFun z = some PUnit.unit := by
-  rw [constIsoDegreePartZero,
-    constIsoTraceWeightPart_inv_app_of_ne_point _ _ _ _ eq_one_of_sum_degree_eq_zero hz]
 
 /-- The functional `oddCoeff` is zero for `i = 0`. -/
 lemma oddCoeff_zero_right (m : ℕ) : oddCoeff k e m 0 = 0 := by
@@ -767,7 +637,7 @@ private lemma mul_evenCoeff_eq_zero [NeZero e] (m : ℕ) {z : (barChains k e).X 
     exact (add_eq_left.2 (HomologicalComplex.d_comp_d_apply _ _ _ _ w)).symm
   have h' := congrArg (oddCoeff k e m e) h
   rwa [map_smul, oddCoeff_oddChain he m (NeZero.ne e) le_rfl, map_zero, smul_eq_mul, mul_one,
-    mul_comm] at h'
+    ← (Nat.cast_commute e _).eq] at h'
 
 /-- The reduced homology of `B^cy(Π_e; (d + 1) e)` vanishes in the degrees other than `2 d + 1` and
 `2 d + 2`. -/
@@ -781,7 +651,13 @@ theorem isZero_reducedHomology_degreePart_succ_mul (h₀ : j ≠ 2 * d + 1) (h�
     Nat.mul_le_mul_right_iff he]
   omega
 
-variable [NeZero e]
+end Homology
+
+end Ring
+
+section CommRing
+
+variable (k : Type u) [CommRing k] {e d : ℕ} [NeZero e]
 
 /-- **The homology in degree `2 d + 1`, for weights divisible by `e`.** The reduced homology of
 `B^cy(Π_e; (d + 1) e)` in degree `2 d + 1` is `k / e`. -/
@@ -822,7 +698,8 @@ lemma degreePartSuccMulHomologyOddEquiv_moduleCatKerHomologyClass
     degreePartSuccMulHomologyOddEquiv k (HomologicalComplex.moduleCatKerHomologyClass _ rfl z) =
       Ideal.Quotient.mk (Ideal.span {(e : k)})
         (oddCoeff k e d e ((weightPartChainι k degree ((d + 1) * e)).f (2 * d + 1) z)) :=
-  coe_weightPartHomologyEquiv_moduleCatKerHomologyClass ..
+  (coe_weightPartHomologyEquiv_moduleCatKerHomologyClass ..).trans <| by
+    rw [LinearMap.comp_apply, Submodule.mkQ_apply, Ideal.Quotient.mk_eq_mk]
 
 /-- **The homology in degree `2 d + 2`, for weights divisible by `e`.** The reduced homology of
 `B^cy(Π_e; (d + 1) e)` in degree `2 d + 2` is the `e`-torsion of `k`. -/
@@ -863,6 +740,6 @@ lemma coe_degreePartSuccMulHomologyEvenEquiv_moduleCatKerHomologyClass
         evenCoeff k e (d + 1) 0 ((weightPartChainι k degree ((d + 1) * e)).f (2 * d + 2) z) :=
   coe_weightPartHomologyEquiv_moduleCatKerHomologyClass ..
 
-end Homology
+end CommRing
 
 end TauCeti.TruncatedPowerMonoid

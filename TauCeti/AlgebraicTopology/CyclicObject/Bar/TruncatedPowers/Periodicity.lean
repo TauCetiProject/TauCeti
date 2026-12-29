@@ -14,39 +14,51 @@ import Mathlib.Tactic.Abel
 
 Let `Π_e = {0, 1, x, …, x ^ (e - 1)}` be the pointed monoid of truncated powers
 (`TauCeti.TruncatedPowerMonoid`), whose pointed monoid algebra is `k[x] / (x ^ e)`. The Hochschild
-homology of a truncated polynomial algebra is periodic of period two. This file proves the
-periodicity on the reduced chains of the cyclic bar construction `B^cy(Π_e)`, by explicit formulas.
+homology of a truncated polynomial algebra is periodic of period two in positive degrees. This file
+proves the periodicity on the reduced chains of the cyclic bar construction `B^cy(Π_e)`, by explicit
+formulas. The formulas are for tuples of nonzero elements; the generator of a tuple with a zero
+entry is zero.
 
-The periodicity map lowers the degree by two and removes the two entries after the first one:
-`S (y, x ^ a, x ^ b, R) = (y x ^ (a + b - e), R)` if `a + b ≥ e`, and `0` otherwise. It is the cap
-product with the generator in degree two of the Hochschild cohomology of `k[x] / (x ^ e)`. In the
-other direction let `J (y, R) = ∑_{j < e} (y x ^ (e - 1 - j), x, x ^ j, R)`. Then `S J = 1` for
-`e > 1`, and there is a homotopy `h` with `d h + h d = -1 + s₀ d₀ + J S`. Since the image of `s₀` is
-degenerate, every cycle `z` of degree at least two is homologous to `J (S z)`.
+The periodicity map lowers the degree by two and removes the two entries after the first one: for
+`a, b < e` let `S (y, x ^ a, x ^ b, R) = (y x ^ (a + b - e), R)` if `a + b ≥ e`, and `0` otherwise.
+It is the cap product with the generator in degree two of the Hochschild cohomology of
+`k[x] / (x ^ e)`. In the other direction let
+`J (y, R) = ∑_{j < e} (y x ^ (e - 1 - j), x, x ^ j, R)`. Then `S J = 1` for `e > 1`, and there is a
+homotopy `h` with `d h + h d = -1 + s₀ d₀ + J S` in degrees at least two, given by
+`h (y, x ^ a, R) = ∑_{j < a} (y x ^ (a - 1 - j), x, x ^ j, R)` for `a < e`. Since the image of `s₀`
+is degenerate, every cycle `z` of degree at least two is homologous to `J (S z)`.
 
-All chains here are sums `∑_{j < a} (y x ^ (a - 1 - j), x, x ^ j, R)`, which are the divided
-differences of `x ^ a`; the identities follow from the additivity of these sums in `a`.
+The maps `J` and `h` are both constructed from the chains
+`∑_{j < a} (y x ^ (a - 1 - j), x, x ^ j, R)`, the divided differences of `x ^ a`. These satisfy a
+Leibniz rule for the product `x ^ (a + b) = x ^ a x ^ b`, from which the identities follow.
+
+The map `S` lowers the weight, which is the sum of the exponents of a tuple, by `e`, and `J` raises
+it by `e`.
 
 ## Main definitions
 
 * `TauCeti.TruncatedPowerMonoid.dividedDifference k a y R`: the chain
   `∑_{j < a} (y x ^ (a - 1 - j), x, x ^ j, R)`.
 * `TauCeti.TruncatedPowerMonoid.periodicityMap k e n`: the map `S`.
-* `TauCeti.TruncatedPowerMonoid.periodicitySection k e n`: the map `J`.
+* `TauCeti.TruncatedPowerMonoid.periodicitySection k e n`: the map `J`, a section of `S` for
+  `e > 1`.
 * `TauCeti.TruncatedPowerMonoid.periodicityHomotopy k e n`: the homotopy `h`.
 
 ## Main results
 
+* `TauCeti.TruncatedPowerMonoid.dividedDifference_add`: the Leibniz rule.
 * `TauCeti.TruncatedPowerMonoid.d_periodicityMap`,
   `TauCeti.TruncatedPowerMonoid.d_periodicitySection`: the maps commute with the differentials, the
   second one in positive degrees.
 * `TauCeti.TruncatedPowerMonoid.d_periodicitySection_zero`: in degree zero, the differential of
   `J (y)` is `e (y x ^ (e - 1), x)`.
-* `TauCeti.TruncatedPowerMonoid.periodicityMap_periodicitySection`: `S J = 1`.
+* `TauCeti.TruncatedPowerMonoid.periodicityMap_periodicitySection`: `S J = 1` for `e > 1`.
 * `TauCeti.TruncatedPowerMonoid.d_periodicityHomotopy_add`: the homotopy formula
   `d h + h d = -1 + s₀ d₀ + J S` in degrees at least two.
 * `TauCeti.TruncatedPowerMonoid.exists_eq_periodicitySection_periodicityMap_add_d`: a cycle `z` of
   degree at least two is homologous to `J (S z)`.
+* `TauCeti.TruncatedPowerMonoid.periodicityMap_mem_weightChains`,
+  `TauCeti.TruncatedPowerMonoid.periodicitySection_mem_weightChains`: the effect on weights.
 
 ## References
 
@@ -180,7 +192,7 @@ lemma d_dividedDifference_two_one (a : ℕ) (y : TruncatedPowerMonoid.{u} e)
     rw [mul_assoc, ← pow_add, show a - 1 - j + j = a - 1 by omega]
   rw [← sum_chainCons_sub_chainCons, dividedDifference, map_sum, h, ← sum_add_distrib]
   refine sum_congr rfl fun j _ ↦ ?_
-  rw [d_chainCons, positiveFaceSum_cons_cons, positiveFaceSum_cons]
+  rw [d_chainCons_cons, positiveFaceSum_cons, mul_comm (X ^ j)]
   abel
 
 /-! ### The operators -/
@@ -197,7 +209,8 @@ private lemma eq_zero_of_le_degree {a : TruncatedPowerMonoid.{u} e} (h : e ≤ d
 
 variable (e n)
 
-/-- The homotopy `h (y, x ^ a, R) = ∑_{j < a} (y x ^ (a - 1 - j), x, x ^ j, R)`. -/
+/-- The homotopy `h`: for `a < e` it sends `(y, x ^ a, R)` to
+`∑_{j < a} (y x ^ (a - 1 - j), x, x ^ j, R)`. Tuples with a zero entry are sent to zero. -/
 def periodicityHomotopy : (barChains k e).X (n + 1) →ₗ[k]
     (barChains k e).X (n + 2) :=
   chainDesc (fun x ↦ dividedDifference k (degree (x 1)) (x 0) (Fin.tail (Fin.tail x)))
@@ -210,7 +223,8 @@ def periodicityHomotopy : (barChains k e).X (n + 1) →ₗ[k]
             dividedDifference_zero_left]
         | succ i => exact dividedDifference_eq_zero k _ _ i hi
 
-/-- The section `J (y, R) = ∑_{j < e} (y x ^ (e - 1 - j), x, x ^ j, R)` of the periodicity map. -/
+/-- The map `J (y, R) = ∑_{j < e} (y x ^ (e - 1 - j), x, x ^ j, R)`. For `e > 1` it is a section of
+the periodicity map (`periodicityMap_periodicitySection`). -/
 def periodicitySection : (barChains k e).X n →ₗ[k]
     (barChains k e).X (n + 2) :=
   chainDesc (fun x ↦ dividedDifference k e (x 0) (Fin.tail x)) fun x i hi ↦ by
@@ -218,8 +232,9 @@ def periodicitySection : (barChains k e).X n →ₗ[k]
     | zero => rw [hi, dividedDifference_zero]
     | succ i => exact dividedDifference_eq_zero k _ _ i hi
 
-/-- The periodicity map: `S (y, x ^ a, x ^ b, R)` is `(y x ^ (a + b - e), R)` if `a + b ≥ e`, and
-`0` otherwise. -/
+/-- The periodicity map `S`: for `a, b < e` it sends `(y, x ^ a, x ^ b, R)` to
+`(y x ^ (a + b - e), R)` if `a + b ≥ e`, and to `0` otherwise. Tuples with a zero entry are sent to
+zero. -/
 def periodicityMap : (barChains k e).X (n + 2) →ₗ[k]
     (barChains k e).X n :=
   chainDesc (fun x ↦ if e ≤ degree (x 1) + degree (x 2) then
@@ -246,7 +261,7 @@ def periodicityMap : (barChains k e).X (n + 2) →ₗ[k]
 
 variable {e n}
 
-/-- The value of the homotopy on `(y, x ^ a, R)`. -/
+/-- The value of the homotopy on `(y, x ^ a, R)`, for `a < e`. -/
 lemma periodicityHomotopy_chainCons {a : ℕ} (ha : a < e) (y : TruncatedPowerMonoid.{u} e)
     (R : Fin n → TruncatedPowerMonoid.{u} e) :
     periodicityHomotopy k e n (chainCons k y (Fin.cons (X ^ a) R)) = dividedDifference k a y R := by
@@ -260,7 +275,7 @@ lemma periodicitySection_chainCons (y : TruncatedPowerMonoid.{u} e)
   refine (chainDesc_mk _ _ _).trans ?_
   simp
 
-/-- The value of `S` on `(y, x ^ a, x ^ b, R)`. -/
+/-- The value of `S` on `(y, x ^ a, x ^ b, R)`, for `a, b < e`. -/
 lemma periodicityMap_chainCons {a b : ℕ} (ha : a < e) (hb : b < e) (y : TruncatedPowerMonoid.{u} e)
     (R : Fin n → TruncatedPowerMonoid.{u} e) :
     periodicityMap k e n (chainCons k y
@@ -298,25 +313,27 @@ private lemma d_periodicityHomotopy_add_chainCons (y u v : TruncatedPowerMonoid.
       chainCons_cons_cons_zero ..
     simp [h]
   | X_pow b hb =>
-  have h₁ := map_positiveFaceSum (periodicityHomotopy k e n)
+  -- The value of `h` on the boundary, by faces.
+  have h_faces := map_positiveFaceSum (periodicityHomotopy k e n)
     (fun y' (R' : Fin n → TruncatedPowerMonoid.{u} e) ↦ chainCons k y' (Fin.cons (X ^ a) R')) y
     (Fin.cons (X ^ b) R)
-  simp only [periodicityHomotopy_chainCons k ha] at h₁
+  have h_d := congrArg (periodicityHomotopy k e n) (d_chainCons_cons (k := k) y (X ^ a) (X ^ b) R)
+  simp only [periodicityHomotopy_chainCons k ha] at h_faces
+  simp only [map_sub, h_faces, periodicityHomotopy_chainCons k hb, ← pow_add] at h_d
   -- The two contributions of the product `x ^ a x ^ b` add up to a divided difference.
-  have h₂ : periodicityHomotopy k e n (chainCons k y (Fin.cons (X ^ (a + b)) R)) +
+  have h_prod : periodicityHomotopy k e n (chainCons k y (Fin.cons (X ^ (a + b)) R)) +
       periodicitySection k e n (if e ≤ a + b then chainCons k (y * X ^ (a + b - e)) R else 0) =
         dividedDifference k (a + b) y R := by
     split_ifs with hab
     · rw [X_pow_eq_zero_iff.2 hab, chainCons_cons_zero, map_zero, zero_add,
         periodicitySection_chainCons, dividedDifference_of_le k hab]
     · rw [periodicityHomotopy_chainCons k (not_le.1 hab), map_zero, add_zero]
-  rw [← eq_sub_iff_add_eq'] at h₂
-  rw [periodicityHomotopy_chainCons k ha, d_dividedDifference_cons, d_chainCons,
-    positiveFaceSum_cons_cons, map_sub, map_sub, h₁, periodicityHomotopy_chainCons k hb,
-    periodicityMap_chainCons k ha hb, ← pow_add, h₂, dividedDifference_add]
+  rw [dividedDifference_add, ← eq_sub_iff_add_eq'] at h_prod
+  rw [h_d, periodicityHomotopy_chainCons k ha, d_dividedDifference_cons,
+    periodicityMap_chainCons k ha hb, h_prod]
   abel
 
-/-- In positive degrees, the section `J` commutes with the differentials. -/
+/-- In positive degrees, the map `J` commutes with the differentials. -/
 theorem d_periodicitySection (z : (barChains k e).X (n + 1)) :
     (barChains k e).d (n + 3) (n + 2)
         (periodicitySection k e (n + 1) z) =
@@ -329,14 +346,18 @@ theorem d_periodicitySection (z : (barChains k e).X (n + 1)) :
   cases R using Fin.consCases with | _ v R
   rw [LinearMap.comp_apply, LinearMap.comp_apply]
   obtain ⟨b, rfl⟩ := v.exists_eq_X_pow
-  have h₁ := map_positiveFaceSum (periodicitySection k e n) (chainCons k) y (Fin.cons (X ^ b) R)
-  simp only [periodicitySection_chainCons] at h₁
-  have h₂ := dividedDifference_add k e b y R
-  rw [X_pow_self, mul_zero, dividedDifference_zero, zero_add,
-    dividedDifference_of_le k (Nat.le_add_right e b), Nat.add_sub_cancel_left] at h₂
-  rw [periodicitySection_chainCons, d_dividedDifference_cons, d_chainCons, map_sub, h₁,
-    periodicitySection_chainCons, X_pow_self, mul_zero, chainCons_zero, chainCons_cons_zero,
-    sub_zero, zero_add, h₂]
+  -- The value of `J` on the boundary, by faces.
+  have h_faces := map_positiveFaceSum (periodicitySection k e n) (chainCons k) y
+    (Fin.cons (X ^ b) R)
+  have h_d := congrArg (periodicitySection k e n) (d_chainCons (k := k) y (X ^ b) R)
+  simp only [periodicitySection_chainCons] at h_faces
+  simp only [map_sub, h_faces, periodicitySection_chainCons] at h_d
+  -- Both ways to multiply with `x ^ b` give the same divided difference, as `x ^ e = 0`.
+  have h_sum := dividedDifference_add k e b y R
+  rw [dividedDifference_of_le k (Nat.le_add_right e b), Nat.add_sub_cancel_left] at h_sum
+  rw [h_d, h_sum, periodicitySection_chainCons, d_dividedDifference_cons]
+  simp only [X_pow_self, mul_zero, chainCons_zero, chainCons_cons_zero, dividedDifference_zero,
+    sub_zero, zero_add]
 
 /-- In degree zero, the differential of `J (y)` is `e (y x ^ (e - 1), x)`. -/
 theorem d_periodicitySection_zero (y : TruncatedPowerMonoid.{u} e)
@@ -398,21 +419,31 @@ theorem d_periodicityMap (z : (barChains k e).X (n + 3)) :
           Fin (n + 3) → TruncatedPowerMonoid.{u} e)) = 0 := chainMk_eq_zero 3 rfl
     simp [h]
   | X_pow c hc =>
-  have h := map_positiveFaceSum (periodicityMap k e n)
+  -- The value of `S` on the boundary, by faces.
+  have h_faces := map_positiveFaceSum (periodicityMap k e n)
     (fun y' (R' : Fin n → TruncatedPowerMonoid.{u} e) ↦ chainCons k y'
       (Fin.cons (X ^ a) (Fin.cons (X ^ b) R' : Fin (n + 1) → TruncatedPowerMonoid.{u} e))) y
     (Fin.cons (X ^ c) R)
-  simp only [periodicityMap_chainCons k ha hb] at h
+  have h_d := congrArg (periodicityMap k e n)
+    (d_chainCons_cons (k := k) y (X ^ a) (X ^ b) (Fin.cons (X ^ c) R))
+  simp only [periodicityMap_chainCons k ha hb] at h_faces
+  simp only [positiveFaceSum_cons_cons, map_sub, h_faces, ← pow_add,
+    periodicityMap_chainCons_X_pow] at h_d
   -- The exponents of the coefficient in the values of `S` on the first two faces agree.
-  have h' : (if b < e ∧ c < e ∧ e ≤ b + c then chainCons k (y * X ^ a * X ^ (b + c - e)) R else 0) =
-      if b < e ∧ c < e ∧ e ≤ b + c then chainCons k (y * X ^ (a + b + c - e)) R else 0 :=
+  have h_coeff :
+      (if b < e ∧ c < e ∧ e ≤ b + c then chainCons k (y * X ^ a * X ^ (b + c - e)) R else 0) =
+        if b < e ∧ c < e ∧ e ≤ b + c then chainCons k (y * X ^ (a + b + c - e)) R else 0 :=
     ite_congr rfl (fun h ↦ by
       rw [mul_assoc, ← pow_add, show a + (b + c - e) = a + b + c - e by omega]) fun _ ↦ rfl
-  rw [periodicityMap_chainCons k ha hb, d_ite_chainCons, d_chainCons, positiveFaceSum_cons_cons,
-    positiveFaceSum_cons_cons, map_sub, map_sub, map_sub, h, periodicityMap_chainCons_X_pow,
-    ← pow_add, ← pow_add, periodicityMap_chainCons_X_pow, periodicityMap_chainCons_X_pow, h',
-    ← add_assoc a b c]
+  rw [h_d, h_coeff, periodicityMap_chainCons k ha hb, d_ite_chainCons, ← add_assoc a b c]
   split_ifs <;> first | omega | simp
+
+variable {k} in
+/-- The periodicity map sends cycles to cycles. -/
+lemma d_periodicityMap_eq_zero {z : (barChains k e).X (n + 3)}
+    (hd : (barChains k e).d (n + 3) (n + 2) z = 0) :
+    (barChains k e).d (n + 1) n (periodicityMap k e (n + 1) z) = 0 := by
+  rw [d_periodicityMap, hd, map_zero]
 
 /-- For `e > 1`, the map `J` is a section of the periodicity map. -/
 theorem periodicityMap_periodicitySection (he : 1 < e)
@@ -467,6 +498,17 @@ theorem exists_eq_periodicitySection_periodicityMap_add_d
   rw [map_sub, hw, h]
   abel
 
+variable {k} in
+/-- If `z` is a cycle and `S z` is homologous to `g`, then `z` is homologous to `J g`. -/
+lemma exists_eq_periodicitySection_add_d {z : (barChains k e).X (n + 2)}
+    {g : (barChains k e).X n} (hd : (barChains k e).d (n + 2) (n + 1) z = 0)
+    (h : ∃ w, periodicityMap k e n z = g + (barChains k e).d (n + 1) n w) :
+    ∃ w, z = periodicitySection k e n g + (barChains k e).d (n + 3) (n + 2) w := by
+  obtain ⟨w, hw⟩ := exists_eq_periodicitySection_periodicityMap_add_d k hd
+  obtain ⟨w', hw'⟩ := h
+  refine ⟨periodicitySection k e (n + 1) w' + w, hw.trans ?_⟩
+  rw [hw', map_add, map_add, d_periodicitySection, add_assoc]
+
 /-- Every generator `(y, x ^ a)` of degree one is homologous to `a (y x ^ (a - 1), x)`. -/
 theorem exists_chainCons_eq_nsmul_add_d (a : ℕ) (y : TruncatedPowerMonoid.{u} e)
     (R : Fin 0 → TruncatedPowerMonoid.{u} e) :
@@ -477,5 +519,77 @@ theorem exists_chainCons_eq_nsmul_add_d (a : ℕ) (y : TruncatedPowerMonoid.{u} 
   refine ⟨w - dividedDifference k a y R, ?_⟩
   rw [map_sub, hw, firstFaceDegeneracy_chainCons, d_dividedDifference_two_one]
   abel
+
+/-! ### Weights -/
+
+variable {k}
+
+/-- If `(y, R)` has weight `s`, then the divided difference
+`∑_{j < a} (y x ^ (a - 1 - j), x, x ^ j, R)` has weight `s + a`. -/
+lemma dividedDifference_mem_weightChains {s a : ℕ} {y : TruncatedPowerMonoid.{u} e}
+    {R : Fin n → TruncatedPowerMonoid.{u} e}
+    (h : y ≠ 0 → (∀ i, R i ≠ 0) → degree y + ∑ i, degree (R i) = s) :
+    dividedDifference k a y R ∈ weightChains k (n + 2) degree (s + a) := by
+  rw [dividedDifference_def]
+  refine sum_mem fun j hj ↦ chainCons_mem_weightChains fun hy hR ↦ ?_
+  have hj := mem_range.1 hj
+  have h₀ : (X : TruncatedPowerMonoid.{u} e) ≠ 0 := by simpa using hR 0
+  have h₁ : (X : TruncatedPowerMonoid.{u} e) ^ j ≠ 0 := by simpa using hR (Fin.succ 0)
+  have h₂ := h (left_ne_zero_of_mul hy) fun i ↦ by simpa using hR i.succ.succ
+  simp only [degree_mul_X_pow hy, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ,
+    degree_X (not_le.1 (X_eq_zero_iff.not.1 h₀)),
+    degree_X_pow (not_le.1 (X_pow_eq_zero_iff.not.1 h₁))]
+  omega
+
+/-- The map `J` raises the weight by `e`. -/
+lemma periodicitySection_mem_weightChains {s : ℕ}
+    {z : (barChains k e).X n} (hz : z ∈ weightChains k n degree s) :
+    periodicitySection k e n z ∈ weightChains k (n + 2) degree (s + e) := by
+  refine (weightChains_le_iff (Z := (weightChains k (n + 2) degree (s + e)).comap
+    (periodicitySection k e n))).2 (fun x _ hx ↦ ?_) hz
+  have h := periodicitySection_chainCons k (x 0) (Fin.tail x)
+  rw [chainCons, Fin.cons_self_tail] at h
+  rw [Submodule.mem_comap, h]
+  exact dividedDifference_mem_weightChains fun _ _ ↦ (Fin.sum_univ_succ _).symm.trans hx
+
+/-- The periodicity map sends the generator of a tuple of weight `s` to a chain of weight `s - e`,
+which is zero if `s < e`. -/
+private lemma periodicityMap_chainMk_mem {s : ℕ} {x : Fin (n + 3) → TruncatedPowerMonoid.{u} e}
+    (hx : ∑ i, degree (x i) = s) :
+    periodicityMap k e n (chainMk k x) ∈ weightChains k n degree (s - e) ∧
+      (s < e → periodicityMap k e n (chainMk k x) = 0) := by
+  cases x using Fin.consCases with | _ y R
+  cases R using Fin.consCases with | _ u R
+  cases R using Fin.consCases with | _ v R
+  rw [Fin.sum_univ_succ, Fin.sum_univ_succ, Fin.sum_univ_succ] at hx
+  simp only [Fin.cons_zero, Fin.cons_succ] at hx
+  induction u with
+  | zero => simp
+  | X_pow a ha =>
+  induction v with
+  | zero => simp
+  | X_pow b hb =>
+  rw [degree_X_pow ha, degree_X_pow hb] at hx
+  rw [periodicityMap_chainCons k ha hb]
+  split_ifs with h
+  · refine ⟨chainCons_mem_weightChains fun hy _ ↦ ?_, fun _ ↦ by omega⟩
+    rw [degree_mul_X_pow hy]
+    omega
+  · simp
+
+/-- The periodicity map lowers the weight by `e`. -/
+lemma periodicityMap_mem_weightChains {s : ℕ}
+    {z : (barChains k e).X (n + 2)}
+    (hz : z ∈ weightChains k (n + 2) degree s) :
+    periodicityMap k e n z ∈ weightChains k n degree (s - e) :=
+  (weightChains_le_iff (Z := (weightChains k n degree (s - e)).comap
+    (periodicityMap k e n))).2 (fun _ _ hx ↦ (periodicityMap_chainMk_mem hx).1) hz
+
+/-- The periodicity map vanishes on the chains of weight less than `e`. -/
+lemma periodicityMap_eq_zero_of_lt {s : ℕ} (hs : s < e)
+    {z : (barChains k e).X (n + 2)}
+    (hz : z ∈ weightChains k (n + 2) degree s) : periodicityMap k e n z = 0 :=
+  (weightChains_le_iff (Z := LinearMap.ker (periodicityMap k e n))).2
+    (fun _ _ hx ↦ (periodicityMap_chainMk_mem hx).2 hs) hz
 
 end TauCeti.TruncatedPowerMonoid

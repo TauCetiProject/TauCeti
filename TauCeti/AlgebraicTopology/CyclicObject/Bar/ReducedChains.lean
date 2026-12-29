@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.AlgebraicTopology.CyclicObject.Bar.Weight
 public import TauCeti.AlgebraicTopology.SimplicialObject.ReducedHomology
 public import TauCeti.RingTheory.CyclicCohomology.PositiveFaceSum
-import Mathlib.Tactic.Abel
 import TauCeti.AlgebraicTopology.DoldKan.ModuleCat
 
 /-!
@@ -39,16 +38,19 @@ fixed degree from a linear map on the chains of `B^cy(P)` which detects the cycl
 
 ## Main results
 
-* `TauCeti.reducedCyclicBar.d_chainMk`, `TauCeti.reducedCyclicBar.d_chainCons`: the differential.
+* `TauCeti.reducedCyclicBar.d_chainMk`, `TauCeti.reducedCyclicBar.d_chainCons`,
+  `TauCeti.reducedCyclicBar.d_chainCons_cons`: the differential.
 * `TauCeti.reducedCyclicBar.d_one_zero`: the differential from degree one to degree zero vanishes
   if `P` is commutative.
+* `TauCeti.reducedCyclicBar.d_firstFaceDegeneracy`: in positive degrees, the composite `s₀ d₀`
+  commutes with the differentials.
 * `TauCeti.reducedCyclicBar.exists_d_eq_firstFaceDegeneracy`: the chain `s₀ d₀ z` is a boundary if
   it is a cycle.
 * `TauCeti.reducedCyclicBar.range_weightPartChainι`: the chains of the weight part are those of
   weight `m`.
 * `TauCeti.reducedCyclicBar.weightPartChainι_weightPartChainπ_chainMk_of_eq`,
   `TauCeti.reducedCyclicBar.weightPartChainπ_chainMk_of_ne`: the retraction keeps the tuples of
-  weight `m` and kills the tuples of nonzero elements of another weight.
+  weight `m` and kills those of another weight.
 * `TauCeti.reducedCyclicBar.isZero_reducedHomology_weightPart`: the reduced homology of
   `B^cy(P; m)` vanishes in a degree in which every cycle of weight `m` is a boundary.
 -/
@@ -78,6 +80,13 @@ variable {P} {n : ℕ}
 tuple is zero. -/
 def chainMk (x : Fin (n + 1) → P) : (chainComplex k P).X n :=
   reducedFreeMk (R := k) (X := (reducedCyclicBar P).obj (op (.mk n))) (mk (a := .mk n) x)
+
+/-- The generator of a tuple `x` is that of the simplex `mk x` of `B^cy(P)` in the reduced free
+module. -/
+lemma chainMk_def (x : Fin (n + 1) → P) :
+    chainMk k x =
+      reducedFreeMk (R := k) (X := (reducedCyclicBar P).obj (op (.mk n))) (mk (a := .mk n) x) :=
+  (rfl)
 
 /-- The generator of the tuple with first entry `y`, followed by the entries of `R`. -/
 abbrev chainCons (y : P) (R : Fin n → P) : (chainComplex k P).X n :=
@@ -161,13 +170,23 @@ lemma d_chainCons (y u : P) (R : Fin n → P) :
       chainCons k (y * u) R - positiveFaceSum (chainCons k) y (Fin.cons u R) :=
   (d_chainMk _).trans (sum_neg_one_pow_smul_hochschildFace_cons_cons (chainMk k) y u R)
 
+/-- The differential of the generator of `(y, u, v, R)` in terms of its first two faces
+`(y u, v, R)` and `(y, u v, R)`. The other faces do not change the entry `u`. -/
+lemma d_chainCons_cons (y u v : P) (R : Fin n → P) :
+    (chainComplex k P).d (n + 2) (n + 1)
+        (chainCons k y (Fin.cons u (Fin.cons v R : Fin (n + 1) → P))) =
+      chainCons k (y * u) (Fin.cons v R) - (chainCons k y (Fin.cons (u * v) R) -
+        positiveFaceSum (fun y' (R' : Fin n → P) ↦ chainCons k y' (Fin.cons u R')) y
+          (Fin.cons v R)) := by
+  rw [d_chainCons, positiveFaceSum_cons_cons]
+
 /-- For a commutative monoid with zero, the differential from degree one to degree zero vanishes. -/
 theorem d_one_zero {P : Type u} [CommMonoidWithZero P] : (chainComplex k P).d 1 0 = 0 := by
   refine ModuleCat.hom_ext (chain_hom_ext fun x ↦ ?_)
   cases x using Fin.consCases with | _ y R
   cases R using Fin.consCases with | _ u R
   refine (d_chainCons y u R).trans ?_
-  rw [positiveFaceSum_cons, sub_self, ModuleCat.hom_zero, LinearMap.zero_apply]
+  rw [positiveFaceSum_cons, mul_comm u y, sub_self, ModuleCat.hom_zero, LinearMap.zero_apply]
 
 /-- For a commutative monoid with zero, every chain of degree one is a cycle. -/
 lemma d_one_zero_apply {P : Type u} [CommMonoidWithZero P] (z : (chainComplex k P).X 1) :
@@ -202,22 +221,11 @@ lemma exists_d_eq_firstFaceDegeneracy (z : (chainComplex k P).X (n + 1))
 /-- In positive degrees, the composite `s₀ d₀` commutes with the differentials. -/
 lemma d_firstFaceDegeneracy (z : (chainComplex k P).X (n + 2)) :
     (chainComplex k P).d (n + 2) (n + 1) (firstFaceDegeneracy k P (n + 1) z) =
-      firstFaceDegeneracy k P n ((chainComplex k P).d (n + 2) (n + 1) z) := by
-  refine LinearMap.congr_fun (f := ((chainComplex k P).d (n + 2) (n + 1)).hom ∘ₗ
-    firstFaceDegeneracy k P (n + 1)) (g := firstFaceDegeneracy k P n ∘ₗ
-      ((chainComplex k P).d (n + 2) (n + 1)).hom) (chain_hom_ext fun x ↦ ?_) z
-  cases x using Fin.consCases with | _ y R
-  cases R using Fin.consCases with | _ u R
-  cases R using Fin.consCases with | _ v R
-  rw [LinearMap.comp_apply, LinearMap.comp_apply]
-  have h := map_positiveFaceSum (firstFaceDegeneracy k P n)
-    (fun y' (R' : Fin n → P) ↦ chainCons k y' (Fin.cons u R')) y (Fin.cons v R)
-  simp only [firstFaceDegeneracy_chainCons] at h
-  rw [firstFaceDegeneracy_chainCons, d_chainCons, d_chainCons, positiveFaceSum_cons_cons,
-    positiveFaceSum_cons_cons, map_sub, map_sub, h, firstFaceDegeneracy_chainCons,
-    firstFaceDegeneracy_chainCons, mul_one, one_mul, mul_assoc,
-    positiveFaceSum_mul (fun y' (R' : Fin n → P) ↦ chainCons k y' (Fin.cons 1 R'))]
-  abel
+      firstFaceDegeneracy k P n ((chainComplex k P).d (n + 2) (n + 1) z) :=
+  -- By definition, `chainComplex k P` is the alternating face map complex of the simplicial module
+  -- given below.
+  SimplicialObject.alternatingFaceMapComplex_d_σ_zero_δ_zero_apply
+    ((ConnesCyclicObject.toSimplicial _).obj (reducedCyclicBar P) ⋙ reducedFree k) z
 
 /-! ### Weights -/
 
@@ -239,6 +247,15 @@ lemma chainMk_mem_weightChains {x : Fin (n + 1) → P} (h : (∀ i, x i ≠ 0) �
     rw [chainMk_eq_zero i hi]
     exact zero_mem _
   · exact Submodule.subset_span ⟨x, h (not_exists.1 hx), rfl⟩
+
+variable {w m} in
+/-- The generator of `(y, R)` has weight `m` if the weights of its entries have sum `m`. -/
+lemma chainCons_mem_weightChains {y : P} {R : Fin n → P}
+    (h : y ≠ 0 → (∀ i, R i ≠ 0) → w y + ∑ i, w (R i) = m) :
+    chainCons k y R ∈ weightChains k n w m :=
+  chainMk_mem_weightChains fun hx ↦ by
+    rw [Fin.sum_univ_succ]
+    simpa using h (hx 0) fun i ↦ by simpa using hx i.succ
 
 variable {w m} in
 /-- The chains of weight `m` lie in a submodule if the generators of the tuples of nonzero elements
@@ -308,18 +325,20 @@ lemma weightPartChainπ_weightPartChainι (n : ℕ)
 `m`. -/
 lemma weightPartChainι_weightPartChainπ_chainMk_of_eq {x : Fin (n + 1) → P}
     (h : ∑ i, w (x i) = m) :
-    (weightPartChainι k w m).f n ((weightPartChainπ k w m).f n (chainMk k x)) = chainMk k x := by
-  obtain ⟨z, hz⟩ := (range_weightPartChainι k w m n).ge (chainMk_mem_weightChains fun _ ↦ h)
-  exact (congrArg (fun z ↦ (weightPartChainι k w m).f n ((weightPartChainπ k w m).f n z))
-    hz.symm).trans ((congrArg _ (weightPartChainπ_weightPartChainι k w m n z)).trans hz)
+    (weightPartChainι k w m).f n ((weightPartChainπ k w m).f n (chainMk k x)) = chainMk k x :=
+  Function.LeftInverse.rightInvOn_range (weightPartChainπ_weightPartChainι k w m n)
+    ((range_weightPartChainι k w m n).ge (chainMk_mem_weightChains fun _ ↦ h))
 
-/-- The projection onto the chains of a weight part kills the generators of the tuples of nonzero
-elements of a weight other than `m`. -/
-lemma weightPartChainπ_chainMk_of_ne {x : Fin (n + 1) → P} (hx : ∀ i, x i ≠ 0)
-    (h : ∑ i, w (x i) ≠ m) : (weightPartChainπ k w m).f n (chainMk k x) = 0 := by
+/-- The projection onto the chains of a weight part kills the generators of the tuples of a weight
+other than `m`. -/
+lemma weightPartChainπ_chainMk_of_ne {x : Fin (n + 1) → P} (h : ∑ i, w (x i) ≠ m) :
+    (weightPartChainπ k w m).f n (chainMk k x) = 0 := by
+  by_cases hx : ∃ i, x i = 0
+  · obtain ⟨i, hi⟩ := hx
+    rw [chainMk_eq_zero i hi, map_zero]
   refine (reducedFree_map_mk _ _).trans <|
     (congrArg _ (Pointed.wedgeSummandπ_app_toFun_of_ne _ _ ?_)).trans reducedFreeMk_point
-  have h' := traceWeight_mk (a := .mk n) w id hx
+  have h' := traceWeight_mk (a := .mk n) w id (not_exists.1 hx)
   rw [id_eq, List.sum_ofFn] at h'
   exact h'.trans_ne h
 
@@ -357,16 +376,14 @@ def weightPartHomologyEquiv :
       obtain ⟨z, hz, hd, rfl⟩ := (hZ a).1 ha
       obtain ⟨z, rfl⟩ := (range_weightPartChainι k w m n).ge hz
       refine ⟨⟨z, LinearMap.mem_ker.2 ?_⟩, Subtype.ext rfl⟩
-      exact (weightPartChainπ_weightPartChainι k w m _ _).symm.trans <|
-        (congrArg _ (((weightPartChainι k w m).comm_apply _ _ z).symm.trans hd)).trans
-          (map_zero _))
+      have h := (weightPartChainπ k w m).d_apply_eq_zero_of_d_apply_eq_zero _ _ _ hd
+      rwa [weightPartChainπ_weightPartChainι] at h)
     fun z ↦ by
       refine Subtype.ext_iff.trans ⟨fun h ↦ ?_, ?_⟩
       · obtain ⟨y, hy⟩ := hker _ (weightPartChainι_mem_weightChains k w m n z)
           ((weightPartChainι k w m).d_apply_eq_zero_of_d_apply_eq_zero _ _ _ z.property) h
-        refine ⟨(weightPartChainπ k w m).f (n + 1) y, ?_⟩
-        exact ((weightPartChainπ k w m).comm_apply _ _ y).trans
-          ((congrArg _ hy).trans (weightPartChainπ_weightPartChainι k w m n z))
+        have h' := (weightPartChainπ k w m).range_d_le_comap_range_d _ _ ⟨y, hy⟩
+        rwa [Submodule.mem_comap, weightPartChainπ_weightPartChainι] at h'
       · rintro ⟨y, hy⟩
         refine (congrArg (fun z ↦ φ ((weightPartChainι k w m).f n z)) hy.symm).trans ?_
         exact (congrArg φ ((weightPartChainι k w m).comm_apply _ _ y)).symm.trans
