@@ -30,6 +30,9 @@ through the local homeomorphism `ψ_IJ` (`TauCeti.ImplicitAtlas.Core.localHomolo
 and multiplies it by `o` in the normal directions of `Z_IJ` in `X_J`, on which `s_(J ∖ I)` is a
 coordinate (`OpenPartialHomeomorph.localHomologySliceCross`).
 
+* **Orientation lines.** The line `o_x(X_I) ⊗ o(E_I)^∨` is treated as the group of homomorphisms
+  `o(E_I) → o_x(X_I)` (`TauCeti.ImplicitAtlas.OrientationLine`), which evaluation at an orientation
+  of `E_I` identifies with `o_x(X_I)` (`TauCeti.ImplicitAtlas.OrientationLine.evalEquiv`).
 * **Independence of the chart.** The atlas only asserts that charts of `X_J` at `x` exist in which
   `s_(J ∖ I)` is a linear projection
   (`TauCeti.ImplicitAtlas.exists_openPartialHomeomorph_fst`). The coordinate change is the same for
@@ -75,6 +78,46 @@ noncomputable section
 open CategoryTheory Set Module
 
 namespace TauCeti.ImplicitAtlas
+
+/-! ### Orientation lines -/
+
+section Line
+
+variable {A : Type} [DecidableEq A] {E : A → Type} [∀ α, NormedAddCommGroup (E α)]
+  [∀ α, NormedSpace ℝ (E α)]
+
+variable (E) in
+/-- The line `Hₙ(M, M ∖ {x}; ℤ) ⊗ H_m(E_I, E_I ∖ 0; ℤ)^∨`, as the group of homomorphisms from the
+local homology of the obstruction space `E_I` at `0` to that of the space `M` at the point `x`. For
+`M = X_I`, `m = dim E_I` and `n = d + dim E_I` it is the line `o_x(X_I) ⊗ o(E_I)^∨` of a regular
+zero `x`. -/
+abbrev OrientationLine {M : Type} [TopologicalSpace M] (I : Finset A) (x : M) (m n : ℕ) : Type :=
+  (localHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ({0} : Set ((α : ↥(I \ ∅)) → E α)) m :
+      ModuleCat.{0} ℤ) →+
+    (localHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) {x} n : ModuleCat.{0} ℤ)
+
+variable [∀ α, FiniteDimensional ℝ (E α)] {I : Finset A}
+
+/-- **A line is a local homology group.** A local orientation `o` of `E_I` identifies the group of
+homomorphisms from the local homology of `E_I` in the dimension `m = dim E_I` to `Hₙ(M, M ∖ {x}; ℤ)`
+with `Hₙ(M, M ∖ {x}; ℤ)`, by evaluation at `o`. -/
+def OrientationLine.evalEquiv {M : Type} [TopologicalSpace M] (x : M) {m : ℕ}
+    (hm : finrank ℝ ((α : ↥(I \ ∅)) → E α) = m) (o : LocalOrientation ((α : ↥(I \ ∅)) → E α) 0 m)
+    (n : ℕ) : OrientationLine E I x m n ≃+
+      (localHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) {x} n : ModuleCat.{0} ℤ) :=
+  (LocalOrientation.linearEquiv hm o).toAddEquiv.symm.addMonoidHomCongrLeft.trans
+    (zmultiplesAddHom _).symm
+
+/-- `TauCeti.ImplicitAtlas.OrientationLine.evalEquiv` is evaluation at the orientation. -/
+@[simp]
+theorem OrientationLine.evalEquiv_apply {M : Type} [TopologicalSpace M] (x : M) {m : ℕ}
+    (hm : finrank ℝ ((α : ↥(I \ ∅)) → E α) = m) (o : LocalOrientation ((α : ↥(I \ ∅)) → E α) 0 m)
+    (n : ℕ) (ℓ : OrientationLine E I x m n) : evalEquiv x hm o n ℓ = ℓ o.val := by
+  simp [evalEquiv]
+
+end Line
+
+/-! ### The coordinate change -/
 
 variable {A : Type} [DecidableEq A] {Γ : A → Type*} [∀ α, Group (Γ α)] [∀ α, Finite (Γ α)]
   {E : A → Type} [∀ α, NormedAddCommGroup (E α)] [∀ α, NormedSpace ℝ (E α)]

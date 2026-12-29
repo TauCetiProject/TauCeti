@@ -368,7 +368,7 @@ theorem footprintMap_footprintLift {I J : Finset A} (hIJ : I ⊆ J)
   𝒜.footprintMap_footprintMap_mk (Finset.empty_subset I) hIJ (𝒜.liftToZeroSet I x) x.property
 
 /-- If `x ∈ Z_∅I` and `y ∈ Z_∅J` lift the same point of `X`, so do `x` and `ψ_IJ y`. -/
-theorem footprintMap_eq_footprintLift {I J : Finset A} (hIJ : I ⊆ J)
+theorem footprintMap_eq_footprintMap_footprintLift {I J : Finset A} (hIJ : I ⊆ J)
     {x : kuranishiZeroSet 𝒜.kuranishi ∅ I} {y : kuranishiZeroSet 𝒜.kuranishi ∅ J}
     (h : 𝒜.footprintMap (Finset.empty_subset I) x = 𝒜.footprintMap (Finset.empty_subset J) y) :
     𝒜.footprintMap (Finset.empty_subset I) x =
@@ -382,7 +382,7 @@ theorem footprintMap_footprintLift_eq {I J : Finset A} (hIJ : I ⊆ J)
     (h : 𝒜.footprintMap (Finset.empty_subset J) x = 𝒜.footprintMap (Finset.empty_subset J) x') :
     𝒜.footprintMap (Finset.empty_subset I) (𝒜.footprintLift hIJ x) =
       𝒜.footprintMap (Finset.empty_subset I) (𝒜.footprintLift hIJ x') :=
-  𝒜.footprintMap_eq_footprintLift hIJ ((𝒜.footprintMap_footprintLift hIJ x).trans h)
+  𝒜.footprintMap_eq_footprintMap_footprintLift hIJ ((𝒜.footprintMap_footprintLift hIJ x).trans h)
 
 /-- The footprint map `ψ_II` is the identity, so `U_II = X_I`. -/
 @[simp]
@@ -485,7 +485,7 @@ theorem footprintLift_mem_regLocus {I J : Finset A} (hIJ : I ⊆ J)
     (hx : x.val ∈ 𝒜.regLocus I)
     (h : 𝒜.footprintMap (Finset.empty_subset I) x = 𝒜.footprintMap (Finset.empty_subset J) y) :
     (𝒜.footprintLift hIJ y).val ∈ 𝒜.regLocus I :=
-  𝒜.mem_regLocus_of_footprintMap_eq _ (𝒜.footprintMap_eq_footprintLift hIJ h) hx
+  𝒜.mem_regLocus_of_footprintMap_eq _ (𝒜.footprintMap_eq_footprintMap_footprintLift hIJ h) hx
 
 /-- The images `U_IJ` of footprint maps with equal targets `J = J'` agree. -/
 theorem range_footprintMap_eq_of_eq {I J J' : Finset A} (h : I ⊆ J) (h' : I ⊆ J')

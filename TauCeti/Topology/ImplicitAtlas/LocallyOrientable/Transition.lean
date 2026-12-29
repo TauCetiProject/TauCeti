@@ -14,12 +14,11 @@ public import TauCeti.Topology.ImplicitAtlas.LocallyOrientable.LocallyConstant
 Let `𝒜` be an implicit atlas of virtual dimension `d`, and let `x` be a zero of `s_I` in the regular
 locus of the thickening `X_I`. At the image of `x` in `X`, the virtual orientation sheaf `o_X` has
 the line `o_x(X_I) ⊗ o(E_I)^∨`, where `o_x(X_I) = Hₙ(X_I, X_I ∖ {x}; ℤ)` for `n = d + dim E_I` and
-`o(E_I) = H_m(E_I, E_I ∖ 0; ℤ)` for `m = dim E_I` (Pardon, Definition 4.1.3). This file treats that
-line as the group of homomorphisms `o(E_I) → o_x(X_I)`
-(`TauCeti.ImplicitAtlas.OrientationLine`), which evaluation at an orientation of `E_I` identifies
-with `o_x(X_I)` (`TauCeti.ImplicitAtlas.OrientationLine.evalEquiv`). It assembles the coordinate
-changes and the lift transports into isomorphisms between the lines at different lifts of one point
-of `X`.
+`o(E_I) = H_m(E_I, E_I ∖ 0; ℤ)` for `m = dim E_I` (Pardon, Definition 4.1.3). That line is
+the group of homomorphisms `o(E_I) → o_x(X_I)` (`TauCeti.ImplicitAtlas.OrientationLine`), which
+evaluation at an orientation of `E_I` identifies with `o_x(X_I)`
+(`TauCeti.ImplicitAtlas.OrientationLine.evalEquiv`). This file assembles the coordinate changes and
+the lift transports into isomorphisms between the lines at different lifts of one point of `X`.
 
 Let `I ⊆ J`, and let `x ∈ X_I` and `y ∈ X_J` lift the same point of `X`, with `x` regular. The
 **transition** (`TauCeti.ImplicitAtlas.orientationLineTransition`) is the isomorphism from the line
@@ -71,22 +70,12 @@ open CategoryTheory Module Set Topology
 
 namespace TauCeti.ImplicitAtlas
 
-/-! ### Orientation lines -/
+/-! ### Products with an orientation of the normal directions -/
 
-section Line
+section ObstructionCross
 
 variable {A : Type} [DecidableEq A] {E : A → Type} [∀ α, NormedAddCommGroup (E α)]
   [∀ α, NormedSpace ℝ (E α)]
-
-variable (E) in
-/-- The line `Hₙ(M, M ∖ {x}; ℤ) ⊗ H_m(E_I, E_I ∖ 0; ℤ)^∨`, as the group of homomorphisms from the
-local homology of the obstruction space `E_I` at `0` to that of the space `M` at the point `x`. For
-`M = X_I`, `m = dim E_I` and `n = d + dim E_I` it is the line `o_x(X_I) ⊗ o(E_I)^∨` of a regular
-zero `x`. -/
-abbrev OrientationLine {M : Type} [TopologicalSpace M] (I : Finset A) (x : M) (m n : ℕ) : Type :=
-  (localHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ({0} : Set ((α : ↥(I \ ∅)) → E α)) m :
-      ModuleCat.{0} ℤ) →+
-    (localHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) {x} n : ModuleCat.{0} ℤ)
 
 variable [∀ α, FiniteDimensional ℝ (E α)] {I J : Finset A}
 
@@ -119,24 +108,7 @@ theorem obstructionCrossEquiv_apply (hIJ : I ⊆ J) {r : ℕ}
         ({0} : Set ((α : ↥(J \ ∅)) → E α))) hm)
       (localHomologySdiffCross (Finset.empty_subset I) hIJ o'.val o) := (rfl)
 
-/-- **A line is a local homology group.** A local orientation `o` of `E_I` identifies the group of
-homomorphisms from the local homology of `E_I` in the dimension `m = dim E_I` to `Hₙ(M, M ∖ {x}; ℤ)`
-with `Hₙ(M, M ∖ {x}; ℤ)`, by evaluation at `o`. -/
-def OrientationLine.evalEquiv {M : Type} [TopologicalSpace M] (x : M) {m : ℕ}
-    (hm : finrank ℝ ((α : ↥(I \ ∅)) → E α) = m) (o : LocalOrientation ((α : ↥(I \ ∅)) → E α) 0 m)
-    (n : ℕ) : OrientationLine E I x m n ≃+
-      (localHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) {x} n : ModuleCat.{0} ℤ) :=
-  (LocalOrientation.linearEquiv hm o).toAddEquiv.symm.addMonoidHomCongrLeft.trans
-    (zmultiplesAddHom _).symm
-
-/-- `TauCeti.ImplicitAtlas.OrientationLine.evalEquiv` is evaluation at the orientation. -/
-@[simp]
-theorem OrientationLine.evalEquiv_apply {M : Type} [TopologicalSpace M] (x : M) {m : ℕ}
-    (hm : finrank ℝ ((α : ↥(I \ ∅)) → E α) = m) (o : LocalOrientation ((α : ↥(I \ ∅)) → E α) 0 m)
-    (n : ℕ) (ℓ : OrientationLine E I x m n) : evalEquiv x hm o n ℓ = ℓ o.val := by
-  simp [evalEquiv]
-
-end Line
+end ObstructionCross
 
 /-! ### Transitions -/
 
@@ -160,7 +132,7 @@ def orientationLineTransition (hIJ : I ⊆ J) {x : kuranishiZeroSet 𝒜.kuranis
   let o' : LocalOrientation ((α : ↥(J \ I)) → E α) 0 r :=
     (LocalOrientation.nonempty (E := (α : ↥(J \ I)) → E α) hr 0).some
   (obstructionCrossEquiv hIJ hr o' hm).addMonoidHomCongrLeft.trans
-    (asIso (𝒜.liftTransport (𝒜.footprintMap_eq_footprintLift hIJ h) n) ≪≫
+    (asIso (𝒜.liftTransport (𝒜.footprintMap_eq_footprintMap_footprintLift hIJ h) n) ≪≫
       𝒜.localHomologyCoordinateChangeIso hIJ (𝒜.liftToZeroSet I y)
         (𝒜.footprintLift_mem_regLocus hIJ hx h) hr o'.property n ≪≫
       eqToIso (congrArg (localHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) {y.val})
@@ -186,7 +158,7 @@ theorem orientationLineTransition_apply (hIJ : I ⊆ J) {x : kuranishiZeroSet �
       eqToHom (congrArg (localHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) {y.val}) hn)
         (𝒜.localHomologyCoordinateChange hIJ (𝒜.liftToZeroSet I y)
           (𝒜.footprintLift_mem_regLocus hIJ hx h) o' n
-          (𝒜.liftTransport (𝒜.footprintMap_eq_footprintLift hIJ h) n (ℓ o))) := by
+          (𝒜.liftTransport (𝒜.footprintMap_eq_footprintMap_footprintLift hIJ h) n (ℓ o))) := by
   set o₀ : LocalOrientation ((α : ↥(J \ I)) → E α) 0 r :=
     (LocalOrientation.nonempty (E := (α : ↥(J \ I)) → E α) hr 0).some with ho₀
   have key : 𝒜.orientationLineTransition hIJ hx h hr hm hn ℓ
@@ -194,7 +166,7 @@ theorem orientationLineTransition_apply (hIJ : I ⊆ J) {x : kuranishiZeroSet �
       eqToHom (congrArg (localHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) {y.val}) hn)
         (𝒜.localHomologyCoordinateChange hIJ (𝒜.liftToZeroSet I y)
           (𝒜.footprintLift_mem_regLocus hIJ hx h) o₀.val n
-          (𝒜.liftTransport (𝒜.footprintMap_eq_footprintLift hIJ h) n (ℓ o))) := by
+          (𝒜.liftTransport (𝒜.footprintMap_eq_footprintMap_footprintLift hIJ h) n (ℓ o))) := by
     simp [orientationLineTransition, ← ho₀, -obstructionCrossEquiv_apply]
   obtain ⟨c, rfl⟩ := (isLocalOrientation_iff _ _ _).1 o₀.property o'
   rw [obstructionCrossEquiv_apply] at key
@@ -227,14 +199,14 @@ theorem orientationLineTransition_liftTransport (h𝒜 : 𝒜.IsLocallyOrientabl
   obtain ⟨o, rfl⟩ := (obstructionCrossEquiv hIJ hr o' hm).surjective w
   rw [obstructionCrossEquiv_apply, orientationLineTransition_apply, orientationLineTransition_apply]
   have := ConcreteCategory.congr_hom (h𝒜.liftTransport_comp hx h
-    (𝒜.footprintMap_eq_footprintLift hIJ h') hnd) (ℓ o)
+    (𝒜.footprintMap_eq_footprintMap_footprintLift hIJ h') hnd) (ℓ o)
   rw [ConcreteCategory.comp_apply] at this
   rw [AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, this]
 
 /-- **The transition does not depend on the lift in the target.** In a locally orientable atlas, let
-`x` in `X_I` and `y` and `y'` in `X_J` lift the same point of `X`, with `x` regular. In the degrees
-`n = d + dim E_I` and `n' = d + dim E_J` of the orientation lines, the transition from `x` to `y`
-followed by the lift transport from `y` to `y'` is the transition from `x` to `y'`. -/
+`x` in `X_I` and `y` and `y'` in `X_J` lift the same point of `X`, with `x` regular. In the degree
+`n = d + dim E_I` of the orientation lines, for which `n' = d + dim E_J`, the transition from `x` to
+`y` followed by the lift transport from `y` to `y'` is the transition from `x` to `y'`. -/
 theorem liftTransport_orientationLineTransition (h𝒜 : 𝒜.IsLocallyOrientable) (hIJ : I ⊆ J)
     {x : kuranishiZeroSet 𝒜.kuranishi ∅ I} {y y' : kuranishiZeroSet 𝒜.kuranishi ∅ J}
     (hx : x.val ∈ 𝒜.regLocus I)
@@ -242,17 +214,21 @@ theorem liftTransport_orientationLineTransition (h𝒜 : 𝒜.IsLocallyOrientabl
     (h' : 𝒜.footprintMap (Finset.empty_subset J) y = 𝒜.footprintMap (Finset.empty_subset J) y')
     {r m n m' n' : ℕ} (hr : finrank ℝ ((α : ↥(J \ I)) → E α) = r) (hm : r + m = m')
     (hn : r + n = n') (hnd : (n : ℤ) = d + ∑ α ∈ I, (finrank ℝ (E α) : ℤ))
-    (hnd' : (n' : ℤ) = d + ∑ α ∈ J, (finrank ℝ (E α) : ℤ))
     (ℓ : OrientationLine E I x.val m n) :
     (𝒜.liftTransport h' n').hom.toAddMonoidHom.comp
         (𝒜.orientationLineTransition hIJ hx h hr hm hn ℓ) =
       𝒜.orientationLineTransition hIJ hx (h.trans h') hr hm hn ℓ := by
   subst hm hn
+  have hnd' : ((r + n : ℕ) : ℤ) = d + ∑ α ∈ J, (finrank ℝ (E α) : ℤ) := by
+    have hsum := Finset.sum_sdiff hIJ (f := fun α ↦ (finrank ℝ (E α) : ℤ))
+    rw [finrank_pi_fintype, Finset.sum_coe_sort (J \ I) fun α ↦ finrank ℝ (E α)] at hr
+    push_cast [← hr]
+    lia
   obtain ⟨o'⟩ := LocalOrientation.nonempty (M := (α : ↥(J \ I)) → E α) hr 0
-  have hmaps : 𝒜.liftTransport (𝒜.footprintMap_eq_footprintLift hIJ h) n ≫
+  have hmaps : 𝒜.liftTransport (𝒜.footprintMap_eq_footprintMap_footprintLift hIJ h) n ≫
         𝒜.localHomologyCoordinateChange hIJ (𝒜.liftToZeroSet I y)
           (𝒜.footprintLift_mem_regLocus hIJ hx h) o'.val n ≫ 𝒜.liftTransport h' (r + n) =
-      𝒜.liftTransport (𝒜.footprintMap_eq_footprintLift hIJ (h.trans h')) n ≫
+      𝒜.liftTransport (𝒜.footprintMap_eq_footprintMap_footprintLift hIJ (h.trans h')) n ≫
         𝒜.localHomologyCoordinateChange hIJ (𝒜.liftToZeroSet I y')
           (𝒜.footprintLift_mem_regLocus hIJ hx (h.trans h')) o'.val n := by
     rw [h𝒜.localHomologyCoordinateChange_comp_liftTransport hIJ h' _ hnd hnd',
@@ -297,10 +273,11 @@ theorem isLocallyRepresentedAt_orientationLineTransition_iff
     (𝒜.continuous_footprintLift hIJ).continuousAt.comp hb
   have h₁ := 𝒜.isLocallyRepresentedAt_localHomologyCoordinateChange_iff hIJ
     (q := fun y ↦ 𝒜.liftToZeroSet I (b y)) hreg' hb' hr o₁.property (k := n)
-    (c := fun y ↦ 𝒜.liftTransport (𝒜.footprintMap_eq_footprintLift hIJ (h y)) n (ℓ y o))
+    (c := fun y ↦
+      𝒜.liftTransport (𝒜.footprintMap_eq_footprintMap_footprintLift hIJ (h y)) n (ℓ y o))
   have h₂ := h𝒜.isLocallyRepresentedAt_liftTransport_iff (p := a)
     (p' := fun y ↦ 𝒜.footprintLift hIJ (b y))
-    (fun y ↦ 𝒜.footprintMap_eq_footprintLift hIJ (h y)) (hreg y₀) ha hφ hnd
+    (fun y ↦ 𝒜.footprintMap_eq_footprintMap_footprintLift hIJ (h y)) (hreg y₀) ha hφ hnd
     (c := fun y ↦ ℓ y o)
   refine Iff.trans (iff_of_eq (congrArg (IsLocallyRepresentedAt _ _ _ · y₀) (funext fun y ↦ ?_)))
     (h₁.trans h₂)
