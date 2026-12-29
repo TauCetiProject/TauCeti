@@ -52,8 +52,6 @@ occur in a tensor power of `V`, so the McKay graph is strongly connected and the
 * `Representation.mcKayMatrix_mulVec_characterDegree`: `M δ = (dim V) δ`, and
   `Representation.mcKayMatrix_map_natCast_mulVec_characterDegree` for the entries cast to a
   semiring.
-* `Representation.characterDegree_vecMul_mcKayMatrix`: in characteristic zero `δ` is also a left
-  eigenvector, `δ M = (dim V) δ`.
 * `Representation.natCast_mcKayMatrix_apply`: `Mᵢⱼ = |G|⁻¹ ∑_g χ_V(g) χᵢ(g) χⱼ(g⁻¹)` in `k`.
 * `Representation.mcKayMatrix_eq_of_character_eq`, `Representation.transpose_mcKayMatrix`,
   `Representation.isSymm_mcKayMatrix`: in characteristic zero `M` depends only on the character,
@@ -169,14 +167,6 @@ theorem transpose_mcKayMatrix : ρ.mcKayMatrixᵀ = ρ.dual.mcKayMatrix := by
   refine Fintype.sum_equiv (Equiv.inv G) _ _ fun g ↦ ?_
   simp only [Equiv.inv_apply, inv_inv, char_dual]
   ring
-
-/-- **The degree vector is a left eigenvector of the McKay matrix**: in characteristic zero,
-`δ M = (dim ρ) δ`, that is `∑ᵢ δᵢ Mᵢⱼ = (dim ρ) δⱼ`, as `Mᵀ` is the McKay matrix of the dual of
-`ρ`, which has the same dimension. -/
-theorem characterDegree_vecMul_mcKayMatrix :
-    characterDegree k ᵥ* ρ.mcKayMatrix = finrank k V • characterDegree (G := G) k := by
-  rw [← mulVec_transpose, transpose_mcKayMatrix, mcKayMatrix_mulVec_characterDegree,
-    Subspace.dual_finrank_eq]
 
 /-- **The McKay matrix of a self-dual character is symmetric**: in characteristic zero, if the
 character of `ρ` is invariant under inversion, as it is for a real or a self-dual representation,
@@ -400,11 +390,7 @@ theorem finrank_smul_one_sub_mcKayMatrix_mulVec_eq_zero_iff_mem_zmultiples (V : 
       simpa [Function.comp_def] using h.symm
     -- At the trivial representation, of degree one, this reads `q = x i₀`.
     obtain ⟨i₀, hi₀⟩ := exists_irreducibleCharacter_eq_one ℂ G
-    have hδ₀ : characterDegree ℂ i₀ = 1 := by
-      have h := irreducibleCharacter_one ℂ i₀
-      rw [hi₀] at h
-      dsimp only at h
-      exact_mod_cast h.symm
+    have hδ₀ := characterDegree_eq_one_of_irreducibleCharacter_eq_one hi₀
     refine ⟨x i₀, funext fun i ↦ ?_⟩
     have hi := congrFun hq i
     have h₀ := congrFun hq i₀
