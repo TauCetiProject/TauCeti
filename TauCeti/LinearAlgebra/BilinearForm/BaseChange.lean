@@ -64,9 +64,10 @@ compared with its real extension.
   nondegeneracy, without a finite-dimensionality assumption.
 * `LinearMap.BilinForm.Nondegenerate.baseChange_of_isLocalization`: an injective localization
   preserves nondegeneracy, without a freeness or finiteness assumption on the module.
-* `LinearMap.BilinForm.baseChange_smul`, `LinearMap.BilinForm.baseChange_add`,
-  `LinearMap.BilinForm.baseChange_neg`, `LinearMap.BilinForm.baseChange_sub`: scalar extension
-  commutes with scalar multiplication, addition, negation and subtraction of forms.
+* `LinearMap.BilinForm.baseChange_smul`, `LinearMap.BilinForm.baseChange_nsmul`,
+  `LinearMap.BilinForm.baseChange_add`, `LinearMap.BilinForm.baseChange_neg`,
+  `LinearMap.BilinForm.baseChange_sub`: scalar extension commutes with scalar and natural
+  multiples, addition, negation and subtraction of forms.
 * `LinearMap.BilinForm.baseChange_compl₁₂`: scalar extension commutes with composing a form with
   linear maps on both sides.
 * `LinearMap.BilinForm.compl₁₂_baseChange_eq_smul`: a similitude `B.compl₁₂ f f = c • B`
@@ -292,6 +293,12 @@ theorem baseChange_smul (r : R) (B : LinearMap.BilinForm R M) :
     (r • B).baseChange A = algebraMap R A r • B.baseChange A := by
   ext a x
   simp [Algebra.smul_def, mul_comm]
+
+/-- Scalar extension commutes with natural multiples of bilinear forms. -/
+@[simp]
+theorem baseChange_nsmul (n : ℕ) (B : LinearMap.BilinForm R M) :
+    (n • B).baseChange A = n • B.baseChange A := by
+  rw [← Nat.cast_smul_eq_nsmul R, baseChange_smul, map_natCast, Nat.cast_smul_eq_nsmul]
 
 /-- Scalar extension commutes with addition of bilinear forms. -/
 @[simp]

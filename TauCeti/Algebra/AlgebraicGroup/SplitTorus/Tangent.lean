@@ -30,6 +30,8 @@ The injectivity and separation results hold for any free character lattice.
   characteristic zero some tangent vector does not kill a given nontrivial character, or separates
   a given finite set of characters.
 * `tangentLinearEquiv_symm_apply`: the finite coordinate decomposition.
+* `algEquivSelf_tangentLinearEquiv_symm_single`: the value on a character of the tangent vector with
+  given coordinates.
 * `range_derivationCompLieHom`: the tangent image is spanned by the cocharacter differentials.
 * `linearIndependent_derivationCompLieHom_cocharacter`: independence under injective differentials.
 -/
@@ -160,13 +162,14 @@ theorem tangentLinearEquiv_apply (d : Derivation R A C) (i : I) :
     addMonoidHomLequivInt_apply, AddMonoidHom.coe_toIntLinearMap, exponentHomEquiv_apply,
     tangentAddHomEquiv_apply, characterToTangentDual_apply, toMul_ofMul]
 
-/-- The tangent vector with coordinates b differentiates a monomial to
-the sum of its exponents times the corresponding coordinates. -/
+/-- The tangent vector of a split torus with coordinates `v` takes the character `x` to
+`∑ᵢ xᵢ vᵢ`. -/
 @[simp↓]
-theorem tangentLinearEquiv_symm_apply_single (b : I → B) (x : Multiplicative (I →₀ ℤ)) :
+theorem algEquivSelf_tangentLinearEquiv_symm_single (v : I → B)
+    (x : Multiplicative (I →₀ ℤ)) :
     CounitAlgebra.algEquivSelf R A B
-      ((tangentLinearEquiv (R := R)).symm b (MonoidAlgebra.single x 1)) =
-        x.toAdd.sum fun i n ↦ n • b i := by
+      ((tangentLinearEquiv (R := R) (B := B)).symm v (MonoidAlgebra.single x 1)) =
+        x.toAdd.sum fun i c ↦ c • v i := by
   simp only [tangentLinearEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
     tangentAddHomEquiv_symm_apply_single, exponentHomEquiv_symm_apply,
     addMonoidHomLequivInt_symm_apply, LinearMap.toAddMonoidHom_coe,
