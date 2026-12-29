@@ -14,7 +14,8 @@ import Mathlib.RingTheory.Norm.Basic
 
 An algebra isomorphism preserves the norm group of units (`AlgEquiv.normGroup_eq`).
 More generally, compatible ring isomorphisms of the base rings and the algebras identify
-their norm groups (`RingEquiv.normGroup_eq_comap_of_equiv_equiv`).
+their norm groups (`RingEquiv.normGroup_eq_comap_of_equiv_equiv`). If an `R`-algebra `S` is
+isomorphic to `R` itself, that isomorphism is the norm (`AlgEquiv.norm_eq_apply`).
 
 For a tower `L/F/K` with `F/K` normal, the norm `N_{L/F}` is equivariant for `Aut(L/K)`: the
 norm of `σ x` is the restriction of `σ` to `F` applied to the norm of `x`, on elements and on
@@ -55,6 +56,11 @@ theorem _root_.AlgEquiv.normGroup_eq {K L M : Type*} [CommRing K] [Ring L] [Ring
     (RingHom.ext fun x ↦ (e.commutes x).symm)]
   ext a
   simp
+
+/-- The norm of an `R`-algebra isomorphic to `R` is that isomorphism. -/
+theorem _root_.AlgEquiv.norm_eq_apply {R S : Type*} [CommRing R] [Ring S] [Algebra R S]
+    (e : S ≃ₐ[R] R) (x : S) : Algebra.norm R x = e x := by
+  rw [← Algebra.norm_eq_of_algEquiv e, Algebra.norm_self, MonoidHom.id_apply]
 
 /-- **The norm is Galois-equivariant.** For a tower `L/F/K` with `F/K` normal and an automorphism
 `σ` of `L/K`, the restriction of `σ` to `F` carries the norm `N_{L/F}(x)` to `N_{L/F}(σ x)`. -/

@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Local.Restriction
 public import TauCeti.NumberTheory.ClassFieldTheory.LocalExistence.NormSubgroup
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.ConjugateSubgroups
 import TauCeti.GroupTheory.Abelianization.Basic
+import TauCeti.RingTheory.Norm.Equiv
 
 /-!
 # The absolute local Artin map
@@ -515,12 +516,9 @@ theorem artinMap_congr (e : K ≃+* K')
   -- Along `iota`, `absoluteGaloisGroupExtend` is conjugation by `e'` up to an inner automorphism,
   -- and the norm of `K/K'` is `e`, so `artinMap_norm` gives the claim.
   obtain ⟨γ, -, hγ⟩ := exists_absoluteGaloisGroupExtend_eq_conj K' K iota e' he'
-  have hnorm : Algebra.normUnits K' x = Units.map e.toMonoidHom x := by
-    ext
-    rw [Algebra.coe_normUnits, ← eA.apply_symm_apply (x : K), Algebra.norm_eq_of_algEquiv,
-      Algebra.norm_self, MonoidHom.id_apply, Units.coe_map]
-    -- `eA⁻¹` is `e` as a function.
-    rfl
+  -- `eA⁻¹` is `e` as a function.
+  have hnorm : Algebra.normUnits K' x = Units.map e.toMonoidHom x :=
+    Units.ext (by rw [Algebra.coe_normUnits, eA.symm.norm_eq_apply]; rfl)
   rw [← hnorm, ← artinMap_norm K iota x σ hσ, hγ σ σ' hσσ', QuotientGroup.mk_mul,
     QuotientGroup.mk_mul, QuotientGroup.mk_inv, mul_inv_cancel_comm]
 

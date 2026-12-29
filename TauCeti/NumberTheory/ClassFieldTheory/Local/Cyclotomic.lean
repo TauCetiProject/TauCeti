@@ -21,6 +21,7 @@ import TauCeti.NumberTheory.LocalField.Unramified.Existence
 import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Basic
 import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Cyclotomic
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.RingTheory.Norm.Equiv
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
@@ -320,12 +321,9 @@ theorem abelianizedLocalCyclotomicCharacter_artinMap_congr (p : ℕ) [Fact p.Pri
   -- Regard `K` as an extension of degree one of `K'` along `e⁻¹`, whose norm is `e`.
   let _ : Algebra K' K := e.symm.toRingHom.toAlgebra
   let eA : K' ≃ₐ[K'] K := AlgEquiv.ofCommutes (e := e.symm) fun _ ↦ rfl
-  have hnorm : Algebra.normUnits K' x = Units.map e.toMonoidHom x := by
-    ext
-    rw [Algebra.coe_normUnits, ← eA.apply_symm_apply (x : K), Algebra.norm_eq_of_algEquiv,
-      Algebra.norm_self, MonoidHom.id_apply, Units.coe_map]
-    -- `eA⁻¹` is `e` as a function.
-    rfl
+  -- `eA⁻¹` is `e` as a function.
+  have hnorm : Algebra.normUnits K' x = Units.map e.toMonoidHom x :=
+    Units.ext (by rw [Algebra.coe_normUnits, eA.symm.norm_eq_apply]; rfl)
   rw [abelianizedLocalCyclotomicCharacter_artinMap_norm K' p x, hnorm]
 
 /-! ### The Artin symbol of `p` on roots of unity of `p`-power order -/
