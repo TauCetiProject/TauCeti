@@ -9,6 +9,7 @@ public import TauCeti.Probability.Process.SkorokhodSpace.StepPath
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 public import TauCeti.Topology.Order.Cadlag.Modulus
 
+import TauCeti.Algebra.Order.BigOperators.Fin
 import TauCeti.Probability.Process.SkorokhodSpace.Complete
 import TauCeti.Probability.Process.SkorokhodSpace.Convergence
 import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
@@ -106,13 +107,10 @@ theorem _root_.IsCompact.exists_isCompact_forall_exists_j1EDist_le {Γ : Set E}
   choose g hgΓ hg using hxΓ
   -- The gaps exceed `δ` and the first `v` of them lie in `[0, T)`, so `v ≤ T / δ`.
   have hv : v ≤ ⌈T / δ⌉₊ := by
-    have hk (k : ℕ) (hk : k ≤ v) : k * δ ≤ p k := by
-      induction k with
-      | zero => simp
-      | succ k ih =>
-        rw [Nat.cast_add_one, add_one_mul]
-        exact (add_le_add_left (ih (by omega)) δ).trans (hgap k (by omega)).le
-    exact_mod_cast ((le_div_iff₀ hδ).2 ((hk v le_rfl).trans hlt.le)).trans (Nat.le_ceil _)
+    have hvp : v * δ ≤ p v := by
+      simpa [hp0] using Fin.add_nsmul_le_last_of_add_le_succ (m := fun j : Fin (v + 1) ↦ p j)
+        fun j ↦ (hgap j (by omega)).le
+    exact_mod_cast ((le_div_iff₀ hδ).2 (hvp.trans hlt.le)).trans (Nat.le_ceil _)
   refine ⟨_, mem_biUnion (mem_Iic.2 hv) (mem_image_of_mem _ (mk_mem_prod
     (a := fun j : Fin v ↦ p (j + 1))
     (b := fun k : Fin (v + 1) ↦ g (p k) (hpT (Nat.lt_succ_iff.1 k.isLt)))
