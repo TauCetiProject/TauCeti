@@ -10,7 +10,6 @@ public import Mathlib.NumberTheory.ZetaValues
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.Asymptotics.Sum.EulerMaclaurin
 import TauCeti.Analysis.Asymptotics.Sum.Harmonic
-import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.NumberTheory.ZetaValues
 
 /-!
@@ -44,8 +43,6 @@ at the integers, is what Möbius sums `∑_{n ≤ x} μ(n) R₁(x / n) / n` need
 * `TauCeti.abs_integral_Ioi_bernoulliFun_two_fract_div_pow_le`,
   `TauCeti.abs_harmonicRemainder_add_bernoulliFun_fract_le`: the remainder integral of order `2` is
   at most `1 / (12 t²)`, so `|R₁(t) + B₁({t}) / t + B₂({t}) / (2t²)| ≤ 1 / (12 t²)`.
-* `TauCeti.hasDerivAt_integral_Ioi_bernoulliFun_fract_div_pow`: for `k ≥ 2` the remainder integral
-  has derivative `-Bₖ({t}) / t^(k+1)` in its lower limit `t > 0`.
 
 ## References
 
@@ -177,15 +174,5 @@ theorem abs_harmonicRemainder_add_bernoulliFun_fract_le {t : ℝ} (ht : 0 < t) :
   rw [harmonicRemainder_eq_sub_add_integral_Ioi ht,
     show ∀ a b c : ℝ, -a / t - b + c + a / t + b = c from fun a b c ↦ by ring]
   exact abs_integral_Ioi_bernoulliFun_two_fract_div_pow_le ht
-
-/-- The remainder integral of the expansion of order `k ≥ 2` as a function of its lower limit: at
-every `t > 0`, `s ↦ ∫_s^∞ Bₖ({u}) / u^(k+1) du` has derivative `-Bₖ({t}) / t^(k+1)`. -/
-theorem hasDerivAt_integral_Ioi_bernoulliFun_fract_div_pow {k : ℕ} (hk : 2 ≤ k) {t : ℝ}
-    (ht : 0 < t) :
-    HasDerivAt (fun s ↦ ∫ u in Ioi s, bernoulliFun k (Int.fract u) / u ^ (k + 1))
-      (-(bernoulliFun k (Int.fract t) / t ^ (k + 1))) t :=
-  (integrableOn_Ioi_bernoulliFun_fract_div_pow (by omega) (half_pos ht)).hasDerivAt_integral_Ioi
-    ((continuous_bernoulliFun_fract (by omega)).continuousAt.div (continuous_pow _).continuousAt
-      (pow_ne_zero _ ht.ne')) (half_lt_self ht)
 
 end TauCeti

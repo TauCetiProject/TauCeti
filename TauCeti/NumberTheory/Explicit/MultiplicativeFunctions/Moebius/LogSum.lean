@@ -8,9 +8,10 @@ module
 public import TauCeti.NumberTheory.Explicit.MultiplicativeFunctions.Moebius.MacLeod
 public import TauCeti.NumberTheory.Harmonic.Remainder
 import TauCeti.NumberTheory.Explicit.MultiplicativeFunctions.Moebius.Conversion
-import TauCeti.NumberTheory.Harmonic.SecondOrder
+import TauCeti.NumberTheory.Harmonic.RealExpansion
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Analysis.Asymptotics.Sum.EulerMaclaurin
+import TauCeti.Analysis.Asymptotics.Sum.Harmonic
 import TauCeti.Analysis.Calculus.Deriv.Fract
 
 /-!

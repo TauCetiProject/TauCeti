@@ -14,6 +14,7 @@ import Mathlib.NumberTheory.Harmonic.Bounds
 import TauCeti.Analysis.Asymptotics.Sum.EulerMaclaurin
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.NumberTheory.Bernoulli.Values
 import TauCeti.NumberTheory.ZetaValues
 
@@ -42,6 +43,8 @@ neglected term `-B_{2m} / (2m) · n^{-2m}` and is at most that term in absolute 
   `TauCeti.norm_integral_Ioi_bernoulliFun_fract_div_pow_le` and
   `TauCeti.isBigO_integral_Ioi_bernoulliFun_fract_div_pow`: the remainder integral converges, is at
   most `M / (k c^k)` over `(c, ∞)` when `‖Bₖ({x})‖ ≤ M`, and is `O(n^{-k})`.
+* `TauCeti.hasDerivAt_integral_Ioi_bernoulliFun_fract_div_pow`: for `k ≥ 2` the remainder integral
+  `t ↦ ∫_t^∞ Bₖ({x}) / x^(k+1) dx` has derivative `-Bₖ({t}) / t^(k+1)` at every `t > 0`.
 * `TauCeti.hasAsymptoticExpansion_sum_Ico_inv_sub_log_sub_eulerMascheroniConstant`: the
   expansion, as `Asymptotics.HasAsymptoticExpansion` of `∑_{j=1}^{n-1} 1/j - log n - γ` in the
   scale `n^{-k}` along `atTop` with coefficients `-B'_k / k`.
@@ -220,6 +223,16 @@ theorem norm_integral_Ioi_bernoulliFun_fract_div_pow_le {k : ℕ} {c M : ℝ}
       rw [norm_div, Real.norm_of_nonneg hx0.le, ← div_eq_mul_inv]
       exact div_le_div_of_nonneg_right (hM x) hx0.le))
   rwa [integral_const_mul, integral_Ioi_inv_pow_succ k hc.le, ← div_eq_mul_inv] at h
+
+/-- The remainder integral of the harmonic sums of order `k ≥ 2` as a function of its lower limit:
+at every `t > 0`, `s ↦ ∫_s^∞ Bₖ({x}) / x^(k+1) dx` has derivative `-Bₖ({t}) / t^(k+1)`. -/
+theorem hasDerivAt_integral_Ioi_bernoulliFun_fract_div_pow {k : ℕ} (hk : 2 ≤ k) {t : ℝ}
+    (ht : 0 < t) :
+    HasDerivAt (fun s ↦ ∫ x in Set.Ioi s, bernoulliFun k (Int.fract x) / x ^ (k + 1))
+      (-(bernoulliFun k (Int.fract t) / t ^ (k + 1))) t :=
+  (integrableOn_Ioi_bernoulliFun_fract_div_pow (by omega) (half_pos ht)).hasDerivAt_integral_Ioi
+    ((continuous_bernoulliFun_fract (by omega)).continuousAt.div (continuous_pow _).continuousAt
+      (pow_ne_zero _ ht.ne')) (half_lt_self ht)
 
 /-- The remainder `∫_n^∞ Bₖ({x}) / x^(k+1) dx` of the harmonic sums is `O(n^{-k})` as `n → ∞`:
 it is at most `M / (k n^k)` when `|Bₖ| ≤ M` on `[0, 1]`. -/
