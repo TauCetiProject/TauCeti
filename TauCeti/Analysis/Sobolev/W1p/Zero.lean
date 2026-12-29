@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.W1p.Basic
+public import TauCeti.Analysis.Sobolev.W1p.Divergence.Basic
 
 import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
@@ -416,6 +416,22 @@ def W1p0.valueL : W1p0 mu Omega p →L[ℝ] Lp ℝ p (mu.restrict Omega) :=
 theorem W1p0.valueL_apply (u : W1p0 mu Omega p) :
     W1p0.valueL u = W1p.value (u : W1p mu Omega p) :=
   by simp [W1p0.valueL]
+
+section Divergence
+
+variable {ι : Type*} [Fintype ι] {μ : Measure (EuclideanSpace ℝ ι)} [μ.IsAddHaarMeasure]
+  {Ω : Opens (EuclideanSpace ℝ ι)}
+
+/-- Divergence restricted to Sobolev fields with zero boundary values. -/
+def W1p0.divergenceL : (ι → W1p0 μ Ω p) →L[ℝ] Lp ℝ p (μ.restrict Ω) :=
+  W1p.divergenceL ∘L ContinuousLinearMap.piMap (fun _ : ι ↦ (W1p0 μ Ω p).subtypeL)
+
+-- Keep the restricted operator visible to the simp rules for extension and integration.
+/-- The divergence of a zero-boundary field is that of its underlying Sobolev field. -/
+theorem W1p0.divergenceL_apply (v : ι → W1p0 μ Ω p) :
+    W1p0.divergenceL v = W1p.divergenceL (fun i ↦ (v i : W1p μ Ω p)) := (rfl)
+
+end Divergence
 
 /-- The `Lᵖ` norm of the value of a function in `W^{1,p}_0(Ω)` is at most its Sobolev norm. -/
 theorem W1p0.norm_valueL_apply_le (u : W1p0 mu Omega p) : ‖W1p0.valueL u‖ ≤ ‖u‖ := by

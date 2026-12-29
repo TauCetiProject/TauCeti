@@ -311,6 +311,32 @@ theorem W1p0.gradient_extendByZeroL (hsub : Omega ≤ Omega') (u : W1p0 mu Omega
   rw [W1p.gradient_coe, W1p.gradient_coe, W1p0.coe_extendByZeroL,
     Sobolev1JetLp.gradient_extendByZeroₗᵢ]
 
+section Divergence
+
+variable {ι : Type*} [Fintype ι] {μ : Measure (EuclideanSpace ℝ ι)} [μ.IsAddHaarMeasure]
+  {Ω U : Opens (EuclideanSpace ℝ ι)}
+
+namespace W1p0
+
+/-- Extending a zero-boundary field by zero produces no boundary contribution to
+its divergence. -/
+@[simp]
+theorem divergenceL_extendByZeroL (h : U ≤ Ω) (v : ι → W1p0 μ U p) :
+    divergenceL (fun i ↦ extendByZeroL h (v i)) =
+      extendByZeroLpₗᵢ ℝ μ U.isOpen.nullMeasurableSet (SetLike.coe_subset_coe.mpr h)
+        (divergenceL v) := by
+  simp only [divergenceL_apply, W1p.divergenceL_apply, map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  apply Lp.ext
+  refine (W1p.coeFn_directionalGradientL _ _).trans ?_
+  rw [gradient_extendByZeroL]
+  exact (coeFn_extendByZeroLpₗᵢ_comp ℝ _ _ (innerSL ℝ (EuclideanSpace.basisFun ι ℝ i))
+    (map_zero _) (W1p.coeFn_directionalGradientL _ (v i : W1p μ U p))).symm
+
+end W1p0
+
+end Divergence
+
 /-- Extension by zero preserves the `Lᵖ` norm of the value component. -/
 theorem W1p0.norm_value_extendByZeroL (hsub : Omega ≤ Omega') (u : W1p0 mu Omega p) :
     ‖W1p.value (W1p0.extendByZeroL hsub u : W1p mu Omega' p)‖ = ‖W1p.value (u : W1p mu Omega p)‖ :=

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.W1p.Extension
-public import TauCeti.Analysis.Distribution.TestFunction.Divergence
 public import TauCeti.Analysis.Distribution.TestFunction.MeanZero
 import TauCeti.Analysis.Sobolev.W1p.IntegrationByParts
 import TauCeti.Analysis.Normed.Operator.Banach
@@ -23,7 +22,9 @@ one scalar Sobolev function per velocity component. The product norm controls ea
 component, so a bound in this norm also controls the sum of squared gradient norms.
 
 For a connected open set of finite measure and a finite exponent, it suffices to lift
-smooth data of integral zero on the members of a finite open cover.
+smooth compactly supported data of integral zero on each patch of a finite open cover.
+Each velocity lift must be smooth and compactly supported in its patch, with its Lᵖ
+derivative norm bounded by a patch-dependent constant times the Lᵖ norm of the data.
 The local choices need not be linear. The zero extensions of their divergences sum to
 the given pressure because the localization corrects the integrals on overlaps.
 
@@ -48,63 +49,7 @@ variable {ι : Type*} [Fintype ι]
 local notation "X" => EuclideanSpace ℝ ι
 
 variable {μ : Measure (EuclideanSpace ℝ ι)} [μ.IsAddHaarMeasure]
-  {Ω U : Opens (EuclideanSpace ℝ ι)} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- Divergence of a Sobolev vector field with zero boundary values, as an Lᵖ class. -/
-def divergenceL : (ι → W1p0 μ Ω p) →L[ℝ] Lp ℝ p (μ.restrict Ω) :=
-  ∑ i : ι, (EuclideanSpace.proj (ι := ι) (𝕜 := ℝ) i).compLpL p (μ.restrict Ω) ∘L
-    ((W1p.gradient (mu := μ) (Omega := Ω) (p := p)).comp (W1p0 μ Ω p).subtypeL) ∘L
-      (ContinuousLinearMap.proj i : (ι → W1p0 μ Ω p) →L[ℝ] W1p0 μ Ω p)
-
-/-- Divergence is the sum of the diagonal weak derivatives. -/
-theorem divergenceL_apply (v : ι → W1p0 μ Ω p) :
-    divergenceL v = ∑ i, (EuclideanSpace.proj (ι := ι) (𝕜 := ℝ) i).compLpL p (μ.restrict Ω)
-      (W1p.gradient (v i : W1p μ Ω p)) := by
-  simp [divergenceL]
-
-/-- The pointwise formula for divergence holds almost everywhere. -/
-theorem coeFn_divergenceL (v : ι → W1p0 μ Ω p) :
-    divergenceL v =ᵐ[μ.restrict Ω] fun x ↦ ∑ i, W1p.gradient (v i : W1p μ Ω p) x i := by
-  rw [divergenceL_apply]
-  refine (Lp.coeFn_fun_finsetSum _ _).trans ?_
-  apply Filter.Eventually.mono (ae_all_iff.mpr (fun i ↦
-    (EuclideanSpace.proj (ι := ι) (𝕜 := ℝ) i).coeFn_compLpL (W1p.gradient (v i : W1p μ Ω p))))
-  exact fun x hx ↦ Finset.sum_congr rfl fun i _ ↦ hx i
-
-/-- Extending a zero-boundary field by zero produces no boundary contribution to
-its divergence. -/
-@[simp]
-theorem divergenceL_extendByZeroL (h : U ≤ Ω) (v : ι → W1p0 μ U p) :
-    divergenceL (fun i ↦ extendByZeroL h (v i)) =
-      extendByZeroLpₗᵢ ℝ μ U.isOpen.nullMeasurableSet (SetLike.coe_subset_coe.mpr h)
-        (divergenceL v) := by
-  rw [divergenceL_apply, divergenceL_apply, map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [gradient_extendByZeroL]
-  apply Lp.ext
-  let P : X →L[ℝ] ℝ := EuclideanSpace.proj i
-  exact (P.coeFn_compLpL _).trans (coeFn_extendByZeroLpₗᵢ_comp ℝ _ _ P
-    (map_zero P) (P.coeFn_compLpL _)).symm
-
-/-- On a set of finite measure, the divergence of every zero-boundary velocity
-has integral zero. -/
-@[simp]
-theorem setIntegral_divergenceL_eq_zero (hμ : μ Ω ≠ ∞)
-    (v : ι → W1p0 μ Ω p) : ∫ x in Ω, divergenceL v x ∂μ = 0 := by
-  have : IsFiniteMeasure (μ.restrict Ω) := isFiniteMeasure_restrict.mpr hμ
-  have : p.conjExponent.HolderConjugate p := ENNReal.HolderConjugate.symm
-  have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
-  have h := W1p.setIntegral_sum_gradient_mul_value_eq_neg
-    (W1p.const 1 : W1p μ Ω p.conjExponent) v
-  rw [W1p.gradient_const] at h
-  refine Eq.trans (integral_congr_ae ?_) (h.trans ?_)
-  · filter_upwards [coeFn_divergenceL v,
-      W1p.value_const_ae (mu := μ) (Omega := Ω) (p := p.conjExponent) 1] with x hx h1
-    rw [hx, h1, mul_one]
-  · rw [neg_eq_zero]
-    apply integral_eq_zero_of_ae
-    filter_upwards [Lp.coeFn_zero X p.conjExponent (μ.restrict Ω)] with x hx
-    simp only [hx, Pi.zero_apply, PiLp.zero_apply, zero_mul, Finset.sum_const_zero]
+  {Ω : Opens (EuclideanSpace ℝ ι)} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- A uniform bound for lifting tests of integral zero suffices for all compatible Lᵖ
 data. Neither linearity of the lifts nor convergence of the chosen velocities is required. -/
@@ -128,7 +73,7 @@ theorem exists_divergenceL_eq_of_testFunction (hp : p ≠ ∞)
     · exact ⟨0, by simp, by simp⟩
     have hy₀ := (hI y).symm.trans y.property
     obtain ⟨φ, hφ, hdist⟩ := TestFunction.exists_integral_eq_zero_dist_lt (n := ⊤) hp
-      hμ hy₀ (mul_pos (by norm_num : (0 : ℝ) < 1 / 2) (norm_pos_iff.mpr hy))
+      hy₀ (mul_pos (by norm_num : (0 : ℝ) < 1 / 2) (norm_pos_iff.mpr hy))
     obtain ⟨v, hv, hvb⟩ := ht φ hφ
     refine ⟨v, ?_, hvb.trans ?_⟩
     · rw [Subtype.dist_eq, ContinuousLinearMap.coe_codRestrict_apply, hv]
@@ -144,7 +89,7 @@ theorem exists_divergenceL_eq_of_testFunction (hp : p ≠ ∞)
 
 /-- A finite open cover of a connected set transfers bounded divergence lifting from
 the patches to the union. Each patch can have its own bound. -/
-theorem exists_divergenceL_eq_of_iUnion {κ : Type*} [Finite κ]
+theorem _root_.IsConnected.exists_divergenceL_eq_of_iUnion {κ : Type*} [Finite κ]
     (hc : IsConnected (Ω : Set X)) (hμ : μ Ω ≠ ∞)
     {V : κ → Opens X} (hV : (⋃ j, (V j : Set X)) = Ω)
     (hloc : ∀ j, ∃ C : ℝ, 0 ≤ C ∧ ∀ q : Lp ℝ p (μ.restrict (V j)),
@@ -197,27 +142,21 @@ theorem _root_.TestFunction.exists_divergenceL_eq_ambientToLp (w : 𝓓(Ω, X)) 
     ⟨W1p.ofTestFunctionₗ μ Ω p (f i), W1p.ofTestFunctionₗ_mem_w1p0Submodule _⟩
   have hg (i) : W1p.gradient (v i : W1p μ Ω p) =
       gradientTestFunctionLp (mu := μ) p (f i) := W1p.gradient_ofTestFunctionₗ _
-  refine ⟨v, Lp.ext ((coeFn_divergenceL v).trans ?_), fun i ↦ ⟨?_, ?_⟩⟩
-  · refine Filter.EventuallyEq.trans ?_ (TestFunction.coeFn_ambientToLp _).symm
+  refine ⟨v, ?_, fun i ↦ ⟨?_, ?_⟩⟩
+  · rw [divergenceL_apply]
+    refine Lp.ext ((W1p.coeFn_divergenceL _).trans ?_)
+    refine Filter.EventuallyEq.trans ?_ (TestFunction.coeFn_ambientToLp _).symm
     filter_upwards [ae_all_iff.mpr fun i ↦ gradientTestFunctionLp_apply_ae (mu := μ) p (f i)]
       with x hx
     rw [TestFunction.divergenceCLM_apply, trace_fderiv_eq_sum_fderiv_apply_single
       (w.contDiff.differentiable (by simp) x)]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [hg, hx, hf, ← inner_gradient_left]
-    simp only [EuclideanSpace.inner_single_right, conj_trivial, one_mul]
+    rw [hg, hx, hf, gradient_apply_eq_fderiv_apply_single]
   · rw [← hf]
     exact W1p.value_ofTestFunctionₗ_ae _
-  · rw [hg, enorm_gradientTestFunctionLp_eq_eLpNorm_fderiv]
-    refine eLpNorm_mono ((f i).contDiff.continuous_fderiv (by simp)).aestronglyMeasurable
-      fun x ↦ ?_
-    let P : X →L[ℝ] ℝ := EuclideanSpace.proj i
-    have hd := P.hasFDerivAt.comp x (w.contDiff.differentiable (by simp) x).hasFDerivAt
-    simp only [f, TestFunction.postcompCLM_apply]
-    rw [hd.fderiv]
-    refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun y ↦ ?_
-    exact (PiLp.norm_apply_le (fderiv ℝ (w : X → X) x y) i).trans
-      ((fderiv ℝ (w : X → X) x).le_opNorm y)
+  · rw [hg, Lp.eNorm_def, eLpNorm_congr_ae (gradientTestFunctionLp_apply_ae p (f i)), hf]
+    exact (eLpNorm_restrict_le _ _ _ _).trans (eLpNorm_gradient_piLp_apply_le_eLpNorm_fderiv
+      (Filter.Eventually.of_forall (w.contDiff.differentiable (by simp))) p i)
 
 /-- **From classical to Sobolev lifts.** Suppose every test of integral zero has a
 compactly supported smooth divergence lift whose derivative in Lᵖ is bounded by a
@@ -257,10 +196,11 @@ theorem exists_divergenceL_eq_of_divergenceCLM (hp : p ≠ ∞)
 
 /-- **Local criterion for the continuous Stokes inf-sup condition.** On a connected
 open set of finite measure, it suffices to solve the classical divergence equation on a finite
-open cover, for smooth compactly supported data of integral zero on each patch. Only
-the derivative of the local solution needs an estimate. The resulting constant works
+open cover, for smooth compactly supported data of integral zero on each patch. The velocity must
+be smooth and compactly supported in the same patch, with a uniform Lᵖ derivative bound
+relative to the Lᵖ norm of the data on that patch. The resulting constant works
 for every mean-zero pressure and controls the root sum of squared gradient norms. -/
-theorem exists_divergence_eq_of_divergenceCLM_on_cover {κ : Type*} [Finite κ]
+theorem exists_divergence_ae_eq_of_divergenceCLM_on_cover {κ : Type*} [Finite κ]
     (hp : p ≠ ∞) (hμ : μ Ω ≠ ∞) (hc : IsConnected (Ω : Set X))
     {V : κ → Opens X} (hV : (⋃ j, (V j : Set X)) = Ω)
     (hloc : ∀ j, ∃ A : ℝ≥0, ∀ φ : 𝓓(V j, ℝ), (∫ x, φ x ∂μ) = 0 →
@@ -271,13 +211,14 @@ theorem exists_divergence_eq_of_divergenceCLM_on_cover {κ : Type*} [Finite κ]
         β * √(∑ i, ‖W1p.gradient (v i : W1p μ Ω p)‖ ^ 2) ≤ ‖q‖ := by
   have hμV (j) : μ (V j) ≠ ∞ :=
     measure_ne_top_of_subset ((subset_iUnion (fun j ↦ (V j : Set X)) j).trans hV.subset) hμ
-  obtain ⟨C, hC, hsolve⟩ := exists_divergenceL_eq_of_iUnion (p := p) (μ := μ)
-    hc hμ hV fun j ↦ by
+  obtain ⟨C, hC, hsolve⟩ := hc.exists_divergenceL_eq_of_iUnion (p := p) (μ := μ)
+    hμ hV fun j ↦ by
       obtain ⟨A, hA⟩ := hloc j
       exact exists_divergenceL_eq_of_divergenceCLM hp (hμV j) hA
   refine ⟨(√(Fintype.card ι : ℝ) * C + 1)⁻¹, by positivity, fun q hq ↦ ?_⟩
   obtain ⟨v, hv, hvb⟩ := hsolve q hq
-  refine ⟨v, hv ▸ (coeFn_divergenceL v).symm, ?_⟩
+  rw [divergenceL_apply] at hv
+  refine ⟨v, hv ▸ (W1p.coeFn_divergenceL _).symm, ?_⟩
   rw [inv_mul_le_iff₀ (by positivity)]
   calc
     _ ≤ √(∑ _i : ι, (C * ‖q‖) ^ 2) := by

@@ -326,6 +326,14 @@ theorem coeFn_ambientToLp (φ : 𝓓^{n}(Ω, F)) : ambientToLp 𝕜 p ν φ =ᵐ
   rw [ambientToLp_apply]
   exact MemLp.coeFn_toLp _
 
+/-- Integrating the Lᵖ class of a test function on its domain gives its ambient integral. -/
+@[simp]
+theorem setIntegral_ambientToLp {μ : Measure E} [IsFiniteMeasureOnCompacts (μ.restrict Ω)]
+    (φ : 𝓓^{n}(Ω, F)) :
+    ∫ x in Ω, ambientToLp ℝ p (μ.restrict Ω) φ x ∂μ = ∫ x, φ x ∂μ := by
+  rw [integral_congr_ae (coeFn_ambientToLp φ)]
+  exact setIntegral_eq_integral_of_forall_compl_eq_zero fun _ hx ↦ φ.zero_on_compl hx
+
 /-- The `Lᵖ(ν)` distance from the class of a test function `φ` to `g` is the `Lᵖ(ν)` norm of
 `φ - g`. -/
 theorem norm_ambientToLp_sub (φ : 𝓓^{n}(Ω, F)) (g : Lp F p ν) :

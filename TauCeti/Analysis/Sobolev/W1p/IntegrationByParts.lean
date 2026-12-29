@@ -325,6 +325,27 @@ theorem W1p.setIntegral_sum_gradient_mul_value_eq_neg (u : W1p mu Omega p)
   simp [W1p.directionalProductIntegrand_apply, he, Finset.sum_add_distrib, Finset.sum_mul,
     mul_comm (W1p.gradient u x _)]
 
+/-- On a set of finite measure, the divergence of every zero-boundary velocity
+has integral zero. -/
+@[simp]
+theorem W1p0.setIntegral_divergenceL_eq_zero (hmu : mu Omega ≠ ⊤)
+    (v : ι → W1p0 mu Omega p) : ∫ x in Omega, W1p0.divergenceL v x ∂mu = 0 := by
+  have : IsFiniteMeasure (mu.restrict Omega) := isFiniteMeasure_restrict.mpr hmu
+  have : p.conjExponent.HolderConjugate p := ENNReal.HolderConjugate.symm
+  have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
+  have h := W1p.setIntegral_sum_gradient_mul_value_eq_neg
+    (W1p.const 1 : W1p mu Omega p.conjExponent) v
+  rw [W1p.gradient_const] at h
+  rw [W1p0.divergenceL_apply]
+  refine Eq.trans (integral_congr_ae ?_) (h.trans ?_)
+  · filter_upwards [W1p.coeFn_divergenceL (fun i ↦ (v i : W1p mu Omega p)),
+      W1p.value_const_ae (mu := mu) (Omega := Omega) (p := p.conjExponent) 1] with x hx h1
+    rw [hx, h1, mul_one]
+  · rw [neg_eq_zero]
+    apply integral_eq_zero_of_ae
+    filter_upwards [Lp.coeFn_zero (EuclideanSpace ℝ ι) p.conjExponent (mu.restrict Omega)] with x hx
+    simp only [hx, Pi.zero_apply, PiLp.zero_apply, zero_mul, Finset.sum_const_zero]
+
 end Divergence
 
 end TauCeti
