@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.GramSchmidt.LLL
+public import TauCeti.Analysis.InnerProductSpace.GramSchmidt.LLL.Basic
 
 /-!
 # Lower bounds for the distance to a lattice from its Gram–Schmidt vectors
@@ -23,7 +23,7 @@ apply `TauCeti.norm_gramSchmidt_mul_norm_le_norm_sum_smul`, `‖c*ₖ‖ ‖aₖ
 `aᵢ = 0` for all `i > k`, from `TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho`. The
 LLL-type bounds convert the squared estimates with
 `TauCeti.norm_div_sqrt_two_pow_le_norm_gramSchmidt` from
-`TauCeti.Analysis.InnerProductSpace.GramSchmidt.LLL`.
+`TauCeti.Analysis.InnerProductSpace.GramSchmidt.LLL.Basic`.
 
 ## Main results
 
