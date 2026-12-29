@@ -17,13 +17,15 @@ Two distinct cells of a tessellation of a finite-dimensional real normed space a
 disjoint interiors, so they meet in a null set for every additive Haar measure `μ`
 (`Convex.aedisjoint_of_disjoint_interior`). The cells cover the space and are countably many, so
 they partition `μ` up to null sets: for every set `S`, the measures `μ (S ∩ K)` over the cells
-`K` add up to `μ S`. This is the deterministic input of the mean volume of the typical cell of a
-stationary random tessellation.
+`K` add up to `μ S`. Likewise almost every point lies in the interior of a cell, as the boundaries
+of the cells are null sets.
 
 ## Main results
 
 * `TauCeti.IsTessellation.tsum_measure_inter`: the measures of the parts of a set in the cells of
   a tessellation add up to its measure.
+* `TauCeti.IsTessellation.measure_setOf_forall_notMem_interior`: the points in the interior of no
+  cell form a null set.
 -/
 
 public section
@@ -54,5 +56,20 @@ theorem tsum_measure_inter (hT : IsTessellation T) (S : Set E) :
       inter_subset_right
   · exact fun K ↦ ((measurableSet_toMeasurable μ S).inter K.val.isCompact.measurableSet)
       |>.nullMeasurableSet
+
+omit [FiniteDimensional ℝ E] in
+/-- The points in the interior of no cell of a tessellation form a null set for every additive Haar
+measure: they lie on the countably many boundaries of the convex cells. -/
+theorem measure_setOf_forall_notMem_interior (hT : IsTessellation T) :
+    μ {x | ∀ K ∈ T, x ∉ interior (K : Set E)} = 0 := by
+  -- A cell is a compact neighbourhood of its interior points, so `E` is finite-dimensional (Riesz).
+  obtain ⟨L, hL, -⟩ := hT.exists_mem 0
+  obtain ⟨y, hy⟩ := hT.interior_nonempty L hL
+  have := L.isCompact.locallyCompactSpace_of_mem_nhds_of_addGroup (mem_interior_iff_mem_nhds.1 hy)
+  have : FiniteDimensional ℝ E := .of_locallyCompactSpace ℝ
+  refine measure_mono_null (fun x hx ↦ ?_) ((measure_biUnion_null_iff hT.countable).2
+    fun K hK ↦ (hT.convex K hK).addHaar_frontier μ)
+  obtain ⟨K, hK, hxK⟩ := hT.exists_mem x
+  exact mem_biUnion hK ⟨subset_closure hxK, hx K hK⟩
 
 end TauCeti.IsTessellation

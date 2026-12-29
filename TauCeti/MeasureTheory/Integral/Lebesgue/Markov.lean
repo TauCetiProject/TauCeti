@@ -9,7 +9,9 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 
 /-!
-# Markov's inequality from approximate upper bounds
+# Consequences of Markov's inequality
+
+## Approximate upper bounds
 
 Let `S` be a function with values in `ℝ≥0∞`, which need not be measurable. Suppose that, outside a
 set `R` and an event of arbitrarily small measure, `S` is at most an almost everywhere measurable
@@ -17,6 +19,12 @@ function `h` whose integral is at most `B`, where `h` may depend on the event. T
 `μ {b ≤ S} ≤ μ R + B / b` (`TauCeti.meas_ge_le_add_div_of_forall_exists`). This is Markov's
 inequality in the form suited to localization, where each stage of a localizing sequence gives a
 bound outside a small event.
+
+## σ-finiteness
+
+By Markov's inequality, a measure for which countably many functions with values in `ℝ≥0∞` have
+finite integrals, and are almost nowhere all zero, is σ-finite
+(`MeasureTheory.sigmaFinite_of_ae_exists_ne_zero`).
 -/
 
 public section
@@ -55,3 +63,24 @@ theorem meas_ge_le_add_div_of_forall_exists {S : Ω → ℝ≥0∞} {R : Set Ω}
         exact (meas_ge_le_lintegral_div hm hb hb_top).trans (ENNReal.div_le_div_right hB b)
 
 end TauCeti
+
+/-- **A criterion for σ-finiteness.** If countably many functions with values in `ℝ≥0∞` have finite
+integrals and almost everywhere at least one of them is nonzero, then the measure is σ-finite. -/
+theorem MeasureTheory.sigmaFinite_of_ae_exists_ne_zero {X ι : Type*} [MeasurableSpace X]
+    {μ : Measure X} [Countable ι] {f : ι → X → ℝ≥0∞} (hf : ∀ i, AEMeasurable (f i) μ)
+    (hfin : ∀ i, ∫⁻ x, f i x ∂μ ≠ ∞) (h : ∀ᵐ x ∂μ, ∃ i, f i x ≠ 0) : SigmaFinite μ := by
+  refine Measure.sigmaFinite_of_countable (S := insert {x | ¬∃ i, f i x ≠ 0}
+    (Set.range fun p : ι × ℕ ↦ {x | ((p.2 + 1 : ℕ) : ℝ≥0∞)⁻¹ ≤ f p.1 x}))
+    ((Set.countable_range _).insert _) ?_ ?_
+  · rintro _ (rfl | ⟨p, rfl⟩)
+    · exact (ae_iff.1 h).trans_lt ENNReal.zero_lt_top
+    · have h0 : ((p.2 + 1 : ℕ) : ℝ≥0∞)⁻¹ ≠ 0 := ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top _)
+      exact (meas_ge_le_lintegral_div (hf p.1) h0 (ENNReal.inv_ne_top.2 (by simp))).trans_lt
+        (ENNReal.div_lt_top (hfin p.1) h0)
+  · refine Set.eq_univ_of_forall fun x ↦ ?_
+    by_cases hx : ∃ i, f i x ≠ 0
+    · obtain ⟨i, hi⟩ := hx
+      obtain ⟨n, hn⟩ := ENNReal.exists_inv_nat_lt hi
+      refine ⟨_, Set.mem_insert_of_mem _ (Set.mem_range_self (i, n)), le_trans ?_ hn.le⟩
+      exact ENNReal.inv_le_inv.2 (by exact_mod_cast n.le_succ)
+    · exact ⟨_, Set.mem_insert _ _, hx⟩

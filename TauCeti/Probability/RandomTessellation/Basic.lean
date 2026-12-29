@@ -61,6 +61,8 @@ translated by a uniform random variable on `[0, 1)`, is an instance
 * `TauCeti.faceMeasure_image_shift`: the same for translations.
 * `TauCeti.IsTessellation.faceMeasure_finrank`: the top-dimensional face counting measure of a
   tessellation is the counting measure of its cells.
+* `TauCeti.IsTessellation.faceMeasure_finrank_eq_zero_iff`: that measure of a set vanishes
+  exactly when the set contains no cell.
 * `TauCeti.IsTessellation.sFinite_faceMeasure`: the face counting measures of a tessellation are
   s-finite.
 * `TauCeti.isRandomTessellation_const`: a deterministic face-to-face tessellation is a random
@@ -198,6 +200,15 @@ theorem IsTessellation.faceMeasure_finrank [IsTopologicalAddGroup E] [Continuous
     faceMeasure (finrank ℝ E) T = Measure.count.restrict T := by
   rw [faceMeasure_def, hT.tessFaces_finrank]
 
+/-- The top-dimensional face counting measure of a tessellation gives mass zero to a set exactly
+when no cell belongs to the set. -/
+theorem IsTessellation.faceMeasure_finrank_eq_zero_iff [IsTopologicalAddGroup E]
+    [ContinuousSMul ℝ E] [T2Space E] {T : Set (NonemptyCompacts E)} (hT : IsTessellation T)
+    {A : Set (NonemptyCompacts E)} : faceMeasure (finrank ℝ E) T A = 0 ↔ ∀ K ∈ T, K ∉ A := by
+  have := borelSpace_nonemptyCompacts E
+  rw [hT.faceMeasure_finrank, Measure.restrict_apply' hT.countable.measurableSet,
+    Measure.count_eq_zero_iff, ← disjoint_iff_inter_eq_empty, disjoint_right]
+
 /-- The face counting measures of a tessellation of a Hausdorff real topological vector space are
 s-finite, since it has countably many faces. -/
 theorem IsTessellation.sFinite_faceMeasure [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
@@ -232,6 +243,20 @@ theorem IsRandomTessellation.image_map (hX : IsRandomTessellation P X) (e : E �
     simp only [faceMeasure_image_map]
     exact (Measure.measurable_map _ (e.toHomeomorph.isClosedEmbedding
       |>.measurableEmbedding_nonemptyCompacts_map.measurable)).comp (hX.measurable_faceMeasure k)
+
+/-- A Hausdorff real topological vector space with a random tessellation under a nonzero measure is
+finite-dimensional. -/
+theorem IsRandomTessellation.eq_zero_or_finiteDimensional [IsTopologicalAddGroup E]
+    [ContinuousSMul ℝ E] [T2Space E] (hX : IsRandomTessellation P X) :
+    P = 0 ∨ FiniteDimensional ℝ E := by
+  refine (eq_zero_or_neZero P).imp_right fun h ↦ ?_
+  have := ae_neBot.2 h.ne
+  obtain ⟨ω, hω⟩ := hX.ae_isTessellation.exists
+  -- A cell is a compact neighbourhood of its interior points, so `E` is finite-dimensional (Riesz).
+  obtain ⟨L, hL, -⟩ := hω.exists_mem 0
+  obtain ⟨y, hy⟩ := hω.interior_nonempty L hL
+  have := L.isCompact.locallyCompactSpace_of_mem_nhds_of_addGroup (mem_interior_iff_mem_nhds.1 hy)
+  exact .of_locallyCompactSpace ℝ
 
 /-- The joint face counting measure `k ↦ faceMeasure k (X ω)` of a random tessellation is
 measurable. -/

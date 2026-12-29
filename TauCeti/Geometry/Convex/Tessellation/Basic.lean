@@ -56,6 +56,8 @@ compact set with nonempty interior, so `E` is locally compact (Riesz). The numbe
 * `TauCeti.IsTessellation.countable` and `TauCeti.IsTessellation.countable_tessFaces`: a
   tessellation of a Hausdorff real topological vector space has countably many cells, and so,
   each cell being a polyhedron with finitely many faces, countably many `k`-faces.
+* `TauCeti.IsTessellation.finite_setOf_tessFaces_inter_nonempty`: only finitely many `k`-faces of a
+  tessellation meet a given compact set.
 * `TauCeti.IsFaceToFace.eq_of_subset` and `TauCeti.IsFaceToFace.incidence_self`: in a face-to-face
   tessellation two `k`-faces one of which contains the other are equal, so a `k`-face is
   incident with exactly one `k`-face, itself.
@@ -435,6 +437,18 @@ it has countably many cells, each a polyhedron with finitely many faces. -/
 theorem countable_tessFaces (hT : IsTessellation T) (k : ℕ) : (tessFaces k T).Countable :=
   hT.countable.biUnion fun _ hK ↦ (((hT.isConvexPolyhedron hK).finite_setOf_isExposed.preimage
     fun _ _ _ _ h ↦ NonemptyCompacts.ext h).countable).mono fun _ hF ↦ (mem_faces.1 hF).1
+
+/-- Only finitely many `k`-faces of a tessellation of a Hausdorff real topological vector space
+meet a given compact set. -/
+theorem finite_setOf_tessFaces_inter_nonempty (hT : IsTessellation T) (k : ℕ) {C : Set E}
+    (hC : IsCompact C) : {F ∈ tessFaces k T | ((F : Set E) ∩ C).Nonempty}.Finite := by
+  refine ((hT.finite_setOf_inter_nonempty hC).biUnion fun K hK ↦
+    (hT.isConvexPolyhedron hK.1).finite_setOf_isExposed.preimage
+      fun _ _ _ _ h ↦ NonemptyCompacts.ext h).subset ?_
+  rintro F ⟨hF, hFC⟩
+  obtain ⟨K, hK, hFK⟩ := mem_tessFaces.1 hF
+  have hFK := (mem_faces.1 hFK).1
+  exact mem_biUnion ⟨hK, hFC.mono (inter_subset_inter_left _ hFK.subset)⟩ hFK
 
 end TopologicalVectorSpace
 
