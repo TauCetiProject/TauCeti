@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Galois.Invariants
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.PadicComplex
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.BDeRham
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.BDeRham.Basic
 
 /-!
 # Galois invariants of `B_max` and `B_cris`

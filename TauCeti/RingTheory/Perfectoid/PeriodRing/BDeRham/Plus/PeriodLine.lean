@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.BDeRham.PeriodLine
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.BDeRhamPlus.Logarithm
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.BDeRham.Plus.Logarithm
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.Cyclotomic
 
 /-!

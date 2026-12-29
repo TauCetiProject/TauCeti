@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Localization.PeriodLine
-public import TauCeti.RingTheory.Perfectoid.ACris.IntegralLogarithm
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.ACris.IntegralLogarithm
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 

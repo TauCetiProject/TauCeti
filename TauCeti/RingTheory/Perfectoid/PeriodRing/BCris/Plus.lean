@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.ACris
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.ACris.Basic
 import TauCeti.Algebra.Ring.Action.End
 
 /-!

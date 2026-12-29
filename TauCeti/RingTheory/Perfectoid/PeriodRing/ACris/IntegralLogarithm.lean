@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Logarithm
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.TateModule
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.ACris
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.ACris.Basic
 public import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
 import TauCeti.Algebra.Ring.Action.End
 import TauCeti.NumberTheory.Padics.Module

@@ -7,7 +7,7 @@ module
 
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Specialization.Dictionary
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
-import TauCeti.RingTheory.Perfectoid.PeriodRing.BDeRham
+import TauCeti.RingTheory.Perfectoid.PeriodRing.BDeRham.Basic
 import TauCeti.RingTheory.Huber.ValuedField
 import TauCeti.RingTheory.WittVector.PadicInt
 

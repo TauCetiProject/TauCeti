@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.Perfectoid.Cyclotomic.TateModule
 import Mathlib.LinearAlgebra.TensorProduct.Lift
 import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
-import TauCeti.RingTheory.Perfectoid.PeriodRing.BDeRhamPlus.Logarithm
+import TauCeti.RingTheory.Perfectoid.PeriodRing.BDeRham.Plus.Logarithm
 
 /-!
 # The de Rham period line

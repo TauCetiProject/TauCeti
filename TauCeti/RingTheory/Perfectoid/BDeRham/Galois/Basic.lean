@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.Perfectoid.BDeRham.Logarithm
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.PadicComplex
 public import TauCeti.RingTheory.Perfectoid.Integral.AbsolutelyIntegrallyClosed
 
-import TauCeti.RingTheory.Perfectoid.PeriodRing.BDeRhamPlus.Logarithm
+import TauCeti.RingTheory.Perfectoid.PeriodRing.BDeRham.Plus.Logarithm
 
 /-!
 # The Galois action on `B_dR⁺` of `ℂ_p`

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.ACris.IntegralLogarithm
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.ACris.IntegralLogarithm
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.BMax.Plus
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Logarithm.Basic
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Logarithm.Principal

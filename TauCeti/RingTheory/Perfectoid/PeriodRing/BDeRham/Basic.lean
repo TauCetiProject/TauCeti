@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Action
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.BDeRhamPlus.PeriodLine
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.LocalizedComparison
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.BDeRham.Plus.PeriodLine
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.Comparison.Localized
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.MuUnit
 
 import TauCeti.RingTheory.Localization.Defs

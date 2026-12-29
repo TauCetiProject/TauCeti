@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.BDeRhamPlus.Basic
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.BDeRham.Plus.Basic
 import TauCeti.Algebra.Module.Torsion.Finite
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Principal
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Reduction
