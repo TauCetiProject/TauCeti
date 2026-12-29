@@ -218,6 +218,29 @@ theorem curvaturePairing_exactPrequantumConnectionForm [I.Boundaryless]
     (congrArg L circleGroupLieAlgebraEquiv_symm_one).trans hL
   rw [hL', SmoothForm.mapCoeff_id, LinearMap.id_apply]
 
+variable {θ ℏ} in
+/-- **The real curvature on the total space.** If `dθ = -σ`, the real connection form `a`, read
+through the coordinate of the Lie algebra of the circle sending the generator of `t ↦ exp (i t)`
+to `1`, satisfies `da = π^* (σ / ℏ)`. -/
+theorem mextDerivₗ_mapCoeff_exactPrequantumConnectionForm {σ : SmoothForm I M ℝ 2}
+    (hθ : mextDerivₗ I 1 θ = -σ) :
+    mextDerivₗ (I.prod (𝓡 1)) 1
+        (SmoothForm.mapCoeff (circleGroupLieAlgebraEquiv : 𝔲₁ →L[ℝ] ℝ)
+          (exactPrequantumConnectionForm θ ℏ)) =
+      SmoothForm.mpullback (ManifoldTotalSpace.proj Circle (Bundle.Trivial M Circle))
+        (ManifoldTotalSpace.contMDiff_proj ∞ Circle (Bundle.Trivial M Circle) I (𝓡 1))
+        (ℏ⁻¹ • σ) := by
+  -- The Lie algebra of the circle is abelian, so the curvature is `da`.
+  have hβ : ∀ a b : GroupLieAlgebra (𝓡 1) Circle,
+      (0 : 𝔲₁ →L[ℝ] 𝔲₁ →L[ℝ] 𝔲₁) a b = ⁅a, b⁆ :=
+    fun a b ↦ (trivial_lie_zero _ _ a b).symm
+  rw [SmoothForm.mextDerivₗ_mapCoeff, ← gaugeCurvature_zero_bracket,
+    gaugeCurvature_exactPrequantumConnectionForm hβ hθ, SmoothForm.mpullback_mapCoeff,
+    SmoothForm.mapCoeff_mapCoeff]
+  have hid : (circleGroupLieAlgebraEquiv : 𝔲₁ →L[ℝ] ℝ).comp ι₁ = ContinuousLinearMap.id ℝ ℝ :=
+    circleGroupLieAlgebraEquiv.coe_comp_coe_symm
+  rw [hid, SmoothForm.mapCoeff_id, LinearMap.id_apply]
+
 /-! ### Horizontal lifts and holonomy -/
 
 /-- Along a curve `γ`, the form `(θ / ℏ) ξ` on the velocity is `θ(γ') / ℏ` times the generator.
