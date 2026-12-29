@@ -345,6 +345,11 @@ theorem formTranspose_formTranspose (B : P →ₗ[R] J.FormDual Q) :
     J.formTranspose (J.formTranspose B) = B := by
   ext; simp
 
+/-- The symmetrization `B + Bᵗ` of a pairing of `P` with itself is symmetric. -/
+theorem formTranspose_add_formTranspose (B : P →ₗ[R] J.FormDual P) :
+    J.formTranspose (B + J.formTranspose B) = B + J.formTranspose B := by
+  rw [map_add, formTranspose_formTranspose, add_comm]
+
 /-- The transpose of the pullback of a pairing along `u` and `v` is the pullback of the transpose
 along `v` and `u`. -/
 @[simp]
@@ -462,6 +467,39 @@ theorem inverseForm_bijective {b : P ≃ₗ[R] J.FormDual P}
     (hb : J.formTranspose b.toLinearMap = b.toLinearMap) :
     Function.Bijective (J.inverseForm b) :=
   (J.formDualEval_bijective_of_formTranspose_eq hb b.bijective).comp b.symm.bijective
+
+/-- The inverse form of a nonsingular symmetric pairing `b` is the dual `f ↦ f ∘ b⁻¹` of the
+inverse of `b`. -/
+theorem formDualMap_symm_eq_inverseForm {b : P ≃ₗ[R] J.FormDual P}
+    (hb : J.formTranspose b.toLinearMap = b.toLinearMap) :
+    J.formDualMap b.symm.toLinearMap = J.inverseForm b := by
+  ext f g
+  obtain ⟨x, rfl⟩ := b.surjective f
+  obtain ⟨y, rfl⟩ := b.surjective g
+  rw [inverseForm_apply_apply hb, formDualMap_apply, LinearEquiv.coe_toLinearMap,
+    b.symm_apply_apply]
+
+/-- A nonsingular symmetrization `b + bᵗ`, as an equivalence, is symmetric. -/
+theorem formTranspose_ofBijective_add_formTranspose {b : P →ₗ[R] J.FormDual P}
+    (hb : Function.Bijective (b + J.formTranspose b)) :
+    J.formTranspose (LinearEquiv.ofBijective _ hb).toLinearMap =
+      (LinearEquiv.ofBijective _ hb).toLinearMap :=
+  J.formTranspose_add_formTranspose b
+
+/-- **Quadratic forms on the dual.** Let `b` be a form on `P` with nonsingular symmetrization
+`e = b + bᵗ`. The pullback `c` of `b` along `e⁻¹ : DP → P` is a form on `DP` whose symmetrization
+`c + cᵗ` is the dual `f ↦ f ∘ e⁻¹` of `e⁻¹`. -/
+theorem formDualMap_comp_comp_add_formTranspose {b : P →ₗ[R] J.FormDual P}
+    (hb : Function.Bijective (b + J.formTranspose b)) :
+    J.formDualMap (LinearEquiv.ofBijective _ hb).symm.toLinearMap ∘ₗ b ∘ₗ
+        (LinearEquiv.ofBijective _ hb).symm.toLinearMap +
+      J.formTranspose (J.formDualMap (LinearEquiv.ofBijective _ hb).symm.toLinearMap ∘ₗ b ∘ₗ
+        (LinearEquiv.ofBijective _ hb).symm.toLinearMap) =
+      J.formDualMap (LinearEquiv.ofBijective _ hb).symm.toLinearMap := by
+  rw [formTranspose_formDualMap_comp_comp, ← LinearMap.comp_add, ← LinearMap.add_comp]
+  ext f : 1
+  rw [LinearMap.comp_apply, LinearMap.comp_apply]
+  exact congrArg (J.formDualMap _) ((LinearEquiv.ofBijective _ hb).apply_symm_apply f)
 
 /-- The inverse form of `-b` is the negative of the inverse form of `b`. -/
 @[simp]
