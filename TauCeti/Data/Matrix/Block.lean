@@ -156,8 +156,9 @@ them.
   direct sum.
 * `IsStarProjection.fromBlocks_one_zero`: the block matrix `diag(1, 0)` is a star projection.
 * `Matrix.fromBlocks_one_sub_mul_self_of_mul_eq` and
-  `Matrix.fromBlocks_one_sub_mul_fromBlocks_mul_fromBlocks_one_sub`: Murray–von Neumann
-  equivalent idempotents are conjugate after stabilization.
+  `Matrix.fromBlocks_one_sub_mul_fromBlocks_mul_fromBlocks_one_sub`: involutivity of
+  `!![1 - e, a; b, 1 - f]` and the sandwich identity sending `e ⊕ 0` to `0 ⊕ (b * a)`, which
+  together conjugate Murray–von Neumann equivalent idempotents after stabilization.
 * `TauCeti.sumHeight_lt_of_fromBlocks`: a block upper-triangular matrix raises the height
   `TauCeti.sumHeight h h'` along its nonzero entries; `TauCeti.univ_sup_sumHeight_le` bounds
   that height.
@@ -776,10 +777,11 @@ public theorem Matrix.fromBlocks_one_sub_mul_self_of_mul_eq {m n α : Type*} [Fi
     haf, hfb, hee, hff, sub_self, sub_zero, add_zero, sub_add_cancel,
     add_sub_cancel]
 
-/-- **Murray–von Neumann equivalent idempotents are stably conjugate.** If `e` is idempotent and
-`b * e = b`, then conjugating `e ⊕ 0` by `!![1 - e, a; b, g]` gives `0 ⊕ (b * a)` for any
-lower-right block `g`. When `a * b = e`, `b * a = f`, `e * a = a`, and `g = 1 - f`, this block
-matrix is an involution, by `Matrix.fromBlocks_one_sub_mul_self_of_mul_eq`. -/
+/-- If `e` is idempotent and `b * e = b`, then the sandwich product of `e ⊕ 0` with
+`!![1 - e, a; b, g]` on both sides gives `0 ⊕ (b * a)` for any `a` and lower-right block `g`.
+Over an associative ring, when `a * b = e`, `b * a = f`, `e * a = a`, and `g = 1 - f`, the outer
+matrix is an involution by `Matrix.fromBlocks_one_sub_mul_self_of_mul_eq`, so this sandwich product
+is conjugation of `e ⊕ 0` to `0 ⊕ f`. -/
 public theorem Matrix.fromBlocks_one_sub_mul_fromBlocks_mul_fromBlocks_one_sub {m n α : Type*}
     [Fintype m] [Fintype n] [DecidableEq m] [NonAssocRing α] {e : Matrix m m α}
     {a : Matrix m n α} {b : Matrix n m α} {g : Matrix n n α}
