@@ -75,6 +75,8 @@ trajectories emanating from `K` do as well
 
 * `TauCeti.exists_mul_sub_le_norm_gradient_sq_of_abs`: the signed forward inequality follows
   from the two-sided estimate.
+* `TauCeti.exists_mul_sub_le_norm_gradient_sq_neg_iff`: the forward inequality for `-f` is
+  the backward inequality for `f`.
 * `IsIntegralCurveOn.sub_le_mul_exp_of_mul_sub_le_norm_gradient_sq`: exponential energy
   comparison on a finite segment, assuming only energy continuity at the endpoints.
 * `IsIntegralCurveOn.exists_tendsto_atTop_and_norm_sub_le_mul_exp`: exponential convergence with
@@ -112,6 +114,13 @@ theorem TauCeti.exists_mul_sub_le_norm_gradient_sq_of_abs {p : E}
     ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * (f x - f p) ≤ ‖∇ f x‖ ^ 2 := by
   obtain ⟨lam, hlam, h⟩ := h
   exact ⟨lam, hlam, h.mono fun _ hx ↦ (mul_le_mul_of_nonneg_left (le_abs_self _) hlam.le).trans hx⟩
+
+/-- The signed square-gradient inequality at a negative end becomes the forward inequality
+upon negating the potential. -/
+theorem TauCeti.exists_mul_sub_le_norm_gradient_sq_neg_iff {p : E} :
+    (∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * ((-f) x - (-f) p) ≤ ‖∇ (-f) x‖ ^ 2) ↔
+      ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * (f p - f x) ≤ ‖∇ f x‖ ^ 2 := by
+  simp only [Pi.neg_apply, neg_sub_neg, TauCeti.gradient_neg, norm_neg]
 
 namespace IsIntegralCurveOn
 
@@ -349,8 +358,7 @@ theorem exists_pos_forall_norm_sub_le_mul_exp_atBot (hK : IsCompact K) (hfK : �
         ∃ C > 0, ∀ᶠ t in atBot, ‖γ t - p‖ ≤ C * Real.exp (κ * t) := by
   obtain ⟨κ, hκ, h⟩ := hK.exists_pos_forall_norm_sub_le_mul_exp_atTop (f := -f) (b := -b)
     (fun p hp ↦ by simp [hfK p hp]) (hdiff.mono fun _ hx ↦ hx.neg)
-    fun p hp ↦ by
-      simpa only [Pi.neg_apply, neg_sub_neg, TauCeti.gradient_neg, norm_neg] using hloj p hp
+    fun p hp ↦ TauCeti.exists_mul_sub_le_norm_gradient_sq_neg_iff.mpr (hloj p hp)
   refine ⟨κ, hκ, fun {γ a p} hγ hpK hp ↦ ?_⟩
   obtain ⟨C, hC, hbound⟩ := h (γ := fun t ↦ γ (-t)) (by simpa using hγ.comp_neg_neg_gradient) hpK
     (hp.comp tendsto_neg_atTop_atBot)

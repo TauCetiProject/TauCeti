@@ -368,9 +368,13 @@ theorem exists_forall_memLp_endTail_and_isFredholm_and_index_coprod_endTailL_hes
             (morseIndex f p : ℤ) - morseIndex f q +
               Module.finrank ℝ (LinearMap.ker (hessianOperator f p : E →ₗ[ℝ] E)) := by
   obtain ⟨κminus, hκminus, hmemminus⟩ :=
-    hKminus.exists_forall_memLp_endTail_hessianOperator_atBot hf hf₃minus hfminus hlojminus
+    hKminus.exists_forall_memLp_endTail_hessianOperator_atBot hf hf₃minus hfminus fun p hp ↦
+      exists_mul_sub_le_norm_gradient_sq_neg_iff.mp
+        (exists_mul_sub_le_norm_gradient_sq_of_abs
+          (exists_mul_abs_sub_le_norm_gradient_sq_neg (hlojminus p hp)))
   obtain ⟨κplus, hκplus, hmemplus⟩ :=
-    hKplus.exists_forall_memLp_endTail_hessianOperator_atTop hf hf₃plus hfplus hlojplus
+    hKplus.exists_forall_memLp_endTail_hessianOperator_atTop hf hf₃plus hfplus fun q hq ↦
+      exists_mul_sub_le_norm_gradient_sq_of_abs (hlojplus q hq)
   obtain ⟨ε, hε, hgap⟩ :=
     hf.exists_forall_isFredholm_and_index_coprod_endTailL_hessianOperator_of_isCompact hKminus
       hKplus hkerminus hkerplus
