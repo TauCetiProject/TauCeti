@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above.Basic
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
-import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
+import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Subgroup
 
 /-!
 # The inertia prime to `N` and the decomposition above `N`

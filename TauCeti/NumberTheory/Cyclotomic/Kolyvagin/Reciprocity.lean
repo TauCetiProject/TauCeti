@@ -17,7 +17,7 @@ import TauCeti.NumberTheory.Cyclotomic.Place.Decomposition
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above.Level
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.CyclotomicInertia
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
-import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
+import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Subgroup
 import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 
 /-!
