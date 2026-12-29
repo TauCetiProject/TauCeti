@@ -39,6 +39,9 @@ a continuous map preserves this relation (`CategoryTheory.Iso.FiniteRankAtlasHom
 and so do composition and inversion of isomorphisms
 (`CategoryTheory.Iso.FiniteRankAtlasHomotopic.hcomp`,
 `CategoryTheory.Iso.FiniteRankAtlasHomotopic.symm₂`).
+The straight line between two bundle maps `f g : A ⟶ D` is a bundle map over `X × [0, 1]`
+(`TauCeti.FiniteRankAtlas.lineMapHom`); it gives such a homotopy when it is bijective on fibres
+(`CategoryTheory.Iso.FiniteRankAtlasHomotopic.of_bijective_lineMapHom`).
 
 If `T` is contractible and `X × T` is paracompact and R₁, every bundle over `X × T` is pulled back
 from `X` (`TauCeti.FiniteRankAtlas.essSurj_pullbackFunctor_fst`). For every `T`, the pullbacks of an
@@ -88,6 +91,50 @@ theorem fiberMap_pullbackIsoOfBijective_hom (g : A ⟶ D)
   rw [pullbackIsoOfBijective_hom, fiberMap_pullbackMap]
 
 end PullbackIso
+
+section LineMap
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜] {X : Type*}
+  [TopologicalSpace X] {A D : FiniteRankAtlas 𝕜 X}
+
+/-- The straight line from a bundle map `f` to a bundle map `g`, as a bundle map over
+`X × [0, 1]`. Its fibre map over `(x, t)` is `(1 - t) f_x + t g_x`. -/
+noncomputable def lineMapHom (f g : A ⟶ D) :
+    A.pullback (ContinuousMap.fst : C(X × unitInterval, X)) ⟶ D.pullback ContinuousMap.fst :=
+  AffineMap.lineMap (pullbackMap .fst f) (pullbackMap .fst g)
+    (⟨fun p ↦ algebraMap ℝ 𝕜 p.2, by fun_prop⟩ : C(X × unitInterval, 𝕜))
+
+/-- The fibre map of the straight line over `(x, t)` is the point at `t` of the straight line
+between the fibre maps over `x`. -/
+@[simp] theorem fiberMap_lineMapHom (f g : A ⟶ D) (x : X) (t : unitInterval) :
+    (lineMapHom f g).fiberMap (x, t) =
+      AffineMap.lineMap (f.fiberMap x) (g.fiberMap x) (algebraMap ℝ 𝕜 t) := by
+  simp only [lineMapHom, AffineMap.lineMap_apply_module', fiberMap_add, fiberMap_smul,
+    fiberMap_sub, fiberMap_pullbackMap]
+  -- The fibres of the pullbacks over `(x, t)` are literally those of `A` and `D` over `x`.
+  rfl
+
+/-- The straight line from `f` to `g` restricts to `f` at `0`. -/
+theorem fiberMap_lineMapHom_zero (f g : A ⟶ D) (x : X) :
+    (lineMapHom f g).fiberMap (x, 0) = f.fiberMap x := by
+  -- Applied by unification, since the fibre over `(x, 0)` is that over `x` by unfolding `pullback`.
+  have h : AffineMap.lineMap (f.fiberMap x) (g.fiberMap x)
+      (algebraMap ℝ 𝕜 ((0 : unitInterval) : ℝ)) = f.fiberMap x := by simp
+  exact (fiberMap_lineMapHom f g x 0).trans h
+
+/-- The straight line from `f` to `g` restricts to `g` at `1`. -/
+theorem fiberMap_lineMapHom_one (f g : A ⟶ D) (x : X) :
+    (lineMapHom f g).fiberMap (x, 1) = g.fiberMap x := by
+  -- Applied by unification, since the fibre over `(x, 1)` is that over `x` by unfolding `pullback`.
+  have h : AffineMap.lineMap (f.fiberMap x) (g.fiberMap x)
+      (algebraMap ℝ 𝕜 ((1 : unitInterval) : ℝ)) = g.fiberMap x := by simp
+  exact (fiberMap_lineMapHom f g x 1).trans h
+
+/-- The straight line from a bundle map to itself is constant. -/
+@[simp] theorem lineMapHom_self (f : A ⟶ D) : lineMapHom f f = pullbackMap .fst f :=
+  AffineMap.lineMap_same_apply _ _
+
+end LineMap
 
 end TauCeti.FiniteRankAtlas
 
@@ -159,6 +206,16 @@ theorem FiniteRankAtlasHomotopic.symm₂ {σ₀ σ₁ : A ≅ D}
       (τ.finiteRankAtlas_fiberMap_inv_hom_id_apply x v)).symm
   exact ⟨σ.symm, fun x ↦ ⟨key σ₀ x 0 (hσ x).1, key σ₁ x 1 (hσ x).2⟩⟩
 
+/-- Two isomorphisms are homotopic through isomorphisms when the straight line between them is
+bijective on every fibre. -/
+theorem FiniteRankAtlasHomotopic.of_bijective_lineMapHom [NormedAlgebra ℝ 𝕜] {σ₀ σ₁ : A ≅ D}
+    (h : ∀ w, Function.Bijective ((FiniteRankAtlas.lineMapHom σ₀.hom σ₁.hom).fiberMap w)) :
+    σ₀.FiniteRankAtlasHomotopic σ₁ :=
+  have := (FiniteRankAtlas.isIso_iff_bijective _).2 h
+  ⟨asIso (FiniteRankAtlas.lineMapHom σ₀.hom σ₁.hom), fun x ↦
+    ⟨FiniteRankAtlas.fiberMap_lineMapHom_zero σ₀.hom σ₁.hom x,
+      FiniteRankAtlas.fiberMap_lineMapHom_one σ₀.hom σ₁.hom x⟩⟩
+
 end CategoryTheory.Iso
 
 open unitInterval
@@ -180,8 +237,10 @@ theorem _root_.CategoryTheory.Iso.FiniteRankAtlasHomotopic.sliceIso
   -- Pulling back along `x ↦ (x, t)` and then along `fst` is literally pulling back along `id`, so
   -- `H` is also an isomorphism between the pullbacks of `E` and `F` to `X × [0, 1]`.
   refine ⟨H, fun x ↦ ⟨?_, ?_⟩⟩
-  · exact (hH x).1.trans ((fiberMap_pullbackMap _ φ.hom x).trans (fiberMap_sliceIso_hom φ t x).symm)
-  · exact (hH x).2.trans ((fiberMap_pullbackMap _ ψ.hom x).trans (fiberMap_sliceIso_hom ψ t x).symm)
+  · rw [sliceIso_hom, fiberMap_sliceHom]
+    exact (hH x).1.trans (fiberMap_pullbackMap _ φ.hom x)
+  · rw [sliceIso_hom, fiberMap_sliceHom]
+    exact (hH x).2.trans (fiberMap_pullbackMap _ ψ.hom x)
 
 /-- Let `φ` be an isomorphism over `X × T` between the pullbacks of two bundles `E` and `F` over
 `X`, and let `b : Z → X`. Its pullbacks along `(b, c₀)` and `(b, c₁)`, two isomorphisms
