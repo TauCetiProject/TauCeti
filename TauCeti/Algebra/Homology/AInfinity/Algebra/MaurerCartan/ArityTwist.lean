@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Homology.AInfinity.Algebra.MaurerCartan.Twist
 public import TauCeti.LinearAlgebra.TensorCoalgebra.Filtration.GradedCoderivation
 import Mathlib.Order.PartialSups
-import TauCeti.LinearAlgebra.TensorCoalgebra.Coaugmented.Block
 
 /-!
 # Twisting with an insertion bound in each arity
@@ -80,32 +79,47 @@ theorem arityTwistTaylor_eq_twistTaylor (α : A) (K : ℕ) :
 
 variable {𝒜} {α : A} {T : ℕ → ℕ}
 
-/-- Suppose every operation vanishes on a block of `N + 1` consecutive copies of a
-homogeneous letter. Inserting more than `(n + 1) * N` copies into a word of positive
-length `n` then gives zero after applying the Taylor map.
-Homogeneity makes the suspension signs on the block scalars. -/
-theorem isArityInsertionBound_of_m_eq_zero_of_block {d : ℤ} {N : ℕ}
-    (hα : α ∈ 𝒜.grading.piece d)
+/-- Suppose a block of `N + 1` copies of `α` kills every operation and the Koszul twist
+acts on `α` by a scalar, as for a sum of degrees of the same parity. For any input length
+`n`, including zero, the Taylor sum for more than `(n + 1) * N` insertions vanishes. -/
+theorem insertionTaylor_of_eq_zero_of_m_eq_zero_of_block {c : R} {N : ℕ}
+    (hα : 𝒜.grading.koszulTwist 1 α = c • α)
     (hm : ∀ {n : ℕ} (x : Fin n → A) (s : ℕ), s + (N + 1) ≤ n →
-      (∀ i : Fin n, s ≤ i.val → i.val < s + (N + 1) → x i = α) → 𝒜.m n x = 0) :
-    𝒜.IsArityInsertionBound α (fun n ↦ (n + 1) * N + 1) := by
-  intro n _ t ht z
+      (∀ i : Fin n, s ≤ i.val → i.val < s + (N + 1) → x i = α) → 𝒜.m n x = 0)
+    {n t : ℕ} (ht : (n + 1) * N < t) (z : TensorPower R n A) :
+    𝒜.insertionTaylor α t (of R A n z) = 0 := by
   rw [insertionTaylor_apply]
-  refine apply_insertions_of_eq_zero_of_block (𝒜.taylor ∘ₗ reducedProjection R A)
+  refine LinearMap.apply_insertions_of_eq_zero_of_block (𝒜.taylor ∘ₗ reducedProjection R A)
     (k := N) ?_ ht z
+  refine LinearMap.vanishesOnBlock_iff.mpr ?_
   intro m x s hs hx
   rw [LinearMap.comp_apply, reducedProjection_of_of_pos R A (by omega), taylor_of_tprod]
+  have hscalar (q : ℤ) : ∃ r : R, 𝒜.grading.koszulTwist q α = r • α := by
+    obtain ⟨j, rfl | rfl⟩ := Int.even_or_odd' q
+    · exact ⟨1, by simp⟩
+    · refine ⟨c, ?_⟩
+      rw [← 𝒜.grading.koszulTwist_comp, 𝒜.grading.koszulTwist_two_mul, LinearMap.id_comp, hα]
+  choose r hr using hscalar
   let q (i : Fin m) : ℤ := m - 1 - (i : ℤ)
-  let c (i : Fin m) := if s ≤ i.val ∧ i.val < s + (N + 1) then
-    (((q i * d).negOnePow : ℤ) : R) else 1
+  let coeff (i : Fin m) := if s ≤ i.val ∧ i.val < s + (N + 1) then r (q i) else 1
   let y (i : Fin m) := if s ≤ i.val ∧ i.val < s + (N + 1) then α
     else 𝒜.grading.koszulTwist (q i) (x i)
-  have he (i : Fin m) : 𝒜.grading.koszulTwist (q i) (x i) = c i • y i := by
+  have he (i : Fin m) : 𝒜.grading.koszulTwist (q i) (x i) = coeff i • y i := by
     by_cases h : s ≤ i.val ∧ i.val < s + (N + 1)
-    · simp [c, y, h, hx i h.1 h.2, 𝒜.grading.koszulTwist_apply_of_mem hα]
-    · simp [c, y, h]
+    · simp [coeff, y, h, hx i h.1 h.2, hr]
+    · simp [coeff, y, h]
   rw [funext he, MultilinearMap.map_smul_univ, hm y s hs, smul_zero]
   exact fun i hi hi' ↦ ite_eq_left ⟨hi, hi'⟩
+
+/-- If the Koszul twist acts on `α` by a scalar and a block of `N + 1` copies kills every
+operation, each insertion Taylor sum with more than `(n + 1) * N` insertions vanishes
+at positive input length `n`. -/
+theorem isArityInsertionBound_of_m_eq_zero_of_block {c : R} {N : ℕ}
+    (hα : 𝒜.grading.koszulTwist 1 α = c • α)
+    (hm : ∀ {n : ℕ} (x : Fin n → A) (s : ℕ), s + (N + 1) ≤ n →
+      (∀ i : Fin n, s ≤ i.val → i.val < s + (N + 1) → x i = α) → 𝒜.m n x = 0) :
+    𝒜.IsArityInsertionBound α (fun n ↦ (n + 1) * N + 1) :=
+  fun _ _ _ ht z ↦ insertionTaylor_of_eq_zero_of_m_eq_zero_of_block hα hm ht z
 
 /-- Every arity-wise truncation has degree one for the suspended grading. -/
 theorem isHomogeneous_arityTwistTaylor (hα : α ∈ 𝒜.grading.piece 1) (T : ℕ → ℕ) :

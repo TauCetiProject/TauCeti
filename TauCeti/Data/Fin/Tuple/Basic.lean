@@ -65,6 +65,8 @@ set of the earlier ones.
   the tuple, up to reversing the operation.
 * `Fin.init_comp_rev`: dropping the last entry of the reversed tuple is reversing the tail.
 * `Fin.init_cons`: dropping the last entry commutes with prepending a first one.
+* `Fin.exists_eq_tail_eq_init_of_tail_eq_init`: two tuples that agree on their overlap are
+  the tail and initial segment of a single tuple.
 * `Fin.existsUnique_last_eq_and_forall_castSucc_eq`: a reverse recurrence has exactly one solution
   with a given last entry.
 * `Fin.snoc_self_zero_succ`: in `q 0, …, q n, q 0`, the entry after the `i`-th is `q (i + 1)`.
@@ -273,6 +275,12 @@ theorem init_cons {n : ℕ} (z : α) (a : Fin (n + 1) → α) :
     init (cons z a : Fin (n + 2) → α) = cons z (init a) := by
   funext k
   cases k using cases <;> simp [init]
+
+/-- If the tail of `t` agrees with the initial segment of `s`, there is a tuple with tail `s`
+and initial segment `t`. -/
+theorem exists_eq_tail_eq_init_of_tail_eq_init {n : ℕ} {s t : Fin (n + 1) → α}
+    (hst : tail t = init s) : ∃ x : Fin (n + 2) → α, s = tail x ∧ t = init x :=
+  ⟨cons (t 0) s, by simp, by rw [init_cons, ← hst, cons_self_tail]⟩
 
 /-- Closing a tuple up with its first entry: the entry of `q 0, …, q n, q 0` after the `i`-th is
 `q (i + 1)`, with `q n` followed by `q 0`. -/

@@ -784,9 +784,10 @@ theorem tensorDGAlgebra_trivialGrading_m_apply (𝒜 : AInfinityAlgebra R A) {n 
   choose p hp using hx
   exact 𝒜.tensorDGAlgebra_trivialGrading_m_of_mem x b p hp
 
-/-- When tensoring with an algebra in degree zero, a consecutive block suffices to kill
-an operation if every product of its allowed second factors is zero. The other arguments
-are arbitrary tensors. -/
+/-- When tensoring with an algebra in degree zero, suppose the input at each position `p + k`
+of a consecutive block lies in the span of pure tensors whose second factor belongs to `S k`.
+If every product of these allowed second factors in block order is zero, the operation vanishes
+for arbitrary inputs outside the block. -/
 theorem tensorDGAlgebra_trivialGrading_m_eq_zero_of_prod_eq_zero (𝒜 : AInfinityAlgebra R A)
     {n d : ℕ} (p : ℕ) (hp : p + d ≤ n) (S : Fin d → Set B)
     (hS : ∀ b : Fin d → B, (∀ k, b k ∈ S k) → (List.ofFn b).prod = 0)
@@ -795,23 +796,24 @@ theorem tensorDGAlgebra_trivialGrading_m_eq_zero_of_prod_eq_zero (𝒜 : AInfini
       {t | ∃ (a : A) (b : B), b ∈ S k ∧ a ⊗ₜ[R] b = t}) :
     (𝒜.tensorDGAlgebra (isDGAlgebra_zero (trivialGrading R B))).m n x = 0 := by
   obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_le hp
-  let pos (k : Fin d) := (k.natAdd p).castLE hp
+  let pos := (Fin.natAddEmb p).trans (Fin.castLEEmb hp)
+  have pos_apply (k : Fin d) : pos k = (k.natAdd p).castLE hp := by simp [pos]
   let U (i : Fin (p + d + q)) : Set (A ⊗[R] B) :=
-    {t | ∃ (a : A) (b : B), (∀ k, pos k = i → b ∈ S k) ∧ a ⊗ₜ[R] b = t}
+    {t | ∃ (a : A) (b : B), b ∈ Function.extend pos S (fun _ ↦ Set.univ) i ∧ a ⊗ₜ[R] b = t}
   have hu (i) : x i ∈ Submodule.span R (U i) := by
     by_cases hi : ∃ k, pos k = i
     · obtain ⟨k, rfl⟩ := hi
-      refine Submodule.span_mono ?_ (hx k)
-      rintro _ ⟨a, b, hb, rfl⟩
-      refine ⟨a, b, fun j hj ↦ ?_, rfl⟩
-      have : j = k := Fin.ext (Nat.add_left_cancel (congrArg Fin.val hj))
-      exact this.symm ▸ hb
-    · simp [U, not_exists.mp hi, TensorProduct.span_tmul_eq_top]
+      simp only [U, pos.injective.extend_apply]
+      rw [pos_apply]
+      exact hx k
+    · simp [U, Function.extend_apply' _ _ _ hi, TensorProduct.span_tmul_eq_top]
   let m := (𝒜.tensorDGAlgebra (isDGAlgebra_zero (trivialGrading R B))).m (p + d + q)
   refine (Submodule.mem_bot R).mp (Submodule.span_le.mpr ?_ (m.map_mem_span_image_pi U hu))
   rintro _ ⟨y, hy, rfl⟩
   choose a b hb he using fun i ↦ hy i (Set.mem_univ _)
-  have hz := hS (fun k ↦ b (pos k)) fun k ↦ hb _ k rfl
+  have hz := hS (fun k ↦ b (pos k)) fun k ↦ by
+    simpa only [pos.injective.extend_apply] using hb (pos k)
+  simp only [pos_apply] at hz
   apply (Submodule.mem_bot R).mpr
   rw [← funext he, 𝒜.tensorDGAlgebra_trivialGrading_m_apply]
   simp only [List.ofFn_add, List.prod_append]

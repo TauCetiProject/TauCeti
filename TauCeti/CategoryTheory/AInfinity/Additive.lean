@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.AInfinity.Basic
-public import TauCeti.CategoryTheory.Graded.AdditiveEnlargement
-public import TauCeti.LinearAlgebra.LinearMap.Comp
+public import TauCeti.CategoryTheory.Graded.MultiplicityFiltration
 import TauCeti.Algebra.DirectSum.End.Basic
 import TauCeti.Algebra.Homology.AInfinity.Algebra.Map
 import TauCeti.Algebra.Homology.AInfinity.Algebra.TensorProduct
@@ -312,9 +311,10 @@ theorem additiveEnlargement_m_homInclusion_inclusion_tmul_eq_zero_of_ne {n : ℕ
   rw [ambient_m_inclusion]
   rw [(A.isPathCompatible_m n).eq_zero_of_ne s t a i j hij hne, TensorProduct.zero_tmul]
 
-/-- A consecutive block of inputs kills a higher operation if every composable choice of
-multiplicity maps in the block has zero composite. The inputs outside the block may be
-arbitrary elements of the total morphism algebra. -/
+/-- Each input in a consecutive block comes from the corresponding Hom space along the chain
+`X` and is spanned by tensors with multiplicity maps in the prescribed sets `S`. If every
+composable choice of these maps has zero composite, the operation vanishes for arbitrary
+inputs outside the block. -/
 theorem additiveEnlargement_m_eq_zero_of_compFin_eq_zero {n d : ℕ} (p : ℕ)
     (hp : p + (d + 1) ≤ n) (X : Fin (d + 2) → AdditiveEnlargement.{u, w, z} R C)
     (S : ∀ k : Fin (d + 1), ∀ i j : C, Set ((X k.succ).obj i →ₗ[R] (X k.castSucc).obj j))
@@ -333,14 +333,14 @@ theorem additiveEnlargement_m_eq_zero_of_compFin_eq_zero {n d : ℕ} (p : ℕ)
       extend R space (X k.succ, i) (X k.castSucc, j) f = b}
   apply embed_injective
   rw [AInfinityCategory.additiveEnlargement, AInfinityAlgebra.map_m_comap, map_zero]
+  unfold ambientAlgebra
   refine A.toAInfinityAlgebra.tensorDGAlgebra_trivialGrading_m_eq_zero_of_prod_eq_zero
     p hp U ?_ _ ?_
   · intro b hb
     choose s t f hf he using hb
     rw [← funext he]
     by_cases hst : Fin.tail t = Fin.init s
-    · obtain ⟨i, rfl, rfl⟩ : ∃ i : Fin (d + 2) → C, s = Fin.tail i ∧ t = Fin.init i :=
-        ⟨Fin.cons (t 0) s, by simp, by rw [Fin.init_cons, ← hst, Fin.cons_self_tail]⟩
+    · obtain ⟨i, rfl, rfl⟩ := Fin.exists_eq_tail_eq_init_of_tail_eq_init hst
       refine (prod_extend_eq_extend_compFin R space (fun k ↦ (X k, i k)) f).trans ?_
       rw [hS i f hf, map_zero]
     · obtain ⟨k, hk⟩ := Function.ne_iff.mp hst
@@ -417,5 +417,39 @@ theorem comp_additiveEnlargement_inclusion_tmul_of_ne {i j j' k : C} (hne : j �
 end
 
 end AInfinityCategory
+
+namespace GradedLinearQuiver.AdditiveEnlargement.Filtration
+
+variable {R : Type w} [CommRing R] {C : Type u} [GradedLinearQuiver.{u, v, w} R C]
+  {X : AdditiveEnlargement.{u, w, z} R C} {N : ℕ} (F : Filtration X N)
+
+/-- Let `F` be a filtration of length `N` on `X`. A nonempty consecutive block of at least
+`N` inputs kills the operation if each is the image of an endomorphism of `X` spanned by
+tensors with filtration-lowering multiplicity maps. The inputs elsewhere are arbitrary. -/
+theorem m_eq_zero_of_mem_loweringComponent_block
+    (A : AInfinityCategory R C) {n d : ℕ} (hd : N ≤ d + 1) (p : ℕ) (hp : p + (d + 1) ≤ n)
+    (x : Fin n → TotalHom R (AdditiveEnlargement.{u, w, z} R C))
+    (hx : ∀ k : Fin (d + 1), ∃ y : homModule (R := R) X X,
+      (∀ i j, projection X X i j y ∈ F.loweringComponent i j) ∧
+        homInclusion X X y = x ((k.natAdd p).castLE hp)) :
+    A.additiveEnlargement.m n x = 0 := by
+  refine A.additiveEnlargement_m_eq_zero_of_compFin_eq_zero p hp (fun _ ↦ X)
+    (fun _ i j ↦ F.lowering i j) (F.compFin_eq_zero hd) x ?_
+  intro k
+  obtain ⟨y, hy, he⟩ := hx k
+  exact ⟨y, (F.forall_projection_mem_loweringComponent_iff_mem_span y).mp hy, he⟩
+
+/-- An operation on at least `N` endomorphisms vanishes if all their components lower
+the same filtration of length `N`. -/
+theorem m_eq_zero_of_mem_loweringComponent
+    (A : AInfinityCategory R C) {n : ℕ} (hn : N ≤ n)
+    (x : Fin n → homModule (R := R) X X)
+    (hx : ∀ k i j, projection X X i j (x k) ∈ F.loweringComponent i j) :
+    A.additiveEnlargement.m n (fun k ↦ homInclusion X X (x k)) = 0 := by
+  obtain _ | n := n
+  · simp
+  exact F.m_eq_zero_of_mem_loweringComponent_block A hn 0 (by simp) _ fun _ ↦ ⟨_, hx _, rfl⟩
+
+end GradedLinearQuiver.AdditiveEnlargement.Filtration
 
 end TauCeti

@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Graded.Basic
 public import TauCeti.Algebra.Module.GradedModule.DirectSum
 public import TauCeti.Algebra.Module.GradedModule.Multilinear.Basic
 public import Mathlib.LinearAlgebra.Multilinear.DirectSum
+import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # The total module of morphisms of a graded linear quiver
@@ -355,10 +356,10 @@ comes from a string of objects. -/
 private theorem exists_eq_of_chain {n : ℕ} (s t : Fin (n + 1) → C)
     (hst : ∀ j : Fin n, t j.succ = s j.castSucc) :
     ∃ X : Fin (n + 2) → C, s = (fun i ↦ X i.rev.castSucc) ∧ t = fun i ↦ X i.rev.succ := by
-  refine ⟨Fin.snoc (fun k ↦ s k.rev) (t 0), funext fun i ↦ by simp, funext fun i ↦ ?_⟩
-  cases i using Fin.cases with
-  | zero => simp
-  | succ j => simp [Fin.rev_succ, Fin.succ_castSucc, -Fin.castSucc_succ, hst]
+  obtain ⟨X, rfl, rfl⟩ :=
+    Fin.exists_eq_tail_eq_init_of_tail_eq_init (s := s) (t := t) (funext hst)
+  exact ⟨X ∘ Fin.rev, funext fun i ↦ by simp [Fin.rev_castSucc, Fin.tail_def],
+    funext fun i ↦ by simp [Fin.rev_succ, Fin.init_def]⟩
 
 /-- **Multilinear maps on the total module are controlled by strings of morphisms.** A
 multilinear map of positive arity out of the total module of morphisms takes values in a

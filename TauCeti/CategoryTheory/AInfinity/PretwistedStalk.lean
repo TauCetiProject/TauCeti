@@ -34,8 +34,6 @@ supporting the stalk.
 
 public section
 
-open scoped TensorProduct
-
 namespace TauCeti.GradedLinearQuiver
 
 open AdditiveEnlargement
@@ -43,34 +41,6 @@ open AdditiveEnlargement
 universe u v w z
 
 variable {R : Type w} [CommRing R] {C : Type u} [GradedLinearQuiver.{u, v, w} R C]
-
-/-- A nonempty consecutive block of at least `N` inputs lowering a common filtration
-kills the operation. Inputs in the block may differ and have arbitrary degrees. -/
-theorem AdditiveEnlargement.Filtration.m_eq_zero_of_mem_span_lowering_block
-    {X : AdditiveEnlargement.{u, w, z} R C} {N : ℕ} (F : Filtration X N)
-    (A : AInfinityCategory R C) {n d : ℕ} (hd : N ≤ d + 1) (p : ℕ) (hp : p + (d + 1) ≤ n)
-    (x : Fin n → TotalHom R (AdditiveEnlargement.{u, w, z} R C))
-    (hx : ∀ k : Fin (d + 1), ∃ y ∈ Submodule.span R
-      {t | ∃ (i j : C) (f : X.obj i →ₗ[R] X.obj j), f ∈ F.lowering i j ∧
-        ∃ a : homModule (R := R) i j, inclusion X X i j (f ⊗ₜ[R] a) = t},
-      homInclusion X X y = x ((k.natAdd p).castLE hp)) :
-    A.additiveEnlargement.m n x = 0 :=
-  A.additiveEnlargement_m_eq_zero_of_compFin_eq_zero p hp (fun _ ↦ X)
-    (fun _ i j ↦ F.lowering i j) (F.compFin_eq_zero hd) x hx
-
-/-- An operation on at least `N` endomorphisms vanishes if every input is spanned by
-elementary tensors whose multiplicity maps lower the same filtration of length `N`. -/
-theorem AdditiveEnlargement.Filtration.m_eq_zero_of_mem_span_lowering
-    {X : AdditiveEnlargement.{u, w, z} R C} {N : ℕ} (F : Filtration X N)
-    (A : AInfinityCategory R C) {n : ℕ} (hn : N ≤ n)
-    (x : Fin n → homModule (R := R) X X)
-    (hx : ∀ k, x k ∈ Submodule.span R
-      {t | ∃ (i j : C) (f : X.obj i →ₗ[R] X.obj j), f ∈ F.lowering i j ∧
-        ∃ a : homModule (R := R) i j, inclusion X X i j (f ⊗ₜ[R] a) = t}) :
-    A.additiveEnlargement.m n (fun k ↦ homInclusion X X (x k)) = 0 := by
-  obtain _ | n := n
-  · simp
-  exact F.m_eq_zero_of_mem_span_lowering_block A hn 0 (by simp) _ fun _ ↦ ⟨_, hx _, rfl⟩
 
 namespace PretwistedStalk
 
@@ -81,8 +51,8 @@ variable {P : PretwistedStalk.{u, v, w, z} R C} {N : ℕ} {F : Filtration P.obj 
 theorem IsTriangularWith.m_twist_eq_zero (h : P.IsTriangularWith F)
     (A : AInfinityCategory R C) (n : ℕ) (hn : N ≤ n) :
     A.additiveEnlargement.m n (fun _ ↦ homInclusion P.obj P.obj P.twist) = 0 :=
-  F.m_eq_zero_of_mem_span_lowering A hn (fun _ ↦ P.twist)
-    (fun _ ↦ (P.isTriangularWith_iff_mem_span F).mp h)
+  F.m_eq_zero_of_mem_loweringComponent A hn (fun _ ↦ P.twist)
+    (fun _ ↦ (P.isTriangularWith_iff F).mp h)
 
 /-- For any filtration witnessing triangularity, (TM2) is equivalent to the vanishing
 of the signed Maurer–Cartan sum over arities strictly below its length. -/
@@ -118,12 +88,14 @@ theorem IsTriangularWith.isArityInsertionBound (h : P.IsTriangularWith F)
     (A : AInfinityCategory R C) :
     A.additiveEnlargement.IsArityInsertionBound (homInclusion P.obj P.obj P.twist)
       (fun n ↦ (n + 1) * (N - 1) + 1) := by
-  refine AInfinityAlgebra.isArityInsertionBound_of_m_eq_zero_of_block (d := 1) ?_ ?_
-  · rw [A.additiveEnlargement.grading_eq, homInclusion_mem_totalGrading_piece_iff]
+  refine AInfinityAlgebra.isArityInsertionBound_of_m_eq_zero_of_block
+    (c := (((1 : ℤ).negOnePow : ℤ) : R)) ?_ ?_
+  · apply A.additiveEnlargement.grading.koszulTwist_one_apply_of_mem (e := 1)
+    rw [A.additiveEnlargement.grading_eq, homInclusion_mem_totalGrading_piece_iff]
     exact P.twist_mem_piece_one
   · intro n x p hp hx
-    refine F.m_eq_zero_of_mem_span_lowering_block A (by omega) p hp x fun k ↦ ?_
-    exact ⟨P.twist, (P.isTriangularWith_iff_mem_span F).mp h,
+    refine F.m_eq_zero_of_mem_loweringComponent_block A (by omega) p hp x fun k ↦ ?_
+    exact ⟨P.twist, (P.isTriangularWith_iff F).mp h,
       (hx _ (Nat.le_add_right p k.val) (Nat.add_lt_add_left k.isLt p)).symm⟩
 
 variable (A : AInfinityCategory R C)
@@ -147,12 +119,30 @@ theorem IsTriangularWith.twistedAlgebra_eq_arityTwist (h : P.IsTriangularWith F)
   rw [twistedAlgebra]
   exact AInfinityAlgebra.arityTwist_eq_arityTwist _ (h.isArityInsertionBound A) g
 
+/-- Twisting at the untwisted family leaves the additive enlargement unchanged. -/
+@[simp]
+theorem IsTriangularWith.twistedAlgebra_ofObj {X : AdditiveEnlargement.{u, w, z} R C}
+    {F : Filtration (ofObj X).obj N} (h : (ofObj X).IsTriangularWith F)
+    (hMC : A.additiveEnlargement.maurerCartanSum
+      (homInclusion (ofObj X).obj (ofObj X).obj (ofObj X).twist) N = 0) :
+    h.twistedAlgebra A hMC = A.additiveEnlargement.toAInfinityAlgebra := by
+  simp only [twistedAlgebra, ofObj_twist, map_zero, AInfinityAlgebra.arityTwist_zero]
+
 /-- The twist preserves the total grading. -/
 @[simp]
 theorem IsTriangularWith.twistedAlgebra_grading (h : P.IsTriangularWith F)
     (hMC : A.additiveEnlargement.maurerCartanSum (homInclusion P.obj P.obj P.twist) N = 0) :
     (h.twistedAlgebra A hMC).grading = totalGrading R (AdditiveEnlargement.{u, w, z} R C) := by
   rw [twistedAlgebra, AInfinityAlgebra.arityTwist_grading, A.additiveEnlargement.grading_eq]
+
+/-- The Taylor map uses the insertion cutoffs supplied by the filtration. -/
+@[simp]
+theorem IsTriangularWith.twistedAlgebra_taylor (h : P.IsTriangularWith F)
+    (hMC : A.additiveEnlargement.maurerCartanSum (homInclusion P.obj P.obj P.twist) N = 0) :
+    (h.twistedAlgebra A hMC).taylor =
+      A.additiveEnlargement.arityTwistTaylor (homInclusion P.obj P.obj P.twist)
+        (fun n ↦ (n + 1) * (N - 1) + 1) := by
+  rw [twistedAlgebra, AInfinityAlgebra.arityTwist_taylor]
 
 /-- At each positive length the suspended operation is the finite sum over insertion counts. -/
 theorem IsTriangularWith.twistedAlgebra_taylor_of (h : P.IsTriangularWith F)
@@ -163,7 +153,7 @@ theorem IsTriangularWith.twistedAlgebra_taylor_of (h : P.IsTriangularWith F)
       ∑ t ∈ Finset.range ((n.val + 1) * (N - 1) + 1),
         A.additiveEnlargement.insertionTaylor (homInclusion P.obj P.obj P.twist) t
           (TensorWords.of R _ n.val x) := by
-  rw [twistedAlgebra, AInfinityAlgebra.arityTwist_taylor, AInfinityAlgebra.arityTwistTaylor_of]
+  rw [twistedAlgebra_taylor, AInfinityAlgebra.arityTwistTaylor_of]
 
 /-- Any two filtrations witnessing triangularity yield the same twisted algebra.
 It suffices to check the Maurer–Cartan equation for the first filtration. -/
