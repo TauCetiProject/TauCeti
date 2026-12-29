@@ -27,8 +27,10 @@ the operator `∇*∇ + K` on `L²(V)` defined by its form on `H¹(V)`
 Its graph consists of the pairs `(f, g)` with `⟪f, ∇*∇ φ + K' φ⟫ = ⟪g, φ⟫` for all smooth sections
 `φ`, the `L²` weak solutions of `(∇*∇ + K) f = g`
 (`mem_graph_schrodinger_iff_forall_inner_eq`). So it is the realization of `∇*∇ + K` as an
-elliptic pseudodifferential operator, whose domain is the Sobolev space `H²` of chart and frame data
-(`Bundle.ContMDiffRiemannianMetric.realRealization`).
+elliptic pseudodifferential operator (`Bundle.ContMDiffRiemannianMetric.realRealization`). For every
+`K`, symmetric or not, its domain consists of the `f` with `1 ⊗ f` in the Sobolev space
+`H²(M; ℂ ⊗ V)` of chart and frame data
+(`mem_domain_schrodinger_iff_exists_sectionChartSobolevToLpSection_eq`).
 
 For `K = 0` the operator is the rough Laplacian `∇*∇`
 (`CovariantDerivative.SobolevH1.schrodinger_zero`). Its kernel consists of the smooth parallel
@@ -41,8 +43,8 @@ All in the namespace `CovariantDerivative.SobolevH1`:
 
 * `mem_graph_schrodinger_iff_forall_inner_eq`: the graph of `∇*∇ + K`, by weak equations.
 * `mem_graph_schrodinger_iff_mem_graph_realRealization`,
-  `mem_domain_schrodinger_iff_mem_domain_realRealization`: the operator is the `H²` realization of
-  `∇*∇ + K`.
+  `mem_domain_schrodinger_iff_exists_sectionChartSobolevToLpSection_eq`: the operator is the
+  pseudodifferential realization of `∇*∇ + K`, with domain `H²`.
 * `exists_schrodinger_apply_eq_smul_iff_exists_smooth`: its eigenvectors are the classes of the
   smooth eigensections, so its spectrum is the set of eigenvalues of `∇*∇ + K` on smooth sections
   (`mem_spectrum_schrodinger_iff_hasEigenvalue`).
@@ -150,7 +152,9 @@ variable [∀ x, TopologicalSpace (ℂ ⊗[ℝ] V x)] [∀ x, IsComplexification
 and a smooth field `K` of endomorphisms on a bundle `V` over a closed manifold, `(f, g)`
 lies on the graph of the operator of the form `∫ ⟪∇w, ∇v⟫ + ⟪K w, v⟫ dV` on `H¹(V)` exactly when it
 lies on the graph of the realization of the elliptic operator `∇*∇ + K` whose domain is the Sobolev
-space `H²` of chart and frame data. The smooth metric `g₀` is the metric of the fibres. -/
+space `H²` of chart and frame data
+(`CovariantDerivative.SobolevH1.mem_domain_schrodinger_iff_exists_sectionChartSobolevToLpSection_eq`).
+The smooth metric `g₀` is the metric of the fibres. -/
 theorem mem_graph_schrodinger_iff_mem_graph_realRealization (hcov : cov.IsMetricCompatible)
     {f g : LpSection ℝ F V 2 (riemannianVolume I₀ M)} :
     (f, g) ∈ (schrodinger cov K).graph ↔
@@ -169,23 +173,46 @@ theorem mem_graph_schrodinger_iff_mem_graph_realRealization (hcov : cov.IsMetric
       (hcov.isFormalAdjoint_smoothSchrodinger hK).symm]
   simp only [toLp_ofSmooth]
 
-/-- **The domain of the Schrödinger operator is `H²`.** Under the hypotheses of
-`CovariantDerivative.SobolevH1.mem_graph_schrodinger_iff_mem_graph_realRealization`, a section
-`f ∈ L²(V)` lies in the domain of the operator of the form `∫ ⟪∇w, ∇v⟫ + ⟪K w, v⟫ dV` exactly when
-it lies in the domain of the realization of `∇*∇ + K`, that is when `1 ⊗ f` lies in the Sobolev
-space `H²(M; ℂ ⊗ V)` of chart and frame data
-(`Bundle.ContMDiffRiemannianMetric.mem_domain_realRealization_iff`,
-`Bundle.ContMDiffRiemannianMetric.mem_domain_complexifiedRealization_iff`). -/
-theorem mem_domain_schrodinger_iff_mem_domain_realRealization (hcov : cov.IsMetricCompatible)
-    {f : LpSection ℝ F V 2 (riemannianVolume I₀ M)} :
+/-- **The domain of the Schrödinger operator is `H²`.** For a metric connection `∇` and a smooth
+field `K` of endomorphisms on a bundle `V` over a closed manifold, a section `f ∈ L²(V)` lies in the
+domain of the operator of the form `∫ ⟪∇w, ∇v⟫ + ⟪K w, v⟫ dV` on `H¹(V)` exactly when `1 ⊗ f` lies
+in the Sobolev space `H²(M; ℂ ⊗ V)` of chart and frame data. In particular the domain does not
+depend on `K`. The smooth metric `g₀` is the metric of the fibres. -/
+theorem mem_domain_schrodinger_iff_exists_sectionChartSobolevToLpSection_eq
+    (hcov : cov.IsMetricCompatible) {f : LpSection ℝ F V 2 (riemannianVolume I₀ M)} :
+    letI := fun x ↦ g₀.complexificationNormedAddCommGroup x
+    letI := fun x ↦ g₀.complexificationInnerProductSpace x
+    letI := g₀.continuousFiberNorm_complexification
+    letI : NormedSpace ℝ (Complexification F) := NormedSpace.complexToReal
+    letI (x : M) : Module ℝ (ℂ ⊗[ℝ] V x) :=
+      (NormedSpace.complexToReal : NormedSpace ℝ (ℂ ⊗[ℝ] V x)).toModule
+    haveI : VectorBundle ℝ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) :=
+      instVectorBundleRealComplexification F V
+    haveI : ContMDiffVectorBundle ∞ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) I₀ :=
+      instContMDiffVectorBundleComplexification
     f ∈ (schrodinger cov K).domain ↔
+      ∃ x : sectionChartSobolevSpace he ψ t ρ hρ b 2,
+        sectionChartSobolevToLpSection (riemannianVolume I₀ M) he ψ t ρ hρ b
+            hasSmoothPositiveDensity_riemannianVolume hψ hρψ zero_le_two x =
+          g₀.oneTmulLp _ 2
+            (WithFiberMetric.lpSectionEquiv _ 2 g₀.toContinuousRiemannianMetric hg₀ f) := by
+  have hL := complexifyLinearMap_mem_sectionClassicalPseudodifferentialOperators
+    (cov.smoothSchrodinger_mem_differentialOperators_two K)
+  rw [Nat.cast_ofNat] at hL
+  -- The two operators have the same graph, so the same domain.
+  have hdom : f ∈ (schrodinger cov K).domain ↔
       WithFiberMetric.lpSectionEquiv _ 2 g₀.toContinuousRiemannianMetric hg₀ f ∈
         (g₀.realRealization hasSmoothPositiveDensity_riemannianVolume he ψ t ρ hρ b hψ hρψ
           (cov.smoothSchrodinger K) zero_le_two).domain := by
-  rw [LinearPMap.mem_domain_iff, LinearPMap.mem_domain_iff,
-    (WithFiberMetric.lpSectionEquiv _ 2 g₀.toContinuousRiemannianMetric hg₀).surjective.exists]
-  exact exists_congr fun g ↦ mem_graph_schrodinger_iff_mem_graph_realRealization g₀ hg₀ he ψ t ρ hρ
-    b hψ hρψ hcov
+    rw [LinearPMap.mem_domain_iff, LinearPMap.mem_domain_iff,
+      (WithFiberMetric.lpSectionEquiv _ 2 g₀.toContinuousRiemannianMetric hg₀).surjective.exists]
+    exact exists_congr fun g ↦ mem_graph_schrodinger_iff_mem_graph_realRealization g₀ hg₀ he ψ t ρ
+      hρ b hψ hρψ hcov
+  rw [hdom, g₀.mem_domain_realRealization_iff hasSmoothPositiveDensity_riemannianVolume he ψ t ρ hρ
+    b hψ hρψ zero_le_two hL
+    (cov.isSectionLaplaceType_smoothSchrodinger K).isSectionClassicalElliptic_complexifyLinearMap]
+  exact g₀.mem_domain_complexifiedRealization_iff hasSmoothPositiveDensity_riemannianVolume he ψ t ρ
+    hρ b hψ hρψ _ zero_le_two
 
 end Realization
 

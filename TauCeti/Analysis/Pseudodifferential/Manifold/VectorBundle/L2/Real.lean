@@ -19,6 +19,7 @@ import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Adjoint
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Spectrum
+import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.WithFiberMetric
 import TauCeti.Topology.Algebra.Module.LinearPMap.Comap
 
 /-!
@@ -48,8 +49,11 @@ inclusion `u ↦ 1 ⊗ u` of real sections into complex ones (`LinearPMap.comap`
 `LinearPMap.IsFormalAdjoint.isSelfAdjoint_of_forall_mem_graph`), with domain the `u` with
 `1 ⊗ u ∈ H^m(M; ℂ ⊗ V)` (`Bundle.ContMDiffRiemannianMetric.mem_domain_realRealization_iff`), and
 it is the only self-adjoint operator agreeing with `P` on smooth sections
-(`TauCeti.eq_realRealization`). For
-`m > 0` it has compact resolvent
+(`TauCeti.eq_realRealization`). The description of the domain holds for every elliptic real operator
+`P`, formally self-adjoint or not, and so does that of the graph, with the weak equations tested
+against a real formal adjoint of `P`, which exists
+(`TauCeti.exists_isFormalAdjoint_of_complexifyLinearMap_mem`). For formally self-adjoint `P` and
+`m > 0` the operator `T_P` has compact resolvent
 (`Bundle.ContMDiffRiemannianMetric.hasCompactResolvent_realRealization`, by
 `IsSelfAdjoint.hasCompactResolvent_of_intertwines`), and its eigenvectors are classes of smooth
 eigensections (`Bundle.ContMDiffRiemannianMetric.exists_toLp_eq_of_realRealization_eq_smul`): the
@@ -162,6 +166,8 @@ namespace `CovariantDerivative`, in
   with `w ⊥ ker T`.
 * `Bundle.ContMDiffRiemannianMetric.mem_graph_realRealization_iff_forall_inner_eq`: the graph of
   the realization on real sections consists of the weak solutions.
+* `TauCeti.exists_isFormalAdjoint_of_complexifyLinearMap_mem`: real operators have real formal
+  adjoints.
 * `Bundle.ContMDiffRiemannianMetric.isSelfAdjoint_realRealization`,
   `Bundle.ContMDiffRiemannianMetric.mem_domain_realRealization_iff`,
   `Bundle.ContMDiffRiemannianMetric.hasCompactResolvent_realRealization`: it is self-adjoint, with
@@ -1052,32 +1058,84 @@ theorem _root_.Bundle.ContMDiffRiemannianMetric.isSelfAdjoint_realRealization
   · exact (g.mem_graph_realRealization_iff_forall_inner_eq hμ he ψ t ρ hρ b hψ hρψ hm hP hPe
       hPP).2 fun a ↦ h _ ⟨a, rfl⟩
 
-/-- **The domain of the realization on real sections is the real part of `H^m(M; ℂ ⊗ V)`.**
-Under the hypotheses of `Bundle.ContMDiffRiemannianMetric.isSelfAdjoint_realRealization`, a real
-section `u ∈ L²(V, μ)` lies in the domain of the realization of `P` on real sections exactly when
-`1 ⊗ u` lies in `H^m(M; ℂ ⊗ V)`, the domain of the realization of `P_ℂ`
-(`Bundle.ContMDiffRiemannianMetric.mem_domain_complexifiedRealization_iff`). -/
-theorem _root_.Bundle.ContMDiffRiemannianMetric.mem_domain_realRealization_iff
-    (hP : complexifyLinearMap P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hPe : IsSectionClassicalElliptic m (complexifyLinearMap P))
-    (hPP : ((WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+include hμ in
+/-- **Real operators have real formal adjoints.** Let `Q` be a real operator on the sections of `V`
+whose complexification `Q_ℂ` is a classical pseudodifferential operator of order `m`. Then some real
+operator `P` on the sections of `V` is formally adjoint to `Q` for `μ` and `g`. It is the real part
+of the Hermitian formal adjoint of `Q_ℂ` on real sections. -/
+theorem exists_isFormalAdjoint_of_complexifyLinearMap_mem
+    {Q : Cₛ^∞⟮I₀; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I₀; F, V⟯}
+    (hQ : complexifyLinearMap Q ∈ sectionClassicalPseudodifferentialOperators m) :
+    ∃ P : Cₛ^∞⟮I₀; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I₀; F, V⟯,
+      ((WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
         g.toContinuousRiemannianMetric).toLinearMap ∘ₗ P ∘ₗ
       (WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
         g.toContinuousRiemannianMetric).symm.toLinearMap).IsFormalAdjoint
       ((WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
-        g.toContinuousRiemannianMetric).toLinearMap ∘ₗ P ∘ₗ
+        g.toContinuousRiemannianMetric).toLinearMap ∘ₗ Q ∘ₗ
       (WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
-        g.toContinuousRiemannianMetric).symm.toLinearMap) μ)
+        g.toContinuousRiemannianMetric).symm.toLinearMap) μ := by
+  smooth_hermitian_fibres g F V I₀
+  have hE := g.isContMDiffRiemannianBundle_rclikeToReal_complexification
+  obtain ⟨R, -, hR⟩ :=
+    exists_mem_sectionClassicalPseudodifferentialOperators_forall_integral_inner_eq hμ hE hE hQ
+  refine ⟨realPartLinearMap I₀ F ∞ V ∘ₗ R.restrictScalars ℝ ∘ₗ oneTmulLinearMap I₀ F ∞ V,
+    ((LinearMap.isFormalAdjoint_contMDiffSectionEquiv_iff _ _).2 fun t s _ ↦ ?_).symm⟩
+  -- The metric of `g` against a real section is the real part of the Hermitian one.
+  have hre (v : Cₛ^∞⟮I₀; Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯) (a : Cₛ^∞⟮I₀; F, V⟯) (x : M) :
+      g.inner x (a x) (realPartLinearMap I₀ F ∞ V v x) =
+        RCLike.re ⟪oneTmulLinearMap I₀ F ∞ V a x, v x⟫_ℂ := by
+    rw [g.complexificationInnerProductSpace_inner]
+    simp
+  have hint (u v : Cₛ^∞⟮I₀; Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯) :=
+    ContMDiffSection.integrable_inner_complexification (μ := μ) g (s := u) (t := v)
+      (.inl (ContMDiffSection.isClosed_tsupport u).isCompact)
+  have h := congrArg RCLike.re (hR (oneTmulLinearMap I₀ F ∞ V t) (oneTmulLinearMap I₀ F ∞ V s))
+  rw [← integral_re (hint _ _), ← integral_re (hint _ _)] at h
+  simp only [← hre, complexifyLinearMap_oneTmulLinearMap, realPartLinearMap_oneTmulLinearMap] at h
+  exact h
+
+/-- **The domain of the realization on real sections is the real part of `H^m(M; ℂ ⊗ V)`.** Let `Q`
+be a real operator on the sections of `V` whose complexification `Q_ℂ` is an elliptic classical
+pseudodifferential operator of order `m ≥ 0`; it need not be formally self-adjoint. A real section
+`u ∈ L²(V, μ)` lies in the domain of the realization of `Q` on real sections exactly when `1 ⊗ u`
+lies in `H^m(M; ℂ ⊗ V)`, the domain of the realization of `Q_ℂ`
+(`Bundle.ContMDiffRiemannianMetric.mem_domain_complexifiedRealization_iff`). -/
+theorem _root_.Bundle.ContMDiffRiemannianMetric.mem_domain_realRealization_iff
+    {Q : Cₛ^∞⟮I₀; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I₀; F, V⟯}
+    (hQ : complexifyLinearMap Q ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQe : IsSectionClassicalElliptic m (complexifyLinearMap Q))
     {u : LpSection ℝ F (WithFiberMetric g.toContinuousRiemannianMetric) 2 μ} :
     letI := fun x ↦ g.complexificationNormedAddCommGroup x
     letI := fun x ↦ g.complexificationInnerProductSpace x
     letI := g.continuousFiberNorm_complexification
-    u ∈ (g.realRealization hμ he ψ t ρ hρ b hψ hρψ P hm).domain ↔
-      g.oneTmulLp μ 2 u ∈ (g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm).domain := by
-  have h := mem_domain_iff_oneTmulLp_mem_domain_complexifiedRealization hμ g he ψ t ρ hρ b hψ hρψ
-    hm rfl hP hPe hPP (g.isSelfAdjoint_realRealization hμ he ψ t ρ hρ b hψ hρψ hm hP hPe hPP)
-    (g.toLp_mem_graph_realRealization hμ he ψ t ρ hρ b hψ hρψ hm hP) (u := u)
-  simpa only [WithFiberMetric.lpSectionCongr_refl, LinearIsometryEquiv.coe_refl, id_eq] using h
+    u ∈ (g.realRealization hμ he ψ t ρ hρ b hψ hρψ Q hm).domain ↔
+      g.oneTmulLp μ 2 u ∈ (g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ Q hm).domain := by
+  smooth_hermitian_fibres g F V I₀
+  refine ⟨fun hu ↦ LinearPMap.mem_domain_of_mem_graph
+    ((g.mem_graph_realRealization_iff hμ he ψ t ρ hρ b hψ hρψ Q hm).1
+      (LinearPMap.mem_graph _ ⟨u, hu⟩)), fun hu ↦ ?_⟩
+  obtain ⟨P, hPQ⟩ := exists_isFormalAdjoint_of_complexifyLinearMap_mem hμ g hQ
+  have hE := g.isContMDiffRiemannianBundle_rclikeToReal_complexification
+  have hPQℂ := LinearMap.isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq.1 hPQ
+  have hP := mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq hμ hE hE hQ
+    (LinearMap.isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq.1 hPQ.symm)
+  -- The value `v` of the realization of `Q_ℂ` at `1 ⊗ u` satisfies `⟪1 ⊗ u, P_ℂ s⟫ = ⟪v, s⟫`.
+  set v := g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ Q hm ⟨_, hu⟩
+  have hv := (hQe.mem_graph_sectionChartSobolevRealization_iff_forall_inner_eq hμ he ψ t ρ hρ b hψ
+    hρψ he ψ t ρ hρ b hψ hρψ hm hE hP hQ hPQℂ).1 (LinearPMap.mem_graph _ ⟨_, hu⟩)
+  -- So `u` is a weak solution of `Q u = w`, where `w` is the real part of `v`: the real section
+  -- representing the bounded functional `a ↦ Re ⟪v, 1 ⊗ a⟫`.
+  let w := (InnerProductSpace.toDual ℝ _).symm
+    (Complex.reCLM ∘L ((innerSL ℂ v).restrictScalars ℝ) ∘L (g.oneTmulLp μ 2).toContinuousLinearMap)
+  refine LinearPMap.mem_domain_of_mem_graph (y := w)
+    ((g.mem_graph_realRealization_iff_forall_inner_eq hμ he ψ t ρ hρ b hψ hρψ hm hQ hQe hPQ).2
+      fun a ↦ ?_)
+  have ha := hv (oneTmulLinearMap I₀ F ∞ V a)
+  rw [complexifyLinearMap_oneTmulLinearMap, ← g.oneTmulLp_toLp, ← g.oneTmulLp_toLp,
+    g.inner_oneTmulLp] at ha
+  rw [InnerProductSpace.toDual_symm_apply]
+  exact congrArg Complex.re ha
 
 /-- **The realization on real sections is the only self-adjoint realization.** Under the hypotheses
 of `Bundle.ContMDiffRiemannianMetric.isSelfAdjoint_realRealization`, every self-adjoint operator
