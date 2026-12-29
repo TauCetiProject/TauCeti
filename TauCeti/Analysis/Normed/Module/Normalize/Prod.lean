@@ -27,6 +27,16 @@ namespace TauCeti
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
+/-- Normalization of a pair on the first axis is normalization of its first component. -/
+@[simp] theorem _root_.NormedSpace.normalize_prodMk_zero (x : E) :
+    NormedSpace.normalize (x, (0 : F)) = (NormedSpace.normalize x, 0) := by
+  simp [NormedSpace.normalize, Prod.norm_def]
+
+/-- Normalization of a pair on the second axis is normalization of its second component. -/
+@[simp] theorem _root_.NormedSpace.normalize_zero_prodMk (y : F) :
+    NormedSpace.normalize ((0 : E), y) = (0, NormedSpace.normalize y) := by
+  simp [NormedSpace.normalize, Prod.norm_def]
+
 /-- Normalize a pair after scaling its second component. For unit inputs the log ratio
 of the second radius to the first is the supplied real parameter. -/
 noncomputable def prodDirection (p : E × F × ℝ) : E × F :=
@@ -92,10 +102,8 @@ private theorem exists_prodDirection_eq_smul (x : E) (y : F) (r : ℝ) :
       NormedSpace.normalize (x, y) := by
   by_cases hx : x = 0
   · subst x
-    have he : NormedSpace.normalize ((0 : E), y) = (0, NormedSpace.normalize y) := by
-      simp [NormedSpace.normalize, Prod.norm_def]
     rw [prodDirection_def, normalize_zero_eq_zero, norm_zero, div_zero, log_zero,
-      Real.exp_zero, one_smul, ← he, normalize_normalize]
+      Real.exp_zero, one_smul, ← normalize_zero_prodMk, normalize_normalize]
   have hx' := norm_pos_iff.mpr hx
   have he : Real.exp (log (‖y‖ / ‖x‖)) • NormedSpace.normalize y = ‖x‖⁻¹ • y := by
     by_cases hy : y = 0
@@ -113,7 +121,7 @@ theorem tendsto_prodDirection_atBot {x : E} (hx : x ≠ 0) (y : F) :
   have h : Tendsto (fun r ↦ (x, Real.exp r • y)) atBot (𝓝 (x, (0 : F))) := by
     simpa using (tendsto_const_nhds (x := x)).prodMk_nhds
       (Real.tendsto_exp_atBot.smul (tendsto_const_nhds (x := y)))
-  simpa [prodDirection_def, NormedSpace.normalize, Prod.norm_def] using
+  simpa [prodDirection_def] using
     h.normalize (fun e ↦ hx (congrArg Prod.fst e))
 
 /-- At the positive end only the second direction survives. -/
@@ -125,7 +133,7 @@ theorem tendsto_prodDirection_atTop (x : E) {y : F} (hy : y ≠ 0) :
   have he (r : ℝ) : prodDirection (x, y, r) = NormedSpace.normalize (Real.exp (-r) • x, y) := by
     rw [prodDirection_def, ← normalize_smul_of_pos (Real.exp_pos (-r)) (x, Real.exp r • y)]
     simp [Real.exp_neg, Real.exp_ne_zero]
-  simpa [he, NormedSpace.normalize, Prod.norm_def] using
+  simpa [he] using
     h.normalize (fun e ↦ hy (congrArg Prod.snd e))
 
 end TauCeti

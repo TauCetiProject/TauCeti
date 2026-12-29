@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.Normalize.Prod
-public import TauCeti.Geometry.Symplectic.Liouville.Radial.ProductStop
+public import TauCeti.Geometry.Symplectic.Liouville.Radial.Stop.Basic
 
 /-!
 # The three strata of a radial product stop
@@ -60,17 +60,31 @@ theorem productStop_eq_union (s : Set E) (t : Set F) :
     rw [prodDirection_def]
     exact (mem_relativeSkeleton.mp hm).resolve_left hn
 
+/-- The mixed directions with stopped inputs are exactly the points of the product stop
+where neither component vanishes. -/
+theorem image_prodDirection_eq_setOf (s : Set E) (t : Set F) :
+    prodDirection '' ((Metric.sphere 0 1 ∩ s) ×ˢ (Metric.sphere 0 1 ∩ t) ×ˢ univ) =
+      {p | p ∈ productStop s t ∧ p.1 ≠ 0 ∧ p.2 ≠ 0} := by
+  ext p
+  constructor
+  · rintro ⟨⟨x, y, r⟩, h, rfl⟩
+    refine ⟨productStop_eq_union s t ▸ .inr ⟨_, h, rfl⟩, ?_, ?_⟩
+    · rw [Ne, ← normalize_eq_zero_iff, normalize_fst_prodDirection, normalize_eq_zero_iff]
+      exact ne_zero_of_mem_unit_sphere ⟨x, h.1.1⟩
+    · rw [Ne, ← normalize_eq_zero_iff, normalize_snd_prodDirection, normalize_eq_zero_iff]
+      exact ne_zero_of_mem_unit_sphere ⟨y, h.2.1.1⟩
+  · rintro ⟨h, hx, hy⟩
+    rw [productStop_eq_union] at h
+    exact h.resolve_left (by rintro (h | h); exacts [hy h.2, hx h.1])
+
 /-- The mixed stratum of a radial product stop, where neither component vanishes, is
 homeomorphic to the product of the two sets of stopped unit directions and the real line. -/
 noncomputable def mixedStratumHomeomorph (s : Set E) (t : Set F) :
     ↥(Metric.sphere 0 1 ∩ s) × ↥(Metric.sphere 0 1 ∩ t) × ℝ ≃ₜ
       {p : E × F // p ∈ productStop s t ∧ p.1 ≠ 0 ∧ p.2 ≠ 0} where
   toFun q := ⟨prodDirection (q.1, q.2.1, q.2.2),
-    productStop_eq_union s t ▸ .inr ⟨_, ⟨q.1.property, q.2.1.property, trivial⟩, rfl⟩, by
-      rw [Ne, ← normalize_eq_zero_iff, normalize_fst_prodDirection, normalize_eq_zero_iff]
-      exact ne_zero_of_mem_unit_sphere ⟨_, q.1.property.1⟩, by
-      rw [Ne, ← normalize_eq_zero_iff, normalize_snd_prodDirection, normalize_eq_zero_iff]
-      exact ne_zero_of_mem_unit_sphere ⟨_, q.2.1.property.1⟩⟩
+    (image_prodDirection_eq_setOf s t).subset
+      ⟨_, ⟨q.1.property, q.2.1.property, trivial⟩, rfl⟩⟩
   invFun p :=
     (⟨normalize p.val.1, by simp [norm_normalize p.property.2.1],
         (mem_relativeSkeleton.mp (mem_productStop.mp p.property.1).2.1).resolve_left
