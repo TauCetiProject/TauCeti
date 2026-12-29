@@ -11,6 +11,7 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.CategoryTheory.Adjunction.Basic
 public import TauCeti.Algebra.GroupAction.QuotientAddGroup
 public import TauCeti.Algebra.SkewMonoidAlgebra.Action
+import TauCeti.RepresentationTheory.Semilinear.Schur
 
 /-!
 # Equivariant modules and modules over the skew monoid algebra
@@ -173,8 +174,8 @@ theorem isoMk_inv_hom {X Y : EquivariantModuleCat.{v} A Γ} (e : X ≃ₗ[A] Y)
 
 /-- The kernel of an equivariant map is stable under the action. -/
 theorem Hom.smul_mem_ker {X Y : EquivariantModuleCat.{v} A Γ} (f : X ⟶ Y)
-    (g : Γ) (x : X) (hx : x ∈ LinearMap.ker f.hom) : g • x ∈ LinearMap.ker f.hom := by
-  rw [LinearMap.mem_ker, f.comm, LinearMap.mem_ker.mp hx, smul_zero]
+    (g : Γ) (x : X) (hx : x ∈ LinearMap.ker f.hom) : g • x ∈ LinearMap.ker f.hom :=
+  LinearMap.smul_mem_ker_of_equivariant f.hom f.comm g hx
 
 section Submodule
 

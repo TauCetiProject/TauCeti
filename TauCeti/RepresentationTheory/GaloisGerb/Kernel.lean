@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.GaloisGerb.Category
 public import TauCeti.Algebra.Module.GradedModule.Quotient
+import Mathlib.CategoryTheory.Functor.EpiMono
 
 /-!
 # Kernels of morphisms of gerb representations
@@ -85,11 +86,11 @@ theorem kernelι_injective :
   V.toEquivariant.subtype_hom_injective _ f.hom.smul_mem_ker
 
 /-- The inclusion of a kernel is a monomorphism. -/
-instance : Mono (kernelι f) where
-  right_cancellation _ _ h := by
-    let := MulSemiringAction.compHom K S.rightHom
-    exact hom_ext (EquivariantModuleCat.hom_ext <|
-      (LinearMap.cancel_left (kernelι_injective f)).1 congr(($h).hom.hom))
+instance : Mono (kernelι f) := by
+  let := MulSemiringAction.compHom K S.rightHom
+  exact (forgetToEquivariant S rho).mono_of_mono_map (f := kernelι f)
+    (inferInstanceAs (Mono (V.toEquivariant.subtype (LinearMap.ker f.hom.hom)
+      f.hom.smul_mem_ker)))
 
 /-- The image of the inclusion consists exactly of the vectors killed by the morphism. -/
 theorem apply_eq_zero_iff_exists_kernelι (v : V.toEquivariant) :
