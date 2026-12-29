@@ -273,25 +273,29 @@ end Field
 
 section Simple
 
-variable {k H M E : Type*} [Field k] [Ring H] [Algebra k H] [AddCommGroup M] [Module k M]
-  [Module H M] [IsScalarTower k H M] [AddCommGroup E] [Module k E] [Module H E]
+variable {k A H M E : Type*} [Field k] [Ring A] [Ring H] [Algebra k H] [AddCommGroup M] [Module k M]
+  [Module H M] [IsScalarTower k H M] [AddCommGroup E] [Module k E] [Module A E]
 
-/-- Let `M` be a module over a `k`-algebra `H`, and let `E` be a simple `H`-module with a `k`-linear
-equivalence from `E` to the linear dual of `M`. If every element of `H` acts on `E` as the transpose
-of the action of some element of `H` on `M`, then `M` is simple. The module `M` may be
-infinite-dimensional. -/
-theorem isSimpleModule_of_linearEquiv_dual [IsSimpleModule H E] (e : E ≃ₗ[k] Module.Dual k M)
-    (he : ∀ h : H, ∃ h' : H, ∀ (φ : E) (m : M), e (h • φ) m = e φ (h' • m)) :
+/-- Let `M` be a module over a `k`-algebra `H`, and let `E` be a simple module over a ring `A` with
+a `k`-linear equivalence from `E` to the linear dual of `M`. If every element of `A` acts on `E` as
+the transpose of the action of some element of `H` on `M`, then `M` is simple. The module `M` may be
+infinite-dimensional.
+
+For `H = Aᵐᵒᵖ` this is the duality of right and left modules above: `M` is simple if its left dual
+is. For `A = H` it applies to duals formed with an anti-endomorphism of `H`, such as the antipode of
+a Hopf algebra. -/
+theorem isSimpleModule_of_linearEquiv_dual [IsSimpleModule A E] (e : E ≃ₗ[k] Module.Dual k M)
+    (he : ∀ a : A, ∃ h : H, ∀ (φ : E) (m : M), e (a • φ) m = e φ (h • m)) :
     IsSimpleModule H M := by
-  have := IsSimpleModule.nontrivial H E
+  have := IsSimpleModule.nontrivial A E
   have := (Module.nontrivial_dual_iff k).mp e.symm.toEquiv.nontrivial
   refine { eq_bot_or_eq_top := fun P => ?_ }
-  let N : Submodule H E :=
+  let N : Submodule A E :=
     { ((P.restrictScalars k).dualAnnihilator.comap e.toLinearMap).toAddSubmonoid with
-      smul_mem' := fun h φ hφ => by
-        obtain ⟨h', hh'⟩ := he h
+      smul_mem' := fun a φ hφ => by
+        obtain ⟨h, hh⟩ := he a
         exact (Submodule.mem_dualAnnihilator _).mpr fun p hp =>
-          (hh' φ p).trans ((Submodule.mem_dualAnnihilator _).mp hφ _ (P.smul_mem h' hp)) }
+          (hh φ p).trans ((Submodule.mem_dualAnnihilator _).mp hφ _ (P.smul_mem h hp)) }
   have hN (f : Module.Dual k M) :
       e.symm f ∈ N ↔ f ∈ (P.restrictScalars k).dualAnnihilator := by
     change e (e.symm f) ∈ (P.restrictScalars k).dualAnnihilator ↔ _
