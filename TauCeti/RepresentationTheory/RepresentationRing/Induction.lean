@@ -9,8 +9,7 @@ public import TauCeti.RepresentationTheory.Induction.Character
 public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Projection
 public import TauCeti.RepresentationTheory.RepresentationRing.Finrank
 import TauCeti.RepresentationTheory.AsModule
-import TauCeti.RepresentationTheory.Induction.Permutation
-import TauCeti.RepresentationTheory.Rep.OfMulAction
+import TauCeti.RepresentationTheory.Induction.TrivialSubgroup
 
 /-!
 # Induction is a homomorphism of modules over the representation ring
@@ -174,11 +173,11 @@ theorem repRingInd_bot_one [Finite G] :
   -- The unit of `R(⊥)` is the class of the trivial representation by definition.
   rw [show (1 : repRing k (⊥ : Subgroup G)) =
       SplitK0.of (FDRep.of (Representation.trivial k (⊥ : Subgroup G) k)) from rfl, repRingInd_of]
-  -- `Ind_⊥^G k` is the permutation representation on `G ⧸ ⊥`, which is `k[G]`.
+  -- `Ind_⊥^G k ≅ k[G]` is `Rep.indBotIsoLeftRegular`.
   refine SplitK0.of_congr (Classical.choice (nonempty_fdRepIso_iff.2 ⟨?_⟩))
-  exact ((indFDRepForgetEquiv (G := G)
-    (FDRep.of (Representation.trivial k (⊥ : Subgroup G) k))).trans (indTrivialEquiv k ⊥)).trans
-      (Representation.equivOfIso (quotientBotIsoLeftRegular k))
+  exact (indFDRepForgetEquiv (G := G)
+    (FDRep.of (Representation.trivial k (⊥ : Subgroup G) k))).trans
+      (Representation.equivOfIso Rep.indBotIsoLeftRegular)
 
 /-- **The regular class absorbs dimensions**: `[k[G]] · x = dim(x) [k[G]]` for every `x` in the
 representation ring of a finite group, over any field. For `x = [V]` this says that `[k[G]]` is an
