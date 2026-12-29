@@ -266,7 +266,10 @@ variable [PathConnectedSpace M]
 theorem isProperMap_logDeriv : IsProperMap (logDeriv (A := A) (s := s) B) :=
   have : AddGroup.FG (((singularChains ℤ).obj (.of M)).homology 1) :=
     addGroup_fg_singularHomology_of_isManifold 𝓘(ℝ, CoordinateSpace n) 1
-  of_forall_riemannianBundle (I := I₀) (M := M) fun {_ _} ↦ isProperMap_toAdd_logDeriv_aux
+  of_forall_riemannianBundle (I := I₀) (M := M) fun {_ _} ↦
+    (congrArg IsProperMap (funext fun g ↦ by
+      rw [Function.comp_apply, Homeomorph.ofAdd_apply, ofAdd_toAdd])).mp
+      (Homeomorph.ofAdd.isProperMap.comp isProperMap_toAdd_logDeriv_aux)
 
 /-- **The kernel of the logarithmic derivative** consists of the constant gauge transformations. -/
 theorem logDeriv_eq_one_iff {g : SobolevGaugeGroup A s} :

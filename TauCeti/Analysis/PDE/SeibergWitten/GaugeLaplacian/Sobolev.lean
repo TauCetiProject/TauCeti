@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.Schrodinger.Sobolev
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.FormalAdjoint
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.InnerProduct
 import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Differential
-import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.BesselPotential
 import TauCeti.Topology.Algebra.Module.Complement
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse

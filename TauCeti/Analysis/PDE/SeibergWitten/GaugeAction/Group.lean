@@ -143,6 +143,11 @@ variable {A s}
 /-! The defining properties of the quotient map `mk`, transported from
 `QuotientGroup.mk'` along the definition of `TauCeti.SeibergWitten.SobolevGaugeGroup`. -/
 
+/-- As a function, `mk` is the quotient map. -/
+private theorem coe_mk :
+    ⇑(mk A s) = (QuotientGroup.mk : _ → SobolevGaugeGroup A s) :=
+  QuotientGroup.coe_mk' _
+
 private theorem mk_surjective : Function.Surjective (mk A s) :=
   QuotientGroup.mk'_surjective _
 
@@ -214,19 +219,21 @@ theorem const_injective [Nonempty M] : Function.Injective (const A s) := fun z w
   exact congrArg (fun v : C^∞⟮I₀, M; 𝓡 1, Circle⟯ ↦ v x₀) (ofSmooth_injective h)
 
 /-- The exponential map is continuous. -/
-theorem continuous_exp : Continuous (exp A s) :=
-  letI : TopologicalSpace C^∞⟮I₀, M; 𝓡 1, Circle⟯ := ⊥
-  QuotientGroup.continuous_mk.comp (Continuous.prodMk_right 1)
+theorem continuous_exp : Continuous (exp A s) := by
+  let : TopologicalSpace C^∞⟮I₀, M; 𝓡 1, Circle⟯ := ⊥
+  have h : ⇑(exp A s) = mk A s ∘ Prod.mk 1 := funext fun f ↦ exp_apply f
+  rw [h, coe_mk]
+  exact QuotientGroup.continuous_mk.comp (Continuous.prodMk_right 1)
 
 /-- **The exponential map is open.** -/
-theorem isOpenMap_exp : IsOpenMap (exp A s) :=
-  letI : TopologicalSpace C^∞⟮I₀, M; 𝓡 1, Circle⟯ := ⊥
-  haveI : DiscreteTopology C^∞⟮I₀, M; 𝓡 1, Circle⟯ := ⟨rfl⟩
-  QuotientGroup.isOpenMap_coe.comp fun U hU ↦ by
-    have h : MonoidHom.inr C^∞⟮I₀, M; 𝓡 1, Circle⟯ (Multiplicative (A.sobolevSpace (s + 1))) '' U =
-        {1} ×ˢ U := Set.singleton_prod.symm
-    rw [h]
-    exact (isOpen_discrete _).prod hU
+theorem isOpenMap_exp : IsOpenMap (exp A s) := by
+  let : TopologicalSpace C^∞⟮I₀, M; 𝓡 1, Circle⟯ := ⊥
+  have : DiscreteTopology C^∞⟮I₀, M; 𝓡 1, Circle⟯ := ⟨rfl⟩
+  have h : ⇑(exp A s) = mk A s ∘ Prod.mk 1 := funext fun f ↦ exp_apply f
+  rw [h, coe_mk]
+  refine QuotientGroup.isOpenMap_coe.comp fun U hU ↦ ?_
+  rw [← Set.singleton_prod]
+  exact (isOpen_discrete _).prod hU
 
 /-- **Homomorphisms out of the gauge group.** Commuting homomorphisms on the smooth circle-valued
 maps and on `H^(s + 1)` which agree on `e^{i g}` for smooth `g` glue to one on the gauge group. -/
