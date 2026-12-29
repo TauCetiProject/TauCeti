@@ -56,6 +56,7 @@ classes, and at every single `x` it is the decomposition of the space into the t
   exactly when every `ρ (Φ x)` is mixed.
 * `Representation.isMixed_charTwist_inv_twistComponent`: the component of the class of a character
   `χ` is the twist by `χ` of a mixed representation.
+* `Representation.toSubmodule_twistComponent_charTwist`: the components of the twist by a character.
 * `Representation.IntertwiningMap.map_twistComponent_le`: functoriality.
 * `Representation.iSupIndep_twistComponent`, `Representation.finite_twistComponent_ne_bot`.
 * `Representation.eq_twistComponent_of_iSup_eq_top`: uniqueness of the decomposition.
@@ -287,6 +288,17 @@ theorem isMixed_charTwist_inv_twistComponent (hq : 1 < q) {χ : G →* Kˣ}
       (charTwist χ⁻¹ (ρ.twistComponent Φ d c).toRepresentation (Φ x)) := by
   refine HasTwistClass.isMixed hq ?_ x
   simpa using hχ.ofLinearCharacter_inv.charTwist (hasTwistClass_twistComponent (ρ := ρ) (c := c))
+
+/-- If the line of `χ` has twist class `c`, the component of class `c * c'` of the twist of `ρ` by
+`χ` is, as a subspace, the component of `ρ` of class `c'`. -/
+theorem toSubmodule_twistComponent_charTwist {χ : G →* Kˣ}
+    (hχ : (ofLinearCharacter χ).HasTwistClass Φ d c) :
+    ((charTwist χ ρ).twistComponent Φ d (c * c')).toSubmodule =
+      (ρ.twistComponent Φ d c').toSubmodule := by
+  ext v
+  simp only [Subrepresentation.mem_toSubmodule, mem_twistComponent, charTwist_apply, map_mul,
+    twistPart_smul (hasTwistClass_ofLinearCharacter_iff.1 hχ _), LinearMap.smul_apply,
+    Submodule.smul_mem_iff _ (χ _).ne_zero]
 
 /-- The component of class `c` is everything exactly when `ρ` has twist class `c`. -/
 @[simp]

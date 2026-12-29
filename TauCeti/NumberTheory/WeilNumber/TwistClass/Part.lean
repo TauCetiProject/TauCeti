@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.WeilNumber.TwistClass.Basic
 public import TauCeti.NumberTheory.WeilNumber.Weight.IotaDecomposition
 
 import TauCeti.LinearAlgebra.Charpoly.Inverse
+import TauCeti.LinearAlgebra.Eigenspace.Smul
 
 /-!
 # The twist parts of an endomorphism
@@ -36,6 +37,7 @@ their weights modulo `ℤ` (`TauCeti.twistPart_le_iSup_iotaWeightPart`).
 * `TauCeti.twistPart_eq_iSup_maxGenEigenspace`: the twist part as a sum of generalized eigenspaces.
 * `TauCeti.isInternal_twistPart`: the decomposition of the space into twist parts.
 * `TauCeti.le_twistPart_iff`: the subspaces contained in a twist part.
+* `TauCeti.twistPart_smul`: the twist parts of a scalar multiple `b • F`.
 * `LinearMap.map_twistPart_le`: equivariant maps preserve twist parts.
 * `TauCeti.map₂_mk_twistPart_le`: the tensor product of the parts of classes `c` and `c'` lies in
   the part of class `c * c'`.
@@ -128,6 +130,14 @@ theorem le_twistPart_iff {U : Submodule K V} (hU : U ≤ U.comap F) :
     U ≤ twistPart q c F ↔ (F.restrict hU).charpoly.Splits ∧
       ∀ α ∈ (F.restrict hU).charpoly.roots, HasTwistClass q c α := by
   classical exact Module.End.le_ker_aeval_rootsFactor_iff hU
+
+/-- If `b` has twist class `c`, the twist part of `b • F` of class `c * c'` is that of `F` of
+class `c'`. -/
+theorem twistPart_smul {c' : TwistClass K q} {b : K} (hb : HasTwistClass q c b) :
+    twistPart q (c * c') (b • F) = twistPart q c' F := by
+  rw [twistPart_eq_iSup_maxGenEigenspace, twistPart_eq_iSup_maxGenEigenspace,
+    ← (Equiv.mulLeft₀ b hb.ne_zero).iSup_comp]
+  simp [hb.mul_left_iff, Module.End.genEigenspace_smul F (.of_ne_zero hb.ne_zero)]
 
 /-! ### The decomposition -/
 

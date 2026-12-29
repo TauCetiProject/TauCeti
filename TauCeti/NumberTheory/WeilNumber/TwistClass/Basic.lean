@@ -244,6 +244,11 @@ theorem exists_isIotaPure (ι : K →+* ℂ) {β : ℝ} {b : K} (hb : HasTwistCl
 
 end HasTwistClass
 
+/-- Zero has no twist class. -/
+@[simp]
+theorem not_hasTwistClass_zero : ¬HasTwistClass q c (0 : K) :=
+  fun h ↦ h.ne_zero rfl
+
 /-- Multiplication by an element of twist class `c` multiplies twist classes by `c`. -/
 theorem HasTwistClass.mul_left_iff (h : HasTwistClass q c α) :
     HasTwistClass q (c * c') (α * β) ↔ HasTwistClass q c' β :=
