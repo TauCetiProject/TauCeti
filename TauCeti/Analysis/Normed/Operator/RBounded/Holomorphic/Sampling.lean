@@ -24,14 +24,16 @@ principles in `TauCeti.Analysis.Normed.Operator.RBounded.Holomorphic.Basic` cont
 `F` over a strip or a sector by its range over the whole boundary. On a smaller strip or sector it
 is enough to control sequences of boundary values, one sequence at a time:
 
-* `TauCeti.RBounded.familyBound_image_setOf_abs_im_le_le`: for `a < b` and a step `h > 0`, the
+* `TauCeti.RBounded.familyBound_image_setOf_abs_im_le_le`: for `0 ≤ a < b` and a step `h > 0`, the
   family bound of the range of `F` over the strip `|im z| ≤ a` is at most
   `exp (π h / (2 b)) (1 + 2 tan (π a / (2 b)) / π)` times the supremum, over the points `z` with
   `|im z| = b`, of the family bounds of the translation orbits `{F (k h + z) | k ∈ ℤ}`.
-* `TauCeti.RBounded.familyBound_image_setOf_abs_arg_le_le`: for `a < b ≤ π` and a ratio `r > 1`, the
-  family bound of the range of `F` over the sector `{z ≠ 0 | |arg z| ≤ a}` is at most
+* `TauCeti.RBounded.familyBound_image_setOf_abs_arg_le_le`: for `0 ≤ a < b ≤ π` and a ratio `r > 1`,
+  the family bound of the range of `F` over the sector `{z ≠ 0 | |arg z| ≤ a}` is at most
   `r ^ (π / (2 b)) (1 + 2 tan (π a / (2 b)) / π)` times the supremum, over the points `z ≠ 0` with
   `|arg z| = b`, of the family bounds of the dilation orbits `{F (r ^ k z) | k ∈ ℤ}`.
+
+For `a < 0` the smaller strip and sector are empty, and the estimates are trivial.
 
 Both hold for every field-symmetric probability law on `ℂ`, such as the law of uniform phases
 (R-bounds) or of a standard complex Gaussian (γ-bounds), every output moment `1 ≤ p` and every input
@@ -107,11 +109,12 @@ private theorem lawNorm_integral_smul_orbit_le {Z : Type*} [NormedAddCommGroup Z
 
 /-- **Sampling estimate on a strip.** Let `a < b` and `0 < h`, and let every orbit `z ↦ F z x` be
 holomorphic and bounded on the open strip `|im z| < b` and continuous on its closure. Then for every
-field-symmetric probability law, output moment `1 ≤ p` and input moment `q`, the range of `F` over
-the smaller strip `|im z| ≤ a` has family bound at most
+field-symmetric probability law, output moment `1 ≤ p` and input moment `q`, if `0 ≤ a`, the range
+of `F` over the smaller strip `|im z| ≤ a` has family bound at most
 `exp (π h / (2 b)) * (1 + 2 tan (π a / (2 b)) / π)` times the supremum, over the points `z` of the
 two boundary lines `|im z| = b`, of the family bounds of the orbits `{F (k h + z) | k ∈ ℤ}`. Each
-orbit is tested separately. Completeness of `Y` is not needed. -/
+orbit is tested separately. For `a < 0` the smaller strip is empty and the estimate is trivial.
+Completeness of `Y` is not needed. -/
 theorem familyBound_image_setOf_abs_im_le_le (hν : SymmetricLaw ℂ id ν) (hp : 1 ≤ p) {a b h : ℝ}
     (hab : a < b) (hh : 0 < h) {F : ℂ → X →L[ℂ] Y}
     (hF : ∀ x, DiffContOnCl ℂ (fun z ↦ F z x) {z | |z.im| < b})
@@ -173,11 +176,12 @@ theorem familyBound_image_setOf_abs_im_le_le (hν : SymmetricLaw ℂ id ν) (hp 
 /-- **Sampling estimate on a sector.** Let `a < b ≤ π` and `1 < r`, and let every orbit
 `z ↦ F z x` be holomorphic and bounded on the open sector `{z ≠ 0 | |arg z| < b}` and continuous on
 the closed sector `{z ≠ 0 | |arg z| ≤ b}` without the vertex. Then for every field-symmetric
-probability law, output moment `1 ≤ p` and input moment `q`, the range of `F` over the smaller
-sector `{z ≠ 0 | |arg z| ≤ a}` has family bound at most
+probability law, output moment `1 ≤ p` and input moment `q`, if `0 ≤ a`, the range of `F` over the
+smaller sector `{z ≠ 0 | |arg z| ≤ a}` has family bound at most
 `r ^ (π / (2 b)) * (1 + 2 tan (π a / (2 b)) / π)` times the supremum, over the points `z` of the two
-boundary rays without the vertex, of the family bounds of the orbits `{F (r ^ k z) | k ∈ ℤ}`. No
-limit at zero is required, and completeness of `Y` is not needed. -/
+boundary rays without the vertex, of the family bounds of the orbits `{F (r ^ k z) | k ∈ ℤ}`. For
+`a < 0` the smaller sector is empty and the estimate is trivial. No limit at zero is required, and
+completeness of `Y` is not needed. -/
 theorem familyBound_image_setOf_abs_arg_le_le (hν : SymmetricLaw ℂ id ν) (hp : 1 ≤ p)
     {a b r : ℝ} (hab : a < b) (hb : b ≤ π) (hr : 1 < r) {F : ℂ → X →L[ℂ] Y}
     (hd : ∀ x, DifferentiableOn ℂ (fun z ↦ F z x) {z | z ≠ 0 ∧ |arg z| < b})

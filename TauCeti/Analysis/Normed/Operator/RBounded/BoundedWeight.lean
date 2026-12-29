@@ -60,7 +60,7 @@ to one family `S(t)` of finite family bound.
 * `TauCeti.RBounded.lawNorm_integral_smul_apply_le`: for weights with a common majorant
   `‖φᵢ(t)‖ ≤ M(t)`, the tuple of integrals `∫ φᵢ(t) • Aᵢ(t) xᵢ dμ(t)` has random norm at most
   `∫⁻ M(t) (family bound of S(t)) dμ(t)` times that of `x`, for all output moments `1 ≤ p`, input
-  moments `q` and tuples `x` of finite random norm `lawNorm ν q x`.
+  moments `q` and tuples `x` of finite random norm `lawNorm ν q x`, over any finite index type.
 
 The measure `μ` is arbitrary. Minkowski's integral inequality for random sums and the
 contraction principle (`MeasureTheory.Measure.lawNorm_integral_smul_le_mul_lintegral_lawNorm`,
@@ -127,13 +127,14 @@ variable [NormedSpace ℝ Y]
 `A i t` belong to a family `S t` of finite family bound, and let the weights have a common majorant
 `‖φ i t‖ ≤ M t` almost everywhere. Then for every field-symmetric probability law of the
 coefficients, output moment `1 ≤ p` and input moment `q`, and every tuple `x` of finite random norm,
-the random norm of the tuple of integrals `∫ φ i t • A i t (x i) dμ` is at most the integral of
-`M t` times the family bound of `S t`, times the random norm of `x`. None of the functions need be
-measurable. -/
-theorem lawNorm_integral_smul_apply_le (hν : SymmetricLaw 𝕜 id ν) (hp : 1 ≤ p) {k : ℕ}
-    {A : Fin k → Ω → X →L[𝕜] Y} {S : Ω → Set (X →L[𝕜] Y)} (hA : ∀ i, ∀ᵐ t ∂μ, A i t ∈ S t)
-    (hS : ∀ᵐ t ∂μ, familyBound ν p q (S t) ≠ ∞) {φ : Fin k → Ω → 𝕜} {M : Ω → ℝ≥0}
-    (hφ : ∀ i, ∀ᵐ t ∂μ, ‖φ i t‖ ≤ M t) {x : Fin k → X} (hx : lawNorm ν q x ≠ ∞) :
+indexed by any finite type, the random norm of the tuple of integrals `∫ φ i t • A i t (x i) dμ` is
+at most the integral of `M t` times the family bound of `S t`, times the random norm of `x`. None of
+the functions need be measurable. -/
+theorem lawNorm_integral_smul_apply_le (hν : SymmetricLaw 𝕜 id ν) (hp : 1 ≤ p) {ι : Type*}
+    [Fintype ι] {A : ι → Ω → X →L[𝕜] Y} {S : Ω → Set (X →L[𝕜] Y)}
+    (hA : ∀ i, ∀ᵐ t ∂μ, A i t ∈ S t) (hS : ∀ᵐ t ∂μ, familyBound ν p q (S t) ≠ ∞)
+    {φ : ι → Ω → 𝕜} {M : Ω → ℝ≥0} (hφ : ∀ i, ∀ᵐ t ∂μ, ‖φ i t‖ ≤ M t)
+    {x : ι → X} (hx : lawNorm ν q x ≠ ∞) :
     lawNorm ν p (fun i ↦ ∫ t, φ i t • A i t (x i) ∂μ) ≤
       (∫⁻ t, M t * familyBound ν p q (S t) ∂μ) * lawNorm ν q x := by
   refine (lawNorm_integral_smul_le_lintegral_mul_lawNorm hν hp (fun i t ↦ A i t (x i)) hφ).trans ?_
@@ -142,7 +143,7 @@ theorem lawNorm_integral_smul_apply_le (hν : SymmetricLaw 𝕜 id ν) (hp : 1 �
   filter_upwards [ae_all_iff.2 hA, hS] with t hAt hSt
   rw [mul_assoc]
   gcongr
-  exact lawNorm_le_familyBound_mul hSt hAt hx
+  exact (ENNReal.div_le_iff_le_mul (.inr hSt) (.inl hx)).1 (div_le_familyBound_of_fintype hAt x)
 
 /-- **Integral means against bounded weights under a norm majorant.** Let the operators of `T` be
 integral means `F x = ∫ φ(t) • A(t) x dμ(t)` of an operator field `A` against weights with

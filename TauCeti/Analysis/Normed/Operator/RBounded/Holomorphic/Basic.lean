@@ -51,7 +51,7 @@ The growth conditions hold when `F` is bounded in operator norm, or when each pa
 
 * `TauCeti.RBounded.familyBound_image_closedBall_le`: **Cauchy estimate.** If every orbit
   `z ↦ F z x` is holomorphic on the open disc of radius `R` about `c` and continuous on its
-  closure, then for `r < R` the range of `F` over the closed disc of radius `r` has equal-moment
+  closure, then for `0 ≤ r < R` the range of `F` over the closed disc of radius `r` has equal-moment
   family bound at most `R / (R - r)` times the supremum of `‖F‖` on the circle of radius `R`, at
   every moment `1 ≤ p ≤ ∞`.
 * `TauCeti.RBounded.familyBound_image_lt_top_of_isCompact`: consequently, if `F` is holomorphic on
@@ -214,10 +214,10 @@ private theorem familyBound_image_closedBall_le_of_completeSpace [CompleteSpace 
       (mem_sphere_iff_norm.2 (hdist t))) _
 
 /-- **Cauchy estimate for family bounds.** Let every orbit `z ↦ F z x` be holomorphic on the open
-disc `ball c R` and continuous on its closure. Then for `r < R` and every field-symmetric
+disc `ball c R` and continuous on its closure. Then for `0 ≤ r < R` and every field-symmetric
 probability law, the range of `F` over `closedBall c r` has family bound at most `R / (R - r)`
-times the supremum of `‖F‖` on `sphere c R`, at every equal moment `1 ≤ p ≤ ∞`. Completeness of
-`Y` is not needed. -/
+times the supremum of `‖F‖` on `sphere c R`, at every equal moment `1 ≤ p ≤ ∞`. For `r < 0` the
+smaller disc is empty and the estimate is trivial. Completeness of `Y` is not needed. -/
 theorem familyBound_image_closedBall_le (hν : SymmetricLaw ℂ id ν) (hp : 1 ≤ p)
     {F : ℂ → X →L[ℂ] Y} {c : ℂ} {r R : ℝ} (hrR : r < R)
     (hF : ∀ x, DiffContOnCl ℂ (fun z ↦ F z x) (ball c R)) :
