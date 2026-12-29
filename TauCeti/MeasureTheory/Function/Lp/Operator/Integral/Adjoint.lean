@@ -35,7 +35,8 @@ composition of one such operator with the adjoint of another, as integral operat
   sets, let `T : L²(V; H) → L²(V; K)` be a bounded
   operator given by integration against `k` outside any bounded closed set carrying its input.
   Suppose `g` vanishes almost everywhere outside a closed set `s` of finite measure.
-  If for each `r > 0` the kernel `k x y` is uniformly bounded for `x ∈ s` and `dist x y ≥ r`,
+  If for each `r > 0` and bounded set `t` the kernel `k x y` is uniformly bounded for
+  `x ∈ s`, `y ∈ t` and `dist x y ≥ r`,
   then `T† g` agrees almost everywhere outside `s` with
   `x ↦ ∫ z, (k z x)† (g z) ∂μ`
   (`ContinuousLinearMap.ae_adjoint_apply_eq_integral`). No integral bound on `k` is needed, so
@@ -550,8 +551,8 @@ omit [SFinite μ] in
 /-- **The kernel of the adjoint.** Suppose the measure is finite on bounded sets and `T` acts
 by integration against `k` outside any bounded closed set carrying its input. Then outside a
 closed set `s` of finite measure carrying `g`, the adjoint acts by integration against the
-transposed adjoint kernel, provided `k x y` is uniformly bounded for `x ∈ s` and `dist x y ≥ r`
-for each `r > 0`.
+transposed adjoint kernel, provided `k x y` is uniformly bounded for `x ∈ s`, `y ∈ t` and
+`dist x y ≥ r` for each bounded set `t` and each `r > 0`.
 
 For scalar kernels the adjoint kernel is `conj (k y x)`. Allowing the bound to depend on `s`
 accommodates kernels controlled by the reciprocal of a ball measure on doubling spaces. -/
@@ -561,7 +562,8 @@ theorem ae_adjoint_apply_eq_integral [PseudoMetricSpace V] [OpensMeasurableSpace
     (hrep : ∀ (f : Lp H 2 μ) (t : Set V), IsClosed t → Bornology.IsBounded t →
       (∀ᵐ x ∂μ, x ∉ t → f x = 0) → ∀ᵐ x ∂μ, x ∉ t → T f x = ∫ z, k x z (f z) ∂μ)
     (g : Lp K 2 μ) {s : Set V} (hs : IsClosed s) (hfin : μ s ≠ ∞)
-    (hk : ∀ r > 0, ∃ M, ∀ x ∈ s, ∀ y, r ≤ dist x y → ‖k x y‖ ≤ M)
+    (hk : ∀ r > 0, ∀ t : Set V, Bornology.IsBounded t →
+      ∃ M, ∀ x ∈ s, ∀ y ∈ t, r ≤ dist x y → ‖k x y‖ ≤ M)
     (hg : ∀ᵐ x ∂μ, x ∉ s → g x = 0) :
     ∀ᵐ x ∂μ, x ∉ s → adjoint T g x = ∫ z, adjoint (k z x) (g z) ∂μ := by
   rcases isEmpty_or_nonempty V with h | ho
@@ -579,13 +581,13 @@ theorem ae_adjoint_apply_eq_integral [PseudoMetricSpace V] [OpensMeasurableSpace
     have hc : (0 : ℝ) < 1 / ((m : ℝ) + 1) := by positivity
     have hb : Bornology.IsBounded (t m) := isBounded_closedBall.subset sdiff_subset
     have ht : IsClosed (t m) := isClosed_closedBall.sdiff isOpen_thickening
-    obtain ⟨M, hM⟩ := hk _ hc
+    obtain ⟨M, hM⟩ := hk _ hc _ hb
     refine ae_adjoint_apply_eq_integral_of_forall_norm_le T hkm ?_ hfin (hμ _ hb)
       ht.measurableSet.nullMeasurableSet (M := M) ?_ hg
     · intro f hf
       filter_upwards [hrep f _ ht hb hf] with x hx hxs
       exact hx fun hxt ↦ hxt.2 (self_subset_thickening hc _ hxs)
-    · exact fun x hx y hy ↦ hM x hx y (not_lt.1 fun hlt ↦
+    · exact fun x hx y hy ↦ hM x hx y hy (not_lt.1 fun hlt ↦
         hy.2 (mem_thickening_iff.2 ⟨x, hx, (dist_comm y x).trans_lt hlt⟩))
   filter_upwards [ae_all_iff.2 hloc] with x hx hxs
   have hout := tendsto_one_div_add_atTop_nhds_zero_nat.eventually

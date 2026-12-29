@@ -444,7 +444,7 @@ theorem adjoint (h : HasStandardKernel T K C δ) :
       (fun _ hb ↦ hb.measure_lt_top.ne) h.stronglyMeasurable_opKernel.aestronglyMeasurable
       (fun f t hc hb ↦ h.ae_apply_eq_integral_opKernel f t
         (Metric.isCompact_of_isClosed_isBounded hc hb)) g hs.isClosed hs.measure_lt_top.ne
-      (fun r hr ↦ (hk r hr).imp fun _ hM x _ ↦ hM x) hg] with x hx hxs
+      (fun r hr _ _ ↦ (hk r hr).imp fun _ hM x _ y _ ↦ hM x y) hg] with x hx hxs
     simp_rw [hx hxs, adjoint_opKernel]
     rw [← integral_offDiag_smul (fun x y ↦ conj (K y x)) hg hxs]
     simp [opKernel]

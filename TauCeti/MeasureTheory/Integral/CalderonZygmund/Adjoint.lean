@@ -41,6 +41,7 @@ namespace TauCeti.IsDoubling
 
 open ContinuousLinearMap (adjoint)
 
+omit [IsLocallyFiniteMeasure μ] in
 /-- For a nonzero doubling measure, the Calderón–Zygmund size estimate gives a uniform
 kernel bound when the first variable lies in a bounded set and the points are at least
 `r > 0` apart. -/
@@ -53,6 +54,7 @@ theorem exists_kernel_norm_le_of_le_dist (hD : TauCeti.IsDoubling μ D) (hμ : �
   have := hD.isOpenPosMeasure hμ
   obtain ⟨R, hR, hsub⟩ := hb.subset_ball_lt r o
   let A := ENNReal.ofReal (D ^ 2 * (R / r) ^ Real.logb 2 D)
+  have hAC : A * C ≠ ∞ := by unfold A; finiteness
   have hpos := measure_ball_pos μ o (hr.trans hR)
   refine ⟨((A * C) / μ (ball o R)).toReal, fun x hx y hxy ↦ ?_⟩
   have hvol : μ (ball o R) ≤ A * μ (ball x (dist x y)) :=
@@ -60,13 +62,13 @@ theorem exists_kernel_norm_le_of_le_dist (hD : TauCeti.IsDoubling μ D) (hμ : �
       (ball_subset_closedBall (hsub hx))).trans
       (mul_le_mul_right (measure_mono (ball_subset_ball hxy)) _)
   have hbound : ‖k x y‖ₑ ≤ A * C / μ (ball o R) := by
-    rw [ENNReal.le_div_iff_mul_le (.inl hpos.ne') (.inl (hD.measure_ball_ne_top _ _))]
+    rw [ENNReal.le_div_iff_mul_le (.inl hpos.ne') (.inr hAC)]
     calc
       _ ≤ ‖k x y‖ₑ * (A * μ (ball x (dist x y))) := mul_le_mul_right hvol _
       _ = A * (‖k x y‖ₑ * μ (ball x (dist x y))) := mul_left_comm _ _ _
       _ ≤ A * C := mul_le_mul_right (hk x y (hr.trans_le hxy)) _
   simpa only [toReal_eNorm] using ENNReal.toReal_mono
-    (ENNReal.div_ne_top (by unfold A; finiteness) hpos.ne') hbound
+    (ENNReal.div_ne_top hAC hpos.ne') hbound
 
 omit [NormedSpace ℝ H] [NormedSpace ℝ K] in
 /-- The transposed adjoint kernel integral converges absolutely off a bounded closed support
@@ -114,7 +116,9 @@ theorem ae_adjoint_apply_eq_integral_of_isDoubling [OpensMeasurableSpace X]
   have hfin (t : Set X) (ht : Bornology.IsBounded t) : μ t ≠ ∞ := by
     obtain ⟨R, hR⟩ := ht.subset_ball o
     exact measure_ne_top_of_subset hR (hD.measure_ball_ne_top o R)
-  refine T.ae_adjoint_apply_eq_integral hfin hkm hrep g hs (hfin _ hb)
-    (hD.exists_kernel_norm_le_of_le_dist hμ hk hb) hg
+  refine T.ae_adjoint_apply_eq_integral hfin hkm hrep g hs (hfin _ hb) ?_ hg
+  intro r hr t _
+  obtain ⟨M, hM⟩ := hD.exists_kernel_norm_le_of_le_dist hμ hk hb r hr
+  exact ⟨M, fun x hx y _ ↦ hM x hx y⟩
 
 end ContinuousLinearMap
