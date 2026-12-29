@@ -1037,7 +1037,7 @@ theorem setIntegral_hamiltonianCurvature_pssPlanePerturbation_closedBall (ω : S
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) :=
   setIntegral_eq_integral_of_forall_compl_eq_zero fun _ hz ↦
     ω.hamiltonianCurvature_pssPlanePerturbation_eq_zero_of_two_lt hH hHs
-      (two_lt_endSign_mul_re_endCoord_of_notMem hR hz) _
+      (hR.trans_lt (p.lt_endSign_mul_re_endCoord_of_exp_lt_norm (by simpa using hz))) _
 
 variable [FiniteDimensional ℝ E]
 
@@ -1266,7 +1266,7 @@ theorem integrable_hamiltonianCurvature_pssPlanePerturbation (ω : SmoothTwoForm
   (ω.integrableOn_hamiltonianCurvature_pssPlanePerturbation_closedBall hH hHs hu 2
     ).integrable_of_forall_notMem_eq_zero fun _ hz ↦
       ω.hamiltonianCurvature_pssPlanePerturbation_eq_zero_of_two_lt hH hHs
-        (two_lt_endSign_mul_re_endCoord_of_notMem le_rfl hz) _
+        (p.lt_endSign_mul_re_endCoord_of_exp_lt_norm (by simpa using hz)) _
 
 /-- **The energy identity on discs of a PSS plane, for a manifold target.** Let `K` be the
 perturbation of a PSS plane given by a period-one `C¹` Hamiltonian `H` on a finite-dimensional

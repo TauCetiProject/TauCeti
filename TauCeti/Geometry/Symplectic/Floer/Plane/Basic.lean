@@ -293,17 +293,12 @@ theorem le_re_endCoord_positive_of_le_norm {c : ℝ} {w : ℂ} (h : Real.exp (2 
     Real.le_log_iff_exp_le ((Real.exp_pos _).trans_le h), mul_comm c]
   exact h
 
-/-- Outside the disc `‖w‖ ≤ exp (2πR)` with `R ≥ 2`, a point lies on the part `ε s > 2` of the
-end. -/
-theorem two_lt_endSign_mul_re_endCoord_of_notMem {p : PSSPlane} {R : ℝ} (hR : 2 ≤ R)
-    {z : ℝ × ℝ}
-    (hz : z ∉ Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R))) :
-    2 < p.endSign * (p.endCoord (Complex.equivRealProdCLM.symm z)).re := by
-  simp only [mem_preimage, Metric.mem_closedBall, dist_zero_right, not_le] at hz
-  have hlog := Real.log_lt_log (Real.exp_pos _) hz
-  rw [Real.log_exp] at hlog
-  rw [endSign_mul_re_endCoord, lt_div_iff₀ (by positivity)]
-  nlinarith [Real.pi_pos]
+/-- On both planes, a point with `exp (2π c) < ‖w‖` lies on the part `ε s > c` of the end. -/
+theorem lt_endSign_mul_re_endCoord_of_exp_lt_norm (p : PSSPlane) {c : ℝ} {w : ℂ}
+    (h : Real.exp (2 * π * c) < ‖w‖) : c < p.endSign * (p.endCoord w).re := by
+  rw [endSign_mul_re_endCoord, lt_div_iff₀ Real.two_pi_pos,
+    Real.lt_log_iff_exp_lt ((Real.exp_pos _).trans h), mul_comm c]
+  exact h
 
 /-- **The signed angular coordinate is the argument.** On both planes `ε t = arg w / (2π)`. -/
 @[simp]

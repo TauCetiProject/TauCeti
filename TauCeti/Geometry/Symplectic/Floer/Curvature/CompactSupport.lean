@@ -222,35 +222,6 @@ theorem IsNondegenerate.integrable_hamiltonianCurvature_of_isCompact (hω : ω.I
       (s := D) (f := fun z ↦ (((0 : ℝ), z), u z))).integrableOn_compact hD) fun z hz ↦ ?_
   exact ω.hamiltonianCurvature_eq_zero_of_notMem hD.isClosed hs ht hz (u z)
 
-/-- **Finite energy is finite area for a compactly supported perturbation.** For a nondegenerate
-two-form on a finite-dimensional manifold, a jointly `C¹` Hamiltonian one-form `K = K_s ds + K_t dt`
-supported in a compact domain set `D`, and a `C¹` map `u` of the plane, the Floer energy density
-of `u` is integrable exactly when its symplectic area density `ω(∂ₛu, ∂ₜu)` is. The two densities
-agree outside `D`, and both are integrable over it. -/
-theorem IsNondegenerate.integrable_floerEnergyDensity_iff_of_isCompact (hω : ω.IsNondegenerate)
-    {Ks Kt : ℝ × ℝ → M → ℝ} (hKs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks))
-    (hKt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Kt)) {D : Set (ℝ × ℝ)}
-    (hD : IsCompact D) (hs : ∀ z ∉ D, Ks z = 0) (ht : ∀ z ∉ D, Kt z = 0) {u : ℝ × ℝ → M}
-    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) :
-    Integrable (ω.floerEnergyDensity Ks Kt u) ↔
-      Integrable fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) := by
-  have hE := hω.integrableOn_floerEnergyDensity isOpen_univ hu.contMDiffOn hKs.contMDiffOn
-    hKt.contMDiffOn hD (subset_univ D)
-    (hω.integrable_hamiltonianCurvature_of_isCompact hKs hKt hD hs ht
-      hu.continuous.continuousOn).integrableOn
-  have hA := ω.integrableOn_eval₂_mfderiv isOpen_univ hu.contMDiffOn hD (subset_univ D)
-    stdComplexLineReal stdComplexLineImag
-  -- Outside `D` the one-form vanishes, so the energy density is the area density.
-  have heq : EqOn (ω.floerEnergyDensity Ks Kt u)
-      (fun z ↦ (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) Dᶜ := fun z hz ↦
-    ω.floerEnergyDensity_of_eq_zero u (hs z hz) (ht z hz)
-  rw [← integrableOn_univ, ← integrableOn_univ, ← union_compl_self D, integrableOn_union,
-    integrableOn_union, integrableOn_congr_fun heq hD.isClosed.measurableSet.compl]
-  exact ⟨fun h ↦ ⟨hA, h.2⟩, fun h ↦ ⟨hE, h.2⟩⟩
-
 /-- **Changing the perturbation inside a compact region preserves integrable curvature.** Let the
 perturbation data `K = K_s ds + K_t dt` be `C¹` over an open set `U` of the domain, for a
 nondegenerate two-form on a finite-dimensional manifold, and let `D ⊆ U` be compact. If `K` agrees
@@ -299,6 +270,36 @@ theorem IsNondegenerate.integrable_floerEnergyDensity_of_eqOn (hω : ω.IsNondeg
   exact .union (hω.integrableOn_floerEnergyDensity hU hu hKs' hKt' hD hDU hR')
     (hE.integrableOn.congr_fun (fun z hz ↦
       ω.floerEnergyDensity_congr_perturbation u (hs hz) (ht hz)) hD.measurableSet.compl)
+
+/-- **Finite energy is finite area for a compactly supported perturbation.** For a nondegenerate
+two-form on a finite-dimensional manifold, a jointly `C¹` Hamiltonian one-form `K = K_s ds + K_t dt`
+supported in a compact domain set `D`, and a `C¹` map `u` of the plane, the Floer energy density
+of `u` is integrable exactly when its symplectic area density `ω(∂ₛu, ∂ₜu)` is. The area density is
+the energy density of the zero one-form, so this is a case of
+`SmoothTwoForm.IsNondegenerate.integrable_floerEnergyDensity_of_eqOn`. -/
+theorem IsNondegenerate.integrable_floerEnergyDensity_iff_of_isCompact (hω : ω.IsNondegenerate)
+    {Ks Kt : ℝ × ℝ → M → ℝ} (hKs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks))
+    (hKt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Kt)) {D : Set (ℝ × ℝ)}
+    (hD : IsCompact D) (hs : ∀ z ∉ D, Ks z = 0) (ht : ∀ z ∉ D, Kt z = 0) {u : ℝ × ℝ → M}
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) :
+    Integrable (ω.floerEnergyDensity Ks Kt u) ↔
+      Integrable fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) := by
+  -- The area density is the energy density of the zero one-form, which agrees with `K` off `D`.
+  have h0 : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry (0 : ℝ × ℝ → M → ℝ))
+      (univ ×ˢ univ) := contMDiffOn_const
+  have hs₀ : EqOn Ks 0 Dᶜ := hs
+  have ht₀ : EqOn Kt 0 Dᶜ := ht
+  have hA : ω.floerEnergyDensity 0 0 u = fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) :=
+    funext fun _ ↦ ω.floerEnergyDensity_of_eq_zero u rfl rfl
+  rw [← hA]
+  exact ⟨hω.integrable_floerEnergyDensity_of_eqOn isOpen_univ hu.contMDiffOn h0 h0 hD
+      (subset_univ D) hs₀ ht₀,
+    hω.integrable_floerEnergyDensity_of_eqOn isOpen_univ hu.contMDiffOn hKs.contMDiffOn
+      hKt.contMDiffOn hD (subset_univ D) hs₀.symm ht₀.symm⟩
 
 /-- **Changing the perturbation inside a compact region, over the whole plane, for a manifold
 target.** Let `u` and two perturbation data `K = K_s ds + K_t dt` and `K' = K'_s ds + K'_t dt` be

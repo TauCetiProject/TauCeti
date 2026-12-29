@@ -75,7 +75,7 @@ theorem hamiltonianCurvature_eq_zero_of_eq_smul_pssPlaneEndAngularForm (ω : Smo
   rw [ω.hamiltonianCurvature_congr_of_eventuallyEq
     (hev.mono fun w hw ↦ funext fun x ↦ by rw [hw]) (hev.mono fun w hw ↦ funext fun x ↦ by rw [hw])]
   exact ω.hamiltonianCurvature_pssPlanePerturbation_eq_zero_of_two_lt hH hHs
-    (PSSPlane.two_lt_endSign_mul_re_endCoord_of_notMem (le_max_right _ _) hz) x
+    ((le_max_right _ _).trans_lt (p.lt_endSign_mul_re_endCoord_of_exp_lt_norm hz')) x
 
 namespace IsNondegenerate
 

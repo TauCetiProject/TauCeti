@@ -149,6 +149,40 @@ theorem finite_range_capClass_of_floer (hω : ω.IsNondegenerate) (p : PSSPlane)
     (hcl φ) (hv i) (hγ i) hg h
     (.of_forall (hC φ ((hv i).of_le (by simp)) (hfloer i) (hE i)))⟩
 
+/-- A smooth solution of the Floer equation for the perturbation of a PSS plane plus a `C¹`
+perturbation `δ` vanishing off a compact set, whose end loops converge in `C¹` to a loop with a
+smooth cap, has integrable energy density: its areas over the discs converge, so they are
+bounded. -/
+private theorem integrable_floerEnergyDensity_add_of_hasLoopLimit
+    {hσ : IsSmoothForm I 1 ω.val} {hdσ : mextDeriv ω.val = 0} (hω : ω.IsNondegenerate)
+    {p : PSSPlane} (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
+    {δs δt : ℝ × ℝ → M → ℝ}
+    (hKs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1
+      (uncurry fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x))
+    (hKt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1
+      (uncurry fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x))
+    {D : Set (ℝ × ℝ)} (hD : IsCompact D) (hs : ∀ z ∉ D, δs z = 0) (ht : ∀ z ∉ D, δt z = 0)
+    {v : ℝ × ℝ → M} (hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) v)
+    (hJt : ∀ z, (hω.symplecticFormAt (v z)).Tames (J z (v z)))
+    (hfloer : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (v z))
+      (ω.perturbedMFDeriv
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x)
+        v z).toLinearMap)
+    (hγ : ∀ t : unitInterval, Tendsto (p.endLoopMap v) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    {g : ℝ → M} (hg : HasLoopLimit I (p.endLoopMap v) g)
+    (ha : ∀ b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ hdσ b)
+    (h : ∃ u, IsSmoothBasedCap I γ u) :
+    Integrable (ω.floerEnergyDensity
+      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
+      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) v) := by
+  obtain ⟨B, hB⟩ := hH.exists_bound_of_continuous_uncurry one_ne_zero hHs.continuous
+  exact hω.integrable_floerEnergyDensity_of_floer_of_eqOn (p := p) hH hHs hB hKs hKt hD
+    (fun z hz ↦ funext fun x ↦ by simp [hs z hz]) (fun z hz ↦ funext fun x ↦ by simp [ht z hz])
+    hJt (hv.of_le (by simp)) hfloer
+    ((p.tendsto_setIntegral_closedBall_area_capClass (c := (0 : _ →+ ℤ)) hv hγ hg ha
+      h).eventually_le_const (lt_add_one _))
+
 /-- **Finitely many classes of Floer PSS planes below every area level.** Let `ω` be a closed
 nondegenerate two-form on a closed manifold `M`, and `a` a homomorphism on `H₂(M; ℤ)` which is the
 integral of `ω` on spherical classes at the base point of a loop `γ`. Let `K` be the
@@ -200,6 +234,8 @@ theorem finite_setOf_vsub_capClass_area_lt_of_floer
   have h := p.exists_isSmoothBasedCap (hv i₀).continuous (hγ i₀) hg
   have hHs₁ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H) := hHs.of_le (by norm_num)
   obtain ⟨B, hB⟩ := hH.exists_bound_of_continuous_uncurry one_ne_zero hHs.continuous
+  have hKs := (contMDiff_uncurry_perturbation (p := p) (n := 1) hH hHs₁ 1).add hδs
+  have hKt := (contMDiff_uncurry_perturbation (p := p) (n := 1) hH hHs₁ Complex.I).add hδt
   -- A solution whose class has `ε a(A) < L` has energy at most a constant.
   obtain ⟨C, -, hC⟩ :=
     hω.exists_integral_le_endSign_mul_action_add_area_add_of_pssPlanePerturbation_add
@@ -217,16 +253,8 @@ theorem finite_setOf_vsub_capClass_area_lt_of_floer
       ENNReal.ofReal (p.endSign * SphericalCapClass.action hσ hdσ ha H h κ + L + (B + C)) := by
     obtain ⟨i, hi⟩ := i
     obtain ⟨g, hg⟩ := hend i
-    -- The areas over the discs converge, so they are bounded, and the energy density is integrable.
-    have hE := hω.integrable_floerEnergyDensity_of_floer_of_eqOn (p := p) hH hHs₁ hB
-      (Ks := fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
-      (Kt := fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x)
-      ((contMDiff_uncurry_perturbation (n := 1) hH hHs₁ 1).add hδs)
-      ((contMDiff_uncurry_perturbation (n := 1) hH hHs₁ Complex.I).add hδt) hD
-      (fun z hz ↦ funext fun x ↦ by simp [hs z hz]) (fun z hz ↦ funext fun x ↦ by simp [ht z hz])
-      (fun z ↦ hJt z _) ((hv i).of_le (by simp)) (hfloer i)
-      ((p.tendsto_setIntegral_closedBall_area_capClass (c := c) (hv i) (hγ i) hg ha
-        h).eventually_le_const (lt_add_one _))
+    have hE := hω.integrable_floerEnergyDensity_add_of_hasLoopLimit hH hHs₁ hKs hKt hD hs ht (hv i)
+      (fun z ↦ hJt z _) (hfloer i) (hγ i) hg ha h
     rw [← ofReal_integral_eq_lintegral_ofReal hE (.of_forall fun z ↦
       floerEnergyDensity_nonneg hω (hJt z _) (hfloer i z))]
     refine ENNReal.ofReal_le_ofReal ((hC 0 rfl y γ (v i) (hv i) (hγ i) g hg ha h hE κ).trans
@@ -245,10 +273,9 @@ theorem finite_setOf_vsub_capClass_area_lt_of_floer
     (v := fun i : {i // p.endSign * PeriodGroup.area _ _ (A i) < L} ↦ v i)
     (Ks := fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
     (Kt := fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) p
-    ((contMDiff_uncurry_perturbation (n := 1) hH hHs₁ 1).add hδs)
-    ((contMDiff_uncurry_perturbation (n := 1) hH hHs₁ Complex.I).add hδt) (hoff hs 1)
-    (hoff ht Complex.I) hJ hJt hH hHs (fun s t x hst ↦ hJe s t x ((le_max_left _ _).trans hst))
-    hiso (fun i ↦ hv i) (fun i ↦ hfloer i) hbound (fun i ↦ hγ i) (fun i ↦ hend i)
+    hKs hKt (hoff hs 1) (hoff ht Complex.I) hJ hJt hH hHs
+    (fun s t x hst ↦ hJe s t x ((le_max_left _ _).trans hst)) hiso (fun i ↦ hv i)
+    (fun i ↦ hfloer i) hbound (fun i ↦ hγ i) (fun i ↦ hend i)
 
 end SmoothTwoForm.IsNondegenerate
 
