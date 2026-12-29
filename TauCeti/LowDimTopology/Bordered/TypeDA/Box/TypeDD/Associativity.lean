@@ -8,6 +8,7 @@ module
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.Tensor
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.TypeDD
 import TauCeti.Algebra.BigOperators.Group.List
+import TauCeti.Data.Fintype.BigOperators
 import TauCeti.LinearAlgebra.Multilinear.TensorProduct
 import TauCeti.RingTheory.Idempotents.Corner.Peirce
 
@@ -132,22 +133,21 @@ theorem rTensor_boxTypeDA_coeff_apply (hdB : IsUngradedDGAlgebra dB)
       TensorProduct.sum_tmul]
     refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun x _ => ?_
     simp only [blockMatrix_rTensor_tmul_apply, rTensor_coeff_tmul_apply]
-    rw [← (Equiv.arrowProdEquivProdArrow _ _ _).symm.sum_comp, Fintype.sum_prod_type]
+    simp only [ite_and, Finset.sum_ite_irrel, Finset.sum_const_zero, TensorProduct.ite_tmul]
+    refine ite_congr rfl (fun h0 => ite_congr rfl (fun hl => ?_) fun _ => rfl) fun _ => rfl
+    -- A path of generators `(z, u)` is a path in `Z` together with a path in `U`.
+    simp only [← ite_and, ← Finset.sum_filter]
+    rw [Fintype.sum_arrow_prod_filter_apply_eq]
     refine Finset.sum_congr rfl fun w _ => ?_
-    simp only [Equiv.arrowProdEquivProdArrow, Equiv.coe_fn_symm_mk, Prod.mk.injEq]
-    by_cases hc : x 0 = 0 ∧ x (Fin.last k) = Fin.last n ∧ w 0 = z ∧ w (Fin.last k) = z'
-    · obtain ⟨h0, hl, hw0, hwl⟩ := hc
-      simp only [h0, hl, hw0, hwl, true_and, ite_true, ← TensorProduct.tmul_ite,
-        ← TensorProduct.tmul_sum, (CompleteOrthogonalIdempotents.sum_ite_mul_prod_ofFn_mul
-          ⟨⟨hιι, fun u v huv => hιo u v huv⟩, hsum⟩)]
-      by_cases hx : ∀ t : Fin k, x t.castSucc ≤ x t.succ
-      · rw [List.prod_ofFn_prod_ofFn_blocks e x hx h0 hl]
-      · -- A decreasing step of the cut makes both terms vanish.
-        obtain ⟨t, ht⟩ := not_forall.mp hx
-        rw [coeff_blockMatrix_eq_zero_of_lt P Q a x w (not_le.mp ht), Matrix.zero_apply,
-          TensorProduct.zero_tmul, TensorProduct.zero_tmul]
-    · rw [ite_eq_right hc, TensorProduct.zero_tmul]
-      exact (Finset.sum_eq_zero fun v _ => ite_eq_right fun h => hc (by tauto)).symm
+    simp only [Finset.sum_filter, ← TensorProduct.tmul_ite, ← TensorProduct.tmul_sum,
+      CompleteOrthogonalIdempotents.sum_ite_mul_prod_ofFn_mul
+        ⟨⟨hιι, fun u v huv => hιo u v huv⟩, hsum⟩]
+    by_cases hx : ∀ t : Fin k, x t.castSucc ≤ x t.succ
+    · rw [List.prod_ofFn_prod_ofFn_blocks e x hx h0 hl]
+    · -- A decreasing step of the cut makes both terms vanish.
+      obtain ⟨t, ht⟩ := not_forall.mp hx
+      rw [coeff_blockMatrix_eq_zero_of_lt P Q a x w (not_le.mp ht), Matrix.zero_apply,
+        TensorProduct.zero_tmul, TensorProduct.zero_tmul]
   simpa only [Matrix.entryLinearMap_apply] using hext
 
 end RTensorBox

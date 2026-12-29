@@ -218,7 +218,8 @@ theorem sum_pathCoeff_blockMatrix (hdA : IsUngradedDGAlgebra dA)
                 (fun l : Fin ((x' : ℕ) - x) => d ⟨x + l, by have := x'.isLt; omega⟩)
                 (u t.castSucc) (u t.succ) (v t.castSucc) (v t.succ)) z z' else 0
         else 0) else 0 := by
-    rw [pathCoeff_apply, Matrix.sum_apply, Fintype.sum_arrow_prod_filter, Finset.sum_filter]
+    rw [pathCoeff_apply, Matrix.sum_apply, Fintype.sum_arrow_prod_filter_apply_eq,
+      Finset.sum_filter]
     refine Finset.sum_congr rfl fun v _ => ?_
     rw [← Q.sum_coeff_blockMatrix U d v x x' z z', ← Finset.sum_filter]
     simp only [Matrix.of_apply]

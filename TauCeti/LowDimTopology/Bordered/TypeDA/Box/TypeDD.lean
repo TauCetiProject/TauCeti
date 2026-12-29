@@ -506,7 +506,8 @@ theorem IsLeftBounded.rTensor [DecidableEq Y] [DecidableEq U] (hP : P.IsLeftBoun
   obtain ⟨n, hn⟩ := hP
   refine ⟨n, Matrix.ext fun p q => ?_⟩
   -- Split a path of generators `yₜ ⊗ uₜ` into the paths `yₜ` and `uₜ`, and fix the latter.
-  rw [Matrix.map_ι_pow_apply, Matrix.zero_apply, Fintype.sum_arrow_prod_filter, Finset.sum_comm]
+  rw [Matrix.map_ι_pow_apply, Matrix.zero_apply, Fintype.sum_arrow_prod_filter_apply_eq,
+    Finset.sum_comm]
   refine Finset.sum_eq_zero fun v _ => ?_
   refine (Finset.sum_congr rfl fun r _ => ?_).trans
     (Matrix.sum_path_multilinearMap_eq_zero_of_map_ι_pow_eq_zero hn
