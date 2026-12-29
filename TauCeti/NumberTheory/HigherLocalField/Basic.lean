@@ -158,7 +158,7 @@ theorem of_ringEquiv (h : IsHigherLocalField n F) (e : F ≃+* F')
     let _ : Algebra F F' := (e : F →+* F').toAlgebra
     have halg (x : F) : algebraMap F F' x = e x := by
       rw [RingHom.algebraMap_toAlgebra, RingHom.coe_coe]
-    have : ValuativeExtension F F' := ⟨he _ _⟩
+    have : ValuativeExtension F F' := ⟨fun {x y} ↦ by simp only [halg, he x y]⟩
     have hsurj : Function.Surjective (ValuativeExtension.mapValueGroupWithZero F F') :=
       ValuativeExtension.mapValueGroupWithZero_surjective_of_forall_exists_veq fun x ↦
         ⟨e.symm x, by simp [halg]⟩
@@ -172,7 +172,7 @@ theorem of_ringEquiv (h : IsHigherLocalField n F) (e : F ≃+* F')
       let _ := ValuativeRel.uniformSpace F'
       have := ValuativeRel.isUniformAddGroup F'
       refine ((isUniformEmbedding_algebraMap_of_coinitial F F' fun y hy ↦ ⟨e.symm y, ?_, ?_⟩)
-        |>.completeSpace_congr e.surjective).1 ‹_›
+        |>.completeSpace_congr fun y ↦ ⟨e.symm y, by simp [halg]⟩).1 ‹_›
       · simpa using hy
       · simp [halg]
     · let _ := v.comap (eres.symm : 𝓀[F'] →+* 𝓀[F])

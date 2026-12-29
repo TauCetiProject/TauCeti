@@ -37,8 +37,8 @@ theorem eq_trivialRel_of_finite {K : Type*} [Field K] [Finite K] [DecidableEq K]
     have h1 (z : K) : valuation K z = (1 : Valuation K (ValueGroupWithZero K)) z := by
       rcases eq_or_ne z 0 with rfl | hz
       · simp
-      · exact (FiniteField.valuation_algebraMap_eq_one (valuation K) z hz).trans
-          (Valuation.one_apply_of_ne_zero hz).symm
+      · simpa only [Algebra.algebraMap_self_apply, Valuation.one_apply_of_ne_zero hz] using
+          FiniteField.valuation_algebraMap_eq_one (valuation K) z hz
     rw [(valuation K).vle_iff_le, h1, h1]⟩
   exact eq_trivialRel_of_compatible_one (Γ := ValueGroupWithZero K)
 
@@ -50,8 +50,8 @@ instance subsingleton_of_finite (K : Type*) [Field K] [Finite K] : Subsingleton 
 theorem not_isNontrivial_of_finite (K : Type*) [Field K] [ValuativeRel K] [Finite K] :
     ¬ IsNontrivial K := fun _ ↦ by
   obtain ⟨x, hx, hx1⟩ := (inferInstance : (valuation K).IsNontrivial).exists_val_nontrivial
-  exact hx1 (FiniteField.valuation_algebraMap_eq_one (valuation K) x
-    ((valuation K).ne_zero_iff.1 hx))
+  exact hx1 (by simpa only [Algebra.algebraMap_self_apply] using
+    FiniteField.valuation_algebraMap_eq_one (valuation K) x ((valuation K).ne_zero_iff.1 hx))
 
 end ValuativeRel
 
