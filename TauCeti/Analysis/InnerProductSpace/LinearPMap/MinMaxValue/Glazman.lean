@@ -15,6 +15,7 @@ import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Bounded
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.DominatedConvergence
 import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Null
+import TauCeti.Data.Set.Card
 
 /-!
 # Glazman's lemma and the min-max values of a self-adjoint operator
@@ -56,14 +57,6 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 
 /-! ### Glazman's lemma -/
 
-/-- The range of the spectral projection of a bounded set lies in the domain. -/
-private theorem range_spectralPVM_proj_le_domain (hA : IsSelfAdjoint A) {B : Set ℝ}
-    (hB : MeasurableSet B) {r : ℝ} (hr : ∀ s ∈ B, |s| ≤ r) :
-    ((A.spectralPVM hA).proj B hB).range ≤ A.domain := by
-  rintro _ ⟨x, rfl⟩
-  exact mem_domain_of_mem_graph (hA.mem_graph_spectralCut B hB 0 (max r 0) (le_max_right _ _)
-    (fun s hs ↦ by rw [sub_zero]; exact (hr s hs).trans (le_max_left _ _)) x)
-
 /-- The intervals `[c - (k + 1), c - 1 / (k + 1)]` exhaust `(-∞, c)`. -/
 private theorem eventually_mem_Icc_iff_mem_Iio (c t : ℝ) :
     ∀ᶠ k : ℕ in atTop,
@@ -102,13 +95,9 @@ private theorem exists_linearIndependent_mem_range_proj_Icc (hA : IsSelfAdjoint 
       ((P.mem_range_proj_iff measurableSet_Iio _).1 (v i).property)] at h
   -- Linear independence is an open condition.
   obtain ⟨k, hk⟩ := ((tendsto_pi_nhds.2 hlim).eventually hw.eventually).exists
-  have hbdd : ∀ s ∈ Icc (c - ((k : ℝ) + 1)) (c - 1 / ((k : ℝ) + 1)), |s| ≤ |c| + ((k : ℝ) + 1) := by
-    intro s hs
-    have h0 : 0 < 1 / ((k : ℝ) + 1) := by positivity
-    refine abs_le.2 ⟨?_, ?_⟩ <;> linarith [hs.1, hs.2, neg_abs_le c, le_abs_self c]
   refine ⟨k, fun i ↦
     ⟨P.proj (Icc (c - ((k : ℝ) + 1)) (c - 1 / ((k : ℝ) + 1))) measurableSet_Icc (v i : H),
-      hA.range_spectralPVM_proj_le_domain measurableSet_Icc hbdd ⟨_, rfl⟩⟩,
+      hA.range_spectralPVM_proj_le_domain measurableSet_Icc (Metric.isBounded_Icc _ _) ⟨_, rfl⟩⟩,
     LinearIndependent.of_comp A.domain.subtype hk, fun i ↦ ⟨_, rfl⟩⟩
 
 /-- **Glazman's lemma.** The spectral projection `P_A((-∞, c))` of a self-adjoint operator has rank
@@ -166,25 +155,13 @@ theorem minMaxValue_lt_iff (hA : IsSelfAdjoint A) {n : ℕ} {c : ℝ} :
   exact hA.isFormalAdjoint.minMaxValue_lt_iff.trans
     hA.natCast_le_rank_range_spectralPVM_proj_Iio_iff.symm
 
-/-- The number of natural numbers less than an extended natural number `k` is `k`. -/
-private theorem encard_setOf_natCast_lt (k : ℕ∞) : {n : ℕ | (n : ℕ∞) < k}.encard = k := by
-  induction k using ENat.recTopCoe with
-  | top =>
-    have h : {n : ℕ | (n : ℕ∞) < ⊤} = univ := eq_univ_of_forall fun n ↦ ENat.natCast_lt_top n
-    rw [h, infinite_univ.encard_eq]
-  | coe k =>
-    have h : {n : ℕ | (n : ℕ∞) < k} = {n : ℕ | n < k} := by
-      ext n
-      rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, Nat.cast_lt]
-    rw [h, Set.Nat.encard_range]
-
 /-- **The variational count.** For a self-adjoint operator `A` and a real `c`, the number of min-max
 values of `A` less than `c` is the rank of the spectral projection `P_A((-∞, c))`; both are infinite
 together. -/
 theorem encard_setOf_minMaxValue_lt (hA : IsSelfAdjoint A) (c : ℝ) :
     {n : ℕ | A.minMaxValue n < c}.encard = Cardinal.toENat
       (Module.rank ℂ ((A.spectralPVM hA).proj (Iio c) measurableSet_Iio).range) := by
-  refine (congrArg Set.encard (Set.ext fun n ↦ ?_)).trans (encard_setOf_natCast_lt _)
+  refine (congrArg Set.encard (Set.ext fun n ↦ ?_)).trans (Set.encard_setOf_natCast_lt _)
   exact hA.minMaxValue_lt_iff.trans Cardinal.natCast_lt_toENat.symm
 
 end IsSelfAdjoint

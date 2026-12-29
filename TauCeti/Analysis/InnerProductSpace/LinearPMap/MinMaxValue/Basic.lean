@@ -12,6 +12,8 @@ import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.Data.EReal.Operations
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Operator.LinearPMap.GraphSpace
+import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
 import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 
 /-!
@@ -207,24 +209,19 @@ private theorem finrank_sup_span_singleton_and_forall_lt {B : D →ₗ⋆[𝕜] 
       ∀ x ∈ L ⊔ Submodule.span 𝕜 {ψ}, x ≠ 0 → re (B x x) < c * ‖(x : E)‖ ^ 2 := by
   have hψL : ψ ∉ L := fun h ↦ hψ.ne (by
     rw [horth ψ h, RCLike.re_ofReal_mul, inner_self_eq_norm_sq])
-  have hψ0 : ψ ≠ 0 := fun h ↦ hψL (h ▸ L.zero_mem)
-  constructor
-  · have h := Submodule.finrank_sup_add_finrank_inf_eq L (Submodule.span 𝕜 {ψ})
-    rwa [(Submodule.disjoint_span_singleton_of_notMem hψL).eq_bot, finrank_bot, add_zero,
-      finrank_span_singleton hψ0] at h
-  · intro z hz hz0
-    obtain ⟨x, hx, y, hy, rfl⟩ := Submodule.mem_sup.1 hz
-    obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hy
-    rw [← sub_neg, re_apply_add_smul_sub hB (horth x hx) a]
-    have hψ' : re (B ψ ψ) - c * ‖(ψ : E)‖ ^ 2 < 0 := sub_neg.2 hψ
-    by_cases hx0 : x = 0
-    · have ha : a ≠ 0 := fun ha ↦ hz0 (by rw [hx0, ha, zero_smul, add_zero])
-      have ha' : 0 < ‖a‖ ^ 2 := by positivity
-      have h0 : re (B x x) - c * ‖(x : E)‖ ^ 2 = 0 := by simp [hx0]
-      rw [h0, zero_add]
-      exact mul_neg_of_pos_of_neg ha' hψ'
-    · exact add_neg_of_neg_of_nonpos (sub_neg.2 (hL x hx hx0))
-        (mul_nonpos_of_nonneg_of_nonpos (sq_nonneg _) hψ'.le)
+  refine ⟨TauCeti.finrank_sup_span_singleton_eq_add_one hψL, fun z hz hz0 ↦ ?_⟩
+  obtain ⟨x, hx, y, hy, rfl⟩ := Submodule.mem_sup.1 hz
+  obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hy
+  rw [← sub_neg, re_apply_add_smul_sub hB (horth x hx) a]
+  have hψ' : re (B ψ ψ) - c * ‖(ψ : E)‖ ^ 2 < 0 := sub_neg.2 hψ
+  by_cases hx0 : x = 0
+  · have ha : a ≠ 0 := fun ha ↦ hz0 (by rw [hx0, ha, zero_smul, add_zero])
+    have ha' : 0 < ‖a‖ ^ 2 := by positivity
+    have h0 : re (B x x) - c * ‖(x : E)‖ ^ 2 = 0 := by simp [hx0]
+    rw [h0, zero_add]
+    exact mul_neg_of_pos_of_neg ha' hψ'
+  · exact add_neg_of_neg_of_nonpos (sub_neg.2 (hL x hx hx0))
+      (mul_nonpos_of_nonneg_of_nonpos (sq_nonneg _) hψ'.le)
 
 /-- **The variational count for a Hermitian form.** Let `B` be a Hermitian form such that every
 `B x` is represented by a vector of `E`. Then the `n`-th min-max value of `B` is less than `c`
@@ -254,16 +251,10 @@ theorem minMaxValue_lt_iff {B : D →ₗ⋆[𝕜] D →ₗ[𝕜] 𝕜} (hB : ∀
         have hi : ⟪w (b i) - (c : 𝕜) • ((b i : D) : E), (ψ : E)⟫_𝕜 = 0 := hψφ i
         rwa [inner_sub_left, inner_smul_left, RCLike.conj_ofReal, ← hw (b i) ψ,
           sub_eq_zero] at hi
-      have horth : ∀ x ∈ L, B x ψ = c * ⟪(x : E), (ψ : E)⟫_𝕜 := by
-        intro x hx
-        obtain ⟨a, rfl⟩ : ∃ a : Fin (finrank 𝕜 L) → 𝕜, ∑ i, a i • (b i : D) = x :=
-          ⟨fun i ↦ b.repr ⟨x, hx⟩ i, by
-            simpa only [map_sum, map_smul, Submodule.subtype_apply] using
-              congrArg L.subtype (b.sum_repr ⟨x, hx⟩)⟩
-        simp only [map_sum, LinearMap.sum_apply, LinearMap.map_smulₛₗ, LinearMap.smul_apply,
-          smul_eq_mul, hbψ, Submodule.coe_sum, Submodule.coe_smul, sum_inner, inner_smul_left,
-          Finset.mul_sum]
-        exact Finset.sum_congr rfl fun i _ ↦ by ring
+      -- Both sides are conjugate-linear in `x`, so it suffices to compare them on the basis.
+      have horth (x) (hx : x ∈ L) : B x ψ = c * ⟪(x : E), (ψ : E)⟫_𝕜 :=
+        LinearMap.congr_fun (b.ext (f₁ := (B.flip ψ).domRestrict L)
+          (f₂ := ((c : 𝕜) • (innerₛₗ 𝕜).flip (ψ : E)).comp (D.subtype.comp L.subtype)) hbψ) ⟨x, hx⟩
       obtain ⟨hdim', hneg⟩ := finrank_sup_span_singleton_and_forall_lt hB hL
         (ψ := ψ) (by rwa [hψ1, one_pow, mul_one]) horth
       exact ⟨L ⊔ Submodule.span 𝕜 {ψ}, inferInstance, hdim'.trans (by rw [hdim]), hneg⟩
@@ -279,15 +270,9 @@ private theorem exists_mem_and_apply_eq_zero_of_denseRange {X V : Type*} [AddCom
     [ContinuousSMul 𝕜 V] {n : ℕ} {ι : X →ₗ[𝕜] V} (hι : DenseRange ι) (f : V →L[𝕜] Fin n → 𝕜)
     {U : Set V} (hU : IsOpen U) {v : V} (hv : v ∈ U) (hfv : f v = 0) :
     ∃ x, ι x ∈ U ∧ f (ι x) = 0 := by
-  -- A linear `s` with `f (ι (s (f (ι x)))) = f (ι x)`; it is continuous after composing with `ι`.
-  let g : X →ₗ[𝕜] Fin n → 𝕜 := f.toLinearMap.comp ι
-  obtain ⟨s₀, hs₀⟩ := g.rangeRestrict.exists_rightInverse_of_surjective g.range_rangeRestrict
-  obtain ⟨s, hs⟩ := s₀.exists_extend
-  have hgs (x : X) : f (ι (s (f (ι x)))) = f (ι x) := by
-    have h₁ : s (f (ι x)) = s₀ (g.rangeRestrict x) := LinearMap.congr_fun hs (g.rangeRestrict x)
-    have h₂ := congrArg Subtype.val (LinearMap.congr_fun hs₀ (g.rangeRestrict x))
-    rw [h₁]
-    exact h₂
+  -- A pseudo-inverse `s` of `f ∘ ι`; it is continuous after composing with `ι`.
+  obtain ⟨s, hs⟩ := (f.toLinearMap.comp ι).exists_comp_comp_eq_self
+  have hgs (x : X) : f (ι (s (f (ι x)))) = f (ι x) := LinearMap.congr_fun hs x
   have hcont : Continuous fun z : V ↦ z - ι (s (f z)) :=
     continuous_id.sub ((ι.comp s).continuous_of_finiteDimensional.comp f.continuous)
   obtain ⟨x, hx⟩ := hι.exists_mem_open (hU.preimage hcont)

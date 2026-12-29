@@ -10,10 +10,12 @@ public import TauCeti.Analysis.Normed.Operator.LinearPMap.EssentialSpectrum
 public import TauCeti.LinearAlgebra.LinearPMap.PointSpectralSubspace
 import Mathlib.Data.EReal.Operations
 import Mathlib.LinearAlgebra.Dimension.Free
+import Mathlib.Topology.DerivedSet
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Bottom
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.EssentialSpectrum
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.PointMass
 import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Null
+import TauCeti.LinearAlgebra.End.Idempotent
 
 /-!
 # The min-max principle below the essential spectrum
@@ -122,11 +124,9 @@ theorem finite_setOf_mem_spectrum_of_isCompact (hA : IsSelfAdjoint A) {K : Set �
     {t ∈ K | (t : ℂ) ∈ A.spectrum}.Finite := by
   by_contra hinf
   obtain ⟨x, hxK, hx⟩ := Set.Infinite.exists_accPt_of_subset_isCompact hinf hK fun _ ht ↦ ht.1
-  refine ((hA.notMem_essentialSpectrum_iff_not_accPt x).1 (hKA x hxK)).2
-    (accPt_iff_nhds.2 fun U hU ↦ ?_)
-  obtain ⟨y, ⟨hyU, hy⟩, hyx⟩ :=
-    accPt_iff_nhds.1 hx _ (Complex.continuous_ofReal.continuousAt.preimage_mem_nhds hU)
-  exact ⟨y, ⟨hyU, hy.2⟩, fun h ↦ hyx (Complex.ofReal_injective h)⟩
+  exact ((hA.notMem_essentialSpectrum_iff_not_accPt x).1 (hKA x hxK)).2
+    ((hx.map Complex.continuous_ofReal.continuousAt Complex.ofReal_injective).mono
+      (tendsto_principal_principal.2 fun _ hy ↦ hy.2))
 
 section BoundedBelow
 
@@ -197,19 +197,6 @@ theorem encard_setOf_minMaxValue_lt_eq_finrank (hA : IsSelfAdjoint A)
   rw [hA.encard_setOf_minMaxValue_lt, ← Module.finrank_eq_rank, Cardinal.toENat_nat,
     hA.range_spectralPVM_proj_Iio_eq_pointSpectralSubspace hγ hc]
 
-/-- **The min-max principle.** For a self-adjoint operator `A` bounded below, the min-max
-values `μ_n(A)` increase with `n`, are at most the infimum of the essential spectrum, and for every
-`c` less than this infimum exactly as many of them are less than `c` as there are eigenvalues of `A`
-less than `c`, counted with multiplicity. -/
-theorem minMax_principle (hA : IsSelfAdjoint A)
-    (hγ : ∀ x : A.domain, γ * ‖(x : H)‖ ^ 2 ≤ re ⟪A x, (x : H)⟫_ℂ) :
-    Monotone A.minMaxValue ∧
-      (∀ n, A.minMaxValue n ≤ ⨅ (t : ℝ) (_ : (t : ℂ) ∈ A.essentialSpectrum), (t : EReal)) ∧
-      ∀ c : ℝ, (c : EReal) < ⨅ (t : ℝ) (_ : (t : ℂ) ∈ A.essentialSpectrum), (t : EReal) →
-        {n : ℕ | A.minMaxValue n < c}.encard = finrank ℂ (A.pointSpectralSubspace (Iio c)) :=
-  ⟨A.monotone_minMaxValue, hA.minMaxValue_le_iInf_essentialSpectrum,
-    fun _ hc ↦ hA.encard_setOf_minMaxValue_lt_eq_finrank hγ hc⟩
-
 /-- For a self-adjoint operator `A` and a real `t` outside its essential spectrum, `μ_n(A) ≤ t`
 exactly when `P_A((-∞, t])` has rank more than `n`. -/
 theorem minMaxValue_le_iff (hA : IsSelfAdjoint A) (ht : (t : ℂ) ∉ A.essentialSpectrum) {n : ℕ} :
@@ -261,17 +248,12 @@ private theorem finrank_range_spectralPVM_proj_Iic (hA : IsSelfAdjoint A)
     exact P.range_proj_mono (Iio_union_right (a := t)).symm.subset _ _
   have hinf : (P.proj (Iio t) measurableSet_Iio).range ⊓
       (P.proj {t} (measurableSet_singleton t)).range = ⊥ := by
-    refine (Submodule.eq_bot_iff _).2 fun x hx ↦ ?_
-    -- `x` is fixed by both projections, whose product is zero.
-    have hx₁ := (P.proj_apply_eq_self_iff measurableSet_Iio x).2
-      ((P.mem_range_proj_iff measurableSet_Iio x).1 hx.1)
-    have hx₂ := (P.proj_apply_eq_self_iff (measurableSet_singleton t) x).2
-      ((P.mem_range_proj_iff (measurableSet_singleton t) x).1 hx.2)
     have h0 := P.proj_mul_eq_zero_of_disjoint measurableSet_Iio (measurableSet_singleton t)
       (disjoint_singleton_right.2 (lt_irrefl t))
-    calc x = P.proj (Iio t) measurableSet_Iio (P.proj {t} (measurableSet_singleton t) x) := by
-          rw [hx₂, hx₁]
-      _ = 0 := congrArg (fun T : H →L[ℂ] H ↦ T x) h0
+    exact (IsIdempotentElem.disjoint_range_of_mul_eq_zero
+      (IsIdempotentElem.map (P.proj_idem (Iio t) measurableSet_Iio)
+        ContinuousLinearMap.toLinearMapRingHom)
+      (congrArg ContinuousLinearMap.toLinearMap h0)).eq_bot
   have h := Submodule.finrank_sup_add_finrank_inf_eq (P.proj (Iio t) measurableSet_Iio).range
     (P.proj {t} (measurableSet_singleton t)).range
   rw [hinf, finrank_bot, add_zero, hsup] at h
