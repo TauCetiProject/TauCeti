@@ -46,6 +46,7 @@ so that `Spec H` is an affine monoid scheme. The antipode makes them automorphis
   of `Γ(T, ⊤) ⊗[R] V`, a point acts through `TauCeti.Comodule.endOfPoint`.
 * `TauCeti.Comodule.tildeEnd_app_pullbackTildeSections`: on the global section given by `v : V`, a
   point acts through the coaction.
+* `TauCeti.Comodule.tildeEnd_trivial`: every point acts by the identity on a trivial comodule.
 * `TauCeti.Comodule.tildeEnd_one`, `TauCeti.Comodule.tildeEnd_mul`: the action laws.
 * `TauCeti.Comodule.modulesPullHom_tildeEnd`: compatibility with restriction of the test scheme.
 * `TauCeti.Comodule.tildeEnd_naturality`: a morphism of comodules commutes with the actions.
@@ -119,6 +120,17 @@ theorem tildeEnd_app_pullbackTildeSections (g : T ⟶ (Spec (.of H)).asOver (Spe
           (coact (R := R) (C := H) v)) := by
   let := T.hom.sectionsAlgebra ⊤
   rw [tildeEnd_eq_pullbackTildeMap, pullbackTildeMap_app_pullbackTildeSections, endOfPoint_one_tmul]
+
+/-- On a trivial comodule every point acts by the identity. The statement is adapted from
+Richard Eager's unpublished Lean formalization of Grassmannians. -/
+@[simp]
+theorem tildeEnd_trivial (V : Type u) [AddCommGroup V] [Module R V]
+    (g : T ⟶ (Spec (.of H)).asOver (Spec (.of R))) :
+    (letI : Comodule R H V := trivial
+     tildeEnd V g) = 𝟙 _ := by
+  let := T.hom.sectionsAlgebra ⊤
+  let : Comodule R H V := trivial
+  rw [tildeEnd_eq_pullbackTildeMap, endOfPoint_trivial, pullbackTildeMap_id]
 
 /-- The unit of the monoid of points acts as the identity. -/
 @[simp]

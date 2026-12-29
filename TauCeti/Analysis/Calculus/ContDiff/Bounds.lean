@@ -112,6 +112,8 @@ how symbol estimates are proved near the zero frequency, where no decay is neede
 * `ContDiff.norm_iteratedFDeriv_sq_sub_self_le_two_pow`: the resulting bound for `f ^ 2 - f`.
 * `ContDiffAt.norm_iteratedFDeriv_smul_const_le`: the order-`k` derivative of `y ↦ f y • v` is at
   most that of `f` times `‖v‖`.
+* `ContDiffWithinAt.norm_iteratedFDerivWithin_smul_const`: the exact norm formula for a
+  scalar function times a fixed vector on a set of unique differentiability.
 * `ContDiffAt.norm_iteratedFDeriv_smul_const`: for `𝕜`-valued `f`, it equals that of `f` times
   `‖v‖`.
 * `ContDiff.norm_iteratedFDeriv_comp_const_smul_le`: rescaling the variable by `c` with
@@ -707,14 +709,25 @@ theorem ContDiffAt.norm_iteratedFDeriv_smul_const_le {A : Type*} [NormedRing A]
   refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg v) fun z ↦ ?_
   simpa [mul_comm] using norm_smul_le z v
 
+/-- On a set of unique differentiability, multiplying a scalar function by a fixed vector
+scales the norm of its order-`k` derivative within the set by the norm of the vector. -/
+theorem ContDiffWithinAt.norm_iteratedFDerivWithin_smul_const {f : E → 𝕜} {k : ℕ}
+    {s : Set E} {x : E} (hf : ContDiffWithinAt 𝕜 k f s x) (hs : UniqueDiffOn 𝕜 s)
+    (hx : x ∈ s) (v : F) :
+    ‖iteratedFDerivWithin 𝕜 k (fun y ↦ f y • v) s x‖ =
+      ‖iteratedFDerivWithin 𝕜 k f s x‖ * ‖v‖ := by
+  rw [iteratedFDerivWithin_smul_const_apply hf hs hx,
+    ← ContinuousMultilinearMap.norm_smulRight]
+  -- `ContinuousMultilinearMap.smulRight` is this composition by definition.
+  rfl
+
 /-- The order-`k` derivative of `y ↦ f y • v` at `x`, for a `𝕜`-valued `f` that is `C^k` at `x`
 and a fixed vector `v`, has norm that of `f` times `‖v‖`. -/
 theorem ContDiffAt.norm_iteratedFDeriv_smul_const {f : E → 𝕜} {k : ℕ} {x : E}
     (hf : ContDiffAt 𝕜 k f x) (v : F) :
     ‖iteratedFDeriv 𝕜 k (fun y ↦ f y • v) x‖ = ‖iteratedFDeriv 𝕜 k f x‖ * ‖v‖ := by
-  rw [iteratedFDeriv_smul_const_apply hf, ← ContinuousMultilinearMap.norm_smulRight]
-  -- `ContinuousMultilinearMap.smulRight` is this composition by definition.
-  rfl
+  simpa only [iteratedFDerivWithin_univ] using
+    hf.contDiffWithinAt.norm_iteratedFDerivWithin_smul_const uniqueDiffOn_univ (mem_univ x) v
 
 open Asymptotics in
 /-- **Asymptotic bounds on the derivatives of a bilinear expression.** Along any filter, if the

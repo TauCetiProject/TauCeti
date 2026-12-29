@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Dawson
+public import TauCeti.Analysis.SpecialFunctions.Dawson.Basic
 
 /-!
 # The complex error functions
@@ -34,6 +34,8 @@ The Fresnel integrals are in `TauCeti.Analysis.SpecialFunctions.Erf.Fresnel.Basi
 * `TauCeti.Complex.erf_conj`, `TauCeti.faddeeva_neg_conj`: the conjugation symmetries.
 * `TauCeti.Complex.erf_sqrt_pi_mul`: `2 ∫₀ʷ e^{−πt²} dt = erf(√π w)` along the segment.
 * `TauCeti.faddeeva_neg`: the reflection formula DLMF 7.4.3.
+* `Complex.hasDerivAt_faddeeva`: `w′(z) = −2 z w(z) + 2i/√π` (DLMF 7.10.2).
+* `Real.faddeeva_ofReal_re`: `Re w(x) = e^{−x²}` for real `x`.
 * `TauCeti.faddeeva_I_mul`, `TauCeti.faddeeva_I_mul_ofReal`: `w(iz) = e^{z²} erfc z` and
   its restriction to real `z`.
 * Special values and symmetry identities: `erf` is odd, `w(0) = 1`, and `w(iy) = e^{y²} erfc y`
@@ -55,7 +57,8 @@ The definitions and proofs are adapted from the lean-DLMF project
 ## References
 
 * [DLMF] *NIST Digital Library of Mathematical Functions*, §7.2, <https://dlmf.nist.gov/7.2>,
-  §7.4, <https://dlmf.nist.gov/7.4>, and §7.5, <https://dlmf.nist.gov/7.5>.
+  §7.4, <https://dlmf.nist.gov/7.4>, §7.5, <https://dlmf.nist.gov/7.5>, and §7.10,
+  <https://dlmf.nist.gov/7.10>.
 * N. M. Temme, *Special Functions: An Introduction to the Classical Functions of Mathematical
   Physics*, Wiley, 1996, §11.1, p. 276.
 -/
@@ -250,6 +253,19 @@ theorem differentiable_faddeeva : Differentiable ℂ faddeeva := by
   rw [funext faddeeva_def]
   fun_prop
 
+/-- `w′(z) = −2 z w(z) + 2i/√π` (DLMF 7.10.2). -/
+theorem _root_.Complex.hasDerivAt_faddeeva (z : ℂ) :
+    HasDerivAt faddeeva (-2 * z * faddeeva z + 2 * I / (√π : ℂ)) z := by
+  have hexp : HasDerivAt (fun u : ℂ ↦ cexp (-u ^ 2)) (cexp (-z ^ 2) * (-(2 * z))) z := by
+    simpa using (hasDerivAt_pow 2 z).fun_neg.cexp
+  have herfc := (Complex.hasDerivAt_erfc (-I * z)).comp z ((hasDerivAt_id z).const_mul (-I))
+  have hcancel : cexp (-z ^ 2) * cexp (-(-I * z) ^ 2) = 1 := by
+    rw [← Complex.exp_add, mul_pow, neg_sq, I_sq, neg_one_mul, neg_neg, neg_add_cancel, exp_zero]
+  rw [funext faddeeva_def]
+  refine (hexp.mul herfc).congr_deriv ?_
+  simp only [Function.comp_apply]
+  linear_combination (2 * I / (√π : ℂ)) * hcancel
+
 /-- `w(0) = 1`. -/
 @[simp]
 theorem faddeeva_zero : faddeeva 0 = 1 := by simp [faddeeva_def]
@@ -275,6 +291,16 @@ theorem faddeeva_neg_conj (z : ℂ) : faddeeva (-conj z) = conj (faddeeva z) := 
   have h : -I * -conj z = conj (-I * z) := by simp [conj_I]
   rw [faddeeva_def, faddeeva_def, h, Complex.erfc_conj, map_mul, ← exp_conj]
   simp [map_neg, map_pow]
+
+/-- On the real line the real part of the Faddeeva function is the Gaussian: `Re w(x) = e^{−x²}`. -/
+@[simp]
+theorem _root_.Real.faddeeva_ofReal_re (x : ℝ) : (faddeeva x).re = Real.exp (-x ^ 2) := by
+  have h := faddeeva_neg_conj x
+  rw [conj_ofReal, faddeeva_neg] at h
+  have hre := congrArg re h
+  rw [sub_re, conj_re, ← ofReal_pow, ← ofReal_neg, ← ofReal_exp, ← ofReal_ofNat, ← ofReal_mul,
+    ofReal_re] at hre
+  linarith
 
 /-- **Dawson's integral through the error function** (DLMF 7.5.1):
 `F(z) = −(i√π/2) e^{−z²} erf(iz)`. -/

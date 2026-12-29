@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Geometry.Manifold.ContMDiff.Constructions
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Geometry.Manifold.PartitionOfUnity
+import TauCeti.Analysis.Calculus.ContDiff.Pi
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Geometry.Manifold.ContMDiff.Borel
 import TauCeti.Geometry.Manifold.ContMDiff.PartialDeriv
 
@@ -44,12 +46,17 @@ Banach space `F`, this necessary condition is sufficient.
   derivatives of a smooth function; `TauCeti.exists_contMDiff_hasFaceJets_iff` is the equivalence.
 * `TauCeti.FaceJetsCompatible.exists_contMDiff_hasFaceJets_eqOn`: the relative version, in which the
   solution is also prescribed over a closed subset of `M`.
+* `TauCeti.FaceJetsCompatible.exists_contMDiff_hasFaceJets_clm_apply_eqOn`: the relative version for
+  the images of the data under linear maps depending on the point of `M`, where only the images,
+  and not the data themselves, are assumed to be smooth in that point.
 * `TauCeti.HasFaceJets.add`, `TauCeti.HasFaceJets.sub`, `TauCeti.HasFaceJets.const_smul`: face
   jets are linear in the function. `TauCeti.FaceJetsCompatible.add`,
   `TauCeti.FaceJetsCompatible.sub` and `TauCeti.FaceJetsCompatible.const_smul`: compatibility is
   preserved by linear combinations.
 * `TauCeti.HasFaceJets.comp_snd`, `TauCeti.FaceJetsCompatible.comp_snd`: both conditions are
   preserved by pulling back along a map to `M`.
+* `TauCeti.HasFaceJets.clm_apply`, `TauCeti.FaceJetsCompatible.clm_apply`: both conditions are
+  preserved by continuous linear maps between the values, which may depend on the point of `M`.
 * `TauCeti.HasFaceJets.hasFaceJets_zero_sub`, `TauCeti.HasFaceJets.add_of_hasFaceJets_zero`: any two
   solutions differ by a function which is flat along the faces, that is with vanishing face jets,
   and adding such a function to a solution gives another solution.
@@ -211,6 +218,34 @@ theorem faceJetsCompatible_insert_iff {ψ : ι × ℝ} : FaceJetsCompatible (ins
   · exact hψ φ hφ hne l m t x hφt hχt
   · exact hS φ hφ χ hχ hne l m t x hφt hχt
 
+/-! ### Linear images of face jets -/
+
+section ClmApply
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [Fintype ι]
+
+/-- Continuous linear maps `L x`, which may depend on the point `x` of `M`, carry the face jets of a
+function to the face jets of its image. No regularity of `f` or `L` in `x` is needed. -/
+theorem HasFaceJets.clm_apply (h : HasFaceJets S a f)
+    (hf : ∀ x, ContDiff ℝ ∞ fun t ↦ f (t, x)) (L : M → F →L[ℝ] G) :
+    HasFaceJets S (fun φ m p ↦ L p.2 (a φ m p)) fun p ↦ L p.2 (f p) :=
+  fun φ hφ m t x ht ↦ ((L x).iteratedDeriv_comp_left
+    ((hf x).comp_update φ.1 t).contDiffAt (by exact_mod_cast le_top)).trans
+      (congrArg (L x) (h φ hφ m t x ht))
+
+/-- Continuous linear maps `L x`, which may depend on the point `x` of `M`, carry compatible face
+jets to compatible face jets. -/
+theorem FaceJetsCompatible.clm_apply (h : FaceJetsCompatible S a)
+    (ha : ∀ φ ∈ S, ∀ m x, ContDiff ℝ ∞ fun t ↦ a φ m (t, x)) (L : M → F →L[ℝ] G) :
+    FaceJetsCompatible S fun φ m p ↦ L p.2 (a φ m p) :=
+  fun φ hφ ψ hψ hne l m t x hφt hψt ↦ ((L x).iteratedDeriv_comp_left
+    ((ha ψ hψ m x).comp_update φ.1 t).contDiffAt (by exact_mod_cast le_top)).trans <|
+      (congrArg (L x) (h φ hφ ψ hψ hne l m t x hφt hψt)).trans
+        ((L x).iteratedDeriv_comp_left
+          ((ha φ hφ l x).comp_update ψ.1 t).contDiffAt (by exact_mod_cast le_top)).symm
+
+end ClmApply
+
 variable [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [Fintype ι]
@@ -221,8 +256,8 @@ private theorem contMDiff_update_curve (i : ι) (t : ι → ℝ) (x : M) :
 
 private theorem contDiffAt_comp_update (hf : ContMDiff (𝓘(ℝ, ι → ℝ).prod I) 𝓘(ℝ, F) ∞ f) (i : ι)
     (t : ι → ℝ) (x : M) (m : ℕ) (c : ℝ) : ContDiffAt ℝ m (fun s ↦ f (update t i s, x)) c :=
-  ((hf.comp (contMDiff_update_curve i t x)).contDiff.of_le
-    (by exact_mod_cast le_top)).contDiffAt
+  ((hf.comp (contMDiff_id.prodMk contMDiff_const)).contDiff.comp_update i t).contDiffAt.of_le
+    (by exact_mod_cast le_top)
 
 /-- The jets of a sum are the sums of the jets. -/
 theorem HasFaceJets.add (hf : HasFaceJets S a f) (hg : HasFaceJets S b g)
@@ -435,5 +470,53 @@ theorem FaceJetsCompatible.exists_contMDiff_hasFaceJets_eqOn (hS : S.Finite)
   · rw [hga φ hφ m t x hx ht, sub_self, smul_zero, add_zero]
   · have : χ x = 1 := hχ1 hx
     rw [this, one_smul, add_sub_cancel]
+
+/-- **Relative existence of smooth functions with prescribed linear images of face jets.** Let `a`
+be compatible face jets, given at each face `φ` by a function `K φ`, and let `g` have these face
+jets over an open subset `U` of `M`. If the linear images `L x (K φ (t, x))` and `L x (g (t, x))`
+are smooth, there is a smooth function with face jets `L x (a φ m (t, x))` which is equal to
+`L x (g (t, x))` over any given closed subset `A` of `U`. The functions `K φ` and `g` themselves are
+only assumed to be smooth in `t`, and `g` only at the points of `U`. -/
+theorem FaceJetsCompatible.exists_contMDiff_hasFaceJets_clm_apply_eqOn {F' : Type*}
+    [NormedAddCommGroup F'] [NormedSpace ℝ F'] {a : ι × ℝ → ℕ → (ι → ℝ) × M → F'}
+    (hS : S.Finite) (h : FaceJetsCompatible S a) (L : M → F' →L[ℝ] F)
+    {K : ι × ℝ → (ι → ℝ) × M → F'}
+    (hKt : ∀ φ ∈ S, ∀ x, ContDiff ℝ ∞ fun t ↦ K φ (t, x))
+    (hLK : ∀ φ ∈ S, ContMDiff (𝓘(ℝ, ι → ℝ).prod I) 𝓘(ℝ, F) ∞ fun p ↦ L p.2 (K φ p))
+    (hKa : ∀ φ ∈ S, HasFaceJets {φ} a (K φ)) {A U : Set M}
+    (hA : IsClosed A) (hU : IsOpen U) (hAU : A ⊆ U) {g : (ι → ℝ) × M → F'}
+    (hgt : ∀ x ∈ U, ContDiff ℝ ∞ fun t ↦ g (t, x))
+    (hLg : ContMDiff (𝓘(ℝ, ι → ℝ).prod I) 𝓘(ℝ, F) ∞ fun p ↦ L p.2 (g p))
+    (hga : ∀ φ ∈ S, ∀ (m : ℕ) (t : ι → ℝ), ∀ x ∈ U, t φ.1 = φ.2 →
+      iteratedDeriv m (fun s ↦ g (update t φ.1 s, x)) φ.2 = a φ m (t, x)) :
+    ∃ f : (ι → ℝ) × M → F, ContMDiff (𝓘(ℝ, ι → ℝ).prod I) 𝓘(ℝ, F) ∞ f ∧
+      HasFaceJets S (fun φ m p ↦ L p.2 (a φ m p)) f ∧
+      ∀ t, ∀ x ∈ A, f (t, x) = L x (g (t, x)) := by
+  -- The jets of `L (K φ)` are smooth, and at the face `φ` they are the images of the data.
+  let c (φ : ι × ℝ) (m : ℕ) (p : (ι → ℝ) × M) : F :=
+    iteratedDeriv m (fun s ↦ L p.2 (K φ (update p.1 φ.1 s, p.2))) φ.2
+  have hcK (φ) (hφ : φ ∈ S) (m p) :
+      c φ m p = L p.2 (iteratedDeriv m (fun s ↦ K φ (update p.1 φ.1 s, p.2)) φ.2) :=
+    (L p.2).iteratedDeriv_comp_left ((hKt φ hφ p.2).comp_update φ.1 p.1).contDiffAt
+      (by exact_mod_cast le_top)
+  have hca (φ) (hφ : φ ∈ S) (m t x) (ht : t φ.1 = φ.2) : c φ m (t, x) = L x (a φ m (t, x)) := by
+    rw [hcK φ hφ, hasFaceJets_iff.1 (hKa φ hφ) φ rfl m t x ht]
+  have hcomp : FaceJetsCompatible S c := by
+    have h' : FaceJetsCompatible S fun φ m p ↦
+        iteratedDeriv m (fun s ↦ K φ (update p.1 φ.1 s, p.2)) φ.2 :=
+      h.congr fun φ hφ m t x ht ↦ (hasFaceJets_iff.1 (hKa φ hφ) φ rfl m t x ht).symm
+    refine (h'.clm_apply (fun φ hφ m x ↦ ?_) L).congr fun φ hφ m t x _ ↦ (hcK φ hφ m (t, x)).symm
+    -- At fixed `x`, the normal derivatives are smooth in the parameters.
+    have := contMDiff_iteratedDeriv_update (𝕜 := ℝ) (n := ∞) m (I := 𝓘(ℝ))
+      (f := fun p : (ι → ℝ) × ℝ ↦ K φ (p.1, x))
+      ((hKt φ hφ x).contMDiff.comp contMDiff_fst) φ.1 φ.2
+    exact (this.comp (contMDiff_id.prodMk (contMDiff_const (c := (0 : ℝ))))).contDiff
+  obtain ⟨f, hf, hfc, hfg⟩ := hcomp.exists_contMDiff_hasFaceJets_eqOn hS
+    (fun φ hφ m ↦ contMDiff_iteratedDeriv_update m ((hLK φ hφ).of_le (by simp)) φ.1 φ.2)
+    hA hU hAU hLg fun φ hφ m t x hx ht ↦ by
+      rw [hca φ hφ m t x ht, ← hga φ hφ m t x hx ht]
+      exact (L x).iteratedDeriv_comp_left ((hgt x hx).comp_update φ.1 t).contDiffAt
+        (by exact_mod_cast le_top)
+  exact ⟨f, hf, hfc.congr hca, hfg⟩
 
 end TauCeti

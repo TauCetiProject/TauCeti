@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.Flow
 public import TauCeti.Geometry.Manifold.IntegralCurve.Maximal
+import TauCeti.Dynamics.Flow.OrbitType
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.IntegralCurve.SmoothDependence
 import Mathlib.Topology.Connected.Clopen
@@ -43,6 +44,8 @@ be false. The results below always carry the precise membership hypotheses.
 * `Flow.apply_eq_maximalIntegralCurve`: an orbit of a flow that solves the equation of a field
   `v` is the maximal integral curve if `v` is C¹ along that orbit. At a zero of `v`, regularity
   there suffices to show that the orbit is constant (`Flow.apply_eq_self_of_eq_zero`).
+* `Flow.eq_zero_of_tendsto_of_tendsto_add`: the limit of a convergent orbit, for instance forward or
+  backward in time, is a zero of `v` if its own orbit is an integral curve of `v`.
 
 ## References
 
@@ -439,5 +442,28 @@ theorem _root_.Flow.apply_eq_self_of_eq_zero {φ : Flow ℝ M} {p : M}
   have h := hφ.apply_eq_of_eq_zero (t₀ := 0) (by rw [Flow.map_zero_apply]; exact hv)
     (by rw [Flow.map_zero_apply]; exact hp) t
   rwa [Flow.map_zero_apply] at h
+
+omit [T2Space M] [IsManifold I 1 M] in
+/-- Let an orbit of a flow on a manifold converge to `p` along a filter which is invariant under
+translations, such as `atTop` and `atBot`. If the orbit of `p` is an integral curve of the vector
+field `v`, then `p` is a zero of `v`. The manifold need not be Hausdorff, and no regularity of `v`
+is needed. -/
+theorem _root_.Flow.eq_zero_of_tendsto_of_tendsto_add {φ : Flow ℝ M} {p : M} {l : Filter ℝ}
+    [l.NeBot] (hφ : IsMIntegralCurve (fun t ↦ φ t p) v) (hx : Tendsto (fun t ↦ φ t x) l (𝓝 p))
+    (hl : ∀ s, Tendsto (s + ·) l l) : v p = 0 := by
+  have : T2Space H := I.isClosedEmbedding.isEmbedding.t2Space
+  have hp := mem_chart_source H p
+  have h0 : Tendsto (fun s ↦ φ s p) (𝓝 0) (𝓝 p) := by
+    simpa only [φ.map_zero_apply] using
+      (φ.continuous continuous_id' (continuous_const (y := p))).tendsto 0
+  -- For small `s` the points `p` and `φ s p` lie in one chart, where limits are unique.
+  have hs : ∀ᶠ s in 𝓝 0, φ s p = p := by
+    filter_upwards [h0.eventually_mem ((chartAt H p).open_source.mem_nhds hp)] with s hs
+    refine (chartAt H p).injOn hs hp (tendsto_nhds_unique (f := fun t ↦ chartAt H p (φ (s + t) x))
+      (((chartAt H p).continuousAt hs).tendsto.comp ?_)
+      (((chartAt H p).continuousAt hp).tendsto.comp (hx.comp (hl s))))
+    simpa only [φ.map_add, comp_def] using ((φ.continuous_toFun s).tendsto p).comp hx
+  simpa only [φ.forall_apply_eq_self_iff_eventually_nhds_zero.2 hs, isMIntegralCurve_const_iff]
+    using hφ
 
 end TauCeti

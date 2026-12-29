@@ -215,12 +215,8 @@ private theorem exists_coordinate_of_notMem {g : M → M → ℝ}
         with h' | h' <;> simp [h']) (.inl rfl)
       (hA.1.congr fun w ↦ (one_mul _).symm) (by
         filter_upwards [hA.2.2, hB] with w ⟨hwS, hwc⟩ hwB
-        refine ⟨(hX₀.continuousOn_levelCrossingTime_unstableSet hc₀ hgap₀ _
-          ⟨hwS.1, hwc.trans hc₀⟩).mono_of_mem_nhdsWithin ?_, hwB⟩
-        filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds
-          ((hX₀.mdifferentiable.continuous.tendsto _).eventually (gt_mem_nhds (hwc.trans hc₀)))]
-          with y hyS hy
-        exact ⟨hyS.1, hy⟩)
+        exact ⟨(hX₀.continuousWithinAt_levelCrossingTime_and_eventually_of_mapsTo_unstableSet hc₀
+          (V := id) continuousWithinAt_id (fun _ ↦ And.left) hwS hwc).1, hwB⟩)
     refine ⟨V, ψ, hVo, hxV, hψc, hψi, hψ, fun c' hc' hc'x ↦ ?_, fun c' hc' hc'x ↦ ?_⟩
     · obtain rfl : c' = c :=
         hX₀.injOn_sourceBrokenRecords hX₁ hc₀ hgap₀ hc' hc (hc'x.symm.trans hcx.symm)
@@ -245,12 +241,8 @@ private theorem exists_coordinate_of_notMem {g : M → M → ℝ}
         with h' | h' <;> simp [h']) (.inr rfl)
       ((tendsto_neg_atTop_atBot.comp hA.1).congr fun w ↦ (neg_one_mul _).symm) (by
         filter_upwards [hA.2.2, hB] with w ⟨hwS, hwc⟩ hwB
-        refine ⟨(hX₁.continuousOn_levelCrossingTime_stableSet hc₁ hgap₁ _
-          ⟨hwS.2, hc₁.trans hwc⟩).mono_of_mem_nhdsWithin ?_, hwB⟩
-        filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds
-          ((hX₁.mdifferentiable.continuous.tendsto _).eventually (lt_mem_nhds (hc₁.trans hwc)))]
-          with y hyS hy
-        exact ⟨hyS.2, hy⟩)
+        exact ⟨(hX₁.continuousWithinAt_levelCrossingTime_and_eventually_of_mapsTo_stableSet hc₁
+          (V := id) continuousWithinAt_id (fun _ ↦ And.right) hwS hwc).1, hwB⟩)
     refine ⟨V, ψ, hVo, hxV, hψc, hψi, hψ, fun c' hc' hc'x ↦ ?_, fun c' hc' hc'x ↦ ?_⟩
     · exact absurd hc'x.symm (hdisj.ne_of_mem (hRs.symm.subset (mem_image_of_mem _ hc')) hxt)
     · obtain rfl : c' = c :=

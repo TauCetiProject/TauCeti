@@ -9,6 +9,7 @@ public import Mathlib.Basic.Sign.Basic
 public import Mathlib.LinearAlgebra.Orientation
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.Quotient.Basic
+public import TauCeti.LinearAlgebra.Alternating.PairedWedge
 public import TauCeti.LinearAlgebra.Multilinear.Quotient
 
 /-!
@@ -26,7 +27,9 @@ Pullback from the quotient identifies alternating forms on `M ⧸ W` with conorm
 forms on `M` via `Submodule.conormalFormsEquiv`. In the top degree of the quotient, any two
 conormal orientations agree up to reversal (`Module.Ray.IsConormal.eq_or_eq_neg`), by descending
 along the injective pullback `Submodule.conormalPullback` and applying Mathlib's
-`Orientation.eq_or_eq_neg`.
+`Orientation.eq_or_eq_neg`. Conormal forms are stable under reindexing the arguments
+(`Submodule.domDomCongr_mem_conormalForms`), and the paired wedge of conormal forms is conormal
+(`Submodule.pairedWedge_mem_conormalForms`).
 
 The evaluation sign `Module.Ray.evalSign` reads the sign of a conormal form on an edge frame,
 independently of its positive normalization. In the top degree of the normal quotient it is
@@ -113,6 +116,23 @@ theorem conormalPullback_mem (W : Submodule R M) (α : (M ⧸ W) [⋀^ι]→ₗ[
   intro v j hv
   apply α.map_coord_zero j
   exact (Submodule.Quotient.mk_eq_zero W).mpr hv
+
+/-- Reindexing the arguments preserves conormality. -/
+theorem domDomCongr_mem_conormalForms {ι' : Type*} {W : Submodule R M} {α : M [⋀^ι]→ₗ[R] N}
+    (hα : α ∈ W.conormalForms ι N) (e : ι ≃ ι') : α.domDomCongr e ∈ W.conormalForms ι' N :=
+  fun v j hv ↦ hα (v ∘ e) (e.symm j) (by simpa using hv)
+
+/-- The paired wedge of two conormal alternating maps is conormal: both factors descend to
+`M ⧸ W`, and so does their paired wedge. -/
+theorem pairedWedge_mem_conormalForms {N₁ N₂ : Type*} [AddCommGroup N₁] [Module R N₁]
+    [AddCommGroup N₂] [Module R N₂] {W : Submodule R M} (μ : N₁ →ₗ[R] N₂ →ₗ[R] N) {k l : ℕ}
+    {φ : M [⋀^Fin k]→ₗ[R] N₁} {ψ : M [⋀^Fin l]→ₗ[R] N₂} (hφ : φ ∈ W.conormalForms (Fin k) N₁)
+    (hψ : ψ ∈ W.conormalForms (Fin l) N₂) :
+    AlternatingMap.pairedWedge μ φ ψ ∈ W.conormalForms (Fin (k + l)) N := by
+  obtain ⟨φ', rfl⟩ := exists_compLinearMap_mkQ_eq hφ
+  obtain ⟨ψ', rfl⟩ := exists_compLinearMap_mkQ_eq hψ
+  rw [← AlternatingMap.pairedWedge_compLinearMap, ← conormalPullback_apply]
+  exact conormalPullback_mem W _
 
 variable [Finite ι]
 

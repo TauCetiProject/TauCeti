@@ -15,7 +15,8 @@ import TauCeti.Algebra.Group.Action.SemiconjBy
 # Actions of list products
 
 Evaluation of a list product and its inverse in a monoid or group action as a right fold and a
-left fold of inverse actions (`List.prod_smul`, `List.inv_prod_smul`).
+left fold of inverse actions (`List.prod_smul`, `List.inv_prod_smul`). Scalars factor out of a
+product of multiples of a single element (`List.prod_map_smul_eq_prod_map_smul_pow`).
 
 For a family `g i` that acts on a type with a zero, nilpotence at a point is expressed by words: all
 products of `t` of the `g i` kill the point.
@@ -24,6 +25,8 @@ products of `t` of the `g i` kill the point.
   words of length `t` kill `g i • x`.
 * `TauCeti.list_prod_map_smul_eq_zero_of_pow_smul_eq_zero`: the words in a single letter `i` are
   the powers of `g i`.
+* `TauCeti.list_prod_map_smul_eq_zero_of_le_length`: if all words of length `l` kill `x`, then so do
+  all words of length at least `l`.
 * `TauCeti.list_prod_map_smul_smul_eq_zero_of_mul_eq_smul`: a word that kills `x` kills `a • x` if
   its letters commute with `a` up to a scalar.
 * `TauCeti.exists_list_prod_smul_ne_zero_and_forall_smul_eq_zero`: if all words of some length send
@@ -50,6 +53,16 @@ theorem inv_prod_smul {G α : Type*} [Group G] [MulAction G α] (l : List G) (a 
   | nil => simp
   | cons g l ih => simp [mul_inv_rev, mul_smul, ih]
 
+/-- Scalars factor out of a product of multiples of a single element:
+`∏ (aₓ • c) = (∏ aₓ) • c ^ length`. -/
+theorem prod_map_smul_eq_prod_map_smul_pow {ι M R : Type*} [Monoid M] [Monoid R]
+    [MulAction M R] [IsScalarTower M R R] [SMulCommClass M R R] (l : List ι) (a : ι → M) (c : R) :
+    (l.map fun x ↦ a x • c).prod = (l.map a).prod • c ^ l.length := by
+  induction l with
+  | nil => simp
+  | cons x l ih => rw [map_cons, prod_cons, ih, smul_mul_smul_comm, map_cons, prod_cons,
+      length_cons, pow_succ']
+
 end List
 
 namespace TauCeti
@@ -70,6 +83,14 @@ theorem list_prod_map_smul_eq_zero_of_pow_smul_eq_zero [SMul A P] {r : ℕ} (hx 
     (w.map g).prod • x = 0 := by
   rw [List.eq_replicate_iff.mpr ⟨hr, hw⟩]
   simpa using hx
+
+/-- If every word of length `l` in the `g i` kills `x`, then so does every word of length at
+least `l`. -/
+theorem list_prod_map_smul_eq_zero_of_le_length [SMulZeroClass A P] [IsScalarTower A A P] {l : ℕ}
+    (hx : ∀ w : List ι, w.length = l → (w.map g).prod • x = 0) {w : List ι} (hw : l ≤ w.length) :
+    (w.map g).prod • x = 0 := by
+  rw [← w.take_append_drop (w.length - l), List.map_append, List.prod_append, ← smul_eq_mul,
+    smul_assoc, hx _ (by rw [List.length_drop]; lia), smul_zero]
 
 /-- If a word in the `g i` kills `x`, and each of its letters commutes with `a` up to a scalar, then
 the word kills `a • x`. -/

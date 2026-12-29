@@ -10,7 +10,6 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Product.HalfSpinor
 public import TauCeti.Analysis.PDE.SeibergWitten.Product.Torsor
 public import TauCeti.Topology.VectorBundle.SpinStructure.FirstChernClass
 import TauCeti.Analysis.PDE.SeibergWitten.Product.Label
-import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Curvature
 import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Curvature.AddCircleProd
 import TauCeti.Geometry.Manifold.VectorField.AddCircle
 
@@ -164,13 +163,10 @@ theorem firstChernClass_mem_range_snd_of_halfSpinorDiracOperator_eq_zero
       range_pr₂^*[p, Y] := by
   borelize (AddCircle p × Y)
   refine s.firstChernClass_mem_range_snd_of_interior_eq_zero hA' ?_
-  have hTs : ContMDiff (𝓘(ℝ).prod I) (𝓘(ℝ).prod I).tangent ∞ (T% T) :=
-    (AddCircle.contMDiff_totalSpaceMk_tangentSpaceProdEquiv_symm_one_zero p).congr fun x ↦
-      congrArg (TotalSpace.mk x) ((hT x).trans (tangentSpaceProdEquiv_symm_apply x _).symm)
   exact funext hT ▸
     (interior_eq_zero_and_integralTopForm_wedge_eq_zero_of_halfSpinorDiracOperator_eq_zero s hs hA'
-      hTs hTpar hT1 oX (by simp [compactlySupportedForms_eq_top]) hψ isClosed_closure.isCompact hD
-      hF hnonneg).1
+      (AddCircle.contMDiff_totalSpaceMk_of_forall_eq_one_zero p hT) hTpar hT1 oX
+      (by simp [compactlySupportedForms_eq_top]) hψ isClosed_closure.isCompact hD hF hnonneg).1
 
 section Label
 
@@ -214,15 +210,8 @@ theorem mem_range_snd_of_halfSpinorDiracOperator_eq_zero
       alternatingFormEquiv (TangentSpace (𝓘(ℝ).prod I) x) 2
         (s.quadraticTwoForm o hQ b ρ hρ x (ψ x))) :
     e ∈ range_pr₂^*[p, Y] := by
-  have hLC := (leviCivitaConnection (𝓘(ℝ).prod I)
-    (AddCircle p × Y)).isConnectionForm_orthonormalFrameConnectionForm
-      (isMetricCompatible_leviCivitaConnection _) (V := EuclideanSpace ℝ (Fin 4))
-  have hβ := GroupLieAlgebra.bracketCLM_apply IC SpinC
-  have hl' := hl
-  rw [s.firstChernClass_eq_characterFirstChernClass] at hl'
-  have hnonneg := SeibergWitten.integralTopForm_wedge_self_curvaturePairing_nonneg_addCircle_prod hE
-    oY hβ (s.isConnectionForm_connectionForm hs _ A' hLC hA') _ hκ hl' hd
-  rw [s.curvaturePairing_connectionForm_det hs hβ hLC hA'] at hnonneg
+  have hnonneg :=
+    s.integralTopForm_wedge_self_circleCurvature_nonneg_addCircle_prod hE oY hκ hl hd hA'
   have h := s.firstChernClass_mem_range_snd_of_halfSpinorDiracOperator_eq_zero hs
     hT hTpar hT1 _ hA' hψ hD hF hnonneg
   rw [hl] at h

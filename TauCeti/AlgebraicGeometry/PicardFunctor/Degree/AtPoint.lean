@@ -301,6 +301,19 @@ theorem mem_relativePicardDegreeFppfSubfunctor_obj_iff_degree_eq {d : ℤ}
   exact ⟨fun h t ↦ h _ _, fun h K _ _ ξ ↦
     (relativePicardFppfSheafDegree_apply_geometricPoint f ξ σ).symm.trans (h _)⟩
 
+/-- Restriction along a surjective map of test schemes preserves and detects constant degree. -/
+theorem relativePicardFppfSheaf_map_mem_relativePicardDegreeFppfSubfunctor_iff
+    {U V : Over S} (i : U ⟶ V) [Surjective i.left] (d : ℤ)
+    (a : (relativePicardFppfSheaf f).obj.obj (op V)) :
+    (relativePicardFppfSheaf f).obj.map i.op a ∈
+        (relativePicardDegreeFppfSubfunctor f d).obj (op U) ↔
+      a ∈ (relativePicardDegreeFppfSubfunctor f d).obj (op V) := by
+  simp only [mem_relativePicardDegreeFppfSubfunctor_obj_iff_degree_eq,
+    relativePicardFppfSheafDegree_map, Quiver.Hom.unop_op]
+  refine ⟨fun h t ↦ ?_, fun h u ↦ h (i.left u)⟩
+  obtain ⟨u, rfl⟩ := i.left.surjective t
+  exact h u
+
 end
 
 end TauCeti.AlgebraicGeometry

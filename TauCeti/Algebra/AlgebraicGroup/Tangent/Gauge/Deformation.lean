@@ -59,6 +59,8 @@ cotangent space of `H` is finite projective, with dual `𝔤`, the tangent vecto
 
 ## Main results
 
+* `Derivation.pointGauge_dualNumberPoint_eq_iff`: the point `1 + ε x` carries one lift of `A` to
+  another exactly when `∇_ad x` is the difference of their first-order parts.
 * `Derivation.exists_mem_ker_pointGauge_eq_iff`: two lifts of `A` are gauge equivalent over the
   identity exactly when their first-order parts differ by an element of the image of `∇_ad`.
 * `Derivation.pointGauge_mapValue_inlAlgHom_dualNumberTangentEquiv`: a point `g ∈ G(B)` carries
@@ -120,6 +122,22 @@ section Deformation
 variable {R H B : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommRing B] [Algebra R B]
   (D : Derivation R B B)
 
+/-- **The infinitesimal gauge action on lifts.** The point `1 + ε x` carries the lift `A + ε C` of
+`A` to the lift `A + ε C'` exactly when `∇_ad x = C - C'`, for the adjoint connection `∇_ad` of
+`D + A`. -/
+theorem pointGauge_dualNumberPoint_eq_iff {A : Derivation R H (Bialgebra.CounitAlgebra R H B)}
+    {d d' : Derivation R H (Bialgebra.CounitAlgebra R H B[ε])} (hd : d ∈ dualNumberLifts H A)
+    (hd' : d' ∈ dualNumberLifts H A) {x : Derivation R H (Bialgebra.CounitAlgebra R H B)} :
+    D.mapCoeffsToDualNumber.pointGauge x.dualNumberPoint d = d' ↔
+      D.adConnection A x = mapValueLinear ((sndHom B B).restrictScalars R) d -
+        mapValueLinear ((sndHom B B).restrictScalars R) d' := by
+  rw [← dualNumberTangentEquiv_mapValueLinear_sndHom_of_mem_dualNumberLifts hd,
+    ← dualNumberTangentEquiv_mapValueLinear_sndHom_of_mem_dualNumberLifts hd',
+    pointGauge_dualNumberPoint_dualNumberTangentEquiv, dualNumberTangentEquiv.injective.eq_iff,
+    Prod.mk.injEq, and_iff_right rfl]
+  simp only [mapValueLinear_sndHom_dualNumberTangentEquiv]
+  exact ⟨fun h ↦ by rw [← h, sub_sub_cancel], fun h ↦ by rw [h, sub_sub_cancel]⟩
+
 /-- **Gauge equivalence of first-order deformations.** Two lifts `A + ε C` and `A + ε C'` of `A`
 are carried to one another by a point of `G(B[ε])` over the identity exactly when `C - C'` lies
 in the image of the adjoint connection `∇_ad` of `D + A`. -/
@@ -131,20 +149,8 @@ theorem exists_mem_ker_pointGauge_eq_iff {A : Derivation R H (Bialgebra.CounitAl
       mapValueLinear ((sndHom B B).restrictScalars R) d -
           mapValueLinear ((sndHom B B).restrictScalars R) d' ∈
         LinearMap.range (D.adConnection A) := by
-  rw [← dualNumberTangentEquiv_mapValueLinear_sndHom_of_mem_dualNumberLifts hd,
-    ← dualNumberTangentEquiv_mapValueLinear_sndHom_of_mem_dualNumberLifts hd']
-  set C := mapValueLinear ((sndHom B B).restrictScalars R) d
-  set C' := mapValueLinear ((sndHom B B).restrictScalars R) d'
-  simp only [mapValueLinear_sndHom_dualNumberTangentEquiv]
-  constructor
-  · rintro ⟨g, hg, h⟩
-    obtain ⟨x, rfl⟩ := mem_ker_mapValue_fstHom_iff.mp hg
-    rw [pointGauge_dualNumberPoint_dualNumberTangentEquiv] at h
-    have h' : C - D.adConnection A x = C' := congrArg Prod.snd (dualNumberTangentEquiv.injective h)
-    exact ⟨x, by rw [← h', sub_sub_cancel]⟩
-  · rintro ⟨x, hx⟩
-    refine ⟨x.dualNumberPoint, mapValue_fstHom_dualNumberPoint x, ?_⟩
-    rw [pointGauge_dualNumberPoint_dualNumberTangentEquiv, hx, sub_sub_cancel]
+  simp only [mem_ker_mapValue_fstHom_iff, exists_exists_eq_and, LinearMap.mem_range,
+    D.pointGauge_dualNumberPoint_eq_iff hd hd']
 
 /-- **Gauge equivalence of first-order deformations** of `D + A`: two lifts of `A` to `B[ε]` are
 equivalent when a point of `G(B[ε])` over the identity carries one to the other. It is the orbit
