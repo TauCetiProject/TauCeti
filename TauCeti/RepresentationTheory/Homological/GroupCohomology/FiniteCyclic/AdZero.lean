@@ -49,19 +49,6 @@ private noncomputable def lowerLeft :
   entryLinearMap k k (1 : Fin 2) (0 : Fin 2) ∘ₗ
     (LinearMap.ker (traceLinearMap (Fin 2) k k)).subtype ∘ₗ (LinearMap.ker _).subtype
 
-/-- If the image of `ρ` contains the standard upper transvection and two and three are
-non-zero-divisors, every trace-zero matrix lies in the kernel of the adjoint norm. -/
-theorem mem_ker_norm_adZero {g : G} (hu : ρ g = upperRightHom 1)
-    (h2 : (2 : k) ∈ k⁰) (h3 : (3 : k) ∈ k⁰)
-    (X : LinearMap.ker (traceLinearMap (Fin 2) k k)) :
-    X ∈ LinearMap.ker (Rep.of (adZeroRepresentation ρ)).norm.asHom.hom.toLinearMap := by
-  have h6 : (6 : k) ∈ k⁰ := by
-    have h := mul_mem_nonZeroDivisors.2 ⟨h2, h3⟩
-    norm_num at h
-    exact h
-  rw [LinearMap.mem_ker, Representation.IntertwiningMap.coe_toLinearMap, Rep.norm_apply,
-    Rep.of_ρ, norm_adZeroRepresentation_eq_zero_of_upperRightHom ρ hu h6, LinearMap.zero_apply]
-
 end Norm
 
 section Kernel
