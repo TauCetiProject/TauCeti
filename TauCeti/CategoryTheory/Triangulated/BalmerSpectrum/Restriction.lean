@@ -10,6 +10,8 @@ public import TauCeti.CategoryTheory.Triangulated.BalmerSpectrum.Quotient
 public import TauCeti.CategoryTheory.Triangulated.BalmerSpectrum.SupportedOn
 public import TauCeti.CategoryTheory.Triangulated.ThickTensor.Quotient
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
+import TauCeti.CategoryTheory.Monoidal.Shift
+import TauCeti.CategoryTheory.ObjectProperty.Map
 
 /-!
 # Restriction of the Balmer spectrum
@@ -29,6 +31,9 @@ is `U` under the same condition.
 * `TauCeti.Spc.homeomorphOfSupportedOnCompl`: the spectrum of the Verdier quotient is `U`;
 * `TauCeti.Spc.Restriction` and `TauCeti.Spc.restrictionFunctor`: the category `C(U)` and the
   functor from `C` to it;
+* `TauCeti.Spc.commShiftIso_tensorLeft_hom_app_μ_restrictionFunctor` and
+  `TauCeti.Spc.commShiftIso_tensorRight_hom_app_μ_restrictionFunctor`: compatibility of the
+  tensorator of this functor with the shifts;
 * `TauCeti.Spc.kernel_restrictionFunctor`: the kernel of this functor consists of the objects
   supported outside `U`;
 * `TauCeti.Spc.homeomorphRestriction`: the spectrum of `C(U)` is `U`;
@@ -130,6 +135,34 @@ in the idempotent completion. It is a braided monoidal triangle functor. -/
 noncomputable abbrev restrictionFunctor : C ⥤ Restriction U :=
   (supportedOn Uᶜ).tensorQuotientFunctor ⋙ toKaroubi _
 
+/-- The tensorator of the functor to the restriction `C(U)` commutes with shifts in the second
+variable. -/
+@[reassoc]
+lemma commShiftIso_tensorLeft_hom_app_μ_restrictionFunctor (X Y : C) (n : ℤ) :
+    (restrictionFunctor U).obj X ◁ ((restrictionFunctor U).commShiftIso n).hom.app Y ≫
+        ((tensorLeft ((restrictionFunctor U).obj X)).commShiftIso n).hom.app _ ≫
+          (Functor.LaxMonoidal.μ (restrictionFunctor U) X Y)⟦n⟧' =
+      Functor.LaxMonoidal.μ (restrictionFunctor U) X (Y⟦n⟧) ≫
+        (restrictionFunctor U).map (((tensorLeft X).commShiftIso n).hom.app Y) ≫
+          ((restrictionFunctor U).commShiftIso n).hom.app (X ⊗ Y) :=
+  commShiftIso_tensorLeft_hom_app_μ_comp _ _
+    (commShiftIso_tensorLeft_hom_app_μ_tensorQuotientFunctor _ X Y n)
+    (commShiftIso_tensorLeft_hom_app_μ_toKaroubi _ _ n)
+
+/-- The tensorator of the functor to the restriction `C(U)` commutes with shifts in the first
+variable. -/
+@[reassoc]
+lemma commShiftIso_tensorRight_hom_app_μ_restrictionFunctor (X Y : C) (n : ℤ) :
+    ((restrictionFunctor U).commShiftIso n).hom.app X ▷ (restrictionFunctor U).obj Y ≫
+        ((tensorRight ((restrictionFunctor U).obj Y)).commShiftIso n).hom.app _ ≫
+          (Functor.LaxMonoidal.μ (restrictionFunctor U) X Y)⟦n⟧' =
+      Functor.LaxMonoidal.μ (restrictionFunctor U) (X⟦n⟧) Y ≫
+        (restrictionFunctor U).map (((tensorRight Y).commShiftIso n).hom.app X) ≫
+          ((restrictionFunctor U).commShiftIso n).hom.app (X ⊗ Y) :=
+  commShiftIso_tensorRight_hom_app_μ_comp _ _
+    (commShiftIso_tensorRight_hom_app_μ_tensorQuotientFunctor _ X Y n)
+    (commShiftIso_tensorRight_hom_app_μ_toKaroubi _ _ n)
+
 /-- The objects that vanish on `U` are those supported outside `U`. -/
 @[simp]
 theorem kernel_restrictionFunctor : (restrictionFunctor U).kernel = supportedOn Uᶜ := by
@@ -150,6 +183,20 @@ lemma coe_homeomorphRestriction_apply (hU : ∃ J : ObjectProperty C, classSupp 
     (P : Spc (Restriction U)) :
     (homeomorphRestriction U hU P : Spc C) = comap (restrictionFunctor U) P := by
   simp [homeomorphRestriction, comap_comp]
+
+/-- The prime of `C(U)` over a point `P` of `U` consists of the retracts of the restrictions of the
+objects of `P`. -/
+lemma homeomorphRestriction_symm_apply_asIdeal (hU : ∃ J : ObjectProperty C, classSupp J = Uᶜ)
+    (P : U) : ((homeomorphRestriction U hU).symm P).asIdeal =
+      (P.val.asIdeal.map (restrictionFunctor U)).retractClosure := by
+  let q := (supportedOn Uᶜ).tensorQuotientFunctor
+  have := Localization.essSurj q (supportedOn Uᶜ).trW
+  have h : ((homeomorphOfSupportedOnCompl U q hU).symm P).asIdeal = P.val.asIdeal.map q := by
+    obtain ⟨Q, rfl⟩ := (homeomorphOfSupportedOnCompl U q hU).surjective P
+    rw [Homeomorph.symm_apply_apply, coe_homeomorphOfSupportedOnCompl_apply, comap_asIdeal,
+      map_inverseImage, q.essSurj_iff_essImage_eq_top.1 this, inf_top_eq]
+  rw [ObjectProperty.map_comp, ← h, ← homeomorphKaroubi_symm_apply_asIdeal, homeomorphRestriction,
+    Homeomorph.symm_trans_apply]
 
 /-- The prime of `C(U)` over a point `P` of `U` contains the restriction of an object exactly when
 `P` contains the object. The restriction `(restrictionFunctor U).obj X` is written out, as `simp`

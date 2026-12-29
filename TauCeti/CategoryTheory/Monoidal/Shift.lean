@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Category
+public import Mathlib.CategoryTheory.Monoidal.Functor
 public import Mathlib.CategoryTheory.Monoidal.Subcategory
 public import Mathlib.CategoryTheory.ObjectProperty.Shift
 public import Mathlib.CategoryTheory.Shift.CommShift
@@ -30,7 +31,10 @@ shifted morphism.
   `(𝟙_ C)⟦a⟧ ◁ f` agrees with `f⟦a⟧'` up to isomorphisms;
 * `CategoryTheory.MonoidalCategory.commShiftIso_tensorLeft_hom_app_comp_shift_tensorHom` and
   `CategoryTheory.MonoidalCategory.commShiftIso_tensorRight_hom_app_comp_shift_tensorHom`: the
-  comparison isomorphisms are natural in both variables, with versions for their inverses.
+  comparison isomorphisms are natural in both variables, with versions for their inverses;
+* `CategoryTheory.MonoidalCategory.commShiftIso_tensorLeft_hom_app_μ_comp` and
+  `CategoryTheory.MonoidalCategory.commShiftIso_tensorRight_hom_app_μ_comp`: the compatibility of
+  tensorators with the shifts passes to composites of lax monoidal functors.
 -/
 
 public section
@@ -127,5 +131,72 @@ lemma MonoidalCategory.commShiftIso_tensorLeft_inv_app_comp_tensorHom_shift {C A
   rw [← cancel_epi (((tensorLeft X).commShiftIso a).hom.app Y), Iso.hom_inv_id_app_assoc,
     commShiftIso_tensorLeft_hom_app_comp_shift_tensorHom_assoc, Iso.hom_inv_id_app]
   simp
+
+section Comp
+
+variable {C D E A : Type*} [Category* C] [Category* D] [Category* E] [MonoidalCategory C]
+  [MonoidalCategory D] [MonoidalCategory E] [AddMonoid A] [HasShift C A] [HasShift D A]
+  [HasShift E A] (F : C ⥤ D) (G : D ⥤ E) [F.LaxMonoidal] [G.LaxMonoidal] [F.CommShift A]
+  [G.CommShift A]
+
+/-- If the tensorators of `F` and `G` commute with the shifts in the second variable, then so does
+the tensorator of `F ⋙ G`. -/
+lemma MonoidalCategory.commShiftIso_tensorLeft_hom_app_μ_comp [∀ X : C, (tensorLeft X).CommShift A]
+    [∀ X : D, (tensorLeft X).CommShift A] [∀ X : E, (tensorLeft X).CommShift A] {X Y : C} {a : A}
+    (hF : F.obj X ◁ (F.commShiftIso a).hom.app Y ≫
+        ((tensorLeft (F.obj X)).commShiftIso a).hom.app (F.obj Y) ≫
+          (Functor.LaxMonoidal.μ F X Y)⟦a⟧' =
+      Functor.LaxMonoidal.μ F X (Y⟦a⟧) ≫ F.map (((tensorLeft X).commShiftIso a).hom.app Y) ≫
+        (F.commShiftIso a).hom.app (X ⊗ Y))
+    (hG : G.obj (F.obj X) ◁ (G.commShiftIso a).hom.app (F.obj Y) ≫
+        ((tensorLeft (G.obj (F.obj X))).commShiftIso a).hom.app (G.obj (F.obj Y)) ≫
+          (Functor.LaxMonoidal.μ G (F.obj X) (F.obj Y))⟦a⟧' =
+      Functor.LaxMonoidal.μ G (F.obj X) ((F.obj Y)⟦a⟧) ≫
+        G.map (((tensorLeft (F.obj X)).commShiftIso a).hom.app (F.obj Y)) ≫
+          (G.commShiftIso a).hom.app (F.obj X ⊗ F.obj Y)) :
+    (F ⋙ G).obj X ◁ ((F ⋙ G).commShiftIso a).hom.app Y ≫
+        ((tensorLeft ((F ⋙ G).obj X)).commShiftIso a).hom.app ((F ⋙ G).obj Y) ≫
+          (Functor.LaxMonoidal.μ (F ⋙ G) X Y)⟦a⟧' =
+      Functor.LaxMonoidal.μ (F ⋙ G) X (Y⟦a⟧) ≫
+        (F ⋙ G).map (((tensorLeft X).commShiftIso a).hom.app Y) ≫
+          ((F ⋙ G).commShiftIso a).hom.app (X ⊗ Y) := by
+  have h := G.commShiftIso_hom_naturality (Functor.LaxMonoidal.μ F X Y) a
+  have hF' := congr_arg G.map hF
+  simp only [Functor.map_comp] at hF'
+  dsimp at h hF hG hF' ⊢
+  simp only [Functor.commShiftIso_comp_hom_app, whiskerLeft_comp, Functor.map_comp, Category.assoc]
+  rw [reassoc_of% hG, ← h, Functor.LaxMonoidal.μ_natural_right_assoc, reassoc_of% hF']
+
+/-- If the tensorators of `F` and `G` commute with the shifts in the first variable, then so does
+the tensorator of `F ⋙ G`. -/
+lemma MonoidalCategory.commShiftIso_tensorRight_hom_app_μ_comp
+    [∀ X : C, (tensorRight X).CommShift A] [∀ X : D, (tensorRight X).CommShift A]
+    [∀ X : E, (tensorRight X).CommShift A] {X Y : C} {a : A}
+    (hF : (F.commShiftIso a).hom.app X ▷ F.obj Y ≫
+        ((tensorRight (F.obj Y)).commShiftIso a).hom.app (F.obj X) ≫
+          (Functor.LaxMonoidal.μ F X Y)⟦a⟧' =
+      Functor.LaxMonoidal.μ F (X⟦a⟧) Y ≫ F.map (((tensorRight Y).commShiftIso a).hom.app X) ≫
+        (F.commShiftIso a).hom.app (X ⊗ Y))
+    (hG : (G.commShiftIso a).hom.app (F.obj X) ▷ G.obj (F.obj Y) ≫
+        ((tensorRight (G.obj (F.obj Y))).commShiftIso a).hom.app (G.obj (F.obj X)) ≫
+          (Functor.LaxMonoidal.μ G (F.obj X) (F.obj Y))⟦a⟧' =
+      Functor.LaxMonoidal.μ G ((F.obj X)⟦a⟧) (F.obj Y) ≫
+        G.map (((tensorRight (F.obj Y)).commShiftIso a).hom.app (F.obj X)) ≫
+          (G.commShiftIso a).hom.app (F.obj X ⊗ F.obj Y)) :
+    ((F ⋙ G).commShiftIso a).hom.app X ▷ (F ⋙ G).obj Y ≫
+        ((tensorRight ((F ⋙ G).obj Y)).commShiftIso a).hom.app ((F ⋙ G).obj X) ≫
+          (Functor.LaxMonoidal.μ (F ⋙ G) X Y)⟦a⟧' =
+      Functor.LaxMonoidal.μ (F ⋙ G) (X⟦a⟧) Y ≫
+        (F ⋙ G).map (((tensorRight Y).commShiftIso a).hom.app X) ≫
+          ((F ⋙ G).commShiftIso a).hom.app (X ⊗ Y) := by
+  have h := G.commShiftIso_hom_naturality (Functor.LaxMonoidal.μ F X Y) a
+  have hF' := congr_arg G.map hF
+  simp only [Functor.map_comp] at hF'
+  dsimp at h hF hG hF' ⊢
+  simp only [Functor.commShiftIso_comp_hom_app, comp_whiskerRight, Functor.map_comp,
+    Category.assoc]
+  rw [reassoc_of% hG, ← h, Functor.LaxMonoidal.μ_natural_left_assoc, reassoc_of% hF']
+
+end Comp
 
 end CategoryTheory

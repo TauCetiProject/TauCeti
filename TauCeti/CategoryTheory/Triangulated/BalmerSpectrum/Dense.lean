@@ -121,7 +121,9 @@ open Idempotents
 
 variable (C : Type*) [Category* C] [HasZeroObject C] [Preadditive C] [HasShift C ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] [MonoidalCategory C]
-  [BraidedCategory C] [(curriedTensor C).CommShift₂Int] [∀ X : C, (tensorLeft X).Additive]
+  [BraidedCategory C] [∀ X : C, (tensorLeft X).CommShift ℤ]
+  [∀ {X Y : C} (f : X ⟶ Y), NatTrans.CommShift ((curriedTensor C).map f) ℤ]
+  [∀ X : C, (tensorLeft X).Additive]
 
 /-- **The Balmer spectrum of the idempotent completion** (Balmer 2005, Corollary 3.14). The
 embedding of a tensor triangulated category in its idempotent completion induces a homeomorphism of
