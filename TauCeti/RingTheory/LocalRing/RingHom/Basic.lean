@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Nilpotent.Basic
 public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 
 import Mathlib.Algebra.Group.Submonoid.Operations
+import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.Tactic.LinearCombination
@@ -17,7 +18,7 @@ import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
-# Units along surjective ring homomorphisms
+# Units along ring homomorphisms
 
 A surjective ring homomorphism whose kernel consists of nilpotent elements reflects units
 (`RingHom.isLocalHom_of_surjective_of_isNilpotent_ker`, and
@@ -25,7 +26,9 @@ A surjective ring homomorphism whose kernel consists of nilpotent elements refle
 rings need not be commutative. Here unit reflection is Mathlib's `IsLocalHom`; neither ring is
 required to be local. If the target is local, so is the source
 (`RingHom.isLocalRing_of_surjective_of_isNilpotent_ker`, and
-`RingHom.isLocalRing_of_surjective_of_isNilpotent_ker'` for a nilpotent kernel ideal).
+`RingHom.isLocalRing_of_surjective_of_isNilpotent_ker'` for a nilpotent kernel ideal). Surjectivity
+is not needed when the target has finitely many units, for instance when it is a finite field
+(`RingHom.isLocalHom_of_finite_units_of_isNilpotent_ker`).
 
 Together with Mathlib's kernel containment for unit-reflecting maps, this allows unit reflection
 to propagate through inverse systems with locally nilpotent transition kernels. Elementwise
@@ -83,6 +86,16 @@ theorem isLocalHom_of_surjective_of_isNilpotent_ker' {R S : Type*} [Ring R] [Rin
   let ⟨n, hn⟩ := hnil
   f.isLocalHom_of_surjective_of_isNilpotent_ker hf fun x hx =>
     ⟨n, by simpa [hn] using Ideal.pow_mem_pow (mem_ker.mpr hx) n⟩
+
+/-- A ring homomorphism with elementwise nilpotent kernel reflects units when its target has
+finitely many units: a power of a preimage of a unit differs from `1` by an element of the
+kernel. -/
+theorem isLocalHom_of_finite_units_of_isNilpotent_ker {R S : Type*} [Ring R] [Ring S]
+    [_root_.Finite Sˣ] (f : R →+* S) (hnil : ∀ x, f x = 0 → IsNilpotent x) : IsLocalHom f where
+  map_nonunit a ha := by
+    obtain ⟨n, hn, hpow⟩ := isOfFinOrder_iff_pow_eq_one.1 (isOfFinOrder_iff_isUnit.2 ha)
+    have h := (hnil (a ^ n - 1) (by rw [map_sub, map_pow, hpow, map_one, sub_self])).isUnit_add_one
+    exact (isUnit_pow_iff hn.ne').1 (by simpa using h)
 
 /-- A ring with a surjective homomorphism onto a local ring whose kernel consists of nilpotent
 elements is local. For instance, a ring is local when it surjects onto a field with nilpotent

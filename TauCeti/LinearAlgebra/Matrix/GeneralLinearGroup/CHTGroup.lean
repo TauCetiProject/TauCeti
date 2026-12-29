@@ -5,15 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.PGroup
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.RepresentationTheory.Invariants
+public import Mathlib.RingTheory.Nilpotent.Lemmas
 public import TauCeti.Algebra.MonoidAlgebra.CyclicTwo
 public import TauCeti.Data.ZMod.MonoidHomEquiv
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import Mathlib.LinearAlgebra.Matrix.Transvection
 import TauCeti.Algebra.Lie.Matrix.NegTranspose
+import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.GroupTheory.SemidirectProduct.CyclicTwo
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.PGroup
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut.InverseTranspose
 
 /-!
@@ -44,10 +48,19 @@ as the image of a complex conjugation under an odd polarized representation must
 `m = 1` and `S` is symmetric
 (`TauCeti.CHTGroup.inl_mul_j_sq_eq_one_and_multiplier_eq_neg_one_iff`).
 
+The square of every element `γ` lies in the identity component, `γ² = (h_γ, ν(γ)²)` with
+`h_γ ∈ GL_n(R)` (`TauCeti.CHTGroup.squareGL`). For `γ` outside the identity component the
+conjugacy class of `h_γ` in `GL_n(R)` depends only on that of `γ` in `𝒢_n(R)`
+(`TauCeti.CHTGroup.exists_squareGL_conj_eq`); inside it, conjugation by `j` replaces `h_γ` by
+`ν(γ)²` times its inverse transpose. The eigenvalues of `h_γ` are what conditions on Frobenius
+elements at inert places of `F⁺` refer to, since the square of such an element is a Frobenius
+element of `F`.
+
 ## Main definitions
 
 * `TauCeti.CHTGroup n R`: the group `𝒢_n(R)`, with `TauCeti.CHTGroup.j` the element `j`.
 * `TauCeti.CHTGroup.multiplier`: the multiplier character `ν : 𝒢_n(R) →* Rˣ`.
+* `TauCeti.CHTGroup.squareGL`: the component `h_γ` of `γ²` in `GL_n(R)`.
 * `TauCeti.CHTGroup.map`: the homomorphism `𝒢_n(R) →* 𝒢_n(S)` induced by `R →+* S`.
 * `TauCeti.CHTGroup.adjoint`: the adjoint representation of `𝒢_n(R)` on `Mₙ(R)`.
 
@@ -64,6 +77,11 @@ as the image of a complex conjugation under an odd polarized representation must
   and `TauCeti.CHTGroup.adjoint_map`: functoriality in the coefficient ring.
 * `TauCeti.CHTGroup.mem_ker_map_iff`: the kernel of `𝒢_n(R) → 𝒢_n(S)` consists of the elements
   of the identity component whose components both map to `1`.
+* `TauCeti.CHTGroup.isPGroup_ker_map`: the kernel of `𝒢_n(R) → 𝒢_n(S)` is a `p`-group when the
+  kernel of `R → S` consists of nilpotent elements and contains `p`.
+* `TauCeti.CHTGroup.sq_eq_inl`: `γ² = (h_γ, ν(γ)²)`.
+* `TauCeti.CHTGroup.exists_squareGL_conj_eq`: for `γ` outside the identity component, conjugating
+  `γ` conjugates `h_γ` by an element of `GL_n(R)`.
 * `TauCeti.CHTGroup.mem_invariants_adjoint_iff`: the invariants of `Mₙ(R)` are the scalars `a · 1`
   with `2a = 0`; hence `TauCeti.CHTGroup.invariants_adjoint_eq_bot` when `2` is not a zero divisor
   and `TauCeti.CHTGroup.scalar_mem_invariants_adjoint` when `2 = 0`.
@@ -244,6 +262,71 @@ theorem inl_mul_j_sq (S : GL n R) (m : Rˣ) :
     simp [Units.val_smul]
   · simp [sq]
 
+section squareGL
+
+/-- The component `h_γ` in `GL_n(R)` of the square `γ²` of an element `γ` of `𝒢_n(R)`; the square
+lies in the identity component (`TauCeti.CHTGroup.sq_eq_inl`). For `γ = (B, b) j` this is
+`b B (B⁻¹)ᵀ`, not the square of `B`. -/
+noncomputable def squareGL (x : CHTGroup n R) : GL n R := (x ^ 2).left.1
+
+/-- The square of an element of `𝒢_n(R)` is `(h_γ, ν(γ)²)`. -/
+theorem sq_eq_inl (x : CHTGroup n R) : x ^ 2 = inl (squareGL x, multiplier x ^ 2) := by
+  have hr : (x ^ 2).right = 1 := by
+    rw [sq, mul_right]
+    rcases Multiplicative.eq_one_or_eq_ofAdd_one x.right with h | h <;>
+      simp [h, ofAdd_one_mul_ofAdd_one]
+  have hx : x ^ 2 = inl (x ^ 2).left := by ext <;> simp [hr]
+  rw [← map_pow, hx, multiplier_inl, squareGL, ← hx]
+
+/-- `h_γ = g²` for `γ = (g, μ)` in the identity component. -/
+@[simp]
+theorem squareGL_inl (x : GL n R × Rˣ) : squareGL (inl x : CHTGroup n R) = x.1 ^ 2 := by
+  rw [squareGL, ← map_pow, left_inl, Prod.pow_fst]
+
+/-- `h_γ = m S (S⁻¹)ᵀ` for `γ = (S, m) j`. -/
+@[simp]
+theorem squareGL_inl_mul_j (x : GL n R × Rˣ) :
+    squareGL (inl x * j n R) = x.2 • (x.1 * inverseTranspose x.1) := by
+  rw [squareGL, inl_mul_j_sq, left_inl]
+
+/-- `h_1 = 1`. -/
+@[simp]
+theorem squareGL_one : squareGL (1 : CHTGroup n R) = 1 := by
+  rw [← map_one inl, squareGL_inl, Prod.fst_one, one_pow]
+
+/-- `h_{γ^k} = h_γ ^ k`. -/
+@[simp]
+theorem squareGL_pow (x : CHTGroup n R) (k : ℕ) : squareGL (x ^ k) = squareGL x ^ k := by
+  rw [squareGL, pow_right_comm, sq_eq_inl, ← map_pow, left_inl, Prod.pow_fst]
+
+/-- For `γ` outside the identity component, a conjugate of `γ` in `𝒢_n(R)` has square with
+`GL_n(R)`-component conjugate to that of `γ²` in `GL_n(R)`. This fails in the identity component,
+where conjugation by `j` replaces `g²` by a multiple of its inverse transpose. -/
+theorem exists_squareGL_conj_eq {x : CHTGroup n R} (hx : x.right ≠ 1) (z : CHTGroup n R) :
+    ∃ g : GL n R, squareGL (z * x * z⁻¹) = g * squareGL x * g⁻¹ := by
+  have key (w : GL n R × Rˣ) :
+      squareGL (inl w * x * (inl w)⁻¹) = w.1 * squareGL x * w.1⁻¹ := by
+    rw [squareGL, conj_pow, sq_eq_inl, ← map_inv, ← map_mul, ← map_mul, left_inl]
+    simp
+  rcases eq_inl_or_eq_inl_mul_j z with hz | hz
+  · exact ⟨z.left.1, by rw [← key, ← hz]⟩
+  · -- `z` and `x` both lie outside the identity component, so `z = w x` with `w` inside it, and
+    -- `x` commutes with itself.
+    have hr : (z * x⁻¹).right = 1 := by
+      have hzr : z.right = .ofAdd 1 := by rw [hz]; simp
+      have hxr := (Multiplicative.eq_one_or_eq_ofAdd_one x.right).resolve_left hx
+      rw [mul_right, inv_right, hzr, hxr, mul_inv_cancel]
+    have hw : z = inl (z * x⁻¹).left * x := by
+      rw [← mul_inv_eq_iff_eq_mul]
+      ext <;> simp [hr]
+    refine ⟨(z * x⁻¹).left.1, ?_⟩
+    rw [← key]
+    congr 1
+    conv_lhs => rw [hw]
+    group
+
+end squareGL
+
 section map
 
 variable {S T : Type*} [CommRing S] [CommRing T]
@@ -288,6 +371,29 @@ theorem mem_ker_map_iff (f : R →+* S) {x : CHTGroup n R} :
       Units.map (f : R →* S) x.left.2 = 1 := by
   rw [MonoidHom.mem_ker, SemidirectProduct.ext_iff, left_map, right_map, one_left, one_right,
     Prod.ext_iff, Prod.fst_one, Prod.snd_one, and_comm]
+
+/-- **Reduction of `𝒢_n` has `p`-group kernel.** If the kernel of `f : R →+* S` consists of
+nilpotent elements and contains `p`, for instance for `S` the residue field, of characteristic `p`,
+of an Artinian local ring `R`, then the kernel of `𝒢_n(R) → 𝒢_n(S)` is a `p`-group. -/
+theorem isPGroup_ker_map {p : ℕ} (f : R →+* S) (hf : RingHom.ker f ≤ nilradical R)
+    (hp : f p = 0) : IsPGroup p (map f : CHTGroup n R →* CHTGroup n S).ker := by
+  rintro ⟨x, hx⟩
+  obtain ⟨hr, hg, hu⟩ := (mem_ker_map_iff f).1 hx
+  obtain ⟨a, ha⟩ := ((GeneralLinearGroup.isPGroup_ker_map f hf hp).prod
+    (IsPGroup.ker_unitsMap f (fun _ h ↦ mem_nilradical.1 (hf h)) hp))
+    (⟨x.left.1, hg⟩, ⟨x.left.2, hu⟩)
+  have hl : x.left ^ p ^ a = 1 := Prod.ext (congrArg (fun y ↦ (y.1 : GL n R)) ha)
+    (congrArg (fun y ↦ (y.2 : Rˣ)) ha)
+  have hxl : x = inl x.left := by ext <;> simp [hr]
+  refine ⟨a, Subtype.ext ?_⟩
+  calc x ^ p ^ a = inl x.left ^ p ^ a := by rw [← hxl]
+    _ = 1 := by rw [← map_pow, hl, map_one]
+
+/-- The component of the square in `GL_n` is natural in the coefficient ring. -/
+@[simp]
+theorem squareGL_map (f : R →+* S) (x : CHTGroup n R) :
+    squareGL (map f x) = GeneralLinearGroup.map f (squareGL x) := by
+  rw [squareGL, ← map_pow, left_map, squareGL]
 
 /-- The multiplier is natural in the coefficient ring. -/
 @[simp]

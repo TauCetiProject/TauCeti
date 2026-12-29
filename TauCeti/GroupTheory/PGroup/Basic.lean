@@ -60,8 +60,13 @@ that a homomorphism into a pro-`p` group kills their intersection.
   characteristic `p`.
 * `IsPGroup.coprime_relIndex_of_not_sq_dvd`: a nontrivial `p`-subgroup of a group whose order is
   not divisible by `p ^ 2` has index prime to `p`.
-* `IsPGroup.of_isNilpotent_sub_one`: if `p = 0` in a ring, a subgroup of its units consisting of
-  unipotent elements is a `p`-group.
+* `IsPGroup.of_isNilpotent_sub_one`: if `p` is nilpotent in a ring, a subgroup of its units
+  consisting of unipotent elements is a `p`-group.
+* `IsPGroup.ker_unitsMap`: the kernel of `Aˣ → Bˣ` is a `p`-group when the kernel of `A → B`
+  consists of nilpotent elements and contains `p`.
+* `IsPGroup.exists_pow_map_eq_and_orderOf_eq`: along a homomorphism whose kernel is a `p`-group, an
+  element whose image has order prime to `p` has a power with the same image and the order of that
+  image.
 * `TauCeti.disjoint_of_not_dvd_natCard_of_isPGroup`: a `p`-group meets a subgroup of order prime
   to `p` trivially.
 * `IsPGroup.subsingleton_of_coprime`, `IsAddPGroup.subsingleton_of_coprime`,
@@ -150,6 +155,29 @@ theorem _root_.IsPGroup.prod (hG : IsPGroup p G) (hH : IsPGroup p H) :
   obtain ⟨m, hm⟩ := hG g
   obtain ⟨n, hn⟩ := hH h
   exact ⟨m + n, Prod.ext (by simp [pow_add, pow_mul, hm]) (by simp [pow_add, pow_mul', hn])⟩
+
+/-- If the kernels of `f` and `g` are `p`-groups, so is the kernel of `f × g`. -/
+theorem _root_.IsPGroup.ker_prodMap {G' H' : Type*} [Group G'] [Group H'] {f : G →* G'}
+    {g : H →* H'} (hf : IsPGroup p f.ker) (hg : IsPGroup p g.ker) :
+    IsPGroup p (f.prodMap g).ker := by
+  rw [MonoidHom.ker_prodMap]
+  exact (hf.prod hg).of_equiv (Subgroup.prodEquiv _ _).symm
+
+/-- **Lifting elements of order prime to `p`.** If the kernel of `f : G →* G'` is a `p`-group and
+the image of `g` has order prime to `p`, then some power of `g` has the same image as `g` and the
+same order as that image. -/
+theorem _root_.IsPGroup.exists_pow_map_eq_and_orderOf_eq {G' : Type*} [Group G'] {f : G →* G'}
+    (hf : IsPGroup p f.ker) {g : G} (hg : (orderOf (f g)).Coprime p) :
+    ∃ k : ℕ, f (g ^ k) = f g ∧ orderOf (g ^ k) = orderOf (f g) := by
+  obtain ⟨j, hj⟩ := hf ⟨g ^ orderOf (f g), by rw [MonoidHom.mem_ker, map_pow, pow_orderOf_eq_one]⟩
+  -- Take `k` congruent to `1` modulo the order of the image and to `0` modulo `p ^ j`.
+  obtain ⟨k, hk1, hk0⟩ := Nat.chineseRemainder (hg.pow_right j) 1 0
+  have hfk : f (g ^ k) = f g := by
+    rw [map_pow, pow_eq_pow_iff_modEq.2 hk1, pow_one]
+  refine ⟨k, hfk, Nat.dvd_antisymm (orderOf_dvd_of_pow_eq_one ?_) (hfk ▸ orderOf_map_dvd f _)⟩
+  obtain ⟨c, rfl⟩ := (Nat.modEq_zero_iff_dvd).1 hk0
+  have hj' : (g ^ orderOf (f g)) ^ p ^ j = 1 := congrArg Subtype.val hj
+  rw [← pow_mul, mul_comm, pow_mul, pow_mul, hj', one_pow]
 
 /-- Finitely supported functions into an additive `p`-group form an additive `p`-group. -/
 theorem _root_.IsAddPGroup.finsupp {ι M : Type*} [AddGroup M] {p : ℕ}
@@ -256,14 +284,27 @@ theorem _root_.IsPGroup.coprime_relIndex_of_not_sq_dvd [hp : Fact p.Prime] {H K 
   rw [← H.relIndex_mul_card K, inf_of_le_left hHK, pow_two]
   exact mul_dvd_mul hpi hpH
 
-/-- **Unipotent units form a `p`-group in characteristic `p`.** If `p = 0` in a ring `A`, a
-subgroup of `Aˣ` all of whose elements `u` have `u - 1` nilpotent is a `p`-group. -/
-theorem _root_.IsPGroup.of_isNilpotent_sub_one {A : Type*} [Ring A] (hp : (p : A) = 0)
+/-- **Unipotent units form a `p`-group.** If `p` is nilpotent in a ring `A`, for instance if `p = 0`
+in `A`, a subgroup of `Aˣ` all of whose elements `u` have `u - 1` nilpotent is a `p`-group. -/
+theorem _root_.IsPGroup.of_isNilpotent_sub_one {A : Type*} [Ring A] (hp : IsNilpotent (p : A))
     {U : Subgroup Aˣ} (hU : ∀ u ∈ U, IsNilpotent ((u : A) - 1)) : IsPGroup p U := by
+  obtain ⟨a, ha⟩ := hp
+  -- `p ^ a = 0` in `A`, so `U` is a `p ^ a`-group.
+  refine IsPGroup.of_pow (n := a) ?_
   rintro ⟨u, hu⟩
-  obtain ⟨n, hn⟩ := exists_one_add_pow_eq_one_of_natCast_eq_zero hp (hU u hu)
+  obtain ⟨n, hn⟩ := exists_one_add_pow_eq_one_of_natCast_eq_zero
+    (by rw [Nat.cast_pow, ha] : ((p ^ a : ℕ) : A) = 0) (hU u hu)
   refine ⟨n, Subtype.ext (Units.ext ?_)⟩
   simpa using hn
+
+/-- If the kernel of a ring homomorphism `f : A →+* B` consists of nilpotent elements and contains
+`p`, then the kernel of `Aˣ → Bˣ` is a `p`-group. -/
+theorem _root_.IsPGroup.ker_unitsMap {A B : Type*} [Ring A] [Ring B] (f : A →+* B)
+    (hf : ∀ x, f x = 0 → IsNilpotent x) (hp : f p = 0) :
+    IsPGroup p (Units.map (f : A →* B)).ker := by
+  refine IsPGroup.of_isNilpotent_sub_one (hf _ hp) fun u hu ↦ hf _ ?_
+  have h : f u = 1 := congrArg Units.val hu
+  rw [map_sub, h, map_one, sub_self]
 
 /-- A `p`-group meets a subgroup of order prime to `p` trivially. -/
 theorem disjoint_of_not_dvd_natCard_of_isPGroup [Fact p.Prime] {C Q : Subgroup G}
