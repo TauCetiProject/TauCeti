@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 public import TauCeti.Geometry.Manifold.Multivector.Bivector
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -28,11 +26,11 @@ the model space to `∑ᵢ (α(∂_{pᵢ}) β(∂_{qᵢ}) - α(∂_{qᵢ}) β(�
 restrictions to `F`. On functions it says that the bracket is the sum of the canonical bracket in
 `(p, q)` and the bracket of `θ` in `y`
 (`TauCeti.MultivectorField.IsSplittingChart.apply_mvfderiv_comp`); in particular the coordinates are
-canonical, `{pᵢ, qᵢ} = 1`.
+canonical, `{pᵢ, qⱼ} = δᵢⱼ` (`TauCeti.MultivectorField.IsSplittingChart.apply_mvfderiv_fst_snd`).
 
 A bivector field with a splitting chart and `ι` nonempty does not vanish on the chart domain
 (`TauCeti.MultivectorField.IsSplittingChart.apply_ne_zero`); the zero bivector field has splitting
-charts with `ι` empty (`TauCeti.MultivectorField.isSplittingChart_zero`).
+charts with `ι` empty (`PartialDiffeomorph.isSplittingChart_zero`).
 
 ## References
 
@@ -83,7 +81,8 @@ theorem isSplittingChart_iff : IsSplittingChart π Φ θ ↔
 
 /-- **The zero structure.** Every partial diffeomorphism to `F` is a splitting chart of the zero
 bivector field, with no canonical pairs and zero transverse bivector field. -/
-theorem isSplittingChart_zero [IsEmpty ι]
+@[simp]
+theorem _root_.PartialDiffeomorph.isSplittingChart_zero [IsEmpty ι]
     (Φ : PartialDiffeomorph I 𝓘(ℝ, ((ι → ℝ) × (ι → ℝ)) × F) M (((ι → ℝ) × (ι → ℝ)) × F) ∞) :
     IsSplittingChart (0 : MultivectorField I M 2) Φ 0 := by
   simp [isSplittingChart_iff]
@@ -117,25 +116,33 @@ theorem restrOpen (h : IsSplittingChart π Φ θ) {s : Set M} (hs : IsOpen s) :
   rw [isSplittingChart_iff, PartialDiffeomorph.restrOpen_source, PartialDiffeomorph.coe_restrOpen]
   exact fun x hx ↦ h x hx.1
 
+/-- **The coordinates `(p, q)` of a splitting chart are canonical:** `{pᵢ, qⱼ} = δᵢⱼ`. -/
+theorem apply_mvfderiv_fst_snd (h : IsSplittingChart π Φ θ) {x : M} (hx : x ∈ Φ.source)
+    (i j : ι) : π x ![mvfderiv I (fun z ↦ (Φ z).1.1 i) x, mvfderiv I (fun z ↦ (Φ z).1.2 j) x] =
+      if i = j then 1 else 0 := by
+  -- The coordinates are linear functions of `(p, q, y)`, and the transverse term vanishes on them.
+  let P : ((ι → ℝ) × (ι → ℝ)) × F →L[ℝ] ℝ :=
+    (ContinuousLinearMap.proj i).comp ((ContinuousLinearMap.fst ℝ (ι → ℝ) (ι → ℝ)).comp
+      (.fst ℝ _ F))
+  let Q : ((ι → ℝ) × (ι → ℝ)) × F →L[ℝ] ℝ :=
+    (ContinuousLinearMap.proj j).comp ((ContinuousLinearMap.snd ℝ (ι → ℝ) (ι → ℝ)).comp
+      (.fst ℝ _ F))
+  have hθ : θ (Φ x).2 ![P.comp (.inr ℝ _ F), Q.comp (.inr ℝ _ F)] = 0 :=
+    (θ (Φ x).2).map_coord_zero 0
+      (ContinuousLinearMap.ext fun v ↦ by simp [P] : P.comp (.inr ℝ _ F) = 0)
+  refine (h.apply_mvfderiv_comp hx P Q).trans ?_
+  rw [P.fderiv, Q.fderiv, hθ]
+  simp [P, Q, Pi.single_apply]
+
 /-- A bivector field with at least one canonical pair of coordinates in a splitting chart does not
 vanish on the domain of the chart. -/
 theorem apply_ne_zero [Nonempty ι] (h : IsSplittingChart π Φ θ) {x : M} (hx : x ∈ Φ.source) :
     π x ≠ 0 := by
   intro h0
   obtain ⟨i⟩ := ‹Nonempty ι›
-  -- Evaluate on `dpᵢ` and `dqᵢ`, whose bracket is `1`; the transverse term vanishes on them.
-  let P : ((ι → ℝ) × (ι → ℝ)) × F →L[ℝ] ℝ :=
-    (ContinuousLinearMap.proj i).comp ((ContinuousLinearMap.fst ℝ (ι → ℝ) (ι → ℝ)).comp
-      (.fst ℝ _ F))
-  let Q : ((ι → ℝ) × (ι → ℝ)) × F →L[ℝ] ℝ :=
-    (ContinuousLinearMap.proj i).comp ((ContinuousLinearMap.snd ℝ (ι → ℝ) (ι → ℝ)).comp
-      (.fst ℝ _ F))
-  have hθ : θ (Φ x).2 ![P.comp (.inr ℝ _ F), Q.comp (.inr ℝ _ F)] = 0 :=
-    (θ (Φ x).2).map_coord_zero 0
-      (ContinuousLinearMap.ext fun v ↦ by simp [P] : P.comp (.inr ℝ _ F) = 0)
-  have h1 := h x hx P Q
-  rw [h0, hθ] at h1
-  simp [P, Q, Pi.single_apply] at h1
+  have h1 := h.apply_mvfderiv_fst_snd hx i i
+  rw [h0, ite_eq_left rfl] at h1
+  exact zero_ne_one h1
 
 end IsSplittingChart
 

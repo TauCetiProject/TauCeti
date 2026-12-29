@@ -8,7 +8,6 @@ module
 public import TauCeti.Examples.Geometry.Manifold.Multivector.Bivector
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 public import TauCeti.Geometry.Manifold.Multivector.Splitting.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Multivector.Splitting.Step
 
 /-!
@@ -64,21 +63,20 @@ theorem isSplittingChart_planeCoordEquiv :
     IsSplittingChart planeBivector planeCoordEquiv.toPartialDiffeomorph 0 := by
   rw [isSplittingChart_iff]
   intro z _ α β
-  let ℓ (γ : ((Unit → ℝ) × (Unit → ℝ)) × (Fin 0 → ℝ) →L[ℝ] ℝ) : ℝ × ℝ →L[ℝ] ℝ :=
-    γ.comp (planeCoordEquiv : ℝ × ℝ →L[ℝ] ((Unit → ℝ) × (Unit → ℝ)) × (Fin 0 → ℝ))
-  have hℓ (γ : ((Unit → ℝ) × (Unit → ℝ)) × (Fin 0 → ℝ) →L[ℝ] ℝ) :
-      γ.comp (mvfderiv 𝓘(ℝ, ℝ × ℝ) (planeCoordEquiv.toPartialDiffeomorph (n := ∞)) z) =
-        mvfderiv 𝓘(ℝ, ℝ × ℝ) (.ofContDiff (ℓ γ) (ℓ γ).contDiff : C^∞⟮𝓘(ℝ, ℝ × ℝ), ℝ × ℝ; ℝ⟯) z := by
-    rw [ContinuousLinearEquiv.coe_toPartialDiffeomorph, ContMDiffMap.coe_ofContDiff,
-      mvfderiv_eq_fderiv, mvfderiv_eq_fderiv, ContinuousLinearEquiv.fderiv,
-      ContinuousLinearMap.fderiv]
-    rfl
-  rw [hℓ, hℓ, ← poissonBracket_apply, constWedge_poissonBracket_apply]
   have h1 : planeCoordEquiv (1, 0) = ((Pi.single () 1, 0), 0) :=
     Prod.ext (by ext i <;> simp) (Subsingleton.elim _ _)
   have h2 : planeCoordEquiv (0, 1) = ((0, Pi.single () 1), 0) :=
     Prod.ext (by ext i <;> simp) (Subsingleton.elim _ _)
-  simp only [ℓ, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, h1, h2]
+  let L : ℝ × ℝ →L[ℝ] ((Unit → ℝ) × (Unit → ℝ)) × (Fin 0 → ℝ) := planeCoordEquiv
+  have hL : mvfderiv 𝓘(ℝ, ℝ × ℝ) (planeCoordEquiv.toPartialDiffeomorph (n := ∞)) z = L := by
+    rw [ContinuousLinearEquiv.coe_toPartialDiffeomorph, mvfderiv_eq_fderiv,
+      ContinuousLinearEquiv.fderiv]
+    -- The tangent space of the plane is the plane, by definition.
+    rfl
+  rw [hL]
+  refine (constWedge_apply (1, 0) (0, 1) z ![α.comp L, β.comp L]).trans ?_
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, ContinuousLinearMap.comp_apply, L,
+    ContinuousLinearEquiv.coe_coe, h1, h2]
   simp
   ring
 
@@ -88,7 +86,7 @@ example {z : ℝ × ℝ} (hz : z.1 ≠ 0) :
     ∃ Φ : PartialDiffeomorph 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ((Unit → ℝ) × (Unit → ℝ)) × (Fin 0 → ℝ))
       (ℝ × ℝ) (((Unit → ℝ) × (Unit → ℝ)) × (Fin 0 → ℝ)) ∞,
       z ∈ Φ.source ∧ Φ z = 0 ∧ IsSplittingChart (planeX • planeBivector) Φ 0 := by
-  refine exists_isSplittingChart_zero_of_finrank_eq_two BoundarylessManifold.isInteriorPoint ?_
+  refine BoundarylessManifold.isInteriorPoint.exists_isSplittingChart_zero_of_finrank_eq_two ?_
     (by simp)
   intro h0
   -- At `z` the bracket of `x` and `p` is the first coordinate of `z`.

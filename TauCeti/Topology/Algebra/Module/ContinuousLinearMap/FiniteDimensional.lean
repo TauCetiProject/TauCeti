@@ -9,7 +9,9 @@ public import Mathlib.LinearAlgebra.Dimension.LinearMap
 public import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
 import TauCeti.LinearAlgebra.Dimension.LinearMap
+import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
 # Continuous endomorphisms of a finite-dimensional topological vector space
@@ -44,6 +46,8 @@ Mathlib's `ContinuousLinearMap.isUnit_iff_isUnit_toLinearMap` and
 * `ContinuousLinearMap.exists_rightInverse_mem_of_surjOn`: a continuous linear map that maps a
   subspace onto a finite-dimensional target has a continuous right inverse with values in the
   subspace.
+* `Submodule.exists_continuousLinearMap_ker_eq`: a closed subspace of finite codimension at most
+  the dimension of `F` is the kernel of a continuous linear map to `F`.
 -/
 
 public section
@@ -142,3 +146,19 @@ theorem toContinuousLinearMap_restrict_pow_apply (T : E →ₗ[𝕜] E) {W : Sub
     coe_toContinuousLinearMap, Module.End.pow_restrict, coe_restrict_apply]
 
 end LinearMap
+
+/-- A closed subspace `W` of finite codimension at most the dimension of `F` is the kernel of a
+continuous linear map to `F`. -/
+theorem Submodule.exists_continuousLinearMap_ker_eq.{u, v} {𝕜 : Type*} {E : Type u} {F : Type v}
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [AddCommGroup E] [Module 𝕜 E]
+    [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E] [AddCommGroup F] [Module 𝕜 F]
+    [TopologicalSpace F] [IsTopologicalAddGroup F] [ContinuousSMul 𝕜 F] (W : Submodule 𝕜 E)
+    [IsClosed (W : Set E)] [FiniteDimensional 𝕜 (E ⧸ W)]
+    (h : Module.finrank 𝕜 (E ⧸ W) ≤ Module.finrank 𝕜 F) : ∃ S : E →L[𝕜] F, S.ker = W := by
+  obtain ⟨f, hf⟩ := W.exists_linearMap_ker_eq_of_lift_rank_quotient_le (N := F) <| by
+    rw [← Module.finrank_eq_rank, Cardinal.lift_natCast]
+    exact (Nat.cast_le.2 h).trans ((Cardinal.lift_natCast.{u, v} _).symm.le.trans
+      (Cardinal.lift_le.2 (Cardinal.natCast_toNat_le _)))
+  refine ⟨(LinearMap.toContinuousLinearMap (W.liftQ f hf.ge)).comp W.mkQL, ?_⟩
+  ext v
+  simp [← hf]
