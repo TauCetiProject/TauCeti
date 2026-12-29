@@ -39,6 +39,8 @@ This is not `TauCeti.PrecyclicObject.mixedCone`, the mapping cone of `1 - T : (X
   inclusions of `Xₙ₊₁` in the terms of degrees `n` and `n + 1`.
 * `TauCeti.PrecyclicObject.normConeXZeroIso`, `TauCeti.PrecyclicObject.normConeXSuccIso`: the terms
   of the norm cone.
+* `TauCeti.PrecyclicObject.normConeDesc`: the chain map out of the norm cone with given values on
+  the summands.
 * `TauCeti.PrecyclicObject.normConeFunctor`: the norm cone as a functor.
 * `TauCeti.PrecyclicObject.normConeToHochschild`: the chain map from the norm cone to `(X, b)`.
 
@@ -189,6 +191,44 @@ lemma normCone_hom_ext {K : ChainComplex C ℕ} {f g : X.normCone ⟶ K}
   · exact normCone_X_zero_hom_ext (h₁ 0)
   · exact normCone_X_succ_hom_ext (h₁ (n + 1)) (h₂ n)
 
+/-! ### Chain maps out of the norm cone -/
+
+section Desc
+
+variable {X} {K : ChainComplex C ℕ} (f : ∀ n, X.obj (n + 1) ⟶ K.X n)
+  (g : ∀ n, X.obj (n + 1) ⟶ K.X (n + 1))
+  (hf : ∀ n, f (n + 1) ≫ K.d (n + 1) n = X.barBoundary (n + 1) ≫ f n)
+  (hg₀ : g 0 ≫ K.d 1 0 = -((X.cyclicNorm 1).asHom ≫ f 0))
+  (hg : ∀ n, g (n + 1) ≫ K.d (n + 1 + 1) (n + 1) =
+    -((X.cyclicNorm (n + 1 + 1)).asHom ≫ f (n + 1)) - X.hochschildBoundary (n + 1) ≫ g n)
+
+/-- The chain map out of the norm cone given by `f` on the summands of the bar complex and by `g` on
+the summands of the Hochschild complex. The hypotheses say that it commutes with the differential
+`(x, y) ↦ (b' x - N y, - b y)`. By `normCone_hom_ext`, every chain map out of the norm cone is of
+this form in a unique way. -/
+noncomputable def normConeDesc : X.normCone ⟶ K where
+  f
+    | 0 => X.normConeXZeroIso.hom ≫ f 0
+    | n + 1 => (X.normConeXSuccIso n).hom ≫ biprod.desc (f (n + 1)) (g n)
+  comm' := by
+    rintro _ (_ | n) rfl
+    · exact normCone_X_succ_hom_ext (by simp [hf]) (by simp [hg₀])
+    · exact normCone_X_succ_hom_ext (by simp [hf]) (by simp [hg])
+
+/-- On the summands of the bar complex, `normConeDesc f g` is `f`. -/
+@[reassoc (attr := simp)]
+lemma normConeInBar_normConeDesc :
+    X.normConeInBar n ≫ (normConeDesc f g hf hg₀ hg).f n = f n := by
+  cases n <;> simp [normConeDesc]
+
+/-- On the summands of the Hochschild complex, `normConeDesc f g` is `g`. -/
+@[reassoc (attr := simp)]
+lemma normConeInHochschild_normConeDesc :
+    X.normConeInHochschild n ≫ (normConeDesc f g hf hg₀ hg).f (n + 1) = g n := by
+  simp [normConeDesc]
+
+end Desc
+
 /-! ### Functoriality -/
 
 variable {X}
@@ -235,72 +275,41 @@ noncomputable def normConeFunctor : PrecyclicObject C ⥤ ChainComplex C ℕ whe
 
 variable (X)
 
-/-- The chain map from `(X, b')` without its term of degree `0` to `(X, b)` which is `b'` in degree
-`0` and vanishes in the other degrees. -/
-private def truncateBarToHochschild :
-    ChainComplex.truncate.obj X.barComplex ⟶ X.hochschildComplex where
-  f
-    | 0 => X.barBoundary 0
-    | _ + 1 => 0
-  comm' := by
-    rintro _ (_ | n) rfl <;> simp
-
-omit [HasBinaryBiproducts C] in
-/-- In degree `0`, `truncateBarToHochschild` is `b'`. -/
-private lemma truncateBarToHochschild_f_zero :
-    X.truncateBarToHochschild.f 0 = X.barBoundary 0 := rfl
-
-omit [HasBinaryBiproducts C] in
-/-- In positive degrees, `truncateBarToHochschild` vanishes. -/
-private lemma truncateBarToHochschild_f_succ : X.truncateBarToHochschild.f (n + 1) = 0 := rfl
-
-/-- The homotopy defining the chain map from the norm cone to `(X, b)`: up to sign, the identity of
-`Xₙ₊₁`. -/
-private def truncateNormHomotopy :
-    Homotopy ((-(ChainComplex.truncate.map X.cyclicNormHom)) ≫ X.truncateBarToHochschild) 0 where
-  hom i j := if h : i + 1 = j then (-1 : ℤ) ^ (i + 1) • eqToHom (congrArg X.obj h) else 0
-  zero i j h := dite_eq_right h
-  comm n := by
-    rw [prevD_eq _ (show (ComplexShape.down ℕ).Rel (n + 1) n from rfl)]
-    cases n with
-    | zero =>
-      have h : (X.cyclicNorm 1).asHom ≫ X.barBoundary 0 = X.hochschildBoundary 0 := by
-        rw [cyclicNorm_comp_barBoundary, cyclicNorm_def]
-        simp
-      rw [dNext_eq_zero _ _ (by simp)]
-      simp [truncateBarToHochschild_f_zero, h]
-    | succ n =>
-      rw [dNext_eq _ (show (ComplexShape.down ℕ).Rel (n + 1) n from rfl)]
-      simp [truncateBarToHochschild_f_succ, pow_succ]
-
 /-- The chain map from the norm cone of `X` to its Hochschild complex `(X, b)`: it is
 `b' : X₁ ⟶ X₀` in degree `0`, and in degree `n > 0` it is `(-1)ⁿ` times the projection of
 `Xₙ₊₁ ⊕ Xₙ` to `Xₙ`. -/
 noncomputable def normConeToHochschild : X.normCone ⟶ X.hochschildComplex :=
-  desc _ X.truncateBarToHochschild X.truncateNormHomotopy
+  normConeDesc
+    (fun
+      | 0 => X.barBoundary 0
+      | _ + 1 => 0)
+    (fun n ↦ (-1 : ℤ) ^ (n + 1) • 𝟙 (X.obj (n + 1)))
+    (by rintro (_ | n) <;> simp)
+    (by
+      rw [cyclicNorm_comp_barBoundary, cyclicNorm_def]
+      simp)
+    (fun n ↦ by simp [pow_succ])
 
 /-- In degree `0`, the map from the norm cone to the Hochschild complex is `b'`. -/
 @[reassoc (attr := simp)]
 lemma normConeInBar_zero_normConeToHochschild :
-    X.normConeInBar 0 ≫ X.normConeToHochschild.f 0 = X.barBoundary 0 := by
-  simp only [normCone, normConeInBar, normConeToHochschild, inrX_desc_f,
-    truncateBarToHochschild_f_zero]
+    X.normConeInBar 0 ≫ X.normConeToHochschild.f 0 = X.barBoundary 0 :=
+  normConeInBar_normConeDesc ..
 
 /-- In positive degrees, the map from the norm cone to the Hochschild complex vanishes on the
 summands of the bar complex. -/
 @[reassoc (attr := simp)]
 lemma normConeInBar_succ_normConeToHochschild :
-    X.normConeInBar (n + 1) ≫ X.normConeToHochschild.f (n + 1) = 0 := by
-  simp only [normCone, normConeInBar, normConeToHochschild, inrX_desc_f,
-    truncateBarToHochschild_f_succ]
+    X.normConeInBar (n + 1) ≫ X.normConeToHochschild.f (n + 1) = 0 :=
+  normConeInBar_normConeDesc ..
 
 /-- On the summands of the Hochschild complex, the map from the norm cone to the Hochschild complex
 is the identity up to sign. -/
 @[reassoc (attr := simp)]
 lemma normConeInHochschild_normConeToHochschild :
     X.normConeInHochschild n ≫ X.normConeToHochschild.f (n + 1) =
-      (-1 : ℤ) ^ (n + 1) • 𝟙 (X.obj (n + 1)) := by
-  simp [normCone, normConeInHochschild, normConeToHochschild, truncateNormHomotopy]
+      (-1 : ℤ) ^ (n + 1) • 𝟙 (X.obj (n + 1)) :=
+  normConeInHochschild_normConeDesc ..
 
 variable {X} in
 /-- The map from the norm cone to the Hochschild complex is natural. -/
@@ -352,14 +361,10 @@ private lemma exists_comp_normConeInBar_eq {n : ℕ} {A : C} (z : A ⟶ X.normCo
     -- `z = (y, u)`, and the map to the Hochschild complex sends `z` to `u`, up to sign
     obtain ⟨y, u, rfl⟩ : ∃ (y : A ⟶ X.obj (n + 1 + 1)) (u : A ⟶ X.obj (n + 1)),
         z = y ≫ X.normConeInBar (n + 1) + u ≫ X.normConeInHochschild n := by
-      -- the norm cone and its inclusions are those of the mapping cone of `-N` by definition
-      obtain ⟨p, q, h⟩ : ∃ (p : X.normCone.X (n + 1) ⟶ X.obj (n + 1 + 1))
-          (q : X.normCone.X (n + 1) ⟶ X.obj (n + 1)),
-          p ≫ X.normConeInBar (n + 1) + q ≫ X.normConeInHochschild n = 𝟙 _ :=
-        ⟨_, _, (add_comm _ _).trans <| fstX_inlX_add_sndX_inrX
-          (-(ChainComplex.truncate.map X.cyclicNormHom)) (n + 1) n rfl⟩
-      refine ⟨z ≫ p, z ≫ q, ?_⟩
-      rw [Category.assoc, Category.assoc, ← Preadditive.comp_add, h, Category.comp_id]
+      refine ⟨z ≫ (X.normConeXSuccIso n).hom ≫ biprod.fst,
+        z ≫ (X.normConeXSuccIso n).hom ≫ biprod.snd, ?_⟩
+      rw [← cancel_mono (X.normConeXSuccIso n).hom]
+      ext <;> simp
     have hu : u = 0 := by
       rcases neg_one_pow_eq_or ℤ (n + 1) with h | h <;> simpa [h] using hz
     refine ⟨y, by simp [hu], ?_⟩
