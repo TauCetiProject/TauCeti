@@ -36,16 +36,16 @@ equalities, so that the squares can be pasted.
 
 ## Main definitions
 
-* `CommAlgCat.firstOrderTransportBaseChange`: the square for first-order transport.
-* `CommAlgCat.mixedTransportBaseChange`: the square for mixed transport.
+* `CommAlgCat.firstOrderTransportBaseChangeIso`: the square for first-order transport.
+* `CommAlgCat.mixedTransportBaseChangeIso`: the square for mixed transport.
 
 ## Main results
 
-* `CommAlgCat.mixedTransportIso_trans_mixedTransportBaseChange`: compatibility with the mixed
+* `CommAlgCat.mixedTransportIso_trans_mixedTransportBaseChangeIso`: compatibility with the mixed
   compositors.
-* `CommAlgCat.firstOrderTransportInnerIso_trans_firstOrderTransportBaseChange` and
-  `CommAlgCat.mixedTransportInnerIso_trans_mixedTransportBaseChange`: compatibility with changes of
-  the derivations by inner derivations.
+* `CommAlgCat.firstOrderTransportInnerIso_trans_firstOrderTransportBaseChangeIso` and
+  `CommAlgCat.mixedTransportInnerIso_trans_mixedTransportBaseChangeIso`: compatibility with changes
+  of the derivations by inner derivations.
 
 ## References
 
@@ -85,7 +85,7 @@ variable (h : (restrictCenter k Λ D).firstOrderCharacter e he χ = χ') (hχ : 
 
 /-- **First-order transport commutes with base change** along `g`, where the parameter `e` over `R`
 becomes `e' = g e` over `S`. The comparison is the identity on tensors. -/
-noncomputable def firstOrderTransportBaseChange :
+noncomputable def firstOrderTransportBaseChangeIso :
     relativeDiscreteCentralCharacterBaseChange g hχ ⋙
         (firstOrderTransport.{u} e' _ hD
           (Derivation.firstOrderCharacter_eq_of_comp_eq _ e he hge h hχ hχ')).functor ≅
@@ -97,57 +97,57 @@ noncomputable def firstOrderTransportBaseChange :
 
 /-- The map underlying the base-change comparison of first-order transport is the comparison
 `CommAlgCat.moduleCatBaseChangeCompFirstOrder` for restrictions of scalars. -/
-theorem firstOrderTransportBaseChange_hom_app_hom
+theorem firstOrderTransportBaseChangeIso_hom_app_hom
     (M : (relativeDiscreteCentralCharacterModules.{u} χ).FullSubcategory) :
-    ((firstOrderTransportBaseChange g he hge hD h hχ hχ').hom.app M).hom =
+    ((firstOrderTransportBaseChangeIso g he hge hD h hχ hχ').hom.app M).hom =
       (moduleCatBaseChangeCompFirstOrder g he hge (map_baseChange_apply g.hom D)).hom.app M.obj :=
   (rfl)
 
 /-- The map underlying the inverse base-change comparison of first-order transport is the inverse of
 `CommAlgCat.moduleCatBaseChangeCompFirstOrder`. -/
-theorem firstOrderTransportBaseChange_inv_app_hom
+theorem firstOrderTransportBaseChangeIso_inv_app_hom
     (M : (relativeDiscreteCentralCharacterModules.{u} χ).FullSubcategory) :
-    ((firstOrderTransportBaseChange g he hge hD h hχ hχ').inv.app M).hom =
+    ((firstOrderTransportBaseChangeIso g he hge hD h hχ hχ').inv.app M).hom =
       (moduleCatBaseChangeCompFirstOrder g he hge (map_baseChange_apply g.hom D)).inv.app M.obj :=
   (rfl)
 
 /-- The base-change comparison of first-order transport is the identity on tensors. -/
-theorem firstOrderTransportBaseChange_hom_app_hom_hom_tmul
+theorem firstOrderTransportBaseChangeIso_hom_app_hom_hom_tmul
     (M : (relativeDiscreteCentralCharacterModules.{u} χ).FullSubcategory) (s : S) (m : M.obj) :
-    ((firstOrderTransportBaseChange g he hge hD h hχ hχ').hom.app M).hom.hom
+    ((firstOrderTransportBaseChangeIso g he hge hD h hχ hχ').hom.app M).hom.hom
         (moduleCatBaseChangeTmul Λ g s m) =
       moduleCatBaseChangeTmul Λ g s
         (N := ((firstOrderTransport.{u} e he hD h).functor.obj M).obj) m := by
   have h₁ := moduleCatBaseChangeCompFirstOrder_hom_app_hom_tmul g he hge
     (map_baseChange_apply g.hom D) M.obj s m
-  rw [firstOrderTransportBaseChange_hom_app_hom]
+  rw [firstOrderTransportBaseChangeIso_hom_app_hom]
   -- The modules underlying the transport and the base change of `M` are the restriction of scalars
   -- and the base change of `M.obj`, by definition, so `h₁` is the goal up to unfolding.
   exact h₁
 
 /-- The inverse base-change comparison of first-order transport is the identity on tensors. -/
-theorem firstOrderTransportBaseChange_inv_app_hom_hom_tmul
+theorem firstOrderTransportBaseChangeIso_inv_app_hom_hom_tmul
     (M : (relativeDiscreteCentralCharacterModules.{u} χ).FullSubcategory) (s : S) (m : M.obj) :
-    ((firstOrderTransportBaseChange g he hge hD h hχ hχ').inv.app M).hom.hom
+    ((firstOrderTransportBaseChangeIso g he hge hD h hχ hχ').inv.app M).hom.hom
         (moduleCatBaseChangeTmul Λ g s
           (N := ((firstOrderTransport.{u} e he hD h).functor.obj M).obj) m) =
       moduleCatBaseChangeTmul Λ g s m := by
   have h₁ := moduleCatBaseChangeCompFirstOrder_inv_app_hom_tmul g he hge
     (map_baseChange_apply g.hom D) M.obj s m
-  rw [firstOrderTransportBaseChange_inv_app_hom]
+  rw [firstOrderTransportBaseChangeIso_inv_app_hom]
   -- The modules underlying the transport and the base change of `M` are the restriction of scalars
   -- and the base change of `M.obj`, by definition, so `h₁` is the goal up to unfolding.
   exact h₁
 
 /-- **Base change is compatible with inner changes of the derivation**: the comparison over `S`
 given by `b` corresponds to the comparison over `R` given by `b`. -/
-theorem firstOrderTransportInnerIso_trans_firstOrderTransportBaseChange (b : Λ)
+theorem firstOrderTransportInnerIso_trans_firstOrderTransportBaseChangeIso (b : Λ)
     (hb : D' = D + innerDerivation k b) :
     Functor.isoWhiskerLeft (relativeDiscreteCentralCharacterBaseChange.{w, v, u} g hχ)
         (firstOrderTransportInnerIso e' _ hD hD'
           (Derivation.firstOrderCharacter_eq_of_comp_eq _ e he hge h hχ hχ') b hb) ≪≫
-        firstOrderTransportBaseChange g he hge hD' _ hχ hχ' =
-      firstOrderTransportBaseChange g he hge hD h hχ hχ' ≪≫
+        firstOrderTransportBaseChangeIso g he hge hD' _ hχ hχ' =
+      firstOrderTransportBaseChangeIso g he hge hD h hχ hχ' ≪≫
         Functor.isoWhiskerRight (firstOrderTransportInnerIso e he hD hD' h b hb)
           (relativeDiscreteCentralCharacterBaseChange g hχ') := by
   have he' : e' * e' = 0 := by rw [← hge, ← map_mul, he, map_zero]
@@ -158,8 +158,8 @@ theorem firstOrderTransportInnerIso_trans_firstOrderTransportBaseChange (b : Λ)
       (map_baseChange_apply g.hom D) (b := 1 ⊗ₜ[k] b) (b' := 1 ⊗ₜ[k] b) (by simp)
       (baseChange_eq_add_innerDerivation R hb) (baseChange_eq_add_innerDerivation S hb))
     (firstOrderTransportInnerIso_hom_app_hom e' he' b hb)
-    (firstOrderTransportBaseChange_hom_app_hom g he hge hD' _ hχ hχ')
-    (firstOrderTransportBaseChange_hom_app_hom g he hge hD h hχ hχ')
+    (firstOrderTransportBaseChangeIso_hom_app_hom g he hge hD' _ hχ hχ')
+    (firstOrderTransportBaseChangeIso_hom_app_hom g he hge hD h hχ hχ')
     (firstOrderTransportInnerIso_hom_app_hom e he b hb)
 
 end FirstOrder
@@ -172,7 +172,7 @@ variable (h : (restrictCenter k Λ ⁅D, E⁆).firstOrderCharacter (e * f)
 
 /-- **Mixed transport commutes with base change** along `g`, where the parameters `e` and `f` over
 `R` become `e' = g e` and `f' = g f` over `S`. The comparison is the identity on tensors. -/
-noncomputable def mixedTransportBaseChange :
+noncomputable def mixedTransportBaseChangeIso :
     relativeDiscreteCentralCharacterBaseChange g hχ ⋙
         mixedTransport.{u} (e := e') (f := f') (by rw [← hge, ← map_mul, he, map_zero])
           (by rw [← hgf, ← map_mul, hf, map_zero]) hD hE
@@ -186,46 +186,46 @@ noncomputable def mixedTransportBaseChange :
 
 /-- The map underlying the base-change comparison of mixed transport is the comparison
 `CommAlgCat.moduleCatBaseChangeCompMixed` for mixed restrictions of scalars. -/
-theorem mixedTransportBaseChange_hom_app_hom
+theorem mixedTransportBaseChangeIso_hom_app_hom
     (M : (relativeDiscreteCentralCharacterModules.{u} χ).FullSubcategory) :
-    ((mixedTransportBaseChange g he hf hge hgf hD hE h hχ hχ').hom.app M).hom =
+    ((mixedTransportBaseChangeIso g he hf hge hgf hD hE h hχ hχ').hom.app M).hom =
       (moduleCatBaseChangeCompMixed g he hf hge hgf (map_baseChange_apply g.hom D)
         (map_baseChange_apply g.hom E)).hom.app M.obj :=
   (rfl)
 
 /-- The map underlying the inverse base-change comparison of mixed transport is the inverse of
 `CommAlgCat.moduleCatBaseChangeCompMixed`. -/
-theorem mixedTransportBaseChange_inv_app_hom
+theorem mixedTransportBaseChangeIso_inv_app_hom
     (M : (relativeDiscreteCentralCharacterModules.{u} χ).FullSubcategory) :
-    ((mixedTransportBaseChange g he hf hge hgf hD hE h hχ hχ').inv.app M).hom =
+    ((mixedTransportBaseChangeIso g he hf hge hgf hD hE h hχ hχ').inv.app M).hom =
       (moduleCatBaseChangeCompMixed g he hf hge hgf (map_baseChange_apply g.hom D)
         (map_baseChange_apply g.hom E)).inv.app M.obj :=
   (rfl)
 
 /-- The base-change comparison of mixed transport is the identity on tensors. -/
-theorem mixedTransportBaseChange_hom_app_hom_hom_tmul
+theorem mixedTransportBaseChangeIso_hom_app_hom_hom_tmul
     (M : (relativeDiscreteCentralCharacterModules.{u} χ).FullSubcategory) (s : S) (m : M.obj) :
-    ((mixedTransportBaseChange g he hf hge hgf hD hE h hχ hχ').hom.app M).hom.hom
+    ((mixedTransportBaseChangeIso g he hf hge hgf hD hE h hχ hχ').hom.app M).hom.hom
         (moduleCatBaseChangeTmul Λ g s (N := M.obj) m) =
       moduleCatBaseChangeTmul Λ g s
         (N := (mixedRestriction he hf (baseChange R D) (baseChange R E)).obj M.obj) m := by
   have h₁ := moduleCatBaseChangeCompMixed_hom_app_hom_tmul g he hf hge hgf
     (map_baseChange_apply g.hom D) (map_baseChange_apply g.hom E) M.obj s m
-  rw [mixedTransportBaseChange_hom_app_hom]
+  rw [mixedTransportBaseChangeIso_hom_app_hom]
   -- The modules underlying the mixed transport and the base change of `M` are the mixed restriction
   -- and the base change of `M.obj`, by definition, so `h₁` is the goal up to unfolding.
   exact h₁
 
 /-- The inverse base-change comparison of mixed transport is the identity on tensors. -/
-theorem mixedTransportBaseChange_inv_app_hom_hom_tmul
+theorem mixedTransportBaseChangeIso_inv_app_hom_hom_tmul
     (M : (relativeDiscreteCentralCharacterModules.{u} χ).FullSubcategory) (s : S) (m : M.obj) :
-    ((mixedTransportBaseChange g he hf hge hgf hD hE h hχ hχ').inv.app M).hom.hom
+    ((mixedTransportBaseChangeIso g he hf hge hgf hD hE h hχ hχ').inv.app M).hom.hom
         (moduleCatBaseChangeTmul Λ g s
           (N := (mixedRestriction he hf (baseChange R D) (baseChange R E)).obj M.obj) m) =
       moduleCatBaseChangeTmul Λ g s (N := M.obj) m := by
   have h₁ := moduleCatBaseChangeCompMixed_inv_app_hom_tmul g he hf hge hgf
     (map_baseChange_apply g.hom D) (map_baseChange_apply g.hom E) M.obj s m
-  rw [mixedTransportBaseChange_inv_app_hom]
+  rw [mixedTransportBaseChangeIso_inv_app_hom]
   -- The modules underlying the mixed transport and the base change of `M` are the mixed restriction
   -- and the base change of `M.obj`, by definition, so `h₁` is the goal up to unfolding.
   exact h₁
@@ -233,14 +233,14 @@ theorem mixedTransportBaseChange_inv_app_hom_hom_tmul
 /-- **Base change is compatible with the mixed compositors**: under them, the comparison for mixed
 transport is the comparison for first-order transport along the bracket `⁅D, E⁆`, with parameters
 `e * f` and `e' * f'`. -/
-theorem mixedTransportIso_trans_mixedTransportBaseChange
+theorem mixedTransportIso_trans_mixedTransportBaseChangeIso
     (hDE : Continuous ((⁅D, E⁆ : derivationLieAlgebra k Λ) : Module.End k Λ)) :
     Functor.isoWhiskerLeft (relativeDiscreteCentralCharacterBaseChange.{w, v, u} g hχ)
         (mixedTransportIso _ _ (hD := hD) (hE := hE)
           (h := Derivation.firstOrderCharacter_eq_of_comp_eq _ (e * f)
             (by rw [mul_mul_mul_comm, he, zero_mul]) (by rw [map_mul, hge, hgf]) h hχ hχ') hDE) ≪≫
-        mixedTransportBaseChange g he hf hge hgf hD hE h hχ hχ' =
-      firstOrderTransportBaseChange g (by rw [mul_mul_mul_comm, he, zero_mul])
+        mixedTransportBaseChangeIso g he hf hge hgf hD hE h hχ hχ' =
+      firstOrderTransportBaseChangeIso g (by rw [mul_mul_mul_comm, he, zero_mul])
           (by rw [map_mul, hge, hgf]) hDE h hχ hχ' ≪≫
         Functor.isoWhiskerRight (mixedTransportIso he hf (hD := hD) (hE := hE) (h := h) hDE)
           (relativeDiscreteCentralCharacterBaseChange g hχ') := by
@@ -262,23 +262,23 @@ theorem mixedTransportIso_trans_mixedTransportBaseChange
     (α' := ModuleCat.restrictScalarsCongr (by rw [baseChange_lie]) ≪≫
       mixedRestrictionIso he' hf' (baseChange S D) (baseChange S E)) ?_
     (mixedTransportIso_hom_app_hom he' hf' hDE)
-    (mixedTransportBaseChange_hom_app_hom g he hf hge hgf hD hE h hχ hχ')
-    (firstOrderTransportBaseChange_hom_app_hom g hef hgef hDE h hχ hχ')
+    (mixedTransportBaseChangeIso_hom_app_hom g he hf hge hgf hD hE h hχ hχ')
+    (firstOrderTransportBaseChangeIso_hom_app_hom g hef hgef hDE h hχ hχ')
     (mixedTransportIso_hom_app_hom he hf hDE)
   rw [Functor.isoWhiskerLeft_trans, Iso.trans_assoc, key, ← Iso.trans_assoc, hcongr,
     Iso.trans_assoc, ← Functor.isoWhiskerRight_trans]
 
 /-- **Base change is compatible with the comparisons of mixed transports** for changes of both
 derivations by the inner derivations at `b` and `c`. -/
-theorem mixedTransportInnerIso_trans_mixedTransportBaseChange (b c : Λ)
+theorem mixedTransportInnerIso_trans_mixedTransportBaseChangeIso (b c : Λ)
     (hb : D' = D + innerDerivation k b) (hc : E' = E + innerDerivation k c) :
     Functor.isoWhiskerLeft (relativeDiscreteCentralCharacterBaseChange.{w, v, u} g hχ)
         (mixedTransportInnerIso _ _ (hD := hD) (hE := hE) (hD' := hD') (hE' := hE')
           (h := Derivation.firstOrderCharacter_eq_of_comp_eq _ (e * f)
             (by rw [mul_mul_mul_comm, he, zero_mul]) (by rw [map_mul, hge, hgf]) h hχ hχ')
             b c hb hc) ≪≫
-        mixedTransportBaseChange g he hf hge hgf hD' hE' _ hχ hχ' =
-      mixedTransportBaseChange g he hf hge hgf hD hE h hχ hχ' ≪≫
+        mixedTransportBaseChangeIso g he hf hge hgf hD' hE' _ hχ hχ' =
+      mixedTransportBaseChangeIso g he hf hge hgf hD hE h hχ hχ' ≪≫
         Functor.isoWhiskerRight
           (mixedTransportInnerIso he hf (hD := hD) (hE := hE) (hD' := hD') (hE' := hE') (h := h)
             b c hb hc) (relativeDiscreteCentralCharacterBaseChange g hχ') := by
@@ -293,8 +293,8 @@ theorem mixedTransportInnerIso_trans_mixedTransportBaseChange (b c : Λ)
       (baseChange_eq_add_innerDerivation R hb) (baseChange_eq_add_innerDerivation R hc)
       (baseChange_eq_add_innerDerivation S hb) (baseChange_eq_add_innerDerivation S hc))
     (mixedTransportInnerIso_hom_app_hom he' hf' b c hb hc)
-    (mixedTransportBaseChange_hom_app_hom g he hf hge hgf hD' hE' _ hχ hχ')
-    (mixedTransportBaseChange_hom_app_hom g he hf hge hgf hD hE h hχ hχ')
+    (mixedTransportBaseChangeIso_hom_app_hom g he hf hge hgf hD' hE' _ hχ hχ')
+    (mixedTransportBaseChangeIso_hom_app_hom g he hf hge hgf hD hE h hχ hχ')
     (mixedTransportInnerIso_hom_app_hom he hf b c hb hc)
 
 end Mixed
