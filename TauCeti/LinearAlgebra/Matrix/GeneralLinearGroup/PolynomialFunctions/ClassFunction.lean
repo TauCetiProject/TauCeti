@@ -8,16 +8,15 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PolynomialFunctions.Basic
 
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.LinearAlgebra.Matrix.Charpoly.ConjInvariants
 
 /-!
 # Rational class functions on the general linear group
 
 Over an infinite field `k`, a rational function on `GL n k` that is constant on conjugacy classes
-depends only on the characteristic polynomial. In particular it does not distinguish an element
-from its semisimple part, nor a triangular matrix from its diagonal, although these need not be
-conjugate.
+depends only on the characteristic polynomial. In particular it does not distinguish a triangular
+matrix from its diagonal, nor an element from its semisimple part when that part is defined over
+`k`, although these need not be conjugate.
 
 This is Chevalley restriction for `gl_n` (`TauCeti.Matrix.range_charpolyCoeffAlgHom`) applied to
 the numerator of the function: the numerator is a conjugation-invariant polynomial, hence a

@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Character
 
 import TauCeti.LinearAlgebra.Charpoly.DirectSum
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PolynomialFunctions.ClassFunction
 import TauCeti.RepresentationTheory.Character.Charpoly.Basic
-import TauCeti.RepresentationTheory.Charpoly
+import TauCeti.RepresentationTheory.ClassicalGroups.Rational.Charpoly
 
 /-!
 # Eigenvalues and characters of a rational representation at every element
@@ -30,16 +28,13 @@ group, and not only on the diagonal torus.
 
 For `g` in the diagonal torus both formulas hold because `g` acts on the weight space of `l` as the
 scalar `θ ^ l`. The general case reduces to this one: the characteristic polynomial of `ρ g`
-depends only on that of `g`, since its coefficients are rational class functions.
+depends only on that of `g` (`Representation.charpoly_apply_eq_of_charpoly_eq`).
 
 ## Main results
 
 * `Representation.charpoly_diagonal_eq_finprod_finrank_weightSpace`: the characteristic polynomial
   at a point of the diagonal torus, over any field over which the weight characters are distinct and
   the weight spaces span.
-* `Representation.charpoly_apply_eq_of_charpoly_eq`: over an infinite field, if the matrix
-  coefficients of `ρ` are rational functions, then the characteristic polynomial of `ρ g` depends
-  only on that of `g`.
 * `TauCeti.IsRationalRep.charpoly_eq_finprod`: the characteristic polynomial at every element.
 * `TauCeti.IsRationalRep.character_eq_finsum`: the character at every element.
 
@@ -80,42 +75,11 @@ theorem charpoly_diagonal_eq_finprod_finrank_weightSpace (ρ : Representation K 
   rw [LinearMap.charpoly_eq_prod_charpoly_restrict'
     (isInternal_weightSpace_of_iSup_eq_top hchar hρ) (finite_setOf_weightSpace_ne_bot hchar ρ)
     (ρ.mapsTo_diagonal_weightSpace · t)]
-  simp only [restrict_diagonal_weightSpace, LinearMap.charpoly_smul_one]
+  simp only [restrict_diagonal_weightSpace, weightCharHom_apply, LinearMap.charpoly_smul_one]
   refine (finprod_eq_prod_of_mulSupport_subset _ fun l hl => ?_).symm
   rw [Set.Finite.coe_toFinset, Set.mem_ofPred_eq]
   rintro hbot
   exact hl (by simp only [Submodule.finrank_eq_zero.mpr hbot, pow_zero])
-
-/-- If the matrix coefficients of a finite-dimensional representation `ρ` are rational functions on
-`GL n K`, then so are the coefficients of the characteristic polynomial of `ρ g`. -/
-theorem coeff_charpoly_mem_rationalFunctions (ρ : Representation K (GL (Fin n) K) W)
-    (hρ : ∀ (f : Module.Dual K W) (w : W), (fun g => f (ρ g w)) ∈ rationalFunctions K n) (i : ℕ) :
-    (fun g => (ρ g).charpoly.coeff i) ∈ rationalFunctions K n := by
-  let b := Module.finBasis K W
-  -- The matrix of `ρ`, with entries in the ring of rational functions.
-  let M : Matrix _ _ (rationalFunctions K n) := Matrix.of fun p q => ⟨_, hρ (b.coord p) (b q)⟩
-  convert (M.charpoly.coeff i).property using 1
-  funext g
-  let ev : rationalFunctions K n →+* K :=
-    (Pi.evalRingHom (fun _ : GL (Fin n) K => K) g).comp (rationalFunctions K n).subtype
-  have hM : M.map ev = LinearMap.toMatrix b b (ρ g) := by
-    ext p q
-    simp [M, ev, LinearMap.toMatrix_apply]
-  rw [← LinearMap.charpoly_toMatrix (ρ g) b, ← hM, Matrix.charpoly_map, coeff_map]
-  simp [ev]
-
-/-- **The characteristic polynomial of `ρ g` depends only on that of `g`.** Over an infinite field,
-let `ρ` be a finite-dimensional representation of `GL n K` whose matrix coefficients are rational
-functions. If `g` and `h` have the same characteristic polynomial, then so do `ρ g` and `ρ h`,
-although `g` and `h` need not be conjugate. -/
-theorem charpoly_apply_eq_of_charpoly_eq [Infinite K] (ρ : Representation K (GL (Fin n) K) W)
-    (hρ : ∀ (f : Module.Dual K W) (w : W), (fun g => f (ρ g w)) ∈ rationalFunctions K n)
-    {g h : GL (Fin n) K}
-    (hgh : (g : Matrix (Fin n) (Fin n) K).charpoly = (h : Matrix (Fin n) (Fin n) K).charpoly) :
-    (ρ g).charpoly = (ρ h).charpoly := by
-  ext i
-  exact eq_of_mem_rationalFunctions_of_charpoly_eq (ρ.coeff_charpoly_mem_rationalFunctions hρ i)
-    (fun a b => by rw [ρ.charpoly_apply_conj]) hgh
 
 end Representation
 

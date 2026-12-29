@@ -41,31 +41,6 @@ universe u v
 variable {K : Type u} [Field K] {n : ℕ}
   {W : Type v} [AddCommGroup W] [Module K W] [Module.Finite K W]
 
-omit [Module.Finite K W] in
-/-- The diagonal torus preserves every weight space. -/
-theorem mapsTo_diagonal_weightSpace
-    (ρ : Representation K (Matrix.GeneralLinearGroup (Fin n) K) W) (l : Fin n → ℤ)
-    (t : Fin n → Kˣ) :
-    Set.MapsTo (ρ (Matrix.GeneralLinearGroup.diagonal t)) (weightSpace ρ l)
-      (weightSpace ρ l) := by
-  intro w hw
-  rw [apply_of_mem_weightSpace hw]
-  exact Submodule.smul_mem _ _ hw
-
-omit [Module.Finite K W] in
-/-- A point of the diagonal torus acts on a weight space as a scalar, the value of the weight
-character. -/
-theorem restrict_diagonal_weightSpace
-    (ρ : Representation K (Matrix.GeneralLinearGroup (Fin n) K) W) (l : Fin n → ℤ)
-    (t : Fin n → Kˣ) :
-    (ρ (Matrix.GeneralLinearGroup.diagonal t)).restrict
-        (fun _ hw => ρ.mapsTo_diagonal_weightSpace l t hw) =
-      weightCharHom K l t • 1 := by
-  ext w
-  rw [LinearMap.coe_restrict_apply]
-  simpa only [LinearMap.smul_apply, one_apply_eq_self, Submodule.coe_smul,
-    weightCharHom_apply] using apply_of_mem_weightSpace w.property t
-
 /-- The torus character is the sum of the weight characters with their multiplicities,
 provided the integer weight spaces span the representation and weight characters separate
 weights. -/
@@ -80,7 +55,8 @@ theorem character_diagGL_eq_sum_finrank_weightSpace
   rw [Representation.character, LinearMap.trace_eq_sum_trace_restrict'
     (isInternal_weightSpace_of_iSup_eq_top hchar hρ)
       (finite_setOf_weightSpace_ne_bot hchar ρ) (ρ.mapsTo_diagonal_weightSpace · t)]
-  simp only [restrict_diagonal_weightSpace, map_smul, LinearMap.trace_one, smul_eq_mul, mul_comm]
+  simp only [restrict_diagonal_weightSpace, weightCharHom_apply, map_smul, LinearMap.trace_one,
+    smul_eq_mul, mul_comm]
 
 /-- The torus character is the sum, over all weights, of the weight characters with their
 multiplicities, provided the integer weight spaces span the representation and weight characters
