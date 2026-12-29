@@ -43,6 +43,7 @@ the distance-`2` graph of `G`.
   of the point graph, as counts in `G`.
 * `SimpleGraph.IsGeneralizedPolygon.dist_le`: the distances in a generalized `m`-gon are at most
   `m`.
+* `SimpleGraph.IsGeneralizedPolygon.finite`: a locally finite generalized polygon is finite.
 * `SimpleGraph.IsGeneralizedPolygon.two_mul_lt_egirth`: the extended girth exceeds `2n` for `n < m`.
 * `SimpleGraph.IsGeneralizedPolygon.exists_dist_eq`: every vertex of a generalized `m`-gon has a
   vertex at distance `m`.
@@ -297,6 +298,14 @@ theorem ediam_ne_top (hP : G.IsGeneralizedPolygon m) : G.ediam ≠ ⊤ :=
 /-- The distance between two vertices of a generalized `m`-gon is at most `m`. -/
 theorem dist_le (hP : G.IsGeneralizedPolygon m) (u v : V) : G.dist u v ≤ m :=
   hP.diam_eq ▸ dist_le_diam hP.ediam_ne_top
+
+/-- A locally finite generalized polygon has finitely many vertices. -/
+theorem finite [G.LocallyFinite] (hP : G.IsGeneralizedPolygon m) : Finite V := by
+  obtain ⟨x⟩ := hP.connected.nonempty
+  refine Set.finite_univ_iff.1 ((finite_ball (fun v ↦ (G.neighborSet v).toFinite) x (m + 1)).subset
+    fun y _ ↦ mem_ball.2 ?_)
+  rw [← (hP.connected y x).coe_dist_eq_edist]
+  exact_mod_cast Nat.lt_succ_of_le (hP.dist_le y x)
 
 /-- The extended girth of a generalized `m`-gon exceeds twice every number less than `m`. -/
 theorem two_mul_lt_egirth (hP : G.IsGeneralizedPolygon m) {n : ℕ} (hn : n < m) :
