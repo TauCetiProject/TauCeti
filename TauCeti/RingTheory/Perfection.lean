@@ -50,6 +50,7 @@ terms is, since the inverses of its terms are again compatible.
   injective.
 * `PreTilt.coeff_eq_coeff_zero_of_isIdempotentElem`: all coordinates of an idempotent of
   `PreTilt O p` agree.
+* `TauCeti.map_pow_of_succ_pow_eq`: monoid homomorphisms preserve compatible root sequences.
 * `TauCeti.pow_pow_of_succ_pow_eq`: in a compatible root sequence, `t (j + k)` is a `p ^ k`-th
   root of `t j`.
 * `TauCeti.dvd_of_compatible_roots`: in a compatible root sequence, later roots divide earlier ones.
@@ -232,6 +233,15 @@ instance isReduced [CharP O p] [IsReduced O] : IsReduced (ModP O p) :=
     (RingEquiv.ofBijective _ (mk_bijective (CharP.cast_eq_zero O p))).symm
     (RingEquiv.injective _)
 
+/-- Modulo `p`, the `p`-th power of `∑ bᵢ (e - 1)ⁱ` with natural `bᵢ` is `∑ bᵢ (e ^ p - 1)ⁱ`. -/
+theorem mk_sum_sub_one_pow_pow (p : ℕ) [Fact p.Prime] [Fact ¬IsUnit (p : O)] (e : O)
+    (d : ℕ) (b : ℕ → ℕ) :
+    (Ideal.Quotient.mk _ (∑ i ∈ Finset.range d, (b i : O) * (e - 1) ^ i) : ModP O p) ^ p
+      = Ideal.Quotient.mk _ (∑ i ∈ Finset.range d, (b i : O) * (e ^ p - 1) ^ i) := by
+  rw [← frobenius_def]
+  simp only [map_sum, map_mul, map_pow, map_natCast, map_sub, map_one]
+  simp only [frobenius_def]
+
 end ModP
 
 namespace PreTilt
@@ -291,6 +301,13 @@ instance isLocalHom_coeff (n : ℕ) : IsLocalHom (coeff (O := O) (p := p) n) :=
 end PreTilt
 
 namespace TauCeti
+
+/-- A monoid homomorphism sends a compatible system of `p`-power roots to a compatible system of
+`p`-power roots. -/
+theorem map_pow_of_succ_pow_eq {M N F : Type*} [Monoid M] [Monoid N] [FunLike F M N]
+    [MonoidHomClass F M N] (f : F) {p : ℕ} {t : ℕ → M} (ht : ∀ k, t (k + 1) ^ p = t k) (k : ℕ) :
+    f (t (k + 1)) ^ p = f (t k) := by
+  rw [← map_pow, ht]
 
 /-- For compatible `p`-power roots `t (k + 1) ^ p = t k`, the root `t (j + k)` is a `p ^ k`-th
 root of `t j`. -/

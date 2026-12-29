@@ -101,6 +101,8 @@ in this way is how the McKay graph with its affine node removed is shown to be o
   when the lower-right diagonal block is zero.
 * `Matrix.PosSemidef.dotProduct_mulVec_le_of_sub`: a positive-semidefinite difference
   orders the two quadratic forms.
+* `Matrix.PosSemidef.dotProduct_mulVec_pos_iff`: the form `star x ⬝ᵥ A *ᵥ x` is positive exactly
+  where `A *ᵥ x ≠ 0`.
 * `Matrix.PosSemidef.mulVec_eq_zero_of_posSemidef_sub`: null vectors of `B` are null vectors of
   `A` when `A` and `B - A` are positive semidefinite.
 * `Matrix.PosSemidef.sum_sum_le_card_mul_trace`: `∑ i, ∑ j, A i j ≤ card n * trace A`.
@@ -492,6 +494,12 @@ theorem dotProduct_mulVec_le_of_sub {n R : Type*} [Fintype n] [Ring R] [PartialO
     [StarRing R] [AddLeftMono R] {A B : Matrix n n R} (h : (B - A).PosSemidef) (x : n → R) :
     star x ⬝ᵥ A *ᵥ x ≤ star x ⬝ᵥ B *ᵥ x := by
   simpa only [sub_mulVec, dotProduct_sub, sub_nonneg] using h.dotProduct_mulVec_nonneg x
+
+/-- The form of a positive-semidefinite matrix `A` is positive exactly at the vectors that `A` does
+not annihilate. -/
+theorem dotProduct_mulVec_pos_iff [Fintype ι] {A : Matrix ι ι R} (hA : A.PosSemidef) {x : ι → R} :
+    0 < star x ⬝ᵥ A *ᵥ x ↔ A *ᵥ x ≠ 0 := by
+  rw [(hA.dotProduct_mulVec_nonneg x).lt_iff_ne', ne_eq, hA.dotProduct_mulVec_zero_iff]
 
 /-- If `A` and `B - A` are positive semidefinite, that is `0 ≤ A ≤ B` in the Loewner order, then
 every null vector of `B` is a null vector of `A`. -/

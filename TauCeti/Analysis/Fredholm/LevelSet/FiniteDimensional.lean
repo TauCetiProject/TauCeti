@@ -16,23 +16,23 @@ import TauCeti.MeasureTheory.Measure.LocallyNull
 
 Let `f : E × Λ → F` be a parametrized equation between finite-dimensional real normed spaces and
 `U ⊆ E × Λ` any set. A parameter `l` is *regular on `U`* at the level `c`
-(`TauCeti.IsRegularParameterOn`, in `TauCeti.Analysis.Fredholm.LevelSet.GlobalParametric`) when
-the fixed-parameter linearization of `x ↦ f (x, l)` is surjective at every solution `x` with
-`(x, l) ∈ U`. This file proves that the parameters which are not regular on `U` form a set of
-additive Haar measure zero in `Λ`, provided the total linearization is surjective at every solution
-in `U` and `f` is sufficiently smooth there. The regular parameters are then dense.
+(`TauCeti.IsRegularParameterOn`, in `TauCeti.Analysis.Fredholm.LevelSet.GlobalParametric`) when the
+fixed-parameter linearization, the restriction to `E` of the derivative of `f` at `(x, l)`, is
+surjective at every solution `x` with `(x, l) ∈ U`. This file proves that the parameters which are
+not regular on `U` form a set of additive Haar measure zero in `Λ`, provided the total linearization
+is surjective at every solution in `U` and `f` is sufficiently smooth there. The regular parameters
+are then dense.
 
 This is the finite-dimensional parametric transversality theorem in its measure-theoretic form
 (Guillemin--Pollack, *Differential Topology*, Chapter 2 §3, the transversality theorem; Hirsch,
 *Differential Topology*, Chapter 3 Theorem 2.7). It is not a special case of
-`TauCeti.isMeagre_setOf_not_isRegularParameter` and its corollary
-`TauCeti.dense_setOf_isRegularParameter`, for two reasons. Those theorems conclude that the
-non-regular parameters are meagre and the regular ones dense, and in finite dimensions meagreness
-neither implies nor is implied by measure zero; the applications here, to the Morse--Smale
-condition for almost every small perturbation of a Morse function, need the measure statement. And
-their hypotheses are imposed at every solution of an equation defined on all of `E × Λ`, while the
-universal equations of those applications are only smooth, and only transverse, on a subset of
-their domain.
+`TauCeti.isMeagre_setOf_not_isRegularParameterOn` and
+`TauCeti.mem_residual_setOf_isRegularParameterOn`, which conclude that the non-regular parameters
+are meagre and the regular ones residual: in finite dimensions meagreness neither implies nor is
+implied by measure zero, and the applications here, to the Morse--Smale condition for almost every
+small perturbation of a Morse function, need the measure statement. As there, the hypotheses are
+imposed only at the solutions in `U`, because the universal equations of those applications are only
+smooth, and only transverse, on a subset of their domain.
 
 ## The proof
 
@@ -191,7 +191,9 @@ theorem addHaar_setOf_not_isRegularParameterOn_eq_zero {f : E × Λ → F} {U : 
   rintro _ ⟨⟨x', l'⟩, ⟨hx'Q, -, hx'c, hx'bad⟩, rfl⟩
   exact ⟨x', hx'Q, hx'c, hx'bad⟩
 
-/-- Almost every parameter is regular on a set `U`, for additive Haar measure. -/
+/-- If, at every solution in a set `U`, the total linearization is surjective and `f` is `C^n` with
+`n > max (dim E - dim F, 0)`, then almost every parameter is regular on `U`, for additive Haar
+measure. -/
 theorem ae_isRegularParameterOn {f : E × Λ → F} {U : Set (E × Λ)} {c : F} {n : ℕ∞ω}
     (hcont : ∀ z ∈ U, f z = c → ContDiffAt ℝ n f z)
     (htotal : ∀ z ∈ U, f z = c → Surjective (fderiv ℝ f z))
@@ -200,8 +202,9 @@ theorem ae_isRegularParameterOn {f : E × Λ → F} {U : Set (E × Λ)} {c : F} 
   ae_iff.2 (addHaar_setOf_not_isRegularParameterOn_eq_zero ν hcont htotal hn)
 
 omit [MeasurableSpace Λ] [BorelSpace Λ] in
-/-- The parameters that are regular on a set `U` are dense. The statement needs no measurable
-structure on `Λ`. -/
+/-- If, at every solution in a set `U`, the total linearization is surjective and `f` is `C^n` with
+`n > max (dim E - dim F, 0)`, then the parameters that are regular on `U` are dense. The statement
+needs no measurable structure on `Λ`. -/
 theorem dense_setOf_isRegularParameterOn {f : E × Λ → F} {U : Set (E × Λ)} {c : F}
     {n : ℕ∞ω} (hcont : ∀ z ∈ U, f z = c → ContDiffAt ℝ n f z)
     (htotal : ∀ z ∈ U, f z = c → Surjective (fderiv ℝ f z))

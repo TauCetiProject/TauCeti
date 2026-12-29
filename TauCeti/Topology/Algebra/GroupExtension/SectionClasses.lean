@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.GroupExtension.ActionOnSplittings
 public import TauCeti.GroupTheory.GroupExtension.NonabelianH1
 public import TauCeti.GroupTheory.GroupExtension.Splitting
 public import TauCeti.Topology.Algebra.GroupExtension.Pullback
+import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 /-!
 # Continuous section classes: restriction, maps and the action of the middle group
@@ -24,7 +25,13 @@ tests the local condition in the global group, without inverting the comparison.
 
 In the other direction, a continuous homomorphism `φ` between extensions of the same group `G`,
 compatible with the projections, carries continuous splittings to continuous splittings and
-induces `GroupExtension.ContinuousConjClasses.map`, `[t] ↦ [φ ∘ t]`.
+induces `GroupExtension.ContinuousConjClasses.map`, `[t] ↦ [φ ∘ t]`. If `φ` covers an isomorphism
+`q` of the quotient groups, it induces `GroupExtension.ContinuousConjClasses.mapOfMulEquiv`,
+`[t] ↦ [φ ∘ t ∘ q⁻¹]`. This map does not change when `φ` is conjugated by an element of the target,
+even though `q` may change (`GroupExtension.ContinuousConjClasses.mapOfMulEquiv_eq_of_conj`), and it
+commutes with restriction (`GroupExtension.ContinuousConjClasses.restrictOfPullback_mapOfMulEquiv`).
+Restriction can be done in stages
+(`GroupExtension.ContinuousConjClasses.restrictOfPullback_restrictOfPullback`).
 
 When left and right multiplications in `E` and `G` are continuous, the action of the middle
 group `E` on splittings by conjugation on both sides (`GroupExtension.Splitting.instMulAction`)
@@ -166,6 +173,53 @@ namespace GroupExtension.ContinuousConjClasses
 variable {N E G : Type*} [Group N] [Group E] [Group G] {S : GroupExtension N E G}
   [TopologicalSpace G] [TopologicalSpace E]
 
+section MapOfMulEquiv
+
+variable {N' E' G' : Type*} [Group N'] [Group E'] [Group G'] [TopologicalSpace E']
+  [TopologicalSpace G'] {S' : GroupExtension N' E' G'} (φ : E →ₜ* E') (q : G ≃ₜ* G')
+  (h : ∀ e, S'.rightHom (φ e) = q (S.rightHom e))
+
+/-- A continuous homomorphism `φ` of extensions, covering an isomorphism `q` of the quotient
+groups, maps the class of a continuous splitting `t` to the class of `φ ∘ t ∘ q⁻¹`. -/
+def mapOfMulEquiv : S.ContinuousConjClasses → S'.ContinuousConjClasses :=
+  lift (fun t ht ↦ mk (t.mapOfMulEquiv φ.toMonoidHom q.toMulEquiv h)
+      ((φ.continuous.comp (ht.comp q.symm.continuous)).congr fun _ ↦
+        (Splitting.mapOfMulEquiv_apply _ _ _ _ _).symm))
+    fun _ _ _ _ htu ↦ mk_eq_mk_iff.2 (htu.mapOfMulEquiv φ.toMonoidHom q.toMulEquiv h)
+
+@[simp]
+theorem mapOfMulEquiv_mk (t : S.Splitting) (ht : Continuous t) :
+    mapOfMulEquiv φ q h (mk t ht) = mk (t.mapOfMulEquiv φ.toMonoidHom q.toMulEquiv h)
+      ((φ.continuous.comp (ht.comp q.symm.continuous)).congr fun _ ↦
+        (Splitting.mapOfMulEquiv_apply _ _ _ _ _).symm) :=
+  lift_mk _ _ t ht
+
+theorem mapOfMulEquiv_mapOfMulEquiv {N'' E'' G'' : Type*} [Group N''] [Group E''] [Group G'']
+    [TopologicalSpace E''] [TopologicalSpace G''] {S'' : GroupExtension N'' E'' G''}
+    (ψ : E' →ₜ* E'') (r : G' ≃ₜ* G'') (hψ : ∀ e, S''.rightHom (ψ e) = r (S'.rightHom e))
+    (x : S.ContinuousConjClasses) :
+    mapOfMulEquiv ψ r hψ (mapOfMulEquiv φ q h x) =
+      mapOfMulEquiv (ψ.comp φ) (q.trans r) (fun e ↦ by simp [hψ, h]) x :=
+  induction_on x fun t ht ↦ by
+    rw [mapOfMulEquiv_mk, mapOfMulEquiv_mk, mapOfMulEquiv_mk]
+    congr 1
+    rw [Splitting.mapOfMulEquiv_mapOfMulEquiv]
+    exact DFunLike.ext _ _ fun g ↦ by simp
+
+/-- Two homomorphisms of extensions that differ by conjugation by an element of the target induce
+the same map on classes. They may cover different isomorphisms of the quotient groups. -/
+theorem mapOfMulEquiv_eq_of_conj {φ' : E →ₜ* E'} {q' : G ≃ₜ* G'}
+    (h' : ∀ e, S'.rightHom (φ' e) = q' (S.rightHom e)) (γ : E')
+    (hγ : ∀ e, φ' e = γ * φ e * γ⁻¹) : mapOfMulEquiv φ' q' h' = mapOfMulEquiv φ q h := by
+  funext x
+  induction x using induction_on with
+  | mk t ht =>
+    rw [mapOfMulEquiv_mk, mapOfMulEquiv_mk, mk_eq_mk_iff,
+      Splitting.mapOfMulEquiv_eq_smul (φ := φ.toMonoidHom) (q := q.toMulEquiv) h h' γ hγ]
+    exact Splitting.isConj_smul γ _
+
+end MapOfMulEquiv
+
 section Map
 
 variable {N' E' : Type*} [Group N'] [Group E'] [TopologicalSpace E'] {S' : GroupExtension N' E' G}
@@ -174,13 +228,23 @@ variable {N' E' : Type*} [Group N'] [Group E'] [TopologicalSpace E'] {S' : Group
 /-- A continuous homomorphism `φ` of extensions of `G`, compatible with the projections, maps the
 class of a continuous splitting `t` to the class of `φ ∘ t`. -/
 def map : S.ContinuousConjClasses → S'.ContinuousConjClasses :=
-  lift (fun t ht ↦ mk (t.map φ.toMonoidHom hφ) (by simpa using φ.continuous.comp ht))
-    fun _ _ _ _ h ↦ mk_eq_mk_iff.2 (h.map φ.toMonoidHom hφ)
+  mapOfMulEquiv φ (.refl G) fun e ↦ by simpa using hφ e
+
+/-- Over the identity of the quotient, `GroupExtension.ContinuousConjClasses.mapOfMulEquiv` is
+`GroupExtension.ContinuousConjClasses.map`. -/
+@[simp]
+theorem mapOfMulEquiv_refl
+    (h : ∀ e, S'.rightHom (φ e) = ContinuousMulEquiv.refl G (S.rightHom e))
+    (x : S.ContinuousConjClasses) :
+    mapOfMulEquiv φ (.refl G) h x = map φ (by simpa using h) x :=
+  (rfl)
 
 @[simp]
 theorem map_mk (t : S.Splitting) (ht : Continuous t) :
-    map φ hφ (mk t ht) = mk (t.map φ.toMonoidHom hφ) (by simpa using φ.continuous.comp ht) :=
-  lift_mk _ _ t ht
+    map φ hφ (mk t ht) = mk (t.map φ.toMonoidHom hφ) (by simpa using φ.continuous.comp ht) := by
+  rw [← mapOfMulEquiv_refl φ (by simpa using hφ), mapOfMulEquiv_mk]
+  congr 1
+  exact DFunLike.ext _ _ fun g ↦ by simp
 
 @[simp]
 theorem map_id (x : S.ContinuousConjClasses) :
@@ -200,5 +264,75 @@ theorem map_map {N'' E'' : Type*} [Group N''] [Group E''] [TopologicalSpace E'']
     exact DFunLike.ext _ _ fun g ↦ by simp
 
 end Map
+
+section RestrictOfPullback
+
+variable {Q N₁ E₁ G₁ : Type*} [Group Q] [Group N₁] [Group E₁] [Group G₁] [TopologicalSpace Q]
+  [TopologicalSpace E₁] [TopologicalSpace G₁] [CompactSpace E₁] [T2Space G₁] [T2Space E]
+  {S : GroupExtension N E Q} {q : G₁ →* Q} {T : GroupExtension N₁ E₁ G₁}
+  {φ : E₁ →* E} {e : N₁ ≃* N} (hinl : φ.comp T.inl = S.inl.comp e.toMonoidHom)
+  (hπ : S.rightHom.comp φ = q.comp T.rightHom) (hT : Continuous T.rightHom)
+  (hφ : Continuous φ) (hq : Continuous q)
+
+/-- **Restriction commutes with maps of extensions.** Let `φS : E →ₜ* E'` and `φT : E₁ →ₜ* E₁'` be
+homomorphisms of extensions covering isomorphisms of the quotient groups, and let `φ : E₁ →* E` and
+`φ' : E₁' →* E'` be comparisons along which classes are restricted. If the square of these four
+homomorphisms commutes, then so does the square of maps on classes. -/
+theorem restrictOfPullback_mapOfMulEquiv {N' E' Q' N₁' E₁' G₁' : Type*} [Group N'] [Group E']
+    [Group Q'] [Group N₁'] [Group E₁'] [Group G₁'] [TopologicalSpace E'] [TopologicalSpace Q']
+    [TopologicalSpace E₁'] [TopologicalSpace G₁'] [CompactSpace E₁'] [T2Space G₁'] [T2Space E']
+    {S' : GroupExtension N' E' Q'} {q' : G₁' →* Q'} {T' : GroupExtension N₁' E₁' G₁'}
+    {φ' : E₁' →* E'} {e' : N₁' ≃* N'} (hinl' : φ'.comp T'.inl = S'.inl.comp e'.toMonoidHom)
+    (hπ' : S'.rightHom.comp φ' = q'.comp T'.rightHom) (hT' : Continuous T'.rightHom)
+    (hφ' : Continuous φ') (hq' : Continuous q')
+    (φS : E →ₜ* E') (qS : Q ≃ₜ* Q') (hS : ∀ x, S'.rightHom (φS x) = qS (S.rightHom x))
+    (φT : E₁ →ₜ* E₁') (qT : G₁ ≃ₜ* G₁') (hTT' : ∀ x, T'.rightHom (φT x) = qT (T.rightHom x))
+    (hsq : ∀ x, φ' (φT x) = φS (φ x)) (c : S.ContinuousConjClasses) :
+    (c.mapOfMulEquiv φS qS hS).restrictOfPullback q' T' φ' e' hinl' hπ' hT' hφ' hq' =
+      (c.restrictOfPullback q T φ e hinl hπ hT hφ hq).mapOfMulEquiv φT qT hTT' := by
+  have hquot (g : G₁) : q' (qT g) = qS (q g) := by
+    obtain ⟨x, rfl⟩ := T.rightHom_surjective g
+    have h₁ : S'.rightHom (φ' (φT x)) = q' (T'.rightHom (φT x)) := DFunLike.congr_fun hπ' _
+    have h₂ : S.rightHom (φ x) = q (T.rightHom x) := DFunLike.congr_fun hπ x
+    rw [← hTT', ← h₁, hsq, hS, h₂]
+  induction c using induction_on with
+  | mk s hs =>
+    rw [mapOfMulEquiv_mk, restrictOfPullback_mk, restrictOfPullback_mk, mapOfMulEquiv_mk]
+    congr 1
+    refine (Splitting.restrictOfPullback_eq_iff _ _ _ _ _ _ _ _).2 fun g ↦ ?_
+    obtain ⟨g, rfl⟩ := qT.surjective g
+    have h₁ : qT.toMulEquiv.symm (qT g) = g := by simp
+    have h₂ : qS.toMulEquiv.symm (q' (qT g)) = q g := by simp [hquot]
+    rw [Splitting.mapOfMulEquiv_apply, Splitting.mapOfMulEquiv_apply, h₁, h₂]
+    exact (hsq _).trans (congrArg φS (s.map_restrictOfPullback_apply q T φ e hinl hπ g))
+
+/-- **Restriction in stages.** Restricting classes along a comparison `φ : E₁ →* E` and then along
+`ψ : E₂ →* E₁` is restricting them along a comparison that is equal to `φ ∘ ψ`. -/
+theorem restrictOfPullback_restrictOfPullback {N₂ E₂ G₂ : Type*} [Group N₂] [Group E₂] [Group G₂]
+    [TopologicalSpace E₂] [TopologicalSpace G₂] [CompactSpace E₂] [T2Space G₂] [T2Space E₁]
+    {r : G₂ →* G₁} {U : GroupExtension N₂ E₂ G₂} {ψ : E₂ →* E₁} {e₁ : N₂ ≃* N₁}
+    (hinl₁ : ψ.comp U.inl = T.inl.comp e₁.toMonoidHom)
+    (hπ₁ : T.rightHom.comp ψ = r.comp U.rightHom) (hU : Continuous U.rightHom)
+    (hψ : Continuous ψ) (hr : Continuous r) {q₂ : G₂ →* Q} {φ₂ : E₂ →* E} {e₂ : N₂ ≃* N}
+    (hinl₂ : φ₂.comp U.inl = S.inl.comp e₂.toMonoidHom)
+    (hπ₂ : S.rightHom.comp φ₂ = q₂.comp U.rightHom) (hφ₂ : Continuous φ₂) (hq₂ : Continuous q₂)
+    (hcomp : ∀ x, φ₂ x = φ (ψ x)) (c : S.ContinuousConjClasses) :
+    (c.restrictOfPullback q T φ e hinl hπ hT hφ hq).restrictOfPullback r U ψ e₁ hinl₁ hπ₁ hU
+        hψ hr = c.restrictOfPullback q₂ U φ₂ e₂ hinl₂ hπ₂ hU hφ₂ hq₂ := by
+  have hquot (g : G₂) : q₂ g = q (r g) := by
+    obtain ⟨x, rfl⟩ := U.rightHom_surjective g
+    have h₁ : S.rightHom (φ₂ x) = q₂ (U.rightHom x) := DFunLike.congr_fun hπ₂ x
+    have h₂ : S.rightHom (φ (ψ x)) = q (T.rightHom (ψ x)) := DFunLike.congr_fun hπ _
+    have h₃ : T.rightHom (ψ x) = r (U.rightHom x) := DFunLike.congr_fun hπ₁ x
+    rw [← h₁, hcomp, h₂, h₃]
+  induction c using induction_on with
+  | mk s hs =>
+    rw [restrictOfPullback_mk, restrictOfPullback_mk, restrictOfPullback_mk]
+    congr 1
+    refine ((Splitting.restrictOfPullback_eq_iff _ _ _ _ _ _ _ _).2 fun g ↦ ?_).symm
+    rw [hcomp, Splitting.map_restrictOfPullback_apply, Splitting.map_restrictOfPullback_apply,
+      hquot]
+
+end RestrictOfPullback
 
 end GroupExtension.ContinuousConjClasses
