@@ -155,15 +155,6 @@ theorem coe_langlandsDiffeomorph_symm (hM : IsSmoothEmbedding IM I ∞ (Subtype.
     ⇑(D.langlandsDiffeomorph hM hA hN hP).symm = D.langlandsHomeomorph.symm :=
   (rfl)
 
-/-- The inverse of the smooth Langlands decomposition sends `m * a * n` to its factors. -/
-theorem langlandsDiffeomorph_symm_mul_mul (hM : IsSmoothEmbedding IM I ∞ (Subtype.val : D.M → G))
-    (hA : IsSmoothEmbedding IA I ∞ (Subtype.val : D.A → G))
-    (hN : IsSmoothEmbedding IN I ∞ (Subtype.val : D.Nplus → G))
-    (hP : IsSmoothEmbedding IP I ∞ (Subtype.val : D.minimalParabolic → G))
-    (m : D.M) (a : D.A) (n : D.Nplus) (h : (m * a * n : G) ∈ D.minimalParabolic) :
-    (D.langlandsDiffeomorph hM hA hN hP).symm ⟨m * a * n, h⟩ = (m, a, n) := by
-  rw [coe_langlandsDiffeomorph_symm, langlandsHomeomorph_symm_mul_mul]
-
 end Smooth
 
 /-! ### `G = K P` and the quotient `G ⧸ P` -/

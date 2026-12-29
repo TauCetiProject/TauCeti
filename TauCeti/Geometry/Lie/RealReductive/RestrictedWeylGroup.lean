@@ -377,12 +377,14 @@ theorem exists_forall_restrictedRoots_pos
   obtain ⟨w, hw, X', hX', h⟩ := D.exists_forall_restrictedRoots_mul_nonneg h𝔞 X H₀
   refine ⟨w, hw, X', hX', fun μ hμ hμH ↦ (nonneg_of_mul_nonneg_left (h μ hμ) hμH).lt_of_ne' ?_⟩
   -- `μ ∘ Ad w` is a restricted root, so it does not vanish at `X`.
-  let f : 𝔞 ≃ₗ[ℝ] 𝔞 := (Ad (I := I) w).toLinearEquiv.ofSubmodules 𝔞 𝔞
-    (mem_adjointNormalizer_iff_map_eq.1 hw.2)
-  have hf (Y : 𝔞) : (f Y : LeftInvariantDerivation I G) = Ad (I := I) w Y :=
-    LinearEquiv.ofSubmodules_apply (e := (Ad (I := I) w).toLinearEquiv) _ Y
-  have hfX : f X = X' := Subtype.ext ((hf X).trans hX')
-  rw [← hfX]
-  exact hX _ ((Submodule.comp_mem_restrictedRoots_iff hf).2 hμ)
+  let θ := D.toCartanInvolution
+  let n : θ.normalizerK 𝔞 := ⟨w, CartanInvolution.mem_normalizerK.2
+    ⟨Subgroup.ambientConnectedComponentOfOne_le _ hw.1,
+      mem_adjointNormalizer_iff_forall_mem.1 hw.2⟩⟩
+  have hn : θ.restrictedWeylGroupAction 𝔞 (QuotientGroup.mk n) X = X' := Subtype.ext <| by
+    rw [CartanInvolution.restrictedWeylGroupAction_mk, CartanInvolution.coe_normalizerKAction_apply,
+      hX']
+  rw [← hn]
+  exact hX _ ((θ.comp_restrictedWeylGroupAction_mem_restrictedRoots_iff 𝔞 _).2 hμ)
 
 end TauCeti.Lie.ReductiveCartanDatum

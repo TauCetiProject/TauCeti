@@ -370,6 +370,12 @@ positive root space. -/
 theorem upperIwasawaData_Nplus : (upperIwasawaData I).Nplus = (upperIwasawaData I).N :=
   (θ₂).positiveIwasawaData_Nplus _ _
 
+/-- The subgroup `N₊` of the Iwasawa data is the upper unipotent group. -/
+theorem mem_upperIwasawaData_Nplus_iff {g : SL₂} :
+    g ∈ (upperIwasawaData I).Nplus ↔
+      ∃ x : ℝ, (g : Matrix (Fin 2) (Fin 2) ℝ) = !![1, x; 0, 1] := by
+  rw [upperIwasawaData_Nplus, mem_upperIwasawaData_N_iff]
+
 /-- `(SO(2), A, N₊)` is an Iwasawa triple. -/
 theorem isIwasawaTriple_upper :
     IsIwasawaTriple I (upperIwasawaData I).K (upperIwasawaData I).A (upperIwasawaData I).N :=

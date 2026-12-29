@@ -57,18 +57,13 @@ instance finite_restrictedWeylGroup : Finite (D.cartan.restrictedWeylGroup D.�
   D.cartan.finite_restrictedWeylGroup D.isMaximalAbelianInP.le_cartanP
     fun _ hX _ hY ↦ D.lie_eq_zero hX hY
 
-/-- An element of `N_{K⁰}(𝔞)`, for the reductive Cartan datum of the Cartan involution of `D`, acts
-on `𝔞` as an element of the restricted Weyl group. -/
-private theorem exists_restrictedWeylGroupAction_eq [IsTopologicalGroup G] {w : G}
-    (hw : w ∈ D.cartan.reductiveCartanDatum.fixedSubgroup.ambientConnectedComponentOfOne ⊓
-      adjointNormalizer D.𝔞) {X X' : D.𝔞} (h : Ad (I := I) w X = X') :
-    ∃ v, D.cartan.restrictedWeylGroupAction D.𝔞 v X = X' := by
-  have hK := Subgroup.ambientConnectedComponentOfOne_le _ hw.1
-  rw [D.cartan.toCartanInvolution_reductiveCartanDatum] at hK
-  refine ⟨QuotientGroup.mk ⟨w, CartanInvolution.mem_normalizerK.2
-    ⟨hK, mem_adjointNormalizer_iff_forall_mem.1 hw.2⟩⟩, Subtype.ext ?_⟩
-  rw [CartanInvolution.restrictedWeylGroupAction_mk, CartanInvolution.coe_normalizerKAction_apply,
-    h]
+/-- The identity component of the fixed subgroup of the reductive Cartan datum of the Cartan
+involution of `D` is contained in the fixed subgroup of the Cartan involution. -/
+private theorem mem_fixedSubgroup_of_mem_ambientConnectedComponentOfOne [IsTopologicalGroup G]
+    {w : G} (hw : w ∈ D.cartan.reductiveCartanDatum.fixedSubgroup.ambientConnectedComponentOfOne) :
+    w ∈ D.cartan.fixedSubgroup := by
+  have hK := Subgroup.ambientConnectedComponentOfOne_le _ hw
+  rwa [D.cartan.toCartanInvolution_reductiveCartanDatum] at hK
 
 /-- `𝔞` is maximal abelian in `𝔭` for the reductive Cartan datum of the Cartan involution. -/
 private theorem isMaximalAbelianInP_reductiveCartanDatum :
@@ -85,7 +80,9 @@ theorem exists_restrictedWeylGroupAction_mem_chamber (X : D.𝔞) :
   obtain ⟨w, hw, X', hX', h⟩ :=
     D.cartan.reductiveCartanDatum.exists_forall_restrictedRoots_mul_nonneg
       D.isMaximalAbelianInP_reductiveCartanDatum X H₀
-  obtain ⟨v, rfl⟩ := D.exists_restrictedWeylGroupAction_eq hw hX'
+  obtain ⟨v, rfl⟩ := (CartanInvolution.exists_restrictedWeylGroupAction_eq_iff_exists_Ad_eq
+    D.isMaximalAbelianInP).2
+      ⟨w, D.mem_fixedSubgroup_of_mem_ambientConnectedComponentOfOne hw.1, hX'⟩
   refine ⟨v, D.coe_mem_chamber.2 fun μ hμ ↦ ?_⟩
   rw [hpos] at hμ
   exact nonneg_of_mul_nonneg_left (h μ hμ.1) hμ.2
@@ -99,7 +96,9 @@ theorem exists_forall_pos_restrictedWeylGroupAction {X : D.𝔞}
   obtain ⟨H₀, -, hpos⟩ := D.exists_regular
   obtain ⟨w, hw, X', hX', h⟩ := D.cartan.reductiveCartanDatum.exists_forall_restrictedRoots_pos
     D.isMaximalAbelianInP_reductiveCartanDatum hX H₀
-  obtain ⟨v, rfl⟩ := D.exists_restrictedWeylGroupAction_eq hw hX'
+  obtain ⟨v, rfl⟩ := (CartanInvolution.exists_restrictedWeylGroupAction_eq_iff_exists_Ad_eq
+    D.isMaximalAbelianInP).2
+      ⟨w, D.mem_fixedSubgroup_of_mem_ambientConnectedComponentOfOne hw.1, hX'⟩
   refine ⟨v, fun μ hμ ↦ ?_⟩
   rw [hpos] at hμ
   exact h μ hμ.1 hμ.2

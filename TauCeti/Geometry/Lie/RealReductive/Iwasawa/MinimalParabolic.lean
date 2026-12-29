@@ -237,13 +237,6 @@ private theorem exists_regular_Nplus : ∃ H₀ : D.𝔞, (∀ μ ∈ D.𝔞.res
   rw [D.lieSubalgebraOfSubgroup_Nplus_eq_positiveRestrictedRootSubalgebra h,
     Submodule.toSubmodule_positiveRestrictedRootSubalgebra]
 
-/-- `𝔤₀ ∩ 𝔫₊ = 0`. -/
-theorem disjoint_restrictedRootSpace_zero_Nplus : Disjoint (D.𝔞.restrictedRootSpace 0)
-    (lieSubalgebraOfSubgroup (I := I) D.Nplus).toSubmodule := by
-  obtain ⟨H₀, -, h⟩ := D.exists_regular_Nplus
-  rw [h]
-  exact Submodule.disjoint_restrictedRootSpace_zero_positiveRestrictedRootSpace
-
 /-- **The centralizer of `𝔞` preserves the Lie algebra of `N₊`** under `Ad`. -/
 theorem Ad_mem_lieSubalgebraOfSubgroup_Nplus {g : G}
     (hg : g ∈ D.L) {Y : LeftInvariantDerivation I G}
