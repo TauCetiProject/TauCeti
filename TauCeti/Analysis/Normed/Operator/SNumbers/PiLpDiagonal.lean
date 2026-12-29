@@ -14,7 +14,6 @@ import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.Normed.Lp.PiLp.Indicator
 import TauCeti.Analysis.Normed.Lp.PiLp.Matrix.Diagonal
 import TauCeti.Analysis.Normed.Module.Submodule.FlatVector
-import TauCeti.Analysis.Normed.Operator.Restrict.Apply
 import TauCeti.Data.ENNReal.Holder
 
 /-!
@@ -194,7 +193,7 @@ private theorem exists_norm_toLp_indicator_compl_le_of_ne_top {p q r : ℝ≥0�
   set D := matrixCLM q p (Matrix.diagonal σ)
   refine ⟨({i | ‖e i‖ ≠ 1} : Finset ι), hcard, le_trans ?_
     (rpow_sum_le_of_norm_matrixCLM_diagonal_le hp0 hr σ he (norm_nonneg (D ∘L M.subtypeL))
-      (D.norm_apply_le_norm_comp_subtypeL_mul heM))⟩
+      ((D ∘L M.subtypeL).le_opNorm ⟨_, heM⟩))⟩
   -- Where `‖e i‖ = 1`, the summand on the right is `‖σ i‖ ^ r`.
   classical
   rw [PiLp.norm_toLp_indicator_eq_sum hR, sum_filter]

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.PiLp
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.Algebra.BigOperators.Fin.Antitone
+import TauCeti.Algebra.BigOperators.Finset.AntitoneTailSum
 
 /-!
 # Finite-product norms of truncated families
