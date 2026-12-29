@@ -7,11 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Fibers.FieldTower
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
-public import TauCeti.AlgebraicGeometry.Limits.FieldExtension.Basic
-public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.AlgebraicGeometry.LineBundle.Limit.Basic
-import TauCeti.CategoryTheory.Comma.Over
-import TauCeti.CategoryTheory.MorphismProperty.Limits
+import TauCeti.AlgebraicGeometry.Limits.FieldExtension.Fiber
 
 /-!
 # Line bundles on the fibres of a tower of field extensions
@@ -67,40 +64,11 @@ theorem exists_pullback_fiberTowerMap_eq [Algebra.IsAlgebraic k K]
     ∃ (F : IntermediateField k K) (_ : FiniteDimensional k F)
       (c : LineBundleClass (pullback (Spec.algebraMap k F ≫ g) f)),
       LineBundleClass.pullback (fiberTowerMap f g F K) c = b := by
-  let I := (FiniteSubextension k K)ᵒᵖ
-  let D := finiteSubextensionSpecOverDiagram k K g
-  -- Base change along `f` preserves the limit, since `I` is connected.
-  have : IsConnected I := IsCofiltered.isConnected I
-  let hX := isLimitOfPreserves (Over.pullback f ⋙ Over.forget X)
-    (isLimitFiniteSubextensionSpecOverCone k K g)
-  -- The stages are quasi-compact and quasi-separated, being base changes of the fibre over `g`,
-  -- with affine transition morphisms.
-  have (i : I) : QuasiCompact (pullback.fst (D.obj i).hom f) := by
-    rw [finiteSubextensionSpecOverDiagram_obj_hom]
-    exact MorphismProperty.pullback_fst_comp (P := @QuasiCompact) f g _ ‹_›
-  have (i : I) : QuasiSeparated (pullback.fst (D.obj i).hom f) := by
-    rw [finiteSubextensionSpecOverDiagram_obj_hom]
-    exact MorphismProperty.pullback_fst_comp (P := @QuasiSeparated) f g _ ‹_›
-  -- `D` is built with `Over.lift`, so the scheme underlying each stage is a spectrum by definition.
-  have (i : I) : IsAffine (D.obj i).left := inferInstanceAs (IsAffine (Spec _))
-  have (i : I) : CompactSpace ((D ⋙ Over.pullback f ⋙ Over.forget X).obj i) :=
-    QuasiCompact.compactSpace_of_compactSpace (pullback.fst (D.obj i).hom f)
-  have (i : I) : QuasiSeparatedSpace ((D ⋙ Over.pullback f ⋙ Over.forget X).obj i) :=
-    quasiSeparatedSpace_of_quasiSeparated (pullback.fst (D.obj i).hom f)
-  have {i j : I} (t : i ⟶ j) : IsAffineHom ((D ⋙ Over.pullback f ⋙ Over.forget X).map t) :=
-    MorphismProperty.of_isPullback (Over.isPullback_pullback_map_left f (D.map t)).flip
-      (isAffineHom_of_isAffine (D.map t).left)
-  -- Descend the class to a stage `i` and transport it to the fibre `X_F` over `F = i`.
-  obtain ⟨⟨F⟩, c, hc⟩ := hX.exists_lineBundleClass_pullback_eq (op ⟨⊥, inferInstance⟩) b
-  let e := finiteSubextensionSpecOverDiagramObjIso k K g F
-  refine ⟨F.val, F.property, LineBundleClass.pullback ((Over.pullback f).map e.inv).left c, ?_⟩
-  -- Up to `e`, the morphism `Spec K ⟶ Spec F` over `S` is the limit projection.
-  have key : specTowerOverHom g F.val K ≫ e.inv =
-      (finiteSubextensionSpecOverCone k K g).π.app (op F) := by
-    ext
-    simp [e]
-  rw [LineBundleClass.pullback_comp, ← pullback_map_specTowerOverHom_left, ← Over.comp_left,
-    ← Functor.map_comp, key]
+  -- Descend the class to a stage and transport it to the fibre `X_F` over `F`.
+  obtain ⟨⟨F⟩, c, hc⟩ :=
+    (isLimitFiberCone f g K).exists_lineBundleClass_pullback_eq (op ⟨⊥, inferInstance⟩) b
+  refine ⟨F.val, F.property, LineBundleClass.pullback (fiberDiagramObjIso f g K F).inv c, ?_⟩
+  rw [LineBundleClass.pullback_comp, fiberTowerMap_comp_fiberDiagramObjIso_inv]
   exact hc
 
 end Limit

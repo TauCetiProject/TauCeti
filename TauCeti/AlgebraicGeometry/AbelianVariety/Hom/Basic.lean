@@ -174,13 +174,17 @@ lemma Hom.toSchemeHom_comp {A B C : AbelianVariety K} (f : A ⟶ B) (g : B ⟶ C
     Hom.toSchemeHom (f ≫ g) = Hom.toSchemeHom f ≫ Hom.toSchemeHom g :=
   congrArg Over.Hom.left (Hom.toOverHom_comp f g)
 
+/-- A homomorphism of abelian varieties sends the zero section to the zero section. -/
+@[reassoc]
+lemma zeroSection_comp_toSchemeHom {A B : AbelianVariety K} (f : A ⟶ B) :
+    A.zeroSection ≫ Hom.toSchemeHom f = B.zeroSection :=
+  congrArg Over.Hom.left (Hom.one_hom f)
+
 /-- A homomorphism of abelian varieties sends the identity point to the identity point. -/
 @[simp]
 lemma toSchemeHom_zeroPoint {A B : AbelianVariety K} (f : A ⟶ B) :
     (Hom.toSchemeHom f) A.zeroPoint = B.zeroPoint := by
-  have h : A.zeroSection ≫ (Hom.toSchemeHom f) = B.zeroSection :=
-    congrArg Over.Hom.left (Hom.one_hom f)
-  rw [A.zeroPoint_def, B.zeroPoint_def, ← h]
+  rw [A.zeroPoint_def, B.zeroPoint_def, ← zeroSection_comp_toSchemeHom f]
   exact (Scheme.Hom.comp_apply A.zeroSection (Hom.toSchemeHom f)
     (IsLocalRing.closedPoint K)).symm
 
@@ -237,7 +241,7 @@ lemma stalkMapZeroPoint_stalkClosedPointTo {A B : AbelianVariety K} (f : A ⟶ B
       (B.toScheme.presheaf.stalkCongr (.of_eq B.zeroPoint_def)).hom ≫
         Scheme.stalkClosedPointTo B.zeroSection := by
   have h : B.zeroSection = A.zeroSection ≫ (Hom.toSchemeHom f) :=
-    (congrArg Over.Hom.left (Hom.one_hom f)).symm
+    (zeroSection_comp_toSchemeHom f).symm
   simp only [stalkMapZeroPoint_eq_stalkCongr_comp, Scheme.stalkClosedPointTo]
   let p : Spec (CommRingCat.of K) := IsLocalRing.closedPoint (CommRingCat.of K)
   rw [Scheme.Hom.stalkMap_congr_hom _ _ h p, Scheme.Hom.stalkMap_comp]

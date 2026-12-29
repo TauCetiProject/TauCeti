@@ -178,42 +178,35 @@ variable (X) {K}
 over `K`. -/
 noncomputable def baseChangeConj (g : K ≃ₐ[k] K) :
     (X.baseChange K).toScheme ⟶ (X.baseChange K).toScheme :=
-  (X.isPullback_baseChange K).lift (X.baseChangeFst K)
-    (((X.baseChange K).toScheme ↘ Spec (.of K)) ≫ Spec.map (CommRingCat.ofHom (g : K →+* K))) (by
-      rw [(X.isPullback_baseChange K).w, Category.assoc,
-        ← AffineInvariantQuotient.specComap_algEquiv,
-        AffineInvariantQuotient.specComap_specAlgebraMap])
+  AffineInvariantQuotient.baseChangeSpecComap (X.isPullback_baseChange K) g
 
 /-- The conjugation is a morphism over `X`. -/
 @[reassoc (attr := simp)]
 theorem baseChangeConj_baseChangeFst (g : K ≃ₐ[k] K) :
     X.baseChangeConj g ≫ X.baseChangeFst K = X.baseChangeFst K :=
-  IsPullback.lift_fst ..
+  AffineInvariantQuotient.baseChangeSpecComap_fst _ g
 
 /-- The conjugation by `g` lies over the action of `g` on `Spec K`. -/
 @[reassoc (attr := simp)]
 theorem baseChangeConj_over (g : K ≃ₐ[k] K) :
     X.baseChangeConj g ≫ ((X.baseChange K).toScheme ↘ Spec (.of K)) =
       ((X.baseChange K).toScheme ↘ Spec (.of K)) ≫
-        Spec.map (CommRingCat.ofHom (g : K →+* K)) :=
-  IsPullback.lift_snd ..
+        Spec.map (CommRingCat.ofHom (g : K →+* K)) := by
+  rw [← AffineInvariantQuotient.specComap_algEquiv]
+  exact AffineInvariantQuotient.baseChangeSpecComap_snd _ g
 
 /-- The conjugation by the identity is the identity. -/
 @[simp]
 theorem baseChangeConj_one : X.baseChangeConj (1 : K ≃ₐ[k] K) = 𝟙 _ :=
-  baseChange_hom_ext (by simp) (by
-    rw [baseChangeConj_over, AlgEquiv.aut_one, AlgEquiv.refl_toRingHom, CommRingCat.ofHom_id,
-      Spec.map_id, Category.comp_id, Category.id_comp])
+  AffineInvariantQuotient.baseChangeSpecComap_one _
 
 /-- The conjugation by `g * h` is the conjugation by `g` followed by the conjugation by `h`. -/
 theorem baseChangeConj_mul (g h : K ≃ₐ[k] K) :
     X.baseChangeConj (g * h) = X.baseChangeConj g ≫ X.baseChangeConj h :=
-  baseChange_hom_ext (by simp) (by
-    rw [Category.assoc, baseChangeConj_over, baseChangeConj_over, baseChangeConj_over_assoc,
-      ← Spec.map_comp, ← CommRingCat.ofHom_comp, AlgEquiv.aut_mul, AlgEquiv.toRingHom_trans])
+  AffineInvariantQuotient.baseChangeSpecComap_mul _ g h
 
 instance (g : K ≃ₐ[k] K) : IsIso (X.baseChangeConj g) :=
-  ⟨X.baseChangeConj g⁻¹, by simp [← baseChangeConj_mul], by simp [← baseChangeConj_mul]⟩
+  inferInstanceAs (IsIso (AffineInvariantQuotient.baseChangeSpecComap _ g))
 
 variable {X}
 

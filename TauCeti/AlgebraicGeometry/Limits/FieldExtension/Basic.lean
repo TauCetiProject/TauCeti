@@ -221,6 +221,12 @@ theorem finiteSubextensionSpecOverDiagram_obj_hom (E : (FiniteSubextension K L)�
     ((finiteSubextensionSpecOverDiagram K L g).obj E).hom =
       (finiteSubextensionSpecToBase K L).app E ≫ g := (rfl)
 
+-- The diagram is built with `Over.lift`, so the scheme underlying each stage is a spectrum by
+-- definition.
+instance (E : (FiniteSubextension K L)ᵒᵖ) :
+    IsAffine ((finiteSubextensionSpecOverDiagram K L g).obj E).left :=
+  inferInstanceAs (IsAffine (Spec _))
+
 /-- The stage of `finiteSubextensionSpecOverDiagram` at `E` is `Spec E` over `S`. -/
 noncomputable def finiteSubextensionSpecOverDiagramObjIso (E : FiniteSubextension K L) :
     (finiteSubextensionSpecOverDiagram K L g).obj (op E) ≅ Over.mk (Spec.algebraMap K E.val ≫ g) :=
