@@ -118,11 +118,8 @@ variable (f : G →ₜ* H) (s : H → G) (hs : Continuous s) (hfs : Function.Rig
 continuous right inverse**: if `f : G →ₜ+ H` has kernel `N` and a continuous right inverse `s`, then
 `G ⧸ N ≃ₜ+ H`, with inverse `y ↦ [s y]`. -/]
 def quotientKerEquivOfRightInverse : G ⧸ N ≃ₜ* H where
-  __ := QuotientGroup.lift N (f : G →* H) hN.le
-  invFun y := (s y : G ⧸ N)
-  left_inv := QuotientGroup.mk_surjective.forall.2 fun x ↦
-    QuotientGroup.eq.2 <| hN.ge <| MonoidHom.mem_ker.2 <| by simp [hfs (f x)]
-  right_inv := hfs
+  __ := (QuotientGroup.quotientMulEquivOfEq hN).trans
+    (QuotientGroup.quotientKerEquivOfRightInverse (f : G →* H) s hfs)
   continuous_toFun := (QuotientGroup.isQuotientMap_mk N).continuous_iff.2 f.continuous
   continuous_invFun := QuotientGroup.continuous_mk.comp hs
 

@@ -34,14 +34,6 @@ variable (A : Type u) [CommRing A] {P : Type v} [Group P] [TopologicalSpace P]
   [SeparatelyContinuousMul P] {M : Type v'} [Group M] [TopologicalSpace M]
   [SeparatelyContinuousMul M] {N : Subgroup P} [N.Normal]
 
-omit [N.Normal] [SeparatelyContinuousMul P] [TopologicalSpace P] in
-/-- A twist by a character that is trivial on `N` does not change the action of `N`. -/
-private theorem charTwist_comp_subtype {V : Type*} [AddCommGroup V] [Module A V]
-    (ρ : Representation A P V) {χ : P →* Aˣ} (hN : ∀ n ∈ N, χ n = 1) :
-    (charTwist χ ρ).comp N.subtype = ρ.comp N.subtype :=
-  MonoidHom.ext fun n ↦ by
-    simp [charTwist_apply, hN n n.property]
-
 variable {A}
 
 /-- **The Jacquet functor commutes with twists**: `(V ⊗ χ)_N ≅ V_N ⊗ (χ ∘ φ)` for a smooth character
@@ -54,7 +46,8 @@ noncomputable def twistCompJacquetIso {χ : P →* Aˣ} (hχ : IsSmoothCharacter
   NatIso.ofComponents
     (fun V ↦ mkIso
       (Submodule.quotEquivOfEq _ _
-        (congrArg Coinvariants.ker (charTwist_comp_subtype A V.obj.ρ hN)))
+        (congrArg Coinvariants.ker (charTwist_comp_subtype_of_le_ker χ V.obj.ρ
+          fun n hn ↦ MonoidHom.mem_ker.2 (hN n hn))))
       fun m ↦ LinearMap.ext fun x ↦ by
         induction x using Coinvariants.induction_on with | h v => ?_
         -- On the class of `v` both sides are the class of `χ (φ m) • ρ (φ m) v`.

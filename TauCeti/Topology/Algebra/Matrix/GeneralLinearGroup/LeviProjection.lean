@@ -8,9 +8,9 @@ module
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
+public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart.Triangular
 import TauCeti.Order.Compare
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.Subgroup.LocallyCompact
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
 import TauCeti.Topology.Instances.Matrix
@@ -130,10 +130,8 @@ variable (b' R) in
 def leviSubgroupLeviProjection (b : m → α) :
     (blockTriangularGroup R b').subgroupOf (leviSubgroup b R) →ₜ* leviSubgroup b' R :=
   (continuousLeviProjection b' R).comp
-    { toFun g := ⟨g, g.property⟩
-      map_one' := rfl
-      map_mul' _ _ := rfl
-      continuous_toFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _ }
+    ((ContinuousMonoidHom.subgroupSubtype (leviSubgroup b R)).subgroupComap
+      (blockTriangularGroup R b'))
 
 omit [LinearOrder α] in
 /-- The matrix of the projection onto the Levi subgroup of `b'` is the block diagonal part. -/
@@ -142,7 +140,9 @@ theorem coe_leviSubgroupLeviProjection
     (g : (blockTriangularGroup R b').subgroupOf (leviSubgroup b R)) :
     ((leviSubgroupLeviProjection R b' b g : GL m R) : Matrix m m R) =
       (g : GL m R).val.blockDiagonalPart b' :=
-  coe_leviProjection (b := b') (R := R) ⟨g, g.property⟩
+  (coe_leviProjection _).trans <| congrArg (fun x : GL m R ↦ x.val.blockDiagonalPart b') <|
+    ContinuousMonoidHom.subgroupComap_apply_coe
+      (ContinuousMonoidHom.subgroupSubtype (leviSubgroup b R)) (blockTriangularGroup R b') g
 
 omit [LinearOrder α] in
 /-- The projection onto the Levi subgroup of `b'` sends exactly the block upper unitriangular
@@ -151,7 +151,9 @@ matrices to `1`. -/
 theorem leviSubgroupLeviProjection_eq_one_iff
     (g : (blockTriangularGroup R b').subgroupOf (leviSubgroup b R)) :
     leviSubgroupLeviProjection R b' b g = 1 ↔ (g : GL m R) ∈ unitriangularSubgroup b' R :=
-  leviProjection_eq_one_iff (b := b') (R := R) ⟨g, g.property⟩
+  (leviProjection_eq_one_iff _).trans <| iff_of_eq <|
+    congrArg (· ∈ unitriangularSubgroup b' R) <| ContinuousMonoidHom.subgroupComap_apply_coe
+      (ContinuousMonoidHom.subgroupSubtype (leviSubgroup b R)) (blockTriangularGroup R b') g
 
 omit [LinearOrder α] in
 /-- **The kernel of the projection onto the Levi subgroup of `b'`** is the block upper unitriangular

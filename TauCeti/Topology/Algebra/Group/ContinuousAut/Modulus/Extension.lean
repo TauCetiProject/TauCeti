@@ -127,11 +127,8 @@ theorem conjModulus_eq_mul {φ : P →* M} (hφ : IsOpenQuotientMap φ) (hNP : N
       right_inv _ := rfl
       continuous_toFun := (continuous_inclusion hN'P).subtype_mk _
       continuous_invFun := by fun_prop }
-  have hfq : IsOpenQuotientMap f := by
-    have hr : IsOpenQuotientMap ((S : Set M).restrictPreimage φ) :=
-      ⟨(S : Set M).restrictPreimage_surjective hφ.surjective,
-        hφ.continuous.restrictPreimage, hφ.isOpenMap.restrictPreimage _⟩
-    exact hr.comp e.isOpenQuotientMap
+  have hfq : IsOpenQuotientMap f :=
+    (hφ.restrictPreimage (S : Set M)).comp e.isOpenQuotientMap
   have hker : (inclusion hNN').range = f.ker := by
     ext n
     rw [inclusion_range, mem_subgroupOf, MonoidHom.mem_ker, Subtype.ext_iff, hf]

@@ -59,9 +59,7 @@ private noncomputable def resQuotientIso (φ : P →ₜ* M) (ι : M →ₜ* P) (
     (resEquiv.{w} A
       (ContinuousMulEquiv.quotientKerEquivOfRightInverse φ ι ι.continuous hι hN).symm).inverse ⋙
       resFunctor A (QuotientTopGroup.mk N) ≅ resFunctor A φ :=
-  NatIso.ofComponents (fun W ↦ mkIso (LinearEquiv.refl A W.obj.V) fun p ↦
-    congrArg W.obj.ρ (ContinuousMulEquiv.quotientKerEquivOfRightInverse_apply_mk φ ι ι.continuous
-      hι hN p)) fun _ ↦ rfl
+  resFunctorCompIso A _ (QuotientTopGroup.mk N)
 
 /-- **The Jacquet functor is left adjoint to inflation.** Let `φ : P →ₜ* M` have kernel `N` and a
 continuous section `ι : M →ₜ* P`. Morphisms `V_N ⟶ W` of smooth representations of `M`

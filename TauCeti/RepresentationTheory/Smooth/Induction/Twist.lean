@@ -97,10 +97,7 @@ noncomputable def indCompTwistIso {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ)
             (twist_obj_obj_ρ_apply χ hχ ((indFunctor.{u, v, w} A H).obj X) x f)
           exact (congrArg (χ g • ·) h₃).trans <| (smul_smul (χ g) (χ x) (f.val.val (g * x))).trans
             (congrArg (· • f.val.val (g * x)) (map_mul χ g x).symm))
-    fun {X Y} k ↦ by
-      apply ObjectProperty.hom_ext
-      apply Rep.hom_ext
-      ext f
+    fun {X Y} k ↦ hom_ext_apply fun f ↦ by
       refine indFunctor_obj_ext.{u, v, w} fun g ↦ ?_
       -- Both composites send `f` to `g ↦ χ g • k (f g)`.
       have h₀ := congrArg (fun x : ((indFunctor.{u, v, w} A H).obj Y).obj ↦ χ g • x.val.val g)
