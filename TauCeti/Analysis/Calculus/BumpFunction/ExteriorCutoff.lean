@@ -65,9 +65,8 @@ theorem contDiff_smul {k : ℕ∞} (hη : IsExteriorCutoff η) (hf : ContDiffOn 
 /-- The difference of two exterior cut-offs has compact support. -/
 theorem hasCompactSupport_sub (hη : IsExteriorCutoff η) (hη' : IsExteriorCutoff η') :
     HasCompactSupport fun x ↦ η' x - η x := by
-  have h := hη.hasCompactSupport_one_sub.comp₂_left (m := fun a b : ℝ ↦ a - b)
-    hη'.hasCompactSupport_one_sub (sub_zero 0)
-  simpa only [sub_sub_sub_cancel_left] using h
+  simpa only [Pi.sub_def, sub_sub_sub_cancel_left] using
+    hη.hasCompactSupport_one_sub.sub hη'.hasCompactSupport_one_sub
 
 end IsExteriorCutoff
 
