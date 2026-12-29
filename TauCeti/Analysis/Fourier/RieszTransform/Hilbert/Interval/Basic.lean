@@ -21,9 +21,11 @@ so the comparisons also apply when no bounded extension exists.
 These estimates relate sharp frequency localization to the Hilbert transform and allow a
 bound for even one interval projection to control the Hilbert transform.
 
-Exhausting by compact intervals extends the upper estimate from bounded open intervals to all
-intervals, described as order-connected subsets of `ℝ`: if the Hilbert transform is bounded by `C`
-on `Lᵖ(ℝ; X)`, then so is the projection onto every order-connected set
+The projection symbols of all intervals, described as order-connected subsets of `ℝ`, are almost
+everywhere limits of symbols of bounded open intervals
+(`Set.OrdConnected.exists_tendsto_intervalProjectionSymbol`). This extends the upper estimate from
+bounded open intervals to all intervals: if the Hilbert transform is bounded by `C` on `Lᵖ(ℝ; X)`,
+then so is the projection onto every order-connected set
 (`TauCeti.FourierMultiplierBound.indicator_ordConnected_id`). If it is bounded by `C` on `Lᵖ(ℝ; X)`
 or on `Lᵖ(ℝ; Y)`, then the symbol equal to an operator `A : X → Y` on such a set and to zero
 elsewhere has Fourier multiplier bound `‖A‖ C`
@@ -199,6 +201,22 @@ theorem tendsto_smul_sub_intervalProjectionSymbol (ξ : ℝ) :
       hright, hξ, hξ.not_gt, rieszSymbol_real, Real.sign_of_pos hξ]
     simp
 
+variable (X) in
+/-- For every order-connected subset `I` of `ℝ` there are bounded open intervals whose projection
+symbols converge almost everywhere in operator norm to the symbol equal to the identity on `I` and
+to zero elsewhere. -/
+theorem _root_.Set.OrdConnected.exists_tendsto_intervalProjectionSymbol {I : Set ℝ}
+    (hI : I.OrdConnected) :
+    ∃ a b : ℕ → ℝ, ∀ᵐ ξ ∂volume,
+      Tendsto (fun n ↦ intervalProjectionSymbol X (a n) (b n) ξ) atTop
+        (𝓝 (I.indicator (fun _ ↦ ContinuousLinearMap.id ℂ X) ξ)) := by
+  obtain ⟨a, b, hmono, rfl⟩ := hI.exists_monotone_iUnion_Icc_eq
+  refine ⟨a, b, ?_⟩
+  filter_upwards [ae_all_iff.2 fun n ↦
+    intervalProjectionSymbol_ae_eq_indicator_Icc (X := X) (a n) (b n)] with ξ hξ
+  simp only [hξ]
+  exact tendsto_const_nhds.congr' (hmono.indicator_eventuallyEq_iUnion _ _ ξ).symm
+
 /-- On integrable frequency data, an interval projection is half the difference of the
 two translated Hilbert multipliers, multiplied by `i`. The identity is pointwise in space,
 since the endpoint discrepancies in frequency have measure zero. -/
@@ -330,16 +348,11 @@ theorem FourierMultiplierBound.indicator_ordConnected_id
       (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
     (hp : 1 ≤ p) {I : Set ℝ} (hI : I.OrdConnected) :
     FourierMultiplierBound p (I.indicator fun _ ↦ ContinuousLinearMap.id ℂ X) C := by
-  obtain ⟨a, b, hmono, rfl⟩ := hI.exists_monotone_iUnion_Icc_eq
-  refine .of_ae_tendsto (zero_lt_one.trans_le hp).ne'
-    (M := fun n ↦ (Icc (a n) (b n)).indicator fun _ ↦ ContinuousLinearMap.id ℂ X)
-    (fun n ↦ (stronglyMeasurable_const.indicator measurableSet_Icc).aestronglyMeasurable)
-    (fun n ↦ (h.intervalProjection_of_hilbert hp (a n) (b n)).congr
-      (intervalProjectionSymbol_ae_eq_indicator_Icc _ _)) (.of_forall fun ξ x ↦ ?_)
-  refine tendsto_const_nhds.congr' ?_
-  filter_upwards [hmono.indicator_eventuallyEq_iUnion _
-    (fun _ ↦ ContinuousLinearMap.id ℂ X) ξ] with n hn
-  rw [hn]
+  obtain ⟨a, b, hlim⟩ := hI.exists_tendsto_intervalProjectionSymbol X
+  exact .of_ae_tendsto (zero_lt_one.trans_le hp).ne'
+    (fun n ↦ (stronglyMeasurable_intervalProjectionSymbol (a n) (b n)).aestronglyMeasurable)
+    (fun n ↦ h.intervalProjection_of_hilbert hp (a n) (b n))
+    (hlim.mono fun _ hξ x ↦ hξ.eval_const x)
 
 /-- If the Hilbert transform is bounded by `C` on the input or on the output space, then the symbol
 equal to a fixed operator `A` on an order-connected subset of `ℝ` and to zero elsewhere has Fourier

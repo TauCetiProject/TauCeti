@@ -14,7 +14,6 @@ import TauCeti.Analysis.Normed.Operator.RBounded.Dense
 import TauCeti.Analysis.Normed.Operator.RBounded.Pointwise
 import TauCeti.MeasureTheory.Measure.Haar.Basic
 import TauCeti.Probability.RandomSums.CoefficientLaw.Phase
-import TauCeti.Topology.Order.Interval.Exhaustion
 
 /-!
 # Family bounds for interval projections
@@ -94,18 +93,13 @@ theorem familyBound_multiplierOperators_indicator_id_le (hν : SymmetricLaw ℂ 
   · rw [isUnitLaw_phaseLaw.eLpNorm_id (zero_lt_one.trans_le hp1).ne']
     exact one_ne_zero
   rintro _ ⟨I, hI, rfl⟩
-  -- Exhaust the interval by compact intervals.
-  obtain ⟨a, b, hmono, rfl⟩ := hI.exists_monotone_iUnion_Icc_eq
+  -- The symbol is a limit of symbols of bounded open intervals.
+  obtain ⟨a, b, hlim⟩ := hI.exists_tendsto_intervalProjectionSymbol X
   refine isSymbolLimit_iff.2 ⟨fun n ↦ intervalProjectionSymbol X (a n) (b n),
-    fun n ↦ (stronglyMeasurable_intervalProjectionSymbol _ _).aestronglyMeasurable, fun n ↦ ?_, ?_⟩
-  · obtain ⟨T, hT⟩ := (h.intervalProjection_of_hilbert hp1 (a n) (b n)).exists_hasFourierSymbol hp
-    exact ⟨T, mem_multiplierOperators.2 ⟨_, ⟨a n, b n, rfl⟩, hT⟩, hT⟩
-  · filter_upwards [ae_all_iff.2 fun n ↦
-      intervalProjectionSymbol_ae_eq_indicator_Icc (X := X) (a n) (b n)] with ξ hξ x
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [hmono.indicator_eventuallyEq_iUnion _
-      (fun _ ↦ ContinuousLinearMap.id ℂ X) ξ] with n hn
-    rw [hξ n, hn]
+    fun n ↦ (stronglyMeasurable_intervalProjectionSymbol _ _).aestronglyMeasurable, fun n ↦ ?_,
+    hlim.mono fun _ hξ x ↦ hξ.eval_const x⟩
+  obtain ⟨T, hT⟩ := (h.intervalProjection_of_hilbert hp1 (a n) (b n)).exists_hasFourierSymbol hp
+  exact ⟨T, mem_multiplierOperators.2 ⟨_, ⟨a n, b n, rfl⟩, hT⟩, hT⟩
 
 /-- **Constant operators on intervals.** Let `1 ≤ p < ∞`, and let `ν` be a field-symmetric
 probability law with finite nonzero scalar moment of order `p`. Suppose that the Hilbert transform

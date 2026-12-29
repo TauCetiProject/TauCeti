@@ -15,7 +15,7 @@ import TauCeti.Topology.Order.Interval.Grid
 /-!
 # Step functions on monotone grids
 
-Let `u 0 ≤ u 1 ≤ ⋯ ≤ u k` be a grid in a linear order and let `f` take values in an additive
+Let `u 0 ≤ u 1 ≤ ⋯ ≤ u k` be a grid in a preorder and let `f` take values in an additive
 commutative group. The step function `TauCeti.gridStep f u k b` samples `f` on `[u 0, b]` at the
 last of the points `u 0, …, u k` before the argument, and vanishes outside `[u 0, b]`. It is defined
 as the initial value `f (u 0)` on `[u 0, b]` plus the increments `f (u (i + 1)) - f (u i)` on the
@@ -44,9 +44,9 @@ open Filter MeasureTheory Set Topology
 
 namespace TauCeti
 
-section LinearOrder
+section Preorder
 
-variable {α E : Type*} [LinearOrder α] [AddCommGroup E] {u : ℕ → α} {b ξ : α}
+variable {α E : Type*} [Preorder α] [AddCommGroup E] {u : ℕ → α} {b ξ : α}
 
 /-- The step function on `[u 0, b]` with initial value `f (u 0)` and the increments of `f` along
 the grid `u 0, …, u k`, written as a sum over the nested tails `[u (i + 1), b]`. -/
@@ -60,7 +60,8 @@ theorem gridStep_def (f : α → E) (u : ℕ → α) (k : ℕ) (b : α) :
       ∑ i ∈ Finset.range k, (Icc (u (i + 1)) b).indicator fun _ ↦ f (u (i + 1)) - f (u i) := (rfl)
 
 /-- On `[u 0, b]` the step function takes the value of `f` at the last grid point before `ξ`. -/
-theorem _root_.Monotone.gridStep_eq (hu : Monotone u) (f : α → E) (k : ℕ) (hξ : ξ ∈ Icc (u 0) b) :
+theorem _root_.Monotone.gridStep_eq [DecidableLE α] (hu : Monotone u) (f : α → E) (k : ℕ)
+    (hξ : ξ ∈ Icc (u 0) b) :
     gridStep f u k b ξ = f (u (Nat.findGreatest (fun i ↦ u i ≤ ξ) k)) := by
   rw [← hu.add_sum_ite_sub_eq (fun i ↦ f (u i)) ξ k]
   simp [gridStep_def, indicator_apply, hξ.1, hξ.2]
@@ -82,7 +83,7 @@ theorem stronglyMeasurable_gridStep [TopologicalSpace α] [OrderClosedTopology �
   exact (stronglyMeasurable_const.indicator measurableSet_Icc).add
     (Finset.stronglyMeasurable_sum _ fun _ _ ↦ stronglyMeasurable_const.indicator measurableSet_Icc)
 
-end LinearOrder
+end Preorder
 
 section Real
 
