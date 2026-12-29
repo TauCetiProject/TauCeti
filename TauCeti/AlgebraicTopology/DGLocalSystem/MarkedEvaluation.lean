@@ -225,6 +225,39 @@ theorem coe_markedRight (x z : P) (y : Q) (u : markedSpace e x z) (v : N z y) :
     (markedRight hl x z y (u, v) : N x y × ℝ≥0) = (κ x z y (u.val.1, v), u.val.2) :=
   (rfl)
 
+section Break
+
+variable {R : Type*} [CommRing R]
+
+/-- A composite at the source marked at its start is a composite marked at the start of its first
+piece. -/
+theorem cubicalChainSumMap_markStart_source (x z : P) (y : Q)
+    (a : normalizedCubicalChainAlgebra (M x z) R) (b : normalizedCubicalChainAlgebra (N z y) R) :
+    cubicalChainSumMap R (markStart p x y) (cubicalChainSumPairing R (κ x z y) a b) =
+      cubicalChainSumPairing R (markedRight hl x z y)
+        (cubicalChainSumMap R (markStart e x z) a) b := by
+  rw [cubicalChainSumMap_cubicalChainSumPairing_of_comp (f' := markedRight hl x z y)
+    (h := markStart e x z) (h' := ContinuousMap.id (N z y))
+    (fun u v ↦ Subtype.ext <| by simp), cubicalChainSumMap_id, LinearMap.id_apply]
+
+/-- Marking a composite at the end of its first piece is marking it at the start of its second
+piece. -/
+theorem cubicalChainSumPairing_markedRight_markEnd (x z : P) (y : Q)
+    (a : normalizedCubicalChainAlgebra (M x z) R) (b : normalizedCubicalChainAlgebra (N z y) R) :
+    cubicalChainSumPairing R (markedRight hl x z y) (cubicalChainSumMap R (markEnd e x z) a) b =
+      cubicalChainSumPairing R (markedLeft hl x z y) a
+        (cubicalChainSumMap R (markStart p z y) b) := by
+  have h₁ := cubicalChainSumPairing_comp_prodMap (markedLeft hl x z y)
+    (ContinuousMap.id (M x z)) (markStart p z y) a b
+  have h₂ := cubicalChainSumPairing_comp_prodMap (markedRight hl x z y) (markEnd e x z)
+    (ContinuousMap.id (N z y)) a b
+  rw [cubicalChainSumMap_id, LinearMap.id_apply] at h₁ h₂
+  rw [← h₁, ← h₂]
+  exact congrArg (fun f ↦ cubicalChainSumPairing R f a b)
+    (ContinuousMap.ext fun ⟨u, v⟩ ↦ Subtype.ext <| by simp)
+
+end Break
+
 variable {ι : ∀ x y z, C(M x y × M y z, M x z)}
   (hl' : ∀ x z y u v, (e x y (ι x z y (u, v))).length = (e x z u).length + (e z y v).length)
   (hκ : ∀ x w z y (a : M x w) (b : M w z) (c : N z y),
@@ -334,25 +367,9 @@ private theorem cubicalChainDifferential_markedHomotopySum
     rw [cubicalChainSumMap_cubicalChainSumPairing_of_comp (f' := markedLeft hl x z y)
       (h := ContinuousMap.id (M x z)) (h' := markEnd e z y)
       (fun u v ↦ Subtype.ext <| Prod.ext rfl (hl ..)), cubicalChainSumMap_id, LinearMap.id_apply]
-  have hB (z : P) : cubicalChainSumPairing R (markedLeft hl x z y) (S.chain x z)
-      (cubicalChainSumMap R (markStart e z y) (S.chain z y)) =
-        cubicalChainSumPairing R (markedRight hl x z y)
-          (cubicalChainSumMap R (markEnd e x z) (S.chain x z)) (S.chain z y) := by
-    have h₁ := cubicalChainSumPairing_comp_prodMap (markedLeft hl x z y) (ContinuousMap.id (M x z))
-      (markStart e z y) (S.chain x z) (S.chain z y)
-    have h₂ := cubicalChainSumPairing_comp_prodMap (markedRight hl x z y) (markEnd e x z)
-      (ContinuousMap.id (M z y)) (S.chain x z) (S.chain z y)
-    rw [cubicalChainSumMap_id, LinearMap.id_apply] at h₁ h₂
-    rw [← h₁, ← h₂]
-    exact congrArg (fun f ↦ cubicalChainSumPairing R f (S.chain x z) (S.chain z y))
-      (ContinuousMap.ext fun ⟨u, v⟩ ↦ Subtype.ext <| by simp)
-  have hC (z : P) : cubicalChainSumMap R (markStart e x y)
-      (cubicalChainSumPairing R (ι x z y) (S.chain x z) (S.chain z y)) =
-        cubicalChainSumPairing R (markedRight hl x z y)
-          (cubicalChainSumMap R (markStart e x z) (S.chain x z)) (S.chain z y) := by
-    rw [cubicalChainSumMap_cubicalChainSumPairing_of_comp (f' := markedRight hl x z y)
-      (h := markStart e x z) (h' := ContinuousMap.id (M z y)) (fun u v ↦ Subtype.ext <| by simp),
-      cubicalChainSumMap_id, LinearMap.id_apply]
+  have hB (z : P) :=
+    (cubicalChainSumPairing_markedRight_markEnd hl x z y (S.chain x z) (S.chain z y)).symm
+  have hC (z : P) := cubicalChainSumMap_markStart_source hl x z y (S.chain x z) (S.chain z y)
   have hσ (z : P) : (ind z - ind x + 1).negOnePow = -(ind x - ind z).negOnePow :=
     Int.negOnePow_eq_neg_of_odd_sub ⟨ind z - ind x, by ring⟩
   have hε (z : P) : (ind x - ind z - 1).negOnePow = -(ind x - ind z).negOnePow :=

@@ -73,7 +73,6 @@ noncomputable section
 
 open CategoryTheory Limits
 open scoped NNReal unitInterval
-open ContinuousMap.Homotopy (homotopyAt homotopyAt_apply homotopyAt_zero homotopyAt_one)
 
 namespace TauCeti
 
@@ -153,19 +152,6 @@ section Break
 
 omit [Fintype P] [Fintype Q]
 
-/-- A composite at the source marked at its start is a composite marked at the start of its first
-piece. -/
-private theorem cubicalChainSumMap_markStart_source
-    (hp : ∀ x z y u v, (p x y (κ x z y (u, v))).length = (e x z u).length + (p z y v).length)
-    (x z : P) (y : Q) (a : normalizedCubicalChainAlgebra (M x z) R)
-    (b : normalizedCubicalChainAlgebra (N z y) R) :
-    cubicalChainSumMap R (markStart p x y) (cubicalChainSumPairing R (κ x z y) a b) =
-      cubicalChainSumPairing R (markedRight hp x z y)
-        (cubicalChainSumMap R (markStart e x z) a) b := by
-  rw [cubicalChainSumMap_cubicalChainSumPairing_of_comp (f' := markedRight hp x z y)
-    (h := markStart e x z) (h' := ContinuousMap.id (N z y))
-    (fun u v ↦ Subtype.ext <| by simp), cubicalChainSumMap_id, LinearMap.id_apply]
-
 /-- A composite at the target marked at its start is a composite marked at the start of its first
 piece. -/
 private theorem cubicalChainSumMap_markStart_target
@@ -178,24 +164,6 @@ private theorem cubicalChainSumMap_markStart_target
   rw [cubicalChainSumMap_cubicalChainSumPairing_of_comp (f' := markedTarget hp' x z y)
     (h := markStart p x z) (h' := ContinuousMap.id (M' z y))
     (fun u v ↦ Subtype.ext <| by simp), cubicalChainSumMap_id, LinearMap.id_apply]
-
-/-- Marking a composite at the end of its first piece is marking it at the start of its second
-piece. -/
-private theorem cubicalChainSumPairing_markedRight_markEnd
-    (hp : ∀ x z y u v, (p x y (κ x z y (u, v))).length = (e x z u).length + (p z y v).length)
-    (x z : P) (y : Q) (a : normalizedCubicalChainAlgebra (M x z) R)
-    (b : normalizedCubicalChainAlgebra (N z y) R) :
-    cubicalChainSumPairing R (markedRight hp x z y) (cubicalChainSumMap R (markEnd e x z) a) b =
-      cubicalChainSumPairing R (markedLeft hp x z y) a
-        (cubicalChainSumMap R (markStart p z y) b) := by
-  have h₁ := cubicalChainSumPairing_comp_prodMap (markedLeft hp x z y)
-    (ContinuousMap.id (M x z)) (markStart p z y) a b
-  have h₂ := cubicalChainSumPairing_comp_prodMap (markedRight hp x z y) (markEnd e x z)
-    (ContinuousMap.id (N z y)) a b
-  rw [cubicalChainSumMap_id, LinearMap.id_apply] at h₁ h₂
-  rw [← h₁, ← h₂]
-  exact congrArg (fun f ↦ cubicalChainSumPairing R f a b)
-    (ContinuousMap.ext fun ⟨u, v⟩ ↦ Subtype.ext <| by simp)
 
 end Break
 
@@ -388,12 +356,13 @@ private def markedContinuationEvaluationHomotopy {H₀ H₁ : θ₀.Homotopy θ�
     (F : H₀.toContinuousMap.HomotopyRel H₁.toContinuousMap ({0, 1} ×ˢ Set.univ)) (x : P) (y : Q) :
     (markedContinuationEvaluation hθ₀ H₀ hp₀ hpb hb x y).Homotopy
       (markedContinuationEvaluation hθ₀ H₁ hp₀ hpb hb x y) where
-  toFun w := markedContinuationEvaluation hθ₀ (homotopyAt F w.1) hp₀ hpb hb x y w.2
+  toFun w := markedContinuationEvaluation hθ₀ (F.homotopyAt w.1) hp₀ hpb hb x y w.2
   continuous_toFun := by
     refine MooreLoopSpace.isEmbedding_toMoorePath.continuous_iff.2 ?_
-    have hF : Continuous fun w : I × B ↦ (homotopyAt F w.1).mooreTrack w.2 := by
+    have hF : Continuous fun w : I × B ↦ (F.homotopyAt w.1).mooreTrack w.2 := by
       refine MoorePath.continuous_iff.2 ⟨by simpa using continuous_const, ?_⟩
-      simp only [ContinuousMap.Homotopy.mooreTrack_apply, homotopyAt_apply]
+      simp only [ContinuousMap.Homotopy.mooreTrack_apply,
+        ContinuousMap.HomotopyRel.homotopyAt_apply]
       exact F.continuous.comp (by fun_prop)
     simp only [Function.comp_def, toMoorePath_markedContinuationEvaluation, MoorePath.mapSplit_def]
     refine Continuous.moorePath_trans (Continuous.moorePath_trans (by fun_prop)
@@ -402,10 +371,10 @@ private def markedContinuationEvaluationHomotopy {H₀ H₁ : θ₀.Homotopy θ�
       Continuous fun w : I × markedSpace p x y ↦ (w.1, p x y w.2.val.1 w.2.val.2))
   map_zero_left w := by
     congr 2
-    exact homotopyAt_zero F
+    exact F.homotopyAt_zero
   map_one_left w := by
     congr 2
-    exact homotopyAt_one F
+    exact F.homotopyAt_one
 
 end Evaluation
 
@@ -589,9 +558,9 @@ theorem nonempty_parametrizedCocycle_mooreHomotopyCocycle_comp [DecidableEq P]
     (markedContinuationEvaluation_markedLeft hθ₀ H₁ hp₀ hpb hb he₀ he₁ hpκ hbκ)
     (markedContinuationEvaluation_markedTarget hθ₀ H₁ hp₀ hpb hb hpκ' hbκ')
     (markedContinuationEvaluationHomotopy hθ₀ hp₀ hpb hb F)
-    (fun x z y t ↦ markedContinuationEvaluation_markedLeft hθ₀ (homotopyAt F t) hp₀ hpb hb he₀ he₁
+    (fun x z y t ↦ markedContinuationEvaluation_markedLeft hθ₀ (F.homotopyAt t) hp₀ hpb hb he₀ he₁
       hpκ hbκ x z y)
-    (fun x z y t ↦ markedContinuationEvaluation_markedTarget hθ₀ (homotopyAt F t) hp₀ hpb hb hpκ'
+    (fun x z y t ↦ markedContinuationEvaluation_markedTarget hθ₀ (F.homotopyAt t) hp₀ hpb hb hpκ'
       hbκ' x z y)
   refine ⟨h.copy (by rw [TwistingChainSystem.mooreTwistingCocycle]) hmQ (fun x y ↦ ?_)
     fun x y ↦ ?_⟩
