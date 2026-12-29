@@ -6,12 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.KernelPair
-public import Mathlib.CategoryTheory.MorphismProperty.Representable
 public import Mathlib.CategoryTheory.Sites.JointlySurjective
 public import Mathlib.CategoryTheory.Sites.LocallyBijective
-public import Mathlib.CategoryTheory.Sites.Subcanonical
 public import TauCeti.CategoryTheory.Subfunctor.Image
-import TauCeti.CategoryTheory.Subfunctor.Pullback
 
 /-!
 # Membership and images of subsheaves
@@ -20,8 +17,7 @@ For a subfunctor `G` of a presheaf `F`, Mathlib defines the sieve `G.sieveOfSect
 along which a section `s` lands in `G`, and the sheafification `G.sheafify J` as the sections whose
 sieve covers. This file records both definitions as membership lemmas, together with membership
 in the sieve of a section in a supremum of subfunctors. When both `F` and `G` are sheaves,
-membership in `G` can be checked after restricting along a covering singleton. For a subcanonical
-topology, a subfunctor of a sheaf whose inclusion is relatively representable is a sheaf.
+membership in `G` can be checked after restricting along a covering singleton.
 
 For a family of morphisms of presheaves `φ i : P i ⟶ F`, the union of the images is locally all of
 `F` if and only if every section of `F` lifts to the family on a covering sieve, and if and only if
@@ -41,8 +37,6 @@ Passing to the image of a sheaf morphism preserves its kernel pair.
 * `CategoryTheory.Subfunctor.sheafify_iSup_range_eq_top_iff_exists_sieve` and
   `CategoryTheory.Subfunctor.sheafify_iSup_range_eq_top_iff_hom_ext`: the two descriptions of the
   families of morphisms of presheaves whose images locally cover the target.
-* `CategoryTheory.Subfunctor.isSheaf_of_relativelyRepresentable_ι`: subfunctors of a sheaf with
-  relatively representable inclusion are sheaves.
 * `CategoryTheory.Subfunctor.mem_obj_of_sieveOfSection_mem`: a section of a separated presheaf which
   is locally in a subsheaf is in the subsheaf.
 * `CategoryTheory.Subfunctor.preimage_comp_eq_preimage_comp_iff`: inverse images of a subsheaf under
@@ -145,29 +139,6 @@ theorem mem_obj_iff_of_covering_singleton {J : GrothendieckTopology C} (hF : Pre
   intro Y i hi
   cases hi
   exact h
-
-/-- For a subcanonical topology, a subfunctor of a sheaf whose inclusion is relatively representable
-is a sheaf. -/
-theorem isSheaf_of_relativelyRepresentable_ι {F : Cᵒᵖ ⥤ Type v} {G : Subfunctor F}
-    {J : GrothendieckTopology C} [J.Subcanonical] (hF : Presieve.IsSheaf J F)
-    (hG : yoneda.relativelyRepresentable G.ι) : Presieve.IsSheaf J G.toFunctor := by
-  -- The inverse image of `G` under a section over `T` is a representable subfunctor of
-  -- `yoneda.obj T`, hence a sheaf.
-  refine (G.isSheaf_iff hF).2 fun T s hs ↦ ?_
-  let a : yoneda.obj T.unop ⟶ F := yonedaEquiv.symm s
-  have ha {V : C} (f : V ⟶ T.unop) :
-      f ∈ (G.preimage a).obj (op V) ↔ F.map f.op s ∈ G.obj (op V) := by
-    have h : a.app (op V) f = F.map f.op s := yonedaEquiv_symm_app_apply _ _ _
-    rw [preimage_obj, Set.mem_preimage, h]
-  have hsh : Presieve.IsSheaf J (G.preimage a).toFunctor :=
-    Presieve.isSheaf_iso J ((hG.isPullback a).isoIsPullback _ _ (G.isPullback_fromPreimage a).flip)
-      (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _)
-  have hid := (isSheaf_iff _
-    (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _)).1 hsh T (𝟙 T.unop)
-      (J.superset_covering (fun V f hf ↦ ?_) hs)
-  · simpa using (ha (𝟙 T.unop)).1 hid
-  · rw [mem_sieveOfSection_iff] at hf ⊢
-    simpa using (ha f).2 hf
 
 /-- Let `G` be a subfunctor of a separated presheaf `F`. If `G` is a sheaf, then a section of `F`
 which is locally in `G` is in `G`. If `F` is a sheaf, this is one direction of

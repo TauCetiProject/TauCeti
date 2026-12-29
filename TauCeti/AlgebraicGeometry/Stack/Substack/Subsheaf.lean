@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Stack.IsomGroupoid
 public import TauCeti.AlgebraicGeometry.Stack.Substack.Descent
+import TauCeti.CategoryTheory.Sites.IsSheafFor
 import TauCeti.CategoryTheory.Sites.Subsheaf
 
 /-!
@@ -327,7 +328,7 @@ theorem toSubfunctor_comap_invariantSubsheafOrderIso_symm
 
 private theorem isSheaf_of_presheaf {Q : MorphismProperty Scheme.{u}} (H : Subfunctor U.obj)
     (hH : Q.presheaf H.ι) : Presieve.IsSheaf Scheme.fppfTopology H.toFunctor :=
-  Subfunctor.isSheaf_of_relativelyRepresentable_ι
+  NatTrans.isSheaf_of_relativelyRepresentable
     ((isSheaf_iff_isSheaf_of_type _ _).1 U.property) hH.rep
 
 /-- **Open substacks and invariant open subspaces of a presentation** (Stacks, Lemma 100.9.11): for
