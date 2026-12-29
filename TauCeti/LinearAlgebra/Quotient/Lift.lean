@@ -123,13 +123,19 @@ variable {R R₂ M N : Type*} [Ring R] [Ring R₂] [AddCommGroup M] [AddCommGrou
 the quotient equation lifts uniquely to a solution with the prescribed right hand side. -/
 theorem Set.BijOn.mkQ_fiber (h : Set.BijOn f S P) (y : N) :
     Set.BijOn S.mkQ {x | f x = y} {x | S.mapQ P f h.mapsTo x = P.mkQ y} := by
-  refine ⟨fun x hx ↦ congrArg P.mkQ hx, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_⟩
+  · intro x hx
+    rw [Set.mem_ofPred_eq] at hx ⊢
+    rw [S.mkQ_apply, Submodule.mapQ_apply S P f (h := h.mapsTo) x, P.mkQ_apply, hx]
   · intro x hx z hz he
+    rw [S.mkQ_apply, S.mkQ_apply] at he
     have hs : x - z ∈ S := (Submodule.Quotient.eq S).mp he
-    simp only [Set.mem_ofPred_eq] at hx hz
+    rw [Set.mem_ofPred_eq] at hx hz
     exact sub_eq_zero.mp (h.injOn hs S.zero_mem (by rw [map_sub, hx, hz, sub_self, map_zero]))
   · intro z hz
     obtain ⟨x, rfl⟩ := S.mkQ_surjective z
+    rw [Set.mem_ofPred_eq, S.mkQ_apply, Submodule.mapQ_apply S P f (h := h.mapsTo) x,
+      P.mkQ_apply] at hz
     have hp : f x - y ∈ P := (Submodule.Quotient.eq P).mp hz
     obtain ⟨d, hd, he⟩ := h.surjOn hp
     refine ⟨x - d, ?_, ?_⟩
