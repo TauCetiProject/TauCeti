@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
+import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv.Family
 import TauCeti.Geometry.Manifold.ContMDiff.PartialDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.LinearFamily
@@ -62,46 +63,9 @@ namespace TauCeti
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  {EX HX X : Type*} [NormedAddCommGroup EX] [NormedSpace ℝ EX] [TopologicalSpace HX]
-  {IX : ModelWithCorners ℝ EX HX} [TopologicalSpace X] [ChartedSpace HX X]
   {EN HN N : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN] [TopologicalSpace HN]
   {IN : ModelWithCorners ℝ EN HN} [TopologicalSpace N] [ChartedSpace HN N]
   {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
-
-section Regularity
-
-variable [IsManifold I 1 M] [IsManifold IN 1 N] {Ψ : N → W → M} {m : ℕ}
-
-/-- The differential of a family on a field with a component along the parameter and a component
-along the fibre. -/
-private theorem contMDiffAt_mfderiv_uncurry_apply {ζ : X → TangentBundle IN N} {y w : X → W}
-    {x₀ : X} (hΨ : ContMDiffAt (IN.prod 𝓘(ℝ, W)) I (m + 1) (uncurry Ψ) ((ζ x₀).proj, y x₀))
-    (hζ : ContMDiffAt IX IN.tangent m ζ x₀) (hy : ContMDiffAt IX 𝓘(ℝ, W) m y x₀)
-    (hw : ContMDiffAt IX 𝓘(ℝ, W) m w x₀) :
-    ContMDiffAt IX I.tangent m (fun x ↦ (⟨Ψ (ζ x).proj (y x),
-      mfderiv (IN.prod 𝓘(ℝ, W)) I (uncurry Ψ) ((ζ x).proj, y x) ((ζ x).snd, w x)⟩ :
-        TangentBundle I M)) x₀ :=
-  hΨ.mfderiv_apply_sectionAlong (b := fun x ↦ ((ζ x).proj, y x)) (s := fun x ↦ ((ζ x).snd, w x))
-    ((contMDiff_equivTangentBundleProd_symm (I := IN) (M := N) (I' := 𝓘(ℝ, W))
-      (M' := W)).contMDiffAt.comp x₀
-        (hζ.prodMk (contMDiffAt_tangentBundle_mk_modelSpace hy hw))) le_rfl
-
-/-- The fibre derivative of a family, applied to a fixed vector, is a regular field along it. -/
-private theorem contMDiffAt_mfderiv_fibre_apply {ζ : X → TangentBundle IN N} {y : X → W}
-    {x₀ : X} (hΨ : ContMDiffAt (IN.prod 𝓘(ℝ, W)) I (m + 1) (uncurry Ψ) ((ζ x₀).proj, y x₀))
-    (hζ : ContMDiffAt IX IN.tangent m ζ x₀) (hy : ContMDiffAt IX 𝓘(ℝ, W) m y x₀) (v : W) :
-    ContMDiffAt IX I.tangent m (fun x ↦
-      (⟨Ψ (ζ x).proj (y x), mfderiv 𝓘(ℝ, W) I (Ψ (ζ x).proj) (y x) v⟩ : TangentBundle I M)) x₀ := by
-  have hπ : ContMDiffAt IX IN m (fun x ↦ (ζ x).proj) x₀ := (contMDiffAt_totalSpace_iff.1 hζ).1
-  -- On fixed vectors the fibre derivative is the differential of the family on `(0, v)`.
-  refine (contMDiffAt_mfderiv_uncurry_apply (ζ := fun x ↦ ⟨(ζ x).proj, 0⟩) hΨ
-    ((contMDiff_zeroSection ℝ (TangentSpace IN : N → Type _)).contMDiffAt.comp x₀ hπ) hy
-    (contMDiffAt_const (c := v))).congr_of_eventuallyEq ?_
-  filter_upwards [(hπ.prodMk hy).continuousAt.eventually
-    (hΨ.eventually_mdifferentiableAt (by simp))] with x hx
-  exact congrArg (TotalSpace.mk' E (Ψ (ζ x).proj (y x))) (hx.mfderiv_uncurry_apply_zero_mk v).symm
-
-end Regularity
 
 namespace SmoothTwoForm
 
@@ -109,25 +73,6 @@ variable [FiniteDimensional ℝ E] [IsManifold I ∞ M] [IsManifold IN 2 N]
   {σ : SmoothTwoForm I M} [FiniteDimensional ℝ W] {Ψ : N → W → M}
   {j : N → ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x}
   {κ : ∀ p : N, M → TangentSpace IN p →L[ℝ] ℝ} {m : ℕ}
-
-omit [FiniteDimensional ℝ E] in
-/-- The Floer operator at `z` only depends on the germ of the map at `z`. -/
-private theorem floerOperator_congr_of_eventuallyEq (σ : SmoothTwoForm I M)
-    (J : ℝ × ℝ → ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x) (Ks Kt : ℝ × ℝ → M → ℝ)
-    {u u' : ℝ × ℝ → M} {z : ℝ × ℝ} (h : u =ᶠ[𝓝 z] u') :
-    σ.floerOperator J Ks Kt u z = (σ.floerOperator J Ks Kt u' z : TangentSpace I (u z)) := by
-  have hs : (fun s ↦ u (s, z.2)) =ᶠ[𝓝 z.1] fun s ↦ u' (s, z.2) :=
-    (Continuous.prodMk_left z.2).continuousAt.eventually h
-  have ht : (fun t ↦ u (z.1, t)) =ᶠ[𝓝 z.2] fun t ↦ u' (z.1, t) :=
-    (Continuous.prodMk_right z.1).continuousAt.eventually h
-  let F (x : M) (a b : TangentSpace I x) : TangentSpace I x :=
-    a - σ.hamiltonianVectorField (Ks z) x + J z x (b - σ.hamiltonianVectorField (Kt z) x)
-  -- With the velocities identified, only the base point `u z = u' z` remains.
-  have key {x x' : M} (hx : x = x') (a b : E) : (F x a b : E) = F x' a b := by
-    subst hx
-    rfl
-  rw [floerOperator_def, floerOperator_def]
-  exact (congrArg₂ (F (u z)) hs.curveVelocity_eq ht.curveVelocity_eq).trans (key h.eq_of_nhds _ _)
 
 variable (σ Ψ κ) in
 /-- The difference between the derivative of the family `Ψ` in the direction `ζ` of the parameter
@@ -155,8 +100,9 @@ private theorem contMDiffAt_chartDefect (hσ : σ.IsNondegenerate) {q : TangentB
   have hd : ContMDiffAt (IN.tangent.prod 𝓘(ℝ, W)) I.tangent m (fun p : TangentBundle IN N × W ↦
       (⟨Ψ p.1.proj p.2, mfderiv IN I (fun q ↦ Ψ q p.2) p.1.proj p.1.snd⟩ :
         TangentBundle I M)) q := by
-    refine (contMDiffAt_mfderiv_uncurry_apply hΨ contMDiffAt_fst contMDiffAt_snd
-      (contMDiffAt_const (c := (0 : W)))).congr_of_eventuallyEq ?_
+    refine (hΨ.mfderiv_uncurry_apply_sectionAlong (s := fun p ↦ p.1.snd) contMDiffAt_fst
+      (contMDiffAt_tangentBundle_mk_modelSpace contMDiffAt_snd (contMDiffAt_const (c := (0 : W))))
+      le_rfl).congr_of_eventuallyEq ?_
     filter_upwards [hπ.continuousAt.eventually (hΨ.eventually_mdifferentiableAt (by simp))]
       with p hp
     exact congrArg (TotalSpace.mk' E (Ψ p.1.proj p.2))
@@ -225,7 +171,10 @@ private theorem contMDiffAt_coefficients (hσ : σ.IsNondegenerate) {q : Tangent
   have hπ : ContMDiffAt (IN.tangent.prod 𝓘(ℝ, W)) (IN.prod 𝓘(ℝ, W)) m
       (fun p : TangentBundle IN N × W ↦ (p.1.proj, p.2)) q :=
     ((contMDiffAt_proj (TangentSpace IN)).comp q contMDiffAt_fst).prodMk contMDiffAt_snd
-  have hfib := contMDiffAt_mfderiv_fibre_apply hΨ contMDiffAt_fst contMDiffAt_snd
+  have hfib (v : W) := hΨ.mfderiv_right_apply_sectionAlong
+    (b := fun p : TangentBundle IN N × W ↦ p.1.proj)
+    ((contMDiffAt_proj (TangentSpace IN)).comp q contMDiffAt_fst)
+    (contMDiffAt_tangentBundle_mk_modelSpace contMDiffAt_snd (contMDiffAt_const (c := v))) le_rfl
   have hinv {s : ∀ p : TangentBundle IN N × W, TangentSpace I (Ψ p.1.proj p.2)}
       (hs : ContMDiffAt (IN.tangent.prod 𝓘(ℝ, W)) I.tangent m
         (fun p ↦ (⟨Ψ p.1.proj p.2, s p⟩ : TangentBundle I M)) q) :
