@@ -278,14 +278,15 @@ theorem mem_tameKernel_iff {c : MilnorK.degree X.functionField 2} :
 symbol at only finitely many codimension-one points. -/
 theorem finite_setOf_tameHom_ne_zero [IsNoetherian X] (c : MilnorK.degree X.functionField 2) :
     {x : CodimensionOnePoint X | X.tameHom (x : X) c ≠ 0}.Finite := by
-  obtain ⟨α, rfl⟩ := toK2_surjective c
-  -- Each entry of `α` has a zero or a pole at only finitely many points.
-  refine (α.support.finite_toSet.biUnion fun fg _ ↦
-    (SchemeWeilDivisor.finite_setOf_ord_ne_zero (fg.1 : X.functionField)).union
-      (SchemeWeilDivisor.finite_setOf_ord_ne_zero (fg.2 : X.functionField))).subset fun x hx ↦ ?_
-  by_contra hx'
-  simp only [Set.mem_iUnion, Set.mem_union, Set.mem_ofPred_eq, not_exists, not_or, not_not] at hx'
-  exact hx (tameHom_toK2_eq_zero_of_forall_ord_eq_zero hx')
+  refine (SymbolGroup.finite_setOf_tameSymbolHom_ne_zero
+    (fun x : CodimensionOnePoint X ↦ (IsDiscreteValuationRing.maximalIdeal
+      (X.presheaf.stalk (x : X))).valuation X.functionField)
+    (fun f ↦ by simpa only [ord_valuation_maximalIdeal_stalk] using
+      SchemeWeilDivisor.finite_setOf_ord_ne_zero (f : X.functionField))
+    (MilnorK.degreeTwoEquiv _ c)).subset fun x hx h ↦ hx ?_
+  rw [tameHom_def]
+  -- The residue field of `x` is by definition that of the local ring at `x`.
+  exact (TauCeti.IsDiscreteValuationRing.tameHom_eq_zero_iff_tameSymbolHom c).2 h
 
 /-- **The rational tame kernel.** A nonzero multiple of a class lies in the tame kernel of a
 Noetherian integral scheme exactly when all tame symbols of the class at the codimension-one points

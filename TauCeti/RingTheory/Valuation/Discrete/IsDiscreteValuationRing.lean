@@ -139,8 +139,10 @@ theorem exists_ord_map_eq_mul {R' K' : Type*} [CommRing R'] [IsDomain R']
       rw [← map_inv₀]
       exact hle (by rw [map_inv₀, hg, inv_one])
   have hw := w.ord_div_zpow hf ht0 (v.ord f)
-  rw [Valuation.ord_def, hwg, WithZero.log_one, neg_zero, eq_comm, sub_eq_zero, mul_comm] at hw
-  rw [← hw, Valuation.ord_comap]
+  rw [show w.ord (f / t ^ v.ord f) = 0 by rw [Valuation.ord_def, hwg, WithZero.log_one, neg_zero]]
+    at hw
+  rw [← Valuation.ord_comap]
+  linarith
 
 end TauCeti.IsDiscreteValuationRing
 

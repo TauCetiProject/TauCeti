@@ -120,11 +120,8 @@ theorem tameHom_eq_zero_iff_of_genericFibreInclusion_eq {x : C}
   have : IsDiscreteValuationRing (M.X.presheaf.stalk (M.genericFibreInclusion x)) :=
     CodimensionOnePoint.isDiscreteValuationRing_stalk ⟨_, hy⟩
   have hc : MilnorK.degreeMap M.genericFibreInclusion.functionFieldMap.hom 2 (MilnorK.degreeMap
-      (M.functionFieldEquiv : C.functionField →+* M.X.functionField) 2 c) = c := by
-    have hid : M.genericFibreInclusion.functionFieldMap.hom.comp
-        (M.functionFieldEquiv : C.functionField →+* M.X.functionField) = RingHom.id _ :=
-      RingHom.ext M.functionFieldMap_functionFieldEquiv
-    rw [MilnorK.degreeMap_degreeMap, hid, MilnorK.degreeMap_id, LinearMap.id_apply]
+      (M.functionFieldEquiv : C.functionField →+* M.X.functionField) 2 c) = c :=
+    MilnorK.degreeMap_degreeMap_of_comp_eq_id (RingHom.ext M.functionFieldMap_functionFieldEquiv) c
   conv_rhs => rw [← hc]
   exact M.genericFibreInclusion.tameHom_functionFieldMap_eq_zero_iff x |>.symm
 

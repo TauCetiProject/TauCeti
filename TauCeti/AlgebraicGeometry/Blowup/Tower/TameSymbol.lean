@@ -241,7 +241,7 @@ private theorem isOfFinAddOrder_tameHom_of_coheight_le_one {Y : Scheme.{u}} [IsI
       (by rw [← Scheme.tameHom_def]; exact hc y h1)
     have hid : (inv π.functionFieldMap).hom.comp π.functionFieldMap.hom = RingHom.id _ := by
       rw [← CommRingCat.hom_comp, IsIso.hom_inv_id, CommRingCat.hom_id]
-    rwa [MilnorK.degreeMap_degreeMap, hid, MilnorK.degreeMap_id, LinearMap.id_apply] at h
+    rwa [MilnorK.degreeMap_degreeMap_of_comp_eq_id hid] at h
 
 /-- **Tame symbols of finite order at all discrete valuation rings centred on a surface.** Let `X`
 be a regular integral scheme of dimension at most two whose residue fields at the points of
@@ -260,8 +260,9 @@ theorem isOfFinAddOrder_tameHom_of_specMap_comp_eq [IsRegular X] (hX : topologic
     IsOfFinAddOrder (IsDiscreteValuationRing.tameHom V X.functionField c) := by
   have hs' (a : X.presheaf.stalk (s (closedPoint (CommRingCat.of V)))) :
       algebraMap V X.functionField (stalkClosedPointTo s a) = algebraMap _ X.functionField a := by
-    simpa using (𝟙 X : X ⟶ X).stalkClosedPointTo_comp_ofHom_of_specMap_comp_eq_apply
-      (algebraMap V X.functionField) s (by simpa using hs) a
+    have h := (𝟙 X : X ⟶ X).stalkClosedPointTo_comp_ofHom_of_specMap_comp_eq_apply
+      (algebraMap V X.functionField) s (hs.trans Hom.fromBaseFunctionField_id.symm) a
+    simpa only [Hom.functionFieldMap_id, IsIso.inv_id, ConcreteCategory.id_apply] using h
   let x : X := s (closedPoint (CommRingCat.of V))
   let φ : X.presheaf.stalk x →+* V := (stalkClosedPointTo s).hom
   have : IsLocalHom φ := inferInstanceAs (IsLocalHom (stalkClosedPointTo s).hom)
