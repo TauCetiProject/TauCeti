@@ -191,8 +191,8 @@ theorem cauchySeq_of_antitone_convex_norm_sub_le {K : ℕ → Set E} (hanti : An
 
 /-- **Cauchy selection from a decreasing sequence of sets.** Let `D n` be a decreasing sequence of
 sets in a real inner product space which all meet the ball of radius `C`, such that any `x, y ∈ D n`
-have a "midpoint" `z ∈ D n` with `‖z‖ ^ 2 ≤ ⟪x, y⟫`. Then there are points `x n ∈ D n`, of almost
-minimal norm, that form a Cauchy sequence. -/
+have a "midpoint" `z ∈ D n` with `‖z‖ ^ 2 ≤ ⟪x, y⟫`. Then there are points `x n ∈ D n` that form a
+Cauchy sequence. -/
 theorem _root_.Antitone.exists_forall_mem_cauchySeq_of_norm_sq_le_inner {D : ℕ → Set E}
     (hD : Antitone D) {C : ℝ} (hbdd : ∀ n, ∃ x ∈ D n, ‖x‖ ≤ C)
     (hmid : ∀ n, ∀ x ∈ D n, ∀ y ∈ D n, ∃ z ∈ D n, ‖z‖ ^ 2 ≤ ⟪x, y⟫) :
