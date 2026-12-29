@@ -60,7 +60,10 @@ The same grouping applies to the complex embeddings of a single number field: an
 * `NumberField.InfinitePlace.prod_comp_mk`: `∏_φ g(w_φ) = ∏_w g(w) ^ m_w` over the complex
   embeddings `φ` of a number field.
 * `NumberField.InfinitePlace.prod_mult_pow_mult`: `∏_w m_w ^ m_w = 4 ^ r₂` for a number field with
-  `r₂` complex places.
+  `r₂` complex places, and its square root `NumberField.InfinitePlace.prod_sqrt_mult_pow_mult`:
+  `∏_w √m_w ^ m_w = 2 ^ r₂`.
+* `NumberField.InfinitePlace.prod_pow_mult_ne_zero_iff`: `∏_w g(w) ^ m_w` is nonzero exactly when
+  every `g(w)` is.
 
 ## References
 
@@ -127,7 +130,7 @@ theorem finiteDimensional_of_finite_placesOver {v : InfinitePlace K}
   let e : AlgebraicClosure L →ₐ[L] ℂ := IsAlgClosed.lift
   have h : {τ : L →+* ℂ | mk (τ.comp (algebraMap K L)) = v}.Finite := by
     rw [setOf_mk_comp_algebraMap_eq]
-    exact hf.biUnion fun u _ ↦ Set.finite_coe_iff.mp (instFiniteEmbeddingAt u)
+    exact hf.biUnion fun u _ ↦ u.finite_setOf_mk_eq
   have : Finite (Field.Emb K L) := by
     apply Set.finite_univ_iff.mp
     refine h.of_injOn (f := fun σ : Field.Emb K L ↦
@@ -173,12 +176,12 @@ theorem prod_placesOver_pow_mult_eq_apply_norm (v : InfinitePlace K)
     ← finprod_mem_congr rfl fun w _ ↦ finprod_mem_setOf_mk_eq_norm_apply w y,
     ← finprod_mem_biUnion (t := fun w ↦ {τ : L →+* ℂ | mk τ = w})
       (Set.pairwiseDisjoint_fiber mk _) (finite_placesOver v) fun w _ ↦
-        Set.finite_coe_iff.mp (instFiniteEmbeddingAt w),
+        w.finite_setOf_mk_eq,
     ← setOf_mk_comp_algebraMap_eq, ← finprod_mem_setOf_mk_eq_norm_apply v,
     ← finprod_mem_congr rfl fun σ _ ↦ hnorm σ,
     ← finprod_mem_biUnion (t := fun σ ↦ {τ : L →+* ℂ | τ.comp (algebraMap K L) = σ})
       (Set.pairwiseDisjoint_fiber _ _)
-        (Set.finite_coe_iff.mp (instFiniteEmbeddingAt v)) fun σ _ ↦ hfin σ]
+        v.finite_setOf_mk_eq fun σ _ ↦ hfin σ]
   congr 1
   ext τ
   simp
@@ -281,5 +284,23 @@ theorem prod_mult_pow_mult (R : Type*) [CommSemiring R] :
   simp only [mult_isReal, mult_isComplex, Nat.cast_one, one_pow, Finset.prod_const_one, one_mul,
     Finset.prod_const, Finset.card_univ, nrComplexPlaces]
   norm_num
+
+variable (K) in
+/-- The square roots of the multiplicities satisfy `∏_w √m_w ^ m_w = 2 ^ r₂`: a real place
+contributes `√1 ^ 1` and a complex place `√2 ^ 2`. -/
+theorem prod_sqrt_mult_pow_mult :
+    ∏ w : InfinitePlace K, √(w.mult : ℝ) ^ w.mult = 2 ^ nrComplexPlaces K := by
+  classical
+  simp [prod_eq_prod_mul_prod, mult_isReal, mult_isComplex]
+
+/-- The product of `g w ^ m_w` over the infinite places of a number field is nonzero exactly when
+every `g w` is nonzero, since the multiplicities are positive. -/
+theorem prod_pow_mult_ne_zero_iff {M : Type*} [CommMonoidWithZero M] [NoZeroDivisors M]
+    {g : InfinitePlace K → M} :
+    ∏ w, g w ^ w.mult ≠ 0 ↔ ∀ w, g w ≠ 0 := by
+  -- in the zero ring both sides fail, since `K` has an infinite place
+  rcases subsingleton_or_nontrivial M with hM | hM
+  · simp [Subsingleton.elim _ (0 : M)]
+  simp only [Finset.prod_ne_zero_iff, Finset.mem_univ, true_imp_iff, pow_ne_zero_iff mult_ne_zero]
 
 end NumberField.InfinitePlace

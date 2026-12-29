@@ -130,7 +130,8 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
 * `NumberField.InfinitePlace.mk_eq_mk_iff_of_isUnramified`: embeddings with a common restriction
   and the same unramified infinite place are equal.
 * `NumberField.InfinitePlace.setOf_mk_eq`: the complex embeddings inducing an infinite place are
-  its embedding and the conjugate one.
+  its embedding and the conjugate one. The set is finite and its cardinality is the
+  multiplicity of the place (`NumberField.InfinitePlace.ncard_setOf_mk_eq`).
 * `NumberField.InfinitePlace.EmbeddingAt` is the type of embeddings inducing a given place.
   `EmbeddingAt.continuousAlgEquiv` takes the chosen embedding to the given one.
 * `NumberField.InfinitePlace.IsComplex.finsum_embeddingAt` evaluates a sum over the two
@@ -590,6 +591,22 @@ theorem InfinitePlace.setOf_mk_eq (w : InfinitePlace K) :
   rw [mk_embedding, ComplexEmbedding.conjugate, star_involutive.eq_iff] at h
   simpa [eq_comm (b := star _)] using h
 
+/-- Only finitely many complex embeddings induce a given infinite place. -/
+theorem InfinitePlace.finite_setOf_mk_eq (w : InfinitePlace K) :
+    {σ : K →+* ℂ | mk σ = w}.Finite := by
+  rw [setOf_mk_eq]
+  exact Set.toFinite _
+
+/-- The set of complex embeddings inducing `w` has cardinality `w.mult`. -/
+theorem InfinitePlace.ncard_setOf_mk_eq (w : InfinitePlace K) :
+    {σ : K →+* ℂ | mk σ = w}.ncard = w.mult := by
+  rw [setOf_mk_eq]
+  rcases w.isReal_or_isComplex with hw | hw
+  · rw [conjugate_embedding_eq_of_isReal hw, Set.pair_eq_singleton, Set.ncard_singleton,
+      hw.mult_eq_one]
+  · rw [Set.ncard_pair fun h ↦ isComplex_iff.mp hw (ComplexEmbedding.isReal_iff.mpr h.symm),
+      hw.mult_eq_two]
+
 /-- At a real place `v`, the distinguished embedding `v.embedding` is the only complex embedding
 inducing `v`. -/
 theorem InfinitePlace.IsReal.eq_embedding {v : InfinitePlace K} (hv : v.IsReal)
@@ -611,17 +628,11 @@ variable (w : InfinitePlace K)
 abbrev EmbeddingAt := {σ : K →+* ℂ // mk σ = w}
 
 /-- One embedding for a real place and two for a complex place. -/
-theorem natCard_embeddingAt : Nat.card w.EmbeddingAt = w.mult := by
-  refine (Nat.card_coe_set_eq {σ : K →+* ℂ | mk σ = w}).trans ?_
-  rw [setOf_mk_eq]
-  rcases w.isReal_or_isComplex with hw | hw
-  · rw [conjugate_embedding_eq_of_isReal hw, Set.pair_eq_singleton, Set.ncard_singleton,
-      hw.mult_eq_one]
-  · rw [Set.ncard_pair fun h ↦ isComplex_iff.mp hw (ComplexEmbedding.isReal_iff.mpr h.symm),
-      hw.mult_eq_two]
+theorem natCard_embeddingAt : Nat.card w.EmbeddingAt = w.mult :=
+  (Nat.card_coe_set_eq {σ : K →+* ℂ | mk σ = w}).trans w.ncard_setOf_mk_eq
 
 instance instFiniteEmbeddingAt : Finite w.EmbeddingAt :=
-  Nat.finite_of_card_ne_zero (by rw [natCard_embeddingAt]; exact mult_ne_zero)
+  show Finite ↥{σ : K →+* ℂ | mk σ = w} from w.finite_setOf_mk_eq.to_subtype
 
 namespace EmbeddingAt
 
@@ -729,9 +740,7 @@ theorem InfinitePlace.finprod_mem_setOf_mk_eq_norm_apply (w : InfinitePlace K) (
   calc
     _ = ∏ᶠ _τ ∈ {τ : K →+* ℂ | mk τ = w}, w x :=
       finprod_mem_congr rfl fun τ hτ ↦ by rw [← InfinitePlace.apply, hτ.out]
-    _ = _ := by
-      rw [Set.finprod_mem_const, ← Nat.card_coe_set_eq]
-      exact congrArg (w x ^ ·) w.natCard_embeddingAt
+    _ = _ := by rw [Set.finprod_mem_const, ncard_setOf_mk_eq]
 
 /-- Every infinite place takes the value `n` at the numeral `n`. -/
 @[simp]

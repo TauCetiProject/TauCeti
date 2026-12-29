@@ -17,7 +17,7 @@ import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus
 import TauCeti.AlgebraicGeometry.Morphisms.Epi
 import TauCeti.AlgebraicGeometry.Pullback.Over
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Affine
-import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Slice
 
 /-!
 # Finiteness of `K(L)` for an ample line bundle over a field
@@ -122,14 +122,9 @@ theorem ofPointSubgroup_pairingKernel_arrow_mem_pairingKernel :
     -- the structure morphisms `Z.left ↘ Spec K`, `G.left ↘ Spec K` by the instances above.
     let g : G.left ⟶ Limits.pullback (Z.left ↘ Spec (.of K)) (G.left ↘ Spec (.of K)) :=
       (lift (toUnit G ≫ q) (𝟙 G)).left
-    have hgsnd : g ≫ Limits.pullback.snd _ _ = 𝟙 _ := by
-      simp only [g, Over.lift_left, Over.id_left]; exact Limits.pullback.lift_snd _ _ _
-    have hgfst : g ≫ Limits.pullback.fst _ _ = G.hom ≫ q.left := by
-      simp only [g, Over.lift_left, Over.comp_left, Over.toUnit_left]
-      exact Limits.pullback.lift_fst _ _ _
     have hsq : IsPullback g (G.left ↘ Spec (.of K))
         (Limits.pullback.fst (Z.left ↘ Spec (.of K)) (G.left ↘ Spec (.of K))) q.left :=
-      (IsPullback.of_hasPullback _ _).of_sections (Over.w q) hgsnd hgfst
+      Over.isPullback_lift_toUnit_comp_id q
     refine (LineBundleClass.pullback_eq_one_iff_pullback_fiberι_eq_one _ _ hsq).1 ?_
     refine (pullback_pairing c (lift (toUnit G ≫ q) (𝟙 G)) (fst Z G ≫ i) (snd Z G)).trans ?_
     rw [lift_fst_assoc, lift_snd, Category.assoc]

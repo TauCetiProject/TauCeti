@@ -34,7 +34,11 @@ kernel is integrated against a bounded vector-valued function `F`, and the mass 
 * `TauCeti.HaagerupZsido.integral_abs_realKernel`: `∫_ℝ |r(t)| dt = π / 2`;
 * `TauCeti.HaagerupZsido.integral_norm_reciprocalKernel`: `∫_ℝ ‖k(t)‖ dt = π / 2`;
 * `TauCeti.HaagerupZsido.norm_integral_reciprocalKernel_smul_le`: if `‖F(t)‖ ≤ C` almost
-  everywhere, then `‖∫_ℝ k(t) • F(t) dt‖ ≤ (π / 2) C`.
+  everywhere, then `‖∫_ℝ k(t) • F(t) dt‖ ≤ (π / 2) C`;
+* `TauCeti.HaagerupZsido.integrable_reciprocalKernel_mul_smul`: for any `δ : ℝ` and bounded
+  a.e.-strongly measurable `F : ℝ → G`, `t ↦ k(δ t) • F(t)` is integrable;
+* `TauCeti.HaagerupZsido.integral_reciprocalKernel_mul_smul`: for `0 < δ`,
+  `∫_ℝ k(δ t) • F(t) dt = δ⁻¹ • ∫_ℝ k(u) • F(u / δ) du`.
 
 ## References
 
@@ -141,6 +145,31 @@ theorem integrable_reciprocalKernel_smul {G : Type*} [NormedAddCommGroup G] [Nor
     {F : ℝ → G} {C : ℝ} (hF : AEStronglyMeasurable F) (hFC : ∀ᵐ t, ‖F t‖ ≤ C) :
     Integrable fun t ↦ reciprocalKernel t • F t :=
   integrable_reciprocalKernel.smul_of_top_left (memLp_top_of_bound hF C hFC)
+
+/-- For any real scale `δ`, every almost everywhere strongly measurable and essentially bounded
+function `F : ℝ → G` into a complex normed space gives an integrable product `t ↦ k(δ t) • F(t)`. -/
+theorem integrable_reciprocalKernel_mul_smul {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
+    (δ : ℝ) {F : ℝ → G} {C : ℝ} (hF : AEStronglyMeasurable F) (hFC : ∀ᵐ t, ‖F t‖ ≤ C) :
+    Integrable fun t ↦ reciprocalKernel (δ * t) • F t := by
+  rcases eq_or_ne δ 0 with rfl | hδ
+  · simp only [zero_mul, reciprocalKernel_def, realKernel_def, Real.sin_zero, zero_div,
+      Complex.ofReal_zero, mul_zero, zero_smul]
+    exact integrable_zero ℝ G volume
+  exact (integrable_reciprocalKernel.comp_mul_left' hδ).smul_of_top_left
+    (memLp_top_of_bound hF C hFC)
+
+/-- Positive-scale change of variables for integrals against the Haagerup–Zsidó kernel: for
+`0 < δ` and `F : ℝ → G` into a complex normed space,
+`∫ t, k(δ t) • F t = δ⁻¹ • ∫ u, k(u) • F (u / δ)`. -/
+theorem integral_reciprocalKernel_mul_smul {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
+    {δ : ℝ} (hδ : 0 < δ) (F : ℝ → G) :
+    ∫ t : ℝ, reciprocalKernel (δ * t) • F t =
+      δ⁻¹ • ∫ u : ℝ, reciprocalKernel u • F (u / δ) := by
+  have hcomp := Measure.integral_comp_mul_left
+    (fun u : ℝ ↦ reciprocalKernel u • F (u / δ)) δ
+  rw [abs_of_pos (inv_pos.2 hδ)] at hcomp
+  rw [← hcomp]
+  exact integral_congr_ae (.of_forall fun t ↦ by simp [mul_div_cancel_left₀ _ hδ.ne'])
 
 /-- **The kernel-mass integral bound.** If `F : ℝ → G` takes values in a complex normed space and
 `‖F(t)‖ ≤ C` almost everywhere, then `‖∫ k(t) • F(t) dt‖ ≤ (π / 2) C`, where `k` is the
