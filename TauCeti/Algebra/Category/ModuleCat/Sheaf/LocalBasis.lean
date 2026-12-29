@@ -427,7 +427,7 @@ theorem isFiniteLocallyFree_of_forall_free_stalk [hM : M.IsFinitePresentation]
   obtain ⟨W₂, hW₂U, hW₂V, hxW₂, a, ha⟩ := PresheafOfModules.exists_forall_germ_eq_linearCombination
     (S := R.obj) x M.val hxU hxV s t fun k ↦ (hsr x hxU).1 ▸ Submodule.mem_top
   -- at `x`, the matrix `b` kills the relations `r` and is a left inverse of `a`
-  obtain ⟨hrx, hax⟩ := (linearIndependent_iff_linearCombination_eq_of_span_eq_ker
+  obtain ⟨hrx, hax⟩ := (Fintype.linearIndependent_iff_linearCombination_eq_of_span_eq_ker
     ((hsr x hxU).2.trans (germRelations_def _ _)) (hb x hxW₁) (ha x hxW₂)).mp
       (funext ht ▸ e.linearIndependent)
   -- these identities spread out to a neighbourhood of `x`
@@ -444,7 +444,7 @@ theorem isFiniteLocallyFree_of_forall_free_stalk [hM : M.IsFinitePresentation]
     funext fun k ↦ germ_res_apply M.val.presheaf (homOfLE hWV) y hy (t k)
   have hsy := hsr y (hW₃U hy.1)
   rw [hty]
-  refine ⟨((linearIndependent_iff_linearCombination_eq_of_span_eq_ker
+  refine ⟨((Fintype.linearIndependent_iff_linearCombination_eq_of_span_eq_ker
     (hsy.2.trans (germRelations_def _ _)) (hb y (hW₃ hy.1)) (ha y (hW₄ hy.2))).mpr
       ⟨fun j ↦ (h₃ y hy.1 j).trans (funext fun _ ↦ map_zero _), fun k ↦ (h₄ y hy.2 k).trans
         (funext fun l ↦ germ_pi_single R.obj (hW₄' hy.2) k l)⟩).fintypeLinearCombination_injective,

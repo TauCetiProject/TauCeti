@@ -53,7 +53,7 @@ to relations over `R`, up to the vectors with coordinates in the kernel of `ρ`
 Let the `r j` span the relations between the `v i`, and let the `v i` and the vectors `w k` be
 combinations of each other. Then the `w k` are linearly independent exactly when finitely many
 identities between the coefficients hold
-(`linearIndependent_iff_linearCombination_eq_of_span_eq_ker`).
+(`Fintype.linearIndependent_iff_linearCombination_eq_of_span_eq_ker`).
 -/
 
 public section
@@ -366,8 +366,8 @@ omit [Fintype κ] in
 `w k = ∑ i, a k i • v i`. The `w k` are linearly independent if and only if `r * b = 0` and
 `a * b = 1` as matrices, that is, `∑ i, r j i • b i = 0` for all `j` and `∑ i, a k i • b i` is the
 `k`-th standard basis vector for all `k`. -/
-theorem linearIndependent_iff_linearCombination_eq_of_span_eq_ker [DecidableEq μ] {v : ι → M₂}
-    {w : μ → M₂} {r : κ → ι → R} {a : μ → ι → R} {b : ι → μ → R}
+theorem Fintype.linearIndependent_iff_linearCombination_eq_of_span_eq_ker [DecidableEq μ]
+    {v : ι → M₂} {w : μ → M₂} {r : κ → ι → R} {a : μ → ι → R} {b : ι → μ → R}
     (hr : Submodule.span R (Set.range r) = LinearMap.ker (Fintype.linearCombination R v))
     (hb : ∀ i, v i = Fintype.linearCombination R w (b i))
     (ha : ∀ k, w k = Fintype.linearCombination R v (a k)) :

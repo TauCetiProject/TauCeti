@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.HomotopyCofiber
+import TauCeti.Algebra.Homology.ComplexShape.Basic
 import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 
 /-!
@@ -106,9 +107,8 @@ private lemma exists_epi_f_of_forall_exists_epi (hc : ∀ i, ∃ j, c.Rel i j)
       exact ⟨G, p, hG, hp, fun h ↦ absurd h hi⟩
   choose G p hG hp hG₀ using hX'
   obtain ⟨Q, π, e, hπ, -⟩ := X.exists_contractible_epi_f hc hc' p
-  have hprev : Function.LeftInverse c.next c.prev := fun i ↦ by
-    obtain ⟨j, hij⟩ := hc' i
-    rw [c.prev_eq' hij, c.next_eq' hij]
+  have hprev : Function.LeftInverse c.next c.prev := fun i ↦
+    c.next_eq' (c.rel_prev_of_forall_exists_rel hc' i)
   refine ⟨Q, π, fun i ↦ P.prop_of_iso (e i).some.symm
     (P.prop_biprod_of_isClosedUnderBinaryProducts (hG i) (hG _)), hπ, fun hfin ↦ ?_⟩
   have hGfin : {i | ¬ IsZero (G i)}.Finite := hfin.subset fun i ↦ mt (hG₀ i)
@@ -146,9 +146,7 @@ theorem exists_quasiIso_of_syzygies (hc : ∀ i, ∃ j, c.Rel i j) (hc' : ∀ j,
     have : QuasiIso α.right := by dsimp [α]; infer_instance
     have := homotopyCofiber.quasiIso_mapArrowHom _ _ hc' α
     have := hS.quasiIso_homotopyCofiberDesc hc'
-    have hrel (i : ι) : c.Rel i (c.next i) := by
-      obtain ⟨j, hij⟩ := hc i
-      rwa [c.next_eq' hij]
+    have hrel := c.rel_next_of_forall_exists_rel hc
     have hnext : Function.LeftInverse c.prev c.next := fun i ↦ c.prev_eq' (hrel i)
     -- the terms of the mapping cone are direct sums of terms of `P` and `Q`
     have e (i : ι) := homotopyCofiber.XIsoBiprod (q ≫ kernel.ι π) i (c.next i) (hrel i)

@@ -276,10 +276,8 @@ private lemma of_mem_range_ofSingle (k : ℕ) (n m : ℤ) (hm : m < n + k) (K : 
     of ⟨K, hK⟩ ∈ (ofSingleBounded.{w, w'} hST).range := by
   induction k generalizing n K with
   | zero =>
-    have hK₀ (i : ℤ) : IsZero (K.X i) := by
-      by_cases hi : i < n
-      · exact K.isZero_of_isStrictlyGE n i
-      · exact K.isZero_of_isStrictlyLE m i
+    have hK₀ (i : ℤ) : IsZero (K.X i) :=
+      K.isZero_X_of_notMem_Icc n m (by rw [Finset.mem_Icc]; lia)
     exact of_eq_zero_of_isZero hK ((IsZero.iff_id_eq_zero _).mpr <| by
       ext i; exact (hK₀ i).eq_of_src _ _) ▸ zero_mem _
   | succ k ih =>
@@ -301,8 +299,7 @@ private lemma of_mem_range_ofSingle (k : ℕ) (n m : ℤ) (hm : m < n + k) (K : 
         exact T.prop_of_isColimit_cokernelCofork (hses' i).gIsCokernel
           ((boundedComplexes_iff.mp h₁).2.1 i) (hT i)
       · by_cases hi : i ≤ n
-        · exact S.prop_of_isZero
-            ((K.shortComplexTruncLE n).X₃.exactAt_of_isGE (n + 1) i).isZero_homology
+        · exact S.prop_of_isZero ((K.shortComplexTruncLE n).X₃.isZero_of_isGE (n + 1) i)
         · have := K.quasiIsoAt_shortComplexTruncLE_g (ComplexShape.embeddingUpIntLE n) i
             fun j hj ↦ hi (by simp [← hj])
           exact S.prop_of_iso (isoOfQuasiIsoAt (K.shortComplexTruncLE n).g i) (hS i)
