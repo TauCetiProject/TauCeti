@@ -26,7 +26,10 @@ The roots of a monic polynomial are integral, so a monic polynomial over `R` tha
 (`Polynomial.Splits.map_integralClosure`).
 
 The coefficients of a monic polynomial over a domain that divides a nonzero, not necessarily monic,
-polynomial over `R` are algebraic over `R` (`Polynomial.Monic.isAlgebraic_coeff_of_dvd`).
+polynomial over `R` are algebraic over `R` (`Polynomial.Monic.isAlgebraic_coeff_of_dvd`). The same
+argument, for algebraic power series, is `COMB.PowerSeries.coeff_mem_of_dvd` in B. Braams,
+`lean-COMB` (<https://github.com/bjbraams/lean-COMB>, commit
+`8341dccc7961c058876b8a833a1184b43e45faef`, Apache 2.0), file `COMB/DFinite/Diagonal.lean`.
 -/
 
 public section

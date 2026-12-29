@@ -7,19 +7,13 @@ module
 
 public import Mathlib.RingTheory.Algebraic.Defs
 public import TauCeti.RingTheory.PowerSeries.Hadamard
-import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.PowerSeries.WellKnown
-import TauCeti.Data.Fin.Sum
-import TauCeti.RingTheory.Algebraic.Closure
-import TauCeti.RingTheory.MvPowerSeries.Basic
-import TauCeti.RingTheory.MvPowerSeries.Equiv
 import TauCeti.RingTheory.MvPowerSeries.MonomialChart
 import TauCeti.RingTheory.MvPowerSeries.Rename
 import TauCeti.RingTheory.Polynomial.DegreeLT
-import TauCeti.RingTheory.Polynomial.IsIntegral
-import TauCeti.RingTheory.Polynomial.Resultant.Basic
 import TauCeti.RingTheory.PowerSeries.Algebraic.Basic
-import TauCeti.RingTheory.PowerSeries.Weierstrass.HeightOne
+import TauCeti.RingTheory.PowerSeries.Algebraic.Weierstrass
+import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # The diagonal of a rational power series in two variables is algebraic
@@ -36,12 +30,13 @@ the field of Puiseux series in `t`. Here, over any field `K`, Weierstrass prepar
 takes the place of Puiseux's theorem. The homomorphism `s ↦ x`, `t ↦ x y` maps `K⟦t⟧⟦s⟧` into
 `K⟦x, y⟧`, and the constant coefficient `G(0, t)` in `s` of a series `G(s, t)` is the diagonal of
 its image. After multiplication by a power of `x`, the polynomials `P` and `Q` are images of
-polynomials in `s` and `t`. Up to a power of `t`, the denominator is a product `g h`, where `g` is
-monic in `s` with lower coefficients divisible by `t`, and `h` is a unit of `K⟦t⟧⟦s⟧`. The
-coefficients of `g` and `h` are algebraic series in `t`, and `g` and `h` are coprime over the ring
-of these series. In the resulting decomposition `c / h + b / g` of `F` with `deg b < deg g`, the
-summand `b / g` has no monomials `xⁱ yʲ` with `j ≤ i`, so the diagonal of `F` is
-`c(0, t) / h(0, t)`, which is algebraic. A domain is embedded into its fraction field.
+polynomials in `s` and `t`. The denominator is `tᵐ g h`, where `g` is monic in `s` with lower
+coefficients divisible by `t`, and `h` is a unit of `K⟦t⟧⟦s⟧`. The coefficients of `g` and `h` are
+algebraic series in `t`, and `g` and `h` are coprime over the ring of these series
+(`PowerSeries.exists_isDistinguishedAt_mul_eq`). This gives a decomposition `c / h + b / g` of
+`(x y)ᵐ F` with `deg b < deg g`, in which the summand `b / g` has no monomials `xⁱ yʲ` with `j ≤ i`.
+So `tᵐ` times the diagonal of `F`, which is the diagonal of `(x y)ᵐ F`, is `c(0, t) / h(0, t)`. This
+is algebraic, and hence so is the diagonal of `F`. A domain is embedded into its fraction field.
 
 ## Main results
 
@@ -53,6 +48,15 @@ summand `b / g` has no monomials `xⁱ yʲ` with `j ≤ i`, so the diagonal of `
 * R. P. Stanley, *Enumerative Combinatorics, Volume 2*, 2nd ed., Cambridge University Press, 2023,
   Example 6.3.2, pp. 194–195, and Theorem 6.3.3, p. 195.
 * S. Melczer, *An Invitation to Analytic Combinatorics*, Springer, 2021, Proposition 3.7, p. 103.
+
+The route through Weierstrass preparation is that of B. Braams, `lean-COMB`
+(<https://github.com/bjbraams/lean-COMB>, commit `8341dccc7961c058876b8a833a1184b43e45faef`, Apache
+2.0), files `COMB/DFinite/Diagonal.lean` and `COMB/DFinite/IteratedPowerSeries.lean`, where the
+theorem is proved over a field as `COMB.MvPowerSeries.isAlgebraic_diagonal_of_mul_eq`. That proof
+decomposes the numerator as `g c + h b` twice, over `K⟦t⟧` by Weierstrass division and over the
+fraction field of the ring of algebraic series by a Bézout identity, and compares the results. Here
+`g` and `h` are coprime over the ring of algebraic series itself, since their resultant is a unit,
+and there is one decomposition, over that ring.
 
 The theorem is also formalized, over a field and by another proof, through series in noncommuting
 variables, in `EnumerativeCombinatorics/AlgebraicSeries/Diagonal.lean` of
@@ -182,11 +186,8 @@ private theorem polyChart_C_X :
   simp [polyChart_apply, chart_C_X, PowerSeries.algebraMap_polynomial_powerSeries]
 
 private theorem polyChart_C_C (r : R) : polyChart (Polynomial.C (Polynomial.C r)) = C r := by
-  have h : (PowerSeries.C (PowerSeries.C r) : R⟦X⟧⟦X⟧) = algebraMap R R⟦X⟧⟦X⟧ r := by
-    rw [PowerSeries.algebraMap_apply, PowerSeries.algebraMap_apply, Algebra.algebraMap_self_apply]
-  rw [polyChart_apply, Polynomial.map_C, PowerSeries.algebraMap_polynomial_powerSeries,
-    Polynomial.coe_C, Polynomial.coe_C, h, AlgHom.commutes, algebraMap_apply,
-    Algebra.algebraMap_self_apply]
+  simpa [polyChart_apply, PowerSeries.algebraMap_apply] using
+    (chart.commutes r).trans algebraMap_apply
 
 /-- A polynomial `P(x, y)`, multiplied by a large enough power of `x`, is a polynomial in `x` and
 `x y`. -/
@@ -212,9 +213,9 @@ private theorem exists_polyChart_eq (P : MvPolynomial (Fin 2) R) :
 
 end Chart
 
-/-! ### Factorization over the algebraic series -/
+/-! ### Diagonals of rational series -/
 
-section Factorization
+section Field
 
 variable {K : Type*} [Field K]
 
@@ -222,69 +223,14 @@ variable (K) in
 /-- The ring of algebraic power series over `K`. -/
 private abbrev AlgSeries : Subalgebra K[X] K⟦X⟧ := Subalgebra.algebraicClosure K[X] K⟦X⟧
 
-/-- **Weierstrass preparation over the algebraic series.** A polynomial `Q ∈ K[t][s]` with
-`Q(s, 0) ≠ 0` is a product `g h` of coprime polynomials in `s` whose coefficients are algebraic
-series in `t`, such that `g` is distinguished at `(t)` and `h` is a unit of `K⟦t⟧⟦s⟧`. -/
-private theorem exists_isDistinguishedAt_mul_eq {Q : K[X][X]} (hQ : ∃ i, (Q.coeff i).coeff 0 ≠ 0) :
-    ∃ g h : (AlgSeries K)[X],
-      (g.map (algebraMap (AlgSeries K) K⟦X⟧)).IsDistinguishedAt (Ideal.span {PowerSeries.X}) ∧
-      IsUnit ((h.map (algebraMap (AlgSeries K) K⟦X⟧) : K⟦X⟧[X]) : K⟦X⟧⟦X⟧) ∧
-      g * h = Q.map (algebraMap K[X] (AlgSeries K)) ∧ IsCoprime g h := by
-  set ι := algebraMap (AlgSeries K) K⟦X⟧
-  have hι : Function.Injective ι := Subtype.val_injective
-  set Q' : K⟦X⟧[X] := Q.map (algebraMap K[X] K⟦X⟧) with hQ'
-  have hmap : (Q.map (algebraMap K[X] (AlgSeries K))).map ι = Q' := by
-    rw [Polynomial.map_map, ← IsScalarTower.algebraMap_eq]
-  have : IsAdicComplete (IsLocalRing.maximalIdeal K⟦X⟧) K⟦X⟧ := by
-    rw [PowerSeries.maximalIdeal_eq_span_X]; infer_instance
-  have hres : PowerSeries.map (IsLocalRing.residue K⟦X⟧) (Q' : K⟦X⟧⟦X⟧) ≠ 0 := by
-    obtain ⟨i, hi⟩ := hQ
-    refine fun h ↦ hi ?_
-    have := congrArg (PowerSeries.coeff i) h
-    rw [PowerSeries.coeff_map, Polynomial.coeff_coe, map_zero, IsLocalRing.residue_eq_zero_iff,
-      PowerSeries.maximalIdeal_eq_span_X, Ideal.mem_span_singleton, PowerSeries.X_dvd_iff] at this
-    simpa [hQ', PowerSeries.algebraMap_polynomial_powerSeries] using this
-  obtain ⟨g, h, H⟩ := PowerSeries.exists_isWeierstrassFactorization hres
-  have hg := H.isDistinguishedAt
-  -- The unit factor `h` is a polynomial.
-  obtain ⟨h, rfl⟩ : ∃ h' : K⟦X⟧[X], h = h' := by
-    obtain ⟨h', hh'⟩ := hg.coe_dvd_coe_iff.mp ⟨h, H.eq_mul⟩
-    refine ⟨h', mul_left_cancel₀ (Polynomial.coe_eq_zero_iff.not.mpr hg.monic.ne_zero) ?_⟩
-    rw [← H.eq_mul, hh', Polynomial.coe_mul]
-  have hgh : Q' = g * h := Polynomial.coe_injective _ (by simpa using H.eq_mul)
-  -- The coefficients of `g`, and hence those of `h`, are algebraic.
-  have hQ0 : Q ≠ 0 := by rintro rfl; simp at hQ
-  obtain ⟨g, rfl, -, hg₀⟩ := Polynomial.lifts_and_natDegree_eq_and_monic (f := ι)
-    ((Polynomial.lifts_iff_coeff_lifts _).mpr fun i ↦
-      ⟨⟨_, hg.monic.isAlgebraic_coeff_of_dvd hQ0 ⟨h, hgh⟩ i⟩, rfl⟩) hg.monic
-  obtain ⟨h₀, hh₀⟩ : g ∣ Q.map (algebraMap K[X] (AlgSeries K)) :=
-    (Polynomial.map_dvd_map ι hι hg₀).mp ⟨h, by rw [hmap, hgh]⟩
-  obtain rfl : h = h₀.map ι := by
-    rw [← hmap, hh₀, Polynomial.map_mul] at hgh
-    exact (mul_left_cancel₀ hg.monic.ne_zero hgh).symm
-  refine ⟨g, h₀, by rwa [← PowerSeries.maximalIdeal_eq_span_X], H.isUnit, hh₀.symm, ?_⟩
-  -- The resultant of `g` and `h` is a unit of `K⟦t⟧`, hence of the ring of algebraic series.
-  have hu := hg.isUnit_resultant_of_isUnit_coeff_zero (Q := h₀.map ι)
-    (IsAdicComplete.le_jacobson _) (by simpa using H.isUnit.map PowerSeries.constantCoeff)
-  rw [← Polynomial.isUnit_resultant_iff_isCoprime hg₀]
-  refine IsUnit.of_map (AlgSeries K).val _ ?_
-  rwa [Polynomial.natDegree_map_eq_of_injective hι, Polynomial.natDegree_map_eq_of_injective hι,
-    Polynomial.resultant_map_map] at hu
-
-end Factorization
-
-/-! ### Diagonals of rational series -/
-
-section Field
-
-variable {K : Type*} [Field K]
-
 /-- The diagonal of `F` is algebraic if `F(x, y) Q(x, x y) = P(x, x y)` for polynomials `P(s, t)`
 and `Q(s, t)` with `Q(s, 0) ≠ 0`. -/
 private theorem isAlgebraic_diagonal_of_polyChart_mul_eq {F : MvPowerSeries (Fin 2) K}
     {P Q : K[X][X]} (hQ : ∃ i, (Q.coeff i).coeff 0 ≠ 0) (hF : polyChart Q * F = polyChart P) :
     IsAlgebraic K[X] (diagonal F) := by
-  obtain ⟨g, h, hg, hh, hgh, u, v, huv⟩ := exists_isDistinguishedAt_mul_eq hQ
+  obtain ⟨g, h, hg, hh, hgh, u, v, huv⟩ := PowerSeries.exists_isDistinguishedAt_mul_eq
+    (Q := Q.map (algebraMap K[X] (AlgSeries K))) <| hQ.imp fun i hi ↦ by
+      simpa [PowerSeries.algebraMap_polynomial_powerSeries] using hi
   set ι := algebraMap (AlgSeries K) K⟦X⟧
   have hι : Function.Injective ι := Subtype.val_injective
   have hg₀ : g.Monic := Polynomial.monic_of_injective hι hg.monic
@@ -294,8 +240,9 @@ private theorem isAlgebraic_diagonal_of_polyChart_mul_eq {F : MvPowerSeries (Fin
       (hg₀.mul_add_mul_eq_iff huv (Polynomial.modByMonic_mem_degreeLT hg₀ _)).mpr ⟨rfl, rfl⟩⟩
   obtain ⟨w, hw⟩ := hh.exists_right_inv
   have hw' : polyChart h * chart w = 1 := by rw [polyChart_apply, ← map_mul, hw, map_one]
-  rw [← polyChart_map (B := AlgSeries K) Q, ← polyChart_map (B := AlgSeries K) P, ← hgh, ← hP,
-    map_mul, map_add, map_mul, map_mul] at hF
+  rw [← polyChart_map (B := AlgSeries K) Q, ← polyChart_map (B := AlgSeries K) P, ← hgh,
+    ← hP] at hF
+  simp only [map_mul, map_add] at hF
   -- The series `F - c / h` does not contribute to the diagonal.
   have hE := coeff_eq_zero_of_mul_chart_eq (E := F - polyChart c * chart w) (b := b.map ι) hg
     (by simpa only [Polynomial.degree_map_eq_of_injective hι] using hb) (by

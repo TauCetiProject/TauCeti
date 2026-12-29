@@ -58,7 +58,7 @@ products with the series `∑ cⁿ Xⁿ` and `∑ n Xⁿ` are the rescaling `f(c
 * `MvPowerSeries.diagonal_one`, `MvPowerSeries.diagonal_powerSeries`: the diagonal of `1` is `1`
   as soon as there is a variable, and the diagonal in one variable is the identity.
 * `MvPowerSeries.diagonal_prod_X_pow_mul`: multiplying a series by `(x₁ ⋯ x_d)ᵐ` multiplies its
-  diagonal by `Xᵐ`.
+  diagonal by `Xᵐ`, as soon as there is a variable.
 * `MvPowerSeries.diagonal_toMvPowerSeries_mul`: the diagonal of `f(x) g(y)` is `hadamard f g`.
 * `MvPowerSeries.diagonal_subst_prod_X`, `MvPowerSeries.diagonal_subst_X_mul_X`: the diagonal of
   `f(x₁ ⋯ x_d)` is `f`.
