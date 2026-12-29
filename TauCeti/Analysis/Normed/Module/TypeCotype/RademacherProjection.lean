@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Fourier.BooleanCube.Norm
 public import TauCeti.Analysis.Fourier.BooleanCube.RademacherProjection
 public import TauCeti.Analysis.Normed.Module.TypeCotype.WalshResolvent
-import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Analysis.Complex.Sector.LogCoordinates
@@ -16,6 +15,7 @@ import TauCeti.Analysis.Normed.Module.RademacherSum.Projection
 import TauCeti.Analysis.Normed.Module.TypeCotype.GaussianComplexification
 import TauCeti.Analysis.Normed.Module.TypeCotype.Moment
 import TauCeti.Analysis.Semigroups.Resolvent.AnalyticBound
+import TauCeti.Analysis.SpecialFunctions.Exp.RateDoubling
 import TauCeti.Probability.RandomSums.CoefficientLaw
 
 /-!
@@ -197,25 +197,6 @@ theorem cubeNorm_norm_rademacherProjection_le (hp : 1 < p) (hpr : p ≤ r)
     (J.toLinearMap.map_rademacherProjection f x).symm
   simpa only [hJ, J.norm_map] using h
 
-/-- The comparison of the two forms of the constant. -/
-private theorem exp_mul_le_mul_exp {L : ℝ} (hL : 1 ≤ L) :
-    Real.exp (π * L) * ((Real.exp 1 + 1 / π) * (4 * L ^ 2 + 1)) ≤
-      10 * L * Real.exp (2 * π * L) := by
-  have he : Real.exp 1 + 1 / π ≤ 4 := by
-    have h : 1 / π ≤ 1 := (div_le_one Real.pi_pos).2 (by linarith [Real.pi_gt_three])
-    linarith [Real.exp_one_lt_three]
-  have hexp : 3 * L ≤ Real.exp (π * L) :=
-    calc 3 * L ≤ π * L := by gcongr; exact Real.pi_gt_three.le
-      _ ≤ Real.exp (π * L) := by linarith [Real.add_one_le_exp (π * L)]
-  calc Real.exp (π * L) * ((Real.exp 1 + 1 / π) * (4 * L ^ 2 + 1))
-      ≤ Real.exp (π * L) * (4 * (4 * L ^ 2 + 1)) := by gcongr
-    _ ≤ Real.exp (π * L) * (10 * L * (3 * L)) :=
-        mul_le_mul_of_nonneg_left (by nlinarith) (Real.exp_pos _).le
-    _ ≤ Real.exp (π * L) * (10 * L * Real.exp (π * L)) := by gcongr
-    _ = 10 * L * Real.exp (2 * π * L) := by
-        rw [mul_assoc 2, two_mul, Real.exp_add]
-        ring
-
 /-- The bound of `cubeNorm_norm_rademacherProjection_le` for the first-order Rademacher projection
 on a real normed space of Rademacher type `p > 1`, with the simpler constant `10 L exp (2 π L)`,
 where `L = resolventConstant p T`. -/
@@ -230,7 +211,8 @@ theorem cubeNorm_norm_rademacherProjection_le_mul_exp (hp : 1 < p) (hpr : p ≤ 
     have hf : cubeNorm r (fun x ↦ ‖f x‖) = 0 := by
       simp [cubeNorm_def, Subsingleton.elim (f _) 0, Real.zero_rpow, hr]
     rw [hf, mul_zero, mul_zero]
-  · refine mul_le_mul_of_nonneg_right (exp_mul_le_mul_exp ?_) (cubeNorm_nonneg _ _)
+  · refine mul_le_mul_of_nonneg_right
+      (exp_pi_mul_mul_sq_add_one_le_mul_exp_two_pi_mul ?_) (cubeNorm_nonneg _ _)
     have hT₁ : (1 : ℝ) ≤ T := by
       have h := (eLpNorm_le_tau (E := E) (ENNReal.ofReal_pos.2 (one_pos.trans hp)).ne').trans hT
       rw [Measure.isUnitLaw_rademacherMeasure.eLpNorm_id
