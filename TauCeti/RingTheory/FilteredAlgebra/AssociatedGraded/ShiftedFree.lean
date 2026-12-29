@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Noetherian.Basic
 public import TauCeti.Algebra.Module.Projective.Complement
 import Mathlib.Data.Set.Finite.Lemmas
 import Mathlib.RingTheory.Finiteness.Cofinite
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
 # Submodules of shifted filtered free modules
@@ -310,7 +311,7 @@ theorem initialSubmodule_le_iff {P : Submodule F.AssociatedGraded (ι → F.Asso
   exact h n x hx
 
 /-- Passing to initial submodules preserves inclusions. -/
-theorem initialSubmodule_mono (F : AlgFiltration A) (w : ι → ℕ) :
+theorem initialSubmodule_monotone (F : AlgFiltration A) (w : ι → ℕ) :
     Monotone (F.initialSubmodule w) :=
   fun _ _ h => initialSubmodule_le_iff.mpr fun _ _ hx => shiftedSymbol_mem_initialSubmodule (h hx)
 
@@ -611,9 +612,10 @@ theorem range_linearCombination_shiftedSymbol_le (g : ∀ j, F.shiftedPi w (d j)
     LinearMap.range (Fintype.linearCombination F.AssociatedGraded
       fun j => F.shiftedSymbol w (d j) (g j)) ≤
       F.initialSubmodule w (LinearMap.range (Fintype.linearCombination A fun j => (g j).val)) := by
-  rw [Fintype.range_linearCombination, Fintype.range_linearCombination]
+  rw [Fintype.range_linearCombination]
   exact Submodule.span_le.mpr (Set.range_subset_iff.mpr fun j =>
-    shiftedSymbol_mem_initialSubmodule (Submodule.subset_span (Set.mem_range_self j)))
+    shiftedSymbol_mem_initialSubmodule
+      (Fintype.mem_range_linearCombination A (fun j => (g j).val) j))
 
 /-- A strict map has image generated on the graded side by the symbols of its columns. -/
 theorem range_linearCombination_shiftedSymbol (g : ∀ j, F.shiftedPi w (d j))
@@ -653,11 +655,10 @@ theorem exact_linearCombination_shiftedSymbol_iff (hF : IsCompleteFiltration F.i
     let K := LinearMap.ker (Fintype.linearCombination A fun j => (g j).val)
     have hs := (initialSubmodule_ker_le_ker_linearCombination_shiftedSymbol g).trans he.le
     have hk := he.le.trans ((range_linearCombination_shiftedSymbol_le f).trans
-      (F.initialSubmodule_mono d h))
+      (F.initialSubmodule_monotone d h))
     rw [Fintype.range_linearCombination] at hs
-    have hf : ∀ i, (f i).val ∈ K := by
-      rw [Fintype.range_linearCombination, Submodule.span_le, Set.range_subset_iff] at h
-      exact h
+    have hf : ∀ i, (f i).val ∈ K := fun i =>
+      h (Fintype.mem_range_linearCombination A (fun i => (f i).val) i)
     have lift := map_linearCombination_eq_inf_iInf_sup hF f hf hs
     have hK : K ≤ ⨅ n, K ⊔ F.shiftedPi d n := le_iInf fun _ => le_sup_left
     have hr := lift 0
