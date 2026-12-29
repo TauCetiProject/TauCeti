@@ -41,11 +41,15 @@ proper subspace containing the coefficient vector satisfies the residual inequal
   subspace rules it out, and for `U = Kᵐ` the ideal `p` lies in the coset ideal of `G` through its
   torus zero, which is zero, so `p = 0`, contradicting `F ∈ p` for `F ≠ 0`.
 
-The result, `TauCeti.lt_ringKrullDim_quotient_waldschmidtDifferentialTranslateIdeal`, is that the
-dimension hypothesis of Philippon's inequality fails at every step `r` and every such ideal `p`:
-`dim G* < dim K[z, Y] ⧸ I(r A, r S₀)`. The dimension argument of the zero estimate (W00, Theorem
-8.4), which produces a step `r` and an ideal `p` where this dimension inequality is reversed, is
-not proved here, nor is the reduction from a proper residual subspace `V` to this case.
+The core result, `TauCeti.false_of_ncard_mul_waldschmidtMultidegree_le`, is that Philippon's
+inequalities in the transverse and general cases do not both hold at the stabilizer of such an
+ideal `p`. Its corollary `TauCeti.lt_ringKrullDim_quotient_waldschmidtDifferentialTranslateIdeal`
+is that the dimension hypothesis of Philippon's inequality fails at every step `r` and every such
+ideal `p`: `dim G* < dim K[z, Y] ⧸ I(r A, r S₀)`. The zero estimate in this case `V = Kᵐ` is
+deduced from the core result in
+`TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.ZeroEstimate`, where Philippon's
+inequalities are proved at a component of largest dimension without the dimension hypothesis.
+The reduction from a proper residual subspace `V` to this case is not proved here.
 
 ## Main results
 
@@ -55,6 +59,8 @@ not proved here, nor is the reduction from a proper residual subspace `V` to thi
 * `TauCeti.waldschmidtMultidegree_top_lt_ncard_mul_waldschmidtMultidegree`: for every proper `U`
   containing `e₀`, `𝓗(G; T) < #((A + U × 𝔾ₘ) / (U × 𝔾ₘ)) · 𝓗(U × 𝔾ₘ; T)`, its failure in the
   tangent case.
+* `TauCeti.false_of_ncard_mul_waldschmidtMultidegree_le`: Philippon's inequalities in the
+  transverse and general cases do not both hold at the stabilizer of an ideal `p` as above.
 * `TauCeti.lt_ringKrullDim_quotient_waldschmidtDifferentialTranslateIdeal`: the dimension of the
   stabilizer of every ideal `p` as above is smaller than `dim K[z, Y] ⧸ I(r A, r S₀)`.
 
@@ -138,16 +144,11 @@ theorem waldschmidtMultidegree_top_lt_add_one_mul_ncard_mul_waldschmidtMultidegr
         (S - S)).ncard * U.waldschmidtMultidegree N ![T₀, 2 * T₁] := by
   have hSS : (S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ (⊤ : Submodule K (Fin (n + 1) → K))} = S - S :=
     by simp
-  have hpos : 0 < S.ncard := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hcard
   rw [Submodule.waldschmidtMultidegree_top_zero]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
   rcases eq_or_ne N 0 with rfl | hN
   · -- `U × 𝔾ₘ`: the count of `Obstruction.lean` for the classes modulo `U`.
-    obtain ⟨s₀, hs₀⟩ := (ncard_pos (finite_of_ncard_pos hpos)).mp hpos
-    have hT₀ : 0 < T₀ := by
-      have := hS s₀ hs₀ 0
-      have := abs_nonneg (s₀ 0)
-      omega
+    obtain ⟨-, -, hT₀⟩ := finite_and_nonempty_and_pos_of_lt_mul_ncard hS hcard
     have h := mul_pow_lt_add_one_mul_mul_pow_mul_ncard_image_mkQ_waldschmidtPoint b hT₀ hT₁ hS₀
       hcard hb hV U
     rw [hSS, finrank_top, finrank_fin_fun] at h
@@ -174,6 +175,67 @@ theorem waldschmidtMultidegree_top_lt_add_one_mul_ncard_mul_waldschmidtMultidegr
       _ = _ := by ring
 
 variable [IsAlgClosed K]
+
+/-- **Philippon's inequalities fail at every stabilizer.** Let `K` be algebraically closed of
+characteristic zero, and assume the hypotheses of the rank argument with residual subspace the
+whole space `Kᵐ`: the `α_j` have multiplicative rank at least `m - 1`, `S ⊆ ℤᵐ` has
+`‖s‖∞ < T₀ / 4`, `T₁ > 0`, `S₀ + 1 ≥ 2 T₀`, `(S₀ + 1) #S > (m + 1) T₀^m (2T₁)`, and either
+`β₀ ≠ 0` or `(S - S)[2]` meets the line through `(β₁, …, β_{m-1}, -1)` only in `0`. Let `F ≠ 0`,
+let `r ∈ ℕ`, and let `p` contain `I((r + 1) (S - S), (r + 1) S₀)` and have a zero `x` in the
+torus; write its stabilizer as `U × μ_N` and let `c` be the number of classes
+`(π_U(s · y), (α^s)^N)`, `s ∈ S - S`. Then Philippon's inequality
+`c 𝓗(U × μ_N; T₀, 2T₁) ≤ 𝓗(G; T₀, 2T₁)` and, when the invariant direction is transverse to `p`,
+its transverse form `(S₀ + 1) c 𝓗(U × μ_N; T₀, 2T₁) ≤ 𝓗(G; T₀, 2T₁)` do not both hold. -/
+theorem false_of_ncard_mul_waldschmidtMultidegree_le (b : Fin (n + 1) → K)
+    (α : Fin (n + 1) → Kˣ)
+    (hα : n + 1 ≤ finrank ℤ (Submodule.span ℤ (range fun j ↦ Additive.ofMul (α j))) + 1)
+    {S : Set (Fin (n + 1) → ℤ)} {T₀ T₁ S₀ : ℕ} (hS : ∀ s ∈ S, ∀ i, 4 * |s i| < T₀)
+    (hT₁ : 0 < T₁) (hS₀ : 2 * T₀ ≤ S₀ + 1)
+    (hcard : (n + 2) * T₀ ^ (n + 1) * (2 * T₁) < (S₀ + 1) * S.ncard)
+    (hb : b 0 ≠ 0 ∨ ∀ v ∈ 2 • (S - S),
+      (fun i ↦ (v i : K)) ∈ K ∙ Fin.snoc (fun k : Fin n ↦ b k.succ) (-1) → v = 0)
+    (hV : IsWaldschmidtResidual (Fin.snoc (fun k : Fin n ↦ b k.succ) (-1)) S T₀ ⊤)
+    {F : MvPolynomial (Option (Fin (n + 1))) K} (hF0 : F ≠ 0)
+    (r : ℕ) {p : Ideal (MvPolynomial (Option (Fin (n + 1))) K)}
+    (hnext : waldschmidtDifferentialTranslateIdeal α b F ((r + 1) • (S - S)) ((r + 1) * S₀) ≤ p)
+    {x : Option (Fin (n + 1)) → K} (hx : x ∈ zeroLocus K p) (ha : x none ≠ 0)
+    (hle₁ : (∃ Q ∈ p, waldschmidtDerivation Q ∉ p) →
+      (S₀ + 1) * ((fun s ↦ (p.waldschmidtStabilizerDirections.mkQ (waldschmidtPoint b s),
+        (∏ j, α j ^ s j) ^ Nat.card p.waldschmidtTorusStabilizer)) '' (S - S)).ncard *
+        p.waldschmidtStabilizerDirections.waldschmidtMultidegree
+          (Nat.card p.waldschmidtTorusStabilizer) ![T₀, 2 * T₁] ≤
+      (⊤ : Submodule K (Fin (n + 1) → K)).waldschmidtMultidegree 0 ![T₀, 2 * T₁])
+    (hle₀ : ((fun s ↦ (p.waldschmidtStabilizerDirections.mkQ (waldschmidtPoint b s),
+        (∏ j, α j ^ s j) ^ Nat.card p.waldschmidtTorusStabilizer)) '' (S - S)).ncard *
+        p.waldschmidtStabilizerDirections.waldschmidtMultidegree
+          (Nat.card p.waldschmidtTorusStabilizer) ![T₀, 2 * T₁] ≤
+      (⊤ : Submodule K (Fin (n + 1) → K)).waldschmidtMultidegree 0 ![T₀, 2 * T₁]) :
+    False := by
+  obtain ⟨hSfin, ⟨s₀, hs₀⟩, hT₀⟩ := finite_and_nonempty_and_pos_of_lt_mul_ncard hS hcard
+  by_cases hD : ∃ Q ∈ p, waldschmidtDerivation Q ∉ p
+  · exact (hle₁ hD).not_gt
+      (waldschmidtMultidegree_top_lt_add_one_mul_ncard_mul_waldschmidtMultidegree b α hα hS hT₁
+        hS₀ hcard hb hV _ _)
+  -- The invariant direction is tangent to `p`: its stabilizer is `U × 𝔾ₘ` with `e₀ ∈ U`.
+  simp only [not_exists, not_and, not_not] at hD
+  obtain ⟨he₀, hN⟩ := waldschmidtDerivation_mem_logarithmic_iff.mp
+    (Derivation.mem_logarithmic_iff.mpr hD)
+  rw [hN] at hle₀
+  simp only [pow_zero, ncard_image_prodMk_const] at hle₀
+  by_cases hU : p.waldschmidtStabilizerDirections = ⊤
+  · -- For `U = Kᵐ` the ideal `p` lies in the coset ideal of `G`, which is zero.
+    have hp := p.le_waldschmidtCosetIdeal_stabilizer hx ha
+    rw [hU, hN, Submodule.waldschmidtCosetIdeal_top_zero, le_bot_iff] at hp
+    have h0 : (0 : Fin (n + 1) → ℤ) ∈ (r + 1) • (S - S) :=
+      Set.nsmul_subset_nsmul_right (by simpa using Set.sub_mem_sub hs₀ hs₀) (Nat.zero_le _)
+        (by rw [zero_nsmul]; exact Set.mem_zero.mpr rfl)
+    have hFp := hnext (waldschmidtTranslate_iterate_mem_waldschmidtDifferentialTranslateIdeal α b
+      F h0 (Nat.zero_le _))
+    rw [hp, Function.iterate_zero_apply, waldschmidtTranslate_zero, AlgHom.id_apply,
+      Ideal.mem_bot] at hFp
+    exact hF0 hFp
+  · exact hle₀.not_gt (waldschmidtMultidegree_top_lt_ncard_mul_waldschmidtMultidegree b hSfin
+      (by simpa using hT₀) (by simpa using hT₁) (by simpa using hV) he₀ hU)
 
 /-- **The dimension hypothesis of Philippon's inequality fails at every stabilizer.** Let `K` be
 algebraically closed of characteristic zero, and assume the hypotheses of the rank argument with
@@ -203,43 +265,14 @@ theorem lt_ringKrullDim_quotient_waldschmidtDifferentialTranslateIdeal (b : Fin 
         if Nat.card p.waldschmidtTorusStabilizer = 0 then 1 else 0 : ℕ) : WithBot ℕ∞) <
       ringKrullDim (MvPolynomial (Option (Fin (n + 1))) K ⧸
         waldschmidtDifferentialTranslateIdeal α b F (r • (S - S)) (r * S₀)) := by
-  have hpos : 0 < S.ncard := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hcard
-  have hSfin : S.Finite := finite_of_ncard_pos hpos
-  have hfin : (S - S).Finite := hSfin.sub hSfin
-  obtain ⟨s₀, hs₀⟩ := (ncard_pos hSfin).mp hpos
-  have hT₀ : 0 < T₀ := by
-    have := hS s₀ hs₀ 0
-    have := abs_nonneg (s₀ 0)
-    omega
+  obtain ⟨hSfin, -, hT₀⟩ := finite_and_nonempty_and_pos_of_lt_mul_ncard hS hcard
   have hT : ∀ k, (![T₀, 2 * T₁] : Fin 2 → ℕ) k ≠ 0 := by
     simp only [Fin.forall_fin_two, Matrix.cons_val_zero, Matrix.cons_val_one]
     omega
-  refine lt_of_not_ge fun hdim ↦ ?_
-  by_cases hD : ∃ Q ∈ p, waldschmidtDerivation Q ∉ p
-  · exact (add_one_mul_ncard_mul_waldschmidtMultidegree_le α b F r S₀ p hfin hx ha hD hnext hT hF
-      hdim).not_gt
-      (waldschmidtMultidegree_top_lt_add_one_mul_ncard_mul_waldschmidtMultidegree b α hα hS hT₁
-        hS₀ hcard hb hV _ _)
-  -- The invariant direction is tangent to `p`: its stabilizer is `U × 𝔾ₘ` with `e₀ ∈ U`.
-  simp only [not_exists, not_and, not_not] at hD
-  obtain ⟨he₀, hN⟩ := waldschmidtDerivation_mem_logarithmic_iff.mp
-    (Derivation.mem_logarithmic_iff.mpr hD)
-  have hle := ncard_mul_waldschmidtMultidegree_le α b F r S₀ p hfin hx ha hnext hT hF hdim
-  rw [hN] at hle
-  simp only [pow_zero, ncard_image_prodMk_const] at hle
-  by_cases hU : p.waldschmidtStabilizerDirections = ⊤
-  · -- For `U = Kᵐ` the ideal `p` lies in the coset ideal of `G`, which is zero.
-    have hp := p.le_waldschmidtCosetIdeal_stabilizer hx ha
-    rw [hU, hN, Submodule.waldschmidtCosetIdeal_top_zero, le_bot_iff] at hp
-    have h0 : (0 : Fin (n + 1) → ℤ) ∈ (r + 1) • (S - S) :=
-      Set.nsmul_subset_nsmul_right (by simpa using Set.sub_mem_sub hs₀ hs₀) (Nat.zero_le _)
-        (by rw [zero_nsmul]; exact Set.mem_zero.mpr rfl)
-    have hFp := hnext (waldschmidtTranslate_iterate_mem_waldschmidtDifferentialTranslateIdeal α b
-      F h0 (Nat.zero_le _))
-    rw [hp, Function.iterate_zero_apply, waldschmidtTranslate_zero, AlgHom.id_apply,
-      Ideal.mem_bot] at hFp
-    exact hF0 hFp
-  · exact hle.not_gt (waldschmidtMultidegree_top_lt_ncard_mul_waldschmidtMultidegree b hSfin
-      (by simpa using hT₀) (by simpa using hT₁) (by simpa using hV) he₀ hU)
+  refine lt_of_not_ge fun hdim ↦ false_of_ncard_mul_waldschmidtMultidegree_le b α hα hS hT₁ hS₀
+    hcard hb hV hF0 r hnext hx ha (fun hD ↦ ?_) ?_
+  · exact add_one_mul_ncard_mul_waldschmidtMultidegree_le α b F r S₀ p (hSfin.sub hSfin) hx ha hD
+      hnext hT hF hdim
+  · exact ncard_mul_waldschmidtMultidegree_le α b F r S₀ p (hSfin.sub hSfin) hx ha hnext hT hF hdim
 
 end TauCeti

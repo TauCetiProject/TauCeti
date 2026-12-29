@@ -136,15 +136,26 @@ when it factors through a finite Galois level. The factor is unique for that lev
 For an action on a based root datum this detects the existence of a finite Galois form
 without putting a topology on the automorphism group. -/
 theorem _root_.MonoidHom.isOpen_ker_iff_exists_finiteGaloisIntermediateField [Normal K L]
-    {A : Type*} [Monoid A] (χ : Gal(L/K) →* A) :
+    {A : Type*} [MulOneClass A] (χ : Gal(L/K) →* A) :
     IsOpen (χ.ker : Set Gal(L/K)) ↔
       ∃ M : FiniteGaloisIntermediateField K L,
         ∃! ψ : Gal(M/K) →* A, ψ.comp (AlgEquiv.restrictNormalHom M) = χ := by
   constructor
   · intro h
     obtain ⟨M, hM⟩ := TauCeti.exists_ker_restrictNormalHom_subset (h.mem_nhds χ.ker.one_mem)
-    refine ⟨M, (χ.existsUnique_comp_eq_iff_ker_le _ ?_).mpr hM⟩
-    exact AlgEquiv.restrictNormalHom_surjective L
+    -- Multiplication is associative on the image, even if it is not associative on A.
+    let : Monoid (MonoidHom.mrange χ) :=
+      { (inferInstance : MulOneClass (MonoidHom.mrange χ)) with
+        mul_assoc :=
+          (χ.mrangeRestrict_surjective.semigroup _ (map_mul χ.mrangeRestrict)).mul_assoc }
+    let r : Gal(L/K) →* Gal(M/K) := AlgEquiv.restrictNormalHom M
+    have hr : Function.Surjective r := AlgEquiv.restrictNormalHom_surjective L
+    obtain ⟨ψ, hψ, _⟩ := (χ.mrangeRestrict.existsUnique_comp_eq_iff_ker_le r hr).mpr
+      (fun σ hσ ↦ Subtype.ext (show χ σ = 1 from hM hσ))
+    have he : ((MonoidHom.mrange χ).subtype.comp ψ).comp r = χ := by
+      rw [MonoidHom.comp_assoc, hψ]
+      rfl
+    exact ⟨M, _, he, fun _ h ↦ (MonoidHom.cancel_right hr).mp (h.trans he.symm)⟩
   · rintro ⟨M, ψ, rfl, _⟩
     -- Pull back the additive kernel along the continuous change of type tags.
     let r : Gal(L/K) →* Gal(M/K) := AlgEquiv.restrictNormalHom M
