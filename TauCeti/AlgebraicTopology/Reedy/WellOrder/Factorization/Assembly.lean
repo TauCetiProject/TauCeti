@@ -71,11 +71,11 @@ private lemma prefixFactorization_bot (x : (factorizationPresheaf φ).sections) 
     exact (not_lt_bot a.property).elim
   apply FactorizationOn.ext hZ
   -- The empty source diagram is definitionally unchanged.
-  · refine natTrans_heq_of_heq_app rfl hZ _ _ ?_
+  · refine NatTrans.heq_of_heq_app rfl hZ _ _ ?_
     intro a
     exact (not_lt_bot a.property).elim
   -- The empty target diagram is definitionally unchanged.
-  · refine natTrans_heq_of_heq_app hZ rfl _ _ ?_
+  · refine NatTrans.heq_of_heq_app hZ rfl _ _ ?_
     intro a
     exact (not_lt_bot a.property).elim
 

@@ -598,17 +598,6 @@ lemma restrictIicOfLT_i_app (d : FactorizationOn φ (Set.Iio j)) {i : J} (h : i 
 lemma restrictIicOfLT_p_app (d : FactorizationOn φ (Set.Iio j)) {i : J} (h : i < j)
     (k : Set.Iic i) : (d.restrictIicOfLT h).p.app k = d.p.app (iicToIio h k) := (rfl)
 
-/-- Heterogeneous equality of natural transformations from componentwise equality. -/
-lemma natTrans_heq_of_heq_app {D : Type w} [Category D] {F G H K : D ⥤ C}
-    (hF : F = G) (hH : H = K) (α : F ⟶ H) (β : G ⟶ K)
-    (happ : ∀ a, α.app a ≍ β.app a) : α ≍ β := by
-  cases hF
-  cases hH
-  apply heq_of_eq
-  apply NatTrans.ext
-  funext a
-  exact eq_of_heq (happ a)
-
 /-- The intermediate diagram obtained by restricting glued factorizations. -/
 private lemma restrictIicOfLT_glue_Z (x : ((Set.Iio j).subtypeVal_monotone.functor.op ⋙
     factorizationPresheaf φ).sections) {i : J} (hi : i < j) :
@@ -635,7 +624,7 @@ lemma restrictIicOfLT_glue (x : ((Set.Iio j).subtypeVal_monotone.functor.op ⋙
   have hZ := restrictIicOfLT_glue_Z x hi
   apply FactorizationOn.ext hZ
   -- The source functor of the first component is definitionally unchanged.
-  · refine natTrans_heq_of_heq_app rfl hZ _ _ ?_
+  · refine NatTrans.heq_of_heq_app rfl hZ _ _ ?_
     intro a
     -- Unfold `restrictIicOfLT` and the first component of `glue`.
     change (stage x (iicToIio hi a)).i.app
@@ -646,7 +635,7 @@ lemma restrictIicOfLT_glue (x : ((Set.Iio j).subtypeVal_monotone.functor.op ⋙
     -- The remaining transport is along a reflexive object equality.
     rfl
   -- The target functor of the second component is definitionally unchanged.
-  · refine natTrans_heq_of_heq_app hZ rfl _ _ ?_
+  · refine NatTrans.heq_of_heq_app hZ rfl _ _ ?_
     intro a
     -- Unfold `restrictIicOfLT` and the second component of `glue`.
     change (stage x (iicToIio hi a)).p.app
