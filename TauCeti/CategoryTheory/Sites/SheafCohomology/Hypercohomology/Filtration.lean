@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.StupidFiltration
-public import TauCeti.CategoryTheory.Functor.RingEquivEnd
+public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Hypercohomology
 
 /-!
@@ -81,6 +81,16 @@ variable {R : Type*} [Semiring R] {K L : CochainComplex (Sheaf J AddCommGrpCat.{
     map_zero' := by rw [map_zero]; rfl
     map_add' := by intro r s; rw [map_add]; rfl }
 
+private lemma hypercohomologyAction_apply (r : R)
+    (x : ((hypercohomology (J := J)).shift n).obj (Q.obj K)) :
+    hypercohomologyAction ρ n r x =
+      ((((hypercohomology (J := J)).shift n).map (Q.map (ρ r).asHom)).hom) x := by
+  let F := Q ⋙ (hypercohomology (J := J)).shift n
+  change (((F.mapEndRingHom K) (ρ r)).asHom).hom x = _
+  rw [show (F.mapEndRingHom K) (ρ r) = F.mapEnd K (ρ r) from
+    congrFun (F.coe_mapEndRingHom K) (ρ r)]
+  rfl
+
 /-- The module structure induced by a semiring action on the cochain complex. -/
 noncomputable abbrev hypercohomologyModule :
     Module R (((hypercohomology (J := J)).shift n).obj (Q.obj K)) :=
@@ -93,7 +103,11 @@ noncomputable abbrev hypercohomologyModule :
   letI := hypercohomologyModule ρ n
   { homStupidFiltration ((singleFunctor _ 0).obj
       ((constantSheaf J AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ)))) K p n with
-    smul_mem' := fun r _ hx ↦ comp_shift_map_mem_homStupidFiltration (ρ r).asHom hx }
+    smul_mem' := by
+      intro r x hx
+      change hypercohomologyAction ρ n r x ∈ _
+      rw [hypercohomologyAction_apply]
+      exact comp_shift_map_mem_homStupidFiltration (ρ r).asHom hx }
 
 /-- A class is in the filtered submodule precisely when it lifts to the truncation. -/
 theorem mem_hypercohomologyFiltration_iff {p : ℤ}
@@ -116,6 +130,11 @@ theorem mem_hypercohomologyFiltration_iff {p : ℤ}
   { (((hypercohomology (J := J)).shift n).map (Q.map f)).hom with
     map_smul' := fun r x ↦ by
       let F := Q ⋙ (hypercohomology (J := J)).shift n
+      change (((hypercohomology (J := J)).shift n).map (Q.map f)).hom
+        (hypercohomologyAction ρ n r x) =
+        hypercohomologyAction σ n r
+          ((((hypercohomology (J := J)).shift n).map (Q.map f)).hom x)
+      rw [hypercohomologyAction_apply, hypercohomologyAction_apply]
       exact DFunLike.congr_fun (congrArg AddCommGrpCat.Hom.hom
         (by rw [← F.map_comp, ← F.map_comp, hf r] :
           F.map (ρ r).asHom ≫ F.map f = F.map f ≫ F.map (σ r).asHom)) x }
