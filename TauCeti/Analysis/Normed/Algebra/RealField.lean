@@ -22,6 +22,9 @@ multiplicative norm) preserves the norm (`AlgEquiv.abs_apply_of_real`,
 `AlgEquiv.norm_apply_of_complex`), and hence is an isometry (`AlgEquiv.isometry`,
 `AlgEquiv.isometry_of_complex`).
 
+In particular every such `F` is complete. This already holds for a normed field which is only
+assumed to be a real normed space (`NormedAlgebra.Real.completeSpace`).
+
 Consequently a normed field `E` equipped with a norm-preserving ring homomorphism `ℝ →+* E` is
 isometrically isomorphic to `ℝ` or to `ℂ` (`RingHom.exists_ringEquiv_real_or_complex`).
 
@@ -32,9 +35,6 @@ homomorphism `E →+* ℂ` compatible with `ℝ →+* ℂ`
 (`RingHom.exists_comp_eq_ofRealHom_and_norm_eq`). Applied to the completion of a field at an
 absolute value lying over an infinite place, this produces a complex embedding realizing that
 absolute value.
-
-A normed field which is a real normed space is therefore complete
-(`NormedField.completeSpace_of_normedSpace_real`).
 
 ## References
 
@@ -79,6 +79,21 @@ end AlgEquiv
 
 namespace NormedAlgebra.Real
 
+/-- A normed field that is a real normed space is complete, since by the real Gelfand–Mazur theorem
+it is finite-dimensional over `ℝ`. This is not an instance, since every search for a complete space
+would try it. -/
+theorem completeSpace (F : Type*) [NormedField F] [NormedSpace ℝ F] : CompleteSpace F := by
+  -- Multiplication by an element of `F` is continuous and additive, so it is `ℝ`-linear.
+  have h (r : ℝ) (x y : F) : r • x * y = r • (x * y) :=
+    map_real_smul (AddMonoidHom.mulRight y) (continuous_mul_const y) r x
+  let : NormedAlgebra ℝ F :=
+    { Algebra.ofModule h fun r x y ↦ by rw [mul_comm, h, mul_comm] with
+      norm_smul_le := _root_.norm_smul_le }
+  have : FiniteDimensional ℝ F := by
+    obtain ⟨⟨e⟩⟩ | ⟨⟨e⟩⟩ := nonempty_algEquiv_or F
+    exacts [e.symm.toLinearEquiv.finiteDimensional, e.symm.toLinearEquiv.finiteDimensional]
+  exact FiniteDimensional.completeSpace ℝ F
+
 /-- Every normed field `ℝ`-algebra admits a norm-preserving `ℝ`-algebra homomorphism into `ℂ`. -/
 theorem exists_algHom_complex_norm_eq (F : Type*) [NormedField F] [NormedAlgebra ℝ F] :
     ∃ φ : F →ₐ[ℝ] ℂ, ∀ x : F, ‖φ x‖ = ‖x‖ := by
@@ -92,27 +107,6 @@ theorem exists_algHom_complex_norm_eq (F : Type*) [NormedField F] [NormedAlgebra
     simpa only [AlgEquiv.coe_toAlgHom] using e.norm_apply_of_complex x
 
 end NormedAlgebra.Real
-
-namespace NormedField
-
-/-- A normed field that is a real normed space is complete, since by the real Gelfand–Mazur theorem
-it is finite-dimensional over `ℝ`. This is not an instance, since every search for a complete space
-would try it. -/
-theorem completeSpace_of_normedSpace_real (F : Type*) [NormedField F] [NormedSpace ℝ F] :
-    CompleteSpace F := by
-  -- Multiplication by an element of `F` is continuous and additive, so it is `ℝ`-linear.
-  have h (r : ℝ) (x y : F) : r • x * y = r • (x * y) :=
-    map_real_smul (AddMonoidHom.mulRight y) (continuous_mul_const y) r x
-  let : NormedAlgebra ℝ F :=
-    { Algebra.ofModule h fun r x y ↦ by rw [mul_comm, h, mul_comm] with
-      norm_smul_le := norm_smul_le }
-  have : FiniteDimensional ℝ F := by
-    rcases NormedAlgebra.Real.nonempty_algEquiv_or F with ⟨⟨e⟩⟩ | ⟨⟨e⟩⟩
-    · exact e.symm.toLinearEquiv.finiteDimensional
-    · exact e.symm.toLinearEquiv.finiteDimensional
-  exact FiniteDimensional.completeSpace ℝ F
-
-end NormedField
 
 namespace RingHom
 

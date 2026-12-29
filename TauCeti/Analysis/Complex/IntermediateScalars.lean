@@ -16,7 +16,7 @@ Let `𝕜` be a field between `ℝ` and `ℂ`, given by algebra structures `ℝ 
 degree two over `ℝ`, the image of `𝕜` in `ℂ` is `ℝ` or `ℂ`. Statements about real-valued and
 complex-valued functionals can therefore be proved together, for functionals with values in `𝕜`.
 This file has the fact used to recognize values in `𝕜`. If `𝕜` is a normed field, it is complete by
-`NormedField.completeSpace_of_normedSpace_real`.
+`NormedAlgebra.Real.completeSpace`.
 
 ## Main declarations
 

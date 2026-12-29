@@ -12,6 +12,7 @@ public import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Data.Nat.Choose.Cast
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.RingTheory.Binomial
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
@@ -644,6 +645,20 @@ theorem hasSum_prod_Gamma_mul_regularizedHGFun_one_left {b : Multiset ℂ} (hb :
   rw [regularizedHGFunCoeff_one_left, hp, mul_inv, div_eq_mul_inv]
   field_simp
 
+/-- For lower parameters away from the poles of `Γ`, the series for
+`Γ(b₁) Γ(b₂) 𝐅₁₂(b₁, b₂; x) - 1` starts at degree one. -/
+theorem hasSum_Gamma_mul_Gamma_mul_regularizedHGFun_sub_one {b₁ b₂ : ℂ}
+    (h₁ : ∀ m : ℕ, b₁ ≠ -m) (h₂ : ∀ m : ℕ, b₂ ≠ -m) (x : ℂ) :
+    HasSum (fun k : ℕ => x ^ (k + 1) /
+      ((ascPochhammer ℂ (k + 1)).eval b₁ * (ascPochhammer ℂ (k + 1)).eval b₂))
+      (Gamma b₁ * Gamma b₂ * regularizedHGFun {1} {b₁, b₂} x - 1) := by
+  have hreg : ∀ c ∈ ({b₁, b₂} : Multiset ℂ), ∀ m : ℕ, c ≠ -m := by
+    simp only [Multiset.insert_eq_cons, Multiset.mem_cons, Multiset.mem_singleton]
+    rintro c (rfl | rfl)
+    exacts [h₁, h₂]
+  simpa using (hasSum_nat_add_iff' 1).mpr
+    (hasSum_prod_Gamma_mul_regularizedHGFun_one_left (by simp) hreg x)
+
 /-- The complex-valued `₀F₁` series at real parameters and arguments sums to its regularized
 hypergeometric value. -/
 theorem hasSum_ofReal_regularizedHGFun_zero_singleton (b y : ℝ) :
@@ -958,3 +973,33 @@ theorem exists_natDegree_le_regularizedHGFun_of_neg_natCast_mem {a b : Multiset 
     rw [ofFn_coeff_eq_val_of_lt _ (Finset.mem_range.mp hk)]
 
 end Complex
+
+namespace Real
+
+/-- The real part of a complex power times a regularized `₀F₁` with real parameters
+and argument factors through the real power. -/
+theorem re_cpow_mul_regularizedHGFun_zero_singleton (ν b x y : ℝ) :
+    ((x : ℂ) ^ (ν : ℂ) * Complex.regularizedHGFun 0 {(b : ℂ)} y).re =
+      x ^ ν * (Complex.regularizedHGFun 0 {(b : ℂ)} y).re := by
+  rw [rpow_def, Complex.mul_re, Complex.regularizedHGFun_zero_singleton_ofReal_im,
+    mul_zero, sub_zero]
+
+/-- Differentiate the real Bessel series with argument `c * (x / 2) ^ 2` in the
+regularized `₀F₁`. The cases `c = 1` and `c = -1` give the derivatives of `I_ν` and `J_ν`. -/
+theorem hasDerivAt_of_eq_rpow_mul_regularizedHGFun_zero_singleton (f : ℝ → ℝ → ℝ) (c : ℝ)
+    (hf : ∀ ν x, f ν x = (x / 2) ^ ν *
+      (Complex.regularizedHGFun 0 {((ν + 1 : ℝ) : ℂ)} (c * (x / 2) ^ 2 : ℝ)).re)
+    (ν : ℝ) {x : ℝ} (hx : x ≠ 0) :
+    HasDerivAt (f ν) (ν / x * f ν x + c * f (ν + 1) x) x := by
+  have hx2 : x / 2 ≠ 0 := div_ne_zero hx two_ne_zero
+  have hpow := ((hasDerivAt_id' x).div_const 2).rpow_const (p := ν) (Or.inl hx2)
+  have hF := (Complex.hasDerivAt_regularizedHGFun_zero_singleton_ofReal_re (ν + 1)
+    (c * (x / 2) ^ 2)).comp x ((((hasDerivAt_id' x).div_const 2).fun_pow 2).const_mul c)
+  refine ((hpow.mul hF).congr_of_eventuallyEq (Eventually.of_forall fun y => ?_)).congr_deriv ?_
+  · simp only [Pi.mul_apply, Function.comp_apply, hf]
+  rw [hf, hf, rpow_sub_one hx2, rpow_add_one hx2]
+  simp only [Function.comp_apply]
+  push_cast
+  field_simp
+
+end Real

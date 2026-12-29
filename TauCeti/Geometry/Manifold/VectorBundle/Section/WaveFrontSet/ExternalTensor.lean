@@ -92,7 +92,7 @@ open scoped ContDiff Manifold Topology CompactConvergenceCLM RealInnerProductSpa
 namespace TauCeti.BundleTest
 
 -- Tensor products of `𝕜`-valued functionals are defined for complete `𝕜`, which is automatic here.
-attribute [local instance] NormedField.completeSpace_of_normedSpace_real
+attribute [local instance] NormedAlgebra.Real.completeSpace
 
 variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]

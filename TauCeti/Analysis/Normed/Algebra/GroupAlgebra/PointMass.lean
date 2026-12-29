@@ -119,7 +119,7 @@ variable [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜]
 /-- Convolution on the left with the point mass at `g` is left translation by `g`. -/
 theorem pointMass_mul (g : G) (f : L1GroupAlgebra 𝕜 (count : Measure G)) :
     pointMass 𝕜 g * f = leftTranslation 𝕜 count g f := by
-  have := NormedField.completeSpace_of_normedSpace_real 𝕜
+  have := NormedAlgebra.Real.completeSpace 𝕜
   ext1
   refine Lp.ext (((ofConv_mul_ae_eq _ _).trans (.of_forall fun x ↦ ?_)).trans
     (coeFn_ofConv_leftTranslation g f).symm)
@@ -130,7 +130,7 @@ theorem pointMass_mul (g : G) (f : L1GroupAlgebra 𝕜 (count : Measure G)) :
 /-- Convolution on the right with the point mass at `g` is right translation by `g⁻¹`. -/
 theorem mul_pointMass (f : L1GroupAlgebra 𝕜 (count : Measure G)) (g : G) :
     f * pointMass 𝕜 g = rightTranslation 𝕜 count g⁻¹ f := by
-  have := NormedField.completeSpace_of_normedSpace_real 𝕜
+  have := NormedAlgebra.Real.completeSpace 𝕜
   ext1
   refine Lp.ext (((ofConv_mul_ae_eq _ _).trans (.of_forall fun x ↦ ?_)).trans
     (coeFn_ofConv_rightTranslation g⁻¹ f).symm)
