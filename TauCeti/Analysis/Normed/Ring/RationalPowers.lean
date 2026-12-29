@@ -440,6 +440,17 @@ Hausdorff. -/
 theorem norm_algebraMap (a : L) : ‖algebraMap L D a‖ = ‖a‖ := by
   rw [Completion.algebraMap_def, Completion.norm_coe, RationalPowers.norm_algebraMap]
 
+/-- The norm of `a u ^ j` is `c ^ j ‖a‖`. -/
+@[simp]
+theorem norm_algebraMap_mul_power (a : L) (j : ℚ) :
+    ‖algebraMap L D a * power hc hu j‖ = c ^ (j : ℝ) * ‖a‖ := by
+  rw [mul_comm, norm_power_mul, norm_algebraMap]
+
+/-- The norm of `u ^ j` is `c ^ j ‖1‖`. -/
+@[simp]
+theorem norm_power (j : ℚ) : ‖power hc hu j‖ = c ^ (j : ℝ) * ‖(1 : L)‖ := by
+  simpa using norm_algebraMap_mul_power hc hu 1 j
+
 /-- **Finite combinations of the powers `u ^ k` for `k ∈ [0, 1)` are dense.** -/
 theorem exists_norm_sub_sum_lt (x : D) {ε : ℝ} (hε : 0 < ε) :
     ∃ (F : Finset ℚ) (b : ℚ → L), (∀ k ∈ F, Int.fract k = k) ∧

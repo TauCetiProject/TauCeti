@@ -98,10 +98,6 @@ private theorem algebraMap_teichmullerMonomial_mul_power (i : ℤ) (j : ℚ) (a 
     ← mul_assoc, ← map_mul, ← teichmullerMonomial_one_right,
     teichmullerMonomial_mul_teichmullerMonomial, zero_add, mul_one]
 
-private theorem norm_algebraMap_mul_power (b : B) (j : ℚ) :
-    ‖algebraMap B D b * ϖ j‖ = c ^ (j : ℝ) * ‖b‖ := by
-  rw [mul_comm, RationalPowersCompletion.norm_power_mul, RationalPowersCompletion.norm_algebraMap]
-
 /-- The `n`-th power of the monomial `[a] π ^ j`. -/
 private theorem monomial_pow (j : ℚ) (a : A) (n : ℕ) : m j a ^ n = m (n * j) (a ^ n) := by
   rw [monomial, monomial, mul_pow, RationalPowersCompletion.power_natCast_mul, ← map_pow,
@@ -110,8 +106,8 @@ private theorem monomial_pow (j : ℚ) (a : A) (n : ℕ) : m j a ^ n = m (n * j)
 private theorem norm_monomial_pow (j : ℚ) (a : A) {n : ℕ} (hn : 1 ≤ n) :
     ‖m j a ^ n‖ = ‖m j a‖ ^ n := by
   have h : ‖t 0 a ^ n‖ = ‖t 0 a‖ ^ n := isPowMul_norm_intervalRing hpow hπ hc hr hs _ hn
-  rw [monomial, mul_pow, ← map_pow, ← RationalPowersCompletion.power_natCast_mul,
-    norm_algebraMap_mul_power, norm_algebraMap_mul_power, h, mul_pow,
+  simp_rw [monomial, mul_pow, ← map_pow, ← RationalPowersCompletion.power_natCast_mul,
+    RationalPowersCompletion.norm_algebraMap_mul_power, h, mul_pow,
     ← Real.rpow_mul_natCast hc.1.le]
   push_cast
   rw [mul_comm (n : ℝ)]
@@ -143,7 +139,7 @@ private theorem norm_monomial_le_norm_sum {S : Finset ℚ} (d : ℚ → A) {j : 
   have h := norm_teichmullerMonomial_le_norm_sum (hpow := hpow) (hπ := hπ) (hc := hc) (hr := hr)
     (hs := hs) (S := S.preimage _ hinj.injOn) (fun n ↦ d (j + n)) (i := 0) (by simpa using hj)
   rw [hcoeff, Int.cast_zero, add_zero] at h
-  rw [monomial, norm_algebraMap_mul_power]
+  rw [monomial, RationalPowersCompletion.norm_algebraMap_mul_power]
   exact (mul_le_mul_of_nonneg_left h (Real.rpow_nonneg hc.1.le _)).trans
     (RationalPowersCompletion.rpow_mul_norm_coeff_le _ _ j _)
 
@@ -173,7 +169,7 @@ private theorem exists_norm_sub_sum_monomial_lt (hA : Function.Surjective fun a 
   refine (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt hx ?_)
   refine (IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (half_pos hε).le
     fun k hk ↦ ?_).trans_lt (half_lt_self hε)
-  rw [← sub_mul, ← map_sub, norm_algebraMap_mul_power]
+  rw [← sub_mul, ← map_sub, RationalPowersCompletion.norm_algebraMap_mul_power]
   exact (mul_le_of_le_one_left (norm_nonneg _) (Real.rpow_le_one hc.1.le hc.2.le
     (by exact_mod_cast hK k hk ▸ Int.fract_nonneg k))).trans (h k).le
 
@@ -235,8 +231,8 @@ theorem isPowMul_norm_intervalRingRationalPowers (hA : Function.Surjective fun a
   exact .of_forall_map_pow (μ := normRingSeminorm D) (Nat.Prime.one_lt Fact.out)
     (norm_pow_prime hpow hπ hc hr hs p hA)
 
-private theorem norm_power_lt_one (h1 : ‖(1 : D)‖ ≤ 1) {j : ℚ} (hj : 0 < j) : ‖ϖ j‖ < 1 := by
-  rw [← mul_one (ϖ j), RationalPowersCompletion.norm_power_mul]
+private theorem norm_power_lt_one (h1 : ‖(1 : B)‖ ≤ 1) {j : ℚ} (hj : 0 < j) : ‖ϖ j‖ < 1 := by
+  rw [RationalPowersCompletion.norm_power]
   exact (mul_le_of_le_one_right (Real.rpow_nonneg hc.1.le _) h1).trans_lt
     (Real.rpow_lt_one hc.1.le hc.2 (by exact_mod_cast hj))
 
@@ -287,7 +283,8 @@ theorem isPerfectoidTateRing_intervalRingRationalPowers
   have hp : p.Prime := CharP.char_is_prime (ResidueField O) p
   have : Fact p.Prime := ⟨hp⟩
   have hpm := isPowMul_norm_intervalRingRationalPowers hpow hπ hc hr hs hA
-  have hϖ1 := norm_power_lt_one hpow hπ hc hr hs hpm.map_one_le_one
+  have hϖ1 := norm_power_lt_one hpow hπ hc hr hs
+    (isPowMul_norm_intervalRing hpow hπ hc hr hs).map_one_le_one
     (j := 1 / p) (by simpa using hp.pos)
   have hϖ : IsPseudoUniformizer (ϖ (1 / p)) :=
     .of_norm_lt_one (RationalPowersCompletion.isUnit_power _ _ _) hϖ1
