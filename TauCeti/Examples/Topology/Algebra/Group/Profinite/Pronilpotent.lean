@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.Group.LowerCentralSeries.Closed
 public import TauCeti.Topology.Algebra.Group.Perm
 public import TauCeti.Topology.Algebra.Group.Profinite.Pronilpotent
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Component
+import TauCeti.GroupTheory.Perm.FinThree.Basic
 
 /-!
 # Examples for the product decomposition of pronilpotent groups
@@ -47,15 +48,6 @@ example (h : IsPronilpotent zHat) (ℓ : Nat.Primes) [Fact (ℓ : ℕ).Prime] (a
     zHat.maximalProPQuotientEquivPadicInt_mk_eq_component]
 
 /-! ### The symmetric group on three letters -/
-
-/-- The symmetric group `S₃` is not nilpotent: a transposition and a `3`-cycle have coprime orders
-but do not commute. -/
-theorem not_isNilpotent_perm_fin_three : ¬ Group.IsNilpotent (Equiv.Perm (Fin 3)) := fun _ ↦ by
-  have h2 : orderOf (Equiv.swap (0 : Fin 3) 1) = 2 := orderOf_eq_prime (by decide) (by decide)
-  have h3 : orderOf (finRotate 3) = 3 := orderOf_eq_prime (by decide) (by decide)
-  have h : Commute (Equiv.swap (0 : Fin 3) 1) (finRotate 3) :=
-    Group.IsNilpotent.commute_of_orderOf_coprime (by rw [h2, h3]; decide)
-  exact absurd h.eq (by decide)
 
 /-- The finite group `S₃` is not isomorphic to the product of its maximal pro-`p` quotients. -/
 theorem not_nonempty_continuousMulEquiv_pi_maximalProPQuotient_perm_fin_three :

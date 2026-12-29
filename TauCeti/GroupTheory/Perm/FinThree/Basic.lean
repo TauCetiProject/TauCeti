@@ -15,6 +15,7 @@ public import Mathlib.GroupTheory.Exponent
 public import Mathlib.GroupTheory.FixedPointFree
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.GroupTheory.GroupAction.Defs
+public import Mathlib.GroupTheory.Nilpotent
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
 public import TauCeti.GroupTheory.TrivialIntersection
 -- Non-public: `alternatingGroup.commutator_perm_le` bounds the commutator subgroup, the cyclic
@@ -81,6 +82,7 @@ Frobenius complement and `S₃` as the smallest Frobenius group.
 * `TauCeti.card_abelianization_perm_fin_three` and
   `TauCeti.exponent_abelianization_perm_fin_three`: the abelianization of `S₃` has order two and
   exponent two.
+* `TauCeti.not_isNilpotent_perm_fin_three`: `S₃` is not nilpotent.
 * `TauCeti.centralizer_alternatingGroup_fin_three_le`: only the alternating subgroup centralizes
   the alternating subgroup.
 * `TauCeti.fixedPointFree_conjNormal_alternatingGroup_fin_three`: a point stabilizer acts on the
@@ -358,6 +360,15 @@ theorem exponent_abelianization_perm_fin_three :
   have : IsCyclic (Group.Abelianization (Equiv.Perm (Fin 3))) :=
     isCyclic_of_prime_card card_abelianization_perm_fin_three
   rw [IsCyclic.exponent_eq_card, card_abelianization_perm_fin_three]
+
+/-- The symmetric group `S₃` is not nilpotent: a transposition and a `3`-cycle have coprime orders
+but do not commute. -/
+theorem not_isNilpotent_perm_fin_three : ¬ Group.IsNilpotent (Equiv.Perm (Fin 3)) := fun _ ↦ by
+  have h2 : orderOf (Equiv.swap (0 : Fin 3) 1) = 2 := orderOf_eq_prime (by decide) (by decide)
+  have h3 : orderOf (finRotate 3) = 3 := orderOf_eq_prime (by decide) (by decide)
+  have h : Commute (Equiv.swap (0 : Fin 3) 1) (finRotate 3) :=
+    Group.IsNilpotent.commute_of_orderOf_coprime (by rw [h2, h3]; decide)
+  exact absurd h.eq (by decide)
 
 /-- **Nothing outside `A₃` centralizes `A₃`.** A permutation commuting with every even permutation
 of three points is itself even; equivalently, the centralizer of the alternating subgroup is the
