@@ -19,6 +19,7 @@ import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.En
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Decay
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.ZeroSet
 import TauCeti.Geometry.Symplectic.Floer.QuadraticEstimate.Cylinder
+import TauCeti.Topology.ContinuousMap.Bounded.CompactOpen
 import TauCeti.Topology.OpenPartialHomeomorph.CompactImage
 import TauCeti.Topology.OpenPartialHomeomorph.SubspaceGerm
 
@@ -105,10 +106,9 @@ private theorem exists_openPartialHomeomorph_of_parameters {E : Type*} [Topologi
   let G (ξ : X) : ω.connectingCylinderSpace J Ks Kt B xm xp :=
     ⟨w.val + (continuousValue q ξ.val).toContinuousMap, mem_connectingCylinderSpace.2 ξ.property⟩
   have hGz (ξ : X) (z : ℝ × ℝ) : (G ξ).val z = w.val z + continuousValue q ξ.val z := by simp [G]
-  have hG : Continuous G := by
-    refine Continuous.subtype_mk (continuous_const.add ?_) _
-    exact ContinuousMap.continuous_of_continuous_uncurry _
-      (((continuousValue q).continuous.comp continuous_subtypeVal.fst').eval continuous_snd)
+  have hG : Continuous G := .subtype_mk (continuous_const.add
+    (BoundedContinuousFunction.continuous_toContinuousMap.comp
+      ((continuousValue q).continuous.comp continuous_subtypeVal))) _
   have hGi : Injective G := fun ξ ζ h ↦ Subtype.ext <| continuousValue_injective hq hqt <|
     DFunLike.ext _ _ fun z ↦ by simpa [hGz] using congrArg (fun v ↦ v.val z) h
   have hG0 : G ⟨0, h0⟩ = w := Subtype.ext (ContinuousMap.ext fun z ↦ by simp [hGz])
@@ -117,17 +117,15 @@ private theorem exists_openPartialHomeomorph_of_parameters {E : Type*} [Topologi
   -- The cylinders near `w + ξ`, for small `ξ`, are near `w`, so they are `w + ζ` with `ζ ∈ C`.
   obtain ⟨ρ, hρ, hρC⟩ := Metric.mem_nhds_iff.1 hC
   obtain ⟨η, hη, hnear⟩ := hnear _ (half_pos hρ)
-  have hev : ∀ᶠ ξ : X in 𝓝 ⟨0, h0⟩, ‖continuousValue q ξ.val‖ < η / 2 :=
-    ((continuousValue q).continuous.comp continuous_subtypeVal).norm.continuousAt.eventually_lt
-      continuousAt_const (by simpa using half_pos hη)
-  filter_upwards [hev] with ξ hξ
+  filter_upwards [(continuous_subtypeVal.tendsto (⟨0, h0⟩ : X)).eventually
+    (eventually_forall_norm_continuousValue_lt (half_pos hη))] with ξ hξ
   filter_upwards [hunif (G ξ) _ (half_pos hη)] with v hv
   have hvs := mem_connectingCylinderSpace.1 v.property
   obtain ⟨ζ, hζ, hvζ⟩ := hnear v.val hvs fun z ↦ by
     have h := norm_sub_le_norm_sub_add_norm_sub (v.val z) ((G ξ).val z) (w.val z)
     rw [show (G ξ).val z - w.val z = continuousValue q ξ.val z by
       rw [hGz, add_sub_cancel_left]] at h
-    linarith [hv z, (continuousValue q ξ.val).norm_coe_le_norm z]
+    linarith [hv z, hξ z]
   exact ⟨⟨ζ, by rwa [funext hvζ] at hvs⟩,
     hρC (by simpa [Subtype.dist_eq] using hζ.trans_lt (half_lt_self hρ)),
     Subtype.ext (ContinuousMap.ext fun z ↦ (hvζ z).symm)⟩

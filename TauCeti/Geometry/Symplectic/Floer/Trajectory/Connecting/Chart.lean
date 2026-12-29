@@ -22,6 +22,7 @@ import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.ZeroSet
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Compactness
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.InfinitesimalTranslation
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Isolation
+import TauCeti.Topology.ContinuousMap.Bounded.CompactOpen
 import TauCeti.Topology.OpenPartialHomeomorph.CompactImage
 
 /-!
@@ -329,8 +330,6 @@ private theorem exists_openPartialHomeomorph_of_slice {E : Type*} [TopologicalSp
     [LocallyCompactSpace E] [T2Space (ω.ConnectingModuliSpace H J K x₀ x₁)]
     (w : ω.connectingTrajectorySpace H J K x₀ x₁) {z₀ : ℝ × ℝ} {l : V →L[ℝ] ℝ}
     (hslice : ∀ᶠ r in 𝓝[>] (0 : ℝ),
-      IsCompact {ξ : CylinderSobolev.W1p V q | ‖ξ‖ ≤ r ∧ ω.IsConnectingTrajectory H J K x₀ x₁
-        (fun z ↦ w.val z + continuousValue q ξ z) ∧ l (continuousValue q ξ z₀) = 0} ∧
       ∃ e : {ξ : CylinderSobolev.W1p V q | ‖ξ‖ < r ∧ ω.IsConnectingTrajectory H J K x₀ x₁
         (fun z ↦ w.val z + continuousValue q ξ z) ∧ l (continuousValue q ξ z₀) = 0} → E,
           IsOpenEmbedding e)
@@ -348,7 +347,7 @@ private theorem exists_openPartialHomeomorph_of_slice {E : Type*} [TopologicalSp
       Quotient.mk _ w ∈ φ.source := by
   -- The elements of the slice of norm less than `r` inject continuously into the moduli space.
   obtain ⟨r₀, hr₀, hinj⟩ := hinj
-  obtain ⟨r, ⟨-, e, he⟩, hr, hrr₀⟩ := (hslice.and (Ioo_mem_nhdsGT hr₀)).exists
+  obtain ⟨r, ⟨e, he⟩, hr, hrr₀⟩ := (hslice.and (Ioo_mem_nhdsGT hr₀)).exists
   let X : Set (CylinderSobolev.W1p V q) := {ξ | ‖ξ‖ < r ∧
     ω.IsConnectingTrajectory H J K x₀ x₁ (fun z ↦ w.val z + continuousValue q ξ z) ∧
       l (continuousValue q ξ z₀) = 0}
@@ -356,10 +355,9 @@ private theorem exists_openPartialHomeomorph_of_slice {E : Type*} [TopologicalSp
     ⟨w.val + (continuousValue q ξ.val).toContinuousMap,
       mem_connectingTrajectorySpace.2 ξ.property.2.1⟩
   have hGz (ξ : X) (z : ℝ × ℝ) : (G ξ).val z = w.val z + continuousValue q ξ.val z := by simp [G]
-  have hG : Continuous G := by
-    refine Continuous.subtype_mk (continuous_const.add ?_) _
-    exact ContinuousMap.continuous_of_continuous_uncurry _
-      (((continuousValue q).continuous.comp continuous_subtypeVal.fst').eval continuous_snd)
+  have hG : Continuous G := .subtype_mk (continuous_const.add
+    (BoundedContinuousFunction.continuous_toContinuousMap.comp
+      ((continuousValue q).continuous.comp continuous_subtypeVal))) _
   let F (ξ : X) : ω.ConnectingModuliSpace H J K x₀ x₁ := Quotient.mk _ (G ξ)
   have hFi : Injective F := fun ξ ζ h ↦ by
     obtain ⟨c, hc⟩ := ConnectingModuliSpace.mk_eq_mk_iff.1 h
@@ -377,13 +375,11 @@ private theorem exists_openPartialHomeomorph_of_slice {E : Type*} [TopologicalSp
   -- The classes near that of `w + ξ`, for small `ξ`, have small representatives in the slice.
   obtain ⟨ρ, hρ, hρC⟩ := Metric.mem_nhds_iff.1 hC
   obtain ⟨η, hη, hnear⟩ := hnear _ (half_pos (lt_min hρ hr))
-  have hev : ∀ᶠ ξ : X in 𝓝 ⟨0, h0⟩, ‖continuousValue q ξ.val‖ < η / 2 :=
-    ((continuousValue q).continuous.comp continuous_subtypeVal).norm.continuousAt.eventually_lt
-      continuousAt_const (by simpa using half_pos hη)
-  filter_upwards [hev] with ξ hξ
+  filter_upwards [(continuous_subtypeVal.tendsto (⟨0, h0⟩ : X)).eventually
+    (eventually_forall_norm_continuousValue_lt (half_pos hη))] with ξ hξ
   have hξw (z : ℝ × ℝ) : ‖(G ξ).val z - w.val z‖ ≤ η / 2 := by
     rw [hGz, add_sub_cancel_left]
-    exact ((continuousValue q ξ.val).norm_coe_le_norm z).trans hξ.le
+    exact (hξ z).le
   filter_upwards [eventually_nhds_mk_exists_slice w _ hη hξw hnear (hunif _)]
   rintro _ ⟨ζ, hζ, hlζ, v, hv, rfl⟩
   have hζ' := lt_min_iff.1 (hζ.trans_lt (half_lt_self (lt_min hρ hr)))
@@ -433,8 +429,9 @@ theorem exists_openPartialHomeomorph_connectingModuliSpace (hq : 2 < q) (hqt : q
         w.val).ker :=
     .of_finrank_eq_succ hd
   exact exists_openPartialHomeomorph_of_slice w
-    (IsConnectingTrajectory.eventually_isCompact_and_exists_isOpenEmbedding_slice hq hqt hH hHper hJ
-      hJper hK hJt hL hK₀ hK₀K hx₀ hnd₀ hx₁ hnd₁ { hwK with mem := hw } hs hd hl)
+    ((IsConnectingTrajectory.eventually_isCompact_and_exists_isOpenEmbedding_slice hq hqt hH hHper
+      hJ hJper hK hJt hL hK₀ hK₀K hx₀ hnd₀ hx₁ hnd₁ { hwK with mem := hw } hs hd hl).mono
+        fun _ h ↦ h.2)
     (hwK.exists_pos_forall_eq_of_comp_add_eq hq hqt (hH.of_le (hle 2)) hHper (hJ.of_le (hle 2))
       hJper hK hJt hx₀ hx₁ hne hl)
     (fun ρ hρ ↦ hwK.exists_pos_forall_exists_comp_add_eq_add_continuousValue hq hqt
