@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PicardGroup
+public import TauCeti.Algebra.Module.Equiv.Units
 
 /-!
 # Linear maps between invertible modules
@@ -19,6 +20,9 @@ with `A` and `A'` invertible gives an isomorphism `Hom(A, B) ≃ Hom(A', B')`
 equation, read from `φ'` to `φ` (`LinearEquiv.homEquivOfTensorEquiv_symm_spec`). Mathlib's
 isomorphism `Module.Invertible.rTensorEquiv` sends `φ` to `φ ⊗ id`
 (`LinearEquiv.rTensorEquiv_apply`).
+
+The linear automorphisms of an invertible module are the multiplications by units
+(`Module.Invertible.unitsEquivAut`).
 
 The motivation is the dualizing module of a local complete intersection. Let `S` be flat over a
 Noetherian ring `R`, and the quotient of a smooth `R`-algebra `P` by an ideal `I` that is locally
@@ -45,6 +49,36 @@ variable {S A B A' B' : Type*} [CommSemiring S] [AddCommMonoid A] [Module S A] [
 instance TauCeti.Module.Invertible.linearMap [Module.Invertible S A] [Module.Invertible S B] :
     Module.Invertible S (A →ₗ[S] B) :=
   .congr (dualTensorHomEquiv S A B)
+
+namespace Module.Invertible
+
+variable (S A) [Module.Invertible S A]
+
+/-- The linear automorphisms of an invertible module are the multiplications by units. For the
+module `S` this is `LinearEquiv.unitsEquivAut S`. -/
+noncomputable def unitsEquivAut : Sˣ ≃* (A ≃ₗ[S] A) :=
+  (Units.mapEquiv (RingEquiv.ofBijective _ (toModuleEnd_bijective S A)).toMulEquiv).trans
+    (LinearMap.GeneralLinearGroup.generalLinearEquiv S A)
+
+variable {S A}
+
+/-- The automorphism of an invertible module given by a unit `u` is the multiplication by `u`. -/
+@[simp]
+theorem unitsEquivAut_apply (u : Sˣ) (a : A) : unitsEquivAut S A u a = (u : S) • a :=
+  (rfl)
+
+/-- An automorphism of an invertible module is the multiplication by its unit. -/
+@[simp]
+theorem unitsEquivAut_symm_smul (e : A ≃ₗ[S] A) (a : A) :
+    ((unitsEquivAut S A).symm e : S) • a = e a := by
+  rw [← unitsEquivAut_apply, MulEquiv.apply_symm_apply]
+
+@[simp]
+theorem unitsEquivAut_self : unitsEquivAut S S = LinearEquiv.unitsEquivAut S := by
+  ext u
+  simp
+
+end Module.Invertible
 
 /-- For an isomorphism `e : A ⊗ B ≃ S`, the isomorphism `Module.Invertible.rTensorEquiv` given by
 `e` sends `φ` to `φ ⊗ id_A`. -/
