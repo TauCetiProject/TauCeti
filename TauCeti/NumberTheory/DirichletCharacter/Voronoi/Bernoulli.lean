@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.DirichletCharacter.GroupDeterminant
+import Mathlib.Data.Nat.Prime.Factorial
 import Mathlib.NumberTheory.Chebyshev
+import TauCeti.Algebra.BigOperators.GroupWithZero.Units
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.Regular.NatCast
 import TauCeti.Data.ZMod.FinEquiv
@@ -22,10 +24,20 @@ modulo `m` to a Bernoulli sum at level `N`. The sum on the Bernoulli side uses t
 from the Bernoulli group determinant. To prove the congruence in rings with torsion, it suffices to
 cancel `m` in the integral group ring of `(ZMod N)ˣ` and specialize its character.
 
+At level `N = 1` and modulo a prime `m = p > e + 2`, the factor `(e + 2)! / P_{e+2}` is prime to
+`p` and cancels, which gives the classical Voronoi congruence for `B_{e+1}` in `ZMod p`.
+
 The factorial normalization is that of `New.OddPart.voronoi_congruence_bernoulli` in
 `grh/src/Lib/Cyclotomic/Voronoi.lean` of [grh-lean](https://github.com/lsernau/grh-lean) at
 `72fead102f663d5c7a407964a13dc0cf9d977207`. The untwisted congruence is classical; see Ireland and
 Rosen, *A Classical Introduction to Modern Number Theory*, 2nd ed.
+
+## Main results
+
+* `DirichletCharacter.dvd_mul_sum_primorialBernoulli_sub_floor_sum`: the twisted Voronoi
+  congruence at level `N * m`.
+* `TauCeti.pow_succ_sub_one_mul_primorialBernoulli_eq_mul_floor_sum`: Voronoi's congruence for
+  `B_{e+1}` modulo a prime `p > e + 2`.
 -/
 
 public section
@@ -101,3 +113,48 @@ theorem dvd_mul_sum_primorialBernoulli_sub_floor_sum
     using congrArg f heq
 
 end DirichletCharacter
+
+namespace TauCeti
+
+/-- **Voronoi's congruence modulo a prime.** For a prime `p > e + 2` and `b` prime to `p`, the
+integer `β = P_{e+2} B_{e+1}`, where `P_{e+2} = primorial (e + 2)`, satisfies
+`(b^(e+1) - 1) β = P_{e+2} (e + 1) b^e ∑_a ⌊b a₀ / p⌋ a^e` in `ZMod p`, the sum running over the
+units `a` modulo `p` with representatives `a₀ ∈ [0, p)`. This is the level-one case of
+`DirichletCharacter.dvd_mul_sum_primorialBernoulli_sub_floor_sum`, after cancelling the factor
+`(e + 2)! / P_{e+2}`, which is prime to `p`. -/
+theorem pow_succ_sub_one_mul_primorialBernoulli_eq_mul_floor_sum {p : ℕ} [Fact p.Prime] {e : ℕ}
+    (hep : e + 3 ≤ p) {b : ℕ} (hb : b.Coprime p) :
+    ((b : ZMod p) ^ (e + 1) - 1) * (primorialBernoulli 1 (e + 1) 0 : ZMod p) =
+      ((primorial (e + 2) * (e + 1) : ℕ) : ZMod p) * (b : ZMod p) ^ e *
+        ∑ a : (ZMod p)ˣ, ((b * (a : ZMod p).val / p : ℕ) : ZMod p) * (a : ZMod p) ^ e := by
+  have hp : p.Prime := Fact.out
+  -- Voronoi's congruence at level `N = 1` modulo `m = p`, for the trivial character.
+  have h := DirichletCharacter.dvd_mul_sum_primorialBernoulli_sub_floor_sum
+    (1 : DirichletCharacter (ZMod p) 1) (m := p) (c := b) (by simpa using hb) e
+  have hχ (x : ZMod 1) : (1 : DirichletCharacter (ZMod p) 1) x = 1 := by
+    rw [Subsingleton.elim x 1, map_one]
+  simp only [hχ, one_mul, mul_one, Nat.cast_one, ZMod.natCast_self, zero_dvd_iff,
+    Finset.univ_unique, Finset.sum_singleton, Subsingleton.elim ((default : (ZMod 1)ˣ) : ZMod 1) 0]
+    at h
+  -- The floor sum over `range p` is the sum over the units modulo `p`.
+  have hF : ∑ t ∈ range p, (t : ZMod p) ^ e * ((b * t / p : ℕ) : ZMod p) =
+      ∑ a : (ZMod p)ˣ, ((b * (a : ZMod p).val / p : ℕ) : ZMod p) * (a : ZMod p) ^ e := by
+    rw [← ZMod.sum_val_eq_sum_range fun t ↦ (t : ZMod p) ^ e * ((b * t / p : ℕ) : ZMod p),
+      Fintype.sum_eq_add_sum_units]
+    simp [mul_comm]
+  rw [hF] at h
+  -- Cancel `d = (e + 2)! / P_{e+2}`, which is prime to `p`, from `(e + 2)! = d P_{e+2}`.
+  set d := (e + 2)! / primorial (e + 2)
+  have hPd : primorial (e + 2) ∣ (e + 2)! :=
+    (Nat.primorial_dvd_lcmUpto _).trans (Nat.lcmUpto_dvd_factorial _)
+  have hfac : (((e + 2)! : ℕ) : ZMod p) = d * primorial (e + 2) := by
+    rw [← Nat.cast_mul, Nat.div_mul_cancel hPd]
+  have hd : (d : ZMod p) ≠ 0 := by
+    rw [Ne, ZMod.natCast_eq_zero_iff]
+    exact fun h ↦ ((Nat.Prime.dvd_factorial hp).not.2 (by omega)) (h.trans (Nat.div_dvd_of_dvd hPd))
+  refine mul_left_cancel₀ hd ?_
+  push_cast at h hfac ⊢
+  linear_combination h + (e + 1) * (b : ZMod p) ^ e * (∑ a : (ZMod p)ˣ,
+    ((b * (a : ZMod p).val / p : ℕ) : ZMod p) * (a : ZMod p) ^ e) * hfac
+
+end TauCeti

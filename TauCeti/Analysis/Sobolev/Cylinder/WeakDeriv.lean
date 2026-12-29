@@ -50,7 +50,9 @@ jet are the weak derivatives of that representative on the whole plane, in the s
 * **The continuous representative determines the jet.** The components `ξ_s` and `ξ_t` being the
   weak derivatives of the continuous representative, the Sobolev embedding is injective
   (`TauCeti.CylinderSobolev.continuousValue_injective`), and when the representative is of class
-  `C¹` the element is its classical jet (`TauCeti.CylinderSobolev.ae_eq_jet_continuousValue`).
+  `C¹` the element is its classical jet (`TauCeti.CylinderSobolev.ae_eq_jet_continuousValue`), so
+  the derivatives of a `C¹` map change by elements of `Lᵖ` when `ξ` is added to it
+  (`TauCeti.CylinderSobolev.memLp_fderiv_add_continuousValue_sub`).
   By injectivity, an operator on `W^{1,p}` with closed range and a finite-dimensional kernel
   controls the norm together with the supremum of the continuous representative
   (`CylinderSobolev.exists_forall_norm_le_mul_norm_add_norm_continuousValue_of_isClosed_range`).
@@ -295,6 +297,22 @@ theorem ae_eq_jet_continuousValue (hp : 2 < p) (hpt : p ≠ ∞) (x : W1p V p)
     simpa using (hx.contDiffOn.hasWeakFDerivOn_fderiv (μ := volume) (Ω := ⊤)).ae_eq hD
   filter_upwards [fst_ae_eq_continuousValue hp hpt x, hDx, ae_restrict_of_ae hDeq] with z h₁ h₂ h₃
   rw [jet_apply, h₃, h₂.1, h₂.2, ← h₁]
+
+/-- **Perturbing a `C¹` map by an element of `W^{1,p}` changes its derivatives by elements of
+`Lᵖ`.** For `2 < p < ∞`, let `w` be a `C¹` map and `x ∈ W^{1,p}(ℝ × S¹, V)`. If `w + x` is of class
+`C¹`, then in every direction `e` the difference `∂ₑ(w + x) - ∂ₑw` lies in `Lᵖ` on the strip. -/
+theorem memLp_fderiv_add_continuousValue_sub (hp : 2 < p) (hpt : p ≠ ∞) {w : ℝ × ℝ → V}
+    (hw : ContDiff ℝ 1 w) {x : W1p V p} (hx : ContDiff ℝ 1 fun z ↦ w z + continuousValue p x z)
+    (e : ℝ × ℝ) :
+    MemLp (fun z ↦ fderiv ℝ (fun z ↦ w z + continuousValue p x z) z e - fderiv ℝ w z e) p
+      stripMeasure := by
+  have hξ : ContDiff ℝ 1 (continuousValue p x) := by
+    simpa only [add_sub_cancel_left] using hx.sub hw
+  refine (((Lp.memLp (x : Lp (V × V × V) p stripMeasure)).ae_eq
+    (ae_eq_jet_continuousValue hp hpt x hξ)).fderiv_apply_of_jet e).ae_eq (.of_forall fun z ↦ ?_)
+  simp only
+  rw [fderiv_fun_add (hw.differentiable one_ne_zero z) (hξ.differentiable one_ne_zero z),
+    add_apply, add_sub_cancel_left]
 
 /-- **The Sobolev embedding is injective.** For `2 < p < ∞`, an element of `W^{1,p}(ℝ × S¹, V)` is
 determined by its continuous representative. -/

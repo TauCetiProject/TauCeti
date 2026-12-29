@@ -115,12 +115,10 @@ theorem symplecticForm_interior_vectorBundleEulerField_eq_coe_neg :
 /-- **The radial field `p ∂_p` is a Liouville vector field** of the canonical symplectic form of
 the cotangent bundle: `L_Z ω = ω`, for the Euler vector field `Z` of `T*M`. -/
 theorem isLiouvilleVectorField_vectorBundleEulerField :
-    IsLiouvilleVectorField (symplecticForm I M).val (vectorBundleEulerField I) := by
-  have h := isLiouvilleVectorField_mextDeriv_of_interior_eq
-    ((-liouvilleForm I M).isSmoothForm.of_le (by simp))
+    IsLiouvilleVectorField (symplecticForm I M).val (vectorBundleEulerField I) :=
+  isLiouvilleVectorField_of_interior_eq ((-liouvilleForm I M).isSmoothForm.of_le (by simp))
     ((contMDiff_vectorBundleEulerField (m := 1)).mdifferentiable one_ne_zero)
-    (by rw [mextDeriv_neg_liouvilleForm, symplecticForm_interior_vectorBundleEulerField_eq_coe_neg])
-  rwa [mextDeriv_neg_liouvilleForm] at h
+    mextDeriv_neg_liouvilleForm symplecticForm_interior_vectorBundleEulerField_eq_coe_neg
 
 /-! ### Diffeomorphisms preserving the Liouville form -/
 

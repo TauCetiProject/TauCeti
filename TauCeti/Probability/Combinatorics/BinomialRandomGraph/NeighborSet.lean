@@ -7,11 +7,13 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.IsolatedCount
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
+public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.Asymptotics.Theta
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.Analysis.SpecialFunctions.Exp.BinomialApproximation
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Algebra.Order.Field.Power
+import TauCeti.Analysis.SpecialFunctions.Exp.BinomialApproximation
+import TauCeti.Analysis.SpecificLimits.OneSubDivPow
 import TauCeti.Combinatorics.SimpleGraph.Basic
 import TauCeti.Combinatorics.SimpleGraph.NeighborSetWindow
 import TauCeti.MeasureTheory.Integral.Bochner.Finset
@@ -65,6 +67,8 @@ two counts is `D_I` plus the indicator that `I` is not isolated.
 * `SimpleGraph.variance_isolatedCount` and `SimpleGraph.variance_isolatedCount_pos`: the factored
   form of this variance on at least two vertices, stated for `SimpleGraph.isolatedCount`, and its
   positivity for `0 < p < 1`;
+* `SimpleGraph.isEquivalent_variance_isolatedCount`: this variance is asymptotic to `2 n² p` when
+  `n → ∞` and `n p → 0`;
 * `SimpleGraph.variance_isolatedCount_le` and
   `SimpleGraph.exp_neg_one_mul_min_le_variance_isolatedCount`: for `n ≥ 2`, up to constant factors
   this variance is the smaller of the mean `μ` and `n ^ 2 p`;
@@ -369,6 +373,30 @@ theorem variance_isolatedCount_pos [Nontrivial V] (hp₀ : 0 < (p : ℝ)) (hp₁
   have := sub_pos.2 hn
   have := sub_pos.2 hr
   positivity
+
+/-- **The variance of the number of isolated vertices of a sparse random graph.** If `n → ∞` and
+`n p → 0`, the number of isolated vertices of `G(V, p)` on `n` vertices has variance asymptotic to
+`2 n² p`, and so to four times the mean number `n (n - 1) p / 2` of edges. -/
+theorem isEquivalent_variance_isolatedCount {ι : Type*} {l : Filter ι} {V : ι → Type*}
+    [∀ i, Fintype (V i)] {p : ι → I} (hV : Tendsto (fun i ↦ Fintype.card (V i)) l atTop)
+    (h : Tendsto (fun i ↦ (Fintype.card (V i) : ℝ) * p i) l (𝓝 0)) :
+    (fun i ↦ Var[fun G ↦ (G.isolatedCount : ℝ); G(V i, p i)]) ~[l]
+      fun i ↦ 2 * ((Fintype.card (V i) : ℝ) ^ 2 * p i) := by
+  have hpow := TauCeti.isEquivalent_one_sub_one_sub_pow_sub hV h
+  have hone (k : ℕ) :
+      Tendsto (fun i ↦ (1 - p i : ℝ) ^ (Fintype.card (V i) - k)) l (𝓝 1) := by
+    simpa using ((hpow k).symm.tendsto_nhds h).const_sub 1
+  -- `1 + (n p - 1) (1 - p) ^ (n - 2) = (1 + φ) n p` with `φ → 1`
+  obtain ⟨φ, hφ, hφeq⟩ := (hpow 2).exists_eq_mul
+  have hlim : Tendsto (fun i ↦ (1 - p i : ℝ) ^ (Fintype.card (V i) - 1) *
+      ((φ i + (1 - p i : ℝ) ^ (Fintype.card (V i) - 2)) / 2)) l (𝓝 1) := by
+    simpa using (hone 1).mul ((hφ.add (hone 2)).div_const 2)
+  refine isEquivalent_iff_exists_eq_mul.2 ⟨_, hlim, ?_⟩
+  filter_upwards [hφeq, hV.eventually_ge_atTop 2] with i hi hcard
+  have : Nontrivial (V i) := Fintype.one_lt_card_iff_nontrivial.1 hcard
+  simp only [Pi.mul_apply] at hi ⊢
+  rw [variance_isolatedCount]
+  linear_combination (Fintype.card (V i) * (1 - p i : ℝ) ^ (Fintype.card (V i) - 1)) * hi
 
 /-- A lower bound on the variance of the number of isolated vertices of `G(V, p)` on `n ≥ 2`
 vertices: `n² p (1 - p) ^ (2 n - 3) ≤ Var X`. -/
