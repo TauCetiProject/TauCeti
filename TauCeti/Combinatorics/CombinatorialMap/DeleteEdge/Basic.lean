@@ -54,8 +54,8 @@ If `r` and `α r` lie in different faces:
   of the two degrees minus `2`, and the other degrees do not change.
 * `TauCeti.CombinatorialMap.eulerChar_deleteEdge`: the Euler characteristic does not change, if
   a remaining dart starts at the vertex of `r`.
-* `TauCeti.CombinatorialMap.eulerChar_deleteEdge_add_two_of_σ_exchange`: deleting an isolated
-  loop lowers the Euler characteristic by two.
+* `TauCeti.CombinatorialMap.eulerChar_deleteEdge_add_two_of_σ_eq_α_of_σ_α_eq`: deleting an
+  isolated loop lowers the Euler characteristic by two.
 
 If `r` and `α r` lie in the same face:
 
@@ -660,7 +660,7 @@ theorem not_σ_eq_α_and_σ_α_eq
 
 omit [Finite D] in
 /-- Between distinct faces, a disappearing vertex belongs to an isolated loop. -/
-theorem σ_exchange_of_not_exists_vertexOf_eq (hr : M.faceOf r ≠ M.faceOf (M.α r))
+theorem σ_eq_α_and_σ_α_eq_of_not_exists_vertexOf_eq (hr : M.faceOf r ≠ M.faceOf (M.α r))
     (hv : ¬ ∃ d : ({r, M.α r}ᶜ : Set D), M.vertexOf d = M.vertexOf r) :
     M.σ r = M.α r ∧ M.σ (M.α r) = r := by
   by_contra h
@@ -751,7 +751,7 @@ theorem eulerChar_deleteEdge (hr : M.faceOf r ≠ M.faceOf (M.α r))
   omega
 
 /-- Deleting an isolated loop lowers the Euler characteristic by two. -/
-theorem eulerChar_deleteEdge_add_two_of_σ_exchange (ha : M.σ r = M.α r)
+theorem eulerChar_deleteEdge_add_two_of_σ_eq_α_of_σ_α_eq (ha : M.σ r = M.α r)
     (hb : M.σ (M.α r) = r) : (M.deleteEdge r).eulerChar + 2 = M.eulerChar := by
   classical
   have hV : (M.deleteEdge r).vertexCount + 1 = M.vertexCount := by
@@ -802,7 +802,7 @@ theorem IsConnected.exists_vertexOf_eq_of_faceOf_ne (hM : M.IsConnected)
     (hr : M.faceOf r ≠ M.faceOf (M.α r)) [Nonempty ({r, M.α r}ᶜ : Set D)] :
     ∃ d : ({r, M.α r}ᶜ : Set D), M.vertexOf d = M.vertexOf r := by
   by_contra hv
-  obtain ⟨h₁, h₂⟩ := σ_exchange_of_not_exists_vertexOf_eq hr hv
+  obtain ⟨h₁, h₂⟩ := σ_eq_α_and_σ_α_eq_of_not_exists_vertexOf_eq hr hv
   have := hM.isPretransitive
   obtain ⟨d⟩ := ‹Nonempty ({r, M.α r}ᶜ : Set D)›
   have horb : MulAction.orbit M.cartographicGroup r ⊆ {r, M.α r} := by

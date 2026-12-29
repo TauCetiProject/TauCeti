@@ -36,10 +36,10 @@ theorem totalGenus_deleteEdge (hr : M.faceOf r ≠ M.faceOf (M.α r)) :
   by_cases hv : ∃ d : ({r, M.α r}ᶜ : Set D), M.vertexOf d = M.vertexOf r
   · rw [card_connectedComponent_deleteEdge hr hv, eulerChar_deleteEdge hr hv] at h
     omega
-  obtain ⟨ha, hb⟩ := σ_exchange_of_not_exists_vertexOf_eq hr hv
+  obtain ⟨ha, hb⟩ := σ_eq_α_and_σ_α_eq_of_not_exists_vertexOf_eq hr hv
   have hc := card_connectedComponent_deleteEdge_add_one_of_σ_mem (M := M) (r := r)
     (.inr ha) (.inl hb)
-  have he := eulerChar_deleteEdge_add_two_of_σ_exchange ha hb
+  have he := eulerChar_deleteEdge_add_two_of_σ_eq_α_of_σ_α_eq ha hb
   omega
 
 /-- Deleting an edge lowers the total genus by at most one and never raises it. -/
