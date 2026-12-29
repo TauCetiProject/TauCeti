@@ -12,7 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.RestrictScalars
 public import TauCeti.RingTheory.Henselian.Strict
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
-import Mathlib.RingTheory.Flat.TorsionFree
+import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
@@ -79,8 +79,8 @@ namespace TauCeti.IntegralModel
 
 section PointsIn
 
-variable {O K L A V : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] [Field K]
-  [Algebra O K] [IsFractionRing O K] [CommRing L] [Algebra K L] [Algebra O L] [IsScalarTower O K L]
+variable {O K L A V : Type*} [CommRing O] [Field K] [Algebra O K] [IsFractionRing O K]
+  [CommRing L] [Algebra K L] [Algebra O L] [IsScalarTower O K L]
   [CommRing A] [Algebra O A] [Coalgebra O A]
   [AddCommGroup V] [Module K V] [Module O V] [IsScalarTower O K V] [Comodule K (K ⊗[O] A) V]
 
@@ -93,7 +93,8 @@ private theorem lTensor_restrictScalarsCoact_mem_range {Λ : Submodule O V} {B :
       Submodule.span B (TensorProduct.mk K L V 1 '' Λ)) :
     x.toLinearMap.lTensor V (Comodule.restrictScalarsCoact (R := O) (A := K) (C := A) m) ∈
       LinearMap.range (Λ.subtype.rTensor B) := by
-  have : Module.IsTorsionFree O V := .trans_faithfulSMul O K V
+  have : Module.Flat O K := IsLocalization.flat K (nonZeroDivisors O)
+  have : Module.Flat O V := .trans O K V
   -- Compare in `V ⊗[O] L`, using the identification of `V ⊗[K] L` with `V ⊗[O] L`.
   have := IsLocalization.tensorProduct_compatibleSMul (nonZeroDivisors O) K V L
   let θ : L ⊗[K] V →ₗ[O] V ⊗[O] L := TensorProduct.mapOfCompatibleSMul O K O V L ∘ₗ
@@ -128,8 +129,9 @@ local `O`-subalgebra of a commutative `K`-algebra `L` with `O → B` local. An `
 spans `V` over `K` is a subcomodule over `A` exactly when every point of `𝒢` with values in `B`
 preserves the `B`-span of `Λ` in `L ⊗[K] V`. The group structure of `𝒢` plays no role, so `A` can be
 any smooth algebra with a coalgebra structure. -/
-theorem exists_subcomodule_eq_iff_forall_mapsTo_endOfPoint [Algebra.Smooth O A]
-    {Λ : Submodule O V} (hΛ : Submodule.span K (Λ : Set V) = ⊤) (B : Subalgebra O L)
+theorem exists_subcomodule_eq_iff_forall_mapsTo_endOfPoint [IsDomain O]
+    [IsDiscreteValuationRing O] [Algebra.Smooth O A] {Λ : Submodule O V}
+    (hΛ : Submodule.span K (Λ : Set V) = ⊤) (B : Subalgebra O L)
     [IsStrictlyHenselianLocalRing B] [IsLocalHom (algebraMap O B)] :
     letI := Comodule.restrictScalars (R := O) (A := K) (C := A) (M := V)
     (∃ N : Subcomodule O A V, N.toSubmodule = Λ) ↔

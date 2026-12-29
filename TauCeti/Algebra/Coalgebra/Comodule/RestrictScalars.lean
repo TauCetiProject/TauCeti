@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.ScalarExtension
+public import Mathlib.CategoryTheory.Adjunction.Basic
 
 /-!
 # Restriction of scalars for comodules over a base-changed coalgebra
@@ -26,7 +28,8 @@ Scalar extension of comodules is left adjoint to restriction of scalars
 
 `ComoduleCat.restrictScalars` packages the construction as a functor between the
 categories of all comodules. It restricts the module action along `algebraMap R A`
-and preserves the underlying carriers and functions.
+and preserves the underlying carriers and functions. It is right adjoint to
+`ComoduleCat.baseChange` (`ComoduleCat.baseChangeAdjunction`).
 
 ## References
 
@@ -450,5 +453,93 @@ instance restrictScalars_faithful : (restrictScalars R A C).Faithful where
     simp only [hom_ofHom, restrictScalars_map_apply] at hm
     -- Compute the object carrier after rewriting the morphism functions.
     simpa only [restrictScalars, hom_ofHom] using hm
+
+section Adjunction
+
+/-- **Scalar extension of comodules is left adjoint to restriction of scalars.** The bijection on
+morphisms is `Comodule.Hom.liftBaseChangeEquiv`. -/
+noncomputable def baseChangeAdjunction :
+    baseChange.{u, w, max v x, v} R C A ⊣ restrictScalars.{u, v, w, max v x} R A C :=
+  Adjunction.mkOfHomEquiv
+    { homEquiv := fun M N ↦
+        letI := Module.compHom N (algebraMap R A)
+        letI := IsScalarTower.of_compHom R A N
+        (Comodule.Hom.liftBaseChangeEquiv (R := R) (A := A) (C := C) (M := N) (V := M)).symm
+      homEquiv_naturality_left_symm := by
+        intro M' M N f g
+        let := Module.compHom N (algebraMap R A)
+        have := IsScalarTower.of_compHom R A N
+        let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := N)
+        -- The object `(restrictScalars R A C).obj N` is `N` with these structures by definition.
+        let g' : Comodule.Hom R C M N := g
+        exact Comodule.Hom.liftBaseChangeEquiv_comp g' f
+      homEquiv_naturality_right := by
+        intro M N N' f g
+        let := Module.compHom N (algebraMap R A)
+        have := IsScalarTower.of_compHom R A N
+        let := Module.compHom N' (algebraMap R A)
+        have := IsScalarTower.of_compHom R A N'
+        let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := N)
+        let := Comodule.baseChange (R := R) (H := C) (M := M) A
+        -- The object `(baseChange R C A).obj M` is `A ⊗[R] M` by definition.
+        let f' : Comodule.Hom A (A ⊗[R] C) (A ⊗[R] M) N := f
+        have h := Comodule.Hom.comp_liftBaseChangeEquiv g
+          (Comodule.Hom.liftBaseChangeEquiv.symm f')
+        rw [Equiv.apply_symm_apply] at h
+        exact (Equiv.symm_apply_eq _).mpr h }
+
+variable {M : ComoduleCat.{u, w, max v x} R C} {N : ComoduleCat.{v, max v w, max v x} A (A ⊗[R] C)}
+
+/-- The adjunction sends a morphism out of a scalar extension to the morphism `m ↦ g (1 ⊗ m)`. -/
+@[simp]
+theorem baseChangeAdjunction_homEquiv (g : (baseChange R C A).obj M ⟶ N) :
+    letI := Module.compHom N (algebraMap R A)
+    letI := IsScalarTower.of_compHom R A N
+    (baseChangeAdjunction R A C).homEquiv M N g =
+      (Comodule.Hom.liftBaseChangeEquiv (R := R) (A := A) (C := C) (M := N) (V := M)).symm g := by
+  rw [baseChangeAdjunction, Adjunction.mkOfHomEquiv_homEquiv]
+  -- The right side is the bijection from the definition of the adjunction.
+  rfl
+
+/-- The inverse of the adjunction sends `f` to the morphism `a ⊗ m ↦ a • f m`. -/
+@[simp]
+theorem baseChangeAdjunction_homEquiv_symm (f : M ⟶ (restrictScalars R A C).obj N) :
+    letI := Module.compHom N (algebraMap R A)
+    letI := IsScalarTower.of_compHom R A N
+    ((baseChangeAdjunction R A C).homEquiv M N).symm f =
+      Comodule.Hom.liftBaseChangeEquiv (R := R) (A := A) (C := C) (M := N) (V := M) f := by
+  rw [baseChangeAdjunction, Adjunction.mkOfHomEquiv_homEquiv]
+  -- The bijection was defined as the inverse of `Comodule.Hom.liftBaseChangeEquiv`.
+  rfl
+
+variable (M N)
+
+/-- The unit of the adjunction sends `m` to `1 ⊗ m`. -/
+-- The objects are given explicitly here and in the next lemma because `simp` rewrites the composite
+-- functors in the types of the unit and the counit by `Functor.comp_obj` and `Functor.id_obj`.
+@[simp]
+theorem baseChangeAdjunction_unit_app_apply (m : M) :
+    hom R C (M := M) (N := (restrictScalars R A C).obj ((baseChange R C A).obj M))
+      ((baseChangeAdjunction R A C).unit.app M) m = (1 : A) ⊗ₜ[R] m := by
+  let := Module.compHom ((baseChange R C A).obj M) (algebraMap R A)
+  have := IsScalarTower.of_compHom R A ((baseChange R C A).obj M)
+  rw [← Adjunction.homEquiv_id, baseChangeAdjunction_homEquiv]
+  -- The identity morphism fixes `1 ⊗ m`.
+  exact Comodule.Hom.liftBaseChangeEquiv_symm_apply (M := (baseChange R C A).obj M) _ m
+
+/-- The counit of the adjunction sends `a ⊗ n` to `a • n`. -/
+@[simp]
+theorem baseChangeAdjunction_counit_app_tmul (a : A) (n : N) :
+    letI := Module.compHom N (algebraMap R A)
+    hom A (A ⊗[R] C) (M := (baseChange R C A).obj ((restrictScalars R A C).obj N)) (N := N)
+      ((baseChangeAdjunction R A C).counit.app N) (a ⊗ₜ[R] n) = a • n := by
+  let := Module.compHom N (algebraMap R A)
+  have := IsScalarTower.of_compHom R A N
+  let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := N)
+  rw [← Adjunction.homEquiv_symm_id, baseChangeAdjunction_homEquiv_symm]
+  -- The identity morphism of `(restrictScalars R A C).obj N` is the identity of `N`.
+  exact Comodule.Hom.liftBaseChangeEquiv_tmul (Comodule.Hom.id R C N) a n
+
+end Adjunction
 
 end TauCeti.ComoduleCat
