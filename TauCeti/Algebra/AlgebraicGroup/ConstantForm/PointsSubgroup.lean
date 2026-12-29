@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.Algebra.Algebra.FixedInvertedUnits
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.SkewAdjoint
 
 /-!
@@ -33,7 +32,6 @@ anti-endomorphism `a ↦ C aᵀ C⁻¹`.
   products by `TauCeti.ConstantForm.mul_mul_mul_transpose_mul`.
 * `TauCeti.ConstantForm.map_mem_pointsSubgroup`: entrywise mapping along a ring homomorphism
   preserves membership, with `C` replaced by `C.map f`.
-* `TauCeti.ConstantForm.pointsSubgroup_one`: for `C = 1` the subgroup is the orthogonal group.
 * `TauCeti.ConstantForm.fixedInvertedUnits_transposeConjAlgHom_eq_pointsSubgroup`: for invertible
   `C`, the group consists of the units inverted by the anti-endomorphism `a ↦ C aᵀ C⁻¹`.
 
@@ -100,12 +98,6 @@ theorem map_mem_pointsSubgroup {A B : Type*} [CommRing A] [CommRing B] (f : A �
     exact Matrix.GeneralLinearGroup.map_apply f i j g
   rw [mem_pointsSubgroup_iff, hcoe, ← transpose_map, ← Matrix.map_mul, ← Matrix.map_mul,
     (mem_pointsSubgroup_iff g).mp hg]
-
-/-- The matrices preserving the identity matrix are the orthogonal matrices. -/
-theorem pointsSubgroup_one {A : Type*} [CommRing A] :
-    pointsSubgroup (1 : Matrix ι ι A) = GLOrthogonal ι A := by
-  ext g
-  rw [GLOrthogonal.mem_iff', mem_pointsSubgroup_iff, Matrix.mul_one]
 
 /-- An invertible matrix preserves the form `J` exactly when the anti-endomorphism `a ↦ J aᵀ J⁻¹`
 inverts it. -/

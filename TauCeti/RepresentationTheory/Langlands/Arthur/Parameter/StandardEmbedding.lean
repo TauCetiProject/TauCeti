@@ -230,15 +230,17 @@ theorem mk_mem_range_map_specialOrthogonal_iff (h2 : (2 : k) ≠ 0) {ψ : Arthur
     (fun a ↦ IsAlgClosed.isSquare a) isUnit_one (by simp)
     (φ := (LGroup.toGeneralLinear hτ).comp ψ.toMonoidHom)
   simp only [one_smul, MonoidHom.comp_apply, ArthurParameter.coe_toMonoidHom] at hform
+  -- Conjugation does not change the determinant.
+  have hdet (g : GL (Fin n) k) (x) : (g * LGroup.toGeneralLinear hτ (ψ x) * g⁻¹).det =
+      (LGroup.toGeneralLinear hτ (ψ x)).det := by simp
   simp only [Matrix.IsSymm]
   rw [mk_mem_range_map_iff hτ h (SpecialOrthogonal.coordinateMap_surjective k n)
     (SpecialOrthogonal.mem_range_mapDomain_coordinateMap_iff k n), ← hform,
-    ConstantForm.pointsSubgroup_one, MonoidHom.ConjugacyClass.mem_range_postcomp_subtype_iff,
-    MonoidHom.ConjugacyClass.mem_range_postcomp_subtype_iff, ← exists_and_right]
-  -- Conjugation does not change the determinant.
-  simp only [GLSpecialOrthogonal.mem_iff, forall_and, Units.val_mul, Matrix.det_units_conj,
-    MonoidHom.comp_apply, ArthurParameter.coe_toMonoidHom, Units.ext_iff,
-    Matrix.GeneralLinearGroup.val_det_apply, Units.val_one]
+    ConstantForm.pointsSubgroup_one]
+  simp only [MonoidHom.ConjugacyClass.mem_range_postcomp_subtype_iff, MonoidHom.comp_apply,
+    ArthurParameter.coe_toMonoidHom, GLSpecialOrthogonal.mem_iff,
+    ← Matrix.GeneralLinearGroup.val_det_apply, Units.val_eq_one, hdet, forall_and,
+    exists_and_right]
 
 omit [IsAlgClosed k] in
 /-- The composite of an Arthur parameter with values in `SOₙ(k)` with the standard embedding is

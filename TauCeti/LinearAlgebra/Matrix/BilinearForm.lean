@@ -97,7 +97,6 @@ coordinates `A ⊗[R] (n → R) ≃ (n → A)`.
 * `Matrix.forall_toBilin'_apply_eq_mul_iff`: the form of `D` is `ε`-symmetric exactly when
   `Dᵀ = ε D`.
 * `Matrix.nondegenerate_toBilin'_of_isUnit`: the form of an invertible matrix is nondegenerate.
-* `Matrix.isAlt_toBilin'_inv_iff`: inversion of a matrix preserves and reflects alternation.
 * `Matrix.isAlt_toBilin'_one_iff`: for `R` nontrivial, the standard form on `n → R` is alternating
   exactly when `n` is empty.
 * `Matrix.toBilin_apply_basis`, `Matrix.toBilin_one_apply`, `Matrix.nondegenerate_toBilin_one`,
@@ -368,21 +367,6 @@ theorem nondegenerate_toBilin'_of_isUnit {D : Matrix I I R} (hD : IsUnit D) :
     (toBilin' D).Nondegenerate :=
   (Nondegenerate.of_det_mem_nonZeroDivisors
     ((isUnit_iff_isUnit_det D).mp hD).mem_nonZeroDivisors).toBilin'
-
-/-- The bilinear form of an invertible matrix is alternating exactly when that of its inverse is. -/
-theorem isAlt_toBilin'_inv_iff {D : Matrix I I R} (hD : IsUnit D) :
-    (toBilin' D⁻¹).IsAlt ↔ (toBilin' D).IsAlt := by
-  have key {C : Matrix I I R} (hC : IsUnit C) (h : (toBilin' C).IsAlt) :
-      (toBilin' C⁻¹).IsAlt := by
-    have ht : C⁻¹ᵀ = (-1 : R) • C⁻¹ := (transpose_inv_eq_smul_iff hC).mpr <| by
-      simpa using transpose_eq_neg_of_isAlt_toBilin' h
-    have h1 := isAlt_toBilin'_transpose_mul_mul h C⁻¹
-    rw [Matrix.mul_assoc, mul_nonsing_inv _ ((isUnit_iff_isUnit_det C).mp hC), Matrix.mul_one,
-      ht] at h1
-    simpa [LinearMap.IsAlt] using h1
-  refine ⟨fun h ↦ ?_, key hD⟩
-  simpa [nonsing_inv_nonsing_inv _ ((isUnit_iff_isUnit_det D).mp hD)] using
-    key (isUnit_nonsing_inv_iff.mpr hD) h
 
 end BilinearAlternationRing
 

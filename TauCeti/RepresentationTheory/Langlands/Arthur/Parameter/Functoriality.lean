@@ -16,7 +16,8 @@ Let a group `W` act on affine groups `G = Spec H` and `G' = Spec H'` over a fiel
 `G → G'` be a `W`-equivariant homomorphism. The composite of an Arthur parameter `ψ` of `G` with the
 induced homomorphism of L-groups `f : G(k) ⋊ W → G'(k) ⋊ W` is an Arthur parameter of `G'`. This
 construction is compatible with conjugation, with the restrictions to the two factors, with
-boundedness, and with the associated Langlands parameters: `φ_{f ∘ ψ} = f ∘ φ_ψ`.
+boundedness, with triviality on either `SL₂`, and with the associated Langlands parameters:
+`φ_{f ∘ ψ} = f ∘ φ_ψ`.
 
 If `G` is a closed subgroup of `G'` and `k` is infinite, then the Arthur parameters of
 `G'` that arise are those with values in the L-group of `G`.
@@ -239,6 +240,43 @@ theorem isBounded_map_iff_of_surjective [T2Space k] (hφ : Function.Surjective �
   induction c using Quotient.inductionOn with
   | h ψ =>
     rw [map_mk, isBounded_mk, isBounded_mk, ArthurParameter.isBounded_map_iff_of_surjective h hφ]
+
+/-- Functoriality preserves triviality on the Arthur `SL₂`. -/
+theorem IsTrivialOnArthurSL2.map {c : ArthurParameterClass σ I} (hc : c.IsTrivialOnArthurSL2) :
+    (c.map h).IsTrivialOnArthurSL2 := by
+  induction c using Quotient.inductionOn with
+  | h ψ => simp [(isTrivialOnArthurSL2_mk ψ).mp hc]
+
+/-- For a closed immersion `G → G'` a class of Arthur parameters of `G` is trivial on the Arthur
+`SL₂` exactly when its image is. -/
+theorem isTrivialOnArthurSL2_map_iff_of_surjective (hφ : Function.Surjective φ.hom)
+    {c : ArthurParameterClass σ I} :
+    (c.map h).IsTrivialOnArthurSL2 ↔ c.IsTrivialOnArthurSL2 := by
+  refine ⟨fun hc ↦ ?_, .map h⟩
+  induction c using Quotient.inductionOn with
+  | h ψ =>
+    rw [map_mk, isTrivialOnArthurSL2_mk, ArthurParameter.arthurSL2_map] at hc
+    exact (isTrivialOnArthurSL2_mk ψ).mpr <| (MonoidHom.cancel_left
+      (LGroup.map_injective φ (.id W) h k hφ Function.injective_id)).mp (by simpa using hc)
+
+/-- Functoriality preserves triviality on the Deligne `SL₂`. -/
+theorem IsTrivialOnDeligneSL2.map {c : ArthurParameterClass σ I} (hc : c.IsTrivialOnDeligneSL2) :
+    (c.map h).IsTrivialOnDeligneSL2 := by
+  induction c using Quotient.inductionOn with
+  | h ψ => simp [(isTrivialOnDeligneSL2_mk ψ).mp hc]
+
+/-- For a closed immersion `G → G'` a class of Arthur parameters of `G` is trivial on the Deligne
+`SL₂` exactly when its image is. -/
+theorem isTrivialOnDeligneSL2_map_iff_of_surjective (hφ : Function.Surjective φ.hom)
+    {c : ArthurParameterClass σ I} :
+    (c.map h).IsTrivialOnDeligneSL2 ↔ c.IsTrivialOnDeligneSL2 := by
+  refine ⟨fun hc ↦ ?_, .map h⟩
+  induction c using Quotient.inductionOn with
+  | h ψ =>
+    rw [map_mk, isTrivialOnDeligneSL2_mk] at hc
+    exact (isTrivialOnDeligneSL2_mk ψ).mpr fun s ↦
+      LGroup.map_injective φ (.id W) h k hφ Function.injective_id <| by
+        rw [← ArthurParameter.map_apply, hc s, map_one]
 
 end ArthurParameterClass
 

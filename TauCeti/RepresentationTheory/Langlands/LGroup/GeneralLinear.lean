@@ -58,6 +58,11 @@ theorem toGeneralLinear_inl (p : WithConv (GeneralLinear.coordinateHopfAlgebra k
     toGeneralLinear hτ (inl p) = GeneralLinear.pointsMulEquiv n p := by
   rw [toGeneralLinear_apply, left_inl]
 
+/-- The projection is trivial on `W`. -/
+@[simp]
+theorem toGeneralLinear_inr (w : W) : toGeneralLinear (K := K) hτ (inr w) = 1 := by
+  rw [toGeneralLinear_apply, left_inr, map_one]
+
 /-- The projection takes the element of the L-group given by a matrix `g` to `g`. -/
 theorem toGeneralLinear_inl_symm (g : GL (Fin n) K) :
     toGeneralLinear hτ (inl ((GeneralLinear.pointsMulEquiv n).symm g)) = g := by

@@ -54,10 +54,10 @@ private theorem exists_map_eq_genericMatrix (R : Type*) [CommRing R] (n : ℕ) :
     rw [Matrix.det_mul, Matrix.det_diagonal, Fin.prod_univ_succ, ← hu]
     simp [d]
   refine ⟨.mk _ hdet, Matrix.SpecialLinearGroup.ext _ _ fun i j ↦ ?_⟩
-  rw [coe_pointsMulEquiv_apply, ofConv_toConv, AlgHom.id_apply, Matrix.map_apply,
-    Matrix.SpecialLinearGroup.map_apply_coe, Matrix.SpecialLinearGroup.coe_mk,
-    Matrix.map_apply, Matrix.diagonal_mul, map_mul,
-    AlgHom.toRingHom_eq_coe, RingHom.coe_coe, BialgHom.coe_toAlgHom, hd, one_mul]
+  rw [coe_pointsMulEquiv_apply]
+  simp only [Matrix.SpecialLinearGroup.map_apply_coe, Matrix.SpecialLinearGroup.coe_mk,
+    Matrix.map_apply, Matrix.diagonal_mul, map_mul, hd, one_mul, AlgHom.toRingHom_eq_coe,
+    RingHom.coe_coe, BialgHom.coe_toAlgHom, AlgHom.id_apply]
 
 /-- **Rational points of `SLₙ` separate coordinate functions** over an infinite field: two elements
 of `O(SLₙ)` with the same value at every point of `SLₙ(k)` are equal. -/
@@ -75,4 +75,5 @@ theorem eq_of_forall_algHom_apply_eq {k : Type*} [Field k] [Infinite k] {n : ℕ
     h ((GeneralLinear.generalLinearToPoint n g).ofConv.comp ρ)
   simpa using (DFunLike.congr_fun hρ x).symm.trans
     ((congrArg (coordinateMap k n).hom hxy).trans (DFunLike.congr_fun hρ y))
+
 end TauCeti.SpecialLinear

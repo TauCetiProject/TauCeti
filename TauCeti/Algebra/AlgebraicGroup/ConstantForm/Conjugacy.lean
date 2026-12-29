@@ -9,11 +9,13 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.PointsSubgroup
 public import TauCeti.GroupTheory.GroupAction.ConjAct
+public import TauCeti.LinearAlgebra.Matrix.ToLin
+public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Conjugacy
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.LinearAlgebra.Matrix.BilinearForm.Inverse
 import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
-import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Conjugacy of homomorphisms to the group preserving a constant form
@@ -32,6 +34,8 @@ groups, in matrix form.
 
 ## Main results
 
+* `TauCeti.ConstantForm.matrixLinearEquiv_mem_isometryGroup_iff`: the matrices preserving `C` are the
+  isometries of the form with matrix `C⁻¹`.
 * `TauCeti.ConstantForm.postcomp_subtype_pointsSubgroup_injective`: the inclusion in the general
   linear group is injective on conjugacy classes of homomorphisms.
 * `TauCeti.ConstantForm.mem_range_postcomp_subtype_pointsSubgroup_iff` and
@@ -47,15 +51,18 @@ namespace TauCeti.ConstantForm
 
 variable {ι K L : Type*} [Fintype ι] [DecidableEq ι] [Field K] [Monoid L] {C : Matrix ι ι K} {ε : K}
 
-/- The condition `g C gᵀ = C` says that `g` is an isometry of the form with matrix `C⁻¹`. -/
-private theorem matrixLinearEquiv_mem_isometryGroup_iff (hC : IsUnit C) (g : GL ι K) :
+/-- **The group preserving a constant form as an isometry group.** For an invertible matrix `C`, the
+condition `g C gᵀ = C` says that `g`, acting on column vectors, is an isometry of the bilinear form
+with matrix `C⁻¹`. -/
+theorem matrixLinearEquiv_mem_isometryGroup_iff {R : Type*} [CommRing R] {C : Matrix ι ι R}
+    (hC : IsUnit C) (g : GL ι R) :
     matrixLinearEquiv g ∈ (Matrix.toBilin' C⁻¹).isometryGroup ↔ g ∈ pointsSubgroup C := by
   have h := mul_mul_transpose_eq_smul_iff ((Matrix.isUnit_iff_isUnit_det C).mp hC)
-    (g : Matrix ι ι K) 1
+    (g : Matrix ι ι R) 1
   rw [Units.val_one, one_smul, one_smul] at h
   rw [mem_pointsSubgroup_iff, h, LinearMap.mem_isometryGroup_iff]
   simpa [Matrix.toBilin'_apply'] using (Matrix.transpose_map_mul_mul_eq_self_iff
-    (σ := RingHom.id K) (Q := C⁻¹) (g := (g : Matrix ι ι K))).symm
+    (σ := RingHom.id R) (Q := C⁻¹) (g := (g : Matrix ι ι R))).symm
 
 /-- **The inclusion of the group preserving a constant form is injective on conjugacy classes of
 homomorphisms.** Let `C` be invertible with `Cᵀ = ε C`, so symmetric for `ε = 1` and alternating for

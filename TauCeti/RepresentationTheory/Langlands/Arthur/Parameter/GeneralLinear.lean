@@ -80,8 +80,7 @@ theorem ArthurParameter.mk_eq_mk_iff_conjugacyClass_eq [SeparatelyContinuousMul 
   · rintro ⟨g, hg⟩
     refine ⟨⟨inl ((GeneralLinear.pointsMulEquiv n).symm g), by simp [MonoidHom.mem_ker]⟩,
       ArthurParameter.ext fun y ↦ LGroup.ext_toGeneralLinear hτ ?_ (by simp)⟩
-    rw [smul_apply, map_mul, map_mul, map_inv, LGroup.toGeneralLinear_inl_symm]
-    exact (DFunLike.congr_fun hg y).symm
+    simpa using (DFunLike.congr_fun hg y).symm
 
 /-! ### Closed subgroups of `GLₙ` -/
 
@@ -116,11 +115,10 @@ theorem ArthurParameter.mk_eq_mk_iff_exists_mem {ψ ψ' : ArthurParameter σ I} 
     obtain ⟨g₀, hg₀⟩ := (hS ((GeneralLinear.pointsMulEquiv n).symm g)).mpr (by simpa using hgS)
     refine ⟨⟨inl g₀, by simp [MonoidHom.mem_ker]⟩, ArthurParameter.map_injective_of_surjective h hφ
       (ArthurParameter.ext fun y ↦ LGroup.ext_toGeneralLinear hτ ?_ (by simp))⟩
-    have hy := DFunLike.congr_fun hg y
-    simp only [MonoidHom.comp_apply, coe_toMonoidHom] at hy
-    rw [hy, map_smul, smul_apply, map_mul, map_mul, map_inv, LGroup.coe_mapKer, LGroup.map_inl,
-      hg₀, LGroup.toGeneralLinear_inl_symm]
-    simp
+    -- The conjugating element `g₀` of `G(k)` has the matrix `g`.
+    have hg' : LGroup.toGeneralLinear hτ (LGroup.map φ (.id W) h k (inl g₀)) = g := by
+      rw [LGroup.map_inl, hg₀, LGroup.toGeneralLinear_inl_symm]
+    simpa [-LGroup.map_inl, hg'] using (DFunLike.congr_fun hg y).symm
 
 namespace ArthurParameterClass
 
@@ -164,9 +162,8 @@ theorem mk_mem_range_map_iff [Infinite k] {ψ : ArthurParameter τ I} :
       ⟨inl ((GeneralLinear.pointsMulEquiv n).symm g), by simp [MonoidHom.mem_ker]⟩
     obtain ⟨ψ₀, hψ₀⟩ := (ArthurParameter.mem_range_map_iff_of_surjective h hφ (ψ' := x • ψ)).mpr
       fun y ↦ (hS _).mpr <| by
-        rw [← LGroup.toGeneralLinear_apply hτ, ArthurParameter.smul_apply, map_mul, map_mul,
-          map_inv, LGroup.toGeneralLinear_inl_symm]
-        exact hg y
+        rw [← LGroup.toGeneralLinear_apply hτ]
+        simpa [x] using hg y
     exact ⟨Quotient.mk _ ψ₀, by
       rw [map_mk, hψ₀]
       exact MulAction.orbitRel.Quotient.quotient_smul_eq⟩
@@ -180,6 +177,17 @@ end Subgroup
 section Dual
 
 variable [PerfectField k] [NeZero (Nat.card τ.range : k)] [SeparatelyContinuousMul (LGroup τ k)]
+
+omit [SeparatelyContinuousMul (LGroup τ k)] in
+/-- The `GLₙ(k)`-coordinate of the composite of an Arthur parameter with the inverse transpose is
+the inverse transpose of its `GLₙ(k)`-coordinate. -/
+theorem ArthurParameter.toGeneralLinear_map_inverseTranspose (ψ : ArthurParameter τ I)
+    (x : (W × SL(2, k)) × SL(2, k)) :
+    LGroup.toGeneralLinear hτ (ψ.map (φ := (GeneralLinear.inverseTransposeCoordinateIso k n).hom)
+      (fun w ↦ by simp [hτ]) x) =
+      Matrix.GeneralLinearGroup.inverseTranspose (LGroup.toGeneralLinear hτ (ψ x)) := by
+  simpa [LGroup.toGeneralLinear_apply] using
+    GeneralLinear.pointsMulEquiv_toConv_comp_inverseTransposeCoordinateIso k (ψ x).left
 
 namespace ArthurParameterClass
 
@@ -234,15 +242,8 @@ theorem isSelfDual_mk_iff {ψ : ArthurParameter τ I} :
         ((LGroup.toGeneralLinear hτ).comp ψ.toMonoidHom)).conjugacyClass =
       ((LGroup.toGeneralLinear hτ).comp ψ.toMonoidHom).conjugacyClass := by
   rw [isSelfDual_iff, dual_mk, ArthurParameter.mk_eq_mk_iff_conjugacyClass_eq hτ]
-  have h : (LGroup.toGeneralLinear hτ).comp
-      (ψ.map (φ := (GeneralLinear.inverseTransposeCoordinateIso k n).hom)
-        fun w ↦ by simp [hτ]).toMonoidHom =
-      Matrix.GeneralLinearGroup.inverseTranspose.toMonoidHom.comp
-        ((LGroup.toGeneralLinear hτ).comp ψ.toMonoidHom) := by
-    ext1 x
-    simpa [LGroup.toGeneralLinear_apply] using
-      GeneralLinear.pointsMulEquiv_toConv_comp_inverseTransposeCoordinateIso k (ψ x).left
-  rw [h]
+  exact Eq.congr_left <| congrArg MonoidHom.conjugacyClass <|
+    MonoidHom.ext (ψ.toGeneralLinear_map_inverseTranspose hτ)
 
 /-- **Parameters preserving a form are self-dual.** If the `GLₙ(k)`-coordinates `g` of the values of
 `ψ` satisfy `g C gᵀ = C` for an invertible matrix `C`, then the class of `ψ` is self-dual. -/
@@ -252,11 +253,13 @@ theorem isSelfDual_mk_of_mem_pointsSubgroup {ψ : ArthurParameter τ I}
     IsSelfDual hτ (Quotient.mk _ ψ) := by
   rw [isSelfDual_mk_iff, eq_comm, MonoidHom.conjugacyClass_eq_iff]
   refine ⟨hC.unit, MonoidHom.ext fun x ↦ ?_⟩
-  have hx := (ConstantForm.mem_pointsSubgroup_iff _).mp (hψ x)
-  simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply,
-    ArthurParameter.coe_toMonoidHom]
-  rwa [eq_mul_inv_iff_mul_eq, ← mul_inv_eq_iff_eq_mul, ← Units.val_inj, Units.val_mul,
-    Units.val_mul, IsUnit.unit_spec, Matrix.GeneralLinearGroup.coe_inv_inverseTranspose]
+  set g := LGroup.toGeneralLinear hτ (ψ x)
+  -- The equation `g C gᵀ = C`, where `gᵀ` is the inverse of the inverse transpose.
+  have hg : g * hC.unit * (Matrix.GeneralLinearGroup.inverseTranspose g)⁻¹ = hC.unit := by
+    ext1
+    rw [Units.val_mul, Units.val_mul, Matrix.GeneralLinearGroup.coe_inv_inverseTranspose]
+    exact (ConstantForm.mem_pointsSubgroup_iff _).mp (hψ x)
+  exact eq_mul_inv_of_mul_eq (mul_inv_eq_iff_eq_mul.mp hg)
 
 end ArthurParameterClass
 

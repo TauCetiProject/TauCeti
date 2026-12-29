@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.Basic
 
 /-!
 # The orthogonal subgroup scheme of `GLₙ`
@@ -48,6 +49,8 @@ value algebra. The construction includes `n = 0` and the zero ring.
   scheme and its closed immersion into the general linear group scheme.
 * `TauCeti.Orthogonal.pointsMulEquiv`: the group of algebra-valued points of the orthogonal
   coordinate Hopf algebra is `Matrix.orthogonalGroup (Fin n) A`.
+* `TauCeti.ConstantForm.pointsSubgroup_one`: the matrices preserving the identity matrix are the
+  orthogonal matrices.
 
 ## References
 
@@ -109,6 +112,12 @@ section Points
 attribute [local instance] starRingOfComm
 
 variable {A : Type w} [CommRing A] [Algebra R A]
+
+/-- The matrices preserving the identity matrix are the orthogonal matrices. -/
+theorem _root_.TauCeti.ConstantForm.pointsSubgroup_one {ι A : Type*} [Fintype ι] [DecidableEq ι]
+    [CommRing A] : ConstantForm.pointsSubgroup (1 : Matrix ι ι A) = GLOrthogonal ι A := by
+  ext g
+  rw [GLOrthogonal.mem_iff', ConstantForm.mem_pointsSubgroup_iff, Matrix.mul_one]
 
 /-- An ambient point belongs to the subgroup cut out by the orthogonal Hopf ideal exactly when
 its matrix is orthogonal. This is the ambient membership criterion that further cuts consume;
