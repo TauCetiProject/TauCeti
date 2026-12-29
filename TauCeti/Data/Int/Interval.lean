@@ -62,6 +62,8 @@ restricted to the integers satisfying a predicate `p` on one side and to the nat
 with `p (c - j)` on the other. With `p` a residue condition, it reindexes a sum over the degrees
 `c - j` of a graded object concentrated in the degrees `0, …, N` by those degrees `j`. Without a
 predicate, `Finset.sum_Icc_sub_eq_sum_range` reindexes a sum over `[c - N, c]` along `j ↦ c - j`.
+`Int.finSuccEquivIccSub` identifies `Fin (N + 1)` with `[c - N, c]` by the same reflection,
+with forward and inverse evaluation lemmas.
 
 For a cutoff `Y` in an ordered ring with a floor, the integers `c` with `|c| < Y` form the
 interval `(-⌈Y⌉, ⌈Y⌉)` (`TauCeti.setOf_abs_intCast_lt_eq_Ioo`, with the membership form
@@ -351,6 +353,34 @@ theorem coe_filterIccSubEquivFilterRange_symm_apply
 end Reflection
 
 end Finset
+
+namespace Int
+
+/-- Reflection identifies `Fin (N + 1)` with the inclusive integer interval `[c - N, c]`. -/
+def finSuccEquivIccSub (c : ℤ) (N : ℕ) : Fin (N + 1) ≃ Set.Icc (c - (N : ℤ)) c :=
+  ((Fin.equivSubtype : Fin (N + 1) ≃ {r : ℕ // r < N + 1}).trans
+    (Equiv.subtypeEquivRight (fun _ : ℕ ↦ by simp) :
+      {r : ℕ // r < N + 1} ≃ ({_r ∈ Finset.range (N + 1) | True} : Finset ℕ))).trans
+    ((Finset.filterIccSubEquivFilterRange c N (fun _ ↦ True)).symm.trans
+      (Equiv.subtypeEquivRight (fun _ : ℤ ↦ by simp [Set.mem_Icc]) :
+        ({_a ∈ Finset.Icc (c - N) c | True} : Finset ℤ) ≃ Set.Icc (c - (N : ℤ)) c))
+
+/-- The reflection sends the finite index `r` to `c - r`. -/
+@[simp]
+theorem coe_finSuccEquivIccSub_apply (c : ℤ) (N : ℕ) (r : Fin (N + 1)) :
+    (finSuccEquivIccSub c N r : ℤ) = c - r.val := by
+  unfold finSuccEquivIccSub
+  rfl
+
+/-- The inverse reflection sends an integer `a` in `[c - N, c]` to `(c - a).toNat`. -/
+@[simp]
+theorem coe_finSuccEquivIccSub_symm_apply (c : ℤ) (N : ℕ)
+    (a : Set.Icc (c - (N : ℤ)) c) :
+    ((finSuccEquivIccSub c N).symm a : ℕ) = (c - a.val).toNat := by
+  unfold finSuccEquivIccSub
+  rfl
+
+end Int
 
 namespace TauCeti
 

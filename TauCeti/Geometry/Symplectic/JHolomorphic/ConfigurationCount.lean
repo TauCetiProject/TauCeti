@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.Basic
 public import TauCeti.Geometry.Symplectic.JHolomorphic.TorusWeight
 public import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 public import TauCeti.RingTheory.NovikovSeries.PowerSeries
+import TauCeti.Algebra.BigOperators.Finsupp.EquivMapDomain
 
 /-!
 # Weighted counts of compatible configurations of pseudoholomorphic curves
@@ -114,6 +115,8 @@ intersections are inputs here; the geometric theorems supplying them are separat
 * `TauCeti.configurationCount_empty`: the counts with no candidates.
 * `TauCeti.configurationCount_eq_zero_of_notMem`: the count vanishes outside an additive submonoid
   containing the classes of the candidates.
+* `TauCeti.compatibleConfigurations_image_equiv`: relabeling the candidates along a bijection
+  carries configurations to configurations.
 * `TauCeti.configurationCount_image_equiv`, `TauCeti.configurationCount_insert_eq_insert`,
   `TauCeti.configurationCount_insert_insert_eq_insert_insert`: the count does not change when the
   candidates are relabeled, or one or two of them are replaced, keeping classes, weights and
@@ -408,17 +411,22 @@ theorem configurationCount_eq_zero_of_notMem {S : AddSubmonoid H} (hcls : ∀ c 
   rw [configurationCount_def, compatibleConfigurations_eq_empty_of_notMem hcls hA,
     finsum_mem_empty]
 
-/-- **Relabeling the candidates.** If a permutation `σ` of the candidates preserves, on `s`, the
-mutual compatibility of distinct candidates, their classes and their weights, then the count of
-the candidates `σ '' s` is that of `s`: `σ` carries the configurations of `s` bijectively to those
-of `σ '' s`, with the same weights. -/
-theorem configurationCount_image_equiv (σ : ι ≃ ι)
-    (hr : ∀ c ∈ s, ∀ d ∈ s, c ≠ d → (r (σ c) (σ d) ∧ r (σ d) (σ c) ↔ r c d ∧ r d c))
-    (hcls : ∀ c ∈ s, cls (σ c) = cls c) (hw : ∀ c ∈ s, w (σ c) = w c) :
-    configurationCount r cls w (σ '' s) A = configurationCount r cls w s A := by
+section Relabel
+
+variable {κ : Type*} {r' : κ → κ → Prop} {cls' : κ → H} {w' : κ → ℕ → R}
+
+/-- **Relabeling the candidates of configurations.** If a bijection `σ` of two types of candidates
+preserves, on `s`, the mutual compatibility of distinct candidates and their classes, then
+relabeling along `σ` carries the configurations of candidates from `s` onto those of candidates from
+`σ '' s`. -/
+theorem compatibleConfigurations_image_equiv (σ : ι ≃ κ)
+    (hr : ∀ c ∈ s, ∀ d ∈ s, c ≠ d → (r' (σ c) (σ d) ∧ r' (σ d) (σ c) ↔ r c d ∧ r d c))
+    (hcls : ∀ c ∈ s, cls' (σ c) = cls c) :
+    compatibleConfigurations r' cls' (σ '' s) A =
+      Finsupp.equivMapDomain σ '' compatibleConfigurations r cls s A := by
   classical
   -- The pairwise compatibility of a set of candidates of `s` is unchanged by `σ`.
-  have hpair {S : Set ι} (hS : S ⊆ s) : (σ '' S).Pairwise r ↔ S.Pairwise r := by
+  have hpair {S : Set ι} (hS : S ⊆ s) : (σ '' S).Pairwise r' ↔ S.Pairwise r := by
     refine ⟨fun h c hc d hd hcd ↦ ?_, ?_⟩
     · exact ((hr c (hS hc) d (hS hd) hcd).1
         ⟨h (Set.mem_image_of_mem σ hc) (Set.mem_image_of_mem σ hd) (σ.injective.ne hcd),
@@ -428,36 +436,35 @@ theorem configurationCount_image_equiv (σ : ι ≃ ι)
       have hcd' : c ≠ d := fun h ↦ hcd (h ▸ rfl)
       exact ((hr c (hS hc) d (hS hd) hcd').2 ⟨h hc hd hcd', h hd hc hcd'.symm⟩).1
   -- Relabeling a configuration relabels its support.
-  have hsupp' (τ : ι ≃ ι) (l : ι →₀ ℕ) :
-      (↑(Finsupp.equivMapDomain τ l).support : Set ι) = τ '' l.support := by
+  have hsupp' (l : ι →₀ ℕ) :
+      (↑(Finsupp.equivMapDomain σ l).support : Set κ) = σ '' l.support := by
     ext; simp [Equiv.image_eq_preimage_symm]
-  have himage : compatibleConfigurations r cls (σ '' s) A =
-      Finsupp.equivMapDomain σ '' compatibleConfigurations r cls s A := by
-    ext l
-    refine ⟨fun hl ↦ ⟨Finsupp.equivMapDomain σ.symm l, ?_, by ext; simp⟩, ?_⟩
-    · obtain ⟨hsupp, hl, hlA⟩ := hl
-      have hsub : σ.symm '' ↑l.support ⊆ s := by
-        rintro _ ⟨c, hc, rfl⟩
-        obtain ⟨d, hd, rfl⟩ := hsupp hc
-        simpa using hd
-      refine ⟨hsupp' σ.symm l ▸ hsub, hsupp' σ.symm l ▸ (hpair hsub).1 ?_, ?_⟩
-      · rwa [σ.image_symm_image]
-      · rw [Finsupp.linearCombination_equivMapDomain, ← hlA, Finsupp.linearCombination_apply,
-          Finsupp.linearCombination_apply]
-        exact Finsupp.sum_congr fun c hc ↦ by
-          obtain ⟨d, hd, hdc⟩ := hsupp (Finset.mem_coe.2 hc)
-          rw [Function.comp_apply, ← hdc, Equiv.symm_apply_apply, hcls d hd]
-    · rintro ⟨l, ⟨hsupp, hl, hlA⟩, rfl⟩
-      refine ⟨hsupp' σ l ▸ Set.image_mono hsupp, hsupp' σ l ▸ (hpair hsupp).2 hl, ?_⟩
-      rw [Finsupp.linearCombination_equivMapDomain, ← hlA, Finsupp.linearCombination_apply,
-        Finsupp.linearCombination_apply]
-      exact Finsupp.sum_congr fun c hc ↦ by rw [Function.comp_apply, hcls c (hsupp hc)]
-  rw [configurationCount_def, configurationCount_def, himage,
-    finsum_mem_image (g := Finsupp.equivMapDomain σ) fun l _ l' _ h ↦
-      (Finsupp.equivCongrLeft σ).injective h]
-  refine finsum_mem_congr rfl fun l hl ↦ ?_
-  rw [Finsupp.prod_equivMapDomain]
-  exact Finsupp.prod_congr fun c hc ↦ by rw [hw c (hl.1 hc)]
+  have hmem (l : ι →₀ ℕ) : Finsupp.equivMapDomain σ l ∈
+      compatibleConfigurations r' cls' (σ '' s) A ↔ l ∈ compatibleConfigurations r cls s A := by
+    rw [mem_compatibleConfigurations, mem_compatibleConfigurations, hsupp',
+      Set.image_subset_image_iff σ.injective]
+    refine and_congr_right fun hsupp ↦ and_congr (hpair hsupp) (Eq.congr_left ?_)
+    rw [Finsupp.linearCombination_equivMapDomain, Finsupp.linearCombination_apply,
+      Finsupp.linearCombination_apply]
+    exact Finsupp.sum_congr fun c hc ↦ by rw [Function.comp_apply, hcls c (hsupp hc)]
+  ext l
+  obtain ⟨l, rfl⟩ := (Finsupp.equivCongrLeft (M := ℕ) σ).surjective l
+  exact (hmem l).trans
+    ((Finsupp.equivCongrLeft (M := ℕ) σ).injective.mem_set_image (a := l)).symm
+
+/-- **Relabeling the candidates.** If a bijection `σ` of two types of candidates preserves, on `s`,
+the mutual compatibility of distinct candidates, their classes and their weights, then the count of
+the candidates `σ '' s` is that of `s`: `σ` carries the configurations of `s` bijectively to those
+of `σ '' s`, with the same weights. -/
+theorem configurationCount_image_equiv (σ : ι ≃ κ)
+    (hr : ∀ c ∈ s, ∀ d ∈ s, c ≠ d → (r' (σ c) (σ d) ∧ r' (σ d) (σ c) ↔ r c d ∧ r d c))
+    (hcls : ∀ c ∈ s, cls' (σ c) = cls c) (hw : ∀ c ∈ s, w' (σ c) = w c) :
+    configurationCount r' cls' w' (σ '' s) A = configurationCount r cls w s A := by
+  rw [configurationCount_def, configurationCount_def,
+    compatibleConfigurations_image_equiv σ hr hcls]
+  exact finsum_mem_image_equivMapDomain_prod σ (fun l hl ↦ hl.1) hw
+
+end Relabel
 
 /-- **Replacing a candidate by an equivalent one.** If `c` and `c'` lie outside `s` and have the
 same class, the same weights and the same compatibility with the candidates of `s`, then the

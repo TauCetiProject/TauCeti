@@ -16,7 +16,8 @@ Let `Q` be a dagger Frobenius object of a C*-tensor category, with multiplicatio
 and suppose that `Q` is connected: every morphism `𝟙_ C ⟶ Q` is a multiple of `i`. Then `m m†` is
 the scalar `‖m‖ ^ 2`, so a nonzero `Q` becomes a Q-system after rescaling by `‖m‖`. The self-duality
 of `Q` with copairing `m†i` is standard, without any normalisation of `m` or `i` and without a
-condition on the endomorphisms of the tensor unit.
+condition on the endomorphisms of the tensor unit. So the intrinsic dimension of `Q` is
+`(‖i‖ ‖m‖) ^ 2`, which is `‖i‖ ^ 2` for a Q-system.
 
 ## Main declarations
 
@@ -25,11 +26,14 @@ condition on the endomorphisms of the tensor unit.
 * `TauCeti.CStarCategory.isQSystem_rescale_norm_mul`: rescaling by `‖m‖` gives a Q-system.
 * `TauCeti.CStarCategory.isStandard_exactPairing_of_surjective`: a connected dagger
   Frobenius object is standard.
+* `TauCeti.CStarCategory.intrinsicDimension_eq_norm_one_mul_norm_mul_sq_of_surjective`,
+  `TauCeti.CStarCategory.intrinsicDimension_eq_norm_one_sq_of_surjective`: a connected dagger
+  Frobenius object has intrinsic dimension `(‖i‖ ‖m‖) ^ 2`, and a connected Q-system `‖i‖ ^ 2`.
 
 ## References
 
 * M. Bischoff, Y. Kawahigashi, R. Longo and K.-H. Rehren, *Tensor categories and endomorphisms of
-  von Neumann algebras*, arXiv:1407.4793, Lemma 3.3 and Corollary 3.9.
+  von Neumann algebras*, arXiv:1407.4793, Lemma 3.3, Corollary 3.9 and Remark 3.10.
 -/
 
 public section
@@ -79,5 +83,21 @@ theorem isStandard_exactPairing_of_surjective
       rw [dagger_mul_comp_mul_eq_norm_sq_smul_id Q hQ]
       infer_instance
   exact DaggerFrobeniusObj.isStandard_exactPairing_of_mono_of_surjective Q hQ
+
+/-- A connected dagger Frobenius object with multiplication `m` and unit `i` has intrinsic dimension
+`(‖i‖ ‖m‖) ^ 2`. -/
+theorem intrinsicDimension_eq_norm_one_mul_norm_mul_sq_of_surjective
+    (hQ : Function.Surjective fun c : ℂ => c • η[Q]) :
+    intrinsicDimension Q = (‖η[Q]‖ * ‖μ[Q]‖) ^ 2 :=
+  intrinsicDimension_eq_norm_one_mul_norm_mul_sq_of_isStandard
+    (isStandard_exactPairing_of_surjective Q hQ)
+    (dagger_mul_comp_mul_eq_norm_sq_smul_id Q hQ)
+
+omit [DaggerFrobeniusObj Q] in
+/-- **The intrinsic dimension of a connected Q-system with unit `i` is `‖i‖ ^ 2`.** -/
+theorem intrinsicDimension_eq_norm_one_sq_of_surjective [IsQSystem Q]
+    (hQ : Function.Surjective fun c : ℂ => c • η[Q]) :
+    intrinsicDimension Q = ‖η[Q]‖ ^ 2 :=
+  intrinsicDimension_eq_norm_one_sq_of_isStandard (isStandard_exactPairing_of_surjective Q hQ)
 
 end TauCeti.CStarCategory

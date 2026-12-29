@@ -196,7 +196,7 @@ theorem regularizedGammaQ_neg_natCast (n : ℕ) {z : ℂ} (hz : z ≠ 0) :
     regularizedGammaQ (-n) z = 0 := by
   rw [regularizedGammaQ_def, regularizedGamma_neg_natCast n hz, sub_self]
 
-/-- `P(1, z) = 1 − e^{−z}` for every `z` (DLMF 8.4.1). -/
+/-- `P(1, z) = 1 − e^{−z}` for every `z` (DLMF 8.4.9 at `n = 0`). -/
 @[simp]
 theorem regularizedGamma_one_left (z : ℂ) : regularizedGamma 1 z = 1 - cexp (-z) := by
   rcases eq_or_ne z 0 with rfl | hz

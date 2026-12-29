@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Bernoulli
 public import Mathlib.NumberTheory.Primorial
+import Mathlib.Data.Nat.Squarefree
 
 /-!
 # Evaluation of `bernoulli 12` and denominators of Bernoulli numbers
@@ -23,6 +24,8 @@ the product of the primes `≤ k + 1`, through Mathlib's theorem of von Staudt a
 
 * `TauCeti.bernoulli_twelve`: `bernoulli 12 = -691 / 2730`.
 * `TauCeti.exists_intCast_eq_primorial_mul_bernoulli`: for `i ≤ k`, `Pₖ₊₁ Bᵢ` is an integer.
+* `TauCeti.exists_coprime_forall_exists_intCast_eq_mul_bernoulli`: some `P` prime to `N`
+  makes every `P N Bᵢ` with `i ≤ k` an integer.
 
 ## Provenance
 
@@ -74,5 +77,23 @@ theorem exists_intCast_eq_primorial_mul_bernoulli {i k : ℕ} (hi : i ≤ k) :
   simp only [Int.cast_sub, Int.cast_mul, Int.cast_natCast]
   rw [Nat.cast_sum, sum_congr rfl hp, ← mul_sum]
   linear_combination (primorial (k + 1) : ℚ) * (hz - hb)
+
+/-- **Denominators of Bernoulli numbers away from `N`.** For `N k : ℕ`, some `P` prime to `N`
+makes every `P N Bᵢ` with `i ≤ k` an integer. In particular `N Bᵢ` is integral at the primes
+dividing `N`. -/
+theorem exists_coprime_forall_exists_intCast_eq_mul_bernoulli (N k : ℕ) :
+    ∃ P : ℕ, P.Coprime N ∧ ∀ i ≤ k, ∃ z : ℤ, (z : ℚ) = P * N * bernoulli i := by
+  -- The primorial `Pₖ₊₁` clears the denominators of `B₀, …, Bₖ`, and it is squarefree, so
+  -- dividing it by its common divisor with `N` leaves a factor prime to `N`.
+  obtain ⟨Q, hQ⟩ : ∃ Q, Q = primorial (k + 1) := ⟨_, rfl⟩
+  have hg' : (Nat.gcd Q N : ℚ) ≠ 0 :=
+    Nat.cast_ne_zero.mpr (Nat.gcd_ne_zero_left (hQ ▸ (primorial_pos (k + 1)).ne'))
+  refine ⟨Q / Nat.gcd Q N, Nat.coprime_div_gcd_of_squarefree (hQ ▸ squarefree_primorial (k + 1)),
+    fun i hi ↦ ?_⟩
+  obtain ⟨z, hz⟩ := exists_intCast_eq_primorial_mul_bernoulli hi
+  refine ⟨((N / Nat.gcd Q N : ℕ) : ℤ) * z, ?_⟩
+  rw [Int.cast_mul, Int.cast_natCast, hz, ← hQ, Nat.cast_div (Nat.gcd_dvd_right Q N) hg',
+    Nat.cast_div (Nat.gcd_dvd_left Q N) hg']
+  field_simp
 
 end TauCeti

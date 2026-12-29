@@ -58,6 +58,9 @@ needs nothing beyond the definition of `gaussianReal`.
   `TauCeti.Probability.gaussianPDF_le` — the density
   attains its global maximum `(√(2 * π * v))⁻¹` at the mean (with both sides vanishing when
   `v = 0`).
+* `TauCeti.Probability.lintegral_eNorm_gaussianPDFReal_le_one` — the density has mass at most `1`
+  for every variance; `TauCeti.Probability.integrable_gaussianPDFReal_const_sub` — its reflected
+  translates are integrable against every finite measure.
 * `TauCeti.Probability.two_mul_gaussianPDFReal_self` — for unit variance, twice that maximum is
   `√(2 / π)`, the mean absolute deviation of the standard Gaussian law.
 * `TauCeti.Probability.tendsto_rpow_abs_sub_mul_gaussianPDFReal_cocompact` — every Gaussian
@@ -92,7 +95,7 @@ public section
 
 namespace TauCeti.Probability
 
-open Filter ProbabilityTheory Real
+open Filter MeasureTheory ProbabilityTheory Real
 open scoped Topology NNReal
 
 /-- The probability-density form of the standard Gaussian weight:
@@ -259,6 +262,22 @@ variance `v` (including `v = 0`, where both sides vanish). -/
 theorem gaussianPDF_le (μ : ℝ) (v : ℝ≥0) (x : ℝ) :
     gaussianPDF μ v x ≤ ENNReal.ofReal (√(2 * π * (v : ℝ)))⁻¹ :=
   ENNReal.ofReal_le_ofReal (gaussianPDFReal_le μ v x)
+
+/-- A Gaussian density has mass at most `1`; it has mass `0` when the variance is `0`. -/
+theorem lintegral_eNorm_gaussianPDFReal_le_one (μ : ℝ) (v : ℝ≥0) :
+    ∫⁻ x, ‖gaussianPDFReal μ v x‖ₑ ≤ 1 := by
+  simp only [Real.eNorm_of_nonneg (gaussianPDFReal_nonneg _ _ _)]
+  rcases eq_or_ne v 0 with rfl | h
+  · simp
+  · exact (lintegral_gaussianPDFReal_eq_one μ h).le
+
+/-- Against a finite measure the reflected translates of a Gaussian density are integrable. -/
+theorem integrable_gaussianPDFReal_const_sub (ς : Measure ℝ) [IsFiniteMeasure ς] (μ : ℝ) (v : ℝ≥0)
+    (x : ℝ) : Integrable (fun y ↦ gaussianPDFReal μ v (x - y)) ς := by
+  refine .of_bound (Measurable.aestronglyMeasurable (by fun_prop)) (√(2 * π * v))⁻¹
+    (.of_forall fun y ↦ ?_)
+  rw [norm_of_nonneg (gaussianPDFReal_nonneg _ _ _)]
+  exact gaussianPDFReal_le _ _ _
 
 /-- Every Gaussian density decays faster than any power of the distance to its mean:
 `|x - μ| ^ s * gaussianPDFReal μ v x → 0` as `|x| → ∞`, for every real exponent `s` (at zero

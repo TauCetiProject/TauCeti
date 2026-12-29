@@ -280,7 +280,8 @@ private theorem contMDiffOn_and_isComplexLinearMap_and_integral_le_window_some
     rw [SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_eq
       (K := pairOfPantsPerturbation H) (T₀ := 2) q
       (fun w x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw x) (hH q) hHd hud (m : ℝ)
-      (isOpen_endWindow 2 b).measurableSet hm, ← longNeckWindow_some]
+      (isOpen_endWindow 2 b).measurableSet
+      fun z hz ↦ prod_mono subset_rfl Ioo_subset_Ico_self (hm z hz), ← longNeckWindow_some]
     exact hE.2.2 _ hTT
   have hX {K : ℝ × ℝ → M → ℝ} (hK : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 2 (uncurry K)) :
       ContinuousOn (fun p : (ℝ × ℝ) × M ↦

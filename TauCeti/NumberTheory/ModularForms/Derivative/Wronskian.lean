@@ -201,7 +201,7 @@ theorem det_serreIter_isBigO_exp {k : ℂ} {F : ι → ℍ → ℂ} (hF : ∀ i,
     have hprod := Asymptotics.IsBigO.finsetProd (s := Finset.univ)
       (f := fun i τ ↦ serreIter k (c i) (F (σ i)) τ)
       (g := fun _ τ ↦ Real.exp (C * τ.im)) fun i _ ↦
-        isBigO_exp_serreIter k (hF (σ i)) (hgrowth (σ i)) (c i)
+        isBigO_exp_serreIter k (c i) (hF (σ i)) (hgrowth (σ i))
     refine hprod.trans (Asymptotics.isBigO_of_le _ fun τ ↦ le_of_eq ?_)
     simp only [Finset.prod_const, Finset.card_univ, ← Real.exp_natCast_mul]
     rw [mul_assoc]

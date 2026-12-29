@@ -10,6 +10,7 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Grading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 
 import Mathlib.Data.Finsupp.Interval
+import TauCeti.Algebra.Group.Action.List
 
 /-!
 # The graded actions of the two halves on modules
@@ -254,7 +255,8 @@ theorem isPositiveLocallyFinite_of_forall_exists_list_prod_e_smul_eq_zero [Finit
   refine hxm ((Submodule.mem_bot K).mp (positiveHalf_smul_mem_of_forall_words (fun w hw => ?_) hx))
   have hlen : γ.degree = w.length := by
     simp [← hw, map_list_sum, Function.comp_def]
-  exact (Submodule.mem_bot K).mpr (list_prod_map_e_smul_eq_zero_of_le hl (hlen ▸ (not_le.mp hγ).le))
+  exact (Submodule.mem_bot K).mpr
+    (list_prod_map_smul_eq_zero_of_le_length hl (hlen ▸ (not_le.mp hγ).le))
 
 /-- For finitely many simple roots, the positive half acts locally finitely on a module in
 `O_int`. -/
