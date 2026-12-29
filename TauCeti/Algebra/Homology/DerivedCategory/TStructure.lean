@@ -55,6 +55,8 @@ truncation functors act on cohomology and identifies the objects of the heart wi
   `n ≤ q` (`DerivedCategory.isIso_truncGE_map_iff_isIso_homologyFunctor_map`), and an object `≥ n`
   is determined up to isomorphism by a morphism to it with this property
   (`DerivedCategory.exists_iso_of_isIso_homology_of_isGE`).
+* `DerivedCategory.isIso_descTruncGE_iff` detects isomorphisms from `τ_{≥n} X` to an object in
+  degrees at least `n` on the cohomology of the original map in degrees at least `n`.
 * Let `G` be a triangulated functor from a pretriangulated category with a t-structure to `D(C)`,
   with its canonical t-structure. If `G` is left t-exact, the map `G(τ_{≤ n} X) ⟶ G(X)` induces an
   isomorphism on `Hᵠ` for `q ≤ n`
@@ -319,6 +321,18 @@ lemma exists_iso_of_isIso_homology_of_isGE {X Y Z : DerivedCategory C} (f : X �
   have hg := (t.truncGEπ n).naturality g
   rw [Functor.id_map] at hf hg
   simp [reassoc_of% hf, ← reassoc_of% hg]
+
+/-- For a map to an object in degrees at least `n`, the induced map from the truncation
+at `n` is an isomorphism exactly when the original map is an isomorphism on `Hⁱ` for `i ≥ n`. -/
+lemma isIso_descTruncGE_iff {X Y : DerivedCategory C} (f : X ⟶ Y) (n : ℤ) [Y.IsGE n] :
+    IsIso (t.descTruncGE f n) ↔ ∀ i : ℤ, n ≤ i → IsIso ((homologyFunctor C i).map f) := by
+  have := (t.isGE_iff_isIso_truncGEπ_app n Y).1 inferInstance
+  have := (t.isGE_iff_isIso_truncGEπ_app n ((t.truncGE n).obj X)).1
+    (t.isGE_truncGE_obj X n n)
+  have h := congr((t.truncGE n).map $(t.π_descTruncGE f n))
+  rw [Functor.map_comp, t.truncGE_map_truncGEπ_app, ← (t.truncGEπ n).naturality,
+    Functor.id_map] at h
+  rw [← isIso_truncGE_map_iff_isIso_homologyFunctor_map, ← h, isIso_comp_right_iff]
 
 section Heart
 

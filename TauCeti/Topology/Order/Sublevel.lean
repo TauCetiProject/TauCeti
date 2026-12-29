@@ -429,6 +429,13 @@ abbrev sublevelPair {X : Type*} [TopologicalSpace X] {β : Type*} [Preorder β] 
     {a b : β} (hab : a ≤ b) : TopPair :=
   TopPair.ofInclusion (X := TopCat.of X) (sublevel_mono f hab)
 
+/-- Read in `X`, the subspace of the sublevel pair `({f ≤ b}, {f ≤ a})` is `{f ≤ a}`. -/
+theorem image_val_range_sublevelPair_map {X : Type*} [TopologicalSpace X] {β : Type*} [Preorder β]
+    (f : X → β) {a b : β} (hab : a ≤ b) :
+    ((↑) : {x | f x ≤ b} → X) '' range (sublevelPair f hab).map = {x | f x ≤ a} := by
+  rw [TopPair.range_ofInclusion_map]
+  exact (Subtype.image_preimage_coe _ _).trans (inter_eq_right.2 (sublevel_mono f hab))
+
 /-- The band pair `(f⁻¹[a, b], f⁻¹(a))` of a function `f` for `a ≤ b`: the band of values between
 `a` and `b`, relative to its lower level. -/
 abbrev bandPair {X : Type*} [TopologicalSpace X] {β : Type*} [Preorder β] (f : X → β) {a b : β}

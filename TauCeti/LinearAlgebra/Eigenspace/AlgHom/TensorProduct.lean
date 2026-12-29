@@ -29,6 +29,8 @@ namespace AlgHom
 
 variable {R A B : Type*} [CommRing R] [Ring A] [Algebra R A]
 
+-- By `toMul_add` and `toMul_ofMul`, the target degree `(.ofMul a + .ofMul b).toMul`
+-- is definitionally `a * b`, so the codomains agree.
 /-- Equivariant algebra maps preserve multiplication of eigenspaces. -/
 theorem eigenspaceMulTensorMap_naturality [Ring B] [Algebra R B] (g : A →ₐ[R] B)
     {f : A →ₐ[R] A} {k : B →ₐ[R] B} (h : g.comp f = k.comp g) (a b : R) :
@@ -73,6 +75,8 @@ theorem coe_eigenspaceMulTensorEquiv_tmul (f : A →ₐ[R] A) {a : R} {u : Aˣ}
   refine (congrArg (fun z : A ↦ ↑u * z) hm).trans ?_
   simp [← mul_assoc]
 
+-- By `toMul_add` and `toMul_ofMul`, the target degree `(.ofMul a + .ofMul b).toMul`
+-- is definitionally `a * b`, so the codomains agree.
 /-- The linear map underlying tensor multiplication is the graded multiplication map. -/
 @[simp]
 theorem eigenspaceMulTensorEquiv_toLinearMap (f : A →ₐ[R] A) {a : R} {u : Aˣ}

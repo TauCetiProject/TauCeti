@@ -21,6 +21,9 @@ on sheaves for the rational topology. The pair need not be sheafy.
   sections. `homSpaYEquiv_apply` evaluates at the identity section.
   `homSpaYEquiv_id` computes the section corresponding to the identity map.
 
+* For a rational covering, `spaY_rationalCover_existsUnique` glues compatible maps into any
+  rational sheaf. `homSpaYEquiv_naturality` computes restriction along a spectrum map.
+
 ## References
 
 * Scholze and Weinstein, *Berkeley Lectures on p-adic Geometry*, Lecture 3, §3.4, pp. 21–22.
@@ -86,12 +89,30 @@ theorem homSpaYEquiv_spaYFunctor_map (f : A ⟶ B) :
     homSpaYEquiv (spaYFunctor.map f.op) = spaYSection f :=
   sheafifyULiftYonedaEquiv_map_uliftYoneda_map.{u + 1} (J := rationalTopology) f.op
 
+/-- Precomposition by a spectrum map corresponds to restriction of sections. -/
+@[simp]
+theorem homSpaYEquiv_naturality (g : A ⟶ B) (f : spaY A ⟶ G) :
+    homSpaYEquiv (spaYFunctor.map g.op ≫ f) = G.obj.map g.op.op (homSpaYEquiv f) :=
+  sheafifyULiftYonedaEquiv_naturality.{u + 1} (J := rationalTopology) g.op f
+
 /-- Evaluating a map on the section of a morphism restricts the corresponding section. -/
 @[simp]
 theorem app_spaYSection (f : spaY A ⟶ G) (g : A ⟶ B) :
     f.hom.app (op (op B)) (spaYSection g) = G.obj.map g.op.op (homSpaYEquiv f) := by
-  conv_lhs => rw [← homSpaYEquiv.symm_apply_apply f]
-  exact sheafifyULiftYonedaEquiv_symm_app_apply.{u + 1} (J := rationalTopology)
-    (U := op A) (F := G) (homSpaYEquiv f) g.op
+  rw [← homSpaYEquiv_naturality, ← homSpaYEquiv_spaYFunctor_map]
+  exact (sheafifyULiftYonedaEquiv_comp.{u + 1} (J := rationalTopology)
+    (U := op B) (spaYFunctor.map g.op) f).symm
+
+variable {ι : Type*} {Y : ι → CompleteSeparatedHuberPairCat.{u}} {φ : ∀ i, A ⟶ Y i}
+
+/-- For a rational covering of a complete Hausdorff Huber pair, maps from the local spectra
+to a rational sheaf glue uniquely if they agree on every common refinement. -/
+theorem spaY_rationalCover_existsUnique (hφ : IsRationalCovering φ)
+    (f : ∀ i, spaY (Y i) ⟶ G)
+    (hf : ∀ i j (Z : CompleteSeparatedHuberPairCat.{u}) (g : Y i ⟶ Z) (k : Y j ⟶ Z),
+      φ i ≫ g = φ j ≫ k → spaYFunctor.map g.op ≫ f i = spaYFunctor.map k.op ≫ f j) :
+    ∃! t : spaY A ⟶ G, ∀ i, spaYFunctor.map (φ i).op ≫ t = f i := by
+  apply existsUnique_sheafifyULiftYoneda.{u + 1} hφ.generate_mem_rationalTopology f
+  exact fun i j Z g k e ↦ hf i j Z.unop g.unop k.unop (congrArg Quiver.Hom.unop e)
 
 end TauCeti.YonedaAdicSpace

@@ -28,7 +28,8 @@ eigenvalues on generators of the coordinate algebra.
 For a scalar `a`, the eigenspaces `A^{f = aⁿ}`, `n ∈ ℕ`, form a graded family of submodules of `A`:
 the product of an `aᵐ`-eigenvector and an `aⁿ`-eigenvector is an `aᵐ⁺ⁿ`-eigenvector.
 
-The eigenspaces indexed by all scalars, or by units, are multiplicatively graded.
+The eigenspaces indexed by all scalars are multiplicatively graded.
+The grading by powers of `a` is the pullback of this grading.
 
 ## Main definitions
 
@@ -36,6 +37,7 @@ The eigenspaces indexed by all scalars, or by units, are multiplicatively graded
 
 ## Main results
 
+* `AlgHom.gradedMonoid_eigenspace`: the grading by all scalars.
 * `AlgHom.mul_mem_genEigenspace`: generalized eigenvectors multiply, with exponents adding.
 * `AlgHom.mul_mem_maxGenEigenspace`: the same for maximal generalized eigenspaces.
 * `AlgHom.one_mem_iSup_maxGenEigenspace`, `AlgHom.mul_mem_iSup_maxGenEigenspace`: the sum of the
@@ -213,9 +215,14 @@ instance gradedMonoid_eigenspace (f : A →ₐ[R] A) :
 
 /-- `A^{f = aᵐ} · A^{f = aⁿ} ⊆ A^{f = aᵐ⁺ⁿ}`, and `1 ∈ A^{f = 1}`. -/
 instance gradedMonoid_powEigenspace (f : A →ₐ[R] A) (a : R) :
-    SetLike.GradedMonoid (f.powEigenspace a) :=
-  SetLike.GradedMonoid.comp (fun r : Additive R ↦ Module.End.eigenspace f.toLinearMap r.toMul)
-    (multiplesHom (Additive R) (.ofMul a))
+    SetLike.GradedMonoid (f.powEigenspace a) := by
+  have h : f.powEigenspace a =
+      (fun r : Additive R ↦ Module.End.eigenspace f.toLinearMap r.toMul) ∘
+        multiplesHom (Additive R) (.ofMul a) := by
+    funext n
+    simp only [powEigenspace, Function.comp_apply, multiplesHom_apply, toMul_nsmul, toMul_ofMul]
+  rw [h]
+  exact SetLike.GradedMonoid.comp _ (multiplesHom (Additive R) (.ofMul a))
 
 /-- If an algebra endomorphism scales the unit `u` by the unit scalar `a`, then it scales `u ^ d`
 by `a ^ d` for every integer `d`. -/
@@ -269,7 +276,8 @@ theorem eigenspace_one_eq_bot_toSubmodule (f : A →ₐ[R] A)
     Algebra.mem_bot]
   exact ⟨h x, by rintro ⟨r, rfl⟩; exact f.commutes r⟩
 
-/-- Division by the eigenunit identifies its eigenspace with the image of the scalars. -/
+/-- If `f` scales the unit `u` by `a` and every element fixed by `f` is a scalar, then
+left multiplication by `u⁻¹` identifies the `a`-eigenspace with the image of `R` in `A`. -/
 def fixedScalarEquiv (f : A →ₐ[R] A) {a : R} {u : Aˣ}
     (hu : f u = a • (u : A)) (h : ∀ x : A, f x = x → ∃ r : R, algebraMap R A r = x) :
     Module.End.eigenspace f.toLinearMap a ≃ₗ[R] (⊥ : Subalgebra R A) := by

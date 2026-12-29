@@ -447,6 +447,18 @@ theorem HasCompactSpatialSupport.of_coefficient_eq {a : Symbol n V W m} {b : Sym
 theorem HasCompactSpatialSupport.inclusion {a : Symbol n V W m} (ha : a.HasCompactSpatialSupport)
     (h : m ≤ m') : (inclusion h a).HasCompactSpatialSupport := ha.of_coefficient_eq rfl
 
+/-- A finite sum of coefficients of symbols of orders `< d`, possibly different, is the coefficient
+of a symbol of order `< d`. -/
+theorem exists_lt_coefficient_eq_sum {ι : Type*} {s : Finset ι} {d : ℝ}
+    {f : ι → CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W}
+    (h : ∀ i ∈ s, ∃ r < d, ∃ c : Symbol n V W r, c.coefficient = f i) :
+    ∃ r < d, ∃ c : Symbol n V W r, c.coefficient = ∑ i ∈ s, f i := by
+  refine Finset.sum_induction f (fun g ↦ ∃ r < d, ∃ c : Symbol n V W r, c.coefficient = g) ?_
+    ⟨d - 1, sub_one_lt d, 0, coefficient_zero⟩ h
+  rintro _ _ ⟨r₁, h₁, c₁, rfl⟩ ⟨r₂, h₂, c₂, rfl⟩
+  exact ⟨max r₁ r₂, max_lt h₁ h₂, inclusion (le_max_left _ _) c₁ + inclusion (le_max_right _ _) c₂,
+    by simp⟩
+
 end Inclusion
 
 section Spatial

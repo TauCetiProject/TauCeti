@@ -102,16 +102,6 @@ private theorem mapsTo_prodMk {p : P} (hp : p ∈ O) : MapsTo (Prod.mk p) thrice
     (O ×ˢ thricePuncturedSphereReal) :=
   fun _ ↦ mk_mem_prod hp
 
-omit [FiniteDimensional ℝ V] in
-/-- A smooth family of data is smooth in all variables at every point over `O × S`. -/
-private theorem contDiffAt_family {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
-    (hO : IsOpen O) {f : (P × (ℝ × ℝ)) × V → W}
-    (hf : ContDiffOn ℝ (⊤ : ℕ∞) f ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ)) {p : P}
-    (hp : p ∈ O) {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) (x : V) {n : ℕ} :
-    ContDiffAt ℝ n f ((p, z), x) :=
-  (hf.contDiffAt (((hO.prod isOpen_thricePuncturedSphereReal).prod isOpen_univ).mem_nhds
-    ⟨⟨hp, hz⟩, mem_univ x⟩)).of_le (mod_cast le_top)
-
 omit [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ V] in
 /-- Off the compact core the data do not depend on the parameter. -/
 private theorem data_eq_of_notMem_truncation
@@ -200,9 +190,12 @@ private theorem forall_pos_eventually_norm_floerLinearization_add_le (hO : IsOpe
       (Ks := fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
       (Kt := fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I)
       isWeight_cylindricalWeight hL₀ hcore
-      (fun z hz ↦ contDiffAt_family hO hJ hp₀ (hcore hz) _)
-      (fun z hz ↦ contDiffAt_family hO hKs hp₀ (hcore hz) _)
-      (fun z hz ↦ contDiffAt_family hO hKt hp₀ (hcore hz) _)
+      (fun z hz ↦ hJ.contDiffAt_prod_prod_univ hO isOpen_thricePuncturedSphereReal hp₀
+        (hcore hz) _ (by simp))
+      (fun z hz ↦ hKs.contDiffAt_prod_prod_univ hO isOpen_thricePuncturedSphereReal hp₀
+        (hcore hz) _ (by simp))
+      (fun z hz ↦ hKt.contDiffAt_prod_prod_univ hO isOpen_thricePuncturedSphereReal hp₀
+        (hcore hz) _ (by simp))
       (contDiffOn_one_of_mem_floerPairsOfPants hv) (fun z hz ↦ hF hv z (hcore hz)) hε
   -- On the ends the data do not depend on the parameter, and the error is quadratic.
   obtain ⟨δ₂, hδ₂, A, h₂⟩ := exists_pos_forall_notMem_truncation_norm_floerLinearization_le
@@ -225,10 +218,9 @@ private theorem forall_pos_eventually_norm_floerLinearization_add_le (hO : IsOpe
     exact (hdk z hzT).le
   · rw [floerParameterDeriv_eq_zero_of_notMem_truncation hO hKH hJeq hp₀ v hz hzT, zero_apply,
       add_zero, indicator_of_notMem hzT, add_zero]
-    refine (h₂ ⟨p k, hp k⟩ E a (w k) (hw k) z hz hzT
-      (hξ.trans ((min_le_right _ _).trans (min_le_left _ _)))).trans ?_
+    obtain ⟨hξ₂, h⟩ := le_min_iff.1 (hξ.trans (min_le_right _ _))
+    refine (h₂ ⟨p k, hp k⟩ E a (w k) (hw k) z hz hzT hξ₂).trans ?_
     have hA : A * ‖(w k - v) z‖ ≤ ε := by
-      have h := hξ.trans ((min_le_right _ _).trans (min_le_right _ _))
       rw [le_div_iff₀ (by positivity)] at h
       nlinarith [le_abs_self A, norm_nonneg ((w k - v) z)]
     gcongr
@@ -317,11 +309,15 @@ theorem eventually_eq_and_eqOn_of_injective_floerPairOfPantsExtendedOperator
       (J := fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap)
       (Ks := fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
       (Kt := fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I)
-      isOpen_thricePuncturedSphereReal hL₀ hcore
-      (fun z hz ↦ contDiffAt_family hO hJ hp₀ (hcore hz) _)
-      (fun z hz ↦ contDiffAt_family hO hKs hp₀ (hcore hz) _)
-      (fun z hz ↦ contDiffAt_family hO hKt hp₀ (hcore hz) _)
-      (contDiffOn_one_of_mem_floerPairsOfPants hv)
+      isOpen_thricePuncturedSphereReal.measurableSet hL₀
+      (fun z hz ↦ hJ.contDiffAt_prod_prod_univ hO isOpen_thricePuncturedSphereReal hp₀
+        (hcore hz) _ (by simp))
+      (fun z hz ↦ hKs.contDiffAt_prod_prod_univ hO isOpen_thricePuncturedSphereReal hp₀
+        (hcore hz) _ (by simp))
+      (fun z hz ↦ hKt.contDiffAt_prod_prod_univ hO isOpen_thricePuncturedSphereReal hp₀
+        (hcore hz) _ (by simp))
+      (fun z hz ↦ (contDiffOn_one_of_mem_floerPairsOfPants hv).contDiffAt
+        (isOpen_thricePuncturedSphereReal.mem_nhds (hcore hz)))
       (fun z hz hzT ↦ floerParameterDeriv_eq_zero_of_notMem_truncation hO hKH hJeq hp₀ v hz hzT) 2)
     hinj hclosed (fun k ↦ hs (hp k) (hw k)) hjet hL₀.measurableSet hL₀.measure_lt_top.ne
     fun ε hε ↦ forall_pos_eventually_norm_floerLinearization_add_le hO hKH hH hB hJeq hKs hKt hJ

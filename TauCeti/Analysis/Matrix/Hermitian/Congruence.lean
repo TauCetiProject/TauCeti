@@ -9,11 +9,16 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.UnitaryGroup
+public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.LinearAlgebra.Matrix.Hermitian.Congruence
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unitary
 import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
 
 /-!
-# Invertible hermitian matrices are congruent to unitary matrices
+# Congruence of hermitian matrices
+
+Over a commutative topological star algebra the congruence `C * X * Cᴴ` is jointly continuous in `C`
+and in the self-adjoint matrix `X`.
 
 An invertible hermitian matrix `B` over `ℝ` or `ℂ` is congruent to a unitary matrix: for the
 positive definite matrix `a = √|B⁻¹|`, built by the continuous functional calculus, `aᴴ B a` is the
@@ -22,7 +27,8 @@ basis whose Gram matrix lies in one fixed compact set, whatever the signature of
 
 ## Main results
 
-* `Matrix.IsHermitian.exists_star_mul_mul_mem_unitaryGroup`: the congruence.
+* `Matrix.continuous_selfAdjointConjugate_apply`: the joint continuity of the congruence.
+* `Matrix.IsHermitian.exists_star_mul_mul_mem_unitaryGroup`: the congruence to a unitary matrix.
 
 ## References
 
@@ -37,6 +43,16 @@ public section
 open Matrix
 
 namespace Matrix
+
+/-- The congruence `C * X * Cᴴ` is jointly continuous in `C` and in the self-adjoint matrix `X`. -/
+theorem continuous_selfAdjointConjugate_apply {F E n : Type*} [Field F] [StarMul F] [TrivialStar F]
+    [CommRing E] [StarRing E] [Algebra F E] [StarModule F E] [TopologicalSpace E] [ContinuousAdd E]
+    [ContinuousMul E] [ContinuousStar E] [Fintype n] :
+    Continuous fun q : Matrix n n E × selfAdjoint.submodule F (Matrix n n E) ↦
+      selfAdjointConjugate F q.1 q.2 := by
+  refine continuous_induced_rng.2 ?_
+  simp only [Function.comp_def, coe_selfAdjointConjugate_apply]
+  fun_prop
 
 variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 

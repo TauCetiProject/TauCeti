@@ -45,17 +45,18 @@ namespace Affine.Simplex
 variable [NeZero d] (K : Simplex ℝ (EuclideanSpace ℝ ι) d)
   (L : Simplex ℝ (EuclideanSpace ℝ κ) d)
   (e : EuclideanSpace ℝ ι ≃ᵃ[ℝ] EuclideanSpace ℝ κ)
-  (he : K.map e.toAffineMap (by rw [AffineEquiv.coe_toAffineMap]; exact e.injective) = L)
+  {hinj : Function.Injective e.toAffineMap} (he : K.map e.toAffineMap hinj = L)
   (hK : affineSpan ℝ (range K.points) = ⊤)
 
 include he hK in
-private theorem pullback_facet_moment {u v : F → F}
-    (h : ∀ i, ∀ q ∈ restrictTotalDegree κ ℝ k,
+/-- Equal normal moments on one facet remain equal under contravariant pullback. -/
+theorem integral_inner_pullback_facetNormal_mul_eq {u v : F → F} (i : Fin (d + 1))
+    (h : ∀ q ∈ restrictTotalDegree κ ℝ k,
       (∫ y in (L.faceOpposite i).closedInterior,
         ⟪u y, L.facetNormal i⟫ * polynomialEvalₗ κ q y ∂μHE[d - 1]) =
       ∫ y in (L.faceOpposite i).closedInterior,
         ⟪v y, L.facetNormal i⟫ * polynomialEvalₗ κ q y ∂μHE[d - 1])
-    (i : Fin (d + 1)) (q : MvPolynomial ι ℝ) (hq : q ∈ restrictTotalDegree ι ℝ k) :
+    (q : MvPolynomial ι ℝ) (hq : q ∈ restrictTotalDegree ι ℝ k) :
     (∫ x in (K.faceOpposite i).closedInterior,
       ⟪e.linear.symm (u (e x)), K.facetNormal i⟫ * polynomialEvalₗ ι q x ∂μHE[d - 1]) =
     ∫ x in (K.faceOpposite i).closedInterior,
@@ -65,7 +66,7 @@ private theorem pullback_facet_moment {u v : F → F}
       ((mem_restrictTotalDegree ι k q).mp hq)) e.symm.toAffineMap)
   have hface : (L.faceOpposite i).closedInterior = e '' (K.faceOpposite i).closedInterior := by
     rw [← he, faceOpposite_map, closedInterior_map, AffineEquiv.coe_toAffineMap]
-  have hm := h i r ((mem_restrictTotalDegree κ k r).mpr hr)
+  have hm := h r ((mem_restrictTotalDegree κ k r).mpr hr)
   rw [hface, ← (K.faceOpposite i).setIntegral_comp_affineEquiv_eq_iff e] at hm
   have hn (z : F) : ⟪e.linear.symm z, K.facetNormal i⟫ =
       (K.height i / L.height i) * ⟪z, L.facetNormal i⟫ := by
@@ -85,7 +86,8 @@ private theorem pullback_facet_moment {u v : F → F}
   simp only [hn, mul_assoc, integral_const_mul, hm]
 
 include he in
-private theorem pullback_cell_moment (hE : finrank ℝ E = d)
+/-- Equal interior vector moments remain equal under contravariant pullback. -/
+theorem integral_sum_pullback_mul_eq (hE : finrank ℝ E = d)
     {u v : F → F}
     (h : ∀ r : κ → MvPolynomial κ ℝ, (∀ j, (r j).totalDegree < k) →
       (∫ y in L.closedInterior, ∑ j, u y j * polynomialEvalₗ κ (r j) y) =
@@ -153,16 +155,15 @@ theorem raviartThomasInterpolant_affine_pullback
   apply (K.raviartThomasInterpolant_eq_iff _ _ _ _ _).mpr
   constructor
   · intro i q hq
-    have hm := K.pullback_facet_moment L e he (K.affineSpan_eq_top hE)
-      (u := V) (v := u) (k := k) (fun j s hs ↦ by
-        simpa only [V, normalComp_def, PiLp.inner_apply, RCLike.inner_apply, conj_trivial] using
-          L.integral_normalComp_raviartThomasInterpolant volume (L.affineSpan_eq_top hF) k u j s hs)
-      i q hq
+    have hm := K.integral_inner_pullback_facetNormal_mul_eq L e he (K.affineSpan_eq_top hE)
+      (u := V) (v := u) (k := k) i (fun s hs ↦ by
+        simpa only [V, normalComp_eq_inner] using
+          L.integral_normalComp_raviartThomasInterpolant volume (L.affineSpan_eq_top hF) k u i s hs)
+      q hq
     simp only [V, ← her] at hm
-    simpa only [w, ContinuousMap.coe_mk, normalComp_def, PiLp.inner_apply,
-      RCLike.inner_apply, conj_trivial] using hm
+    simpa only [w, ContinuousMap.coe_mk, normalComp_eq_inner] using hm
   · intro q hq
-    have hm := K.pullback_cell_moment L e he hE (u := V) (v := u) (k := k)
+    have hm := K.integral_sum_pullback_mul_eq L e he hE (u := V) (v := u) (k := k)
       (fun r hr ↦ by
         simpa only [V, v, PiLp.toLp_apply] using
           L.integral_raviartThomasInterpolant_mul volume (L.affineSpan_eq_top hF) k u r hr) q hq

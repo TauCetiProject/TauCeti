@@ -12,6 +12,7 @@ import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.Translation.Basic
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 import TauCeti.Topology.UniformSpace.UniformConvergence.Shift
+import Mathlib.Analysis.Calculus.Deriv.Prod
 
 /-!
 # The Floer equation and the energy on the end of a PSS plane
@@ -61,6 +62,9 @@ the cylinder is also stated for a map into a manifold with a smooth two-form.
   one-periodic orbit `y` of `H` beyond a height `T ≥ 1`, then on the part `‖w‖ > exp (2π (T + 1))`
   of the plane, `u` solves the Floer equation of the PSS plane given by `H` for every almost
   complex structure, has zero energy, and takes its values on `y`.
+* `TauCeti.SymplecticForm.apply_realChart_cylindricalEndLift_eq_of_perturbedFDeriv_eq_zero`: where
+  `du = X_𝔎` for the perturbation of the PSS plane given by `H`, the map `u ∘ ψ` does not depend on
+  `s`.
 * `TauCeti.Floer.PSSPlane.contDiff_uncurry_of_forall_eq_smul_endAngularForm`: the Hamiltonian `H`
   is as smooth as `𝔎`, since `H(t)` is the `dt` component of the pullback of `𝔎` along `ψ`.
 * `isComplexLinearMap_perturbedFDeriv_comp_realChart_of_floerOperator_eq_zero`, in the namespace
@@ -361,6 +365,36 @@ theorem setLIntegral_floerEnergyDensity_comp_realChart_cylindricalEndLift_le
     have hζ' : ζ ∈ P ×ˢ Icc 0 1 := ⟨hζ.1, Ico_subset_Icc_self hζ.2⟩
     floerEnergyDensity_comp_realChart_cylindricalEndLift hKH hH (hPT ζ.1 hζ.1) (hu ζ hζ')
       (hHd ζ hζ')
+
+/-! ### Maps with vanishing perturbed derivative -/
+
+/-- **Where `du = X_K`, a map is constant along the end coordinate `s`.** If the perturbed
+derivative of a `C¹` map `u` for the perturbation of a PSS plane given by a `C¹` period-one
+Hamiltonian vanishes everywhere, then `u` at the image of `(s, t)` under the end lift does not
+depend on `s`, since the perturbation has no `ds` component in end coordinates. -/
+theorem apply_realChart_cylindricalEndLift_eq_of_perturbedFDeriv_eq_zero (hH : Periodic H 1)
+    (hHs : ContDiff ℝ 1 (uncurry H)) (hu : ContDiff ℝ 1 u)
+    (h0 : ∀ z, ω.perturbedFDeriv
+      (fun z y ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) y 1)
+      (fun z y ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) y Complex.I) u z = 0)
+    (s s' t : ℝ) :
+    u (realChart p.cylindricalEndLift (s, t)) = u (realChart p.cylindricalEndLift (s', t)) := by
+  have hφ : Differentiable ℝ (realChart p.cylindricalEndLift) :=
+    (contDiff_realChart (n := 1) p.contDiff_cylindricalEndLift).differentiable one_ne_zero
+  have hud := hu.differentiable one_ne_zero
+  have hd (ζ : ℝ × ℝ) : fderiv ℝ (u ∘ realChart p.cylindricalEndLift) ζ (1, 0) = 0 := by
+    have h := congrArg (· (1, 0)) <| ω.perturbedFDeriv_perturbationPullback
+      (Ks := fun z y ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) y 1)
+      (Kt := fun z y ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) y Complex.I)
+      (hφ ζ) (hud _)
+      (differentiableAt_perturbation_target (p := p) hH hHs _ _ 1)
+      (differentiableAt_perturbation_target (p := p) hH hHs _ _ Complex.I)
+    simpa [h0, perturbationPullback_realChart_cylindricalEndLift, perturbedFDeriv_apply,
+      equivRealProdCLM_symm_stdComplexLineReal, endComponent_one] using h
+  refine is_const_of_deriv_eq_zero (f := fun s ↦ u (realChart p.cylindricalEndLift (s, t)))
+    ((hud.comp hφ).comp (differentiable_id.prodMk (differentiable_const t))) (fun s ↦ ?_) s s'
+  exact (((hud.comp hφ) (s, t)).hasFDerivAt.comp_hasDerivAt s
+    ((hasDerivAt_id s).prodMk (hasDerivAt_const s t))).deriv.trans (hd _)
 
 /-! ### Planes whose end is an orbit -/
 
