@@ -158,10 +158,7 @@ Theorem 1.3.1 (ii)). For `k ≤ 0` the sector is empty and the statement is vacu
 theorem exists_isGevreyAsymp {k α β ρ : ℝ} [CompleteSpace E] (hopen : β - α ≤ π / k)
     {a : ℕ → E} (ha : IsGevrey (1 / k) a) : ∃ f : ℂ → E, IsGevreyAsymp (1 / k) a f α β ρ := by
   rcases le_or_gt k 0 with hk | hk
-  · have hβα := le_of_sub_le_pi_div_of_nonpos hopen hk
-    refine ⟨0, isGevreyAsymp_iff.2 ⟨by simp [logSector_eq_empty hβα], fun α' β' _ hα hβ _ _ ↦
-      ⟨0, 0, fun N ζ _ hζ ↦ ?_⟩⟩⟩
-    exact absurd ((hα.trans_le (hζ.1.trans hζ.2)).trans hβ) hβα.not_gt
+  · exact ⟨0, isGevreyAsymp_of_le (le_of_sub_le_pi_div_of_nonpos hopen hk)⟩
   obtain ⟨C, B, hC, hB, hb⟩ :=
     (IsGevrey.borelTransform (s := 0) k (by rwa [zero_add])).exists_nonneg_one_le
   have hB₀ : 0 < B := by linarith
