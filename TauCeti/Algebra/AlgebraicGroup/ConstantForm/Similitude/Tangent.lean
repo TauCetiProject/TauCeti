@@ -134,13 +134,13 @@ theorem derivation_ext {d e : 𝔤} (hM : tangentMatrix d = tangentMatrix e)
     exact (GeneralLinear.tangentLinearEquivMatrix (R := R) (B := B) n).injective (by
       rw [GeneralLinear.tangentLinearEquivMatrix_apply,
         GeneralLinear.tangentLinearEquivMatrix_apply]
-      exact hM)
+      rwa [tangentMatrix_eq, tangentMatrix_eq, _root_.CommHopfAlgCat.hom_comp] at hM)
   have hr : derivationComp (B := B) (inr R n).hom d' =
       derivationComp (B := B) (inr R n).hom e' := by
     rw [hd', he', ← LinearMap.comp_apply, ← LinearMap.comp_apply, ← derivationComp_comp]
     refine (MultiplicativeGroup.tangentLinearEquiv (R := R) (B := B)).injective ?_
-    rw [tangentMultiplier_eq, tangentMultiplier_eq, multiplierCoordinateMap_def] at hμ
-    exact hμ
+    rwa [tangentMultiplier_eq, tangentMultiplier_eq, multiplierCoordinateMap_def,
+      _root_.CommHopfAlgCat.hom_comp] at hμ
   -- The two derivations agree on the two factors, which generate the ambient algebra.
   refine Derivation.ext_of_adjoin_eq_top
     (((inl R n).hom : GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] ambientHopfAlgebra R n).range ∪

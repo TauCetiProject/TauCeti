@@ -433,6 +433,19 @@ theorem diagonalRootDatum_root_negativeSum {i j : Fin m} (hij : i < j) :
     characterEquiv_signedWeight]
   simp only [↓reduceIte, neg_smul, one_smul, neg_add_rev]
 
+/-- The root of the opposite index is the negative of the root. -/
+@[simp]
+theorem diagonalRootDatum_root_opposite (root : RootSubgroupIndex m) :
+    (diagonalRootDatum.{u} m).root root.opposite = -(diagonalRootDatum.{u} m).root root := by
+  cases root <;> simp
+
+/-- The reflection in a root exchanges it with the opposite root. -/
+@[simp]
+theorem diagonalReflectionIndex_self (root : RootSubgroupIndex m) :
+    diagonalReflectionIndex root root = root.opposite := by
+  rw [diagonalReflectionIndex_eq_iff.{0}, RootPairing.reflection_apply_self,
+    diagonalRootDatum_root_opposite]
+
 /-! ### The coroots in coordinates -/
 
 /-- The coroot of the long root `2eᵢ` is the halved cocharacter `eᵢ`. -/

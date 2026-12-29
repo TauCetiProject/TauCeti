@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.RootSubgroup
+public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Root.Subgroup
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Tangent
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Weight
 
@@ -23,7 +23,8 @@ for the diagonal torus, over every commutative ring. The root datum is that of `
 In the namespace `TauCeti.SymplecticSimilitude`:
 
 * `splitRootDatum`: the root datum of `GSp₂ₘ` on the character lattice of the diagonal torus, with
-  `splitRootDatum_root` and `splitRootDatum_reflectionPerm_self`.
+  `splitRootDatum_root`, `splitRootDatum_coroot`, `splitRootDatum_toLinearMap_latticeEquiv` and
+  `splitRootDatum_reflectionPerm`.
 * `coe_pointsMulEquiv_corootPoints`: the coroots on points.
 * `rootGroups`: the system of root groups of `GSp₂ₘ`.
 
@@ -91,16 +92,22 @@ theorem splitRootDatum_coroot (root : RootSubgroupIndex m) :
     (splitRootDatum.{u} m).coroot root = (gspRootDatum.{u} m).coroot root := by
   simp [splitRootDatum, RootPairing.map]
 
+/-- The pairing of `splitRootDatum` is that of `TauCeti.gspRootDatum`, read through the comparison
+of the character lattices. -/
+@[simp]
+theorem splitRootDatum_toLinearMap_latticeEquiv (x : (ULift.{u} (Fin m) →₀ ℤ) × ℤ)
+    (y : (ULift.{u} (Fin m) → ℤ) × ℤ) :
+    (splitRootDatum.{u} m).toLinearMap (latticeEquiv m x) y =
+      (gspRootDatum.{u} m).toLinearMap x y := by
+  simp [splitRootDatum, RootPairing.map]
+
 /-- The pairing of a weight with a coroot of `GSp₂ₘ`. -/
 theorem splitRootDatum_toLinearMap_weightEquiv_coroot (wt : Weight m)
     (root : RootSubgroupIndex m) :
     (splitRootDatum.{u} m).toLinearMap (weightEquiv.{u} m wt)
       ((splitRootDatum.{u} m).coroot root) = ∑ i, wt.2 i * root.corootVector i := by
-  have hmap (x : (ULift.{u} (Fin m) →₀ ℤ) × ℤ) (y : (ULift.{u} (Fin m) → ℤ) × ℤ) :
-      (splitRootDatum.{u} m).toLinearMap (latticeEquiv m x) y =
-        (gspRootDatum.{u} m).toLinearMap x y := by
-    simp [splitRootDatum, RootPairing.map]
-  rw [← latticeEquiv_toGspCharacterLattice, hmap, splitRootDatum_coroot,
+  rw [← latticeEquiv_toGspCharacterLattice, splitRootDatum_toLinearMap_latticeEquiv,
+    splitRootDatum_coroot,
     gspRootDatum_toLinearMap_apply, gspRootDatum_coroot, mul_zero, add_zero,
     SplitTorus.dotPairing_apply, Finsupp.sum_fintype _ _ fun _ ↦ zero_mul _]
   refine Fintype.sum_equiv Equiv.ulift _ _ fun i ↦ ?_
@@ -122,13 +129,17 @@ theorem splitRootDatum_toLinearMap_multiplierWeight_coroot (root : RootSubgroupI
   rw [splitRootDatum_toLinearMap_weightEquiv_coroot]
   simp
 
-/-- The reflection in a root exchanges it with the opposite root. -/
+/-- The reflections of `splitRootDatum` permute the roots as those of `TauCeti.gspRootDatum` do. -/
 @[simp]
+theorem splitRootDatum_reflectionPerm (root : RootSubgroupIndex m) :
+    (splitRootDatum.{u} m).reflectionPerm root = (gspRootDatum.{u} m).reflectionPerm root := by
+  ext1
+  simp [splitRootDatum, RootPairing.map]
+
+/-- The reflection in a root exchanges it with the opposite root. -/
 theorem splitRootDatum_reflectionPerm_self (root : RootSubgroupIndex m) :
     (splitRootDatum.{u} m).reflectionPerm root root = root.opposite := by
-  apply (splitRootDatum.{u} m).root.injective
-  rw [RootPairing.root_reflectionPerm, RootPairing.reflection_apply_self, splitRootDatum_root,
-    splitRootDatum_root, rootWeight_opposite, map_neg]
+  simp
 
 end RootDatum
 
@@ -205,7 +216,7 @@ theorem rootGroups_rootHom (root : RootSubgroupIndex m) :
 variable {R m}
 
 /-- The root group of `GSp₂ₘ` for the root `α` sends `a` to the similitude `(x_α(a), 1)`. -/
-theorem coe_pointsMulEquiv_rootGroups_rootPoints (root : RootSubgroupIndex m) {A : Type u}
+theorem coe_pointsMulEquiv_rootGroups_rootPoints (root : RootSubgroupIndex m) {A : Type w}
     [CommRing A] [Algebra R A] (a : A) :
     (pointsMulEquiv R m A ((rootGroups R m).rootPoints root (.ofAdd a)) :
         GL (Fin (m + m)) A × Aˣ) =

@@ -22,7 +22,8 @@ commutative ring, and the diagonal torus of `GSp₂ₘ` acts on them through the
 t x_α(a) t⁻¹ = x_α(α(t) a).
 ```
 
-The roots are the differences `letterWeight a - letterWeight b` of the weights of the entry `(a, b)`
+The roots are the weights `TauCeti.SymplecticSimilitude.rootWeight`, the differences
+`letterWeight a - letterWeight b` of the weights of the entry `(a, b)`
 at which `x_α` has its parameter. In the coordinates `e_t, e₁, …, eₘ` of the weight lattice they are
 `±(2eᵢ - e_t)`, `eᵢ - eⱼ` and `±(eᵢ + eⱼ - e_t)`, and they agree with the roots of
 `TauCeti.gspRootDatum` (`TauCeti.SymplecticSimilitude.toGspCharacterLattice_rootWeight`). On the
@@ -32,12 +33,13 @@ torus of `Sp₂ₘ`, where `e_t` is trivial, they restrict to the roots of `Sp�
 
 In the namespace `TauCeti.SymplecticSimilitude`:
 
-* `rootWeight`: the root of `GSp₂ₘ` belonging to a root subgroup, in the weight lattice.
 * `diagonal_diagonalTorusEntries_mul_rootSubgroup_mul_inv`: conjugation of a root matrix by a
   diagonal similitude.
 * `rootSubgroupCoordinateMap`: the coordinate morphism `O(GSp₂ₘ) → O(𝔾ₐ)` of a root subgroup, with
   `rootSubgroupCoordinateMap_surjective`.
 * `coe_pointsMulEquiv_mapDomain_rootSubgroupCoordinateMap`: the root subgroup on points.
+* `rootSubgroupCoordinateMap_matrixCoord` and `rootSubgroupCoordinateMap_multiplierCoord`: the
+  values of the coordinate morphism on the matrix coordinates and on the multiplier.
 * `hasConjugationWeight_rootSubgroupCoordinateMap`: the split maximal torus acts on a root subgroup
   through its root.
 
@@ -59,105 +61,11 @@ namespace TauCeti.SymplecticSimilitude
 
 universe u w
 
-/-! ### The roots -/
-
-section Root
-
-variable {m : ℕ}
-
-/-- **The root of `GSp₂ₘ`** belonging to a root subgroup of `Sp₂ₘ`, in the weight lattice of the
-diagonal torus of `GSp₂ₘ`: the difference of the weights of the two basis vectors `a`, `b` such that
-the root matrix has its parameter at the entry `(a, b)`. -/
-def rootWeight : RootSubgroupIndex m → Weight m
-  | .positiveLong i => letterWeight (.inl i) - letterWeight (.inr i)
-  | .negativeLong i => letterWeight (.inr i) - letterWeight (.inl i)
-  | .difference i j _ => letterWeight (.inl i) - letterWeight (.inl j)
-  | .positiveSum i j _ => letterWeight (.inl i) - letterWeight (.inr j)
-  | .negativeSum i j _ => letterWeight (.inr i) - letterWeight (.inl j)
-
-/-- The root of the positive long root subgroup is `2eᵢ - e_t`. -/
-theorem rootWeight_positiveLong (i : Fin m) :
-    rootWeight (.positiveLong i) = 2 • standardWeight i - multiplierWeight m := by
-  rw [← standardWeight_add_pairedWeight i, rootWeight, letterWeight_inl, letterWeight_inr]
-  abel
-
-/-- The root of the negative long root subgroup is `e_t - 2eᵢ`. -/
-theorem rootWeight_negativeLong (i : Fin m) :
-    rootWeight (.negativeLong i) = multiplierWeight m - 2 • standardWeight i := by
-  rw [← standardWeight_add_pairedWeight i, rootWeight, letterWeight_inl, letterWeight_inr]
-  abel
-
-/-- The root of the difference root subgroup is `eᵢ - eⱼ`. -/
-theorem rootWeight_difference {i j : Fin m} (hij : i ≠ j) :
-    rootWeight (.difference i j hij) = standardWeight i - standardWeight j := by
-  rw [rootWeight, letterWeight_inl, letterWeight_inl]
-
-/-- The root of the positive sum root subgroup is `eᵢ + eⱼ - e_t`. -/
-theorem rootWeight_positiveSum {i j : Fin m} (hij : i < j) :
-    rootWeight (.positiveSum i j hij) =
-      standardWeight i + standardWeight j - multiplierWeight m := by
-  rw [← standardWeight_add_pairedWeight j, rootWeight, letterWeight_inl, letterWeight_inr]
-  abel
-
-/-- The root of the negative sum root subgroup is `e_t - eᵢ - eⱼ`. -/
-theorem rootWeight_negativeSum {i j : Fin m} (hij : i < j) :
-    rootWeight (.negativeSum i j hij) =
-      multiplierWeight m - (standardWeight i + standardWeight j) := by
-  rw [← standardWeight_add_pairedWeight i, rootWeight, letterWeight_inl, letterWeight_inr]
-  abel
-
-/-- The weight of the opposite root is the negative of the weight of the root. -/
-@[simp]
-theorem rootWeight_opposite (root : RootSubgroupIndex m) :
-    rootWeight root.opposite = -rootWeight root := by
-  cases root <;> simp only [RootSubgroupIndex.opposite_positiveLong,
-    RootSubgroupIndex.opposite_negativeLong, RootSubgroupIndex.opposite_difference,
-    RootSubgroupIndex.opposite_positiveSum, RootSubgroupIndex.opposite_negativeSum,
-    rootWeight_positiveLong, rootWeight_negativeLong, rootWeight_difference,
-    rootWeight_positiveSum, rootWeight_negativeSum] <;> abel
-
-/-- **The roots of the root subgroups are the roots of `TauCeti.gspRootDatum`**, under the
-identification of the weight lattice with the lattice of the root datum. -/
-theorem toGspCharacterLattice_rootWeight (root : RootSubgroupIndex m) :
-    toGspCharacterLattice.{u} m (rootWeight root) = (gspRootDatum.{u} m).root root := by
-  rw [gspRootDatum_root]
-  cases root with
-  | positiveLong i =>
-    rw [rootWeight_positiveLong, Symplectic.diagonalRootDatum_root_positiveLong]
-    ext <;> simp [Finsupp.single_apply, Pi.single_apply, ULift.ext_iff, eq_comm]
-  | negativeLong i =>
-    rw [rootWeight_negativeLong, Symplectic.diagonalRootDatum_root_negativeLong]
-    ext <;> simp [Finsupp.single_apply, Pi.single_apply, ULift.ext_iff, eq_comm]
-  | difference i j hij =>
-    rw [rootWeight_difference, Symplectic.diagonalRootDatum_root_difference]
-    ext <;> simp [Finsupp.single_apply, Pi.single_apply, ULift.ext_iff, eq_comm]
-  | positiveSum i j hij =>
-    rw [rootWeight_positiveSum, Symplectic.diagonalRootDatum_root_positiveSum]
-    ext <;> simp [Finsupp.single_apply, Pi.single_apply, ULift.ext_iff, eq_comm]
-  | negativeSum i j hij =>
-    rw [rootWeight_negativeSum, Symplectic.diagonalRootDatum_root_negativeSum]
-    ext <;> simp [Finsupp.single_apply, Pi.single_apply, ULift.ext_iff, eq_comm]
-
-end Root
-
 /-! ### Conjugation by a diagonal similitude -/
 
 section Conjugation
 
 variable {m : ℕ} {A : Type w} [CommRing A]
-
-/-- Conjugation by a diagonal similitude multiplies the entry `(b, c)` of a matrix by the value of
-`χ` at the difference of the two weights. -/
-private theorem entries_conj (χ : Multiplicative (Weight m) →* Aˣ)
-    (b c : Fin m ⊕ Fin m) {wt : Weight m} (h : letterWeight b - letterWeight c = wt) (x : A) :
-    ((diagonalTorusEntries χ (finSumFinEquiv b) : Aˣ) : A) * x *
-        ((diagonalTorusEntries χ (finSumFinEquiv c))⁻¹ : Aˣ) = (χ (.ofAdd wt) : A) * x := by
-  have hχ : χ (.ofAdd wt) = diagonalTorusEntries χ (finSumFinEquiv b) *
-      (diagonalTorusEntries χ (finSumFinEquiv c))⁻¹ := by
-    rw [← h, diagonalTorusEntries_apply, diagonalTorusEntries_apply, Equiv.symm_apply_apply,
-      Equiv.symm_apply_apply, ofAdd_sub, map_div, div_eq_mul_inv]
-  rw [hχ, Units.val_mul]
-  ring
 
 /-- **Conjugation of a root matrix by a diagonal similitude** multiplies its parameter by the value
 of the root. Here `χ` is a character of the weight lattice of the torus of `GSp₂ₘ`, and the diagonal
@@ -170,41 +78,15 @@ theorem diagonal_diagonalTorusEntries_mul_rootSubgroup_mul_inv
         (GeneralLinearGroup.diagonal (diagonalTorusEntries χ))⁻¹ =
       ((root.hom (R := A) (.ofAdd ((χ (.ofAdd (rootWeight root)) : A) * a)) :
         GLSymplecticFin m A) : GL (Fin (m + m)) A) := by
-  cases root <;>
-    simp only [RootSubgroupIndex.hom_positiveLong, RootSubgroupIndex.hom_negativeLong,
-      RootSubgroupIndex.hom_difference, RootSubgroupIndex.hom_positiveSum,
-      RootSubgroupIndex.hom_negativeSum, GLSymplecticFin.positiveLongRootTransvectionHom_apply,
-      GLSymplecticFin.negativeLongRootTransvectionHom_apply,
-      GLSymplecticFin.differenceShortRootHom_apply, GLSymplecticFin.positiveSumShortRootHom_apply,
-      GLSymplecticFin.negativeSumShortRootHom_apply, toAdd_ofAdd,
-      GLSymplecticFin.coe_positiveLongRootTransvectionUnit,
-      GLSymplecticFin.coe_negativeLongRootTransvectionUnit,
-      GLSymplecticFin.coe_differenceShortRootUnit, GLSymplecticFin.coe_positiveSumShortRootUnit,
-      GLSymplecticFin.coe_negativeSumShortRootUnit, ← conj_mul, diagGL_mul_transvectionUnit_mul_inv]
-  case positiveLong i =>
-    rw [entries_conj χ (.inl i) (.inr i) (wt := rootWeight (.positiveLong i)) rfl]
-  case negativeLong i =>
-    rw [entries_conj χ (.inr i) (.inl i) (wt := rootWeight (.negativeLong i)) rfl]
-  case difference i j hij =>
-    have h : letterWeight (.inr j) - letterWeight (.inr i) = rootWeight (.difference i j hij) := by
-      rw [rootWeight_difference, letterWeight_inr, letterWeight_inr, sub_eq_sub_iff_add_eq_add,
-        add_comm, standardWeight_add_pairedWeight, standardWeight_add_pairedWeight]
-    rw [entries_conj χ (.inl i) (.inl j) (wt := rootWeight (.difference i j hij)) rfl,
-      entries_conj χ (.inr j) (.inr i) h, mul_neg]
-  case positiveSum i j hij =>
-    have h : letterWeight (.inl j) - letterWeight (.inr i) = rootWeight (.positiveSum i j hij) := by
-      rw [rootWeight_positiveSum, letterWeight_inl, letterWeight_inr,
-        ← standardWeight_add_pairedWeight i]
-      abel
-    rw [entries_conj χ (.inl i) (.inr j) (wt := rootWeight (.positiveSum i j hij)) rfl,
-      entries_conj χ (.inl j) (.inr i) h]
-  case negativeSum i j hij =>
-    have h : letterWeight (.inr j) - letterWeight (.inl i) = rootWeight (.negativeSum i j hij) := by
-      rw [rootWeight_negativeSum, letterWeight_inl, letterWeight_inr,
-        ← standardWeight_add_pairedWeight j]
-      abel
-    rw [entries_conj χ (.inr i) (.inl j) (wt := rootWeight (.negativeSum i j hij)) rfl,
-      entries_conj χ (.inr j) (.inl i) h]
+  have hroot : root.coefficient (Matrix.of fun x y ↦ diagonalTorusEntries χ (finSumFinEquiv x) /
+      diagonalTorusEntries χ (finSumFinEquiv y)) = χ (.ofAdd (rootWeight root)) := by
+    rw [rootWeight_eq_coefficient]
+    cases root <;> simp only [RootSubgroupIndex.coefficient_positiveLong,
+      RootSubgroupIndex.coefficient_negativeLong, RootSubgroupIndex.coefficient_difference,
+      RootSubgroupIndex.coefficient_positiveSum, RootSubgroupIndex.coefficient_negativeSum,
+      Matrix.of_apply, diagonalTorusEntries_apply, Equiv.symm_apply_apply, ofAdd_sub, map_div]
+  rw [GLSymplecticFin.diagGL_mul_rootSubgroup_mul_inv root
+    (diagonalTorusEntries_castAdd_mul_addNat χ) a, hroot]
 
 end Conjugation
 
@@ -235,7 +117,7 @@ theorem rootSubgroupCoordinateMap_surjective :
   exact (Symplectic.rootSubgroupCoordinateMap_surjective R root).comp
     (ConstantFormSimilitude.kernelInclusionCoordinateMap_surjective R (m + m) (JFin m R))
 
-variable {R} {A : Type u} [CommRing A] [Algebra R A]
+variable {R} {A : Type w} [CommRing A] [Algebra R A]
 
 /-- **A root subgroup of `GSp₂ₘ` on points**: the parameter `a` goes to the similitude
 `(x_α(a), 1)`. -/
@@ -245,23 +127,56 @@ theorem coe_pointsMulEquiv_mapDomain_rootSubgroupCoordinateMap
         GL (Fin (m + m)) A × Aˣ) =
       (((root.hom (R := A) (gaPointsMulEquiv (R := R) (A := A) q) : GLSymplecticFin m A) :
         GL (Fin (m + m)) A), 1) := by
-  have hq : BialgHom.mapDomain (A := A) (rootSubgroupCoordinateMap R root).hom q =
-      (CommHopfAlgCat.Hom.mapPointsFunctor
-        (ConstantFormSimilitude.kernelInclusionCoordinateMap R (m + m) (JFin m R))).app
-          (CommAlgCat.of R A) (Symplectic.rootSubgroupPoints root q) := by
-    rw [rootSubgroupCoordinateMap_def, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
-      MonoidHom.comp_apply,
-      ← Symplectic.mapPointsFunctor_rootSubgroupCoordinateMap_app root (CommAlgCat.of R A) q]
+  have hq : BialgHom.mapDomain (A := A) (Symplectic.rootSubgroupCoordinateMap root).hom q =
+      Symplectic.rootSubgroupPoints root q :=
     -- The components of `mapPointsFunctor` are the maps `BialgHom.mapDomain` by definition.
-    rfl
-  rw [hq]
-  refine (ConstantFormSimilitude.coe_pointsMulEquiv_mapPointsFunctor_kernelInclusionCoordinateMap
-    R (m + m) (JFin m R) (CommAlgCat.of R A) (Symplectic.rootSubgroupPoints root q)).trans ?_
+    Symplectic.mapPointsFunctor_rootSubgroupCoordinateMap_app root (CommAlgCat.of R A) q
+  rw [rootSubgroupCoordinateMap_def, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
+    MonoidHom.comp_apply, hq]
+  refine (ConstantFormSimilitude.coe_pointsMulEquiv_mapDomain_kernelInclusionCoordinateMap
+    (Symplectic.rootSubgroupPoints root q)).trans ?_
   refine congrArg₂ Prod.mk ?_ rfl
   rw [GeneralLinear.coe_hopfIdealPointsSubgroupMulEquiv_apply]
   refine (Symplectic.pointsMulEquiv_coe (R := R) (m := m)
     (Symplectic.rootSubgroupPoints root q)).trans ?_
   rw [Symplectic.pointsMulEquiv_rootSubgroupPoints]
+
+variable (R) in
+/-- A root subgroup sends the matrix coordinates to the entries of the root matrix with the
+coordinate of `𝔾ₐ` as parameter. -/
+theorem rootSubgroupCoordinateMap_matrixCoord :
+    (ConstantFormSimilitude.matrixCoord R (m + m)).map (fun x ↦
+      (rootSubgroupCoordinateMap R root).hom
+        ((ConstantFormSimilitude.coordinateMap R (m + m) (JFin m R)).hom x)) =
+      (((root.hom (R := AdditiveGroup.coordinateHopfAlgebra R)
+        (.ofAdd (SymmetricAlgebra.ι R R 1)) : GLSymplecticFin m _) :
+          GL (Fin (m + m)) (AdditiveGroup.coordinateHopfAlgebra R)) : Matrix _ _ _) := by
+  have h := coe_pointsMulEquiv_mapDomain_rootSubgroupCoordinateMap (R := R) root
+    (toConv (AlgHom.id R (AdditiveGroup.coordinateHopfAlgebra R)))
+  have hga : AdditiveGroup.gaPointsMulEquiv (R := R)
+      (toConv (AlgHom.id R (AdditiveGroup.coordinateHopfAlgebra R))) =
+        .ofAdd (SymmetricAlgebra.ι R R 1) := by
+    apply Multiplicative.toAdd.injective
+    rw [AdditiveGroup.toAdd_gaPointsMulEquiv, ofConv_toConv, AlgHom.id_apply, toAdd_ofAdd]
+  rw [hga] at h
+  have h₁ := (ConstantFormSimilitude.pointsMulEquiv_fst R (m + m) (JFin m R) _).symm.trans
+    (congrArg (fun p ↦ p.1.val) h)
+  simpa only [BialgHom.mapDomain_apply_apply, AlgHom.id_apply] using h₁
+
+variable (R) in
+/-- A root subgroup sends the multiplier to `1`. -/
+@[simp]
+theorem rootSubgroupCoordinateMap_multiplierCoord :
+    (rootSubgroupCoordinateMap R root).hom
+      ((ConstantFormSimilitude.coordinateMap R (m + m) (JFin m R)).hom
+        (ConstantFormSimilitude.multiplierCoord R (m + m))) = 1 := by
+  have h := coe_pointsMulEquiv_mapDomain_rootSubgroupCoordinateMap (R := R) root
+    (toConv (AlgHom.id R (AdditiveGroup.coordinateHopfAlgebra R)))
+  have h₂ := congrArg (fun p ↦ (p.2 : AdditiveGroup.coordinateHopfAlgebra R)) h
+  have h₃ := (ConstantFormSimilitude.pointsMulEquiv_snd R (m + m) (JFin m R) _).symm.trans h₂
+  rwa [ConstantFormSimilitude.multiplierCoordinateMap_def, BialgHom.mapDomain_apply_apply,
+    ofConv_toConv, AlgHom.id_apply, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply,
+    ← ConstantFormSimilitude.multiplierCoord_def, Units.val_one] at h₃
 
 /-- **The diagonal torus of `GSp₂ₘ` acts on a root subgroup through its root**, on points:
 `t x_α(a) = x_α(α(t) a) t`. -/

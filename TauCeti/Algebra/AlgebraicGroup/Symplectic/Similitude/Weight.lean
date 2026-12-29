@@ -65,6 +65,9 @@ The roots, coroots and root order are not built anew: they are those of the base
   `TauCeti.SymplecticSimilitude.centralDegree_eq_of_rootLE`: comparable weights have the same
   central degree.
 * `TauCeti.SymplecticSimilitude.letterWeight`: the `2g` letters `eᵢ` and `e_t - eᵢ`.
+* `TauCeti.SymplecticSimilitude.rootWeight`: the root belonging to a root subgroup of `GSp₂g`, a
+  difference of two letters, with `TauCeti.SymplecticSimilitude.toGspCharacterLattice_rootWeight`:
+  these are the roots of `TauCeti.gspRootDatum`.
 * `TauCeti.SymplecticSimilitude.coneValue`: `h(m, u) = m + ∑ᵢ min(uᵢ, 0)`, with its
   superadditivity `TauCeti.SymplecticSimilitude.coneValue_add_coneValue_le`.
 * `TauCeti.SymplecticSimilitude.positiveCone`: the additive monoid of weights with `h ≥ 0`, with
@@ -85,6 +88,7 @@ The roots, coroots and root order are not built anew: they are those of the base
 public section
 
 open Function
+open TauCeti.GLSymplecticFin (RootSubgroupIndex)
 
 namespace TauCeti.SymplecticSimilitude
 
@@ -418,7 +422,7 @@ theorem centralDegree_eq_of_rootLE {μ lam : Weight g} (h : rootLE μ lam) :
   rw [map_sub, sub_eq_zero] at this
   exact this.symm
 
-/-! ### The letters and the cone value -/
+/-! ### The letters -/
 
 /-- **The weights of the standard representation of `GSp₂g`** on its symplectic basis: `eᵢ` on
 `inl i`, the weight of `eᵢ`, and `e_t - eᵢ` on `inr i`, the weight of `fᵢ`. Their monomials are
@@ -437,28 +441,94 @@ theorem letterWeight_inr (i : Fin g) : letterWeight (.inr i) = pairedWeight i :=
 /-- **The `2g` letters have pairwise distinct weights.** -/
 theorem letterWeight_injective : Injective (letterWeight : Fin g ⊕ Fin g → Weight g) := by
   -- The multiplier exponent separates the two blocks, and the vector part the letters of a block.
-  have hsingle {i j : Fin g} (h : (Pi.single i 1 : Fin g → ℤ) = Pi.single j 1) : i = j := by
-    by_contra hij
-    have h' := congrFun h i
-    rw [Pi.single_eq_same, Pi.single_eq_of_ne hij] at h'
-    exact one_ne_zero h'
   rintro (i | i) (j | j) h
-  · rw [letterWeight_inl, letterWeight_inl] at h
-    have h' := congrArg Prod.snd h
-    rw [standardWeight_snd, standardWeight_snd] at h'
-    rw [hsingle h']
-  · rw [letterWeight_inl, letterWeight_inr] at h
-    have h' := congrArg Prod.fst h
-    rw [standardWeight_fst, pairedWeight_fst] at h'
-    exact absurd h' zero_ne_one
-  · rw [letterWeight_inl, letterWeight_inr] at h
-    have h' := congrArg Prod.fst h
-    rw [standardWeight_fst, pairedWeight_fst] at h'
-    exact absurd h' one_ne_zero
-  · rw [letterWeight_inr, letterWeight_inr] at h
-    have h' := congrArg Prod.snd h
-    rw [pairedWeight_snd, pairedWeight_snd] at h'
-    rw [hsingle (neg_injective h')]
+  · exact congrArg _ (Pi.single_left_injective one_ne_zero (by simpa using congrArg Prod.snd h))
+  · simpa using congrArg Prod.fst h
+  · simpa using congrArg Prod.fst h
+  · exact congrArg _ (Pi.single_left_injective one_ne_zero (by simpa using congrArg Prod.snd h))
+
+/-! ### The roots of the root subgroups -/
+
+/-- **The root of `GSp₂g`** belonging to a root subgroup of `Sp₂g`, in the weight lattice of the
+diagonal torus of `GSp₂g`: the difference of the weights of the two basis vectors `a`, `b` such that
+the root matrix has its parameter at the entry `(a, b)`. -/
+def rootWeight : RootSubgroupIndex g → Weight g
+  | .positiveLong i => letterWeight (.inl i) - letterWeight (.inr i)
+  | .negativeLong i => letterWeight (.inr i) - letterWeight (.inl i)
+  | .difference i j _ => letterWeight (.inl i) - letterWeight (.inl j)
+  | .positiveSum i j _ => letterWeight (.inl i) - letterWeight (.inr j)
+  | .negativeSum i j _ => letterWeight (.inr i) - letterWeight (.inl j)
+
+/-- The root is the coefficient, in the sense of
+`TauCeti.GLSymplecticFin.RootSubgroupIndex.coefficient`, of the matrix of differences of letters. -/
+theorem rootWeight_eq_coefficient (root : RootSubgroupIndex g) :
+    rootWeight root = root.coefficient (Matrix.of fun a b ↦ letterWeight a - letterWeight b) := by
+  cases root <;> simp [rootWeight]
+
+/-- The root of the positive long root subgroup is `2eᵢ - e_t`. -/
+theorem rootWeight_positiveLong (i : Fin g) :
+    rootWeight (.positiveLong i) = 2 • standardWeight i - multiplierWeight g := by
+  rw [← standardWeight_add_pairedWeight i, rootWeight, letterWeight_inl, letterWeight_inr]
+  abel
+
+/-- The root of the negative long root subgroup is `e_t - 2eᵢ`. -/
+theorem rootWeight_negativeLong (i : Fin g) :
+    rootWeight (.negativeLong i) = multiplierWeight g - 2 • standardWeight i := by
+  rw [← standardWeight_add_pairedWeight i, rootWeight, letterWeight_inl, letterWeight_inr]
+  abel
+
+/-- The root of the difference root subgroup is `eᵢ - eⱼ`. -/
+theorem rootWeight_difference {i j : Fin g} (hij : i ≠ j) :
+    rootWeight (.difference i j hij) = standardWeight i - standardWeight j := by
+  rw [rootWeight, letterWeight_inl, letterWeight_inl]
+
+/-- The root of the positive sum root subgroup is `eᵢ + eⱼ - e_t`. -/
+theorem rootWeight_positiveSum {i j : Fin g} (hij : i < j) :
+    rootWeight (.positiveSum i j hij) =
+      standardWeight i + standardWeight j - multiplierWeight g := by
+  rw [← standardWeight_add_pairedWeight j, rootWeight, letterWeight_inl, letterWeight_inr]
+  abel
+
+/-- The root of the negative sum root subgroup is `e_t - eᵢ - eⱼ`. -/
+theorem rootWeight_negativeSum {i j : Fin g} (hij : i < j) :
+    rootWeight (.negativeSum i j hij) =
+      multiplierWeight g - (standardWeight i + standardWeight j) := by
+  rw [← standardWeight_add_pairedWeight i, rootWeight, letterWeight_inl, letterWeight_inr]
+  abel
+
+/-- The weight of the opposite root is the negative of the weight of the root. -/
+@[simp]
+theorem rootWeight_opposite (root : RootSubgroupIndex g) :
+    rootWeight root.opposite = -rootWeight root := by
+  cases root <;> simp only [RootSubgroupIndex.opposite_positiveLong,
+    RootSubgroupIndex.opposite_negativeLong, RootSubgroupIndex.opposite_difference,
+    RootSubgroupIndex.opposite_positiveSum, RootSubgroupIndex.opposite_negativeSum,
+    rootWeight_positiveLong, rootWeight_negativeLong, rootWeight_difference,
+    rootWeight_positiveSum, rootWeight_negativeSum] <;> abel
+
+/-- **The roots of the root subgroups are the roots of `TauCeti.gspRootDatum`**, under the
+identification of the weight lattice with the lattice of the root datum. -/
+theorem toGspCharacterLattice_rootWeight (root : RootSubgroupIndex g) :
+    toGspCharacterLattice.{u} g (rootWeight root) = (gspRootDatum.{u} g).root root := by
+  rw [gspRootDatum_root]
+  cases root with
+  | positiveLong i =>
+    rw [rootWeight_positiveLong, Symplectic.diagonalRootDatum_root_positiveLong]
+    ext <;> simp [Finsupp.single_apply, Pi.single_apply, ULift.ext_iff, eq_comm]
+  | negativeLong i =>
+    rw [rootWeight_negativeLong, Symplectic.diagonalRootDatum_root_negativeLong]
+    ext <;> simp [Finsupp.single_apply, Pi.single_apply, ULift.ext_iff, eq_comm]
+  | difference i j hij =>
+    rw [rootWeight_difference, Symplectic.diagonalRootDatum_root_difference]
+    ext <;> simp [Finsupp.single_apply, Pi.single_apply, ULift.ext_iff, eq_comm]
+  | positiveSum i j hij =>
+    rw [rootWeight_positiveSum, Symplectic.diagonalRootDatum_root_positiveSum]
+    ext <;> simp [Finsupp.single_apply, Pi.single_apply, ULift.ext_iff, eq_comm]
+  | negativeSum i j hij =>
+    rw [rootWeight_negativeSum, Symplectic.diagonalRootDatum_root_negativeSum]
+    ext <;> simp [Finsupp.single_apply, Pi.single_apply, ULift.ext_iff, eq_comm]
+
+/-! ### The cone value -/
 
 /-- **The cone value** `h(m, u) = m + ∑ᵢ min(uᵢ, 0)` of the weight `(m, u)`, that is of the
 monomial `t^m z₁^u₁ ⋯ z_g^u_g`. It is the least value of `m + ∑_{i ∈ S} uᵢ` over the sets `S` of

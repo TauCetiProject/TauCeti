@@ -8,8 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Tangent
-public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.RootSubgroup
+public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Root.Subgroup
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.DiagonalTorus.RootLine
+import TauCeti.Algebra.AlgebraicGroup.Symplectic.RootSubgroup.Differential
 
 /-!
 # The Lie algebra of `GSp₂ₘ`
@@ -104,45 +105,9 @@ end Symmetry
 
 section RootSubgroup
 
-variable (R) (root : RootSubgroupIndex m)
-
-/-- A root subgroup sends the matrix coordinates to the entries of the root matrix with the
-coordinate of `𝔾ₐ` as parameter. -/
-private theorem rootSubgroupCoordinateMap_matrixCoord :
-    (ConstantFormSimilitude.matrixCoord R (m + m)).map (fun x ↦
-      (rootSubgroupCoordinateMap R root).hom
-        ((ConstantFormSimilitude.coordinateMap R (m + m) (JFin m R)).hom x)) =
-      (((root.hom (R := AdditiveGroup.coordinateHopfAlgebra R)
-        (.ofAdd (SymmetricAlgebra.ι R R 1)) : GLSymplecticFin m _) :
-          GL (Fin (m + m)) (AdditiveGroup.coordinateHopfAlgebra R)) : Matrix _ _ _) := by
-  have h := coe_pointsMulEquiv_mapDomain_rootSubgroupCoordinateMap (R := R) root
-    (toConv (AlgHom.id R (AdditiveGroup.coordinateHopfAlgebra R)))
-  have hga : AdditiveGroup.gaPointsMulEquiv (R := R)
-      (toConv (AlgHom.id R (AdditiveGroup.coordinateHopfAlgebra R))) =
-        .ofAdd (SymmetricAlgebra.ι R R 1) := by
-    apply Multiplicative.toAdd.injective
-    rw [AdditiveGroup.toAdd_gaPointsMulEquiv, ofConv_toConv, AlgHom.id_apply, toAdd_ofAdd]
-  rw [hga] at h
-  have h₁ := (ConstantFormSimilitude.pointsMulEquiv_fst R (m + m) (JFin m R) _).symm.trans
-    (congrArg (fun p ↦ p.1.val) h)
-  simp only [BialgHom.mapDomain_apply_apply] at h₁
-  exact h₁
-
-/-- A root subgroup sends the multiplier to `1`. -/
-private theorem rootSubgroupCoordinateMap_multiplierCoord :
-    (rootSubgroupCoordinateMap R root).hom
-      ((ConstantFormSimilitude.coordinateMap R (m + m) (JFin m R)).hom
-        (ConstantFormSimilitude.multiplierCoord R (m + m))) = 1 := by
-  have h := coe_pointsMulEquiv_mapDomain_rootSubgroupCoordinateMap (R := R) root
-    (toConv (AlgHom.id R (AdditiveGroup.coordinateHopfAlgebra R)))
-  have h₂ := congrArg (fun p ↦ (p.2 : AdditiveGroup.coordinateHopfAlgebra R)) h
-  have h₃ := (ConstantFormSimilitude.pointsMulEquiv_snd R (m + m) (JFin m R) _).symm.trans h₂
-  rw [ConstantFormSimilitude.multiplierCoordinateMap_def, BialgHom.mapDomain_apply_apply] at h₃
-  rw [ConstantFormSimilitude.multiplierCoord_def]
-  exact h₃.trans Units.val_one
-
-variable {R} (d : Derivation R (AdditiveGroup.coordinateHopfAlgebra R)
-  (Bialgebra.CounitAlgebra R (AdditiveGroup.coordinateHopfAlgebra R) B))
+variable (root : RootSubgroupIndex m)
+  (d : Derivation R (AdditiveGroup.coordinateHopfAlgebra R)
+    (Bialgebra.CounitAlgebra R (AdditiveGroup.coordinateHopfAlgebra R) B))
 
 /-- **The differential of a root subgroup of `GSp₂ₘ`** has the standard root matrix. -/
 theorem submatrix_tangentMatrix_rootSubgroup :
@@ -158,17 +123,7 @@ theorem submatrix_tangentMatrix_rootSubgroup :
     algEquivSelf_derivationComp_apply]
   refine (congrArg (fun x ↦ Bialgebra.CounitAlgebra.algEquivSelf R
     (AdditiveGroup.coordinateHopfAlgebra R) B (d x)) hcoord).trans ?_
-  have hconst : d ((1 : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m)
-      (AdditiveGroup.coordinateHopfAlgebra R)) a b) = 0 := by
-    by_cases hab : a = b <;> simp [Matrix.one_apply, hab]
-  rw [Matrix.add_apply, map_add, hconst, zero_add]
-  let f : AdditiveGroup.coordinateHopfAlgebra R →+ B :=
-    ((Bialgebra.CounitAlgebra.algEquivSelf R
-      (AdditiveGroup.coordinateHopfAlgebra R) B).toAddMonoidHom).comp
-        d.toLinearMap.toAddMonoidHom
-  have hf := congrFun (congrFun (root.map_tangentMatrix f (SymmetricAlgebra.ι R R 1)) a) b
-  rw [AdditiveGroup.gaTangentLinearEquiv_apply]
-  exact hf
+  exact Symplectic.algEquivSelf_derivation_one_add_tangentMatrix_apply root d a b
 
 /-- The differential of a root subgroup of `GSp₂ₘ` has scalar zero. -/
 theorem tangentMultiplier_rootSubgroup :
@@ -185,77 +140,7 @@ end RootSubgroup
 
 section Torus
 
-variable (R m) in
-/-- The coordinate ring of the split torus of rank `m + 1`. -/
-private abbrev TorusRing := MonoidAlgebra R (Multiplicative (ULift.{u} (Fin (m + 1)) →₀ ℤ))
-
-/-- The diagonal torus sends the matrix coordinates to the entries of the diagonal matrix of the
-characters `letterWeight`. -/
-private theorem splitTorusCoordinateMap_matrixCoord :
-    (ConstantFormSimilitude.matrixCoord R (m + m)).map (fun x ↦
-      (splitTorusCoordinateMap R m).hom
-        ((ConstantFormSimilitude.coordinateMap R (m + m) (JFin m R)).hom x)) =
-      Matrix.diagonal fun k ↦ (MonoidAlgebra.single
-        (.ofAdd (weightEquiv.{u} m (letterWeight (finSumFinEquiv.symm k)))) 1 : TorusRing R m) := by
-  refine Matrix.ext fun i j ↦ ?_
-  have h := congrArg (weightCoordinateIso R m).hom.hom
-    (congrFun (congrFun (diagonalTorusCoordinateMap_matrixCoord (R := R) (g := m)) i) j)
-  rw [Matrix.map_apply] at h
-  rw [Matrix.map_apply, splitTorusCoordinateMap_def, _root_.CommHopfAlgCat.hom_comp,
-    BialgHom.coe_comp, Function.comp_apply, h]
-  obtain rfl | hij := eq_or_ne i j
-  · rw [Matrix.diagonal_apply_eq, Matrix.diagonal_apply_eq]
-    -- `exact`, since the two sides differ in the instances on the character group.
-    exact weightCoordinateIso_hom_single R m _ 1
-  · rw [Matrix.diagonal_apply_ne _ hij, Matrix.diagonal_apply_ne _ hij, map_zero]
-
-/-- The diagonal torus sends the multiplier to the character `e_t`. -/
-private theorem splitTorusCoordinateMap_multiplierCoord :
-    (splitTorusCoordinateMap R m).hom
-      ((ConstantFormSimilitude.coordinateMap R (m + m) (JFin m R)).hom
-        (ConstantFormSimilitude.multiplierCoord R (m + m))) =
-      (MonoidAlgebra.single (.ofAdd (weightEquiv.{u} m (multiplierWeight m))) 1 :
-        TorusRing R m) := by
-  have h := diagonalTorusCoordinateMap_multiplier (R := R) (g := m)
-  rw [ConstantFormSimilitude.multiplierCoordinateMap_def, _root_.CommHopfAlgCat.hom_comp,
-    BialgHom.coe_comp, Function.comp_apply, ← ConstantFormSimilitude.multiplierCoord_def] at h
-  rw [splitTorusCoordinateMap_def, _root_.CommHopfAlgCat.hom_comp, BialgHom.coe_comp,
-    Function.comp_apply, h]
-  -- `exact`, since the two sides differ in the instances on the character group.
-  exact weightCoordinateIso_hom_single R m _ 1
-
-/-- The value of a tangent vector of the split torus on a character. -/
-private noncomputable def characterValue
-    (d : Derivation R (TorusRing R m) (Bialgebra.CounitAlgebra R (TorusRing R m) B))
-    (wt : Weight m) : B :=
-  Bialgebra.CounitAlgebra.algEquivSelf R (TorusRing R m) B
-    (d (MonoidAlgebra.single (.ofAdd (weightEquiv.{u} m wt)) 1))
-
-private theorem characterValue_add
-    (d : Derivation R (TorusRing R m) (Bialgebra.CounitAlgebra R (TorusRing R m) B))
-    (wt wt' : Weight m) :
-    characterValue d (wt + wt') = characterValue d wt + characterValue d wt' := by
-  have hs : (MonoidAlgebra.single (.ofAdd (weightEquiv.{u} m (wt + wt'))) 1 : TorusRing R m) =
-      MonoidAlgebra.single (.ofAdd (weightEquiv.{u} m wt)) 1 *
-        MonoidAlgebra.single (.ofAdd (weightEquiv.{u} m wt')) 1 := by
-    rw [MonoidAlgebra.single_mul_single, mul_one, map_add, ofAdd_add]
-  rw [characterValue, characterValue, characterValue, hs,
-    Bialgebra.CounitAlgebra.algEquivSelf_apply_mul, MonoidAlgebra.counit_single,
-    MonoidAlgebra.counit_single, Bialgebra.counit_one, map_one, one_mul, one_mul, add_comm]
-
 variable (v : ULift.{u} (Fin (m + 1)) → B)
-
-private theorem characterValue_multiplierWeight :
-    characterValue ((SplitTorus.tangentLinearEquiv (R := R) (B := B)).symm v)
-      (multiplierWeight m) = v (ULift.up 0) := by
-  rw [characterValue, weightEquiv_multiplierWeight, ← SplitTorus.tangentLinearEquiv_apply,
-    LinearEquiv.apply_symm_apply]
-
-private theorem characterValue_standardWeight (i : Fin m) :
-    characterValue ((SplitTorus.tangentLinearEquiv (R := R) (B := B)).symm v)
-      (standardWeight i) = v (ULift.up i.succ) := by
-  rw [characterValue, weightEquiv_standardWeight, ← SplitTorus.tangentLinearEquiv_apply,
-    LinearEquiv.apply_symm_apply]
 
 /-- **The differential of the diagonal torus of `GSp₂ₘ`.** The tangent vector with coordinates
 `(v₀, v₁, …, vₘ)` goes to `diag(v₁, …, vₘ, v₀ - v₁, …, v₀ - vₘ)`. -/
@@ -271,17 +156,16 @@ theorem submatrix_tangentMatrix_splitTorus :
   rw [Matrix.map_apply, ConstantFormSimilitude.matrixCoord_def, Matrix.map_apply] at hcoord
   rw [Matrix.submatrix_apply, ConstantFormSimilitude.tangentMatrix_apply,
     algEquivSelf_derivationComp_apply]
-  refine (congrArg (fun x ↦ Bialgebra.CounitAlgebra.algEquivSelf R (TorusRing R m) B
+  refine (congrArg (fun x ↦ Bialgebra.CounitAlgebra.algEquivSelf R _ B
     ((SplitTorus.tangentLinearEquiv (R := R) (B := B)).symm v x)) hcoord).trans ?_
   obtain rfl | hab := eq_or_ne a b
   · rw [Matrix.diagonal_apply_eq, Matrix.diagonal_apply_eq, Equiv.symm_apply_apply,
-      ← characterValue]
+      SplitTorus.algEquivSelf_tangentLinearEquiv_symm_single, toAdd_ofAdd]
     rcases a with i | i
-    · rw [letterWeight_inl, characterValue_standardWeight, Sum.elim_inl]
-    · rw [letterWeight_inr, Sum.elim_inr, eq_sub_iff_add_eq,
-        ← characterValue_standardWeight (R := R) v i,
-        ← characterValue_add, add_comm (pairedWeight i), standardWeight_add_pairedWeight,
-        characterValue_multiplierWeight]
+    · simp [weightEquiv_standardWeight]
+    · rw [letterWeight_inr, weightEquiv_pairedWeight,
+        Finsupp.sum_sub_index fun _ _ _ ↦ sub_smul _ _ _]
+      simp
   · rw [Matrix.diagonal_apply_ne _ hab, Matrix.diagonal_apply_ne _
       (finSumFinEquiv.injective.ne hab), map_zero, map_zero]
 
@@ -290,9 +174,12 @@ theorem tangentMultiplier_splitTorus :
     tμ (derivationComp (B := B) (splitTorusCoordinateMap R m).hom
       ((SplitTorus.tangentLinearEquiv (R := R) (B := B)).symm v)) = v (ULift.up 0) := by
   rw [ConstantFormSimilitude.tangentMultiplier_apply, algEquivSelf_derivationComp_apply]
-  exact (congrArg (fun x ↦ Bialgebra.CounitAlgebra.algEquivSelf R (TorusRing R m) B
+  refine (congrArg (fun x ↦ Bialgebra.CounitAlgebra.algEquivSelf R _ B
     ((SplitTorus.tangentLinearEquiv (R := R) (B := B)).symm v x))
-      splitTorusCoordinateMap_multiplierCoord).trans (characterValue_multiplierWeight v)
+      splitTorusCoordinateMap_multiplierCoord).trans ?_
+  rw [SplitTorus.algEquivSelf_tangentLinearEquiv_symm_single, toAdd_ofAdd,
+    weightEquiv_multiplierWeight]
+  simp
 
 end Torus
 

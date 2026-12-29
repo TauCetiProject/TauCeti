@@ -129,6 +129,12 @@ theorem corootVector_negativeSum {i j : Fin m} (hij : i < j) :
     (negativeSum i j hij).corootVector = -(Pi.single i 1 + Pi.single j 1) :=
   (rfl)
 
+/-- The coroot of the opposite root is the negative of the coroot. -/
+@[simp]
+theorem corootVector_opposite (root : RootSubgroupIndex m) :
+    root.opposite.corootVector = -root.corootVector := by
+  cases root <;> simp
+
 /-- The exponents of the coroot of a root on the standard representation: `⟨eᵢ, α^∨⟩` at the first
 vector of the `i`-th hyperbolic pair, and `-⟨eᵢ, α^∨⟩` at the second. -/
 def corootExponent (root : RootSubgroupIndex m) : Fin m ⊕ Fin m → ℤ :=
@@ -145,6 +151,12 @@ theorem corootExponent_inl (root : RootSubgroupIndex m) (i : Fin m) :
 theorem corootExponent_inr (root : RootSubgroupIndex m) (i : Fin m) :
     root.corootExponent (.inr i) = -root.corootVector i :=
   (rfl)
+
+/-- The exponents of the coroot of the opposite root are the negatives of those of the coroot. -/
+@[simp]
+theorem corootExponent_opposite (root : RootSubgroupIndex m) :
+    root.opposite.corootExponent = -root.corootExponent := by
+  ext (i | i) <;> simp
 
 variable {A : Type*} [CommRing A]
 

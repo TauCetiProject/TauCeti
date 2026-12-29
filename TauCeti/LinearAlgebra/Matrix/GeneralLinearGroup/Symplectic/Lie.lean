@@ -87,20 +87,6 @@ theorem map_tangentMatrix {S : Type*} [CommRing S] (root : RootSubgroupIndex m)
       tangentMatrix_positiveSum, tangentMatrix_negativeSum, Matrix.map_add f f.map_add,
       Matrix.map_sub f f.map_sub, Matrix.map_single]
 
-/-- The parameter of the linear term is recoverable from one of its entries. -/
-theorem tangentMatrix_injective (root : RootSubgroupIndex m) :
-    Function.Injective (root.tangentMatrix (R := R)) := by
-  intro c d h
-  cases root with
-  | positiveLong i => simpa using congrFun (congrFun h (.inl i)) (.inr i)
-  | negativeLong i => simpa using congrFun (congrFun h (.inr i)) (.inl i)
-  | difference i j hij =>
-      simpa using congrFun (congrFun h (.inl i)) (.inl j)
-  | positiveSum i j hij =>
-      simpa [hij.ne] using congrFun (congrFun h (.inl i)) (.inr j)
-  | negativeSum i j hij =>
-      simpa [hij.ne] using congrFun (congrFun h (.inr i)) (.inl j)
-
 section Coefficient
 
 variable {α : Type*}
@@ -141,7 +127,22 @@ theorem coefficient_negativeSum (N : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) 
 
 end Coefficient
 
+/-- The coefficient of a root in its own root matrix is the parameter. -/
+@[simp]
+theorem coefficient_tangentMatrix (root : RootSubgroupIndex m) (c : R) :
+    root.coefficient (root.tangentMatrix c) = c := by
+  cases root with
+  | positiveLong i | negativeLong i => simp
+  | difference i j hij => simp
+  | positiveSum i j hij | negativeSum i j hij => simp [hij.ne]
+
+/-- The parameter of the linear term is recoverable from one of its entries. -/
+theorem tangentMatrix_injective (root : RootSubgroupIndex m) :
+    Function.Injective (root.tangentMatrix (R := R)) :=
+  Function.LeftInverse.injective (g := root.coefficient) root.coefficient_tangentMatrix
+
 /-- A root matrix has zero diagonal. -/
+@[simp]
 theorem tangentMatrix_apply_self (root : RootSubgroupIndex m) (c : R) (x : Fin m ⊕ Fin m) :
     root.tangentMatrix c x x = 0 := by
   cases root <;> cases x <;> simp [Matrix.single_apply] <;> grind
