@@ -57,12 +57,6 @@ theorem smoothOfRelativeDimension_of_etaleCharts
     dsimp only [g]
     rw [HasRingHomProperty.Spec_iff (P := @Etale), CommRingCat.hom_ofHom]
     exact c.val.etale_aeval
-  have : SmoothOfRelativeDimension d p := by
-    dsimp only [p]
-    rw [HasRingHomProperty.Spec_iff (P := @SmoothOfRelativeDimension d)]
-    apply RingHom.locally_of RingHom.isStandardSmoothOfRelativeDimension_respectsIso
-    rw [CommRingCat.hom_ofHom, RingHom.isStandardSmoothOfRelativeDimension_algebraMap]
-    infer_instance
   have hcomp : SmoothOfRelativeDimension (0 + d) (g ≫ p) := inferInstance
   -- The composite of the two affine structure maps is the chart's structural map.
   have hgp : g ≫ p = Spec.map (CommRingCat.ofHom (algebraMap R c.val.R)) := by
