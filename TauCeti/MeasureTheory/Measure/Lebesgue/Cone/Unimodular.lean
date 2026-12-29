@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import TauCeti.LinearAlgebra.Matrix.Integer
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Cone.Basic
-import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Convex.Join
@@ -18,7 +17,8 @@ import TauCeti.Analysis.Convex.Join
 Let `F` be a measurable subset of `ℝⁿ⁺¹ = Fin (n + 1) → ℝ` lying in the hyperplane
 `⟨ν, ·⟩ = c` of an integer vector `ν`, and let `A` be `n` integer rows completing `ν` to an
 integer matrix `(ν; A)` of determinant `±1`. The rows of `A` are coordinates on the hyperplane,
-and in them `F` becomes the set `realLatticeMap A '' F` of `ℝⁿ`. For every point `p`, the cone
+and in them `F` becomes the set `realLatticeMap A '' F` of `ℝⁿ`
+(`TauCeti.realLatticeMap`). For every point `p`, the cone
 `convexJoin ℝ {p} F` with apex `p` over `F` has volume
 
 `vol (convexJoin ℝ {p} F) = |c - ⟨ν, p⟩| vol (realLatticeMap A '' F) / (n + 1)`
@@ -36,7 +36,7 @@ formula for a base in a coordinate hyperplane `y₀ = c`
 automorphism `L` of `ℝⁿ⁺¹` scales volumes by `|det L|` and carries cones to cones, so if the first
 coordinate of `L` is constant, equal to `c`, on `F`, then `|det L| vol (convexJoin ℝ {p} F)` is
 `|c - (L p)₀| / (n + 1)` times the volume of the image of `F` under the last `n` coordinates of
-`L` (`MeasureTheory.Measure.volume_convexJoin_singleton_eq_of_det_ne_zero`). For the integer
+`L` (`MeasureTheory.Measure.ofReal_abs_det_mul_volume_convexJoin_singleton_eq`). For the integer
 matrix `(ν; A)`, of determinant `±1`, this is the formula above.
 
 A base of dimension less than `n` has volume zero in these coordinates: an affine map sends a set
@@ -45,21 +45,14 @@ is null for every additive Haar measure
 (`MeasureTheory.Measure.addHaar_image_eq_zero_of_finrank_vectorSpan_lt`). So in the cone
 decomposition of a polytope only the cones over faces of dimension `n` contribute.
 
-## Main definitions
-
-* `TauCeti.realLatticeMap A`: the linear map `ℝ^ι → ℝ^κ` of an integer matrix with rows `A k`.
-
 ## Main results
 
-* `TauCeti.det_realLatticeMap`: the determinant of `realLatticeMap A` is that of `A`.
 * `MeasureTheory.Measure.volume_convexJoin_singleton_eq_of_forall_apply_zero_eq`: the volume of a
   cone over a base in the coordinate hyperplane `y₀ = c`.
-* `MeasureTheory.Measure.volume_convexJoin_singleton_eq_of_det_ne_zero`: the volume of a cone
+* `MeasureTheory.Measure.ofReal_abs_det_mul_volume_convexJoin_singleton_eq`: the volume of a cone
   over a base in a coordinate hyperplane of a linear automorphism.
 * `MeasureTheory.Measure.volume_convexJoin_singleton_eq_of_isUnit_det`: the volume of a cone over
   a base in the hyperplane `⟨ν, ·⟩ = c`, in the coordinates of a unimodular completion of `ν`.
-* `MeasureTheory.Measure.addHaar_image_eq_zero_of_finrank_vectorSpan_lt`: a set of dimension less
-  than that of the target has null image under an affine map.
 
 ## References
 
@@ -74,45 +67,7 @@ noncomputable section
 
 open Module Set
 
-namespace TauCeti
-
-variable {ι κ : Type*} [Fintype ι]
-
-/-- The linear map `ℝ^ι → ℝ^κ` of the integer matrix with rows `A k`, sending `y` to the vector
-of the weights `∑ i, A k i * y i`. It is the real extension of the homomorphism `ℤ^ι → ℤ^κ` of the
-same matrix. -/
-def realLatticeMap (A : κ → ι → ℤ) : (ι → ℝ) →ₗ[ℝ] κ → ℝ :=
-  ((Matrix.of A).map ((↑) : ℤ → ℝ)).mulVecLin
-
-@[simp]
-theorem realLatticeMap_apply (A : κ → ι → ℤ) (y : ι → ℝ) (k : κ) :
-    realLatticeMap A y k = ∑ i, (A k i : ℝ) * y i := by
-  simp [realLatticeMap, Matrix.mulVec, dotProduct]
-
-/-- The determinant of the linear map of a square integer matrix is the determinant of the
-matrix. -/
-theorem det_realLatticeMap [DecidableEq ι] (A : ι → ι → ℤ) :
-    LinearMap.det (realLatticeMap A) = (Matrix.of A).det := by
-  rw [realLatticeMap, Matrix.det_mulVecLin, Int.cast_det]
-
-end TauCeti
-
 namespace MeasureTheory.Measure
-
-/-- Under an affine map `f : E → W` of finite-dimensional real vector spaces, a set whose vector
-span has dimension less than that of `W` has an image of measure zero for every additive Haar
-measure on `W`: the image lies in a proper affine subspace. -/
-theorem addHaar_image_eq_zero_of_finrank_vectorSpan_lt {E W : Type*} [AddCommGroup E]
-    [Module ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup W] [NormedSpace ℝ W]
-    [MeasurableSpace W] [BorelSpace W] [FiniteDimensional ℝ W] (μ : Measure W)
-    [μ.IsAddHaarMeasure] (f : E →ᵃ[ℝ] W) {S : Set E}
-    (hS : finrank ℝ (vectorSpan ℝ S) < finrank ℝ W) : μ (f '' S) = 0 := by
-  refine measure_mono_null (subset_affineSpan ℝ _) (addHaar_affineSubspace μ _ fun htop ↦ ?_)
-  have hle : finrank ℝ (vectorSpan ℝ (f '' S)) ≤ finrank ℝ (vectorSpan ℝ S) := by
-    rw [← AffineMap.map_vectorSpan]
-    exact Submodule.finrank_map_le _ _
-  rw [AffineSubspace.vectorSpan_eq_top_of_affineSpan_eq_top ℝ W W htop, finrank_top] at hle
-  exact (hle.trans_lt hS).false
 
 variable {n : ℕ}
 
@@ -171,7 +126,7 @@ and `F` a measurable set on which the first coordinate of `L` is constant, equal
 apex `p`, the cone `convexJoin ℝ {p} F` has volume `|c - (L p)₀| / (n + 1)` times the volume of
 the image of `F` under the last `n` coordinates of `L`, up to the factor `|det L|` by which `L`
 scales volumes. -/
-theorem volume_convexJoin_singleton_eq_of_det_ne_zero
+theorem ofReal_abs_det_mul_volume_convexJoin_singleton_eq
     {L : (Fin (n + 1) → ℝ) →ₗ[ℝ] Fin (n + 1) → ℝ} (hL : LinearMap.det L ≠ 0)
     (p : Fin (n + 1) → ℝ) {c : ℝ} {F : Set (Fin (n + 1) → ℝ)} (hF : MeasurableSet F)
     (hFc : ∀ y ∈ F, L y 0 = c) :
@@ -210,7 +165,7 @@ theorem volume_convexJoin_singleton_eq_of_isUnit_det {ν : Fin (n + 1) → ℤ}
   have hLA : (fun y (k : Fin n) ↦ L y k.succ) = TauCeti.realLatticeMap A := by
     ext y k
     simp [L]
-  have h := volume_convexJoin_singleton_eq_of_det_ne_zero
+  have h := ofReal_abs_det_mul_volume_convexJoin_singleton_eq
     (abs_ne_zero.1 (hdet.trans_ne one_ne_zero)) p hF (fun y hy ↦ (hL0 y).trans (hFc y hy))
   rwa [hdet, ENNReal.ofReal_one, one_mul, hL0, hLA] at h
 
