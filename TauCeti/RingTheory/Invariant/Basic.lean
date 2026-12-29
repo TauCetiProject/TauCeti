@@ -190,7 +190,8 @@ theorem _root_.Finset.isIntegral_of_mem_of_forall_smul_eq {R B G : Type*} [CommR
     IsIntegral R x := by
   obtain ⟨q, hq, -, hm⟩ := lifts_and_natDegree_eq_and_monic
     (s.prod_X_sub_C_mem_lifts_of_forall_smul_eq (R := R) hs) (monic_prod_X_sub_C id s)
-  exact ⟨q, hm, Polynomial.aeval_root_of_mapAlg_eq_multiset_prod_X_sub_C s.val hx hq⟩
+  refine ⟨q, hm, Polynomial.aeval_root_of_mapAlg_eq_multiset_prod_X_sub_C s.val hx ?_⟩
+  rw [Polynomial.mapAlg_eq_map, hq, Finset.prod_map_val]
 
 variable (R B G : Type*) [CommRing R] [CommRing B] [Algebra R B] [Group G] [MulSemiringAction G B]
   [SMulCommClass G R B] [Algebra.IsInvariant R B G] [FaithfulSMul R B]

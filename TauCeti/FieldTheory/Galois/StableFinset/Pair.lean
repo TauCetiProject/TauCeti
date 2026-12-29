@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.Galois.StableFinset.Basic
+public import Mathlib.FieldTheory.Galois.Basic
+public import TauCeti.RingTheory.Invariant.Basic
+import TauCeti.FieldTheory.Galois.IsGaloisGroup
 import Mathlib.Algebra.Pointwise.Stabilizer
 import TauCeti.FieldTheory.KrullTopology
 import TauCeti.FieldTheory.Galois.OpenSubgroup
@@ -78,7 +80,8 @@ theorem prod_X_sub_C_mem_lifts_or_exists_finrank_eq_two [IsGaloisGroup (L ≃ₐ
     exact (mul_smul σ u s).trans
       (congrArg (fun z : Finset L ↦ σ • z) (MulAction.mem_stabilizer_iff.mp hu'))
   refine .inr ⟨fixedField (MulAction.stabilizer (L ≃ₐ[K] L) s), ?_,
-    s.prod_X_sub_C_mem_lifts_fixedField fun _ ↦ MulAction.mem_stabilizer_iff.mp, fun σ hσ ↦ ?_⟩
+    s.prod_X_sub_C_mem_lifts_of_forall_smul_eq (G := MulAction.stabilizer (L ≃ₐ[K] L) s)
+      fun σ ↦ MulAction.mem_stabilizer_iff.mp σ.property, fun σ hσ ↦ ?_⟩
   · rw [finrank_fixedField_stabilizer_of_isOpen hopen, horb, Nat.card_coe_set_eq,
       Set.ncard_pair fun h ↦ hτ ((hmove τ hτ).trans h.symm)]
   · rw [fixingSubgroup_fixedField_of_isOpen hopen, MulAction.mem_stabilizer_iff] at hσ
