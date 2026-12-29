@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.JacobsonSpace
-public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.AffineSubmodule
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Affine.Submodule
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 public import TauCeti.RingTheory.Flat.Reduced.ConstantRank
 import Mathlib.RingTheory.Spectrum.Prime.Jacobson
