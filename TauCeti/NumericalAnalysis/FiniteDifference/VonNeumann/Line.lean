@@ -26,7 +26,7 @@ square-summable grid functions through the Fourier series isometry `ℓ²(ℤ) �
 continuous function `TauCeti.stencilSymbolCircle a`, the trigonometric polynomial
 `x ↦ ∑ₘ aₘ e^(-imx)`, whose value at `x` is the symbol `ρ_a(-x)`. If `ρ_b` has no zero, the step
 operator is multiplication by `ρ_a / ρ_b`: it is a contraction when `|ρ_a| ≤ |ρ_b|`, and its powers
-grow geometrically on the indicator of an arc where `|ρ_a / ρ_b| > 1` otherwise.
+grow geometrically on the indicator of a nonempty open set where `|ρ_a / ρ_b| > 1` otherwise.
 
 ## Main definitions
 
@@ -39,10 +39,10 @@ grow geometrically on the indicator of an arc where `|ρ_a / ρ_b| > 1` otherwis
   symbol of `a` is the stencil `a`.
 * `TauCeti.existsUnique_memℓp_linearScheme_eq`: if `ρ_b` has no zero, then `b w = a v` has exactly
   one square-summable solution `w` for each square-summable `v`.
-* `TauCeti.tsum_norm_sq_le_of_forall_norm_le`: if moreover `|ρ_a| ≤ |ρ_b|` everywhere, the
-  square-summable solutions of the scheme do not increase in `ℓ²` norm.
-* `TauCeti.exists_lt_tsum_norm_sq_of_norm_lt`: if `|ρ_b(θ)| < |ρ_a(θ)|` at one `θ`, no bound
-  `‖uᵏ‖₂² ≤ K ‖u⁰‖₂²` holds for all square-summable solutions.
+* `TauCeti.tsum_norm_sq_le_of_forall_norm_stencilSymbol_le`: if `|ρ_a| ≤ |ρ_b|` everywhere,
+  the square-summable solutions of the scheme do not increase in `ℓ²` norm.
+* `TauCeti.exists_lt_tsum_norm_sq_of_norm_stencilSymbol_lt`: if `|ρ_b(θ)| < |ρ_a(θ)|` at one `θ`,
+  no bound `‖uᵏ‖₂² ≤ K ‖u⁰‖₂²` holds for all square-summable solutions.
 * `TauCeti.exists_forall_tsum_le_iff`: **von Neumann's criterion on `ℓ²(ℤ)`**, combining the
   three previous results.
 
@@ -107,6 +107,24 @@ theorem stencilSymbolCircle_add (a b : ℤ →₀ ℂ) :
     stencilSymbolCircle (T := T) (a + b) = stencilSymbolCircle a + stencilSymbolCircle b := by
   simp only [stencilSymbolCircle, map_add]
 
+/-- Scaling a stencil scales its circle symbol by the same factor. -/
+@[simp]
+theorem stencilSymbolCircle_smul (c : ℂ) (a : ℤ →₀ ℂ) :
+    stencilSymbolCircle (T := T) (c • a) = c • stencilSymbolCircle a := by
+  simp only [stencilSymbolCircle, map_smul]
+
+/-- Negating a stencil negates its circle symbol. -/
+@[simp]
+theorem stencilSymbolCircle_neg (a : ℤ →₀ ℂ) :
+    stencilSymbolCircle (T := T) (-a) = -stencilSymbolCircle a := by
+  simp only [stencilSymbolCircle, map_neg]
+
+/-- The circle symbol of a difference of stencils is the difference of their symbols. -/
+@[simp]
+theorem stencilSymbolCircle_sub (a b : ℤ →₀ ℂ) :
+    stencilSymbolCircle (T := T) (a - b) = stencilSymbolCircle a - stencilSymbolCircle b := by
+  simp only [stencilSymbolCircle, map_sub]
+
 variable [Fact (0 < T)]
 
 /-- In the Fourier basis of `L²(ℝ / Tℤ)`, multiplication by the circle symbol of `a` acts on the
@@ -136,8 +154,9 @@ theorem linearScheme_eq_fourierBasis_repr (a : ℤ →₀ ℂ) (u : lp (fun _ : 
   rw [fourierBasis_repr_continuousMapMultiplication_stencilSymbolCircle,
     LinearIsometryEquiv.apply_symm_apply]
 
-/-- Two stencil equations `b w = a v` between square-summable grid functions are the same
-equation between the corresponding multiplication operators on `L²(ℝ / Tℤ)`. -/
+/-- If square-summable sequences `v` and `w` satisfy `b w = a v`, then multiplying the function
+with Fourier coefficients `w` by the circle symbol of `b` gives the same result as multiplying
+the function with Fourier coefficients `v` by the circle symbol of `a`. -/
 private theorem continuousMapMultiplication_eq_of_linearScheme_eq {a b : ℤ →₀ ℂ}
     {v w : lp (fun _ : ℤ => ℂ) 2} (h : linearScheme b ⇑w = linearScheme a ⇑v) :
     continuousMapMultiplication AddCircle.haarAddCircle (stencilSymbolCircle (T := T) b)
@@ -205,7 +224,8 @@ theorem existsUnique_memℓp_linearScheme_eq (a b : ℤ →₀ ℂ) (hb : ∀ θ
 /-- **Stability on `ℓ²(ℤ)` under von Neumann's condition.** If the symbol of `b` has no zero and
 `|ρ_a| ≤ |ρ_b|` everywhere, then every square-summable solution of `b uᵏ⁺¹ = a uᵏ` has
 `‖uᵏ‖₂ ≤ ‖u⁰‖₂` for all `k`. -/
-theorem tsum_norm_sq_le_of_forall_norm_le (a b : ℤ →₀ ℂ) (hb : ∀ θ : ℝ, stencilSymbol b θ ≠ 0)
+theorem tsum_norm_sq_le_of_forall_norm_stencilSymbol_le (a b : ℤ →₀ ℂ)
+    (hb : ∀ θ : ℝ, stencilSymbol b θ ≠ 0)
     (hab : ∀ θ : ℝ, ‖stencilSymbol a θ‖ ≤ ‖stencilSymbol b θ‖) {u : ℕ → ℤ → ℂ}
     (hu : ∀ k, Memℓp (u k) 2) (hrec : ∀ k, linearScheme b (u (k + 1)) = linearScheme a (u k))
     (k : ℕ) : ∑' j, ‖u k j‖ ^ 2 ≤ ∑' j, ‖u 0 j‖ ^ 2 := by
@@ -237,7 +257,8 @@ theorem tsum_norm_sq_le_of_forall_norm_le (a b : ℤ →₀ ℂ) (hb : ∀ θ : 
 /-- **Instability on `ℓ²(ℤ)` beyond von Neumann's condition.** If the symbol of `b` has no zero
 and `|ρ_b(θ)| < |ρ_a(θ)|` at some `θ`, then for every `K` the scheme `b uᵏ⁺¹ = a uᵏ` has a
 square-summable solution with `‖uᵏ‖₂² > K ‖u⁰‖₂²` for some `k`. -/
-theorem exists_lt_tsum_norm_sq_of_norm_lt (a b : ℤ →₀ ℂ) (hb : ∀ θ : ℝ, stencilSymbol b θ ≠ 0)
+theorem exists_lt_tsum_norm_sq_of_norm_stencilSymbol_lt (a b : ℤ →₀ ℂ)
+    (hb : ∀ θ : ℝ, stencilSymbol b θ ≠ 0)
     {θ : ℝ} (hθ : ‖stencilSymbol b θ‖ < ‖stencilSymbol a θ‖) (K : ℝ) :
     ∃ u : ℕ → ℤ → ℂ, (∀ k, Memℓp (u k) 2) ∧
       (∀ k, linearScheme b (u (k + 1)) = linearScheme a (u k)) ∧
@@ -248,7 +269,7 @@ theorem exists_lt_tsum_norm_sq_of_norm_lt (a b : ℤ →₀ ℂ) (hb : ∀ θ : 
     rw [hnorm, neg_neg]
     exact (one_lt_div (norm_pos_iff.2 (hb θ))).2 hθ
   obtain ⟨q, hq1, hq⟩ := exists_between h1
-  -- The initial level is the indicator of the open arc where `|ρ_a / ρ_b| > q`.
+  -- The initial level is the indicator of the open set where `|ρ_a / ρ_b| > q`.
   let S := {x : AddCircle (2 * π) | q < ‖r x‖}
   have hSo : IsOpen S := isOpen_lt continuous_const (by fun_prop)
   have hS : AddCircle.haarAddCircle S ≠ 0 := (hSo.measure_pos _ ⟨_, hq⟩).ne'
@@ -265,7 +286,7 @@ theorem exists_lt_tsum_norm_sq_of_norm_lt (a b : ℤ →₀ ℂ) (hb : ∀ θ : 
   have hlow (k : ℕ) : q ^ k * ‖F₀‖ ≤ ‖F k‖ := by
     unfold F
     rw [continuousMapMultiplication_apply]
-    refine Lp.mul_norm_indicatorConstLp_le (pow_pos (one_pos.trans hq1) k)
+    refine Lp.mul_norm_indicatorConstLp_le
       hSo.measurableSet (measure_ne_top _ S) ?_ (1 : ℂ)
     filter_upwards [ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) AddCircle.haarAddCircle
       (r ^ k)] with x hx
@@ -283,7 +304,7 @@ theorem exists_lt_tsum_norm_sq_of_norm_lt (a b : ℤ →₀ ℂ) (hb : ∀ θ : 
 /-- **Von Neumann's criterion on `ℓ²(ℤ)`.** If the symbol of `b` has no zero on the circle, the
 two-level scheme `b uᵏ⁺¹ = a uᵏ` has exactly one square-summable next level for each
 square-summable old level, and its square-summable solutions satisfy `‖uᵏ‖₂² ≤ K ‖u⁰‖₂²` for one
-`K` and all `k` if and only if `|ρ_a| ≤ |ρ_b|` everywhere; then `K = 1` works. -/
+`K` and all `k` if and only if `|ρ_a| ≤ |ρ_b|` everywhere. -/
 theorem exists_forall_tsum_le_iff (a b : ℤ →₀ ℂ) (hb : ∀ θ : ℝ, stencilSymbol b θ ≠ 0) :
     (∀ v : ℤ → ℂ, Memℓp v 2 → ∃! w : ℤ → ℂ, Memℓp w 2 ∧ linearScheme b w = linearScheme a v) ∧
     ((∃ K : ℝ, ∀ u : ℕ → ℤ → ℂ, (∀ k, Memℓp (u k) 2) →
@@ -292,11 +313,11 @@ theorem exists_forall_tsum_le_iff (a b : ℤ →₀ ℂ) (hb : ∀ θ : ℝ, ste
       ∀ θ : ℝ, ‖stencilSymbol a θ‖ ≤ ‖stencilSymbol b θ‖) := by
   refine ⟨existsUnique_memℓp_linearScheme_eq a b hb, ⟨fun ⟨K, hK⟩ θ => ?_, fun hab => ?_⟩⟩
   · by_contra! hθ
-    obtain ⟨u, hu, hrec, k, hk⟩ := exists_lt_tsum_norm_sq_of_norm_lt a b hb hθ K
+    obtain ⟨u, hu, hrec, k, hk⟩ := exists_lt_tsum_norm_sq_of_norm_stencilSymbol_lt a b hb hθ K
     exact (hK u hu hrec k).not_gt hk
   · refine ⟨1, fun u hu hrec k => ?_⟩
     rw [one_mul]
-    exact tsum_norm_sq_le_of_forall_norm_le a b hb hab hu hrec k
+    exact tsum_norm_sq_le_of_forall_norm_stencilSymbol_le a b hb hab hu hrec k
 
 end TwoPi
 
