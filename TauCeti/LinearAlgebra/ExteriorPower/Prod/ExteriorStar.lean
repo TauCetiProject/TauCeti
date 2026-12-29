@@ -139,36 +139,6 @@ section Annihilator
 variable [Module.Free R M] [Module.Free R N]
   (vol : ⋀[R]^(finrank R (M × N)) (M × N) ≃ₗ[R] R) (hkk : 2 + 2 = finrank R (M × N))
 
-/-- An element of `⋀²(M × N)` whose wedge pairing with everything vanishes is zero, since the
-pairing is perfect for the free module `M × N` of rank four. -/
-private theorem eq_zero_of_forall_wedgePairing_eq_zero {x : ⋀[R]^2 (M × N)}
-    (h : ∀ y, wedgePairing vol hkk x y = 0) : x = 0 := by
-  -- `M × N` is free of positive rank, hence finite, so the wedge pairing is perfect.
-  have : Module.Finite R (M × N) := by
-    rcases subsingleton_or_nontrivial R with _ | _
-    · rw [finrank_subsingleton] at hkk
-      omega
-    · exact Module.finite_of_finrank_pos (by omega)
-  refine (wedgePairing vol hkk).toPerfPair.injective (LinearMap.ext fun y ↦ ?_)
-  rw [LinearMap.toPerfPair_apply, map_zero, LinearMap.zero_apply, h]
-
-/-- If `P` and `Q` are complementary submodules of `⋀²(M × N)` whose wedge products vanish in both
-orders, then `P` is the annihilator of `Q` for the wedge pairing. -/
-private theorem mem_iff_forall_wedgePairing_of_isCompl {P Q : Submodule R (⋀[R]^2 (M × N))}
-    (hPQ : IsCompl P Q) (hP : ∀ x ∈ P, ∀ y ∈ Q, wedge R (M × N) 2 2 x y = 0)
-    (hQ : ∀ x ∈ Q, ∀ y ∈ P, wedge R (M × N) 2 2 x y = 0) {x : ⋀[R]^2 (M × N)} :
-    x ∈ P ↔ ∀ y ∈ Q, wedgePairing vol hkk x y = 0 := by
-  refine ⟨fun hx y hy ↦ wedgePairing_eq_zero_of_wedge_eq_zero vol hkk (hP x hx y hy), fun h ↦ ?_⟩
-  obtain ⟨c, d, hc, hd, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.1 hPQ.codisjoint x
-  -- The component `d ∈ Q` pairs to zero with `P`, and by `h` also with `Q`.
-  suffices d = 0 by rwa [this, add_zero]
-  refine eq_zero_of_forall_wedgePairing_eq_zero vol hkk fun y ↦ ?_
-  obtain ⟨c', d', hc', hd', rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.1 hPQ.codisjoint y
-  have hdd := h d' hd'
-  rw [map_add, LinearMap.add_apply,
-    wedgePairing_eq_zero_of_wedge_eq_zero vol hkk (hP c hc d' hd'), zero_add] at hdd
-  rw [map_add, hdd, wedgePairing_eq_zero_of_wedge_eq_zero vol hkk (hQ d hd c' hc'), zero_add]
-
 variable [Subsingleton (⋀[R]^3 M)] [Subsingleton (⋀[R]^3 N)]
 
 /-- **The mixed summand is the annihilator of the diagonal summand**: for free `M` and `N`
@@ -176,7 +146,9 @@ with vanishing third exterior powers, `x ∈ ⋀²(M × N)` lies in the mixed su
 wedge pairing with the diagonal summand vanishes. -/
 theorem mem_prodSquareMixed_iff_forall_wedgePairing {x : ⋀[R]^2 (M × N)} :
     x ∈ prodSquareMixed R M N ↔ ∀ y ∈ prodSquareDiag R M N, wedgePairing vol hkk x y = 0 :=
-  mem_iff_forall_wedgePairing_of_isCompl vol hkk isCompl_prodSquareMixed_prodSquareDiag
+  mem_iff_forall_wedgePairing_of_codisjoint vol hkk
+    isCompl_prodSquareMixed_prodSquareDiag.codisjoint
+    isCompl_prodSquareMixed_prodSquareDiag.symm.codisjoint
     (fun _ hx _ hy ↦ wedge_eq_zero_of_mem_prodSquareMixed_of_mem_prodSquareDiag hx hy)
     fun _ hx _ hy ↦ wedge_eq_zero_of_mem_prodSquareDiag_of_mem_prodSquareMixed hx hy
 
@@ -185,7 +157,9 @@ with vanishing third exterior powers, `x ∈ ⋀²(M × N)` lies in the diagonal
 its wedge pairing with the mixed summand vanishes. -/
 theorem mem_prodSquareDiag_iff_forall_wedgePairing {x : ⋀[R]^2 (M × N)} :
     x ∈ prodSquareDiag R M N ↔ ∀ y ∈ prodSquareMixed R M N, wedgePairing vol hkk x y = 0 :=
-  mem_iff_forall_wedgePairing_of_isCompl vol hkk isCompl_prodSquareMixed_prodSquareDiag.symm
+  mem_iff_forall_wedgePairing_of_codisjoint vol hkk
+    isCompl_prodSquareMixed_prodSquareDiag.symm.codisjoint
+    isCompl_prodSquareMixed_prodSquareDiag.codisjoint
     (fun _ hx _ hy ↦ wedge_eq_zero_of_mem_prodSquareDiag_of_mem_prodSquareMixed hx hy)
     fun _ hx _ hy ↦ wedge_eq_zero_of_mem_prodSquareMixed_of_mem_prodSquareDiag hx hy
 

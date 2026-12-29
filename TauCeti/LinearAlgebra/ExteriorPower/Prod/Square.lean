@@ -207,16 +207,19 @@ private theorem coprod_map_inl_map_inr (x : ⋀[R]^2 M) (y : ⋀[R]^2 N) :
   rw [prodSquareEquiv_symm_apply, map_zero, map_zero, add_zero, LinearMap.coprod_apply]
 
 /-- The wedge `(m, 0) ∧ (0, n)` lies in the mixed summand. -/
+@[simp]
 theorem ιMulti_inl_inr_mem_prodSquareMixed (m : M) (n : N) :
     ιMulti R 2 ![((m, 0) : M × N), (0, n)] ∈ prodSquareMixed R M N :=
   ⟨m ⊗ₜ n, by simp⟩
 
 /-- The image of `x ∈ ⋀²M` lies in the diagonal summand. -/
+@[simp]
 theorem map_inl_mem_prodSquareDiag (x : ⋀[R]^2 M) :
     map 2 (LinearMap.inl R M N) x ∈ prodSquareDiag R M N :=
   ⟨(x, 0), by simp⟩
 
 /-- The image of `y ∈ ⋀²N` lies in the diagonal summand. -/
+@[simp]
 theorem map_inr_mem_prodSquareDiag (y : ⋀[R]^2 N) :
     map 2 (LinearMap.inr R M N) y ∈ prodSquareDiag R M N :=
   ⟨(0, y), by simp⟩
@@ -286,7 +289,8 @@ def prodSquareMixedEquiv : M ⊗[R] N ≃ₗ[R] prodSquareMixed R M N :=
 theorem coe_prodSquareMixedEquiv_apply (t : M ⊗[R] N) :
     (prodSquareMixedEquiv R M N t : ⋀[R]^2 (M × N)) =
       wedgeTwo (TensorProduct.map (LinearMap.inl R M N) (LinearMap.inr R M N) t) :=
-  (rfl)
+  (LinearEquiv.ofInjective_apply (h := injective_wedgeTwo_comp_map_inl_inr) _ t).trans
+    (LinearMap.comp_apply _ _ t)
 
 /-- The embedding of `M ⊗ N` as the mixed summand sends `m ⊗ n` to `(m, 0) ∧ (0, n)`, the factor
 from `M` first. -/
@@ -308,8 +312,9 @@ theorem prodSquareMixedEquiv_symm_apply (x : prodSquareMixed R M N) :
 /-- An element of `⋀²(M × N)` lies in the mixed summand exactly when it is the image of some
 `t : M ⊗ N`. -/
 theorem mem_prodSquareMixed_iff_exists {x : ⋀[R]^2 (M × N)} :
-    x ∈ prodSquareMixed R M N ↔ ∃ t, (prodSquareMixedEquiv R M N t : ⋀[R]^2 (M × N)) = x :=
-  Iff.rfl
+    x ∈ prodSquareMixed R M N ↔ ∃ t, (prodSquareMixedEquiv R M N t : ⋀[R]^2 (M × N)) = x := by
+  simp only [coe_prodSquareMixedEquiv_apply]
+  simp only [prodSquareMixed, LinearMap.mem_range, LinearMap.comp_apply]
 
 variable (R M N) in
 /-- The diagonal summand of `⋀²(M × N)` is a copy of `⋀²M × ⋀²N`, embedded by
@@ -322,7 +327,8 @@ def prodSquareDiagEquiv : (⋀[R]^2 M × ⋀[R]^2 N) ≃ₗ[R] prodSquareDiag R 
 theorem coe_prodSquareDiagEquiv_apply (x : ⋀[R]^2 M × ⋀[R]^2 N) :
     (prodSquareDiagEquiv R M N x : ⋀[R]^2 (M × N)) =
       map 2 (LinearMap.inl R M N) x.1 + map 2 (LinearMap.inr R M N) x.2 :=
-  (rfl)
+  (LinearEquiv.ofInjective_apply (h := injective_coprod_map_inl_map_inr) _ x).trans
+    (LinearMap.coprod_apply _ _ x)
 
 /-- The inverse of the embedding of `⋀²M × ⋀²N` as the diagonal summand consists of the components
 of `prodSquareEquiv` in `⋀²M` and `⋀²N`. -/
@@ -338,8 +344,8 @@ theorem prodSquareDiagEquiv_symm_apply (x : prodSquareDiag R M N) :
 `⋀²inl a + ⋀²inr b` for some `a : ⋀²M` and `b : ⋀²N`. -/
 theorem mem_prodSquareDiag_iff_exists {x : ⋀[R]^2 (M × N)} :
     x ∈ prodSquareDiag R M N ↔
-      ∃ a b, map 2 (LinearMap.inl R M N) a + map 2 (LinearMap.inr R M N) b = x :=
-  ⟨fun ⟨⟨a, b⟩, h⟩ ↦ ⟨a, b, h⟩, fun ⟨a, b, h⟩ ↦ ⟨(a, b), h⟩⟩
+      ∃ a b, map 2 (LinearMap.inl R M N) a + map 2 (LinearMap.inr R M N) b = x := by
+  simp only [prodSquareDiag, LinearMap.mem_range, Prod.exists, LinearMap.coprod_apply]
 
 section map
 
