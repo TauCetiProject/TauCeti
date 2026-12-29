@@ -361,8 +361,7 @@ theorem IsPAOver.turingReducible {P X : Set ℕ} (hPX : IsPAOver P X) :
     isSigma_zero_mem_iff_turingReducible.2 (TuringReducible.refl _)
   obtain ⟨S, hSP, hXS, hSXc⟩ := (isPAOver_iff_forall_exists_separating P X).1 hPX X Xᶜ
     hX.one_of_zero (isSigma_not_iff.2 (isPi_zero_iff.2 hX)).one_of_zero disjoint_compl_right
-  have hSX : S = X :=
-    Set.Subset.antisymm (fun _ hx => not_not.1 fun hnx => Set.disjoint_left.1 hSXc hx hnx) hXS
+  have hSX : S = X := Set.Subset.antisymm (Set.disjoint_compl_right_iff_subset.mp hSXc) hXS
   exact hSX ▸ hSP
 
 /-- `P` has PA degree over `X` if and only if every everywhere-true disjunction of two `Π⁰₁(X)`
