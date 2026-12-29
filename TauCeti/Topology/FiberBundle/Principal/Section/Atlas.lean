@@ -151,7 +151,7 @@ theorem coordChange_trivAt {x x' b : B} (hb : b ∈ A.baseSet x) (hb' : b ∈ A.
 
 /-- The fibre bundle structure on `P` whose atlas consists of the trivializations determined by the
 sections of `A`. The topologies of the fibres and of the total space are the given ones. -/
-@[expose, instance_reducible]
+@[instance_reducible]
 def fiberBundle : FiberBundle G P where
   totalSpaceMk_isInducing' := FiberBundle.totalSpaceMk_isInducing G P
   trivializationAtlas' := range A.trivAt
@@ -163,7 +163,7 @@ def fiberBundle : FiberBundle G P where
 at `x`. -/
 theorem trivializationAt_fiberBundle (x : B) :
     (letI := A.fiberBundle; trivializationAt G P x) = A.trivAt x :=
-  rfl
+  (rfl)
 
 /-- The trivializations in the atlas of `A.fiberBundle` are those of the sections of `A`. -/
 theorem memTrivializationAtlas_fiberBundle_iff {e : Trivialization G (π G P)} :
