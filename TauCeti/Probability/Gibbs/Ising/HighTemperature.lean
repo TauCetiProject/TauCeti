@@ -23,8 +23,8 @@ Dobrushin's uniqueness theorem gives exactly one Ising Gibbs measure, for every 
 
 The general single-site estimate `TauCeti.Potential.dobrushinCoeff_gibbsKernel_le`, which goes
 through the oscillations of the energies, gives only `c_{ij} ≤ |β|`, hence row sums at most
-`2d |β|`, and the general theorem `TauCeti.Potential.existsUnique_isGibbs_of_highTemperature` as
-stated needs `4d |β| < 1` for the Ising model. The hyperbolic tangent comes from the sharp form
+`2d |β|`, and the general theorem `TauCeti.Potential.existsUnique_isGibbs_of_highTemperature`
+needs `2d |β| < 1` for the Ising model. The hyperbolic tangent comes from the sharp form
 `TauCeti.Potential.dobrushinCoeff_gibbsKernel_le_tanh` of the single-site estimate.
 
 ## Main results
