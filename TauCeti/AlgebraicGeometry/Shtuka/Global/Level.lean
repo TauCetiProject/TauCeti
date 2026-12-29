@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.NoLeg
 public import TauCeti.CategoryTheory.Aut.Torsor
+public import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Semilocal
 
@@ -83,21 +84,33 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
 
 namespace GlobalShtuka
 
-/-- The morphism `id_S × i : S × N ⟶ S × X` of a morphism `i : N ⟶ X` over `k`. -/
+/-- The morphism `id_S × i : S × N ⟶ S × X` of a morphism `i : N ⟶ X` over `k`. It abbreviates
+`Over.pullbackLeftMap S.hom i`, with target written as `pullback S.hom f`, so its projections are
+computed by `Over.pullbackLeftMap_fst` and `Over.pullbackLeftMap_snd`. -/
 abbrev levelMap (S : Over (Spec (.of k))) (i : N ⟶ Over.mk f) :
     pullback S.hom N.hom ⟶ pullback S.hom f :=
-  pullback.mapSnd S.hom f N.hom i.left (Over.w i)
+  Over.pullbackLeftMap S.hom i
 
-/-- The morphisms `id_S × i` are compatible with composition. -/
+/-- The morphisms `id_S × i` are compatible with composition. This is `Over.pullbackLeftMap_comp`
+for a morphism `i'` which is equal to the composite. -/
 lemma levelMap_comp {i : N ⟶ Over.mk f} {i' : N' ⟶ Over.mk f} {u : N' ⟶ N} (hu : u ≫ i = i') :
     levelMap S u ≫ levelMap S i = levelMap S i' := by
-  subst hu
-  exact pullback.mapSnd_comp S.hom f N.hom N'.hom i.left (Over.w i) u.left (Over.w u)
+  rw [← hu, levelMap, levelMap, levelMap, Over.pullbackLeftMap_comp]
 
 /-- The morphisms `id × i` commute with base change along `ψ : S' ⟶ S`. -/
 lemma levelMap_comp_baseChangeMap (i : N ⟶ Over.mk f) (ψ : S' ⟶ S) :
     levelMap S' i ≫ baseChangeMap f ψ = baseChangeMap N.hom ψ ≫ levelMap S i := by
-  apply pullback.hom_ext <;> simp
+  apply pullback.hom_ext <;> simp [levelMap, Over.pullbackLeftMap_def]
+
+/-- The partial Frobenius endomorphisms `Frob_S × id` commute with `id_S × i`. -/
+lemma partialFrobenius_comp_levelMap (ha : Nat.card k = p ^ a) (i : N ⟶ Over.mk f) :
+    partialFrobenius (IsPullback.of_hasPullback S.hom N.hom).flip ha ≫ levelMap S i =
+      levelMap S i ≫ partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha := by
+  have h : levelMap S i = pullback.mapSnd S.hom f N.hom i.left (Over.w i) := by
+    rw [levelMap, Over.pullbackLeftMap_def, pullback.mapSnd_def]
+    -- The structure morphism of `Over.mk f` is `f` by definition.
+    rfl
+  rw [h, partialFrobenius_comp_mapSnd]
 
 end GlobalShtuka
 
@@ -129,14 +142,15 @@ theorem legsAvoid_iff_disjoint [IsSeparated f] {i : N ⟶ Over.mk f} :
       pullback.lift (pullback.fst _ _) (pullback.snd _ _) (by
         rw [← Over.w (x b), ← Over.w i, ← pullback.condition_assoc])
     have hl : l ≫ levelMap S i = pullback.fst _ _ ≫ graphSection (x b) :=
-      pullback.hom_ext (by simp [l]) (by simp [l, pullback.condition])
+      pullback.hom_ext (by simp [l, levelMap, Over.pullbackLeftMap_def])
+        (by simp [l, levelMap, Over.pullbackLeftMap_def, pullback.condition])
     refine mem_legsCompl_iff.mp (h (c b) (x := l w) trivial) b rfl
       ⟨pullback.fst (x b).left i.left w, ?_⟩
     exact congr($hl.symm w)
   · rintro h j z -
     refine mem_legsCompl_iff.mpr fun b _ ⟨s, hs⟩ ↦ h b ⟨s, rfl⟩ ⟨pullback.snd S.hom N.hom z, ?_⟩
     have h₁ : pullback.snd S.hom f (levelMap S i z) = i.left (pullback.snd S.hom N.hom z) :=
-      congr($(pullback.mapSnd_snd S.hom f N.hom i.left (Over.w i)) z)
+      congr($(Over.pullbackLeftMap_snd S.hom i) z)
     rw [← h₁, ← hs]
     exact congr($(graphSection_snd (x b)) s)
 
@@ -176,7 +190,7 @@ def restrictLevel (h : LegsAvoid c x i) :
     GlobalShtuka ha c n x ⥤
       GlobalShtuka ha (PEmpty.elim : PEmpty.{1} → Fin m) n
         (PEmpty.elim : PEmpty.{1} → (S ⟶ Over.mk N.hom)) :=
-  GlobalShtuka.pullback (levelMap S i) (partialFrobenius_comp_mapSnd ha S.hom i.left (Over.w i))
+  GlobalShtuka.pullback (levelMap S i) (partialFrobenius_comp_levelMap ha i)
     fun j ↦ le_top.trans (legsAvoid_iff.mp h j).ge
 
 section
@@ -191,7 +205,7 @@ variable (h : LegsAvoid c x i)
 @[simp] theorem restrictLevel_obj_frobeniusIso (E : GlobalShtuka ha c n x) :
     ((restrictLevel i h).obj E).frobeniusIso =
       (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq
-          ⟨partialFrobenius_comp_mapSnd ha S.hom i.left (Over.w i)⟩).app (E.chain.bundle 0).obj ≪≫
+          ⟨partialFrobenius_comp_levelMap ha i⟩).app (E.chain.bundle 0).obj ≪≫
         (FiniteLocallyFreeSheaf.pullback (levelMap S i)).mapIso E.frobeniusIso :=
   pullback_obj_frobeniusIso _ _ _ E
 
@@ -495,8 +509,7 @@ shtukas. -/
   -- Restriction along `𝟙 N` is idempotent, and it is injective, since `id_S × 𝟙 N` is an
   -- isomorphism.
   have : IsIso (levelMap (f := N.hom) S (𝟙 N)) := by
-    -- The morphism of schemes underlying `𝟙 N` is `𝟙 N.left`, by definition.
-    rw [show levelMap (f := N.hom) S (𝟙 N) = 𝟙 _ from pullback.mapSnd_id S.hom N.hom]
+    rw [levelMap, Over.pullbackLeftMap_id]
     infer_instance
   have hφ : (φ.restrict (𝟙 N) hi h).restrict (𝟙 N) hi h = φ.restrict (𝟙 N) hi h := by
     simp only [restrict_restrict, Category.comp_id]
@@ -636,7 +649,8 @@ with the pullback of `A` to `Spec Ω × N`. -/
   have hsnd : (pullback.snd (Over.mk (Spec.algebraMap k Ω)).hom N.hom).appTop ≫
         (levelMap (Over.mk (Spec.algebraMap k Ω)) u).appTop =
       u.left.appTop ≫ (pullback.snd (Over.mk (Spec.algebraMap k Ω)).hom N'.hom).appTop := by
-    rw [← Scheme.Hom.comp_appTop, ← Scheme.Hom.comp_appTop, pullback.mapSnd_snd]
+    rw [← Scheme.Hom.comp_appTop, ← Scheme.Hom.comp_appTop]
+    exact congrArg Scheme.Hom.appTop (Over.pullbackLeftMap_snd _ u)
   -- Pulling `A` back to `Spec Ω × N` and then to `Spec Ω × N'` is pulling it back to `N'` first.
   have hA : ((A.val.map (pullback.snd (Over.mk (Spec.algebraMap k Ω)).hom N.hom).appTop).submatrix
         ULift.down.{u} ULift.down.{u}).map (levelMap (Over.mk (Spec.algebraMap k Ω)) u).appTop =

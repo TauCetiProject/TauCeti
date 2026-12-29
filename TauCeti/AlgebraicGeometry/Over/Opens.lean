@@ -27,6 +27,8 @@ the inclusions `AlgebraicGeometry.Scheme.overOpensι`. A morphism `f : T' ⟶ T`
 * `AlgebraicGeometry.Scheme.overOpensFunctorTopIso`: `T` is the open `⊤` of `T`;
 * `AlgebraicGeometry.Scheme.overOpens T W` and `AlgebraicGeometry.Scheme.overOpensι T W`: the open
   `W` of `T` as a scheme over `S`, with its inclusion into `T`;
+* `AlgebraicGeometry.Scheme.overOpensMap`: the restriction `W' ⟶ W` of a morphism `f : T' ⟶ T` to
+  opens with `W' ⊆ f⁻¹ W`;
 * `AlgebraicGeometry.Scheme.overComplMap`: the restriction `T' ∖ Z' ⟶ T ∖ Z` of a morphism
   `f : T' ⟶ T` with `f⁻¹ Z ⊆ Z'`;
 * `AlgebraicGeometry.Scheme.Hom.isOver_resLE`: for schemes with a chosen structure over `S`
@@ -98,6 +100,43 @@ instance (T : Over S) (W : T.left.Opens) : IsOpenImmersion (overOpensι T W).lef
 instance (T : Over S) (W : T.left.Opens) : Mono (overOpensι T W) :=
   (Over.forget _).mono_of_mono_map (inferInstanceAs (Mono W.ι))
 
+section opensMap
+
+variable {T' T : Over S} (f : T' ⟶ T) {W' : T'.left.Opens} {W : T.left.Opens}
+  (h : W' ≤ f.left ⁻¹ᵁ W)
+
+/-- For a morphism `f : T' ⟶ T` of `S`-schemes and opens `W ⊆ T` and `W' ⊆ f⁻¹ W`, the restriction
+`W' ⟶ W` of `f`. -/
+noncomputable def overOpensMap : overOpens T' W' ⟶ overOpens T W :=
+  Over.homMk (f.left.resLE W W' h) (by
+    dsimp only [overOpens, Over.mk_hom]
+    rw [Hom.resLE_comp_ι_assoc, Over.w])
+
+@[simp]
+lemma overOpensMap_left : (overOpensMap f h).left = f.left.resLE W W' h := (rfl)
+
+@[reassoc (attr := simp)]
+lemma overOpensMap_comp_overOpensι :
+    overOpensMap f h ≫ overOpensι T W = overOpensι T' W' ≫ f := by
+  ext1
+  simp only [Over.comp_left, overOpensMap_left, overOpensι, Over.homMk_left]
+  exact Hom.resLE_comp_ι _ _
+
+@[simp]
+lemma overOpensMap_id (h : W ≤ Over.Hom.left (𝟙 T) ⁻¹ᵁ W) : overOpensMap (𝟙 T) h = 𝟙 _ := by
+  rw [← cancel_mono (overOpensι T W), overOpensMap_comp_overOpensι, Category.id_comp,
+    Category.comp_id]
+
+@[reassoc (attr := simp)]
+lemma overOpensMap_comp_overOpensMap {T'' : Over S} (g : T'' ⟶ T') {W'' : T''.left.Opens}
+    (h' : W'' ≤ g.left ⁻¹ᵁ W') :
+    overOpensMap g h' ≫ overOpensMap f h =
+      overOpensMap (g ≫ f) (h'.trans (g.left.preimage_mono h)) := by
+  rw [← cancel_mono (overOpensι T W), Category.assoc, overOpensMap_comp_overOpensι,
+    overOpensMap_comp_overOpensι_assoc, overOpensMap_comp_overOpensι]
+
+end opensMap
+
 section complMap
 
 variable {T' T : Over S} (f : T' ⟶ T) {Z' : Closeds T'.left} {Z : Closeds T.left}
@@ -106,32 +145,26 @@ variable {T' T : Over S} (f : T' ⟶ T) {Z' : Closeds T'.left} {Z : Closeds T.le
 /-- For a morphism `f : T' ⟶ T` of `S`-schemes and closed subsets `Z ⊆ T` and `Z' ⊆ T'` with
 `f⁻¹ Z ⊆ Z'`, the restriction `T' ∖ Z' ⟶ T ∖ Z` of `f`. -/
 noncomputable def overComplMap : overOpens T' Z'.compl ⟶ overOpens T Z.compl :=
-  Over.homMk (f.left.resLE Z.compl Z'.compl
-      -- `trans_eq rfl` restates the bound with the open `f ⁻¹ᵁ Z.compl` that `resLE` expects, which
-      -- is only definitionally `(Z.preimage _).compl`; without it, rewriting fails.
-      ((Closeds.compl_anti (show Z.preimage f.left.continuous ≤ Z' from h)).trans_eq rfl)) (by
-    dsimp only [overOpens, Over.mk_hom]
-    rw [Hom.resLE_comp_ι_assoc, Over.w])
+  overOpensMap f
+    -- `trans_eq rfl` restates the bound with the open `f ⁻¹ᵁ Z.compl` that `overOpensMap` expects,
+    -- which is only definitionally `(Z.preimage _).compl`; without it, rewriting fails.
+    ((Closeds.compl_anti (show Z.preimage f.left.continuous ≤ Z' from h)).trans_eq rfl)
 
 @[reassoc (attr := simp)]
 lemma overComplMap_comp_overOpensι :
-    overComplMap f h ≫ overOpensι T Z.compl = overOpensι T' Z'.compl ≫ f := by
-  ext1
-  simp only [Over.comp_left, overComplMap, overOpensι, Over.homMk_left]
-  rw [Hom.resLE_comp_ι]
+    overComplMap f h ≫ overOpensι T Z.compl = overOpensι T' Z'.compl ≫ f :=
+  overOpensMap_comp_overOpensι f _
 
 @[simp]
-lemma overComplMap_id (h : Over.Hom.left (𝟙 T) ⁻¹' Z ⊆ Z) : overComplMap (𝟙 T) h = 𝟙 _ := by
-  rw [← cancel_mono (overOpensι T Z.compl), overComplMap_comp_overOpensι, Category.id_comp,
-    Category.comp_id]
+lemma overComplMap_id (h : Over.Hom.left (𝟙 T) ⁻¹' Z ⊆ Z) : overComplMap (𝟙 T) h = 𝟙 _ :=
+  overOpensMap_id _
 
 @[reassoc (attr := simp)]
 lemma overComplMap_comp_overComplMap {T'' : Over S} (g : T'' ⟶ T') {Z'' : Closeds T''.left}
     (h' : g.left ⁻¹' Z' ⊆ Z'') :
     overComplMap g h' ≫ overComplMap f h =
-      overComplMap (g ≫ f) (by intro x hx; exact h' (h (by simpa using hx))) := by
-  rw [← cancel_mono (overOpensι T Z.compl), Category.assoc, overComplMap_comp_overOpensι,
-    overComplMap_comp_overOpensι_assoc, overComplMap_comp_overOpensι]
+      overComplMap (g ≫ f) (by intro x hx; exact h' (h (by simpa using hx))) :=
+  overOpensMap_comp_overOpensMap f _ g _
 
 end complMap
 
