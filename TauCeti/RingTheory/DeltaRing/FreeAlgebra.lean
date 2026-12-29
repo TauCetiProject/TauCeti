@@ -90,6 +90,14 @@ instance instAlgebra : Algebra B (FreeDeltaAlgebra p B S) :=
 def equivTensorProduct : FreeDeltaAlgebra p B S ≃ₐ[B] B ⊗[ℤ] FreeDeltaRing p S :=
   AlgEquiv.refl
 
+/-- The free `δ`-algebra over `B` is a free `B`-module, as the free `δ`-ring is one over `ℤ`. -/
+instance instFree : Module.Free B (FreeDeltaAlgebra p B S) :=
+  .of_equiv (equivTensorProduct p B S).symm.toLinearEquiv
+
+/-- The free `δ`-algebra over `B` is faithfully flat, even if `B` is the zero ring. -/
+instance instFaithfullyFlat : Module.FaithfullyFlat B (FreeDeltaAlgebra p B S) :=
+  .of_linearEquiv _ _ (equivTensorProduct p B S).toLinearEquiv
+
 variable {p B S}
 
 /-- The generator `x_{s,n}` of the free `δ`-algebra, the image of the generator of the free
@@ -334,6 +342,20 @@ theorem isDeltaMap_ext {f g : FreeDeltaAlgebra p B S →ₐ[B] D}
   have hr := FreeDeltaRing.isDeltaMap_ext (hf.comp isDeltaMap_ofFreeDeltaRing)
     (hg.comp isDeltaMap_ofFreeDeltaRing) fun s => by simpa using h s
   exact algHom_ext fun s n => by simpa using RingHom.congr_fun hr (FreeDeltaRing.X s n)
+
+omit [Algebra B D] in
+/-- Two ring homomorphisms out of the free `δ`-algebra that are `δ`-maps and agree on the base and
+on every generator `x_{s,0}` are equal. This is `TauCeti.FreeDeltaAlgebra.isDeltaMap_ext` without a
+`B`-algebra structure on the target. -/
+theorem isDeltaMap_ringHom_ext {f g : FreeDeltaAlgebra p B S →+* D} (hf : IsDeltaMap p f)
+    (hg : IsDeltaMap p g) (hB : f.comp (algebraMap B _) = g.comp (algebraMap B _))
+    (h : ∀ s, f (X s 0) = g (X s 0)) : f = g := by
+  -- Both are `B`-linear, for the action of `B` on `D` through `f`.
+  let _ : Algebra B D := (f.comp (algebraMap B _)).toAlgebra
+  let f' : FreeDeltaAlgebra p B S →ₐ[B] D := { f with commutes' := fun _ ↦ rfl }
+  let g' : FreeDeltaAlgebra p B S →ₐ[B] D :=
+    { g with commutes' := fun b ↦ (RingHom.congr_fun hB b).symm }
+  exact congrArg AlgHom.toRingHom (isDeltaMap_ext (f := f') (g := g') hf hg h)
 
 variable (p B) in
 /-- The `B`-algebra map out of the free `δ`-algebra attached to `f : S → D`, sending `x_{s,n}`
