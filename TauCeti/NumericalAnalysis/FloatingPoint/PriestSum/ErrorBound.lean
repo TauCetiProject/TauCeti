@@ -158,31 +158,32 @@ private theorem abs_add_le_of_abs_le {u s c x w v : ℝ} (hu : 0 ≤ u) (hu₈ :
   have h₀ := mul_nonneg hu (abs_nonneg (s + c))
   linarith
 
-/-- The first two Fast2Sums `(y, w)` and `(t, v)` of a step are exact, and their results lie on the
-grid of the state. The step is then Fast2Sum of `t` and `∘(w + v)`, and `∘(w + v)` does not exceed
-`t` in magnitude unless `t = 0`. -/
-private theorem PriestState.exists_priestStep_eq (h : F.IsRoundToNearest rnd) (hβ : F.radix = 2)
+/-- The first two Fast2Sums `(y, w)` and `(t, v)` of a step: their first subtractions are exact,
+`w`, `v` and `t` lie on the grid of the state, `w` and `v` are at most rounding errors, and
+`∘(w + v)` does not exceed `t` in magnitude unless `t = 0`. -/
+private theorem PriestState.fastTwoSum_bounds (h : F.IsRoundToNearest rnd) (hβ : F.radix = 2)
     {e : ℤ} (hlo : F.emin ≤ e) (hhi : e ≤ F.emax) {p : ℝ × ℝ} (hp : PriestState F e p) {x : ℝ}
     (hx : x ∈ F.numbers) (hxe : x ∈ AddSubgroup.zmultiples (F.value 1 e))
-    (hlt : |x| < (F.radix : ℝ) ^ (e + 1)) (hΩ : ∀ z ∈ priestStepArgs rnd p x, |z| ≤ F.maxFinite) :
-    ∃ w v t : ℝ, priestStep rnd p x = fastTwoSum rnd t (rnd (w + v)) ∧
-      (w ∈ F.numbers ∧ v ∈ F.numbers ∧ t ∈ F.numbers) ∧
+    (hlt : |x| < (F.radix : ℝ) ^ (e + 1)) (hΩ : ∀ z ∈ priestStepArgs rnd p x, |z| ≤ F.maxFinite)
+    {y w t v : ℝ} (hyw : fastTwoSum rnd p.2 x = (y, w)) (htv : fastTwoSum rnd p.1 y = (t, v)) :
+    (y - p.2 ∈ F.numbers ∧ t - p.1 ∈ F.numbers) ∧
       (w ∈ AddSubgroup.zmultiples (F.value 1 e) ∧ v ∈ AddSubgroup.zmultiples (F.value 1 e) ∧
         t ∈ AddSubgroup.zmultiples (F.value 1 e)) ∧
       (|w + v| ≤ F.maxFinite ∧ |t + rnd (w + v)| ≤ F.maxFinite) ∧
-      t + (w + v) = p.1 + p.2 + x ∧ |w| ≤ F.unitRoundoff .nearest * |p.2 + x| ∧
+      |w| ≤ F.unitRoundoff .nearest * |p.2 + x| ∧
       |v| ≤ F.unitRoundoff .nearest * |p.1 + (p.2 + x - w)| ∧ (t = 0 ∨ |rnd (w + v)| ≤ |t|) := by
   have hβ₃ : F.radix ≤ 3 := by omega
   have hcy := hp.snd_eq_zero_or h hβ hxe hlt
   have hyx : p.2 = 0 → rnd (p.2 + x) = x := fun h0 ↦ by rw [h0, zero_add, h.eq_of_mem hx]
+  obtain rfl : rnd (p.2 + x) = y := by simpa using congrArg Prod.fst hyw
+  obtain rfl : rnd (p.1 + rnd (p.2 + x)) = t := by simpa using congrArg Prod.fst htv
   have hy := h.mem_numbers (p.2 + x)
   have hye := h.round_mem_zmultiples_value_one hhi (add_mem hp.snd_grid hxe)
   have hte := h.round_mem_zmultiples_value_one hhi (add_mem hp.fst_grid hye)
   -- the first subtraction of each of the two Fast2Sums is exact
-  have hw := fastTwoSum_snd_of_sub_mem_numbers h hp.snd_mem hx
-    (h.round_add_sub_mem_numbers_of_eq_mul_quantum hβ₃ hp.snd_mem hx fun h0 ↦
-      exists_int_mul_quantum_of_mem_zmultiples_value_one hlo hp.snd_grid h0 hlt)
-  have hv := fastTwoSum_snd_of_sub_mem_numbers h hp.fst_mem hy <| by
+  have hsub₁ := h.round_add_sub_mem_numbers_of_eq_mul_quantum hβ₃ hp.snd_mem hx fun h0 ↦
+    exists_int_mul_quantum_of_mem_zmultiples_value_one hlo hp.snd_grid h0 hlt
+  have hsub₂ : rnd (p.1 + rnd (p.2 + x)) - p.1 ∈ F.numbers := by
     rcases hcy with h0 | hle
     · refine h.round_add_sub_mem_numbers_of_eq_mul_quantum hβ₃ hp.fst_mem hy fun hy0 ↦
         exists_int_mul_quantum_of_mem_zmultiples_value_one hlo hp.fst_grid hy0 ?_
@@ -191,18 +192,18 @@ private theorem PriestState.exists_priestStep_eq (h : F.IsRoundToNearest rnd) (h
         (.inr (or_iff_not_imp_left.2 fun h0 ↦ exponent_mono h0 hle))
   simp only [mem_priestStepArgs_iff, forall_eq_or_imp, forall_eq] at hΩ
   obtain ⟨hΩ₁, -, -, hΩ₂, -, -, hΩ₃, hΩ₄, -, -⟩ := hΩ
-  rw [← fastTwoSum_snd rnd p.2 x, hw, add_comm _ p.1, ← fastTwoSum_snd rnd p.1, hv] at hΩ₃ hΩ₄
+  rw [← fastTwoSum_snd rnd p.2 x, add_comm _ p.1, ← fastTwoSum_snd rnd p.1, hyw, htv] at hΩ₃ hΩ₄
   rw [add_comm _ p.1] at hΩ₂
-  have hw' := abs_add_sub_round_le h hp.snd_mem hx hΩ₁
-  have hv' := abs_add_sub_round_le h hp.fst_mem hy hΩ₂
-  refine ⟨_, _, _, ?_, ⟨h.add_sub_mem_numbers hp.snd_mem hx, h.add_sub_mem_numbers hp.fst_mem hy,
-    h.mem_numbers _⟩, ⟨sub_mem (add_mem hp.snd_grid hxe) hye,
-    sub_mem (add_mem hp.fst_grid hye) hte, hte⟩, ⟨hΩ₃, hΩ₄⟩, by ring, hw'.2, ?_,
-    eq_zero_or_abs_round_add_le h hβ hp.fst_mem hy hw'.1 rfl hv'.1
+  obtain rfl := (congrArg Prod.snd hyw).symm.trans
+    (fastTwoSum_snd_of_sub_mem_numbers h hp.snd_mem hx hsub₁)
+  obtain rfl := (congrArg Prod.snd htv).symm.trans
+    (fastTwoSum_snd_of_sub_mem_numbers h hp.fst_mem hy hsub₂)
+  have hw := abs_add_sub_round_le h hp.snd_mem hx hΩ₁
+  have hv := abs_add_sub_round_le h hp.fst_mem hy hΩ₂
+  exact ⟨⟨hsub₁, hsub₂⟩, ⟨sub_mem (add_mem hp.snd_grid hxe) hye,
+    sub_mem (add_mem hp.fst_grid hye) hte, hte⟩, ⟨hΩ₃, hΩ₄⟩, hw.2, by simpa using hv.2,
+    eq_zero_or_abs_round_add_le h hβ hp.fst_mem hy hw.1 rfl hv.1
       (hcy.imp_left fun h0 ↦ by rw [hyx h0, h0, zero_add, sub_self])⟩
-  · simp only [priestStep_eq_fastTwoSum, fastTwoSum_fst rnd p.1, fastTwoSum_fst rnd p.2, hw, hv]
-  · rw [sub_sub_cancel]
-    exact hv'.2
 
 /-- **One step of Priest's summation.** The corrected sum `s + c` is updated by the term `x` with an
 error of at most `2u² |s + c|`, and exactly unless `|x| ≤ 2u |s + c|`. -/
@@ -217,8 +218,12 @@ private theorem PriestState.step (h : F.IsRoundToNearest rnd) (hβ : F.radix = 2
       ((priestStep rnd p x).1 + (priestStep rnd p x).2 = p.1 + p.2 + x ∨
         |x| ≤ 2 * F.unitRoundoff .nearest * |p.1 + p.2|) := by
   have hu := (F.unitRoundoff_pos .nearest).le
-  obtain ⟨w, v, t, hstep, ⟨hw, hv, ht⟩, ⟨hwe, hve, hte⟩, ⟨hΩ₁, hΩ₂⟩, hsum, hwle, hvle, htz⟩ :=
-    hp.exists_priestStep_eq h hβ hlo hhi hx hxe hlt hΩ
+  obtain ⟨y, w, hyw⟩ : ∃ y w, fastTwoSum rnd p.2 x = (y, w) := ⟨_, _, rfl⟩
+  obtain ⟨t, v, htv⟩ : ∃ t v, fastTwoSum rnd p.1 y = (t, v) := ⟨_, _, rfl⟩
+  obtain ⟨⟨hsub₁, hsub₂⟩, ⟨hwe, hve, hte⟩, ⟨hΩ₁, hΩ₂⟩, hwle, hvle, htz⟩ :=
+    hp.fastTwoSum_bounds h hβ hlo hhi hx hxe hlt hΩ hyw htv
+  have ht : t ∈ F.numbers := by
+    simpa only [← fastTwoSum_fst, htv] using h.mem_numbers (p.1 + y)
   have hz := h.mem_numbers (w + v)
   have hze := h.round_mem_zmultiples_value_one hhi (add_mem hwe hve)
   have hse := h.round_mem_zmultiples_value_one hhi (add_mem hte hze)
@@ -226,26 +231,27 @@ private theorem PriestState.step (h : F.IsRoundToNearest rnd) (hβ : F.radix = 2
   have hsub : rnd (t + rnd (w + v)) - t ∈ F.numbers :=
     h.round_add_sub_mem_numbers (by omega) ht hz
       (htz.imp_right fun hle ↦ or_iff_not_imp_left.2 fun h0 ↦ exponent_mono h0 hle)
-  have hstate : fastTwoSum rnd t (rnd (w + v)) =
-      (rnd (t + rnd (w + v)), t + rnd (w + v) - rnd (t + rnd (w + v))) :=
-    Prod.ext (fastTwoSum_fst _ _ _) (fastTwoSum_snd_of_sub_mem_numbers h ht hz hsub)
-  rw [hstep, hstate]
-  dsimp only
-  rw [add_sub_cancel]
-  refine ⟨⟨h.mem_numbers _, h.add_sub_mem_numbers ht hz, hse, sub_mem (add_mem hte hze) hse,
-    (abs_add_sub_round_le h ht hz hΩ₂).1⟩, ?_⟩
-  rcases eq_or_ne (t + rnd (w + v)) (p.1 + p.2 + x) with heq | hne
-  · exact ⟨by rw [heq, sub_self, abs_zero]; positivity, .inl heq⟩
+  have hstep : priestStep rnd p x =
+      (rnd (t + rnd (w + v)), t + rnd (w + v) - rnd (t + rnd (w + v))) := by
+    simp only [priestStep_eq_fastTwoSum, hyw, htv]
+    exact Prod.ext (fastTwoSum_fst _ _ _) (fastTwoSum_snd_of_sub_mem_numbers h ht hz hsub)
+  have hsub₃ : (priestStep rnd p x).1 - t ∈ F.numbers := by rwa [hstep]
+  refine ⟨hstep ▸ ⟨h.mem_numbers _, h.add_sub_mem_numbers ht hz, hse,
+    sub_mem (add_mem hte hze) hse, (abs_add_sub_round_le h ht hz hΩ₂).1⟩, ?_⟩
+  have hsum := priestStep_add_of_sub_mem_numbers h hp.fst_mem hp.snd_mem hx hyw htv hsub₁ hsub₂
+    hsub₃
+  rcases eq_or_ne (rnd (w + v)) (w + v) with heq | hne
+  · rw [heq, sub_self, add_zero] at hsum
+    exact ⟨by rw [hsum, sub_self, abs_zero]; positivity, .inl hsum⟩
   -- the step is inexact, so `w + v` is not a number and dominates `x`
   have hxle : |x| ≤ |w + v| := by
     by_contra! hlt'
-    refine hne ?_
-    rw [h.eq_of_mem (mem_numbers_of_mem_zmultiples_value_one hlo hhi (add_mem hwe hve)
-      (hlt'.trans hlt)), hsum]
+    exact hne (h.eq_of_mem (mem_numbers_of_mem_zmultiples_value_one hlo hhi (add_mem hwe hve)
+      (hlt'.trans hlt)))
   have hwv := abs_add_le_of_abs_le hu hu₈ hp.abs_snd_le hwle hvle hxle
   refine ⟨?_, .inr (hxle.trans hwv)⟩
-  rw [← hsum, add_sub_add_left_eq_sub]
-  linarith [(h.hasRelativeError_add hw hv hΩ₁).1.abs_sub_le, mul_le_mul_of_nonneg_left hwv hu]
+  linarith [abs_priestStep_add_sub_le h hp.fst_mem hp.snd_mem hx hyw htv hsub₁ hsub₂ hsub₃ hΩ₁,
+    mul_le_mul_of_nonneg_left hwv hu]
 
 /-! ### All steps -/
 
