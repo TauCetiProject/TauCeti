@@ -34,7 +34,7 @@ conditions become symmetries of these polynomials.
 ## Main results
 
 * `Monotone.monic_pPartitionComajPolynomial`, `Monotone.natDegree_pPartitionComajPolynomial`.
-* `Monotone.deltaChainCondition_iff_pPartitionGenFun`,
+* `StrictMono.deltaChainCondition_iff_pPartitionGenFun`,
   `Monotone.deltaChainCondition_iff_reflect_pPartitionComajPolynomial`: the δ-chain condition as an
   identity of generating functions, and as the symmetry of the comajor index polynomial.
 * `Monotone.eval_neg_natCast_orderPolynomial_eq_zero`: the negative zeros of the order polynomial.
@@ -46,7 +46,9 @@ conditions become symmetries of these polynomials.
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §3.15.4: Corollary 3.15.13,
-  Theorem 3.15.16 and Corollary 3.15.18.
+  Theorem 3.15.16 and Corollary 3.15.18. Stanley's P-partitions are order-reversing, so his `δ(t)`
+  is the length of the longest chain upwards from `t`, and his δ-chain condition is about the
+  principal upper sets. The statements here are his statements for the dual poset.
 * R. P. Stanley, *Ordered structures and partitions*, Memoirs of the AMS 119 (1972), §§18–19.
 -/
 
@@ -74,12 +76,6 @@ private theorem image_add_height_subset (m : ℕ) :
   exact ⟨⟨by rw [sum_add_distrib, hf.1.1], fun _ _ => mem_univ _⟩,
     hf.2.add_strictMono toNat_height_strictMono⟩
 
-omit [Fintype P] in
-/-- Adding the height is injective on functions `P → ℕ`. -/
-private theorem add_height_injective :
-    Injective fun (f : P → ℕ) (t : P) => f t + (height t).toNat :=
-  fun _ _ h => funext fun t => Nat.add_right_cancel (congrFun h t)
-
 open Classical in
 /-- The δ-chain condition says that there are as many monotone maps `P → ℕ` of size `m` as strictly
 monotone ones of size `m + ∑ t, height t`, for every `m`. -/
@@ -91,7 +87,7 @@ private theorem deltaChainCondition_iff_card_eq :
   constructor
   · intro h m
     rw [← card_image_of_injective {f ∈ piAntidiag (univ : Finset P) m | Monotone f}
-      add_height_injective]
+      (add_left_injective fun t : P => (height t).toNat)]
     refine congrArg _ ((image_add_height_subset m).antisymm fun g hg => ?_).symm
     rw [mem_filter, mem_piAntidiag] at hg
     obtain ⟨f, hf⟩ := h ⟨g, hg.2⟩
@@ -104,7 +100,8 @@ private theorem deltaChainCondition_iff_card_eq :
     obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le'
       (sum_le_sum fun (t : P) (_ : t ∈ univ) => g.prop.toNat_height_le t)
     have himage := eq_of_subset_of_card_le (image_add_height_subset (P := P) m)
-      (by rw [card_image_of_injective _ add_height_injective, h m])
+      ((h m).trans (card_image_of_injective _
+        (add_left_injective fun t : P => (height t).toNat)).symm).le
     have hg : g.val ∈ ({g ∈ piAntidiag (univ : Finset P) (m + ∑ t : P, (height t).toNat) |
         StrictMono g} : Finset (P → ℕ)) := by
       simp [hm, g.prop]
@@ -134,32 +131,32 @@ private theorem card_filter_strictMono_eq_one :
 
 section GenFun
 
-variable [PartialOrder L] {γ : P → L}
+variable [Preorder L] {γ : P → L}
 
-/-- **The δ-chain condition and generating functions**: for a natural labelling `γ`, all principal
-lower sets of `P` are uniformly graded exactly when the generating function of the strictly monotone
-maps `P → ℕ` is that of the monotone maps times `q^(∑ t, height t)`. The strictly monotone maps are
-the P-partitions for the reversed order of the labels. -/
-theorem _root_.Monotone.deltaChainCondition_iff_pPartitionGenFun (R : Type*) [Semiring R]
-    [CharZero R] (hγ : Monotone γ) (hγi : Injective γ) :
+/-- **The δ-chain condition and generating functions**: for a strictly monotone labelling `γ`, for
+instance a natural one, all principal lower sets of `P` are uniformly graded exactly when the
+generating function of the strictly monotone maps `P → ℕ` is that of the monotone maps times
+`q^(∑ t, height t)`. The strictly monotone maps are the P-partitions for the reversed order of the
+labels. -/
+theorem _root_.StrictMono.deltaChainCondition_iff_pPartitionGenFun (R : Type*) [Semiring R]
+    [CharZero R] (hγ : StrictMono γ) :
     DeltaChainCondition P ↔ pPartitionGenFun R (OrderDual.toDual ∘ γ) =
       PowerSeries.X ^ (∑ t : P, (height t).toNat) * pPartitionGenFun R γ := by
   classical
-  have hγs := hγ.strictMono_of_injective hγi
   rw [deltaChainCondition_iff_card_eq]
   constructor
   · intro h
     ext n
     simp only [PowerSeries.coeff_X_pow_mul', coeff_pPartitionGenFun,
-      isPPartition_toDual_comp_iff_strictMono hγs, isPPartition_iff_monotone hγ]
+      isPPartition_toDual_comp_iff_strictMono hγ, isPPartition_iff_monotone hγ.monotone]
     split_ifs with hn
     · rw [← h, Nat.sub_add_cancel hn]
     · rw [card_filter_strictMono_eq_zero (not_le.mp hn), Nat.cast_zero]
   · intro h m
     have := congrArg (PowerSeries.coeff (m + ∑ t : P, (height t).toNat)) h
     simpa only [PowerSeries.coeff_X_pow_mul', le_add_iff_nonneg_left, zero_le, ite_true,
-      Nat.add_sub_cancel, coeff_pPartitionGenFun, isPPartition_toDual_comp_iff_strictMono hγs,
-      isPPartition_iff_monotone hγ, Nat.cast_inj] using this
+      Nat.add_sub_cancel, coeff_pPartitionGenFun, isPPartition_toDual_comp_iff_strictMono hγ,
+      isPPartition_iff_monotone hγ.monotone, Nat.cast_inj] using this
 
 end GenFun
 
@@ -250,7 +247,8 @@ theorem _root_.Monotone.deltaChainCondition_iff_reflect_pPartitionComajPolynomia
   rw [one_mul, reflect_one, Nat.add_sub_cancel' sum_toNat_height_le_choose_two] at hreflect
   rw [pPartitionComajPolynomial_toDual_comp hγi, hreflect] at hW'
   push_cast at hW'
-  rw [hγ.deltaChainCondition_iff_pPartitionGenFun ℤ hγi, ← mul_left_inj' hprod, mul_assoc, hW, hW']
+  rw [(hγ.strictMono_of_injective hγi).deltaChainCondition_iff_pPartitionGenFun ℤ,
+    ← mul_left_inj' hprod, mul_assoc, hW, hW']
   -- both sides now have the factor `q^(∑ t, height t)`
   rw [mul_right_inj' (pow_ne_zero _ PowerSeries.X_ne_zero), Polynomial.coe_inj]
 

@@ -13,6 +13,7 @@ public import Mathlib.Order.Preorder.Chain
 import TauCeti.Order.Grade
 import TauCeti.Order.Grade.Height
 import TauCeti.Order.Grade.MaxChain
+import TauCeti.Order.Height
 import TauCeti.Order.KrullDimension
 
 /-!
@@ -58,7 +59,10 @@ maps, and so they are visible in the polynomials that count these maps.
 
 ## References
 
-* R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §3.15.4.
+* R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §3.15.4. Stanley's
+  P-partitions are order-reversing, so his δ-chain condition is about the principal upper sets
+  `Set.Ici t`: it is `TauCeti.DeltaChainCondition Pᵒᵈ` here. The λ-chain condition and uniform
+  gradedness are the same for `P` and for `Pᵒᵈ`.
 -/
 
 public section
@@ -139,10 +143,9 @@ end Def
 variable {P}
 
 /-- A linear order is uniformly graded, since its only maximal chain is the whole order. -/
-theorem isUniformlyGraded_of_linearOrder [LinearOrder P] : IsUniformlyGraded P := by
-  have key {C : Set P} (hC : IsMaxChain (· ≤ ·) C) : C = univ :=
-    hC.2 (fun a _ b _ _ => le_total a b) (subset_univ C)
-  exact fun C D hC hD => by rw [key hC, key hD]
+theorem isUniformlyGraded_of_linearOrder [LinearOrder P] : IsUniformlyGraded P :=
+  fun C D hC hD => congrArg (fun F : Flag P => (F : Set P).ncard)
+    (Subsingleton.elim (.ofIsMaxChain C hC) (.ofIsMaxChain D hD))
 
 /-- **The common size of the maximal chains**: a poset of length `ℓ` is uniformly graded exactly
 when all its maximal chains have `ℓ + 1` elements. -/
@@ -152,13 +155,14 @@ theorem isUniformlyGraded_iff_forall_ncard_eq [PartialOrder P] {ℓ : ℕ} (hℓ
   -- extend a strict chain with `ℓ + 1` elements to a maximal chain `D`
   obtain ⟨s, hs, hcard⟩ := le_krullDim_iff_exists_isChain.mp hℓ.ge
   obtain ⟨D, hD, hsD⟩ := (hs.mono_rel fun _ _ => le_of_lt).exists_maxChain
-  -- `D` has no more elements, since `ℓ + 2` of them would be a strict chain of length `ℓ + 1`
+  -- `D` has no more elements, since the finite chains have at most `ℓ + 1` elements
   have hle : D.encard ≤ (ℓ + 1 : ℕ) := by
+    refine (encard_le_chainHeight_of_isChain univ D (subset_univ D) hD.isChain).trans
+      (chainHeight_le_natCast_iff.mpr fun C _ hC => ?_)
     by_contra! hlt
-    obtain ⟨t, htD, ht⟩ := exists_subset_encard_eq (Order.add_one_le_of_lt hlt)
-    obtain ⟨t, rfl⟩ := (finite_of_encard_eq_coe (k := ℓ + 1 + 1) (mod_cast ht)).exists_finset_coe
+    obtain ⟨t, htC, ht⟩ := Finset.exists_subset_card_eq (Nat.succ_le_of_lt hlt)
     have hdim := le_krullDim_iff_exists_isChain.mpr
-      ⟨t, (hD.isChain.mono htD).lt_of_le, by exact_mod_cast (encard_coe_eq_coe_finsetCard t) ▸ ht⟩
+      ⟨t, (hC.mono (Finset.coe_subset.mpr htC)).lt_of_le, ht⟩
     rw [hℓ, Nat.cast_le] at hdim
     omega
   have hDfin : D.Finite := finite_of_encard_le_coe hle

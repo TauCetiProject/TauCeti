@@ -28,8 +28,8 @@ show that the conditions in the criteria are different from each other.
 * A chain is uniformly graded. Its comajor index polynomial is `1`, and its order polynomial is
   `C(m + p - 1, p)`, with zeros at `-1, …, -(p - 1)` and the value `(-1)^p` at `-p`.
 * On the antichain with two elements the comajor index polynomial of a natural labelling is `1 + q`.
-  For a constant labelling it is `2`, so the labelling has to be injective in the criterion for the
-  δ-chain condition.
+  For a constant labelling it is `2`, so the labelling has to be injective in the criterion that
+  expresses the δ-chain condition by this polynomial.
 * `{a < b} ⊔ {c}` satisfies the δ-chain condition, but not the λ-chain condition.
 * `{a < b < c, d < e < f, d < c}` satisfies the λ-chain condition, but it is not uniformly graded.
 -/
