@@ -14,7 +14,7 @@ import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.Algebra.Polynomial.LinearFactor.Basic
 import TauCeti.LinearAlgebra.Matrix.Bilinear
-import TauCeti.LinearAlgebra.Matrix.Block.Products
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 
 /-!
@@ -186,7 +186,13 @@ theorem existsUnique_mul_sub_mul_eq_of_forall_ne_apply_eq_zero
   refine ⟨M, ⟨hM₀, ?_⟩, fun N hN ↦ huniq N ⟨hN.1, fun i j _ ↦ congrFun₂ hN.2 i j⟩⟩
   ext i j
   by_cases hij : p i = p j
-  · rw [mul_sub_mul_apply_eq_zero_of_forall_ne_apply_eq_zero hD hM₀ hij, hZ i j hij]
+  · have hzero : M.toBlock (p · = p i) (p · = p i) = 0 := by
+      ext a b
+      exact hM₀ a b (a.property.trans b.property.symm)
+    have hblock := toBlock_mul_sub_mul_of_blockDiagonal hD M (p i) (p i)
+    rw [hzero, Matrix.mul_zero, Matrix.zero_mul, sub_zero] at hblock
+    rw [hZ i j hij]
+    exact congrFun₂ hblock ⟨i, rfl⟩ ⟨j, hij.symm⟩
   · exact hM i j hij
 
 /-- **The blockwise Sylvester theorem with a block-diagonal correction.** Let `D` be block diagonal
