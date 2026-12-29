@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.GCDMonoid.Finset
+public import Mathlib.GroupTheory.GroupAction.Defs
+public import Mathlib.LinearAlgebra.Matrix.Action
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.NumberTheory.Apollonian.DescartesQuadruple
 
@@ -16,8 +18,10 @@ import Mathlib.LinearAlgebra.Matrix.Integer
 
 The swap `S_i` of a quadruple is linear with integer coefficients. The matrices of the four swaps
 generate the *Apollonian group*, a subgroup of `GL₄(ℤ)`, which acts on the quadruples over every
-commutative ring `R` by multiplication on column vectors. The curvature quadruples of the
-configurations of an Apollonian circle packing form an orbit of this group.
+commutative ring `R` by multiplication on column vectors: this is Mathlib's action of `GL₄(R)` on
+`Fin 4 → R`, restricted to the image of the group, and the general facts on its orbits are those
+on `MulAction.orbit`. The curvature quadruples of the configurations of an Apollonian circle packing
+form an orbit of this group.
 
 This file constructs the group, shows that it preserves the Descartes form, Descartes quadruples and
 the greatest common divisor of the entries, and describes its orbits by sequences of swaps.
@@ -32,6 +36,7 @@ the greatest common divisor of the entries, and describes its orbits by sequence
 ## Main results
 
 * `TauCeti.apollonianReflection_map_mulVec`: the matrix acts by the swap.
+* `TauCeti.mem_apollonianOrbit`: the orbit of `a` in terms of the integer matrices in the group.
 * `TauCeti.mem_apollonianOrbit_iff_reflTransGen`: the orbit of `a` consists of the quadruples
   reached from `a` by swaps.
 * `TauCeti.eq_of_mem_apollonianOrbit_of_descartesSwap`: a function which every swap preserves is
@@ -157,27 +162,23 @@ theorem apollonianGroup_induction {motive : (A : GL (Fin 4) ℤ) → A ∈ apoll
 
 /-! ### Orbits of quadruples -/
 
-/-- The orbit of a quadruple `a` over a commutative ring under the Apollonian group, acting on
-column vectors. -/
-def apollonianOrbit (a : Fin 4 → R) : Set (Fin 4 → R) :=
-  {b | ∃ A ∈ apollonianGroup,
-    (A : Matrix (Fin 4) (Fin 4) ℤ).map (Int.cast : ℤ → R) *ᵥ a = b}
+/-- The orbit of a quadruple `a` over a commutative ring `R` under the Apollonian group, acting on
+column vectors through its image in `GL₄(R)`. -/
+abbrev apollonianOrbit (a : Fin 4 → R) : Set (Fin 4 → R) :=
+  MulAction.orbit (apollonianGroup.map (GeneralLinearGroup.map (Int.castRingHom R))) a
 
-/-- The defining property of the orbit of a quadruple under the Apollonian group. -/
+/-- The orbit of `a` under the Apollonian group consists of the products of the matrices in the
+group with the column vector `a`. -/
 theorem mem_apollonianOrbit : b ∈ apollonianOrbit a ↔ ∃ A ∈ apollonianGroup,
-    (A : Matrix (Fin 4) (Fin 4) ℤ).map (Int.cast : ℤ → R) *ᵥ a = b :=
-  Iff.rfl
-
-/-- The image of a quadruple under an element of the Apollonian group lies in its orbit. -/
-theorem mulVec_mem_apollonianOrbit {A : GL (Fin 4) ℤ} (hA : A ∈ apollonianGroup)
-    (a : Fin 4 → R) :
-    (A : Matrix (Fin 4) (Fin 4) ℤ).map (Int.cast : ℤ → R) *ᵥ a ∈ apollonianOrbit a :=
-  mem_apollonianOrbit.mpr ⟨A, hA, rfl⟩
-
-/-- A quadruple lies in its own orbit. -/
-@[simp]
-theorem mem_apollonianOrbit_self (a : Fin 4 → R) : a ∈ apollonianOrbit a :=
-  mem_apollonianOrbit.mpr ⟨1, one_mem _, by simp⟩
+    (A : Matrix (Fin 4) (Fin 4) ℤ).map (Int.cast : ℤ → R) *ᵥ a = b := by
+  have h (A : GL (Fin 4) ℤ) : GeneralLinearGroup.map (Int.castRingHom R) A • a =
+      (A : Matrix (Fin 4) (Fin 4) ℤ).map (Int.cast : ℤ → R) *ᵥ a := by
+    have hA : (GeneralLinearGroup.map (Int.castRingHom R) A : Matrix (Fin 4) (Fin 4) R) =
+        (A : Matrix (Fin 4) (Fin 4) ℤ).map (Int.cast : ℤ → R) := by
+      ext i j
+      simp
+    rw [Units.smul_def, smul_eq_mulVec, hA]
+  simp [MulAction.mem_orbit_iff, Subgroup.smul_def, h]
 
 /-- Multiplying an integer matrix by a generator on the left performs a swap after the action of the
 matrix. -/
@@ -209,38 +210,20 @@ theorem mem_apollonianOrbit_iff_reflTransGen :
       exact mem_apollonianOrbit.mpr ⟨apollonianGenerator i * A, mul_mem (by simp) hA,
         generator_mul_map_mulVec i A a⟩
 
-/-- Lying in the same orbit is a symmetric relation. -/
-theorem mem_apollonianOrbit_symm : b ∈ apollonianOrbit a ↔ a ∈ apollonianOrbit b := by
-  simp only [mem_apollonianOrbit_iff_reflTransGen]
-  have hsymm : Std.Symm fun x y : Fin 4 → R => ∃ i, descartesSwap i x = y :=
-    ⟨fun x y ⟨i, h⟩ => ⟨i, by simp [← h]⟩⟩
-  exact ⟨fun h => symm h, fun h => symm h⟩
-
-/-- Lying in the same orbit is a transitive relation. -/
-theorem mem_apollonianOrbit_trans (hb : b ∈ apollonianOrbit a) (hc : c ∈ apollonianOrbit b) :
-    c ∈ apollonianOrbit a := by
-  rw [mem_apollonianOrbit_iff_reflTransGen] at hb hc ⊢
-  exact hb.trans hc
-
-/-- Two quadruples have the same orbit exactly when one lies in the orbit of the other. -/
-theorem apollonianOrbit_eq_iff : apollonianOrbit b = apollonianOrbit a ↔ b ∈ apollonianOrbit a :=
-  ⟨fun h => h ▸ mem_apollonianOrbit_self b, fun h => Set.ext fun _ =>
-    ⟨mem_apollonianOrbit_trans h, mem_apollonianOrbit_trans (mem_apollonianOrbit_symm.mp h)⟩⟩
-
 /-- A swap of `b` lies in an orbit exactly when `b` does. -/
 @[simp]
 theorem descartesSwap_mem_apollonianOrbit_iff {i : Fin 4} :
     descartesSwap i b ∈ apollonianOrbit a ↔ b ∈ apollonianOrbit a := by
   have h (x : Fin 4 → R) : descartesSwap i x ∈ apollonianOrbit x :=
     mem_apollonianOrbit_iff_reflTransGen.mpr (.single ⟨i, rfl⟩)
-  exact ⟨fun hb => mem_apollonianOrbit_trans hb (mem_apollonianOrbit_symm.mp (h b)),
-    fun hb => mem_apollonianOrbit_trans hb (h b)⟩
+  exact ⟨MulAction.mem_orbit_trans (MulAction.mem_orbit_symm.mp (h b)),
+    MulAction.mem_orbit_trans (h b)⟩
 
 /-- **Induction on an orbit.** A property of the quadruples in the orbit of `a` holds for all of
 them if it holds for `a` and is preserved by every swap. -/
 @[elab_as_elim]
 theorem apollonianOrbit_induction {motive : (b : Fin 4 → R) → b ∈ apollonianOrbit a → Prop}
-    (self : motive a (mem_apollonianOrbit_self a))
+    (self : motive a (MulAction.mem_orbit_self a))
     (swap : ∀ i b hb, motive b hb →
       motive (descartesSwap i b) (descartesSwap_mem_apollonianOrbit_iff.mpr hb))
     (hb : b ∈ apollonianOrbit a) : motive b hb := by
@@ -302,7 +285,7 @@ theorem descartesForm_mulVec_of_mem_apollonianGroup {A : GL (Fin 4) ℤ} (hA : A
     (a : Fin 4 → R) :
     descartesForm ((A : Matrix (Fin 4) (Fin 4) ℤ).map (Int.cast : ℤ → R) *ᵥ a) =
       descartesForm a :=
-  descartesForm_eq_of_mem_apollonianOrbit (mulVec_mem_apollonianOrbit hA a)
+  descartesForm_eq_of_mem_apollonianOrbit (mem_apollonianOrbit.mpr ⟨A, hA, rfl⟩)
 
 /-- The greatest common divisor of the entries is constant on the orbits of the Apollonian group. In
 particular an orbit with one primitive integral quadruple has only such quadruples. -/
@@ -333,7 +316,7 @@ theorem isDescartesQuadruple_iff_of_mem_apollonianOrbit (h : b ∈ apollonianOrb
 theorem isDescartesQuadruple_mulVec_of_mem_apollonianGroup {A : GL (Fin 4) ℤ}
     (hA : A ∈ apollonianGroup) (ha : IsDescartesQuadruple a) :
     IsDescartesQuadruple ((A : Matrix (Fin 4) (Fin 4) ℤ).map (Int.cast : ℤ → R) *ᵥ a) :=
-  (isDescartesQuadruple_iff_of_mem_apollonianOrbit (mulVec_mem_apollonianOrbit hA a)).mpr ha
+  (isDescartesQuadruple_iff_of_mem_apollonianOrbit (mem_apollonianOrbit.mpr ⟨A, hA, rfl⟩)).mpr ha
 
 end Ordered
 

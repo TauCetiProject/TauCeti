@@ -242,7 +242,7 @@ theorem IsRootQuadruple.eq_or_le_of_mem_apollonianOrbit (hr : IsRootQuadruple r)
     {σ : Equiv.Perm (Fin 4)} (hra : r ∘ σ ∈ apollonianOrbit a) (hb : b ∈ apollonianOrbit a)
     (i : Fin 4) : b i = r (σ i) ∨ r 3 ≤ b i := by
   have hσ : IsSwapReduced (r ∘ σ) := isSwapReduced_comp_perm_iff.mpr hr.isSwapReduced
-  have hbr := mem_apollonianOrbit_trans (mem_apollonianOrbit_symm.mp hra) hb
+  have hbr := MulAction.mem_orbit_trans hb (MulAction.mem_orbit_symm.mp hra)
   refine (hσ.eq_or_forall_le_of_mem_apollonianOrbit hbr i).imp_right fun h => ?_
   simpa using h (σ⁻¹ 3)
 
@@ -254,7 +254,7 @@ theorem IsRootQuadruple.eq_of_comp_perm_mem_apollonianOrbit {r s : Fin 4 → R}
   have h : r ∘ σ = s ∘ τ :=
     (isSwapReduced_comp_perm_iff.mpr hs.isSwapReduced).eq_of_mem_apollonianOrbit
       (isSwapReduced_comp_perm_iff.mpr hr.isSwapReduced)
-      (mem_apollonianOrbit_trans (mem_apollonianOrbit_symm.mp hsa) hra)
+      (MulAction.mem_orbit_trans hra (MulAction.mem_orbit_symm.mp hsa))
   have h' : r = s ∘ (τ * σ⁻¹) := by
     rw [Equiv.Perm.coe_mul, ← Function.comp_assoc, ← h, Function.comp_assoc]
     simp
@@ -271,7 +271,7 @@ theorem IsDescartesQuadruple.exists_isSwapReduced_mem_apollonianOrbit {a : Fin 4
   induction hn : (∑ i, a i).toNat using Nat.strong_induction_on generalizing a with
   | _ n ih =>
     by_cases hred : ∀ i, a i ≤ descartesSwap i a i
-    · exact ⟨a, mem_apollonianOrbit_self a, ha, hred⟩
+    · exact ⟨a, MulAction.mem_orbit_self a, ha, hred⟩
     · push Not at hred
       obtain ⟨i, hi⟩ := hred
       have ha' : IsDescartesQuadruple (descartesSwap i a) :=
@@ -280,7 +280,7 @@ theorem IsDescartesQuadruple.exists_isSwapReduced_mem_apollonianOrbit {a : Fin 4
       have hsum := sum_descartesSwap i a
       rw [descartesSwap_apply_self_lt_iff] at hi
       obtain ⟨b, hb, hbr⟩ := ih _ (by omega) ha' rfl
-      exact ⟨b, mem_apollonianOrbit_trans (by simp) hb, hbr⟩
+      exact ⟨b, MulAction.mem_orbit_trans hb (by simp), hbr⟩
 
 /-- **The root quadruple of an orbit.** Up to the order of the entries, the orbit of an integral
 Descartes quadruple under the Apollonian group contains exactly one root quadruple. -/
