@@ -58,7 +58,7 @@ a solution from a point mass is not computed here.
 * `TauCeti.IsLineWalshMildSolution.integral_eq_integral_gaussWeierstrass`: the mean of a solution
   for which the stochastic convolution has finite mean energy, which holds for almost everywhere
   bounded second moments (`TauCeti.lintegral_fieldEnergy_duhamelField_heatKernel_ne_top`).
-* `TauCeti.IsLineWalshMildSolution.not_forall_lintegral_enorm_sq_le_of_dirac`: solutions from a
+* `TauCeti.IsLineWalshMildSolution.not_hasSecondMomentLE_one_of_dirac`: solutions from a
   point mass have unbounded second moments, for `κ > 0` and `T > 0`.
 * `TauCeti.lintegral_enorm_heatKernel_mul_heatKernel_sq_timeMeasure` and
   `TauCeti.lintegral_enorm_heatKernel_mul_gaussWeierstrass_sq_timeMeasure_le`: the energy of the
@@ -351,11 +351,13 @@ theorem integral_eq_integral_gaussWeierstrass (hZ : IsLineWalshMildSolution κ �
 is the point mass at `x₀` are not uniformly bounded on `(0, T] × ℝ`: a uniform bound would force the
 mean of the solution at the time `r` and the point `x₀` to be `(2πκr)^(-1/2)`, whose square exceeds
 the bound for small `r`. -/
-theorem not_forall_lintegral_enorm_sq_le_of_dirac {x₀ : ℝ}
+theorem not_hasSecondMomentLE_one_of_dirac {x₀ : ℝ}
     (hZ : IsLineWalshMildSolution κ β ℱ t₀ W P T (fun _ ↦ .dirac x₀) Z) (hκ : 0 < κ)
-    (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (hT : 0 < T) {M : ℝ≥0∞} (hM : M ≠ ∞) :
-    ¬ ∀ s ∈ Ioc 0 T, ∀ y, ∫⁻ ω, ‖Z s y ω‖ₑ ^ 2 ∂P ≤ M := by
-  intro h
+    (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (hT : 0 < T) : ¬ HasSecondMomentLE P T univ 1 Z := by
+  intro hZT
+  obtain ⟨C, hC⟩ := hasSecondMomentLE_iff.1 hZT
+  obtain ⟨M, hM, h⟩ : ∃ M : ℝ≥0∞, M ≠ ∞ ∧ ∀ s ∈ Ioc 0 T, ∀ y, ∫⁻ ω, ‖Z s y ω‖ₑ ^ 2 ∂P ≤ M :=
+    ⟨C, ENNReal.coe_ne_top, fun s hs y ↦ by simpa using hC s hs y (mem_univ y)⟩
   have := hW.isProbabilityMeasure
   have key (r : ℝ≥0) (hr : r ∈ Ioc 0 T) : (2 * π * κ * r)⁻¹ ≤ M.toReal := by
     have hr₀ : (0 : ℝ) < r := NNReal.coe_pos.2 hr.1
