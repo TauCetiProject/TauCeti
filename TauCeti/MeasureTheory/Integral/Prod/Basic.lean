@@ -136,6 +136,8 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
   of a set of finite measure to its measure.
 * `MeasureTheory.Integrable.mul_setIntegral_Iic`: the product of an integrable function on the line
   with the cumulative integral `x ↦ ∫ y in Iic x, g y ∂ν` of an integrable `g` is integrable.
+* `MeasureTheory.integral_prod_mul_conj_nonneg`: the integral of `g x y * conj (g x y')` over a
+  common variable `x` and two independent copies `y`, `y'` of a second one is nonnegative.
 
 ## References
 
@@ -1126,6 +1128,38 @@ theorem Integrable.integral_norm_mul_mul_prod_le {𝕜 X Y : Type*} [NonUnitalNo
 end MeasureTheory
 
 end WeightedProduct
+
+section ConjugateCopies
+
+namespace MeasureTheory
+
+open scoped ComplexConjugate ComplexOrder
+
+/-- For a function `g` of a common variable and of one of two independent copies of a second
+variable, the integral of `g x y * conj (g x y')` is nonnegative: conditionally on `x` it is the
+squared norm of an integral. If the integrand is not integrable, the integral is `0` by
+convention. -/
+theorem integral_prod_mul_conj_nonneg {𝕜 X Y : Type*} [RCLike 𝕜] [MeasurableSpace X]
+    [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y} (g : X → Y → 𝕜) :
+    0 ≤ ∫ p : X × Y × Y, g p.1 p.2.1 * conj (g p.1 p.2.2) ∂μ.prod (ν.prod ν) := by
+  by_cases hν : SFinite ν
+  swap
+  · rw [Measure.prod_eq_zero_of_not_sfinite hν, Measure.prod_zero, integral_zero_measure]
+  by_cases hint : Integrable (fun p : X × Y × Y ↦ g p.1 p.2.1 * conj (g p.1 p.2.2))
+    (μ.prod (ν.prod ν))
+  swap
+  · exact (integral_undef hint).ge
+  have hinner (x : X) : ∫ q : Y × Y, g x q.1 * conj (g x q.2) ∂ν.prod ν =
+      ((‖∫ y, g x y ∂ν‖ ^ 2 : ℝ) : 𝕜) := by
+    rw [integral_prod_mul (fun y ↦ g x y) (fun y ↦ conj (g x y)), integral_conj, RCLike.mul_conj,
+      RCLike.ofReal_pow]
+  rw [← TauCeti.integral_integral_eq_integral_prod hint, integral_congr_ae (ae_of_all _ hinner),
+    integral_ofReal]
+  exact RCLike.ofReal_nonneg.mpr (integral_nonneg fun x ↦ sq_nonneg _)
+
+end MeasureTheory
+
+end ConjugateCopies
 
 namespace MeasureTheory.AEStronglyMeasurable
 

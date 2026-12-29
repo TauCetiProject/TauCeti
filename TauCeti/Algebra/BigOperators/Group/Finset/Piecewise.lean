@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import Mathlib.Data.Set.Piecewise
 
 /-!
 # Finite products and sums of piecewise and updated functions
@@ -22,6 +23,9 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
   `2 • f k`) when `k ∈ s`, and leaves it unchanged otherwise.
 * `Finset.prod_comp_piecewise_const` / `Finset.sum_comp_piecewise_const`: the product of `f (v i)`
   over `s` after replacing the value `c` of `v` by `d` on a set of indices.
+* `Finset.prod_piecewise_mul_prod_piecewise` / `Finset.sum_piecewise_add_sum_piecewise`: the
+  products of the two complementary piecewise selections from `f` and `g` multiply to the product
+  of `f` times the product of `g`.
 * `Finset.prod_prod_ite_mul_pow`: splits a weighted double product of two singleton-supported
   factors into one product per selected index, using `Finset.prod_comm` and `Finset.prod_ite_eq'`.
   The indices may coincide, and an index outside the outer finset contributes `1`.
@@ -84,6 +88,20 @@ theorem prod_comp_piecewise_const {ι α M : Type*} [DecidableEq ι] [DecidableE
     · have hi := mem_sdiff.mp hi
       rw [piecewise_eq_of_notMem _ _ _ hi.2, (mem_filter.mp hi.1).2]
     · rw [piecewise_eq_of_mem _ _ _ hi]
+
+/-- The product of the function equal to `f` on `s` and to `g` off `s`, times the product of the
+function equal to `g` on `s` and to `f` off `s`, is the product of `f` times the product of `g`. -/
+@[to_additive /-- The sum of the function equal to `f` on `s` and to `g` off `s`, plus the sum of
+the function equal to `g` on `s` and to `f` off `s`, is the sum of `f` plus the sum of `g`. -/]
+theorem prod_piecewise_mul_prod_piecewise {ι M : Type*} [CommMonoid M] (t : Finset ι) (s : Set ι)
+    [∀ i, Decidable (i ∈ s)] (f g : ι → M) :
+    (∏ i ∈ t, s.piecewise f g i) * ∏ i ∈ t, s.piecewise g f i =
+      (∏ i ∈ t, f i) * ∏ i ∈ t, g i := by
+  rw [← prod_mul_distrib, ← prod_mul_distrib]
+  refine prod_congr rfl fun i _ ↦ ?_
+  by_cases hi : i ∈ s
+  · rw [Set.piecewise_eq_of_mem _ _ _ hi, Set.piecewise_eq_of_mem _ _ _ hi]
+  · rw [Set.piecewise_eq_of_notMem _ _ _ hi, Set.piecewise_eq_of_notMem _ _ _ hi, mul_comm]
 
 /-- The double product of two weighted singleton-supported factors splits into one
 product for each selected index that belongs to `s`, even if the indices coincide. -/

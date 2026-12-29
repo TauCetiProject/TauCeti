@@ -6,32 +6,38 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+public import TauCeti.Combinatorics.SimpleGraph.EdgeReflection
 public import TauCeti.Probability.LatticeFieldTheory.ReflectionPositivity.Basic
 
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
 # The chessboard estimate
 
-Let `μ` be a finite measure on the spin configurations `φ : V → S` of a finite connected graph with
-at least two sites. Suppose that any two neighbours `v`, `w` are separated by a reflection through
-edges for which `μ` is reflection positive. Then bounded measurable real functions `f_v` of a single
-spin satisfy the *chessboard estimate*
+Let `μ` be a measure on the spin configurations `φ : V → S` of a finite connected graph with at
+least two sites. Suppose that any two neighbours `v`, `w` are separated by a reflection through
+edges for which `μ` is reflection positive. Then measurable real functions `f_v` of a single spin
+satisfy the *chessboard estimate*
 `|∫ ∏_v f_v(φ_v) dμ| ^ |V| ≤ ∏_w ∫ ∏_v f_w(φ_v) dμ`,
-and in particular the probability that `φ_v ∈ E_v` for all sites `v` is controlled by the
-probabilities of the constant events that `φ_v ∈ E_w` for all sites `v`.
+if all products `∏_v f_{k(v)}(φ_v)` with `k : V → V` are integrable; for a finite measure this holds
+for bounded functions. In particular the measure of the event that `φ_v ∈ E_v` for all sites `v` is
+controlled by the measures of the constant events that `φ_v ∈ E_w` for all sites `v`.
 
 On the discrete torus `(ℤ/2Lℤ)^d` the reflections in the hyperplanes bisecting edges separate all
 pairs of neighbours. The hypothesis of at least two sites excludes the one-point torus, on which
 the estimate fails for the constant function `-1`.
 
+The combinatorial argument uses only the Cauchy–Schwarz inequality for the reflections, so it is
+stated for an arbitrary real function of the labellings of the sites.
+
 ## Main declarations
 
-* `TauCeti.LatticeFieldTheory.IsEdgeReflection G θ s`: `θ` is a reflection of the graph `G` through
-  edges, which exchanges the half `s` of the sites with its complement.
-* `TauCeti.LatticeFieldTheory.chessboard`: the chessboard estimate.
+* `TauCeti.LatticeFieldTheory.chessboard_of_forall_sq_le`: the chessboard estimate for a function
+  of the labellings that satisfies the Cauchy–Schwarz inequality for the reflections.
+* `TauCeti.LatticeFieldTheory.chessboard`: the chessboard estimate for a reflection positive measure
+  and integrable products, and `TauCeti.LatticeFieldTheory.chessboard_of_bounded` for a finite
+  measure and bounded functions.
 * `TauCeti.LatticeFieldTheory.measureReal_univ_pi_pow_card_le`: the chessboard estimate for events.
 
 ## References
@@ -53,45 +59,6 @@ namespace TauCeti.LatticeFieldTheory
 
 variable {V S X : Type*}
 
-/-- `IsEdgeReflection G θ s` states that `θ` is a reflection of the graph `G` through edges, with
-half `s`: an involution of the sites that preserves adjacency, exchanges `s` with its complement,
-and exchanges the two ends of every edge between `s` and its complement. -/
-structure IsEdgeReflection (G : SimpleGraph V) (θ : V → V) (s : Set V) : Prop where
-  /-- `θ` is an involution. -/
-  involutive : Function.Involutive θ
-  /-- `θ` preserves adjacency. -/
-  map_adj : ∀ ⦃x y⦄, G.Adj x y → G.Adj (θ x) (θ y)
-  /-- `θ` exchanges `s` with its complement. -/
-  map_mem_iff : ∀ x, θ x ∈ s ↔ x ∉ s
-  /-- An edge between `s` and its complement joins a site to its reflection. -/
-  map_eq_of_adj : ∀ ⦃x y⦄, G.Adj x y → x ∈ s → y ∉ s → θ x = y
-
-namespace IsEdgeReflection
-
-variable {G : SimpleGraph V} {θ : V → V} {s : Set V}
-
-/-- A reflection through edges exchanges the two halves, so it is also a reflection for the
-complementary half. -/
-theorem compl (h : IsEdgeReflection G θ s) : IsEdgeReflection G θ sᶜ where
-  involutive := h.involutive
-  map_adj := h.map_adj
-  map_mem_iff x := by rw [Set.mem_compl_iff, Set.mem_compl_iff, h.map_mem_iff]
-  map_eq_of_adj x y hxy hx hy := by
-    rw [← h.map_eq_of_adj hxy.symm (Set.notMem_compl_iff.mp hy) hx, h.involutive y]
-
-/-- A reflection through edges preserves and reflects adjacency. -/
-theorem adj_iff (h : IsEdgeReflection G θ s) {x y : V} : G.Adj (θ x) (θ y) ↔ G.Adj x y :=
-  ⟨fun hxy ↦ by simpa only [h.involutive x, h.involutive y] using h.map_adj hxy,
-    fun hxy ↦ h.map_adj hxy⟩
-
-/-- A reflection through edges has no fixed sites. -/
-theorem map_ne (h : IsEdgeReflection G θ s) (x : V) : θ x ≠ x := fun hx ↦ by
-  have := h.map_mem_iff x
-  rw [hx] at this
-  exact iff_not_self this
-
-end IsEdgeReflection
-
 /-! ### The combinatorial argument -/
 
 section Combinatorial
@@ -106,8 +73,8 @@ private def disagreement (G : SimpleGraph V) (g : V → X) : ℕ :=
 omit [Fintype V] in
 /-- The two labellings obtained by reflecting a half onto the other agree at the ends of every edge
 between the two halves. -/
-private theorem IsEdgeReflection.not_adj_and_ne (h : IsEdgeReflection G θ s) (g : V → X) {x y : V}
-    (hx : x ∈ s) (hy : y ∉ s) :
+private theorem not_adj_and_ne_of_isEdgeReflection (h : G.IsEdgeReflection θ s) (g : V → X)
+    {x y : V} (hx : x ∈ s) (hy : y ∉ s) :
     ¬(G.Adj x y ∧ g x ≠ g (θ y)) ∧ ¬(G.Adj x y ∧ g (θ x) ≠ g y) :=
   ⟨fun hxy ↦ hxy.2 (congrArg g (h.involutive.eq_iff.mp (h.map_eq_of_adj hxy.1 hx hy))),
     fun hxy ↦ hxy.2 (congrArg g (h.map_eq_of_adj hxy.1 hx hy))⟩
@@ -115,7 +82,7 @@ private theorem IsEdgeReflection.not_adj_and_ne (h : IsEdgeReflection G θ s) (g
 open Classical in
 /-- If two neighbours on different sides carry different labels, one of the two labellings obtained
 by reflecting a half onto the other has fewer disagreements. -/
-private theorem disagreement_piecewise_add_lt (h : IsEdgeReflection G θ s) {v w : V}
+private theorem disagreement_piecewise_add_lt (h : G.IsEdgeReflection θ s) {v w : V}
     (hvw : G.Adj v w) (hg : g v ≠ g w) (hv : v ∈ s) (hw : w ∉ s) :
     disagreement G (s.piecewise g (g ∘ θ)) + disagreement G (s.piecewise (g ∘ θ) g) <
       2 * disagreement G g := by
@@ -131,12 +98,12 @@ private theorem disagreement_piecewise_add_lt (h : IsEdgeReflection G θ s) {v w
       simp only [Set.piecewise_eq_of_mem _ _ _ hx, Set.piecewise_eq_of_mem _ _ _ hy,
         Function.comp_apply, le_refl]
     · simp only [Set.piecewise_eq_of_mem _ _ _ hx, Set.piecewise_eq_of_notMem _ _ _ hy,
-        Function.comp_apply, ite_eq_right (h.not_adj_and_ne g hx hy).1,
-        ite_eq_right (h.not_adj_and_ne g hx hy).2, add_zero, Nat.zero_le]
+        Function.comp_apply, ite_eq_right (not_adj_and_ne_of_isEdgeReflection h g hx hy).1,
+        ite_eq_right (not_adj_and_ne_of_isEdgeReflection h g hx hy).2, add_zero, Nat.zero_le]
     · have h1 : ¬(G.Adj x y ∧ g (θ x) ≠ g y) := fun hxy ↦
-        (h.not_adj_and_ne g hy hx).1 ⟨hxy.1.symm, hxy.2.symm⟩
+        (not_adj_and_ne_of_isEdgeReflection h g hy hx).1 ⟨hxy.1.symm, hxy.2.symm⟩
       have h2 : ¬(G.Adj x y ∧ g x ≠ g (θ y)) := fun hxy ↦
-        (h.not_adj_and_ne g hy hx).2 ⟨hxy.1.symm, hxy.2.symm⟩
+        (not_adj_and_ne_of_isEdgeReflection h g hy hx).2 ⟨hxy.1.symm, hxy.2.symm⟩
       simp only [Set.piecewise_eq_of_notMem _ _ _ hx, Set.piecewise_eq_of_mem _ _ _ hy,
         Function.comp_apply, ite_eq_right h1, ite_eq_right h2, add_zero, Nat.zero_le]
     · rw [ite_eq_left (iff_of_false hx hy)]
@@ -166,26 +133,11 @@ private theorem disagreement_piecewise_add_lt (h : IsEdgeReflection G θ s) {v w
   simpa only [disagreement, d] using hsum
 
 open Classical in
-/-- The product of a function of the labels over the two reflected labellings is the square of its
-product over the original one. -/
-private theorem prod_piecewise_mul_prod_piecewise (hθ : Function.Involutive θ) (N : X → ℝ) :
-    (∏ v, N (s.piecewise g (g ∘ θ) v)) * ∏ v, N (s.piecewise (g ∘ θ) g v) =
-      (∏ v, N (g v)) ^ 2 := by
-  have h (v : V) : N (s.piecewise g (g ∘ θ) v) * N (s.piecewise (g ∘ θ) g v) =
-      N (g v) * N (g (θ v)) := by
-    by_cases hv : v ∈ s
-    · rw [Set.piecewise_eq_of_mem _ _ _ hv, Set.piecewise_eq_of_mem _ _ _ hv, Function.comp_apply]
-    · rw [Set.piecewise_eq_of_notMem _ _ _ hv, Set.piecewise_eq_of_notMem _ _ _ hv,
-        Function.comp_apply, mul_comm]
-  rw [← prod_mul_distrib, prod_congr rfl fun v _ ↦ h v, prod_mul_distrib,
-    hθ.bijective.prod_comp fun v ↦ N (g v), sq]
-
-open Classical in
 /-- The chessboard estimate for an abstract functional `Z` of the labellings that satisfies the
 Cauchy–Schwarz inequality for reflections separating any two neighbours, with the values of `Z` on
 constant labellings replaced by positive upper bounds `N`. -/
 private theorem abs_pow_card_le_prod_of_pos [Finite X] (hG : G.Preconnected) {Z : (V → X) → ℝ}
-    (hZ : ∀ ⦃v w⦄, G.Adj v w → ∃ θ s, IsEdgeReflection G θ s ∧ v ∈ s ∧ w ∉ s ∧
+    (hZ : ∀ ⦃v w⦄, G.Adj v w → ∃ θ s, G.IsEdgeReflection θ s ∧ v ∈ s ∧ w ∉ s ∧
       ∀ g, |Z g| ^ 2 ≤ Z (s.piecewise g (g ∘ θ)) * Z (s.piecewise (g ∘ θ) g))
     {N : X → ℝ} (hN : ∀ a, 0 < N a) (hZN : ∀ a, |Z (fun _ ↦ a)| ≤ N a) (g : V → X) :
     |Z g| ^ Fintype.card V ≤ ∏ v, N (g v) := by
@@ -216,7 +168,10 @@ private theorem abs_pow_card_le_prod_of_pos [Finite X] (hG : G.Preconnected) {Z 
         have hlt : disagreement G g₁ + disagreement G g₂ < 2 * disagreement G g :=
           disagreement_piecewise_add_lt hθ hvw hne hv hw
         have hsq : Φ g ^ 2 ≤ Φ g₁ * Φ g₂ := by
-          have hPP : P g₁ * P g₂ = P g ^ 2 := prod_piecewise_mul_prod_piecewise hθ.involutive N
+          have hPP : P g₁ * P g₂ = P g ^ 2 := by
+            simp only [P, g₁, g₂, Set.apply_piecewise _ _ _ fun _ ↦ N]
+            rw [prod_piecewise_mul_prod_piecewise, sq]
+            exact congrArg _ (hθ.involutive.bijective.prod_comp fun v ↦ N (g v))
           have hCS' : |Z g| ^ 2 ≤ |Z g₁| * |Z g₂| :=
             (hCS g).trans ((le_abs_self _).trans (abs_mul _ _).le)
           simp only [Φ]
@@ -238,11 +193,15 @@ private theorem abs_pow_card_le_prod_of_pos [Finite X] (hG : G.Preconnected) {Z 
   exact (div_le_one₀ (hP g)).mp ((hg₀ g).trans (key _ g₀ rfl rfl))
 
 open Classical in
-/-- The chessboard estimate for an abstract functional `Z` of the labellings that satisfies the
-Cauchy–Schwarz inequality for reflections separating any two neighbours and is nonnegative on
-constant labellings. -/
-private theorem abs_pow_card_le_prod [Finite X] (hG : G.Preconnected) {Z : (V → X) → ℝ}
-    (hZ : ∀ ⦃v w⦄, G.Adj v w → ∃ θ s, IsEdgeReflection G θ s ∧ v ∈ s ∧ w ∉ s ∧
+/-- **The chessboard estimate for a function of labellings.** Let `Z` be a real function of the
+labellings `g : V → X` of a finite connected graph that is nonnegative on constant labellings.
+Suppose that any two neighbours are separated by a reflection `θ` through edges, with half `s`, for
+which the Cauchy–Schwarz inequality `|Z g| ^ 2 ≤ Z g₁ * Z g₂` holds, where `g₁` and `g₂` are the
+labellings that agree with `g` on `s` and on its complement and are extended by reflection. Then
+`|Z g| ^ |V|` is at most the product over the sites `v` of the values of `Z` at the constant
+labellings `g v`. -/
+theorem chessboard_of_forall_sq_le (hG : G.Preconnected) {Z : (V → X) → ℝ}
+    (hZ : ∀ ⦃v w⦄, G.Adj v w → ∃ θ s, G.IsEdgeReflection θ s ∧ v ∈ s ∧ w ∉ s ∧
       ∀ g, |Z g| ^ 2 ≤ Z (s.piecewise g (g ∘ θ)) * Z (s.piecewise (g ∘ θ) g))
     (hZ0 : ∀ a, 0 ≤ Z fun _ ↦ a) (g : V → X) :
     |Z g| ^ Fintype.card V ≤ ∏ v, Z fun _ ↦ g v := by
@@ -255,9 +214,16 @@ private theorem abs_pow_card_le_prod [Finite X] (hG : G.Preconnected) {Z : (V �
   refine ge_of_tendsto hlim ?_
   filter_upwards [self_mem_nhdsWithin] with δ hδ
   have hδ' : 0 < δ := hδ
-  exact abs_pow_card_le_prod_of_pos hG hZ (N := fun a ↦ (Z fun _ ↦ a) + δ)
+  -- Only the finitely many labels in the range of `g` occur.
+  refine abs_pow_card_le_prod_of_pos hG (X := Set.range g) (Z := fun k ↦ Z fun v ↦ (k v).val)
+    (fun v w hvw ↦ ?_) (N := fun a ↦ (Z fun _ ↦ a.val) + δ)
     (fun a ↦ add_pos_of_nonneg_of_pos (hZ0 a) hδ')
-    (fun a ↦ by rw [abs_of_nonneg (hZ0 a)]; exact le_add_of_nonneg_right hδ'.le) g
+    (fun a ↦ by rw [abs_of_nonneg (hZ0 a)]; exact le_add_of_nonneg_right hδ'.le)
+    fun v ↦ ⟨g v, Set.mem_range_self v⟩
+  obtain ⟨θ, s, hθ, hv, hw, hCS⟩ := hZ hvw
+  refine ⟨θ, s, hθ, hv, hw, fun k ↦ ?_⟩
+  simp only [Set.apply_piecewise _ _ _ fun _ ↦ Subtype.val]
+  exact hCS fun v ↦ (k v).val
 
 end Combinatorial
 
@@ -333,16 +299,16 @@ private theorem integrable_prod_comp [IsFiniteMeasure μ] (hf : ∀ a, Measurabl
 open Classical in
 /-- Reflection positivity for products of functions of a single spin: the Cauchy–Schwarz inequality
 bounds the integral of a product by the integrals of the two reflected products. -/
-private theorem sq_integral_prod_le [IsFiniteMeasure μ] (hμ : IsReflectionPositive μ θ s)
-    (hθ : Function.Involutive θ) (hs : ∀ x, θ x ∈ s ↔ x ∉ s) (hf : ∀ a, Measurable (f a)) {C : ℝ}
-    (hC : ∀ a t, |f a t| ≤ C) (g : V → X) :
+private theorem sq_integral_prod_le (hμ : IsReflectionPositive μ θ s)
+    (hθ : Function.Involutive θ) (hs : ∀ x, θ x ∈ s ↔ x ∉ s) (hf : ∀ a, Measurable (f a))
+    (hfi : ∀ k : V → X, Integrable (fun φ ↦ ∏ v, f (k v) (φ v)) μ) (g : V → X) :
     |∫ φ, ∏ v, f (g v) (φ v) ∂μ| ^ 2 ≤
       (∫ φ, ∏ v, f (s.piecewise g (g ∘ θ) v) (φ v) ∂μ) *
         ∫ φ, ∏ v, f (s.piecewise (g ∘ θ) g v) (φ v) ∂μ := by
   have hint (k l : V → X) : Integrable
       (fun φ ↦ (halfProd f s k φ : ℂ) * conj (halfProd f s l (φ ∘ θ) : ℂ)) μ := by
     simp only [ofReal_halfProd_mul_conj hθ hs]
-    exact (integrable_prod_comp hf hC _).ofReal
+    exact (hfi _).ofReal
   have hval (k l : V → X) :
       ∫ φ, (halfProd f s k φ : ℂ) * conj (halfProd f s l (φ ∘ θ) : ℂ) ∂μ =
         ((∫ φ, ∏ v, f (s.piecewise k (l ∘ θ) v) (φ v) ∂μ : ℝ) : ℂ) := by
@@ -379,24 +345,24 @@ end Product
 
 section Chessboard
 
-variable [Fintype V] [MeasurableSpace S] {μ : Measure (V → S)} [IsFiniteMeasure μ]
-  {G : SimpleGraph V}
+variable [Fintype V] [MeasurableSpace S] {μ : Measure (V → S)} {G : SimpleGraph V}
 
-/-- **The chessboard estimate.** Let `μ` be a finite measure on the spin configurations of a finite
+/-- **The chessboard estimate.** Let `μ` be a measure on the spin configurations of a finite
 connected graph with at least two sites, and suppose that any two neighbours are separated by a
-reflection through edges for which `μ` is reflection positive. Then, for bounded measurable real
-functions `f_v`, `|∫ ∏_v f_v(φ_v) dμ| ^ |V| ≤ ∏_w ∫ ∏_v f_w(φ_v) dμ`. -/
+reflection through edges for which `μ` is reflection positive. Then
+`|∫ ∏_v f_v(φ_v) dμ| ^ |V| ≤ ∏_w ∫ ∏_v f_w(φ_v) dμ` for measurable real functions `f_v` such that
+the product `∏_v f_{k(v)}(φ_v)` is integrable for every `k : V → V`. -/
 theorem chessboard [Nontrivial V] (hG : G.Preconnected)
-    (hμ : ∀ ⦃v w⦄, G.Adj v w → ∃ θ s, IsEdgeReflection G θ s ∧ IsReflectionPositive μ θ s ∧
+    (hμ : ∀ ⦃v w⦄, G.Adj v w → ∃ θ s, G.IsEdgeReflection θ s ∧ IsReflectionPositive μ θ s ∧
       (v ∈ s ↔ w ∉ s))
-    {f : V → S → ℝ} (hf : ∀ v, Measurable (f v)) (hfb : ∃ C, ∀ v t, |f v t| ≤ C) :
+    {f : V → S → ℝ} (hf : ∀ v, Measurable (f v))
+    (hfi : ∀ k : V → V, Integrable (fun φ ↦ ∏ v, f (k v) (φ v)) μ) :
     |∫ φ, ∏ v, f v (φ v) ∂μ| ^ Fintype.card V ≤ ∏ w, ∫ φ, ∏ v, f w (φ v) ∂μ := by
   classical
-  obtain ⟨C, hC⟩ := hfb
-  refine abs_pow_card_le_prod hG (Z := fun g : V → V ↦ ∫ φ, ∏ v, f (g v) (φ v) ∂μ)
+  refine chessboard_of_forall_sq_le hG (Z := fun g : V → V ↦ ∫ φ, ∏ v, f (g v) (φ v) ∂μ)
     (fun v w hvw ↦ ?_) (fun a ↦ ?_) id
   · obtain ⟨θ, s, hθ, hRP, hsep⟩ := hμ hvw
-    have hCS := sq_integral_prod_le hRP hθ.involutive hθ.map_mem_iff hf hC
+    have hCS := sq_integral_prod_le hRP hθ.involutive hθ.map_mem_iff hf hfi
     by_cases hv : v ∈ s
     · exact ⟨θ, s, hθ, hv, hsep.mp hv, hCS⟩
     · -- The complementary half contains `v`, and the two reflected labellings change places.
@@ -410,13 +376,22 @@ theorem chessboard [Nontrivial V] (hG : G.Preconnected)
     obtain ⟨θ, s, hθ, hRP, -⟩ := hμ hvw
     exact integral_prod_const_nonneg hRP hθ.involutive hθ.map_mem_iff hf a
 
+/-- **The chessboard estimate for bounded functions.** If the measure `μ` in the chessboard estimate
+is finite, the estimate holds for bounded measurable real functions `f_v`. -/
+theorem chessboard_of_bounded [IsFiniteMeasure μ] [Nontrivial V] (hG : G.Preconnected)
+    (hμ : ∀ ⦃v w⦄, G.Adj v w → ∃ θ s, G.IsEdgeReflection θ s ∧ IsReflectionPositive μ θ s ∧
+      (v ∈ s ↔ w ∉ s))
+    {f : V → S → ℝ} (hf : ∀ v, Measurable (f v)) (hfb : ∃ C, ∀ v t, |f v t| ≤ C) :
+    |∫ φ, ∏ v, f v (φ v) ∂μ| ^ Fintype.card V ≤ ∏ w, ∫ φ, ∏ v, f w (φ v) ∂μ :=
+  chessboard hG hμ hf (integrable_prod_comp hf hfb.choose_spec)
+
 /-- **The chessboard estimate for events.** Let `μ` be a finite measure on the spin configurations
 of a finite connected graph, and suppose that any two neighbours are separated by a reflection
 through edges for which `μ` is reflection positive. Then the measure of the configurations with
 `φ_v ∈ E_v` for all `v`, raised to the power `|V|`, is at most the product over the sites `w` of the
 measures of the configurations with `φ_v ∈ E_w` for all `v`. -/
-theorem measureReal_univ_pi_pow_card_le (hG : G.Preconnected)
-    (hμ : ∀ ⦃v w⦄, G.Adj v w → ∃ θ s, IsEdgeReflection G θ s ∧ IsReflectionPositive μ θ s ∧
+theorem measureReal_univ_pi_pow_card_le [IsFiniteMeasure μ] (hG : G.Preconnected)
+    (hμ : ∀ ⦃v w⦄, G.Adj v w → ∃ θ s, G.IsEdgeReflection θ s ∧ IsReflectionPositive μ θ s ∧
       (v ∈ s ↔ w ∉ s))
     {E : V → Set S} (hE : ∀ v, MeasurableSet (E v)) :
     μ.real (Set.univ.pi E) ^ Fintype.card V ≤ ∏ w, μ.real (Set.univ.pi fun _ ↦ E w) := by
@@ -429,22 +404,13 @@ theorem measureReal_univ_pi_pow_card_le (hG : G.Preconnected)
         μ.real (Set.univ.pi fun v ↦ E (k v)) := by
     have hpt (φ : V → S) : ∏ v, (E (k v)).indicator (1 : S → ℝ) (φ v) =
         (Set.univ.pi fun v ↦ E (k v)).indicator (1 : (V → S) → ℝ) φ := by
-      by_cases hφ : φ ∈ Set.univ.pi fun v ↦ E (k v)
-      · rw [Set.indicator_of_mem hφ, Pi.one_apply]
-        exact prod_eq_one fun v _ ↦ by
-          rw [Set.indicator_of_mem (Set.mem_univ_pi.mp hφ v), Pi.one_apply]
-      · rw [Set.indicator_of_notMem hφ]
-        rw [Set.mem_univ_pi, not_forall] at hφ
-        obtain ⟨v, hv⟩ := hφ
-        exact prod_eq_zero (mem_univ v) (Set.indicator_of_notMem hv _)
+      rw [← Finset.coe_univ, Set.indicator_pi_one_apply]
     rw [integral_congr_ae (ae_of_all _ hpt),
       integral_indicator_one (MeasurableSet.univ_pi fun v ↦ hE (k v))]
   have hbdd (v : V) (t : S) : |(E v).indicator (1 : S → ℝ) t| ≤ 1 := by
-    by_cases ht : t ∈ E v
-    · rw [Set.indicator_of_mem ht, Pi.one_apply, abs_one]
-    · rw [Set.indicator_of_notMem ht, abs_zero]
-      exact zero_le_one
-  have h := chessboard hG hμ (f := fun v ↦ (E v).indicator (1 : S → ℝ))
+    simpa only [Real.norm_eq_abs, Pi.one_apply, abs_one] using
+      norm_indicator_le_norm_self (s := E v) (1 : S → ℝ) t
+  have h := chessboard_of_bounded hG hμ (f := fun v ↦ (E v).indicator (1 : S → ℝ))
     (fun v ↦ measurable_one.indicator (hE v)) ⟨1, hbdd⟩
   have hid : ∫ φ, ∏ v, (E v).indicator (1 : S → ℝ) (φ v) ∂μ = μ.real (Set.univ.pi E) :=
     hprod fun v ↦ v

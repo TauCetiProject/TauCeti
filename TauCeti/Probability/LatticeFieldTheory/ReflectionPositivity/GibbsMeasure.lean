@@ -17,10 +17,10 @@ pair coupling that is invariant under `θ`, and suppose that a site strictly ins
 to a site outside `s` only if the two are exchanged by `θ`, with a nonnegative coupling. Then the
 finite-volume Gibbs measure `μ_{V,J,ρ}` is reflection positive for `θ` and `s`.
 
-The periodic nearest-neighbour coupling `J ≥ 0` on a discrete torus satisfies these hypotheses both
-for the reflections in hyperplanes through vertices, where no site strictly inside `s` has a
-neighbour outside `s`, and for the reflections in hyperplanes bisecting edges, where the only such
-pairs are the bisected edges.
+The periodic nearest-neighbour coupling `J ≥ 0` on an even-sided torus `(ℤ/2Lℤ)^d` satisfies these
+hypotheses both for the reflections in hyperplanes through vertices, where no site strictly inside
+`s` has a neighbour outside `s`, and for the reflections in hyperplanes bisecting edges, where the
+only such pairs are the bisected edges.
 
 ## Main declarations
 
@@ -147,8 +147,9 @@ private theorem sum_crossWeight_mul (hθ : Function.Involutive θ) (hs : ∀ x, 
       rw [crossWeight]
       exact ite_eq_left (.inl ⟨hx, hx', hx'⟩)
     have h2 : ¬(θ x ∈ s ∧ θ (θ x) ∉ s) := fun h ↦ hx' h.1
-    rw [sum_eq_single_of_mem (θ x) (mem_univ _) hterm, crossSpin_mul_crossSpin hpos hx hx',
-      crossSpin_of_not h2, zero_mul, add_zero, hw, pairCoupling, ite_eq_right hne, one_mul]
+    rw [sum_eq_single_of_mem (θ x) (mem_univ _) hterm, crossSpin_mul_crossSpin hpos hx hx']
+    simp only [crossSpin_of_not h2, hw, pairCoupling, ite_eq_right hne]
+    ring
   · -- `θ x` lies strictly inside `s`.
     have hθx : θ (θ x) ∉ s := by rwa [hθ x]
     have hne : ¬x = θ x := fun h ↦ hx (by rw [h]; exact hx')
@@ -156,9 +157,10 @@ private theorem sum_crossWeight_mul (hθ : Function.Involutive θ) (hs : ∀ x, 
       rw [crossWeight]
       exact ite_eq_left (.inr ⟨hx, hx', hθx⟩)
     have h1 : ¬(x ∈ s ∧ θ x ∉ s) := fun h ↦ hx h.1
-    rw [sum_eq_single_of_mem (θ x) (mem_univ _) hterm, crossSpin_of_not h1, zero_mul, zero_add,
-      crossSpin_mul_crossSpin hpos hx' hθx, hw, pairCoupling, ite_eq_right hne, one_mul, hθ x,
-      Sym2.eq_swap, mul_comm (φ x)]
+    have hJx : J s(θ x, x) = J s(x, θ x) := congrArg J Sym2.eq_swap
+    rw [sum_eq_single_of_mem (θ x) (mem_univ _) hterm, crossSpin_mul_crossSpin hpos hx' hθx]
+    simp only [crossSpin_of_not h1, hw, pairCoupling, ite_eq_right hne, hθ x, hJx]
+    ring
   · exact absurd (hs x) (not_or.mpr ⟨hx, hx'⟩)
 
 /-- Minus the Hamiltonian splits into an energy of the half `s`, its reflection, and an interaction
