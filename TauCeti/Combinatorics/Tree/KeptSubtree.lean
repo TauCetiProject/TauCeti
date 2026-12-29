@@ -50,6 +50,16 @@ theorem keptChildren_def [DecidablePred (· ∈ keep)] (x : List ℕ) :
   simp only [keptChildren, List.Ico, Nat.add_sub_cancel]
   congr!
 
+/-- The kept children of the root are the letters `1, …, d` for `d` the number of children of the
+root, filtered by membership of the child in `keep`. -/
+theorem keptChildren_nil_eq_filter_ofFn [DecidablePred (· ∈ keep)] :
+    T.keptChildren keep [] =
+      (List.ofFn fun i : Fin T.rootDegree ↦ (i : ℕ) + 1).filter ([·] ∈ keep) := by
+  have hrange : List.range' 1 (T.val []) = List.ofFn fun i : Fin T.rootDegree ↦ (i : ℕ) + 1 := by
+    rw [← rootDegree_eq]
+    exact List.ext_getElem (by simp) fun i _ _ ↦ by simp [add_comm]
+  simp [keptChildren_def, hrange]
+
 /-- A child index is listed exactly when the child lies in the prescribed set. -/
 @[simp] theorem mem_keptChildren {x : List ℕ} {j : ℕ} :
     j ∈ T.keptChildren keep x ↔ 1 ≤ j ∧ j ≤ T.val x ∧ x ++ [j] ∈ keep := by

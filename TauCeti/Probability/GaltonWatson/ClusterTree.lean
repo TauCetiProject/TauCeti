@@ -163,13 +163,13 @@ private theorem ofFn_child_keptTree_eq_map_filter {T : LocallyFiniteTree} {ω : 
           (· ∈ {x : LocallyFiniteTree × Set (List ℕ) | [] ∈ x.2})).map
             fun x ↦ x.1.keptTree x.2 := by
   classical
-  have hrange : List.range' 1 (T.val []) = List.ofFn fun i : Fin k ↦ (i : ℕ) + 1 := by
-    rw [← rootDegree_eq, hk]
-    exact List.ext_getElem (by simp) fun i _ _ ↦ by simp [add_comm]
-  have hofFn : (List.ofFn fun i : Fin k ↦ (T.child ((i : ℕ) + 1), (((i : ℕ) + 1) :: ·) ⁻¹' ω)) =
-      (List.ofFn fun i : Fin k ↦ (i : ℕ) + 1).map fun j ↦ (T.child j, (j :: ·) ⁻¹' ω) := by
+  subst hk
+  have hofFn : (List.ofFn fun i : Fin T.rootDegree ↦
+        (T.child ((i : ℕ) + 1), (((i : ℕ) + 1) :: ·) ⁻¹' ω)) =
+      (List.ofFn fun i : Fin T.rootDegree ↦ (i : ℕ) + 1).map
+        fun j ↦ (T.child j, (j :: ·) ⁻¹' ω) := by
     simp [List.map_ofFn, Function.comp_def]
-  rw [ofFn_child_keptTree, keptChildren_def, hrange, hofFn, List.filter_map, List.map_map]
+  rw [ofFn_child_keptTree, keptChildren_nil_eq_filter_ofFn, hofFn, List.filter_map, List.map_map]
   simp [Function.comp_def]
 
 /-- On the event that the root of `T` has `k` children, the root of the cluster has `r` children
