@@ -81,6 +81,9 @@ closed upper half-plane are read in `ℂ` in
   `TauCeti.FiniteBundleAtlas.exists_closure_dom_subset_baseSet`,
   `TauCeti.FiniteBundleAtlas.exists_closure_dom_subset_baseSet₂`: existence of atlases subordinate
   to given neighbourhoods, and of joint atlases of two and of three bundles.
+* `TauCeti.FiniteBundleAtlas.exists_image_eq_ball` and
+  `TauCeti.FiniteBundleAtlas.exists_forall_convex_image`: over a proper model space, existence of
+  atlases whose chart images are balls, respectively convex.
 * `TauCeti.FiniteBundleAtlas.compactSpace`: a manifold with a finite bundle atlas is compact.
 * `TauCeti.FiniteBundleAtlas.t2Space`: if the model is Hausdorff, so is the manifold.
 * `TauCeti.FiniteBundleAtlas.exists_isOpen_closure_subset_dom`: the chart domains of a finite
@@ -124,7 +127,9 @@ closed upper half-plane are read in `ℂ` in
 * `TauCeti.FiniteBundleAtlas.contMDiff_of_forall_contDiffOn_coord`: conversely, a section whose
   chart expressions are `Cⁿ` on the chart images is `Cⁿ`.
 * `TauCeti.FiniteBundleAtlas.differentiableAt_coord`: the chart coordinates of a section
-  differentiable at a point of a chart domain are differentiable at its chart point.
+  differentiable at a point of a chart domain are differentiable at its chart point, and
+  `TauCeti.FiniteBundleAtlas.differentiableOn_coord_image`: those of a differentiable section are
+  differentiable on the chart images.
 * `TauCeti.FiniteBundleAtlas.differentiableAt_coordChangeL_apply`: for a `C¹` vector bundle, a
   coordinate change between two trivializations of the atlas, read in a chart and applied to a
   fixed vector, is differentiable where both trivializations are defined.
@@ -902,6 +907,16 @@ theorem exists_image_eq_ball [ProperSpace E] [CompactSpace M] [T2Space M] :
     rw [mem_preimage, (A.chart i).right_inv hyt]
     exact hy
 
+/-- **Atlases with convex chart images.** A compact Hausdorff manifold modelled on a proper normed
+space has a finite bundle atlas whose chart images are convex. Statements about sections which do
+not depend on the atlas may therefore be proved for atlases with convex chart images. -/
+theorem exists_forall_convex_image [ProperSpace E] [CompactSpace M] [T2Space M] :
+    ∃ A : FiniteBundleAtlas E M F V, ∀ i, Convex ℝ (A.image i : Set E) := by
+  obtain ⟨A, hA⟩ := exists_image_eq_ball (E := E) (M := M) (F := F) (V := V)
+  refine ⟨A, fun i ↦ ?_⟩
+  obtain ⟨r, hr⟩ := hA i
+  exact hr ▸ convex_ball _ _
+
 variable (A : FiniteBundleAtlas E M F V)
 
 omit [NormedSpace ℝ E] in
@@ -1277,6 +1292,15 @@ theorem differentiableAt_coord [IsManifold 𝓘(ℝ, E) 1 M] [ContMDiffVectorBun
   have hc := mdifferentiableAt_atlas_symm (I := 𝓘(ℝ, E)) (chart_mem_atlas E (A.center i))
     ((A.chart i).map_source hsrc)
   exact mdifferentiableAt_iff_differentiableAt.1 (hs.comp _ hc)
+
+omit [IsManifold 𝓘(ℝ, E) k M] [ContMDiffVectorBundle k F V 𝓘(ℝ, E)] in
+/-- **The chart coordinates of a differentiable section are differentiable on the chart images.** -/
+theorem differentiableOn_coord_image [IsManifold 𝓘(ℝ, E) 1 M]
+    [ContMDiffVectorBundle 1 F V 𝓘(ℝ, E)] {s : ∀ x, V x}
+    (hs : MDifferentiable 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) fun x ↦ TotalSpace.mk' F x (s x))
+    (i : Fin A.n) : DifferentiableOn ℝ (A.coord i s) (A.image i) := fun y hy ↦ by
+  obtain ⟨x, hx, rfl⟩ := A.mem_image.1 hy
+  exact (A.differentiableAt_coord (hs x) hx).differentiableWithinAt
 
 omit [IsManifold 𝓘(ℝ, E) k M] [ContMDiffVectorBundle k F V 𝓘(ℝ, E)] in
 /-- **Coordinate changes read in a chart are differentiable.** Read in chart `j`, the coordinate

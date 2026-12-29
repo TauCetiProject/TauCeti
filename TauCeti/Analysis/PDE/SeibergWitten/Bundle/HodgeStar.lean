@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CliffordIsomorphism
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Clifford.Isomorphism
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.LinearMap
 import TauCeti.Geometry.Lie.Representation
@@ -66,6 +66,8 @@ the charts of the associated bundles, which are those of the principal bundle `P
 
 ## Main results
 
+* `TauCeti.SpinCStructure.TwoFormModel.finrank_selfDual`: the self-dual model has dimension
+  three.
 * `TauCeti.SpinCStructure.hodgeStarTwoFormBundle_twoFormEquiv`: the bundle map is the Hodge star
   of the fibre.
 * `TauCeti.SpinCStructure.hodgeStarTwoFormBundle_twoFormEquiv_eq_self_iff`: its fixed vectors are
@@ -198,6 +200,20 @@ instance : ContinuousSMul SpinC (selfDual o hQ b) where
   continuous_smul := by
     exact (continuous_fst.smul (continuous_subtypeVal.comp continuous_snd)).subtype_mk _
 
+/-- The restricted `SpinC` action is isometric, like the action on the model two-vectors. -/
+instance : IsIsometricSMul SpinC (selfDual o hQ b) where
+  isometry_smul g := Isometry.of_dist_eq fun a a' ↦ by
+    simp only [Subtype.dist_eq, coe_smul_selfDual, dist_smul]
+
+/-- The self-dual model `Λ⁺` has dimension three. -/
+theorem finrank_selfDual : finrank ℝ (selfDual o hQ b) = 3 := by
+  rw [← o.finrank_eigenspace_hodgeStar_one_of_finrank_eq_four hkl]
+  refine LinearEquiv.finrank_eq (LinearEquiv.ofSubmodules
+    (toExteriorPower (hQ := hQ) (b := b)).toLinearEquiv _ _ ?_)
+  ext α
+  obtain ⟨α, rfl⟩ := (toExteriorPower (hQ := hQ) (b := b)).surjective α
+  simp [← toExteriorPower_hodgeStar]
+
 /-- The restricted `SpinC` action is smooth, as a continuous linear action on a finite-dimensional
 space. -/
 instance : ContMDiffSMul (𝓘(ℝ, realSpinLieModel 4).prod (𝓡 1)) 𝓘(ℝ, selfDual o hQ b) ∞ SpinC
@@ -291,6 +307,16 @@ theorem selfDualTwoFormBundleInclusion_injective (s : SpinCStructure F E 4) (x :
     AssociatedBundle.coe_continuousLinearMap (G := SpinC) (P := s.P)
       (selfDual o hQ b).subtypeL (fun _ _ ↦ rfl) x]
   exact AssociatedBundle.map_injective _ Subtype.val_injective x
+
+/-- The inclusion of `Λ⁺_s` into the bundle of two-vectors preserves inner products. -/
+theorem inner_selfDualTwoFormBundleInclusion (s : SpinCStructure F E 4) {x : X}
+    (a a' : s.selfDualTwoFormBundle o hQ b x) :
+    ⟪s.selfDualTwoFormBundleInclusion o hQ b a, s.selfDualTwoFormBundleInclusion o hQ b a'⟫_ℝ =
+      ⟪a, a'⟫_ℝ := by
+  obtain ⟨p, a, rfl⟩ := AssociatedBundle.exists_mk a
+  obtain ⟨a', rfl⟩ := (AssociatedBundle.mk_bijective (G := SpinC) (F := selfDual o hQ b) p).2 a'
+  rw [selfDualTwoFormBundleInclusion_mk, selfDualTwoFormBundleInclusion_mk,
+    AssociatedBundle.inner_mk, AssociatedBundle.inner_mk, Submodule.coe_inner]
 
 variable (o hQ b) in
 /-- **The Hodge star on the bundle of two-vectors** `Λ²_s x → Λ²_s x` of a `Spinᶜ` structure of

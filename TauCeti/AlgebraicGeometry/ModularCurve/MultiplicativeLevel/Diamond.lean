@@ -7,16 +7,23 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.WeakArithmeticForm
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Pointed.Units
+public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Weierstrass.Level
 
 /-!
 # Diamonds on weak arithmetic modular forms
 
 The diamond operator of a unit `d` modulo `N` evaluates a rule on the marking `α ∘ [d]`.
 This is the action of `TauCeti.AlgebraicGeometry.ModuliProblem.multiplicativeLevelDiamondHom`
-on the marking of a Weierstrass equation. It commutes with changes of variables and base
-change, so acts on weak arithmetic forms over any commutative ring. Over a field with a
-primitive root, `MuMarkedWeierstrassCurve.ofPoint_units_smul` identifies it with multiplication
-of the marked point by `d`. This fixes the convention for comparison with analytic diamonds.
+on the marking of a Weierstrass equation (`MuMarkedWeierstrassCurve.level_units_smul`). It
+commutes with changes of variables and base change, so acts on weak arithmetic forms over any
+commutative ring. Over a field with a primitive root,
+`MuMarkedWeierstrassCurve.ofPoint_units_smul` identifies it with multiplication of the marked
+point by `d`. This fixes the convention for comparison with analytic diamonds.
+
+The diamond of `-1` is the change of variables `[-1]` of the curve
+(`MuMarkedWeierstrassCurve.negVariableChange_smul`). So it acts on forms of weight `k` by
+`(-1) ^ k`, and there are no forms of odd weight at the levels `1` and `2` if `2` is invertible
+(`IsWeakArithmeticForm.eq_zero_of_odd`).
 
 See Katz and Mazur, *Arithmetic Moduli of Elliptic Curves*, Chapter 4.
 -/
@@ -82,6 +89,31 @@ theorem map_units_smul (φ : A →+* B) : (d • X).map φ = d • X.map φ := b
   rw [map_def, map_def X]
   exact pullback_units_smul d X _ _ _
 
+section Level
+
+open Opposite TauCeti.AlgebraicGeometry.ModuliProblem
+
+variable {K : Type u} [CommRing K] [Algebra K A]
+
+/-- The diamond operators on level structures and on marked equations agree. -/
+@[simp]
+theorem ofLevel_multiplicativeLevelDiamondHom_app (W : WeierstrassCurve A) [W.IsElliptic]
+    (α : (multiplicativeLevel (Spec (.of K)) N).obj (op (W.toEllObjOver K))) :
+    ofLevel W ((multiplicativeLevelDiamondHom d).app _ α) = d • ofLevel W α :=
+  -- both sides have the curve `W`, so the transport of markings between them is the identity
+  ext_eqToHom rfl ((Category.comp_id _).trans
+    (multiplicativeLevelEquiv_multiplicativeLevelDiamondHom_app d _ α))
+
+/-- The level structure of a diamond translate of a marked equation. -/
+@[simp]
+theorem level_units_smul :
+    (d • X).level K = (multiplicativeLevelDiamondHom d).app _ (X.level K) := by
+  -- `d • X` and `X` have the same curve, so both sides are level structures on one object
+  refine ofLevel_injective X.curve ((ofLevel_level (d • X)).trans ?_)
+  rw [ofLevel_multiplicativeLevelDiamondHom_app, ofLevel_level]
+
+end Level
+
 /-- A diamond raises the distinguished section to any integer power representing the unit. -/
 theorem units_smul_ofSection
     {ζ : 𝟙_ (Over (Spec (.of A))) ⟶ (mu (Spec (.of A)) N).X} (hζ : IsPrimitiveSection ζ)
@@ -94,9 +126,32 @@ theorem units_smul_ofSection
   have : IsMonHom α := (ofSection hζ W P hP).isMonHom
   have : IsClosedImmersion α.left := (ofSection hζ W P hP).isClosedImmersion
   refine (mk_eq_ofSection_iff hζ W _ _ ((muPow (Spec (.of A)) N d).hom.hom ≫ α)).mpr ?_
-  rw [Category.assoc, ← Category.assoc, comp_muPow, MonObj.pow_comp, ← zpow_natCast,
-    ← hn, ← ZMod.cast_eq_val, ZMod.coe_intCast, zpow_eq_zpow_emod' n hP.pow_eq_one]
-  exact congrArg (· ^ (n % N : ℤ)) (comp_ofSection_marking hζ W P hP)
+  rw [Category.assoc, ← Category.assoc, comp_muPow_of_intCast_eq _ hn, GrpObj.zpow_comp]
+  exact congrArg (· ^ n) (comp_ofSection_marking hζ W P hP)
+
+/-- **The diamond of `-1` is the change of variables `[-1]`.** Negation of the curve carries the
+marking `α` to `α ∘ [-1]`. -/
+theorem negVariableChange_smul : X.curve.negVariableChange • X = (-1 : (ZMod N)ˣ) • X := by
+  obtain ⟨W, α⟩ := X
+  -- both sides are pullbacks of `(W, α)` along endomorphisms of `W`
+  have hneg : IsPullback W.toEllipticCurveGeom.neg W.toEllipticCurveGeom.structureMap
+      W.toEllipticCurveGeom.structureMap (𝟙 _) := by
+    rw [← toEllipticCurveGeomVariableChangeIso_negVariableChange_hom]
+    exact .of_horiz_isIso ⟨by simp⟩
+  have h0 : W.toEllipticCurveGeom.zero ≫ W.toEllipticCurveGeom.neg =
+      𝟙 _ ≫ W.toEllipticCurveGeom.zero := by simp
+  rw [smul_def]
+  refine (pullback_congr _ _ _ hneg h0 W.negVariableChange_smul_self ?_).trans ?_
+  · simp [projModelNeg_def]
+  refine ext_eqToHom rfl ((Category.comp_id _).trans
+    ((EllipticCurveGeom.eq_muHomPullback_iff N hneg h0 α _).mpr ?_).symm)
+  -- the points of `W` with values in `μ_N` form a group with inversion `neg`
+  have h : (muPow (Spec (.of A)) N (-1)).hom.hom ≫ α ≫ W.toEllipticCurveGeom.torsionι N =
+      (α ≫ W.toEllipticCurveGeom.torsionι N)⁻¹ := by
+    rw [← Category.id_comp (muPow _ _ _).hom.hom, comp_muPow_of_intCast_eq (n := -1) _ (by simp),
+      GrpObj.zpow_comp, Category.id_comp, zpow_neg_one]
+  have h' := congrArg (fun x ↦ x⁻¹.left) h
+  simpa using h'
 
 /-- With a primitive section fixed, multiplying the marked point by `d` corresponds to
 precomposition of the marking by `[d]`. -/
@@ -152,5 +207,39 @@ noncomputable def weakArithmeticDiamond :
 theorem weakArithmeticDiamond_apply (d : (ZMod N)ˣ) (f : weakArithmeticForms K N k)
     (A : CommAlgCat.{u} K) (X : MuMarkedWeierstrassCurve A N) :
     (weakArithmeticDiamond K N k d f).val A X = f.val A (d • X) := (rfl)
+
+/-- **The diamond of `-1` acts by `(-1) ^ k`** on the values of a weak arithmetic form of
+weight `k`. -/
+theorem IsWeakArithmeticForm.apply_neg_one_smul
+    {f : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A}
+    (hf : IsWeakArithmeticForm k f) (A : CommAlgCat.{u} K) (X : MuMarkedWeierstrassCurve A N) :
+    f A ((-1 : (ZMod N)ˣ) • X) = ↑((-1 : Aˣ) ^ k) * f A X := by
+  rw [← MuMarkedWeierstrassCurve.negVariableChange_smul, (hf.hasWeight A).apply_smul,
+    negVariableChange_u, zpow_neg, ← inv_zpow, inv_neg_one]
+
+/-- The diamond operator of `-1` on weak arithmetic forms of weight `k` is the scalar
+`(-1) ^ k`. -/
+@[simp]
+theorem weakArithmeticDiamond_neg_one :
+    weakArithmeticDiamond K N k (-1) = (((-1 : Kˣ) ^ k : Kˣ) : K) • 1 := by
+  ext f A X
+  rw [weakArithmeticDiamond_apply, (mem_weakArithmeticForms.mp f.property).apply_neg_one_smul]
+  obtain h | h := Int.even_or_odd k <;> simp [h.neg_one_zpow]
+
+/-- **There are no forms of odd weight and level `1` or `2`** over a ring in which `2` is
+invertible: the marked curves of these levels have the automorphism `-1`. -/
+theorem IsWeakArithmeticForm.eq_zero_of_odd
+    {f : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A}
+    (hf : IsWeakArithmeticForm k f) (h2 : IsUnit (2 : K)) (hN : N ∣ 2) (hk : Odd k) : f = 0 := by
+  funext A X
+  have h1 : (-1 : (ZMod N)ˣ) = 1 :=
+    Units.ext (by simpa using ZMod.neg_one_eq_one_iff.mpr ((Nat.dvd_prime Nat.prime_two).mp hN))
+  have h := hf.apply_neg_one_smul A X
+  rw [h1, one_smul, hk.neg_one_zpow] at h
+  have h2' : IsUnit (2 : A) := map_ofNat (algebraMap K A) 2 ▸ h2.map (algebraMap K A)
+  refine h2'.mul_left_cancel ?_
+  simp only [Units.val_neg, Units.val_one] at h
+  rw [Pi.zero_apply, Pi.zero_apply]
+  linear_combination h
 
 end TauCeti
