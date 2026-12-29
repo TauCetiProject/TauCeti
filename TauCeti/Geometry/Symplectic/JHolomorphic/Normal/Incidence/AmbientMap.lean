@@ -13,10 +13,12 @@ import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Incidence.BundleEquiv
 # The incidence sign under pseudoholomorphic maps of the target
 
 Let `f : S → X` be a smooth pseudoholomorphic embedding of a closed Riemann surface into an almost
-complex manifold `(X, J)`, let `v : X → X'` be a smooth pseudoholomorphic map to `(X', K)` whose
-differential is invertible along `f`, and suppose that `g = v ∘ f` is an embedding. The incidence
-signs of `f` and `g` through the same points of `S` agree
-(`TauCeti.SmoothEmbedding.normalIncidenceSign_of_comp_left_eq`).
+complex manifold `(X, J)`, let `v : X → X'` be a smooth map to `(X', K)`, pseudoholomorphic near the
+image of `f`, whose differential is invertible along `f`, and suppose that `g = v ∘ f` is an
+embedding. The incidence signs of `f` and `g` through the same points of `S` agree
+(`TauCeti.SmoothEmbedding.normalIncidenceSign_of_comp_left_eq`). For the identity `v` of `X = X'`
+this says that the incidence sign of `f` depends only on the almost complex structure near its
+image.
 
 The differential of `v` induces an isomorphism of the complex normal bundle of `f` with that of `g`
 over the identity of `S` (`TauCeti.SmoothEmbedding.normalEquivOfComp`), which carries the normal
@@ -40,7 +42,7 @@ public section
 noncomputable section
 
 open Bundle Set Module MeasureTheory TauCeti.SmoothAlmostComplexStructure
-open scoped Manifold ContDiff ENNReal TauCeti.ComplexManifold
+open scoped Manifold ContDiff ENNReal Topology TauCeti.ComplexManifold
 
 namespace TauCeti.SmoothEmbedding
 
@@ -77,10 +79,12 @@ variable [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
 
 /-- **The incidence sign of a curve is invariant under pseudoholomorphic maps of the target.** Let
 `f : S → X` be a smooth pseudoholomorphic embedding of a closed Riemann surface, and let `v` be a
-smooth pseudoholomorphic map with invertible differential along `f` such that `g = v ∘ f` is an
-embedding. Then the incidence signs of `g` and `f` through the same points of `S` agree. -/
+smooth map, pseudoholomorphic near the image of `f` and with invertible differential along `f`, such
+that `g = v ∘ f` is an embedding. Then the incidence signs of `g` and `f` through the same points of
+`S` agree. -/
 theorem normalIncidenceSign_of_comp_left_eq (h : v ∘ f = g) (hv : ContMDiff I' I'' ∞ v)
-    (hvi : ∀ x, (mfderiv I' I'' v (f x)).IsInvertible) (hvJ : IsPseudoholomorphic J K v)
+    (hvi : ∀ x, (mfderiv I' I'' v (f x)).IsInvertible)
+    (hvJ : ∀ᶠ y in 𝓝ˢ (range f), IsPseudoholomorphicAt J K v y)
     (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
     (hg : IsPseudoholomorphic (ofComplexManifold ℂ S) K g) {ι : Type*} [Finite ι] (x : ι → S) :
     g.normalIncidenceSign P' G' K hn hdim' hK hg x =
@@ -91,7 +95,9 @@ theorem normalIncidenceSign_of_comp_left_eq (h : v ∘ f = g) (hv : ContMDiff I'
   let := g.normalSpaceVectorBundle hn hdim'
   let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
   let := VectorBundle.restrictScalars ℝ ℂ G' (KN).Fiber
-  have hvJf (x : S) : IsPseudoholomorphicAt J K v (f x) := hvJ.isPseudoholomorphicAt (f x)
+  have hvJ' (x : S) : ∀ᶠ y in 𝓝 (f x), IsPseudoholomorphicAt J K v y :=
+    hvJ.filter_mono (nhds_le_nhdsSet (mem_range_self x))
+  have hvJf (x : S) : IsPseudoholomorphicAt J K v (f x) := (hvJ' x).self_of_nhds
   let φ : S ≃ₘ⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ S := .refl _ _ _
   -- `Φ` and `hΦ` are stated over the pullback along `φ`, but are given by terms stated over the
   -- plain fibre and over `ContinuousMap.id S`. The coercions of `Diffeomorph.refl` and of
@@ -115,7 +121,7 @@ theorem normalIncidenceSign_of_comp_left_eq (h : v ∘ f = g) (hv : ContMDiff I'
     exact key.symm
   have hD := normalCauchyRiemannOperator_normalEquivOfComp (G := G) hn hn hdim hdim' hJ hK
     h hvi hvJf (by simp) (by simp) (hv.of_le (by simp)) (.of_forall hf.isPseudoholomorphicAt)
-    (.of_forall hvJ.isPseudoholomorphicAt) ((hs y).mdifferentiableAt one_ne_zero) w
+    (hvJ' y) ((hs y).mdifferentiableAt one_ne_zero) w
   -- `Φ ∘ Φ⁻¹ ∘ s = s`, and the differential of the identity is the identity.
   have hs' : (fun y ↦ Φ y ((Φ y).symm (s y))) = s := funext fun y ↦ (Φ y).apply_symm_apply (s y)
   have hφ : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ y w = w := by

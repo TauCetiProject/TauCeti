@@ -29,20 +29,28 @@ inclusions.
   belongs to both domains are `Q`-indistinguishable. If moreover `P ≪ Q` and `Q` is finite, an
   extension of the elementary integral under `P` is one under `Q`.
 
+An extension remains one for a smaller filtration, and under an equivalent finite measure, for every
+linearly ordered time index with a least element. The comparisons of two integrals and the
+adaptedness of the integral assume in addition that the time index has a countable cofinal sequence,
+as the uniqueness of the extensions does. The adaptedness also assumes that the space `G` in which
+the integral takes its values is complete.
+
 ## Main statements
 
 * `TauCeti.IsElementaryIntegralExtension.of_le`,
   `TauCeti.IsElementaryIntegralExtension.indist_of_le`: an extension of the elementary integral
   remains one for a smaller filtration, and the integrals for two filtrations of a process of both
-  domains are indistinguishable if the process is predictable for a common smaller filtration.
+  domains are indistinguishable if the process is predictable for a common smaller filtration and
+  the time index has a countable cofinal sequence.
 * `TauCeti.IsElementaryIntegralExtension.congr_measure`,
   `TauCeti.IsElementaryIntegralExtension.indist_of_absolutelyContinuous`: an extension of the
   elementary integral remains one under an equivalent finite measure, and the integrals under two
   measures of a predictable process of both domains are indistinguishable for every measure which is
-  absolutely continuous with respect to both.
+  absolutely continuous with respect to both, if the time index has a countable cofinal sequence.
 * `TauCeti.IsElementaryIntegralExtension.aestronglyAdapted`: if the increments from `⊥` of the
   integrator are indistinguishable from a strongly adapted process, then so is the integral of a
-  predictable process.
+  predictable process, if the time index has a countable cofinal sequence and the integral takes its
+  values in a complete space.
 
 ## References
 
@@ -111,7 +119,8 @@ variable [(atTop : Filter ι).IsCountablyGenerated]
 /-- **The integral does not depend on the filtration**: let `I` and `J` be extensions of the
 elementary integral against `X` for two filtrations `𝓕` and `𝓕'`. They agree, up to
 indistinguishability, on the processes of both domains which are predictable for a common smaller
-filtration `𝓖`, for instance `𝓖 = 𝓕'` if `𝓕' ≤ 𝓕`. -/
+filtration `𝓖`, for instance `𝓖 = 𝓕'` if `𝓕' ≤ 𝓕`. The time index is assumed to have a countable
+cofinal sequence. -/
 theorem indist_of_le (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
     (hJ : IsElementaryIntegralExtension B X 𝓕' P J S') (h𝓕 : 𝓖 ≤ 𝓕) (h𝓕' : 𝓖 ≤ 𝓕')
     (hV : IsStronglyPredictable 𝓖 V) (hVS : V ∈ S) (hVS' : V ∈ S') : I V ≡ᵐ[P] J V :=
@@ -120,7 +129,8 @@ theorem indist_of_le (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
 /-- **The integral does not depend on the measure**: let `I` and `J` be extensions of the elementary
 integral against `X` under two measures `P` and `P'`. They agree, up to `Q`-indistinguishability, on
 the predictable processes of both domains, for every measure `Q` which is absolutely continuous with
-respect to `P` and `P'`, for instance `Q = P'` if `P' ≪ P`. -/
+respect to `P` and `P'`, for instance `Q = P'` if `P' ≪ P`. The time index is assumed to have a
+countable cofinal sequence. -/
 theorem indist_of_absolutelyContinuous (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
     (hJ : IsElementaryIntegralExtension B X 𝓕 P' J S') (hP : Q ≪ P) (hP' : Q ≪ P')
     (hV : IsStronglyPredictable 𝓕 V) (hVS : V ∈ S) (hVS' : V ∈ S') : I V ≡ᵐ[Q] J V :=
@@ -129,8 +139,9 @@ theorem indist_of_absolutelyContinuous (hI : IsElementaryIntegralExtension B X �
 /-- **The integral is adapted, up to indistinguishability**: let `𝓖` be a filtration smaller than
 the filtration `𝓕` of the integral, for instance `𝓖 = 𝓕`, and let `V` be a `𝓖`-predictable process
 of the domain. If the process of the increments `X t - X ⊥` of the integrator is indistinguishable
-from a process strongly adapted to `𝓖`, then so is the integral of `V` for `𝓕`. The filtrations need
-not be complete.
+from a process strongly adapted to `𝓖`, then so is the integral of `V` for `𝓕`. The time index is
+assumed to have a countable cofinal sequence and the space `G` of the values of the integral to be
+complete. The filtrations need not be complete.
 
 The condition on the increments holds if `X` itself is indistinguishable from a process strongly
 adapted to `𝓖`, by `TauCeti.AEStronglyAdapted.sub_bot`. -/

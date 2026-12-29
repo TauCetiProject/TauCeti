@@ -57,6 +57,12 @@ that the extended coordinates of `c.adicBasis` take their values in `S_B`, and t
   `A_max` if and only if `a ∈ (p, E) ^ n • ⊤`.
 * `TauCeti.Perfectoid.Chart.eq_extendToBMaxPlus`: uniqueness of the extension.
 * `TauCeti.Perfectoid.Chart.mem_SB_iff`: the defining property of `S_B`.
+* `TauCeti.Perfectoid.Chart.frobenius_algebraMap_S`,
+  `TauCeti.Perfectoid.Chart.iterate_frobenius_algebraMap_S`,
+  `TauCeti.Perfectoid.Chart.iterate_frobenius_algebraMap_z`: the Frobenius of `B⁺_max` restricts
+  on `S` to the Frobenius of the chart, and `φ ^ l (z) = z ^ (p ^ l)`.
+* `TauCeti.Perfectoid.Chart.map_iterate_frobenius_eq_of_natCast_pow_mul_eq`: a ring endomorphism
+  of `B⁺_max` fixing the constants of the chart fixes `φ ^ k (y)` when `p ^ m y` is a constant.
 * `TauCeti.Perfectoid.Chart.map_mem_SB`: the criterion for taking values in `S_B`.
 * `TauCeti.Perfectoid.Chart.extendToBMaxPlus_apply_mul_of_mem_SB`: the extensions are
   `S_B`-linear.
@@ -157,14 +163,6 @@ theorem exists_toAMaxₗ_eq_natCast_pow_smul_sub (y : AMax p ε) :
       c.toAMaxₗ ε a = (p : c.S) ^ d • (y - (p : c.S) • w) := by
   obtain ⟨d, a, w, h⟩ := AMax.exists_algebraMap_eq_natCast_pow_mul_sub p ε 1 y
   exact ⟨d, a, w, by simpa [Algebra.smul_def] using h⟩
-
-variable {ε} in
-/-- If `E` is a unit multiple of `ξ`, then `(p, E) = (p, ξ)` in `A_inf`. -/
-private theorem span_natCast_E_eq (hE : Associated c.E (xi p ε)) :
-    Ideal.span {(p : WittVector p (PreTilt A p)), c.E} =
-      Ideal.span {(p : WittVector p (PreTilt A p)), xi p ε} := by
-  obtain ⟨u, hEu⟩ := hE
-  rw [← hEu, Ideal.span_insert, Ideal.span_insert, Ideal.span_singleton_mul_right_unit u.isUnit]
 
 variable {ε} in
 /-- If `ξ` is regular modulo `p` and `E` is a unit multiple of `ξ`, then `p ^ n` divides `a ∈ A_inf`
@@ -269,6 +267,58 @@ theorem algebraMap_S_eq (s : c.S) :
       algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) (s : WittVector p (PreTilt A p)) := by
   rw [IsScalarTower.algebraMap_apply c.S (WittVector p (PreTilt A p)) (BMaxPlus p ε),
     Algebra.algebraMap_ofSubsemiring_apply]
+
+variable (ε) in
+/-- The Frobenius of `B⁺_max` restricts on `S` to the Frobenius of the chart. -/
+@[simp]
+theorem frobenius_algebraMap_S (s : c.S) :
+    BMaxPlus.frobenius p ε (algebraMap c.S (BMaxPlus p ε) s) =
+      algebraMap c.S (BMaxPlus p ε) (c.frobenius s) := by
+  rw [algebraMap_S_eq, algebraMap_S_eq, BMaxPlus.frobenius_algebraMap_wittVector,
+    c.coe_frobenius_apply, WittVector.frobeniusEquiv_apply]
+
+variable (ε) in
+/-- The iterates of the Frobenius of `B⁺_max` restrict on `S` to those of the Frobenius of the
+chart. -/
+@[simp]
+theorem iterate_frobenius_algebraMap_S (l : ℕ) (s : c.S) :
+    (BMaxPlus.frobenius p ε)^[l] (algebraMap c.S (BMaxPlus p ε) s) =
+      algebraMap c.S (BMaxPlus p ε) (c.frobenius^[l] s) :=
+  ((Function.Semiconj.iterate_right (fun s ↦ (c.frobenius_algebraMap_S ε s).symm) l) s).symm
+
+variable (ε) in
+/-- In `B⁺_max`, `φ ^ l (z) = z ^ (p ^ l)`. -/
+theorem iterate_frobenius_algebraMap_z (l : ℕ) :
+    (BMaxPlus.frobenius p ε)^[l] (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) c.z) =
+      algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) c.z ^ p ^ l := by
+  have h := c.iterate_frobenius_algebraMap_S ε l ⟨c.z, c.z_mem_S⟩
+  rwa [c.frobenius_iterate_z, map_pow, algebraMap_S_eq] at h
+
+omit [IsAdicComplete (Ideal.span {(p : A)}) A] in
+/-- Let `p ^ m y` be the image in `B⁺_max` of the Witt vector of a constant of the chart. Then every
+ring endomorphism of `B⁺_max` fixing these images fixes each `φ ^ k (y)`. -/
+theorem map_iterate_frobenius_eq_of_natCast_pow_mul_eq {y : BMaxPlus p ε} {m : ℕ}
+    {w : WittVector p (frobeniusFixedSubring (PreTilt A p) p f)}
+    (hy : (p : BMaxPlus p ε) ^ m * y = algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε)
+      (WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype w))
+    {σ : BMaxPlus p ε →+* BMaxPlus p ε}
+    (hσ : ∀ w, σ (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε)
+      (WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype w)) =
+        algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε)
+          (WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype w)) (k : ℕ) :
+    σ ((BMaxPlus.frobenius p ε)^[k] y) = (BMaxPlus.frobenius p ε)^[k] y := by
+  have hsc : Function.Semiconj (WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype)
+      WittVector.frobenius (WittVector.frobeniusEquiv p (PreTilt A p)) := fun w ↦ by
+    rw [WittVector.frobeniusEquiv_apply, WittVector.map_frobenius]
+  have hk : (p : BMaxPlus p ε) ^ m * (BMaxPlus.frobenius p ε)^[k] y =
+      algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε)
+        (WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype
+          (WittVector.frobenius^[k] w)) := by
+    rw [← Function.iterate_fixed (map_natCast (BMaxPlus.frobenius p ε) p) k, ← iterate_map_pow,
+      ← iterate_map_mul, hy, BMaxPlus.iterate_frobenius_algebraMap_wittVector,
+      (hsc.iterate_right k w)]
+  refine ((BMaxPlus.isUnit_natCast p ε).pow m).mul_left_cancel ?_
+  rw [hk, ← hσ, ← hk, map_mul, map_pow, map_natCast]
 
 variable (ε) in
 /-- The image in `B⁺_max` of an element of the ring of the chart lies in `S_B`. -/

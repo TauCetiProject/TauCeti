@@ -46,24 +46,21 @@ theorem existsUnique_ambientIsotopy_extension (hP : P.Finite)
     (hloc.dense_compl hP).denseRange_subtypeVal.equalizer
       (continuous_snd.comp (E.continuous.comp (continuous_const.prodMk continuous_id)))
       continuous_id (funext fun y ↦ (he 0 y).trans (congrArg Subtype.val (Φ.map_zero_left y)))
-  let Ψ : AmbientIsotopy X :=
-    { toContinuousMap := ⟨fun z ↦ (E z).2, continuous_snd.comp E.continuous⟩
-      isHomeomorph_total' := by
-        have hEq : (fun z : unitInterval × X ↦ (z.1, (E z).2)) = E :=
-          funext fun z ↦ Prod.ext (ht z).symm rfl
-        rw [hEq]
-        exact E.isHomeomorph
-      map_zero_left' := congrFun hzero }
+  let Ψ := E.toAmbientIsotopy ht (congrFun hzero)
+  have hΨ (t : unitInterval) (y : (Pᶜ : Set X)) :
+      Ψ.toContinuousMap (t, (y : X)) = (Φ.toContinuousMap (t, y) : X) := by
+    simpa only [Ψ, Homeomorph.toAmbientIsotopy_apply] using he t y
   have hfix (t : unitInterval) (p : X) (hp : p ∈ P) : Ψ.toContinuousMap (t, p) = p := by
     obtain ⟨q, -, hq⟩ := hEnd p hp
-    exact (hq t).trans ((hq 0).symm.trans (congrFun hzero p))
-  refine ⟨Ψ, ⟨he, hfix⟩, ?_⟩
+    simpa only [Ψ, Homeomorph.toAmbientIsotopy_apply, id_eq] using
+      (hq t).trans ((hq 0).symm.trans (congrFun hzero p))
+  refine ⟨Ψ, ⟨hΨ, hfix⟩, ?_⟩
   rintro Θ ⟨hΘ, hΘP⟩
   apply AmbientIsotopy.ext
   rintro ⟨t, p⟩
   by_cases hp : p ∈ P
   · exact (hΘP t p hp).trans (hfix t p hp).symm
-  · exact (hΘ t ⟨p, hp⟩).trans (he t ⟨p, hp⟩).symm
+  · exact (hΘ t ⟨p, hp⟩).trans (hΨ t ⟨p, hp⟩).symm
 
 /-- Isotopy from the identity acts trivially on the punctures. -/
 theorem puncturePerm_finalHomeomorph (hP : P.Finite) (hloc : HasConnectedPunctureBasis P)
