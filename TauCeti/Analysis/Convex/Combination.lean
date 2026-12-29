@@ -17,24 +17,24 @@ This file collects facts on four topics about finite convex combinations: weight
 scalars, sub-convex combinations, the centroid, and the closed interiors of simplices given in an
 affine chart. The weighted-mean bounds `Finset.exists_le_sum_mul_of_sum_eq_one` and
 `Finset.exists_sum_mul_le_of_sum_eq_one` select a value on either side of a convex combination of
-scalars in an ordered semiring.
+scalars in a nontrivial linearly ordered semiring.
 
 A convex set containing `0` also contains every combination `∑ i, w i • z i` of its points with
 nonnegative weights of total at most `1`, the missing weight being put on `0`
 (`Convex.sum_mem_of_zero_mem`). If the set is moreover symmetric, the coefficients may have any
 sign as long as their absolute values sum to at most `1` (`Convex.sum_mem_of_sum_abs_le_one`). In
-particular such a set contains the weighted cross-polytope `{x | ∑ i, a i * |b.repr x i| ≤ 1}` as
-soon as it contains each `(a i)⁻¹ • b i` for nonnegative weights `a i`
+particular, over a linearly ordered field, such a set contains the weighted cross-polytope
+`{x | ∑ i, a i * |b.repr x i| ≤ 1}` as soon as `b i ∈ a i • s` for nonnegative weights `a i`
 (`Convex.weighted_crosspolytope_subset`). This containment is the step in the lower bound of
 Minkowski's second theorem that places a cross-polytope spanned by vectors attaining the
 successive minima inside the body; its volume is `OrthonormalBasis.volume_weighted_crosspolytope`.
 
-In barycentric coordinates relative to an affine basis `b`, a convex set containing the points
-`b l`, `l ≠ j`, and a point `v` with nonzero `j`-th coordinate contains every point `y` whose
-ratio `c = b.coord j y / b.coord j v` is nonnegative and whose modified coordinates
-`b.coord l y - c * b.coord l v`, `l ≠ j`, are nonnegative (`AffineBasis.mem_of_coord_div_nonneg`).
-In particular, a simplex sharing the facet opposite `b j` covers the points near that facet on its
-far side.
+Over a linearly ordered division ring, in barycentric coordinates relative to an affine basis `b`,
+a convex set containing the points `b l`, `l ≠ j`, and a point `v` with nonzero `j`-th coordinate
+contains every point `y` whose ratio `c = b.coord j y / b.coord j v` is nonnegative and whose
+modified coordinates `b.coord l y - c * b.coord l v`, `l ≠ j`, are nonnegative
+(`AffineBasis.mem_of_coord_div_nonneg`). In particular, a simplex sharing the facet opposite `b j`
+covers the points near that facet on its far side.
 
 Over a linearly ordered division ring there is no topology to speak of relative interiors, but the
 centroid of a finite set `s` still behaves like a relative interior point of the convex hull of
@@ -58,9 +58,10 @@ set (`Convex.sum_mem_of_ne_zero`), and the average of finitely many of its point
 The closed interior of a simplex in an affine space over an ordered ring contains the segment
 between any two of its points (`Affine.Simplex.lineMap_mem_closedInterior`,
 `Affine.Simplex.affineSegment_subset_closedInterior`), so in a module it is convex
-(`Affine.Simplex.convex_closedInterior`). When the vertices are the images of points `x i` of a
-module under an affine map `f`, the closed interior is the image under `f` of the convex hull of
-the `x i` (`Affine.Simplex.closedInterior_eq_image_convexHull`, and
+(`Affine.Simplex.convex_closedInterior`). Over a linearly ordered division ring, when the vertices
+are the images of points `x i` of a module under an affine map `f`, the closed interior is the
+image under `f` of the convex hull of the `x i`
+(`Affine.Simplex.closedInterior_eq_image_convexHull`, and
 `Affine.Triangle.closedInterior_eq_image_convexHull` for triangles), so questions about a simplex
 can be settled in coordinates. In coordinates, a bound `f x ≤ w` by a linear map `f` that holds at
 the vertices holds on the whole convex hull (`IsLinearMap.le_of_mem_convexHull`).
