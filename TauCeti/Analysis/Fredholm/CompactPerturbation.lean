@@ -76,8 +76,9 @@ then shows that a parametrix of `T` has index `-index T`.
   compact.
 * `ContinuousLinearMap.index_eq_neg_of_isCompactOperator_comp_sub_one`: a parametrix modulo
   compact operators has the opposite index.
-* `ContinuousLinearMap.IsFredholm.exists_isInvertible_sub_isCompactOperator_of_index_eq_zero`: an
-  index-zero Fredholm operator has an invertible compact perturbation.
+* `ContinuousLinearMap.IsFredholm.exists_isInvertible_hasFiniteRange_sub_of_index_eq_zero` and
+  `ContinuousLinearMap.IsFredholm.exists_isInvertible_sub_isCompactOperator_of_index_eq_zero`: an
+  index-zero Fredholm operator has an invertible finite-rank, hence compact, perturbation.
 * `ContinuousLinearMap.IsFredholm.joinedIn_of_isCompactOperator_sub`: an affine compact
   perturbation stays in the Fredholm locus.
 
@@ -372,10 +373,10 @@ theorem IsInvertible.isInvertible_add_of_isCompactOperator_of_injective {A T : E
   exact index_eq_zero_of_bijective A hA.bijective
 
 omit [CompleteSpace E] [CompleteSpace F] in
-/-- An index-zero Fredholm operator can be made invertible by a compact perturbation. -/
-theorem IsFredholm.exists_isInvertible_sub_isCompactOperator_of_index_eq_zero
+/-- An index-zero Fredholm operator can be made invertible by a perturbation of finite rank. -/
+theorem IsFredholm.exists_isInvertible_hasFiniteRange_sub_of_index_eq_zero
     {T : E →L[𝕜] F} (hT : T.IsFredholm) (hind : T.index = 0) :
-    ∃ C : E →L[𝕜] F, C.IsInvertible ∧ IsCompactOperator (C - T) := by
+    ∃ C : E →L[𝕜] F, C.IsInvertible ∧ ((C - T : E →L[𝕜] F) : E →ₗ[𝕜] F).HasFiniteRange := by
   let _i := IsRCLikeNormedField.rclike 𝕜
   -- The Fredholm package isolates the only missing block: kernel to cokernel.
   obtain ⟨pkg⟩ := hT.nonempty_fredholmPackage
@@ -400,9 +401,11 @@ theorem IsFredholm.exists_isInvertible_sub_isCompactOperator_of_index_eq_zero
   let P₀ : E →L[𝕜] pkg.decDom.X₀ :=
     pkg.decDom.X₀.projectionOntoL pkg.decDom.X₁ pkg.decDom.isTopCompl.symm
   let K : E →L[𝕜] F := pkg.decCodom.X₀.subtypeL.comp (e₀.toContinuousLinearMap.comp P₀)
-  have hK : IsCompactOperator K := by
-    exact (isCompactOperator_of_locallyCompactSpace_rng
-      (pkg.decCodom.X₀.subtypeL.comp e₀.toContinuousLinearMap)).comp_clm P₀
+  -- `K` factors through the finite-dimensional space `pkg.decCodom.X₀`.
+  have hK : (K : E →ₗ[𝕜] F).HasFiniteRange :=
+    (LinearMap.HasFiniteRange.of_finite_dom (f := ((pkg.decCodom.X₀.subtypeL.comp
+      e₀.toContinuousLinearMap : pkg.decDom.X₀ →L[𝕜] F) : pkg.decDom.X₀ →ₗ[𝕜] F))).comp_right
+      (P₀ : E →ₗ[𝕜] pkg.decDom.X₀)
   have hCT : (C : E →L[𝕜] F) - T = K := by
     ext x
     have hTx : T x = (pkg.equiv (pkg.decDom.proj x) : F) :=
@@ -414,6 +417,15 @@ theorem IsFredholm.exists_isInvertible_sub_isCompactOperator_of_index_eq_zero
     simp [K, P₀, FredholmDecomposition.proj]
   refine ⟨C, ⟨C, rfl⟩, ?_⟩
   rwa [hCT]
+
+omit [CompleteSpace E] [CompleteSpace F] in
+/-- An index-zero Fredholm operator can be made invertible by a compact perturbation. -/
+theorem IsFredholm.exists_isInvertible_sub_isCompactOperator_of_index_eq_zero
+    {T : E →L[𝕜] F} (hT : T.IsFredholm) (hind : T.index = 0) :
+    ∃ C : E →L[𝕜] F, C.IsInvertible ∧ IsCompactOperator (C - T) := by
+  let _i := IsRCLikeNormedField.rclike 𝕜
+  obtain ⟨C, hC, hfin⟩ := hT.exists_isInvertible_hasFiniteRange_sub_of_index_eq_zero hind
+  exact ⟨C, hC, hfin.isCompactOperator⟩
 
 /-- An affine compact perturbation gives a norm-continuous path through Fredholm operators. -/
 theorem IsFredholm.joinedIn_of_isCompactOperator_sub
