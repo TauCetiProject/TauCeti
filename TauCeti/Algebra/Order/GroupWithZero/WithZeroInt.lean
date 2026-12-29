@@ -36,6 +36,8 @@ prime.
   logarithm.
 * `TauCeti.eventually_lt_exp_pow`: every value lies below `exp m ^ n` for all large `m`, when
   `n ≠ 0`.
+* `TauCeti.exists_forall_mul_exp_neg_le_one`: every finite family in `ℤᵐ⁰` can be made at most
+  `1` by a uniform negative power of `exp 1`.
 
 ## Provenance
 
@@ -135,6 +137,17 @@ theorem eventually_lt_exp_pow (R : ℤᵐ⁰) {n : ℕ} (hn : n ≠ 0) :
   -- `R = exp (log R) < exp m ≤ exp m ^ n`
   refine lt_of_lt_of_le ?_ (le_self_pow (one_le_exp_iff.mpr (Int.natCast_nonneg m)) hn)
   rw [← exp_log hR, exp_lt_exp]
+  omega
+
+/-- Every finite family in `ℤᵐ⁰` can be made at most `1` by a uniform negative power of
+`exp 1`. -/
+theorem exists_forall_mul_exp_neg_le_one {I : Type*} (s : Finset I) (f : I → ℤᵐ⁰) :
+    ∃ n : ℕ, ∀ i ∈ s, f i * exp (-(n : ℤ)) ≤ 1 := by
+  refine ⟨s.sup fun i ↦ (log (f i)).toNat, fun i hi ↦ ?_⟩
+  rw [exp_neg]
+  refine mul_inv_le_one_of_le₀ (le_exp_of_log_le ?_) exp_pos.le
+  have hle : (log (f i)).toNat ≤ s.sup fun j ↦ (log (f j)).toNat :=
+    Finset.le_sup (f := fun j ↦ (log (f j)).toNat) hi
   omega
 
 end TauCeti

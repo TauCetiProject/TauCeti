@@ -41,6 +41,8 @@ those of `TauCeti.gradedStringGram m N`.
 * `Matrix.Grading.stringMap`: the string map between two gradings with strings of lengths `m + 1`
   and `m`.
 * `Matrix.Grading.stringIncl`: the matrix of the string inclusion, with columns the `e_a`.
+* `Matrix.Grading.stringSubmodule`: the submodule `X^⊥` of vectors supported on the string
+  coordinates, defined as the range of `stringIncl.mulVecLin`.
 * `Matrix.Grading.map`: the image of a grading under a ring homomorphism.
 * `Matrix.Grading.unitaryGroupEquiv`: `U(J)` read in the coordinates of the grading, as the
   unitary group of the graded Gram matrix.
@@ -65,8 +67,10 @@ those of `TauCeti.gradedStringGram m N`.
   `Matrix.Grading.transpose_stringIncl_mul_gram_mul_stringIncl`: the rows of `J` on the string,
   and the Gram matrix `TauCeti.gradedStringGram m N` of the string.
 * `Matrix.Grading.transpose_stringIncl_mul_stringIncl`,
-  `Matrix.Grading.exists_stringIncl_mulVec_eq_iff`: the transpose of the string inclusion is a
-  left inverse, and the vectors with zero coordinates on `X` are its images.
+  `Matrix.Grading.exists_stringIncl_mulVec_eq_iff`,
+  `Matrix.Grading.mem_stringSubmodule_iff`: the transpose of the string inclusion is a left
+  inverse, and the vectors with zero coordinates on `X` are its images (the members of
+  `stringSubmodule`).
 
 ## Attribution
 
@@ -229,6 +233,20 @@ theorem exists_stringIncl_mulVec_eq_iff (v : ι → R) :
       obtain rfl := Y.indexEquiv.symm_apply_eq.2 hi.symm
     · simp [h]
     · simp
+
+/-- The `R`-submodule `X^⊥` of `ι → R` consisting of vectors supported on the string coordinates
+of the grading `Y` (equivalently, vanishing on the definite block `X`), defined as the range of
+the string inclusion `Y.stringIncl`. -/
+def stringSubmodule {R : Type*} [CommRing R] {J : Matrix ι ι R} {N c : R}
+    (Y : J.Grading X m N c) : Submodule R (ι → R) :=
+  LinearMap.range Y.stringIncl.mulVecLin
+
+/-- A vector lies in `Y.stringSubmodule` exactly when it vanishes on the definite block `X`. -/
+@[simp] theorem mem_stringSubmodule_iff {R : Type*} [CommRing R] {J : Matrix ι ι R} {N c : R}
+    (Y : J.Grading X m N c) {v : ι → R} :
+    v ∈ Y.stringSubmodule ↔ ∀ x : X, v (Y.indexEquiv.symm (.inl x)) = 0 := by
+  simpa only [stringSubmodule, LinearMap.mem_range, Matrix.mulVecLin_apply] using
+    Y.exists_stringIncl_mulVec_eq_iff v
 
 section Fintype
 
