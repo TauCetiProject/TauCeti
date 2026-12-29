@@ -144,6 +144,47 @@ theorem comp_mem_homStupidFiltration {Z' : DerivedCategory C} (g : Z' ⟶ Z)
   obtain ⟨y, rfl⟩ := mem_homStupidFiltration.1 hx
   exact mem_homStupidFiltration.2 ⟨g ≫ y, Category.assoc _ _ _⟩
 
+/-- A quasi-isomorphism on the p-th brutal truncation maps the p-th filtration
+step of derived morphisms onto the corresponding step in the target. -/
+theorem map_homStupidFiltration_eq {p n : ℤ} (f : K ⟶ L)
+    [QuasiIso (HomologicalComplex.stupidTruncMap f (ComplexShape.embeddingUpIntGE p))] :
+    (homStupidFiltration Z K p n).map (Preadditive.rightComp Z ((Q.map f)⟦n⟧')) =
+      homStupidFiltration Z L p n := by
+  have : IsIso (Q.map (HomologicalComplex.stupidTruncMap f
+      (ComplexShape.embeddingUpIntGE p))) := (isIso_Q_map_iff_quasiIso C _).2 inferInstance
+  have hsq :
+      (Q.map (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE p)))⟦n⟧' ≫ (Q.map f)⟦n⟧' =
+        (Q.map (HomologicalComplex.stupidTruncMap f (ComplexShape.embeddingUpIntGE p)))⟦n⟧' ≫
+          (Q.map (L.ιStupidTrunc (ComplexShape.embeddingUpIntGE p)))⟦n⟧' := by
+    simp only [← Functor.map_comp, HomologicalComplex.ιStupidTrunc_naturality]
+  apply le_antisymm
+  · rintro _ ⟨x, hx, rfl⟩
+    exact comp_shift_map_mem_homStupidFiltration f hx
+  · intro x hx
+    obtain ⟨y, hy⟩ := mem_homStupidFiltration.1 hx
+    refine ⟨(y ≫ inv ((Q.map (HomologicalComplex.stupidTruncMap f
+      (ComplexShape.embeddingUpIntGE p)))⟦n⟧')) ≫
+        (Q.map (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE p)))⟦n⟧',
+      mem_homStupidFiltration.2 ⟨_, rfl⟩, ?_⟩
+    change ((y ≫ inv _) ≫ _) ≫ _ = x
+    rw [Category.assoc, hsq, Category.assoc, IsIso.inv_hom_id_assoc]
+    exact hy
+
+/-- If both the complex map and its (p)-th brutal truncation are quasi-isomorphisms,
+membership in the filtration step is equivalent on either side of the comparison. -/
+theorem shift_map_mem_homStupidFiltration_iff {p n : ℤ} (f : K ⟶ L) [QuasiIso f]
+    [QuasiIso (HomologicalComplex.stupidTruncMap f (ComplexShape.embeddingUpIntGE p))]
+    (x : Z ⟶ (Q.obj K)⟦n⟧) :
+    x ≫ (Q.map f)⟦n⟧' ∈ homStupidFiltration Z L p n ↔ x ∈ homStupidFiltration Z K p n := by
+  have : IsIso (Q.map f) := (isIso_Q_map_iff_quasiIso C f).2 inferInstance
+  constructor
+  · intro hx
+    rw [← map_homStupidFiltration_eq (Z := Z) (n := n) f] at hx
+    obtain ⟨y, hy, he⟩ := hx
+    have : y = x := (cancel_mono ((Q.map f)⟦n⟧')).1 he
+    exact this ▸ hy
+  · exact comp_shift_map_mem_homStupidFiltration f
+
 end
 
 section Linear
