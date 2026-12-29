@@ -471,7 +471,7 @@ theorem eventually_pathELength_maximalIntegralCurve_neg_mgradient_comp_le_rpow
   refine pathELength_maximalIntegralCurve_neg_mgradient_le_rpow hgf hθ hc₀
     (fun u hu ↦ hIci (ht0.trans hu.1)) ?_ ?_
   · intro hts
-    have hs0 := ht0.trans hts
+    have hs0 := ht0.trans hts.le
     by_contra! hlt
     obtain ⟨u, hu, hsu⟩ := ((hlim.eventually (hx _ hlt)).and (eventually_ge_atTop s)).exists
     exact hu.not_ge (antitoneOn_comp_maximalIntegralCurve_neg_mgradient hgf

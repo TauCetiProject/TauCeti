@@ -150,8 +150,9 @@ private theorem riemannianEDist_negGradientFlow_le {b c θ : ℝ} (hc : 0 < c) (
     rw [← negGradientFlow_apply hf hcomp, Flow.map_zero_apply]
   simp only [negGradientFlow_apply] at hloj hb hbt ⊢
   -- The length of the segment bounds its displacement, and Łojasiewicz's inequality its length.
-  have hlen := pathELength_maximalIntegralCurve_neg_mgradient_le_of_lojasiewicz hf hθ hc hT
-    (by simp [huniv]) hb fun t ht ↦ hloj t (Ico_subset_Icc_self ht) (hbt t (Ico_subset_Icc_self ht))
+  have hlen := pathELength_maximalIntegralCurve_neg_mgradient_le_of_lojasiewicz hf hθ hc
+    (by simp [huniv]) (fun _ ↦ hb) fun t ht ↦
+      hloj t (Ico_subset_Icc_self ht) (hbt t (Ico_subset_Icc_self ht))
   rw [h0] at hlen
   rw [Manifold.riemannianEDist_comm]
   calc Manifold.riemannianEDist I x (maximalIntegralCurve (-mgradient I f) x T)
