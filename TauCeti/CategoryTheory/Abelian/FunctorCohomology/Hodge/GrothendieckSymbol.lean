@@ -426,7 +426,7 @@ private lemma zsmul_colCochain_app_face {n : ℕ}
         ((-1 : X.baseAlg) ^ ((j : ℕ) + (i : ℕ)) * D) • y := by
     rw [smul_smul, ← pow_add, ← smul_assoc, TauCeti.neg_one_pow_mul_eq_neg_one_pow_smul ℤ]
   refine Eq.trans (congrArg ((-1 : ℤ) ^ (j : ℕ) • ·) ?_) (hs _ _)
-  rw [NatTrans.app_zsmul]
+  simp only [NatTrans.app_zsmul, AddCommGrpCat.hom_zsmul, AddMonoidHom.smul_apply]
   exact congrArg ((-1 : ℤ) ^ (i : ℕ) • ·) hm
 
 /-- The fraction cocycle of `f_i • x` is `(-1) ^ i` times the boundary of
