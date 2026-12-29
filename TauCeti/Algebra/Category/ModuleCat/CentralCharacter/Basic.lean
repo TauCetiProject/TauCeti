@@ -117,13 +117,22 @@ instance : (centralCharacterModules.{v} χ).ContainsZero where
 instance : (centralCharacterModules.{v} χ).IsClosedUnderFiniteLimits where
   isClosedUnderLimitsOfShape _ _ _ := inferInstance
 
+/-- Every morphism between modules with central characters `χ` and `χ'` is zero, if the values of
+`χ` and `χ'` at some central element differ by a unit. -/
+theorem eq_zero_of_centralCharacterModules {χ χ' : Subalgebra.center R A →ₐ[R] R}
+    {M N : ModuleCat.{v} A} (hM : centralCharacterModules χ M) (hN : centralCharacterModules χ' N)
+    {z : Subalgebra.center R A} (hz : IsUnit (χ z - χ' z)) (f : M ⟶ N) : f = 0 := by
+  ext m
+  rw [ModuleCat.hom_zero, LinearMap.zero_apply, ← (hz.map (algebraMap R A)).smul_eq_zero, map_sub,
+    sub_smul, ← hN, ← map_smul, ← map_smul, ← hM, sub_self]
+
 /-- Two central characters whose values at some central element differ by a unit have only the zero
 modules in common. -/
 theorem subsingleton_of_centralCharacterModules {χ χ' : Subalgebra.center R A →ₐ[R] R}
     {M : ModuleCat.{v} A} (hM : centralCharacterModules χ M) (hM' : centralCharacterModules χ' M)
-    {z : Subalgebra.center R A} (hz : IsUnit (χ z - χ' z)) : Subsingleton M := by
-  refine subsingleton_of_forall_eq 0 fun m ↦ ?_
-  rw [← (hz.map (algebraMap R A)).smul_eq_zero, map_sub, sub_smul, ← hM, ← hM', sub_self]
+    {z : Subalgebra.center R A} (hz : IsUnit (χ z - χ' z)) : Subsingleton M :=
+  ModuleCat.subsingleton_of_isZero
+    ((IsZero.iff_id_eq_zero M).2 (eq_zero_of_centralCharacterModules hM hM' hz (𝟙 M)))
 
 section Discrete
 

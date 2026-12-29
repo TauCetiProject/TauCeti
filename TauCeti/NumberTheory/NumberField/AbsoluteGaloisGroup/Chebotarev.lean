@@ -46,6 +46,9 @@ representations by their Frobenius characteristic polynomials.
 * `TauCeti.GaloisRep.mem_frobeniusPrimeSet_restrictNormalHom_iff`: a place `v` lies in the
   Chebotarev set of the class of `g|_E` exactly when it is unramified in `E` and all Frobenius
   lifts at some maximal ideal above `v` restrict to `g|_E`.
+* `TauCeti.GaloisRep.mem_frobeniusPrimeSet_restrictNormalHom_iff_forall_isConj`: a place `v`
+  unramified in `E` lies in the Chebotarev set of the class of `g|_E` exactly when every
+  Frobenius lift at every maximal ideal above `v` restricts to a conjugate of `g|_E`.
 * `TauCeti.GaloisRep.hasDirichletDensity_setOf_forall_isArithFrobAtIntegralPrime`: those places
   of a set `Pl` of density one have Dirichlet density `#C / #Gal(E/F)`.
 * `NumberField.Set.HasDirichletDensity.exists_forall_isArithFrobAtIntegralPrime_mem`: every
@@ -95,6 +98,32 @@ theorem mem_frobeniusPrimeSet_restrictNormalHom (E : IntermediateField F (Algebr
   have := Ideal.comap_liesOver Q v.asIdeal (ringOfIntegersToIntegralClosure E)
   exact Chebotarev.mem_frobeniusPrimeSet_mk_of_isArithFrobAt hv _ (hσ.restrictNormalHom E)
 
+/-- **The Chebotarev set of a restriction, for every Frobenius lift.** Let `E` be a finite Galois
+subextension of `F^alg / F`, `g ∈ G_F` and `v` a finite place of `F` unramified in `E`. Then `v`
+lies in the Chebotarev set of the conjugacy class of `g|_E` in `Gal(E/F)` exactly when every
+arithmetic Frobenius lift at every maximal ideal of `O` above `v` restricts to a conjugate of
+`g|_E`. -/
+theorem mem_frobeniusPrimeSet_restrictNormalHom_iff_forall_isConj
+    (E : IntermediateField F (AlgebraicClosure F)) [NumberField E] [IsGalois F E]
+    (g : Field.absoluteGaloisGroup F) {v : HeightOneSpectrum (𝓞 F)}
+    (hv : v ∉ Chebotarev.ramifiedPrimes F E) :
+    v ∈ Chebotarev.frobeniusPrimeSet F E (ConjClasses.mk (AlgEquiv.restrictNormalHom E g)) ↔
+      ∀ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)), Q.IsMaximal →
+        Q.under (𝓞 F) = v.asIdeal → ∀ σ : Field.absoluteGaloisGroup F,
+          IsArithFrobAtIntegralPrime σ Q →
+            IsConj (AlgEquiv.restrictNormalHom E σ) (AlgEquiv.restrictNormalHom E g) := by
+  refine ⟨fun hg Q hQ hQv σ hσ ↦ ?_, fun h ↦ ?_⟩
+  · have := hQ.isPrime
+    rw [← ConjClasses.mk_eq_mk_iff_isConj]
+    by_contra hne
+    exact Set.disjoint_left.1 (Chebotarev.disjoint_frobeniusPrimeSet hne)
+      (mem_frobeniusPrimeSet_restrictNormalHom E hQv hv hσ) hg
+  · -- test the condition at one Frobenius lift above `v`
+    obtain ⟨σ, hσv⟩ := exists_mem_frobeniusSet_singleton v
+    obtain ⟨_, rfl, Q, hQ, hQv, hσ⟩ := mem_frobeniusSet.1 hσv
+    rw [← ConjClasses.mk_eq_mk_iff_isConj.2 (h Q hQ hQv σ hσ)]
+    exact mem_frobeniusPrimeSet_restrictNormalHom E hQv hv hσ
+
 /-- **The Chebotarev set of a restriction, in terms of Frobenius lifts.** Let `E` be a finite
 Galois subextension of `F^alg / F` and `g ∈ G_F`. A finite place `v` of `F` lies in the Chebotarev
 set of the conjugacy class of `g|_E` in `Gal(E/F)` exactly when `v` is unramified in `E` and has a
@@ -113,21 +142,12 @@ theorem mem_frobeniusPrimeSet_restrictNormalHom_iff
   · have hv : v ∉ Chebotarev.ramifiedPrimes F E := fun h ↦
       Chebotarev.frobeniusPrimeSet_subset_compl_ramifiedPrimes _ hg (Finset.mem_coe.2 h)
     refine ⟨hv, ?_⟩
-    -- a Frobenius lift `σ₀` at any `Q₀` above `v` restricts into the class of `g|_E`
-    obtain ⟨Q₀, hQ₀, hQ₀v⟩ := Ideal.exists_maximal_ideal_liesOver_of_isIntegral
-      (S := integralClosure (𝓞 F) (AlgebraicClosure F)) v.asIdeal
-    have hQ₀v : Q₀.under (𝓞 F) = v.asIdeal := ((Ideal.liesOver_iff _ _).1 hQ₀v).symm
-    have := hQ₀.isPrime
-    have : Q₀.LiesOver v.asIdeal := ⟨hQ₀v.symm⟩
-    obtain ⟨σ₀, hσ₀⟩ := exists_isArithFrobAtIntegralPrime_of_ne_bot Q₀
-      (Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot Q₀)
-    have hclass : ConjClasses.mk (AlgEquiv.restrictNormalHom E σ₀) =
-        ConjClasses.mk (AlgEquiv.restrictNormalHom E g) := by
-      by_contra hne
-      exact Set.disjoint_left.1 (Chebotarev.disjoint_frobeniusPrimeSet hne)
-        (mem_frobeniusPrimeSet_restrictNormalHom E hQ₀v hv hσ₀) hg
+    -- a Frobenius lift `σ₀` at any `Q₀` above `v` restricts to a conjugate of `g|_E`
+    obtain ⟨σ₀, hσ₀v⟩ := exists_mem_frobeniusSet_singleton v
+    obtain ⟨_, rfl, Q₀, hQ₀, hQ₀v, hσ₀⟩ := mem_frobeniusSet.1 hσ₀v
     -- conjugating by a lift `γ` of the conjugating element moves `Q₀` to the required `Q`
-    obtain ⟨c, hc⟩ := isConj_iff.1 (ConjClasses.mk_eq_mk_iff_isConj.1 hclass)
+    obtain ⟨c, hc⟩ := isConj_iff.1
+      ((mem_frobeniusPrimeSet_restrictNormalHom_iff_forall_isConj E g hv).1 hg Q₀ hQ₀ hQ₀v σ₀ hσ₀)
     obtain ⟨γ, rfl⟩ : ∃ γ : Field.absoluteGaloisGroup F, AlgEquiv.restrictNormalHom E γ = c :=
       AlgEquiv.restrictNormalHom_surjective (AlgebraicClosure F) c
     refine ⟨γ • Q₀, ?_, by rw [Ideal.under_smul, hQ₀v], fun σ hσ ↦ ?_⟩

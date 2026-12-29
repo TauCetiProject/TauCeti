@@ -32,6 +32,9 @@ Pullback along a surjective ring homomorphism commutes with colon of ideals.
 * `Submodule.mem_annihilator_quotient_iff`: the same for an element.
 * `Submodule.exists_pow_smul_le_of_forall_prime`: a power of a finitely generated ideal `I`
   multiplies `L` into `N` if every prime not containing `I` avoids a scalar doing so.
+* `Submodule.exists_forall_mem_span_pow_smul_mem_iff`: over a commutative semiring, a power of
+  a finitely generated ideal carries an element into a submodule exactly when each member
+  of a given generating set has a power that does.
 * `Submodule.comap_colon_singleton`: the ideal `(N : x)` of `R` is the preimage of the ideal
   `(N : x)` of `S`.
 * `Ideal.comap_colon_of_surjective`: pullback along a surjective ring homomorphism commutes with
@@ -44,11 +47,19 @@ Pullback along a surjective ring homomorphism commutes with colon of ideals.
   `(f ^ k) · (I : f ^ k)` with `(I : f ^ k)` not contained in `(f)`.
 * `Ideal.le_colon_singleton_mul`: the conditions `r I ⊆ J` and `s J ⊆ K` give `(s r) I ⊆ K`.
 * `Ideal.pow_le_colon_singleton_pow`: for `x ∈ I` and `i ≤ j`, `x ^ (j - i) I ^ i ⊆ I ^ j`.
+* `Ideal.exists_pow_mul_mem_of_mem_iSup_colon_pow`: if `r` lies in the saturation of `I` by `J`,
+  then some `n` satisfies `x ^ n * r ∈ I` for every `x ∈ J`.
+* `Ideal.mem_iSup_colon_pow_span_range_iff_forall_exists` and
+  `Ideal.mem_iSup_colon_pow_span_range_iff`: test whether `r` lies in the saturation of `I` by the
+  finitely generated span of a family by checking `x ^ n * r ∈ I` for each generator
+  `x`, with separate exponents or one common exponent.
 
 ## References
 
 * D. Cox, J. Little, D. O'Shea, *Ideals, Varieties, and Algorithms*, Chapter 4, §4,
   computing ideal quotients from intersections.
+* The three saturation proofs are adapted from Richard Eager's unpublished Lean formalization
+  of Grassmannians.
 -/
 
 public section
@@ -95,6 +106,22 @@ theorem Submodule.exists_pow_smul_le_of_forall_prime {I : Ideal R} {L N : Submod
     exact hr (hLp (mem_colon.2 hrL))
   obtain ⟨n, hn⟩ := Ideal.exists_pow_le_of_le_radical_of_fg hle hI
   exact ⟨n, smul_le.2 fun r hr ↦ mem_colon.1 (hn hr)⟩
+
+/-- If the ideal spanned by `s` is finitely generated, some power of that ideal carries
+`y` into `N` exactly when each element of `s` has a power carrying `y` into `N`. -/
+theorem Submodule.exists_forall_mem_span_pow_smul_mem_iff (N : Submodule R M) (y : M)
+    {s : Set R} (hs : (Ideal.span s).FG) :
+    (∃ n : ℕ, ∀ r ∈ Ideal.span s ^ n, r • y ∈ N) ↔ ∀ g ∈ s, ∃ n : ℕ, g ^ n • y ∈ N := by
+  constructor
+  · rintro ⟨n, hn⟩ g hg
+    exact ⟨n, hn _ (Ideal.pow_mem_pow (Ideal.subset_span hg) n)⟩
+  · intro h
+    have hle : Ideal.span s ≤ (N.colon {y}).radical := by
+      refine Ideal.span_le.mpr fun g hg ↦ ?_
+      obtain ⟨n, hn⟩ := h g hg
+      exact Ideal.mem_radical_iff.mpr ⟨n, mem_colon_singleton.mpr hn⟩
+    obtain ⟨n, hn⟩ := Ideal.exists_pow_le_of_le_radical_of_fg hle hs
+    exact ⟨n, fun _ hr ↦ mem_colon_singleton.mp (hn hr)⟩
 
 namespace Ideal
 
@@ -189,5 +216,51 @@ theorem pow_le_colon_singleton_pow {x : R} (hx : x ∈ I) {i j : ℕ} (hij : i �
     I ^ i ≤ (I ^ j).colon {x ^ (j - i)} := fun a ha ↦ by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hij
   simpa [Submodule.mem_colon_singleton, pow_add, mul_comm] using mul_mem_mul (pow_mem_pow hx k) ha
+
+variable {ι : Type*}
+
+/-- If `r` lies in the saturation of `I` by any ideal `J`, there is a common exponent `n`
+such that `x ^ n * r ∈ I` for every `x ∈ J`. -/
+theorem exists_pow_mul_mem_of_mem_iSup_colon_pow {I J : Ideal R} {r : R}
+    (h : r ∈ ⨆ n : ℕ, I.colon (↑(J ^ n) : Set R)) :
+    ∃ n : ℕ, ∀ x ∈ J, x ^ n * r ∈ I := by
+  have hmono : Monotone (fun n : ℕ ↦ I.colon (↑(J ^ n) : Set R)) :=
+    fun _ _ h ↦ Submodule.colon_mono le_rfl (pow_le_pow_right h)
+  obtain ⟨n, hn⟩ := (Submodule.mem_iSup_of_directed _ hmono.directed_le).mp h
+  refine ⟨n, fun x hx ↦ ?_⟩
+  rw [mul_comm]
+  simpa only [smul_eq_mul] using Submodule.mem_colon.mp hn _ (pow_mem_pow hx n)
+
+/-- If the family `x` spans a finitely generated ideal, `r` belongs to the saturation of `I`
+by that ideal exactly when
+for each `i` some power of `x i` multiplies `r` into `I`. The exponent may depend on `i`. -/
+theorem mem_iSup_colon_pow_span_range_iff_forall_exists
+    (I : Ideal R) (x : ι → R) (r : R) (hx : (span (Set.range x)).FG) :
+    r ∈ ⨆ n : ℕ, I.colon (↑(span (Set.range x) ^ n) : Set R) ↔
+      ∀ i, ∃ n : ℕ, x i ^ n * r ∈ I := by
+  constructor
+  · intro h i
+    obtain ⟨n, hn⟩ := exists_pow_mul_mem_of_mem_iSup_colon_pow h
+    exact ⟨n, hn (x i) mem_span_range_self⟩
+  · intro hpow
+    obtain ⟨m, hm⟩ :=
+      (Submodule.exists_forall_mem_span_pow_smul_mem_iff I r hx).mpr
+        (by simpa only [Set.forall_mem_range, smul_eq_mul] using hpow)
+    refine Submodule.mem_iSup_of_mem m (Submodule.mem_colon.mpr fun s hs ↦ ?_)
+    simpa only [smul_eq_mul, mul_comm r] using hm s hs
+
+/-- If the family `x` spans a finitely generated ideal, `r` belongs to the saturation of `I`
+by that ideal exactly when
+there is a common exponent `n` such that `x i ^ n * r ∈ I` for every `i`. -/
+theorem mem_iSup_colon_pow_span_range_iff
+    (I : Ideal R) (x : ι → R) (r : R) (hx : (span (Set.range x)).FG) :
+    r ∈ ⨆ n : ℕ, I.colon (↑(span (Set.range x) ^ n) : Set R) ↔
+      ∃ n : ℕ, ∀ i, x i ^ n * r ∈ I := by
+  constructor
+  · intro h
+    obtain ⟨n, hn⟩ := exists_pow_mul_mem_of_mem_iSup_colon_pow h
+    exact ⟨n, fun i ↦ hn (x i) mem_span_range_self⟩
+  · rintro ⟨n, hn⟩
+    exact (I.mem_iSup_colon_pow_span_range_iff_forall_exists x r hx).mpr fun i ↦ ⟨n, hn i⟩
 
 end Ideal

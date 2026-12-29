@@ -20,7 +20,8 @@ natural transformations.
 
 ## Main declarations
 
-* `CategoryTheory.Functor.mapTensorPowIso`: the comparison `F (X^{⊗n}) ≅ (F X)^{⊗n}`;
+* `CategoryTheory.Functor.mapTensorPowIso`: the comparison `F (X^{⊗n}) ≅ (F X)^{⊗n}`, and
+  `CategoryTheory.Functor.mapTensorTensorPowIso`: `F (X ⊗ Y^{⊗n}) ≅ F X ⊗ (F Y)^{⊗n}`;
 * `CategoryTheory.Functor.mapTensorPowIso_hom_naturality`: its naturality in `X`, and
   `CategoryTheory.Functor.mapTensorPowIso_naturality`: the same for isomorphisms;
 * `CategoryTheory.Functor.μ_comp_map_tensorPowAddIso_hom_comp_mapTensorPowIso_hom`: its
@@ -86,6 +87,25 @@ theorem mapTensorPowIso_succ_hom (X : C) (n : ℕ) :
 theorem mapTensorPowIso_succ_inv (X : C) (n : ℕ) :
     (F.mapTensorPowIso X (n + 1)).inv =
       F.obj X ◁ (F.mapTensorPowIso X n).inv ≫ μ F X (TauCeti.tensorPow X n) :=
+  (rfl)
+
+/-- The comparison `F (X ⊗ Y^{⊗n}) ≅ F X ⊗ (F Y)^{⊗n}`: the inverse tensor comparison followed by
+the comparison for `Y^{⊗n}` on the right factor. -/
+def mapTensorTensorPowIso (X Y : C) (n : ℕ) :
+    F.obj (X ⊗ TauCeti.tensorPow Y n) ≅ F.obj X ⊗ TauCeti.tensorPow (F.obj Y) n :=
+  (Monoidal.μIso F X (TauCeti.tensorPow Y n)).symm ≪≫ whiskerLeftIso _ (F.mapTensorPowIso Y n)
+
+/-- The forward comparison for `X ⊗ Y^{⊗n}` is `δ` followed by the comparison for `Y^{⊗n}`. -/
+theorem mapTensorTensorPowIso_hom (X Y : C) (n : ℕ) :
+    (F.mapTensorTensorPowIso X Y n).hom =
+      δ F X (TauCeti.tensorPow Y n) ≫ F.obj X ◁ (F.mapTensorPowIso Y n).hom :=
+  (rfl)
+
+/-- The inverse comparison for `X ⊗ Y^{⊗n}` is the inverse comparison for `Y^{⊗n}` followed by
+`μ`. -/
+theorem mapTensorTensorPowIso_inv (X Y : C) (n : ℕ) :
+    (F.mapTensorTensorPowIso X Y n).inv =
+      F.obj X ◁ (F.mapTensorPowIso Y n).inv ≫ μ F X (TauCeti.tensorPow Y n) :=
   (rfl)
 
 /-- **The comparison is compatible with the block decomposition of tensor powers.** The comparisons

@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.Nilpotent.Lemmas
 public import TauCeti.RingTheory.Henselian.Radical
 public import TauCeti.RingTheory.Henselian.Quotient
+import Mathlib.RingTheory.KrullDimension.Zero
+import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.Ideal.Quotient.LocalHom
 import TauCeti.RingTheory.Jacobson.Polynomial
 
@@ -24,6 +27,8 @@ henselianity depends only on the radical of the ideal. No Noetherian, completene
 locality or finite-generation hypotheses are needed. In particular, every ideal of nilpotent
 elements is henselian (`Ideal.henselianRing_of_le_nilradical`), even when no power of it vanishes,
 and so is its extension along any ring map (`Ideal.henselianRing_map_of_le_nilradical`).
+It follows that a local ring of Krull dimension zero, for instance an Artinian local ring, is
+henselian (`TauCeti.HenselianLocalRing.of_krullDimLE_zero`).
 
 ## References
 
@@ -125,3 +130,14 @@ theorem henselianRing_map_of_le_nilradical {S : Type*} [CommRing S] (f : R →+*
     mem_nilradical.mpr ((mem_nilradical.mp (hI hx)).map f)
 
 end Ideal
+
+namespace TauCeti
+
+-- see Note [lower instance priority]
+/-- A local ring of Krull dimension zero is henselian: its maximal ideal is the nilradical. -/
+instance (priority := 100) HenselianLocalRing.of_krullDimLE_zero (R : Type*) [CommRing R]
+    [IsLocalRing R] [Ring.KrullDimLE 0 R] : HenselianLocalRing R :=
+  have := Ideal.henselianRing_of_le_nilradical (Ring.KrullDimLE.nilradical_eq_maximalIdeal R).ge
+  HenselianRing.henselianLocalRing R
+
+end TauCeti
