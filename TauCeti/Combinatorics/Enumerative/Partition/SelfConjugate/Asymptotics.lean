@@ -134,9 +134,10 @@ theorem isEquivalent_card_selfConjugates :
       partitionGenFun (cexp (-z) ^ 2) ^ 2 /
       (1 * z ^ ((0 : ℝ) : ℂ) * cexp ((π ^ 2 / 24 : ℝ) / z))) (𝓝[saddleCone] 0) (𝓝 1) := by
     refine (tendsto_selfConjugates_genFun_exp_neg_div tendsto_re_inv_saddleCone).congr fun z ↦ ?_
-    rw [ofReal_zero, cpow_zero, one_mul, one_mul, ← div_div]
-    push_cast
-    rfl
+    have hexp : (π : ℂ) ^ 2 / (24 * z) = ((π ^ 2 / 24 : ℝ) : ℂ) / z := by
+      push_cast
+      rw [div_div]
+    simp only [ofReal_zero, cpow_zero, one_mul, hexp]
   have h := isEquivalent_coeff_of_saddleCone
     (a := fun n ↦ (#(Nat.Partition.selfConjugates n) : ℂ)) (by positivity : (0 : ℝ) < π ^ 2 / 24)
     (fun z hz ↦ hasSum_card_selfConjugates_mul_pow (by simpa [Complex.norm_exp] using hz)) hmajor
