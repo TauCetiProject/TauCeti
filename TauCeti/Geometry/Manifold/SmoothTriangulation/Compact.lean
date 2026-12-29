@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Star.Basic
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.Chart.Step
 public import TauCeti.Topology.Triangulable.Vertices
+import Mathlib.Geometry.Manifold.Metrizable
 import TauCeti.Analysis.Convex.SimplicialComplex.Neighborhood
 
 /-!
@@ -34,8 +36,11 @@ subcomplex (`TauCeti.exists_isSmoothTriangulation_of_range_eq`).
 
 Passing to a fine edgewise subdivision, the triangulation can be chosen subordinate to any open
 cover of `M`, still meeting the boundary in a full subcomplex
-(`TauCeti.exists_isSmoothTriangulation_forall_range_subset_of_range_eq`). Forgetting smoothness,
-a compact Hausdorff `C¹` manifold modelled on a half-space is triangulable
+(`TauCeti.exists_isSmoothTriangulation_forall_range_subset_of_range_eq`). A cover by balls of
+half a Lebesgue number of a given open cover makes the triangulation map every closed vertex star
+into a member of that cover
+(`TauCeti.exists_isSmoothTriangulation_forall_mapsTo_closedStar_of_range_eq`). Forgetting
+smoothness, a compact Hausdorff `C¹` manifold modelled on a half-space is triangulable
 (`TauCeti.isTriangulable_of_isManifold_of_range_eq`), so it has finite CW type by
 `TauCeti.IsTriangulable.finiteCWType`: it is homotopy equivalent to a finite CW complex, so its
 Euler characteristic is defined.
@@ -59,6 +64,10 @@ Euler characteristic is defined.
 * `TauCeti.exists_isSmoothTriangulation_forall_range_subset_modelWithCornersEuclideanHalfSpace`
   and `TauCeti.exists_isSmoothTriangulation_forall_range_subset`: the cases of `𝓡∂ d` and of
   manifolds without boundary.
+* `TauCeti.exists_isSmoothTriangulation_forall_mapsTo_closedStar_of_range_eq`: the
+  triangulation may be chosen with every closed vertex star mapped into a member of a prescribed
+  open cover, still meeting the boundary in a full subcomplex, with the case
+  `TauCeti.exists_isSmoothTriangulation_forall_mapsTo_closedStar` of manifolds without boundary.
 * `TauCeti.isTriangulable_of_isManifold_of_range_eq`: a compact Hausdorff `C¹` manifold modelled
   on a half-space is triangulable, with the cases
   `TauCeti.isTriangulable_of_isManifold_modelWithCornersEuclideanHalfSpace` of `𝓡∂ d` and
@@ -258,6 +267,66 @@ theorem exists_isSmoothTriangulation_forall_range_subset [I.Boundaryless] [Compa
         ∀ σ : Face K, ∃ i, range (f ∘ faceInclusion K σ) ⊆ U i := by
   obtain ⟨ι, K, f, hι, hf, hsub, -⟩ :=
     exists_isSmoothTriangulation_forall_range_subset_of_range_eq (I := I) (M := M) hn
+      (ℓ := 0) (c := 0) (by simp [I.range_eq_univ]) hU hcov
+  exact ⟨ι, K, f, hι, hf, hsub⟩
+
+-- The vertex type is existential, so its closed stars use classical decidable equality.
+open Classical in
+/-- **Star-fine smooth triangulations.** Every compact Hausdorff `Cⁿ` manifold `M`, `1 ≤ n`, whose
+model has range the closed half-space `{y | c ≤ ℓ y}` (the whole model space for `ℓ = 0` and
+`c = 0`), has a `C^(min n ∞)` triangulation `f` by a complex with finitely many vertices in which
+`f` maps every closed vertex star into a member of a prescribed open cover of `M`. It meets the
+boundary of `M` in a full subcomplex: a point is sent to the boundary exactly when every vertex of
+its carrier is. -/
+theorem exists_isSmoothTriangulation_forall_mapsTo_closedStar_of_range_eq [CompactSpace M]
+    [T2Space M] [IsManifold I n M] (hn : 1 ≤ n) (hI : range I = {y | c ≤ ℓ y}) {α : Sort*}
+    {U : α → Set M} (hU : ∀ i, IsOpen (U i)) (hcov : ⋃ i, U i = univ) :
+    ∃ (ι : Type u) (K : AbstractSimplicialComplex ι) (f : Realization K ≃ₜ M),
+      Finite ι ∧ IsSmoothTriangulation I (min n ∞) f ∧
+        (∀ v, ∃ i, MapsTo f (K.closedStarRealization {v}) (U i)) ∧
+        ∀ x, f x ∈ I.boundary M ↔ ∀ v ∈ x.val.support, f (vertex K v) ∈ I.boundary M := by
+  rcases isEmpty_or_nonempty M with hM | hM
+  · -- The empty manifold is triangulated by a complex without vertices.
+    obtain ⟨V, K, f, hV, hf, hfbd⟩ := exists_isSmoothTriangulation_of_range_eq (I := I) (M := M)
+      hn hI
+    exact ⟨V, K, f, hV, hf, fun v => isEmptyElim (f (vertex K v)), hfbd⟩
+  -- A nonempty compact manifold is modelled on a finite-dimensional space, so it is metrizable.
+  have := FiniteDimensional.of_locallyCompact_manifold M I
+  have := Manifold.metrizableSpace I M
+  let := TopologicalSpace.metrizableSpaceMetric M
+  obtain ⟨δ, hδ, hball⟩ := lebesgue_number_lemma_of_metric isCompact_univ hU hcov.ge
+  obtain ⟨ι, K, f, hι, hf, hsub, hfbd⟩ :=
+    exists_isSmoothTriangulation_forall_range_subset_of_range_eq (I := I) (M := M) hn hI
+      (U := fun y : M => Metric.ball y (δ / 2)) (fun _ => Metric.isOpen_ball)
+      (eq_univ_of_forall fun y => mem_iUnion.mpr ⟨y, Metric.mem_ball_self (half_pos hδ)⟩)
+  refine ⟨ι, K, f, hι, hf, fun v => ?_, hfbd⟩
+  obtain ⟨i, hi⟩ := hball (f (vertex K v)) (mem_univ _)
+  refine ⟨i, fun x hx => hi ?_⟩
+  -- `x` and the vertex `v` lie in one closed simplex, which `f` maps into a ball of radius `δ / 2`.
+  let σ : Face K := ⟨x.val.support ∪ {v}, K.mem_closedStarRealization_iff.mp hx⟩
+  obtain ⟨y, hy⟩ := hsub σ
+  have hmem (z : Realization K) (hz : z.val.support ⊆ σ.val) : f z ∈ Metric.ball y (δ / 2) := by
+    obtain ⟨w, rfl⟩ := (mem_range_faceInclusion_iff K σ z).mpr hz
+    exact hy ⟨w, rfl⟩
+  have h₁ := hmem x Finset.subset_union_left
+  have h₂ := hmem (vertex K v) (by rw [support_vertex]; exact Finset.subset_union_right)
+  rw [Metric.mem_ball] at h₁ h₂ ⊢
+  linarith [dist_triangle_right (f x) (f (vertex K v)) y]
+
+-- The vertex type is existential, so its closed stars use classical decidable equality.
+open Classical in
+/-- **Star-fine smooth triangulations, without boundary.** Every compact Hausdorff `Cⁿ` manifold
+`M` without boundary, `1 ≤ n`, has a `C^(min n ∞)` triangulation `f` by a complex with finitely
+many vertices in which `f` maps every closed vertex star into a member of a prescribed open cover
+of `M`. -/
+theorem exists_isSmoothTriangulation_forall_mapsTo_closedStar [I.Boundaryless] [CompactSpace M]
+    [T2Space M] [IsManifold I n M] (hn : 1 ≤ n) {α : Sort*} {U : α → Set M}
+    (hU : ∀ i, IsOpen (U i)) (hcov : ⋃ i, U i = univ) :
+    ∃ (ι : Type u) (K : AbstractSimplicialComplex ι) (f : Realization K ≃ₜ M),
+      Finite ι ∧ IsSmoothTriangulation I (min n ∞) f ∧
+        ∀ v, ∃ i, MapsTo f (K.closedStarRealization {v}) (U i) := by
+  obtain ⟨ι, K, f, hι, hf, hsub, -⟩ :=
+    exists_isSmoothTriangulation_forall_mapsTo_closedStar_of_range_eq (I := I) (M := M) hn
       (ℓ := 0) (c := 0) (by simp [I.range_eq_univ]) hU hcov
   exact ⟨ι, K, f, hι, hf, hsub⟩
 

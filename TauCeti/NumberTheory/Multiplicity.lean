@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Multiplicity
 import Mathlib.Algebra.EuclideanDomain.Int
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.RingTheory.Bezout.LinearCongruence
 
 /-!
@@ -83,6 +84,8 @@ The congruence `i * (1 + k + ⋯ + k ^ (p - 1)) ≡ -l (mod p ^ m)`, with `k ≢
   `i * (1 + k + ⋯ + k ^ (p - 1))` is never `-l`, then `p = 2`, `k ≡ -1` and `l ≡ 2 ^ (m - 1)`.
 * `Nat.geom_sum_not_dvd_prime_pow`: when `1 < a`, `a ≡ 1 (mod p)`, and `a ≡ 1 (mod 4)` if `p = 2`,
   the geometric sum `1 + a + ⋯ + a ^ (p - 1)` divides no prime power `l ^ k` (`l` prime).
+* `Nat.exists_geom_sum_prime_pow_eq`: under the same congruences, `p` divides
+  `1 + a + ⋯ + a ^ (p ^ t - 1)` exactly `t` times.
 * `TauCeti.exists_modEq_pow_sub_one_eq_mul`: the lift with `b ^ n - 1 = p ^ k * c`, `p ∤ c`.
 
 ## References
@@ -221,6 +224,15 @@ theorem not_sq_dvd_geom_sum {a : ℕ} (ha : a ≡ 1 [MOD p]) (h2 : p = 2 → a �
   Int.not_sq_dvd_geom_sum (Int.natCast_modEq_iff.2 ha) (fun hp2 ↦ Int.natCast_modEq_iff.2 (h2 hp2))
     (by exact_mod_cast h)
 
+omit hp in
+/-- If `a ≡ 1 (mod p)`, then `p` divides `1 + a + ⋯ + a ^ (p - 1)`. -/
+private theorem dvd_geom_sum_of_modEq_one {a : ℕ} (ha : a ≡ 1 [MOD p]) :
+    p ∣ ∑ i ∈ Finset.range p, a ^ i := by
+  have hZ : (p : ℤ) ∣ ∑ i ∈ Finset.range p, (a : ℤ) ^ i * 1 ^ (p - 1 - i) :=
+    dvd_geom_sum₂_self (by simpa using Nat.modEq_iff_dvd.mp ha.symm)
+  simp only [one_pow, mul_one] at hZ
+  exact_mod_cast hZ
+
 /-- If `1 < a`, `a ≡ 1 (mod p)`, and moreover `a ≡ 1 (mod 4)` when `p = 2`, then the geometric sum
 `1 + a + ⋯ + a ^ (p - 1)` divides no prime power `l ^ k` (`l` prime). -/
 theorem geom_sum_not_dvd_prime_pow {a l : ℕ} (k : ℕ) (ha1 : 1 < a) (ha : a ≡ 1 [MOD p])
@@ -231,11 +243,7 @@ theorem geom_sum_not_dvd_prime_pow {a l : ℕ} (k : ℕ) (ha1 : 1 < a) (ha : a �
       _ < ∑ i ∈ Finset.range p, a ^ i :=
         Finset.sum_lt_sum (fun i _ ↦ Nat.one_le_pow i a (by omega))
           ⟨1, Finset.mem_range.mpr hp.out.one_lt, by simpa using ha1⟩
-  have hp_dvd : p ∣ ∑ i ∈ Finset.range p, a ^ i := by
-    have hZ : (p : ℤ) ∣ ∑ i ∈ Finset.range p, (a : ℤ) ^ i * 1 ^ (p - 1 - i) :=
-      dvd_geom_sum₂_self (by simpa using Nat.modEq_iff_dvd.mp ha.symm)
-    simp only [one_pow, mul_one] at hZ
-    exact_mod_cast hZ
+  have hp_dvd : p ∣ ∑ i ∈ Finset.range p, a ^ i := dvd_geom_sum_of_modEq_one ha
   intro hdvd
   obtain rfl : p = l :=
     Nat.prime_eq_prime_of_dvd_pow hp.out hl (hp_dvd.trans hdvd)
@@ -244,6 +252,25 @@ theorem geom_sum_not_dvd_prime_pow {a l : ℕ} (k : ℕ) (ha1 : 1 < a) (ha : a �
   | 0 => exact hp.out.ne_zero (by simpa [hi] using hp_lt)
   | 1 => rw [hi] at hp_lt; simp at hp_lt
   | i + 2 => exact not_sq_dvd_geom_sum ha h2 ⟨p ^ i, by rw [hi, ← pow_add, add_comm 2 i]⟩
+
+/-- If `a ≡ 1 (mod p)`, and moreover `a ≡ 1 (mod 4)` when `p = 2`, then the geometric sum
+`1 + a + ⋯ + a ^ (p ^ t - 1)` is `p ^ t` times a natural number prime to `p`. The condition at
+`p = 2` is needed: `1 + 3 = 4`. -/
+theorem exists_geom_sum_prime_pow_eq {a : ℕ} (ha : a ≡ 1 [MOD p]) (h2 : p = 2 → a ≡ 1 [MOD 4])
+    (t : ℕ) : ∃ c, ¬ p ∣ c ∧ ∑ i ∈ Finset.range (p ^ t), a ^ i = p ^ t * c := by
+  induction t with
+  | zero => exact ⟨1, hp.out.not_dvd_one, by simp⟩
+  | succ t ih =>
+    obtain ⟨c, hc, hS⟩ := ih
+    -- With `b = a ^ p ^ t`, the sum up to `p ^ (t + 1)` is the sum up to `p ^ t` times
+    -- `1 + b + ⋯ + b ^ (p - 1)`, which `p` divides exactly once.
+    have hb : a ^ p ^ t ≡ 1 [MOD p] := by simpa using ha.pow (p ^ t)
+    obtain ⟨d, hd⟩ := dvd_geom_sum_of_modEq_one hb
+    have hpd : ¬ p ∣ d := fun ⟨e, he⟩ ↦ not_sq_dvd_geom_sum hb
+      (fun h ↦ by simpa using (h2 h).pow (p ^ t)) ⟨e, by rw [hd, he, sq, mul_assoc]⟩
+    refine ⟨c * d, fun h ↦ (hp.out.dvd_mul.1 h).elim hc hpd, ?_⟩
+    rw [pow_succ, TauCeti.geom_sum_range_mul, hS, hd]
+    ring
 
 end Nat
 

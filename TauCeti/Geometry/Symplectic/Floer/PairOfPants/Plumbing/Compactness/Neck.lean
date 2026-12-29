@@ -298,7 +298,8 @@ private theorem setLIntegral_floerEnergyDensity_comp_neckClamp_le (hq : q ≠ in
         (by simp)).mdifferentiableWithinAt) ρ (s := Ioo (2 - ρ) (L - 2 - ρ) ×ˢ Ioo 0 1)
     (measurableSet_Ioo.prod measurableSet_Ioo) (t₀ := 0)
     (fun z hz ↦ ⟨mem_Ioi.2 (max_lt (by simp only [Prod.fst_add]; linarith [hz.1.1])
-      (by simp only [Prod.fst_add]; linarith [hz.1.1])), by simpa using hz.2⟩)
+      (by simp only [Prod.fst_add]; linarith [hz.1.1])),
+      Ioo_subset_Ico_self (by simpa using hz.2)⟩)
   rw [positiveEndHamiltonian_of_endSign_eq_one Hb (endSign_eq_one hq)] at heq
   -- The image lies in the open neck, where the clamped map is `u` and the two perturbations
   -- agree.
@@ -1094,6 +1095,7 @@ theorem exists_pos_forall_exists_strictMono_levels_plumbedPerturbation_neck
   obtain ⟨δ, hδ, ℓ, hℓ, κ, hκ, hlev⟩ :=
     exists_pos_forall_exists_strictMono_levels_of_floer_Ioo hω hH hHper hJn hJper he he_inj hde
       hJt hnd
+  replace hlev := hlev hδ le_rfl le_rfl
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun L u J E₀ hL hL' hu hfl hJ hE0 hE ↦ ?_⟩
   -- The readings `uₖ ∘ φ'_q` are Floer bands of `H_q(t) dt` and `J_t` on `3 < s < Lₖ - 3`, with
   -- energy at most `E₀` there.
@@ -1235,6 +1237,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_plumbedPertu
   obtain ⟨δ, hδ, ℓ, hℓ, κ, hκ, hlev⟩ :=
     exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_floer_Ioo hω hH hHper hJn
       hJper hJ₀ he he_inj hde hJt hnd
+  replace hlev := hlev hδ le_rfl le_rfl
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun L u J E₀ hL hL' hu hfl hJ hE0 hE ↦ ?_⟩
   -- The readings `uₖ ∘ φ'_q` are Floer bands of `H_q(t) dt` and `J_t` on `3 < s < Lₖ - 3`, with
   -- energy at most `E₀` there.

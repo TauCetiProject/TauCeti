@@ -13,6 +13,7 @@ import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.Normed.Operator.NNNorm
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Topology.Bornology.Basic
+import TauCeti.Topology.Frontier
 
 /-!
 # Boundedness and diameter of filled hulls
@@ -62,6 +63,9 @@ regularity assumptions on `K`. The related frontier bound in
   `TauCeti.filledHull_eq_self_iff_isConnected_compl`: outside its filled hull, the complement of a
   bounded set is a single component in dimension at least two, so a bounded set equals its filled
   hull exactly when its complement is connected.
+* `TauCeti.eq_compl_filledHull_of_frontier_subset`: an unbounded preconnected set that misses a
+  bounded set `K` and has its frontier in `K` is the complement of the filled hull of `K`, in
+  dimension at least two.
 * `TauCeti.filledHull_subset_interior_filledHull`: in dimension at least two, any subset of the
   interior of `filledHull K` (for bounded `K`) has its entire filled hull inside that interior.
 * `IsCompact.filledHull_subset_ball`: if a compact set lies inside an open ball, so does its
@@ -261,6 +265,19 @@ theorem isConnected_compl_filledHull (h : 1 < Module.rank ℝ E) (hK : IsBounded
   obtain ⟨x, hx⟩ := nonempty_compl_filledHull hK
   rw [compl_filledHull_eq_connectedComponentIn h hK hx]
   exact isConnected_connectedComponentIn_iff.mpr fun hxK => hx (subset_filledHull hxK)
+
+/-- **A criterion for the outside.** In a real normed space of dimension at least two, an unbounded
+preconnected set that misses a bounded set `K` and whose frontier lies in `K` is the complement of
+the filled hull of `K`. -/
+theorem eq_compl_filledHull_of_frontier_subset (h : 1 < Module.rank ℝ E) (hK : IsBounded K)
+    {U : Set E} (hU : IsPreconnected U) (hUb : ¬ IsBounded U) (hUK : Disjoint U K)
+    (hfr : frontier U ⊆ K) : U = (filledHull K)ᶜ := by
+  have hsub : U ⊆ (filledHull K)ᶜ := fun x hx hxK => hUb <|
+    (isBounded_filledHull.mpr hK).subset (hU.subset_filledHull hUK ⟨x, hx, hxK⟩)
+  obtain ⟨x, hx⟩ := nonempty_of_not_isBounded hUb
+  refine hsub.antisymm ?_
+  rw [compl_filledHull_eq_connectedComponentIn h hK (hsub hx)]
+  exact connectedComponentIn_subset_of_frontier_subset hx hfr
 
 /-- A bounded set in a real normed space of dimension at least two equals its filled hull if and
 only if its complement is connected. -/

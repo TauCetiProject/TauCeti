@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.ClassifyingSpace.Basic
 public import TauCeti.AlgebraicTopology.EilenbergMacLane.Covering
 public import TauCeti.AlgebraicTopology.UniversalCover.Classification.Pointed.Basic
 public import TauCeti.AlgebraicTopology.UniversalCover.Covering
+import TauCeti.Topology.Homotopy.Monodromy.FundamentalGroup
 
 /-!
 # Milnor's classifying space is a `K(G, 1)`
@@ -22,8 +23,8 @@ groups. So `classifyingSpace G` is an Eilenberg--Mac Lane space of type `K(G, 1)
 
 Mathlib's `IsQuotientCoveringMap.fundamentalGroupEquiv` identifies the fundamental group of the
 base of a simply connected quotient covering map with the *opposite* of the acting group: a loop
-`γ` goes to `op g` when its lift starting at the chosen point `e` ends at `g • e`. Here this is
-composed with the inverse of `MulEquiv.inv' G : G ≃* Gᵐᵒᵖ`, so
+`γ` goes to `op g` when its lift starting at the chosen point `e` ends at `g • e`. Here we use its
+composite `IsQuotientCoveringMap.fundamentalGroupMulEquiv` with inversion, so
 `classifyingSpaceFundamentalGroupMulEquiv G` sends a loop at the base point to `g` exactly when
 its lift starting at the vertex `⟨0, 1⟩` ends at the vertex `⟨0, g⁻¹⟩`.
 
@@ -66,9 +67,8 @@ variable (G : Type u) [Group G]
 `⟨0, g⁻¹⟩`; see `classifyingSpaceFundamentalGroupMulEquiv_apply_eq_iff`. -/
 def classifyingSpaceFundamentalGroupMulEquiv :
     FundamentalGroup (classifyingSpace G) (classifyingSpaceBasepoint G) ≃* G :=
-  ((isQuotientCoveringMap_classifyingSpaceProj G).fundamentalGroupEquiv
-    ⟨universalGSpaceBasepoint G, classifyingSpaceProj_universalGSpaceBasepoint G⟩).trans
-      (MulEquiv.inv' G).symm
+  (isQuotientCoveringMap_classifyingSpaceProj G).fundamentalGroupMulEquiv
+    ⟨universalGSpaceBasepoint G, classifyingSpaceProj_universalGSpaceBasepoint G⟩
 
 variable {G}
 
@@ -81,10 +81,8 @@ theorem classifyingSpaceFundamentalGroupMulEquiv_apply_eq_iff
           ⟨universalGSpaceBasepoint G, classifyingSpaceProj_universalGSpaceBasepoint G⟩ :
           universalGSpace G) =
         (indexedJoin fun _ : ℕ => G).vertex ⟨0, g⁻¹⟩ := by
-  rw [classifyingSpaceFundamentalGroupMulEquiv, MulEquiv.trans_apply, MulEquiv.symm_apply_eq,
-    MulEquiv.inv'_apply, ← smul_universalGSpaceBasepoint]
-  -- `fundamentalGroupEquiv` is `MulEquiv.ofBijective` of `fundamentalGroupToMulOpposite`.
-  exact (IsQuotientCoveringMap.fundamentalGroupToMulOpposite_apply_eq_iff _).trans eq_comm
+  rw [classifyingSpaceFundamentalGroupMulEquiv,
+    IsQuotientCoveringMap.fundamentalGroupMulEquiv_apply_eq_iff, ← smul_universalGSpaceBasepoint]
 
 /-- A loop at the base point of the classifying space whose lift starting at the vertex `⟨0, 1⟩`
 of the countable join ends at the vertex `⟨0, g⁻¹⟩` corresponds to `g`. -/

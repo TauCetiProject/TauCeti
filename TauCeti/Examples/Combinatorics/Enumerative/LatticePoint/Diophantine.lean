@@ -9,6 +9,7 @@ import Mathlib.Data.Fin.VecNotation
 import Mathlib.LinearAlgebra.Matrix.Notation
 import TauCeti.Combinatorics.Enumerative.LatticePoint.Diophantine.CompletelyFundamental
 import TauCeti.Combinatorics.Enumerative.LatticePoint.Diophantine.Cone
+import TauCeti.Combinatorics.Enumerative.LatticePoint.Diophantine.Denominator
 
 /-!
 # Regression examples: solution monoids and solution cones
@@ -23,6 +24,11 @@ at a solution is `t - 2 a`.
 The solution `(1, 1)` of `a = b` is completely fundamental, while `(2, 2)` is not, being a proper
 multiple of it. The solution `(1, 1, 1)` of `a + b = 2 c` is not a proper multiple of a solution,
 yet it is not completely fundamental either: `2 • (1, 1, 1) = (2, 0, 1) + (0, 2, 1)`.
+
+The least denominator of the generating function of the solutions of `a = b` is `1 - x y`. The
+equation `b = 0` has the denominator `1 - x`, but no positive solution, so the generating function
+of its positive solutions is `0` and has the smaller denominator `1`: the leastness for positive
+solutions needs the existence of one.
 -/
 
 open Matrix TauCeti
@@ -129,3 +135,40 @@ example : ¬IsCompletelyFundamental
   have h1 := congrFun hi 1
   simp at h0 h1
   omega
+
+-- The denominator of the solutions of `a - b = 0` is `1 - x y`.
+example : (!![1, -1] : Matrix (Fin 1) (Fin 2) ℤ).solutionDenominator ℤ =
+    1 - MvPolynomial.X 0 * MvPolynomial.X 1 := by
+  have hE : (!![1, -1] : Matrix (Fin 1) (Fin 2) ℤ).solutionMonoid =
+      AddSubmonoid.multiples ![1, 1] := by
+    ext α
+    simp [AddSubmonoid.mem_multiples_iff, funext_iff, dotProduct, add_neg_eq_zero]
+  have hexp : Finsupp.equivFunOnFinite.symm ![1, 1] =
+      Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1 := by
+    ext i
+    fin_cases i <;> simp
+  rw [solutionDenominator_eq_prod ℤ (s := {![1, 1]}) fun β => by
+      rw [hE, isCompletelyFundamental_multiples_iff (by simp), Finset.mem_singleton],
+    Finset.prod_singleton, hexp, MvPolynomial.X, MvPolynomial.X,
+    MvPolynomial.monomial_mul_monomial, one_mul]
+
+-- The equation `b = 0` has no positive solution, so the generating function of its positive
+-- solutions is `0`. This is a polynomial, although `1` is not a multiple of the denominator, which
+-- is `1 - x`.
+example : (∃ P : MvPolynomial (Fin 2) ℚ, ((1 : MvPolynomial (Fin 2) ℚ) : MvPowerSeries (Fin 2) ℚ) *
+      MvPowerSeries.genFun ℚ (!![0, 1] : Matrix (Fin 1) (Fin 2) ℤ).positiveSolutions = P) ∧
+    ¬(!![0, 1] : Matrix (Fin 1) (Fin 2) ℤ).solutionDenominator ℚ ∣ 1 := by
+  have hempty : (!![0, 1] : Matrix (Fin 1) (Fin 2) ℤ).positiveSolutions = ∅ :=
+    Set.eq_empty_of_forall_notMem fun α hα => ((mem_positiveSolutions.1 hα).2 1).ne' <| by
+      simpa [funext_iff, mulVec, dotProduct] using (mem_positiveSolutions.1 hα).1
+  have hE : (!![0, 1] : Matrix (Fin 1) (Fin 2) ℤ).solutionMonoid =
+      AddSubmonoid.multiples ![1, 0] := by
+    ext α
+    simp [AddSubmonoid.mem_multiples_iff, funext_iff, dotProduct, eq_comm]
+  refine ⟨⟨0, by simp [hempty]⟩, fun h => ?_⟩
+  rw [solutionDenominator_eq_prod ℚ (s := {![1, 0]}) fun β => by
+      rw [hE, isCompletelyFundamental_multiples_iff (by simp), Finset.mem_singleton],
+    Finset.prod_singleton] at h
+  -- The denominator vanishes at `(1, 0)`, where `1` does not.
+  simpa [MvPolynomial.eval_monomial, Finsupp.prod_fintype] using
+    map_dvd (MvPolynomial.eval ![(1 : ℚ), 0]) h

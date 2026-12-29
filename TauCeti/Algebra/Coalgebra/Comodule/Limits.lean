@@ -33,6 +33,21 @@ namespace TauCeti.ComoduleCat
 
 universe u v w
 
+section Inclusion
+
+variable {R : Type u} [CommSemiring R]
+  {C : Type v} [AddCommMonoid C] [Module R C] [Coalgebra R C] [Module.Flat R C]
+  {M : ComoduleCat.{u, v, w} R C}
+
+/-- The categorical inclusion of nested subcomodules commutes with their ambient inclusions. -/
+@[reassoc (attr := simp)]
+theorem ofHom_inclusion_comp_ofHom_subtype {S T : Subcomodule R C M} (h : S ≤ T) :
+    ofHom R C (Subcomodule.inclusion h) ≫ ofHom R C T.subtype = ofHom R C S.subtype :=
+  (ofHom_comp R C (Subcomodule.inclusion h) T.subtype).symm.trans
+    (congrArg (ofHom R C) (Subcomodule.subtype_comp_inclusion h))
+
+end Inclusion
+
 variable {R : Type u} [CommRing R]
 variable {C : Type v} [AddCommMonoid C] [Module R C] [Coalgebra R C]
 

@@ -9,17 +9,16 @@ public import TauCeti.Examples.Combinatorics.Tree.Plane.WeakConvergence
 public import TauCeti.Probability.GaltonWatson.SizeConditionedLimit
 import TauCeti.Examples.Probability.GaltonWatson.ConditionedOffspring
 import TauCeti.Examples.Probability.GaltonWatson.ConditionedTree
-import TauCeti.Examples.Probability.GaltonWatson.TiltedLaw
+import TauCeti.Examples.Probability.GaltonWatson.LocalLimit.Basic
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.ConditionalProbability
+import TauCeti.Probability.Distributions.Poisson.SizeBias
 import TauCeti.Probability.GaltonWatson.CriticalPGF
 import TauCeti.Probability.GaltonWatson.Extinction
 import TauCeti.Probability.GaltonWatson.Graft
-import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
+import TauCeti.Probability.GaltonWatson.PoissonExtinction
 import TauCeti.Probability.GaltonWatson.SpatialMarkov
 import TauCeti.Probability.GaltonWatson.SubtreeIndependence
-import TauCeti.Probability.Distributions.Poisson.Basic
-import TauCeti.Probability.Distributions.Poisson.SizeBias
 import TauCeti.Topology.UnitInterval.Half
 
 /-!
@@ -77,6 +76,8 @@ open scoped ENNReal NNReal Topology BoundedContinuousFunction
 namespace TauCeti.Examples.GaltonWatsonSizeConditionedLimit
 
 open ConditionedOffspring GaltonWatsonConditionedTree LocalConvergence
+open GaltonWatsonLocalLimit
+  (offspringMean_geometricMeasure_half offspringSpan_geometricMeasure_half)
 
 /-! ### Uniform plane trees -/
 
@@ -85,7 +86,7 @@ open ConditionedOffspring GaltonWatsonConditionedTree LocalConvergence
 example (g : LocallyFiniteTree →ᵇ ℝ) :
     Tendsto (fun j : ℕ ↦ ∫ t, g t.toLocallyFinite ∂simplyGeneratedLaw (fun _ ↦ 1) (j + 1)) atTop
       (𝓝 (∫ T, g T ∂kestenLaw (geometricMeasure half))) := by
-  have htilt := TiltedLaw.tiltedLaw_one_eq_geometricMeasure unitInterval.half_ne_zero
+  have htilt := Probability.tiltedLaw_one_eq_geometricMeasure unitInterval.half_ne_zero
   have h := Probability.tendsto_integral_simplyGeneratedLaw (w := fun _ ↦ 1)
     (τ := ENNReal.ofReal (1 - half)) (by rw [htilt, offspringMean_geometricMeasure_half])
     (by
@@ -143,13 +144,11 @@ theorem tendsto_integral_sizeConditionedLaw_poissonMeasure {r : ℝ≥0} (hr : r
     (g : LocallyFiniteTree →ᵇ ℝ) :
     Tendsto (fun j : ℕ ↦ ∫ t, g t.toLocallyFinite ∂(poissonMeasure r).sizeConditionedLaw (j + 1))
       atTop (𝓝 (∫ T, g T ∂kestenLaw (poissonMeasure 1))) := by
-  have hspan : (poissonMeasure 1).offspringSpan = 1 :=
-    Nat.dvd_one.1 (offspringSpan_dvd (by simp [poissonMeasure_singleton, Real.exp_pos]))
-  simpa only [hspan, one_mul, Probability.sizeConditionedLaw_poissonMeasure hr,
+  simpa only [Probability.offspringSpan_poissonMeasure one_ne_zero, one_mul,
+    Probability.sizeConditionedLaw_poissonMeasure hr,
     Probability.sizeConditionedLaw_poissonMeasure one_ne_zero] using
     tendsto_integral_sizeConditionedLaw (poissonMeasure 1)
-      (by simp [offspringMean_def, Probability.lintegral_natCast_poissonMeasure])
-      (by simp [poissonMeasure_singleton]) g
+      (by simp) (by simp [poissonMeasure_singleton]) g
 
 -- The mean has to be `1`: for `r ≠ 1` the conditioned trees do not converge to Kesten's tree of
 -- the Poisson law of mean `r` itself, whose root has one plus a Poisson number of mean `r` of

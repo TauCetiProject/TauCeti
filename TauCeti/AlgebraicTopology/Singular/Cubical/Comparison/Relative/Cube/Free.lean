@@ -16,9 +16,8 @@ Let `k` be a ring, not necessarily commutative, in any universe. The class of th
 the cube pair `(Iᵐ⁺¹, ∂Iᵐ⁺¹)` freely: `a ↦ a • [Iᵐ⁺¹]` is an isomorphism
 `k ≃ₗ[k] Hₘ₊₁(Iᵐ⁺¹, ∂Iᵐ⁺¹; k)` (`TauCeti.cubicalHomologyCubeBoundaryPairEquiv`). This is what makes
 the identity cube a fundamental chain of the cube relative to its boundary, for every choice of
-coefficients. Indeed, read in relative singular homology `≅ k`, the class `[Iᵐ⁺¹]` is the sign
-`(-1) ^ (m (m + 1) / 2)`
-(`TauCeti.singularHomologyCubeBoundaryPairIso_hom_cubeBoundaryPairCycle`), a unit of `k`.
+coefficients. Indeed, read in relative singular homology `≅ k`, the class `[Iᵐ⁺¹]` is `1`
+(`TauCeti.singularHomologyCubeBoundaryPairIso_hom_cubeBoundaryPairCycle`).
 
 Since the cube is contractible, the connecting morphism `Hₙ₊₂(Iⁿ⁺², ∂Iⁿ⁺²) ⟶ Hₙ₊₁(∂Iⁿ⁺²)` is an
 isomorphism, and it sends `[Iⁿ⁺²]` to the class of `TauCeti.cubeBoundaryCycle`. So the class of this
@@ -67,12 +66,12 @@ theorem bijective_toSpanSingleton_homologyπ_cubeBoundaryPairCycle (m : ℕ) :
     ((TopPair.singularCubicalHomologyIso k _ (m + 1)).symm ≪≫
       singularHomologyCubeBoundaryPairIso (ModuleCat.of k k) (m + 1)).toLinearEquiv
   have he : e (((cubeBoundaryPair.{u} (m + 1)).cubicalChainComplex k).homologyπ (m + 1)
-      (cubeBoundaryPairCycle k m)) = (-1 : k) ^ (m * (m + 1) / 2) := by
+      (cubeBoundaryPairCycle k m)) = 1 := by
     unfold e
     rw [Iso.toLinearEquiv_apply, Iso.trans_hom, Iso.symm_hom, ModuleCat.comp_apply]
     exact singularHomologyCubeBoundaryPairIso_hom_cubeBoundaryPairCycle k m
-  -- In relative singular homology `≅ k` the class is a sign.
-  convert e.bijective_smul_of_isUnit_apply (he ▸ isUnit_one.neg.pow _) using 1
+  -- In relative singular homology `≅ k` the class is `1`.
+  convert e.bijective_smul_of_isUnit_apply (he ▸ isUnit_one) using 1
   exact funext fun a ↦ LinearMap.toSpanSingleton_apply ..
 
 /-- **The relative cubical homology of the cube pair is free on the fundamental cycle**: the

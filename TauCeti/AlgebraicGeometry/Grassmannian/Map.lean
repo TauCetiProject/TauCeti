@@ -370,18 +370,13 @@ theorem grassmannianMap_comp {L : Type u} [AddCommGroup L] [Module R L] {d' : �
     i.grassmannianMap hi P hP r ≫ j.grassmannianMap hj P' hP' (r + d) ≫
       eqToHom (congrArg (scheme R L) (Nat.add_assoc r d d')) =
       (j ∘ₗ i).grassmannianMap (hj.comp hi) Q hQ r := by
-  have hcast {a b : ℕ} (h : a = b) {A : Type u} [CommRing A] [Algebra R A]
-      (T : G(a, A ⊗[R] L; A)) :
-      toSchemeHom T ≫ eqToHom (congrArg (scheme R L) h) =
-        toSchemeHom (cast (congrArg (fun n ↦ G(n, A ⊗[R] L; A)) h) T) := by
-    cases h
-    simp
   apply scheme_hom_ext
   intro A _ _ S
   rw [toSchemeHom_comp_grassmannianMap_assoc, toSchemeHom_comp_grassmannianMap_assoc,
-    toSchemeHom_comp_grassmannianMap, hcast (Nat.add_assoc r d d')]
-  apply congrArg toSchemeHom
-  exact mapOfInjectiveBaseChange_comp S i hi P hP j hj P' hP' Q hQ
+    toSchemeHom_comp_grassmannianMap]
+  refine toSchemeHom_comp_eqToHom (Nat.add_assoc r d d') ?_
+  rw [← mapOfInjectiveBaseChange_comp S i hi P hP j hj P' hP' Q hQ,
+    toSubmodule_cast (Nat.add_assoc r d d')]
 
 /-- The identity injection gives the identity on the Grassmannian. -/
 @[simp]

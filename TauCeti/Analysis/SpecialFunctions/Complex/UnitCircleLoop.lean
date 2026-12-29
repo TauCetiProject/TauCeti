@@ -26,6 +26,8 @@ of the plane is computed.
 
 * `TauCeti.unitCircle`: the unit circle `t ↦ e^{2π i t}`, of period one.
 * `TauCeti.unitCircleLoop`: the unit circle as a loop of `ℂ` at `1`.
+* `TauCeti.puncturedUnitCircleLoop`: the unit circle as a loop at `1` of the punctured plane
+  `ℂ ∖ {0}`.
 * `TauCeti.unitCircleRadialHomotopy`: the radial homotopy `(s, t) ↦ s e^{2π i t}`, a free homotopy
   of loops from the constant loop at `0` to the unit circle.
 -/
@@ -80,6 +82,20 @@ def unitCircleLoop : Path (1 : ℂ) 1 where
 /-- The unit circle loop at `t` is the unit circle at `t`. -/
 @[simp]
 theorem unitCircleLoop_apply (t : unitInterval) : unitCircleLoop t = unitCircle t :=
+  (rfl)
+
+/-- The unit circle `t ↦ e^{2π i t}`, the loop `TauCeti.unitCircleLoop` of `ℂ`, as a loop at `1`
+in the punctured plane. -/
+def puncturedUnitCircleLoop : Path (⟨1, one_ne_zero⟩ : ({0}ᶜ : Set ℂ)) ⟨1, one_ne_zero⟩ where
+  toFun t := ⟨unitCircleLoop t, norm_ne_zero_iff.1 (by simp)⟩
+  continuous_toFun := by fun_prop
+  source' := Subtype.ext unitCircleLoop.source
+  target' := Subtype.ext unitCircleLoop.target
+
+/-- The loop `TauCeti.puncturedUnitCircleLoop` runs along `TauCeti.unitCircleLoop`. -/
+@[simp]
+theorem coe_puncturedUnitCircleLoop_apply (t : unitInterval) :
+    (puncturedUnitCircleLoop t : ℂ) = unitCircleLoop t :=
   (rfl)
 
 /-- The radial homotopy `(s, t) ↦ s e^{2π i t}` of the plane: a free homotopy of loops from the

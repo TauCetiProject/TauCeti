@@ -9,7 +9,9 @@ public import TauCeti.Analysis.Convex.LocalToGlobal
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import Mathlib.Analysis.Normed.Module.Complemented
+import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Convexity
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Precomp
 import TauCeti.Topology.OpenPartialHomeomorph.Germ
 
@@ -110,6 +112,12 @@ the weight normal form at a fixed point.
 * `TauCeti.range_prod_finsetCoord_eq_top`: the derivative of slice coordinates
   `(Q ∘ D, (zₖ)_{k ∈ s})` is onto when `Q` maps the annihilator of the image of `i` onto its
   target, and `D` is onto that annihilator and does not see the coordinates in `s`.
+* `TauCeti.fderiv_apply_eq_zero_of_mem_coordSubmodule`: the derivative of a map whose germ is
+  invariant under a half-turn of each coordinate in `s` vanishes on the vectors supported in `s`.
+* `TauCeti.fderiv_apply_eq_zero_of_comp_weightRotation_eventuallyEq`: the derivative at `0` of a map
+  invariant under the rotations of the weights vanishes on the coordinates of nonzero weight.
+* `TauCeti.coord_eq_zero_of_comp_weightRotation_eventuallyEq`: vectors symplectically dual to the
+  derivative at `0` of such a map have no coordinates of nonzero weight.
 * `TauCeti.exists_isConvexChart_of_comp_eq_weightMomentMap`: a map reading as the weight model
   along an injective `i : 𝔥 → 𝔱`, with derivative onto the annihilator of the image of `i`, has a
   convexity chart at the base point.
@@ -773,6 +781,82 @@ private theorem exists_eqOn_add_weightMomentMap_of_comp_eq
     ContinuousLinearMap.coe_kerPrecompEquivOfLeftInverse_symm_comp_subtypeL, hf y hy.1.1,
     weightMomentMap_comp_eq s fun k hk ↦ not_not.1 fun h ↦ hk ((hs k).2 h)]
   abel
+
+/-- **Derivatives of maps invariant under half-turns.** If, for every coordinate `k ∈ s`, some
+rotation `weightRotation θ` with `θₖ = π` fixes `z` and preserves the germ of `g` at `z`, then
+the derivative of `g` at `z` vanishes on the vectors supported in `s`: that rotation acts by `-1`
+on the `k`-th coordinate plane. -/
+theorem fderiv_apply_eq_zero_of_mem_coordSubmodule {W : Type*} [NormedAddCommGroup W]
+    [NormedSpace ℝ W] {g : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → W}
+    {z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} {s : Set ι}
+    (hrot : ∀ k ∈ s, ∃ θ : ι → ℝ, θ k = Real.pi ∧ weightRotation θ z = z ∧
+      g ∘ weightRotation θ =ᶠ[𝓝 z] g)
+    {w : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} (hw : w ∈ coordSubmodule s) :
+    fderiv ℝ g z w = 0 := by
+  classical
+  by_cases hg : DifferentiableAt ℝ g z
+  swap
+  · simp [fderiv_zero_of_not_differentiableAt hg]
+  -- Split `w` into its coordinate planes; those outside `s` vanish.
+  have hdec : w = ∑ k, (EuclideanSpace.single k (w.1 k), EuclideanSpace.single k (w.2 k)) := by
+    ext j <;> simp [Prod.fst_sum, Prod.snd_sum, Finset.sum_apply, Pi.single_apply]
+  rw [hdec, map_sum]
+  refine Finset.sum_eq_zero fun k _ ↦ ?_
+  set u : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι :=
+    (EuclideanSpace.single k (w.1 k), EuclideanSpace.single k (w.2 k)) with hu
+  by_cases hk : k ∈ s
+  swap
+  · have h0 : u = 0 := by ext <;> simp [hu, (mem_coordSubmodule.1 hw k hk).1,
+      (mem_coordSubmodule.1 hw k hk).2]
+    rw [h0, map_zero]
+  -- The rotation of `hrot` preserves the derivative at `z` and negates `u`.
+  obtain ⟨θ, hθ, hθz, hinv⟩ := hrot k hk
+  have hneg : weightRotation θ u = -u := by
+    ext j <;> by_cases hj : j = k <;> simp [hu, hj, hθ]
+  have h1 := congr($(hg.hasFDerivAt.comp_eq_of_eventuallyEq (weightRotation θ).hasFDerivAt hθz
+    hinv) u)
+  rw [ContinuousLinearMap.comp_apply, hneg, map_neg, eq_comm, eq_neg_iff_add_eq_zero,
+    ← two_smul ℝ] at h1
+  exact (smul_eq_zero.1 h1).resolve_left two_ne_zero
+
+/-- **Derivatives of rotation-invariant maps.** If a map `g` on `ℂ^ι` is invariant near `0` under
+the rotations by the angles `βₖ(ξ)`, for weights `βₖ ∈ 𝔥*`, then its derivative at `0` vanishes on
+the vectors whose coordinates of weight zero vanish: some rotation acts by `-1` on any given
+coordinate of nonzero weight. This is the vanishing hypothesis of
+`TauCeti.exists_isConvexChart_of_comp_eq_weightMomentMap` for maps invariant under the rotations. -/
+theorem fderiv_apply_eq_zero_of_comp_weightRotation_eventuallyEq {W : Type*} [NormedAddCommGroup W]
+    [NormedSpace ℝ W] {β : ι → StrongDual ℝ 𝔥}
+    {g : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → W}
+    (h : ∀ ξ, g ∘ weightRotation (fun k ↦ β k ξ) =ᶠ[𝓝 0] g)
+    {w : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι}
+    (hw : ∀ k, β k = 0 → w.1 k = 0 ∧ w.2 k = 0) : fderiv ℝ g 0 w = 0 := by
+  refine fderiv_apply_eq_zero_of_mem_coordSubmodule (s := {k | β k ≠ 0}) (fun k hk ↦ ?_)
+    (mem_coordSubmodule.2 fun k hk ↦ hw k (not_not.1 hk))
+  -- For `βₖ(ξ) = π`, the rotation by the angles `βⱼ(ξ)` acts by `-1` on `zₖ`.
+  obtain ⟨ξ, hξ⟩ := ContinuousLinearMap.surjective_iff_ne_zero.2 hk Real.pi
+  exact ⟨fun j ↦ β j ξ, hξ, map_zero _, h ξ⟩
+
+omit [FiniteDimensional ℝ 𝔱] in
+/-- **Orbit directions have no coordinates of nonzero weight.** Let `g : ℂ^ι → 𝔱*` be invariant near
+`0` under the rotations by the angles `βₖ(ξ)`, for weights `βₖ ∈ 𝔥*`, as a moment map read in weight
+coordinates is. If `A : 𝔱 → ℂ^ι` is symplectically dual to the derivative of `g` at `0`, in the
+sense that `ω(A τ, v) = Dg(0) v τ`, then `A τ` has no coordinates of nonzero weight. -/
+theorem coord_eq_zero_of_comp_weightRotation_eventuallyEq {β : ι → StrongDual ℝ 𝔥}
+    {g : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → StrongDual ℝ 𝔱}
+    (h : ∀ ξ, g ∘ weightRotation (fun k ↦ β k ξ) =ᶠ[𝓝 0] g)
+    {A : 𝔱 →ₗ[ℝ] EuclideanSpace ℝ ι × EuclideanSpace ℝ ι}
+    (hA : ∀ τ v, stdSymplecticForm (A τ) v = fderiv ℝ g 0 v τ) (τ : 𝔱) {k : ι} (hk : β k ≠ 0) :
+    (A τ).1 k = 0 ∧ (A τ).2 k = 0 := by
+  classical
+  have hz (a b : ℝ) : stdSymplecticForm (A τ)
+      (EuclideanSpace.single k a, EuclideanSpace.single k b) = 0 := by
+    rw [hA, fderiv_apply_eq_zero_of_comp_weightRotation_eventuallyEq h fun j hj ↦ ?_]
+    · exact zero_apply _
+    · have hjk : j ≠ k := by rintro rfl; exact hk hj
+      simp [hjk]
+  constructor
+  · simpa [stdSymplecticForm_apply, EuclideanSpace.inner_single_right] using hz 0 1
+  · simpa [stdSymplecticForm_apply, EuclideanSpace.inner_single_right] using hz 1 0
 
 /-- **Convexity charts from a chart reading a map as the slice model.** Let `i : 𝔥 → 𝔱` be
 injective and let `ψ` be a chart of `X` at `x` with values in `ℂ^ι`, `ψ x = 0`, in which

@@ -17,6 +17,7 @@ import TauCeti.RingTheory.Catenary
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.Ideal.LiesOver
 import TauCeti.RingTheory.Ideal.MinimalPrime.Finite
+import TauCeti.RingTheory.KrullDimension.Basic
 import TauCeti.Order.KrullDimension
 import TauCeti.Topology.KrullDimension.ClosedCover
 
@@ -84,6 +85,8 @@ many.
 * `TauCeti.isPureDimensional_primeSpectrum_iff_ringKrullDim_eq`: an irreducible spectrum is pure
   of dimension `d` exactly when the ring has Krull dimension `d`.
 * `TauCeti.ringKrullDim_quotient_nilradical`: reduction preserves Krull dimension.
+* `TauCeti.ringKrullDim_quotient_radical`: the quotients by an ideal and by its radical have the
+  same Krull dimension.
 * `TauCeti.ringKrullDim_le_add_one_of_forall_ringKrullDim_quotient_le`: if every quotient by a
   nonzero principal ideal has Krull dimension at most `n`, the ring has Krull dimension at most
   `n + 1`.
@@ -91,8 +94,14 @@ many.
   dimensions of the quotients by the prime ideals bounds the Krull dimension of the ring.
 * `TauCeti.ringKrullDim_quotient_add_one_le_of_lt`: for a prime `p` strictly contained in an ideal
   `q`, `ringKrullDim (R ⧸ q) + 1 ≤ ringKrullDim (R ⧸ p)`.
+* `TauCeti.ringKrullDim_quotient_add_one_le_of_ne_bot`: in a domain, quotienting by a nonzero
+  ideal lowers the dimension by at least one.
+* `Ideal.mem_minimalPrimes_of_forall_ringKrullDim_quotient_le`: a prime `p ⊇ I` of finite
+  dimension at least that of every prime between `I` and `p` is a minimal prime of `I`.
 * `Ideal.height_comap_map_quotientMk_of_surjective`: contracting both ideals along a
   surjection preserves the height of one modulo the other.
+* `Ideal.height_map_quotientMk_ker_of_surjective`: for a surjection `f : R → S`, the height of
+  the image of an ideal of `R` modulo `ker f` is the height of its image in `S`.
 * `Ideal.height_map_quotientMk_nilradical`: reduction preserves the height of a prime ideal.
 * `Ideal.height_map_quotientMk_add_one_le`: quotienting by an ideal contained in no minimal prime
   lowers the height of a prime containing it by at least one.
@@ -219,6 +228,14 @@ theorem ringKrullDim_quotient_le_of_le_radical {I J : Ideal R} (h : J ≤ I.radi
     (Set.inclusion ((PrimeSpectrum.zeroLocus_subset_zeroLocus_iff I J).mpr h))
       fun _ _ ↦ (Set.inclusion_lt_inclusion _).mpr
 
+/-- Passing from an ideal to its radical does not change the Krull dimension of the quotient,
+since both ideals have the same zero locus in `Spec R`. -/
+@[simp]
+theorem ringKrullDim_quotient_radical {I : Ideal R} :
+    ringKrullDim (R ⧸ I.radical) = ringKrullDim (R ⧸ I) :=
+  le_antisymm (ringKrullDim_quotient_le_of_le_radical (Ideal.le_radical.trans Ideal.le_radical))
+    (ringKrullDim_quotient_le_of_le_radical le_rfl)
+
 /-- If the quotient of `R` by every nonzero principal ideal has Krull dimension at most `n`, then
 `R` has Krull dimension at most `n + 1`. -/
 theorem ringKrullDim_le_add_one_of_forall_ringKrullDim_quotient_le {n : ℕ∞}
@@ -257,6 +274,13 @@ theorem ringKrullDim_quotient_add_one_le_of_lt {p q : Ideal R} [p.IsPrime] (h : 
   · rwa [ne_eq, Ideal.Quotient.eq_zero_iff_mem]
   · rwa [Ideal.Quotient.factor_mk, Ideal.Quotient.eq_zero_iff_mem]
 
+/-- In a domain, the quotient by a nonzero ideal has dimension at least one less than the ring:
+`ringKrullDim (R ⧸ I) + 1 ≤ ringKrullDim R`. -/
+theorem ringKrullDim_quotient_add_one_le_of_ne_bot [IsDomain R] {I : Ideal R} (hI : I ≠ ⊥) :
+    ringKrullDim (R ⧸ I) + 1 ≤ ringKrullDim R := by
+  have h := ringKrullDim_quotient_add_one_le_of_lt (bot_lt_iff_ne_bot.mpr hI)
+  rwa [ringKrullDim_eq_of_ringEquiv (RingEquiv.quotientBot R)] at h
+
 /-- In a local ring, a closed subset `V(J)` of `Spec R` of dimension less than one lies in the
 closed point: a prime of `V(J)` strictly below the maximal ideal would start a chain of length one
 in `V(J)`. -/
@@ -279,6 +303,23 @@ namespace Ideal
 
 variable {R : Type*} [CommRing R]
 
+/-- A prime ideal `p ⊇ I` whose finite dimension is at least that of every prime `q` with
+`I ≤ q ≤ p` is a minimal prime of `I`: a prime `q ⊊ p` would have larger dimension. -/
+theorem mem_minimalPrimes_of_forall_ringKrullDim_quotient_le {I p : Ideal R} [p.IsPrime]
+    (hIp : I ≤ p) (hfin : ringKrullDim (R ⧸ p) ≠ ⊤)
+    (hmax : ∀ q : Ideal R, q.IsPrime → I ≤ q → q ≤ p →
+      ringKrullDim (R ⧸ q) ≤ ringKrullDim (R ⧸ p)) :
+    p ∈ I.minimalPrimes := by
+  refine ⟨⟨inferInstance, hIp⟩, fun q ⟨hq, hIq⟩ hqp ↦ ?_⟩
+  by_contra hpq
+  have hlt := TauCeti.ringKrullDim_quotient_add_one_le_of_lt (lt_of_le_not_ge hqp hpq)
+  have hle := hmax q hq hIq hqp
+  -- The dimension `d` of `R ⧸ p` is a natural number, and `d + 1 ≤ d` is impossible.
+  have h := hlt.trans hle
+  lift ringKrullDim (R ⧸ p) to ℕ∞ using TauCeti.ringKrullDim_ne_bot_of_nontrivial (R ⧸ p) with d
+  lift d to ℕ using (by simpa using hfin)
+  exact h.not_gt (mod_cast Nat.lt_add_one d)
+
 /-- For a surjection `f : R → S`, the height of the image of `q` modulo `p` is unchanged
 when both ideals are pulled back to `R`. -/
 theorem height_comap_map_quotientMk_of_surjective {S : Type*} [CommRing S] {f : R →+* S}
@@ -289,6 +330,16 @@ theorem height_comap_map_quotientMk_of_surjective {S : Type*} [CommRing S] {f : 
   have he : (e : R ⧸ p.comap f →+* S ⧸ p).comp (Quotient.mk _) =
       (Quotient.mk p).comp f := quotientMap_comp_mk le_rfl
   rw [← e.height_map, map_map, he, ← map_map, map_comap_of_surjective _ hf]
+
+/-- For a surjection `f : R → S`, the height of the image of an ideal `I` of `R` modulo `ker f`
+is the height of its image in `S`. -/
+theorem height_map_quotientMk_ker_of_surjective {S : Type*} [CommRing S] {f : R →+* S}
+    (hf : Function.Surjective f) (I : Ideal R) :
+    (I.map (Quotient.mk (RingHom.ker f))).height = (I.map f).height := by
+  let e := RingHom.quotientKerEquivOfSurjective hf
+  have he : (e : R ⧸ RingHom.ker f →+* S).comp (Quotient.mk _) = f :=
+    RingHom.ext fun _ ↦ RingHom.quotientKerEquivOfSurjective_apply_mk hf _
+  rw [← e.height_map, map_map, he]
 
 /-- The prime case of `Ideal.height_map_quotientMk_nilradical`. -/
 private theorem height_map_quotientMk_nilradical_of_isPrime (p : Ideal R) [p.IsPrime] :
@@ -663,10 +714,7 @@ theorem height_add_ringKrullDim_quotient_le (p : Ideal R) :
       ≤ ((Order.height P + Order.coheight P : ℕ∞) : WithBot ℕ∞) := by
         rw [← PrimeSpectrum.height_eq_orderHeight]
         exact_mod_cast add_le_add (height_mono hpP) h1
-    _ ≤ ringKrullDim R := by
-        have : Nonempty (PrimeSpectrum R) := ⟨P⟩
-        rw [ringKrullDim, Order.krullDim_eq_iSup_height_add_coheight_of_nonempty]
-        exact_mod_cast le_iSup (fun a : PrimeSpectrum R ↦ Order.height a + Order.coheight a) P
+    _ ≤ ringKrullDim R := Order.height_add_coheight_le_krullDim P
 
 /-- If `R` has Krull dimension at most `n + 1`, the quotient by an ideal of positive height has
 Krull dimension at most `n`. -/

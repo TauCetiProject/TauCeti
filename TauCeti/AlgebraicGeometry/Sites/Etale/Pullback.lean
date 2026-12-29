@@ -408,6 +408,16 @@ theorem smallEtalePullbackSquareIso_def (h : f' ≫ g = g' ≫ f) :
   unfold smallEtalePullbackSquareIso
   rfl
 
+/-- Interchanging the two paths around a commutative square inverts its inverse-image
+comparison. -/
+theorem smallEtalePullbackSquareIso_symm (h : f' ≫ g = g' ≫ f) :
+    (f.smallEtalePullbackSquareIso g f' g' A h).symm =
+      g.smallEtalePullbackSquareIso f g' f' A h.symm := by
+  have := f'.isRightAdjoint_smallEtalePushforward_comp g A
+  have := g'.isRightAdjoint_smallEtalePushforward_comp f A
+  rw [smallEtalePullbackSquareIso_def, smallEtalePullbackSquareIso_def]
+  simp [Iso.trans_assoc]
+
 /-- The conjugate of the inverse-image square comparison is the corresponding composite
 of direct-image comparison maps. -/
 @[simp]

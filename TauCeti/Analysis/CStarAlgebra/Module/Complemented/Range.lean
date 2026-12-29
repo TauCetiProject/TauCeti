@@ -22,7 +22,10 @@ direct sum of the orthogonal complement of its range and its source
 (`TauCeti.AdjointableMap.orthogonalRangeProdUnitary`).
 
 An adjointable map agreeing with an orthogonal projection is a star projection
-(`TauCeti.CStarSubmodule.IsOrthogonallyComplemented.isStarProjection_of_forall_apply_eq`).
+(`TauCeti.CStarSubmodule.IsOrthogonallyComplemented.isStarProjection_of_forall_apply_eq`) with the
+same range (`TauCeti.CStarSubmodule.IsOrthogonallyComplemented.range_eq_of_forall_apply_eq`).
+Conversely, the range of an adjointable star projection is orthogonally complemented
+(`TauCeti.CStarSubmodule.isOrthogonallyComplemented_of_isStarProjection`).
 
 ## References
 
@@ -46,7 +49,31 @@ theorem isStarProjection_of_forall_apply_eq {P : AdjointableMap B E E}
   exact CStarSubmodule.inner_right_of_mem_orthogonal (hM.starProjection_apply_mem x)
     (hM.sub_starProjection_mem_orthogonal y)
 
+/-- An adjointable map acting as the orthogonal projection onto `M` has range `M`. -/
+theorem range_eq_of_forall_apply_eq {P : AdjointableMap B E E} {M : CStarSubmodule B E}
+    (hM : M.IsOrthogonallyComplemented) (h : ∀ x, P x = hM.starProjection x) :
+    Set.range P = (M : Set E) := by
+  rw [show ⇑P = hM.starProjection from funext h, ← ContinuousLinearMap.coe_coe,
+    ← LinearMap.coe_range, hM.range_starProjection, CStarSubmodule.coe_toSubmodule]
+
 end TauCeti.CStarSubmodule.IsOrthogonallyComplemented
+
+namespace TauCeti.CStarSubmodule
+
+variable {B E : Type*} [NonUnitalCStarAlgebra B] [PartialOrder B]
+  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul B E] [CStarModule B E]
+
+/-- A C⋆-submodule that is the range of an adjointable star projection is orthogonally
+complemented. -/
+theorem isOrthogonallyComplemented_of_isStarProjection {P : AdjointableMap B E E}
+    (hP : IsStarProjection P) {K : CStarSubmodule B E} (hK : Set.range P = K) :
+    K.IsOrthogonallyComplemented := by
+  refine isOrthogonallyComplemented_iff_exists_selfAdjoint_idempotent.mpr ⟨P, ?_, fun x ↦ ?_, hK⟩
+  · have h := P.isAdjointPair
+    rwa [← AdjointableMap.star_eq_adjoint P, hP.isSelfAdjoint.star_eq] at h
+  · simpa [AdjointableMap.mul_def] using DFunLike.congr_fun hP.isIdempotentElem.eq x
+
+end TauCeti.CStarSubmodule
 
 namespace TauCeti.AdjointableMap
 

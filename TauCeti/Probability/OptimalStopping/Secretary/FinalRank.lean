@@ -29,17 +29,28 @@ $$\frac{\binom{m}{r}\binom{n - 1 - m}{i + l - r}}{\binom{n}{i + l + 1}}.$$
 This is the proportion of the sets of `i + l + 1` positions in the final ranking that contain
 position `m` and exactly `r` better positions.
 
+In the variants of the secretary problem, stopping at candidate `i` wins if its final rank lies in a
+given set `S`: `{1}` for the second best candidate, `{0, n - 1}` for the best or the worst one. The
+corresponding reward is `TauCeti.finalRankReward n S R`.
+
 ## Main definitions
 
 * `TauCeti.rankAfter R i l`: the number of candidates among `0, …, i + l` better than candidate `i`,
   computed from the relative ranks.
+* `TauCeti.finalRankReward n S R`: the indicator that candidate `i < n` has its final rank among `n`
+  candidates in `S`.
+* `TauCeti.finalRankReward_apply_eq_one_iff`, `TauCeti.finalRankReward_apply_eq_zero_iff`: stopping
+  at `i` wins exactly when `i < n` and the final rank of candidate `i` is in `S`, and loses
+  otherwise.
 
 ## Main results
 
 * `TauCeti.rankAfter_countAbove`: for relative ranks of qualities `X`, if no later quality ties with
   `X i`, then `rankAfter` counts the candidates among `0, …, i + l` better than `i`.
 * `TauCeti.ae_rankAfter_countAbove_eq`: for i.i.d. qualities without atoms, this holds almost
-  surely.
+  surely; `TauCeti.ae_forall_rankAfter_countAbove_eq` is the statement for the final ranks of all
+  `n` candidates at once, and `TauCeti.stoppedValue_finalRankReward_countAbove_ae_eq` the resulting
+  form of the reward at a stopping time.
 * `TauCeti.condExp_indicator_rankAfter_eq`: the conditional law of the final rank.
 
 ## References
@@ -101,6 +112,67 @@ theorem rankAfter_le (h : R i ω ≤ i) (l : ℕ) : rankAfter R i l ω ≤ i + l
   | zero => rw [rankAfter_zero, add_zero]; exact h
   | succ l ih => rw [rankAfter_add_one]; split_ifs <;> omega
 
+/-! ### Rewards depending on the final rank -/
+
+/-- The reward for stopping at a candidate whose final rank lies in `S`: the indicator that `i < n`
+and the number of the `n` candidates better than candidate `i` is in `S`. For `S = {0}` the goal is
+the best candidate, for `S = {1}` the second best, and for `S = {n - 1}` the worst. -/
+noncomputable def finalRankReward (n : ℕ) (S : Set ℕ) (R : ℕ → Ω → ℕ) (i : ℕ) : Ω → ℝ :=
+  {ω | i < n ∧ rankAfter R i (n - 1 - i) ω ∈ S}.indicator 1
+
+variable {S : Set ℕ}
+
+/-- The reward for a final rank in `S` as an indicator. -/
+theorem finalRankReward_def (n : ℕ) (S : Set ℕ) (R : ℕ → Ω → ℕ) (i : ℕ) :
+    finalRankReward n S R i = {ω | i < n ∧ rankAfter R i (n - 1 - i) ω ∈ S}.indicator 1 :=
+  (rfl)
+
+/-- There is no reward for stopping after the last candidate, that is, at a time `i ≥ n`. -/
+@[simp]
+theorem finalRankReward_of_le (h : n ≤ i) : finalRankReward n S R i = 0 := by
+  ext ω
+  simp [finalRankReward_def, h.not_gt]
+
+/-- For a candidate `i < n`, the last one included, the reward is the indicator that the final rank
+of candidate `i` is in `S`. -/
+theorem finalRankReward_of_lt (h : i < n) :
+    finalRankReward n S R i = {ω | rankAfter R i (n - 1 - i) ω ∈ S}.indicator 1 := by
+  simp [finalRankReward_def, h]
+
+/-- Stopping at `i` wins exactly when `i < n` and the final rank of candidate `i` is in `S`. -/
+@[simp]
+theorem finalRankReward_apply_eq_one_iff :
+    finalRankReward n S R i ω = 1 ↔ i < n ∧ rankAfter R i (n - 1 - i) ω ∈ S := by
+  classical simp [finalRankReward_def, Set.indicator_apply]
+
+/-- Stopping at `i` loses exactly when `i ≥ n` or the final rank of candidate `i` is not in `S`. -/
+@[simp]
+theorem finalRankReward_apply_eq_zero_iff :
+    finalRankReward n S R i ω = 0 ↔ (i < n → rankAfter R i (n - 1 - i) ω ∉ S) := by
+  simp [finalRankReward_def]
+
+/-- The reward takes only the values `0` and `1`. -/
+theorem finalRankReward_apply_eq_zero_or_eq_one (ω : Ω) :
+    finalRankReward n S R i ω = 0 ∨ finalRankReward n S R i ω = 1 := by
+  rw [finalRankReward_def]
+  exact Set.indicator_eq_zero_or_self _ _ ω
+
+/-- For measurable relative ranks, the reward for a final rank in `S` is measurable. -/
+theorem measurable_finalRankReward (hR : ∀ i, Measurable (R i)) (i : ℕ) :
+    Measurable (finalRankReward n S R i) := by
+  rw [finalRankReward_def, Set.ofPred_and]
+  exact measurable_one.indicator ((MeasurableSet.const _).inter
+    ((rankFiltration R hR).le _ _ (measurable_rankAfter hR i _ (.of_discrete (s := S)))))
+
+/-- For measurable relative ranks, the reward for a final rank in `S` is integrable for a finite
+measure. -/
+theorem integrable_finalRankReward [IsFiniteMeasure μ] (hR : ∀ i, Measurable (R i)) (i : ℕ) :
+    Integrable (finalRankReward n S R i) μ := by
+  refine .of_bound (measurable_finalRankReward hR i).aestronglyMeasurable 1
+    (ae_of_all _ fun ω ↦ ?_)
+  rcases finalRankReward_apply_eq_zero_or_eq_one (n := n) (S := S) (R := R) (i := i) ω
+    with h | h <;> simp [h]
+
 section LinearOrder
 
 variable [LinearOrder α]
@@ -134,21 +206,38 @@ theorem ae_rankAfter_countAbove_eq [TopologicalSpace α] [OrderClosedTopology α
     ∀ᵐ ω ∂μ, rankAfter (fun j ↦ countAbove X (range j) j) i l ω =
       countAbove X (range (i + l + 1)) i ω := by
   have := hind.isProbabilityMeasure
-  have hne : ∀ᵐ ω ∂μ, ∀ j, i < j → j < n → X i ω ≠ X j ω := by
-    refine ae_all_iff.2 fun j ↦ ?_
-    by_cases hij : i < j ∧ j < n
-    · have : NullSingletonClass (μ.map (X j)) := ⟨fun x ↦ by
-        rw [(hid j hij.2).map_eq,
-          Measure.map_apply_of_aemeasurable (hid j hij.2).aemeasurable_snd
-            (measurableSet_singleton x)]
-        exact hcont x⟩
-      have hindep : IndepFun (X i) (X j) μ :=
-        hind.indepFun (i := ⟨i, by omega⟩) (j := ⟨j, hij.2⟩) (by simpa using hij.1.ne)
-      filter_upwards [hindep.ae_ne (hid i (by omega)).aemeasurable_fst
-        (hid j hij.2).aemeasurable_fst] with ω hω _ _ using hω
-    · exact ae_of_all _ fun ω h1 h2 ↦ (hij ⟨h1, h2⟩).elim
-  filter_upwards [hne] with ω hω
-  exact rankAfter_countAbove fun j hj hjl ↦ hω j hj (by omega)
+  filter_upwards [ae_injective_of_pairwise_indepFun_of_identDistrib
+    (fun _ _ hij ↦ hind.indepFun hij) (fun i ↦ hid i i.isLt) hcont] with ω hω
+  exact rankAfter_countAbove fun j hj hjl h ↦
+    hj.ne (congrArg Fin.val (@hω ⟨i, by omega⟩ ⟨j, by omega⟩ h))
+
+/-- For independent, identically distributed qualities whose law has no atoms, almost surely the
+final rank of every candidate `i < n` computed from the relative ranks is the number of the `n`
+candidates better than `i`. -/
+theorem ae_forall_rankAfter_countAbove_eq [TopologicalSpace α] [OrderClosedTopology α]
+    [SecondCountableTopology α] [MeasurableSpace α] [OpensMeasurableSpace α]
+    {X : ℕ → Ω → α} (hind : iIndepFun (fun i : Fin n ↦ X i) μ)
+    (hid : ∀ i < n, IdentDistrib (X i) (X 0) μ μ) (hcont : ∀ x, μ {ω | X 0 ω = x} = 0) :
+    ∀ᵐ ω ∂μ, ∀ i < n, rankAfter (fun j ↦ countAbove X (range j) j) i (n - 1 - i) ω =
+      countAbove X (range n) i ω :=
+  ae_all_iff.2 fun i ↦ Filter.eventually_imp_distrib_left.2 fun hi ↦ by
+    have h := ae_rankAfter_countAbove_eq (i := i) (l := n - 1 - i) hind hid hcont (by omega)
+    rwa [show i + (n - 1 - i) + 1 = n by omega] at h
+
+/-- For independent, identically distributed qualities whose law has no atoms, the reward for a
+final rank in `S` at a stopping time is almost surely the indicator that the number of the `n`
+candidates better than the selected one is in `S`. -/
+theorem stoppedValue_finalRankReward_countAbove_ae_eq [TopologicalSpace α] [OrderClosedTopology α]
+    [SecondCountableTopology α] [MeasurableSpace α] [OpensMeasurableSpace α]
+    {X : ℕ → Ω → α} (hind : iIndepFun (fun i : Fin n ↦ X i) μ)
+    (hid : ∀ i < n, IdentDistrib (X i) (X 0) μ μ) (hcont : ∀ x, μ {ω | X 0 ω = x} = 0)
+    (S : Set ℕ) (τ : Ω → WithTop ℕ) :
+    stoppedValue (finalRankReward n S fun j ↦ countAbove X (range j) j) τ =ᵐ[μ]
+      stoppedValue (fun i ↦ {ω | i < n ∧ countAbove X (range n) i ω ∈ S}.indicator 1) τ := by
+  classical
+  filter_upwards [ae_forall_rankAfter_countAbove_eq hind hid hcont] with ω hω
+  simp only [stoppedValue, finalRankReward_def, Set.indicator_apply, Set.mem_ofPred_eq]
+  exact if_congr (and_congr_right fun hi ↦ by rw [hω _ hi]) rfl rfl
 
 end LinearOrder
 

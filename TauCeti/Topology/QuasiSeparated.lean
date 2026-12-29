@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.QuasiSeparated
+import TauCeti.Topology.Compactness.Compact
 
 /-!
-# Finite intersections in quasi-separated sets
+# Quasi-separated sets and spaces
 
 A set `s` in a topological space is quasi-separated if the intersection of two quasi-compact open
 subsets of `s` is quasi-compact. This file extends the condition to nonempty finite families.
@@ -17,11 +18,25 @@ quasi-separated open subset of a scheme which is not quasi-separated.
 
 ## Main results
 
+* `TauCeti.quasiSeparatedSpace_of_finite_nhds`: a space with finite neighborhoods at every point
+  is quasi-separated.
+
 * `IsQuasiSeparated.isCompact_sInter_of_nonempty`: the intersection of a nonempty finite set of
   quasi-compact open subsets of a quasi-separated set is quasi-compact.
 -/
 
 public section
+
+open scoped Topology
+
+/-- A space in which every point has a finite neighborhood is quasi-separated. -/
+theorem TauCeti.quasiSeparatedSpace_of_finite_nhds {X : Type*} [TopologicalSpace X]
+    (h : ∀ x : X, ∃ U ∈ 𝓝 x, U.Finite) :
+    QuasiSeparatedSpace X where
+  inter_isCompact _ V _ hU _ _ :=
+    ((hU.finite_of_finite_nhdsWithin fun x _ ↦ by
+      obtain ⟨W, hW, hf⟩ := h x
+      exact ⟨W, mem_nhdsWithin_of_mem_nhds hW, hf⟩).inter_of_left V).isCompact
 
 /-- The intersection of a nonempty finite set of quasi-compact open subsets of a quasi-separated set
 is quasi-compact. -/
