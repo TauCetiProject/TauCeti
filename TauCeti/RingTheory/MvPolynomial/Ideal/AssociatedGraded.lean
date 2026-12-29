@@ -45,9 +45,8 @@ theorem mvPolynomialHom_idealOfVars_bijective :
   -- the constants `R` map onto the quotient by the ideal `𝔪` of the variables, so `P` is the
   -- image of some `G` over `R`
   have hC : Function.Surjective ((Ideal.Quotient.mk (idealOfVars σ R)).comp C) := by
-    refine Ideal.Quotient.mk_surjective.forall.mpr fun p ↦ ⟨constantCoeff p, ?_⟩
-    rw [RingHom.comp_apply, Ideal.Quotient.eq, ← ker_constantCoeff]
-    simp
+    rw [← ker_constantCoeff, ← eval_zero]
+    exact mk_ker_eval_comp_C_surjective 0
   obtain ⟨G, rfl⟩ := map_surjective _ hC P
   -- the homogeneous component `G_ν` is its own value at the variables, so it lies in `𝔪 ^ (ν + 1)`
   have hG (ν : ℕ) : homogeneousComponent ν G ∈ idealOfVars σ R ^ (ν + 1) := by
