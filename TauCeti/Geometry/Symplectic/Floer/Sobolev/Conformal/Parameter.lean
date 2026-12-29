@@ -16,17 +16,18 @@ import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 /-!
 # The Floer operator of a family of data: the parameter direction
 
-Let `(J_q, K_{s,q}, K_{t,q})` be Floer data on an open set `U` of the plane that depend on a
-parameter `q` in a normed space `P`. The solutions of the Floer equations of the family are pairs
+Let `(J_q, K_{s,q}, K_{t,q})` be Floer data on a set `U` of the plane that depend on a parameter
+`q` in a normed space `P`. The solutions of the Floer equations of the family are pairs
 `(q, u)`, and the linearization of the equation at a pair `(p, u)` is the extended operator
 `(ξ, μ) ↦ D_u ξ + S μ`, for the linearized operator `D_u` at the parameter `p` and the derivative
 `S` of the Floer operator in the parameter. This file realizes `S`, defined pointwise as
 `TauCeti.SymplecticForm.floerParameterDeriv`, as an operator `P → L²(U)`, and shows that the
 difference of two solutions at nearby parameters solves the linearized equation up to a small
-error, on compact sets.
+error, on compact subsets of an open set `U` with a weight.
 
-When the data depend on the parameter only over a compact subset of `U`, as for a homotopy of data
-with fixed cylindrical ends, `S μ` has compact support, and it is square integrable.
+When `U` is measurable and the parameter derivative vanishes on `U` off a compact set `L`, as for
+a homotopy of data with fixed cylindrical ends, `S μ` is square integrable on `U`. The set `U` need
+not be open, and `L` need not lie in `U`.
 
 ## Main definitions
 
@@ -37,7 +38,8 @@ with fixed cylindrical ends, `S μ` has compact support, and it is square integr
 
 In the namespace `TauCeti.SymplecticForm`:
 
-* `memLp_floerParameterDeriv`: integrability for data that vary over a compact set only.
+* `memLp_floerParameterDeriv`: integrability on a measurable set `U` when the parameter derivative
+  vanishes on `U` off a compact set.
 * `coprod_floerParameterOperator_const`, `injective_coprod_floerParameterOperator_const` and
   `range_coprod_floerParameterOperator_const`: for a constant family of data the extended operator
   `(ξ, μ) ↦ D ξ + S μ` is `D` applied to `ξ`.
