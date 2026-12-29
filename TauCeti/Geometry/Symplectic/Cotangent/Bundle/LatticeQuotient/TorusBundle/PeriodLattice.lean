@@ -61,7 +61,7 @@ For a boundaryless base model, a covector `β` at `b` acts on the fibre by `[b, 
   `[x, p - t dg_x]` for any `g`, with `dg_x = 0` at points of nondifferentiability.
 * `TauCeti.CotangentBundle.TorusBundle.flowOf_hamiltonianVectorField_comp_proj_eq_iff`: this flow
   fixes a class over `x` at time `t` exactly when `t dg_x ∈ Λ x`. The same criterion holds after
-  a fibrewise symplectomorphism to another regular Lagrangian torus fibration
+  a fibrewise symplectomorphism to a Lagrangian fibration
   (`TauCeti.CotangentBundle.TorusBundle.flowOf_hamiltonianVectorField_comp_apply_eq_iff`).
 * `TauCeti.CotangentBundle.TorusBundle.coe_fiberAction_mk`: a covector `β` at `b` acts on the
   fibre over `b` by `[b, p] ↦ [b, p - β]`.
@@ -280,14 +280,14 @@ end Projection
 
 variable [Finite ι]
 
-/-- A symplectomorphism over the base transports the fixed-point criterion to any regular
-Lagrangian torus fibration. Neither model needs to be boundaryless. If `g` has no derivative
+/-- A symplectomorphism over the base transports the fixed-point criterion to any
+Lagrangian fibration. Neither model needs to be boundaryless. If `g` has no derivative
 at `b`, the pullback field vanishes along the fibre, in agreement with `dg_b = 0`. -/
 theorem flowOf_hamiltonianVectorField_comp_apply_eq_iff
     {F H' M : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
     {J : ModelWithCorners ℝ F H'} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold J ∞ M]
     [T2Space M] {σ : SmoothTwoForm J M} {hσ : σ.IsNondegenerate} {ρ : M → B}
-    (h : hσ.IsLagrangianTorusFibration I ρ)
+    (h : hσ.IsLagrangianFibration I ρ)
     {Ψ : TorusBundle Λ hc.isSmoothLatticeFamily ≃ₘ⟮I.prod 𝓘(ℝ, E →L[ℝ] ℝ), J⟯ M}
     (hΨρ : ∀ y, ρ (Ψ y) = proj hc.isSmoothLatticeFamily y)
     (hΨσ : SmoothForm.mpullback Ψ Ψ.contMDiff σ = symplecticForm hc.isSmoothLatticeFamily hc)
@@ -298,11 +298,16 @@ theorem flowOf_hamiltonianVectorField_comp_apply_eq_iff
   have hρy := (hΨρ y).trans hy
   by_cases hg : MDifferentiableAt I 𝓘(ℝ) g b
   case neg =>
-    rw [flowOf_comp_eq_self_of_not_mdifferentiableAt hc h.toIsLagrangianFibration
+    rw [flowOf_comp_eq_self_of_not_mdifferentiableAt hc h
       (Ψ.mdifferentiable (by simp)) Ψ.surjective hΨρ hg hρy,
       mvfderiv_zero_of_not_mdifferentiableAt hg, smul_zero]
     exact iff_of_true rfl (zero_mem _)
-  have := h.t2Space_base
+  have : T2Space B := by
+    let s := Ψ ∘ mk hc.isSmoothLatticeFamily ∘ zeroSection (E →L[ℝ] ℝ)
+      (fun b : B ↦ TangentSpace I b →L[ℝ] ℝ)
+    have hs : Function.LeftInverse ρ s := fun b ↦ (hΨρ _).trans (proj_mk _ _)
+    exact T2Space.of_injective_continuous hs.injective <|
+      Ψ.continuous.comp ((continuous_mk _).comp (Trivialization.continuous_zeroSection ℝ))
   have : FiniteDimensional ℝ F :=
     ((Ψ.symm.isLocalDiffeomorph (Ψ y)).finiteDimensional_iff (by simp)).2 inferInstance
   -- Choose a smooth representative so the two Hamiltonian vector fields are related globally.
@@ -341,7 +346,7 @@ theorem exists_diffeomorph_iff_eq :
   · obtain ⟨g, -, hg⟩ := exists_contMDiffMap_mvfderiv_eq (I := I) b (0 : ℝ) β
     have hp : proj hΛ (mk hΛ ⟨b, 0⟩) = b := proj_mk hΛ _
     have hfix := (flowOf_hamiltonianVectorField_comp_apply_eq_iff hc
-      (isLagrangianTorusFibration_proj hΛ' hc') hΨπ hΨσ g hp 1).symm.trans
+      (isLagrangianTorusFibration_proj hΛ' hc').toIsLagrangianFibration hΨπ hΨσ g hp 1).symm.trans
         (flowOf_hamiltonianVectorField_comp_proj_eq_iff hc' g ((hΨπ _).trans hp) 1)
     rw [one_smul, hg] at hfix
     exact hfix

@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Symplectic.Lagrangian.Manifold
 import TauCeti.Geometry.Manifold.IntegralCurve.Submersion
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.Submersion.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.Submersion.Split
 import TauCeti.LinearAlgebra.LinearMap.Comp
 import TauCeti.Topology.Compactness.Compact
@@ -27,7 +28,7 @@ Let `σ` be a fiberwise nondegenerate two-form on a manifold `M`. A **Lagrangian
 tangent space of the fibre through `x`, is a Lagrangian subspace of `(T_x M, σ_x)`. A **regular
 Lagrangian torus fibration** (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
 is moreover proper with connected fibres. Its base is Hausdorff when its total space is
-(`IsLagrangianTorusFibration.t2Space_base`). With boundaryless source model, the projection is
+(`IsLagrangianTorusFibration.t2Space_base`). With boundaryless total space, the projection is
 an open quotient map (`IsLagrangianTorusFibration.isOpenQuotientMap`). This is the global setting
 of the Liouville–Arnold theorem: for a symplectic form its fibres are tori
 (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration.nonempty_homeomorph_unitAddTorus`
@@ -416,10 +417,10 @@ connected, hence nonempty. -/
 theorem surjective : Surjective π := fun b ↦
   (h.isConnected_preimage_singleton b).nonempty
 
-/-- The projection of a regular Lagrangian torus fibration with boundaryless source model
-is an open quotient map: it is a surjective submersion. -/
-theorem isOpenQuotientMap [I.Boundaryless] : IsOpenQuotientMap π :=
-  ⟨h.surjective, h.contMDiff.continuous, h.isSubmersion.isOpenMap⟩
+/-- The projection of a regular Lagrangian torus fibration with boundaryless total space
+is an open quotient map. It is a surjective smooth submersion, even if the model has boundary. -/
+theorem isOpenQuotientMap [BoundarylessManifold I M] : IsOpenQuotientMap π :=
+  ⟨h.surjective, h.contMDiff.continuous, h.isSubmersion.isOpenMap_of_ne_zero (by simp)⟩
 
 /-- The base of a regular Lagrangian torus fibration with Hausdorff total space is Hausdorff,
 since the projection is proper and surjective. -/
