@@ -171,18 +171,6 @@ theorem queriedVars_prune (T : DecisionTree n) (S : Finset (Fin n)) (a x : Fin n
     (T.prune S a).queriedVars x = T.queriedVars (S.piecewise a x) \ S :=
   (prune_spec T S a x).2
 
-/-- Changing a variable missed by the path does not change the set of queries. -/
-@[simp]
-theorem queriedVars_update_of_notMem {x : Fin n → Bool} {i : Fin n}
-    (hi : i ∉ T.queriedVars x) (b : Bool) :
-    T.queriedVars (update x i b) = T.queriedVars x := by
-  induction T with
-  | leaf => simp
-  | node j t₀ t₁ ih₀ ih₁ =>
-    simp only [queriedVars_node, mem_insert, not_or] at hi ⊢
-    rw [update_of_ne (Ne.symm hi.1)]
-    cases hx : x j <;> simp_all
-
 /-- In a read-once tree some input reaches a deepest leaf and sees that many distinct queries. -/
 theorem IsReadOnceOn.exists_card_queriedVars_eq_depth (h : T.IsReadOnceOn S) :
     ∃ x, #(T.queriedVars x) = T.depth := by
