@@ -24,7 +24,7 @@ specializations used in Khovanov-type theories:
 
 * the *length grading* by `ℕ`, with every generator in degree `1`;
 * the *superdegree*, the length modulo two, for which homogeneous elements of superdegrees `a` and
-  `b` commute up to `p ^ (a * b)` when `p ^ 2 = 1`;
+  `b` commute up to `p ^ (a * b)`;
 * the *quantum grading* by `ℤ`, in which a monomial of length `b` on `c` circles has degree
   `c - 2 * b`. It is a grading of the module: products are additive for the quantum degree minus
   `c`.
@@ -48,8 +48,8 @@ For `p ^ 2 = 1` the pieces are described by the coordinates in the basis of orde
 * `TauCeti.Khovanov.SkewExteriorAlgebra.mul_eq_pow_smul_mul_of_mem_lengthGrading` and
   `TauCeti.Khovanov.SkewExteriorAlgebra.mul_eq_pow_smul_mul_of_mem_superGrading`: homogeneous
   elements commute up to a power of `p`.
-* `TauCeti.Khovanov.SkewExteriorAlgebra.finrank_lengthGrading`: the piece of length `b` on `c`
-  circles has rank `c.choose b`.
+* `TauCeti.Khovanov.SkewExteriorAlgebra.finrank_lengthGrading`: for `p ^ 2 = 1` and nontrivial
+  coefficients the piece of length `b` on `c` circles has rank `c.choose b`.
 
 ## References
 
@@ -70,6 +70,14 @@ namespace TauCeti.Khovanov.SkewExteriorAlgebra
 variable {R : Type*} [CommSemiring R] {p : R} {S T : Type*}
 
 /-! ### Gradings by degrees of the generators -/
+
+/-- The algebra map induced by a map of types which preserves the degrees of the generators
+preserves the degree of every homogeneous element. -/
+theorem map_mem_wordSpan {Γ : Type*} [AddMonoid Γ] {deg : S → Γ} {deg' : T → Γ} {f : S → T}
+    (hf : ∀ i, deg' (f i) = deg i) {n : Γ} {x : SkewExteriorAlgebra R p S}
+    (hx : x ∈ wordSpan R (gen R p) deg n) : map R p f x ∈ wordSpan R (gen R p) deg' n := by
+  simpa using map_mem_of_mem_wordSpan (map R p f) (AddMonoidHom.id Γ)
+    (fun i ↦ by simpa [hf] using mem_wordSpan_self (R := R) (gen R p) deg' (f i)) hx
 
 section WordSpan
 
@@ -108,14 +116,6 @@ noncomputable instance instGradedAlgebraWordSpan [DecidableEq Γ] (deg : S → �
     GradedAlgebra (wordSpan R (gen R p) deg) :=
   (isInternal_wordSpan deg).gradedAlgebra
 
-/-- The algebra map induced by a map of types which preserves the degrees of the generators
-preserves the degree of every homogeneous element. -/
-theorem map_mem_wordSpan {deg : S → Γ} {deg' : T → Γ} {f : S → T} (hf : ∀ i, deg' (f i) = deg i)
-    {n : Γ} {x : SkewExteriorAlgebra R p S} (hx : x ∈ wordSpan R (gen R p) deg n) :
-    map R p f x ∈ wordSpan R (gen R p) deg' n :=
-  map_mem_of_mem_wordSpan (map R p f) (AddMonoidHom.id Γ)
-    (fun i ↦ by simpa [hf] using mem_wordSpan_self (R := R) (gen R p) deg' (f i)) hx
-
 variable [LinearOrder S]
 
 /-- The degree of an ordered monomial is the sum of the degrees of its generators. -/
@@ -150,27 +150,51 @@ abbrev superGrading : ZMod 2 → Submodule R (SkewExteriorAlgebra R p S) :=
 
 /-- An element of length `n` has superdegree `n` modulo two. -/
 theorem mem_superGrading_of_mem_lengthGrading {n : ℕ} {x : SkewExteriorAlgebra R p S}
-    (hx : x ∈ lengthGrading R p S n) : x ∈ superGrading R p S n :=
-  map_mem_of_mem_wordSpan (AlgHom.id R _) (Nat.castAddMonoidHom (ZMod 2))
+    (hx : x ∈ lengthGrading R p S n) : x ∈ superGrading R p S n := by
+  simpa using map_mem_of_mem_wordSpan (AlgHom.id R _) (Nat.castAddMonoidHom (ZMod 2))
     (fun i ↦ by simpa using mem_wordSpan_self (R := R) (gen R p) (fun _ ↦ (1 : ZMod 2)) i) hx
 
-/-- If all monomials of degrees `a` and `b` commute up to the same scalar `c`, then so do all
-homogeneous elements of these degrees. -/
-private theorem mul_eq_smul_mul_of_mem_wordSpan {Γ : Type*} [AddCommMonoid Γ] {deg : S → Γ}
+/-- If all monomials of degrees `a` and `b` commute up to the action of the same scalar `c`, then so
+do all homogeneous elements of these degrees. -/
+private theorem mul_eq_smul_mul_of_mem_wordSpan {Γ : Type*} [AddMonoid Γ] {deg : S → Γ}
     {a b : Γ} {c : R} (h : ∀ l m : List S, (l.map deg).sum = a → (m.map deg).sum = b →
-      p ^ (l.length * m.length) = c)
+      (l.map (gen R p)).prod * (m.map (gen R p)).prod =
+        c • ((m.map (gen R p)).prod * (l.map (gen R p)).prod))
     {x y : SkewExteriorAlgebra R p S} (hx : x ∈ wordSpan R (gen R p) deg a)
     (hy : y ∈ wordSpan R (gen R p) deg b) : x * y = c • (y * x) := by
   induction hx using wordSpan_induction with
   | word l hl =>
     induction hy using wordSpan_induction with
-    | word m hm => rw [prod_mul_prod, h l m hl hm]
+    | word m hm => exact h l m hl hm
     | zero => simp
-    | add y z _ _ hy hz => rw [mul_add, add_mul, smul_add, hy, hz]
+    | add y z _ _ hy hz => simp only [mul_add, add_mul, smul_add, hy, hz]
     | smul r y _ hy => rw [mul_smul_comm, smul_mul_assoc, hy, smul_comm]
   | zero => simp
-  | add x z _ _ hx hz => rw [mul_add, add_mul, smul_add, hx, hz]
+  | add x z _ _ hx hz => simp only [mul_add, add_mul, smul_add, hx, hz]
   | smul r x _ hx => rw [mul_smul_comm, smul_mul_assoc, hx, smul_comm]
+
+/-- The scalar `p ^ (k * l)` for commuting monomials of lengths `k` and `l` only depends on `k * l`
+modulo two. -/
+private theorem prod_mul_prod_eq_pow_mod_two (l m : List S) :
+    (l.map (gen R p)).prod * (m.map (gen R p)).prod =
+      p ^ (l.length * m.length % 2) • ((m.map (gen R p)).prod * (l.map (gen R p)).prod) := by
+  rw [prod_mul_prod]
+  obtain rfl | hl := eq_or_ne l []
+  · simp
+  obtain rfl | hm := eq_or_ne m []
+  · simp
+  -- The product of the two monomials has at least two factors, so `p ^ 2` fixes it.
+  have h : p ^ 2 • ((m.map (gen R p)).prod * (l.map (gen R p)).prod) =
+      (m.map (gen R p)).prod * (l.map (gen R p)).prod := by
+    have hlen : 2 ≤ (m ++ l).length := by
+      have := List.length_pos_of_ne_nil hl
+      have := List.length_pos_of_ne_nil hm
+      rw [List.length_append]
+      omega
+    simpa using sq_smul_prod (R := R) (p := p) hlen
+  have hpow (k : ℕ) := MulAction.mem_stabilizerSubmonoid_iff.1
+    (pow_mem (MulAction.mem_stabilizerSubmonoid_iff.2 h) k)
+  conv_lhs => rw [← Nat.mod_add_div (l.length * m.length) 2, pow_add, pow_mul, mul_smul, hpow]
 
 /-- Homogeneous elements of lengths `m` and `n` commute up to `p ^ (m * n)`. -/
 theorem mul_eq_pow_smul_mul_of_mem_lengthGrading {m n : ℕ} {x y : SkewExteriorAlgebra R p S}
@@ -179,17 +203,18 @@ theorem mul_eq_pow_smul_mul_of_mem_lengthGrading {m n : ℕ} {x y : SkewExterior
   mul_eq_smul_mul_of_mem_wordSpan (fun l l' hl hl' ↦ by
     obtain rfl : l.length = m := by simpa using hl
     obtain rfl : l'.length = n := by simpa using hl'
-    rfl) hx hy
+    exact prod_mul_prod l l') hx hy
 
-/-- **Skew commutativity.** For `p ^ 2 = 1`, homogeneous elements of superdegrees `a` and `b`
-commute up to `p ^ (a * b)`: they commute unless both are odd, and then they commute up to `p`. -/
-theorem mul_eq_pow_smul_mul_of_mem_superGrading (hp : p ^ 2 = 1) {a b : ZMod 2}
-    {x y : SkewExteriorAlgebra R p S} (hx : x ∈ superGrading R p S a)
-    (hy : y ∈ superGrading R p S b) : x * y = p ^ (a * b).val • (y * x) :=
+/-- **Skew commutativity.** Homogeneous elements of superdegrees `a` and `b` commute up to
+`p ^ (a * b)`: they commute unless both are odd, and then they commute up to `p`. -/
+theorem mul_eq_pow_smul_mul_of_mem_superGrading {a b : ZMod 2} {x y : SkewExteriorAlgebra R p S}
+    (hx : x ∈ superGrading R p S a) (hy : y ∈ superGrading R p S b) :
+    x * y = p ^ (a * b).val • (y * x) :=
   mul_eq_smul_mul_of_mem_wordSpan (fun l l' hl hl' ↦ by
     obtain rfl : (l.length : ZMod 2) = a := by simpa using hl
     obtain rfl : (l'.length : ZMod 2) = b := by simpa using hl'
-    rw [← Nat.cast_mul, ZMod.val_natCast, ← pow_eq_pow_mod _ hp]) hx hy
+    rw [← Nat.cast_mul, ZMod.val_natCast]
+    exact prod_mul_prod_eq_pow_mod_two l l') hx hy
 
 section Coordinates
 
@@ -215,7 +240,8 @@ theorem mem_superGrading_iff (hp : p ^ 2 = 1) {a : ZMod 2} {x : SkewExteriorAlge
 
 end Coordinates
 
-/-- For `p ^ 2 = 1` the piece of length `n` on `c` generators has rank `c.choose n`. -/
+/-- For `p ^ 2 = 1` and nontrivial coefficients the piece of length `n` on `c` generators has rank
+`c.choose n`. -/
 theorem finrank_lengthGrading [Nontrivial R] [Finite S] (hp : p ^ 2 = 1) (n : ℕ) :
     Module.finrank R (lengthGrading R p S n) = (Nat.card S).choose n := by
   obtain ⟨_, _⟩ := exists_wellFoundedLT S
@@ -250,13 +276,13 @@ theorem quantumGrading_piece_card_sub (b : ℕ) :
   rw [quantumGrading_piece]
   exact coarsenGrading_apply_of_injective _ (fun a b h ↦ by simpa using h) b
 
-/-- The unit has the largest quantum degree, the number of circles. -/
+/-- The unit has quantum degree `c`, the number of circles. -/
 theorem one_mem_quantumGrading_piece : 1 ∈ (quantumGrading R p S).piece (Fintype.card S) := by
   have h := SetLike.one_mem_graded (lengthGrading R p S)
   rw [← quantumGrading_piece_card_sub] at h
   simpa using h
 
-/-- A generator has quantum degree two less than the unit. -/
+/-- The generators have quantum degree `c - 2`, for `c` the number of circles. -/
 theorem gen_mem_quantumGrading_piece (i : S) :
     gen R p i ∈ (quantumGrading R p S).piece (Fintype.card S - 2) := by
   have h : gen R p i ∈ lengthGrading R p S 1 := mem_wordSpan_self (gen R p) _ i

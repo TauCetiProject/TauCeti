@@ -12,20 +12,21 @@ public import TauCeti.KnotTheory.Khovanov.Odd.SkewExteriorAlgebra.Basic
 import Mathlib.Data.Fintype.Powerset
 import Mathlib.LinearAlgebra.Matrix.Nonsingular
 import Mathlib.SetTheory.Cardinal.Order
+import TauCeti.Data.Finset.Card
 
 /-!
 # The monomial basis of the skew exterior algebra
 
-Let `R` be a commutative semiring with an element `p` such that `p ^ 2 = 1`, and let `S` be a
-linearly ordered type. This file shows that the ordered monomials `∏ i ∈ T, gen i`, for `T` a finite
-subset of `S`, form a basis of the skew exterior algebra on `S`. In particular the algebra attached
-to a resolution with `c` circles is free of rank `2 ^ c` over the coefficient ring, for the odd, the
-even and the unified theory alike.
+Let `R` be a commutative semiring with an element `p`, and let `S` be a linearly ordered type. This
+file shows that for `p ^ 2 = 1` the ordered monomials `∏ i ∈ T, gen i`, for `T` a finite subset of
+`S`, form a basis of the skew exterior algebra on `S`. In particular the algebra attached to a
+resolution with `c` circles is free, and over nontrivial coefficients its rank is `2 ^ c`, for the
+odd, the even and the unified theory alike.
 
-The monomials span because a generator can be moved to its place in an ordered monomial by the
-relations, which costs a power of `p`. They are linearly independent because the resulting formula
-defines operators on the free module on the finite subsets of `S`, and these satisfy the relations
-as soon as `p ^ 2 = 1`.
+The monomials span for every `p`, because a generator can be moved to its place in an ordered
+monomial by the relations, which costs a power of `p`. For `p ^ 2 = 1` they are linearly independent
+because the resulting formula defines operators on the free module on the finite subsets of `S`, and
+these satisfy the relations.
 
 ## Main definitions
 
@@ -36,8 +37,13 @@ as soon as `p ^ 2 = 1`.
 * `TauCeti.Khovanov.SkewExteriorAlgebra.gen_mul_orderedProd` and
   `TauCeti.Khovanov.SkewExteriorAlgebra.orderedProd_mul_orderedProd`: the multiplication table of
   the ordered monomials.
-* `TauCeti.Khovanov.SkewExteriorAlgebra.free`: the skew exterior algebra is a free module.
-* `TauCeti.Khovanov.SkewExteriorAlgebra.finrank_eq`: its rank is `2 ^ c` on `c` circles.
+* `TauCeti.Khovanov.SkewExteriorAlgebra.span_range_orderedProd`: the ordered monomials span, for
+  every `p`. So the algebra of finitely many circles is a finite module
+  (`TauCeti.Khovanov.SkewExteriorAlgebra.finite`).
+* `TauCeti.Khovanov.SkewExteriorAlgebra.free`: for `p ^ 2 = 1` the skew exterior algebra is a free
+  module.
+* `TauCeti.Khovanov.SkewExteriorAlgebra.finrank_eq`: for `p ^ 2 = 1` and nontrivial coefficients its
+  rank is `2 ^ c` on `c` circles.
 
 ## References
 
@@ -59,12 +65,6 @@ variable [LinearOrder S]
 
 /-! ### The multiplication table -/
 
-/-- No element of `T` is less than an element `k` which is less than all of them. So moving the
-generator at `k` to its place in the ordered monomial of `T` costs no factor `p`. -/
-private theorem filter_lt_eq_empty {k : S} {T : Finset S} (hk : ∀ t ∈ T, k < t) :
-    ({t ∈ T | t < k} : Finset S) = ∅ :=
-  filter_eq_empty_iff.2 fun t ht ↦ (hk t ht).not_gt
-
 /-- **Multiplication of an ordered monomial by a generator.** The product vanishes if the generator
 occurs in the monomial. Otherwise the generator moves past the smaller ones to its place, each of
 which contributes a factor `p`. -/
@@ -78,7 +78,8 @@ theorem gen_mul_orderedProd (i : S) (T : Finset S) :
     · -- The generator is already in its place.
       have hi : ∀ t ∈ insert k T, i < t := by simpa [h] using fun t ht ↦ h.trans (hk t ht)
       have hiT : i ∉ insert k T := fun hm ↦ (hi i hm).false
-      simp [hiT, filter_lt_eq_empty hi, orderedProd_insert_of_forall_gt _ hi]
+      simp [hiT, filter_false_of_mem fun t ht ↦ (hi t ht).not_gt,
+        orderedProd_insert_of_forall_gt _ hi]
     · simp [orderedProd_insert_of_forall_gt _ hk, ← mul_assoc]
     · -- The generator moves past the one at `k`, and then to its place in the monomial of `T`.
       have hkT : k ∉ T := fun hm ↦ (hk k hm).false
@@ -89,12 +90,6 @@ theorem gen_mul_orderedProd (i : S) (T : Finset S) :
       · simp [hi]
       · simp [hi, h, h.ne', hkT, filter_insert, insert_comm i k, smul_smul, pow_succ',
           orderedProd_insert_of_forall_gt _ hkiT]
-
-/-- The pairs in the wrong order in `insert k T ×ˢ U` are those with first entry `k` and those in
-`T ×ˢ U`. -/
-private theorem card_filter_insert_product {k : S} {T : Finset S} (hk : k ∉ T) (U : Finset S) :
-    #{x ∈ insert k T ×ˢ U | x.2 < x.1} = #{u ∈ U | u < k} + #{x ∈ T ×ˢ U | x.2 < x.1} := by
-  simp only [card_filter, sum_product, sum_insert hk]
 
 /-- **The multiplication table of the ordered monomials.** The product of two monomials with a
 common generator vanishes. Otherwise it is the monomial of the union, up to a factor `p` for each
@@ -111,10 +106,34 @@ theorem orderedProd_mul_orderedProd (T U : Finset S) :
     by_cases hd : Disjoint T U
     · by_cases hkU : k ∈ U
       · simp [hd, hkU, gen_mul_orderedProd]
-      · simp [hd, hkU, hkT, gen_mul_orderedProd, filter_union, filter_lt_eq_empty hk,
-          card_filter_insert_product hkT, smul_smul, pow_add, mul_comm]
+      · simp [hd, hkU, hkT, gen_mul_orderedProd, filter_union,
+          filter_false_of_mem fun t ht ↦ (hk t ht).not_gt, card_filter_insert_product hkT,
+          smul_smul, pow_add, mul_comm]
     · have hd' : ¬Disjoint (insert k T) U := fun h ↦ hd (disjoint_insert_left.1 h).2
       simp [hd, hd']
+
+/-- **The ordered monomials span** the skew exterior algebra, for every `p`. -/
+theorem span_range_orderedProd :
+    Submodule.span R (Set.range (orderedProd (gen R p : S → SkewExteriorAlgebra R p S))) = ⊤ := by
+  let N := Submodule.span R (Set.range (orderedProd (gen R p : S → SkewExteriorAlgebra R p S)))
+  -- The span contains `1`, so it is enough that it is stable under left multiplication.
+  suffices h : ∀ x, ∀ y ∈ N, x * y ∈ N from
+    top_unique fun x _ ↦ by simpa using h x 1 (Submodule.subset_span ⟨∅, by simp⟩)
+  intro x
+  induction x using induction with
+  | algebraMap r => exact fun y hy ↦ by simpa [← Algebra.smul_def] using N.smul_mem r hy
+  | gen i =>
+    refine fun y hy ↦ Submodule.span_induction ?_ (by simp) (fun y z _ _ hy hz ↦ ?_)
+      (fun r y _ hy ↦ ?_) hy
+    · rintro _ ⟨T, rfl⟩
+      rw [gen_mul_orderedProd]
+      split_ifs
+      · exact N.zero_mem
+      · exact N.smul_mem _ (Submodule.subset_span ⟨insert i T, rfl⟩)
+    · simpa only [mul_add] using N.add_mem hy hz
+    · simpa only [mul_smul_comm] using N.smul_mem r hy
+  | mul x y hx hy => exact fun z hz ↦ by simpa only [mul_assoc] using hx _ (hy z hz)
+  | add x y hx hy => exact fun z hz ↦ by simpa only [add_mul] using N.add_mem (hx z hz) (hy z hz)
 
 /-! ### The action on the free module on the finite subsets -/
 
@@ -148,9 +167,9 @@ private theorem genOp_mul_genOp (hp : p ^ 2 = 1) {i j : S} (hij : i ≠ j) :
   have hcard (a b : S) (hb : b ∉ T) :
       #{t ∈ insert b T | t < a} = #{t ∈ T | t < a} + if b < a then 1 else 0 := by
     split_ifs with h <;> simp [filter_insert, h, hb]
-  simp only [LinearMap.comp_apply, mul_apply_eq_comp, LinearMap.smul_apply, Finsupp.lsingle_apply,
-    genOp_single, hi, hj, ite_false, mem_insert, hij, hij.symm, or_false, hcard _ _ hi,
-    hcard _ _ hj, Finsupp.smul_single, smul_eq_mul, one_mul, insert_comm i j T]
+  simp only [genOp_single, hi, hj, hij, hij.symm, hcard, insert_comm i j T, LinearMap.comp_apply,
+    mul_apply_eq_comp, LinearMap.smul_apply, Finsupp.lsingle_apply, Finsupp.smul_single,
+    smul_eq_mul, mem_insert, or_false, ite_false, not_false_eq_true, one_mul]
   congr 1
   obtain h | h := hij.lt_or_gt
   · simp only [h, h.not_gt, ite_true, ite_false, add_zero]
@@ -185,26 +204,7 @@ private theorem coords_orderedProd (hp : p ^ 2 = 1) (T : Finset S) :
     have hkT : k ∉ T := fun h ↦ (hk k h).false
     rw [coords_apply] at ih
     simp [orderedProd_insert_of_forall_gt _ hk, coords_apply, -map_orderedProd, ih,
-      finsetAction_gen, genOp_single, hkT, filter_lt_eq_empty hk]
-
-/-- Summing ordered monomials with given coordinates intertwines the action on the coordinates with
-left multiplication. -/
-private theorem linearCombination_finsetAction (hp : p ^ 2 = 1) (x : SkewExteriorAlgebra R p S)
-    (f : Finset S →₀ R) :
-    Finsupp.linearCombination R (orderedProd (gen R p)) (finsetAction hp x f) =
-      x * Finsupp.linearCombination R (orderedProd (gen R p)) f := by
-  induction x using induction generalizing f with
-  | algebraMap r => simp [Algebra.algebraMap_eq_smul_one]
-  | gen i =>
-    induction f using Finsupp.induction_linear with
-    | zero => simp
-    | add f g hf hg => simp only [map_add, hf, hg, mul_add]
-    | single T r =>
-      rw [finsetAction_gen, genOp_single, Finsupp.linearCombination_single, mul_smul_comm,
-        gen_mul_orderedProd]
-      split_ifs <;> simp [mul_smul]
-  | mul x y hx hy => rw [map_mul, mul_apply_eq_comp, hx, hy, mul_assoc]
-  | add x y hx hy => rw [map_add, LinearMap.add_apply, map_add, hx, hy, add_mul]
+      finsetAction_gen, genOp_single, hkT, filter_false_of_mem fun t ht ↦ (hk t ht).not_gt]
 
 /-! ### The basis -/
 
@@ -212,19 +212,17 @@ private theorem linearCombination_finsetAction (hp : p ^ 2 = 1) (x : SkewExterio
 subset `T` is the product of the generators in `T` in increasing order. -/
 noncomputable def basis (hp : p ^ 2 = 1) :
     Module.Basis (Finset S) R (SkewExteriorAlgebra R p S) :=
-  .ofRepr <| .ofLinearMap (coords hp) (Finsupp.linearCombination R (orderedProd (gen R p)))
-    (by ext1 T; ext1; simp [coords_orderedProd])
-    (by
-      ext1 x
-      rw [LinearMap.comp_apply, coords_apply, linearCombination_finsetAction]
-      simp)
+  .mk (v := orderedProd (gen R p))
+    (.of_comp (coords hp) (by
+      simpa only [Function.comp_def, coords_orderedProd] using
+        Finsupp.linearIndependent_single_one R (Finset S)))
+    span_range_orderedProd.ge
 
 /-- The basis vector of `T` is the ordered product of the generators in `T`. -/
 @[simp]
 theorem basis_apply (hp : p ^ 2 = 1) (T : Finset S) :
-    basis hp T = orderedProd (gen R p) T := by
-  rw [Module.Basis.apply_eq_iff]
-  exact coords_orderedProd hp T
+    basis hp T = orderedProd (gen R p) T :=
+  Module.Basis.mk_apply _ _ T
 
 /-- The coordinates of an ordered monomial. -/
 @[simp]
@@ -254,26 +252,20 @@ theorem free (hp : p ^ 2 = 1) : Module.Free R (SkewExteriorAlgebra R p S) := by
   obtain ⟨_, _⟩ := exists_wellFoundedLT S
   exact .of_basis (basis hp)
 
-/-- For `p ^ 2 = 1` the skew exterior algebra on finitely many generators is a finite module. -/
-theorem finite [Finite S] (hp : p ^ 2 = 1) : Module.Finite R (SkewExteriorAlgebra R p S) := by
+/-- The skew exterior algebra on finitely many generators is a finite module, for every `p`. -/
+instance finite [Finite S] : Module.Finite R (SkewExteriorAlgebra R p S) := by
   obtain ⟨_, _⟩ := exists_wellFoundedLT S
   have := Fintype.ofFinite S
-  exact .of_basis (basis hp)
+  refine ⟨?_⟩
+  rw [← span_range_orderedProd (S := S)]
+  exact Submodule.fg_span (Set.finite_range _)
 
-/-- For `p ^ 2 = 1` the skew exterior algebra on `c` generators has rank `2 ^ c`. -/
+/-- For `p ^ 2 = 1` and nontrivial coefficients the skew exterior algebra on `c` generators has rank
+`2 ^ c`. -/
 theorem finrank_eq [Nontrivial R] [Finite S] (hp : p ^ 2 = 1) :
     Module.finrank R (SkewExteriorAlgebra R p S) = 2 ^ Nat.card S := by
   obtain ⟨_, _⟩ := exists_wellFoundedLT S
   have := Fintype.ofFinite S
   rw [Module.finrank_eq_card_basis (basis hp), Fintype.card_finset, Nat.card_eq_fintype_card]
-
-/-- For `p ^ 2 = 1` over a nontrivial ring the generators are distinct. -/
-theorem gen_injective [Nontrivial R] (hp : p ^ 2 = 1) :
-    Function.Injective (gen R p : S → SkewExteriorAlgebra R p S) := by
-  obtain ⟨_, _⟩ := exists_wellFoundedLT S
-  intro i j h
-  rw [← orderedProd_singleton (gen R p) i, ← orderedProd_singleton (gen R p) j, ← basis_apply hp,
-    ← basis_apply hp] at h
-  exact singleton_injective ((basis hp).injective h)
 
 end TauCeti.Khovanov.SkewExteriorAlgebra

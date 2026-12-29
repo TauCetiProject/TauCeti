@@ -9,6 +9,8 @@ public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.Algebra.RingQuot
 public import Mathlib.RingTheory.TensorProduct.Maps
 
+import Mathlib.Algebra.DualNumber
+
 /-!
 # The skew exterior algebra
 
@@ -41,8 +43,11 @@ what makes the ordered monomials linearly independent, since the relations imply
 
 * `TauCeti.Khovanov.SkewExteriorAlgebra.prod_mul_prod`: monomials of lengths `k` and `l` commute up
   to `p ^ (k * l)`.
-* `TauCeti.Khovanov.SkewExteriorAlgebra.sq_smul_gen_mul_gen`: `p ^ 2` acts as `1` on products of
+* `TauCeti.Khovanov.SkewExteriorAlgebra.sq_smul_gen_mul_gen` and
+  `TauCeti.Khovanov.SkewExteriorAlgebra.sq_smul_prod`: `p ^ 2` acts as `1` on products of at least
   two generators.
+* `TauCeti.Khovanov.SkewExteriorAlgebra.gen_injective`: over nontrivial coefficients the generators
+  are distinct.
 
 ## References
 
@@ -104,8 +109,8 @@ theorem gen_mul_gen (i j : S) : gen R p i * gen R p j = p • (gen R p j * gen R
   · simpa only [map_mul, map_smul, mkAlgHom_ι] using
       RingQuot.mkAlgHom_rel R (SkewRel.comm (R := R) (p := p) i j h)
 
-/-- Interchanging two generators twice shows that `p ^ 2` acts as `1` on their product. So products
-of two generators are not part of a basis unless `p ^ 2 = 1`. -/
+/-- Since two generators can be interchanged twice, `p ^ 2` acts as `1` on their product. -/
+@[simp]
 theorem sq_smul_gen_mul_gen (i j : S) :
     p ^ 2 • (gen R p i * gen R p j) = gen R p i * gen R p j := by
   rw [sq, mul_smul, ← gen_mul_gen j i, ← gen_mul_gen i j]
@@ -114,8 +119,7 @@ theorem sq_smul_gen_mul_gen (i j : S) :
 product in the commutative case `p = 1`, and it vanishes for `p = -1`. -/
 theorem gen_add_gen_mul_self (i j : S) :
     (gen R p i + gen R p j) * (gen R p i + gen R p j) = (1 + p) • (gen R p i * gen R p j) := by
-  rw [add_mul, mul_add, mul_add, gen_mul_self, gen_mul_self, zero_add, add_zero, gen_mul_gen j i,
-    add_smul, one_smul]
+  simp [add_mul, mul_add, gen_mul_gen j i, add_smul, add_comm]
 
 /-- Induction on elements of the skew exterior algebra, as sums of products of scalars and
 generators. -/
@@ -180,6 +184,23 @@ theorem liftEquiv_apply (f) : liftEquiv (R := R) (p := p) (S := S) (A := A) f =
 theorem liftEquiv_symm_apply_coe (g : SkewExteriorAlgebra R p S →ₐ[R] A) (i : S) :
     (liftEquiv.symm g).val i = g (gen R p i) := (rfl)
 
+/-- Over nontrivial coefficients the generators are distinct. -/
+theorem gen_injective [Nontrivial R] :
+    Function.Injective (gen R p : S → SkewExteriorAlgebra R p S) := by
+  classical
+  intro i j h
+  by_contra hij
+  -- An algebra map to the dual numbers which keeps the generator at `i` and kills all others.
+  let f : SkewExteriorAlgebra R p S →ₐ[R] DualNumber R :=
+    lift (fun k ↦ if k = i then DualNumber.eps else 0) (fun k ↦ by split_ifs <;> simp)
+      fun k l hkl ↦ by
+        by_cases hk : k = i
+        · simp [show l ≠ i from fun hl ↦ hkl (hk.trans hl.symm)]
+        · simp [hk]
+  have hf : (DualNumber.eps : DualNumber R) = 0 := by
+    simpa [f, Ne.symm hij] using congrArg f h
+  simpa using congrArg TrivSqZeroExt.snd hf
+
 end Lift
 
 /-! ### Functoriality -/
@@ -202,13 +223,14 @@ theorem map_gen (f : S → T) (i : S) : map R p f (gen R p i) = gen R p (f i) :=
 theorem map_id : map R p (id : S → S) = AlgHom.id R _ := by
   ext; simp
 
+@[simp]
 theorem map_comp_map (g : T → U) (f : S → T) : (map R p g).comp (map R p f) = map R p (g ∘ f) := by
   ext; simp
 
 @[simp]
 theorem map_map (g : T → U) (f : S → T) (x : SkewExteriorAlgebra R p S) :
-    map R p g (map R p f x) = map R p (g ∘ f) x :=
-  DFunLike.congr_fun (map_comp_map g f) x
+    map R p g (map R p f x) = map R p (g ∘ f) x := by
+  rw [← AlgHom.comp_apply, map_comp_map]
 
 /-- A surjective map of types induces a surjective map of skew exterior algebras. -/
 theorem map_surjective {f : S → T} (hf : Function.Surjective f) :
@@ -225,12 +247,15 @@ theorem map_injective {f : S → T} (hf : Function.Injective f) :
   have hr (i : S) : r (f i) = gen R p i := by
     have h : ∃ j, f j = f i := ⟨i, rfl⟩
     simp only [r, dite_eq_left h, hf h.choose_spec]
-  refine Function.LeftInverse.injective (g := lift (p := p) r (fun t ↦ ?_) fun t t' _ ↦ ?_)
-    fun x ↦ ?_
-  · by_cases h : ∃ i, f i = t <;> simp [r, h]
-  · by_cases h : ∃ i, f i = t <;> by_cases h' : ∃ i, f i = t' <;> simp [r, h, h', ← gen_mul_gen]
-  · rw [← AlgHom.comp_apply]
-    exact DFunLike.congr_fun (algHom_ext (g := AlgHom.id R _) fun i ↦ by simp [hr]) x
+  have hsq (t : T) : r t * r t = 0 := by
+    by_cases h : ∃ i, f i = t <;> simp [r, h]
+  have hcomm (t t' : T) : r t * r t' = p • (r t' * r t) := by
+    by_cases h : ∃ i, f i = t <;> by_cases h' : ∃ i, f i = t' <;> simp [r, h, h', ← gen_mul_gen]
+  have h : (lift r hsq fun t t' _ ↦ hcomm t t').comp (map R p f) = AlgHom.id R _ := by
+    ext
+    simp [hr]
+  exact Function.LeftInverse.injective (g := lift r hsq fun t t' _ ↦ hcomm t t') fun x ↦ by
+    rw [← AlgHom.comp_apply, h, AlgHom.id_apply]
 
 end Map
 
@@ -242,8 +267,13 @@ theorem gen_mul_prod (i : S) (l : List S) :
   induction l with
   | nil => simp
   | cons j l ih =>
-    rw [List.map_cons, List.prod_cons, ← mul_assoc, gen_mul_gen, smul_mul_assoc, mul_assoc, ih,
-      mul_smul_comm, smul_smul, List.length_cons, pow_succ', mul_assoc]
+    -- Move `i` past `j`, and then past the monomial of `l`.
+    calc gen R p i * ((j :: l).map (gen R p)).prod
+        = gen R p i * gen R p j * (l.map (gen R p)).prod := by simp [mul_assoc]
+      _ = p • (gen R p j * (gen R p i * (l.map (gen R p)).prod)) := by
+        rw [gen_mul_gen, smul_mul_assoc, mul_assoc]
+      _ = p ^ (j :: l).length • (((j :: l).map (gen R p)).prod * gen R p i) := by
+        simp [ih, smul_smul, pow_succ', mul_assoc]
 
 /-- Monomials of lengths `k` and `l` commute up to `p ^ (k * l)`. -/
 theorem prod_mul_prod (l m : List S) :
@@ -252,8 +282,24 @@ theorem prod_mul_prod (l m : List S) :
   induction l with
   | nil => simp
   | cons i l ih =>
-    rw [List.map_cons, List.prod_cons, mul_assoc, ih, mul_smul_comm, ← mul_assoc, gen_mul_prod,
-      smul_mul_assoc, smul_smul, mul_assoc, ← pow_add, List.length_cons, add_one_mul]
+    -- Move the monomial of `l` past that of `m`, and then `i`.
+    calc ((i :: l).map (gen R p)).prod * (m.map (gen R p)).prod
+        = gen R p i * ((l.map (gen R p)).prod * (m.map (gen R p)).prod) := by simp [mul_assoc]
+      _ = p ^ (l.length * m.length) •
+          (gen R p i * (m.map (gen R p)).prod * (l.map (gen R p)).prod) := by
+        rw [ih, mul_smul_comm, mul_assoc]
+      _ = p ^ ((i :: l).length * m.length) •
+          ((m.map (gen R p)).prod * ((i :: l).map (gen R p)).prod) := by
+        rw [gen_mul_prod, smul_mul_assoc, smul_smul, ← pow_add]
+        simp [add_one_mul, mul_assoc]
+
+/-- `p ^ 2` acts as `1` on monomials of length at least two. -/
+theorem sq_smul_prod {l : List S} (hl : 2 ≤ l.length) :
+    p ^ 2 • (l.map (gen R p)).prod = (l.map (gen R p)).prod := by
+  match l with
+  | i :: j :: l =>
+    simp only [List.map_cons, List.prod_cons, ← mul_assoc]
+    rw [← smul_mul_assoc, sq_smul_gen_mul_gen]
 
 /-! ### Extension of scalars -/
 
