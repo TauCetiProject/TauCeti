@@ -60,6 +60,8 @@ a point; it is not a further hypothesis of the theorem but a consequence for its
   automatically once `I` is known to be closed.
 * `Ideal.Quotient.mk_mem_closure_zero_iff`: the image of `x` in `R ⧸ I` lies in the closure of
   zero exactly when `x` lies in the closure of `I`.
+* `Ideal.Quotient.bddBelow_support_mk`: modulo an open ideal, a family tending to zero at `-∞`
+  vanishes for all sufficiently small indices.
 * `Ideal.Quotient.continuous_lift`: a continuous ring homomorphism annihilating a two-sided ideal
   `I` induces a *continuous* homomorphism on `R ⧸ I`, with no hypothesis on `I` beyond
   two-sidedness (in particular, `I` need not be closed).
@@ -136,6 +138,16 @@ theorem mk_mem_closure_zero_iff {x : R} :
     Set.mem_preimage]
 
 end Separation
+
+open Filter Topology in
+/-- If `a i → 0` as `i → -∞`, then for an open two-sided ideal `I` the residues of `a i` modulo `I`
+vanish for all sufficiently small `i`: their support is bounded below. -/
+theorem bddBelow_support_mk {ι R : Type*} [LinearOrder ι] [Nonempty ι] [TopologicalSpace R] [Ring R]
+    {I : Ideal R} [I.IsTwoSided] (hI : IsOpen (I : Set R)) {a : ι → R}
+    (ha : Tendsto a atBot (𝓝 0)) :
+    BddBelow (Function.support fun i ↦ Ideal.Quotient.mk I (a i)) := by
+  obtain ⟨N, hN⟩ := eventually_atBot.1 (ha.eventually (hI.mem_nhds I.zero_mem))
+  exact ⟨N, fun i hi ↦ le_of_not_ge fun h ↦ hi (Ideal.Quotient.eq_zero_iff_mem.2 (hN i h))⟩
 
 /-- **A continuous ring homomorphism that kills a two-sided ideal `I` lifts to a continuous map on
 `R ⧸ I`.**
