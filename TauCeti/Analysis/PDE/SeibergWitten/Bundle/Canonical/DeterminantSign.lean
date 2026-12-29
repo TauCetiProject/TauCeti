@@ -39,6 +39,13 @@ When the model frame is positive, `j` is compatible with the orientation induced
 * `TauCeti.OrthonormalFrameBundle.exists_forall_detLineSign_sqrt_smul_canonicalSpinor_eq_one`: the
   gauge-fixed linearization at `(A, √r u₀)` has sign `1` for large `r`.
 
+## Smoothness assumptions
+
+The theorem assumes that the principal bundle of `s_j` and its frame map `hs` are smooth. Taubes's
+1994 paper does not make these assumptions, and the library does not yet prove them, although `j` is
+smooth here. The module docstring of `TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Dirac`
+explains why.
+
 ## References
 
 * C. H. Taubes, *The Seiberg–Witten invariants and symplectic forms*, Math. Res. Lett. 1 (1994),
@@ -165,7 +172,10 @@ Taubes's canonical solution is the case where the Kähler form is closed, `‖u�
 canonical connection `A₀`; none of the three is needed for the sign. There is a threshold `R` such
 that for every `r ≥ R` and every real `t` the gauge-fixed linearization
 `H^(t + 1)(Λ¹ T*X ⊕ W⁺) → H^t((ℝ ⊕ Λ⁺) ⊕ W⁻)` at `(A, √r u₀)` has sign `1` for the orientation of
-its determinant line given by the almost complex structure. -/
+its determinant line given by the almost complex structure.
+
+The principal bundle of the canonical `Spinᶜ` structure and its frame map `hs` are assumed smooth,
+which the library does not yet prove; see the module docstring. -/
 theorem exists_forall_detLineSign_sqrt_smul_canonicalSpinor_eq_one
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀ : u ≠ 0) (hA' : IsConnectionForm A') :
     ∃ R, ∀ r ≥ R, ∀ {t k : ℝ} (hk : t + (1 : ℕ) = k),

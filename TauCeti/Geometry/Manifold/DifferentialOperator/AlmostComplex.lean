@@ -100,13 +100,7 @@ theorem sectionProd_mem_differentialOperators_zero
     (h₂ : J₂.toLinearMap ∈ differentialOperators ℝ C^n⟮I, M; ℝ⟯ _ _ 0) :
     (J₁.sectionProd J₂).toLinearMap ∈ differentialOperators ℝ C^n⟮I, M; ℝ⟯
       Cₛ^n⟮I; F₁ × F₂, E₁ ×ᵇ E₂⟯ Cₛ^n⟮I; F₁ × F₂, E₁ ×ᵇ E₂⟯ 0 := by
-  rw [mem_differentialOperators_zero_iff] at h₁ h₂ ⊢
-  intro f s
-  have hfst : fstLinearMap ℝ I F₁ F₂ n E₁ E₂ (f • s) = f • fstLinearMap ℝ I F₁ F₂ n E₁ E₂ s :=
-    mem_differentialOperators_zero_iff.1 fstLinearMap_mem_differentialOperators_zero f s
-  have hsnd : sndLinearMap ℝ I F₁ F₂ n E₁ E₂ (f • s) = f • sndLinearMap ℝ I F₁ F₂ n E₁ E₂ s :=
-    mem_differentialOperators_zero_iff.1 sndLinearMap_mem_differentialOperators_zero f s
   rw [sectionProd_toLinearMap]
-  ext x <;> simp [hfst, hsnd, h₁, h₂]
+  exact blockLinearMap_mem_differentialOperators_iff.2 ⟨h₁, zero_mem _, zero_mem _, h₂⟩
 
 end TauCeti.AlmostComplexStructure
