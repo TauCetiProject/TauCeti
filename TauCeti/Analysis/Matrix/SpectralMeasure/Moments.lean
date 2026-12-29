@@ -29,6 +29,8 @@ eigenvalues controls the error of a polynomial iterative method.
 
 * `Matrix.IsHermitian.pairing_vectorSpectralMeasure`: `(p(A) b)* (q(A) b) = ∫ p q dμ`.
 * `Matrix.IsHermitian.norm_sq_aeval_mulVec`: `‖p(A) b‖² = ∫ p² dμ`.
+* `Matrix.IsHermitian.re_star_aeval_mulVec_dotProduct_mulVec`: the quadratic form of `A` at
+  `p(A) b` is `∫ t p(t)² dμ`.
 * `Matrix.IsHermitian.norm_aeval_mulVec_le`: if `|p| ≤ M` on the support of `μ`, then
   `‖p(A) b‖ ≤ M ‖b‖`.
 * `Matrix.PosSemidef.sqrt_re_star_dotProduct_mulVec_aeval_mulVec_le`: for positive semidefinite
@@ -68,6 +70,17 @@ theorem norm_sq_aeval_mulVec (hA : A.IsHermitian) (b : ι → 𝕜) (p : ℝ[X])
     ‖WithLp.toLp 2 (aeval A p *ᵥ b)‖ ^ 2 = pairing (hA.vectorSpectralMeasure b) p p := by
   rw [← RCLike.ofReal_re (K := 𝕜) (pairing _ p p), hA.pairing_vectorSpectralMeasure,
     norm_sq_eq_re_inner (𝕜 := 𝕜), EuclideanSpace.inner_toLp_toLp, dotProduct_comm]
+
+/-- The quadratic form `Re (v* A v)` of `A` at `v = p(A) b` is `∫ t p(t)² dμ`, for the scalar
+spectral measure `μ` of `A` at `b`. For positive semidefinite `A` this is the squared energy
+seminorm of `p(A) b`. -/
+theorem re_star_aeval_mulVec_dotProduct_mulVec (hA : A.IsHermitian) (b : ι → 𝕜) (p : ℝ[X]) :
+    RCLike.re (star (aeval A p *ᵥ b) ⬝ᵥ (A *ᵥ (aeval A p *ᵥ b))) =
+      ∫ t, t * p.eval t ^ 2 ∂hA.vectorSpectralMeasure b := by
+  have hX : A * aeval A p = aeval A (X * p) := by rw [map_mul, aeval_X]
+  rw [mulVec_mulVec, hX, ← hA.pairing_vectorSpectralMeasure, RCLike.ofReal_re, pairing_def]
+  simp only [eval_mul, eval_X]
+  exact integral_congr_ae (.of_forall fun t ↦ by ring)
 
 /-- The estimate behind both spectral bounds: for a weight `w ≥ 0` on the support of the scalar
 spectral measure `μ` and a polynomial with `|p| ≤ M` there, `√(∫ w p² dμ) ≤ M √(∫ w dμ)`. -/
@@ -116,19 +129,9 @@ theorem sqrt_re_star_dotProduct_mulVec_aeval_mulVec_le (hA : A.PosSemidef) (b : 
     (hM : ∀ t ∈ (hA.isHermitian.vectorSpectralMeasure b).support, |p.eval t| ≤ M) :
     √(RCLike.re (star (aeval A p *ᵥ b) ⬝ᵥ (A *ᵥ (aeval A p *ᵥ b)))) ≤
       M * √(RCLike.re (star b ⬝ᵥ (A *ᵥ b))) := by
-  set μ := hA.isHermitian.vectorSpectralMeasure b
-  have hv : RCLike.re (star (aeval A p *ᵥ b) ⬝ᵥ (A *ᵥ (aeval A p *ᵥ b))) =
-      ∫ t, t * p.eval t ^ 2 ∂μ := by
-    have hX : A * aeval A p = aeval A (X * p) := by rw [map_mul, aeval_X]
-    rw [mulVec_mulVec, hX, ← hA.isHermitian.pairing_vectorSpectralMeasure, RCLike.ofReal_re,
-      pairing_def]
-    simp only [eval_mul, eval_X]
-    exact integral_congr_ae (.of_forall fun t ↦ by ring)
-  have hb : RCLike.re (star b ⬝ᵥ (A *ᵥ b)) = ∫ t, t ∂μ := by
-    have := hA.isHermitian.integral_eval_vectorSpectralMeasure b X
-    simp only [eval_X, aeval_X] at this
-    rw [← this, RCLike.ofReal_re]
-  rw [hv, hb]
+  have hb := hA.isHermitian.re_star_aeval_mulVec_dotProduct_mulVec b 1
+  simp only [map_one, one_mulVec, eval_one, one_pow, mul_one] at hb
+  rw [hA.isHermitian.re_star_aeval_mulVec_dotProduct_mulVec, hb]
   -- The weight `t ↦ t` is nonnegative on the support, which consists of eigenvalues of `A`.
   exact hA.isHermitian.sqrt_integral_mul_sq_le b hM (w := fun t ↦ t) fun _ ht ↦
     hA.isHermitian.support_vectorSpectralMeasure_subset (s := Set.Ici 0) hA.eigenvalues_nonneg b ht
