@@ -27,7 +27,7 @@ cross-polytope have the weights as their successive minima with respect to the l
 of Minkowski's second theorem.
 
 The proof transports `μ` to Lebesgue measure on `ι → ℝ` by
-`Module.Basis.addHaar_eq_measure_fundamentalDomain_mul_volume_image`, where the box is the region
+`Module.Basis.measure_eq_measure_fundamentalDomain_mul_volume_image`, where the box is the region
 cut out by the linear forms of the diagonal matrix of the weights, whose volume is
 `Matrix.volume_setOf_forall_abs_mulVec_le`.
 
@@ -65,7 +65,7 @@ theorem addHaar_weighted_box {ι E : Type*} [Fintype ι] [NormedAddCommGroup E] 
     simp only [LinearEquiv.image_eq_preimage_symm, Set.mem_preimage, Set.mem_ofPred_eq, hy]
     simp [Matrix.mulVec_diagonal, abs_mul, abs_of_pos (ha _)]
   have hprod : 0 < ∏ i, a i := Finset.prod_pos fun i _ ↦ ha i
-  rw [b.addHaar_eq_measure_fundamentalDomain_mul_volume_image μ, hB,
+  rw [b.measure_eq_measure_fundamentalDomain_mul_volume_image μ, hB,
     Matrix.volume_setOf_forall_abs_mulVec_le _ (by rw [Matrix.det_diagonal]; exact hprod.ne')
       zero_le_one, mul_comm]
   simp [Matrix.det_diagonal, abs_of_pos hprod]

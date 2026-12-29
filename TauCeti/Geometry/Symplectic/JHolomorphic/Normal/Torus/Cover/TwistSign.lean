@@ -97,7 +97,7 @@ theorem torusTwistSign_eq_coverTwistSign [IsZLattice ℝ Λ.toIntSubmodule]
         (φ.comp (AddSubgroup.addSubgroupOfEquivOfLe hΛ).toAddMonoidHom) := by
   -- The intermediate lattice `Λ''`, of odd index `m` over `Λ'` and of index `2 ^ k` in `Λ`.
   have h0 : Λ'.relIndex Λ ≠ 0 :=
-    IsZLattice.relIndex_ne_zero_of_le (L₁ := Λ'.toIntSubmodule) (L₂ := Λ.toIntSubmodule) hΛ
+    IsZLattice.relIndex_ne_zero_of_le ℝ (L₁ := Λ'.toIntSubmodule) (L₂ := Λ.toIntSubmodule) hΛ
   obtain ⟨k, m, hm, hkm⟩ := Nat.exists_eq_two_pow_mul_odd h0
   obtain ⟨Λ'', hΛ', hΛ'', hm', hk⟩ := AddSubgroup.exists_relIndex_eq_and_relIndex_eq_of_coprime hΛ
     hkm ((Nat.coprime_two_left.2 hm).pow_left k)

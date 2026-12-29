@@ -148,7 +148,7 @@ theorem _root_.ZLattice.volume_image_eq_measure_div_covolume (L : Submodule ℤ 
   -- The coordinates carry `μ` to Lebesgue measure scaled by the covolume, which is the measure of
   -- the fundamental domain.
   have hfin := (ZSpan.fundamentalDomain_isBounded (b.ofZLatticeBasis ℝ)).measure_lt_top (μ := μ)
-  rw [(b.ofZLatticeBasis ℝ).addHaar_eq_measure_fundamentalDomain_mul_volume_image μ s,
+  rw [(b.ofZLatticeBasis ℝ).measure_eq_measure_fundamentalDomain_mul_volume_image μ s,
     ZLattice.covolume_eq_measure_fundamentalDomain L μ (ZLattice.isAddFundamentalDomain b μ),
     measureReal_def, ENNReal.ofReal_toReal hfin.ne, mul_comm,
     ENNReal.mul_div_cancel_right (ZSpan.measure_fundamentalDomain_ne_zero _) hfin.ne]

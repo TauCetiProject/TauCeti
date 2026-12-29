@@ -26,7 +26,7 @@ the coordinates of `b` carry `μ` to a multiple of Lebesgue measure on `ι → �
 the measure of the fundamental parallelepiped.
 
 The general formula transports `μ` to Lebesgue measure by
-`Module.Basis.addHaar_eq_measure_fundamentalDomain_mul_volume_image`, writes the cross-polytope as
+`Module.Basis.measure_eq_measure_fundamentalDomain_mul_volume_image`, writes the cross-polytope as
 the preimage of the `ℓ¹` ball under a diagonal map, and applies Mathlib's
 `MeasureTheory.Measure.addHaar_preimage_linearMap` and `TauCeti.volume_l1Ball`. The Euclidean
 formula is its special case `μ = volume`: by `ZSpan.measure_fundamentalDomain` and
@@ -85,7 +85,7 @@ theorem addHaar_weighted_crosspolytope {ι E : Type*} [Fintype ι] [NormedAddCom
     simp only [LinearEquiv.image_eq_preimage_symm, Set.mem_preimage, Set.mem_ofPred_eq, hy]
     simp [TauCeti.mem_l1Ball, D, Matrix.mulVec_diagonal, abs_mul, abs_of_pos (ha _)]
   have hprod : 0 < ∏ i, a i := Finset.prod_pos fun i _ ↦ ha i
-  rw [b.addHaar_eq_measure_fundamentalDomain_mul_volume_image μ, hC,
+  rw [b.measure_eq_measure_fundamentalDomain_mul_volume_image μ, hC,
     Measure.addHaar_preimage_linearMap _ (hD ▸ hprod.ne'), TauCeti.volume_l1Ball, hD, abs_inv,
     abs_of_pos hprod, ← ENNReal.ofReal_mul (by positivity), mul_comm]
   congr 2

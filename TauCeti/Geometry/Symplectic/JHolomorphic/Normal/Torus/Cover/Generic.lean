@@ -151,7 +151,7 @@ theorem exists_pos_lt_forall_torusTwistSign_ne_zero (hν : ContMDiff 𝓘(ℝ, �
   rw [torusTwistSign_eq_zero_iff, funext hν'_eq, funext hμ'_eq] at hs
   have h0 : Λ'.relIndex Λ ≠ 0 := by
     simpa only [AddSubgroup.toIntSubmodule_toAddSubgroup] using
-      IsZLattice.relIndex_ne_zero_of_le (AddSubgroup.toIntSubmodule.monotone hΛ)
+      IsZLattice.relIndex_ne_zero_of_le ℝ (AddSubgroup.toIntSubmodule.monotone hΛ)
   exact ht ⟨Λ', hΛ, h0, χ, hs⟩
 
 end ContMDiff

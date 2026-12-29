@@ -574,7 +574,7 @@ finite covers, then for every full sublattice `Λ' ≤ Λ` the determinant signs
 theorem torusTwistSign_ne_zero (χ : Λ' →+ ZMod 2) :
     torusTwistSign A' hν' hμ' hp hp_top χ ≠ 0 := by
   rw [Ne, torusTwistSign_eq_zero_iff, not_not, funext hν'_eq, funext hμ'_eq]
-  exact hT Λ' hΛ' (IsZLattice.relIndex_ne_zero_of_le (L₁ := Λ'.toIntSubmodule)
+  exact hT Λ' hΛ' (IsZLattice.relIndex_ne_zero_of_le ℝ (L₁ := Λ'.toIntSubmodule)
     (L₂ := T.lattice.toIntSubmodule) hΛ') χ
 
 /-- **The signs of the covers are determined by those of the torus.** If a torus `ℂ ⧸ Λ` is

@@ -18,7 +18,9 @@ particular, a linear endomorphism maps the `A`-span of `b` into itself exactly w
 `b` has entries in the image of `A`.
 
 The `A`-span of the `b i` with `i` in a set `s` consists of the vectors whose coordinates lie in the
-image of `A` and vanish outside `s`.
+image of `A` and vanish outside `s`. In particular, for a finite index type `ι`, the vectors in the
+`A`-span of the standard basis `Pi.basisFun S ι` are the coordinate vectors in any `A`-basis `b`,
+mapped along `algebraMap A S` (`Module.Basis.mem_span_basisFun_iff`).
 
 Extending scalars from the `A`-span of `b` recovers the original module, even when `A → S`
 is not injective.
@@ -97,6 +99,19 @@ theorem mem_span_range_iff_forall_repr_mem
     x ∈ Submodule.span A (Set.range b) ↔ ∀ i, b.repr x i ∈ Set.range (algebraMap A S) := by
   simpa only [Set.image_univ, Set.mem_univ, not_true_eq_false, false_implies, and_true] using
     b.mem_span_image_iff_forall_repr_mem (A := A) Set.univ (x := x)
+
+/-- A point of `ι → S` lies in the `A`-span of the standard basis `Pi.basisFun S ι` exactly when
+it is the coordinate vector in an `A`-basis `b` of some element `l`, mapped along
+`algebraMap A S`. -/
+theorem mem_span_basisFun_iff {ι A S Λ : Type*} [Finite ι] [CommSemiring A] [Semiring S]
+    [Algebra A S] [AddCommMonoid Λ] [Module A Λ] (b : Basis ι A Λ) {x : ι → S} :
+    x ∈ Submodule.span A (Set.range (Pi.basisFun S ι)) ↔
+      ∃ l : Λ, (fun i ↦ algebraMap A S (b.repr l i)) = x := by
+  rw [(Pi.basisFun S ι).mem_span_range_iff_forall_repr_mem]
+  simp only [Pi.basisFun_repr, Set.mem_range]
+  rw [Classical.skolem]
+  simp only [← funext_iff, ← b.equivFun_apply]
+  exact b.equivFun.surjective.exists
 
 /-- The `A`-span of a family `v` lies in the `A`-span of a basis `b` exactly when every
 coordinate of `v` in `b`, that is every entry of the change-of-basis matrix from `b` to `v`, lies
