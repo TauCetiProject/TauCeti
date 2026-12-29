@@ -36,9 +36,10 @@ instead.
 These bounds compose with
 `Monotone.tsum_dyadic_rpow_rpow_le_two_mul_rpow_of_map_mul_le_mul`, which bounds such dyadic sums
 for all large exponents from a power saving `N ^ (1/2 - δ)`, `0 < δ ≤ 1`, at a single length
-`N ≥ 2`, provided the sequence is also submultiplicative and at most `√i` at length `i`. For unit
-coefficient laws, `t` and `d` at moment two have these properties
-(`TauCeti.TypeCotype.typeAt_mul_le`, `TauCeti.TypeCotype.cotypeAt_mul_le`,
+`N ≥ 2`, provided the sequence is also monotone, submultiplicative and at most `√i` at length
+`i`. For unit coefficient laws, `t` and `d` at moment two have these properties
+(`TauCeti.TypeCotype.typeAt_monotone`, `TauCeti.TypeCotype.cotypeAt_monotone`,
+`TauCeti.TypeCotype.typeAt_mul_le`, `TauCeti.TypeCotype.cotypeAt_mul_le`,
 `TauCeti.TypeCotype.typeAt_two_le_sqrt` and `TauCeti.TypeCotype.cotypeAt_two_le_sqrt`), so the
 estimates here turn such a saving into explicit type and cotype constants.
 
@@ -185,7 +186,8 @@ private theorem sum_range_mul_rpow_mul_le {p p' : ℝ} (hpq : p.HolderConjugate 
             refine sum_congr rfl fun k _ ↦ ?_
             rw [ENNReal.mul_rpow_of_nonneg _ _ hp.le, ← ENNReal.rpow_mul,
               one_div_mul_cancel hp.ne', ENNReal.rpow_one]
-          _ ≤ _ := ha.sum_range_two_pow_mul_rpow_le N
+          _ ≤ _ :=
+            ((ENNReal.monotone_rpow_of_nonneg hp.le).comp_antitone ha).sum_range_two_pow_mul_le N
     _ = _ := by
       rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity)]
       ring
@@ -210,7 +212,9 @@ private theorem lawNorm_le_of_antitone (hs : 1 ≤ s) (hpq : p.HolderConjugate p
       refine (lawNorm_le_typeAt_mul_of_card_le (p := 2) hT
         (card_filter_dyadicBlock_le k)).trans ?_
       gcongr
-      refine (PiLp.ofReal_norm_le_card_rpow_mul hT (enorm_indicator_dyadicBlock_le hy k)).trans ?_
+      refine (PiLp.ofReal_norm_le_card_rpow_mul (by simp) hT
+        fun i _ ↦ enorm_indicator_dyadicBlock_le hy k i).trans ?_
+      rw [ENNReal.toReal_ofNat]
       gcongr
       exact_mod_cast card_filter_dyadicBlock_le k
     _ ≤ _ := sum_range_mul_rpow_mul_le hpq (antitone_normSeq hy) _ n
@@ -381,7 +385,8 @@ private theorem ofReal_norm_toLp_le_of_antitone (hν : MemLp id s ν) (hs : 1 �
           have := (m + 1).lt_two_pow_self
           omega))
       _ ≤ ∑ k ∈ range (m + 1), 2 ^ k * a (2 ^ k - 1) ^ q :=
-        (antitone_normSeq hy).sum_range_rpow_le_sum_range_two_pow_mul hq.le _
+        ((ENNReal.monotone_rpow_of_nonneg hq.le).comp_antitone
+          (antitone_normSeq hy)).sum_range_le_sum_range_two_pow_mul _
       _ = ∑ j ∈ range m, 2 ^ (j + 1) * a (2 ^ (j + 1) - 1) ^ q + a 0 ^ q := by
         rw [sum_range_succ']
         simp

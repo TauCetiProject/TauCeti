@@ -77,8 +77,8 @@ congruence `PiLp.norm_eq_of_forall_norm_eq` (and
 `ℓʳₙ` isometrically (`PiLp.ofReal_norm_toLp_eq_of_norm_sum_smul_eq`), the coordinatewise mask
 `PiLp.coordIndicator`, the coordinate isometry `PiLp.singleLI` (and the continuous coordinate
 inclusion `PiLp.singleCLM`), the power identity `PiLp.norm_rpow_eq_sum` and its extended-real
-form `PiLp.ofReal_norm_eq_sum`, the `L²` bound `√(#T) * c` for a vector supported on `T` with
-coordinate norms at most `c` (`PiLp.ofReal_norm_le_card_rpow_mul`), coordinatewise
+form `PiLp.ofReal_norm_eq_sum`, the `Lᵖ` bound `#T ^ (1 / p) * c` for a vector supported on
+`T` with coordinate norms at most `c` (`PiLp.ofReal_norm_le_card_rpow_mul`), coordinatewise
 decomposition `ContinuousLinearMap.sum_comp_piLpSingleCLM`, and coordinatewise submodule restriction
 `LinearIsometryEquiv.submodulePiLp`.
 
@@ -271,20 +271,22 @@ theorem ofReal_norm_eq_sum [∀ i, SeminormedAddGroup (E i)] (hp : 0 < p.toReal)
     ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
   simp only [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le]
 
-/-- A vector of `L²` whose coordinates vanish outside a finite set `T` and have norms at most `c`
-has norm at most `√(#T) * c`. -/
-theorem ofReal_norm_le_card_rpow_mul [∀ i, SeminormedAddGroup (E i)] {x : PiLp 2 E}
-    {T : Finset ι} (hx : ∀ i ∉ T, x i = 0) {c : ℝ≥0∞} (hc : ∀ i, ‖x i‖ₑ ≤ c) :
-    ENNReal.ofReal ‖x‖ ≤ (T.card : ℝ≥0∞) ^ (1 / 2 : ℝ) * c := by
-  rw [ofReal_norm_eq_sum (by simp), ENNReal.toReal_ofNat]
+/-- For `0 < p < ∞`, a vector of `Lᵖ` whose coordinates vanish outside a finite set `T` and have
+norms at most `c` on `T` has norm at most `#T ^ (1 / p) * c`. -/
+theorem ofReal_norm_le_card_rpow_mul [∀ i, SeminormedAddGroup (E i)] (hp : 0 < p.toReal)
+    {x : PiLp p E} {T : Finset ι} (hx : ∀ i ∉ T, x i = 0) {c : ℝ≥0∞}
+    (hc : ∀ i ∈ T, ‖x i‖ₑ ≤ c) :
+    ENNReal.ofReal ‖x‖ ≤ (T.card : ℝ≥0∞) ^ (1 / p.toReal) * c := by
+  rw [ofReal_norm_eq_sum hp]
   calc
-    _ ≤ ((T.card : ℝ≥0∞) * c ^ (2 : ℝ)) ^ (1 / 2 : ℝ) := by
+    _ ≤ ((T.card : ℝ≥0∞) * c ^ p.toReal) ^ (1 / p.toReal) := by
       gcongr
-      rw [← Finset.sum_subset (Finset.subset_univ T) fun i _ hi ↦ by simp [hx i hi]]
-      simpa using Finset.sum_le_card_nsmul T _ _ fun i _ ↦ ENNReal.rpow_le_rpow (hc i) two_pos.le
+      rw [← Finset.sum_subset (Finset.subset_univ T) fun i _ hi ↦ by
+        simp [hx i hi, ENNReal.zero_rpow_of_pos hp]]
+      simpa using Finset.sum_le_card_nsmul T _ _ fun i hi ↦ ENNReal.rpow_le_rpow (hc i hi) hp.le
     _ = _ := by
-      rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.rpow_mul]
-      norm_num
+      rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
+        mul_one_div_cancel hp.ne', ENNReal.rpow_one]
 
 /-- For `0 < p < ∞`, bounds `‖x i‖ ^ p * F ≤ G i` on the coordinate shares of `‖x‖ ^ p * F` add
 up to `‖x‖ ^ p * F ≤ ∑ i, G i`. -/
