@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.SquareLaw
 public import TauCeti.NumberTheory.ThetaLift.Path.Tuples
 public import TauCeti.NumberTheory.ThetaLift.Path.Turn
+import TauCeti.Data.Matrix.ColumnRowPartitioned
 
 /-!
 # The square-law exchange on a turn of a path
@@ -62,6 +63,22 @@ namespace TauCeti.ThetaLift.Corner
 
 section TuplesSum
 
+private theorem sum_fromRows {m₁ m₂ n R M : Type*} [Fintype (Matrix m₁ n R)]
+    [Fintype (Matrix m₂ n R)] [Fintype (Matrix (m₁ ⊕ m₂) n R)] [AddCommMonoid M]
+    (F : Matrix (m₁ ⊕ m₂) n R → M) :
+    ∑ A : Matrix (m₁ ⊕ m₂) n R, F A =
+      ∑ A₁ : Matrix m₁ n R, ∑ A₂ : Matrix m₂ n R, F (fromRows A₁ A₂) := by
+  rw [← fromRowsEquiv.sum_comp, Fintype.sum_prod_type]
+  simp only [fromRowsEquiv_apply]
+
+private theorem sum_fromCols {m n₁ n₂ R M : Type*} [Fintype (Matrix m n₁ R)]
+    [Fintype (Matrix m n₂ R)] [Fintype (Matrix m (n₁ ⊕ n₂) R)] [AddCommMonoid M]
+    (F : Matrix m (n₁ ⊕ n₂) R → M) :
+    ∑ A : Matrix m (n₁ ⊕ n₂) R, F A =
+      ∑ A₁ : Matrix m n₁ R, ∑ A₂ : Matrix m n₂ R, F (fromCols A₁ A₂) := by
+  rw [← fromColsEquiv.sum_comp, Fintype.sum_prod_type]
+  simp only [fromColsEquiv_apply]
+
 variable {R V B T : Type*} {r : V → ℕ} (c : Corner r B T)
 
 /-- A sum over tuples supported on the old edges of a corner splits into a sum over the tuple on
@@ -79,20 +96,11 @@ theorem sum_tuplesOn_oldEdges [Zero R] [Fintype R] [DecidableEq V] [Fintype B] [
   rw [oldEdges, sum_tuplesOn_insert h_notMem, sum_tuplesOn_insert h_low]
   dsimp only
   refine sum_congr rfl fun S _ ↦ ?_
-  let eRows : Matrix (Fin (r c.fst)) (Fin (r c.low)) R × Matrix B (Fin (r c.low)) R ≃
-      Matrix (Fin (r c.fst) ⊕ B) (Fin (r c.low)) R :=
-    ⟨fun t ↦ fromRows t.1 t.2, fun y ↦ (y.toRows₁, y.toRows₂), fun _ ↦ rfl, fromRows_toRows⟩
-  let eCols : Matrix B (Fin (r c.low)) R × Matrix B T R ≃
-      Matrix B (Fin (r c.low) ⊕ T) R :=
-    ⟨fun t ↦ fromCols t.1 t.2, fun z ↦ (z.toCols₁, z.toCols₂), fun _ ↦ rfl, fromCols_toCols⟩
-  rw [← eRows.sum_comp, Fintype.sum_prod_type]
+  rw [sum_fromRows]
   refine sum_congr rfl fun y₁ _ ↦ ?_
-  rw [← (Matrix.reindex c.sndEquiv c.lowEquiv).sum_comp, ← eCols.sum_comp, Fintype.sum_prod_type]
+  rw [← (Matrix.reindex c.sndEquiv c.lowEquiv).sum_comp, sum_fromCols]
   refine sum_congr rfl fun y₂ _ ↦ sum_congr rfl fun v _ ↦ ?_
-  have heRows : eRows (y₁, y₂) = fromRows y₁ y₂ := rfl
-  have heCols : eCols (y₂, v) = fromCols y₂ v := rfl
-  simp only [oldTuple_def, Matrix.reindex_apply, heRows, heCols, toRows₁_fromRows,
-    toRows₂_fromRows]
+  simp only [oldTuple_def, Matrix.reindex_apply, toRows₁_fromRows, toRows₂_fromRows]
 
 /-- A sum over tuples supported on the new edges of a corner splits into a sum over the tuple on
 the kept edges `w`, the row `v'` on the line, and the combined matrix `x` on the new edges. -/
@@ -109,20 +117,11 @@ theorem sum_tuplesOn_newEdges [Zero R] [Fintype R] [DecidableEq V] [Fintype B] [
   rw [newEdges, sum_tuplesOn_insert h_notMem, sum_tuplesOn_insert h_fst]
   dsimp only
   refine sum_congr rfl fun S _ ↦ ?_
-  let eCols : Matrix (Fin (r c.high)) (Fin (r c.fst)) R × Matrix (Fin (r c.high)) B R ≃
-      Matrix (Fin (r c.high)) (Fin (r c.fst) ⊕ B) R :=
-    ⟨fun t ↦ fromCols t.1 t.2, fun x ↦ (x.toCols₁, x.toCols₂), fun _ ↦ rfl, fromCols_toCols⟩
-  let eRows : Matrix (Fin (r c.high)) B R × Matrix T B R ≃
-      Matrix (Fin (r c.high) ⊕ T) B R :=
-    ⟨fun t ↦ fromRows t.1 t.2, fun z ↦ (z.toRows₁, z.toRows₂), fun _ ↦ rfl, fromRows_toRows⟩
-  rw [sum_comm (γ := Matrix T B R), ← eCols.sum_comp, Fintype.sum_prod_type]
+  rw [sum_comm (γ := Matrix T B R), sum_fromCols]
   refine sum_congr rfl fun x₁ _ ↦ ?_
-  rw [← (Matrix.reindex c.highEquiv c.sndEquiv).sum_comp, ← eRows.sum_comp, Fintype.sum_prod_type]
+  rw [← (Matrix.reindex c.highEquiv c.sndEquiv).sum_comp, sum_fromRows]
   refine sum_congr rfl fun x₂ _ ↦ sum_congr rfl fun v' _ ↦ ?_
-  have heCols : eCols (x₁, x₂) = fromCols x₁ x₂ := rfl
-  have heRows : eRows (x₂, v') = fromRows x₂ v' := rfl
-  simp only [newTuple_def, Matrix.reindex_apply, heCols, heRows, toCols₁_fromCols,
-    toCols₂_fromCols]
+  simp only [newTuple_def, Matrix.reindex_apply, toCols₁_fromCols, toCols₂_fromCols]
 
 /-- Summing a datum `Ψ'` on the old edges against the trace Fourier kernel in the line column and
 a family `L'` indexed by `f S v'` (depending only on the kept edges `w`) equals the sum over `S`
@@ -158,14 +157,10 @@ theorem sum_oldEdges_eq_sum_colDatum [CommRing R] [CommRing C] [Fintype R] [Deci
   calc ∑ y : Matrix (Fin (r c.fst) ⊕ B) (Fin (r c.low)) R, ∑ v : Matrix B T R,
         ∑ v' : Matrix T B R,
           Ψ' (c.oldTuple S y v) * (ψ (v' * v).trace * L' (f S v') (y.submatrix ε id))
-      = ∑ y : Matrix (Fin (r c.fst) ⊕ B) (Fin (r c.low)) R, ∑ v' : Matrix T B R,
-          ∑ v : Matrix B T R,
-            Ψ' (c.oldTuple S y v) * (ψ (v' * v).trace * L' (f S v') (y.submatrix ε id)) :=
-        sum_congr rfl fun y _ ↦ sum_comm
-    _ = ∑ v' : Matrix T B R, ∑ y : Matrix (Fin (r c.fst) ⊕ B) (Fin (r c.low)) R,
+      = ∑ v' : Matrix T B R, ∑ y : Matrix (Fin (r c.fst) ⊕ B) (Fin (r c.low)) R,
           c.columnFourier ψ Ψ' S v' y * L' (f S v') (y.submatrix ε id) := by
         simp_rw [columnFourier_apply, sum_mul, mul_assoc]
-        exact sum_comm
+        exact sum_comm_cycle
     _ = ∑ v' : Matrix T B R,
           ∑ y : Matrix (Fin (r c.low) ⊕ Fin (r c.high)) (Fin (r c.low)) R,
             c.colDatum ψ Ψ' ε S v' y * L' (f S v') y := by
