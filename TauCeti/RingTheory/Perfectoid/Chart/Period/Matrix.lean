@@ -116,7 +116,8 @@ private theorem frobenius_mulVec {l : Type*} (M : Matrix l d (BMaxPlus p A)) (y 
 
 section Kernel
 
-variable (hpE : IsWeaklyRegular (WittVector p (PreTilt A p)) [(p : WittVector p (PreTilt A p)), c.E])
+variable
+  (hpE : IsWeaklyRegular (WittVector p (PreTilt A p)) [(p : WittVector p (PreTilt A p)), c.E])
   (hξ : fontaineTheta A p (xi p ε) = 0)
 
 include c hξ
@@ -138,8 +139,8 @@ include hpE
 /-- If `p, E` is weakly regular and `θ` kills `ξ`, then `ξ` is regular modulo `p`. -/
 private theorem isSMulRegular_xi : IsSMulRegular (WittVector p (PreTilt A p) ⧸
     Ideal.span {(p : WittVector p (PreTilt A p))}) (xi p ε) := by
-  have h := (hpE.of_dvd_right
-    (c.associated_E_xi_of_fontaineTheta_xi_eq_zero hξ).symm.dvd).isSMulRegular_quotient_pow_smul_top_left 1
+  have hdvd := (c.associated_E_xi_of_fontaineTheta_xi_eq_zero hξ).symm.dvd
+  have h := (hpE.of_dvd_right hdvd).isSMulRegular_quotient_pow_smul_top_left 1
   rwa [pow_one, smul_eq_mul, Ideal.mul_top] at h
 
 /-- If `p, E` is weakly regular, `θ` kills `ξ` and `A_inf` is `(p, ξ)`-adically separated, then
@@ -164,8 +165,8 @@ variable [DecidableEq d]
 variable (ε) in
 /-- A square matrix `U` over `B⁺_max` is a *period matrix of height `h` with Frobenius factor `v`*,
 for a chart `c`, an element `ε` of `A♭` and a monoid `G` acting on `A`, and hence on `B⁺_max`, if it
-divides `(E τ) ^ h` with `τ = φ⁻¹(μ)`, its Frobenius is `v U F` with `F` over `S_B` left invertible over
-`B⁺_max`, the elements of `G` fixing the chart act on it through matrices over `A_inf`, and the
+divides `(E τ) ^ h` with `τ = φ⁻¹(μ)`, its Frobenius is `v U F` with `F` over `S_B` left invertible
+over `B⁺_max`, the elements of `G` fixing the chart act on it through matrices over `A_inf`, and the
 extensions to `B⁺_max` of the `S`-linear endomorphisms of `A_inf` preserve the vectors `y` with
 `E ^ h ∣ U y`. -/
 structure IsPeriodMatrix (G : Type*) [Monoid G] [MulSemiringAction G A]
@@ -683,7 +684,8 @@ theorem IsPeriodMatrix.exists_isPeriodBasis (hU : c.IsPeriodMatrix ε G U h v)
     (hθξ ▸ h.map (fontaineTheta V p))
   have := PreTilt.isAdicComplete_span_pair_of_not_isUnit hV hp hnp hnξ
   have hpp : Prime (p : WittVector p (PreTilt V p)) := prime_p_iff_isDomain.mpr inferInstance
-  obtain ⟨Q, Z, hZ, hUZ, hQ⟩ := exists_spanning_matrix (h := h) hpE hθξ (hU.mulVec_injective hpE hθξ)
+  obtain ⟨Q, Z, hZ, hUZ, hQ⟩ :=
+    exists_spanning_matrix (h := h) hpE hθξ (hU.mulVec_injective hpE hθξ)
   have hdvd (x : d → WittVector p (PreTilt V p)) (y : d → BMaxPlus p V)
       (hy : U *ᵥ y = algebraMap _ (BMaxPlus p V) c.E ^ h • (algebraMap _ (BMaxPlus p V) ∘ x))
       (δ : WittVector p (PreTilt V p)) (l g : d → WittVector p (PreTilt V p))
