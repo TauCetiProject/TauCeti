@@ -27,8 +27,8 @@ assemble them into block operators without identifying the spaces.
   The same calculus applies to finite direct sums and Hilbert adjoints.
 * `ContinuousLinearMap.IsParametrix.coprod_prod_zero_coprod` constructs an upper
   triangular parametrix by factoring the operator through a shear.
-* `ContinuousLinearMap.exists_isCompactOperator_norm_sub_le_of_comp_left` and
-  `ContinuousLinearMap.exists_isCompactOperator_norm_sub_le_of_comp_right`: if `S ∘ T - 1` is
+* `IsCompactOperator.exists_isCompactOperator_norm_sub_le_of_comp_left` and
+  `IsCompactOperator.exists_isCompactOperator_norm_sub_le_of_comp_right`: if `S ∘ T - 1` is
   compact, the distance from `A` to the compact operators is at most `‖S‖` times that from `T ∘ A`;
   if `T ∘ S - 1` is compact, the same holds for `B` and `B ∘ T`.
 -/
@@ -200,7 +200,7 @@ variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup
 
 /-- If `S ∘ T - 1` is compact and `T ∘ A` is within `r` of a compact operator, then `A` is within
 `‖S‖ r` of a compact operator. -/
-theorem exists_isCompactOperator_norm_sub_le_of_comp_left
+theorem _root_.IsCompactOperator.exists_isCompactOperator_norm_sub_le_of_comp_left
     (hST : IsCompactOperator ⇑(S ∘L T - 1)) {A : G →L[𝕜] E} {K : G →L[𝕜] F}
     (hK : IsCompactOperator K) (hA : ‖T ∘L A - K‖ ≤ r) :
     ∃ K' : G →L[𝕜] E, IsCompactOperator K' ∧ ‖A - K'‖ ≤ ‖S‖ * r := by
@@ -214,7 +214,7 @@ theorem exists_isCompactOperator_norm_sub_le_of_comp_left
 
 /-- If `T ∘ S - 1` is compact and `B ∘ T` is within `r` of a compact operator, then `B` is within
 `‖S‖ r` of a compact operator. -/
-theorem exists_isCompactOperator_norm_sub_le_of_comp_right
+theorem _root_.IsCompactOperator.exists_isCompactOperator_norm_sub_le_of_comp_right
     (hTS : IsCompactOperator ⇑(T ∘L S - 1)) {B : F →L[𝕜] G} {K : E →L[𝕜] G}
     (hK : IsCompactOperator K) (hB : ‖B ∘L T - K‖ ≤ r) :
     ∃ K' : F →L[𝕜] G, IsCompactOperator K' ∧ ‖B - K'‖ ≤ ‖S‖ * r := by

@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.CompactO
 import TauCeti.Analysis.Normed.Operator.Compact.Parametrix
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Continuous.Comp
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Continuous.Concentration
-import TauCeti.Topology.VectorBundle.FrameReading
 
 /-!
 # Fredholm operators in the norm closure of the pseudodifferential operators
@@ -30,13 +29,14 @@ compact operators. So an operator with symbol `σ(T)⁻¹` inverts `T` modulo co
 is Fredholm by Atkinson's theorem. No operator in this argument has to be a pseudodifferential
 operator itself: the symbols are only continuous.
 
-**Fredholm operators.** Let `S ∘ T = 1 + K` with `K` compact and suppose `σ(T)(x₀, ξ₀) ∘ L = 0` for
-an endomorphism `L` of `E_{x₀}`. There are operators `A_k ∈ 𝒫^0_s` with symbol `L` at `(x₀, ξ₀)`
-such that `σ(T ∘ A_k) → 0` uniformly on the unit covectors
+**Inverses modulo compact operators.** Let `S ∘ T = 1 + K` with `K` compact and suppose
+`σ(T)(x₀, ξ₀) ∘ L = 0` for an endomorphism `L` of `E_{x₀}`. There are operators `A_k ∈ 𝒫^0_s` with
+symbol `L` at `(x₀, ξ₀)` such that `σ(T ∘ A_k) → 0` uniformly on the unit covectors
 (`TauCeti.exists_concentrating_mem_sectionHomogeneousCotangentSymbols`). The distance from `T ∘ A_k`
 to the compact operators then tends to `0`, and so does that from `A_k = S ∘ T ∘ A_k - K ∘ A_k`.
 But the latter bounds the size of `σ(A_k)(x₀, ξ₀) = L`, so `L = 0`, and `σ(T)(x₀, ξ₀)` is injective.
-The same argument on the other side shows that it is surjective.
+The same argument on the other side shows that it is surjective if `T ∘ S - 1` is compact. A
+Fredholm operator has a two-sided inverse modulo compact operators.
 
 ## Main results
 
@@ -45,6 +45,10 @@ The same argument on the other side shows that it is surjective.
   operators, which lies in the closure of the operators of the opposite order.
 * `TauCeti.isFredholm_of_bijective_sectionClassicalClosurePrincipalSymbol`: an operator in the
   closure with invertible symbol is Fredholm.
+* `injective_sectionClassicalClosurePrincipalSymbol_of_isCompactOperator_comp_sub_one` and
+  `surjective_sectionClassicalClosurePrincipalSymbol_of_isCompactOperator_comp_sub_one`: the symbol
+  of an operator in the closure with a left inverse modulo compact operators is injective at the
+  nonzero covectors, and with a right inverse it is surjective.
 * `TauCeti.isFredholm_iff_forall_bijective_sectionClassicalClosurePrincipalSymbol`: an operator in
   the closure is Fredholm if and only if its symbol is invertible at the nonzero covectors.
 * `TauCeti.isFredholm_sectionChartSobolevExtension_iff`: a classical operator is elliptic if and
@@ -69,8 +73,7 @@ open scoped ContDiff Manifold Distributions Topology
 
 namespace TauCeti
 
-open Bundle.Trivialization (chartFrameDomain chartFrameReading_of_mem
-  tsupport_prod_sphere_subset_chartFrameDomain)
+open Bundle.Trivialization (tsupport_prod_sphere_subset_chartFrameDomain)
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
@@ -204,53 +207,33 @@ private theorem exists_isCompactOperator_norm_sub_le_of_geometric
   rw [mul_div_assoc', div_le_iff₀ (by positivity)]
   nlinarith
 
-/-- If operators in the closure with the same symbol `L` at a nonzero covector approach the compact
+/-- If operators in the closure with the same symbol `L` at a covector approach the compact
 operators, then `L = 0`. -/
 private theorem eq_zero_of_forall_exists_isCompactOperator_norm_sub_le
     (T : ℕ → sectionClassicalPseudodifferentialOperatorClosure he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ
-      m s hq) {x : M} {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
-    {L : E x →ₗ[ℂ] F x}
+      m s hq) {x : M} {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} {L : E x →ₗ[ℂ] F x}
     (hL : ∀ k, (sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ
       m s hq (T k)).val x ξ = L) {C : ℝ}
     (hT : ∀ ε > 0, ∃ k, ∃ K : sectionChartSobolevSpace he ψ t ρ hρ b s →L[ℂ]
       sectionChartSobolevSpace he' φ t' χ hχ b' q, IsCompactOperator K ∧
         ‖(T k).val - K‖ ≤ C * ε) : L = 0 := by
-  set c := chartAt (CoordinateSpace n) x
-  have hc : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M :=
-    IsManifold.chart_mem_maximalAtlas x
-  have hc₁ : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M :=
-    IsManifold.chart_mem_maximalAtlas x
-  have hx : x ∈ c.source := mem_chart_source _ x
-  set t₀ := trivializationAt V E x
-  set t₀' := trivializationAt W F x
-  have ht₀ : x ∈ t₀.baseSet := FiberBundle.mem_baseSet_trivializationAt V E x
-  have ht₀' : x ∈ t₀'.baseSet := FiberBundle.mem_baseSet_trivializationAt W F x
-  set η := (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-    (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) c x).inverse)
-  have hη : (innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) c x) = ξ :=
-    innerSL_toDual_symm_comp_inverse_mvfderiv hc₁ hx ξ
-  have hη0 : η ≠ 0 := toDual_symm_comp_inverse_mvfderiv_ne_zero hc₁ hx hξ
-  have hz : {(c x, η)} ⊆ chartFrameDomain t₀ t₀' c := by
-    rw [singleton_subset_iff, Trivialization.mem_chartFrameDomain, c.left_inv hx]
-    exact ⟨⟨c.map_source hx, ht₀, ht₀'⟩, hη0⟩
-  obtain ⟨B, hB₀, hB⟩ :=
-    exists_forall_norm_chartFrameReading_sectionClassicalClosurePrincipalSymbol_le hψ hρψ hφ hχφ m s
-      hq (t := t) (hρ := hρ) (b := b) (t' := t') (hχ := hχ) (b' := b') hc t₀ t₀'
-      isCompact_singleton hz
-  have hbound : ∀ ε > 0, ‖t₀.frameReading ℂ t₀' x L‖ ≤ B * C * ε := fun ε hε ↦ by
-    obtain ⟨k, K, hK, hKT⟩ := hT ε hε
-    have h := hB (T k) K hK _ rfl
-    rw [chartFrameReading_of_mem _ _ _ hx, hη, hL k] at h
-    calc _ ≤ B * ‖(T k).val - K‖ := h
-      _ ≤ B * (C * ε) := by gcongr
-      _ = B * C * ε := by ring
-  have hzero : t₀.frameReading ℂ t₀' x L = 0 := by
-    refine norm_le_zero_iff.1 (ge_of_tendsto (x := 𝓝[>] (0 : ℝ))
-      (f := fun ε ↦ B * C * ε) ?_ (eventually_mem_nhdsWithin.mono hbound))
-    exact ((continuous_const.mul continuous_id).tendsto' 0 0 (mul_zero _)).mono_left
-      nhdsWithin_le_nhds
-  refine (t₀.frameReadingEquiv ℂ t₀' ht₀ ht₀').injective ?_
-  rw [Trivialization.frameReadingEquiv_apply, hzero, map_zero]
+  choose k K hK hKT using fun j : ℕ ↦ hT (1 / ((j : ℝ) + 1)) Nat.one_div_pos_of_nat
+  -- The differences `S j` have symbol `L` at `(x, ξ)` and tend to `0`.
+  let S (j : ℕ) : sectionClassicalPseudodifferentialOperatorClosure he ψ t ρ hρ b he' φ t' χ hχ b'
+      hψ hρψ m s hq :=
+    T (k j) - ⟨K j, compactOperator_le_sectionClassicalPseudodifferentialOperatorClosure he ψ t ρ hρ
+      b he' φ t' χ hχ b' hψ hρψ m s hq (mem_compactOperator.2 (hK j))⟩
+  have hSL (j : ℕ) : (sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ
+      hφ hχφ m s hq (S j)).val x ξ = L := by
+    rw [map_sub, (sectionClassicalClosurePrincipalSymbol_eq_zero_iff_isCompactOperator hψ hρψ hφ hχφ
+      m s hq (T := ⟨K j, _⟩)).2 (hK j), sub_zero, hL]
+  have hS : Tendsto S atTop (𝓝 0) := squeeze_zero_norm hKT <| by
+    simpa using tendsto_one_div_add_atTop_nhds_zero_nat.const_mul C
+  refine (Module.forall_dual_apply_eq_zero_iff ℂ L).1 fun ℓ ↦ ?_
+  have h := ((continuous_apply_sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b'
+    hψ hρψ hφ hχφ m s hq x ξ ℓ).tendsto 0).comp hS
+  simp only [Function.comp_def, hSL, map_zero] at h
+  exact tendsto_nhds_unique tendsto_const_nhds (h.trans_eq (by simp))
 
 /-- Operators of order `0` in the closure with symbols concentrating on the ray of `ξ`. -/
 private theorem exists_concentrating_sectionClassicalPseudodifferentialOperatorClosure
@@ -277,12 +260,14 @@ private theorem exists_concentrating_sectionClassicalPseudodifferentialOperatorC
   simp only [hA]
   exact ⟨haL, hageo⟩
 
-/-- The symbol of a Fredholm operator annihilates no nonzero endomorphism of `E_x` on the right. -/
-private theorem eq_zero_of_symbol_comp_eq_zero (hT : T.val.IsFredholm) {x : M}
+/-- The symbol of an operator with a left inverse modulo compact operators annihilates no nonzero
+endomorphism of `E_x` on the right. -/
+private theorem eq_zero_of_symbol_comp_eq_zero
+    {S : sectionChartSobolevSpace he' φ t' χ hχ b' q →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b s}
+    (hST : IsCompactOperator ⇑(S ∘L T.val - 1)) {x : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) {L : E x →ₗ[ℂ] E x}
     (hL : (sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s
       hq T).val x ξ ∘ₗ L = 0) : L = 0 := by
-  obtain ⟨S, hST, -⟩ := hT.exists_isCompactOperator_comp_sub_one
   have hs : s = s - 0 := (sub_zero s).symm
   have hq' : q = s - (m + 0) := by linarith
   obtain ⟨A, hAL, hAgeo⟩ := exists_concentrating_sectionClassicalPseudodifferentialOperatorClosure
@@ -290,26 +275,29 @@ private theorem eq_zero_of_symbol_comp_eq_zero (hT : T.val.IsFredholm) {x : M}
   have hσ := (mem_continuousSectionHomogeneousCotangentSymbols_iff.1
     (sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s hq
       T).property).2.1
-  refine eq_zero_of_forall_exists_isCompactOperator_norm_sub_le hψ hρψ hψ hρψ hs A hξ
+  refine eq_zero_of_forall_exists_isCompactOperator_norm_sub_le hψ hρψ hψ hρψ hs A
     (fun k ↦ by simpa using hAL k 1 one_pos) (C := ‖S‖) fun ε hε ↦ ?_
   have hgeo := exists_forall_apply_eq_smul_of_concentrating
     (f := fun y ζ ↦ LinearMap.llcomp ℂ (E y) (E y) (F y)
       ((sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s hq
         T).val y ζ))
-    (fun r hr ↦ by rw [hσ x ξ r hr, map_smul]) (by rwa [LinearMap.llcomp_apply']) hAL hAgeo
+    (fun r hr ↦ by rw [LinearMap.llcomp_apply', hσ x ξ r hr, LinearMap.smul_comp, hL, smul_zero])
+    hAL hAgeo
   obtain ⟨k, K, hK, hKA⟩ := exists_isCompactOperator_norm_sub_le_of_geometric hψ hρψ hφ hχφ hq'
     (fun k ↦ ⟨T.val ∘L (A k).val, comp_mem_sectionClassicalPseudodifferentialOperatorClosure hψ hρψ
       hψ hρψ hs hq T.property (A k).property⟩) (fun y ζ ↦ by
       simpa only [sectionClassicalClosurePrincipalSymbol_comp hψ hρψ hψ hρψ hs hq hφ hχφ,
         LinearMap.llcomp_apply'] using hgeo y ζ) hε
-  exact ⟨k, ContinuousLinearMap.exists_isCompactOperator_norm_sub_le_of_comp_left hST hK hKA⟩
+  exact ⟨k, hST.exists_isCompactOperator_norm_sub_le_of_comp_left hK hKA⟩
 
-/-- The symbol of a Fredholm operator annihilates no nonzero endomorphism of `F_x` on the left. -/
-private theorem eq_zero_of_comp_symbol_eq_zero (hT : T.val.IsFredholm) {x : M}
+/-- The symbol of an operator with a right inverse modulo compact operators annihilates no nonzero
+endomorphism of `F_x` on the left. -/
+private theorem eq_zero_of_comp_symbol_eq_zero
+    {S : sectionChartSobolevSpace he' φ t' χ hχ b' q →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b s}
+    (hTS : IsCompactOperator ⇑(T.val ∘L S - 1)) {x : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) {L : F x →ₗ[ℂ] F x}
     (hL : L ∘ₗ (sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ
       m s hq T).val x ξ = 0) : L = 0 := by
-  obtain ⟨S, -, hTS⟩ := hT.exists_isCompactOperator_comp_sub_one
   have hs : q = q - 0 := (sub_zero q).symm
   have hq' : q = s - (0 + m) := by linarith
   obtain ⟨A, hAL, hAgeo⟩ := exists_concentrating_sectionClassicalPseudodifferentialOperatorClosure
@@ -317,21 +305,58 @@ private theorem eq_zero_of_comp_symbol_eq_zero (hT : T.val.IsFredholm) {x : M}
   have hσ := (mem_continuousSectionHomogeneousCotangentSymbols_iff.1
     (sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s hq
       T).property).2.1
-  refine eq_zero_of_forall_exists_isCompactOperator_norm_sub_le hφ hχφ hφ hχφ hs A hξ
+  refine eq_zero_of_forall_exists_isCompactOperator_norm_sub_le hφ hχφ hφ hχφ hs A
     (fun k ↦ by simpa using hAL k 1 one_pos) (C := ‖S‖) fun ε hε ↦ ?_
   have hgeo := exists_forall_apply_eq_smul_of_concentrating
     (f := fun y ζ ↦ LinearMap.lcomp ℂ (F y)
       ((sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s hq
         T).val y ζ))
-    (fun r hr ↦ LinearMap.ext fun L' ↦ by
-      rw [LinearMap.lcomp_apply', hσ x ξ r hr, LinearMap.comp_smul, LinearMap.smul_apply,
-        LinearMap.lcomp_apply']) (by rwa [LinearMap.lcomp_apply']) hAL hAgeo
+    (fun r hr ↦ by rw [LinearMap.lcomp_apply', hσ x ξ r hr, LinearMap.comp_smul, hL, smul_zero])
+    hAL hAgeo
   obtain ⟨k, K, hK, hKA⟩ := exists_isCompactOperator_norm_sub_le_of_geometric hψ hρψ hφ hχφ hq'
     (fun k ↦ ⟨(A k).val ∘L T.val, comp_mem_sectionClassicalPseudodifferentialOperatorClosure hψ hρψ
       hφ hχφ hq hs (A k).property T.property⟩) (fun y ζ ↦ by
       simpa only [sectionClassicalClosurePrincipalSymbol_comp hψ hρψ hφ hχφ hq hs hφ hχφ,
         LinearMap.lcomp_apply'] using hgeo y ζ) hε
-  exact ⟨k, ContinuousLinearMap.exists_isCompactOperator_norm_sub_le_of_comp_right hTS hK hKA⟩
+  exact ⟨k, hTS.exists_isCompactOperator_norm_sub_le_of_comp_right hK hKA⟩
+
+/-- **A left inverse modulo compact operators makes the symbol injective.** Let
+`T : H^s(M; E) → H^q(M; F)`, `q = s - m`, lie in the norm closure of the classical
+pseudodifferential operators of order `m`. If `S ∘ T - 1` is compact for a bounded operator `S`,
+then the symbol `σ(T)(x, ξ) : E_x → F_x` is injective at every nonzero covector. -/
+theorem injective_sectionClassicalClosurePrincipalSymbol_of_isCompactOperator_comp_sub_one
+    {S : sectionChartSobolevSpace he' φ t' χ hχ b' q →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b s}
+    (hST : IsCompactOperator ⇑(S ∘L T.val - 1)) (x : M)
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
+    Function.Injective ((sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ
+      hρψ hφ hχφ m s hq T).val x ξ) := by
+  refine (injective_iff_map_eq_zero _).2 fun v hv ↦ by_contra fun hv0 ↦ ?_
+  -- The rank-one endomorphism `f(·) v` of `E_x`, where `f v ≠ 0`.
+  obtain ⟨f, hf⟩ := Module.Projective.exists_dual_ne_zero ℂ hv0
+  have h := eq_zero_of_symbol_comp_eq_zero hψ hρψ hφ hχφ hq hST hξ (L := f.smulRight v)
+    (by ext w; simp [hv])
+  simpa [hf, hv0] using LinearMap.congr_fun h v
+
+/-- **A right inverse modulo compact operators makes the symbol surjective.** Let
+`T : H^s(M; E) → H^q(M; F)`, `q = s - m`, lie in the norm closure of the classical
+pseudodifferential operators of order `m`. If `T ∘ S - 1` is compact for a bounded operator `S`,
+then the symbol `σ(T)(x, ξ) : E_x → F_x` is surjective at every nonzero covector. -/
+theorem surjective_sectionClassicalClosurePrincipalSymbol_of_isCompactOperator_comp_sub_one
+    {S : sectionChartSobolevSpace he' φ t' χ hχ b' q →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b s}
+    (hTS : IsCompactOperator ⇑(T.val ∘L S - 1)) (x : M)
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
+    Function.Surjective ((sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ
+      hρψ hφ hχφ m s hq T).val x ξ) := by
+  refine LinearMap.range_eq_top.1 (by_contra fun hne ↦ ?_)
+  -- The rank-one endomorphism `f(·) w` of `F_x`, where `f` vanishes on the range and `f w ≠ 0`.
+  obtain ⟨f, hf0, hf⟩ := Submodule.exists_le_ker_of_lt_top _ (lt_top_iff_ne_top.2 hne)
+  obtain ⟨w, hw⟩ := DFunLike.ne_iff.1 hf0
+  have h := eq_zero_of_comp_symbol_eq_zero hψ hρψ hφ hχφ hq hTS hξ (L := f.smulRight w) (by
+    ext v
+    simp [LinearMap.mem_ker.1 (hf (LinearMap.mem_range_self _ v))])
+  have hfw : f w ≠ 0 := by simpa using hw
+  have hw0 : w ≠ 0 := fun h0 ↦ hfw (by rw [h0, map_zero])
+  simpa [hfw, hw0] using LinearMap.congr_fun h w
 
 /-- **Atiyah and Singer's Fredholm criterion.** An operator `T : H^s(M; E) → H^q(M; F)`,
 `q = s - m`, in the norm closure of the classical pseudodifferential operators of order `m` is
@@ -340,24 +365,13 @@ covector. -/
 theorem isFredholm_iff_forall_bijective_sectionClassicalClosurePrincipalSymbol :
     T.val.IsFredholm ↔ ∀ x ξ, ξ ≠ 0 → Function.Bijective ((sectionClassicalClosurePrincipalSymbol he
       ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s hq T).val x ξ) := by
-  refine ⟨fun hT x ξ hξ ↦ ⟨?_, ?_⟩,
+  refine ⟨fun hT x ξ hξ ↦ ?_,
     isFredholm_of_bijective_sectionClassicalClosurePrincipalSymbol hψ hρψ hφ hχφ hq⟩
-  · refine (injective_iff_map_eq_zero _).2 fun v hv ↦ by_contra fun hv0 ↦ ?_
-    -- The rank-one endomorphism `f(·) v` of `E_x`, where `f v ≠ 0`.
-    obtain ⟨f, hf⟩ := Module.Projective.exists_dual_ne_zero ℂ hv0
-    have h := eq_zero_of_symbol_comp_eq_zero hψ hρψ hφ hχφ hq hT hξ (L := f.smulRight v)
-      (by ext w; simp [hv])
-    simpa [hf, hv0] using LinearMap.congr_fun h v
-  · refine LinearMap.range_eq_top.1 (by_contra fun hne ↦ ?_)
-    -- The rank-one endomorphism `f(·) w` of `F_x`, where `f` vanishes on the range and `f w ≠ 0`.
-    obtain ⟨f, hf0, hf⟩ := Submodule.exists_le_ker_of_lt_top _ (lt_top_iff_ne_top.2 hne)
-    obtain ⟨w, hw⟩ := DFunLike.ne_iff.1 hf0
-    have h := eq_zero_of_comp_symbol_eq_zero hψ hρψ hφ hχφ hq hT hξ (L := f.smulRight w) (by
-      ext v
-      simp [LinearMap.mem_ker.1 (hf (LinearMap.mem_range_self _ v))])
-    have hfw : f w ≠ 0 := by simpa using hw
-    have hw0 : w ≠ 0 := fun h0 ↦ hfw (by rw [h0, map_zero])
-    simpa [hfw, hw0] using LinearMap.congr_fun h w
+  obtain ⟨S, hST, hTS⟩ := hT.exists_isCompactOperator_comp_sub_one
+  exact ⟨injective_sectionClassicalClosurePrincipalSymbol_of_isCompactOperator_comp_sub_one hψ hρψ
+      hφ hχφ hq hST x hξ,
+    surjective_sectionClassicalClosurePrincipalSymbol_of_isCompactOperator_comp_sub_one hψ hρψ hφ
+      hχφ hq hTS x hξ⟩
 
 variable {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
 

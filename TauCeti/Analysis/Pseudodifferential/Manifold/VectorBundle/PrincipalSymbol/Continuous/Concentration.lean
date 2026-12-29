@@ -36,7 +36,7 @@ divisor, uniformly on the unit covectors.
 
 * `TauCeti.exists_concentrating_mem_sectionHomogeneousCotangentSymbols`: the symbols `a_k`.
 * `TauCeti.exists_forall_apply_eq_smul_of_concentrating`: the images of the `a_k` under linear maps
-  that are homogeneous on the ray and annihilate `L` there decay geometrically everywhere.
+  that annihilate `L` along the ray decay geometrically everywhere.
 * `TauCeti.eventually_forall_norm_chartFrameReading_lt_of_geometric`: a sequence of continuous
   homogeneous symbols decaying geometrically at every covector tends to `0` uniformly over compact
   sets of positions and nonzero frequencies.
@@ -117,15 +117,14 @@ variable {M' : Type*} {C : M' → Type*} [∀ x, SMul ℝ (C x)] {E' Q : M' → 
   [∀ x, Module ℂ (Q x)]
 
 /-- **Annihilated concentrating families decay geometrically.** Let `a_k(x, ξ)` equal `L` on the
-ray of `ξ₀` at `x₀` and decay geometrically off this ray, and let `f(x, ξ)` be linear maps,
-positively homogeneous of degree `m` on this ray, with `f(x₀, ξ₀) L = 0`. Then `f(x, ξ) a_k(x, ξ)`
-decays geometrically at every `(x, ξ)`. Taking `f(x, ξ) a = s(x, ξ) ∘ a` or `a ∘ s(x, ξ)` for a
-homogeneous symbol `s`, the symbols `s ∘ a_k` decay geometrically if `s(x₀, ξ₀) ∘ L = 0`, and the
-symbols `a_k ∘ s` do if `L ∘ s(x₀, ξ₀) = 0`. -/
+ray of `ξ₀` at `x₀` and decay geometrically off this ray, and let `f(x, ξ)` be linear maps with
+`f(x₀, r ξ₀) L = 0` for every `r > 0`. Then `f(x, ξ) a_k(x, ξ)` decays geometrically at every
+`(x, ξ)`. Taking `f(x, ξ) a = s(x, ξ) ∘ a` or `a ∘ s(x, ξ)` for a homogeneous symbol `s`, the
+symbols `s ∘ a_k` decay geometrically if `s(x₀, ξ₀) ∘ L = 0`, and the symbols `a_k ∘ s` do if
+`L ∘ s(x₀, ξ₀) = 0`. -/
 theorem exists_forall_apply_eq_smul_of_concentrating {f : (x : M') → C x → E' x →ₗ[ℂ] Q x}
-    {x₀ : M'} {ξ₀ : C x₀}
-    (hf : ∀ r : ℝ, 0 < r → f x₀ (r • ξ₀) = ((r ^ m : ℝ) : ℂ) • f x₀ ξ₀) {L : E' x₀}
-    (hL : f x₀ ξ₀ L = 0) {a : ℕ → (x : M') → C x → E' x}
+    {x₀ : M'} {ξ₀ : C x₀} {L : E' x₀} (hL : ∀ r : ℝ, 0 < r → f x₀ (r • ξ₀) L = 0)
+    {a : ℕ → (x : M') → C x → E' x}
     (haL : ∀ k (r : ℝ), 0 < r → a k x₀ (r • ξ₀) = L)
     (hgeo : ∀ x ξ, (∃ r : ℝ, 0 < r ∧ (⟨x, ξ⟩ : Σ x, C x) = ⟨x₀, r • ξ₀⟩) ∨
       ∃ q ∈ Ico (0 : ℝ) 1, ∀ k, a k x ξ = ((q ^ k : ℝ) : ℂ) • a 0 x ξ) (x : M') (ξ : C x) :
@@ -133,7 +132,7 @@ theorem exists_forall_apply_eq_smul_of_concentrating {f : (x : M') → C x → E
   obtain ⟨r, hr, h⟩ | ⟨q, hq, h⟩ := hgeo x ξ
   · cases h
     refine ⟨0, ⟨le_rfl, one_pos⟩, fun k ↦ ?_⟩
-    rw [haL k r hr, haL 0 r hr, hf r hr, LinearMap.smul_apply, hL, smul_zero, smul_zero]
+    rw [haL k r hr, haL 0 r hr, hL r hr, smul_zero]
   · exact ⟨q, hq, fun k ↦ by rw [h k, map_smul]⟩
 
 end Geometric
