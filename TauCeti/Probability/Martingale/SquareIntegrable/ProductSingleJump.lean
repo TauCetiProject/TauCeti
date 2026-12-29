@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.SquareIntegrable.InnerProduct
+public import TauCeti.Probability.Martingale.StronglyOrthogonal
 public import TauCeti.Probability.Process.SingleJump.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Holder
@@ -25,19 +26,19 @@ time `S`:
 `⟪L, ξ 1_{[[S, ∞[[}⟫ = E[⟪L_S - L_{S−}, ξ⟫ 1_{S < ∞}]`
 
 (`TauCeti.SquareIntegrable.inner_eq_integral_of_indist_singleJump`). In particular the two
-martingales are strongly orthogonal, in the sense that `⟪L, ξ 1_{[[S, ∞[[}⟫` is a martingale, when
-`L` almost surely does not jump at `S`
-(`TauCeti.SquareIntegrable.martingale_inner_of_indist_singleJump`). Both follow from a statement
+martingales are strongly orthogonal (`TauCeti.IsStronglyOrthogonal`), which means that
+`⟪L, ξ 1_{[[S, ∞[[}⟫` is a martingale, when `L` almost surely does not jump at `S`
+(`TauCeti.SquareIntegrable.isStronglyOrthogonal_of_indist_singleJump`). Both follow from a statement
 about processes: `⟪L, ξ 1_{[[S, ∞[[}⟫ - ⟪L_S - L_{S−}, ξ⟫ 1_{[[S, ∞[[}` is a martingale
 (`TauCeti.IsSquareIntegrable.martingale_bilin_singleJump_sub`), which is proved for a general
 continuous bilinear map in place of the inner product.
 
-The martingales `Z` such that `⟪X, Z⟫` is a martingale form a closed subset of `ℳ²`
-(`TauCeti.SquareIntegrable.isClosed_setOf_martingale_inner`, in
+The martingales `Z` which are strongly orthogonal to `X` form a closed subset of `ℳ²`
+(`TauCeti.SquareIntegrable.isClosed_setOf_isStronglyOrthogonal`, in
 `TauCeti.Probability.Martingale.SquareIntegrable.StronglyOrthogonal`), so both statements pass to
 convergent series of single jumps
 (`TauCeti.SquareIntegrable.hasSum_integral_inner_of_indist_singleJump` and
-`TauCeti.SquareIntegrable.martingale_inner_of_hasSum_singleJump`).
+`TauCeti.SquareIntegrable.isStronglyOrthogonal_of_hasSum_singleJump`).
 
 The left value `L_{S−}` is the value at `S` of the left-limit process
 (`MeasureTheory.leftLimProcess`): the left limit when the time is not isolated on the left, and the
@@ -47,7 +48,9 @@ no jump there. That `L` does not jump at `S` is the equality `L_{S−} = L_S`.
 
 The statements in `ℳ²` take as input a martingale `Z ∈ ℳ²` which is indistinguishable from
 `ξ 1_{[[S, ∞[[}`. On `{S < ∞}` the jump `ξ` is then almost surely equal to `Z_S`, which is known at
-time `S` and square-integrable, so only the centering of `ξ` given the strict past is assumed.
+time `S` and square-integrable, so only the centering of `ξ` given the strict past is assumed. For a
+centered jump (`TauCeti.IsCenteredJump`), they apply to its class in `ℳ²`
+(`TauCeti.IsCenteredJump.toSquareIntegrable`).
 
 ## References
 
@@ -108,7 +111,7 @@ theorem martingale_bilin_singleJump_sub (hL : IsSquareIntegrable L 𝓕 P) (B : 
       (fun ω ↦ B (stoppedValue L S ω - stoppedValue (leftLimProcess L) S ω) (ξ ω)) t ω) 𝓕 P := by
   borelize ι
   have hrc (ω : Ω) := (hL.isCadlag ω).isRightContinuous
-  exact hL.martingale.bilin_singleJump_sub B
+  exact hL.martingale.bilin_singleJump_sub_of_memLp B
     (hL.martingale.stronglyAdapted.isStronglyProgressive_of_isRightContinuous hrc)
     (.of_forall hrc) hL.memLp_two hS hξ hξ2 hcond
     (hL.martingale.stronglyAdapted.stronglyMeasurable_indicator_stoppedValue_leftLimProcess
@@ -127,12 +130,12 @@ theorem integral_bilin_singleJump (hL : IsSquareIntegrable L 𝓕 P) (B : E →L
       (fun ω ↦ B (stoppedValue L S ω - stoppedValue (leftLimProcess L) S ω) (ξ ω)) t ω ∂P := by
   borelize ι
   have hrc (ω : Ω) := (hL.isCadlag ω).isRightContinuous
-  exact hL.martingale.integral_bilin_singleJump B
+  exact hL.martingale.integral_bilin_singleJump_of_memLp B
     (hL.martingale.stronglyAdapted.isStronglyProgressive_of_isRightContinuous hrc)
-    (.of_forall hrc) hL.memLp_two hS hξ hξ2 hcond
+    (.of_forall hrc) (hL.memLp_two t) hS hξ hξ2 hcond
     (hL.martingale.stronglyAdapted.stronglyMeasurable_indicator_stoppedValue_leftLimProcess
       (fun ω ↦ (hL.isCadlag ω).tendsto_nhdsLT) S)
-    (hL.integrable_singleJump_bilin_leftLimProcess B hS hξ2) t
+    (hL.integrable_singleJump_bilin_leftLimProcess B hS hξ2 t)
 
 /-- **Expected product with a centered jump**, at infinity: under the assumptions of
 `TauCeti.IsSquareIntegrable.integral_bilin_singleJump`, where in particular `ξ` is known at the
@@ -174,7 +177,7 @@ theorem martingale_bilin_singleJump (hL : IsSquareIntegrable L 𝓕 P) (B : E �
     Martingale (fun t ω ↦ B (L t ω) (singleJump S ξ t ω)) 𝓕 P := by
   borelize ι
   have hrc (ω : Ω) := (hL.isCadlag ω).isRightContinuous
-  refine hL.martingale.bilin_singleJump B
+  refine hL.martingale.bilin_singleJump_of_memLp B
     (hL.martingale.stronglyAdapted.isStronglyProgressive_of_isRightContinuous hrc)
     (.of_forall hrc) hL.memLp_two hS hξ hξ2 hcond ?_
   refine (hL.martingale.stronglyAdapted.stronglyMeasurable_indicator_stoppedValue_leftLimProcess
@@ -247,17 +250,18 @@ theorem inner_eq_integral_of_indist_singleJump (X : SquareIntegrable E P 𝓕)
 /-- **A martingale is strongly orthogonal to the centered jumps at times where it does not jump**
 (Métivier 17.5). If `X ∈ ℳ²` almost surely does not jump at the stopping time `S`, and `Z ∈ ℳ²` is
 the single jump `ξ 1_{[[S, ∞[[}`, where `ξ 1_{S < ∞}` is centered given the strict past of `S`, then
-`⟪X, Z⟫` is a martingale. -/
-theorem martingale_inner_of_indist_singleJump (X : SquareIntegrable E P 𝓕)
+`X` and `Z` are strongly orthogonal. -/
+theorem isStronglyOrthogonal_of_indist_singleJump (X : SquareIntegrable E P 𝓕)
     {Z : SquareIntegrable E P 𝓕} {ξ : Ω → E} (hS : IsStoppingTime 𝓕 S)
     (hcond : P[{ω | S ω < ⊤}.indicator ξ | 𝓕.leftMeasurableSpace S] =ᵐ[P] 0)
     (hZ : Z ≡ᵐ[P] singleJump S ξ)
     (hjump : ∀ᵐ ω ∂P, S ω < ⊤ → stoppedValue (leftLimProcess X) S ω = stoppedValue X S ω) :
-    Martingale (fun t ω ↦ ⟪X t ω, Z t ω⟫) 𝓕 P := by
+    IsStronglyOrthogonal X Z 𝓕 P := by
   obtain ⟨ζ, hζ, hζ2, hζcond, -, hZζ⟩ := exists_jump_of_indist_singleJump hS hcond hZ
-  refine (X.isSquareIntegrable.martingale_bilin_singleJump (innerSL ℝ) hS hζ hζ2 hζcond
-    hjump).congr (fun t ↦ (X.isSquareIntegrable.martingale.stronglyAdapted t).inner
-      (Z.isSquareIntegrable.martingale.stronglyAdapted t)) fun t ↦ ?_
+  refine isStronglyOrthogonal_iff.2 <| (X.isSquareIntegrable.martingale_bilin_singleJump
+    (innerSL ℝ) hS hζ hζ2 hζcond hjump).congr
+      (fun t ↦ (X.isSquareIntegrable.martingale.stronglyAdapted t).inner
+        (Z.isSquareIntegrable.martingale.stronglyAdapted t)) fun t ↦ ?_
   filter_upwards [hZζ.ae_eq_eval t] with ω hω
   rw [hω, innerSL_apply_apply]
 
@@ -276,17 +280,17 @@ theorem hasSum_integral_inner_of_indist_singleJump {κ : Type*} (X : SquareInteg
 
 /-- **Strong orthogonality to a series of single jumps.** If `w ∈ ℳ²` is the sum of the centered
 single jumps `ξ k 1_{[[S k, ∞[[}`, and `X ∈ ℳ²` almost surely does not jump at any of the times
-`S k`, then `⟪X, w⟫` is a martingale. -/
-theorem martingale_inner_of_hasSum_singleJump {κ : Type*} (X : SquareIntegrable E P 𝓕)
+`S k`, then `X` and `w` are strongly orthogonal. -/
+theorem isStronglyOrthogonal_of_hasSum_singleJump {κ : Type*} (X : SquareIntegrable E P 𝓕)
     {S : κ → Ω → WithTop ι} {ξ : κ → Ω → E} {Z : κ → SquareIntegrable E P 𝓕}
     {w : SquareIntegrable E P 𝓕} (hw : HasSum Z w) (hS : ∀ k, IsStoppingTime 𝓕 (S k))
     (hcond : ∀ k, P[{ω | S k ω < ⊤}.indicator (ξ k) | 𝓕.leftMeasurableSpace (S k)] =ᵐ[P] 0)
     (hZ : ∀ k, Z k ≡ᵐ[P] singleJump (S k) (ξ k))
     (hjump : ∀ k, ∀ᵐ ω ∂P, S k ω < ⊤ →
       stoppedValue (leftLimProcess X) (S k) ω = stoppedValue X (S k) ω) :
-    Martingale (fun t ω ↦ ⟪X t ω, w t ω⟫) 𝓕 P :=
-  X.martingale_inner_of_hasSum hw fun k ↦
-    X.martingale_inner_of_indist_singleJump (hS k) (hcond k) (hZ k) (hjump k)
+    IsStronglyOrthogonal X w 𝓕 P :=
+  X.isStronglyOrthogonal_of_hasSum hw fun k ↦
+    X.isStronglyOrthogonal_of_indist_singleJump (hS k) (hcond k) (hZ k) (hjump k)
 
 end SquareIntegrable
 

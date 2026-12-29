@@ -28,9 +28,7 @@ The events `A ∩ {s < S}` are those which are decided at a time when the jump h
 Together with the events of the initial σ-algebra they generate the σ-algebra `𝓕_{S−}` of the strict
 past of `S`, so a jump `ξ 1_{S < ∞}` centered given `𝓕_{S−}` gives a martingale. The criterion is
 slightly weaker than this: where `S` is the initial time the process is constant in time, and it
-puts no restriction on `ξ` there, whereas a jump centered given `𝓕_{S−}` vanishes almost surely
-where `S` is the initial time
-(`MeasureTheory.IsStoppingTime.ae_eq_zero_of_eq_bot_of_condExp_eq_zero`).
+puts no restriction on `ξ` there.
 
 The proof identifies the process with the martingale closed by its terminal value: at a time `t` the
 difference `ξ 1_{S < ∞} - ξ 1_{S ≤ t}` is `ξ 1_{t < S < ∞}`, whose integrals over the events of
@@ -51,7 +49,9 @@ Multiplying a centered jump `ξ` by a random variable `η` known strictly before
 continuous bilinear map `B`, gives a jump `B (η, ξ)` which is again centered given the strict past.
 If `B (η, ξ) 1_{S ≤ t}` is integrable for every time `t`, the process `B (η, ξ) 1_{[[S, ∞[[}` is
 therefore a martingale (`MeasureTheory.martingale_singleJump_bilin`). Its terminal value
-`B (η, ξ) 1_{S < ∞}` need not be integrable.
+`B (η, ξ) 1_{S < ∞}` need not be integrable. At a fixed time `t`, integrability at this time is
+enough for `B (η, ξ) 1_{S ≤ t}` to be centered given the strict past
+(`MeasureTheory.condExp_singleJump_bilin_eq_zero`).
 
 ## References
 
@@ -171,29 +171,31 @@ theorem martingale_singleJump_iff (hS : IsStoppingTime 𝓕 S)
 
 end Criterion
 
-/-- **A centered jump vanishes at the initial time.** Let `ξ` be known at the stopping time `S`,
-with `ξ 1_{S < ∞}` integrable and centered given the strict past of `S`. Then `ξ = 0` almost surely
-on `{S = ⊥}`: there `ξ` is known at the initial time, which belongs to the strict past. -/
-theorem IsStoppingTime.ae_eq_zero_of_eq_bot_of_condExp_eq_zero [OrderBot ι] [CompleteSpace E]
-    [SigmaFinite (μ.trim (𝓕.le ⊥))] (hS : IsStoppingTime 𝓕 S)
-    (hξ : StronglyMeasurable[hS.measurableSpace] ξ)
-    (hint : Integrable ({ω | S ω < ⊤}.indicator ξ) μ)
-    (hcond : μ[{ω | S ω < ⊤}.indicator ξ | 𝓕.leftMeasurableSpace S] =ᵐ[μ] 0) :
-    ∀ᵐ ω ∂μ, S ω = ⊥ → ξ ω = 0 := by
-  have := sigmaFiniteTrim_mono (μ := μ) hS.leftMeasurableSpace_le_ambient
-    (𝓕.bot_le_leftMeasurableSpace S)
-  have hA : MeasurableSet[𝓕 ⊥] {ω | S ω ≤ (⊥ : ι)} := hS ⊥
-  have he : {ω | S ω ≤ (⊥ : ι)}.indicator ({ω | S ω < ⊤}.indicator ξ) = singleJump S ξ ⊥ := by
-    rw [← singleJump_eq_indicator, singleJump_indicator_lt_top]
-  have hm : StronglyMeasurable[𝓕.leftMeasurableSpace S] (singleJump S ξ (⊥ : ι)) :=
-    (stronglyAdapted_singleJump hS hξ ⊥).mono (𝓕.bot_le_leftMeasurableSpace S)
-  have h := condExp_indicator (m := 𝓕.leftMeasurableSpace S) hint
-    (𝓕.bot_le_leftMeasurableSpace S _ hA)
-  rw [he, condExp_of_stronglyMeasurable hS.leftMeasurableSpace_le_ambient hm
-    (he ▸ hint.indicator (𝓕.le ⊥ _ hA))] at h
-  filter_upwards [h, hcond] with ω h1 h2 hω
-  have hω' : S ω ≤ (⊥ : ι) := hω.le
-  rwa [singleJump_of_le hω', indicator_of_mem (show ω ∈ {ω | S ω ≤ (⊥ : ι)} from hω'), h2] at h1
+/-- **Transform of a centered jump, at a fixed time.** If `ξ 1_{S < ∞}` is integrable and centered
+given the strict past of the random time `S`, and `η 1_{S < ∞}` is known strictly before `S`, then
+`B (η, ξ) 1_{S ≤ t}` is centered given the strict past of `S` at every time `t` at which it is
+integrable. -/
+theorem condExp_singleJump_bilin_eq_zero [OrderBot ι] [CompleteSpace E]
+    {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
+    [CompleteSpace G] {η : Ω → F} (B : F →L[ℝ] E →L[ℝ] G)
+    (hη : StronglyMeasurable[𝓕.leftMeasurableSpace S] ({ω | S ω < ⊤}.indicator η))
+    (hξint : Integrable ({ω | S ω < ⊤}.indicator ξ) μ)
+    (hcond : μ[{ω | S ω < ⊤}.indicator ξ | 𝓕.leftMeasurableSpace S] =ᵐ[μ] 0) {t : ι}
+    (hint : Integrable (singleJump S (fun ω ↦ B (η ω) (ξ ω)) t) μ) :
+    μ[singleJump S (fun ω ↦ B (η ω) (ξ ω)) t | 𝓕.leftMeasurableSpace S] =ᵐ[μ] 0 := by
+  have hm : MeasurableSet[𝓕.leftMeasurableSpace S] {ω | S ω ≤ t} := by
+    simpa only [compl_ofPred, not_lt] using
+      (𝓕.measurableSet_leftMeasurableSpace_const_lt S t).compl
+  -- The value at time `t` is the product of `η 1_{S ≤ t}` with `ξ 1_{S < ∞}`.
+  have he : singleJump S (fun ω ↦ B (η ω) (ξ ω)) t = fun ω ↦
+      B ({ω | S ω ≤ t}.indicator ({ω | S ω < ⊤}.indicator η) ω) ({ω | S ω < ⊤}.indicator ξ ω) := by
+    ext ω
+    by_cases h : S ω ≤ t
+    · simp [h, h.trans_lt (WithTop.coe_lt_top t)]
+    · simp [h]
+  rw [he] at hint ⊢
+  exact TauCeti.MeasureTheory.condExp_bilin_eq_zero_of_condExp_eq_zero B
+    (hη.indicator hm).aestronglyMeasurable hint hξint hcond
 
 /-- **Transform of a centered jump.** Let `S` be a stopping time and `ξ` a random variable known at
 time `S`, with `ξ 1_{S < ∞}` integrable and centered given the strict past of `S`. If `η 1_{S < ∞}`
@@ -212,37 +214,31 @@ theorem martingale_singleJump_bilin [OrderBot ι] [SigmaFiniteFiltration μ 𝓕
     Martingale (singleJump S fun ω ↦ B (η ω) (ξ ω)) 𝓕 μ := by
   have := sigmaFiniteTrim_mono (μ := μ) hS.leftMeasurableSpace_le_ambient
     (𝓕.bot_le_leftMeasurableSpace S)
-  -- Up to time `t` the process does not change if `η` is replaced by `η 1_{S ≤ t}`, which is still
-  -- known strictly before `S`, and for which the terminal value is integrable.
-  have he {s t : ι} (hst : s ≤ t) :
-      singleJump S (fun ω ↦ B ({ω | S ω ≤ t}.indicator η ω) (ξ ω)) s =
-        singleJump S (fun ω ↦ B (η ω) (ξ ω)) s := by
+  set ζ : Ω → G := fun ω ↦ B (η ω) (ξ ω)
+  have hle_top {t : ι} {ω : Ω} (h : S ω ≤ t) : S ω < ⊤ := h.trans_lt (WithTop.coe_lt_top t)
+  have hmeas (t : ι) : StronglyMeasurable[hS.measurableSpace] (singleJump S ζ t) := by
+    have h := (B.continuous₂.comp_stronglyMeasurable
+      ((hη.mono hS.leftMeasurableSpace_le).prodMk hξ)).indicator (hS.measurableSet_le' t)
+    refine (congrArg _ (funext fun ω ↦ ?_)).mp h
+    by_cases h : S ω ≤ t
+    · simp [ζ, h, hle_top h]
+    · simp [h]
+  -- Up to time `t` the process is the single jump of size `ζ 1_{S ≤ t}`, which is integrable.
+  have he {s t : ι} (hst : s ≤ t) : singleJump S (singleJump S ζ t) s = singleJump S ζ s := by
     ext ω
     by_cases h : S ω ≤ s
     · simp [h, h.trans (WithTop.coe_le_coe.2 hst)]
     · simp [h]
-  have hM (t : ι) :
-      Martingale (singleJump S fun ω ↦ B ({ω | S ω ≤ t}.indicator η ω) (ξ ω)) 𝓕 μ := by
-    have hsub : {ω | S ω ≤ t} ⊆ {ω | S ω < ⊤} := fun ω hω ↦ lt_of_le_of_lt hω (WithTop.coe_lt_top t)
-    have hηt : StronglyMeasurable[𝓕.leftMeasurableSpace S] ({ω | S ω ≤ t}.indicator η) := by
-      have hm : MeasurableSet[𝓕.leftMeasurableSpace S] {ω | S ω ≤ t} := by
-        simpa only [compl_ofPred, not_lt] using
-          (𝓕.measurableSet_leftMeasurableSpace_const_lt S t).compl
-      simpa only [indicator_indicator, inter_eq_left.2 hsub] using hη.indicator hm
-    have hi : ({ω | S ω < ⊤}.indicator fun ω ↦ B ({ω | S ω ≤ t}.indicator η ω) (ξ ω)) =
-        singleJump S (fun ω ↦ B (η ω) (ξ ω)) t := by
-      ext ω
-      by_cases h : S ω ≤ t
-      · simp [h, h.trans_lt (WithTop.coe_lt_top t)]
-      · simp [h]
-    have hintt := hi ▸ hint t
-    refine martingale_singleJump_of_condExp_eq_zero hS.leftMeasurableSpace_le_ambient hS
-      (B.continuous₂.comp_stronglyMeasurable ((hηt.mono hS.leftMeasurableSpace_le).prodMk hξ))
-      hintt (fun s A hA ↦ Filtration.measurableSet_leftMeasurableSpace_inter_const_lt hA) ?_
-    refine TauCeti.MeasureTheory.condExp_indicator_bilin_eq_zero_of_condExp_eq_zero B
-      ?_ hintt hξint hcond
-    rw [indicator_indicator, inter_eq_right.2 hsub]
-    exact hηt.aestronglyMeasurable
+  have htop (t : ι) : {ω | S ω < ⊤}.indicator (singleJump S ζ t) = singleJump S ζ t := by
+    ext ω
+    by_cases h : S ω ≤ t
+    · simp [h, hle_top h]
+    · simp [h]
+  have hM (t : ι) : Martingale (singleJump S (singleJump S ζ t)) 𝓕 μ :=
+    martingale_singleJump_of_condExp_eq_zero hS.leftMeasurableSpace_le_ambient hS (hmeas t)
+      ((htop t).symm ▸ hint t)
+      (fun s A hA ↦ Filtration.measurableSet_leftMeasurableSpace_inter_const_lt hA)
+      ((htop t).symm ▸ condExp_singleJump_bilin_eq_zero B hη hξint hcond (hint t))
   refine ⟨fun t ↦ he le_rfl ▸ (hM t).stronglyAdapted t, fun {s t} hst ↦ ?_⟩
   simpa only [he le_rfl, he hst] using (hM t).condExp_ae_eq hst
 

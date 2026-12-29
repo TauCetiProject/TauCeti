@@ -393,13 +393,7 @@ time `S`, is already known at time `min S t`. -/
 theorem IsStoppingTime.stronglyMeasurable_singleJump_min_const {mΩ : MeasurableSpace Ω}
     [LinearOrder ι] [TopologicalSpace E] [Zero E] {𝓕 : Filtration ι mΩ} {S : Ω → WithTop ι}
     {ξ : Ω → E} (hS : IsStoppingTime 𝓕 S) (hξ : StronglyMeasurable[hS.measurableSpace] ξ) (t : ι) :
-    StronglyMeasurable[(hS.min_const t).measurableSpace] (singleJump S ξ t) := by
-  have hSt : MeasurableSet[hS.measurableSpace] {ω | S ω ≤ t} := hS.measurableSet_le' t
-  rw [singleJump_eq_indicator]
-  refine (hξ.indicator hSt).stronglyMeasurable_of_measurableSpace_le_on hSt (fun A hA ↦ ?_)
-    fun ω hω ↦ indicator_of_notMem hω ξ
-  refine (hS.measurableSet_min_const_iff _).2 ⟨hA, ?_⟩
-  have h := ((hS.measurableSet _).1 hA).2 t
-  rwa [inter_right_comm, inter_self] at h
+    StronglyMeasurable[(hS.min_const t).measurableSpace] (singleJump S ξ t) :=
+  hS.stronglyMeasurable_indicator_le_min_const hξ t
 
 end MeasureTheory

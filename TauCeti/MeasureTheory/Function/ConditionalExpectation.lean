@@ -57,10 +57,8 @@ import TauCeti.MeasureTheory.Integral.Bochner.Basic
   `μ[f | m] ≤ μ[g | m]`, then `∫⁻ f ≤ ∫⁻ g⁺` over every `m`-measurable set.
 - `condExp_smul_eq_zero_of_condExp_eq_zero`: if `μ[g | m] = 0` and `f` is `m`-measurable, with `g`
   and `f • g` integrable, then `μ[f • g | m] = 0`.
-- `condExp_bilin_eq_zero_of_condExp_eq_zero` and
-  `condExp_indicator_bilin_eq_zero_of_condExp_eq_zero`: the same for a continuous bilinear map `B`
-  in place of the scalar multiplication, with `g` and `B f g` integrable, and for its values on an
-  event `A`, with `g 1_A` and `B f g 1_A` integrable.
+- `condExp_bilin_eq_zero_of_condExp_eq_zero`: the same for a continuous bilinear map `B` in place of
+  the scalar multiplication, with `g` and `B f g` integrable.
 - `integral_mul_le_of_condExp_le`: if `Z` is a.e. `m`-measurable and `Z * μ[W | m] ≤ K * Z`
   almost everywhere, then `∫ Z * W ≤ K * ∫ Z`.
 - `integral_mul_eq_of_forall_setIntegral_eq`: if `g` is `m`-measurable with the same set integrals
@@ -501,24 +499,6 @@ theorem condExp_bilin_eq_zero_of_condExp_eq_zero {Ω E F G : Type*} [NormedAddCo
     μ[fun ω ↦ B (f ω) (g ω) | m] =ᵐ[μ] 0 := by
   filter_upwards [condExp_bilin_of_aestronglyMeasurable_left B hf hfg hg, hcg] with ω h₁ h₂
   simp [h₁, h₂]
-
-/-- If `g 1_A` is integrable with `μ[g 1_A | m] = 0` and `f 1_A` is a.e. `m`-measurable, then
-`μ[B f g 1_A | m] = 0` for every continuous bilinear map `B` such that `B f g 1_A` is integrable.
-The set `A` is arbitrary, and nothing is asked of `f` and `g` outside `A`. -/
-theorem condExp_indicator_bilin_eq_zero_of_condExp_eq_zero {Ω E F G : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [CompleteSpace F] [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
-    {m m₀ : MeasurableSpace Ω} {μ : Measure Ω} (B : E →L[ℝ] F →L[ℝ] G) {f : Ω → E} {g : Ω → F}
-    {A : Set Ω} (hf : AEStronglyMeasurable[m] (A.indicator f) μ)
-    (hfg : Integrable (A.indicator fun ω ↦ B (f ω) (g ω)) μ) (hg : Integrable (A.indicator g) μ)
-    (hcg : μ[A.indicator g | m] =ᵐ[μ] 0) :
-    μ[A.indicator fun ω ↦ B (f ω) (g ω) | m] =ᵐ[μ] 0 := by
-  have he : (A.indicator fun ω ↦ B (f ω) (g ω)) =
-      fun ω ↦ B (A.indicator f ω) (A.indicator g ω) := by
-    ext ω
-    by_cases h : ω ∈ A <;> simp [h]
-  rw [he] at hfg ⊢
-  exact condExp_bilin_eq_zero_of_condExp_eq_zero B hf hfg hg hcg
 
 /-- If `g` is integrable with `μ[g | m] = 0`, and `f` is a.e. `m`-measurable with `f • g`
 integrable, then `μ[f • g | m] = 0`: a measurable factor times a martingale difference is again a
