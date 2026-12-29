@@ -95,8 +95,7 @@ private theorem subst_iterate_derivative_mem_saturation {f g : K⟦X⟧} {n : �
     refine Submodule.map_mem_span_of_forall_exists (substAlgHom hs).toRingHom _ _
       (fun q ↦ ⟨⟨_, haeval q⟩, ?_⟩) ?_ hy
     · refine (congrFun (coe_substAlgHom hs) _).trans ?_
-      rw [algebraMap_apply', ← Polynomial.polynomial_map_coe, subst_coe hs,
-        Polynomial.aeval_map_algebraMap]
+      rw [Algebra.algebraMap_eq_smul_one, subst_polynomial_smul hs, subst_one, mul_one]
       rfl
     · rintro _ ⟨i, rfl⟩
       exact Submodule.subset_span ⟨i, (congrFun (coe_substAlgHom hs) _).symm⟩
@@ -153,11 +152,9 @@ end Algebra
 protected theorem IsDFinite.subst {K : Type*} [Field K] {f g : K⟦X⟧} (hf : IsDFinite K f)
     (hg : IsAlgebraic K[X] g) (hg₀ : constantCoeff g = 0) : IsDFinite K (f.subst g) := by
   classical
-  obtain ⟨q, hq⟩ := CharP.exists K
-  rcases CharP.char_is_prime_or_zero K q with hprime | rfl
-  · have := Fact.mk hprime
-    exact isDFinite_of_charP q _
-  have := CharP.charP_to_charZero K
+  obtain _ | ⟨q, _, _⟩ := CharP.exists' K
+  swap
+  · exact isDFinite_of_charP q _
   rcases eq_or_ne g 0 with rfl | hg0
   · rw [subst_zero_eq_C_constantCoeff]
     simpa [C_apply] using isDFinite_polynomial K (Polynomial.C (constantCoeff f))
