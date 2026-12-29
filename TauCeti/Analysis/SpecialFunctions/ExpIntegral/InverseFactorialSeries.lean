@@ -9,11 +9,15 @@ public import Mathlib.RingTheory.Binomial
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Generalized
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.PSeries
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Analysis.Analytic.Binomial
+import TauCeti.Analysis.Polynomial.Exp.Integral
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.GaussSummation
 import TauCeti.Analysis.SpecialFunctions.RingChoose
 import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.RingTheory.Binomial
 
 /-!
@@ -119,16 +123,11 @@ private theorem exp_neg_mul_abs_ringChoose_succ_le {s : ℝ} (hs : 0 ≤ s) (k :
 /-- `s ↦ e^{−s} (s choose k)` is integrable on `(0, ∞)`. -/
 private theorem integrableOn_exp_neg_mul_ringChoose (k : ℕ) :
     IntegrableOn (fun s : ℝ ↦ Real.exp (-s) * Ring.choose s k) (Ioi 0) := by
-  cases k with
-  | zero => simpa using integrableOn_exp_neg_Ioi 0
-  | succ k =>
-    refine ((integrableOn_pow_mul_exp_neg_mul_Ioi 1 one_sub_log_two_pos).div_const
-      ((k : ℝ) + 1)).mono' ?_ ?_
-    · exact ((Real.continuous_exp.comp continuous_neg).mul
-        (differentiable_ringChoose (𝕜 := ℝ) (k + 1)).continuous).aestronglyMeasurable
-    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
-      rw [norm_mul, Real.norm_of_nonneg (Real.exp_nonneg _), Real.norm_eq_abs]
-      exact exp_neg_mul_abs_ringChoose_succ_le (le_of_lt hs) k
+  simp_rw [TauCeti.Ring.choose_eq_inv_factorial_mul_eval_descPochhammer]
+  refine ((Polynomial.integrableOn_eval_mul_exp_neg_Ioi (descPochhammer ℝ k)).const_mul
+    (k ! : ℝ)⁻¹).congr (.of_forall fun s ↦ ?_)
+  simp only [RCLike.ofReal_real_eq_id, id_eq]
+  ring
 
 /-- `∫₀^∞ e^{−s} |s choose (k + 1)| ds ≤ 1/((1 − ln 2)² (k + 1))`. -/
 private theorem integral_exp_neg_mul_abs_ringChoose_succ_le (k : ℕ) :
@@ -165,12 +164,11 @@ private theorem integral_exp_neg_mul_ringChoose {k : ℕ} (hk : k ≠ 0) :
     ring
   have hint := integrableOn_exp_neg_mul_ringChoose k
   -- The function and its derivative are integrable, so it tends to `0` at `∞`; it vanishes at `0`.
-  have h := integral_Ioi_of_hasDerivAt_of_tendsto'
-    (fun s _ ↦ hderiv s) (hsum.sub hint)
-    (tendsto_zero_of_hasDerivAt_of_integrableOn_Ioi (fun s _ ↦ hderiv s) (hsum.sub hint) hint)
+  have h := integral_Ioi_of_hasDerivAt_of_integrableOn
+    (hderiv 0).continuousAt.continuousWithinAt (fun s _ ↦ hderiv s) (hsum.sub hint) hint
   rw [integral_sub hsum hint, integral_finsetSum _ fun j _ ↦ hterm j] at h
   simp_rw [integral_const_mul] at h
-  rw [Ring.choose_zero_pos ℝ (Nat.pos_of_ne_zero hk), mul_zero, sub_zero] at h
+  rw [Ring.choose_zero_pos ℝ (Nat.pos_of_ne_zero hk), mul_zero, neg_zero] at h
   linarith
 
 /-- **An integral for the coefficients of the inverse factorial series**:
@@ -189,10 +187,10 @@ theorem expIntegralFactorialCoeff_eq_integral (k : ℕ) :
     refine sum_congr rfl fun j hj ↦ ?_
     obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_lt (Finset.mem_range.1 hj)
     rw [ih j (Finset.mem_range.1 hj), show j + m + 1 - j - 1 = m by omega]
-    have hsign : ((-1 : ℝ) ^ m) * (-1) ^ m = 1 := by rw [← mul_pow]; simp
     rw [pow_succ, pow_add]
     linear_combination ((-1 : ℝ) ^ j *
-      (∫ s in Ioi (0 : ℝ), Real.exp (-s) * Ring.choose s j) / (((j + m + 1 : ℕ) : ℝ) - j)) * hsign
+      (∫ s in Ioi (0 : ℝ), Real.exp (-s) * Ring.choose s j) / (((j + m + 1 : ℕ) : ℝ) - j)) *
+        neg_one_pow_mul_neg_one_pow (α := ℝ) m
 
 /-- The coefficients of the inverse factorial series are `O(1/k)`: `|cₖ| ≤ 1/((1 − ln 2)² k)` for
 `k ≥ 1`. -/
@@ -203,19 +201,6 @@ theorem abs_expIntegralFactorialCoeff_le {k : ℕ} (hk : k ≠ 0) :
     Nat.cast_add_one]
   refine (norm_integral_le_integral_norm _).trans ?_
   simpa [abs_mul] using integral_exp_neg_mul_abs_ringChoose_succ_le k
-
-/-- `(−s)ₖ = k! (−1)ᵏ (s choose k)` for real `s`, in `ℂ`. -/
-private theorem ascPochhammer_eval_neg_ofReal (s : ℝ) (k : ℕ) :
-    (ascPochhammer ℂ k).eval (-(s : ℂ)) = k ! * (((-1) ^ k * Ring.choose s k : ℝ) : ℂ) := by
-  have h : (((-1) ^ k * Ring.choose s k : ℝ) : ℂ) = Ring.multichoose (-(s : ℂ)) k := by
-    have hc : ((Ring.choose s k : ℝ) : ℂ) = Ring.choose (- -(s : ℂ)) k := by
-      simpa using Ring.map_choose ofRealHom s k
-    rw [ofReal_mul, hc, Ring.choose_neg', Units.smul_def, Int.coe_negOnePow_natCast, zsmul_eq_mul]
-    push_cast
-    rw [← mul_assoc, ← mul_pow]
-    simp
-  rw [h, TauCeti.Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer,
-    mul_inv_cancel_left₀ (Nat.cast_ne_zero.2 k.factorial_ne_zero)]
 
 /-- The terms of the inverse factorial series, with the modulus under the integral sign, are
 `O(k^{−1 − Re z})`, hence summable. -/
@@ -273,21 +258,21 @@ theorem hasSum_exp_mul_expIntegralE_one {z : ℂ} (hz : 0 < z.re) :
       (by simpa using (neg_neg_of_pos hs).trans hz)).mul_left (cexp (-(s : ℂ)))
     rw [sub_neg_eq_add, mul_one_div, add_comm z] at h
     refine h.congr_fun fun k ↦ ?_
-    rw [ascPochhammer_eval_neg_ofReal]
+    rw [← TauCeti.Ring.factorial_mul_choose_mul_neg_one_pow]
     simp only [hF, hA]
     push_cast
     ring
   have h := hasSum_integral_of_summable_integral_norm hFint hFsum
   rw [setIntegral_congr_fun measurableSet_Ioi fun s hs ↦ (hpt s hs).tsum_eq] at h
-  rw [expIntegralE_one_eq_exp_neg_mul_integral, ← mul_assoc, ← Complex.exp_add, add_neg_cancel,
-    Complex.exp_zero, one_mul]
+  rw [expIntegralE_one_eq_exp_neg_mul_integral, ← mul_assoc, mul_comm (cexp z),
+    Complex.exp_neg_mul_exp, one_mul]
   simpa only [hFval] using h
 
 /-- **DLMF 6.10.1**: `E₁(z) = e^{−z} ∑ₖ cₖ k!/(z (z + 1) ⋯ (z + k))` for `Re z > 0`. -/
 theorem expIntegralE_one_eq_exp_neg_mul_tsum {z : ℂ} (hz : 0 < z.re) :
     expIntegralE 1 z = cexp (-z) * ∑' k : ℕ, (expIntegralFactorialCoeff k : ℂ) *
       (k ! / (ascPochhammer ℂ (k + 1)).eval z) := by
-  rw [(hasSum_exp_mul_expIntegralE_one hz).tsum_eq, ← mul_assoc, ← Complex.exp_add,
-    neg_add_cancel, Complex.exp_zero, one_mul]
+  rw [(hasSum_exp_mul_expIntegralE_one hz).tsum_eq, ← mul_assoc,
+    Complex.exp_neg_mul_exp, one_mul]
 
 end TauCeti

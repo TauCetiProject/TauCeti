@@ -48,11 +48,8 @@ private theorem hasDerivAt_ringChoose_succ_zero (k : ℕ) :
   have h := ((hasDerivAt_id (0 : 𝕜)).mul
     ((differentiable_ringChoose (𝕜 := 𝕜) k (0 - 1)).hasDerivAt.comp_sub_const 0 1)).div_const
       ((k : 𝕜) + 1)
-  have hval : Ring.choose (-1 : 𝕜) k = (-1) ^ k := by
-    rw [Ring.choose_neg', Ring.multichoose_one]
-    simp [Units.smul_def]
   refine (h.congr_deriv ?_).congr_of_eventuallyEq (.of_forall fun r ↦ ?_)
-  · simp [hval]
+  · simp
   · simp [eq_div_iff hk, mul_comm (Ring.choose r (k + 1)), Ring.add_one_mul_choose_add_one]
 
 /-- **The derivative of a generalized binomial coefficient in its upper argument**:
