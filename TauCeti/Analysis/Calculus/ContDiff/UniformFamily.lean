@@ -46,7 +46,8 @@ checked and used.
 * `TauCeti.IsUniformlyContDiffOn n U s H`: the version of order `n`, in which the fibre derivatives
   of order less than `n` are uniformly `C¹`. By `TauCeti.isUniformlyContDiffOn_succ_iff` it can be
   checked and used one derivative at a time, and `TauCeti.IsUniformlyContDiffOn.smul_of_contDiffOn`
-  is the version for `C^n` families with compact support in the base. It is preserved by constant
+  is the version for `C^n` families with compact support in the base. For `n ≠ 0` its members are
+  `C^n` on `s` (`TauCeti.IsUniformlyContDiffOn.contDiffOn`). It is preserved by constant
   multiples (`TauCeti.IsUniformlyContDiffOn.const_smul`) and, for an open set of fibre points, it
   depends only on the values on `U × s` and is preserved by sums and by composition with continuous
   linear maps (`TauCeti.IsUniformlyContDiffOn.congr`, `TauCeti.IsUniformlyContDiffOn.add`,
@@ -374,22 +375,27 @@ theorem const (n : ℕ) (U : Set X) (s : Set V) (y₀ : Y) :
   · simpa only [iteratedFDeriv_const_of_ne k.succ_ne_zero, Pi.zero_def] using
       IsUniformlyC1On.const U s _
 
-/-- The members of a uniformly `C^n` family are `C^k` on the set of fibre points for every
-`k < n`. -/
-theorem contDiffOn (h : IsUniformlyContDiffOn n U s H) {z : X} (hz : z ∈ U) {k : ℕ} (hk : k < n) :
-    ContDiffOn ℝ k (H z) s := by
-  -- The iterated derivatives of `H z` form a Taylor series on `s` up to order `k`.
+/-- The members of a uniformly `C^n` family are `C^n` on the set of fibre points when `n ≠ 0`. -/
+theorem contDiffOn (h : IsUniformlyContDiffOn n U s H) (hn : n ≠ 0) {z : X} (hz : z ∈ U) :
+    ContDiffOn ℝ n (H z) s := by
+  -- The iterated derivatives of `H z` form a Taylor series on `s` up to order `n`.
   refine HasFTaylorSeriesUpToOn.contDiffOn (f' := ftaylorSeries ℝ (H z))
-    ⟨fun y _ ↦ by simp [ftaylorSeries], fun m hm y hy ↦ ?_, fun m hm y hy ↦ ?_⟩
+    ⟨fun y _ ↦ by simp [ftaylorSeries], fun m hm y hy ↦ ?_, fun m hm ↦ ?_⟩
   · have he : (ftaylorSeries ℝ (H z) y m.succ).curryLeft =
         fderiv ℝ (iteratedFDeriv ℝ m (H z)) y := by
       ext v w
       simp [ftaylorSeries, fderiv_iteratedFDeriv]
     rw [he]
-    exact ((h m ((Nat.cast_lt.1 hm).trans hk)).differentiableAt z hz y
-      hy).hasFDerivAt.hasFDerivWithinAt
-  · exact ((h m ((Nat.cast_le.1 hm).trans_lt hk)).differentiableAt z hz y
-      hy).continuousAt.continuousWithinAt
+    exact ((h m (Nat.cast_lt.1 hm)).differentiableAt z hz y hy).hasFDerivAt.hasFDerivWithinAt
+  · obtain hm | rfl := (Nat.cast_le.1 hm).lt_or_eq
+    · exact fun y hy ↦ ((h m hm).differentiableAt z hz y hy).continuousAt.continuousWithinAt
+    · -- The derivative of top order is the fibre derivative of the one before.
+      obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+      have hc : ContinuousOn (fderiv ℝ (iteratedFDeriv ℝ j (H z))) s :=
+        (h j j.lt_succ_self).continuousOn_fderiv.comp (by fun_prop : ContinuousOn (Prod.mk z) s)
+          fun _ hy ↦ ⟨hz, hy⟩
+      simpa only [ftaylorSeries, iteratedFDeriv_succ_eq_comp_left] using
+        (LinearIsometryEquiv.continuous _).comp_continuousOn hc
 
 /-- For an open set `s` of fibre points, being uniformly `C^n` depends only on the values of the
 family on `U × s`. -/
@@ -403,8 +409,8 @@ theorem add {H' : X → V → Y} (h : IsUniformlyContDiffOn n U s H)
     (h' : IsUniformlyContDiffOn n U s H') (hs : IsOpen s) :
     IsUniformlyContDiffOn n U s fun z y ↦ H z y + H' z y :=
   fun k hk ↦ ((h k hk).add (h' k hk)).congr hs fun _ hz _ hy ↦ fun_iteratedFDeriv_add_apply
-    ((h.contDiffOn hz hk).contDiffAt (hs.mem_nhds hy))
-    ((h'.contDiffOn hz hk).contDiffAt (hs.mem_nhds hy))
+    (((h.contDiffOn hk.ne_bot hz).contDiffAt (hs.mem_nhds hy)).of_le (by exact_mod_cast hk.le))
+    (((h'.contDiffOn hk.ne_bot hz).contDiffAt (hs.mem_nhds hy)).of_le (by exact_mod_cast hk.le))
 
 /-- A constant multiple of a uniformly `C^n` family is uniformly `C^n`. -/
 theorem const_smul (h : IsUniformlyContDiffOn n U s H) (c : ℝ) :
@@ -434,7 +440,7 @@ theorem continuousLinearMap_comp {Z : Type*} [NormedAddCommGroup Z] [NormedSpace
   fun k hk ↦ ((h k hk).continuousLinearMap_comp
     (ContinuousLinearMap.compContinuousMultilinearMapL ℝ (fun _ : Fin k ↦ V) Y Z L)).congr hs
       fun _ hz _ hy ↦ L.iteratedFDeriv_comp_left
-        ((h.contDiffOn hz hk).contDiffAt (hs.mem_nhds hy)) le_rfl
+        ((h.contDiffOn hk.ne_bot hz).contDiffAt (hs.mem_nhds hy)) (by exact_mod_cast hk.le)
 
 /-- **A weighted `C^n` family with compact support in the base is uniformly `C^n` on smaller
 balls.** If `H` is jointly `C^n` on `U × B(0, r)`, vanishes off a compact subset `K` of the open set
