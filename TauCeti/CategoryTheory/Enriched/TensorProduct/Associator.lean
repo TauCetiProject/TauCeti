@@ -125,6 +125,11 @@ lemma enrichedTensorAssociatorInverse_map (X Y : C × (D × E)) :
   erw [Category.id_comp, eqToHom_refl, Category.id_comp, Category.id_comp]
   rfl
 
+instance (X Y : C × (D × E)) :
+    IsIso ((enrichedTensorAssociatorInverse V C D E).map X Y) := by
+  rw [enrichedTensorAssociatorInverse_map]
+  infer_instance
+
 /-- Inverse reassociation followed by forward reassociation is the identity enriched functor. -/
 @[simp]
 lemma enrichedTensorAssociatorInverse_comp :
