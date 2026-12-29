@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.Probability.Martingale.JumpSum.Weighted
 import TauCeti.Probability.Process.Jump.Sum
 import TauCeti.Probability.Process.SimpleProcess.Approximation
+import TauCeti.Probability.Process.SimpleProcess.NormalForm
 import TauCeti.Topology.Order.Cadlag
 
 /-!

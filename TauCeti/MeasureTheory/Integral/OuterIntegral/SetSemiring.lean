@@ -16,9 +16,11 @@ import TauCeti.MeasureTheory.Measure.Regular.SetAlgebra
 
 Let `a s ω ≥ 0` be weights, let `T` be a set of indices `s`, possibly uncountable, and let `ν` be a
 measure on `ι × Ω`. The functional `f ↦ ∫* ∑ s ∈ T, f (s, ω) * a s ω dP`, where `∫*` is the outer
-integral `TauCeti.outerLIntegral`, is countably subadditive. So if it is at most `ν` on a semiring
-of sets which generates the σ-algebra, it is at most `ν` everywhere: a set of finite measure is
-covered by countably many members of the semiring whose measures have a sum close to its own.
+integral `TauCeti.outerLIntegral`, is countably subadditive. Let `C` be a semiring of sets which
+generates the σ-algebra and contains a countable cover of `ι × Ω` by sets of finite `ν`-measure. If
+the functional is at most `ν` on `C`, it is at most `ν` everywhere: under these hypotheses, a set of
+finite measure is covered by countably many members of `C` whose measures have a sum close to its
+own.
 
 The sum over `T` is not assumed to be measurable in `ω`, and neither are the weights.
 

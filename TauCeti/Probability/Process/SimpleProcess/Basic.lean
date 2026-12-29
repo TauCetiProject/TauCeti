@@ -8,7 +8,6 @@ module
 public import Mathlib.Probability.Process.Predictable
 public import TauCeti.Probability.Process.SingleJump.Basic
 import Mathlib.MeasureTheory.Function.Holder
-import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Analysis.Normed.Group.Indicator
 import TauCeti.Data.Finsupp.Single
 import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
@@ -69,8 +68,6 @@ semimartingales extend.
   path from `⊥`.
 * `TauCeti.SimpleProcess.integral_apply_sub_integral_apply_eq_sum`: the increments of the elementary
   integral over `(s, t]` only involve the increments of `X` inside `(s, t]`.
-* `TauCeti.SimpleProcess.integral_apply_sub_integral_apply_of_covBy`: the increment between two
-  consecutive times `s ⋖ t` is `B (V t) (X t - X s)`.
 * `TauCeti.SimpleProcess.stoppedProcess_integral`, `TauCeti.SimpleProcess.stopIndicator_integral`:
   the elementary integral commutes with stopping at any random time `τ`, with or without the
   indicator of `{⊥ < τ}`.
@@ -82,8 +79,6 @@ semimartingales extend.
   time is almost everywhere measurable.
 * `TauCeti.SimpleProcess.tendsto_nhdsLT_integral`: if the path of `X` tends to `l` from the left of
   `t`, the path of `V ●[B] X` tends to `(V ●[B] X) t ω - B (V t ω) (X t ω - l)`.
-* `TauCeti.SimpleProcess.tendsto_coe_Iio_atTop_integral`: the same formula for left values, that is
-  limits along `atTop` on `Iio t`, which has content at the times isolated on the left.
 * `TauCeti.SimpleProcess.isCadlag_integral`, `TauCeti.SimpleProcess.continuous_integral`: the
   elementary integral of a process with càdlàg (resp. continuous) paths has càdlàg
   (resp. continuous) paths.
@@ -700,22 +695,6 @@ theorem integral_apply_sub_integral_apply_eq_sum (V : SimpleProcess E 𝓕) (X :
   refine Finset.sum_congr rfl fun p _ ↦ congrArg _ ?_
   rw [sub_sub_sub_comm, key, key, sub_sub_sub_cancel_right]
 
-/-- If `t` is the immediate successor of `s`, the increment of the elementary integral from `s` to
-`t` is the value of `V` at `t` paired with the increment of `X`. -/
-theorem integral_apply_sub_integral_apply_of_covBy (V : SimpleProcess E 𝓕) (X : ι → Ω → F) {s t : ι}
-    (hst : s ⋖ t) (ω : Ω) :
-    (V ●[B] X) t ω - (V ●[B] X) s ω = B (V t ω) (X t ω - X s ω) := by
-  rw [V.integral_apply_sub_integral_apply_eq_sum X hst.le, V.apply_of_ne_bot hst.lt.ne_bot, map_sum,
-    sum_apply]
-  refine Finset.sum_congr rfl fun p hp ↦ ?_
-  have hp12 := V.le_of_mem_support_value p hp
-  -- the three positions of `t` with respect to the interval `(p.1, p.2]`
-  rcases le_or_gt t p.1 with h1 | h1
-  · simp [h1, h1.trans hp12]
-  rcases le_or_gt t p.2 with h2 | h2
-  · simp [h1, h2, h1.le, hst.le, hst.le_of_lt h1]
-  · simp [h1.le, h2.le, h2.not_ge, hst.le_of_lt h1, hst.le_of_lt h2]
-
 /-- The elementary integral at a fixed time and `ω` is continuous for the pointwise convergence
 of the paths of the integrator. -/
 theorem tendsto_integral_apply (V : SimpleProcess E 𝓕) {α : Type*} {l : Filter α}
@@ -851,25 +830,6 @@ theorem tendsto_nhdsLT_integral [TopologicalSpace ι] [ClosedIicTopology ι]
       Set.indicator_of_mem (Set.mem_Ioc.mpr ⟨h1, h2⟩), ← map_sub]
     abel_nf
   · simp [min_eq_left h1.le, min_eq_left h2.le, not_le.mpr h1, not_le.mpr h2]
-
-/-- **Left values of the elementary integral.** If the path of `X` at `ω` has the left value `l` at
-`s`, its limit along `atTop` on `Iio s`, then the path of `V ●[B] X` has the left value
-`(V ●[B] X) s ω - B (V s ω) (X s ω - l)`. This is `TauCeti.SimpleProcess.tendsto_nhdsLT_integral`
-when `s` is not isolated on the left; when `s` has a predecessor, the left values are the values
-there, so on `ℕ` this is the formula for the increments. -/
-theorem tendsto_coe_Iio_atTop_integral [TopologicalSpace ι] [OrderTopology ι]
-    (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {s : ι} {ω : Ω} {l : F}
-    (hX : Tendsto (fun x : Set.Iio s ↦ X x ω) atTop (𝓝 l)) :
-    Tendsto (fun x : Set.Iio s ↦ (V ●[B] X) x ω) atTop
-      (𝓝 ((V ●[B] X) s ω - B (V s ω) (X s ω - l))) := by
-  by_cases hs : Order.IsSuccPrelimit s
-  · exact (tendsto_comp_coe_Iio_atTop hs).2
-      (V.tendsto_nhdsLT_integral ((tendsto_comp_coe_Iio_atTop hs).1 hX))
-  obtain ⟨u, hu⟩ := Order.not_isSuccPrelimit_iff.1 hs
-  have : Nonempty (Set.Iio s) := ⟨⟨u, hu.lt⟩⟩
-  obtain rfl : l = X u ω := tendsto_nhds_unique hX (hu.tendsto_coe_Iio_atTop (X · ω))
-  rw [← V.integral_apply_sub_integral_apply_of_covBy X hu, sub_sub_cancel]
-  exact hu.tendsto_coe_Iio_atTop ((V ●[B] X) · ω)
 
 /-- If the path of `X` at `ω` has a left limit at `t`, so does the path of `V ●[B] X`. -/
 theorem exists_tendsto_nhdsLT_integral [TopologicalSpace ι] [ClosedIicTopology ι]
@@ -1026,7 +986,16 @@ theorem integral_apply_eq_sum_range (V : SimpleProcess E 𝓕) (X : ℕ → Ω �
   refine (Finset.sum_range_induction _ (fun k ↦ (V ●[B] X) k ω)
     (by simpa only [Nat.bot_eq_zero, Pi.zero_apply] using congrFun (V.integral_bot X) ω)
     t fun k _ ↦ ?_).symm
-  rw [← sub_eq_iff_eq_add', V.integral_apply_sub_integral_apply_of_covBy X (Order.covBy_add_one k)]
+  rw [← sub_eq_iff_eq_add', V.integral_apply_sub_integral_apply_eq_sum X k.le_succ,
+    V.apply_of_ne_bot (by simp : k + 1 ≠ ⊥), map_sum, _root_.sum_apply]
+  refine Finset.sum_congr rfl fun p hp ↦ ?_
+  have hp := V.le_of_mem_support_value p hp
+  by_cases h : k + 1 ∈ Set.Ioc p.1 p.2
+  · rw [Set.indicator_of_mem h, show max k (min p.2 (k + 1)) = k + 1 by grind,
+      show max k (min p.1 (k + 1)) = k by grind]
+  · rw [Set.indicator_of_notMem h,
+      show max k (min p.2 (k + 1)) = max k (min p.1 (k + 1)) by grind]
+    simp
 
 omit [NormedSpace ℝ E] in
 /-- The heights of `ofNat W n` at `p`: `W (k + 1)` at `(k, k + 1)` for `k < n`, and `0`
