@@ -6,15 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.ContinuousMap.Compact
-import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
-import Mathlib.Topology.ContinuousMap.Weierstrass
 import TauCeti.Analysis.Approximation.Muntz.FullL2
+import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 import TauCeti.Analysis.SpecialFunctions.Integrals.Rpow.Sum
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
+import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.Real
+import TauCeti.Topology.ContinuousMap.StoneWeierstrass
 import TauCeti.Topology.TietzeExtension
 
 /-!
@@ -40,6 +43,10 @@ hence `∑ₖ 1 / λₖ = ∞`. The necessity needs neither distinct exponents n
   powers `x ^ λₖ` is dense in `C[0, 1]`, then `∑ₖ 1 / λₖ = ∞`.
 * `TauCeti.dense_span_one_rpow_iff`: the Müntz–Szász theorem in `C[0, 1]`, for exponents indexed
   by any type.
+* `TauCeti.exists_forall_abs_sub_sum_rpow_lt`: if `λₖ ≥ δ > 0` are distinct and `∑ₖ 1 / λₖ = ∞`,
+  the powers `x ^ λₖ` alone approximate every continuous function that vanishes at `0`.
+* `TauCeti.mem_closure_span_rpow_of_toLp_mem_closure_span`: approximation of `t ^ (q - 1)` by the
+  `t ^ (λₖ - 1)` in `Lᵖ[0, 1]`, `1 ≤ p`, gives uniform approximation of `x ^ q` by the `x ^ λₖ`.
 
 ## References
 
@@ -62,33 +69,32 @@ namespace TauCeti
 
 variable {ι : Type*} {lam : ι → ℝ}
 
-/-- **The derivative trick.** For distinct exponents `λₖ ≥ 1` with `∑ₖ 1 / λₖ = ∞`, every monomial
-`x ^ n` with `n ≥ 1` is a uniform limit on `[0, 1]` of combinations of the `x ^ λₖ`. -/
-private theorem mem_closure_span_rpow {f : ι → C(Icc (0 : ℝ) 1, ℝ)}
-    (hf : ∀ k x, f k x = (x : ℝ) ^ lam k) (hinj : Injective lam) (hlam : ∀ k, 1 ≤ lam k)
-    (hs : ¬Summable fun k ↦ 1 / lam k) {n : ℕ} (hn : n ≠ 0) {g : C(Icc (0 : ℝ) 1, ℝ)}
-    (hg' : ∀ x, g x = (x : ℝ) ^ n) :
+/-- **The derivative trick.** If `t ^ (q - 1)` is in the closed span of the `t ^ (λₖ - 1)` in
+`Lᵖ[0, 1]`, `1 ≤ p`, then `x ^ q` is a uniform limit on `[0, 1]` of combinations of the
+`x ^ λₖ`. -/
+theorem mem_closure_span_rpow_of_toLp_mem_closure_span {p : ℝ≥0∞} [Fact (1 ≤ p)] {q : ℝ}
+    {f : ι → C(Icc (0 : ℝ) 1, ℝ)} (hf : ∀ k x, f k x = (x : ℝ) ^ lam k)
+    {g : C(Icc (0 : ℝ) 1, ℝ)} (hg : ∀ x, g x = (x : ℝ) ^ q)
+    (hlam : ∀ k, MemLp (fun t : ℝ ↦ t ^ (lam k - 1)) p (volume.restrict (Icc 0 1)))
+    (hq : MemLp (fun t : ℝ ↦ t ^ (q - 1)) p (volume.restrict (Icc 0 1)))
+    (hmem : hq.toLp _ ∈ closure (span ℝ (range fun k ↦ (hlam k).toLp _) :
+      Set (Lp ℝ p (volume.restrict (Icc (0 : ℝ) 1))))) :
     g ∈ closure (span ℝ (range f) : Set C(Icc (0 : ℝ) 1, ℝ)) := by
-  set q : ℝ := (n : ℝ)
-  have hq : 1 ≤ q := Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 hn)
-  have hg x : g x = (x : ℝ) ^ q := by rw [hg', Real.rpow_natCast]
-  have hshift : ¬Summable fun k ↦ 1 / (2 * (lam k - 1) + 1) := by
-    refine fun h ↦ hs ((h.mul_left 2).of_nonneg_of_le (fun k ↦ ?_) fun k ↦ ?_) <;>
-      have := hlam k
-    · positivity
-    rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by linarith)]
+  have hp : 1 ≤ p := Fact.out
+  have hpos {r : ℝ} (hr : MemLp (fun t : ℝ ↦ t ^ (r - 1)) p (volume.restrict (Icc 0 1))) :
+      0 < r := by
+    have h1 := (memLp_rpow_restrict_Icc_iff one_pos ENNReal.one_ne_top).1 (hr.mono_exponent hp)
+    rw [ENNReal.toReal_one] at h1
     linarith
-  have hL2 := (forall_exists_eLpNorm_rpow_sub_lt_iff (lam := fun k ↦ lam k - 1) (q := q - 1)
-    (by linarith) (fun k ↦ by linarith [hlam k])
-    (fun a b h ↦ hinj (by simpa using h))).2 <|
-      Or.inr fun h ↦ hshift ((summable_div_sq_add_one_iff
-        (a := fun k ↦ 2 * (lam k - 1) + 1) zero_lt_one (fun k ↦ by linarith [hlam k])).mp h)
+  have hq0 := hpos hq
   refine Metric.mem_closure_iff.2 fun ε hε ↦ ?_
-  obtain ⟨s, c, hsc⟩ := hL2 (ε / q) (by positivity)
+  obtain ⟨s, c, hsc⟩ := (Lp.forall_exists_eLpNorm_sub_lt_iff_mem_closure_span hq hlam).2 hmem
+    (ε / q) (by positivity)
+  simp only [smul_eq_mul] at hsc
   set h : ℝ → ℝ := fun t ↦ t ^ (q - 1) - ∑ k ∈ s, c k * t ^ (lam k - 1)
-  set B := eLpNorm h 2 (volume.restrict (Icc 0 1))
+  set B := eLpNorm h p (volume.restrict (Icc 0 1))
   have hB : B.toReal < ε / q := ENNReal.toReal_lt_of_lt_ofReal hsc
-  -- Pointwise, `|g x - v x| = q |∫ h|` over `[0, x]`, which is at most `q ‖h‖₁ ≤ q ‖h‖₂`.
+  -- Pointwise, `|g x - v x| = q |∫ h|` over `[0, x]`, which is at most `q ‖h‖₁ ≤ q ‖h‖ₚ`.
   have hpt (x : Icc (0 : ℝ) 1) :
       ‖(g - ∑ k ∈ s, (q * c k / lam k) • f k) x‖ ≤ q * B.toReal := by
     have hx := x.property
@@ -98,19 +104,19 @@ private theorem mem_closure_span_rpow {f : ι → C(Icc (0 : ℝ) 1, ℝ)}
       rw [ENNReal.ofReal_toReal hsc.ne_top]
       refine (eLpNorm_mono_measure h (Measure.restrict_mono
         (Ioc_subset_Icc_self.trans (Icc_subset_Icc le_rfl hx.2)) le_rfl)).trans ?_
-      exact eLpNorm_le_eLpNorm_of_exponent_le (by norm_num)
+      exact eLpNorm_le_eLpNorm_of_exponent_le hp
     simp only [sub_apply, FunLike.coe_sum, Finset.sum_apply,
       smul_apply, hf, hg, smul_eq_mul]
-    rw [← mul_integral_rpow_sub_sum (by linarith) s (fun k _ ↦ by linarith [hlam k]), norm_mul,
-      Real.norm_of_nonneg (by linarith)]
-    exact mul_le_mul_of_nonneg_left hre (by linarith)
+    rw [← mul_integral_rpow_sub_sum hq0 s (fun k _ ↦ hpos (hlam k)), norm_mul,
+      Real.norm_of_nonneg hq0.le]
+    exact mul_le_mul_of_nonneg_left hre hq0.le
   refine ⟨∑ k ∈ s, (q * c k / lam k) • f k,
     sum_mem fun k _ ↦ smul_mem _ _ (subset_span ⟨k, rfl⟩), ?_⟩
   rw [dist_eq_norm]
   calc ‖g - ∑ k ∈ s, (q * c k / lam k) • f k‖ ≤ q * B.toReal :=
         (ContinuousMap.norm_le _ (by positivity)).2 hpt
     _ < q * (ε / q) := by gcongr
-    _ = ε := mul_div_cancel₀ _ (by linarith)
+    _ = ε := mul_div_cancel₀ _ hq0.ne'
 
 /-- **Sufficiency for exponents at least `1`.** For distinct exponents `λₖ ≥ 1` with
 `∑ₖ 1 / λₖ = ∞`, the span of `1` and the `x ^ λₖ` is dense in `C[0, 1]`. -/
@@ -118,24 +124,27 @@ private theorem dense_span_one_rpow_of_one_le {f : ι → C(Icc (0 : ℝ) 1, ℝ
     (hf : ∀ k x, f k x = (x : ℝ) ^ lam k) (hinj : Injective lam) (hlam : ∀ k, 1 ≤ lam k)
     (hs : ¬Summable fun k ↦ 1 / lam k) :
     Dense (span ℝ (insert 1 (range f)) : Set C(Icc (0 : ℝ) 1, ℝ)) := by
-  set V := span ℝ (insert 1 (range f))
-  -- Every polynomial function is in the closure of `V`: monomials of degree at least `1` by the
-  -- derivative trick, constants since `1 ∈ V`.
-  have hpoly : (polynomialFunctions (Icc (0 : ℝ) 1)).toSubmodule ≤ V.topologicalClosure := by
-    rw [polynomialFunctions.eq_adjoin_X, Algebra.adjoin_toSubmodule_le,
-      ← Submonoid.powers_eq_closure, Submonoid.coe_powers]
-    rintro _ ⟨n, rfl⟩
-    rcases eq_or_ne n 0 with rfl | hn
-    · simp only [pow_zero]
-      exact V.le_topologicalClosure (subset_span (mem_insert _ _))
-    rw [topologicalClosure_coe]
-    refine closure_mono (span_mono (Set.subset_insert _ _))
-      (mem_closure_span_rpow hf hinj hlam hs hn fun x ↦ ?_)
-    simp
-  have hdense : Dense (polynomialFunctions (Icc (0 : ℝ) 1) : Set C(Icc (0 : ℝ) 1, ℝ)) :=
-    Subalgebra.dense_iff_topologicalClosure_eq_top.2 (polynomialFunctions_closure_eq_top _ _)
-  exact (hdense.mono (SetLike.coe_subset_coe.mpr hpoly |>.trans
-    (topologicalClosure_coe V).subset)).of_closure
+  refine ContinuousMap.dense_span_insert_one_of_forall_pow_mem_closure
+    (φ := ⟨Subtype.val, continuous_subtypeVal⟩) (.all _) Subtype.val_injective fun n hn ↦ ?_
+  have hq : (1 : ℝ) ≤ n := Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 hn)
+  have hmem {r : ℝ} (hr : 1 ≤ r) :
+      MemLp (fun t : ℝ ↦ t ^ (r - 1)) 2 (volume.restrict (Icc 0 1)) :=
+    (memLp_rpow_restrict_Icc_iff one_pos ENNReal.ofNat_ne_top).2
+      (by rw [ENNReal.toReal_ofNat]; linarith)
+  refine mem_closure_span_rpow_of_toLp_mem_closure_span (q := n) hf (fun x ↦ by simp)
+    (fun k ↦ hmem (hlam k)) (hmem hq) <|
+      (Lp.forall_exists_eLpNorm_sub_lt_iff_mem_closure_span _ _).1 ?_
+  simp only [smul_eq_mul]
+  refine (forall_exists_eLpNorm_rpow_sub_lt_iff (lam := fun k ↦ lam k - 1) (by linarith)
+    (fun k ↦ by linarith [hlam k]) (fun a b h ↦ hinj (by simpa using h))).2 (Or.inr fun h ↦ hs ?_)
+  -- With `aₖ = 2 (λₖ - 1) + 1 ≥ 1`, both series are comparable with `∑ₖ 1 / aₖ`.
+  have h1 := (summable_div_sq_add_one_iff (a := fun k ↦ 2 * (lam k - 1) + 1) zero_lt_one
+    (fun k ↦ by linarith [hlam k])).mp h
+  refine (h1.mul_left 2).of_nonneg_of_le (fun k ↦ ?_) fun k ↦ ?_ <;>
+    have := hlam k
+  · positivity
+  rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by linarith)]
+  linarith
 
 /-- **Uniform approximation gives `L²` approximation.** If the span of `1` and the powers `x ^ λₖ`
 is dense in `C[0, 1]`, then every power `x ^ q`, `q ≥ 0`, is an `L²[0, 1]` limit of combinations
@@ -276,5 +285,29 @@ theorem dense_span_one_rpow_iff (hinj : Injective lam) {δ : ℝ} (hδ : 0 < δ)
     rw [← Real.rpow_mul x.property.1, mul_div_cancel₀ _ hδ.ne']
   have := hsurj.denseRange.dense_image (ContinuousMap.compRightAlgHom_continuous ℝ ℝ h) hd
   rwa [← map_coe, map_span, himage] at this
+
+/-- For distinct exponents `λₖ ≥ δ > 0` with `∑ₖ 1 / λₖ = ∞`, every continuous function on `[0, 1]`
+that vanishes at `0` is a uniform limit of finite combinations of the powers `x ^ λₖ` alone,
+without the constant `1`. -/
+theorem exists_forall_abs_sub_sum_rpow_lt (hinj : Injective lam) {δ : ℝ} (hδ : 0 < δ)
+    (hlam : ∀ k, δ ≤ lam k) (hs : ¬Summable fun k ↦ 1 / lam k) {g : ℝ → ℝ}
+    (hg : ContinuousOn g (Icc 0 1)) (h0 : g 0 = 0) {ε : ℝ} (hε : 0 < ε) :
+    ∃ s : Finset ι, ∃ c : ι → ℝ, ∀ x ∈ Icc (0 : ℝ) 1, |g x - ∑ k ∈ s, c k * x ^ lam k| < ε := by
+  obtain ⟨v, hv, hgv⟩ := ((dense_span_one_rpow_iff hinj hδ hlam).2 hs).exists_dist_lt
+    ⟨(Set.Icc 0 1).domRestrict g, hg.domRestrict⟩ (half_pos hε)
+  obtain ⟨a, z, hz, rfl⟩ := mem_span_insert.1 hv
+  obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hz
+  have hx (x : ℝ) (hx : x ∈ Icc (0 : ℝ) 1) :
+      |g x - (a + ∑ k ∈ c.support, c k * x ^ lam k)| < ε / 2 := by
+    simpa [Real.dist_eq, Finsupp.sum] using
+      (ContinuousMap.dist_apply_le_dist (⟨x, hx⟩ : Icc (0 : ℝ) 1)).trans_lt hgv
+  -- At `x = 0` all powers and `g` vanish, so `|a| < ε / 2`.
+  have ha : |a| < ε / 2 := by
+    simpa [h0, Real.zero_rpow (hδ.trans_le (hlam _)).ne'] using hx 0 (by simp)
+  refine ⟨c.support, c, fun x hx' ↦ ?_⟩
+  calc |g x - ∑ k ∈ c.support, c k * x ^ lam k|
+      = |g x - (a + ∑ k ∈ c.support, c k * x ^ lam k) + a| := by congr 1; ring
+    _ ≤ |g x - (a + ∑ k ∈ c.support, c k * x ^ lam k)| + |a| := abs_add_le _ _
+    _ < ε := by linarith [hx x hx']
 
 end TauCeti
