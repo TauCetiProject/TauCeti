@@ -166,6 +166,66 @@ theorem isoMk_inv_hom {X Y : EquivariantModuleCat.{v} A Γ} (e : X ≃ₗ[A] Y)
     (he : ∀ (g : Γ) (x : X), e (g • x) = g • e x) : (isoMk e he).inv.hom = e.symm.toLinearMap :=
   (rfl)
 
+/-! ### Stable submodules -/
+
+/-- The kernel of an equivariant map is stable under the action. -/
+theorem Hom.smul_mem_ker {X Y : EquivariantModuleCat.{v} A Γ} (f : X ⟶ Y)
+    (g : Γ) (x : X) (hx : x ∈ LinearMap.ker f.hom) : g • x ∈ LinearMap.ker f.hom := by
+  rw [LinearMap.mem_ker, f.comm, LinearMap.mem_ker.mp hx, smul_zero]
+
+section Submodule
+
+variable (X : EquivariantModuleCat.{v} A Γ) (N : Submodule A X)
+    (hN : ∀ g : Γ, ∀ x ∈ N, g • x ∈ N)
+
+/-- A stable submodule with the restricted action. The exposed carrier is the usual subtype. -/
+@[expose]
+def submodule (hN : ∀ g : Γ, ∀ x ∈ N, g • x ∈ N) : EquivariantModuleCat.{v} A Γ :=
+  letI : DistribMulAction Γ N := N.toAddSubgroup.restrictDistribMulAction hN
+  haveI : SMulDistribClass Γ A N :=
+    ⟨fun g a x ↦ Subtype.ext (smul_distrib_smul g a x.val)⟩
+  of A Γ N
+
+/-- The equivariant inclusion of a stable submodule. -/
+def subtype : X.submodule N hN ⟶ X :=
+  homMk N.subtype fun g x ↦ N.toAddSubgroup.restrictDistribMulAction_coe_smul hN g x
+
+/-- The inclusion acts by the underlying subtype projection. -/
+theorem subtype_hom_apply (x : X.submodule N hN) :
+    (X.subtype N hN).hom x = (x : N).val := (rfl)
+
+/-- The inclusion of a stable submodule is injective. -/
+theorem subtype_hom_injective : Function.Injective (X.subtype N hN).hom := by
+  intro x y h
+  rw [subtype_hom_apply, subtype_hom_apply] at h
+  exact Subtype.ext h
+
+instance : Mono (X.subtype N hN) where
+  right_cancellation _ _ h := hom_ext <|
+    (LinearMap.cancel_left (X.subtype_hom_injective N hN)).1 congr(($h).hom)
+
+variable {X} {Y : EquivariantModuleCat.{v} A Γ} (f : Y ⟶ X) (hf : ∀ y, f.hom y ∈ N)
+
+/-- Corestrict an equivariant map whose image lies in a stable submodule. -/
+def codRestrict : Y ⟶ X.submodule N hN :=
+  homMk (f.hom.codRestrict N hf) fun g y ↦ Subtype.ext (f.comm g y)
+
+/-- The underlying value of a corestriction is the original value. -/
+theorem codRestrict_hom_apply (y : Y) :
+    ((codRestrict N hN f hf).hom y : N).val = f.hom y := (rfl)
+
+/-- The corestriction followed by the inclusion evaluates as the original map. -/
+@[simp]
+theorem subtype_codRestrict_apply (y : Y) :
+    (X.subtype N hN).hom ((codRestrict N hN f hf).hom y) = f.hom y := (rfl)
+
+/-- Composing a corestriction with the inclusion recovers the original morphism. -/
+@[reassoc (attr := simp)]
+theorem codRestrict_subtype : codRestrict N hN f hf ≫ X.subtype N hN = f :=
+  hom_ext (LinearMap.ext (subtype_codRestrict_apply N hN f hf))
+
+end Submodule
+
 /-! ### Quotients and direct sums -/
 
 -- The bodies of `quotient` and `directSum` are exposed so that their underlying modules are the
