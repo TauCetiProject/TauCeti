@@ -21,7 +21,10 @@ An injective linear map keeps the dimension of the intersection of two submodule
 For a linear map `f : V → V'` and finite-dimensional subspaces `P` of `V` and `Q` of `V'`, the
 dimensions of `P ∩ f⁻¹(Q)` and `Q + f(P)` add up to those of `P` and `Q`
 (`Submodule.finrank_inf_comap_add_finrank_sup_map`). For the identity this is the modular law for
-dimensions.
+dimensions. If `f` maps a subspace `F` into `F'`, the dimensions of the intersections with `F` and
+`F'` add up to at least those for `P` and `Q`
+(`Submodule.finrank_inf_add_finrank_inf_le_inf_comap_add_sup_map`), with equality if `P ≤ F` or
+`F' ≤ Q` (`Submodule.finrank_inf_add_finrank_inf_eq_inf_comap_add_sup_map`).
 -/
 
 public section
@@ -72,5 +75,38 @@ theorem finrank_inf_comap_add_finrank_sup_map {K V V' : Type*} [DivisionRing K] 
   have h := (f ∘ₗ P.subtype).finrank_sup_range_add_finrank_comap Q
   rwa [LinearMap.range_comp, range_subtype, comap_comp, finrank_comap_subtype, inf_comm, add_comm,
     add_comm (Module.finrank K Q)] at h
+
+section Filtered
+
+variable {K V V' : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] [AddCommGroup V']
+  [Module K V'] {f : V →ₗ[K] V'} {F : Submodule K V} {F' : Submodule K V'} (h : F ≤ F'.comap f)
+  {P : Submodule K V} {Q : Submodule K V'} [Module.Finite K P] [Module.Finite K Q]
+include h
+
+/-- Let `f` map the subspace `F` into `F'`. Passing from `P` and `Q` to `P ∩ f⁻¹(Q)` and `Q + f(P)`
+does not lower the sum of the dimensions of the intersections with `F` and `F'`. -/
+theorem finrank_inf_add_finrank_inf_le_inf_comap_add_sup_map :
+    Module.finrank K ↥(P ⊓ F) + Module.finrank K ↥(Q ⊓ F') ≤
+      Module.finrank K ↥(P ⊓ Q.comap f ⊓ F) + Module.finrank K ↥((Q ⊔ P.map f) ⊓ F') := by
+  rw [← finrank_inf_comap_add_finrank_sup_map f (P ⊓ F) (Q ⊓ F'), comap_inf, inf_inf_inf_comm,
+    inf_eq_left.2 h]
+  exact Nat.add_le_add_left (finrank_mono (le_inf (sup_le_sup inf_le_left (map_mono inf_le_left))
+    (sup_le inf_le_right (map_le_iff_le_comap.2 (inf_le_right.trans h))))) _
+
+/-- Let `f` map the subspace `F` into `F'`, and let `P ≤ F` or `F' ≤ Q`. Passing from `P` and `Q` to
+`P ∩ f⁻¹(Q)` and `Q + f(P)` does not change the sum of the dimensions of the intersections with `F`
+and `F'`. -/
+theorem finrank_inf_add_finrank_inf_eq_inf_comap_add_sup_map (hPQ : P ≤ F ∨ F' ≤ Q) :
+    Module.finrank K ↥(P ⊓ F) + Module.finrank K ↥(Q ⊓ F') =
+      Module.finrank K ↥(P ⊓ Q.comap f ⊓ F) + Module.finrank K ↥((Q ⊔ P.map f) ⊓ F') := by
+  rw [← finrank_inf_comap_add_finrank_sup_map f (P ⊓ F) (Q ⊓ F'), comap_inf, inf_inf_inf_comm,
+    inf_eq_left.2 h]
+  rcases hPQ with hP | hQ
+  · rw [inf_eq_left.2 hP, sup_comm Q, sup_comm (Q ⊓ F'),
+      sup_inf_assoc_of_le _ (map_le_iff_le_comap.2 (hP.trans h))]
+  · rw [inf_eq_right.2 hQ, inf_eq_right.2 (hQ.trans le_sup_left),
+      sup_eq_left.2 (map_le_iff_le_comap.2 (inf_le_right.trans h))]
+
+end Filtered
 
 end Submodule

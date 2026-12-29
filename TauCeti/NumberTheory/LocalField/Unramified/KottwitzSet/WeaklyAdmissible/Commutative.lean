@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 import TauCeti.Algebra.AlgebraicGroup.WeaklyAdmissible.Commutative
 
 /-!
-# Weakly admissible pairs for commutative groups and elliptic tori over a local field
+# Weakly admissible pairs for commutative groups over a local field
 
 Let `E` be a nonarchimedean local field, `Breve E` the completion of its maximal unramified
 extension and `K` an extension of `Breve E`. This file states the criteria of
@@ -19,9 +19,13 @@ fixed field is `E`.
 
 Let `T` be a commutative affine group over `E`, for instance a torus which may be ramified. A pair
 of `b ∈ T(Breve E)` and a cocharacter `l` of `T` over `K` is weakly admissible if and only if
-`⟨χ, l⟩ = v(χ(b))` for the characters `χ` of `T` over `E`. If `T` is an elliptic maximal torus of a
-reductive group `G`, then `l` has a conjugate in `G` which is weakly admissible for `b` if and only
-if `⟨ψ, l⟩ = v(ψ(b))` for the characters `ψ` of `G` over `E`.
+`⟨χ, l⟩ = v(χ(b))` for the characters `χ` of `T` over `E`.
+
+Let `T → G` be a homomorphism to an affine group `G` over `E` such that every character of `T` over
+`E` has a nonzero power which comes from a character of `G`. Then `l` has a conjugate in `G` which
+is weakly admissible for `b` if and only if `⟨ψ, l⟩ = v(ψ(b))` for the characters `ψ` of `G` over
+`E`. The motivating example is an elliptic maximal torus `T` of a reductive group `G`. The
+hypothesis on characters is assumed here; it is not proved for elliptic tori.
 
 ## Main results
 
@@ -63,13 +67,14 @@ theorem isWeaklyAdmissiblePair_iff_forall_groupLike :
   TauCeti.isWeaklyAdmissiblePair_iff_forall_groupLike (discreteNormalization_frobenius E)
     fun _ ↦ frobenius_eq_self_iff.1
 
-/-- **Nonemptiness of the weakly admissible locus for elliptic tori.** Let `T → G` be a homomorphism
-from a commutative affine group, given by the morphism `φ` of coordinate rings, such that every
-character of `T` over `E` has a nonzero power which comes from a character of `G`. This holds for
-the elliptic maximal tori of reductive groups. Let `b ∈ T(Breve E)` and let `l` be a cocharacter of
-`T` over `K`. Some conjugate of `l` by a point of `G` over `K` forms a weakly admissible pair with
-the image of `b` in `G` if and only if, for every character `ψ` of `G` over `E`, the pairing of `l`
-with `ψ` is the additive valuation of `ψ(b)`. -/
+/-- **Nonemptiness of the weakly admissible locus.** Let `T → G` be a homomorphism from a
+commutative affine group, given by the morphism `φ` of coordinate rings, such that every character
+of `T` over `E` has a nonzero power which comes from a character of `G`. The motivating example is
+an elliptic maximal torus of a reductive group; the hypothesis is not proved for it here.
+Let `b ∈ T(Breve E)` and let `l` be a cocharacter of `T` over `K`. Some conjugate of `l` by a point
+of `G` over `K` forms a weakly admissible pair with the image of `b` in `G` if and only if, for
+every character `ψ` of `G` over `E`, the pairing of `l` with `ψ` is the additive valuation of
+`ψ(b)`. -/
 theorem exists_isWeaklyAdmissiblePair_conjCocharacter_iff {H' : Type*} [CommRing H']
     [HopfAlgebra E H'] (φ : H' →ₐc[E] H)
     (hφ : ∀ χ : GroupLike E H, ∃ n ≠ 0, ∃ ψ : GroupLike E H', φ ψ.val = (χ ^ n).val) :

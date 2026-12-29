@@ -26,6 +26,7 @@ import TauCeti.LinearAlgebra.Dimension.Intersection
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 import TauCeti.LinearAlgebra.Quotient.Subquotient
+import TauCeti.Order.Directed
 import TauCeti.Order.Monotone.FiberCard
 
 /-!
@@ -196,29 +197,6 @@ theorem hodgeNumber_comap_subtype_eq (hFil : Antitone Fil) {a b : ℤ} (hab : a 
     (fun i hi ↦ by rw [ha i hi]) (fun i hi ↦ by rw [hb i hi])]
   simp only [h]
 
-omit [FiniteDimensional K V] in
-/-- Let `f` map the subspace `F` into `F'`. Passing from `P` and `Q` to `P ∩ f⁻¹(Q)` and `Q + f(P)`
-does not lower the sum of the dimensions of the intersections with `F` and `F'`. -/
-private theorem finrank_inf_add_finrank_inf_le {V' : Type*} [AddCommGroup V'] [Module K V']
-    [FiniteDimensional K V] [FiniteDimensional K V'] {f : V →ₗ[K] V'} {F : Submodule K V}
-    {F' : Submodule K V'} (h : F ≤ F'.comap f) (P : Submodule K V) (Q : Submodule K V') :
-    finrank K ↥(P ⊓ F) + finrank K ↥(Q ⊓ F') ≤
-        finrank K ↥(P ⊓ Q.comap f ⊓ F) + finrank K ↥((Q ⊔ P.map f) ⊓ F') ∧
-      (F = ⊤ ∨ F' = ⊥ → finrank K ↥(P ⊓ F) + finrank K ↥(Q ⊓ F') =
-        finrank K ↥(P ⊓ Q.comap f ⊓ F) + finrank K ↥((Q ⊔ P.map f) ⊓ F')) := by
-  have hinf : P ⊓ F ⊓ (Q ⊓ F').comap f = P ⊓ Q.comap f ⊓ F :=
-    le_antisymm (fun x ⟨⟨hP, hF⟩, hQ⟩ ↦ ⟨⟨hP, hQ.1⟩, hF⟩)
-      fun x ⟨⟨hP, hQ⟩, hF⟩ ↦ ⟨⟨hP, hF⟩, hQ, h hF⟩
-  have hsup : Q ⊓ F' ⊔ (P ⊓ F).map f ≤ (Q ⊔ P.map f) ⊓ F' :=
-    sup_le (inf_le_inf_right _ le_sup_left) (Submodule.map_le_iff_le_comap.2 fun x hx ↦
-      ⟨Submodule.mem_sup_right (Submodule.mem_map_of_mem hx.1), h hx.2⟩)
-  rw [← (P ⊓ F).finrank_inf_comap_add_finrank_sup_map f (Q ⊓ F'), hinf]
-  refine ⟨Nat.add_le_add_left (Submodule.finrank_mono hsup) _, ?_⟩
-  rintro (rfl | rfl)
-  · rw [inf_top_eq P, sup_comm Q, sup_comm (Q ⊓ _), sup_inf_assoc_of_le _
-      (Submodule.map_le_iff_le_comap.2 (le_top.trans h))]
-  · rw [le_bot_iff.1 (hsup.trans (inf_bot_eq _).le), inf_bot_eq]
-
 /-- **The Hodge numbers of subspaces are supermodular along filtered maps.** Let `f : V → V'` map
 `Filⁱ` into `Fil'ⁱ`, where both filtrations are decreasing, `Fil` is exhaustive and `Fil'` is
 separated, and let `P` and `Q` be subspaces of `V` and `V'`. The Hodge numbers of the filtrations
@@ -234,7 +212,7 @@ theorem hodgeNumber_comap_add_le {V' : Type*} [AddCommGroup V'] [Module K V']
   obtain ⟨a₀, ha₀⟩ := htop
   obtain ⟨b₀, hb₀⟩ := hbot
   obtain ⟨b₁, hb₁⟩ := Submodule.exists_forall_inf_eq_inf_iInf_of_antitone ⊤ Fil hFil
-  obtain ⟨a₁, ha₁⟩ := exists_forall_le_eq_of_antitone hFil'
+  obtain ⟨a₁, ha₁⟩ := hFil'.exists_forall_le_eq
   -- common bounds `a ≤ b` for the jumps of the two filtrations
   obtain ⟨a, haa₀, haa₁⟩ : ∃ a, a ≤ a₀ ∧ a ≤ a₁ := ⟨_, min_le_left _ _, min_le_right _ _⟩
   obtain ⟨b, hb₀b, hb₁b, hab⟩ : ∃ b, b₀ ≤ b ∧ b₁ ≤ b ∧ a ≤ b :=
@@ -246,10 +224,12 @@ theorem hodgeNumber_comap_add_le {V' : Type*} [AddCommGroup V'] [Module K V']
   have hb (i) (hi : b ≤ i) : Fil i = Fil b := by
     simpa using (hb₁ i (hb₁b.trans hi)).trans (hb₁ b hb₁b).symm
   have hb' (i) (hi : b ≤ i) : Fil' i = Fil' b := by rw [hbot i hi, hbot b le_rfl]
-  have hdim (i) := finrank_inf_add_finrank_inf_le (hf i) P Q
-  have hdima := (hdim a).2 (.inl (htop a le_rfl))
-  have hdimb := (hdim b).2 (.inr (hbot b le_rfl))
-  have hsum := sum_le_sum fun i (_ : i ∈ Ioc a b) ↦ (hdim i).1
+  have hdima := Submodule.finrank_inf_add_finrank_inf_eq_inf_comap_add_sup_map (hf a) (P := P)
+    (Q := Q) (.inl ((htop a le_rfl).symm ▸ le_top))
+  have hdimb := Submodule.finrank_inf_add_finrank_inf_eq_inf_comap_add_sup_map (hf b) (P := P)
+    (Q := Q) (.inr ((hbot b le_rfl).symm ▸ bot_le))
+  have hsum := sum_le_sum fun i (_ : i ∈ Ioc a b) ↦
+    Submodule.finrank_inf_add_finrank_inf_le_inf_comap_add_sup_map (hf i) (P := P) (Q := Q)
   rw [sum_add_distrib, sum_add_distrib] at hsum
   rw [hodgeNumber_comap_subtype_eq hFil hab ha hb, hodgeNumber_comap_subtype_eq hFil hab ha hb,
     hodgeNumber_comap_subtype_eq hFil' hab ha' hb', hodgeNumber_comap_subtype_eq hFil' hab ha' hb']

@@ -11,7 +11,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Semilinear.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.RingTheory.Isocrystal.WeaklyAdmissible.Basic
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Tower
+import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 
 /-!
@@ -56,7 +58,9 @@ only a rational form of the equality of Kottwitz invariants.
   `TauCeti.isWeaklyAdmissiblePair_conjCocharacter_iff_of_mem_parabolic`: invariance under
   conjugation.
 * `TauCeti.IsWeaklyAdmissiblePair.mapDomain`: functoriality in the group.
-* `TauCeti.IsWeaklyAdmissiblePair.eq_neg_log_of_groupLike`: the necessary condition on characters.
+* `TauCeti.IsWeaklyAdmissiblePair.eq_neg_log_of_groupLike`,
+  `TauCeti.IsWeaklyAdmissiblePair.apply_one_tmul_eq_T`: the necessary condition on characters, for
+  a given pairing `n` of `l` with `χ`, and as a formula for the value of `l` at `χ`.
 
 ## References
 
@@ -169,6 +173,16 @@ theorem eq_neg_log_of_groupLike (hv : ∀ x, v (σ x) = v x) (h : IsWeaklyAdmiss
   have hdet : e.toMatrix (Comodule.semilinearEndOfPoint E σ b ∘ e) () () = b.ofConv χ.val := by
     simp [Basis.toMatrix_apply, e, Comodule.endOfPoint_groupLike]
   simpa [Matrix.det_unique, hdet] using hWA
+
+/-- **The rational Kottwitz equality as a formula for `l (1 ⊗ χ)`.** Let `σ` preserve the valuation
+`v` and let `(b, l)` be weakly admissible. Then `l` maps every character `χ` over `E` to `T n`,
+where `n` is the additive valuation of `χ(b)`. -/
+theorem apply_one_tmul_eq_T (hv : ∀ x, v (σ x) = v x) (h : IsWeaklyAdmissiblePair v σ b l)
+    (χ : GroupLike E H) :
+    l (1 ⊗ₜ χ.val) = LaurentPolynomial.T (-WithZero.log (v (b.ofConv χ.val))) := by
+  obtain ⟨n, hn⟩ := l.exists_apply_groupLike_eq_T (groupLikeBaseChange χ)
+  rw [val_groupLikeBaseChange] at hn
+  rw [hn, ← h.eq_neg_log_of_groupLike hv χ hn]
 
 end IsWeaklyAdmissiblePair
 

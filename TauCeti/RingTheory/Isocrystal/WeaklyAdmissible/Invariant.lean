@@ -18,8 +18,10 @@ import TauCeti.Order.HarderNarasimhan.Basic
 Let `(N, Φ)` be an isocrystal over `L` with a filtration `Fil` of `K ⊗ N`. The `Φ`-stable subspaces
 of `N` form a lattice, on which the dimension is modular and the degree `t_H - t_N` is supermodular.
 So there is a Harder–Narasimhan theory: if some stable subspace has positive degree, there is a
-unique largest one among those of maximal slope. Because it is unique, it is stable under all
-endomorphisms of `N` that commute with `Φ` and preserve `Fil`.
+unique largest one `c` among those of maximal slope. Let `f` be an endomorphism of `N` that commutes
+with `Φ` and preserves `Fil`. The dimensions of `c ⊓ f⁻¹ c` and `c ⊔ f c` add up to twice that of
+`c`, and their degrees to at least twice that of `c`. As `c` has maximal slope and is the largest
+such subspace, `c ⊔ f c = c`, so `c` is stable under `f`.
 
 Therefore weak admissibility only has to be tested on the `Φ`-stable subspaces which are also stable
 under a given set of such endomorphisms. If many endomorphisms are available, few subspaces remain.

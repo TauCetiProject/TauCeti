@@ -29,6 +29,9 @@ and a directed family is what a descending filtration supplies.
 A downward-directed family of sets need not attain its intersection, but it does as soon as one
 member is finite: a member with the fewest elements lies inside every other member.
 
+An antitone family in a partial order in which every nonempty subset has a maximal element is
+constant below some index. The index need not be directed.
+
 ## Main results
 
 * `Directed.of_forall_exists`: a family mutually cofinal with a directed family is directed.
@@ -36,6 +39,8 @@ member is finite: a member with the fewest elements lies inside every other memb
   `WellFoundedLT` and an `OrderInfSet` structure attains its infimum.
 * `Directed.exists_eq_iInter_of_finite`: a downward-directed family of sets with a finite member
   has a member equal to its intersection.
+* `Antitone.exists_forall_le_eq`: an antitone family in a partial order with `WellFoundedGT` is
+  constant below some index.
 -/
 
 public section
@@ -86,3 +91,11 @@ theorem Directed.exists_eq_iInter_of_finite {ι α : Type*} {S : ι → Set α}
   obtain ⟨k, hik, hjk⟩ := hS i j
   rw [← (hfin.subset hik).eq_of_subset_of_encard_le hik (hle k)]
   exact hjk
+
+/-- An antitone family with values in a partial order satisfying the ascending chain condition is
+constant below some index. For families indexed by `ℕ` going up, Mathlib has
+`WellFoundedGT.monotone_chain_condition`. -/
+theorem Antitone.exists_forall_le_eq {ι α : Type*} [Preorder ι] [Nonempty ι] [PartialOrder α]
+    [WellFoundedGT α] {f : ι → α} (hf : Antitone f) : ∃ a, ∀ i ≤ a, f i = f a := by
+  obtain ⟨_, ⟨a, rfl⟩, ha⟩ := wellFounded_gt.has_min (Set.range f) (Set.range_nonempty f)
+  exact ⟨a, fun i hi ↦ ((hf hi).eq_of_not_lt (ha _ ⟨i, rfl⟩)).symm⟩

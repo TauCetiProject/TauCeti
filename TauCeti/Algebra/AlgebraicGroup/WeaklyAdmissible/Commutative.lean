@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.WeaklyAdmissible.Basic
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Basic
+import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 import TauCeti.Algebra.Coalgebra.Cocommutative
 import TauCeti.Algebra.Coalgebra.Comodule.Convolution.BaseChange
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Submodule
@@ -15,7 +17,7 @@ import TauCeti.Algebra.TensorProduct.Galois
 import TauCeti.RingTheory.Isocrystal.WeaklyAdmissible.Invariant
 
 /-!
-# Weakly admissible pairs for commutative groups and elliptic tori
+# Weakly admissible pairs for commutative groups
 
 Let `T = Spec H` be a commutative affine group over a field `E`. Let `L / E` be a field extension
 with a valuation `v` with values in `ℤᵐ⁰` and an automorphism `σ` which preserves `v` and has fixed
@@ -28,30 +30,32 @@ character `χ` of `T` over `E`, where `v` is written additively. The group `T` n
 `L`. For groups which split over `L` there is also a criterion in terms of the characters over `L`
 (`TauCeti.MultiplicativeType.isWeaklyAdmissiblePair_iff_cocharacterAverage_eq`).
 
-The necessity holds for all affine groups. For the sufficiency let `V` be a representation. As `T`
-is commutative, the functionals on `H` act on `V` by endomorphisms of the representation. Their
-scalar extensions commute with the semilinear map `Φ = b ∘ (σ ⊗ id)` and preserve the weight
-filtration of `l`. By `LinearMap.isWeaklyAdmissible_of_forall_invariant` it suffices to consider
-the `Φ`-stable subspaces `W` of `L ⊗[E] V` which are stable under these endomorphisms. Such a `W` is
-stable under all points of `T` over `L`, in particular under `b⁻¹`, and therefore under `σ ⊗ id`. So
-`W` is the scalar extension of a subrepresentation of `V`, and its Hodge number and its Newton
-number are the two sides of the equality for the determinant character of this subrepresentation.
+The necessity holds for all affine groups (`TauCeti.IsWeaklyAdmissiblePair.apply_one_tmul_eq_T`).
+For the sufficiency let `V` be a representation. As `T` is commutative, the functionals on `H` act
+on `V` by endomorphisms of the representation. Their scalar extensions commute with the semilinear
+map `Φ = b ∘ (σ ⊗ id)` and preserve the weight filtration of `l`. By
+`LinearMap.isWeaklyAdmissible_of_forall_invariant` it suffices to consider the `Φ`-stable subspaces
+`W` of `L ⊗[E] V` which are stable under these endomorphisms. Such a `W` is stable under all points
+of `T` over `L`, in particular under `b⁻¹`, and therefore under `σ ⊗ id`. So `W` is the scalar
+extension of a subrepresentation of `V`, and its Hodge number and its Newton number are the two
+sides of the equality for the determinant character of this subrepresentation.
 
-## Elliptic tori
+## Pairs in a larger group
 
 Let `T → G` be a homomorphism to an affine group `G` over `E` such that every character of `T` over
-`E` has a nonzero power which comes from a character of `G`. An example is a maximal torus `T` of a
-reductive group `G` which is elliptic, that is, anisotropic modulo the center of `G`. The image of
-`(b, l)` in `G` is then weakly admissible if and only if `⟨ψ, l⟩ = v(ψ(b))` for the characters `ψ`
-of `G` over `E`. This condition does not change if `l` is conjugated in `G`, and it is necessary for
-every pair in `G`. So it decides whether a conjugate of `l` is weakly admissible for `b`, that is,
-whether the weakly admissible locus in the flag variety of `l` has a point over `K`.
+`E` has a nonzero power which comes from a character of `G`. The motivating example is a maximal
+torus `T` of a reductive group `G` which is elliptic, that is, anisotropic modulo the center of `G`.
+The hypothesis on characters is assumed here; it is not proved for elliptic tori. The image of
+`(b, l)` in `G` is then weakly admissible if and only if `⟨ψ, l⟩ = v(ψ(b))` for the characters `ψ` of `G`
+over `E`. This condition does not change if `l` is conjugated in `G`, and it is necessary for every
+pair in `G`. So it decides whether a conjugate of `l` is weakly admissible for `b`, that is, whether
+the weakly admissible locus in the flag variety of `l` has a point over `K`.
 
 ## Main results
 
 * `TauCeti.isWeaklyAdmissiblePair_iff_forall_groupLike`: the criterion for commutative groups.
 * `TauCeti.isWeaklyAdmissiblePair_of_forall_isOfFinOrder`: if all characters over `E` have finite
-  order, for instance if `T` is an anisotropic torus, every pair is weakly admissible.
+  order, every pair is weakly admissible. The motivating example is an anisotropic torus.
 * `TauCeti.isWeaklyAdmissiblePair_mapDomain_iff`: the criterion for the image in `G`.
 * `TauCeti.exists_isWeaklyAdmissiblePair_conjCocharacter_iff`: the criterion for the existence of a
   weakly admissible conjugate of `l` in `G`.
@@ -77,20 +81,13 @@ variable {E L K H : Type*} [Field E] [Field L] [Algebra E L] [Field K] [Algebra 
   [CommRing H] [HopfAlgebra E H] {v : Valuation L ℤᵐ⁰} {σ : L ≃ₐ[E] L}
   {b : WithConv (H →ₐ[E] L)} {l : K ⊗[E] H →ₐc[K] LaurentPolynomial K}
 
-/-- A cocharacter over `K` maps every character over `E` to a monomial. -/
-private theorem exists_apply_one_tmul_eq_T {H : Type*} [CommRing H] [Bialgebra E H]
-    (l : K ⊗[E] H →ₐc[K] LaurentPolynomial K) (χ : GroupLike E H) :
-    ∃ n : ℤ, l (1 ⊗ₜ χ.val) = LaurentPolynomial.T n := by
-  obtain ⟨n, hn⟩ := LaurentPolynomial.isGroupLikeElem_iff_mem_range_T.1
-    (((isGroupLikeElem_one_tmul_iff χ.val).2 χ.isGroupLikeElem_val).map l)
-  exact ⟨n, hn.symm⟩
-
 /-- If the equality `⟨χ, l⟩ = v(χ(b))` holds for a nonzero power of a character, it holds for the
 character. -/
 private theorem apply_one_tmul_eq_T_of_pow {χ : GroupLike E H} {n : ℕ} (hn : n ≠ 0)
     (h : l (1 ⊗ₜ (χ ^ n).val) = .T (-WithZero.log (v (b.ofConv (χ ^ n).val)))) :
     l (1 ⊗ₜ χ.val) = .T (-WithZero.log (v (b.ofConv χ.val))) := by
-  obtain ⟨m, hm⟩ := exists_apply_one_tmul_eq_T l χ
+  obtain ⟨m, hm⟩ := l.exists_apply_groupLike_eq_T (groupLikeBaseChange χ)
+  rw [val_groupLikeBaseChange] at hm
   have hpow : (1 : K) ⊗ₜ[E] (χ ^ n).val = (1 ⊗ₜ χ.val) ^ n := by simp
   rw [hpow, map_pow, hm, LaurentPolynomial.T_pow, GroupLike.val_pow, map_pow, map_pow,
     WithZero.log_pow, nsmul_eq_mul, ← mul_neg] at h
@@ -127,14 +124,6 @@ private theorem hodgeNumber_eq_newtonNumber_of_forall_groupLike (hv : ∀ x, v (
   rw [Comodule.newtonNumber_semilinearEndOfPoint hv (finBasis E V)]
   exact l.hodgeNumber_towerWeightFiltration (finBasis E V)
     (h ⟨_, Comodule.isGroupLikeElem_det_coefficientMatrix (finBasis E V)⟩)
-
-/-- The necessity of the criterion, for all affine groups. -/
-private theorem IsWeaklyAdmissiblePair.apply_one_tmul_eq_T {H : Type*} [CommRing H]
-    [Bialgebra E H] {b : WithConv (H →ₐ[E] L)} {l : K ⊗[E] H →ₐc[K] LaurentPolynomial K}
-    (h : IsWeaklyAdmissiblePair v (σ : L →ₐ[E] L) b l) (hv : ∀ x, v (σ x) = v x)
-    (χ : GroupLike E H) : l (1 ⊗ₜ χ.val) = .T (-WithZero.log (v (b.ofConv χ.val))) := by
-  obtain ⟨n, hn⟩ := exists_apply_one_tmul_eq_T l χ
-  rw [hn, ← h.eq_neg_log_of_groupLike hv χ hn]
 
 variable [Coalgebra.IsCocomm E H] (hv : ∀ x, v (σ x) = v x)
   (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap E L))
@@ -194,20 +183,20 @@ theorem isWeaklyAdmissiblePair_iff_forall_groupLike :
   ⟨fun h ↦ h.apply_one_tmul_eq_T hv, fun h ↦ isWeaklyAdmissiblePair_iff.2 fun _ _ ↦
     isWeaklyAdmissible_of_forall_groupLike hv hσ h _⟩
 
-/-- If all characters over `E` of a commutative affine group have finite order, for instance if the
-group is an anisotropic torus, then every pair is weakly admissible. -/
+/-- If all characters over `E` of a commutative affine group have finite order, then every pair
+is weakly admissible. The motivating example is an anisotropic torus. -/
 theorem isWeaklyAdmissiblePair_of_forall_isOfFinOrder (h : ∀ χ : GroupLike E H, IsOfFinOrder χ) :
     IsWeaklyAdmissiblePair v (σ : L →ₐ[E] L) b l :=
   (isWeaklyAdmissiblePair_iff_forall_groupLike hv hσ).2 fun χ ↦ by
     obtain ⟨n, hn, hχ⟩ := isOfFinOrder_iff_pow_eq_one.1 (h χ)
     exact apply_one_tmul_eq_T_of_pow hn.ne' (by simp [hχ, ← Algebra.TensorProduct.one_def])
 
-/-- **Weak admissibility for elliptic tori.** Let `T → G` be a homomorphism from a commutative
-affine group, given by the morphism `φ` of coordinate rings, such that every character of `T` over
-`E` has a nonzero power which comes from a character of `G`. This holds for the elliptic maximal
-tori of reductive groups. The image in `G` of a pair `(b, l)` of `T` is weakly admissible if and
-only if, for every character `ψ` of `G` over `E`, the pairing of `l` with `ψ` is the additive
-valuation of `ψ(b)`. -/
+/-- **Weak admissibility of the image in a larger group.** Let `T → G` be a homomorphism from a
+commutative affine group, given by the morphism `φ` of coordinate rings, such that every character
+of `T` over `E` has a nonzero power which comes from a character of `G`. The motivating example is
+an elliptic maximal torus of a reductive group; the hypothesis is not proved for it here.
+The image in `G` of a pair `(b, l)` of `T` is weakly admissible if and only if, for every character
+`ψ` of `G` over `E`, the pairing of `l` with `ψ` is the additive valuation of `ψ(b)`. -/
 theorem isWeaklyAdmissiblePair_mapDomain_iff {H' : Type*} [CommRing H'] [Bialgebra E H']
     (φ : H' →ₐc[E] H)
     (hφ : ∀ χ : GroupLike E H, ∃ n ≠ 0, ∃ ψ : GroupLike E H', φ ψ.val = (χ ^ n).val) :
@@ -219,7 +208,7 @@ theorem isWeaklyAdmissiblePair_mapDomain_iff {H' : Type*} [CommRing H'] [Bialgeb
   obtain ⟨n, hn, ψ, hψ⟩ := hφ χ
   exact apply_one_tmul_eq_T_of_pow hn (hψ ▸ h ψ)
 
-/-- **Nonemptiness of the weakly admissible locus for elliptic tori.** Let `T → G` be as in
+/-- **Nonemptiness of the weakly admissible locus.** Let `T → G` be as in
 `TauCeti.isWeaklyAdmissiblePair_mapDomain_iff`, let `b ∈ T(L)` and let `l` be a cocharacter of `T`.
 Some conjugate of `l` by a point of `G` over `K` forms a weakly admissible pair with the image of
 `b` in `G` if and only if, for every character `ψ` of `G` over `E`, the pairing of `l` with `ψ` is
