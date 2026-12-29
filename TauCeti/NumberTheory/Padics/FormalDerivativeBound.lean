@@ -34,7 +34,7 @@ multiplied by `n!`, has norm at most `p ^ (log_p(n) + 1 - n γ)`, where `γ = 1 
 and the logarithm is the natural-number logarithm. -/
 theorem norm_factorial_mul_coeff_le_of_rescale {p : ℕ} [Fact p.Prime]
     {K : Type*} [SeminormedCommRing K] [NormOneClass K] [NormMulClass K] [NormedAlgebra ℚ_[p] K]
-    [IsUltrametricDist K] (y : PowerSeries K) {h : PowerSeries K} (hy : constantCoeff y = 0)
+    [IsUltrametricDist K] {y h : PowerSeries K} {hy : constantCoeff y = 0}
     (hh : h ∈ substSubring (Subring.unitClosedBall K) y hy)
     {c : K} {ρ : ℝ} (hc : (p : ℝ) ^ (-ρ) ≤ ‖c‖) (n : ℕ)
     (hscaled : ∀ k ≤ n, ‖coeff k (rescale c y)‖ ≤ 1) :
@@ -79,16 +79,17 @@ factorial-scaled coefficient of `h` also has norm at most `p ^ (log_p(n) + 1 - n
 `γ = 1 / (p - 1) - ρ` and the logarithm is the natural-number logarithm. -/
 theorem norm_factorial_mul_coeff_le_min_of_rescale {p : ℕ} [Fact p.Prime]
     {K : Type*} [SeminormedCommRing K] [NormOneClass K] [NormMulClass K] [NormedAlgebra ℚ_[p] K]
-    [IsUltrametricDist K] (y : PowerSeries K) {h : PowerSeries K} (hy : constantCoeff y = 0)
-    (hd : ∀ f ∈ substSubring (Subring.unitClosedBall K) y hy,
-      derivative f ∈ substSubring (Subring.unitClosedBall K) y hy)
+    [IsUltrametricDist K] {y h : PowerSeries K} {hy : constantCoeff y = 0}
+    (hd : Set.MapsTo (derivative (R := K))
+      (substSubring (Subring.unitClosedBall K) y hy : Set (PowerSeries K))
+      (substSubring (Subring.unitClosedBall K) y hy : Set (PowerSeries K)))
     (hh : h ∈ substSubring (Subring.unitClosedBall K) y hy)
     {c : K} {ρ : ℝ} (hc : (p : ℝ) ^ (-ρ) ≤ ‖c‖) (n : ℕ)
     (hscaled : ∀ k ≤ n, ‖coeff k (rescale c y)‖ ≤ 1) :
     ‖(n.factorial : K) * coeff n h‖ ≤ min 1 ((p : ℝ) ^
       ((Nat.log p n + 1 : ℝ) - (n : ℝ) * (1 / ((p : ℝ) - 1) - ρ))) :=
   le_min (Subring.mem_unitClosedBall.mp
-    (factorial_mul_coeff_mem_of_mapsTo_derivative (fun f hf ↦ hd f hf) hh n))
-    (norm_factorial_mul_coeff_le_of_rescale y hy hh hc n hscaled)
+    (factorial_mul_coeff_mem_of_mapsTo_derivative hd hh n))
+    (norm_factorial_mul_coeff_le_of_rescale hh hc n hscaled)
 
 end PowerSeries

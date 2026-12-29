@@ -30,6 +30,8 @@ isogenies of elliptic curves:
   `𝒪`, and linear coefficient in `𝒪` whenever `coeff 1 y ∈ 𝒪`.
 * `PowerSeries.coeff_two_mem_of_mem_substSubring`: if moreover `coeff 1 y` is right-regular, an
   element of `𝒪⟦y⟧` with vanishing linear coefficient has quadratic coefficient in `𝒪`.
+* `PowerSeries.factorial_mul_coeff_mem_of_mapsTo_derivative`: if `𝒪⟦y⟧` is stable under
+  `PowerSeries.derivative`, then `n! * coeff n f ∈ 𝒪` for every `f ∈ 𝒪⟦y⟧`.
 * `PowerSeries.subst_map_subtype_injective`: for `y ≠ 0` over a ring without zero divisors,
   `g ↦ g (y)` is injective on `𝒪⟦X⟧`.
 * `PowerSeries.subst_mem_substSubring` and `PowerSeries.rescale_mem_substSubring`: if `h ∈ 𝒪⟦y⟧`
