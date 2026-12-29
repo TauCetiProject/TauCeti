@@ -20,6 +20,9 @@ pairs has zero morphisms. It is preadditive or `R`-linear when `C` is. If `C` is
 preadditive and `G` is an additive monoid, then `(X, g) ⊗ (Y, h) = (X ⊗ Y, g + h)` makes it a
 monoidal category.
 
+A functor that preserves zero morphisms acts on homogeneous objects and keeps the degrees
+(`TauCeti.HomogeneousObject.mapFunctor`).
+
 When `C` has a zero object, this category is equivalent to the full subcategory of the `G`-graded
 objects of `C` on the objects concentrated in one degree. The definition here needs neither zero
 objects nor coproducts in `C`. The equivalence is not proved in this file.
@@ -29,7 +32,7 @@ public section
 
 open CategoryTheory MonoidalCategory
 
-universe v u w
+universe v v' v'' u u' u'' w
 
 namespace TauCeti
 
@@ -109,6 +112,48 @@ instance : (forget C G).Faithful where
 
 instance : (forget C G).PreservesZeroMorphisms where
 
+section MapFunctor
+
+variable {D : Type u'} [Category.{v'} D] [Limits.HasZeroMorphisms D]
+
+variable (G) in
+/-- The functor on homogeneous objects given by a functor `F` that preserves zero morphisms: it
+applies `F` and keeps the degrees. -/
+@[expose, simps]
+def mapFunctor (F : C ⥤ D) [F.PreservesZeroMorphisms] :
+    HomogeneousObject C G ⥤ HomogeneousObject D G where
+  obj X := ⟨F.obj X.obj, X.deg⟩
+  map f := ⟨F.map f.hom, fun h => by rw [f.hom_eq_zero h, F.map_zero]⟩
+  map_id X := hom_ext (F.map_id X.obj)
+  map_comp f g := hom_ext (F.map_comp f.hom g.hom)
+
+variable (F : C ⥤ D) [F.PreservesZeroMorphisms]
+
+/-- Applying a functor to homogeneous objects and forgetting the degree agree in either order. -/
+theorem mapFunctor_comp_forget : mapFunctor G F ⋙ forget D G = forget C G ⋙ F := (rfl)
+
+variable (C G) in
+@[simp]
+theorem mapFunctor_id : mapFunctor G (𝟭 C) = 𝟭 (HomogeneousObject C G) := (rfl)
+
+theorem mapFunctor_comp {E : Type u''} [Category.{v''} E] [Limits.HasZeroMorphisms E] (F' : D ⥤ E)
+    [F'.PreservesZeroMorphisms] : mapFunctor G (F ⋙ F') = mapFunctor G F ⋙ mapFunctor G F' := (rfl)
+
+instance : (mapFunctor G F).PreservesZeroMorphisms where
+  map_zero _ _ := hom_ext (F.map_zero _ _)
+
+instance [F.Faithful] : (mapFunctor G F).Faithful where
+  map_injective h := hom_ext (F.map_injective (congrArg Hom.hom h))
+
+instance [F.Full] : (mapFunctor G F).Full where
+  map_surjective {X Y} g := by
+    by_cases h : X.deg = Y.deg
+    · exact ⟨homMk (F.preimage g.hom) h, hom_ext (F.map_preimage g.hom)⟩
+    · exact ⟨0, (subsingleton_hom_of_deg_ne (X := (mapFunctor G F).obj X)
+        (Y := (mapFunctor G F).obj Y) h).elim _ _⟩
+
+end MapFunctor
+
 end HasZeroMorphisms
 
 /-! ### The linear structure -/
@@ -162,6 +207,18 @@ instance : Linear R (HomogeneousObject C G) where
   comp_smul _ _ _ _ _ _ := hom_ext (Linear.comp_smul _ _ _ _ _ _)
 
 instance : (forget C G).Linear R where
+
+section MapFunctor
+
+variable {D : Type u'} [Category.{v'} D] [Preadditive D] (F : C ⥤ D)
+
+instance [F.Additive] : (mapFunctor G F).Additive where
+  map_add := hom_ext F.map_add
+
+instance [Linear R D] [F.PreservesZeroMorphisms] [F.Linear R] : (mapFunctor G F).Linear R where
+  map_smul f r := hom_ext (F.map_smul r f.hom)
+
+end MapFunctor
 
 /-- The morphisms between objects of the same degree are those of the underlying objects. The
 definition is exposed so that the map is `(forget C G).map` by definition. -/
