@@ -45,6 +45,9 @@ unstable manifolds represent classes that differ by such a gauge
 
 * `TauCeti.IsAdaptedPseudoGradient.barraudCorneaCocycle_gauge_m`: the Barraud–Cornea cocycle of a
   gauge transformation is the conjugate of the cocycle by the diagonal matrix of the units.
+* `IsAdaptedPseudoGradient.IsMorseSmale.nonempty_homotopy_gauge_of_isRepresenting`: a chain system
+  representing classes that differ by a gauge from those of `S` is homotopic to the gauge
+  transformation of `S`.
 * `IsAdaptedPseudoGradient.IsMorseSmale.nonempty_dgMorseComplex_iso_of_isRepresenting_gauge`:
   chain systems representing classes that differ by a gauge give isomorphic DG Morse complexes.
 
@@ -163,47 +166,51 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
 include h hf hc hdense
 
+variable [Fintype (criticalPoints 𝓘(ℝ, E) f)] {k : Type (max u v)} [CommRing k]
+  {μ μ' : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
+    ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
+      (hX.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex k).homology
+      ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat}
+  (u : criticalPoints 𝓘(ℝ, E) f → kˣ)
+  (hμ : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
+    manifoldMorseIndex 𝓘(ℝ, E) f y < manifoldMorseIndex 𝓘(ℝ, E) f x →
+      μ' x y = (((u x)⁻¹ : kˣ) * u y : k) • μ x y)
+  {S S' : TwistingChainSystem
+    (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
+    (fun x : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ))
+    (hX.morseBrokenTrajectorySpaceComp hc) k}
+  (hS : TwistingChainSystem.IsRepresenting
+    (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
+    (ι := hX.morseBrokenTrajectorySpaceComp hc)
+    (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y) S μ)
+  (hS' : TwistingChainSystem.IsRepresenting
+    (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
+    (ι := hX.morseBrokenTrajectorySpaceComp hc)
+    (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y) S' μ')
+include hμ hS hS'
+
+/-- **Chain systems representing classes that differ by a gauge are homotopic up to that gauge**,
+in every index difference. Let `S` represent the classes `μ x y` of
+`H_{ind x - ind y - 1}(L(x, y), ∂L(x, y); k)` and `S'` the classes `((u x)⁻¹ * u y) • μ x y`, for
+units `u x` of `k`. Then the gauge transformation of `S` by `u` is homotopic to `S'`. -/
+theorem nonempty_homotopy_gauge_of_isRepresenting : Nonempty ((S.gauge u).Homotopy S') := by
+  refine h.nonempty_homotopy_of_isRepresenting hf hc hdense (hS.gauge u) ?_
+  -- `S'` represents the rescaled classes, on the pairs where representing is a condition.
+  refine (TwistingChainSystem.isRepresenting_iff _ _).2 fun x y hxy ↦ ?_
+  rw [← hμ x y (Nat.cast_lt.1 hxy)]
+  exact (TwistingChainSystem.isRepresenting_iff _ _).1 hS' x y hxy
+
 /-- **Chain systems representing classes that differ by a gauge give isomorphic DG Morse
 complexes**, in every index difference. Let `S` represent the classes `μ x y` of
 `H_{ind x - ind y - 1}(L(x, y), ∂L(x, y); k)` and `S'` the classes `((u x)⁻¹ * u y) • μ x y`, for
 units `u x` of `k`. Then for every DG local system `𝓕` the DG Morse complexes of `S` and `S'` are
 isomorphic. -/
 theorem nonempty_dgMorseComplex_iso_of_isRepresenting_gauge
-    [Fintype (criticalPoints 𝓘(ℝ, E) f)] {k : Type (max u v)} [CommRing k]
-    {μ μ' : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
-      ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-        (hX.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex k).homology
-        ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat}
-    (u : criticalPoints 𝓘(ℝ, E) f → kˣ)
-    (hμ : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
-      manifoldMorseIndex 𝓘(ℝ, E) f y < manifoldMorseIndex 𝓘(ℝ, E) f x →
-        μ' x y = (((u x)⁻¹ : kˣ) * u y : k) • μ x y)
-    {S S' : TwistingChainSystem
-      (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-      (fun x : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ))
-      (hX.morseBrokenTrajectorySpaceComp hc) k}
-    (hS : TwistingChainSystem.IsRepresenting
-      (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-      (ι := hX.morseBrokenTrajectorySpaceComp hc)
-      (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y) S μ)
-    (hS' : TwistingChainSystem.IsRepresenting
-      (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-      (ι := hX.morseBrokenTrajectorySpaceComp hc)
-      (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y) S' μ')
     {Y : Type*} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
     (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀) (𝓕 : DGLocalSystem Y y₀ k) :
     Nonempty (hX.dgMorseComplex hf hdense hθ hc S 𝓕 ≅ hX.dgMorseComplex hf hdense hθ hc S' 𝓕) := by
   classical
-  -- `S'` represents the rescaled classes, on the pairs where representing is a condition.
-  have hS'' : TwistingChainSystem.IsRepresenting
-      (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-      (ι := hX.morseBrokenTrajectorySpaceComp hc)
-      (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y) S'
-      fun x y ↦ (((u x)⁻¹ : kˣ) * u y : k) • μ x y :=
-    (TwistingChainSystem.isRepresenting_iff _ _).2 fun x y hxy ↦ by
-      rw [← hμ x y (by exact_mod_cast hxy)]
-      exact (TwistingChainSystem.isRepresenting_iff _ _).1 hS' x y hxy
-  exact (h.nonempty_homotopy_of_isRepresenting hf hc hdense (hS.gauge u) hS'').map fun T ↦
+  exact (h.nonempty_homotopy_gauge_of_isRepresenting hf hc hdense u hμ hS hS').map fun T ↦
     hX.dgMorseComplexIsoOfGauge hf hdense hθ hc S u 𝓕 ≪≫
       hX.dgMorseComplexIsoOfHomotopy hf hdense hθ hc h T 𝓕
 

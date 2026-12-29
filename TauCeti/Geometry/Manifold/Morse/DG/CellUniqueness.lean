@@ -215,8 +215,9 @@ commutative ring `k`, representing classes `μ x y` and `μ' x y` of
 boundaries. Then there are units `u x` of `k`, attached to the critical points, with
 `ν' x = (u x)⁻¹ • ν x` and `μ' x y = ((u x)⁻¹ * u y) • μ x y`.
 
-For `k = ℤ` the units are the signs comparing the two orientations of the unstable manifolds, and
-the second relation is the resulting change of the orientations of the trajectory spaces. -/
+For `k = ℤ` the units are the signs comparing the two fundamental classes of each cell, and the
+classes of the trajectory spaces change by the corresponding gauge factor `(u x)⁻¹ * u y`. The
+classes `μ x y` and `μ' x y` are not assumed to be fundamental classes. -/
 theorem exists_units_smul_eq_of_cellChainSystem :
     ∃ u : criticalPoints 𝓘(ℝ, E) f → kˣ, (∀ x, ν' x = (((u x)⁻¹ : kˣ) : k) • ν x) ∧
       ∀ x y : criticalPoints 𝓘(ℝ, E) f,
@@ -228,8 +229,8 @@ theorem exists_units_smul_eq_of_cellChainSystem :
 
 /-- **Representing chain systems with fundamental Latour cells are unique up to gauge and
 homotopy**, over every commutative ring and in every index difference
-(Barraud–Damian–Humilière–Oancea, Proposition 5.2.8, together with the change of the orientations of
-the unstable manifolds). Let `S` and `S'` be twisting chain systems on the trajectory spaces over
+(Barraud–Damian–Humilière–Oancea, Proposition 5.2.8, up to the choice of the fundamental classes of
+the cells). Let `S` and `S'` be twisting chain systems on the trajectory spaces over
 which cell chain systems represent fundamental classes of the Latour cells relative to their
 boundaries. Then `S'` is homotopic to the gauge transformation of `S` by units attached to the
 critical points. -/
@@ -237,17 +238,14 @@ theorem exists_nonempty_homotopy_gauge_of_cellChainSystem :
     ∃ u : criticalPoints 𝓘(ℝ, E) f → kˣ, Nonempty ((S.gauge u).Homotopy S') := by
   obtain ⟨u, -, hu⟩ :=
     h.exists_units_smul_eq_of_cellChainSystem hf hc hdense hS hS' hν hν' hΓ hΓ'
-  refine ⟨u, h.nonempty_homotopy_of_isRepresenting hf hc hdense (hS.gauge u) ?_⟩
-  refine (TwistingChainSystem.isRepresenting_iff _ _).2 fun x y hyx ↦ ?_
-  rw [← hu x y (Nat.cast_lt.1 hyx)]
-  exact (TwistingChainSystem.isRepresenting_iff _ _).1 hS' x y hyx
+  exact ⟨u, h.nonempty_homotopy_gauge_of_isRepresenting hf hc hdense u hu hS hS'⟩
 
 /-- **The DG Morse complex does not depend on the representing chain system**, over every
 commutative ring `k` and in every index difference. Let `S` and `S'` be twisting chain systems on
 the trajectory spaces over which cell chain systems represent fundamental classes of the Latour
 cells relative to their boundaries. Then for every DG local system `𝓕` the DG Morse complexes of `S`
-and `S'` are isomorphic. In particular the integral DG Morse complex depends neither on the
-fundamental chains of the trajectory spaces nor on the orientations of the unstable manifolds. -/
+and `S'` are isomorphic. In particular the integral DG Morse complex of such a chain system depends
+neither on the chains of the trajectory spaces nor on the fundamental classes of the cells. -/
 theorem nonempty_dgMorseComplex_iso_of_cellChainSystem
     {Y : Type*} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
     (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀) (𝓕 : DGLocalSystem Y y₀ k) :

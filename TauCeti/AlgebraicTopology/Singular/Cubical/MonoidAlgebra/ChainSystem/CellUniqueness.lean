@@ -8,8 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.FaceGluing
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Prod
-import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
-import TauCeti.Algebra.Module.Equiv.SpanSingleton
 
 /-!
 # Twisting chain systems with representing cells are determined up to units
@@ -27,7 +25,9 @@ as the gauge transformation of `S` by `u` (`TauCeti.TwistingChainSystem.gauge`).
 
 The proof compares the two systems at the interior points of the faces `M x y × U y` of `∂ U x`. The
 boundary of the chain of `U x` is the sum of the face chains, and near an interior point `a` of the
-face of `y` only the face chain of `y` contributes. So in the local homology
+face of `y` only the face chain of `y` contributes
+(`TauCeti.IsRepresentingChain.isCubicalRepresentative_of_cubicalChainDifferential_eq_sum`). So in
+the local homology
 `H(∂ U x, ∂ U x ∖ {a}; k)` the cross product `μ x y × ν y`, pushed forward along `κ x y`, is the
 image of `∂ ν x`
 (`TauCeti.CellChainSystem.IsRepresenting.homologyMap_cubicalHomologyKunnethPair_eq`).
@@ -39,9 +39,6 @@ determined up to units (`TauCeti.IsFundamentalClassRel.exists_units_smul_eq`).
 
 ## Main results
 
-* `TauCeti.IsRepresentingChain.isCubicalRepresentative_of_cubicalChainDifferential_eq_sum`: if the
-  boundary of a chain representing `ν` is a sum of face chains, each face chain represents the local
-  image of `∂ ν` at the points off the other faces.
 * `TauCeti.CellChainSystem.IsRepresenting.homologyMap_cubicalHomologyKunnethPair_eq`: the face
   condition holds for every representing cell chain system.
 * `TauCeti.CellChainSystem.IsRepresenting.exists_units_smul_eq`: the classes of a twisting chain
@@ -66,135 +63,6 @@ universe u
 namespace TauCeti
 
 variable {k : Type u} [CommRing k]
-
-/-- **The face chains of a relative cycle represent its boundary class.** Let `a` represent a class
-`ν` of `Hₙ(X, A; k)`, and let its boundary be the sum of chains `cᵢ` of `A`, each supported in a set
-`Fᵢ` (a face of `A`). At a point `p` of `A` lying in no face `Fⱼ`, `j ≠ i`, the chain `cᵢ`
-represents the image of `∂ ν` in the local homology `Hₘ(A, A ∖ {p}; k)`.
-
-Conversely, a sum of face chains representing the local images of `∂ ν` on dense face interiors
-represents `∂ ν` (`TauCeti.isRepresentingCycle_map_sum`). -/
-theorem IsRepresentingChain.isCubicalRepresentative_of_cubicalChainDifferential_eq_sum
-    {X : TopCat.{u}} {A : Set X} {n m : ℕ} (hmn : m + 1 = n)
-    {ν : ((TopPair.ofSubset A).cubicalChainComplex k).homology n}
-    {a : normalizedCubicalChainAlgebra X k} (ha : IsRepresentingChain a ν)
-    {ι : Type*} [Fintype ι] (c : ι → NormalizedCubicalChain (TopPair.ofSubset A).snd k m)
-    (hac : cubicalChainDifferential X k a = cubicalChainLof X k m
-      (NormalizedCubicalChain.map k (ContinuousMap.subtypeVal A) m (∑ i, c i)))
-    {F : ι → Set (TopPair.ofSubset A).snd}
-    (hcF : ∀ i, c i ∈ NormalizedCubicalChain.supportedIn k (F i) m)
-    {i : ι} {p : (TopPair.ofSubset A).snd} (hp : ∀ j ≠ i, p ∉ F j) :
-    (TopPair.ofSubset ({p}ᶜ : Set (TopPair.ofSubset A).snd)).IsCubicalRepresentative k (c i)
-      ((homologyMap (cokernel.π ((normalizedCubicalChainComplex k).map
-        (TopPair.ofSubset ({p}ᶜ : Set (TopPair.ofSubset A).snd)).map)) m).hom
-          (((TopPair.ofSubset A).cubicalHomologyδ k n m hmn).hom ν)) := by
-  classical
-  subst hmn
-  obtain ⟨s, rfl, hs⟩ := (isRepresentingChain_iff _ _).1 ha
-  -- The sum of the faces is a cycle `w` of `A`, since its image in `X` is a boundary.
-  have hcyc : cubicalChainDifferential A k (cubicalChainLof _ k _ (∑ i, c i)) = 0 := by
-    refine cubicalChainSumMap_injective (f := ContinuousMap.subtypeVal A) Subtype.val_injective ?_
-    rw [map_zero, ← cubicalChainDifferential_cubicalChainSumMap, cubicalChainSumMap_lof, ← hac,
-      cubicalChainDifferential_cubicalChainDifferential]
-  obtain ⟨w, hw⟩ := exists_iCycles_eq_of_cubicalChainDifferential_lof_eq_zero _ hcyc
-  -- So the boundary class of `ν` is the class of `w`.
-  have hδ := hs.cubicalHomologyδ_eq w (by
-    rw [cubicalChainDifferential_lof_succ] at hac
-    exact (congrArg _ hw).trans (DirectSum.of_injective m hac).symm)
-  rw [hδ]
-  -- Off `p`, the cycle `w` differs from `cᵢ` by the chains of the other faces.
-  refine IsCubicalRepresentative.of_sub_mem_range (c' := ∑ j, c j)
-    ((TopPair.isCubicalRepresentative_iff _ _).2
-      ⟨(cyclesMap (cokernel.π ((normalizedCubicalChainComplex k).map
-        (TopPair.ofSubset ({p}ᶜ : Set (TopPair.ofSubset A).snd)).map)) m).hom w,
-        (congrArg _ hw.symm).trans (moduleCat_iCycles_cyclesMap_apply _ _ _ w).symm,
-        (moduleCat_homologyMap_homologyπ _ _ w).symm⟩) ?_
-  refine (NormalizedCubicalChain.supportedIn_def k _ m).le ?_
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), sub_add_cancel_left]
-  refine Submodule.neg_mem _ (Submodule.sum_mem _ fun j hj ↦ ?_)
-  exact NormalizedCubicalChain.supportedIn_mono k
-    (Set.subset_compl_singleton_iff.2 (hp j (Finset.ne_of_mem_erase hj))) m (hcF j)
-
-/-- **A relative class is detected by its cross products near a face point.** Let `μ₁` and `μ₁'` be
-classes of `Hₚ(X₁, X₁ ∖ j₁(N₁); k)`, where `N₁` is a `p`-manifold, let `μ₂` be a class of
-`H_q(X₂, X₂ ∖ j₂(N₂); k)`, and let `g : X₁ × X₂ → Y` be a face map into a manifold of dimension
-`n = p + q`, injective on `N₁ × N₂` and carrying the boundary of the product off
-`a = g (j₁ r.1, j₂ r.2)`. If the cross product `μ₁ × μ₂`, carried by `g`, generates the local
-homology of `Y` at `a`, and the cross product `μ₁' × μ₂` is carried to `c` times that generator,
-then the image of `μ₁'` in the local homology of `X₁` at `j₁ r.1` is `c` times that of `μ₁`. -/
-private theorem localHomologyRestriction_eq_smul_of_cross_eq_smul
-    {X₁ X₂ : TopCat.{u}} [T1Space X₁] {N₁ N₂ : Type u} [TopologicalSpace N₁] {j₁ : N₁ → X₁}
-    {j₂ : N₂ → X₂} (hj₁ : IsOpenEmbedding j₁)
-    {F : Type u} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-    [ChartedSpace F N₁] {Y : Type u} [TopologicalSpace Y] {E : Type u} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [T1Space Y] [ChartedSpace E Y] {p q n : ℕ}
-    (hp : finrank ℝ F = p) (hpq : p + q = n) (hE : finrank ℝ E = n)
-    {μ₁ μ₁' : ((TopPair.ofSubset (range j₁)ᶜ).cubicalChainComplex k).homology p}
-    {μ₂ : ((TopPair.ofSubset (range j₂)ᶜ).cubicalChainComplex k).homology q}
-    (g : C(X₁ × X₂, Y)) (hg : Function.Injective fun r : N₁ × N₂ ↦ g (j₁ r.1, j₂ r.2))
-    (r : N₁ × N₂)
-    (h : MapsTo (TopCat.ofHom (X := ↑((TopPair.ofSubset (range j₁)ᶜ).fst ⊗
-        (TopPair.ofSubset (range j₂)ᶜ).fst)) g)
-      ((TopPair.ofSubset (range j₁)ᶜ).prodSubspace (TopPair.ofSubset (range j₂)ᶜ))
-      {g (j₁ r.1, j₂ r.2)}ᶜ)
-    (hμ : (k ∙ (homologyMap (cubicalChainComplexMap k (ofSubsetMap _ h)) n).hom
-        ((homologyMap ((TopPair.ofSubset (range j₁)ᶜ).cubicalChainComplexProdComparison k
-          (TopPair.ofSubset (range j₂)ᶜ)) n).hom
-          ((GradedObject.Monoidal.ιTensorObj _ _ p q n hpq ≫
-            cubicalHomologyKunnethPair k _ _ n).hom (μ₁ ⊗ₜ μ₂)))) = ⊤)
-    {c : k} (hc : (homologyMap (cubicalChainComplexMap k (ofSubsetMap _ h)) n).hom
-        ((homologyMap ((TopPair.ofSubset (range j₁)ᶜ).cubicalChainComplexProdComparison k
-          (TopPair.ofSubset (range j₂)ᶜ)) n).hom
-          ((GradedObject.Monoidal.ιTensorObj _ _ p q n hpq ≫
-            cubicalHomologyKunnethPair k _ _ n).hom (μ₁' ⊗ₜ μ₂))) =
-      c • (homologyMap (cubicalChainComplexMap k (ofSubsetMap _ h)) n).hom
-        ((homologyMap ((TopPair.ofSubset (range j₁)ᶜ).cubicalChainComplexProdComparison k
-          (TopPair.ofSubset (range j₂)ᶜ)) n).hom
-          ((GradedObject.Monoidal.ιTensorObj _ _ p q n hpq ≫
-            cubicalHomologyKunnethPair k _ _ n).hom (μ₁ ⊗ₜ μ₂)))) :
-    localHomologyRestriction (ModuleCat.of k k) (singleton_subset_iff.2 (mem_range_self r.1)) p
-        ((TopPair.singularCubicalHomologyIso k (TopPair.ofSubset (range j₁)ᶜ) p).inv.hom μ₁') =
-      c • localHomologyRestriction (ModuleCat.of k k)
-        (singleton_subset_iff.2 (mem_range_self r.1)) p
-        ((TopPair.singularCubicalHomologyIso k (TopPair.ofSubset (range j₁)ᶜ) p).inv.hom μ₁) := by
-  have : T1Space N₁ := hj₁.isEmbedding.t1Space
-  -- Both local homology groups are copies of `k`.
-  let e₁ := (localHomologyIsoOfIsOpenEmbedding (ModuleCat.of k k) hj₁ r.1
-    p).symm.toLinearEquiv.trans
-    (localHomologySingletonLinearEquiv (ModuleCat.of k k) hp (LinearEquiv.refl k k) r.1)
-  let e := localHomologySingletonLinearEquiv (ModuleCat.of k k) hE (LinearEquiv.refl k k)
-    (g (j₁ r.1, j₂ r.2))
-  -- Read in singular homology, the carried cross product with `μ₂` is a linear function `L` of the
-  -- local class of the first factor.
-  let loc := (localHomologyRestriction (ModuleCat.of k k)
-    (singleton_subset_iff.2 (mem_range_self r.1)) p).hom ∘ₗ
-      (TopPair.singularCubicalHomologyIso k (TopPair.ofSubset (range j₁)ᶜ) p).inv.hom
-  let L := ((TopPair.singularHomologyMap (ofSubsetMap (X := X₁ ⊗ X₂) (TopCat.ofHom g)
-      (mapsTo_compl_singleton_of_mapsTo_prodSubspace (TopCat.ofHom g) hg r h))
-      (ModuleCat.of k k) n).hom ∘ₗ
-    (GradedObject.Monoidal.ιTensorObj
-      (fun p ↦ (ofSubset ({j₁ r.1}ᶜ : Set X₁)).singularHomology (ModuleCat.of k k) p)
-      (fun q ↦ (ofSubset ({j₂ r.2}ᶜ : Set X₂)).singularHomology (ModuleCat.of k k) q)
-      p q n hpq ≫ singularHomologyKunnethPair k ({j₁ r.1}ᶜ : Set X₁) ({j₂ r.2}ᶜ : Set X₂)
-        n).hom) ∘ₗ
-    (TensorProduct.mk k _ _).flip (localHomologyRestriction (ModuleCat.of k k)
-      (singleton_subset_iff.2 (mem_range_self r.2)) q
-        ((TopPair.singularCubicalHomologyIso k (TopPair.ofSubset (range j₂)ᶜ) q).inv.hom μ₂))
-  have key (μ : ((TopPair.ofSubset (range j₁)ᶜ).cubicalChainComplex k).homology p) :
-      (TopPair.singularCubicalHomologyIso k
-        (TopPair.ofSubset (X := TopCat.of Y) {g (j₁ r.1, j₂ r.2)}ᶜ) n).inv.hom
-          ((homologyMap (cubicalChainComplexMap k (ofSubsetMap _ h)) n).hom
-            ((homologyMap ((TopPair.ofSubset (range j₁)ᶜ).cubicalChainComplexProdComparison k
-              (TopPair.ofSubset (range j₂)ᶜ)) n).hom
-              ((GradedObject.Monoidal.ιTensorObj _ _ p q n hpq ≫
-                cubicalHomologyKunnethPair k _ _ n).hom (μ ⊗ₜ μ₂)))) = L (loc μ) :=
-    singularCubicalHomologyIso_inv_homologyMap_cubicalChainComplexMap_cubicalHomologyKunnethPair
-      hpq μ μ₂ g hg r h
-  -- `L` sends the local class of `μ₁` to a generator, so it is injective.
-  have hL : Function.Injective L := L.injective_of_span_singleton_apply_eq_top e₁ e
-    (x := loc μ₁) (by rw [← key]; exact (ModuleCat.span_singleton_apply_eq_top_iff _).2 hμ)
-  exact hL ((key μ₁').symm.trans ((congrArg _ hc).trans ((map_smul _ _ _).trans
-    ((congrArg (c • ·) (key μ₁)).trans (map_smul L _ _).symm))))
 
 /-! ### The faces of a representing cell chain system -/
 

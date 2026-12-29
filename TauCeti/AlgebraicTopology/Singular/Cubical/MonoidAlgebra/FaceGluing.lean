@@ -87,6 +87,9 @@ twisting chain system of the trajectory spaces is fixed and represents its own c
   representing the image of `ν` at every point of `Uᵢ`, represents `ν`.
 * `TauCeti.isRepresentingCycle_map_sum`: the same for a sum of chains whose push-forward to the
   ambient space is a cycle there.
+* `TauCeti.IsRepresentingChain.isCubicalRepresentative_of_cubicalChainDifferential_eq_sum`:
+  conversely, if the boundary of a chain representing a relative class `ν` is a sum of face chains,
+  each face chain represents the local image of `∂ ν` at the points off the other faces.
 * `TauCeti.TwistingChainSystem.exists_isRepresenting_of_faces`: a twisting chain system
   representing classes `μ` of spaces whose boundaries are compact manifolds glued from faces exists
   when, at each point of the interior of each face, the image of `∂ μ x y` is the signed cross
@@ -229,6 +232,55 @@ theorem isRepresentingCycle_map_sum [T2Space A] [CompactSpace A] [ChartedSpace E
   obtain ⟨z, hz⟩ := exists_iCycles_eq_of_cubicalChainDifferential_lof_eq_zero _ h
   rw [← hz]
   exact isRepresentingCycle_of_eq_sum hm z c hz hcF hFU hU hc
+
+open HomologicalComplex TopPair in
+/-- **The face chains of a relative cycle represent its boundary class.** Let `a` represent a class
+`ν` of `Hₙ(X, A; k)`, and let its boundary be the sum of chains `cᵢ` of `A`, each supported in a set
+`Fᵢ` (a face of `A`). At a point `p` of `A` lying in no face `Fⱼ`, `j ≠ i`, the chain `cᵢ`
+represents the image of `∂ ν` in the local homology `Hₘ(A, A ∖ {p}; k)`.
+
+Conversely, a sum of face chains representing the local images of `∂ ν` on dense face interiors
+represents `∂ ν` (`TauCeti.isRepresentingCycle_map_sum`). -/
+theorem IsRepresentingChain.isCubicalRepresentative_of_cubicalChainDifferential_eq_sum
+    {n m : ℕ} (hmn : m + 1 = n)
+    {ν : ((TopPair.ofSubset A).cubicalChainComplex k).homology n}
+    {a : normalizedCubicalChainAlgebra X k} (ha : IsRepresentingChain a ν)
+    {ι : Type*} [Fintype ι] (c : ι → NormalizedCubicalChain (TopPair.ofSubset A).snd k m)
+    (hac : cubicalChainDifferential X k a = cubicalChainLof X k m
+      (NormalizedCubicalChain.map k (ContinuousMap.subtypeVal A) m (∑ i, c i)))
+    {F : ι → Set (TopPair.ofSubset A).snd}
+    (hcF : ∀ i, c i ∈ NormalizedCubicalChain.supportedIn k (F i) m)
+    {i : ι} {p : (TopPair.ofSubset A).snd} (hp : ∀ j ≠ i, p ∉ F j) :
+    (TopPair.ofSubset ({p}ᶜ : Set (TopPair.ofSubset A).snd)).IsCubicalRepresentative k (c i)
+      ((homologyMap (cokernel.π ((normalizedCubicalChainComplex k).map
+        (TopPair.ofSubset ({p}ᶜ : Set (TopPair.ofSubset A).snd)).map)) m).hom
+          (((TopPair.ofSubset A).cubicalHomologyδ k n m hmn).hom ν)) := by
+  classical
+  subst hmn
+  obtain ⟨s, rfl, hs⟩ := (isRepresentingChain_iff _ _).1 ha
+  -- The sum of the faces is a cycle `w` of `A`, since its image in `X` is a boundary.
+  have hcyc : cubicalChainDifferential A k (cubicalChainLof _ k _ (∑ i, c i)) = 0 := by
+    refine cubicalChainSumMap_injective (f := ContinuousMap.subtypeVal A) Subtype.val_injective ?_
+    rw [map_zero, ← cubicalChainDifferential_cubicalChainSumMap, cubicalChainSumMap_lof, ← hac,
+      cubicalChainDifferential_cubicalChainDifferential]
+  obtain ⟨w, hw⟩ := exists_iCycles_eq_of_cubicalChainDifferential_lof_eq_zero _ hcyc
+  -- So the boundary class of `ν` is the class of `w`.
+  have hδ := hs.cubicalHomologyδ_eq w (by
+    rw [cubicalChainDifferential_lof_succ] at hac
+    exact (congrArg _ hw).trans (DirectSum.of_injective m hac).symm)
+  rw [hδ]
+  -- Off `p`, the cycle `w` differs from `cᵢ` by the chains of the other faces.
+  refine IsCubicalRepresentative.of_sub_mem_range (c' := ∑ j, c j)
+    ((TopPair.isCubicalRepresentative_iff _ _).2
+      ⟨(cyclesMap (cokernel.π ((normalizedCubicalChainComplex k).map
+        (TopPair.ofSubset ({p}ᶜ : Set (TopPair.ofSubset A).snd)).map)) m).hom w,
+        (congrArg _ hw.symm).trans (moduleCat_iCycles_cyclesMap_apply _ _ _ w).symm,
+        (moduleCat_homologyMap_homologyπ _ _ w).symm⟩) ?_
+  refine (NormalizedCubicalChain.supportedIn_def k _ m).le ?_
+  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), sub_add_cancel_left]
+  refine Submodule.neg_mem _ (Submodule.sum_mem _ fun j hj ↦ ?_)
+  exact NormalizedCubicalChain.supportedIn_mono k
+    (Set.subset_compl_singleton_iff.2 (hp j (Finset.ne_of_mem_erase hj))) m (hcF j)
 
 end TauCeti
 

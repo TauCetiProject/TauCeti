@@ -171,6 +171,8 @@ so the cross product of two local orientations is a local orientation
 * `TauCeti.span_homologyMap_cubicalChainComplexMap_cubicalHomologyKunnethPair_eq_top`: the cross
   product of relative classes generating at interior points, carried along a face map, generates
   the local cubical homology at an interior point of the face.
+* `TauCeti.localHomologyRestriction_eq_smul_of_cross_eq_smul`: the local class of the first factor
+  is determined by the cross product carried along a face map, when that generates.
 * `TauCeti.localHomologyCross_comp_uliftIntSingularHomologyIso_hom`: with coefficients `ℤ`, the
   local cross product is the Künneth map of the product of pairs.
 * `TauCeti.localHomologyCross_comp_localHomologyRestriction`: the local cross product commutes with
@@ -801,6 +803,86 @@ theorem singularCubicalHomologyIso_inv_homologyMap_cubicalChainComplexMap_cubica
   refine hkey.trans (congrArg _ ?_)
   rw [localHomologyRestriction_def, localHomologyRestriction_def]
   exact hT
+
+omit [TopologicalSpace N₂] in
+/-- **A relative class is detected by its cross products near a face point.** Let `μ₁` and `μ₁'` be
+classes of `Hₚ(X₁, X₁ ∖ j₁(N₁); k)`, where `N₁` is a `p`-manifold, let `μ₂` be a class of
+`H_q(X₂, X₂ ∖ j₂(N₂); k)`, and let `g : X₁ × X₂ → Y` be a face map into a manifold of dimension
+`n = p + q`, injective on `N₁ × N₂` and carrying the boundary of the product off
+`a = g (j₁ r.1, j₂ r.2)`. If the cross product `μ₁ × μ₂`, carried by `g`, generates the local
+homology of `Y` at `a`, and the cross product `μ₁' × μ₂` is carried to `c` times that generator,
+then the image of `μ₁'` in the local homology of `X₁` at `j₁ r.1` is `c` times that of `μ₁`. -/
+theorem localHomologyRestriction_eq_smul_of_cross_eq_smul
+    [T1Space X₁] [T1Space Y] {F E : Type w} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [FiniteDimensional ℝ F] [ChartedSpace F N₁] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [ChartedSpace E Y] (hj₁ : IsOpenEmbedding j₁) {p q n : ℕ}
+    (hp : finrank ℝ F = p) (hpq : p + q = n) (hE : finrank ℝ E = n)
+    {μ₁ μ₁' : ((TopPair.ofSubset (range j₁)ᶜ).cubicalChainComplex k).homology p}
+    {μ₂ : ((TopPair.ofSubset (range j₂)ᶜ).cubicalChainComplex k).homology q}
+    (g : C(X₁ × X₂, Y)) (hg : Function.Injective fun r : N₁ × N₂ ↦ g (j₁ r.1, j₂ r.2))
+    (r : N₁ × N₂)
+    (h : MapsTo (TopCat.ofHom (X := ↑((TopPair.ofSubset (range j₁)ᶜ).fst ⊗
+        (TopPair.ofSubset (range j₂)ᶜ).fst)) g)
+      ((TopPair.ofSubset (range j₁)ᶜ).prodSubspace (TopPair.ofSubset (range j₂)ᶜ))
+      {g (j₁ r.1, j₂ r.2)}ᶜ)
+    (hμ : (k ∙ (homologyMap (cubicalChainComplexMap k (ofSubsetMap _ h)) n).hom
+        ((homologyMap ((TopPair.ofSubset (range j₁)ᶜ).cubicalChainComplexProdComparison k
+          (TopPair.ofSubset (range j₂)ᶜ)) n).hom
+          ((GradedObject.Monoidal.ιTensorObj _ _ p q n hpq ≫
+            cubicalHomologyKunnethPair k _ _ n).hom (μ₁ ⊗ₜ μ₂)))) = ⊤)
+    {c : k} (hc : (homologyMap (cubicalChainComplexMap k (ofSubsetMap _ h)) n).hom
+        ((homologyMap ((TopPair.ofSubset (range j₁)ᶜ).cubicalChainComplexProdComparison k
+          (TopPair.ofSubset (range j₂)ᶜ)) n).hom
+          ((GradedObject.Monoidal.ιTensorObj _ _ p q n hpq ≫
+            cubicalHomologyKunnethPair k _ _ n).hom (μ₁' ⊗ₜ μ₂))) =
+      c • (homologyMap (cubicalChainComplexMap k (ofSubsetMap _ h)) n).hom
+        ((homologyMap ((TopPair.ofSubset (range j₁)ᶜ).cubicalChainComplexProdComparison k
+          (TopPair.ofSubset (range j₂)ᶜ)) n).hom
+          ((GradedObject.Monoidal.ιTensorObj _ _ p q n hpq ≫
+            cubicalHomologyKunnethPair k _ _ n).hom (μ₁ ⊗ₜ μ₂)))) :
+    localHomologyRestriction (ModuleCat.of k k) (singleton_subset_iff.2 (mem_range_self r.1)) p
+        ((TopPair.singularCubicalHomologyIso k (TopPair.ofSubset (range j₁)ᶜ) p).inv.hom μ₁') =
+      c • localHomologyRestriction (ModuleCat.of k k)
+        (singleton_subset_iff.2 (mem_range_self r.1)) p
+        ((TopPair.singularCubicalHomologyIso k (TopPair.ofSubset (range j₁)ᶜ) p).inv.hom μ₁) := by
+  have : T1Space N₁ := hj₁.isEmbedding.t1Space
+  -- Both local homology groups are copies of `k`.
+  let e₁ := (localHomologyIsoOfIsOpenEmbedding (ModuleCat.of k k) hj₁ r.1
+    p).symm.toLinearEquiv.trans
+    (localHomologySingletonLinearEquiv (ModuleCat.of k k) hp (LinearEquiv.refl k k) r.1)
+  let e := localHomologySingletonLinearEquiv (ModuleCat.of k k) hE (LinearEquiv.refl k k)
+    (g (j₁ r.1, j₂ r.2))
+  -- Read in singular homology, the carried cross product with `μ₂` is a linear function `L` of the
+  -- local class of the first factor.
+  let loc := (localHomologyRestriction (ModuleCat.of k k)
+    (singleton_subset_iff.2 (mem_range_self r.1)) p).hom ∘ₗ
+      (TopPair.singularCubicalHomologyIso k (TopPair.ofSubset (range j₁)ᶜ) p).inv.hom
+  let L := ((TopPair.singularHomologyMap (ofSubsetMap (X := X₁ ⊗ X₂) (TopCat.ofHom g)
+      (mapsTo_compl_singleton_of_mapsTo_prodSubspace (TopCat.ofHom g) hg r h))
+      (ModuleCat.of k k) n).hom ∘ₗ
+    (GradedObject.Monoidal.ιTensorObj
+      (fun p ↦ (ofSubset ({j₁ r.1}ᶜ : Set X₁)).singularHomology (ModuleCat.of k k) p)
+      (fun q ↦ (ofSubset ({j₂ r.2}ᶜ : Set X₂)).singularHomology (ModuleCat.of k k) q)
+      p q n hpq ≫ singularHomologyKunnethPair k ({j₁ r.1}ᶜ : Set X₁) ({j₂ r.2}ᶜ : Set X₂)
+        n).hom) ∘ₗ
+    (TensorProduct.mk k _ _).flip (localHomologyRestriction (ModuleCat.of k k)
+      (singleton_subset_iff.2 (mem_range_self r.2)) q
+        ((TopPair.singularCubicalHomologyIso k (TopPair.ofSubset (range j₂)ᶜ) q).inv.hom μ₂))
+  have key (μ : ((TopPair.ofSubset (range j₁)ᶜ).cubicalChainComplex k).homology p) :
+      (TopPair.singularCubicalHomologyIso k
+        (TopPair.ofSubset (X := TopCat.of Y) {g (j₁ r.1, j₂ r.2)}ᶜ) n).inv.hom
+          ((homologyMap (cubicalChainComplexMap k (ofSubsetMap _ h)) n).hom
+            ((homologyMap ((TopPair.ofSubset (range j₁)ᶜ).cubicalChainComplexProdComparison k
+              (TopPair.ofSubset (range j₂)ᶜ)) n).hom
+              ((GradedObject.Monoidal.ιTensorObj _ _ p q n hpq ≫
+                cubicalHomologyKunnethPair k _ _ n).hom (μ ⊗ₜ μ₂)))) = L (loc μ) :=
+    singularCubicalHomologyIso_inv_homologyMap_cubicalChainComplexMap_cubicalHomologyKunnethPair
+      hpq μ μ₂ g hg r h
+  -- `L` sends the local class of `μ₁` to a generator, so it is injective.
+  have hL : Function.Injective L := L.injective_of_span_singleton_apply_eq_top e₁ e
+    (x := loc μ₁) (by rw [← key]; exact (ModuleCat.span_singleton_apply_eq_top_iff _).2 hμ)
+  exact hL ((key μ₁').symm.trans ((congrArg _ hc).trans ((map_smul _ _ _).trans
+    ((congrArg (c • ·) (key μ₁)).trans (map_smul L _ _).symm))))
 
 /-- **The cross product of classes generating at interior points, carried along a face map,
 generates.** Let `j₁ : N₁ → X₁` and `j₂ : N₂ → X₂` be open embeddings into `T₁` spaces, with
