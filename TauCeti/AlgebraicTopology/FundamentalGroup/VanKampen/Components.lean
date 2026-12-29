@@ -125,6 +125,28 @@ private lemma vanKampenComponentHom_apply (g : FundamentalGroup X x) :
     vanKampenComponentHom hxA hxB hCover g = (readComponents hxA hxB hCover).map g.asHom :=
   rfl
 
+open Classical in
+/-- Even for disconnected pieces, the component word of any loop is computed by a functor
+on the fundamental groupoid. A segment in `A` contributes its final weight times the inverse
+of its initial weight, and a segment in `B` contributes one. Only points of the overlap
+outside the base component have nontrivial weight. -/
+theorem exists_functor_vanKampenComponentHom :
+    let G := FreeGroup {c : ZerothHomotopy ↥(A ∩ B) // c ≠ .mk ⟨x, mem_inter hxA hxB⟩}
+    let w (y : FundamentalGroupoid A) : G :=
+      if h : y.as.val ∈ B then
+        if e : ZerothHomotopy.mk (⟨y.as.val, y.as.property, h⟩ : ↥(A ∩ B)) ≠
+            .mk ⟨x, hxA, hxB⟩ then FreeGroup.of ⟨_, e⟩ else 1
+      else 1
+    ∃ F : FundamentalGroupoid X ⥤ SingleObj G,
+      (∀ g : FundamentalGroup X x, vanKampenComponentHom hxA hxB hCover g = F.map g.asHom) ∧
+      (∀ {a b : FundamentalGroupoid A} (p : a ⟶ b),
+        F.map ((FundamentalGroupoid.map (ContinuousMap.subtypeVal A)).map p) = w b * (w a)⁻¹) ∧
+      (∀ {a b : FundamentalGroupoid B} (p : a ⟶ b),
+        F.map ((FundamentalGroupoid.map (ContinuousMap.subtypeVal B)).map p) = (1 : G)) := by
+  refine ⟨readComponents hxA hxB hCover, vanKampenComponentHom_apply hxA hxB hCover,
+    fun p ↦ ?_, fun p ↦ read_right hxA hxB hCover p⟩
+  simpa only [weight, letter] using read_left hxA hxB hCover p
+
 /-- The component homomorphism kills the image of the free product of the piece groups. -/
 @[simp]
 theorem vanKampenComponentHom_comp_vanKampenLift :
@@ -179,9 +201,11 @@ theorem vanKampenComponentHom_fromPath_trans_symm {y : X} (p q : Path x y)
   have e : (FundamentalGroup.fromPath (.mk (p.trans q.symm))).asHom =
       (leg A).map (FundamentalGroupoid.fromPath (.mk a)) ≫
       (leg B).map (FundamentalGroupoid.fromPath (.mk b)) := by
-    rw [← Path.map_codRestrict (x := ⟨x, hxA⟩) (y := ⟨y, ya⟩) p hp,
-      ← Path.map_codRestrict (x := ⟨y, yb⟩) (y := ⟨x, hxB⟩) q.symm (fun t ↦ hq _)]
-    -- Composition of path classes is represented by concatenation.
+    rw [Path.Homotopic.Quotient.asHom_fromPath, Path.fromPath_mk_trans]
+    simp only [leg, FundamentalGroupoid.map_map, FundamentalGroupoid.fromPath,
+      ← Path.Homotopic.Quotient.mk_map, a, b]
+    erw [Path.map_codRestrict, Path.map_codRestrict]
+    -- The inclusion functors send the subtype endpoints to their underlying points.
     rfl
   rw [vanKampenComponentHom_apply, e]
   erw [Functor.map_comp, SingleObj.comp_as_mul, read_right, read_left,
@@ -304,7 +328,11 @@ private lemma exists_labels (F : FundamentalGroupoid X ⥤ SingleObj K)
       erw [← hv ⟨z, za⟩ (path ⟨y, ya⟩ ≫ a.map t), Functor.map_comp, Functor.map_comp,
         SingleObj.comp_as_mul]
       -- Both inclusions of the overlap into X are the same composite.
-      erw [h, one_mul])
+      have he : (leg A).map (a.map t) = (leg B).map (b.map t) := by
+        simp only [leg, a, b, ← FundamentalGroupoid.map_comp_map,
+          ContinuousMap.subtypeVal_comp_inclusion]
+        rfl
+      erw [he, h, one_mul])
   have hw (z : ↥(A ∩ B)) : w (.mk z) = v ⟨z.val, z.property.1⟩ := by
     simp only [w, ZerothHomotopy.lift_mk]
   refine ⟨FreeGroup.lift (fun c : Letters hxA hxB ↦ w c.val), fun ⟨y, ya⟩ p ↦ ?_⟩
