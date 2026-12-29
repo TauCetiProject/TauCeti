@@ -47,8 +47,8 @@ cylinder probability to an integral over a cylinder with one fewer time. This fi
   `MeasureTheory.Measure.markovChainLaw_singleton_ne_zero`, it is nonzero when the initial weight
   and every step of `a` have positive mass and the probabilities of leaving `a` are summable.
 
-* `TauCeti.Probability.markovChainLaw_dirac_setOf_forall_lt_succ_apply_mem`: for the chain started
-  at a state, the first-step decomposition of the probability that its states at the times
+* `ProbabilityTheory.Kernel.markovChainLaw_dirac_setOf_forall_lt_succ_apply_mem`: for the chain
+  started at a state, the first-step decomposition of the probability that its states at the times
   `0, …, n` lie in given measurable sets.
 
 The forms for a process on an arbitrary measure space whose path has law `markovChainLaw ν κ` are
@@ -209,8 +209,8 @@ theorem _root_.MeasureTheory.Measure.markovChainLaw_setOf_forall_apply_eq_and_me
 its states at the times `0, …, n` lie in `B 0, …, B n` is the indicator of `B 0` at `a` times the
 probability that the states of the chain at the times `0, …, n - 1` lie in `B 1, …, B n`, averaged
 over the first step from `a`. -/
-theorem markovChainLaw_dirac_setOf_forall_lt_succ_apply_mem {n : ℕ} {B : ℕ → Set α}
-    (hB : ∀ i, MeasurableSet (B i)) (a : α) :
+theorem _root_.ProbabilityTheory.Kernel.markovChainLaw_dirac_setOf_forall_lt_succ_apply_mem
+    {n : ℕ} {B : ℕ → Set α} (hB : ∀ i, MeasurableSet (B i)) (a : α) :
     markovChainLaw (Measure.dirac a) κ {x | ∀ i < n + 1, x i ∈ B i} =
       (B 0).indicator 1 a *
         ∫⁻ y, markovChainLaw (Measure.dirac y) κ {x | ∀ i < n, x i ∈ B (i + 1)} ∂κ a := by

@@ -168,7 +168,7 @@ private theorem markovChainLaw_dirac_setOf_forall_lt_skeleton_mem_and_durations_
       · exact ((measurable_pi_apply 0).comp (hθ.iterate i)) (hB _)
       · exact (hτ.measurable'.comp (hθ.iterate i))
           (.of_discrete (s := {t | t.untopD 0 ∈ C (i + 1)}))
-    rw [markovChainLaw_dirac_setOf_forall_lt_succ_apply_mem η (B := fun i => ι ⁻¹' B i)
+    rw [η.markovChainLaw_dirac_setOf_forall_lt_succ_apply_mem (B := fun i => ι ⁻¹' B i)
       (fun i => hι (hB i)) b, Finset.prod_range_succ']
     calc
       _ = markovChainLaw (Measure.dirac (ι b)) κ {ω | ω 0 ∈ B 0 ∧ (τ ω).untopD 0 ∈ C 0 ∧
