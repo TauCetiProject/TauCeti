@@ -8,9 +8,8 @@ module
 public import Mathlib.MeasureTheory.Measure.Real
 public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.Combinatorics.Enumerative.Bell.Setoid
-public import TauCeti.MeasureTheory.Constructions.Setoid.Extension
+public import TauCeti.MeasureTheory.Constructions.Setoid.Exchangeable
 public import TauCeti.Order.Setoid.Partition.Snoc
-public import TauCeti.Probability.Exchangeability.Partition.Basic
 
 /-!
 # Exchangeable partition probability functions
@@ -32,9 +31,9 @@ cylinder of each partition `p` of an initial segment the mass `f p.sizes`.
 
 * `TauCeti.IsEPPF.existsUnique_hasEPPF`: every EPPF belongs to exactly one measure on the partitions
   of `ℕ`, which is an exchangeable probability measure (`HasEPPF.isProbabilityMeasure`,
-  `HasEPPF.partitionExchangeable`).
-* `MeasureTheory.Measure.partitionExchangeable_iff_existsUnique_eppf`: a probability measure on the
-  partitions of `ℕ` is exchangeable exactly when it has an EPPF, and the EPPF is then unique.
+  `HasEPPF.isPartitionExchangeable`).
+* `MeasureTheory.Measure.isPartitionExchangeable_iff_existsUnique_eppf`: a probability measure on
+  the partitions of `ℕ` is exchangeable exactly when it has an EPPF, and the EPPF is then unique.
 * `MeasureTheory.Measure.HasEPPF.cond_preimage_singleton`: the predictive probabilities are ratios
   of values of the EPPF.
 * `MeasureTheory.Measure.HasEPPF.measure_setOf_sizes_eq`: the block sizes of the restriction to
@@ -132,14 +131,14 @@ theorem HasEPPF.isProbabilityMeasure (hμ : μ.HasEPPF f) (hf : IsEPPF f) :
   ⟨by rw [hμ.measure_univ, hf.apply_zero, ENNReal.ofReal_one]⟩
 
 /-- A measure whose cylinder masses are a function of the block sizes is exchangeable. -/
-theorem HasEPPF.partitionExchangeable (hμ : μ.HasEPPF f) : μ.PartitionExchangeable := by
+theorem HasEPPF.isPartitionExchangeable (hμ : μ.HasEPPF f) : μ.IsPartitionExchangeable := by
   have : IsFiniteMeasure μ := ⟨by rw [hμ.measure_univ]; exact ENNReal.ofReal_lt_top⟩
-  exact partitionExchangeable_iff_forall_sizes_eq.2 fun n p q h => by rw [hμ, hμ, h]
+  exact isPartitionExchangeable_iff_forall_sizes_eq.2 fun n p q h => by rw [hμ, hμ, h]
 
 /-- **An EPPF specifies one law.** For every EPPF `f` there is exactly one measure on the partitions
 of `ℕ` giving each partition `p` of an initial segment the probability `f p.sizes`. It is a
 probability measure by `HasEPPF.isProbabilityMeasure` and exchangeable by
-`HasEPPF.partitionExchangeable`. -/
+`HasEPPF.isPartitionExchangeable`. -/
 theorem _root_.TauCeti.IsEPPF.existsUnique_hasEPPF (hf : IsEPPF f) :
     ∃! μ : Measure (Setoid ℕ), μ.HasEPPF f :=
   existsUnique_extension hf.isConsistent ENNReal.ofReal_ne_top
@@ -164,8 +163,8 @@ private theorem HasEPPF.eq_add_sum (hμ : μ.HasEPPF f) (hf : ∀ s, 0 ≤ f s) 
   exact (isConsistent_ofReal_sizes_iff hf).1 h n p
 
 /-- An exchangeable probability measure on the partitions of `ℕ` has an EPPF. -/
-theorem PartitionExchangeable.exists_isEPPF [IsProbabilityMeasure μ]
-    (hμ : μ.PartitionExchangeable) : ∃ f, IsEPPF f ∧ μ.HasEPPF f := by
+theorem IsPartitionExchangeable.exists_isEPPF [IsProbabilityMeasure μ]
+    (hμ : μ.IsPartitionExchangeable) : ∃ f, IsEPPF f ∧ μ.HasEPPF f := by
   classical
   -- At block sizes, take the probability of a chosen partition with these block sizes.
   let f : Multiset ℕ → ℝ := fun s =>
@@ -192,9 +191,9 @@ theorem PartitionExchangeable.exists_isEPPF [IsProbabilityMeasure μ]
 
 /-- **Exchangeable laws and EPPFs.** A probability measure on the partitions of `ℕ` is exchangeable
 exactly when it has a unique EPPF. -/
-theorem partitionExchangeable_iff_existsUnique_eppf [IsProbabilityMeasure μ] :
-    μ.PartitionExchangeable ↔ ∃! f, IsEPPF f ∧ μ.HasEPPF f := by
-  refine ⟨fun hμ => ?_, fun h => h.exists.choose_spec.2.partitionExchangeable⟩
+theorem isPartitionExchangeable_iff_existsUnique_eppf [IsProbabilityMeasure μ] :
+    μ.IsPartitionExchangeable ↔ ∃! f, IsEPPF f ∧ μ.HasEPPF f := by
+  refine ⟨fun hμ => ?_, fun h => h.exists.choose_spec.2.isPartitionExchangeable⟩
   obtain ⟨f, hf, hμf⟩ := hμ.exists_isEPPF
   exact ⟨f, ⟨hf, hμf⟩, fun g hg => hg.2.eq_of_isEPPF hμf hg.1 hf⟩
 

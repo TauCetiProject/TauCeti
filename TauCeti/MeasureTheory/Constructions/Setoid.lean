@@ -44,7 +44,7 @@ open MeasureTheory MeasurableSpace TopologicalSpace
 
 namespace Setoid
 
-variable {α β γ : Type*}
+variable {α β : Type*}
 
 /-- Equivalence relations carry the σ-algebra making each event `{p | p a b}` measurable: the
 σ-algebra pulled back from `α → α → Prop`. -/
@@ -72,12 +72,12 @@ theorem measurableSet_setOf_rel (a b : α) : MeasurableSet {p : Setoid α | p a 
 theorem measurable_comap (f : β → α) : Measurable (comap f : Setoid α → Setoid β) :=
   measurable_iff_rel.2 fun a b => measurable_iff_rel.1 measurable_id (f a) (f b)
 
-/-- Mapping a measure on equivalence relations along the pullback by `f` and then along the pullback
-by `g` is mapping it along the pullback by `f ∘ g`. -/
-theorem map_comap_map_comap (μ : Measure (Setoid α)) (f : β → α) (g : γ → β) :
-    (μ.map (comap f)).map (comap g) = μ.map (comap (f ∘ g)) := by
-  rw [Measure.map_map (measurable_comap g) (measurable_comap f)]
-  exact congrArg μ.map (funext fun _ => (comap_comp ..).symm)
+/-- Restricting a measure on equivalence relations along `g` and then along `f` is restricting it
+along `g ∘ f`. -/
+theorem map_comap_map_comap {γ : Type*} (μ : Measure (Setoid α)) (g : β → α) (f : γ → β) :
+    (μ.map (comap g)).map (comap f) = μ.map (comap (g ∘ f)) := by
+  rw [Measure.map_map (measurable_comap f) (measurable_comap g)]
+  exact congrArg μ.map (funext fun p => (comap_comp p g f).symm)
 
 /-- The relation matrix map is measurable. -/
 @[fun_prop]
@@ -103,6 +103,13 @@ instance instBorelSpace [Countable α] : BorelSpace (Setoid α) := by
     calc borel (Setoid α) = (borel (α → α → Bool)).comap relMatrix := borel_comap
       _ = MeasurableSpace.comap relMatrix inferInstance := by rw [← BorelSpace.measurable_eq]
       _ ≤ _ := measurable_relMatrix.comap_le
+
+/-- The mass of an equivalence relation `p` on a countable type under the pullback of a measure
+along a map of labels `f` is the mass of the relations that pull back to `p`. For
+`f = Fin.val : Fin n → ℕ` it is the mass of the cylinder of `p`. -/
+theorem map_comap_singleton [Countable β] (μ : Measure (Setoid α)) (f : β → α) (p : Setoid β) :
+    μ.map (comap f) {p} = μ (comap f ⁻¹' {p}) :=
+  Measure.map_apply (measurable_comap f) (measurableSet_singleton p)
 
 /-! ### Cylinders of partitions of `ℕ` -/
 
