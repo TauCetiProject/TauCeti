@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Comparison
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.BCrisPlus
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.BMaxPlus
+public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Comparison.Basic
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.BCris.Plus
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.BMax.Plus
 import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
@@ -25,7 +25,7 @@ both composites with `toAMax` are the Frobenius endomorphisms. The same holds af
 Injectivity of `toAMax` and `toBMaxPlus` is not discussed here.
 
 No generator of `ker θ` occurs. The description of these maps through a generator is in
-`TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.ComparisonPresentation`.
+`TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Comparison.Presentation`.
 
 ## Main definitions
 

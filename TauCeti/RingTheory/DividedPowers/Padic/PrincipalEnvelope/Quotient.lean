@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Map
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
-import TauCeti.RingTheory.Ideal.Quotient.KerOfRepresentatives
+import TauCeti.RingTheory.Ideal.Quotient.Ker.OfRepresentatives
 
 /-!
 # The augmentation quotient of the principal Fontaine envelope

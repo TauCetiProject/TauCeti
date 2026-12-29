@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.XiAdicCompletion
+public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.XiAdic.Completion
 public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.AdicCompletion
-public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Comparison
+public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Comparison.Basic
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Quotient
-import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.XiAdicInjective
+import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.XiAdic.Injective
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Approximation
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Divisibility
 

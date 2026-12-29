@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Completed
 import TauCeti.RingTheory.AdicCompletion.KernelClosure
 import TauCeti.RingTheory.AdicCompletion.Localization.Subalgebra
 import TauCeti.RingTheory.Ideal.Quotient.EquivOfEqKer
-import TauCeti.RingTheory.Ideal.Quotient.KerOfRepresentatives
+import TauCeti.RingTheory.Ideal.Quotient.Ker.OfRepresentatives
 
 /-!
 # The augmentation of the Fontaine envelope of an ideal

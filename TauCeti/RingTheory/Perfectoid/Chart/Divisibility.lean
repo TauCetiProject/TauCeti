@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.Chart
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.BMaxPlus
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.BMax.Plus
 
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Divisibility
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Reduction

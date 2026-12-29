@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.PadicComplex
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.Comparison
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.Comparison.Basic
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.MaximalLogarithm
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.RationalLogarithm
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Algebra.Subalgebra.Equalizer.Factor
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.Comparison
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.Comparison.Basic
 
 /-!
 # Frobenius-fixed subalgebras of the crystalline and maximal plus period rings

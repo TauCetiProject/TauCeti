@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Regular.RegularSequence
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.Comparison
-import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.ComparisonInjective
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.Comparison.Basic
+import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Comparison.Injective
 
 /-!
 # The crystalline period rings embed in the maximal ones

@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.BCrisPlus
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.BCris.Plus
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Lift
 public import TauCeti.RingTheory.WittVector.FractionRing.Lift
 

@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.AdicCompletion.SaturatedExtension.Endomorphism
 public import TauCeti.RingTheory.Perfectoid.Chart.AdicBasis
 public import TauCeti.RingTheory.Perfectoid.Chart.Frobenius
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.BMaxPlus
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.BMax.Plus
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Basic

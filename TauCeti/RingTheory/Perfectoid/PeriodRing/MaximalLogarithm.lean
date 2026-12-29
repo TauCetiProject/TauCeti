@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.ACris.IntegralLogarithm
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.BMaxPlus
-import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Logarithm
-import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.LogarithmPrincipal
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.BMax.Plus
+import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Logarithm.Basic
+import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Logarithm.Principal
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
-import TauCeti.RingTheory.Perfectoid.PeriodRing.Comparison
+import TauCeti.RingTheory.Perfectoid.PeriodRing.Comparison.Basic
 
 /-!
 # The cyclotomic period in `A_max`

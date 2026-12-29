@@ -10,8 +10,8 @@ public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Completion
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.DividedPowers.Padic.Basic
-import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Comparison
-import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Mu
+import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Comparison.Basic
+import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Mu.Basic
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Factorial
 
 /-!

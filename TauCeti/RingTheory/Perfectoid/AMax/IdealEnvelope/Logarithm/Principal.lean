@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Logarithm
+public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Logarithm.Basic
 
-import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.MuPrincipal
+import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Mu.Principal
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Reduction
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
 

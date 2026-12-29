@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.Comparison
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.ComparisonInjective
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.Comparison.Basic
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.Comparison.Injective
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.RationalLogarithm
 import Mathlib.RingTheory.Flat.Localization
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular

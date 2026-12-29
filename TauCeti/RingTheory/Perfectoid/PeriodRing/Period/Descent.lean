@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Specialization.Kernel
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.BMaxPlus
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.BMax.Plus
 import TauCeti.Algebra.Divisibility.Hom
-import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.MuPrincipal
+import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Mu.Principal
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
 import TauCeti.RingTheory.Perfectoid.PeriodRing.Theta
 

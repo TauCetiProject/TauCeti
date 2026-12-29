@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.PeriodLine
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.Period.Line
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.UnramifiedConstants
 
 /-!

@@ -8,13 +8,13 @@ module
 public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
 public import TauCeti.RepresentationTheory.PeriodRing.Filter.Basic
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.PadicComplex
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.BMax
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.BMax.Basic
 public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.Topology.Defs.Filter
 
 import TauCeti.RepresentationTheory.PeriodRing.ScalarCharacter
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.RootSystem
-import TauCeti.RingTheory.Perfectoid.PeriodRing.PeriodGalois
+import TauCeti.RingTheory.Perfectoid.PeriodRing.Period.Galois
 
 /-!
 # Admissibility for `B_max`

@@ -9,10 +9,10 @@ public import TauCeti.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Completion
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 public import TauCeti.RingTheory.WittVector.ArtinSchreier.Basic
-import TauCeti.RingTheory.AdicCompletion.SemilinearEquation
+import TauCeti.RingTheory.AdicCompletion.Semilinear.Equation
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Approximation
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Divisibility
-import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.MuPrincipal
+import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Mu.Principal
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Reduction
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Contraction
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular

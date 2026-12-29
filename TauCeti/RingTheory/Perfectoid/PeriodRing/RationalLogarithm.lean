@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.BCrisPlus
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.BMaxPlus
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.BCris.Plus
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.BMax.Plus
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.Cyclotomic
 import TauCeti.Algebra.Ring.Action.End
-import TauCeti.RingTheory.Perfectoid.PeriodRing.Comparison
+import TauCeti.RingTheory.Perfectoid.PeriodRing.Comparison.Basic
 import TauCeti.RingTheory.Perfectoid.PeriodRing.MaximalLogarithm
 
 /-!

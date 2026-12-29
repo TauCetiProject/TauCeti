@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.CoeffRing
 public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.BMax
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.BMax.Basic
 public import TauCeti.RingTheory.WittVector.Tensor.Map
 import TauCeti.NumberTheory.Padics.Complex.PreTilt.Basic
 

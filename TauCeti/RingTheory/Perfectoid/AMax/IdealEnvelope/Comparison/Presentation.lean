@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DividedPowers.Padic.IdealEnvelope.Presentation
-public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Comparison
+public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Comparison.Basic
 public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Presentation
 
 /-!

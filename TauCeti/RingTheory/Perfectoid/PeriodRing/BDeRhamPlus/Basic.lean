@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Regular.RegularSequence
-public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.XiAdicCompletion
+public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.XiAdic.Completion
 public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.AdicCompletion
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Action
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.Comparison
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.Comparison.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.AdicCompletion.Algebra
-import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.ComparisonInjective
-import TauCeti.RingTheory.Perfectoid.PeriodRing.ComparisonInjective
+import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Comparison.Injective
+import TauCeti.RingTheory.Perfectoid.PeriodRing.Comparison.Injective
 
 /-!
 # The maps from the crystalline and maximal period rings to `B_dR⁺`

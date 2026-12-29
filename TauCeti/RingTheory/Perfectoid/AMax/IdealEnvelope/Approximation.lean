@@ -10,7 +10,7 @@ import Mathlib.Algebra.Polynomial.Div
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 import TauCeti.RingTheory.AdicCompletion.SaturatedExtension
-import TauCeti.RingTheory.Localization.Away.NatCastAlgebra
+import TauCeti.RingTheory.Localization.Away.NatCast.Algebra
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Principal
 
 /-!

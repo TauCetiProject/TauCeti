@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.PeriodLine
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.Period.Line
 import TauCeti.Algebra.Group.Action.MulDistribMulAction
 import TauCeti.Algebra.Ring.Action.End
 import TauCeti.RingTheory.Perfectoid.PeriodRing.MaximalLogarithm

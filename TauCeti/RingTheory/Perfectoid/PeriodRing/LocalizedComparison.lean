@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.Algebra.Subalgebra.Equalizer.Factor
 public import TauCeti.RepresentationTheory.PeriodRing.ChangeOfRing
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.BCris
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.BMax
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.BCris.Basic
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.BMax.Basic
 
 /-!
 # Comparison of the period rings `B_cris` and `B_max`
