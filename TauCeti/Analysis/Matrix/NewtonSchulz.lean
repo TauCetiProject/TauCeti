@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.NewtonSchulz
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.L2OpNorm
-import TauCeti.LinearAlgebra.Matrix.Gram.Stiefel
+import TauCeti.Analysis.Matrix.Stiefel.Basic
 
 /-!
 # Norm bounds for one cubic Newton–Schulz step
@@ -44,8 +44,9 @@ single Newton–Schulz step and let the iterates leave the manifold.
 * `Matrix.opNorm_newtonSchulz_add_le_one_of_tangent` and
   `Matrix.frobenius_norm_one_sub_transpose_newtonSchulz_add_mul_self_le_of_tangent`: the two
   bounds for a tangent step `Y + Z`.
-* The final two estimates bound the correction and the next defect for tangent steps
-  of Frobenius norm at most one half from the operator-norm unit ball.
+* `Matrix.frobenius_norm_newtonSchulz_add_sub_sub_le`: for a tangent step `Z` with
+  `‖Z‖ ≤ 1/2` from a contraction `Y`, the correction `Ψ (Y + Z) - Y - Z` has Frobenius
+  norm at most `3/4 * (‖1 - Yᵀ Y‖ + ‖Z‖²)`.
 
 ## References
 
@@ -149,14 +150,6 @@ theorem opNorm_newtonSchulz_add_le_one_of_tangent {Y Z : Matrix m n ℝ}
   nlinarith [norm_nonneg (toEuclideanLin Y).toContinuousLinearMap,
     norm_nonneg (toEuclideanLin (Y + Z)).toContinuousLinearMap]
 
-/-- A tangent step increases the Gram defect by at most the squared step length. -/
-theorem frobenius_norm_one_sub_transpose_add_mul_self_le_of_tangent
-    {Y Z : Matrix m n ℝ} (hYZ : Yᵀ * Z + Zᵀ * Y = 0) :
-    ‖1 - (Y + Z)ᵀ * (Y + Z)‖ ≤ ‖1 - Yᵀ * Y‖ + ‖Z‖ ^ 2 := by
-  rw [Y.transpose_add_mul_self_eq_add_of_tangent hYZ, ← sub_sub, sq]
-  refine (norm_sub_le _ _).trans (add_le_add le_rfl ?_)
-  simpa only [frobenius_norm_transpose] using frobenius_norm_mul Zᵀ Z
-
 /-- **The defect after one Newton–Schulz step along a tangent direction.** Let `‖Y‖_op ≤ 1`,
 where `Y` need not have orthonormal columns, and let `Z` satisfy `Yᵀ Z + Zᵀ Y = 0` and
 `‖Z‖_op² ≤ 7`. Then, in Frobenius norm,
@@ -195,21 +188,5 @@ theorem frobenius_norm_newtonSchulz_add_sub_sub_le {Z : Matrix m n ℝ}
     norm_smul, invOf_eq_inv, norm_inv, Real.norm_of_nonneg (by norm_num)]
   dsimp only [E] at hb
   linarith
-
-/-- A tangent step of Frobenius norm at most one half, followed by one Newton–Schulz
-correction, preserves the operator-norm unit ball and squares the defect bound. -/
-theorem newtonSchulz_add_mem_opUnitBall_and_defect_le_of_tangent
-    {Z : Matrix m n ℝ} (hY : Y ∈ opUnitBall m n)
-    (hYZ : Yᵀ * Z + Zᵀ * Y = 0) (hZ : ‖Z‖ ≤ 1 / 2) :
-    newtonSchulz (Y + Z) ∈ opUnitBall m n ∧
-      ‖1 - (newtonSchulz (Y + Z))ᵀ * newtonSchulz (Y + Z)‖ ≤
-        (‖1 - Yᵀ * Y‖ + ‖Z‖ ^ 2) ^ 2 := by
-  have hop := mem_opUnitBall.mp (mem_opUnitBall_of_frobenius_norm_le_one
-    (hZ.trans (by norm_num)))
-  have hs := pow_le_pow_left₀ (norm_nonneg _) hop 2
-  exact ⟨mem_opUnitBall.mpr (opNorm_newtonSchulz_add_le_one_of_tangent hYZ
-    (mem_opUnitBall.mp hY) (by linarith)),
-    frobenius_norm_one_sub_transpose_newtonSchulz_add_mul_self_le_of_tangent hYZ
-      (mem_opUnitBall.mp hY) (by linarith)⟩
 
 end Matrix

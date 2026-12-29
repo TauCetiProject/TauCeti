@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.NewtonSchulz
-public import TauCeti.Analysis.Matrix.Stiefel.Skew
+public import TauCeti.Analysis.Matrix.Stiefel.Skew.Basic
 public import TauCeti.Analysis.Optimization.SmoothOnOpBall
 
 /-!
@@ -21,7 +21,7 @@ need not have orthonormal columns.
   and nonnegative step size.
 * For a smooth objective along these feasible iterates, use the potential
   `f Y + (L + G) * ‖1 - Yᵀ * Y‖`. One step decreases this potential by at least
-  `η / 2 * ‖S‖ ^ 2` when `η > 0` and `3 * η * (L + G) ≤ 1`.
+  `η / 2 * ‖S‖ ^ 2` when `0 ≤ η` and `3 * η * (L + G) ≤ 1`.
   The sum of these decreases is bounded by `f Y₀ - f Y_K`. A uniform lower bound on the
   objective over the ball makes the resulting bound independent of the horizon.
 
@@ -42,7 +42,9 @@ namespace TauCeti
 
 variable [DecidableEq n]
 
-/-- Skew descent with one cubic Newton–Schulz correction per step. -/
+/-- Starting from `Y₀`, take steps of size `η` along the skew direction of the field `g`.
+The update is `Y_{k+1} = Ψ (Y_k - η S_k Y_k)`, where `S_k = Y_k.stiefelSkew (g Y_k)`
+and `Ψ` is the cubic correction `Matrix.newtonSchulz`. -/
 noncomputable def skewDescentSeq (g : Matrix m n ℝ → Matrix m n ℝ) (η : ℝ)
     (Y₀ : Matrix m n ℝ) (k : ℕ) : Matrix m n ℝ :=
   (fun Y : Matrix m n ℝ => newtonSchulz (Y + (-η) • (Y.stiefelSkew (g Y) * Y)))^[k] Y₀
@@ -80,10 +82,16 @@ theorem skewDescentSeq_mem_and_defect (hg : ∀ X ∈ opUnitBall m n, ‖g X‖ 
     let Z := (-η) • (X.stiefelSkew (g X) * X)
     have hz : ‖Z‖ ≤ η * G := (norm_skew_step_le ih.1 hη).trans
       (mul_le_mul_of_nonneg_left ((frobenius_norm_stiefelSkew_le ih.1 _).trans (hg X ih.1)) hη)
-    have h := newtonSchulz_add_mem_opUnitBall_and_defect_le_of_tangent ih.1
-      (X.transpose_mul_stiefelSkew_mul_add (g X) (-η)) (hz.trans hs)
+    have ht := X.transpose_mul_stiefelSkew_mul_add (g X) (-η)
+    have hop := mem_opUnitBall.mp (mem_opUnitBall_of_frobenius_norm_le_one
+      (hz.trans (hs.trans (by norm_num))))
+    have hz' := pow_le_pow_left₀ (norm_nonneg _) hop 2
+    have hx := mem_opUnitBall.mp ih.1
     rw [skewDescentSeq_succ]
-    refine ⟨h.1, h.2.trans ?_⟩
+    refine ⟨mem_opUnitBall.mpr (opNorm_newtonSchulz_add_le_one_of_tangent ht hx
+      (by linarith only [hz'])), ?_⟩
+    refine (frobenius_norm_one_sub_transpose_newtonSchulz_add_mul_self_le_of_tangent
+      ht hx (by linarith only [hz'])).trans ?_
     have hs' : (η * G) ^ 2 ≤ 1 / 4 := by
       nlinarith [pow_le_pow_left₀ ((norm_nonneg _).trans hz) hs 2]
     have hb : ‖1 - Xᵀ * X‖ + ‖Z‖ ^ 2 ≤ 2 * (η * G) ^ 2 := by
@@ -127,8 +135,9 @@ namespace SmoothOnOpBall
 variable {f : Matrix m n ℝ → ℝ}
 
 /-- **One-step potential decrease.** At a point of the operator-norm unit ball with
-Gram defect at most `4 * (η * G) ^ 4`, the potential pays for the next Newton–Schulz
-correction. The objective itself need not decrease at every step. -/
+Gram defect at most `4 * (η * G) ^ 4`, suppose `0 ≤ η` and `3 * η * (L + G) ≤ 1`.
+One step decreases `f Y + (L + G) * ‖1 - Yᵀ * Y‖` by at least `η / 2 * ‖S‖ ^ 2`,
+where `S = Y.stiefelSkew (g Y)`. -/
 theorem skew_step_potential_le (hf : SmoothOnOpBall f g L G) (hη : 0 ≤ η)
     (hs : η * (3 * (L + G)) ≤ 1) (hY : Y ∈ opUnitBall m n)
     (hd : ‖1 - Yᵀ * Y‖ ≤ 4 * (η * G) ^ 4) :
@@ -143,7 +152,13 @@ theorem skew_step_potential_le (hf : SmoothOnOpBall f g L G) (hη : 0 ≤ η)
     obtain ⟨hz, hu⟩ := defect_budget (norm_nonneg _) hd hη hs' (norm_nonneg Z) hstep
       ((frobenius_norm_stiefelSkew_le hY _).trans (hf.norm_le Y hY))
     have ht := Y.transpose_mul_stiefelSkew_mul_add (g Y) (-η)
-    obtain ⟨hy', hd'⟩ := newtonSchulz_add_mem_opUnitBall_and_defect_le_of_tangent hY ht hz
+    have hop := mem_opUnitBall.mp (mem_opUnitBall_of_frobenius_norm_le_one
+      (hz.trans (by norm_num)))
+    have hz' := pow_le_pow_left₀ (norm_nonneg _) hop 2
+    have hy' := mem_opUnitBall.mpr (opNorm_newtonSchulz_add_le_one_of_tangent ht
+      (mem_opUnitBall.mp hY) (by linarith only [hz']))
+    have hd' := frobenius_norm_one_sub_transpose_newtonSchulz_add_mul_self_le_of_tangent
+      ht (mem_opUnitBall.mp hY) (by linarith only [hz'])
     have hc := frobenius_norm_newtonSchulz_add_sub_sub_le ht hY hz
     have hmove : ‖Y' - Y‖ ≤ ‖Z‖ + ‖Y' - Y - Z‖ := by
       simpa only [add_sub_cancel] using norm_add_le Z (Y' - Y - Z)
@@ -173,8 +188,8 @@ theorem skewDescentSeq_mem_and_defect (hf : SmoothOnOpBall f g L G) (hη : 0 ≤
   exact TauCeti.skewDescentSeq_mem_and_defect hf.norm_le hη
     (by linarith [mul_nonneg hη hL]) h₀ k
 
-/-- **Rate of skew descent.** Even though the iterates need not lie on the manifold,
-the total squared skew norm is bounded in terms of the actual objective drop. -/
+/-- **Rate of skew descent.** From orthonormal columns, if `0 ≤ η` and `3 * η * (L + G) ≤ 1`,
+then `η / 2 * ∑ k < K, ‖S_k‖² ≤ f Y₀ - f Y_K`, where `S_k = Y_k.stiefelSkew (g Y_k)`. -/
 theorem mul_sum_sq_norm_stiefelSkew_le (hf : SmoothOnOpBall f g L G) (hη : 0 ≤ η)
     (hs : η * (3 * (L + G)) ≤ 1) (h₀ : Y₀ᵀ * Y₀ = 1) (K : ℕ) :
     η / 2 * ∑ k ∈ range K,

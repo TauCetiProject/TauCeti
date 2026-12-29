@@ -26,7 +26,7 @@ open scoped Matrix.Norms.Frobenius InnerProductSpace
 
 variable {m n : Type*} [Fintype m] [Fintype n]
 
-/-- The skew generator associated with the gradient `G` at `Y`. -/
+/-- The skew-symmetric part `(G Yᵀ - Y Gᵀ) / 2` of `G * Yᵀ`. -/
 noncomputable def stiefelSkew (Y G : Matrix m n ℝ) : Matrix m m ℝ :=
   (skewAdjointPart ℝ (G * Yᵀ) : Matrix m m ℝ)
 
