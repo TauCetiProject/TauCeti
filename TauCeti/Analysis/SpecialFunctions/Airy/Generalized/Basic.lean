@@ -33,7 +33,7 @@ At `n = 1` they are Airy's `Ai` and `Bi`.
 * `TauCeti.generalizedAiry_combination_ode`: every combination of the two series solves
   `w′′ = zⁿ w`.
 * `TauCeti.generalizedAiry_ode_comp_mul_left_scaled`,
-  `TauCeti.generalizedAiry_ode_const_mul_comp_mul_left`,
+  `TauCeti.generalizedAiry_ode_const_mul_comp_mul_left_scaled`,
   `TauCeti.generalizedAiry_ode_comp_mul_left`: scaling and rotation symmetry for any solution.
 * `TauCeti.generalizedAiryA_zero`, `TauCeti.generalizedAiryB_zero`,
   `TauCeti.deriv_generalizedAiryA_zero`, `TauCeti.deriv_generalizedAiryB_zero`,
@@ -294,7 +294,7 @@ theorem generalizedAiry_ode_comp_mul_left_scaled {n : ℕ} {κ : ℂ} {w : ℂ �
 
 /-- **Scaling** of the generalized Airy equation with a constant factor: if `w′′ = κ zⁿ w`, then
 `z ↦ C w(kz)` solves `w′′ = κ k^{n+2} zⁿ w`. -/
-theorem generalizedAiry_ode_const_mul_comp_mul_left {n : ℕ} {κ : ℂ} {w : ℂ → ℂ}
+theorem generalizedAiry_ode_const_mul_comp_mul_left_scaled {n : ℕ} {κ : ℂ} {w : ℂ → ℂ}
     (C k z : ℂ) (hode : deriv^[2] w (k * z) = κ * (k * z) ^ n * w (k * z)) :
     deriv^[2] (fun z => C * w (k * z)) z = κ * k ^ (n + 2) * z ^ n * (C * w (k * z)) := by
   rw [← iteratedDeriv_eq_iterate, iteratedDeriv_const_mul_field, iteratedDeriv_eq_iterate,
