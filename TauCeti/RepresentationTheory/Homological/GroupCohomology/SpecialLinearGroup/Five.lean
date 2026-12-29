@@ -242,6 +242,7 @@ open Rep.FiniteCyclicGroup
 open scoped nonZeroDivisors
 
 -- At degree one the periodic representative is the value of the cocycle at the generator.
+omit [Algebra (ZMod 5) k] in
 private theorem cyclicAdZero_apply {G : Type} [CommGroup G] [Fintype G]
     (ρ : G →* GL (Fin 2) k) (g : G) (hg : ∀ x, x ∈ Subgroup.zpowers g)
     (hu : ρ g = GeneralLinearGroup.upperRightHom 1) (h2 : IsUnit (2 : k)) (h3 : (3 : k) ∈ k⁰)
@@ -249,12 +250,8 @@ private theorem cyclicAdZero_apply {G : Type} [CommGroup G] [Fintype G]
     groupCohomologyAdZeroLinearEquivOdd ρ g hg hu h2 h3 1 odd_one (H1π _ c) =
       (c g : Matrix (Fin 2) (Fin 2) k) 1 0 := by
   let A := Rep.of (adZeroRepresentation ρ)
-  have h6 : IsUnit (6 : k) := IsUnit.ofNat_of_algebra (K := ZMod 5) (by decide)
-  let X : LinearMap.ker A.norm.asHom.hom.toLinearMap := ⟨c g, by
-    rw [LinearMap.mem_ker, IntertwiningMap.coe_toLinearMap, Rep.norm_apply]
-    dsimp only [A, Rep.of_ρ]
-    rw [norm_adZeroRepresentation_eq_zero_of_upperRightHom ρ hu h6.mem_nonZeroDivisors,
-      LinearMap.zero_apply]⟩
+  let X : LinearMap.ker A.norm.asHom.hom.toLinearMap :=
+    ⟨c g, mem_ker_norm_adZero ρ hu h2.mem_nonZeroDivisors h3 (c g)⟩
   have hc : partialNormCocycle A g hg X = c := by
     apply cocycles₁_ext_of_closure_eq_top (s := {g})
     · rw [← Subgroup.zpowers_eq_closure, Subgroup.eq_top_iff']
