@@ -136,8 +136,6 @@ original number; this builds unit parameters from positive reals.
 * `Real.sqrt_mul_le_half_add`: `√(ab) ≤ (a + b) / 2` whenever `0 ≤ a + b`.
 * `Real.abs_sqrt_sub_sqrt_mul_sqrt_add_sqrt`: `|√x - √y| (√x + √y) = |x - y|` for `0 ≤ x` and
   `0 ≤ y`.
-* `Real.sq_sqrt_sub_sqrt_div_sqrt_add_sqrt_lt_one`: `((√x - √y) / (√x + √y))² < 1`
-  for positive `x` and `y`.
 * `Real.max_sqrt_mul_sq_lt_abs_sq_sub`: for `0 ≤ a`, `0 ≤ t`, and `t < |a - √r|`,
   `max (√r * t) (t ^ 2) < |a ^ 2 - r|`.
 * `Real.abs_sqrt_sub_one_le_abs_sub_one`: for every real `μ`, `|√μ - 1| ≤ |μ - 1|`.
@@ -284,13 +282,6 @@ theorem abs_sqrt_sub_sqrt_mul_sqrt_add_sqrt (x y : ℝ) (hx : 0 ≤ x) (hy : 0 �
         rw [abs_mul, abs_of_nonneg (add_nonneg (sqrt_nonneg x) (sqrt_nonneg y))]
         ring
     _ = |x - y| := by rw [← sq_sub_sq, sq_sqrt hx, sq_sqrt hy]
-
-/-- For positive `x` and `y`, the squared ratio of the difference of their square roots
-to their sum is less than one, in either order. -/
-theorem sq_sqrt_sub_sqrt_div_sqrt_add_sqrt_lt_one {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
-    ((√x - √y) / (√x + √y)) ^ 2 < 1 := by
-  rw [div_pow, div_lt_one (by positivity)]
-  nlinarith only [mul_pos (sqrt_pos.mpr hx) (sqrt_pos.mpr hy)]
 
 /-- For `0 ≤ a` and `0 ≤ t`, if `t < |a - √r|`, then both `√r * t` and `t ^ 2`
 are strictly less than `|a ^ 2 - r|`. No sign hypothesis on `r` is required. -/

@@ -9,7 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.ShiftedR
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
-import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Algebra.Order.Field.CayleyTransform
 
 /-!
 # Chebyshev iteration weights and the shifted residual recurrence
@@ -92,7 +92,7 @@ theorem strictAnti_chebyshevIterationWeight (hα : 0 < α) (hαβ : α < β) :
   have hq := sub_pos.mpr (Real.sqrt_lt_sqrt hα.le hαβ)
   have hr : 0 < r := by positivity
   have hl : r < 1 :=
-    Real.sq_sqrt_sub_sqrt_div_sqrt_add_sqrt_lt_one (hα.trans hαβ) hα
+    sq_sub_div_add_lt_one (Real.sqrt_pos.mpr (hα.trans hαβ)) (Real.sqrt_pos.mpr hα)
   rw [div_lt_div_iff₀ (by positivity) (by positivity), ← sub_pos, pow_succ _ (k + 1), pow_succ]
   convert mul_pos (mul_pos (show 0 < 1 + r by positivity) (pow_pos hr k))
     (pow_pos (sub_pos.mpr hl) 2) using 1
@@ -106,7 +106,7 @@ theorem tendsto_chebyshevIterationWeight (hα : 0 ≤ α) (hαβ : α < β) :
   · simp [div_self (Real.sqrt_pos.mpr hαβ).ne']
   let r := ((√β - √α) / (√β + √α)) ^ 2
   have hl : r < 1 :=
-    Real.sq_sqrt_sub_sqrt_div_sqrt_add_sqrt_lt_one (hα.trans hαβ) hα
+    sq_sub_div_add_lt_one (Real.sqrt_pos.mpr (hα.trans hαβ)) (Real.sqrt_pos.mpr hα)
   have ht := tendsto_pow_atTop_nhds_zero_of_lt_one (sq_nonneg _) hl
   have h := ((ht.const_add 1).const_mul (1 + r)).div
     ((ht.mul_const r).const_add 1) (by simp)

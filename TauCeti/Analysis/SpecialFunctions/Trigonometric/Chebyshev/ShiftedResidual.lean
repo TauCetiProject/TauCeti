@@ -72,15 +72,6 @@ theorem chebyshevResidual_def (α β : ℝ) (k : ℕ) :
 theorem chebyshevResidual_zero (α β : ℝ) : chebyshevResidual α β 0 = 1 := by
   simp [chebyshevResidual_def]
 
-/-- For distinct endpoints with nonzero sum, the first residual is the Richardson polynomial. -/
-@[simp]
-theorem chebyshevResidual_one {α β : ℝ} (hαβ : α ≠ β) (hs : α + β ≠ 0) :
-    chebyshevResidual α β 1 = 1 - C (2 / (α + β)) * X := by
-  have hd : β - α ≠ 0 := sub_ne_zero.mpr hαβ.symm
-  rw [chebyshevResidual_def, Nat.cast_one, Chebyshev.T_one, eval_X, X_comp, add_comm β α,
-    mul_sub, ← mul_assoc, ← map_mul, ← map_mul, inv_mul_cancel₀ (div_ne_zero hs hd), map_one,
-    inv_div, div_mul_div_comm, mul_comm (β - α), mul_div_mul_right _ _ hd]
-
 /-- When the endpoints sum to zero, normalization at degree one gives the zero polynomial. -/
 @[simp]
 theorem chebyshevResidual_one_of_add_eq_zero {α β : ℝ} (hs : α + β = 0) :
@@ -93,6 +84,18 @@ theorem eval_chebyshevResidual (α β : ℝ) (k : ℕ) (t : ℝ) :
     (chebyshevResidual α β k).eval t = ((Chebyshev.T ℝ k).eval ((β + α) / (β - α)))⁻¹ *
       (Chebyshev.T ℝ k).eval ((β + α) / (β - α) - 2 / (β - α) * t) := by
   simp [chebyshevResidual_def, eval_comp]
+
+/-- For distinct endpoints with nonzero sum, the first residual is the Richardson polynomial. -/
+@[simp]
+theorem chebyshevResidual_one {α β : ℝ} (hαβ : α ≠ β) (hs : α + β ≠ 0) :
+    chebyshevResidual α β 1 = 1 - C (2 / (α + β)) * X := by
+  have hd : β - α ≠ 0 := sub_ne_zero.mpr hαβ.symm
+  rw [add_comm α β] at hs ⊢
+  apply Polynomial.funext
+  intro t
+  simp only [eval_chebyshevResidual, Nat.cast_one, Chebyshev.T_one, eval_X, eval_sub,
+    eval_one, eval_mul, eval_C]
+  field_simp
 
 /-- The Chebyshev residual polynomial `chebyshevResidual α β k` has degree at most `k`. -/
 theorem natDegree_chebyshevResidual_le (α β : ℝ) (k : ℕ) :
