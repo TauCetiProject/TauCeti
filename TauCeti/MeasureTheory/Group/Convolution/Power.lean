@@ -27,9 +27,9 @@ counterparts. The type tag `Additive` carries multiplicative powers to additive 
 (`mconvolutionPower_apply_mul_mconvolutionPower_apply_le`, `apply_pow_le_mconvolutionPower`), in
 particular the masses of points
 (`mconvolutionPower_apply_singleton_mul_mconvolutionPower_apply_singleton_le`,
-`apply_singleton_pow_le_mconvolutionPower`). Convolution and convolution powers are monotone in
-the measures (`mconv_mono`, `mconvolutionPower_mono`), and on a commutative monoid the binomial
-bound `add_mconvolutionPower_succ_le` compares `(μ + ν)^{∗(n+1)}` with `μ^{∗(n+1)}` plus `n + 1`
+`apply_singleton_pow_le_mconvolutionPower`). Convolution powers are monotone in the measure
+(`mconvolutionPower_mono`), and on a commutative monoid the binomial bound
+`add_mconvolutionPower_succ_le` compares `(μ + ν)^{∗(n+1)}` with `μ^{∗(n+1)}` plus `n + 1`
 times `(μ + ν)^{∗n} ∗ ν`. The file also records measure-theoretic, measurability,
 and integration properties of additive powers, the distributivity of convolution over countable sums
 (`conv_sum`), the bound of the mass of `Iic t` under a convolution in a canonically ordered monoid
@@ -233,13 +233,6 @@ theorem mconvolutionPower_smul (μ : Measure α) [SFinite μ] (c : ℝ≥0∞) (
   | succ n ih =>
     rw [mconvolutionPower_succ, mconvolutionPower_succ, ih, mconv_smul_left, mconv_smul_right,
       smul_smul, pow_succ]
-
-/-- Multiplicative convolution is monotone in both factors. -/
-@[to_additive (attr := gcongr) /-- Convolution is monotone in both factors. -/]
-theorem mconv_mono {μ μ' ν ν' : Measure α} [SFinite ν'] (hμ : μ ≤ μ') (hν : ν ≤ ν') :
-    μ ∗ₘ ν ≤ μ' ∗ₘ ν' := by
-  unfold mconv
-  exact map_mono (prod_mono hμ hν) measurable_mul
 
 /-- Multiplicative convolution powers are monotone in the measure. -/
 @[to_additive (attr := gcongr) convolutionPower_mono

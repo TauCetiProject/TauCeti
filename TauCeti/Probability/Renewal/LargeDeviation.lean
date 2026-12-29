@@ -232,7 +232,8 @@ theorem exists_mul_measureReal_convolutionPower_Icc_le (F : Measure ℝ≥0)
 private theorem exists_pos_mul_le_of_le_two_mul_add_one {ρ : ℝ} {a : ℕ → ℝ}
     (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) (ha : ∀ n, 0 < a n) :
     ∃ c > 0, ∀ n k : ℕ, k ≤ n → n ≤ 2 * k + 1 → c * a n ≤ a k := by
-  obtain ⟨C, hC, hle⟩ := h.exists_pos_forall_mem_Icc_le_mul_of_natCeil ha (b := 1) (c := 3) one_pos
+  obtain ⟨C, hC, hle⟩ := h.exists_pos_forall_mem_Icc_le_mul_of_natCeil (fun n _ ↦ ha n)
+    (b := 1) (c := 3) one_pos
   refine ⟨min C⁻¹ (a 0 / a 1), lt_min (inv_pos.2 hC) (div_pos (ha 0) (ha 1)),
     fun n k hkn hnk ↦ ?_⟩
   rcases eq_or_ne k 0 with rfl | hk
