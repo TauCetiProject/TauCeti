@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Measure.RieszCapacity.Interval
 import TauCeti.Probability.BrownianMotion.Regularity
 import TauCeti.Probability.BrownianMotion.Version
 import TauCeti.Probability.Distributions.Gaussian.Moments
+import TauCeti.Topology.Instances.NNReal
 
 /-!
 # The graph of linear Brownian motion has dimension three halves
@@ -38,11 +39,11 @@ finite `(α - 1 / 2)`-energy, then its image on the graph almost surely has fini
 the graph has dimension at least `α` (`TauCeti.ae_le_dimH_image_of_capacity_ne_zero`). An open set
 of times carries such a measure for every `α < 3 / 2`.
 
-The exponent `3 / 2` is also where this method stops: the lift of Lebesgue measure on a
-nondegenerate time interval to the graph has finite expected `α`-energy exactly for `α < 3 / 2`.
-On a bounded set of times, the increment `B t - B s` is at most `|t - s|` in absolute value with
-probability of order `√|t - s|`, so a constant times `|t - s| ^ (-(α - 1 / 2))` bounds the mean of
-the kernel from below too.
+The exponent `3 / 2` is also where this method stops: for `0 ≤ α` and `a < b`, the lift of Lebesgue
+measure on the bounded time interval `[a, b]` to the graph has finite expected `α`-energy exactly
+for `α < 3 / 2`. For times at bounded distance, the increment `B t - B s` is at most `|t - s|` in
+absolute value with probability of order `√|t - s|`, so a constant times
+`|t - s| ^ (-(α - 1 / 2))` bounds the mean of the kernel from below too.
 
 Boundedness of `I` is needed for the box-counting dimensions, which are infinite for a set that is
 not totally bounded.
@@ -105,22 +106,17 @@ theorem IsPreBrownianReal.exists_lintegral_edist_graph_rpow_neg_le (hB : IsPreBr
   rw [hB.lintegral_edist_graph_rpow, ← NNReal.isometry_coe.edist_eq, eDist_nnDist]
   exact h 0 _
 
-/-- The mean of the kernel `edist · · ^ (-α)` between the points of the graph at two times in
-`[a, b]` is at least a constant multiple of `edist s t ^ (-(α - 1 / 2))`. The constant depends only
-on the length of the interval. -/
+/-- For times `s` and `t` at distance at most `V`, the mean of the kernel `edist · · ^ (-α)` between
+the points of the graph at `s` and `t` is at least a constant multiple of
+`edist s t ^ (-(α - 1 / 2))`. The constant does not depend on `α`, `s` or `t`. -/
 theorem IsPreBrownianReal.exists_mul_edist_rpow_neg_le_lintegral_edist_graph
-    (hB : IsPreBrownianReal B P) (a b : ℝ≥0) :
-    ∃ c : ℝ≥0∞, c ≠ 0 ∧ ∀ (α : ℝ), ∀ s ∈ Icc a b, ∀ t ∈ Icc a b,
+    (hB : IsPreBrownianReal B P) (V : ℝ≥0) :
+    ∃ c : ℝ≥0∞, c ≠ 0 ∧ ∀ (α : ℝ) (s t : ℝ≥0), nnDist s t ≤ V →
       c * edist s t ^ (-(α - 1 / 2)) ≤
         ∫⁻ ω, edist ((s : ℝ), B s ω) ((t : ℝ), B t ω) ^ (-α) ∂P := by
   obtain ⟨c, hc, h⟩ :=
-    TauCeti.Probability.exists_mul_rpow_neg_le_lintegral_max_eNorm_rpow_neg_gaussianReal
-      (nnDist (a : ℝ) b)
-  refine ⟨c, hc, fun α s hs t ht ↦ ?_⟩
-  have hst : nnDist (s : ℝ) t ≤ nnDist (a : ℝ) b := by
-    rw [← NNReal.coe_le_coe, coe_nnDist, coe_nnDist, dist_comm (a : ℝ), Real.dist_eq (b : ℝ)]
-    exact (Real.dist_le_of_mem_Icc (x' := a) (y' := b) (by exact_mod_cast hs)
-      (by exact_mod_cast ht)).trans (le_abs_self _)
+    TauCeti.Probability.exists_mul_rpow_neg_le_lintegral_max_eNorm_rpow_neg_gaussianReal V
+  refine ⟨c, hc, fun α s t hst ↦ ?_⟩
   rw [hB.lintegral_edist_graph_rpow, ← NNReal.isometry_coe.edist_eq, eDist_nnDist]
   exact h α _ hst
 
@@ -139,8 +135,8 @@ theorem IsPreBrownianReal.exists_lintegral_energy_map_graph_le (hB : IsPreBrowni
     (measurable_coe_nnreal_real.comp measurable_fst).prodMk hBm
   exact lintegral_energy_map_le hG hC hkernel μ
 
-/-- For `3 / 2 ≤ α`, the image of Lebesgue measure on a nondegenerate time interval on the graph of
-a jointly measurable pre-Brownian motion has infinite expected `α`-energy. -/
+/-- For `3 / 2 ≤ α` and `a < b`, the image of Lebesgue measure on `[a, b]` on the graph of a
+jointly measurable pre-Brownian motion has infinite expected `α`-energy. -/
 private theorem IsPreBrownianReal.lintegral_energy_map_graph_nnvolume_Icc_eq_top
     (hB : IsPreBrownianReal B P) (hBm : Measurable (Function.uncurry B)) {a b : ℝ≥0} (hab : a < b)
     {α : ℝ} (hα : 3 / 2 ≤ α) :
@@ -149,7 +145,7 @@ private theorem IsPreBrownianReal.lintegral_energy_map_graph_nnvolume_Icc_eq_top
   have hG : Measurable (Function.uncurry fun (t : ℝ≥0) ω ↦ ((t : ℝ), B t ω)) :=
     (measurable_coe_nnreal_real.comp measurable_fst).prodMk hBm
   set μ := nnvolume.restrict (Icc a b)
-  obtain ⟨c, hc, hkernel⟩ := hB.exists_mul_edist_rpow_neg_le_lintegral_edist_graph a b
+  obtain ⟨c, hc, hkernel⟩ := hB.exists_mul_edist_rpow_neg_le_lintegral_edist_graph (nnDist a b)
   have htop : energy (α - 1 / 2) μ = ∞ := by
     rw [energy_nnvolume_restrict, NNReal.image_coe_Icc,
       energy_volume_restrict_Icc_eq_top (by linarith) (NNReal.coe_lt_coe.2 hab)]
@@ -161,10 +157,11 @@ private theorem IsPreBrownianReal.lintegral_energy_map_graph_nnvolume_Icc_eq_top
     _ ≤ _ := by
         rw [TauCeti.lintegral_energy_map hG μ α]
         exact setLIntegral_mono' measurableSet_Icc fun t ht ↦
-          setLIntegral_mono' measurableSet_Icc fun s hs ↦ hkernel α t ht s hs
+          setLIntegral_mono' measurableSet_Icc fun s hs ↦ hkernel α t s <|
+            NNReal.dist_le_of_mem_uIcc (Icc_subset_uIcc ht) (Icc_subset_uIcc hs)
 
-/-- For `0 ≤ α < 3 / 2`, the image of Lebesgue measure on a time interval on the graph of a jointly
-measurable pre-Brownian motion has finite expected `α`-energy. -/
+/-- For `0 ≤ α < 3 / 2`, the image of Lebesgue measure on a bounded time interval `[a, b]` on the
+graph of a jointly measurable pre-Brownian motion has finite expected `α`-energy. -/
 private theorem IsPreBrownianReal.lintegral_energy_map_graph_nnvolume_Icc_lt_top
     (hB : IsPreBrownianReal B P) (hBm : Measurable (Function.uncurry B)) {a b : ℝ≥0} (hab : a ≤ b)
     {α : ℝ} (hα : 0 ≤ α) (hα' : α < 3 / 2) :

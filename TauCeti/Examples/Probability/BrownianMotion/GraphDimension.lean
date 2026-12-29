@@ -49,11 +49,9 @@ example (hB : IsBrownianReal B P) :
       upperBoxDim (range fun t : ℝ≥0 ↦ ((t : ℝ), B t ω)) = ∞ := by
   filter_upwards [hB.ae_dimH_graph_eq] with ω hω
   have hunb : ¬TotallyBounded (range fun t : ℝ≥0 ↦ ((t : ℝ), B t ω)) := fun h ↦ by
-    obtain ⟨T, hT⟩ := h.isBounded.image_fst.bddAbove
-    have := hT (mem_image_of_mem _ (mem_range_self (T.toNNReal + 1)))
-    have := Real.le_coe_toNNReal T
-    push_cast at *
-    linarith
+    have hbdd := h.isBounded.image_fst.bddAbove
+    rw [← range_comp', NNReal.range_coe] at hbdd
+    exact not_bddAbove_Ici 0 hbdd
   exact ⟨image_univ ▸ (hω univ (by simp)).1, lowerBoxDim_eq_top_of_not_totallyBounded hunb,
     upperBoxDim_eq_top_of_not_totallyBounded hunb⟩
 
