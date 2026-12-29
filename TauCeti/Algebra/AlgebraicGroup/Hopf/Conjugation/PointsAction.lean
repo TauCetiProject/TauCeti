@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Coaction
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Semilinear.Basic
 
 /-!
 # The action of points on functions by conjugation
@@ -20,6 +21,8 @@ the functions `A ⊗[R] H` on `G_A`. This file computes the action on points: th
 
 * `TauCeti.HopfAlgebra.productMap_endOfPoint_conjugationComoduleAlgebra`: the formula
   `(g · f)(x) = f(g⁻¹ x g)`, for points `x` with values in any `A`-algebra.
+* `TauCeti.HopfAlgebra.productMap_semilinearEndOfPoint_conjugationComoduleAlgebra`: the same formula
+  for the semilinear action `b ∘ (σ ⊗ id)` of a point `b`, with `σ` applied to the scalars.
 
 ## References
 
@@ -62,5 +65,19 @@ theorem productMap_endOfPoint_conjugationComoduleAlgebra (g : WithConv (H →ₐ
     rw [Comodule.endOfPoint_tmul, Algebra.smul_def, map_mul, hcomm,
       conjugationComoduleAlgebra_coact_apply, hconj]
     simp
+
+/-- **The semilinear conjugation action on functions.** Let `b ∈ G(A)` and let `σ` be an
+endomorphism of `A`. For an algebra map `φ : A → B`, the value of `(b ∘ (σ ⊗ id)) f` at a point
+`x ∈ G(B)` is the value of `f` at `φ(b)⁻¹ x φ(b)`, where `φ ∘ σ` maps the scalars to `B`. -/
+theorem productMap_semilinearEndOfPoint_conjugationComoduleAlgebra (σ : A →ₐ[R] A)
+    (b : WithConv (H →ₐ[R] A)) (φ : A →ₐ[R] B) (x : WithConv (H →ₐ[R] B)) (f : A ⊗[R] H) :
+    letI := (conjugationComoduleAlgebra (R := R) (H := H)).toComodule
+    productMap φ x.ofConv (Comodule.semilinearEndOfPoint H σ b f) =
+      productMap (φ.comp σ) ((AlgHom.mapValue φ b)⁻¹ * x * AlgHom.mapValue φ b).ofConv f := by
+  let := (conjugationComoduleAlgebra (R := R) (H := H)).toComodule
+  rw [Comodule.semilinearEndOfPoint_apply, productMap_endOfPoint_conjugationComoduleAlgebra,
+    AlgHom.rTensor_toLinearMap_apply, ← AlgHom.comp_apply]
+  congr 1
+  ext <;> simp
 
 end TauCeti.HopfAlgebra

@@ -105,17 +105,18 @@ theorem conjIso_hom_comp_scalarConj_toBaseChangeTwistedCentralizer :
   have h3 : mapValue (Algebra.ofId L (L ⊗[K] J))
       (AlgHom.baseChangePointsMulEquiv (k := K) (K := L) b) =
         ε (mapValue c (mapValue Algebra.TensorProduct.includeRight b)) := by
-    refine ε.symm.injective (WithConv.ext (AlgHom.ext fun h ↦ ?_))
-    rw [MulEquiv.symm_apply_apply, AlgHom.mapValue_apply, AlgHom.mapValue_apply]
-    refine (AlgHom.baseChangePointsMulEquiv_symm_apply _ h).trans ?_
-    simp [c]
+    have hcr : c.comp Algebra.TensorProduct.includeRight =
+        (Algebra.ofId L (L ⊗[K] J)).restrictScalars K :=
+      (Algebra.TensorProduct.comm_comp_includeRight K J L).trans
+        (by ext; simp [Algebra.ofId_apply])
+    rw [AlgHom.mapValue_baseChangePointsMulEquiv, AlgHom.mapValue_mapValue, hcr]
   have hu := (AlgHom.mem_twistedCentralizerBaseChange_iff _).1 (twistedCentralizerPoint_mem hσ b)
   have key : toConv T.hom.toAlgHom = mapValue (Algebra.ofId L (L ⊗[K] J))
       (AlgHom.baseChangePointsMulEquiv (k := K) (K := L) b) *
         toConv (T.hom.scalarConj σ).toAlgHom * (mapValue (Algebra.ofId L (L ⊗[K] J))
           (AlgHom.baseChangePointsMulEquiv (k := K) (K := L) b))⁻¹ := by
-    rw [eq_mul_inv_iff_mul_eq, h1, h2, h3, ← map_mul, ← map_mul, ← map_mul, ← map_mul]
-    exact congrArg _ (congrArg _ hu)
+    rw [eq_mul_inv_iff_mul_eq, h1, h2, h3]
+    simpa only [map_mul] using congrArg (fun g ↦ ε (mapValue c g)) hu
   refine _root_.CommHopfAlgCat.hom_ext <| BialgHom.coe_toAlgHom_injective <|
     WithConv.toConv_injective ?_
   rw [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom, conjIso_def,

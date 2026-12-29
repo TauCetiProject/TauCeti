@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.IsTensorProduct
+import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Vandermonde
 import TauCeti.Algebra.BigOperators.Finset.Periodic
 import TauCeti.GroupTheory.GroupAction.Hom
@@ -198,9 +199,8 @@ theorem isBaseChange_subtype_of_coe_eq_fixedPoints {k L V : Type*} [CommSemiring
     (hσ : fixedPoints σ ⊆ Set.range (algebraMap k L)) {F : V →ₛₗ[σ] V}
     (hF : span L (fixedPoints F) = ⊤) {W : Submodule k V} (hW : (W : Set V) = fixedPoints F) :
     IsBaseChange L W.subtype := by
-  obtain ⟨t, hts, hspan, hli⟩ := exists_linearIndependent L (fixedPoints F)
-  let e : Module.Basis t L V := .mk hli (by rw [Subtype.range_coe, hspan, hF])
-  have he (i : t) : IsFixedPt F (e i) := by simpa [e] using hts i.property
+  let e := Module.Basis.ofSpan hF.ge
+  have he i : IsFixedPt F (e i) := Module.Basis.ofSpan_subset hF.ge ⟨i, rfl⟩
   have h : W = span k (Set.range e) := by
     refine le_antisymm (fun x hx ↦ (e.mem_span_range_iff_forall_repr_mem x).2 fun i ↦ ?_)
       (span_le.2 (Set.range_subset_iff.2 fun i ↦ hW.ge (he i)))

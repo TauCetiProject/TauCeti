@@ -104,6 +104,22 @@ theorem toBaseChangeTwistedCentralizer_comp_sigmaCentralizerBaseChangeIso_hom :
       _root_.CommHopfAlgCat.mkQuotient (.of (Breve E) (Breve E ⊗[E] H)) _ :=
   ((Iso.eq_comp_inv _).1 (mkQuotient_comp_sigmaCentralizerBaseChangeIso_inv b).symm)
 
+-- `@[reassoc]` leaves the left side as `(i ≫ e.hom) ≫ h`: the codomain of `i` and the domain of
+-- `e.hom` agree only after unfolding `sigmaCentralizer`, which `simp` does not do for
+-- `Category.assoc`. So the reassociated form is stated by hand.
+/-- The reassociated form of
+`toBaseChangeTwistedCentralizer_comp_sigmaCentralizerBaseChangeIso_hom`, for a composite with a
+further homomorphism `h`. -/
+@[simp]
+theorem toBaseChangeTwistedCentralizer_comp_sigmaCentralizerBaseChangeIso_hom_assoc
+    {Z : _root_.CommHopfAlgCat (Breve E)} (h : newtonHomCentralizer b ⟶ Z) :
+    CommHopfAlgCat.toBaseChangeTwistedCentralizer
+        (σ := (frobenius E : Breve E →ₐ[E] Breve E)) (fun _ ↦ frobenius_eq_self_iff.1) b ≫
+          (sigmaCentralizerBaseChangeIso b).hom ≫ h =
+      _root_.CommHopfAlgCat.mkQuotient (.of (Breve E) (Breve E ⊗[E] H)) _ ≫ h :=
+  (Category.assoc _ _ _).symm.trans <| congrArg (· ≫ h) <|
+    toBaseChangeTwistedCentralizer_comp_sigmaCentralizerBaseChangeIso_hom b
+
 /-- **The `σ`-centralizer of a point of a smooth group is smooth**, in every characteristic. -/
 instance smooth_sigmaCentralizer [Algebra.Smooth E H] : Algebra.Smooth E (sigmaCentralizer b) := by
   have hc := BialgHom.smoothCommHopfAlgProperty_quotient_centralizerHopfIdeal
