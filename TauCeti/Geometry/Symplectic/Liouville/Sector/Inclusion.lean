@@ -41,10 +41,10 @@ primitive itself, and hence the Liouville field
 homogeneous at infinity which are differentiable outside a compact set back to functions homogeneous
 at infinity (`TauCeti.IsLiouvilleSectorInclusion.isHomogeneousAtInfinity_comp`).
 
-For Liouville manifolds, which are the sectors without boundary, an inclusion restricts to exact
-embeddings of Liouville domains, with the same primitive
-(`TauCeti.IsLiouvilleSectorInclusion.isExactLiouvilleEmbedding`): if `M'` is a completion, then
-every compact `W ⊆ M` is exactly embedded in some Liouville domain with completion `M'`
+An inclusion restricts to exact embeddings of Liouville domains lying in the interior of `M`, with
+the same primitive (`TauCeti.IsLiouvilleSectorInclusion.isExactLiouvilleEmbedding`): if `M'` is a
+completion, then every compact `W` in the interior of `M` is exactly embedded in some Liouville
+domain with completion `M'`
 (`TauCeti.IsLiouvilleSectorInclusion.exists_isExactLiouvilleEmbedding`).
 
 The definition involves only the one-forms, on manifolds modelled on any models with corners. It is
@@ -66,8 +66,8 @@ meant for the primitives of Liouville sectors (`TauCeti.IsLiouvilleSector`).
   `dα`.
 * `TauCeti.IsLiouvilleSectorInclusion.eventually_mfderiv_apply_eq`: outside a compact set, an
   inclusion carries the Liouville field to the Liouville field.
-* `TauCeti.IsLiouvilleSectorInclusion.exists_isExactLiouvilleEmbedding`: an inclusion of Liouville
-  manifolds restricts to exact embeddings of Liouville domains.
+* `TauCeti.IsLiouvilleSectorInclusion.exists_isExactLiouvilleEmbedding`: an inclusion into a
+  Liouville manifold restricts to exact embeddings of Liouville domains.
 
 ## References
 
@@ -248,32 +248,48 @@ theorem isHomogeneousAtInfinity_comp (hφ : IsLiouvilleSectorInclusion α α' φ
     comp_apply]
 
 /-- **An inclusion is an exact embedding of the domains.** Let `φ : M ↪ M'` be an inclusion with
-primitive `h`, where `M` has no boundary. If `φ` carries `W ⊆ M` into the interior of `W' ⊆ M'`,
-then `φ` is an exact codimension-zero embedding of `W` into `W'`, with primitive `h`. For Liouville
-manifolds `M` and `M'` this applies to Liouville domains `W` and `W'` with completions `M` and
-`M'`. -/
-theorem isExactLiouvilleEmbedding [CompleteSpace E] [BoundarylessManifold I M]
+primitive `h`. If `W ⊆ M` contains no boundary points of `M`, and `φ` carries `W` into the
+topological interior of `W' ⊆ M'`, then `φ` is an exact codimension-zero embedding of `W` into `W'`,
+with primitive `h`. For Liouville manifolds `M` and `M'`, which have no boundary, this applies to
+Liouville domains `W` and `W'` with completions `M` and `M'`. -/
+theorem isExactLiouvilleEmbedding [CompleteSpace E]
     (hφ : IsLiouvilleSectorInclusion α α' φ h) {W : Set M} {W' : Set M'}
-    (hW : MapsTo φ W (interior W')) : IsExactLiouvilleEmbedding α W α' W' φ h where
+    (hWM : W ⊆ I.interior M) (hW : MapsTo φ W (interior W')) :
+    IsExactLiouvilleEmbedding α W α' W' φ h where
   contMDiff := hφ.contMDiff
   isLocalDiffeomorphOn x :=
-    isLocalDiffeomorph_of_mfderiv_eq hφ.contMDiff (by simp) hφ.isInvertible_mfderiv x
+    have ⟨_, he⟩ := hφ.isInvertible_mfderiv x
+    isLocalDiffeomorphAt_of_mfderiv_eq hφ.contMDiff.contMDiffOn isOpen_univ (mem_univ _)
+      (hWM x.property) (by simp) he
   injOn := hφ.isClosedEmbedding.injective.injOn
   mapsTo_interior := hW
   contMDiff_primitive := hφ.contMDiff_primitive
   eventually_mpullback_eq := .of_forall fun x ↦ congrFun hφ.mpullback_eq x
 
-/-- **An inclusion of Liouville manifolds restricts to exact embeddings of Liouville domains.** Let
-`φ : M ↪ M'` be an inclusion with primitive `h`, where `M` has no boundary and `M'` is a completion
-of a Liouville domain. Then for every compact `W ⊆ M`, such as a Liouville domain with completion
-`M`, there is a Liouville domain `V ⊆ M'` with completion `M'` such that `φ` is an exact
-codimension-zero embedding of `W` into `V`, with primitive `h`. -/
-theorem exists_isExactLiouvilleEmbedding [CompleteSpace E] [BoundarylessManifold I M] [T2Space M']
-    [I'.Boundaryless] (hφ : IsLiouvilleSectorInclusion α α' φ h) {W' : Set M'}
-    (hW' : IsLiouvilleCompletion ω' α' W') {W : Set M} (hW : IsCompact W) :
+/-- **An inclusion into a Liouville manifold restricts to exact embeddings of Liouville domains.**
+Let `φ : M ↪ M'` be an inclusion with primitive `h`, where `M'` is a completion of a Liouville
+domain. Then for every compact `W ⊆ M` containing no boundary points of `M`, such as a Liouville
+domain in the interior of a sector `M`, there is a Liouville domain `V ⊆ M'` with completion `M'`
+such that `φ` is an exact codimension-zero embedding of `W` into `V`, with primitive `h`. -/
+theorem exists_isExactLiouvilleEmbedding [T2Space M'] [I'.Boundaryless]
+    (hφ : IsLiouvilleSectorInclusion α α' φ h) {W' : Set M'}
+    (hW' : IsLiouvilleCompletion ω' α' W') {W : Set M} (hW : IsCompact W)
+    (hWM : W ⊆ I.interior M) :
     ∃ V, IsLiouvilleCompletion ω' α' V ∧ IsExactLiouvilleEmbedding α W α' V φ h := by
   obtain ⟨V, hV, hWV⟩ := hW'.exists_subset_interior (hW.image hφ.contMDiff.continuous)
-  exact ⟨V, hV, hφ.isExactLiouvilleEmbedding (mapsTo_iff_image_subset.2 hWV)⟩
+  refine ⟨V, hV, ?_⟩
+  rcases isEmpty_or_nonempty M with hM | ⟨⟨x⟩⟩
+  · exact ⟨hφ.contMDiff, fun x ↦ (hM.false x).elim, hφ.isClosedEmbedding.injective.injOn,
+      mapsTo_iff_image_subset.2 hWV, hφ.contMDiff_primitive,
+      .of_forall (congrFun hφ.mpullback_eq)⟩
+  -- `M'` is finite-dimensional, hence so is `M`: the tangent spaces are the model spaces by
+  -- definition.
+  have := hV.finiteDimensional (φ x)
+  obtain ⟨e, -⟩ : ∃ e : E ≃L[ℝ] E', (e : E →L[ℝ] E') = mfderiv I I' φ x :=
+    hφ.isInvertible_mfderiv x
+  have : FiniteDimensional ℝ E := e.symm.toLinearEquiv.finiteDimensional
+  have := FiniteDimensional.completeSpace ℝ E
+  exact hφ.isExactLiouvilleEmbedding hWM (mapsTo_iff_image_subset.2 hWV)
 
 end IsLiouvilleSectorInclusion
 

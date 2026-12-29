@@ -8,7 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Relation
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
+import Mathlib.Geometry.Manifold.LocalDiffeomorph
 
 /-!
 # The cotangent map of a map with invertible differentials
@@ -34,7 +36,8 @@ exactly when `f` is; its image consists of the covectors over the image of `f`
 (`TauCeti.CotangentBundle.range_cotangentMap`); and it is an embedding, or a closed embedding, when
 `f` is a `C¹` one (`TauCeti.CotangentBundle.isEmbedding_cotangentMap`,
 `TauCeti.CotangentBundle.isClosedEmbedding_cotangentMap`). It is functorial
-(`TauCeti.CotangentBundle.cotangentMap_id`, `TauCeti.CotangentBundle.cotangentMap_comp`).
+(`TauCeti.CotangentBundle.cotangentMap_id`, `TauCeti.CotangentBundle.cotangentMap_comp`), and for a
+diffeomorphism it is the cotangent lift `Diffeomorph.cotangent` (`Diffeomorph.coe_cotangent`).
 
 ## Main definitions
 
@@ -130,22 +133,34 @@ theorem cotangentRel_iff_of_isInvertible_mfderiv {z : CotangentBundle I M}
 @[simp]
 theorem cotangentMap_id : cotangentMap I I (id : M → M) = id :=
   funext fun z ↦ (cotangentRel_iff_of_isInvertible_mfderiv
-    (by rw [mfderiv_id]; exact ContinuousLinearMap.isInvertible_equiv (f := .refl 𝕜 _)) z).1
+    (by rw [mfderiv_id]; exact ContinuousLinearMap.isInvertible_id) z).1
       ((cotangentRel_id_iff I z z).2 rfl)
 
-/-- **Functoriality:** the cotangent map of a composite of maps with invertible differentials is the
-composite of their cotangent maps. -/
-theorem cotangentMap_comp {g : N → P} (hg : ∀ y, (mfderiv J K g y).IsInvertible)
+/-- **Functoriality at a covector:** if `f` has invertible differential at `x`, and `g` at `f x`,
+then the cotangent map of `g ∘ f` agrees with the composite of the cotangent maps at every covector
+over `x`. -/
+theorem cotangentMap_comp_apply {g : N → P} {z : CotangentBundle I M}
+    (hg : (mfderiv J K g (f z.proj)).IsInvertible) (hf : (mfderiv I J f z.proj).IsInvertible) :
+    cotangentMap I K (g ∘ f) z = cotangentMap J K g (cotangentMap I J f z) := by
+  refine (cotangentRel_iff_of_isInvertible_mfderiv (isInvertible_mfderiv_comp hg hf) _).1 ?_
+  exact (cotangentRel_comp_iff I J K z _ (mdifferentiableAt_of_isInvertible_mfderiv hf)
+    (mdifferentiableAt_of_isInvertible_mfderiv hg)).2 ⟨_,
+      (cotangentRel_iff_of_isInvertible_mfderiv hf _).2 rfl,
+      (cotangentRel_iff_of_isInvertible_mfderiv (by rwa [proj_cotangentMap]) _).2 rfl⟩
+
+/-- **Functoriality:** if `f` has invertible differentials, and `g` has invertible differentials
+along the image of `f`, then the cotangent map of `g ∘ f` is the composite of their cotangent
+maps. -/
+theorem cotangentMap_comp {g : N → P} (hg : ∀ x, (mfderiv J K g (f x)).IsInvertible)
     (hf : ∀ x, (mfderiv I J f x).IsInvertible) :
-    cotangentMap I K (g ∘ f) = cotangentMap J K g ∘ cotangentMap I J f := by
-  funext z
-  have hfz := mdifferentiableAt_of_isInvertible_mfderiv (hf z.proj)
-  have hgz := mdifferentiableAt_of_isInvertible_mfderiv (hg (f z.proj))
-  refine (cotangentRel_iff_of_isInvertible_mfderiv
-    (isInvertible_mfderiv_comp (hg _) (hf _)) _).1 ?_
-  exact (cotangentRel_comp_iff I J K z _ hfz hgz).2 ⟨_,
-    (cotangentRel_iff_of_isInvertible_mfderiv (hf _) _).2 rfl,
-    (cotangentRel_iff_of_isInvertible_mfderiv (hg _) _).2 rfl⟩
+    cotangentMap I K (g ∘ f) = cotangentMap J K g ∘ cotangentMap I J f :=
+  funext fun _ ↦ cotangentMap_comp_apply (hg _) (hf _)
+
+/-- The cotangent lift of a diffeomorphism is its cotangent map. -/
+theorem _root_.Diffeomorph.coe_cotangent [IsManifold I 2 M] [IsManifold J 2 N] (h : M ≃ₘ⟮I, J⟯ N) :
+    ⇑h.cotangent = cotangentMap I J h :=
+  funext fun z ↦ ((cotangentRel_iff_of_isInvertible_mfderiv (h.isInvertible_mfderiv (by simp)) _).1
+    ((cotangentRel_diffeomorph_iff I J h z _).2 rfl)).symm
 
 /-- The cotangent map of a map with invertible differentials is injective exactly when the map
 is. -/

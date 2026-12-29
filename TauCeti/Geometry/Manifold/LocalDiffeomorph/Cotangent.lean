@@ -18,8 +18,7 @@ A local diffeomorphism `f : M → N` has invertible differentials, so it has a c
 
 (`TauCeti.CotangentBundle.cotangentMap`), whose graph is the cotangent relation of `f` and which is
 injective, or surjective, exactly when `f` is; see
-`TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Map`. For a diffeomorphism it is the cotangent
-lift `Diffeomorph.cotangent` (`Diffeomorph.coe_cotangent`).
+`TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Map`.
 
 For a local diffeomorphism the cotangent map is smooth (`IsLocalDiffeomorph.contMDiff_cotangentMap`)
 and is itself a local diffeomorphism (`IsLocalDiffeomorph.isLocalDiffeomorph_cotangentMap`): near
@@ -58,12 +57,6 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {f : M → N}
 
 open TauCeti TauCeti.CotangentBundle
-
-/-- The cotangent lift of a diffeomorphism is its cotangent map. -/
-theorem Diffeomorph.coe_cotangent [IsManifold I 2 M] [IsManifold J 2 N] (h : M ≃ₘ⟮I, J⟯ N) :
-    ⇑h.cotangent = cotangentMap I J h :=
-  funext fun z ↦ ((cotangentRel_iff_of_isInvertible_mfderiv (h.isInvertible_mfderiv (by simp)) _).1
-    ((cotangentRel_diffeomorph_iff I J h z _).2 rfl)).symm
 
 namespace IsLocalDiffeomorph
 
