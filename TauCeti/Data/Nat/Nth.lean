@@ -5,9 +5,13 @@ Authors: Axiom Math, The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Data.Nat.Nth
 public import Mathlib.Order.Filter.AtTopBot.Basic
+import Mathlib.Algebra.Order.Floor.Semiring
+import Mathlib.Tactic.Linarith
 import TauCeti.Data.Nat.Interval
+import TauCeti.Order.Filter.AtTopBot
 
 /-!
 # Counting and gaps for `Nat.nth`
@@ -98,5 +102,27 @@ theorem frequently_nth_add_sub_le_of_frequently_card_filter {p : ℕ → Prop} [
   refine ⟨j, hJ, ?_⟩
   dsimp only [a, b] at hfirst hlast
   omega
+
+/-- A uniform bound on consecutive gaps of an infinite subset of the natural
+numbers gives a point in each of `(x-M,x]` and `(x,x+M]`. Only gaps starting in
+`[b,x]` are needed, provided that this interval contains a point of the set. -/
+theorem _root_.Set.Infinite.exists_mem_Ioc_of_nth_gap_le {P : ℕ → Prop}
+    (hP : (Set.ofPred P).Infinite)
+    {b x M : ℝ} (hstart : ∃ r : ℕ, P r ∧ b ≤ r ∧ (r : ℝ) ≤ x)
+    (hgap : ∀ n : ℕ, b ≤ (nth P n : ℝ) → (nth P n : ℝ) ≤ x →
+      (nth P (n + 1) : ℝ) - nth P n ≤ M) :
+    (∃ p : ℕ, P p ∧ x - M < p ∧ (p : ℝ) ≤ x) ∧
+    (∃ q : ℕ, P q ∧ x < q ∧ (q : ℝ) ≤ x + M) := by
+  classical
+  obtain ⟨r, hr, hbr, hrx⟩ := hstart
+  obtain ⟨n, hn, hp', hq'⟩ := (nth_strictMono hP).tendsto_atTop.exists_le_lt_succ
+    (a := count P r) (x := ⌊x⌋₊) (by rw [nth_count hr]; exact le_floor hrx)
+  have hpx := (le_floor_iff ((cast_nonneg r).trans hrx)).mp hp'
+  have hxq : x < (nth P (n + 1) : ℝ) := Nat.lt_of_floor_lt hq'
+  have hp : b ≤ (nth P n : ℝ) :=
+    hbr.trans (cast_le.mpr ((nth_count hr).ge.trans (nth_monotone hP hn)))
+  have h := hgap n hp hpx
+  exact ⟨⟨_, nth_mem_of_infinite hP n, by linarith, hpx⟩,
+    ⟨_, nth_mem_of_infinite hP (n + 1), hxq, by linarith⟩⟩
 
 end Nat
