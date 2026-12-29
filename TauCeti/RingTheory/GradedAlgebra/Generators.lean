@@ -17,7 +17,7 @@ public import Mathlib.Data.ZMod.Basic
 import Mathlib.Algebra.Algebra.RestrictScalars
 import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 import Mathlib.Algebra.Order.BigOperators.Group.List
-import TauCeti.Algebra.Algebra.Subalgebra.Generators
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
 
 

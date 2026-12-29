@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Module.GradedModule.Internal
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 
-import TauCeti.Algebra.Algebra.Subalgebra.Generators
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.DirectSum.HomogeneousExtend
 
 /-!
