@@ -11,13 +11,12 @@ public import Mathlib.RingTheory.LaurentSeries
 public import Mathlib.RingTheory.PowerSeries.Trunc
 public import TauCeti.RingTheory.PowerSeries.ScaledIntegral
 import Mathlib.Algebra.Polynomial.Taylor
-import Mathlib.FieldTheory.Separable
 import Mathlib.RingTheory.Algebraic.Integral
 import TauCeti.Algebra.Polynomial.Coeff.Basic
-import TauCeti.FieldTheory.Separable.FractionRing.Basic
 import TauCeti.RingTheory.Algebraic.Denominator
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.LaurentSeries.Basic
+import TauCeti.RingTheory.PowerSeries.Algebraic.Basic
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Evaluation
 import TauCeti.RingTheory.PowerSeries.SqrtOneAddFour
@@ -35,10 +34,10 @@ an algebraic integer then `f` itself lies in `TauCeti.scaledIntegralSeries (inte
 Over `ℚ`, integrality over `ℤ` means integer values, so `c • f` (respectively `f` when `a₀ ∈ ℤ`)
 lies in `TauCeti.scaledIntegralSeries ℤ M`.
 
-The proof follows the elementary tail-series argument of Bilu and Borichev. Clearing rational
-denominators of the minimal polynomial of `f` over `K(X)` gives a bivariate polynomial `P ∈ K[X][Y]`
-with `P(f) = 0` and `P_Y(f) ≠ 0`, since `K(X)` has characteristic zero and `minpoly K(X) f` is
-separable. Writing `s` for the `X`-adic order of `P_Y(f)`, setting `N = s + 1`, and decomposing
+The proof follows the elementary tail-series argument of Bilu and Borichev. There is a bivariate
+polynomial `P ∈ K[X][Y]` with `P(f) = 0` and `P_Y(f) ≠ 0`
+(`PowerSeries.exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isAlgebraic`). Writing `s` for the
+`X`-adic order of `P_Y(f)`, setting `N = s + 1`, and decomposing
 `f = b + X ^ N * (g₀ + u)` where `b` is the truncation below `N` and `u` has zero constant term,
 Taylor expansion of `P` around `b` divided by `X ^ (N + s)` isolates a linear constant term in `X`
 with nonzero scalar coefficient and yields `u = X * R(X, u)` for a polynomial `R ∈ K[X][Y]`.
@@ -51,11 +50,6 @@ positive integer `M` clearing the coefficients of `R`, the nonconstant coefficie
 
 ## Main results
 
-* `PowerSeries.exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isSeparable`: for `f` separable
-  over `K(X)`, clearing denominators of the minimal polynomial yields `P ∈ K[X][Y]` with
-  `P(f) = 0` and `P_Y(f) ≠ 0`.
-* `PowerSeries.exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isAlgebraic`: the same for `f`
-  algebraic over `K(X)` in characteristic zero.
 * `PowerSeries.exists_eq_X_mul_aeval_of_linear_const`: a series annihilated by `Q ∈ K[X][Y]`
   with linear constant term `(Q.coeff 1)(0)` a unit and `(Q.coeff k)(0) = 0` for `k ≥ 2` satisfies
   `g - C (constantCoeff g) = X * R(X, g - C (constantCoeff g))`.
@@ -63,7 +57,7 @@ positive integer `M` clearing the coefficients of `R`, the nonconstant coefficie
   reduction of an equation `P(f) = 0` with `P_Y(f) ≠ 0` to `u = X * R(X, u)`.
 * `PowerSeries.exists_finiteDimensional_intermediateField_of_isAlgebraic`: all coefficients of an
   algebraic series over `K(X)` lie in a common finite-dimensional intermediate field of `K / F` when
-  `K / F` is algebraic in characteristic zero.
+  `K / F` is algebraic.
 * `PowerSeries.exists_numberField_of_isAlgebraic`: when `K / ℚ` is algebraic in characteristic zero,
   all coefficients of `f` lie in a common intermediate `NumberField`.
 * `TauCeti.exists_pos_nat_sub_C_mem_scaledIntegralSeries`: `f - C (constantCoeff f)` lies in
@@ -88,25 +82,6 @@ open PowerSeries
 open scoped LaurentSeries Polynomial RatFunc
 
 namespace PowerSeries
-
-/-- Clearing the rational-function denominators of the minimal polynomial of a series `f ∈ K⟦X⟧`
-separable over `K(X)` produces a bivariate polynomial `P ∈ K[X][Y]` annihilating `f` whose
-`Y`-derivative is nonzero at `f`. -/
-theorem exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isSeparable {K : Type*} [Field K]
-    (f : K⟦X⟧) (hf : IsSeparable K⟮X⟯ (f : K⸨X⸩)) :
-    ∃ P : K[X][X], Polynomial.aeval f P = 0 ∧ Polynomial.aeval f P.derivative ≠ 0 := by
-  obtain ⟨P, hP, hP'⟩ := hf.exists_aeval_eq_zero_aeval_derivative_ne_zero K[X]
-  refine ⟨P, HahnSeries.ofPowerSeries_injective (Γ := ℤ) ?_, fun h ↦ hP' ?_⟩
-  · rw [coe_aeval_polynomial_powerSeries, hP, map_zero]
-  · rw [← coe_aeval_polynomial_powerSeries, h, map_zero]
-
-/-- In characteristic zero, every series `f ∈ K⟦X⟧` algebraic over `K(X)` is separable over it, so
-some `P ∈ K[X][Y]` annihilates `f` and has nonzero `Y`-derivative at `f`. -/
-theorem exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isAlgebraic {K : Type*} [Field K]
-    [CharZero K] {f : K⟦X⟧} (hf : IsAlgebraic K⟮X⟯ (f : K⸨X⸩)) :
-    ∃ P : K[X][X], Polynomial.aeval f P = 0 ∧ Polynomial.aeval f P.derivative ≠ 0 :=
-  exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isSeparable f
-    (IsSeparable.of_isIntegral hf.isIntegral)
 
 section TailRecurrence
 
@@ -305,15 +280,16 @@ end Helpers
 
 namespace PowerSeries
 
-/-- If `K / F` is an algebraic extension in characteristic zero and `f ∈ K⟦X⟧` is algebraic over
+/-- If `K / F` is an algebraic extension, in any characteristic, and `f ∈ K⟦X⟧` is algebraic over
 `K(X)`, then all coefficients of `f` lie in a single finite-dimensional intermediate field of
 `K / F`. -/
 theorem exists_finiteDimensional_intermediateField_of_isAlgebraic {F K : Type*} [Field F]
-    [Field K] [CharZero K] [Algebra F K] [Algebra.IsAlgebraic F K] (f : K⟦X⟧)
+    [Field K] [Algebra F K] [Algebra.IsAlgebraic F K] (f : K⟦X⟧)
     (hf : IsAlgebraic K⟮X⟯ (f : K⸨X⸩)) :
     ∃ E : IntermediateField F K, FiniteDimensional F E ∧ ∀ n, coeff n f ∈ E := by
   classical
-  obtain ⟨P, hP, hPd⟩ := exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isAlgebraic hf
+  obtain ⟨P, hP, hPd⟩ :=
+    exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isAlgebraic (isAlgebraic_coe_iff.mp hf)
   obtain ⟨N, g₀, u, R, -, hfg, hu₀, huR⟩ :=
     exists_tail_eq_X_mul_aeval_of_aeval_eq_zero hP hPd
   let b : K[X] := trunc N f
@@ -353,7 +329,8 @@ theorem exists_pos_nat_sub_C_mem_scaledIntegralSeries {K : Type*} [Field K] [Cha
     ∃ M : ℕ, 0 < M ∧
       f - C (constantCoeff f) ∈ scaledIntegralSeries (integralClosure ℤ K) (M : K) := by
   classical
-  obtain ⟨P, hP, hPd⟩ := exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isAlgebraic hf
+  obtain ⟨P, hP, hPd⟩ :=
+    exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isAlgebraic (isAlgebraic_coe_iff.mp hf)
   obtain ⟨N, g₀, u, R, hN, hfg, hu₀, huR⟩ :=
     exists_tail_eq_X_mul_aeval_of_aeval_eq_zero hP hPd
   let T : Finset K := tailCoeffSet g₀ (trunc N f) R
