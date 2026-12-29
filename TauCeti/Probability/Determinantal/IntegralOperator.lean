@@ -255,23 +255,22 @@ theorem hasSum_re_inner_apply_self (hW : MeasurableSet W)
 `‖T‖₁ = ∑ₖ λₖ` in `ℝ≥0∞`. -/
 theorem nuclearENorm_eq_tsum (hW : MeasurableSet W) (hT : IsKernelOperatorL2 T fun z ↦ K z.1 z.2) :
     T.nuclearENorm = ∑' k, ENNReal.ofReal (F.eigenvalue k) := by
-  obtain ⟨_, b, -⟩ := exists_hilbertBasis 𝕜 (Lp 𝕜 2 (μ.restrict W))
   have huv : Summable fun k ↦ ‖F.eigenvector k‖ *
       ‖(F.eigenvalue k : 𝕜) • F.eigenvector k‖ := by
     refine F.summable_eigenvalue.congr fun k ↦ ?_
     rw [norm_smul, RCLike.norm_ofReal, abs_of_nonneg (F.eigenvalue_nonneg k),
       mul_left_comm, ← sq, F.eigenvalue_mul_norm_eigenvector_sq]
-  have h := b.hasSum_inner_apply_of_hasSum_rankOne (T := T)
-    (u := F.eigenvector) (v := fun k ↦ (F.eigenvalue k : 𝕜) • F.eigenvector k) huv
-    (by simpa only [map_smul, smul_apply] using F.hasSum_rankOne hW hT)
+  have hs : HasSum (fun k ↦ rankOne 𝕜 ((F.eigenvalue k : 𝕜) • F.eigenvector k)
+      (F.eigenvector k)) T := by
+    simpa only [map_smul, smul_apply] using F.hasSum_rankOne hW hT
+  have hp := F.isPositive hW hT
+  have hfin := hp.mem_traceClass_iff_positiveTrace_ne_top.1
+    (mem_traceClass_of_hasSum_rankOne huv hs)
+  have h := hp.trace_eq_toReal_positiveTrace.symm.trans (trace_eq_tsum_of_hasSum_rankOne huv hs)
   simp only [inner_smul_right, inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_pow,
     ← RCLike.ofReal_mul, F.eigenvalue_mul_norm_eigenvector_sq, ← RCLike.ofReal_tsum] at h
-  have hre := RCLike.hasSum_re 𝕜 h
-  have hp := F.isPositive hW hT
-  rw [← hp.positiveTrace_eq_nuclearENorm, hp.positiveTrace_eq_tsum b,
-    ← ENNReal.ofReal_tsum_of_nonneg (fun i ↦ hp.re_inner_nonneg_right (b i)) hre.summable,
-    hre.tsum_eq, RCLike.ofReal_re, ENNReal.ofReal_tsum_of_nonneg F.eigenvalue_nonneg
-      F.summable_eigenvalue]
+  rw [← hp.positiveTrace_eq_nuclearENorm, ← ENNReal.ofReal_toReal hfin,
+    RCLike.ofReal_inj.mp h, ENNReal.ofReal_tsum_of_nonneg F.eigenvalue_nonneg F.summable_eigenvalue]
 
 /-- **Eigenvectors**: each eigenfunction of nonzero eigenvalue is an eigenvector of the integral
 operator, `T φₖ = λₖ φₖ`. -/
