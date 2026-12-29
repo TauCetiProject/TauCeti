@@ -46,9 +46,11 @@ every energy level and not only below the bubbling threshold of
   `J_t(x)` tamed by `ω` on `K`, there is a bound on `‖du‖` over the whole cylinder, uniform over all
   smooth Floer cylinders `u` of period one with values in `K` and energy at most `E` over
   `ℝ × [0, 1]`. Translation in `s` and periodicity in `t` move any point into the window
-  `(-1, 1) × (-1/2, 3/2)`, so it suffices that the energy of every translate of `u` over this
-  window is bounded. As in `TauCeti.Geometry.Symplectic.Floer.Compactness.SmallEnergy`, that energy
-  is at most `3 E`.
+  `(-1, 1) × (-1/2, 3/2)`. So `‖du(s₀, t)‖` is bounded, uniformly in `s₀` and `t`, for solutions `u`
+  on the band `(s₀ - 1, s₀ + 1) × ℝ` whose translate by `s₀` has bounded energy over this window;
+  this local form applies to solutions on half-cylinders as well. For a
+  cylinder that energy is at most `3 E`, as in
+  `TauCeti.Geometry.Symplectic.Floer.Compactness.SmallEnergy`.
 
 The uniform Lipschitz bound is the hypothesis under which the levels of sequences of Floer
 trajectories are selected and matched in `TauCeti.Geometry.Symplectic.Floer.Trajectory.Breaking`
@@ -138,26 +140,29 @@ theorem exists_forall_norm_fderiv_le_of_isCompact_of_setLIntegral_floerEnergyDen
   refine tendsto_atTop_mono (fun n ↦ ?_) tendsto_natCast_atTop_atTop
   exact (Nat.cast_le.2 (hψ.id_le n)).trans (hz (ψ n)).le
 
-/-- **Floer cylinders of bounded local energy in a symplectic vector space have bounded
-derivatives.** Let `H_t` be a `C²` Hamiltonian and `J_t(x)` a `C²` almost complex structure, and
-let `K ⊆ V` be compact with `J_t(x)` tamed by `ω` for `x ∈ K`. For every `E` there is a bound `M`
-such that every smooth solution `u` of the Floer equation `∂s u + J_t(u) (∂t u - X_{H_t}(u)) = 0`
-of period one in `t`, with values in `K`, whose translates `(s, t) ↦ u(s + s₀, t)` all have Floer
-energy at most `E` over the window `ball (0, 1/2) 1 = (-1, 1) × (-1/2, 3/2)`, satisfies
-`‖du‖ ≤ M` everywhere. -/
+/-- **Floer solutions on a band of bounded energy over a window have bounded derivatives.** Let
+`H_t` be a `C²` Hamiltonian and `J_t(x)` a `C²` almost complex structure, and let `K ⊆ V` be compact
+with `J_t(x)` tamed by `ω` for `x ∈ K`. For every `E` there is a bound `M` such that for every `s₀`
+and every smooth solution `u` of the Floer equation `∂s u + J_t(u) (∂t u - X_{H_t}(u)) = 0` on the
+band `(s₀ - 1, s₀ + 1) × ℝ`, of period one in `t` and with values in `K`, `‖du(s₀, t)‖ ≤ M` for all
+`t` if the translate `(s, t) ↦ u(s + s₀, t)` has Floer energy at most `E` over the window
+`ball (0, 1/2) 1 = (-1, 1) × (-1/2, 3/2)`. -/
 theorem exists_forall_norm_fderiv_le_of_lintegral_ball_floerEnergyDensity_comp_add_le
     (ω : SymplecticForm V) {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V} {K : Set V}
     (hH : ContDiff ℝ 2 (uncurry H))
     (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
     (hK : IsCompact K) (htame : ∀ t, ∀ x ∈ K, ω.Tames (J t x)) (E : ℝ) :
-    ∃ M, ∀ ⦃u : ℝ × ℝ → V⦄, ContDiff ℝ (⊤ : ℕ∞) u → (∀ s t, u (s, t + 1) = u (s, t)) →
-      (∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u z))
-        (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V)) →
-      (∀ z, u z ∈ K) →
-      (∀ s₀, ∫⁻ w in ball ((0 : ℝ), (1 / 2 : ℝ)) 1, ENNReal.ofReal (ω.floerEnergyDensity
-        (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ u (w + (s₀, 0))) w) ≤ ENNReal.ofReal E) →
-      ∀ z, ‖fderiv ℝ u z‖ ≤ M := by
-  -- The bound on the closed ball about `(0, 1/2)` for solutions on the window.
+    ∃ M, ∀ ⦃u : ℝ × ℝ → V⦄ ⦃s₀ : ℝ⦄,
+      ContDiffOn ℝ (⊤ : ℕ∞) u (Ioo (s₀ - 1) (s₀ + 1) ×ˢ univ) →
+      (∀ s ∈ Ioo (s₀ - 1) (s₀ + 1), Periodic (fun t ↦ u (s, t)) 1) →
+      (∀ z ∈ Ioo (s₀ - 1) (s₀ + 1) ×ˢ univ,
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u z))
+          (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V)) →
+      MapsTo u (Ioo (s₀ - 1) (s₀ + 1) ×ˢ univ) K →
+      ∫⁻ w in ball ((0 : ℝ), (1 / 2 : ℝ)) 1, ENNReal.ofReal (ω.floerEnergyDensity
+        (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ u (w + (s₀, 0))) w) ≤ ENNReal.ofReal E →
+      ∀ t, ‖fderiv ℝ u (s₀, t)‖ ≤ M := by
+  -- The bound on the closed ball about `(0, 1/2)` for solutions on the window about it.
   obtain ⟨M, hM⟩ :=
     ω.exists_forall_norm_fderiv_le_of_isCompact_of_setLIntegral_floerEnergyDensity_le
     (Ks := fun _ _ ↦ 0) (Kt := fun w ↦ H w.2) (J := fun w ↦ J w.2)
@@ -167,18 +172,28 @@ theorem exists_forall_norm_fderiv_le_of_lintegral_ball_floerEnergyDensity_comp_a
     (contDiff_uncurry_cylindrical hH).contDiffOn
     ((hJ.comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd)).contDiffOn)
     (fun z _ x hx ↦ htame z.2 x hx) E
-  refine ⟨M, fun u hu hper hfl huK hE z ↦ ?_⟩
-  -- Move `z` to a point `(0, t)` with `t ∈ [0, 1)`, by periodicity in `t` and translation in `s`.
-  obtain ⟨t, ht, hvd⟩ := exists_mem_Ico_fderiv_comp_add_right_eq zero_lt_one hper z
-  have h := hM (u := fun w ↦ u (w + (z.1, 0)))
-    ((hu.comp (contDiff_id.add contDiff_const)).contDiffOn)
-    (fun w _ ↦ huK _)
-    (fun w _ ↦ isComplexLinearMap_perturbedFDeriv_comp_add_right z.1 w (hfl _)) (hE z.1)
-    ((0 : ℝ), t) (by
+  refine ⟨M, fun u s₀ hu hper hfl huK hE t ↦ ?_⟩
+  have hmem {w : ℝ × ℝ} (hw : w ∈ ball ((0 : ℝ), (1 / 2 : ℝ)) 1) :
+      w + (s₀, 0) ∈ Ioo (s₀ - 1) (s₀ + 1) ×ˢ (univ : Set ℝ) := by
+    rw [mem_ball, Prod.dist_eq, Real.dist_eq] at hw
+    have h : |w.1 - 0| < 1 := (le_max_left _ _).trans_lt hw
+    rw [sub_zero, abs_lt] at h
+    exact ⟨⟨by simp only [Prod.fst_add]; linarith, by simp only [Prod.fst_add]; linarith⟩,
+      mem_univ _⟩
+  -- Move `t` into `[0, 1)` by periodicity, and translate `s₀` to `0`.
+  have hpd : Periodic (fun t ↦ fderiv ℝ u (s₀, t)) 1 :=
+    fderiv_add_snd_of_eventually_periodic_snd (eventually_of_mem
+      (Ioo_mem_nhds (sub_one_lt s₀) (lt_add_one s₀)) hper)
+  obtain ⟨t', ht', heq⟩ := hpd.exists_mem_Ico₀ one_pos t
+  have h := hM (u := fun w ↦ u (w + (s₀, 0)))
+    (hu.comp (contDiff_id.add contDiff_const).contDiffOn fun _ ↦ hmem) (fun _ hw ↦ huK (hmem hw))
+    (fun w hw ↦ isComplexLinearMap_perturbedFDeriv_comp_add_right s₀ w (hfl _ (hmem hw)))
+    hE ((0 : ℝ), t') (by
       simp only [mem_closedBall, Prod.dist_eq, Real.dist_eq, sub_self, abs_zero, max_le_iff,
         abs_le]
-      exact ⟨by norm_num, by constructor <;> linarith [ht.1, ht.2]⟩)
-  rwa [hvd] at h
+      exact ⟨by norm_num, by constructor <;> linarith [ht'.1, ht'.2]⟩)
+  simp only [fderiv_comp_add_right, Prod.mk_add_mk, zero_add, add_zero] at h
+  exact heq ▸ h
 
 /-- **Floer cylinders of bounded energy in a symplectic vector space have bounded derivatives.**
 Let `H_t` be a `C²` Hamiltonian of period one in `t` and `J_t(x)` a `C²` almost complex structure,
@@ -202,9 +217,10 @@ theorem exists_forall_norm_fderiv_le_of_setLIntegral_floerEnergyDensity_le (ω :
   obtain ⟨M, hM⟩ :=
     ω.exists_forall_norm_fderiv_le_of_lintegral_ball_floerEnergyDensity_comp_add_le hH hJ hK htame
       (3 * E)
-  refine ⟨M, fun u hu hper hfl huK hE ↦ hM hu hper hfl huK fun s₀ ↦ ?_⟩
+  refine ⟨M, fun u hu hper hfl huK hE z ↦ hM hu.contDiffOn (fun s _ ↦ hper s) (fun w _ ↦ hfl w)
+    (fun w _ ↦ huK w) ?_ z.2⟩
   -- Each window has at most three times the energy of the strip.
-  refine (lintegral_ball_floerEnergyDensity_comp_add_le hHper hper s₀).trans ?_
+  refine (lintegral_ball_floerEnergyDensity_comp_add_le hHper hper z.1).trans ?_
   rcases le_or_gt 0 E with - | hE0
   · rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
     gcongr

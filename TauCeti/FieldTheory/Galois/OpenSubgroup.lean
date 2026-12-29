@@ -38,6 +38,9 @@ For a Galois extension `M / K` and an open normal subgroup `U` of `Gal(M/K)`, th
   `IntermediateField.finrank_fixedField_stabilizer_of_isOpen`: the degree of the fixed field is the
   index, or the orbit size for a stabilizer.
 * `IntermediateField.finiteDimensional_fixedField_of_isOpen`: the fixed field is finite over `K`.
+* `IntermediateField.exists_isGalois_fixedField_of_isOpen`: for `M / K` Galois, the fixed field of
+  an open normal subgroup is finite Galois over `K`, and the subgroup is the kernel of restriction
+  to it.
 * `IntermediateField.finrank_fixedField_ker_of_isOpen` and
   `IntermediateField.finrank_fixedField_ker_eq_prime`: the field cut out by a character with open
   kernel has degree the order of its image, so `p` for a nontrivial character of exponent `p` into
@@ -107,6 +110,18 @@ theorem finiteDimensional_fixedField_of_isOpen (hH : IsOpen (H : Set (M ≃ₐ[K
   apply Module.finite_of_finrank_pos
   rw [finrank_fixedField_of_isOpen hH]
   exact Nat.pos_of_ne_zero Subgroup.FiniteIndex.index_ne_zero
+
+omit [IsGaloisGroup Gal(M/K) K M] in
+/-- **The finite Galois extension cut out by an open normal subgroup** `H` of `Gal(M/K)`, for a
+Galois extension `M / K`: the fixed field of `H` is finite Galois over `K`, and `H` is the kernel of
+restriction to it. For `H` the kernel of a homomorphism `φ` with open kernel, this is the finite
+Galois extension through whose Galois group `φ` factors. -/
+theorem exists_isGalois_fixedField_of_isOpen [IsGalois K M] (hN : H.Normal)
+    (hH : IsOpen (H : Set (M ≃ₐ[K] M))) :
+    ∃ _ : IsGalois K (fixedField H), FiniteDimensional K (fixedField H) ∧
+      (AlgEquiv.restrictNormalHom (fixedField H)).ker = H :=
+  ⟨IsGalois.of_fixedField_normal_subgroup (hn := hN) H, finiteDimensional_fixedField_of_isOpen hH,
+    (restrictNormalHom_ker _).trans (fixingSubgroup_fixedField_of_isOpen hH)⟩
 
 /-- **The degree of the field cut out by a character with open kernel** is the order of its image,
 when `K` is the fixed field of `Gal(M/K)`. The extension `M / K` may be transcendental. -/

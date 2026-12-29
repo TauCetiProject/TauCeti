@@ -32,6 +32,9 @@ point is moved into `K` by a period of the function
 (`IsCompact.exists_forall_ge_of_forall_exists_add_mem_periodic`). This applies to a continuous
 function on `ℂ` periodic under a lattice, with `K` a closed fundamental parallelogram.
 
+A function continuous on a compact set and less than `c` on it is less than some `b < c` there,
+which may be chosen above any given `a < c` (`IsCompact.exists_mem_Ioo_forall_lt`).
+
 A function continuous on an open set containing the product `K × S` of two compact sets and
 strictly above `a` on it stays strictly above some `b > a` on a whole tube `U × S` around it
 (`IsCompact.exists_isOpen_forall_lt_of_forall_lt`): a minimum over the compact product separates
@@ -151,6 +154,20 @@ theorem IsCompact.exists_forall_le_of_finite_continuousOn {X ι α : Type*} [Top
     ∃ M, ∀ x ∈ K, ∀ i, f i x ≤ M := by
   obtain ⟨M, hM⟩ := (isCompact_iUnion fun i ↦ hK.image_of_continuousOn (hf i)).bddAbove
   exact ⟨M, fun x hx i ↦ hM (mem_iUnion.2 ⟨i, mem_image_of_mem (f i) hx⟩)⟩
+
+/-- A function continuous on a compact set `K` and less than `c` on it is less than some `b < c`
+there, and `b` may be chosen above any `a < c`. -/
+theorem IsCompact.exists_mem_Ioo_forall_lt {X α : Type*} [TopologicalSpace X] [LinearOrder α]
+    [TopologicalSpace α] [ClosedIciTopology α] [DenselyOrdered α] {K : Set X} (hK : IsCompact K)
+    {f : X → α} (hf : ContinuousOn f K) {a c : α} (hac : a < c) (hlt : ∀ x ∈ K, f x < c) :
+    ∃ b ∈ Ioo a c, ∀ x ∈ K, f x < b := by
+  rcases K.eq_empty_or_nonempty with rfl | hne
+  · obtain ⟨b, hb⟩ := exists_between hac
+    exact ⟨b, hb, by simp⟩
+  obtain ⟨x, hx, hmax⟩ := hK.exists_isMaxOn hne hf
+  obtain ⟨b, hb, hbc⟩ := exists_between (max_lt hac (hlt x hx))
+  exact ⟨b, ⟨(le_max_left _ _).trans_lt hb, hbc⟩, fun y hy ↦
+    (isMaxOn_iff.1 hmax y hy).trans_lt ((le_max_right _ _).trans_lt hb)⟩
 
 /-- **The tube lemma for a strict lower bound.** If `f` is continuous on an open set `D` and
 `a < f` on `K × S ⊆ D`, for compact `K` and `S`, there are an open set `U ⊇ K` and `b > a` such

@@ -54,6 +54,13 @@ namespace Nat
 
 variable {R : Type*} [Semiring R]
 
+/-- The factorial at the next odd index gains two factors, also after casting. -/
+theorem cast_factorial_two_mul_succ_add_one (n : ℕ) :
+    ((2 * (n + 1) + 1)! : R) = (2 * n + 3) * (2 * n + 2) * (2 * n + 1)! := by
+  rw [show 2 * (n + 1) + 1 = 2 * n + 3 by omega, factorial_succ, factorial_succ, ← mul_assoc]
+  push_cast
+  norm_num [add_assoc]
+
 /-- If `m` is positive and vanishes in `R`, so does the factorial of every `k ≥ m`. -/
 theorem cast_factorial_eq_zero_of_le {m k : ℕ} (hm : 0 < m) (hmR : (m : R) = 0) (hk : m ≤ k) :
     (k.factorial : R) = 0 := by

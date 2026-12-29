@@ -33,6 +33,16 @@ trivial, so if `X ≠ 0` the one-dimensional module is a quotient of `V(λ)` for
 There is no restriction on the Cartan type or on the field. Simplicity of `V(λ)`, by which these
 quotient maps are isomorphisms, is proved in `Module/IrreducibleIntegrable/Simple.lean`.
 
+The highest-weight vectors of weight `λ` form the subspace `highestWeightSpace D q M λ` of `M_λ`,
+defined in `Module/HighestWeight/Basic.lean`. So `g ↦ g u_λ` is an isomorphism from
+`Hom_U(V(λ), M)` to it, if every `Fᵢ` acts nilpotently on each of these vectors.
+
+## Main definitions
+
+* `TauCeti.QuantizedEnvelopingAlgebra.homEquivHighestWeightSpace`,
+  `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.homEquivHighestWeightSpace`: for generic `qᵢ`,
+  `Hom_U(V(λ), M) ≃ highestWeightSpace D q M λ`.
+
 ## Main results
 
 * `IsTypeOneWeightModule.exists_mem_weightSpace_forall_e_smul_eq_zero`, in the namespace
@@ -74,6 +84,14 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
   {D : CartanDatum ι X Y} {q : K}
   {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
   [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
+
+/-! ### The space of highest-weight vectors -/
+
+theorem highestVector_mem_highestWeightSpace {lam : X} :
+    highestVector D q lam ∈ highestWeightSpace D q (IrreducibleIntegrable D q lam) lam :=
+  mem_highestWeightSpace.mpr ⟨highestVector_mem_weightSpace, e_smul_highestVector⟩
+
+/-! ### Existence of highest-weight vectors -/
 
 /-- **A nonzero type-1 weight module on which long words in the `Eᵢ` act by zero has a nonzero
 highest-weight vector.** More precisely, every vector has to be killed by all words of some length,
@@ -137,6 +155,8 @@ theorem InOint.exists_mem_weightSpace_forall_e_smul_eq_zero [Nontrivial M] (h : 
   h.isIntegrable.isTypeOneWeightModule.exists_mem_weightSpace_forall_e_smul_eq_zero
     h.exists_list_prod_e_smul_eq_zero
 
+/-! ### Maps from `V(λ)` -/
+
 section Generic
 
 variable (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i)) {lam : X} {m : M}
@@ -196,6 +216,48 @@ theorem IsIntegrable.exists_surjective_irreducibleIntegrable_hom (h : IsIntegrab
     (fun i => h.exists_pow_f_smul_eq_zero i m) hspan
 
 end Generic
+
+section HomEquiv
+
+variable (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i)) {lam : X}
+
+/-- For generic `qᵢ`, if every `Fᵢ` acts nilpotently on each vector of weight `λ` in `M` killed by
+every `Eᵢ`, then `Hom_U(V(λ), M)` is the space of these vectors, by `g ↦ g u_λ`. -/
+noncomputable def homEquivHighestWeightSpace
+    (hf : ∀ m ∈ highestWeightSpace D q M lam, ∀ i, ∃ n : ℕ, f D q i ^ n • m = 0) :
+    (IrreducibleIntegrable D q lam →ₗ[QuantizedEnvelopingAlgebra D q] M) ≃ₗ[K]
+      highestWeightSpace D q M lam :=
+  .ofBijective ((LinearMap.applyₗ' K (highestVector D q lam)).codRestrict _ fun g =>
+      g.map_mem_highestWeightSpace highestVector_mem_highestWeightSpace)
+    ⟨fun _ _ h => IrreducibleIntegrable.hom_ext (congrArg Subtype.val h), fun ⟨m, hm⟩ =>
+      have h := mem_highestWeightSpace.mp hm
+      let ⟨g, hg, _⟩ := existsUnique_irreducibleIntegrable_hom hgen h.1 h.2 (hf m hm)
+      ⟨g, Subtype.ext hg⟩⟩
+
+@[simp]
+theorem coe_homEquivHighestWeightSpace
+    (hf : ∀ m ∈ highestWeightSpace D q M lam, ∀ i, ∃ n : ℕ, f D q i ^ n • m = 0)
+    (g : IrreducibleIntegrable D q lam →ₗ[QuantizedEnvelopingAlgebra D q] M) :
+    (homEquivHighestWeightSpace hgen hf g : M) = g (highestVector D q lam) := (rfl)
+
+/-- The map that corresponds to a highest-weight vector `m` sends `u_λ` to `m`. -/
+@[simp]
+theorem homEquivHighestWeightSpace_symm_apply_highestVector
+    (hf : ∀ m ∈ highestWeightSpace D q M lam, ∀ i, ∃ n : ℕ, f D q i ^ n • m = 0)
+    (m : highestWeightSpace D q M lam) :
+    (homEquivHighestWeightSpace hgen hf).symm m (highestVector D q lam) = m := by
+  rw [← coe_homEquivHighestWeightSpace hgen hf, LinearEquiv.apply_symm_apply]
+
+/-- For generic `qᵢ` and `M` integrable, `Hom_U(V(λ), M)` is the space of vectors of weight `λ`
+killed by every `Eᵢ`, by `g ↦ g u_λ`: the case of `homEquivHighestWeightSpace` in which every `Fᵢ`
+acts locally nilpotently on `M`. -/
+noncomputable abbrev IsIntegrable.homEquivHighestWeightSpace (hM : IsIntegrable D q M) (lam : X) :
+    (IrreducibleIntegrable D q lam →ₗ[QuantizedEnvelopingAlgebra D q] M) ≃ₗ[K]
+      highestWeightSpace D q M lam :=
+  QuantizedEnvelopingAlgebra.homEquivHighestWeightSpace hgen fun m _ i =>
+    hM.exists_pow_f_smul_eq_zero i m
+
+end HomEquiv
 
 /-- For generic `q`, **every simple module in `O_int` is a quotient of `V(λ)` for exactly one
 dominant `λ`**. -/

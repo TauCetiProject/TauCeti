@@ -41,6 +41,8 @@ multiplicative `F` are the entries of the Bell matrix `[1, E_F]`.
 
 * `TauCeti.PartitionIncidence.IsMultiplicative.lowerIntervalSum_eq_expRiordanArray`: the
   lower-interval sums of a multiplicative `F` are the entries of the Bell matrix `[1, E_F]`.
+* `TauCeti.PartitionIncidence.isMultiplicativeWith_multiplicativeEGFEquiv_symm`: the multiplicative
+  sequence with exponential series `P` is multiplicative with `n ↦ n! [Xⁿ] P`.
 
 ## References
 
@@ -53,6 +55,7 @@ multiplicative `F` are the entries of the Bell matrix `[1, E_F]`.
 public section
 
 open PowerSeries
+open scoped Nat
 
 namespace TauCeti
 
@@ -113,6 +116,15 @@ theorem multiplicativeEGF_multiplicativeEGFEquiv_symm (φ : (FormalSubstitution 
       PartitionIncidence K).multiplicativeEGF = φ.unop.toPowerSeries := by
   rw [← toPowerSeries_unop_multiplicativeEGFEquiv, MulEquiv.apply_symm_apply]
 
+/-- The multiplicative sequence with the exponential series `P` is multiplicative with
+`n ↦ n! [Xⁿ] P`. -/
+theorem isMultiplicativeWith_multiplicativeEGFEquiv_symm (P : (FormalSubstitution K)ᵐᵒᵖ) :
+    ((multiplicativeEGFEquiv K).symm P).val.IsMultiplicativeWith
+      fun n ↦ (n ! : K) * coeff n P.unop.toPowerSeries := by
+  simpa only [multiplicativeEGF_multiplicativeEGFEquiv_symm] using
+    (mem_multiplicativeSubmonoid.1
+      ((multiplicativeEGFEquiv K).symm P).property).isMultiplicativeWith_factorial_mul_coeff
+
 variable (K) in
 /-- **The group law.** Over a `ℚ`-algebra, `F ↦ E_F` restricts to an isomorphism from the group of
 units of the monoid of multiplicative sequences, the sequences with `F_1(⊥, ⊤)` invertible, onto the
@@ -128,6 +140,14 @@ theorem toPowerSeries_unop_unitsMultiplicativeEGFEquiv (u : (multiplicativeSubmo
     (unitsMultiplicativeEGFEquiv K u).unop.toPowerSeries =
       ((u : multiplicativeSubmonoid K) : PartitionIncidence K).multiplicativeEGF := by
   simp [unitsMultiplicativeEGFEquiv]
+
+/-- On invertible multiplicative sequences, `unitsMultiplicativeEGFEquiv` agrees with
+`multiplicativeEGFEquiv`. -/
+@[simp]
+theorem toFormalSubstitution_unop_unitsMultiplicativeEGFEquiv (u : (multiplicativeSubmonoid K)ˣ) :
+    (unitsMultiplicativeEGFEquiv K u).unop.toFormalSubstitution =
+      (multiplicativeEGFEquiv K u.val).unop :=
+  FormalSubstitution.ext <| by simp
 
 @[simp]
 theorem multiplicativeEGF_unitsMultiplicativeEGFEquiv_symm (u : (FormalCoordinate K)ᵐᵒᵖ) :
