@@ -109,6 +109,18 @@ variable {A₀ B₀ A B E₀ : Type*} [NonUnitalRing A₀] [StarRing A₀] [Modu
 
 /-! ### The two pre-inner products -/
 
+/-- `_A⟨x, a y⟩ = _A⟨x, y⟩ a⋆`. -/
+@[simp]
+theorem leftInner_leftAction_right (a : A₀) (x y : E₀) :
+    P.leftInner x (P.leftAction a y) = P.leftInner x y * star a := by
+  rw [← P.star_leftInner, P.leftInner_leftAction, star_mul, P.star_leftInner]
+
+/-- `⟨x b, y⟩_B = b⋆ ⟨x, y⟩_B`. -/
+@[simp]
+theorem rightInner_rightAction_left (b : B₀) (x y : E₀) :
+    P.rightInner (P.rightAction (op b) x) y = star b * P.rightInner x y := by
+  rw [← P.star_rightInner, P.rightInner_rightAction, star_mul, P.star_rightInner]
+
 include P in
 theorem denseRange_left : DenseRange α :=
   .of_dense_span P.dense_span_leftInner

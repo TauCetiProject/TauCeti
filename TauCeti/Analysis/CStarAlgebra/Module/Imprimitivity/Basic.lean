@@ -107,17 +107,34 @@ noncomputable def action : A →⋆ₙₐ[ℂ] AdjointableMap Bᵐᵒᵖ E E whe
 theorem coe_compactEquiv (a : A) : (X.compactEquiv a : AdjointableMap Bᵐᵒᵖ E E) = X.action a :=
   (rfl)
 
+/-- The inverse of `X.compactEquiv` sends a module-compact operator to the element of `A` acting by
+it. -/
+@[simp]
+theorem action_compactEquiv_symm (T : AdjointableMap.compactOperatorIdeal Bᵐᵒᵖ E) :
+    X.action (X.compactEquiv.symm T) = T := by
+  rw [← coe_compactEquiv, StarAlgEquiv.apply_symm_apply]
+
 /-- The left inner product `_A⟨x, y⟩` of an imprimitivity bimodule: the element of `A` acting as
 the rank-one operator `θ_{x,y}`. It is linear in `x` and conjugate-linear in `y`. -/
 noncomputable def leftInner (x y : E) : A :=
   X.compactEquiv.symm (AdjointableMap.rankOneIdeal Bᵐᵒᵖ x y)
 
+@[simp]
+theorem compactEquiv_symm_rankOneIdeal (x y : E) :
+    X.compactEquiv.symm (AdjointableMap.rankOneIdeal Bᵐᵒᵖ x y) = X.leftInner x y :=
+  (rfl)
+
+/-- The identification `A ≅ K_B(E)` sends `_A⟨x, y⟩` to the rank-one operator `θ_{x,y}`. -/
+@[simp]
+theorem compactEquiv_leftInner (x y : E) :
+    X.compactEquiv (X.leftInner x y) = AdjointableMap.rankOneIdeal Bᵐᵒᵖ x y := by
+  rw [← compactEquiv_symm_rankOneIdeal, StarAlgEquiv.apply_symm_apply]
+
 /-- `_A⟨x, y⟩` acts as the rank-one operator `θ_{x,y}`. -/
 @[simp]
 theorem action_leftInner (x y : E) :
     X.action (X.leftInner x y) = AdjointableMap.rankOne Bᵐᵒᵖ x y := by
-  rw [← coe_compactEquiv, leftInner, StarAlgEquiv.apply_symm_apply,
-    AdjointableMap.coe_rankOneIdeal]
+  rw [← coe_compactEquiv, compactEquiv_leftInner, AdjointableMap.coe_rankOneIdeal]
 
 /-- The compatibility identity `_A⟨x, y⟩ z = x ⟨y, z⟩_B`. -/
 theorem action_leftInner_apply (x y z : E) :
@@ -143,10 +160,10 @@ theorem action_mem_compactOperator (a : A) :
 
 /-- The operators by which `A` acts are exactly the module-compact ones. -/
 theorem mem_compactOperator_iff {T : AdjointableMap Bᵐᵒᵖ E E} :
-    T ∈ AdjointableMap.compactOperator Bᵐᵒᵖ E E ↔ ∃ a, X.action a = T := by
-  refine ⟨fun hT ↦ ⟨X.compactEquiv.symm ⟨T, AdjointableMap.mem_compactOperatorIdeal.2 hT⟩, ?_⟩,
+    T ∈ AdjointableMap.compactOperator Bᵐᵒᵖ E E ↔ ∃ a, X.action a = T :=
+  ⟨fun hT ↦ ⟨_, X.action_compactEquiv_symm
+    ⟨T, AdjointableMap.mem_compactOperatorIdeal.2 hT⟩⟩,
     fun ⟨a, ha⟩ ↦ ha ▸ X.action_mem_compactOperator a⟩
-  rw [← coe_compactEquiv, StarAlgEquiv.apply_symm_apply]
 
 /-- An imprimitivity bimodule structure is determined by its left action. -/
 @[ext]
@@ -265,6 +282,7 @@ theorem leftInner_self_nonneg [PartialOrder A] [StarOrderedRing A] (x : E) :
   exact AdjointableMap.rankOne_self_nonneg x
 
 /-- The norm of `E` as a left Hilbert `A`-module is its norm as a right Hilbert `B`-module. -/
+@[simp]
 theorem norm_leftInner_self (x : E) : ‖X.leftInner x x‖ = ‖x‖ ^ 2 := by
   rw [← norm_action X, action_leftInner, AdjointableMap.norm_rankOne_self]
 

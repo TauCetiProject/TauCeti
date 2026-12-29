@@ -129,6 +129,7 @@ theorem norm_rankOne_le (x : F) (y : E) : ‖rankOne A x y‖ ≤ ‖x‖ * ‖y
   opNorm_le_bound _ (by positivity) (CStarModule.norm_inner_smul_le A x y)
 
 /-- The norm of the rank-one operator `θ_{x,x}` is `‖x‖ ^ 2`. -/
+@[simp]
 theorem norm_rankOne_self (x : E) : ‖rankOne A x x‖ = ‖x‖ ^ 2 := by
   refine le_antisymm ((norm_rankOne_le x x).trans_eq (sq _).symm) ?_
   obtain h | h := (norm_nonneg x).eq_or_lt'
