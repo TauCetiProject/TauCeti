@@ -10,8 +10,10 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Normed.Operator.Prod
 import TauCeti.Geometry.Symplectic.Complex.Module.Conjugacy
+import TauCeti.Geometry.Symplectic.Floer.Graph.Basic
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Fibrewise
 
 /-!
@@ -40,7 +42,9 @@ The discs with a prescribed centre and first jet constructed in
 real-linear isomorphism with `A (i w) = J(u(0)) (A w)`, and put `P (z, w) = u(z) + A w`. There is a
 unique structure `J'` on `ℂ × ℂⁿ` for which the projection to `ℂ` and the map `P` are both
 holomorphic:
-`J'(z, w) (ζ, η) = (i ζ, A⁻¹ (J(P(z, w)) (Du(z) ζ + A η) - Du(z) (i ζ)))`. As `u` is
+`J'(z, w) (ζ, η) = (i ζ, A⁻¹ (J(P(z, w)) (Du(z) ζ + A η) - Du(z) (i ζ)))`. This is Gromov's
+structure `TauCeti.Floer.graphStructure` on the Euclidean product `WithLp 2 (ℂ × ℂⁿ)`, for the
+fibre structure `A⁻¹ J(P) A` and the one-form `-A⁻¹ Du`. As `u` is
 `J`-holomorphic, the complex line `z ↦ (z, 0)` is `J'`-holomorphic, and `P` carries it to `u`. The
 discs of `J'` through the origin include this line
 (`TauCeti.exists_pos_forall_pseudoholomorphicDisc_eq_smul`), and `P` carries the discs with the
@@ -69,95 +73,82 @@ variable {G V : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [NormedAddComm
   [NormedSpace ℝ V] (J : V → V →L[ℝ] V) (u : ℂ → V) (A : G ≃L[ℝ] V)
 
 /-- The map `P (z, w) = u z + A w`. -/
-private def graphMap (q : ℂ × G) : V := u q.1 + A q.2
+private def graphMap (q : WithLp 2 (ℂ × G)) : V := u q.fst + A q.snd
 
 /-- The derivative `(ζ, η) ↦ Du(z) ζ + A η` of `graphMap u A` at `(z, w)`. -/
-private def graphDeriv (q : ℂ × G) : ℂ × G →L[ℝ] V :=
-  (fderiv ℝ u q.1) ∘L .fst ℝ ℂ G + (A : G →L[ℝ] V) ∘L .snd ℝ ℂ G
+private def graphDeriv (q : WithLp 2 (ℂ × G)) : WithLp 2 (ℂ × G) →L[ℝ] V :=
+  fderiv ℝ u q.fst ∘L WithLp.fstL 2 ℝ ℂ G + (A : G →L[ℝ] V) ∘L WithLp.sndL 2 ℝ ℂ G
 
-/-- The structure on `ℂ × G` for which the projection to `ℂ` and `graphMap u A` are holomorphic. -/
-private def graphStructure (q : ℂ × G) : ℂ × G →L[ℝ] ℂ × G :=
-  (ContinuousLinearMap.lsmul ℝ ℂ I ∘L .fst ℝ ℂ G).prod
-    ((A.symm : V →L[ℝ] G) ∘L (J (graphMap u A q) ∘L graphDeriv u A q -
-      fderiv ℝ u q.1 ∘L ContinuousLinearMap.lsmul ℝ ℂ I ∘L .fst ℝ ℂ G))
+/-- The structure `A⁻¹ J(P(z, w)) A` on the fibre `G` at `(z, w)`. -/
+private def graphFibre (x : ℂ × G) : G →L[ℝ] G :=
+  (A.symm : V →L[ℝ] G) ∘L J (u x.1 + A x.2) ∘L (A : G →L[ℝ] V)
+
+/-- The one-form `-A⁻¹ Du(z)` at `(z, w)`. With the fibre structure `graphFibre J u A` it defines
+Gromov's structure `TauCeti.Floer.graphStructure`, for which the projection to `ℂ` and
+`graphMap u A` are holomorphic. -/
+private def graphForm (x : ℂ × G) : ℂ →L[ℝ] G := -((A.symm : V →L[ℝ] G) ∘L fderiv ℝ u x.1)
 
 variable {J u A}
 
-private theorem graphDeriv_apply (q p : ℂ × G) :
-    graphDeriv u A q p = fderiv ℝ u q.1 p.1 + A p.2 := by
+private theorem graphDeriv_apply (q p : WithLp 2 (ℂ × G)) :
+    graphDeriv u A q p = fderiv ℝ u q.fst p.fst + A p.snd := by
   simp [graphDeriv]
 
-private theorem graphStructure_apply (q p : ℂ × G) :
-    graphStructure J u A q p = (I * p.1,
-      A.symm (J (graphMap u A q) (graphDeriv u A q p) - fderiv ℝ u q.1 (I * p.1))) := by
-  simp [graphStructure]
-
-/-- The map `graphMap u A` is holomorphic for `graphStructure J u A` and `J`. -/
-private theorem graphDeriv_graphStructure (q p : ℂ × G) :
-    graphDeriv u A q (graphStructure J u A q p) =
+/-- The map `graphMap u A` is holomorphic for Gromov's structure and `J`. -/
+private theorem graphDeriv_graphStructure (q p : WithLp 2 (ℂ × G)) :
+    graphDeriv u A q (Floer.graphStructure (graphFibre J u A) (graphForm u A) q p) =
       J (graphMap u A q) (graphDeriv u A q p) := by
-  rw [graphDeriv_apply, graphStructure_apply]
-  simp
-
-private theorem graphStructure_graphStructure {q : ℂ × G}
-    (h : ∀ v, J (graphMap u A q) (J (graphMap u A q) v) = -v) (p : ℂ × G) :
-    graphStructure J u A q (graphStructure J u A q p) = -p := by
-  have hI : I * (I * p.1) = -p.1 := by rw [← mul_assoc, I_mul_I, neg_one_mul]
-  rw [graphStructure_apply, graphDeriv_graphStructure, h, graphDeriv_apply, graphStructure_apply]
-  refine Prod.ext hI ?_
-  simp only [hI, map_neg, Prod.snd_neg]
-  rw [show -(fderiv ℝ u q.1 p.1 + A p.2) - -fderiv ℝ u q.1 p.1 = -A p.2 by abel, map_neg,
-    A.symm_apply_apply]
+  simp [graphDeriv_apply, graphFibre, graphForm, graphMap, add_comm]
 
 /-- Where `u` is `J`-holomorphic, the horizontal line through `(z, 0)` is a complex line for
-`graphStructure J u A`. -/
-private theorem graphStructure_apply_fst {z : ℂ} (h : ∀ v, J (u z) (J (u z) v) = -v)
+Gromov's structure. -/
+private theorem graphStructure_toLp_fst {z : ℂ} (h : ∀ v, J (u z) (J (u z) v) = -v)
     (hCR : fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0) (ζ : ℂ) :
-    graphStructure J u A (z, 0) (ζ, 0) = I • (ζ, 0) := by
+    Floer.graphStructure (graphFibre J u A) (graphForm u A) (WithLp.toLp 2 (z, 0))
+      (WithLp.toLp 2 (ζ, 0)) = I • WithLp.toLp 2 (ζ, 0) := by
   have hu : fderiv ℝ u z (I * ζ) = J (u z) (fderiv ℝ u z ζ) :=
     (LinearMap.forall_apply_I_mul_eq_iff (fderiv ℝ u z : ℂ →ₗ[ℝ] V)
       (A := (J (u z) : V →ₗ[ℝ] V)) h).2 hCR ζ
-  simp [graphStructure_apply, graphDeriv_apply, graphMap, hu]
+  rw [WithLp.ext_iff, Prod.ext_iff]
+  simp [graphFibre, graphForm, hu]
 
 private theorem graphStructure_zero (h : ∀ v, J (u 0) (J (u 0) v) = -v)
     (hCR : fderiv ℝ u 0 1 + J (u 0) (fderiv ℝ u 0 I) = 0)
-    (hA : ∀ w, A (I • w) = J (u 0) (A w)) (p : ℂ × G) :
-    graphStructure J u A 0 p = I • p := by
-  have h₁ := graphStructure_apply_fst (A := A) h hCR p.1
-  have h₂ : graphStructure J u A 0 (0, p.2) = I • (0, p.2) := by
-    simp [graphStructure_apply, graphDeriv_apply, graphMap, ← hA]
-  rw [show p = (p.1, 0) + (0, p.2) by simp, map_add, h₂, smul_add]
-  exact congrArg (· + _) h₁
+    (hA : ∀ w, A (I • w) = J (u 0) (A w)) (p : WithLp 2 (ℂ × G)) :
+    Floer.graphStructure (graphFibre J u A) (graphForm u A) 0 p = I • p := by
+  have hu : fderiv ℝ u 0 (I * p.fst) = J (u 0) (fderiv ℝ u 0 p.fst) :=
+    (LinearMap.forall_apply_I_mul_eq_iff (fderiv ℝ u 0 : ℂ →ₗ[ℝ] V)
+      (A := (J (u 0) : V →ₗ[ℝ] V)) h).2 hCR p.fst
+  rw [WithLp.ext_iff, Prod.ext_iff]
+  simp [graphFibre, graphForm, hu, ← hA]
 
-private theorem hasFDerivAt_graphMap {q : ℂ × G} (hu : DifferentiableAt ℝ u q.1) :
+private theorem hasFDerivAt_graphMap {q : WithLp 2 (ℂ × G)} (hu : DifferentiableAt ℝ u q.fst) :
     HasFDerivAt (graphMap u A) (graphDeriv u A q) q :=
-  (hu.hasFDerivAt.comp q hasFDerivAt_fst).add (A.hasFDerivAt.comp q hasFDerivAt_snd)
+  (hu.hasFDerivAt.comp q (WithLp.fstL 2 ℝ ℂ G).hasFDerivAt).add
+    (A.hasFDerivAt.comp q (WithLp.sndL 2 ℝ ℂ G).hasFDerivAt)
 
 private theorem contDiffAt_graphStructure (hu : ContDiffAt ℝ 4 u 0) (hJ : ContDiffAt ℝ 3 J (u 0)) :
-    ContDiffAt ℝ 3 (graphStructure J u A) 0 := by
-  have hdu : ContDiffAt ℝ 3 (fun q : ℂ × G ↦ fderiv ℝ u q.1) 0 :=
+    ContDiffAt ℝ 3 (Floer.graphStructure (graphFibre J u A) (graphForm u A)) 0 := by
+  have hdu : ContDiffAt ℝ 3 (fun x : ℂ × G ↦ fderiv ℝ u x.1) 0 :=
     ContDiffAt.comp (0 : ℂ × G) (hu.fderiv_right (m := 3) (by norm_num)) contDiffAt_fst
-  have hu₁ : ContDiffAt ℝ 3 (fun q : ℂ × G ↦ u q.1) 0 :=
-    ContDiffAt.comp (0 : ℂ × G) (hu.of_le (m := 3) (by norm_num)) contDiffAt_fst
-  have hP : ContDiffAt ℝ 3 (graphMap u A) 0 :=
-    hu₁.add (A.contDiff.contDiffAt.comp (0 : ℂ × G) contDiffAt_snd)
-  have hJP : ContDiffAt ℝ 3 (fun q ↦ J (graphMap u A q)) 0 :=
-    ContDiffAt.comp (0 : ℂ × G) (by simpa [graphMap] using hJ) hP
-  have hdf : ContDiffAt ℝ 3 (fun q : ℂ × G ↦ fderiv ℝ u q.1 ∘L .fst ℝ ℂ G) 0 :=
-    hdu.clm_comp contDiffAt_const
-  have hD : ContDiffAt ℝ 3 (graphDeriv u A) 0 := hdf.add contDiffAt_const
-  have hi : ContDiffAt ℝ 3 (fun q : ℂ × G ↦
-      fderiv ℝ u q.1 ∘L ContinuousLinearMap.lsmul ℝ ℂ I ∘L .fst ℝ ℂ G) 0 :=
-    hdu.clm_comp contDiffAt_const
-  have hJD : ContDiffAt ℝ 3 (fun q ↦ J (graphMap u A q) ∘L graphDeriv u A q) 0 :=
-    hJP.clm_comp hD
-  have h₂ := (contDiffAt_const (c := (A.symm : V →L[ℝ] G))).clm_comp (hJD.sub hi)
-  exact (ContinuousLinearMap.prodₗᵢ (𝕜 := ℝ) (E := ℂ × G) (F := ℂ) (G := G)
-    ℝ).contDiff.contDiffAt.comp _ (contDiffAt_const.prodMk h₂)
+  have hP : ContDiffAt ℝ 3 (fun x : ℂ × G ↦ u x.1 + A x.2) 0 :=
+    (ContDiffAt.comp (0 : ℂ × G) (hu.of_le (m := 3) (by norm_num)) contDiffAt_fst).add
+      (A.contDiff.contDiffAt.comp (0 : ℂ × G) contDiffAt_snd)
+  have hK : ContDiffAt ℝ 3 (graphFibre J u A) 0 :=
+    contDiffAt_const.clm_comp ((ContDiffAt.comp (0 : ℂ × G) (by simpa using hJ) hP).clm_comp
+      contDiffAt_const)
+  have hX : ContDiffAt ℝ 3 (graphForm u A) 0 := (contDiffAt_const.clm_comp hdu).neg
+  -- Both data are `C³` near the origin, hence so is Gromov's structure.
+  let S : Set (ℂ × G) :=
+    {x | ContDiffAt ℝ 3 (graphFibre J u A) x ∧ ContDiffAt ℝ 3 (graphForm u A) x}
+  have hS : S ∈ 𝓝 0 := (hK.eventually (by simp)).and (hX.eventually (by simp))
+  exact (Floer.contDiffOn_graphStructure (W := S) (fun x hx ↦ hx.1.contDiffWithinAt)
+    (fun x hx ↦ hx.2.contDiffWithinAt)).contDiffAt
+    ((WithLp.prod_continuous_ofLp 2 ℂ G).continuousAt.preimage_mem_nhds (by simpa using hS))
 
 /-- The derivative of `z ↦ graphMap u A (W (2 z))`. -/
-private theorem hasFDerivAt_graphMap_comp {W : ℂ → ℂ × G} {z : ℂ}
-    (hW : DifferentiableAt ℝ W (2 * z)) (hu : DifferentiableAt ℝ u (W (2 * z)).1) :
+private theorem hasFDerivAt_graphMap_comp {W : ℂ → WithLp 2 (ℂ × G)} {z : ℂ}
+    (hW : DifferentiableAt ℝ W (2 * z)) (hu : DifferentiableAt ℝ u (W (2 * z)).fst) :
     HasFDerivAt (fun z ↦ graphMap u A (W (2 * z)))
       ((2 : ℝ) • graphDeriv u A (W (2 * z)) ∘L fderiv ℝ W (2 * z)) z := by
   have h2 : HasFDerivAt (fun z : ℂ ↦ 2 * z) ((2 : ℝ) • ContinuousLinearMap.id ℝ ℂ) z := by
@@ -169,19 +160,19 @@ private theorem hasFDerivAt_graphMap_comp {W : ℂ → ℂ × G} {z : ℂ}
   simp
 
 /-- The derivative of `z ↦ graphMap u A (W (2 z))`, applied to a vector. -/
-private theorem fderiv_graphMap_comp_apply {W : ℂ → ℂ × G} {z : ℂ}
-    (hW : DifferentiableAt ℝ W (2 * z)) (hu : DifferentiableAt ℝ u (W (2 * z)).1) (v : ℂ) :
+private theorem fderiv_graphMap_comp_apply {W : ℂ → WithLp 2 (ℂ × G)} {z : ℂ}
+    (hW : DifferentiableAt ℝ W (2 * z)) (hu : DifferentiableAt ℝ u (W (2 * z)).fst) (v : ℂ) :
     fderiv ℝ (fun z ↦ graphMap u A (W (2 * z))) z v =
       (2 : ℝ) • graphDeriv u A (W (2 * z)) (fderiv ℝ W (2 * z) v) := by
   rw [(hasFDerivAt_graphMap_comp hW hu).fderiv, _root_.smul_apply,
     ContinuousLinearMap.comp_apply]
 
-/-- The map `graphMap u A` carries `graphStructure J u A`-holomorphic discs to `J`-holomorphic
+/-- The map `graphMap u A` carries discs holomorphic for Gromov's structure to `J`-holomorphic
 ones. -/
-private theorem cauchyRiemann_graphMap_comp {W : ℂ → ℂ × G} {z : ℂ}
-    (hW : DifferentiableAt ℝ W (2 * z)) (hu : DifferentiableAt ℝ u (W (2 * z)).1)
-    (hCR : fderiv ℝ W (2 * z) 1 +
-      graphStructure J u A (W (2 * z)) (fderiv ℝ W (2 * z) I) = 0) :
+private theorem cauchyRiemann_graphMap_comp {W : ℂ → WithLp 2 (ℂ × G)} {z : ℂ}
+    (hW : DifferentiableAt ℝ W (2 * z)) (hu : DifferentiableAt ℝ u (W (2 * z)).fst)
+    (hCR : fderiv ℝ W (2 * z) 1 + Floer.graphStructure (graphFibre J u A) (graphForm u A)
+      (W (2 * z)) (fderiv ℝ W (2 * z) I) = 0) :
     fderiv ℝ (fun z ↦ graphMap u A (W (2 * z))) z 1 +
       J (graphMap u A (W (2 * z)))
         (fderiv ℝ (fun z ↦ graphMap u A (W (2 * z))) z I) = 0 := by
@@ -193,19 +184,20 @@ private theorem cauchyRiemann_graphMap_comp {W : ℂ → ℂ × G} {z : ℂ}
 /-- If two points of `ℂ × G` differ by `s (0, δ)` up to `‖s‖ ‖δ‖ / 8`, and `A⁻¹ ∘ u` is
 `1`-Lipschitz, their images under `graphMap u A` are at distance at least
 `3 ‖s‖ ‖δ‖ / (4 ‖A⁻¹‖)`. -/
-private theorem le_norm_graphMap_sub {q q' : ℂ × G} {s : ℂ} {δ : G}
-    (hu : ‖A.symm (u q.1) - A.symm (u q'.1)‖ ≤ ‖q.1 - q'.1‖)
-    (h : ‖q - q' - s • ((0 : ℂ), δ)‖ ≤ 8⁻¹ * ‖δ‖ * ‖s‖) :
+private theorem le_norm_graphMap_sub {q q' : WithLp 2 (ℂ × G)} {s : ℂ} {δ : G}
+    (hu : ‖A.symm (u q.fst) - A.symm (u q'.fst)‖ ≤ ‖q.fst - q'.fst‖)
+    (h : ‖q - q' - s • WithLp.toLp 2 ((0 : ℂ), δ)‖ ≤ 8⁻¹ * ‖δ‖ * ‖s‖) :
     3 / 4 * ‖δ‖ * ‖s‖ ≤ ‖(A.symm : V →L[ℝ] G)‖ * ‖graphMap u A q - graphMap u A q'‖ := by
-  have h₁ : ‖q.1 - q'.1‖ ≤ 8⁻¹ * ‖δ‖ * ‖s‖ := by simpa using (norm_fst_le _).trans h
-  have h₂ : ‖q.2 - q'.2 - s • δ‖ ≤ 8⁻¹ * ‖δ‖ * ‖s‖ := by simpa using (norm_snd_le _).trans h
+  have h₁ : ‖q.fst - q'.fst‖ ≤ 8⁻¹ * ‖δ‖ * ‖s‖ := by simpa using (WithLp.norm_fst_le ..).trans h
+  have h₂ : ‖q.snd - q'.snd - s • δ‖ ≤ 8⁻¹ * ‖δ‖ * ‖s‖ := by
+    simpa using (WithLp.norm_snd_le ..).trans h
   have h₃ : s • δ = A.symm (graphMap u A q - graphMap u A q') -
-      (A.symm (u q.1) - A.symm (u q'.1)) - (q.2 - q'.2 - s • δ) := by
+      (A.symm (u q.fst) - A.symm (u q'.fst)) - (q.snd - q'.snd - s • δ) := by
     simp only [graphMap, map_sub, map_add, A.symm_apply_apply]
     abel
   have h₄ := (A.symm : V →L[ℝ] G).le_opNorm (graphMap u A q - graphMap u A q')
   have h₅ : ‖s‖ * ‖δ‖ ≤ ‖A.symm (graphMap u A q - graphMap u A q')‖ +
-      ‖A.symm (u q.1) - A.symm (u q'.1)‖ + ‖q.2 - q'.2 - s • δ‖ := by
+      ‖A.symm (u q.fst) - A.symm (u q'.fst)‖ + ‖q.snd - q'.snd - s • δ‖ := by
     rw [← norm_smul]
     exact (congrArg norm h₃).trans_le
       ((norm_sub_le _ _).trans (add_le_add_left (norm_sub_le _ _) _))
@@ -214,29 +206,35 @@ private theorem le_norm_graphMap_sub {q q' : ℂ × G} {s : ℂ} {δ : G}
 
 variable [FiniteDimensional ℂ G]
 
-/-- The discs of `graphStructure J u A` through the origin with first jets near `(1 / 2, 0)`. -/
+/-- The discs of Gromov's structure through the origin with first jets near `(1 / 2, 0)`. -/
 private theorem exists_graphStructure_discs (hJ : ContDiffAt ℝ 3 J (u 0))
     (hJJ : ∀ᶠ x in 𝓝 (u 0), ∀ v, J x (J x v) = -v) (hu : ContDiffAt ℝ 4 u 0)
     (hCR : ∀ᶠ z in 𝓝 (0 : ℂ), fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0)
     (hA : ∀ w, A (I • w) = J (u 0) (A w)) :
-    ∃ t > 0, ∃ W : ℂ × G → ℂ → ℂ × G,
+    ∃ t > 0, ∃ W : WithLp 2 (ℂ × G) → ℂ → WithLp 2 (ℂ × G),
       ContDiffOn ℝ 1 (uncurry W) (ball 0 1 ×ˢ ball 0 t) ∧ (∀ ξ, W ξ 0 = 0) ∧
-      (∀ z, W (2⁻¹, 0) z = (z / 2, 0)) ∧
+      (∀ z, W (WithLp.toLp 2 (2⁻¹, 0)) z = WithLp.toLp 2 (z / 2, 0)) ∧
       (∀ ξ, ‖ξ‖ ≤ 1 → fderiv ℝ (W ξ) 0 1 = ξ ∧
         ∀ z ∈ ball (0 : ℂ) t,
-          fderiv ℝ (W ξ) z 1 + graphStructure J u A (W ξ z) (fderiv ℝ (W ξ) z I) = 0) ∧
+          fderiv ℝ (W ξ) z 1 + Floer.graphStructure (graphFibre J u A) (graphForm u A) (W ξ z)
+            (fderiv ℝ (W ξ) z I) = 0) ∧
       ∀ ξ ξ', ‖ξ‖ ≤ 1 → ‖ξ'‖ ≤ 1 → ∀ z ∈ ball (0 : ℂ) t,
         ‖W ξ z - W ξ' z - z • (ξ - ξ')‖ ≤ 8⁻¹ * ‖ξ - ξ'‖ * ‖z‖ := by
   have hK := contDiffAt_graphStructure (A := A) hu hJ
-  have hK₂ : ContDiffAt ℝ 2 (graphStructure J u A) 0 := hK.of_le (by norm_num)
+  have hK₂ : ContDiffAt ℝ 2 (Floer.graphStructure (graphFibre J u A) (graphForm u A)) 0 :=
+    hK.of_le (by norm_num)
   have hK0 := graphStructure_zero hJJ.self_of_nhds hCR.self_of_nhds hA
   have hP : Tendsto (graphMap u A) (𝓝 0) (𝓝 (u 0)) := by
     have h : ContinuousAt (graphMap u A) 0 :=
       (hasFDerivAt_graphMap (hu.differentiableAt (by norm_num))).continuousAt
     simpa [ContinuousAt, graphMap] using h
-  have hKK : ∀ᶠ q in 𝓝 (0 : ℂ × G), ∀ p,
-      graphStructure J u A q (graphStructure J u A q p) = -p :=
-    (hP.eventually hJJ).mono fun q hq ↦ graphStructure_graphStructure hq
+  have hKK : ∀ᶠ q in 𝓝 (0 : WithLp 2 (ℂ × G)), ∀ p,
+      Floer.graphStructure (graphFibre J u A) (graphForm u A) q
+        (Floer.graphStructure (graphFibre J u A) (graphForm u A) q p) = -p :=
+    (hP.eventually hJJ).mono fun q hq ↦ Floer.graphStructure_graphStructure fun v ↦ by
+      simp only [graphFibre, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+        A.apply_symm_apply]
+      exact (congrArg A.symm (hq (A v))).trans (by simp)
   obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1
     ((hu.continuousAt.eventually hJJ).and hCR)
   obtain ⟨t₁, ht₁, h₁⟩ := exists_pos_forall_contDiffOn_uncurry_pseudoholomorphicDisc hK hK0 hKK
@@ -245,19 +243,22 @@ private theorem exists_graphStructure_discs (hJ : ContDiffAt ℝ 3 J (u 0))
   obtain ⟨t₄, ht₄, h₄⟩ := exists_pos_forall_pseudoholomorphicDisc_eq_smul hK₂ hK0 hKK
   obtain ⟨t, ht, hle⟩ : ∃ t > 0, t ≤ t₁ ∧ t ≤ t₂ ∧ t ≤ t₃ ∧ t ≤ t₄ ∧ t ≤ ε :=
     ⟨min t₁ (min t₂ (min t₃ (min t₄ ε))), by positivity, by simp⟩
-  refine ⟨t / 2, by positivity, pseudoholomorphicDisc (graphStructure J u A) t,
+  refine ⟨t / 2, by positivity,
+    pseudoholomorphicDisc (Floer.graphStructure (graphFibre J u A) (graphForm u A)) t,
     h₁ t ⟨ht, hle.1⟩, pseudoholomorphicDisc_apply_zero _ _, fun z ↦ ?_,
     fun ξ hξ ↦ ⟨(h₂ t ⟨ht, hle.2.1⟩ ξ hξ).2.1, (h₂ t ⟨ht, hle.2.1⟩ ξ hξ).2.2.1⟩,
     h₃ t ⟨ht, hle.2.2.1⟩⟩
-  rw [h₄ t ⟨ht, hle.2.2.2.1⟩ (2⁻¹, 0) (by norm_num [Prod.norm_def]) fun w hw ↦ ?_]
-  · simp [div_eq_mul_inv]
+  rw [h₄ t ⟨ht, hle.2.2.2.1⟩ (WithLp.toLp 2 (2⁻¹, 0)) (by rw [WithLp.norm_toLp_fst]; norm_num)
+    fun w hw ↦ ?_]
+  · rw [WithLp.ext_iff, Prod.ext_iff]
+    simp [div_eq_mul_inv]
   · have hw' : w * 2⁻¹ ∈ ball (0 : ℂ) ε := by
       rw [mem_closedBall_zero_iff] at hw
       rw [mem_ball_zero_iff, norm_mul]
       norm_num
       linarith [hle.2.2.2.2]
     have h := hball _ hw'
-    simpa using graphStructure_apply_fst (A := A) h.1 h.2 2⁻¹
+    simpa using graphStructure_toLp_fst (A := A) h.1 h.2 2⁻¹
 
 end Graph
 
@@ -268,17 +269,18 @@ variable {G V : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [NormedAddComm
 
 variable (A) in
 /-- The first jet at the origin of the disc in `ℂ × G` with parameter `v`. -/
-private def graphJet (v : V) : ℂ × G := (2⁻¹, (2⁻¹ : ℝ) • A.symm v)
+private def graphJet (v : V) : WithLp 2 (ℂ × G) := WithLp.toLp 2 (2⁻¹, (2⁻¹ : ℝ) • A.symm v)
 
 private theorem graphJet_sub (v v' : V) :
-    graphJet A v - graphJet A v' = (0, (2⁻¹ : ℝ) • A.symm (v - v')) := by
+    graphJet A v - graphJet A v' = WithLp.toLp 2 (0, (2⁻¹ : ℝ) • A.symm (v - v')) := by
+  rw [WithLp.ext_iff, Prod.ext_iff]
   simp [graphJet, smul_sub]
 
-private theorem graphJet_zero : graphJet A 0 = (2⁻¹, 0) := by simp [graphJet]
+private theorem graphJet_zero : graphJet A 0 = WithLp.toLp 2 (2⁻¹, 0) := by simp [graphJet]
 
 private theorem norm_graphJet_sub (v v' : V) :
     ‖graphJet A v - graphJet A v'‖ = ‖(2⁻¹ : ℝ) • A.symm (v - v')‖ := by
-  simp [graphJet_sub, Prod.norm_def]
+  rw [graphJet_sub, WithLp.norm_toLp_snd]
 
 private theorem norm_half_smul_symm_le {r : ℝ} (hr : ‖(A.symm : V →L[ℝ] G)‖ * r ≤ 1) {v : V}
     (hv : v ∈ ball (0 : V) r) : ‖(2⁻¹ : ℝ) • A.symm v‖ ≤ 1 / 2 := by
@@ -292,26 +294,30 @@ private theorem norm_half_smul_symm_le {r : ℝ} (hr : ‖(A.symm : V →L[ℝ] 
 
 private theorem norm_graphJet_lt {r : ℝ} (hr : ‖(A.symm : V →L[ℝ] G)‖ * r ≤ 1) {v : V}
     (hv : v ∈ ball (0 : V) r) : ‖graphJet A v‖ < 1 := by
-  rw [graphJet, Prod.norm_def]
-  exact max_lt (by norm_num) ((norm_half_smul_symm_le hr hv).trans_lt (by norm_num))
+  rw [← sq_lt_one_iff₀ (norm_nonneg _), WithLp.prod_norm_sq_eq_of_L2]
+  have h := norm_half_smul_symm_le hr hv
+  have h0 := norm_nonneg ((2⁻¹ : ℝ) • A.symm v)
+  simp only [graphJet, WithLp.toLp_fst, WithLp.toLp_snd, norm_inv, Complex.norm_ofNat]
+  nlinarith
 
 /-- The projection to `ℂ` of the disc with parameter `v` is close to `z ↦ z`. -/
 private theorem norm_fst_disc_le {r : ℝ} (hr : ‖(A.symm : V →L[ℝ] G)‖ * r ≤ 1)
-    {W : ℂ × G → ℂ → ℂ × G} {z : ℂ} (hWline : W (2⁻¹, 0) (2 * z) = (z, 0)) {v : V}
+    {W : WithLp 2 (ℂ × G) → ℂ → WithLp 2 (ℂ × G)} {z : ℂ}
+    (hWline : W (WithLp.toLp 2 (2⁻¹, 0)) (2 * z) = WithLp.toLp 2 (z, 0)) {v : V}
     (hv : v ∈ ball (0 : V) r)
     (h : ‖W (graphJet A v) (2 * z) - W (graphJet A 0) (2 * z) -
       (2 * z) • (graphJet A v - graphJet A 0)‖ ≤ 8⁻¹ * ‖graphJet A v - graphJet A 0‖ * ‖2 * z‖) :
-    ‖(W (graphJet A v) (2 * z)).1‖ ≤ 2 * ‖z‖ := by
-  have h₂ : ‖(W (graphJet A v) (2 * z)).1 - z‖ ≤ 8⁻¹ * (1 / 2) * (2 * ‖z‖) := by
-    calc ‖(W (graphJet A v) (2 * z)).1 - z‖
+    ‖(W (graphJet A v) (2 * z)).fst‖ ≤ 2 * ‖z‖ := by
+  have h₂ : ‖(W (graphJet A v) (2 * z)).fst - z‖ ≤ 8⁻¹ * (1 / 2) * (2 * ‖z‖) := by
+    calc ‖(W (graphJet A v) (2 * z)).fst - z‖
         ≤ 8⁻¹ * ‖graphJet A v - graphJet A 0‖ * ‖2 * z‖ := by
-          have := (norm_fst_le _).trans h
+          have := (WithLp.norm_fst_le ..).trans h
           simpa [graphJet, hWline] using this
       _ ≤ _ := by
           rw [norm_mul, Complex.norm_ofNat, norm_graphJet_sub, sub_zero]
           gcongr
           exact norm_half_smul_symm_le hr hv
-  linarith [norm_sub_norm_le (W (graphJet A v) (2 * z)).1 z, norm_nonneg z]
+  linarith [norm_sub_norm_le (W (graphJet A v) (2 * z)).fst z, norm_nonneg z]
 
 private theorem exists_radius {a t ε : ℝ} (ha : 0 ≤ a) (ht : 0 < t) (hε : 0 < ε) :
     ∃ r > 0, 2 * r ≤ t ∧ 2 * r ≤ ε ∧ a * r ≤ 1 := by
@@ -324,14 +330,16 @@ private theorem exists_radius {a t ε : ℝ} (ha : 0 ≤ a) (ht : 0 < t) (hε : 
           · exact (min_le_right _ _).trans (min_le_right _ _)
       _ = 1 := mul_inv_cancel₀ (by positivity)
 
-/-- The perturbation of `u` obtained by applying `graphMap u A` to the discs `W` of
-`graphStructure J u A` through the origin. -/
+/-- The perturbation of `u` obtained by applying `graphMap u A` to the discs `W` of Gromov's
+structure through the origin. -/
 private theorem exists_perturbation_of_discs {U : Set ℂ} (hu : ContDiffAt ℝ 4 u 0) (hU : U ∈ 𝓝 0)
     (hK : ∀ z ∈ U, ∀ z' ∈ U, ‖A.symm (u z) - A.symm (u z')‖ ≤ ‖z - z'‖) {t : ℝ} (ht : 0 < t)
-    {W : ℂ × G → ℂ → ℂ × G} (hWC : ContDiffOn ℝ 1 (uncurry W) (ball 0 1 ×ˢ ball 0 t))
-    (hW0 : ∀ ξ, W ξ 0 = 0) (hWline : ∀ z, W (2⁻¹, 0) z = (z / 2, 0))
+    {W : WithLp 2 (ℂ × G) → ℂ → WithLp 2 (ℂ × G)}
+    (hWC : ContDiffOn ℝ 1 (uncurry W) (ball 0 1 ×ˢ ball 0 t)) (hW0 : ∀ ξ, W ξ 0 = 0)
+    (hWline : ∀ z, W (WithLp.toLp 2 (2⁻¹, 0)) z = WithLp.toLp 2 (z / 2, 0))
     (hW : ∀ ξ, ‖ξ‖ ≤ 1 → fderiv ℝ (W ξ) 0 1 = ξ ∧ ∀ z ∈ ball (0 : ℂ) t,
-      fderiv ℝ (W ξ) z 1 + graphStructure J u A (W ξ z) (fderiv ℝ (W ξ) z I) = 0)
+      fderiv ℝ (W ξ) z 1 + Floer.graphStructure (graphFibre J u A) (graphForm u A) (W ξ z)
+        (fderiv ℝ (W ξ) z I) = 0)
     (hWsub : ∀ ξ ξ', ‖ξ‖ ≤ 1 → ‖ξ'‖ ≤ 1 → ∀ z ∈ ball (0 : ℂ) t,
       ‖W ξ z - W ξ' z - z • (ξ - ξ')‖ ≤ 8⁻¹ * ‖ξ - ξ'‖ * ‖z‖) :
     ∃ r > 0, ∃ Φ : V → ℂ → V,
@@ -350,7 +358,7 @@ private theorem exists_perturbation_of_discs {U : Set ℂ} (hu : ContDiffAt ℝ 
     simpa using (by linarith : 2 * ‖z‖ < t)
   -- The projection of each disc to `ℂ` stays in the ball on which `u` is controlled.
   have hWε {v} (hv : v ∈ ball (0 : V) r) {z : ℂ} (hz : z ∈ ball (0 : ℂ) r) :
-      (W (graphJet A v) (2 * z)).1 ∈ ball (0 : ℂ) ε := by
+      (W (graphJet A v) (2 * z)).fst ∈ ball (0 : ℂ) ε := by
     have h := norm_fst_disc_le hra (by simp [hWline]) hv
       (hWsub _ _ (hξ hv).le (hξ h0r).le _ (hz2 hz))
     rw [mem_ball_zero_iff] at hz ⊢
@@ -364,18 +372,20 @@ private theorem exists_perturbation_of_discs {U : Set ℂ} (hu : ContDiffAt ℝ 
     ((hWC' hv hz).comp (2 * z) (contDiffAt_const.prodMk contDiffAt_id)).differentiableAt
       one_ne_zero
   have hdu {v} (hv : v ∈ ball (0 : V) r) {z : ℂ} (hz : z ∈ ball (0 : ℂ) r) :
-      DifferentiableAt ℝ u (W (graphJet A v) (2 * z)).1 :=
+      DifferentiableAt ℝ u (W (graphJet A v) (2 * z)).fst :=
     (hball _ (hWε hv hz)).1.differentiableAt one_ne_zero
   refine ⟨r, hr, fun v z ↦ graphMap u A (W (graphJet A v) (2 * z)), ?_, fun z ↦ ?_,
     fun v hv ↦ ⟨by simp [hW0, graphMap], ?_, fun z hz ↦ cauchyRiemann_graphMap_comp (hdW hv hz)
       (hdu hv hz) ((hW _ (hξ hv).le).2 _ (hz2 hz)), fun v' hv' z hz ↦ ?_⟩⟩
   · rintro ⟨v, z⟩ ⟨hv, hz⟩
     have hJet : ContDiff ℝ 1 (graphJet A) :=
-      contDiff_const.prodMk (contDiff_const.smul A.symm.contDiff)
+      WithLp.contDiff_toLp.comp (contDiff_const.prodMk (contDiff_const.smul A.symm.contDiff))
     have h := (hWC' hv hz).comp (v, z) (f := fun p : V × ℂ ↦ (graphJet A p.1, 2 * p.2))
       ((hJet.comp contDiff_fst).prodMk (contDiff_const.mul contDiff_snd)).contDiffAt
-    exact (((hball _ (hWε hv hz)).1.comp (v, z) h.fst).add
-      (A.contDiff.contDiffAt.comp (v, z) h.snd)).contDiffWithinAt
+    exact (((hball _ (hWε hv hz)).1.comp (v, z)
+      ((WithLp.fstL 2 ℝ ℂ G).contDiff.contDiffAt.comp (v, z) h)).add
+      (A.contDiff.contDiffAt.comp (v, z)
+        ((WithLp.sndL 2 ℝ ℂ G).contDiff.contDiffAt.comp (v, z) h))).contDiffWithinAt
   · simp [graphJet_zero, hWline, graphMap]
   · have h0 : (0 : ℂ) ∈ ball (0 : ℂ) r := mem_ball_self hr
     rw [fderiv_graphMap_comp_apply (hdW hv h0) (hdu hv h0), mul_zero, hW0, (hW _ (hξ hv).le).1,

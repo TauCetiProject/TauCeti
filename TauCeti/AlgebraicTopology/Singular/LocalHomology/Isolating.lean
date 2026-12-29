@@ -40,7 +40,7 @@ develops the properties of this count under the hypothesis that `U` is *isolatin
   and every perturbation smaller than `b` on the frontier has the same count
   (`TauCeti.HomologicalOrientation.exists_pos_forall_localDegree_restrict_eq`). In particular, an
   isolated zero of a map between normed spaces has positive local index as soon as arbitrarily
-  close maps have only isolated zeros of index one near it, one of them at the same point
+  close maps have only zeros of positive index near it, one of them at the same point
   (`TauCeti.HomologicalOrientation.localIndex_pos_of_forall_exists`).
 * **Existence.** A nonzero count forces a solution in `U`
   (`TauCeti.HomologicalOrientation.exists_mem_apply_eq_of_localDegree_restrict_ne_zero`).
@@ -94,8 +94,8 @@ perturbation with sup-norm below `b` on the frontier preserve the oriented count
 * `TauCeti.HomologicalOrientation.exists_le_sum_localDegree_restrict_eq_sum`: overlapping charts
   shrink to charts that see every point exactly once.
 * `TauCeti.HomologicalOrientation.localIndex_pos_of_forall_exists`: a map between normed spaces
-  whose isolated zero is approximated by maps all of whose nearby zeros are isolated of index one
-  has positive local index there.
+  whose isolated zero is approximated by maps all of whose nearby zeros have positive index has
+  positive local index there.
 
 ## References
 
@@ -434,12 +434,12 @@ include hV hW in
 /-- **Positivity of a local index from approximating maps.** Let `f : V → W` be a continuous map
 between finite-dimensional real normed spaces with no zero in the closed ball of radius `s > 0`
 about `q₀` other than `q₀`. Suppose that there are maps `g` arbitrarily close to `f` on this closed
-ball, vanishing at `q₀`, each of whose zeros in the open ball is isolated and of local index one.
-Then `f` has positive local index at `q₀`. (In particular `f q₀ = 0`.) -/
+ball, vanishing at `q₀`, each of whose zeros in the open ball has positive local index. Then `f`
+has positive local index at `q₀`. (In particular `f q₀ = 0`.) -/
 theorem localIndex_pos_of_forall_exists {f : C(V, W)} {q₀ : V} {s : ℝ} (hs : 0 < s)
     (hf : ∀ q ∈ closedBall q₀ s, f q = 0 → q = q₀)
     (h : ∀ β > 0, ∃ g : C(V, W), (∀ q ∈ closedBall q₀ s, ‖g q - f q‖ < β) ∧ g q₀ = 0 ∧
-      ∀ q ∈ ball q₀ s, g q = 0 → (∀ᶠ p in 𝓝[≠] q, g p ≠ 0) ∧ oV.localIndex oW g q = 1) :
+      ∀ q ∈ ball q₀ s, g q = 0 → 0 < oV.localIndex oW g q) :
     0 < oV.localIndex oW f q₀ := by
   -- `f q₀` is the limit of the values `g q₀ = 0`.
   have hf₀ : f q₀ = 0 := by
@@ -458,7 +458,8 @@ theorem localIndex_pos_of_forall_exists {f : C(V, W)} {q₀ : V} {s : ℝ} (hs :
   obtain ⟨g, hgf, hg₀, hg⟩ := h β hβ
   have hfrK {x} (hx : x ∈ frontier (U : Set V)) : x ∈ closedBall q₀ s :=
     sphere_subset_closedBall (hfr ▸ hx)
-  -- The zeros of `g` in the closed ball are interior and isolated, so there are finitely many.
+  -- The zeros of `g` in the closed ball are interior, and isolated since their local indices do
+  -- not vanish, so there are finitely many.
   have hint {x} (hx : x ∈ closedBall q₀ s) (hgx : g x = 0) : x ∈ ball q₀ s := by
     refine (mem_closedBall.1 hx).lt_of_ne fun hxs ↦ ?_
     have h₁ := hgf x hx
@@ -469,7 +470,12 @@ theorem localIndex_pos_of_forall_exists {f : C(V, W)} {q₀ : V} {s : ℝ} (hs :
       refine ((isCompact_closedBall q₀ s).inter_left
         (isClosed_singleton.preimage g.continuous)).finite_of_finite_nhdsWithin fun x hx ↦ ?_
       refine ⟨{x}, ?_, finite_singleton x⟩
-      have h₁ := eventually_nhdsWithin_iff.1 (hg x (hint hx.2 hx.1) hx.1).1
+      have hgx : g x = 0 := hx.1
+      have hiso : ∀ᶠ p in 𝓝[≠] x, g p ≠ 0 := by
+        by_contra hfr
+        refine (hg x (hint hx.2 hgx) hgx).ne' (oV.localIndex_of_frequently_eq oW g ?_)
+        simpa [hgx] using hfr
+      have h₁ := eventually_nhdsWithin_iff.1 hiso
       filter_upwards [mem_nhdsWithin_of_mem_nhds h₁, self_mem_nhdsWithin] with p hp hpg
       by_contra hpx
       exact hp hpx hpg.1
@@ -480,17 +486,14 @@ theorem localIndex_pos_of_forall_exists {f : C(V, W)} {q₀ : V} {s : ℝ} (hs :
     rintro rfl
     exact ⟨hf₀, mem_ball_self hs⟩
   have hffin : (f ⁻¹' {0} ∩ U).Finite := hfU ▸ finite_singleton q₀
-  -- The local degree on the ball counts the zeros of `g`, each with index one.
+  -- The local degree on the ball is the sum of the positive local indices of the zeros of `g`.
+  have hsing : hffin.toFinset = {q₀} := by ext x; simp [hfU]
   have key := hdeg g fun x hx ↦ hgf x (hfrK hx)
   rw [oV.localDegree_restrict_eq_sum_localIndex oW hV hW hfin,
-    oV.localDegree_restrict_eq_sum_localIndex oW hV hW hffin,
-    Finset.sum_congr rfl fun x hx ↦ (hg x ((hfin.mem_toFinset.1 hx).2)
-      (hfin.mem_toFinset.1 hx).1).2] at key
-  have hsing : hffin.toFinset = {q₀} := by ext x; simp [hfU]
-  rw [hsing, Finset.sum_singleton] at key
+    oV.localDegree_restrict_eq_sum_localIndex oW hV hW hffin, hsing, Finset.sum_singleton] at key
   rw [← key]
-  have : hfin.toFinset.Nonempty := ⟨q₀, hfin.mem_toFinset.2 ⟨hg₀, mem_ball_self hs⟩⟩
-  simpa using this.card_pos
+  exact Finset.sum_pos (fun x hx ↦ hg x (hfin.mem_toFinset.1 hx).2 (hfin.mem_toFinset.1 hx).1)
+    ⟨q₀, hfin.mem_toFinset.2 ⟨hg₀, mem_ball_self hs⟩⟩
 
 end Ball
 

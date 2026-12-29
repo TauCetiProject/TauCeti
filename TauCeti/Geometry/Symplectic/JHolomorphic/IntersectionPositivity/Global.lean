@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Prod.
 public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
 public import TauCeti.Geometry.Manifold.IntersectionNumber
 public import TauCeti.Geometry.Symplectic.Manifold.Orientation
+import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.Support
+import TauCeti.Analysis.Calculus.FDeriv.PullbackEnd
 import TauCeti.Geometry.Manifold.MFDeriv.ModelProd
 import TauCeti.Geometry.Symplectic.Complex.Module.Conjugacy
 import TauCeti.Geometry.Symplectic.JHolomorphic.IntersectionPositivity.CriticalBranch
@@ -87,36 +89,44 @@ variable {E H X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   [TopologicalSpace X] [ChartedSpace H X] [IsManifold I ∞ X] {J : SmoothAlmostComplexStructure I X}
 
-variable (J) in
-/-- The structure `J` read in the chart at `x₀` and in the frame `Φ`. -/
-private def frameStructure (x₀ : X) (Φ : (ℂ × ℂ) ≃L[ℝ] E) (y : ℂ × ℂ) : ℂ × ℂ →L[ℝ] ℂ × ℂ :=
-  (Φ.symm : E →L[ℝ] ℂ × ℂ) ∘L J.inChart x₀ (Φ y) ∘L (Φ : ℂ × ℂ →L[ℝ] E)
-
-private theorem frameStructure_apply (x₀ : X) (Φ : (ℂ × ℂ) ≃L[ℝ] E) (y v : ℂ × ℂ) :
-    frameStructure J x₀ Φ y v = Φ.symm (J.inChart x₀ (Φ y) (Φ v)) := rfl
+/-- The structure `J` read in the chart at `x₀` and in the frame `Φ`, that is its pullback along
+`Φ`, is `Φ⁻¹ ∘ J ∘ Φ`. -/
+private theorem pullbackEnd_frame_apply (x₀ : X) (Φ : (ℂ × ℂ) ≃L[ℝ] E) (y v : ℂ × ℂ) :
+    Φ.toHomeomorph.toOpenPartialHomeomorph.pullbackEnd (J.inChart x₀) y v =
+      Φ.symm (J.inChart x₀ (Φ y) (Φ v)) := by
+  simp [Φ.fderiv, Φ.symm.fderiv]
 
 variable [I.Boundaryless]
 
-/-- The properties of `frameStructure` required for the local theorem. -/
-private theorem frameStructure_props (x₀ : X) {Φ : (ℂ × ℂ) ≃L[ℝ] E}
+/-- The properties of the structure `J` read in the chart at `x₀` and in the frame `Φ` required
+for the local theorem. -/
+private theorem pullbackEnd_frame_props (x₀ : X) {Φ : (ℂ × ℂ) ≃L[ℝ] E}
     (hΦ : ∀ v, J.toEndomorphism x₀ (Φ v) = Φ (Complex.I • v)) :
-    ContDiffAt ℝ 3 (frameStructure J x₀ Φ) (Φ.symm (extChartAt I x₀ x₀)) ∧
-      (∀ v, frameStructure J x₀ Φ (Φ.symm (extChartAt I x₀ x₀)) v = Complex.I • v) ∧
+    ContDiffAt ℝ 3 (Φ.toHomeomorph.toOpenPartialHomeomorph.pullbackEnd (J.inChart x₀))
+        (Φ.symm (extChartAt I x₀ x₀)) ∧
+      (∀ v, Φ.toHomeomorph.toOpenPartialHomeomorph.pullbackEnd (J.inChart x₀)
+        (Φ.symm (extChartAt I x₀ x₀)) v = Complex.I • v) ∧
       ∀ᶠ y in 𝓝 (Φ.symm (extChartAt I x₀ x₀)), ∀ v,
-        frameStructure J x₀ Φ y (frameStructure J x₀ Φ y v) = -v := by
+        Φ.toHomeomorph.toOpenPartialHomeomorph.pullbackEnd (J.inChart x₀) y
+          (Φ.toHomeomorph.toOpenPartialHomeomorph.pullbackEnd (J.inChart x₀) y v) = -v := by
+  set e := Φ.toHomeomorph.toOpenPartialHomeomorph
   have hx : Φ (Φ.symm (extChartAt I x₀ x₀)) = extChartAt I x₀ x₀ := Φ.apply_symm_apply _
+  -- The frame carries a neighbourhood of the base point into the chart target.
+  have hs : IsOpen (Φ ⁻¹' (extChartAt I x₀).target) :=
+    (isOpen_extChartAt_target x₀).preimage Φ.continuous
+  have hxs : Φ.symm (extChartAt I x₀ x₀) ∈ Φ ⁻¹' (extChartAt I x₀).target := by
+    rw [mem_preimage, hx]
+    exact mem_extChartAt_target x₀
   refine ⟨?_, fun v ↦ ?_, ?_⟩
-  · have hJ : ContDiffAt ℝ 3 (J.inChart x₀) (Φ (Φ.symm (extChartAt I x₀ x₀))) := by
-      rw [hx]
-      exact (J.contDiffAt_inChart x₀ (mem_extChartAt_target x₀)).of_le (WithTop.coe_le_coe.2 le_top)
-    exact contDiffAt_const.clm_comp ((hJ.comp _ Φ.contDiff.contDiffAt).clm_comp contDiffAt_const)
-  · rw [frameStructure_apply, hx, J.inChart_extChartAt_self]
+  · refine (e.contDiffOn_pullbackEnd_of_mapsTo (ℓ := ω) (subset_univ _)
+      Φ.contDiff.contDiffOn Φ.symm.contDiff.contDiffOn
+      ((J.contDiffOn_inChart x₀).of_le (WithTop.coe_le_coe.2 le_top)) (fun _ hy ↦ hy)
+      le_top).contDiffAt (hs.mem_nhds hxs)
+  · rw [pullbackEnd_frame_apply, hx, J.inChart_extChartAt_self]
     exact (congrArg Φ.symm (hΦ v)).trans (Φ.symm_apply_apply _)
-  · have h : ∀ᶠ y in 𝓝 (Φ.symm (extChartAt I x₀ x₀)), Φ y ∈ (extChartAt I x₀).target :=
-      Φ.continuous.continuousAt.eventually_mem (by rw [hx]; exact extChartAt_target_mem_nhds x₀)
-    filter_upwards [h] with y hy v
-    rw [frameStructure_apply, frameStructure_apply, Φ.apply_symm_apply, J.inChart_inChart x₀ hy,
-      map_neg, Φ.symm_apply_apply]
+  · filter_upwards [hs.mem_nhds hxs] with y hy v
+    exact e.pullbackEnd_apply_pullbackEnd_apply (mem_univ y) Φ.differentiableAt
+      Φ.symm.differentiableAt (J.inChart_inChart x₀ hy) v
 
 /-- The curve `u` read in the preferred chart at `x`, in the chart at `x₀` and in the frame `Φ`. -/
 private def frameCurve {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
@@ -132,13 +142,13 @@ private theorem frameCurve_props [FiniteDimensional ℝ E] {S : Type*} [Topologi
     (Φ : (ℂ × ℂ) ≃L[ℝ] E) :
     ContDiffAt ℝ 4 (frameCurve I x₀ Φ u x) (chartAt ℂ x x) ∧
       ∀ᶠ z in 𝓝 (chartAt ℂ x x), fderiv ℝ (frameCurve I x₀ Φ u x) z 1 +
-        frameStructure J x₀ Φ (frameCurve I x₀ Φ u x z)
-          (fderiv ℝ (frameCurve I x₀ Φ u x) z Complex.I) = 0 := by
+        Φ.toHomeomorph.toOpenPartialHomeomorph.pullbackEnd (J.inChart x₀)
+          (frameCurve I x₀ Φ u x z) (fderiv ℝ (frameCurve I x₀ Φ u x) z Complex.I) = 0 := by
   subst hx
   obtain ⟨B, hBo, -, hxB, -, -, hcd, hJ, hCR⟩ :=
     hJu.exists_isOpen_contDiffOn_cauchyRiemann_writtenInExtChartAt ∞ (hJu.contMDiff hu) x
   set w := writtenInExtChartAt 𝓘(ℝ, ℂ) I x u
-  have hw : frameCurve I (u x) Φ u x = Φ.symm ∘ w := by
+  have hw : frameCurve I (u x) Φ u x = fun z ↦ Φ.symm (w z) := by
     funext z
     simp [frameCurve, w, writtenInExtChartAt]
   have hxB' : chartAt ℂ x x ∈ B := by simpa using hxB
@@ -146,12 +156,12 @@ private theorem frameCurve_props [FiniteDimensional ℝ E] {S : Type*} [Topologi
   refine ⟨Φ.symm.contDiff.contDiffAt.comp _
     ((hcd.contDiffAt (hBo.mem_nhds hxB')).of_le (WithTop.coe_le_coe.2 le_top)), ?_⟩
   filter_upwards [hBo.mem_nhds hxB'] with z hz
+  -- The Cauchy–Riemann equation `∂ₜw = J(w) ∂ₛw` gives `∂ₛw + J(w) ∂ₜw = 0`.
   have hJ₁ := congr($((hJ z hz).2) (fderiv ℝ w z 1))
-  rw [Φ.symm.comp_fderiv]
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, frameStructure_apply,
-    comp_apply, Φ.apply_symm_apply, hCR z hz] at hJ₁ ⊢
-  rw [← map_add, hJ₁]
-  simp
+  simp only [ContinuousLinearMap.comp_apply, ← hCR z hz] at hJ₁
+  exact Φ.toHomeomorph.toOpenPartialHomeomorph.fderiv_symm_comp_add_pullbackEnd_eq_zero
+    (mem_univ _) ((hcd.contDiffAt (hBo.mem_nhds hz)).differentiableAt (by simp))
+    Φ.differentiableAt Φ.symm.differentiableAt (by rw [hJ₁]; simp)
 
 end Planar
 
@@ -195,9 +205,9 @@ private theorem localIndex_frame_eq_one (hE : finrank ℝ E = 4) (K : AlmostComp
   have horient : orientationSq = (((ofComplexManifold ℂ ℂ).orientation
       Complex.finrank_real_complex).prod ((ofComplexManifold ℂ ℂ).orientation
         Complex.finrank_real_complex)).toHomologicalOrientation (n := 3) (by simp) := by
-    rw [Manifold.Orientation.toHomologicalOrientation_prod Complex.finrank_real_complex
-      Complex.finrank_real_complex, toHomologicalOrientation_orientation_ofComplexManifold]
-    rfl
+    rw [orientationSq, Manifold.Orientation.toHomologicalOrientation_prod
+      Complex.finrank_real_complex Complex.finrank_real_complex,
+      toHomologicalOrientation_orientation_ofComplexManifold]
   have hd : mfderiv (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, E) Φ v = (Φ : ℂ × ℂ →L[ℝ] E) :=
     (mfderiv_modelProd_eq_fderiv Φ v).trans Φ.fderiv
   have hinj : Injective (mfderiv (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, E) Φ v) := by
@@ -405,7 +415,7 @@ theorem intersectionIndex_pos_of_isPseudoholomorphic (hE : finrank ℝ E = 4) (f
     simp [frameCurve]
   have hb₀ : frameCurve I (f a) Φ g b (chartAt ℂ b b) = Φ.symm (extChartAt I (f a) (f a)) := by
     simp [frameCurve, ← hab]
-  obtain ⟨hK, hKi, hKK⟩ := frameStructure_props (f a) hΦ
+  obtain ⟨hK, hKi, hKK⟩ := pullbackEnd_frame_props (f a) hΦ
   obtain ⟨hu₁, hCR₁⟩ := frameCurve_props hf hJf rfl Φ
   obtain ⟨hu₂, hCR₂⟩ := frameCurve_props hg hJg hab.symm Φ
   refine localIndex_pos_of_eventually_eq_sub_of_cauchyRiemann (by simp) orientationSq
@@ -519,16 +529,13 @@ theorem intersectionForm_mapFundamentalClass_eq_zero_iff_of_isPseudoholomorphic
   have hempty : Disjoint (range f) (range g) ↔ {q : S₁ × S₂ | f q.1 = g q.2} = ∅ := by
     rw [disjoint_range_iff, eq_empty_iff_forall_notMem]
     exact ⟨fun h q ↦ h q.1 q.2, fun h x y ↦ h (x, y)⟩
-  rw [hempty]
-  constructor
-  · intro h
-    have hle := ncard_le_intersectionForm_mapFundamentalClass_of_isPseudoholomorphic hE f hf hJf g
-      hg hJg hfin
-    rw [h] at hle
-    exact (ncard_eq_zero hfin).1 (by lia)
-  · intro h
-    obtain ⟨m, -, hsum⟩ := exists_intersectionForm_eq_sum hE f hf hJf g hg hJg hfin
-    rw [hsum, Finset.sum_eq_zero_iff_of_nonneg] <;> simp [h]
+  refine ⟨fun h ↦ ?_, fun hd ↦
+    HomologicalOrientation.intersectionForm_mapFundamentalClass_eq_zero_of_disjoint _ hE _ _ _ _
+      rfl hd⟩
+  have hle := ncard_le_intersectionForm_mapFundamentalClass_of_isPseudoholomorphic hE f hf hJf g
+    hg hJg hfin
+  rw [h] at hle
+  exact hempty.2 ((ncard_eq_zero hfin).1 (by lia))
 
 end Closed
 

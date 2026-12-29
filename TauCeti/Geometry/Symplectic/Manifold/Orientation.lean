@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
+public import TauCeti.Geometry.Manifold.Orientation.OpenSubset
 public import TauCeti.Geometry.Manifold.Orientation.Preserving
 public import TauCeti.Geometry.Manifold.Orientation.Prod
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ComplexTangentBundle
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Restriction
 public import TauCeti.Geometry.Symplectic.Manifold.Prod
 public import TauCeti.Geometry.Symplectic.Manifold.Rescale
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
@@ -68,7 +70,9 @@ linear along `M` and complex linear modulo the image of `M` along `N`
 space `N` with a linear complex structure this is
 `TauCeti.SmoothAlmostComplexStructure.isOrientationPreservingAt_prod_model_orientation`. For a tube
 around a pseudoholomorphic curve this compares the complex orientation of the ambient manifold
-with the orientations of the curve and of the normal fibre.
+with the orientations of the curve and of the normal fibre. The complex orientation restricts to
+the complex orientation of each open subset
+(`TauCeti.SmoothAlmostComplexStructure.restrict_orientation`).
 
 Rescaling `σ` by `c > 0` keeps its symplectic orientation, and so does rescaling by `c < 0` in
 dimension `4 m`, while in dimension `4 m + 2` a negative factor reverses it
@@ -105,6 +109,8 @@ constant symplectic form on a vector space is its constant linear symplectic ori
   the complex orientation of `M₂`.
 * `TauCeti.SmoothAlmostComplexStructure.isOrientationPreservingAt_prod_model_orientation`: the
   same for a vector space `V` with a linear complex structure in place of `N`.
+* `TauCeti.SmoothAlmostComplexStructure.restrict_orientation`: the complex orientation restricts
+  to the complex orientation of each open subset.
 * `TauCeti.SmoothTwoForm.Tames.orientation_eq`: the symplectic orientation of a form taming `J`
   is the complex orientation of `J`.
 * `TauCeti.SmoothAlmostComplexStructure.orientation_ofComplexManifold`: on a complex manifold, the
@@ -362,6 +368,16 @@ theorem isOrientationPreservingAt_prod_model_complex (hk₂ : finrank ℝ E₂ =
   exact congrArg _ ((AlmostComplexStructure.ofComplexModule_apply ν).trans (smul_eq_mul _ _))
 
 end Transport
+
+/-- The complex orientation of an almost complex manifold restricts to the complex orientation of
+each open subset. -/
+@[simp]
+theorem restrict_orientation (U : TopologicalSpace.Opens M) :
+    (J.orientation hk).restrict U = (J.restrictOpen U).orientation hk :=
+  (Manifold.Orientation.eq_restrict_iff.2 fun x ↦
+    (J.restrictOpen U).isOrientationPreservingAt_orientation hk hk
+      (isPseudoholomorphic_iff.1 (J.isPseudoholomorphic_subtype_val U) x).mfderiv_apply_commute
+      (Manifold.mfderiv_subtype_val_injective x)).symm
 
 section ComplexManifold
 

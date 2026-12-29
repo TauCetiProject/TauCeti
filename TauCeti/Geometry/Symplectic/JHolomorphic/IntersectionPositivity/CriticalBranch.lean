@@ -88,8 +88,10 @@ private theorem exists_mem_linearIndependent {S : Set ((ℂ × ℂ) × ℂ × �
     have hc : Continuous fun w : (ℂ × ℂ) × ℂ × ℂ ↦ ![w.1, w.2] :=
       continuous_fst.matrixVecCons (continuous_snd.matrixVecCons continuous_const)
     exact (isOpen_setOfPred_linearIndependent.preimage hc).preimage (by fun_prop)
-  have hLd : Dense L := hL ▸ dense_setOf_linearIndependent_pair.preimage
-    (Homeomorph.addLeft ((a₁, a₂) : (ℂ × ℂ) × ℂ × ℂ)).isOpenMap
+  have hLd : Dense L :=
+    (dense_setOf_linearIndependent (ι := Fin 2) (by simp [one_add_one_eq_two])).preimage
+      ((Homeomorph.addLeft ((a₁, a₂) : (ℂ × ℂ) × ℂ × ℂ)).trans
+        Homeomorph.finTwoArrow.symm).isOpenMap
   obtain ⟨v, ⟨hvN, hvL⟩, hvS⟩ := hS.inter_open_nonempty _ (isOpen_interior.inter hLo)
     (hLd.inter_open_nonempty _ isOpen_interior ⟨0, mem_interior_iff_mem_nhds.2 hN⟩)
   exact ⟨v, interior_subset hvN, hvS, hvL⟩
@@ -166,38 +168,42 @@ private theorem contDiffAt_perturbedDiff (h₁ : IsPerturbation J u₁ a r c₁ 
   exact ((h₁.contDiffAt hv.1 hq.1).comp (q, v) hp₁.contDiffAt).sub
     ((h₂.contDiffAt hv.2 hq.2).comp (q, v) hp₂.contDiffAt)
 
+/-- If `G ∘ j` has surjective derivative at `x`, then `G` has surjective derivative at `j x`. -/
+private theorem surjective_fderiv_of_surjective_fderiv_comp {X Y : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y] {G : Y → V}
+    {j : X → Y} {i : X →L[ℝ] Y} {x : X} (hG : DifferentiableAt ℝ G (j x)) (hj : HasFDerivAt j i x)
+    (h : Surjective (fderiv ℝ (G ∘ j) x)) : Surjective (fderiv ℝ G (j x)) := by
+  rw [(hG.hasFDerivAt.comp x hj).fderiv, ContinuousLinearMap.coe_comp] at h
+  exact h.of_comp
+
 /-- Away from the centres, the difference of the perturbed discs is a submersion. -/
 private theorem surjective_fderiv_perturbedDiff [FiniteDimensional ℝ V] (hc₁ : 0 < c₁)
     (hc₂ : 0 < c₂) (h₁ : IsPerturbation J u₁ a r c₁ Φ₁) (h₂ : IsPerturbation J u₂ b r c₂ Φ₂)
     {q : ℂ × ℂ} (hq : q ∈ ball (a, b) r) (hqab : q ≠ (a, b)) {v : V × V} (hv : v ∈ ball 0 r) :
     Surjective (fderiv ℝ (perturbedDiff Φ₁ Φ₂) (q, v)) := by
-  have hG := ((contDiffAt_perturbedDiff h₁ h₂ hq hv).differentiableAt one_ne_zero).hasFDerivAt
+  have hG := (contDiffAt_perturbedDiff h₁ h₂ hq hv).differentiableAt one_ne_zero
   rw [← ball_prod_same] at hq
   rw [← Prod.mk_zero_zero, ← ball_prod_same] at hv
+  -- Vary only the perturbation of a disc whose point is away from its centre.
   rcases not_and_or.1 (fun h ↦ hqab (Prod.ext h.1 h.2) : ¬ (q.1 = a ∧ q.2 = b)) with hz | hw
-  · let i : V →L[ℝ] (ℂ × ℂ) × V × V :=
-      (0 : V →L[ℝ] ℂ × ℂ).prod ((ContinuousLinearMap.id ℝ V).prod 0)
-    have hd := hG.comp v.1 ((hasFDerivAt_const q v.1).prodMk
-      ((hasFDerivAt_id (𝕜 := ℝ) v.1).prodMk (hasFDerivAt_const v.2 v.1)))
-    have he : fderiv ℝ (fun x ↦ Φ₁ x q.1) v.1 = (fderiv ℝ (perturbedDiff Φ₁ Φ₂) (q, v)).comp i :=
-      (hd.add_const (Φ₂ v.2 q.2)).congr_of_eventuallyEq
-        (.of_forall fun x ↦ by simp [perturbedDiff]) |>.fderiv
-    have hs := h₁.surjective_fderiv hc₁ hv.1 hq.1 hz
-    rw [he, ContinuousLinearMap.coe_comp] at hs
-    exact Surjective.of_comp hs
-  · let i : V →L[ℝ] (ℂ × ℂ) × V × V :=
-      (0 : V →L[ℝ] ℂ × ℂ).prod ((0 : V →L[ℝ] V).prod (ContinuousLinearMap.id ℝ V))
-    have hd := hG.comp v.2 ((hasFDerivAt_const q v.2).prodMk
-      ((hasFDerivAt_const v.1 v.2).prodMk (hasFDerivAt_id (𝕜 := ℝ) v.2)))
-    have he : fderiv ℝ (fun x ↦ Φ₂ x q.2) v.2 = -(fderiv ℝ (perturbedDiff Φ₁ Φ₂) (q, v)).comp i :=
-      (hd.const_sub (Φ₁ v.1 q.1)).congr_of_eventuallyEq
-        (.of_forall fun x ↦ by simp [perturbedDiff]) |>.fderiv
-    have hs := h₂.surjective_fderiv hc₂ hv.2 hq.2 hw
-    rw [he] at hs
+  · refine surjective_fderiv_of_surjective_fderiv_comp (j := fun x ↦ (q, (x, v.2))) hG
+      ((hasFDerivAt_const q v.1).prodMk
+        ((hasFDerivAt_id (𝕜 := ℝ) v.1).prodMk (hasFDerivAt_const v.2 v.1))) ?_
+    have he : perturbedDiff Φ₁ Φ₂ ∘ (fun x ↦ (q, (x, v.2))) = fun x ↦ Φ₁ x q.1 - Φ₂ v.2 q.2 := by
+      funext x
+      simp only [comp_apply, perturbedDiff]
+    rw [he, fderiv_sub_const]
+    exact h₁.surjective_fderiv hc₁ hv.1 hq.1 hz
+  · refine surjective_fderiv_of_surjective_fderiv_comp (j := fun x ↦ (q, (v.1, x))) hG
+      ((hasFDerivAt_const q v.2).prodMk
+        ((hasFDerivAt_const v.1 v.2).prodMk (hasFDerivAt_id (𝕜 := ℝ) v.2))) ?_
+    have he : perturbedDiff Φ₁ Φ₂ ∘ (fun x ↦ (q, (v.1, x))) = fun x ↦ Φ₁ v.1 q.1 - Φ₂ x q.2 := by
+      funext x
+      simp only [comp_apply, perturbedDiff]
+    rw [he, fderiv_const_sub]
     intro y
-    obtain ⟨x, hx⟩ := hs (-y)
-    rw [neg_apply, ContinuousLinearMap.comp_apply, neg_inj] at hx
-    exact ⟨i x, hx⟩
+    obtain ⟨x, hx⟩ := h₂.surjective_fderiv hc₂ hv.2 hq.2 hw (-y)
+    exact ⟨x, by rw [neg_apply, hx, neg_neg]⟩
 
 end PerturbedDiff
 
@@ -205,7 +211,7 @@ end PerturbedDiff
 
 /-- At a transverse intersection of two discs which are holomorphic for a complex structure `K`
 there, close to `i`, the local index is one. -/
-private theorem eventually_ne_and_localIndex_eq_one {n : ℕ} (hn : finrank ℝ (ℂ × ℂ) = n)
+private theorem localIndex_eq_one_of_injective_coprod {n : ℕ} (hn : finrank ℝ (ℂ × ℂ) = n)
     (o : HomologicalOrientation (ℂ × ℂ) (ℂ × ℂ) n) {g : C(ℂ × ℂ, ℂ × ℂ)} {ψ₁ ψ₂ : ℂ → ℂ × ℂ}
     {q : ℂ × ℂ} {K : ℂ × ℂ →L[ℝ] ℂ × ℂ} (hg : ∀ᶠ p in 𝓝 q, g p = ψ₁ p.1 - ψ₂ p.2)
     (h₁ : DifferentiableAt ℝ ψ₁ q.1) (h₂ : DifferentiableAt ℝ ψ₂ q.2)
@@ -214,7 +220,7 @@ private theorem eventually_ne_and_localIndex_eq_one {n : ℕ} (hn : finrank ℝ 
     (hCR₁ : fderiv ℝ ψ₁ q.1 1 + K (fderiv ℝ ψ₁ q.1 I) = 0)
     (hCR₂ : fderiv ℝ ψ₂ q.2 1 + K (fderiv ℝ ψ₂ q.2 I) = 0)
     (hinj : Injective ((fderiv ℝ ψ₁ q.1).coprod (-fderiv ℝ ψ₂ q.2))) :
-    (∀ᶠ p in 𝓝[≠] q, g p ≠ 0) ∧ o.localIndex o g q = 1 := by
+    o.localIndex o g q = 1 := by
   have hD : HasFDerivAt g ((fderiv ℝ ψ₁ q.1).coprod (-fderiv ℝ ψ₂ q.2)) q :=
     (h₁.hasFDerivAt.comp_fst_sub_comp_snd h₂.hasFDerivAt).congr_of_eventuallyEq hg
   have hlin (ψ : ℂ →L[ℝ] ℂ × ℂ) (h : ψ 1 + K (ψ I) = 0) (z : ℂ) : ψ (I * z) = K (ψ z) :=
@@ -222,8 +228,6 @@ private theorem eventually_ne_and_localIndex_eq_one {n : ℕ} (hn : finrank ℝ 
       (A := (K : ℂ × ℂ →ₗ[ℝ] ℂ × ℂ)) hKK).2 h z
   have hdet := hK _ (fun v ↦ by
     simp [hlin _ hCR₁, hlin _ hCR₂]) hinj
-  refine ⟨hD.eventually_ne ⟨_, (((fderiv ℝ ψ₁ q.1).coprod
-    (-fderiv ℝ ψ₂ q.2)).toContinuousLinearEquivOfDetNeZero hdet.ne').antilipschitzWith⟩, ?_⟩
   rw [o.localIndex_eq_sign_det hn hD hdet.ne', sign_pos hdet, SignType.coe_one]
 
 /-- The perturbed discs meet at the centre transversely if their first jets are independent. -/
@@ -247,11 +251,11 @@ variable {J : ℂ × ℂ → ℂ × ℂ →L[ℝ] ℂ × ℂ} {u₁ u₂ : ℂ �
 
 /-- **The perturbed intersections count one.** Let the perturbation `v` be regular away from the
 centre and let the perturbed first jets at the centre be independent. Then every intersection of
-the perturbed discs at which `J` is close to `i` is isolated and has local index one. -/
-private theorem isolated_and_localIndex_eq_one {n : ℕ} (hn : finrank ℝ (ℂ × ℂ) = n)
+the perturbed discs at which `J` is close to `i` has local index one. -/
+private theorem localIndex_perturbedDiff_eq_one {n : ℕ} (hn : finrank ℝ (ℂ × ℂ) = n)
     (o : HomologicalOrientation (ℂ × ℂ) (ℂ × ℂ) n) (h₁ : IsPerturbation J u₁ a r c₁ Φ₁)
     (h₂ : IsPerturbation J u₂ b r c₂ Φ₂) (hJ₁ : ∀ v, J (u₁ a) v = I • v)
-    (hJ₂ : ∀ v, J (u₂ b) v = I • v) {U : Set ((ℂ × ℂ) × (ℂ × ℂ) × ℂ × ℂ)}
+    {U : Set ((ℂ × ℂ) × (ℂ × ℂ) × ℂ × ℂ)}
     {v : (ℂ × ℂ) × ℂ × ℂ} (hv : v ∈ ball 0 r)
     (hreg : IsRegularParameterOn (perturbedDiff Φ₁ Φ₂) U 0 v)
     (hind : LinearIndependent ℂ ![fderiv ℝ u₁ a 1 + v.1, fderiv ℝ u₂ b 1 + v.2])
@@ -260,7 +264,7 @@ private theorem isolated_and_localIndex_eq_one {n : ℕ} (hn : finrank ℝ (ℂ 
     (hKK : ∀ w, J (Φ₁ v.1 q.1) (J (Φ₁ v.1 q.1) w) = -w)
     (hK : ∀ D : ℂ × ℂ →L[ℝ] ℂ × ℂ, (∀ w, D (I • w) = J (Φ₁ v.1 q.1) (D w)) →
       Injective D → 0 < D.det) :
-    (∀ᶠ p in 𝓝[≠] q, g p ≠ 0) ∧ o.localIndex o g q = 1 := by
+    o.localIndex o g q = 1 := by
   have hq0 : perturbedDiff Φ₁ Φ₂ (q, v) = 0 := hg.self_of_nhds ▸ hgq
   have heq : Φ₁ v.1 q.1 = Φ₂ v.2 q.2 := sub_eq_zero.1 hq0
   have hG := ((contDiffAt_perturbedDiff h₁ h₂ hq hv).differentiableAt one_ne_zero).hasFDerivAt
@@ -272,12 +276,14 @@ private theorem isolated_and_localIndex_eq_one {n : ℕ} (hn : finrank ℝ (ℂ 
   have hd₂ := h₂.differentiableAt hv'.2 hq'.2
   have hCR₁ := h₁.cauchyRiemann _ hv'.1 _ hq'.1
   have hCR₂ := h₂.cauchyRiemann _ hv'.2 _ hq'.2
-  refine eventually_ne_and_localIndex_eq_one hn o (ψ₁ := Φ₁ v.1) (ψ₂ := Φ₂ v.2) hg hd₁ hd₂ hKK hK
+  refine localIndex_eq_one_of_injective_coprod hn o (ψ₁ := Φ₁ v.1) (ψ₂ := Φ₂ v.2) hg hd₁ hd₂ hKK hK
     hCR₁ (heq ▸ hCR₂) ?_
   by_cases hqab : q = (a, b)
   · subst hqab
+    -- Both discs pass through the point where `J` is `i`.
+    have hab : u₁ a = u₂ b := by rwa [h₁.apply_centre _ hv'.1, h₂.apply_centre _ hv'.2] at heq
     rw [h₁.apply_centre _ hv'.1, hJ₁] at hCR₁
-    rw [h₂.apply_centre _ hv'.2, hJ₂] at hCR₂
+    rw [h₂.apply_centre _ hv'.2, ← hab, hJ₁] at hCR₂
     refine injective_coprod_of_linearIndependent hCR₁ hCR₂ ?_
     simpa only [h₁.jet _ hv'.1, h₂.jet _ hv'.2] using hind
   · have hs := isRegularParameterOn_iff.1 hreg q (hqU hqab) hq0
@@ -327,7 +333,7 @@ private theorem IsPerturbation.exists_pos_forall_mem {u : ℂ → ℂ × ℂ} {c
 /-- The maps required by `TauCeti.HomologicalOrientation.localIndex_pos_of_forall_exists`:
 arbitrarily small perturbations of the two discs all of whose intersections count one. -/
 private theorem exists_perturbation_localIndex_eq_one {n : ℕ} (hn : finrank ℝ (ℂ × ℂ) = n)
-    (o : HomologicalOrientation (ℂ × ℂ) (ℂ × ℂ) n) (hr : 0 < r) (hc₁ : 0 < c₁) (hc₂ : 0 < c₂)
+    (o : HomologicalOrientation (ℂ × ℂ) (ℂ × ℂ) n) (hc₁ : 0 < c₁) (hc₂ : 0 < c₂)
     (h₁ : IsPerturbation J u₁ a r c₁ Φ₁) (h₂ : IsPerturbation J u₂ b r c₂ Φ₂)
     (hJ₁ : ∀ v, J (u₁ a) v = I • v) (hab : u₁ a = u₂ b) {s δ : ℝ} (hs : 0 < s) (hsr : s < r)
     (hδ : 0 < δ)
@@ -336,7 +342,8 @@ private theorem exists_perturbation_localIndex_eq_one {n : ℕ} (hn : finrank �
     {β : ℝ} (hβ : 0 < β) :
     ∃ g : C(ℂ × ℂ, ℂ × ℂ),
       (∀ q ∈ closedBall (a, b) s, ‖g q - (u₁ q.1 - u₂ q.2)‖ < β) ∧ g (a, b) = 0 ∧
-      ∀ q ∈ ball (a, b) s, g q = 0 → (∀ᶠ p in 𝓝[≠] q, g p ≠ 0) ∧ o.localIndex o g q = 1 := by
+      ∀ q ∈ ball (a, b) s, g q = 0 → o.localIndex o g q = 1 := by
+  have hr := hs.trans hsr
   have hKr : closedBall (a, b) s ⊆ ball (a, b) r := closedBall_subset_ball hsr
   -- Choose a regular perturbation, small and with independent first jets at the centre.
   let U : Set ((ℂ × ℂ) × (ℂ × ℂ) × ℂ × ℂ) :=
@@ -368,7 +375,7 @@ private theorem exists_perturbation_localIndex_eq_one {n : ℕ} (hn : finrank �
       rw [← ball_prod_same] at hq
       exact hq.1
     have hKq := hK v.1 hvδ'.1 q.1 hq₁
-    refine isolated_and_localIndex_eq_one hn o h₁ h₂ hJ₁ (hab ▸ hJ₁) hvr hreg hind hqr
+    refine localIndex_perturbedDiff_eq_one hn o h₁ h₂ hJ₁ hvr hreg hind hqr
       (fun h ↦ ⟨hqr, h, hvr⟩) ?_ hgq hKq.1 hKq.2
     filter_upwards [isOpen_ball.mem_nhds hq] with p hp using hg' p (ball_subset_closedBall hp)
 
@@ -422,8 +429,9 @@ theorem localIndex_pos_of_eventually_eq_sub_of_cauchyRiemann {n : ℕ} (hn : fin
   refine o.localIndex_pos_of_forall_exists o hn hn hs (fun q hq hFq ↦ ?_) fun β hβ ↦ ?_
   · by_contra h
     exact (hball q (hsub hq)).2 h hFq
-  · obtain ⟨g, hg, h⟩ := exists_perturbation_localIndex_eq_one hn o hr hc₁ hc₂ hP₁ hP₂ hJi hab hs
-      hsr hδ (fun v hv z hz ↦ hN v hv z (ball_subset_ball hsδ.le hz)) hβ
-    exact ⟨g, fun q hq ↦ by rw [(hball q (hsub hq)).1]; exact hg q hq, h⟩
+  · obtain ⟨g, hg, hg₀, h⟩ := exists_perturbation_localIndex_eq_one hn o hc₁ hc₂ hP₁ hP₂ hJi hab
+      hs hsr hδ (fun v hv z hz ↦ hN v hv z (ball_subset_ball hsδ.le hz)) hβ
+    exact ⟨g, fun q hq ↦ by rw [(hball q (hsub hq)).1]; exact hg q hq, hg₀,
+      fun q hq hgq ↦ zero_lt_one.trans_eq (h q hq hgq).symm⟩
 
 end TauCeti

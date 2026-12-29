@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Degree.Homological
-public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Restriction
 public import TauCeti.Geometry.Symplectic.Manifold.Orientation
 
 /-!
@@ -16,17 +15,14 @@ An almost complex manifold carries its complex orientation
 (`TauCeti.SmoothAlmostComplexStructure.orientation`), and hence a homological orientation. A map
 between almost complex manifolds of the same dimension whose differential at a point is an
 isomorphism intertwining the two structures preserves these orientations, so its local index at the
-point is `1`. This file records this statement and the compatibility of the complex orientation
-with restriction to open subsets; with
+point is `1`. With `TauCeti.SmoothAlmostComplexStructure.restrict_orientation` and
 `TauCeti.Manifold.Orientation.comap_subtypeVal_toHomologicalOrientation`, the homological complex
-orientation therefore restricts to the homological complex orientation of each open subset.
+orientation restricts to the homological complex orientation of each open subset.
 
 ## Main results
 
 * `TauCeti.SmoothAlmostComplexStructure.localIndex_toHomologicalOrientation_orientation_eq_one`:
   the local index of a pseudoholomorphic map at an immersed point is `1`.
-* `TauCeti.SmoothAlmostComplexStructure.restrict_orientation`: the complex orientation restricts
-  to open subsets.
 
 ## References
 
@@ -65,17 +61,6 @@ theorem localIndex_toHomologicalOrientation_orientation_eq_one (hE : finrank ℝ
       ((J'.orientation hE').toHomologicalOrientation hE') f x = 1 :=
   Manifold.Orientation.localIndex_toHomologicalOrientation_of_isOrientationPreservingAt hE hE' _ _
     f (J.isOrientationPreservingAt_orientation hE hE' hf hinj)
-
-omit [I.Boundaryless] [T2Space M] [ChartedSpace E M] in
-/-- The complex orientation of an almost complex manifold restricts to the complex orientation of
-each open subset. -/
-@[simp]
-theorem restrict_orientation {k : ℕ} (hk : finrank ℝ E = k) (U : Opens M) :
-    (J.orientation hk).restrict U = (J.restrictOpen U).orientation hk :=
-  (Manifold.Orientation.eq_restrict_iff.2 fun x ↦
-    (J.restrictOpen U).isOrientationPreservingAt_orientation hk hk
-      (isPseudoholomorphic_iff.1 (J.isPseudoholomorphic_subtype_val U) x).mfderiv_apply_commute
-      (Manifold.mfderiv_subtype_val_injective x)).symm
 
 end SmoothAlmostComplexStructure
 
