@@ -8,11 +8,12 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.Analysis.Normed.Module.Convex
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Topology.Frontier
 
 /-!
-# Corkscrew balls and distances to submodules
+# Corkscrew balls and distances to submodules and to complements of balls
 
 An interior corkscrew condition on the frontier of a set gives balls of controlled size
 throughout its closure.
@@ -20,6 +21,9 @@ throughout its closure.
 For a bounded set `K` and a submodule `W`, the distances `infDist v W` with `v ∈ K` are bounded,
 since each is at most `‖v‖`, so each of them is at most their supremum over `K`
 (`Bornology.IsBounded.infDist_le_iSup_infDist`).
+
+In a nontrivial real normed space, the distance from `x` to the complement of `ball c r` is
+`r - dist x c`, or `0` if this is negative (`TauCeti.infEDist_compl_ball`).
 
 ## Main results
 
@@ -29,6 +33,7 @@ since each is at most `‖v‖`, so each of them is at most their supremum over 
   interior corkscrew condition from the frontier of a domain to all points of its closure.
 * `Bornology.IsBounded.infDist_le_iSup_infDist`: the distance of a point of a bounded set `K` to a
   submodule is at most the supremum of these distances over `K`.
+* `TauCeti.infEDist_compl_ball`: the distance to the complement of a ball.
 -/
 
 public section
@@ -73,5 +78,28 @@ theorem _root_.Bornology.IsBounded.infDist_le_iSup_infDist {F 𝕜 : Type*}
   refine le_ciSup (f := fun w : K ↦ infDist (w : F) (W : Set F)) ⟨C, ?_⟩ ⟨v, hv⟩
   rintro _ ⟨w, rfl⟩
   exact (infDist_le_norm_of_zero_mem W.zero_mem _).trans (hC w w.prop)
+
+/-- In a nontrivial real normed space, the distance from `x` to the complement of the ball of
+centre `c` and radius `r` is `r - dist x c`, or `0` if this is negative. In the zero space the
+complement of a ball of positive radius is empty, and the distance to it is `∞`. -/
+@[simp]
+theorem infEDist_compl_ball {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [Nontrivial F]
+    (x c : F) (r : ℝ) : infEDist x (ball c r)ᶜ = ENNReal.ofReal (r - dist x c) := by
+  refine le_antisymm (le_of_forall_lt fun a ha ↦ ?_) (le_infEDist.2 fun y hy ↦ ?_)
+  · -- For `a < b < infEDist x (ball c r)ᶜ`, the ball of radius `b` about `x` lies in `ball c r`.
+    obtain ⟨b, hab, hb⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 ha
+    lift a to NNReal using hab.ne_top
+    have hab' : (a : ℝ) < b := by exact_mod_cast hab
+    have hsub : ball x b ⊆ ball c r := by
+      rw [← disjoint_compl_right_iff_subset]
+      refine (disjoint_closedEBall_of_lt_infEDist hb).mono_left ?_
+      rw [Metric.closedEBall_coe]
+      exact ball_subset_closedBall
+    have := (ball_subset_ball_iff (a.coe_nonneg.trans_lt hab')).1 hsub
+    rw [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_lt_ofReal_iff_of_nonneg a.coe_nonneg]
+    linarith
+  · rw [edist_dist]
+    have hy' : r ≤ dist y c := by simpa using hy
+    exact ENNReal.ofReal_le_ofReal (by linarith [dist_triangle_left y c x])
 
 end TauCeti

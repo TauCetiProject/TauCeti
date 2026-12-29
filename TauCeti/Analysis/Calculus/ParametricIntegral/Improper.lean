@@ -303,8 +303,8 @@ theorem hasDerivAt_integral_kernel_smul
   have hm (s : ℝ) (hs : a < s) :
       AEStronglyMeasurable (fun v ↦ K₁ s v • F v) (volume.restrict (Ioi s)) := by
     refine aestronglyMeasurable_of_hasDerivAt_Ioi (f := fun t v ↦ K t v • F v)
-      ((eventually_mem_set.mpr (Ioi_mem_nhds hs)).mono fun t ht ↦
-        (hKint t ht).aestronglyMeasurable) ?_
+      (((eventually_mem_set.mpr (Ioi_mem_nhds hs)).mono fun t ht ↦
+        (hKint t ht).aestronglyMeasurable).filter_mono nhdsWithin_le_nhds).frequently ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioi,
       ae_restrict_of_ae_restrict_of_subset (Ioi_subset_Ioi hs.le) hKderiv] with v hv hd
     exact (hd s ⟨hs, hv⟩).smul_const (F v)

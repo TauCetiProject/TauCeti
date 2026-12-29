@@ -7,7 +7,9 @@ module
 
 public import TauCeti.NumberTheory.LocalField.Unramified.Torus.Basic
 public import TauCeti.NumberTheory.LocalField.GeometricCharacterValuation
+import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
+import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Basic
 import TauCeti.NumberTheory.LocalField.RingHom.Basic
 
 /-!
@@ -72,15 +74,45 @@ theorem characterCocharacterPairing_valuationCocharacter_eq_iff
     MultiplicativeTypeCommHopfAlgCat.characterCocharacterPairing_valuationCocharacter,
     Multiplicative.toAdd.injective.eq_iff, geometricCharacterValuation_eq_iff]
 
+open CategoryTheory MultiplicativeTypeCommHopfAlgCat in
+/-- Pushing a point from one unramified torus to another transports its valuation
+cocharacter. The two splitting fields need not be comparable. -/
+theorem valuationCocharacter_mapDomain {S : TorusCommHopfAlgCat k}
+    (hS : S.IsUnramified) (f : S ⟶ T) (x : WithConv (T.obj.obj →ₐ[k] k)) :
+    (hS.valuationCocharacter (f.hom.hom.hom.mapDomain x)).toAdd =
+      cocharacterMap (toMultiplicativeTypeMap f) (hT.valuationCocharacter x).toAdd := by
+  let := algebraicExtensionValuativeRel k (AlgebraicClosure k)
+  have := algebraicExtension_valuativeExtension k (AlgebraicClosure k)
+  apply cocharacterLattice_ext
+  intro χ
+  rw [cocharacterLatticeLinearEquivDual_cocharacterMap_apply,
+    ← characterCocharacterPairing_apply, ← characterCocharacterPairing_apply]
+  obtain ⟨a, ha⟩ := normalizedValuation_surjective (K := k) (.ofAdd
+    (S.toMultiplicativeTypeCommHopfAlgCat.characterCocharacterPairing χ
+      (hS.valuationCocharacter (f.hom.hom.hom.mapDomain x)).toAdd))
+  have h := congrArg Multiplicative.toAdd ha
+  rw [toAdd_ofAdd] at h
+  refine h.symm.trans (Eq.symm ?_)
+  rw [hT.characterCocharacterPairing_valuationCocharacter_eq_iff,
+    CommHopfAlgCat.toMul_additiveCharacterMap_eq_mapGroupLike,
+    ← _root_.GroupLike.characterValue_mapDomain, BialgHom.mapDomain_pointsBaseChange]
+  exact (hS.characterCocharacterPairing_valuationCocharacter_eq_iff _ χ a).mp h.symm
+
+/-- The contragredient Galois representation fixes a rational point's valuation. -/
+@[simp]
+theorem cocharacterGaloisRepresentation_valuationCocharacter (x : WithConv (T.obj.obj →ₐ[k] k))
+    (σ : Field.absoluteGaloisGroup k) :
+    T.toMultiplicativeTypeCommHopfAlgCat.cocharacterGaloisRepresentation σ
+        (hT.valuationCocharacter x).toAdd = (hT.valuationCocharacter x).toAdd := by
+  unfold valuationCocharacter
+  dsimp only
+  rw [MultiplicativeTypeCommHopfAlgCat.cocharacterGaloisRepresentation_valuationCocharacter]
+
 /-- The valuation cocharacter is invariant under the absolute Galois group. -/
-@[simp↓]
 theorem smul_valuationCocharacter (x : WithConv (T.obj.obj →ₐ[k] k))
     (σ : Field.absoluteGaloisGroup k) :
     σ • (hT.valuationCocharacter x).toAdd = (hT.valuationCocharacter x).toAdd := by
-  unfold valuationCocharacter
-  dsimp only
-  rw [MultiplicativeTypeCommHopfAlgCat.cocharacterLattice_smul_def,
-    MultiplicativeTypeCommHopfAlgCat.cocharacterGaloisRepresentation_valuationCocharacter]
+  simp
 
 open scoped TauCeti.PointTopology in
 /-- Every compact subgroup is in the kernel. -/

@@ -9,10 +9,10 @@ public import TauCeti.Algebra.AlgebraicGroup.CharacterValue.BaseChange
 public import TauCeti.Algebra.Group.TypeTags.IntDual
 public import TauCeti.NumberTheory.LocalField.CharacterValuation
 public import TauCeti.NumberTheory.LocalField.Unramified.Basic
-public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Cocharacter
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Functoriality
+import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Tower
 import TauCeti.NumberTheory.LocalField.Henselian
-import TauCeti.NumberTheory.LocalField.RingHom.Basic
 import TauCeti.Topology.Algebra.PointTopology.Group
 
 /-!
@@ -31,7 +31,7 @@ open ValuativeRel TensorProduct WithConv
 
 namespace TauCeti
 
-variable {k H L M : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
+variable {k H L M : Type*} [Field k] [Semiring H] [HopfAlgebra k H]
   [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
   [Algebra k L] [Algebra L (AlgebraicClosure k)] [IsScalarTower k L (AlgebraicClosure k)]
   (hL : Function.Surjective (groupLikeScalarTowerHom (k := k)
@@ -53,8 +53,26 @@ theorem geometricCharacterValuation_apply (x : WithConv (H →ₐ[k] k))
     geometricCharacterValuation hL x (groupLikeScalarTowerHom χ) =
       normalizedValuation L (χ.characterValue L (AlgHom.pointsBaseChange L x)) := by
   let e := MulEquiv.ofBijective _ ⟨groupLikeScalarTowerHom_injective, hL⟩
-  change geometricCharacterValuation hL x (e χ) = _
-  simp [geometricCharacterValuation, e]
+  have he : e.symm (groupLikeScalarTowerHom χ) = χ :=
+    e.symm_apply_eq.mpr (MulEquiv.ofBijective_apply _ _ χ).symm
+  rw [geometricCharacterValuation, MonoidHom.compl₂_apply, MulEquiv.coe_toMonoidHom, he,
+    MonoidHom.comp_apply, characterValuation_apply]
+
+/-- Pushing a point along a group morphism pulls back the characters in its valuation.
+It suffices that both sets of characters descend to the same field. -/
+theorem _root_.BialgHom.geometricCharacterValuation_mapDomain
+    {H' : Type*} [Semiring H'] [HopfAlgebra k H'] (φ : H' →ₐc[k] H)
+    (hL' : Function.Surjective (groupLikeScalarTowerHom (k := k)
+      (K := AlgebraicClosure k) (L := L) (A := H'))) (x : WithConv (H →ₐ[k] k)) :
+    geometricCharacterValuation hL' (φ.mapDomain x) =
+      (geometricCharacterValuation hL x).comp
+        (Bialgebra.TensorProduct.map (BialgHom.id (AlgebraicClosure k) (AlgebraicClosure k))
+          φ).mapGroupLike := by
+  refine MonoidHom.ext fun χ ↦ ?_
+  obtain ⟨ψ, rfl⟩ := hL' χ
+  rw [MonoidHom.comp_apply, ← φ.groupLikeScalarTowerHom_mapGroupLike,
+    geometricCharacterValuation_apply, geometricCharacterValuation_apply,
+    ← BialgHom.mapDomain_pointsBaseChange, _root_.GroupLike.characterValue_mapDomain]
 
 open scoped TauCeti.PointTopology in
 /-- The geometric valuation functional vanishes on compact subgroups. -/
@@ -68,10 +86,10 @@ theorem geometricCharacterValuation_eq_one_of_isCompact [TopologicalSpace k]
       (AlgHom.continuous_mapValue (ψ := Algebra.ofId k L) hc)
   have hu := hU.image ht
   rw [← Subgroup.coe_map] at hu
-  let e := MulEquiv.ofBijective _ ⟨groupLikeScalarTowerHom_injective, hL⟩
-  change (characterValuation L _ L (AlgHom.pointsBaseChange L x)).comp e.symm.toMonoidHom = 1
-  rw [hu.characterValuation_eq_one ⟨x, hx, rfl⟩]
-  exact MonoidHom.one_comp _
+  refine MonoidHom.ext fun χ ↦ ?_
+  obtain ⟨ψ, rfl⟩ := hL χ
+  rw [geometricCharacterValuation_apply, ← characterValuation_apply,
+    hu.characterValuation_eq_one ⟨x, hx, rfl⟩, one_apply, one_apply]
 
 /-- Test the value in the algebraic closure against an element of the field of definition. -/
 theorem geometricCharacterValuation_eq_iff_of_extension [ValuativeRel (AlgebraicClosure k)]
@@ -158,16 +176,40 @@ def valuationCocharacter :
     (MonoidHom.intDualMulEquiv.toMonoidHom.comp
       (geometricCharacterValuation (groupLikeScalarTowerHom_surjective hL)))
 
+/-- The integral functional of the valuation cocharacter on a geometric character. -/
+@[simp]
+theorem cocharacterLatticeLinearEquivDual_valuationCocharacter
+    (x : WithConv (T.obj.obj →ₐ[k] k)) (χ : CommHopfAlgCat.additiveCharacterGroup T.obj.obj) :
+    T.cocharacterLatticeLinearEquivDual (T.valuationCocharacter hL x).toAdd χ =
+      (geometricCharacterValuation (groupLikeScalarTowerHom_surjective hL) x χ.toMul).toAdd := by
+  simpa [valuationCocharacter] using
+    MonoidHom.toAdd_intDualMulEquiv_apply_ofMul
+      (geometricCharacterValuation (groupLikeScalarTowerHom_surjective hL) x) χ.toMul
+
 /-- Evaluate the valuation cocharacter against a geometric character. -/
-@[simp↓]
 theorem characterCocharacterPairing_valuationCocharacter (x : WithConv (T.obj.obj →ₐ[k] k))
     (χ : CommHopfAlgCat.additiveCharacterGroup T.obj.obj) :
     T.characterCocharacterPairing χ (T.valuationCocharacter hL x).toAdd =
       (geometricCharacterValuation (groupLikeScalarTowerHom_surjective hL) x χ.toMul).toAdd := by
-  rw [characterCocharacterPairing_apply]
-  simpa [valuationCocharacter] using
-    MonoidHom.toAdd_intDualMulEquiv_apply_ofMul
-      (geometricCharacterValuation (groupLikeScalarTowerHom_surjective hL) x) χ.toMul
+  simp
+
+open CategoryTheory in
+/-- The valuation cocharacter commutes with a morphism of groups of multiplicative type
+over a common splitting field. No unramifiedness hypothesis is needed here. -/
+theorem valuationCocharacter_mapDomain {S : MultiplicativeTypeCommHopfAlgCat k}
+    (f : S ⟶ T) (hS : Submodule.span L
+      (Set.range (_root_.GroupLike.val (R := L) (A := L ⊗[k] S.obj.obj))) = ⊤)
+    (x : WithConv (T.obj.obj →ₐ[k] k)) :
+    (S.valuationCocharacter hS (f.hom.hom.hom.mapDomain x)).toAdd =
+      cocharacterMap f (T.valuationCocharacter hL x).toAdd := by
+  apply cocharacterLattice_ext
+  intro χ
+  rw [cocharacterLatticeLinearEquivDual_cocharacterMap_apply,
+    cocharacterLatticeLinearEquivDual_valuationCocharacter,
+    cocharacterLatticeLinearEquivDual_valuationCocharacter,
+    CommHopfAlgCat.toMul_additiveCharacterMap_eq_mapGroupLike,
+    BialgHom.geometricCharacterValuation_mapDomain (groupLikeScalarTowerHom_surjective hL),
+    MonoidHom.comp_apply]
 
 open scoped TauCeti.PointTopology in
 /-- The valuation cocharacter vanishes on compact subgroups. -/
@@ -179,7 +221,7 @@ theorem valuationCocharacter_eq_one_of_isCompact [TopologicalSpace k]
   apply Multiplicative.toAdd.injective
   apply cocharacterLattice_ext
   intro χ
-  rw [← characterCocharacterPairing_apply, characterCocharacterPairing_valuationCocharacter,
+  rw [cocharacterLatticeLinearEquivDual_valuationCocharacter,
     geometricCharacterValuation_eq_one_of_isCompact
       (groupLikeScalarTowerHom_surjective hL) hc hU hx]
   simp
@@ -195,9 +237,8 @@ theorem valuationCocharacter_eq {M : Type*} [Field M] [ValuativeRel M] [Topologi
       (Set.range (_root_.GroupLike.val (R := M) (A := M ⊗[k] T.obj.obj))) = ⊤) :
     T.valuationCocharacter hL = T.valuationCocharacter hM := by
   refine MonoidHom.ext fun x ↦ Multiplicative.toAdd.injective (cocharacterLattice_ext fun χ ↦ ?_)
-  rw [← characterCocharacterPairing_apply, ← characterCocharacterPairing_apply,
-    characterCocharacterPairing_valuationCocharacter,
-    characterCocharacterPairing_valuationCocharacter,
+  rw [cocharacterLatticeLinearEquivDual_valuationCocharacter,
+    cocharacterLatticeLinearEquivDual_valuationCocharacter,
     geometricCharacterValuation_eq (groupLikeScalarTowerHom_surjective hL)
       (groupLikeScalarTowerHom_surjective hM)]
 
@@ -211,12 +252,10 @@ theorem cocharacterGaloisRepresentation_valuationCocharacter
   apply cocharacterLattice_ext
   intro χ
   rw [cocharacterGaloisRepresentation_apply_apply,
-    ← characterCocharacterPairing_apply, ← characterCocharacterPairing_apply,
-    characterCocharacterPairing_valuationCocharacter,
-    characterCocharacterPairing_valuationCocharacter, CommHopfAlgCat.toMul_smul]
-  exact congrArg Multiplicative.toAdd
-    (geometricCharacterValuation_smul (groupLikeScalarTowerHom_surjective hL) x
-      (Field.absoluteGaloisGroup.toAlgEquiv (σ⁻¹)) χ.toMul)
+    cocharacterLatticeLinearEquivDual_valuationCocharacter,
+    cocharacterLatticeLinearEquivDual_valuationCocharacter, CommHopfAlgCat.toMul_smul,
+    ← Field.absoluteGaloisGroup.toAlgEquiv.symm_apply_apply σ⁻¹,
+    AlgEquiv.absoluteGaloisGroup_toAlgEquiv_symm_smul_groupLike, geometricCharacterValuation_smul]
 
 end MultiplicativeTypeCommHopfAlgCat
 

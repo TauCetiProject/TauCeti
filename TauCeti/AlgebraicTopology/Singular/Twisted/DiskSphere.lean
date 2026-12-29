@@ -18,13 +18,13 @@ import TauCeti.AlgebraicTopology.Singular.Twisted.Constant.Naturality
 For a local coefficient system `L` on the disk `D¹`, the relative homology `H₁(D¹, S⁰; L)` is the
 fibre `L(0)` of `L` over the centre (`TauCeti.twistedHomologyDiskBoundaryPairIso`). This file
 computes the connecting morphism `H₁(D¹, S⁰; L) ⟶ H₀(S⁰; L)` in these terms: it sends a
-coefficient `a` over the centre to the class of `a` transported to the endpoint `-e₀`, minus the
-class of `a` transported to the endpoint `e₀`
+coefficient `a` over the centre to the class of `a` transported to the endpoint `e₀`, minus the
+class of `a` transported to the endpoint `-e₀`
 (`TauCeti.twistedHomologyDiskBoundaryPairIso_one_inv_comp_twistedHomologyδ`). The disk is simply
 connected, so the transports may be taken along any paths from the centre.
 
 This is the local-coefficient form of the fact that the boundary of the generator of
-`H₁(D¹, S⁰)` is the class `[-e₀] - [e₀]`
+`H₁(D¹, S⁰)` is the class `[e₀] - [-e₀]`
 (`TauCeti.singularHomologyDiskBoundaryPairIso_inv_comp_singularHomologyδ` and
 `TauCeti.reducedSingularHomologyTopCatSphereIso_zero_inv_ι`), and it is reduced to that fact in two
 steps.
@@ -38,7 +38,7 @@ steps.
 A map of pairs `f : (D¹, S⁰) ⟶ (X, A)` carries classes of coefficients at points of `S⁰` to classes
 at their images, so the
 connecting morphism of `(X, A)` sends the image under `f` of a coefficient over the centre of the
-disk to the difference of its transports to `f(-e₀)` and `f(e₀)`
+disk to the difference of its transports to `f(e₀)` and `f(-e₀)`
 (`TauCeti.twistedHomologyDiskBoundaryPairIso_one_inv_comp_twistedHomologyMap_twistedHomologyδ`).
 For the characteristic map of a `1`-cell of a CW complex this computes the cellular differential
 out of degree one with local coefficients
@@ -158,7 +158,7 @@ open LocalCoefficientSystem in
 /-- **The boundary of the `1`-disk with local coefficients.** Under the identification
 `H₁(D¹, S⁰; L) ≅ L(0)` of `TauCeti.twistedHomologyDiskBoundaryPairIso`, the connecting morphism of
 the pair `(D¹, S⁰)` sends a coefficient `a` over the centre to the class of `a` transported to the
-endpoint `-e₀`, minus the class of `a` transported to the endpoint `e₀`. The disk is simply
+endpoint `e₀`, minus the class of `a` transported to the endpoint `-e₀`. The disk is simply
 connected, so the transports are along any paths from the centre. -/
 @[reassoc]
 theorem twistedHomologyDiskBoundaryPairIso_one_inv_comp_twistedHomologyδ
@@ -169,8 +169,9 @@ theorem twistedHomologyDiskBoundaryPairIso_one_inv_comp_twistedHomologyδ
       FundamentalGroupoid.mk ((diskBoundaryPair.{v} 1).map spherePlus)) :
     (twistedHomologyDiskBoundaryPairIso 1 L).inv ≫
         (diskBoundaryPair.{v} 1).twistedHomologyδ L 1 0 =
-      L.map pMinus ≫ ιTwistedHomology₀ ((diskBoundaryPair.{v} 1).subspaceSystem L) sphereMinus -
-        L.map pPlus ≫ ιTwistedHomology₀ ((diskBoundaryPair.{v} 1).subspaceSystem L) spherePlus := by
+      L.map pPlus ≫ ιTwistedHomology₀ ((diskBoundaryPair.{v} 1).subspaceSystem L) spherePlus -
+        L.map pMinus ≫
+          ιTwistedHomology₀ ((diskBoundaryPair.{v} 1).subspaceSystem L) sphereMinus := by
   let P := diskBoundaryPair.{v} 1
   rw [twistedHomologyDiskBoundaryPairIso_inv, Category.assoc,
     P.twistedHomologyIsoOfHomotopy_inv_comp_twistedHomologyδ (diskContraction 1) L 1 0 rfl,
@@ -180,15 +181,15 @@ theorem twistedHomologyDiskBoundaryPairIso_one_inv_comp_twistedHomologyδ
   -- The disk `P.fst` and `TopCat.disk 1` agree only definitionally, which blocks rewriting.
   exact (Preadditive.sub_comp _ _ _).trans (congrArg₂ (· - ·)
     (P.singularHomology₀Section_comp_coefficientMap_isoConstantOfHomotopy_inv
-      (diskContraction 1) L sphereMinus pMinus)
+      (diskContraction 1) L spherePlus pPlus)
     (P.singularHomology₀Section_comp_coefficientMap_isoConstantOfHomotopy_inv
-      (diskContraction 1) L spherePlus pPlus))
+      (diskContraction 1) L sphereMinus pMinus))
 
 open LocalCoefficientSystem in
 /-- **The boundary of the image of the `1`-disk with local coefficients.** For a map of pairs
 `f : (D¹, S⁰) ⟶ (X, A)`, the connecting morphism of `(X, A)` sends the image under `f` of the class
-of a coefficient `a` over the centre of the disk to the class of `a` transported to `f(-e₀)`, minus
-the class of `a` transported to `f(e₀)`, in the homology of `A`. The transports are along the
+of a coefficient `a` over the centre of the disk to the class of `a` transported to `f(e₀)`, minus
+the class of `a` transported to `f(-e₀)`, in the homology of `A`. The transports are along the
 images of any paths in the disk, followed by the canonical identification
 `TopPair.subspaceSystemPullbackIso` of the fibres. -/
 @[reassoc]
@@ -202,12 +203,12 @@ theorem twistedHomologyDiskBoundaryPairIso_one_inv_comp_twistedHomologyMap_twist
     (twistedHomologyDiskBoundaryPairIso 1
         ((LocalCoefficientSystem.pullback (TopPair.Hom.fst f).hom).obj L)).inv ≫
         TopPair.twistedHomologyMap f L 1 ≫ Q.twistedHomologyδ L 1 0 rfl =
-      ((LocalCoefficientSystem.pullback (TopPair.Hom.fst f).hom).obj L).map pMinus ≫
-          (TopPair.subspaceSystemPullbackIso f L).hom.app (FundamentalGroupoid.mk sphereMinus) ≫
-          ιTwistedHomology₀ (Q.subspaceSystem L) (TopPair.Hom.snd f sphereMinus) -
-        ((LocalCoefficientSystem.pullback (TopPair.Hom.fst f).hom).obj L).map pPlus ≫
+      ((LocalCoefficientSystem.pullback (TopPair.Hom.fst f).hom).obj L).map pPlus ≫
           (TopPair.subspaceSystemPullbackIso f L).hom.app (FundamentalGroupoid.mk spherePlus) ≫
-          ιTwistedHomology₀ (Q.subspaceSystem L) (TopPair.Hom.snd f spherePlus) := by
+          ιTwistedHomology₀ (Q.subspaceSystem L) (TopPair.Hom.snd f spherePlus) -
+        ((LocalCoefficientSystem.pullback (TopPair.Hom.fst f).hom).obj L).map pMinus ≫
+          (TopPair.subspaceSystemPullbackIso f L).hom.app (FundamentalGroupoid.mk sphereMinus) ≫
+          ιTwistedHomology₀ (Q.subspaceSystem L) (TopPair.Hom.snd f sphereMinus) := by
   -- The disk `(diskBoundaryPair 1).fst` is `TopCat.disk 1` only up to unfolding, so the rewrites
   -- below go through `erw`.
   erw [← TopPair.twistedHomologyδ_naturality f L 1 0 rfl,

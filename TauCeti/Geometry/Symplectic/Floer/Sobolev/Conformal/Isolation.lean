@@ -6,12 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.ZeroSet
-import TauCeti.Analysis.Calculus.FDeriv.Indicator
-import TauCeti.Analysis.Calculus.MeanValue
-import TauCeti.Analysis.Normed.Group.Indicator
-import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Puncture
+import TauCeti.Analysis.Fredholm.LevelSet.Basic
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
-import TauCeti.Topology.UniformSpace.Equicontinuity
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.ZeroSet.Puncture
 
 /-!
 # Regular rigid Floer solutions on a punctured surface are isolated among classical solutions
@@ -30,10 +27,9 @@ maps: if classical solutions `w_k` converge to `u` in `W^{1,p}`, that is, the or
 The class `ξ_k` of the orthonormal jet of `w_k - u` is a zero of the section around `u`, since `w_k`
 solves the Floer equation, and `ξ_k → 0`. So `ξ_k = 0` for large `k`, that is, `w_k = u` almost
 everywhere on `U`, and everywhere on `U` by continuity. The section reads the derivative of `u` and
-the Floer data at every point of the plane, while both are only controlled on `U`. The values of `u`
-at the finitely many punctures are changed so that the derivative vanishes there
-(`TauCeti.SymplecticForm.exists_floerConformal_eq_of_finite_compl`), and the data are replaced by
-zero at the punctures, which changes neither the zeros of the section nor the operator.
+the Floer data at every point of the plane, while both are only controlled on `U`; the weak
+solutions near `u` are still the zeros of a map with derivative `D_u`, by
+`TauCeti.SymplecticForm.exists_hasStrictFDerivAt_forall_eq_zero_iff_of_finite_compl`.
 
 ## Main results
 
@@ -63,70 +59,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {p : ℝ≥0∞} [Fact (1 ≤ p)] {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} {ω : SymplecticForm V}
   {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
   {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
-
-/-- Replacing the Floer data by zero off `U` replaces the zeroth-order term in the orthonormal frame
-by zero off `U`. -/
-private theorem floerConformalZerothOrder_indicator :
-    ω.floerConformalZerothOrder ρ (U.indicator J) (U.indicator Ks) (U.indicator Kt) =
-      U.indicator (ω.floerConformalZerothOrder ρ J Ks Kt) := by
-  funext z y
-  by_cases hz : z ∈ U
-  · simp only [floerConformalZerothOrder_def, floerZerothOrder_def, indicator_of_mem hz]
-  · have h0 : ω.hamiltonianVectorField (0 : V → ℝ) = 0 := ω.hamiltonianVectorField_const 0
-    simp [floerConformalZerothOrder_def, floerZerothOrder_def, indicator_of_notMem hz, h0]
-
-/-- The version of `exists_pos_forall_eq_zero_of_injective_floerConformalW1pOperator` for Floer data
-controlled at every point of the plane, the punctures included. -/
-private theorem exists_pos_forall_eq_zero_of_injective_of_forall
-    (hρ : HasBoundedGeometry U ρ) (hU : Uᶜ.Finite) (hp : 2 < p) (hpt : p ≠ ∞)
-    (hJc : ContinuousOn (uncurry J) (U ×ˢ univ))
-    (hGc : ContinuousOn (uncurry (ω.floerConformalZerothOrder ρ J Ks Kt)) (U ×ˢ univ))
-    (hJ'c : ContinuousOn (uncurry J') (U ×ˢ univ)) (hG'c : ContinuousOn (uncurry G') (U ×ˢ univ))
-    {B C : ℝ} {K L : ℝ≥0} (hJC : ∀ z y, ‖J z y‖ ≤ C)
-    (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
-    (hJ'u : UniformEquicontinuous J')
-    (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
-    (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous G')
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
-    (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y)
-    {u : ℝ × ℝ → V} (hu : ContinuousOn u U)
-    (huB : ∀ z ∈ U, ‖(√(ρ z))⁻¹ • fderiv ℝ u z (0, 1)‖ ≤ B)
-    (huF : ∀ z ∈ U, ω.floerOperator J Ks Kt u z = 0)
-    (hinj : Injective (ω.floerConformalW1pOperator U ρ p J Ks Kt u))
-    (hclosed : IsClosed (range (ω.floerConformalW1pOperator U ρ p J Ks Kt u))) :
-    ∃ r > 0, ∀ x : W1p V U ρ p, ‖x‖ < r →
-      (∀ᵐ z ∂areaMeasure U ρ,
-        (√(ρ z))⁻¹ • fderiv ℝ u z (1, 0) + ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.1 +
-            J z (u z + continuousValue p hρ x z)
-              ((√(ρ z))⁻¹ • fderiv ℝ u z (0, 1) +
-                ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.2) +
-          ω.floerConformalZerothOrder ρ J Ks Kt z (u z + continuousValue p hρ x z) = 0) →
-      x = 0 := by
-  have hUae := ae_areaMeasure_mem (ρ := ρ) hρ.isWeight.isOpen.measurableSet
-  -- Change `u` at the punctures so that its derivative vanishes there.
-  obtain ⟨u', -, hu'B, hu'm, hae, hD, hF, -⟩ :=
-    exists_floerConformal_eq_of_finite_compl (ω := ω) (J := J) (Ks := Ks) (Kt := Kt) (p := p) hρ hU
-      ((hu.aestronglyMeasurable hρ.isWeight.isOpen.measurableSet).mono_ac
-        areaMeasure_absolutelyContinuous) huB
-  -- No other zero of the section around `u'` lies in a ball of radius `r` about `0`.
-  have hiso := not_accPt_setOf_floerConformalSection_eq_zero_of_injective hρ hp hpt hJc hGc hJ'c
-    hG'c hu'm hu'B hJC hJ hJ'K hJ'u hG hG'K hG'u (fun z ↦ hKs z _) (fun z ↦ hKt z _)
-    (hD ▸ hinj) (hD ▸ hclosed)
-  rw [accPt_iff_frequently_nhdsNE, not_frequently, eventually_nhdsWithin_iff,
-    Metric.eventually_nhds_iff_ball] at hiso
-  obtain ⟨r, hr, hiso⟩ := hiso
-  refine ⟨r, hr, fun x hxr hx ↦ by_contra fun hne ↦ hiso x (by simpa using hxr) hne ?_⟩
-  -- A weak solution near `u` is a zero of the section, since the defect of `u'` vanishes.
-  have hJL (z : ℝ × ℝ) : LipschitzWith K (J z) :=
-    lipschitzWith_of_norm_hasFDerivAt_le (hJ z) (hJ'K z)
-  have hGL (z : ℝ × ℝ) : LipschitzWith L (ω.floerConformalZerothOrder ρ J Ks Kt z) :=
-    lipschitzWith_of_norm_hasFDerivAt_le (hG z) (hG'K z)
-  rw [mem_ofPred_eq, ← zero_add (ω.floerConformalSection _ _ _ _ _ _ _)]
-  refine (add_floerConformalSection_eq_zero_iff (fst_ae_eq_continuousValue hρ hp hpt) hUae hJc
-    hGc hρ.isWeight.aemeasurable hu'm hu'B hJC hJL hGL ?_ x).2
-      ((ae_floerConformal_add_congr hρ hae x).2 hx)
-  filter_upwards [Lp.coeFn_zero V p (areaMeasure U ρ), hF, hUae] with z h₁ h₂ hz
-  rw [h₁, h₂, huF z hz, smul_zero, Pi.zero_apply]
 
 /-- **A rigid regular solution is isolated, off finitely many punctures.** This is
 `TauCeti.SymplecticForm.not_accPt_setOf_floerConformalSection_eq_zero_of_injective` for a weight `ρ`
@@ -166,49 +98,15 @@ theorem exists_pos_forall_eq_zero_of_injective_floerConformalW1pOperator
                 ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.2) +
           ω.floerConformalZerothOrder ρ J Ks Kt z (u z + continuousValue p hρ x z) = 0) →
       x = 0 := by
-  have hUae := ae_areaMeasure_mem (ρ := ρ) hρ.isWeight.isOpen.measurableSet
-  -- Replace the Floer data by zero at the punctures. This does not change the linearized operator.
-  have hD : ω.floerConformalW1pOperator U ρ p (U.indicator J) (U.indicator Ks) (U.indicator Kt) u =
-      ω.floerConformalW1pOperator U ρ p J Ks Kt u := by
-    rw [floerConformalW1pOperator_def, floerConformalW1pOperator_def, jetOperator_congr_ae]
-    filter_upwards [hUae] with z hz
-    exact ω.floerConformalJetCoeff_congr_data ρ u (indicator_of_mem hz J) (indicator_of_mem hz Ks)
-      (indicator_of_mem hz Kt)
-  have h0 : ω.hamiltonianVectorField (0 : V → ℝ) = 0 := ω.hamiltonianVectorField_const 0
-  have hcongr {F : Type _} [TopologicalSpace F] [Zero F] {f : ℝ × ℝ → V → F}
-      (hf : ContinuousOn (uncurry f) (U ×ˢ univ)) :
-      ContinuousOn (uncurry (U.indicator f)) (U ×ˢ univ) :=
-    hf.congr fun q hq ↦ congrFun (indicator_of_mem hq.1 f) q.2
-  -- The conditions on the data, now at every point of the plane: off `U` the data vanish.
-  have hG₀ (z : ℝ × ℝ) (y : V) :
-      HasFDerivAt (ω.floerConformalZerothOrder ρ (U.indicator J) (U.indicator Ks) (U.indicator Kt)
-        z) (U.indicator G' z y) y := by
-    rw [floerConformalZerothOrder_indicator]
-    exact hasFDerivAt_indicator_apply (hG z · y)
-  have hK₀ {K' : ℝ × ℝ → V → ℝ} (hK' : ∀ z ∈ U, ∀ y, DifferentiableAt ℝ
-      (ω.hamiltonianVectorField (K' z)) y) (z : ℝ × ℝ) (y : V) :
-      DifferentiableAt ℝ (ω.hamiltonianVectorField (U.indicator K' z)) y := by
-    by_cases hz : z ∈ U
-    · simpa only [indicator_of_mem hz] using hK' z hz y
-    · rw [indicator_of_notMem hz, h0]
-      exact differentiableAt_const 0
-  have huF' : ∀ z ∈ U, ω.floerOperator (U.indicator J) (U.indicator Ks) (U.indicator Kt) u z = 0 :=
-    fun z hz ↦ by simpa only [floerOperator_def, indicator_of_mem hz] using huF z hz
-  obtain ⟨r, hr, h⟩ := exists_pos_forall_eq_zero_of_injective_of_forall (ω := ω)
-    (J := U.indicator J) (Ks := U.indicator Ks) (Kt := U.indicator Kt) (J' := U.indicator J')
-    (G' := U.indicator G') (B := B) hρ hU hp hpt (hcongr hJc)
-    (floerConformalZerothOrder_indicator (ω := ω) ▸ hcongr hGc) (hcongr hJ'c) (hcongr hG'c)
-    (fun z y ↦ norm_indicator_apply_le (hJC z · y))
-    (fun z y ↦ hasFDerivAt_indicator_apply (hJ z · y))
-    (fun z y ↦ (norm_indicator_apply_le (f := J') (hJ'K z · y)).trans_eq
-      (max_eq_left K.coe_nonneg))
-    hJ'u.indicator hG₀
-    (fun z y ↦ (norm_indicator_apply_le (f := G') (hG'K z · y)).trans_eq
-      (max_eq_left L.coe_nonneg))
-    hG'u.indicator (hK₀ hKs) (hK₀ hKt) hu huB huF' (hD ▸ hinj) (hD ▸ hclosed)
-  refine ⟨r, hr, fun x hxr hx ↦ h x hxr ?_⟩
-  filter_upwards [hx, hUae] with z hz hzU
-  rwa [floerConformalZerothOrder_indicator, indicator_of_mem hzU, indicator_of_mem hzU]
+  obtain ⟨S, -, hS, hSiff⟩ := exists_hasStrictFDerivAt_forall_eq_zero_iff_of_finite_compl hρ hU hp
+    hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hKt hu huB huF
+  -- No other zero of the section lies in a ball of radius `r` about `0`.
+  have hiso := not_accPt_levelSet_of_injective_of_isClosed_range (c := 0) hS.hasFDerivAt hinj
+    hclosed
+  rw [accPt_iff_frequently_nhdsNE, not_frequently, eventually_nhdsWithin_iff,
+    Metric.eventually_nhds_iff_ball] at hiso
+  obtain ⟨r, hr, hiso⟩ := hiso
+  exact ⟨r, hr, fun x hxr hx ↦ by_contra fun hne ↦ hiso x (by simpa using hxr) hne ((hSiff x).2 hx)⟩
 
 /-- **Classical solutions near a rigid regular solution agree with it.** Let `U` be the plane minus
 finitely many points, `ρ` a weight of bounded geometry on `U` and `2 < p < ∞`, and suppose that
