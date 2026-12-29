@@ -99,18 +99,6 @@ theorem lowerCentralSeries_maximalNilpotentQuotient_eq_bot :
     (⊤ : Subgroup (maximalNilpotentQuotient n G)).lowerCentralSeries n = ⊥ :=
   (lowerCentralSeries_quotient_eq_bot_iff (isClosed_closedLowerCentralSeries n)).mpr le_rfl
 
-/-- The maximal quotient of class at most `n` is nilpotent. -/
-instance isNilpotent_maximalNilpotentQuotient :
-    Group.IsNilpotent (maximalNilpotentQuotient n G) :=
-  nilpotent_iff_lowerCentralSeries.mpr ⟨n, lowerCentralSeries_maximalNilpotentQuotient_eq_bot n G⟩
-
-variable (n G) in
-/-- The nilpotency class of the maximal quotient of class at most `n` is at most `n`. -/
-theorem nilpotencyClass_maximalNilpotentQuotient_le :
-    Group.nilpotencyClass (maximalNilpotentQuotient n G) ≤ n :=
-  lowerCentralSeries_eq_bot_iff_nilpotencyClass_le.mp
-    (lowerCentralSeries_maximalNilpotentQuotient_eq_bot n G)
-
 /-! ### Functoriality -/
 
 namespace maximalNilpotentQuotient
@@ -236,6 +224,14 @@ theorem maximalNilpotentQuotient.equivOfLowerCentralSeriesEqBot_mk [T1Space G]
     equivOfLowerCentralSeriesEqBot hG (x : maximalNilpotentQuotient n G) = x :=
   (rfl)
 
+/-- The inverse identification of a group of class at most `n` with its maximal quotient of class at
+most `n` sends an element to its class. -/
+@[simp]
+theorem maximalNilpotentQuotient.equivOfLowerCentralSeriesEqBot_symm_apply [T1Space G]
+    (hG : (⊤ : Subgroup G).lowerCentralSeries n = ⊥) (x : G) :
+    (equivOfLowerCentralSeriesEqBot hG).symm x = (x : maximalNilpotentQuotient n G) :=
+  (rfl)
+
 variable (G) in
 /-- The maximal quotient of class at most `1` is the topological abelianization. -/
 noncomputable def maximalNilpotentQuotient.oneEquivTopologicalAbelianization :
@@ -250,5 +246,13 @@ theorem maximalNilpotentQuotient.oneEquivTopologicalAbelianization_mk (x : G) :
     oneEquivTopologicalAbelianization G (x : maximalNilpotentQuotient 1 G) =
       (x : TopologicalAbelianization G) :=
   (ContinuousMulEquiv.refl G).quotientCongr_mk _ _ _ x
+
+/-- The inverse identification of the topological abelianization with the maximal quotient of class
+at most `1` sends the class of `x` to its class. -/
+@[simp]
+theorem maximalNilpotentQuotient.oneEquivTopologicalAbelianization_symm_mk (x : G) :
+    (oneEquivTopologicalAbelianization G).symm (x : TopologicalAbelianization G) =
+      (x : maximalNilpotentQuotient 1 G) :=
+  (ContinuousMulEquiv.refl G).quotientCongr_symm_mk _ _ _ x
 
 end TauCeti

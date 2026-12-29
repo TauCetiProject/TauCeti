@@ -24,7 +24,7 @@ isomorphism of topological groups from `Gal(Ω/K) ⧸ γ_n` to `Gal(K^(n)/K)`. F
 algebraic closure of a number field these are the two-step nilpotent Galois groups `G_K²`.
 
 As for the maximal abelian extension, `K^(n)` is the fixed field of `γ_n` when `Ω/K` is Galois, and
-in general the separable part of that fixed field, which also contains the purely inseparable
+for `Ω/K` normal the separable part of that fixed field, which also contains the purely inseparable
 elements of `Ω`.
 
 A group `H` has class at most `n` when `(⊤ : Subgroup H).lowerCentralSeries n = ⊥`.
@@ -38,8 +38,8 @@ A group `H` has class at most `n` when `(⊤ : Subgroup H).lowerCentralSeries n 
 
 ## Main results
 
-* `TauCeti.lowerCentralSeries_gal_eq_bot_of_algHom`: class at most `n` passes from the Galois group
-  of a normal extension to that of a normal extension embedded in it.
+* `AlgHom.lowerCentralSeries_gal_eq_bot_iff`: the Galois group of a normal extension embedded in a
+  normal extension `L/K` has class at most `n` exactly when `γ_n(Gal(L/K))` fixes its image.
 * `TauCeti.lowerCentralSeries_gal_maximalNilpotentExtension_eq_bot`: `Gal(K^(n)/K)` has class at
   most `n`.
 * `TauCeti.le_maximalNilpotentExtension_iff`: a Galois subextension lies in `K^(n)` exactly when its
@@ -90,37 +90,24 @@ instance isGalois_maximalNilpotentExtension : IsGalois K (maximalNilpotentExtens
 
 variable {n K Ω}
 
+/-- The Galois group of a normal extension `M/K` embedded in a normal extension `L/K` has class at
+most `n` exactly when the automorphisms in `γ_n(Gal(L/K))` fix the image of `M`. -/
+theorem _root_.AlgHom.lowerCentralSeries_gal_eq_bot_iff {L M : Type*} [Field L] [Algebra K L]
+    [Field M] [Algebra K M] [Normal K L] [Normal K M] (f : M →ₐ[K] L) :
+    (⊤ : Subgroup Gal(M/K)).lowerCentralSeries n = ⊥ ↔
+      closedLowerCentralSeries Gal(L/K) n ≤ f.fieldRange.fixingSubgroup := by
+  have hker : IsClosed (f.restrictNormalHom.ker : Set Gal(L/K)) := by
+    rw [f.ker_restrictNormalHom]
+    exact fixingSubgroup_isClosed_of_isAlgebraic _
+  rw [lowerCentralSeries_eq_bot_iff_closedLowerCentralSeries_le_ker f.restrictNormalHom_surjective
+    hker, f.ker_restrictNormalHom]
+
 /-- The Galois group of a normal subextension `E` of a normal extension `Ω/K` has class at most `n`
 exactly when the automorphisms in `γ_n(Gal(Ω/K))` fix `E`. -/
 theorem lowerCentralSeries_gal_eq_bot_iff [Normal K Ω] (E : IntermediateField K Ω) [Normal K E] :
     (⊤ : Subgroup Gal(E/K)).lowerCentralSeries n = ⊥ ↔
       closedLowerCentralSeries Gal(Ω/K) n ≤ E.fixingSubgroup := by
-  rw [lowerCentralSeries_eq_bot_iff_closedLowerCentralSeries_le_ker
-    (AlgEquiv.restrictNormalHom_surjective (K₁ := E) Ω), E.restrictNormalHom_ker]
-  rw [E.restrictNormalHom_ker]
-  exact fixingSubgroup_isClosed_of_isAlgebraic _
-
-/-- Nilpotency of class at most `n` passes from the Galois group of an extension to that of a
-normal extension embedded in it. -/
-theorem lowerCentralSeries_gal_eq_bot_of_algHom {L M : Type*} [Field L] [Algebra K L]
-    [Field M] [Algebra K M] [Normal K L] [Normal K M] (f : M →ₐ[K] L)
-    (hL : (⊤ : Subgroup Gal(L/K)).lowerCentralSeries n = ⊥) :
-    (⊤ : Subgroup Gal(M/K)).lowerCentralSeries n = ⊥ :=
-  Subgroup.lowerCentralSeries_eq_bot_of_surjective f.restrictNormalHom_surjective hL
-
-/-- The automorphisms in `γ_n(Gal(L/K))` fix the image of every normal extension of class at most
-`n` embedded in `L`. -/
-private theorem apply_eq_of_mem_closedLowerCentralSeries {L M : Type*} [Field L] [Algebra K L]
-    [Field M] [Algebra K M] [Normal K L] [Normal K M] (f : M →ₐ[K] L)
-    (hM : (⊤ : Subgroup Gal(M/K)).lowerCentralSeries n = ⊥) {σ : Gal(L/K)}
-    (hσ : σ ∈ closedLowerCentralSeries Gal(L/K) n) (x : M) : σ (f x) = f x := by
-  have hker : IsClosed (f.restrictNormalHom.ker : Set Gal(L/K)) := by
-    rw [f.ker_restrictNormalHom]
-    exact fixingSubgroup_isClosed_of_isAlgebraic _
-  have h : f.restrictNormalHom σ = 1 :=
-    (lowerCentralSeries_eq_bot_iff_closedLowerCentralSeries_le_ker f.restrictNormalHom_surjective
-      hker).mp hM hσ
-  rw [← f.restrictNormalHom_commutes, h, AlgEquiv.one_apply]
+  rw [E.val.lowerCentralSeries_gal_eq_bot_iff, E.fieldRange_val]
 
 /-- An element of a Galois subextension of class at most `n` lies in a finite one. -/
 private theorem exists_finiteGaloisIntermediateField_mem (L : IntermediateField K Ω) [IsGalois K L]
@@ -134,7 +121,8 @@ private theorem exists_finiteGaloisIntermediateField_mem (L : IntermediateField 
   have : FiniteDimensional K (IntermediateField.lift M.toIntermediateField) :=
     e.toLinearEquiv.finiteDimensional
   exact ⟨.mk (IntermediateField.lift M.toIntermediateField),
-    lowerCentralSeries_gal_eq_bot_of_algHom (M.toIntermediateField.val.comp e.symm.toAlgHom) hL,
+    Subgroup.lowerCentralSeries_eq_bot_of_surjective
+      (M.toIntermediateField.val.comp e.symm.toAlgHom).restrictNormalHom_surjective hL,
     (mem_lift (⟨x, hx⟩ : L)).mpr (FiniteGaloisIntermediateField.subset_adjoin K _ rfl)⟩
 
 /-- **A Galois subextension with group of class at most `n`, finite or not, lies in the maximal
@@ -163,13 +151,15 @@ theorem lowerCentralSeries_gal_maximalNilpotentExtension_eq_bot :
   refine (maximalNilpotentExtension_def n K Ω).trans_le (iSup_le fun ⟨L, hL⟩ x hx ↦ ?_)
   have hLM : L.toIntermediateField ≤ M := L.toIntermediateField.le_maximalNilpotentExtension hL
   exact (mem_lift (⟨x, hLM hx⟩ : M)).mpr ((mem_fixedField_iff _ _).mpr fun σ hσ ↦
-    apply_eq_of_mem_closedLowerCentralSeries (inclusion hLM) hL hσ ⟨x, hx⟩)
+    (mem_fixingSubgroup_iff _ _).mp ((inclusion hLM).lowerCentralSeries_gal_eq_bot_iff.mp hL hσ)
+      _ ⟨⟨x, hx⟩, rfl⟩)
 
 /-- **A Galois subextension lies in the maximal nilpotent extension of class at most `n` exactly
 when its Galois group has class at most `n`.** -/
 theorem le_maximalNilpotentExtension_iff {L : IntermediateField K Ω} [IsGalois K L] :
     L ≤ maximalNilpotentExtension n K Ω ↔ (⊤ : Subgroup Gal(L/K)).lowerCentralSeries n = ⊥ :=
-  ⟨fun h ↦ lowerCentralSeries_gal_eq_bot_of_algHom (inclusion h)
+  ⟨fun h ↦ Subgroup.lowerCentralSeries_eq_bot_of_surjective
+    (inclusion h).restrictNormalHom_surjective
     (lowerCentralSeries_gal_maximalNilpotentExtension_eq_bot n K Ω),
     L.le_maximalNilpotentExtension⟩
 
