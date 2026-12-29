@@ -17,9 +17,9 @@ Let `g k`, for `k` in a finite type `κ`, be finitely many vectors. A nonnegativ
 does, such that the vectors `g k` carrying nonzero coefficients are linearly independent
 (`TauCeti.exists_nonneg_sum_smul_eq_and_linearIndepOn`). This is Carathéodory's theorem for
 cones: if the vectors with nonzero coefficients satisfy a linear relation, subtracting a suitable
-multiple of it kills one more coefficient while keeping all of them nonnegative. If the cone is
-pointed, that is if `0` is a nonnegative combination of the `g k` only trivially, the relation can
-be chosen so that this does not decrease the sum of the coefficients
+multiple of it kills one more coefficient while keeping all of them nonnegative. If `0` is only
+trivially a nonnegative combination of the `g k`, that is if the cone is pointed and no `g k` is
+zero, the relation can be chosen so that this does not decrease the sum of the coefficients
 (`TauCeti.exists_nonneg_sum_smul_eq_and_linearIndepOn_and_sum_le`).
 
 Over `ℝ`, with the `g k` in a normed space, coordinates with respect to a linearly independent
@@ -40,7 +40,8 @@ into the orthant form a finitely generated cone.
 
 * `TauCeti.exists_nonneg_sum_smul_eq_and_linearIndepOn`: Carathéodory's theorem for cones.
 * `TauCeti.exists_nonneg_sum_smul_eq_and_linearIndepOn_and_sum_le`: Carathéodory's theorem for
-  pointed cones, without decreasing the sum of the coefficients.
+  cones without decreasing the sum of the coefficients, if `0` is only trivially a nonnegative
+  combination of the `g k` (the cone is pointed and no `g k` is zero).
 * `TauCeti.exists_forall_exists_nonneg_sum_smul_eq_and_le`: nonnegative combinations with
   coefficients bounded by a multiple of the norm.
 * `LinearMap.exists_forall_exists_map_eq_sub_and_norm_le`: from a point `s` of the orthant, every
@@ -55,7 +56,8 @@ into the orthant form a finitely generated cone.
   (Carathéodory's theorem for cones).
 * C. Huneke and I. Swanson, *Integral Closure of Ideals, Rings, and Modules*, London Math. Soc.
   Lecture Note Ser. 336, Cambridge Univ. Press, 2006: Theorem A.2.1, in the form of the authors'
-  errata (the version for pointed cones with the sum of the coefficients).
+  errata (the version with the sum of the coefficients, where `0` is only trivially a nonnegative
+  combination of the vectors).
 -/
 
 public section
@@ -141,11 +143,12 @@ theorem exists_nonneg_sum_smul_eq_and_linearIndepOn (g : κ → E) {c : κ → �
     · exact ⟨a, by simp, hs, ⟨k₀, h⟩, by simp⟩) hc
   exact ⟨c', h₀, hzero, hsum, hli⟩
 
-/-- **Carathéodory's theorem for pointed cones, with the total weight.** If `0` is a nonnegative
-combination of the vectors `g k` only trivially, for instance if the `g k` are nonzero vectors with
-nonnegative coordinates, then a nonnegative combination `∑ k, c k • g k` can be rewritten as a
-nonnegative combination `∑ k, c' k • g k` in which the vectors carrying nonzero coefficients are
-linearly independent and the coefficients have at least the same sum. -/
+/-- **Carathéodory's theorem for cones, with the total weight.** Suppose that `0` is only trivially
+a nonnegative combination of the vectors `g k`, that is, the cone they generate is pointed and no
+`g k` is zero; for instance, the `g k` may be nonzero vectors with nonnegative coordinates. Then a
+nonnegative combination `∑ k, c k • g k` can be rewritten as a nonnegative combination
+`∑ k, c' k • g k` in which the vectors carrying nonzero coefficients are linearly independent and
+the coefficients have at least the same sum. -/
 theorem exists_nonneg_sum_smul_eq_and_linearIndepOn_and_sum_le (g : κ → E)
     (hg : ∀ b : κ → 𝕜, 0 ≤ b → ∑ k, b k • g k = 0 → b = 0) {c : κ → 𝕜} (hc : 0 ≤ c) :
     ∃ c' : κ → 𝕜, 0 ≤ c' ∧ (∀ k, c k = 0 → c' k = 0) ∧
