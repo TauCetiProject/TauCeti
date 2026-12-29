@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.SmoothEmbedding
 import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Family
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Injective
+import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.Compactness.Injectivity
 
 /-!
@@ -138,10 +139,9 @@ theorem eventually_injective_and_forall_injective_mfderiv [IsManifold I 1 M] [Is
       (mem_chart_source H' (u₀ x))
     rw [I.range_eq_univ, fderivWithin_univ] at h
     exact eventually_injective_mfderiv_and_eq hc (hu x) hdiff (h.2 (himm₀ x)) hc'
-  have h₁ : ∀ᶠ i in l, ∀ x, Injective (mfderiv I I' (u i) x) := by
-    have h : {q : ι × M | Injective (mfderiv I I' (u q.1) q.2)} ∈ l ×ˢ 𝓝ˢ (univ : Set M) :=
-      isCompact_univ.mem_prod_nhdsSet_of_forall fun x _ ↦ (himm x).1
-    exact (Eventually.curry h).mono fun i hi x ↦ hi.self_of_nhdsSet x (mem_univ x)
+  have h₁ : ∀ᶠ i in l, ∀ x, Injective (mfderiv I I' (u i) x) :=
+    (isCompact_univ.eventually_forall_of_forall_eventually_prod fun x _ ↦ (himm x).1).mono
+      fun _ hi x ↦ hi x (mem_univ x)
   have h₂ : ∀ᶠ i in l, ∀ p : M × M, u i p.1 = u i p.2 → p.1 = p.2 :=
     (isCompact_univ.eventually_forall_eq_of_tendsto (fun q _ ↦ ⟨hu q.1, hu q.2⟩)
       fun ⟨x, y⟩ _ hxy ↦ by

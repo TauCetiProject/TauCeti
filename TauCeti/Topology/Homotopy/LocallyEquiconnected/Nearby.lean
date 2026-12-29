@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Homotopy.Basic
 public import TauCeti.Topology.Homotopy.LocallyEquiconnected.Basic
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Nearby maps into a locally equiconnected space are homotopic
@@ -49,11 +50,10 @@ theorem eventually_homotopic_of_tendsto [CompactSpace Z] [LocallyEquiconnectedSp
     (hu : ∀ z, Tendsto (fun q : ι × Z ↦ u q.1 q.2) (l ×ˢ 𝓝 z) (𝓝 (u₀ z))) :
     ∀ᶠ i in l, u₀.Homotopic (u i) := by
   obtain ⟨W, c, hc⟩ := LocallyEquiconnectedSpace.exists_isEquiconnecting (X := X)
-  have h : {q : ι × Z | (u₀ q.2, u q.1 q.2) ∈ W} ∈ l ×ˢ 𝓝ˢ (univ : Set Z) :=
-    isCompact_univ.mem_prod_nhdsSet_of_forall fun z _ ↦
+  have h : ∀ᶠ i in l, ∀ z ∈ univ, (u₀ z, u i z) ∈ W :=
+    isCompact_univ.eventually_forall_of_forall_eventually_prod fun z _ ↦
       (((u₀.continuous.tendsto z).comp tendsto_snd).prodMk_nhds (hu z)).eventually
         (hc.isOpen.mem_nhds (hc.mk_self_mem _))
-  exact (Eventually.curry h).mono fun i hi ↦
-    hc.homotopic fun z ↦ hi.self_of_nhdsSet z (mem_univ z)
+  exact h.mono fun i hi ↦ hc.homotopic fun z ↦ hi z (mem_univ z)
 
 end TauCeti

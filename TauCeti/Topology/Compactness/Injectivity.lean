@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Compactness.Compact
 public import Mathlib.Topology.Separation.Hausdorff
+import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.SeparatedMap
 
 /-!
@@ -101,16 +102,14 @@ theorem _root_.IsCompact.eventually_forall_eq_of_tendsto {ι M N : Type*} [Topol
     ∀ᶠ i in l, ∀ q ∈ Q, u i q.1 = u i q.2 → q.1 = q.2 := by
   -- Near a coincidence of `u₀` use the hypothesis; elsewhere use convergence. Then use
   -- compactness.
-  have h : {z : ι × (M × M) | u z.1 z.2.1 = u z.1 z.2.2 → z.2.1 = z.2.2} ∈ l ×ˢ 𝓝ˢ Q := by
-    refine hQ.mem_prod_nhdsSet_of_forall fun ⟨x, y⟩ hq ↦ ?_
-    by_cases hxy : u₀ x = u₀ y
-    · exact (h₀ _ hq hxy).2
-    have hx := (hu _ hq).1.comp (tendsto_id.prodMap (continuousAt_fst (p := (x, y))).tendsto)
-    have hy := (hu _ hq).2.comp (tendsto_id.prodMap (continuousAt_snd (p := (x, y))).tendsto)
-    filter_upwards [(hx.prodMk_nhds hy).eventually
-      (isClosed_diagonal.isOpen_compl.mem_nhds hxy)] with z hz heq
-    exact absurd heq hz
-  exact (Eventually.curry h).mono fun i hi q hq ↦ hi.self_of_nhdsSet q hq
+  refine hQ.eventually_forall_of_forall_eventually_prod fun ⟨x, y⟩ hq ↦ ?_
+  by_cases hxy : u₀ x = u₀ y
+  · exact (h₀ _ hq hxy).2
+  have hx := (hu _ hq).1.comp (tendsto_id.prodMap (continuousAt_fst (p := (x, y))).tendsto)
+  have hy := (hu _ hq).2.comp (tendsto_id.prodMap (continuousAt_snd (p := (x, y))).tendsto)
+  filter_upwards [(hx.prodMk_nhds hy).eventually
+    (isClosed_diagonal.isOpen_compl.mem_nhds hxy)] with z hz heq
+  exact absurd heq hz
 
 /-- **Coincidences do not appear in families away from old ones.** Let `φ : P × M → N`, with `N`
 Hausdorff, and let `Q` be a compact set of pairs such that `φ` is continuous at `(p₀, x)` and
