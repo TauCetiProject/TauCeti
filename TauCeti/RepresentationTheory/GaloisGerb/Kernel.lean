@@ -127,7 +127,7 @@ theorem kernelLift_ι : kernelLift f g h ≫ kernelι f = g := by
 
 /-- After inclusion, the lift has the same value as the original map. -/
 @[simp]
-theorem kernelLift_apply (u : U.toEquivariant) :
+theorem kernelLift_ι_apply (u : U.toEquivariant) :
     letI := MulSemiringAction.compHom K S.rightHom
     (kernelι f).hom.hom ((kernelLift f g h).hom.hom u) = g.hom.hom u := by
   let := MulSemiringAction.compHom K S.rightHom

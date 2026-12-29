@@ -48,6 +48,9 @@ and `k[Γ]`-modules, `Rep.equivalenceModuleMonoidAlgebra`.
 * `TauCeti.EquivariantModuleCat.ofModuleSkewMonoidAlgebra`: the functor from modules over `A ⋊ Γ`.
 * `TauCeti.EquivariantModuleCat.equivalenceModuleSkewMonoidAlgebra`: the equivalence of categories
   between equivariant `A`-modules and left modules over `A ⋊ Γ`.
+* `TauCeti.EquivariantModuleCat.submodule` gives a stable submodule the restricted action.
+  The inclusion is `TauCeti.EquivariantModuleCat.subtype`. A morphism with image in the submodule
+  factors through this inclusion via `TauCeti.EquivariantModuleCat.codRestrict`.
 * `TauCeti.EquivariantModuleCat.quotient`: the quotient of an equivariant module by a stable
   submodule, with projection `TauCeti.EquivariantModuleCat.mkQ` and its universal property
   `TauCeti.EquivariantModuleCat.liftQ`.
