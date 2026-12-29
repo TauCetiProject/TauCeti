@@ -21,7 +21,7 @@ import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Comparison
 * On a surface let `a` and `b` be classes with `(a²) = (b²) = 0` and `(a · b) = 1`, for instance the
   two rulings of `ℙ¹ × ℙ¹`. The class `a + b` has `deg_1(id) = 2` and `λ_1(id) = 1`, although
   neither summand has positive self-intersection. The class `a` alone has `deg_1(id) = 0`, and the
-  dynamical degree of the identity computed with it is `0`. So `(ω^d) > 0` cannot be left out.
+  dynamical degree of the identity computed with it is `0`. So `(ω^d) ≠ 0` cannot be left out.
 -/
 
 public section
@@ -86,13 +86,13 @@ example [IsDominant g] :
     g.toRationalMap.dynamicalDegree k 1 0 H = 1 ∧ g.toRationalMap.dynamicalDegree k 1 1 H = n := by
   have hd : topologicalKrullDim (projectiveLine k) ≤ (1 : ℕ) := by
     exact_mod_cast (projectiveLine.isCurveOver k).topologicalKrullDim_eq_one.le
-  have hpos : 0 < formalEulerIntersectionForm k fun _ : Fin 1 ↦
-      Finsupp.single (projectiveLine.twistingSheafClass k 1) (1 : ℝ) := by
+  have hω : (formalEulerIntersectionForm k fun _ : Fin 1 ↦
+      Finsupp.single (projectiveLine.twistingSheafClass k 1) (1 : ℝ)) ≠ 0 := by
     rw [formalEulerIntersectionForm_single, eulerIntersectionNumber_twistingSheafClass_one]
     simp
   have h {j : ℕ} (hj : j ≤ 1) :=
     RationalMap.dynamicalDegree_toRationalMap_of_baseChange_eq_smul k hd hj g
-      (baseChange_formalToRealPicard_single_of_pullback_eq_pow hg) n.cast_nonneg hpos
+      (baseChange_formalToRealPicard_single_of_pullback_eq_pow hg) n.cast_nonneg hω
   exact ⟨(h zero_le_one).trans (pow_zero _), (h le_rfl).trans (pow_one _)⟩
 
 end ProjectiveLine
