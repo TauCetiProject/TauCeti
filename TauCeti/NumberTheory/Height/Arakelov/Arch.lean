@@ -17,6 +17,7 @@ import Mathlib.Algebra.FiniteSupport.Basic
 import TauCeti.Analysis.InnerProductSpace.NormDet.Frobenius
 import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
 import TauCeti.Analysis.Matrix.Frobenius
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.NumberTheory.Height.Arakelov.Extension
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
@@ -294,9 +295,9 @@ theorem sum_logb_normAbs_inr_det_le {ι : Type*} [Fintype ι] [DecidableEq ι] {
   rw [sub_eq_add_neg]
   refine sum_logb_normAbs_inr_le_mul_arch_add f _ _ fun w ↦ ?_
   -- `B ≠ 0`, so `‖f‖_w ≥ ‖B‖_w > 0`.
-  have hB0 : (fun p : ι × ι ↦ B p.1 p.2) ≠ 0 := fun h0 ↦ hB (by
-    obtain ⟨i⟩ := Fintype.card_pos_iff.1 hN
-    exact Matrix.det_eq_zero_of_row_eq_zero i fun j ↦ congrFun h0 (i, j))
+  have := Fintype.card_pos_iff.1 hN
+  have hB0 : (fun p : ι × ι ↦ B p.1 p.2) ≠ 0 := fun h0 ↦
+    Matrix.ne_zero_of_det_ne_zero hB (Matrix.ext fun i j ↦ congrFun h0 (i, j))
   have hf0 : 0 < w.archNorm f :=
     (InfinitePlace.archNorm_pos_iff.2 hB0).trans_le (hBf w)
   refine (logb_le_logb_of_le one_lt_two (InfinitePlace.pos_iff.2 hB)

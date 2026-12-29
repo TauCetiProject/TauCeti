@@ -10,6 +10,7 @@ public import TauCeti.Analysis.AbsoluteValue.LogTwo
 public import TauCeti.Analysis.SpecialFunctions.Log.SoftMaximum.WithBot
 public import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.AbsoluteValue
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
+import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 import TauCeti.LinearAlgebra.Matrix.Rank.Matching
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
@@ -670,10 +671,8 @@ theorem mul_logb_add_logb_abv_det_submatrix_div_le_divisorPrice (hv : IsNonarchi
   intro m n N f f' hdet
   obtain ⟨U, D, V, hD, hd, h⟩ := exists_isRectDiag_eq_mul_mul_of_isNonarchimedean hv N
   -- The rows of a nonzero minor are distinct, so `k ≤ m`.
-  have hf : Function.Injective f := fun i j hij => by
-    by_contra hne
-    exact hdet (det_zero_of_row_eq hne (by ext; simp [hij]))
-  have hkm : k ≤ m := by simpa using Fintype.card_le_of_injective f hf
+  have hkm : k ≤ m := by
+    simpa using Fintype.card_le_of_injective f (injective_row_indices_of_det_submatrix_ne_zero hdet)
   have h' := h
   rw [GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_map_apply] at h'
   have hprod := abv_det_submatrix_le_prod_abv_rectDiag hv hD hd h' hkm f f'

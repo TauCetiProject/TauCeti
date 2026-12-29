@@ -119,6 +119,7 @@ theorem CoordTensor.archNorm_coeff_npowRec (w : InfinitePlace K) (t : CoordTenso
 
 /-- The archimedean size of the coordinates of the Kronecker power `npowRec k t` is `k` times that
 of `t`. -/
+@[simp]
 theorem CoordTensor.arch_coeff_npowRec [NumberField K] (t : CoordTensor K ι) (k : ℕ) :
     arch (npowRec k t).coeff = k * arch t.coeff := by
   simp_rw [arch_def, archNorm_coeff_npowRec, logb_pow, Finset.mul_sum]

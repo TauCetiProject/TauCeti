@@ -52,8 +52,7 @@ The proof compares a nonzero `r × r` minor `μ` of `M` at all places.
 
 ## References
 
-No published source is cited for this bound; the statement and its proof follow the roadmap
-`ArithmeticTensorPrices`, Section 12.2.
+No published source is cited for this bound.
 
 * OpenAI, *Adelic comparison for tensors and Hodge filtrations*, December 11, 2026 edition, in the
   repository [openai/math](https://github.com/openai/math); not peer reviewed. Theorem A.1 (3),
@@ -114,8 +113,7 @@ theorem sum_div_add_arch_ge_of_isSample (ι : K →+* A) {W : Finset X → ℝ}
   have hfin (v) (hv : v ∈ s) :
       logb 2 (normAbs (.inl v) (M.submatrix f f').det) / r ≤ (p v - h) / e v := by
     have hPv := (hP v hv).isLocalPrice
-    have hdetι : ((M.map ι).submatrix f f').det = ι (M.submatrix f f').det := by
-      rw [RingHom.map_det, RingHom.mapMatrix_apply, submatrix_map]
+    have hdetι := (RingHom.map_det_submatrix ι M f f').symm
     have h1 := mul_logb_add_logb_abv_det_submatrix_div_le_divisorPrice hPv.nonarchimedean (W {a, b})
       hr.ne' f f' (hdetι ▸ (map_ne_zero ι).2 hdet)
     rw [← hPv.apply_ofMatrix_eq_divisorPrice hab, hp v hv, WithBot.coe_le_coe, hdetι,
@@ -125,9 +123,7 @@ theorem sum_div_add_arch_ge_of_isSample (ι : K →+* A) {W : Finset X → ℝ}
   -- The infinite places: `∑_w log₂ |μ|_w ≤ r arch M - r (1/2) log₂ r`, by Hadamard.
   have hinf := sum_logb_normAbs_inr_det_le hdet (ofMatrix hab M).coeff fun w => by
     rw [← InfinitePlace.archNorm_comp_equiv w (ofMatrixIndexEquiv hab M).symm]
-    refine InfinitePlace.archNorm_comp_le w (e := Prod.map f f') (fun x y hxy => Prod.ext
-      (f.injective (congrArg Prod.fst hxy)) (f'.injective (congrArg Prod.snd hxy))) _
-      |>.trans_eq' ?_
+    refine InfinitePlace.archNorm_comp_le w (f.injective.prodMap f'.injective) _ |>.trans_eq' ?_
     congr 1
     funext q
     simp
