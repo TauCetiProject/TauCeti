@@ -6,13 +6,10 @@ Authors: Fedor K. Popov, Jin-Cheng Guu
 module
 
 public import TauCeti.Algebra.Vertex.VertexOperatorAlgebra
-public import TauCeti.Algebra.Vertex.Module.Basic
+public import TauCeti.Algebra.Vertex.Comparison.Fields
 public import TauCeti.Algebra.DirectSum.HomogeneousExtend
-import Mathlib.LinearAlgebra.Finsupp.Defs
-import Mathlib.LinearAlgebra.Finsupp.LSum
-import Mathlib.Tactic.Module
-import Mathlib.Data.Nat.Choose.Cast
-import Mathlib.Data.Nat.Choose.Sum
+import TauCeti.Algebra.Ring.Parity
+import TauCeti.Data.Nat.Factorial.NatCast
 
 /-!
 # Opposite-coordinate state coefficients
@@ -35,29 +32,6 @@ namespace TauCeti.VertexOperatorAlgebraAxioms
 
 variable {K V : Type*} [Field K] [CharZero K] [AddCommGroup V] [Module K V]
   (A : VertexOperatorAlgebraAxioms K V)
-
-/-- A lower bound on the grading gives the precise vanishing range for a homogeneous state. -/
-theorem L_one_pow_eq_zero_of_lower_bound {N d : ℤ}
-    (hN : ∀ e : ℤ, e < N → A.grading e = ⊥) {v : V} (hv : v ∈ A.grading d)
-    (j : ℕ) (hj : d - N < (j : ℤ)) : (A.L 1 ^ j) v = 0 := by
-  -- Derive degree −1 from the actual Virasoro commutator and L(0) eigenspaces.
-  have hL : (A.L 1).IsHomogeneous A.grading A.grading (-1 : ℤ) := by
-    rw [LinearMap.isHomogeneous_def]
-    intro d v hv
-    change A.L 1 v ∈ A.grading (d - 1)
-    rw [A.grading_eq_eigenspace_L_zero, Module.End.mem_eigenspace_iff]
-    have h := LinearMap.congr_fun (A.lie_L 0 1) v
-    norm_num only [Int.cast_zero, Int.cast_one, zero_sub, Int.zero_add,
-      Int.one_ne_zero, ite_false, add_zero] at h
-    simp only [Ring.lie_def, mul_apply_eq_comp, LinearMap.sub_apply,
-      LinearMap.smul_apply, A.L_zero_apply hv, map_smul] at h
-    rw [sub_eq_iff_eq_add] at h
-    rw [h, Int.cast_sub, Int.cast_one]
-    module
-  have h : (A.L 1 ^ j) v ∈ A.grading (d - (j : ℤ)) := by
-    simpa [nsmul_eq_mul, sub_eq_add_neg] using (hL.pow j).map_mem hv
-  rw [hN _ (by omega)] at h
-  exact (Submodule.mem_bot K).mp h
 
 noncomputable section
 
@@ -140,51 +114,40 @@ def oppositeCoordinateLift (N : ℤ) : (ℤ →₀ V) →ₗ[K] (ℤ →₀ V) :
     (Finsupp.lmapDomain V K fun k : ℤ ↦ k - e).comp (A.oppositeCoordinateWithBound N)
 
 /-- The two-coordinate transform on a single inner state coefficient. -/
+@[simp]
 theorem oppositeCoordinateLift_single (N e : ℤ) (v : V) :
     A.oppositeCoordinateLift N (Finsupp.single e v) =
       Finsupp.mapDomain (fun k : ℤ ↦ k - e) (A.oppositeCoordinateWithBound N v) := by
   simp only [oppositeCoordinateLift, Finsupp.lsum_single, LinearMap.comp_apply,
     Finsupp.lmapDomain_apply]
 
-private theorem oppositeCoordinate_factorial_convolution (r : ℕ) :
-    (∑ j ∈ Finset.range (r + 1),
-      (-1 : K) ^ j * (j.factorial : K)⁻¹ * ((r - j).factorial : K)⁻¹) =
-        if r = 0 then 1 else 0 := by
-  have hterm (j : ℕ) (hj : j ∈ Finset.range (r + 1)) :
-      (-1 : K) ^ j * (j.factorial : K)⁻¹ * ((r - j).factorial : K)⁻¹ =
-        (r.factorial : K)⁻¹ * ((-1 : K) ^ j * 1 ^ (r - j) * (r.choose j : K)) := by
-    rw [Nat.cast_choose K (by simpa only [Finset.mem_range, Nat.lt_succ_iff] using hj)]
-    have h : (r.factorial : K) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero r
-    simp only [one_pow, mul_one]
-    field_simp
-  rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum, ← add_pow]
-  by_cases hr : r = 0
-  · subst r; simp
-  · simp [hr]
-
-/-- The full second transformation of a homogeneous state is a finite double expansion.
-The second weight is `d - j`; both cutoffs may be taken at the original state weight. -/
-theorem oppositeCoordinateLift_homogeneous {N d : ℤ}
-    (hN : ∀ e : ℤ, e < N → A.grading e = ⊥) {v : V} (hv : v ∈ A.grading d)
-    (q : ℕ) (hq : d - N < (q : ℤ)) :
-    A.oppositeCoordinateLift N (A.oppositeCoordinateHomogeneous d q v) =
-      ∑ j ∈ Finset.range q, ∑ i ∈ Finset.range q,
-        Finsupp.single ((i + j : ℕ) : ℤ)
-          (((-1 : K) ^ j * (j.factorial : K)⁻¹ * (i.factorial : K)⁻¹) •
-            (A.L 1 ^ (i + j)) v) := by
+/-- The second transformation of a homogeneous state has a triangular finite expansion.
+Its second cutoff is determined by the actual shifted weight `d - j`; no lower-bound assumption
+is needed for this identity between the truncated transforms. -/
+theorem oppositeCoordinateLift_homogeneous (N : ℤ) {d : ℤ} {v : V}
+    (hv : v ∈ A.grading d) :
+    A.oppositeCoordinateLift N (A.oppositeCoordinateWithBound N v) =
+      ∑ j ∈ Finset.range ((d - N).toNat + 1),
+        ∑ i ∈ Finset.range (((d - N).toNat + 1) - j),
+          Finsupp.single ((i + j : ℕ) : ℤ)
+            (((-1 : K) ^ j * (j.factorial : K)⁻¹ * (i.factorial : K)⁻¹) •
+              (A.L 1 ^ (i + j)) v) := by
+  rw [A.oppositeCoordinateWithBound_apply_of_mem N hv]
   rw [A.oppositeCoordinateHomogeneous_apply, map_sum]
   apply Finset.sum_congr rfl
-  intro j _
+  intro j hj
   have hjv : (A.L 1 ^ j) v ∈ A.grading (d - (j : ℤ)) := by
-    rw [A.L_def]
-    norm_num only [Int.reduceAdd]
-    simpa [nsmul_eq_mul, sub_eq_add_neg] using
-      (((A.hasWeight_field A.conformalVector_mem_grading_two).isHomogeneous 2).pow j).map_mem hv
+    simpa only [sub_eq_add_neg] using (A.L_one_pow_isHomogeneous j).map_mem hv
   rw [oppositeCoordinateLift_single, map_smul,
     A.oppositeCoordinateWithBound_apply_of_mem N hjv]
-  rw [A.oppositeCoordinateHomogeneous_cutoff_independent hN
-    hjv
-    (q := (d - (j : ℤ) - N).toNat + 1) (r := q) (by omega) (by omega)]
+  have hqj : (d - (j : ℤ) - N).toNat + 1 = (d - N).toNat + 1 - j := by
+    have hj := Finset.mem_range.mp hj
+    by_cases hd : N ≤ d
+    · omega
+    · have : j = 0 := by omega
+      subst j
+      simp
+  rw [hqj]
   rw [A.oppositeCoordinateHomogeneous_apply, ← Finsupp.lmapDomain_apply V K,
     map_smul, map_sum, Finset.smul_sum]
   apply Finset.sum_congr rfl
@@ -200,85 +163,42 @@ theorem oppositeCoordinateLift_homogeneous {N d : ℤ}
         ((-1 : K) ^ d * (-1 : K) ^ (d - (j : ℤ))) *
         (j.factorial : K)⁻¹ * (i.factorial : K)⁻¹ by ring]
     have hsign : (-1 : K) ^ d * (-1 : K) ^ (d - (j : ℤ)) = (-1 : K) ^ j := by
-      rw [zpow_sub₀ (by simp), zpow_natCast]
-      rw [div_eq_mul_inv, ← inv_pow]
-      simp only [inv_neg, inv_one]
-      have h : (-1 : K) ^ d * (-1 : K) ^ d = 1 := by
-        rw [← mul_zpow]
-        simp
-      rw [← mul_assoc, h, one_mul]
+      rw [TauCeti.neg_one_zpow_sub, ← mul_assoc,
+        TauCeti.neg_one_zpow_mul_neg_one_zpow, one_mul, zpow_natCast]
     rw [hsign]
   rw [hs]
 
-private theorem oppositeCoordinate_regroup {N d : ℤ}
-    (hN : ∀ e : ℤ, e < N → A.grading e = ⊥) {v : V} (hv : v ∈ A.grading d)
-    (q : ℕ) (hq : d - N < (q : ℤ)) :
-    (∑ j ∈ Finset.range q, ∑ i ∈ Finset.range q,
-      Finsupp.single ((i + j : ℕ) : ℤ)
-        (((-1 : K) ^ j * (j.factorial : K)⁻¹ * (i.factorial : K)⁻¹) •
-          (A.L 1 ^ (i + j)) v)) =
-    ∑ r ∈ Finset.range q, ∑ j ∈ Finset.range (r + 1), Finsupp.single (r : ℤ)
-      (((-1 : K) ^ j * (j.factorial : K)⁻¹ * ((r - j).factorial : K)⁻¹) •
-        (A.L 1 ^ r) v) := by
-  classical
-  let f (j i : ℕ) := Finsupp.single ((i + j : ℕ) : ℤ)
-    (((-1 : K) ^ j * (j.factorial : K)⁻¹ * (i.factorial : K)⁻¹) •
-      (A.L 1 ^ (i + j)) v)
-  let s := (Finset.range q ×ˢ Finset.range q).filter fun p ↦ p.1 + p.2 < q
-  have hdiscard : ∑ p ∈ s, f p.1 p.2 =
-      ∑ p ∈ Finset.range q ×ˢ Finset.range q, f p.1 p.2 := by
-    apply Finset.sum_subset (Finset.filter_subset _ _)
-    intro p hpP hp
-    have hpq : q ≤ p.1 + p.2 := by
-      have h : ¬ p.1 + p.2 < q := fun h ↦ hp (Finset.mem_filter.mpr ⟨hpP, h⟩)
-      omega
-    simp only [f, A.L_one_pow_eq_zero_of_lower_bound hN hv (p.2 + p.1) (by omega),
-      smul_zero, Finsupp.single_zero]
-  have hreindex : (∑ r ∈ Finset.range q, ∑ j ∈ Finset.range (r + 1), f j (r - j)) =
-      ∑ p ∈ s, f p.1 p.2 := by
-    rw [Finset.sum_sigma']
-    apply Finset.sum_bij (fun p _ ↦ (p.2, p.1 - p.2))
-    · intro p hp
-      simp only [Finset.mem_sigma, Finset.mem_range] at hp
-      simp only [s, Finset.mem_filter, Finset.mem_product, Finset.mem_range]
-      omega
-    · intro a ha b hb hab
-      simp only [Finset.mem_sigma, Finset.mem_range] at ha hb
-      simp only [Prod.mk.injEq] at hab
-      apply Sigma.ext
-      · omega
-      · simp only [heq_eq_eq]; exact hab.1
-    · intro p hp
-      simp only [s, Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hp
-      refine ⟨⟨p.1 + p.2, p.1⟩, ?_, ?_⟩
-      · simp only [Finset.mem_sigma, Finset.mem_range]; omega
-      · simp
-    · intro p _; rfl
-  change (∑ j ∈ Finset.range q, ∑ i ∈ Finset.range q, f j i) = _
-  rw [← Finset.sum_product (f := fun p : ℕ × ℕ ↦ f p.1 p.2),
-    ← hdiscard, ← hreindex]
-  apply Finset.sum_congr rfl
-  intro r _
-  apply Finset.sum_congr rfl
-  intro j hj
-  dsimp [f]
-  rw [Nat.sub_add_cancel (Nat.le_of_lt_succ (Finset.mem_range.mp hj)),
-    ← Nat.cast_add, Nat.sub_add_cancel (Nat.le_of_lt_succ (Finset.mem_range.mp hj))]
-
-/-- Opposite coordinates applied twice recover every homogeneous state at Laurent exponent zero. -/
-theorem oppositeCoordinateWithBound_involution_of_mem {N d : ℤ}
-    (hN : ∀ e : ℤ, e < N → A.grading e = ⊥) {v : V} (hv : v ∈ A.grading d) :
+/-- The truncated transforms applied twice recover every homogeneous state at exponent zero.
+The weight-dependent cutoffs form a triangle, so cancellation holds for every `N`. -/
+theorem oppositeCoordinateWithBound_involution_of_mem (N : ℤ) {d : ℤ}
+    {v : V} (hv : v ∈ A.grading d) :
     A.oppositeCoordinateLift N (A.oppositeCoordinateWithBound N v) = Finsupp.single 0 v := by
-  rw [A.oppositeCoordinateWithBound_apply_of_mem N hv,
-    A.oppositeCoordinateLift_homogeneous hN hv _ (by omega),
-    A.oppositeCoordinate_regroup hN hv _ (by omega)]
-  have hr (r : ℕ) : (∑ j ∈ Finset.range (r + 1), Finsupp.single (r : ℤ)
+  rw [A.oppositeCoordinateLift_homogeneous N hv, ← Finset.sum_range_diag_flip]
+  have hr (r : ℕ) : (∑ j ∈ Finset.range (r + 1), Finsupp.single ((r - j + j : ℕ) : ℤ)
       (((-1 : K) ^ j * (j.factorial : K)⁻¹ * ((r - j).factorial : K)⁻¹) •
-        (A.L 1 ^ r) v)) = if r = 0 then Finsupp.single 0 v else 0 := by
-    change (∑ j ∈ Finset.range (r + 1), (Finsupp.lsingle (r : ℤ) : V →ₗ[K] ℤ →₀ V)
-      (((-1 : K) ^ j * (j.factorial : K)⁻¹ * ((r - j).factorial : K)⁻¹) •
-        (A.L 1 ^ r) v)) = _
-    rw [← map_sum, ← Finset.sum_smul, oppositeCoordinate_factorial_convolution]
+        (A.L 1 ^ (r - j + j)) v)) = if r = 0 then Finsupp.single 0 v else 0 := by
+    have hterms : (∑ j ∈ Finset.range (r + 1), Finsupp.single ((r - j + j : ℕ) : ℤ)
+        (((-1 : K) ^ j * (j.factorial : K)⁻¹ * ((r - j).factorial : K)⁻¹) •
+          (A.L 1 ^ (r - j + j)) v)) = ∑ j ∈ Finset.range (r + 1), Finsupp.single (r : ℤ)
+        (((-1 : K) ^ j * (j.factorial : K)⁻¹ * ((r - j).factorial : K)⁻¹) •
+          (A.L 1 ^ r) v) := by
+      apply Finset.sum_congr rfl
+      intro j hj
+      rw [Nat.sub_add_cancel (Nat.le_of_lt_succ (Finset.mem_range.mp hj))]
+    rw [hterms]
+    rw [← Finsupp.single_finsetSum, ← Finset.sum_smul]
+    have hfactorial := TauCeti.sum_range_neg_one_pow_mul_ringInverse_factorial
+      (show IsUnit (r.factorial : K) from
+        isUnit_iff_ne_zero.mpr (by exact_mod_cast Nat.factorial_ne_zero r))
+    rw [← Finset.sum_range_reflect] at hfactorial
+    have hscalar : (∑ j ∈ Finset.range (r + 1),
+        (-1 : K) ^ j * (j.factorial : K)⁻¹ * ((r - j).factorial : K)⁻¹) =
+          if r = 0 then 1 else 0 := by
+      refine (Finset.sum_congr rfl fun j hj ↦ ?_).trans hfactorial
+      rw [Nat.add_sub_cancel, Nat.sub_sub_self (Nat.le_of_lt_succ (Finset.mem_range.mp hj)),
+        Ring.inverse_eq_inv, Ring.inverse_eq_inv]
+      ring
+    rw [hscalar]
     split_ifs with h
     · subst r; simp
     · simp
@@ -286,9 +206,10 @@ theorem oppositeCoordinateWithBound_involution_of_mem {N d : ℤ}
   simp
 
 /-- The full two-coordinate coefficient involution on the native state space.
-The statement includes zero and all finite mixed-weight states. -/
-theorem oppositeCoordinateWithBound_involution {N : ℤ}
-    (hN : ∀ e : ℤ, e < N → A.grading e = ⊥) :
+The statement includes zero and all finite mixed-weight states, for every cutoff parameter `N`.
+A valid grading lower bound is needed to identify this with the full opposite field, not for
+this cancellation of the truncated transforms. -/
+theorem oppositeCoordinateWithBound_involution (N : ℤ) :
     (A.oppositeCoordinateLift N).comp (A.oppositeCoordinateWithBound N) =
       Finsupp.lsingle 0 := by
   let _ := A.isInternal_grading.chooseDecomposition
@@ -296,7 +217,8 @@ theorem oppositeCoordinateWithBound_involution {N : ℤ}
   intro d
   apply LinearMap.ext
   intro v
-  exact A.oppositeCoordinateWithBound_involution_of_mem hN v.property
+  simpa only [LinearMap.comp_apply, Submodule.subtype_apply, Finsupp.lsingle_apply] using
+    A.oppositeCoordinateWithBound_involution_of_mem N v.property
 
 section FieldCoefficients
 
@@ -304,35 +226,18 @@ variable {M : Type*} [AddCommGroup M] [Module K M]
 
 open scoped VertexOperator
 
-/-- The coefficient at exponent `k` in the field of a finite state Laurent polynomial,
-with the field variable replaced by its inverse exactly once. -/
-def inverseFieldCoefficient (F : V →ₗ[K] VertexOperator K M) (k : ℤ) :
-    (ℤ →₀ V) →ₗ[K] Module.End K M :=
-  Finsupp.lsum K fun e ↦
-    (LinearMap.proj (e - k) : (ℤ → Module.End K M) →ₗ[K] Module.End K M).comp
-      (HVertexOperator.coeff.comp F)
-
-omit [CharZero K] in
-/-- A state at exponent `e` contributes the native field mode `k - e - 1`. -/
-theorem inverseFieldCoefficient_single (F : V →ₗ[K] VertexOperator K M)
-    (k e : ℤ) (v : V) :
-    inverseFieldCoefficient F k (Finsupp.single e v) = (F v)[[k - e - 1]] := by
-  simp only [inverseFieldCoefficient, Finsupp.lsum_single, LinearMap.comp_apply]
-  change HVertexOperator.coeff (F v) (e - k) = _
-  rw [VertexOperator.coeff_eq_ncoeff,
-    show -(e - k) - 1 = k - e - 1 by ring]
-
-/-- Every exponent coefficient of the homogeneous opposite field, in the native mode convention.
-No grading, spectral decomposition or contragredient action on the module is assumed. -/
+/-- Every exponent coefficient of the cutoff-`q` opposite-coordinate expansion, in the native
+mode convention. For a state of weight `d`, a valid grading lower bound `N` and `q > d - N`,
+this is the full opposite field. No grading or contragredient action on the module is assumed. -/
 theorem inverseFieldCoefficient_oppositeCoordinateHomogeneous
     (F : V →ₗ[K] VertexOperator K M) (d : ℤ) (q : ℕ) (v : V) (k : ℤ) :
-    inverseFieldCoefficient F k (A.oppositeCoordinateHomogeneous d q v) =
+    LinearMap.inverseFieldCoefficient F k (A.oppositeCoordinateHomogeneous d q v) =
       ∑ j ∈ Finset.range q, ((-1 : K) ^ d * (j.factorial : K)⁻¹) •
         (F ((A.L 1 ^ j) v))[[2 * d + k - (j : ℤ) - 1]] := by
   rw [A.oppositeCoordinateHomogeneous_apply, map_sum]
   apply Finset.sum_congr rfl
   intro j _
-  rw [inverseFieldCoefficient_single]
+  rw [LinearMap.inverseFieldCoefficient_single]
   rw [show k - ((j : ℤ) - 2 * d) - 1 = 2 * d + k - (j : ℤ) - 1 by ring]
   simp only [map_smul, Pi.smul_apply]
 
@@ -341,7 +246,7 @@ At output mode `n`, the source mode is exactly `2d - n - 2 - j`, as in Definitio
 theorem inverseFieldCoefficient_pairing
     (F : V →ₗ[K] VertexOperator K M) (d : ℤ) (q : ℕ) (v : V) (n : ℤ)
     (g : Module.Dual K M) (x : M) :
-    g (inverseFieldCoefficient F (-n - 1) (A.oppositeCoordinateHomogeneous d q v) x) =
+    g (LinearMap.inverseFieldCoefficient F (-n - 1) (A.oppositeCoordinateHomogeneous d q v) x) =
       ∑ j ∈ Finset.range q, ((-1 : K) ^ d * (j.factorial : K)⁻¹) •
         g (((F ((A.L 1 ^ j) v))[[2 * d - n - 2 - (j : ℤ)]]) x) := by
   rw [A.inverseFieldCoefficient_oppositeCoordinateHomogeneous]

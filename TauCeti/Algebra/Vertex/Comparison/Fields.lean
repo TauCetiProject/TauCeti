@@ -175,3 +175,31 @@ theorem _root_.LinearMap.regularCoefficientsEquivNativeFields_symm_apply_val
 end FieldDictionary
 
 end TauCeti.VertexCoefficientComparison
+
+
+namespace LinearMap
+
+open scoped VertexOperator
+open TauCeti
+
+variable {R V M : Type*} [CommRing R] [AddCommMonoid V] [AddCommGroup M]
+  [Module R V] [Module R M]
+
+/-- The coefficient at exponent `k` in the field of a finite state Laurent polynomial,
+with the field variable replaced by its inverse exactly once. -/
+def inverseFieldCoefficient (F : V →ₗ[R] VertexOperator R M) (k : ℤ) :
+    (ℤ →₀ V) →ₗ[R] Module.End R M :=
+  Finsupp.lsum R fun e ↦
+    (LinearMap.proj (e - k) : (ℤ → Module.End R M) →ₗ[R] Module.End R M).comp
+      (HVertexOperator.coeff.comp F)
+
+/-- A state at exponent `e` contributes the native field mode `k - e - 1`. -/
+@[simp]
+theorem inverseFieldCoefficient_single (F : V →ₗ[R] VertexOperator R M)
+    (k e : ℤ) (v : V) :
+    inverseFieldCoefficient F k (Finsupp.single e v) = (F v)[[k - e - 1]] := by
+  simp only [inverseFieldCoefficient, Finsupp.lsum_single, LinearMap.comp_apply, LinearMap.proj_apply]
+  rw [VertexOperator.coeff_eq_ncoeff,
+    show -(e - k) - 1 = k - e - 1 by ring]
+
+end LinearMap
