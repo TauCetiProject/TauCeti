@@ -48,9 +48,9 @@ theorem exists_pointed_iso_projModel_of_iso {R : Type u} [CommRing R] (W : Weier
   · simpa only [Iso.trans_hom, Functor.mapIso_hom, Over.forget_map, Over.comp_left, P,
       Over.homMk_left, Category.assoc] using hP
 
-/-- **Weierstrass curves with isomorphic projective models are related by a change of variables**, if
-one of them is elliptic. The isomorphism is over `Spec R`, but it need not carry the zero section to
-the zero section; for one that does, see
+/-- **Weierstrass curves with isomorphic projective models are related by a change of variables**,
+if one of them is elliptic. The isomorphism is over `Spec R`, but it need not carry the zero section
+to the zero section; for one that does, see
 `WeierstrassCurve.existsUnique_eq_eqToHom_comp_projModelVariableChangeIso_hom`. -/
 theorem exists_variableChange_smul_eq_of_iso_projModel {R : Type u} [CommRing R]
     {W W' : WeierstrassCurve R} [W.IsElliptic] (e : W.projModel ≅ W'.projModel)

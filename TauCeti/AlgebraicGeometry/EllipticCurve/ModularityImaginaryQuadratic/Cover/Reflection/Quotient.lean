@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.FixedFieldQuotient
 public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularityImaginaryQuadratic.Cover.Curve
 import TauCeti.AlgebraicGeometry.EllipticCurve.ModularityImaginaryQuadratic.Cover.Dihedral
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Section
 import TauCeti.FieldTheory.Galois.FixedField
 
 /-!
@@ -25,7 +25,7 @@ dominant `F`-morphism from `C_m` to a regular proper curve that is invariant und
 uniquely through `D`. If `m` is odd and divides `n`, and `2` and `m` are invertible in `F`, then
 `D` has genus `(m - 1) / 2`; for `m = 3` it is a curve of genus one. No root of unity is needed in
 `F`. If `m` is invertible in `F`, the image of the rational point `(O, 1)` of `C_m` is a rational
-point of `D`; if moreover `F` is perfect, then `D` is geometrically integral.
+point of `D`, and `D` is geometrically integral.
 
 ## Main definitions
 
@@ -33,13 +33,15 @@ point of `D`; if moreover `F` is perfect, then `D` is geometrically integral.
 * `WeierstrassCurve.Affine.coverReflectionQuotientFunctionFieldEquiv`: its function field is the
   field of invariants of the reflection.
 * `WeierstrassCurve.Affine.coverReflectionQuotientMap`: the quotient morphism `C_m ⟶ D`.
+* `WeierstrassCurve.Affine.coverReflectionQuotientLift`: the morphism `D ⟶ Z` through which a
+  `w`-invariant morphism `C_m ⟶ Z` factors.
 * `WeierstrassCurve.Affine.coverReflectionQuotientOrigin`: the rational point of `D` below
   `(O, 1)`.
 
 ## Main results
 
-* `WeierstrassCurve.Affine.existsUnique_coverReflectionQuotientMap_comp_eq`: the universal property
-  of `D`.
+* `WeierstrassCurve.Affine.coverReflectionQuotientMap_coverReflectionQuotientLift` and
+  `WeierstrassCurve.Affine.eq_coverReflectionQuotientLift`: the universal property of `D`.
 * `WeierstrassCurve.Affine.two_mul_genus_coverReflectionQuotient` and
   `WeierstrassCurve.Affine.genus_coverReflectionQuotient_eq_one`: the genus of `D`.
 
@@ -105,16 +107,18 @@ theorem coverCurveReflection_coverReflectionQuotientMap :
   comp_fixedFieldQuotientMap _ _ (Subgroup.mem_zpowers _)
     (coverCurveFunctionFieldEquiv_functionFieldMap_coverCurveReflection hgen hy hS hR hnegR)
 
-/-- **The universal property of `C_m / ⟨w⟩`**: every dominant `F`-morphism from `C_m` to a regular
-proper curve that is invariant under the reflection factors uniquely through the quotient morphism,
-by a dominant `F`-morphism. -/
-theorem existsUnique_coverReflectionQuotientMap_comp_eq {Z : RegularProperCurveCat F}
-    (g : coverCurve hgen hy hS hR hnegR ⟶ Z)
-    (hg : coverCurveReflection hgen hy hS hR hnegR ≫ g = g) :
-    ∃! h : coverReflectionQuotient hgen hy hS hR hnegR ⟶ Z,
-      coverReflectionQuotientMap hgen hy hS hR hnegR ≫ h = g := by
-  -- `coverReflectionQuotientMap` is `fixedFieldQuotientMap` for `⟨w⟩`, by definition.
-  refine existsUnique_fixedFieldQuotientMap_comp_eq _ _ g fun σ hσ a ↦ ?_
+section Lift
+
+variable {Z : RegularProperCurveCat F} (g : coverCurve hgen hy hS hR hnegR ⟶ Z)
+  (hg : coverCurveReflection hgen hy hS hR hnegR ≫ g = g)
+
+include hg in
+/-- A morphism invariant under the reflection pulls functions back to invariant functions. -/
+private theorem coverCurveFunctionFieldEquiv_functionFieldMap_of_invariant
+    (σ : L ≃ₐ[F] L) (hσ : σ ∈ Subgroup.zpowers (coverReflection hgen hy hS hR hnegR))
+    (a : Z.toScheme.functionField) :
+    σ (coverCurveFunctionFieldEquiv hgen hy hS hR hnegR (g.hom.functionFieldMap a)) =
+      coverCurveFunctionFieldEquiv hgen hy hS hR hnegR (g.hom.functionFieldMap a) := by
   have hw : coverReflection hgen hy hS hR hnegR
       (coverCurveFunctionFieldEquiv hgen hy hS hR hnegR (g.hom.functionFieldMap a)) =
         coverCurveFunctionFieldEquiv hgen hy hS hR hnegR (g.hom.functionFieldMap a) := by
@@ -122,6 +126,32 @@ theorem existsUnique_coverReflectionQuotientMap_comp_eq {Z : RegularProperCurveC
     simpa [Scheme.Hom.functionFieldMap_comp] using
       congr(coverCurveFunctionFieldEquiv hgen hy hS hR hnegR ($(hg).hom.functionFieldMap a))
   exact (mem_fixedField_iff _ _).1 ((mem_fixedField_zpowers_iff _ _).2 hw) σ hσ
+
+/-- **The factorization through `C_m / ⟨w⟩`** of a dominant `F`-morphism `g` from `C_m` to a regular
+proper curve that is invariant under the reflection. -/
+noncomputable def coverReflectionQuotientLift : coverReflectionQuotient hgen hy hS hR hnegR ⟶ Z :=
+  fixedFieldQuotientLift _ _ g
+    (coverCurveFunctionFieldEquiv_functionFieldMap_of_invariant hgen hy hS hR hnegR g hg)
+
+/-- **The universal property of `C_m / ⟨w⟩`**, existence: a morphism invariant under the reflection
+is the composite of the quotient morphism and `coverReflectionQuotientLift`. -/
+@[reassoc (attr := simp)]
+theorem coverReflectionQuotientMap_coverReflectionQuotientLift :
+    coverReflectionQuotientMap hgen hy hS hR hnegR ≫
+      coverReflectionQuotientLift hgen hy hS hR hnegR g hg = g :=
+  -- The quotient, its map and the lift are the `fixedFieldQuotient` construction for `⟨w⟩`, by
+  -- definition.
+  fixedFieldQuotientMap_fixedFieldQuotientLift ..
+
+/-- **The universal property of `C_m / ⟨w⟩`**, uniqueness: `coverReflectionQuotientLift` is the only
+dominant `F`-morphism through which a morphism invariant under the reflection factors. -/
+theorem eq_coverReflectionQuotientLift {h : coverReflectionQuotient hgen hy hS hR hnegR ⟶ Z}
+    (hh : coverReflectionQuotientMap hgen hy hS hR hnegR ≫ h = g) :
+    h = coverReflectionQuotientLift hgen hy hS hR hnegR g hg :=
+  (cancel_epi (coverReflectionQuotientMap hgen hy hS hR hnegR)).1 <|
+    hh.trans (coverReflectionQuotientMap_coverReflectionQuotientLift hgen hy hS hR hnegR g hg).symm
+
+end Lift
 
 section Genus
 
@@ -163,17 +193,14 @@ theorem coverReflectionQuotientOrigin_over : coverReflectionQuotientOrigin hgen 
   rw [← coverCurveOrigin_coverReflectionQuotientMap, Category.assoc, comp_over,
     coverCurveOrigin_over]
 
-/-- **The quotient `C_m / ⟨w⟩` is geometrically integral** if `F` is perfect and `m` is invertible
-in `F`. -/
-instance [PerfectField F] : GeometricallyIntegral
+/-- **The quotient `C_m / ⟨w⟩` is geometrically integral** if `m` is invertible in `F`: it is
+regular and has a rational point. The field `F` need not be perfect. -/
+instance : GeometricallyIntegral
     ((coverReflectionQuotient hgen hy hS hR hnegR).toScheme ↘ Spec (.of F)) :=
-  have := SmoothOfRelativeDimension.smooth 1
-    ((coverReflectionQuotient hgen hy hS hR hnegR).toScheme ↘ Spec (.of F))
-  -- `coverReflectionQuotient` is `fixedFieldQuotient` for `⟨w⟩`, by definition.
-  Scheme.geometricallyIntegral_of_isIntegrallyClosedIn_functionField _ <|
-    isIntegrallyClosedIn_functionField_fixedFieldQuotient _ _ <|
-      (fixedField _).val.isIntegrallyClosedIn Subtype.val_injective <|
-        isIntegrallyClosedIn_of_pow_eq_coverFunction hgen hy (NeZero.ne _) hS hR hnegR
+  have hs := coverReflectionQuotientOrigin_over hgen hy hS hR hnegR
+  have := (coverReflectionQuotient hgen hy hS hR hnegR).isDiscreteValuationRing_stalk
+    ⟨_, Scheme.IsCurveOver.coheight_section_eq_one F hs⟩
+  Scheme.Hom.geometricallyIntegral_of_section_of_isRegularLocalRing _ hs (IsLocalRing.closedPoint F)
 
 end Genus
 

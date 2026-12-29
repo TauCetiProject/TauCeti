@@ -35,13 +35,16 @@ invariants, is `TauCeti.InvariantQuotient.quotient`; the two are not compared he
   function field is `L ^ H`.
 * `TauCeti.AlgebraicGeometry.RegularProperCurveCat.fixedFieldQuotientMap`: the morphism
   `X ⟶ X / H`.
+* `TauCeti.AlgebraicGeometry.RegularProperCurveCat.fixedFieldQuotientLift`: the morphism
+  `X / H ⟶ Z` through which an `H`-invariant morphism `X ⟶ Z` factors.
 
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.RegularProperCurveCat.comp_fixedFieldQuotientMap`: the quotient
   morphism is invariant.
-* `TauCeti.AlgebraicGeometry.RegularProperCurveCat.existsUnique_fixedFieldQuotientMap_comp_eq`: its
-  universal property.
+* `TauCeti.AlgebraicGeometry.RegularProperCurveCat.fixedFieldQuotientMap_fixedFieldQuotientLift` and
+  `TauCeti.AlgebraicGeometry.RegularProperCurveCat.eq_fixedFieldQuotientLift`: its universal
+  property.
 * `TauCeti.AlgebraicGeometry.RegularProperCurveCat.genus_fixedFieldQuotient`: the genus of `X / H`
   is the genus of `L ^ H`, if `k` is the exact constant field of `L ^ H`.
 
@@ -101,32 +104,38 @@ theorem comp_fixedFieldQuotientMap {f : X ⟶ X} {σ : L ≃ₐ[k] L} (hσ : σ 
   have h := (mem_fixedField_iff H _).1 (fixedFieldQuotientFunctionFieldEquiv e H a).property σ hσ
   simpa [Scheme.Hom.functionFieldMap_comp, hf] using h
 
-/-- **The universal property of `X / H`**: a dominant `k`-morphism from `X` to a regular proper
-curve that pulls functions back to `H`-invariant functions factors uniquely through the quotient
-morphism, by a dominant `k`-morphism. -/
-theorem existsUnique_fixedFieldQuotientMap_comp_eq {Z : RegularProperCurveCat k} (g : X ⟶ Z)
-    (hg : ∀ σ ∈ H, ∀ a, σ (e (g.hom.functionFieldMap a)) = e (g.hom.functionFieldMap a)) :
-    ∃! h : fixedFieldQuotient e H ⟶ Z, fixedFieldQuotientMap e H ≫ h = g := by
-  let φ : Z.toScheme.functionField →ₐ[k] L := e.toAlgHom.comp (g.hom.functionFieldAlgHom k)
-  let ψ : Z.toScheme.functionField →ₐ[k] fixedField H :=
-    φ.codRestrict (fixedField H).toSubalgebra fun a ↦
-      (mem_fixedField_iff H _).2 fun σ hσ ↦ by simpa [φ] using hg σ hσ a
-  have hψ (a : Z.toScheme.functionField) : (ψ a : L) = e (g.hom.functionFieldMap a) :=
-    (φ.coe_codRestrict _ _ a).trans (by simp [φ])
-  have key : fixedFieldQuotientMap e H ≫ homOfAlgHom
-      ((fixedFieldQuotientFunctionFieldEquiv e H).symm.toAlgHom.comp ψ) = g := by
-    refine functionFieldAlgHom_injective <| AlgHom.ext fun a ↦ e.injective ?_
-    simp only [comp_hom, Scheme.Hom.functionFieldAlgHom_comp, functionFieldAlgHom_homOfAlgHom,
-      AlgHom.comp_apply]
-    rw [Scheme.Hom.functionFieldAlgHom_apply, apply_functionFieldMap_fixedFieldQuotientMap]
-    simp [hψ]
-  exact ⟨_, key, fun h hh ↦ (cancel_epi _).1 (hh.trans key.symm)⟩
+section Lift
 
-/-- The exact constant field of `X / H` is `k`, if it is that of the fixed field of `H`. -/
-theorem isIntegrallyClosedIn_functionField_fixedFieldQuotient
-    (hex : IsIntegrallyClosedIn k (fixedField H)) :
-    IsIntegrallyClosedIn k (fixedFieldQuotient e H).toScheme.functionField :=
-  ((fixedFieldQuotientFunctionFieldEquiv e H).isIntegrallyClosedIn).2 hex
+variable {Z : RegularProperCurveCat k} (g : X ⟶ Z)
+  (hg : ∀ σ ∈ H, ∀ a, σ (e (g.hom.functionFieldMap a)) = e (g.hom.functionFieldMap a))
+
+/-- **The factorization through `X / H`** of a dominant `k`-morphism `g` from `X` to a regular
+proper curve that pulls functions back to `H`-invariant functions. -/
+noncomputable def fixedFieldQuotientLift : fixedFieldQuotient e H ⟶ Z :=
+  homOfAlgHom <| (fixedFieldQuotientFunctionFieldEquiv e H).symm.toAlgHom.comp <|
+    (e.toAlgHom.comp (g.hom.functionFieldAlgHom k)).codRestrict (fixedField H).toSubalgebra
+      fun a ↦ (mem_fixedField_iff H _).2 fun σ hσ ↦ by simpa using hg σ hσ a
+
+/-- **The universal property of `X / H`**, existence: an invariant morphism is the composite of the
+quotient morphism and `fixedFieldQuotientLift`. -/
+@[reassoc (attr := simp)]
+theorem fixedFieldQuotientMap_fixedFieldQuotientLift :
+    fixedFieldQuotientMap e H ≫ fixedFieldQuotientLift e H g hg = g := by
+  refine functionFieldAlgHom_injective <| AlgHom.ext fun a ↦ e.injective ?_
+  simp only [fixedFieldQuotientLift, comp_hom, Scheme.Hom.functionFieldAlgHom_comp,
+    functionFieldAlgHom_homOfAlgHom, AlgHom.comp_apply]
+  rw [Scheme.Hom.functionFieldAlgHom_apply, apply_functionFieldMap_fixedFieldQuotientMap]
+  simpa using AlgHom.coe_codRestrict (e.toAlgHom.comp (g.hom.functionFieldAlgHom k))
+    (fixedField H).toSubalgebra _ a
+
+/-- **The universal property of `X / H`**, uniqueness: `fixedFieldQuotientLift` is the only dominant
+`k`-morphism through which an invariant morphism factors. -/
+theorem eq_fixedFieldQuotientLift {h : fixedFieldQuotient e H ⟶ Z}
+    (hh : fixedFieldQuotientMap e H ≫ h = g) : h = fixedFieldQuotientLift e H g hg :=
+  (cancel_epi (fixedFieldQuotientMap e H)).1 <|
+    hh.trans (fixedFieldQuotientMap_fixedFieldQuotientLift e H g hg).symm
+
+end Lift
 
 /-- **The genus of `X / H`** is the genus of the fixed field of `H`, if `k` is the exact constant
 field of that fixed field, for instance if it is that of `X`. -/
