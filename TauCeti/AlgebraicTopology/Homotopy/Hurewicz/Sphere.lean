@@ -351,13 +351,6 @@ identification `Hₙ₊₂(Dⁿ⁺², Sⁿ⁺¹; R) ≅ Hₙ₊₁(Sⁿ⁺¹; R)
 class of the tautological loop `TauCeti.diskBoundaryGenLoop (n + 1)`. -/
 def singularHomologyDiskBoundaryPairHurewiczIso :
     (diskBoundaryPair.{w} (n + 2)).singularHomology R (n + 2) ≅ R :=
-  have : IsIso ((diskBoundaryPair.{w} (n + 2)).singularHomologyδ R (n + 2) (n + 1) rfl) := by
-    have : IsIso ((reducedSingularHomologyι R (n + 1)).app (TopCat.diskBoundary.{w} (n + 2))) := by
-      rw [reducedSingularHomologyι_succ_app]
-      infer_instance
-    rw [← isIso_comp_left_iff (singularHomologyDiskBoundaryPairIso R (n + 2)).inv,
-      singularHomologyDiskBoundaryPairIso_inv_comp_singularHomologyδ]
-    exact IsIso.comp_isIso' inferInstance this
   asIso ((diskBoundaryPair.{w} (n + 2)).singularHomologyδ R (n + 2) (n + 1) rfl) ≪≫
     (asIso (GenLoop.hurewicz R (diskBoundaryGenLoop.{w} (n + 1)))).symm
 

@@ -37,7 +37,7 @@ coefficients in local systems on `X⁺`, which is not proved here.
 
 * `TauCeti.PlusConstruction.isIso_singularHomologyMap_incl`: `X → X⁺` induces isomorphisms on
   singular homology.
-* `TauCeti.PlusConstruction.isZero_singularHomology`: `Hₙ(X⁺, X; R) = 0`.
+* `TauCeti.PlusConstruction.isZero_singularHomology_topPairOf_incl`: `Hₙ(X⁺, X; R) = 0`.
 * `TauCeti.PlusConstruction.hurewicz_attachingSphere_comp_singularHomologyπ`: the attaching
   sphere of a 3-cell has the same class in `H₂(Y, X; R)` as its 2-cell.
 * `TauCeti.PlusConstruction.singularHomologyMap_threeCellPairMap_comp_singularHomologyδ`: the
@@ -73,6 +73,7 @@ variable {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A] (R : A)
 /-- **The attaching sphere of a 3-cell is homologous to its 2-cell relative to `X`**: the image in
 `H₂(Y, X; R)` of the Hurewicz class of `attachingSphere γ i` is the relative Hurewicz class of the
 `i`-th 2-cell, since the two differ by commutators in `π₂(Y, X, x)`. -/
+@[reassoc]
 lemma hurewicz_attachingSphere_comp_singularHomologyπ (i : ι) :
     GenLoop.hurewicz R (attachingSphere γ i) ≫
         (TwoCellAttachment.basedPair γ).pair.singularHomologyπ R 2 =
@@ -90,6 +91,7 @@ lemma hurewicz_attachingSphere_comp_singularHomologyπ (i : ι) :
 
 /-- **Each 3-cell cancels its 2-cell**: the connecting morphism `H₃(X⁺, Y; R) ⟶ H₂(Y, X; R)` of the
 triple sends the class of the `i`-th 3-cell to the relative Hurewicz class of the `i`-th 2-cell. -/
+@[reassoc]
 theorem singularHomologyMap_threeCellPairMap_comp_singularHomologyδ (i : ι) :
     TopPair.singularHomologyMap (threeCellPairMap γ i) R 3 ≫
         (triple γ).singularHomologyδ R 3 2 rfl =
@@ -150,7 +152,8 @@ theorem isIso_singularHomologyδ_triple [T2Space X] [HasExactColimitsOfShape (Di
 
 /-- **The relative homology `Hₙ(X⁺, X; R)` of the plus construction vanishes** in every degree,
 since the 3-cells cancel the 2-cells. -/
-theorem isZero_singularHomology [T2Space X] [HasExactColimitsOfShape (Discrete ι) A] (n : ℕ) :
+theorem isZero_singularHomology_topPairOf_incl [T2Space X]
+    [HasExactColimitsOfShape (Discrete ι) A] (n : ℕ) :
     IsZero ((TopPair.of (TopCat.ofHom (incl γ))
       (isClosedEmbedding_incl γ).isEmbedding).singularHomology R n) := by
   rw [← totalPair_obj_triple]
@@ -158,11 +161,11 @@ theorem isZero_singularHomology [T2Space X] [HasExactColimitsOfShape (Discrete �
   -- By definition, the inner and outer pairs of `triple γ` are those of the two cell attachments.
   have h₂ {k : ℕ} (hk : k ≠ 2) :
       IsZero ((TopTriple.innerPair.obj (triple γ)).singularHomology R k) :=
-    (TwoCellAttachment.attachCells γ).isZero_singularHomology_of_ne _ R
+    (TwoCellAttachment.attachCells γ).isZero_singularHomology_topPairOf_of_ne _ R
       (TwoCellAttachment.attachCellsEquiv γ).symm hk
   have h₃ {k : ℕ} (hk : k ≠ 3) :
       IsZero ((TopTriple.outerPair.obj (triple γ)).singularHomology R k) :=
-    (attachCells γ).isZero_singularHomology_of_ne _ R (attachCellsEquiv γ).symm hk
+    (attachCells γ).isZero_singularHomology_topPairOf_of_ne _ R (attachCellsEquiv γ).symm hk
   refine ((triple γ).singularHomology_exact_total R n).isZero_X₂ ?_ ?_
   · obtain rfl | hn := eq_or_ne n 2
     · exact (cancel_epi ((triple γ).singularHomologyδ R 3 2 rfl)).1
@@ -182,7 +185,8 @@ theorem isIso_singularHomologyMap_incl [T2Space X] [HasExactColimitsOfShape (Dis
   rw [singularHomologyFunctor_obj_map]
   exact (TopPair.of (TopCat.ofHom (incl γ))
     (isClosedEmbedding_incl γ).isEmbedding).isIso_homologyMap_map_of_isZero R
-      (isZero_singularHomology R γ (n + 1)) (isZero_singularHomology R γ n)
+      (isZero_singularHomology_topPairOf_incl R γ (n + 1))
+      (isZero_singularHomology_topPairOf_incl R γ n)
 
 end PlusConstruction
 

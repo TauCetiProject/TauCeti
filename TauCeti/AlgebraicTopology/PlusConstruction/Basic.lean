@@ -46,6 +46,8 @@ fewer cells.
   of `Y`.
 * `TauCeti.PlusConstruction.threeCell`: the characteristic maps of the 3-cells.
 * `TauCeti.PlusConstruction.attachCells`: `X⁺` is obtained from `Y` by attaching 3-disks.
+* `TauCeti.PlusConstruction.lift`: the map out of `X⁺` given by compatible maps on `Y` and on the
+  3-cells.
 * `TauCeti.PlusConstruction.triple`: the triple `X ⊆ Y ⊆ X⁺`.
 * `TauCeti.PlusConstruction.threeCellPairMap`: the 3-cells as maps of pairs `(D³, S²) ⟶ (X⁺, Y)`.
 * `TauCeti.PlusConstruction.quotientMulEquiv`: the isomorphism `π₁(X, x) ⧸ P ≃* π₁(X⁺, x)`.
@@ -55,8 +57,10 @@ fewer cells.
 ## Main results
 
 * `TauCeti.PlusConstruction.isClosedEmbedding_incl`: `X` is a closed subspace of `X⁺`.
-* `TauCeti.PlusConstruction.hom_ext`, `TauCeti.PlusConstruction.exists_comp_twoCellIncl_eq_iff`:
-  uniqueness and existence of extensions of maps from `Y` to `X⁺`.
+* `TauCeti.PlusConstruction.hom_ext`: maps out of `X⁺` are determined by their restrictions to `Y`
+  and to the 3-cells.
+* `TauCeti.PlusConstruction.exists_comp_twoCellIncl_eq_iff`: a map out of `Y` extends over the
+  3-cells exactly when its composite with every attaching map is nullhomotopic.
 * `TauCeti.PlusConstruction.surjective_map_incl`, `TauCeti.PlusConstruction.ker_map_incl`: the map
   on fundamental groups is surjective with kernel `P`.
 * `TauCeti.PlusConstruction.ker_map_incl_subgroupLoops`: every perfect normal subgroup is the kernel
@@ -172,6 +176,27 @@ def attachCellsEquiv : (attachCells γ).ι ≃ ι :=
 lemma attachCells_cell (i : ι) :
     (attachCells γ).cell ((attachCellsEquiv γ).symm i) = threeCell γ i :=
   cellAttachmentAttachCells_cell (attachingMap γ) i
+
+section Lift
+
+variable {Z : TopCat.{u}} (f : TopCat.of (TwoCellAttachment γ) ⟶ Z)
+  (F : ι → (TopCat.disk.{u} 3 ⟶ Z))
+  (h : ∀ i, attachingMap γ i ≫ f = TopCat.diskBoundaryInclusion 3 ≫ F i)
+
+/-- The map out of the plus construction given by a map on the space `Y` with the 2-cells attached
+and compatible maps on the 3-cells. -/
+def lift : TopCat.of (PlusConstruction γ) ⟶ Z :=
+  cellAttachmentLift (attachingMap γ) f F h
+
+@[reassoc (attr := simp)]
+theorem twoCellIncl_lift : TopCat.ofHom (twoCellIncl γ) ≫ lift γ f F h = f :=
+  cellAttachmentIncl_lift (attachingMap γ) f F h
+
+@[reassoc (attr := simp)]
+theorem threeCell_lift (i : ι) : threeCell γ i ≫ lift γ f F h = F i :=
+  cellAttachmentCell_lift (attachingMap γ) f F h i
+
+end Lift
 
 variable {γ} in
 /-- Two maps out of the plus construction are equal if they agree on the space `Y` with the 2-cells

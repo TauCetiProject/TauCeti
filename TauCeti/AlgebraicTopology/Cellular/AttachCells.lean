@@ -27,7 +27,8 @@ skeleta in dimension `n` is `(Y, X)`, so these are the statements about cellular
 
 ## Main results
 
-* `HomotopicalAlgebra.AttachCells.isZero_singularHomology_of_ne`: `Hₖ(Y, X; R) = 0` for `k ≠ n`.
+* `HomotopicalAlgebra.AttachCells.isZero_singularHomology_topPairOf_of_ne`:
+  `Hₖ(Y, X; R) = 0` for `k ≠ n`.
 * `HomotopicalAlgebra.AttachCells.isIso_sigmaDesc_singularHomologyMap`: the characteristic maps
   induce an isomorphism from the coproduct of the homology of the disk pairs onto `Hₙ(Y, X; R)`.
 
@@ -121,7 +122,7 @@ variable {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A] (R : A)
 `Y` is obtained from `X` by attaching `n`-disks along `f`, then `Hₖ(Y, X; R) = 0` for `k ≠ n`.
 Coproducts indexed by the cells, or by a type `ι` in bijection `e` with them, must be exact in the
 coefficient category. -/
-theorem isZero_singularHomology_of_ne {ι : Type w} (e : ι ≃ c.ι)
+theorem isZero_singularHomology_topPairOf_of_ne {ι : Type w} (e : ι ≃ c.ι)
     [HasExactColimitsOfShape (Discrete ι) A] {k : ℕ} (hk : k ≠ n) :
     IsZero ((TopPair.of f hf).singularHomology R k) := by
   let := c.relCWComplex

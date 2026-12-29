@@ -85,9 +85,14 @@ lemma boundary_cellRelGenLoop (i : ι) :
     RelGenLoop.boundary (cellRelGenLoop γ i) = (genLoopEquivOfUnique (Fin 1)).symm (γ i) := by
   ext t
   rw [RelGenLoop.boundary_apply_eq_iff, cellRelGenLoop_apply]
+  -- The value of the loop at `t` is `γ i (t 0)`, and the map of `basedPair γ` is `incl γ`, by
+  -- definition.
   exact cell_apply_zero i (t 0)
 
-/-- The boundary of the class of the `i`-th cell is the class of `γ i`. -/
+/-- The boundary of the class of the `i`-th cell is the class of `γ i`. As a `simp` lemma this takes
+precedence over `RelHomotopyGroup.boundaryFundamentalGroupHom_mk`, after which `simp` does not reach
+the class of `γ i`. -/
+@[simp high]
 lemma boundaryFundamentalGroupHom_mk_cellRelGenLoop (i : ι) :
     RelHomotopyGroup.boundaryFundamentalGroupHom (.mk (cellRelGenLoop γ i)) =
       FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk (γ i)) := by

@@ -80,6 +80,7 @@ lemma cellPairMap_snd (i : ι) : TopPair.Hom.snd (cellPairMap γ i) = attachingM
 
 /-- The relative Hurewicz class of the `i`-th cell is the image of the generator of `H₂(D², S¹; R)`
 under the characteristic map of the cell. -/
+@[reassoc]
 lemma hurewicz_cellRelGenLoop (i : ι) :
     RelGenLoop.hurewicz R (cellRelGenLoop γ i) =
       (singularHomologyDiskBoundaryPairIso R 2).inv ≫
