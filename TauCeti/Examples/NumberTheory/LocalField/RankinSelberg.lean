@@ -58,7 +58,7 @@ theorem localIntegral_dirac (h : 1 + 0 < 2) : localIntegral h
     rw [show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by norm_num, ← Complex.ofReal_cpow four_pos.le,
       ← Real.sqrt_eq_rpow, show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq two_pos.le]
     norm_num
-  rw [localIntegral_two_one _ h _ _ fun _ ↦ 3, integral_dirac, distribHaarChar_mk0 four_pos,
+  rw [localIntegral_eq_integral_units _ h _ _ fun _ ↦ 3, integral_dirac, distribHaarChar_mk0 four_pos,
     show (1 - 1 / 2 : ℂ) = 1 / 2 by norm_num, h4]
   norm_num
 

@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.IsPerfect
 public import TauCeti.Algebra.Colimit.Abelianization
 public import TauCeti.Algebra.Colimit.CommonStage
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 
 /-!
@@ -67,6 +68,8 @@ the centralizer of `E_∞(A)`, and with it the center of `GL_∞(A)`, is trivial
 * `TauCeti.stabilizeGL_apply`, `TauCeti.coe_stabilizeGL_apply`: block and entry formulas for a
   stabilized matrix.
 * `TauCeti.coe_stabilizeGL_mem_unitary`: stabilization preserves unitary matrices.
+* `TauCeti.stabilizeGL_mem_upperUnitriangularGroup`: stabilization preserves upper-unitriangular
+  matrices.
 * `Function.Embedding.extendGL_castLEEmb`: stabilization is extension by the identity along the
   inclusion `Fin m ↪ Fin n` of the first `m` indices.
 * `TauCeti.stabilizeGL_extendGL_succEmb`: the stabilization `g ↦ diag(g, 1)` commutes with the
@@ -164,6 +167,14 @@ theorem coe_stabilizeGL_mem_unitary [StarRing A] {m n : ℕ} (h : m ≤ n) {u : 
     (stabilizeGL A h u : Matrix (Fin n) (Fin n) A) ∈ unitary _ := by
   rw [stabilizeGL_apply, Equiv.coe_reindexGL, coe_fromBlocksGL, ← reindex_apply]
   exact (reindex_fromBlocks_zero_zero_mem_unitary_iff _).2 ⟨hu, one_mem _⟩
+
+/-- Stabilization sends upper-unitriangular matrices to upper-unitriangular matrices. -/
+theorem stabilizeGL_mem_upperUnitriangularGroup {m n : ℕ} (h : m ≤ n) {u : GL (Fin m) A}
+    (hu : u ∈ upperUnitriangularGroup (Fin m) A) :
+    stabilizeGL A h u ∈ upperUnitriangularGroup (Fin n) A := by
+  rw [UpperUnitriangularGroup.mem_iff, isUpperUnitriangular_def] at hu ⊢
+  refine ⟨fun i j hij ↦ ?_, fun i ↦ ?_⟩ <;> rw [coe_stabilizeGL_apply] <;> split_ifs
+  exacts [hu.1 hij, one_apply_ne (ne_of_gt hij), hu.2 _, one_apply_eq i]
 
 /-- Stabilization to the same size is the identity. -/
 @[simp]

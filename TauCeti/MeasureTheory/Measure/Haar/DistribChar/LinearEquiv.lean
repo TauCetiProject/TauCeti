@@ -19,7 +19,8 @@ import TauCeti.Topology.Algebra.Module.ModuleTopology
 `LinearEquiv.map_addHaar_eq_smul` computes the pushforward of additive Haar measure under
 a linear automorphism of a finite-dimensional vector space over a locally compact second
 countable field, with the module topology and its Borel measurable structure: the scaling
-factor is the Haar character of the inverse determinant.
+factor is the Haar character of the inverse determinant. The corresponding change of variables in
+an integral is `LinearEquiv.integral_comp_addHaar`.
 `LinearEquiv.measurePreserving_addHaar_of_distribHaarChar_det_eq_one` gives invariance when the
 determinant has Haar character one, in particular when it squares to one by
 `LinearEquiv.measurePreserving_addHaar_of_det_sq_eq_one`.
@@ -78,6 +79,17 @@ theorem map_addHaar_eq_smul (e : V ≃ₗ[K] V) (μ : Measure V) [μ.IsAddHaarMe
     ← Measure.map_map (measurable_const_smul g) c.continuous.measurable]
   exact hg
 
+/-- **Change of variables for a linear automorphism**: substituting `e x` for `x` in an integral with
+respect to an additive Haar measure divides it by the Haar character of the determinant of `e`. -/
+theorem integral_comp_addHaar {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (e : V ≃ₗ[K] V) (μ : Measure V) [μ.IsAddHaarMeasure] (f : V → E) :
+    ∫ x, f (e x) ∂μ = (distribHaarChar K e.det)⁻¹ • ∫ x, f x ∂μ := by
+  rw [← map_inv, ← integral_smul_nnreal_measure, ← map_addHaar_eq_smul]
+  simpa only [ContinuousLinearEquiv.coe_toHomeomorph,
+    LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology] using
+    (e.toContinuousLinearEquivOfIsModuleTopology.toHomeomorph.measurableEmbedding.integral_map
+      f).symm
+
 /-- A linear automorphism whose determinant has Haar character one preserves additive Haar
 measure on a finite-dimensional vector space over a locally compact second countable field,
 with the module topology and its Borel measurable structure. -/
@@ -103,21 +115,6 @@ namespace Matrix.GeneralLinearGroup
 
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
 
-/-- Right multiplication by `g` on `m × n` matrices acts by `g` on each of the `m` rows, so its
-determinant is `(det g) ^ m`. -/
-private theorem det_mulRightMatrixLinearEquiv {R : Type*} [CommRing R] (g : GL n R) :
-    LinearEquiv.det (mulRightMatrixLinearEquiv m R g) = det g ^ Fintype.card m := by
-  let e := Matrix.ofLinearEquiv (m := m) (n := n) (α := R) R
-  have h : (mulRightMatrixLinearEquiv m R g : Matrix m n R →ₗ[R] Matrix m n R) =
-      e.toLinearMap ∘ₗ (LinearMap.pi fun i ↦
-        Matrix.vecMulLinear (g : Matrix n n R) ∘ₗ LinearMap.proj i) ∘ₗ e.symm.toLinearMap :=
-    LinearMap.ext fun X ↦ Matrix.ext fun i j ↦ by
-      simp [e, Matrix.mul_apply_eq_vecMul, Matrix.row_def]
-  refine Units.ext ?_
-  rw [LinearEquiv.coe_det, h, LinearMap.det_conj, LinearMap.det_pi, Finset.prod_const,
-    Finset.card_univ, ← Matrix.mulVecLin_transpose, Matrix.det_mulVecLin, Matrix.det_transpose,
-    Units.val_pow_eq_pow_val, val_det_apply]
-
 variable [MeasurableSpace (Matrix m n K)] [BorelSpace (Matrix m n K)]
 
 /-- Right multiplication by `g ∈ GLₙ(K)` pushes an additive Haar measure on the `m × n` matrices
@@ -135,15 +132,8 @@ theorem integral_comp_mul_right_addHaar {E : Type*} [NormedAddCommGroup E] [Norm
     (g : GL n K) (μ : Measure (Matrix m n K)) [μ.IsAddHaarMeasure] (f : Matrix m n K → E) :
     ∫ x, f (x * (g : Matrix n n K)) ∂μ =
       (distribHaarChar K (det g) ^ Fintype.card m)⁻¹ • ∫ x, f x ∂μ := by
-  let e : Matrix m n K ≃ₜ Matrix m n K :=
-    { toFun x := x * (g : Matrix n n K)
-      invFun x := x * ((g⁻¹ : GL n K) : Matrix n n K)
-      left_inv x := by simp [Matrix.mul_assoc]
-      right_inv x := by simp [Matrix.mul_assoc]
-      continuous_toFun := continuous_id.matrix_mul continuous_const
-      continuous_invFun := continuous_id.matrix_mul continuous_const }
-  rw [← integral_smul_nnreal_measure, ← map_mul_right_addHaar]
-  exact (e.toMeasurableEquiv.measurableEmbedding.integral_map f).symm
+  simpa only [mulRightMatrixLinearEquiv_apply, det_mulRightMatrixLinearEquiv, map_pow] using
+    (mulRightMatrixLinearEquiv m K g).integral_comp_addHaar μ f
 
 end Matrix.GeneralLinearGroup
 

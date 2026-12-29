@@ -19,9 +19,9 @@ Rankin–Selberg integrals with a factor `GL₁` are integrals over `Fˣ`.
 
 * For `GL₂ × GL₁`, a function `W` on `GL₂(F)` and a quasi-character `χ` of `Fˣ`, the integral is
   `∫_{Fˣ} W(diag(a, 1)) χ(a) |a| ^ (s - 1/2) dˣa`, the local integral of the Hecke and
-  Jacquet–Langlands theory (`TauCeti.RankinSelberg.localIntegral_two_one`).
+  Jacquet–Langlands theory (`TauCeti.RankinSelberg.localIntegral_eq_integral_units`).
 * For `GL₁ × GL₁` and quasi-characters `χ₁`, `χ₂`, it is Tate's local zeta integral of `χ₁ χ₂` and
-  `Φ` (`TauCeti.RankinSelberg.equalRankIntegral_one`).
+  `Φ` (`TauCeti.RankinSelberg.equalRankIntegral_eq_localZetaIntegral`).
 
 ## References
 
@@ -43,7 +43,8 @@ namespace TauCeti.RankinSelberg
 variable {F : Type*} [Field F]
 
 /-- The representative of a coset of the trivial group `N ⊆ GL₁(F)` is its only element. -/
-private theorem out_mk_one (g : GL (Fin 1) F) :
+@[simp]
+theorem out_mk_fin_one (g : GL (Fin 1) F) :
     (Quotient.mk _ g : UnipotentQuotient F 1).out = g := by
   obtain ⟨u, hu⟩ := TauCeti.MulAction.exists_smul_out_eq
     (G := upperUnitriangularGroup (Fin 1) F) (y := g) rfl
@@ -56,7 +57,7 @@ variable [TopologicalSpace F] [MeasurableSpace F] [BorelSpace Fˣ]
 private theorem measurable_uniqueContinuousMulEquiv_out : Measurable fun q : UnipotentQuotient F 1 ↦
     GeneralLinearGroup.uniqueContinuousMulEquiv (Fin 1) F q.out :=
   measurable_from_quotient.2 <| by
-    simpa only [Function.comp_def, Quotient.mk''_eq_mk, out_mk_one] using
+    simpa only [Function.comp_def, Quotient.mk''_eq_mk, out_mk_fin_one] using
       (map_continuous (GeneralLinearGroup.uniqueContinuousMulEquiv (Fin 1) F)).measurable
 
 variable (F) in
@@ -65,23 +66,36 @@ variable (F) in
 def unitsEquivUnipotentQuotient : Fˣ ≃ᵐ UnipotentQuotient F 1 where
   toFun a := Quotient.mk _ ((GeneralLinearGroup.uniqueContinuousMulEquiv (Fin 1) F).symm a)
   invFun q := GeneralLinearGroup.uniqueContinuousMulEquiv (Fin 1) F q.out
-  left_inv a := by simp only [out_mk_one, ContinuousMulEquiv.apply_symm_apply]
+  left_inv a := by simp only [out_mk_fin_one, ContinuousMulEquiv.apply_symm_apply]
   right_inv q := by simp only [ContinuousMulEquiv.symm_apply_apply, Quotient.out_eq]
   measurable_toFun := measurable_quotient_mk''.comp (map_continuous _).measurable
   measurable_invFun := measurable_uniqueContinuousMulEquiv_out
 
+/-- The coset of the `1 × 1` matrix `a`. -/
 @[simp]
+theorem unitsEquivUnipotentQuotient_apply (a : Fˣ) :
+    unitsEquivUnipotentQuotient F a =
+      Quotient.mk _ ((GeneralLinearGroup.uniqueContinuousMulEquiv (Fin 1) F).symm a) :=
+  (rfl)
+
+/-- The inverse sends a coset to the entry of its only element. -/
+@[simp]
+theorem unitsEquivUnipotentQuotient_symm_apply (q : UnipotentQuotient F 1) :
+    (unitsEquivUnipotentQuotient F).symm q =
+      GeneralLinearGroup.uniqueContinuousMulEquiv (Fin 1) F q.out :=
+  (rfl)
+
 theorem out_unitsEquivUnipotentQuotient (a : Fˣ) :
     (unitsEquivUnipotentQuotient F a).out =
       (GeneralLinearGroup.uniqueContinuousMulEquiv (Fin 1) F).symm a :=
-  out_mk_one _
+  out_mk_fin_one _
 
 variable [IsTopologicalRing F] [LocallyCompactSpace F] (ν : Measure Fˣ)
 
 /-- **The integral of `GL₂ × GL₁`** is
 `∫_{Fˣ} W(diag(a, 1)) χ(a) |a| ^ (s - 1/2) dν(a)`, times the mass of the space of `0 × 1` matrices,
 which is a point. -/
-theorem localIntegral_two_one (h : 1 + 0 < 2) [MeasurableSpace (Matrix (Fin 0) (Fin 1) F)]
+theorem localIntegral_eq_integral_units (h : 1 + 0 < 2) [MeasurableSpace (Matrix (Fin 0) (Fin 1) F)]
     (μ : Measure (Matrix (Fin 0) (Fin 1) F)) (W : GL (Fin 2) F → ℂ) (χ : Fˣ → ℂ) (s : ℂ) :
     localIntegral h (ν.map (unitsEquivUnipotentQuotient F)) μ W
         (fun g ↦ χ (GeneralLinearGroup.det g)) s =
@@ -100,7 +114,7 @@ theorem localIntegral_two_one (h : 1 + 0 < 2) [MeasurableSpace (Matrix (Fin 0) (
 /-- **The integral of `GL₁ × GL₁` is Tate's local zeta integral**: for quasi-characters `χ₁` and
 `χ₂` of `Fˣ`, a function `Φ` on `F` and the normalized absolute value `a` of `F`, it is
 `∫_{Fˣ} Φ(x) (χ₁ χ₂)(x) a(x) ^ s dν(x)`. -/
-theorem equalRankIntegral_one {a : F → ℝ}
+theorem equalRankIntegral_eq_localZetaIntegral {a : F → ℝ}
     (ha : ∀ x : Fˣ, a x = distribHaarChar F x) (χ₁ χ₂ : Fˣ →ₜ* ℂˣ) (Φ : (Fin 1 → F) → ℂ) (s : ℂ) :
     equalRankIntegral (ν.map (unitsEquivUnipotentQuotient F))
         (fun g ↦ χ₁ (GeneralLinearGroup.det g)) (fun g ↦ χ₂ (GeneralLinearGroup.det g)) Φ s =
@@ -109,13 +123,11 @@ theorem equalRankIntegral_one {a : F → ℝ}
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   have hrow : (((GeneralLinearGroup.uniqueContinuousMulEquiv (Fin 1) F).symm x : GL (Fin 1) F) :
       Matrix (Fin 1) (Fin 1) F).row (Fin.last 0) = fun _ ↦ (x : F) := by
-    rw [GeneralLinearGroup.coe_uniqueContinuousMulEquiv_symm_apply]
-    rfl
-  have hout : (unitsEquivUnipotentQuotient F x : UnipotentQuotient F (0 + 1)).out =
-      (GeneralLinearGroup.uniqueContinuousMulEquiv (Fin 1) F).symm x :=
-    out_unitsEquivUnipotentQuotient x
+    funext i
+    rw [GeneralLinearGroup.coe_uniqueContinuousMulEquiv_symm_apply, Matrix.row_apply,
+      Matrix.of_apply]
   dsimp only
-  rw [equalRankIntegrand_def, absDet_apply, hout,
+  rw [equalRankIntegrand_def, absDet_apply, out_unitsEquivUnipotentQuotient,
     GeneralLinearGroup.det_uniqueContinuousMulEquiv_symm (m := Fin 1),
     hrow, ha, mul_apply, Units.val_mul]
   ring

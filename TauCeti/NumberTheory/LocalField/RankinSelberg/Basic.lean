@@ -205,23 +205,9 @@ theorem IsWhittakerFunction.mul_apply_mul {m : ℕ} {W' : GL (Fin (m + 1)) R →
     (g : GL (Fin (n + 1)) R) (g' : GL (Fin (m + 1)) R) :
     W (stabilizeGL R h u * g) * W' (u * g') = W g * W' g' := by
   have hu := hW ⟨_, stabilizeGL_mem_upperUnitriangularGroup h u.property⟩ g
-  rw [UpperUnitriangularGroup.adjacentChar_stabilizeGL] at hu
+  rw [UpperUnitriangularGroup.adjacentChar_stabilizeGL, Pi.one_comp] at hu
   rw [hu, hW', mul_mul_mul_comm, UpperUnitriangularGroup.adjacentChar_mul_adjacentChar_inv,
     one_mul]
-
-/-- Left multiplication by an upper-unitriangular matrix does not change the last row. -/
-theorem row_last_coe_mul (u : upperUnitriangularGroup (Fin (n + 1)) R) (g : GL (Fin (n + 1)) R) :
-    ((u * g : GL (Fin (n + 1)) R) : Matrix (Fin (n + 1)) (Fin (n + 1)) R).row (Fin.last n) =
-      (g : Matrix (Fin (n + 1)) (Fin (n + 1)) R).row (Fin.last n) := by
-  have hu : ((u : GL (Fin (n + 1)) R) : Matrix (Fin (n + 1)) (Fin (n + 1)) R).row (Fin.last n) =
-      Pi.single (Fin.last n) 1 := by
-    funext i
-    rcases (Fin.le_last i).lt_or_eq with hi | rfl
-    · rw [Pi.single_eq_of_ne hi.ne]
-      exact UpperUnitriangularGroup.isUpperTriangular u hi
-    · rw [Pi.single_eq_same]
-      exact UpperUnitriangularGroup.apply_diag u _
-  rw [Units.val_mul, Matrix.row_mul_eq_vecMul_row, hu, Matrix.single_one_vecMul]
 
 end Whittaker
 

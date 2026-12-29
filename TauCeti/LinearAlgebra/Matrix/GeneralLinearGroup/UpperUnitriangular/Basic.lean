@@ -38,6 +38,8 @@ matrices whose entries above the diagonal are supported on a prescribed set of p
 * `TauCeti.UpperUnitriangularGroup.mul_apply_of_covBy`: for a covering pair `i ⋖ j`, the
   `(i, j)` entry of a product is the sum of the entries of the factors;
   `TauCeti.UpperUnitriangularGroup.inv_apply_of_covBy` is the corresponding inverse entry.
+* `TauCeti.UpperUnitriangularGroup.row_coe_mul_of_isTop`: left multiplication by an element of
+  `Uₙ(R)` keeps the last row.
 * `TauCeti.UpperUnitriangularGroup.map`: base change along a ring homomorphism.
 * `OrderIso.reindexUpperUnitriangularGroup`: order-preserving reindexing as a group isomorphism.
 * `TauCeti.UpperUnitriangularGroup.isUnipotent_toLin`: the natural representation of every
@@ -267,6 +269,11 @@ theorem coe_mulVec_apply_of_isTop (g : upperUnitriangularGroup m R) (v : m → R
   rcases eq_or_ne k j with rfl | hk
   · rw [apply_diag, Matrix.one_apply_eq]
   · rw [isUpperTriangular g ((hj k).lt_of_ne hk), Matrix.one_apply_ne hk.symm]
+
+/-- Left multiplication by an element of `Uₙ(R)` does not change the row at a greatest index. -/
+theorem row_coe_mul_of_isTop (g : upperUnitriangularGroup m R) (h : GL m R) {j : m}
+    (hj : IsTop j) : ((g * h : GL m R) : Matrix m m R).row j = (h : Matrix m m R).row j :=
+  funext fun k ↦ coe_mulVec_apply_of_isTop g ((h : Matrix m m R).col k) hj
 
 end Ring
 

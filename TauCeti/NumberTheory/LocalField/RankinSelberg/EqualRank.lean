@@ -98,7 +98,8 @@ theorem equalRankIntegrand_coe_mul {ψ : AddChar F ℂ} {W W' : GL (Fin (n + 1))
     equalRankIntegrand W W' Φ s (u * g) = equalRankIntegrand W W' Φ s g := by
   have hWW' := hW.mul_apply_mul hW' le_rfl u g g
   rw [stabilizeGL_refl, MonoidHom.id_apply] at hWW'
-  rw [equalRankIntegrand_def, equalRankIntegrand_def, hWW', row_last_coe_mul, map_mul,
+  rw [equalRankIntegrand_def, equalRankIntegrand_def, hWW',
+    UpperUnitriangularGroup.row_coe_mul_of_isTop u g Fin.le_last, map_mul,
     absDet_coe_upperUnitriangularGroup, one_mul]
 
 /-! ### The integral -/

@@ -18,14 +18,16 @@ import TauCeti.Topology.Algebra.Group.Conjugacy
 # The general linear group and its upper-unitriangular subgroup are unimodular
 
 Let `K` be a locally compact Hausdorff field. The modular characters of `GLₙ(K)` and of its subgroup
-`N` of upper-unitriangular matrices are trivial. Consequently there is a nonzero measure on
-`N \ GLₙ(K)` that is finite on compact sets and invariant under right translation by `GLₙ(K)`, which
-is unique up to scaling by `Subgroup.exists_eq_smul_quotientMeasure`.
+`N` of upper-unitriangular matrices are trivial. Consequently, if `K` is moreover
+second countable, as every local field is, and `GLₙ(K)` carries its Borel measurable structure, there
+is a nonzero measure on `N \ GLₙ(K)` that is finite on compact sets and invariant under right
+translation by `GLₙ(K)`. It is unique up to scaling by `Subgroup.exists_eq_smul_quotientMeasure`.
 
 The modular character of `GLₙ(K)` is trivial on commutators, hence on matrices of determinant one if
 `K` has more than two elements, and on the centre; and `gⁿ` is the product of a scalar matrix and a
 matrix of determinant one. That of `N` is invariant under conjugation by diagonal matrices, which
-rescales the transvections generating `N`. For a field with two elements both groups are finite.
+rescales the transvections generating `N`. The proofs use this for infinite `K`: for a finite field
+both groups are finite.
 
 ## Main results
 
@@ -45,15 +47,6 @@ open Matrix MeasureTheory Measure
 
 open scoped NNReal
 
-/-- A field without elements other than `0` and `1` is finite. -/
-private theorem exists_ne_zero_ne_one_or_finite (K : Type*) [Field K] :
-    (∃ a : K, a ≠ 0 ∧ a ≠ 1) ∨ Finite K := by
-  by_cases h : ∃ a : K, a ≠ 0 ∧ a ≠ 1
-  · exact .inl h
-  · push Not at h
-    exact .inr <| Set.finite_univ_iff.1 <| (Set.toFinite {0, 1}).subset fun a _ ↦ by
-      simpa [or_iff_not_imp_left] using h a
-
 variable {K : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K] [LocallyCompactSpace K]
   [T2Space K]
 
@@ -63,8 +56,13 @@ theorem Matrix.GeneralLinearGroup.modularCharacter_eq_one {ι : Type*} [Fintype 
   ext g : 1
   rcases isEmpty_or_nonempty ι with hι | hι
   · rw [Subsingleton.elim g 1, map_one, map_one]
-  rcases exists_ne_zero_ne_one_or_finite K with ⟨a, ha₀, ha₁⟩ | hK
-  · have hpow : modularCharacter g ^ Fintype.card ι = 1 := by
+  rcases finite_or_infinite K with hK | hK
+  · exact TauCeti.modularCharacter_eq_one_of_mem_of_isCompact (K := ⊤) (Set.toFinite _).isCompact
+      (Subgroup.mem_top g)
+  · classical
+    obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset ({0, 1} : Finset K)
+    obtain ⟨ha₀, ha₁⟩ : a ≠ 0 ∧ a ≠ 1 := by simpa using ha
+    have hpow : modularCharacter g ^ Fintype.card ι = 1 := by
       let z : GL ι K := GeneralLinearGroup.scalar ι (GeneralLinearGroup.det g)
       have hz : modularCharacter z = 1 :=
         TauCeti.modularCharacter_eq_one_of_mem_center (TauCeti.scalar_mem_center _)
@@ -77,8 +75,6 @@ theorem Matrix.GeneralLinearGroup.modularCharacter_eq_one {ι : Type*} [Fintype 
       rwa [MonoidHom.coe_toHomUnits, Units.val_one, map_mul, map_inv, hz, inv_one, mul_one,
         map_pow] at h
     exact (pow_eq_one_iff_of_nonneg zero_le Fintype.card_ne_zero).1 hpow
-  · exact TauCeti.modularCharacter_eq_one_of_mem_of_isCompact (K := ⊤) (Set.toFinite _).isCompact
-      (Subgroup.mem_top g)
 
 namespace TauCeti.UpperUnitriangularGroup
 
@@ -115,16 +111,20 @@ private theorem modularCharacter_transvection {n : ℕ} {a : K} (ha₀ : a ≠ 0
 /-- **The group of upper-unitriangular matrices over a locally compact field is unimodular.** -/
 theorem modularCharacter_eq_one {n : ℕ} :
     (modularCharacter : upperUnitriangularGroup (Fin n) K →* ℝ≥0) = 1 := by
-  rcases exists_ne_zero_ne_one_or_finite K with ⟨a, ha₀, ha₁⟩ | hK
-  · refine MonoidHom.eq_of_eqOn_dense (s := superdiagonalTransvections 1) ?_ fun g hg ↦ ?_
-    · rw [← superdiagonalSubgroup_eq_closure, superdiagonalSubgroup_one]
-    · obtain ⟨i, j, hij, -, c, rfl⟩ := mem_superdiagonalTransvections_iff.1 hg
-      exact modularCharacter_transvection ha₀ ha₁ hij c
+  rcases finite_or_infinite K with hK | hK
   · ext g : 1
     exact TauCeti.modularCharacter_eq_one_of_mem_of_isCompact (K := ⊤) (Set.toFinite _).isCompact
       (Subgroup.mem_top g)
-/-- **The invariant measure on `N \ GLₙ(K)`**: there is a nonzero measure on the space of cosets
-`N x` that is finite on compact sets and invariant under the right translations `N x ↦ N (x g)`. -/
+  · classical
+    obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset ({0, 1} : Finset K)
+    obtain ⟨ha₀, ha₁⟩ : a ≠ 0 ∧ a ≠ 1 := by simpa using ha
+    refine MonoidHom.eq_of_eqOn_dense (s := superdiagonalTransvections 1) ?_ fun g hg ↦ ?_
+    · rw [← superdiagonalSubgroup_eq_closure, superdiagonalSubgroup_one]
+    · obtain ⟨i, j, hij, -, c, rfl⟩ := mem_superdiagonalTransvections_iff.1 hg
+      exact modularCharacter_transvection ha₀ ha₁ hij c
+
+/-- **The invariant measure on `N \ GLₙ(K)`**: for a second countable locally compact Hausdorff field
+`K`, such as a local field, there is a nonzero measure on the space of cosets `N x` that is finite on compact sets and invariant under the right translations `N x ↦ N (x g)`. -/
 theorem exists_smulInvariantMeasure [SecondCountableTopology K] (n : ℕ)
     [MeasurableSpace (GL (Fin n) K)] [BorelSpace (GL (Fin n) K)] :
     ∃ ρ : Measure (MulAction.orbitRel.Quotient (upperUnitriangularGroup (Fin n) K) (GL (Fin n) K)),

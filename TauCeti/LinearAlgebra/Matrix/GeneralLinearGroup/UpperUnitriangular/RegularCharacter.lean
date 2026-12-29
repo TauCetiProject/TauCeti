@@ -79,8 +79,8 @@ yields a primitive additive character when `n ≥ 1`, and `U₁(F)` is trivial.
 * `TauCeti.UpperUnitriangularGroup.exists_comp_diagGLConj_eq_of_isRegularChar`: over a finite
   field with values in an `RCLike` field, the diagonal torus permutes the regular characters
   transitively.
-* `TauCeti.UpperUnitriangularGroup.adjacentChar_stabilizeGL`: the character with all coefficients
-  `1` is compatible with the embedding `u ↦ diag(u, 1)`.
+* `TauCeti.UpperUnitriangularGroup.adjacentChar_stabilizeGL`: the restriction of a character along
+  the embedding `u ↦ diag(u, 1)` of `Uₘ₊₁(R)` in `Uₙ₊₁(R)`.
 
 ## Implementation notes
 
@@ -101,19 +101,6 @@ its construction as an additive character read through a homomorphism to `Multip
 public section
 
 open Matrix
-
-namespace TauCeti
-
-/-- The embedding `u ↦ diag(u, 1)` of `GLₘ(R)` in `GLₙ(R)` maps upper-unitriangular matrices to
-upper-unitriangular matrices. -/
-theorem stabilizeGL_mem_upperUnitriangularGroup {R : Type*} [Ring R] {m n : ℕ} (h : m ≤ n)
-    {u : GL (Fin m) R} (hu : u ∈ upperUnitriangularGroup (Fin m) R) :
-    stabilizeGL R h u ∈ upperUnitriangularGroup (Fin n) R := by
-  rw [UpperUnitriangularGroup.mem_iff, isUpperUnitriangular_def] at hu ⊢
-  refine ⟨fun i j hij ↦ ?_, fun i ↦ ?_⟩ <;> rw [coe_stabilizeGL_apply] <;> split_ifs
-  exacts [hu.1 hij, one_apply_ne (ne_of_gt hij), hu.2 _, one_apply_eq i]
-
-end TauCeti
 
 namespace TauCeti.UpperUnitriangularGroup
 
@@ -155,17 +142,21 @@ theorem adjacentChar_transvection (ψ : AddChar R M) (a : Fin n → R) (i : Fin 
     rw [← toAdd_adjacentHom_apply, adjacentHom_transvection]
     simp [hne]
 
-/-- The character of `Uₙ₊₁(R)` with all coefficients `1` restricts to the one of `Uₘ₊₁(R)`, embedded
-by `u ↦ diag(u, 1)`. -/
-theorem adjacentChar_stabilizeGL {m : ℕ} (h : m + 1 ≤ n + 1) (ψ : AddChar R M)
+/-- The character of `Uₙ₊₁(R)` with coefficients `a₀, …, aₙ₋₁` restricts to the character of
+`Uₘ₊₁(R)`, embedded by `u ↦ diag(u, 1)`, with coefficients `a₀, …, aₘ₋₁`. -/
+theorem adjacentChar_stabilizeGL {m : ℕ} (h : m + 1 ≤ n + 1) (ψ : AddChar R M) (a : Fin n → R)
     (u : upperUnitriangularGroup (Fin (m + 1)) R) :
-    adjacentChar ψ 1 ⟨stabilizeGL R h u, stabilizeGL_mem_upperUnitriangularGroup h u.property⟩ =
-      adjacentChar ψ 1 u := by
-  have hmn : m ≤ n := Nat.le_of_succ_le_succ h
+    adjacentChar ψ a ⟨stabilizeGL R h u, stabilizeGL_mem_upperUnitriangularGroup h u.property⟩ =
+      adjacentChar ψ (a ∘ Fin.castLE (Nat.le_of_succ_le_succ h)) u := by
   rw [adjacentChar_apply, adjacentChar_apply]
   congr 1
-  rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.map (Fin.castLEEmb hmn)))]
-  · simp [coe_stabilizeGL_apply, Fin.castSucc, Fin.succ, Fin.castAdd, Fin.castLE]
+  rw [← Finset.sum_subset (Finset.subset_univ
+    (Finset.univ.map (Fin.castLEEmb (Nat.le_of_succ_le_succ h))))]
+  · simp only [Finset.sum_map, Fin.castLEEmb_apply, coe_stabilizeGL_apply, Fin.val_castSucc,
+      Fin.val_succ, Fin.val_castLE, Fin.is_lt, Nat.lt_succ_of_lt, Nat.succ_lt_succ, and_self,
+      dite_true, Function.comp_apply]
+    exact Finset.sum_congr rfl fun i _ ↦ congrArg _ <| congrArg₂ _
+      (Fin.ext (Fin.val_castSucc i).symm) (Fin.ext (Fin.val_succ i).symm)
   · intro i _ hi
     have hi' : ¬ (i : ℕ) < m := fun hlt ↦ hi (by simpa using ⟨⟨i, hlt⟩, rfl⟩)
     simp [coe_stabilizeGL_apply, hi', one_apply_ne, i.castSucc_lt_succ.ne]

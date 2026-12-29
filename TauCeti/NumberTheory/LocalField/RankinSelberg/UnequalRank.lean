@@ -142,6 +142,23 @@ theorem localIntegral_eq_integral_prod [SFinite ρ] [SFinite μ]
 /-! ### Bilinearity and twists -/
 
 variable {W W' s} in
+/-- Fubini's theorem for a sum of two integrands. -/
+private theorem localIntegral_eq_add [SFinite ρ] [SFinite μ] {W₁ W₂ : GL (Fin n) F → ℂ}
+    {W₁' W₂' : GL (Fin m) F → ℂ}
+    (h₁ : Integrable (fun p : UnipotentQuotient F m × Matrix (Fin j) (Fin m) F ↦
+      localIntegrand h W₁ W₁' s p.1.out p.2) (ρ.prod μ))
+    (h₂ : Integrable (fun p : UnipotentQuotient F m × Matrix (Fin j) (Fin m) F ↦
+      localIntegrand h W₂ W₂' s p.1.out p.2) (ρ.prod μ))
+    (hadd : ∀ g x, localIntegrand h W W' s g x =
+      localIntegrand h W₁ W₁' s g x + localIntegrand h W₂ W₂' s g x) :
+    localIntegral h ρ μ W W' s =
+      localIntegral h ρ μ W₁ W₁' s + localIntegral h ρ μ W₂ W₂' s := by
+  rw [localIntegral_eq_integral_prod _ _ _ _ _ _ h₁, localIntegral_eq_integral_prod _ _ _ _ _ _ h₂,
+    localIntegral_eq_integral_prod _ _ _ _ _ _
+      ((h₁.add h₂).congr (.of_forall fun p ↦ (hadd _ _).symm)), ← integral_add h₁ h₂]
+  simp only [hadd]
+
+variable {W W' s} in
 /-- The integral is additive in `W`, for absolutely convergent integrals. -/
 theorem localIntegral_add_left [SFinite ρ] [SFinite μ] {W₂ : GL (Fin n) F → ℂ}
     (h₁ : Integrable (fun p : UnipotentQuotient F m × Matrix (Fin j) (Fin m) F ↦
@@ -149,16 +166,9 @@ theorem localIntegral_add_left [SFinite ρ] [SFinite μ] {W₂ : GL (Fin n) F �
     (h₂ : Integrable (fun p : UnipotentQuotient F m × Matrix (Fin j) (Fin m) F ↦
       localIntegrand h W₂ W' s p.1.out p.2) (ρ.prod μ)) :
     localIntegral h ρ μ (W + W₂) W' s =
-      localIntegral h ρ μ W W' s + localIntegral h ρ μ W₂ W' s := by
-  have hadd (p : UnipotentQuotient F m × Matrix (Fin j) (Fin m) F) :
-      localIntegrand h (W + W₂) W' s p.1.out p.2 =
-        localIntegrand h W W' s p.1.out p.2 + localIntegrand h W₂ W' s p.1.out p.2 := by
+      localIntegral h ρ μ W W' s + localIntegral h ρ μ W₂ W' s :=
+  localIntegral_eq_add h ρ μ h₁ h₂ fun g x ↦ by
     simp only [localIntegrand_def, Pi.add_apply, add_mul]
-  rw [localIntegral_eq_integral_prod _ _ _ _ _ _ h₁, localIntegral_eq_integral_prod _ _ _ _ _ _ h₂,
-    localIntegral_eq_integral_prod _ _ _ _ _ _
-      ((h₁.add h₂).congr (.of_forall fun p ↦ (hadd p).symm)),
-    ← integral_add h₁ h₂]
-  simp only [hadd]
 
 variable {W W' s} in
 /-- The integral is additive in `W'`, for absolutely convergent integrals. -/
@@ -168,16 +178,9 @@ theorem localIntegral_add_right [SFinite ρ] [SFinite μ] {W₂ : GL (Fin m) F �
     (h₂ : Integrable (fun p : UnipotentQuotient F m × Matrix (Fin j) (Fin m) F ↦
       localIntegrand h W W₂ s p.1.out p.2) (ρ.prod μ)) :
     localIntegral h ρ μ W (W' + W₂) s =
-      localIntegral h ρ μ W W' s + localIntegral h ρ μ W W₂ s := by
-  have hadd (p : UnipotentQuotient F m × Matrix (Fin j) (Fin m) F) :
-      localIntegrand h W (W' + W₂) s p.1.out p.2 =
-        localIntegrand h W W' s p.1.out p.2 + localIntegrand h W W₂ s p.1.out p.2 := by
+      localIntegral h ρ μ W W' s + localIntegral h ρ μ W W₂ s :=
+  localIntegral_eq_add h ρ μ h₁ h₂ fun g x ↦ by
     simp only [localIntegrand_def, Pi.add_apply, mul_add, add_mul]
-  rw [localIntegral_eq_integral_prod _ _ _ _ _ _ h₁, localIntegral_eq_integral_prod _ _ _ _ _ _ h₂,
-    localIntegral_eq_integral_prod _ _ _ _ _ _
-      ((h₁.add h₂).congr (.of_forall fun p ↦ (hadd p).symm)),
-    ← integral_add h₁ h₂]
-  simp only [hadd]
 
 /-- The integral is homogeneous in `W`. -/
 theorem localIntegral_const_smul_left (c : ℂ) :
@@ -245,12 +248,15 @@ theorem localIntegral_comp_mul_right {m n : ℕ} [SecondCountableTopology F]
         localIntegral h ρ μ W W' s := by
   have hinv := Subgroup.integral_out_mul _ ρ (f := fun g ↦ ∫ x, localIntegrand h W W' s g x ∂μ)
     (fun u g ↦ by simp only [localIntegrand_coe_mul h hW hW']) k
-  simp only [localIntegral_def, localIntegrand_comp_mul_right, integral_const_mul,
+  have hexp : (((n + 1 : ℕ) : ℂ) - ((m + 1 : ℕ) : ℂ)) / 2 = ((n : ℂ) - m) / 2 := by
+    push_cast
+    ring
+  simp only [localIntegral_def, localIntegrand_comp_mul_right, integral_const_mul, hexp,
     GeneralLinearGroup.integral_comp_mul_right_addHaar k μ (localIntegrand h W W' s _),
     ← absDet_apply, NNReal.smul_def, Complex.real_smul, Fintype.card_fin]
   rw [hinv, ← mul_assoc, Complex.cpow_sub _ (j : ℂ) (coe_absDet_ne_zero k), Complex.cpow_natCast]
   push_cast
-  ring_nf
+  ring
 
 /-- **Invariance under the unipotent matrices of the `x` variable**: right translation of `W` by
 `[[I, 0, 0], [y, I_j, 0], [0, 0, I]]` does not change `Ψ_j(s, W, W')`. -/
@@ -279,8 +285,7 @@ private theorem localIntegrand_ofReal (σ : ℝ)
     localIntegrand h W W' σ p.1.out p.2 = W (blockEmbedding h.le p.1.out p.2) * W' p.1.out *
       ((absDet F m p.1.out : ℝ) ^ (σ - ((n : ℝ) - m) / 2) : ℝ) := by
   rw [localIntegrand_def, Complex.ofReal_cpow (NNReal.coe_nonneg _)]
-  push_cast
-  rfl
+  simp
 
 /-- **Convergence on a half-plane.** If `Ψ_j(σ, W, W')` converges absolutely for every real
 `σ > α`, then `Ψ_j(s, W, W')` converges absolutely for every `s` with `α < re s`. -/
