@@ -149,13 +149,10 @@ section Unitary
 variable {p}
 
 omit [SigmaFinite μ] in
-/-- A unitary element of `L^∞` has norm at most `1`; the norm is `0` for the zero measure. -/
 private theorem enorm_le_one_of_mem_unitary {f : Lp 𝕜 ∞ μ} (hf : f ∈ unitary (Lp 𝕜 ∞ μ)) :
     ‖f‖ₑ ≤ 1 := by
   rw [← ofReal_norm, ENNReal.ofReal_le_one]
-  rcases subsingleton_or_nontrivial (Lp 𝕜 ∞ μ) with h | h
-  · simp [Subsingleton.elim f 0]
-  · exact (CStarRing.norm_of_mem_unitary hf).le
+  exact CStarRing.norm_le_one_of_mem_unitary hf
 
 omit [SigmaFinite μ] [SigmaFinite ν] in
 /-- For unitary `f` and `g`, the elementary symbol of `star f` and `star g` is inverse to that of

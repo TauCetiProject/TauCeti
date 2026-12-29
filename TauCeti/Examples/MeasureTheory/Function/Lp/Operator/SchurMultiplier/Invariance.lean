@@ -7,9 +7,11 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Examples.MeasureTheory.Function.Lp.Operator.SchurMultiplier.Finite
+public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Kernel.ChangeOfMeasure
 public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.Invariance
 public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.Symmetry
 import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 
 /-!
 # Examples: Schur multipliers under changes of the measure
@@ -18,7 +20,10 @@ import TauCeti.MeasureTheory.Function.Lp.Basic
   symbol on `ι × κ` has the norms of its Hadamard multiplier, which are those for counting measure
   (`TauCeti.Examples.SchurMultiplierInvariance.schurMultiplierNorm_eq_schurSymbol`). For
   `M = [[1, 2], [2, 1]]` and the masses `(1, 3)` both norms are `2` for every `p`
-  (`TauCeti.Examples.SchurMultiplierInvariance.schurMultiplierNorm_weighted_circulant`).
+  (`TauCeti.Examples.SchurMultiplierInvariance.schurMultiplierNorm_weighted_circulant`). The unitary
+  `g ↦ √w g` onto `L²` of counting measure carries a kernel `k` to the matrix
+  `[[k₀₀, √3 k₀₁], [√3 k₁₀, 3 k₁₁]]`
+  (`TauCeti.Examples.SchurMultiplierInvariance.kernel_compCompₗ_weighted`).
 * **An absolutely continuous measure that is not equivalent.** For `δ₀` in place of counting measure
   on `{0, 1}` the norm of a symbol is `|M(0, 0)|`
   (`TauCeti.Examples.SchurMultiplierInvariance.schurMultiplierNorm_dirac`). For
@@ -35,7 +40,7 @@ public section
 noncomputable section
 
 open MeasureTheory MeasureTheory.Lp Matrix Set
-open scoped ENNReal NNReal
+open scoped ENNReal InnerProduct NNReal
 
 namespace TauCeti.Examples.SchurMultiplierInvariance
 
@@ -45,16 +50,10 @@ variable {𝕜 : Type*} [RCLike 𝕜] (p : ℝ≥0∞) [Fact (1 ≤ p)]
 
 section Weights
 
-/-- Counting measure is absolutely continuous for every measure with positive point masses. -/
-theorem count_absolutelyContinuous {ι : Type*} [MeasurableSpace ι] {μ : Measure ι}
-    (h : ∀ i, μ {i} ≠ 0) : (Measure.count : Measure ι) ≪ μ := fun s hs ↦ by
-  rw [eq_empty_of_forall_notMem fun i hi ↦
-    h i (measure_mono_null (singleton_subset_iff.2 hi) hs), measure_empty]
-
 /-- Every measure is absolutely continuous for counting measure. -/
-theorem absolutelyContinuous_count {ι : Type*} [MeasurableSpace ι] (μ : Measure ι) :
-    μ ≪ Measure.count := fun s hs ↦ by
-  rw [Measure.count_eq_zero_iff.1 hs, measure_empty]
+theorem absolutelyContinuous_count {ι : Type*} [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] (μ : Measure ι) : μ ≪ Measure.count :=
+  absolutelyContinuous_of_forall_singleton_ne_zero (by simp)
 
 variable {ι κ : Type*} [Fintype ι] [MeasurableSpace ι] [MeasurableSingletonClass ι]
   [Fintype κ] [MeasurableSpace κ] [MeasurableSingletonClass κ]
@@ -68,7 +67,8 @@ theorem schurMultiplierNorm_eq_schurSymbol (hμ : ∀ i, μ {i} ≠ 0) (hν : �
     (hN : N =ᵐ[μ.prod ν] fun z ↦ M z.1 z.2) :
     schurMultiplierNorm p N = schurMultiplierNorm p (schurSymbol M) :=
   schurMultiplierNorm_eq_of_absolutelyContinuous (absolutelyContinuous_count μ)
-    (count_absolutelyContinuous hμ) (absolutelyContinuous_count ν) (count_absolutelyContinuous hν)
+    (absolutelyContinuous_of_forall_singleton_ne_zero hμ) (absolutelyContinuous_count ν)
+    (absolutelyContinuous_of_forall_singleton_ne_zero hν)
     (hN.trans (.of_forall fun z ↦ (schurSymbol_apply M z).symm))
 
 /-- **Check: weights on finite sets**, for the completely bounded norm. -/
@@ -76,7 +76,8 @@ theorem schurMultiplierCbNorm_eq_schurSymbol (hμ : ∀ i, μ {i} ≠ 0) (hν : 
     (hN : N =ᵐ[μ.prod ν] fun z ↦ M z.1 z.2) :
     schurMultiplierCbNorm p N = schurMultiplierCbNorm p (schurSymbol M) :=
   schurMultiplierCbNorm_eq_of_absolutelyContinuous (absolutelyContinuous_count μ)
-    (count_absolutelyContinuous hμ) (absolutelyContinuous_count ν) (count_absolutelyContinuous hν)
+    (absolutelyContinuous_of_forall_singleton_ne_zero hμ) (absolutelyContinuous_count ν)
+    (absolutelyContinuous_of_forall_singleton_ne_zero hν)
     (hN.trans (.of_forall fun z ↦ (schurSymbol_apply M z).symm))
 
 end Weights
@@ -183,6 +184,37 @@ instance isFiniteMeasure_weighted : IsFiniteMeasure weighted := by
 
 theorem weighted_singleton_ne_zero (i : Fin 2) : weighted {i} ≠ 0 := by
   fin_cases i <;> simp [weighted]
+
+/-- The density of the masses `(1, 3)` for counting measure. -/
+theorem rnDeriv_weighted_count (i : Fin 2) : weighted.rnDeriv Measure.count i = ![1, 3] i := by
+  have h := congrArg (fun μ : Measure (Fin 2) ↦ μ {i})
+    (Measure.withDensity_rnDeriv_eq _ _ (absolutelyContinuous_count weighted))
+  simp only [withDensity_apply _ (measurableSet_singleton i), lintegral_singleton,
+    Measure.count_singleton, mul_one] at h
+  rw [h]
+  fin_cases i <;> simp [weighted]
+
+/-- **Check: the matrix of a kernel for the masses `(1, 3)`.** The unitary `g ↦ √w g` onto `L²` of
+counting measure carries an operator with kernel `k` to the matrix
+`[[k₀₀, √3 k₀₁], [√3 k₁₀, 3 k₁₁]]`. -/
+theorem kernel_compCompₗ_weighted (A : SchattenClass 𝕜 2 (Lp 𝕜 2 weighted) (Lp 𝕜 2 weighted))
+    (i j : Fin 2) :
+    SchattenClass.kernel (SchattenClass.compCompₗ
+        (rnDerivL2Isometry 𝕜 (absolutelyContinuous_count weighted)).toContinuousLinearMap
+        ((rnDerivL2Isometry 𝕜 (absolutelyContinuous_count weighted)).toContinuousLinearMap†)
+        A) (i, j) =
+      !![A.kernel (0, 0), ((√3 : ℝ) : 𝕜) * A.kernel (0, 1);
+        ((√3 : ℝ) : 𝕜) * A.kernel (1, 0), 3 * A.kernel (1, 1)] i j := by
+  have h3 : ((√3 : ℝ) : 𝕜) * ((√3 : ℝ) : 𝕜) = 3 := by
+    rw [← RCLike.ofReal_mul, Real.mul_self_sqrt (by norm_num), RCLike.ofReal_ofNat]
+  rw [ae_iff_of_countable.1 (SchattenClass.kernel_compCompₗ_rnDerivL2Isometry _ _ A) (i, j)
+    (by simp)]
+  simp only [rnDeriv_weighted_count]
+  fin_cases i <;> fin_cases j
+  · simp
+  · simp [mul_comm]
+  · simp
+  · simp [mul_right_comm, h3]
 
 /-- **Check: the masses `(1, 3)`.** The symbol `[[1, 2], [2, 1]]` has `‖S_M‖_p = 2` for the measure
 with masses `1` and `3`, as for counting measure. -/
