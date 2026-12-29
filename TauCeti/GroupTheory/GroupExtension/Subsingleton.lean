@@ -14,8 +14,11 @@ If one end is trivial, the other structure map identifies the total group with
 the opposite end. Two extensions with the same ends then admit a unique
 equivalence fixing both ends. In particular every such automorphism is the identity.
 
-These are the group extension checks for a Galois gerb with trivial band or
-trivial Galois group. See R. Kottwitz, *B(G) for all local and global fields*, §2.9.
+A Galois gerb over `K/F` is an extension of `Gal(K/F)` by the `K`-points of its band.
+Thus a trivial band identifies the total group with `Gal(K/F)`, while a trivial Galois group
+identifies it with the band points. For the general criterion for two gerbs with the same band
+to be isomorphic in terms of their cohomology classes, see R. E. Kottwitz,
+*B(G) for all local and global fields* (2014), §2.9.
 -/
 
 public section

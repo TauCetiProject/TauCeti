@@ -146,21 +146,26 @@ section SubsingletonQuotient
 variable (S : GroupExtension N E G) [Subsingleton G]
 
 /-- With trivial quotient the inclusion identifies the kernel with the total group. -/
+@[to_additive
+  /-- For a trivial quotient the inclusion identifies the kernel with the total additive group. -/]
 noncomputable def inlEquivOfSubsingleton : N ≃* E :=
   MulEquiv.ofBijective S.inl ⟨S.inl_injective, S.inl_surjective⟩
 
 /-- The forward map is the original inclusion. -/
-@[simp]
+@[to_additive (attr := simp)
+  /-- The forward map is the inclusion of the additive kernel. -/]
 lemma inlEquivOfSubsingleton_apply (n : N) : S.inlEquivOfSubsingleton n = S.inl n := (rfl)
 
 /-- The inclusion takes the inverse image of an element back to that element. -/
-@[simp]
+@[to_additive (attr := simp)
+  /-- The additive inclusion takes the inverse image back to the original element. -/]
 lemma inl_inlEquivOfSubsingleton_symm (e : E) :
     S.inl (S.inlEquivOfSubsingleton.symm e) = e := by
   rw [← inlEquivOfSubsingleton_apply, MulEquiv.apply_symm_apply]
 
 /-- The inverse equivalence recovers an element of the kernel from its inclusion. -/
-@[simp]
+@[to_additive (attr := simp)
+  /-- The inverse additive equivalence recovers a kernel element from its inclusion. -/]
 lemma inlEquivOfSubsingleton_symm_inl (n : N) :
     S.inlEquivOfSubsingleton.symm (S.inl n) = n := by
   rw [← inlEquivOfSubsingleton_apply, MulEquiv.symm_apply_apply]
