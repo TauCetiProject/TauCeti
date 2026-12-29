@@ -61,8 +61,9 @@ AINTLIB `LeanModularForms` project
 
 * `Matrix.SpecialLinearGroup.slash_mapGL_inv_apply_smul`: the slash by `s⁻¹ ∈ SL(2, ℝ)`, read
   at `s • τ`, is `denom s τ ^ k * f τ`.
-* `MDifferentiableAt.slash` and `TauCeti.mdifferentiableAt_smul_of_slash`: pointwise
-  holomorphy passes to the slash and back under an inverse modular-group action.
+* `MDifferentiableAt.slash` and `TauCeti.mdifferentiableAt_smul_of_slash`: for
+  `g : GL (Fin 2) ℝ`, holomorphy of `f` at `g • z` gives holomorphy of `f ∣[k] g` at `z`,
+  and conversely.
 * `ModularForm.slash_comp_ofComplex_eventuallyEq`: for `det g > 0`, read through
   `UpperHalfPlane.ofComplex`, the slash `f ∣[k] g` is locally the automorphy factor times
   `f ∘ ofComplex` composed with the Möbius transformation.

@@ -39,7 +39,7 @@ def identity : SerreOperator 0 where
 theorem identity_coeff (j : Fin 1) : identity.coeff j = 1 := (rfl)
 
 @[simp]
-theorem identity_apply (k : ℤ) (f : ℍ → ℂ) (z : ℍ) : identity.apply k f z = f z := by
+theorem identity_apply (k : ℂ) (f : ℍ → ℂ) (z : ℍ) : identity.apply k f z = f z := by
   simp [ apply_apply, identity]
 
 @[simp]
@@ -48,57 +48,57 @@ theorem isMonic_identity : identity.IsMonic :=
 
 /-- Ordinary normalized second differentiation, expressed in the changing-weight Serre basis
 starting at weight `k`. -/
-def ordinarySecondDerivativeOperator (k : ℤ) : SerreOperator 2 where
+def ordinarySecondDerivativeOperator (k : ℂ) : SerreOperator 2 where
   coeff := Fin.cases
-    (fun z ↦ (k : ℂ) * 12⁻¹ *
+    (fun z ↦ k * 12⁻¹ *
         normalizedDerivOfComplex EisensteinSeries.E2 z +
-      (k : ℂ) ^ 2 * 144⁻¹ * EisensteinSeries.E2 z ^ 2)
-    (Fin.cases (fun z ↦ ((k : ℂ) + 1) * 6⁻¹ * EisensteinSeries.E2 z) (fun _ ↦ 1))
+      k ^ 2 * 144⁻¹ * EisensteinSeries.E2 z ^ 2)
+    (Fin.cases (fun z ↦ (k + 1) * 6⁻¹ * EisensteinSeries.E2 z) (fun _ ↦ 1))
 
 @[simp]
-theorem ordinarySecondDerivativeOperator_coeff_zero (k : ℤ) :
+theorem ordinarySecondDerivativeOperator_coeff_zero (k : ℂ) :
     (ordinarySecondDerivativeOperator k).coeff 0 =
-      fun z ↦ (k : ℂ) * 12⁻¹ *
+      fun z ↦ k * 12⁻¹ *
           normalizedDerivOfComplex EisensteinSeries.E2 z +
-        (k : ℂ) ^ 2 * 144⁻¹ * EisensteinSeries.E2 z ^ 2 := by
+        k ^ 2 * 144⁻¹ * EisensteinSeries.E2 z ^ 2 := by
   rfl
 
 @[simp]
-theorem ordinarySecondDerivativeOperator_coeff_one (k : ℤ) :
+theorem ordinarySecondDerivativeOperator_coeff_one (k : ℂ) :
     (ordinarySecondDerivativeOperator k).coeff 1 =
-      fun z ↦ ((k : ℂ) + 1) * 6⁻¹ * EisensteinSeries.E2 z := by
+      fun z ↦ (k + 1) * 6⁻¹ * EisensteinSeries.E2 z := by
   rfl
 
 @[simp]
-theorem ordinarySecondDerivativeOperator_coeff_two (k : ℤ) :
+theorem ordinarySecondDerivativeOperator_coeff_two (k : ℂ) :
     (ordinarySecondDerivativeOperator k).coeff 2 = 1 := by
   rfl
 
 /-- Ordinary normalized second differentiation is monic in the Serre basis. -/
 @[simp]
-theorem isMonic_ordinarySecondDerivativeOperator (k : ℤ) :
+theorem isMonic_ordinarySecondDerivativeOperator (k : ℂ) :
     (ordinarySecondDerivativeOperator k).IsMonic :=
   (isMonic_iff _).mpr (ordinarySecondDerivativeOperator_coeff_two k)
 
-theorem mdifferentiable_coeff_ordinarySecondDerivativeOperator (k : ℤ) (j : Fin 3) :
+theorem mdifferentiable_coeff_ordinarySecondDerivativeOperator (k : ℂ) (j : Fin 3) :
     MDiff ((ordinarySecondDerivativeOperator k).coeff j) := by
   match j with
   | 0 =>
     rw [ordinarySecondDerivativeOperator_coeff_zero]
     convert
       ((normalizedDerivOfComplex_mdifferentiable E2_mdifferentiable).const_smul
-        ((k : ℂ) * 12⁻¹)).add
-      ((E2_mdifferentiable.pow 2).const_smul ((k : ℂ) ^ 2 * 144⁻¹)) using 1
+        (k * 12⁻¹)).add
+      ((E2_mdifferentiable.pow 2).const_smul (k ^ 2 * 144⁻¹)) using 1
   | 1 =>
     rw [ordinarySecondDerivativeOperator_coeff_one]
-    convert E2_mdifferentiable.const_smul (((k : ℂ) + 1) * 6⁻¹) using 1
+    convert E2_mdifferentiable.const_smul ((k + 1) * 6⁻¹) using 1
   | 2 =>
     rw [ordinarySecondDerivativeOperator_coeff_two]
     exact mdifferentiable_const
 
 /-- On an open domain where its input is holomorphic, the Serre-basis operator acts as
 ordinary normalized second differentiation. -/
-theorem ordinarySecondDerivativeOperator_apply_eqOn (k : ℤ) (y : ℍ → ℂ)
+theorem ordinarySecondDerivativeOperator_apply_eqOn (k : ℂ) (y : ℍ → ℂ)
     {U : Set ℍ} (hU : IsOpen U) (hy : MDiff[U] y) :
     Set.EqOn (fun z ↦
       (ordinarySecondDerivativeOperator k).apply k y z)
@@ -107,7 +107,7 @@ theorem ordinarySecondDerivativeOperator_apply_eqOn (k : ℤ) (y : ℍ → ℂ)
   dsimp only
   have hD1 := normalizedDerivOfComplex_serreIter_one k y hU hy hz
   have h2 : serreIter k 2 y =
-      serreDerivative ((k : ℂ) + 2) (serreIter k 1 y) := by
+      serreDerivative (k + 2) (serreIter k 1 y) := by
     rw [show serreIter k 2 y = serreIter k (1 + 1) y from rfl, serreIter_succ]
     congr 1
     push_cast
@@ -125,7 +125,7 @@ theorem ordinarySecondDerivativeOperator_apply_eqOn (k : ℤ) (y : ℍ → ℂ)
   ring
 
 /-- Globally holomorphic inputs give the ordinary normalized second derivative. -/
-theorem ordinarySecondDerivativeOperator_apply (k : ℤ) (y : ℍ → ℂ) (hy : MDiff y)
+theorem ordinarySecondDerivativeOperator_apply (k : ℂ) (y : ℍ → ℂ) (hy : MDiff y)
     (z : ℍ) :
     (ordinarySecondDerivativeOperator k).apply k y z =
       normalizedDerivOfComplex (normalizedDerivOfComplex y) z :=
@@ -133,25 +133,25 @@ theorem ordinarySecondDerivativeOperator_apply (k : ℤ) (y : ℍ → ℂ) (hy :
     (mdifferentiableOn_univ.mpr hy) (Set.mem_univ z)
 
 /-- The monic first-order Darboux factor attached to a nonvanishing function. -/
-def firstOrderFactor (k : ℤ) (g : ℍ → ℂ) : SerreOperator 1 where
+def firstOrderFactor (k : ℂ) (g : ℍ → ℂ) : SerreOperator 1 where
   coeff := Fin.lastCases 1 (fun _ z ↦ -(serreIter k 1 g z / g z))
 
 @[simp]
-theorem firstOrderFactor_coeff_zero (k : ℤ) (g : ℍ → ℂ) :
+theorem firstOrderFactor_coeff_zero (k : ℂ) (g : ℍ → ℂ) :
     (firstOrderFactor k g).coeff 0 = fun z ↦ -(serreIter k 1 g z / g z) := (rfl)
 
-theorem firstOrderFactor_coeff_last (k : ℤ) (g : ℍ → ℂ) :
+theorem firstOrderFactor_coeff_last (k : ℂ) (g : ℍ → ℂ) :
     (firstOrderFactor k g).coeff (Fin.last 1) = 1 := by
   simp only [firstOrderFactor, Fin.lastCases_last]
 
 /-- The literal leading index of the first-order factor has coefficient one. -/
 @[simp]
-theorem firstOrderFactor_coeff_one (k : ℤ) (g : ℍ → ℂ) :
+theorem firstOrderFactor_coeff_one (k : ℂ) (g : ℍ → ℂ) :
     (firstOrderFactor k g).coeff 1 = 1 := by
   rw [show (1 : Fin 2) = Fin.last 1 from Fin.ext rfl, firstOrderFactor_coeff_last]
 
 @[simp]
-theorem firstOrderFactor_apply (k : ℤ) (g y : ℍ → ℂ) (z : ℍ) :
+theorem firstOrderFactor_apply (k : ℂ) (g y : ℍ → ℂ) (z : ℍ) :
     (firstOrderFactor k g).apply k y z =
       serreIter k 1 y z - serreIter k 1 g z / g z * y z := by
   rw [apply_apply, Fin.sum_univ_two, firstOrderFactor_coeff_zero, firstOrderFactor_coeff_one]
@@ -159,14 +159,14 @@ theorem firstOrderFactor_apply (k : ℤ) (g y : ℍ → ℂ) (z : ℍ) :
   ring
 
 /-- The Darboux factor attached to a pointwise nonzero function annihilates that function. -/
-theorem firstOrderFactor_self_apply (k : ℤ) (g : ℍ → ℂ) (z : ℍ) (hg : g z ≠ 0) :
+theorem firstOrderFactor_self_apply (k : ℂ) (g : ℍ → ℂ) (z : ℍ) (hg : g z ≠ 0) :
     (firstOrderFactor k g).apply k g z = 0 := by
   rw [firstOrderFactor_apply]
   field_simp
   ring
 
 @[simp]
-theorem isMonic_firstOrderFactor (k : ℤ) (g : ℍ → ℂ) :
+theorem isMonic_firstOrderFactor (k : ℂ) (g : ℍ → ℂ) :
     (firstOrderFactor k g).IsMonic :=
   (isMonic_iff _).mpr (firstOrderFactor_coeff_last k g)
 
@@ -243,7 +243,7 @@ theorem coeffCovariantOn_firstOrderFactor_of_character (k : ℤ) {g : ℍ → �
 
 /-- The coefficients of the Darboux factor of `g` are holomorphic on an open set `U` where `g`
 is holomorphic and nonvanishing. -/
-theorem mdifferentiableOn_coeff_firstOrderFactor (k : ℤ) {g : ℍ → ℂ} {U : Set ℍ}
+theorem mdifferentiableOn_coeff_firstOrderFactor (k : ℂ) {g : ℍ → ℂ} {U : Set ℍ}
     (hU : IsOpen U) (hg : MDiff[U] g) (hg₀ : ∀ z ∈ U, g z ≠ 0) (j : Fin 2) :
     MDiff[U] ((firstOrderFactor k g).coeff j) := by
   refine Fin.lastCases ?_ (fun i ↦ ?_) j
@@ -255,7 +255,7 @@ theorem mdifferentiableOn_coeff_firstOrderFactor (k : ℤ) {g : ℍ → ℂ} {U 
 
 /-- The coefficients of the Darboux factor of a holomorphic nowhere-vanishing `g` are
 holomorphic. -/
-theorem mdifferentiable_coeff_firstOrderFactor (k : ℤ) {g : ℍ → ℂ} (hg : MDiff g)
+theorem mdifferentiable_coeff_firstOrderFactor (k : ℂ) {g : ℍ → ℂ} (hg : MDiff g)
     (hg₀ : ∀ z, g z ≠ 0) (j : Fin 2) :
     MDiff ((firstOrderFactor k g).coeff j) := by
   rw [← mdifferentiableOn_univ]
@@ -263,10 +263,10 @@ theorem mdifferentiable_coeff_firstOrderFactor (k : ℤ) {g : ℍ → ℂ} (hg :
     (mdifferentiableOn_univ.mpr hg) (fun z _ ↦ hg₀ z) j
 
 /-- One changing-weight derivative of an operator application, localized to an open subdomain. -/
-theorem serreIter_one_apply_eqOn {r : ℕ} (L : SerreOperator r) (k : ℤ) (y : ℍ → ℂ)
+theorem serreIter_one_apply_eqOn {r : ℕ} (L : SerreOperator r) (k : ℂ) (y : ℍ → ℂ)
     {U : Set ℍ} (hU : IsOpen U) (hL : ∀ j, MDiff[U] (L.coeff j))
     (hy : MDiff[U] y) :
-    Set.EqOn (serreIter (k + 2 * r : ℤ) 1 (fun w ↦ L.apply k y w))
+    Set.EqOn (serreIter (k + 2 * r) 1 (fun w ↦ L.apply k y w))
       (fun z ↦ ∑ j : Fin (r + 1),
         (serreIter (2 * ((r - (j : ℕ) : ℕ) : ℤ) : ℤ) 1 (L.coeff j) * serreIter k j y +
           L.coeff j * serreIter k ((j : ℕ) + 1) y) z) U := by
@@ -280,11 +280,16 @@ theorem serreIter_one_apply_eqOn {r : ℕ} (L : SerreOperator r) (k : ℤ) (y : 
   simp only [Finset.sum_apply]
   apply Finset.sum_congr rfl
   intro j _hj
-  have hw : k + 2 * (r : ℤ) =
-      2 * ((r - (j : ℕ) : ℕ) : ℤ) + (k + 2 * (j : ℤ)) := by
+  have hwZ : (r : ℤ) = ((r - (j : ℕ) : ℕ) : ℤ) + (j : ℤ) := by
+    have hj : (j : ℕ) ≤ r := Fin.is_le j
     omega
+  have hw : k + 2 * (r : ℂ) =
+      2 * ((r - (j : ℕ) : ℕ) : ℤ) + (k + 2 * (j : ℂ)) := by
+    have hcast := congrArg (fun m : ℤ ↦ (m : ℂ)) hwZ
+    push_cast at hcast ⊢
+    linear_combination 2 * hcast
   rw [hw]
-  have hprod := serreIter_one_mul_at (2 * ((r - (j : ℕ) : ℕ) : ℤ)) (k + 2 * (j : ℤ))
+  have hprod := serreIter_one_mul_at (2 * ((r - (j : ℕ) : ℕ) : ℤ) : ℤ) (k + 2 * (j : ℂ))
     ((hL j).mdifferentiableAt (hU.mem_nhds hz))
     ((mdifferentiableOn_serreIter k hU hy j).mdifferentiableAt (hU.mem_nhds hz))
   have hcomp := congrFun (serreIter_serreIter k j 1 y) z
@@ -295,9 +300,9 @@ theorem serreIter_one_apply_eqOn {r : ℕ} (L : SerreOperator r) (k : ℤ) (y : 
 
 /-- One changing-weight derivative of an operator application, expanded coefficient by
 coefficient.  The two weights in each product add to the output weight `k + 2r`. -/
-theorem serreIter_one_apply {r : ℕ} (L : SerreOperator r) (k : ℤ) (y : ℍ → ℂ)
+theorem serreIter_one_apply {r : ℕ} (L : SerreOperator r) (k : ℂ) (y : ℍ → ℂ)
     (hL : ∀ j, MDiff (L.coeff j)) (hy : MDiff y) :
-    serreIter (k + 2 * r : ℤ) 1 (fun z ↦ L.apply k y z) =
+    serreIter (k + 2 * r) 1 (fun z ↦ L.apply k y z) =
       ∑ j : Fin (r + 1),
         (serreIter (2 * ((r - (j : ℕ) : ℕ) : ℤ) : ℤ) 1 (L.coeff j) * serreIter k j y +
           L.coeff j * serreIter k ((j : ℕ) + 1) y) := by
@@ -310,14 +315,14 @@ theorem serreIter_one_apply {r : ℕ} (L : SerreOperator r) (k : ℤ) (y : ℍ �
 /-- Applying the Darboux factor of `g` at weight `k + 2r` after `L`, expanded coefficient by
 coefficient in the Serre iterates of `y`, at points of an open set `U` on which the coefficients
 of `L` and the input `y` are holomorphic. -/
-theorem firstOrderFactor_apply_apply_eqOn_sum {r : ℕ} (L : SerreOperator r) (k : ℤ)
+theorem firstOrderFactor_apply_apply_eqOn_sum {r : ℕ} (L : SerreOperator r) (k : ℂ)
     (g y : ℍ → ℂ) {U : Set ℍ} (hU : IsOpen U)
     (hL : ∀ j, MDiff[U] (L.coeff j)) (hy : MDiff[U] y) :
     Set.EqOn (fun z ↦ (firstOrderFactor (k + 2 * r) g).apply (k + 2 * r)
         (fun w ↦ L.apply k y w) z)
       (fun z ↦ ∑ j : Fin (r + 1),
         ((serreIter (2 * ((r - (j : ℕ) : ℕ) : ℤ) : ℤ) 1 (L.coeff j) z -
-            serreIter (k + 2 * r : ℤ) 1 g z / g z * L.coeff j z) *
+            serreIter (k + 2 * r) 1 g z / g z * L.coeff j z) *
             serreIter k j y z +
           L.coeff j z * serreIter k ((j : ℕ) + 1) y z)) U := by
   intro z hz
@@ -331,12 +336,12 @@ theorem firstOrderFactor_apply_apply_eqOn_sum {r : ℕ} (L : SerreOperator r) (k
 
 /-- Applying the Darboux factor of `g` at weight `k + 2r` after `L`, expanded coefficient by
 coefficient in the Serre iterates of `y`, for globally holomorphic coefficients and input. -/
-theorem firstOrderFactor_apply_apply_eq_sum {r : ℕ} (L : SerreOperator r) (k : ℤ)
+theorem firstOrderFactor_apply_apply_eq_sum {r : ℕ} (L : SerreOperator r) (k : ℂ)
     (g y : ℍ → ℂ) (hL : ∀ j, MDiff (L.coeff j)) (hy : MDiff y) (z : ℍ) :
     (firstOrderFactor (k + 2 * r) g).apply (k + 2 * r) (fun w ↦ L.apply k y w) z =
       ∑ j : Fin (r + 1),
         ((serreIter (2 * ((r - (j : ℕ) : ℕ) : ℤ) : ℤ) 1 (L.coeff j) z -
-            serreIter (k + 2 * r : ℤ) 1 g z / g z * L.coeff j z) *
+            serreIter (k + 2 * r) 1 g z / g z * L.coeff j z) *
             serreIter k j y z +
           L.coeff j z * serreIter k ((j : ℕ) + 1) y z) :=
   firstOrderFactor_apply_apply_eqOn_sum L k g y isOpen_univ
@@ -372,11 +377,11 @@ theorem serreLeftCompose_coeff_succ {r : ℕ} (L : SerreOperator r) (j : Fin r) 
   simp only [serreLeftCompose, Fin.lastCases_castSucc, Fin.cases_succ]
 
 /-- Pure left Serre composition has the expected semantic action on an open subdomain. -/
-theorem serreLeftCompose_apply_eqOn {r : ℕ} (L : SerreOperator r) (k : ℤ) (y : ℍ → ℂ)
+theorem serreLeftCompose_apply_eqOn {r : ℕ} (L : SerreOperator r) (k : ℂ) (y : ℍ → ℂ)
     {U : Set ℍ} (hU : IsOpen U) (hL : ∀ j, MDiff[U] (L.coeff j))
     (hy : MDiff[U] y) :
     Set.EqOn (fun z ↦ (serreLeftCompose L).apply k y z)
-      (serreIter (k + 2 * r : ℤ) 1 (fun w ↦ L.apply k y w)) U := by
+      (serreIter (k + 2 * r) 1 (fun w ↦ L.apply k y w)) U := by
   intro z hz
   dsimp only
   rw [serreIter_one_apply_eqOn L k y hU hL hy hz]
@@ -395,10 +400,10 @@ theorem serreLeftCompose_apply_eqOn {r : ℕ} (L : SerreOperator r) (k : ℤ) (y
   ring
 
 /-- Pure left Serre composition has the expected semantic action. -/
-theorem serreLeftCompose_apply {r : ℕ} (L : SerreOperator r) (k : ℤ) (y : ℍ → ℂ)
+theorem serreLeftCompose_apply {r : ℕ} (L : SerreOperator r) (k : ℂ) (y : ℍ → ℂ)
     (hL : ∀ j, MDiff (L.coeff j)) (hy : MDiff y) (z : ℍ) :
     (serreLeftCompose L).apply k y z =
-      serreIter (k + 2 * r : ℤ) 1 (fun w ↦ L.apply k y w) z :=
+      serreIter (k + 2 * r) 1 (fun w ↦ L.apply k y w) z :=
   serreLeftCompose_apply_eqOn L k y isOpen_univ (fun j ↦ mdifferentiableOn_univ.mpr (hL j))
     (mdifferentiableOn_univ.mpr hy) (Set.mem_univ z)
 
@@ -479,7 +484,7 @@ theorem mdifferentiableOn_coeff_serreLeftCompose {r : ℕ} (L : SerreOperator r)
     · rw [Fin.castSucc_succ, serreLeftCompose_coeff_succ]
       exact (hL l.castSucc).add <|
         mdifferentiableOn_serreIter
-          (2 * ((r - ((l : ℕ) + 1) : ℕ) : ℤ)) hU (hL l.succ) 1
+          (2 * ((r - ((l : ℕ) + 1) : ℕ) : ℤ) : ℤ) hU (hL l.succ) 1
 
 /-- Pure left Serre composition preserves holomorphic coefficients. -/
 theorem mdifferentiable_coeff_serreLeftCompose {r : ℕ} (L : SerreOperator r)
@@ -503,7 +508,7 @@ theorem serreLeftCompose_coeff_eqOn {r : ℕ} (L M : SerreOperator r)
       dsimp only
       rw [hLM l.castSucc hz,
         serreIter_eqOn_of_eqOn
-          (2 * ((r - ((l : ℕ) + 1) : ℕ) : ℤ)) hU (hLM l.succ) 1 hz]
+          (2 * ((r - ((l : ℕ) + 1) : ℕ) : ℤ) : ℤ) hU (hLM l.succ) 1 hz]
 
 @[simp]
 theorem isMonic_serreLeftCompose {r : ℕ} (L : SerreOperator r)
@@ -514,7 +519,7 @@ theorem isMonic_serreLeftCompose {r : ℕ} (L : SerreOperator r)
 def orderCast {r s : ℕ} (h : r = s) (L : SerreOperator r) : SerreOperator s := h ▸ L
 
 @[simp]
-theorem orderCast_apply {r s : ℕ} (h : r = s) (L : SerreOperator r) (k : ℤ)
+theorem orderCast_apply {r s : ℕ} (h : r = s) (L : SerreOperator r) (k : ℂ)
     (y : ℍ → ℂ) (z : ℍ) : (orderCast h L).apply k y z = L.apply k y z := by
   subst s
   rfl
@@ -646,11 +651,11 @@ theorem serreLeftIterate_coeff_eqOn {r : ℕ} (L M : SerreOperator r)
           (serreLeftIterate L n) (serreLeftIterate M n) hU ih j
 
 /-- Iterated pure left composition has its expected semantic action on an open subdomain. -/
-theorem serreLeftIterate_apply_eqOn {r : ℕ} (L : SerreOperator r) (k : ℤ) (y : ℍ → ℂ)
+theorem serreLeftIterate_apply_eqOn {r : ℕ} (L : SerreOperator r) (k : ℂ) (y : ℍ → ℂ)
     {U : Set ℍ} (hU : IsOpen U) (hL : ∀ j, MDiff[U] (L.coeff j))
     (hy : MDiff[U] y) : ∀ n,
     Set.EqOn (fun z ↦ (serreLeftIterate L n).apply k y z)
-      (serreIter (k + 2 * r : ℤ) n (fun z ↦ L.apply k y z)) U := by
+      (serreIter (k + 2 * r) n (fun z ↦ L.apply k y z)) U := by
   intro n
   induction n with
   | zero =>
@@ -662,19 +667,18 @@ theorem serreLeftIterate_apply_eqOn {r : ℕ} (L : SerreOperator r) (k : ℤ) (y
       rw [serreLeftIterate_succ]
       simp only [serreLeftCompose_apply_eqOn _ k y hU
         (mdifferentiableOn_coeff_serreLeftIterate L hU hL n) hy hz]
-      rw [show k + 2 * ((r + n : ℕ) : ℤ) = (k + 2 * r) + 2 * n by omega]
+      rw [show k + 2 * ((r + n : ℕ) : ℂ) = (k + 2 * r) + 2 * n by push_cast; ring]
       have hlocal := serreIter_eqOn_of_eqOn
         ((k + 2 * r) + 2 * n) hU ih 1 hz
       rw [hlocal]
-      simpa only [Int.cast_add, Int.cast_mul, Int.cast_ofNat, Int.cast_natCast] using
-        congrFun (serreIter_serreIter (k + 2 * r : ℤ) n 1 (fun w ↦ L.apply k y w)) z
+      exact congrFun (serreIter_serreIter (k + 2 * r) n 1 (fun w ↦ L.apply k y w)) z
 
 /-- Iterated pure left composition represents the corresponding changing-weight Serre iterate
 of the original operator application. -/
-theorem serreLeftIterate_apply {r : ℕ} (L : SerreOperator r) (k : ℤ) (y : ℍ → ℂ)
+theorem serreLeftIterate_apply {r : ℕ} (L : SerreOperator r) (k : ℂ) (y : ℍ → ℂ)
     (hL : ∀ j, MDiff (L.coeff j)) (hy : MDiff y) : ∀ n,
     (fun z ↦ (serreLeftIterate L n).apply k y z) =
-      serreIter (k + 2 * r : ℤ) n (fun z ↦ L.apply k y z) := by
+      serreIter (k + 2 * r) n (fun z ↦ L.apply k y z) := by
   intro n
   rw [← Set.eqOn_univ]
   exact serreLeftIterate_apply_eqOn L k y isOpen_univ (fun j ↦ mdifferentiableOn_univ.mpr (hL j))
@@ -713,7 +717,7 @@ theorem raiseOrder_coeff_last {r : ℕ} (L : SerreOperator r) :
 
 /-- Raising the formal order by a zero coefficient does not change semantic action. -/
 @[simp]
-theorem raiseOrder_apply {r : ℕ} (L : SerreOperator r) (k : ℤ) (y : ℍ → ℂ) (z : ℍ) :
+theorem raiseOrder_apply {r : ℕ} (L : SerreOperator r) (k : ℂ) (y : ℍ → ℂ) (z : ℍ) :
     (raiseOrder L).apply k y z = L.apply k y z := by
   rw [ apply_apply, Fin.sum_univ_castSucc]
   simp only [raiseOrder_coeff_castSucc, Fin.val_castSucc, raiseOrder_coeff_last,
@@ -739,7 +743,7 @@ theorem raiseOrderIterate_succ {r : ℕ} (L : SerreOperator r) (n : ℕ) :
   simp [raiseOrderIterate, orderCast]
 
 @[simp]
-theorem raiseOrderIterate_apply {r : ℕ} (L : SerreOperator r) (k : ℤ)
+theorem raiseOrderIterate_apply {r : ℕ} (L : SerreOperator r) (k : ℂ)
     (y : ℍ → ℂ) (z : ℍ) : ∀ n,
     (raiseOrderIterate L n).apply k y z = L.apply k y z := by
   intro n
@@ -869,22 +873,22 @@ theorem composeMonomial_coeff {r d : ℕ} (R : SerreOperator r) (a : Fin (d + 1)
   simp only [Fin.val_cast]
 
 /-- A padded composition monomial has its expected semantic action on an open subdomain. -/
-theorem composeMonomial_apply_eqOn {r d : ℕ} (R : SerreOperator r) (k : ℤ)
+theorem composeMonomial_apply_eqOn {r d : ℕ} (R : SerreOperator r) (k : ℂ)
     (a : Fin (d + 1)) (y : ℍ → ℂ) {U : Set ℍ} (hU : IsOpen U)
     (hR : ∀ j, MDiff[U] (R.coeff j)) (hy : MDiff[U] y) :
     Set.EqOn (fun z ↦ (composeMonomial R a).apply k y z)
-      (serreIter (k + 2 * r : ℤ) a (fun w ↦ R.apply k y w)) U := by
+      (serreIter (k + 2 * r) a (fun w ↦ R.apply k y w)) U := by
   intro z hz
   dsimp only
   rw [composeMonomial, orderCast_apply, raiseOrderIterate_apply]
   exact serreLeftIterate_apply_eqOn R k y hU hR hy a hz
 
 /-- A padded composition monomial has the expected semantic action. -/
-theorem composeMonomial_apply {r d : ℕ} (R : SerreOperator r) (k : ℤ)
+theorem composeMonomial_apply {r d : ℕ} (R : SerreOperator r) (k : ℂ)
     (a : Fin (d + 1)) (y : ℍ → ℂ) (hR : ∀ j, MDiff (R.coeff j)) (hy : MDiff y)
     (z : ℍ) :
     (composeMonomial R a).apply k y z =
-      serreIter (k + 2 * r : ℤ) a (fun w ↦ R.apply k y w) z :=
+      serreIter (k + 2 * r) a (fun w ↦ R.apply k y w) z :=
   composeMonomial_apply_eqOn R k a y isOpen_univ
     (fun j ↦ mdifferentiableOn_univ.mpr (hR j)) (mdifferentiableOn_univ.mpr hy) (Set.mem_univ z)
 

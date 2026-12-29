@@ -331,8 +331,9 @@ instance instContMDiffConstSMulSL2Real {R : Type*} [CommRing R] [Algebra R ℝ] 
 
 /-- Holomorphy on an arbitrary subset of the upper half-plane becomes ordinary complex
 differentiability after precomposition with `UpperHalfPlane.ofComplex` on its complex image. -/
-theorem differentiableOn_comp_ofComplex_image {F : ℍ → ℂ} {U : Set ℍ}
-    (hF : MDiff[U] F) :
+theorem differentiableOn_comp_ofComplex_image {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {F : ℍ → E} {U : Set ℍ}
+    (hF : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, E) F U) :
     DifferentiableOn ℂ (F ∘ UpperHalfPlane.ofComplex) (((↑) : ℍ → ℂ) '' U) := by
   intro w hw
   obtain ⟨u, hu, rfl⟩ := hw
