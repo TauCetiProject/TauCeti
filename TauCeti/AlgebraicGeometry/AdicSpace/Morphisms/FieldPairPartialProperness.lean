@@ -9,14 +9,18 @@ public import Mathlib.CategoryTheory.MorphismProperty.Limits
 public import TauCeti.AlgebraicGeometry.AdicSpace.NormedField
 public import TauCeti.Data.Set.Prod
 import Mathlib.RingTheory.Valuation.LocalSubring
+import TauCeti.AlgebraicGeometry.AdicSpace.Cont.NormedField
 
 /-!
 # Field-pair partial properness
 
 For a complete nontrivially normed ultrametric field `K`, `fieldPairRestriction` is the
-map from `Spa(K, K°)` to `Spa(K, K⁺)` induced by the identity of `K`. The property
-`IsFieldPairPartiallyProper` tests the bijectivity of the comparison map for every such
-field and every open bounded valuation subring `K⁺`. It applies to arbitrary adic spaces.
+map from `Spa(K, K°)` to `Spa(K, K⁺)` induced by the identity of `K`.
+For an adic space `X`, write `X(K, K⁺)` for the maps from `Spa(K, K⁺)` to `X`.
+A map `f : X ⟶ Y` is field-pair partially proper if for every such field and every open
+bounded valuation subring `K⁺` the comparison
+`X(K, K⁺) → X(K, K°) ×_{Y(K, K°)} Y(K, K⁺)` is bijective. It sends `a` to
+`(fieldPairRestriction S ≫ a, a ≫ f)`, where `S` is the pair `(K, K⁺)`.
 This test imposes no finite-type hypothesis. Huber's `TauCeti.AdicSpace.IsPartiallyProper`
 also requires local +weak finite type. We prove no comparison between the two properties.
 
@@ -26,6 +30,8 @@ also requires local +weak finite type. We prove no comparison between the two pr
 * `IsFieldPairPartiallyProper.hasOfPostcompProperty` gives cancellation of a postcomposition.
 * `IsFieldPairPartiallyProper.isStableUnderBaseChange` gives stability for any pullback square.
 
+* `isFieldPairPartiallyProper_comapOfPair_of_le_plusClosure` gives the affinoid criterion
+  for containment of the target plus ring in the plus closure of the image of the source plus ring.
 * `isFieldPairPartiallyProper_comapOfPair_of_mem_closure_isIntegral` gives the test for maps of
   complete Hausdorff sheafy pairs when the target plus ring lies in the closure of the
   elements integral over the image of the source plus ring.
@@ -53,9 +59,10 @@ variable {K : Type u} [NontriviallyNormedField K] [IsUltrametricDist K] [Complet
 
 variable {X Y : AdicSpace.{u}}
 
-/-- For each complete nontrivially normed ultrametric field and Huber pair `S` on it
-whose plus ring is a valuation subring, the comparison to the fibre product of points
-is bijective. -/
+/-- A map `f : X ⟶ Y` is field-pair partially proper if for every complete nontrivially
+normed ultrametric field `T` and Huber pair `S = (T, T⁺)` with valuation subring `T⁺`,
+the comparison `X(T, T⁺) → X(T, T°) ×_{Y(T, T°)} Y(T, T⁺)` is bijective.
+It sends `a` to `(fieldPairRestriction S ≫ a, a ≫ f)`. -/
 def IsFieldPairPartiallyProper : MorphismProperty AdicSpace.{u} := fun _ _ f ↦
   ∀ (T : Type u) [NontriviallyNormedField T] [IsUltrametricDist T] [CompleteSpace T]
     (S : Pair T), (∀ x, x ∈ S.plus ∨ x⁻¹ ∈ S.plus) →
@@ -64,7 +71,8 @@ def IsFieldPairPartiallyProper : MorphismProperty AdicSpace.{u} := fun _ _ f ↦
       (⟨(fieldPairRestriction S ≫ a, a ≫ f), Category.assoc _ _ _⟩ :
         Function.Pullback (· ≫ f) (fieldPairRestriction S ≫ ·)))
 
-/-- The comparison to the pullback of sets of points is bijective for every test pair. -/
+/-- `f` is field-pair partially proper iff the comparison
+`a ↦ (fieldPairRestriction S ≫ a, a ≫ f)` is bijective for every test pair `S`. -/
 theorem isFieldPairPartiallyProper_def (f : X ⟶ Y) :
     IsFieldPairPartiallyProper f ↔
       ∀ (T : Type u) [NontriviallyNormedField T] [IsUltrametricDist T] [CompleteSpace T]
@@ -75,8 +83,8 @@ theorem isFieldPairPartiallyProper_def (f : X ⟶ Y) :
             Function.Pullback (· ≫ f) (fieldPairRestriction S ≫ ·))) :=
   Iff.rfl
 
-/-- The comparison is bijective precisely when each compatible pair of points has a
-unique lift. -/
+/-- `f` is field-pair partially proper iff every compatible pair of points has a unique
+lift along `a ↦ (fieldPairRestriction S ≫ a, a ≫ f)` for each test pair `S`. -/
 theorem isFieldPairPartiallyProper_iff (f : X ⟶ Y) :
     IsFieldPairPartiallyProper f ↔
       ∀ (T : Type u) [NontriviallyNormedField T] [IsUltrametricDist T] [CompleteSpace T]
@@ -101,8 +109,9 @@ theorem isFieldPairPartiallyProper_iff (f : X ⟶ Y) :
     · exact hc.1
     · exact hc.2
 
-/-- The smallest ring of integral elements containing the image of the source plus ring
-suffices for field-pair partial properness. -/
+/-- For complete Hausdorff sheafy Huber pairs, the map of affinoids induced by
+`φ : Pair.Hom S T` is field-pair partially proper if `T.plus` is contained in the
+smallest ring of integral elements containing the image of `S.plus`. -/
 theorem isFieldPairPartiallyProper_comapOfPair_of_le_plusClosure
     {A B : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
     [IsTopologicalRing A] [CompleteSpace A] [T0Space A] [IsHuberRing A]
@@ -166,13 +175,9 @@ theorem isFieldPairPartiallyProper_comapOfPair_of_mem_closure_isIntegral
     apply isRingOfIntegralElements_plusClosure
     rintro _ ⟨x, hx, rfl⟩
     exact T.isRingOfIntegralElements.le_powerBoundedSubring (φ.map_mem_plus x hx)
-  have := hU.isIntegrallyClosedIn
-  have hm : Set.MapsTo id {y : B | IsIntegral (S.plus.map φ.toRingHom) y} (U : Set B) := by
-    intro x hx
-    have hle : (integralClosure (S.plus.map φ.toRingHom) B).toSubring ≤ U :=
-      Subring.integralClosure_subring_le_iff.mpr (subset_plusClosure _)
-    exact hle ((mem_integralClosure_iff _ _).mpr hx)
-  exact fun x hx ↦ hm.closure_left continuous_id
+  let ψ : Pair.Hom S ⟨U, hU⟩ :=
+    ⟨φ.toRingHom, φ.continuous_toRingHom, fun a ha ↦ subset_plusClosure _ ⟨a, ha, rfl⟩⟩
+  exact fun x hx ↦ closure_minimal (fun _ hy ↦ ψ.mem_plus_of_isIntegral hy)
     (U.toAddSubgroup.isClosed_of_isOpen hU.isOpen) (hint x hx)
 
 /-- Restriction to any strictly smaller plus ring fails the field-pair test. -/
@@ -187,29 +192,21 @@ theorem not_isFieldPairPartiallyProper_fieldPairRestriction (S : Pair K)
   obtain ⟨x, hx, hxS⟩ := Set.not_subset.mp hnot
   have := S.isRingOfIntegralElements.isIntegrallyClosedIn
   obtain ⟨V, hV, hxV⟩ := Subring.exists_le_valuationSubring_of_isIntegrallyClosedIn hxS
-  have hxB : x ∈ powerBoundedSubring K := by
-    rw [← Pair.powerBounded_plus]
-    exact hx
+  have htop : V ≠ ⊤ := by
+    rintro rfl
+    exact hxV (by simp)
   have hb : V.toSubring ≤ powerBoundedSubring K := by
-    intro y hy
-    rw [mem_powerBoundedSubring, isPowerBounded_iff_norm_le_one]
-    by_contra! hlarge
-    have hy0 : y ≠ 0 := norm_pos_iff.mp (zero_lt_one.trans hlarge)
-    have hxy : ‖x / y‖ < 1 := by
-      rw [norm_div, div_lt_one (zero_lt_one.trans hlarge)]
-      exact (isPowerBounded_iff_norm_le_one.mp (mem_powerBoundedSubring.mp hxB)).trans_lt hlarge
-    apply hxV
-    apply (V.mem_toSubring x).mp
-    simpa only [div_mul_cancel₀ _ hy0] using V.toSubring.mul_mem
-      (hV (S.isRingOfIntegralElements.mem_of_isTopologicallyNilpotent
-        (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hxy))) hy
-  have : IsFractionRing V.toSubring K := inferInstanceAs (IsFractionRing V K)
-  have hI : IsIntegrallyClosedIn V.toSubring K :=
-    (isIntegrallyClosed_iff_isIntegrallyClosedIn K).mp (inferInstanceAs (IsIntegrallyClosed V))
+    have hspa := (ValuationSpectrum.ofValuation_valuation_mem_spa_iff
+      S.isRingOfIntegralElements V).mpr ⟨hV, htop⟩
+    have hc := ValuationSpectrum.isContinuous_iff_valuationSubring_le.mp
+      ((ValuationSpectrum.mem_spa_iff _ _).mp hspa).1
+    rw [ValuationSubring.valuationSubring_valuation_ofValuation] at hc
+    rw [powerBoundedSubring_eq_integer]
+    exact hc
+  have hI : IsIntegrallyClosedIn V.toSubring K := inferInstanceAs (IsIntegrallyClosedIn V K)
   let R : Pair K := ⟨V.toSubring,
-    ⟨V.toSubring.toAddSubgroup.isOpen_of_mem_nhds (g := 0)
-      (Filter.mem_of_superset (S.isRingOfIntegralElements.isOpen.mem_nhds S.plus.zero_mem) hV),
-      hI, hb⟩⟩
+    ⟨AddSubgroup.isOpen_mono (H₁ := S.plus.toAddSubgroup) (H₂ := V.toSubring.toAddSubgroup)
+      hV S.isRingOfIntegralElements.isOpen, hI, hb⟩⟩
   let b := comapOfPair (isSheafyForEveryPresentation_of_isStronglyNoetherian
     S.isRingOfIntegralElements) (isSheafyForEveryPresentation_of_isStronglyNoetherian
       R.isRingOfIntegralElements) (Pair.Hom.ofLE (S := S) (T := R) hV)
