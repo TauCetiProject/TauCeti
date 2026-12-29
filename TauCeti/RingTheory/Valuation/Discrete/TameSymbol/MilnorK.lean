@@ -37,6 +37,8 @@ residue of any unit `a` of `R` whose image in `K` is the tame unit
   stay of finite order along a local homomorphism.
 * `TauCeti.IsDiscreteValuationRing.isOfFinAddOrder_tameHom_degreeMap_ringEquiv_iff`: finite order
   can be tested in any fraction field.
+* `TauCeti.IsDiscreteValuationRing.exists_isFractionRing_isOfFinAddOrder_tameHom_degreeMap_iff`: a
+  field isomorphic to the fraction field is a fraction field in which finite order can be tested.
 
 ## References
 
@@ -203,5 +205,20 @@ theorem isOfFinAddOrder_tameHom_degreeMap_ringEquiv_iff {K' : Type*} [Field K'] 
   have hx' := isOfFinAddOrder_tameHom_degreeMap (RingHom.id R) (e.symm : K' →+* K)
     (fun a ↦ e.symm_apply_eq.2 (h a).symm) hx
   rwa [degreeMap_degreeMap_of_comp_eq_id (RingEquiv.symm_comp e)] at hx'
+
+/-- An isomorphism `e` from the fraction field `K` of `R` to a field `K'` makes `K'` a fraction field
+of `R`, and whether a tame symbol of `R` has finite order can be tested after `e`. -/
+theorem exists_isFractionRing_isOfFinAddOrder_tameHom_degreeMap_iff {K' : Type*} [Field K']
+    (e : K ≃+* K') :
+    ∃ (_ : Algebra R K') (_ : IsFractionRing R K'),
+      algebraMap R K' = (e : K →+* K').comp (algebraMap R K) ∧
+      ∀ x : degree K 2, IsOfFinAddOrder (tameHom R K' (degreeMap (e : K →+* K') 2 x)) ↔
+        IsOfFinAddOrder (tameHom R K x) := by
+  let _ : Algebra R K' := ((e : K →+* K').comp (algebraMap R K)).toAlgebra
+  have h : algebraMap R K' = (e : K →+* K').comp (algebraMap R K) := RingHom.algebraMap_toAlgebra _
+  have he (a : R) : e (algebraMap R K a) = algebraMap R K' a := by
+    rw [h, RingHom.comp_apply, RingHom.coe_coe]
+  have : IsFractionRing R K' := (IsLocalization.isLocalization_iff_of_ringEquiv _ e).1 inferInstance
+  exact ⟨_, this, h, fun _ ↦ isOfFinAddOrder_tameHom_degreeMap_ringEquiv_iff e he⟩
 
 end TauCeti.IsDiscreteValuationRing

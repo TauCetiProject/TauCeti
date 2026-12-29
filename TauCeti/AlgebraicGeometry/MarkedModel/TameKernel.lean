@@ -40,8 +40,6 @@ independent of the model up to torsion; see
 
 * `TauCeti.RegularProperModel.tameHom_eq_zero_iff_of_genericFibreInclusion_eq`: comparison of the
   horizontal tame symbols with those of `C`.
-* `TauCeti.RegularProperModel.finite_setOf_tameHom_ne_zero`: a class has a nontrivial tame symbol at
-  finitely many codimension-one points of the model.
 * `TauCeti.RegularProperModel.tameKernel_eq_comap`: the tame kernel of the model corresponds to
   that of its total space as an integral scheme.
 * `mem_tameKernel_iff_mem_tameKernel_genericFibre_and_forall_tameHom_eq_zero`: the tame kernel of
@@ -102,12 +100,6 @@ theorem tameHom_toK2_eq_zero_of_forall_ord_eq_zero [IsNoetherianRing O]
   refine Scheme.tameHom_toK2_eq_zero_of_forall_ord_eq_zero fun fg' hfg' ↦ ?_
   obtain rfl := Finset.mem_singleton.1 (Finsupp.support_single_subset hfg')
   simpa only [Units.coe_map, MonoidHom.coe_ofClass, RingHom.coe_coe] using h fg hfg
-
-/-- A class in `K₂ᴹ` of the function field has a nontrivial tame symbol at only finitely many
-codimension-one points of the model. -/
-theorem finite_setOf_tameHom_ne_zero [IsNoetherianRing O]
-    (c : MilnorK.degree C.functionField 2) : {y | M.tameHom y c ≠ 0}.Finite := by
-  simpa only [tameHom_apply] using Scheme.finite_setOf_tameHom_ne_zero (X := M.X) _
 
 /-- **Horizontal tame symbols.** At a codimension-one point of the marked generic fibre, the tame
 symbol of the model vanishes on a class exactly when the tame symbol of `C` does. -/
