@@ -51,8 +51,9 @@ theorem continuousLinearMap_comp (hf : MartingaleOnCover f ℱ μ) (L : E →L[�
     MartingaleOnCover (fun i ω ↦ L (f i ω)) ℱ μ where
   stronglyAdapted i := L.continuous.comp_stronglyMeasurable (hf.stronglyAdapted i)
   sigmaIntegrable _ _ hij := by
-    obtain ⟨A, hA, hAU, hfA⟩ := sigmaIntegrable_def.1 (hf.sigmaIntegrable hij)
-    exact sigmaIntegrable_def.2 ⟨A, hA, hAU, fun k ↦ L.integrable_comp (hfA k)⟩
+    simpa only [ContinuousLinearMap.id_apply] using
+      (hf.sigmaIntegrable hij).bilin_of_aestronglyMeasurable_left (ℱ.le _)
+        (.id ℝ (E →L[ℝ] F)) (aestronglyMeasurable_const (b := L))
   isRelativeCondExp _ _ hij := (hf.isRelativeCondExp hij).clm_apply_of_forall
     (hf.sigmaIntegrable hij) fun _ ↦ stronglyMeasurable_const
 

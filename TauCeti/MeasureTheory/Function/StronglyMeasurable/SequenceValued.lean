@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Lp.Basic
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
-import TauCeti.Analysis.Normed.Lp.Supremum
+import TauCeti.Analysis.Normed.Lp.Coefficients
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Lebesgue.Tsum
 
@@ -111,6 +111,7 @@ theorem aestronglyMeasurable_ofCoeffs (hp : p ≠ ∞) (hs : s.Countable) {a : �
   have hpos : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hp
   -- The coefficients lie in `ℓᵖ` on a null-measurable set `S`; off `S` the function is zero.
   let S : Set α := {t | Memℓp (a t) p}
+  have hmemS (t : α) : t ∈ S ↔ Memℓp (a t) p := by simp only [S, mem_ofPred_eq]
   have hS : NullMeasurableSet S μ := by
     have hm : AEMeasurable (fun t ↦ ∑' i, ‖a t i‖ₑ ^ p.toReal) μ :=
       hs.aemeasurable_tsum_of_ae_support
@@ -125,19 +126,21 @@ theorem aestronglyMeasurable_ofCoeffs (hp : p ≠ ∞) (hs : s.Countable) {a : �
   filter_upwards [hsupp] with t ht
   by_cases hmemt : t ∈ S
   · have H := lp.hasSum_single hp (lp.ofCoeffs p (a t))
-    simp only [lp.ofCoeffs_apply (show Memℓp (a t) p from hmemt)] at H
+    simp only [lp.ofCoeffs_apply ((hmemS t).1 hmemt)] at H
     simp only [indicator_of_mem hmemt]
     exact (hasSum_subtype_iff_of_support_subset (s := s) (f := fun i ↦ lp.single p i (a t i))
       (Function.support_subset_iff'.2 fun i hi ↦ by rw [ht i hi, lp.single_zero])).mpr H
   · simpa only [indicator_of_notMem hmemt,
-      lp.ofCoeffs_of_not_memℓp (show ¬Memℓp (a t) p from hmemt)] using hasSum_zero
+      lp.ofCoeffs_of_not_memℓp (mt (hmemS t).2 hmemt)] using hasSum_zero
 
 /-- **Coordinatewise suprema are strongly measurable in `ℓᵖ` for finite `p`.** For a countable
 family of a.e. strongly measurable functions `x k` with values in `ℓᵖ(E)`, `1 ≤ p < ∞`, the
 coordinatewise supremum `t ↦ (i ↦ ⨆ k, ‖x k t i‖)` is a.e. strongly measurable as a function with
-values in the real space `ℓᵖ`. The index set of the coordinates may be uncountable. Where the
-suprema do not form an element of `ℓᵖ`, the value is zero; `lp.isLUB_ofCoeffs_iSup_norm` identifies
-the coordinates elsewhere. -/
+values in the real space `ℓᵖ`. The index set of the coordinates may be uncountable. The real
+supremum `⨆ k, ‖x k t i‖` is zero where the norms are unbounded in `k`, and the value of the
+function is the zero vector where the resulting real sequence does not lie in `ℓᵖ`. For nonempty
+`κ`, `lp.isLUB_ofCoeffs_iSup_norm` identifies the coordinates as least upper bounds at every `t`
+for which `∑ᵢ (⨆ k, ‖x k t i‖ₑ) ^ p` is finite. -/
 theorem aestronglyMeasurable_ofCoeffs_iSup_norm {κ : Type*} [Countable κ] (hp : p ≠ ∞)
     {x : κ → α → lp E p} (hx : ∀ k, AEStronglyMeasurable (x k) μ) :
     AEStronglyMeasurable (fun t ↦ lp.ofCoeffs (E := fun _ ↦ ℝ) p fun i ↦ ⨆ k, ‖x k t i‖) μ := by

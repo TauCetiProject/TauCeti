@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Lp.Basic
 public import TauCeti.Probability.Martingale.OnCover
 import TauCeti.Analysis.Normed.Lp.Supremum
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Function.Lp.SequenceValued.Integral
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.SequenceValued
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.MaximalInequality.MixedNorm.BelowDiagonal
@@ -19,11 +20,16 @@ import TauCeti.Probability.Martingale.OnCover.OperatorField
 
 Let `f` be a process with values in `ℓ^q(T; E)`, for an arbitrary coordinate set `T`, normed
 groups `E t` and `1 < q < ∞`, on a σ-finite filtration indexed by a countable linear order.
-Suppose that each coordinate process `j ↦ ‖f j · t‖` is dominated by its value at time `n` in set
-integrals over the sets measurable at time `j`, as it is when the coordinates are nonnegative
-submartingales or `f` is a martingale. The coordinatewise running maximum
-`ω ↦ (t ↦ ⨆ j ≤ n, ‖f j ω t‖)` then satisfies Doob's inequality in the Bochner space
-`Lᵖ(Ω; ℓ^q(T))`:
+Suppose that up to time `n`
+
+* the levels `f j` are almost everywhere strongly measurable,
+* the coordinate norms `‖f j · t‖` are measurable at time `j`, and
+* each coordinate process `j ↦ ‖f j · t‖` is dominated by its value at time `n` in set integrals
+  over the sets measurable at time `j`.
+
+The last two conditions hold when the coordinates are nonnegative submartingales, and all three
+hold when `f` is a martingale. The coordinatewise running maximum `ω ↦ (t ↦ ⨆ j ≤ n, ‖f j ω t‖)`
+then satisfies Doob's inequality in the Bochner space `Lᵖ(Ω; ℓ^q(T))`:
 
 `‖(⨆ j ≤ n, ‖f j · t‖)ₜ‖_{Lᵖ(ℓ^q)} ≤ C ‖f n‖_{Lᵖ(ℓ^q)}` for `1 < p < ∞`,
 
@@ -33,16 +39,19 @@ almost everywhere the running maxima are finite in every coordinate and form an 
 depend on `T`, on the filtration or on the length of the past before `n`, and the measure may be
 infinite.
 
-The coordinatewise running maximum is written `lp.ofCoeffs q fun t ↦ ⨆ j : Iic n, ‖f j ω t‖`,
-which is zero on paths whose maxima do not form an element of `ℓ^q(T)`. It is almost everywhere
-strongly measurable for every process with almost everywhere strongly measurable levels
+The coordinatewise running maximum is written `lp.ofCoeffs q fun t ↦ ⨆ j : Iic n, ‖f j ω t‖`. This
+has two default values: the real supremum is zero at a coordinate where the norms are unbounded, and
+`lp.ofCoeffs` is the zero vector if the resulting real sequence does not lie in `ℓ^q(T)`. If
+`f n ∈ Lᵖ(Ω; ℓ^q(T; E))`, then almost everywhere neither is used
+(`TauCeti.ae_isLUB_ofCoeffs_iSup_norm_Iic`). The running maximum is almost everywhere strongly
+measurable for every process with almost everywhere strongly measurable levels
 (`TauCeti.aestronglyMeasurable_ofCoeffs_iSup_norm`). This is where finite `q` differs from
 `q = ∞`: in `ℓ^∞(T)` the coordinatewise running maximum need not be strongly measurable, even for
 bounded nonnegative submartingales
 (`TauCeti.BoundedFn.exists_submartingale_not_aestronglyMeasurable_iSupAbs_Iic`), and Doob's
 inequality `TauCeti.BoundedFn.eLpNorm_iSupAbs_Iic_le` assumes a totally bounded past. For finite
-`q` no condition on the past is needed. Strong measurability of the levels is a hypothesis because
-`T` may be uncountable; for countable `T` it follows from that of the coordinates
+`q` no condition on the past is needed. Almost everywhere strong measurability of the levels is a
+hypothesis because `T` may be uncountable; for countable `T` it follows from that of the coordinates
 (`MeasureTheory.aestronglyMeasurable_lp_iff`).
 
 Since `q` is finite, the countably many levels of `f` almost everywhere vanish outside a common
@@ -79,9 +88,6 @@ variable {Ω ι T : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω} [LinearOr
   {ℱ : Filtration ι m0} [SigmaFiniteFiltration μ ℱ] {n : ι} {E : T → Type*}
   [∀ t, NormedAddCommGroup (E t)] {q : ℝ≥0∞} [Fact (1 ≤ q)] {f : ι → Ω → lp E q}
 
-private theorem one_lt_toReal {r : ℝ≥0∞} (hr : 1 < r) (hr_top : r ≠ ∞) : 1 < r.toReal := by
-  rwa [← ENNReal.ofReal_lt_iff_lt_toReal zero_le_one hr_top, ENNReal.ofReal_one]
-
 /-- **Reduction to countably many coordinates.** The mixed norm of the running maxima of all
 coordinates, computed in `[0, ∞]`, satisfies Doob's inequality. -/
 private theorem eLpNorm_tsum_iSup_Iic_le (hq : 1 < q) (hq_top : q ≠ ∞)
@@ -94,7 +100,8 @@ private theorem eLpNorm_tsum_iSup_Iic_le (hq : 1 < q) (hq_top : q ≠ ∞)
       ENNReal.ofReal (max (p / (p - 1))
           (q.toReal / (q.toReal - 1) * (p / q.toReal) ^ q.toReal⁻¹)) *
         eLpNorm (f n) (ENNReal.ofReal p) μ := by
-  have hq0 : 0 < q.toReal := zero_lt_one.trans (one_lt_toReal hq hq_top)
+  have hq1 : 1 < q.toReal := by simpa using ENNReal.toReal_strict_mono hq_top hq
+  have hq0 : 0 < q.toReal := zero_lt_one.trans hq1
   -- Almost everywhere all levels vanish outside a countable set `T₀` of coordinates.
   obtain ⟨T₀, hT₀, hsupp⟩ := exists_countable_ae_forall_lp_support
     (F := fun j : Iic n ↦ f j) (fun j ↦ hf j j.property) hq_top
@@ -121,7 +128,7 @@ private theorem eLpNorm_tsum_iSup_Iic_le (hq : 1 < q) (hq_top : q ≠ ∞)
     simp only [h, eNorm_zero, ENNReal.zero_rpow_of_pos hq0]
   rw [eLpNorm_congr_ae hmax, ← eLpNorm_eNorm (f n) (hf n le_rfl), eLpNorm_congr_ae hterm]
   exact eLpNorm_tsum_biSup_rpow_rpow_inv_le_max (u := fun (t : T₀) j ω ↦ ‖f j ω t‖ₑ)
-    (fun t ↦ hmeas t) (fun t ↦ hsub t) hp (one_lt_toReal hq hq_top)
+    (fun t ↦ hmeas t) (fun t ↦ hsub t) hp hq1
 
 /-- The mixed norm of the running maxima, computed in `[0, ∞]`, is finite when `f n ∈ Lᵖ`. -/
 private theorem eLpNorm_tsum_iSup_Iic_lt_top (hq : 1 < q) (hq_top : q ≠ ∞)
@@ -131,23 +138,11 @@ private theorem eLpNorm_tsum_iSup_Iic_lt_top (hq : 1 < q) (hq_top : q ≠ ∞)
       ∫⁻ ω in s, ‖f j ω t‖ₑ ∂μ ≤ ∫⁻ ω in s, ‖f n ω t‖ₑ ∂μ) {p : ℝ≥0∞} (hp : 1 < p)
     (hp_top : p ≠ ∞) (hfn : MemLp (f n) p μ) :
     eLpNorm (fun ω ↦ (∑' t, (⨆ j : Iic n, ‖f j ω t‖ₑ) ^ q.toReal) ^ q.toReal⁻¹) p μ < ∞ := by
+  have hp1 : 1 < p.toReal := by simpa using ENNReal.toReal_strict_mono hp_top hp
   rw [memLp_iff_eLpNorm_of_pos (zero_lt_one.trans hp)] at hfn
   rw [← ENNReal.ofReal_toReal hp_top] at hfn ⊢
-  exact (eLpNorm_tsum_iSup_Iic_le hq hq_top hf hmeas hsub (one_lt_toReal hp hp_top)).trans_lt
+  exact (eLpNorm_tsum_iSup_Iic_le hq hq_top hf hmeas hsub hp1).trans_lt
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hfn)
-
-/-- The norm of the coordinatewise running maximum in `Lᵖ(Ω; ℓ^q(T))` is at most the mixed norm of
-the running maxima computed in `[0, ∞]`. -/
-private theorem eLpNorm_ofCoeffs_le_eLpNorm_tsum (hq_top : q ≠ ∞)
-    (hf : ∀ j ≤ n, AEStronglyMeasurable (f j) μ) (p : ℝ≥0∞) :
-    eLpNorm (fun ω ↦ lp.ofCoeffs (E := fun _ ↦ ℝ) q fun t ↦ ⨆ j : Iic n, ‖f j ω t‖) p μ ≤
-      eLpNorm (fun ω ↦ (∑' t, (⨆ j : Iic n, ‖f j ω t‖ₑ) ^ q.toReal) ^ q.toReal⁻¹) p μ := by
-  have hq0 : 0 < q.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hq_top
-  refine eLpNorm_mono_eNorm_ae
-    (aestronglyMeasurable_ofCoeffs_iSup_norm hq_top fun j : Iic n ↦ hf j j.property)
-    (.of_forall fun ω ↦ ?_)
-  rw [eNorm_eq_self]
-  exact lp.eNorm_ofCoeffs_iSup_norm_le (E := E) hq0 fun (j : Iic n) t ↦ f j ω t
 
 /-! ### Dominated coordinates -/
 
@@ -169,7 +164,8 @@ theorem eLpNorm_ofCoeffs_iSup_norm_Iic_le (hq : 1 < q) (hq_top : q ≠ ∞)
       ENNReal.ofReal (max (p / (p - 1))
           (q.toReal / (q.toReal - 1) * (p / q.toReal) ^ q.toReal⁻¹)) *
         eLpNorm (f n) (ENNReal.ofReal p) μ :=
-  (eLpNorm_ofCoeffs_le_eLpNorm_tsum hq_top hf _).trans
+  (eLpNorm_ofCoeffs_iSup_norm_le hq_top (x := fun j : Iic n ↦ f j)
+    (fun j ↦ hf j j.property) _).trans
     (eLpNorm_tsum_iSup_Iic_le hq hq_top hf hmeas hsub hp)
 
 /-- **The running maxima form an element of `ℓ^q` almost everywhere.** In the setting of
@@ -184,12 +180,12 @@ theorem ae_isLUB_ofCoeffs_iSup_norm_Iic (hq : 1 < q) (hq_top : q ≠ ∞)
     (hp_top : p ≠ ∞) (hfn : MemLp (f n) p μ) :
     ∀ᵐ ω ∂μ, ∀ t, IsLUB (range fun j : Iic n ↦ ‖f j ω t‖)
       (lp.ofCoeffs (E := fun _ ↦ ℝ) q (fun t ↦ ⨆ j : Iic n, ‖f j ω t‖) t) := by
-  have hq0 : 0 < q.toReal := zero_lt_one.trans (one_lt_toReal hq hq_top)
+  have hq0 : 0 < q.toReal := ENNReal.toReal_pos (zero_lt_one.trans hq).ne' hq_top
   have : Nonempty (Iic n) := ⟨⟨n, mem_Iic.2 le_rfl⟩⟩
   filter_upwards [ae_lt_top_of_eLpNorm_ne_top (zero_lt_one.trans hp).ne'
     (eLpNorm_tsum_iSup_Iic_lt_top hq hq_top hf hmeas hsub hp hp_top hfn).ne] with ω hω
-  have hsum : ∑' t, (⨆ j : Iic n, ‖f j ω t‖ₑ) ^ q.toReal ≠ ∞ := fun h ↦
-    hω.ne (by simp only [h, ENNReal.top_rpow_of_pos (inv_pos.2 hq0)])
+  have hsum : ∑' t, (⨆ j : Iic n, ‖f j ω t‖ₑ) ^ q.toReal ≠ ∞ :=
+    ((ENNReal.rpow_lt_top_iff_of_pos (inv_pos.2 hq0)).1 hω).ne
   exact lp.isLUB_ofCoeffs_iSup_norm hq0 hsum
 
 /-- **The coordinatewise running maximum lies in `Lᵖ(Ω; ℓ^q)`.** In the setting of
@@ -204,7 +200,8 @@ theorem memLp_ofCoeffs_iSup_norm_Iic (hq : 1 < q) (hq_top : q ≠ ∞)
     (hp_top : p ≠ ∞) (hfn : MemLp (f n) p μ) :
     MemLp (fun ω ↦ lp.ofCoeffs (E := fun _ ↦ ℝ) q fun t ↦ ⨆ j : Iic n, ‖f j ω t‖) p μ :=
   (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans hp)).2 <|
-    (eLpNorm_ofCoeffs_le_eLpNorm_tsum hq_top hf p).trans_lt
+    (eLpNorm_ofCoeffs_iSup_norm_le hq_top (x := fun j : Iic n ↦ f j)
+      (fun j ↦ hf j j.property) p).trans_lt
       (eLpNorm_tsum_iSup_Iic_lt_top hq hq_top hf hmeas hsub hp hp_top hfn)
 
 /-! ### Nonnegative submartingales -/

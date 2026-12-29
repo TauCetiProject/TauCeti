@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.Normed.Lp.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
+import TauCeti.Analysis.Normed.Lp.Coefficients
 import TauCeti.Analysis.Normed.Lp.Supremum
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.SequenceValued
@@ -23,7 +24,9 @@ almost everywhere a common countable coordinate support. Consequently Tonelli's 
 identifies integrated powers of their norms with sums of coordinate integrals. Conversely,
 a.e. strongly measurable coordinates with a common countable support and finite integrated
 norm power assemble to an `Lᵖ` function. Scalar norm identities require only a.e.
-measurability of the summed coordinate energy.
+measurability of the summed coordinate energy. The Bochner norm of the coordinatewise supremum of
+a countable family of such functions is at most the mixed norm of the suprema computed in `[0, ∞]`
+(`TauCeti.eLpNorm_ofCoeffs_iSup_norm_le`).
 
 ## References
 
@@ -99,6 +102,20 @@ theorem integral_norm_rpow_ofCoeffs (hp : p ≠ ∞) {a : α → ∀ i, E i}
     ← integral_toReal hnorm (.of_forall fun _ ↦
       ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg eNorm_ne_top)]
   simp only [← ENNReal.toReal_rpow, toReal_eNorm]
+
+/-- **The Bochner norm of a coordinatewise supremum.** Let `x k` be a countable family of a.e.
+strongly measurable functions with values in `ℓᵖ(E)`, `1 ≤ p < ∞`. For every exponent `r`, the
+`Lʳ(ℓᵖ)` norm of the coordinatewise supremum `t ↦ (i ↦ ⨆ k, ‖x k t i‖)` is at most the `Lʳ` norm of
+`t ↦ (∑ᵢ (⨆ k, ‖x k t i‖ₑ) ^ p) ^ (1 / p)`, where the suprema are taken in `[0, ∞]`. -/
+theorem eLpNorm_ofCoeffs_iSup_norm_le {κ : Type*} [Countable κ] (hp : p ≠ ∞) {x : κ → α → lp E p}
+    (hx : ∀ k, AEStronglyMeasurable (x k) μ) (r : ℝ≥0∞) :
+    eLpNorm (fun t ↦ lp.ofCoeffs (E := fun _ ↦ ℝ) p fun i ↦ ⨆ k, ‖x k t i‖) r μ ≤
+      eLpNorm (fun t ↦ (∑' i, (⨆ k, ‖x k t i‖ₑ) ^ p.toReal) ^ p.toReal⁻¹) r μ := by
+  refine eLpNorm_mono_eNorm_ae (aestronglyMeasurable_ofCoeffs_iSup_norm hp hx)
+    (.of_forall fun t ↦ ?_)
+  rw [eNorm_eq_self]
+  exact lp.eNorm_ofCoeffs_iSup_norm_le (ENNReal.toReal_pos (exponent_ne_zero (p := p)) hp)
+    fun k i ↦ x k t i
 
 end TauCeti
 

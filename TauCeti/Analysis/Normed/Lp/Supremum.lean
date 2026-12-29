@@ -6,30 +6,30 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Lp.Basic
-import TauCeti.Basic.ENNReal.Real
-import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
+import TauCeti.Analysis.Normed.Group.ENorm
+import TauCeti.Analysis.Normed.Lp.Coefficients
 
 /-!
 # Coordinatewise suprema in `ℓᵖ` for finite `p`
 
-Let `x k` be a family of coefficient sequences `x k i ∈ E i`, for instance of elements of `ℓᵖ(E)`.
-The coordinatewise supremum of the norms, `i ↦ ⨆ k, ‖x k i‖`, is a real sequence. For
+Let `x k`, `k ∈ κ`, be a family of coefficient sequences `x k i ∈ E i`, for instance of elements of
+`ℓᵖ(E)`. The coordinatewise supremum of the norms, `i ↦ ⨆ k, ‖x k i‖`, is a real sequence. For
 `1 ≤ p < ∞` it belongs to `ℓᵖ` as soon as `∑ᵢ (⨆ k, ‖x k i‖ₑ) ^ p` is finite, where the suprema
-are taken in `[0, ∞]`. In that case every coordinate of the element
-`lp.ofCoeffs p fun i ↦ ⨆ k, ‖x k i‖` of `ℓᵖ` is a least upper bound of the norms in that
-coordinate, and its norm is the `p`-th root of the sum.
+are taken in `[0, ∞]`. In that case the element `lp.ofCoeffs p fun i ↦ ⨆ k, ‖x k i‖` of `ℓᵖ` has
+norm the `p`-th root of the sum, and if `κ` is nonempty, then each of its coordinates is the least
+upper bound of the norms in that coordinate. For empty `κ` all coordinates are zero.
 
-If the sum is infinite, some coordinate may be unbounded, or the sequence of suprema may fail to
-lie in `ℓᵖ`; the real supremum and `lp.ofCoeffs` then take the value zero. The norm of
-`lp.ofCoeffs p fun i ↦ ⨆ k, ‖x k i‖` is therefore at most the `p`-th root of the sum for every
-family.
+If the sum is infinite, there are two default values. The real supremum `⨆ k, ‖x k i‖` is zero at
+the coordinates `i` where the norms are unbounded, and only there does it differ from the supremum
+in `[0, ∞]`. The resulting real sequence may still lie in `ℓᵖ`; if it does not, then `lp.ofCoeffs`
+is the zero vector. In every case the norm of `lp.ofCoeffs p fun i ↦ ⨆ k, ‖x k i‖` is at most the
+`p`-th root of the sum.
 
 ## Main results
 
-* `memℓp_iff_tsum_eNorm_rpow_ne_top`: membership in `ℓᵖ` as finiteness of a sum in `[0, ∞]`.
-* `lp.eNorm_ofCoeffs`: the extended norm of an element of `ℓᵖ` given by its coefficients.
-* `lp.isLUB_ofCoeffs_iSup_norm`: the coordinates of the coordinatewise supremum are least upper
-  bounds.
+* `TauCeti.memℓp_iSup_norm`: the coordinatewise supremum lies in `ℓᵖ` if the sum is finite.
+* `lp.isLUB_ofCoeffs_iSup_norm`: the coordinates of the coordinatewise supremum of a nonempty
+  family are least upper bounds if the sum is finite.
 * `lp.eNorm_ofCoeffs_iSup_norm` and `lp.eNorm_ofCoeffs_iSup_norm_le`: the norm of the
   coordinatewise supremum.
 -/
@@ -40,42 +40,20 @@ open Set
 open scoped ENNReal
 
 variable {ι κ : Type*} {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)] {p : ℝ≥0∞}
+  {x : κ → ∀ i, E i}
 
-/-- For `0 < p < ∞`, a family of coefficients belongs to `ℓᵖ` if and only if the sum of the `p`-th
-powers of its extended norms is finite. -/
-theorem memℓp_iff_tsum_eNorm_rpow_ne_top (hp : 0 < p.toReal) {a : ∀ i, E i} :
-    Memℓp a p ↔ ∑' i, ‖a i‖ₑ ^ p.toReal ≠ ∞ := by
-  rw [memℓp_gen_iff hp, ← ENNReal.tsum_ofReal_ne_top_iff fun i ↦ by positivity]
-  simp only [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le]
-
-namespace lp
-
-/-- For `1 ≤ p < ∞`, the extended norm of the element of `ℓᵖ` with coefficients `a` is the `p`-th
-root of the sum of the `p`-th powers of the extended norms of the coefficients. -/
-theorem eNorm_ofCoeffs [Fact (1 ≤ p)] (hp : 0 < p.toReal) {a : ∀ i, E i} (ha : Memℓp a p) :
-    ‖ofCoeffs p a‖ₑ = (∑' i, ‖a i‖ₑ ^ p.toReal) ^ p.toReal⁻¹ := by
-  rw [← ENNReal.rpow_rpow_inv hp.ne' ‖ofCoeffs p a‖ₑ, enorm_rpow_eq_tsum hp]
-  simp only [ofCoeffs_apply ha]
-
-variable {x : κ → ∀ i, E i}
+namespace TauCeti
 
 /-- If `∑ᵢ (⨆ k, ‖x k i‖ₑ) ^ p` is finite, then the norms `‖x k i‖` are bounded in each
 coordinate. -/
 private theorem bddAbove_range_norm_of_tsum_ne_top (hp : 0 < p.toReal)
     (hx : ∑' i, (⨆ k, ‖x k i‖ₑ) ^ p.toReal ≠ ∞) (i : ι) : BddAbove (range fun k ↦ ‖x k i‖) := by
-  have hfin : ⨆ k, ‖x k i‖ₑ ≠ ∞ := fun h ↦
-    ne_top_of_tsum_ne_top hx i (by rw [h, ENNReal.top_rpow_of_pos hp])
+  have hfin : ⨆ k, ‖x k i‖ₑ ≠ ∞ :=
+    ((ENNReal.rpow_lt_top_iff_of_pos hp).1 (ENNReal.lt_top_of_tsum_ne_top hx i)).ne
   refine ⟨(⨆ k, ‖x k i‖ₑ).toReal, ?_⟩
   rintro _ ⟨k, rfl⟩
   simpa only [toReal_eNorm] using
     ENNReal.toReal_mono hfin (le_iSup (fun k ↦ ‖x k i‖ₑ) k)
-
-/-- The extended norm of the supremum of a bounded family of norms is the supremum of the extended
-norms. -/
-private theorem eNorm_iSup_norm {i : ι} (h : BddAbove (range fun k ↦ ‖x k i‖)) :
-    ‖⨆ k, ‖x k i‖‖ₑ = ⨆ k, ‖x k i‖ₑ := by
-  rw [Real.eNorm_of_nonneg (Real.iSup_nonneg fun _ ↦ norm_nonneg _), ENNReal.ofReal_iSup h]
-  simp only [ofReal_norm]
 
 /-- For `0 < p < ∞`, the coordinatewise supremum of the norms of a family belongs to `ℓᵖ` if the
 sum of the `p`-th powers of the suprema, taken in `[0, ∞]`, is finite. -/
@@ -84,8 +62,14 @@ theorem memℓp_iSup_norm (hp : 0 < p.toReal) (hx : ∑' i, (⨆ k, ‖x k i‖�
   rw [memℓp_iff_tsum_eNorm_rpow_ne_top hp]
   simpa only [eNorm_iSup_norm (bddAbove_range_norm_of_tsum_ne_top hp hx _)] using hx
 
-/-- **Coordinates of a coordinatewise supremum.** Let `0 < p < ∞` and let
-`∑ᵢ (⨆ k, ‖x k i‖ₑ) ^ p` be finite. Then the `i`-th coordinate of
+end TauCeti
+
+namespace lp
+
+open TauCeti
+
+/-- **Coordinates of a coordinatewise supremum.** Let `0 < p < ∞`, let the family be nonempty and
+let `∑ᵢ (⨆ k, ‖x k i‖ₑ) ^ p` be finite. Then the `i`-th coordinate of
 `lp.ofCoeffs p fun i ↦ ⨆ k, ‖x k i‖` is the least upper bound of the norms `‖x k i‖`. -/
 theorem isLUB_ofCoeffs_iSup_norm [Nonempty κ] (hp : 0 < p.toReal)
     (hx : ∑' i, (⨆ k, ‖x k i‖ₑ) ^ p.toReal ≠ ∞) (i : ι) :
