@@ -8,9 +8,9 @@ module
 public import TauCeti.Analysis.LaplaceTransform.Basic
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Ein
 import Mathlib.Analysis.Complex.Convex
-import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Analysis.LaplaceTransform.Elementary
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
 # The Laplace transform of the entire exponential integral
@@ -122,15 +122,10 @@ theorem hasLaplace_expIntegralEin_mul {c s : ℂ} (hs : 0 < s.re) (hsc : 0 < (s 
     ← intervalIntegral.integral_of_le zero_le_one]
   have hre {u : ℝ} (hu : u ∈ uIcc (0 : ℝ) 1) : 0 < (s + c * u).re :=
     re_add_mul_ofReal_pos hs hsc (by rwa [uIcc_of_le zero_le_one] at hu)
-  have hderiv (u : ℝ) (hu : u ∈ uIcc (0 : ℝ) 1) :
-      HasDerivAt (fun u : ℝ ↦ log (s + c * u) / s) (c / (s + c * u) / s) u := by
-    have h : HasDerivAt (fun u : ℂ ↦ s + c * u) c (u : ℂ) := by
-      simpa using ((hasDerivAt_id (u : ℂ)).const_mul c).const_add s
-    exact ((h.clog (mem_slitPlane_iff.2 (.inl (hre hu)))).comp_ofReal).div_const s
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv
-    (ContinuousOn.intervalIntegrable fun u hu ↦ ?_)]
-  · simp [sub_div]
-  · have hne := ne_zero_of_re_pos (hre hu)
-    exact ContinuousAt.continuousWithinAt (by fun_prop (disch := exact hne))
+  have h := integral_inv_linear_mul_eq_log_sub (u := 1) (z₀ := s) (d := c) (a₀ := 0) (b₀ := 1)
+    fun u hu ↦ mem_slitPlane_iff.2 (.inl (by simpa only [one_mul, mul_comm c] using hre hu))
+  simp only [mul_comm _ c, ← div_eq_mul_inv] at h
+  rw [intervalIntegral.integral_div, h]
+  simp
 
 end TauCeti

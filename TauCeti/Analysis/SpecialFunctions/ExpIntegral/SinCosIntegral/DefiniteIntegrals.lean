@@ -128,8 +128,8 @@ private def ci (x : ℝ) : ℝ := (cosIntegral x).re
 private def sit (x : ℝ) : ℝ := Real.sineIntegral x - π / 2
 
 private theorem hasDerivAt_sit {x : ℝ} (hx : x ≠ 0) : HasDerivAt sit (Real.sin x / x) x := by
-  have h := hasDerivAt_re_sinIntegralTail hx
-  simp only [sinIntegralTail_ofReal, ofReal_re] at h
+  have h := hasDerivAt_re_sinIntegralTail x
+  simp only [sinIntegralTail_ofReal, ofReal_re, Real.sinc_of_ne_zero hx] at h
   exact h
 
 private theorem continuous_sit : Continuous sit :=

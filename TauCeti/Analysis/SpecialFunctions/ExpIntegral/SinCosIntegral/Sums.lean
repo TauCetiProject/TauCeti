@@ -76,8 +76,8 @@ private def ciPhase (φ x : ℝ) : ℝ :=
 private theorem hasDerivAt_ciPhase (φ : ℝ) {x : ℝ} (hx : x ≠ 0) :
     HasDerivAt (ciPhase φ) (Real.cos (x - φ) / x) x := by
   refine (((hasDerivAt_re_cosIntegral hx).const_mul (Real.cos φ)).add
-    ((hasDerivAt_re_sinIntegralTail hx).const_mul (Real.sin φ))).congr_deriv ?_
-  rw [Real.cos_sub]
+    ((hasDerivAt_re_sinIntegralTail x).const_mul (Real.sin φ))).congr_deriv ?_
+  rw [Real.sinc_of_ne_zero hx, Real.cos_sub]
   ring
 
 private theorem tendsto_ciPhase (φ : ℝ) : Tendsto (ciPhase φ) atTop (𝓝 0) := by

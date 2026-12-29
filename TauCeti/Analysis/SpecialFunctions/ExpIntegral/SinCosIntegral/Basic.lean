@@ -66,7 +66,7 @@ inequality, which gives DLMF 6.2.11 as an improper integral. In the right half-p
   `TauCeti.sinIntegral_ofReal`: `Si(x) = Real.sineIntegral x`.
 * `TauCeti.hasDerivAt_re_cosIntegral`, `TauCeti.hasDerivAt_re_sinIntegralTail`,
   `TauCeti.hasDerivAt_re_cosIntegralCin`: the derivatives of the real functions `Re Ci(x)`,
-  `Re si(x)` (both for `x ≠ 0`) and `Re Cin(x)`.
+  `Re si(x)` and `Re Cin(x)`, the first for `x ≠ 0`.
 * `TauCeti.norm_cosIntegral_le`, `TauCeti.norm_sinIntegralTail_le`: both `Ci` and `si` are at most
   `e^{|Im z|}/Re z` in norm for `Re z > 0`.
 * `TauCeti.tendsto_sinIntegral_ofReal_atTop`, `TauCeti.tendsto_cosIntegral_ofReal_atTop`:
@@ -589,11 +589,12 @@ theorem hasDerivAt_re_cosIntegral {x : ℝ} (hx : x ≠ 0) :
   field_simp
   ring
 
-/-- The real function `x ↦ Re si(x)` has derivative `sin x / x` at every `x ≠ 0`. -/
-theorem hasDerivAt_re_sinIntegralTail {x : ℝ} (hx : x ≠ 0) :
-    HasDerivAt (fun x : ℝ ↦ (sinIntegralTail x).re) (Real.sin x / x) x := by
-  have := (hasDerivAt_sinIntegralTail (Complex.ofReal_ne_zero.2 hx)).real_of_complex
-  rwa [← Complex.ofReal_sin, ← Complex.ofReal_div, Complex.ofReal_re] at this
+/-- The real function `x ↦ Re si(x)` has derivative `sinc x` everywhere, that is `sin x / x` for
+`x ≠ 0` and `1` at `x = 0`. -/
+theorem hasDerivAt_re_sinIntegralTail (x : ℝ) :
+    HasDerivAt (fun x : ℝ ↦ (sinIntegralTail x).re) (Real.sinc x) x := by
+  simpa only [sinIntegralTail_ofReal, Complex.ofReal_re] using
+    (Real.hasDerivAt_sineIntegral x).sub_const (π / 2)
 
 /-- `Chi` is real on the closed positive real axis; `Chi(0) = γ` is a junk value. -/
 theorem coshIntegral_ofReal_im {x : ℝ} (hx : 0 ≤ x) : (coshIntegral x).im = 0 := by
