@@ -23,7 +23,7 @@ The energy of a probability measure is the lower-truncated integral of the symme
 `½ (g(x - y) + V(x) + V(y))` against the square of the measure. A confining field is lower
 semicontinuous and bounded below, and satisfies `κₛ g + V → ∞` outside compact sets. Under these
 hypotheses the energy has a real lower bound. On a second-countable ambient space it is lower
-semicontinuous for weak convergence. On a proper ambient space its real sublevel sets are compact.
+semicontinuous for weak convergence and its real sublevel sets are compact.
 An admissible field additionally has positive capacity on `{V < ⊤}`; normalizing a
 suitable restriction gives a probability measure of finite energy, so the infimum is finite and
 bounded below by a real constant.
@@ -184,39 +184,51 @@ theorem IsGasConfining.exists_le_gasConfinement {s : ℝ} {V : E → EReal}
     exact (min_le_right _ _).trans hx'.le
 
 omit [MeasurableSpace E] [OpensMeasurableSpace E] in
-private theorem tendsto_field_cocompact_of_tendsto_gasKernel {s : ℝ} {V : E → EReal}
-    (hV : IsGasConfining s V) {l : EReal}
-    (hg : Tendsto (gasKernel s : E → EReal) (cocompact E) (𝓝 l)) (hl : l ≠ ⊤) :
-    Tendsto V (cocompact E) (𝓝 ⊤) := by
-  have hk : 0 < (gasKernel.kappa s : EReal) :=
-    EReal.coe_pos.mpr (lt_of_lt_of_le zero_lt_one (gasKernel.one_le_kappa s))
-  have hkl : (gasKernel.kappa s : EReal) * l ≠ ⊤ := by
-    simp [EReal.mul_ne_top, hk.le, hl]
-  have hneg : -((gasKernel.kappa s : EReal) * l) ≠ ⊥ := by simpa using hkl
-  have hg' := EReal.Tendsto.const_mul (a := (gasKernel.kappa s : EReal)) hg
-    (Or.inl (EReal.coe_ne_bot _)) (Or.inl (EReal.coe_ne_top _))
-  have hsum := EReal.Tendsto.add hV.tendsto_gasConfinement hg'.neg
-    (Or.inr hneg) (Or.inl top_ne_bot)
-  rw [EReal.top_add_of_ne_bot hneg] at hsum
-  apply tendsto_nhds_top_mono' hsum
-  intro x
-  simpa only [← sub_eq_add_neg, gasConfinement] using EReal.sub_le_of_le_add'
-    (le_rfl : gasConfinement s V x ≤ gasConfinement s V x)
+/-- Every real sublevel set of a confining field is compact. -/
+theorem IsGasConfining.isCompact_sublevel_field {s : ℝ} {V : E → EReal}
+    (hV : IsGasConfining s V) (c : ℝ) : IsCompact {x | V x ≤ (c : EReal)} := by
+  let A := {x | V x ≤ (c : EReal)}
+  have hA : IsClosed A := hV.lowerSemicontinuous.isClosed_preimage c
+  -- On a field sublevel, escape from compact sets can only approach the kernel pole.
+  have hzero : Tendsto (Subtype.val : A → E) (cocompact A) (𝓝 0) := by
+    apply Metric.tendsto_nhds.mpr
+    intro ε hε
+    have hbound : ∃ M : ℝ, ∀ x : E, ε ≤ ‖x‖ → gasKernel s x ≤ M := by
+      rcases lt_trichotomy s 0 with hs | rfl | hs
+      · refine ⟨0, fun x _ ↦ ?_⟩
+        rw [gasKernel_of_neg hs, EReal.coe_le_coe_iff]
+        exact div_nonpos_of_nonneg_of_nonpos (Real.rpow_nonneg (norm_nonneg x) _) hs.le
+      · refine ⟨-Real.log ε, fun x hx ↦ ?_⟩
+        rw [gasKernel_zero_apply_of_ne_zero (ne_zero_of_norm_ne_zero (hε.trans_le hx).ne'),
+          EReal.coe_le_coe_iff, neg_le_neg_iff]
+        exact Real.log_le_log hε hx
+      · refine ⟨ε ^ (-s) / s, fun x hx ↦ ?_⟩
+        rw [gasKernel_of_ne_zero hs.ne' (ne_zero_of_norm_ne_zero (hε.trans_le hx).ne'),
+          EReal.coe_le_coe_iff]
+        exact div_le_div_of_nonneg_right (Real.rpow_le_rpow_of_nonpos hε hx (neg_nonpos.mpr hs.le))
+          hs.le
+    obtain ⟨M, hM⟩ := hbound
+    have hconf := hV.tendsto_gasConfinement.comp hA.isClosedEmbedding_subtypeVal.tendsto_cocompact
+    filter_upwards [EReal.tendsto_nhds_top_iff_real.mp hconf (gasKernel.kappa s * M + c)] with x hx
+    have hnorm : ‖(x : E)‖ < ε := by
+      by_contra hn
+      have hle : gasConfinement s V x ≤ ((gasKernel.kappa s * M + c : ℝ) : EReal) := by
+        rw [gasConfinement, EReal.coe_add, EReal.coe_mul]
+        exact add_le_add (mul_le_mul_of_nonneg_left (hM x (le_of_not_gt hn))
+          (EReal.coe_nonneg.mpr (zero_le_one.trans (gasKernel.one_le_kappa s)))) x.property
+      exact (not_lt_of_ge hle) hx
+    simpa only [dist_zero_right] using hnorm
+  have hcompact := hzero.isCompact_insert_range_of_cocompact continuous_subtypeVal
+  rw [Subtype.range_coe] at hcompact
+  exact hcompact.of_isClosed_subset hA (subset_insert 0 A)
 
 omit [MeasurableSpace E] [OpensMeasurableSpace E] in
 /-- Confinement of `κₛ g + V` forces the field itself to tend to infinity. -/
-theorem IsGasConfining.tendsto_field_cocompact [ProperSpace E] {s : ℝ} {V : E → EReal}
+theorem IsGasConfining.tendsto_field_cocompact {s : ℝ} {V : E → EReal}
     (hV : IsGasConfining s V) : Tendsto V (cocompact E) (𝓝 ⊤) := by
-  rcases lt_trichotomy s 0 with hs | rfl | hs
-  · exact tendsto_field_cocompact_of_tendsto_gasKernel hV
-      (by simpa only [Metric.cobounded_eq_cocompact] using
-        (tendsto_gasKernel_cobounded_of_neg (F := E) hs)) (by simp)
-  · exact tendsto_field_cocompact_of_tendsto_gasKernel hV
-      (by simpa only [Metric.cobounded_eq_cocompact] using
-        (tendsto_gasKernel_zero_cobounded (F := E))) (by simp)
-  · exact tendsto_field_cocompact_of_tendsto_gasKernel hV
-      (by simpa only [Metric.cobounded_eq_cocompact] using
-        (tendsto_gasKernel_cobounded_of_pos (F := E) hs)) (by simp)
+  refine EReal.tendsto_nhds_top_iff_real.mpr fun c ↦ ?_
+  filter_upwards [(hV.isCompact_sublevel_field c).compl_mem_cocompact] with x hx
+  exact lt_of_not_ge hx
 
 omit [MeasurableSpace E] [OpensMeasurableSpace E] in
 private theorem half_gasConfinement_add_le_gasEnergyKernel_of_neg {s : ℝ} (hs : s < 0)
@@ -328,7 +340,7 @@ theorem IsGasConfining.exists_le_gasEnergyKernel {s : ℝ} {V : E → EReal}
 
 omit [MeasurableSpace E] [OpensMeasurableSpace E] in
 /-- The pair kernel of a confining field tends to infinity outside compact sets. -/
-theorem IsGasConfining.tendsto_gasEnergyKernel_cocompact [ProperSpace E] {s : ℝ} {V : E → EReal}
+theorem IsGasConfining.tendsto_gasEnergyKernel_cocompact {s : ℝ} {V : E → EReal}
     (hV : IsGasConfining s V) : Tendsto (gasEnergyKernel s V) (cocompact (E × E)) (𝓝 ⊤) := by
   obtain ⟨b, hb⟩ := hV.exists_le_gasConfinement
   obtain ⟨c, hc⟩ := hV.bddBelow
@@ -534,7 +546,8 @@ private theorem lintegral_gasEnergyKernel_sub_le_of_gasEnergy_le {s : ℝ} {V : 
     exact hμ
   simpa only [EReal.toENNReal_coe] using EReal.toENNReal_le_toENNReal hle
 
-private theorem isTightMeasureSet_setOf_gasEnergy_le [ContinuousSub E] [ProperSpace E]
+private theorem isTightMeasureSet_setOf_gasEnergy_le [ContinuousSub E]
+    [SecondCountableTopology E]
     {s : ℝ} {V : E → EReal}
     (hV : IsGasConfining s V) (c : ℝ) :
     IsTightMeasureSet {ρ : Measure E | ∃ μ : ProbabilityMeasure E,
@@ -568,7 +581,8 @@ end
 variable {E : Type*} [NormedAddGroup E] [MeasurableSpace E] [BorelSpace E]
 
 /-- Every real sublevel set of the gas energy is compact for weak convergence. -/
-theorem isCompact_sublevel_gasEnergy [ContinuousSub E] [ProperSpace E] {s : ℝ} {V : E → EReal}
+theorem isCompact_sublevel_gasEnergy [ContinuousSub E]
+    [SecondCountableTopology E] {s : ℝ} {V : E → EReal}
     (hV : IsGasConfining s V) (c : ℝ) :
     IsCompact {μ : ProbabilityMeasure E | gasEnergy s V μ ≤ (c : EReal)} := by
   let S : Set (ProbabilityMeasure E) := {μ | gasEnergy s V μ ≤ (c : EReal)}

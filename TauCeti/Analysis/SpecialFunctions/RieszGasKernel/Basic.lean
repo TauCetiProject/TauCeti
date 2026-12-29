@@ -184,8 +184,8 @@ theorem tendsto_gasKernel_zero_cobounded :
   have h := tendsto_neg_atTop_atBot.comp
     (Real.tendsto_log_atTop.comp (tendsto_norm_cobounded_atTop (E := F)))
   refine (EReal.tendsto_coe_atBot.comp h).congr' ?_
-  filter_upwards [(tendsto_norm_cobounded_atTop (E := F)).eventually_gt_atTop 0] with x hx
-  rw [Function.comp_apply, gasKernel_zero_apply_of_ne_zero (ne_zero_of_norm_ne_zero hx.ne')]
+  filter_upwards [Bornology.eventually_ne_cobounded (0 : F)] with x hx
+  rw [Function.comp_apply, gasKernel_zero_apply_of_ne_zero hx]
   simp
 
 /-- A negative-exponent kernel tends to `⊥` at infinity. -/
@@ -204,8 +204,8 @@ theorem tendsto_gasKernel_cobounded_of_pos {s : ℝ} (hs : 0 < s) :
     simpa using ((tendsto_rpow_neg_atTop hs).comp
       (tendsto_norm_cobounded_atTop (E := F))).div_const s
   apply h.congr'
-  filter_upwards [(tendsto_norm_cobounded_atTop (E := F)).eventually_gt_atTop 0] with x hx
-  rw [gasKernel_of_ne_zero hs.ne' (ne_zero_of_norm_ne_zero hx.ne')]
+  filter_upwards [Bornology.eventually_ne_cobounded (0 : F)] with x hx
+  rw [gasKernel_of_ne_zero hs.ne' hx]
 
 end Limits
 
