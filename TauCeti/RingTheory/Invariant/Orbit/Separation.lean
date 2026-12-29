@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Operations
 public import TauCeti.Algebra.Algebra.Pi
+import Mathlib.RingTheory.Ideal.Operations
 
 /-!
 # Invariants of a finite group separate orbits of rational points
@@ -32,7 +33,9 @@ map by the invariant ring.
 * `FixedPoints.exists_mem_subalgebra_eq_zero_and_eq_one`: points in distinct orbits are separated
   by an invariant with values `0` and `1`.
 * `FixedPoints.forall_mem_subalgebra_eq_iff`: two points agree on every invariant exactly when
-  they lie in the same orbit.
+  they lie in the same orbit. This holds over an integral domain, where interpolation is not
+  available; prime avoidance gives an element that vanishes at one point and on no translate of the
+  other.
 
 The construction is the one used for dot orbits of weights in
 `TauCeti.exists_mem_dotInvariants_lift_eq_zero_one`, stated here for an arbitrary finite action.
@@ -84,16 +87,30 @@ theorem exists_mem_subalgebra_eq_zero_and_eq_one {χ ψ : S →ₐ[K] K}
   · rw [map_prod]
     exact Finset.prod_eq_one fun g _ ↦ hψ g
 
-/-- **Invariants detect orbits of points.** Two points of `S` agree on every invariant exactly
-when one is a translate of the other. -/
-theorem forall_mem_subalgebra_eq_iff {χ ψ : S →ₐ[K] K} :
-    (∀ p ∈ FixedPoints.subalgebra K S G, χ p = ψ p) ↔
-      ∃ g : G, χ.comp (MulSemiringAction.toAlgHom K S g) = ψ := by
-  constructor
-  · intro heq
-    by_contra h
-    obtain ⟨p, hp, hχ, hψ⟩ := exists_mem_subalgebra_eq_zero_and_eq_one (not_exists.mp h)
-    simpa [hχ, hψ] using heq p hp
+/-- **Invariants detect orbits of points.** Two points of `S` with values in an integral domain
+agree on every invariant exactly when one is a translate of the other. -/
+theorem forall_mem_subalgebra_eq_iff {R S G : Type*} [CommRing R] [IsDomain R] [CommSemiring S]
+    [Algebra R S] [Group G] [Finite G] [MulSemiringAction G S] [SMulCommClass G R S]
+    {χ ψ : S →ₐ[R] R} :
+    (∀ p ∈ FixedPoints.subalgebra R S G, χ p = ψ p) ↔
+      ∃ g : G, χ.comp (MulSemiringAction.toAlgHom R S g) = ψ := by
+  refine ⟨fun heq ↦ ?_, ?_⟩
+  · by_contra! h
+    let := Fintype.ofFinite G
+    let : CommRing S := (algebraMap R S).commSemiringToCommRing
+    -- By prime avoidance, some `q` vanishes at `χ` and at no translate of `ψ`.
+    obtain ⟨q, hχ, hψ⟩ : ∃ q, χ q = 0 ∧ ∀ g : G, ψ (g • q) ≠ 0 := by
+      by_contra! H
+      have hprime := Ideal.subset_union_prime (s := Finset.univ) (I := RingHom.ker χ.toRingHom)
+        (f := fun g : G ↦ RingHom.ker (ψ.comp (MulSemiringAction.toAlgHom R S g)).toRingHom) 1 1
+        fun g _ _ _ ↦ RingHom.ker_isPrime _
+      obtain ⟨g, -, hg⟩ := hprime.mp fun q hq ↦ by simpa using H q hq
+      refine h g⁻¹ (AlgHom.ext fun x ↦ ?_)
+      have := @hg (g⁻¹ • x - algebraMap R S (χ (g⁻¹ • x))) (by simp)
+      exact (sub_eq_zero.mp (by simpa [smul_sub] using this)).symm
+    have := heq (∏ g : G, g • q) fun g ↦ Finset.smul_prod_perm q g
+    rw [map_prod, map_prod, Finset.prod_eq_zero (Finset.mem_univ 1) (by rw [one_smul, hχ])] at this
+    exact Finset.prod_ne_zero_iff.mpr (fun g _ ↦ hψ g) this.symm
   · rintro ⟨g, rfl⟩ p hp
     simp [(FixedPoints.mem_subalgebra.mp hp) g]
 

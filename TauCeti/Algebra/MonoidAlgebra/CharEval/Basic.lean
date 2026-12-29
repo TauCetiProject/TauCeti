@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Defs
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
+public import TauCeti.Algebra.MonoidAlgebra.CharacterTwist
 public import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum
 import Mathlib.RingTheory.IntegralDomain
 
@@ -38,6 +39,8 @@ character sums `TauCeti.subgroupCharSum`.
   evaluates by the augmentation.
 * `MonoidHom.charEval_comp_mapDomainAlgHom` and `MonoidHom.charEval_mapDomain`: functoriality
   of character evaluation under `MonoidAlgebra.mapDomainAlgHom` and `MonoidAlgebra.mapDomain`.
+* `TauCeti.DiagonalizableGroup.point_charTwist`: evaluation at `θ` after the twist by `χ` is
+  evaluation at `χ * θ`.
 * `MonoidHom.charEval_mapAlgHom`: character evaluation commutes with base change of the
   coefficients along `MonoidAlgebra.mapAlgHom`.
 * `MonoidHom.charEval_subgroupCharSum_of_le_ker` and
@@ -67,6 +70,17 @@ for `x ∈ O[G]`. Being reducible, it inherits the value lemmas of
 to `ψ g`. -/
 noncomputable abbrev MonoidHom.charEval (ψ : G →* Oˣ) : MonoidAlgebra O G →ₐ[O] O :=
   TauCeti.DiagonalizableGroup.point ψ
+
+/-- **Evaluation at a product of characters**: the value at `θ` of the twist of `x` by `χ` is the
+value of `x` at `χ * θ`. -/
+@[simp]
+theorem TauCeti.DiagonalizableGroup.point_charTwist {G : Type*} [Monoid G] (χ θ : G →* Oˣ)
+    (x : MonoidAlgebra O G) :
+    point θ (MonoidAlgebra.charTwist χ x) = point (χ * θ) x := by
+  induction x using MonoidAlgebra.induction_linear with
+  | zero => simp only [map_zero]
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | single g a => simp [mul_assoc, mul_left_comm]
 
 /-- The trivial character evaluates by the coefficient-sum augmentation. -/
 @[simp]
