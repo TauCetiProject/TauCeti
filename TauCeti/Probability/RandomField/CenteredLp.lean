@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomField.Stationary
+import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # A second-order field as a family of vectors in complex `L²`
@@ -38,14 +40,20 @@ variable {Ω T : Type*} [MeasurableSpace Ω] {Z : T → Ω → ℝ} {P : Measure
 
 namespace IsSecondOrderField
 
-private theorem memLp_ofReal_sub_integral (hZ : IsSecondOrderField Z P) (t : T) :
+/-- The complex-valued centred variable `Z t - E Z t` is square integrable. -/
+theorem memLp_ofReal_sub_integral (hZ : IsSecondOrderField Z P) (t : T) :
     MemLp (fun ω ↦ ((Z t ω - P[Z t] : ℝ) : ℂ)) 2 P :=
-  ((hZ.memLp t).sub (memLp_const P[Z t])).ofReal
+  (hZ.memLp t).sub_integral.ofReal
 
 /-- The **centred field in complex `L²`**: the family `t ↦ Z t - E Z t` of vectors in
 `L²(P; ℂ)`, for a second-order field `Z` over a finite measure `P`. -/
 noncomputable def centeredLp (hZ : IsSecondOrderField Z P) (t : T) : Lp ℂ 2 P :=
   (hZ.memLp_ofReal_sub_integral t).toLp _
+
+/-- Unfolds `TauCeti.IsSecondOrderField.centeredLp`. -/
+theorem centeredLp_def (hZ : IsSecondOrderField Z P) (t : T) :
+    hZ.centeredLp t = (hZ.memLp_ofReal_sub_integral t).toLp _ :=
+  (rfl)
 
 /-- The vector `centeredLp t` is represented by `Z t - E Z t`. -/
 theorem coeFn_centeredLp (hZ : IsSecondOrderField Z P) (t : T) :
@@ -56,12 +64,12 @@ theorem coeFn_centeredLp (hZ : IsSecondOrderField Z P) (t : T) :
 @[simp]
 theorem inner_centeredLp (hZ : IsSecondOrderField Z P) (s t : T) :
     ⟪hZ.centeredLp s, hZ.centeredLp t⟫_ℂ = cov[Z s, Z t; P] := by
-  rw [L2.inner_def, covariance, ← integral_complex_ofReal]
-  refine integral_congr_ae ?_
-  filter_upwards [hZ.coeFn_centeredLp s, hZ.coeFn_centeredLp t] with ω hs ht
-  simp only [hs, ht, RCLike.inner_apply, Complex.conj_ofReal, Complex.ofReal_mul, mul_comm]
+  rw [centeredLp_def, L2.toLp_inner_of_ae_eq (hZ.memLp_ofReal_sub_integral s)
+    (hZ.coeFn_centeredLp t), covariance, ← integral_complex_ofReal]
+  simp only [RCLike.inner_apply, Complex.conj_ofReal, Complex.ofReal_mul, mul_comm]
 
 /-- The squared norm of the centred field at `t` is the variance of `Z t`. -/
+@[simp]
 theorem norm_centeredLp_sq (hZ : IsSecondOrderField Z P) (t : T) :
     ‖hZ.centeredLp t‖ ^ 2 = Var[Z t; P] := by
   have h := hZ.inner_centeredLp t t

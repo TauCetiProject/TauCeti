@@ -26,8 +26,8 @@ frequencies, symmetric because `Z` is real, with `C(τ) = ∫ cos (2πτξ) dμ(
 
 ## Main results
 
-* `TauCeti.IsSecondOrderStationary.autocov_centeredLp`: the autocovariance of the centred process
-  is the stationary covariance.
+* `TauCeti.IsSecondOrderField.autocov_centeredLp`: the autocovariance of the centred process is
+  `τ ↦ cov(Z τ, Z 0)`, which is the stationary covariance when `Z` is stationary.
 * `TauCeti.IsSecondOrderStationary.continuousAt_centeredLp_zero_iff`: the centred process is
   continuous at `0` in `L²(P; ℂ)` exactly when `Z` is mean-square continuous.
 * `TauCeti.IsSecondOrderStationary.isNegInvariant_spectralMeasure`: the spectral measure of a real
@@ -50,31 +50,24 @@ open scoped FourierTransform
 
 namespace TauCeti
 
-namespace IsSecondOrderStationary
-
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsFiniteMeasure P] {Z : ℝ → Ω → ℝ}
 
-/-- The autocovariance of the centred process in `L²(P; ℂ)` is the stationary covariance of the
-process. -/
+/-- The autocovariance of the centred process in `L²(P; ℂ)` is `τ ↦ cov(Z τ, Z 0)`. The
+process need not be stationary. -/
 @[simp]
-theorem autocov_centeredLp (hZ : IsSecondOrderStationary Z P) (τ : ℝ) :
-    autocov hZ.isSecondOrderField.centeredLp τ = stationaryCov Z P τ := by
-  rw [autocov_def, IsSecondOrderField.inner_centeredLp, covariance_comm, stationaryCov_def]
+theorem IsSecondOrderField.autocov_centeredLp (hZ : IsSecondOrderField Z P) (τ : ℝ) :
+    autocov hZ.centeredLp τ = stationaryCov Z P τ := by
+  rw [autocov_def, inner_centeredLp, covariance_comm, stationaryCov_def]
+
+namespace IsSecondOrderStationary
 
 /-- The centred process is continuous at time `0` in `L²(P; ℂ)` exactly when the process is
 mean-square continuous. -/
 theorem continuousAt_centeredLp_zero_iff (hZ : IsSecondOrderStationary Z P) :
     ContinuousAt hZ.isSecondOrderField.centeredLp 0 ↔ IsMeanSquareContinuous Z P := by
   rw [← hZ.isInnerStationary_centeredLp.continuousAt_autocov_zero_iff,
-    hZ.isMeanSquareContinuous_iff_continuousAt, funext hZ.autocov_centeredLp]
+    hZ.isMeanSquareContinuous_iff_continuousAt, funext hZ.isSecondOrderField.autocov_centeredLp]
   exact Filter.tendsto_ofReal_iff
-
-/-- The centred process of a mean-square continuous stationary process is continuous in
-`L²(P; ℂ)`. -/
-theorem continuous_centeredLp (hZ : IsSecondOrderStationary Z P)
-    (hc : IsMeanSquareContinuous Z P) : Continuous hZ.isSecondOrderField.centeredLp :=
-  hZ.isInnerStationary_centeredLp.continuous_of_continuousAt_zero
-    (hZ.continuousAt_centeredLp_zero_iff.2 hc)
 
 /-- The spectral measure of a real mean-square continuous stationary process, on the line of
 ordinary frequencies, is symmetric. -/
@@ -84,7 +77,8 @@ theorem isNegInvariant_spectralMeasure (hZ : IsSecondOrderStationary Z P)
   refine isNegInvariant_iff_forall_charFun_im_eq_zero.2 fun t ↦ ?_
   have ht : t = 2 * π * (t / (2 * π)) := by field_simp
   rw [ht, hZ.isInnerStationary_centeredLp.charFun_spectralMeasure
-    (hZ.continuousAt_centeredLp_zero_iff.2 hc), hZ.autocov_centeredLp, Complex.ofReal_im]
+    (hZ.continuousAt_centeredLp_zero_iff.2 hc),
+    hZ.isSecondOrderField.autocov_centeredLp, Complex.ofReal_im]
 
 /-- **The spectral measure represents the covariance.** The covariance of a mean-square continuous
 stationary process is `C(τ) = ∫ cos (2πτξ) dμ(ξ)`, with `μ` its spectral measure. -/
@@ -93,7 +87,8 @@ theorem stationaryCov_eq_integral_cos_spectralMeasure (hZ : IsSecondOrderStation
     stationaryCov Z P τ =
       ∫ ξ, Real.cos (2 * π * τ * ξ) ∂spectralMeasure hZ.isSecondOrderField.centeredLp := by
   rw [integral_cos_mul_eq_re_charFun, hZ.isInnerStationary_centeredLp.charFun_spectralMeasure
-    (hZ.continuousAt_centeredLp_zero_iff.2 hc), hZ.autocov_centeredLp, Complex.ofReal_re]
+    (hZ.continuousAt_centeredLp_zero_iff.2 hc),
+    hZ.isSecondOrderField.autocov_centeredLp, Complex.ofReal_re]
 
 /-- **The spectral density of a stationary process.** If the covariance `C` of a mean-square
 continuous stationary process is integrable, its spectral measure has the density `𝓕 C`. -/
@@ -104,7 +99,7 @@ theorem spectralMeasure_eq_withDensity (hZ : IsSecondOrderStationary Z P)
         ENNReal.ofReal (𝓕 (fun τ ↦ (stationaryCov Z P τ : ℂ)) ξ).re := by
   have h := hZ.isInnerStationary_centeredLp.spectralMeasure_eq_withDensity_fourier
     (hZ.continuousAt_centeredLp_zero_iff.2 hc)
-  rw [funext hZ.autocov_centeredLp] at h
+  rw [funext hZ.isSecondOrderField.autocov_centeredLp] at h
   exact h hC.ofReal
 
 end IsSecondOrderStationary
