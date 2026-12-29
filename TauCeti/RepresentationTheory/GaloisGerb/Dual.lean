@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.GaloisGerb.Basic
+public import TauCeti.RepresentationTheory.GaloisGerb.Grading
+public import TauCeti.Algebra.Module.LinearMap.Semilinear.Conj
+public import TauCeti.Algebra.Algebra.SMulDistribClass
 public import TauCeti.Algebra.Module.GradedModule.Dual.Basic
 
 /-!
@@ -19,10 +21,6 @@ extension element in the Galois group. The dual weight `x` pairs only with weigh
 
 * `GroupExtension.GerbRep.dual` constructs the dual representation.
 * `GroupExtension.GerbRep.dual_smul_apply_smul` computes the transported pairing.
-
-## References
-
-* Tau Ceti roadmap, Kottwitz gerbs and global isocrystals, §2.2.
 -/
 
 public section
@@ -40,56 +38,34 @@ variable {F K X E : Type*} [Field F] [Field K] [Algebra F K] [AddCommGroup X] [G
 @[expose] noncomputable def dual : GerbRep S ρ := by
   letI := MulSemiringAction.compHom K S.rightHom
   let D := Module.Dual K V.toEquivariant
-  let act (a : E) (φ : D) : D :=
-    { toFun := fun v ↦ a • φ (a⁻¹ • v)
-      map_add' := by intros; simp only [smul_add, map_add]
-      map_smul' := by
-        intro c v
-        rw [smul_distrib_smul, map_smul, smul_eq_mul, smul_mul', smul_inv_smul]
-        rfl }
-  letI : SMul E D := ⟨act⟩
-  have act_apply (a : E) (φ : D) (v : V.toEquivariant) :
-      (a • φ) v = a • φ (a⁻¹ • v) := rfl
   letI : DistribMulAction E D :=
-    { one_smul := by intro φ; ext v; simp [act_apply]
-      mul_smul := by intro a b φ; ext v; simp [act_apply, mul_smul]
-      smul_zero := by
-        intro a
-        exact LinearMap.ext fun _ ↦ (smul_zero a : a • (0 : K) = 0)
-      smul_add := by
-        intro a φ ψ
-        ext v
-        exact smul_add a (φ (a⁻¹ • v)) (ψ (a⁻¹ • v)) }
-  letI : SMulDistribClass E K D := ⟨by
-    intro a c φ
-    ext v
-    exact smul_mul' a c (φ (a⁻¹ • v))⟩
+    { smul := fun a φ ↦ φ.semilinearConj a
+      one_smul := LinearMap.semilinearConj_one
+      mul_smul := fun a b φ ↦ φ.semilinearConj_mul a b
+      smul_zero := LinearMap.semilinearConj_zero
+      smul_add := fun a φ ψ ↦ φ.semilinearConj_add ψ a }
+  letI : SMulDistribClass E K D := ⟨fun a c φ ↦ LinearMap.semilinearConj_smul c φ a⟩
+  have act_apply (a : E) (φ : D) (v : V.toEquivariant) :
+      (a • φ) v = a • φ (a⁻¹ • v) :=
+    LinearMap.semilinearConj_apply φ a v
   refine ⟨EquivariantModuleCat.of K E D, inferInstance,
     V.grading.dual (V.grading.finite_dualPiece_ne_bot V.grading.finite_piece_ne_bot), ?_, ?_⟩
   · intro x d φ hφ
     rw [InternalGrading.dual_piece] at hφ
     apply LinearMap.ext
     intro v
-    -- Unfold the local action on the bundled carrier.
-    change S.rightHom (S.inl d) (φ ((S.inl d)⁻¹ • v)) = (d (.ofAdd x) : K) • φ v
-    rw [S.rightHom_inl, AlgEquiv.one_apply, ← map_inv]
-    induction v using DirectSum.Decomposition.inductionOn V.grading.piece with
-    | zero => simp
-    | add v w hv hw => simp only [smul_add, map_add, hv, hw]
-    | @homogeneous y v =>
-      rw [V.inl_smul y _ _ v.property, map_smul]
-      by_cases hy : y = -x
-      · subst y
-        rw [ofAdd_neg, map_inv, inv_apply, inv_inv]
-      · rw [(V.grading.mem_dualPiece_iff x φ).mp hφ y v v.property hy, smul_zero, smul_zero]
+    rw [act_apply, LinearMap.smul_apply]
+    have hband (c : K) : S.inl d • c = c :=
+      DFunLike.congr_fun (S.rightHom_inl d) c
+    rw [hband, ← map_inv, V.grading.dualPiece_apply_eq_apply_decompose hφ _,
+      V.grading.dualPiece_apply_eq_apply_decompose hφ v]
+    rw [V.decompose_inl_smul, Submodule.coe_smul, map_smul]
+    rw [ofAdd_neg, map_inv, inv_apply, inv_inv]
   · intro a x φ hφ
     rw [InternalGrading.dual_piece] at hφ ⊢
     refine (V.grading.mem_dualPiece_iff _ _).mpr fun y v hv hy ↦ ?_
     have hne : ρ (S.rightHom a⁻¹) y ≠ -x := by
-      intro h
-      apply hy
-      simpa only [map_inv, Representation.self_inv_apply, map_neg] using
-        congrArg (ρ (S.rightHom a)) h
+      simpa only [map_inv, Ne, Representation.inv_apply_eq_iff, map_neg] using hy
     rw [act_apply]
     rw [(V.grading.mem_dualPiece_iff x φ).mp hφ _ _ (V.smul_mem a⁻¹ y v hv) hne, smul_zero]
 
@@ -99,15 +75,16 @@ variable {F K X E : Type*} [Field F] [Field K] [Algebra F K] [AddCommGroup X] [G
   V.grading.dual_piece (V.grading.finite_dualPiece_ne_bot V.grading.finite_piece_ne_bot) x
 
 /-- Evaluation after the contragredient action. -/
-theorem dual_smul_apply (a : E) (φ : V.dual.toEquivariant) (v : V.toEquivariant) :
-    Module.Dual.eval K V.toEquivariant v (a • φ) =
-      S.rightHom a (Module.Dual.eval K V.toEquivariant (a⁻¹ • v) φ) :=
-  (rfl)
+@[simp] theorem dual_smul_apply (a : E) (φ : V.dual.toEquivariant) (v : V.toEquivariant) :
+    DFunLike.coe (F := Module.Dual K V.toEquivariant) (a • φ : V.dual.toEquivariant) v =
+      S.rightHom a (DFunLike.coe (F := Module.Dual K V.toEquivariant) φ (a⁻¹ • v)) := by
+  let := MulSemiringAction.compHom K S.rightHom
+  exact LinearMap.semilinearConj_apply (φ : Module.Dual K V.toEquivariant) a v
 
 /-- Acting simultaneously on a functional and a vector transports the pairing. -/
 theorem dual_smul_apply_smul (a : E) (φ : V.dual.toEquivariant) (v : V.toEquivariant) :
-    Module.Dual.eval K V.toEquivariant (a • v) (a • φ) =
-      S.rightHom a (Module.Dual.eval K V.toEquivariant v φ) := by
+    DFunLike.coe (F := Module.Dual K V.toEquivariant) (a • φ : V.dual.toEquivariant) (a • v) =
+      S.rightHom a (DFunLike.coe (F := Module.Dual K V.toEquivariant) φ v) := by
   rw [dual_smul_apply, inv_smul_smul]
 
 end GroupExtension.GerbRep
