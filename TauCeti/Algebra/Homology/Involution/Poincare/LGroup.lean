@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Involution.Poincare.Pair
+import TauCeti.Algebra.Homology.Involution.Poincare.Gluing
 import TauCeti.GroupTheory.Congruence.Submonoid
 
 /-!
@@ -17,19 +18,23 @@ carrying one symmetric structure to the other. Isometry classes form a commutati
 orthogonal sum, in which the classes of the boundaries of `(n + 1)`-dimensional symmetric Poincaré
 pairs form a submonoid. The **short symmetric L-group**
 `TauCeti.ModuleWithInvolution.ShortSymmetricLGroup` is the quotient, that is, the cokernel of the
-boundary map in commutative monoids. Two Poincaré complexes `X` and `Y` have the same class in it if
-and only if `X ⊕ ∂P` and `Y ⊕ ∂Q` are isometric for some pairs `P` and `Q`.
+boundary map in commutative monoids. By construction, two Poincaré complexes `X` and `Y` have the
+same class in it if and only if `X ⊕ ∂P` and `Y ⊕ ∂Q` are isometric for some pairs `P` and `Q`.
 
 The quotient is a group, because `X ⊕ (-X)` is a boundary: the class of `-X` is the negative of that
 of `X`. Two Poincaré complexes related by a quasi-isomorphism that carries one symmetric
 structure to the other have the same class.
 
+**Equality is cobordism.** If `X ⊕ ∂P` is isometric to `∂Q`, then gluing `Q` and `-P` along `∂P`
+exhibits `X` as a boundary
+(`SymmetricPoincarePair.exists_boundary_eq_of_orthogonalSum_orthogonalSum_neg_self`).
+So a Poincaré complex has the class zero if and only if it is itself a boundary, and `X` and `Y`
+have the same class if and only if they are cobordant, that is, `X ⊕ (-Y)` is a boundary.
+
 The symmetric structures are pairings on the dual `DC` of a complex `C`, with values in `DDC`, so
 the definitions make sense for every `J`. If the bidual map `P ⟶ DDP` is an isomorphism for every
 finitely generated projective module `P`, these are the symmetric structures on `C` itself, as in
-the references. There, `X` and `Y` have the same class if `X ⊕ (-Y)` is a boundary. This implies
-equality in the quotient defined here; the converse needs the gluing of pairs and is not proved in
-this file.
+the references, where the L-groups are defined as cobordism groups.
 
 The group is universal among additive invariants that vanish on boundaries
 (`TauCeti.ModuleWithInvolution.ShortSymmetricLGroup.lift`). Invariance under isometry need not be
@@ -52,6 +57,10 @@ assumed: if `X` and `Y` are isometric, then `X ⊕ (-Y)` and `Y ⊕ (-Y)` are bo
   the same class.
 * `TauCeti.ModuleWithInvolution.ShortSymmetricLGroup.mk_eq_zero_iff`: when the class of a Poincaré
   complex vanishes.
+* `TauCeti.ModuleWithInvolution.ShortSymmetricLGroup.mk_eq_zero_iff_exists_boundary_eq`: the class
+  of a Poincaré complex vanishes if and only if it is a boundary.
+* `TauCeti.ModuleWithInvolution.ShortSymmetricLGroup.mk_eq_mk_iff_exists_boundary_eq`: equality of
+  classes is cobordism.
 * `TauCeti.ModuleWithInvolution.ShortSymmetricLGroup.mk_eq_mk_of_quasiIso`: Poincaré complexes
   related by a quasi-isomorphism that carries one symmetric structure to the other have the same
   class.
@@ -301,8 +310,9 @@ variable (J n) in
 isometry classes of `n`-dimensional symmetric Poincaré complexes by the submonoid of boundaries of
 `(n + 1)`-dimensional symmetric Poincaré pairs. The symmetric structures on `C` are pairings on
 `DC` with values in `DDC`; they are Ranicki's if the bidual maps of finitely generated projective
-modules are isomorphisms. That equality in this quotient agrees with his relation, that `X ⊕ (-Y)`
-is a boundary, is not proved here. -/
+modules are isomorphisms. Two complexes `X` and `Y` have the same class if and only if `X ⊕ (-Y)` is
+a boundary (`TauCeti.ModuleWithInvolution.ShortSymmetricLGroup.mk_eq_mk_iff_exists_boundary_eq`),
+which is his cobordism relation. -/
 def ShortSymmetricLGroup : Type (max u (v + 1)) :=
   (IsometryClass.boundaries J n).quotientAddCon.Quotient
 
@@ -388,6 +398,25 @@ theorem mk_eq_zero_iff {X : J.SymmetricPoincareComplex n} :
 theorem mk_neg (X : J.SymmetricPoincareComplex n) : mk (-X) = -mk X := by
   obtain ⟨P, hP, -⟩ := SymmetricPoincarePair.exists_boundary_eq_orthogonalSum_neg_self X
   exact eq_neg_of_add_eq_zero_right (by rw [← mk_orthogonalSum, ← hP, mk_boundary])
+
+/-- **The kernel of the class map.** The class of a Poincaré complex `X` in the short symmetric
+L-group vanishes if and only if `X` is itself the boundary of a Poincaré pair. If `X ⊕ ∂P` is
+isometric to `∂Q`, then `X` is obtained from `Q ⊕ (-P)` by gluing along `∂P`. -/
+theorem mk_eq_zero_iff_exists_boundary_eq {X : J.SymmetricPoincareComplex n} :
+    mk X = 0 ↔ ∃ P : J.SymmetricPoincarePair n, P.boundary = X := by
+  refine ⟨fun h ↦ ?_, fun ⟨P, hP⟩ ↦ hP ▸ mk_boundary P⟩
+  obtain ⟨P, Q, h⟩ := mk_eq_zero_iff.1 h
+  -- The boundary of `Q ⊕ (-P)` is `∂Q ⊕ (-∂P)` by definition.
+  obtain ⟨e, he⟩ : IsIsometric _ (Q.orthogonalSum (-P)).boundary :=
+    (isIsometric_orthogonalSum_assoc X P.boundary (-P.boundary)).symm.trans
+      (h.orthogonalSum (.refl (-P.boundary)))
+  exact (Q.orthogonalSum (-P)).exists_boundary_eq_of_orthogonalSum_orthogonalSum_neg_self e.hom he
+
+/-- **Equality in the short symmetric L-group is cobordism**: two Poincaré complexes `X` and `Y`
+have the same class if and only if `X ⊕ (-Y)` is the boundary of a Poincaré pair. -/
+theorem mk_eq_mk_iff_exists_boundary_eq {X Y : J.SymmetricPoincareComplex n} :
+    mk X = mk Y ↔ ∃ P : J.SymmetricPoincarePair n, P.boundary = X.orthogonalSum (-Y) := by
+  rw [← mk_eq_zero_iff_exists_boundary_eq, mk_orthogonalSum, mk_neg, ← sub_eq_add_neg, sub_eq_zero]
 
 /-- **Homotopy invariance.** If a quasi-isomorphism `C ⟶ C'` carries the symmetric structure of
 `(C, q)` to that of `(C', q')`, then the two Poincaré complexes have the same class in the short
