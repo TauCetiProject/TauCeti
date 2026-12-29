@@ -12,6 +12,8 @@ public import TauCeti.NumberTheory.ModularForms.WeakForm.PrincipalPart
 public import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 
+import TauCeti.Data.Int.NegEDiv
+
 /-!
 # Character-shifted Sturm comparison
 
@@ -181,35 +183,10 @@ theorem lowerCutoff_le_and_le_upperCutoff_iff (B m N : ℕ) (t : ℕ+) (u n : �
     lowerCutoff m N u t ≤ n ∧ n ≤ upperCutoff B m N u t ↔
       -((m : ℤ) * (N : ℤ)) ≤ (t : ℤ) * n + u ∧
         (t : ℤ) * n + u ≤ (B : ℤ) - (m : ℤ) * (N : ℤ) := by
-  constructor
-  · rintro ⟨hl, hu⟩
-    constructor
-    · rw [lowerCutoff_def, neg_le] at hl
-      have h := Int.mul_le_of_le_ediv (by exact_mod_cast t.pos) hl
-      have h' : -((t : ℤ) * n) ≤ (m : ℤ) * (N : ℤ) + u := by
-        calc
-          -((t : ℤ) * n) = -n * (t : ℤ) := by ring
-          _ ≤ _ := h
-      omega
-    · rw [upperCutoff_def] at hu
-      have h := Int.mul_le_of_le_ediv (by exact_mod_cast t.pos) hu
-      have h' : (t : ℤ) * n ≤ (B : ℤ) - (m : ℤ) * (N : ℤ) - u := by
-        simpa [mul_comm] using h
-      omega
-  · rintro ⟨hl, hu⟩
-    constructor
-    -- Expose just the lower-cutoff definition in the hypothesis for Euclidean division.
-    · dsimp [lowerCutoff]
-      rw [neg_le]
-      apply Int.le_ediv_of_mul_le (by exact_mod_cast t.pos)
-      calc
-        -n * (t : ℤ) = -((t : ℤ) * n) := by ring
-        _ ≤ (m : ℤ) * (N : ℤ) + u := by omega
-    · rw [upperCutoff_def]
-      apply Int.le_ediv_of_mul_le (by exact_mod_cast t.pos)
-      calc
-        n * (t : ℤ) = (t : ℤ) * n := by ring
-        _ ≤ (B : ℤ) - (m : ℤ) * (N : ℤ) - u := by omega
+  have ht : (0 : ℤ) < (t : ℤ) := by exact_mod_cast t.pos
+  rw [lowerCutoff_def, upperCutoff_def, Int.neg_ediv_le_iff_mul_add_nonneg ht,
+    Int.le_ediv_iff_mul_le ht, mul_comm n (t : ℤ)]
+  omega
 
 /-- A residue-class window never asks for more coefficients than the full scalar Sturm window.
 This includes the empty interval and does not assume that the residue `u` is normalized. -/
@@ -295,72 +272,75 @@ theorem mixedComponent_eq_iff {ι : Type*} [Fintype ι] [DecidableEq ι]
   · rintro rfl
     exact fun _ ↦ rfl
 
-/-- A constant finite change of coordinates preserves the native scalar weak-form predicate. -/
+/-- A constant finite change of coordinates preserves the native scalar weak-form predicate.
+Only the coordinates that row `j` of `P` actually reads have to be weak forms: the summands
+annihilated by `P` contribute zero. -/
 theorem isWeakForm_mixedComponent
     {ι : Type*} [Fintype ι] [DecidableEq ι] {Γ : Subgroup SL(2, ℤ)} {k : ℤ}
     (P : GL ι ℂ)
-    (F : ℍ → ι → ℂ)
-    (hF : ∀ i, IsWeakForm Γ k (fun τ ↦ F τ i)) (j : ι) :
+    (F : ℍ → ι → ℂ) (j : ι)
+    (hF : ∀ i, (P : Matrix ι ι ℂ) j i ≠ 0 → IsWeakForm Γ k (fun τ ↦ F τ i)) :
     IsWeakForm Γ k (mixedComponent P F j) := by
   classical
   rw [← mem_weakFormCarrier_iff]
   have hsum : (∑ i : ι,
       (P : Matrix ι ι ℂ) j i • (fun τ ↦ F τ i)) ∈
       weakFormCarrier Γ k :=
-    (weakFormCarrier Γ k).sum_mem fun i _ ↦
-      (weakFormCarrier Γ k).smul_mem
-        ((P : Matrix ι ι ℂ) j i) ((mem_weakFormCarrier_iff _ _ _).mpr (hF i))
+    (weakFormCarrier Γ k).sum_mem fun i _ ↦ by
+      by_cases hi : (P : Matrix ι ι ℂ) j i = 0
+      · simpa only [hi, zero_smul] using (weakFormCarrier Γ k).zero_mem
+      · exact (weakFormCarrier Γ k).smul_mem
+          ((P : Matrix ι ι ℂ) j i) ((mem_weakFormCarrier_iff _ _ _).mpr (hF i hi))
   convert hsum using 1
   funext τ
   simp [mixedComponent, Matrix.mulVec_apply, dotProduct, smul_eq_mul]
 
-private theorem isBigO_exponentGauge_mixedComponent_exp
-    {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ℕ+) (r C : ℝ) (P : GL ι ℂ)
-    (F : ℍ → ι → ℂ) (j : ι)
-    (hF : mixedComponent P F j =O[atImInfty]
-      fun τ : ℍ ↦ Real.exp (C * τ.im)) :
-    UpperHalfPlane.exponentGauge (w : ℝ) (r : ℂ) (mixedComponent P F j) =O[atImInfty]
-      fun τ : ℍ ↦ Real.exp ((2 * Real.pi * (r / (w : ℝ)) + C) * τ.im) := by
+/-- The exponent gauge of width `h` multiplies an exponential growth bound by the growth of the
+gauge factor itself. This is a scalar statement: no coordinate presentation is involved. -/
+private theorem isBigO_exponentGauge_exp (h r C : ℝ) (f : ℍ → ℂ)
+    (hf : f =O[atImInfty] fun τ : ℍ ↦ Real.exp (C * τ.im)) :
+    UpperHalfPlane.exponentGauge h (r : ℂ) f =O[atImInfty]
+      fun τ : ℍ ↦ Real.exp ((2 * Real.pi * (r / h) + C) * τ.im) := by
   have hexp :
       (fun τ : ℍ ↦ Complex.exp
-        (-(2 * Real.pi * Complex.I * (r : ℂ) * (τ : ℂ) / (w : ℝ)))) =O[atImInfty]
-        fun τ : ℍ ↦ Real.exp ((2 * Real.pi * (r / (w : ℝ))) * τ.im) := by
+        (-(2 * Real.pi * Complex.I * (r : ℂ) * (τ : ℂ) / h))) =O[atImInfty]
+        fun τ : ℍ ↦ Real.exp ((2 * Real.pi * (r / h)) * τ.im) := by
     refine Asymptotics.isBigO_iff.mpr ⟨1, .of_forall fun τ ↦ ?_⟩
     rw [one_mul, Complex.norm_exp, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
     norm_num [Complex.mul_re, Complex.mul_im, UpperHalfPlane.coe_re,
       UpperHalfPlane.coe_im]
     ring_nf
-    exact le_refl (Real.pi * r * τ.im * ((w : ℝ))⁻¹ * 2 : ℝ)
-  refine (hexp.mul hF).congr'
+    exact le_refl (Real.pi * r * τ.im * h⁻¹ * 2 : ℝ)
+  refine (hexp.mul hf).congr'
     (Eventually.of_forall fun τ ↦
-      (UpperHalfPlane.exponentGauge_apply (w : ℝ) (r : ℂ) (mixedComponent P F j) τ).symm)
+      (UpperHalfPlane.exponentGauge_apply h (r : ℂ) f τ).symm)
     (Eventually.of_forall fun τ ↦ ?_)
-  change Real.exp ((2 * Real.pi * (r / (w : ℝ))) * τ.im) *
+  change Real.exp ((2 * Real.pi * (r / h)) * τ.im) *
       Real.exp (C * τ.im) = _
   rw [← Real.exp_add]
   congr 2
   ring
 
-/-- If a mixed component is a weak form and its exponent gauge is periodic with width `w`,
-then that gauge is meromorphic at the cusp in the width-`w` local parameter. -/
-theorem meromorphicAt_cuspFunction_exponentGauge_mixedComponent
-    {ι : Type*} [Fintype ι] [DecidableEq ι] {Γ : Subgroup SL(2, ℤ)} {k : ℤ}
-    (w : ℕ+) (r : ℝ) (P : GL ι ℂ) (F : ℍ → ι → ℂ) (j : ι)
-    (hF : IsWeakForm Γ k (mixedComponent P F j))
-    (hper : Periodic
-      (UpperHalfPlane.exponentGauge (w : ℝ) (r : ℂ) (mixedComponent P F j) ∘ ofComplex)
-      (w : ℝ)) :
-    MeromorphicAt (cuspFunction (w : ℝ)
-      (UpperHalfPlane.exponentGauge (w : ℝ) (r : ℂ) (mixedComponent P F j))) 0 := by
-  obtain ⟨C, hC⟩ := hF.exists_isBigO_exp 1
-  have hmix : mixedComponent P F j =O[atImInfty]
-      fun τ : ℍ ↦ Real.exp (C * τ.im) := by
-    simpa only [SlashAction.slash_one] using hC
-  exact TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_of_isBigO_exp
-    (by exact_mod_cast w.pos) hper
-    (.of_forall fun τ ↦
-      UpperHalfPlane.mdifferentiable_exponentGauge hF.mdifferentiable τ)
-    (isBigO_exponentGauge_mixedComponent_exp w r C P F j hmix)
+/-- **Meromorphy of a gauged scalar function at the cusp.** If `f : ℍ → ℂ` is holomorphic, grows
+at most exponentially at infinity, and its width-`h` exponent gauge is `h`-periodic for a width
+`h > 0`, then that gauge is meromorphic at the cusp in the width-`h` local parameter. Nothing
+here needs a coordinate presentation or the full weak-form predicate. -/
+theorem meromorphicAt_cuspFunction_exponentGauge
+    {h : ℝ} (hh : 0 < h) (r : ℝ) (f : ℍ → ℂ) (hhol : MDiff f)
+    (hgrowth : ∃ C : ℝ, f =O[atImInfty] fun τ : ℍ ↦ Real.exp (C * τ.im))
+    (hper : Periodic (UpperHalfPlane.exponentGauge h (r : ℂ) f ∘ ofComplex) h) :
+    MeromorphicAt (cuspFunction h (UpperHalfPlane.exponentGauge h (r : ℂ) f)) 0 := by
+  obtain ⟨C, hC⟩ := hgrowth
+  exact TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_of_isBigO_exp hh hper
+    (.of_forall fun τ ↦ UpperHalfPlane.mdifferentiable_exponentGauge hhol τ)
+    (isBigO_exponentGauge_exp h r C f hC)
+
+/-- A weak form grows at most exponentially at infinity. -/
+private theorem exists_isBigO_exp_atImInfty {Γ : Subgroup SL(2, ℤ)} {k : ℤ} {f : ℍ → ℂ}
+    (hf : IsWeakForm Γ k f) :
+    ∃ C : ℝ, f =O[atImInfty] fun τ : ℍ ↦ Real.exp (C * τ.im) := by
+  obtain ⟨C, hC⟩ := hf.exists_isBigO_exp 1
+  exact ⟨C, by simpa only [SlashAction.slash_one] using hC⟩
 
 private theorem periodic_exponentGauge_mixedComponent_of_slash_T_pow
     {ι : Type*} [Fintype ι] [DecidableEq ι] {k : ℤ}
@@ -435,9 +415,7 @@ theorem eq_of_isWeakForm_of_coeff_eq
         LaurentSeries.coeff_single_mul_expand]
       split_ifs with hdiv
       · have ht : (t : ℤ) * ((ell - u j) / t) + u j = ell := by
-          obtain ⟨n, hn⟩ := hdiv
-          rw [hn, Int.mul_ediv_cancel_left _ (by exact_mod_cast t.ne_zero)]
-          omega
+          rw [Int.mul_ediv_cancel' hdiv, sub_add_cancel]
         have hwindow := (lowerCutoff_le_and_le_upperCutoff_iff B m N t (u j)
           ((ell - u j) / t)).mpr (by
             simpa [ht, hB, Int.cast_natCast] using And.intro hl hu)
@@ -502,16 +480,19 @@ theorem eq_of_exponentGaugeCoeff_eq
     TauCeti.VectorValuedModularForm.isWeakForm_apply ρ hΓ hker hFhol hFaut hFgrowth i
   have hGw := fun i ↦
     TauCeti.VectorValuedModularForm.isWeakForm_apply ρ hΓ hker hGhol hGaut hGgrowth i
-  have hFmixed := isWeakForm_mixedComponent P F hFw
-  have hGmixed := isWeakForm_mixedComponent P G hGw
+  have hFmixed := fun j ↦ isWeakForm_mixedComponent P F j fun i _ ↦ hFw i
+  have hGmixed := fun j ↦ isWeakForm_mixedComponent P G j fun i _ ↦ hGw i
   have hFper := periodic_exponentGauge_mixedComponent_of_slash_T_pow
     (ρ Tw) w P r hdiag F (fun τ j ↦ by simpa only [hTw] using hFaut Tw τ j)
   have hGper := periodic_exponentGauge_mixedComponent_of_slash_T_pow
     (ρ Tw) w P r hdiag G (fun τ j ↦ by simpa only [hTw] using hGaut Tw τ j)
-  have hFmer := fun j ↦ meromorphicAt_cuspFunction_exponentGauge_mixedComponent
-    w (r j) P F j (hFmixed j) (hFper j)
-  have hGmer := fun j ↦ meromorphicAt_cuspFunction_exponentGauge_mixedComponent
-    w (r j) P G j (hGmixed j) (hGper j)
+  have hwpos : (0 : ℝ) < (w : ℝ) := by exact_mod_cast w.pos
+  have hFmer := fun j ↦ meromorphicAt_cuspFunction_exponentGauge hwpos (r j)
+    (mixedComponent P F j) (hFmixed j).mdifferentiable
+    (exists_isBigO_exp_atImInfty (hFmixed j)) (hFper j)
+  have hGmer := fun j ↦ meromorphicAt_cuspFunction_exponentGauge hwpos (r j)
+    (mixedComponent P G j) (hGmixed j).mdifferentiable
+    (exists_isBigO_exp_atImInfty (hGmixed j)) (hGper j)
   let aF := fun j ↦ UpperHalfPlane.laurentQExpansion (w : ℝ)
     (UpperHalfPlane.exponentGauge (w : ℝ) (r j : ℂ) (mixedComponent P F j))
   let aG := fun j ↦ UpperHalfPlane.laurentQExpansion (w : ℝ)
