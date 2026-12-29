@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dual.Defs
+public import Mathlib.LinearAlgebra.Quotient.Defs
 import Mathlib.Algebra.Module.Equiv.Basic
+import Mathlib.LinearAlgebra.Quotient.Basic
 
 /-!
 # Transposition into a reflexive module
@@ -20,7 +22,8 @@ transpose of `f : M → N` is the transpose of a section of `f`
 (`LinearMap.exists_dualMap_eq_of_comp_dualMap_eq_id`).
 
 For arbitrary modules, transposition commutes with scalar multiplication
-(`LinearMap.dualMap_smul`).
+(`LinearMap.dualMap_smul`), and the transpose of a map with a left inverse is surjective, so that
+its cokernel is trivial (`LinearMap.subsingleton_quotient_range_dualMap`).
 -/
 
 public section
@@ -81,5 +84,13 @@ theorem exists_dualMap_eq_of_comp_dualMap_eq_id [IsReflexive R M]
   refine ⟨dualMapEquiv.symm p, dualMap_dualMapEquiv_symm p, ext fun n ↦ hN (ext fun g ↦ ?_)⟩
   rw [Dual.eval_apply, Dual.eval_apply, comp_apply, ← dualMap_apply, apply_dualMapEquiv_symm_apply]
   exact LinearMap.congr_fun (LinearMap.congr_fun hp g) n
+
+/-- If a linear map `d` has a left inverse, then the cokernel of its transpose is trivial. -/
+theorem subsingleton_quotient_range_dualMap {R M N : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] [AddCommGroup N] [Module R N] {d : M →ₗ[R] N} {r : N →ₗ[R] M}
+    (hr : r ∘ₗ d = id) : Subsingleton (Dual R M ⧸ range d.dualMap) :=
+  Submodule.Quotient.subsingleton_iff.mpr <| range_eq_top.mpr <|
+    surjective_of_comp_eq_id r.dualMap d.dualMap <| by
+      rw [dualMap_comp_dualMap, hr, dualMap_id]
 
 end LinearMap

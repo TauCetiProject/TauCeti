@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Extension.Generators
+public import Mathlib.RingTheory.Smooth.Basic
 
 /-!
 # Families of generators: extensionality, base change and extension of scalars
@@ -21,15 +22,24 @@ Let `P` be a family of generators of an `R`-algebra `S`, that is, a surjection `
   `R[ι] → S` followed by `S → T ⊗[R] S`.
 * `Algebra.Generators.extendScalars_σ`: for a tower `R → T → S`, the section `S → T[ι]` of
   `P.extendScalars T` is the section of `P` followed by `R[ι] → T[ι]`.
+* `Algebra.FiniteType.exists_extension_formallySmooth`: an algebra of finite type has a formally
+  smooth presentation of finite type.
 -/
 
 public section
 
 open MvPolynomial TensorProduct
 
+universe u
+
 namespace Algebra.Generators
 
 variable {R S ι : Type*} [CommRing R] [CommRing S] [Algebra R S] (P : Generators R S ι)
+
+/-- The ring of the presentation given by a family of generators, a polynomial ring over `R`, is
+formally smooth over `R`. -/
+instance formallySmooth_toExtension_ring : FormallySmooth R P.toExtension.Ring :=
+  inferInstanceAs (FormallySmooth R (MvPolynomial ι R))
 
 /-- Two `R`-algebra homomorphisms out of `S` that agree on the generators of `P` are equal. -/
 theorem algHom_ext {T : Type*} [Semiring T] [Algebra R T] {f g : S →ₐ[R] T}
@@ -51,3 +61,12 @@ theorem extendScalars_σ (T : Type*) [CommRing T] [Algebra R T] [Algebra T S] [I
   (rfl)
 
 end Algebra.Generators
+
+/-- An algebra of finite type has a formally smooth presentation of finite type: a polynomial ring
+in finitely many variables. -/
+theorem Algebra.FiniteType.exists_extension_formallySmooth (R : Type u) (S : Type*) [CommRing R]
+    [CommRing S] [Algebra R S] [FiniteType R S] :
+    ∃ P : Extension.{u} R S, FormallySmooth R P.Ring ∧ FiniteType R P.Ring := by
+  obtain ⟨n, f, hf⟩ := FiniteType.iff_quotient_mvPolynomial''.mp ‹FiniteType R S›
+  exact ⟨.ofSurjective f hf, inferInstanceAs (FormallySmooth R (MvPolynomial (Fin n) R)),
+    inferInstanceAs (FiniteType R (MvPolynomial (Fin n) R))⟩

@@ -42,6 +42,8 @@ the Finsupp specialization also retains an arbitrary unchanged index type.
 
 * `SymmetricAlgebra.equivMvPolynomial_ι`: the basis-induced equivalence sends the generator of `x`
   to the linear form `∑ᵢ (b.repr x i) Xᵢ`.
+* `SymmetricAlgebra.algebraMap_bijective_of_subsingleton`: the symmetric algebra of the zero module
+  is the base ring.
 * `map_homogeneousSubmodule_equivMvPolynomial`: the basis-induced equivalence carries the degree
   `n` part of a symmetric algebra to the degree `n` part of a multivariate polynomial ring.
 * `SymmetricAlgebra.equivMvPolynomial_isHomogeneous_iff`: the degreewise form of that comparison.
@@ -95,6 +97,15 @@ theorem _root_.SymmetricAlgebra.equivMvPolynomial_ι {ι : Type w} (b : Basis ι
   have : (SymmetricAlgebra.equivMvPolynomial b).toLinearMap ∘ₗ SymmetricAlgebra.ι R M =
       b.constr R MvPolynomial.X := b.ext fun i ↦ by simp
   exact LinearMap.congr_fun this x
+
+/-- If `M` is the zero module, then the structure map `R → SymmetricAlgebra R M` is bijective. -/
+theorem _root_.SymmetricAlgebra.algebraMap_bijective_of_subsingleton [Subsingleton M] :
+    Function.Bijective (algebraMap R (SymmetricAlgebra R M)) := by
+  let e := (SymmetricAlgebra.equivMvPolynomial (Basis.empty (R := R) (ι := Empty) M)).trans
+    (MvPolynomial.isEmptyAlgEquiv R Empty)
+  have h : ⇑(algebraMap R (SymmetricAlgebra R M)) = e.symm :=
+    funext fun x ↦ (e.symm.commutes x).symm
+  exact h ▸ e.symm.bijective
 
 variable {R M} in
 /-- In the polynomial coordinates induced by a basis, the augmentation of the symmetric algebra
