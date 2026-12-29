@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Symmetric.Dominance
 public import TauCeti.RepresentationTheory.Symmetric.Factorization
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Module
 import Mathlib.RepresentationTheory.Maschke
+import TauCeti.Algebra.Regular.SMul
 import TauCeti.RepresentationTheory.InvariantForm.Radical
 
 /-!
@@ -66,6 +67,8 @@ factorization but not the tabloid form.
 
 ## Main results
 
+* `TauCeti.YoungTableau.eq_coeff_smul_polytabloid_of_forall_mem_colSubgroup`: when multiplication
+  by `2` is injective, every vector on which the column group acts by sign is a multiple of `e_t`.
 * `TauCeti.YoungTableau.exists_eq_smul_polytabloid_single`: the column antisymmetrizer sends a
   tabloid to a multiple of the polytabloid (James's Lemma 4.6).
 * `TauCeti.YoungTableau.tabloidForm_asAlgebraHom_columnAntisymmetrizer`: the column
@@ -115,6 +118,38 @@ theorem exists_mem_colSubgroup_tabloid_eq_inv_smul {μ : YoungDiagram} {s t : Yo
     smul_tabloid_eq_self_iff.mpr (inv_mem (SetLike.mem_coe.mp hp))]
 
 variable {R : Type*} [CommRing R] {μ : YoungDiagram}
+
+/-- **The column-sign line.** If the column group of `t` acts on `v` by sign and multiplication
+by `2` is injective, then `v` is the multiple of `e_t` given by its coefficient at `{t}`.
+Only `2` needs to be cancelled, not the order of the column group. -/
+theorem eq_coeff_smul_polytabloid_of_forall_mem_colSubgroup (h2 : IsLeftRegular (2 : R))
+    (t : YoungTableau μ) (v : (permutationModule (R := R) (shapePartition μ)).V)
+    (hv : ∀ q ∈ colSubgroup t, (permutationModule (R := R) (shapePartition μ)).ρ q v =
+      ((Equiv.Perm.sign q : ℤ) : R) • v) :
+    v = v.coeff (tabloid t) • polytabloid (R := R) t := by
+  let w := v - v.coeff (tabloid t) • polytabloid (R := R) t
+  suffices hw : w = 0 from sub_eq_zero.mp hw
+  have hw₀ : w.coeff (tabloid t) = 0 := by simp [w]
+  have hcoeff (q : Equiv.Perm (Fin μ.card)) (hq : q ∈ colSubgroup t)
+      (T : Equiv.Perm (Fin μ.card) ⧸ youngSubgroup (shapePartition μ)) :
+      w.coeff (q⁻¹ • T) = ((Equiv.Perm.sign q : ℤ) : R) * w.coeff T := by
+    have hw : (permutationModule (R := R) (shapePartition μ)).ρ q w =
+        ((Equiv.Perm.sign q : ℤ) : R) • w := by
+      dsimp only [w]
+      rw [map_sub, hv q hq, map_smul, ← polytabloid_relabel,
+        polytabloid_relabel_of_mem_colSubgroup hq, smul_sub, smul_comm (v.coeff (tabloid t))]
+    rw [← Representation.coeff_ofMulAction, hw, MonoidAlgebra.coeff_smul_apply, smul_eq_mul]
+  ext T
+  rw [MonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
+  obtain ⟨s, rfl⟩ := tabloid_surjective T
+  by_cases h : RowMeetsColumnTwice s t
+  · -- A column transposition fixes this tabloid but negates its coefficient.
+    obtain ⟨x, y, hxy, hr, hc⟩ := (rowMeetsColumnTwice_def _ _).mp h
+    apply h2.isSMulRegular.eq_zero_of_eq_neg
+    simpa [Equiv.Perm.sign_swap hxy, smul_tabloid_eq_self_iff.mpr (swap_mem_rowSubgroup hr)]
+      using hcoeff _ (swap_mem_colSubgroup hc) (tabloid s)
+  · obtain ⟨q, hq, hs⟩ := exists_mem_colSubgroup_tabloid_eq_inv_smul h
+    rw [hs, hcoeff q hq, hw₀, mul_zero]
 
 attribute [local instance] YoungTableau.decidablePredMemColSubgroup
 

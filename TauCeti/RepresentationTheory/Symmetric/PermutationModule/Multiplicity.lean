@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Dominance
-import TauCeti.Algebra.Regular.SMul
 
 /-!
 # Specht multiplicities in Young permutation modules
@@ -97,45 +96,6 @@ section CommRing
 
 variable {R : Type*} [CommRing R]
 
-/-- If the coefficient of `{t}` in `f e_t` vanishes, so does `f`.  The column group acts
-on `f e_t` by its sign, and every tabloid outside the orbit of `{t}` is fixed by a column
-transposition. -/
-private theorem intertwiningMap_eq_zero_of_coeff_eq_zero (h2 : IsLeftRegular (2 : R))
-    (t : YoungTableau lam)
-    (f : Representation.IntertwiningMap (spechtSubrepresentation (R := R) lam).toRepresentation
-      (permutationModule (R := R) (shapePartition lam)).ρ)
-    (hf : (f ⟨polytabloid t, polytabloid_mem_spechtSubrepresentation t⟩).coeff (tabloid t) = 0) :
-    f = 0 := by
-  let e : (spechtSubrepresentation (R := R) lam).toSubmodule :=
-    ⟨polytabloid t, polytabloid_mem_spechtSubrepresentation t⟩
-  have hcoeff (q : Equiv.Perm (Fin lam.card)) (hq : q ∈ colSubgroup t)
-      (T : Equiv.Perm (Fin lam.card) ⧸ youngSubgroup (shapePartition lam)) :
-      (f e).coeff (q⁻¹ • T) = ((Equiv.Perm.sign q : ℤ) : R) * (f e).coeff T := by
-    have he : (spechtSubrepresentation (R := R) lam).toRepresentation q e =
-        ((Equiv.Perm.sign q : ℤ) : R) • e := by
-      apply Subtype.ext
-      simp only [Subrepresentation.coe_toRepresentation_apply, Submodule.coe_smul, e]
-      rw [← polytabloid_relabel, polytabloid_relabel_of_mem_colSubgroup hq]
-    rw [← Representation.coeff_ofMulAction, ← f.isIntertwining, he, map_smul,
-      MonoidAlgebra.coeff_smul_apply, smul_eq_mul]
-  have he : f e = 0 := by
-    ext T
-    rw [MonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
-    obtain ⟨s, rfl⟩ := tabloid_surjective T
-    by_cases h : RowMeetsColumnTwice s t
-    · obtain ⟨x, y, hxy, hr, hc⟩ := (rowMeetsColumnTwice_def _ _).mp h
-      apply h2.isSMulRegular.eq_zero_of_eq_neg
-      simpa [Equiv.Perm.sign_swap hxy, smul_tabloid_eq_self_iff.mpr (swap_mem_rowSubgroup hr)]
-        using hcoeff _ (swap_mem_colSubgroup hc) (tabloid s)
-    · obtain ⟨q, hq, hs⟩ := exists_mem_colSubgroup_tabloid_eq_inv_smul h
-      rw [hs, hcoeff q hq, hf, mul_zero]
-  apply Representation.IntertwiningMap.ext
-  rw [Representation.IntertwiningMap.zero_toLinearMap]
-  refine (Submodule.linearMap_eq_zero_iff_of_span_eq_top f.toLinearMap
-    (spechtSubrepresentation_span_orbit_polytabloid_eq_top t)).2 ?_
-  rintro ⟨_, ⟨σ, rfl⟩⟩
-  rw [Representation.IntertwiningMap.toLinearMap_apply, f.isIntertwining, he, map_zero]
-
 /-- **Every diagonal intertwiner is a unique scalar multiple of the inclusion** `S^lam ↪ M^lam`
 when multiplication by `2` is injective in `R`. The scalar is the coefficient of `{t}` in the
 image of `e_t` for any tableau `t`, even when the order of its column group is zero in `R`. -/
@@ -153,9 +113,26 @@ noncomputable def spechtSelfMultiplicityEquiv (lam : YoungDiagram) (h2 : IsLeftR
       simpa only [LinearMap.toSpanSingleton_apply, Representation.IntertwiningMap.smul_apply,
         Subrepresentation.coe_subtype, e] using DFunLike.congr_fun h e
     · intro f
-      refine ⟨(f e).coeff (tabloid t), Eq.symm <| sub_eq_zero.mp ?_⟩
-      apply intertwiningMap_eq_zero_of_coeff_eq_zero h2 t
-      simp [e]
+      let κ := (f e).coeff (tabloid t)
+      have hf : f e = (κ • (spechtSubrepresentation (R := R) lam).subtype) e := by
+        rw [Representation.IntertwiningMap.smul_apply, Subrepresentation.coe_subtype]
+        refine eq_coeff_smul_polytabloid_of_forall_mem_colSubgroup h2 t (f e) ?_
+        intro q hq
+        have he : (spechtSubrepresentation (R := R) lam).toRepresentation q e =
+            ((Equiv.Perm.sign q : ℤ) : R) • e := by
+          apply Subtype.ext
+          simp only [Subrepresentation.coe_toRepresentation_apply, Submodule.coe_smul, e]
+          rw [← polytabloid_relabel, polytabloid_relabel_of_mem_colSubgroup hq]
+        rw [← f.isIntertwining, he, map_smul]
+      refine ⟨κ, ?_⟩
+      rw [LinearMap.toSpanSingleton_apply]
+      apply Representation.IntertwiningMap.ext
+      refine (Submodule.linearMap_eq_iff_of_span_eq_top _ _
+        (spechtSubrepresentation_span_orbit_polytabloid_eq_top (R := R) t)).2 ?_
+      rintro ⟨_, ⟨σ, rfl⟩⟩
+      simp only [Representation.IntertwiningMap.toLinearMap_apply,
+        Representation.IntertwiningMap.isIntertwining]
+      rw [hf]
 
 /-- The diagonal equivalence sends `κ` to `κ` times the inclusion. -/
 @[simp]
