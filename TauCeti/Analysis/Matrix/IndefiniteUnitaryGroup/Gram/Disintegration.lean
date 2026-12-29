@@ -16,7 +16,44 @@ import Mathlib.Probability.Kernel.WithDensity
 
 /-!
 # Disintegration along the Gram map on bases
-For an invertible Hermitian matrix, a Gram section gives a continuous disintegration of volume.
+
+Let `A` be an invertible Hermitian complex matrix of size `r`, let `U(A) = Matrix.unitaryGroupOf A`,
+and let `σ` be a section of the Gram map `Y ↦ Yᴴ A Y` over an open set `V` of Hermitian matrices
+(`Matrix.IsGramSection A V σ`). This file studies the kernel
+
+`T ↦ 2 ^ (-r) |det A| ^ (-2 r) · (g ↦ g σ(T))_* μ^c`,
+
+where `μ^c` is the Cayley measure (`Matrix.unitaryGroupOf.cayleyMeasure`) of `U(A)` built from
+`TauCeti.skewHermitianLebesgue r`. For `T ∈ V` the measure at `T` is carried by the Gram fiber
+`{Y | Yᴴ A Y = T}` and is finite on compact sets. By the polar formula
+`Matrix.IsGramSection.lintegral_eq`, these measures disintegrate Lebesgue measure on
+`{Y | Yᴴ A Y ∈ V}` against `TauCeti.hermitianLebesgue r`. They depend continuously on `T ∈ V` when
+tested against compactly supported continuous functions.
+
+The disintegration and the continuity are the hypotheses on a family of measures in
+`TauCeti.isLeFiberMeasure_iff_le_of_disintegration`, which characterizes the measures below the
+fiber measure of a map at a point. The kernel provides such a family for the Gram map at every
+point of `V`.
+
+## Main definitions
+
+* `Matrix.unitaryGroupOf.gramFiberKernel`: the kernel above.
+
+## Main results
+
+* `Matrix.unitaryGroupOf.gramFiberKernel_apply`: the measure at `T` as a scaled pushforward.
+* `Matrix.unitaryGroupOf.ae_gram_gramFiberKernel`: the measure at `T` is carried by the Gram fiber
+  over `T`.
+* `Matrix.unitaryGroupOf.isFiniteMeasureOnCompacts_gramFiberKernel`: the measure at `T` is finite on
+  compact sets.
+* `Matrix.unitaryGroupOf.continuousOn_lintegral_gramFiberKernel`: continuous dependence on `T`.
+* `Matrix.IsGramSection.lintegral_eq_lintegral_gramFiberKernel`: the disintegration of Lebesgue
+  measure.
+
+## References
+
+* A. Weil, *Sur la formule de Siegel dans la théorie des groupes classiques*, Acta Math. 113
+  (1965), 1–87, no. 6 (fiber measures).
 -/
 
 public section
@@ -28,7 +65,11 @@ open scoped CompactlySupported ENNReal Matrix.Norms.Frobenius NNReal Pointwise
 namespace Matrix
 variable {r : ℕ}
 
-/-- The Gram kernel for `σ`, using the Cayley measure scaled by the polar formula's constant. -/
+/-- The kernel sending a Hermitian matrix `T` to `(2 ^ r * |det A| ^ (2 * r))⁻¹` times the image of
+the Cayley measure of `U(A)`, built from `TauCeti.skewHermitianLebesgue r`, under `g ↦ g * σ T`. The
+constant is that of the polar formula `Matrix.IsGramSection.lintegral_eq`. The function `σ` is meant
+to be measurable, as in `Matrix.unitaryGroupOf.gramFiberKernel_apply`; the value `0` is used when
+`(T, g) ↦ g * σ T` is not measurable. -/
 def unitaryGroupOf.gramFiberKernel (A : Matrix (Fin r) (Fin r) ℂ)
     [MeasurableSpace (unitaryGroupOf A)]
     (σ : selfAdjoint.submodule ℝ (Matrix (Fin r) (Fin r) ℂ) → Matrix (Fin r) (Fin r) ℂ) :
@@ -79,6 +120,21 @@ theorem ae_gram_gramFiberKernel (hσ : Measurable σ)
     (measurableSet_eq_fun hA.measurable_gram measurable_const)).2 ?_) _
   exact ae_of_all _ fun g ↦ (hA.gram_mul (mem_unitaryGroupOf_iff.mp g.property) (σ T)).trans hT
 
+/-- If `σ T` is invertible, the kernel at `T` is finite on compact sets. -/
+theorem isFiniteMeasureOnCompacts_gramFiberKernel (hσ : Measurable σ)
+    (hA : A.IsHermitian) (hAu : IsUnit A) {T} (hσT : IsUnit (σ T)) :
+    IsFiniteMeasureOnCompacts (gramFiberKernel A σ T) := by
+  have := isHaarMeasure_cayleyMeasure (skewHermitianLebesgue r) hA hAu
+  let R := (hσT.unit.mulRightLinearEquiv ℂ).toContinuousLinearEquiv.toHomeomorph
+  have hp : IsProperMap (fun g : unitaryGroupOf A ↦ g.val * σ T) := by
+    simpa only [Function.comp_def, ContinuousLinearEquiv.coe_toHomeomorph,
+      LinearEquiv.coe_toContinuousLinearEquiv', Units.mulRightLinearEquiv_apply,
+      IsUnit.unit_spec, R] using R.isProperMap.comp (isClosedEmbedding_val hAu).isProperMap
+  rw [gramFiberKernel_apply hσ]
+  have := Measure.isFiniteMeasureOnCompacts_map_of_isProperMap
+    (cayleyMeasure A (skewHermitianLebesgue r)) hp
+  exact IsFiniteMeasureOnCompacts.smul _ (gramFiberKernel_scale_ne_top hAu)
+
 /-- Lower integrals of compactly supported nonnegative continuous tests vary continuously on an
 open set on which `σ` is continuous and takes invertible values. -/
 theorem continuousOn_lintegral_gramFiberKernel (hσ : Measurable σ) (hV : IsOpen V)
@@ -121,22 +177,9 @@ end unitaryGroupOf
 
 namespace IsGramSection
 open unitaryGroupOf
-/-- At each point of the section's domain, the Gram fiber measure is finite on compact sets. -/
-theorem isFiniteMeasureOnCompacts_gramFiberKernel (hσ : IsGramSection A V σ)
-    (hA : A.IsHermitian) (hAu : IsUnit A) {T} (hT : T ∈ V) :
-    IsFiniteMeasureOnCompacts (gramFiberKernel A σ T) := by
-  have := isHaarMeasure_cayleyMeasure (skewHermitianLebesgue r) hA hAu
-  let R := ((hσ.isUnit hT).unit.mulRightLinearEquiv ℂ).toContinuousLinearEquiv.toHomeomorph
-  have hp : IsProperMap (fun g : unitaryGroupOf A ↦ g.val * σ T) := by
-    simpa only [Function.comp_def, ContinuousLinearEquiv.coe_toHomeomorph,
-      LinearEquiv.coe_toContinuousLinearEquiv', Units.mulRightLinearEquiv_apply,
-      IsUnit.unit_spec, R] using R.isProperMap.comp (isClosedEmbedding_val hAu).isProperMap
-  rw [gramFiberKernel_apply hσ.measurable]
-  have := Measure.isFiniteMeasureOnCompacts_map_of_isProperMap
-    (cayleyMeasure A (skewHermitianLebesgue r)) hp
-  exact IsFiniteMeasureOnCompacts.smul _ (gramFiberKernel_scale_ne_top hAu)
-
-/-- The kernel disintegrates Lebesgue measure over the domain of the Gram section. -/
+/-- The kernel disintegrates Lebesgue measure over the domain `V` of the Gram section: for
+measurable `K ≥ 0`, the integral of `K` over `{Y | Yᴴ A Y ∈ V}` is the integral over `T ∈ V`, for
+`TauCeti.hermitianLebesgue r`, of the integral of `K` against the kernel at `T`. -/
 theorem lintegral_eq_lintegral_gramFiberKernel (hσ : IsGramSection A V σ)
     (hA : A.IsHermitian) (hAu : IsUnit A) {K : Matrix (Fin r) (Fin r) ℂ → ℝ≥0∞}
     (hK : Measurable K) :
