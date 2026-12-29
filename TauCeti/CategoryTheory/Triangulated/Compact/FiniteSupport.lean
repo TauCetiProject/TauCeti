@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.ObjectProperty.FiniteSupport
+public import TauCeti.CategoryTheory.Triangulated.FiniteSupport
 public import TauCeti.CategoryTheory.Triangulated.Compact.Factorization
 
 /-!
@@ -35,7 +35,7 @@ public section
 
 namespace CategoryTheory.ObjectProperty
 
-open Limits Pretriangulated ZeroObject
+open Limits
 
 universe v u
 
@@ -46,21 +46,6 @@ variable {ι : Type*} {C : Type u} [Category.{v} C] [HasZeroObject C] [Preadditi
   [∀ i, Pretriangulated (D i)]
   (F : ∀ i, C ⥤ D i) [∀ i, (F i).CommShift ℤ] [∀ i, (F i).IsTriangulated]
 
-/-- For triangulated functors, the objects with finite support form a triangulated subcategory.
-Thus `triangEnvelope_le_iff` tests finite support on generators of a thick subcategory. -/
-instance : (finiteSupport F).IsTriangulated where
-  exists_zero := ⟨0, isZero_zero C, by
-    simp [finiteSupport_iff, (F _).map_isZero (isZero_zero C)]⟩
-  isStableUnderShiftBy n :=
-    { le_shift := fun X hX ↦ finiteSupport_of_forall_isZero hX fun i hi ↦
-        ((shiftFunctor (D i) n).map_isZero hi).of_iso (((F i).commShiftIso n).app X) }
-  toIsTriangulatedClosed₂ := .mk' fun T hT h₁ h₃ ↦ by
-    rw [finiteSupport_iff] at h₁ h₃ ⊢
-    refine (h₁.union h₃).subset fun i hi ↦ ?_
-    by_contra h
-    simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_not] at h
-    exact hi (Triangle.isZero₂_of_isZero₁₃ _ ((F i).map_distinguished T hT) h.1 h.2)
-
 variable {F}
 
 /-- **Finite support of compact objects.** Let `P` consist of compact objects with finite support.
@@ -68,11 +53,7 @@ Then every compact object in the localizing closure of `P` has finite support. -
 theorem finiteSupport_of_isCompactForCoproducts
     {P : ObjectProperty C} (hP : P ≤ TauCeti.IsCompactForCoproducts) (hF : P ≤ finiteSupport F)
     {X : C} (hX : TauCeti.IsCompactForCoproducts X) (h : P.localizingClosure X) :
-    finiteSupport F X := by
-  let Q : ObjectProperty C := finiteSupport F ⊓ TauCeti.IsCompactForCoproducts
-  have hQ : ∀ Y, Q Y → TauCeti.IsCompactForCoproducts Y := fun _ hY ↦ hY.2
-  exact (retractClosure_le_iff Q (finiteSupport F)).2 inf_le_left X
-    (prop_retractClosure_of_prop_localizingClosure hQ
-      (monotone_localizingClosure (le_inf hF hP) X h) hX)
+    finiteSupport F X :=
+  prop_of_isCompactForCoproducts_of_prop_localizingClosure hP hF hX h
 
 end CategoryTheory.ObjectProperty
