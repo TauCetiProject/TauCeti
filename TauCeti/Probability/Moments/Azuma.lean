@@ -320,14 +320,12 @@ theorem _root_.ProbabilityTheory.HasSubgaussianMGF.add_of_condExp_exp_mul_le
   have : IsFiniteMeasure μ := @HasSubgaussianMGF.isFiniteMeasure Ω mΩ μ S v hS
   have hZ (t : ℝ) : AEStronglyMeasurable[m] (fun ω ↦ exp (t * S ω)) μ :=
     Real.continuous_exp.comp_aestronglyMeasurable (hSm.const_mul t)
-  -- The product is at most the sum of the squares, which are exponentials at the rate `2 * t`.
   have hZW (t : ℝ) : Integrable (fun ω ↦ exp (t * S ω) * exp (t * X ω)) μ := by
-    refine ((hS.integrable_exp_mul (2 * t)).add (hX (2 * t))).mono'
-      (((hZ t).mono hm).mul (hX t).aestronglyMeasurable) (.of_forall fun ω ↦ ?_)
-    have hsq (x : ℝ) : exp (2 * t * x) = exp (t * x) ^ 2 := by rw [← exp_natCast_mul]; ring_nf
-    rw [Real.norm_of_nonneg (by positivity), Pi.add_apply, hsq, hsq]
-    nlinarith [sq_nonneg (exp (t * S ω) - exp (t * X ω)), sq_nonneg (exp (t * S ω)),
-      sq_nonneg (exp (t * X ω))]
+    have hS2 : MemLp (fun ω ↦ exp (t * S ω)) 2 μ := by simpa using hS.memLp_exp_mul t 2
+    refine hS2.integrable_mul ((memLp_two_iff_integrable_sq (hX t).aestronglyMeasurable).2 <|
+      (hX (2 * t)).congr <| .of_forall fun ω ↦ ?_)
+    beta_reduce
+    rw [← exp_natCast_mul, Nat.cast_ofNat, mul_assoc]
   refine ⟨fun t ↦ ?_, fun t ↦ ?_⟩
   · simpa [mul_add, exp_add] using hZW t
   · have hmul : mgf (fun ω ↦ S ω + X ω) μ t = ∫ ω, exp (t * S ω) * exp (t * X ω) ∂μ := by
