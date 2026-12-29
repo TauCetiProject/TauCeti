@@ -70,7 +70,9 @@ theorem map_path_eq (hX : IsLevyProcessInLaw X P) (hX' : IsLevyProcessInLaw X' P
     fun s t _ ↦ hX.identDistrib_eval_sub hX' h1 s t).map_eq
 
 /-- The path law of a Lévy process in law `X` is the only measure on `ℝ≥0 → ℝ` under which the
-coordinate process is a Lévy process in law with the law of `X 1` at time `1`. -/
+coordinate process is a Lévy process in law with the law of `X 1` at time `1`. The statement and its
+proof are modelled on `TauCeti.IsLevyProcess.eq_map_cadlag_iff`, the corresponding characterization
+on the Skorokhod space. -/
 theorem eq_map_path_iff (hX : IsLevyProcessInLaw X P) {Q : Measure (ℝ≥0 → ℝ)} :
     Q = P.map (fun ω ↦ (X · ω)) ↔
       IsLevyProcessInLaw (fun t x ↦ x t) Q ∧ Q.map (fun x ↦ x 1) = P.map (X 1) := by

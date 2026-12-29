@@ -27,8 +27,9 @@ characteristic function of `X t` computed from its law.
 * Brownian motion with drift `b t + σ B t`: `ψ(u) = i b u - σ² u² / 2`, and `exp (t ψ(u))` is the
   characteristic function of the Gaussian law `N(t b, t σ²)`.
 * The sign of the exponent: `exp (-t ψ(u))` has modulus greater than `1` as soon as `t > 0` and
-  `Re ψ(u) < 0`, so it is not the value of a characteristic function. For standard Brownian motion
-  at `t = u = 1` its modulus is `e^{1/2}`.
+  `Re ψ(u) < 0`, so it is not the value of a characteristic function
+  (`MeasureTheory.Measure.charFun_ne_cexp_neg_mul_exponent`). For standard Brownian motion at
+  `t = u = 1` its modulus is `e^{1/2}`.
 * At `t = 0` both sides are `1`.
 
 ## The law of the path
@@ -67,7 +68,7 @@ example (r : ℝ≥0) (u : ℝ) :
   ⟨by simp [LevyTriplet.exponent_def, levyIntegrand_def, NNReal.smul_def], by ring⟩
 
 /-- **The Poisson process.** For a Poisson process of rate `r`, the characteristic function of `X t`
-is `exp (t r (e^{iu} - 1))` by the formula. Summing the exponential series gives the same value for
+is `exp (t r (e^{iu} - 1))` by the formula. This is also the sum of the series
 `∑ e^{-tr} (t r)^k / k! e^{iuk}`, the characteristic function of the Poisson law of mean `t r`. -/
 example {ℱ : Filtration ℝ≥0 mΩ} {r : ℝ≥0} (hX : Probability.IsFilteredPoissonProcess ℱ r X P)
     (t : ℝ≥0) (u : ℝ) :
@@ -79,14 +80,12 @@ example {ℱ : Filtration ℝ≥0 mΩ} {r : ℝ≥0} (hX : Probability.IsFiltere
   · have hT : HasLevyTriplet (P.map (X 1)) (.poisson r) := by
       simpa using hX.hasLevyTriplet_map_eval 1
     rw [hX.isLevyProcessInLaw.charFun_map hT, LevyTriplet.exponent_poisson]
-  · convert (NormedSpace.expSeries_div_hasSum_exp (t * r * cexp (u * I))).mul_left
-      (cexp (-(t * r))) using 1
-    · ext k
-      push_cast
-      rw [mul_pow _ (cexp _), ← Complex.exp_natCast_mul, mul_left_comm (k : ℂ), ← mul_assoc]
-      ring
-    · rw [← Complex.exp_eq_exp_ℂ, ← Complex.exp_add]
-      ring_nf
+  · have h := charFun_map_cast_poissonMeasure (t * r) u
+    rw [charFun_apply_real, integral_map .of_discrete (by fun_prop)] at h
+    have hs := hasSum_integral_poissonMeasure
+      (Integrable.of_integral_ne_zero (h ▸ Complex.exp_ne_zero _))
+    rw [h] at hs
+    simpa [Complex.real_smul, mul_assoc] using hs
 
 /-! ### Brownian motion with drift -/
 
@@ -109,16 +108,6 @@ example {B : ℝ≥0 → Ω → ℝ} (hB : IsPreBrownianReal B P) (hm : ∀ t, M
 
 /-! ### The sign of the exponent -/
 
-/-- **The sign of the exponent.** Let `ψ` be the exponent of a triplet, `t > 0` and `Re ψ(u) < 0`.
-Then `exp (-t ψ(u))` is not the value at `u` of the characteristic function of a probability
-measure, since its modulus is greater than `1`. -/
-theorem charFun_ne_cexp_neg_mul_exponent (μ : Measure ℝ) [IsProbabilityMeasure μ] (T : LevyTriplet)
-    {t : ℝ≥0} (ht : 0 < t) {u : ℝ} (hu : (T.exponent u).re < 0) :
-    charFun μ u ≠ cexp (-(t * T.exponent u)) := fun h ↦ by
-  have h1 := norm_charFun_le_one (μ := μ) u
-  rw [h, norm_exp, Real.exp_le_one_iff, neg_re, re_ofReal_mul] at h1
-  linarith [mul_neg_of_pos_of_neg (NNReal.coe_pos.2 ht) hu]
-
 /-- For standard Brownian motion at `t = u = 1`, `exp (-t ψ(u))` has modulus `e^{1/2} > 1`, so it is
 not the value at `1` of the characteristic function of a probability measure. -/
 example (μ : Measure ℝ) [IsProbabilityMeasure μ] :
@@ -126,7 +115,7 @@ example (μ : Measure ℝ) [IsProbabilityMeasure μ] :
       1 < Real.exp (1 / 2) ∧
       charFun μ 1 ≠ cexp (-((1 : ℝ≥0) * (LevyTriplet.gaussian 0 1).exponent 1)) := by
   refine ⟨?_, Real.one_lt_exp_iff.2 (by norm_num),
-    charFun_ne_cexp_neg_mul_exponent μ _ one_pos ?_⟩ <;>
+    μ.charFun_ne_cexp_neg_mul_exponent _ one_pos ?_⟩ <;>
   norm_num [norm_exp]
 
 /-! ### Time `0` -/
