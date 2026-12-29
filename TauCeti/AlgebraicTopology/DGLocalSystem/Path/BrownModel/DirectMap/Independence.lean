@@ -74,6 +74,7 @@ variable {B : Type u} [TopologicalSpace B] {b : B} {H H' : Type*} {R : Type u} [
 
 /-- Moving a Brown model to another phantom parameter (`TauCeti.BrownModel.changePhantom`) does
 not change the augmentations of its comparison. -/
+@[simp]
 theorem augmentation_changePhantom_comparison (N : BrownModel B b H' R P ind) (x : P) :
     cubicalChainModuleAugmentation (MoorePathFrom B b) H R ((N.changePhantom H).comparison x) =
       cubicalChainModuleAugmentation (MoorePathFrom B b) H' R (N.comparison x) := by
