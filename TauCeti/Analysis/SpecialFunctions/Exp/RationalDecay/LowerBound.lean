@@ -8,8 +8,10 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Exp.RationalDecay.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Algebra.Group.ForwardDiff.Basic
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Algebra.LinearRecurrence.ExponentialPolynomial
 import TauCeti.Algebra.LinearRecurrence.NatShift
+import TauCeti.Algebra.Polynomial.Degree.Operations
 
 /-!
 # A geometric lower bound for rational approximation of `e^{-x}` on the half-line
@@ -26,7 +28,8 @@ The bound comes from the integers alone. After the substitution `x ↦ x log 4` 
 Let `E` be the shift `f ↦ f(· + 1)` and `Δ = E - 1` the forward difference. The operator
 `(E - 4)ⁿ` annihilates `4^ν p(ν)`, so `(E - 4)ⁿ q` only sees the residual `q(ν) - 4^ν p(ν)`, which
 is small. On polynomials `E - 4 = Δ - 3` is invertible, and its inverse halves a common bound of
-all the differences at `0`. This bounds `q` at the integers by its own maximum times the error.
+all the differences at `0`. So the maximum `M` of `|q(ν)| / 2^ν` over `0 ≤ ν ≤ 2n` satisfies
+`M ≤ 54ⁿ ε M`, where `ε` is the error, and `M > 0`.
 
 ## Main results
 
@@ -75,8 +78,8 @@ private theorem abs_sub_one_pow_apply_zero_le_half {f : ℕ → ℝ} {N : ℕ} {
     | of_succ i _ ih =>
       have h : ((E - 1) ^ i) ((E - (4 : ℝ) • 1) f) 0 =
           ((E - 1) ^ (i + 1)) f 0 - 3 * ((E - 1) ^ i) f 0 := by
-        rw [← mul_apply_eq_comp, (commute_sub_one_sub_four.pow_left i).eq, pow_succ',
-          mul_apply_eq_comp, mul_apply_eq_comp, funLeft_succ_sub_smul_apply]
+        rw [(commute_sub_one_sub_four.pow_left i).apply_apply, pow_succ', mul_apply_eq_comp,
+          funLeft_succ_sub_smul_apply]
         simp only [LinearMap.sub_apply, LinearMap.funLeft_apply, one_apply_eq_self, Pi.sub_apply,
           smul_eq_mul]
         ring
@@ -95,8 +98,7 @@ private theorem abs_sub_one_pow_apply_zero_le {f : ℕ → ℝ} {N : ℕ} {B : �
   | succ k ih =>
     rw [pow_succ, ← div_div]
     refine abs_sub_one_pow_apply_zero_le_half hf (ih ?_ ?_) i
-    · rw [← mul_apply_eq_comp, (commute_sub_one_sub_four.pow_left N).eq, mul_apply_eq_comp,
-        hf, map_zero]
+    · exact SemiconjBy.apply_eq_zero (commute_sub_one_sub_four.pow_left N).symm hf
     · simpa only [pow_succ, mul_apply_eq_comp] using hB
 
 /-! ### The bound at the integers -/
@@ -121,18 +123,19 @@ private theorem abs_fwdDiff_iter_eval_natCast_zero_le {n : ℕ} {p q : ℝ[X]} {
       (Module.End.mem_genEigenspace_nat.1 (eval_mul_pow_mem_genEigenspace (4 : ℝ) hp))
   -- So `(E - 4)ⁿ q` is bounded through the residual, and so are its differences at `0`.
   have hs : ∀ ν ≤ n, |((E - (4 : ℝ) • 1) ^ n) f ν| ≤ C * 12 ^ n * 8 ^ ν := fun ν hν ↦ by
-    have := abs_funLeft_succ_sub_smul_pow_apply_le 4 (f := f - g) h n (n := ν) (by omega)
+    have := abs_funLeft_succ_sub_smul_pow_apply_le 4 (f := f - g) n ν
+      fun j _ hj ↦ h j (by omega)
     rw [map_sub, hp0, sub_zero] at this
     norm_num at this
     exact this
   have hd : ∀ i : ℕ, |((E - 1) ^ i) (((E - (4 : ℝ) • 1) ^ n) f) 0| ≤ C * 12 ^ n * 9 ^ n := by
     intro i
     rcases le_or_gt i n with hi | hi
-    · have := abs_funLeft_succ_sub_smul_pow_apply_le 1 hs i (n := 0) (by omega)
+    · have := abs_funLeft_succ_sub_smul_pow_apply_le 1 i 0 fun j _ hj ↦ hs j (by omega)
       norm_num at this
       exact this.trans (by gcongr; norm_num)
-    · rw [← mul_apply_eq_comp, (commute_sub_one_sub_four.pow_pow i n).eq, mul_apply_eq_comp,
-        hq0 i hi, map_zero, Pi.zero_apply, abs_zero]
+    · rw [SemiconjBy.apply_eq_zero (commute_sub_one_sub_four.pow_pow i n).symm (hq0 i hi),
+        Pi.zero_apply, abs_zero]
       positivity
   -- Invert `(E - 4)ⁿ`.
   have := abs_sub_one_pow_apply_zero_le (hq0 (n + 1) n.lt_succ_self) n hd i
@@ -163,15 +166,14 @@ theorem inv_pow_le_of_forall_abs_eval_sub_le {n : ℕ} {p q : ℝ[X]} {ε : ℝ}
   have hμM : |q.eval (μ : ℝ)| = M * 2 ^ μ := by rw [hM]; field_simp
   have hμn : μ ≤ 2 * n := Nat.lt_succ_iff.1 (mem_range.1 hμ)
   have hε : 0 ≤ ε := by
-    by_contra! hε
     have := (abs_nonneg _).trans (h μ hμn)
     rw [hμM] at this
-    exact this.not_gt (mul_neg_of_neg_of_pos (mul_neg_of_neg_of_pos hε (by positivity))
-      (by positivity))
+    exact nonneg_of_mul_nonneg_left (nonneg_of_mul_nonneg_left this (by positivity))
+      (by positivity)
   have hbound := abs_add_nsmul_le_two_pow_nsmul_of_abs_fwdDiff_iter_le (n := μ) fun i _ ↦
     abs_fwdDiff_iter_eval_natCast_zero_le (C := ε * M) hp hq (fun ν hν ↦ (h ν hν).trans ?_) i
-  · rw [zero_add, nsmul_one, Nat.cast_id, nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat, mul_comm,
-      hμM, mul_le_mul_iff_left₀ (by positivity)] at hbound
+  · have hbound' : |q.eval (μ : ℝ)| ≤ 2 ^ μ * (ε * M * 54 ^ n) := by simpa using hbound
+    rw [hμM, mul_comm M, mul_le_mul_iff_right₀ (by positivity)] at hbound'
     rw [one_div, inv_pow, inv_le_iff_one_le_mul₀ (by positivity)]
     exact (mul_le_mul_iff_left₀ hMpos).1 (by linarith)
   · calc ε * 4 ^ ν * |q.eval (ν : ℝ)| ≤ ε * 4 ^ ν * (M * 2 ^ ν) := by gcongr; exact hle ν hν
@@ -186,14 +188,12 @@ error of at least `54⁻ⁿ`. For `n = 0` this fails, since `E_{00}(e^{-x}) = 1/
 theorem inv_pow_le_expDecayError_pred {n : ℕ} (hn : n ≠ 0) :
     (1 / 54 : ℝ) ^ n ≤ expDecayError (n - 1) n := by
   refine le_expDecayError fun ε r hrm hrn hpole hr ↦ ?_
-  have hlog : 0 < Real.log 4 := Real.log_pos (by norm_num)
   -- Rescale by `x ↦ x log 4`, which turns `e^{-x}` into `4^{-x}`.
   refine inv_pow_le_of_forall_abs_eval_sub_le (p := r.num.comp (C (Real.log 4) * X))
     (q := r.denom.comp (C (Real.log 4) * X)) ?_ ?_ ?_ fun ν _ ↦ ?_
-  · refine degree_le_natDegree.trans_lt (Nat.cast_lt.2 ?_)
-    rw [natDegree_comp, natDegree_C_mul_X _ hlog.ne', mul_one]
-    omega
-  · rwa [natDegree_comp, natDegree_C_mul_X _ hlog.ne', mul_one]
+  · exact degree_le_natDegree.trans_lt (Nat.cast_lt.2
+      (((natDegree_comp_C_mul_X_le _ _).trans hrm).trans_lt (by omega)))
+  · exact (natDegree_comp_C_mul_X_le _ _).trans hrn
   · intro h0
     simpa [hpole 0 le_rfl] using congrArg (eval 0) h0
   · have hx : 0 ≤ Real.log 4 * ν := by positivity
