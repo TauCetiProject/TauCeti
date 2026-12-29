@@ -10,12 +10,12 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Convex.Slope
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.Probability.ConditionalProbability
 import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.Integral
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Order.Interval.Set.Disjoint
+import TauCeti.Probability.ConditionalProbability
+import TauCeti.Probability.Distributions.Uniform.Basic
 
 /-!
 # The Hermite–Hadamard inequality
@@ -159,7 +159,7 @@ theorem ConvexOn.sum_mul_le_intervalIntegral_midpoint {ι : Type*} {s : Finset �
 
 namespace TauCeti
 
-open ProbabilityTheory in
+open ProbabilityTheory Probability in
 /-- For an interval integrable function convex on the open interval, equality in the
 lower Hermite–Hadamard bound characterizes affine agreement there. -/
 theorem hermite_hadamard_left_eq_iff_of_intervalIntegrable (hab : a < b)
@@ -170,30 +170,20 @@ theorem hermite_hadamard_left_eq_iff_of_intervalIntegrable (hab : a < b)
   have hba := sub_pos.mpr hab
   constructor
   · intro h
-    -- Normalize volume on the open interval to apply Jensen equality to the identity.
-    let μ := cond volume (Ioo a b)
-    have hpos := (isOpen_Ioo.measure_pos volume ⟨_, hm⟩).ne'
-    have hfin : volume (Ioo a b) ≠ ⊤ := by simp
-    have : IsProbabilityMeasure μ := cond_isProbabilityMeasure_of_finite hpos hfin
-    have hint {g : ℝ → ℝ} (hg : IntervalIntegrable g volume a b) : Integrable g μ :=
-      ((intervalIntegrable_iff_integrableOn_Ioo_of_le hab.le).mp hg).integrable.smul_measure
-        (ENNReal.inv_ne_top.mpr hpos)
-    have havg (g : ℝ → ℝ) : ∫ x, g x ∂μ = (b - a)⁻¹ * ∫ x in a..b, g x := by
-      unfold μ ProbabilityTheory.cond
-      rw [intervalIntegral.integral_eq_integral_Ioo_of_le hab.le,
-        integral_smul_measure, ENNReal.toReal_inv, Real.volume_Ioo,
-        ENNReal.toReal_ofReal hba.le, smul_eq_mul]
-    have hmid : ∫ x, x ∂μ = (a + b) / 2 := by
-      rw [havg (fun x ↦ x), integral_id]
-      field_simp
-      ring
-    obtain ⟨c, _, hae⟩ := (hφ.map_integral_eq_integral_comp_iff (μ := μ) (f := id)
-      isOpen_Ioo (ae_cond_mem measurableSet_Ioo)
-      (hint (continuous_id.intervalIntegrable _ _)) (hint hi)).mp (by
-        simp only [id_eq, hmid, havg φ, h])
-    simp only [id_eq, hmid] at hae
-    unfold μ ProbabilityTheory.cond at hae
-    rw [Measure.ae_ennreal_smul_measure_iff (ENNReal.inv_ne_zero.mpr hfin)] at hae
+    -- The uniform law is unchanged by removing the right endpoint.
+    have hμ : uniformMeasure a b = cond volume (Ioo a b) :=
+      (uniformMeasure_def a b).trans (cond_congr_ae Ioo_ae_eq_Ioc.symm)
+    have := isProbabilityMeasure_uniformMeasure hab
+    obtain ⟨c, _, hae⟩ := (hφ.map_integral_eq_integral_comp_iff
+      (μ := uniformMeasure a b) (f := id) isOpen_Ioo
+      (by rw [hμ]; exact ae_cond_mem measurableSet_Ioo)
+      (integrable_uniformMeasure continuous_id.integrableOn_Ioc)
+      (integrable_uniformMeasure hi.1)).mp (by
+        simpa only [id_eq, integral_id_uniformMeasure hab, integral_uniformMeasure hab.le φ,
+          smul_eq_mul] using h)
+    simp only [id_eq, integral_id_uniformMeasure hab] at hae
+    rw [hμ, ProbabilityTheory.cond,
+      Measure.ae_ennreal_smul_measure_iff (ENNReal.inv_ne_zero.mpr (by simp))] at hae
     refine ⟨c, φ ((a + b) / 2) - c * ((a + b) / 2), ?_⟩
     refine Measure.eqOn_open_of_ae_eq (μ := volume) ?_ isOpen_Ioo
       (hφ.continuousOn isOpen_Ioo)
