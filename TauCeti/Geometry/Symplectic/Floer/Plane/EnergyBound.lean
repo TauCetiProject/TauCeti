@@ -14,6 +14,7 @@ import TauCeti.Geometry.Symplectic.Floer.Curvature.CompactSupport
 import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Plane.Action
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
@@ -286,9 +287,7 @@ private theorem exists_forall_hamiltonianAction_comp_realChart_le (ω : Symplect
     (contDiff_uncurry_endStructure_of_eq (fun ζ hζ ↦ hJeq ζ hζ.le) hJ).continuous.continuousOn
     (periodic_of_forall_comp_eq (realChart_cylindricalEndLift_add_one positive T₀)
       fun t ↦ hJeq (T₀, t) le_rfl)
-    fun t x hx ↦ by
-      simpa only [hJeq (T₀, t) le_rfl] using
-        hJt (realChart positive.cylindricalEndLift (T₀, t)) x hx
+    fun t x hx ↦ ω.tames_endStructure_of_eq (fun z ↦ hJt z x hx) hJeq t
   set C := C₀ * max 1 ((1 + M ^ 2) / c)
   refine ⟨√(2 * C), fun u hu huB hfl s hs ↦ ?_⟩
   set v := u ∘ realChart positive.cylindricalEndLift
