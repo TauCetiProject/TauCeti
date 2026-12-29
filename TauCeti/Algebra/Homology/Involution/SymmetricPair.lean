@@ -691,10 +691,14 @@ theorem relativeWuClass_relativeOrthogonalSum_eq_zero_iff (k : ℕ) {p : ℤ} (h
       (Arrow.biprodFst f₁ f₂) k hm hp (relativeOrthogonalSum η₁ η₂)
     have h₂ := J.relativeWuClass_homologyMap_relativeSymmetricPairingComplexMap
       (Arrow.biprodSnd f₁ f₂) k hm hp (relativeOrthogonalSum η₁ η₂)
-    have inl_fst : Arrow.biprodInl f₁ f₂ ≫ Arrow.biprodFst f₁ f₂ = 𝟙 _ := by ext : 1 <;> simp
-    have inr_fst : Arrow.biprodInr f₁ f₂ ≫ Arrow.biprodFst f₁ f₂ = 0 := by ext : 1 <;> simp
-    have inl_snd : Arrow.biprodInl f₁ f₂ ≫ Arrow.biprodSnd f₁ f₂ = 0 := by ext : 1 <;> simp
-    have inr_snd : Arrow.biprodInr f₁ f₂ ≫ Arrow.biprodSnd f₁ f₂ = 𝟙 _ := by ext : 1 <;> simp
+    have inl_fst : Arrow.biprodInl f₁ f₂ ≫ Arrow.biprodFst f₁ f₂ = 𝟙 _ :=
+      (Arrow.biprodBicone f₁ f₂).inl_fst
+    have inr_fst : Arrow.biprodInr f₁ f₂ ≫ Arrow.biprodFst f₁ f₂ = 0 :=
+      (Arrow.biprodBicone f₁ f₂).inr_fst
+    have inl_snd : Arrow.biprodInl f₁ f₂ ≫ Arrow.biprodSnd f₁ f₂ = 0 :=
+      (Arrow.biprodBicone f₁ f₂).inl_snd
+    have inr_snd : Arrow.biprodInr f₁ f₂ ≫ Arrow.biprodSnd f₁ f₂ = 𝟙 _ :=
+      (Arrow.biprodBicone f₁ f₂).inr_snd
     rw [homologyMap_relativeSymmetricPairingComplexMap_relativeOrthogonalSum, h,
       LinearMap.zero_comp] at h₁ h₂
     exact ⟨by simpa [inl_fst, inr_fst] using h₁, by simpa [inl_snd, inr_snd] using h₂⟩
