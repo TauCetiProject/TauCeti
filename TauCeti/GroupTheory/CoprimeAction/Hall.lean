@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.Hall
 public import Mathlib.GroupTheory.GroupAction.Quotient
 import TauCeti.Algebra.Group.Subgroup.Conjugates
+import TauCeti.Algebra.Group.Subgroup.Pointwise.Characteristic
 import TauCeti.GroupTheory.Complement.Conjugacy
 import TauCeti.GroupTheory.Complement.Local
 import TauCeti.GroupTheory.Coset.Card
@@ -110,11 +111,7 @@ private theorem IsHallFor.exists_mem_fixedPoints_subgroup_le_conj_smul_of_coprim
     have hN : IsPiGroup {p} N := isPiGroup_piCore _ G
     have hNbot : N ≠ ⊥ :=
       ne_bot_of_le_ne_bot hQ (le_piCore ((isPiGroup_singleton_iff hp).2 hQp))
-    have hNA (a : A) : a • N = N := by
-      ext x
-      simpa [Subgroup.mem_pointwise_smul_iff_inv_smul_mem] using SetLike.ext_iff.1
-        (Subgroup.characteristic_iff_comap_eq.1 (inferInstanceAs N.Characteristic)
-          (MulDistribMulAction.toMulEquiv G a⁻¹)) x
+    have hNA (a : A) : a • N = N := (inferInstance : N.Characteristic).smul_eq a
     have : MulAction.QuotientAction A N := MulAction.quotientAction_of_smul_mem fun a b hb =>
       hNA a ▸ Subgroup.smul_mem_pointwise_smul b a N hb
     have hcopN := hcop.coprime_dvd_right N.card_subgroup_dvd_card
