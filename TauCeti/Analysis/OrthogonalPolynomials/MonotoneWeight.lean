@@ -100,6 +100,7 @@ private theorem max_mul_eval_mul_sq_le {b x : ℝ} (hs : s.OrdConnected) (hb : I
     have h := integral_add_compl (measurableSet_Iio (a := x)) hGi
     rw [compl_Iio, hI, TauCeti.intervalIntegral.setIntegral_Ici_withDensity_eq hs hb
       (aemeasurable_restrict_of_monotoneOn hs.measurableSet hw) hx] at h
+    simp only [smul_eq_mul] at h
     linarith
   -- integration by parts against the monotone weight `W = w⁺ g²`, with `F = q²`
   set W : ℝ → ℝ := fun t => max (w t) 0 * g.eval t ^ 2
