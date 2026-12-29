@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.TateZeta.Epsilon
+import TauCeti.Algebra.Ring.Hom
 import TauCeti.NumberTheory.LocalField.AddChar.Fourier
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
@@ -104,6 +105,7 @@ def ramifiedTestVector (ω : Kˣ →ₜ* ℂˣ) : compactlySupported ℂ K ℂ :
 variable (ω : Kˣ →ₜ* ℂˣ)
 
 /-- On `Kˣ`, the test vector `f°` is the indicator of `𝒪ˣ` times `ω⁻¹`. -/
+@[simp]
 theorem ramifiedTestVector_apply_val (u : Kˣ) :
     (ramifiedTestVector ω : LocallyConstant K ℂ) u =
       (unitFiltration K 0 : Set Kˣ).indicator (fun u ↦ (ω u : ℂ)⁻¹) u := by
@@ -221,17 +223,6 @@ private theorem natCard_rpow_neg_half_mul_rpow_half (m : ℤ) :
     (Nat.card 𝓀[K] : ℝ) ^ (-(m : ℝ) / 2) * (Nat.card 𝓀[K] : ℝ) ^ ((m : ℝ) / 2) = 1 := by
   rw [← Real.rpow_add (natCard_residueField_pos (K := K) (R := ℝ)), neg_div, neg_add_cancel,
     Real.rpow_zero]
-
-omit [ValuativeRel K] [IsNonarchimedeanLocalField K] in
-/-- `ω(-1) ω(-1) = 1`, as `(-1) ^ 2 = 1`. -/
-private theorem apply_neg_one_mul_apply_neg_one (ω : Kˣ →ₜ* ℂˣ) :
-    (ω (-1) : ℂ) * ω (-1) = 1 := by
-  rw [← Units.val_mul, ← map_mul, neg_one_mul, neg_neg, map_one, Units.val_one]
-
-omit [ValuativeRel K] [IsNonarchimedeanLocalField K] in
-/-- `ω(-1)⁻¹ = ω(-1)`. -/
-private theorem inv_apply_neg_one (ω : Kˣ →ₜ* ℂˣ) : (ω (-1) : ℂ)⁻¹ = ω (-1) :=
-  inv_eq_of_mul_eq_one_right (apply_neg_one_mul_apply_neg_one ω)
 
 /-- `|ϖ ^ m| ^ (s - 1/2) = q ^ ((1/2 - s) m)` for a uniformizer `ϖ`. -/
 private theorem normalizedAbsoluteValue_zpow_cpow {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ) (m : ℤ)
@@ -489,7 +480,8 @@ theorem localGaussSum_mul_localGaussSum_inv (hω : ¬ unitFiltration K 0 ≤ ω.
   simp only [Submodule.coe_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
     coe_compactlySupportedRep_units, inv_inv, mul_one] at h'
   rw [show (((-1 : Kˣ)⁻¹ : Kˣ) : K) = ((-1 : Kˣ) : K) by simp, ramifiedTestVector_apply_of_mem
-    ((mem_unitFiltration_zero (-1 : Kˣ)).2 (by simp)), inv_apply_neg_one,
+    ((mem_unitFiltration_zero (-1 : Kˣ)).2 (by simp)), ← Units.val_inv_eq_inv_val,
+    inv_eq_of_mul_eq_one_right (map_neg_one_mul_self ω),
     coe_fourierCompactlySupported_apply, selfDualMeasure_inv,
     hϖ.coe_normalizedAbsoluteValue_zpow] at h'
   rw [← h', localGaussSum_eq_fourierIntegral (ω := ω⁻¹), characterConductorExp_inv]
@@ -523,7 +515,7 @@ theorem conj_localGaussSum (ϖ : Kˣ) :
     ← Fourier.fourierIntegral_inv_apply,
     fourierIntegral_ramifiedTestVector_mul _ _ ((mem_unitFiltration_zero (-1 : Kˣ)).2 (by simp)),
     localGaussSum_eq_fourierIntegral (ω := ω⁻¹), characterConductorExp_inv, _root_.inv_apply,
-    Units.val_inv_eq_inv_val, inv_apply_neg_one]
+    inv_eq_of_mul_eq_one_right (map_neg_one_mul_self ω)]
   ring
 
 include hψ h1 in
@@ -531,7 +523,7 @@ include hψ h1 in
 theorem localGaussSum_mul_conj (hω : ¬ unitFiltration K 0 ≤ ω.ker) {ϖ : Kˣ}
     (hϖ : IsUniformizer K ϖ) : localGaussSum ψ ω ϖ * conj (localGaussSum ψ ω ϖ) = 1 := by
   rw [conj_localGaussSum, mul_left_comm, localGaussSum_mul_localGaussSum_inv hψ h1 hω hϖ,
-    apply_neg_one_mul_apply_neg_one]
+    ← Units.val_mul, map_neg_one_mul_self, Units.val_one]
 
 include hψ h1 in
 /-- **`|𝔤(ω, ψ)| = 1`** for ramified `ω`. -/
