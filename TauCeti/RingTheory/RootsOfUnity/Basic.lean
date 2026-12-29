@@ -121,14 +121,14 @@ namespace TauCeti
 /-- No nonzero integer power kills all units of a domain with infinitely many units. -/
 theorem exists_unit_zpow_ne_one (R : Type*) [CommRing R] [IsDomain R] [Infinite Rˣ]
     {d : ℤ} (hd : d ≠ 0) : ∃ u : Rˣ, u ^ d ≠ 1 := by
-  by_contra! h
   let : NeZero d.natAbs := ⟨Int.natAbs_ne_zero.mpr hd⟩
-  let f : Rˣ → rootsOfUnity d.natAbs R :=
-    fun u ↦ ⟨u, (mem_rootsOfUnity _ _).mpr (pow_natAbs_eq_one.mpr (h u))⟩
-  have hf : Function.Injective f := fun _ _ he ↦ congrArg Subtype.val he
-  exact (inferInstance : Infinite Rˣ).not_finite (Finite.of_injective f hf)
+  have hf : (rootsOfUnity d.natAbs R : Set Rˣ).Finite :=
+    Set.finite_coe_iff.mp (inferInstance : Finite (rootsOfUnity d.natAbs R))
+  obtain ⟨u, hu⟩ := hf.exists_notMem
+  exact ⟨u, by simpa only [SetLike.mem_coe, mem_rootsOfUnity, pow_natAbs_eq_one] using hu⟩
 
 /-- The unit group of a domain with infinitely many units has exponent zero. -/
+@[simp]
 theorem exponent_units_eq_zero (R : Type*) [CommRing R] [IsDomain R] [Infinite Rˣ] :
     Monoid.exponent Rˣ = 0 := by
   apply Monoid.exponent_eq_zero_iff_forall.mpr
