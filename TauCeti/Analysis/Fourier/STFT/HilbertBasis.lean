@@ -8,15 +8,11 @@ module
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.Fourier.STFT.Moyal
 import TauCeti.Analysis.Fourier.STFT.Weyl.Kernel
--- The proof of stft_apply unfolds wignerL2 to cancel the phase-space dilation.
-import all TauCeti.Analysis.Fourier.STFT.Wigner
 import TauCeti.Analysis.FunctionalSpaces.FourierRestriction.FreeEvolution
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Map
 import TauCeti.Analysis.InnerProductSpace.L2.Product
 import TauCeti.Analysis.InnerProductSpace.L2.Star
-import TauCeti.MeasureTheory.Function.Lp.Dilation
-import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 
 /-!
 # Hilbert bases of phase space from the short-time Fourier transform
@@ -91,11 +87,11 @@ theorem stft_apply (b : HilbertBasis ι ℂ H) (c : HilbertBasis κ ℂ H)
     (i : ι × κ) :
     stft b c i = analysis (b i.1) (c i.2) := by
   simp only [stft, HilbertBasis.reindex_apply, mapₗᵢ_apply, prod_apply, star_apply,
-    LinearIsometryEquiv.trans_apply]
-  rw [← weylKernel_wignerL2, wignerL2]
+    LinearIsometryEquiv.trans_apply, Equiv.prodComm_symm, Equiv.prodComm_apply, Prod.fst_swap,
+    Prod.snd_swap]
+  rw [← weylKernel_wignerL2, wignerL2_eq_ambiguityL2]
   simp only [LinearIsometryEquiv.apply_symm_apply, LinearIsometryEquiv.symm_trans,
     LinearIsometryEquiv.trans_apply, LinearIsometryEquiv.symm_apply_apply, removePhase_ambiguityL2]
-  rfl
 
 /-- The vector of `stft b c` at `(i, j)` is represented by the continuous function
 `TimeFrequencyAnalysis.stft (b i) (c j)`. -/
