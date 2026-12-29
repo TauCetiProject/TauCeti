@@ -80,7 +80,9 @@ The morphism lemmas in `AlgebraicGeometry.Scheme.Hom` are listed by their full n
 * `coheight_add_height_subschemeι_vanishingIdeal_closure_singleton`: on the reduced closure `V`
   of a point `ξ`, `codim_V x' + dim {x'}⁻ = dim {ξ}⁻`.
 * `coheight_add_coheight_eq_coheight_subschemeι_vanishingIdeal_closure_singleton`: for `X`
-  irreducible, codimensions add up, `codim_V x' + codim ξ = codim x'`.
+  irreducible, codimensions add up, `codim_V x' + codim ξ = codim x'`; in particular
+  `coheight_eq_of_coheight_subschemeι_vanishingIdeal_closure_singleton_eq_add_one`: if `ξ` has
+  codimension one and `x'` has codimension `n + 1` in `X`, it has codimension `n` in `V`.
 * `AlgebraicGeometry.Scheme.Hom.height_apply_eq_of_isClosedMap_of_generalizingMap`:
   a closed generalizing morphism to an irreducible target preserves heights if the source has
   dimension at most that of the target.
@@ -90,7 +92,8 @@ The morphism lemmas in `AlgebraicGeometry.Scheme.Hom` are listed by their full n
   a point with finite residue field extension.
 * `coheight_apply_eq_coheight_of_residueDegree_ne_zero`: between irreducible schemes of the same
   dimension, it also preserves the codimension of such a point.
-* `height_apply_of_isOpenImmersion`: an open immersion into `X` preserves the height of points.
+* `height_apply_of_surjectiveOnStalks`: a morphism to `X` that is locally of finite type and
+  surjective on stalks, such as an immersion, preserves the height of points.
 * `trdeg_residueField_lt_aleph0`: every residue field `κ(x)` has finite transcendence degree
   over `k`.
 * `isAlgebraic_residueField_of_isClosed`: the residue field at a closed point is algebraic over
@@ -349,6 +352,19 @@ theorem coheight_add_coheight_eq_coheight_subschemeι_vanishingIdeal_closure_sin
   rw [← h, ← add_assoc, add_comm (Order.coheight ξ : WithBot ℕ∞)] at hX
   exact WithTop.add_right_cancel (height_ne_top k _) (by exact_mod_cast hX)
 
+open Scheme.IdealSheafData in
+include k in
+/-- On an irreducible scheme `X` locally of finite type over a field, a point of the reduced closure
+`V` of a point `ξ` of codimension one has codimension `n` in `V` if it has codimension `n + 1` in
+`X`. -/
+theorem coheight_eq_of_coheight_subschemeι_vanishingIdeal_closure_singleton_eq_add_one
+    [IrreducibleSpace X] {ξ : X} (hξ : Order.coheight ξ = 1)
+    {x' : (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subscheme} {n : ℕ∞}
+    (h : Order.coheight ((vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subschemeι x') = n + 1) :
+    Order.coheight x' = n := by
+  rw [← coheight_add_coheight_eq_coheight_subschemeι_vanishingIdeal_closure_singleton k, hξ] at h
+  exact WithTop.add_right_cancel ENat.one_ne_top h
+
 /-- **Points with finite residue extension have the same dimension.** Let `f : X ⟶ Y` be a
 morphism of schemes locally of finite type over a field `k`, and let `x ∈ X` be a point whose
 residue field `κ(x)` is finite over `κ(f x)`, that is, `f.residueDegree x ≠ 0`. Then the closures
@@ -396,15 +412,14 @@ theorem topologicalKrullDimAt_eq_of_isPureDimensional {d : ℕ} (h : IsPureDimen
       (irreducibleComponent_mem_irreducibleComponents x)).ge)
 
 include k in
-/-- Over a field, an open immersion preserves the dimension of points: its residue degrees are
-one, so a point and its image have residue fields of the same transcendence degree over `k`. No
-structure over `k` is needed on the source, which is given the one induced from the target. -/
-theorem height_apply_of_isOpenImmersion {U : Scheme.{u}} (j : U ⟶ X) [IsOpenImmersion j]
-    (u : U) : Order.height (j u) = Order.height u := by
-  let : U.Over (Spec (.of k)) := ⟨j ≫ X ↘ Spec (.of k)⟩
-  have : LocallyOfFiniteType (U ↘ Spec (.of k)) :=
-    inferInstanceAs (LocallyOfFiniteType (j ≫ X ↘ Spec (.of k)))
-  have : j.IsOver (Spec (.of k)) := ⟨rfl⟩
+/-- Over a field, a morphism `j` locally of finite type and surjective on stalks, such as an
+immersion, preserves the dimension of points: its residue degrees are one, so a point and its image
+have residue fields of the same transcendence degree over `k`. No structure over `k` is needed on
+the source, which is given the one induced from the target. -/
+theorem height_apply_of_surjectiveOnStalks {U : Scheme.{u}} (j : U ⟶ X) [SurjectiveOnStalks j]
+    [LocallyOfFiniteType j] (u : U) : Order.height (j u) = Order.height u := by
+  refine j.induced_over (Spec (.of k)) ?_
+  intro _ _ _
   exact height_apply_eq_height_of_residueDegree_ne_zero k j
     (by rw [Scheme.Hom.residueDegree_eq_one_of_surjectiveOnStalks]; exact one_ne_zero)
 

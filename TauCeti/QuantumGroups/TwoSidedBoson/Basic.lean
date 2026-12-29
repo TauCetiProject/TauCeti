@@ -48,12 +48,22 @@ nonzero and not a root of unity.
 * `TauCeti.TwoSidedBoson.IsPrimitive`: primitive vectors of a given weight.
 * `TauCeti.TwoSidedBoson.adString`: the vectors `κ_s`.
 * `TauCeti.TwoSidedBoson.stringVec`: the vectors `l^(n-s) κ_s`.
+* `TauCeti.TwoSidedBoson.IsStringOperators`: Kashiwara's operators `F` and `E` for the left strings.
 
 ## Main results
 
 * `TauCeti.TwoSidedBoson.scale_mulLeft`, `TauCeti.TwoSidedBoson.scale_mulRight`,
   `TauCeti.TwoSidedBoson.removeLeft_scale`, `TauCeti.TwoSidedBoson.removeRight_scale`: the
   commutation relations of `S`, which follow from the others.
+
+* `TauCeti.TwoSidedBoson.removeRight_ad_iterate_succ`: `R` on the vectors `(r - l S)ˢ x`, for every
+  `p`.
+
+* `TauCeti.TwoSidedBoson.IsStringOperators.F_stringVec`,
+  `TauCeti.TwoSidedBoson.IsStringOperators.E_stringVec_succ`: the operators `F` and `E` on the
+  vectors `l^(n-s) κ_s`, if `L c = 0`.
+* `TauCeti.TwoSidedBoson.IsStringOperators.E_F_eq_self_of_pow_eq_zero`: `E F x = x` if a power of
+  `E` kills `x`.
 
 The formulas for `l`, `r`, `L` and `R` below assume that the relevant quantum factorial is not zero.
 
@@ -178,6 +188,21 @@ theorem removeRight_scale (x : V) :
     M.removeRight (M.scale x) = p ^ (-2 : ℤ) • M.scale (M.removeRight x) :=
   M.flip.removeLeft_scale x
 
+variable {M} in
+/-- If `p ≠ 0` and `x` has weight `m`, then `L x` has weight `m + 2`. -/
+theorem scale_removeLeft (hp : p ≠ 0) {m : ℤ} {x : V} (hS : M.scale x = p ^ m • x) :
+    M.scale (M.removeLeft x) = p ^ (m + 2) • M.removeLeft x := by
+  have h := M.removeLeft_scale x
+  rw [hS, map_smul] at h
+  rw [add_comm, zpow_add₀ hp, mul_smul, h, smul_smul, ← zpow_add₀ hp]
+  simp
+
+variable {M} in
+/-- If `p ≠ 0` and `x` has weight `m`, then `R x` has weight `m + 2`. -/
+theorem scale_removeRight (hp : p ≠ 0) {m : ℤ} {x : V} (hS : M.scale x = p ^ m • x) :
+    M.scale (M.removeRight x) = p ^ (m + 2) • M.removeRight x := by
+  simpa using scale_removeLeft (M := M.flip) hp (by simpa using hS)
+
 /-! ### Divided powers -/
 
 /-- The divided power `l^(n) = lⁿ / [n]!` of the left multiplication. -/
@@ -265,6 +290,17 @@ variable {M} in
 theorem IsPrimitive.flip {m : ℤ} {c : V} (h : M.IsPrimitive m c) : M.flip.IsPrimitive m c :=
   ⟨h.removeRight_eq_zero, h.removeLeft_eq_zero, h.scale_eq⟩
 
+/-- The zero vector is primitive of every weight. -/
+@[simp] theorem isPrimitive_zero (m : ℤ) : M.IsPrimitive m 0 := ⟨map_zero _, map_zero _, by simp⟩
+
+variable {M} in
+/-- Multiples of a primitive vector are primitive of the same weight. -/
+theorem IsPrimitive.smul {m : ℤ} {c : V} (h : M.IsPrimitive m c) (a : K) :
+    M.IsPrimitive m (a • c) where
+  removeLeft_eq_zero := by rw [map_smul, h.removeLeft_eq_zero, smul_zero]
+  removeRight_eq_zero := by rw [map_smul, h.removeRight_eq_zero, smul_zero]
+  scale_eq := by rw [map_smul, h.scale_eq, smul_comm]
+
 /-- The vectors `κ_s = (r - l S)ˢ c / [s]!`. If the left removal operator kills `c`, it kills all of
 them. -/
 def adString (c : V) (s : ℕ) : V :=
@@ -287,6 +323,13 @@ theorem adString_succ (c : V) (s : ℕ) : M.adString c (s + 1) =
 
 theorem adString_smul (a : K) (c : V) (s : ℕ) : M.adString (a • c) s = a • M.adString c s := by
   rw [adString_def, map_smul, ← adString_def]
+
+variable {M} in
+/-- If `κ_a = 0`, then `κ_s = 0` for all `s ≥ a`. -/
+theorem adString_eq_zero_of_le {c : V} {a s : ℕ} (h : M.adString c a = 0) (has : a ≤ s) :
+    M.adString c s = 0 := by
+  rw [adString_def, ← Module.End.smul_def] at h ⊢
+  exact quantumDividedPower_smul_eq_zero_mono h has
 
 section primitive
 
@@ -326,18 +369,28 @@ theorem mulRight_adString {s : ℕ} (hs : quantumFactorial p (s + 1) ≠ 0)
       M.removeLeft_scale, ih]
     simp
 
+/-- Let `x` have weight `m` with `p⁻² (r - l S) (R x) = 0`, for example with `R x = 0`. Then
+`R (r - l S)ˢ⁺¹ x = (1 + p⁻² + ⋯ + p⁻²ˢ) (1 - p^(2m) p⁻²ˢ) (r - l S)ˢ x`. This holds for every `p`;
+`removeRight_adString_succ` is the form for the divided powers. -/
+theorem removeRight_ad_iterate_succ {x : V}
+    (hR : p ^ (-2 : ℤ) • (M.mulRight - M.mulLeft * M.scale) (M.removeRight x) = 0)
+    (hS : M.scale x = p ^ m • x) (s : ℕ) :
+    M.removeRight ((M.mulRight - M.mulLeft * M.scale)^[s + 1] x) =
+      ((∑ k ∈ Finset.range (s + 1), (p ^ (-2 : ℤ)) ^ k) *
+        (1 - (p ^ m) ^ 2 * (p ^ (-2 : ℤ)) ^ s)) • (M.mulRight - M.mulLeft * M.scale)^[s] x := by
+  refine lower_iterate_succ (fun y => ?_) (fun y => ?_) hR hS s
+  swap
+  · simpa only [mul_apply_eq_comp, LinearMap.smul_apply] using LinearMap.congr_fun scale_mul_ad y
+  simp only [LinearMap.sub_apply, mul_apply_eq_comp, map_sub, M.removeRight_mulRight,
+    M.removeRight_mulLeft, M.removeRight_scale, map_smul]
+  module
+
 /-- `R κ_(s+1) = p⁻ˢ (1 - p^(2(m-s))) κ_s`. -/
 theorem removeRight_adString_succ {s : ℕ} (hs : quantumFactorial p (s + 1) ≠ 0)
     (hR : M.removeRight c = 0) (hS : M.scale c = p ^ m • c) : M.removeRight (M.adString c (s + 1)) =
       (p ^ (-s : ℤ) * (1 - p ^ (2 * (m - s)))) • M.adString c s := by
   have hp := ne_zero_of_quantumFactorial_ne_zero s.succ_ne_zero hs
-  have hRA (y : V) : M.removeRight ((M.mulRight - M.mulLeft * M.scale) y) =
-      p ^ (-2 : ℤ) • (M.mulRight - M.mulLeft * M.scale) (M.removeRight y) + y -
-        M.scale (M.scale y) := by
-    simp only [LinearMap.sub_apply, mul_apply_eq_comp, map_sub, M.removeRight_mulRight,
-      M.removeRight_mulLeft, M.removeRight_scale, map_smul]
-    module
-  have h := lower_iterate_succ hRA (LinearMap.congr_fun scale_mul_ad) hR hS s
+  have h := removeRight_ad_iterate_succ (by rw [hR, map_zero, smul_zero]) hS s
   have e : p ^ (2 * (m - s)) = (p ^ m) ^ 2 * (p ^ (-2 : ℤ)) ^ s := by
     rw [← zpow_natCast, ← zpow_natCast, ← zpow_mul, ← zpow_mul, ← zpow_add₀ hp]
     congr 1; push_cast; ring
@@ -378,6 +431,17 @@ theorem stringVec_of_le {n s : ℕ} (h : s ≤ n) :
   rcases le_or_gt s n with h | h
   · rw [stringVec_of_le h, adString_zero_left, map_zero]
   · exact stringVec_of_lt h
+
+/-- If `κ_a = 0`, then `l^(n-s) κ_s = 0` for all `s ≥ a`. -/
+theorem stringVec_eq_zero_of_le {a n s : ℕ} (h : M.adString c a = 0) (has : a ≤ s) :
+    M.stringVec c n s = 0 := by
+  rcases le_or_gt s n with hs | hs
+  · rw [stringVec_of_le hs, adString_eq_zero_of_le h has, map_zero]
+  · exact stringVec_of_lt hs
+
+/-- The vector `l^(0) κ_s = κ_s`. -/
+@[simp] theorem stringVec_self (s : ℕ) : M.stringVec c s s = M.adString c s := by
+  rw [stringVec_of_le le_rfl, Nat.sub_self, dividedLeft_zero]
 
 /-- The vector `l^(a) κ_s`. -/
 theorem stringVec_add_self (a s : ℕ) :
@@ -435,7 +499,7 @@ theorem removeLeft_stringVec_succ {k : ℕ} (hk : quantumFactorial p (k + 1) ≠
       M.removeLeft_dividedLeft_succ (quantumFactorial_ne_zero_of_le (by omega) hk)]
     simp only [removeLeft_adString hL, map_zero, smul_zero, add_zero]
     congr 2; push_cast; ring
-  · rw [stringVec_of_le le_rfl, stringVec_of_lt k.lt_succ_self]
+  · rw [stringVec_self, stringVec_of_lt k.lt_succ_self]
     simp [removeLeft_adString hL]
   · rw [stringVec_of_lt h, stringVec_of_lt (by omega), map_zero, smul_zero]
 
@@ -469,12 +533,81 @@ theorem removeRight_stringVec_succ {k : ℕ} (hk : quantumFactorial p (k + 1) �
       removeRight_adString_succ hs hR hS, scale_adString hS]
     simp only [map_smul, smul_smul, ← zpow_add₀ hp]
     congr 3; push_cast; ring
-  · rw [stringVec_of_le le_rfl, stringVec_of_le le_rfl, stringVec_of_lt s.lt_succ_self]
+  · rw [stringVec_self, stringVec_self, stringVec_of_lt s.lt_succ_self]
     simp [removeRight_adString_succ hk hR hS]
   · rw [stringVec_of_lt (by omega), stringVec_of_lt h, stringVec_of_lt (by omega), map_zero,
       smul_zero, smul_zero, add_zero]
 
 end primitive
+
+/-! ### Kashiwara's operators for the left strings -/
+
+/-- `F` and `E` are Kashiwara's lowering and raising operators for the left strings of `M`: they
+change by one the exponent `n` of a vector `l^(n) x` with `L x = 0`, and `E x = 0`. The last
+condition says that `1 - F E` has values in the kernel of `L`. The operators for the right strings
+are those for `M.flip`. -/
+structure IsStringOperators (M : TwoSidedBoson p V) (F E : Module.End K V) : Prop where
+  /-- `F l^(n) x = l^(n+1) x` if `L x = 0`. -/
+  F_dividedLeft (n : ℕ) (x : V) :
+    M.removeLeft x = 0 → F (M.dividedLeft n x) = M.dividedLeft (n + 1) x
+  /-- `E l^(n+1) x = l^(n) x` if `L x = 0`. -/
+  E_dividedLeft_succ (n : ℕ) (x : V) :
+    M.removeLeft x = 0 → E (M.dividedLeft (n + 1) x) = M.dividedLeft n x
+  /-- `E x = 0` if `L x = 0`. -/
+  E_eq_zero (x : V) : M.removeLeft x = 0 → E x = 0
+  /-- `L (x - F (E x)) = 0` for every `x`. -/
+  removeLeft_sub (x : V) : M.removeLeft (x - F (E x)) = 0
+
+namespace IsStringOperators
+
+variable {M} {F E : Module.End K V}
+
+/-- If `L x = 0`, then `Fⁿ x = l^(n) x`. -/
+theorem F_pow_apply (hFE : M.IsStringOperators F E) {x : V} (hL : M.removeLeft x = 0) (n : ℕ) :
+    (F ^ n) x = M.dividedLeft n x := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ', mul_apply_eq_comp, ih, hFE.F_dividedLeft n x hL]
+
+/-- `E F x = x` for every vector `x` killed by a power of `E`. -/
+theorem E_F_eq_self_of_pow_eq_zero (hFE : M.IsStringOperators F E) {j : ℕ} {x : V}
+    (hx : (E ^ j) x = 0) : E (F x) = x := by
+  -- `x` is the sum of `F (E x)` and a vector `y` in the kernel of `L`, and `Fⁱ y = l^(i) y`. For
+  -- the induction on `j` the statement is needed for all `Fⁱ x`.
+  have h (i : ℕ) : E ((F ^ (i + 1)) x) = (F ^ i) x := by
+    induction j generalizing x i with
+    | zero =>
+      rw [pow_zero, one_apply_eq_self] at hx
+      rw [hx, map_zero, map_zero, map_zero]
+    | succ j ih =>
+      have hL := hFE.removeLeft_sub x
+      have h1 : E ((F ^ (i + 1)) (F (E x))) = (F ^ i) (F (E x)) := by
+        simpa only [pow_succ, mul_apply_eq_comp] using
+          ih (x := E x) (by rwa [pow_succ, mul_apply_eq_comp] at hx) (i + 1)
+      rw [← sub_add_cancel x (F (E x)), map_add, map_add, map_add, h1, hFE.F_pow_apply hL,
+        hFE.F_pow_apply hL, hFE.E_dividedLeft_succ i _ hL]
+  simpa using h 0
+
+variable {c : V}
+
+/-- If `L c = 0` and `s ≤ n`, then `F` maps `l^(n-s) κ_s` to `l^(n+1-s) κ_s`. -/
+theorem F_stringVec (hFE : M.IsStringOperators F E) (hL : M.removeLeft c = 0) {n s : ℕ}
+    (h : s ≤ n) : F (M.stringVec c n s) = M.stringVec c (n + 1) s := by
+  rw [stringVec_of_le h, stringVec_of_le (h.trans n.le_succ), Nat.succ_sub h]
+  exact hFE.F_dividedLeft _ _ (removeLeft_adString hL s)
+
+/-- If `L c = 0`, then `E` maps `l^(n+1-s) κ_s` to `l^(n-s) κ_s`, which is `0` for `s > n`. -/
+theorem E_stringVec_succ (hFE : M.IsStringOperators F E) (hL : M.removeLeft c = 0) (n s : ℕ) :
+    E (M.stringVec c (n + 1) s) = M.stringVec c n s := by
+  rcases lt_trichotomy s (n + 1) with h | rfl | h
+  · have h' : s ≤ n := by omega
+    rw [stringVec_of_le h.le, stringVec_of_le h', Nat.sub_add_comm h']
+    exact hFE.E_dividedLeft_succ _ _ (removeLeft_adString hL s)
+  · rw [stringVec_self, stringVec_of_lt n.lt_succ_self]
+    exact hFE.E_eq_zero _ (removeLeft_adString hL _)
+  · rw [stringVec_of_lt h, stringVec_of_lt (by omega), map_zero]
+
+end IsStringOperators
 
 /-! ### Linear independence of the vectors `l^(n-s) κ_s` -/
 
@@ -528,7 +661,7 @@ theorem eq_zero_of_sum_stringVec_eq_zero (hm : quantumFactorial p m ≠ 0) {n : 
         h2)).resolve_right (zpow_ne_zero _ hp)
     rcases hsn.eq_or_lt with rfl | hlt
     · rw [sum_eq_single (n + 1)] at h
-      · rw [stringVec_of_le le_rfl, Nat.sub_self, dividedLeft_zero] at h
+      · rw [stringVec_self] at h
         exact (smul_eq_zero.1 h).resolve_right
           (adString_ne_zero hc.removeRight_eq_zero hc.scale_eq hm hc0 hsm)
       · intro j hj hne

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude.Equivariant
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsIso
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Algebra.Ring.Action.ConjAct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map

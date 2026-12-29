@@ -207,18 +207,8 @@ theorem descentCount_add_ascentCount {n : ℕ} (σ : Equiv.Perm (Fin n)) :
 @[simp]
 theorem descentCount_eq_zero_iff {n : ℕ} {σ : Equiv.Perm (Fin n)} :
     σ.descentCount = 0 ↔ σ = 1 := by
-  refine ⟨fun h => ?_, ?_⟩
-  · cases n with
-    | zero => exact Subsingleton.elim _ _
-    | succ n =>
-      rw [descentCount_succ, Finset.card_eq_zero, Finset.filter_eq_empty_iff] at h
-      have hmono : StrictMono σ := Fin.strictMono_iff_lt_succ.2 fun i => by
-        have hi := h (Finset.mem_univ i)
-        rw [not_lt] at hi
-        exact lt_of_le_of_ne hi (σ.injective.ne (Fin.ne_of_val_ne (by simp)))
-      exact Equiv.ext fun _ => hmono.apply_eq
-  · rintro rfl
-    exact descentCount_one
+  rw [← card_descentSet, Finset.card_eq_zero, TauCeti.descentSet_eq_empty_iff,
+    Equiv.Perm.monotone_iff]
 
 /-- Complementing values via `Fin.revPerm` swaps descents and ascents. -/
 @[simp]

@@ -20,7 +20,7 @@ comparison pairs the comparisons of the two descended projection functors. Conse
 stable triangle in the product is distinguished exactly when both of its projected triangles
 are distinguished.
 
-The source has Happel's triangulation for the product exact structure; the target has the
+The source has the triangulation for the product exact structure; the target has the
 componentwise shift and distinguished triangles. The Frobenius hypotheses are explicit
 propositions, so the shift compatibility and triangle-functor structure are installed with
 `letI`, as for the stable categories themselves.
@@ -175,8 +175,8 @@ theorem projectiveStableProdFunctor_commShiftIso_inv_app_snd (n : ℤ)
   rw [projectiveStableProdFunctorCommShift_iso hE hE' n]
   simp
 
-/-- The stable product equivalence preserves distinguished triangles for Happel's source
-triangulation and the componentwise target triangulation. -/
+/-- The stable product equivalence preserves distinguished triangles for the source triangulation
+and the componentwise target triangulation. -/
 theorem projectiveStableProdFunctorIsTriangulated :
     letI := (hE.prod hE').stableHasShift
     letI := hE.stableHasShift

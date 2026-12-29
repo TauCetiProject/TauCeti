@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Foliation.Holonomy
+public import TauCeti.Geometry.Manifold.Foliation.Holonomy.Basic
 public import TauCeti.Geometry.Manifold.Foliation.LeafwiseHomotopy
 public import TauCeti.Geometry.Manifold.Foliation.Sliding.Existence
 import Mathlib.Topology.LocallyConstant.Basic
