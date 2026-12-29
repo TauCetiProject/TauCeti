@@ -28,9 +28,11 @@ The limit of `ℱ` follows from that of `erfc` on the ray `ph ζ = −π/4`, sin
 
 * `TauCeti.tendsto_fresnelTail_atTop`: `ℱ(x) → 0` as `x → +∞`.
 * `TauCeti.tendsto_fresnelC_atTop`, `TauCeti.tendsto_fresnelS_atTop`: DLMF 7.2.9.
-* `TauCeti.tendsto_segment_integral_fresnelTail`,
-  `TauCeti.tendsto_intervalIntegral_fresnelTail`: DLMF 7.2.6, for complex `z` and for real `x`.
-* `TauCeti.tendsto_segment_integral_fresnelAuxG_add_I_mul_fresnelAuxF`: DLMF 7.7.12.
+* `TauCeti.tendsto_integral_segment_cexp_nhds_fresnelTail`,
+  `TauCeti.tendsto_intervalIntegral_cexp_nhds_fresnelTail`: DLMF 7.2.6, for complex `z` and for
+  real `x`.
+* `TauCeti.tendsto_cexp_mul_integral_segment_cexp_nhds_fresnelAuxG_add_I_mul_fresnelAuxF`:
+  DLMF 7.7.12.
 
 ## References
 
@@ -99,7 +101,7 @@ theorem tendsto_fresnelS_atTop : Tendsto (fun x : ℝ ↦ fresnelS x) atTop (�
 
 /-- **DLMF 7.2.6**: `ℱ(z) = ∫_z^∞ e^{πit²/2} dt` for every complex `z`, where the improper integral
 is the limit as `R → +∞` of the integral along the segment from `z` to the real number `R`. -/
-theorem tendsto_segment_integral_fresnelTail (z : ℂ) :
+theorem tendsto_integral_segment_cexp_nhds_fresnelTail (z : ℂ) :
     Tendsto (fun R : ℝ ↦ ∫ s in (0 : ℝ)..1, (R - z) * cexp (π * I * (z + s * (R - z)) ^ 2 / 2))
       atTop (𝓝 (fresnelTail z)) := by
   have h (R : ℝ) : ∫ s in (0 : ℝ)..1, (R - z) * cexp (π * I * (z + s * (R - z)) ^ 2 / 2) =
@@ -115,9 +117,9 @@ theorem tendsto_segment_integral_fresnelTail (z : ℂ) :
 
 /-- **DLMF 7.2.6 on the real axis**: `ℱ(x) = ∫ₓ^∞ e^{πit²/2} dt` for real `x`, as the limit of
 the integrals over `[x, R]` as `R → +∞`. -/
-theorem tendsto_intervalIntegral_fresnelTail (x : ℝ) :
+theorem tendsto_intervalIntegral_cexp_nhds_fresnelTail (x : ℝ) :
     Tendsto (fun R : ℝ ↦ ∫ t in x..R, cexp (π * I * t ^ 2 / 2)) atTop (𝓝 (fresnelTail x)) := by
-  refine (tendsto_segment_integral_fresnelTail x).congr fun R ↦ ?_
+  refine (tendsto_integral_segment_cexp_nhds_fresnelTail x).congr fun R ↦ ?_
   have h := intervalIntegral.smul_integral_comp_add_mul (a := 0) (b := 1)
     (fun t : ℝ ↦ cexp (π * I * t ^ 2 / 2)) (R - x) x
   rw [mul_zero, add_zero, mul_one, add_sub_cancel] at h
@@ -129,11 +131,11 @@ theorem tendsto_intervalIntegral_fresnelTail (x : ℝ) :
 /-- **DLMF 7.7.12**: `g(z) + i f(z) = e^{−πiz²/2} ∫_z^∞ e^{πit²/2} dt` for every complex `z`, where
 the improper integral is the limit as `R → +∞` of the integral along the segment from `z` to the
 real number `R`. -/
-theorem tendsto_segment_integral_fresnelAuxG_add_I_mul_fresnelAuxF (z : ℂ) :
+theorem tendsto_cexp_mul_integral_segment_cexp_nhds_fresnelAuxG_add_I_mul_fresnelAuxF (z : ℂ) :
     Tendsto (fun R : ℝ ↦ cexp (-(π * I * z ^ 2 / 2)) *
         ∫ s in (0 : ℝ)..1, (R - z) * cexp (π * I * (z + s * (R - z)) ^ 2 / 2))
       atTop (𝓝 (fresnelAuxG z + I * fresnelAuxF z)) := by
   rw [← exp_mul_fresnelTail]
-  exact (tendsto_segment_integral_fresnelTail z).const_mul _
+  exact (tendsto_integral_segment_cexp_nhds_fresnelTail z).const_mul _
 
 end TauCeti
