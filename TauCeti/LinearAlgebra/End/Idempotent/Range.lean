@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Operations
-public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.RingTheory.Idempotents
 import TauCeti.RingTheory.Idempotents.Combination
 
@@ -38,13 +36,12 @@ theorem mem_range_sum_iff {M : Type*} [AddCommMonoid M] [Module R M]
     x ∈ range (∑ i ∈ s, E i) ↔ ∀ i ∉ s, E i x = 0 := by
   constructor
   · rintro ⟨y, rfl⟩ i hi
-    rw [← mul_apply_eq_comp, hE.toOrthogonalIdempotents.mul_sum_of_notMem hi]
-    rfl
+    rw [← mul_apply_eq_comp, hE.toOrthogonalIdempotents.mul_sum_of_notMem hi,
+      LinearMap.zero_apply]
   · intro h
     refine ⟨x, ?_⟩
     rw [LinearMap.sum_apply, sum_subset (subset_univ s) (fun i _ hi ↦ h i hi),
-      ← LinearMap.sum_apply, hE.complete]
-    rfl
+      ← LinearMap.sum_apply, hE.complete, one_apply_eq_self]
 
 /-- Products from two partial ranges lie in a third if and only if each omitted projection
 annihilates the products from every pair of constituent ranges. -/
