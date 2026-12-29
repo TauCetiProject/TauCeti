@@ -227,7 +227,7 @@ noncomputable def toPowerClass :
     obtain ⟨b, β, hβ, rfl⟩ := exists_kummerCocycle_eq d
     rw [cocyclePowerClass_kummerCocycle, cocyclePowerClass_kummerCocycle,
       ← mk_kummerCocycle_eq_mk_kummerCocycle_iff hα hβ]
-    exact mk_eq_mk_iff.mpr h) fun x y ↦ by
+    exact mk_eq_mk_iff.mpr (Cocycle.equiv_iff.mp h)) fun x y ↦ by
     induction x using NonabelianH1.induction_on with | mk c => ?_
     induction y using NonabelianH1.induction_on with | mk d => ?_
     obtain ⟨a, α, hα, rfl⟩ := exists_kummerCocycle_eq c

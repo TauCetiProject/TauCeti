@@ -80,10 +80,8 @@ theorem _root_.AlgEquiv.rootsOfUnityEquiv_smul (σ : L ≃ₐ[k] L)
     rootsOfUnityEquiv k L n (σ • x) = σ • rootsOfUnityEquiv k L n x := by
   rw [rootsOfUnityEquiv, MulEquiv.trans_apply, MulEquiv.trans_apply, equiv_symm_smul,
     RootsOfUnityGroup.pointsMulEquiv_mapValue n σ.toAlgHom]
-  -- Both maps on units are induced by the same algebra homomorphism.
-  apply Subtype.ext
-  rw [rootsOfUnity.coe_smul, AlgEquiv.smul_units_def]
-  exact Eq.refl _
+  exact Subtype.ext <| Units.ext <| by
+    simp [restrictRootsOfUnity_coe_apply, rootsOfUnity.coe_smul, AlgEquiv.smul_units_def]
 
 /-- The inclusion of the points of `μ_n` into the units. -/
 noncomputable def toUnits :
