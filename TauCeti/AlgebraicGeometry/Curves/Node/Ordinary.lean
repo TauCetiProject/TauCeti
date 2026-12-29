@@ -47,8 +47,14 @@ of `R'` at the point below, which is a finite separable extension of `F`.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.isOrdinaryNodeOrSmoothAt_of_etale_nodeAlgebra`: the affine form of the
+  definition, for a ring étale over the ring of an affine open and over the split node.
+* `TauCeti.AlgebraicGeometry.IsOrdinaryNodeOrSmoothAt.comp_of_etale`: a point whose image under an
+  étale morphism over `F` is an ordinary node or a smooth point is one itself.
 * `TauCeti.AlgebraicGeometry.isOrdinaryNodeOrSmoothAt_of_mem_smoothLocus`: points of the smooth
   locus of a curve are smooth points.
+* `TauCeti.AlgebraicGeometry.isOrdinaryNodeOrSmoothAt_specAlgebraMap`: the case of the spectrum of a
+  standard smooth algebra of relative dimension one.
 * `TauCeti.AlgebraicGeometry.IsOrdinaryNodeOrSmoothAt.of_pullback_fst`: ordinary node charts
   descend along étale field extensions.
 * `atWorstNodalOfRelativeDimensionOne_iff_forall_isOrdinaryNodeOrSmoothAt`:
@@ -99,6 +105,26 @@ theorem isOrdinaryNodeOrSmoothAt_def (f : X ⟶ Spec (.of F)) (x : X) :
           c ≫ Spec.algebraMap F (NodeAlgebra F 0) = e ≫ f :=
   Iff.rfl
 
+/-- **The affine form of an ordinary node chart.** Let `X` be a scheme over a field `F` and `V` an
+affine open of `X`. If a ring `W` is étale over `Γ(X, V)` by `φ` and étale over the split node
+`F[u, v] ⧸ (uv)` by a map `ψ` of `F`-algebras, and `φ` is a map of `F`-algebras, then the image in
+`X` of every point `w` of `Spec W` is an ordinary node or a smooth point. -/
+theorem isOrdinaryNodeOrSmoothAt_of_etale_nodeAlgebra (f : X ⟶ Spec (.of F)) {V : X.Opens}
+    (hV : IsAffineOpen V) {W : Type u} [CommRing W] [Algebra F W] (φ : Γ(X, V) →+* W)
+    (ψ : NodeAlgebra F 0 →ₐ[F] W) (hφ : φ.Etale) (hψ : ψ.toRingHom.Etale)
+    (hφF : φ.comp (@algebraMap F Γ(X, V) _ _ (f.sectionsAlgebra V)) = algebraMap F W)
+    (w : Spec (.of W)) :
+    IsOrdinaryNodeOrSmoothAt f (hV.fromSpec (Spec.map (CommRingCat.ofHom φ) w)) := by
+  have h₁ : Etale (Spec.map (CommRingCat.ofHom φ)) := HasRingHomProperty.Spec_iff.mpr hφ
+  have h₂ : Etale (Spec.map (CommRingCat.ofHom ψ.toRingHom)) := HasRingHomProperty.Spec_iff.mpr hψ
+  have hF : ψ.toRingHom.comp (algebraMap F (NodeAlgebra F 0)) =
+      φ.comp (@algebraMap F Γ(X, V) _ _ (f.sectionsAlgebra V)) := by
+    rw [hφF, AlgHom.toRingHom_eq_coe, AlgHom.comp_algebraMap]
+  refine (isOrdinaryNodeOrSmoothAt_def f _).mpr ⟨Spec (.of W),
+    Spec.map (CommRingCat.ofHom φ) ≫ hV.fromSpec, Spec.map (CommRingCat.ofHom ψ.toRingHom),
+    inferInstance, h₂, ⟨w, Scheme.Hom.comp_apply _ _ w⟩, ?_⟩
+  simp only [Category.assoc, f.fromSpec_toSpec hV, ← Spec.map_comp, ← CommRingCat.ofHom_comp, hF]
+
 /-- The image of an ordinary node or smooth point under an étale morphism over `F` is an
 ordinary node or a smooth point. -/
 theorem IsOrdinaryNodeOrSmoothAt.of_comp {X' : Scheme.{u}} {φ : X' ⟶ X} [Etale φ]
@@ -106,6 +132,16 @@ theorem IsOrdinaryNodeOrSmoothAt.of_comp {X' : Scheme.{u}} {φ : X' ⟶ X} [Etal
     IsOrdinaryNodeOrSmoothAt f (φ x) := by
   obtain ⟨U, e, c, he, hc, ⟨u, rfl⟩, hce⟩ := h
   exact ⟨U, e ≫ φ, c, inferInstance, hc, ⟨u, rfl⟩, by rw [hce, Category.assoc]⟩
+
+/-- A point whose image under an étale morphism over `F` is an ordinary node or a smooth point is
+itself an ordinary node or a smooth point. -/
+theorem IsOrdinaryNodeOrSmoothAt.comp_of_etale {X' : Scheme.{u}} (φ : X' ⟶ X) [Etale φ]
+    {f : X ⟶ Spec (.of F)} {x : X'} (h : IsOrdinaryNodeOrSmoothAt f (φ x)) :
+    IsOrdinaryNodeOrSmoothAt (φ ≫ f) x := by
+  obtain ⟨U, e, c, he, hc, ⟨u, hu⟩, hce⟩ := h
+  obtain ⟨z, hz, -⟩ := Scheme.Pullback.exists_preimage_pullback x u hu.symm
+  exact ⟨pullback φ e, pullback.fst φ e, pullback.snd φ e ≫ c, inferInstance, inferInstance,
+    ⟨z, hz⟩, by rw [Category.assoc, hce, pullback.condition_assoc]⟩
 
 /-- A point in the smooth locus of a curve over a field is a smooth point, hence an ordinary node
 or a smooth point. -/
@@ -118,6 +154,18 @@ theorem isOrdinaryNodeOrSmoothAt_of_mem_smoothLocus (f : X ⟶ Spec (.of F))
   obtain ⟨T, _, g, ψ, y, hg, hψ, hgy, hbase, -, -⟩ :=
     X.exists_etale_nodeAlgebra_zero_of_mem_smoothLocus (R := F) hx
   exact ⟨_, g, ψ, hg, hψ, ⟨y, hgy⟩, hbase.symm⟩
+
+/-- Every point of the spectrum of a standard smooth algebra of relative dimension one over a field
+is an ordinary node or a smooth point. -/
+theorem isOrdinaryNodeOrSmoothAt_specAlgebraMap {S : Type u} [CommRing S] [Algebra F S]
+    [Algebra.IsStandardSmoothOfRelativeDimension 1 F S] (x : Spec (.of S)) :
+    IsOrdinaryNodeOrSmoothAt (Spec.algebraMap F S) x := by
+  have h : SmoothOfRelativeDimension 1 (Spec.algebraMap F S) := by
+    rw [HasRingHomProperty.Spec_iff (P := @SmoothOfRelativeDimension 1)]
+    exact RingHom.locally_of RingHom.isStandardSmoothOfRelativeDimension_respectsIso _
+      ((RingHom.isStandardSmoothOfRelativeDimension_algebraMap 1).mpr inferInstance)
+  obtain ⟨_, _⟩ := (smoothOfRelativeDimension_iff_smooth_and_pureRelativeDimension _).mp h
+  exact isOrdinaryNodeOrSmoothAt_of_mem_smoothLocus _ (by simp [Scheme.Hom.smoothLocus_eq_top])
 
 /-- After any field extension `F ⟶ L`, a point of the base change lying over a point of the
 smooth locus is a smooth point, hence an ordinary node or a smooth point. -/
