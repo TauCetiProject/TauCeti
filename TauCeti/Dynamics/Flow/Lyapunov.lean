@@ -41,6 +41,8 @@ the parameter space: the parametrization is then a homeomorphism onto the stable
 
 * `Flow.antitone_apply_of_lt`: a function strictly decreasing along nonconstant orbits is antitone
   along every orbit.
+* `Flow.apply_lt_of_not_forall_eq`: such a function decreases strictly at every positive time along
+  the orbit of a point which is not a rest point.
 * `Flow.exists_tendsto_atTop_of_antitone` and `Flow.exists_tendsto_atBot_of_antitone`: an orbit
   trapped in a compact set converges forward, and backward, in time to a point of `C`.
 * `Flow.isGLB_of_mapClusterPt_of_antitone` and `Flow.apply_flow_eq_of_mapClusterPt_of_antitone`:
@@ -97,6 +99,23 @@ theorem antitone_apply_of_lt (hlt : ∀ x t, 0 < t → φ t x ≠ x → g (φ t 
   by_cases hne : φ (t - s) (φ s x) = φ s x
   · rw [hne]
   · exact (hlt _ _ h hne).le
+
+/-- **A strict Lyapunov function decreases at every positive time.** If `g (φ t x) < g x` whenever
+`t > 0` and `φ t x ≠ x`, then `g (φ t x) < g x` for every `t > 0` and every point `x` which is not a
+rest point: the orbit of `x` never returns to `x`. -/
+theorem apply_lt_of_not_forall_eq (hlt : ∀ x t, 0 < t → φ t x ≠ x → g (φ t x) < g x)
+    (hx : ¬ ∀ t, φ t x = x) {t : ℝ} (ht : 0 < t) : g (φ t x) < g x := by
+  refine hlt x t ht fun h ↦ hx (apply_eq_self_of_forall_pos fun s hs ↦ ?_)
+  by_contra hne
+  -- The orbit is back at `x` at a multiple of `t` later than `s`.
+  obtain ⟨n, hn⟩ := exists_nat_ge (s / t)
+  have hfix (n : ℕ) : φ (n * t) x = x := by
+    induction n with
+    | zero => simp
+    | succ n ih => rw [Nat.cast_succ, add_one_mul, map_add, h, ih]
+  have hle := antitone_apply_of_lt hlt x ((div_le_iff₀ ht).1 hn)
+  simp only [hfix] at hle
+  exact (hlt x s hs hne).not_ge hle
 
 /-- If the orbit of `y` converges to `x` in forward time, a function antitone along the orbit and
 continuous at `x` takes at `y` a value at least its value at `x`. -/

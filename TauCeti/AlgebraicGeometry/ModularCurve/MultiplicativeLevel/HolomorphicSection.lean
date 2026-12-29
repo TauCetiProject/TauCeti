@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.ArithmeticForm.ScalarExtension
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.AuxiliaryLevel
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.FormComparison
 import TauCeti.AlgebraicGeometry.Scheme.CoefficientInvertibility
@@ -32,9 +33,9 @@ curves `TauCeti.tateMarkedCurve` are its **Tate expansions** at the cusps.
   `TauCeti.yMuCuspidalSections`. It is isomorphic to the module of arithmetic cusp forms
   (`TauCeti.arithmeticCuspFormsEquivYMu`).
 
-Extension of the field `K` preserves both conditions
-(`TauCeti.yMuExtendScalars_mem_yMuHolomorphicSections`,
-`TauCeti.yMuExtendScalars_mem_yMuCuspidalSections`).
+Both conditions may be checked after extension of the field `K`
+(`TauCeti.yMuExtendScalars_mem_yMuHolomorphicSections_iff`,
+`TauCeti.yMuExtendScalars_mem_yMuCuspidalSections_iff`).
 
 ## Small levels
 
@@ -143,9 +144,11 @@ theorem yMuCuspidalSections_le_yMuHolomorphicSections :
   fun _ h ↦ arithmeticCuspForms_le_arithmeticForms h
 
 variable {hN h4} in
-/-- If `K` contains a primitive `N`-th root of unity `ζ`, holomorphy of a section at the cusps may
-be tested over `K⸨X⸩`, at the marked Tate curves `TauCeti.cuspTateMarkedCurve` of the cusps. -/
-theorem mem_yMuHolomorphicSections_iff_cuspTateMarkedCurve {ζ : K} (hζ : IsPrimitiveRoot ζ N)
+/-- If a field `L` over `K` contains a primitive `N`-th root of unity `ζ`, holomorphy of a section
+at the cusps may be tested over `L⸨X⸩`, at the marked Tate curves `TauCeti.cuspTateMarkedCurve` of
+the cusps. -/
+theorem mem_yMuHolomorphicSections_iff_cuspTateMarkedCurve {L : Type u} [Field L] [Algebra K L]
+    {ζ : L} (hζ : IsPrimitiveRoot ζ N)
     {s : Γ((EllObj.yMu hN h4).differentialPower k, ⊤)} :
     s ∈ yMuHolomorphicSections k hN h4 ↔ ∀ γ : SL(2, ℤ),
       0 ≤ HahnSeries.orderTop ((cuspTateMarkedCurve hζ γ).evalSection k hN h4 s) := by
@@ -154,9 +157,11 @@ theorem mem_yMuHolomorphicSections_iff_cuspTateMarkedCurve {ζ : K} (hζ : IsPri
   exact (mem_weakArithmeticForms.mp (Subtype.property _)).isArithmeticForm_iff hζ
 
 variable {hN h4} in
-/-- If `K` contains a primitive `N`-th root of unity `ζ`, vanishing of a section at the cusps may be
-tested over `K⸨X⸩`, at the marked Tate curves `TauCeti.cuspTateMarkedCurve` of the cusps. -/
-theorem mem_yMuCuspidalSections_iff_cuspTateMarkedCurve {ζ : K} (hζ : IsPrimitiveRoot ζ N)
+/-- If a field `L` over `K` contains a primitive `N`-th root of unity `ζ`, vanishing of a section at
+the cusps may be tested over `L⸨X⸩`, at the marked Tate curves `TauCeti.cuspTateMarkedCurve` of the
+cusps. -/
+theorem mem_yMuCuspidalSections_iff_cuspTateMarkedCurve {L : Type u} [Field L] [Algebra K L]
+    {ζ : L} (hζ : IsPrimitiveRoot ζ N)
     {s : Γ((EllObj.yMu hN h4).differentialPower k, ⊤)} :
     s ∈ yMuCuspidalSections k hN h4 ↔ ∀ γ : SL(2, ℤ),
       0 < HahnSeries.orderTop ((cuspTateMarkedCurve hζ γ).evalSection k hN h4 s) := by
@@ -203,15 +208,14 @@ variable (k) in
 /-- **Arithmetic cusp forms are the sections over `Y_μ(N)` which vanish at the cusps.** This is the
 restriction of `TauCeti.weakArithmeticFormsEquivYMu`. -/
 def arithmeticCuspFormsEquivYMu : arithmeticCuspForms K N k ≃ₗ[K] yMuCuspidalSections k hN h4 :=
-  submoduleEquivYMu hN h4
-    (arithmeticCuspForms_le_arithmeticForms.trans arithmeticForms_le_weakArithmeticForms)
+  submoduleEquivYMu hN h4 arithmeticCuspForms_le_weakArithmeticForms
 
 /-- The section attached to an arithmetic cusp form is the one attached to it as a weak form. -/
 @[simp]
 theorem coe_arithmeticCuspFormsEquivYMu (f : arithmeticCuspForms K N k) :
     (arithmeticCuspFormsEquivYMu k hN h4 f : Γ((EllObj.yMu hN h4).differentialPower k, ⊤)) =
-      weakArithmeticFormsEquivYMu hN h4 (Submodule.inclusion
-        (arithmeticCuspForms_le_arithmeticForms.trans arithmeticForms_le_weakArithmeticForms) f) :=
+      weakArithmeticFormsEquivYMu hN h4
+        (Submodule.inclusion arithmeticCuspForms_le_weakArithmeticForms f) :=
   (rfl)
 
 /-- The rule attached to a section sends a marked curve to the value of the section there. -/
@@ -229,38 +233,31 @@ theorem arithmeticCuspFormsEquivYMu_symm_apply (s : yMuCuspidalSections k hN h4)
 variable (K' : Type u) [Field K'] [Algebra K K'] [NeZero (N : K')]
   (hN' : ∀ b : Spec (.of K'), (N : (Spec (.of K')).residueField b) ≠ 0)
 
-omit [NeZero N] [NeZero (N : K)] [NeZero (N : K')] in
--- A condition on the orders of the Tate expansions passes from a section to its pullback: the Tate
--- expansions of the pullback are Tate expansions of the section.
-private theorem forall_orderTop_evalSection_yMuExtendScalars [NeZero N] {P : WithTop ℤ → Prop}
-    {s : Γ((EllObj.yMu hN h4).differentialPower k, ⊤)}
-    (hs : ∀ (L : Type u) [Field L] [Algebra K L]
-      {ξ : 𝟙_ (Over (Spec (.of L⸨X⸩))) ⟶ (mu (Spec (.of L⸨X⸩)) N).X} (hξ : IsPrimitiveSection ξ)
-      (u : L⸨X⸩ˣ) (hu : orderOf (u : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ N : L⸨X⸩ˣ)) = N),
-      P (HahnSeries.orderTop ((tateMarkedCurve hξ N u hu).evalSection k hN h4 s)))
-    (L : Type u) [Field L] [Algebra K' L]
-    {ξ : 𝟙_ (Over (Spec (.of L⸨X⸩))) ⟶ (mu (Spec (.of L⸨X⸩)) N).X} (hξ : IsPrimitiveSection ξ)
-    (u : L⸨X⸩ˣ) (hu : orderOf (u : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ N : L⸨X⸩ˣ)) = N) :
-    P (HahnSeries.orderTop ((tateMarkedCurve hξ N u hu).evalSection k hN' h4
-      (yMuExtendScalars k hN h4 K' hN' s))) := by
-  let : Algebra K L := .compHom L (algebraMap K K')
-  have : IsScalarTower K K' L := .of_algebraMap_eq' rfl
-  rw [MuMarkedWeierstrassCurve.evalSection_yMuExtendScalars]
-  exact hs L hξ u hu
+variable {hN h4 K' hN'}
 
-/-- **Extension of the field preserves holomorphy at the cusps.** -/
-theorem yMuExtendScalars_mem_yMuHolomorphicSections
-    {s : Γ((EllObj.yMu hN h4).differentialPower k, ⊤)} (hs : s ∈ yMuHolomorphicSections k hN h4) :
-    yMuExtendScalars k hN h4 K' hN' s ∈ yMuHolomorphicSections k hN' h4 :=
-  mem_yMuHolomorphicSections.mpr <| forall_orderTop_evalSection_yMuExtendScalars hN h4 K' hN'
-    (P := (0 ≤ ·)) (mem_yMuHolomorphicSections.mp hs)
+/-- **Holomorphy at the cusps may be checked after extension of the field.** -/
+@[simp]
+theorem yMuExtendScalars_mem_yMuHolomorphicSections_iff
+    {s : Γ((EllObj.yMu hN h4).differentialPower k, ⊤)} :
+    yMuExtendScalars k hN h4 K' hN' s ∈ yMuHolomorphicSections k hN' h4 ↔
+      s ∈ yMuHolomorphicSections k hN h4 := by
+  obtain ⟨f, rfl⟩ := (weakArithmeticFormsEquivYMu hN h4).surjective s
+  rw [← weakArithmeticFormsEquivYMu_extendScalars, mem_yMuHolomorphicSections_iff_isArithmeticForm,
+    mem_yMuHolomorphicSections_iff_isArithmeticForm, LinearEquiv.symm_apply_apply,
+    LinearEquiv.symm_apply_apply, weakArithmeticForms.coe_extendScalars]
+  exact (mem_weakArithmeticForms.mp f.property).isArithmeticForm_extendScalarsRule_iff
 
-/-- **Extension of the field preserves vanishing at the cusps.** -/
-theorem yMuExtendScalars_mem_yMuCuspidalSections
-    {s : Γ((EllObj.yMu hN h4).differentialPower k, ⊤)} (hs : s ∈ yMuCuspidalSections k hN h4) :
-    yMuExtendScalars k hN h4 K' hN' s ∈ yMuCuspidalSections k hN' h4 :=
-  mem_yMuCuspidalSections.mpr <| forall_orderTop_evalSection_yMuExtendScalars hN h4 K' hN'
-    (P := (0 < ·)) (mem_yMuCuspidalSections.mp hs)
+/-- **Vanishing at the cusps may be checked after extension of the field.** -/
+@[simp]
+theorem yMuExtendScalars_mem_yMuCuspidalSections_iff
+    {s : Γ((EllObj.yMu hN h4).differentialPower k, ⊤)} :
+    yMuExtendScalars k hN h4 K' hN' s ∈ yMuCuspidalSections k hN' h4 ↔
+      s ∈ yMuCuspidalSections k hN h4 := by
+  obtain ⟨f, rfl⟩ := (weakArithmeticFormsEquivYMu hN h4).surjective s
+  rw [← weakArithmeticFormsEquivYMu_extendScalars, mem_yMuCuspidalSections_iff_isArithmeticCuspForm,
+    mem_yMuCuspidalSections_iff_isArithmeticCuspForm, LinearEquiv.symm_apply_apply,
+    LinearEquiv.symm_apply_apply, weakArithmeticForms.coe_extendScalars]
+  exact (mem_weakArithmeticForms.mp f.property).isArithmeticCuspForm_extendScalarsRule_iff
 
 end Cusps
 

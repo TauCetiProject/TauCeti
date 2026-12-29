@@ -83,14 +83,10 @@ theorem sum_pow_length_isMinimalCosetRep_blockParabolicSet {R : Type*} [Semiring
   suffices h : ∑ u : {u // (permCoxeterSystem (k + l)).IsMinimalCosetRep (blockParabolicSet k l) u},
       (X : ℕ[X]) ^ (permCoxeterSystem (k + l)).length u.val = gaussianBinomial X (k + l) k by
     simpa only [map_sum, map_pow, map_gaussianBinomial, aeval_X] using congrArg (aeval q) h
-  have hlen (n : ℕ) : ∑ σ : Equiv.Perm (Fin n), (X : ℕ[X]) ^ #(univ.inversions σ) =
-      qFactorial X n := by
-    simpa only [inversions_univ, ← permCoxeterSystem_length_eq_card_inversion,
-      qFactorial_eq_prod_Icc] using sum_pow_permCoxeterSystem_length X n
   refine mul_right_cancel₀ (mul_ne_zero (qFactorial_X_ne_zero k) (qFactorial_X_ne_zero l)) ?_
   rw [← mul_assoc (gaussianBinomial _ _ _), gaussianBinomial_add_mul_qFactorial_mul_qFactorial]
-  simpa [hlen] using (sum_pow_card_inversions_mul_standardize_eq_mul_sum (k := k) (l := l)
-    (X : ℕ[X]) 1 1).symm
+  simpa [sum_pow_card_inversions] using
+    (sum_pow_card_inversions_mul_standardize_eq_mul_sum (k := k) (l := l) (X : ℕ[X]) 1 1).symm
 
 /-- **Inversions of permutations read on two blocks.** For weights `f` on `S_k` and `g` on `S_l`,
 the sum of `q^inv(w) f(σ) g(τ)` over the permutations `w` of `Fin (k + l)`, where `σ` and `τ` are
