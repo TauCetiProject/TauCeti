@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Semigroups.Group.Eigenspace
 public import TauCeti.Analysis.Semigroups.Group.SpectralMeasure.Basic
-public import TauCeti.Probability.StationaryProcess.SpectralMeasure
+public import TauCeti.Probability.StationaryProcess.Spectral.Measure
 import TauCeti.Analysis.Semigroups.Group.MeanErgodic
 import TauCeti.Probability.StationaryProcess.Atoms
 
