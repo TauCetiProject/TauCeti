@@ -166,9 +166,10 @@ theorem comapMap_injective (hV : Function.Injective φ.mapV) (hE : Function.Inje
     exact absurd h.symm (hdisj a p e q)
   · exact X.openCylinder_eq_of_comapMap_eq hE h
 
-/-- For a morphism injective on vertices, the image of a closed set has closed trace on
-each vertex space. No injectivity on darts is needed. -/
-private theorem isClosed_preimage_vertexIncl_image_comapMap (hV : Function.Injective φ.mapV)
+/-- When the map on total spaces is injective, the image of a closed set has closed trace
+on each vertex space. -/
+private theorem isClosed_preimage_vertexIncl_image_comapMap
+    (hinj : Function.Injective (X.comapMap φ))
     {C : Set (X.comap φ).TotalSpace} (hC : IsClosed C) (b : Γ.V) :
     IsClosed (X.vertexIncl b ⁻¹' (X.comapMap φ '' C)) := by
   by_cases hb : ∃ a, φ.mapV a = b
@@ -176,22 +177,8 @@ private theorem isClosed_preimage_vertexIncl_image_comapMap (hV : Function.Injec
     have h : X.vertexIncl (φ.mapV a) ⁻¹' (X.comapMap φ '' C) =
         (X.comap φ).vertexIncl a ⁻¹' C := by
       ext p
-      constructor
-      · rintro ⟨z, hz, heq⟩
-        rcases (X.comap φ).mem_iUnion_range_vertexIncl_or_exists_mem_range_openCylinder z with
-          hv | ⟨e, q, rfl⟩
-        · obtain ⟨a', q, rfl⟩ := mem_iUnion.mp hv
-          rw [comapMap_vertexIncl] at heq
-          have ha : a' = a := hV (by
-            by_contra hne
-            exact (X.disjoint_range_vertexIncl hne).ne_of_mem ⟨q, rfl⟩ ⟨p, rfl⟩ heq)
-          subst a'
-          obtain rfl := X.vertexIncl_injective _ heq
-          exact hz
-        · rw [comapMap_openCylinder] at heq
-          exact ((X.disjoint_range_vertexIncl_range_openCylinder (φ.mapV a) (φ.mapE e)).ne_of_mem
-            ⟨p, rfl⟩ ⟨_, rfl⟩ heq.symm).elim
-      · exact fun hp => ⟨(X.comap φ).vertexIncl a p, hp, X.comapMap_vertexIncl φ a p⟩
+      rw [mem_preimage, ← X.comapMap_vertexIncl φ a p, hinj.mem_set_image]
+      rfl
     rw [h]
     exact hC.preimage ((X.comap φ).vertexIncl a).continuous
   · convert isClosed_empty
@@ -210,7 +197,7 @@ private theorem isClosed_preimage_vertexIncl_image_comapMap (hV : Function.Injec
 theorem isClosedMap_comapMap (hV : Function.Injective φ.mapV) (hE : Function.Injective φ.mapE) :
     IsClosedMap (X.comapMap φ) := by
   intro C hC
-  have hCV := X.isClosed_preimage_vertexIncl_image_comapMap hV hC
+  have hCV := X.isClosed_preimage_vertexIncl_image_comapMap (X.comapMap_injective hV hE) hC
   refine TotalSpace.isClosed_iff.mpr ⟨hCV, fun d => ?_⟩
   by_cases hd : ∃ e, φ.mapE e = d
   · obtain ⟨e, rfl⟩ := hd
