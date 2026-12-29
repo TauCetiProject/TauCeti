@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Geometry.Lie.Evolution
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Topology.UniformSpace.HeineCantor
@@ -18,12 +19,14 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
 # Continuous dependence of the right evolution on its coefficient
 
 Let `G` be a group modeled on a complete real normed space, with `C²` multiplication and `C¹`
-inversion. For a `C¹` curve `a` in its Lie algebra, `TauCeti.rightEvolution I G a s t` is the
-value at time `t` of the solution of the group equation `g' = dR_g (a t)` with `g s = 1`.
+inversion. Its tangent Lie algebra `GroupLieAlgebra I G` is definitionally the model space
+`E`, so we write coefficients as curves in `E`. For a `C¹` coefficient `a`,
+`TauCeti.rightEvolution I G a s t` is the value at time `t` of the solution of the group
+equation `g' = dR_g (a t)` with `g s = 1`.
 It depends continuously on `a` for uniform convergence on the interval between `s` and `t`
 (`TauCeti.tendsto_rightEvolution`). This requires no convergence of derivatives of `a`.
-For a family of `C¹` curves indexed by a topological space,
-joint continuity in the parameter and time on the segment suffices
+For a family of `C¹` curves indexed by a topological space, joint continuity in the parameter
+and time on the segment suffices
 (`TauCeti.continuous_rightEvolution_param`). The filter formulation is used for the holonomy of
 a family of connections. Each coefficient need only be `C¹` at every point of the chosen
 segment. The neighborhoods of regularity need not be uniform in the parameter.
@@ -49,7 +52,7 @@ global existence. Outside the domain the flow fixes its starting point.
 
 ## Main results
 
-* `TauCeti.exists_norm_extChartAt_sub_le_of_hasMFDerivAt_mulRightInvariantVectorField`:
+* `ModelWithCorners.exists_norm_extChartAt_sub_le_of_hasMFDerivAt_mulRightInvariantVectorField`:
   a common linear bound on chart displacement in terms of the integral of a speed majorant.
 * `TauCeti.exists_pos_forall_mem_of_hasMFDerivAt_mulRightInvariantVectorField_of_integral_lt`:
   an integrable majorant of the coefficient norm with small integral keeps any solution near
@@ -57,8 +60,6 @@ global existence. Outside the domain the flow fixes its starting point.
 * `TauCeti.exists_pos_forall_rightEvolution_mem`: smallness in `L¹` keeps the evolution near `1`.
 * `TauCeti.exists_pos_forall_mem_of_hasMFDerivAt_mulRightInvariantVectorField`: solutions with a
   small coefficient stay near their starting point.
-* `TauCeti.hasMFDerivAt_inv_mul_of_hasMFDerivAt_mulRightInvariantVectorField`: the group equation of
-  the quotient of two solutions over any nontrivially normed field.
 * `TauCeti.tendsto_rightEvolution` and `TauCeti.continuous_rightEvolution_param`: for `C²`
   multiplication and `C¹` inversion on a complete real model, the right evolution is continuous
   in its coefficient and thus in a parameter if the coefficient is jointly continuous with time
@@ -79,13 +80,9 @@ noncomputable section
 open Set Filter Manifold
 open scoped ContDiff Manifold Topology
 
-namespace TauCeti
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
-
-section Small
 
 open MeasureTheory
 
@@ -94,7 +91,8 @@ variable (I) [ContMDiffMul I 1 G] in
 constant `C` such that, for every solution remaining in the neighborhood, the distance between
 its endpoint coordinates is at most `C` times the integral of any integrable majorant of the
 coefficient norm. -/
-theorem exists_norm_extChartAt_sub_le_of_hasMFDerivAt_mulRightInvariantVectorField (x : G) :
+theorem ModelWithCorners.exists_norm_extChartAt_sub_le_of_hasMFDerivAt_mulRightInvariantVectorField
+    (x : G) :
     ∃ C > 0, ∃ W ∈ 𝓝 x, W ⊆ (chartAt H x).source ∧
       ∀ (a : ℝ → E) (γ : ℝ → G) (s u : ℝ), s ≤ u →
         ContinuousOn γ (Icc s u) → (∀ v ∈ Ioo s u, HasMFDerivAt 𝓘(ℝ, ℝ) I γ v
@@ -103,11 +101,11 @@ theorem exists_norm_extChartAt_sub_le_of_hasMFDerivAt_mulRightInvariantVectorFie
           MapsTo γ (Icc s u) W →
           ‖extChartAt I x (γ u) - extChartAt I x (γ s)‖ ≤ C * ∫ v in s..u, B v := by
   obtain ⟨C, hC, W, hW, hWs, hCW⟩ :=
-    exists_norm_mfderiv_extChartAt_mulRightInvariantVectorField_le I x
+    I.exists_norm_mvfderiv_extChartAt_mulRightInvariantVectorField_le x
   refine ⟨C, hC, W, hW, hWs, fun a γ s u hsu hγc hγ B hB ha hγW ↦ ?_⟩
   set φ := extChartAt I x
   have hd (v : ℝ) (hv : v ∈ Ioo s u) :=
-    Manifold.hasDerivAt_comp_curve (mdifferentiableAt_extChartAt (I := I)
+    TauCeti.Manifold.hasDerivAt_comp_curve (mdifferentiableAt_extChartAt (I := I)
       (hWs (hγW (Ioo_subset_Icc_self hv)))) (hγ v hv)
   have hbound := norm_sub_le_integral_of_norm_deriv_le_of_le (f := φ ∘ γ) hsu
     ((continuousOn_extChartAt _).comp hγc fun v hv ↦ by simpa using hWs (hγW hv))
@@ -118,6 +116,10 @@ theorem exists_norm_extChartAt_sub_le_of_hasMFDerivAt_mulRightInvariantVectorFie
       exact (hCW (a v) _ (hγW hv')).trans (mul_le_mul_of_nonneg_left (h hv') hC.le))
     (hB.const_mul C)
   rwa [Function.comp_apply, Function.comp_apply, intervalIntegral.integral_const_mul] at hbound
+
+namespace TauCeti
+
+section Small
 
 variable [ContMDiffMul I 1 G] [RegularSpace G]
 
@@ -135,24 +137,20 @@ theorem exists_pos_forall_mem_of_hasMFDerivAt_mulRightInvariantVectorField_of_in
         (∫ v in s..t, B v) < δ → ∀ u ∈ Icc s t, γ u ∈ U := by
   -- `K` is a closed neighbourhood of `x` inside `U` on which right-invariant fields are bounded.
   obtain ⟨C, hC, W, hW, hWs, hCW⟩ :=
-    exists_norm_extChartAt_sub_le_of_hasMFDerivAt_mulRightInvariantVectorField I x
+    I.exists_norm_extChartAt_sub_le_of_hasMFDerivAt_mulRightInvariantVectorField x
   obtain ⟨K, hK, hKc, hKWU⟩ := exists_mem_nhds_isClosed_subset (inter_mem hW hU)
   -- Points of the chart domain whose coordinates are `r`-close to those of `x` are interior to `K`.
-  obtain ⟨r, hr, hrK⟩ : ∃ r > 0, ∀ g ∈ (chartAt H x).source,
-      ‖extChartAt I x g - extChartAt I x x‖ < r → g ∈ interior K := by
-    have h : ∀ᶠ y in 𝓝 (extChartAt I x x), (extChartAt I x).symm y ∈ interior K :=
-      (continuousAt_extChartAt_symm (I := I) x).eventually_mem <| by
-        rw [extChartAt_to_inv]
-        exact interior_mem_nhds.2 hK
-    obtain ⟨r, hr, hrK⟩ := Metric.eventually_nhds_iff.1 h
-    refine ⟨r, hr, fun g hg hgr ↦ ?_⟩
-    have := hrK (y := extChartAt I x g) (by rwa [dist_eq_norm])
-    rwa [(extChartAt I x).left_inv (by rwa [extChartAt_source])] at this
+  obtain ⟨r, hr, hrK⟩ := exists_ball_inter_range_subset_extChartAt (I := I)
+    (interior_mem_nhds.2 hK)
   refine ⟨r / C, by positivity, fun a γ s t hγs hγc hγ B hB ha hδ ↦ ?_⟩
   -- While `γ` stays in `K`, its coordinates move by less than `r`, so it is in the interior of `K`.
   have hint (u : ℝ) (hu : u ∈ Icc s t) (huK : ∀ v ∈ Icc s u, γ v ∈ K) : γ u ∈ interior K := by
     have hsub : Icc s u ⊆ Icc s t := Icc_subset_Icc_right hu.2
-    refine hrK _ (hWs (hKWU (huK u (right_mem_Icc.2 hu.1))).1) ?_
+    have huW := (hKWU (huK u (right_mem_Icc.2 hu.1))).1
+    have huφ : γ u ∈ (extChartAt I x).source := by simpa using hWs huW
+    rw [← (extChartAt I x).left_inv huφ]
+    refine (hrK ⟨?_, Manifold.extChartAt_mem_range I x (γ u)⟩).2
+    rw [Metric.mem_ball, dist_eq_norm]
     have hi : IntervalIntegrable B volume s u := hB.mono_set (by
       rwa [uIcc_of_le hu.1, uIcc_of_le (hu.1.trans hu.2)])
     have hb := hCW a γ s u hu.1
@@ -241,41 +239,6 @@ end Small
 
 section Continuity
 
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I 1 G] in
-/-- **The velocity of a quotient of two solutions.** If at time `t` the curves `γ₁` and `γ₂` have
-velocities `dR_(γ₁ t) a₁` and `dR_(γ₂ t) a₂`, then `γ₁⁻¹ γ₂` has velocity `dR_g b` at its value `g`,
-with `b = Ad_(γ₁ t)⁻¹ (a₂ - a₁)`. -/
-theorem hasMFDerivAt_inv_mul_of_hasMFDerivAt_mulRightInvariantVectorField {γ₁ γ₂ : 𝕜 → G} {t : 𝕜}
-    {a₁ a₂ : GroupLieAlgebra I G}
-    (h₁ : HasMFDerivAt 𝓘(𝕜, 𝕜) I γ₁ t
-      ((1 : 𝕜 →L[𝕜] 𝕜).smulRight (mulRightInvariantVectorField a₁ (γ₁ t))))
-    (h₂ : HasMFDerivAt 𝓘(𝕜, 𝕜) I γ₂ t
-      ((1 : 𝕜 →L[𝕜] 𝕜).smulRight (mulRightInvariantVectorField a₂ (γ₂ t)))) :
-    HasMFDerivAt 𝓘(𝕜, 𝕜) I (fun u ↦ (γ₁ u)⁻¹ * γ₂ u) t
-      ((1 : 𝕜 →L[𝕜] 𝕜).smulRight (mulRightInvariantVectorField
-        (Lie.adjointContinuousLinearMap (I := I) (γ₁ t)⁻¹ (a₂ - a₁)) ((γ₁ t)⁻¹ * γ₂ t))) := by
-  have hi : MDifferentiableAt 𝓘(𝕜, 𝕜) I (fun u ↦ (γ₁ u)⁻¹) t :=
-    ((contMDiff_inv I 1).mdifferentiableAt one_ne_zero).comp t h₁.mdifferentiableAt
-  have hq : MDifferentiableAt 𝓘(𝕜, 𝕜) I (fun u ↦ (γ₁ u)⁻¹ * γ₂ u) t :=
-    ((contMDiff_mul I 1).mdifferentiableAt one_ne_zero).comp t (hi.prodMk h₂.mdifferentiableAt)
-  refine hq.hasMFDerivAt.congr_mfderiv (ContinuousLinearMap.ext_ring ?_)
-  -- Compute both velocities in the Lie algebra by right translation.
-  have hv {γ : 𝕜 → G} {a : GroupLieAlgebra I G}
-      (h : HasMFDerivAt 𝓘(𝕜, 𝕜) I γ t
-        ((1 : 𝕜 →L[𝕜] 𝕜).smulRight (mulRightInvariantVectorField a (γ t)))) :
-      (mulRightInvariantVectorFieldEquiv I (γ t)).symm (mfderiv 𝓘(𝕜, 𝕜) I γ t (1 : 𝕜)) = a := by
-    rw [ContinuousLinearEquiv.symm_apply_eq, mulRightInvariantVectorFieldEquiv_apply, h.mfderiv]
-    exact one_smul 𝕜 _
-  refine Eq.trans ?_ (one_smul 𝕜 _).symm
-  rw [← mulRightInvariantVectorFieldEquiv_apply, ← ContinuousLinearEquiv.symm_apply_eq]
-  -- Match the tangent space at t with the scalar field in the two derivative rules.
-  erw [Lie.mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul hi h₂.mdifferentiableAt (1 : 𝕜),
-    Lie.mulRightInvariantVectorFieldEquiv_symm_mfderiv_inv h₁.mdifferentiableAt (1 : 𝕜)]
-  rw [hv h₁, hv h₂, map_sub, sub_eq_neg_add]
-
 variable [ContMDiffMul I 2 G] [LieGroup I 1 G] [CompleteSpace E]
 
 /-- **The right evolution depends continuously on its coefficient.** If `C¹` curves `a i` in the
@@ -307,8 +270,8 @@ theorem tendsto_rightEvolution {ι : Type*} {l : Filter ι} {a : ι → ℝ → 
   refine tendsto_iff_forall_eventually_mem.2 fun U hU ↦ ?_
   obtain ⟨δ, hδ, hδU⟩ := exists_pos_forall_mem_of_hasMFDerivAt_mulRightInvariantVectorField
     (I := I) (G := G) hU (t - s)
-  -- The adjoint action is jointly continuous. Compactness makes smallness at zero
-  -- uniform along the reference solution.
+  -- View the adjoint action on the Lie algebra as acting on the model space `E`.
+  -- Compactness makes its continuity at zero uniform along the reference solution.
   let f : ℝ × E → E := fun p ↦ Lie.adjointContinuousLinearMap (I := I) (e p.1)⁻¹ p.2
   have hf (u : ℝ) (hu : u ∈ Icc s t) : ContinuousAt f (u, 0) :=
     (Lie.continuous_uncurry_adjointContinuousLinearMap (I := I) (G := G)).continuousAt.comp
