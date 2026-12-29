@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Limits.Shapes.RegularMono
 public import TauCeti.CategoryTheory.Monoidal.Mod.RelativeTensor
 public import TauCeti.CategoryTheory.Monoidal.Mod.Free.Right
 public import TauCeti.CategoryTheory.Monoidal.Mod.Colimits
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Projective
+
+import TauCeti.CategoryTheory.Monoidal.Mod.Cofree
+import TauCeti.CategoryTheory.Monoidal.Opposite.Rigid
 
 /-!
 # Free internal bimodules
@@ -213,23 +215,16 @@ theorem free_map_hom (A B : Mon C) {X Y : C} (f : X ⟶ Y) :
 section Projective
 
 variable [EnoughProjectives C]
-  [(tensorLeft A.X).PreservesEpimorphisms] [(tensorRight B.X).PreservesEpimorphisms]
 
-/-- A projective bimodule is a retract of a free bimodule on an ambient projective object. -/
+/-- A projective bimodule is a retract of a free bimodule on an ambient projective object. The
+extension of a projective cover of the underlying object is already an epimorphism, so no
+exactness of the tensor functors is needed. -/
 theorem exists_free_retract (V : Bimod A B) [Projective V] :
     ∃ P : C, Projective P ∧ Nonempty (Retract V (freeObj A B P)) := by
   let P := Projective.over V.X
   let p : P ⟶ V.X := Projective.π V.X
-  let e : freeObj A B P ⟶ V := (free A B).map p ≫ freeDesc (𝟙 V.X)
-  have : Epi ((A.X ◁ p) ▷ B.X) :=
-    inferInstanceAs (Epi ((tensorRight B.X).map ((tensorLeft A.X).map p)))
-  have hCounit : Epi (freeDesc (V := V) (𝟙 V.X) |>.hom) :=
-    epi_of_epi_fac (freeι_freeDesc_hom (A := A) (B := B) (𝟙 V.X))
-  have : Epi e.hom := by
-    change Epi (((free A B).map p).hom ≫ (freeDesc (𝟙 V.X)).hom)
-    rw [free_map_hom A B]
-    change Epi (((A.X ◁ p) ▷ B.X) ≫ (freeDesc (A := A) (B := B) (V := V) (𝟙 V.X)).hom)
-    exact (epi_comp_iff_of_epi _ _).2 hCounit
+  let e : freeObj A B P ⟶ V := freeDesc (V := V) p
+  have : Epi e.hom := epi_of_epi_fac (freeι_freeDesc_hom (A := A) (B := B) p)
   have : Epi e := ⟨fun f g h => Bimod.hom_ext _ _
     ((cancel_epi e.hom).1 (congrArg Bimod.Hom.hom h))⟩
   exact ⟨P, inferInstance, ⟨⟨Projective.factorThru (𝟙 V) e, e, by simp⟩⟩⟩
@@ -422,27 +417,20 @@ section ProjectiveTensor
 
 open Limits MonoidalOpposite
 
-/-- Since the carrier functor creates coequalizers, it sends a regular epimorphism to an
-epimorphism. In particular, this applies to every epimorphism in the abelian case. -/
-private theorem forgetRight_preservesEpimorphisms (B : Mon C) [HasCoequalizers C]
-    [IsRegularEpiCategory (Mod Cᴹᵒᵖ (mop B.X))]
-    [PreservesColimitsOfShape WalkingParallelPair (tensorRight B.X)] :
-    (Mod.forget (mop B.X) ⋙ unmopFunctor C).PreservesEpimorphisms where
-  preserves f := by
-    intro hf
-    let F := Mod.forget (mop B.X) ⋙ unmopFunctor C
-    let h := regularEpiOfEpi f
-    have : CreatesColimitsOfShape WalkingParallelPair F :=
-      Mod.forgetRightCreatesColimitsOfShape B.X
-    have : PreservesColimitsOfShape WalkingParallelPair F := inferInstance
-    exact epi_of_isColimit_cofork (isColimitCoforkMapOfIsColimit F h.w h.isColimit)
+/-- In a rigid category the carrier functor of right modules has a right adjoint, the cofree
+module functor, so it preserves epimorphisms. -/
+private theorem forgetRight_preservesEpimorphisms (B : Mon C) [RigidCategory C] :
+    (Mod.forget (mop B.X) ⋙ unmopFunctor C).PreservesEpimorphisms := by
+  let : Closed (mop B.X) := closedOfHasLeftDual (mop B.X)
+  have := Functor.preservesEpimorphisms_of_adjunction (TauCeti.cofreeModAdjunction (mop B.X))
+  have : (unmopFunctor C).PreservesEpimorphisms :=
+    Functor.preservesEpimorphisms_of_adjunction (MonoidalOpposite.unmopEquiv C).toAdjunction
+  infer_instance
 
 variable [HasCoequalizers C] [RigidCategory C] [EnoughProjectives C]
-  [IsRegularEpiCategory (Mod Cᴹᵒᵖ (mop B.X))]
 
 /-- Evaluation at a right module sends projective bimodules to projective right modules.
-This gives the algebra-model step of EGNO, Lemma 7.12.7, when the right module category is
-abelian. -/
+This gives the algebra-model step of EGNO, Lemma 7.12.7. -/
 theorem projective_rightModTensor_obj (V : Bimod A B) [Projective V]
     (M : Mod Cᴹᵒᵖ (mop A.X)) : Projective ((rightModTensor V).obj M) := by
   obtain ⟨P, hP, ⟨r⟩⟩ := exists_free_retract V
