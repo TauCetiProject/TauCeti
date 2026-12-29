@@ -475,12 +475,9 @@ theorem IsPoissonRandomMeasure.ae_forall_compensatedShellSum_smul_dirac_eq [Meas
       (smallJumpShell n).indicator (fun x ↦ x * ((N ω).real (Ioc 0 t ×ˢ univ) - r * t)) a := by
   classical
   -- Almost surely, all marks are equal to `a`.
-  have h1 : nnvolume.prod (r • Measure.dirac a) (univ ×ˢ {a}ᶜ) = 0 := by
-    simp [Measure.prod_prod]
-  filter_upwards [hN.ae_eq_zero h1] with ω hω n t
-  have hae : ∀ᵐ p ∂N ω, p.2 = a := by
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 hω] with p hp
-    simpa using hp
+  have hmark : ∀ᵐ x ∂r • Measure.dirac a, x = a :=
+    Measure.ae_smul_measure (by simp [ae_dirac_eq]) r
+  filter_upwards [hN.ae_ae_of_ae (Measure.quasiMeasurePreserving_snd.ae hmark)] with ω hae n t
   have hset : (N ω).real (Ioc 0 t ×ˢ smallJumpShell n) =
       (smallJumpShell n).indicator (fun _ ↦ (N ω).real (Ioc 0 t ×ˢ univ)) a := by
     by_cases ha : a ∈ smallJumpShell n
@@ -489,10 +486,8 @@ theorem IsPoissonRandomMeasure.ae_forall_compensatedShellSum_smul_dirac_eq [Meas
       filter_upwards [hae] with p hp
       simp [mem_prod, hp, ha]
     · rw [indicator_of_notMem ha]
-      have h0 : N ω (Ioc 0 t ×ˢ smallJumpShell n) = 0 := by
-        refine measure_mono_null ?_ hω
-        rintro p ⟨-, hp⟩
-        exact ⟨mem_univ _, fun h ↦ ha (h ▸ hp)⟩
+      have h0 : N ω (Ioc 0 t ×ˢ smallJumpShell n) = 0 :=
+        measure_eq_zero_iff_ae_notMem.2 (hae.mono fun p hp h ↦ ha (hp ▸ h.2))
       simp [Measure.real, h0]
   rw [compensatedShellSum_def, integral_congr_ae (ae_restrict_of_ae hae), setIntegral_const, hset]
   by_cases ha : a ∈ smallJumpShell n
