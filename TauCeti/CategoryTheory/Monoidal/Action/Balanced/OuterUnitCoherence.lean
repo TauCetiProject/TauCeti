@@ -41,27 +41,38 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
 The exterior comparison is the supplied coherent binary left lineator in
 uncurried coordinates, rather than a comparison between the sought composites. -/
 structure LeftOuterCompositeData where
+  /-- The chosen equivalence contracting the regular outer factor in the module product. -/
   moduleUnit : CM ≌ M
+  /-- The chosen equivalence contracting the remaining regular outer factor. -/
   outerUnit : QR ≌ P
+  /-- The chosen equivalence rebracketing the two relative triple products. -/
   associator : QL ≌ QR
+  /-- The actual contraction on the associated triple product. -/
   contract : QL ⥤ P
+  /-- The prescribed generator identification of the module unit with its native action. -/
   moduleComparison : qCM ⋙ moduleUnit.functor ≅
     Functor.uncurry.obj (MonoidalLeftAction.curriedAction C M)
+  /-- The independent comparison of the actual contraction with the module unit. -/
   contractionComparison : qL ⋙ contract ≅ moduleUnit.functor.prod (𝟭 N) ⋙ U
+  /-- The prescribed generator identification of the outer unit with its native action. -/
   outerComparison : qR ⋙ outerUnit.functor ≅
     Functor.uncurry.obj (MonoidalLeftAction.curriedAction C P)
+  /-- The prescribed comparison of the two universal trifunctors under the chosen associator. -/
   associatorComparison : (qCM.prod (𝟭 N) ⋙ qL) ⋙ associator.functor ≅
     prod.associator C M N ⋙ (𝟭 C).prod U ⋙ qR
+  /-- The supplied natural exterior lineator of the binary product. -/
   exteriorComparison :
     (Functor.uncurry.obj (MonoidalLeftAction.curriedAction C M)).prod (𝟭 N) ⋙ U ≅
       prod.associator C M N ⋙ (𝟭 C).prod U ⋙
         Functor.uncurry.obj (MonoidalLeftAction.curriedAction C P)
 
+  /-- Compatibility with the displayed native tensor associators. -/
   exterior_tensor (a b : C) (m : M) (n : N) :
     exteriorComparison.app ((a ⊗ b, m), n) ≪≫ αₗ a b (U.obj (m, n)) =
       U.mapIso (Iso.prod (αₗ a b m) (Iso.refl n)) ≪≫
         exteriorComparison.app ((a, b ⊙ₗ m), n) ≪≫
           (MonoidalLeftAction.actionLeft P a).mapIso (exteriorComparison.app ((b, m), n))
+  /-- Compatibility with the displayed native action unitors. -/
   exterior_unit (m : M) (n : N) :
     exteriorComparison.app ((𝟙_ C, m), n) ≪≫ λₗ (U.obj (m, n)) =
       U.mapIso (Iso.prod (λₗ m) (Iso.refl n))
@@ -137,15 +148,19 @@ variable
 
 /-- Prescribed native balanced transports of the actual two left outer composites. -/
 structure BalancedComparisonData : Prop where
+  /-- The independently prescribed transport for this actual composite and balance. -/
   first_F (a e : C) (m : M) (n : N) :
     c.firstFunctor.mapIso (β₁ a e m n) ≪≫ c.firstComparison.app ((a, e ⊙ₗ m), n) =
       c.firstComparison.app ((a ⊙ᵣ e, m), n) ≪≫ c.firstBalanceCoordinate a e m n
+  /-- The independently prescribed transport for this actual composite and balance. -/
   first_G (a e : C) (m : M) (n : N) :
     c.secondFunctor.mapIso (β₁ a e m n) ≪≫ c.secondComparison.app ((a, e ⊙ₗ m), n) =
       c.secondComparison.app ((a ⊙ᵣ e, m), n) ≪≫ c.firstBalanceCoordinate a e m n
+  /-- The independently prescribed transport for this actual composite and balance. -/
   second_F (a : C) (m : M) (d : D) (n : N) :
     c.firstFunctor.mapIso (β₂ a m d n) ≪≫ c.firstComparison.app ((a, m), d ⊙ₗ n) =
       c.firstComparison.app ((a, m ⊙ᵣ d), n) ≪≫ LeftOuterCompositeData.secondBalanceCoordinate b a m d n
+  /-- The independently prescribed transport for this actual composite and balance. -/
   second_G (a : C) (m : M) (d : D) (n : N) :
     c.secondFunctor.mapIso (β₂ a m d n) ≪≫ c.secondComparison.app ((a, m), d ⊙ₗ n) =
       c.secondComparison.app ((a, m ⊙ᵣ d), n) ≪≫ LeftOuterCompositeData.secondBalanceCoordinate b a m d n
@@ -216,26 +231,37 @@ variable {E : Type u₁} [Category.{v₁} E] [MonoidalCategory E]
 /-- Actual right outer unit and associator data with the supplied coherent
 binary right lineator in uncurried coordinates. -/
 structure RightOuterCompositeData where
+  /-- The chosen equivalence contracting the regular outer factor in the module product. -/
   moduleUnit : NE ≌ N
+  /-- The chosen equivalence contracting the remaining regular outer factor. -/
   outerUnit : QL ≌ P
+  /-- The chosen equivalence rebracketing the two relative triple products. -/
   associator : QL ≌ QR
+  /-- The actual contraction on the associated triple product. -/
   contract : QR ⥤ P
+  /-- The prescribed generator identification of the module unit with its native action. -/
   moduleComparison : qNE ⋙ moduleUnit.functor ≅
     Functor.uncurry.obj (MonoidalRightAction.curriedAction E N).flip
+  /-- The independent comparison of the actual contraction with the module unit. -/
   contractionComparison : qR ⋙ contract ≅ (𝟭 M).prod moduleUnit.functor ⋙ U
+  /-- The prescribed generator identification of the outer unit with its native action. -/
   outerComparison : qL ⋙ outerUnit.functor ≅
     Functor.uncurry.obj (MonoidalRightAction.curriedAction E P).flip
+  /-- The prescribed comparison of the two universal trifunctors under the chosen associator. -/
   associatorComparison : (U.prod (𝟭 E) ⋙ qL) ⋙ associator.functor ≅
     prod.associator M N E ⋙ (𝟭 M).prod qNE ⋙ qR
+  /-- The supplied natural exterior lineator of the binary product. -/
   exteriorComparison : prod.associator M N E ⋙ (𝟭 M).prod
       (Functor.uncurry.obj (MonoidalRightAction.curriedAction E N).flip) ⋙ U ≅
     U.prod (𝟭 E) ⋙ Functor.uncurry.obj (MonoidalRightAction.curriedAction E P).flip
 
+  /-- Compatibility with the displayed native tensor associators. -/
   exterior_tensor (m : M) (n : N) (a b : E) :
     exteriorComparison.app ((m, n), a ⊗ b) ≪≫ αᵣ (U.obj (m, n)) a b =
       U.mapIso (Iso.prod (Iso.refl m) (αᵣ n a b)) ≪≫
         exteriorComparison.app ((m, n ⊙ᵣ a), b) ≪≫
           (MonoidalRightAction.actionRight P b).mapIso (exteriorComparison.app ((m, n), a))
+  /-- Compatibility with the displayed native action unitors. -/
   exterior_unit (m : M) (n : N) :
     exteriorComparison.app ((m, n), 𝟙_ E) ≪≫ ρᵣ (U.obj (m, n)) =
       U.mapIso (Iso.prod (Iso.refl m) (ρᵣ n))
@@ -309,15 +335,19 @@ variable
 
 /-- Prescribed native balanced transports of the actual two right outer composites. -/
 structure BalancedComparisonData : Prop where
+  /-- The independently prescribed transport for this actual composite and balance. -/
   first_F (m : M) (d : D) (n : N) (e : E) :
     c.firstFunctor.mapIso (β₁ m d n e) ≪≫ c.firstComparison.app ((m, d ⊙ₗ n), e) =
       c.firstComparison.app ((m ⊙ᵣ d, n), e) ≪≫ RightOuterCompositeData.firstBalanceCoordinate b m d n e
+  /-- The independently prescribed transport for this actual composite and balance. -/
   first_G (m : M) (d : D) (n : N) (e : E) :
     c.secondFunctor.mapIso (β₁ m d n e) ≪≫ c.secondComparison.app ((m, d ⊙ₗ n), e) =
       c.secondComparison.app ((m ⊙ᵣ d, n), e) ≪≫ RightOuterCompositeData.firstBalanceCoordinate b m d n e
+  /-- The independently prescribed transport for this actual composite and balance. -/
   second_F (m : M) (n : N) (a e : E) :
     c.firstFunctor.mapIso (β₂ m n a e) ≪≫ c.firstComparison.app ((m, n), a ⊗ e) =
       c.firstComparison.app ((m, n ⊙ᵣ a), e) ≪≫ c.secondBalanceCoordinate m n a e
+  /-- The independently prescribed transport for this actual composite and balance. -/
   second_G (m : M) (n : N) (a e : E) :
     c.secondFunctor.mapIso (β₂ m n a e) ≪≫ c.secondComparison.app ((m, n), a ⊗ e) =
       c.secondComparison.app ((m, n ⊙ᵣ a), e) ≪≫ c.secondBalanceCoordinate m n a e
