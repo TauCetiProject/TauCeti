@@ -91,7 +91,7 @@ theorem mem_range_map_iff_of_transitive (hf : Function.Surjective f.hom.toMulAct
     intro Z p q e
     exact ((Presieve.isSheaf_pretopology (jointlySurjectivePretopology G)).mp
       hF _ (orbitPresieve_mem Z)).isSeparatedFor.ext fun {W} {i} hi ↦ by
-      obtain ⟨z, hz⟩ := hi
+      obtain ⟨z, hz⟩ := orbitPresieve_iff.mp hi
       obtain ⟨a, ha⟩ := hx (p.hom.toMulActionHom z)
       obtain ⟨b, hb⟩ := hx (q.hom.toMulActionHom z)
       have he := congrArg (fun k : Z ⟶ Y ↦ k.hom.toMulActionHom z) e

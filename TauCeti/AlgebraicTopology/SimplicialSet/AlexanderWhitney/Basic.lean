@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
 public import Mathlib.AlgebraicTopology.SimplicialSet.Monoidal
 public import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 public import TauCeti.AlgebraicTopology.SimplicialObject.AlexanderWhitney
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.SimplicialObject
 
 /-!
 # The Alexander–Whitney map
@@ -74,23 +74,25 @@ the degreewise tensor product of the chains of `K` and of `L`: the summand `R �
 private def chainsTensorComparison :
     ((SimplicialObject.whiskering _ _).obj (sigmaConst.obj (R ⊗ S))).obj (K ⊗ L) ⟶
       ((SimplicialObject.whiskering _ _).obj (sigmaConst.obj R)).obj K ⊗
-        ((SimplicialObject.whiskering _ _).obj (sigmaConst.obj S)).obj L where
-  app m := Sigma.desc fun x ↦ Sigma.ι (fun _ : K.obj m ↦ R) x.1 ⊗ₘ Sigma.ι (fun _ : L.obj m ↦ S) x.2
-  naturality m m' φ := Sigma.hom_ext _ _ fun x ↦ by
-    -- The functors are `sigmaConst` after `K`, `L` and `K ⊗ L` only up to unfolding `sigmaConst`,
-    -- so the coproduct lemmas are applied through `Eq.trans` rather than by rewriting.
-    refine ((Sigma.ι_comp_map'_assoc (f := fun _ : (K ⊗ L).obj m' ↦ R ⊗ S)
-      (g := fun _ : (K ⊗ L).obj m ↦ R ⊗ S) _ (fun _ ↦ 𝟙 _) x _).trans ((Category.id_comp _).trans
-      (Sigma.ι_comp_desc (fun y : (K ⊗ L).obj m' ↦
-        Sigma.ι (fun _ : K.obj m' ↦ R) y.1 ⊗ₘ Sigma.ι (fun _ : L.obj m' ↦ S) y.2) _))).trans
-      (Eq.trans ?_ (Sigma.ι_comp_desc_assoc (fun y : (K ⊗ L).obj m ↦
-        Sigma.ι (fun _ : K.obj m ↦ R) y.1 ⊗ₘ Sigma.ι (fun _ : L.obj m ↦ S) y.2) x _).symm)
-    refine Eq.trans ?_ (tensorHom_comp_tensorHom _ _ _ _).symm
-    exact congrArg₂ (· ⊗ₘ ·)
-      ((Sigma.ι_comp_map' (f := fun _ : K.obj m' ↦ R) (g := fun _ : K.obj m ↦ R) _
-        (fun _ ↦ 𝟙 _) x.1).trans (Category.id_comp _)).symm
-      ((Sigma.ι_comp_map' (f := fun _ : L.obj m' ↦ S) (g := fun _ : L.obj m ↦ S) _
-        (fun _ ↦ 𝟙 _) x.2).trans (Category.id_comp _)).symm
+        ((SimplicialObject.whiskering _ _).obj (sigmaConst.obj S)).obj L :=
+  simplicialChainsDesc
+    (fun m x ↦ Sigma.ι (fun _ : K.obj m ↦ R) x.1 ⊗ₘ Sigma.ι (fun _ : L.obj m ↦ S) x.2)
+    fun m m' φ x ↦ by
+      refine Eq.trans ?_ (tensorHom_comp_tensorHom _ _ _ _).symm
+      exact congrArg₂ (· ⊗ₘ ·)
+        ((Sigma.ι_comp_map' (f := fun _ : K.obj m' ↦ R) (g := fun _ : K.obj m ↦ R) _
+          (fun _ ↦ 𝟙 _) x.1).trans (Category.id_comp _)).symm
+        ((Sigma.ι_comp_map' (f := fun _ : L.obj m' ↦ S) (g := fun _ : L.obj m ↦ S) _
+          (fun _ ↦ 𝟙 _) x.2).trans (Category.id_comp _)).symm
+
+omit [Preadditive C] [MonoidalPreadditive C] in
+private lemma chainsTensorComparison_app (m : SimplexCategoryᵒᵖ) :
+    (chainsTensorComparison K L R S).app m =
+      Sigma.desc fun x : (K ⊗ L).obj m ↦
+        Sigma.ι (fun _ : K.obj m ↦ R) x.1 ⊗ₘ Sigma.ι (fun _ : L.obj m ↦ S) x.2 :=
+  Sigma.hom_ext _ _ fun x ↦
+    (ι_simplicialChainsDesc_app _ _ x).trans (Sigma.ι_comp_desc (fun x : (K ⊗ L).obj m ↦
+      Sigma.ι (fun _ : K.obj m ↦ R) x.1 ⊗ₘ Sigma.ι (fun _ : L.obj m ↦ S) x.2) x).symm
 
 omit [MonoidalPreadditive C] in
 @[reassoc]
@@ -99,7 +101,7 @@ private lemma ιChainComplex_chainsTensorComparison {n : ℕ} (x : (K ⊗ L) _�
         ((AlgebraicTopology.alternatingFaceMapComplex C).map
           (chainsTensorComparison K L R S)).f n =
       K.ιChainComplex x.1 ⊗ₘ L.ιChainComplex x.2 :=
-  Sigma.ι_comp_desc _ _
+  ι_simplicialChainsDesc_app _ _ x
 
 /-- The inclusion of a summand into the tensor product of the alternating face map complexes of
 the simplicial objects of chains of `K` and of `L` is the inclusion into the tensor product of
@@ -205,7 +207,7 @@ private lemma chainsTensorComparison_assoc :
   -- The summands are indexed by the simplices of `(K ⊗ L) ⊗ M`, which are pairs only up to
   -- unfolding the product of simplicial sets, so the coproduct lemmas are applied with `erw`.
   simp only [Functor.whiskeringRight_obj_obj, Monoidal.tensorObj_obj, Functor.comp_obj,
-    sigmaConst_obj_obj, chainsTensorComparison, NatTrans.comp_app, Monoidal.whiskerRight_app,
+    sigmaConst_obj_obj, chainsTensorComparison_app, NatTrans.comp_app, Monoidal.whiskerRight_app,
     Monoidal.associator_hom_app, Functor.whiskeringRight_obj_map,
     Functor.whiskeringRight_map_app_app, sigmaConst_map_app, Functor.whiskerRight_app,
     sigmaConst_obj_map, Monoidal.whiskerLeft_app]

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.ShortComplex.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
+public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.CategoryTheory.Preadditive.Basic
 
 import Mathlib.CategoryTheory.Functor.OfSequence
@@ -19,6 +20,9 @@ The *telescope map* `∐ D.obj ⟶ ∐ D.obj` (`CategoryTheory.Functor.telescope
 minus the successor transition on each summand. For a cocone `c` over `D`, the *telescope* is the
 short complex `∐ D.obj ⟶ ∐ D.obj ⟶ c.pt` (`CategoryTheory.Functor.telescopeShortComplex`). Its first
 map is the telescope map, and its second map is induced by the legs of `c`.
+
+For an additive functor, the coproduct comparison intertwines the telescope maps
+(`CategoryTheory.Functor.telescopeMap_sigmaComparison`) when the two coproducts exist.
 
 The telescope map determines the components of a map to the coproduct one after the other
 (`CategoryTheory.Functor.comp_π_eq_zero_of_comp_telescopeMap`). If the composite of the telescope
@@ -61,6 +65,22 @@ def telescopeMap : ∐ D.obj ⟶ ∐ D.obj :=
 theorem ι_telescopeMap (i : ℕ) : Sigma.ι D.obj i ≫ D.telescopeMap =
     Sigma.ι D.obj i - D.map (homOfLE (i.le_add_right 1)) ≫ Sigma.ι D.obj (i + 1) :=
   Sigma.ι_comp_desc _ _
+
+/-- The coproduct comparison commutes with the telescope maps. -/
+@[reassoc]
+theorem telescopeMap_sigmaComparison {E : Type*} [Category* E] [Preadditive E]
+    (F : C ⥤ E) [F.Additive] (X : ℕ ⥤ C) [HasCoproduct X.obj]
+    [hX : HasCoproduct (X ⋙ F).obj] :
+    -- The comparison uses the image family in its pointwise form.
+    letI : HasCoproduct (fun n ↦ F.obj (X.obj n)) := hX
+    (X ⋙ F).telescopeMap ≫ sigmaComparison F X.obj =
+      sigmaComparison F X.obj ≫ F.map X.telescopeMap := by
+  apply Sigma.hom_ext
+  intro n
+  rw [← Category.assoc, ι_telescopeMap, Preadditive.sub_comp, Category.assoc]
+  dsimp only [Functor.comp]
+  simp only [ι_comp_sigmaComparison, ι_comp_sigmaComparison_assoc]
+  rw [← F.map_comp (Sigma.ι X.obj n) X.telescopeMap, ι_telescopeMap, F.map_sub, F.map_comp]
 
 /-- The first component of the telescope map is the projection to the first stage. -/
 @[reassoc (attr := simp)]

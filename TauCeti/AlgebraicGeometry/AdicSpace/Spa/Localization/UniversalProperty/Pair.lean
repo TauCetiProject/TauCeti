@@ -32,6 +32,10 @@ rational localisations.
 
 ## Main results
 
+* `TauCeti.Huber.Pair.Hom.isUnit_of_forall_spaComap_mem_rationalSubset` and
+  `TauCeti.Huber.Pair.Hom.mul_inv_mem_plus_of_forall_spaComap_mem_rationalSubset`: if `Spa(f)`
+  lands in `R(T/s)`, then `f s` is a unit when the target is henselian, and each `f t / f s` lies
+  in `B⁺` whenever `f s` is a unit.
 * `TauCeti.Huber.PairOfDefinition.existsUnique_pairHom_of_forall_spaComap_mem_rationalSubset`:
   existence and uniqueness of the extended Huber-pair morphism.
 * `TauCeti.Huber.PairOfDefinition.pairHomOfForallSpaComapMemRationalSubset_comp_toCompletionLocHom`,
@@ -48,16 +52,48 @@ rational localisations.
 
 * R. Huber, *A generalization of formal schemes and rigid analytic varieties*, Math. Z. 217 (1994),
   §1, Lemma 1.5.
-* [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), §8.1, Lemma 8.1.
+* [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), §8.1, Lemma 8.1, and
+  Proposition 7.52.
 -/
 
 public section
 
 open UniformSpace
 
-namespace TauCeti.Huber.PairOfDefinition
+namespace TauCeti.Huber
 
 open ValuationSpectrum
+
+/-! ### Morphisms whose adic spectrum lands in a rational subset -/
+
+namespace Pair.Hom
+
+variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
+  {B : Type*} [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
+  {U : Pair A} {V : Pair B} {f : Hom U V} {T : Finset A} {s : A}
+
+/-- **The denominator becomes a unit.** If `Spa(f)` lands in `R(T/s)` and the target is a henselian
+Huber pair, then `f s` is a unit (Wedhorn, Proposition 7.52(2)). -/
+theorem isUnit_of_forall_spaComap_mem_rationalSubset [IsHenselian B]
+    (hf : ∀ w : spa V.plus, f.spaComap w ∈ Subtype.val ⁻¹' rationalSubset U.plus T s) :
+    IsUnit (f.toRingHom s) :=
+  isUnit_of_forall_comap_mem_rationalSubset T V.isRingOfIntegralElements fun w hw ↦ by
+    simpa only [Set.mem_preimage, spaComap_val] using hf ⟨w, hw⟩
+
+/-- **The fractions become integral.** If `Spa(f)` lands in `R(T/s)` and `f s` is a unit, then each
+`f t / f s`, `t ∈ T`, lies in `B⁺` (Wedhorn, Proposition 7.52(1)). For a henselian target the unit
+is supplied by `isUnit_of_forall_spaComap_mem_rationalSubset`. -/
+theorem mul_inv_mem_plus_of_forall_spaComap_mem_rationalSubset (hs : IsUnit (f.toRingHom s))
+    (hf : ∀ w : spa V.plus, f.spaComap w ∈ Subtype.val ⁻¹' rationalSubset U.plus T s) {t : A}
+    (ht : t ∈ T) :
+    f.toRingHom t * ↑hs.unit⁻¹ ∈ V.plus :=
+  V.isRingOfIntegralElements.mem_of_forall_vle_one fun w hw ↦
+    vle_one_of_comap_mem_rationalSubset hs
+      (by simpa only [Set.mem_preimage, spaComap_val] using hf ⟨w, hw⟩) ht
+
+end Pair.Hom
+
+namespace PairOfDefinition
 
 local macro "withLocHuber " P:term:max T:term:max s:term:max S:term:max hden:term:max
     " in " t:term : term =>
@@ -197,4 +233,6 @@ theorem rationalLocalizationPair_hom_ext {B : Type*} [CommRing B] [UniformSpace 
 
 end StructureMorphism
 
-end TauCeti.Huber.PairOfDefinition
+end PairOfDefinition
+
+end TauCeti.Huber

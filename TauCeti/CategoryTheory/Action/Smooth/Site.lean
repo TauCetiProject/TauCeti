@@ -68,10 +68,16 @@ theorem singleton_mem_jointlySurjectivePretopology {X Y : SmoothSet G} (f : X �
   exact mem_jointlySurjectivePretopology_iff.mpr fun y ↦
     ⟨X, f, Presieve.singleton_self f, hf y⟩
 
--- Expose membership so downstream proofs can extract the orbit witness.
 /-- The presieve of maps whose image lies in a single orbit of the target. -/
-@[expose] def orbitPresieve (Z : SmoothSet G) : Presieve Z :=
+def orbitPresieve (Z : SmoothSet G) : Presieve Z :=
   fun {W} i ↦ ∃ z : Z.obj.V, ∀ w : W.obj.V, i.hom.toMulActionHom w ∈ MulAction.orbit G z
+
+/-- A map belongs to the orbit presieve exactly when its image lies in the orbit of some
+point of the target. -/
+theorem orbitPresieve_iff {W Z : SmoothSet G} {i : W ⟶ Z} :
+    orbitPresieve Z i ↔
+      ∃ z : Z.obj.V, ∀ w : W.obj.V, i.hom.toMulActionHom w ∈ MulAction.orbit G z :=
+  Iff.rfl
 
 /-- The orbit inclusions cover a smooth set for the jointly surjective pretopology. -/
 theorem orbitPresieve_mem (Z : SmoothSet G) :
@@ -91,7 +97,7 @@ theorem orbitPresieve_mem (Z : SmoothSet G) :
     rw [Action.Hom.toMulActionHom_apply]
     exact (Action.Hom.ofMulActionHom_hom_apply (TauCeti.MulAction.orbitInclusion G z) w).trans
       (TauCeti.MulAction.orbitInclusion_apply G z w)
-  exact ⟨W, i, ⟨z, fun w ↦ (hi w).symm ▸ (w : MulAction.orbit G z).property⟩,
+  exact ⟨W, i, orbitPresieve_iff.mpr ⟨z, fun w ↦ (hi w).symm ▸ (w : MulAction.orbit G z).property⟩,
     ⟨(⟨z, MulAction.mem_orbit_self z⟩ : MulAction.orbit G z), hi _⟩⟩
 
 /-- A family of maps is a covering for the jointly surjective pretopology exactly when it is

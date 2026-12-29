@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Preadditive.HomOrthogonal
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 public import TauCeti.CategoryTheory.Preadditive.Radical.Basic
 import TauCeti.CategoryTheory.Preadditive.Radical.Functor
@@ -29,6 +30,8 @@ quotient is the image of the Jacobson radical.
 * `TauCeti.MorphismIdeal.quotientFunctor_map_mem_jacobsonRadical_iff`: the radical of `C ⧸ I`
   consists of the classes of radical morphisms.
 * `TauCeti.jacobsonRadicalIdeal_quotient_jacobsonRadicalIdeal`: `J(C ⧸ J(C)) = 0`.
+* `TauCeti.homOrthogonal_quotientFunctor_obj_jacobsonRadicalIdeal`: objects with only radical
+  morphisms between distinct members become orthogonal in `C ⧸ J(C)`.
 * `TauCeti.quotientJacobsonEndRingEquiv`: the endomorphism ring of an object of `C ⧸ J(C)` is
   the radical quotient of its endomorphism ring in `C`.
 
@@ -105,6 +108,19 @@ theorem jacobsonRadicalIdeal_quotient_jacobsonRadicalIdeal :
   have := (MorphismIdeal.quotientFunctor_map_mem_jacobsonRadical_iff _ le_rfl (X := X.as)
     (Y := Y.as)).1 hf
   rwa [MorphismIdeal.quotientFunctor_map_eq_zero_iff, jacobsonRadicalIdeal_hom]
+
+/-- If every morphism between distinct members of a family `t` is radical, the images of the `t k`
+in the quotient category `C ⧸ J(C)` have no nonzero morphisms between distinct members. -/
+theorem homOrthogonal_quotientFunctor_obj_jacobsonRadicalIdeal {κ : Type*} {t : κ → C}
+    (hrad : Pairwise fun k l ↦ jacobsonRadical (t k) (t l) = ⊤) :
+    HomOrthogonal fun k ↦ (jacobsonRadicalIdeal C).quotientFunctor.obj (t k) := by
+  intro k l hkl
+  have h0 (f : (jacobsonRadicalIdeal C).quotientFunctor.obj (t k) ⟶
+      (jacobsonRadicalIdeal C).quotientFunctor.obj (t l)) : f = 0 := by
+    obtain ⟨f, rfl⟩ := (jacobsonRadicalIdeal C).quotientFunctor.map_surjective f
+    rw [MorphismIdeal.quotientFunctor_map_eq_zero_iff, jacobsonRadicalIdeal_hom, hrad hkl]
+    exact AddSubgroup.mem_top _
+  exact ⟨fun f g ↦ (h0 f).trans (h0 g).symm⟩
 
 /-- The kernel of the ring map `End X →+* End_{C ⧸ J(C)} X` is the Jacobson radical of `End X`. -/
 theorem ker_mapEndRingHom_quotientFunctor_jacobsonRadicalIdeal (X : C) :

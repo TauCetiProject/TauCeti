@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 import Mathlib.Analysis.SpecificLimits.RCLike
 import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Analysis.Complex.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Bounds
 
 /-!
@@ -218,8 +219,7 @@ theorem isEquivalent_Gamma_add_atTop (a : ℝ) :
       congr 2
       ring
   -- both sides are real, so the complex equivalence is the real one
-  refine IsLittleO.of_norm_norm (hC'.isLittleO.norm_norm.congr (fun x => ?_) fun x => ?_) <;>
-    simp only [Pi.sub_apply, ← Complex.ofReal_sub, Complex.norm_real]
+  exact Complex.isEquivalent_ofReal.1 hC'
 
 
 /-- Stirling's formula to leading order: `log Γ(x) = x log x - x + o(x)` as `x → ∞`, in the
