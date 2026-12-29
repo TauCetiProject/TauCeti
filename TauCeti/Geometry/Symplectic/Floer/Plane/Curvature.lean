@@ -274,17 +274,6 @@ theorem exp_lt_norm_symm_realChart_cylindricalEndLift_iff (p : PSSPlane) {R : �
   rw [norm_symm_realChart_cylindricalEndLift, Real.exp_lt_exp]
   exact mul_lt_mul_iff_right₀ Real.two_pi_pos
 
-/-- Outside the disc `‖w‖ ≤ exp (2πR)` with `R ≥ 2`, a point lies on the part `ε s > 2` of the
-end. -/
-theorem two_lt_endSign_mul_re_endCoord_of_notMem (p : PSSPlane) {R : ℝ} (hR : 2 ≤ R) {z : ℝ × ℝ}
-    (hz : z ∉ Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R))) :
-    2 < p.endSign * (p.endCoord (Complex.equivRealProdCLM.symm z)).re := by
-  simp only [mem_preimage, Metric.mem_closedBall, dist_zero_right, not_le] at hz
-  have hlog := Real.log_lt_log (Real.exp_pos _) hz
-  rw [Real.log_exp] at hlog
-  rw [endSign_mul_re_endCoord, lt_div_iff₀ (by positivity)]
-  nlinarith [Real.pi_pos]
-
 /-- **The end lift leaves every compact set.** Since `|ℓ(s, t)| = exp (2π s)` for the end lift `ℓ`
 of the positive plane in real coordinates, for every compact subset `K` of the plane there is a
 height beyond which `ℓ` misses `K`. -/
@@ -1069,7 +1058,7 @@ theorem setIntegral_hamiltonianCurvature_pssPlanePerturbation_closedBall (ω : S
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) :=
   setIntegral_eq_integral_of_forall_compl_eq_zero fun _ hz ↦
     ω.hamiltonianCurvature_pssPlanePerturbation_eq_zero_of_two_lt hH hHs
-      (p.two_lt_endSign_mul_re_endCoord_of_notMem hR hz) _
+      (hR.trans_lt (p.lt_endSign_mul_re_endCoord_of_exp_lt_norm (by simpa using hz))) _
 
 variable [FiniteDimensional ℝ E]
 
@@ -1292,7 +1281,7 @@ theorem integrable_hamiltonianCurvature_pssPlanePerturbation (ω : SmoothTwoForm
   (ω.integrableOn_hamiltonianCurvature_pssPlanePerturbation_closedBall hH hHs hu 2
     ).integrable_of_forall_notMem_eq_zero fun _ hz ↦
       ω.hamiltonianCurvature_pssPlanePerturbation_eq_zero_of_two_lt hH hHs
-        (p.two_lt_endSign_mul_re_endCoord_of_notMem le_rfl hz) _
+        (p.lt_endSign_mul_re_endCoord_of_exp_lt_norm (by simpa using hz)) _
 
 /-- **The energy identity on discs of a PSS plane, for a manifold target.** Let `K` be the
 perturbation of a PSS plane given by a period-one `C¹` Hamiltonian `H` on a finite-dimensional
