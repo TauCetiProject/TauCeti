@@ -19,14 +19,12 @@ interval into an odd number of parts. This applies at every level of the triadic
 
 public section
 
-namespace TauCeti
-
 variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [FloorRing K]
   {n : ℕ}
 
 /-- In fine grid units the rounding error for an odd subdivision is at least half a step
 below half the coarse spacing. -/
-theorem abs_sub_mul_round_div_le (a : ℤ) (hn : Odd n) :
+theorem Int.abs_sub_mul_round_div_le (a : ℤ) (hn : Odd n) :
     |(a : K) - n * round ((a : K) / n)| ≤ ((n : K) - 1) / 2 := by
   have hp : (0 : K) < n := by exact_mod_cast hn.pos
   have h := abs_sub_round ((a : K) / n)
@@ -42,10 +40,10 @@ theorem abs_sub_mul_round_div_le (a : ℤ) (hn : Odd n) :
 
 /-- For odd subdivision factors the rounded vertex is strictly closer than every other
 integer vertex. -/
-theorem abs_sub_round_div_lt (a b : ℤ) (hn : Odd n) (hb : round ((a : K) / n) ≠ b) :
+theorem Int.abs_sub_round_div_lt (a b : ℤ) (hn : Odd n) (hb : round ((a : K) / n) ≠ b) :
     |(a : K) / n - round ((a : K) / n)| < |(a : K) / n - b| := by
   have hp : (0 : K) < n := by exact_mod_cast hn.pos
-  have h := abs_sub_mul_round_div_le (K := K) a hn
+  have h := a.abs_sub_mul_round_div_le (K := K) hn
   by_contra! he
   apply hb
   have hl : |(a : K) / n - b| < 1 / 2 := by
@@ -57,10 +55,10 @@ theorem abs_sub_round_div_lt (a b : ℤ) (hn : Odd n) (hb : round ((a : K) / n) 
 
 /-- Rounding first to an intermediate grid with an odd number of steps per coarse
 interval gives the same vertex as rounding directly to the coarse grid. -/
-theorem round_round_div_of_odd (x : K) (hn : Odd n) :
+@[simp] theorem TauCeti.round_round_div_of_odd (x : K) (hn : Odd n) :
     round ((round x : K) / n) = round (x / n) := by
   have hp : (0 : K) < n := by exact_mod_cast hn.pos
-  have h := abs_le.mp (abs_sub_mul_round_div_le (K := K) (round x) hn)
+  have h := abs_le.mp ((round x).abs_sub_mul_round_div_le (K := K) hn)
   obtain ⟨hl, hu⟩ := round_eq_iff.mp (rfl : round x = round x)
   symm
   apply round_eq_iff.mpr
@@ -69,5 +67,3 @@ theorem round_round_div_of_odd (x : K) (hn : Odd n) :
     linarith
   · rw [div_lt_iff₀ hp]
     linarith
-
-end TauCeti
