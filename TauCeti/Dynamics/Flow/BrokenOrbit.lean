@@ -8,7 +8,6 @@ module
 public import TauCeti.Dynamics.Flow.Stable
 public import Mathlib.Data.Fin.Basic
 import Mathlib.Order.Filter.AtTopBot.Archimedean
-import Mathlib.Topology.Separation.CompletelyRegular
 import Mathlib.Topology.Sequences
 import TauCeti.Dynamics.Flow.LevelCrossing
 import TauCeti.Dynamics.Flow.Lyapunov
@@ -95,16 +94,13 @@ private theorem eq_of_neck [T2Space X] [SeqCompactSpace X] (hf : Continuous f)
       ((hay.eventually (hU.mem_nhds hyU)).and (eventually_ge_atTop (k : ℝ))).exists
     obtain ⟨T', hTV, hTk'⟩ :=
       ((hby.eventually (hV.mem_nhds hy'V)).and (eventually_le_atBot (-k : ℝ))).exists
-    obtain ⟨n, hnU, hnV, hnσ, hnk⟩ := (((φ.tendsto_apply_of_tendsto_sub ha (c := fun n ↦ σ n + T)
-      (tendsto_const_nhds.congr fun n ↦ (add_sub_cancel_left _ _).symm)).eventually
-        (hU.mem_nhds hTU)).and
-      (((φ.tendsto_apply_of_tendsto_sub hb (c := fun n ↦ σ' n + T')
-        (tendsto_const_nhds.congr fun n ↦ (add_sub_cancel_left _ _).symm)).eventually
-          (hV.mem_nhds hTV)).and
+    obtain ⟨n, hnU, hnV, hnσ, hnk⟩ := (((φ.tendsto_apply_add_of_tendsto ha T).eventually
+      (hU.mem_nhds hTU)).and
+      (((φ.tendsto_apply_add_of_tendsto hb T').eventually (hV.mem_nhds hTV)).and
         ((hσ.eventually_ge_atTop (T - T')).and (eventually_ge_atTop k)))).exists
-    have hle : σ n + T ≤ σ' n + T' := by linarith
+    have hle : T + σ n ≤ T' + σ' n := by linarith
     by_contra! hcov
-    have hpre : IsPreconnected ((fun t ↦ φ t (x n)) '' Icc (σ n + T) (σ' n + T')) :=
+    have hpre : IsPreconnected ((fun t ↦ φ t (x n)) '' Icc (T + σ n) (T' + σ' n)) :=
       isPreconnected_Icc.image _ (φ.continuous continuous_id continuous_const).continuousOn
     have hsub := hpre.subset_left_of_subset_union hU hV hUV
       (image_subset_iff.2 fun ρ hρ ↦ not_notMem.1
@@ -141,9 +137,7 @@ private theorem mem_unstableSet_of_tendsto_of_forall_mem [T2Space X] [CompactSpa
     (hp : ∀ n, x n ∈ φ.unstableSet p) (hg : Tendsto (fun n ↦ φ (σ n) (x n)) atTop (𝓝 g))
     (hval : ∀ y, (∀ t, φ t y = y) → f g ≤ f y → f y ≤ f p → f y = f p) :
     g ∈ φ.unstableSet p := by
-  obtain ⟨y, ⟨hy, -⟩, hgy⟩ := exists_tendsto_atBot_of_antitone (φ := φ) isCompact_univ (by simp)
-    (C := {x | ∀ t, φ t x = x}) (hanti g) (hfin.inter_of_left univ).countable.isTotallyDisconnected
-    (fun _ _ _ _ ↦ hf.continuousAt) fun z _ ↦ hfix z
+  obtain ⟨y, hy, hgy⟩ := exists_tendsto_atBot_of_finite hf (hanti g) hfix hfin
   obtain ⟨σ', hσ', hpσ'⟩ := exists_tendsto_of_mem_unstableSet hp σ
   have hps : p ∈ φ.stableSet p := self_mem_stableSet_iff.2 (fixed_of_mem_unstableSet (hp 0))
   have hle : f y ≤ f p := le_of_tendsto' ((hf.tendsto y).comp hgy) fun t ↦ by
@@ -233,13 +227,8 @@ private theorem translate_or_neck [T2Space X] [CompactSpace X] [FirstCountableTo
   · refine .inl ⟨δ, hδ, fun y hy ↦ ?_⟩
     -- The limit `g'` is the translate of `g` by `δ`.
     exact φ.apply_eq_of_tendsto_sub hg hg' hδ ▸ isInvariant_unstableSet φ y δ hy
-  · have hC := (hfin.inter_of_left univ).countable.isTotallyDisconnected
-    obtain ⟨y, ⟨hy, -⟩, hlim⟩ := exists_tendsto_atTop_of_antitone (φ := φ)
-      (C := {x | ∀ t, φ t x = x}) isCompact_univ (by simp) (hanti g) hC
-      (fun _ _ _ _ ↦ hf.continuousAt) fun z _ ↦ hfix z
-    obtain ⟨y', ⟨hy', -⟩, hlim'⟩ := exists_tendsto_atBot_of_antitone (φ := φ)
-      (C := {x | ∀ t, φ t x = x}) isCompact_univ (by simp) (hanti g') hC
-      (fun _ _ _ _ ↦ hf.continuousAt) fun z _ ↦ hfix z
+  · obtain ⟨y, hy, hlim⟩ := exists_tendsto_atTop_of_finite hf (hanti g) hfix hfin
+    obtain ⟨y', hy', hlim'⟩ := exists_tendsto_atBot_of_finite hf (hanti g') hfix hfin
     have hgy : g ∈ φ.stableSet y := mem_stableSet.2 hlim
     have hgy' : g' ∈ φ.unstableSet y' := mem_unstableSet.2 hlim'
     have hle (s t : ℝ) := apply_le_apply_of_neck hf hanti hg hg' h s t

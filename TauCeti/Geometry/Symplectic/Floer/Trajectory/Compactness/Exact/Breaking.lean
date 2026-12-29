@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Exact
 public import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import Mathlib.Topology.Compactification.OnePoint.Basic
 import Mathlib.Topology.Metrizable.ContinuousMap
-import Mathlib.Topology.Separation.CompletelyRegular
 import Mathlib.Topology.UniformSpace.CompactConvergence
 import Mathlib.Topology.UniformSpace.OfCompactT2
 import TauCeti.Dynamics.Flow.BrokenOrbit
@@ -168,23 +167,6 @@ private theorem tendsto_of_tendsto_cylinderFlow {l : Filter ℝ} {u v : cylinder
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M]
 
-omit [T2Space M] in
-/-- The structures `J t` of a family that is smooth in the charts of `M` are smooth almost complex
-structures. -/
-private theorem exists_smoothAlmostComplexStructure
-    (hJ : ∀ β, ContDiffOn ℝ (⊤ : ℕ∞) (Floer.almostComplexInChartAt I β J)
-      (univ ×ˢ (extChartAt I β).target)) (t : ℝ) :
-    ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J t x v = J₀ x v := by
-  refine ⟨⟨⟨fun x ↦ (J t x).toLinearMap.toContinuousLinearMap, fun x ↦ ?_⟩, fun x ↦ ?_⟩,
-    fun x v ↦ ?_⟩
-  · have h := Floer.contMDiffAt_mk_of_contDiffWithinAt_almostComplexInChartAt (z := t) (x := x)
-      ((hJ x).contDiffAt (prod_mem_nhds univ_mem
-        ((isOpen_extChartAt_target x).mem_nhds (mem_extChartAt_target x)))).contDiffWithinAt
-    exact h.comp x (contMDiffAt_const.prodMk contMDiffAt_id)
-  · ext v
-    exact LinearMap.congr_fun (J t x).square_neg v
-  · rfl
-
 /-- **Compactness of the space of Floer cylinders, in `C¹`.** -/
 private theorem exists_subseq_tendsto_cylinders (hω : ω.IsNondegenerate)
     (hα : mextDeriv α.val = ω.val) (hQ : IsCompact Q)
@@ -204,7 +186,7 @@ private theorem exists_subseq_tendsto_cylinders (hω : ω.IsNondegenerate)
       (Kt := fun w ↦ H w.2) (J := fun w ↦ J w.2) contMDiff_const
       ((Floer.contMDiff_uncurry_comp_snd hH).of_le (by simp))
       (fun β ↦ (hcyl β).1.of_le (by simp)) (fun z ↦ hJt z.2)
-      (fun z ↦ exists_smoothAlmostComplexStructure hJ z.2) hf hf_inj
+      (fun z ↦ Floer.exists_smoothAlmostComplexStructure_apply_eq hJ z.2) hf hf_inj
       (fun n ↦ (u n).property.contMDiff) (fun n ↦ (u n).property.apply_add_one)
       (fun n ↦ (u n).property.mem) fun n ↦ (u n).property.isComplexLinearMap
   -- The limit is smooth by elliptic regularity.
@@ -382,15 +364,10 @@ private theorem exists_mem_unstableSet_inter_stableSet [CompactSpace (cylinders 
     (hx₁ : ∀ t, Tendsto (fun s ↦ u.val (s, t)) atTop (𝓝 (x₁ t))) :
     ∃ p q : cylinders ω H J Q, (∀ z, p.val z = x₀ z.2) ∧ (∀ z, q.val z = x₁ z.2) ∧
       u ∈ (cylinderFlow ω H J Q).unstableSet p ∩ (cylinderFlow ω H J Q).stableSet q := by
-  have hC := (hfin.inter_of_left univ).countable.isTotallyDisconnected
   have hanti := hω.antitone_action_cylinderFlow hα hH hJt u
   have hrest := hω.cylinderFlow_eq_of_forall_action_eq (J := J) (Q := Q) hα hH hJt
-  obtain ⟨p, ⟨hp, -⟩, hup⟩ := Flow.exists_tendsto_atBot_of_antitone
-    (g := fun u : cylinders ω H J Q ↦ action α H u.val) isCompact_univ (by simp) hanti hC
-    (fun _ _ _ _ ↦ hcont.continuousAt) fun z _ ↦ hrest z
-  obtain ⟨q, ⟨hq, -⟩, huq⟩ := Flow.exists_tendsto_atTop_of_antitone
-    (g := fun u : cylinders ω H J Q ↦ action α H u.val) isCompact_univ (by simp) hanti hC
-    (fun _ _ _ _ ↦ hcont.continuousAt) fun z _ ↦ hrest z
+  obtain ⟨p, hp, hup⟩ := Flow.exists_tendsto_atBot_of_finite hcont hanti hrest hfin
+  obtain ⟨q, hq, huq⟩ := Flow.exists_tendsto_atTop_of_finite hcont hanti hrest hfin
   refine ⟨p, q, fun z ↦ ?_, fun z ↦ ?_, Flow.mem_unstableSet.2 hup, Flow.mem_stableSet.2 huq⟩
   · exact (forall_cylinderFlow_eq_iff.1 hp z.1 z.2).trans (tendsto_nhds_unique
       ((tendsto_of_tendsto_cylinderFlow hup z.2).comp (tendsto_id.prodMk tendsto_const_nhds))
