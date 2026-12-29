@@ -27,8 +27,10 @@ Let `l` be a cocharacter of an affine monoid over a commutative semiring. Its ge
 vector, taking the coefficient of `Tʲ` after applying `l(T)` to `a Tᵏ ⊗ v` gives
 `a ⊗ pⱼ₋ₖ(v)`, where `pⱼ₋ₖ` is the weight projection
 (`BialgHom.rTensor_coeff_endOfPoint_genericPoint_tmul`).
-If each weight space of `l` on a representation lies in the weight space of `l'` of the same weight,
-then the generic points of `l` and `l'` act in the same way on it
+If each weight space of `l` on a representation lies in the weight space of `l'` of the same
+weight, the two cocharacters act identically at every unit of every scalar extension
+(`BialgHom.endOfPoint_pointsHom_eq_of_cocharacterWeightSpace_le`). In particular their generic
+points act in the same way
 (`BialgHom.endOfPoint_genericPoint_eq_of_forall_cocharacterWeightSpace_le`). If this holds on every
 finite representation, and the coordinate ring is projective over the base, then `l = l'`
 (`BialgHom.eq_of_forall_cocharacterWeightSpace_le`). In particular a cocharacter without nonzero
@@ -136,6 +138,19 @@ theorem endOfPoint_pointsHom_tmul_of_mem_cocharacterWeightSpace
   rw [pointsHom_apply, BialgHom.mapDomain_apply, ofConv_toConv, ofConv_toConv,
     l.endOfPoint_tmul_of_mem_cocharacterWeightSpace _ a hv, laurentEval_T]
 
+/-- If every weight vector for `l` has the same weight for `l'`, the two cocharacters
+act identically on scalar extensions of the comodule, at every unit of the new algebra. -/
+theorem endOfPoint_pointsHom_eq_of_cocharacterWeightSpace_le
+    {l l' : H →ₐc[R] LaurentPolynomial R}
+    (h : l.cocharacterWeightSpace V ≤ l'.cocharacterWeightSpace V)
+    {A : Type*} [CommSemiring A] [Algebra R A] (u : Aˣ) :
+    Comodule.endOfPoint V (pointsHom A l u).ofConv =
+      Comodule.endOfPoint V (pointsHom A l' u).ofConv := by
+  refine TensorProduct.AlgebraTensorModule.curry_injective (LinearMap.ext_ring ?_)
+  refine Submodule.hom_ext_of_iSup_eq_top (l.iSup_cocharacterWeightSpace_eq_top V) fun m x hx ↦ ?_
+  exact (l.endOfPoint_pointsHom_tmul_of_mem_cocharacterWeightSpace u 1 hx).trans
+    (l'.endOfPoint_pointsHom_tmul_of_mem_cocharacterWeightSpace u 1 (h m hx)).symm
+
 /-- **The generic point of a cocharacter acts on a weight vector by a power of the parameter.**
 The point `l(T)` with values in `A[T, T⁻¹]` multiplies a vector of weight `n` by `Tⁿ`. -/
 theorem endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace
@@ -154,14 +169,8 @@ theorem endOfPoint_genericPoint_eq_of_forall_cocharacterWeightSpace_le
     (h : ∀ n, l.cocharacterWeightSpace V n ≤ l'.cocharacterWeightSpace V n) :
     Comodule.endOfPoint V (genericPoint A l).ofConv =
       Comodule.endOfPoint V (genericPoint A l').ofConv := by
-  refine LinearMap.ext_one_tmul fun v ↦ ?_
-  have hv : v ∈ ⨆ n, l.cocharacterWeightSpace V n := by simp
-  induction hv using Submodule.iSup_induction' with
-  | zero => simp
-  | add v w _ _ hv hw => simp only [TensorProduct.tmul_add, map_add, hv, hw]
-  | mem n v hv =>
-    rw [l.endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace 1 hv,
-      l'.endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace 1 (h n hv)]
+  rw [genericPoint_eq_pointsHom, genericPoint_eq_pointsHom]
+  exact endOfPoint_pointsHom_eq_of_cocharacterWeightSpace_le h _
 
 universe u v in
 /-- **A cocharacter is determined by its weight spaces in the finite representations.** Let `H` be
