@@ -97,14 +97,16 @@ theorem quantumOrder_add_inv_of_odd_orderOf (hu₁ : u ≠ 1)
   have hfin : IsOfFinOrder u := orderOf_pos_iff.mp hu.pos
   rw [quantumOrder_add_inv_eq_orderOf_sq hu₁ hu₂ hfin, hu.coprime_two_right.orderOf_pow]
 
-/-- At a unit `u` with `u² = 1`, the quantum order of `u + u⁻¹ = ±2` is that of `2`. -/
+omit [NoZeroDivisors R] in
+/-- At a unit `u` of a commutative ring with `u² = 1`, the quantum order of `u + u⁻¹` is that of
+`2`. -/
 theorem quantumOrder_add_inv_of_sq_eq_one (hu : u ^ 2 = 1) :
     quantumOrder ((u : R) + ↑u⁻¹) = quantumOrder (2 : R) := by
-  have hu' : (u : R) ^ 2 = 1 := by rw [← Units.val_pow_eq_pow_val, hu, Units.val_one]
-  rw [inv_eq_of_mul_eq_one_left ((sq u).symm.trans hu)]
-  rcases sq_eq_one_iff.mp hu' with h | h
-  · rw [h, one_add_one_eq_two]
-  · rw [h, ← neg_add, one_add_one_eq_two, quantumOrder_neg]
+  have h (n : ℕ) : qInt R ((u : R) + ↑u⁻¹) n = 0 ↔ qInt R (2 : R) n = 0 := by
+    rw [qInt_add_inv_eq_laurentEval, laurentEval_laurentQuantumInteger_of_sq_eq_one hu,
+      Units.mul_right_eq_zero, Int.cast_natCast, qInt_two_left]
+  rw [quantumOrder_def, quantumOrder_def]
+  exact (Equiv.subtypeEquivRight fun n => by rw [h]).iInf_congr fun _ => rfl
 
 /-- In a nontrivial commutative ring without zero divisors, the quantum factorial `[n]!` vanishes at
 a unit `u` exactly when `n` is at least the quantum order of `u + u⁻¹`. The units `±1` are
