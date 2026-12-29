@@ -36,8 +36,8 @@ essential spectrum, every spectral projection `P_A((t - ε, t + ε))` has infini
 orthonormal sequence is chosen in the ranges for `ε = 1 / (n + 1)`, where `‖A u - t u‖ ≤ ε ‖u‖`. If
 `z` does not lie in the essential spectrum, then `A - z` has finite-dimensional kernel and closed
 range, and for such an operator a weakly null sequence `u n` with `A (u n) - z • u n → 0` tends to
-zero in norm (`LinearPMap.tendsto_zero_of_forall_tendsto_inner_of_isClosed_range`). This direction
-treats real and nonreal `z` alike.
+zero in norm (`LinearPMap.IsClosed.tendsto_zero_of_forall_tendsto_inner_of_isClosed_range`). This
+direction treats real and nonreal `z` alike.
 
 ## Main results
 
@@ -74,8 +74,8 @@ theorem mem_essentialSpectrum_of_tendsto_inner (hA : IsSelfAdjoint A) {ι : Type
   rw [range_smulSub] at hR
   have : FiniteDimensional ℂ (A.subScalar z).ker := Module.Finite.equiv (A.kerSmulSubEquiv z)
   have h0 : Tendsto (fun i ↦ (u i : H)) l (𝓝 0) :=
-    tendsto_zero_of_forall_tendsto_inner_of_isClosed_range (T := A.subScalar z)
-      (hA.isClosed.subScalar z) hR (u := fun i ↦ ⟨u i, by simp⟩) hweak
+    (hA.isClosed.subScalar z).tendsto_zero_of_forall_tendsto_inner_of_isClosed_range hR
+      (u := fun i ↦ ⟨u i, by simp⟩) hweak
       (hlim.congr fun i ↦ (A.subScalar_apply z _).symm)
   simpa [hu, tendsto_const_nhds_iff] using h0.norm
 

@@ -25,6 +25,8 @@ spectrum exactly when `P_A({t}) = 0` while `P_A` charges every neighbourhood of 
 ## Main results
 
 * `IsSelfAdjoint.range_spectralPVM_proj_singleton`: `P_A({t})` projects onto the eigenspace of `t`.
+* `IsSelfAdjoint.spectralPVM_proj_Ioo_eq_singleton`: if `P_A` vanishes on a punctured window around
+  `t`, its projection on the whole window is `P_A({t})`.
 * `IsSelfAdjoint.ofReal_mem_pointSpectrum_iff`, `IsSelfAdjoint.ofReal_mem_continuousSpectrum_iff`:
   the point and continuous spectra in terms of `P_A`.
 * `IsSelfAdjoint.ofReal_image_ppSpectrum_eq_closure_pointSpectrum`: the pure point spectrum of
@@ -76,6 +78,18 @@ theorem range_spectralPVM_proj_singleton (hA : IsSelfAdjoint A) (t : ℝ) :
   refine ⟨fun ⟨y, hy⟩ ↦ ?_, fun h ↦ ⟨x, h⟩⟩
   rw [← hy]
   exact (A.spectralPVM hA).proj_apply_proj _ _ y
+
+/-- If the spectral measure of a self-adjoint operator vanishes on a punctured window around `t`,
+then its projection on the whole window is that of the point `t`. -/
+theorem spectralPVM_proj_Ioo_eq_singleton (hA : IsSelfAdjoint A) {t ε : ℝ} (hε : 0 < ε)
+    (h : (A.spectralPVM hA).proj (Ioo (t - ε) (t + ε) \ {t})
+      (measurableSet_Ioo.diff (measurableSet_singleton t)) = 0) :
+    (A.spectralPVM hA).proj (Ioo (t - ε) (t + ε)) measurableSet_Ioo =
+      (A.spectralPVM hA).proj {t} (measurableSet_singleton t) := by
+  have ht : {t} ⊆ Ioo (t - ε) (t + ε) := singleton_subset_iff.2 ⟨by linarith, by linarith⟩
+  rw [← add_zero ((A.spectralPVM hA).proj {t} _), ← h,
+    ← (A.spectralPVM hA).proj_union _ _ disjoint_sdiff_right]
+  exact (A.spectralPVM hA).proj_congr (union_sdiff_cancel ht).symm _ _
 
 /-- **Eigenvalues are the atoms of the spectral measure**: a real `t` is an eigenvalue of a
 self-adjoint operator exactly when `P_A({t}) ≠ 0`. -/

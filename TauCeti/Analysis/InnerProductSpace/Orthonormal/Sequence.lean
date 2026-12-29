@@ -40,9 +40,6 @@ theorem exists_orthonormal_forall_mem_of_not_finiteDimensional {S : ℕ → Subm
   have hmono : Monotone t := monotone_nat_of_le_succ fun n ↦ Finset.subset_insert _ _
   have hlt {m n : ℕ} (hmn : m < n) : ⟪f m (t m), f n (t n)⟫_𝕜 = 0 :=
     hf n (t n) _ (hmono (Nat.succ_le_of_lt hmn) (Finset.mem_insert_self _ _))
-  refine ⟨fun n ↦ f n (t n), ⟨fun n ↦ hf1 n _, fun m n hmn ↦ ?_⟩, fun n ↦ hfS n _⟩
-  rcases hmn.lt_or_gt with h | h
-  · exact hlt h
-  · exact inner_eq_zero_symm.1 (hlt h)
+  exact ⟨fun n ↦ f n (t n), ⟨fun n ↦ hf1 n _, Pairwise.of_lt fun _ _ ↦ hlt⟩, fun n ↦ hfS n _⟩
 
 end TauCeti

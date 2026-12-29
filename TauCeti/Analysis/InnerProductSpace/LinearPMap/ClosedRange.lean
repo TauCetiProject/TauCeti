@@ -31,8 +31,9 @@ duality, as `(ker T)ᗮ` is then the range of `T†`.
 * `LinearPMap.exists_norm_le_mul_norm_of_isClosed_range`: a closed range gives a Poincaré
   inequality when `F` is complete, by the open mapping theorem on the graph space.
 * `LinearPMap.isClosed_range_iff_exists_norm_le_mul_norm`: the two together.
-* `LinearPMap.tendsto_zero_of_forall_tendsto_inner_of_isClosed_range`: if `T` has closed range and
-  finite-dimensional kernel, a weakly null family `u i` with `T (u i) → 0` tends to zero in norm.
+* `LinearPMap.IsClosed.tendsto_zero_of_forall_tendsto_inner_of_isClosed_range`: if `T` has
+  closed range and finite-dimensional kernel, a weakly null family `u i` with `T (u i) → 0` tends to
+  zero in norm.
 * `LinearPMap.exists_norm_le_mul_norm_of_isCompact_closure`: compactness gives a Poincaré
   inequality.
 * `LinearPMap.exists_apply_add_coe_ker_adjoint_eq`: for a closed range, every vector is a value of
@@ -150,8 +151,9 @@ theorem isClosed_range_iff_exists_norm_le_mul_norm [CompleteSpace F] (hT : T.IsC
 `T` be a closed partial linear map from a Hilbert space to a Banach space, with finite-dimensional
 kernel and closed range. If the vectors `u i` of its domain tend weakly to zero and `T (u i) → 0`,
 then `u i → 0` in norm. -/
-theorem tendsto_zero_of_forall_tendsto_inner_of_isClosed_range [CompleteSpace F] (hT : T.IsClosed)
-    [FiniteDimensional 𝕜 T.ker] (hR : _root_.IsClosed (LinearMap.range T.toFun : Set F))
+theorem IsClosed.tendsto_zero_of_forall_tendsto_inner_of_isClosed_range [CompleteSpace F]
+    (hT : T.IsClosed) [FiniteDimensional 𝕜 T.ker]
+    (hR : _root_.IsClosed (LinearMap.range T.toFun : Set F))
     {ι : Type*} {l : Filter ι} {u : ι → T.domain}
     (hu : ∀ y : E, Tendsto (fun i ↦ ⟪y, (u i : E)⟫_𝕜) l (𝓝 0))
     (hTu : Tendsto (fun i ↦ T (u i)) l (𝓝 0)) : Tendsto (fun i ↦ (u i : E)) l (𝓝 0) := by

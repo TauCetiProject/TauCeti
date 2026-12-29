@@ -53,9 +53,7 @@ theorem tendsto_inner_cofinite (hv : Orthonormal 𝕜 v) (x : E) :
 zero. -/
 theorem tendsto_inner_left_atTop {e : ℕ → E} (he : Orthonormal 𝕜 e) (x : E) :
     Tendsto (fun n ↦ ⟪x, e n⟫_𝕜) atTop (𝓝 0) := by
-  have h := (RCLike.continuous_conj.tendsto (0 : 𝕜)).comp
-    (Nat.cofinite_eq_atTop ▸ he.tendsto_inner_cofinite x)
-  simpa [Function.comp_def] using h
+  simpa [Nat.cofinite_eq_atTop] using (he.tendsto_inner_cofinite x).conj
 
 /-- **An orthonormal family tends weakly to zero.** An orthonormal family in a seminormed inner
 product space satisfies `v i ⇀ 0` along the cofinite filter. -/

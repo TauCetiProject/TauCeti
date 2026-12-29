@@ -40,8 +40,6 @@ ranges on the smaller punctured windows decrease to zero, so one of them is zero
 
 ## Main results
 
-* `IsSelfAdjoint.spectralPVM_proj_Ioo_eq_singleton`: if `P_A` vanishes on a punctured window around
-  `t`, its projection on the whole window is `P_A({t})`.
 * `IsSelfAdjoint.mem_pointSpectrum_of_not_accPt`: isolated points of the spectrum are eigenvalues.
 * `IsSelfAdjoint.isClosed_range_smulSub_iff`: `z I - A` has closed range exactly when `z` is not an
   accumulation point of the spectrum.
@@ -98,18 +96,6 @@ theorem accPt_ofReal_spectrum_iff (hA : IsSelfAdjoint A) (t : ℝ) :
     refine hs.2 (Complex.ofReal_injective (hcon s ⟨hεU ?_, (A.mem_spectrum_iff _).2 hsA⟩))
     rw [Metric.mem_ball, Complex.isometry_ofReal.dist_eq, ← Metric.mem_ball, Real.ball_eq_Ioo]
     exact hs.1
-
-/-- If the spectral measure of a self-adjoint operator vanishes on a punctured window around `t`,
-then its projection on the whole window is that of the point `t`. -/
-theorem spectralPVM_proj_Ioo_eq_singleton (hA : IsSelfAdjoint A) {t ε : ℝ} (hε : 0 < ε)
-    (h : (A.spectralPVM hA).proj (Ioo (t - ε) (t + ε) \ {t})
-      (measurableSet_Ioo.diff (measurableSet_singleton t)) = 0) :
-    (A.spectralPVM hA).proj (Ioo (t - ε) (t + ε)) measurableSet_Ioo =
-      (A.spectralPVM hA).proj {t} (measurableSet_singleton t) := by
-  have ht : {t} ⊆ Ioo (t - ε) (t + ε) := singleton_subset_iff.2 ⟨by linarith, by linarith⟩
-  rw [← add_zero ((A.spectralPVM hA).proj {t} _), ← h,
-    ← (A.spectralPVM hA).proj_union _ _ disjoint_sdiff_right]
-  exact (A.spectralPVM hA).proj_congr (union_sdiff_cancel ht).symm _ _
 
 /-- **Isolated points of the spectrum are eigenvalues**, for a self-adjoint operator. -/
 theorem mem_pointSpectrum_of_not_accPt (hA : IsSelfAdjoint A) {z : ℂ} (hz : z ∈ A.spectrum)

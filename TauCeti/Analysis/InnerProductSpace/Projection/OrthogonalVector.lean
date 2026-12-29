@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 
 /-!
 # Orthogonal vectors and projected bases
@@ -89,17 +90,13 @@ every vector of a given finite set. -/
 theorem exists_mem_norm_eq_one_forall_inner_eq_zero {S : Submodule 𝕜 E}
     (hS : ¬FiniteDimensional 𝕜 S) (t : Finset E) :
     ∃ x ∈ S, ‖x‖ = 1 ∧ ∀ y ∈ t, ⟪y, x⟫_𝕜 = 0 := by
-  -- Otherwise the orthogonal projection onto the span `W` of `t` is injective on `S`.
+  -- Otherwise the rank of `S` is at most that of the span `W` of `t`.
   set W := Submodule.span 𝕜 (t : Set E)
-  obtain ⟨x, hx, hx0⟩ : ∃ x : S, W.orthogonalProjectionOnto (x : E) = 0 ∧ x ≠ 0 := by
-    by_contra! h
-    refine hS (FiniteDimensional.of_injective
-      ((W.orthogonalProjectionOnto : E →ₗ[𝕜] W) ∘ₗ S.subtype)
-      ((injective_iff_map_eq_zero _).2 fun x hx ↦ h x hx))
-  have hx0' : (x : E) ≠ 0 := by simpa using hx0
-  rw [Submodule.orthogonalProjectionOnto_eq_zero_iff] at hx
-  refine ⟨(‖(x : E)‖⁻¹ : 𝕜) • (x : E), S.smul_mem _ x.property, norm_smul_inv_norm hx0',
-    fun y hy ↦ ?_⟩
+  obtain ⟨x, ⟨hxS, hx⟩, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (p := S ⊓ Wᗮ) fun h ↦
+    hS <| Module.rank_lt_aleph0_iff.1 <|
+      (Submodule.rank_le_of_disjoint_orthogonal S W (disjoint_iff.2 h)).trans_lt
+        (Module.rank_lt_aleph0 𝕜 W)
+  refine ⟨(‖x‖⁻¹ : 𝕜) • x, S.smul_mem _ hxS, norm_smul_inv_norm hx0, fun y hy ↦ ?_⟩
   rw [inner_smul_right, Submodule.inner_right_of_mem_orthogonal (Submodule.subset_span hy) hx,
     mul_zero]
 

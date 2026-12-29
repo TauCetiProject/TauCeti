@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.WeylCriterion
 public import TauCeti.Examples.Analysis.InnerProductSpace.LinearPMap.Spectral.EssentialSpectrum
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.Constructions
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.EssentialSpectrum
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.PointMass
 
 /-!
@@ -60,7 +59,7 @@ theorem not_tendsto_inner_one_and_zero_notMem_essentialSpectrum :
 
 /-- **Check.** On a finite-dimensional space a self-adjoint operator has no essential spectrum, and
 no `z` has a singular sequence. -/
-theorem not_exists_tendsto_inner_of_finiteDimensional [FiniteDimensional ℂ H]
+theorem _root_.IsSelfAdjoint.not_exists_tendsto_inner_of_finiteDimensional [FiniteDimensional ℂ H]
     (hA : IsSelfAdjoint A) (z : ℂ) :
     z ∉ A.essentialSpectrum ∧ ¬∃ u : ℕ → A.domain, (∀ n, ‖(u n : H)‖ = 1) ∧
       (∀ y : H, Tendsto (fun n ↦ ⟪y, (u n : H)⟫_ℂ) atTop (𝓝 0)) ∧
@@ -102,23 +101,6 @@ theorem zero_mem_essentialSpectrum_diagInv : (0 : ℂ) ∈ diagInv.essentialSpec
   refine squeeze_zero_norm (fun n ↦ ?_) (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
   rw [zero_smul, sub_zero, norm_diagInv_stdBasis]
 
-/-- The distance from `1 / (n + 1)` to every other number `1 / (m + 1)` is at least
-`1 / ((n + 1) (n + 2))`. -/
-private theorem one_div_mul_le_abs_sub {m n : ℕ} (h : m ≠ n) :
-    1 / (((n : ℝ) + 1) * ((n : ℝ) + 2)) ≤ |1 / ((m : ℝ) + 1) - 1 / ((n : ℝ) + 1)| := by
-  have hm : (0 : ℝ) < (m : ℝ) + 1 := by positivity
-  have hn : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-  rcases h.lt_or_gt with h | h
-  · have h1 : (m : ℝ) + 1 ≤ n := by exact_mod_cast h
-    refine le_trans ?_ (le_abs_self _)
-    rw [div_sub_div _ _ hm.ne' hn.ne', div_le_div_iff₀ (by positivity) (by positivity)]
-    nlinarith [mul_nonneg (by positivity : (0 : ℝ) ≤ ((n : ℝ) + 1) * ((n : ℝ) + 2))
-      (sub_nonneg.2 h1), mul_nonneg hn.le (sub_nonneg.2 h1)]
-  · have h1 : (n : ℝ) + 1 ≤ m := by exact_mod_cast h
-    refine le_trans ?_ (neg_le_abs _)
-    rw [neg_sub, div_sub_div _ _ hn.ne' hm.ne', div_le_div_iff₀ (by positivity) (by positivity)]
-    nlinarith [mul_pos hm hn, mul_nonneg hn.le (sub_nonneg.2 h1)]
-
 /-- **Check.** For `0 < ε ≤ 1 / ((n + 1) (n + 2))` the spectral projection of the window of radius
 `ε` around the entry `1 / (n + 1)` has rank one. -/
 theorem finrank_range_spectralPVM_diagInv (n : ℕ) {ε : ℝ} (hε : 0 < ε)
@@ -140,7 +122,7 @@ theorem finrank_range_spectralPVM_diagInv (n : ℕ) {ε : ℝ} (hε : 0 < ε)
     rcases eq_or_ne m n with rfl | hmn
     · exact min_le_left _ _
     · refine (min_le_right _ _).trans ?_
-      have h1 := hεn.trans (one_div_mul_le_abs_sub hmn)
+      have h1 := hεn.trans (one_div_mul_le_abs_one_div_sub_one_div hmn)
       have h2 := abs_sub_le (1 / ((m : ℝ) + 1)) s t
       rw [abs_sub_comm _ s] at h2
       linarith
@@ -150,10 +132,7 @@ theorem finrank_range_spectralPVM_diagInv (n : ℕ) {ε : ℝ} (hε : 0 < ε)
   have hset : {m : ℕ | ((1 / ((m : ℝ) + 1) : ℝ) : ℂ) - (t : ℂ) = 0} = {n} := by
     ext m
     rw [mem_ofPred_eq, sub_eq_zero, Complex.ofReal_inj, mem_singleton_iff]
-    refine ⟨fun h ↦ by_contra fun hmn ↦ ?_, fun h ↦ h ▸ rfl⟩
-    have h1 := hεn.trans (one_div_mul_le_abs_sub hmn)
-    rw [h, sub_self, abs_zero] at h1
-    exact h1.not_gt hε
+    simp only [t, one_div, inv_inj, add_left_inj, Nat.cast_inj]
   rw [hset, Nat.card_unique]
 
 /-- **Check.** The entries `1 / (n + 1)` do not lie in the essential spectrum of the diagonal
@@ -170,19 +149,19 @@ theorem one_div_notMem_essentialSpectrum_diagInv (n : ℕ) :
 /-! ### Nonreal points -/
 
 /-- **Check.** For a self-adjoint operator `A`, `‖i u - A u‖² = ‖u‖² + ‖A u‖²`. -/
-theorem norm_I_smul_sub_sq (hA : IsSelfAdjoint A) (u : A.domain) :
+theorem _root_.IsSelfAdjoint.norm_I_smul_sub_sq (hA : IsSelfAdjoint A) (u : A.domain) :
     ‖Complex.I • (u : H) - A u‖ ^ 2 = ‖(u : H)‖ ^ 2 + ‖A u‖ ^ 2 := by
   rw [hA.isFormalAdjoint.norm_smul_sub_sq]
   simp
 
 /-- **Check.** A self-adjoint operator `A` has no sequence of unit vectors `u n` with
 `A (u n) - i • u n → 0`. -/
-theorem not_exists_tendsto_residual_I (hA : IsSelfAdjoint A) :
+theorem _root_.IsSelfAdjoint.not_exists_tendsto_residual_I (hA : IsSelfAdjoint A) :
     ¬∃ u : ℕ → A.domain, (∀ n, ‖(u n : H)‖ = 1) ∧
       Tendsto (fun n ↦ A (u n) - Complex.I • (u n : H)) atTop (𝓝 0) := by
   rintro ⟨u, hu, hlim⟩
   refine absurd (ge_of_tendsto' (hlim.norm.pow 2) (b := 1) fun n ↦ ?_) (by simp)
-  rw [norm_sub_rev, norm_I_smul_sub_sq hA, hu]
+  rw [norm_sub_rev, hA.norm_I_smul_sub_sq, hu]
   nlinarith [sq_nonneg ‖A (u n)‖]
 
 end TauCeti.Examples.WeylCriterion
