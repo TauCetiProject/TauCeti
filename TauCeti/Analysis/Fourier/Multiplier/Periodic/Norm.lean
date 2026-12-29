@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.Multiplier.Norm
 public import TauCeti.Analysis.Fourier.Multiplier.Periodic
 public import TauCeti.Analysis.Fourier.Multiplier.TorusRestriction
-import TauCeti.Analysis.Fourier.AddCircle.Rescaling
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.Fourier.Torus.TrigonometricSeries
 
 /-!
@@ -18,6 +18,8 @@ The full torus norm tests an operator-valued lattice symbol on finite trigonomet
 polynomials, including constants. It is the infimum of the finite admissible bounds,
 as in `TauCeti.fourierMultiplierNorm`. Every finite upper bound is admissible,
 by the same infimum argument as in `TauCeti.fourierMultiplierBound_iff_norm_le`.
+The norm itself bounds every polynomial test at nonzero exponents, even when it is infinite
+(`TauCeti.eLpNorm_sum_mFourier_smul_le_periodicMultiplierNorm`).
 
 Restriction does not increase the norm when every lattice point is a Lebesgue point
 of each orbit of the symbol. In one dimension a finite bound gives a unique multiplier
@@ -90,7 +92,32 @@ theorem periodicMultiplierNorm_zero :
   rw [← ENNReal.coe_zero, periodicMultiplierNorm_le_iff]
   simp
 
-variable [CompleteSpace X] [CompleteSpace Y]
+variable [CompleteSpace X]
+
+/-- Every trigonometric polynomial satisfies the estimate with the periodic multiplier norm
+as constant, at every nonzero exponent. If the norm is infinite, a polynomial of seminorm
+zero has no nonzero coefficients. -/
+theorem eLpNorm_sum_mFourier_smul_le_periodicMultiplierNorm (hp : p ≠ 0)
+    (s : Finset (d → ℤ)) (c : (d → ℤ) → X) :
+    eLpNorm (fun t ↦ ∑ k ∈ s, mFourier k t • a k (c k)) p volume ≤
+      periodicMultiplierNorm p a * eLpNorm (fun t ↦ ∑ k ∈ s, mFourier k t • c k) p volume := by
+  classical
+  by_cases h : periodicMultiplierNorm p a = ∞
+  · by_cases hz : eLpNorm (fun t ↦ ∑ k ∈ s, mFourier k t • c k) p volume = 0
+    · have hf := (eLpNorm_eq_zero_iff hp).mp hz
+      rw [UnitAddTorus.volume_eq_pi_haarAddCircle] at hf
+      have hc (k) (hk : k ∈ s) : c k = 0 := by
+        have := congrFun (UnitAddTorus.mFourierCoeff_congr_ae hf) k
+        rwa [UnitAddTorus.mFourierCoeff_sum_mFourier_smul, ite_eq_left hk,
+          UnitAddTorus.mFourierCoeff_zero] at this
+      have hs (t : UnitAddTorus d) : ∑ k ∈ s, mFourier k t • a k (c k) = 0 :=
+        Finset.sum_eq_zero fun k hk ↦ by simp [hc k hk]
+      simp [hs]
+    · simp [h, ENNReal.top_mul hz]
+  · simpa only [ENNReal.coe_toNNReal h] using
+      periodicMultiplierNorm_le_iff.mp (ENNReal.coe_toNNReal h).ge s c
+
+variable [CompleteSpace Y]
 
 /-- Restricting a Euclidean symbol to the integer lattice does not increase the
 multiplier norm if every lattice point is a Lebesgue point of each orbit `ξ ↦ m ξ x`. -/
@@ -116,16 +143,7 @@ theorem exists_periodicMultiplier_of_norm_le [Fact (1 ≤ p)] (htop : p ≠ ∞)
         (∀ f n, AddCircle.fourierCoeff (B f) n = m n (AddCircle.fourierCoeff f n)) → B = A := by
   refine exists_periodicMultiplier_extension htop m C
     ((periodicMultiplier_polynomial_bound_iff _ _).mpr ?_)
-  intro s c
-  have hb := periodicMultiplierNorm_le_iff.mp h
-    (s.map (Equiv.funUnique (Fin 1) ℤ).symm.toEmbedding) (fun k ↦ c (k 0))
-  rw [UnitAddTorus.eLpNorm_sum_mFourier_smul_unique,
-    UnitAddTorus.eLpNorm_sum_mFourier_smul_unique] at hb
-  simp only [Finset.map_map, Function.Embedding.equiv_symm_toEmbedding_trans_toEmbedding,
-    Finset.map_refl, Equiv.funUnique_symm_apply, uniqueElim_const] at hb
-  have he := measurePreserving_equivAddCircle (T := P) (T' := 1)
-  rw [← eLpNorm_comp_measurePreserving (by fun_prop) he,
-    ← eLpNorm_comp_measurePreserving (by fun_prop) he] at hb
-  simpa only [Function.comp_def, fourier_equivAddCircle] using hb
+  exact UnitAddTorus.eLpNorm_sum_fourier_smul_le_of_unique (m := fun n ↦ m n)
+    (periodicMultiplierNorm_le_iff.mp h)
 
 end TauCeti
