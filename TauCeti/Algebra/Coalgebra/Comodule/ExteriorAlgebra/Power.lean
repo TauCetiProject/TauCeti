@@ -65,7 +65,8 @@ theorem subtype_rTensor_exteriorPowerCoact (n : ℕ) (x : ⋀[R]^n M) :
 /-- The coaction on the zeroth exterior power is trivial. -/
 @[simp]
 theorem exteriorPowerCoact_zero (x : ⋀[R]^0 M) : exteriorPowerCoact R H M 0 x = x ⊗ₜ 1 :=
-  Submodule.inducedCoact_of_le_one (pow_zero (LinearMap.range (ExteriorAlgebra.ι R))).le _ _
+  Submodule.inducedCoact_of_le_span_singleton _ _
+    ((pow_zero (LinearMap.range (ExteriorAlgebra.ι R))).trans Submodule.one_eq_span).le
     (by simp [Algebra.TensorProduct.one_def]) x
 
 variable (R H M) in

@@ -307,7 +307,8 @@ theorem subtype_rTensor_symmetricPowerCoact (n : ℕ)
 @[simp]
 theorem symmetricPowerCoact_zero (x : SymmetricAlgebra.homogeneousSubmodule R M 0) :
     symmetricPowerCoact R H M 0 x = x ⊗ₜ 1 :=
-  Submodule.inducedCoact_of_le_one (pow_zero (LinearMap.range (SymmetricAlgebra.ι R M))).le _ _
+  Submodule.inducedCoact_of_le_span_singleton _ _
+    ((pow_zero (LinearMap.range (SymmetricAlgebra.ι R M))).trans Submodule.one_eq_span).le
     (by simp [Algebra.TensorProduct.one_def]) x
 
 variable (R H M) in

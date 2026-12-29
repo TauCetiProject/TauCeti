@@ -28,7 +28,8 @@ kernels of split surjections, see
 * `Submodule.toComodule`: the comodule structure on a stable submodule, with coaction
   `Submodule.inducedCoact`.
 * `Submodule.comoduleSubtype`: the inclusion as a morphism of comodules.
-* `Submodule.inducedCoact_of_le_one`: the coaction on scalars in an algebra.
+* `Submodule.inducedCoact_of_le_span_singleton`: the coaction on multiples of an element `m` with
+  coaction `m ⊗ c`.
 -/
 
 public section
@@ -38,8 +39,6 @@ open scoped TensorProduct
 namespace Submodule
 
 open TauCeti TauCeti.Comodule
-
-section Module
 
 variable {R C M : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C] [Coalgebra R C]
   [AddCommMonoid M] [Module R M] [Comodule R C M] (N : Submodule R M)
@@ -99,19 +98,15 @@ theorem comoduleSubtype_apply (x : N) :
     N.comoduleSubtype hCC h x = (x : M) :=
   (rfl)
 
-end Module
-
-/-- Let `A` be an algebra with a coaction which sends `1` to `1 ⊗ c`. On a stable submodule which
-consists of scalars, the coaction is `x ↦ x ⊗ c`. -/
-theorem inducedCoact_of_le_one {R C A : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C]
-    [Coalgebra R C] [Semiring A] [Algebra R A] [Comodule R C A] {N : Submodule R A} (hN : N ≤ 1)
-    (hC : Function.Injective (N.subtype.rTensor C))
-    (h : ∀ x ∈ N, coact (R := R) (C := C) x ∈ LinearMap.range (N.subtype.rTensor C)) {c : C}
-    (hc : coact (R := R) (C := C) (1 : A) = 1 ⊗ₜ c) (x : N) :
+variable {N} in
+/-- Let `m` be an element of a comodule with coaction `m ⊗ c`. On a stable submodule which consists
+of multiples of `m`, the coaction is `x ↦ x ⊗ c`. -/
+theorem inducedCoact_of_le_span_singleton {m : M} {c : C} (hN : N ≤ R ∙ m)
+    (hc : coact (R := R) (C := C) m = m ⊗ₜ c) (x : N) :
     N.inducedCoact hC h x = x ⊗ₜ c := by
-  obtain ⟨r, hr⟩ := mem_one.mp (hN x.property)
+  obtain ⟨r, hr⟩ := mem_span_singleton.mp (hN x.property)
   apply hC
-  rw [subtype_rTensor_inducedCoact, LinearMap.rTensor_tmul, subtype_apply, ← hr,
-    Algebra.algebraMap_eq_smul_one, map_smul, hc, TensorProduct.smul_tmul']
+  rw [subtype_rTensor_inducedCoact, LinearMap.rTensor_tmul, subtype_apply, ← hr, map_smul, hc,
+    TensorProduct.smul_tmul']
 
 end Submodule
