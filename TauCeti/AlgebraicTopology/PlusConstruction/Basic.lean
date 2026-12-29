@@ -114,8 +114,14 @@ theorem exists_ofHomotopyGroup_attachingSphere_mul_eq (i : ι) :
   (TwoCellAttachment.exists_ofHomotopyGroup_mul_eq γ i).choose_spec
 
 /-- The attaching map `S² → Y` of the `i`-th 3-cell, given by `attachingSphere γ i`. -/
-abbrev attachingMap (i : ι) : TopCat.diskBoundary.{u} 3 ⟶ TopCat.of (TwoCellAttachment γ) :=
+def attachingMap (i : ι) : TopCat.diskBoundary.{u} 3 ⟶ TopCat.of (TwoCellAttachment γ) :=
   GenLoop.diskBoundaryMap (X := TopCat.of (TwoCellAttachment γ)) (attachingSphere γ i)
+
+/-- The attaching map of a 3-cell is the map on `S²` given by its attaching sphere. -/
+lemma attachingMap_def (i : ι) :
+    attachingMap γ i =
+      GenLoop.diskBoundaryMap (X := TopCat.of (TwoCellAttachment γ)) (attachingSphere γ i) :=
+  (rfl)
 
 end PlusConstruction
 

@@ -156,11 +156,11 @@ variable {X : TopCat.{w}} [T2Space X] {ι : Type w} {n : ℕ}
 open AlgebraicTopology
 
 /-- **Attaching `(n + 1)`-cells is onto on `Hₙ`.** The inclusion `X → Y` of a Hausdorff space into
-the space obtained by attaching `(n + 1)`-cells induces a surjection on `Hₙ(-; R)`. -/
-theorem surjective_singularHomologyMap_cellAttachmentIncl :
+the space obtained by attaching `(n + 1)`-cells induces a surjection on `Hₙ(-; M)` for every module
+`M` of coefficients. -/
+theorem surjective_singularHomologyMap_cellAttachmentIncl {M : ModuleCat.{w} R} :
     Function.Surjective
-      (((singularHomologyFunctor (ModuleCat.{w} R) n).obj (ModuleCat.of R R)).map
-        (cellAttachmentIncl φ)).hom := by
+      (((singularHomologyFunctor (ModuleCat.{w} R) n).obj M).map (cellAttachmentIncl φ)).hom := by
   rw [singularHomologyFunctor_obj_map]
   exact (ModuleCat.epi_iff_surjective _).1 <|
     (TopPair.of (cellAttachmentIncl φ)

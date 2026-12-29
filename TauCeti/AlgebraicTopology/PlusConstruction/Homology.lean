@@ -108,6 +108,7 @@ theorem singularHomologyMap_threeCellPairMap_comp_singularHomologyδ (i : ι) :
   have hr : (singularHomologyDiskBoundaryPairHurewiczIso.{w} 1 R).hom ≫
       GenLoop.hurewicz R (attachingSphere γ i) =
         (diskBoundaryPair.{w} 3).singularHomologyδ R 3 2 rfl ≫ φ := by
+    simp only [φ, attachingMap_def]
     rw [GenLoop.hurewicz_eq_hurewicz_diskBoundaryGenLoop_comp]
     exact singularHomologyDiskBoundaryPairHurewiczIso_hom_comp_hurewicz_assoc 1 R _
   rw [TopTriple.singularHomologyδ_eq_comp_singularHomologyπ _ R 3 2 rfl,
