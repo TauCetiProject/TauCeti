@@ -45,6 +45,8 @@ on `ℝ × [0, L]` is the case `ν = volume.restrict (Icc 0 L)`. The definition 
   the time `t₀ + r` and `φ`, `ψ` supported in later times.
 * `TauCeti.IsSpaceTimeWhiteNoise.restrict`: the restriction of a space-time white noise to
   `ℝ × s`, `s ⊆ E` measurable, is a space-time white noise for the same filtration.
+* `TauCeti.IsSpaceTimeWhiteNoise.neg`: the negative of a space-time white noise is a space-time
+  white noise for the same filtration.
 * `TauCeti.IsSpaceTimeWhiteNoise.translate`: translating the noise in time by `c` gives a
   space-time white noise after `t₀ + c`.
 * `TauCeti.IsSpaceTimeWhiteNoise.restart`: a space-time white noise after `t₀` is one after
@@ -229,6 +231,15 @@ theorem restrict [SFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) {s : Set
     (hs : MeasurableSet s) :
     IsSpaceTimeWhiteNoise ℱ t₀ (fun φ ↦ W (extendSpace ν hs φ)) P :=
   hW.comp_linearIsometry _ fun _ _ _ hφ ↦ (extendSpace_mem_timeSlab_iff hs).2 hφ
+
+/-- The negative of a space-time white noise is a space-time white noise relative to the same
+filtration. -/
+protected theorem neg (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) :
+    IsSpaceTimeWhiteNoise ℱ t₀ (-W) P where
+  toIsIsonormal := hW.toIsIsonormal.neg
+  measurable_of_mem _ _ h φ hφ := (hW.measurable_of_mem h φ hφ).neg
+  indep_of_mem _ _ h φ hφ := indep_of_indep_of_le_left (hW.indep_of_mem h φ hφ)
+    (measurable_neg.comp (comap_measurable (W φ))).comap_le
 
 /-- **Translation in time.** The translated noise `φ ↦ W (φ(· + c, ·))` is a space-time white noise
 after `t₀ + c`. The filtration is unchanged as a function of the elapsed time. -/

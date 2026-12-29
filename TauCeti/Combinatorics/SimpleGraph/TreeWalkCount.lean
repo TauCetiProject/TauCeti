@@ -39,6 +39,8 @@ the open ball `G.ball v ((ℓ / 2 : ℕ) + 1 : ℕ∞)` induces an acyclic subgr
   `d`, at least `treeWalkCount d ℓ 0` closed walks of length `ℓ` start and end at `v`.
 * `SimpleGraph.card_walk_eq_treeWalkCount_of_isAcyclic`: equality holds when `G` is `d`-regular
   and `G.ball v ((ℓ / 2 : ℕ) + 1 : ℕ∞)` induces an acyclic subgraph.
+* `SimpleGraph.IsAcyclic.card_walk_eq_treeWalkCount`: in particular equality holds at every vertex
+  of a locally finite acyclic `d`-regular graph.
 * `SimpleGraph.treeWalkCount_le_adjMatrix_pow_apply`: adjacency-matrix power reformulation
   `(treeWalkCount d ℓ 0 : α) ≤ (G.adjMatrix α ^ ℓ) v v` over any ordered semiring `α` for finite
   graphs of minimum degree at least `d`.
@@ -448,6 +450,14 @@ theorem card_walk_eq_treeWalkCount_of_isAcyclic [DecidableEq V] {d : ℕ}
   rw [walkToSigmaPath_apply]
   exact mem_filter.2 ⟨(mem_pathsFrom G).2 ((Walk.length_toSerrePath p).trans hplen),
     length_reduce_toSerrePath_eq_zero_of_isAcyclic G hplen hAcyc⟩
+
+variable {G} in
+/-- In a locally finite acyclic `d`-regular graph, the number of closed walks of length `ℓ` at any
+vertex `v` is `treeWalkCount d ℓ 0`. -/
+theorem IsAcyclic.card_walk_eq_treeWalkCount [DecidableEq V] (hG : G.IsAcyclic) {d : ℕ}
+    (hd : G.IsRegularOfDegree d) (v : V) (ℓ : ℕ) :
+    Fintype.card {p : G.Walk v v | p.length = ℓ} = treeWalkCount d ℓ 0 :=
+  G.card_walk_eq_treeWalkCount_of_isAcyclic hd v ℓ (hG.induce _)
 
 end LocallyFinite
 

@@ -90,7 +90,9 @@ of `(B ⊠ P) ⊠ Q` with `N` by the associativities with type `A` modules.
   and paths.
 * `TauCeti.TypeDAStructure.boxTypeDACoeff_stasheff`: the structure relations of `P ⊠ Q`.
 * `TauCeti.TypeDAStructure.toTypeD_boxTypeDA`: the type `D` structure underlying `P ⊠ Q` is
-  `P ⊠ Q.toTypeD`.
+  `P ⊠ Q.toTypeD`. So `P ⊠ Q` is left bounded when `P` and `Q` are
+  (`TauCeti.TypeDAStructure.IsLeftBounded.boxTypeDA`, in
+  `TauCeti.LowDimTopology.Bordered.TypeDA.Box.Bounded`).
 * `TauCeti.TypeDAStructure.typeABoxAct_boxModule_apply` and
   `TauCeti.TypeDAStructure.typeABoxModule_boxModule_act_apply`: associativity
   `(M ⊠ P) ⊠ Q = M ⊠ (P ⊠ Q)` with differential modules.

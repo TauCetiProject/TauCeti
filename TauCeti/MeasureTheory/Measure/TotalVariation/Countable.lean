@@ -72,6 +72,9 @@ probability measures is at most two, not one.
   `μ` and `ν` is at most `s`;
 * `MeasureTheory.Measure.exists_rat_tvDist_lt`: on a finite type, every probability measure is
   within any `ε > 0` of a probability measure whose singleton masses are positive rational numbers;
+* `MeasureTheory.tvDist_eq_two_mul_measureReal_sub_of_forall_singleton_le`: on a countable type, if
+  the finite measures `μ` and `ν` have the same total mass, `μ` has the larger mass at the points of
+  `s` and `ν` at the points outside `s`, then the distance is `2 (μ s - ν s)`;
 * `MeasureTheory.tvDist_eq_measureReal_univ_add_sub_two_mul_tsum_min`: on a countable type, the
   distance is the sum of the total masses minus twice the overlap `∑' x, min (μ {x}) (ν {x})`.
 
@@ -355,6 +358,27 @@ theorem tvDist_div_two_le_of_forall_one_sub_mul_le [IsProbabilityMeasure μ]
     [IsProbabilityMeasure ν] {s : ℝ} (h : ∀ x, (1 - s) * ν.real {x} ≤ μ.real {x}) :
     tvDist μ ν / 2 ≤ s := tvDist_div_two_le_of_smul_le <|
   Measure.ofReal_smul_le_of_forall_mul_measureReal_le (fun _ ↦ measure_ne_top _ _) h
+
+/-- On a countable type, let `μ` and `ν` be finite measures of the same total mass, and let `s` be a
+set with `ν {x} ≤ μ {x}` at every point of `s` and `μ {x} ≤ ν {x}` at every point outside `s`. Then
+the total variation distance is twice the difference of the masses of `s`. -/
+theorem tvDist_eq_two_mul_measureReal_sub_of_forall_singleton_le [IsFiniteMeasure μ]
+    (h : μ Set.univ = ν Set.univ) {s : Set α} (hs : ∀ x ∈ s, ν.real {x} ≤ μ.real {x})
+    (hsc : ∀ x ∉ s, μ.real {x} ≤ ν.real {x}) :
+    tvDist μ ν = 2 * (μ.real s - ν.real s) := by
+  have : IsFiniteMeasure ν := ⟨h ▸ measure_lt_top μ Set.univ⟩
+  have key {ρ τ : Measure α} [IsFiniteMeasure ρ] [IsFiniteMeasure τ] {t : Set α}
+      (ht : ∀ x ∈ t, ρ.real {x} ≤ τ.real {x}) : ρ.restrict t ≤ τ.restrict t := by
+    refine Measure.le_iff_singleton.2 fun x ↦ ?_
+    by_cases hx : x ∈ t
+    · have hx' : ({x} : Set α) ⊆ t := Set.singleton_subset_iff.2 hx
+      rw [Measure.restrict_eq_self _ hx', Measure.restrict_eq_self _ hx']
+      exact (ENNReal.toReal_le_toReal (by finiteness) (by finiteness)).1 (ht x hx)
+    · simp [hx]
+  -- `s` is a Hahn decomposition set for `ν` and `μ`, and such a set attains half the distance.
+  have hH : IsHahnDecomposition ν μ s := ⟨s.to_countable.measurableSet, key hs, key hsc⟩
+  rw [tvDist_comm, ← mul_div_cancel₀ (tvDist ν μ) two_ne_zero,
+    hH.measureReal_sub_eq_tvDist_div_two h.symm]
 
 /-- **Total variation and overlap on a countable space.** For two finite measures on a countable
 type with measurable singletons, the total variation distance is the sum of the two total masses

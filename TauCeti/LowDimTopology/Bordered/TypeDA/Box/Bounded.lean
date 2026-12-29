@@ -31,8 +31,9 @@ product of `P` with the one underlying `Q`
 structures.
 
 If the operations `δ¹₁` of `P` and the coefficients of `N` strictly increase heights on the
-generators, boundedness also follows from a height on the pairs of generators
-(`TauCeti.TypeDAStructure.isBounded_boxTypeD_of_lt`).
+generators, then `P` is left bounded and `N` is bounded
+(`TauCeti.TypeDAStructure.isLeftBounded_of_lt`, `TauCeti.TypeDStructure.isBounded_of_lt`), so the
+statements apply.
 
 ## Main results
 

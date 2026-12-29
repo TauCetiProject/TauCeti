@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.PrescribedAction
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.W1p
-import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Geometry.Symplectic.Floer.Plane.Invariance
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.Convergence.BandChart
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.APriori
@@ -133,28 +133,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {B : Set V}
   {E a : ℝ}
 
-/-- The end Hamiltonian and the end structures are regular and periodic, as `K` and `J` are
-smooth. -/
-private theorem contDiff_and_periodic_endData
-    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ (positive.endCoord w).re →
-      K w x = H (positive.endCoord w).im x • positive.endAngularForm w)
-    (hH : Periodic H 1)
-    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
-    (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1))
-    (hKt : ContDiff ℝ (⊤ : ℕ∞)
-      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I))
-    (hJ : ContDiff ℝ (⊤ : ℕ∞)
-      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)) :
-    ContDiff ℝ 3 (uncurry H) ∧
-      ContDiff ℝ 2 (fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap) ∧
-      Periodic Je 1 := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  exact ⟨contDiff_uncurry_of_forall_eq_smul_endAngularForm (p := positive) (T₀ := T₀)
-      (by simpa using hKH) hH (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))),
-    contDiff_uncurry_endStructure_of_eq (fun ζ hζ ↦ hJeq ζ hζ.le) (hJ.of_le (hle (n := 2))),
-    periodic_of_forall_comp_eq (realChart_cylindricalEndLift_add_one positive T₀)
-      fun t ↦ hJeq (T₀, t) le_rfl⟩
-
 /-- **Floer planes with the same action at the end converge in `W^{1,p}`.** Let `K` be equal to
 `H(t) dt` beyond the height `T₀` of the end, for a `1`-periodic Hamiltonian `H`, and let the
 perturbation and `J(z, x)` be smooth. Suppose that beyond `T₀` the structures `J(z, x)` read in the
@@ -190,7 +168,8 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPlan
       Tendsto (fun k ↦ eLpNorm (orthonormalJet cylindricalWeight (w k - v)) p
         (areaMeasure univ cylindricalWeight)) l (𝓝 0) := by
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  obtain ⟨hHs, hJe, hJeper⟩ := contDiff_and_periodic_endData hKH hH hJeq hKs hKt hJ
+  obtain ⟨hHs, hJe, hJeper⟩ := contDiff_and_periodic_endData hKH hH hJeq (hKs.of_le (hle (n := 3)))
+    (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2)))
   have hHd (t : ℝ) : Differentiable ℝ (H t) :=
     (hHs.differentiable (by norm_num)).comp (differentiable_const t |>.prodMk differentiable_id)
   have hφper := realChart_cylindricalEndLift_add_one positive
@@ -281,28 +260,11 @@ theorem exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le_of_mem_floe
   refine (norm_le_norm_sub_add _ _).trans (add_le_add ?_ (hCX ζ.2 hζt))
   exact ((le_add_of_nonneg_left (norm_nonneg _)).trans ((hb _ hζ).1 ζ.2)).trans (hb _ hζ).2.le
 
-omit [FiniteDimensional ℝ V] in
-/-- Beyond the radius `exp (2π max T₀ 2)`, a perturbation which is `H(t) dt` beyond the height `T₀`
-is that of the positive plane, and the structures are the end structures. -/
-private theorem eq_perturbation_and_eq_of_exp_lt_norm
-    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ (positive.endCoord w).re →
-      K w x = H (positive.endCoord w).im x • positive.endAngularForm w)
-    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
-    {z : ℝ × ℝ} (hz : Real.exp (2 * Real.pi * max T₀ 2) < ‖Complex.equivRealProdCLM.symm z‖) :
-    K (Complex.equivRealProdCLM.symm z) =
-        positive.perturbation H (Complex.equivRealProdCLM.symm z) ∧
-      J z = Je (positive.endCoord (Complex.equivRealProdCLM.symm z)).im := by
-  have hs := lt_fst_endLiftCoord_of_exp_lt_norm hz
-  rw [endLiftCoord_apply] at hs
-  exact ⟨positive.eq_perturbation_of_forall_eq_smul_endAngularForm (T₀ := T₀) (by simpa using hKH)
-      (by simpa using hs.le),
-    positive.apply_eq_of_forall_realChart_cylindricalEndLift_eq
-      (fun ζ hζ ↦ hJeq ζ ((le_max_left _ _).trans (by simpa using hζ.le))) hz⟩
-
 /-- **The linearized operator along a Floer plane is bounded on `W^{1,2}`.** Under the hypotheses of
 `TauCeti.SymplecticForm.eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPlanes`
-on the data, the coefficients of the linearized Floer operator along a Floer plane `v` in `B`, on
-the conformal jets of the cylindrical weight, are essentially bounded. So
+on the data, but with the perturbation only `C⁴` and `J(z, x)` only `C³`, the coefficients of the
+linearized Floer operator along a Floer plane `v` in `B`, on the conformal jets of the cylindrical
+weight, are essentially bounded. So
 `TauCeti.SymplecticForm.floerConformalSobolevOperator` realizes the operator from `W^{1,2}` to `L²`.
 This is `TauCeti.SymplecticForm.memLp_floerConformalJetCoeff_of_pssPlane_perturbation`, as the
 perturbation agrees with that of the positive plane far out on the end. -/
@@ -315,10 +277,9 @@ theorem memLp_floerConformalJetCoeff_of_mem_floerPlanes
     (hnd : ∀ y : ℝ → V, Periodic y 1 →
       (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ B) →
       IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
-    (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1))
-    (hKt : ContDiff ℝ (⊤ : ℕ∞)
-      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I))
-    (hJ : ContDiff ℝ (⊤ : ℕ∞)
+    (hKs : ContDiff ℝ 4 (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1))
+    (hKt : ContDiff ℝ 4 (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I))
+    (hJ : ContDiff ℝ 3
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
     {v : ℝ × ℝ → V} (hv : v ∈ ω.floerPlanes K J H B E a) :
     MemLp (ω.floerConformalJetCoeff cylindricalWeight
@@ -326,33 +287,23 @@ theorem memLp_floerConformalJetCoeff_of_mem_floerPlanes
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) v) ∞
       (volume.restrict univ) := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  obtain ⟨hHs, hJe, hJeper⟩ := contDiff_and_periodic_endData hKH hH hJeq hKs hKt hJ
+  obtain ⟨hHs, hJe, hJeper⟩ := contDiff_and_periodic_endData hKH hH hJeq
+    (hKs.of_le (by norm_num : (3 : WithTop ℕ∞) ≤ 4)) (hKt.of_le (by norm_num))
+    (hJ.of_le (by norm_num : (2 : WithTop ℕ∞) ≤ 3))
   have hv₁ := contDiff_one_of_mem_floerPlanes hv
-  have hv₃ := (contDiff_of_mem_floerPlanes (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJ hv).of_le
-    (hle (n := 3))
-  set r := Real.exp (2 * Real.pi * max T₀ 2)
-  have hfar {z : ℝ × ℝ} (hz : r < ‖Complex.equivRealProdCLM.symm z‖) :=
-    eq_perturbation_and_eq_of_exp_lt_norm hKH hJeq hz
-  have hJ₁ (z : ℝ × ℝ) := (hJ.of_le (hle (n := 1))).contDiffAt (x := (z, v z))
-  -- The perturbation is that of the positive plane beyond the radius `r`.
-  refine ω.memLp_floerConformalJetCoeff_of_pssPlane_perturbation hH hHs hL hB hJe hJeper hJet hJ₁
-    (fun z hz ↦ (hfar hz).2) hv₁ hv₃.contDiffOn (fun z _ ↦ apply_mem_of_mem_floerPlanes hv z)
-    (fun z hz ↦ ?_) ?_ hnd (fun _ ↦ (hKs.of_le (hle (n := 2))).contDiffAt)
-    (fun _ ↦ (hKt.of_le (hle (n := 2))).contDiffAt) (fun z hz ↦ funext fun x ↦ by rw [(hfar hz).1])
-    (fun z hz ↦ funext fun x ↦ by rw [(hfar hz).1])
-  · rw [ω.perturbedFDeriv_congr v
-      (Ks' := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (Kt' := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
-      (by simp only [(hfar hz).1]) (by simp only [(hfar hz).1])]
-    exact isComplexLinearMap_of_mem_floerPlanes hv z
-  · rw [setLIntegral_congr_fun (measurableSet_lt measurable_const (by fun_prop)) fun z hz ↦
-      congrArg ENNReal.ofReal (ω.floerEnergyDensity_congr_perturbation v
-        (Ks' := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-        (Kt' := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
-        (by simp only [(hfar hz).1]) (by simp only [(hfar hz).1]))]
-    exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top ((setLIntegral_le_lintegral _ _).trans
-      (lintegral_floerEnergyDensity_le_of_mem_floerPlanes hv))
+  have hv₃ : ContDiff ℝ 3 v := contDiff_of_mem_floerPlanes (ℓ := 3) (hKs.of_le (by norm_num))
+    (hKt.of_le (by norm_num)) hJ hv
+  -- The perturbation is that of the positive plane beyond the radius `exp (2π max T₀ 2)`.
+  obtain ⟨hKP, hF, hE⟩ :=
+    eq_perturbation_and_isComplexLinearMap_and_setLIntegral_ne_top_of_mem_floerPlanes hKH hv
+  exact ω.memLp_floerConformalJetCoeff_of_pssPlane_perturbation hH hHs hL hB hJe hJeper hJet
+    (fun z ↦ (hJ.of_le (by norm_num)).contDiffAt (x := (z, v z)))
+    (fun _ ↦ positive.apply_eq_of_forall_realChart_cylindricalEndLift_eq
+      fun ζ hζ ↦ hJeq ζ ((le_max_left _ _).trans (by simpa using hζ.le)))
+    hv₁ hv₃.contDiffOn (fun z _ ↦ apply_mem_of_mem_floerPlanes hv z) hF hE hnd
+    (fun _ ↦ (hKs.of_le (by norm_num)).contDiffAt)
+    (fun _ ↦ (hKt.of_le (by norm_num)).contDiffAt) (fun z hz ↦ funext fun x ↦ by rw [hKP z hz])
+    (fun z hz ↦ funext fun x ↦ by rw [hKP z hz])
 
 end SymplecticForm
 

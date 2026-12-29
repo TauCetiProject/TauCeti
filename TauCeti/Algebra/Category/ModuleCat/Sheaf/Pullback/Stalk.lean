@@ -377,7 +377,8 @@ theorem pullbackStalkEquiv_naturality {G' : SheafOfModules.{u} (ringCatSheaf �
   refine LinearMap.ext fun t ↦ ?_
   induction t using TensorProduct.inductionOn with
   | tmul a s => exact pullbackStalkEquiv_naturality_apply φ G y g a s
-  | add t t' ht ht' => rw [map_add, map_add, ht, ht']
+  | add t t' ht ht' =>
+    exact (map_add _ t t').trans ((congrArg₂ (· + ·) ht ht').trans (map_add _ t t').symm)
 
 /-- `pullbackStalkEquiv_naturality` as an equality of functions. -/
 private theorem coe_pullbackStalkEquiv_naturality {G' : SheafOfModules.{u} (ringCatSheaf 𝒪X)}
@@ -388,9 +389,7 @@ private theorem coe_pullbackStalkEquiv_naturality {G' : SheafOfModules.{u} (ring
       PresheafOfModules.stalkMapCommRing (S := 𝒪Y.obj) y
           ((pullback φ).map g).val ∘ pullbackStalkEquiv φ G y := by
   let := stalkAlgebra φ y
-  have h := congr(⇑$(pullbackStalkEquiv_naturality φ G y g))
-  rwa [LinearMap.coe_comp, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.coe_toLinearMap] at h
+  exact congr(⇑$(pullbackStalkEquiv_naturality φ G y g))
 
 /-- The stalk map of `f^* g` at `y` is injective exactly when the base change to `𝒪_{Y,y}` of the
 stalk map of `g` at `f y` is, since `pullbackStalkEquiv` identifies the two maps
@@ -404,7 +403,8 @@ theorem injective_stalkMapCommRing_pullback_map_iff
         (PresheafOfModules.stalkMapCommRing (S := 𝒪X.obj) (f y) g.val)) := by
   let := stalkAlgebra φ y
   rw [← EquivLike.injective_comp (pullbackStalkEquiv φ G y),
-    ← coe_pullbackStalkEquiv_naturality, EquivLike.comp_injective]
+    ← coe_pullbackStalkEquiv_naturality]
+  exact EquivLike.comp_injective _ (pullbackStalkEquiv φ G' y)
 
 /-- The stalk map of `f^* g` at `y` is bijective exactly when the base change to `𝒪_{Y,y}` of the
 stalk map of `g` at `f y` is, since `pullbackStalkEquiv` identifies the two maps
@@ -418,7 +418,8 @@ theorem bijective_stalkMapCommRing_pullback_map_iff
         (PresheafOfModules.stalkMapCommRing (S := 𝒪X.obj) (f y) g.val)) := by
   let := stalkAlgebra φ y
   rw [← EquivLike.bijective_comp (pullbackStalkEquiv φ G y),
-    ← coe_pullbackStalkEquiv_naturality, EquivLike.comp_bijective]
+    ← coe_pullbackStalkEquiv_naturality]
+  exact EquivLike.comp_bijective _ (pullbackStalkEquiv φ G' y)
 
 /-- The canonical map `G_{f(y)} → (f^* G)_y` is natural in the `𝒪_X`-module `G`. -/
 theorem toPullbackStalk_naturality_apply {G' : SheafOfModules.{u} (ringCatSheaf 𝒪X)} (g : G ⟶ G')

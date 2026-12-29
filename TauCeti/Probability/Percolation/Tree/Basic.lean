@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tree.Cutset
+public import TauCeti.Data.List.CommonPrefix
 public import TauCeti.Probability.Distributions.SetBernoulli
+public import TauCeti.Probability.Percolation.CriticalParameter
 public import TauCeti.Probability.StochasticOrder.UpperSets
 
 import TauCeti.Data.List.Prefix.Finset
@@ -20,11 +22,12 @@ non-root vertices of `T`. In Bernoulli(`p`) bond percolation each edge is open w
 independently: the configuration is Mathlib's Bernoulli random set of the non-root vertices.
 
 The open cluster of the root is the set of vertices all of whose non-root prefixes are open, and
-the percolation probability `θ_T(p)` is the probability that this cluster is infinite. These are
-the tree analogues of `TauCeti.bondPercolation` and `TauCeti.percolationProb` on `ℤ^d`. Since the
-open cluster is closed under prefixes, it is infinite exactly when it reaches every depth; this
-gives measurability of the event and the approximation of `θ_T(p)` by the probabilities of reaching
-depth `n`, which only depend on the generation `n` of `T`.
+the percolation probability `θ_T(p)` is the probability that this cluster is infinite. The critical
+probability `p_c(T)` is the supremum of the parameters with `θ_T(p) = 0`. These are the tree
+analogues of `TauCeti.bondPercolation`, `TauCeti.percolationProb` and `TauCeti.criticalProb` on
+`ℤ^d`. Since the open cluster is closed under prefixes, it is infinite exactly when it reaches every
+depth; this gives measurability of the event and the approximation of `θ_T(p)` by the probabilities
+of reaching depth `n`, which only depend on the generation `n` of `T`.
 
 ## Main definitions
 
@@ -34,11 +37,15 @@ depth `n`, which only depend on the generation `n` of `T`.
 * `TauCeti.LocallyFiniteTree.reachLevel T n`: the event that the open cluster of the root has a
   vertex of depth `n`.
 * `TauCeti.LocallyFiniteTree.percolationProb T p`: the percolation probability `θ_T(p)`.
+* `TauCeti.LocallyFiniteTree.criticalProb T`: the critical probability `p_c(T)`.
 
 ## Main statements
 
 * `TauCeti.LocallyFiniteTree.infinite_rootCluster_iff`: the open cluster is infinite exactly when
   it reaches every depth.
+* `TauCeti.LocallyFiniteTree.percolationLaw_setOf_mem_rootCluster_and_mem`: two vertices `x` and
+  `y` are both joined to the root by open paths with probability `p ^ (|x| + |y| - |x ∧ y|)`, where
+  `|x ∧ y|` is the length of their longest common prefix.
 * `TauCeti.LocallyFiniteTree.percolationLaw_setOf_mem_rootCluster`: a vertex `x` is joined to the
   root by an open path with probability `p ^ |x|`.
 * `TauCeti.LocallyFiniteTree.stochasticLE_percolationLaw`,
@@ -54,6 +61,9 @@ depth `n`, which only depend on the generation `n` of `T`.
   `θ_T(1) = 1` on an infinite one.
 * `TauCeti.LocallyFiniteTree.ofReal_percolationProb_le_tsum`: the first-moment bound
   `θ_T(p) ≤ ∑_{x ∈ C} p ^ |x|` for every cutset `C`.
+* `TauCeti.LocallyFiniteTree.percolationProb_eq_zero_of_lt_criticalProb`,
+  `TauCeti.LocallyFiniteTree.percolationProb_pos_of_criticalProb_lt`: `θ_T(p) = 0` below `p_c(T)`
+  and `0 < θ_T(p)` above it.
 
 ## References
 
@@ -227,25 +237,48 @@ theorem isUpperSet_setOf_infinite_rootCluster :
 
 /-! ### Connection probabilities and the first-moment bound -/
 
+/-- Two vertices `x` and `y` are both joined to the root by open paths with probability
+`p ^ (|x| + |y| - |x ∧ y|)`, where `|x ∧ y|` is the length of their longest common prefix. -/
+theorem percolationLaw_setOf_mem_rootCluster_and_mem (p : I) (hx : T.IsVertex x)
+    (hy : T.IsVertex y) :
+    T.percolationLaw p {ω | x ∈ T.rootCluster ω ∧ y ∈ T.rootCluster ω} =
+      (toNNReal p : ℝ≥0∞) ^ (x.length + y.length - x.commonPrefixLength y) := by
+  set F := (Finset.Icc 1 x.length).image x.take ∪ (Finset.Icc 1 y.length).image y.take
+  have hset : {ω : Set (List ℕ) | x ∈ T.rootCluster ω ∧ y ∈ T.rootCluster ω} =
+      {ω | (F : Set (List ℕ)) ⊆ ω} := by
+    ext ω
+    simp only [Set.mem_ofPred_eq, mem_rootCluster, hx, hy, true_and, Set.subset_def,
+      Finset.mem_coe, F, Finset.mem_union, List.mem_image_take_Icc_one_length, or_imp, forall_and,
+      and_imp]
+  have hsub : (F : Set (List ℕ)) ⊆ {z | T.IsVertex z ∧ z ≠ []} := fun z hz ↦ by
+    rcases Finset.mem_union.1 (Finset.mem_coe.1 hz) with hz | hz <;>
+      have hz := List.mem_image_take_Icc_one_length.1 hz
+    · exact ⟨hx.of_prefix hz.1, hz.2⟩
+    · exact ⟨hy.of_prefix hz.1, hz.2⟩
+  rw [hset, percolationLaw_def, setBernoulli_setOf_subset p hsub, Finset.card_union,
+    List.card_image_take_inter_image_take, List.card_image_take_Icc_one_length,
+    List.card_image_take_Icc_one_length]
+
+/-- Two vertices `x` and `y` are both joined to the root by open paths with probability
+`p ^ (|x| + |y| - |x ∧ y|)`, where `|x ∧ y|` is the length of their longest common prefix. -/
+theorem percolationLaw_real_setOf_mem_rootCluster_and_mem (p : I) (hx : T.IsVertex x)
+    (hy : T.IsVertex y) :
+    (T.percolationLaw p).real {ω | x ∈ T.rootCluster ω ∧ y ∈ T.rootCluster ω} =
+      (p : ℝ) ^ (x.length + y.length - x.commonPrefixLength y) := by
+  rw [measureReal_def, percolationLaw_setOf_mem_rootCluster_and_mem p hx hy]
+  simp
+
 /-- A vertex `x` is joined to the root by an open path with probability `p ^ |x|`. -/
 theorem percolationLaw_setOf_mem_rootCluster (p : I) (hx : T.IsVertex x) :
     T.percolationLaw p {ω | x ∈ T.rootCluster ω} = (toNNReal p : ℝ≥0∞) ^ x.length := by
-  set F := (Finset.Icc 1 x.length).image x.take
-  have hset : {ω : Set (List ℕ) | x ∈ T.rootCluster ω} = {ω | (F : Set (List ℕ)) ⊆ ω} := by
-    ext ω
-    simp only [Set.mem_ofPred_eq, mem_rootCluster, hx, true_and, Set.subset_def,
-      Finset.mem_coe, F, List.mem_image_take_Icc_one_length, and_imp]
-  have hsub : (F : Set (List ℕ)) ⊆ {y | T.IsVertex y ∧ y ≠ []} := fun y hy ↦
-    have hy := List.mem_image_take_Icc_one_length.1 hy
-    ⟨hx.of_prefix hy.1, hy.2⟩
-  rw [hset, percolationLaw_def, setBernoulli_setOf_subset p hsub,
-    List.card_image_take_Icc_one_length]
+  simpa only [and_self, List.commonPrefixLength_self, Nat.add_sub_cancel] using
+    percolationLaw_setOf_mem_rootCluster_and_mem p hx hx
 
 /-- A vertex `x` is joined to the root by an open path with probability `p ^ |x|`. -/
 theorem percolationLaw_real_setOf_mem_rootCluster (p : I) (hx : T.IsVertex x) :
     (T.percolationLaw p).real {ω | x ∈ T.rootCluster ω} = (p : ℝ) ^ x.length := by
-  rw [measureReal_def, percolationLaw_setOf_mem_rootCluster p hx]
-  simp
+  simpa only [and_self, List.commonPrefixLength_self, Nat.add_sub_cancel] using
+    percolationLaw_real_setOf_mem_rootCluster_and_mem p hx hx
 
 /-! ### The percolation probability -/
 
@@ -384,5 +417,54 @@ theorem ofReal_percolationProb_le_tsum (p : I) {C : Set (List ℕ)} (hC : T.IsCu
   refine (measure_mono hsub).trans <| (measure_iUnion_le _).trans <|
     tsum_le_tsum fun x ↦ ?_
   rw [percolationLaw_setOf_mem_rootCluster p (hC.isVertex x.property)]
+
+/-! ### The critical probability -/
+
+variable (T) in
+/-- The critical probability `p_c(T)`: the supremum of the parameters `p ∈ [0, 1]` with
+`θ_T(p) = 0`. -/
+noncomputable def criticalProb : ℝ :=
+  criticalParam T.percolationProb
+
+variable (T) in
+theorem criticalProb_def :
+    T.criticalProb = sSup (Subtype.val '' {p : I | T.percolationProb p = 0}) :=
+  criticalParam_def _
+
+/-- Every parameter with `θ_T(p) = 0` is at most `p_c(T)`. -/
+theorem le_criticalProb {p : I} (hp : T.percolationProb p = 0) : (p : ℝ) ≤ T.criticalProb :=
+  le_criticalParam hp
+
+/-- `p_c(T)` is at most every bound on the parameters with `θ_T(p) = 0`. -/
+theorem criticalProb_le {a : ℝ} (h : ∀ p : I, T.percolationProb p = 0 → (p : ℝ) ≤ a) :
+    T.criticalProb ≤ a :=
+  criticalParam_le T.percolationProb_zero h
+
+variable (T) in
+/-- The critical probability is nonnegative. -/
+theorem criticalProb_nonneg : 0 ≤ T.criticalProb :=
+  criticalParam_nonneg _
+
+variable (T) in
+/-- The critical probability is at most one. -/
+theorem criticalProb_le_one : T.criticalProb ≤ 1 :=
+  criticalParam_le_one _
+
+/-- Below the critical probability the open cluster of the root is almost surely finite: if
+`p < p_c(T)` then `θ_T(p) = 0`. -/
+theorem percolationProb_eq_zero_of_lt_criticalProb {p : I} (hp : (p : ℝ) < T.criticalProb) :
+    T.percolationProb p = 0 :=
+  eq_zero_of_lt_criticalParam T.percolationProb_mono T.percolationProb_zero hp
+
+/-- Above the critical probability the open cluster of the root is infinite with positive
+probability: if `p_c(T) < p` then `0 < θ_T(p)`. -/
+theorem percolationProb_pos_of_criticalProb_lt {p : I} (hp : T.criticalProb < p) :
+    0 < T.percolationProb p :=
+  pos_of_criticalParam_lt T.percolationProb_mono T.percolationProb_zero hp
+
+/-- On a finite tree `θ_T` vanishes identically, so `p_c(T) = 1`. -/
+theorem criticalProb_eq_one_of_isFinite (hT : T.IsFinite) : T.criticalProb = 1 :=
+  T.criticalProb_le_one.antisymm <| by
+    simpa using le_criticalProb (percolationProb_eq_zero_of_isFinite hT 1)
 
 end TauCeti.LocallyFiniteTree

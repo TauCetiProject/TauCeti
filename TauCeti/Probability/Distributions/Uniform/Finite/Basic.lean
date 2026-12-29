@@ -31,7 +31,8 @@ are in `TauCeti.Probability.Distributions.Uniform.Quantile`.
 * `Finset.support_uniformOn_coe_finset`: in a T₁ space, the topological support of a finite
   uniform law is its finite set.
 * `Finset.uniformOn_univ_real_finset`: finite-type uniform masses are normalized cardinalities.
-* `TauCeti.Probability.uniformOn_univ_singleton_ne_zero`: the uniform law on a finite type charges
+* `TauCeti.Probability.uniformOn_univ_singleton_ne_zero` and
+  `TauCeti.Probability.uniformOn_univ_real_singleton_pos`: the uniform law on a finite type charges
   every point.
 * `TauCeti.Probability.uniformOn_toReal`: the uniform law on any set `S` gives an event `T` the mass
   `|S ∩ T| / |S|`; `TauCeti.Probability.uniformOn_compl_self`: it gives `Sᶜ` zero mass.
@@ -190,6 +191,13 @@ theorem uniformOn_univ_singleton_ne_zero [Finite α] (a : α) :
   rw [uniformOn_univ]
   exact ENNReal.div_ne_zero.2
     ⟨Measure.count_ne_zero (Set.singleton_nonempty a), ENNReal.natCast_ne_top _⟩
+
+omit [MeasurableSingletonClass α] in
+/-- The uniform law on a finite type gives every point positive real-valued mass, for an arbitrary
+σ-algebra on the type. -/
+theorem uniformOn_univ_real_singleton_pos [Finite α] (a : α) :
+    0 < (uniformOn (Set.univ : Set α)).real {a} :=
+  ENNReal.toReal_pos (uniformOn_univ_singleton_ne_zero a) (measure_ne_top _ _)
 
 /-- The real-valued mass of an event under a uniform measure is the ratio of its cardinality to
 the cardinality of the sampling set. This also covers the zero measure when the sampling set is

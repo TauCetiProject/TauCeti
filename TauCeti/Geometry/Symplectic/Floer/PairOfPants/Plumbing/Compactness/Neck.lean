@@ -1094,6 +1094,7 @@ theorem exists_pos_forall_exists_strictMono_levels_plumbedPerturbation_neck
   obtain ⟨δ, hδ, ℓ, hℓ, κ, hκ, hlev⟩ :=
     exists_pos_forall_exists_strictMono_levels_of_floer_Ioo hω hH hHper hJn hJper he he_inj hde
       hJt hnd
+  replace hlev := hlev hδ le_rfl le_rfl
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun L u J E₀ hL hL' hu hfl hJ hE0 hE ↦ ?_⟩
   -- The readings `uₖ ∘ φ'_q` are Floer bands of `H_q(t) dt` and `J_t` on `3 < s < Lₖ - 3`, with
   -- energy at most `E₀` there.
@@ -1235,6 +1236,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_plumbedPertu
   obtain ⟨δ, hδ, ℓ, hℓ, κ, hκ, hlev⟩ :=
     exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_floer_Ioo hω hH hHper hJn
       hJper hJ₀ he he_inj hde hJt hnd
+  replace hlev := hlev hδ le_rfl le_rfl
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun L u J E₀ hL hL' hu hfl hJ hE0 hE ↦ ?_⟩
   -- The readings `uₖ ∘ φ'_q` are Floer bands of `H_q(t) dt` and `J_t` on `3 < s < Lₖ - 3`, with
   -- energy at most `E₀` there.

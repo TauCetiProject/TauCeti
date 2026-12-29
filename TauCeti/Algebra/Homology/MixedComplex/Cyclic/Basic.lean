@@ -34,6 +34,7 @@ complex `HomologicalComplex₂.total` is not used; the coproduct is formed direc
 * `TauCeti.MixedComplex.cyclic`: the cyclic complex `CC(M)`, a chain complex indexed by `ℤ`, in a
   preadditive category with coproducts indexed by `ℕ`.
 * `TauCeti.MixedComplex.cyclicDesc`: the morphism out of `CC(M)_n` with given columns.
+* `TauCeti.MixedComplex.isColimitCyclicCofan`: `CC(M)_n` is the coproduct of its columns.
 * `TauCeti.MixedComplex.cyclicMap`: the chain map induced by a morphism of mixed complexes.
 * `TauCeti.MixedComplex.cyclicFunctor`: `CC` as a functor to chain complexes.
 * `TauCeti.MixedComplex.toCyclic`: the inclusion of the `u ^ 0`-column, `(M, b) ⟶ CC(M)`.
@@ -137,6 +138,11 @@ noncomputable def cyclicDesc (n : ℤ) {Z : C} (φ : ∀ i : ℕ, M.complex.X (n
 lemma cyclicι_cyclicDesc (n : ℤ) {Z : C} (φ : ∀ i : ℕ, M.complex.X (n - 2 * i) ⟶ Z) (i : ℕ) :
     M.cyclicι n i ≫ M.cyclicDesc n φ = φ i :=
   Sigma.ι_comp_desc _ _
+
+/-- The column inclusions exhibit `CC(M)_n` as the coproduct of the columns `M_{n - 2 i}`. -/
+noncomputable def isColimitCyclicCofan (n : ℤ) :
+    IsColimit (Cofan.mk (M.cyclic.X n) (M.cyclicι n)) :=
+  coproductIsCoproduct fun i : ℕ ↦ M.complex.X (n - 2 * i)
 
 /-- Transporting along an equality of degrees commutes with the inclusion of a column. -/
 @[reassoc]

@@ -71,10 +71,8 @@ theorem smallEtaleCoverMap_comp
     Functor.isoWhiskerRight ψ (p''.smallEtalePullback AddCommGrpCat.{u})
   have he : (g' ≫ g).smallEtalePullbackSquareIso p (h' ≫ h) p'' AddCommGrpCat.{u} w'' =
       Functor.isoWhiskerLeft (p.smallEtalePullback AddCommGrpCat.{u})
-        (h'.smallEtalePullbackComp h AddCommGrpCat.{u}) ≪≫ e₂ := by
-    ext F
-    simp [e₂, ψ, e, e',
-      smallEtalePullbackSquareIso_hom_app_comp AddCommGrpCat.{u} p p' p'' g h w g' h' w' w'']
+        (h'.smallEtalePullbackComp h AddCommGrpCat.{u}) ≪≫ e₂ :=
+    smallEtalePullbackSquareIso_paste AddCommGrpCat.{u} p p' p'' g h w g' h' w'
   have hεG : ((g' ≫ g).smallEtalePullbackConstantSheafIso AddCommGrpCat.{u} M).symm =
       ((g'.smallEtalePullbackConstantSheafIso AddCommGrpCat.{u} M).symm ≪≫
         (g'.smallEtalePullback AddCommGrpCat.{u}).mapIso

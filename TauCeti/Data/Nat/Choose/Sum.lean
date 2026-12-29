@@ -68,6 +68,8 @@ coefficient one, so it splits off as `fₙ`.
   `1 + m * ∑ k ∈ range (n + 1), (k + m).choose m ≤ (n + 1) * (n + 1 + m).choose m`.
 * `Nat.sum_range_add_one_eq_choose_two`: Gauss's sum in binomial form,
   `∑ j ∈ range n, (j + 1) = (n + 1).choose 2`.
+* `Nat.sum_range_sub_le_choose_two`: the truncated sum bound
+  `∑ j ∈ range n, (m - j) ≤ (m + 1).choose 2` for any number `n` of terms.
 * `Int.sum_range_neg_one_pow_mul_choose_sub`: the partial alternating sum read from its last term,
   `∑_{i < k} (-1)ⁱ (n choose k - i - 1) = (n - 1 choose k - 1)` for `n, k ≥ 1`.
 * `Nat.sum_range_choose_right`: the hockey-stick identity over an initial segment,
@@ -156,6 +158,20 @@ theorem sum_range_add_one_eq_choose_two (n : ℕ) :
     ∑ j ∈ range n, (j + 1) = (n + 1).choose 2 := by
   rw [choose_two_right, ← sum_range_id, sum_range_succ']
   simp
+
+/-- The sum `m + (m - 1) + ⋯` with any number of terms, truncated at `0`, is at most
+`m (m + 1) / 2`. -/
+theorem sum_range_sub_le_choose_two (n m : ℕ) :
+    ∑ j ∈ range n, (m - j) ≤ (m + 1).choose 2 := by
+  induction n generalizing m with
+  | zero => simp
+  | succ n ih =>
+    rw [sum_range_succ']
+    cases m with
+    | zero => simp
+    | succ m =>
+      rw [choose_succ_succ' (m + 1) 1, choose_one_right, Nat.add_comm]
+      simpa using ih m
 
 /-- **The hockey-stick identity over an initial segment**: `∑_{j < n} C(j, k) = C(n, k + 1)`.
 Mathlib's `Nat.sum_Icc_choose` sums over `k ≤ j ≤ n` instead. -/
