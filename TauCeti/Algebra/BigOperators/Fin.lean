@@ -94,10 +94,11 @@ In a commutative group with zero, the product of the first `m` quotients `f (j +
 is `f m / f 0` if `f` does not vanish from `0` through `m` (`Fin.prod_castLE_div₀`).
 These identities are used to recover and prescribe parameters of bidiagonal products.
 
-A product over the pairs `Fin 2 → α` is the double product over their two entries, and a
-product over the triples `Fin 3 → α` is the triple product over their three entries. More
-generally, a product over the tuples on `Fin (n + 1)` splits off their first entry
-(`Fintype.prod_piFinSucc`), or the entry at any position `i`
+A product over the pairs `Fin 2 → α` is the double product over their two entries, a product over
+the triples `Fin 3 → α` is the triple product over their three entries, and a product over the
+quadruples `Fin 4 → α` is the fourfold product over their four entries. More generally, a product
+over the tuples on `Fin (n + 1)` splits off their first entry (`Fintype.prod_piFinSucc`), or
+the entry at any position `i`
 (`Fintype.prod_piFinSuccAbove`, adapted and generalized from
 https://github.com/TauCetiProject/TauCeti/pull/51071 by @AprilCrystal). A product
 (or sum) over `Fin R × Fin S` with reversed second coordinate `S - 1 - j` reindexes as a double
@@ -691,6 +692,16 @@ theorem prod_piFinSucc {n : ℕ} {α : Fin (n + 1) → Type*} [∀ i, Fintype (�
     ∏ w, f w = ∏ a : α 0, ∏ v : ∀ i : Fin n, α i.succ, f (Fin.cons a v) := by
   rw [← (Fin.consEquiv α).prod_comp, prod_prod_type]
   simp [Fin.consEquiv_apply]
+
+/-- **A product over the quadruples `Fin 4 → α`** is the fourfold product over their four
+entries. -/
+@[to_additive /-- **A sum over the quadruples `Fin 4 → α`** is the fourfold sum over their four
+entries. -/]
+theorem prod_finFourArrow {α M : Type*} [Fintype α] [CommMonoid M] (f : (Fin 4 → α) → M) :
+    ∏ w, f w = ∏ p, ∏ q, ∏ r, ∏ s, f ![p, q, r, s] := by
+  rw [prod_piFinSucc]
+  refine Finset.prod_congr rfl fun p _ ↦ ?_
+  simpa only [Matrix.Fin.cons_vecCons] using prod_finThreeArrow fun v ↦ f (Fin.cons p v)
 
 open Finset in
 /-- Count the tuples `ω : ∀ i : Fin (n + 1), α i` with `P ω` by their first entry. -/

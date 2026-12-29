@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Fourier.ZMod.Pi
 public import TauCeti.LinearAlgebra.Monomial
 public import TauCeti.Probability.LatticeFieldTheory.Correlation
 
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 
 /-!
@@ -21,8 +22,9 @@ Hamiltonian is `-J ∑ₓ ∑ⱼ φ_x φ_{x + e_j}`. For `L ≥ 2` it is `J` on 
 `L = 1`, where `x + e_j = x - e_j`, it is `2 J`.
 
 The Gibbs measure of this coupling is invariant under the translations of the torus and under the
-signed permutations of the coordinates. For an even single-site measure it is also invariant under
-the spin flip `φ ↦ -φ`, by the instance `isNegInvariant_gibbsMeasure` for every coupling.
+signed permutations of the coordinates. For an even and σ-finite single-site measure it is also
+invariant under the spin flip `φ ↦ -φ`, by the instance `isNegInvariant_gibbsMeasure` for every
+coupling.
 
 A point `k` of the torus also stands for the dual point `p = (π / L) k`. The symbol of the lattice
 Laplacian there is `E(p) = 2 ∑ⱼ (1 - cos pⱼ)`. The discrete Fourier transform `ZMod.piDFT`
@@ -94,8 +96,7 @@ theorem torusCoupling_add_right (J : ℝ) (a x y : Fin d → ZMod (2 * L)) :
   have h (x y : Fin d → ZMod (2 * L)) (j : Fin d) :
       y + a = x + a + Pi.single j 1 ↔ y = x + Pi.single j 1 := by
     rw [add_right_comm, add_left_inj]
-  rw [torusCoupling_mk, torusCoupling_mk, filter_congr fun j _ ↦ h x y j,
-    filter_congr fun j _ ↦ h y x j]
+  simp only [torusCoupling_mk, h]
 
 /-- The periodic coupling does not change when both sites are moved by a signed permutation of the
 coordinates. -/
@@ -121,8 +122,9 @@ theorem torusCoupling_monomialEquiv (J : ℝ) {u : Fin d → (ZMod (2 * L))ˣ}
         ∑ i, if b = a + Pi.single i (u i : ZMod (2 * L)) then 1 else 0 := by
     rw [natCast_card_filter, ← Equiv.sum_comp σ]
     exact sum_congr rfl fun i _ ↦ if_congr (hiff a b i) rfl rfl
-  rw [torusCoupling_mk, torusCoupling_mk, hcount, hcount, natCast_card_filter,
-    natCast_card_filter, ← sum_add_distrib, ← sum_add_distrib]
+  -- Count the bonds in both couplings, then compare them direction by direction.
+  simp only [torusCoupling_mk, hcount]
+  simp only [natCast_card_filter, ← sum_add_distrib]
   congr 1
   refine sum_congr rfl fun i _ ↦ ?_
   rcases hu i with h | h
@@ -141,6 +143,7 @@ private theorem single_one_ne_zero (j : Fin d) :
   exact Pi.single_ne_zero_iff.mpr one_ne_zero
 
 /-- The periodic coupling vanishes on the diagonal. -/
+@[simp high]
 theorem torusCoupling_self (J : ℝ) (x : Fin d → ZMod (2 * L)) :
     torusCoupling d L J s(x, x) = 0 := by
   have h : ({j : Fin d | x = x + Pi.single j 1} : Finset (Fin d)) = ∅ :=
@@ -170,6 +173,7 @@ theorem torusCoupling_add_single_of_two_le (hL : 2 ≤ L) (J : ℝ) (x : Fin d �
 
 /-- For `L = 1`, where `x + e_j = x - e_j`, the periodic coupling of strength `J` is `2 J` on each
 pair of neighbours. -/
+@[simp high]
 theorem torusCoupling_one_add_single (J : ℝ) (x : Fin d → ZMod (2 * 1)) (j : Fin d) :
     torusCoupling d 1 J s(x, x + Pi.single j 1) = 2 * J := by
   -- Adding `e_i` is subtracting it, so the two counts agree.
@@ -189,10 +193,9 @@ private theorem sum_sum_card_mul (φ : (Fin d → ZMod (2 * L)) → ℝ) :
     ∑ x, ∑ y, (#{j : Fin d | y = x + Pi.single j 1} : ℝ) * (φ x * φ y) =
       ∑ x, ∑ j, φ x * φ (x + Pi.single j 1) := by
   refine sum_congr rfl fun x _ ↦ ?_
-  simp only [natCast_card_filter, sum_mul, ite_mul, one_mul, zero_mul]
-  rw [sum_comm]
-  refine sum_congr rfl fun j _ ↦ ?_
-  simp only [sum_ite_eq', mem_univ, ite_true]
+  have h := sum_card_filter_nsmul_eq_sum_comp (s := univ) (t := univ)
+    (g := fun j : Fin d ↦ x + Pi.single j 1) (fun _ _ ↦ mem_univ _) fun y ↦ φ x * φ y
+  simpa only [nsmul_eq_mul, eq_comm] using h
 
 /-- **The periodic Hamiltonian.** It is `-J ∑ₓ ∑ⱼ φ_x φ_{x + e_j}`, with one bond for each site and
 direction. -/

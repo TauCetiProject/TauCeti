@@ -20,6 +20,9 @@ import TauCeti.Data.Fin.PartialProd
 /-!
 # Finite sums of integers
 
+A sum over the group `ℤˣ` of integer units is the sum of the values at `1` and `-1`
+(`Int.sum_univ_units`, multiplicatively `Int.prod_univ_units`).
+
 A finite sum of integer units over a finset is the cardinality of the finset minus twice the number
 of terms equal to `-1` (`Finset.sum_units_eq_card_sub_two_mul_card_filter`), and equally the number
 of terms equal to `1` minus the number of terms equal to `-1`
@@ -117,6 +120,12 @@ end Fin
 
 namespace Int
 
+/-- A product over the integer units is the product of the values at `1` and `-1`. -/
+@[to_additive sum_univ_units /-- A sum over the integer units is the sum of the values at `1` and
+`-1`. -/]
+theorem prod_univ_units {M : Type*} [CommMonoid M] (f : ℤˣ → M) : ∏ u, f u = f 1 * f (-1) := by
+  rw [UnitsInt.univ, Finset.prod_pair (by decide)]
+
 /-- The sum of a family of integer units over a finite type is the number of indices at which it
 is `1` minus the number of indices at which it is `-1`. -/
 theorem finsum_units_eq_ncard_sub_ncard {ι : Type*} [Finite ι] (s : ι → ℤˣ) :
@@ -132,7 +141,7 @@ theorem sum_units_pow_card_filter_eq_one_add_pow {ι R : Type*} [Fintype ι] [De
     ∑ s : ι → ℤˣ, x ^ (Finset.univ.filter fun i ↦ s i = 1).card =
       (1 + x) ^ Fintype.card ι := by
   have h : ∑ u : ℤˣ, (if u = 1 then x else 1) = 1 + x := by
-    rw [UnitsInt.univ, Finset.sum_pair (by decide)]
+    rw [sum_univ_units]
     have hne : (-1 : ℤˣ) ≠ 1 := by decide
     simp [hne, add_comm]
   rw [← Finset.card_univ, ← Finset.prod_const (s := (Finset.univ : Finset ι)), ← h,

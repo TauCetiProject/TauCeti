@@ -9,11 +9,10 @@ public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.LatticeFieldTheory.Torus.StructureFactor
 
 import TauCeti.Algebra.BigOperators.Fin
-import TauCeti.Algebra.Ring.Int.Units
+import TauCeti.Algebra.BigOperators.Ring.Int
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Examples.Probability.LatticeFieldTheory.IsingBlock
-import TauCeti.Probability.LatticeFieldTheory.Ising.Basic
 
 /-!
 # Ising spins on the smallest one-dimensional tori
@@ -47,34 +46,34 @@ theorem torusSymbol_natCast (d L : ℕ) [NeZero L] :
     Fintype.card_fin, nsmul_eq_mul]
   ring
 
-/-- The two-point function of a Gibbs measure after relabelling the sites. -/
-private theorem integral_mul_gibbsMeasure_comp_equiv {V W : Type*} [Fintype V] [DecidableEq V]
-    [Fintype W] [DecidableEq W] (e : W ≃ V) (J : Sym2 V → ℝ) (ρ : Measure ℝ) (x y : W) :
-    ∫ σ, σ x * σ y ∂gibbsMeasure (J ∘ Sym2.map e) ρ =
-      ∫ φ, φ (e x) * φ (e y) ∂gibbsMeasure J ρ := by
-  rw [← gibbsMeasure_map_comp_equiv, integral_map (Measurable.aemeasurable (by fun_prop))
-    (Measurable.aestronglyMeasurable (by fun_prop))]
-  simp only [Function.comp_apply]
+variable {m n : ℕ} [NeZero m]
 
-/-- The square of an Ising spin has expectation `1`. -/
-private theorem integral_mul_self_gibbsMeasure {V : Type*} [Fintype V] [DecidableEq V]
-    (J : Sym2 V → ℝ) (x : V) : ∫ σ, σ x * σ x ∂gibbsMeasure J rademacherMeasure = 1 := by
-  have h : ∀ᵐ σ ∂gibbsMeasure J rademacherMeasure, σ x * σ x = 1 := by
-    filter_upwards [ae_gibbsMeasure_rademacherMeasure_mem_range J] with σ hσ
-    obtain ⟨s, hs⟩ := hσ
-    have hx : σ x = ((s x : ℤ) : ℝ) := (congrFun hs x).symm
-    rw [hx, Int.cast_units_mul_self]
-  rw [integral_congr_ae h, integral_const, probReal_univ, one_smul]
+/-- The `n` sites of a one-dimensional torus, as residues. The equality `m = n` lets the sites be
+indexed by a literal, such as `Fin 4` for `n = 2 * 2`. -/
+private def sites (h : m = n) : Fin m ≃+* (Fin 1 → ZMod n) :=
+  ((ZMod.finEquiv m).trans (ZMod.ringEquivCongr h)).trans
+    (RingEquiv.piUnique fun _ : Fin 1 ↦ ZMod n).symm
+
+open Fin.CommRing in
+private theorem sites_zero (h : m = n) : (sites h).toEquiv 0 = 0 :=
+  map_zero (sites h)
+
+open Fin.CommRing in
+private theorem sites_one (h : m = n) : (sites h).toEquiv 1 = Pi.single 0 1 := by
+  refine (map_one (sites h)).trans (funext fun i ↦ ?_)
+  rw [Subsingleton.elim i 0, Pi.single_eq_same, Pi.one_apply]
+
+open Fin.CommRing in
+private theorem sites_add_single (h : m = n) (i : Fin m) :
+    (sites h).toEquiv i + Pi.single 0 1 = (sites h).toEquiv (i + 1) := by
+  rw [← sites_one h]
+  exact (map_add (sites h) i 1).symm
 
 /-! ### Two sites: `d = 1` and `L = 1` -/
 
 /-- The two sites of the torus with `d = 1` and `L = 1`. -/
-private def twoSites : Fin 2 ≃ (Fin 1 → ZMod (2 * 1)) :=
-  (ZMod.finEquiv (2 * 1)).toEquiv.trans (Equiv.funUnique (Fin 1) (ZMod (2 * 1))).symm
-
-private theorem twoSites_zero : twoSites 0 = 0 := by decide
-
-private theorem twoSites_one : twoSites 1 = Pi.single 0 1 := by decide
+private abbrev twoSites : Fin 2 ≃ (Fin 1 → ZMod (2 * 1)) :=
+  (sites rfl).toEquiv
 
 /-- On two sites the periodic coupling is `2 J`, so the two-point function of Ising spins is
 `tanh (2 J)`. -/
@@ -83,9 +82,10 @@ theorem integral_mul_torusGibbs_one (J : ℝ) :
   have hJ : torusCoupling 1 1 J s(0, Pi.single 0 1) = 2 * J := by
     have h := torusCoupling_one_add_single (d := 1) J 0 0
     rwa [zero_add] at h
-  have h := IsingBlock.integral_mul_gibbsMeasure_fin_two (torusCoupling 1 1 J ∘ Sym2.map twoSites)
-  rwa [integral_mul_gibbsMeasure_comp_equiv, Function.comp_apply, Sym2.map_mk, twoSites_zero,
-    twoSites_one, hJ] at h
+  have h := IsingBlock.integral_mul_gibbsMeasure_fin_two
+    (torusCoupling 1 1 J ∘ Sym2.map twoSites)
+  rw [integral_gibbsMeasure_comp_equiv] at h
+  simpa only [Function.comp_apply, Sym2.map_mk, sites_zero, sites_one, hJ] using h
 
 /-- The structure factor of Ising spins on two sites is `1 + cos p tanh (2 J)` at `p = π k`. -/
 theorem structureFactor_one_one (J : ℝ) (k : Fin 1 → ZMod (2 * 1)) :
@@ -94,8 +94,8 @@ theorem structureFactor_one_one (J : ℝ) (k : Fin 1 → ZMod (2 * 1)) :
   have : Fact (1 < 2 * 1) := ⟨by norm_num⟩
   have hval : ((Pi.single 0 1 : Fin 1 → ZMod (2 * 1)) 0).val = 1 := by
     rw [Pi.single_eq_same, ZMod.val_one]
-  rw [structureFactor_def, ← twoSites.sum_comp, Fin.sum_univ_two, twoSites_zero, twoSites_one,
-    integral_mul_self_gibbsMeasure, integral_mul_torusGibbs_one]
+  rw [structureFactor_def, ← twoSites.sum_comp, Fin.sum_univ_two, sites_zero,
+    sites_one, integral_mul_self_gibbsMeasure_rademacherMeasure, integral_mul_torusGibbs_one]
   simp only [Fin.sum_univ_one, Pi.zero_apply, ZMod.val_zero, hval, Nat.cast_zero, Nat.cast_one,
     mul_zero, Real.cos_zero, mul_one, div_one]
 
@@ -115,17 +115,8 @@ theorem structureFactor_one_one_one (J : ℝ) :
 /-! ### The 4-cycle: `d = 1` and `L = 2` -/
 
 /-- The four sites of the torus with `d = 1` and `L = 2`. -/
-private def fourSites : Fin 4 ≃ (Fin 1 → ZMod (2 * 2)) :=
-  (ZMod.finEquiv (2 * 2)).toEquiv.trans (Equiv.funUnique (Fin 1) (ZMod (2 * 2))).symm
-
-private theorem fourSites_zero : fourSites 0 = 0 := by decide
-
-private theorem fourSites_one : fourSites 1 = Pi.single 0 1 := by decide
-
-private theorem fourSites_add_single (i : Fin 4) :
-    fourSites i + Pi.single 0 1 = fourSites (i + 1) := by
-  revert i
-  decide
+private abbrev fourSites : Fin 4 ≃ (Fin 1 → ZMod (2 * 2)) :=
+  (sites rfl).toEquiv
 
 /-- The periodic Hamiltonian on the 4-cycle. -/
 private theorem hamiltonian_fourSites (J : ℝ) (σ : Fin 4 → ℝ) :
@@ -145,16 +136,8 @@ private theorem hamiltonian_fourSites (J : ℝ) (σ : Fin 4 → ℝ) :
         hamiltonian_comp_equiv fourSites _ _
     _ = -(J * (σ 0 * σ 1 + σ 1 * σ 2 + σ 2 * σ 3 + σ 3 * σ 0)) := by
         rw [hamiltonian_torusCoupling, ← fourSites.sum_comp]
-        simp only [Fin.sum_univ_one, fourSites_add_single, Function.comp_apply,
+        simp only [Fin.sum_univ_one, sites_add_single, Function.comp_apply,
           Equiv.symm_apply_apply, Fin.sum_univ_four, h01, h12, h23, h30]
-
-private theorem sum_intUnits (f : ℤˣ → ℝ) : ∑ a, f a = f 1 + f (-1) := by
-  rw [UnitsInt.univ, sum_pair (show (1 : ℤˣ) ≠ -1 by decide)]
-
-private theorem sum_fin_four_arrow (f : (Fin 4 → ℤˣ) → ℝ) :
-    ∑ s, f s = ∑ a, ∑ b, ∑ c, ∑ d, f ![a, b, c, d] := by
-  rw [Fintype.sum_piFinSucc]
-  exact sum_congr rfl fun a _ ↦ Fintype.sum_finThreeArrow fun v ↦ f (Fin.cons a v)
 
 /-- The Boltzmann weight of the 4-cycle, expanded in the bonds. -/
 private theorem exp_neg_hamiltonian_fourSites (J : ℝ) (s : Fin 4 → ℤˣ) :
@@ -168,10 +151,11 @@ private theorem exp_neg_hamiltonian_fourSites (J : ℝ) (s : Fin 4 → ℤˣ) :
       ((s i : ℤ) : ℝ) * ((s j : ℤ) : ℝ) = -1 := by
     rw [← Int.cast_mul, ← Units.val_mul]
     rcases Int.units_eq_one_or (s i * s j) with h | h <;> rw [h] <;> simp
-  rw [hamiltonian_fourSites, neg_neg, mul_add, mul_add, mul_add, Real.exp_add, Real.exp_add,
-    Real.exp_add, Real.exp_mul_eq_cosh_add_mul_sinh (hs 0 1),
-    Real.exp_mul_eq_cosh_add_mul_sinh (hs 1 2), Real.exp_mul_eq_cosh_add_mul_sinh (hs 2 3),
-    Real.exp_mul_eq_cosh_add_mul_sinh (hs 3 0)]
+  have hbond (i j : Fin 4) : Real.exp (J * (((s i : ℤ) : ℝ) * ((s j : ℤ) : ℝ))) =
+      Real.cosh J + ((s i : ℤ) : ℝ) * ((s j : ℤ) : ℝ) * Real.sinh J :=
+    Real.exp_mul_eq_cosh_add_mul_sinh (hs i j) J
+  -- The weight is the product of the weights of the bonds.
+  simp only [← hbond, ← Real.exp_add, ← mul_add, hamiltonian_fourSites, neg_neg]
 
 /-- On the 4-cycle, neighbouring Ising spins have the two-point function `(t + t³) / (1 + t⁴)` with
 `t = tanh J`. -/
@@ -179,12 +163,12 @@ theorem integral_mul_torusGibbs_two (J : ℝ) :
     ∫ σ, σ 0 * σ (Pi.single 0 1) ∂torusGibbs 1 2 J rademacherMeasure =
       (Real.tanh J + Real.tanh J ^ 3) / (1 + Real.tanh J ^ 4) := by
   have hc : Real.cosh J ≠ 0 := (Real.cosh_pos J).ne'
-  have h := integral_mul_gibbsMeasure_comp_equiv fourSites (torusCoupling 1 2 J)
-    rademacherMeasure 0 1
-  rw [fourSites_zero, fourSites_one] at h
+  have h := integral_gibbsMeasure_comp_equiv (ρ := rademacherMeasure) fourSites
+    (torusCoupling 1 2 J) fun σ ↦ σ 0 * σ 1
+  simp only [Function.comp_apply, sites_zero, sites_one] at h
   rw [← h, integral_gibbsMeasure_rademacherMeasure]
-  simp only [exp_neg_hamiltonian_fourSites, ← Real.tanh_mul_cosh J, sum_fin_four_arrow,
-    sum_intUnits, smul_eq_mul]
+  simp only [exp_neg_hamiltonian_fourSites, ← Real.tanh_mul_cosh J, Fintype.sum_finFourArrow,
+    Int.sum_univ_units, smul_eq_mul]
   generalize Real.tanh J = t
   generalize Real.cosh J = c at hc ⊢
   -- The partition function is `16 c⁴ (1 + t⁴)`, and the numerator is `16 c⁴ (t + t³)`.

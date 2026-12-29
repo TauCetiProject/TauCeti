@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Probability.LatticeFieldTheory.Torus.Basic
 
-import Mathlib.MeasureTheory.Function.L2Space
-
 /-!
 # The structure factor of a lattice field on the discrete torus
 
@@ -70,31 +68,14 @@ theorem structureFactor_def (J : ℝ) (ρ : Measure ℝ) (k : Fin d → ZMod (2 
         ∫ φ, φ 0 * φ x ∂torusGibbs d L J ρ := by
   rw [structureFactor]
 
-/-- The real part of the character `x ↦ e((x · k) / 2L)` of the torus is `cos (p · x)` for
-`p = (π / L) k`. -/
-private theorem re_stdAddChar_dotProduct (x k : Fin d → ZMod (2 * L)) :
-    (ZMod.stdAddChar (x ⬝ᵥ k)).re =
-      Real.cos (Real.pi * (∑ j, ((k j).val : ℝ) * (x j).val) / L) := by
-  have hcast : x ⬝ᵥ k = ((∑ j, (k j).val * (x j).val : ℕ) : ZMod (2 * L)) := by
-    rw [dotProduct, Nat.cast_sum]
-    exact sum_congr rfl fun j _ ↦ by
-      rw [Nat.cast_mul, ZMod.natCast_zmod_val, ZMod.natCast_zmod_val, mul_comm (x j)]
-  have hsum : ∑ j, ((k j).val : ℝ) * (x j).val = ((∑ j, (k j).val * (x j).val : ℕ) : ℝ) := by
-    rw [Nat.cast_sum]
-    exact sum_congr rfl fun j _ ↦ (Nat.cast_mul _ _).symm
-  rw [hcast, hsum]
-  generalize ∑ j, (k j).val * (x j).val = n
-  have hexp : 2 * Real.pi * Complex.I * n / ((2 * L : ℕ) : ℂ) =
-      ((Real.pi * n / L : ℝ) : ℂ) * Complex.I := by
-    push_cast
-    ring
-  rw [ZMod.stdAddChar_apply, ZMod.toCircle_natCast, hexp, Complex.exp_ofReal_mul_I_re]
-
 /-- The structure factor with the real parts of the characters of the torus. -/
 private theorem structureFactor_eq_sum_re (J : ℝ) (ρ : Measure ℝ) (k : Fin d → ZMod (2 * L)) :
     structureFactor d L J ρ k =
       ∑ x, (ZMod.stdAddChar (x ⬝ᵥ k)).re * ∫ φ, φ 0 * φ x ∂torusGibbs d L J ρ := by
-  simp only [structureFactor_def, re_stdAddChar_dotProduct]
+  -- With the modulus `2 L`, the angle `2π v / N` is `π v / L`.
+  have h (v : ℝ) : 2 * Real.pi * v / ((2 * L : ℕ) : ℝ) = Real.pi * v / L := by
+    rw [Nat.cast_mul, Nat.cast_ofNat, mul_assoc, mul_div_mul_left _ _ two_ne_zero]
+  simp only [structureFactor_def, dotProduct_comm _ k, ZMod.re_stdAddChar_dotProduct, h]
 
 /-- **The structure factor is real.** The Fourier transform `∑ₓ e^{i p·x} ⟨φ_0 φ_x⟩` of the
 two-point function, with complex exponentials, is the real number `structureFactor d L J ρ k`. No
@@ -125,22 +106,6 @@ theorem structureFactor_neg (J : ℝ) (ρ : Measure ℝ) (k : Fin d → ZMod (2 
     structureFactor d L J ρ (-k) = structureFactor d L J ρ k := by
   simp only [structureFactor_eq_sum_re, dotProduct_neg, AddChar.map_neg_eq_conj, Complex.conj_re]
 
-/-- The squared modulus of the Fourier transform of a real configuration, as a double sum over the
-sites. -/
-private theorem norm_sq_piDFT_eq_sum (φ : (Fin d → ZMod (2 * L)) → ℝ) (k : Fin d → ZMod (2 * L)) :
-    ‖ZMod.piDFT (fun x ↦ (φ x : ℂ)) k‖ ^ 2 =
-      ∑ x, ∑ y, (ZMod.stdAddChar ((y - x) ⬝ᵥ k)).re * (φ x * φ y) := by
-  have h : ((‖ZMod.piDFT (fun x ↦ (φ x : ℂ)) k‖ ^ 2 : ℝ) : ℂ) =
-      ∑ x, ∑ y, ZMod.stdAddChar ((y - x) ⬝ᵥ k) * ((φ x * φ y : ℝ) : ℂ) := by
-    rw [Complex.ofReal_pow, ← Complex.mul_conj', ZMod.piDFT_apply, map_sum, sum_mul_sum]
-    refine sum_congr rfl fun x _ ↦ sum_congr rfl fun y _ ↦ ?_
-    rw [smul_eq_mul, smul_eq_mul, map_mul, Complex.conj_ofReal, ← AddChar.map_neg_eq_conj,
-      neg_neg, sub_dotProduct, sub_eq_add_neg, AddChar.map_add_eq_mul, Complex.ofReal_mul]
-    ring
-  have hre := congrArg Complex.re h
-  rw [Complex.ofReal_re] at hre
-  simpa only [Complex.re_sum, Complex.re_mul_ofReal] using hre
-
 /-- **The structure factor as a second moment.** If the spins are square integrable, the structure
 factor is `|T_L|⁻¹ ⟨|∑ₓ φ_x e^{-i p·x}|²⟩`. For an admissible `ρ` the hypothesis is
 `IsAdmissible.memLp_eval_gibbsMeasure`. -/
@@ -160,7 +125,7 @@ theorem structureFactor_eq_integral_norm_sq {J : ℝ} {ρ : Measure ℝ}
   calc ∫ φ, ‖ZMod.piDFT (fun x ↦ (φ x : ℂ)) k‖ ^ 2 ∂torusGibbs d L J ρ
       = ∫ φ, ∑ x, ∑ y, (ZMod.stdAddChar ((y - x) ⬝ᵥ k)).re * (φ x * φ y)
           ∂torusGibbs d L J ρ := by
-        simp only [norm_sq_piDFT_eq_sum]
+        simp only [ZMod.norm_sq_piDFT_ofReal]
     _ = ∑ x, ∑ y, (ZMod.stdAddChar ((y - x) ⬝ᵥ k)).re *
           ∫ φ, φ x * φ y ∂torusGibbs d L J ρ := by
         rw [integral_finsetSum _ fun x _ ↦ integrable_finsetSum _ fun y _ ↦ hint x y]
