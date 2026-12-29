@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.DirectedLandscape.Basic
-import Mathlib.Data.Fin.VecNotation
 import TauCeti.Algebra.Order.BigOperators.Fin
 
 /-!
@@ -25,31 +24,6 @@ open MeasureTheory
 
 namespace TauCeti
 
-/-- If every single cut admits an exact decomposition, so does any finite chain of cuts. -/
-theorem exists_sum_eq_of_exists_add_eq {X T M : Type*} [Preorder T] [AddCommMonoid M]
-    {e : X × T → X × T → M}
-    (h : ∀ r s t, r < s → s < t → ∀ x y, ∃ z,
-      e (x, r) (z, s) + e (z, s) (y, t) = e (x, r) (y, t))
-    {n : ℕ} {τ : Fin (n + 2) → T} (hτ : StrictMono τ) (x y : X) :
-    ∃ p : Fin (n + 2) → X, p 0 = x ∧ p (Fin.last (n + 1)) = y ∧
-      ∑ i : Fin (n + 1), e (p i.castSucc, τ i.castSucc) (p i.succ, τ i.succ) =
-        e (x, τ 0) (y, τ (Fin.last (n + 1))) := by
-  induction n generalizing x with
-  | zero => exact ⟨![x, y], rfl, rfl, by simp⟩
-  | succ n ih =>
-    let σ : Fin (n + 2) → T := fun i ↦ τ i.succ
-    have hm : StrictMono σ := hτ.comp Fin.strictMono_succ
-    have hs : τ 0 < σ 0 := hτ (Fin.succ_pos _)
-    have ht : σ 0 < σ (Fin.last (n + 1)) := hm Fin.last_pos'
-    obtain ⟨z, hz⟩ := h _ _ _ hs ht x y
-    obtain ⟨p, hp, hy, he⟩ := ih hm z
-    refine ⟨Fin.cons x p, by simp, by simpa using hy, ?_⟩
-    rw [Fin.sum_univ_succ]
-    simp only [Fin.castSucc_zero, Fin.cons_zero, Fin.cons_succ, ← Fin.succ_castSucc, hp]
-    dsimp only [σ] at he
-    rw [he]
-    exact hz
-
 namespace IsDirectedLandscape
 
 /-- Almost surely, simultaneously for all strictly increasing time partitions and endpoint
@@ -63,7 +37,7 @@ theorem ae_isGreatest_partitionSum {Ω : Type*} [MeasurableSpace Ω] {P : Measur
         (forwardExtension (L ω) (x, τ 0) (y, τ (Fin.last (n + 1)))) := by
   filter_upwards [hL.ae_isGreatest, hL.ae_isNegativeDirectedMetric] with ω h hm n τ hτ x y
   constructor
-  · refine exists_sum_eq_of_exists_add_eq ?_ hτ x y
+  · refine Fin.exists_sum_eq_of_exists_add_eq ?_ hτ x y
     intro r s t hrs hst a b
     obtain ⟨z, hz⟩ := (h r s t hrs hst a b).1
     refine ⟨z, ?_⟩
