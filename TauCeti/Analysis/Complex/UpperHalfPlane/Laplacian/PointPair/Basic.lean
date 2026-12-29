@@ -41,9 +41,10 @@ follows from the radial formula and Legendre's equation (`Complex.legendreQ_ode`
 the logarithm `g_1(z, w) = log (|z - w|² / |z - conj w|²)`, by
 `Q₀(t) = ½ log ((t + 1) / (t - 1))`.
 
-Summed over a congruence subgroup `Γ₀(N)` for `1 < re s`, the point-pair invariant gives the
-automorphic Green function of level `N`, the resolvent kernel of the hyperbolic Laplacian on
-`Γ₀(N) \ ℍ`.
+Summed over `Γ₀(N) / {±1}` for `1 < re s`, the point-pair invariant gives the automorphic Green
+function of level `N`, which off the orbit diagonal is `-4π` times the resolvent kernel of the
+hyperbolic Laplacian on `Γ₀(N) \ ℍ`. The point source of `g_s` on the diagonal is computed in
+`TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.PointPair.FundamentalSolution`.
 
 ## Main results
 
@@ -63,7 +64,9 @@ automorphic Green function of level `N`, the resolvent kernel of the hyperbolic 
 * `TauCeti.UpperHalfPlane.hyperbolicLaplacian_pointPairInvariant_left`,
   `TauCeti.UpperHalfPlane.hyperbolicLaplacian_pointPairInvariant_right`: `Δ g_s = s (1 - s) g_s`
   off the diagonal, in either variable.
-* `TauCeti.UpperHalfPlane.contDiffAt_pointPairInvariant_left`: `g_s` is smooth off the diagonal.
+* `TauCeti.UpperHalfPlane.contDiffAt_pointPairInvariant_left`,
+  `TauCeti.UpperHalfPlane.contDiffAt_pointPairInvariant_right`: `g_s` is smooth off the diagonal, in
+  either variable.
 * `TauCeti.UpperHalfPlane.exists_norm_fderiv_pointPairInvariant_left_le`,
   `TauCeti.UpperHalfPlane.exists_norm_fderiv_fderiv_pointPairInvariant_left_le`: where
   `cosh d(z, w)` stays above some `t₀ > 1`, the first and second derivatives of `g_s(·, w)` are at
@@ -428,6 +431,12 @@ theorem pointPairInvariant_smul {G : Type*} [SMul G ℍ] [IsIsometricSMul G ℍ]
     (z w : ℍ) : pointPairInvariant s (g • z) (g • w) = pointPairInvariant s z w := by
   rw [pointPairInvariant_def, pointPairInvariant_def, dist_smul]
 
+/-- Under a group acting on `ℍ` by isometries, `g_s(z, g w) = g_s(g⁻¹ z, w)`. -/
+theorem pointPairInvariant_smul_right {G : Type*} [Group G] [MulAction G ℍ] [IsIsometricSMul G ℍ]
+    (g : G) (s : ℂ) (z w : ℍ) :
+    pointPairInvariant s z (g • w) = pointPairInvariant s (g⁻¹ • z) w := by
+  rw [← pointPairInvariant_smul g s (g⁻¹ • z) w, smul_inv_smul]
+
 /-- At `s = 1` the point-pair invariant is the logarithm
 `g_1(z, w) = log (|z - w|² / |z - conj w|²)` (Gross–Zagier (2.4)). -/
 theorem pointPairInvariant_one (z w : ℍ) :
@@ -496,6 +505,14 @@ theorem contDiffAt_pointPairInvariant_left (hs : 0 < s.re) (hzw : z ≠ w) {n : 
   simp only [pointPairInvariant_def]
   exact contDiffAt_comp_cosh_dist (F := fun t ↦ -2 * legendreQ (s - 1) t) (contDiffAt_const.mul
     (contDiffAt_legendreQ n hν (Real.one_lt_cosh.2 (dist_pos.2 hzw).ne')))
+
+/-- Off the diagonal, the point-pair invariant read through `ofComplex` is smooth in its second
+variable, for `0 < re s`. -/
+theorem contDiffAt_pointPairInvariant_right (hs : 0 < s.re) (hzw : z ≠ w) {n : WithTop ℕ∞} :
+    ContDiffAt ℝ n (pointPairInvariant s z ∘ ofComplex) w := by
+  rw [show pointPairInvariant s z = fun τ ↦ pointPairInvariant s τ z from
+    funext fun τ ↦ pointPairInvariant_comm s z τ]
+  exact contDiffAt_pointPairInvariant_left hs hzw.symm
 
 /-- **The gradient of the point-pair invariant decays like `g_s` itself.** For `0 < re s` and
 `1 < t₀` there is a constant `C > 0` such that the derivative of `τ ↦ g_s(τ, w)`, read through
