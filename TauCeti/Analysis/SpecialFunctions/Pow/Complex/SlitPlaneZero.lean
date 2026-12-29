@@ -45,10 +45,9 @@ theorem tendsto_ofReal_nhdsLT_one :
     Tendsto (fun x : ℝ => (x : ℂ)) (𝓝[<] 1) (𝓝[{z | 1 - z ∈ slitPlane}] 1) := by
   refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
   · simpa using (continuous_ofReal.tendsto (1 : ℝ)).mono_left nhdsWithin_le_nhds
-  · filter_upwards [self_mem_nhdsWithin] with x (hx : x < 1)
-    show (1 : ℂ) - x ∈ slitPlane
+  · filter_upwards [self_mem_nhdsWithin] with x hx
     rw [← ofReal_one, ← ofReal_sub, ofReal_mem_slitPlane]
-    exact sub_pos.mpr hx
+    exact sub_pos.mpr (Set.mem_Iio.mp hx)
 
 end Complex
 

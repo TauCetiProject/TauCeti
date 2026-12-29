@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
-import Mathlib.Analysis.Complex.AbsMax
+import TauCeti.Analysis.Complex.AbsMax
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Connection
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Transformations
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex.SlitPlaneZero
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.ComplexLevelSet
+import TauCeti.Topology.UniformSpace.HeineCantor
 
 /-!
 # The principal branch of the Gauss function near `z = 1`
@@ -104,10 +105,9 @@ private theorem continuousOn_unitArgumentExpansion (a b : ℂ) :
   have hF (A B C : ℂ → ℂ) (hA : Continuous A) (hB : Continuous B) (hC : Continuous C) :
       ContinuousAt (fun p : ℂ × ℂ => regularizedGaussHypergeometric (A p.2) (B p.2) (C p.2) p.1)
         (w, c) :=
-    ContinuousAt.comp (x := (w, c)) (f := fun p : ℂ × ℂ => (A p.2, B p.2, C p.2, p.1))
-      (analyticAt_regularizedGaussHypergeometric (x := (A c, B c, C c, w))
-        (one_sub_mem_slitPlane_of_norm_lt_one (mem_ball_zero_iff.mp hw₁))).continuousAt
-      (by fun_prop)
+    (hA.comp continuous_snd).continuousAt.regularizedGaussHypergeometric
+      (hB.comp continuous_snd).continuousAt (hC.comp continuous_snd).continuousAt
+      continuousAt_fst (one_sub_mem_slitPlane_of_norm_lt_one (mem_ball_zero_iff.mp hw₁))
   have hpow : ContinuousAt (fun p : ℂ × ℂ => p.1 ^ (p.2 - a - b)) (w, c) := by
     rcases hw with hw | hw
     · exact continuousAt_fst.cpow (by fun_prop) hw
@@ -128,21 +128,13 @@ private theorem continuousOn_unitArgumentExpansion (a b : ℂ) :
         (hF (fun c => c - a) (fun c => c - b) (fun c => c - a - b + 1) (by fun_prop)
           (by fun_prop) (by fun_prop))))
 
-/-- At a fixed `z` of the cut plane, the difference between `𝐅(a, b; c; z)` and the value of Gauss's
-sum is holomorphic in `c` where `Re (c - a - b) > 0`. -/
-private theorem differentiableAt_regularizedGaussHypergeometric_sub_Gamma_div {z : ℂ}
-    (hz : 1 - z ∈ slitPlane) (h : 0 < (c - a - b).re) :
-    DifferentiableAt ℂ (fun c => regularizedGaussHypergeometric a b c z -
-      Gamma (c - a - b) / (Gamma (c - a) * Gamma (c - b))) c := by
-  have hΓ : DifferentiableAt ℂ (fun c : ℂ => Gamma (c - a - b)) c := by
-    refine (differentiableAt_Gamma _ fun m hm => ?_).comp c (f := fun c : ℂ => c - a - b)
-      (by fun_prop)
-    rw [hm, neg_re, natCast_re] at h
-    linarith [m.cast_nonneg (α := ℝ)]
+/-- The value of Gauss's sum is holomorphic in `c` away from the poles of `Γ(c - a - b)`. -/
+private theorem differentiableAt_Gamma_div_Gamma_mul_Gamma (h : ∀ m : ℕ, c - a - b ≠ -m) :
+    DifferentiableAt ℂ (fun c => Gamma (c - a - b) / (Gamma (c - a) * Gamma (c - b))) c := by
   simp only [div_eq_mul_inv, mul_inv]
-  exact (((isEulerContinuation_iff _).1 isEulerContinuation_regularizedGaussHypergeometric).2.1
-    a b z hz c).sub (hΓ.mul ((differentiable_one_div_Gamma.comp (by fun_prop)).mul
-      (differentiable_one_div_Gamma.comp (by fun_prop)) c))
+  exact ((differentiableAt_Gamma _ h).comp c (f := fun c : ℂ => c - a - b) (by fun_prop)).mul
+    ((differentiable_one_div_Gamma.comp (by fun_prop)).mul
+      (differentiable_one_div_Gamma.comp (by fun_prop)) c)
 
 /-- **Gauss's summation theorem as a limit on the cut plane** (DLMF 15.4.20): when
 `Re(c - a - b) > 0`, `𝐅(a, b; c; z) → Γ(c - a - b) / (Γ(c - a) Γ(c - b))` as `z → 1` in the cut
@@ -159,36 +151,40 @@ theorem tendsto_regularizedGaussHypergeometric_one (h : 0 < (c - a - b).re) :
     have h₁ := neg_le_of_abs_le (abs_re_le_norm (c' - c))
     have h₂ : (c' - a - b).re = (c - a - b).re + (c' - c).re := by simp only [sub_re]; ring
     linarith
-  rw [Metric.tendsto_nhds]
-  intro δ hδ
-  -- The expansion converges to its value at `w = 0` uniformly on the circle.
-  obtain ⟨v, hv, hJ⟩ := (isCompact_sphere c r).mem_uniformity_of_prod
+  have hpole {c' : ℂ} (hc' : c' ∈ closedBall c r) (m : ℕ) : c' - a - b ≠ -m := fun hm => by
+    have h' := hre hc'
+    rw [hm, neg_re, natCast_re] at h'
+    linarith [m.cast_nonneg (α := ℝ)]
+  -- The expansion converges to its value at `w = 0` uniformly on the circle, as `w = 1 - z → 0`;
+  -- the maximum principle in `c'` on the disk bounded by the circle carries the limit to `c`.
+  have hJ := (isCompact_sphere c r).tendstoUniformlyOn_of_continuousOn
     (f := fun w c' => unitArgumentExpansion a b c' w) (q := 0)
     ((continuousOn_unitArgumentExpansion a b).mono
       (prod_mono subset_rfl fun c' hc' => ⟨hs c' hc', hre (sphere_subset_closedBall hc')⟩))
-    ⟨mem_ball_self one_pos, Or.inr rfl⟩ (Metric.dist_mem_uniformity (half_pos hδ))
-  have hv' : {z : ℂ | 1 - z ∈ v} ∈ 𝓝[{z | 1 - z ∈ slitPlane}] 1 :=
+    ⟨mem_ball_self one_pos, Or.inr rfl⟩
+  have hw : Tendsto (fun z : ℂ => 1 - z) (𝓝[{z | 1 - z ∈ slitPlane}] 1)
+      (𝓝[ball 0 1 ∩ (slitPlane ∪ {0})] 0) :=
     tendsto_one_sub_nhdsWithin_setOf_one_sub_mem_slitPlane.mono_right
-      (nhdsWithin_le_of_mem (inter_mem
-        (mem_nhdsWithin_of_mem_nhds (ball_mem_nhds 0 one_pos))
-        (mem_of_superset self_mem_nhdsWithin subset_union_left))) hv
-  filter_upwards [hv', self_mem_nhdsWithin,
-    nhdsWithin_le_nhds (isOpen_slitPlane.mem_nhds one_mem_slitPlane)] with z hzv hz₁ hz₀
-  -- The maximum principle in `c'` on the disk bounded by the circle.
-  have hD : DiffContOnCl ℂ (fun c' => regularizedGaussHypergeometric a b c' z -
-      Gamma (c' - a - b) / (Gamma (c' - a) * Gamma (c' - b))) (ball c r) :=
-    DifferentiableOn.diffContOnCl fun c' hc' =>
-      (differentiableAt_regularizedGaussHypergeometric_sub_Gamma_div hz₁
-        (hre (by rwa [closure_ball c hr.ne'] at hc'))).differentiableWithinAt
-  rw [dist_eq_norm]
-  refine (norm_le_of_forall_mem_frontier_norm_le isBounded_ball hD (C := δ / 2) (fun c' hc' => ?_)
-    (subset_closure (mem_ball_self hr))).trans_lt (half_lt_self hδ)
-  rw [frontier_ball c hr.ne'] at hc'
-  have hJ' := hJ (1 - z) hzv c' hc'
-  simp only [mem_ofPred_eq] at hJ'
-  rw [← regularizedGaussHypergeometric_eq_unitArgumentExpansion (hs c' hc') hz₀ hz₁,
-    unitArgumentExpansion_zero (hs c' hc'), dist_eq_norm] at hJ'
-  exact hJ'.le
+    (nhdsWithin_le_of_mem (inter_mem (mem_nhdsWithin_of_mem_nhds (ball_mem_nhds 0 one_pos))
+      (mem_of_superset self_mem_nhdsWithin subset_union_left)))
+  have hU : TendstoUniformlyOn (fun z c' => regularizedGaussHypergeometric a b c' z)
+      (fun c' => Gamma (c' - a - b) / (Gamma (c' - a) * Gamma (c' - b)))
+      (𝓝[{z | 1 - z ∈ slitPlane}] 1) (frontier (ball c r)) := by
+    rw [frontier_ball c hr.ne']
+    have hJ' : TendstoUniformlyOn (fun z c' => unitArgumentExpansion a b c' (1 - z))
+        (fun c' => unitArgumentExpansion a b c' 0) (𝓝[{z | 1 - z ∈ slitPlane}] 1) (sphere c r) :=
+      fun u hu => hw.eventually (hJ u hu)
+    refine (hJ'.congr_right fun c' hc' => unitArgumentExpansion_zero (hs c' hc')).congr ?_
+    filter_upwards [self_mem_nhdsWithin,
+      nhdsWithin_le_nhds (isOpen_slitPlane.mem_nhds one_mem_slitPlane)] with z hz₁ hz₀ c' hc'
+    exact (regularizedGaussHypergeometric_eq_unitArgumentExpansion (hs c' hc') hz₀ hz₁).symm
+  refine (Complex.tendstoUniformlyOn_closure_of_frontier isBounded_ball ?_
+    (DifferentiableOn.diffContOnCl fun c' hc' => (differentiableAt_Gamma_div_Gamma_mul_Gamma
+      (hpole (by rwa [closure_ball c hr.ne'] at hc'))).differentiableWithinAt) hU).tendsto_at
+    (subset_closure (mem_ball_self hr))
+  filter_upwards [self_mem_nhdsWithin] with z hz
+  exact (((isEulerContinuation_iff _).1
+    isEulerContinuation_regularizedGaussHypergeometric).2.1 a b z hz).diffContOnCl
 
 /-- **Gauss's summation theorem as a limit on the cut plane** (DLMF 15.4.20): when
 `Re(c - a - b) > 0`, `F(a, b; c; z) → Γ(c) Γ(c - a - b) / (Γ(c - a) Γ(c - b))` as `z → 1` in the
