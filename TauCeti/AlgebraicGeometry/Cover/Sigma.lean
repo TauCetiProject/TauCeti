@@ -7,20 +7,29 @@ module
 
 public import Mathlib.AlgebraicGeometry.Cover.Sigma
 public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
+public import Mathlib.CategoryTheory.MorphismProperty.Descent
 
 import Mathlib.AlgebraicGeometry.Limits
+import TauCeti.AlgebraicGeometry.Cover.Open
 import TauCeti.CategoryTheory.Sites.Sieves.Basic
 
 /-!
-# Finite affine coproduct covers
+# Coproduct covers
 
 This file complements `Mathlib.AlgebraicGeometry.Cover.Sigma` (Christian Merten) by showing that a
 finite affine `P`-cover `𝒰` of an affine scheme `Spec R` collapses via its coproduct cover
 `𝒰.sigma` to a single affine `P`-morphism `Spec.map φ : Spec S ⟶ Spec R` factoring through an
 isomorphism `Spec S ≅ ∐ 𝒰.X` followed by `Sigma.desc 𝒰.f`.
 
+For a property Zariski local on the target, descent along `∐ Yᵢ ⟶ S` gives descent along the
+small family `Yᵢ ⟶ S`. On each open summand `Yᵢ`, the pullback to the coproduct restricts to
+the pullback along `Yᵢ ⟶ S`. This applies to covers defined by a property local on the source
+and to fpqc covering families.
+
 ## Main results
 
+* `CategoryTheory.MorphismProperty.of_isPullback_of_sigmaDesc`: a property Zariski local on the
+  target and descending along `∐ Yᵢ ⟶ S` can be checked on the members of this small family.
 * `AlgebraicGeometry.Scheme.Cover.exists_specMap_sigma`: factor a finite affine `P`-cover of
   `Spec R` through an isomorphism `Spec S ≅ ∐ 𝒰.X` and a single surjective `P`-morphism
   `Spec.map φ : Spec S ⟶ Spec R`.
@@ -73,3 +82,27 @@ lemma exists_specMap_sigma_sieve {P : MorphismProperty Scheme.{u}} [IsZariskiLoc
   rw [hφ, Sieve.generate_singleton_comp_of_isIso]
 
 end AlgebraicGeometry.Scheme.Cover
+
+namespace CategoryTheory.MorphismProperty
+
+open AlgebraicGeometry
+
+/-- **Descent along a family of morphisms.** Let `P` be Zariski local on the target and descend
+along morphisms with `Q`. Let `hᵢ : Yᵢ ⟶ S` be a family indexed by a type small in the universe
+of the schemes, with `Q` holding for `∐ Yᵢ ⟶ S`. If the base changes of `f : X ⟶ S` along all
+`hᵢ` have `P`, then so does `f`. -/
+theorem of_isPullback_of_sigmaDesc {P Q : MorphismProperty Scheme.{u}} [IsZariskiLocalAtTarget P]
+    [P.DescendsAlong Q] {ι : Type v} [Small.{u} ι] {X S : Scheme.{u}} {X' Y : ι → Scheme.{u}}
+    {g' : ∀ i, X' i ⟶ X} {f' : ∀ i, X' i ⟶ Y i} {f : X ⟶ S} {h : ∀ i, Y i ⟶ S}
+    (hQ : Q (Sigma.desc h)) (H : ∀ i, IsPullback (g' i) (f' i) f (h i)) (hP : ∀ i, P (f' i)) :
+    P f := by
+  -- Over the open piece `Yᵢ` of the disjoint union, the base change of `f` is `f' i`.
+  -- By definition the index type of `sigmaOpenCover Y` is `ι`, and its members are the `Yᵢ`.
+  exact of_pullback_snd_of_descendsAlong hQ <|
+    Scheme.OpenCover.of_forall_isPullback (sigmaOpenCover Y) P fun (i : ι) ↦ by
+      have K := H i
+      rw [← Sigma.ι_comp_desc h i] at K
+      rw [sigmaOpenCover_f]
+      exact ⟨X' i, _, f' i, K.of_right' (IsPullback.of_hasPullback f (Sigma.desc h)), hP i⟩
+
+end CategoryTheory.MorphismProperty

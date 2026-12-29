@@ -57,17 +57,6 @@ theorem hasC2HolderBoundary_iff {Ω : Set E} {α : ℝ≥0} :
       Ω ∩ ball z r = {x | γ x < ⟪x, ν⟫_ℝ} ∩ ball z r :=
   Iff.rfl
 
-/-- A set with `C^{2,α}` boundary is open: near each frontier point it agrees with the open region
-above the graph of a continuous function, so none of its frontier points belongs to it. -/
-theorem HasC2HolderBoundary.isOpen {Ω : Set E} {α : ℝ≥0} (h : Ω.HasC2HolderBoundary α) :
-    IsOpen Ω := by
-  refine disjoint_frontier_iff_isOpen.1 (disjoint_left.2 fun z hz hzΩ => hz.2 ?_)
-  obtain ⟨ν, γ, -, r, -, hγ, -, -, -, -, hr, hΩr⟩ := h z hz
-  have hopen : IsOpen (Ω ∩ ball z r) := by
-    rw [hΩr]
-    exact (isOpen_lt hγ.continuous (continuous_id.inner continuous_const)).inter isOpen_ball
-  exact interior_maximal inter_subset_left hopen ⟨hzΩ, mem_ball_self hr⟩
-
 /-- A set with `C^{2,α}` boundary has `C^{1,1}` graph boundary: near each frontier point the set is
 the region above the graph of a `C²` function with `‖Dγ‖ ≤ G` and `‖D²γ‖ ≤ G`, so `Dγ` is
 `G`-Lipschitz. -/
@@ -94,5 +83,11 @@ theorem HasC2HolderBoundary.hasC1GraphBoundary {Ω : Set E} {α : ℝ≥0}
 theorem HasC2HolderBoundary.hasLipschitzGraphBoundary {Ω : Set E} {α : ℝ≥0}
     (h : Ω.HasC2HolderBoundary α) : Ω.HasLipschitzGraphBoundary :=
   h.hasC1GraphBoundary.hasLipschitzGraphBoundary
+
+/-- A set with `C^{2,α}` boundary is open, since it has Lipschitz graph boundary
+(`Set.HasLipschitzGraphBoundary.isOpen`). -/
+theorem HasC2HolderBoundary.isOpen {Ω : Set E} {α : ℝ≥0} (h : Ω.HasC2HolderBoundary α) :
+    IsOpen Ω :=
+  h.hasLipschitzGraphBoundary.isOpen
 
 end Set
