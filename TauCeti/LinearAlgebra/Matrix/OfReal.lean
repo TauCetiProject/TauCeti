@@ -59,6 +59,10 @@ some real `s`.
 * `Matrix.map_ofReal_mul`, `Matrix.map_ofReal_mulVec`, `Matrix.map_ofReal_one`,
   `Matrix.trace_map_ofReal`: the entrywise coercion is multiplicative, commutes with `mulVec`,
   preserves the identity and commutes with the trace.
+* `Matrix.GeneralLinearGroup.coe_map_ofRealHom`: the image of `k ∈ GL(n, ℝ)` in `GL(n, ℂ)` has the
+  entrywise coercion of `k` as its matrix.
+* `Matrix.commute_map_ofReal_iff`: a complex matrix commutes with a real one exactly when its real
+  and imaginary parts do.
 * `Matrix.map_ofReal_mulVec_map_ofReal_mulVec`: acting on a complex vector by two complexified
   real matrices in turn is acting by the complexification of their product.
 * `Matrix.mulVec_re`, `Matrix.mulVec_im`: a real matrix acts on the real and imaginary parts of a
@@ -120,6 +124,22 @@ theorem map_ofReal_one [DecidableEq n] : (1 : Matrix n n ℝ).map ((↑) : ℝ �
 @[simp] theorem map_ofReal_pow [Fintype n] [DecidableEq n] (M : Matrix n n ℝ) (k : ℕ) :
     (M ^ k).map ((↑) : ℝ → ℂ) = M.map ((↑) : ℝ → ℂ) ^ k :=
   map_pow Complex.ofRealHom.mapMatrix M k
+
+/-- The matrix of the image of `k ∈ GL(n, ℝ)` in `GL(n, ℂ)` is the entrywise coercion of the matrix
+of `k`. -/
+theorem GeneralLinearGroup.coe_map_ofRealHom [Fintype n] [DecidableEq n] (k : GL n ℝ) :
+    ((GeneralLinearGroup.map Complex.ofRealHom k : GL n ℂ) : Matrix n n ℂ) =
+      (k : Matrix n n ℝ).map ((↑) : ℝ → ℂ) := by
+  rw [GeneralLinearGroup.val_map_apply, funext Complex.ofRealHom_eq_coe]
+
+/-- A complex matrix commutes with a real one if and only if its entrywise real and imaginary parts
+do. -/
+theorem commute_map_ofReal_iff [Fintype n] {Z : Matrix n n ℂ} {A : Matrix n n ℝ} :
+    Commute Z (A.map ((↑) : ℝ → ℂ)) ↔
+      Commute (Z.map Complex.re) A ∧ Commute (Z.map Complex.im) A := by
+  simp only [commute_iff_eq, ← Matrix.ext_iff, Matrix.mul_apply, map_apply, Complex.ext_iff,
+    Complex.re_sum, Complex.im_sum, Complex.re_mul_ofReal, Complex.im_mul_ofReal,
+    Complex.re_ofReal_mul, Complex.im_ofReal_mul, forall_and]
 
 /-- The complex spectrum of a real diagonal matrix is the set of its diagonal entries. -/
 theorem spectrum_map_algebraMap_diagonal [Fintype n] [DecidableEq n] (d : n → ℝ) :

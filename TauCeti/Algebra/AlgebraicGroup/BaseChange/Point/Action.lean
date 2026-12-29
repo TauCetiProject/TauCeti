@@ -73,7 +73,7 @@ end
 /-- Evaluation on the elements defined over the base determines a point. -/
 theorem point_ext {R : Type*} [Semiring R] [Algebra K R] {x y : WithConv (B →ₐ[K] R)}
     (h : ∀ a : A, x.ofConv (e (1 ⊗ₜ[k] a)) = y.ofConv (e (1 ⊗ₜ[k] a))) : x = y :=
-  WithConv.ofConv_injective (e.toAlgEquiv.point_ext h)
+  WithConv.ofConv_injective (e.toAlgEquiv.algHom_ext h)
 
 variable (R : Type*) [CommSemiring R] [Algebra K R] [Algebra k R] [IsScalarTower k K R]
 

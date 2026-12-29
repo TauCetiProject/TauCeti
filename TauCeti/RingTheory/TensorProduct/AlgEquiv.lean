@@ -34,7 +34,7 @@ commutative semiring `S` between `R` and `R'`) coincide with the corresponding p
   `f.liftEquiv R S A B` is bijective.
 * `IsBaseChange.algEquiv`: the `S`-algebra equivalence `S ⊗[R] A ≃ₐ[S] B` induced by an
   `R`-algebra map `f : A →ₐ[R] B` whose underlying linear map satisfies `IsBaseChange S`.
-* `AlgEquiv.point_ext`: two algebra maps out of a model of the base change agree if they agree
+* `AlgEquiv.algHom_ext`: two algebra maps out of a model of the base change agree if they agree
   on the image of the original algebra.
 * `AlgHom.injective_tensorProduct_map_id_iff`, `AlgHom.surjective_tensorProduct_map_id_iff`,
   `AlgHom.bijective_tensorProduct_map_id_iff`: for a localization `R'` of `R` at `T` over an
@@ -106,9 +106,9 @@ theorem IsBaseChange.algEquiv_comp_includeRight {f : A →ₐ[R] B}
 
 end IsBaseChange
 
-/-- Points of an algebra presented by scalar extension are determined by evaluation
-on the elements coming from the original algebra. -/
-theorem AlgEquiv.point_ext {k K A B R : Type*} [CommSemiring k] [CommSemiring K]
+/-- Algebra maps out of a scalar extension agree if they agree on the image of the
+original algebra under the chosen presentation. -/
+theorem AlgEquiv.algHom_ext {k K A B R : Type*} [CommSemiring k] [CommSemiring K]
     [Algebra k K] [Semiring A] [Algebra k A] [Semiring B] [Algebra K B]
     [Semiring R] [Algebra K R] (e : K ⊗[k] A ≃ₐ[K] B) {x y : B →ₐ[K] R}
     (h : ∀ a : A, x (e (1 ⊗ₜ[k] a)) = y (e (1 ⊗ₜ[k] a))) : x = y := by
