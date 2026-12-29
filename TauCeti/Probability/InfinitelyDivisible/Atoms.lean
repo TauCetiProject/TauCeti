@@ -100,7 +100,7 @@ private theorem HasLevyTriplet.tsum_measureReal_singleton_sq_eq_zero (h : HasLev
     obtain ⟨ρ, hρν, hρfin, hρ1, hρN⟩ :=
       T.levyMeasure.exists_le_isFiniteMeasure_forall_measure_singleton_le_one_le_measure_univ
         hν (n + 1)
-    have hb := tsum_measureReal_singleton_sq_le_of_norm_charFun_sq_le μ ρ (by positivity)
+    have hb := μ.tsum_measureReal_singleton_sq_le_of_norm_charFun_sq_le ρ (by positivity)
       fun t ↦ norm_charFun_sq_le_of_norm_charFun_le_exp μ ρ <| by
         rw [h.norm_charFun]
         exact Real.exp_le_exp.2 (T.re_exponent_le_of_le hρν t)
@@ -137,7 +137,7 @@ private theorem HasLevyTriplet.exists_measure_singleton_ne_zero (h : HasLevyTrip
     rw [integral_const, smul_eq_mul] at h2
     rw [h.norm_charFun, T.re_exponent, hσ]
     exact Real.exp_le_exp.2 (by simp only [NNReal.coe_zero, zero_mul, zero_div, zero_add]; linarith)
-  have hsq := sq_le_tsum_measureReal_singleton_sq_of_le_norm_charFun μ (Real.exp_pos _).le hc
+  have hsq := μ.sq_le_tsum_measureReal_singleton_sq_of_le_norm_charFun (Real.exp_pos _).le hc
   by_contra! hall
   rw [(Measure.tsum_measureReal_singleton_sq_eq_zero_iff μ).2 hall] at hsq
   exact (pow_pos (Real.exp_pos _) 2).not_ge hsq

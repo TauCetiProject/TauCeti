@@ -32,10 +32,10 @@ spectral measures of its Koopman group.
 Comparing `|charFun σ|` with other moduli bounds the atoms. For finite `σ`, a pointwise bound
 `|charFun σ t|² ≤ a + b |charFun ρ t|²` with `0 ≤ b` averages to
 `∑' ξ, σ({ξ})² ≤ a + b ∑' ξ, ρ({ξ})²`
-(`TauCeti.tsum_measureReal_singleton_sq_le_of_norm_charFun_sq_le`). In particular a lower bound
-`0 ≤ c ≤ |charFun σ t|` for every `t` gives `c² ≤ ∑' ξ, σ({ξ})²`
-(`TauCeti.sq_le_tsum_measureReal_singleton_sq_of_le_norm_charFun`). These decide whether an
-infinitely divisible law has atoms.
+(`MeasureTheory.Measure.tsum_measureReal_singleton_sq_le_of_norm_charFun_sq_le`). In particular
+a lower bound `0 ≤ c ≤ |charFun σ t|` for every `t` gives `c² ≤ ∑' ξ, σ({ξ})²`
+(`MeasureTheory.Measure.sq_le_tsum_measureReal_singleton_sq_of_le_norm_charFun`). These decide
+whether an infinitely divisible law has atoms.
 
 Three ingredients are of independent use.
 
@@ -244,8 +244,8 @@ theorem tendsto_average_norm_charFun_sq_zero_iff (σ : Measure ℝ) [IsFiniteMea
 /-- **Comparing atoms through characteristic functions.** Let `μ` be a finite measure and `ρ` a
 measure on `ℝ` with `‖charFun μ t‖² ≤ a + b * ‖charFun ρ t‖²` for every `t`, where `0 ≤ b`. Then
 the squared atoms satisfy `∑' x, μ({x})² ≤ a + b * ∑' x, ρ({x})²`. -/
-theorem tsum_measureReal_singleton_sq_le_of_norm_charFun_sq_le (μ ρ : Measure ℝ)
-    [IsFiniteMeasure μ] {a b : ℝ} (hb : 0 ≤ b)
+theorem _root_.MeasureTheory.Measure.tsum_measureReal_singleton_sq_le_of_norm_charFun_sq_le
+    (μ ρ : Measure ℝ) [IsFiniteMeasure μ] {a b : ℝ} (hb : 0 ≤ b)
     (h : ∀ t, ‖charFun μ t‖ ^ 2 ≤ a + b * ‖charFun ρ t‖ ^ 2) :
     ∑' x : ℝ, μ.real {x} ^ 2 ≤ a + b * ∑' x : ℝ, ρ.real {x} ^ 2 := by
   -- The averages of `‖charFun ρ‖²` tend to some `L ≤ ∑' x, ρ({x})²`: to the sum itself by
@@ -274,8 +274,9 @@ theorem tsum_measureReal_singleton_sq_le_of_norm_charFun_sq_le (μ ρ : Measure 
 
 /-- **A lower bound on the characteristic function forces atoms.** If `c ≤ ‖charFun μ t‖` for every
 `t`, with `0 ≤ c`, then the squared atoms of the measure `μ` on `ℝ` sum to at least `c²`. -/
-theorem sq_le_tsum_measureReal_singleton_sq_of_le_norm_charFun (μ : Measure ℝ) {c : ℝ}
-    (hc : 0 ≤ c) (h : ∀ t, c ≤ ‖charFun μ t‖) : c ^ 2 ≤ ∑' x : ℝ, μ.real {x} ^ 2 := by
+theorem _root_.MeasureTheory.Measure.sq_le_tsum_measureReal_singleton_sq_of_le_norm_charFun
+    (μ : Measure ℝ) {c : ℝ} (hc : 0 ≤ c) (h : ∀ t, c ≤ ‖charFun μ t‖) :
+    c ^ 2 ≤ ∑' x : ℝ, μ.real {x} ^ 2 := by
   rcases hc.eq_or_lt with rfl | hc
   · simpa using tsum_nonneg fun x : ℝ ↦ sq_nonneg (μ.real {x})
   -- Compare the Dirac mass at `0`, whose characteristic function has modulus `1`, with `μ`:
@@ -284,7 +285,7 @@ theorem sq_le_tsum_measureReal_singleton_sq_of_le_norm_charFun (μ : Measure ℝ
     rw [tsum_eq_single 0 fun x hx ↦ by simp [Ne.symm hx]]
     simp
   have hδt (t : ℝ) : ‖charFun (Measure.dirac (0 : ℝ)) t‖ = 1 := by simp [charFun_dirac]
-  have hcmp := tsum_measureReal_singleton_sq_le_of_norm_charFun_sq_le (Measure.dirac 0) μ (a := 0)
+  have hcmp := (Measure.dirac 0).tsum_measureReal_singleton_sq_le_of_norm_charFun_sq_le μ (a := 0)
     (inv_nonneg.2 (sq_nonneg c)) fun t ↦ by
       rw [hδt, zero_add, inv_mul_eq_div, le_div_iff₀ (by positivity), one_pow, one_mul]
       exact pow_le_pow_left₀ hc.le (h t) 2
