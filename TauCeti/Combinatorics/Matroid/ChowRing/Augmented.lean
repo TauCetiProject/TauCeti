@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.LinearAlgebra.Graded.LinearMap
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
 # The augmented Chow ring of a matroid
@@ -62,6 +63,8 @@ the ranks of `F` and `G` add up to the rank of `F ∨ G`, and `y_F y_G = 0` othe
 * `Matroid.AugmentedChowRing.y_eq_finsum`,
   `Matroid.AugmentedChowRing.x_mul_x_eq_zero_of_not_le_of_not_le` and
   `Matroid.AugmentedChowRing.y_mul_x_eq_zero_of_notMem`: the defining relations.
+* `Matroid.AugmentedChowRing.map_mem_of_x_mem_of_y_mem`: an algebra map sending the generators
+  into degree one respects the gradings.
 * `Matroid.AugmentedChowRing.y_sq_eq_zero`: `y_e² = 0`.
 * `Matroid.AugmentedChowRing.prod_y_eq_zero_of_not_indep`: products over dependent sets vanish.
 * `Matroid.AugmentedChowRing.prod_y_eq_prod_y_of_closure_eq`: independent sets with the same
@@ -318,6 +321,29 @@ theorem algHom_ext {A : Type*} [Semiring A] [Algebra R A]
     refine finsum_mem_induction (fun p ↦ f (Ideal.Quotient.mk _ p) = g (Ideal.Quotient.mk _ p))
       (by simp) (fun _ _ h₁ h₂ ↦ by simp only [map_add, h₁, h₂]) fun F _ ↦ ?_
     simpa using h F.val
+
+/-- An algebra map out of the augmented Chow ring into a graded algebra respects the gradings as
+soon as it sends every generator `x_F` and `y_e` into degree one. -/
+theorem map_mem_of_x_mem_of_y_mem {A : Type*} [Semiring A] [Algebra R A]
+    {𝒜 : ℕ → Submodule R A} [SetLike.GradedMonoid 𝒜] (f : M.AugmentedChowRing R →ₐ[R] A)
+    (hx : ∀ F : M.Flat, f (x F) ∈ 𝒜 1) (hy : ∀ e : α, f (y e) ∈ 𝒜 1) {k : ℕ}
+    {c : M.AugmentedChowRing R} (hc : c ∈ M.augmentedChowGrading R k) : f c ∈ 𝒜 k := by
+  obtain ⟨p, hp, rfl⟩ := (TauCeti.GradedAlgebra.mem_quotientPiece_iff _ _).1 hc
+  -- Evaluate in the commutative ring `C(M)`, graded by the preimages of the pieces of `A`.
+  let ℬ : ℕ → Submodule R (M.AugmentedChowRing R) := fun i ↦ (𝒜 i).comap f.toLinearMap
+  have : SetLike.GradedMonoid ℬ :=
+    { one_mem := by simpa [ℬ] using SetLike.GradedOne.one_mem (A := 𝒜)
+      mul_mem := fun i j a b ha hb ↦ by
+        simpa [ℬ] using SetLike.GradedMul.mul_mem (A := 𝒜) (i := i) (j := j) ha hb }
+  have h := DFunLike.congr_fun
+    (aeval_unique (Ideal.Quotient.mkₐ R (M.augmentedChowIdeal R).toIdeal)) p
+  rw [Ideal.Quotient.mkₐ_eq_mk] at h
+  suffices Ideal.Quotient.mk (M.augmentedChowIdeal R).toIdeal p ∈ ℬ k by simpa [ℬ] using this
+  rw [h]
+  refine ((mem_homogeneousSubmodule _ _).1 hp).aeval_mem fun v ↦ ?_
+  rcases v with F | e
+  · simpa [ℬ] using hx F.val
+  · simpa [ℬ] using hy e.val
 
 /-- A product of classes `y_e` over a set not contained in a flat `F` annihilates `x_F`. -/
 theorem prod_y_mul_x_eq_zero_of_not_subset {K : Finset α} {F : M.Flat} (h : ¬(K : Set α) ⊆ F) :

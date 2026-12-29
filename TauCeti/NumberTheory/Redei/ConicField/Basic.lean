@@ -13,6 +13,7 @@ import Mathlib.RingTheory.Int.Basic
 import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.Group.Even
 import TauCeti.Algebra.Squarefree
+import TauCeti.Data.Rat.PrimitiveDenominator
 import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 import TauCeti.FieldTheory.Separable.SimpleRoot
 import TauCeti.FieldTheory.SplittingField.Basic
@@ -40,6 +41,10 @@ conic fields in characteristic not two:
   the extension `F / K(sa sb)` is cyclic of degree four;
 * `TauCeti.IsConicFieldOf.finrank_eq_of_squarefree`: for squarefree integers `a, b ≠ 1`, the
   degree over `ℚ` is `8`, or `4` when `a = b`.
+
+For integers `a`, `b`, every nonzero rational point of the conic is a rational multiple of a
+primitive integral one
+(`TauCeti.exists_eq_mul_intCast_primitive_of_sq_sub_mul_sq_sub_mul_sq_eq_zero`).
 
 The key point is that `β` is not a square in `E = K(√a, √b)`
 (`TauCeti.notMem_adjoin_pair_of_sq_eq`): `β β' = b z²` for the conjugate `β' = x - y √a`,
@@ -79,6 +84,20 @@ theorem isConicFieldOf_iff :
       ∃ sa sb r : F, sa ^ 2 = algebraMap K F a ∧ sb ^ 2 = algebraMap K F b ∧
         r ^ 2 = algebraMap K F x + algebraMap K F y * sa ∧ adjoin K {sa, sb, r} = ⊤ :=
   Iff.rfl
+
+/-! ### Primitive integral points -/
+
+/-- **Primitive integral points.** For integers `a`, `b`, a nonzero rational point of the conic
+`x² - a y² - b z² = 0` is a nonzero rational multiple of an integral point whose coordinates
+generate the unit ideal of `ℤ`. -/
+theorem exists_eq_mul_intCast_primitive_of_sq_sub_mul_sq_sub_mul_sq_eq_zero {a b : ℤ} {x y z : ℚ}
+    (hne : (x, y, z) ≠ 0) (hpt : x ^ 2 - a * y ^ 2 - b * z ^ 2 = 0) :
+    ∃ (q : ℚ) (X Y Z : ℤ), q ≠ 0 ∧ x = q * X ∧ y = q * Y ∧ z = q * Z ∧
+      X ^ 2 - a * Y ^ 2 - b * Z ^ 2 = 0 ∧ ∃ u v w : ℤ, u * X + v * Y + w * Z = 1 := by
+  obtain ⟨q, X, Y, Z, hq, rfl, rfl, rfl, hprim⟩ := Rat.exists_eq_mul_intCast_primitive hne
+  refine ⟨q, X, Y, Z, hq, rfl, rfl, rfl, ?_, hprim⟩
+  have h : q ^ 2 * ((X : ℚ) ^ 2 - a * Y ^ 2 - b * Z ^ 2) = 0 := by linear_combination hpt
+  exact_mod_cast (mul_eq_zero.mp h).resolve_left (pow_ne_zero 2 hq)
 
 /-! ### Square roots on the conic -/
 

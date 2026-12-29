@@ -53,6 +53,8 @@ characteristics two and three and rings with nilpotents.
   `formalCoordinate_mul` (the cocycle identity) and `map_formalCoordinate` (base change).
 * `WeierstrassCurve.VariableChange.formalCoordinate_mk`: for the scaling `(u, 0, 0, 0)` the
   transition is the homothety `z ↦ u⁻¹ z`.
+* `WeierstrassCurve.VariableChange.formalCoordinate_eq_one_iff`: the transition is the identity
+  exactly when the change of variables is.
 * `WeierstrassCurve.VariableChange.subst_formalCoordinate_formalInvariantDifferentialDenom`:
   `G_W(ψ(z)) = u ψ'(z) G_{C • W}(z)` for the denominators `G` of the invariant differentials.
 * `WeierstrassCurve.VariableChange.subst_formalCoordinate_invariantDifferential_formalGroup`:
@@ -258,6 +260,33 @@ private theorem formalCoordinate_mul_formalDenom (C : VariableChange R) (W : Wei
   have h := C.formalDenom_mul_inverseDenom W
   simp only [formalCoordinate_toPowerSeries, inverseDenom_def] at h ⊢
   linear_combination (PowerSeries.C (C.u : R) ^ 2 * X + PowerSeries.C C.r * formalW (C • W)) * h
+
+/-- **A change of variables is detected by its formal parameter transition**: the transition from
+`C • W` to `W` is the identity coordinate exactly when `C = 1`. This holds over every commutative
+ring and for every Weierstrass equation, singular or not. -/
+@[simp]
+theorem formalCoordinate_eq_one_iff {C : VariableChange R} {W : WeierstrassCurve R} :
+    C.formalCoordinate W = 1 ↔ C = 1 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ formalCoordinate_one W⟩
+  -- The coefficients of `z`, `z²`, `z³` and `z⁴` in `z (u³ - su²z - t w(z)) = u²z + r w(z)` force
+  -- `u = 1`, `s = 0`, `r = 0` and `t = 0` in turn, since `w(z) = z³ + ⋯`.
+  have hX := C.formalCoordinate_mul_formalDenom W
+  rw [h, TauCeti.FormalCoordinate.toPowerSeries_one, formalDenom_def, ← map_pow, ← map_pow] at hX
+  have hc (n : ℕ) := congrArg (coeff (n + 1)) hX
+  have h1 : (C.u : R) ^ 3 = (C.u : R) ^ 2 := by
+    simpa [mul_sub, coeff_C_mul, -map_pow, coeff_C, coeff_X] using hc 0
+  have hu : (C.u : R) = 1 := by
+    have : (C.u : R) ^ 2 * ((C.u : R) - 1) = 0 := by linear_combination h1
+    exact sub_eq_zero.mp ((C.u.isUnit.pow 2).mul_right_eq_zero.mp this)
+  have hs : C.s = 0 := by
+    simpa [mul_sub, coeff_succ_X_mul, coeff_C_mul, -map_pow, coeff_C, coeff_X, hu] using hc 1
+  have hr : C.r = 0 := by
+    simpa [mul_sub, coeff_succ_X_mul, coeff_C_mul, -map_pow, coeff_C, coeff_X, hu, hs] using
+      (hc 2).symm
+  have ht : C.t = 0 := by
+    simpa [mul_sub, coeff_succ_X_mul, coeff_C_mul, -map_pow, coeff_C, coeff_X, hu, hs, hr] using
+      hc 3
+  exact VariableChange.ext (Units.ext hu) hr hs ht
 
 /-- Substituting the formal coordinate of `C` into the numerator of `C'` gives the numerator of
 `C * C'` divided by the denominator of `C`. -/

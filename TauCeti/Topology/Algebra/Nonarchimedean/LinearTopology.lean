@@ -36,6 +36,8 @@ topology.
   translations, every scalar acts continuously.
 * `IsLinearTopology.continuousConstSMul_of_isScalarTower`: so does every scalar of a type which acts
   on the module through the ring.
+* `IsLinearTopology.continuousSMul_of_discreteTopology`: if the ring is discrete, its action on such
+  a module is jointly continuous.
 * `IsLinearTopology.nonarchimedeanAddGroup`: a linearly topologized module with continuous
   translations is a nonarchimedean additive group.
 * `IsLinearTopology.isTopologicalRing`: a two-sided linearly topologized ring with continuous
@@ -83,6 +85,14 @@ theorem continuousConstSMul_of_isScalarTower (S R M : Type*) [Ring R] [AddCommGr
     [IsLinearTopology R M] : ContinuousConstSMul S M :=
   have := continuousConstSMul R M
   IsScalarTower.continuousConstSMul S R M
+
+/-- The action of a discrete ring on a linearly topologized module with continuous translations is
+jointly continuous. -/
+theorem continuousSMul_of_discreteTopology (R M : Type*) [Ring R] [TopologicalSpace R]
+    [DiscreteTopology R] [AddCommGroup M] [Module R M] [TopologicalSpace M]
+    [ContinuousConstVAdd M M] [IsLinearTopology R M] : ContinuousSMul R M :=
+  have := continuousConstSMul R M
+  ⟨continuous_prod_of_discrete_left.mpr continuous_const_smul⟩
 
 /-- **A two-sided linearly topologised ring is a topological ring**, as soon as its translations
 are continuous. For a commutative ring the `Rᵐᵒᵖ` hypothesis is supplied automatically. -/

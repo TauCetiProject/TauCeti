@@ -10,9 +10,13 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Order.Monotone.Union
+import TauCeti.Analysis.MeanInequalities.LogMean
+import TauCeti.Analysis.SpecialFunctions.Log.InvLog
+import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
 /-!
 # The function `(exp t - 1)⁻¹`
@@ -20,7 +24,8 @@ import Mathlib.Analysis.SpecificLimits.Basic
 The function `g(t) = (exp t - 1)⁻¹` is the factor of the Bernoulli kernel `t / (exp t - 1)` that
 carries its behaviour away from `0`. It satisfies the Riccati-type equation `g' = -(g + g²)`, it
 decays like `exp (-t)` at `+∞`, and for `t > 0` it is the geometric series
-`∑_{k ≥ 0} exp (-((k + 1) t))`.
+`∑_{k ≥ 0} exp (-((k + 1) t))`. Its pole at `0` is that of `1 / t`: the difference `1 / t - g(t)`
+extends continuously to `ℝ`, and the extension is strictly decreasing.
 
 ## Main results
 
@@ -32,11 +37,16 @@ decays like `exp (-t)` at `+∞`, and for `t > 0` it is the geometric series
 * `Real.hasSum_exp_neg_nat_succ_mul`: `g(t) = ∑_{k ≥ 0} exp (-((k + 1) t))` for `t > 0`.
 * `Real.hasSum_mul_exp_neg_nat_succ_mul`: `a / (exp t - 1) = ∑_{k ≥ 0} a * exp (-((k + 1) t))`
   for `t > 0`.
+* `Real.tendsto_one_div_sub_one_div_exp_sub_one_nhdsNE_zero`: `1 / t - g(t) → 1 / 2` as `t → 0`.
+* `Real.strictAnti_update_one_div_sub_one_div_exp_sub_one`: extended by `1 / 2` at `t = 0`, the
+  function `1 / t - g(t)` is strictly decreasing on `ℝ`, and
+  `Real.strictAntiOn_one_div_sub_one_div_exp_sub_one`: it is strictly decreasing on `{0}ᶜ`.
 -/
 
 public section
 
-open Filter Asymptotics
+open Filter Asymptotics Set
+open scoped Topology
 
 namespace Real
 
@@ -90,5 +100,64 @@ theorem hasSum_exp_neg_nat_succ_mul {t : ℝ} (ht : 0 < t) :
 theorem hasSum_mul_exp_neg_nat_succ_mul (a : ℝ) {t : ℝ} (ht : 0 < t) :
     HasSum (fun k : ℕ ↦ a * exp (-((k + 1) * t))) (a / (exp t - 1)) := by
   simpa [div_eq_mul_inv] using (hasSum_exp_neg_nat_succ_mul ht).mul_left a
+
+/-- `1/u - 1/(e^u - 1) → 1/2` as `u → 0`, `u ≠ 0`. -/
+theorem tendsto_one_div_sub_one_div_exp_sub_one_nhdsNE_zero :
+    Tendsto (fun u => 1 / u - 1 / (exp u - 1)) (𝓝[≠] 0) (𝓝 (1 / 2)) := by
+  -- substitute `t = e^u` in `1/log t - 1/(t - 1) → 1/2` as `t → 1`
+  have h : Tendsto exp (𝓝[≠] 0) (𝓝[≠] 1) := by
+    simpa using continuous_exp.continuousAt.tendsto_nhdsNE (x := 0) exp_injective
+  simpa [Function.comp_def] using TauCeti.tendsto_inv_log_sub_inv_sub_one_nhdsNE_one.comp h
+
+/-- For `u ≠ 0` the function `1/u - 1/(e^u - 1)` has a negative derivative, namely
+`-1/u² + e^u/(e^u - 1)²`. -/
+private theorem exists_neg_hasDerivAt_one_div_sub_one_div_exp_sub_one {u : ℝ} (hu : u ≠ 0) :
+    ∃ d < 0, HasDerivAt (fun u => 1 / u - 1 / (exp u - 1)) d u := by
+  refine ⟨-(u ^ 2)⁻¹ - -((exp u - 1)⁻¹ + (exp u - 1)⁻¹ ^ 2), ?_, by
+    simpa only [one_div] using (hasDerivAt_inv hu).fun_sub (hasDerivAt_inv_exp_sub_one hu)⟩
+  -- the geometric mean of `e^u` and `1` is less than their logarithmic mean `(e^u - 1) / u`
+  have h3 : u ^ 2 * exp u < (exp u - 1) ^ 2 := by
+    have hne : exp u ≠ 1 := (exp_eq_one_iff u).not.2 hu
+    have h := lt_sq_of_sqrt_lt (TauCeti.sqrt_mul_lt_logMean (exp_pos u) one_pos hne)
+    rwa [mul_one, TauCeti.logMean_of_ne hne, log_exp, log_one, sub_zero, div_pow,
+      lt_div_iff₀' (by positivity)] at h
+  have h4 := exp_sub_one_ne_zero hu
+  have h5 : (exp u - 1)⁻¹ + (exp u - 1)⁻¹ ^ 2 = exp u / (exp u - 1) ^ 2 := by
+    field_simp
+    ring
+  have h6 : exp u / (exp u - 1) ^ 2 < (u ^ 2)⁻¹ := by
+    rw [inv_eq_one_div, div_lt_div_iff₀ (by positivity) (by positivity)]
+    linarith
+  rw [h5]
+  linarith
+
+/-- The function `1/u - 1/(e^u - 1)`, extended by its limit `1/2` at `u = 0`, is strictly decreasing
+on `ℝ`. -/
+theorem strictAnti_update_one_div_sub_one_div_exp_sub_one :
+    StrictAnti (Function.update (fun u => 1 / u - 1 / (exp u - 1)) 0 (1 / 2)) := by
+  have hd {u : ℝ} (hu : u ≠ 0) : ∃ d < 0,
+      HasDerivAt (Function.update (fun u => 1 / u - 1 / (exp u - 1)) 0 (1 / 2)) d u := by
+    obtain ⟨d, hd, h⟩ := exists_neg_hasDerivAt_one_div_sub_one_div_exp_sub_one hu
+    exact ⟨d, hd, h.congr_of_eventuallyEq ((Function.update_eventuallyEq _ _ _).filter_mono
+      (le_principal_iff.2 (isOpen_compl_singleton.mem_nhds hu)))⟩
+  have hc : Continuous (Function.update (fun u => 1 / u - 1 / (exp u - 1)) 0 (1 / 2)) := by
+    refine continuous_iff_continuousAt.2 fun u => ?_
+    rcases eq_or_ne u 0 with rfl | hu
+    · exact continuousAt_update_same.2 tendsto_one_div_sub_one_div_exp_sub_one_nhdsNE_zero
+    · obtain ⟨d, -, h⟩ := hd hu
+      exact h.continuousAt
+  refine StrictAntiOn.Iic_union_Ici (a := 0)
+    (strictAntiOn_of_deriv_neg (convex_Iic 0) hc.continuousOn fun u hu => ?_)
+    (strictAntiOn_of_deriv_neg (convex_Ici 0) hc.continuousOn fun u hu => ?_)
+  · obtain ⟨d, hd, h⟩ := hd (ne_of_lt (by simpa using hu))
+    rwa [h.deriv]
+  · obtain ⟨d, hd, h⟩ := hd (ne_of_gt (by simpa using hu))
+    rwa [h.deriv]
+
+/-- `1/u - 1/(e^u - 1)` is strictly decreasing in `u ≠ 0`. -/
+theorem strictAntiOn_one_div_sub_one_div_exp_sub_one :
+    StrictAntiOn (fun u => 1 / u - 1 / (exp u - 1)) {0}ᶜ :=
+  (strictAnti_update_one_div_sub_one_div_exp_sub_one.strictAntiOn _).congr
+    fun _ hu => Function.update_of_ne hu _ _
 
 end Real

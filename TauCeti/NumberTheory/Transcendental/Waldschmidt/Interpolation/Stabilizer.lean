@@ -109,6 +109,8 @@ Over a field `K` of characteristic zero:
   translation `(u, 1)` maps `I` into itself.
 * `TauCeti.waldschmidtDerivation_mem_logarithmic_iff`: `D` maps `I` into itself exactly when
   `e₀ ∈ U` and `N = 0`.
+* `TauCeti.single_notMem_waldschmidtStabilizerDirections_or_natCard_ne_zero`: if `D` moves a
+  member of `I` out of `I`, then `e₀ ∉ U` or `N ≠ 0`.
 
 ## References
 
@@ -600,6 +602,18 @@ theorem waldschmidtDerivation_mem_logarithmic_iff [CharZero K] {I : Ideal 𝔸} 
   rw [Ideal.natCard_waldschmidtTorusStabilizer_eq_zero_iff,
     Ideal.mem_waldschmidtStabilizerDirections, h0, lineDerivation_single]
   exact waldschmidtDerivation_mem_logarithmic_iff_pderiv_mem_logarithmic
+
+/-- **Transversality of the invariant direction.** In characteristic zero, if the invariant
+derivation `D = ∂/∂z₀ + Y ∂/∂Y` moves some member of an ideal `I` out of `I`, then `(e₀, 1)` is not
+tangent to its stabilizer `U × μ_N`: `e₀ ∉ U` or `N ≠ 0`. -/
+theorem single_notMem_waldschmidtStabilizerDirections_or_natCard_ne_zero [CharZero K]
+    {I : Ideal 𝔸} (hD : ∃ Q ∈ I, waldschmidtDerivation Q ∉ I) :
+    Pi.single 0 1 ∉ I.waldschmidtStabilizerDirections ∨
+      Nat.card I.waldschmidtTorusStabilizer ≠ 0 := by
+  by_contra! h
+  obtain ⟨Q, hQ, hDQ⟩ := hD
+  exact hDQ (Derivation.mem_logarithmic_iff.mp (waldschmidtDerivation_mem_logarithmic_iff.mpr h) Q
+    hQ)
 
 end Field
 

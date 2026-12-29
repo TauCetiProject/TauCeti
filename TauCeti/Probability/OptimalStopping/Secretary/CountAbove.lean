@@ -46,6 +46,9 @@ product of the uniform laws on `{0, …, i}`.
 * `TauCeti.countAbove_lt_countAbove_iff`: over a set containing `i`, fewer indices are above
   `X i ω` than above `X j ω` exactly when `X j ω < X i ω`; `TauCeti.countAbove_le_countAbove_iff` is
   the non-strict version, over a set containing `j`.
+* `TauCeti.countAbove_eq_zero_iff`, `TauCeti.countAbove_eq_card_sub_one_iff`: no index of `s` is
+  above `X i ω` exactly when `X i ω` is a greatest value on `s`; if `i ∈ s` and no other index of
+  `s` ties with `i`, all the other indices are above it exactly when it is the least.
 * `TauCeti.secretaryReward_countAbove_eq_one_iff` characterizes the winner as the last
   candidate of maximal quality, even in the presence of ties.
 * `TauCeti.measure_forall_countAbove_eq`: for i.i.d. qualities without atoms, the relative ranks
@@ -116,6 +119,22 @@ many indices of `s` are above `X i ω` as above `X j ω` exactly when `X j ω �
 theorem countAbove_le_countAbove_iff {X : ℕ → Ω → α} {s : Finset ℕ} {i j : ℕ} {ω : Ω}
     (hj : j ∈ s) : countAbove X s i ω ≤ countAbove X s j ω ↔ X j ω ≤ X i ω := by
   rw [← not_lt, countAbove_lt_countAbove_iff hj, not_lt]
+
+/-- If `i ∈ s` and no other index of `s` ties with `i`, then all the other indices of `s` are above
+`X i ω` exactly when `X i ω` is the least of the values `X j ω`, `j ∈ s`. -/
+theorem countAbove_eq_card_sub_one_iff {X : ℕ → Ω → α} {s : Finset ℕ} {i : ℕ} {ω : Ω}
+    (hi : i ∈ s) (hne : ∀ j ∈ s, j ≠ i → X i ω ≠ X j ω) :
+    countAbove X s i ω = #s - 1 ↔ ∀ j ∈ s, X i ω ≤ X j ω := by
+  -- The index `i` is not above itself, so the count runs over `s.erase i`.
+  have hi' : i ∉ {j ∈ s | X i ω < X j ω} := by simp
+  rw [countAbove_def, ← card_erase_of_mem hi, ← erase_eq_of_notMem hi', ← filter_erase,
+    card_filter_eq_iff]
+  refine ⟨fun h j hj ↦ ?_, fun h j hj ↦ ?_⟩
+  · rcases eq_or_ne j i with rfl | hji
+    · exact le_rfl
+    · exact (h j (mem_erase.2 ⟨hji, hj⟩)).le
+  · obtain ⟨hji, hj⟩ := mem_erase.1 hj
+    exact (h j hj).lt_of_ne (hne j hj hji)
 
 /-- The relative rank of candidate `i` is at most `i`. -/
 theorem countAbove_range_le (X : ℕ → Ω → α) (i : ℕ) (ω : Ω) :

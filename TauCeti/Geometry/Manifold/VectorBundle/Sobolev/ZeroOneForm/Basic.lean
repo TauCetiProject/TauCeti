@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Chart.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
@@ -50,10 +51,8 @@ which lifts the pointwise `(0,1)`-projection
 
 ## Main results
 
-* `TauCeti.FiniteBundleAtlas.isZeroOneForm_iff_coord_tangentHom`,
-  `TauCeti.FiniteBundleAtlas.coord_tangentHom_zeroOnePart`: on the image of a chart, a one-form is a
-  `(0,1)`-form exactly when its reading is complex antilinear, and its `(0,1)`-part is read as the
-  complex antilinear part of its reading.
+* `TauCeti.FiniteBundleAtlas.coord_tangentHom_zeroOnePart`: the `(0,1)`-part of a one-form is read
+  in a chart as the complex antilinear part of its reading.
 * `TauCeti.FiniteBundleAtlas.coord_tangentHom_apply_eq_conj_smul`: over a complex curve, the
   reading of a `(0,1)`-form is `θᵢ ξ = conj ξ • θᵢ 1`.
 * `TauCeti.FiniteBundleAtlas.complexAntilinearPartL_coordChangeL_comp`: taking the complex
@@ -137,18 +136,6 @@ theorem coord_tangentHom_zeroOnePart (i : Fin A.n)
       rwa [TangentBundle.trivializationAt_baseSet]
     ext v
     simp [ContinuousLinearMap.inCoordinates, Trivialization.symmL_apply_of_notMem _ hx']
-
-/-- On the image of a chart, a one-form is read as a complex antilinear map exactly when it is a
-`(0,1)`-form at the corresponding point. -/
-theorem isZeroOneForm_iff_coord_tangentHom (i : Fin A.n)
-    (θ : ∀ x, TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x) {y : E} (hy : y ∈ A.image i) :
-    (ofComplexManifold E M).IsZeroOneForm (θ ((A.chart i).symm y)) ↔
-      ∀ v, A.tangentHom.coord i θ y (Complex.I • v) =
-        -(Complex.I • A.tangentHom.coord i θ y v) := by
-  rw [coord_tangentHom]
-  exact isZeroOneForm_iff_inCoordinates
-    (inTangentCoordinates_ofComplexManifold (A.dom_subset_chart_source i (A.symm_mem_dom hy)))
-    (A.dom_subset_baseSet i (A.symm_mem_dom hy))
 
 variable [∀ x, IsScalarTower ℝ ℂ (V x)] in
 /-- A real multiple of the one-form that reads in chart `i` as `G`, and vanishes off the chart

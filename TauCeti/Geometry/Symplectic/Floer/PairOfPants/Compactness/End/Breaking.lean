@@ -318,7 +318,8 @@ private theorem integrableOn_and_setIntegral_le_comp_positiveEndChart (hω : ω.
   have hΩ : IsOpen (Ioi a ×ˢ Ioo (0 : ℝ) 1) := isOpen_Ioi.prod isOpen_Ioo
   have hlin := (setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_subset_of_isOpen q
     hKH hH hHd isOpen_thricePuncturedSphereReal (hu.mdifferentiableOn one_ne_zero)
-    (le_max_left T₀ 2) hmem hΩ.measurableSet (t₀ := 0) (by rw [zero_add])).trans hE
+    (le_max_left T₀ 2) hmem hΩ.measurableSet (t₀ := 0)
+    (by rw [zero_add]; exact prod_mono subset_rfl Ioo_subset_Ico_self)).trans hE
   have hnn (z : ℝ × ℝ) (hz : z ∈ Ioi a ×ˢ Ioo (0 : ℝ) 1) :
       0 ≤ ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
         (u ∘ positiveEndChart q) z :=

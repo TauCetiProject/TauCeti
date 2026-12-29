@@ -46,7 +46,7 @@ local notation "χ" => ContinuousMonoidHom.comp (padicIntUnitsInclusion p)
 
 section Cyclotomic
 
-variable [Algebra ℚ_[p] K] [FiniteDimensional ℚ_[p] K]
+variable [Algebra ℚ_[p] K]
 
 /-- Twisting by the `k`-th power of the cyclotomic character multiplies the arithmetic
 Artin pullback on the units by the inverse of the `k`-th power of the norm. -/

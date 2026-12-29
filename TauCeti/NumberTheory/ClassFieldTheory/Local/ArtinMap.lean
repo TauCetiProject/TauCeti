@@ -12,7 +12,6 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Local.Restriction
 public import TauCeti.NumberTheory.ClassFieldTheory.LocalExistence.NormSubgroup
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.ConjugateSubgroups
 import TauCeti.GroupTheory.Abelianization.Basic
-import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 
 /-!
 # The absolute local Artin map
@@ -57,7 +56,7 @@ diagram for the norm inside the formation of `K`
 (`TauCeti.ClassFieldTheory.ClassFormation.artinMap_groundNorm`). On ground levels, that norm is
 the field norm `N_{L/K}` (`TauCeti.ClassFieldTheory.groundNorm_layerRestriction_localFormationMap`).
 
-The absolute Artin map is natural in the local field (`artinMap_congr`). A continuous isomorphism
+The absolute Artin map is natural in the local field (`artinMap_congr`). A ring isomorphism
 `e : K ≃+* K'`, extended to the algebraic closures by `e'`, carries `Art_K(x)` to `Art_{K'}(e x)`.
 Conjugation by `e'` is determined only up to an inner automorphism of `G_{K'}`, which is
 invisible in `G_{K'}^ab`. This transports Artin symbols across identifications of local fields,
@@ -99,7 +98,7 @@ for instance from a completion of a number field to a concrete model such as `�
 * `TauCeti.ClassFieldTheory.artinMap_norm`: the absolute local Artin map is functorial for the
   norm of a finite extension.
 * `TauCeti.ClassFieldTheory.artinMap_congr`: the absolute local Artin map is natural for
-  continuous isomorphisms of local fields.
+  isomorphisms of local fields.
 
 ## References
 
@@ -377,7 +376,7 @@ section Norm
 
 variable {K} (L : Type) [Field L] [Algebra K L] [FiniteDimensional K L]
   (iota : L →ₐ[K] SeparableClosure K) [ValuativeRel L] [TopologicalSpace L]
-  [IsNonarchimedeanLocalField L] [ValuativeExtension K L]
+  [IsNonarchimedeanLocalField L]
 
 /-- The norm functoriality of the absolute Artin maps of the local class formations of `L` and
 `K`, read in the finite quotient of `G_K^ab` cut out by an open normal subgroup
@@ -488,7 +487,7 @@ variable {K} {K' : Type} [Field K'] [ValuativeRel K'] [TopologicalSpace K']
   [IsNonarchimedeanLocalField K']
 
 /-- **The absolute local Artin map is natural in the local field.** Let `e : K ≃+* K'` be a
-continuous isomorphism of nonarchimedean local fields and `e'` an extension of `e` to the algebraic
+ring isomorphism of nonarchimedean local fields and `e'` an extension of `e` to the algebraic
 closures. If `σ ∈ G_K` represents the absolute Artin symbol of `x ∈ Kˣ`, then its conjugate
 `σ' = e' ∘ σ ∘ e'⁻¹ ∈ G_{K'}` represents the absolute Artin symbol of `e x`:
 
@@ -497,9 +496,9 @@ Art_{K'} (e x) = e' ∘ Art_K (x) ∘ e'⁻¹.
 ```
 
 Two extensions of `e` differ by an element of `G_{K'}`, and conjugation by it is invisible in
-`G_{K'}^ab`, so every extension `e'` is allowed. Continuity of `e` is what makes it compatible
-with the valuations of `K` and `K'`. -/
-theorem artinMap_congr (e : K ≃+* K') (he : Continuous e)
+`G_{K'}^ab`, so every extension `e'` is allowed. Continuity of `e` is not assumed: it is automatic,
+as `e` is compatible with the valuations (`ValuativeExtension.of_isNonarchimedeanLocalField`). -/
+theorem artinMap_congr (e : K ≃+* K')
     (e' : AlgebraicClosure K ≃+* AlgebraicClosure K')
     (he' : ∀ c : K, e' (algebraMap K (AlgebraicClosure K) c) =
       algebraMap K' (AlgebraicClosure K') (e c))
@@ -512,9 +511,6 @@ theorem artinMap_congr (e : K ≃+* K') (he : Continuous e)
   let _ : Algebra K' K := e.symm.toRingHom.toAlgebra
   let eA : K' ≃ₐ[K'] K := AlgEquiv.ofCommutes (e := e.symm) fun _ ↦ rfl
   have : FiniteDimensional K' K := eA.toLinearEquiv.finiteDimensional
-  have : ValuativeExtension K' K := ⟨fun {a b} ↦ by
-    rw [RingHom.algebraMap_toAlgebra, ← e.toRingHom.map_vle_map_iff_of_continuous he]
-    simp⟩
   let iota : K →ₐ[K'] SeparableClosure K' := (Algebra.ofId K' (SeparableClosure K')).comp eA.symm
   -- Along `iota`, `absoluteGaloisGroupExtend` is conjugation by `e'` up to an inner automorphism,
   -- and the norm of `K/K'` is `e`, so `artinMap_norm` gives the claim.

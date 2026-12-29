@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Lagrange
 public import TauCeti.Algebra.Polynomial.Sequence
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
+import Mathlib.Algebra.Polynomial.RingDivision
+import TauCeti.Algebra.Polynomial.Div
 import TauCeti.LinearAlgebra.Lagrange
 
 /-!
@@ -44,6 +46,12 @@ and the weights are positive.
 * `Polynomial.recurrenceFunctional_mul_monicThreeTerm_eq_zero`: `L(q p_n) = 0` for `deg q < n`.
 * `Polynomial.recurrenceFunctional_monicThreeTerm_mul_monicThreeTerm`:
   `L(p_m p_n) = δ_{mn} β₁ ⋯ β_n`.
+* `Polynomial.apply_monicThreeTerm_divByMonic_X_sub_C`: any linear functional `Λ` with `Λ(p_j) = 0`
+  for `0 < j < n`, applied in the variable `x` to the divided difference
+  `(p_n(x) - p_n(z)) / (x - z)`, gives `Λ(1) p_n^{(0)}(z)`, with `p_n^{(0)}` the corecursive
+  polynomial.
+* `Polynomial.recurrenceFunctional_monicThreeTerm_divByMonic_X_sub_C`: for the functional `L` of
+  the recurrence, the value is `p_n^{(0)}(z)`.
 * `Polynomial.recurrenceFunctional_mul_self_pos`: `L(q²) > 0` for `q ≠ 0` when `β_k > 0` for
   `1 ≤ k ≤ deg q`.
 * `Polynomial.recurrenceFunctional_eq_sum_mul_eval`: if `p_n = ∏ (X - x_i)` with distinct `x_i`,
@@ -61,6 +69,8 @@ and the weights are positive.
   Theorem 5.10, p. 100.
 * W. Gautschi, *Orthogonal Polynomials: Computation and Approximation*, Oxford University Press,
   2004, Theorems 1.45–1.46, pp. 21–23.
+* M. E. H. Ismail, *Classical and Quantum Orthogonal Polynomials in One Variable*, Cambridge
+  University Press, 2005, Theorem 2.3.2, p. 27.
 -/
 
 public section
@@ -218,6 +228,47 @@ theorem recurrenceFunctional_monicThreeTerm_mul_monicThreeTerm (m n : ℕ) :
     exact recurrenceFunctional_monicThreeTerm_mul_monicThreeTerm_of_lt α β h
 
 end Orthogonality
+
+section Corecursive
+
+variable {α β : ℕ → R}
+
+/-- **The corecursive polynomials as divided differences.** If a linear functional `L` vanishes on
+the recurrence polynomials `p₁, …, p_{n-1}`, then applying it to the quotient of `p_n` by `X - z`,
+the polynomial `x ↦ (p_n(x) - p_n(z)) / (x - z)`, gives `L 1` times the value at `z` of the
+corecursive polynomial `p_n^{(0)}` (Ismail, Theorem 2.3.2, for the functional of a measure). -/
+theorem apply_monicThreeTerm_divByMonic_X_sub_C (L : R[X] →ₗ[R] R) {n : ℕ}
+    (hL : ∀ j, 0 < j → j < n → L (monicThreeTerm α β j) = 0) (z : R) :
+    L (monicThreeTerm α β n /ₘ (X - C z)) = L 1 * (corecursive α β n).eval z := by
+  have h1 : (1 : R[X]) /ₘ (X - C z) = 0 := by rw [← C_1, C_divByMonic_X_sub_C]
+  induction n using Nat.twoStepInduction with
+  | zero => simp [h1]
+  | one =>
+    have h := X_sub_C_mul_divByMonic_X_sub_C 1 (α 0) z
+    rw [mul_one, h1, mul_zero, add_zero] at h
+    simp [h]
+  | more n ih₀ ih₁ =>
+    rw [monicThreeTerm_add_two, sub_divByMonic, X_sub_C_mul_divByMonic_X_sub_C, ← smul_eq_C_mul,
+      ← smul_eq_C_mul, smul_divByMonic, map_sub, map_add, map_smul, map_smul,
+      hL (n + 1) n.succ_pos (by omega), ih₀ fun j hj hjn ↦ hL j hj (by omega),
+      ih₁ fun j hj hjn ↦ hL j hj (by omega), corecursive_add_two]
+    simp only [smul_eq_mul, eval_sub, eval_mul, eval_X, eval_C]
+    ring
+
+/-- **The corecursive polynomials from the functional of the recurrence**: applying
+`L = recurrenceFunctional α β` to the polynomial `x ↦ (p_n(x) - p_n(z)) / (x - z)` gives
+`p_n^{(0)}(z)`. -/
+@[simp]
+theorem recurrenceFunctional_monicThreeTerm_divByMonic_X_sub_C [Nontrivial R] (α β : ℕ → R)
+    (n : ℕ) (z : R) :
+    recurrenceFunctional α β (monicThreeTerm α β n /ₘ (X - C z)) =
+      (corecursive α β n).eval z := by
+  have hL (j : ℕ) (hj : 0 < j) (_ : j < n) :
+      recurrenceFunctional α β (monicThreeTerm α β j) = 0 := by
+    rw [recurrenceFunctional_monicThreeTerm, ite_eq_right hj.ne']
+  rw [apply_monicThreeTerm_divByMonic_X_sub_C _ hL, recurrenceFunctional_one, one_mul]
+
+end Corecursive
 
 section Positivity
 

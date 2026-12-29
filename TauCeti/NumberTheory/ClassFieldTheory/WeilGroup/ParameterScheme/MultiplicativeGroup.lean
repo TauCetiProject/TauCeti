@@ -76,7 +76,7 @@ private theorem exists_isLocallyConstant_mem_ker_iff [Nontrivial k]
   exact Set.ext hc
 
 /-- **The parameter scheme for `𝔾ₘ` is not quasi-compact.** -/
-theorem not_compactSpace_parameterScheme_multiplicativeGroup [CharZero K] [Nontrivial k]
+theorem not_compactSpace_parameterScheme_multiplicativeGroup [Nontrivial k]
     (hp : IsUnit (ringChar 𝓀[K] : k)) :
     ¬ CompactSpace ↥(parameterScheme (Δ := Δ)
       (1 : WeilDiscretization Δ →* Aut (_root_.CommHopfAlgCat.of k k[T;T⁻¹])) hp).left := by

@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
 # Sheaves of modules with an action of a ring
@@ -144,7 +145,7 @@ theorem app_sectionsTensorAction_of_comm [Ring R] {N : S.Modules} {act : R →+*
   induction t using TensorProduct.inductionOn with
   | tmul s r =>
     rw [sectionsTensorAction_tmul_apply, sectionsTensorAction_tmul_apply, Hom.app_smul,
-      ← ConcreteCategory.comp_apply, ← Hom.comp_app, hφ, Hom.comp_app, ConcreteCategory.comp_apply]
+      Hom.app_app_eq_of_comp_eq (hφ r)]
   | add s t hs ht =>
     rw [map_add, map_add, LinearMap.add_apply, LinearMap.add_apply, map_add, hs, ht]
 

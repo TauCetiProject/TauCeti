@@ -93,7 +93,7 @@ of bounded degree and bounded house.
 * J.-H. Evertse, *Diophantine Approximation*, lecture notes (2019), ch. 3, §3.4 and
   Exercises 3.5, 3.6; ch. 3, Lemma 3.6, p. 42, for the Galois conjugate of modulus at least `1`;
   ch. 3, Exercise 3.7, p. 60, for the lower bound `‖z‖ ≥ den(z)⁻ᵈ ⌈z⌉¹⁻ᵈ`.
-* C. Smyth, *The Mahler measure of algebraic numbers: a survey* (2008), §3.
+* C. Smyth, *The Mahler measure of algebraic numbers: a survey* (2008), §§3, 5.1 and 8.1.
 -/
 
 public section
@@ -364,6 +364,18 @@ theorem house_le_mahlerMeasure (x : F) : house x ≤ mahlerMeasure x := by
   rw [mahlerMeasure_eq_leadingCoeff_mul_prod]
   exact ((le_max_right 1 ‖z‖).trans h).trans
     (le_mul_of_one_le_left (zero_le_one.trans ((le_max_left 1 ‖z‖).trans h)) ha₀)
+
+/-- A real algebraic integer at least one is its own house if every other conjugate
+has modulus at most one. -/
+theorem _root_.IsIntegral.house_eq_of_forall_ne_norm_le_one {x : ℝ}
+    (hx : IsIntegral ℤ x) (h1 : 1 ≤ x)
+    (h : ∀ z ∈ (minpoly ℤ x).aroots ℂ, z ≠ x → ‖z‖ ≤ 1) : house x = x := by
+  refine le_antisymm ((house_le_mahlerMeasure x).trans_eq
+    (hx.mahlerMeasure_eq_of_forall_ne_norm_le_one h1 h)) ?_
+  have hle := norm_le_house (x := (x : ℂ)) (hx.algebraMap.tower_top (A := ℚ)).isAlgebraic
+  rw [Complex.norm_of_nonneg (zero_le_one.trans h1), ← Complex.ofRealHom_eq_coe,
+    house_map] at hle
+  exact hle
 
 /-- The Mahler measure is at most `a₀ max(1, ⌈x⌉)ᵈ`, where `a₀` is the leading coefficient of the
 primitive minimal polynomial and `d` the degree of `x`. -/

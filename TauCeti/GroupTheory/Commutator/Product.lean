@@ -34,6 +34,9 @@ group of a closed oriented surface of genus `g`.
   change the commutator product.
 * `TauCeti.commutatorProduct_zero`, `TauCeti.commutatorProduct_one`: the commutator product of
   the empty tuple and of the trivial tuple is `1`.
+* `TauCeti.commutatorProduct_eq_one_of_forall_commute`,
+  `TauCeti.exists_not_commute_of_commutatorProduct_ne_one`: a tuple of commuting pairs has trivial
+  commutator product, so a tuple with nontrivial commutator product has a noncommuting pair.
 * `TauCeti.commutatorProduct_cons`, `TauCeti.commutatorProduct_snoc`: prepending or appending a
   pair multiplies the commutator product by its commutator on the left or on the right.
 -/
@@ -65,6 +68,20 @@ theorem commutatorProduct_zero (x : Fin 0 → G × G) : commutatorProduct 0 x = 
 @[simp]
 theorem commutatorProduct_one (g : ℕ) : commutatorProduct g (1 : Fin g → G × G) = 1 := by
   simp [commutatorProduct_apply, List.ofFn_const]
+
+/-- A tuple all of whose pairs commute has trivial ordered commutator product. -/
+theorem commutatorProduct_eq_one_of_forall_commute {x : Fin g → G × G}
+    (h : ∀ j, Commute (x j).1 (x j).2) : commutatorProduct g x = 1 := by
+  rw [commutatorProduct_apply]
+  exact List.prod_eq_one fun a ha ↦ by
+    obtain ⟨j, rfl⟩ := List.mem_ofFn.1 ha
+    exact commutatorElement_eq_one_iff_commute.2 (h j)
+
+/-- A tuple with nontrivial ordered commutator product has a noncommuting pair. -/
+theorem exists_not_commute_of_commutatorProduct_ne_one {x : Fin g → G × G}
+    (hx : commutatorProduct g x ≠ 1) : ∃ j, ¬Commute (x j).1 (x j).2 := by
+  by_contra! h
+  exact hx (commutatorProduct_eq_one_of_forall_commute h)
 
 /-- Prepending a pair `(a, b)` to a tuple multiplies its ordered commutator product on the left
 by `⁅a, b⁆`. -/

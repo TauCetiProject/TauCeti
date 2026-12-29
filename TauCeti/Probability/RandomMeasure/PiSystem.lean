@@ -7,7 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.MeasureTheory.PiSystem
+public import Mathlib.Probability.Independence.Basic
 import TauCeti.MeasureTheory.Measure.Measurability
+import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Process.FiniteDimensionalLaws
 
 /-!
@@ -18,6 +20,10 @@ covering `X`. If two random measures `N` and `N'` on `X` have the same joint mas
 finite families of sets of `C`, and the masses `N(B n)` are almost surely finite, then `N` and `N'`
 have the same law (`MeasureTheory.Measure.map_eq_of_forall_map_eval_eq_of_isPiSystem`). The two
 random measures may live on different sample spaces.
+
+Independence from a random measure can be tested on a π-system in the same way: `Y` is independent
+of `N` if it is independent of the masses of every finite family of sets of `C`
+(`MeasureTheory.Measure.indepFun_of_forall_indepFun_eval_of_isPiSystem`).
 
 The criterion `MeasureTheory.Measure.map_eq_iff_forall_map_eval_eq_of_pairwise_disjoint` tests all
 finite families of disjoint measurable sets, and
@@ -105,5 +111,29 @@ theorem map_eq_of_forall_map_eval_eq_of_isPiSystem (hgen : mX = MeasurableSpace.
     Filter.eventuallyEqSet_iff.2 ((ae_all_iff.2 hfin').mono fun ω hω ↦ hDE _ hω)
   rw [measure_congr h₁, measure_congr h₂]
   exact hlaw.measure_mem_eq hE
+
+/-- **A π-system determines independence from a random measure.** Let the π-system `C` generate the
+σ-algebra and contain a countable cover `B n`, and let `N` be a random measure for which the masses
+of the sets `B n` are almost surely finite. If `Y` is independent of the masses of every finite
+family of sets of `C`, then `Y` is independent of `N`. -/
+theorem indepFun_of_forall_indepFun_eval_of_isPiSystem
+    (hgen : mX = MeasurableSpace.generateFrom C) (hpi : IsPiSystem C) (hB : ∀ n, B n ∈ C)
+    (hcover : ⋃ n, B n = univ) {β : Type*} [MeasurableSpace β] {P : Measure Ω}
+    [IsZeroOrProbabilityMeasure P] {Y : Ω → β} {N : Ω → Measure X}
+    (hN : AEMeasurable N P) (hfin : ∀ n, ∀ᵐ ω ∂P, N ω (B n) ≠ ∞)
+    (h : ∀ (n : ℕ) (A : Fin n → Set X), (∀ i, A i ∈ C) → IndepFun Y (fun ω i ↦ N ω (A i)) P) :
+    IndepFun Y N P := by
+  -- On every event of `Y`, the random measure `N` has its unconditional law.
+  rw [IndepFun_iff_Indep]
+  refine (indep_comap_of_forall_hasLaw_restrict (m := .comap Y inferInstance) (ν := P.map N)
+    fun S hS ↦ ⟨hN.restrict, ?_⟩).symm
+  rw [← Measure.map_smul _ hN]
+  refine map_eq_of_forall_map_eval_eq_of_isPiSystem hgen hpi hB hcover hN.restrict
+    (hN.smul_measure _) (fun n ↦ ae_restrict_of_ae (hfin n)) fun n A hA ↦ ?_
+  have hm : AEMeasurable (fun ω i ↦ N ω (A i)) P :=
+    (Measurable.of_eval fun i ↦ measurable_coe
+      (hgen ▸ MeasurableSpace.measurableSet_generateFrom (hA i))).comp_aemeasurable hN
+  rw [Measure.map_smul _ hm]
+  exact (((IndepFun_iff_Indep _ _ _).1 (h n A hA)).symm.hasLaw_restrict ⟨hm, rfl⟩ hS).map_eq
 
 end MeasureTheory.Measure

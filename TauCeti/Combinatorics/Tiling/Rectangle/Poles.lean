@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 public import Mathlib.Topology.Order.IntermediateValue
-public import TauCeti.Combinatorics.Tiling.Rectangle.Basic
+public import TauCeti.Combinatorics.Tiling.Rectangle.Segment
 
 /-!
 # The poles of a rectangle tiling
@@ -21,6 +21,9 @@ at the top and bottom edges are the two poles of the Smith network:
   tile touching the top edge;
 * `TauCeti.RectTiling.level_eq_zero_iff`: the only segment at level `0` is the bottom segment
   of a tile touching the bottom edge;
+* `TauCeti.RectTiling.segmentSet_topOf_of_y_add_b_eq_H` and
+  `TauCeti.RectTiling.segmentSet_bottomOf_of_y_eq_zero`: as sets of points, these two segments are
+  the whole top edge `[0, W] × {H}` and the whole bottom edge `[0, W] × {0}`;
 * `TauCeti.RectTiling.exists_topOf_eq_of_level_pos`: every segment strictly above the bottom
   edge carries the top side of some tile. Following this tile down to its bottom side lowers
   the level by its height, so every segment is joined to the bottom edge by a chain of tiles.
@@ -34,9 +37,9 @@ height `h > 0` there is a gap containing none of the finitely many top heights o
 the tile containing a point of that gap reaches at least up to `h`. Finiteness is needed: tiles
 `[0, W) × [h - 1/n, h - 1/(n + 1))` stacked below `h` leave no tile that reaches `h`.
 
-Both edge statements reduce to the connectedness of `[0, W)`. Finitely many closed `x`-ranges
-of sides at the same height that cover `[0, W)` cannot split into two classes with disjoint
-unions.
+Both edge statements reduce to the connectedness of `[0, W)`. The sides at the height of the edge
+cover it, and a connected set covered by horizontal sides lies on a single segment
+(`TauCeti.RectTiling.isComponentFamily_segmentSet`).
 
 ## References
 
@@ -117,60 +120,70 @@ theorem exists_topOf_eq_of_level_pos [Finite ι] {p : D.SmithVertex} (hp : 0 < D
       (D.sidesMeet_iff.2 ⟨by rw [sideHeight_true, sideHeight_false, heq], ?_, hxj.2.le⟩)⟩
     exact hxj.1.trans (le_add_of_nonneg_right (D.a_pos i).le)
 
-/-- Sides at height `h` whose closed `x`-ranges cover `[0, W)` all lie on one segment. -/
-private theorem segment_eq_of_forall_mem_Icc [Finite ι] {h : ℝ}
+/-- If the closed `x`-ranges of the sides at height `h` cover `[0, W)`, then the segment of any side
+at height `h` runs from the left to the right edge of the rectangle. -/
+private theorem segmentSet_eq_Icc_prod_of_forall_mem_Icc [Finite ι] {h : ℝ}
     (hcov : ∀ u ∈ Ico 0 D.W, ∃ ρ : Bool × ι, D.sideHeight ρ = h ∧
       u ∈ Icc (D.x ρ.2) (D.x ρ.2 + D.a ρ.2))
-    {σ τ : Bool × ι} (hσ : D.sideHeight σ = h) (hτ : D.sideHeight τ = h) :
-    D.segment σ = D.segment τ := by
-  by_contra hne
-  -- Split the ranges into those on the segment of `σ` and the others.
-  let S : Set (Bool × ι) := {ρ | D.sideHeight ρ = h ∧ D.segment ρ = D.segment σ}
-  let T : Set (Bool × ι) := {ρ | D.sideHeight ρ = h ∧ D.segment ρ ≠ D.segment σ}
-  have hclosed (R : Set (Bool × ι)) :
-      IsClosed (⋃ ρ ∈ R, Icc (D.x ρ.2) (D.x ρ.2 + D.a ρ.2)) :=
-    R.toFinite.isClosed_biUnion fun _ _ => isClosed_Icc
-  have hmem {ρ : Bool × ι} {R : Set (Bool × ι)} (hρ : ρ ∈ R) :
-      D.x ρ.2 ∈ Ico 0 D.W ∩ ⋃ ρ ∈ R, Icc (D.x ρ.2) (D.x ρ.2 + D.a ρ.2) :=
-    ⟨D.x_mem_Ico ρ.2, mem_biUnion hρ ⟨le_rfl, le_add_of_nonneg_right (D.a_pos ρ.2).le⟩⟩
-  have hST : Ico 0 D.W ⊆ (⋃ ρ ∈ S, Icc (D.x ρ.2) (D.x ρ.2 + D.a ρ.2)) ∪
-      ⋃ ρ ∈ T, Icc (D.x ρ.2) (D.x ρ.2 + D.a ρ.2) := by
-    intro u hu
-    obtain ⟨ρ, hρ, huρ⟩ := hcov u hu
-    by_cases hρσ : D.segment ρ = D.segment σ
-    · exact Or.inl (mem_biUnion (x := ρ) ⟨hρ, hρσ⟩ huρ)
-    · exact Or.inr (mem_biUnion (x := ρ) ⟨hρ, hρσ⟩ huρ)
-  -- By connectedness of `[0, W)`, some point lies in ranges of both kinds, which then meet.
-  obtain ⟨u, -, hS, hT⟩ := isPreconnected_closed_iff.1 isPreconnected_Ico _ _ (hclosed S)
-    (hclosed T) hST ⟨_, hmem (R := S) ⟨hσ, rfl⟩⟩ ⟨_, hmem (R := T) ⟨hτ, Ne.symm hne⟩⟩
-  obtain ⟨ρ, ⟨hρ, hρσ⟩, huρ⟩ := mem_iUnion₂.1 hS
-  obtain ⟨ρ', ⟨hρ', hρ'σ⟩, huρ'⟩ := mem_iUnion₂.1 hT
-  exact hρ'σ (hρσ ▸ (D.segment_eq_of_sidesMeet (D.sidesMeet_iff.2
-    ⟨hρ.trans hρ'.symm, huρ.1.trans huρ'.2, huρ'.1.trans huρ.2⟩)).symm)
+    {σ : Bool × ι} (hσ : D.sideHeight σ = h) :
+    D.segmentSet (D.segment σ) = Icc 0 D.W ×ˢ {h} := by
+  subst hσ
+  refine Subset.antisymm (fun z hz => ?_) ?_
+  · refine ⟨?_, by simpa using D.snd_eq_level_of_mem_segmentSet hz⟩
+    obtain ⟨τ, -, hτ⟩ := D.mem_segmentSet.1 hz
+    exact Icc_subset_Icc (D.x_nonneg τ.2) (D.x_add_a_le τ.2) (D.mem_side.1 hτ).1
+  -- The connected set `[0, W) × {h}` is covered by sides and meets this segment, so it lies in it.
+  have hsub : Ico 0 D.W ×ˢ {D.sideHeight σ} ⊆ D.segmentSet (D.segment σ) :=
+    D.isComponentFamily_segmentSet.subset_of_isPreconnected
+      (isPreconnected_Ico.prod isPreconnected_singleton)
+      (fun z hz => by
+        obtain ⟨ρ, hρ, hzρ⟩ := hcov z.1 hz.1
+        exact mem_iUnion_of_mem ρ (D.mem_side.2 ⟨hzρ, hz.2.trans hρ.symm⟩))
+      (mk_mem_prod (D.x_mem_Ico σ.2) (mem_singleton _))
+      (D.side_subset_segmentSet σ (D.left_mem_side σ))
+  have hclosure := closure_minimal hsub (D.isCompact_segmentSet _).isClosed
+  rwa [closure_prod_eq, closure_Ico D.W_pos.ne, closure_singleton] at hclosure
+
+/-- The segment at the top edge of a finite tiling is the whole top edge of the rectangle. -/
+theorem segmentSet_topOf_of_y_add_b_eq_H [Finite ι] {i₀ : ι} (hi₀ : D.y i₀ + D.b i₀ = D.H) :
+    D.segmentSet (D.topOf i₀) = Icc 0 D.W ×ˢ {D.H} := by
+  rw [← segment_true]
+  refine D.segmentSet_eq_Icc_prod_of_forall_mem_Icc (fun u hu => ?_) (by rw [sideHeight_true, hi₀])
+  obtain ⟨j, huj, hj⟩ := D.exists_mem_Ico_prod_Ioc hu ⟨D.H_pos, le_rfl⟩
+  exact ⟨(true, j), by simpa using le_antisymm (D.y_add_b_le j) hj.2, Ico_subset_Icc_self huj⟩
+
+/-- The segment at the bottom edge of a finite tiling is the whole bottom edge of the rectangle. -/
+theorem segmentSet_bottomOf_of_y_eq_zero [Finite ι] {j₀ : ι} (hj₀ : D.y j₀ = 0) :
+    D.segmentSet (D.bottomOf j₀) = Icc 0 D.W ×ˢ {0} := by
+  rw [← segment_false]
+  refine D.segmentSet_eq_Icc_prod_of_forall_mem_Icc (fun u hu => ?_) (by rw [sideHeight_false, hj₀])
+  obtain ⟨j, huj, hj⟩ := D.exists_mem_tile hu ⟨le_rfl, D.H_pos⟩
+  exact ⟨(false, j), by simpa using le_antisymm hj.1 (D.y_nonneg j), Ico_subset_Icc_self huj⟩
+
+/-- A segment at the same level as a segment that runs from the left to the right edge of the
+rectangle is that segment. -/
+private theorem eq_of_segmentSet_eq_Icc_prod [Finite ι] {p q : D.SmithVertex}
+    (hq : D.segmentSet q = Icc 0 D.W ×ˢ {D.level p}) : p = q := by
+  obtain ⟨σ, rfl⟩ := D.segment_surjective p
+  refine D.isComponentFamily_segmentSet.eq_of_mem
+    (D.side_subset_segmentSet σ (D.left_mem_side σ)) ?_
+  rw [hq, level_segment]
+  exact mk_mem_prod (Ico_subset_Icc_self (D.x_mem_Ico σ.2)) (mem_singleton _)
 
 /-- In a finite tiling, the only segment at the level of the top edge is the top segment of
 any tile touching the top edge. -/
 theorem level_eq_H_iff [Finite ι] {i₀ : ι} (hi₀ : D.y i₀ + D.b i₀ = D.H)
     {p : D.SmithVertex} : D.level p = D.H ↔ p = D.topOf i₀ := by
-  refine ⟨fun hp => ?_, fun hp => hp ▸ (D.level_topOf i₀).trans hi₀⟩
-  obtain ⟨σ, rfl⟩ := D.segment_surjective p
-  rw [level_segment] at hp
-  rw [← segment_true]
-  refine D.segment_eq_of_forall_mem_Icc (fun u hu => ?_) hp (by rw [sideHeight_true, hi₀])
-  obtain ⟨j, huj, hj⟩ := D.exists_mem_Ico_prod_Ioc hu ⟨D.H_pos, le_rfl⟩
-  exact ⟨(true, j), by simpa using le_antisymm (D.y_add_b_le j) hj.2, Ico_subset_Icc_self huj⟩
+  refine ⟨fun hp => D.eq_of_segmentSet_eq_Icc_prod ?_, fun hp => hp ▸ (D.level_topOf i₀).trans hi₀⟩
+  rw [hp, D.segmentSet_topOf_of_y_add_b_eq_H hi₀]
 
 /-- In a finite tiling, the only segment at the level of the bottom edge is the bottom segment
 of any tile touching the bottom edge. -/
 theorem level_eq_zero_iff [Finite ι] {j₀ : ι} (hj₀ : D.y j₀ = 0)
     {p : D.SmithVertex} : D.level p = 0 ↔ p = D.bottomOf j₀ := by
-  refine ⟨fun hp => ?_, fun hp => hp ▸ (D.level_bottomOf j₀).trans hj₀⟩
-  obtain ⟨σ, rfl⟩ := D.segment_surjective p
-  rw [level_segment] at hp
-  rw [← segment_false]
-  refine D.segment_eq_of_forall_mem_Icc (fun u hu => ?_) hp (by rw [sideHeight_false, hj₀])
-  obtain ⟨j, huj, hj⟩ := D.exists_mem_tile hu ⟨le_rfl, D.H_pos⟩
-  exact ⟨(false, j), by simpa using le_antisymm hj.1 (D.y_nonneg j), Ico_subset_Icc_self huj⟩
+  refine ⟨fun hp => D.eq_of_segmentSet_eq_Icc_prod ?_,
+    fun hp => hp ▸ (D.level_bottomOf j₀).trans hj₀⟩
+  rw [hp, D.segmentSet_bottomOf_of_y_eq_zero hj₀]
 
 /-- **The poles of a finite tiling.** Every segment lies at a level in `[0, H]`, the only
 segment at level `H` is the top segment of a tile touching the top edge, and the only segment at

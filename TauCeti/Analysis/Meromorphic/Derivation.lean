@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Meromorphic.LaurentSeries
 public import TauCeti.Analysis.Meromorphic.Polynomial
 public import TauCeti.Analysis.Meromorphic.Pullback
 public import Mathlib.Algebra.Polynomial.Derivative
@@ -12,6 +13,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.RingTheory.Derivation.Basic
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.Meromorphic.Order
+import TauCeti.RingTheory.LaurentSeries.Derivative
 
 /-!
 # Differentiation of meromorphic germs
@@ -26,7 +28,9 @@ Mathlib's inverse, quotient and integer-power rules for derivations. Its represe
 formula identifies this algebraic derivative with the usual analytic derivative, and
 `TauCeti.meromorphicGerms.derivation_pullback` gives the chain rule for analytic changes of
 coordinate preserving punctured neighbourhoods. In characteristic zero the germs of derivative zero
-are the constants (`TauCeti.meromorphicGerms.derivation_eq_zero_iff`).
+are the constants (`TauCeti.meromorphicGerms.derivation_eq_zero_iff`). The Laurent expansion turns
+differentiation of germs into the formal derivative
+(`TauCeti.meromorphicGerms.laurentSeries_derivation`).
 
 ## References
 
@@ -160,5 +164,28 @@ theorem derivation_pullback (g : 𝕜 → 𝕜) (hg : AnalyticAt 𝕜 g a) (hga 
   filter_upwards [ht.eventually hf.eventually_analyticAt,
     nhdsWithin_le_nhds hg.eventually_analyticAt] with z hfz hgz
   exact deriv_comp z hfz.differentiableAt hgz.differentiableAt
+
+/-- The Laurent expansion of the derivative of a meromorphic germ is the formal derivative of its
+Laurent expansion. -/
+@[simp]
+theorem laurentSeries_derivation (φ : meromorphicGerms 𝕜 a) :
+    laurentSeries a (derivation φ) = _root_.LaurentSeries.derivative 𝕜 (laurentSeries a φ) := by
+  -- Both sides satisfy the Leibniz rule and agree on germs of analytic functions.
+  have han {ψ : meromorphicGerms 𝕜 a} (hψ : 0 ≤ order ψ) :
+      laurentSeries a (derivation ψ) = laurentSeriesDerivation 𝕜 (laurentSeries a ψ) := by
+    obtain ⟨h, hh, rfl⟩ := order_nonneg_iff_exists_analyticAt.1 hψ
+    rw [derivation_mk, laurentSeries_mk_of_analyticAt hh.deriv, laurentSeries_mk_of_analyticAt hh,
+      laurentSeriesDerivation_apply, ← PowerSeries.coe_derivative, derivative_taylorSeries hh]
+  have hmul (φ ψ : meromorphicGerms 𝕜 a) := (laurentSeriesDerivation 𝕜).leibniz
+    (laurentSeries a φ) (laurentSeries a ψ)
+  rw [← laurentSeriesDerivation_apply]
+  obtain ⟨N, hN⟩ := (eventually_order_coordinate_pow_mul_nonneg φ).exists
+  have hc : 0 ≤ order (coordinate a ^ N) := by
+    rw [← zpow_natCast, order_coordinate_zpow]
+    exact_mod_cast N.cast_nonneg
+  have h1 := han hN
+  rw [Derivation.leibniz, map_add, map_mul, hmul] at h1
+  simp only [smul_eq_mul, map_mul, han hc, add_left_inj] at h1
+  exact mul_left_cancel₀ ((_root_.map_ne_zero _).2 (pow_ne_zero N (coordinate_ne_zero a))) h1
 
 end TauCeti.meromorphicGerms

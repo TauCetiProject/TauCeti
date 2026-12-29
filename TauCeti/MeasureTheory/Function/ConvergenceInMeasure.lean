@@ -83,6 +83,8 @@ with families converging in measure
   implies convergence in measure for any measure and filter;
   `MeasureTheory.tendstoInMeasure_of_tendsto_lintegral_enorm_sq` is the form with the lower
   integral of the squared deviations, which needs no integrability.
+* `MeasureTheory.tendstoInMeasure_div_of_integral_sq_le`: `X i / c i` tends to `0` in measure if
+  the second moment of `X i` is at most `u i` and `u i / c i ^ 2` tends to `0`.
 * `MeasureTheory.tendsto_measure_compl_of_ae_eventually_mem`: on a finite measure space, the
   complements of null-measurable events containing almost every point eventually along a countably
   generated filter have measure tending to zero.
@@ -152,6 +154,8 @@ with families converging in measure
   around convergent centers give convergence in probability to the limit.
   `TauCeti.tendstoInProbability_iff_tendstoInMeasure` identifies it with convergence in measure
   when the domain and measure are fixed.
+* `Filter.Tendsto.tendstoInProbability_const`: a convergent family of constants converges in
+  probability.
 * `MeasureTheory.TendstoInMeasure.prodMk`: convergence in measure of paired functions,
   for arbitrary measures and filters, without measurability assumptions.
 * `MeasureTheory.TendstoInMeasure.pi`: the same for finite families of functions.
@@ -363,6 +367,14 @@ theorem TendstoInProbability.of_tendsto_center {ι E : Type*} [PseudoMetricSpace
   tendstoInProbability_iff_dist.mpr fun ε hε ↦
     tendsto_measure_dist_ge_of_tendsto ha hε (hfluc (ε / 2) (half_pos hε))
 
+/-- If the constants `c i` converge to `a`, then they converge to `a` in probability, as constant
+functions. -/
+theorem _root_.Filter.Tendsto.tendstoInProbability_const {ι E : Type*} [PseudoMetricSpace E]
+    {l : Filter ι} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)] {P : ∀ i, Measure (Ω i)}
+    {c : ι → E} {a : E} (hc : Tendsto c l (𝓝 a)) :
+    TendstoInProbability P (fun i _ ↦ c i) l a :=
+  .of_tendsto_center hc fun ε hε ↦ by simpa [hε.not_ge] using tendsto_const_nhds
+
 end TauCeti
 
 namespace MeasureTheory.TendstoInMeasure
@@ -570,6 +582,19 @@ theorem tendstoInMeasure_of_tendsto_integral_norm_sq {Ω E ι : Type*}
     refine h.congr' (hint.mono fun k hk ↦ ?_)
     rw [ofReal_integral_eq_lintegral_ofReal hk (.of_forall fun _ ↦ by positivity)]
     simp only [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+
+/-- If the second moment of `X i` is eventually at most `u i` and `u i / c i ^ 2` tends to `0`, then
+`X i / c i` tends to `0` in measure. -/
+theorem tendstoInMeasure_div_of_integral_sq_le {Ω ι : Type*} {mΩ : MeasurableSpace Ω}
+    {μ : Measure Ω} {l : Filter ι} {X : ι → Ω → ℝ} {c u : ι → ℝ}
+    (hint : ∀ᶠ i in l, Integrable (fun ω ↦ X i ω ^ 2) μ)
+    (hle : ∀ᶠ i in l, ∫ ω, X i ω ^ 2 ∂μ ≤ u i) (hu : Tendsto (fun i ↦ u i / c i ^ 2) l (𝓝 0)) :
+    TendstoInMeasure μ (fun i ω ↦ X i ω / c i) l fun _ ↦ 0 := by
+  refine tendstoInMeasure_of_tendsto_integral_norm_sq
+    (hint.mono fun i hi ↦ by simpa [div_pow] using hi.div_const _) ?_
+  simp only [sub_zero, Real.norm_eq_abs, sq_abs, div_pow, integral_div]
+  exact squeeze_zero' (.of_forall fun i ↦ by positivity)
+    (hle.mono fun i hi ↦ div_le_div_of_nonneg_right hi (sq_nonneg _)) hu
 
 /-- **Convergence in mean square gives an almost everywhere convergent subsequence.** If
 `‖f n - g‖²` is eventually integrable and `∫ ‖f n - g‖² → 0`, then a subsequence of `f n`

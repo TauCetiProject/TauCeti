@@ -34,6 +34,8 @@ power-series-valued points whose constant coefficient is nilpotent.
 
 * `WeierstrassCurve.isComm_formalGroup`: the elliptic formal group law is commutative.
 * `WeierstrassCurve.map_formalGroup`: the construction commutes with base change.
+* `WeierstrassCurve.map_formalGroup_baseChange`: base change of the formal group of `W_A` along
+  an algebra homomorphism `A → B` is the formal group of `W_B`.
 * `WeierstrassCurve.map_specialize_formalGroup`: the formal group law of every Weierstrass curve
   is a specialization of the universal one.
 * `WeierstrassCurve.formalGroup_addInvX`: the abstract inverse is the geometric inverse parameter.
@@ -84,6 +86,13 @@ theorem map_formalGroup {S : Type*} [CommRing S] (W : WeierstrassCurve R) (φ : 
     formalGroup (W.map φ) = (formalGroup W).map φ := by
   apply FormalGroup.ext
   simp [formalGroup, MvPowerSeries.rename_map]
+
+/-- The base change `σ^* Ê_{W_A}` of the formal group of `W_A` along an `R`-algebra homomorphism
+`σ : A → B` is `Ê_{W_B}`, since `W` is defined over `R`. -/
+theorem map_formalGroup_baseChange (W : WeierstrassCurve R) {A B : Type*} [CommRing A]
+    [CommRing B] [Algebra R A] [Algebra R B] (σ : A →ₐ[R] B) :
+    (formalGroup (W.baseChange A)).map (σ : A →+* B) = formalGroup (W.baseChange B) := by
+  rw [← map_formalGroup, map_baseChange]
 
 /-- Specializing the formal group law of the universal Weierstrass curve at `W` gives the formal
 group law of `W`. -/

@@ -10,10 +10,11 @@ public import Mathlib.AlgebraicTopology.ModelCategory.IsCofibrant
 public import Mathlib.CategoryTheory.Category.Cat.Colimit
 public import Mathlib.CategoryTheory.Category.Cat.Limit
 import TauCeti.CategoryTheory.Category.Cat.Initial
+import TauCeti.CategoryTheory.EqToHom
 import TauCeti.CategoryTheory.Equivalence.StrictRetraction
-public import TauCeti.CategoryTheory.FiberedCategory.Isofibration
 public import TauCeti.CategoryTheory.MorphismProperty.Concrete
 import TauCeti.CategoryTheory.Category.Cat.Retract
+import TauCeti.CategoryTheory.Types.WeakFactorizationSystem
 public import TauCeti.CategoryTheory.Functor.MappingCylinder
 
 /-!
@@ -117,28 +118,27 @@ def cylinderFactorization {C D : Cat.{v, u}} (f : C ⟶ D) :
 on objects followed by an isofibration. -/
 def pathFactorization {C D : Cat.{v, v}} (f : C ⟶ D) :
     MapFactorizationData (injectiveOnObjects ⊓ equivalences) isofibrations f where
-  Z := Cat.of f.toFunctor.MappingPath
-  i := (Functor.MappingPath.inclusion f.toFunctor).toCatHom
-  p := (Functor.MappingPath.projection f.toFunctor).toCatHom
-  fac := Cat.Hom.ext (Functor.MappingPath.inclusion_comp_projection f.toFunctor)
-  hi := ⟨(mem_injectiveOnObjects_iff _).2
-      (Functor.MappingPath.inclusion_obj_injective f.toFunctor),
-    (mem_equivalences_iff _).2 (Functor.MappingPath.isEquivalence_inclusion f.toFunctor)⟩
-  hp := (mem_isofibrations_iff _).2 (Functor.MappingPath.isIsofibration_projection f.toFunctor)
+  Z := Cat.of (CategoricalPullback f.toFunctor (𝟭 D))
+  i := f.toFunctor.mappingPathInclusion.toCatHom
+  p := (CategoricalPullback.π₂ f.toFunctor (𝟭 D)).toCatHom
+  fac := Cat.Hom.ext f.toFunctor.mappingPathInclusion_comp_π₂
+  hi := ⟨(mem_injectiveOnObjects_iff _).2 f.toFunctor.mappingPathInclusion_obj_injective,
+    (mem_equivalences_iff _).2 f.toFunctor.isEquivalence_mappingPathInclusion⟩
+  hp := (mem_isofibrations_iff _).2 (CategoricalPullback.isIsofibration_π₂ _ _)
 
 /-- The intermediate category of the mapping-path factorization. -/
 @[simp] theorem pathFactorization_Z {C D : Cat.{v, v}} (f : C ⟶ D) :
-    (pathFactorization f).Z = Cat.of f.toFunctor.MappingPath := (rfl)
+    (pathFactorization f).Z = Cat.of (CategoricalPullback f.toFunctor (𝟭 D)) := (rfl)
 
 /-- The first map of the mapping-path factorization. -/
 @[simp] theorem pathFactorization_i {C D : Cat.{v, v}} (f : C ⟶ D) :
-    (pathFactorization f).i = (Functor.MappingPath.inclusion f.toFunctor).toCatHom ≫
+    (pathFactorization f).i = f.toFunctor.mappingPathInclusion.toCatHom ≫
       eqToHom (pathFactorization_Z f).symm := (rfl)
 
 /-- The second map of the mapping-path factorization. -/
 @[simp] theorem pathFactorization_p {C D : Cat.{v, v}} (f : C ⟶ D) :
     (pathFactorization f).p = eqToHom (pathFactorization_Z f) ≫
-      (Functor.MappingPath.projection f.toFunctor).toCatHom := (rfl)
+      (CategoricalPullback.π₂ f.toFunctor (𝟭 D)).toCatHom := (rfl)
 
 /-- Every functor factors as one injective on objects followed by an isofibration that is an
 equivalence. -/
@@ -160,70 +160,33 @@ section TrivialFibrationLifting
 
 noncomputable section
 
-variable {A B X Y : Cat.{v, u}} (i : A ⟶ B) (p : X ⟶ Y) (U : A ⟶ X) (V : B ⟶ Y)
+variable {A B X Y : Cat.{v, u}} {i : A ⟶ B} {p : X ⟶ Y} {U : A ⟶ X} {V : B ⟶ Y}
 
-/-- A strict object lift, normalized on the image of `i`. -/
-private noncomputable def liftObj (hpSurj : Function.Surjective p.toFunctor.obj) (b : B) : X :=
-  Function.extend i.toFunctor.obj U.toFunctor.obj
-    (fun b ↦ (hpSurj (V.toFunctor.obj b)).choose) b
-
-/-- The normalized object lift lies over the bottom functor. -/
-private theorem liftObj_eq (hpSurj : Function.Surjective p.toFunctor.obj)
-    (sq : CommSq U i p V) (b : B) :
-    p.toFunctor.obj (liftObj i p U V hpSurj b) = V.toFunctor.obj b := by
-  unfold liftObj Function.extend
-  split_ifs with h
-  · have hw := congrArg (fun k : A ⟶ Y ↦ k.toFunctor.obj h.choose) sq.w
-    simpa only [Cat.Hom.comp_obj, h.choose_spec] using hw
-  · exact (hpSurj (V.toFunctor.obj b)).choose_spec
-
-/-- On the image of an injective-on-objects functor, the normalized object lift agrees with
-the top functor. -/
-private theorem liftObj_inclusion (hpSurj : Function.Surjective p.toFunctor.obj)
-    (hi : Function.Injective i.toFunctor.obj) (a : A) :
-    liftObj i p U V hpSurj (i.toFunctor.obj a) = U.toFunctor.obj a :=
-  hi.extend_apply U.toFunctor.obj _ a
-
-/-- Lift a bottom functor through a fully faithful functor along a strict object lift. -/
-private noncomputable def trivialFibrationLift
-    (hpSurj : Function.Surjective p.toFunctor.obj) (sq : CommSq U i p V)
-    [p.toFunctor.Full] [p.toFunctor.Faithful] : B ⥤ X :=
-  Functor.Faithful.div V.toFunctor p.toFunctor (liftObj i p U V hpSurj)
-    (liftObj_eq i p U V hpSurj sq)
+/-- Lift a bottom functor through a fully faithful functor along a strict lift `l` on objects. -/
+private noncomputable def trivialFibrationLift [p.toFunctor.Full] [p.toFunctor.Faithful]
+    (l : B → X) (hV : ∀ b, p.toFunctor.obj (l b) = V.toFunctor.obj b) : B ⥤ X :=
+  Functor.Faithful.div V.toFunctor p.toFunctor l hV
     (fun {b b'} f ↦ p.toFunctor.preimage
-      (eqToHom (liftObj_eq i p U V hpSurj sq b) ≫ V.toFunctor.map f ≫
-        eqToHom (liftObj_eq i p U V hpSurj sq b').symm))
-    (by
-      intro b b' f
-      apply (conj_eqToHom_iff_heq _ _ (liftObj_eq i p U V hpSurj sq b)
-        (liftObj_eq i p U V hpSurj sq b')).1
-      exact p.toFunctor.map_preimage _)
+      (eqToHom (hV b) ≫ V.toFunctor.map f ≫ eqToHom (hV b').symm))
+    (fun {b b'} _ ↦ (conj_eqToHom_iff_heq _ _ (hV b) (hV b')).1 (p.toFunctor.map_preimage _))
 
 /-- The lower triangle of the fully faithful lift commutes strictly. -/
-private theorem trivialFibrationLift_comp
-    (hpSurj : Function.Surjective p.toFunctor.obj) (sq : CommSq U i p V)
-    [p.toFunctor.Full] [p.toFunctor.Faithful] :
-    trivialFibrationLift i p U V hpSurj sq ⋙ p.toFunctor = V.toFunctor := by
-  unfold trivialFibrationLift
-  apply Functor.Faithful.div_comp
+private theorem trivialFibrationLift_comp [p.toFunctor.Full] [p.toFunctor.Faithful]
+    (l : B → X) (hV : ∀ b, p.toFunctor.obj (l b) = V.toFunctor.obj b) :
+    trivialFibrationLift l hV ⋙ p.toFunctor = V.toFunctor :=
+  Functor.Faithful.div_comp ..
 
-/-- The upper triangle of the normalized fully faithful lift commutes strictly. -/
-private theorem trivialFibrationLift_inclusion_comp
-    (hpSurj : Function.Surjective p.toFunctor.obj) (sq : CommSq U i p V)
-    [p.toFunctor.Full] [p.toFunctor.Faithful]
-    (hi : Function.Injective i.toFunctor.obj) :
-    i.toFunctor ⋙ trivialFibrationLift i p U V hpSurj sq = U.toFunctor := by
-  apply Functor.hext (fun a ↦ liftObj_inclusion i p U V hpSurj hi a)
-  intro a a' f
-  apply Functor.heq_of_map_heq_of_faithful p.toFunctor
-    (liftObj_inclusion i p U V hpSurj hi a) (liftObj_inclusion i p U V hpSurj hi a')
-  have hpEq : (i.toFunctor ⋙ trivialFibrationLift i p U V hpSurj sq) ⋙ p.toFunctor =
+/-- The upper triangle of the fully faithful lift commutes strictly if it does on objects. -/
+private theorem comp_trivialFibrationLift [p.toFunctor.Full] [p.toFunctor.Faithful]
+    (sq : CommSq U i p V) (l : B → X) (hV : ∀ b, p.toFunctor.obj (l b) = V.toFunctor.obj b)
+    (hU : ∀ a, l (i.toFunctor.obj a) = U.toFunctor.obj a) :
+    i.toFunctor ⋙ trivialFibrationLift l hV = U.toFunctor := by
+  have hp : (i.toFunctor ⋙ trivialFibrationLift l hV) ⋙ p.toFunctor =
       U.toFunctor ⋙ p.toFunctor := by
-    calc
-      _ = i.toFunctor ⋙ (trivialFibrationLift i p U V hpSurj sq ⋙ p.toFunctor) := rfl
-      _ = i.toFunctor ⋙ V.toFunctor := by rw [trivialFibrationLift_comp]
-      _ = U.toFunctor ⋙ p.toFunctor := congrArg Cat.Hom.toFunctor sq.w.symm
-  exact Functor.hcongr_hom hpEq f
+    rw [Functor.assoc, trivialFibrationLift_comp]
+    exact congrArg Cat.Hom.toFunctor sq.w.symm
+  exact Functor.hext hU fun a a' f ↦
+    Functor.heq_of_map_heq_of_faithful p.toFunctor (hU a) (hU a') (Functor.hcongr_hom hp f)
 
 end
 
@@ -235,20 +198,24 @@ theorem hasLiftingProperty_of_injectiveOnObjects_of_trivialFibration
     {A B X Y : Cat.{v, u}} (i : A ⟶ B) (p : X ⟶ Y)
     (hi : injectiveOnObjects i) (hp : isofibrations ⊓ equivalences <| p) :
     HasLiftingProperty i p := by
-  let hi' := (mem_injectiveOnObjects_iff i).1 hi
   let _ : p.toFunctor.IsIsofibration := (mem_isofibrations_iff p).1 hp.1
   let _ : p.toFunctor.IsEquivalence := (mem_equivalences_iff p).1 hp.2
-  have hpSurj := Functor.IsIsofibration.obj_surjective p.toFunctor
+  have : Mono (Cat.objects.map i) :=
+    (mono_iff_injective _).2 ((mem_injectiveOnObjects_iff i).1 hi)
+  have : Epi (Cat.objects.map p) :=
+    (epi_iff_surjective _).2 (Functor.IsIsofibration.obj_surjective p.toFunctor)
   constructor
   intro U V sq
+  -- On objects the lift is one of an injection against a surjection of types.
+  have sq' := sq.map Cat.objects
+  have hU (a : A) : sq'.lift (i.toFunctor.obj a) = U.toFunctor.obj a :=
+    ConcreteCategory.congr_hom sq'.fac_left a
+  have hV (b : B) : p.toFunctor.obj (sq'.lift b) = V.toFunctor.obj b :=
+    ConcreteCategory.congr_hom sq'.fac_right b
   exact CommSq.HasLift.mk'
-    { l := (trivialFibrationLift i p U V hpSurj sq).toCatHom
-      fac_left := Cat.Hom.ext (by
-        simpa only [Cat.Hom.comp_toFunctor, Functor.toCatHom_toFunctor] using
-          trivialFibrationLift_inclusion_comp i p U V hpSurj sq hi')
-      fac_right := Cat.Hom.ext (by
-        simpa only [Cat.Hom.comp_toFunctor, Functor.toCatHom_toFunctor] using
-          trivialFibrationLift_comp i p U V hpSurj sq) }
+    { l := (trivialFibrationLift sq'.lift hV).toCatHom
+      fac_left := Cat.Hom.ext (comp_trivialFibrationLift sq _ hV hU)
+      fac_right := Cat.Hom.ext (trivialFibrationLift_comp _ hV) }
 
 /-- Equivalences of categories are stable under retracts. -/
 instance : equivalences.{v, u}.IsStableUnderRetracts where
@@ -275,6 +242,18 @@ private noncomputable def rezkBaseIso (sq : CommSq U i p V) (b : B) :
     p.toFunctor.obj (U.toFunctor.obj (i.toFunctor.strictInverseObj b)) ≅ V.toFunctor.obj b :=
   eqToIso (Functor.congr_obj (congrArg Cat.Hom.toFunctor sq.w) (i.toFunctor.strictInverseObj b)) ≪≫
     V.toFunctor.mapIso (i.toFunctor.strictInverseObjIso b)
+
+/-- The base isomorphisms are natural with respect to a morphism `s` whose image under `i` is `f`,
+conjugated by the chosen isomorphisms. -/
+private theorem rezkBaseIso_naturality (sq : CommSq U i p V) {b b' : B} (f : b ⟶ b')
+    (s : i.toFunctor.strictInverseObj b ⟶ i.toFunctor.strictInverseObj b')
+    (hs : i.toFunctor.map s =
+      (i.toFunctor.strictInverseObjIso b).hom ≫ f ≫ (i.toFunctor.strictInverseObjIso b').inv) :
+    (rezkBaseIso i p U V sq b).inv ≫ p.toFunctor.map (U.toFunctor.map s) ≫
+      (rezkBaseIso i p U V sq b').hom = V.toFunctor.map f := by
+  have h := Functor.congr_hom (congrArg Cat.Hom.toFunctor sq.w) s
+  simp only [Cat.Hom.comp_map] at h
+  simp [rezkBaseIso, h, hs]
 
 /-- Rezk's lifted object and isomorphism as a single dependent pair. -/
 private noncomputable def rezkLift (sq : CommSq U i p V) [p.toFunctor.IsIsofibration]
@@ -324,6 +303,19 @@ private theorem rezkIso_hom (sq : CommSq U i p V) [p.toFunctor.IsIsofibration] (
   · rw [dite_eq_right h]
     exact Functor.IsIsofibration.chooseIsoLift_hom p.toFunctor (rezkBaseIso i p U V sq b)
 
+/-- The conjugate by Rezk's lifted isomorphisms of the image of `s` lies over the image of `f`, if
+the image of `s` under `i` is the conjugate of `f` by the chosen isomorphisms. -/
+private theorem isHomLift_conj_rezkIso (sq : CommSq U i p V) [p.toFunctor.IsIsofibration] {b b' : B}
+    (f : b ⟶ b') (s : i.toFunctor.strictInverseObj b ⟶ i.toFunctor.strictInverseObj b')
+    (hs : i.toFunctor.map s =
+      (i.toFunctor.strictInverseObjIso b).hom ≫ f ≫ (i.toFunctor.strictInverseObjIso b').inv) :
+    p.toFunctor.IsHomLift (V.toFunctor.map f)
+      ((rezkIso i p U V sq b).inv ≫ U.toFunctor.map s ≫ (rezkIso i p U V sq b').hom) := by
+  have := rezkIso_hom i p U V sq b
+  have := rezkIso_hom i p U V sq b'
+  rw [← rezkBaseIso_naturality i p U V sq f s hs]
+  infer_instance
+
 /-- Rezk's lifted object lies strictly over the bottom functor. -/
 private theorem rezkObj_over (sq : CommSq U i p V) [p.toFunctor.IsIsofibration] (b : B) :
     p.toFunctor.obj (rezkObj i p U V sq b) = V.toFunctor.obj b := by
@@ -348,34 +340,11 @@ private noncomputable def rezkLiftFunctor (sq : CommSq U i p V) [p.toFunctor.IsI
 /-- Rezk's lifted functor makes the lower triangle commute strictly. -/
 private theorem rezkLiftFunctor_comp (sq : CommSq U i p V) [p.toFunctor.IsIsofibration] :
     rezkLiftFunctor i p U V sq ⋙ p.toFunctor = V.toFunctor := by
-  refine Functor.ext (fun b ↦ rezkObj_over i p U V sq b) ?_
-  intro b b' f
-  let _ : p.toFunctor.IsHomLift (rezkBaseIso i p U V sq b).hom (rezkIso i p U V sq b).hom :=
-    rezkIso_hom i p U V sq b
-  let _ : p.toFunctor.IsHomLift (rezkBaseIso i p U V sq b').hom (rezkIso i p U V sq b').hom :=
-    rezkIso_hom i p U V sq b'
-  let _ : p.toFunctor.IsHomLift (rezkBaseIso i p U V sq b).symm.hom
-      (rezkIso i p U V sq b).symm.hom :=
-    IsHomLift.inv_lift_inv p.toFunctor (rezkBaseIso i p U V sq b) (rezkIso i p U V sq b)
-  have hβ' := IsHomLift.fac' p.toFunctor (rezkBaseIso i p U V sq b').hom
-    (rezkIso i p U V sq b').hom
-  have hβinv := IsHomLift.fac' p.toFunctor (rezkBaseIso i p U V sq b).symm.hom
-    (rezkIso i p U V sq b).symm.hom
-  have hsq := Functor.congr_hom (congrArg Cat.Hom.toFunctor sq.w) (i.toFunctor.strictInverse.map f)
-  have hc := i.toFunctor.map_strictInverse_map f
-  simp only [Cat.Hom.comp_map] at hsq
-  rw [hc] at hsq
-  dsimp only [rezkLiftFunctor]
-  -- Expose Rezk's formula for the lifted map through `p`.
-  change p.toFunctor.map ((rezkIso i p U V sq b).inv ≫
-    U.toFunctor.map (i.toFunctor.strictInverse.map f) ≫ (rezkIso i p U V sq b').hom) = _
-  simp only [Iso.symm_hom] at hβinv
-  simp only [Functor.map_comp]
-  rw [hβinv]
-  rw [hβ', hsq]
-  simp only [rezkBaseIso, eqToHom_refl, Category.comp_id, Functor.strictInverse_obj,
-    Cat.Hom.comp_toFunctor, Functor.comp_obj, Functor.map_comp, Category.assoc, Category.id_comp]
-  cat_disch
+  refine Functor.ext (rezkObj_over i p U V sq) fun b b' f ↦ ?_
+  -- By definition, `Functor.copyObj` conjugates by the lifted isomorphisms.
+  have : p.toFunctor.IsHomLift (V.toFunctor.map f) ((rezkLiftFunctor i p U V sq).map f) :=
+    isHomLift_conj_rezkIso i p U V sq f _ (i.toFunctor.map_strictInverse_map f)
+  exact IsHomLift.fac' p.toFunctor (V.toFunctor.map f) ((rezkLiftFunctor i p U V sq).map f)
 
 /-- Rezk's lifted functor makes the upper triangle commute strictly. -/
 private theorem rezkLiftFunctor_inclusion_comp (sq : CommSq U i p V)
@@ -466,15 +435,12 @@ scoped instance isCofibrant (C : Cat.{v, v}) : IsCofibrant C := by
   let _ : IsEmpty (⊥_ Cat.{v, v}) := Cat.isEmpty_of_isInitial initialIsInitial
   exact (mem_injectiveOnObjects_iff _).2 (Function.injective_of_subsingleton _)
 
-/-- The functor from a small category to the discrete point. -/
-private def toPoint (C : Cat.{v, v}) : C ⟶ Cat.of (Discrete PUnit) :=
-  ((Functor.const C).obj (Discrete.mk PUnit.unit)).toCatHom
-
 /-- Every small category is fibrant. -/
 scoped instance isFibrant (C : Cat.{v, v}) : IsFibrant C := by
-  rw [isFibrant_iff_of_isTerminal (toPoint C) Cat.isTerminalDiscretePUnit,
+  rw [isFibrant_iff_of_isTerminal (Cat.isTerminalDiscretePUnit.from C)
+    Cat.isTerminalDiscretePUnit,
     HomotopicalAlgebra.fibration_iff]
   exact (mem_isofibrations_iff _).2
-    (Functor.IsIsofibration.of_isDiscrete (D := Discrete PUnit) (toPoint C).toFunctor)
+    (Functor.IsIsofibration.of_isDiscrete (D := Discrete PUnit) _)
 
 end CategoryTheory.Cat.CanonicalModel

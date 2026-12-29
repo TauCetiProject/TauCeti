@@ -9,8 +9,10 @@ public import Mathlib.Analysis.Normed.Operator.Extend
 public import TauCeti.Analysis.Sobolev.Conformal
 public import TauCeti.MeasureTheory.Function.MemLpLoc
 public import TauCeti.Topology.ContinuousMap.ExtendZero
+import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import Mathlib.Topology.ContinuousMap.CompactlySupported
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
+import TauCeti.Analysis.Calculus.FDeriv.UniformConvergence
 import TauCeti.Analysis.Sobolev.Morrey.Basic
 import TauCeti.MeasureTheory.Function.Lp.ClosureToLp
 import TauCeti.MeasureTheory.Function.Lp.ContinuousRepresentative
@@ -18,6 +20,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Function.WeightL2Isometry
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
+import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -61,7 +64,9 @@ the quasilinear section `TauCeti.quasilinearSection` of the nonlinear Floer oper
   in the function (`TauCeti.ConformalSobolev.invSqrtSmulExtendZeroL`). On a compact subset of `U`
   the area is finite, so `C¹` convergence there gives convergence of the orthonormal jets in
   `Lᵖ(ρ ds dt)` over it
-  (`TauCeti.ConformalSobolev.IsWeight.tendsto_eLpNorm_indicator_orthonormalJet_sub`).
+  (`TauCeti.ConformalSobolev.IsWeight.tendsto_eLpNorm_indicator_orthonormalJet_sub`), in particular
+  along a family of maps that is jointly `C¹` in a parameter and the point (`IsWeight.`
+  `tendsto_eLpNorm_indicator_orthonormalJet_sub_of_contDiffOn_uncurry`, in the same namespace).
 * **Comparing two surfaces.** On a set where two weights agree, their area measures agree, even
   for different open sets `U` and `U'` containing it almost everywhere
   (`TauCeti.ConformalSobolev.restrict_areaMeasure_congr`): so `Lᵖ` norms over that set may be
@@ -93,10 +98,12 @@ the quasilinear section `TauCeti.quasilinearSection` of the nonlinear Floer oper
   `2 < p < ∞` (`TauCeti.ConformalSobolev.continuousValue_toW1p`), and it is the continuous
   representative of the value of every element: the first component of its `Lᵖ` jet agrees with
   it almost everywhere (`TauCeti.ConformalSobolev.fst_ae_eq_continuousValue`). So convergence in
-  `W^{1,p}` implies uniform convergence of the continuous representatives. If the value of an
-  element agrees almost everywhere with a map continuous on `U`, for instance when the element is
-  the class of the orthonormal jet of that map, the representative is that map at every point of
-  `U` (`TauCeti.ConformalSobolev.eqOn_continuousValue_of_ae_eq`). The construction
+  `W^{1,p}` implies uniform convergence of the continuous representatives, also when they are added
+  to maps, not in the space, whose differences converge in the `W^{1,p}` norm
+  (`TauCeti.ConformalSobolev.HasBoundedGeometry.tendstoUniformlyOn_add_continuousValue`). If the
+  value of an element agrees almost everywhere with a map continuous on `U`, for instance when the
+  element is the class of the orthonormal jet of that map, the representative is that map at every
+  point of `U` (`TauCeti.ConformalSobolev.eqOn_continuousValue_of_ae_eq`). The construction
   follows that of the cylinder, `TauCeti.CylinderSobolev.continuousValue` and
   `TauCeti.CylinderSobolev.fst_ae_eq_continuousValue`, and the passage to the continuous
   representative is `TauCeti.ae_comp_eq_of_denseRange`. The norm of the embedding is bounded by
@@ -157,6 +164,36 @@ Lebesgue measure on `U`. -/
 theorem areaMeasure_absolutelyContinuous : areaMeasure U ρ ≪ volume.restrict U :=
   withDensity_absolutelyContinuous _ _
 
+/-- A set on which `|w - b|² ≤ Q` and `ρ ≤ M` has area at most `π A` in the metric `ρ |dw|²`, for
+every `A ≥ M Q`. -/
+theorem areaMeasure_le_of_forall_norm_sub_sq_le {S : Set (ℝ × ℝ)} {b : ℂ} {Q M A : ℝ}
+    (hA : M * Q ≤ A)
+    (hS : ∀ z ∈ S, ‖Complex.equivRealProdCLM.symm z - b‖ ^ 2 ≤ Q ∧ ρ z ≤ M) :
+    areaMeasure U ρ S ≤ ENNReal.ofReal A * NNReal.pi := by
+  rcases S.eq_empty_or_nonempty with rfl | ⟨z₀, hz₀⟩
+  · simp
+  have hQ : 0 ≤ Q := (sq_nonneg _).trans (hS z₀ hz₀).1
+  have hsub : S ⊆ Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall b √Q := fun z hz ↦ by
+    rw [mem_preimage, mem_closedBall_iff_norm]
+    exact Real.le_sqrt_of_sq_le (hS z hz).1
+  rw [areaMeasure_def, withDensity_apply']
+  have hρM : ∫⁻ z in S, ENNReal.ofReal (ρ z) ∂volume.restrict U ≤
+      ∫⁻ _ in S, ENNReal.ofReal M ∂volume.restrict U :=
+    setLIntegral_mono measurable_const fun z hz ↦ ENNReal.ofReal_le_ofReal (hS z hz).2
+  -- If `M < 0` the density vanishes on `S`.
+  rcases lt_or_ge M 0 with hM | hM
+  · exact hρM.trans (by simp [ENNReal.ofReal_of_nonpos hM.le])
+  calc _ ≤ ∫⁻ _ in S, ENNReal.ofReal M ∂volume.restrict U := hρM
+    _ ≤ ENNReal.ofReal M * volume (Metric.closedBall b √Q) := by
+      rw [setLIntegral_const, ← Complex.measurePreserving_equivRealProdCLM_symm.measure_preimage
+        measurableSet_closedBall.nullMeasurableSet]
+      gcongr
+      exact Measure.restrict_le_self
+    _ = ENNReal.ofReal (M * Q) * NNReal.pi := by
+      rw [Complex.volume_closedBall, ← mul_assoc, ← ENNReal.ofReal_pow (Real.sqrt_nonneg _),
+        ← ENNReal.ofReal_mul hM, Real.sq_sqrt hQ]
+    _ ≤ _ := by gcongr
+
 /-- A conformal weight is almost everywhere measurable for its area measure. -/
 theorem IsWeight.aemeasurable (hρ : IsWeight U ρ) : AEMeasurable ρ (areaMeasure U ρ) :=
   (hρ.continuousOn.aemeasurable hρ.isOpen.measurableSet).mono_ac
@@ -203,6 +240,14 @@ theorem orthonormalJet_smul (c : ℝ) (ξ : ℝ × ℝ → V) :
     orthonormalJet ρ (c • ξ) = c • orthonormalJet ρ ξ := by
   funext z
   simp [orthonormalJet, fderiv_const_smul_field, smul_comm c]
+
+/-- The orthonormal jets of two maps which agree on an open set `U` agree almost everywhere for the
+area measure of `U`. -/
+theorem orthonormalJet_ae_eq_of_eqOn (hU : IsOpen U) (h : EqOn ξ η U) :
+    orthonormalJet ρ ξ =ᵐ[areaMeasure U ρ] orthonormalJet ρ η := by
+  filter_upwards [ae_areaMeasure_mem hU.measurableSet] with z hz
+  rw [orthonormalJet_apply, orthonormalJet_apply, h hz,
+    (eventuallyEq_of_mem (hU.mem_nhds hz) h).fderiv_eq]
 
 /-- The orthonormal jet of a map vanishes outside its topological support. -/
 theorem orthonormalJet_eq_zero_of_notMem_tsupport {z : ℝ × ℝ} (hz : z ∉ tsupport ξ) :
@@ -341,6 +386,35 @@ theorem IsWeight.tendsto_eLpNorm_indicator_orthonormalJet_sub (hρ : IsWeight U 
     · rw [indicator_of_notMem hz, indicator_of_notMem hz, norm_zero, norm_zero]
   · rw [Real.eNorm_of_nonneg hδ.le, ENNReal.ofReal_toReal hc1]
     exact (mul_le_mul_left (min_le_left _ _) _).trans hcε.le
+
+/-- **A jointly `C¹` family has continuous orthonormal jets in `Lᵖ` over compact sets.** If
+`(a, z) ↦ w a z` is `C¹` on `s ×ˢ U`, with `s` a neighbourhood of `a₀`, then for every compact
+`K ⊆ U` the `Lᵖ(U, ρ ds dt)` norms over `K` of the orthonormal jets of `w a - w a₀` tend to zero as
+`a → a₀`. -/
+theorem IsWeight.tendsto_eLpNorm_indicator_orthonormalJet_sub_of_contDiffOn_uncurry
+    (hρ : IsWeight U ρ) {K : Set (ℝ × ℝ)} (hK : IsCompact K) (hKU : K ⊆ U) {P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P] {w : P → ℝ × ℝ → V} {s : Set P} {a₀ : P} (p : ℝ≥0∞)
+    (hw : ContDiffOn ℝ 1 (Function.uncurry w) (s ×ˢ U)) (hs : s ∈ 𝓝 a₀) :
+    Tendsto (fun a ↦ eLpNorm (K.indicator (orthonormalJet ρ (w a - w a₀))) p (areaMeasure U ρ))
+      (𝓝 a₀) (𝓝 0) := by
+  classical
+  obtain ⟨h₀, h₁⟩ := hw.tendstoLocallyUniformlyOn_and_fderiv_of_uncurry hs hρ.isOpen
+  have hwa {a : P} (ha : a ∈ s) : ContDiffOn ℝ 1 (w a) U :=
+    hw.comp (contDiff_prodMk_right a).contDiffOn fun z hz ↦ ⟨ha, hz⟩
+  -- Off `s`, where the maps need not be `C¹`, replace them by `w a₀`.
+  set c : P → P := fun a ↦ if a ∈ s then a else a₀
+  have hca : ∀ᶠ a in 𝓝 a₀, c a = a := mem_of_superset hs fun a ha ↦ ite_eq_left ha
+  have hcs (a : P) : c a ∈ s := by
+    by_cases ha : a ∈ s
+    · simpa only [c, ite_eq_left ha] using ha
+    · simpa only [c, ite_eq_right ha] using mem_of_mem_nhds hs
+  have hc : Tendsto c (𝓝 a₀) (𝓝 a₀) := tendsto_id.congr' (hca.mono fun _ h ↦ h.symm)
+  refine (hρ.tendsto_eLpNorm_indicator_orthonormalJet_sub hK hKU p (hwa (mem_of_mem_nhds hs))
+    (fun a ↦ hwa (hcs a)) (g := fun _ ↦ w a₀) (.of_forall fun a ↦
+      aestronglyMeasurable_orthonormalJet hρ ((hwa (hcs a)).sub (hwa (mem_of_mem_nhds hs))))
+    (h₀.comp_tendsto hc) (h₁.comp_tendsto hc) (.of_forall fun _ _ _ ↦ .rfl)).congr' ?_
+  filter_upwards [hca] with a ha
+  rw [ha]
 
 /-- The orthonormal jet of a test section lies in `Lᵖ` of the area measure. -/
 theorem memLp_orthonormalJet (hρ : IsWeight U ρ) (hξ : ξ ∈ testSection V U) (p : ℝ≥0∞) :
@@ -1014,6 +1088,24 @@ theorem eqOn_continuousValue_of_ae_eq (hρ : HasBoundedGeometry U ρ) (hp : 2 < 
     (continuousValue p hρ x).continuous.continuousOn hξ
   filter_upwards [fst_ae_eq_continuousValue hρ hp hpt x, hx] with z h₁ h₂
   rw [← h₁, h₂]
+
+/-- **Convergence of maps and of corrections in `W^{1,p}` gives uniform convergence of the corrected
+maps.** Let `ρ` be a weight of bounded geometry on `U` and `2 < p < ∞`. If the differences `w_k - v`
+are eventually `C¹` on `U`, with orthonormal jets tending to zero in `Lᵖ(ρ ds dt)`, and sections
+`ξ_k` tend to `ξ` in `W^{1,p}_0(U, V)`, then the maps `w_k + ξ_k`, read through the continuous
+representatives, converge to `v + ξ` uniformly on `U`. The maps `w_k` and `v` themselves need not
+lie in the Sobolev space. -/
+theorem HasBoundedGeometry.tendstoUniformlyOn_add_continuousValue (hρ : HasBoundedGeometry U ρ)
+    (hp : 2 < p) (hpt : p ≠ ∞) {ι : Type*} {l : Filter ι} {w : ι → ℝ × ℝ → V} {v : ℝ × ℝ → V}
+    (hwv : ∀ᶠ k in l, ContDiffOn ℝ 1 (w k - v) U)
+    (h : Tendsto (fun k ↦ eLpNorm (orthonormalJet ρ (w k - v)) p (areaMeasure U ρ)) l (𝓝 0))
+    {ξ : ι → W1p V U ρ p} {ξ₀ : W1p V U ρ p} (hξ : Tendsto ξ l (𝓝 ξ₀)) :
+    TendstoUniformlyOn (fun k z ↦ w k z + continuousValue p hρ (ξ k) z)
+      (fun z ↦ v z + continuousValue p hρ ξ₀ z) l U := by
+  lift p to ℝ≥0 using hpt
+  exact (hρ.tendstoUniformlyOn_of_tendsto_eLpNorm_orthonormalJet_sub (mod_cast hp) hwv h).add
+    (BoundedContinuousFunction.tendsto_iff_tendstoUniformly.1
+      (((continuousValue (V := V) p hρ).continuous.tendsto _).comp hξ)).tendstoUniformlyOn
 
 end Embedding
 

@@ -301,6 +301,22 @@ theorem IsPrCompact.clm_comp {u : M →L[R] N} (hu : u.IsPrCompact) (w : N →L[
   rw [comp_assoc] at h
   exact isPrCompact_of_isRowCompact_comp hM hP h
 
+/-- Row compactness of a map to a nonempty finite power can be tested on the projections.
+Nonemptiness permits recovery of property (Pr) for the source from a component. -/
+theorem isPrCompact_of_forall_proj_comp {ι : Type*} [Fintype ι] [Nonempty ι]
+    {u : M →L[R] (ι → N)}
+    (h : ∀ a, ((proj a).comp u).IsPrCompact) : u.IsPrCompact := by
+  classical
+  obtain ⟨b⟩ := ‹Nonempty ι›
+  have hN : HasPr R (ι → N) := (h b).hasPr_target.pi
+  have he : u = ∑ a, (single R (fun _ : ι ↦ N) a).comp ((proj a).comp u) := by
+    ext1 x
+    simp [sum_apply, LinearMap.sum_single_apply]
+  rw [he]
+  exact Finset.sum_induction _ (fun w : M →L[R] (ι → N) ↦ w.IsPrCompact)
+    (fun _ _ ↦ IsPrCompact.add) (isPrCompact_zero_iff.2 ⟨(h b).hasPr_source, hN⟩)
+    (fun a _ ↦ (h a).clm_comp _ hN)
+
 /-- The restriction of a `(Pr)`-compact operator `u` to a `u`-invariant submodule `p` with a
 topological complement `q` (not necessarily `u`-invariant) is `(Pr)`-compact. -/
 theorem IsPrCompact.restrict_of_isTopCompl {u : M →L[R] M} (hu : u.IsPrCompact)

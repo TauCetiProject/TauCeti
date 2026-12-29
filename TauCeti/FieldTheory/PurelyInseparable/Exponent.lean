@@ -25,12 +25,17 @@ When `K` is the fraction field of a ring `A`, the exponent also clears denominat
 of `L` can be rescaled to one whose `p ^ n`-th powers all come from `A`. This needs only an
 exponent, not finite dimensionality.
 
+The exponent of a single element gives subextensions of the smallest possible degree: a purely
+inseparable extension `L ≠ K`, finite or not, contains an extension of `K` of degree `p`.
+
 ## Main results
 
 * `TauCeti.IsPurelyInseparable.pow_mem_of_finrank_le_pow`: if `[L : K] ≤ p ^ n`, every `p ^ n`-th
   power of `L` lies in `K`.
 * `TauCeti.IsPurelyInseparable.exponent_le_of_finrank_le_pow`: if `[L : K] ≤ p ^ n`, the exponent
   of `L / K` is at most `n`.
+* `TauCeti.IsPurelyInseparable.exists_prime_finrank_eq_expChar`: if `L ≠ K`, then `p` is prime and
+  `L` contains an extension of `K` of degree `p`.
 * `TauCeti.IsPurelyInseparable.exists_iterateFrobenius_unitsSMul_eq_algebraMap`: over the
   fraction field of a ring `A`, any basis rescales to one whose `p ^ n`-th powers lie in the image
   of `A`.
@@ -83,6 +88,33 @@ theorem pow_mem_of_finrank_le_pow {n : ℕ} (h : Module.finrank K L ≤ p ^ n) (
 theorem exponent_le_of_finrank_le_pow {n : ℕ} (h : Module.finrank K L ≤ p ^ n) :
     exponent K L ≤ n :=
   not_lt.1 fun hn ↦ (exponent_min' p hn).elim fun a ha ↦ ha (pow_mem_of_finrank_le_pow K L p h a)
+
+omit [FiniteDimensional K L] in
+/-- **A nontrivial purely inseparable extension contains one of degree `p`**, the exponential
+characteristic, which is then prime. The extension `L / K` may be infinite; then
+`Module.finrank K L = 0`. -/
+theorem exists_prime_finrank_eq_expChar (h : Module.finrank K L ≠ 1) :
+    ∃ M : IntermediateField K L, (Module.finrank K M).Prime ∧ Module.finrank K M = p := by
+  -- For `x ∉ K` of exponent `e + 1`, the element `x ^ p ^ e` has exponent `1`, so it generates an
+  -- extension of degree `p`.
+  obtain ⟨x, hx⟩ : ∃ x : L, x ∉ (algebraMap K L).range := by
+    by_contra! hx
+    exact h (Algebra.finrank_eq_one_iff_bijective_algebraMap.2 ⟨(algebraMap K L).injective, hx⟩)
+  obtain ⟨e, he⟩ : ∃ e, elemExponent K x = e + 1 := Nat.exists_eq_succ_of_ne_zero fun h0 ↦
+    hx (by simpa [h0] using elemExponent_def' K p x)
+  have hz : x ^ p ^ e ∉ (algebraMap K L).range := elemExponent_min' K p (by omega)
+  have hz1 : elemExponent K (x ^ p ^ e) = 1 := by
+    refine le_antisymm (elemExponent_le_of_pow_mem' p ?_) (Nat.one_le_iff_ne_zero.2 fun h0 ↦
+      hz (by simpa [h0] using elemExponent_def' K p (x ^ p ^ e)))
+    rw [← pow_mul, ← pow_add, ← he]
+    exact elemExponent_def' K p x
+  have hM : Module.finrank K (IntermediateField.adjoin K {x ^ p ^ e}) = p := by
+    rw [IntermediateField.adjoin.finrank (Algebra.IsIntegral.isIntegral _),
+      minpoly_natDegree_eq' K p, hz1, pow_one]
+  -- If `p = 1`, then `x` is equal to its power `x ^ p ^ (e + 1) ∈ K`.
+  have hp : p.Prime := (expChar_is_prime_or_one K p).resolve_right fun hp ↦
+    hx (by simpa [hp] using elemExponent_def' K p x)
+  exact ⟨_, hM.symm ▸ hp, hM⟩
 
 end TauCeti.IsPurelyInseparable
 

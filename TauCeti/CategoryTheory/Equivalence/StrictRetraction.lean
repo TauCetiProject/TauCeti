@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Equivalence
-public import TauCeti.CategoryTheory.EqToHom
+public import TauCeti.CategoryTheory.Functor.LiftFaithful
 
 /-!
 # Strict retractions of equivalences injective on objects
@@ -81,15 +81,13 @@ section Inverse
 
 variable [F.IsEquivalence]
 
-/-- The normalized quasi-inverse functor. Exposed because its object and map formulas are used
-by the strict lifting constructions. -/
+/-- The normalized quasi-inverse functor: the lift of the identity along `F` with the normalized
+objects. Exposed because its object and map formulas are used by the strict lifting
+constructions. -/
 @[expose, implicit_reducible]
-noncomputable def strictInverse : B ⥤ A where
-  obj := strictInverseObj F
-  map {b b'} f := F.preimage
-    ((strictInverseObjIso F b).hom ≫ f ≫ (strictInverseObjIso F b').inv)
-  map_id _ := F.map_injective (by simp)
-  map_comp _ _ := F.map_injective (by simp)
+noncomputable def strictInverse : B ⥤ A :=
+  liftOfFaithful (𝟭 B) F (strictInverseObj F) (strictInverseObjIso F) fun _ _ _ ↦
+    F.map_surjective _
 
 /-- The normalized inverse's object map is the chosen object. -/
 @[simp] theorem strictInverse_obj (b : B) : (strictInverse F).obj b = strictInverseObj F b := rfl
@@ -98,39 +96,19 @@ noncomputable def strictInverse : B ⥤ A where
 theorem map_strictInverse_map {b b' : B} (f : b ⟶ b') :
     F.map ((strictInverse F).map f) =
       (strictInverseObjIso F b).hom ≫ f ≫ (strictInverseObjIso F b').inv :=
-  F.map_preimage _
+  map_liftOfFaithful_map (𝟭 B) F _ _ _ f
 
-/-- The normalized quasi-inverse preserves morphisms in the image, up to their strict
-endpoint identifications. -/
-theorem comp_strictInverse_map_heq (hi : Function.Injective F.obj)
-    {a a' : A} (f : a ⟶ a') : (F ⋙ strictInverse F).map f ≍ f := by
-  apply heq_of_map_heq_of_faithful F
-    (strictInverseObj_obj F hi a) (strictInverseObj_obj F hi a')
-  apply (conj_eqToHom_iff_heq _ _
-    (congrArg F.obj (strictInverseObj_obj F hi a))
-    (congrArg F.obj (strictInverseObj_obj F hi a'))).1
-  rw [← Category.assoc]
-  refine (comp_eqToHom_iff (congrArg F.obj (strictInverseObj_obj F hi a'))
-    (F.map ((F ⋙ strictInverse F).map f))
-    (eqToHom (congrArg F.obj (strictInverseObj_obj F hi a)) ≫
-      F.map f)).1 ?_
-  have hn : F.map ((F ⋙ strictInverse F).map f) =
-      (strictInverseObjIso F (F.obj a)).hom ≫ F.map f ≫
-        (strictInverseObjIso F (F.obj a')).inv := by
-    simpa only [Functor.comp_map] using map_strictInverse_map F (F.map f)
-  rw [← Category.assoc] at hn
-  have hn' := (Iso.eq_comp_inv (strictInverseObjIso F (F.obj a'))
-    (f := (strictInverseObjIso F (F.obj a)).hom ≫ F.map f)
-    (g := F.map ((F ⋙ strictInverse F).map f))).1 hn
-  rw [strictInverseObjIso_obj F hi a, strictInverseObjIso_obj F hi a'] at hn'
-  exact hn'
+/-- If `F` is injective on objects, the normalized quasi-inverse sends `F.map f` to `f`, up to the
+identifications of the endpoints. -/
+theorem strictInverse_map_map (hi : Function.Injective F.obj) {a a' : A} (f : a ⟶ a') :
+    (strictInverse F).map (F.map f) =
+      eqToHom (strictInverseObj_obj F hi a) ≫ f ≫ eqToHom (strictInverseObj_obj F hi a').symm :=
+  liftOfFaithful_map_eq _ _ _ _ _ (by simp [strictInverseObjIso_obj F hi, eqToHom_map])
 
 /-- The normalized quasi-inverse is strictly a retraction of `F`. -/
 theorem comp_strictInverse (hi : Function.Injective F.obj) :
-    F ⋙ strictInverse F = 𝟭 A := by
-  apply Functor.hext (fun a ↦ strictInverseObj_obj F hi a)
-  intro a a' f
-  exact comp_strictInverse_map_heq F hi f
+    F ⋙ strictInverse F = 𝟭 A :=
+  Functor.ext (strictInverseObj_obj F hi) fun _ _ f ↦ strictInverse_map_map F hi f
 
 end Inverse
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 public import TauCeti.Analysis.Semigroups.Group.Unitary
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.Fourier.Postcomposition
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Slope
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
@@ -60,6 +61,8 @@ the half-wave phases are with `k = 1`, the propagator intertwines the normalized
 * `TauCeti.fourier_phasePropagator`, `TauCeti.coeFn_fourier_phasePropagator`: its action on the
   Fourier side.
 * `TauCeti.phasePropagator_zero`, `TauCeti.phasePropagator_add`: the group law.
+* `TauCeti.phasePropagator_eq_translateLp`: the linear phase `ω ξ = 2π ⟪v, ξ⟫` gives the
+  translations `f ↦ f (· + t v)`.
 * `TauCeti.star_phasePropagator`: conjugation reverses time for even phases.
 * `TauCeti.norm_phasePropagator_apply`, `TauCeti.enorm_phasePropagator_apply`,
   `TauCeti.inner_phasePropagator_apply`, `TauCeti.adjoint_phasePropagator`: unitarity.
@@ -272,6 +275,17 @@ theorem phasePropagator_smul (c t : ℝ) :
 /-- Reversing time reverses the phase: `exp(i(-t)ω(D)) = exp(it(-ω)(D))`. -/
 theorem phasePropagator_neg (t : ℝ) : phasePropagator F ω (-t) = phasePropagator F (-ω) t := by
   rw [← neg_one_smul ℝ ω, phasePropagator_smul, neg_one_mul]
+
+variable {ω} in
+/-- **Linear phases give translations.** For the phase `ω ξ = 2π ⟪v, ξ⟫` the operator `exp(itω(D))`
+is the translation `f ↦ f (· + t v)`. -/
+theorem phasePropagator_eq_translateLp {v : E} (hω : ∀ ξ, ω ξ = 2 * Real.pi * inner ℝ v ξ) (t : ℝ)
+    (f : Lp F 2 (volume : Measure E)) :
+    phasePropagator F ω t f = volume.translateLp 2 (t • v) f := by
+  refine Lp.ext_fourier ?_
+  filter_upwards [coeFn_fourier_phasePropagator ω t f, Lp.coeFn_fourier_translateLp (t • v) f]
+    with ξ h₁ h₂
+  rw [h₁, h₂, phaseSymbol_apply, Real.fourierChar_apply, hω, real_inner_smul_left, mul_left_comm]
 
 variable {ω} in
 /-- For an even phase, a conjugate-linear isometric involution of the values reverses time
