@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Action.Hom
-public import Mathlib.Algebra.Group.Action.Opposite
-public import Mathlib.Algebra.Group.Subgroup.MulOpposite
 public import Mathlib.GroupTheory.Coset.Defs
 
 /-!
@@ -16,17 +14,10 @@ public import Mathlib.GroupTheory.Coset.Defs
 `Subgroup.rightMulAction` restricts right multiplication to a subgroup. Activate it locally
 to form balanced products or act on the fibres of the quotient map. The action is exposed
 so that its scalar multiplication reduces to group multiplication in both constructions.
-Install `Subgroup.rightMulAction_smulCommClass` and `MonoidHom.compHom_smulCommClass_op`
-locally for the commuting translations on the two factors of a balanced product.
+Install `Subgroup.rightMulAction_smulCommClass` locally for commuting left translations.
 -/
 
 public section
-
-/-- Left multiplication through a homomorphism commutes with right multiplication. -/
-theorem MonoidHom.compHom_smulCommClass_op {M N : Type*} [Monoid M] [Monoid N] (f : M →* N) :
-    letI := MulAction.compHom N f
-    SMulCommClass M Nᵐᵒᵖ N :=
-  SMul.comp.smulCommClass (⇑f)
 
 namespace Subgroup
 

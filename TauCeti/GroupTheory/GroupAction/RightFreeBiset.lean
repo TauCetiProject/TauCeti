@@ -7,11 +7,11 @@ module
 
 public import Mathlib.Algebra.Group.Action.Sigma
 public import Mathlib.GroupTheory.Index
+public import TauCeti.Algebra.Group.Action.Opposite
 public import TauCeti.GroupTheory.GroupAction.BisetProduct
 public import TauCeti.GroupTheory.GroupAction.Quotient.Equiv
 public import TauCeti.GroupTheory.Subgroup.PartialGraph
 public import TauCeti.GroupTheory.Subgroup.RightMulAction
-import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.GroupAction.Free
 import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 import TauCeti.GroupTheory.GroupAction.Transitive
@@ -118,7 +118,8 @@ theorem exists_stabilizer_eq_partialGraph (G H : Type*) [Group G] [Group H]
   let := MulAction.compHom X (MonoidHom.inr G H)
   exact (stabilizer (G × H) x).exists_eq_partialGraph_iff.mpr
     fun h hh ↦ by
-      have hm : h ∈ stabilizer H x := hh
+      have hm : h ∈ stabilizer H x := by
+        simpa only [mem_stabilizer_iff, compHom_smul_def, MonoidHom.inr_apply] using hh
       rwa [hf, Subgroup.mem_bot] at hm
 
 /-- Decompose a right-free biset into graph coset spaces, indexed by its actual

@@ -7,8 +7,11 @@ module
 
 public import TauCeti.GroupTheory.GroupAction.Quotient.Hom
 public import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.Algebra.Group.Subgroup.Conjugates
+import TauCeti.Algebra.Group.Subgroup.Prod
 import TauCeti.Algebra.GroupAction.CosetRepresentation
-import TauCeti.Data.Setoid.Basic
+import TauCeti.GroupTheory.DoubleCoset.Map
+import TauCeti.GroupTheory.DoubleCoset.Orbits
 import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
@@ -38,7 +41,7 @@ theorem exists_equiv_quotient_iff_mem_orbit (K L : Subgroup G) :
     have h := TauCeti.MulAction.stabilizer_eq_of_injective e e.injective
       (fun g : G ↦ he g (QuotientGroup.mk 1))
     rw [← hs, TauCeti.stabilizer_quotientGroup_mk, stabilizer_quotient] at h
-    exact ⟨ConjAct.toConjAct s, h⟩
+    exact ⟨ConjAct.toConjAct s, (toConjAct_smul_eq_mulAut_conj_smul s L).trans h⟩
   · rintro ⟨g, hg⟩
     obtain ⟨s, rfl⟩ := ConjAct.toConjAct.surjective g
     have hs : ConjAct.toConjAct s⁻¹ • K = L := by
@@ -56,19 +59,16 @@ coordinates represent the same coset of the projected subgroup. -/
 theorem orbitRel_inr_quotient_mk_iff (a b : G × H) :
     orbitRel H ((G × H) ⧸ S) a b ↔
       (a.1 : G ⧸ S.map (MonoidHom.fst G H)) = b.1 := by
-  rw [orbitRel_apply, mem_orbit_iff, QuotientGroup.eq, mem_map]
-  constructor
-  · rintro ⟨h, he⟩
-    rw [compHom_smul_def (MonoidHom.inr G H), MulAction.Quotient.smul_mk,
-      smul_eq_mul] at he
-    exact ⟨_, QuotientGroup.eq.mp he.symm, by simp⟩
-  · rintro ⟨⟨g, h⟩, hm, he⟩
-    refine ⟨a.2 * h * b.2⁻¹, ?_⟩
-    rw [compHom_smul_def (MonoidHom.inr G H), MulAction.Quotient.smul_mk, smul_eq_mul,
-      eq_comm, QuotientGroup.eq]
-    have heq : a⁻¹ * (MonoidHom.inr G H (a.2 * h * b.2⁻¹) * b) = (g, h) := by
-      ext <;> simp_all
-    rwa [heq]
+  have hact (h : H) (g : G × H) :
+      h • (g : (G × H) ⧸ S) = ((MonoidHom.inr G H h * g : G × H) : (G × H) ⧸ S) := by
+    rw [compHom_smul_def (MonoidHom.inr G H), MulAction.Quotient.smul_mk, smul_eq_mul]
+  rw [orbitRel_apply, ← TauCeti.mem_doubleCoset_range_iff_mk_mem_orbit _ hact,
+    MonoidHom.range_inr, ← MonoidHom.ker_fst,
+    ← DoubleCoset.map_mem_doubleCoset_map_iff (φ := MonoidHom.fst G H) le_rfl,
+    map_ker_self, DoubleCoset.mem_doubleCoset]
+  simp only [SetLike.mem_coe, ← DoubleCoset.rel_iff, DoubleCoset.bot_rel_eq_leftRel,
+    QuotientGroup.leftRel_apply, MonoidHom.fst_apply, ← QuotientGroup.eq]
+  exact eq_comm
 
 /-- Forgetting the second coordinate identifies second-factor orbits with the cosets
 of the projected subgroup. -/
