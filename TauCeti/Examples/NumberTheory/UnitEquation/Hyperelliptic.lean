@@ -8,36 +8,20 @@ module
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.DedekindDomain.SInteger
 
-import Mathlib.FieldTheory.Separable
-import TauCeti.NumberTheory.UnitEquation.Hyperelliptic
-
 /-!
 # Examples for the hyperelliptic equation
 
-* **Mordell's equation** `y² = x³ + k` with `k ≠ 0` has only finitely many `S`-integral solutions
-  over every number field and for every finite `S`: the case of the squarefree polynomial `X³ + k`
-  of `TauCeti.NumberField.finite_setOf_mul_sq_eq_eval_of_squarefree`.
 * The roots of `f` in `TauCeti.NumberField.finite_setOf_mul_sq_eq_eval` have to be of odd
   multiplicity: `y² = x² (x - 1)` has the integral solutions `(t² + 1, t (t² + 1))` for `t ∈ ℤ`.
 -/
 
 public section
 
-open IsDedekindDomain Polynomial _root_.NumberField
+open IsDedekindDomain _root_.NumberField
 
-namespace TauCeti.NumberField
+namespace TauCeti.Examples.Hyperelliptic
 
 variable {K : Type*} [Field K] [NumberField K]
-
-/-- **Mordell's equation** `y² = x³ + k` with `k ≠ 0` has only finitely many solutions over
-a number field with `x` an `S`-integer. -/
-theorem finite_setOf_sq_eq_cube_add (S : Finset (HeightOneSpectrum (𝓞 K))) {k : K} (hk : k ≠ 0) :
-    {p : K × K | p.1 ∈ (S : Set (HeightOneSpectrum (𝓞 K))).integer K ∧
-      p.2 ^ 2 = p.1 ^ 3 + k}.Finite := by
-  have hsq : Squarefree (X ^ 3 + C k : K[X]) := by
-    simpa using (separable_X_pow_sub_C (-k) (n := 3) (by norm_num) (neg_ne_zero.mpr hk)).squarefree
-  simpa using finite_setOf_mul_sq_eq_eval_of_squarefree S hsq
-    (natDegree_X_pow_add_C (n := 3) (r := k)).ge one_ne_zero
 
 /-- The equation `y² = x² (x - 1)`, whose right-hand side has only one root of odd multiplicity, has
 infinitely many integral solutions over every number field. -/
@@ -55,4 +39,4 @@ theorem infinite_setOf_sq_eq_sq_mul_sub_one (S : Set (HeightOneSpectrum (𝓞 K)
   rw [h₁] at h₂
   exact_mod_cast mul_right_cancel₀ ht h₂
 
-end TauCeti.NumberField
+end TauCeti.Examples.Hyperelliptic
