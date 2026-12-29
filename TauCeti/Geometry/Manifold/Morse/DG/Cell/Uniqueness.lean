@@ -136,8 +136,8 @@ private theorem exists_units_smul_eq_of_compl_range_eq
       TopCat.of (hX.morseBrokenTrajectorySpace c x y) := Subtype.val
   let j (x : criticalPoints 𝓘(ℝ, E) f) : ↥(hX.morseLatourCellBoundary c x)ᶜ →
       TopCat.of (hX.morseLatourCell c x) := Subtype.val
-  have hjB (x : criticalPoints 𝓘(ℝ, E) f) : (range (j x))ᶜ = hX.morseLatourCellBoundary c x := by
-    rw [Subtype.range_coe, compl_compl]
+  have hjB (x : criticalPoints 𝓘(ℝ, E) f) : (range (j x))ᶜ = hX.morseLatourCellBoundary c x :=
+    compl_range_subtypeVal_compl
   let (x y : criticalPoints 𝓘(ℝ, E) f) : ChartedSpace (EuclideanSpace ℝ
       (Fin ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat))
       ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ :=
@@ -148,9 +148,7 @@ private theorem exists_units_smul_eq_of_compl_range_eq
     (hX.nonempty_chartedSpace_compl_morseLatourCellBoundary hf x).some
   let (x : criticalPoints 𝓘(ℝ, E) f) : ChartedSpace (EuclideanSpace ℝ
       (Fin ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - 1).toNat)) ↥(range (j x))ᶜ :=
-    Nonempty.some (by
-      rw [hjB x]
-      exact h.nonempty_chartedSpace_morseLatourCellBoundary hf hc (hdense x) fun _ ↦ by omega)
+    (h.nonempty_chartedSpace_compl_range_morseLatourCell hf hc x (hdense x)).some
   have := h.compactSpace_morseBrokenTrajectorySpace hf hc
   have (x : criticalPoints 𝓘(ℝ, E) f) := h.compactSpace_morseLatourCell hf
     (mfderiv_ne_zero_of_apply_eq hc) (x : M)
@@ -163,7 +161,7 @@ private theorem exists_units_smul_eq_of_compl_range_eq
       (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y).isOpen_compl)
     (fun _ _ _ _ ↦ finrank_euclideanSpace_fin)
     (fun x y _ _ ↦ by
-      rw [Subtype.range_coe, compl_compl]
+      rw [compl_range_subtypeVal_compl]
       exact h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense x y)
     (fun x ↦ IsOpen.isOpenEmbedding_subtypeVal
       (h.isClosed_morseLatourCellBoundary hc hf (hdense x)).isOpen_compl)
@@ -224,8 +222,8 @@ theorem exists_units_smul_eq_of_cellChainSystem :
         manifoldMorseIndex 𝓘(ℝ, E) f y < manifoldMorseIndex 𝓘(ℝ, E) f x →
           μ' x y = (((u x)⁻¹ : kˣ) * u y : k) • μ x y :=
   h.exists_units_smul_eq_of_compl_range_eq hf hc hdense
-    (fun _ _ ↦ by rw [Subtype.range_coe, compl_compl])
-    (fun _ ↦ by rw [Subtype.range_coe, compl_compl]) hS hS' hν hν' hΓ hΓ'
+    (fun _ _ ↦ compl_range_subtypeVal_compl) (fun _ ↦ compl_range_subtypeVal_compl)
+    hS hS' hν hν' hΓ hΓ'
 
 /-- **Representing chain systems with fundamental Latour cells are unique up to gauge and
 homotopy**, over every commutative ring and in every index difference

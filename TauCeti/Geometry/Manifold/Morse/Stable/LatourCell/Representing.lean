@@ -136,12 +136,13 @@ private theorem nonempty_chartedSpace_toNat_compl_morseLatourCellBoundary
 include h hf hc in
 /-- The boundaries of the Latour cells, written as the complements of the unbroken
 half-trajectories, are manifolds of dimension `ind x - 1`. -/
-private theorem nonempty_chartedSpace_compl_range [Countable ι] (x : criticalPoints 𝓘(ℝ, E) f)
+theorem nonempty_chartedSpace_compl_range_morseLatourCell [Countable ι]
+    (x : criticalPoints 𝓘(ℝ, E) f)
     (hdense : ∀ y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c)) :
     Nonempty (ChartedSpace (EuclideanSpace ℝ (Fin ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - 1).toNat))
       ↥(range (Subtype.val : ↥(hX.morseLatourCellBoundary c x)ᶜ →
         TopCat.of (hX.morseLatourCell c x)))ᶜ) := by
-  rw [Subtype.range_coe, compl_compl]
+  rw [compl_range_subtypeVal_compl]
   exact h.nonempty_chartedSpace_morseLatourCellBoundary hf hc hdense fun _ ↦ by omega
 
 include h hf hc in
@@ -369,7 +370,7 @@ private theorem exists_cellChainSystem_isRepresenting_compl_range [Countable ι]
     (h.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary hf hc hdense
       fun _ ↦ by omega).some
   let (x : criticalPoints 𝓘(ℝ, E) f) :=
-    (h.nonempty_chartedSpace_compl_range hf hc x (hdense x)).some
+    (h.nonempty_chartedSpace_compl_range_morseLatourCell hf hc x (hdense x)).some
   have := fun x : criticalPoints 𝓘(ℝ, E) f ↦ h.compactSpace_morseLatourCell hf
     (mfderiv_ne_zero_of_apply_eq hc) (x : M)
   choose ν hν using fun x : criticalPoints 𝓘(ℝ, E) f ↦

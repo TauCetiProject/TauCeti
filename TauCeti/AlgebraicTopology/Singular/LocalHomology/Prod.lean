@@ -806,10 +806,11 @@ theorem singularCubicalHomologyIso_inv_homologyMap_cubicalChainComplexMap_cubica
   exact hT
 
 omit [TopologicalSpace N₂] in
-/-- **A relative class is detected by its cross products near a face point.** Let `μ₁` and `μ₁'` be
-classes of `Hₚ(X₁, X₁ ∖ j₁(N₁); k)`, where `N₁` is a `p`-manifold, let `μ₂` be a class of
-`H_q(X₂, X₂ ∖ j₂(N₂); k)`, and let `g : X₁ × X₂ → Y` be a face map into a manifold of dimension
-`n = p + q`, injective on `N₁ × N₂` and carrying the boundary of the product off
+/-- **A relative class is detected by its cross products near a face point.** Let
+`j₁ : N₁ → X₁` be an open embedding of a `p`-manifold into a `T₁` space and `j₂ : N₂ → X₂` any
+map. Let `μ₁` and `μ₁'` be classes of `Hₚ(X₁, X₁ ∖ j₁(N₁); k)`, let `μ₂` be a class of
+`H_q(X₂, X₂ ∖ j₂(N₂); k)`, and let `g : X₁ × X₂ → Y` be a face map into a `T₁` manifold of
+dimension `n = p + q`, injective on `N₁ × N₂` and carrying the boundary of the product off
 `a = g (j₁ r.1, j₂ r.2)`. If the cross product `μ₁ × μ₂`, carried by `g`, generates the local
 homology of `Y` at `a`, and the cross product `μ₁' × μ₂` is carried to `c` times that generator,
 then the image of `μ₁'` in the local homology of `X₁` at `j₁ r.1` is `c` times that of `μ₁`. -/
