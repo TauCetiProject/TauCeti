@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Submodule.Invariant
 public import Mathlib.Algebra.Module.Submodule.LinearMap
 public import Mathlib.LinearAlgebra.Quotient.Basic
 
@@ -21,7 +22,8 @@ transport fixed points, periodic points and invariant subsets.
 If a linear map `g : M → N` semiconjugates `f` to `f'`, then `p ⊓ g⁻¹(q)` and `q ⊔ g(p)` are stable
 for all stable submodules `p` of `M` and `q` of `N` (`LinearMap.mem_inf_comap_of_semiconj`,
 `LinearMap.mem_sup_map_of_semiconj`). For the identity `g` this says that the stable submodules are
-a sublattice.
+a sublattice, `LinearMap.invtSubmodule f`. For linear `f` it is Mathlib's `Module.End.invtSubmodule`
+(`LinearMap.invtSubmodule_eq_end`).
 -/
 
 public section
@@ -55,6 +57,26 @@ theorem mem_sup_map_of_semiconj : ∀ y ∈ q ⊔ p.map g, f' y ∈ q ⊔ p.map 
   exact Submodule.add_mem_sup (hq z hz) (Submodule.mem_map_of_mem (hp x hx))
 
 end Semiconj
+
+/-- The lattice of submodules stable under a semilinear endomorphism `f`. This extends Mathlib's
+`Module.End.invtSubmodule` to semilinear maps. -/
+def invtSubmodule (f : M →ₛₗ[σ] M) : Sublattice (Submodule R M) where
+  carrier := {p | ∀ x ∈ p, f x ∈ p}
+  supClosed' p hp q hq := by
+    simpa [sup_comm] using mem_sup_map_of_semiconj (g := .id) (f' := f) (fun _ ↦ rfl) hp hq
+  infClosed' p hp q hq := by
+    simpa using mem_inf_comap_of_semiconj (g := .id) (f' := f) (fun _ ↦ rfl) hp hq
+
+@[simp]
+theorem mem_invtSubmodule {f : M →ₛₗ[σ] M} {p : Submodule R M} :
+    p ∈ f.invtSubmodule ↔ ∀ x ∈ p, f x ∈ p :=
+  Iff.rfl
+
+/-- For a linear endomorphism, `LinearMap.invtSubmodule` is Mathlib's lattice of invariant
+submodules. -/
+theorem invtSubmodule_eq_end (f : Module.End R M) :
+    LinearMap.invtSubmodule f = Module.End.invtSubmodule f :=
+  SetLike.ext fun _ ↦ mem_invtSubmodule.trans f.mem_invtSubmodule_iff_forall_mem_of_mem.symm
 
 end LinearMap
 

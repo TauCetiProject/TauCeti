@@ -26,8 +26,8 @@ import TauCeti.LinearAlgebra.Dimension.Intersection
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 import TauCeti.LinearAlgebra.Quotient.Subquotient
-import TauCeti.Order.Directed
 import TauCeti.Order.Monotone.FiberCard
+import TauCeti.Order.WellFounded.Set
 
 /-!
 # The Hodge number and the type of a filtration
@@ -122,11 +122,12 @@ theorem hodgeNumber_comap_linearEquiv {V' : Type*} [AddCommGroup V'] [Module K V
     hodgeNumber (fun i ↦ (Fil i).comap g.toLinearMap) = hodgeNumber Fil :=
   hodgeNumber_comap_of_surjective g.surjective Fil
 
-/-- The Hodge number of the filtration induced along a linear map depends only on the range. -/
-theorem hodgeNumber_comap_eq_range {U : Type*} [AddCommGroup U] [Module K U] (g : U →ₗ[K] V)
+/-- The filtrations induced on the range of a linear map and along the map itself have the same Hodge
+number. -/
+theorem hodgeNumber_comap_range_subtype {U : Type*} [AddCommGroup U] [Module K U] (g : U →ₗ[K] V)
     (Fil : ℤ → Submodule K V) :
-    hodgeNumber (fun i ↦ (Fil i).comap g) =
-      hodgeNumber (fun i ↦ (Fil i).comap (LinearMap.range g).subtype) := by
+    hodgeNumber (fun i ↦ (Fil i).comap (LinearMap.range g).subtype) =
+      hodgeNumber (fun i ↦ (Fil i).comap g) := by
   rw [← hodgeNumber_comap_of_surjective g.surjective_rangeRestrict]
   simp only [← Submodule.comap_comp, LinearMap.subtype_comp_codRestrict, LinearMap.rangeRestrict]
 

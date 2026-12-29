@@ -297,10 +297,8 @@ theorem eq_of_rank_add_rank_eq (h : D.IsMaxDestabilizing a b c) (hax : a ≤ x) 
     rcases haz.eq_or_lt with rfl | haz
     · exact h.left_lt.le
     · exact h.le_of_slope_eq z haz hzb ((h.slope_le z haz hzb).antisymm ((D.le_slope_iff haz).2 hz))
-  have hxc := D.rank_strictMono.monotone (hle x hax hxb (by linarith))
-  refine (hle y hay hyb (by linarith)).eq_of_not_lt fun hlt ↦ ?_
-  have := D.rank_strictMono hlt
-  omega
+  have hxc := D.rank_le_rank (hle x hax hxb (by linarith))
+  exact D.eq_of_le_of_rank_le (hle y hay hyb (by linarith)) (by omega)
 
 end IsMaxDestabilizing
 

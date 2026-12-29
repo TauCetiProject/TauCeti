@@ -67,10 +67,10 @@ For integral extensions, each tensor also has an open stabilizer in the Krull to
   stable under a group with fixed field `k` is the scalar extension of its intersection with the
   original space.
 * `Submodule.baseChange_comap_eq_of_forall_map_mem`: the same for the automorphism group.
-* `Submodule.inv_smul_mem_of_forall_algEquiv_smul_mem`: a subspace of a scalar extension which an
-  automorphism maps into itself is stable under the inverse automorphism.
 * `Submodule.baseChange_comap_eq_of_forall_algEquiv_smul_mem`: the same for a single automorphism
   with fixed field `k`, for instance a Frobenius.
+* `Submodule.inv_smul_mem_of_forall_algEquiv_smul_mem`: a subspace of a scalar extension which an
+  automorphism maps into itself is stable under the inverse automorphism.
 * `Ideal.map_comap_includeRight_eq_of_forall_smul_mem`: a left ideal of the scalar extension of
   an algebra that is stable under a group with fixed field `k` is extended from its
   contraction.

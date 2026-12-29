@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.WeaklyAdmissible.Basic
-import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Basic
-import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 import TauCeti.Algebra.Coalgebra.Cocommutative
 import TauCeti.Algebra.Coalgebra.Comodule.Convolution.BaseChange
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Submodule
@@ -81,19 +79,6 @@ variable {E L K H : Type*} [Field E] [Field L] [Algebra E L] [Field K] [Algebra 
   [CommRing H] [HopfAlgebra E H] {v : Valuation L ℤᵐ⁰} {σ : L ≃ₐ[E] L}
   {b : WithConv (H →ₐ[E] L)} {l : K ⊗[E] H →ₐc[K] LaurentPolynomial K}
 
-/-- If the equality `⟨χ, l⟩ = v(χ(b))` holds for a nonzero power of a character, it holds for the
-character. -/
-private theorem apply_one_tmul_eq_T_of_pow {χ : GroupLike E H} {n : ℕ} (hn : n ≠ 0)
-    (h : l (1 ⊗ₜ (χ ^ n).val) = .T (-WithZero.log (v (b.ofConv (χ ^ n).val)))) :
-    l (1 ⊗ₜ χ.val) = .T (-WithZero.log (v (b.ofConv χ.val))) := by
-  obtain ⟨m, hm⟩ := l.exists_apply_groupLike_eq_T (groupLikeBaseChange χ)
-  rw [val_groupLikeBaseChange] at hm
-  have hpow : (1 : K) ⊗ₜ[E] (χ ^ n).val = (1 ⊗ₜ χ.val) ^ n := by simp
-  rw [hpow, map_pow, hm, LaurentPolynomial.T_pow, GroupLike.val_pow, map_pow, map_pow,
-    WithZero.log_pow, nsmul_eq_mul, ← mul_neg] at h
-  have := AddMonoidAlgebra.single_left_injective one_ne_zero h
-  rw [hm, mul_left_cancel₀ (Nat.cast_ne_zero.2 hn) this]
-
 /-- Let `σ` have fixed field `E`, and let `W` be a subspace of `L ⊗[E] V` which is stable under
 `b ∘ (σ ⊗ id)` and under the functionals on `H`. Then `W` is the scalar extension of a
 subrepresentation of `V`. -/
@@ -113,17 +98,6 @@ private theorem exists_subcomodule_baseChange_eq
   simpa [Comodule.coactComponent_apply] using hWf (toConv q) _ hm
 
 variable [Algebra L K] [IsScalarTower E L K]
-
-/-- If `⟨χ, l⟩ = v(χ(b))` for the characters over `E`, the Hodge number of every representation is
-its Newton number, because both are read off from the determinant character. -/
-private theorem hodgeNumber_eq_newtonNumber_of_forall_groupLike (hv : ∀ x, v (σ x) = v x)
-    (h : ∀ χ : GroupLike E H, l (1 ⊗ₜ χ.val) = .T (-WithZero.log (v (b.ofConv χ.val))))
-    (V : Type*) [AddCommGroup V] [Module E V] [FiniteDimensional E V] [Comodule E H V] :
-    hodgeNumber (l.towerWeightFiltration L V) =
-      (Comodule.semilinearEndOfPoint V (σ : L →ₐ[E] L) b).newtonNumber v := by
-  rw [Comodule.newtonNumber_semilinearEndOfPoint hv (finBasis E V)]
-  exact l.hodgeNumber_towerWeightFiltration (finBasis E V)
-    (h ⟨_, Comodule.isGroupLikeElem_det_coefficientMatrix (finBasis E V)⟩)
 
 variable [Coalgebra.IsCocomm E H] (hv : ∀ x, v (σ x) = v x)
   (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap E L))
@@ -147,7 +121,7 @@ private theorem isWeaklyAdmissible_of_forall_groupLike
     (l.eventually_towerWeightFiltration_eq_top L V).exists
     (l.eventually_towerWeightFiltration_eq_bot L V).exists
     (Set.range fun q ↦ (f q).toLinearMap.baseChange L) ?_ ?_
-    (hodgeNumber_eq_newtonNumber_of_forall_groupLike hv h V) ?_
+    (hodgeNumber_towerWeightFiltration_eq_newtonNumber hv h V) ?_
   · rintro _ ⟨q, rfl⟩ x
     exact Comodule.baseChange_semilinearEndOfPoint _ (f q) b x
   · rintro _ ⟨q, rfl⟩ i
@@ -168,10 +142,11 @@ private theorem isWeaklyAdmissible_of_forall_groupLike
     (Ψ := (Comodule.semilinearEndOfPoint V (σ : L →ₐ[E] L) b).restrict hW) fun x ↦ Subtype.ext <| by
       have := Comodule.baseChange_semilinearEndOfPoint (σ : L →ₐ[E] L) N.subtype b x
       rwa [hg] at this
-  rw [← hnewton, ← hodgeNumber_eq_newtonNumber_of_forall_groupLike hv h N,
+  rw [← hnewton, ← hodgeNumber_towerWeightFiltration_eq_newtonNumber hv h N,
     funext (l.towerWeightFiltration_eq_comap_of_injective N.subtype N.subtype_injective), hg,
     LinearMap.baseChange_comp]
-  exact (hodgeNumber_comap_linearEquiv (g.baseChange L K _ _) _).ge
+  simp only [Submodule.comap_comp, ← LinearEquiv.coe_baseChange]
+  rw [hodgeNumber_comap_linearEquiv]
 
 /-- **Weak admissibility for commutative groups.** Let `σ` preserve the valuation `v` and have fixed
 field `E`. For a commutative affine group `T` over `E`, a point `b ∈ T(L)` and a cocharacter `l` of
@@ -183,18 +158,19 @@ theorem isWeaklyAdmissiblePair_iff_forall_groupLike :
   ⟨fun h ↦ h.apply_one_tmul_eq_T hv, fun h ↦ isWeaklyAdmissiblePair_iff.2 fun _ _ ↦
     isWeaklyAdmissible_of_forall_groupLike hv hσ h _⟩
 
-/-- If all characters over `E` of a commutative affine group have finite order, then every pair
-is weakly admissible. The motivating example is an anisotropic torus. -/
+/-- Let `σ` preserve the valuation `v` and have fixed field `E`. If all characters over `E` of a
+commutative affine group have finite order, then every pair is weakly admissible. The motivating example is an anisotropic torus. -/
 theorem isWeaklyAdmissiblePair_of_forall_isOfFinOrder (h : ∀ χ : GroupLike E H, IsOfFinOrder χ) :
     IsWeaklyAdmissiblePair v (σ : L →ₐ[E] L) b l :=
   (isWeaklyAdmissiblePair_iff_forall_groupLike hv hσ).2 fun χ ↦ by
     obtain ⟨n, hn, hχ⟩ := isOfFinOrder_iff_pow_eq_one.1 (h χ)
     exact apply_one_tmul_eq_T_of_pow hn.ne' (by simp [hχ, ← Algebra.TensorProduct.one_def])
 
-/-- **Weak admissibility of the image in a larger group.** Let `T → G` be a homomorphism from a
-commutative affine group, given by the morphism `φ` of coordinate rings, such that every character
-of `T` over `E` has a nonzero power which comes from a character of `G`. The motivating example is
-an elliptic maximal torus of a reductive group; the hypothesis is not proved for it here.
+/-- **Weak admissibility of the image in a larger group.** Let `σ` preserve the valuation `v` and
+have fixed field `E`. Let `T → G` be a homomorphism from a commutative affine group, given by the
+morphism `φ` of coordinate rings, such that every character of `T` over `E` has a nonzero power
+which comes from a character of `G`. The motivating example is an elliptic maximal torus of a
+reductive group; the hypothesis is not proved for it here.
 The image in `G` of a pair `(b, l)` of `T` is weakly admissible if and only if, for every character
 `ψ` of `G` over `E`, the pairing of `l` with `ψ` is the additive valuation of `ψ(b)`. -/
 theorem isWeaklyAdmissiblePair_mapDomain_iff {H' : Type*} [CommRing H'] [Bialgebra E H']
@@ -208,8 +184,9 @@ theorem isWeaklyAdmissiblePair_mapDomain_iff {H' : Type*} [CommRing H'] [Bialgeb
   obtain ⟨n, hn, ψ, hψ⟩ := hφ χ
   exact apply_one_tmul_eq_T_of_pow hn (hψ ▸ h ψ)
 
-/-- **Nonemptiness of the weakly admissible locus.** Let `T → G` be as in
-`TauCeti.isWeaklyAdmissiblePair_mapDomain_iff`, let `b ∈ T(L)` and let `l` be a cocharacter of `T`.
+/-- **Nonemptiness of the weakly admissible locus.** Let `σ` preserve the valuation `v` and have
+fixed field `E`. Let `T → G` be as in `TauCeti.isWeaklyAdmissiblePair_mapDomain_iff`, let
+`b ∈ T(L)` and let `l` be a cocharacter of `T`.
 Some conjugate of `l` by a point of `G` over `K` forms a weakly admissible pair with the image of
 `b` in `G` if and only if, for every character `ψ` of `G` over `E`, the pairing of `l` with `ψ` is
 the additive valuation of `ψ(b)`. -/

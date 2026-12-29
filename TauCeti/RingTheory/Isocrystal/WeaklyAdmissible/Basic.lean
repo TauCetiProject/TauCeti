@@ -14,6 +14,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 public import TauCeti.Algebra.Module.Filtration.HodgeNumber
+public import TauCeti.LinearAlgebra.LinearMap.Semiconj
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import Mathlib.LinearAlgebra.Dimension.Free
 import TauCeti.LinearAlgebra.Basis.Basic
@@ -49,6 +50,9 @@ number `t_H(W)` is that of the filtration induced on `K ⊗ W`.
 * `LinearMap.newtonNumber_eq_neg_log`: the Newton number can be computed in every basis.
 * `LinearMap.newtonNumber_congr`: isomorphic semilinear maps have the same Newton number.
 * `LinearMap.newtonNumber_eq_add_of_exact`: the Newton number is additive in short exact sequences.
+* `LinearMap.newtonNumber_restrict_inf_add_sup`: for a morphism `f` and stable subspaces `P` and
+  `Q` of its source and target, the Newton numbers of `P ⊓ f⁻¹ Q` and `Q ⊔ f P` have the same sum as
+  those of `P` and `Q`.
 * `LinearMap.mul_newtonNumber_eq_sum`: the Newton number from a basis on which an iterate is
   diagonal.
 * `LinearMap.HasNewtonSlopes.newtonNumber_eq_sum`: the Newton number is the sum of the slopes.
@@ -132,6 +136,44 @@ theorem newtonNumber_eq_add_of_exact [RingHomSurjective σ] {N'' : Type*} [AddCo
   rw [newtonNumber_eq_neg_log hv Φ e, newtonNumber_eq_neg_log hv Φ' e',
     newtonNumber_eq_neg_log hv Φ'' e'', hdet, map_mul,
     WithZero.log_mul (v.ne_zero_iff.2 h0.1) (v.ne_zero_iff.2 h0.2), neg_add]
+
+/-- Let `σ` be surjective and preserve the valuation `v`. Let `f` be a morphism between spaces with
+injective `σ`-semilinear maps `Φ` and `Ψ`, and let `P` and `Q` be stable subspaces of its source and
+target. The Newton numbers of `P ⊓ f⁻¹ Q` and `Q ⊔ f P` have the same sum as those of `P` and
+`Q`. -/
+theorem newtonNumber_restrict_inf_add_sup [RingHomSurjective σ] {Φ : N →ₛₗ[σ] N}
+    {Ψ : N' →ₛₗ[σ] N'} (hΦ : Function.Injective Φ) (hΨ : Function.Injective Ψ) {f : N →ₗ[L] N'}
+    (hf : Function.Semiconj f Φ Ψ) {P : Submodule L N} {Q : Submodule L N'}
+    (hP : ∀ x ∈ P, Φ x ∈ P) (hQ : ∀ y ∈ Q, Ψ y ∈ Q) :
+    (Φ.restrict (mem_inf_comap_of_semiconj hf hP hQ)).newtonNumber v +
+        (Ψ.restrict (mem_sup_map_of_semiconj hf hP hQ)).newtonNumber v =
+      (Φ.restrict hP).newtonNumber v + (Ψ.restrict hQ).newtonNumber v := by
+  -- both `P ⧸ (P ⊓ f⁻¹ Q)` and `(Q ⊔ f P) ⧸ Q` are the image of `P` in `N' ⧸ Q`
+  let g : P →ₗ[L] N' ⧸ Q := Q.mkQ ∘ₗ f ∘ₗ P.subtype
+  let q : ↥(Q ⊔ P.map f) →ₗ[L] range g := (Q.mkQ ∘ₗ (Q ⊔ P.map f).subtype).codRestrict _ <| by
+    rintro ⟨y, hy⟩
+    obtain ⟨z, hz, _, ⟨x, hx, rfl⟩, rfl⟩ := Submodule.mem_sup.1 hy
+    exact ⟨⟨x, hx⟩, by simpa [g] using hz⟩
+  have hR : ∀ y ∈ range g, Q.mapQ Q Ψ hQ y ∈ range g := by
+    rintro _ ⟨x, rfl⟩
+    exact ⟨⟨Φ x, hP x x.property⟩, by simp [g, hf x.val]⟩
+  have hq : Function.Surjective q := by
+    rintro ⟨_, x, rfl⟩
+    exact ⟨⟨f x, Submodule.mem_sup_right (Submodule.mem_map_of_mem x.property)⟩, rfl⟩
+  have h₁ := newtonNumber_eq_add_of_exact hv (Φ := Φ.restrict hP)
+    (Φ'' := (Q.mapQ Q Ψ hQ).restrict hR)
+    (Submodule.inclusion_injective (inf_le_left : P ⊓ Q.comap f ≤ P))
+    (LinearMap.exact_iff.2 (by rw [Submodule.range_inclusion]; ext; simp [g]))
+    g.surjective_rangeRestrict (fun x y h ↦ Subtype.ext (hΦ (congrArg Subtype.val h)))
+    (Φ' := Φ.restrict (mem_inf_comap_of_semiconj hf hP hQ)) (fun _ ↦ rfl)
+    (fun x ↦ Subtype.ext (by simp [g, hf x.val]))
+  have h₂ := newtonNumber_eq_add_of_exact hv
+    (Φ := Ψ.restrict (mem_sup_map_of_semiconj hf hP hQ)) (Φ'' := (Q.mapQ Q Ψ hQ).restrict hR)
+    (Submodule.inclusion_injective (le_sup_left : Q ≤ Q ⊔ P.map f))
+    (LinearMap.exact_iff.2 (by rw [Submodule.range_inclusion]; ext; simp [q])) hq
+    (fun x y h ↦ Subtype.ext (hΨ (congrArg Subtype.val h))) (Φ' := Ψ.restrict hQ) (fun _ ↦ rfl)
+    (fun x ↦ Subtype.ext (by simp [q]))
+  omega
 
 /-- Let `σ` preserve the valuation `v`. If an iterate `Φ ^ r` acts on a basis by nonzero scalars
 `d i`, then `r` times the Newton number of `Φ` is the sum of the additive valuations of the `d i`.

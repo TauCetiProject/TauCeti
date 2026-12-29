@@ -28,9 +28,6 @@ under a given set of such endomorphisms. If many endomorphisms are available, fe
 
 ## Main results
 
-* `LinearMap.newtonNumber_restrict_inf_add_sup`: for a morphism `f` and stable subspaces `P` and
-  `Q` of its source and target, the Newton numbers of `P ⊓ f⁻¹ Q` and `Q ⊔ f P` have the same sum as
-  those of `P` and `Q`.
 * `LinearMap.isWeaklyAdmissible_of_forall_invariant`: weak admissibility can be tested on the stable
   subspaces that are invariant under a set of endomorphisms of the filtered isocrystal.
 
@@ -49,46 +46,8 @@ open scoped TensorProduct WithZero
 
 namespace LinearMap
 
-variable {L N N' : Type*} [Field L] [AddCommGroup N] [Module L N] [AddCommGroup N'] [Module L N']
-  [FiniteDimensional L N] [FiniteDimensional L N'] {σ : L →+* L} {v : Valuation L ℤᵐ⁰}
+variable {L N : Type*} [Field L] [AddCommGroup N] [Module L N] [FiniteDimensional L N] {σ : L →+* L} {v : Valuation L ℤᵐ⁰}
   {Φ : N →ₛₗ[σ] N}
-
-/-- Let `f` be a morphism between spaces with injective `σ`-semilinear maps `Φ` and `Ψ`, and let `P`
-and `Q` be stable subspaces of its source and target. The Newton numbers of `P ⊓ f⁻¹ Q` and
-`Q ⊔ f P` have the same sum as those of `P` and `Q`. -/
-theorem newtonNumber_restrict_inf_add_sup [RingHomSurjective σ] (hv : ∀ x, v (σ x) = v x)
-    {Ψ : N' →ₛₗ[σ] N'} (hΦ : Function.Injective Φ) (hΨ : Function.Injective Ψ) {f : N →ₗ[L] N'}
-    (hf : Function.Semiconj f Φ Ψ) {P : Submodule L N} {Q : Submodule L N'}
-    (hP : ∀ x ∈ P, Φ x ∈ P) (hQ : ∀ y ∈ Q, Ψ y ∈ Q) :
-    (Φ.restrict (mem_inf_comap_of_semiconj hf hP hQ)).newtonNumber v +
-        (Ψ.restrict (mem_sup_map_of_semiconj hf hP hQ)).newtonNumber v =
-      (Φ.restrict hP).newtonNumber v + (Ψ.restrict hQ).newtonNumber v := by
-  -- both `P ⧸ (P ⊓ f⁻¹ Q)` and `(Q ⊔ f P) ⧸ Q` are the image of `P` in `N' ⧸ Q`
-  let g : P →ₗ[L] N' ⧸ Q := Q.mkQ ∘ₗ f ∘ₗ P.subtype
-  let q : ↥(Q ⊔ P.map f) →ₗ[L] range g := (Q.mkQ ∘ₗ (Q ⊔ P.map f).subtype).codRestrict _ <| by
-    rintro ⟨y, hy⟩
-    obtain ⟨z, hz, _, ⟨x, hx, rfl⟩, rfl⟩ := Submodule.mem_sup.1 hy
-    exact ⟨⟨x, hx⟩, by simpa [g] using hz⟩
-  have hR : ∀ y ∈ range g, Q.mapQ Q Ψ hQ y ∈ range g := by
-    rintro _ ⟨x, rfl⟩
-    exact ⟨⟨Φ x, hP x x.property⟩, by simp [g, hf x.val]⟩
-  have hq : Function.Surjective q := by
-    rintro ⟨_, x, rfl⟩
-    exact ⟨⟨f x, Submodule.mem_sup_right (Submodule.mem_map_of_mem x.property)⟩, rfl⟩
-  have h₁ := newtonNumber_eq_add_of_exact hv (Φ := Φ.restrict hP)
-    (Φ'' := (Q.mapQ Q Ψ hQ).restrict hR)
-    (Submodule.inclusion_injective (inf_le_left : P ⊓ Q.comap f ≤ P))
-    (LinearMap.exact_iff.2 (by rw [Submodule.range_inclusion]; ext; simp [g]))
-    g.surjective_rangeRestrict (fun x y h ↦ Subtype.ext (hΦ (congrArg Subtype.val h)))
-    (Φ' := Φ.restrict (mem_inf_comap_of_semiconj hf hP hQ)) (fun _ ↦ rfl)
-    (fun x ↦ Subtype.ext (by simp [g, hf x.val]))
-  have h₂ := newtonNumber_eq_add_of_exact hv
-    (Φ := Ψ.restrict (mem_sup_map_of_semiconj hf hP hQ)) (Φ'' := (Q.mapQ Q Ψ hQ).restrict hR)
-    (Submodule.inclusion_injective (le_sup_left : Q ≤ Q ⊔ P.map f))
-    (LinearMap.exact_iff.2 (by rw [Submodule.range_inclusion]; ext; simp [q])) hq
-    (fun x y h ↦ Subtype.ext (hΨ (congrArg Subtype.val h))) (Φ' := Ψ.restrict hQ) (fun _ ↦ rfl)
-    (fun x ↦ Subtype.ext (by simp [q]))
-  omega
 
 variable {K : Type*} [Field K] [Algebra L K] {Fil : ℤ → Submodule K (K ⊗[L] N)}
 
@@ -102,48 +61,47 @@ private theorem hodgeNumber_comap_baseChange_add_le (hFil : Antitone Fil) (htop 
         TauCeti.hodgeNumber (fun i ↦ (Fil i).comap (Q.subtype.baseChange K)) ≤
       TauCeti.hodgeNumber (fun i ↦ (Fil i).comap ((P ⊓ Q.comap f).subtype.baseChange K)) +
         TauCeti.hodgeNumber (fun i ↦ (Fil i).comap ((Q ⊔ P.map f).subtype.baseChange K)) := by
-  have h (W : Submodule L N) :=
-    TauCeti.hodgeNumber_comap_eq_range (W.subtype.baseChange K) Fil
+  have h (W : Submodule L N) :
+      TauCeti.hodgeNumber (fun i ↦ (Fil i).comap (W.subtype.baseChange K)) =
+        TauCeti.hodgeNumber (V := ↥(W.baseChange K))
+          (fun i ↦ (Fil i).comap (W.baseChange K).subtype) := by
+    rw [← TauCeti.hodgeNumber_comap_range_subtype, LinearMap.range_baseChange,
+      Submodule.range_subtype]
   have key := TauCeti.hodgeNumber_comap_add_le hFil hFil htop hbot hf
     (P.baseChange K) (Q.baseChange K)
   rw [← Submodule.baseChange_comap, ← Submodule.baseChange_inf_of_flat, ← Submodule.baseChange_map,
     ← Submodule.baseChange_sup] at key
-  rw [h, h, h, h]
-  exact key
-
-variable (Φ) in
-/-- The lattice of `Φ`-stable subspaces. -/
-private def stableSublattice : Sublattice (Submodule L N) where
-  carrier := {W | ∀ x ∈ W, Φ x ∈ W}
-  supClosed' P hP Q hQ := by
-    simpa [sup_comm] using mem_sup_map_of_semiconj (g := .id) (f' := Φ) (fun _ ↦ rfl) hP hQ
-  infClosed' P hP Q hQ := by
-    simpa using mem_inf_comap_of_semiconj (g := .id) (f' := Φ) (fun _ ↦ rfl) hP hQ
+  rwa [h, h, h, h]
 
 variable (v Fil) in
 /-- The degree `t_H - t_N` of a stable subspace. -/
-private noncomputable def stableDegree (P : stableSublattice Φ) : ℤ :=
+private noncomputable def stableDegree (P : Φ.invtSubmodule) : ℤ :=
   TauCeti.hodgeNumber (fun i ↦ (Fil i).comap (P.val.subtype.baseChange K)) -
-    (Φ.restrict P.property).newtonNumber v
+    (Φ.restrict (mem_invtSubmodule.1 P.property)).newtonNumber v
 
 /-- The degree is supermodular along endomorphisms `f` of the filtered isocrystal. For the identity
 this is supermodularity on the lattice of stable subspaces. -/
 private theorem stableDegree_add_le [RingHomSurjective σ] (hv : ∀ x, v (σ x) = v x)
     (hΦ : Function.Injective Φ) (hFil : Antitone Fil) (htop : ∃ a, Fil a = ⊤)
     (hbot : ∃ b, Fil b = ⊥) {f : N →ₗ[L] N} (hf : Function.Semiconj f Φ Φ)
-    (hf' : ∀ i, Fil i ≤ (Fil i).comap (f.baseChange K)) (P Q : stableSublattice Φ) :
+    (hf' : ∀ i, Fil i ≤ (Fil i).comap (f.baseChange K)) (P Q : Φ.invtSubmodule) :
     stableDegree v Fil P + stableDegree v Fil Q ≤
-      stableDegree v Fil ⟨_, mem_inf_comap_of_semiconj hf P.property Q.property⟩ +
-        stableDegree v Fil ⟨_, mem_sup_map_of_semiconj hf P.property Q.property⟩ := by
+      stableDegree v Fil ⟨P.val ⊓ Q.val.comap f, mem_invtSubmodule.2
+          (mem_inf_comap_of_semiconj hf (mem_invtSubmodule.1 P.property)
+            (mem_invtSubmodule.1 Q.property))⟩ +
+        stableDegree v Fil ⟨Q.val ⊔ P.val.map f, mem_invtSubmodule.2
+          (mem_sup_map_of_semiconj hf (mem_invtSubmodule.1 P.property)
+            (mem_invtSubmodule.1 Q.property))⟩ := by
   have h₁ := hodgeNumber_comap_baseChange_add_le hFil htop hbot hf' P.val Q.val
-  have h₂ := newtonNumber_restrict_inf_add_sup hv hΦ hΦ hf P.property Q.property
+  have h₂ := newtonNumber_restrict_inf_add_sup hv hΦ hΦ hf (mem_invtSubmodule.1 P.property)
+    (mem_invtSubmodule.1 Q.property)
   simp only [stableDegree]
   omega
 
 /-- The dimension and the degree of the stable subspaces, as input for Harder–Narasimhan theory. -/
 private noncomputable def stableRankDegree [RingHomSurjective σ] (hv : ∀ x, v (σ x) = v x)
     (hΦ : Function.Injective Φ) (hFil : Antitone Fil) (htop : ∃ a, Fil a = ⊤)
-    (hbot : ∃ b, Fil b = ⊥) : TauCeti.RankDegree (stableSublattice Φ) ℚ where
+    (hbot : ∃ b, Fil b = ⊥) : TauCeti.RankDegree Φ.invtSubmodule ℚ where
   rank P := finrank L P.val
   degree P := stableDegree v Fil P
   rank_strictMono _ _ h := Submodule.finrank_lt_finrank_of_lt h
@@ -172,23 +130,24 @@ theorem isWeaklyAdmissible_of_forall_invariant [RingHomSurjective σ] (hv : ∀ 
   let D := stableRankDegree hv hΦ hFil htop hbot
   have hrank (P) : D.rank P = finrank L P.val := rfl
   have hD (P) : D.degree P = stableDegree v Fil P := rfl
-  let z : stableSublattice Φ := ⟨⊥, fun x hx ↦ by simp_all⟩
-  let t : stableSublattice Φ := ⟨⊤, fun x _ ↦ trivial⟩
+  let z : Φ.invtSubmodule := ⟨⊥, by simp⟩
+  let t : Φ.invtSubmodule := ⟨⊤, by simp⟩
   have hz : stableDegree v Fil z = 0 := by
     have : Subsingleton (K ⊗[L] (⊥ : Submodule L N)) := inferInstance
     simp [stableDegree, z, TauCeti.hodgeNumber_def, finrank_zero_of_subsingleton,
       newtonNumber_eq_neg_log hv _ (Basis.empty (ι := Empty) _)]
   refine ⟨h, fun W hW ↦ ?_⟩
   by_contra! hlt
-  let w : stableSublattice Φ := ⟨W, hW⟩
+  let w : Φ.invtSubmodule := ⟨W, mem_invtSubmodule.2 hW⟩
   have hw : 0 < stableDegree v Fil w := sub_pos.2 hlt
   have hzw : z < w := lt_of_le_of_ne (bot_le (a := W)) fun h ↦ hw.ne (h ▸ hz.symm)
   obtain ⟨c, hc⟩ := D.exists_isMaxDestabilizing (b := t) (hzw.trans_le (le_top (a := W)))
   -- the maximal destabilizing subspace `c` is stable under `S`
+  have hcΦ := mem_invtSubmodule.1 c.property
   have hcS (f) (hf : f ∈ S) : c.val ≤ c.val.comap f := by
     have := hc.eq_of_rank_add_rank_eq
-      (x := ⟨_, mem_inf_comap_of_semiconj (hS f hf) c.property c.property⟩)
-      (y := ⟨_, mem_sup_map_of_semiconj (hS f hf) c.property c.property⟩)
+      (x := ⟨_, mem_invtSubmodule.2 (mem_inf_comap_of_semiconj (hS f hf) hcΦ hcΦ)⟩)
+      (y := ⟨_, mem_invtSubmodule.2 (mem_sup_map_of_semiconj (hS f hf) hcΦ hcΦ)⟩)
       (bot_le (a := c.val ⊓ c.val.comap f)) (le_top (a := c.val ⊓ c.val.comap f))
       (bot_le (a := c.val ⊔ c.val.map f)) (le_top (a := c.val ⊔ c.val.map f))
       (by simpa only [hrank] using c.val.finrank_inf_comap_add_finrank_sup_map f c.val) (by
@@ -204,6 +163,6 @@ theorem isWeaklyAdmissible_of_forall_invariant [RingHomSurjective σ] (hv : ∀ 
   have hc₀ := D.degree_sub_degree_eq_slope_mul hc.left_lt.le ▸
     mul_pos hμ (D.cast_rank_sub_cast_rank_pos hc.left_lt)
   have : 0 < stableDegree v Fil c := by simpa [hD, hz] using hc₀
-  exact (sub_pos.1 this).not_ge (hle c.val c.property hcS)
+  exact (sub_pos.1 this).not_ge (hle c.val hcΦ hcS)
 
 end LinearMap

@@ -61,6 +61,10 @@ only a rational form of the equality of Kottwitz invariants.
 * `TauCeti.IsWeaklyAdmissiblePair.eq_neg_log_of_groupLike`,
   `TauCeti.IsWeaklyAdmissiblePair.apply_one_tmul_eq_T`: the necessary condition on characters, for
   a given pairing `n` of `l` with `χ`, and as a formula for the value of `l` at `χ`.
+* `TauCeti.apply_one_tmul_eq_T_of_pow`: the condition for a character follows from the one for a
+  nonzero power.
+* `TauCeti.hodgeNumber_towerWeightFiltration_eq_newtonNumber`: under this condition the Hodge number
+  of every representation is its Newton number.
 
 ## References
 
@@ -186,7 +190,35 @@ theorem apply_one_tmul_eq_T (hv : ∀ x, v (σ x) = v x) (h : IsWeaklyAdmissible
 
 end IsWeaklyAdmissiblePair
 
+omit [Algebra L K] [IsScalarTower E L K] in
+/-- If the equality `⟨χ, l⟩ = v(χ(b))` holds for a nonzero power of a character, it holds for the
+character. -/
+theorem apply_one_tmul_eq_T_of_pow {χ : GroupLike E H} {n : ℕ} (hn : n ≠ 0)
+    (h : l (1 ⊗ₜ (χ ^ n).val) = .T (-WithZero.log (v (b.ofConv (χ ^ n).val)))) :
+    l (1 ⊗ₜ χ.val) = .T (-WithZero.log (v (b.ofConv χ.val))) := by
+  obtain ⟨m, hm⟩ := l.exists_apply_groupLike_eq_T (groupLikeBaseChange χ)
+  rw [val_groupLikeBaseChange] at hm
+  have hpow : (1 : K) ⊗ₜ[E] (χ ^ n).val = (1 ⊗ₜ χ.val) ^ n := by simp
+  rw [hpow, map_pow, hm, LaurentPolynomial.T_pow, GroupLike.val_pow, map_pow, map_pow,
+    WithZero.log_pow, nsmul_eq_mul, ← mul_neg] at h
+  have := AddMonoidAlgebra.single_left_injective one_ne_zero h
+  rw [hm, mul_left_cancel₀ (Nat.cast_ne_zero.2 hn) this]
+
 end Bialgebra
+
+/-- **The Hodge number is the Newton number under the rational Kottwitz equality.** Let `σ` preserve
+the valuation `v`. If `⟨χ, l⟩ = v(χ(b))` for the characters `χ` over `E`, the Hodge number of every
+representation is its Newton number, because both are read off from the determinant character. -/
+theorem hodgeNumber_towerWeightFiltration_eq_newtonNumber [CommRing H] [Bialgebra E H]
+    {v : Valuation L ℤᵐ⁰} {σ : L →ₐ[E] L} (hv : ∀ x, v (σ x) = v x) {b : WithConv (H →ₐ[E] L)}
+    {l : K ⊗[E] H →ₐc[K] LaurentPolynomial K}
+    (h : ∀ χ : GroupLike E H, l (1 ⊗ₜ χ.val) = .T (-WithZero.log (v (b.ofConv χ.val))))
+    (V : Type*) [AddCommGroup V] [Module E V] [FiniteDimensional E V] [Comodule E H V] :
+    hodgeNumber (l.towerWeightFiltration L V) =
+      (Comodule.semilinearEndOfPoint V σ b).newtonNumber v := by
+  rw [Comodule.newtonNumber_semilinearEndOfPoint hv (finBasis E V)]
+  exact l.hodgeNumber_towerWeightFiltration (finBasis E V)
+    (h ⟨_, Comodule.isGroupLikeElem_det_coefficientMatrix (finBasis E V)⟩)
 
 section HopfAlgebra
 
