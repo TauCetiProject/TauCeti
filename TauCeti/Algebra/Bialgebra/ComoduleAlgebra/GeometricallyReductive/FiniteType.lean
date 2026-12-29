@@ -149,7 +149,7 @@ private theorem finiteType_coinvariants_of_forall_quotient (𝒜 : ℕ → Submo
   have hI (a) (ha : a ∈ Ideal.span {f}) := coact_mem_map_includeLeft_span (R := k) (H := H)
     (Set.singleton_subset_iff.2 hf) ha
   let := quotient (Ideal.span {f}) hI
-  have := ih _ hI (Ideal.homogeneous_span 𝒜 _ (by simpa using ⟨n, hfn⟩)) (by simpa using hf0)
+  have := ih _ hI (Ideal.isHomogeneous_span_singleton 𝒜 ⟨n, hfn⟩) (by simpa using hf0)
   have hle : (Ideal.span {f}).comap (algebraMap (coinvariants k H A) A) ≤
       (irrelevant ((coinvariants k H A).grading 𝒜)).toIdeal := by
     rw [Subalgebra.toIdeal_irrelevant_grading]
@@ -202,8 +202,7 @@ private theorem finiteType_coinvariants_of_gradedAlgebra [Algebra.FiniteType k A
     (fun i x ↦ quotient_coact_mem_decomposeTensor hℬ J hJ)
     ((Ideal.Quotient.mk J).comp π) (Ideal.Quotient.mk_surjective.comp hπ) rfl
   · rw [← RingHom.comap_ker, Ideal.mk_ker, ← hker, RingHom.ker_eq_comap_bot]
-    exact (Ideal.comap_mono bot_le).lt_of_ne fun h ↦
-      hJ0 (Ideal.comap_injective_of_surjective π hπ h).symm
+    exact (Ideal.orderEmbeddingOfSurjective π hπ).strictMono (bot_lt_iff_ne_bot.2 hJ0)
   · obtain ⟨a, ha, rfl⟩ := (GradedAlgebra.mem_quotientPiece_iff ℬ J).1 hx
     obtain ⟨c, rfl⟩ := Algebra.mem_bot.1 (h0 a ha)
     exact Algebra.mem_bot.2 ⟨c, (Ideal.Quotient.mk_algebraMap k J c).symm⟩
@@ -253,7 +252,9 @@ theorem finiteType_coinvariants [Algebra.FiniteType k A] :
   refine .of_surjective _ <| ψ.coinvariantsMap_surjective_of_mem_one (J.coact_liftₐ hJ φ hφ hJφ) h𝒬
     (fun i ↦ ?_) (GradedAlgebra.mk_mem_quotientPiece 𝒮 J
       (SymmetricAlgebra.ι_mem_homogeneousSubmodule k V ⟨1, hsV (Set.mem_insert _ _)⟩))
-    (by simp [hψ, φ]) (fun a ↦ (hsurj a).imp' _ fun x hx ↦ (hψ x).trans hx)
+    (by simp [hψ, φ])
+    (by simpa [ψ, Function.Surjective] using
+      Ideal.Quotient.lift_surjective_of_surjective J (f := φ.toRingHom) hJφ hsurj)
   -- The kernel of `ψ` contains no nonzero homogeneous element.
   refine (Set.injOn_iff_map_eq_zero ψ (GradedAlgebra.quotientPiece 𝒮 J i)).2 fun x hx hx0 ↦ ?_
   obtain ⟨y, hy, rfl⟩ := (GradedAlgebra.mem_quotientPiece_iff 𝒮 J).1 hx

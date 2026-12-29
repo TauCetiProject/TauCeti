@@ -129,16 +129,11 @@ theorem isIntegral_coinvariantsMap {A : Type w} {B : Type x} [CommRing A] [Algeb
   -- A power of `b` is the image of an invariant.
   obtain ⟨d, hd, g, hg, hgd⟩ := hH.exists_map_eq_pow_of_mem_coinvariants f hf
     (a := a) (ha ▸ b.property)
-  have h : coinvariantsMap f hf ⟨g, hg⟩ = b ^ d := Subtype.ext (by simp [hgd, ha])
-  algebraize [(coinvariantsMap f hf).toRingHom]
-  have halg : algebraMap (coinvariants k H A) (coinvariants k H B) =
-      (coinvariantsMap f hf).toRingHom := RingHom.algebraMap_toAlgebra _
-  have hint : IsIntegral (coinvariants k H A) (b ^ d) := by
-    rw [← h, ← RingHom.coe_coe (coinvariantsMap f hf), ← AlgHom.toRingHom_eq_coe, ← halg]
-    exact isIntegral_algebraMap
-  -- `IsIntegral` is by definition integrality along `algebraMap`.
-  rw [← halg]
-  exact IsIntegral.of_pow hd hint
+  let i := (coinvariantsMap f hf).toRingHom
+  have h : i ⟨g, hg⟩ = b ^ d := Subtype.ext (by simp [i, hgd, ha])
+  -- `IsIntegral` is by definition integrality along `algebraMap`, which is `i` here.
+  let := i.toAlgebra
+  exact IsIntegral.of_pow hd (h ▸ i.isIntegralElem_map)
 
 variable {A : Type w} [CommRing A] [Algebra k A] [ComoduleAlgebra k H A]
 
