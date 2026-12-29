@@ -72,14 +72,6 @@ open compactlySupportedForms
 local notation "⟦" α "⟧₂" =>
   toL2Form 𝓘(ℝ, CoordinateSpace n) M _ (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M _ α)
 
-omit [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M] [T2Space M] in
-/-- On a compact manifold, the Hodge Laplacian of a smooth form, viewed as a compactly supported
-form, is its Hodge Laplacian as a smooth form. -/
-private theorem hodgeLaplacian_ofCompactSpace (α : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
-    compactlySupportedForms.hodgeLaplacian o hkl' (ofCompactSpace _ M _ α) =
-      ofCompactSpace _ M _ (SmoothForm.hodgeLaplacian o hkl' α) :=
-  Subtype.ext (by simp)
-
 /-- **The Green operator is bounded in `L²`**: `‖G φ‖ ≤ C ‖φ - H φ‖` on a compact oriented
 Riemannian manifold without boundary, in an intermediate degree. -/
 theorem exists_norm_toL2Form_greenOperator_le :
@@ -90,13 +82,12 @@ theorem exists_norm_toL2Form_greenOperator_le :
     (L2Form.isSelfAdjoint_hodgeLaplacian o hkl).isClosed
     (L2Form.isClosed_range_hodgeLaplacian o hkl)
   refine ⟨C, hC, fun φ ↦ ?_⟩
-  have hdom := L2Form.toL2Form_mem_domain_hodgeLaplacian o hkl
-    (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1) (greenOperator o hkl hkl' φ))
-  have hle := h ⟨_, hdom⟩ (by
+  have hG := toL2Form_greenOperator_mem_graph_hodgeLaplacian o hkl hkl' φ
+  have hle := h ⟨_, LinearPMap.mem_domain_of_mem_graph hG⟩ (by
     rw [L2Form.ker_hodgeLaplacian]
     exact toL2Form_greenOperator_mem_orthogonal_harmonicSpace o hkl hkl' φ)
-  rwa [L2Form.hodgeLaplacian_toL2Form, hodgeLaplacian_ofCompactSpace,
-    hodgeLaplacian_greenOperator] at hle
+  rw [← (LinearPMap.image_iff _).2 hG] at hle
+  rwa [toL2Form_ofCompactSpace_sub]
 
 /-- The arithmetic of the Gaffney inequality: if `s² ≤ u x + v y` and `u² + v² ≤ C s²`, then
 `s² ≤ C (x² + y²)`. -/

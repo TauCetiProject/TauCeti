@@ -28,9 +28,9 @@ integral homology classes `c₁, …, c_b` dual to the integral basis of `H¹_dR
 * **Existence.** For every `θ` there is `u` with `d*(θ - λ_u) = 0` and the harmonic periods of
   `θ - λ_u` in `[0, 2π)`.
 * **Uniqueness.** Such a `u` is unique up to a constant factor in `U(1)`.
-* **The estimate.** A coclosed one-form is bounded in `L²` by its exterior derivative and its
-  harmonic periods. So the representatives above are bounded in `L²` in terms of the curvature
-  `dθ` alone, which is how sequences of connections with bounded curvature are compared.
+* **The estimate.** A one-form is bounded in `L²` by its exterior derivative, its codifferential
+  and its harmonic periods. So the representatives above are bounded in `L²` in terms of the
+  curvature `dθ` alone, which is how sequences of connections with bounded curvature are compared.
 
 ## Main definitions
 
@@ -39,11 +39,13 @@ integral homology classes `c₁, …, c_b` dual to the integral basis of `H¹_dR
 
 ## Main results
 
+* `TauCeti.harmonicPeriods_coe`: the harmonic periods of a closed one-form are the coordinates of
+  its de Rham class in the integral basis.
+* `TauCeti.harmonicPeriods_eq_zero_iff`: they vanish exactly when the harmonic part does.
 * `TauCeti.exists_codifferential_sub_circleLogDeriv_eq_zero_and_harmonicPeriods_mem_Ico`:
   existence of the normalized Coulomb gauge.
 * `TauCeti.exists_circle_forall_eq_mul_of_harmonicPeriods_mem_Ico`: its uniqueness up to constants.
-* `TauCeti.exists_norm_toL2Form_le_of_codifferential_eq_zero`: the `L²` estimate for coclosed
-  one-forms.
+* `TauCeti.exists_norm_toL2Form_le_mul_add_norm_harmonicPeriods`: the `L²` estimate for one-forms.
 
 ## References
 
@@ -93,6 +95,13 @@ theorem harmonicPeriods_mextDerivₗ (f : SmoothForm 𝓘(ℝ, CoordinateSpace n
     harmonicPeriods o hkl hkl' (mextDerivₗ 𝓘(ℝ, CoordinateSpace n) 0 f) = 0 := by
   simp [harmonicPeriods]
 
+/-- Coexact one-forms have zero harmonic periods. -/
+@[simp]
+theorem harmonicPeriods_codifferential
+    (β : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (0 + 1 + 1)) :
+    harmonicPeriods o hkl hkl' (SmoothForm.codifferential o hkl β) = 0 := by
+  simp [harmonicPeriods]
+
 section Basis
 
 variable [AddGroup.FG (((singularChains ℤ).obj (.of M)).homology 1)]
@@ -112,12 +121,19 @@ theorem harmonicPeriods_apply (θ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M �
         (integralHomologyClass 𝓘(ℝ, CoordinateSpace n) M j) := by
   rw [harmonicPeriods_eq_equivFun, Basis.equivFun_apply, integralBasis_repr_apply]
 
+/-- The harmonic periods of a closed one-form are the coordinates of its de Rham class in the
+integral basis. -/
+theorem harmonicPeriods_coe (φ : closedForms 𝓘(ℝ, CoordinateSpace n) M 1) :
+    harmonicPeriods o hkl hkl' (φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 1) =
+      (integralBasis 𝓘(ℝ, CoordinateSpace n) M).equivFun
+        (deRhamCohomology.mk 𝓘(ℝ, CoordinateSpace n) 1 φ) := by
+  rw [harmonicPeriods_eq_equivFun, harmonicForms.toDeRhamCohomology_harmonicProjection]
+
 /-- The harmonic periods of `-i dlog u` are the coordinates of its class in the integral basis. -/
 theorem harmonicPeriods_circleLogDeriv (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓡 1, Circle⟯) :
     harmonicPeriods o hkl hkl' u.circleLogDeriv =
       (integralBasis 𝓘(ℝ, CoordinateSpace n) M).equivFun u.circleLogDerivClass := by
-  rw [ContMDiffMap.circleLogDerivClass_def, harmonicPeriods_eq_equivFun,
-    ← harmonicForms.toDeRhamCohomology_harmonicProjection o hkl hkl']
+  rw [ContMDiffMap.circleLogDerivClass_def, ← harmonicPeriods_coe o hkl hkl']
 
 /-- The harmonic periods of `-i dlog u` are `2π` times the integral periods of `u`. -/
 theorem harmonicPeriods_circleLogDeriv_apply
@@ -130,6 +146,14 @@ theorem harmonicPeriods_circleLogDeriv_apply
     homologyPeriod_circleLogDerivClass]
 
 end Basis
+
+/-- The harmonic periods of a one-form vanish exactly when its harmonic part does. -/
+theorem harmonicPeriods_eq_zero_iff {θ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 1} :
+    harmonicPeriods o hkl hkl' θ = 0 ↔ harmonicProjection o hkl hkl' θ = 0 := by
+  have : AddGroup.FG (((singularChains ℤ).obj (.of M)).homology 1) :=
+    addGroup_fg_singularHomology_of_isManifold 𝓘(ℝ, CoordinateSpace n) 1
+  rw [harmonicPeriods_eq_equivFun, LinearEquiv.map_eq_zero_iff,
+    map_eq_zero_iff _ (harmonicForms.toDeRhamCohomology_injective o hkl')]
 
 /-! ### The normalized Coulomb gauge -/
 
@@ -201,8 +225,7 @@ theorem exists_circle_forall_eq_mul_of_harmonicPeriods_mem_Ico
       ⟨(mem_closedForms_iff_mextDerivₗ_eq_zero _ _).1
           ((mem_closedForms _ _).2 (v * u⁻¹).mextDeriv_circleLogDeriv),
         by rw [hw, map_sub, hu, hv, sub_zero]⟩
-  rw [harmonicPeriods_eq_equivFun, LinearEquiv.map_eq_zero_iff,
-    map_eq_zero_iff _ (harmonicForms.toDeRhamCohomology_injective o hkl')] at hper
+  rw [harmonicPeriods_eq_zero_iff] at hper
   have hzero : (v * u⁻¹).circleLogDeriv = 0 := by
     rw [← coe_harmonicProjection_of_mem o hkl hkl' hharm, hper, Submodule.coe_zero]
   obtain ⟨z, hz⟩ := ContMDiffMap.circleLogDeriv_eq_zero_iff.1 hzero
@@ -252,25 +275,24 @@ theorem exists_norm_toL2Form_harmonicProjection_le :
   rw [← hS]
   exact S.toContinuousLinearMap.le_opNorm _
 
-/-- **The `L²` estimate in Coulomb gauge.** On a closed connected oriented Riemannian manifold of
-dimension at least two there is a constant `C` such that every smooth one-form `θ` with `d*θ = 0`
-satisfies `‖θ‖ ≤ C (‖dθ‖ + ‖harmonicPeriods θ‖)`, with `L²` norms of forms and the sup norm of the
-harmonic periods. -/
-theorem exists_norm_toL2Form_le_of_codifferential_eq_zero :
+/-- **The `L²` estimate for one-forms.** On a closed connected oriented Riemannian manifold of
+dimension at least two there is a constant `C` such that every smooth one-form `θ` satisfies
+`‖θ‖ ≤ C (‖dθ‖ + ‖d*θ‖ + ‖harmonicPeriods θ‖)`, with `L²` norms of forms and the sup norm of the
+harmonic periods. In Coulomb gauge, `d*θ = 0`, the middle term vanishes. -/
+theorem exists_norm_toL2Form_le_mul_add_norm_harmonicPeriods :
     ∃ C ≥ 0, ∀ θ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 1,
-      SmoothForm.codifferential o hkl' θ = 0 →
-        ‖⟦θ⟧₂‖ ≤ C * (‖⟦mextDerivₗ 𝓘(ℝ, CoordinateSpace n) 1 θ⟧₂‖ +
-          ‖harmonicPeriods o hkl hkl' θ‖) := by
+      ‖⟦θ⟧₂‖ ≤ C * (‖⟦mextDerivₗ 𝓘(ℝ, CoordinateSpace n) 1 θ⟧₂‖ +
+        ‖⟦SmoothForm.codifferential o hkl' θ⟧₂‖ + ‖harmonicPeriods o hkl hkl' θ‖) := by
   obtain ⟨C₁, hC₁, h₁⟩ := exists_norm_toL2Form_sub_harmonicProjection_sq_le o hkl hkl'
   obtain ⟨C₂, h₂⟩ := exists_norm_toL2Form_harmonicProjection_le o hkl hkl'
-  refine ⟨max √C₁ C₂, le_max_of_le_left (Real.sqrt_nonneg _), fun θ hθ ↦ ?_⟩
-  have h := h₁ θ
-  rw [hθ, map_zero, map_zero, norm_zero, zero_pow two_ne_zero, add_zero] at h
-  have hle := Real.le_sqrt_of_sq_le h
-  rw [Real.sqrt_mul hC₁.le, Real.sqrt_sq (norm_nonneg _), toL2Form_ofCompactSpace_sub] at hle
+  refine ⟨max √C₁ C₂, le_max_of_le_left (Real.sqrt_nonneg _), fun θ ↦ ?_⟩
+  -- `‖dθ‖² + ‖d*θ‖² ≤ (‖dθ‖ + ‖d*θ‖)²`.
+  have hle := Real.le_sqrt_of_sq_le ((h₁ θ).trans (mul_le_mul_of_nonneg_left
+    (pow_add_pow_le (norm_nonneg _) (norm_nonneg _) two_ne_zero) hC₁.le))
+  rw [Real.sqrt_mul hC₁.le, Real.sqrt_sq (by positivity), toL2Form_ofCompactSpace_sub] at hle
   rw [mul_add]
   exact (norm_le_norm_sub_add _ _).trans (add_le_add
-    (hle.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _)))
+    (hle.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity)))
     ((h₂ θ).trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _))))
 
 end TauCeti
