@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Places.Basic
 public import TauCeti.NumberTheory.Height.Arakelov.Arch
 import Mathlib.Analysis.Normed.Field.Ultra
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
+import TauCeti.Data.ENNReal.NatCastDiv
 
 /-!
 # Samples of prices at the finite places of a number field
@@ -42,9 +43,10 @@ finite set `s` of finite places some samples `P_v`, `v ∈ s`, have
 `∑_(v ∈ s) (P_v(ι T) - H(ι T)) / e v + arch T ≥ 0`. If `δ e v ≤ ε v` with `δ > 0`, each place
 without a close sample contributes a term below `-δ`, so fewer than `arch T / δ` places, or none,
 have no close sample (`TauCeti.card_mul_lt_arch_of_subset_farPlaces`, `TauCeti.finite_farPlaces`,
-`TauCeti.ncard_farPlaces_mul_lt_arch`). For integral `T` every sample at a nonnegative exponent
-lies below `H` at `ι T` (`TauCeti.IsSample.apply_map_le`), so at every other place some sample `P`
-has `H(ι T) - ε v ≤ P(ι T) ≤ H(ι T)` (`TauCeti.exists_isSample_le_of_notMem_farPlaces`).
+`TauCeti.ncard_farPlaces_mul_lt_arch`). If `T` is integral at `v`, every sample at `v` and a
+nonnegative exponent lies below `H` at `ι T` (`TauCeti.IsSample.apply_map_le`). So for integral `T`,
+at every other place `v` some sample `P` has `H(ι T) - ε v ≤ P(ι T) ≤ H(ι T)`
+(`TauCeti.exists_isSample_le_of_notMem_farPlaces`).
 
 ## Main definitions
 
@@ -57,7 +59,8 @@ has `H(ι T) - ε v ≤ P(ι T) ≤ H(ι T)` (`TauCeti.exists_isSample_le_of_not
   `Y` are samples of the cut prices across `Y`.
 * `TauCeti.exists_isSample_cutPrice_id`: the cut prices over a number field have samples at
   every finite place and every positive exponent.
-* `TauCeti.IsSample.apply_map_le`: a sample lies below `H` at every integral tensor over `K`.
+* `TauCeti.IsSample.apply_map_le`: a sample at `v` lies below `H` at every tensor over `K` integral at
+  `v`.
 * `TauCeti.card_mul_lt_arch_of_subset_farPlaces`, `TauCeti.finite_farPlaces`,
   `TauCeti.ncard_farPlaces_mul_lt_arch`: under the product formula at `T`, fewer than
   `arch T / δ` finite places, or none, have no close sample.
@@ -140,15 +143,17 @@ section FarPlaces
 
 variable {ι : K →+* A} {H : (S : Finset X) → CoordTensor A S → WithBot ℝ} {W : Finset X → ℝ}
 
-/-- A sample at a nonnegative exponent lies below `H` at every tensor over `K` with integral
-coordinates, carried to `A` by `ι`: the coordinates of `ι T` have `u ≤ 1`. -/
+/-- A sample at the finite place `v` and a nonnegative exponent lies below `H` at every tensor over
+`K` whose coordinates are integral at `v`, carried to `A` by `ι`: the coordinates of `ι T` have
+`u ≤ 1`. This covers tensors whose coordinates are algebraic integers, by
+`TauCeti.GlobalNumberFields.normAbs_inl_le_one_of_isIntegral`. -/
 theorem IsSample.apply_map_le {v : HeightOneSpectrum (𝓞 K)} {e : ℝ} {u : AbsoluteValue A ℝ}
     {P : (S : Finset X) → CoordTensor A S → WithBot ℝ} (hP : IsSample ι H W v e u P) (he : 0 ≤ e)
-    {S : Finset X} {T : CoordTensor K S} (hT : ∀ x, IsIntegral ℤ (T.coeff x)) :
+    {S : Finset X} {T : CoordTensor K S} (hT : ∀ x, normAbs (Sum.inl v) (T.coeff x) ≤ 1) :
     P S (T.map ι) ≤ H S (T.map ι) :=
   hP.le S _ fun x => by
     rw [CoordTensor.coeff_map, hP.map_apply]
-    exact Real.rpow_le_one (normAbs_nonneg _ _) (normAbs_inl_le_one_of_isIntegral v (hT x)) he
+    exact Real.rpow_le_one (normAbs_nonneg _ _) (hT x) he
 
 variable (ι H W) in
 /-- The places without a close sample: the finite places `v` of `K` at which every sample of `H`
@@ -205,16 +210,16 @@ theorem finite_farPlaces (hh : H S (T.map ι) = h) (hδ0 : 0 < δ)
         (∀ v ∈ s, IsSample ι H W v (e v) (u v) (P v) ∧ P v S (T.map ι) = p v) ∧
           0 ≤ ∑ v ∈ s, (p v - h) / e v + arch T.coeff) :
     (farPlaces ι H W e ε (T.map ι)).Finite := by
-  -- an infinite set of such places has finite subsets of every size, against the bound on them
-  by_contra hinf
-  obtain ⟨n, hn⟩ := exists_nat_ge (arch T.coeff / δ)
-  obtain ⟨s, hsf, hcard⟩ := Set.Infinite.exists_subset_card_eq hinf (n + 1)
+  -- every finite set `s` of such places has `|s| δ ≤ arch T`
+  refine Set.finite_of_forall_finset_card_mul_le (ENNReal.ofReal_pos.2 hδ0).ne'
+    (ENNReal.ofReal_ne_top (r := arch T.coeff)) fun s hsf => ?_
+  obtain rfl | hs := s.eq_empty_or_nonempty
+  · simp
   obtain ⟨u, P, p, hP, hsum⟩ := hpf s
-  have := card_mul_lt_arch_of_subset_farPlaces hh (Finset.card_pos.1 (by omega))
-    (fun v hv => he v (hsf hv)) (fun v hv => hδ v (hsf hv)) hsf u P p hP hsum
-  rw [hcard, Nat.cast_succ] at this
-  rw [div_le_iff₀ hδ0] at hn
-  linarith
+  have := card_mul_lt_arch_of_subset_farPlaces hh hs (fun v hv => he v (hsf hv))
+    (fun v hv => hδ v (hsf hv)) hsf u P p hP hsum
+  exact (ENNReal.natCast_mul_ofReal_le_ofReal_iff
+    ((mul_nonneg s.card.cast_nonneg hδ0.le).trans this.le)).2 this.le
 
 /-- **Places without a close sample**, counted: under the hypotheses of
 `TauCeti.finite_farPlaces`, fewer than `arch T / δ` finite places, or none, have no `ε v`-close
@@ -240,11 +245,12 @@ theorem ncard_farPlaces_mul_lt_arch (hh : H S (T.map ι) = h) (hδ0 : 0 < δ)
     (fun v hv => he v (hfin.mem_toFinset.1 hv)) (fun v hv => hδ v (hfin.mem_toFinset.1 hv))
     hfin.coe_toFinset.subset u P p hP hsum
 
-/-- At a place with a close sample, some sample is close from below: for a tensor `T` with
-integral coordinates and a nonnegative exponent `e v`, a place `v` outside the places without an
-`ε v`-close sample carries a sample `P` with `H(ι T) - ε v ≤ P(ι T) ≤ H(ι T)`. -/
-theorem exists_isSample_le_of_notMem_farPlaces (hT : ∀ x, IsIntegral ℤ (T.coeff x))
-    {v : HeightOneSpectrum (𝓞 K)} (he : 0 ≤ e v) (hv : v ∉ farPlaces ι H W e ε (T.map ι)) :
+/-- At a place with a close sample, some sample is close from below: for a nonnegative exponent `e v`
+and a tensor `T` whose coordinates are integral at `v`, such as one whose coordinates are algebraic
+integers, a place `v` outside the places without an `ε v`-close sample carries a sample `P` with
+`H(ι T) - ε v ≤ P(ι T) ≤ H(ι T)`. -/
+theorem exists_isSample_le_of_notMem_farPlaces {v : HeightOneSpectrum (𝓞 K)}
+    (hT : ∀ x, normAbs (Sum.inl v) (T.coeff x) ≤ 1) (he : 0 ≤ e v) (hv : v ∉ farPlaces ι H W e ε (T.map ι)) :
     ∃ u P, IsSample ι H W v (e v) u P ∧ H S (T.map ι) ≤ P S (T.map ι) + ε v ∧
       P S (T.map ι) ≤ H S (T.map ι) := by
   simp only [mem_farPlaces, not_forall, not_lt] at hv
