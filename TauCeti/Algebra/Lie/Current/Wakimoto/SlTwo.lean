@@ -60,6 +60,10 @@ operator product expansion is checked on the pairs `(e, e)`, `(e, h)`, `(e, f)`,
   the generating state `x₋₁|0⟩` to the Wakimoto state of `x`.
 * `TauCeti.CurrentAlgebra.slTwoWakimotoAlgebra_field_slTwoWakimotoCurrent_single_zero_one` and its
   two companions: the fields of the Wakimoto states of `e`, `f` and `h`.
+* `TauCeti.CurrentAlgebra.slTwoWakimotoAlgebra_field_tmul_one`,
+  `TauCeti.CurrentAlgebra.slTwoWakimotoAlgebra_field_one_tmul` and
+  `TauCeti.CurrentAlgebra.slTwoWakimotoAlgebra_field_tmul`: the fields of pure tensors of
+  `M ⊗ π`.
 
 ## References
 
@@ -328,34 +332,53 @@ variable (k : R)
 
 local notation "bF" => HeisenbergFockSpace.bosonField (slTwoWakimotoForm k) (1 : R)
 
-private theorem field_tmul_one (p : MvPolynomial (Unit × (ℕ ⊕ ℕ)) R) :
+/-- A state `p ⊗ 1` of the Wakimoto free field algebra has the beta-gamma field of `p`, acting on
+the first factor. -/
+@[simp]
+theorem slTwoWakimotoAlgebra_field_tmul_one (p : MvPolynomial (Unit × (ℕ ⊕ ℕ)) R) :
     (slTwoWakimotoAlgebra k).field (p ⊗ₜ 1) =
       ((BetaGamma.formalVertexAxioms (R := R) (ι := Unit)).field p).rTensor _ := by
   simpa [slTwoWakimotoAlgebra_def] using
     FormalVertexAxioms.tensorProduct_field_left (BetaGamma.formalVertexAxioms (R := R) (ι := Unit))
     (HeisenbergFockSpace.formalVertexAxioms (slTwoWakimotoForm k) (slTwoWakimotoForm_isSymm k)) p
 
-private theorem field_one_tmul_bos :
-    (slTwoWakimotoAlgebra k).field (1 ⊗ₜ bos) = (bF).lTensor _ := by
+/-- A state `1 ⊗ w` of the Wakimoto free field algebra has the Heisenberg field of `w`, acting on
+the second factor. -/
+@[simp]
+theorem slTwoWakimotoAlgebra_field_one_tmul (w : HeisenbergFockSpace R R) :
+    (slTwoWakimotoAlgebra k).field (1 ⊗ₜ w) =
+      ((HeisenbergFockSpace.formalVertexAxioms (slTwoWakimotoForm k)
+        (slTwoWakimotoForm_isSymm k)).field w).lTensor _ := by
   simpa [slTwoWakimotoAlgebra_def] using
     FormalVertexAxioms.tensorProduct_field_right (BetaGamma.formalVertexAxioms (R := R) (ι := Unit))
-    (HeisenbergFockSpace.formalVertexAxioms (slTwoWakimotoForm k) (slTwoWakimotoForm_isSymm k))
-    bos
+    (HeisenbergFockSpace.formalVertexAxioms (slTwoWakimotoForm k) (slTwoWakimotoForm_isSymm k)) w
+
+/-- A pure tensor `p ⊗ w` of the Wakimoto free field algebra has the normal-ordered product of the
+beta-gamma field of `p` and the Heisenberg field of `w`. -/
+theorem slTwoWakimotoAlgebra_field_tmul (p : MvPolynomial (Unit × (ℕ ⊕ ℕ)) R)
+    (w : HeisenbergFockSpace R R) :
+    (slTwoWakimotoAlgebra k).field (p ⊗ₜ w) =
+      normalOrder (((BetaGamma.formalVertexAxioms (R := R) (ι := Unit)).field p).rTensor _)
+        (((HeisenbergFockSpace.formalVertexAxioms (slTwoWakimotoForm k)
+          (slTwoWakimotoForm_isSymm k)).field w).lTensor _) :=
+  FormalVertexAxioms.tensorProduct_field_tmul _ _ p w
+
+private theorem field_one_tmul_bos :
+    (slTwoWakimotoAlgebra k).field (1 ⊗ₜ bos) = (bF).lTensor _ := by
+  simp
 
 private theorem field_γ_tmul_bos :
     (slTwoWakimotoAlgebra k).field (xγ 0 ⊗ₜ bos) =
       normalOrder ((gammaField (R := R) ()).rTensor _) ((bF).lTensor _) := by
-  simpa [slTwoWakimotoAlgebra_def] using
-    FormalVertexAxioms.tensorProduct_field_tmul (BetaGamma.formalVertexAxioms (R := R) (ι := Unit))
-    (HeisenbergFockSpace.formalVertexAxioms (slTwoWakimotoForm k) (slTwoWakimotoForm_isSymm k))
-    (xγ 0) bos
+  simp [slTwoWakimotoAlgebra_field_tmul]
 
 /-- The field of the Wakimoto current of `e` is the beta field `β(z)`. -/
 theorem slTwoWakimotoAlgebra_field_slTwoWakimotoCurrent_single_zero_one :
     (slTwoWakimotoAlgebra k).field
         (slTwoWakimotoCurrent k (LieAlgebra.SpecialLinear.single 0 1 zero_ne_one 1)) =
       (betaField (R := R) ()).rTensor _ := by
-  rw [slTwoWakimotoCurrent_single_zero_one, field_tmul_one, formalVertexAxioms_field_X_inl_zero]
+  rw [slTwoWakimotoCurrent_single_zero_one, slTwoWakimotoAlgebra_field_tmul_one,
+    formalVertexAxioms_field_X_inl_zero]
 
 /-- The field of the Wakimoto current of `f` is `-:γ(z)²β(z): + k ∂γ(z) + :γ(z) b(z):`. -/
 theorem slTwoWakimotoAlgebra_field_slTwoWakimotoCurrent_single_one_zero :
@@ -363,15 +386,17 @@ theorem slTwoWakimotoAlgebra_field_slTwoWakimotoCurrent_single_one_zero :
         (slTwoWakimotoCurrent k (LieAlgebra.SpecialLinear.single 1 0 one_ne_zero 1)) =
       -(J2F).rTensor _ + k • (derivative γF).rTensor _ +
         normalOrder ((γF).rTensor _) ((bF).lTensor _) := by
-  rw [slTwoWakimotoCurrent_single_one_zero, map_add, map_add, map_neg, map_smul, field_tmul_one,
-    field_tmul_one, field_γγβ, formalVertexAxioms_field_X_inr_one, field_γ_tmul_bos]
+  rw [slTwoWakimotoCurrent_single_one_zero, map_add, map_add, map_neg, map_smul,
+    slTwoWakimotoAlgebra_field_tmul_one, slTwoWakimotoAlgebra_field_tmul_one, field_γγβ,
+    formalVertexAxioms_field_X_inr_one, field_γ_tmul_bos]
 
 /-- The field of the Wakimoto current of `h` is `-2 :γ(z)β(z): + b(z)`. -/
 theorem slTwoWakimotoAlgebra_field_slTwoWakimotoCurrent_singleSubSingle :
     (slTwoWakimotoAlgebra k).field
         (slTwoWakimotoCurrent k (LieAlgebra.SpecialLinear.singleSubSingle 0 1 1)) =
       (-2 : R) • (JF).rTensor _ + (bF).lTensor _ := by
-  rw [slTwoWakimotoCurrent_singleSubSingle, map_add, map_smul, field_tmul_one,
+  rw [slTwoWakimotoCurrent_singleSubSingle, map_add, map_smul,
+    slTwoWakimotoAlgebra_field_tmul_one,
     formalVertexAxioms_field_X_inr_zero_mul_X_inl_zero, field_one_tmul_bos]
 
 omit [HasUniqueDiv R] in
@@ -409,14 +434,15 @@ private theorem ncoeff_N_apply (n : ℕ) (q : MvPolynomial (Unit × (ℕ ⊕ ℕ
 
 private theorem ncoeff_E_E (n : ℕ) :
     (((slTwoWakimotoAlgebra k).field stE)[[(n : ℤ)]]) stE = 0 := by
-  simp only [field_tmul_one, ncoeff_rTensor, LinearMap.rTensor_tmul,
+  simp only [slTwoWakimotoAlgebra_field_tmul_one, ncoeff_rTensor, LinearMap.rTensor_tmul,
     formalVertexAxioms_field_X_inl_zero, ncoeff_natCast_betaField_apply]
   simp [pderiv_X]
 
 private theorem ncoeff_E_H (n : ℕ) :
     (((slTwoWakimotoAlgebra k).field stE)[[(n : ℤ)]]) stH =
       if n = 0 then -((2 : R) • stE) else 0 := by
-  simp only [field_tmul_one, map_add, map_smul, ncoeff_rTensor, LinearMap.rTensor_tmul,
+  simp only [slTwoWakimotoAlgebra_field_tmul_one, map_add, map_smul, ncoeff_rTensor,
+    LinearMap.rTensor_tmul,
     formalVertexAxioms_field_X_inl_zero, ncoeff_natCast_betaField_apply]
   rcases n with _ | n
   · simp
@@ -426,7 +452,8 @@ private theorem ncoeff_E_H (n : ℕ) :
 private theorem ncoeff_E_F (n : ℕ) :
     (((slTwoWakimotoAlgebra k).field stE)[[(n : ℤ)]]) (stF k) =
       if n = 0 then stH else if n = 1 then k • (slTwoWakimotoAlgebra k).vacuum else 0 := by
-  simp only [field_tmul_one, map_add, map_neg, map_smul, ncoeff_rTensor, LinearMap.rTensor_tmul,
+  simp only [slTwoWakimotoAlgebra_field_tmul_one, map_add, map_neg, map_smul, ncoeff_rTensor,
+    LinearMap.rTensor_tmul,
     formalVertexAxioms_field_X_inl_zero, ncoeff_natCast_betaField_apply,
     slTwoWakimotoAlgebra_vacuum]
   rcases n with _ | _ | n <;> simp [pderiv_X]
@@ -471,7 +498,8 @@ private theorem ncoeff_N_apply_γ_bos (n : ℕ) :
 private theorem ncoeff_H_H (n : ℕ) :
     (((slTwoWakimotoAlgebra k).field stH)[[(n : ℤ)]]) stH =
       if n = 1 then (2 * k) • (slTwoWakimotoAlgebra k).vacuum else 0 := by
-  simp only [field_tmul_one, field_one_tmul_bos, map_add, map_smul, Pi.add_apply, Pi.smul_apply,
+  simp only [slTwoWakimotoAlgebra_field_tmul_one, field_one_tmul_bos, map_add, map_smul,
+    Pi.add_apply, Pi.smul_apply,
     LinearMap.add_apply, LinearMap.smul_apply, ncoeff_rTensor, LinearMap.rTensor_tmul,
     ncoeff_lTensor, LinearMap.lTensor_tmul, formalVertexAxioms_field_X_inr_zero_mul_X_inl_zero,
     ncoeff_J_apply_γβ, ncoeff_J_apply_one, ncoeff_bF_natCast_apply_one,
@@ -485,7 +513,8 @@ private theorem ncoeff_H_H (n : ℕ) :
 private theorem ncoeff_H_F (n : ℕ) :
     (((slTwoWakimotoAlgebra k).field stH)[[(n : ℤ)]]) (stF k) =
       if n = 0 then -((2 : R) • stF k) else 0 := by
-  simp only [field_tmul_one, field_one_tmul_bos, map_add, map_neg, map_smul, Pi.add_apply,
+  simp only [slTwoWakimotoAlgebra_field_tmul_one, field_one_tmul_bos, map_add, map_neg, map_smul,
+    Pi.add_apply,
     Pi.smul_apply, LinearMap.add_apply, LinearMap.smul_apply, ncoeff_rTensor,
     LinearMap.rTensor_tmul, ncoeff_lTensor, LinearMap.lTensor_tmul,
     formalVertexAxioms_field_X_inr_zero_mul_X_inl_zero, ncoeff_J_apply_γγβ, ncoeff_J_apply_γ₁,
@@ -499,7 +528,7 @@ private theorem ncoeff_H_F (n : ℕ) :
 
 private theorem ncoeff_F_F (n : ℕ) :
     (((slTwoWakimotoAlgebra k).field (stF k))[[(n : ℤ)]]) (stF k) = 0 := by
-  simp only [field_tmul_one, field_γ_tmul_bos, map_add, map_neg, map_smul,
+  simp only [slTwoWakimotoAlgebra_field_tmul_one, field_γ_tmul_bos, map_add, map_neg, map_smul,
     Pi.add_apply, Pi.neg_apply, Pi.smul_apply, LinearMap.add_apply, LinearMap.neg_apply,
     LinearMap.smul_apply, ncoeff_rTensor, LinearMap.rTensor_tmul, field_γγβ,
     formalVertexAxioms_field_X_inr_one, ncoeff_J2_apply_γγβ, ncoeff_J2_apply_γ₁, ncoeff_J2_apply_γ,
