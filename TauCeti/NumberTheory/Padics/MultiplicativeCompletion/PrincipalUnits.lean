@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.MultiplicativeCompletion.TensorProduct
+public import TauCeti.NumberTheory.Padics.PadicInt.TensorProduct
 import TauCeti.NumberTheory.LocalField.RootsOfUnity.Torsion
 import Mathlib.RingTheory.Flat.TorsionFree
 
@@ -70,14 +71,6 @@ theorem IsUnit.padicCompletionUnitsOf_eq_one_of_mem_unitFiltration_one
     (unitFiltration_one_le_range_powMonoidHom_of_isUnit (by
       rw [Nat.cast_pow]
       exact hp.pow m) hu)
-
-/-- Extension of scalars to the p-adic integers preserves subgroup inclusions. -/
-theorem Subgroup.injective_baseChange_subtype_padicInt {G : Type*} [CommGroup G]
-    (H : Subgroup G) :
-    Function.Injective (H.subtype.toAdditive.toIntLinearMap.baseChange ℤ_[p]) := by
-  rw [LinearMap.baseChange_eq_lTensor]
-  apply Module.Flat.lTensor_preserves_injective_linearMap
-  exact Additive.ofMul.injective.comp (H.subtype_injective.comp Additive.toMul.injective)
 
 /-- Away from the residue characteristic the tensor product of every positive-depth unit
 subgroup with the p-adic integers lies in the kernel of the algebraic tensor comparison. -/
