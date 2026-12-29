@@ -12,10 +12,11 @@ import TauCeti.LinearAlgebra.Complex.Finrank
 /-!
 # Simple left Hamilton modules
 
-A nonzero vector identifies a simple left Hamilton module with the regular module.
-Over the reals its complex dimension is two for any compatible complex action.
-Over any linearly ordered field, conjugation converts the opposite algebra of right
-multiplications into the Hamilton algebra itself.
+Let the Hamilton algebra over a commutative ring have cancellation away from zero.
+A nonzero vector identifies a simple torsion-free left module with the regular module.
+Conjugation converts the opposite algebra of right multiplications into the Hamilton
+algebra itself. Over the reals a simple left Hamilton module has complex dimension
+two for any compatible complex action.
 -/
 
 noncomputable section
@@ -38,9 +39,9 @@ theorem finrank_complex_eq_two (V : Type*) [AddCommGroup V] [Module ℍ V] [Modu
     Quaternion.finrank_eq_four] at h
   omega
 
-variable (R : Type*) [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+variable (R : Type*) [CommRing R] [IsCancelMulZero ℍ[R]]
     {V : Type*} [AddCommGroup V] [Module ℍ[R] V] [Module R V]
-    [IsScalarTower R ℍ[R] V] [IsSimpleModule ℍ[R] V] {v : V}
+    [IsScalarTower R ℍ[R] V] [Module.IsTorsionFree ℍ[R] V] [IsSimpleModule ℍ[R] V] {v : V}
 
 /-- Identify endomorphisms with quaternions by conjugating the coefficient
 of the image of the chosen generator. -/
