@@ -73,7 +73,8 @@ theorem sphericalCategory (hy : ∀ i, D.pairing (D.root i) y = 2 * D.symmetrize
   refine ⟨fun {M} f => ?_⟩
   have h := M.satisfiesWeightLaws_grading
   rw [leftTrace_eq_smul hy, rightTrace_eq_smul hy, ← h.trace_specializedK_weylGroup_comp _ u,
-    h.trace_specializedK_comp, h.trace_specializedK_comp]
+    h.trace_specializedK_comp (h.isHomogeneous h _),
+    h.trace_specializedK_comp (h.isHomogeneous h _)]
   refine congrArg (· • _) (finsum_congr fun μ => ?_)
   have hμ := hu μ
   rw [map_add, zpow_add₀ (laurentParameter_ne_zero k)] at hμ
