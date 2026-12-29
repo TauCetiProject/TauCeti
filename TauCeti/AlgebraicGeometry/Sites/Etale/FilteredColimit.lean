@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.FilteredColimit
 
-import TauCeti.AlgebraicGeometry.Sites.Etale.Affine.Product
+import TauCeti.AlgebraicGeometry.Sites.Etale.Product
 import TauCeti.AlgebraicGeometry.Sites.Etale.Over.Basic
 import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
 
