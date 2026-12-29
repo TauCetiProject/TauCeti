@@ -49,11 +49,13 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Al
 `x`, `a` and the coefficients of `s` are integral at `v`, and `c` and `b` (if nonzero) are units at
 `v`, then the order of `x - a` at `v` is divisible by `n`. -/
 private theorem dvd_log_valuation_sub {v : HeightOneSpectrum R} {s : K[X]} {a b c x y : K}
-    {m n : ℕ} (hmn : m.Coprime n) (hxa : x - a ≠ 0)
+    {m n : ℕ} (hmn : m.Coprime n)
     (h : b * y ^ n = (x - a) ^ m * (c + (x - a) * s.eval x))
     (hx : v.valuation K x ≤ 1) (ha : v.valuation K a ≤ 1)
     (hs : ∀ i, v.valuation K (s.coeff i) ≤ 1) (hb : b ≠ 0 → v.valuation K b = 1)
     (hc : v.valuation K c = 1) : (n : ℤ) ∣ log (v.valuation K (x - a)) := by
+  rcases eq_or_ne (x - a) 0 with hxa | hxa
+  · simp [hxa]
   rcases ((v.valuation K).map_sub_le hx ha).eq_or_lt with h1 | hlt
   · simp [h1]
   -- If `v` divides `x - a`, then the cofactor is a unit at `v`.
@@ -112,7 +114,7 @@ theorem exists_finset_forall_mk_mem_selmerGroup (S : Finset (HeightOneSpectrum R
   obtain ⟨⟨⟨hvS, hvT⟩, hvb⟩, hvq⟩ := hv
   have hint := hT₀ T₀ subset_rfl
   rw [hu]
-  refine dvd_log_valuation_sub hn (hu ▸ u.ne_zero) (hxy.trans (hfs x))
+  refine dvd_log_valuation_sub hn (hxy.trans (hfs x))
     ((Set.mem_integer_iff K _).1 hx v hvS)
     ((Set.mem_integer_iff K _).1 (hint (Finset.mem_insert_self _ _)) v hvT) (fun i ↦ ?_) hvb hvq
   by_cases hi : s.coeff i = 0

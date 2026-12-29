@@ -10,7 +10,7 @@ public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.DedekindDomain.SInteger
 
 import Mathlib.FieldTheory.Perfect
-import TauCeti.NumberTheory.NumberField.SplittingField
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Roots
 import TauCeti.NumberTheory.UnitEquation.TwoVariables
 import TauCeti.RingTheory.DedekindDomain.SInteger.FiniteSupport
 import TauCeti.RingTheory.DedekindDomain.SInteger.IntegralClosure
@@ -52,7 +52,8 @@ adjoining the square roots of finitely many elements, and the previous paragraph
 extension.
 
 Three roots are needed: `y² = 2 x² + 1` is a Pell equation with infinitely many integer solutions.
-So is odd multiplicity: `y² = x² (x - 1)` has the solutions `(t² + 1, t (t² + 1))`.
+So is odd multiplicity: `y² = x² (x + 1)² (x - 1)` has three distinct roots, only one of them of odd
+multiplicity, and the solutions `(t² + 1, t (t² + 1) (t² + 2))`.
 
 ## References
 
@@ -157,18 +158,12 @@ private theorem finite_setOf_forall_exists_sub_eq_mul_sq (S : Finset (HeightOneS
     {α : Fin 3 → K} (hα : Function.Injective α) (E : Finset K) :
     {x : K | x ∈ (S : Set (HeightOneSpectrum (𝓞 K))).integer K ∧
       ∀ i, ∃ e ∈ E, ∃ z, x - α i = e * z ^ 2}.Finite := by
-  let g : K[X] := ∏ e ∈ E, (X ^ 2 - C e)
-  let L := g.SplittingField
+  obtain ⟨L, _, _, _, hroot⟩ := TauCeti.exists_finiteDimensional_forall_exists_pow_eq K E two_pos
+  have : NumberField L := NumberField.of_module_finite K L
   let φ := algebraMap K L
-  have hsq (e : K) (he : e ∈ E) : IsSquare (φ e) := by
-    have hg : g ≠ 0 := Finset.prod_ne_zero_iff.mpr fun e _ ↦ X_pow_sub_C_ne_zero two_pos e
-    have hs : ((X ^ 2 - C e).map φ).Splits := (SplittingField.splits g).of_dvd
-      (Polynomial.map_ne_zero hg) (Polynomial.map_dvd φ (Finset.dvd_prod_of_mem _ he))
-    obtain ⟨z, hz⟩ := hs.exists_eval_eq_zero (by
-      rw [degree_map, degree_X_pow_sub_C two_pos]
-      exact two_ne_zero)
-    have hz' : z ^ 2 = φ e := by simpa [sub_eq_zero] using hz
-    exact (isSquare_iff_exists_sq _).mpr ⟨z, hz'.symm⟩
+  have hsq (e : K) (he : e ∈ E) : IsSquare (φ e) :=
+    let ⟨d, hd⟩ := hroot e he
+    (isSquare_iff_exists_sq _).mpr ⟨d, hd.symm⟩
   have hT := HeightOneSpectrum.primesAbove_finite (𝓞 K) (𝓞 L) S.finite_toSet
   have h := finite_setOf_forall_isSquare_sub hT.toFinset (φ.injective.comp hα)
   rw [hT.coe_toFinset] at h

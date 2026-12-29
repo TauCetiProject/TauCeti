@@ -11,8 +11,10 @@ public import Mathlib.RingTheory.DedekindDomain.SInteger
 /-!
 # Examples for the hyperelliptic equation
 
-* The roots of `f` in `TauCeti.NumberField.finite_setOf_mul_sq_eq_eval` have to be of odd
-  multiplicity: `y² = x² (x - 1)` has the integral solutions `(t² + 1, t (t² + 1))` for `t ∈ ℤ`.
+* Three roots counted with multiplicity are not enough in
+  `TauCeti.NumberField.finite_setOf_mul_sq_eq_eval`, and squarefreeness cannot be dropped from
+  `TauCeti.NumberField.finite_setOf_mul_sq_eq_eval_of_squarefree`: the cubic `y² = x² (x - 1)` has
+  the integral solutions `(t² + 1, t (t² + 1))` for `t ∈ ℤ`.
 -/
 
 public section
