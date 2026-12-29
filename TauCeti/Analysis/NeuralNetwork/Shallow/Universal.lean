@@ -117,8 +117,9 @@ theorem denseOnCompacts_shallowNetFunctions_real {σ : ℝ → ℝ} (hσ : Conti
   · refine denseOnCompacts_polynomial_eval.of_approx ?_
     rintro _ ⟨p, rfl⟩
     rw [← coe_shallowNetSubmodule, ← (shallowNetSubmodule σ ℝ).coe_closureOnCompacts]
-    exact (shallowNetSubmodule σ ℝ).closureOnCompacts.eval_comp_mem_of_pow_mem
-      (f := fun t => t) p fun n _ => hmon n
+    simpa only [aeval_pi_apply, coe_aeval_eq_eval] using!
+      (shallowNetSubmodule σ ℝ).closureOnCompacts.aeval_mem_of_pow_mem
+        (x := fun t => t) p (fun n _ => hmon n)
   · exfalso
     push Not at hmon
     obtain ⟨k, hk⟩ := hmon

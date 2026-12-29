@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Eval.Defs
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Ring.Subsemiring.Defs
 
 /-!
@@ -21,8 +21,8 @@ a subalgebra.
 * `Polynomial.eval₂_mem`: if `x` and the images under `f` of the coefficients of `p` lie in `s`,
   then so does `p.eval₂ f x`.
 * `Polynomial.eval_mem`: if `x` and the coefficients of `p` lie in `s`, then so does `p.eval x`.
-* `Submodule.eval_comp_mem_of_pow_mem`: a submodule containing the powers of a function indexed by
-  the support of a polynomial contains its pointwise evaluation.
+* `Submodule.aeval_mem_of_pow_mem`: a submodule containing the powers of an algebra element
+  indexed by the support of a polynomial contains its evaluation.
 -/
 
 public section
@@ -45,15 +45,11 @@ theorem eval_mem {p : S[X]} {s : subS} (hs : ∀ i ∈ p.support, p.coeff i ∈ 
 
 end Polynomial
 
-/-- To evaluate `p` pointwise in a submodule, it suffices to have the powers of `f` indexed
-by the support of `p`. -/
-theorem Submodule.eval_comp_mem_of_pow_mem {R X : Type*} [Semiring R]
-    (M : Submodule R (X → R)) {f : X → R} (p : Polynomial R)
-    (hf : ∀ n ∈ p.support, (fun x => f x ^ n) ∈ M) : (fun x => p.eval (f x)) ∈ M := by
-  have hp : (fun x => p.eval (f x)) =
-      ∑ n ∈ p.support, p.coeff n • (fun x => f x ^ n) := by
-    funext x
-    simp only [Polynomial.eval_eq_sum, Polynomial.sum_def, Finset.sum_apply, Pi.smul_apply,
-      smul_eq_mul]
-  rw [hp]
-  exact M.sum_smul_mem _ hf
+/-- If a submodule contains the powers of `x` indexed by the support of `p`, it contains
+the value of `p` at `x`. -/
+theorem Submodule.aeval_mem_of_pow_mem {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    (M : Submodule R A) {x : A} (p : Polynomial R) (h : ∀ n ∈ p.support, x ^ n ∈ M) :
+    Polynomial.aeval x p ∈ M := by
+  rw [Polynomial.aeval_def, Polynomial.eval₂_eq_sum, Polynomial.sum_def]
+  simp_rw [← Algebra.smul_def]
+  exact M.sum_smul_mem _ h

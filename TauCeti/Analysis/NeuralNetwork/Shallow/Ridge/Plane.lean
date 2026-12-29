@@ -77,8 +77,8 @@ theorem _root_.OrthonormalBasis.denseOnCompacts_ridgeSpan_of_forall_eval_eq_zero
       comp_mem_closureOnCompacts (e := fun x : E => ⟪c, x⟫) (by fun_prop) ?_
         (denseOnCompacts_polynomial_eval.mem_closureOnCompacts hh)
     rintro _ ⟨p, rfl⟩
-    exact (ridgeSpan Ω).eval_comp_mem_of_pow_mem (f := fun x => ⟪c, x⟫) p fun n _ =>
-      hpow c n
+    simpa only [Polynomial.aeval_pi_apply, Polynomial.coe_aeval_eq_eval] using!
+      (ridgeSpan Ω).aeval_mem_of_pow_mem (x := fun x => ⟪c, x⟫) p (fun n _ => hpow c n)
   exact denseOnCompacts_span_ridge.of_approx <| by
     simpa only [Submodule.coe_closureOnCompacts] using SetLike.coe_subset_coe.mpr hle
 
