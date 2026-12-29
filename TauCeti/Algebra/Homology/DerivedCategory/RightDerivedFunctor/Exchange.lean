@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Adjunction
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Homology
 public import TauCeti.Algebra.Homology.DerivedCategory.Square
-public import Mathlib.CategoryTheory.Adjunction.Mates
 
 /-!
 # Derived exchange on objects concentrated in one degree
