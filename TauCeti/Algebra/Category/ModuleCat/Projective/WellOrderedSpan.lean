@@ -11,7 +11,7 @@ public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 import Mathlib.Algebra.Category.ModuleCat.AB
 import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 import Mathlib.Algebra.Ring.Shrink
-import Mathlib.Order.Interval.Set.Disjoint
+import Mathlib.Order.UpperLower.Closure
 import TauCeti.Algebra.Category.ModuleCat.Subobject
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Abelian.GrothendieckCategory.ProjectiveDimension
@@ -72,21 +72,21 @@ theorem hasProjectiveDimensionLE_succ_span_range [Small.{v} A] {J : Type v} [Lin
   let N : J → Subobject X := fun i ↦ (ModuleCat.subobjectModule X).symm (span A (T (Iic i)))
   have hN : Monotone N := fun i j hij ↦ (ModuleCat.subobjectModule X).symm.monotone
     (span_mono (preimage_mono (image_mono (Iic_subset_Iic.2 hij))))
-  have htop : ⨆ i, N i = ⊤ := by
-    rw [← OrderIso.map_iSup, ← span_iUnion, ← preimage_iUnion, ← image_iUnion, iUnion_Iic,
-      image_univ, span_span_coe_preimage, OrderIso.map_top]
-  refine IsGrothendieckAbelian.hasProjectiveDimensionLE_of_iSup_eq_top N hN htop fun i ↦ ?_
-  -- The union of the `N j` for `j < i` is spanned by the generators of index less than `i`.
-  have hlt : ⨆ (j) (_ : j < i), N j = (ModuleCat.subobjectModule X).symm (span A (T (Iio i))) := by
-    have : ⋃ (j) (_ : j < i), Iic j = Iio i := by
-      ext k
-      simp only [mem_iUnion₂, mem_Iic, mem_Iio, exists_prop]
-      exact ⟨fun ⟨j, hj, hkj⟩ ↦ hkj.trans_lt hj, fun hk ↦ ⟨k, hk, le_rfl⟩⟩
+  -- The union of the `N j` over a lower set `s` is spanned by the generators indexed by `s`.
+  have hsup {s : Set J} (hs : IsLowerSet s) :
+      ⨆ j ∈ s, N j = (ModuleCat.subobjectModule X).symm (span A (T s)) := by
+    conv_rhs => rw [← hs.lowerClosure, coe_lowerClosure]
     simp only [T]
-    rw [← this, image_iUnion₂, preimage_iUnion₂, span_iUnion₂, OrderIso.map_iSup₂]
-  -- So the quotient `N i / ⋃_{j < i} N j` has projective dimension at most `n + 1`.
+    rw [image_iUnion₂, preimage_iUnion₂, span_iUnion₂, OrderIso.map_iSup₂]
+  have htop : ⨆ i, N i = ⊤ := by
+    rw [← iSup_univ, hsup isLowerSet_univ]
+    simp only [T]
+    rw [image_univ, span_span_coe_preimage, OrderIso.map_top]
+  refine IsGrothendieckAbelian.hasProjectiveDimensionLE_of_iSup_eq_top N hN htop fun i ↦ ?_
+  have hlt := hsup (IsLowerSet.Iio i)
+  -- The quotient `N i / ⋃_{j < i} N j` has projective dimension at most `n + 1`.
   have hS := TauCeti.cokernelSequence_shortExact
-    (Subobject.ofLE (⨆ (j) (_ : j < i), N j) (N i) (iSup₂_le fun _ hj ↦ hN hj.le))
+    (Subobject.ofLE (⨆ j ∈ Iio i, N j) (N i) (iSup₂_le fun _ hj ↦ hN (le_of_lt hj)))
   have := hsub _ (hIio i)
   exact hS.hasProjectiveDimensionLT_X₃ (n + 1)
     (hasProjectiveDimensionLT_of_iso (Subobject.isoOfEq _ _ hlt).symm (n + 1)) (hsub _ (hIic i))
