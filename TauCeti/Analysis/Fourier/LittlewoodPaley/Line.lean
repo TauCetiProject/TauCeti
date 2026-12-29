@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.Haar.Grid.Multiplier
 public import TauCeti.Analysis.Fourier.Haar.Randomized
-public import TauCeti.Analysis.Fourier.LittlewoodPaley.Duality
+public import TauCeti.Analysis.Fourier.LittlewoodPaley.Series
 import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Fourier.FinsetSum
 import TauCeti.Analysis.Fourier.Haar.UMDBound
@@ -30,6 +30,10 @@ the Haar factors by
 costs `9 h`. The two half-lines can use the same scales, so they are estimated separately.
 For the reverse inequality, `eLpNorm_sum_fourierInv_le_of_dual_randomized_bound` uses the
 upper estimate on the dual space for the reflected bands.
+
+The full series theorem `sharpLittlewoodPaleyEstimate_line` gives convergence and two-sided
+bounds on the entire Bochner space. Combining the low frequencies into one interval
+costs at most one more Hilbert bound, giving the inhomogeneous constant `19 h β`.
 
 ## References
 
@@ -280,5 +284,253 @@ theorem eLpNorm_sum_fourierInv_le_and_eLpNorm_steinhausMoment_le_of_dyadicLineBa
   simp only [Finset.sum_fn, ENNReal.coe_mul, ENNReal.coe_ofNat,
     ENNReal.coe_toNNReal hH, ENNReal.coe_toNNReal hβ] at hu hl
   exact ⟨hl, hu⟩
+
+section Series
+
+private theorem abs_mem_Ioo_of_mem_dyadicLineBand {ξ : ℝ} {b : Bool × ℤ}
+    (h : ξ ∈ dyadicLineBand b) : |ξ| ∈ Ioo ((2 : ℝ) ^ b.2) (2 ^ (b.2 + 1)) := by
+  have hk : 0 < (2 : ℝ) ^ b.2 := by positivity
+  rw [mem_dyadicLineBand] at h
+  split at h
+  · rwa [abs_of_pos (hk.trans h.1)]
+  · rwa [abs_of_neg (neg_pos.mp (hk.trans h.1))]
+
+/-- Only finitely many signed dyadic bands meet a compact set avoiding zero. -/
+theorem finite_setOf_inter_dyadicLineBand_nonempty
+    (K : Set ℝ) (hK : IsCompact K) (h0 : 0 ∉ K) :
+    {b | (K ∩ dyadicLineBand b).Nonempty}.Finite := by
+  rcases K.eq_empty_or_nonempty with rfl | hne
+  · simp
+  obtain ⟨x, hx, hmin⟩ := hK.exists_isMinOn hne continuous_abs.continuousOn
+  obtain ⟨y, hy, hmax⟩ := hK.exists_isMaxOn hne continuous_abs.continuousOn
+  have hn {t : ℝ} (ht : t ∈ K) : 0 < |t| :=
+    abs_pos.mpr (ne_of_mem_of_not_mem ht h0)
+  obtain ⟨l, hl⟩ := exists_mem_Ico_zpow (hn hx) (one_lt_two : (1 : ℝ) < 2)
+  obtain ⟨u, hu⟩ := exists_mem_Ico_zpow (hn hy) (one_lt_two : (1 : ℝ) < 2)
+  refine (finite_univ.prod (finite_Icc l u)).subset ?_
+  rintro ⟨s, k⟩ ⟨t, ht, h⟩
+  have htk := abs_mem_Ioo_of_mem_dyadicLineBand h
+  have hm := zpow_right_strictMono₀ (one_lt_two : (1 : ℝ) < 2)
+  have hlo := hm.lt_iff_lt.mp ((hl.1.trans (hmin ht)).trans_lt htk.2)
+  have hhi := hm.lt_iff_lt.mp ((htk.1.trans_le (hmax ht)).trans hu.2)
+  exact ⟨mem_univ _, by omega, by omega⟩
+
+/-- Signed dyadic bands of nonnegative scale together with the single low band `(-1,1)`.
+As for `dyadicLineBand`, all finite endpoints are omitted. -/
+def inhomogeneousDyadicLineBand : Option (Bool × ℕ) → Set ℝ
+  | none => Ioo (-1) 1
+  | some (s, k) => dyadicLineBand (s, k)
+
+@[simp]
+theorem inhomogeneousDyadicLineBand_none :
+    inhomogeneousDyadicLineBand none = Ioo (-1) 1 := (rfl)
+
+@[simp]
+theorem inhomogeneousDyadicLineBand_some (b : Bool × ℕ) :
+    inhomogeneousDyadicLineBand (some b) = dyadicLineBand (b.1, b.2) := (rfl)
+
+/-- All bands of the inhomogeneous partition are open. -/
+theorem isOpen_inhomogeneousDyadicLineBand (b : Option (Bool × ℕ)) :
+    IsOpen (inhomogeneousDyadicLineBand b) := by
+  cases b
+  · exact isOpen_Ioo
+  · exact isOpen_dyadicLineBand _
+
+/-- Reflection fixes the low band and exchanges the two signs at each positive frequency. -/
+@[simp]
+theorem neg_inhomogeneousDyadicLineBand (b : Option (Bool × ℕ)) :
+    -inhomogeneousDyadicLineBand b =
+      inhomogeneousDyadicLineBand (b.map fun i ↦ (!i.1, i.2)) := by
+  cases b <;> simp [neg_Ioo]
+
+private theorem dyadicLineBand_abs_lt_one_iff {ξ : ℝ} {b : Bool × ℤ}
+    (h : ξ ∈ dyadicLineBand b) : |ξ| < 1 ↔ b.2 < 0 := by
+  have hξ := abs_mem_Ioo_of_mem_dyadicLineBand h
+  have hm := zpow_right_strictMono₀ (one_lt_two : (1 : ℝ) < 2)
+  constructor
+  · intro hlt
+    exact hm.lt_iff_lt.mp (by simpa using hξ.1.trans hlt)
+  · intro hlt
+    exact hξ.2.trans_le (by simpa using hm.monotone (show b.2 + 1 ≤ 0 by omega))
+
+/-- Almost every real frequency lies in exactly one inhomogeneous band. -/
+theorem ae_existsUnique_mem_inhomogeneousDyadicLineBand :
+    ∀ᵐ ξ : ℝ, ∃! b, ξ ∈ inhomogeneousDyadicLineBand b := by
+  filter_upwards [ae_existsUnique_mem_dyadicLineBand] with ξ h
+  obtain ⟨⟨s, k⟩, hk, hu⟩ := h
+  have hlow : ξ ∈ inhomogeneousDyadicLineBand none ↔ k < 0 := by
+    rw [inhomogeneousDyadicLineBand_none, mem_Ioo, ← abs_lt]
+    exact dyadicLineBand_abs_lt_one_iff hk
+  by_cases hn : k < 0
+  · refine ⟨none, hlow.mpr hn, ?_⟩
+    rintro (_ | ⟨t, j⟩) hj
+    · rfl
+    · have he := congrArg Prod.snd (hu (t, j) hj)
+      simp only at he
+      omega
+  · refine ⟨some (s, k.toNat), ?_, ?_⟩
+    · simpa only [inhomogeneousDyadicLineBand_some, Int.toNat_of_nonneg (not_lt.mp hn)] using hk
+    rintro (_ | ⟨t, j⟩) hj
+    · exact (hn (hlow.mp hj)).elim
+    · have he := hu (t, j) hj
+      simp only [Prod.mk.injEq] at he
+      simp [he.1, ← he.2]
+
+-- Assign the low band an unused negative scale. Its coefficient is erased by phase
+-- contraction before the low projection is added back.
+private def highBandIndex : Option (Bool × ℕ) → Bool × ℤ
+  | none => (true, -1)
+  | some (s, k) => (s, k)
+
+private theorem highBandIndex_injective : Injective highBandIndex := by
+  rintro (_ | ⟨s, k⟩) (_ | ⟨t, j⟩) h <;> simp [highBandIndex] at *
+  grind
+
+/-- A compact frequency set meets only finitely many inhomogeneous bands, even if it
+contains zero. -/
+theorem finite_setOf_inter_inhomogeneousDyadicLineBand_nonempty
+    (K : Set ℝ) (hK : IsCompact K) :
+    {b | (K ∩ inhomogeneousDyadicLineBand b).Nonempty}.Finite := by
+  have h := finite_setOf_inter_dyadicLineBand_nonempty
+    (K \ Ioo (-1) 1) (hK.diff isOpen_Ioo) (by simp)
+  refine ((h.preimage highBandIndex_injective.injOn).insert none).subset ?_
+  rintro (_ | ⟨s, j⟩) ⟨ξ, hξ, hb⟩
+  · exact mem_insert _ _
+  · have hh : ξ ∈ dyadicLineBand (s, (j : ℤ)) := hb
+    refine mem_insert_of_mem _ ⟨ξ, ⟨hξ, ?_⟩, hh⟩
+    rw [mem_Ioo, ← abs_lt, dyadicLineBand_abs_lt_one_iff hh]
+    simp
+
+variable {p : ℝ} {m : ℕ} {d : Fin m → Option (Bool × ℕ)}
+
+omit [CompleteSpace X] in
+private theorem steinhausMoment_inhomogeneousDyadicLineBand_le (hp : 1 ≤ p)
+    (hd : Injective d) (g : ℝ → X) (x : ℝ) :
+    steinhausMoment p (fun j ↦ 𝓕⁻ ((inhomogeneousDyadicLineBand (d j)).indicator g) x) ≤
+      steinhausMoment p (fun j ↦ 𝓕⁻ ((dyadicLineBand (highBandIndex (d j))).indicator g) x) +
+        ‖𝓕⁻ ((Ioo (-1 : ℝ) 1).indicator g) x‖ := by
+  let v (j) := 𝓕⁻ ((dyadicLineBand (highBandIndex (d j))).indicator g) x
+  let y := 𝓕⁻ ((Ioo (-1 : ℝ) 1).indicator g) x
+  by_cases h : ∃ i, d i = none
+  · obtain ⟨i, hi⟩ := h
+    have he : (fun j ↦ 𝓕⁻ ((inhomogeneousDyadicLineBand (d j)).indicator g) x) =
+        update v i ((0 : ℂ) • v i) + Pi.single i y := by
+      funext j
+      by_cases hj : j = i
+      · simp [hj, hi, y]
+      · obtain ⟨⟨s, k⟩, hsk⟩ := Option.ne_none_iff_exists'.mp (fun hz ↦ hj (hd (hz.trans hi.symm)))
+        simp [hj, hsk, v, highBandIndex]
+    rw [he]
+    refine (steinhausMoment_add_le hp _ _).trans (add_le_add ?_ ?_)
+    · exact steinhausMoment_update_smul_le hp v i (c := 0) (by simp)
+    · exact (steinhausMoment_single (zero_lt_one.trans_le hp) i y).le
+  · have he (j) : inhomogeneousDyadicLineBand (d j) = dyadicLineBand (highBandIndex (d j)) := by
+      cases hj : d j with
+      | none => exact (h ⟨j, hj⟩).elim
+      | some b => rfl
+    simp_rw [he]
+    exact le_add_of_nonneg_right (norm_nonneg _)
+
+/-- Randomizing a finite selection of inhomogeneous line bands costs at most `19 C B`.
+The low interval contributes at most one additional Hilbert bound. -/
+theorem FourierMultiplierBound.eLpNorm_steinhausMoment_inhomogeneousDyadicLineBand_le
+    (h : FourierMultiplierBound (.ofReal p)
+      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
+    (hB : UMD.CubeBound ℂ X (.ofReal p) B) (hp : 1 ≤ p)
+    (hd : Injective d) (hg : Integrable g) (hgp : MemLp (𝓕⁻ g) (.ofReal p) volume) :
+    eLpNorm (fun x ↦ steinhausMoment p
+      (fun i ↦ 𝓕⁻ ((inhomogeneousDyadicLineBand (d i)).indicator g) x)) (.ofReal p) volume ≤
+      (19 * C * B : ℝ≥0) * eLpNorm (𝓕⁻ g) (.ofReal p) volume := by
+  rcases subsingleton_or_nontrivial X with hX | hX
+  · have hz (v : Fin m → X) : steinhausMoment p v = 0 := by
+      rw [Subsingleton.elim v 0, steinhausMoment_zero]
+    simp [hz]
+  have hp1 := ENNReal.one_le_ofReal.mpr hp
+  have hlo := (h.intervalProjection_of_hilbert hp1 (-1) 1).memLp_and_eLpNorm_le hg hgp
+  rw [intervalProjectionSymbol_apply_eq_indicator] at hlo
+  have hhi := h.eLpNorm_steinhausMoment_dyadicLineBand_le hB hp
+    (highBandIndex_injective.comp hd) hg hgp
+  have hc (i) := (hg.indicator
+    (isOpen_inhomogeneousDyadicLineBand (d i)).measurableSet).continuous_fourierInv
+  have hconst : 18 * C * B + C ≤ 19 * C * B := by
+    calc
+      _ ≤ 18 * C * B + C * B := by
+        gcongr
+        exact le_mul_of_one_le_right zero_le (hB.one_le (zero_lt_one.trans_le hp1).ne')
+      _ = _ := by ring
+  let L (x : ℝ) := ‖𝓕⁻ ((Ioo (-1 : ℝ) 1).indicator g) x‖
+  let H (x : ℝ) := steinhausMoment p
+    (fun j ↦ 𝓕⁻ ((dyadicLineBand (highBandIndex (d j))).indicator g) x)
+  refine (eLpNorm_mono_real (g := H + L)
+    ((continuous_steinhausMoment hp m).comp (continuous_pi hc)).aestronglyMeasurable
+    (fun x ↦ ?_)).trans ((eLpNorm_add_le hp1).trans ?_)
+  · rw [Function.comp_apply, Real.norm_of_nonneg (steinhausMoment_nonneg _)]
+    exact steinhausMoment_inhomogeneousDyadicLineBand_le hp hd g x
+  · unfold L
+    rw [eLpNorm_norm _ hlo.1.aestronglyMeasurable]
+    refine (add_le_add hhi hlo.2).trans ?_
+    rw [← add_mul, ← ENNReal.coe_add]
+    exact mul_le_mul_left (ENNReal.coe_le_coe.mpr hconst) _
+
+/-- **Sharp Littlewood–Paley series on the line.** For every Bochner `Lᵖ` input on a UMD
+space, the homogeneous and inhomogeneous phase series converge over finite subsets in
+product `Lᵖ`. Their norms control and are controlled by the input norm, with constants
+`18 h β` and `19 h β` respectively. The inhomogeneous system has one low interval. -/
+theorem sharpLittlewoodPaleyEstimate_line [Fact (1 ≤ ENNReal.ofReal p)] (hp : 1 < p)
+    (hX : UMD.beta ℝ X (.ofReal p) ≠ ∞) :
+    let H := fourierMultiplierNorm (.ofReal p)
+      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X)
+    let K := UMD.beta ℂ X (.ofReal p)
+    SharpLittlewoodPaleyEstimate X (.ofReal p) dyadicLineBand
+      (Measure.infinitePi fun _ ↦ (volume : Measure (AddCircle (1 : ℝ))))
+      (fun i ω ↦ (ω i).toCircle) (18 * H * K) (18 * H * K) ∧
+    SharpLittlewoodPaleyEstimate X (.ofReal p) inhomogeneousDyadicLineBand
+      (Measure.infinitePi fun _ ↦ (volume : Measure (AddCircle (1 : ℝ))))
+      (fun i ω ↦ (ω i).toCircle) (19 * H * K) (19 * H * K) := by
+  let q := Real.conjExponent p
+  have hpq : p.HolderConjugate q := Real.HolderConjugate.conjExponent hp
+  have : (ENNReal.ofReal q).HolderConjugate (.ofReal p) := hpq.symm.ennrealOfReal
+  have : Fact (1 ≤ ENNReal.ofReal q) := ⟨ENNReal.one_le_ofReal.mpr hpq.symm.lt.le⟩
+  have hp1 := ENNReal.one_le_ofReal.mpr hp.le
+  have hβ := (UMD.beta_complex_ne_top_iff_real hp1).mpr hX
+  obtain ⟨hpos, hneg⟩ := (UMD.beta_ne_top_iff_betaRandom_ne_top hp1 ENNReal.ofReal_ne_top).mp hX
+  have hH := (fourierMultiplierBound_hilbert_two_mul_of_randomBound
+    (UMD.randomBound_betaRandom_toNNReal hneg) (UMD.randomBound_betaRandom_toNNReal hpos)
+    ENNReal.ofReal_ne_top).norm_le.trans_lt ENNReal.coe_lt_top
+  have h := fourierMultiplierBound_norm_toNNReal hH.ne
+  have hB := UMD.cubeBound_beta_toNNReal hβ
+  have hdual := fourierMultiplierBound_iff_norm_le.mpr
+    ((fourierMultiplierNorm_scalar_dual (p := .ofReal p) (q := .ofReal q) (X := X)
+      (measurable_rieszSymbol (1 : ℝ)).aestronglyMeasurable ENNReal.ofReal_ne_top
+      ENNReal.ofReal_ne_top).trans_le h.norm_le)
+  have hBd := (UMD.cubeBound_dual_iff (q := .ofReal q)).mpr hB
+  have flip_inj {α : Type} : Injective (fun i : Bool × α ↦ (!i.1, i.2)) :=
+    fun i j hij ↦ by simpa [Prod.ext_iff] using hij
+  dsimp only
+  rw [← ENNReal.coe_toNNReal hH.ne, ← ENNReal.coe_toNNReal hβ]
+  simp only [ENNReal.ofNat_eq_coe_ofNat, ← ENNReal.coe_mul]
+  constructor
+  · refine SharpLittlewoodPaleyEstimate.of_dual_bounds
+      (fun i ↦ (isOpen_dyadicLineBand i).measurableSet)
+      (fun b hb _ ha hap ↦ h.eLpNorm_steinhausMoment_dyadicLineBand_le hB hp.le hb ha hap)
+      ?_ ae_existsUnique_mem_dyadicLineBand finite_setOf_inter_dyadicLineBand_nonempty hpq
+      independentPhases_infinitePi_addCircle
+    intro n b hb a ha _ hap
+    simp_rw [neg_dyadicLineBand]
+    exact hdual.eLpNorm_steinhausMoment_dyadicLineBand_le hBd hpq.symm.lt.le
+      (flip_inj.comp hb) ha hap
+  · refine SharpLittlewoodPaleyEstimate.of_dual_bounds
+      (fun i ↦ (isOpen_inhomogeneousDyadicLineBand i).measurableSet)
+      (fun b hb _ ha hap ↦
+        h.eLpNorm_steinhausMoment_inhomogeneousDyadicLineBand_le hB hp.le hb ha hap)
+      ?_ ae_existsUnique_mem_inhomogeneousDyadicLineBand
+      (fun K hK _ ↦ finite_setOf_inter_inhomogeneousDyadicLineBand_nonempty K hK) hpq
+      independentPhases_infinitePi_addCircle
+    intro n b hb a ha _ hap
+    simp_rw [neg_inhomogeneousDyadicLineBand]
+    exact hdual.eLpNorm_steinhausMoment_inhomogeneousDyadicLineBand_le hBd hpq.symm.lt.le
+      ((Option.map_injective flip_inj).comp hb) ha hap
+
+end Series
 
 end TauCeti
