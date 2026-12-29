@@ -7,10 +7,15 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Equivalence
+public import TauCeti.AlgebraicGeometry.RationalPoint.Affine
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver.RelativeHom
 
 /-!
 # Scheme points and coordinate Hopf-algebra points
+
+For a commutative Hopf algebra `H` over `R`, `WithConv.toGroupSection` sends a convolution
+point to a section of `Spec H` over `Spec R`. The map is bijective
+(`WithConv.toGroupSection_bijective`).
 
 For an arbitrary affine group scheme, the counit
 `TauCeti.AffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraIso` transports
@@ -43,6 +48,32 @@ open CategoryTheory AlgebraicGeometry Opposite
 open scoped CategoryTheory.MonObj
 
 universe u
+
+namespace WithConv
+
+open MonoidalCategory
+
+variable {R H : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H]
+
+/-- The point of the group scheme `Spec H` given by the algebra homomorphism underlying `g`. -/
+noncomputable def toGroupSection (g : WithConv (H →ₐ[R] R)) :
+    𝟙_ (Over (Spec (CommRingCat.of R))) ⟶
+      Grp.X ((hopfSpec (CommRingCat.of R)).obj (op (CommHopfAlgCat.of R H))) :=
+  g.ofConv.toSection
+
+/-- The group section is the section of the underlying algebra homomorphism. -/
+theorem toGroupSection_def (g : WithConv (H →ₐ[R] R)) :
+    g.toGroupSection = g.ofConv.toSection :=
+  (rfl)
+
+/-- Every section of the affine group scheme comes from a unique convolution point. -/
+theorem toGroupSection_bijective :
+    Function.Bijective (WithConv.toGroupSection : WithConv (H →ₐ[R] R) →
+      (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶
+      Grp.X ((hopfSpec (CommRingCat.of R)).obj (op (CommHopfAlgCat.of R H))))) :=
+  AlgHom.toSection_bijective.comp (WithConv.equiv (H →ₐ[R] R)).bijective
+
+end WithConv
 
 namespace TauCeti.AffineGroupSchemeCat
 

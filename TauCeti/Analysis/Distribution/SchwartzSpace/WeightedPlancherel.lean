@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
+import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Integral.DistRpow
@@ -49,6 +50,10 @@ same `L¹` bound for the symbol `⟪ξ, h⟫ σ(ξ)`.
 * `SchwartzMap.exists_setIntegral_norm_fourierInv_le`: the `L¹` bound on `{‖x‖ > R}`.
 * `SchwartzMap.exists_integral_norm_fourierInv_le`: the `L¹` bound on `V`.
 * `SchwartzMap.integral_norm_fourierInv_add_sub_le`: the translation estimate.
+* `SchwartzMap.eLpNorm_lineDerivOp_le_eLpNorm_norm_smul_fourier`:
+  `‖∂_m v‖₂ ≤ 2π ‖m‖ ‖‖ξ‖ • 𝓕 v‖₂`.
+* `SchwartzMap.eLpNorm_lineDerivOp_le_eLpNorm_one_add_norm_sq_rpow_smul_fourier`:
+  `‖∂_m v‖₂ ≤ 2π ‖m‖ ‖(1 + ‖ξ‖²) ^ (1/2) • 𝓕 v‖₂`.
 
 ## References
 
@@ -292,6 +297,42 @@ theorem exists_integral_norm_fourierInv_le {ι : Type*} [Fintype ι]
   refine add_le_add (hnear.trans ?_) ((hC σ R hR).trans ?_) <;> rw [← mul_assoc] <;>
     gcongr
   exacts [le_max_left _ _, le_max_right _ _]
+
+/-- The `L²` norm of a directional derivative of a Schwartz function is bounded by `2π ‖m‖` times
+the `L²` norm of `ξ ↦ ‖ξ‖ • 𝓕 v ξ`. -/
+theorem eLpNorm_lineDerivOp_le_eLpNorm_norm_smul_fourier (v : 𝓢(V, H)) (m : V) :
+    eLpNorm ((∂_{m} v : 𝓢(V, H)) : V → H) 2 volume ≤
+      ENNReal.ofReal (2 * π * ‖m‖) * eLpNorm (fun ξ ↦ ‖ξ‖ • (𝓕 v : 𝓢(V, H)) ξ) 2 volume := by
+  let dv : 𝓢(V, H) := ∂_{m} v
+  rw [← dv.integrable.eLpNorm_fourier_two_eq (dv.memLp 2 two_ne_zero), ← fourier_coe]
+  refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul
+    (𝓕 dv : 𝓢(V, H)).continuous.aestronglyMeasurable (.of_forall fun ξ ↦ ?_) 2
+  calc ‖(𝓕 dv : 𝓢(V, H)) ξ‖
+      = 2 * π * |⟪ξ, m⟫| * ‖(𝓕 v : 𝓢(V, H)) ξ‖ := by
+        simp only [dv, fourier_lineDerivOp_apply, norm_smul, norm_mul, Complex.norm_ofNat,
+          Complex.norm_real, Complex.norm_I, mul_one, Real.norm_of_nonneg Real.pi_pos.le,
+          Real.norm_eq_abs]
+    _ ≤ 2 * π * (‖ξ‖ * ‖m‖) * ‖(𝓕 v : 𝓢(V, H)) ξ‖ := by
+        gcongr
+        exact abs_real_inner_le_norm ξ m
+    _ = (2 * π * ‖m‖) * ‖‖ξ‖ • (𝓕 v : 𝓢(V, H)) ξ‖ := by
+        rw [norm_smul, Real.norm_of_nonneg (norm_nonneg ξ)]
+        ring
+
+/-- The `L²` norm of a directional derivative of a Schwartz function is bounded by `2π ‖m‖` times
+the `L²` norm of the Japanese-bracket weighted Fourier transform
+`ξ ↦ (1 + ‖ξ‖²) ^ (1 / 2) • 𝓕 v ξ`. -/
+theorem eLpNorm_lineDerivOp_le_eLpNorm_one_add_norm_sq_rpow_smul_fourier (v : 𝓢(V, H)) (m : V) :
+    eLpNorm ((∂_{m} v : 𝓢(V, H)) : V → H) 2 volume ≤
+      ENNReal.ofReal (2 * π * ‖m‖) *
+        eLpNorm (fun ξ ↦ ((1 + ‖ξ‖ ^ 2) ^ ((1 : ℝ) / 2)) • (𝓕 v : 𝓢(V, H)) ξ) 2 volume := by
+  refine (v.eLpNorm_lineDerivOp_le_eLpNorm_norm_smul_fourier m).trans (mul_le_mul_right ?_ _)
+  refine eLpNorm_mono_ae (by fun_prop) (.of_forall fun ξ ↦ ?_)
+  rw [norm_smul, norm_smul, Real.norm_of_nonneg (norm_nonneg ξ),
+    Real.norm_of_nonneg (Real.rpow_nonneg (by positivity) _)]
+  gcongr
+  rw [← Real.sqrt_eq_rpow]
+  exact Real.le_sqrt_of_sq_le (by linarith)
 
 end Hilbert
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Arcosh
-public import TauCeti.RepresentationTheory.SU11.MatrixElement
+public import TauCeti.RepresentationTheory.SU11.MatrixElement.Basic
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.CoshLaw
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic

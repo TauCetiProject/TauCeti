@@ -112,7 +112,7 @@ theorem HasClosedOrbit.exists_pointAct_eq (hH : Bialgebra.IsGeometricallyReducti
   obtain ⟨y, hy⟩ := (SchemeAction.left_apply_mem_orbit_iff 𝐆[k, H] _ _ a).1
     (hO ▸ SchemeAction.left_apply_mem_orbit 𝐆[k, H] r.toSection a)
   obtain ⟨g, rfl⟩ := WithConv.toGroupSection_bijective (R := k) (H := H).2 y
-  exact ⟨g⁻¹, AlgHom.toSection_bijective.1 ((g.toSection_smul_toSection q).symm.trans hy)⟩
+  exact ⟨g⁻¹, AlgHom.toSection_bijective.1 ((g.toGroupSection_smul_toSection q).symm.trans hy)⟩
 
 end Field
 
@@ -166,7 +166,7 @@ theorem exists_forall_existsUnique_hasClosedOrbit_comp_eq
       ∃ g : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐆[k, H],
         g • (q j).toSection = r.toSection := by
     obtain ⟨g, rfl⟩ := (hq j).exists_pointAct_eq hH hr ((hqψ j).trans hrψ.symm)
-    exact ⟨(g⁻¹).toGroupSection, (WithConv.toSection_smul_toSection g⁻¹ (q j)).trans
+    exact ⟨(g⁻¹).toGroupSection, (WithConv.toGroupSection_smul_toSection g⁻¹ (q j)).trans
       (by rw [inv_inv])⟩
   refine ⟨?_, fun r hr hrψ hrf g hg ↦ ?_⟩
   · obtain ⟨r, rfl⟩ := AlgHom.toSection_bijective.2 w
@@ -180,10 +180,10 @@ theorem exists_forall_existsUnique_hasClosedOrbit_comp_eq
         ⟨(AlgHom.toSection_comp r' f).symm.trans (by rw [hrf']), htrans r' hr' hrψ'⟩)
   · obtain ⟨g', hg'⟩ := htrans r hr hrψ
     have h := hstab g' (by rw [hg', ← AlgHom.toSection_comp, hrf]) (g⁻¹).toGroupSection
-      ((WithConv.toSection_smul_toSection g⁻¹ (q i)).trans (by rw [inv_inv, hg]))
+      ((WithConv.toGroupSection_smul_toSection g⁻¹ (q i)).trans (by rw [inv_inv, hg]))
     rw [hg'] at h
     exact AlgHom.toSection_bijective.1
-      (((WithConv.toSection_smul_toSection g⁻¹ r).trans (by rw [inv_inv])).symm.trans h)
+      (((WithConv.toGroupSection_smul_toSection g⁻¹ r).trans (by rw [inv_inv])).symm.trans h)
 
 end Family
 
