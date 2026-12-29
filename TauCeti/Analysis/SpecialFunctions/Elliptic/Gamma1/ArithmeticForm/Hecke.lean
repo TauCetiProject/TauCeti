@@ -14,6 +14,7 @@ import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm.Cusps
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.Diamond
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.HeckeSum
 import TauCeti.NumberTheory.ModularForms.HeckeSlash.Diagonal.QExpansion
+import TauCeti.NumberTheory.ModularForms.HeckeSlash.LevelSupported
 import TauCeti.NumberTheory.ModularForms.HeckeSlash.UpperTri.QExpansion
 
 /-!
@@ -32,8 +33,8 @@ analytic avatar carries it to the classical Hecke operator `T_p` on modular form
 (`HeckeRing.GL2.heckeTNat`): a weak arithmetic form `g` has avatar `T_p F`, for `F` the avatar of
 `f`, exactly when its values over `ℂ` are the sums above
 (`TauCeti.IsWeakArithmeticForm.analyticAvatar_eq_heckeTNat_iff`). This includes the primes dividing
-`N`, where `T_p` is the operator usually written `U_p`, and the same holds for `T_n` with any `n`
-dividing `N`.
+`N`, where `T_p` is the operator usually written `U_p`, and the same holds for `T_n` if every prime
+factor of `n` divides `N`.
 
 Arithmetic modular forms over `ℂ` are the same as modular forms
 (`TauCeti.arithmeticFormsEquivModularForm`), so the classical operator defines an endomorphism `T_p`
@@ -49,7 +50,7 @@ over quotients (`TauCeti.eq_arithmeticHecke_iff`). So these sums extend to famil
 
 ## Main results
 
-In the first three, `n` is a prime or a divisor of `N`.
+In the first three, `n` is a prime or every prime factor of `n` divides `N`.
 
 * `TauCeti.IsWeakArithmeticForm.heckeSum_ofPoint_eq_heckeTNat`: the Hecke sum of `f` at
   `(ℂ / (ℤ z + ℤ), 1 / N)` is `(T_n F)(z)`, up to the factor `(2 π i)ᵏ` of the avatar.
@@ -87,17 +88,17 @@ variable {N : ℕ} [NeZero N] {k : ℤ} {n p : ℕ}
   {f g : ∀ A : CommAlgCat.{0} ℂ, MuMarkedWeierstrassCurve A N → A}
 
 /-- **The Hecke sum at `(ℂ / (ℤ z + ℤ), 1 / N)` is the classical Hecke operator.** Let `n` be a
-prime or a divisor of `N`. If the avatar of `f` is the modular form `F`, the Hecke sum of `f` there,
-divided by `(2 π i)ᵏ`, is `(T_n F)(z)`. -/
-theorem IsWeakArithmeticForm.heckeSum_ofPoint_eq_heckeTNat (hn : n.Prime ∨ n ∣ N)
+prime, or let every prime factor of `n` divide `N`. If the avatar of `f` is the modular form `F`,
+the Hecke sum of `f` there, divided by `(2 π i)ᵏ`, is `(T_n F)(z)`. -/
+theorem IsWeakArithmeticForm.heckeSum_ofPoint_eq_heckeTNat [NeZero n]
+    (hn : n.Prime ∨ n.primeFactors ⊆ N.primeFactors)
     (hf : IsWeakArithmeticForm k f) {F : ModularForm ((Gamma1 N).map (mapGL ℝ)) k}
     (hF : analyticAvatar k f = F) (z : ℍ) :
     (2 * Real.pi * I) ^ (-k) *
-      heckeSum n (_hn := hn.elim (fun h ↦ ⟨h.ne_zero⟩) .of_dvd) (fun X ↦ f (.of ℂ ℂ)
+      heckeSum n (fun X ↦ f (.of ℂ ℂ)
           (ofPoint (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection X))
         ⟨z.pointedWeierstrassCurve N, z.pointedWeierstrassCurve_mem_exactOrder⟩ =
-      heckeTNat k n (_hn := hn.elim (fun h ↦ ⟨h.ne_zero⟩) .of_dvd) F z := by
-  have : NeZero n := hn.elim (fun h ↦ ⟨h.ne_zero⟩) .of_dvd
+      heckeTNat k n F z := by
   have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne n)
   have hs := (hf.hasWeight (.of ℂ ℂ)).comp
     (ofPoint (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection)
@@ -106,14 +107,14 @@ theorem IsWeakArithmeticForm.heckeSum_ofPoint_eq_heckeTNat (hn : n.Prime ∨ n �
       (ofPoint (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection
         ⟨w.pointedWeierstrassCurve N, w.pointedWeierstrassCurve_mem_exactOrder⟩) := by
     rw [← hF, analyticAvatar_apply, muMarkedWeierstrassCurve_def]
-  by_cases hnN : n ∣ N
-  · refine (congrArg _ (heckeSum_pointedWeierstrassCurve_of_dvd hnN _ z hτ)).trans ?_
-    rw [heckeTNat_eq_upperTri k hnN, coe_heckeSlashUpperTriModularFormEnd,
-      heckeSlashUpperTri_apply]
+  by_cases hnN : n.primeFactors ⊆ N.primeFactors
+  · refine (congrArg _
+      (heckeSum_pointedWeierstrassCurve_of_primeFactors_subset hnN _ z hτ)).trans ?_
+    rw [coe_heckeTNat_of_primeFactors_subset k n hnN, heckeSlashUpperTri_apply]
     simp only [slash_upperTriRep_apply, hav, ← Finset.mul_sum]
     ring
   · have hp := hn.resolve_right hnN
-    have hpN := (hp.coprime_iff_not_dvd).mpr hnN
+    have hpN := hp.coprime_iff_not_dvd.mpr fun h ↦ hnN (Nat.primeFactors_mono h (NeZero.ne N))
     have hT := congrFun (coe_heckeTNat_prime k hp F) z
     rw [Pi.add_apply, heckeSlashUpperTri_apply] at hT
     simp only [slash_upperTriRep_apply, hav, ← Finset.mul_sum] at hT
@@ -131,19 +132,18 @@ theorem IsWeakArithmeticForm.heckeSum_ofPoint_eq_heckeTNat (hn : n.Prime ∨ n �
     ring
 
 /-- **The analytic avatar intertwines the Hecke operators.** Let `f` and `g` be weak arithmetic
-modular forms of weight `k`, and let the avatar of `f` be the modular form `F`. If `n` is a prime or
-a divisor of `N`, the avatar of `g` is `T_n F` exactly when `g(E, P) = n⁻¹ ∑ f(E / Φ, π(P))` for
-every complex elliptic curve `E` with a point `P` of exact order `N`, and every primitive root of
-unity used to turn points into markings. -/
-theorem IsWeakArithmeticForm.analyticAvatar_eq_heckeTNat_iff (hn : n.Prime ∨ n ∣ N)
+modular forms of weight `k`, and let the avatar of `f` be the modular form `F`. If `n` is a prime,
+or every prime factor of `n` divides `N`, the avatar of `g` is `T_n F` exactly when
+`g(E, P) = n⁻¹ ∑ f(E / Φ, π(P))` for every complex elliptic curve `E` with a point `P` of exact
+order `N`, and every primitive root of unity used to turn points into markings. -/
+theorem IsWeakArithmeticForm.analyticAvatar_eq_heckeTNat_iff [NeZero n]
+    (hn : n.Prime ∨ n.primeFactors ⊆ N.primeFactors)
     (hf : IsWeakArithmeticForm k f) (hg : IsWeakArithmeticForm k g)
     {F : ModularForm ((Gamma1 N).map (mapGL ℝ)) k} (hF : analyticAvatar k f = F) :
-    analyticAvatar k g = heckeTNat k n (_hn := hn.elim (fun h ↦ ⟨h.ne_zero⟩) .of_dvd) F ↔
+    analyticAvatar k g = heckeTNat k n F ↔
       ∀ {ζ : 𝟙_ (Over (Spec (.of ℂ))) ⟶ (mu (Spec (.of ℂ)) N).X} (hζ : IsPrimitiveSection ζ)
         (X : exactOrder ℂ N), g (.of ℂ ℂ) (ofPoint hζ X) =
-          heckeSum n (_hn := hn.elim (fun h ↦ ⟨h.ne_zero⟩) .of_dvd)
-            (fun Y ↦ f (.of ℂ ℂ) (ofPoint hζ Y)) X := by
-  have : NeZero n := hn.elim (fun h ↦ ⟨h.ne_zero⟩) .of_dvd
+          heckeSum n (fun Y ↦ f (.of ℂ ℂ) (ofPoint hζ Y)) X := by
   have hζ₀ := (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection
   refine ⟨fun h ζ hζ X ↦ ?_, fun h ↦ funext fun z ↦ ?_⟩
   · have hzero := (((hg.hasWeight (.of ℂ ℂ)).comp (ofPoint hζ₀)).sub (((hf.hasWeight
@@ -162,31 +162,29 @@ theorem IsWeakArithmeticForm.analyticAvatar_eq_heckeTNat_iff (hn : n.Prime ∨ n
 
 /-- The values over `ℂ` of an arithmetic modular form `g` are the Hecke sums of `f` exactly when
 `T_n` carries the modular form attached to `f` to that of `g`. -/
-private theorem arithmeticFormsEquivModularForm_eq_heckeTNat_iff (hn : n.Prime ∨ n ∣ N)
+private theorem arithmeticFormsEquivModularForm_eq_heckeTNat_iff [NeZero n]
+    (hn : n.Prime ∨ n.primeFactors ⊆ N.primeFactors)
     {f g : arithmeticForms ℂ N k} :
     arithmeticFormsEquivModularForm N k g =
-        heckeTNat k n (_hn := hn.elim (fun h ↦ ⟨h.ne_zero⟩) .of_dvd)
-          (arithmeticFormsEquivModularForm N k f) ↔
+        heckeTNat k n (arithmeticFormsEquivModularForm N k f) ↔
       ∀ {ζ : 𝟙_ (Over (Spec (.of ℂ))) ⟶ (mu (Spec (.of ℂ)) N).X} (hζ : IsPrimitiveSection ζ)
         (X : exactOrder ℂ N), g.val (.of ℂ ℂ) (ofPoint hζ X) =
-          heckeSum n (_hn := hn.elim (fun h ↦ ⟨h.ne_zero⟩) .of_dvd)
-            (fun Y ↦ f.val (.of ℂ ℂ) (ofPoint hζ Y)) X := by
+          heckeSum n (fun Y ↦ f.val (.of ℂ ℂ) (ofPoint hζ Y)) X := by
   rw [← (mem_arithmeticForms.mp f.property).toIsWeakArithmeticForm.analyticAvatar_eq_heckeTNat_iff
     hn (mem_arithmeticForms.mp g.property).toIsWeakArithmeticForm
     (coe_arithmeticFormsEquivModularForm_apply f).symm, ← DFunLike.coe_fn_eq,
     coe_arithmeticFormsEquivModularForm_apply]
 
-/-- **Existence and uniqueness of `T_n f` for arithmetic modular forms over `ℂ`**: if `n` is a prime
-or a divisor of `N`, there is exactly one arithmetic modular form with values
-`n⁻¹ ∑ f(E / Φ, π(P))` over `ℂ`. -/
-theorem IsArithmeticForm.existsUnique_eq_heckeSum (hn : n.Prime ∨ n ∣ N)
+/-- **Existence and uniqueness of `T_n f` for arithmetic modular forms over `ℂ`**: if `n` is a
+prime, or every prime factor of `n` divides `N`, there is exactly one arithmetic modular form with
+values `n⁻¹ ∑ f(E / Φ, π(P))` over `ℂ`. -/
+theorem IsArithmeticForm.existsUnique_eq_heckeSum [NeZero n]
+    (hn : n.Prime ∨ n.primeFactors ⊆ N.primeFactors)
     (hf : IsArithmeticForm k f) :
     ∃! g : ∀ A : CommAlgCat.{0} ℂ, MuMarkedWeierstrassCurve A N → A, IsArithmeticForm k g ∧
       ∀ {ζ : 𝟙_ (Over (Spec (.of ℂ))) ⟶ (mu (Spec (.of ℂ)) N).X} (hζ : IsPrimitiveSection ζ)
         (X : exactOrder ℂ N), g (.of ℂ ℂ) (ofPoint hζ X) =
-          heckeSum n (_hn := hn.elim (fun h ↦ ⟨h.ne_zero⟩) .of_dvd)
-            (fun Y ↦ f (.of ℂ ℂ) (ofPoint hζ Y)) X := by
-  have : NeZero n := hn.elim (fun h ↦ ⟨h.ne_zero⟩) .of_dvd
+          heckeSum n (fun Y ↦ f (.of ℂ ℂ) (ofPoint hζ Y)) X := by
   let e := arithmeticFormsEquivModularForm N k
   let f' : arithmeticForms ℂ N k := ⟨f, mem_arithmeticForms.mpr hf⟩
   refine ⟨(e.symm (heckeTNat k n (e f'))).val, ⟨mem_arithmeticForms.mp (e.symm _).property,
@@ -196,23 +194,23 @@ theorem IsArithmeticForm.existsUnique_eq_heckeSum (hn : n.Prime ∨ n ∣ N)
   exact congrArg Subtype.val (e.eq_symm_apply.mpr
     ((arithmeticFormsEquivModularForm_eq_heckeTNat_iff hn (f := f') (g := g')).mpr h))
 
-/-- **Existence and uniqueness of `T_n f` for arithmetic cusp forms over `ℂ`**: if `n` is a prime or
-a divisor of `N`, there is exactly one arithmetic cusp form with values `n⁻¹ ∑ f(E / Φ, π(P))` over
-`ℂ`. -/
-theorem IsArithmeticCuspForm.existsUnique_eq_heckeSum (hn : n.Prime ∨ n ∣ N)
+/-- **Existence and uniqueness of `T_n f` for arithmetic cusp forms over `ℂ`**: if `n` is a prime,
+or every prime factor of `n` divides `N`, there is exactly one arithmetic cusp form with values
+`n⁻¹ ∑ f(E / Φ, π(P))` over `ℂ`. -/
+theorem IsArithmeticCuspForm.existsUnique_eq_heckeSum [NeZero n]
+    (hn : n.Prime ∨ n.primeFactors ⊆ N.primeFactors)
     (hf : IsArithmeticCuspForm k f) :
     ∃! g : ∀ A : CommAlgCat.{0} ℂ, MuMarkedWeierstrassCurve A N → A, IsArithmeticCuspForm k g ∧
       ∀ {ζ : 𝟙_ (Over (Spec (.of ℂ))) ⟶ (mu (Spec (.of ℂ)) N).X} (hζ : IsPrimitiveSection ζ)
         (X : exactOrder ℂ N), g (.of ℂ ℂ) (ofPoint hζ X) =
-          heckeSum n (_hn := hn.elim (fun h ↦ ⟨h.ne_zero⟩) .of_dvd)
-            (fun Y ↦ f (.of ℂ ℂ) (ofPoint hζ Y)) X := by
-  have : NeZero n := hn.elim (fun h ↦ ⟨h.ne_zero⟩) .of_dvd
+          heckeSum n (fun Y ↦ f (.of ℂ ℂ) (ofPoint hζ Y)) X := by
   obtain ⟨g, ⟨hg, h⟩, huniq⟩ := hf.isArithmeticForm.existsUnique_eq_heckeSum hn
   have hf' := hf.toIsWeakArithmeticForm
   obtain ⟨F, hF⟩ := hf'.isArithmeticCuspForm_iff_exists_cuspForm.mp hf
-  have hF' : analyticAvatar k f = (F : ModularForm ((Gamma1 N).map (mapGL ℝ)) k) := hF.symm
+  have hF' : analyticAvatar k f = (F : ModularForm ((Gamma1 N).map (mapGL ℝ)) k) := by
+    rw [ModularFormClass.coe_modularForm, hF]
   have hgF := (hf'.analyticAvatar_eq_heckeTNat_iff hn hg.toIsWeakArithmeticForm hF').mpr h
-  rw [heckeTNat_coe_cuspForm] at hgF
+  rw [heckeTNat_coe_cuspForm, ModularFormClass.coe_modularForm] at hgF
   exact ⟨g, ⟨hg.toIsWeakArithmeticForm.isArithmeticCuspForm_iff_exists_cuspForm.mpr
     ⟨heckeTCuspNat k n F, hgF.symm⟩, h⟩, fun g' ⟨hg', h'⟩ ↦ huniq g' ⟨hg'.isArithmeticForm, h'⟩⟩
 
@@ -243,6 +241,7 @@ theorem eq_arithmeticHecke_iff (hp : p.Prime) {f g : arithmeticForms ℂ N k} :
       ∀ {ζ : 𝟙_ (Over (Spec (.of ℂ))) ⟶ (mu (Spec (.of ℂ)) N).X} (hζ : IsPrimitiveSection ζ)
         (X : exactOrder ℂ N), g.val (.of ℂ ℂ) (ofPoint hζ X) =
           heckeSum p (_hn := ⟨hp.ne_zero⟩) (fun Y ↦ f.val (.of ℂ ℂ) (ofPoint hζ Y)) X := by
+  have : NeZero p := ⟨hp.ne_zero⟩
   rw [← arithmeticFormsEquivModularForm_eq_heckeTNat_iff (.inl hp),
     ← (arithmeticFormsEquivModularForm N k).injective.eq_iff,
     arithmeticFormsEquivModularForm_arithmeticHecke]
