@@ -15,7 +15,8 @@ A random time `τ : Ω → WithTop ι` is predictable (`MeasureTheory.IsPredicta
 stochastic interval `[[τ, ∞[[ = {(t, ω) | τ ω ≤ t}` is a predictable set. The definition makes sense
 on every preordered time set with a least element and for every filtration, with no measure and no
 regularity of the filtration. On `ℕ` it says that `{τ ≤ 0}` is known at time `0` and that
-`{τ ≤ n + 1}` is known at time `n` (`MeasureTheory.isPredictableTime_nat_iff`).
+`{τ ≤ n + 1}` is known at time `n` (`MeasureTheory.isPredictableTime_nat_iff`), so that the times
+`min (τ - 1) n` are stopping times (`MeasureTheory.IsPredictableTime.isStoppingTime_min_sub_one`).
 
 Predictable times are stopping times. They are stable under pasting along events known at the
 initial time if the time set is partially ordered, under finite maxima if it is a join-semilattice,
@@ -341,5 +342,18 @@ theorem isPredictableTime_nat_iff {𝓕 : Filtration ℕ m} {τ : Ω → WithTop
   rw [he]
   exact (measurableSet_predictable_singleton_bot_prod h.1).union
     (.iUnion fun n ↦ measurableSet_predictable_singleton_prod (h.2 n))
+
+/-- On `ℕ`, the times `min (τ - 1) n` are stopping times if `τ` is predictable. They announce `τ` by
+`TauCeti.announces_min_sub_one`. -/
+theorem IsPredictableTime.isStoppingTime_min_sub_one {𝓕 : Filtration ℕ m} {τ : Ω → WithTop ℕ}
+    (hτ : IsPredictableTime 𝓕 τ) (n : ℕ) :
+    IsStoppingTime 𝓕 fun ω ↦ Min.min (τ ω - 1) (WithTop.some n) := fun i ↦ by
+  rcases le_or_gt n i with hni | hin
+  · simp [hni]
+  · convert (isPredictableTime_nat_iff.1 hτ).2 i using 1
+    ext ω
+    cases h : τ ω with
+    | top => simp [h, hin]
+    | coe k => simp [h, hin.not_ge]
 
 end MeasureTheory
