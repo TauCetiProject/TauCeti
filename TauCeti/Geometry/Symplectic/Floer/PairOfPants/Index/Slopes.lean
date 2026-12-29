@@ -100,18 +100,6 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 
 /-! ### Changing the slope of one end -/
 
-omit [FiniteDimensional ℂ F] in
-/-- The slope `±c` of the end Hamiltonian of an end, read in its positive end chart, is
-non-resonant when `c` is. -/
-private theorem endSign_mul_ne_two_pi_mul {c : ℝ} (hc : ∀ k : ℤ, c ≠ 2 * π * k) (q : Puncture)
-    (k : ℤ) : q.endSign * c ≠ 2 * π * k := by
-  rcases q.endSign_eq_one_or_eq_neg_one with h | h
-  · rw [h, one_mul]
-    exact hc k
-  · intro h'
-    rw [h] at h'
-    exact hc (-k) (by push_cast; linarith)
-
 /-- Changing one slope of a non-resonant family of slopes to a non-resonant slope gives a
 non-resonant family. -/
 private theorem update_ne_two_pi_mul_intCast {c : Puncture → ℝ}
@@ -176,7 +164,7 @@ private theorem exists_index_floerConformalSobolevOperator_continuationNecks_div
     t).unique (hasDerivAt_const t 0))
   obtain ⟨hDv, hDvi⟩ :=
     isFredholm_and_index_floerSobolevOperator_continuationHomotopy_div_two_mul_norm_sq (F := F)
-      (endSign_mul_ne_two_pi_mul (hc q) q) (endSign_mul_ne_two_pi_mul ha q)
+      (endSign_mul_ne_two_pi_mul_intCast (hc q) q) (endSign_mul_ne_two_pi_mul_intCast ha q)
   -- Glue the continuation cylinder `0` into the end `q` of the pair of pants `0`; both are
   -- asymptotic to the constant orbit `0` and the pre-glued map is `0` again.
   obtain ⟨R, -, hR⟩ :=
