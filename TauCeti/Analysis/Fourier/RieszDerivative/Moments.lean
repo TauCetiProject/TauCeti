@@ -60,12 +60,6 @@ namespace SchwartzMap
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] (f : 𝓢(E, F))
 
--- The Bochner integral is zero on incomplete targets.
-private theorem rieszDeriv_eq_zero_of_not_completeSpace (hF : ¬ CompleteSpace F) (s : ℝ) :
-    f.rieszDeriv s = 0 := by
-  funext x
-  simp [rieszDeriv_apply, Real.fourierInv_eq, integral_of_not_completeSpace hF]
-
 private theorem integrable_moment_rieszDeriv_of_nonneg [CompleteSpace F]
     {α β : ℝ} (hβ : 0 ≤ β) (hα : β < α) :
     Integrable (fun x ↦ ‖x‖ ^ β * ‖f.rieszDeriv α x‖) := by
@@ -122,14 +116,6 @@ theorem integrable_norm_rpow_mul_norm_rieszDeriv {α β : ℝ}
     (integrable_norm_sub_rpow_mul_norm_and_integral_le (f.integrable_rieszDeriv hα)
       (ae_le_lpNorm_exponent_top (f.memLp_top_rieszDeriv α)) (le_of_not_ge h)
       (hβ.resolve_left h) 0).1
-
-/-- At nonnegative orders the weighted Fourier transform defining the Riesz derivative
-is continuous on the whole frequency space. -/
-theorem continuous_rieszDeriv_symbol_smul_fourier {s : ℝ} (hs : 0 ≤ s) :
-    Continuous (fun ξ ↦ (2 * π * ‖ξ‖) ^ s • 𝓕 f ξ) := by
-  have h : Continuous (fun ξ : E ↦ (2 * π * ‖ξ‖) ^ s) :=
-    Continuous.rpow_const (by fun_prop) (fun _ ↦ Or.inr hs)
-  exact h.smul (𝓕 f).continuous
 
 /-- At nonnegative orders the Fourier transform of the Riesz derivative is the Fourier
 transform of the test multiplied by the symbol `(2π‖ξ‖)^s`. -/
