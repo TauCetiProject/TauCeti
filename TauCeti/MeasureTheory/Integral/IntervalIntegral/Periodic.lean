@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Algebra.Group.ZMultiples
 import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.MeasureTheory.Function.Jacobian
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.MeasureTheory.Measure.AddCircle
 import TauCeti.Topology.Instances.AddCircle.Annulus
@@ -415,20 +416,10 @@ theorem Function.Periodic.eqOn_zero_of_intervalIntegral_eq_zero {f : ℝ → ℝ
     (hper : Function.Periodic f T) (hf : Continuous f) {a : ℝ}
     (hnn : ∀ t ∈ Icc a (a + T), 0 ≤ f t) (hint : ∫ t in 0..T, f t = 0) :
     EqOn f 0 (Ioo a (a + T)) := by
-  intro t ht
-  have hab : a ≤ a + T := (ht.1.trans ht.2).le
-  have hint' : ∫ t in a..a + T, f t = 0 := by
-    rw [hper.intervalIntegral_add_eq a 0, zero_add]
-    exact hint
-  have hzero := (intervalIntegral.integral_eq_zero_iff_of_nonneg_ae
-    (ae_restrict_of_forall_mem (measurableSet_Ioc.union measurableSet_Ioc) fun t ht ↦ by
-      rcases ht with ht | ht
-      · exact hnn t (Ioc_subset_Icc_self ht)
-      · exact absurd (ht.1.trans_le ht.2) (not_lt.mpr hab))
-    (hf.intervalIntegrable _ _)).mp hint'
-  exact Measure.eqOn_open_of_ae_eq (ae_restrict_of_ae_restrict_of_subset
-    (fun t ht ↦ Or.inl (Ioo_subset_Ioc_self ht)) hzero) isOpen_Ioo hf.continuousOn
-    continuousOn_const ht
+  refine hf.continuousOn.eqOn_zero_of_intervalIntegral_eq_zero (μ := volume)
+    (hf.intervalIntegrable _ _)
+    (ae_restrict_of_forall_mem measurableSet_Ioc fun t ht ↦ hnn t (Ioc_subset_Icc_self ht)) ?_
+  rw [hper.intervalIntegral_add_eq a 0, zero_add, hint]
 
 /-- By periodicity, the integral of a `T`-periodic function over `[-T/2, T/2]` is its integral
 over the period `[0, T]`. -/
