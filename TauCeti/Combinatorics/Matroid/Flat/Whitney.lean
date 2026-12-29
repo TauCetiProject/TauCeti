@@ -31,6 +31,7 @@ of the restriction `M ↾ G`.
 ## Main results
 
 * `Matroid.doublyIndexedWhitneyNumber_zero_left`: `W_{0,j}` is the number of flats of rank `j`.
+  `Matroid.doublyIndexedWhitneyNumber_zero_left_eq_card` counts them as a `Finset`.
 * `Matroid.ncard_setOf_le_toNat_eRk_eq_contract`, `Matroid.ncard_setOf_le_toNat_eRk_eq_restrict`:
   the flats of rank `j` above a flat `F`, and those of rank `i` below a flat `G`, counted in the
   contraction `M ／ F` and in the restriction `M ↾ G`.
@@ -74,6 +75,13 @@ theorem doublyIndexedWhitneyNumber_zero_left [M.RankFinite] (j : ℕ) :
   have hp₁ := (Flat.toNat_eRk_eq_zero_iff (M.isRkFinite_set _)).1 hp.2.1
   have hq₁ := (Flat.toNat_eRk_eq_zero_iff (M.isRkFinite_set _)).1 hq.2.1
   exact Prod.ext (hp₁.trans hq₁.symm) h
+
+/-- In a matroid of finite rank with finitely many flats, `W_{0,j}` is the cardinality of the
+finite set of flats of rank `j`. -/
+theorem doublyIndexedWhitneyNumber_zero_left_eq_card [M.RankFinite] [Fintype M.Flat] (j : ℕ) :
+    M.doublyIndexedWhitneyNumber 0 j =
+      (Finset.univ.filter fun G : M.Flat ↦ (M.eRk G).toNat = j).card := by
+  rw [doublyIndexedWhitneyNumber_zero_left, ← ncard_coe_finset, Finset.coe_filter_univ]
 
 variable {M}
 

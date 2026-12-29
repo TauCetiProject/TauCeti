@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.Matroid.Flat.Mobius
 public import TauCeti.Combinatorics.Matroid.Flat.Whitney
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 import TauCeti.Combinatorics.Matroid.Flat.Interval
+import TauCeti.Combinatorics.Matroid.Rank.ENat
 
 /-!
 # The characteristic polynomial as a sum over flats
@@ -105,10 +106,7 @@ theorem coeff_characteristicPolynomial_toNat_eRank_sub_one [M.Loopless] (h : 0 <
       -(M.doublyIndexedWhitneyNumber 0 1 : ℤ) := by
   classical
   have := Fintype.ofFinite M.Flat
-  have hr : 1 ≤ M.eRank.toNat := by
-    have := (eRank_ne_top_iff M).2 inferInstance
-    rw [Nat.one_le_iff_ne_zero, Ne, ENat.toNat_eq_zero, not_or]
-    exact ⟨h.ne', this⟩
+  have hr : 1 ≤ M.eRank.toNat := M.toNat_eRank_pos_iff.2 h
   -- The flats of rank one are the atoms of the lattice of flats, where `μ(⊥, F) = -1`.
   have hmu : ∀ F ∈ (Finset.univ.filter fun F : M.Flat ↦ (M.eRk F).toNat = 1),
       IncidenceAlgebra.mu ℤ ⊥ F = -1 := by
@@ -118,7 +116,7 @@ theorem coeff_characteristicPolynomial_toNat_eRank_sub_one [M.Loopless] (h : 0 <
     rw [← ENat.natCast_toNat (eRk_ne_top_iff.2 (M.isRkFinite_set F)), (mem_filter.1 hF).2,
       Flat.eRk_eq_zero_iff.2 rfl, zero_add, Nat.cast_one]
   rw [coeff_characteristicPolynomial_toNat_eRank_sub M hr, sum_congr rfl hmu, sum_const,
-    doublyIndexedWhitneyNumber_zero_left, ← Set.ncard_coe_finset, coe_filter_univ]
+    doublyIndexedWhitneyNumber_zero_left_eq_card]
   simp
 
 /-- The characteristic polynomial of a loopless matroid depends only on its lattice of flats. -/

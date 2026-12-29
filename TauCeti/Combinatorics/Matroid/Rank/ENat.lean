@@ -29,6 +29,9 @@ independent and the spanning sets through it. It also describes the loopless mat
   cardinality.
 * `Matroid.spanning_iff_toNat_eRk_eq_toNat_eRank`: in a matroid of finite rank, a subset of the
   ground set is spanning exactly when its rank is the rank of the matroid.
+* `Matroid.toNat_eRank_pos_iff`, `Matroid.le_toNat_eRank_iff`, `Matroid.toNat_eRank_le_iff`: in a
+  matroid of finite rank, comparisons of the rank with a natural number hold in `ℕ∞` exactly when
+  they hold for the rank read as a natural number.
 * `Matroid.eRank_eq_zero_iff_eq_emptyOn`: a loopless matroid has rank zero exactly when its ground
   set is empty.
 -/
@@ -92,6 +95,24 @@ lemma spanning_iff_toNat_eRk_eq_toNat_eRank [M.RankFinite] {X : Set α}
   rw [spanning_iff_eRk_le hX, (M.eRk_le_eRank X).ge_iff_eq]
   refine ⟨congrArg ENat.toNat, fun h ↦ ?_⟩
   rw [← ENat.natCast_toNat (M.isRkFinite_set X).eRk_lt_top.ne, h, ENat.natCast_toNat hr]
+
+/-- In a matroid of finite rank, the rank read as a natural number is positive exactly when the
+rank is positive. -/
+lemma toNat_eRank_pos_iff [M.RankFinite] : 0 < M.eRank.toNat ↔ 0 < M.eRank := by
+  lift M.eRank to ℕ using M.eRank_ne_top_iff.2 inferInstance with r
+  simp
+
+/-- In a matroid of finite rank, a natural number is at most the rank read as a natural number
+exactly when it is at most the rank. -/
+lemma le_toNat_eRank_iff [M.RankFinite] {n : ℕ} : n ≤ M.eRank.toNat ↔ (n : ℕ∞) ≤ M.eRank := by
+  lift M.eRank to ℕ using M.eRank_ne_top_iff.2 inferInstance with r
+  simp
+
+/-- In a matroid of finite rank, the rank read as a natural number is at most a natural number
+exactly when the rank is. -/
+lemma toNat_eRank_le_iff [M.RankFinite] {n : ℕ} : M.eRank.toNat ≤ n ↔ M.eRank ≤ n := by
+  lift M.eRank to ℕ using M.eRank_ne_top_iff.2 inferInstance with r
+  simp
 
 variable {M} in
 /-- A loopless matroid has rank zero exactly when it is the matroid on the empty ground set. -/

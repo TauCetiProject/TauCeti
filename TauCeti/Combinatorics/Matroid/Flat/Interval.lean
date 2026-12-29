@@ -50,6 +50,8 @@ flats of `M` contained in `R` (`Matroid.IsFlat.isFlat_restrict_iff`).
 * `Matroid.Flat.eRk_iciOrderIso_add_eRk`: the second of these shifts ranks by the rank of `F`.
 * `Matroid.Flat.eRank_contract_eq_zero_iff`: a contraction by a flat has rank zero only when the
   flat is the whole ground set.
+  `Matroid.Flat.toNat_eRank_contract_eq_zero_iff` is the form with natural-number ranks for a
+  matroid of finite rank.
 * `Matroid.Flat.instFiniteContract`: contracting a flat keeps the lattice of flats finite.
 * `Matroid.Flat.eRk_iccOrderIso_add_eRk`: it shifts ranks by the rank of `F`, additively.
 * `Matroid.Flat.grade_iccOrderIso`: for a matroid of finite rank, it shifts the grading down by
@@ -162,6 +164,13 @@ lemma eRank_contract_eq_zero_iff (F : M.Flat) : (M ／ (F : Set α)).eRank = 0 �
   have := F.isFlat.contract_loopless
   rw [eRank_eq_zero_iff_eq_emptyOn, ← ground_eq_empty_iff, contract_ground, sdiff_eq_empty,
     ← coe_top, SetLike.coe_subset_coe, top_le_iff]
+
+/-- In a matroid of finite rank, the contraction by a flat has natural-number rank zero only when
+the flat is the whole ground set. -/
+lemma toNat_eRank_contract_eq_zero_iff [M.RankFinite] (F : M.Flat) :
+    (M ／ (F : Set α)).eRank.toNat = 0 ↔ F = ⊤ := by
+  rw [ENat.toNat_eq_zero, or_iff_left ((eRank_ne_top_iff _).2 inferInstance),
+    eRank_contract_eq_zero_iff]
 
 /-- The top flat `E` of `M`, viewed as a flat above `F`, corresponds to the top flat of
 `M ／ F`. -/

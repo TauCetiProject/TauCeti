@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.Matroid.KazhdanLusztig.Existence
 import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Flats
 import TauCeti.Combinatorics.Matroid.KazhdanLusztig.ConstantCoeff
 import TauCeti.Combinatorics.Matroid.Minor.Rank
+import TauCeti.Combinatorics.Matroid.Rank.ENat
 
 /-!
 # The linear and quadratic coefficients of the Kazhdan–Lusztig polynomial of a matroid
@@ -48,49 +49,6 @@ namespace Matroid
 
 variable {α : Type*} {M : Matroid α} [M.Finite]
 
-/-- The contraction by a flat has rank zero only for the top flat. -/
-private lemma toNat_eRank_contract_eq_zero_iff (F : M.Flat) :
-    (M ／ (F : Set α)).eRank.toNat = 0 ↔ F = ⊤ := by
-  rw [ENat.toNat_eq_zero, or_iff_left ((eRank_ne_top_iff _).2 inferInstance),
-    Flat.eRank_contract_eq_zero_iff]
-
-/-- The term of the top flat in the Kazhdan–Lusztig recursion is the characteristic polynomial. -/
-private lemma characteristicPolynomial_restrict_mul_contract_top :
-    (M ↾ ((⊤ : M.Flat) : Set α)).characteristicPolynomial *
-      (M ／ ((⊤ : M.Flat) : Set α)).kazhdanLusztigPolynomial = M.characteristicPolynomial := by
-  have hE : M ／ M.E = emptyOn α := ground_eq_empty_iff.1 (by simp)
-  simp [hE]
-
-/-- A coefficient of the Kazhdan–Lusztig polynomial is a coefficient of the right side of the
-recursion. -/
-private lemma coeff_kazhdanLusztigPolynomial_eq_sum [M.Loopless] [Fintype M.Flat] {j : ℕ}
-    (hj : j ≤ M.eRank.toNat) :
-    M.kazhdanLusztigPolynomial.coeff j = ∑ F : M.Flat,
-      ((M ↾ (F : Set α)).characteristicPolynomial *
-        (M ／ (F : Set α)).kazhdanLusztigPolynomial).coeff (M.eRank.toNat - j) := by
-  have hrec := congrArg (fun p ↦ p.coeff (M.eRank.toNat - j))
-    (isKL_kazhdanLusztigPolynomial.reflect_eq_sum (M := M) ‹_›)
-  simp only [coeff_reflect, revAt_le (Nat.sub_le _ _), Nat.sub_sub_self hj, finsetSum_coeff]
-    at hrec
-  rw [hrec, Icc_bot_top]
-
-/-- If `0 < k` and `2 j ≤ k`, where `k` is the rank of `M ／ F`, the term of `F` in the
-Kazhdan–Lusztig recursion has no coefficient in degree `r(M) - j`, as its degree is less. -/
-private lemma coeff_restrict_mul_contract_eq_zero [M.Loopless] (F : M.Flat) {j : ℕ}
-    (hk : 0 < (M ／ (F : Set α)).eRank.toNat) (hjk : 2 * j ≤ (M ／ (F : Set α)).eRank.toNat) :
-    ((M ↾ (F : Set α)).characteristicPolynomial *
-      (M ／ (F : Set α)).kazhdanLusztigPolynomial).coeff (M.eRank.toNat - j) = 0 := by
-  have := F.isFlat.contract_loopless
-  have := (M.restrict_isRestriction F F.coe_subset_ground).loopless
-  have hpos : 0 < (M ／ (F : Set α)).eRank := by
-    rw [← ENat.natCast_toNat ((eRank_ne_top_iff _).2 inferInstance)]
-    exact_mod_cast hk
-  have hdeg := isKL_kazhdanLusztigPolynomial.two_mul_natDegree_lt (M := M ／ (F : Set α)) ‹_› hpos
-  have hrk := toNat_eRank_contract_add_toNat_eRk (M := M) (F : Set α)
-  refine coeff_eq_zero_of_natDegree_lt (natDegree_mul_le.trans_lt ?_)
-  rw [natDegree_characteristicPolynomial, eRank_restrict]
-  omega
-
 /-- If the Kazhdan–Lusztig polynomial of `M ／ F` has degree at most `n`, the coefficient of the term
 of `F` in degree `r(F) + n` is the coefficient of that polynomial in degree `n`, as the
 characteristic polynomial of `M ↾ F` is monic of degree `r(F)`. -/
@@ -110,16 +68,8 @@ private lemma kazhdanLusztigPolynomial_contract_eq_one (F : M.Flat)
     (hk : (M ／ (F : Set α)).eRank.toNat ≤ 2) :
     (M ／ (F : Set α)).kazhdanLusztigPolynomial = 1 := by
   have := F.isFlat.contract_loopless
-  refine kazhdanLusztigPolynomial_eq_one_of_eRank_le_two _ ?_
-  rw [← ENat.natCast_toNat ((eRank_ne_top_iff _).2 inferInstance)]
-  exact_mod_cast hk
-
-/-- The number of flats of rank `j` is a sum over all flats. -/
-private lemma sum_ite_toNat_eRk_eq [Fintype M.Flat] (j : ℕ) :
-    ∑ F : M.Flat, (if (M.eRk F).toNat = j then 1 else 0 : ℤ) =
-      M.doublyIndexedWhitneyNumber 0 j := by
-  classical
-  rw [sum_boole, doublyIndexedWhitneyNumber_zero_left, ← Set.ncard_coe_finset, coe_filter_univ]
+  exact kazhdanLusztigPolynomial_eq_one_of_eRank_le_two _
+    ((M ／ (F : Set α)).toNat_eRank_le_iff.1 hk)
 
 /-- The terms of the Kazhdan–Lusztig recursion in degree `r(M) - 1`: the top flat contributes
 `-W_{0,1}`, the flats of rank `r(M) - 1` contribute `1`, and the other flats nothing. -/
@@ -133,21 +83,21 @@ private lemma coeff_restrict_mul_contract_toNat_eRank_sub_one [M.Loopless] [Deci
   by_cases hF : F = ⊤
   · subst hF
     have htop : (M.eRk ((⊤ : M.Flat) : Set α)).toNat = M.eRank.toNat := by simp
-    have hd : M.eRank.toNat ≠ 0 := by
-      rw [Ne, ENat.toNat_eq_zero, not_or]
-      exact ⟨h.ne', (eRank_ne_top_iff M).2 inferInstance⟩
+    have hd : 0 < M.eRank.toNat := M.toNat_eRank_pos_iff.2 h
     rw [characteristicPolynomial_restrict_mul_contract_top,
-      coeff_characteristicPolynomial_toNat_eRank_sub_one M h, ite_eq_left rfl,
-      ite_eq_right (by omega), add_zero]
-  have hk := Nat.pos_of_ne_zero (mt (toNat_eRank_contract_eq_zero_iff F).1 hF)
+      coeff_characteristicPolynomial_toNat_eRank_sub_one M h, ite_eq_left rfl, htop,
+      ite_eq_right (show M.eRank.toNat ≠ M.eRank.toNat - 1 by omega), add_zero]
+  have hk := Nat.pos_of_ne_zero (mt (Flat.toNat_eRank_contract_eq_zero_iff F).1 hF)
   rw [ite_eq_right hF, zero_add]
   obtain hk₁ | hk₂ := (show (M ／ (F : Set α)).eRank.toNat = 1 ∨
     2 ≤ (M ／ (F : Set α)).eRank.toNat by omega)
   · have hP := kazhdanLusztigPolynomial_contract_eq_one F (by omega)
-    rw [show M.eRank.toNat - 1 = (M.eRk F).toNat + 0 by omega,
-      coeff_restrict_mul_contract_of_natDegree_le F (by simp [hP]), hP, ite_eq_left (by omega)]
+    rw [ite_eq_left (show (M.eRk F).toNat = M.eRank.toNat - 1 by omega),
+      show M.eRank.toNat - 1 = (M.eRk F).toNat + 0 by omega,
+      coeff_restrict_mul_contract_of_natDegree_le F (by simp [hP]), hP]
     simp
-  · rw [coeff_restrict_mul_contract_eq_zero F hk (by omega), ite_eq_right (by omega)]
+  · rw [coeff_restrict_mul_contract_eq_zero F hk (by omega),
+      ite_eq_right (show (M.eRk F).toNat ≠ M.eRank.toNat - 1 by omega)]
 
 /-- **The linear coefficient of the Kazhdan–Lusztig polynomial** of a finite loopless matroid of
 rank `d ≥ 1` is `W_{0,d-1} - W_{0,1}`, the number of flats of rank `d - 1` minus the number of flats
@@ -158,12 +108,11 @@ theorem coeff_one_kazhdanLusztigPolynomial [M.Loopless] (h : 0 < M.eRank) :
         M.doublyIndexedWhitneyNumber 0 1 := by
   classical
   have := Fintype.ofFinite M.Flat
-  have hd : 1 ≤ M.eRank.toNat := by
-    rw [Nat.one_le_iff_ne_zero, Ne, ENat.toNat_eq_zero, not_or]
-    exact ⟨h.ne', (eRank_ne_top_iff M).2 inferInstance⟩
+  have hd : 1 ≤ M.eRank.toNat := M.toNat_eRank_pos_iff.2 h
   rw [coeff_kazhdanLusztigPolynomial_eq_sum hd,
     sum_congr rfl fun F _ ↦ coeff_restrict_mul_contract_toNat_eRank_sub_one h F, sum_add_distrib,
-    sum_ite_eq', ite_eq_left (mem_univ _), sum_ite_toNat_eRk_eq]
+    sum_ite_eq', ite_eq_left (mem_univ _), sum_boole,
+    ← doublyIndexedWhitneyNumber_zero_left_eq_card]
   ring
 
 /-- The term of a hyperplane `F` in the Kazhdan–Lusztig recursion is `χ_{M ↾ F}`, whose
@@ -178,9 +127,7 @@ private lemma coeff_restrict_mul_contract_toNat_eRank_sub_two_of_eq_one [M.Loopl
   have hrF : (M ↾ (F : Set α)).eRank.toNat = M.eRank.toNat - 1 := by
     rw [eRank_restrict]
     omega
-  have hpos : 0 < (M ↾ (F : Set α)).eRank := by
-    rw [← ENat.natCast_toNat ((eRank_ne_top_iff _).2 inferInstance), hrF]
-    exact_mod_cast (show 0 < M.eRank.toNat - 1 by omega)
+  have hpos : 0 < (M ↾ (F : Set α)).eRank := (M ↾ (F : Set α)).toNat_eRank_pos_iff.1 (by omega)
   rw [kazhdanLusztigPolynomial_contract_eq_one F (by omega), mul_one,
     show M.eRank.toNat - 2 = (M ↾ (F : Set α)).eRank.toNat - 1 by omega,
     coeff_characteristicPolynomial_toNat_eRank_sub_one _ hpos]
@@ -207,37 +154,45 @@ private lemma coeff_restrict_mul_contract_toNat_eRank_sub_two [M.Loopless] [Fint
   · subst hF
     have htop : (M.eRk ((⊤ : M.Flat) : Set α)).toNat = M.eRank.toNat := by simp
     rw [characteristicPolynomial_restrict_mul_contract_top,
-      coeff_characteristicPolynomial_toNat_eRank_sub M (by omega), ite_eq_left rfl,
-      ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
+      coeff_characteristicPolynomial_toNat_eRank_sub M (by omega), ite_eq_left rfl, htop,
+      ite_eq_right (show M.eRank.toNat ≠ M.eRank.toNat - 1 by omega),
+      ite_eq_right (show M.eRank.toNat ≠ M.eRank.toNat - 2 by omega),
+      ite_eq_right (show M.eRank.toNat ≠ M.eRank.toNat - 3 by omega)]
     ring
-  have hk := Nat.pos_of_ne_zero (mt (toNat_eRank_contract_eq_zero_iff F).1 hF)
+  have hk := Nat.pos_of_ne_zero (mt (Flat.toNat_eRank_contract_eq_zero_iff F).1 hF)
   rw [ite_eq_right hF]
   obtain hk₁ | hk₂ | hk₃ | hk₄ := (show (M ／ (F : Set α)).eRank.toNat = 1 ∨
     (M ／ (F : Set α)).eRank.toNat = 2 ∨ (M ／ (F : Set α)).eRank.toNat = 3 ∨
     4 ≤ (M ／ (F : Set α)).eRank.toNat by omega)
   · rw [coeff_restrict_mul_contract_toNat_eRank_sub_two_of_eq_one hd F hk₁,
-      ite_eq_left (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
+      ite_eq_left (show (M.eRk F).toNat = M.eRank.toNat - 1 by omega),
+      ite_eq_right (show (M.eRk F).toNat ≠ M.eRank.toNat - 2 by omega),
+      ite_eq_right (show (M.eRk F).toNat ≠ M.eRank.toNat - 3 by omega)]
     ring
   · -- `F` has corank two: the term is `χ_{M ↾ F}`, monic of degree `r(M) - 2`.
     have hP := kazhdanLusztigPolynomial_contract_eq_one F hk₂.le
-    rw [show M.eRank.toNat - 2 = (M.eRk F).toNat + 0 by omega,
-      coeff_restrict_mul_contract_of_natDegree_le F (by simp [hP]), hP,
-      ite_eq_right (by omega), ite_eq_left (by omega), ite_eq_right (by omega)]
+    rw [ite_eq_right (show (M.eRk F).toNat ≠ M.eRank.toNat - 1 by omega),
+      ite_eq_left (show (M.eRk F).toNat = M.eRank.toNat - 2 by omega),
+      ite_eq_right (show (M.eRk F).toNat ≠ M.eRank.toNat - 3 by omega),
+      show M.eRank.toNat - 2 = (M.eRk F).toNat + 0 by omega,
+      coeff_restrict_mul_contract_of_natDegree_le F (by simp [hP]), hP]
     simp
   · -- `F` has corank three: the term contributes the linear coefficient of `P_{M ／ F}`.
     have := F.isFlat.contract_loopless
-    have hpos : 0 < (M ／ (F : Set α)).eRank := by
-      rw [← ENat.natCast_toNat ((eRank_ne_top_iff _).2 inferInstance), hk₃]
-      norm_num
+    have hpos : 0 < (M ／ (F : Set α)).eRank := (M ／ (F : Set α)).toNat_eRank_pos_iff.1 (by omega)
     have hdeg := isKL_kazhdanLusztigPolynomial.two_mul_natDegree_lt
       (M := M ／ (F : Set α)) ‹_› hpos
-    rw [show M.eRank.toNat - 2 = (M.eRk F).toNat + 1 by omega,
+    rw [ite_eq_right (show (M.eRk F).toNat ≠ M.eRank.toNat - 1 by omega),
+      ite_eq_right (show (M.eRk F).toNat ≠ M.eRank.toNat - 2 by omega),
+      ite_eq_left (show (M.eRk F).toNat = M.eRank.toNat - 3 by omega),
+      show M.eRank.toNat - 2 = (M.eRk F).toNat + 1 by omega,
       coeff_restrict_mul_contract_of_natDegree_le F (by omega),
-      coeff_one_kazhdanLusztigPolynomial hpos, hk₃, ite_eq_right (by omega),
-      ite_eq_right (by omega), ite_eq_left (by omega)]
+      coeff_one_kazhdanLusztigPolynomial hpos, hk₃]
     ring
-  · rw [coeff_restrict_mul_contract_eq_zero F hk (by omega), ite_eq_right (by omega),
-      ite_eq_right (by omega), ite_eq_right (by omega)]
+  · rw [coeff_restrict_mul_contract_eq_zero F hk (by omega),
+      ite_eq_right (show (M.eRk F).toNat ≠ M.eRank.toNat - 1 by omega),
+      ite_eq_right (show (M.eRk F).toNat ≠ M.eRank.toNat - 2 by omega),
+      ite_eq_right (show (M.eRk F).toNat ≠ M.eRank.toNat - 3 by omega)]
     ring
 
 /-- **The quadratic coefficient of the Kazhdan–Lusztig polynomial** of a finite loopless matroid of
@@ -253,13 +208,11 @@ theorem coeff_two_kazhdanLusztigPolynomial [M.Loopless] [Fintype M.Flat] [Decida
         M.doublyIndexedWhitneyNumber 0 (M.eRank.toNat - 2) -
         M.doublyIndexedWhitneyNumber (M.eRank.toNat - 3) (M.eRank.toNat - 2) +
         M.doublyIndexedWhitneyNumber (M.eRank.toNat - 3) (M.eRank.toNat - 1) := by
-  have hd : 3 ≤ M.eRank.toNat := by
-    rw [← ENat.natCast_toNat ((eRank_ne_top_iff M).2 inferInstance)] at h
-    exact_mod_cast h
+  have hd : 3 ≤ M.eRank.toNat := M.le_toNat_eRank_iff.2 h
   rw [coeff_kazhdanLusztigPolynomial_eq_sum (by omega),
     sum_congr rfl fun F _ ↦ coeff_restrict_mul_contract_toNat_eRank_sub_two hd F,
     sum_add_distrib, sum_add_distrib, sum_sub_distrib, sum_ite_eq', ite_eq_left (mem_univ _),
-    sum_ite_toNat_eRk_eq, ← sum_filter, ← sum_filter,
+    sum_boole, ← doublyIndexedWhitneyNumber_zero_left_eq_card, ← sum_filter, ← sum_filter,
     doublyIndexedWhitneyNumber_eq_sum_restrict M 1 (M.eRank.toNat - 1),
     doublyIndexedWhitneyNumber_eq_sum_contract M (by omega : M.eRank.toNat - 3 ≤ _ - 2),
     doublyIndexedWhitneyNumber_eq_sum_contract M (by omega : M.eRank.toNat - 3 ≤ _ - 1),
