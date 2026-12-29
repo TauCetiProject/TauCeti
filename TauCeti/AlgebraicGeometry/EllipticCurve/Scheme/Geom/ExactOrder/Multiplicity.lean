@@ -11,7 +11,7 @@ import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Curve
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Subgroup
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
 import TauCeti.AlgebraicGeometry.GroupScheme.Rank
-import TauCeti.AlgebraicGeometry.RationalPoint.Image
+import TauCeti.AlgebraicGeometry.RationalPoint.Geometric
 
 /-!
 # Multiplicities of finite subgroup schemes over a field
@@ -143,10 +143,16 @@ theorem eq_multiplesDivisor_of_forall_mem_zpowers [IsAlgClosed K]
   have hstalk (y : E.carrier) :
       I.stalkIdeal y = (E.multiplesDivisor P (orderOf P) ^ k).stalkIdeal y := by
     by_cases hy : y ∈ I.support
-    · obtain ⟨x, z, hx, rfl⟩ : ∃ (x : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap)
-          (z : Spec (.of K)), I ≤ x.left.ker ∧ x.left z = y :=
-        let ⟨x, hxE, hx, hxy⟩ := E.structureMap.exists_rationalPoint_le_ker_of_mem_support hy
-        ⟨Over.homMk x hxE, IsLocalRing.closedPoint K, hx, hxy⟩
+    · -- `y` is a rational point of the finite `K`-scheme `V(I)`, as `K` is algebraically closed
+      obtain ⟨w, rfl⟩ : y ∈ Set.range I.subschemeι := by rwa [I.range_subschemeι]
+      obtain ⟨p, hp, hpw⟩ :=
+        (I.subschemeι ≫ E.structureMap).exists_comp_eq_and_apply_eq_of_isAlgClosed (Ω := K) w
+      obtain ⟨x, z, hx, hxw⟩ : ∃ (x : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap)
+          (z : Spec (.of K)), I ≤ x.left.ker ∧ x.left z = I.subschemeι w :=
+        ⟨Over.homMk (p ≫ I.subschemeι) (by simpa using hp), IsLocalRing.closedPoint K,
+          by simpa using p.le_ker_comp I.subschemeι,
+          (Scheme.Hom.comp_apply _ _ _).trans (congrArg I.subschemeι (hpw _))⟩
+      rw [← hxw]
       obtain ⟨a, ha, rfl⟩ : ∃ a < orderOf P, x = P ^ (a + 1) := by
         classical
         obtain ⟨a, ha, hax⟩ := Finset.mem_image.mp (hfin.mem_zpowers_iff_mem_range_orderOf.mp
