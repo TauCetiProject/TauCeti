@@ -43,6 +43,8 @@ For a measure with finite moments whose support has at least `n` points:
 
 * `christoffelNumber_pos_of_le_encard`, `integral_eq_sum_christoffelNumber_of_le_encard`: `w_i > 0`,
   and `∫ q dμ = Σ_i w_i q(x_i)` for `deg q < 2n`.
+* `integral_eval_nonneg_of_forall_eval_zeros_nonneg`: a polynomial of degree less than `2n` that is
+  nonnegative at the zeros of `p_n` has a nonnegative integral.
 * `integral_sub_sum_christoffelNumber_of_le_encard`: the exact error for `deg q ≤ 2n`. If the
   support has more than `n` points, the rule underestimates the integral of `p_n²`
   (`sum_christoffelNumber_mul_eval_monic_sq_lt_integral_of_lt_encard`).
@@ -194,6 +196,14 @@ theorem christoffelNumber_pos_of_le_encard {n : ℕ} (hn : (n : ℕ∞) ≤ μ.s
   rw [card_univ, Fintype.card_fin] at hr
   rw [← pairing_eq_rieszFunctional_moment hint]
   exact pairing_self_pos_of_natDegree_lt hint hr0 ((Nat.cast_lt.2 hr).trans_le hn)
+
+/-- If `μ` has finite moments and its support has at least `n` points, a polynomial of degree less
+than `2n` that is nonnegative at the zeros of `monic μ n` has a nonnegative integral. -/
+theorem integral_eval_nonneg_of_forall_eval_zeros_nonneg {n : ℕ}
+    (hn : (n : ℕ∞) ≤ μ.support.encard) {q : ℝ[X]} (hq : q.natDegree < 2 * n)
+    (h : ∀ i, 0 ≤ q.eval (zeros μ n i)) : 0 ≤ ∫ x, q.eval x ∂μ := by
+  rw [integral_eq_sum_christoffelNumber_of_le_encard hint hn hq]
+  exact sum_nonneg fun i _ ↦ mul_nonneg (christoffelNumber_pos_of_le_encard hint hn i).le (h i)
 
 /-- **Gauss quadrature is inexact in degree `2n`.** If `μ` has finite moments and its support has
 more than `n` points, the `n`-point rule strictly underestimates the integral of the squared monic
