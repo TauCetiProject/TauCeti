@@ -99,8 +99,9 @@ differential (`TauCeti.LowDimTopology.Heegaard.Nice`).
   number of such curves.
 * `TauCeti.HeegaardRegionSystem.pointMeasure_eq_zero_iff`: a nonnegative domain has point measure
   zero at `p` exactly when it vanishes at the four corners at `p`.
-* `TauCeti.HeegaardRegionSystem.IsDomainBetween.eq_zero_of_generatorPointMeasure_eq_zero`: a
-  nonnegative domain from a generator to itself with point measure zero there is zero.
+* `TauCeti.HeegaardRegionSystem.IsDomainBetween.eq_zero_of_generatorPointMeasure_eq_zero`: in a
+  diagram with at least one intersection point, a nonnegative domain from a generator to itself
+  with point measure zero there is zero.
 * `TauCeti.HeegaardRegionSystem.IsDomainBetween.pointMeasure_point_left_eq_inv_four_iff` and
   `TauCeti.HeegaardRegionSystem.IsDomainBetween.pointMeasure_point_right_eq_inv_four_iff`: a
   moved point has point measure `1 / 4` exactly when the domain is a convex corner there.
@@ -508,8 +509,9 @@ private theorem eq_zero_of_forall_eq [Nonempty Point]
   · exact (hβ p).symm.trans (hβL p)
   · exact h'.elim (Classical.arbitrary Point)
 
-/-- **A nonnegative domain from a generator `x` to itself with point measure zero at `x` is
-zero.** -/
+/-- **In a diagram with at least one intersection point, a nonnegative domain from a generator `x`
+to itself with point measure zero at `x` is zero.** This fails for a diagram without curves: its
+whole surface is such a domain. -/
 theorem IsDomainBetween.eq_zero_of_generatorPointMeasure_eq_zero [Nonempty Point]
     (hD : H.IsDomainBetween x x D) (hD0 : 0 ≤ D) (h : H.generatorPointMeasure x D = 0) :
     D = 0 := by

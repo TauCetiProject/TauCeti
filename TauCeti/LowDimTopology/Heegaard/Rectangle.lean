@@ -924,11 +924,13 @@ private theorem pointMeasure_eq_zero (hσ : H.IsCrossingSign σ)
 
 variable [Fintype Region]
 
-/-- **An empty embedded rectangle is counted by the hat differential**: its domain has Euler measure
-zero, and point measure `1 / 4` at its four corners. -/
+/-- **In a nice diagram, the domain of an empty embedded rectangle from `x` to `y` is counted by
+the hat differential from `x` to `y`.** -/
 theorem gridDomain_mem_hatDomains (hσ : H.IsCrossingSign σ) (hN : H.IsNice χ)
     (h : H.IsEmptyRectangle σ x y c k l) : H.gridDomain σ c k l ∈ H.hatDomains χ x y := by
   classical
+  -- The domain has Euler measure zero, and point measure `1 / 4` at its four corners, so its
+  -- Maslov index is one.
   refine mem_hatDomains_iff.mpr ⟨h.isDomainBetween hσ, fun z =>
     gridDomain_eq_zero fun i hi j hj e => h.basepoint_ne i hi j hj z e.symm, gridDomain_nonneg, ?_⟩
   obtain ⟨a, b, hab, hxa, hxb, hya, hyb, hxy⟩ := h.exists_corners
@@ -962,36 +964,6 @@ end IsEmptyRectangle
 
 /-! ### The domains moving two points in a nice diagram -/
 
-omit [Fintype Point] [DecidableEq Region] in
-/-- Where the boundary of the `α`-part of a domain from `x` to `y` has coefficient `1`, there is a
-point of `y` which is not used by `x`. -/
-private theorem exists_point_right (hD : H.IsDomainBetween x y D) {p : Point}
-    (h : H.alphaArcBoundary (H.alphaBoundary D) p = 1) :
-    H.point y (H.alpha p) = p ∧ H.point x (H.alpha p) ≠ H.point y (H.alpha p) := by
-  classical
-  rw [(isDomainBetween_iff.mp hD).1, Pi.sub_apply, H.generatorChain_apply,
-    H.generatorChain_apply] at h
-  split_ifs at h with h₁ h₂
-  · omega
-  · exact ⟨h₁, fun e => h₂ (e.trans h₁)⟩
-  · omega
-  · omega
-
-omit [Fintype Point] [DecidableEq Region] in
-/-- Generators which agree away from two `α`-curves exchange the `β`-curves of their points on
-these, once they do so on one of them. -/
-private theorem fst_eq_of_forall_ne {a b : Fin n} (hab : a ≠ b)
-    (hxy : ∀ i, i ≠ a → i ≠ b → H.point x i = H.point y i) (h : y.1 b = x.1 a) :
-    x.1 b = y.1 a := by
-  obtain ⟨j, hj⟩ := x.1.surjective (y.1 a)
-  by_cases hja : j = a
-  · exact absurd (y.1.injective (h.trans (hja ▸ hj))) hab.symm
-  · by_cases hjb : j = b
-    · exact hjb ▸ hj
-    · have hβ := congrArg H.beta (hxy j hja hjb)
-      simp only [HeegaardIntersectionSystem.point_apply, HeegaardIntersectionSystem.beta_coe] at hβ
-      exact absurd (y.1.injective (hβ.symm.trans hj)) hja
-
 /-- A swept rectangle in a domain from `x` to `y` moving two points runs from some generator `x'` to
 `y`. The last corner of the rectangle is on the right curves to be the second point of `x`, but it
 is not known yet to be that point. -/
@@ -1002,9 +974,9 @@ private theorem IsSwept.exists_isEmptyRectangle [DecidableEq Point] (h : IsSwept
     {a : Fin n} (hxa : H.point x a = c.point) : ∃ x', H.IsEmptyRectangle σ x' y c k l := by
   have hk := h.width_pos
   have hαa : H.alpha c.point = a := by rw [← hxa, H.point_apply, H.alpha_coe]
-  obtain ⟨hya, hay⟩ := exists_point_right hD h.corner_width
+  obtain ⟨hya, hay⟩ := hD.alphaArcBoundary_alphaBoundary_eq_one_iff.mp h.corner_width
   rw [alpha_point_gridCorner, gridCorner_zero_zero, hαa] at hya hay
-  obtain ⟨hyb, hby⟩ := exists_point_right hD h.corner_height
+  obtain ⟨hyb, hby⟩ := hD.alphaArcBoundary_alphaBoundary_eq_one_iff.mp h.corner_height
   set b := H.alpha (H.gridCorner σ c 0 l).point with hb
   have hab : a ≠ b := fun e => by
     rw [← e, hya] at hyb
@@ -1022,7 +994,7 @@ private theorem IsSwept.exists_isEmptyRectangle [DecidableEq Point] (h : IsSwept
   -- The last corner is on the two curves of the second point of `x`, so it can replace it.
   have hβ (g : H.Generator) (i : Fin n) : H.beta (H.point g i) = g.1 i := by
     rw [H.point_apply, H.beta_coe]
-  have hβb : x.1 b = y.1 a := fst_eq_of_forall_ne hab hxy (by
+  have hβb : x.1 b = y.1 a := H.fst_eq_of_forall_ne hxy (by
     rw [← hβ, ← hβ, hyb, hxa, beta_point_gridCorner_zero])
   have hαq : H.alpha (H.gridCorner σ c k l).point = b := H.alpha_point_gridCorner σ c k l
   obtain ⟨x', hx'⟩ := H.exists_point_eq_update x (q := (H.gridCorner σ c k l).point) (by

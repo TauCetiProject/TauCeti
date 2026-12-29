@@ -224,6 +224,22 @@ theorem exists_point_eq_update (g : D.Generator) {q : Point} (hq : g.1 (D.alpha 
       simp [hq]
     · simp [hi]
 
+/-- Generators which agree away from two `α`-curves `a` and `b` exchange the `β`-curves of their
+points on these: if the point of `g'` on `b` is on the `β`-curve of the point of `g` on `a`, then
+the point of `g` on `b` is on the `β`-curve of the point of `g'` on `a`. -/
+theorem fst_eq_of_forall_ne {g g' : D.Generator} {a b : Fin n}
+    (hgg' : ∀ i, i ≠ a → i ≠ b → D.point g i = D.point g' i) (h : g'.1 b = g.1 a) :
+    g.1 b = g'.1 a := by
+  obtain ⟨j, hj⟩ := g.1.surjective (g'.1 a)
+  by_cases hja : j = a
+  · subst hja
+    rwa [g'.1.injective (h.trans hj)]
+  · by_cases hjb : j = b
+    · exact hjb ▸ hj
+    · have hβ := congrArg D.beta (hgg' j hja hjb)
+      simp only [point_apply, beta_coe] at hβ
+      exact absurd (g'.1.injective (hβ.symm.trans hj)) hja
+
 /-- The `0`-chain of a generator: the indicator function of its intersection points. -/
 noncomputable def generatorChain (g : D.Generator) : Point → ℤ :=
   (Set.range (D.point g)).indicator 1
