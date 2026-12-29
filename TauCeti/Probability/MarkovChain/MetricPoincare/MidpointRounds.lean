@@ -22,8 +22,8 @@ pairwise energy `Var` and to the Fréchet variance `V*` of `f`, for the squared 
   is a probability vector, it decreases `Var` by at least half of this energy;
 * for the uniform weights `uniformWeights V`, which every permutation preserves, let the
   permutations be drawn independently from a probability `μ` whose kernel
-  `P x y = μ {σ | σ x = y}` satisfies a Poincaré inequality `Var g ≤ K E(P; g)` with `K > 0` for all
-  `g : V → X`. Then after `t` rounds both quantities have decreased in expectation by the factor
+  `P x y = μ {σ | σ x = y}` satisfies a Poincaré inequality `Var g ≤ K E(P; g)` for all `g : V → X`.
+  Then after `t` rounds both quantities have decreased in expectation by the factor
   `(1 - 1 / (2 K)) ^ t`.
 
 The Poincaré inequality is only assumed for maps into the given space `X`. The space need not be
@@ -317,10 +317,11 @@ theorem half_le_of_pairEnergy_ne_zero (hm : IsCNMidpoint m) (hμ : ∀ σ, 0 ≤
 
 /-- **Random rounds of midpoint averaging: the pairwise energy.** Let the permutations be drawn
 independently from a probability `μ` whose kernel satisfies the Poincaré inequality with constant
-`K > 0` for the uniform weights `uniformWeights V` and all maps into `X`. Then `t` rounds decrease
-the expected pairwise energy for the uniform weights by the factor `(1 - 1 / (2 K)) ^ t`. -/
+`K` for the uniform weights `uniformWeights V` and all maps into `X`. Then `t` rounds decrease the
+expected pairwise energy for the uniform weights by the factor `(1 - 1 / (2 K)) ^ t`. No bound on
+`K` is assumed: for `K < 1 / 2` both sides are `0`. -/
 theorem runExpect_pairEnergy_midpointRun_le (hm : IsCNMidpoint m) (hμ : ∀ σ, 0 ≤ μ σ)
-    (hμ1 : ∑ σ, μ σ = 1) (hK : 0 < K)
+    (hμ1 : ∑ σ, μ σ = 1)
     (hP : ∀ g : V → X, pairEnergy (uniformWeights V) (distPow X 2) g g ≤
       K * (permKernel μ).kernelEnergy (uniformWeights V) (distPow X 2) g g)
     (f : V → X) (t : ℕ) :
@@ -329,7 +330,8 @@ theorem runExpect_pairEnergy_midpointRun_le (hm : IsCNMidpoint m) (hμ : ∀ σ,
       (1 - 1 / (2 * K)) ^ t * pairEnergy (uniformWeights V) (distPow X 2) f f := by
   rcases lt_or_ge K (1 / 2) with hK2 | hK2
   · simp [hm.pairEnergy_eq_zero_of_lt_half hμ hμ1 hK2 hP, hμ1]
-  · refine runExpect_midpointRun_le_pow_mul (Φ := fun g =>
+  · have hK : 0 < K := by linarith
+    refine runExpect_midpointRun_le_pow_mul (Φ := fun g =>
       pairEnergy (uniformWeights V) (distPow X 2) g g) hμ ?_ (fun g => ?_) f t
     · rw [sub_nonneg, div_le_one (by positivity)]
       linarith
@@ -343,10 +345,11 @@ theorem runExpect_pairEnergy_midpointRun_le (hm : IsCNMidpoint m) (hμ : ∀ σ,
 
 /-- **Random rounds of midpoint averaging: the Fréchet variance.** Let the permutations be drawn
 independently from a probability `μ` whose kernel satisfies the Poincaré inequality with constant
-`K > 0` for the uniform weights `uniformWeights V` and all maps into `X`. Then `t` rounds decrease
-the expected Fréchet variance for the uniform weights by the factor `(1 - 1 / (2 K)) ^ t`. -/
+`K` for the uniform weights `uniformWeights V` and all maps into `X`. Then `t` rounds decrease the
+expected Fréchet variance for the uniform weights by the factor `(1 - 1 / (2 K)) ^ t`. No bound on
+`K` is assumed: for `K < 1 / 2` both sides are `0`. -/
 theorem runExpect_frechetVariance_midpointRun_le (hm : IsCNMidpoint m) (hμ : ∀ σ, 0 ≤ μ σ)
-    (hμ1 : ∑ σ, μ σ = 1) (hK : 0 < K)
+    (hμ1 : ∑ σ, μ σ = 1)
     (hP : ∀ g : V → X, pairEnergy (uniformWeights V) (distPow X 2) g g ≤
       K * (permKernel μ).kernelEnergy (uniformWeights V) (distPow X 2) g g)
     (f : V → X) (t : ℕ) :
@@ -360,7 +363,8 @@ theorem runExpect_frechetVariance_midpointRun_le (hm : IsCNMidpoint m) (hμ : �
         g).trans_eq (hm.pairEnergy_eq_zero_of_lt_half hμ hμ1 hK2 hP g))
         (frechetVariance_nonneg uniformWeights_nonneg g)
     simp [h0, hμ1]
-  · refine runExpect_midpointRun_le_pow_mul (Φ := frechetVariance (uniformWeights V)) hμ ?_
+  · have hK : 0 < K := by linarith
+    refine runExpect_midpointRun_le_pow_mul (Φ := frechetVariance (uniformWeights V)) hμ ?_
       (fun g => ?_) f t
     · rw [sub_nonneg, div_le_one (by positivity)]
       linarith
