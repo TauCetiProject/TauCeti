@@ -33,7 +33,7 @@ open TauCeti.Real (logIntegral)
 
 private theorem abs_thetaAP_error_integral_le {q : ℕ} {a : ZMod q} {u x d C σ : ℝ}
     (hu : 1 < u) (hx : u ≤ x)
-    (h : ∀ t ∈ Icc u x, |thetaAP q a t - d * t| ≤ C * t ^ σ * Real.log t ^ 2) :
+    (h : ∀ t ∈ Ioo u x, |thetaAP q a t - d * t| ≤ C * t ^ σ * Real.log t ^ 2) :
     |∫ t in u..x, (thetaAP q a t - d * t) / (t * Real.log t ^ 2)| ≤
       C * (if σ = 0 then Real.log (x / u) else (x ^ σ - u ^ σ) / σ) := by
   have hu₀ := zero_lt_one.trans hu
@@ -42,13 +42,14 @@ private theorem abs_thetaAP_error_integral_le {q : ℕ} {a : ZMod q} {u x d C σ
     exact fun h0 ↦ hu₀.not_ge h0.1
   rw [← Real.norm_eq_abs]
   refine (intervalIntegral.norm_integral_le_of_norm_le hx (g := fun t ↦ C * t ^ (σ - 1))
-    (ae_of_all _ fun t ht ↦ ?_)
+    ?_
     ((intervalIntegral.intervalIntegrable_rpow (.inr hi)).const_mul C)).trans_eq ?_
-  · have ht₀ := hu₀.trans ht.1
+  · filter_upwards [volume.ae_ne x] with t hne ht
+    have ht₀ := hu₀.trans ht.1
     have hl := Real.log_pos (hu.trans ht.1)
     rw [Real.norm_eq_abs, abs_div, abs_of_pos (show 0 < t * Real.log t ^ 2 by positivity),
       div_le_iff₀ (by positivity)]
-    refine (h t ⟨ht.1.le, ht.2⟩).trans_eq ?_
+    refine (h t ⟨ht.1, ht.2.lt_of_ne hne⟩).trans_eq ?_
     rw [Real.rpow_sub_one ht₀.ne']
     field_simp
   · rw [intervalIntegral.integral_const_mul]
@@ -59,10 +60,10 @@ private theorem abs_thetaAP_error_integral_le {q : ℕ} {a : ZMod q} {u x d C σ
 
 /-- After subtracting the logarithmically weighted error, the remaining prime-count
 error is bounded by the initial discrepancy and an integral. The bound covers
-zero and negative exponents. -/
+zero and negative exponents. The error estimate is needed only in the open interval. -/
 theorem abs_primeCountAP_error_sub_thetaAP_error_div_log_le
     {q : ℕ} {a : ZMod q} {u x d C σ : ℝ} (hu : 1 < u) (hx : u ≤ x)
-    (h : ∀ t ∈ Icc u x, |thetaAP q a t - d * t| ≤ C * t ^ σ * Real.log t ^ 2) :
+    (h : ∀ t ∈ Ioo u x, |thetaAP q a t - d * t| ≤ C * t ^ σ * Real.log t ^ 2) :
     |(primeCountAP q a x : ℝ) - d * logIntegral x - (thetaAP q a x - d * x) / Real.log x| ≤
       |(primeCountAP q a u : ℝ) - d * logIntegral u - (thetaAP q a u - d * u) / Real.log u| +
         C * (if σ = 0 then Real.log (x / u) else (x ^ σ - u ^ σ) / σ) := by
@@ -91,8 +92,10 @@ theorem abs_primeCountAP_sub_mul_logIntegral_le_of_abs_thetaAP_sub_le
     (q := q) (a := a) (d := d) (C := C * x ^ σ) (σ := 0) hu hx (by
       intro t ht
       rw [Real.rpow_zero, mul_one]
-      exact (h t ht).trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
-        (Real.rpow_le_rpow ((zero_lt_one.trans hu).le.trans ht.1) ht.2 hσ) hC) (sq_nonneg _)))
+      exact (h t (Ioo_subset_Icc_self ht)).trans (mul_le_mul_of_nonneg_right
+        (mul_le_mul_of_nonneg_left
+          (Real.rpow_le_rpow ((zero_lt_one.trans hu).le.trans ht.1.le) ht.2.le hσ) hC)
+        (sq_nonneg _)))
   rw [ite_eq_left rfl, Real.log_div (zero_lt_one.trans hx₁).ne' (zero_lt_one.trans hu).ne'] at hi
   rw [abs_le] at hb hi ⊢
   have hlow : 0 ≤ C * x ^ σ * Real.log u := by positivity
@@ -115,11 +118,12 @@ theorem abs_primeCountAP_errors_le_of_abs_psiAP_sub_le
   have hx₁ := hu.trans_le hx
   have hθ (t : ℝ) (ht : t ∈ Icc u x) :
       |thetaAP q a t - d * t| ≤ (C + 4) * t ^ s * Real.log t ^ 2 :=
-    abs_thetaAP_sub_le_of_abs_psiAP_sub_le (hu.trans_le ht.1) (h t ht)
+    abs_thetaAP_sub_le_of_abs_psiAP_sub_le (hu.le.trans ht.1) (h t ht)
   constructor
   · rw [show 2 * C + 8 = 2 * (C + 4) by ring]
     exact abs_primeCountAP_sub_mul_logIntegral_le_of_abs_thetaAP_sub_le hu hx hp.le hθ
-  have ht := abs_primeCountAP_error_sub_thetaAP_error_div_log_le hu hx hθ
+  have ht := abs_primeCountAP_error_sub_thetaAP_error_div_log_le hu hx
+    (fun t h ↦ hθ t (Ioo_subset_Icc_self h))
   rw [ite_eq_right hp.ne'] at ht
   have hC : 0 ≤ C + 4 := by
     have hn := (abs_nonneg _).trans (hθ x ⟨hx, le_rfl⟩)
