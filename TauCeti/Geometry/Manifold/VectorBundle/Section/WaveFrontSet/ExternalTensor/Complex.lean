@@ -132,11 +132,7 @@ theorem mapCLM_externalTensorProduct_mapCLM_fiberSMulCLM_left {c : ℂ}
     (S : BundleDistribution I M F V 𝕜) (T : BundleDistribution J N F' W 𝕜) :
     mapCLM hψ ((mapCLM (contMDiff_fiberSMulCLM F V c) S).externalTensorProduct T) =
       mapCLM (contMDiff_fiberSMulCLM G U c) (mapCLM hψ (S.externalTensorProduct T)) := by
-  have key := externalTensorProduct_mapCLM_mapCLM (S := S) (T := T)
-    (contMDiff_fiberSMulCLM F V c)
-    (contMDiff_id_endomorphism (𝕜 := ℝ) (I := J) (n := ∞) (F₁ := F') (V := W))
-  rw [mapCLM_id] at key
-  rw [key, mapCLM_comp, mapCLM_comp]
+  rw [externalTensorProduct_mapCLM_left, mapCLM_comp, mapCLM_comp]
   refine mapCLM_congr _ _ (fun p ↦ ContinuousLinearMap.coe_injective <|
     ExternalTensor.linearMap_ext fun v w ↦ ?_) _
   rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
@@ -152,11 +148,7 @@ theorem mapCLM_externalTensorProduct_mapCLM_fiberSMulCLM_right {c : ℂ}
     (S : BundleDistribution I M F V 𝕜) (T : BundleDistribution J N F' W 𝕜) :
     mapCLM hψ (S.externalTensorProduct (mapCLM (contMDiff_fiberSMulCLM F' W c) T)) =
       mapCLM (contMDiff_fiberSMulCLM G U c) (mapCLM hψ (S.externalTensorProduct T)) := by
-  have key := externalTensorProduct_mapCLM_mapCLM (S := S) (T := T)
-    (contMDiff_id_endomorphism (𝕜 := ℝ) (I := I) (n := ∞) (F₁ := F) (V := V))
-    (contMDiff_fiberSMulCLM F' W c)
-  rw [mapCLM_id] at key
-  rw [key, mapCLM_comp, mapCLM_comp]
+  rw [externalTensorProduct_mapCLM_right, mapCLM_comp, mapCLM_comp]
   refine mapCLM_congr _ _ (fun p ↦ ContinuousLinearMap.coe_injective <|
     ExternalTensor.linearMap_ext fun v w ↦ ?_) _
   rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,

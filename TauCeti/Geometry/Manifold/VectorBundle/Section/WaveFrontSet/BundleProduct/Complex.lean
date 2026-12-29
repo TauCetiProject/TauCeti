@@ -188,10 +188,7 @@ theorem mapCLM_tensorToComplexCLM_mapCLM_fiberSMulCLM_left (h : NoOppositeCovect
         ((mapCLM (contMDiff_fiberSMulCLM F V c) S).bundleProduct T h') =
       mapCLM (contMDiff_fiberSMulCLM (ProjectiveTensor ℂ F F') (fun x ↦ V x ⊗[ℂ] W x) c)
         (mapCLM contMDiff_tensorToComplexCLM (S.bundleProduct T h)) := by
-  have key := bundleProduct_mapCLM_mapCLM h (contMDiff_fiberSMulCLM F V c)
-    (contMDiff_id_endomorphism (𝕜 := ℝ) (I := I) (n := ∞) (F₁ := F') (V := W))
-  simp only [mapCLM_id] at key
-  rw [key, mapCLM_comp, mapCLM_comp]
+  rw [bundleProduct_mapCLM_left h, mapCLM_comp, mapCLM_comp]
   exact mapCLM_congr _ _ (fun x ↦ ContinuousLinearMap.coe_injective <|
     TensorProduct.ext' fun v w ↦ by simp [TensorProduct.smul_tmul']) _
 
@@ -203,11 +200,7 @@ theorem mapCLM_tensorToComplexCLM_mapCLM_fiberSMulCLM_right (h : NoOppositeCovec
         (S.bundleProduct (mapCLM (contMDiff_fiberSMulCLM F' W c) T) h') =
       mapCLM (contMDiff_fiberSMulCLM (ProjectiveTensor ℂ F F') (fun x ↦ V x ⊗[ℂ] W x) c)
         (mapCLM contMDiff_tensorToComplexCLM (S.bundleProduct T h)) := by
-  have key := bundleProduct_mapCLM_mapCLM h
-    (contMDiff_id_endomorphism (𝕜 := ℝ) (I := I) (n := ∞) (F₁ := F) (V := V))
-    (contMDiff_fiberSMulCLM F' W c)
-  simp only [mapCLM_id] at key
-  rw [key, mapCLM_comp, mapCLM_comp]
+  rw [bundleProduct_mapCLM_right h, mapCLM_comp, mapCLM_comp]
   exact mapCLM_congr _ _ (fun x ↦ ContinuousLinearMap.coe_injective <|
     TensorProduct.ext' fun v w ↦ by simp) _
 
@@ -231,6 +224,15 @@ def bundleProductComplex
     BundleDistribution I M (ProjectiveTensor ℂ F F') (fun x ↦ V x ⊗[ℂ] W x) :=
   Complex.reCLM.postcompCompactConvergenceCLM _
     ((2⁻¹ : ℂ) • mapCLM contMDiff_tensorToComplexCLM (bundleProduct _ _ h))
+
+/-- The product depends only on the distributional sections, not on the proof that their
+complex-linear extensions have no opposite covectors: a rewriting rule for its factors. -/
+theorem bundleProductComplex_congr {S₁ : BundleDistribution I M F V}
+    {T₁ : BundleDistribution I M F' W} (hS : S = S₁) (hT : T = T₁)
+    (h : NoOppositeCovectors (extendComplexCLM S) (extendComplexCLM T)) :
+    S.bundleProductComplex T h = S₁.bundleProductComplex T₁ (hS ▸ hT ▸ h) := by
+  subst hS hT
+  rfl
 
 variable (h : NoOppositeCovectors (extendComplexCLM S) (extendComplexCLM T))
 

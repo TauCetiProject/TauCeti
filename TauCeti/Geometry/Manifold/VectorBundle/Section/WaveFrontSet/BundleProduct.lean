@@ -93,7 +93,9 @@ since contractions do not enlarge wave front sets.
   `TauCeti.BundleDistribution.eq_bundleProduct_iff`: `⟨S T, α ⊗ β⟩ = ⟨S, α⟩ ⟨T, β⟩`, and this
   characterizes `S T`.
 * `TauCeti.BundleDistribution.bundleProduct_mapCLM_mapCLM`: the product is natural in bundle maps,
-  `(A S) (B T) = (A ⊗ B) (S T)`.
+  `(A S) (B T) = (A ⊗ B) (S T)`, with the one-sided forms
+  `TauCeti.BundleDistribution.bundleProduct_mapCLM_left` and
+  `TauCeti.BundleDistribution.bundleProduct_mapCLM_right`.
 * `TauCeti.BundleDistribution.waveFrontSet_bundleProduct_subset`: Hörmander's bound for the wave
   front set of the product.
 * `TauCeti.BundleDistribution.waveFrontSet_bundleProduct_subset_productCone`: the wave front set
@@ -682,6 +684,40 @@ theorem bundleProduct_mapCLM_mapCLM
       ContinuousLinearMap.coe_injective <| TensorProduct.ext' fun v w ↦ by simp,
     mapCLM_bundleTensorCovector_bundleProduct]
   exact product_congr (mapCLM_comp hA hα S).symm (mapCLM_comp hB hβ T).symm _
+
+/-- **Naturality in the first factor**: for a smooth bundle map `A : V → V'`, the product `(A S) T`
+is `(A ⊗ id) (S T)`. -/
+theorem bundleProduct_mapCLM_left
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+    {V' : M → Type*} [TopologicalSpace (TotalSpace G V')]
+    [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)] [∀ x, TopologicalSpace (V' x)]
+    [∀ x, IsTopologicalAddGroup (V' x)] [∀ x, ContinuousSMul ℝ (V' x)]
+    [FiberBundle G V'] [VectorBundle ℝ G V'] [ContMDiffVectorBundle ∞ G V' I]
+    [∀ x, TopologicalSpace (V' x ⊗[ℝ] W x)] [∀ x, IsModuleTopology ℝ (V' x ⊗[ℝ] W x)]
+    {A : ∀ x, V x →L[ℝ] V' x}
+    (hA : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] V' x) x (A x))) :
+    (mapCLM hA S).bundleProduct T (h.mapCLM_left hA) =
+      mapCLM (contMDiff_bundleTensorMap hA contMDiff_id_endomorphism) (S.bundleProduct T h) := by
+  rw [← bundleProduct_mapCLM_mapCLM h hA contMDiff_id_endomorphism]
+  exact bundleProduct_congr rfl (mapCLM_id _ T).symm _
+
+/-- **Naturality in the second factor**: for a smooth bundle map `B : W → W'`, the product `S (B T)`
+is `(id ⊗ B) (S T)`. -/
+theorem bundleProduct_mapCLM_right
+    {G' : Type*} [NormedAddCommGroup G'] [NormedSpace ℝ G'] [FiniteDimensional ℝ G']
+    {W' : M → Type*} [TopologicalSpace (TotalSpace G' W')]
+    [∀ x, AddCommGroup (W' x)] [∀ x, Module ℝ (W' x)] [∀ x, TopologicalSpace (W' x)]
+    [∀ x, IsTopologicalAddGroup (W' x)] [∀ x, ContinuousSMul ℝ (W' x)]
+    [FiberBundle G' W'] [VectorBundle ℝ G' W'] [ContMDiffVectorBundle ∞ G' W' I]
+    [∀ x, TopologicalSpace (V x ⊗[ℝ] W' x)] [∀ x, IsModuleTopology ℝ (V x ⊗[ℝ] W' x)]
+    {B : ∀ x, W x →L[ℝ] W' x}
+    (hB : ContMDiff I (I.prod 𝓘(ℝ, F' →L[ℝ] G')) ∞
+      (fun x ↦ TotalSpace.mk' (F' →L[ℝ] G') (E := fun x ↦ W x →L[ℝ] W' x) x (B x))) :
+    S.bundleProduct (mapCLM hB T) (h.mapCLM_right hB) =
+      mapCLM (contMDiff_bundleTensorMap contMDiff_id_endomorphism hB) (S.bundleProduct T h) := by
+  rw [← bundleProduct_mapCLM_mapCLM h contMDiff_id_endomorphism hB]
+  exact bundleProduct_congr (mapCLM_id _ S).symm rfl _
 
 /-! ### Extension of the values and conjugation -/
 
