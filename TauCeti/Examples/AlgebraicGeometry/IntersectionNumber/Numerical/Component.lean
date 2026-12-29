@@ -12,7 +12,6 @@ public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Component
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Hyperplane
 import TauCeti.Algebra.DualNumber.Basic
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
-import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.GenericPoint
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
@@ -157,9 +156,7 @@ theorem exists_support_hyperplaneIdeal_eq_closure (hV : Module.finrank k V = 3) 
   · -- A line different from `V₊(v)` restricts to a Cartier divisor on it, which does not contain
     -- the generic point.
     have hC := isEffectiveCartier_comap_subschemeι_hyperplaneIdeal k hw
-    have htop := hC.stalkIdeal_eq_top_of_coheight_eq_zero (x := genericPoint I.subscheme)
-      (Order.coheight_eq_zero.mpr Scheme.isMax_genericPoint)
-    refine (Scheme.IdealSheafData.mem_support_iff_stalkIdeal_ne_top _ _).mp ?_ htop
+    refine hC.genericPoint_notMem_support ?_
     rw [← SetLike.mem_coe, Scheme.IdealSheafData.support_comap]
     exact hmem
   · rw [I.subschemeι.eulerIntersectionNumber_pullback_vanishingIdeal_closure_genericPoint k
