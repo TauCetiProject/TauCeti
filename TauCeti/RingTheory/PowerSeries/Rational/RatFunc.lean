@@ -33,8 +33,8 @@ rational series is rational whenever it is a power series.
   Laurent expansion at `0` of a rational function.
 * `PowerSeries.IsRational.coe_ratFunc`, `PowerSeries.IsRational.ratFunc_eq_iff`: the value of `f` is
   the unique rational function with Laurent expansion `f`.
-* `PowerSeries.IsRational.ratFunc_eq_div_iff`: the value of `f` is `P / Q` if and only if
-  `f * Q = P`.
+* `PowerSeries.IsRational.ratFunc_eq_div_iff`: for `Q ≠ 0`, the value of `f` is `P / Q` if and
+  only if `f * Q = P`.
 * `PowerSeries.IsRational.of_mul`, `PowerSeries.IsRational.ratFunc_eq_div_of_mul`: if `g ≠ 0` and
   `g * h` are rational, then `h` is rational, and its value is the quotient of their values.
 

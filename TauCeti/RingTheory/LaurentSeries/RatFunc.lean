@@ -35,9 +35,9 @@ Laurent-series expansion `LaurentSeries.expand K N` via the embedding `K(X) → 
 * `LaurentPolynomial.algebraMap_ratFunc_laurentEval`: Laurent evaluation followed by rational
   expansion agrees with the finite-support inclusion and coefficient extension.
 * `TauCeti.RatFunc.coe_C`: the Laurent expansion of `RatFunc.C c` is `HahnSeries.C c`.
-* `RatFunc.coe_eq_coe_div_iff`: a power series `f` is the expansion of `P / Q` exactly when
-  `Q * f = P`; `RatFunc.coe_eq_coe_iff_denom_mul_eq_num` is the case of the reduced fraction of a
-  rational function.
+* `RatFunc.coe_eq_coe_div_iff`: for `Q ≠ 0`, a power series `f` is the expansion of `P / Q` exactly
+  when `Q * f = P`; `RatFunc.coe_eq_coe_iff_denom_mul_eq_num` is the case of the reduced fraction of
+  a rational function.
 * `RatFunc.leadingCoeffAtZero`: writing a nonzero `f ∈ K(X)` as `f = X ^ a · u` with `u` regular
   and nonzero at `0`, the value `u(0)`, read off the Laurent expansion, as a monoid-with-zero hom.
   `RatFunc.units_map_leadingCoeffAtZero_of_eq_C_mul_X_zpow` computes it on units `c X ^ n`. The
