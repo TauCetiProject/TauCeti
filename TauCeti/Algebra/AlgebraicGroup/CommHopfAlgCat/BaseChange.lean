@@ -241,6 +241,15 @@ theorem baseChangeAction_asIso_inv (ρ : Θ →* Aut H) (θ : Θ) :
     (baseChangeAction K ρ θ).asIso.inv = baseChangeMap (ρ θ).asIso.inv :=
   (rfl)
 
+/-- The base change of an equivariant morphism is equivariant. -/
+theorem baseChangeAction_comp_baseChangeMap {L : _root_.CommHopfAlgCat.{v} k} {Θ' : Type*}
+    [Monoid Θ'] {ρ : Θ →* Aut H} {ρ' : Θ' →* Aut L} {φ : L ⟶ H} {θ : Θ} {θ' : Θ'}
+    (h : (ρ' θ').asIso.hom ≫ φ = φ ≫ (ρ θ).asIso.hom) :
+    (baseChangeAction K ρ' θ').asIso.hom ≫ baseChangeMap (K := K) φ =
+      baseChangeMap (K := K) φ ≫ (baseChangeAction K ρ θ).asIso.hom := by
+  rw [baseChangeAction_asIso_hom, baseChangeAction_asIso_hom, ← baseChangeMap_comp, h,
+    baseChangeMap_comp]
+
 /-- If `H` is flat over `k` and `k` embeds into `K`, then `θ` acts on `H` and on its base change by
 automorphisms of the same order. -/
 theorem orderOf_baseChangeAction [Module.Flat k H] (hK : Function.Injective (algebraMap k K))

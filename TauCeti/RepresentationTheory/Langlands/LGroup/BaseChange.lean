@@ -26,6 +26,10 @@ group over `E`.
 
 ## Main results
 
+* `TauCeti.Langlands.LGroup.baseChangeMulEquiv_map`, `TauCeti.Langlands.LGroup.baseChange_map` and
+  `TauCeti.Langlands.LGroup.baseChangeMulEquiv_mapValue`: naturality in the affine group, in `W` and
+  in the coefficients.
+
 Let `k` and `K` be fields, `K` perfect, and `G` of finite type.
 
 * `TauCeti.Langlands.LGroup.isSemisimple_baseChangeMulEquiv_iff`: semisimplicity of an element does
@@ -101,6 +105,26 @@ theorem baseChangeMulEquiv_symm_inr (w : W) :
     (baseChangeMulEquiv σ K R).symm (inr w) = inr w :=
   SemidirectProduct.ext (by simp) (by simp)
 
+/-- The isomorphism of L-groups is natural in the affine group and in `W`. -/
+theorem baseChangeMulEquiv_map {H' : _root_.CommHopfAlgCat.{u} k} {W' : Type*} [Group W']
+    {σ' : W' →* Aut H'} (φ : H' ⟶ H) (f : W →* W')
+    (h : ∀ w, (σ' (f w)).asIso.hom ≫ φ = φ ≫ (σ w).asIso.hom) (x : LGroup σ R) :
+    baseChangeMulEquiv σ' K R (map φ f h R x) =
+      map (baseChangeMap (K := K) φ) f (fun w ↦ baseChangeAction_comp_baseChangeMap (h w)) R
+        (baseChangeMulEquiv σ K R x) := by
+  refine SemidirectProduct.ext ?_ (by simp)
+  rw [baseChangeMulEquiv_left, map_left, map_left, baseChangeMulEquiv_left, hom_baseChangeMap,
+    BialgHom.baseChangePointsMulEquiv_mapDomain]
+
+/-- The isomorphism of L-groups is natural in the `K`-algebra of coefficients. -/
+theorem baseChangeMulEquiv_mapValue {S : Type*} [CommRing S] [Algebra k S] [Algebra K S]
+    [IsScalarTower k K S] (f : R →ₐ[K] S) (x : LGroup σ R) :
+    baseChangeMulEquiv σ K S (mapValue σ (f.restrictScalars k) x) =
+      mapValue (baseChangeAction K σ) f (baseChangeMulEquiv σ K R x) := by
+  refine SemidirectProduct.ext ?_ (by simp)
+  rw [baseChangeMulEquiv_left, mapValue_left, mapValue_left, baseChangeMulEquiv_left,
+    AlgHom.mapValue_baseChangePointsMulEquiv]
+
 section Topology
 
 variable [TopologicalSpace W] [TopologicalSpace R] [IsTopologicalSemiring R]
@@ -147,6 +171,15 @@ theorem baseChange_inl (g : WithConv (H →ₐ[k] k)) :
 @[simp]
 theorem baseChange_inr (w : W) : baseChange σ K (inr w) = inr w :=
   SemidirectProduct.ext (by simp) (by simp)
+
+/-- Base change of the L-group is natural in the affine group and in `W`. -/
+theorem baseChange_map {H' : _root_.CommHopfAlgCat.{u} k} {W' : Type*} [Group W']
+    {σ' : W' →* Aut H'} (φ : H' ⟶ H) (f : W →* W')
+    (h : ∀ w, (σ' (f w)).asIso.hom ≫ φ = φ ≫ (σ w).asIso.hom) (x : LGroup σ k) :
+    baseChange σ' K (map φ f h k x) =
+      map (baseChangeMap (K := K) φ) f (fun w ↦ baseChangeAction_comp_baseChangeMap (h w)) K
+        (baseChange σ K x) := by
+  rw [baseChange_apply, mapValue_map, baseChangeMulEquiv_map, baseChange_apply]
 
 @[fun_prop]
 theorem continuous_baseChange [TopologicalSpace W] [TopologicalSpace k] [TopologicalSpace K]

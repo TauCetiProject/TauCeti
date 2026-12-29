@@ -94,6 +94,28 @@ theorem baseChange_id : (LHom.id σ).baseChange E' = LHom.id (baseChangeAction E
   · rw [baseChange_cocycle_apply, id_cocycle, id_cocycle, CrossedCocycle.one_apply,
       CrossedCocycle.one_apply, map_one]
 
+/-- The base change of an equivariant homomorphism, as L-homomorphisms. -/
+@[simp]
+theorem baseChange_ofEquivariant (f : B ⟶ A)
+    (hf : ∀ w, (τ w).asIso.hom ≫ f = f ≫ (σ w).asIso.hom) :
+    (ofEquivariant f hf).baseChange E' = ofEquivariant (baseChangeMap (K := E') f)
+      (fun w ↦ baseChangeAction_comp_baseChangeMap (hf w)) :=
+  LHom.ext (by rw [baseChange_hom, ofEquivariant_hom, ofEquivariant_hom]) <|
+    CrossedCocycle.ext fun w ↦ by
+      rw [baseChange_cocycle_apply, ofEquivariant_cocycle, ofEquivariant_cocycle,
+        CrossedCocycle.one_apply, CrossedCocycle.one_apply, map_one]
+
+/-- The base change of the L-homomorphism of a crossed cocycle is given by the base change of the
+values. -/
+@[simp]
+theorem baseChange_ofCocycle (a : CrossedCocycle (pointsAction τ E)) (ha : Continuous a) :
+    (ofCocycle σ a ha).baseChange E' = ofCocycle (baseChangeAction E' σ)
+      (a.map (AlgHom.pointsBaseChange E') (pointsBaseChange_pointsAction τ))
+      (CrossedCocycle.continuous_map _ ha AlgHom.continuous_pointsBaseChange) :=
+  LHom.ext (by rw [baseChange_hom, ofCocycle_hom, ofCocycle_hom, baseChangeMap_unit_comp_counit]) <|
+    CrossedCocycle.ext fun w ↦ by
+      rw [baseChange_cocycle_apply, ofCocycle_cocycle, ofCocycle_cocycle, CrossedCocycle.map_apply]
+
 /-- Base change is compatible with composition. -/
 @[simp]
 theorem baseChange_comp [IsTopologicalSemiring E] (ψ : LHom τ υ) (φ : LHom σ τ) :

@@ -34,9 +34,12 @@ semisimple only if `y` is.
 
 In characteristic `p` the notion depends on the finite form. For example, let `W` act trivially and
 map onto a group `Q` of order `p`. Then `(1, w)` is semisimple, but its image in `G ⋊ Q` has order
-`p` if `w` is not trivial in `Q`, and is not semisimple. So the results on an element `(g, w)`
-assume that the order of the image of `w` in the finite group is nonzero in `K`, which holds
-automatically in characteristic zero. If the order of `σ(W)` is nonzero in `K`, then this holds for
+`p` if `w` is not trivial in `Q`, and is not semisimple. For the finite group `σ(W)` the order of
+the image of `w` is nonzero in `K` if `(g, w)` is semisimple
+(`IsSemisimple.natCast_orderOf_apply_right_ne_zero`). The criteria for `(g, w)`, the comparison with
+another finite form and the results on homomorphisms to another L-group assume that the order of the
+image of `w` in the finite group concerned is nonzero in `K`. This holds automatically in
+characteristic zero. If the order of `σ(W)` is nonzero in `K`, then this holds for
 the image of every `w` in `σ(W)`, by `isSemisimple_inr` and `isSemisimple_inr_iff`.
 
 ## Main definitions
@@ -61,7 +64,8 @@ the image of every `w` in `σ(W)`, by `isSemisimple_inr` and `isSemisimple_inr_i
   is a torus.
 * `TauCeti.Langlands.LGroup.IsSemisimple.map` and
   `TauCeti.Langlands.LGroup.isSemisimple_map_iff_of_surjective`: homomorphisms of L-groups preserve
-  semisimple elements, and closed immersions detect them.
+  semisimple elements, and closed immersions detect them, if `K` is perfect and `f w` acts on `G'`
+  with order nonzero in `K`.
 * `TauCeti.Langlands.LGroup.IsSemisimple.natCast_orderOf_apply_right_ne_zero`: if `(g, w)` is
   semisimple, then `w` acts on `G` with order nonzero in `K`.
 * `TauCeti.Langlands.LGroup.IsSemisimple.mapValue`: change of coefficients preserves semisimple

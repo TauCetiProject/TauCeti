@@ -25,11 +25,12 @@ homomorphism `f : G₁ → G₂` of affine groups over `E` and a continuous cros
 
 for all `w ∈ W`, as homomorphisms of affine groups. Its *point homomorphism* is the continuous
 homomorphism `(g, w) ↦ (f(g) a(w), w)` of L-groups over `W`. The homomorphism `f` is part of the
-data, because over a finite field it is not determined by the point homomorphism.
+data, because over a finite field it need not be determined by the point homomorphism.
 
 The equivariant homomorphisms of affine groups are the L-homomorphisms with trivial cocycle, and
 their point homomorphisms are the homomorphisms `TauCeti.Langlands.LGroup.map`. The cocycle is not
-redundant: the L-homomorphisms from the trivial group are the continuous crossed cocycles.
+redundant: the L-homomorphisms `(1, a)` with trivial homomorphism of affine groups are given by the
+continuous crossed cocycles `a`.
 
 Only the actions of `W` on the two affine groups are used. The groups need not be reductive or of
 finite type. The points of `G₂` act on L-homomorphisms by conjugation. For this the function
@@ -196,6 +197,12 @@ theorem pointHom_ofEquivariant_apply [IsTopologicalSemiring E] (f : B ⟶ A)
     (ofEquivariant f hf).pointHom x = LGroup.map f (.id W) hf E x :=
   SemidirectProduct.ext (by simp) (by simp)
 
+/-- An L-homomorphism with trivial cocycle is the L-homomorphism of an equivariant homomorphism. -/
+theorem exists_ofEquivariant_eq {φ : LHom σ τ} (h : φ.cocycle = 1) :
+    ∃ hf, ofEquivariant φ.hom hf = φ :=
+  ⟨fun w ↦ by simpa [h] using φ.cocycle_smul w⁻¹, LHom.ext (ofEquivariant_hom ..) <| by
+    rw [ofEquivariant_cocycle, h]⟩
+
 /-- A continuous crossed cocycle `a` gives the L-homomorphism `(1, a)`, whose homomorphism of affine
 groups is trivial. -/
 def ofCocycle (σ : W →* Aut A) (a : CrossedCocycle (pointsAction τ E)) (ha : Continuous a) :
@@ -229,6 +236,13 @@ theorem pointHom_ofCocycle_apply [IsTopologicalSemiring E] (a : CrossedCocycle (
     (ofCocycle σ a ha).pointHom x = ⟨a x.right, x.right⟩ := by
   rw [pointHom_apply, ofCocycle_hom, ofCocycle_cocycle, _root_.CommHopfAlgCat.hom_ofHom,
     BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom, one_mul]
+
+/-- An L-homomorphism with trivial homomorphism of affine groups is the L-homomorphism of its
+crossed cocycle. -/
+theorem ofCocycle_cocycle_eq {φ : LHom σ τ} (h : φ.hom = CommHopfAlgCat.ofHom
+    ((Bialgebra.unitBialgHom E A).comp (Bialgebra.counitBialgHom E B))) :
+    ofCocycle σ φ.cocycle φ.continuous_cocycle = φ :=
+  LHom.ext (by rw [ofCocycle_hom, h]) (ofCocycle_cocycle ..)
 
 /-! ### Identity and composition -/
 
@@ -298,6 +312,15 @@ theorem id_comp (φ : LHom σ τ) : (LHom.id τ).comp φ = φ :=
 theorem comp_assoc (χ : LHom υ ω) (ψ : LHom τ υ) (φ : LHom σ τ) :
     (χ.comp ψ).comp φ = χ.comp (ψ.comp φ) :=
   ext_of_pointHom (by simp) (by ext x : 1; simp)
+
+/-- The composite of equivariant homomorphisms, as L-homomorphisms. -/
+@[simp]
+theorem ofEquivariant_comp_ofEquivariant (g : C ⟶ B)
+    (hg : ∀ w, (υ w).asIso.hom ≫ g = g ≫ (τ w).asIso.hom) (f : B ⟶ A)
+    (hf : ∀ w, (τ w).asIso.hom ≫ f = f ≫ (σ w).asIso.hom) :
+    (ofEquivariant g hg).comp (ofEquivariant f hf) =
+      ofEquivariant (g ≫ f) (fun w ↦ by rw [reassoc_of% hg w, hf w, Category.assoc]) :=
+  LHom.ext (by simp) (CrossedCocycle.ext fun _ ↦ by simp [-BialgHom.mapDomain_apply])
 
 /-! ### Conjugation -/
 
@@ -411,33 +434,55 @@ theorem map_pointHom_comap_apply [IsTopologicalSemiring E] (φ : LHom σ τ) (ι
 
 @[simp]
 theorem comap_id (φ : LHom σ τ) : φ.comap (ContinuousMonoidHom.id W) = φ :=
-  LHom.ext rfl <| CrossedCocycle.ext fun _ ↦ comap_cocycle_apply ..
+  -- The actions `σ.comp id` and `σ` agree only by definition, so the lemmas are given as terms.
+  LHom.ext (comap_hom ..) <| CrossedCocycle.ext fun _ ↦ comap_cocycle_apply ..
 
 @[simp]
 theorem comap_comap (φ : LHom σ τ) (ι : W' →ₜ* W) (κ : W'' →ₜ* W') :
     (φ.comap ι).comap κ = φ.comap (ι.comp κ) :=
-  LHom.ext rfl <| CrossedCocycle.ext fun w ↦
-    (comap_cocycle_apply _ κ w).trans <|
+  -- The actions `(σ.comp ι).comp κ` and `σ.comp (ι.comp κ)` agree only by definition, so the lemmas
+  -- are given as terms.
+  LHom.ext (((comap_hom _ κ).trans (comap_hom φ ι)).trans (comap_hom φ (ι.comp κ)).symm) <|
+    CrossedCocycle.ext fun w ↦ (comap_cocycle_apply _ κ w).trans <|
       (comap_cocycle_apply φ ι (κ w)).trans (comap_cocycle_apply φ (ι.comp κ) w).symm
+
+/-- The pull-back of an equivariant homomorphism is the same homomorphism. -/
+@[simp]
+theorem ofEquivariant_comap (f : B ⟶ A) (hf : ∀ w, (τ w).asIso.hom ≫ f = f ≫ (σ w).asIso.hom)
+    (ι : W' →ₜ* W) :
+    (ofEquivariant f hf).comap ι = ofEquivariant f (fun w ↦ by simpa using hf (ι w)) :=
+  LHom.ext (by rw [comap_hom, ofEquivariant_hom, ofEquivariant_hom]) <|
+    CrossedCocycle.ext fun _ ↦ by simp
+
+/-- The pull-back of the L-homomorphism of a crossed cocycle is given by its restriction. -/
+@[simp]
+theorem ofCocycle_comap (a : CrossedCocycle (pointsAction τ E)) (ha : Continuous a)
+    (ι : W' →ₜ* W) :
+    (ofCocycle σ a ha).comap ι = ofCocycle (σ.comp (ι : W' →* W))
+      (a.comapOfEq ι (pointsAction_comp τ _ E).symm)
+      ((ha.comp ι.continuous_toFun).congr fun w ↦ (a.comapOfEq_apply _ _ w).symm) :=
+  LHom.ext (by rw [comap_hom, ofCocycle_hom, ofCocycle_hom]) <| CrossedCocycle.ext fun _ ↦ by simp
 
 /-- The pull-back of the identity is the identity. -/
 @[simp]
 theorem id_comap (σ : W →* Aut A) (ι : W' →ₜ* W) :
     (LHom.id σ).comap ι = LHom.id (σ.comp (ι : W' →* W)) :=
-  LHom.ext rfl <| CrossedCocycle.ext fun _ ↦ by simp
+  LHom.ext (by rw [comap_hom, id_hom, id_hom]) <| CrossedCocycle.ext fun _ ↦ by simp
 
 /-- Pull-back is compatible with composition. -/
 @[simp]
 theorem comp_comap [IsTopologicalSemiring E] (ψ : LHom τ υ) (φ : LHom σ τ) (ι : W' →ₜ* W) :
     (ψ.comp φ).comap ι = (ψ.comap ι).comp (φ.comap ι) :=
-  LHom.ext rfl <| CrossedCocycle.ext fun _ ↦ by simp
+  LHom.ext (by rw [comap_hom, comp_hom, comp_hom, comap_hom, comap_hom]) <|
+    CrossedCocycle.ext fun _ ↦ by simp
 
 /-- Pull-back is compatible with conjugation. -/
 @[simp]
 theorem comap_smul [IsTopologicalSemiring E] [SeparatelyContinuousMul (LGroup τ E)]
     (g : WithConv (B →ₐ[E] E)) (φ : LHom σ τ) (ι : W' →ₜ* W)
     [SeparatelyContinuousMul (LGroup (τ.comp (ι : W' →* W)) E)] : (g • φ).comap ι = g • φ.comap ι :=
-  LHom.ext rfl <| CrossedCocycle.ext fun _ ↦ by simp [pointsAction_comp]
+  LHom.ext (by rw [comap_hom, smul_hom, smul_hom, comap_hom]) <|
+    CrossedCocycle.ext fun _ ↦ by simp [pointsAction_comp]
 
 /-- **Inflation is injective.** If `ι : W' → W` has dense range and `E` is Hausdorff, then an
 L-homomorphism is determined by its pull-back along `ι`. The Weil group of a local or global field
