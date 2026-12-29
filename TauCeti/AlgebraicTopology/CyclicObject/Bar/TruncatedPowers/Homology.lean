@@ -16,9 +16,8 @@ import TauCeti.Algebra.Homology.ComplexShape.Basic
 
 Let `Π_e = {0, 1, x, …, x ^ (e - 1)}` be the pointed monoid of truncated powers, with `e ≥ 1`, and
 let `B^cy(Π_e; s)` be the part of its reduced cyclic bar construction formed by the tuples whose
-exponents have sum `s`. This file computes the reduced homology of `B^cy(Π_e; s)` over a ring `k`
-for `s ≥ 1`. The ring is assumed to be commutative only for the `e`-torsion below. Let
-`d = ⌊(s - 1) / e⌋`.
+exponents have sum `s`. This file computes the reduced homology of `B^cy(Π_e; s)` over a ring `k`,
+which need not be commutative, for `s ≥ 1`. Let `d = ⌊(s - 1) / e⌋`.
 
 * If `e` does not divide `s`, so that `s = d e + i` with `0 < i < e`, the homology is `k` in the
   degrees `2 d` and `2 d + 1`, and zero in the other degrees.
@@ -54,6 +53,8 @@ map `J`, which is a section of `S` for `e > 1`, until the degree is zero or one.
 * `TauCeti.TruncatedPowerMonoid.degreePartSuccMulHomologyOddEquiv`,
   `TauCeti.TruncatedPowerMonoid.degreePartSuccMulHomologyEvenEquiv`: the homology of
   `B^cy(Π_e; (d + 1) e)` in the degrees `2 d + 1` and `2 d + 2`.
+* `TauCeti.TruncatedPowerMonoid.degreePartSuccMulHomologyEvenEquivTorsionBy`: the latter, for
+  commutative `k`, in terms of `Submodule.torsionBy`.
 
 ## Main results
 
@@ -622,25 +623,25 @@ private lemma d_smul_evenChain_succ (m : ℕ) (a : k) :
   rw [zero_add, ← Nat.cast_smul_eq_nsmul k, smul_smul]
 
 /-- The coefficient of a cycle of degree `2 m + 2` and weight `(m + 1) e` is killed by `e`. -/
-private lemma mul_evenCoeff_eq_zero [NeZero e] (m : ℕ) {z : (barChains k e).X (2 * m + 2)}
+private lemma evenCoeff_mul_eq_zero [NeZero e] (m : ℕ) {z : (barChains k e).X (2 * m + 2)}
     (hz : z ∈ weightChains k (2 * m + 2) degree ((m + 1) * e))
     (hd : (barChains k e).d (2 * m + 2) (2 * m + 1) z = 0) :
-    (e : k) * evenCoeff k e (m + 1) 0 z = 0 := by
+    evenCoeff k e (m + 1) 0 z * (e : k) = 0 := by
   rcases (Nat.one_le_iff_ne_zero.2 (NeZero.ne e)).eq_or_lt with he | he
   · -- For `e = 1` there are no chains of positive weight.
     have hz₀ : z = 0 := (Submodule.mem_bot k).1 <| (weightChains_le_iff (Z := ⊥)).2
       (fun x _ hx ↦ absurd hx (by
         rw [Finset.sum_eq_zero fun i _ ↦ Nat.lt_one_iff.1 (he ▸ degree_lt (x i))]
         exact (Nat.mul_ne_zero m.succ_ne_zero (NeZero.ne e)).symm)) hz
-    rw [hz₀, map_zero, mul_zero]
+    rw [hz₀, map_zero, zero_mul]
   obtain ⟨w, hw⟩ := exists_eq_even_add_d (m + 1) 0 hz hd
   have h : (evenCoeff k e (m + 1) 0 z * e) • oddChain k e m e = 0 := by
     refine (d_smul_evenChain_succ k m _).symm.trans (.trans ?_ hd)
     refine .trans (.trans ?_ (map_add _ _ _).symm) (congrArg _ hw).symm
     exact (add_eq_left.2 (HomologicalComplex.d_comp_d_apply _ _ _ _ w)).symm
   have h' := congrArg (oddCoeff k e m e) h
-  rwa [map_smul, oddCoeff_oddChain he m (NeZero.ne e) le_rfl, map_zero, smul_eq_mul, mul_one,
-    ← (Nat.cast_commute e _).eq] at h'
+  rwa [map_smul, oddCoeff_oddChain he m (NeZero.ne e) le_rfl, map_zero, smul_eq_mul, mul_one]
+    at h'
 
 /-- The reduced homology of `B^cy(Π_e; (d + 1) e)` vanishes in the degrees other than `2 d + 1` and
 `2 d + 2`. -/
@@ -698,36 +699,29 @@ lemma degreePartSuccMulHomologyOddEquiv_moduleCatKerHomologyClass
         (oddCoeff k e d e ((weightPartChainι k degree ((d + 1) * e)).f (2 * d + 1) z)) :=
   coe_weightPartHomologyEquiv_moduleCatKerHomologyClass ..
 
-end Homology
-
-end Ring
-
-section CommRing
-
-variable (k : Type u) [CommRing k] {e d : ℕ} [NeZero e]
-
 /-- **The homology in degree `2 d + 2`, for weights divisible by `e`.** The reduced homology of
-`B^cy(Π_e; (d + 1) e)` in degree `2 d + 2` is the `e`-torsion of `k`. -/
+`B^cy(Π_e; (d + 1) e)` in degree `2 d + 2` is the `e`-torsion of `k`, the kernel of the
+multiplication by `e`. For commutative `k` see `degreePartSuccMulHomologyEvenEquivTorsionBy`. -/
 def degreePartSuccMulHomologyEvenEquiv :
     (SimplicialObject.reducedHomology k (2 * d + 2)).obj
       ((ConnesCyclicObject.toSimplicial _).obj (degreePart.{u} e ((d + 1) * e))) ≃ₗ[k]
-        Submodule.torsionBy k k (e : k) :=
+        LinearMap.ker (LinearMap.mulRight k (e : k)) :=
   weightPartHomologyEquiv (evenCoeff k e (d + 1) 0) _ (fun y _ ↦ evenCoeff_d (d + 1) 0 y)
     (fun a ↦ by
-      rw [Submodule.mem_torsionBy_iff, smul_eq_mul]
+      rw [LinearMap.mem_ker, LinearMap.mulRight_apply]
       refine ⟨fun ha ↦ ?_, ?_⟩
       · rcases (Nat.one_le_iff_ne_zero.2 (NeZero.ne e)).eq_or_lt with he | he
-        · rw [← he, Nat.cast_one, one_mul] at ha
+        · rw [← he, Nat.cast_one, mul_one] at ha
           exact ⟨0, zero_mem _, map_zero _, (map_zero _).trans ha.symm⟩
         · refine ⟨a • evenChain k e (d + 1) 0,
             Submodule.smul_mem _ _ (evenChain_mem_weightChains (d + 1) 0), ?_, ?_⟩
           · rw [ChainComplex.next_nat]
-            exact (d_smul_evenChain_succ k d a).trans (by rw [mul_comm a, ha, zero_smul])
+            exact (d_smul_evenChain_succ k d a).trans (by rw [ha, zero_smul])
           · exact (map_smul _ _ _).trans (by
               rw [evenCoeff_evenChain he (d + 1) (Nat.pos_of_neZero e), smul_eq_mul, mul_one])
       · rintro ⟨z, hz, hd, rfl⟩
         rw [ChainComplex.next_nat] at hd
-        exact mul_evenCoeff_eq_zero k d hz hd)
+        exact evenCoeff_mul_eq_zero k d hz hd)
     (fun z hz hd h ↦ by
       rw [ChainComplex.next_nat] at hd
       obtain ⟨w, hw⟩ := exists_eq_even_add_d (d + 1) 0 hz hd
@@ -744,6 +738,34 @@ lemma coe_degreePartSuccMulHomologyEvenEquiv_moduleCatKerHomologyClass
       k) =
         evenCoeff k e (d + 1) 0 ((weightPartChainι k degree ((d + 1) * e)).f (2 * d + 2) z) :=
   coe_weightPartHomologyEquiv_moduleCatKerHomologyClass ..
+
+end Homology
+
+end Ring
+
+section CommRing
+
+variable (k : Type u) [CommRing k] {e d : ℕ} [NeZero e]
+
+/-- **The homology in degree `2 d + 2`, for weights divisible by `e` and commutative coefficients.**
+The equivalence `degreePartSuccMulHomologyEvenEquiv` with the `e`-torsion of `k` written as
+`Submodule.torsionBy`. -/
+def degreePartSuccMulHomologyEvenEquivTorsionBy :
+    (SimplicialObject.reducedHomology k (2 * d + 2)).obj
+      ((ConnesCyclicObject.toSimplicial _).obj (degreePart.{u} e ((d + 1) * e))) ≃ₗ[k]
+        Submodule.torsionBy k k (e : k) :=
+  degreePartSuccMulHomologyEvenEquiv k ≪≫ₗ
+    LinearEquiv.ofEq _ _ (Submodule.ext fun a ↦ by simp [mul_comm a])
+
+/-- The equivalences `degreePartSuccMulHomologyEvenEquivTorsionBy` and
+`degreePartSuccMulHomologyEvenEquiv` have the same values in `k`. This is not a `simp` lemma, since
+`simp` unfolds the homology module on the left-hand side. -/
+lemma coe_degreePartSuccMulHomologyEvenEquivTorsionBy
+    (c : (SimplicialObject.reducedHomology k (2 * d + 2)).obj
+      ((ConnesCyclicObject.toSimplicial _).obj (degreePart.{u} e ((d + 1) * e)))) :
+    (degreePartSuccMulHomologyEvenEquivTorsionBy k c : k) =
+      degreePartSuccMulHomologyEvenEquiv k c :=
+  (rfl)
 
 end CommRing
 

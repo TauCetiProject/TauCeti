@@ -113,15 +113,15 @@ lemma chainCons_cons_cons_zero (y u : P) (R : Fin n → P) :
     chainCons k y (Fin.cons u (Fin.cons 0 R : Fin (n + 1) → P) : Fin (n + 2) → P) = 0 :=
   chainMk_eq_zero 2 rfl
 
+/-- Semilinear maps out of the reduced chains of `B^cy(P)` agree if they agree on the generators. -/
+lemma chain_hom_ext {S M : Type*} [Semiring S] {σ : k →+* S} [AddCommMonoid M] [Module S M]
+    {f g : (chainComplex k P).X n →ₛₗ[σ] M} (h : ∀ x, f (chainMk k x) = g (chainMk k x)) : f = g :=
+  LinearMap.ext_on_range (span_range_reducedFreeMk k ((reducedCyclicBar P).obj (op (.mk n))))
+    (mk_surjective.forall.2 h)
+
 section Desc
 
 variable {M : Type*} [AddCommGroup M] [Module k M]
-
-/-- Linear maps out of the reduced chains of `B^cy(P)` agree if they agree on the generators. -/
-lemma chain_hom_ext {f g : (chainComplex k P).X n →ₗ[k] M}
-    (h : ∀ x, f (chainMk k x) = g (chainMk k x)) : f = g :=
-  LinearMap.ext_on_range (span_range_reducedFreeMk k ((reducedCyclicBar P).obj (op (.mk n))))
-    (mk_surjective.forall.2 h)
 
 /-- The linear map out of the reduced chains of `B^cy(P)` with given values on the generators, for a
 function on tuples which vanishes if some entry does. As for `Pointed.smashPow.lift`, the hypothesis
