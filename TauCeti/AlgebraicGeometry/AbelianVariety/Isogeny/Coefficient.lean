@@ -10,14 +10,19 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.QuasiInverse
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.AlgebraicGeometry.AbelianVariety.Dimension.Zero
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Criteria
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Image
 
 /-!
 # Inverting isogenies of abelian varieties with coefficients
 
 An isogeny of abelian varieties becomes an isomorphism with coefficients in any commutative
-ring in which its rank at the target identity is a unit. Every isogeny becomes an isomorphism with
-rational coefficients, so an isogeny `f : A ⟶ B` identifies the rational endomorphism algebras
+ring in which its rank at the target identity is a unit. In particular, every isogeny becomes
+an isomorphism with rational coefficients. Conversely, a homomorphism that becomes an isomorphism
+with rational coefficients is an isogeny
+(`AbelianVariety.isIso_rat_coefficientFunctor_map_iff_isIsogeny`).
+
+An isogeny `f : A ⟶ B` therefore identifies the rational endomorphism algebras
 (`AbelianVariety.IsIsogeny.end0AlgEquiv`, the rational case of
 `AbelianVariety.coefficientEndAlgEquiv`): the image of `α` is the rational endomorphism `β` of `B`
 with `α ≫ f = f ≫ β` (`AbelianVariety.IsIsogeny.intertwines_iff_end0AlgEquiv_eq` in
@@ -73,6 +78,17 @@ theorem IsIsogeny.isIso_coefficientFunctor_map (R : Type v) [CommRing R] [Algebr
   have hpos : 0 < F.finrank B.zeroPoint :=
     F.one_le_finrank_iff_surjective.mpr hf.surjective B.zeroPoint
   exact hf.isIso_coefficientFunctor_map_of_isUnit_finrank R (isUnit_natCast_of_ne_zero ℚ hpos.ne')
+
+/-- An integral homomorphism becomes an isomorphism with rational coefficients exactly when it is
+an isogeny. -/
+theorem isIso_rat_coefficientFunctor_map_iff_isIsogeny (f : A ⟶ B) :
+    IsIso ((coefficientFunctor ℚ).map f) ↔ IsIsogeny f := by
+  refine ⟨fun h ↦ ?_, fun hf ↦ hf.isIso_coefficientFunctor_map ℚ⟩
+  obtain ⟨n, g, hn, hA, hB⟩ := (isIso_rat_coefficientFunctor_map_iff f).mp h
+  -- One of the two composites `f ≫ g = [n]` and `g ≫ f = [n]` passes through the smaller variety.
+  rcases le_total B.dim A.dim with hdim | hdim
+  · exact ((isIsogeny_comp_iff f g hdim).mp (by rw [hA]; exact isIsogeny_mulBy A hn)).1
+  · exact ((isIsogeny_comp_iff g f hdim).mp (by rw [hB]; exact isIsogeny_mulBy B hn)).2
 
 /-- **An isogeny identifies the rational endomorphism algebras**: it becomes an isomorphism with
 rational coefficients, and conjugation by that isomorphism is an algebra equivalence
