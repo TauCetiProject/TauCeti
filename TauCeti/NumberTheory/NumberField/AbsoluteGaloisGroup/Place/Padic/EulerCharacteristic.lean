@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.E
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.ArtinMap
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.Card.Basic
-import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
+import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Subgroup
 import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 import TauCeti.Topology.Algebra.GroupAction.InternalHom.FixedPoints
 
