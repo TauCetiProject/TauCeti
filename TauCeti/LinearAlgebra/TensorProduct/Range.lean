@@ -43,6 +43,8 @@ of the same rank, hence bijective.
   canonical image belongs to the extended submodule, for a faithfully flat coefficient algebra.
 * `LinearMap.one_tmul_mem_range_baseChange_iff`: a vector belongs to a range exactly when its
   canonical image belongs to the extended range, for a faithfully flat coefficient algebra.
+* `LinearMap.liftBaseChange_comp_mem_range_iff`: descent of a vector of `A ⊗[R] M` to `M`, by its
+  image under an injective map into an `A`-module.
 * `Submodule.baseChange_subtype_injective_of_isComplemented`: the inclusion of a complemented
   submodule stays injective after extension of scalars.
 * `LinearMap.lTensor_injective_of_isComplemented`,
@@ -136,6 +138,48 @@ theorem one_tmul_mem_range_baseChange_iff [Module.FaithfullyFlat R A]
   rw [range_baseChange, Submodule.one_tmul_mem_baseChange_iff]
 
 end Descent
+
+section LiftBaseChange
+
+section Semiring
+
+variable [CommSemiring R] [CommSemiring A] [Algebra R A]
+variable [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+variable {P : Type*} [AddCommMonoid P] [Module R P] [Module A P] [IsScalarTower R A P]
+variable {f : M →ₗ[R] N} {g : N →ₗ[R] P}
+
+/-- Let `A` be flat over `R` and `f : M → N` injective. If the `A`-linear extension
+`A ⊗[R] N → P` of `g : N → P` is injective, so is that of `g ∘ f`. -/
+theorem liftBaseChange_comp_injective [Module.Flat R A] (hf : Function.Injective f)
+    (hg : Function.Injective (g.liftBaseChange A)) :
+    Function.Injective ((g ∘ₗ f).liftBaseChange A) := by
+  rw [liftBaseChange_comp, coe_comp]
+  exact hg.comp (Module.Flat.lTensor_preserves_injective_linearMap f hf)
+
+end Semiring
+
+variable [CommRing R] [CommRing A] [Algebra R A]
+variable [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+variable {P : Type*} [AddCommGroup P] [Module R P] [Module A P] [IsScalarTower R A P]
+variable {f : M →ₗ[R] N} {g : N →ₗ[R] P}
+
+/-- **Descent of a vector by its image.** Let `A` be faithfully flat over `R`, let `f : M → N` be
+injective, and let `g : N → P` be a map to an `A`-module whose extension `A ⊗[R] N → P` is
+injective. A vector of `A ⊗[R] M` comes from `M` exactly when its image in `P` comes from `N`. -/
+theorem liftBaseChange_comp_mem_range_iff [Module.FaithfullyFlat R A] (hf : Function.Injective f)
+    (hg : Function.Injective (g.liftBaseChange A)) {t : A ⊗[R] M} :
+    (g ∘ₗ f).liftBaseChange A t ∈ range g ↔ ∃ m : M, 1 ⊗ₜ m = t := by
+  refine ⟨?_, ?_⟩
+  · rintro ⟨n, hn⟩
+    have ht : f.baseChange A t = 1 ⊗ₜ n := hg <| by
+      rw [liftBaseChange_one_tmul, hn, liftBaseChange_comp, comp_apply]
+    obtain ⟨m, rfl⟩ := (f.one_tmul_mem_range_baseChange_iff (A := A) n).mp ⟨t, ht⟩
+    have hf' : Function.Injective (f.baseChange A) := (baseChange_injective_iff R M).mpr hf
+    exact ⟨m, hf' (by rw [ht, baseChange_tmul])⟩
+  · rintro ⟨m, rfl⟩
+    exact ⟨f m, by simp⟩
+
+end LiftBaseChange
 
 section Complemented
 

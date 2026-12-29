@@ -70,6 +70,8 @@ algebraically independent (`TauCeti.algebraicIndependent_jetCoord_symmetricCasim
   algebra is a closed embedding, and matches the two filtrations.
 * `TauCeti.CurrentAlgebra.algebraicIndependent_sugawaraMode`: at the critical level the modes `Sₙ`
   are algebraically independent.
+* `TauCeti.CurrentAlgebra.dense_adjoin_range_sugawaraMode`: if the homomorphism is surjective, the
+  polynomials in the modes `Sₙ` are dense in the center.
 
 ## References
 
@@ -195,6 +197,20 @@ theorem coe_sugawaraCenterHom_coord (j : ℤ) :
 theorem continuous_sugawaraCenterHom :
     Continuous (sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h) :=
   LaurentCoordinateAlgebra.continuous_lift _
+
+variable {h} in
+/-- If the homomorphism `TauCeti.CurrentAlgebra.sugawaraCenterHom` is surjective, then the
+polynomials in the Segal--Sugawara modes are dense in the critical center. -/
+theorem dense_adjoin_range_sugawaraMode
+    (hs : Function.Surjective (sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h)) :
+    Dense (Algebra.adjoin K (Set.range fun n : ℤ ↦
+      (⟨sugawaraMode Φ hΦ hΦs a n, sugawaraMode_mem_center h n⟩ : Z)) : Set Z) := by
+  refine (hs.denseRange.dense_image (continuous_sugawaraCenterHom h)
+    LaurentCoordinateAlgebra.dense_adjoin_range_coord).mono ?_
+  rw [← Subalgebra.coe_map, AlgHom.map_adjoin]
+  refine Algebra.adjoin_mono ?_
+  rintro _ ⟨_, ⟨⟨⟨⟩, j⟩, rfl⟩, rfl⟩
+  exact ⟨-j - 2, Subtype.ext (coe_sugawaraCenterHom_coord h j).symm⟩
 
 variable [Nontrivial L]
 

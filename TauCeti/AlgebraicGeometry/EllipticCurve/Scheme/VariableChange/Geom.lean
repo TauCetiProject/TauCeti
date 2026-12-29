@@ -26,6 +26,8 @@ the section `[x : y : 1]` to `[u²x + r : u³y + u²sx + t : 1]`.
   schemes over `Spec R`.
 * `WeierstrassCurve.mulBy_left_toEllipticCurveGeomVariableChangeIso_hom`: it commutes with
   multiplication by integers.
+* `WeierstrassCurve.toEllipticCurveGeomVariableChangeIso_negVariableChange_hom`: for the change of
+  variables `[-1]` it is the negation morphism.
 * `WeierstrassCurve.affineSection_left_toEllipticCurveGeomVariableChangeIso_hom`: its effect on a
   section given by affine coordinates.
 * `WeierstrassCurve.pointsPullback_affineSection_of_smul_eq`: the pullback along it of a section
@@ -91,6 +93,16 @@ theorem mulBy_left_toEllipticCurveGeomVariableChangeIso_hom (hC : C • W = W') 
       (toEllipticCurveGeomVariableChangeIso hC).hom ≫ (W.toEllipticCurveGeom.mulBy m).left :=
   EllipticCurveGeom.mulBy_left_comp_of_isPullback (f := 𝟙 _)
     (IsPullback.of_horiz_isIso ⟨by simp⟩) (by simp) m
+
+/-- **The change of variables `[-1]` induces the negation morphism.** The isomorphism given by
+`negVariableChange W`, which fixes `W`, is the negation morphism of the elliptic curve of `W`. -/
+@[simp]
+theorem toEllipticCurveGeomVariableChangeIso_negVariableChange_hom :
+    (toEllipticCurveGeomVariableChangeIso W.negVariableChange_smul_self).hom =
+      W.toEllipticCurveGeom.neg := by
+  rw [← cancel_mono W.toEllipticCurveGeomIso.hom,
+    toEllipticCurveGeomVariableChangeIso_hom_toEllipticCurveGeomIso_hom,
+    neg_toEllipticCurveGeomIso_hom, projModelNeg_def]
 
 -- Not `@[simp]`: `simp` rewrites its left side with `affineSection_left` first.
 /-- For `C = (u, r, s, t)`, `toEllipticCurveGeomVariableChangeIso` carries the section

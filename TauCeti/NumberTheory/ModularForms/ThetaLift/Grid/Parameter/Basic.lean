@@ -125,6 +125,15 @@ theorem gridBlocks_succ_right (hj : o + j < m) :
   · simp only [inr_mem_gridBlocks, mem_insert, Sum.inr.injEq, Fin.ext_iff]
     omega
 
+/-- For `o < m`, the node `(i, j + 1)` with offset `o` is obtained from `(i, j)` with offset
+`o + 1` by inserting the first down centre `o`. -/
+theorem gridBlocks_succ_right_eq_insert_first (ho : o < m) :
+    gridBlocks m o i (j + 1) = insert (.inr ⟨o, ho⟩) (gridBlocks m (o + 1) i j) := by
+  ext (l | l)
+  · simp
+  · simp only [inr_mem_gridBlocks, mem_insert, Sum.inr.injEq, Fin.ext_iff]
+    omega
+
 /-- For `i ≤ m` and `o + j ≤ m`, there are `i + j` centres at the node `(i, j)`. -/
 theorem card_gridBlocks (hi : i ≤ m) (hj : o + j ≤ m) : #(gridBlocks m o i j) = i + j := by
   rw [gridBlocks, card_disjSum, Fin.card_filter_val_lt, Fin.card_filter_le_val_lt]

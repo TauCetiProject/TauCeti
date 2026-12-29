@@ -145,6 +145,15 @@ theorem isOpen_val_preimage_spaY (ϖ : R) :
 
 variable {p} {ϖ : R}
 
+/-- A valuation pulled back along a ring homomorphism `φ : 𝕎 R → B` sending `p` and `[ϖ]` to units
+lies in `𝒴` as soon as it lies in `Spa(𝕎 R, 𝕎 R)`, since no valuation vanishes on a unit. -/
+theorem comap_mem_spaY {B : Type*} [CommRing B] {φ : WittVector p R →+* B} (hp : IsUnit (p : B))
+    (hϖ : IsUnit (φ (teichmuller p ϖ))) {v : Spv B}
+    (hv : comap φ v ∈ spa (⊤ : Subring (WittVector p R))) : comap φ v ∈ spaY p ϖ := by
+  refine (mem_spaY_iff p ϖ _).mpr ⟨hv, ?_, ?_⟩ <;> rw [supp_comap, Ideal.mem_comap]
+  · exact Ideal.notMem_of_isUnit _ (by rwa [map_natCast])
+  · exact Ideal.notMem_of_isUnit _ hϖ
+
 /-- **The analytic locus of `Spa(𝕎 R, A⁺)` is `D(p) ∪ D([ϖ])`**, for the `(p, [ϖ])`-adic topology
 and any plus ring `A⁺`: a point is analytic exactly when `p` or `[ϖ]` does not vanish at it. -/
 theorem mem_spaAnalytic_iff_of_isAdic
