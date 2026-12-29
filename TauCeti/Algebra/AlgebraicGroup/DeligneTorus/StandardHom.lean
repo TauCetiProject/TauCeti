@@ -13,6 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate
 public import TauCeti.Analysis.Complex.UpperHalfPlane.UpperLowerHalfPlane
 public import TauCeti.LinearAlgebra.Complex.BasisIOne
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Comul
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.FinTwo
 
 /-!
 # The standard homomorphism from the Deligne torus to `GL₂`
@@ -193,17 +194,10 @@ theorem standardMatrix_mem_center_iff [Algebra ℂ R] [IsScalarTower ℝ ℂ R]
   have hI : IsUnit (2 * algebraMap ℂ R Complex.I) := by
     simpa only [map_mul, map_ofNat] using
       (IsUnit.mk0 (2 * Complex.I) (by simp)).map (algebraMap ℂ R)
-  rw [Matrix.GeneralLinearGroup.mem_center_iff_val_mem_range_scalar, Units.ext_iff, ← h₀, ← h₁]
+  rw [Matrix.GeneralLinearGroup.mem_center_iff_entries, Units.ext_iff, ← h₀, ← h₁]
   trans standardMatrix R s 0 1 = 0
-  · constructor
-    · rintro ⟨c, hc⟩
-      simp [← hc]
-    · intro h
-      refine ⟨standardMatrix R s 1 1, ?_⟩
-      have h' := standardMatrix_zero_one_eq_neg_one_zero s
-      rw [h, eq_comm, neg_eq_zero] at h'
-      ext i j
-      fin_cases i <;> fin_cases j <;> simp [h, h', standardMatrix_zero_zero_eq_one_one]
+  · refine ⟨And.left, fun h ↦ ⟨h, ?_, standardMatrix_zero_zero_eq_one_one s⟩⟩
+    rw [← neg_eq_zero, ← standardMatrix_zero_one_eq_neg_one_zero, h]
   · rw [← hI.mul_right_eq_zero]
     constructor <;> intro h <;> linear_combination h
 

@@ -235,7 +235,8 @@ noncomputable def centerQuotientIsoOfIsCentral (hG : reductiveCommHopfAlgPropert
     {H : FiniteTypeCommHopfAlgCat.{u, u} k} (f : H.obj ⟶ G.obj) (hf : Function.Injective f.hom)
     (hker : (CommHopfAlgCat.kernelHopfIdeal f).IsCentral) :
     H.centerQuotient.obj ≅ G.centerQuotient.obj :=
-  FiniteTypeCommHopfAlgCat.centerQuotientCongr f (H.faithfullyFlat_centerQuotientι_comp f hf)
+  FiniteTypeCommHopfAlgCat.centerQuotientIsoOfFaithfullyFlat f
+    (H.faithfullyFlat_centerQuotientι_comp f hf)
     (hG.isCentral_kernelHopfIdeal_comp f hker H.centerQuotientι
       H.isCentral_kernelHopfIdeal_centerQuotientι)
 
@@ -250,7 +251,7 @@ variable (hG : reductiveCommHopfAlgProperty k G) {H L : FiniteTypeCommHopfAlgCat
 theorem centerQuotientIsoOfIsCentral_hom_comp :
     (hG.centerQuotientIsoOfIsCentral f hf hker).hom ≫ G.centerQuotientι =
       H.centerQuotientι ≫ f :=
-  FiniteTypeCommHopfAlgCat.centerQuotientCongr_hom_comp_centerQuotientι f _ _
+  FiniteTypeCommHopfAlgCat.centerQuotientIsoOfFaithfullyFlat_hom_comp_centerQuotientι f _ _
 
 /-- The inverse of the isomorphism of adjoint groups induced by a central cover commutes with the
 projections. -/
@@ -258,7 +259,7 @@ projections. -/
 theorem centerQuotientIsoOfIsCentral_inv_comp :
     (hG.centerQuotientIsoOfIsCentral f hf hker).inv ≫ H.centerQuotientι ≫ f =
       G.centerQuotientι :=
-  FiniteTypeCommHopfAlgCat.centerQuotientCongr_inv_comp_centerQuotientι_comp f _ _
+  FiniteTypeCommHopfAlgCat.centerQuotientIsoOfFaithfullyFlat_inv_comp_centerQuotientι_comp f _ _
 
 /-- The isomorphism of adjoint groups induced by a central cover is the only homomorphism commuting
 with the projections. -/
@@ -266,14 +267,14 @@ theorem centerQuotientIsoOfIsCentral_hom_unique
     {g : H.centerQuotient.obj ⟶ G.centerQuotient.obj}
     (hg : g ≫ G.centerQuotientι = H.centerQuotientι ≫ f) :
     g = (hG.centerQuotientIsoOfIsCentral f hf hker).hom :=
-  FiniteTypeCommHopfAlgCat.centerQuotientCongr_hom_unique f _ _ hg
+  FiniteTypeCommHopfAlgCat.centerQuotientIsoOfFaithfullyFlat_hom_unique f _ _ hg
 
 /-- The identity induces the identity of the adjoint group. -/
 @[simp]
 theorem centerQuotientIsoOfIsCentral_id :
     hG.centerQuotientIsoOfIsCentral (𝟙 G.obj) (CommHopfAlgCat.isCentralIsogeny_id G.obj).injective
       (CommHopfAlgCat.isCentralIsogeny_id G.obj).isCentral_kernelHopfIdeal = Iso.refl _ :=
-  FiniteTypeCommHopfAlgCat.centerQuotientCongr_id
+  FiniteTypeCommHopfAlgCat.centerQuotientIsoOfFaithfullyFlat_id
 
 section comp
 
@@ -288,7 +289,7 @@ theorem centerQuotientIsoOfIsCentral_trans :
         hG.centerQuotientIsoOfIsCentral f hf hker =
       hG.centerQuotientIsoOfIsCentral (g ≫ f) (hf.comp hg)
         (hG.isCentral_kernelHopfIdeal_comp f hker g hker') :=
-  FiniteTypeCommHopfAlgCat.centerQuotientCongr_trans f _ _ g _ _
+  FiniteTypeCommHopfAlgCat.centerQuotientIsoOfFaithfullyFlat_trans f _ _ g _ _
 
 /-- Composing the isomorphisms of adjoint groups induced by two central covers gives the isomorphism
 induced by the composite. -/
@@ -320,7 +321,7 @@ functions on `G/Z(G)` to the functions on `G_der/Z(G_der)`. -/
 noncomputable def centerQuotientDerivedIso (hG : reductiveCommHopfAlgProperty k G) :
     G.centerQuotient.obj ≅
       (G.quotient (CommHopfAlgCat.derivedDefiningIdeal G.obj)).centerQuotient.obj :=
-  FiniteTypeCommHopfAlgCat.centerQuotientCongr
+  FiniteTypeCommHopfAlgCat.centerQuotientIsoOfFaithfullyFlat
     (H := G.quotient (CommHopfAlgCat.derivedDefiningIdeal G.obj))
     (CommHopfAlgCat.mkQuotient G.obj (CommHopfAlgCat.derivedDefiningIdeal G.obj))
     (hG.faithfullyFlat_comp_mkQuotient_derivedDefiningIdeal _ G.faithfullyFlat_centerQuotientι
@@ -341,7 +342,7 @@ theorem centerQuotientDerivedIso_hom_comp :
         (G.quotient (CommHopfAlgCat.derivedDefiningIdeal G.obj)).centerQuotientι =
       G.centerQuotientι ≫
         CommHopfAlgCat.mkQuotient G.obj (CommHopfAlgCat.derivedDefiningIdeal G.obj) :=
-  FiniteTypeCommHopfAlgCat.centerQuotientCongr_hom_comp_centerQuotientι _ _ _
+  FiniteTypeCommHopfAlgCat.centerQuotientIsoOfFaithfullyFlat_hom_comp_centerQuotientι _ _ _
 
 /-- The inverse of the isomorphism of the adjoint groups of `G_der` and `G` commutes with the
 projections and the inclusion `G_der → G`. -/
@@ -350,7 +351,7 @@ theorem centerQuotientDerivedIso_inv_comp :
     hG.centerQuotientDerivedIso.inv ≫ G.centerQuotientι ≫
         CommHopfAlgCat.mkQuotient G.obj (CommHopfAlgCat.derivedDefiningIdeal G.obj) =
       (G.quotient (CommHopfAlgCat.derivedDefiningIdeal G.obj)).centerQuotientι :=
-  FiniteTypeCommHopfAlgCat.centerQuotientCongr_inv_comp_centerQuotientι_comp _ _ _
+  FiniteTypeCommHopfAlgCat.centerQuotientIsoOfFaithfullyFlat_inv_comp_centerQuotientι_comp _ _ _
 
 /-- The isomorphism of the adjoint groups of `G_der` and `G` is the only homomorphism commuting with
 the projections and the inclusion `G_der → G`. -/
@@ -361,7 +362,7 @@ theorem centerQuotientDerivedIso_hom_unique
       G.centerQuotientι ≫
         CommHopfAlgCat.mkQuotient G.obj (CommHopfAlgCat.derivedDefiningIdeal G.obj)) :
     g = hG.centerQuotientDerivedIso.hom :=
-  FiniteTypeCommHopfAlgCat.centerQuotientCongr_hom_unique _ _ _ hg
+  FiniteTypeCommHopfAlgCat.centerQuotientIsoOfFaithfullyFlat_hom_unique _ _ _ hg
 
 end centerQuotientDerivedIso
 

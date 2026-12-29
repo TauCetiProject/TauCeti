@@ -20,9 +20,9 @@ equation, and respects identity and composition.
 
 The inverse image of `Z(H)` is `Z(G)` by
 `TauCeti.CommHopfAlgCat.IsIsogeny.map_centerDefiningIdeal_eq`,
-so this is a case of `TauCeti.FiniteTypeCommHopfAlgCat.centerQuotientCongr`. No centrality
-hypothesis on the isogeny is needed. For quotient homomorphisms with central kernel of positive
-dimension see `TauCeti.reductiveCommHopfAlgProperty.centerQuotientIsoOfIsCentral`.
+so this is a case of `TauCeti.FiniteTypeCommHopfAlgCat.centerQuotientIsoOfFaithfullyFlat`. No
+centrality hypothesis on the isogeny is needed. For quotient homomorphisms with central kernel of
+positive dimension see `TauCeti.reductiveCommHopfAlgProperty.centerQuotientIsoOfIsCentral`.
 
 ## References
 
@@ -46,7 +46,7 @@ from the functions on `H/Z(H)` to the functions on `G/Z(G)`. -/
 noncomputable def centerQuotientIsoOfIsIsogeny (f : H.obj ⟶ G.obj)
     (hf : CommHopfAlgCat.IsIsogeny f) (hG : geometricallyConnectedCommHopfAlgProperty k G.obj) :
     H.centerQuotient.obj ≅ G.centerQuotient.obj :=
-  centerQuotientCongr f (H.faithfullyFlat_centerQuotientι_comp f hf.injective)
+  centerQuotientIsoOfFaithfullyFlat f (H.faithfullyFlat_centerQuotientι_comp f hf.injective)
     (CommHopfAlgCat.isCentral_kernelHopfIdeal_comp _ H.isCentral_kernelHopfIdeal_centerQuotientι f
       (hf.map_centerDefiningIdeal_eq hG).ge)
 
@@ -59,26 +59,26 @@ variable (f : H.obj ⟶ G.obj) (hf : CommHopfAlgCat.IsIsogeny f)
 @[reassoc (attr := simp)]
 theorem centerQuotientIsoOfIsIsogeny_hom_comp :
     (centerQuotientIsoOfIsIsogeny f hf hG).hom ≫ G.centerQuotientι = H.centerQuotientι ≫ f :=
-  centerQuotientCongr_hom_comp_centerQuotientι f _ _
+  centerQuotientIsoOfFaithfullyFlat_hom_comp_centerQuotientι f _ _
 
 /-- The inverse comparison also intertwines the quotient projections and the isogeny. -/
 @[reassoc (attr := simp)]
 theorem centerQuotientIsoOfIsIsogeny_inv_comp :
     (centerQuotientIsoOfIsIsogeny f hf hG).inv ≫ H.centerQuotientι ≫ f = G.centerQuotientι :=
-  centerQuotientCongr_inv_comp_centerQuotientι_comp f _ _
+  centerQuotientIsoOfFaithfullyFlat_inv_comp_centerQuotientι_comp f _ _
 
 /-- The comparison of center quotients is uniquely determined by its compatibility with the quotient
 projections. -/
 theorem centerQuotientIsoOfIsIsogeny_hom_unique {g : H.centerQuotient.obj ⟶ G.centerQuotient.obj}
     (hg : g ≫ G.centerQuotientι = H.centerQuotientι ≫ f) :
     g = (centerQuotientIsoOfIsIsogeny f hf hG).hom :=
-  centerQuotientCongr_hom_unique f _ _ hg
+  centerQuotientIsoOfFaithfullyFlat_hom_unique f _ _ hg
 
 /-- The identity isogeny induces the identity comparison of center quotients. -/
 @[simp]
 theorem centerQuotientIsoOfIsIsogeny_id :
     centerQuotientIsoOfIsIsogeny (𝟙 G.obj) (CommHopfAlgCat.isIsogeny_id G.obj) hG = Iso.refl _ :=
-  centerQuotientCongr_id
+  centerQuotientIsoOfFaithfullyFlat_id
 
 section comp
 
@@ -91,7 +91,7 @@ theorem centerQuotientIsoOfIsIsogeny_trans :
     centerQuotientIsoOfIsIsogeny g hg (.of_injective f.hom.toAlgHom hf.injective hG) ≪≫
         centerQuotientIsoOfIsIsogeny f hf hG =
       centerQuotientIsoOfIsIsogeny (g ≫ f) (hg.comp hf) hG :=
-  centerQuotientCongr_trans f _ _ g _ _
+  centerQuotientIsoOfFaithfullyFlat_trans f _ _ g _ _
 
 /-- Composing the forward coordinate morphisms gives the comparison for the composite isogeny. -/
 @[reassoc (attr := simp)]

@@ -10,7 +10,9 @@ public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Projective
 import TauCeti.Algebra.Polynomial.Laurent.Symmetric
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.FinTwo
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Determinant
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
 # Conjugation from the special linear group to the projective general linear group
@@ -152,7 +154,7 @@ theorem pointsHom_conjugationMap_two_comp_eq_one {R : Type u} [CommRing R] {B : 
   -- The matrix at `u` is its own inverse, that is, its adjugate, so its diagonal entries agree.
   have hdiag : M u 0 0 = M u 1 1 := by
     have h : M u = (M u)⁻¹ := by simp only [M, ← map_inv, hinv]
-    simpa [Matrix.adjugate_fin_two] using congrArg (fun N ↦ N.val 0 0) h
+    rw [h, Matrix.SpecialLinearGroup.inv_apply_zero_zero, ← h]
   -- Inverting `T` negates an off-diagonal Laurent polynomial `p`. Its terms then cancel in pairs at
   -- `u` and at `1`, except for the constant one, so `p` takes the same value at `u` and at `1`.
   have hoff (i j : Fin 2) (hij : i ≠ j) : M u i j = 0 := by
@@ -161,11 +163,11 @@ theorem pointsHom_conjugationMap_two_comp_eq_one {R : Type u} [CommRing R] {B : 
       rw [coe_pointsMulEquiv_apply, Cocharacter.pointsHom_apply, BialgHom.mapDomain_apply,
         ofConv_toConv, AlgHom.comp_apply, ofConv_toConv, BialgHom.coe_toAlgHom]
     have hneg (N : Matrix.SpecialLinearGroup (Fin 2) (LaurentPolynomial R)) :
-        N⁻¹.val i j = -N.val i j := by
-      rw [Matrix.SpecialLinearGroup.SL2_inv_expl]
-      fin_cases i <;> fin_cases j <;> simp_all
+        N⁻¹ i j = -N i j := by
+      fin_cases i <;> fin_cases j
+      exacts [absurd rfl hij, N.inv_apply_zero_one, N.inv_apply_one_zero, absurd rfl hij]
     have hp : LaurentPolynomial.invert p = -p := by
-      have h := congrArg (fun g ↦ (pointsMulEquiv (R := R) (A := LaurentPolynomial R) 2 g).val i j)
+      have h := congrArg (fun g ↦ (pointsMulEquiv (R := R) (A := LaurentPolynomial R) 2 g) i j)
         (Cocharacter.genericPoint_oppositeCocharacter (A := R) ν.hom)
       simp only [BialgHom.genericPoint_self, map_inv, hneg] at h
       rwa [coe_pointsMulEquiv_apply, coe_pointsMulEquiv_apply, ofConv_toConv, ofConv_toConv,
@@ -178,11 +180,8 @@ theorem pointsHom_conjugationMap_two_comp_eq_one {R : Type u} [CommRing R] {B : 
   rw [Cocharacter.pointsHom_apply, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
     MonoidHom.comp_apply, ← Cocharacter.pointsHom_apply, mapDomain_conjugationMap,
     ProjectiveGeneralLinear.pointOfMatrix_eq_one_iff,
-    Matrix.GeneralLinearGroup.mem_center_iff_val_mem_range_scalar,
-    Matrix.SpecialLinearGroup.coe_GL_coe_matrix]
-  refine ⟨M u 0 0, ?_⟩
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [hoff, hdiag, M]
+    Matrix.GeneralLinearGroup.mem_center_iff_entries, Matrix.SpecialLinearGroup.coe_GL_coe_matrix]
+  exact ⟨hoff 0 1 zero_ne_one, hoff 1 0 one_ne_zero, hdiag⟩
 
 /-- The scheme-theoretic kernel on any commutative value algebra consists precisely of the
 central special-linear matrices. -/

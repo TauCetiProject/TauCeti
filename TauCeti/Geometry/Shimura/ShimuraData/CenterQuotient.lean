@@ -32,8 +32,8 @@ homomorphism, for instance by a central isogeny, therefore have the same adjoint
 ## Main declarations
 
 * `TauCeti.Shimura.PureDatum.adjoint`: the adjoint datum.
-* `TauCeti.Shimura.PureDatum.isAdjointShimuraHom_point`: a member of `X`, projected to `G^ad`,
-  satisfies SV1–SV3 there.
+* `TauCeti.Shimura.PureDatum.isAdjointShimuraHom_centerQuotientι_comp`: a member of `X`, projected
+  to `G^ad`, satisfies SV1–SV3 there.
 * `TauCeti.Shimura.PureDatum.toAdjoint`: the projection to the adjoint datum.
 * `TauCeti.Shimura.PureDatum.isIso_toAdjoint_iff`: the projection is an isomorphism exactly when
   the group has trivial center.
@@ -64,7 +64,7 @@ variable (D : PureDatum)
 
 /-- The composite of a member of a pure Shimura datum with the projection to the adjoint group
 satisfies SV1–SV3. -/
-theorem isAdjointShimuraHom_point (h : D.Point) :
+theorem isAdjointShimuraHom_centerQuotientι_comp (h : D.Point) :
     IsAdjointShimuraHom (A := D.G.obj.centerQuotient)
       (CommHopfAlgCat.baseChangeMap D.G.obj.centerQuotientι ≫ h.val) where
   sv1 := (D.sv1 h).comp_of_injective _ (CommHopfAlgCat.baseChangeMap_injective _
@@ -81,7 +81,7 @@ def adjoint : PureDatum :=
   .ofAdjoint D.G (D.X.map (CommHopfAlgCat.baseChangeMap D.G.obj.centerQuotientι)) <| by
     obtain ⟨h⟩ := (inferInstance : Nonempty D.Point)
     exact ⟨_, (ShimuraData.ConjugacyClass.map_eq_iff_mem_orbit _ h).mp rfl,
-      D.isAdjointShimuraHom_point h⟩
+      D.isAdjointShimuraHom_centerQuotientι_comp h⟩
 
 /-- The group of the adjoint datum is semisimple. -/
 theorem semisimple_adjoint : semisimpleCommHopfAlgProperty ℚ D.adjoint.G.obj :=

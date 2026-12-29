@@ -65,7 +65,8 @@ group whose adjoint group is identified with `G^ad` by `e`: the class of the com
 def toConnected (h : D.Point) : ConnectedDatum G :=
   .ofHom (CommHopfAlgCat.baseChangeMap e.hom ≫
       CommHopfAlgCat.baseChangeMap D.G.obj.centerQuotientι ≫ h.val)
-    ((IsAdjointShimuraHom.baseChangeMap_iso_hom_comp_iff e).mpr (D.isAdjointShimuraHom_point h))
+    ((IsAdjointShimuraHom.baseChangeMap_iso_hom_comp_iff e).mpr
+      (D.isAdjointShimuraHom_centerQuotientι_comp h))
 
 /-- The class of the connected Shimura datum of a member `h` is the class of the composite of `h`
 with the projection to the adjoint group. -/
