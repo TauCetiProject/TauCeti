@@ -38,8 +38,7 @@ when `y = q x` and `b = q a k` for some `q ∈ G(ℚ)` and `k ∈ K`.
 
 ## Main results
 
-* `TauCeti.Shimura.AnalyticPoints.mk_eq_mk_iff`: equality of classes. The same holds with any
-  `G(ℚ)`-set in place of `X` (`TauCeti.Shimura.AnalyticPoints.balancedProduct_mk_eq_mk_iff`).
+* `TauCeti.Shimura.AnalyticPoints.mk_eq_mk_iff`: equality of classes.
 * `TauCeti.Shimura.AnalyticPoints.isOpenQuotientMap_mk`: the projection `X × G(𝔸_f) → Sh_K(G, X)`
   is an open quotient map.
 * `TauCeti.Shimura.AnalyticPoints.continuous_iff_forall_continuous_mk`: for open `K`, continuity on
@@ -87,24 +86,11 @@ theorem ind {motive : AnalyticPoints D K → Prop} (mk : ∀ x a, motive (mk K x
     (s : AnalyticPoints D K) : motive s :=
   BalancedProduct.ind (fun x ↦ Quotient.ind (mk x)) s
 
-/-- For any `G(ℚ)`-set `E`, two classes `[e, a K]` and `[f, b K]` in `G(ℚ)\(E × G(𝔸_f)/K)` agree
-exactly when `f = q e` and `b = q a k` for some `q ∈ G(ℚ)` and `k ∈ K`. -/
-theorem balancedProduct_mk_eq_mk_iff {E : Type*} [MulAction D.RationalPoints E] {e f : E}
-    {a b : D.FiniteAdelicPoints} :
-    BalancedProduct.mk D.RationalPoints e (a : D.FiniteAdelicPoints ⧸ K) =
-        BalancedProduct.mk D.RationalPoints f (b : D.FiniteAdelicPoints ⧸ K) ↔
-      ∃ q : D.RationalPoints, ∃ k ∈ K, f = q • e ∧ b = q • a * k := by
-  rw [eq_comm, BalancedProduct.mk_eq_mk_iff]
-  refine exists_congr fun q ↦ ?_
-  rw [AdelicPoints.rational_smul_mk, QuotientGroup.eq, ← AdelicPoints.rational_smul_def]
-  exact ⟨fun ⟨he, hk⟩ ↦ ⟨_, hk, he.symm, by group⟩,
-    by rintro ⟨k, hk, rfl, rfl⟩; exact ⟨rfl, by simpa using hk⟩⟩
-
 /-- **Equality of classes.** `[x, a]_K = [y, b]_K` exactly when `y = q x` and `b = q a k` for some
 `q ∈ G(ℚ)` and `k ∈ K`. -/
 theorem mk_eq_mk_iff {x y : D.Point} {a b : D.FiniteAdelicPoints} :
     mk K x a = mk K y b ↔ ∃ q : D.RationalPoints, ∃ k ∈ K, y = q • x ∧ b = q • a * k := by
-  rw [mk_def, mk_def, balancedProduct_mk_eq_mk_iff]
+  rw [mk_def, mk_def, BalancedProduct.mk_coe_eq_mk_coe_iff]
 
 /-- The class is unchanged under right translation of the finite adelic point by the level. -/
 theorem mk_mul_of_mem (x : D.Point) (a : D.FiniteAdelicPoints) {k : D.FiniteAdelicPoints}

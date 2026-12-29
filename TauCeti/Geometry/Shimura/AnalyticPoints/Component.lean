@@ -242,7 +242,7 @@ theorem connectedComponents_mk_eq_mk_iff (hK : IsOpen (K : Set D.FiniteAdelicPoi
           b = q • a * k := by
   have := QuotientGroup.discreteTopology hK
   rw [← BalancedProduct.componentClass_eq_componentClass_iff, componentClass_mk, componentClass_mk,
-    balancedProduct_mk_eq_mk_iff]
+    BalancedProduct.mk_coe_eq_mk_coe_iff]
 
 /-- **The set of connected components of `Sh_K(G, X)`** is `G(ℚ)\(π₀(X) × G(𝔸_f)/K)`, for open
 `K`. -/

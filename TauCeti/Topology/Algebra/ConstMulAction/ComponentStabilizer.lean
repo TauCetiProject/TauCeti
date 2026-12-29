@@ -15,11 +15,11 @@ public import TauCeti.Topology.ConnectedComponents
 
 Let a group `G` act by continuous maps on a topological space `X`. It permutes the connected
 components of `X`, and an element of `G` stabilizes a component as soon as it carries one of its
-points into it (`ConnectedComponents.mem_stabilizer_of_mk_eq`). If the action is jointly
-continuous, the identity component of `G` stabilizes every component
+points into it (`ConnectedComponents.mem_stabilizer_of_mk_eq`). If the orbit map `g ↦ g • x` of a
+point `x` is continuous, the identity component of `G` stabilizes the component of `x`
 (`ConnectedComponents.connectedComponent_one_subset_stabilizer`), and if the components of `G` are
-open, so are the stabilizers (`ConnectedComponents.isOpen_stabilizer`). The rest of the file is
-about right actions.
+open, so is the stabilizer (`ConnectedComponents.isOpen_stabilizer`). This holds at every point if
+the action is jointly continuous. The rest of the file is about right actions.
 
 Let a group `G` act on the right on a topological space `X`, as a left action of `Gᵐᵒᵖ`,
 `x ↦ x · g = op g • x`, by continuous maps. Each right translation then permutes the connected
@@ -30,9 +30,9 @@ stabilizer of the component of `x₀` for this action. Right translation by such
 the component, and this can be detected at any point of it
 (`TauCeti.smul_mem_connectedComponent_iff`, stated for any action by continuous maps).
 
-When the action is jointly continuous, the component stabilizer contains the identity component
-`G⁰`, since the orbit map `g ↦ x₀ · g` is continuous
-(`TauCeti.connectedComponent_one_subset_componentStabilizer`), and it is all of `G` when `X` is
+When the orbit map `g ↦ x₀ · g` is continuous, for instance when the action is jointly continuous,
+the component stabilizer contains the identity component `G⁰`
+(`TauCeti.connectedComponent_one_subset_componentStabilizer`). It is all of `G` when `X` is
 preconnected (`TauCeti.componentStabilizer_eq_top`).
 
 A locally constant function `ε : X → D` into a left-cancellative monoid which is equivariant
@@ -50,16 +50,16 @@ component of `x₀`. For instance, a principal bundle with structure group `O(n)
 
 * `ConnectedComponents.mem_stabilizer_of_mk_eq`: if `x` and `g • x` both lie in the component `c`,
   then `g` stabilizes `c`.
-* `ConnectedComponents.connectedComponent_one_subset_stabilizer`: for a jointly continuous action,
-  the identity component of `G` stabilizes every component.
-* `ConnectedComponents.isOpen_stabilizer`: for a jointly continuous action of a group with open
-  components, the stabilizers of the components are open.
+* `ConnectedComponents.connectedComponent_one_subset_stabilizer`: if the orbit map of `x` is
+  continuous, the identity component of `G` stabilizes the component of `x`.
+* `ConnectedComponents.isOpen_stabilizer`: if moreover the components of `G` are open, the
+  stabilizer of the component of `x` is open.
 * `TauCeti.smul_mem_connectedComponent_iff`: a continuous map `x ↦ c • x` carries the component
   of `x₀` into itself as soon as it carries one of its points into it.
 * `TauCeti.mem_componentStabilizer_of_mem_connectedComponent`: if `w` and `w · g` both lie in the
   component of `x₀`, then `g` lies in the component stabilizer of `x₀`.
-* `TauCeti.connectedComponent_one_subset_componentStabilizer`: for a jointly continuous action,
-  the identity component of `G` lies in the component stabilizer.
+* `TauCeti.connectedComponent_one_subset_componentStabilizer`: if the orbit map of `x₀` is
+  continuous, the identity component of `G` lies in the component stabilizer of `x₀`.
 * `IsLocallyConstant.componentStabilizer_le_ker`: a homomorphism `χ` along which some
   locally constant function is equivariant is trivial on every component stabilizer.
 -/
@@ -70,30 +70,26 @@ open MulOpposite Set
 
 namespace ConnectedComponents
 
-variable {G X : Type*} [Group G] [TopologicalSpace X] [MulAction G X]
+variable {G X : Type*} [Group G] [TopologicalSpace X] [MulAction G X] [ContinuousConstSMul G X]
 
 /-- An element of `G` carrying a point of the component `c` into `c` stabilizes `c`. -/
-theorem mem_stabilizer_of_mk_eq [ContinuousConstSMul G X] {c : ConnectedComponents X} {g : G}
-    {x : X} (hx : mk x = c) (hgx : mk (g • x) = c) : g ∈ MulAction.stabilizer G c := by
+theorem mem_stabilizer_of_mk_eq {c : ConnectedComponents X} {g : G} {x : X} (hx : mk x = c)
+    (hgx : mk (g • x) = c) : g ∈ MulAction.stabilizer G c := by
   rw [MulAction.mem_stabilizer_iff, ← hx, smul_mk, hgx, hx]
 
-/-- For a jointly continuous action, the connected component of `1` in `G` stabilizes every
-connected component of the space. -/
-theorem connectedComponent_one_subset_stabilizer [TopologicalSpace G] [ContinuousSMul G X]
-    (c : ConnectedComponents X) : connectedComponent (1 : G) ⊆ MulAction.stabilizer G c :=
-  fun g hg ↦ by
-    obtain ⟨x, rfl⟩ := surjective_coe c
-    rw [SetLike.mem_coe, MulAction.mem_stabilizer_iff, smul_mk, coe_eq_coe']
-    simpa using (continuous_id.smul continuous_const : Continuous fun g : G ↦ g • x)
-      |>.image_connectedComponent_subset 1 (mem_image_of_mem _ hg)
+/-- If the orbit map of `x` is continuous, for instance if the action is jointly continuous, the
+connected component of `1` in `G` stabilizes the connected component of `x`. -/
+theorem connectedComponent_one_subset_stabilizer [TopologicalSpace G] (x : X)
+    (hx : Continuous fun g : G ↦ g • x := by fun_prop) :
+    connectedComponent (1 : G) ⊆ MulAction.stabilizer G (mk x) := fun g hg ↦ by
+  rw [SetLike.mem_coe, MulAction.mem_stabilizer_iff, smul_mk, coe_eq_coe']
+  simpa using hx.image_connectedComponent_subset 1 (mem_image_of_mem _ hg)
 
-/-- For a continuous action of a group whose connected components are open, the stabilizer of a
-connected component of the space is open. -/
-theorem isOpen_stabilizer [TopologicalSpace G] [ContinuousSMul G X]
-    [DiscreteTopology (ConnectedComponents G)] (c : ConnectedComponents X) :
-    IsOpen (MulAction.stabilizer G c : Set G) := by
-  obtain ⟨x, rfl⟩ := surjective_coe c
-  have hx : Continuous fun g : G ↦ g • x := continuous_id.smul continuous_const
+/-- Let the connected components of `G` be open. If the orbit map of `x` is continuous, for instance
+if the action is jointly continuous, the stabilizer of the connected component of `x` is open. -/
+theorem isOpen_stabilizer [TopologicalSpace G] [DiscreteTopology (ConnectedComponents G)] (x : X)
+    (hx : Continuous fun g : G ↦ g • x := by fun_prop) :
+    IsOpen (MulAction.stabilizer G (mk x) : Set G) := by
   -- Whether `g` stabilizes the component of `x` depends only on the component of `g`.
   convert (isOpen_discrete (hx.connectedComponentsMap ⁻¹' {mk x})).preimage continuous_coe using 1
   ext g
@@ -177,18 +173,19 @@ theorem _root_.IsLocallyConstant.componentStabilizer_le_ker {D : Type*} [LeftCan
   rw [hεχ] at h
   exact MonoidHom.mem_ker.2 (mul_eq_left.1 h)
 
-end ConstSMul
-
-/-- **The identity component of `G` stabilizes every component** for a jointly continuous right
-action: the orbit map `g ↦ x₀ · g` is continuous, so it carries the connected set `G⁰` into the
-component of `x₀ · 1 = x₀`. -/
-theorem connectedComponent_one_subset_componentStabilizer [TopologicalSpace G]
-    [ContinuousSMul Gᵐᵒᵖ X] (x₀ : X) :
+/-- **The identity component of `G` stabilizes the component of `x₀`** for a right action by
+continuous maps such that the orbit map `g ↦ x₀ · g` is continuous, for instance for a jointly
+continuous one: the orbit map carries the connected set `G⁰` into the component of `x₀ · 1 = x₀`. -/
+theorem connectedComponent_one_subset_componentStabilizer [TopologicalSpace G] (x₀ : X)
+    (hx₀ : Continuous fun g : G ↦ op g • x₀ := by fun_prop) :
     connectedComponent (1 : G) ⊆ componentStabilizer G x₀ := fun g hg ↦ by
   have hop : op g ∈ connectedComponent (1 : Gᵐᵒᵖ) := by
     rw [← op_one]
     exact continuous_op.image_connectedComponent_subset 1 (mem_image_of_mem _ hg)
   rw [SetLike.mem_coe, componentStabilizer, Subgroup.mem_unop]
-  exact ConnectedComponents.connectedComponent_one_subset_stabilizer _ hop
+  exact ConnectedComponents.connectedComponent_one_subset_stabilizer x₀
+    (hx₀.comp continuous_unop) hop
+
+end ConstSMul
 
 end TauCeti
