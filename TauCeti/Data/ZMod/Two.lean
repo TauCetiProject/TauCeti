@@ -75,6 +75,11 @@ theorem natCast_gcd_two (n : ℕ) : ((Nat.gcd 2 n : ℕ) : ZMod 2) = n := by
   rw [Nat.gcd_rec, ← ZMod.natCast_mod n 2]
   rcases Nat.mod_two_eq_zero_or_one n with h | h <;> rw [h] <;> decide
 
+/-- Adding one twice to an integer leaves its residue modulo two unchanged. -/
+theorem intCast_add_one_add_one (n : ℤ) : ((n + 1 + 1 : ℤ) : ZMod 2) = n := by
+  rw [add_assoc]
+  exact (Int.cast_add n 2).trans (add_zero _)
+
 /-- Every residue modulo two is `0` or `1`. -/
 theorem eq_zero_or_eq_one (a : ZMod 2) : a = 0 ∨ a = 1 := by
   revert a

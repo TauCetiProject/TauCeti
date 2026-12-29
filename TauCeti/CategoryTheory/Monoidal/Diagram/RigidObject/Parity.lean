@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.ZMod.Basic
 public import TauCeti.CategoryTheory.Monoidal.Diagram.RigidObject.Evaluation
-public import TauCeti.CategoryTheory.Monoidal.Diagram.RigidObject.Substitution
-public import TauCeti.CategoryTheory.Monoidal.Pivotal.Basic
+public import TauCeti.CategoryTheory.Monoidal.Pivotal.IteratedDual
 
 /-!
 # Pivotal reduction of winding words
@@ -34,182 +32,6 @@ namespace TauCeti
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
 
-section Pivotal
-
-variable [RigidCategory C] [PivotalCategory C]
-
-/-- A positive full turn is the pivotal map followed by two changes of winding level
-using the chosen right duals. -/
-noncomputable def iteratedDualPivotalIso (n : ℤ) (X : C) :
-    iteratedDual n X ≅ iteratedDual (n + 1 + 1) X :=
-  pivotalIsoApp (iteratedDual n X) ≪≫
-    (iteratedDualRightDualIso n X).symm.rightAdjointMate ≪≫
-    iteratedDualRightDualIso (n + 1) X
-
-/-- The full-turn comparison uses the pivotal map and the two chosen right-dual comparisons. -/
-theorem iteratedDualPivotalIso_def (n : ℤ) (X : C) :
-    iteratedDualPivotalIso n X =
-      pivotalIsoApp (iteratedDual n X) ≪≫
-        (iteratedDualRightDualIso n X).symm.rightAdjointMate ≪≫
-        iteratedDualRightDualIso (n + 1) X :=
-  (rfl)
-
-@[simp]
-theorem iteratedDualPivotalIso_zero (X : C) :
-    iteratedDualPivotalIso 0 X = pivotalIsoApp X := by
-  have h₀ : iteratedDualRightDualIso 0 X = Iso.refl _ :=
-    iteratedDualRightDualIso_natCast 0 X
-  have h₁ : iteratedDualRightDualIso (0 + 1) X = Iso.refl _ :=
-    iteratedDualRightDualIso_natCast 1 X
-  unfold iteratedDualPivotalIso
-  erw [h₀, h₁]
-  -- The first two successor levels agree with the chosen right duals by computation.
-  change pivotalIsoApp X ≪≫ (Iso.refl (Xᘁ : C)).symm.rightAdjointMate ≪≫ Iso.refl _ = _
-  ext
-  simp
-
-/-- The full-turn map commutes with isomorphisms of the generating object. -/
-@[reassoc]
-theorem iteratedDualPivotalIso_hom_naturality (n : ℤ) {X Y : C} (e : X ≅ Y) :
-    (iteratedDualPivotalIso n X).hom ≫ (iteratedDualMapIso (n + 1 + 1) e).hom =
-      (iteratedDualMapIso n e).hom ≫ (iteratedDualPivotalIso n Y).hom := by
-  have naturality := iteratedDualRightDualIso_hom_naturality n e.symm
-  simp only [iteratedDualMapIso_symm, Iso.symm_hom, Iso.symm_inv] at naturality
-  have h : (iteratedDualMapIso (n + 1) e).inv ≫ (iteratedDualRightDualIso n X).inv =
-      (iteratedDualRightDualIso n Y).inv ≫ (iteratedDualMapIso n e).homᘁ := by
-    rw [← cancel_epi (iteratedDualRightDualIso n Y).hom, ← cancel_mono
-      (iteratedDualRightDualIso n X).hom]
-    simpa only [Category.assoc, Iso.inv_hom_id_assoc, Iso.hom_inv_id_assoc] using
-      congrArg (· ≫ (iteratedDualRightDualIso n X).inv ≫
-        (iteratedDualRightDualIso n X).hom) naturality
-  simp only [iteratedDualPivotalIso, Iso.trans_hom, Iso.rightAdjointMate_hom, Iso.symm_hom,
-    Category.assoc, iteratedDualRightDualIso_hom_naturality,
-    pivotalIsoApp_hom_naturality_assoc]
-  rw [← comp_rightAdjointMate_assoc, h, comp_rightAdjointMate, Category.assoc]
-
-/-- The full turn from one member of a fixed parity class to the next. -/
-private noncomputable def parityStep (r k : ℤ) (X : C) :
-    iteratedDual (r + 2 * k) X ≅ iteratedDual (r + 2 * (k + 1)) X :=
-  iteratedDualPivotalIso (r + 2 * k) X ≪≫
-    eqToIso (congrArg (fun n ↦ iteratedDual n X) (by omega))
-
-/-- Transport from the representative of a parity class along its nonnegative indices. -/
-private noncomputable def parityFromZeroNat (r : ℤ) (X : C) :
-    (k : ℕ) → iteratedDual (r + 2 * (0 : ℤ)) X ≅ iteratedDual (r + 2 * (k : ℤ)) X
-  | 0 => Iso.refl _
-  | k + 1 => parityFromZeroNat r X k ≪≫ parityStep r k X
-
-/-- Transport from the representative of a parity class along its negative indices. -/
-private noncomputable def parityFromZeroNegSucc (r : ℤ) (X : C) :
-    (k : ℕ) → iteratedDual (r + 2 * (0 : ℤ)) X ≅ iteratedDual (r + 2 * Int.negSucc k) X
-  | 0 => (parityStep r (.negSucc 0) X).symm
-  | k + 1 => parityFromZeroNegSucc r X k ≪≫ (parityStep r (.negSucc (k + 1)) X).symm
-
-/-- Transport in a fixed parity class, starting from its index-zero representative. -/
-private noncomputable def parityFromZero (r : ℤ) (X : C) :
-    (k : ℤ) → iteratedDual (r + 2 * (0 : ℤ)) X ≅ iteratedDual (r + 2 * k) X
-  | .ofNat k => parityFromZeroNat r X k
-  | .negSucc k => parityFromZeroNegSucc r X k
-
-private theorem parityFromZero_succ (r k : ℤ) (X : C) :
-    parityFromZero r X (k + 1) = parityFromZero r X k ≪≫ parityStep r k X := by
-  cases k with
-  | ofNat k => rfl
-  | negSucc k =>
-    cases k with
-    | zero => simp [parityFromZero, parityFromZeroNat, parityFromZeroNegSucc]
-    | succ k =>
-      -- Adding one to a negative successor computes to the previous negative index.
-      change parityFromZeroNegSucc r X k =
-        (parityFromZeroNegSucc r X k ≪≫ (parityStep r (.negSucc (k + 1)) X).symm) ≪≫ _
-      simp [Iso.trans_assoc]
-
-private theorem parity_level (n : ℤ) :
-    (↑(n : ZMod 2).val : ℤ) + 2 * (n / 2) = n := by
-  rw [ZMod.val_intCast]
-  exact Int.emod_add_mul_ediv n 2
-
-/-- Evaluate the transport at a specified representative and integer index. -/
-private noncomputable def parityIsoAt (n r k : ℤ) (h : r + 2 * k = n) (X : C) :
-    iteratedDual n X ≅ iteratedDual r X :=
-  eqToIso (congrArg (fun m ↦ iteratedDual m X) h.symm) ≪≫
-    (parityFromZero r X k).symm ≪≫ eqToIso (by simp)
-
-private theorem parityIsoAt_zero_index (r : ℤ) (X : C) :
-    parityIsoAt r r 0 (by simp) X = Iso.refl _ := by
-  simp [parityIsoAt, parityFromZero, parityFromZeroNat]
-
-/-- The comparison from the iterated dual at an integer level to its parity representative,
-evaluated at level zero or one. The comparison to the representative composes positive
-full turns when the level is below it, and inverse turns when the level is above it. -/
-noncomputable def iteratedDualParityIso (n : ℤ) (X : C) :
-    iteratedDual n X ≅ iteratedDual (n : ZMod 2).val X :=
-  parityIsoAt n (n : ZMod 2).val (n / 2) (parity_level n) X
-
-@[simp]
-theorem iteratedDualParityIso_zero (X : C) : iteratedDualParityIso 0 X = Iso.refl X :=
-  parityIsoAt_zero_index 0 X
-
-@[simp]
-theorem iteratedDualParityIso_one (X : C) : iteratedDualParityIso 1 X = Iso.refl (Xᘁ : C) :=
-  parityIsoAt_zero_index 1 X
-
-private theorem parityIsoAt_congr {n r s k l : ℤ} (hr : r = s) (hk : k = l)
-    (h : r + 2 * k = n) (h' : s + 2 * l = n) (X : C) :
-    parityIsoAt n r k h X ≪≫ eqToIso (congrArg (fun m ↦ iteratedDual m X) hr) =
-      parityIsoAt n s l h' X := by
-  subst s l
-  simp
-
-private theorem parityIsoAt_succ (n r k : ℤ) (h : r + 2 * k = n)
-    (h' : r + 2 * (k + 1) = n + 1 + 1) (X : C) :
-    iteratedDualPivotalIso n X ≪≫ parityIsoAt (n + 1 + 1) r (k + 1) h' X =
-      parityIsoAt n r k h X := by
-  subst n
-  rw [parityIsoAt, parityIsoAt, parityFromZero_succ, Iso.trans_symm, parityStep, Iso.trans_symm]
-  simp [← Iso.trans_assoc]
-
-private theorem parity_cast_add_two (n : ℤ) :
-    ((n + 1 + 1 : ℤ) : ZMod 2) = n := by
-  rw [ZMod.intCast_eq_intCast_iff']
-  omega
-
-/-- A full turn followed by parity reduction is the original parity reduction, with the
-canonical transport between the two identical parity representatives. -/
-theorem iteratedDualPivotalIso_trans_parityIso (n : ℤ) (X : C) :
-    iteratedDualPivotalIso n X ≪≫ iteratedDualParityIso (n + 1 + 1) X =
-      iteratedDualParityIso n X ≪≫ eqToIso (congrArg
-        (fun p : ZMod 2 ↦ iteratedDual p.val X) (by rw [ZMod.intCast_eq_intCast_iff']; omega)) := by
-  have hdiv : (n + 1 + 1) / 2 = n / 2 + 1 := by omega
-  have hcast := congrArg (fun p : ZMod 2 ↦ (p.val : ℤ)) (parity_cast_add_two n)
-  have hnextLevel : (↑(n : ZMod 2).val : ℤ) + 2 * (n / 2 + 1) = n + 1 + 1 := by
-    have := parity_level n
-    omega
-  let e := eqToIso (congrArg (fun m ↦ iteratedDual m X) hcast)
-  have hnext := parityIsoAt_congr hcast hdiv (parity_level (n + 1 + 1)) hnextLevel X
-  calc
-    _ = (iteratedDualPivotalIso n X ≪≫ iteratedDualParityIso (n + 1 + 1) X ≪≫ e) ≪≫
-        e.symm := by
-      rw [← Iso.trans_assoc (iteratedDualPivotalIso n X), Iso.trans_assoc,
-        Iso.self_symm_id, Iso.trans_refl]
-    _ = (iteratedDualPivotalIso n X ≪≫
-        parityIsoAt (n + 1 + 1) (n : ZMod 2).val (n / 2 + 1) hnextLevel X) ≪≫ e.symm :=
-      congrArg (fun t ↦ (iteratedDualPivotalIso n X ≪≫ t) ≪≫ e.symm) hnext
-    _ = _ := congrArg (· ≪≫ e.symm) (parityIsoAt_succ n _ _ (parity_level n) hnextLevel X)
-
-/-- The level-two reduction is the inverse of the chosen pivotal isomorphism on the strand. -/
-@[simp]
-theorem iteratedDualParityIso_two (X : C) :
-    iteratedDualParityIso 2 X = (pivotalIsoApp X).symm := by
-  have h : pivotalIsoApp X ≪≫ iteratedDualParityIso 2 X = Iso.refl X := by
-    have h := iteratedDualPivotalIso_trans_parityIso 0 X
-    rw [iteratedDualPivotalIso_zero, iteratedDualParityIso_zero] at h
-    exact h.trans ((Iso.refl_trans _).trans (eqToIso_refl _))
-  exact (Iso.symm_self_id_assoc (pivotalIsoApp X) (iteratedDualParityIso 2 X)).symm.trans
-    ((congrArg ((pivotalIsoApp X).symm ≪≫ ·) h).trans (Iso.trans_refl (pivotalIsoApp X).symm))
-
-end Pivotal
-
 /-- Boundaries in the pivotal calculus carry a generator and a parity at each port. -/
 abbrev ParityWord (α : Type w) := List (α × ZMod 2)
 
@@ -220,6 +42,23 @@ namespace ParityWord
 /-- The dual of a parity word reverses its ports and switches every parity. -/
 def dual (L : ParityWord α) : ParityWord α :=
   L.reverse.map fun p ↦ (p.1, p.2 + 1)
+
+/-- Duality reverses the list and adds one to each port's parity. -/
+theorem dual_def (L : ParityWord α) :
+    L.dual = L.reverse.map (fun p ↦ (p.1, p.2 + 1)) :=
+  (rfl)
+
+/-- Membership in the dual is membership at the opposite parity in the original word. -/
+@[simp] theorem mem_dual_iff (p : α × ZMod 2) (L : ParityWord α) :
+    p ∈ L.dual ↔ (p.1, p.2 + 1) ∈ L := by
+  have h : (1 + 1 : ZMod 2) = 0 := rfl
+  rw [dual_def, List.mem_map]
+  simp only [List.mem_reverse]
+  constructor
+  · rintro ⟨⟨a, q⟩, hq, rfl⟩
+    simpa [add_assoc, h] using hq
+  · intro hp
+    exact ⟨_, hp, by simp [add_assoc, h]⟩
 
 @[simp] theorem dual_nil : dual ([] : ParityWord α) = [] := (rfl)
 
@@ -238,17 +77,53 @@ def dual (L : ParityWord α) : ParityWord α :=
 def dualPow (p : ZMod 2) (L : ParityWord α) : ParityWord α :=
   if p = 0 then L else L.dual
 
+/-- An even power fixes the word and an odd power takes its dual. -/
+theorem dualPow_def (p : ZMod 2) (L : ParityWord α) :
+    dualPow p L = if p = 0 then L else L.dual :=
+  (rfl)
+
 @[simp] theorem dualPow_zero (L : ParityWord α) : dualPow 0 L = L := by
   simp [dualPow]
 
 @[simp] theorem dualPow_one (L : ParityWord α) : dualPow 1 L = L.dual := by
   simp [dualPow]
 
+/-- A dual power shifts the parity used to test membership. -/
+@[simp] theorem mem_dualPow_iff (q : α × ZMod 2) (p : ZMod 2) (L : ParityWord α) :
+    q ∈ dualPow p L ↔ (q.1, q.2 + p) ∈ L := by
+  rcases p.eq_zero_or_eq_one with rfl | rfl <;> simp
+
+/-- Every dual power fixes the empty word. -/
+@[simp] theorem dualPow_nil (p : ZMod 2) : dualPow p ([] : ParityWord α) = [] := by
+  simp [dualPow]
+
+/-- A dual power of a singleton just shifts its parity. -/
+@[simp] theorem dualPow_singleton (p : ZMod 2) (q : α × ZMod 2) :
+    dualPow p [q] = [(q.1, q.2 + p)] := by
+  rcases p.eq_zero_or_eq_one with rfl | rfl <;> simp
+
+/-- Adding parity powers corresponds to composing their actions on a word. -/
+theorem dualPow_add (p q : ZMod 2) (L : ParityWord α) :
+    dualPow (p + q) L = dualPow p (dualPow q L) := by
+  have h : (1 + 1 : ZMod 2) = 0 := rfl
+  rcases p.eq_zero_or_eq_one with rfl | rfl <;>
+    rcases q.eq_zero_or_eq_one with rfl | rfl <;> simp [h]
+
 variable {β : Type*}
 
 /-- Substitute a parity word for each generator, dualizing the replacing word at odd ports. -/
 def subst (f : α → ParityWord β) (L : ParityWord α) : ParityWord β :=
   L.flatMap fun p ↦ dualPow p.2 (f p.1)
+
+/-- Substitution concatenates the replacement words after applying each port's dual power. -/
+theorem subst_def (f : α → ParityWord β) (L : ParityWord α) :
+    subst f L = L.flatMap (fun p ↦ dualPow p.2 (f p.1)) :=
+  (rfl)
+
+/-- Every output port comes from a replacement word at the parity shifted by its source port. -/
+@[simp] theorem mem_subst_iff (q : β × ZMod 2) (f : α → ParityWord β) (L : ParityWord α) :
+    q ∈ subst f L ↔ ∃ p ∈ L, (q.1, q.2 + p.2) ∈ f p.1 := by
+  simp [subst_def]
 
 @[simp] theorem subst_nil (f : α → ParityWord β) : subst f [] = [] := (rfl)
 
@@ -268,6 +143,16 @@ This computes on lists so that the reduction of a cons has the type of a cons in
 @[expose]
 def toParity (L : WindingWord α) : ParityWord α :=
   L.map fun p ↦ (p.1, (p.2 : ZMod 2))
+
+/-- Membership in the reduction is witnessed by a port with that label and residue. -/
+@[simp] theorem mem_toParity_iff (q : α × ZMod 2) (L : WindingWord α) :
+    q ∈ L.toParity ↔ ∃ n : ℤ, (q.1, n) ∈ L ∧ (n : ZMod 2) = q.2 := by
+  rw [toParity, List.mem_map]
+  constructor
+  · rintro ⟨⟨a, n⟩, hn, rfl⟩
+    exact ⟨n, hn, rfl⟩
+  · rintro ⟨n, hn, h⟩
+    exact ⟨(q.1, n), hn, Prod.ext rfl h⟩
 
 @[simp] theorem toParity_nil : toParity ([] : WindingWord α) = [] := (rfl)
 
@@ -293,11 +178,9 @@ def toParity (L : WindingWord α) : ParityWord α :=
   | nil => simp
   | cons p L ih => simp [leftDual_cons, ih, sub_eq_add_neg, h]
 
-/-- Every parity word is the reduction of the winding word with levels zero and one. -/
-theorem toParity_surjective : Function.Surjective (toParity (α := α)) := by
-  intro L
-  refine ⟨L.map (fun p ↦ (p.1, (p.2.val : ℤ))), ?_⟩
-  simp [toParity, List.map_map, Function.comp_def]
+/-- Every parity word is the reduction of some winding word. -/
+theorem toParity_surjective : Function.Surjective (toParity (α := α)) :=
+  (Function.surjective_id.prodMap (ZMod.intCast_surjective (n := 2))).list_map
 
 /-- Shifting by an even number of levels leaves the parity at every port unchanged. -/
 @[simp]
@@ -313,14 +196,10 @@ theorem toParity_shift_two_mul (k : ℤ) (L : WindingWord α) :
 @[simp]
 theorem toParity_dualPow (n : ℤ) (L : WindingWord α) :
     toParity (dualPow n L) = ParityWord.dualPow n L.toParity := by
-  have hcases : ∀ p : ZMod 2, p = 0 ∨ p = 1 := by decide
-  rcases hcases (n : ZMod 2) with h | h
-  · obtain ⟨k, hk⟩ := ZMod.intCast_eq_zero_iff_even.mp h
-    have hn : n = 2 * k := by omega
-    rw [h, ParityWord.dualPow_zero, hn, dualPow_two_mul, toParity_shift_two_mul]
-  · obtain ⟨k, hk⟩ := ZMod.intCast_eq_one_iff_odd.mp h
-    rw [h, ParityWord.dualPow_one, hk, dualPow_add_one, toParity_rightDual,
-      dualPow_two_mul, toParity_shift_two_mul]
+  have h : (2 : ZMod 2) = 0 := rfl
+  obtain ⟨k, rfl | rfl⟩ := Int.even_or_odd' n
+  · simp [dualPow_two_mul, Int.cast_mul, h]
+  · simp [dualPow_add_one, dualPow_two_mul, Int.cast_add, Int.cast_mul, h]
 
 /-- Reducing after winding-word substitution agrees with substituting the parity reductions. -/
 @[simp]
@@ -353,6 +232,12 @@ def evalAppendIso (f : α → C) (L M : ParityWord α) :
     eval f (L ++ M) ≅ eval f L ⊗ eval f M :=
   listTensorAppendIso _ L M
 
+/-- Splitting the evaluation of a concatenation is ordered-tensor splitting. -/
+theorem evalAppendIso_eq_listTensorAppendIso (f : α → C) (L M : ParityWord α) :
+    evalAppendIso f L M =
+      listTensorAppendIso (fun p : α × ZMod 2 ↦ iteratedRightDual p.2.val (f p.1)) L M :=
+  (rfl)
+
 @[simp] theorem evalAppendIso_nil (f : α → C) (M : ParityWord α) :
     evalAppendIso f [] M = (λ_ (eval f M)).symm :=
   listTensorAppendIso_nil _ M
@@ -371,17 +256,18 @@ variable [RigidCategory C] [PivotalCategory C]
 
 /-- The ordered tensor of the pivotal reductions of the individual winding levels. -/
 noncomputable def evalParityIso (f : α → C) :
-    (L : WindingWord α) → eval f L ≅ ParityWord.eval f L.toParity
-  | [] => Iso.refl _
-  | p :: L => iteratedDualParityIso p.2 (f p.1) ⊗ᵢ evalParityIso f L
+    (L : WindingWord α) → eval f L ≅ ParityWord.eval f L.toParity :=
+  listTensorMapIsoReindex (fun p : α × ℤ ↦ (p.1, (p.2 : ZMod 2)))
+    (fun p ↦ iteratedDualParityIso p.2 (f p.1))
 
 @[simp] theorem evalParityIso_nil (f : α → C) :
-    evalParityIso f [] = Iso.refl (𝟙_ C) := (rfl)
+    evalParityIso f [] = Iso.refl (𝟙_ C) :=
+  listTensorMapIsoReindex_nil _ _
 
 /-- Parity reduction on the first port tensors with parity reduction on the remaining ports. -/
 @[simp] theorem evalParityIso_cons (f : α → C) (p : α × ℤ) (L : WindingWord α) :
     evalParityIso f (p :: L) = iteratedDualParityIso p.2 (f p.1) ⊗ᵢ evalParityIso f L :=
-  (rfl)
+  listTensorMapIsoReindex_cons _ _ p L
 
 /-- Parity reduction commutes with the tensor comparison for concatenation. -/
 theorem evalParityIso_trans_evalAppendIso (f : α → C) (L M : WindingWord α) :
@@ -389,34 +275,8 @@ theorem evalParityIso_trans_evalAppendIso (f : α → C) (L M : WindingWord α) 
         eqToIso (congrArg (ParityWord.eval f) (toParity_append L M)) ≪≫
         ParityWord.evalAppendIso f L.toParity M.toParity =
       evalAppendIso f L M ≪≫ (evalParityIso f L ⊗ᵢ evalParityIso f M) := by
-  apply Iso.ext
-  induction L with
-  | nil =>
-    rw [evalAppendIso_nil, evalParityIso_nil]
-    -- The empty parity word is obtained by computing the map on the empty list.
-    change (evalParityIso f M ≪≫ eqToIso rfl ≪≫ ParityWord.evalAppendIso f [] M.toParity).hom =
-      ((λ_ (eval f M)).symm ≪≫ (Iso.refl (𝟙_ C) ⊗ᵢ evalParityIso f M)).hom
-    simp [Iso.trans_hom]
-  | cons p L ih =>
-    simp only [List.cons_append, evalParityIso_cons, evalAppendIso_cons]
-    let A := iteratedDual p.2 (f p.1)
-    let B := iteratedRightDual (p.2 : ZMod 2).val (f p.1)
-    let e : A ≅ B := iteratedDualParityIso p.2 (f p.1)
-    -- Expose the tensor factors computed by evaluation on a cons, so that the
-    -- transports and associators have syntactically matching types.
-    change ((e ⊗ᵢ evalParityIso f (L ++ M)) ≪≫
-        eqToIso (congrArg (B ⊗ ·) (congrArg (ParityWord.eval f) (toParity_append L M))) ≪≫
-        ParityWord.evalAppendIso f ((p.1, (p.2 : ZMod 2)) :: toParity L) M.toParity).hom =
-      (((A ◁ᵢ evalAppendIso f L M) ≪≫ (α_ A (eval f L) (eval f M)).symm) ≪≫
-        ((e ⊗ᵢ evalParityIso f L) ⊗ᵢ evalParityIso f M)).hom
-    simp only [ParityWord.evalAppendIso_cons, Iso.trans_hom, tensorIso_hom, eqToIso.hom,
-      whiskerLeftIso_hom, Iso.symm_hom, Category.assoc] at ih ⊢
-    rw [← whiskerLeft_eqToHom B (congrArg (ParityWord.eval f) (toParity_append L M)),
-      ← MonoidalCategory.whiskerLeft_comp_assoc]
-    rw [tensorHom_def_assoc, ← MonoidalCategory.whiskerLeft_comp_assoc, ih]
-    simp only [tensorHom_def, MonoidalCategory.whiskerLeft_comp, Category.assoc]
-    rw [← whisker_exchange_assoc]
-    monoidal
+  rw [evalAppendIso_eq_listTensorAppendIso, ParityWord.evalAppendIso_eq_listTensorAppendIso]
+  exact listTensorMapIsoReindex_trans_listTensorAppendIso _ _ L M
 
 end WindingWord
 
@@ -429,11 +289,15 @@ variable {β γ : Type*}
 theorem subst_dual (f : α → ParityWord β) (L : ParityWord α) :
     subst f L.dual = (subst f L).dual := by
   obtain ⟨K, rfl⟩ := WindingWord.toParity_surjective L
-  choose g hg using fun a ↦ WindingWord.toParity_surjective (f a)
-  have h : (fun a ↦ (g a).toParity) = f := funext hg
-  simpa only [WindingWord.toParity_subst,
-    WindingWord.toParity_rightDual, h] using
-      congrArg WindingWord.toParity (WindingWord.subst_rightDual g K)
+  obtain ⟨g, rfl⟩ := WindingWord.toParity_surjective.comp_left f
+  simpa only [WindingWord.toParity_subst, WindingWord.toParity_rightDual,
+    Function.comp_def] using
+    congrArg WindingWord.toParity (WindingWord.subst_rightDual g K)
+
+/-- Substitution commutes with a dual power at any parity. -/
+@[simp] theorem subst_dualPow (f : α → ParityWord β) (p : ZMod 2) (L : ParityWord α) :
+    subst f (dualPow p L) = dualPow p (subst f L) := by
+  rcases p.eq_zero_or_eq_one with rfl | rfl <;> simp
 
 /-- Substituting the original generator at parity zero is the identity. -/
 @[simp]
@@ -447,11 +311,9 @@ theorem subst_self (L : ParityWord α) : subst (fun a ↦ [(a, 0)]) L = L := by
 theorem subst_subst (g : β → ParityWord γ) (f : α → ParityWord β) (L : ParityWord α) :
     subst g (subst f L) = subst (fun a ↦ subst g (f a)) L := by
   obtain ⟨K, rfl⟩ := WindingWord.toParity_surjective L
-  choose f' hf using fun a ↦ WindingWord.toParity_surjective (f a)
-  choose g' hg using fun b ↦ WindingWord.toParity_surjective (g b)
-  have hf' : (fun a ↦ (f' a).toParity) = f := funext hf
-  have hg' : (fun b ↦ (g' b).toParity) = g := funext hg
-  simpa only [WindingWord.toParity_subst, hf', hg', hf] using
+  obtain ⟨f', rfl⟩ := WindingWord.toParity_surjective.comp_left f
+  obtain ⟨g', rfl⟩ := WindingWord.toParity_surjective.comp_left g
+  simpa only [WindingWord.toParity_subst, Function.comp_def] using
     congrArg WindingWord.toParity (WindingWord.subst_subst g' f' K)
 
 end ParityWord

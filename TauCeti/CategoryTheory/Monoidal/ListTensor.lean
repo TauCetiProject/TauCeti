@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Mon
 public import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
+import TauCeti.CategoryTheory.Monoidal.EqToHom
 
 /-!
 # Ordered tensor products of families over lists
@@ -23,6 +24,10 @@ category.
 Families of morphisms `f i : X i ⟶ Y i` and of isomorphisms `e i : X i ≅ Y i` give their ordered
 tensor products `TauCeti.listTensorMap f l` and `TauCeti.listTensorMapIso e l`, which are
 functorial in the family.
+
+For a map of indices `p`, `TauCeti.listTensorMapIsoReindex` tensors isomorphisms
+`X i ≅ Y (p i)` over a list and compares to the tensor of `Y` over the mapped list.
+The comparison commutes with splitting a concatenation.
 
 The structural isomorphisms are built from the unitors and associators:
 
@@ -79,6 +84,13 @@ lemma listTensor_nil (X : ι → C) : listTensor X [] = 𝟙_ C :=
 lemma listTensor_cons (X : ι → C) (a : ι) (l : List ι) :
     listTensor X (a :: l) = X a ⊗ listTensor X l :=
   rfl
+
+/-- Mapping the indices of a list tensor is equivalent to precomposing its family. -/
+lemma listTensor_map (Y : κ → C) (p : ι → κ) (l : List ι) :
+    listTensor (Y ∘ p) l = listTensor Y (l.map p) := by
+  induction l with
+  | nil => rfl
+  | cons a l ih => exact congrArg (Y (p a) ⊗ ·) ih
 
 /-- The tensor product over a list of a family of morphisms `f i : X i ⟶ Y i`. -/
 def listTensorMap {X Y : ι → C} (f : ∀ i, X i ⟶ Y i) :
@@ -153,6 +165,37 @@ lemma listTensorMapIso_symm {X Y : ι → C} (e : ∀ i, X i ≅ Y i) (l : List 
     listTensorMapIso (fun i ↦ (e i).symm) l = (listTensorMapIso e l).symm :=
   (rfl)
 
+/-- Tensor a family of isomorphisms whose targets are indexed by a mapped list. -/
+def listTensorMapIsoReindex {X : ι → C} {Y : κ → C} (p : ι → κ)
+    (e : ∀ i, X i ≅ Y (p i)) (l : List ι) : listTensor X l ≅ listTensor Y (l.map p) :=
+  listTensorMapIso e l ≪≫ eqToIso (listTensor_map Y p l)
+
+/-- The reindexed tensor of isomorphisms uses a tensor over the original indices and a transport. -/
+lemma listTensorMapIsoReindex_def {X : ι → C} {Y : κ → C} (p : ι → κ)
+    (e : ∀ i, X i ≅ Y (p i)) (l : List ι) :
+    listTensorMapIsoReindex p e l = listTensorMapIso e l ≪≫ eqToIso (listTensor_map Y p l) :=
+  (rfl)
+
+/-- Reindexing the empty tensor acts by the identity on the unit. -/
+@[simp]
+lemma listTensorMapIsoReindex_nil {X : ι → C} {Y : κ → C} (p : ι → κ)
+    (e : ∀ i, X i ≅ Y (p i)) : listTensorMapIsoReindex p e [] = Iso.refl (𝟙_ C) := by
+  simp [listTensorMapIsoReindex_def]
+
+/-- Reindexing a cons tensors the first comparison with the comparison on the tail. -/
+@[simp]
+lemma listTensorMapIsoReindex_cons {X : ι → C} {Y : κ → C} (p : ι → κ)
+    (e : ∀ i, X i ≅ Y (p i)) (a : ι) (l : List ι) :
+    listTensorMapIsoReindex p e (a :: l) = e a ⊗ᵢ listTensorMapIsoReindex p e l := by
+  simp only [listTensorMapIsoReindex_def, listTensorMapIso_cons]
+  have h : eqToIso (listTensor_map Y p (a :: l)) =
+      Iso.refl (Y (p a)) ⊗ᵢ eqToIso (listTensor_map Y p l) := by
+    rw [← eqToIso_refl (rfl : Y (p a) = Y (p a)), eqToIso_tensorIso_eqToIso]
+  rw [h]
+  apply Iso.ext
+  simp only [Iso.trans_hom, tensorIso_hom, Iso.refl_hom, tensorHom_comp_tensorHom,
+    Category.comp_id]
+
 /-- The ordered tensor product over a concatenation `l₁ ++ l₂` is the tensor product of the
 ordered tensor products over `l₁` and over `l₂`. -/
 def listTensorAppendIso (X : ι → C) :
@@ -186,6 +229,46 @@ lemma listTensorAppendIso_hom_naturality {X Y : ι → C} (f : ∀ i, X i ⟶ Y 
     simp only [tensorHom_def, MonoidalCategory.whiskerLeft_comp, Category.assoc]
     rw [← whisker_exchange_assoc]
     monoidal
+
+/-- Splitting a concatenation commutes with mapping the indices of the tensor factors. -/
+lemma listTensorAppendIso_map (Y : κ → C) (p : ι → κ) (l m : List ι) :
+    eqToIso (listTensor_map Y p (l ++ m)) ≪≫
+        eqToIso (congrArg (listTensor Y) (List.map_append (f := p) (l₁ := l) (l₂ := m))) ≪≫
+        listTensorAppendIso Y (l.map p) (m.map p) =
+      listTensorAppendIso (Y ∘ p) l m ≪≫
+        (eqToIso (listTensor_map Y p l) ⊗ᵢ eqToIso (listTensor_map Y p m)) := by
+  apply Iso.ext
+  induction l with
+  | nil =>
+    dsimp only [List.nil_append, List.map]
+    simp [leftUnitor_inv_naturality]
+  | cons a l ih =>
+    dsimp only [List.cons_append, List.map, Function.comp_apply]
+    simp only [listTensorAppendIso_cons, Iso.trans_hom, eqToIso.hom, tensorIso_hom,
+      whiskerLeftIso_hom, Iso.symm_hom, Category.assoc] at ih ⊢
+    have h := congrArg (Y (p a) ◁ ·) ih
+    simp only [MonoidalCategory.whiskerLeft_comp, whiskerLeft_eqToHom] at h
+    have hcons : eqToHom (listTensor_map Y p (a :: l)) =
+        𝟙 (Y (p a)) ⊗ₘ eqToHom (listTensor_map Y p l) := by
+      rw [id_tensorHom, whiskerLeft_eqToHom]
+    rw [reassoc_of% h, hcons, ← associator_inv_naturality]
+    simp only [id_tensorHom, Function.comp_apply]
+
+/-- Splitting a concatenation commutes with a tensor of reindexed isomorphisms. -/
+lemma listTensorMapIsoReindex_trans_listTensorAppendIso {X : ι → C} {Y : κ → C} (p : ι → κ)
+    (e : ∀ i, X i ≅ Y (p i)) (l m : List ι) :
+    listTensorMapIsoReindex p e (l ++ m) ≪≫
+        eqToIso (congrArg (listTensor Y) (List.map_append (f := p) (l₁ := l) (l₂ := m))) ≪≫
+        listTensorAppendIso Y (l.map p) (m.map p) =
+      listTensorAppendIso X l m ≪≫
+        (listTensorMapIsoReindex p e l ⊗ᵢ listTensorMapIsoReindex p e m) := by
+  have h : listTensorMapIso e (l ++ m) ≪≫ listTensorAppendIso (Y ∘ p) l m =
+      listTensorAppendIso X l m ≪≫ (listTensorMapIso e l ⊗ᵢ listTensorMapIso e m) :=
+    Iso.ext (listTensorAppendIso_hom_naturality (fun i ↦ (e i).hom) l m)
+  simp only [listTensorMapIsoReindex_def, Iso.trans_assoc]
+  rw [listTensorAppendIso_map, ← Iso.trans_assoc, h, Iso.trans_assoc]
+  apply Iso.ext
+  simp only [Iso.trans_hom, tensorIso_hom, tensorHom_comp_tensorHom]
 
 /-- Splitting a concatenation of three lists is associative. -/
 lemma listTensorAppendIso_hom_assoc (X : ι → C) (l₁ l₂ l₃ : List ι) :
