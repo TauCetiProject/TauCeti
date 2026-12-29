@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LegendreSymbol.ZModChar
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.Primary
 public import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.Ideal
 import Mathlib.Algebra.CharP.Lemmas
+import TauCeti.Algebra.Group.Pow
 import TauCeti.Data.Int.Factorization.Basic
 import TauCeti.Data.Nat.ModEq
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.QuarticReciprocity.IntCast

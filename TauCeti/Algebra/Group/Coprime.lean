@@ -32,6 +32,9 @@ virtual characters induced from `p`-elementary subgroups.
 * `TauCeti.eq_of_pow_eq_of_pow_eq_one` and its additive form
   `TauCeti.eq_of_nsmul_eq_of_nsmul_eq_zero`: in any monoid, `x ^ n = 1` and `y ^ n = 1` with
   `x ^ f = y ^ f` for `f` coprime to `n` imply `x = y`.
+* `TauCeti.eq_of_pow_eq_of_pow_succ_eq_self` and its additive form
+  `TauCeti.eq_of_nsmul_eq_of_succ_nsmul_eq_self`: in any monoid, `x ^ (n + 1) = x` and
+  `y ^ (n + 1) = y` with `x ^ f = y ^ f` for `f ≠ 0` coprime to `n` imply `x = y`.
 * `TauCeti.exists_zpow_mul_zpow_eq_of_coprime` and its additive form
   `TauCeti.exists_zsmul_add_zsmul_eq_of_coprime`: the factorization above, with coefficients
   independent of `y`.
@@ -81,6 +84,32 @@ theorem eq_of_pow_eq_of_pow_eq_one {M : Type*} [Monoid M] {x y : M} {f n : ℕ}
   have hself {z : M} (hz : z ^ n = 1) : (z ^ f) ^ m = z := by
     rw [← pow_mul, pow_eq_pow_mod _ hz, hm, ← pow_eq_pow_mod 1 hz, pow_one]
   rw [← hself hx, hxy, hself hy]
+
+/-- In a monoid, two elements satisfying `x ^ (n + 1) = x` and `y ^ (n + 1) = y` are equal when
+their `f`-th powers agree for some `f ≠ 0` coprime to `n`. In a monoid with zero, this applies in
+particular whenever each element is either `0` or an `n`-th root of unity. -/
+@[to_additive eq_of_nsmul_eq_of_succ_nsmul_eq_self
+/-- In an additive monoid, two elements satisfying `(n + 1) • x = x` and `(n + 1) • y = y` are
+equal when their `f`-th multiples agree for some `f ≠ 0` coprime to `n`. -/]
+theorem eq_of_pow_eq_of_pow_succ_eq_self {M : Type*} [Monoid M] {x y : M} {f n : ℕ}
+    (hf0 : f ≠ 0) (hfn : f.Coprime n) (hxy : x ^ f = y ^ f)
+    (hx : x ^ (n + 1) = x) (hy : y ^ (n + 1) = y) : x = y := by
+  obtain rfl | hn := eq_or_ne n 0
+  · rw [(Nat.coprime_zero_right f).mp hfn, pow_one, pow_one] at hxy
+    exact hxy
+  have hself {z : M} (hz : z ^ (n + 1) = z) (k : ℕ) : z ^ (1 + n * k) = z := by
+    induction k with
+    | zero => simp
+    | succ k ih => rw [mul_add, mul_one, ← add_assoc, pow_add, ih, ← pow_succ', hz]
+  rcases eq_or_ne n 1 with rfl | hn1
+  · have hf : f = 1 + 1 * (f - 1) := by omega
+    rw [← hself hx (f - 1), ← hself hy (f - 1), ← hf, hxy]
+  · obtain ⟨m, -, hm⟩ := Nat.exists_mul_mod_eq_of_coprime 1 hfn hn
+    rw [Nat.mod_eq_of_lt (a := 1) (by omega)] at hm
+    have hfm : f * m = 1 + n * (f * m / n) := by
+      have := Nat.div_add_mod (f * m) n
+      omega
+    rw [← hself hx (f * m / n), ← hself hy (f * m / n), ← hfm, pow_mul, pow_mul, hxy]
 
 /-- For coprime `n` and `m`, every element `y` of a group factors as a product of an integer power
 of `y ^ n` and an integer power of `y ^ m`, the exponents being the Bézout coefficients of `n` and

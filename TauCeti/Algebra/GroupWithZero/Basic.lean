@@ -6,30 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.GroupWithZero.Basic
-public import Mathlib.Data.Int.ModEq
+import Mathlib.Algebra.GroupWithZero.Units.Basic
 import Mathlib.Algebra.Ring.Defs
-import TauCeti.Algebra.Group.Coprime
 
 /-!
 # Basic lemmas on monoids and groups with zero
 
-In a reduced commutative monoid with zero, powers can be cancelled from annihilation relations:
-if `a * b ^ k = 0`, then `a * b = 0`. In any monoid with zero, two elements that are each either
-`0` or an `n`-th root of unity are equal once they agree at a nonzero exponent coprime to `n`. In
-a group with zero, integer powers of an `n`-th root of unity depend only on the exponent modulo
-`n`, and `a ^ n * a⁻¹ ^ (n - 1) = a` for every `n ≠ 0`. In a `MulZeroClass`, two products with an
+In a reduced monoid with zero, powers can be cancelled from annihilation relations: if
+`a * b ^ k = 0`, then `a * b = 0`. In a `MulZeroClass`, two products with an
 `if _ then _ else 0` factor agree when the conditions are equivalent and the products of the
 branches agree under the condition, and conditions on the two factors of a product can be dropped
 when they hold as soon as the product is nonzero.
 
 ## Main results
 
-* `TauCeti.mul_eq_zero_of_mul_pow_eq_zero`: in a reduced commutative monoid with zero,
-  `a * b ^ k = 0` implies `a * b = 0`.
-* `TauCeti.eq_of_pow_eq_of_eq_zero_or_pow_eq_one`: in a monoid with zero, elements that are `0` or
-  `n`-th roots of unity are determined by their `f`-th power for `f ≠ 0` coprime to `n`.
-* `TauCeti.zpow_eq_zpow_of_modEq`: in a group with zero, if `η ^ n = 1` and `l ≡ m [ZMOD n]`,
-  then `η ^ l = η ^ m`.
+* `TauCeti.mul_eq_zero_of_mul_pow_eq_zero`: in a reduced monoid with zero, `a * b ^ k = 0` implies
+  `a * b = 0`.
 * `TauCeti.zpow_eq_pow_toNat_div`: in a group with zero, for `t ≠ 0` and `s : ℕ`,
   `t ^ n = t ^ (s + n⁺) / t ^ (s + n⁻)`.
 * `TauCeti.zpow_mul_pow_toNat_sub`: in a group with zero, for `t ≠ 0` and integers `a ≤ b`,
@@ -40,8 +32,6 @@ when they hold as soon as the product is nonzero.
   `z ≠ 0` and `z ^ m = z`, then `z ^ (m - 1) = 1`.
 * `TauCeti.ne_zero_of_pow_eq`: in a monoid with zero, an element with a power equal to some
   `a ≠ 0, 1` is nonzero.
-* `TauCeti.pow_mul_inv_pow_sub_one`: in a group with zero, `a ^ n * a⁻¹ ^ (n - 1) = a` for
-  `n ≠ 0`.
 * `TauCeti.eq_of_pow_eq_of_pow_succ_eq`: in a left-cancellative monoid with zero, two elements
   with equal `n`-th and `(n + 1)`-st powers are equal.
 * `TauCeti.mul_ite_zero_eq_mul_ite_zero`: `a * (if p then b else 0) = c * (if p' then d else 0)`
@@ -54,42 +44,23 @@ public section
 
 namespace TauCeti
 
-/-- In a reduced commutative monoid with zero, if `a` kills `b ^ k` then `a` kills `b`. -/
-theorem mul_eq_zero_of_mul_pow_eq_zero {M : Type*} [CommMonoidWithZero M] [IsReduced M]
-    {a b : M} {k : ℕ} (h : a * b ^ k = 0) : a * b = 0 :=
-  -- `(a * b) ^ (k + 1)` is a multiple of `a * b ^ k`.
-  eq_zero_of_pow_eq_zero (n := k + 1) <| by
-    rw [mul_pow, pow_succ a, pow_succ' b, mul_mul_mul_comm, h, mul_zero]
-
-/-- In a monoid with zero, two elements, each either `0` or an `n`-th root of unity, are equal when
-they have equal `f`-th powers for some `f ≠ 0` coprime to `n`. -/
-theorem eq_of_pow_eq_of_eq_zero_or_pow_eq_one {M : Type*} [MonoidWithZero M]
-    {x y : M} {f n : ℕ} (hf0 : f ≠ 0) (hfn : f.Coprime n) (hxy : x ^ f = y ^ f)
-    (hx : x = 0 ∨ x ^ n = 1) (hy : y = 0 ∨ y ^ n = 1) : x = y := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · rw [(Nat.coprime_zero_right f).mp hfn, pow_one, pow_one] at hxy
-    exact hxy
-  have hzero {a : M} (haf : a ^ f = 0) (han : a ^ n = 1) : a = 0 := by
-    have h10 : (1 : M) = 0 := by
-      rw [← one_pow f, ← han, ← pow_mul, mul_comm, pow_mul, haf, zero_pow hn]
-    rw [← mul_one a, h10, mul_zero]
-  rcases hx with rfl | hx <;> rcases hy with rfl | hy
-  · rfl
-  · exact (hzero (hxy.symm.trans (zero_pow hf0)) hy).symm
-  · exact hzero (hxy.trans (zero_pow hf0)) hx
-  · exact eq_of_pow_eq_of_pow_eq_one hfn hxy hx hy
-
-/-- In a group with zero, powers of an `n`-th root of unity with exponents congruent modulo `n`
-agree. -/
-theorem zpow_eq_zpow_of_modEq {G₀ : Type*} [GroupWithZero G₀] {n : ℕ} {η : G₀}
-    (hη : η ^ n = 1) {l m : ℤ} (h : l ≡ m [ZMOD n]) : η ^ l = η ^ m := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · obtain rfl : l = m := by simpa [Int.ModEq] using h
-    rfl
-  have h₀ : η ≠ 0 := ne_zero_pow hn (hη ▸ one_ne_zero)
-  obtain ⟨c, hc⟩ := h.dvd
-  have hm : m = l + n * c := by omega
-  simp [hm, zpow_add₀ h₀, zpow_mul, hη]
+/-- In a reduced monoid with zero, if `a` kills `b ^ k` then `a` kills `b`. -/
+theorem mul_eq_zero_of_mul_pow_eq_zero {M : Type*} [MonoidWithZero M] [IsReduced M]
+    {a b : M} {k : ℕ} (h : a * b ^ k = 0) : a * b = 0 := by
+  induction k with
+  | zero => simpa using congrArg (· * b) h
+  | succ k ih =>
+    cases k with
+    | zero => simpa using h
+    | succ k =>
+      apply ih
+      have hba : b * (a * b ^ (k + 1)) = 0 := eq_zero_of_pow_eq_zero (n := 2) <| by
+        rw [sq, mul_assoc, ← mul_assoc (a * b ^ (k + 1)), mul_assoc a, ← pow_succ, h,
+          zero_mul, mul_zero]
+      exact eq_zero_of_pow_eq_zero (n := 2) <| calc
+        (a * b ^ (k + 1)) ^ 2 = (a * (b ^ k * b)) * (a * b ^ (k + 1)) := by rw [sq, pow_succ b]
+        _ = a * b ^ k * (b * (a * b ^ (k + 1))) := by simp only [mul_assoc]
+        _ = 0 := by rw [hba, mul_zero]
 
 /-- In a group with zero, an integer power `t ^ n` of `t ≠ 0` is the quotient of natural powers
 `t ^ (s + n⁺) / t ^ (s + n⁻)` for every `s : ℕ`, where `n⁺ = n.toNat` and `n⁻ = (-n).toNat`. -/
@@ -104,19 +75,21 @@ theorem zpow_eq_pow_toNat_div {G₀ : Type*} [GroupWithZero G₀] {t : G₀} (ht
 `t ^ a * t ^ (b - a).toNat = t ^ b`. -/
 theorem zpow_mul_pow_toNat_sub {G₀ : Type*} [GroupWithZero G₀] {t : G₀} (ht : t ≠ 0)
     {a b : ℤ} (hab : a ≤ b) : t ^ a * t ^ (b - a).toNat = t ^ b := by
-  rw [← zpow_natCast, ← zpow_add₀ ht, Int.toNat_of_nonneg (sub_nonneg.mpr hab), add_sub_cancel]
+  rw [← zpow_natCast, ← zpow_add₀ ht, Int.toNat_of_nonneg (Int.sub_nonneg.mpr hab)]
+  congr 1
+  omega
 
 /-- In a group with zero, adding `k` steps of length `d` to the exponent of `t ≠ 0` multiplies the
 power by `(t ^ d) ^ k`. -/
 theorem zpow_add_natCast_mul {G₀ : Type*} [GroupWithZero G₀] {t : G₀} (ht : t ≠ 0) (m d : ℤ)
     (k : ℕ) : t ^ (m + k * d) = t ^ m * (t ^ d) ^ k := by
-  rw [zpow_add₀ ht, mul_comm, zpow_mul, zpow_natCast]
+  rw [zpow_add₀ ht, Int.mul_comm, zpow_mul, zpow_natCast]
 
 /-- In a group with zero, subtracting `k` steps of length `d` from the exponent of `t ≠ 0`
 multiplies the power by `(t ^ d)⁻¹ ^ k`. -/
 theorem zpow_sub_natCast_mul {G₀ : Type*} [GroupWithZero G₀] {t : G₀} (ht : t ≠ 0) (m d : ℤ)
     (k : ℕ) : t ^ (m - k * d) = t ^ m * (t ^ d)⁻¹ ^ k := by
-  rw [sub_eq_add_neg, ← mul_neg, zpow_add_natCast_mul ht, zpow_neg]
+  rw [Int.sub_eq_add_neg, ← Int.mul_neg, zpow_add_natCast_mul ht, zpow_neg]
 
 /-- In a right-cancellative monoid with zero, if `z ≠ 0` and `z ^ m = z`, then
 `z ^ (m - 1) = 1`. -/
@@ -130,18 +103,8 @@ theorem pow_sub_one_eq_one_of_pow_eq_self {M : Type*} [MonoidWithZero M] [IsRigh
 nonzero. The exponent may be any natural number, as `x ^ 0 = 1`. -/
 theorem ne_zero_of_pow_eq {M : Type*} [MonoidWithZero M] {x a : M} {n : ℕ} (hx : x ^ n = a)
     (h0 : a ≠ 0) (h1 : a ≠ 1) : x ≠ 0 := by
-  have hn : n ≠ 0 := by
-    rintro rfl
-    exact h1 (hx.symm.trans (pow_zero x))
-  exact ne_zero_pow hn (hx.symm ▸ h0)
-
-/-- In a group with zero, `a ^ n * a⁻¹ ^ (n - 1) = a` for `n ≠ 0`. There is no hypothesis on `a`:
-both sides vanish when `a = 0`. -/
-theorem pow_mul_inv_pow_sub_one {G₀ : Type*} [GroupWithZero G₀] (a : G₀) {n : ℕ} (hn : n ≠ 0) :
-    a ^ n * a⁻¹ ^ (n - 1) = a := by
-  rcases eq_or_ne a 0 with rfl | ha
-  · simp [hn]
-  rw [← mul_pow_sub_one hn a, mul_assoc, inv_pow, mul_inv_cancel₀ (pow_ne_zero _ ha), mul_one]
+  rintro rfl
+  rcases n with _ | n <;> simp_all
 
 /-- In a left-cancellative monoid with zero, two elements with equal `n`-th and `(n + 1)`-st
 powers are equal. For example, two ring maps to a field agree on an element once they agree on two

@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.NumberTheory.Padics.GeneralLinearGroup.SerreWeight.Basic
 public import TauCeti.RepresentationTheory.Smooth.Basic
-import TauCeti.Algebra.GroupWithZero.Basic
+import TauCeti.Algebra.Group.Pow
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.NumberTheory.Padics.GeneralLinearGroup.Iwahori.Classification

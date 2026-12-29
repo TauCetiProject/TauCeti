@@ -9,10 +9,12 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Group.Basic
 public import Mathlib.Algebra.Ring.Int.Defs
 public import Mathlib.Algebra.Ring.Parity
+public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Nat.ModEq
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.Order.Directed
 import Mathlib.Algebra.Group.Nat.Defs
+import Mathlib.Algebra.Group.Units.Hom
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Algebra.Ring.Nat
 import Mathlib.Tactic.Group
@@ -54,6 +56,8 @@ import TauCeti.Data.Nat.Periodic.Basic
   integer power of the right factor pulls the inverse power of the left factor outside.
 * `TauCeti.zpow_neg_natCast_mul` and `TauCeti.neg_natCast_mul_zsmul`: in a division monoid,
   `x ^ (-(s * a)) = (x ^ (-a)) ^ s` for `s : ℕ` and `a : ℤ`.
+* `TauCeti.zpow_eq_zpow_of_modEq` and `TauCeti.zsmul_eq_zsmul_of_modEq`: in a division monoid,
+  if `η ^ n = 1` and `l ≡ m [ZMOD n]`, then `η ^ l = η ^ m`.
 * `TauCeti.pow_mul_mul_pow_mul_eq`: the carry of `Nat.add_eq_mod_add_carry`, read in the
   powers of an `n`-th root of `a`.
 * `TauCeti.pow_two_pow_of_odd` and `TauCeti.nsmul_two_nsmul_of_odd`: for odd `n`, raising to the
@@ -249,6 +253,24 @@ with `s : ℕ` is `s` times `(-a) • x`. -/]
 theorem zpow_neg_natCast_mul {M : Type*} [DivisionMonoid M] (x : M) (s : ℕ) (a : ℤ) :
     x ^ (-(s * a)) = (x ^ (-a)) ^ s := by
   rw [← Int.mul_neg, zpow_mul', zpow_natCast]
+
+/-- In a division monoid, integer powers of an `n`-th root of unity with exponents congruent
+modulo `n` agree. -/
+@[to_additive
+/-- In a subtraction monoid, integer multiples of an `n`-torsion element with coefficients
+congruent modulo `n` agree. -/]
+theorem zpow_eq_zpow_of_modEq {M : Type*} [DivisionMonoid M] {n : ℕ} {η : M}
+    (hη : η ^ n = 1) {l m : ℤ} (h : l ≡ m [ZMOD n]) : η ^ l = η ^ m := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · obtain rfl : l = m := by simpa [Int.ModEq] using h
+    rfl
+  let u : Mˣ := Units.ofPowEqOne η n hη hn
+  have hu : u ^ n = 1 := Units.pow_ofPowEqOne hη hn
+  obtain ⟨c, hc⟩ := h.dvd
+  have hm : m = l + n * c := by omega
+  calc η ^ l = ((u ^ l : Mˣ) : M) := (Units.val_zpow_eq_zpow_val u l).symm
+    _ = ((u ^ m : Mˣ) : M) := by rw [hm, zpow_add, zpow_mul, zpow_natCast, hu, one_zpow, mul_one]
+    _ = η ^ m := Units.val_zpow_eq_zpow_val u m
 
 /-- If `s * r * s⁻¹ = r ^ k`, then
 `(r ^ i * s) ^ n = r ^ (i * (1 + k + ⋯ + k ^ (n - 1))) * s ^ n`. -/
