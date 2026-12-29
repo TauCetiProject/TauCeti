@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import TauCeti.Analysis.Approximation.ApproximationScheme.Basic
+import TauCeti.Analysis.Normed.MulAction
 
 /-!
 # The error of best approximation

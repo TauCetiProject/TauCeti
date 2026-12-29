@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Analysis.Approximation.QuasiENorm.Basic
 public import TauCeti.MeasureTheory.Measure.Haar.MultHaar
-import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
-import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Analysis.Normed.Interpolation.RealMethod.Basic
+import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SumIntegralComparisons.Dyadic.MultHaar
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
@@ -125,6 +124,10 @@ theorem kFunctional_le_left (t : ℝ≥0∞) (x : V) : C.kFunctional t x ≤ C.N
 
 theorem kFunctional_le_right (t : ℝ≥0∞) (x : V) : C.kFunctional t x ≤ t * C.N₁ x := by
   simpa using C.kFunctional_le (t := t) (zero_add x)
+
+@[simp]
+theorem kFunctional_zero_left (x : V) : C.kFunctional 0 x = 0 :=
+  nonpos_iff_eq_zero.1 <| by simpa using C.kFunctional_le_right 0 x
 
 @[simp]
 theorem kFunctional_zero_right (t : ℝ≥0∞) : C.kFunctional t 0 = 0 :=
@@ -328,16 +331,18 @@ private theorem exists_weight_le (θ : ℝ) {q : ℝ≥0∞} (hq : q ≠ 0) :
     exact min_le_right _ _
 
 /-- `K(t, x)` is at most a multiple of `t ^ θ ‖x‖_{θ,q}`, for `q ≠ 0`. The constant depends only on
-`θ` and `q`. -/
+`θ` and `q`. For `t ≤ 0` the left-hand side is `K(0, x) = 0`. -/
 theorem exists_kFunctional_le_mul_kMethodENorm (θ : ℝ) {q : ℝ≥0∞} (hq : q ≠ 0) :
     ∃ D : ℝ≥0, ∀ {𝕜 V : Type*} [NormedField 𝕜] [AddCommGroup V] [Module 𝕜 V]
-      (C : QuasiCouple 𝕜 V) (x : V) {t : ℝ}, 0 < t →
+      (C : QuasiCouple 𝕜 V) (x : V) (t : ℝ),
       C.kFunctional (ENNReal.ofReal t) x ≤
         D * ENNReal.ofReal (t ^ θ) * C.kMethodENorm θ q x := by
   obtain ⟨w, hw, hwle, hw₀, hw'⟩ := exists_weight_le θ hq
   obtain ⟨D, hD⟩ : ∃ D : ℝ≥0, (D : ℝ≥0∞) = (eLpNorm w q multHaar)⁻¹ :=
     ⟨_, ENNReal.coe_toNNReal (by finiteness)⟩
-  refine ⟨D, fun C x t ht ↦ ?_⟩
+  refine ⟨D, fun C x t ↦ ?_⟩
+  rcases le_or_gt t 0 with ht | ht
+  · simp [ENNReal.ofReal_of_nonpos ht]
   have hm : Measurable fun s : ℝ ↦
       ENNReal.ofReal ((t * s) ^ (-θ)) * C.kFunctional (ENNReal.ofReal (t * s)) x :=
     (C.measurable_rpow_neg_mul_kFunctional θ x).comp (measurable_const_mul t)
@@ -382,7 +387,7 @@ theorem exists_apply_le_mul_kMethodENorm (θ : ℝ) {q : ℝ≥0∞} (hq : q ≠
   refine h.trans ?_
   rw [ENNReal.coe_mul _ D, mul_assoc]
   gcongr
-  simpa using hD C x one_pos
+  simpa using hD C x 1
 
 /-! ### Comparison with a geometric sequence of samples -/
 
@@ -516,7 +521,7 @@ theorem exists_eLpNorm_kFunctional_le_mul_kMethodENorm {κ : ℝ} (hκ : 0 < κ)
         eLpNorm_count_le_LpAddConst_mul_add_eLpNorm_succ u q
     _ ≤ L * (D₁ * C.kMethodENorm θ q x + l⁻¹ * (2 ^ |s| * (a * C.kMethodENorm θ q x))) := by
         gcongr
-        · simpa [u] using hD₁ C x one_pos
+        · simpa [u] using hD₁ C x 1
         · rwa [← ENNReal.div_eq_inv_mul, ENNReal.le_div_iff_mul_le (.inl hl₀) (.inl hl), mul_comm]
     _ = D * C.kMethodENorm θ q x := by rw [hD]; ring
 

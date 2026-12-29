@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Analysis.Normed.Group.Defs
 public import Mathlib.Analysis.Normed.MulAction
+import Mathlib.Analysis.Normed.Group.Continuity
 
 /-!
 # Norm scaling under scalar actions
@@ -30,6 +31,10 @@ the weighted form also covers `s = 0`. For a family `u i` in a commutative monoi
 one-step hypothesis holds for left multiplication by `u` whenever `‖u * x‖ = ‖u‖ * ‖x‖` for
 every `x` and `‖u‖ * s = r`.
 
+A function `f` with values in `ℝ≥0∞` on a type with an action of a normed division ring is
+homogeneous, `f (c • x) = ‖c‖ₑ * f x`, as soon as `f (c • x) ≤ ‖c‖ₑ * f x` for all `c` and `x`
+(`TauCeti.map_smul_eq_eNorm_mul_of_le`).
+
 ## Main results
 
 * `TauCeti.norm_smul_le_of_norm_le_one`: `‖r • x‖ ≤ ‖x‖` whenever `‖r‖ ≤ 1`.
@@ -45,9 +50,12 @@ every `x` and `‖u‖ * s = r`.
   `‖u • e‖ * s = ‖e‖ * r` for every `e`.
 * `TauCeti.norm_finsuppProd_pow_smul_mul_finsuppProd`: `‖uᵗ • e‖ * sᵗ = ‖e‖ * rᵗ` whenever
   `‖u i • e‖ * s i = ‖e‖ * r i` for every `i` and `e`.
+* `TauCeti.map_smul_eq_eNorm_mul_of_le`: homogeneity follows from `f (c • x) ≤ ‖c‖ₑ f x`.
 -/
 
 public section
+
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -142,5 +150,19 @@ theorem norm_finsuppProd_pow_smul_mul_finsuppProd {σ M E : Type*} [CommMonoid M
       _ = ‖(∏ j ∈ S, u j ^ t j) • e‖ * (∏ j ∈ S, s j ^ t j) * r i ^ t i := by
           rw [norm_pow_smul_mul_pow (hu i)]; ac_rfl
       _ = ‖e‖ * (r i ^ t i * ∏ j ∈ S, r j ^ t j) := by rw [ih]; ac_rfl
+
+/-- A function `f` with `f (c • x) ≤ ‖c‖ₑ f x` for all scalars `c` is homogeneous: the inequality
+for `c⁻¹` and `c • x` is the reverse one for `c` and `x`. -/
+theorem map_smul_eq_eNorm_mul_of_le {𝕜 X : Type*} [NormedDivisionRing 𝕜] [MulAction 𝕜 X]
+    {f : X → ℝ≥0∞} (hf : ∀ (c : 𝕜) (x : X), f (c • x) ≤ ‖c‖ₑ * f x) (c : 𝕜) (x : X) :
+    f (c • x) = ‖c‖ₑ * f x := by
+  refine le_antisymm (hf c x) ?_
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  calc ‖c‖ₑ * f x = ‖c‖ₑ * f (c⁻¹ • c • x) := by rw [inv_smul_smul₀ hc]
+    _ ≤ ‖c‖ₑ * (‖c⁻¹‖ₑ * f (c • x)) := by
+        gcongr
+        exact hf c⁻¹ (c • x)
+    _ = f (c • x) := by rw [← mul_assoc, ← eNorm_mul, mul_inv_cancel₀ hc, eNorm_one, one_mul]
 
 end TauCeti

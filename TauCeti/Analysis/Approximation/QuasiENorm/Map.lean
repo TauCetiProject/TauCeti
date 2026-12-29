@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Approximation.QuasiENorm.Basic
+import TauCeti.Analysis.Normed.MulAction
 
 /-!
 # The image of a quasi-norm under a linear map
@@ -99,6 +100,11 @@ theorem map_apply_of_injective (hι : Function.Injective ι) (y : Y) : N.map ι 
 @[simp]
 theorem map_apply_of_notMem_range (hx : x ∉ Set.range ι) : N.map ι x = ∞ :=
   top_le_iff.1 <| le_map_iff.2 fun y hy ↦ (hx ⟨y, hy⟩).elim
+
+/-- The image of a quasi-norm under the identity map is the quasi-norm itself. -/
+@[simp]
+theorem map_id : N.map LinearMap.id = N :=
+  ext fun y ↦ N.map_apply_of_injective LinearMap.id Function.injective_id y
 
 /-- The elements of finite image quasi-norm are the images of the elements of finite quasi-norm. -/
 @[simp]

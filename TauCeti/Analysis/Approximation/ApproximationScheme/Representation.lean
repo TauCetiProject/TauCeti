@@ -429,7 +429,7 @@ theorem approxSpace_eq_finiteSubmodule_kMethodQuasiENorm {r s : ℝ} (hs : 0 < s
     obtain ⟨C, hC⟩ := QuasiCouple.exists_kFunctional_le_mul_kMethodENorm (s / r) hq
     have hK : (QuasiCouple.mk N (NY.map ι)).kFunctional 1 f ≤
         C * (QuasiCouple.mk N (NY.map ι)).kMethodENorm (s / r) q f := by
-      simpa using hC (QuasiCouple.mk N (NY.map ι)) f one_pos
+      simpa using hC (QuasiCouple.mk N (NY.map ι)) f 1
     -- `f` has a finite error of best approximation by the first level, so `N f < ∞`
     have hf : N f < ∞ := by
       refine (A.approxError_lt_top_iff (n := 1)).1
