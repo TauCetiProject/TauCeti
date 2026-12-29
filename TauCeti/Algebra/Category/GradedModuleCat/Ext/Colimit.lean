@@ -7,11 +7,10 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Preserves.Filtered
 public import TauCeti.Algebra.Category.GradedModuleCat.Free
-public import TauCeti.Algebra.Homology.EulerCharacteristic.ExtEuler.Graded.Basic
+public import TauCeti.Algebra.Homology.Ext.Basic
 
 import TauCeti.Algebra.Category.GradedModuleCat.Coproducts.Basic
 import TauCeti.Algebra.Category.GradedModuleCat.DualTensor
-import TauCeti.Algebra.Category.GradedModuleCat.LocallyFinite
 import TauCeti.Algebra.Category.ModuleCat.Injective.Semisimple
 import TauCeti.Algebra.Homology.BalancedTor.Colimits
 import TauCeti.Algebra.Homology.Ext.LeftDerived
@@ -31,8 +30,8 @@ Nothing is assumed of the modules `Mᵢ` or of the pieces of `A`. For a sequence
 general `N` this map is surjective, and its kernel is the derived limit of the groups
 `Extⁿ⁻¹(Mᵢ, N)`.
 
-The shifts `N{j}` of a degreewise finite module are degreewise finite, so the statement covers the
-bigraded groups `Extⁿ(M, N{j})`.
+The shifts `N{j}` of a degreewise finite module are degreewise finite, so the statements apply to
+the bigraded groups `Extⁿ(M, N{j})` as well.
 
 If `Y₀ ← Y₁ ← ⋯` is a tower of spectra with mod `p` cohomology `Mᵢ = H^*(Yᵢ)`, then `colim Mᵢ` is
 the continuous cohomology of the tower. For `A` the Steenrod algebra and `N = 𝔽_p` the theorem
@@ -52,8 +51,6 @@ be the submodule `x⁻ⁱ k[x]` of `k[x, x⁻¹]`. The `Mᵢ` are free, so `Ext�
   preserves small cofiltered limits.
 * `TauCeti.GradedModuleCat.existsUnique_mk₀_comp_eq_of_isColimit`: a compatible family of classes
   in `Extⁿ(Mᵢ, N)` comes from a unique class in `Extⁿ(colim Mᵢ, N)`.
-* `TauCeti.GradedModuleCat.existsUnique_mk₀_comp_gradedExt_eq_of_isColimit`: the bigraded form, with
-  the shifts of the coefficient module.
 
 ## Implementation notes
 
@@ -141,7 +138,8 @@ finite-dimensional homogeneous pieces, and `c` a colimit of a small filtered dia
 modules. Every family of classes in `Extⁿ(D j, N)` compatible with the maps of the diagram is the
 restriction of a unique class in `Extⁿ(c.pt, N)`. The index category is small: its objects and its
 morphisms fit into the universe of the modules, which always holds if it lies in `Type`, as `ℕ`
-does. -/
+does. For the shifts of `N`, whose pieces are also finite-dimensional, this is the statement for the
+bigraded groups `Extⁿ(-, N{j})`. -/
 theorem existsUnique_mk₀_comp_eq_of_isColimit (hc : IsColimit c) (x : ∀ j, Ext.{t} (D.obj j) N n)
     (hx : ∀ {i j : J} (f : i ⟶ j), (Ext.mk₀ (D.map f)).comp (x j) (zero_add n) = x i) :
     ∃! y : Ext.{t} c.pt N n, ∀ j, (Ext.mk₀ (c.ι.app j)).comp y (zero_add n) = x j := by
@@ -154,18 +152,5 @@ theorem existsUnique_mk₀_comp_eq_of_isColimit (hc : IsColimit c) (x : ∀ j, E
   -- identifies the hypothesis `hx` with a section of the diagram, and `hy` with the conclusion.
   obtain ⟨y, hy, hy'⟩ := h (fun j ↦ x j.unop) fun f ↦ hx f.unop
   exact ⟨y, fun j ↦ hy (.op j), fun z hz ↦ hy' z fun j ↦ hz j.unop⟩
-
-/-- **Classes in the bigraded `Ext` of a filtered colimit.** Let `N` be a graded module with
-finite-dimensional homogeneous pieces, and `c` a colimit of a small filtered diagram `D` of graded
-modules. Every family of classes in `Extⁿ(D i, N{j})` compatible with the maps of the diagram is the
-restriction of a unique class in `Extⁿ(c.pt, N{j})`. The index category is small: its objects and
-its morphisms fit into the universe of the modules, which always holds if it lies in `Type`, as `ℕ`
-does. -/
-theorem existsUnique_mk₀_comp_gradedExt_eq_of_isColimit (hc : IsColimit c) (j : ℤ)
-    (x : ∀ i, GradedExt.{t} (shift 𝒜) (D.obj i) N n j)
-    (hx : ∀ {i i' : J} (f : i ⟶ i'), (Ext.mk₀ (D.map f)).comp (x i') (zero_add n) = x i) :
-    ∃! y : GradedExt.{t} (shift 𝒜) c.pt N n j,
-      ∀ i, (Ext.mk₀ (c.ι.app i)).comp y (zero_add n) = x i :=
-  existsUnique_mk₀_comp_eq_of_isColimit.{a, b, t, v, uk, uA} _ n hc x hx
 
 end TauCeti.GradedModuleCat

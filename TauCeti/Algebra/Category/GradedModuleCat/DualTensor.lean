@@ -126,6 +126,13 @@ private def toDual (N : GradedModuleCat.{max uk v} 𝒜) : Module.Dual k N ≃�
       exact (congrArg _ h).trans ((toDualAddEquiv_comp_lsmul _ ξ).trans
         (BalancedTensorProduct.moduleRight_smul k (dualModule N) c _).symm) }
 
+-- `toDual N` is `toDualAddEquiv N` as a map, by definition; hence the next two lemmas.
+private theorem toDual_apply (ξ : Module.Dual k N) (n : N) :
+    toDual N ξ (toObj N n) = ULift.up (ξ n) := toDualAddEquiv_apply ξ n
+
+private theorem toDual_comp_lsmul (a : A) (ξ : Module.Dual k N) :
+    toDual N (ξ ∘ₗ Algebra.lsmul k k N a) = op a • toDual N ξ := toDualAddEquiv_comp_lsmul a ξ
+
 /-- The pure tensors `ξ ⊗ m` in `N^∨ ⊗_A M`, for linear forms `ξ` on `N` and `m` in `M`, as a
 `k`-bilinear map. -/
 def dualTmul : Module.Dual k N →ₗ[k] M →ₗ[k] (dualTensor N).obj M :=
@@ -145,7 +152,7 @@ theorem dualTensorIso_hom_app_tmul (x : dualModule N) (ξ : Module.Dual k N)
       dualTmul ξ m := by
   have hx : x = toDual N ξ := BalancedTensorProduct.homRight_obj_ext k fun n ↦ by
     obtain ⟨n, rfl⟩ := (toObj N).surjective n
-    exact (h n).trans (toDualAddEquiv_apply ξ n).symm
+    exact (h n).trans (toDual_apply ξ n).symm
   rw [hx, dualTmul_apply]
   -- `dualTensorIso N` is the identity, and so is `toObj M`.
   rfl
@@ -153,9 +160,8 @@ theorem dualTensorIso_hom_app_tmul (x : dualModule N) (ξ : Module.Dual k N)
 /-- The tensor product `N^∨ ⊗_A M` is balanced: `(ξ · a) ⊗ m = ξ ⊗ a m`. -/
 theorem dualTmul_comp_lsmul (a : A) (ξ : Module.Dual k N) (m : M) :
     dualTmul (ξ ∘ₗ Algebra.lsmul k k N a) m = dualTmul ξ (a • m) := by
-  rw [dualTmul_apply, dualTmul_apply, toObj_smul]
-  exact (congrArg (BalancedTensorProduct.tmul k A · _) (toDualAddEquiv_comp_lsmul a ξ)).trans
-    (BalancedTensorProduct.balance ..)
+  rw [dualTmul_apply, dualTmul_apply, toObj_smul, toDual_comp_lsmul]
+  exact BalancedTensorProduct.balance ..
 
 /-- The functor `N^∨ ⊗_A -` sends `f` to the map `ξ ⊗ m ↦ ξ ⊗ f m`. -/
 @[simp]
@@ -186,9 +192,7 @@ def dualTensorDesc {P : ModuleCat.{max uk v} k} (b : Module.Dual k N →ₗ[k] M
     (b.compl₁₂ (toDual N).symm.toLinearMap (toObj M).symm.toLinearMap) fun a x m ↦ by
     obtain ⟨ξ, rfl⟩ := (toDual N).surjective x
     obtain ⟨m, rfl⟩ := (toObj M).surjective m
-    have h : op a • toDual N ξ = toDual N (ξ ∘ₗ Algebra.lsmul k k N a) :=
-      (toDualAddEquiv_comp_lsmul a ξ).symm
-    simp [h, hb, ← toObj_smul]
+    simp [← toDual_comp_lsmul, hb, ← toObj_smul]
 
 /-- `dualTensorDesc b hb` sends `ξ ⊗ m` to `b ξ m`. -/
 @[simp]
@@ -222,9 +226,9 @@ def dualEval : (dualTensor N).obj N ⟶ ModuleCat.of k (ULift.{v} k) :=
 theorem dualEval_dualTmul (ξ : Module.Dual k N) (n : N) :
     dualEval N (dualTmul ξ n) = ULift.up (ξ n) := by
   rw [dualTmul_apply]
-  -- `dualEval N` is the counit by definition, and `toDual N` has the values of `toDualAddEquiv N`.
+  -- `dualEval N` is the counit, by definition.
   exact (BalancedTensorProduct.homRightAdjunction_counit_app_hom_tmul k (toModuleCat.obj N) _
-    (toDual N ξ) (toObj N n)).trans (toDualAddEquiv_apply ξ n)
+    (toDual N ξ) (toObj N n)).trans (toDual_apply ξ n)
 
 end DualTensor
 
@@ -242,8 +246,10 @@ private def component (φ : (dualTensor N).obj M ⟶ ModuleCat.of k (ULift.{v} k
 
 private theorem apply_component (φ : (dualTensor N).obj M ⟶ ModuleCat.of k (ULift.{v} k)) (p : ℤ)
     (ξ : Module.Dual k (N.grading.piece p)) (m : M) :
-    ξ (component φ p m) = (φ (dualTmul (ξ ∘ₗ homogeneousProj N.grading.piece p) m)).down :=
-  Module.apply_evalEquiv_symm_apply k _ ξ _
+    ξ (component φ p m) = (φ (dualTmul (ξ ∘ₗ homogeneousProj N.grading.piece p) m)).down := by
+  rw [component, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    Module.apply_evalEquiv_symm_apply]
+  simp [LinearMap.lcomp_apply']
 
 /-- `component φ p m` is characterised by the values of the functionals on `N_p`. -/
 private theorem component_eq_iff (φ : (dualTensor N).obj M ⟶ ModuleCat.of k (ULift.{v} k)) (p : ℤ)

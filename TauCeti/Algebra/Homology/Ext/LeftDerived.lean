@@ -17,7 +17,6 @@ import Mathlib.CategoryTheory.Limits.Preserves.Opposites
 import Mathlib.CategoryTheory.Limits.Preserves.Ulift
 import Mathlib.CategoryTheory.Limits.Yoneda
 import Mathlib.CategoryTheory.ObjectProperty.FunctorCategory.PreservesLimits
-import TauCeti.Algebra.Homology.Functor.QuasiIso
 import TauCeti.CategoryTheory.Abelian.Projective.Resolution
 
 /-!
@@ -227,23 +226,15 @@ theorem precomp_mk₀_bijective_of_isIso_leftDerived_map [HasExt.{t} 𝒜]
   let P' := projectiveResolution X'
   let P := projectiveResolution X
   let φ := ProjectiveResolution.liftHom α P' P
-  let G := T.op ⋙ (linearYoneda k ℬ).obj E
-  -- The exact functor `Hom(-, E)` turns `T φ` into a quasi-isomorphism in degree `n`,
-  have hG : QuasiIsoAt ((G.mapHomologicalComplex _).map ((opFunctor 𝒜 _).map φ.hom.op)) n := by
-    have h := ProjectiveResolution.opLeftDerivedObjIso_hom_naturality α P' P φ.hom (by simp [φ]) T
-      ((linearYoneda k ℬ).obj E) n
-    rw [← Iso.inv_comp_eq] at h
-    exact (quasiIsoAt_iff_isIso_homologyMap _ n).2 (h ▸ inferInstance)
-  -- and so does its retract `Hom(-, Y)`, which computes `Extⁿ(-, Y)`.
-  have hY := (quasiIsoAt_iff_isIso_homologyMap _ n).1
-    (r.quasiIsoAt_map ((opFunctor 𝒜 (.down ℕ)).map φ.hom.op) n)
-  have h : P'.homologyLinearYonedaEquiv (k := k) (Y := Y) n ∘ homologyMap
-      ((((linearYoneda k 𝒜).obj Y).mapHomologicalComplex _).map ((opFunctor _ _).map φ.hom.op)) n =
-      (mk₀ α).precomp Y (zero_add n) ∘ P.homologyLinearYonedaEquiv (k := k) (Y := Y) n :=
-    funext fun x ↦ P.homologyLinearYonedaEquiv_naturality P' φ n x
-  rw [← Function.Bijective.of_comp_iff _
-    (P.homologyLinearYonedaEquiv (k := k) (Y := Y) n).bijective, ← h]
-  exact (P'.homologyLinearYonedaEquiv n).bijective.comp (ConcreteCategory.bijective_of_isIso _)
+  -- On `Hom(Lₙ T -, E)`, of which `Extⁿ(-, Y)` is a retract, `α` induces a bijection.
+  refine ⟨fun x y h ↦ ?_, fun z ↦
+    ⟨extProjection r n P (inv ((T.leftDerived n).map α) ≫ extInclusion r n P' z), ?_⟩⟩
+  · have h := congrArg (extInclusion r n P') h
+    simp only [precomp, bilinearComp_apply_apply] at h
+    rw [extInclusion_naturality r n φ, extInclusion_naturality r n φ, cancel_epi] at h
+    rw [← extProjection_extInclusion r n P x, h, extProjection_extInclusion]
+  · simp only [precomp, bilinearComp_apply_apply]
+    rw [← extProjection_naturality r n φ, IsIso.hom_inv_id_assoc, extProjection_extInclusion]
 
 section Limits
 

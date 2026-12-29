@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.GradedModuleCat.Ext.TorEquivalence
 public import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Singer.Graded
 import Mathlib.Algebra.Field.ZMod
 import TauCeti.Algebra.Category.GradedModuleCat.Ext.Colimit
+import TauCeti.Algebra.Category.GradedModuleCat.LocallyFinite
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Singer.Tor
 
@@ -157,7 +158,7 @@ theorem existsUnique_mk₀_comp_gradedExt_eq_of_iso_gradedFunctor {J : Type b} [
       (Ext.mk₀ (c.ι.app j ≫ e.hom ≫ gradedAugmentation.app M)).comp y (zero_add s) :=
     Ext.mk₀_comp_mk₀_assoc _ _ y
   obtain ⟨z, hz, hz'⟩ :=
-    GradedModuleCat.existsUnique_mk₀_comp_gradedExt_eq_of_isColimit N s hc t x hx
+    GradedModuleCat.existsUnique_mk₀_comp_eq_of_isColimit _ s hc x hx
   obtain ⟨y, rfl⟩ := h.surjective z
   exact ⟨y, fun j ↦ (hcomp y j).symm.trans (hz j), fun y' hy' ↦
     h.injective (hz' _ fun j ↦ (hcomp y' j).trans (hy' j))⟩
