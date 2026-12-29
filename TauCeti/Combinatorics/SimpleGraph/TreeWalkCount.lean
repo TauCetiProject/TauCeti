@@ -55,8 +55,8 @@ the open ball `G.ball v ((ℓ / 2 : ℕ) + 1 : ℕ∞)` induces an acyclic subgr
 * `SimpleGraph.card_mul_treeWalkCount_le_trace_adjMatrix_pow`,
   `SimpleGraph.IsRegularOfDegree.trace_adjMatrix_pow_le`: for a finite graph on `N` vertices,
   `N t ≤ tr (A ^ ℓ)` with `t = treeWalkCount d ℓ 0` when the minimum degree is at least `d`, and
-  `tr (A ^ ℓ) ≤ N t + b d ^ ℓ` when the graph is `d`-regular and the ball of radius `ℓ / 2` fails to
-  induce an acyclic subgraph at `b` vertices.
+  `tr (A ^ ℓ) ≤ N t + b d ^ ℓ` when the graph is `d`-regular and `b` is the number of vertices `v`
+  such that `G.ball v ((ℓ / 2 : ℕ) + 1 : ℕ∞)` does not induce an acyclic subgraph.
 
 ## References
 

@@ -58,8 +58,9 @@ the cycle at maximal distance from `x`.
 * `SimpleGraph.encard_biUnion_ball_le`: under the same hypothesis, at most `|s| * mooreBound k d`
   vertices `v` satisfy `G.edist v x ≤ d` for some `x ∈ s`.
 * `SimpleGraph.encard_setOf_not_isAcyclic_induce_ball_le`: under the same hypothesis, the vertices
-  whose ball of radius `r` does not induce an acyclic graph number at most `mooreBound k r` times
-  the number of vertices on cycles of length at most `2r + 1`.
+  `v` such that the ball `G.ball v (r + 1)` of the vertices within distance `r` of `v` does not
+  induce an acyclic graph number at most `mooreBound k r` times the number of vertices on cycles of
+  length at most `2r + 1`.
 * `SimpleGraph.card_le_mooreBound_of_eccent_le`: if all degrees are at most `k` and the
   eccentricity of some vertex is at most `d`, then there are at most `mooreBound k d` vertices.
 * `SimpleGraph.Connected.card_le_mooreBound`: a connected finite graph whose degrees are at most

@@ -25,16 +25,16 @@ infinity.
 
 The proof is by the method of moments. The `n`-th moment of the spectral measure of `G_j` is
 `tr (A ^ n) / |V_j|`, the average over the vertices of the number of closed walks of length `n`. At
-a vertex whose ball of radius `n / 2` induces an acyclic graph this number is the one for the
-regular tree, and at every other vertex it is at most `d ^ n`. A vertex of the second kind is within
-distance `n / 2` of a cycle of length at most `2 (n / 2) + 1`, so the proportion of these vertices
-tends to `0`.
+a vertex `v` such that the vertices within distance `n / 2` of `v` induce an acyclic graph, this
+number is the one for the regular tree, and at every other vertex it is at most `d ^ n`. A vertex of
+the second kind is within distance `n / 2` of a cycle of length at most `2 (n / 2) + 1`, so the
+proportion of these vertices tends to `0`.
 
 ## Main results
 
-* `SimpleGraph.tendsto_ncard_not_isAcyclic_induce_ball_div_card`: in graphs of bounded degree with
-  few short cycles, the proportion of vertices whose ball of a fixed radius does not induce an
-  acyclic graph tends to `0`.
+* `SimpleGraph.tendsto_ncard_setOf_not_isAcyclic_induce_ball_div_card`: in graphs of bounded degree
+  with few short cycles, for every `r`, the proportion of vertices `v` such that the vertices within
+  distance `r` of `v` do not induce an acyclic graph tends to `0`.
 * `SimpleGraph.tendsto_spectralMeasure_kestenMcKay`: McKay's theorem.
 * `SimpleGraph.tendsto_integral_adjSpectralMeasure_kestenMcKay`: McKay's theorem for the integrals
   of a bounded continuous function against `SimpleGraph.adjSpectralMeasure`.
@@ -63,7 +63,7 @@ variable {ι : Type*} {l : Filter ι} {V : ι → Type*} [∀ j, Fintype (V j)]
 have at most `d` neighbours. If for every `k` the proportion of vertices on a cycle of length `k`
 tends to `0`, then for every `r` the proportion of vertices `v` such that the vertices within
 distance `r` of `v` do not induce an acyclic graph tends to `0`. -/
-theorem tendsto_ncard_not_isAcyclic_induce_ball_div_card
+theorem tendsto_ncard_setOf_not_isAcyclic_induce_ball_div_card
     (hdeg : ∀ j v, ((G j).neighborSet v).encard ≤ d)
     (hcyc : ∀ k : ℕ, Tendsto (fun j ↦
       ({v | ∃ c : (G j).Walk v v, c.IsCycle ∧ c.length = k}.ncard : ℝ) / Fintype.card (V j))
@@ -102,7 +102,7 @@ theorem tendsto_spectralMeasure_kestenMcKay (hd : 2 ≤ d) (hreg : ∀ j, (G j).
   refine tendsto_spectralMeasure_of_tendsto_normalized_trace_pow isCompact_Icc
     (kestenMcKay_compl_Icc d) fun n ↦ ?_
   rw [ProbabilityMeasure.coe_mk, integral_pow_kestenMcKay hd, RCLike.ofReal_real_eq_id, id]
-  have hbad := (tendsto_ncard_not_isAcyclic_induce_ball_div_card
+  have hbad := (tendsto_ncard_setOf_not_isAcyclic_induce_ball_div_card
     (fun j v ↦ by simpa using (hreg j v).le) hcyc (n / 2)).mul_const ((d : ℝ) ^ n)
   have hup := hbad.const_add (treeWalkCount d n 0 : ℝ)
   rw [zero_mul, add_zero] at hup

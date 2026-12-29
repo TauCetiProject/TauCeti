@@ -17,9 +17,10 @@ smaller balls are canonically isomorphic to the corresponding balls in the origi
 This lets us restrict a rooted isomorphism to any smaller radius, including when we start
 with an isomorphism of whole components (radius `⊤`).
 
-A ball of radius `r` that does not induce an acyclic graph contains a vertex on a cycle of length at
-most `2r + 1` (`SimpleGraph.exists_isCycle_length_le_of_not_isAcyclic_induce_ball`). Hence a graph
-looks like a tree near every vertex that is far from all short cycles.
+If the vertices within distance `r` of `x` do not induce an acyclic graph, then one of them lies on
+a cycle of length at most `2r + 1`
+(`SimpleGraph.exists_isCycle_length_le_of_not_isAcyclic_induce_ball`). Hence a graph looks like a
+tree near every vertex that is far from all short cycles.
 -/
 
 public section
