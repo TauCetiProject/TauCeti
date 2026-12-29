@@ -9,6 +9,7 @@ public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Local.Little
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Besov
 import Mathlib.Topology.Algebra.Module.Equiv.Submodule
 import TauCeti.Algebra.Module.Submodule.Map
+import TauCeti.Analysis.Normed.Lp.Basic
 
 /-!
 # Little Besov spaces of distributions on bundle tests
@@ -35,7 +36,8 @@ Besov space `B^s_{p,∞}`, for every real `s` and `1 ≤ p ≤ ∞`.
   partition may be used
   (`TauCeti.SquareChartPartition.memLittleBesov_iff_tendsto_of_isDyadicPartition`). This holds
   also at `p = ∞`, because the localizations are compactly supported. Being `b^s_{p,∞}` implies
-  `B^s_{p,∞}`, follows from `B^s_{p,q}` with `q < ∞` when `p < ∞`, and from `H^s` when `p = 2`.
+  `B^s_{p,∞}`, and follows from `B^s_{p,q}` with `q < ∞`, for every `1 ≤ p ≤ ∞`, from `H^{s,p}`
+  when `p < ∞`, and from `H^s` when `p = 2`.
 * The **little Besov space** `TauCeti.SquareChartPartition.littleBesovSpace` is the real subspace
   of the Besov space `B^s_{p,∞}` of `A` (`TauCeti.SquareChartPartition.besovSpace`) whose
   components lie in `b^s_{p,∞}(E, ℂ)`, that is, which represent functionals that are `b^s_{p,∞}`
@@ -248,16 +250,24 @@ theorem MemLittleBesov.localization (hT : A.MemLittleBesov φ s p T) (i : ι)
 theorem MemLittleBesov.memBesov (hT : A.MemLittleBesov φ s p T) : A.MemBesov φ s p ∞ T :=
   memBesov_iff.2 fun i j ↦ (hT i j).memBesov
 
-/-- **`B^s_{p,q} ⊆ b^s_{p,∞}` for `p, q < ∞`.** -/
-theorem MemBesov.memLittleBesov_of_ne_top {q : ℝ≥0∞} (hT : A.MemBesov φ s p q T)
-    (hp : p ≠ (∞ : ℝ≥0∞)) (hq : q ≠ (∞ : ℝ≥0∞)) : A.MemLittleBesov φ s p T :=
-  fun i j ↦ (hT.localization i j).memLittleBesov_of_ne_top hp hq
-
 /-- **`H^s ⊆ b^s_{2,∞}`.** A functional which is `H^s` with respect to `A` is `b^s_{2,∞}` with
 respect to `A`. -/
 theorem MemSobolev.memLittleBesov (hT : A.MemSobolev s T) (φ : ContDiffBump (0 : E)) :
     A.MemLittleBesov φ s 2 T :=
   fun i j ↦ (hT.localization i j).memLittleBesov ENNReal.ofNat_ne_top φ
+
+/-- **`H^{s,p} ⊆ b^s_{p,∞}` for `1 ≤ p < ∞`.** A functional which is `H^{s,p}` with respect to `A`
+is `b^s_{p,∞}` with respect to `A`. -/
+theorem MemBesselPotential.memLittleBesov (hT : A.MemBesselPotential s p T)
+    (hp : p ≠ (∞ : ℝ≥0∞)) (φ : ContDiffBump (0 : E)) : A.MemLittleBesov φ s p T :=
+  fun i j ↦ (hT.localization i j).memLittleBesov hp φ
+
+/-- **The Bernstein embedding.** For `p ≤ r`, `b^s_{p,∞} ⊆ b^{s - n (1/p - 1/r)}_{r,∞}`, where `n`
+is the dimension of the model space `E` and `1/∞ = 0`. -/
+theorem MemLittleBesov.mono_exponent {r : ℝ≥0∞} [Fact (1 ≤ r)] (hT : A.MemLittleBesov φ s p T)
+    (hpr : p ≤ r) :
+    A.MemLittleBesov φ (s - Module.finrank ℝ E * (p.toReal⁻¹ - r.toReal⁻¹)) r T :=
+  fun i j ↦ (hT i j).mono_exponent hpr
 
 variable (A φ p) in
 /-- **Finite order.** Let `1 < p ≤ ∞`. Every real functional on bundle tests of `V` is `b^t_{p,∞}`
@@ -267,9 +277,9 @@ theorem exists_memLittleBesov (hp : 1 < p) (T : BundleTest I F V →L_c[ℝ] ℝ
   rcases eq_or_ne p ∞ with rfl | hp'
   · -- `T` is `H^t` for some `t`, and `H^t ⊆ b^t_{2,∞} ⊆ b^{t - n/2}_{∞,∞}`.
     obtain ⟨t, ht⟩ := A.exists_memSobolev T
-    exact ⟨_, fun i j ↦ (ht.memLittleBesov φ i j).mono_exponent le_top⟩
+    exact ⟨_, (ht.memLittleBesov φ).mono_exponent le_top⟩
   · obtain ⟨t, ht⟩ := A.exists_memBesov φ p 1 hp one_ne_zero T
-    exact ⟨t, ht.memLittleBesov_of_ne_top hp' ENNReal.one_ne_top⟩
+    exact ⟨t, fun i j ↦ (ht.localization i j).memLittleBesov_of_ne_top hp' ENNReal.one_ne_top⟩
 
 /-- **Little Besov regularity through any dyadic partition.** Let `ψ` be a smooth dyadic partition
 and `1 ≤ p ≤ ∞`. A functional is `b^s_{p,∞}` with respect to `A` exactly when, for each of its
@@ -300,6 +310,15 @@ theorem memLittleBesov_iff_tendsto :
   simpa only [littlewoodPaleyBlock_apply] using
     memLittleBesov_iff_tendsto_of_isDyadicPartition (A := A)
       φ.isDyadicPartition_inhomogeneousLittlewoodPaley
+
+/-- **`B^s_{p,q} ⊆ b^s_{p,∞}` for `q < ∞`**, for every `1 ≤ p ≤ ∞`: the weighted blocks of the
+localizations are in `ℓ^q`, so they tend to zero. -/
+theorem MemBesov.memLittleBesov_of_ne_top {q : ℝ≥0∞} (hT : A.MemBesov φ s p q T)
+    (hq : q ≠ (∞ : ℝ≥0∞)) : A.MemLittleBesov φ s p T :=
+  memLittleBesov_iff_tendsto.2 fun i j ↦ by
+    obtain ⟨f, hf, hmem⟩ := TemperedDistribution.memBesov_iff.1 (hT.localization i j)
+    refine ⟨f, hf, tendsto_zero_iff_norm_tendsto_zero.2 ?_⟩
+    simpa only [Nat.cofinite_eq_atTop] using Memℓp.tendsto_norm_cofinite_zero hmem hq
 
 /-- **Monotonicity.** `b^s_{p,∞} ⊆ b^{s'}_{p,∞}` for `s' ≤ s`. -/
 theorem MemLittleBesov.mono {s' : ℝ} (hT : A.MemLittleBesov φ s p T) (hs : s' ≤ s) :
