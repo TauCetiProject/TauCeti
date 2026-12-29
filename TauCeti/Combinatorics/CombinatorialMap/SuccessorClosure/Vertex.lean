@@ -151,7 +151,9 @@ theorem vertexOf_closureMap_true_eq_iff (hA : ∀ d ∈ A, T.σ d ∈ A) {d d' :
             (x := ⟨T.σ d, T.self_mem_closureCornerSet ℓ A _⟩) hd)).2
     obtain ⟨n, hn⟩ := (T.vertexOf_eq_vertexOf_iff.1 hd).exists_nat_pow_eq
     induction n generalizing d with
-    | zero => rw [Subtype.ext (hn : (d : D) = d')]
+    | zero =>
+      rw [pow_zero, Perm.one_apply] at hn
+      rw [Subtype.ext hn]
     | succ n ih => exact (step d).trans (ih (by simpa using hd) (by simpa [pow_succ] using hn))
 
 omit [Finite D] in

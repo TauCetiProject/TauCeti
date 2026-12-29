@@ -86,6 +86,7 @@ theorem facePerm_closureMap_false_of_label_eq_add_one {d : D} (hd : ℓ (T.α d)
     closureTarget_of_ne T ℓ univ _ _ (hret.trans_ne hne)]
   exact Prod.ext (Subtype.ext hret) rfl
 
+omit [Finite D] in
 /-- Suppose that all corners are active and that the labels are constant around the vertices and
 change by at most `1` along the edges. If the label does not go up along the dart `d`, then the
 boundary of a face of the closed map leads from `(d, false)` to `(σ d, true)`. -/
@@ -95,7 +96,7 @@ theorem facePerm_closureMap_false_of_label_le {d : D} (hd : ℓ (T.α d) ≤ ℓ
   rw [facePerm_closureMap_apply, Bool.not_false,
     closureRotation_true_of_mem T ℓ univ (mem_univ _)]
   exact (isUnitDrop_univ_of_abs_sub_le_one hσ hα).closureTarget_of_label_le (mem_univ _)
-    (T.facePerm.injective.mem_periodicPts _) (mem_univ _) (by rw [hφ, hσ]; exact hd)
+    (absurd rfl) (mem_univ _) (by rw [hφ, hσ]; exact hd)
 
 omit [Finite D] hα in
 /-- Suppose that all corners are active and that the labels are constant around the vertices. If the
@@ -127,8 +128,8 @@ theorem exists_facePerm_closureMap_true_of_label_eq_add_one {d : D} (hd : ℓ (T
   refine ⟨j, hj, ?_, ?_⟩
   · rw [facePerm_closureMap_apply, Bool.not_true,
       closureRotation_false_of_closureSucc_eq_some T ℓ univ hj]
-    refine hT.closureTarget_of_label_le (mem_univ _) (T.facePerm.injective.mem_periodicPts _)
-      (mem_univ _) ?_
+    refine hT.closureTarget_of_label_le (mem_univ _)
+      (fun _ ↦ T.facePerm.injective.mem_periodicPts _) (mem_univ _) ?_
     rw [symm_apply_apply, label_eq_of_closureSucc_eq_some hj]
     omega
   · have hℓj := label_eq_of_closureSucc_eq_some hj
@@ -150,6 +151,7 @@ theorem exists_facePerm_closureMap_true_of_label_eq_add_one {d : D} (hd : ℓ (T
     exact hT.closureRotation_false_of_iterate_facePerm_eq n.succ_pos hnj hjd
       fun k hk hkn _ ↦ hlt k hk hkn
 
+omit [Finite D] in
 /-- **The two corners of an edge of `T` give one face.** If all corners are active and the labels
 are constant around the vertices and change by at most `1` along the edges, then the arriving ends
 of the corners `d` and `α d` lie in the same face of the closed map. -/

@@ -383,22 +383,26 @@ theorem closureRotation_false_of_iterate_facePerm_eq {x y : A} {n : ℕ} (hn : 0
 
 namespace IsUnitDrop
 
-/-- Under the unit-drop condition, let `x` be `j` or an active corner with successor `j`, in a
+/-- Under the unit-drop condition, let `x` be `j`, or an active corner with successor `j` in a
 finite face. If the corner `φ⁻¹ x` is active and its label is at most `ℓ j`, then the closure target
 of `x` is the departing end `(j, true)`: going back along the face from `x`, no corner with
 successor `j` comes before `j`. -/
 theorem closureTarget_of_label_le (hT : T.IsUnitDrop ℓ A) {j : D} (hj : j ∈ A)
-    {x : T.closureCornerSet ℓ A j} (hxφ : (x : D) ∈ periodicPts T.facePerm)
+    {x : T.closureCornerSet ℓ A j} (hxφ : (x : D) ≠ j → (x : D) ∈ periodicPts T.facePerm)
     (hx : T.facePerm.symm x ∈ A)
     (hℓ : ℓ (T.facePerm.symm x) ≤ ℓ j) : T.closureTarget ℓ A j hj x = (⟨j, hj⟩, true) := by
   refine closureTarget_of_eq T ℓ A hj x (by_contra fun hne ↦ ?_)
   obtain ⟨hyA, hy⟩ := (T.mem_closureArrivals_iff ℓ A).1
     (inducedMap_mem_closureArrivals_of_ne T ℓ A hne)
-  have hxψ : (x : D) ∈ periodicPts T.facePerm.symm := by
-    obtain ⟨n, hn, hper⟩ := hxφ
-    exact ⟨n, hn, hper.to_leftInverse (T.facePerm.leftInverse_symm.iterate n)⟩
+  -- The corner `x` returns to the corner set: this holds by periodicity if `x ≠ j`, and `j` is its
+  -- own first return if it does not return.
+  have hret : positiveReturnTime T.facePerm.symm (T.closureCornerSet ℓ A j) x ≠ ⊤ := fun htop ↦ by
+    obtain ⟨n, hn, hper⟩ := hxφ fun hxj ↦
+      hne ((inducedMap_eq_self_of_positiveReturnTime_eq_top htop).trans hxj)
+    exact positiveReturnTime_ne_top_of_mem_periodicPts
+      ⟨n, hn, hper.to_leftInverse (T.facePerm.leftInverse_symm.iterate n)⟩ x.property htop
   obtain ⟨n, hn, hxy, -, hno⟩ :=
-    nextVisit_eq_some_iff.1 (nextVisit_eq_some_inducedMap_of_mem_periodicPts hxψ x.property)
+    nextVisit_eq_some_iff.1 (nextVisit_eq_some_inducedMap hret)
   set y := inducedMap T.facePerm.symm (T.closureCornerSet ℓ A j) x
   have hyx : T.facePerm^[n] y = x := by rw [← hxy, iterate_apply_iterate_symm_apply]
   have hback {i : ℕ} (hi : i ≤ n) : T.facePerm.symm^[i] x = T.facePerm^[n - i] y := by
