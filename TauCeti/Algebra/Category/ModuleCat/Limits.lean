@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import TauCeti.LinearAlgebra.Pi.Telescope
 public import Mathlib.CategoryTheory.Limits.IsLimit
+import Mathlib.Algebra.Module.Submodule.Ker
 import Mathlib.LinearAlgebra.Span.Basic
 
 /-!
@@ -18,9 +19,13 @@ the uniqueness part of the universal property. So if two ring elements act in th
 module of a diagram, they act in the same way on its limit. No existence or preservation of limits
 is assumed, and the index category is arbitrary.
 
+Over a commutative ring, bijectivity of the sequence telescope
+`(xₖ) ↦ (xₖ - aₖ • xₖ₊₁)` passes from the objects of the diagram to its limit.
+For constant scalar sequences this gives closure of derived complete modules under limits.
+
 ## Main declarations
 
-* `TauCeti.ModuleCat.eq_of_isLimit`: the legs of a limiting cone distinguish elements.
+* `TauCeti.ModuleCat.isLimit_ext`: the legs of a limiting cone distinguish elements.
 * `TauCeti.ModuleCat.smul_eq_smul_of_isLimit`: two ring elements which act in the same way on every
   module of a diagram act in the same way on its limit. The dual statement for colimits is
   `TauCeti.ModuleCat.smul_eq_smul_of_isColimit`.
@@ -39,22 +44,14 @@ namespace TauCeti.ModuleCat
 variable {R : Type u} [Ring R]
 
 /-- The projections of a limiting cone of modules distinguish elements of its vertex. -/
-theorem eq_of_isLimit {J : Type*} [Category* J] {F : J ⥤ ModuleCat.{v} R}
+theorem isLimit_ext {J : Type*} [Category* J] {F : J ⥤ ModuleCat.{v} R}
     {c : Cone F} (hc : IsLimit c) {x y : c.pt}
     (h : ∀ j, (c.π.app j).hom x = (c.π.app j).hom y) : x = y := by
   let N := Submodule.span R ({x - y} : Set c.pt)
-  have hN (j : J) : N ≤ LinearMap.ker (c.π.app j).hom := by
-    refine Submodule.span_le.2 ?_
-    intro z hz
-    rw [Set.mem_singleton_iff.mp hz]
-    exact LinearMap.mem_ker.mpr (by rw [map_sub, h j, sub_self])
-  have h0 : ofHom N.subtype = 0 := hc.hom_ext fun j ↦ by
-    apply ModuleCat.hom_ext
-    apply LinearMap.ext
-    intro z
-    rw [zero_comp, ModuleCat.hom_comp, ModuleCat.hom_ofHom, ModuleCat.hom_zero,
-      LinearMap.zero_apply]
-    exact LinearMap.mem_ker.mp (hN j z.property)
+  have hN (j : J) : N ≤ LinearMap.ker (c.π.app j).hom :=
+    (Submodule.span_singleton_le_iff_mem _ _).2 (LinearMap.sub_mem_ker_iff.2 (h j))
+  have h0 : ofHom N.subtype = 0 := hc.hom_ext fun j ↦
+    (ModuleCat.hom_ext (LinearMap.le_ker_iff_comp_subtype_eq_zero.1 (hN j))).trans zero_comp.symm
   let z : N := ⟨x - y, Submodule.subset_span (Set.mem_singleton _)⟩
   have hz := congrArg (fun f ↦ f.hom z) h0
   rw [ModuleCat.hom_ofHom, ModuleCat.hom_zero, LinearMap.zero_apply] at hz
@@ -65,7 +62,7 @@ on its limit. -/
 theorem smul_eq_smul_of_isLimit {J : Type*} [Category* J] {F : J ⥤ ModuleCat.{v} R}
     {c : Cone F} (hc : IsLimit c) {a b : R} (h : ∀ j (x : F.obj j), a • x = b • x)
     (y : c.pt) : a • y = b • y := by
-  apply eq_of_isLimit hc
+  apply isLimit_ext hc
   intro j
   rw [map_smul, map_smul, h j]
 
@@ -125,10 +122,8 @@ theorem CategoryTheory.Limits.IsLimit.bijective_seqTelescope {c : Cone F} (hc : 
   let y (x : ℕ → c.pt) (n : ℕ) := lift n x
   have hp (j : J) (x : ℕ → c.pt) (n : ℕ) :
       (c.π.app j).hom (y x n) = inv j ((c.π.app j).hom.compLeft ℕ x) n := by
-    have fac := congrArg (fun f ↦ f.hom) (hc.fac (d n) j)
-    rw [ModuleCat.hom_comp] at fac
-    refine (LinearMap.comp_apply (σ₁₃ := RingHom.id R) (c.π.app j).hom (lift n) x).symm.trans ?_
-    exact (LinearMap.congr_fun fac x).trans (inverseTelescopeCone_π_app_apply (c := c) b n j x)
+    exact (ConcreteCategory.congr_hom (hc.fac (d n) j) x).trans
+      (inverseTelescopeCone_π_app_apply (c := c) b n j x)
   have ht (j : J) (x : ℕ → c.pt) :
       (c.π.app j).hom.compLeft ℕ (seqTelescope c.pt a x) =
         seqTelescope (F.obj j) a ((c.π.app j).hom.compLeft ℕ x) :=
@@ -136,13 +131,13 @@ theorem CategoryTheory.Limits.IsLimit.bijective_seqTelescope {c : Cone F} (hc : 
   constructor
   · intro x z hxz
     funext n
-    apply TauCeti.ModuleCat.eq_of_isLimit hc
+    apply TauCeti.ModuleCat.isLimit_ext hc
     intro j
     have e := (b j).1 ((ht j x).symm.trans
       ((congrArg ((c.π.app j).hom.compLeft ℕ) hxz).trans (ht j z)))
     exact congrFun e n
   · intro x
-    refine ⟨y x, funext fun n ↦ TauCeti.ModuleCat.eq_of_isLimit hc fun j ↦ ?_⟩
+    refine ⟨y x, funext fun n ↦ TauCeti.ModuleCat.isLimit_ext hc fun j ↦ ?_⟩
     refine (congrFun (ht j (y x)) n).trans ?_
     refine (congrArg (fun w ↦ seqTelescope (F.obj j) a w n) (funext (hp j x))).trans ?_
     exact congrFun (LinearEquiv.apply_ofBijective_symm_apply

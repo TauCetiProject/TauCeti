@@ -11,7 +11,10 @@ public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 /-!
 # Limits of derived complete modules
 
-Apply `CategoryTheory.Limits.IsLimit.bijective_seqTelescope` to constant scalar sequences.
+Derived `I`-complete modules are closed under arbitrary limits in `ModuleCat R`.
+For any ideal `I` and any index category, the vertex of a limiting cone over a diagram
+of derived `I`-complete modules is derived `I`-complete. This extends closure under products
+(`TauCeti.IsDerivedComplete.pi`) and kernels (`TauCeti.IsDerivedComplete.ker`) to general diagrams.
 
 ## Main results
 
