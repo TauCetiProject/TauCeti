@@ -16,6 +16,7 @@ public import TauCeti.RepresentationTheory.Continuous.LpKoopman
 import TauCeti.Algebra.Group.Action.Pointwise.Finset
 import TauCeti.Analysis.InnerProductSpace.MeanErgodic.Foelner
 import TauCeti.Dynamics.Ergodic.Action.AEInvariants.CondExp
+import TauCeti.GroupTheory.GroupAction.IterateAct
 import TauCeti.MeasureTheory.Group.Foelner.Basic
 import TauCeti.MeasureTheory.Group.Foelner.Count
 import TauCeti.RepresentationTheory.Continuous.LpKoopman.Invariants
@@ -251,26 +252,21 @@ theorem tendsto_eLpNorm_average_iterate_sub_condExp (hT : MeasurePreserving T μ
     Tendsto (fun i ↦ eLpNorm (fun x ↦ (#(F i) : ℝ)⁻¹ • ∑ n ∈ F i, f (T^[n] x) -
       (μ[f | MeasurableSpace.invariants T]) x) 2 μ) l (𝓝 0) := by
   classical
-  -- Mathlib has no lemma for the value of a product, which is the sum of the values by definition.
-  have hval (a b : IterateMulAct T) : (a * b).val = a.val + b.val := rfl
-  have : IsLeftCancelMul (IterateMulAct T) :=
-    ⟨fun a b c h ↦ IterateMulAct.ext <| Nat.add_left_cancel (n := a.val) <| by
-      rw [← hval, ← hval]
-      exact congrArg IterateMulAct.val h⟩
   have := hT.measurable.measurableSMul₂_iterateMulAct
   have := hT.smulInvariantMeasure_iterateMulAct
   have : SigmaFinite (μ.trim (TauCeti.aeSMulInvariants_le (M := IterateMulAct T) (μ := μ))) :=
     sigmaFiniteTrim_mono _ (TauCeti.invariants_le_aeSMulInvariants_iterateMulAct T)
-  let e : ℕ ↪ IterateMulAct T := ⟨.mk, fun _ _ h ↦ congrArg IterateMulAct.val h⟩
-  have he (n : ℕ) : e n = .mk n := congrFun (Function.Embedding.coeFn_mk _ _) n
-  have h := TauCeti.tendsto_eLpNorm_average_smul_sub_condExp (F := fun i ↦ (F i).map e)
+  have h := TauCeti.tendsto_eLpNorm_average_smul_sub_condExp
+    (F := fun i ↦ (F i).map (IterateMulAct.ofNatEmbedding T))
     (by simpa using hne) (fun m ↦ (hF m.val).congr fun i ↦ by
-      rw [card_map, card_smul_finset_map_symmDiff e (a := m.val) fun n ↦ IterateMulAct.ext ?_]
-      simp [he, hval]) hf hfi
+      rw [card_map, card_smul_finset_map_symmDiff (IterateMulAct.ofNatEmbedding T)
+        (a := m.val) fun n ↦ IterateMulAct.ext ?_]
+      simp only [smul_eq_mul, IterateMulAct.ofNatEmbedding_apply, IterateMulAct.val_mul,
+        vadd_eq_add]) hf hfi
   refine h.congr fun i ↦ eLpNorm_congr_ae ?_
   filter_upwards [TauCeti.condExp_aeSMulInvariants_iterateMulAct_ae_eq_condExp_invariants
     hT.measurable hT.quasiMeasurePreserving f] with x hx
-  simp only [hx, card_map, sum_map, he, IterateMulAct.mk_smul]
+  simp only [hx, card_map, sum_map, IterateMulAct.ofNatEmbedding_apply, IterateMulAct.mk_smul]
 
 /-- **Mean ergodic theorem along windows of iterates.** For a map `T` preserving a measure `μ` that
 is σ-finite on the `T`-invariant σ-algebra (for example a finite measure), arbitrary starting times
