@@ -56,7 +56,8 @@ dual.
   `MeasureTheory.Measure.ext_of_forall_integral_circle_pow_eq`: a finite measure on the circle is
   determined by its moments, so the measure in Herglotz's theorem is unique.
 * `MeasureTheory.FiniteMeasure.tendsto_iff_forall_integral_circle_pow_tendsto`: finite measures on
-  the circle converge weakly if and only if their moments converge.
+  the circle converge weakly to a finite measure `μ` if and only if their moments converge to those
+  of `μ`.
 
 ## References
 

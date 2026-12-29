@@ -44,12 +44,12 @@ product is definite on polynomials, since a nonzero polynomial has finitely many
   mass of `μ` is `0`.
 * `TauCeti.monicOP_monic_and_orthogonal`: `monicOP μ n` is monic of degree `n` and orthogonal
   to `1, X, ..., Xⁿ⁻¹`.
-* `TauCeti.monicOP_eq_of_forall_polyInner_X_pow_eq_zero`: if no nonzero polynomial of degree less
-  than `n` has norm `0` in `L²(μ)`, then `monicOP μ n` is the only monic polynomial of degree `n`
-  orthogonal to `1, X, ..., Xⁿ⁻¹`.
-* `TauCeti.polyInner_X_pow_monicOP_self`: `⟨Xⁿ, Φₙ⟩ = ⟨Φₙ, Φₙ⟩` for `Φₙ = monicOP μ n`; more
-  generally `TauCeti.polyInner_monicOP_of_natDegree_le` gives `⟨q, Φₙ⟩ = conj qₙ ⟨Φₙ, Φₙ⟩` for `q`
-  of degree at most `n`.
+* `TauCeti.monicOP_eq_of_forall_polyInner_X_pow_eq_zero`: for a finite measure `μ`, if no nonzero
+  polynomial of degree less than `n` has norm `0` in `L²(μ)`, then `monicOP μ n` is the only monic
+  polynomial of degree `n` orthogonal to `1, X, ..., Xⁿ⁻¹`.
+* `TauCeti.polyInner_X_pow_monicOP_self`: `⟨Xⁿ, Φₙ⟩ = ⟨Φₙ, Φₙ⟩` for `Φₙ = monicOP μ n`.
+* `TauCeti.polyInner_monicOP_of_natDegree_le`: for a finite measure `μ` and a polynomial `q` of
+  degree at most `n`, `⟨q, Φₙ⟩ = conj qₙ ⟨Φₙ, Φₙ⟩` with `qₙ` the coefficient of `Xⁿ` in `q`.
 * `TauCeti.polyInner_monicOP_le`: the extremal property, `monicOP μ n` has the least norm in
   `L²(μ)` among the monic polynomials of degree `n`.
 
@@ -470,9 +470,9 @@ theorem polyInner_monicOP_of_natDegree_le {q : ℂ[X]} {n : ℕ} (hq : q.natDegr
   have h := polyInner_monicOP_eq_zero_of_degree_lt (μ := μ) hlt
   rwa [polyInner_sub_left, polyInner_C_mul_left, sub_eq_zero] at h
 
-/-- **Uniqueness of the monic orthogonal polynomials.** If no nonzero polynomial of degree less
-than `n` has norm `0` in `L²(μ)`, then `monicOP μ n` is the only monic polynomial of degree `n`
-orthogonal to `1, X, ..., Xⁿ⁻¹`. -/
+/-- **Uniqueness of the monic orthogonal polynomials.** For a finite measure `μ`, if no nonzero
+polynomial of degree less than `n` has norm `0` in `L²(μ)`, then `monicOP μ n` is the only monic
+polynomial of degree `n` orthogonal to `1, X, ..., Xⁿ⁻¹`. -/
 theorem monicOP_eq_of_forall_polyInner_X_pow_eq_zero {n : ℕ}
     (hμ : ∀ p : ℂ[X], p.degree < n → polyInner μ p p = 0 → p = 0) {P : ℂ[X]} (hP : P.Monic)
     (hn : P.natDegree = n) (h : ∀ k < n, polyInner μ (X ^ k) P = 0) : monicOP μ n = P := by

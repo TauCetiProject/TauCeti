@@ -25,10 +25,11 @@ to order `n`. If the inner product of `L²(μ)` is definite on the polynomials o
 `n + 1`. Otherwise a nonzero polynomial `p` of degree `d ≤ n` vanishes almost everywhere, and
 `∫ zⁿ⁺¹⁻ᵈ p dμ = 0` gives it.
 
-The moments up to order `n` are also determined by the inner products of one polynomial `P` of
-degree `n` with the polynomials of degree at most `n`, if `P` is coprime to its reversed polynomial
-`P*`; this holds if all zeros of `P` lie in the open unit disc. Bézout's identity then writes every
-polynomial of degree at most `2 n` as `a P* - P b` with `a` and `b` of degree at most `n`.
+The moments of a finite measure up to order `n` are also determined by the inner products of one
+polynomial `P` of degree `n` with the polynomials of degree at most `n`, if `P` is coprime to its
+reversed polynomial `P*`; this holds if all zeros of `P` lie in the open unit disc. Bézout's
+identity then writes every polynomial of degree at most `2 n` as `a P* - P b` with `a` and `b` of
+degree at most `n`.
 
 ## Main statements
 
@@ -41,7 +42,7 @@ polynomial of degree at most `2 n` as `a P* - P b` with `a` and `b` of degree at
   Verblunsky coefficients.
 * `TauCeti.circleMoment_eq_of_forall_polyInner_eq`: if `P` is a polynomial of degree `n` that is
   coprime to its reversed polynomial, then the inner products `⟨q, P⟩` for `q` of degree at most
-  `n` determine the moments of order `|k| ≤ n`.
+  `n` determine the moments of order `|k| ≤ n` of a finite measure.
 
 ## References
 

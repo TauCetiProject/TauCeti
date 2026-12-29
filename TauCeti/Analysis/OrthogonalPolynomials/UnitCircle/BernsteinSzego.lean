@@ -88,7 +88,8 @@ def bernsteinSzegoMeasure (c : ℝ) (P : ℂ[X]) : Measure Circle :=
   circleDensityMeasure fun z ↦ c / ‖P.eval z‖ ^ 2
 
 /-- The Bernstein-Szegő approximation `‖Φₙ‖² |Φₙ(z)|⁻² dm(z)` of a measure `μ` on the unit circle,
-where `Φₙ = monicOP μ n`, the norm is that of `L²(μ)` and `m` is normalized arc length. -/
+where `Φₙ = monicOP μ n`, the norm is that of `L²(μ)` and `m` is normalized arc length. For a
+measure `μ` of infinite mass it is `0`, since then `polyInner μ Φₙ Φₙ = 0`. -/
 def bernsteinSzego (μ : Measure Circle) (n : ℕ) : Measure Circle :=
   bernsteinSzegoMeasure (polyInner μ (monicOP μ n) (monicOP μ n)).re (monicOP μ n)
 
@@ -101,6 +102,8 @@ section BernsteinSzegoMeasure
 theorem bernsteinSzegoMeasure_def (c : ℝ) (P : ℂ[X]) :
     bernsteinSzegoMeasure c P = circleDensityMeasure fun z ↦ c / ‖P.eval z‖ ^ 2 := (rfl)
 
+/-- The Bernstein-Szegő measure `c |P|⁻² dm` has the density `c |P|⁻²` with respect to normalized
+arc length `m`, truncated to `0` if `c < 0`. -/
 theorem bernsteinSzegoMeasure_eq_withDensity (c : ℝ) (P : ℂ[X]) :
     bernsteinSzegoMeasure c P = normalizedCircleArcLength.withDensity fun z ↦
       ENNReal.ofReal (c / ‖P.eval (z : ℂ)‖ ^ 2) :=
@@ -131,6 +134,7 @@ theorem bernsteinSzegoMeasure_of_nonpos (hc : c ≤ 0) (P : ℂ[X]) :
     ENNReal.ofReal_of_nonpos (div_nonpos_of_nonpos_of_nonneg hc (by positivity))
   simp [bernsteinSzegoMeasure_eq_withDensity, h]
 
+/-- The measure `c |P|⁻² dm` assigns zero mass to every singleton, including the zeros of `P`. -/
 instance nullSingletonClass_bernsteinSzegoMeasure (c : ℝ) (P : ℂ[X]) :
     NullSingletonClass (bernsteinSzegoMeasure c P) := by
   rw [bernsteinSzegoMeasure_def]
@@ -287,20 +291,22 @@ theorem bernsteinSzego_def (μ : Measure Circle) (n : ℕ) :
       bernsteinSzegoMeasure (polyInner μ (monicOP μ n) (monicOP μ n)).re (monicOP μ n) := (rfl)
 
 /-- For a nontrivial measure `μ`, the Bernstein-Szegő approximation has the density
-`μ(circle) ∏_{j<n} (1 - |αⱼ|²) |Φₙ|⁻²` with respect to normalized arc length. The first factor is
-`1` for a probability measure. -/
+`M ∏_{j<n} (1 - |αⱼ|²) |Φₙ|⁻²` with respect to normalized arc length, where `M` is the total mass of
+`μ` as a real number (`0` if the mass is infinite). For a probability measure `M = 1`. -/
 theorem bernsteinSzego_eq_withDensity (hμ : IsNontrivial μ) (n : ℕ) :
     bernsteinSzego μ n = normalizedCircleArcLength.withDensity fun z ↦ ENNReal.ofReal
       (μ.real Set.univ * verblunskyProd μ n / ‖(monicOP μ n).eval (z : ℂ)‖ ^ 2) := by
   rw [bernsteinSzego_def, bernsteinSzegoMeasure_eq_withDensity, polyInner_monicOP_self hμ,
     Complex.ofReal_re]
 
+/-- The Bernstein-Szegő approximations of a nontrivial measure are finite measures. -/
 theorem isFiniteMeasure_bernsteinSzego (hμ : IsNontrivial μ) (n : ℕ) :
     IsFiniteMeasure (bernsteinSzego μ n) :=
   isFiniteMeasure_bernsteinSzegoMeasure _ fun _ hz ↦ (μ.norm_lt_one_of_isRoot_monicOP hμ hz).ne
 
 variable [IsFiniteMeasure μ]
 
+/-- The Bernstein-Szegő approximations of a nontrivial finite measure are nontrivial. -/
 theorem isNontrivial_bernsteinSzego (hμ : IsNontrivial μ) (n : ℕ) :
     IsNontrivial (bernsteinSzego μ n) :=
   isNontrivial_bernsteinSzegoMeasure (hμ.re_polyInner_self_pos (monicOP_monic μ n).ne_zero)
@@ -329,6 +335,8 @@ theorem bernsteinSzego_univ (hμ : IsNontrivial μ) (n : ℕ) :
   simp only [Measure.circleMoment_zero, Complex.ofReal_inj] at h
   exact (measureReal_eq_measureReal_iff).1 h
 
+/-- The Bernstein-Szegő approximations of a nontrivial probability measure are probability
+measures. -/
 theorem isProbabilityMeasure_bernsteinSzego [IsProbabilityMeasure μ] (hμ : IsNontrivial μ)
     (n : ℕ) : IsProbabilityMeasure (bernsteinSzego μ n) :=
   ⟨by rw [bernsteinSzego_univ hμ, measure_univ]⟩

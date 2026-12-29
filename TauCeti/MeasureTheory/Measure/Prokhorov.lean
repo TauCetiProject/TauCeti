@@ -32,9 +32,10 @@ instance a Polish space, a weakly convergent sequence is tight.
 
 * `TauCeti.isCompact_closure_of_isTightMeasureSet_of_mass_le`: Prokhorov's theorem for finite
   measures, a tight set with uniformly bounded mass has compact closure.
-* `MeasureTheory.FiniteMeasure.tendsto_of_forall_tendsto_of_separating`: on a compact space, finite
-  measures converge weakly to `μ` if their masses and the values of a family of continuous functions
-  that determines `μ` converge.
+* `MeasureTheory.FiniteMeasure.tendsto_of_forall_tendsto_of_separating`: on a compact
+  Hausdorff space, finite measures converge weakly to a finite measure `μ` if their masses converge
+  to that of `μ`, and their values under a family of continuous functions that determines `μ`
+  converge to the values at `μ`.
 * `TauCeti.exists_tendsto_finiteMeasure_of_eventually_measure_compl_eq_zero`: finite measures
   eventually carried by a compact set, with bounded mass, converge along an ultrafilter to a finite
   measure carried by that set.
