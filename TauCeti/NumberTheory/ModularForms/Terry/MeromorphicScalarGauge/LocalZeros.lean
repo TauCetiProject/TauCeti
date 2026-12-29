@@ -17,7 +17,9 @@ public import TauCeti.RingTheory.Polynomial.Pochhammer
 
 This file records the native analytic factorization and jet criterion at an interior zero.  It
 also gives the exact translation of indicial polynomials, including gauges of negative local
-order.
+order: `LaurentRegularSingularOperator.coefficientConjugateIndicialPolynomial_eq_taylor` states
+that conjugating by the meromorphic monomial `z ^ r`, for an arbitrary integer `r`, translates
+the indicial polynomial by `Polynomial.taylor (-(r : ℂ))`.
 -/
 
 namespace ModularForm
@@ -295,9 +297,9 @@ def PuncturedLocalGaugeImage (g : ℂ → ℂ) (a : ℂ) (S : Set (ℂ → ℂ))
     Set (ℂ → ℂ) :=
   {y | ∃ f ∈ S, y =ᶠ[nhdsWithin a {a}ᶜ] g * f}
 
-/-- A collection of punctured local germs has trivial local monodromy when every member admits a
-single-valued analytic representative across the center. -/
-def HasTrivialLocalMonodromyAt (S : Set (ℂ → ℂ)) (a : ℂ) : Prop :=
+/-- A collection of punctured local germs extends analytically across `a` when every member
+admits a single-valued analytic representative there. -/
+def HasAnalyticExtensionAt (S : Set (ℂ → ℂ)) (a : ℂ) : Prop :=
   ∀ y ∈ S, ∃ h : ℂ → ℂ, AnalyticAt ℂ h a ∧ y =ᶠ[nhdsWithin a {a}ᶜ] h
 
 /-- Multiplication by the gauge lands in its full punctured local image. -/
@@ -564,12 +566,12 @@ theorem Problem.mem_conjugateEquationPuncturedSolutions_iff
       G hg hgerm
 
 /-- Every meromorphic punctured conjugate solution has a single-valued analytic extension. -/
-theorem Problem.conjugateEquationPuncturedSolutions_hasTrivialLocalMonodromyAt
+theorem Problem.conjugateEquationPuncturedSolutions_hasAnalyticExtensionAt
     {R : Type*} [Field R] (P : Problem R) {g : ℂ → ℂ} {a : ℂ}
     (G : PuncturedGermRealization R a) (hg : AnalyticAt ℂ g a)
     (hgerm : G.toGerm (TauCeti.meromorphicGerms.mk g hg.meromorphicAt) = P.gauge)
     (H : P.RegularScalarRealizationAt a G) :
-    HasTrivialLocalMonodromyAt (P.conjugateEquationPuncturedSolutions a G) a := by
+    HasAnalyticExtensionAt (P.conjugateEquationPuncturedSolutions a G) a := by
   intro y hy
   obtain ⟨f, ⟨hf, _⟩, hyf⟩ :=
     P.mem_puncturedLocalGaugeImage_of_conjugateEquation G hg.meromorphicAt hgerm H hy
@@ -620,12 +622,12 @@ theorem Problem.mem_conjugateLocalAnalyticSolutions_of_regular
   exact satisfiesDivisibilityJets_mul hg hf j hj
 
 /-- Multiplication by an analytic scalar transports a full local analytic solution collection to
-punctured germs with trivial monodromy.  No pointwise nonvanishing assumption on the scalar is
-used. -/
-theorem PuncturedLocalGaugeImage.hasTrivialLocalMonodromyAt
+punctured germs that extend analytically across the center.  No pointwise nonvanishing
+assumption on the scalar is used. -/
+theorem PuncturedLocalGaugeImage.hasAnalyticExtensionAt
     {g : ℂ → ℂ} {a : ℂ} {S : Set (ℂ → ℂ)}
     (hg : AnalyticAt ℂ g a) (hS : ∀ f ∈ S, AnalyticAt ℂ f a) :
-    HasTrivialLocalMonodromyAt (PuncturedLocalGaugeImage g a S) a := by
+    HasAnalyticExtensionAt (PuncturedLocalGaugeImage g a S) a := by
   rintro y ⟨f, hf, hy⟩
   exact ⟨g * f, hg.mul (hS f hf), hy⟩
 
@@ -698,38 +700,13 @@ theorem Problem.mem_conjugateEquationAnalyticSolutions_iff
       G hg.meromorphicAt hgerm hmul
     exact ⟨hy, heq⟩
 
-/-- Analytic representatives already give trivial local monodromy. -/
-theorem Problem.conjugateEquation_hasTrivialLocalMonodromyAt
+/-- Analytic representatives already extend analytically across the center. -/
+theorem Problem.conjugateEquation_hasAnalyticExtensionAt
     {R : Type*} [Field R] (P : Problem R) {a : ℂ}
     (G : PuncturedGermRealization R a) :
-    HasTrivialLocalMonodromyAt (P.conjugateEquationAnalyticSolutions a G) a := by
+    HasAnalyticExtensionAt (P.conjugateEquationAnalyticSolutions a G) a := by
   rintro y ⟨hy, _⟩
   exact ⟨y, hy, Filter.EventuallyEq.rfl⟩
-
-/-- Translation of an indicial polynomial by an integral local gauge order. -/
-def indicialShift (P : Polynomial ℂ) (r : ℤ) : Polynomial ℂ :=
-  P.comp (Polynomial.X - Polynomial.C (r : ℂ))
-
-@[simp]
-theorem eval_indicialShift (r : ℤ) (P : Polynomial ℂ) (x : ℂ) :
-    (indicialShift P r).eval x = P.eval (x - r) := by
-  simp [indicialShift]
-
-/-- Successive scalar gauges add their local orders. -/
-theorem indicialShift_add (r t : ℤ) (P : Polynomial ℂ) :
-    indicialShift (indicialShift P r) t = indicialShift P (r + t) := by
-  unfold indicialShift
-  rw [Polynomial.comp_assoc]
-  congr 1
-  simp
-  ring
-
-/-- Gauge by the inverse local scalar reverses the indicial translation. -/
-@[simp]
-theorem indicialShift_neg (r : ℤ) (P : Polynomial ℂ) :
-    indicialShift (indicialShift P r) (-r) = P := by
-  rw [indicialShift_add]
-  simp [indicialShift]
 
 /-! ### Indicial polynomials from actual Laurent coefficients -/
 
@@ -876,6 +853,22 @@ theorem LaurentRegularSingularOperator.coefficientConjugateIndicialPolynomial_eq
     _ = _ := by
       rw [sum_principalGaugeJetCoeff_eq r
         (Nat.le_of_lt_succ (Finset.mem_range.mp hi))]
+
+/-- Exact translation of indicial polynomials.  Conjugating a regular singular operator by the
+meromorphic monomial `z ^ r`, for an arbitrary integer local order `r`, translates its indicial
+polynomial by `r`, i.e. applies `Polynomial.taylor (-(r : ℂ))`. -/
+theorem LaurentRegularSingularOperator.coefficientConjugateIndicialPolynomial_eq_taylor
+    (L : LaurentRegularSingularOperator) (r : ℤ) :
+    L.coefficientConjugateIndicialPolynomial r =
+      Polynomial.taylor (-(r : ℂ)) L.indicialPolynomial := by
+  rw [L.coefficientConjugateIndicialPolynomial_eq]
+  apply Polynomial.funext
+  intro x
+  rw [Polynomial.taylor_eval]
+  simp only [LaurentRegularSingularOperator.conjugateIndicialPolynomial,
+    LaurentRegularSingularOperator.indicialPolynomial, Polynomial.eval_finsetSum,
+    Polynomial.eval_mul, Polynomial.eval_C, eval_principalGaugeJetIndicial,
+    sub_eq_add_neg]
 
 /-! ### Actual local coefficient recurrence -/
 

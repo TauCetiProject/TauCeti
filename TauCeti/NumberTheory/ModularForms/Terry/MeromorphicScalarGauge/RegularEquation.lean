@@ -16,7 +16,7 @@ native field of meromorphic germs, its derivative is `TauCeti.meromorphicGerms.d
 and the realization homomorphism is the identity. The gauge is the coordinate `z - a`.
 
 Every constant is an old solution; the coordinate times a nonzero constant gives a nonzero
-conjugate solution. Thus the regular realization and the apparentness theorem have actual
+conjugate solution. Thus the regular realization and the analytic-extension theorem have actual
 nonzero witnesses, with no arbitrary-function realization or analytic-extension premise.
 -/
 
@@ -106,11 +106,12 @@ theorem regularFirstOrderProblem_coordinate_solution_ne_zero (a c : ℂ) (hc : c
     exact mul_ne_zero (sub_ne_zero.mpr (by simpa using hz)) hc
   exact (hne.and h).exists.elim fun z hz ↦ hz.1 hz.2
 
-/-- Apparentness applies to this actual equation and all its meromorphic conjugate solutions. -/
-theorem regularFirstOrderProblem_hasTrivialLocalMonodromyAt (a : ℂ) :
-    HasTrivialLocalMonodromyAt
+/-- Analytic extension across `a` applies to this actual equation and all its meromorphic
+conjugate solutions. -/
+theorem regularFirstOrderProblem_hasAnalyticExtensionAt (a : ℂ) :
+    HasAnalyticExtensionAt
       ((regularFirstOrderProblem a).conjugateEquationPuncturedSolutions a ⟨RingHom.id _⟩) a := by
-  exact (regularFirstOrderProblem a).conjugateEquationPuncturedSolutions_hasTrivialLocalMonodromyAt
+  exact (regularFirstOrderProblem a).conjugateEquationPuncturedSolutions_hasAnalyticExtensionAt
     ⟨RingHom.id _⟩ (g := fun z ↦ z - a)
     (analyticAt_id.sub analyticAt_const)
     (by

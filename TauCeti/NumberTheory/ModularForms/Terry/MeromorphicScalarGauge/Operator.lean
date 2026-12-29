@@ -6,6 +6,7 @@ Authors: Guojincheng Yu
 module
 
 public import Mathlib.NumberTheory.ModularForms.Derivative
+public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
 
 /-!
 # Algebra of scalar gauge conjugation
@@ -74,11 +75,6 @@ theorem serreDerivative_inv_apply (l : ℤ) {F : ℍ → ℂ} {z : ℍ}
   field_simp
   ring
 
-/-- Genuine changing-weight Serre iteration on scalar functions on `ℍ`. -/
-def nativeSerreIterate (k : ℤ) : ℕ → (ℍ → ℂ) → (ℍ → ℂ)
-  | 0, F => F
-  | n + 1, F => Derivative.serreDerivative (k + 2 * n) (nativeSerreIterate k n F)
-
 /-- Actual logarithmic Serre derivative of a scalar function. -/
 def nativeLogDerivative (l : ℤ) (g : ℍ → ℂ) : ℍ → ℂ :=
   Derivative.serreDerivative l g / g
@@ -104,9 +100,6 @@ def nativeGaugeJet (k l : ℤ) (q : ℍ → ℂ) : ℕ → (ℍ → ℂ) → (�
       Derivative.serreDerivative (k + l + 2 * n) (nativeGaugeJet k l q n F) -
         q * nativeGaugeJet k l q n F
 
-@[simp] theorem nativeSerreIterate_zero (k : ℤ) (F : ℍ → ℂ) :
-    nativeSerreIterate k 0 F = F := rfl
-
 @[simp] theorem nativeGaugeJet_zero (k l : ℤ) (q F : ℍ → ℂ) :
     nativeGaugeJet k l q 0 F = F := rfl
 
@@ -129,13 +122,6 @@ theorem nativeGaugeJet_one_apply_eq_mul_serreDerivative_inv_mul
   field_simp [hz]
   ring1
 
-/-- Genuine changing-weight Serre iterates preserve holomorphy. -/
-theorem nativeSerreIterate_mdifferentiable {k : ℤ} {F : ℍ → ℂ} (hF : MDiff F) (n : ℕ) :
-    MDiff (nativeSerreIterate k n F) := by
-  induction n with
-  | zero => exact hF
-  | succ n ih => exact Derivative.serreDerivative_mdifferentiable _ ih
-
 /-- The actual logarithmic Serre derivative is holomorphic on a zero-free domain. -/
 theorem nativeLogDerivative_mdifferentiable {l : ℤ} {g : ℍ → ℂ} (hg : MDiff g)
     (hgne : ∀ z, g z ≠ 0) : MDiff (nativeLogDerivative l g) :=
@@ -150,29 +136,30 @@ theorem nativeGaugeJet_mdifferentiable {k l : ℤ} {q F : ℍ → ℂ}
 
 /-- The arbitrary-order native gauged jet is scalar conjugation by a genuine holomorphic,
 nowhere-zero scalar. -/
-theorem nativeGaugeJet_eq_mul_nativeSerreIterate_inv_mul
+theorem nativeGaugeJet_eq_mul_serreIter_inv_mul
     (k l : ℤ) {g F : ℍ → ℂ} (hg : MDiff g) (hF : MDiff F)
     (hgne : ∀ z, g z ≠ 0) (n : ℕ) :
     nativeGaugeJet k l (nativeLogDerivative l g) n F =
-      g * nativeSerreIterate k n (g⁻¹ * F) := by
+      g * TauCeti.serreIter k n (g⁻¹ * F) := by
   have hginv : MDiff g⁻¹ := hg.inv hgne
   have hinvF : MDiff (g⁻¹ * F) := hginv.mul hF
   induction n with
   | zero =>
       ext z
-      simp [nativeGaugeJet, nativeSerreIterate, hgne z]
+      simp [nativeGaugeJet, hgne z]
   | succ n ih =>
       rw [nativeGaugeJet, ih]
-      have hit : MDiff (nativeSerreIterate k n (g⁻¹ * F)) :=
-        nativeSerreIterate_mdifferentiable hinvF n
+      have hit : MDiff (TauCeti.serreIter k n (g⁻¹ * F)) :=
+        TauCeti.mdifferentiable_serreIter hinvF k n
       have hprod :
           Derivative.serreDerivative (k + l + 2 * n)
-              (g * nativeSerreIterate k n (g⁻¹ * F)) =
-            Derivative.serreDerivative l g * nativeSerreIterate k n (g⁻¹ * F) +
+              (g * TauCeti.serreIter k n (g⁻¹ * F)) =
+            Derivative.serreDerivative l g * TauCeti.serreIter k n (g⁻¹ * F) +
               g * Derivative.serreDerivative (k + 2 * n)
-                (nativeSerreIterate k n (g⁻¹ * F)) := by
+                (TauCeti.serreIter k n (g⁻¹ * F)) := by
         convert Derivative.serreDerivative_mul l (k + 2 * n) hg hit using 1; ring_nf
-      rw [hprod, nativeSerreIterate]
+      rw [hprod, TauCeti.serreIter_succ]
+      push_cast
       ext z
       simp only [nativeLogDerivative, Pi.add_apply, Pi.sub_apply, Pi.mul_apply, Pi.div_apply]
       field_simp [hgne z]
@@ -193,7 +180,7 @@ structure NativeMonicOperator where
 
 /-- Evaluation of a native changing-weight Serre operator. -/
 def NativeMonicOperator.eval (L : NativeMonicOperator) (k : ℤ) (F : ℍ → ℂ) : ℍ → ℂ :=
-  ∑ i ∈ Finset.range (L.order + 1), L.coeff i * nativeSerreIterate k i F
+  ∑ i ∈ Finset.range (L.order + 1), L.coeff i * TauCeti.serreIter k i F
 
 /-- Evaluation after scalar conjugation, expressed by native gauged jets. -/
 def NativeMonicOperator.gaugeEval (L : NativeMonicOperator) (k l : ℤ)
@@ -206,7 +193,7 @@ theorem NativeMonicOperator.gaugeEval_eq_mul_eval_inv_mul
     (hg : MDiff g) (hF : MDiff F) (hgne : ∀ z, g z ≠ 0) :
     L.gaugeEval k l (nativeLogDerivative l g) F = g * L.eval k (g⁻¹ * F) := by
   rw [NativeMonicOperator.gaugeEval, NativeMonicOperator.eval]
-  simp_rw [nativeGaugeJet_eq_mul_nativeSerreIterate_inv_mul k l hg hF hgne]
+  simp_rw [nativeGaugeJet_eq_mul_serreIter_inv_mul k l hg hF hgne]
   ext z
   simp only [Finset.sum_apply, Pi.mul_apply]
   rw [Finset.mul_sum]
@@ -271,12 +258,8 @@ theorem nativeGaugeCoeff_eq_zero_of_lt (q : ℍ → ℂ) {n j : ℕ} (h : n < j)
       have hj : j ≠ 0 := by omega
       have hnj : n < j := by omega
       have hpred : n < j - 1 := by omega
-      have hDzero : Derivative.normalizedDerivOfComplex (0 : ℍ → ℂ) = 0 := by
-        change Derivative.normalizedDerivOfComplex (fun _ : ℍ ↦ (0 : ℂ)) = 0
-        exact Derivative.normalizedDerivOfComplex_const 0
-      rw [nativeGaugeCoeff, ih hnj, ih hpred]
-      ext z
-      simp [Derivative.serreDerivative_eq, hj, hDzero]
+      rw [nativeGaugeCoeff, ih hnj, ih hpred, TauCeti.serreDerivative_zero_fun]
+      simp [hj]
 
 /-- The leading native triangular coefficient is the constant function one. -/
 theorem nativeGaugeCoeff_self (q : ℍ → ℂ) (n : ℕ) :
@@ -286,13 +269,10 @@ theorem nativeGaugeCoeff_self (q : ℍ → ℂ) (n : ℕ) :
   | succ n ih =>
       have hz : nativeGaugeCoeff q n (n + 1) = 0 :=
         nativeGaugeCoeff_eq_zero_of_lt q (Nat.lt_succ_self n)
-      have hDzero : Derivative.normalizedDerivOfComplex (0 : ℍ → ℂ) = 0 := by
-        change Derivative.normalizedDerivOfComplex (fun _ : ℍ ↦ (0 : ℂ)) = 0
-        exact Derivative.normalizedDerivOfComplex_const 0
       simp only [nativeGaugeCoeff, hz, Nat.add_sub_cancel, ih,
         Nat.add_one_ne_zero, ite_false]
-      ext z
-      simp [Derivative.serreDerivative_eq, hDzero]
+      rw [TauCeti.serreDerivative_zero_fun]
+      simp
 
 /-- Every native recurrence coefficient is holomorphic when the logarithmic derivative is. -/
 theorem nativeGaugeCoeff_mdifferentiable {q : ℍ → ℂ} (hq : MDiff q) (n j : ℕ) :
@@ -315,49 +295,28 @@ theorem nativeGaugeCoeff_mdifferentiable {q : ℍ → ℂ} (hq : MDiff q) (n j :
             exact mdifferentiable_const
           · simpa [hj] using ih (j - 1))
 
-/-- The native Serre derivative distributes over a finite sum of holomorphic functions. -/
-private theorem serreDerivative_sum {ι : Type*} (w : ℂ) (s : Finset ι)
-    (f : ι → ℍ → ℂ) (hf : ∀ i ∈ s, MDiff (f i)) :
-    Derivative.serreDerivative w (∑ i ∈ s, f i) =
-      ∑ i ∈ s, Derivative.serreDerivative w (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-      have hDzero : Derivative.normalizedDerivOfComplex (0 : ℍ → ℂ) = 0 := by
-        change Derivative.normalizedDerivOfComplex (fun _ : ℍ ↦ (0 : ℂ)) = 0
-        exact Derivative.normalizedDerivOfComplex_const 0
-      simp only [Finset.sum_empty]
-      ext z
-      simp [hDzero]
-  | @insert a s ha ih =>
-      rw [Finset.sum_insert ha, Finset.sum_insert ha,
-        Derivative.serreDerivative_add w (hf a (Finset.mem_insert_self a s))
-          (MDifferentiable.sum fun i hi ↦
-            hf i (Finset.mem_insert_of_mem hi)),
-        ih (fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))]
-
 /-- Leibniz step in the native triangular expansion. -/
 private theorem serreDerivative_nativeGaugeCoeff_mul_iterate
     (k l : ℤ) {q F : ℍ → ℂ} (hq : MDiff q) (hF : MDiff F) (n j : ℕ) :
     Derivative.serreDerivative (k + l + 2 * (n : ℤ))
-        (nativeGaugeCoeff q n j * nativeSerreIterate (k + l) j F) =
+        (nativeGaugeCoeff q n j * TauCeti.serreIter (k + l) j F) =
       Derivative.serreDerivative ((2 * ((n : ℤ) - (j : ℤ)) : ℤ) : ℂ)
           (nativeGaugeCoeff q n j) *
-          nativeSerreIterate (k + l) j F +
-        nativeGaugeCoeff q n j * nativeSerreIterate (k + l) (j + 1) F := by
+          TauCeti.serreIter (k + l) j F +
+        nativeGaugeCoeff q n j * TauCeti.serreIter (k + l) (j + 1) F := by
   have hmul := Derivative.serreDerivative_mul
     ((2 * ((n : ℤ) - (j : ℤ)) : ℤ) : ℂ)
     ((k : ℂ) + (l : ℂ) + 2 * ((j : ℤ) : ℂ))
     (nativeGaugeCoeff_mdifferentiable hq n j)
-    (nativeSerreIterate_mdifferentiable (k := k + l) hF j)
+    (TauCeti.mdifferentiable_serreIter hF (k + l) j)
   rw [show (k : ℂ) + (l : ℂ) + 2 * ((n : ℤ) : ℂ) =
       ((2 * ((n : ℤ) - (j : ℤ)) : ℤ) : ℂ) +
         ((k : ℂ) + (l : ℂ) + 2 * ((j : ℤ) : ℂ)) by
         push_cast
         ring]
-  rw [hmul, nativeSerreIterate]
+  rw [hmul, TauCeti.serreIter_succ]
   rw [show (k : ℂ) + (l : ℂ) + 2 * ((j : ℤ) : ℂ) =
-      ((k + l : ℤ) : ℂ) + 2 * (j : ℂ) by push_cast; ring]
+      (((k + l + 2 * (j : ℤ) : ℤ)) : ℂ) by push_cast; ring]
 
 /-- The non-shift part of a native recurrence row extends by its vanishing last term. -/
 private theorem nativeGaugeCoeff_main_sum_extend
@@ -365,18 +324,15 @@ private theorem nativeGaugeCoeff_main_sum_extend
     (∑ j ∈ Finset.range (n + 2),
         (Derivative.serreDerivative ((2 * ((n : ℤ) - (j : ℤ)) : ℤ) : ℂ)
             (nativeGaugeCoeff q n j) -
-            q * nativeGaugeCoeff q n j) * nativeSerreIterate (k + l) j F) =
+            q * nativeGaugeCoeff q n j) * TauCeti.serreIter (k + l) j F) =
       ∑ j ∈ Finset.range (n + 1),
         (Derivative.serreDerivative ((2 * ((n : ℤ) - (j : ℤ)) : ℤ) : ℂ)
             (nativeGaugeCoeff q n j) -
-            q * nativeGaugeCoeff q n j) * nativeSerreIterate (k + l) j F := by
-  have hDzero : Derivative.normalizedDerivOfComplex (0 : ℍ → ℂ) = 0 := by
-    change Derivative.normalizedDerivOfComplex (fun _ : ℍ ↦ (0 : ℂ)) = 0
-    exact Derivative.normalizedDerivOfComplex_const 0
+            q * nativeGaugeCoeff q n j) * TauCeti.serreIter (k + l) j F := by
   rw [show n + 2 = (n + 1) + 1 by omega, Finset.sum_range_succ]
-  rw [nativeGaugeCoeff_eq_zero_of_lt q (Nat.lt_succ_self n)]
-  ext z
-  simp [Derivative.serreDerivative_eq, hDzero]
+  rw [nativeGaugeCoeff_eq_zero_of_lt q (Nat.lt_succ_self n),
+    TauCeti.serreDerivative_zero_fun]
+  simp
 
 private theorem native_sum_range_succ_shift {R : Type*} [AddCommMonoid R]
     (f : ℕ → R) (n : ℕ) :
@@ -389,10 +345,10 @@ private theorem native_sum_range_succ_shift {R : Type*} [AddCommMonoid R]
 /-- Reindex the shifted native recurrence row. -/
 private theorem nativeGaugeCoeff_shift_sum (k l : ℤ) {q F : ℍ → ℂ} (n : ℕ) :
     (∑ j ∈ Finset.range (n + 1),
-        nativeGaugeCoeff q n j * nativeSerreIterate (k + l) (j + 1) F) =
+        nativeGaugeCoeff q n j * TauCeti.serreIter (k + l) (j + 1) F) =
       ∑ j ∈ Finset.range (n + 2),
         (if j = 0 then 0 else nativeGaugeCoeff q n (j - 1)) *
-          nativeSerreIterate (k + l) j F := by
+          TauCeti.serreIter (k + l) j F := by
   rw [native_sum_range_succ_shift]
   apply Finset.sum_congr rfl
   intro j _hj
@@ -406,7 +362,7 @@ theorem nativeGaugeJet_eq_sum_nativeGaugeCoeff
     (k l : ℤ) {q F : ℍ → ℂ} (hq : MDiff q) (hF : MDiff F) (n : ℕ) :
     nativeGaugeJet k l q n F =
       ∑ j ∈ Finset.range (n + 1),
-        nativeGaugeCoeff q n j * nativeSerreIterate (k + l) j F := by
+        nativeGaugeCoeff q n j * TauCeti.serreIter (k + l) j F := by
   induction n with
   | zero => simp
   | succ n ih =>
@@ -414,28 +370,28 @@ theorem nativeGaugeJet_eq_sum_nativeGaugeCoeff
       calc
         Derivative.serreDerivative (k + l + 2 * (n : ℤ))
               (∑ j ∈ Finset.range (n + 1),
-                nativeGaugeCoeff q n j * nativeSerreIterate (k + l) j F) -
+                nativeGaugeCoeff q n j * TauCeti.serreIter (k + l) j F) -
             q * ∑ j ∈ Finset.range (n + 1),
-                nativeGaugeCoeff q n j * nativeSerreIterate (k + l) j F =
+                nativeGaugeCoeff q n j * TauCeti.serreIter (k + l) j F =
             (∑ j ∈ Finset.range (n + 1),
               (Derivative.serreDerivative ((2 * ((n : ℤ) - (j : ℤ)) : ℤ) : ℂ)
                     (nativeGaugeCoeff q n j) - q * nativeGaugeCoeff q n j) *
-                nativeSerreIterate (k + l) j F) +
+                TauCeti.serreIter (k + l) j F) +
             ∑ j ∈ Finset.range (n + 1),
-              nativeGaugeCoeff q n j * nativeSerreIterate (k + l) (j + 1) F := by
-                rw [serreDerivative_sum
-                  ((k : ℂ) + (l : ℂ) + 2 * ((n : ℤ) : ℂ))]
-                · rw [Finset.mul_sum, ← Finset.sum_sub_distrib,
-                    ← Finset.sum_add_distrib]
-                  apply Finset.sum_congr rfl
-                  intro j _hj
-                  rw [serreDerivative_nativeGaugeCoeff_mul_iterate k l hq hF]
-                  ring
-                · intro j _hj
-                  exact (nativeGaugeCoeff_mdifferentiable hq n j).mul
-                    (nativeSerreIterate_mdifferentiable hF j)
+              nativeGaugeCoeff q n j * TauCeti.serreIter (k + l) (j + 1) F := by
+                have hsum : ∀ j ∈ Finset.range (n + 1),
+                    MDiff (nativeGaugeCoeff q n j * TauCeti.serreIter (k + l) j F) :=
+                  fun j _ ↦ (nativeGaugeCoeff_mdifferentiable hq n j).mul
+                    (TauCeti.mdifferentiable_serreIter hF (k + l) j)
+                rw [TauCeti.serreDerivative_sum hsum
+                  ((k : ℂ) + (l : ℂ) + 2 * ((n : ℤ) : ℂ)),
+                  Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+                apply Finset.sum_congr rfl
+                intro j _hj
+                rw [serreDerivative_nativeGaugeCoeff_mul_iterate k l hq hF]
+                ring
         _ = ∑ j ∈ Finset.range (n + 2),
-              nativeGaugeCoeff q (n + 1) j * nativeSerreIterate (k + l) j F := by
+              nativeGaugeCoeff q (n + 1) j * TauCeti.serreIter (k + l) j F := by
                 rw [← nativeGaugeCoeff_main_sum_extend k l,
                   nativeGaugeCoeff_shift_sum k l, ← Finset.sum_add_distrib]
                 apply Finset.sum_congr rfl
@@ -486,9 +442,9 @@ theorem NativeMonicOperator.conjugate_eval_eq_gaugeEval
     (L.conjugate q).eval (k + l) F = L.gaugeEval k l q F := by
   have hext (i : ℕ) (hi : i ∈ Finset.range (L.order + 1)) :
       (∑ j ∈ Finset.range (i + 1),
-          nativeGaugeCoeff q i j * nativeSerreIterate (k + l) j F) =
+          nativeGaugeCoeff q i j * TauCeti.serreIter (k + l) j F) =
         ∑ j ∈ Finset.range (L.order + 1),
-          nativeGaugeCoeff q i j * nativeSerreIterate (k + l) j F := by
+          nativeGaugeCoeff q i j * TauCeti.serreIter (k + l) j F := by
     apply Finset.sum_subset (Finset.range_mono (Finset.mem_range.mp hi))
     intro j _hjL hji
     rw [nativeGaugeCoeff_eq_zero_of_lt q]
@@ -500,10 +456,10 @@ theorem NativeMonicOperator.conjugate_eval_eq_gaugeEval
   have hrewrite :
       (∑ i ∈ Finset.range (L.order + 1), L.coeff i *
           ∑ j ∈ Finset.range (i + 1),
-            nativeGaugeCoeff q i j * nativeSerreIterate (k + l) j F) =
+            nativeGaugeCoeff q i j * TauCeti.serreIter (k + l) j F) =
         ∑ i ∈ Finset.range (L.order + 1), L.coeff i *
           ∑ j ∈ Finset.range (L.order + 1),
-            nativeGaugeCoeff q i j * nativeSerreIterate (k + l) j F := by
+            nativeGaugeCoeff q i j * TauCeti.serreIter (k + l) j F := by
     apply Finset.sum_congr rfl
     intro i hi
     rw [hext i hi]
@@ -514,7 +470,7 @@ theorem NativeMonicOperator.conjugate_eval_eq_gaugeEval
   intro j _hj
   change
     (∑ i ∈ Finset.range (L.order + 1), L.coeff i * nativeGaugeCoeff q i j) *
-        nativeSerreIterate (k + l) j F = _
+        TauCeti.serreIter (k + l) j F = _
   rw [Finset.sum_mul]
   apply Finset.sum_congr rfl
   intro i _hi
