@@ -48,6 +48,7 @@ germs of analytic and meromorphic functions are compared with the functions them
 * `TauCeti.taylorSeries`: the Taylor series at a point, as a formal power series.
 * `TauCeti.taylorCoeff`: the matrix of entrywise Taylor coefficients at an arbitrary point.
 * `TauCeti.taylorMatrix`: the entrywise Taylor series of a matrix-valued function at any point.
+* `TauCeti.taylorSeries_mulVec`: the Taylor series of a matrix-vector product.
 * `AnalyticAt.X_pow_dvd_taylorSeries_iff`: divisibility by a power of `X` detects analytic order.
 * `TauCeti.taylorSeries_add`, `TauCeti.taylorSeries_mul`, `TauCeti.taylorSeries_const`,
   `TauCeti.taylorSeries_const_smul`, `TauCeti.taylorSeries_pow`, `TauCeti.taylorSeries_prod`,
@@ -670,6 +671,19 @@ theorem taylorCoeff_transpose (F : 𝕜 → Matrix ι κ B) (a : 𝕜) (j : ℕ)
     taylorCoeff (fun z ↦ (F z)ᵀ) a j = (taylorCoeff F a j)ᵀ := by
   ext
   simp
+
+/-- The Taylor series of the entries of a matrix-vector product of analytic functions are the
+entries of the product of the Taylor matrix with the vector of Taylor series. -/
+theorem taylorSeries_mulVec [Fintype κ] {F : 𝕜 → Matrix ι κ B} {x : 𝕜 → κ → B} {r : ι}
+    (hF : ∀ c, AnalyticAt 𝕜 (fun z ↦ F z r c) a) (hx : ∀ c, AnalyticAt 𝕜 (fun z ↦ x z c) a) :
+    taylorSeries (fun z ↦ (F z *ᵥ x z) r) a =
+      (taylorMatrix F a *ᵥ fun c ↦ taylorSeries (fun z ↦ x z c) a) r := by
+  have he : (fun z ↦ (F z *ᵥ x z) r) =
+      ∑ c, (fun z ↦ F z r c) * fun z ↦ x z c := by
+    ext z
+    simp [mulVec, dotProduct]
+  rw [he, taylorSeries_sum _ fun c _ ↦ (hF c).mul (hx c)]
+  simp only [mulVec, dotProduct, taylorMatrix_apply, taylorSeries_mul (hF _) (hx _)]
 
 end TaylorMatrix
 

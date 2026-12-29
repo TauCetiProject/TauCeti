@@ -23,6 +23,8 @@ These partial multiplicities control the principal part of the inverse at an eig
 
 * `TauCeti.isJordanChain_congr` and `TauCeti.IsJordanChain.truncate` allow replacing the
   unused tail and shortening a chain, with analogous results for left chains.
+* `TauCeti.isJordanChain_coeff_taylorSeries_iff` describes chains by analytic vector functions
+  `x` for which `F x` vanishes to high order.
 * `TauCeti.isCompleteJordanSystem_congr` allows replacing all unused tails.
 * `TauCeti.IsCompleteJordanSystem.antitone` orders the partial multiplicities, which are
   intrinsic by `TauCeti.IsCompleteJordanSystem.length_unique`.
@@ -152,6 +154,22 @@ theorem isJordanChain_iff_dvd_mulVec :
   simp only [X_pow_dvd_iff, he]
   exact ⟨fun h ↦ ⟨h.pos, h.head_ne_zero, fun r i hi ↦ congrFun (h.coeff_eq_zero i hi) r⟩,
     fun ⟨hk, hv, h⟩ ↦ ⟨hk, hv, fun i hi ↦ funext fun r ↦ h r i hi⟩⟩
+
+/-- The Taylor coefficients at `a` of an analytic vector function `x` form a Jordan chain of
+length `k` for `F` exactly when `k` is positive, `x a` is nonzero and `F x` vanishes to order at
+least `k` at `a`. -/
+theorem isJordanChain_coeff_taylorSeries_iff
+    (hF : ∀ r c, AnalyticAt 𝕜 (fun z ↦ F z r c) a) {x : 𝕜 → n → 𝕜}
+    (hx : ∀ c, AnalyticAt 𝕜 (fun z ↦ x z c) a) :
+    IsJordanChain F a k (fun i c ↦ coeff i (taylorSeries (fun z ↦ x z c) a)) ↔
+      0 < k ∧ x a ≠ 0 ∧ ∀ r, k ≤ analyticOrderAt (fun z ↦ (F z *ᵥ x z) r) a := by
+  have hmk (c : n) : (PowerSeries.mk fun i ↦ coeff i (taylorSeries (fun z ↦ x z c) a)) =
+      taylorSeries (fun z ↦ x z c) a := by
+    ext i
+    rw [coeff_mk]
+  simp only [isJordanChain_iff_dvd_mulVec, hmk, coeff_zero_eq_constantCoeff_apply,
+    constantCoeff_taylorSeries, ← taylorSeries_mulVec (hF _) hx,
+    (AnalyticAt.matrix_mulVec_apply hF hx _).X_pow_dvd_taylorSeries_iff]
 
 variable [DecidableEq n] {A : 𝕜 → Matrix n n 𝕜}
 
