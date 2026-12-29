@@ -84,6 +84,8 @@ ring.
   type is `0`.
 * `Nat.card_subtype_of_forall_eq`: on a type with a single member `a`, a subtype `{b // P b}` has
   cardinality `1` or `0` according as `P a` holds.
+* `Nat.card_subtype_val_eq`: the elements of a subtype `{x // r x}` with value `a` number `1` or `0`
+  according as `r a` holds.
 * `Nat.card_range_eq_card_range_of_comp_eq`: `Nat.card (Set.range f) = Nat.card (Set.range f')`
   when `e' ∘ f = f' ∘ e` with `e` surjective and `e'` injective on the range of `f`.
 * `TauCeti.nonempty_pi_equiv_of_infinite`: for infinite `ι` and finite nonempty `κ`, the type
@@ -235,6 +237,16 @@ theorem card_subtype_of_forall_eq {α : Type*} {a : α} (ha : ∀ b, b = a) (P :
   split_ifs with h
   · exact Nat.card_eq_one_iff_exists.mpr ⟨⟨a, h⟩, fun b ↦ Subtype.ext (ha b)⟩
   · have : IsEmpty {b // P b} := ⟨fun b ↦ h (ha b.val ▸ b.property)⟩
+    exact Nat.card_of_isEmpty
+
+/-- The elements of a subtype whose value is a fixed `a` are counted by whether `a` lies in the
+subtype. -/
+theorem card_subtype_val_eq {α : Type*} {r : α → Prop} (a : α) [Decidable (r a)] :
+    Nat.card {x : {x // r x} // x.val = a} = if r a then 1 else 0 := by
+  rw [Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter r (· = a))]
+  split_ifs with h
+  · exact Nat.card_eq_one_iff_exists.2 ⟨⟨a, h, rfl⟩, fun ⟨_, _, hx⟩ ↦ Subtype.ext hx⟩
+  · have : IsEmpty {x // r x ∧ x = a} := ⟨fun ⟨_, hx, hxa⟩ ↦ h (hxa ▸ hx)⟩
     exact Nat.card_of_isEmpty
 
 end Nat
