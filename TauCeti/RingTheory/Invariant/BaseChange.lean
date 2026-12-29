@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Invariant.Defs
+public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.RepresentationTheory.BaseChange
 import TauCeti.RingTheory.Invariant.Basic
@@ -20,6 +21,8 @@ import TauCeti.SetTheory.Cardinal.Finite
 Let a finitely generated group act by algebra automorphisms on `B/R`. If every fixed element
 comes from `R`, then after flat base change to `S` every fixed element of `S ⊗[R] B` comes
 from `S`. This gives the fixed-ring condition for base change of Galois groups.
+The same holds for every model `C` of the base change of `B` with an action of the group by
+`S`-algebra automorphisms which extends that on `B` (`TauCeti.Algebra.IsInvariant.of_isPushout`).
 
 For a group whose order is invertible in `S`, no flatness is needed: a fixed element of `S ⊗[R] B`
 is a trace, and traces come from `S`. If moreover `R` is a subring of `B`, then `S` is a subring
@@ -28,6 +31,7 @@ of `S ⊗[R] B`.
 ## Main results
 
 * `TauCeti.Algebra.IsInvariant.baseChange`: invariants commute with flat base change.
+* `TauCeti.Algebra.IsInvariant.of_isPushout`: the same for any model of the base change.
 * `TauCeti.Algebra.IsInvariant.baseChange_of_isUnit_card`: invariants commute with base change to a
   ring in which the order of the group is invertible.
 * `TauCeti.Algebra.IsInvariant.faithfulSMul_baseChange_of_isUnit_card`: in the latter case the base
@@ -75,6 +79,29 @@ theorem TauCeti.Algebra.IsInvariant.baseChange [SMulCommClass G R B] [Module.Fla
   rw [← Subalgebra.baseChange_bot (R := R), ← Subalgebra.mem_toSubmodule,
     Subalgebra.toSubmodule_baseChange]
   simpa only [Submodule.baseChange, LinearMap.mem_range, LinearMap.baseChange_eq_lTensor] using h
+
+/-- **Invariants of a flat base change.** Let `C` be the base change of the `R`-algebra `B` along a
+flat map `R → S`, with an action of a finitely generated group `G` by `S`-algebra automorphisms
+which extends that on `B`. If every fixed element of `B` comes from `R`, then every fixed element of
+`C` comes from `S`. -/
+theorem TauCeti.Algebra.IsInvariant.of_isPushout (R B : Type*) {G S C : Type*} [Group G]
+    [Monoid.FG G] [CommRing R] [CommRing B] [CommRing S] [CommRing C] [Algebra R B] [Algebra R S]
+    [Algebra S C] [Algebra B C] [Algebra R C] [IsScalarTower R S C] [IsScalarTower R B C]
+    [Algebra.IsPushout R S B C] [Module.Flat R S] [MulSemiringAction G B] [SMulCommClass G R B]
+    [MulSemiringAction G C] [SMulCommClass G S C] [Algebra.IsInvariant R B G]
+    (h : ∀ (g : G) (b : B), algebraMap B C (g • b) = g • algebraMap B C b) :
+    Algebra.IsInvariant S C G := by
+  let e := Algebra.IsPushout.equiv R S B C
+  have he (g : G) (z : S ⊗[R] B) : e (g • z) = g • e z := by
+    induction z with
+    | add x y hx hy => simp [hx, hy]
+    | tmul s b =>
+      simp [e, Algebra.IsPushout.equiv_tmul, smul_mul', h, smul_algebraMap]
+  have := TauCeti.Algebra.IsInvariant.baseChange G R B S
+  refine ⟨fun c hc ↦ ?_⟩
+  obtain ⟨s, hs⟩ := Algebra.IsInvariant.isInvariant (A := S) (G := G) (e.symm c) fun g ↦
+    e.injective (by rw [he, e.apply_symm_apply, hc])
+  exact ⟨s, by rw [← e.commutes, hs, e.apply_symm_apply]⟩
 
 end Flat
 

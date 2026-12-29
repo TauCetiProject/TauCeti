@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.STFT.Ambiguity
-import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
+public import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 public import TauCeti.MeasureTheory.Group.Inversion
-import TauCeti.MeasureTheory.Function.Lp.Dilation
+public import TauCeti.MeasureTheory.Function.Lp.Dilation
 public import TauCeti.MeasureTheory.Function.Lp.Star
 import Mathlib.Tactic.Module
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
@@ -156,6 +156,12 @@ theorem norm_wigner_le (f g : H) (z : E × E) :
 /-- The L² Wigner distribution via the unitary phase-space dilation by one half. -/
 def wignerL2 (f g : H) : K :=
   Measure.dilateLp volume ℂ 2 (2 : ℝ)⁻¹ (by norm_num) (ambiguityL2 f (negLpₗᵢ ℂ g))
+
+/-- The L² Wigner distribution is the dilation of the ambiguity function with reflected window. -/
+theorem wignerL2_eq_ambiguityL2 (f g : H) :
+    wignerL2 f g =
+      Measure.dilateLp volume ℂ 2 (2 : ℝ)⁻¹ (by norm_num) (ambiguityL2 f (negLpₗᵢ ℂ g)) := by
+  rw [wignerL2]
 
 theorem coeFn_wignerL2 (f g : H) : ⇑(wignerL2 f g) =ᵐ[volume] wigner f g := by
   refine (Measure.coeFn_dilateLp_of_ae_eq (𝕜 := ℂ) (by norm_num : (0 : ℝ) < 2⁻¹)
