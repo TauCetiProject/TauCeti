@@ -62,6 +62,8 @@ of finite rank whose logarithmic height is a seminorm of its logarithms.
   stated with distances; `TauCeti.exists_finset_subset_closedBall_forall_dist_le` and
   `TauCeti.exists_finset_subset_sphere_forall_dist_le` are its cases of a closed ball and of a
   sphere.
+* `TauCeti.exists_finset_subset_sphere_natCast_mul_forall_dist_le`: for a natural number `c ≠ 0`,
+  the sphere of radius `c δ` has a net at distance `δ` of at most `(1 + 2 c) ^ n` of its points.
 * `TauCeti.exists_finset_isCover_of_forall_exists_sum`: a set of sums of vectors of norm at most
   `R i` from finite-dimensional subspaces `W i` has a cover of radius `∑ ε i` consisting of at most
   `∏ (1 + 2 R i / ε i) ^ dim (W i)` points.
@@ -398,6 +400,24 @@ theorem exists_finset_subset_sphere_forall_dist_le {y : E} {R δ : ℝ} (hR : 0 
       (N.card : ℝ) ≤ (1 + 2 * R / δ) ^ finrank ℝ E ∧
       ∀ z ∈ sphere y R, ∃ w ∈ N, dist z w ≤ δ :=
   exists_finset_subset_forall_dist_le_of_subset_closedBall sphere_subset_closedBall hR hδ
+
+/-- For a natural number `c ≠ 0` and a real number `δ`, the sphere of radius `c * δ` about `y` in a
+finite-dimensional real seminormed space contains at most `(1 + 2 * c) ^ dim E` points such that
+every point of the sphere lies within distance `δ` of one of them. The bound does not depend on
+`δ`. For `δ < 0` the sphere is empty. -/
+theorem exists_finset_subset_sphere_natCast_mul_forall_dist_le {c : ℕ} (hc : c ≠ 0) (y : E)
+    (δ : ℝ) :
+    ∃ N : Finset E, (N : Set E) ⊆ sphere y (c * δ) ∧ N.card ≤ (1 + 2 * c) ^ finrank ℝ E ∧
+      ∀ z ∈ sphere y (c * δ), ∃ w ∈ N, dist z w ≤ δ := by
+  have hc' : (0 : ℝ) < c := by positivity
+  rcases lt_trichotomy δ 0 with hδ | rfl | hδ
+  · exact ⟨∅, by simp [sphere_eq_empty_of_neg (mul_neg_of_pos_of_neg hc' hδ)]⟩
+  · exact ⟨{y}, by simp, by simpa using Nat.one_le_pow _ _ (by lia),
+      fun z hz ↦ ⟨y, by simp, by simpa using (mem_sphere.1 hz).le⟩⟩
+  · obtain ⟨N, hN, hcard, hdist⟩ := exists_finset_subset_sphere_forall_dist_le (y := y)
+      (mul_pos hc' hδ).le hδ
+    rw [← mul_assoc, mul_div_cancel_right₀ _ hδ.ne'] at hcard
+    exact ⟨N, hN, mod_cast hcard, hdist⟩
 
 /-- **Covering sums of vectors from finite-dimensional subspaces.** Suppose every point of `A` is
 a sum `∑ i ∈ s, v i` of vectors `v i` of norm at most `R i` in finite-dimensional subspaces `W i`.

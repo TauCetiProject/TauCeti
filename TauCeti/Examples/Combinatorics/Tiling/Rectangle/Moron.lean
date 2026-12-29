@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.Tiling.Rectangle.SmithNetwork
 import Mathlib.Tactic.FinCases
 import TauCeti.Combinatorics.Tiling.Rectangle.Kirchhoff
 import TauCeti.Combinatorics.Tiling.Rectangle.Resistance
+import TauCeti.Combinatorics.Tiling.Rectangle.SpanningTree
 
 /-!
 # Moroń's squared rectangle
@@ -30,7 +31,8 @@ Smith network.
   (`card_filter_rootedForests_smithNetwork`).
 * The paths from the top to the bottom edge in the `66` spanning trees cross the wire of a square
   downwards, net of upward crossings, as many times as twice the side of the square
-  (`sum_pathCrossing_smithNetwork`).
+  (`sum_pathCrossing_smithNetwork`). This is Kirchhoff's count
+  `TauCeti.RectTiling.a_mul_numSpanningTrees_eq_sum_pathCrossing_mul_W`.
 
 So `66` and `64`, twice the width and the height, are the full sides of the rectangle in the sense
 of Brooks, Smith, Stone and Tutte: scaled by `2`, the sides of the rectangle and of its squares
@@ -210,6 +212,11 @@ theorem smithNetwork_cond_segmentEquiv (k l : Fin 6) :
   fin_cases k <;> fin_cases l <;>
     first | exact ite_eq_left (by decide) | exact ite_eq_right (by decide)
 
+/-- Adjacent segments are joined by one square, so every edge has conductance `1`. -/
+private theorem cond_eq_one ⦃p q : tiling.SmithVertex⦄ (h : tiling.smithNetwork.graph.Adj p q) :
+    tiling.smithNetwork.cond p q = 1 :=
+  tiling.smithNetwork_cond_eq_one_of_adj (fun i => by simp) injective_tiling_a h
+
 /-- Numbering the segments identifies `wireGraph` with the graph of the Smith network. -/
 private def wireIso : wireGraph ≃g tiling.smithNetwork.graph where
   toEquiv := segmentEquiv
@@ -263,24 +270,12 @@ theorem numSpanningTrees_smithNetwork : tiling.smithNetwork.graph.numSpanningTre
     ← wireGraph.det_submatrix_lapMatrix_eq_numSpanningTrees ℤ 5]
   decide +kernel
 
-/-- Every wire has conductance `1`, so sets of wires have weight `1`. -/
-private theorem prod_edgeCond_eq_one {F : Finset (Sym2 tiling.SmithVertex)}
-    (hF : F ⊆ tiling.smithNetwork.graph.edgeFinset) :
-    ∏ e ∈ F, tiling.smithNetwork.edgeCond e = 1 := by
-  refine prod_eq_one fun e he => ?_
-  have h := mem_edgeFinset.1 (hF he)
-  induction e with | _ p q
-  obtain ⟨k, rfl⟩ := segmentEquiv.surjective p
-  obtain ⟨l, rfl⟩ := segmentEquiv.surjective q
-  rw [edgeCond_mk, smithNetwork_cond, smithCond_segmentEquiv,
-    ite_eq_left (wireIso.map_rel_iff.1 (mem_edgeSet _ |>.1 h))]
-
 /-- The total weight of the spanning trees is their number, `66`. -/
 theorem sum_prod_edgeCond_smithNetwork :
     ∑ T ∈ tiling.smithNetwork.graph.spanningTrees, ∏ e ∈ T, tiling.smithNetwork.edgeCond e =
       66 := by
-  rw [sum_congr rfl fun T hT => prod_edgeCond_eq_one (mem_spanningTrees.1 hT).1, sum_const,
-    ← numSpanningTrees_def, numSpanningTrees_smithNetwork]
+  rw [tiling.smithNetwork.sum_prod_edgeCond_eq_numSpanningTrees_of_cond_eq_one cond_eq_one,
+    numSpanningTrees_smithNetwork]
   norm_num
 
 /-- **Forests and levels.** The number of spanning forests rooted at the top and the bottom edge
@@ -293,7 +288,9 @@ theorem card_filter_rootedForests_smithNetwork (p : tiling.SmithVertex) :
   have h := tiling.smithNetwork.voltage_eq_sum_rootedForests_div
     (segmentEquiv.injective.ne (by decide : (5 : Fin 6) ≠ 0)) p
   rw [sum_prod_edgeCond_smithNetwork, sum_congr rfl fun F hF =>
-    prod_edgeCond_eq_one (mem_rootedForests.1 (mem_filter.1 hF).1).1, sum_const, nsmul_one] at h
+    tiling.smithNetwork.prod_edgeCond_eq_one_of_cond_eq_one cond_eq_one
+      (Set.subset_toFinset.1 (mem_rootedForests.1 (mem_filter.1 hF).1).1), sum_const,
+    nsmul_one] at h
   rw [level_eq, h]
   ring
 
@@ -312,13 +309,11 @@ upward one `-1`. The total is twice the side of the square. -/
 theorem sum_pathCrossing_smithNetwork (i : Fin 9) :
     ((∑ T ∈ tiling.smithNetwork.graph.spanningTrees, pathCrossing T (segmentEquiv 5)
       (segmentEquiv 0) (tiling.topOf i) (tiling.bottomOf i) : ℤ) : ℝ) = 2 * tiling.a i := by
-  have h := sum_prod_mul_pathCrossing (fun _ => (1 : ℝ))
-    (tiling.smithNetwork_adj_topOf_bottomOf i) (segmentEquiv 5) (segmentEquiv 0)
-  simp only [prod_const_one, one_mul, sum_const, nsmul_one,
-    card_filter_rootedForests_smithNetwork, level_topOf, level_bottomOf, tiling_b] at h
-  push_cast
-  rw [h]
-  ring
+  have h := tiling.a_mul_numSpanningTrees_eq_sum_pathCrossing_mul_W (fun i => by simp)
+    injective_tiling_a (i₀ := 6) (j₀ := 0) (by norm_num) (by simp) i
+  rw [numSpanningTrees_smithNetwork, tiling_W, ← segmentEquiv_five, ← segmentEquiv_zero] at h
+  push_cast at h ⊢
+  linarith
 
 /-- One square, of side `9`, joins the top edge to the segment at level `23`; the signed crossings
 of its wire over the `66` spanning trees add up to `18`. -/
@@ -330,5 +325,15 @@ example : ∑ T ∈ tiling.smithNetwork.graph.spanningTrees, pathCrossing T (seg
   exact_mod_cast h
 
 end SpanningTrees
+
+/-- The expected signed crossing of this wire in the uniform spanning tree is `9 / 33 = 3 / 11`, the
+side of the square over the width of the rectangle. -/
+example : ∫ T, (pathCrossing T (segmentEquiv 5) (segmentEquiv 0) (segmentEquiv 5)
+    (segmentEquiv 4) : ℝ) ∂tiling.smithNetwork.ust = 3 / 11 := by
+  have h := tiling.a_div_W_eq_integral_pathCrossing (fun i => by simp) injective_tiling_a
+    (i₀ := 6) (j₀ := 0) (by norm_num) (by simp) 8
+  rw [← segmentEquiv_five, ← segmentEquiv_zero, topOf_eq, bottomOf_eq, tiling_a, tiling_W] at h
+  norm_num at h
+  exact h.symm
 
 end TauCeti.Examples.MoronRectangle

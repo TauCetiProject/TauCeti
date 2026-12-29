@@ -184,6 +184,29 @@ theorem borromeanAlexander_borromeanFlip (S : Finset (ι ⊕ ι)) :
   push_cast
   ring
 
+/-- A monomial fixed by the flip has Alexander grading zero. -/
+theorem borromeanAlexander_eq_zero_of_borromeanFlip_eq {S : Finset (ι ⊕ ι)}
+    (hS : borromeanFlip S = S) : borromeanAlexander S = 0 := by
+  have h := borromeanAlexander_borromeanFlip S
+  rw [hS] at h
+  omega
+
+/-- A set fixed by the flip contains exactly one of `a_i` and `b_i` for each `i`, so there are
+`2 ^ g` of them. -/
+theorem card_filter_borromeanFlip_eq_self :
+    (Finset.univ.filter fun S : Finset (ι ⊕ ι) => borromeanFlip S = S).card =
+      2 ^ Fintype.card ι := by
+  rw [← Fintype.card_finset, ← Finset.card_univ]
+  refine Finset.card_nbij' (fun S => S.toLeft) (fun T => T.disjSum Tᶜ) (by simp)
+    (fun T _ => ?_) (fun S hS => ?_) (fun T _ => Finset.toLeft_disjSum)
+  · simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq]
+    ext (i | i) <;> simp
+  · have h (e : ι ⊕ ι) : e ∈ S ↔ e.swap ∉ S := by
+      rw [← mem_borromeanFlip, (Finset.mem_filter.1 hS).2]
+    ext (i | i)
+    · simp
+    · simp [h (Sum.inr i)]
+
 /-! ### The surgery mapping cone -/
 
 variable (R) in
