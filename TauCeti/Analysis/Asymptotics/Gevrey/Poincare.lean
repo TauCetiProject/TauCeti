@@ -14,7 +14,10 @@ public import TauCeti.Analysis.Asymptotics.Gevrey.Sector
 In the coordinate `x = exp ζ`, a Gevrey remainder estimate gives a Poincaré expansion in
 `exp (n ζ)` as `Re ζ → -∞`, uniformly on each closed angular interval inside the sector.
 `TauCeti.IsGevreyAsymp.hasAsymptoticExpansion` expresses this using
-`Asymptotics.HasAsymptoticExpansion` and `TauCeti.logSubsectorFilter`.
+`Asymptotics.HasAsymptoticExpansion` and `TauCeti.logSubsectorFilter`. Points near the vertex of
+a closed proper subsector lie in the open sector (`TauCeti.eventually_mem_logSector`), so a
+sectorial expansion depends only on the values on the sector
+(`TauCeti.HasSectorialExpansion.congr`).
 
 On a sector of positive radius and positive opening, even a single interior ray
 determines all the coefficients. For two expansions of the same order `s > 0` on this
@@ -39,6 +42,17 @@ theorem TauCeti.eventually_mem_logSector {α β α' β' : ℝ} (hα : α < α') 
   filter_upwards [(tendsto_re_logSubsectorFilter α' β').eventually_lt_atBot (Real.log ρ),
     eventually_im_mem_logSubsectorFilter α' β'] with ζ hre him
   exact mem_logSector.2 ⟨hre, hα.trans_le him.1, him.2.trans_lt hβ⟩
+
+/-- A sectorial expansion on `α < arg z < β` depends only on the values of the family on the
+sector `TauCeti.logSector α β ρ`, of any radius, over the parameter set. -/
+theorem TauCeti.HasSectorialExpansion.congr {P E : Type*} [SeminormedAddCommGroup E] [Module ℂ E]
+    {α β ρ : ℝ} {U : Set P} {c : ℕ → P → E} {f g : ℂ → P → E}
+    (h : HasSectorialExpansion α β U c f) (hfg : ∀ u ∈ U, ∀ ζ ∈ logSector α β ρ, f ζ u = g ζ u) :
+    HasSectorialExpansion α β U c g := hasSectorialExpansion_iff.2 fun α' β' hα hβ N ↦ by
+  refine (hasSectorialExpansion_iff.1 h α' β' hα hβ N).congr' ?_ .rfl
+  filter_upwards [prod_mem_prod (eventually_mem_logSector hα hβ ρ) (mem_principal_self U)]
+    with p hp
+  rw [hfg p.2 hp.2 p.1 hp.1]
 
 namespace TauCeti.IsGevreyAsymp
 

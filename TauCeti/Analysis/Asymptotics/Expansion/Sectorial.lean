@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.CompareExp
 public import TauCeti.Analysis.Asymptotics.Expansion.Basic
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Sectorial asymptotic expansions and flat exponentials
@@ -38,6 +40,12 @@ constant for all `u ∈ U` (Loday-Richaud, Definition 1.1.1).
 * `TauCeti.HasSectorialExpansion.hasAsymptoticExpansion`,
   `TauCeti.HasSectorialExpansion.tendsto`: at each parameter, a sectorial expansion is an asymptotic
   expansion along every closed proper subsector, and gives the limit at `z = 0`;
+* `TauCeti.isExpCmpFilter_map_neg_logSubsectorFilter`,
+  `TauCeti.isLittleO_pow_mul_cexp_neg_smul_logSubsectorFilter` and
+  `TauCeti.isBigO_exp_neg_mul_exp_logSubsectorFilter`: along a closed subsector,
+  `(log z)^m z^(-n) = o(z^(-s))` for `n < s`, and `exp (-A |z|^(-r))` is `O(|z|^N)` for every `N`;
+* `TauCeti.mul_cexp_neg_ofReal_mul_eq`: `exp (-r ζ)` is the positive real `exp (-r re ζ)` times the
+  unimodular `exp (-i r im ζ)`;
 * `TauCeti.isFlat_cexp_iff`: for `r > 0`, `exp (a z^(-r)) z^μ` is `O(|z|^N)` for every `N` on the
   closed arc `φ₁ ≤ arg z ≤ φ₂` exactly when `re (a exp (-i r φ)) < 0` for every `φ` in the arc
   (for an empty arc, `φ₂ < φ₁`, both sides hold).
@@ -184,20 +192,65 @@ theorem HasSectorialExpansion.tendsto [NormedAddCommGroup E] [NormedSpace ℂ E]
   simp only [exp_natCast_mul] at h'
   exact h'.tendsto_coeff_zero_of_pow (tendsto_cexp_logSubsectorFilter a' b')
 
+/-- The reflection of a closed subsector filter is a filter on which powers and exponentials can be
+compared. -/
+theorem isExpCmpFilter_map_neg_logSubsectorFilter (φ₁ φ₂ : ℝ) :
+    IsExpCmpFilter (map Neg.neg (logSubsectorFilter φ₁ φ₂)) := by
+  refine .of_boundedUnder_abs_im (tendsto_map'_iff.2 ?_)
+    (isBoundedUnder_map_iff.2 ⟨max |φ₁| |φ₂|, eventually_map.2 ?_⟩)
+  · simpa [Function.comp_def] using
+      tendsto_neg_atBot_atTop.comp (tendsto_re_logSubsectorFilter φ₁ φ₂)
+  · exact mem_logSubsectorFilter_iff.2 ⟨0, fun ζ _ h ↦ by
+      simpa using abs_le_max_abs_abs h.1 h.2⟩
+
+/-- Along a closed subsector, `(log z) ^ m z ^ (-n) b` is negligible against `z ^ (-s)` for
+`n < s`, in the coordinate `z = exp ζ`. -/
+theorem isLittleO_pow_mul_cexp_neg_smul_logSubsectorFilter [NormedAddCommGroup E]
+    [NormedSpace ℂ E] (m : ℕ) {n s : ℕ} (hn : n < s) (b : E) (φ₁ φ₂ : ℝ) :
+    (fun ζ : ℂ ↦ (ζ ^ m * cexp (-(n * ζ))) • b)
+      =o[logSubsectorFilter φ₁ φ₂] fun ζ ↦ cexp (-(s * ζ)) := by
+  have h := ((isExpCmpFilter_map_neg_logSubsectorFilter φ₁ φ₂).isLittleO_pow_mul_exp
+    (Nat.cast_lt (α := ℝ).2 hn) m 0).comp_tendsto tendsto_map
+  refine ((h.const_mul_left ((-1) ^ m)).smul_isBigO (isBigO_const_const b (one_ne_zero (α := ℂ))
+    (logSubsectorFilter φ₁ φ₂))).congr (fun ζ ↦ ?_) fun ζ ↦ ?_
+  · simp [← mul_assoc, ← mul_pow]
+  · simp
+
+/-- Along a closed subsector, `exp (-A |z| ^ (-r))` is `O(|z| ^ N)` for every `N`, if `A > 0` and
+`r ≠ 0`, in the coordinate `z = exp ζ`. -/
+theorem isBigO_exp_neg_mul_exp_logSubsectorFilter {r : ℕ} (hr : r ≠ 0) {A : ℝ} (hA : 0 < A)
+    (φ₁ φ₂ : ℝ) (N : ℕ) : (fun ζ : ℂ ↦ Real.exp (-A * Real.exp (-r * ζ.re)))
+      =O[logSubsectorFilter φ₁ φ₂] fun ζ ↦ cexp (N * ζ) := by
+  have hr₀ : (1 : ℝ) ≤ r := by exact_mod_cast hr.bot_lt
+  have hu : Tendsto (fun ζ : ℂ ↦ Real.exp (-r * ζ.re)) (logSubsectorFilter φ₁ φ₂) atTop :=
+    Real.tendsto_exp_atTop.comp
+      ((tendsto_re_logSubsectorFilter φ₁ φ₂).const_mul_atBot_of_neg (by linarith))
+  have h := ((isLittleO_pow_exp_pos_mul_atTop N hA).comp_tendsto hu).bound one_pos
+  refine .of_bound' ?_
+  filter_upwards [h, (tendsto_re_logSubsectorFilter φ₁ φ₂).eventually_le_atBot 0] with ζ hζ hre
+  simp only [Function.comp_apply, one_mul, Real.norm_eq_abs, Real.abs_exp,
+    ← Real.exp_natCast_mul, Real.exp_le_exp] at hζ
+  rw [Real.norm_eq_abs, Real.abs_exp, norm_exp, Real.exp_le_exp,
+    show (N * ζ).re = N * ζ.re by simp]
+  nlinarith [mul_nonneg N.cast_nonneg (mul_nonneg (sub_nonneg.2 hr₀) (neg_nonneg.2 hre))]
+
+/-- For real `r`, `exp (-r ζ)` is the positive real `exp (-r re ζ)` times the unimodular
+`exp (-i r im ζ)`: `a exp (-r ζ) = exp (-r re ζ) (a exp (-i r im ζ))`. -/
+theorem mul_cexp_neg_ofReal_mul_eq (r : ℝ) (a ζ : ℂ) :
+    a * cexp (-(r * ζ)) = (Real.exp (-(r * ζ.re)) : ℂ) * (a * cexp (-(r * ζ.im * I))) := by
+  rw [mul_left_comm, ofReal_exp, ← exp_add]
+  congr 2
+  conv_lhs => rw [← re_add_im ζ]
+  push_cast
+  ring
+
 /-- The modulus of `exp (a exp (-r ζ) + μ ζ)`, with the real and imaginary parts of `ζ`
 separated. -/
 private lemma norm_cexp_mul_cexp_add (r : ℝ) (a μ ζ : ℂ) :
     ‖cexp (a * cexp (-(r * ζ)) + μ * ζ)‖ =
       Real.exp (Real.exp (-(r * ζ.re)) * (a * cexp (-(r * ζ.im * I))).re +
         (μ.re * ζ.re - μ.im * ζ.im)) := by
-  -- `exp (-r ζ)` is the positive real `exp (-r re ζ)` times the unimodular `exp (-i r im ζ)`
-  have h : a * cexp (-(r * ζ)) = (Real.exp (-(r * ζ.re)) : ℂ) * (a * cexp (-(r * ζ.im * I))) := by
-    rw [mul_left_comm, ofReal_exp, ← exp_add]
-    congr 2
-    conv_lhs => rw [← re_add_im ζ]
-    push_cast
-    ring
-  rw [norm_exp, add_re, h, re_ofReal_mul, mul_re μ ζ]
+  rw [norm_exp, add_re, mul_cexp_neg_ofReal_mul_eq, re_ofReal_mul, mul_re μ ζ]
 
 /-- Necessity in `TauCeti.isFlat_cexp_iff`: if `exp (a exp (-r ζ) + μ ζ)` is `O(exp (N ζ))` for
 every `N` along the closed arc `[φ₁, φ₂]`, then `re (a exp (-i r φ)) < 0` on the arc; along a ray

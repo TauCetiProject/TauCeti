@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.LocalRing.Defs
 public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import TauCeti.RingTheory.Nilpotent.Log
+import Mathlib.Analysis.Normed.Algebra.Spectrum
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.RingTheory.HopkinsLevitzki
@@ -164,16 +165,14 @@ theorem exists_norm_exp_le_of_isLocalRing {B : Type*} [NormedCommRing B] [Normed
     have hker : x - algebraMap ℂ B (χ x) ∈ IsLocalRing.maximalIdeal B :=
       IsLocalRing.le_maximalIdeal (RingHom.ker_ne_top χ.toRingHom) (by simp [RingHom.mem_ker])
     simpa [hk] using Ideal.pow_mem_pow hker k
-  let χ' : B →L[ℂ] ℂ := LinearMap.toContinuousLinearMap χ.toLinearMap
-  let D : ℝ := 1 + ‖χ'‖ * ‖(1 : B)‖
+  let D : ℝ := 1 + ‖(1 : B)‖
   have hn (x : B) : 1 + ‖x - algebraMap ℂ B (χ x)‖ ≤ D * (1 + ‖x‖) := by
-    have h₁ : ‖algebraMap ℂ B (χ x)‖ ≤ ‖χ'‖ * ‖x‖ * ‖(1 : B)‖ := by
+    have h₁ : ‖algebraMap ℂ B (χ x)‖ ≤ ‖x‖ * ‖(1 : B)‖ := by
       rw [norm_algebraMap]
-      exact mul_le_mul_of_nonneg_right (show ‖χ' x‖ ≤ _ from χ'.le_opNorm x) (norm_nonneg _)
+      exact mul_le_mul_of_nonneg_right (NonUnitalAlgHom.norm_apply_le_self χ x) (norm_nonneg _)
     have h₂ := norm_sub_le x (algebraMap ℂ B (χ x))
-    have h₃ : 0 ≤ ‖χ'‖ * ‖(1 : B)‖ := by positivity
     simp only [D]
-    linarith
+    nlinarith [norm_nonneg (1 : B), norm_nonneg x]
   refine ⟨‖(1 : B)‖ * (k * ((1 + ‖(1 : B)‖) * D ^ k)), k, fun x ↦ ?_⟩
   calc ‖exp x‖
       = ‖algebraMap ℂ B (Complex.exp (χ x)) * exp (x - algebraMap ℂ B (χ x))‖ := by

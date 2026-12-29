@@ -8,10 +8,11 @@ module
 public import TauCeti.Analysis.ODE.Complex.IrregularSingularity.ExponentialFlatness
 public import TauCeti.Analysis.ODE.Complex.IrregularSingularity.Family
 public import Mathlib.Topology.Instances.Matrix
-import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.Asymptotics.Gevrey.Poincare
+import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.Matrix.Normed
-import TauCeti.Analysis.ODE.Complex.System
+import TauCeti.Analysis.ODE.Complex.ScalarLinear
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.PositiveArc
 
 /-!
 # Sectorial solutions at an irregular singular point and their uniqueness
@@ -42,6 +43,7 @@ constant diagonal system with entries `-1` and `0`, both `1` and the matrix with
 ## Main results
 
 * `TauCeti.IsSectorialSolution.mono`: restriction to smaller sectors and parameter sets.
+* `TauCeti.IsSectorialSolution.congr`: only the values on the sector over the parameter set matter.
 * `TauCeti.isSectorialSolution_one`: for a diagonal polynomial system, the identity is a family of
   sectorial solutions on every sector.
 * `TauCeti.IsSectorialSolution.hasDerivAt_mul_formalExponential`: `F z^L exp Q` solves the system.
@@ -100,6 +102,19 @@ theorem IsSectorialSolution.mono (h : IsSectorialSolution r U A Λ T a b R F) {a
   hasDerivAt u hu ζ hζ := h.hasDerivAt u (hV hu) ζ (logSector_subset_logSector ha hb hR₁ hR hζ)
   hasSectorialExpansion i j := (h.hasSectorialExpansion i j).mono ha hb hV
 
+/-- Only the values of a family of sectorial solutions on the sector and over the parameter set
+matter: a family that agrees with it there is again a family of sectorial solutions. -/
+theorem IsSectorialSolution.congr (h : IsSectorialSolution r U A Λ T a b R F)
+    {G : ℂ → P → Matrix ι ι B} (hFG : ∀ u ∈ U, ∀ ζ ∈ logSector a b R, F ζ u = G ζ u) :
+    IsSectorialSolution r U A Λ T a b R G where
+  differentiableOn i j := (h.differentiableOn i j).congr fun p hp ↦ by rw [hFG p.2 hp.2 p.1 hp.1]
+  hasDerivAt u hu ζ hζ i j := by
+    rw [← hFG u hu ζ hζ]
+    exact (h.hasDerivAt u hu ζ hζ i j).congr_of_eventuallyEq
+      (eventually_of_mem (isOpen_logSector.mem_nhds hζ) fun ξ hξ ↦ by simp only [hFG u hu ξ hξ])
+  hasSectorialExpansion i j :=
+    (h.hasSectorialExpansion i j).congr fun u hu ζ hζ ↦ by rw [hFG u hu ζ hζ]
+
 /-- For the diagonal system with matrix `diag(Λ(u)(z))`, whose formal gauge is `1`, the constant
 family `1` is a family of sectorial solutions on every sector. -/
 theorem isSectorialSolution_one (r : ℕ) (U : Set P) (Λ : P → ι → B[X]) (a b R : ℝ) :
@@ -136,14 +151,15 @@ theorem IsSectorialSolution.tendsto (h : IsSectorialSolution r U A Λ T a b R F)
 
 section Comparison
 
-variable [FiniteDimensional ℂ B]
+section Complete
+
+variable [CompleteSpace B]
 
 /-- A sectorial solution whose formal gauge has constant term `1` is invertible near the vertex of
 every closed proper subsector. -/
 theorem IsSectorialSolution.eventually_isUnit (h : IsSectorialSolution r U A Λ T a b R F) {u : P}
     (hu : u ∈ U) (hT : (T u).map constantCoeff = 1) {a' b' : ℝ} (ha : a < a') (hb : b' < b) :
     ∀ᶠ ζ in logSubsectorFilter a' b', IsUnit (F ζ u) :=
-  have : CompleteSpace B := FiniteDimensional.completeSpace ℂ B
   (hT ▸ h.tendsto hu ha hb).eventually
     (IsOpenUnits.isOpenEmbedding_unitsVal.isOpen_range.mem_nhds isUnit_one)
 
@@ -154,24 +170,10 @@ private lemma IsSectorialSolution.isBigO_inv_mul_sub_one
     {u : P} (hu : u ∈ U) (hT : (T u).map constantCoeff = 1) {a' b' : ℝ} (ha : a < a')
     (hb : b' < b) (N : ℕ) (i j : ι) :
     (fun ζ ↦ ((F₁ ζ u)⁻¹ * F₂ ζ u - 1) i j) =O[logSubsectorFilter a' b'] fun ζ ↦ cexp (N * ζ) := by
-  have : CompleteSpace B := FiniteDimensional.completeSpace ℂ B
-  have hlim : Tendsto (fun ζ ↦ F₁ ζ u) (logSubsectorFilter a' b') (𝓝 1) :=
-    hT ▸ h₁.tendsto hu ha hb
-  have hinv : Tendsto (fun ζ ↦ (F₁ ζ u)⁻¹) (logSubsectorFilter a' b') (𝓝 1) := by
-    have hc : ContinuousAt Ring.inverse (1 : Matrix ι ι B).det := by
-      simpa using NormedRing.inverse_continuousAt (1 : Bˣ)
-    simpa [Function.comp_def] using (continuousAt_matrix_inv _ hc).tendsto.comp hlim
-  have hentry (k : ι) : Tendsto (fun ζ ↦ (F₁ ζ u)⁻¹ i k) (logSubsectorFilter a' b')
-      (𝓝 ((1 : Matrix ι ι B) i k)) := ((continuous_apply_apply i k).tendsto _).comp hinv
-  have hdiff (k : ι) : (fun ζ ↦ F₂ ζ u k j - F₁ ζ u k j)
-      =O[logSubsectorFilter a' b'] fun ζ ↦ cexp (N * ζ) := by
-    simpa using (((h₂.hasSectorialExpansion k j).hasAsymptoticExpansion hu ha hb).sub
-      ((h₁.hasSectorialExpansion k j).hasAsymptoticExpansion hu ha hb)).isBigO N
-  refine (IsBigO.fun_sum (s := Finset.univ) fun k _ ↦
-    ((hentry k).isBigO_one ℂ).mul (hdiff k)).congr' ?_ (.of_forall fun ζ ↦ one_mul _)
-  filter_upwards [h₁.eventually_isUnit hu hT ha hb] with ζ hζ
-  rw [← nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).1 hζ), ← Matrix.mul_sub, Matrix.mul_apply]
-  simp only [Matrix.sub_apply]
+  refine Matrix.isBigO_inv_mul_sub_one_apply_of_tendsto_one (hT ▸ h₁.tendsto hu ha hb)
+    (fun k l ↦ ?_) i j
+  simpa using (((h₂.hasSectorialExpansion k l).hasAsymptoticExpansion hu ha hb).sub
+    ((h₁.hasSectorialExpansion k l).hasAsymptoticExpansion hu ha hb)).isBigO N
 
 open scoped Matrix.Norms.Operator in
 /-- `F₁ z^L exp Q` and `F₂ z^L exp Q` solve the same linear system, so they differ by a constant
@@ -182,7 +184,6 @@ private lemma IsSectorialSolution.exists_eq_mul_const
     (hab : a < b) :
     ∃ C : Matrix ι ι B, ∀ ζ ∈ logSector a b R, F₂ ζ u * formalExponential r (Λ u) ζ =
       F₁ ζ u * formalExponential r (Λ u) ζ * C := by
-  have : CompleteSpace B := FiniteDimensional.completeSpace ℂ B
   -- `F₁` is invertible at some point of the sector
   obtain ⟨m, ham, hmb⟩ := exists_between hab
   have := logSubsectorFilter_neBot (le_refl m)
@@ -192,19 +193,13 @@ private lemma IsSectorialSolution.exists_eq_mul_const
       (hζ : ζ ∈ logSector a b R) :
       HasDerivAt (fun ξ ↦ F ξ u * formalExponential r (Λ u) ξ)
         ((cexp (-(r * ζ)) • A (cexp ζ) u) * (F ζ u * formalExponential r (Λ u) ζ)) ζ := by
-    -- read the matrix curve as a curve in the product space of its entries
-    have hentry : HasDerivAt (fun ξ ↦ of.symm (F ξ u * formalExponential r (Λ u) ξ))
-        (of.symm (cexp (-(r * ζ)) • (A (cexp ζ) u * (F ζ u * formalExponential r (Λ u) ζ)))) ζ :=
-      hasDerivAt_pi.2 fun i ↦ hasDerivAt_pi.2 fun j ↦
-        h.hasDerivAt_mul_formalExponential hu hΛ hζ i j
-    have hmatrix := (ofContinuousLinearEquiv ℂ).hasFDerivAt.comp_hasDerivAt ζ hentry
-    simp only [Function.comp_def, ContinuousLinearEquiv.coe_coe, coe_ofContinuousLinearEquiv,
-      Equiv.apply_symm_apply] at hmatrix
     rw [Matrix.smul_mul]
-    -- the operator norm induces the entrywise topology (`Matrix.linftyOpTopologicalSpace_eq`)
-    exact hmatrix
+    exact Matrix.hasDerivAt_of_entries (h.hasDerivAt_mul_formalExponential hu hΛ hζ)
   exact isOpen_logSector.exists_eq_mul_const_of_hasDerivAt_mul convex_logSector.isPreconnected
-    (hsol h₁) (hsol h₂) hζ₀ (hunit.mul (isUnit_formalExponential r (Λ u) ζ₀))
+    dense_univ (fun ζ hζ ↦ (hsol h₁ ζ hζ).differentiableAt.differentiableWithinAt)
+    (fun ζ hζ ↦ (hsol h₂ ζ hζ).differentiableAt.differentiableWithinAt) hζ₀
+    (hunit.mul (isUnit_formalExponential r (Λ u) ζ₀)) (fun ζ hζ ↦ hsol h₁ ζ hζ.1)
+    fun ζ hζ ↦ hsol h₂ ζ hζ.1
 
 /-- If `F₂ E = F₁ E C` with `E = z^L exp Q`, the entries of `E C E⁻¹ - 1 = F₁⁻¹ F₂ - 1` are flat. -/
 private lemma IsSectorialSolution.isBigO_exp_mul_sub_one
@@ -215,7 +210,6 @@ private lemma IsSectorialSolution.isBigO_exp_mul_sub_one
     (i j : ι) {a' b' : ℝ} (ha : a < a') (hb : b' < b) (N : ℕ) :
     (fun ζ ↦ NormedSpace.exp (irregularExponent r (Λ u i - Λ u j) ζ) * C i j -
       (1 : Matrix ι ι B) i j) =O[logSubsectorFilter a' b'] fun ζ ↦ cexp (N * ζ) := by
-  have : CompleteSpace B := FiniteDimensional.completeSpace ℂ B
   let _ : NormedAlgebra ℚ B := NormedAlgebra.restrictScalars ℚ ℂ B
   refine (h₁.isBigO_inv_mul_sub_one h₂ hu hT ha hb N i j).congr' ?_ .rfl
   filter_upwards [eventually_mem_logSector ha hb R, h₁.eventually_isUnit hu hT ha hb]
@@ -234,7 +228,9 @@ private lemma IsSectorialSolution.isBigO_exp_mul_sub_one
     irregularExponent_neg]
   ring
 
-variable [IsLocalRing B]
+end Complete
+
+variable [FiniteDimensional ℂ B] [IsLocalRing B]
 
 /-- **Two families of sectorial solutions differ by a constant matrix.** Let `F₁` and `F₂` be
 families of sectorial solutions on the same sector `a < arg z < b`, for a family of systems with
@@ -252,6 +248,7 @@ theorem IsSectorialSolution.exists_mul_formalExponential_eq
       (∀ i, C i i = 1) ∧
       ∀ i j, i ≠ j → C i j ≠ 0 →
         ∀ φ ∈ Ioo a b, 0 < ((χ (A 0 u i i) - χ (A 0 u j j)) * cexp (-(r * φ * I))).re := by
+  have : CompleteSpace B := FiniteDimensional.completeSpace ℂ B
   have hT := hA.gauge_zero u huU
   rcases le_or_gt b a with hba | hab
   · refine ⟨1, fun ζ hζ ↦ ?_, fun i ↦ by simp, fun i j hij hC ↦ absurd (one_apply_ne hij) hC⟩
