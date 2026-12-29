@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.Galois.Abelian.Maximal
 public import TauCeti.Topology.Algebra.Group.LowerCentralSeries.Quotient
 public import TauCeti.Topology.Algebra.Group.Quotient.Basic
+import TauCeti.FieldTheory.Galois.GaloisClosure
 import TauCeti.GroupTheory.Nilpotent.LowerCentralSeries
 
 /-!
@@ -111,28 +112,16 @@ theorem _root_.IntermediateField.lowerCentralSeries_gal_eq_bot_iff [Normal K Ω]
       closedLowerCentralSeries Gal(Ω/K) n ≤ E.fixingSubgroup := by
   rw [E.val.lowerCentralSeries_gal_eq_bot_iff, E.fieldRange_val]
 
-/-- An element of a Galois subextension of class at most `n` lies in a finite one. -/
-private theorem exists_finiteGaloisIntermediateField_mem (L : IntermediateField K Ω) [IsGalois K L]
-    (hL : (⊤ : Subgroup Gal(L/K)).lowerCentralSeries n = ⊥) {x : Ω} (hx : x ∈ L) :
-    ∃ M : FiniteGaloisIntermediateField K Ω,
-      (⊤ : Subgroup Gal(M/K)).lowerCentralSeries n = ⊥ ∧ x ∈ M.toIntermediateField := by
-  let M := FiniteGaloisIntermediateField.adjoin K {(⟨x, hx⟩ : L)}
-  let e : M ≃ₐ[K] IntermediateField.lift M.toIntermediateField :=
-    liftAlgEquiv M.toIntermediateField
-  have : IsGalois K (IntermediateField.lift M.toIntermediateField) := .of_algEquiv e
-  have : FiniteDimensional K (IntermediateField.lift M.toIntermediateField) :=
-    e.toLinearEquiv.finiteDimensional
-  exact ⟨.mk (IntermediateField.lift M.toIntermediateField),
-    Subgroup.lowerCentralSeries_eq_bot_of_surjective
-      (M.toIntermediateField.val.comp e.symm.toAlgHom).restrictNormalHom_surjective hL,
-    (mem_lift (⟨x, hx⟩ : L)).mpr (FiniteGaloisIntermediateField.subset_adjoin K _ rfl)⟩
-
 /-- **A Galois subextension with group of class at most `n`, finite or not, lies in the maximal
 nilpotent extension of class at most `n`.** -/
 theorem _root_.IntermediateField.le_maximalNilpotentExtension (L : IntermediateField K Ω)
     [IsGalois K L] (hL : (⊤ : Subgroup Gal(L/K)).lowerCentralSeries n = ⊥) :
     L ≤ maximalNilpotentExtension n K Ω := fun x hx ↦ by
-  obtain ⟨M, hM, hxM⟩ := exists_finiteGaloisIntermediateField_mem L hL hx
+  -- `x` lies in a finite Galois subextension `M ≤ L`, whose group is a quotient of `Gal(L/K)`.
+  obtain ⟨M, hML, hxM⟩ := L.exists_finiteGaloisIntermediateField_le_mem hx
+  have hM : (⊤ : Subgroup Gal(M/K)).lowerCentralSeries n = ⊥ :=
+    Subgroup.lowerCentralSeries_eq_bot_of_surjective
+      (inclusion hML).restrictNormalHom_surjective hL
   rw [maximalNilpotentExtension_def]
   exact le_iSup (fun L : {L : FiniteGaloisIntermediateField K Ω //
     (⊤ : Subgroup Gal(L/K)).lowerCentralSeries n = ⊥} ↦
@@ -170,8 +159,10 @@ a finite Galois subextension with group of class at most `n`. -/
 theorem mem_maximalNilpotentExtension_iff {x : Ω} :
     x ∈ maximalNilpotentExtension n K Ω ↔ ∃ L : FiniteGaloisIntermediateField K Ω,
       (⊤ : Subgroup Gal(L/K)).lowerCentralSeries n = ⊥ ∧ x ∈ L.toIntermediateField :=
-  ⟨exists_finiteGaloisIntermediateField_mem _
-    (lowerCentralSeries_gal_maximalNilpotentExtension_eq_bot n K Ω),
+  ⟨fun hx ↦
+    have ⟨L, hL, hxL⟩ :=
+      (maximalNilpotentExtension n K Ω).exists_finiteGaloisIntermediateField_le_mem hx
+    ⟨L, le_maximalNilpotentExtension_iff.mp hL, hxL⟩,
     fun ⟨L, hL, hx⟩ ↦ L.toIntermediateField.le_maximalNilpotentExtension hL hx⟩
 
 variable (K Ω) in
