@@ -15,9 +15,10 @@ import TauCeti.LinearAlgebra.AffineSpace.Span
 
 Two families of points `v 0, …, v n` and `w 0, …, w n` are A-equivalent if the differences
 `w (i + 1) - w i` of consecutive points of the second are the differences `v (i + 1) - v i` of
-consecutive points of the first, in some order. For ordered simplices this says that both are, up
-to translation, cells of the same arrangement of hyperplanes of type `A`, the one whose cells
-triangulate the dilates of `v` canonically.
+consecutive points of the first, in some order. For ordered simplices this says that, up to
+translation, `w` is a cell of the arrangement of hyperplanes of type `A` whose cells triangulate the
+dilates of `v` canonically, with its vertices listed so that the differences of consecutive vertices
+are those of `v` in some order.
 
 A-equivalent families have the same differences up to integer combinations. So they are
 affinely independent at the same time, and if the differences of the points of one of them lie in a
