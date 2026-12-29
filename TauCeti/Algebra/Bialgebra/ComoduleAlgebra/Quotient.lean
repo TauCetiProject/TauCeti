@@ -24,11 +24,11 @@ from the quotient by a subcomodule. An equivariant algebra map that vanishes on 
 to an equivariant map on the quotient (`Ideal.coact_liftₐ`).
 
 Suppose from now on that `H` is flat. The kernel of an equivariant algebra map is a stable ideal
-(`AlgHom.coact_mem_map_includeLeft_ker`, in `TauCeti.Algebra.Coalgebra.Comodule.Algebra.Basic`). The
-left annihilator of an invariant element `f` is a stable left ideal
-(`TauCeti.ComoduleAlgebra.coact_mem_map_includeLeft_colon_singleton`), which is two-sided if `A` is
-commutative. If an equivariant map `q : A → C` has this annihilator as its kernel, then `q a` is
-invariant if and only if `a * f` is
+(`AlgHom.coact_mem_map_includeLeft_ker`, in `TauCeti.Algebra.Coalgebra.Comodule.Algebra.Basic`). If
+`I` is a stable left ideal and `f` is invariant, the elements `a` with `a * f ∈ I` form a stable
+left ideal (`TauCeti.ComoduleAlgebra.coact_mem_map_includeLeft_colon_singleton`). For `I = 0` this
+is the left annihilator of `f`. If an equivariant map `q : A → C` has this annihilator as its
+kernel, then `q a` is invariant if and only if `a * f` is
 (`TauCeti.ComoduleAlgebra.map_mem_coinvariants_iff_mul_mem_coinvariants`). For commutative `A` and
 `C` and surjective `q`, the invariant multiples of `f` form a finitely generated ideal of the
 invariants of `A` if the invariants of `C` are finite over those of `A`
@@ -127,16 +127,21 @@ variable {R H A : Type*} [CommRing R] [Semiring H] [Bialgebra R H] [Module.Flat 
   [Semiring A] [Algebra R A] [ComoduleAlgebra R H A] {f : A} (hf : f ∈ coinvariants R H A)
 include hf
 
-/-- **The left annihilator of an invariant element is a stable left ideal**, for a flat bialgebra
-`H` over a commutative ring. -/
-theorem coact_mem_map_includeLeft_colon_singleton {a : A} (ha : a ∈ (⊥ : Ideal A).colon {f}) :
+/-- **The elements that right multiplication by an invariant `f` maps into a stable left ideal form
+a stable left ideal**, for a flat bialgebra `H` over a commutative ring. For the zero ideal this is
+the left annihilator of `f`. -/
+theorem coact_mem_map_includeLeft_colon_singleton {I : Ideal A}
+    (hI : ∀ a ∈ I, Comodule.coact (R := R) (C := H) a ∈
+      I.map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H))
+    {a : A} (ha : a ∈ I.colon {f}) :
     Comodule.coact (R := R) (C := H) a ∈
-      ((⊥ : Ideal A).colon {f}).map
-        (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H) := by
-  refine (Comodule.Hom.ker (mulRightHom f hf)).coact_mem_map_includeLeft_of_toSubmodule_eq ?_ ha
+      (I.colon {f}).map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H) := by
+  refine ((I.toSubcomodule hI).comap
+    (mulRightHom f hf)).coact_mem_map_includeLeft_of_toSubmodule_eq ?_ ha
   ext b
-  rw [Subcomodule.mem_toSubmodule, Comodule.Hom.mem_ker, mulRightHom_apply,
-    Submodule.restrictScalars_mem, Submodule.mem_colon_singleton, smul_eq_mul, Submodule.mem_bot]
+  rw [Subcomodule.mem_toSubmodule, Subcomodule.mem_comap, mulRightHom_apply,
+    Ideal.mem_toSubcomodule, Submodule.restrictScalars_mem, Submodule.mem_colon_singleton,
+    smul_eq_mul]
 
 /-- Let `H` be flat, and let `q : A → C` be an equivariant map whose kernel is the left annihilator
 of an invariant `f`. Then `q a` is invariant if and only if `a * f` is. -/

@@ -12,7 +12,7 @@ public import TauCeti.Algebra.Bialgebra.GeometricallyReductive
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive.Basic
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Grading.Equivariant
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
-import TauCeti.LinearAlgebra.SymmetricAlgebra.Noetherian
+import TauCeti.LinearAlgebra.SymmetricAlgebra.FiniteType
 import TauCeti.RingTheory.FiniteType.AlgHom
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Ideal
 import TauCeti.RingTheory.GradedAlgebra.Nakayama
@@ -168,7 +168,8 @@ private theorem finiteType_coinvariants_of_forall_quotient (𝒜 : ℕ → Submo
       (.of_surjective _ fun c ↦ ⟨c, Subtype.ext (coe_coinvariantsMap _ _ c)⟩)
     rw [← hKmem, hK0, Submodule.mem_bot, AlgHom.id_apply]
   · have hK (a) (ha : a ∈ (⊥ : Ideal A).colon {f}) :=
-      coact_mem_map_includeLeft_colon_singleton (H := H) hf ha
+      coact_mem_map_includeLeft_colon_singleton (H := H) hf
+        (fun b hb ↦ by simp [Ideal.mem_bot.1 hb]) ha
     let := quotient _ hK
     have := ih _ hK ((Ideal.IsHomogeneous.bot 𝒜).colon_singleton ⟨n, hfn⟩) hK0
     exact key (quotient_coact_mk _ hK) (Ideal.Quotient.mkₐ_surjective _ _)
