@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Basic
 import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Kernel
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Combinatorics.Quiver.Path.Factor
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Admissibility of the return-quiver relations
@@ -56,21 +57,24 @@ local notation "K" => RingHom.ker (h.returnQuiverHom : P →+* TrivSqZeroExt A (
 
 private theorem exists_fst_eq_mk {i j : ReturnQuiver I} (p : Path i j) :
     ∃ x ∈ pathSpan k Q p.length, (Φ (ofPath ⟨i, j, p⟩)).fst = π x := by
-  induction p with
-  | nil =>
-    refine ⟨vertexIdempotent k i.vertex, mem_pathSpan_zero _, ?_⟩
-    rw [← vertexIdempotent_eq_ofPath, h.returnQuiverHom_vertexIdempotent, fst_inl]
-  | cons p a ih =>
-    rw [← ofArrow_mul_ofPath, map_mul, fst_mul, ofArrow_eq_ofPath]
+  let f := (fstHom k A (Dual k A)).comp Φ
+  have ha : ∀ (u v : ReturnQuiver I) (a : u ⟶ v), f (ofArrow a) ∈ (arrowIdeal k Q).map π := by
+    intro u v a
+    simp only [f, AlgHom.comp_apply, fstHom_apply, ofArrow_eq_ofPath]
     cases a with
     | old b =>
-      obtain ⟨x, hx, he⟩ := ih
-      refine ⟨ofArrow b * x, ?_, ?_⟩
-      · rw [Path.length_cons, Nat.add_comm, ofArrow_eq_ofPath]
-        exact mul_mem_pathSpan (ofPath_mem_pathSpan (by simp)) hx
-      · rw [h.returnQuiverHom_ofPath_toPath_old, fst_inl, he, ofArrow_eq_ofPath, map_mul]
+      rw [h.returnQuiverHom_ofPath_toPath_old, fst_inl, ← ofArrow_eq_ofPath]
+      exact Ideal.mem_map_of_mem π (ofArrow_mem_arrowIdeal b)
     | back m hm =>
-      exact ⟨0, Submodule.zero_mem _, by simp⟩
+      rw [h.returnQuiverHom_ofPath_toPath_back, fst_inr]
+      exact Ideal.zero_mem _
+  have hp := Ideal.mem_comap.mp (f.arrowIdeal_pow_le_comap _ ha p.length
+    (ofPath_mem_arrowIdeal_pow ⟨i, j, p⟩))
+  have hm := Ideal.pow_map_le_map_pow_of_surjective (f := π) Ideal.Quotient.mk_surjective
+    (arrowIdeal k Q) p.length hp
+  obtain ⟨x, hx, he⟩ := (Ideal.mem_map_iff_of_surjective π Ideal.Quotient.mk_surjective).mp hm
+  refine ⟨x, mem_arrowIdeal_pow.mp hx, ?_⟩
+  simpa only [AlgHom.coe_toRingHom, f, AlgHom.comp_apply, fstHom_apply] using he.symm
 
 -- A nonzero dual evaluation requires a surviving product with one old arrow for
 -- each step of the enlarged path except its return arrow.
@@ -255,7 +259,8 @@ private theorem exists_sub_mem_cutIdeal_of_mem_ker {x : P} (hx : x ∈ K) :
           exact ofArrow_back_mem_cutIdeal I m hm
         rw [he]
         exact (q.comp ι).range.zero_mem
-  obtain ⟨y, hy⟩ := hr (q.mem_range_self x)
+  obtain ⟨y, hy⟩ := (AlgHom.mem_range (q.comp ι)).mp (hr (q.mem_range_self x))
+  simp only [q, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk] at hy
   have hc : x - ι y ∈ cutIdeal I := TwoSidedIdeal.mem_asIdeal.mp (Ideal.Quotient.eq.mp hy.symm)
   refine ⟨y, ?_, hc⟩
   have hker := TwoSidedIdeal.mem_sup_right (I := TwoSidedIdeal.ker Φ) hc
