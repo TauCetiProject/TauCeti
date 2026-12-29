@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.MarkedModel.TameKernel
 public import TauCeti.GroupTheory.Torsion.DivisionHull
 import TauCeti.AlgebraicGeometry.Blowup.Tower.TameSymbol
-import TauCeti.AlgebraicGeometry.Scheme.Stalk.FunctionField
 import TauCeti.AlgebraicGeometry.ValuativeCriterion
 
 /-!
@@ -164,7 +163,9 @@ theorem isOfFinAddOrder_tameHom_of_forall (M N : RegularProperModel O F C toFiel
   rw [tameHom_apply, Scheme.tameHom_def]
   refine M.isOfFinAddOrder_tameHom_of_specMap_comp_eq hO hC hc N.functionFieldEquiv
     (N.X.fromSpecStalk y ≫ N.toBase) ?_
-  rw [Scheme.SpecMap_algebraMap_stalk_functionField_fromSpecStalk_assoc,
+  -- The map of the local ring at `y` to the function field is that to the generic stalk.
+  rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom,
+    N.X.specFunctionFieldToSpecStalk_fromSpecStalk_assoc, ← Scheme.fromSpecFunctionField_def,
     ← N.genericFibreInclusion_toBase,
     N.SpecMap_functionFieldEquiv_fromSpecFunctionField_genericFibreInclusion_assoc]
 

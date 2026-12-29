@@ -206,8 +206,8 @@ theorem exists_coe_toMul_tameHom_eq_residue_stalkSpecializes [IsLocallyNoetheria
     (MilnorK.degreeTwoEquiv _ c) q fun q' hq' ↦
       (TauCeti.IsDiscreteValuationRing.isOfFinAddOrder_tameHom_iff _).1 <| by
         rw [← tameHom_def]
-        exact hc (p q') (hp1 q') (Scheme.range_fromSpecStalk.subset ⟨q'.val, rfl⟩) fun h' ↦ hq' (Subtype.ext
-          ((X.fromSpecStalk z).isEmbedding.injective h'))
+        exact hc (p q') (hp1 q') (Scheme.range_fromSpecStalk.subset ⟨q'.val, rfl⟩) fun h' ↦
+          hq' (Subtype.ext ((X.fromSpecStalk z).isEmbedding.injective h'))
   refine ⟨a, ?_⟩
   rw [tameHom_def]
   -- `X.residue w` is by definition the residue map of the local ring at `w`.
@@ -220,8 +220,8 @@ morphism from a normal locally Noetherian integral scheme, and let `i : E ⟶ X`
 of an integral scheme of dimension at most one whose local rings at points of codimension one are
 discrete valuation rings, such that the image of `E` has codimension one and consists of points of
 codimension at most two. If the tame symbols of a class at the points of codimension one which
-specialize to a point of `E`, other than the generic point `w` of `E`, have finite order, then its tame symbol at `w` is integral, that is
-algebraic, over the residue field of `f w`. -/
+specialize to a point of `E`, other than the generic point `w` of `E`, have finite order, then
+its tame symbol at `w` is integral, that is algebraic, over the residue field of `f w`. -/
 theorem Hom.isIntegralElem_coe_toMul_tameHom_genericPoint [IsLocallyNoetherian X] [IsNormalScheme X]
     {S E : Scheme.{u}} (f : X ⟶ S) [UniversallyClosed f] [IsIntegral E]
     [hDVR : ∀ e : CodimensionOnePoint E, IsDiscreteValuationRing (E.presheaf.stalk (e : E))]

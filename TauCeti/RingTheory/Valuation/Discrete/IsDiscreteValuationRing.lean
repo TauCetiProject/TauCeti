@@ -46,7 +46,7 @@ nontrivial cyclic group, as for a normalized `ℤᵐ⁰`-valuation.
   a discrete valuation ring that is the valuation ring of `v` is equivalent to `v`.
 * `TauCeti.IsDiscreteValuationRing.exists_ord_map_eq_mul`: a local homomorphism of discrete
   valuation rings multiplies orders by a positive integer, the ramification index.
-* `TauCeti.isEquiv_comap_valuation_maximalIdeal_of_isLocalHom`: a discrete valuation ring
+* `Valuation.Integers.isEquiv_comap_valuation_maximalIdeal_of_isLocalHom`: a discrete valuation ring
   dominating the valuation ring of a valuation of `K` restricts to the class of that valuation.
 * `Valuation.valuationSubring_isDiscreteValuationRing_of_surjective`: for a surjective valuation
   from a field into a linearly ordered commutative group with zero `Γ₀` with `Γ₀ˣ` nontrivial and
@@ -149,11 +149,11 @@ namespace TauCeti
 /-- Let `R` be the valuation ring of a valuation `w` of a field `K`. The valuation of a discrete
 valuation ring `S` with fraction field `M`, dominating `R`, restricts to the valuation class of `w`:
 an element of `K` is integral at `S` exactly when it lies in `R`. -/
-theorem isEquiv_comap_valuation_maximalIdeal_of_isLocalHom {R K S M Γ₀ : Type*} [CommRing R]
-    [Field K] [Algebra R K] [LinearOrderedCommGroupWithZero Γ₀] {w : Valuation K Γ₀}
-    (hw : w.Integers R)
-    [Field M] [Algebra K M] [CommRing S] [IsDomain S] [_root_.IsDiscreteValuationRing S]
-    [Algebra S M] [IsFractionRing S M] [Algebra R S] [IsLocalHom (algebraMap R S)]
+theorem _root_.Valuation.Integers.isEquiv_comap_valuation_maximalIdeal_of_isLocalHom
+    {R K S M Γ₀ : Type*} [CommRing R] [Field K] [Algebra R K]
+    [LinearOrderedCommGroupWithZero Γ₀] {w : Valuation K Γ₀} (hw : w.Integers R) [Field M]
+    [Algebra K M] [CommRing S] [IsDomain S] [_root_.IsDiscreteValuationRing S] [Algebra S M]
+    [IsFractionRing S M] [Algebra R S] [IsLocalHom (algebraMap R S)]
     (h : (algebraMap S M).comp (algebraMap R S) = (algebraMap K M).comp (algebraMap R K)) :
     ((valuation M (_root_.IsDiscreteValuationRing.maximalIdeal S)).comap
       (algebraMap K M)).IsEquiv w := by
@@ -182,8 +182,9 @@ theorem IsDiscreteValuationRing.exists_ord_map_eq_mul {R K R' K' : Type*} [CommR
   let := φ.toAlgebra
   let := τ.toAlgebra
   have : IsLocalHom (algebraMap R R') := ‹IsLocalHom φ›
-  have hw := isEquiv_comap_valuation_maximalIdeal_of_isLocalHom (S := R') (M := K')
-    (integers_valuation_maximalIdeal K) (RingHom.ext fun a ↦ (h a).symm)
+  have hv := integers_valuation_maximalIdeal (R := R) K
+  have hw := hv.isEquiv_comap_valuation_maximalIdeal_of_isLocalHom (S := R') (M := K')
+    (RingHom.ext fun a ↦ (h a).symm)
   refine ⟨_, hw.ordIndex_pos (valuation_surjective _ _), fun f ↦ ?_⟩
   exact (Valuation.ord_comap _ _ _).symm.trans (hw.ord_eq_ordIndex_mul (valuation_surjective _ _) f)
 
