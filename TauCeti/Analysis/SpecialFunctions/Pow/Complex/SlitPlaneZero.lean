@@ -16,40 +16,12 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 On the slit plane the principal power `w ^ s` has size `‖w‖ ^ Re s`, so a function differentiable
 at `0` changes by `o(w ^ s)` as `w → 0` inside the slit plane whenever `Re s < 1`
 (`DifferentiableAt.tendsto_sub_div_cpow_nhdsWithin_slitPlane`).
-
-Functions with a branch cut along `[1, ∞)`, written on the cut plane `{z | 1 - z ∈ slitPlane}`,
-are studied near `z = 1` through `w = 1 - z`, which maps the cut-plane neighbourhood of `1` to the
-slit-plane neighbourhood of `0` (`Complex.tendsto_one_sub_nhdsWithin_setOf_one_sub_mem_slitPlane`).
-The real limit `x → 1⁻` takes place inside that cut-plane neighbourhood
-(`Complex.tendsto_ofReal_nhdsLT_one`), so limits along it specialise to real ones.
 -/
 
 public section
 
 open Filter Asymptotics
 open scoped Topology
-
-namespace Complex
-
-/-- The map `z ↦ 1 - z` sends the neighbourhood of `1` in the cut plane `1 - z ∈ slitPlane` to the
-neighbourhood of `0` in the slit plane. -/
-theorem tendsto_one_sub_nhdsWithin_setOf_one_sub_mem_slitPlane :
-    Tendsto (fun z : ℂ => 1 - z) (𝓝[{z | 1 - z ∈ slitPlane}] 1) (𝓝[slitPlane] 0) := by
-  refine tendsto_nhdsWithin_iff.2 ⟨?_, self_mem_nhdsWithin⟩
-  have h₁ : Tendsto (fun z : ℂ => 1 - z) (𝓝 1) (𝓝 (1 - 1)) := (continuous_sub_left 1).tendsto 1
-  rw [sub_self] at h₁
-  exact h₁.mono_left nhdsWithin_le_nhds
-
-/-- The real limit `x → 1⁻` takes place in the cut plane `1 - z ∈ slitPlane`. -/
-theorem tendsto_ofReal_nhdsLT_one :
-    Tendsto (fun x : ℝ => (x : ℂ)) (𝓝[<] 1) (𝓝[{z | 1 - z ∈ slitPlane}] 1) := by
-  refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-  · simpa using (continuous_ofReal.tendsto (1 : ℝ)).mono_left nhdsWithin_le_nhds
-  · filter_upwards [self_mem_nhdsWithin] with x hx
-    rw [← ofReal_one, ← ofReal_sub, ofReal_mem_slitPlane]
-    exact sub_pos.mpr (Set.mem_Iio.mp hx)
-
-end Complex
 
 /-- Near `w = 0` in the slit plane, the increment of a function differentiable at `0` is small
 against `w ^ s` when `Re s < 1`: it is `O(‖w‖)`, while `‖w ^ s‖` is comparable to `‖w‖ ^ Re s`. -/

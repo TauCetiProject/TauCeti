@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.UniformSpace.HeineCantor
 public import Mathlib.Topology.MetricSpace.Pseudo.Constructions
+import Mathlib.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # Uniform convergence of jointly continuous families on compact sets
@@ -113,7 +114,7 @@ theorem eventually_forall_dist_lt_of_continuousOn {α β γ : Type*} [Topologica
     (hk : IsCompact k) (hf : ContinuousOn (Function.uncurry f) (s ×ˢ k)) {q : α} (hq : q ∈ s)
     {δ : ℝ} (hδ : 0 < δ) :
     ∀ᶠ p in 𝓝[s] q, ∀ x ∈ k, dist (f p x) (f q x) < δ := by
-  obtain ⟨v, hv, hvp⟩ := hk.mem_uniformity_of_prod hf hq (Metric.dist_mem_uniformity hδ)
-  filter_upwards [hv] with p hp x hx using hvp p hp x hx
+  simpa only [dist_comm] using
+    Metric.tendstoUniformlyOn_iff.1 (hk.tendstoUniformlyOn_of_continuousOn hf hq) δ hδ
 
 end IsCompact
