@@ -108,9 +108,8 @@ theorem isLimitMap_surjective (hη : ∀ j, IsSpectralMap (η.app j))
   intro y
   by_contra hy
   -- The image of `φ` is pro-constructible, so a constructible neighbourhood of `y` misses it.
-  have himage : TauCeti.IsProConstructible (range φ) := by
-    simpa only [image_univ] using TauCeti.isProConstructible_univ.image
-      (isSpectralMap_isLimitMap F G η hF hG c hc hd hη)
+  have himage : TauCeti.IsProConstructible (range φ) :=
+    (isSpectralMap_isLimitMap F G η hF hG c hc hd hη).isProConstructible_range
   obtain ⟨_, hV, hyV, hVφ⟩ :=
     @IsTopologicalBasis.exists_subset_of_mem_open d.pt (constructibleTopology d.pt) _
       (TauCeti.isTopologicalBasis_constructibleTopology d.pt) y _ hy
