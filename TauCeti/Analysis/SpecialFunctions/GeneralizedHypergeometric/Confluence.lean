@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Basic
 import Mathlib.Analysis.Normed.Group.Tannery
-import TauCeti.Analysis.Complex.Sector.Translate
+import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.EulerIntegral
 import TauCeti.RingTheory.Polynomial.Pochhammer
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
