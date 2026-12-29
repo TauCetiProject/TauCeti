@@ -76,7 +76,7 @@ algebraic elements.
 * `TauCeti.topologicalIndependenceDegree K L`: the topological independence degree, with the
   bounds `TauCeti.topologicalIndependenceDegree_le_iff` and
   `TauCeti.natCast_le_topologicalIndependenceDegree_iff`.
-* `TauCeti.topologicalIndependenceDegree_le_of_isInducing`: a topological embedding of an
+* `AlgHom.topologicalIndependenceDegree_le_of_isInducing`: a topological embedding of an
   algebraically closed field preserves independent sets and cannot lower the degree.
 * `TauCeti.topologicalIndependenceDegree_eq_zero_iff`: the degree vanishes if and only if the
   elements algebraic over `K` are dense, that is, if and only if the topological transcendence
@@ -514,7 +514,8 @@ theorem IsTopAlgIndependent.image (hs : IsTopAlgIndependent K s) (f : L →ₐ[K
 
 /-- Topological independence degree is monotone under topological embeddings of
 algebraically closed fields into arbitrary topological extensions. -/
-theorem topologicalIndependenceDegree_le_of_isInducing (f : L →ₐ[K] M) (hf : IsInducing f) :
+theorem _root_.AlgHom.topologicalIndependenceDegree_le_of_isInducing
+    (f : L →ₐ[K] M) (hf : IsInducing f) :
     topologicalIndependenceDegree K L ≤ topologicalIndependenceDegree K M := by
   refine topologicalIndependenceDegree_le_iff.mpr fun s hs ↦ ?_
   have hinj : Function.Injective f := f.injective

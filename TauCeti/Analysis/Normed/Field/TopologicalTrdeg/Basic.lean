@@ -9,6 +9,9 @@ public import TauCeti.Analysis.Normed.Field.IsAlgClosed
 public import TauCeti.RingTheory.AlgebraicIndependent.Topological
 public import TauCeti.FieldTheory.IntermediateField.Adjoin.AlgebraicClosure
 public import TauCeti.Topology.Algebra.IntermediateField
+import TauCeti.Analysis.Normed.Field.Approximation
+import TauCeti.FieldTheory.IntermediateField.Algebraic
+import TauCeti.FieldTheory.IsAlgClosed.Factor
 import TauCeti.Topology.Algebra.Field
 
 /-!
@@ -44,6 +47,8 @@ the geometric transcendence dimension of compositions and base changes of maps o
 * `TauCeti.topologicalTrdeg_le_iff_exists_encard_le_forall_eq_top`: `topologicalTrdeg K L ≤ m`
   if and only if some set of at most `m` elements lies in no proper complete algebraically closed
   intermediate field.
+* `Set.Finite.isTopAlgIndependent_of_dense_of_encard_le` shows that a finite topological
+  generating set of least size is independent, even without completeness.
 * `TauCeti.topologicalTrdeg_le_add`: in a tower `K → L → M`,
   `topologicalTrdeg K M ≤ topologicalTrdeg K L + topologicalTrdeg L M`.
 * `TauCeti.topologicalTrdeg_le_of_continuous_of_dense_setOf_isAlgebraic`: for a commutative square
@@ -107,6 +112,42 @@ theorem topologicalTrdeg_le_iff_exists_encard_le_forall_eq_top {m : ℕ∞} :
     topologicalTrdeg K L ≤ m ↔ ∃ s : Set L, s.encard ≤ m ∧
       ∀ F : IntermediateField K L, s ⊆ F → IsComplete (F : Set L) → IsAlgClosed F → F = ⊤ := by
   simp_rw [topologicalTrdeg_le_iff_exists_encard_le, dense_setOf_isAlgebraic_adjoin_iff]
+
+omit [CompleteSpace L] [IsUltrametricDist L] in
+/-- A finite generating set of least possible size is topologically algebraically
+independent. Generation means that the elements algebraic over the generated field are dense. -/
+theorem _root_.Set.Finite.isTopAlgIndependent_of_dense_of_encard_le
+    {s : Set L} (hs : s.Finite)
+    (hd : Dense {y : L | IsAlgebraic (adjoin K s) y}) (hle : s.encard ≤ topologicalTrdeg K L) :
+    IsTopAlgIndependent K s := by
+  rw [isTopAlgIndependent_iff]
+  intro x hx hcl
+  have hlt := (hs.sdiff.encard_lt_encard (Set.sdiff_singleton_ssubset.mpr hx)).trans_le hle
+  apply hlt.not_ge
+  refine topologicalTrdeg_le_iff_exists_encard_le.mpr ⟨s \ {x}, le_rfl, ?_⟩
+  let A := algebraicClosureAdjoin K (s \ {x})
+  have hA : (A : Set L) = {y : L | IsAlgebraic (adjoin K (s \ {x})) y} :=
+    Set.ext fun _ ↦ mem_algebraicClosureAdjoin_iff
+  have hxA : x ∈ (A.topologicalClosure : Set L) := by
+    rwa [coe_topologicalClosure, hA]
+  have hle : adjoin K s ≤ A.topologicalClosure := by
+    apply adjoin_le_iff.mpr
+    simpa only [Set.insert_sdiff_singleton, Set.insert_eq_of_mem hx] using
+      Set.insert_subset hxA ((subset_algebraicClosureAdjoin K (s \ {x})).trans
+        A.le_topologicalClosure)
+  rw [← hA]
+  -- The inclusion into the closure and the action on L are both induced by multiplication in L.
+  let : NormedAlgebra A.topologicalClosure L :=
+    { norm_smul_le := fun a b ↦ norm_mul_le (a : L) b }
+  let : Algebra A A.topologicalClosure := (inclusion A.le_topologicalClosure).toRingHom.toAlgebra
+  have : IsScalarTower A A.topologicalClosure L := .of_algebraMap_eq fun _ ↦ rfl
+  refine Dense.of_closure (hd.mono fun y hy ↦ ?_)
+  have hy' : IsAlgebraic A.topologicalClosure y :=
+    hy.tower_top_of_subset hle
+  refine closure_mono (s := {z : L | IsAlgebraic A z}) (fun z hz ↦ ?_)
+    (hy'.mem_closure_setOf_isAlgebraic (k := A) A.denseRange_inclusion_topologicalClosure)
+  obtain ⟨a, rfl⟩ := (IsAlgClosed.isIntegral_iff_mem_range (K := A)).mp hz.isIntegral
+  exact a.property
 
 section Tower
 
