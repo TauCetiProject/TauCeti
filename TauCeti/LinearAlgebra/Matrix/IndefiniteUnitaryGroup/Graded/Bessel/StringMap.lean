@@ -31,6 +31,8 @@ assumption on `N`.
 * `TauCeti.stringMap_mul_sub_one_apply_eq_zero_of_mem_gradedBesselGroup`: `T (g - 1)` has
   degree at least `0`.
 * `TauCeti.mul_stringMap_mul_sub_stringMap_apply_eq_zero`: `δ T g - T` has degree at least `0`.
+* `Matrix.Grading.mul_stringMap_mul_sub_stringMap_apply_eq_zero`: the same for the string map of
+  two gradings and isometries whose images in the gradings lie in the Bessel groups.
 
 ## References
 
@@ -134,5 +136,32 @@ theorem mul_stringMap_mul_sub_stringMap_apply_eq_zero (c : R)
   rcases le_or_gt (gradedGrade X' s y) (gradedGrade X' s k) with hy | hy
   · rw [hTG y (by omega), mul_zero]
   · rw [hδ0.apply_eq_zero (by omega), zero_mul]
+
+/-- **Twisting the string map of two gradings by Bessel elements.** Let `Y` and `Y'` grade `J`
+and `J'` with strings of lengths `s + 1` and `s` and the same constants, and let `γ` and `δ` be
+isometries of `J` and `J'` whose images in the gradings lie in the Bessel groups. Then
+`δ T γ - T`, for the string map `T`, has degree at least `0`: its entry `(i, j)` vanishes whenever
+the grade of `i` is less than that of `j`. -/
+theorem _root_.Matrix.Grading.mul_stringMap_mul_sub_stringMap_apply_eq_zero {ι ι' : Type*}
+    [Fintype ι] [DecidableEq ι] [Fintype ι'] [DecidableEq ι'] {J : Matrix ι ι R}
+    {J' : Matrix ι' ι' R} {c : R} (Y : J.Grading X (s + 1) N c) (Y' : J'.Grading X' s N c)
+    {γ : unitaryGroupOf J} (hγ : Y.unitaryGroupEquiv γ ∈ gradedBesselGroup X (s + 1) N)
+    {δ : unitaryGroupOf J'} (hδ : Y'.unitaryGroupEquiv δ ∈ gradedBesselGroup X' s N) {i : ι'}
+    {j : ι} (hij : Y'.grade i < Y.grade j) :
+    (((δ : GL ι' R) : Matrix ι' ι' R) * Y.stringMap Y' * ((γ : GL ι R) : Matrix ι ι R) -
+      Y.stringMap Y') i j = 0 := by
+  -- Read everything along the identifications of the two gradings.
+  have hγ' : ((γ : GL ι R) : Matrix ι ι R) =
+      ((Y.unitaryGroupEquiv γ : GL (X ⊕ Fin (s + 1)) R) :
+        Matrix (X ⊕ Fin (s + 1)) (X ⊕ Fin (s + 1)) R).submatrix Y.indexEquiv Y.indexEquiv := by
+    simp [Matrix.Grading.coe_unitaryGroupEquiv]
+  have hδ' : ((δ : GL ι' R) : Matrix ι' ι' R) =
+      ((Y'.unitaryGroupEquiv δ : GL (X' ⊕ Fin s) R) :
+        Matrix (X' ⊕ Fin s) (X' ⊕ Fin s) R).submatrix Y'.indexEquiv Y'.indexEquiv := by
+    simp [Matrix.Grading.coe_unitaryGroupEquiv]
+  rw [hγ', hδ', Matrix.Grading.stringMap_def, submatrix_mul_equiv, submatrix_mul_equiv,
+    Matrix.sub_apply, submatrix_apply, submatrix_apply, ← Matrix.sub_apply]
+  exact TauCeti.mul_stringMap_mul_sub_stringMap_apply_eq_zero c hγ hδ
+    (by simpa [Matrix.Grading.grade_def] using hij)
 
 end TauCeti
