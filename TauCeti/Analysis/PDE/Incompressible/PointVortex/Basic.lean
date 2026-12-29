@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Basic
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Star
+import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Algebra.BigOperators.Finset.Transpose
 import TauCeti.Analysis.Calculus.MeanValue
@@ -373,9 +374,7 @@ is conserved, `TauCeti.PointVortex.IsSolutionOn.firstMoment_eq`. -/
 theorem firstMoment_velocity (Γ : ι → ℝ) (z : ι → ℂ) : firstMoment Γ (velocity Γ z) = 0 := by
   have h : ∑ j, ∑ l, (Γ j : ℂ) * (Γ l / conj (z j - z l)) = 0 := by
     -- The summand is antisymmetric in `(j, l)`.
-    refine self_eq_neg.1 (eq_neg_of_add_eq_zero_left (sum_sum_add_sum_sum_eq_zero univ univ
-      (fun l j ↦ (Γ j : ℂ) * (Γ l / conj (z j - z l)))
-      (fun j l ↦ (Γ j : ℂ) * (Γ l / conj (z j - z l))) fun j _ l _ ↦ ?_))
+    refine sum_sum_eq_zero_of_diag univ (fun j _ ↦ by simp) fun j _ l _ _ ↦ ?_
     rw [← neg_sub (z j) (z l), map_neg, div_neg]
     ring
   calc firstMoment Γ (velocity Γ z)

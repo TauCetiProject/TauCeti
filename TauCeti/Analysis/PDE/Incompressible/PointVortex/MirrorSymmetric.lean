@@ -102,18 +102,14 @@ the real axis and are neither equal nor mirror images of each other. -/
 theorem injective_mirrorPairs_iff {z : Fin 2 → ℂ} :
     Injective (mirrorPairs z) ↔
       (z 0).im ≠ 0 ∧ (z 1).im ≠ 0 ∧ z 0 ≠ z 1 ∧ z 0 ≠ conj (z 1) := by
-  refine ⟨fun h ↦ ⟨fun h₀ ↦ ?_, fun h₁ ↦ ?_, fun h₂ ↦ ?_, fun h₃ ↦ ?_⟩, fun ⟨h₀, h₁, h₂, h₃⟩ ↦ ?_⟩
-  · exact absurd (@h 2 0 (by simpa [mirrorPairs_def] using conj_eq_iff_im.2 h₀)) (by decide)
-  · exact absurd (@h 3 1 (by simpa [mirrorPairs_def] using conj_eq_iff_im.2 h₁)) (by decide)
-  · exact absurd (@h 0 1 (by simpa [mirrorPairs_def] using h₂)) (by decide)
-  · exact absurd (@h 0 3 (by simpa [mirrorPairs_def] using h₃)) (by decide)
-  · have h₀' : conj (z 0) ≠ z 0 := mt conj_eq_iff_im.1 h₀
-    have h₁' : conj (z 1) ≠ z 1 := mt conj_eq_iff_im.1 h₁
-    have h₂' : conj (z 0) ≠ conj (z 1) := (starRingEnd ℂ).injective.ne h₂
-    have h₃' : conj (z 0) ≠ z 1 := fun h ↦ h₃ (by rw [← h, conj_conj])
-    intro i j hij
-    fin_cases i <;> fin_cases j <;>
-      simp_all [mirrorPairs_def, h₂.symm, h₃.symm, h₀'.symm, h₁'.symm, h₂'.symm, h₃'.symm]
+  have real_iff (w : ℂ) : w = conj w ↔ w.im = 0 := eq_comm.trans conj_eq_iff_im
+  have mirror_iff : z 1 = conj (z 0) ↔ z 0 = conj (z 1) := by
+    constructor <;> intro h <;> rw [h, conj_conj]
+  rw [mirrorPairs_def, Matrix.vecCons, Fin.cons_injective_iff]
+  rw [Matrix.vecCons, Fin.cons_injective_iff, Matrix.injective_pair_iff_ne]
+  simp only [Fin.range_cons, Matrix.range_cons_cons_empty, Set.mem_insert_iff,
+    Set.mem_singleton_iff, not_or, ne_eq, real_iff, mirror_iff, (starRingEnd ℂ).injective.eq_iff]
+  tauto
 
 /-- The velocities of the vortices `z₁` and `z₂` of two mirror-symmetric pairs. -/
 theorem velocity_mirrorPairs_castAdd (z : Fin 2 → ℂ) (k : Fin 2) :

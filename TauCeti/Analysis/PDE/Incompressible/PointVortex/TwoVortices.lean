@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Incompressible.PointVortex.Maximal
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Complex.Inner
-import TauCeti.Analysis.RCLike.Basic
+import TauCeti.Analysis.RCLike.DivConj
 
 /-!
 # The motion of two point vortices
@@ -28,13 +28,14 @@ interval is a piece of one of them.
 ## Main results
 
 * `TauCeti.PointVortex.IsSolutionOn.hasDerivWithinAt_sub`: the equation for the separation.
+* `TauCeti.PointVortex.norm_velocity_fin_two` gives each vortex's speed for arbitrary circulations.
+  `TauCeti.PointVortex.inner_velocity_fin_two_sub_eq_zero` gives perpendicularity to the separation.
 * `TauCeti.PointVortex.rotatingPair`, with `TauCeti.PointVortex.isMaximalSolution_rotatingPair` and
   `TauCeti.PointVortex.IsSolutionOn.eq_rotatingPair`: the rotating pair.
 * `TauCeti.PointVortex.translatingPair`, with
   `TauCeti.PointVortex.isMaximalSolution_translatingPair` and
-  `TauCeti.PointVortex.IsSolutionOn.eq_translatingPair`: the translating pair, with
-  `TauCeti.PointVortex.norm_velocity_fin_two_of_add_eq_zero` and
-  `TauCeti.PointVortex.inner_velocity_sub_eq_zero_of_add_eq_zero` for its speed and direction.
+  `TauCeti.PointVortex.IsSolutionOn.eq_translatingPair`: the translating pair, whose common speed
+  is given by `TauCeti.PointVortex.norm_velocity_fin_two_of_add_eq_zero`.
 * `TauCeti.PointVortex.IsSolutionOn.norm_sub_eq`: the distance is conserved in both cases.
 
 ## References
@@ -71,6 +72,27 @@ theorem velocity_fin_two_one (Γ : Fin 2 → ℝ) (z : Fin 2 → ℂ) :
   rw [← h, ← neg_sub (z 1) (z 0)]
   simp only [velocity_apply, Fin.sum_univ_two, sub_self, map_zero, div_zero, add_zero, map_neg,
     div_neg, mul_neg, neg_neg]
+
+/-- Each vortex's speed is the absolute circulation of the other divided by `2πd`,
+where `d` is the distance between them. -/
+theorem norm_velocity_fin_two (Γ : Fin 2 → ℝ) (z : Fin 2 → ℂ) (j : Fin 2) :
+    ‖velocity Γ z j‖ = |Γ j.rev| / (2 * π * ‖z 0 - z 1‖) := by
+  rw [velocity_eq_sum_biotSavartKernel, Fin.sum_univ_two]
+  fin_cases j <;>
+    simp [Orientation.norm_biotSavartKernel, norm_sub_rev (z 1), div_eq_mul_inv]
+
+/-- Either vortex's velocity is perpendicular to the separation for arbitrary circulations. -/
+theorem inner_velocity_fin_two_sub_eq_zero (Γ : Fin 2 → ℝ) (z : Fin 2 → ℂ) (j : Fin 2) :
+    ⟪velocity Γ z j, z 0 - z 1⟫ = 0 := by
+  have hperp (γ : ℝ) (w : ℂ) : ⟪I / (2 * π) * ((γ : ℂ) * w / (‖w‖ : ℂ) ^ 2), w⟫ = 0 := by
+    have heq : I / (2 * π) * ((γ : ℂ) * w / (‖w‖ : ℂ) ^ 2) =
+        ((γ / (2 * π) / ‖w‖ ^ 2 : ℝ) : ℂ) * I * w := by
+      push_cast
+      ring
+    rw [heq, real_inner_mul_self_left, re_ofReal_mul, I_re, mul_zero, zero_mul]
+  fin_cases j
+  · simp only [Fin.zero_eta, velocity_fin_two_zero, hperp]
+  · simp only [Fin.mk_one, velocity_fin_two_one, inner_neg_left, hperp, neg_zero]
 
 /-- The separation `w = z₀ - z₁` of two vortices satisfies
 `w' = (i / 2π) (Γ₀ + Γ₁) w / |w|²`. -/
@@ -186,19 +208,8 @@ theorem velocity_fin_two_of_add_eq_zero (hΓ : Γ 0 + Γ 1 = 0) (z : Fin 2 → �
 theorem norm_velocity_fin_two_of_add_eq_zero (hΓ : Γ 0 + Γ 1 = 0) (z : Fin 2 → ℂ) (j : Fin 2) :
     ‖velocity Γ z j‖ = |Γ 0| / (2 * π * ‖z 0 - z 1‖) := by
   have hΓ' : |Γ 1| = |Γ 0| := by rw [← neg_eq_of_add_eq_zero_right hΓ, abs_neg]
-  rw [velocity_eq_sum_biotSavartKernel, Fin.sum_univ_two]
-  fin_cases j <;>
-    simp [Orientation.norm_biotSavartKernel, hΓ', norm_sub_rev (z 1), div_eq_mul_inv]
-
-/-- A pair of vortices with `Γ₀ + Γ₁ = 0` moves perpendicularly to its separation. -/
-theorem inner_velocity_sub_eq_zero_of_add_eq_zero (hΓ : Γ 0 + Γ 1 = 0) (z : Fin 2 → ℂ) (j : Fin 2) :
-    ⟪velocity Γ z j, z 0 - z 1⟫ = 0 := by
-  have h : velocity Γ z j =
-      ((-(Γ 0 / (2 * π) / ‖z 0 - z 1‖ ^ 2) : ℝ) : ℂ) * (I * (z 0 - z 1)) := by
-    rw [velocity_fin_two_of_add_eq_zero hΓ]
-    push_cast
-    ring
-  rw [h, ← mul_assoc, real_inner_mul_self_left, re_ofReal_mul, I_re, mul_zero, zero_mul]
+  rw [norm_velocity_fin_two]
+  fin_cases j <;> simp [hΓ']
 
 /-- The uniform motion of a pair of vortices, each keeping the velocity that it has in the
 configuration `z₀` at time `t₀`. When `Γ₀ + Γ₁ = 0` the two velocities are equal, and this
