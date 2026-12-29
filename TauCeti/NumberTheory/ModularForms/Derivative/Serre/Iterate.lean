@@ -377,12 +377,18 @@ private theorem serreIterCoeff_expansion_serreDerivative (k : ℂ) (j : ℕ) {f 
     exact hA.differentiableAt
   have hC (t : ℕ) : DifferentiableAt ℂ (serreIterCoeff k j t ∘ ofComplex) (τ : ℂ) :=
     UpperHalfPlane.mdifferentiableAt_iff.mp (mdifferentiable_serreIterCoeff k j t τ)
+  -- Differentiability of each composed summand, shared by `hterm` and `hsum`.
+  have hmul (t : ℕ) :
+      DifferentiableAt ℂ ((serreIterCoeff k j t * D^[t] f) ∘ ofComplex) (τ : ℂ) :=
+    (hC t).mul (hD t)
   have hterm (t : ℕ) : Derivative.serreDerivative (k + 2 * j)
       (serreIterCoeff k j t * D^[t] f) τ =
       Derivative.serreDerivative (k + 2 * j) (serreIterCoeff k j t) τ * D^[t] f τ +
         serreIterCoeff k j t τ * D^[t + 1] f τ := by
     simp only [Derivative.serreDerivative_apply, Derivative.normalizedDerivOfComplex,
       Function.iterate_succ_apply', Pi.mul_apply]
+    -- Composition distributes over the pointwise product definitionally, which is what lets
+    -- `deriv_mul` apply to the two composed factors.
     rw [show (serreIterCoeff k j t * D^[t] f) ∘ ofComplex =
       (serreIterCoeff k j t ∘ ofComplex) * ((D^[t] f) ∘ ofComplex) from rfl,
       deriv_mul (hC t) (hD t)]
@@ -392,16 +398,15 @@ private theorem serreIterCoeff_expansion_serreDerivative (k : ℂ) (j : ℕ) {f 
       (∑ t ∈ Finset.range (j + 1), serreIterCoeff k j t * D^[t] f) τ =
       ∑ t ∈ Finset.range (j + 1),
         Derivative.serreDerivative (k + 2 * j) (serreIterCoeff k j t * D^[t] f) τ := by
+    -- Push the composition inside the finite sum first, so that `deriv_fun_sum` leaves both
+    -- sides in the same composed form and no definitional step is needed at the end.
     rw [Derivative.serreDerivative_apply, Derivative.normalizedDerivOfComplex,
       show (∑ t ∈ Finset.range (j + 1), serreIterCoeff k j t * D^[t] f) ∘ ofComplex =
-        fun z ↦ ∑ t ∈ Finset.range (j + 1),
-          (serreIterCoeff k j t * D^[t] f) (ofComplex z) by funext z; simp,
-      deriv_fun_sum (fun t _ ↦ show DifferentiableAt ℂ
-        (fun z : ℂ ↦ (serreIterCoeff k j t * D^[t] f) (ofComplex z)) (τ : ℂ) from
-          (hC t).mul (hD t))]
+          fun z ↦ ∑ t ∈ Finset.range (j + 1),
+            ((serreIterCoeff k j t * D^[t] f) ∘ ofComplex) z by funext z; simp,
+      deriv_fun_sum (fun t _ ↦ hmul t)]
     simp only [Derivative.serreDerivative_apply, Derivative.normalizedDerivOfComplex,
       Finset.sum_apply, Finset.mul_sum, Finset.sum_sub_distrib]
-    rfl
   rw [hsum, sum_range_serreIterCoeff_succ_mul]
   simp only [Finset.sum_apply, Pi.add_apply, Pi.mul_apply, hterm, Finset.sum_add_distrib]
 

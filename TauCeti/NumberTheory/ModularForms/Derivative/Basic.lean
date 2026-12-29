@@ -12,18 +12,17 @@ public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.RCLike.Basic
-import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
 
 /-!
 # The normalized derivative in a cusp coordinate
 
-At any positive width, the Euler derivative of the canonical cusp function is the width
-times the normalized complex derivative. Using the analytic-germ API in
-`Derivative.Serre.Iterate`, local holomorphy propagates to every changing-weight Serre iterate.
-The file gives the chain-rule derivative
-of the canonical cusp function, and the additivity of the normalized derivative over finite sums
-of holomorphic functions.
+Using the analytic-germ API in `Derivative.Serre.Iterate`, local holomorphy propagates to every
+changing-weight Serre iterate. The file gives the chain-rule derivative of the canonical cusp
+function, and the additivity of the normalized derivative over finite sums of holomorphic
+functions. The identification of the Euler derivative of a cusp function with the width times
+the normalized complex derivative is `TauCeti.UpperHalfPlane.eulerDeriv_cuspFunction` in
+`QExpansion.Derivative`, which needs no regularity hypothesis.
 
 The exponential-growth results adapt the unit-radius Cauchy estimate and E₂ correction in
 Seewoo Lee's `Derivative.isBoundedAtImInfty_serreDerivative` from Mathlib's modular-forms
@@ -156,22 +155,6 @@ theorem hasDerivAt_cuspFunction (w : ℝ) (hw : 0 < w) {F : ℍ → ℂ} {q : �
   exact TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hz0 F
 
 
-
-/-- The Euler derivative at positive width is the width times the normalized derivative. -/
-theorem mul_deriv_cuspFunction_eq_width_mul_normalizedDerivOfComplex
-    (w : ℝ) (hw : 0 < w) {F : ℍ → ℂ}
-    {q : ℂ} (hF : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) F
-      (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam w q)))
-    (hq : q ∈ Complex.slitPlane) (hq1 : ‖q‖ < 1) :
-    q * deriv (_root_.UpperHalfPlane.cuspFunction w F) q =
-      (w : ℂ) * Derivative.normalizedDerivOfComplex F
-        (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam w q)) := by
-  have hq0 : q ≠ 0 := Complex.slitPlane_ne_zero hq
-  have him := Function.Periodic.im_invQParam_pos_of_norm_lt_one hw hq1 hq0
-  rw [(hasDerivAt_cuspFunction w hw hF hq hq1).deriv,
-    Derivative.normalizedDerivOfComplex,
-    _root_.UpperHalfPlane.ofComplex_apply_of_im_pos him]
-  field_simp [hq0, Complex.two_pi_I_ne_zero]
 
 /-- The normalized derivative of a finite sum of holomorphic functions is the sum of their
 normalized derivatives. -/

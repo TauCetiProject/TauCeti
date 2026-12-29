@@ -48,7 +48,6 @@ def secondOrderSerreEuler (k : ℂ) (e b₁ b₀ y : ℂ → ℂ) (q : ℂ) : �
 /-- The coordinate operator with the E₂ cusp function equals the upper-half-plane
 second-order Serre operator at the logarithmic lift. -/
 theorem secondOrderSerreEuler_cuspFunction (k : ℂ) {B₁ B₀ F : ℍ → ℂ} {q : ℂ}
-    (hF : AnalyticAt ℂ (F ∘ UpperHalfPlane.ofComplex) (Function.Periodic.invQParam 1 q))
     (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1) :
     secondOrderSerreEuler k (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2)
       ((UpperHalfPlane.cuspFunction 1) B₁) ((UpperHalfPlane.cuspFunction 1) B₀)
@@ -56,21 +55,7 @@ theorem secondOrderSerreEuler_cuspFunction (k : ℂ) {B₁ B₀ F : ℍ → ℂ}
       secondOrderSerreOperator k B₁ B₀ F (UpperHalfPlane.ofComplex ((Function.Periodic.invQParam
         1) q)) := by
   have hq0 : q ≠ 0 := slitPlane_ne_zero hq
-  have hserre : AnalyticAt ℂ (serreDerivative k F ∘ UpperHalfPlane.ofComplex)
-      (Function.Periodic.invQParam 1 q) := by
-    have hz := Function.Periodic.im_invQParam_pos_of_norm_lt_one one_pos hq1 hq0
-    have he := (UpperHalfPlane.mdifferentiable_iff.mp E2_mdifferentiable).analyticOnNhd
-      UpperHalfPlane.isOpen_upperHalfPlaneSet (Function.Periodic.invQParam 1 q) hz
-    have ha : AnalyticAt ℂ (fun w ↦ (2 * π * I)⁻¹ *
-        deriv (F ∘ UpperHalfPlane.ofComplex) w - (k * 12⁻¹) *
-        (EisensteinSeries.E2 ∘ UpperHalfPlane.ofComplex) w *
-        (F ∘ UpperHalfPlane.ofComplex) w) (Function.Periodic.invQParam 1 q) :=
-      (analyticAt_const.mul hF.deriv).sub ((analyticAt_const.mul he).mul hF)
-    apply ha.congr
-    filter_upwards [UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hz] with w hw
-    simp only [Function.comp_apply, serreDerivative, normalizedDerivOfComplex,
-      UpperHalfPlane.ofComplex_apply_of_im_pos hw]
-  have hinner := TauCeti.serreEuler_eventuallyEq_cuspFunction_serreDerivative k hF hq hq1
+  have hinner := TauCeti.serreEuler_eventuallyEq_cuspFunction_serreDerivative k (F := F) hq hq1
   have htheta : TauCeti.eulerDeriv (serreEuler k (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2)
     ((UpperHalfPlane.cuspFunction 1) F)) q =
       TauCeti.eulerDeriv ((UpperHalfPlane.cuspFunction 1) (serreDerivative k F)) q :=
@@ -91,10 +76,7 @@ theorem secondOrderSerreEuler_cuspFunction (k : ℂ) {B₁ B₀ F : ℍ → ℂ}
       serreDerivative k F (UpperHalfPlane.ofComplex ((Function.Periodic.invQParam 1) q)) :=
     TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hq0 _
   rw [secondOrderSerreEuler, TauCeti.serreEuler_apply, htheta, hinner.self_of_nhds,
-    TauCeti.UpperHalfPlane.eulerDeriv_cuspFunction one_pos.le
-      (fun _ ↦ (TauCeti.UpperHalfPlane.mdifferentiableAt_ofComplex_invQParam_iff
-        one_pos hq0 hq1).mpr hserre.differentiableAt)
-      hq hq1,
+    TauCeti.UpperHalfPlane.eulerDeriv_cuspFunction one_pos.le hq hq1,
     secondOrderSerreOperator, he2, hB₁, hB₀, hFq, hDF]
   simp only [serreDerivative, div_eq_mul_inv, Complex.ofReal_one, one_mul]
 
@@ -348,14 +330,12 @@ private theorem serreOperator_eq_zero_of_ordinary_cusp_germ (k : ℂ) {B₁ B₀
       modularOrdinaryZeroCoeff k B₁ B₀ q * (UpperHalfPlane.cuspFunction 1) F q = 0) :
     secondOrderSerreOperator k B₁ B₀ F
         (UpperHalfPlane.ofComplex ((Function.Periodic.invQParam 1) q)) = 0 := by
-  have hF := (TauCeti.Periodic.analyticAt_cuspFunction_iff (g := F ∘ UpperHalfPlane.ofComplex)
-    one_ne_zero hq).mp hcusp
   have hy' := hcusp.deriv.differentiableAt
   have he : DifferentiableAt ℂ (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2) q :=
     UpperHalfPlane.differentiableAt_cuspFunction one_pos E2_periodic E2_mdifferentiable
       isBoundedAtImInfty_E2 hq1
   have hy := hcusp.differentiableAt
-  rw [← secondOrderSerreEuler_cuspFunction k hF hq hq1,
+  rw [← secondOrderSerreEuler_cuspFunction k hq hq1,
     secondOrderSerreEuler_eq_sq_mul_ordinary k (slitPlane_ne_zero hq) he hy hy']
   have h := congrArg (fun z : ℂ ↦ q ^ 2 * z) hode
   rw [mul_zero] at h

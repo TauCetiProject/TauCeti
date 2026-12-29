@@ -263,8 +263,6 @@ theorem shiftedSerreCuspGerm_succ_apply_zero
 private theorem shifted_serre_next_on_slit
     {k : ℂ} {n : ℤ} {r : ℂ} {f : ℍ → ℂ} {v : ℂ → ℂ}
     (j : ℕ) {q : ℂ} (hq : q ∈ Complex.slitPlane) (hq₁ : ‖q‖ < 1)
-    (hJj : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) (serreIter k j f)
-      (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)))
     (hnear : ∀ᶠ z in 𝓝 q, IsCuspRep n r (serreIter k j f) v z)
     (hvq : DifferentiableAt ℂ v q) :
     _root_.UpperHalfPlane.cuspFunction 1 (serreIter k (j + 1) f) q =
@@ -273,9 +271,14 @@ private theorem shifted_serre_next_on_slit
           (((n : ℂ) + r) - (k + 2 * j) / 12 *
         _root_.UpperHalfPlane.cuspFunction 1 _root_.EisensteinSeries.E2 q) * v q) := by
   have hq₀ : q ≠ 0 := Complex.slitPlane_ne_zero hq
-  have hraw := TauCeti.UpperHalfPlane.mul_deriv_cuspFunction_eq_width_mul_normalizedDerivOfComplex
-    1 zero_lt_one hJj hq hq₁
-  simp only [Complex.ofReal_one, one_mul] at hraw
+  -- The regularity-free one-step law at width one, written with `deriv` through
+  -- `TauCeti.eulerDeriv_apply`.
+  have hraw : q * deriv (_root_.UpperHalfPlane.cuspFunction 1 (serreIter k j f)) q =
+      Derivative.normalizedDerivOfComplex (serreIter k j f)
+        (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)) := by
+    simpa only [TauCeti.eulerDeriv_apply, smul_eq_mul, Complex.ofReal_one, one_mul] using
+      TauCeti.UpperHalfPlane.eulerDeriv_cuspFunction (h := 1) (F := serreIter k j f)
+        zero_le_one hq hq₁
   have hnear' : _root_.UpperHalfPlane.cuspFunction 1 (serreIter k j f) =ᶠ[𝓝 q]
       fun z ↦ cuspPrefactor n r z * v z :=
     hnear.mono fun z hz ↦ (isCuspRep_iff n r (serreIter k j f) v z).mp hz
@@ -310,8 +313,6 @@ theorem HasShiftedCuspGerm.eventually_isCuspRep_shiftedSerreCuspGerm
       intro _
       simpa using hq
   | succ j ih =>
-      have hmd := eventually_mdifferentiableAt_serreIter_lift k
-        hF.eventually_mdifferentiableAt_lift j
       have hnear := eventually_nhdsNE_eventually_nhds_iff.mpr ih
       have han : ∀ᶠ q in 𝓝[≠] (0 : ℂ),
           AnalyticAt ℂ (shiftedSerreCuspGerm k n r v₀ j) q :=
@@ -321,7 +322,7 @@ theorem HasShiftedCuspGerm.eventually_isCuspRep_shiftedSerreCuspGerm
         filter_upwards [nhdsWithin_le_nhds
           (Metric.ball_mem_nhds (0 : ℂ) zero_lt_one)] with q hq
         exact mem_ball_zero_iff.mp hq
-      filter_upwards [hnear, han, hball, hmd] with q hqnear hqan hq₁ hqmd
+      filter_upwards [hnear, han, hball] with q hqnear hqan hq₁
       intro hqslit
       have hrep : ∀ᶠ z in 𝓝 q,
           IsCuspRep n r (serreIter k j f) (shiftedSerreCuspGerm k n r v₀ j) z := by
@@ -329,8 +330,7 @@ theorem HasShiftedCuspGerm.eventually_isCuspRep_shiftedSerreCuspGerm
           with z hz hzslit
         exact hz hzslit
       simpa only [IsCuspRep, shiftedSerreCuspGerm_succ] using
-        shifted_serre_next_on_slit j hqslit hq₁ (hqmd hqslit)
-          hrep hqan.differentiableAt
+        shifted_serre_next_on_slit j hqslit hq₁ hrep hqan.differentiableAt
 
 /-- The polynomial contributed by the first `j` changing-weight Serre steps. -/
 def serreIndicialFactorEval (k : ℂ) (j : ℕ) (X : ℂ) : ℂ :=
@@ -410,17 +410,8 @@ private theorem analyticAt_serreEuler_cuspRep (l : ℂ) (F : ℍ → ℂ) (c : �
       filter_upwards [Complex.isOpen_slitPlane.mem_nhds hs,
         Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.mpr hq)] with z hz hz'
       exact h z hz (mem_ball_zero_iff.mp hz')
-    have hq₀ := Complex.slitPlane_ne_zero hs
-    have hD : eulerDeriv (_root_.UpperHalfPlane.cuspFunction 1 F) q =
-        Derivative.normalizedDerivOfComplex F
-          (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)) := by
-      simpa only [Function.iterate_one, Complex.ofReal_one, one_pow, one_mul,
-        TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀] using
-        TauCeti.UpperHalfPlane.eulerDeriv_iterate_cuspFunction (h := 1) one_pos.le 1 hs hq
-    rw [TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀, Derivative.serreDerivative_apply,
-      ← hD, ← TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀ F,
-      ← TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀ _root_.EisensteinSeries.E2]
-    simp only [serreEuler_apply, heq.eulerDeriv_eq, heq.eq_of_nhds, div_eq_mul_inv]
+    rw [TauCeti.UpperHalfPlane.cuspFunction_serreDerivative l hs hq]
+    simp only [serreEuler_apply, heq.eulerDeriv_eq, heq.eq_of_nhds]
 
 open scoped Derivative in
 private theorem exists_analyticAt_cuspFunction_serreIterCoeff (k : ℂ) (j t : ℕ) :
@@ -434,12 +425,12 @@ private theorem exists_analyticAt_cuspFunction_serreIterCoeff (k : ℂ) (j t : �
       refine ⟨1, analyticAt_const, fun q hq _ => ?_⟩
       rw [serreIterCoeff_zero_zero, TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero
         (Complex.slitPlane_ne_zero hq)]
-      rfl
+      simp
     | succ t =>
       refine ⟨0, analyticAt_const, fun q hq _ => ?_⟩
       rw [serreIterCoeff_zero_succ, TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero
         (Complex.slitPlane_ne_zero hq)]
-      rfl
+      simp
   | succ j ih =>
     let l : ℂ := k + 2 * j
     cases t with
