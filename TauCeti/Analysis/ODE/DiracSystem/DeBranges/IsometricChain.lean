@@ -14,7 +14,6 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Product
 import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Bounds
 import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Reflection
 import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Weight
-import TauCeti.Analysis.ODE.DiracSystem.ZeroFree
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -31,8 +30,10 @@ for `0 ≤ s ≤ t` and `F ∈ PW_s`,
 
 (`TauCeti.deBrangesNorm_diracHermiteBiehler_eq_of_mem_paleyWienerSpace`,
 `TauCeti.deBrangesNorm_diracHermiteBiehlerDirichlet_eq_of_mem_paleyWienerSpace`), although the
-weights `|E(t, x)|⁻²` and `|E(s, x)|⁻²` differ. As maps of Hilbert spaces the inclusions are the
-linear isometries `TauCeti.diracDeBrangesInclusion` and
+weights `|E(t, x)|⁻²` and `|E(s, x)|⁻²` differ in general, for example at `x = 0` for a real
+constant potential `c ≠ 0` and `s ≠ t`
+(`TauCeti.Examples.IsometricChain.inv_norm_sq_const_ne`). As maps of Hilbert spaces the
+inclusions are the linear isometries `TauCeti.diracDeBrangesInclusion` and
 `TauCeti.diracDeBrangesInclusionDirichlet`.
 
 For the proof, the weight at a real point `x` changes by
@@ -110,9 +111,11 @@ private theorem integrable_norm_sq_mul_re_div (hq : IntegrableOn q (Icc 0 t)) (h
       exact inv_anti₀ (Real.exp_pos _) hE1
     have hre := (abs_re_le_norm _).trans hE2
     simp only [Function.uncurry_def]
-    rw [norm_mul, norm_mul, norm_pow, norm_norm, Real.norm_eq_abs (re _)]
-    norm_num
-    nlinarith [mul_le_mul_of_nonneg_left hre (sq_nonneg ‖F p.2‖)]
+    calc ‖‖F p.2‖ ^ 2 * (-2 * (q p.1 / diracHermiteBiehler q p.1 p.2 ^ 2).re)‖
+        = ‖F p.2‖ ^ 2 * (2 * |(q p.1 / diracHermiteBiehler q p.1 p.2 ^ 2).re|) := by
+          rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_neg, abs_two, abs_of_nonneg (sq_nonneg _)]
+      _ ≤ ‖F p.2‖ ^ 2 * (2 * (‖q p.1‖ * Real.exp m ^ 2)) := by gcongr
+      _ = ‖q p.1‖ * (2 * Real.exp m ^ 2) * ‖F p.2‖ ^ 2 := by ring
 
 /-- For `F ∈ PW_r` the integral `∫ |F(x)|² Re (c / E(r, x)²) dx` vanishes: it is the real part of
 `c ∫ (F / E(r, ·)) (F# / E(r, ·))`, and both factors are boundary functions of `H²(ℂ₊)`. -/
@@ -191,14 +194,10 @@ theorem deBrangesNorm_diracHermiteBiehler_eq_of_mem_paleyWienerSpace
     (hq : IntegrableOn q (Icc 0 t)) (hs : 0 ≤ s) (hst : s ≤ t) (hF : F ∈ paleyWienerSpace s hs) :
     deBrangesNorm (diracHermiteBiehler q t) F = deBrangesNorm (diracHermiteBiehler q s) F := by
   -- Cutting `q` off outside `[0, t]` changes neither side.
-  have hE {r : ℝ} (h0 : 0 ≤ r) (hr : r ≤ t) :
-      diracHermiteBiehler ((Icc 0 t).indicator q) r = diracHermiteBiehler q r :=
-    diracHermiteBiehler_indicator_of_uIoc_subset
-      (uIoc_of_le h0 ▸ Ioc_subset_Icc_self.trans (Icc_subset_Icc_right hr))
   have h := deBrangesNorm_eq_of_locallyIntegrableOn
-    (((integrable_indicator_iff measurableSet_Icc).2 hq).locallyIntegrable.locallyIntegrableOn _)
-    hs hst hF
-  rwa [hE (hs.trans hst) le_rfl, hE hs hst] at h
+    (hq.locallyIntegrableOn_indicator measurableSet_Icc.nullMeasurableSet) hs hst hF
+  rwa [diracHermiteBiehler_indicator_Icc_of_le (hs.trans hst) le_rfl,
+    diracHermiteBiehler_indicator_Icc_of_le hs hst] at h
 
 /-- For `0 ≤ s ≤ t`, each `F ∈ B(E(s, ·))` is in `B(E(t, ·))`, with the same norm. -/
 theorem memDeBranges_and_deBrangesNorm_diracHermiteBiehler_eq (hq : IntegrableOn q (Icc 0 t))
@@ -253,14 +252,11 @@ theorem deBrangesNorm_diracHermiteBiehlerDirichlet_eq_of_mem_paleyWienerSpace
     deBrangesNorm (diracHermiteBiehlerDirichlet q t) F =
       deBrangesNorm (diracHermiteBiehlerDirichlet q s) F := by
   have hq' : LocallyIntegrableOn ((Icc 0 t).indicator q) (Ici 0) :=
-    ((integrable_indicator_iff measurableSet_Icc).2 hq).locallyIntegrable.locallyIntegrableOn _
-  have hE {r : ℝ} (h0 : 0 ≤ r) (hr : r ≤ t) :
-      diracHermiteBiehlerDirichlet ((Icc 0 t).indicator q) r = diracHermiteBiehlerDirichlet q r :=
-    diracHermiteBiehlerDirichlet_indicator_of_uIoc_subset
-      (uIoc_of_le h0 ▸ Ioc_subset_Icc_self.trans (Icc_subset_Icc_right hr))
+    hq.locallyIntegrableOn_indicator measurableSet_Icc.nullMeasurableSet
   have h := deBrangesNorm_eq_of_locallyIntegrableOn hq'.neg hs hst hF
   rwa [deBrangesNorm_neg_potential hq' (hs.trans hst), deBrangesNorm_neg_potential hq' hs,
-    hE (hs.trans hst) le_rfl, hE hs hst] at h
+    diracHermiteBiehlerDirichlet_indicator_Icc_of_le (hs.trans hst) le_rfl,
+    diracHermiteBiehlerDirichlet_indicator_Icc_of_le hs hst] at h
 
 /-- For `0 ≤ s ≤ t`, each `F ∈ B(E~(s, ·))` is in `B(E~(t, ·))`, with the same norm. -/
 theorem memDeBranges_and_deBrangesNorm_diracHermiteBiehlerDirichlet_eq

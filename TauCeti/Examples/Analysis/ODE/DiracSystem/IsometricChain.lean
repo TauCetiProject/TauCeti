@@ -10,6 +10,7 @@ import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Weight
 import TauCeti.Analysis.ODE.DiracSystem.ZeroFree
 import TauCeti.Examples.Analysis.Complex.DeBrangesChecks
 import TauCeti.Examples.Analysis.ODE.DiracSystem.HermiteBiehler
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Checks for the isometric chain of de Branges spaces of a Dirac system
@@ -42,11 +43,6 @@ namespace TauCeti.Examples.IsometricChain
 
 variable {q : ℝ → ℂ} {s t : ℝ}
 
-/-- For `t > 0` and `q` integrable on `[0, t]`, `E(t, ·)` is Hermite–Biehler. -/
-private theorem isHermiteBiehler (hq : IntegrableOn q (Icc 0 t)) (ht : 0 < t) :
-    IsHermiteBiehler (diracHermiteBiehler q t) :=
-  funext (diracHermiteBiehler_def q t) ▸ isHermiteBiehler_diracFundamentalMatrix hq ht 0
-
 /-- At time `0` the kernel is `0`, because `E(0, ·) = 1`. -/
 private theorem deBrangesKernel_time_zero (q : ℝ → ℂ) (w : ℂ) :
     deBrangesKernel (diracHermiteBiehler q 0) w = 0 := by
@@ -65,7 +61,7 @@ theorem memDeBranges_deBrangesKernel_and_norm_sq (hq : IntegrableOn q (Icc 0 t))
   rcases hs.eq_or_lt with rfl | hs
   · rw [deBrangesKernel_time_zero, deBrangesNorm_zero]
     exact ⟨mem_deBrangesSubmodule.1 (zero_mem _), by simp⟩
-  have hE := isHermiteBiehler (hq.mono_set (Icc_subset_Icc_right hst)) hs
+  have hE := isHermiteBiehler_diracHermiteBiehler (hq.mono_set (Icc_subset_Icc_right hst)) hs
   have : Fact (IsHermiteBiehler (diracHermiteBiehler q s)) := ⟨hE⟩
   obtain ⟨h1, h2⟩ := memDeBranges_and_deBrangesNorm_diracHermiteBiehler_eq hq hs.le hst
     (hE.memDeBranges_deBrangesKernel w)
@@ -81,13 +77,13 @@ theorem re_deBrangesKernel_self_mono (hq : IntegrableOn q (Icc 0 t)) (hs : 0 ≤
   rcases hst.eq_or_lt with rfl | hst'
   · exact le_rfl
   have : Fact (IsHermiteBiehler (diracHermiteBiehler q t)) :=
-    ⟨isHermiteBiehler hq (hs.trans_lt hst')⟩
+    ⟨isHermiteBiehler_diracHermiteBiehler hq (hs.trans_lt hst')⟩
   rcases hs.eq_or_lt with rfl | hs
   · rw [deBrangesKernel_time_zero, Pi.zero_apply, zero_re, ← DeBrangesSpace.norm_kerFun_one_sq,
       ofReal_re]
     positivity
   have : Fact (IsHermiteBiehler (diracHermiteBiehler q s)) :=
-    ⟨isHermiteBiehler (hq.mono_set (Icc_subset_Icc_right hst)) hs⟩
+    ⟨isHermiteBiehler_diracHermiteBiehler (hq.mono_set (Icc_subset_Icc_right hst)) hs⟩
   exact DeBrangesSpace.re_deBrangesKernel_self_le
     (fun _ ↦ memDeBranges_and_deBrangesNorm_diracHermiteBiehler_eq hq hs.le hst) w
 
@@ -112,14 +108,11 @@ theorem inv_norm_sq_const_ne {c : ℝ} (hc : c ≠ 0) (hst : s ≠ t) :
 theorem inv_norm_sq_eq_of_eq_zero (hq : IntegrableOn q (Icc 0 t)) (hs : 0 ≤ s) (hst : s ≤ t)
     (h0 : ∀ r ∈ Ioo s t, q r = 0) (x : ℝ) :
     (‖diracHermiteBiehler q t x‖ ^ 2)⁻¹ = (‖diracHermiteBiehler q s x‖ ^ 2)⁻¹ := by
-  have hE {r : ℝ} (hr0 : 0 ≤ r) (hr : r ≤ t) :
-      diracHermiteBiehler ((Icc 0 t).indicator q) r = diracHermiteBiehler q r :=
-    diracHermiteBiehler_indicator_of_uIoc_subset
-      (uIoc_of_le hr0 ▸ Ioc_subset_Icc_self.trans (Icc_subset_Icc_right hr))
-  rw [← hE (hs.trans hst) le_rfl, ← hE hs hst, ← sub_eq_zero,
+  rw [← diracHermiteBiehler_indicator_Icc_of_le (hs.trans hst) le_rfl,
+    ← diracHermiteBiehler_indicator_Icc_of_le hs hst, ← sub_eq_zero,
     inv_norm_sq_diracHermiteBiehler_sub_eq_integral
-      (((integrable_indicator_iff measurableSet_Icc).2 hq).locallyIntegrable.locallyIntegrableOn _)
-      hs (hs.trans hst),
+      (hq.locallyIntegrableOn_indicator measurableSet_Icc.nullMeasurableSet) hs
+      (hs.trans hst),
     intervalIntegral.integral_of_le hst, integral_Ioc_eq_integral_Ioo]
   exact setIntegral_eq_zero_of_forall_eq_zero fun r hr ↦ by simp [indicator_apply, h0 r hr]
 
@@ -129,8 +122,7 @@ theorem inv_norm_sq_indicator (ht : 0 ≤ t) :
       Real.exp (-2 * min t 1) := by
   have h1 {r : ℝ} (h0 : 0 ≤ r) (hr : r ≤ 1) :
       (‖diracHermiteBiehler ((Icc 0 1).indicator fun _ ↦ 1) r 0‖ ^ 2)⁻¹ = Real.exp (-2 * r) := by
-    rw [diracHermiteBiehler_indicator_of_uIoc_subset
-      (uIoc_of_le h0 ▸ Ioc_subset_Icc_self.trans (Icc_subset_Icc_right hr))]
+    rw [diracHermiteBiehler_indicator_Icc_of_le h0 hr]
     simpa using inv_norm_sq_const 1 r
   rcases le_total t 1 with h | h
   · rw [min_eq_left h, h1 ht h]
