@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.BalancedSeparator.Haven
-import Mathlib.Algebra.Order.Group.Indicator
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
@@ -28,8 +28,8 @@ and `A ∩ B` has at most `h ^ (3 / 2) * n ^ (1 / 2)` vertices.
 ## Main results
 
 * `SimpleGraph.exists_forall_isFlap_finsum_le_half`: the separator theorem, for flaps.
-* `SimpleGraph.forall_isFlap_finsum_le_iff_exists_separation`: every `X`-flap has weight at most
-  `2 * W / 3` if and only if `X = A ∩ B` for a separation as above.
+* `SimpleGraph.forall_isFlap_finsum_le_iff_exists_separation`: for nonnegative weights, every
+  `X`-flap has weight at most `2 * W / 3` if and only if `X = A ∩ B` for a separation as above.
 * `SimpleGraph.exists_separation_finsum_le`: the separator theorem, for separations.
 
 ## References
@@ -41,33 +41,21 @@ and `A ∩ B` has at most `h ^ (3 / 2) * n ^ (1 / 2)` vertices.
 
 public section
 
-open Set
+open Set TauCeti
 
 namespace SimpleGraph
 
 variable {V : Type*} [Finite V] {G : SimpleGraph V} {w : V → ℝ} {X C D : Set V}
 
-private theorem finsum_mem_mono (hw : 0 ≤ w) (h : C ⊆ D) : ∑ᶠ v ∈ C, w v ≤ ∑ᶠ v ∈ D, w v := by
-  rw [finsum_mem_def, finsum_mem_def]
-  exact finsum_le_finsum (toFinite _) (toFinite _) (indicator_le_indicator_of_subset h hw)
-
-private theorem finsum_mem_add_finsum_mem_compl (w : V → ℝ) (C : Set V) :
-    ∑ᶠ v ∈ C, w v + ∑ᶠ v ∈ Cᶜ, w v = ∑ᶠ v, w v := by
-  rw [← finsum_mem_union disjoint_compl_right (toFinite _) (toFinite _), union_compl_self,
-    finsum_mem_univ]
-
-private theorem finsum_mem_union_le (hw : 0 ≤ w) (C D : Set V) :
-    ∑ᶠ v ∈ C ∪ D, w v ≤ ∑ᶠ v ∈ C, w v + ∑ᶠ v ∈ D, w v := by
-  rw [← finsum_mem_union_inter (toFinite C) (toFinite D)]
-  exact le_add_of_nonneg_right (finsum_nonneg fun v ↦ finsum_nonneg fun _ ↦ hw v)
-
-/-- Two sets containing more than half of the total weight each have a common vertex. -/
+/-- For nonnegative weights, two sets containing more than half of the total weight each have a
+common vertex. -/
 private theorem inter_nonempty_of_half_lt (hw : 0 ≤ w) (hC : (∑ᶠ v, w v) / 2 < ∑ᶠ v ∈ C, w v)
     (hD : (∑ᶠ v, w v) / 2 < ∑ᶠ v ∈ D, w v) : (C ∩ D).Nonempty := by
   by_contra h
   have h₁ : D ⊆ Cᶜ := subset_compl_iff_disjoint_left.mpr
     (disjoint_iff_inter_eq_empty.mpr (not_nonempty_iff_eq_empty.mp h))
-  linarith [finsum_mem_mono hw h₁, finsum_mem_add_finsum_mem_compl w C]
+  linarith [finsum_mem_le_finsum_mem_of_subset h₁ (toFinite _) fun v _ ↦ hw v,
+    finsum_mem_add_finsum_mem_compl (f := w) (toFinite _) C]
 
 /-- **The separator theorem of Alon, Seymour and Thomas**. Let `G` be a graph on `n` vertices
 without a covey of `h` members, that is, without a complete minor on `h` vertices. For every
@@ -84,11 +72,12 @@ theorem exists_forall_isFlap_finsum_le_half {h : ℕ} (hG : ¬∃ 𝒞, G.IsCove
   -- The flap of `X` containing `β Y` is heavy, so it is `β X`.
   obtain ⟨D, hD, hYD⟩ := (hβ Y hY).1.exists_superset hXY
   exact (hβ X hX).1.eq_of_inter_nonempty hD (inter_nonempty_of_half_lt hw (hβ X hX).2
-    ((hβ Y hY).2.trans_le (finsum_mem_mono hw hYD))) ▸ hYD
+    ((hβ Y hY).2.trans_le
+      (finsum_mem_le_finsum_mem_of_subset hYD (toFinite _) fun v _ ↦ hw v))) ▸ hYD
 
-/-- If every `X`-flap has at most two thirds of the total weight, then the `X`-flaps can be divided
-into two classes with at most two thirds of the total weight each. Here `T` is the union of the
-first class. -/
+/-- For nonnegative weights, if every `X`-flap has at most two thirds of the total weight, then the
+`X`-flaps can be divided into two classes with at most two thirds of the total weight each. Here `T`
+is the union of the first class. -/
 private theorem exists_closed_finsum_le (hw : 0 ≤ w)
     (hX : ∀ C, G.IsFlap X C → ∑ᶠ v ∈ C, w v ≤ 2 * (∑ᶠ v, w v) / 3) :
     ∃ T, Disjoint X T ∧ (∀ u ∈ T, ∀ v ∉ X, G.Adj u v → v ∈ T) ∧
@@ -97,8 +86,9 @@ private theorem exists_closed_finsum_le (hw : 0 ≤ w)
   -- It suffices that the first class has at least one third of the total weight.
   have hcompl {T : Set V} (hT : (∑ᶠ v, w v) / 3 ≤ ∑ᶠ v ∈ T, w v) :
       ∑ᶠ v ∈ (X ∪ T)ᶜ, w v ≤ 2 * (∑ᶠ v, w v) / 3 := by
-    linarith [finsum_mem_mono hw (compl_subset_compl.mpr (subset_union_right (s := X) (t := T))),
-      finsum_mem_add_finsum_mem_compl w T]
+    linarith [finsum_mem_le_finsum_mem_of_subset (compl_subset_compl.mpr
+        (subset_union_right (s := X) (t := T))) (toFinite _) fun v _ ↦ hw v,
+      finsum_mem_add_finsum_mem_compl (f := w) (toFinite _) T]
   by_cases hC : ∃ C, G.IsFlap X C ∧ (∑ᶠ v, w v) / 3 ≤ ∑ᶠ v ∈ C, w v
   · obtain ⟨C, hC, hCw⟩ := hC
     exact ⟨C, hC.disjoint, fun u hu v hv huv ↦ hC.mem_of_adj hu huv hv, hX C hC, hcompl hCw⟩
@@ -119,11 +109,11 @@ private theorem exists_closed_finsum_le (hw : 0 ≤ w)
     ⟨disjoint_union_right.mpr ⟨hXT, hCX.disjoint⟩, ?_, ?_⟩ subset_union_left (.inr (hvC rfl))))
   · rintro u (hu | hu) x hx hux
     exacts [.inl (hadj u hu x hx hux), .inr (hCX.mem_of_adj hu hux hx)]
-  · linarith [finsum_mem_union_le hw T C, hC C hCX]
+  · linarith [finsum_mem_union_le (toFinite T) (toFinite C) fun v _ ↦ hw v, hC C hCX]
 
-/-- Every `X`-flap has at most two thirds of the total weight if and only if `X = A ∩ B` for sets
-`A` and `B` that cover all vertices, have no edge between `A \ B` and `B \ A`, and leave at most
-two thirds of the total weight in each of these differences. -/
+/-- For nonnegative weights, every `X`-flap has at most two thirds of the total weight if and only
+if `X = A ∩ B` for sets `A` and `B` that cover all vertices, have no edge between `A \ B` and
+`B \ A`, and leave at most two thirds of the total weight in each of these differences. -/
 theorem forall_isFlap_finsum_le_iff_exists_separation (hw : 0 ≤ w) :
     (∀ C, G.IsFlap X C → ∑ᶠ v ∈ C, w v ≤ 2 * (∑ᶠ v, w v) / 3) ↔
       ∃ A B : Set V, A ∪ B = univ ∧ A ∩ B = X ∧ (∀ a ∈ A \ B, ∀ b ∈ B \ A, ¬G.Adj a b) ∧
@@ -152,9 +142,11 @@ theorem forall_isFlap_finsum_le_iff_exists_separation (hw : 0 ≤ w) :
           have hab : G.Adj a b := induce_adj.mp hab
           grind) huA
     have hu' := hC.disjoint.notMem_of_mem_right hu
+    have hmono {D : Set V} (h : C ⊆ D) : ∑ᶠ v ∈ C, w v ≤ ∑ᶠ v ∈ D, w v :=
+      finsum_mem_le_finsum_mem_of_subset h (toFinite _) fun v _ ↦ hw v
     obtain huA | huB := hAB.symm.subset (mem_univ u)
-    · exact (finsum_mem_mono hw (key hAB hC hadj ⟨huA, fun h ↦ hu' ⟨huA, h⟩⟩)).trans h₁
-    · exact (finsum_mem_mono hw (key (union_comm A B ▸ hAB) (inter_comm A B ▸ hC)
+    · exact (hmono (key hAB hC hadj ⟨huA, fun h ↦ hu' ⟨huA, h⟩⟩)).trans h₁
+    · exact (hmono (key (union_comm A B ▸ hAB) (inter_comm A B ▸ hC)
         (fun a ha b hb hab ↦ hadj b hb a ha hab.symm) ⟨huB, fun h ↦ hu' ⟨h, huB⟩⟩)).trans h₂
 
 /-- **The separator theorem of Alon, Seymour and Thomas**, for separations. Let `G` be a graph on

@@ -73,8 +73,8 @@ private theorem smallReach_of_adj {m : ℕ} {u v : V} {i : Fin k} (huv : G.Adj u
     fun j hj ↦ (hA j hj).mono (inter_subset_inter_right _ subset_union_left)⟩
   exact (ncard_union_le _ _).trans (by simpa using hcard)
 
-/-- If a connected set `C` meets `A 0, …, A i` and contains no vertex whose least size at a level
-at most `i` is `m + 1`, then all these least sizes are at most `m`. -/
+/-- If a connected set `C` meets `A 0, …, A i` and contains no vertex whose least size at any level
+is `m + 1`, then the least sizes of its vertices at level `i` are at most `m`. -/
 private theorem mem_smallReach_of_connected {m : ℕ} {C : Set V} (hC : (G.induce C).Connected)
     (hCm : ∀ v ∈ C, ∀ i, (v, i) ∈ smallReach G A k (m + 1) → (v, i) ∈ smallReach G A k m)
     (i : ℕ) (hik : i < k) (hA : ∀ j ≤ i, (A j ∩ C).Nonempty) :

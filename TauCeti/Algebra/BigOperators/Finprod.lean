@@ -58,6 +58,14 @@ when the support is infinite.
 * `TauCeti.finprod_sum_type`: `∏ᶠ v : α ⊕ β, f v = (∏ᶠ a, f (.inl a)) * ∏ᶠ b, f (.inr b)`.
 * `TauCeti.finprod_eq_prod_mul_finprod_compl`: a finitely supported product splits at a finset as
   the product over the finset times the product over its complement.
+* `TauCeti.finprod_mem_mul_finprod_mem_compl` and `TauCeti.finsum_mem_add_finsum_mem_compl`: a
+  finitely supported product splits into the products over a set and over its complement.
+* `TauCeti.finprod_mem_le_finprod_mem_of_subset` and
+  `TauCeti.finsum_mem_le_finsum_mem_of_subset`: a product over a finite set does not decrease when
+  the set grows by factors at least `1`, and likewise for sums with nonnegative terms.
+* `TauCeti.finprod_mem_union_le` and `TauCeti.finsum_mem_union_le`: a product over a union of two
+  finite sets is at most the product of the two products if the common factors are at least `1`,
+  and likewise for sums with nonnegative common terms.
 * `TauCeti.exists_ne_one_of_finprod_ne_one`, `TauCeti.exists_ne_zero_of_finsum_ne_zero`: a
   product that is not `1` has a factor that is not `1`, and likewise for sums.
 * `TauCeti.finprod_comp_eq_of_injective` and `TauCeti.finsum_comp_eq_of_injective`: reindex
@@ -225,6 +233,39 @@ theorem finprod_eq_prod_mul_finprod_compl {ι : Type*} {f : ι → M} (hf : HasF
     finprod_sum_type (fun j ↦ f (Equiv.sumCompl (fun i ↦ i ∈ T) j)) (Set.toFinite _)
       (hf.preimage Subtype.val_injective.injOn), finprod_eq_prod_of_fintype]
   simp
+
+/-- A finitely supported product splits at a set `s` as the product over `s` times the product over
+the complement of `s`. See `finprod_eq_prod_mul_finprod_compl` for a finset. -/
+@[to_additive /-- A finitely supported sum splits at a set `s` as the sum over `s` plus the sum over
+the complement of `s`. See `finsum_eq_sum_add_finsum_compl` for a finset. -/]
+theorem finprod_mem_mul_finprod_mem_compl {f : α → M} (hf : HasFiniteMulSupport f) (s : Set α) :
+    (∏ᶠ a ∈ s, f a) * ∏ᶠ a ∈ sᶜ, f a = ∏ᶠ a, f a := by
+  rw [compl_eq_univ_sdiff, finprod_mem_mul_sdiff' (subset_univ s) (hf.inter_of_right _),
+    finprod_mem_univ]
+
+section Ordered
+
+variable [Preorder M] [IsOrderedMonoid M] {g : α → M} {s t : Set α}
+
+/-- Enlarging a finite set by elements whose factors are at least `1` does not decrease the
+product over it. -/
+@[to_additive /-- Enlarging a finite set by elements whose terms are nonnegative does not decrease
+the sum over it. -/]
+theorem finprod_mem_le_finprod_mem_of_subset (hst : s ⊆ t) (ht : t.Finite)
+    (hg : ∀ a ∈ t \ s, 1 ≤ g a) : ∏ᶠ a ∈ s, g a ≤ ∏ᶠ a ∈ t, g a := by
+  rw [← finprod_mem_mul_sdiff hst ht]
+  exact le_mul_of_one_le_right' (one_le_finprod' fun a ↦ one_le_finprod' (hg a))
+
+/-- The product over a union of two finite sets is at most the product of the products over the
+sets if the factors on the intersection are at least `1`. -/
+@[to_additive /-- The sum over a union of two finite sets is at most the sum of the sums over the
+sets if the terms on the intersection are nonnegative. -/]
+theorem finprod_mem_union_le (hs : s.Finite) (ht : t.Finite) (hg : ∀ a ∈ s ∩ t, 1 ≤ g a) :
+    ∏ᶠ a ∈ s ∪ t, g a ≤ (∏ᶠ a ∈ s, g a) * ∏ᶠ a ∈ t, g a := by
+  rw [← finprod_mem_union_inter hs ht]
+  exact le_mul_of_one_le_right' (one_le_finprod' fun a ↦ one_le_finprod' (hg a))
+
+end Ordered
 
 /-- If a product is not `1`, then one of its factors is not `1`. This is the case `s = univ` of
 `exists_ne_one_of_finprod_mem_ne_one`. -/

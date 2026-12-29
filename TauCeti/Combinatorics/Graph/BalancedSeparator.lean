@@ -7,17 +7,17 @@ module
 
 public import TauCeti.Combinatorics.Graph.Delete
 public import TauCeti.Combinatorics.SimpleGraph.BalancedSeparator.Haven
-import Mathlib.Algebra.Order.Group.Indicator
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Combinatorics.SimpleGraph.BalancedSeparator.Basic
 
 /-!
 # Balanced vertex separators in multigraphs
 
-Give the vertices of a finite multigraph `G` weights with total `W`. A set `X` of vertices is a
-balanced vertex separator when every component of `G - X` has weight at most `W / 2`. This file
-transfers the theorem of Alon, Seymour and Thomas on graphs without a complete minor from simple
-graphs to multigraphs. Loops and parallel edges play no role, since `G - X` and the simple graph
-underlying `G` have the same components away from `X`.
+Give the vertices of a finite multigraph `G` nonnegative weights with total `W`. A set `X` of
+vertices is a balanced vertex separator when every component of `G - X` has weight at most `W / 2`.
+This file transfers the theorem of Alon, Seymour and Thomas on graphs without a complete minor from
+simple graphs to multigraphs. Loops and parallel edges play no role, since `G - X` and the simple
+graph underlying `G` have the same components away from `X`.
 
 ## Main definitions
 
@@ -28,7 +28,8 @@ underlying `G` have the same components away from `X`.
 
 * `Graph.flapsWeighAtMost_iff`: the components of `G - X` are the flaps of `X` in the simple graph
   underlying `G`.
-* `Graph.FlapsWeighAtMost.superset`: the condition persists when the deleted set grows.
+* `Graph.FlapsWeighAtMost.superset`: for nonnegative weights on a finite vertex set, the condition
+  persists when the deleted set grows.
 * `Graph.exists_balanced_vertex_separator`: a multigraph on `n` vertices without a complete minor
   on `h` vertices has a balanced vertex separator of at most `h ^ (3 / 2) * n ^ (1 / 2)` vertices.
 * `Graph.exists_separation_finsum_le`: the same theorem for separations.
@@ -64,6 +65,12 @@ underlying `G - X`. -/
 def FlapsWeighAtMost (G : Graph V E) (w : V → ℝ) (X : Set V) (a : ℝ) : Prop :=
   ∀ C : (G.deleteVerts X).toSimpleGraph.ConnectedComponent, ∑ᶠ v ∈ C.supp, w v ≤ a
 
+/-- The defining description of `FlapsWeighAtMost` by the components of the simple graph underlying
+`G - X`. -/
+theorem flapsWeighAtMost_def : G.FlapsWeighAtMost w X a ↔
+    ∀ C : (G.deleteVerts X).toSimpleGraph.ConnectedComponent, ∑ᶠ v ∈ C.supp, w v ≤ a :=
+  .rfl
+
 /-- The components of `G - X` have weight at most `a` if and only if the flaps of `X` in the simple
 graph underlying `G` do. -/
 theorem flapsWeighAtMost_iff : G.FlapsWeighAtMost w X a ↔
@@ -83,16 +90,15 @@ theorem FlapsWeighAtMost.mono (h : G.FlapsWeighAtMost w X a) (hab : a ≤ b) :
     G.FlapsWeighAtMost w X b :=
   fun C ↦ (h C).trans hab
 
-/-- Deleting more vertices does not increase the greatest weight of a component. -/
+/-- For nonnegative weights on a finite vertex set, deleting more vertices does not increase the
+greatest weight of a component. -/
 theorem FlapsWeighAtMost.superset [Finite V(G)] (h : G.FlapsWeighAtMost w X a)
     (hw : ∀ v ∈ V(G), 0 ≤ w v) (hXY : X ⊆ Y) : G.FlapsWeighAtMost w Y a := by
   rw [flapsWeighAtMost_iff] at h ⊢
   intro C hC
   obtain ⟨D, hD, hCD⟩ := hC.exists_superset (preimage_mono hXY)
-  refine le_trans ?_ (h D hD)
-  rw [finsum_mem_def, finsum_mem_def]
-  exact finsum_le_finsum (toFinite _) (toFinite _)
-    (indicator_le_indicator_of_subset hCD fun v ↦ hw v v.property)
+  exact (TauCeti.finsum_mem_le_finsum_mem_of_subset hCD (toFinite _)
+    fun v _ ↦ hw v v.property).trans (h D hD)
 
 /-- Deleting all vertices leaves no component. -/
 @[simp]

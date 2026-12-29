@@ -6,15 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Subgraph
+public import Mathlib.Combinatorics.SimpleGraph.Ends.Defs
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.Maps
 
 /-!
 # Flaps of a vertex set
 
 For a set `X` of vertices of a graph `G`, an *`X`-flap* is the vertex set of a connected component
-of `G - X`. Flaps are the pieces that a vertex separator leaves behind. As sets of vertices of `G`,
-rather than components of varying induced subgraphs, the flaps of different sets `X` can be compared
-directly.
+of `G - X`, that is, the set of vertices of some `c : G.ComponentCompl X`. Flaps are the pieces that
+a vertex separator leaves behind. As sets of vertices of `G`, rather than elements of the varying
+types `G.ComponentCompl X`, the flaps of different sets `X` can be compared directly, and a function
+can assign a flap to each set `X`.
 
 ## Main definitions
 
@@ -44,12 +47,22 @@ variable {V : Type*} {G : SimpleGraph V} {X Y C D S : Set V}
 /-- A set of vertices `C` is an `X`-flap of `G` when it is the vertex set of a connected component
 of `G - X`. -/
 def IsFlap (G : SimpleGraph V) (X C : Set V) : Prop :=
-  ∃ c : (G.induce Xᶜ).ConnectedComponent, Subtype.val '' c.supp = C
+  ∃ c : G.ComponentCompl X, (c : Set V) = C
 
-/-- The defining description of the `X`-flaps by the components of `G - X`. -/
-theorem isFlap_iff_exists_connectedComponent :
-    G.IsFlap X C ↔ ∃ c : (G.induce Xᶜ).ConnectedComponent, Subtype.val '' c.supp = C :=
+/-- The defining description of the `X`-flaps by the components outside `X`. -/
+theorem isFlap_iff_exists_componentCompl :
+    G.IsFlap X C ↔ ∃ c : G.ComponentCompl X, (c : Set V) = C :=
   .rfl
+
+/-- The `X`-flaps are the images in `V` of the supports of the components of the subgraph induced
+on the complement of `X`. -/
+theorem isFlap_iff_exists_connectedComponent :
+    G.IsFlap X C ↔ ∃ c : (G.induce Xᶜ).ConnectedComponent, Subtype.val '' c.supp = C := by
+  have h (c : G.ComponentCompl X) : (c : Set V) = Subtype.val '' ConnectedComponent.supp c := by
+    ext
+    rw [ConnectedComponent.mem_image_val_supp_iff]
+    exact ComponentCompl.mem_supp_iff
+  simp only [isFlap_iff_exists_componentCompl, h]
 
 /-- The `X`-flaps are the maximal connected sets of vertices avoiding `X`. -/
 theorem isFlap_iff_maximal :
@@ -59,6 +72,7 @@ theorem isFlap_iff_maximal :
     ((Embedding.induce Xᶜ).isoInduceImage T).connected_iff.symm
   have hdis (T : Set ↥Xᶜ) : Disjoint X (Subtype.val '' T) :=
     subset_compl_iff_disjoint_left.mp (Subtype.coe_image_subset _ _)
+  rw [isFlap_iff_exists_connectedComponent]
   constructor
   · rintro ⟨c, rfl⟩
     obtain ⟨hc, hmax⟩ := c.maximal_connected_induce_supp
@@ -79,16 +93,18 @@ theorem isFlap_iff_maximal :
 namespace IsFlap
 
 /-- An `X`-flap avoids `X`. -/
-theorem disjoint (hC : G.IsFlap X C) : Disjoint X C :=
-  (isFlap_iff_maximal.mp hC).prop.1
+theorem disjoint (hC : G.IsFlap X C) : Disjoint X C := by
+  obtain ⟨c, rfl⟩ := hC
+  exact c.disjoint_right
 
 /-- A flap is connected. -/
 theorem connected (hC : G.IsFlap X C) : (G.induce C).Connected :=
   (isFlap_iff_maximal.mp hC).prop.2
 
 /-- A flap is nonempty. -/
-theorem nonempty (hC : G.IsFlap X C) : C.Nonempty :=
-  nonempty_coe_sort.mp hC.connected.nonempty
+theorem nonempty (hC : G.IsFlap X C) : C.Nonempty := by
+  obtain ⟨c, rfl⟩ := hC
+  exact c.nonempty
 
 /-- An `X`-flap contains every connected set avoiding `X` that it meets. -/
 theorem subset_of_connected (hC : G.IsFlap X C) (hS : (G.induce S).Connected)
@@ -99,16 +115,16 @@ theorem subset_of_connected (hC : G.IsFlap X C) (hS : (G.induce S).Connected)
 
 /-- A neighbour outside `X` of a vertex of an `X`-flap lies in the flap. -/
 theorem mem_of_adj (hC : G.IsFlap X C) {u v : V} (hu : u ∈ C) (huv : G.Adj u v) (hv : v ∉ X) :
-    v ∈ C :=
-  hC.subset_of_connected (S := {u, v}) (induce_pair_connected_of_adj huv)
-    (disjoint_insert_right.mpr ⟨fun h ↦ hC.disjoint.notMem_of_mem_left h hu,
-      disjoint_singleton_right.mpr hv⟩) ⟨u, hu, mem_insert ..⟩ (mem_insert_of_mem _ rfl)
+    v ∈ C := by
+  obtain ⟨c, rfl⟩ := hC
+  exact ComponentCompl.mem_of_adj u v hu hv huv
 
 /-- Two `X`-flaps with a common vertex are equal. -/
 theorem eq_of_inter_nonempty (hC : G.IsFlap X C) (hD : G.IsFlap X D) (h : (C ∩ D).Nonempty) :
-    C = D :=
-  (hD.subset_of_connected hC.connected hC.disjoint (inter_comm C D ▸ h)).antisymm
-    (hC.subset_of_connected hD.connected hD.disjoint h)
+    C = D := by
+  obtain ⟨c, rfl⟩ := hC
+  obtain ⟨d, rfl⟩ := hD
+  rw [ComponentCompl.pairwise_disjoint.eq (not_disjoint_iff_nonempty_inter.mpr h)]
 
 end IsFlap
 
@@ -117,13 +133,14 @@ theorem exists_isFlap_superset (hS : (G.induce S).Connected) (hXS : Disjoint X S
     ∃ C, G.IsFlap X C ∧ S ⊆ C := by
   obtain ⟨v, hv⟩ := nonempty_coe_sort.mp hS.nonempty
   have hS' := subset_compl_iff_disjoint_left.mpr hXS
-  refine ⟨_, ⟨(G.induce Xᶜ).connectedComponentMk ⟨v, hS' hv⟩, rfl⟩, fun u hu ↦
-    ⟨⟨u, hS' hu⟩, ConnectedComponent.sound ?_, rfl⟩⟩
+  refine ⟨_, ⟨G.componentComplMk (hS' hv), rfl⟩, fun u hu ↦
+    ⟨hS' hu, ConnectedComponent.sound ?_⟩⟩
   exact (hS.preconnected ⟨u, hu⟩ ⟨v, hv⟩).map (G.induceHomOfLE hS').toHom
 
 /-- If `X ⊆ Y`, then every `Y`-flap lies in an `X`-flap. -/
-theorem IsFlap.exists_superset (hC : G.IsFlap Y C) (hXY : X ⊆ Y) : ∃ D, G.IsFlap X D ∧ C ⊆ D :=
-  exists_isFlap_superset hC.connected (hC.disjoint.mono_left hXY)
+theorem IsFlap.exists_superset (hC : G.IsFlap Y C) (hXY : X ⊆ Y) : ∃ D, G.IsFlap X D ∧ C ⊆ D := by
+  obtain ⟨c, rfl⟩ := hC
+  exact ⟨_, ⟨c.hom hXY, rfl⟩, c.subset_hom hXY⟩
 
 /-- Deleting all vertices leaves no flap. -/
 @[simp]
