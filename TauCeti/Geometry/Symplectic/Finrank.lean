@@ -47,6 +47,9 @@ assumption.
   the complex dimension of `ℂᵐ` for `m = finrank ℝ V / 2`.
 * `TauCeti.AlmostComplexStructure.even_finrank_of_forall_mem`: a `J`-invariant subspace has even
   real dimension.
+* `TauCeti.AlmostComplexStructure.not_isCompl_iff_le_of_finrank_eq_four`: in real dimension four, a
+  `J`-invariant plane and a `J`-invariant subspace of dimension at most two are complementary unless
+  the plane contains the subspace.
 * `TauCeti.AlmostComplexStructure.even_finrank_genEigenspace_zero_of_anticommute`: the generalized
   `0`-eigenspaces of an endomorphism anticommuting with `J` have even real dimension.
 * `TauCeti.AlmostComplexStructure.isEmpty_of_odd_finrank`: an odd-dimensional real module admits no
@@ -166,6 +169,37 @@ theorem even_finrank_of_forall_mem (J : AlmostComplexStructure V) {p : Submodule
   even_finrank_real
     { toLinearMap := J.toLinearMap.restrict hp
       square_neg := by ext v; simp }
+
+/-- **Two complex lines in a complex plane are complementary or equal.** Let `P` and `Q` be
+real subspaces of a real four-dimensional space, invariant under an almost complex structure `J`,
+with `P` of dimension two and `Q` of dimension at most two: complex lines, except that `Q` may be
+zero. They are not complementary if and only if `Q` lies in `P`. -/
+theorem not_isCompl_iff_le_of_finrank_eq_four (J : AlmostComplexStructure V)
+    (hV : Module.finrank ℝ V = 4) {P Q : Submodule ℝ V} (hP : ∀ v ∈ P, J v ∈ P)
+    (hQ : ∀ v ∈ Q, J v ∈ Q) (hP2 : Module.finrank ℝ P = 2) (hQ2 : Module.finrank ℝ Q ≤ 2) :
+    ¬ IsCompl P Q ↔ Q ≤ P := by
+  have : FiniteDimensional ℝ V := Module.finite_of_finrank_eq_succ hV
+  have hPQ : ∀ v ∈ P ⊓ Q, J v ∈ P ⊓ Q := fun v hv ↦ ⟨hP v hv.1, hQ v hv.2⟩
+  obtain ⟨q, hq⟩ := J.even_finrank_of_forall_mem hQ
+  obtain ⟨r, hr⟩ := J.even_finrank_of_forall_mem hPQ
+  constructor
+  · -- `P ⊓ Q` is `J`-invariant, so it is zero or all of `Q`.
+    intro h
+    by_cases hd : Disjoint P Q
+    · have hQ0 : Module.finrank ℝ Q = 0 := by
+        by_contra hne
+        exact h ((Submodule.isCompl_iff_disjoint P Q (by omega)).2 hd)
+      rw [Submodule.finrank_eq_zero.1 hQ0]
+      exact bot_le
+    · have hne : Module.finrank ℝ ↥(P ⊓ Q) ≠ 0 := fun h0 ↦
+        hd (disjoint_iff.2 (Submodule.finrank_eq_zero.1 h0))
+      exact inf_eq_right.1 (Submodule.eq_of_le_of_finrank_le inf_le_right (by omega))
+  · intro hle h
+    have h4 := Submodule.finrank_add_eq_of_isCompl h
+    have := Submodule.finrank_mono hle
+    have hQ0 : Q = ⊥ := (inf_eq_right.2 hle).symm.trans h.inf_eq_bot
+    rw [hQ0, finrank_bot] at h4
+    omega
 
 /-- If an endomorphism `f` anticommutes with an almost complex structure `J`, then its
 generalized `0`-eigenspaces, in particular its kernel, are `J`-invariant and therefore have even
