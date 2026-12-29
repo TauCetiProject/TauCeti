@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.SpanRankOperations
-public import TauCeti.RingTheory.Ideal.Cotangent.BaseChange
+public import Mathlib.RingTheory.Flat.Basic
+import TauCeti.RingTheory.Ideal.Cotangent.BaseChange
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Generators of the maximal ideal along flat local homomorphisms
@@ -15,8 +17,8 @@ Let `R → S` be a flat homomorphism of Noetherian local rings under which the m
 of `R` generates the maximal ideal `𝔪_S` of `S`. Then `𝔪_R` and `𝔪_S` need the same number of
 generators. One inequality holds without flatness, since the images of generators of `𝔪_R`
 generate `𝔪_S`. For the other, the images of elements of `𝔪_R` that are linearly independent in
-`𝔪_R / 𝔪_R²` remain linearly independent in `𝔪_S / 𝔪_S²`. This follows from Mathlib's flat base
-change of cotangent spaces, in the form `Ideal.sum_tmul_toCotangent_eq_zero_iff_of_flat`: a
+`𝔪_R / 𝔪_R²` remain linearly independent in `𝔪_S / 𝔪_S²`. This follows from base change of
+cotangent spaces (`Ideal.isBaseChange_mapCotangent`, `AlgHom.sum_tmul_toCotangent_eq_zero_iff`): a
 relation modulo `𝔪_S² = (𝔪_R S)²` among them gives a vanishing element of `S ⊗[R] 𝔪_R / 𝔪_R²`,
 whose coefficients all lie in `𝔪_R S = 𝔪_S`.
 
@@ -65,8 +67,10 @@ theorem spanFinrank_maximalIdeal_eq_of_flat_of_map_maximalIdeal_eq [IsNoetherian
       Ideal.toCotangent_eq_zero] at hg
     simpa using hg
   -- By flat base change of cotangent spaces, `∑ sᵢ ⊗ xᵢ` vanishes in `S ⊗[R] 𝔪_R / 𝔪_R²`.
-  have ht := (Ideal.sum_tmul_toCotangent_eq_zero_iff_of_flat (maximalIdeal R) .univ s x).mpr
-    (h ▸ hsum)
+  have hbc := (maximalIdeal R).isBaseChange_mapCotangent S
+    (Module.Flat.lTensor_preserves_injective_linearMap _ (maximalIdeal R).injective_subtype)
+  have ht := ((Algebra.ofId R S).sum_tmul_toCotangent_eq_zero_iff
+    hbc.liftBaseChange_injective .univ s x).mpr (h ▸ hsum)
   -- Its `i`-th coordinate is the residue of `sᵢ`.
   let φ : CotangentSpace R →ₗ[R] ResidueField S :=
     ((Algebra.linearMap (ResidueField R) (ResidueField S)) ∘ₗ b.coord i).restrictScalars R
