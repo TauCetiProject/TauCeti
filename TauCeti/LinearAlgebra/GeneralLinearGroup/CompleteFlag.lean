@@ -9,10 +9,9 @@ public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.Algebra.Order.Group.Action.Flag
-public import TauCeti.LinearAlgebra.Basis.CompleteFlag
+public import TauCeti.LinearAlgebra.Submodule.Flag.Basic
 import TauCeti.LinearAlgebra.Basis.Triangular
 import TauCeti.LinearAlgebra.GeneralLinearGroup.SubmoduleOrbit
-import TauCeti.LinearAlgebra.Submodule.Flag.Basic
 
 /-!
 # The action of `GL(V)` on complete flags
@@ -89,7 +88,8 @@ instance LinearMap.GeneralLinearGroup.instIsPretransitiveFlag {K V : Type*} [Div
   exists_smul_eq Φ Ψ := by
     obtain ⟨b, rfl⟩ := Φ.exists_basis_toFlag_eq rfl
     obtain ⟨e, rfl⟩ := Ψ.exists_basis_toFlag_eq rfl
-    refine ⟨LinearMap.GeneralLinearGroup.ofLinearEquiv (b.equiv e (Equiv.refl _)), ?_⟩
-    rw [b.units_smul_toFlag]
-    change (b.map (b.equiv e (Equiv.refl _))).toFlag = e.toFlag
-    rw [Module.Basis.map_equiv, Equiv.refl_symm, Module.Basis.reindex_refl]
+    let f := b.equiv e (Equiv.refl _)
+    have hf : toLinearEquiv (ofLinearEquiv f) = f := by ext; simp
+    refine ⟨ofLinearEquiv f, ?_⟩
+    rw [b.units_smul_toFlag, hf, Module.Basis.map_equiv, Equiv.refl_symm,
+      Module.Basis.reindex_refl]
