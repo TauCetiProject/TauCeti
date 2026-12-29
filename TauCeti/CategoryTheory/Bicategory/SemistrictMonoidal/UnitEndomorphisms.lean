@@ -19,7 +19,7 @@ the two tensorator composition laws become the two braided hexagons.
 The braiding is the one the cubical presentation of the Gray monoid prescribes: the composition
 comparison of the cubical tensor, taken at the tensor unit with the two independent strands the
 identity, is this braiding, with `g` crossing past `f`
-(`TauCeti.SemistrictMonoidal.tensorMapComp_unit_hom_heq`).
+(`CategoryTheory.EndMonoidal.tensorMapComp_unit_hom_heq`).
 
 For the one-object semistrict monoidal bicategory associated to a strict braided monoidal category,
 this construction recovers the original braiding.
@@ -191,7 +191,8 @@ two independent strands the identity leaves exactly one crossing, and it is the 
 past `f`. This is the §3.1 dictionary entry for the tensorator direction: with either independent
 strand an identity the comparison is a transport and the crossing is trivial, while the surviving
 crossing here is the unit braiding and not its inverse. -/
-theorem tensorMapComp_unit_hom_heq (f g : EndMonoidal (tensorUnit : B)) :
+theorem _root_.CategoryTheory.EndMonoidal.tensorMapComp_unit_hom_heq
+    (f g : EndMonoidal (tensorUnit : B)) :
     (tensorMapComp f (𝟙 (tensorUnit : B)) (𝟙 (tensorUnit : B)) g).hom ≍
       (EndMonoidal.unitBraidIso g f).hom := by
   refine (tensorMapComp_hom_heq f (𝟙 (tensorUnit : B)) (𝟙 (tensorUnit : B)) g).trans ?_
