@@ -72,12 +72,6 @@ variable {G : Type*} [Monoid G] [TopologicalSpace G]
 
 variable (G)
 
-/-- View finite continuous sets as `G`-sets. -/
--- The section types use the underlying sets of the finite actions.
-@[expose]
-def toAction : ContAction FintypeCat.{u} G ⥤ Action (Type u) G :=
-  (Action.isContinuous FintypeCat G).ι ⋙ FintypeCat.incl.mapAction G
-
 /-- The presheaf of `G`-maps from finite continuous `G`-sets into a fixed `G`-set. -/
 -- The stalk and germ constructions use the presheaf on sections.
 @[expose]
@@ -231,15 +225,6 @@ theorem isSmooth_stalk (P : (ContAction FintypeCat.{u} G)ᵒᵖ ⥤ Type u) :
   refine Subgroup.isOpen_mono (fun g hg ↦ MulAction.mem_stabilizer_iff.2 ?_)
     (isOpen_stabilizer S s)
   rw [smul_germ, MulAction.mem_stabilizer_iff.1 hg]
-
-omit [IsTopologicalGroup G] in
-/-- Forgetting the action after inclusion gives the fiber map on points. -/
-@[simp]
-theorem toAction_map_hom_apply {S T : ContAction FintypeCat.{u} G} (f : T ⟶ S)
-    (t : T.obj.V) : ((toAction G).map f).hom t = (fiberFunctor G).map f t :=
-  -- mapAction applies FintypeCat.incl to the same underlying map that forget₂
-  -- takes in fiberFunctor. Neither changes its value or the carrier.
-  (rfl)
 
 omit [IsTopologicalGroup G] in
 /-- Restriction of `G`-maps is precomposition. -/

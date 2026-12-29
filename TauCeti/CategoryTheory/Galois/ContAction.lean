@@ -32,6 +32,9 @@ orbit is a subobject (`ContAction.isPretransitive_of_isConnected`), and that a n
 of a profinite group moves a coset of some open normal subgroup
 (`ContAction.eq_one_of_forall_smul_eq`).
 
+The functor `ContAction.toAction` views finite continuous sets as `G`-sets. Its maps act on
+points as the fiber functor does (`ContAction.toAction_map_hom_apply`).
+
 The file also records basic facts about the underlying sets of finite continuous `G`-sets
 (`ContAction.fiberFunctor`): a finite `G`-set is continuous exactly when its stabilizers are open
 (`Action.isContinuous_iff_isOpen_stabilizer`), morphisms are `G`-maps (`ContAction.fiberHom`),
@@ -72,6 +75,18 @@ theorem Action.isContinuous_iff_isOpen_stabilizer {G : Type v} [Group G] [Topolo
 
 namespace ContAction
 
+section
+
+variable (G : Type v) [Monoid G] [TopologicalSpace G]
+
+/-- View finite continuous sets as `G`-sets. -/
+-- The comparison with the fiber functor uses the underlying sets of the finite actions.
+@[expose]
+def toAction : ContAction FintypeCat.{u} G ⥤ Action (Type u) G :=
+  (Action.isContinuous FintypeCat G).ι ⋙ FintypeCat.incl.mapAction G
+
+end
+
 variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 /-- The forgetful functor from finite continuous `G`-sets to finite sets is a fibre functor. -/
@@ -110,6 +125,15 @@ variable (G) in
 /-- The underlying set of a finite continuous `G`-set, as a functor to types. -/
 abbrev fiberFunctor : ContAction FintypeCat.{u} G ⥤ Type u :=
   forget₂ (ContAction FintypeCat.{u} G) FintypeCat.{u} ⋙ FintypeCat.incl
+
+omit [IsTopologicalGroup G] in
+/-- Forgetting the action after inclusion gives the fiber map on points. -/
+@[simp]
+theorem toAction_map_hom_apply {S T : ContAction FintypeCat.{u} G} (f : T ⟶ S)
+    (t : T.obj.V) : ((toAction G).map f).hom t = (fiberFunctor G).map f t :=
+  -- mapAction applies FintypeCat.incl to the same underlying map that forget₂
+  -- takes in fiberFunctor. Neither changes its value or the carrier.
+  (rfl)
 
 /-- `G` acts on the underlying set of a finite continuous `G`-set. -/
 instance instMulActionFiberFunctorObj (S : ContAction FintypeCat.{u} G) :
