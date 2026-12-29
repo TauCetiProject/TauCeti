@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.QuasiIso
+public import Mathlib.CategoryTheory.Retract
 
 /-!
 # Mixed complexes
@@ -32,6 +33,9 @@ instance a single object in degree `0`, or in a negative degree, which a mixed c
 * `TauCeti.MixedComplex.quasiIso`: the quasi-isomorphisms, those morphisms whose underlying chain
   map is a quasi-isomorphism.
 * `TauCeti.MixedComplex.ofComplex`: a chain complex with `B = 0`, functorially.
+* `TauCeti.MixedComplex.ofRetract`: the mixed complex on a retract `K` of the `b`-complex of `M`
+  such that `B` descends along the projection `M ⟶ K`, as for a quotient by a contractible
+  subcomplex stable under `B`.
 
 ## References
 
@@ -272,6 +276,58 @@ instance [HasZeroObject C] : HasZeroObject (MixedComplex C) :=
   ((ofComplex C).map_isZero (isZero_zero _)).hasZeroObject
 
 end OfComplex
+
+section OfRetract
+
+variable (M : MixedComplex C) {K : ChainComplex C ℤ} (r : Retract K M.complex)
+  (h : ∀ i j, r.r.f i ≫ r.i.f i ≫ M.B i j ≫ r.r.f j = M.B i j ≫ r.r.f j)
+
+/-- Let `K` be a retract of the `b`-complex of a mixed complex `M`, with inclusion `r.i` and
+projection `r.r`, such that `B` followed by the projection only depends on the projection. Then `B`
+descends along the projection to an operator on `K`, which makes `K` a mixed complex. -/
+@[simps]
+def ofRetract : MixedComplex C where
+  complex := K
+  B i j := r.i.f i ≫ M.B i j ≫ r.r.f j
+  shape_B i j hij := by rw [M.shape_B i j hij, zero_comp, comp_zero]
+  B_B i j l := by simp only [Category.assoc, h, B_B_assoc, zero_comp, comp_zero]
+  d_B_add_B_d i := by
+    rw [← r.i.comm_assoc, Category.assoc, Category.assoc, r.r.comm, ← Preadditive.comp_add,
+      ← Category.assoc (M.complex.d _ _), ← Category.assoc (M.B _ _), ← Preadditive.add_comp,
+      M.d_B_add_B_d, zero_comp, comp_zero]
+
+/-- The projection of `M` onto the mixed complex `M.ofRetract r h`. -/
+@[simps]
+def toOfRetract : M ⟶ M.ofRetract r h where
+  hom := r.r
+  comm_B := h
+
+instance : Epi (M.toOfRetract r h) where
+  left_cancellation f g hfg := hom_ext <|
+    -- the chain map underlying the projection is `r.r` by definition (`toOfRetract_hom`)
+    have h' : r.r ≫ f.hom = r.r ≫ g.hom := congrArg Hom.hom hfg
+    (r.retract_assoc _).symm.trans ((congrArg (r.i ≫ ·) h').trans (r.retract_assoc _))
+
+variable {M} {N : MixedComplex C}
+
+/-- A morphism out of `M` whose underlying chain map factors through the projection onto `K`
+descends to `M.ofRetract r h`. -/
+@[simps]
+def ofRetractDesc (f : M ⟶ N) (hf : r.r ≫ r.i ≫ f.hom = f.hom) : M.ofRetract r h ⟶ N where
+  hom := r.i ≫ f.hom
+  comm_B i j := by
+    have hf' : r.r.f j ≫ r.i.f j ≫ f.hom.f j = f.hom.f j := by simpa using congr($(hf).f j)
+    have h' : (r.i.f i ≫ f.hom.f i) ≫ N.B i j =
+        (r.i.f i ≫ M.B i j ≫ r.r.f j) ≫ r.i.f j ≫ f.hom.f j := by simp [hf']
+    -- the operator `B` of `M.ofRetract r h` is the one on the right by definition (`ofRetract_B`)
+    exact h'
+
+@[reassoc (attr := simp)]
+lemma toOfRetract_ofRetractDesc (f : M ⟶ N) (hf : r.r ≫ r.i ≫ f.hom = f.hom) :
+    M.toOfRetract r h ≫ ofRetractDesc r h f hf = f :=
+  hom_ext hf
+
+end OfRetract
 
 end MixedComplex
 

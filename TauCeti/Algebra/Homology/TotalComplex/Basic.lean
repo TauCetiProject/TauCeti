@@ -44,6 +44,8 @@ compares the homology sequences of these short exact sequences.
 * `HomologicalComplex₂.verticalHomology`: the complex of vertical homology objects.
 * `HomologicalComplex₂.mono_ιTotal`: the inclusion of a summand into a total complex is a
   monomorphism.
+* `HomologicalComplex₂.ιTotal_total_d_of_rel`: the differential of a total complex on a summand,
+  for bicomplexes of any shape.
 * `HomologicalComplex₂.hasTotal_down_nat`: first-quadrant bicomplexes have total complexes.
 * `HomologicalComplex₂.totalAugmentation`: the chain map from the total complex induced by an
   augmentation of the column `0`.
@@ -124,6 +126,21 @@ instance mono_ιTotal {I₁ I₂ I₁₂ : Type*} {c₁ : ComplexShape I₁} {c�
   classical
   exact SplitMono.mono ⟨Sigma.π (K.toGradedObject.mapObjFun (ComplexShape.π c₁ c₂ c₁₂) i₁₂)
     ⟨(i₁, i₂), h⟩, Sigma.ι_π_eq_id _ _⟩
+
+/-- The differential of the total complex on the summand of bidegree `(i₁, i₂)`, for bidegrees out
+of which both the horizontal and the vertical differential go. -/
+@[reassoc]
+lemma ιTotal_total_d_of_rel {I₁ I₂ I₁₂ : Type*} {c₁ : ComplexShape I₁} {c₂ : ComplexShape I₂}
+    (K : HomologicalComplex₂ C c₁ c₂) (c₁₂ : ComplexShape I₁₂) [TotalComplexShape c₁ c₂ c₁₂]
+    [DecidableEq I₁₂] [K.HasTotal c₁₂] {i₁ i₁' : I₁} (h₁ : c₁.Rel i₁ i₁') {i₂ i₂' : I₂}
+    (h₂ : c₂.Rel i₂ i₂') {i₁₂ i₁₂' : I₁₂} (h : ComplexShape.π c₁ c₂ c₁₂ (i₁, i₂) = i₁₂)
+    (h' : ComplexShape.π c₁ c₂ c₁₂ (i₁', i₂) = i₁₂') :
+    K.ιTotal c₁₂ i₁ i₂ i₁₂ h ≫ (K.total c₁₂).d i₁₂ i₁₂' =
+      ComplexShape.ε₁ c₁ c₂ c₁₂ (i₁, i₂) • ((K.d i₁ i₁').f i₂ ≫ K.ιTotal c₁₂ i₁' i₂ i₁₂' h') +
+        ComplexShape.ε₂ c₁ c₂ c₁₂ (i₁, i₂) • ((K.X i₁).d i₂ i₂' ≫
+          K.ιTotal c₁₂ i₁ i₂' i₁₂' ((c₁₂.π_eq_of_rel h₁ h₂).symm.trans h')) := by
+  rw [total_d, Preadditive.comp_add, ι_D₁, ι_D₂, d₁_eq K c₁₂ h₁ i₂ i₁₂' h',
+    d₂_eq K c₁₂ i₁ h₂ i₁₂' ((c₁₂.π_eq_of_rel h₁ h₂).symm.trans h')]
 
 /-- A first-quadrant bicomplex has a total complex as soon as finite coproducts exist. -/
 instance hasTotal_down_nat [HasFiniteCoproducts C]

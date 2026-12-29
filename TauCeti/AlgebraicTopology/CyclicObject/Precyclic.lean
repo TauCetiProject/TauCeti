@@ -635,6 +635,24 @@ lemma extraDegeneracy_comp_t :
     X.extraDegeneracy n ≫ (X.t (n + 1)).asHom = (X.t n).asHom ≫ X.toSimplicial.σ 0 := by
   rw [extraDegeneracy, Category.assoc, ← End.mul_asHom, ← pow_two, t_comp_σ_zero]
 
+/-- A degeneracy followed by the extra degeneracy is the extra degeneracy followed by the next
+degeneracy. -/
+@[reassoc]
+lemma σ_comp_extraDegeneracy (i : Fin (n + 1)) :
+    X.toSimplicial.σ i ≫ X.extraDegeneracy (n + 1) =
+      X.extraDegeneracy n ≫ X.toSimplicial.σ i.succ := by
+  rw [extraDegeneracy, extraDegeneracy, Category.assoc, t_comp_σ_succ, ← Fin.succ_last,
+    SimplicialObject.σ_comp_σ_assoc _ (Fin.le_last i)]
+
+/-- The extra degeneracy applied twice is the extra degeneracy followed by the zeroth degeneracy. -/
+@[reassoc]
+lemma extraDegeneracy_comp_extraDegeneracy :
+    X.extraDegeneracy n ≫ X.extraDegeneracy (n + 1) =
+      X.extraDegeneracy n ≫ X.toSimplicial.σ 0 := by
+  rw [extraDegeneracy, extraDegeneracy, Category.assoc, Category.assoc, t_comp_σ_zero,
+    ← Fin.succ_last, reassoc_of% (X.t_comp_σ_succ (Fin.last n)),
+    SimplicialObject.σ_comp_σ_assoc _ le_rfl, pow_two, End.mul_asHom]
+
 /-- A morphism of cyclic objects commutes with the extra degeneracies. -/
 @[reassoc]
 lemma extraDegeneracy_naturality {X Y : CyclicObject C} (f : X ⟶ Y) :
