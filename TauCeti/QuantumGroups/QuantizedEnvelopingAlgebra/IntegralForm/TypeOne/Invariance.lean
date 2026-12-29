@@ -20,7 +20,8 @@ arbitrary `q ∈ kˣ`, so that roots of unity are included. If for every `i` the
 group `W` of the Cartan datum.
 
 If `M` has only finitely many weights, then the divided powers act locally nilpotently, since they
-shift the weights by multiples of `αᵢ` (`SatisfiesWeightLaws.exists_forall_dividedE_smul_eq_zero`).
+shift the weights by multiples of `αᵢ`
+(`SatisfiesWeightLaws.exists_forall_divided_smul_eq_zero_of_finite`).
 So the dimensions of the weight spaces are constant on the orbits of `W`. For a finite-dimensional
 `M` this says that the character `ch M ∈ ℤ[X]` is `W`-invariant. The Cartan datum need not be of
 finite type, and `W` may be infinite.
@@ -32,8 +33,6 @@ their existence is stated: that they do not depend on the word is not proved her
 
 * `SatisfiesWeightLaws.nonempty_linearEquiv_weightAction`: `M_(uμ) ≃ M_μ` for `u ∈ W`, if the
   divided powers act locally nilpotently.
-* `SatisfiesWeightLaws.exists_forall_divided_smul_eq_zero_of_finite`: the divided powers act
-  locally nilpotently if `M` has only finitely many weights.
 * `SatisfiesWeightLaws.nonempty_linearEquiv_weightAction_of_finite`: `M_(uμ) ≃ M_μ` for
   `u ∈ W` if `M` has only finitely many weights.
 * `SatisfiesWeightLaws.finrank_piece_weightAction`: with finitely many weights,
@@ -81,16 +80,6 @@ theorem SatisfiesWeightLaws.nonempty_linearEquiv_weightAction {w : X → Submodu
     exact ⟨(h.reflectionEquiv i (hE i) (hF i) _).symm.trans e⟩
 
 variable [DecidableEq X] {G : InternalGrading k M X}
-
-/-- On a type-1 module with only finitely many weights, the divided powers of all `Eᵢ` and `Fᵢ` act
-locally nilpotently. -/
-theorem SatisfiesWeightLaws.exists_forall_divided_smul_eq_zero_of_finite
-    (h : SatisfiesWeightLaws D M G.piece) (hfin : {μ | G.piece μ ≠ ⊥}.Finite) :
-    (∀ i, ∀ x : M, ∃ B, ∀ r, B ≤ r → specializedDividedE D k i r • x = 0) ∧
-      ∀ i, ∀ x : M, ∃ B, ∀ r, B ≤ r → specializedDividedF D k i r • x = 0 := by
-  have hx (x : M) : x ∈ ⨆ μ, G.piece μ := G.isInternal.submodule_iSup_eq_top ▸ Submodule.mem_top
-  exact ⟨fun i x => h.exists_forall_dividedE_smul_eq_zero hfin i (hx x),
-    fun i x => h.exists_forall_dividedF_smul_eq_zero hfin i (hx x)⟩
 
 /-- If a type-1 module has only finitely many weights, then the weight spaces of weights in one
 orbit of the Weyl group are isomorphic, over every field and at every `q ∈ kˣ`. The weight spaces
