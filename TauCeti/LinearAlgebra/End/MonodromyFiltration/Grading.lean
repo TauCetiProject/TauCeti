@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Module
+public import TauCeti.Algebra.Module.Filtration.Splitting
 public import TauCeti.LinearAlgebra.End.MonodromyFiltration.Basic
 import TauCeti.Algebra.Module.Submodule.Finite
 
@@ -42,6 +43,10 @@ geometric Frobenius lift, `(r, N)` is pure of weight `c` (Deligne, *La conjectur
   degrees `≤ a` is a monodromy filtration centred at `c`.
 * `Module.End.IsMonodromyGrading.monodromyFiltration_eq_biSup_le`: the kernel-image filtration in
   degree `a` is the sum of the pieces of degree at most `c + a`.
+* `Module.End.IsMonodromyGrading.isFiltrationSplitting`: a monodromy grading splits the monodromy
+  filtration.
+* `Module.End.IsMonodromyGrading.finrank_eq`: two monodromy gradings of the same endomorphism with
+  the same centre have pieces of the same dimensions.
 * `Module.End.IsMonodromyGrading.eq_bot_iff_of_add_eq` and
   `Module.End.IsMonodromyGrading.eq_bot_of_le`: the degrees of the nonzero pieces are symmetric
   about the centre and form unbroken strings with step two.
@@ -148,6 +153,31 @@ centred at `0`, is the sum of the pieces of degree at most `c + a`. -/
 theorem IsMonodromyGrading.monodromyFiltration_eq_biSup_le [Module.Finite R V]
     (h : N.IsMonodromyGrading c G) (a : ℤ) : N.monodromyFiltration a = ⨆ k ≤ c + a, G k :=
   h.isMonodromyFiltration.monodromyFiltration_eq a
+
+/-- A monodromy grading centred at `c`, with the degree counted from `c`, splits the monodromy
+filtration: `G (c + a)` is a complement of the step `a - 1` in the step `a`. -/
+theorem IsMonodromyGrading.isFiltrationSplitting [Module.Finite R V]
+    (h : N.IsMonodromyGrading c G) :
+    TauCeti.IsFiltrationSplitting (fun a ↦ G (c + a)) N.monodromyFiltration := by
+  have hsplit (a : ℤ) : N.monodromyFiltration a = G (c + a) ⊔ N.monodromyFiltration (a - 1) := by
+    simp only [h.monodromyFiltration_eq_biSup_le, biSup_le_eq_sup (i := c + a), sup_comm (G _),
+      ← add_sub_assoc, Int.le_sub_one_iff]
+  refine ⟨fun a ↦ ?_, fun a ↦ ?_, fun a ↦ ?_⟩
+  · rw [Submodule.restrictScalars_self, hsplit]
+    exact le_sup_left
+  · rw [Submodule.restrictScalars_self, Submodule.restrictScalars_self, hsplit]
+  · rw [Submodule.restrictScalars_self, h.monodromyFiltration_eq_biSup_le]
+    exact h.isInternal.submodule_iSupIndep.disjoint_biSup (y := Set.Iic (c + (a - 1)))
+      (by simp)
+
+/-- **The dimensions of the pieces are determined by the endomorphism.** Two monodromy gradings of
+the same endomorphism with the same centre have pieces of the same rank in every degree, although
+the pieces themselves may differ. -/
+theorem IsMonodromyGrading.finrank_eq [Module.Finite R V] {G' : ℤ → Submodule R V}
+    (h : N.IsMonodromyGrading c G) (h' : N.IsMonodromyGrading c G') (k : ℤ) :
+    Module.finrank R (G k) = Module.finrank R (G' k) := by
+  have key := (h.isFiltrationSplitting.comparison h'.isFiltrationSplitting (k - c)).finrank_eq
+  rwa [add_sub_cancel] at key
 
 /-- The piece of degree `c - j` of a monodromy grading is the image of the piece of degree `c + j`
 under `N ^ j`. -/

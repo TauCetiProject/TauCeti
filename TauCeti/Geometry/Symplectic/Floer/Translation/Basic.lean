@@ -64,6 +64,8 @@ compactness or transversality is asserted.
   Hamiltonian orbits.
 * `SymplecticForm.lintegral_floerEnergyDensity_eq_zero_iff`: a solution has zero energy exactly
   when it is stationary.
+* `SymplecticForm.apply_eq_apply_zero_of_lintegral_floerEnergyDensity_eq_zero`: a solution with
+  loops of period one and zero energy is stationary, also for Hamiltonians that depend on `s`.
 * `SymplecticForm.lintegral_floerEnergyDensity_ne_zero`: a nonstationary solution with loops of
   period one has nonzero energy.
 * `SymplecticForm.lintegral_floerEnergyDensity_eq_zero_of_periodic`: a finite-energy solution
@@ -140,7 +142,7 @@ end Cylinder
 
 section Stationary
 
-variable {H : ℝ → V → ℝ} {u : ℝ × ℝ → V} {U : Set (ℝ × ℝ)}
+variable {H : ℝ → V → ℝ} {Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {U : Set (ℝ × ℝ)}
 
 /-- The open strip `ℝ × (0, 1)` lies in the closed strip `ℝ × [0, 1]`. -/
 private theorem strip_Ioo_subset_Icc :
@@ -153,23 +155,24 @@ private theorem closure_univ_prod_Ioo :
   rw [closure_prod_eq, closure_univ, closure_Ioo zero_ne_one]
 
 /-- A map that is `C¹` on a neighbourhood of the closed strip `ℝ × [0, 1]`, solves the Floer
-equation for `K = H_t dt` and tamed almost complex structures there, and has zero energy density
-on the open strip `ℝ × (0, 1)`, is stationary on the closed strip. -/
+equation for `K = K_t dt` and tamed almost complex structures there, and has zero energy density
+on the open strip `ℝ × (0, 1)`, is stationary on the closed strip. The Hamiltonians `K_t` may depend
+on `s`. -/
 private theorem eq_of_forall_floerEnergyDensity_eq_zero (ω : SymplecticForm V)
     {J : ℝ × ℝ → AlmostComplexStructure V} (hU : IsOpen U) (hu : ContDiffOn ℝ 1 u U)
     (hRU : (univ : Set ℝ) ×ˢ Icc 0 1 ⊆ U) (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, ω.Tames (J z))
     (hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1,
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
-        (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V))
+        (ω.perturbedFDeriv (fun _ _ ↦ 0) Kt u z : ℝ × ℝ →ₗ[ℝ] V))
     (h0 : ∀ z ∈ (univ : Set ℝ) ×ˢ Ioo 0 1,
-      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z = 0) :
+      ω.floerEnergyDensity (fun _ _ ↦ 0) Kt u z = 0) :
     ∀ s, ∀ t ∈ Icc (0 : ℝ) 1, u (s, t) = u (0, t) := by
   -- The `s`-derivative vanishes on the open strip, since the perturbed derivative does.
   have hds : EqOn (fun z ↦ fderiv ℝ u z stdComplexLineReal) 0 ((univ : Set ℝ) ×ˢ Ioo 0 1) := by
     intro z hz
     have hz' := strip_Ioo_subset_Icc hz
     have h := (ω.floerEnergyDensity_eq_zero_iff (hJ z hz') (hfloer z hz')).1 (h0 z hz)
-    simpa using congrArg (· stdComplexLineReal) h
+    simpa [perturbedFDeriv_apply_stdComplexLineReal] using congrArg (· stdComplexLineReal) h
   -- By continuity it vanishes on the closed strip, so `u` is stationary there.
   rw [stdComplexLineReal_eq] at hds
   refine (fderiv_fst_eqOn_zero_iff fun z hz ↦
@@ -179,25 +182,26 @@ private theorem eq_of_forall_floerEnergyDensity_eq_zero (ω : SymplecticForm V)
     continuous_zero.continuousOn strip_Ioo_subset_Icc closure_univ_prod_Ioo.ge
 
 /-- A map that is `C¹` on a neighbourhood of the closed strip `ℝ × [0, 1]` and solves the Floer
-equation for `K = H_t dt` and tamed almost complex structures there has zero energy density at
-every point of the open strip `ℝ × (0, 1)` if its energy over the open strip vanishes. -/
+equation for `K = K_t dt` and tamed almost complex structures there has zero energy density at
+every point of the open strip `ℝ × (0, 1)` if its energy over the open strip vanishes. The
+Hamiltonians `K_t` may depend on `s`. -/
 private theorem floerEnergyDensity_eq_zero_of_lintegral_eq_zero (ω : SymplecticForm V)
-    {J : ℝ × ℝ → AlmostComplexStructure V} (hH : ContDiff ℝ 1 (uncurry H)) (hU : IsOpen U)
+    {J : ℝ × ℝ → AlmostComplexStructure V} (hKt : ContDiff ℝ 1 (uncurry Kt)) (hU : IsOpen U)
     (hu : ContDiffOn ℝ 1 u U) (hRU : (univ : Set ℝ) ×ˢ Icc 0 1 ⊆ U)
     (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, ω.Tames (J z))
     (hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1,
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
-        (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V))
+        (ω.perturbedFDeriv (fun _ _ ↦ 0) Kt u z : ℝ × ℝ →ₗ[ℝ] V))
     (hE : ∫⁻ z in (univ : Set ℝ) ×ˢ Ioo 0 1,
-      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) = 0) :
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) Kt u z) = 0) :
     ∀ z ∈ (univ : Set ℝ) ×ˢ Ioo 0 1,
-      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z = 0 := by
+      ω.floerEnergyDensity (fun _ _ ↦ 0) Kt u z = 0 := by
   have hopen : IsOpen ((univ : Set ℝ) ×ˢ Ioo (0 : ℝ) 1) := isOpen_univ.prod isOpen_Ioo
   have hc : ContinuousOn (fun z ↦ ENNReal.ofReal
-      (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z)) ((univ : Set ℝ) ×ˢ Ioo 0 1) :=
+      (ω.floerEnergyDensity (fun _ _ ↦ 0) Kt u z)) ((univ : Set ℝ) ×ˢ Ioo 0 1) :=
     ENNReal.continuous_ofReal.comp_continuousOn
-      ((ω.continuousOn_floerEnergyDensity hU hu contDiffOn_const
-        (contDiff_uncurry_cylindrical hH).contDiffOn).mono (strip_Ioo_subset_Icc.trans hRU))
+      ((ω.continuousOn_floerEnergyDensity hU hu contDiffOn_const hKt.contDiffOn).mono
+        (strip_Ioo_subset_Icc.trans hRU))
   -- A continuous function with zero integral over an open set vanishes there.
   have hae := (lintegral_eq_zero_iff' (hc.aemeasurable hopen.measurableSet)).1 hE
   intro z hz
@@ -205,6 +209,30 @@ private theorem floerEnergyDensity_eq_zero_of_lintegral_eq_zero (ω : Symplectic
   have hz' := strip_Ioo_subset_Icc hz
   exact le_antisymm (ENNReal.ofReal_eq_zero.1 h)
     (ω.floerEnergyDensity_nonneg (hJ z hz') (hfloer z hz'))
+
+/-- **Periodic Floer cylinders of zero energy are stationary.** Let `K_{(s, t)}` be a `C¹` family of
+Hamiltonians, which may depend on `s`, and let `u` be `C¹` on an open neighbourhood `U` of the strip
+`ℝ × [0, 1]`, solving the Floer equation for the perturbation `K_{(s, t)} dt` there, for almost
+complex structures `J z` tamed by `ω`. If the loops `u(s, ·)` have period one and the energy of `u`
+over the strip vanishes, then `u(s, t) = u(0, t)` for all `s` and `t`. -/
+theorem apply_eq_apply_zero_of_lintegral_floerEnergyDensity_eq_zero (ω : SymplecticForm V)
+    {J : ℝ × ℝ → AlmostComplexStructure V} (hKt : ContDiff ℝ 1 (uncurry Kt)) (hU : IsOpen U)
+    (hu : ContDiffOn ℝ 1 u U) (hRU : (univ : Set ℝ) ×ˢ Icc 0 1 ⊆ U)
+    (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, ω.Tames (J z))
+    (hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+        (ω.perturbedFDeriv (fun _ _ ↦ 0) Kt u z : ℝ × ℝ →ₗ[ℝ] V))
+    (hper : ∀ s, Periodic (fun t ↦ u (s, t)) 1)
+    (hE : ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) Kt u z) = 0) (s t : ℝ) :
+    u (s, t) = u (0, t) := by
+  have hstat := eq_of_forall_floerEnergyDensity_eq_zero ω hU hu hRU hJ hfloer
+    (floerEnergyDensity_eq_zero_of_lintegral_eq_zero ω hKt hU hu hRU hJ hfloer
+      (le_antisymm (hE ▸ lintegral_mono_set strip_Ioo_subset_Icc) zero_le))
+  -- The loops are periodic and agree with `u(0, ·)` on `[0, 1)`, so everywhere.
+  refine congrFun ((hper s).eq_of_eqOn_Ico (hper 0) one_pos 0 fun t ht ↦ ?_) t
+  rw [zero_add] at ht
+  exact hstat s t (Ico_subset_Icc_self ht)
 
 /-- **Zero energy characterizes stationary Floer cylinders.** Let `H` be a `C¹` time-dependent
 Hamiltonian and let `u` be `C¹` on an open neighbourhood `U` of the strip `ℝ × [0, 1]`, solving
@@ -222,8 +250,8 @@ theorem lintegral_floerEnergyDensity_eq_zero_iff (ω : SymplecticForm V)
         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) = 0 ↔
       ∀ s, ∀ t ∈ Icc (0 : ℝ) 1, u (s, t) = u (0, t) := by
   refine ⟨fun hE ↦ eq_of_forall_floerEnergyDensity_eq_zero ω hU hu hRU hJ hfloer
-    (floerEnergyDensity_eq_zero_of_lintegral_eq_zero ω hH hU hu hRU hJ hfloer
-      (le_antisymm (hE ▸ lintegral_mono_set strip_Ioo_subset_Icc) zero_le)), fun hst ↦ ?_⟩
+    (floerEnergyDensity_eq_zero_of_lintegral_eq_zero ω (contDiff_uncurry_cylindrical hH) hU hu hRU
+      hJ hfloer (le_antisymm (hE ▸ lintegral_mono_set strip_Ioo_subset_Icc) zero_le)), fun hst ↦ ?_⟩
   -- Near a point of the open strip `u` agrees with the stationary map `(s, t) ↦ u(0, t)`.
   have h0 : EqOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u) 0
       ((univ : Set ℝ) ×ˢ Ioo 0 1) := by
@@ -263,11 +291,8 @@ theorem lintegral_floerEnergyDensity_ne_zero (ω : SymplecticForm V)
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≠ 0 := by
   intro hE
   obtain ⟨s, t, hst⟩ := hns
-  have hstat := (ω.lintegral_floerEnergyDensity_eq_zero_iff hH hU hu hRU hJ hfloer).1 hE
-  -- The loops are periodic and agree with `u(0, ·)` on `[0, 1)`, so everywhere.
-  refine hst (congrFun ((hper s).eq_of_eqOn_Ico (hper 0) one_pos 0 fun t ht ↦ ?_) t)
-  rw [zero_add] at ht
-  exact hstat s t (Ico_subset_Icc_self ht)
+  exact hst (ω.apply_eq_apply_zero_of_lintegral_floerEnergyDensity_eq_zero
+    (contDiff_uncurry_cylindrical hH) hU hu hRU hJ hfloer hper hE s t)
 
 /-- **Translation-invariant Floer cylinders have zero energy.** Under the hypotheses of
 `TauCeti.SymplecticForm.lintegral_floerEnergyDensity_eq_zero_iff`, suppose that `u` has finite
@@ -310,7 +335,8 @@ theorem lintegral_floerEnergyDensity_eq_zero_of_periodic (ω : SymplecticForm V)
     (ne_top_of_le_ne_top hfin (lintegral_mono_set strip_Ioo_subset_Icc))
   exact (ω.lintegral_floerEnergyDensity_eq_zero_iff hH hU hu hRU hJ hfloer).2
     (eq_of_forall_floerEnergyDensity_eq_zero ω hU hu hRU hJ hfloer
-      (floerEnergyDensity_eq_zero_of_lintegral_eq_zero ω hH hU hu hRU hJ hfloer hE))
+      (floerEnergyDensity_eq_zero_of_lintegral_eq_zero ω (contDiff_uncurry_cylindrical hH) hU hu
+        hRU hJ hfloer hE))
 
 /-- **Translations act freely on nonstationary finite-energy Floer cylinders.** Under the
 hypotheses of `TauCeti.SymplecticForm.lintegral_floerEnergyDensity_eq_zero_iff`, if `u` has finite

@@ -64,6 +64,8 @@ and `N ^ j` maps the part of weight `w + j` isomorphically onto the part of weig
   filtrations with pure graded pieces to filtrations with pure graded pieces.
 * `TauCeti.WeilDeligneParameter.isPure_baseChange_iff`: purity is preserved and reflected by
   extension of the coefficient field.
+* `TauCeti.WeilDeligneParameter.HasPureGradedPieces.isGradedPure_of_forall_N_eq_zero`: if the
+  monodromy of every graded piece vanishes, a geometric Frobenius lift is pure on the graded pieces.
 * `TauCeti.WeilDeligneParameter.isPure_prod_iff`: a direct sum is pure of weight `w` exactly when
   both summands are.
 * `TauCeti.WeilDeligneParameter.map_N_weightPart_r_le`: the monodromy operator carries the part of
@@ -473,6 +475,16 @@ theorem HasPureGradedPieces.isMixed (h : D.HasPureGradedPieces Fil) (hFil : Mono
     exact ((h.isPure_gradedPiece i).isGradedPure hΦ).isMixed_of_isMonodromyFiltration
       (Module.End.isMonodromyFiltration_zero_monodromyFiltration
         (D.gradedPiece Fil h.le_comap_r h.le_comap_N i).isNilpotent_N)
+
+/-- If the monodromy of every graded piece of a filtration with pure graded pieces is zero, then a
+geometric Frobenius lift is itself pure of weight `i` on the graded piece of degree `i`. -/
+theorem HasPureGradedPieces.isGradedPure_of_forall_N_eq_zero (h : D.HasPureGradedPieces Fil)
+    (hN₀ : ∀ i, (D.gradedPiece Fil h.le_comap_r h.le_comap_N i).N = 0) {Φ : W}
+    (hΦ : deg Φ = Multiplicative.ofAdd (-1)) : IsGradedPure q 0 Fil (D.r Φ) where
+  le_comap := h.le_comap_r Φ
+  isPure i := by
+    rw [zero_add, ← gradedPiece_r_apply D Fil h.le_comap_r h.le_comap_N i Φ]
+    exact (isPure_iff_of_N_eq_zero (hN₀ i)).1 (h.isPure_gradedPiece i) Φ hΦ
 
 end HasPureGradedPieces
 

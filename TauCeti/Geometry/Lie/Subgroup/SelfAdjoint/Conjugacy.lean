@@ -49,6 +49,11 @@ maximality: the line through a trace-zero symmetric matrix is abelian, but misse
   above.
 * `Subgroup.IsMaximalAbelianSymmetric.smul`, `Subgroup.IsRegularElement.smul`: transport by the
   normalizer of `G`, for the first by its orthogonal elements.
+* `Subgroup.comp_orthogonalNormalizerRepresentation_mem_restrictedRoots_iff`: `N_K(𝔞)` permutes the
+  restricted roots; `Subgroup.IsRegularElement.orthogonalNormalizerRepresentation`: it permutes the
+  regular elements.
+* `Subgroup.forall_restrictedRoots_pos_orthogonalNormalizerRepresentation_iff`: if `k ∈ N_K(𝔞)`
+  keeps positive the restricted roots positive at `H₀`, it makes no other restricted root positive.
 * `Subgroup.IsMaximalAbelianSymmetric.exists_smul_mem`: `𝔭` is the union of the `K⁰`-conjugates
   of `𝔞`.
 * `Subgroup.IsMaximalAbelianSymmetric.exists_smul_eq`: two maximal abelian subspaces are
@@ -212,6 +217,76 @@ theorem IsRegularElement.smul (hH₀ : G.IsRegularElement 𝔞 H₀)
   obtain ⟨A, rfl⟩ := MulAction.surjective (ConjAct.toConjAct k) Z
   exact TauCeti.commute_smul_smul_iff.2 (hH₀.commute_of_commute A
     ((toConjAct_smul_mem_linearLieAlgebra_iff hk).1 hZ) (TauCeti.commute_smul_smul_iff.1 hc) H hH)
+
+/-! ### The action of `N_K(𝔞)` on `𝔞` -/
+
+/-- **`N_K(𝔞)` permutes the restricted roots**: `H ↦ μ (k * H * kᵀ)` is a restricted root if and
+only if `μ` is one. If `Z` is a root vector for `μ`, then `k⁻¹ * Z * k` is one for the other. -/
+@[simp↓]
+theorem comp_orthogonalNormalizerRepresentation_mem_restrictedRoots_iff
+    (k : G.orthogonalNormalizer 𝔞) {μ : Dual ℝ 𝔞} :
+    μ ∘ₗ G.orthogonalNormalizerRepresentation 𝔞 k ∈ G.restrictedRoots 𝔞 ↔
+      μ ∈ G.restrictedRoots 𝔞 := by
+  have key (k : G.orthogonalNormalizer 𝔞) {μ : Dual ℝ 𝔞} (hμ : μ ∈ G.restrictedRoots 𝔞) :
+      μ ∘ₗ G.orthogonalNormalizerRepresentation 𝔞 k ∈ G.restrictedRoots 𝔞 := by
+    obtain ⟨hμ0, Z, hZ, hZ0⟩ := mem_restrictedRoots_iff_exists.1 hμ
+    have hkG := (mem_orthogonalNormalizer.1 k.property).1
+    refine mem_restrictedRoots_iff_exists.2 ⟨fun h ↦ hμ0 ?_,
+      (ConjAct.toConjAct (k : GL m ℝ))⁻¹ • Z, mem_restrictedRootSpace.2 ⟨?_, fun H ↦ ?_⟩,
+      (smul_ne_zero_iff_ne _).2 hZ0⟩
+    · refine LinearMap.ext fun H ↦ ?_
+      have h1 := LinearMap.congr_fun h (G.orthogonalNormalizerRepresentation 𝔞 k⁻¹ H)
+      rwa [LinearMap.comp_apply, Representation.self_inv_apply] at h1
+    · rw [← ConjAct.toConjAct_inv]
+      exact (toConjAct_smul_mem_linearLieAlgebra_iff (inv_mem (le_normalizer hkG))).2
+        (mem_restrictedRootSpace.1 hZ).1
+    · have h1 := (mem_restrictedRootSpace.1 hZ).2 (G.orthogonalNormalizerRepresentation 𝔞 k H)
+      have h2 := congrArg ((ConjAct.toConjAct (k : GL m ℝ))⁻¹ • ·) h1
+      rw [coe_orthogonalNormalizerRepresentation_eq_smul] at h2
+      simp only [smul_sub, smul_mul', inv_smul_smul] at h2
+      rw [h2, LinearMap.comp_apply, smul_comm]
+  refine ⟨fun h ↦ ?_, key k⟩
+  convert key k⁻¹ h using 1
+  refine LinearMap.ext fun H ↦ ?_
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, Representation.self_inv_apply]
+
+/-- `N_K(𝔞)` permutes the regular elements of `𝔞`. -/
+theorem IsRegularElement.orthogonalNormalizerRepresentation {H₀ : 𝔞}
+    (hH₀ : G.IsRegularElement 𝔞 H₀) (k : G.orthogonalNormalizer 𝔞) :
+    G.IsRegularElement 𝔞 (G.orthogonalNormalizerRepresentation 𝔞 k H₀) := by
+  have h := hH₀.smul (le_normalizer (mem_orthogonalNormalizer.1 k.property).1)
+  rwa [smul_eq_of_mem_orthogonalNormalizer k.property,
+    ← coe_orthogonalNormalizerRepresentation_eq_smul] at h
+
+/-- If the restricted roots positive at `H₀` are positive at `k * H₀ * kᵀ` for a `k ∈ N_K(𝔞)`, then
+those positive at `k * H₀ * kᵀ` are positive at `H₀`, and conversely: `k` permutes the finitely many
+restricted roots. -/
+theorem forall_restrictedRoots_pos_orthogonalNormalizerRepresentation_iff
+    (k : G.orthogonalNormalizer 𝔞) (H₀ : 𝔞) :
+    (∀ μ ∈ G.restrictedRoots 𝔞, 0 < μ H₀ → 0 < μ (G.orthogonalNormalizerRepresentation 𝔞 k H₀)) ↔
+      ∀ μ ∈ G.restrictedRoots 𝔞, 0 < μ (G.orthogonalNormalizerRepresentation 𝔞 k H₀) →
+        0 < μ H₀ := by
+  have key (k : G.orthogonalNormalizer 𝔞) (H₀ : 𝔞) (h : ∀ μ ∈ G.restrictedRoots 𝔞, 0 < μ H₀ →
+      0 < μ (G.orthogonalNormalizerRepresentation 𝔞 k H₀)) (μ : Dual ℝ 𝔞)
+      (hμ : μ ∈ G.restrictedRoots 𝔞) (h0 : 0 < μ (G.orthogonalNormalizerRepresentation 𝔞 k H₀)) :
+      0 < μ H₀ := by
+    -- `ν ↦ ν ∘ k` is an injective map of the finite set of the roots positive at `H₀` to itself.
+    have hinj : Function.Injective fun ν : Dual ℝ 𝔞 ↦
+        ν ∘ₗ G.orthogonalNormalizerRepresentation 𝔞 k := fun ν ν' hν ↦ LinearMap.ext fun H ↦ by
+      have h1 := LinearMap.congr_fun hν (G.orthogonalNormalizerRepresentation 𝔞 k⁻¹ H)
+      simpa only [LinearMap.comp_apply, Representation.self_inv_apply] using h1
+    have hroot {ν : Dual ℝ 𝔞} (hν : ν ∈ G.restrictedRoots 𝔞) :=
+      (comp_orthogonalNormalizerRepresentation_mem_restrictedRoots_iff k).2 hν
+    have hfin : {ν ∈ G.restrictedRoots 𝔞 | 0 < ν H₀}.Finite :=
+      (G.finite_restrictedRoots 𝔞).subset (Set.sep_subset _ _)
+    -- So it is onto. If `μ` is positive at `k * H₀ * kᵀ`, then `μ ∘ k` is positive at `H₀`.
+    obtain ⟨ν, hν, hνμ⟩ := ((hfin.injOn_iff_bijOn_of_mapsTo fun ν hν ↦
+      ⟨hroot hν.1, h ν hν.1 hν.2⟩).1 hinj.injOn).surjOn ⟨hroot hμ, h0⟩
+    exact hinj hνμ ▸ hν.2
+  refine ⟨key k H₀, fun h ↦ ?_⟩
+  have h1 := key k⁻¹ (G.orthogonalNormalizerRepresentation 𝔞 k H₀)
+  rw [Representation.inv_self_apply] at h1
+  exact h1 h
 
 namespace IsMaximalAbelianSymmetric
 
