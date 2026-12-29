@@ -16,7 +16,10 @@ Let `k → R → S` be maps of commutative rings and let `δ` be a `k`-derivatio
 derivative along `δ` on the de Rham complex of `S` over `R` is `k`-linear, but not `R`-linear in
 general. This file constructs the map of complexes of `k`-modules given by the Lie derivative, and
 shows that two lifts of the same derivation give homotopic maps. The homotopy is the contraction
-with the difference of the two lifts.
+with the difference of the two lifts. Successive change-of-lift homotopies on the same relative
+de Rham complex compose to the direct homotopy (`Derivation.deRhamLieDerivHomotopy_trans`).
+Their components add by `Derivation.deRhamLieDerivHomotopy_hom_add`. In particular, the middle
+lift cancels on triple overlaps.
 
 ## Main definitions
 
@@ -86,5 +89,51 @@ theorem gradedCochainComplexXEquiv_deRhamLieDerivHomotopy_hom_apply
       contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R])) ε.liftKaehlerDifferential
         (gradedCochainComplexXEquiv p x : ExteriorAlgebra S Ω[S⁄R]) :=
   gradedCochainComplexXEquiv_gradedCochainComplexHomotopy_hom_apply _ _ _ _ _ _ _ p q hpq x
+
+/-- For three lifts on `S`, composing the homotopies for successive differences `ε` and `η`
+gives the homotopy for `ε + η`. On triple overlaps this expresses the cocycle identity for
+the differences of lifts in Katz, *Nilpotent connections and the monodromy theorem* (1970),
+§3.4, pp. 185–186, (3.4.5)–(3.4.12). -/
+@[simp]
+theorem deRhamLieDerivHomotopy_trans (P : Derivation k S S) {Q T : Derivation k S S}
+    {ε η : Derivation R S S}
+    (hP : ∀ r : R, KaehlerDifferential.D R S (P (algebraMap R S r)) = 0)
+    (hε : ∀ s, P s - Q s = ε s) (hη : ∀ s, Q s - T s = η s) :
+    (P.deRhamLieDerivHomotopy hP hε).trans
+      (Q.deRhamLieDerivHomotopy (D_algebraMap_eq_zero_of_sub_eq hP hε) hη) =
+    (P.deRhamLieDerivHomotopy (Q := T) (ε := ε + η) hP fun s ↦ by
+      rw [_root_.add_apply, ← hε, ← hη, sub_add_sub_cancel]) := by
+  apply Homotopy.ext
+  funext p q
+  rw [Homotopy.trans_hom]
+  by_cases h : (ComplexShape.up ℤ).Rel q p
+  · have hpq : p + -1 = q := by
+      rw [← (ComplexShape.up_Rel ℤ q p).mp h, add_neg_cancel_right]
+    ext x
+    apply (gradedCochainComplexXEquiv q).injective
+    apply Subtype.ext
+    simp only [ModuleCat.hom_add, LinearMap.add_apply, map_add, Submodule.coe_add,
+      gradedCochainComplexXEquiv_deRhamLieDerivHomotopy_hom_apply _ _ _ hpq]
+    have hadd : (ε + η).liftKaehlerDifferential =
+        ε.liftKaehlerDifferential + η.liftKaehlerDifferential := by
+      simpa only [KaehlerDifferential.linearMapEquivDerivation_symm_apply] using
+        map_add (KaehlerDifferential.linearMapEquivDerivation R S).symm ε η
+    rw [hadd, map_add, LinearMap.add_apply]
+  · simp only [Homotopy.zero _ p q h, zero_add]
+
+/-- For `P`, `Q` and `T` on `S`, the components for successive `R`-linear differences `ε` and
+`η` sum to the component for the direct difference `ε + η`. For the application to the cocycle
+of lift differences, see Katz (1970), §3.4, pp. 185–186, (3.4.5)–(3.4.12). -/
+@[simp]
+theorem deRhamLieDerivHomotopy_hom_add (P : Derivation k S S) {Q T : Derivation k S S}
+    {ε η : Derivation R S S}
+    (hP : ∀ r : R, KaehlerDifferential.D R S (P (algebraMap R S r)) = 0)
+    (hε : ∀ s, P s - Q s = ε s) (hη : ∀ s, Q s - T s = η s) (p q : ℤ) :
+    (P.deRhamLieDerivHomotopy hP hε).hom p q +
+      (Q.deRhamLieDerivHomotopy (D_algebraMap_eq_zero_of_sub_eq hP hε) hη).hom p q =
+    (P.deRhamLieDerivHomotopy (Q := T) (ε := ε + η) hP fun s ↦ by
+      rw [_root_.add_apply, ← hε, ← hη, sub_add_sub_cancel]).hom p q := by
+  simpa only [Homotopy.trans_hom] using
+    congrArg (fun H ↦ H.hom p q) (P.deRhamLieDerivHomotopy_trans hP hε hη)
 
 end Derivation
