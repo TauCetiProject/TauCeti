@@ -188,6 +188,27 @@ theorem rTensor_smul (a : A) (D : Derivation R A A) :
   | add x y hx hy => rw [map_add, map_add, hx, hy]
   | tmul a' b => simp
 
+section Ring
+
+variable {S R A : Type*} [CommRing S] [CommRing R] [CommRing A] [Algebra S R] [Algebra S A]
+  [Algebra R A] [IsScalarTower S R A] (B : Type*) [CommRing B] [Algebra S B]
+
+/-- Tensoring with the identity preserves negation of derivations. -/
+@[simp]
+theorem rTensor_neg (D : Derivation R A A) : (-D).rTensor (S := S) B = -D.rTensor B := by
+  ext x
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+  | tmul a b => simp [neg_tmul]
+
+/-- Tensoring with the identity preserves subtraction of derivations. -/
+@[simp]
+theorem rTensor_sub (D E : Derivation R A A) :
+    (D - E).rTensor (S := S) B = D.rTensor B - E.rTensor B := by
+  simp [sub_eq_add_neg]
+
+end Ring
+
 end RTensor
 
 section Ring

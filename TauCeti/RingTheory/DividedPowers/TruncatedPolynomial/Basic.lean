@@ -123,7 +123,7 @@ theorem factorial_mul_divMonomial (j : ℕ) :
 theorem divMonomial_zero : divMonomial W n 0 = 1 := by
   simp [divMonomial_def]
 
-theorem divMonomial_mul_left (hn : n ≠ 0) (m : ℕ) :
+theorem divMonomial_mul_eq_dpowGen (hn : n ≠ 0) (m : ℕ) :
     divMonomial W n (n * m) = dpowGen (Set.mem_singleton _) m := by
   simp [divMonomial_def, Nat.mul_div_cancel_left m (Nat.pos_of_ne_zero hn)]
 
@@ -270,7 +270,7 @@ theorem restrictScalars_filtration (p i : ℕ) : (filtration W n p i).restrictSc
     have h : (p : truncatedPDPreEnvelope W n) ^ (i - k) * dpowGen (Set.mem_singleton _) m =
         (p : W) ^ (i - k - (i - n * m / n)) •
           (p : W) ^ (i - n * m / n) • divMonomial W n (n * m) := by
-      rw [smul_smul, ← pow_add, Nat.sub_add_cancel hm', divMonomial_mul_left (NeZero.ne n),
+      rw [smul_smul, ← pow_add, Nat.sub_add_cancel hm', divMonomial_mul_eq_dpowGen (NeZero.ne n),
         Algebra.smul_def, map_pow, map_natCast]
     dsimp only
     rw [h]

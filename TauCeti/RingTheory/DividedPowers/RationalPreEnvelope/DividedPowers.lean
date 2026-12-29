@@ -124,28 +124,10 @@ theorem pdFiltration_singleton (x : T) (k : ℕ) :
     (dividedPowers T {x}).pdFiltration k =
       span (dpowGen (Set.mem_singleton x) '' Set.Ici k) := by
   have hx := Set.mem_singleton x
-  refine le_antisymm ?_ (span_le.2 ?_)
-  · rw [(dividedPowers T {x}).pdFiltration_le_iff_of_eq_span (pdIdeal_def T {x})]
-    intro l hl hk
-    -- a product of divided powers of total degree `N` is a multiple of `x ^ N / N !`, `N ≥ k`
-    suffices ∃ (N : ℕ) (c : rationalPDPreEnvelope T {x}), (l.map Prod.fst).sum ≤ N ∧
-        (l.map fun p ↦ (dividedPowers T {x}).dpow p.1 p.2).prod = c * dpowGen hx N by
-      obtain ⟨N, c, hN, h⟩ := this
-      exact h ▸ mul_mem_left _ _ (subset_span ⟨N, hk.trans hN, rfl⟩)
-    clear hk
-    induction l with
-    | nil => exact ⟨0, 1, by simp⟩
-    | cons p l ih =>
-      obtain ⟨N, c, hN, h⟩ := ih fun q hq ↦ hl q (List.mem_cons_of_mem _ hq)
-      obtain ⟨y, hy, m, hm, hp⟩ := hl p List.mem_cons_self
-      obtain rfl := Set.mem_singleton_iff.1 hy
-      refine ⟨p.1 * m + N, p.1.uniformBell m * c * (p.1 * m + N).choose (p.1 * m), ?_, ?_⟩
-      · simpa using add_le_add (Nat.le_mul_of_pos_right p.1 (Nat.pos_of_ne_zero hm)) hN
-      · rw [List.map_cons, List.prod_cons, h, ← hp, dividedPowers_dpow_dpowGen hy p.1 hm,
-          mul_mul_mul_comm, mul_dpowGen]
-        ring
-  · rintro _ ⟨m, hm, rfl⟩
-    rw [← dividedPowers_dpow_algebraMap hx]
-    exact (dividedPowers T {x}).dpow_mem_pdFiltration_of_le hm (algebraMap_mem_pdIdeal hx)
+  have h := (dividedPowers T {x}).pdFiltration_eq_span_of_eq_span_dpow
+    (algebraMap_mem_pdIdeal hx) (n := k)
+  simp only [dividedPowers_dpow_algebraMap hx] at h
+  refine h <| (pdIdeal_def T {x}).trans <| congrArg span <| Set.ext fun y ↦ ?_
+  simp [Nat.one_le_iff_ne_zero]
 
 end TauCeti.rationalPDPreEnvelope

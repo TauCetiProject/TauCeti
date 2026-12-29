@@ -95,7 +95,7 @@ theorem filtrationPart_antitone (j : ℕ) : Antitone (filtrationPart W n p · j)
   exact And.imp_left fun hx ↦ filtration_antitone p h hx
 
 /-- For `j ≥ i n`, step `i` contains the whole `W`-span of `z ^ j / ⌊j / n⌋!`. -/
-theorem filtrationPart_of_mul_le {i j : ℕ} (h : i * n ≤ j) :
+theorem filtrationPart_eq_span_of_mul_le {i j : ℕ} (h : i * n ≤ j) :
     filtrationPart W n p i j = W ∙ divMonomial W n j :=
   inf_eq_right.2 <| (span_singleton_le_iff_mem _ _).2 (divMonomial_mem_filtration h)
 
@@ -245,16 +245,16 @@ theorem gradedH1Map_bijective {i i' : ℕ} (h : i' ≤ i) {j : ℕ} (hj : i * n 
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
     rw [gradedH1Map_mk, Submodule.Quotient.mk_eq_zero] at hx
     obtain ⟨⟨z, hz⟩, hzx⟩ := hx
-    rw [filtrationPart_of_mul_le ((Nat.mul_le_mul_right n h).trans hj),
-      ← filtrationPart_of_mul_le hj] at hz
+    rw [filtrationPart_eq_span_of_mul_le ((Nat.mul_le_mul_right n h).trans hj),
+      ← filtrationPart_eq_span_of_mul_le hj] at hz
     exact (Submodule.Quotient.mk_eq_zero _).2 ⟨⟨z, hz⟩, Subtype.ext (by
       simpa only [coe_gradedDifferential, coe_inclusion] using congrArg Subtype.val hzx)⟩
   · intro y
     obtain ⟨⟨y, hy⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ y
     have hy' := hy
-    rw [filtrationPart_of_mul_le
+    rw [filtrationPart_eq_span_of_mul_le
         ((Nat.mul_le_mul_right n (Nat.sub_le_sub_right h 1)).trans hj'),
-      ← filtrationPart_of_mul_le hj'] at hy'
+      ← filtrationPart_eq_span_of_mul_le hj'] at hy'
     exact ⟨Submodule.Quotient.mk ⟨y, hy'⟩, by rw [gradedH1Map_mk, inclusion_apply]⟩
 
 section TorsionFree
