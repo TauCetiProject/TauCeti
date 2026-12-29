@@ -169,21 +169,9 @@ theorem _root_.HasFDerivAt.isLittleO_fderiv_toContinuousLinearMap₂'_sub
     (P : Matrix n n 𝕜) :
     (fun x ↦ fderiv 𝕜 (fun x ↦ P.toContinuousLinearMap₂' (x - x₀) (x - x₀)) x (f x) -
       (x - x₀) ⬝ᵥ (Aᵀ * P + P * A) *ᵥ (x - x₀)) =o[𝓝 x₀] fun x ↦ ‖x - x₀‖ ^ 2 := by
-  set B := P.toContinuousLinearMap₂'
-  have hg : (fun x ↦ ‖f x - A *ᵥ (x - x₀)‖) =o[𝓝 x₀] fun x ↦ ‖x - x₀‖ := by
-    simpa only [hf₀, sub_zero, LinearMap.coe_toContinuousLinearMap', mulVecLin_apply] using
-      hA.isLittleO.norm_norm
-  have h₁ := (B.isBoundedBilinearMap.isBigO_comp (l := 𝓝 x₀) (g := fun x ↦ x - x₀)
-    (h := fun x ↦ f x - A *ᵥ (x - x₀))).trans_isLittleO ((isBigO_refl _ _).mul_isLittleO hg)
-  have h₂ := (B.isBoundedBilinearMap.isBigO_comp (l := 𝓝 x₀) (g := fun x ↦ f x - A *ᵥ (x - x₀))
-    (h := fun x ↦ x - x₀)).trans_isLittleO (hg.mul_isBigO (isBigO_refl _ _))
-  refine (h₁.add h₂).congr (fun x ↦ ?_) fun x ↦ (sq _).symm
-  have hVd : HasFDerivAt (fun x ↦ B (x - x₀) (x - x₀)) (B.flip (x - x₀) + B (x - x₀)) x :=
-    (hasFDerivAt_comp_sub (f := fun z ↦ B z z) x₀).2 (B.hasFDerivAt_apply_self (x - x₀))
-  rw [hVd.fderiv, _root_.add_apply, ContinuousLinearMap.flip_apply,
-    ← toContinuousLinearMap₂'_mulVec_add]
-  simp only [map_sub, _root_.sub_apply]
-  ring
+  simpa only [LinearMap.coe_toContinuousLinearMap', mulVecLin_apply,
+    toContinuousLinearMap₂'_mulVec_add] using
+      hA.isLittleO_fderiv_apply_self_sub (B := P.toContinuousLinearMap₂') hf₀
 
 end ContinuousBilinearForm
 
