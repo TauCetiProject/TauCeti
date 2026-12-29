@@ -63,7 +63,7 @@ example (c : ℂ) :
       LinearMap.id_apply]
 
 /-- The trivial homomorphism has linear map zero. -/
-example : (AbelianScheme.analyticHomEquiv (1 : AbelianScheme.AnalyticHom A B)).val = 0 :=
-  (AbelianScheme.eq_analyticHomEquiv _ fun v ↦ by simp).symm
+example : (AbelianScheme.analyticHomEquiv (1 : AbelianScheme.AnalyticHom A B)).val = 0 := by
+  simp
 
 end TauCeti.Examples.AbelianScheme

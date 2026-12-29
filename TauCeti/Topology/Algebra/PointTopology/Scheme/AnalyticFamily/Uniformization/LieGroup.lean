@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Uniformization.Tangent
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Fiber.Basic
 
 /-!
 # The complex Lie group of a uniformised group scheme
@@ -60,7 +61,7 @@ variable (n) in
 /-- **A uniformisation of the complex points is a local biholomorphism** `V → A(ℂ)`. -/
 theorem isLocalDiffeomorph (h : IsUniformization e) :
     IsLocalDiffeomorph 𝓘(ℂ, V) 𝓘(ℂ, Fin n → ℂ) ω fun v ↦ (e v).toMul := fun v ↦
-  have : FiniteDimensional ℂ V := (h.tangentEquiv n).symm.toLinearEquiv.finiteDimensional
+  have : FiniteDimensional ℂ V := h.finiteDimensional n
   have : CompleteSpace V := FiniteDimensional.completeSpace ℂ V
   isLocalDiffeomorphAt_of_injective_mfderiv h.contMDiff.contMDiffOn isOpen_univ (Set.mem_univ v)
     BoundarylessManifold.isInteriorPoint (by simp) (h.injective_mfderiv v)
@@ -70,6 +71,14 @@ theorem isLocalDiffeomorph (h : IsUniformization e) :
 private theorem surjective_toMul (h : IsUniformization e) :
     Function.Surjective fun v ↦ (e v).toMul :=
   Additive.toMul.surjective.comp h.surjective
+
+omit [NormedSpace ℂ V] in
+/-- Two vectors have the same image under `e` exactly when they have the same class modulo
+`ker e`. -/
+private theorem toMul_eq_iff_quotientMk_eq (v w : V) :
+    (e v).toMul = (e w).toMul ↔ (v : V ⧸ e.ker) = w :=
+  Additive.toMul.injective.eq_iff.trans
+    (e.sub_mem_ker_iff.symm.trans QuotientAddGroup.eq_iff_sub_mem.symm)
 
 /-! ### The complex points as a complex torus -/
 
@@ -84,34 +93,30 @@ quotient has the complex structure for which `V → V / ker e` is a local biholo
 kernel is discrete by `IsUniformization.discreteTopology_ker`. -/
 noncomputable def quotientKerDiffeomorph (h : IsUniformization e) :
     (V ⧸ e.ker) ≃ₘ^ω⟮𝓘(ℂ, V), 𝓘(ℂ, Fin n → ℂ)⟯ Points (R := ℂ) A.hom :=
-  have : FiniteDimensional ℂ V := (h.tangentEquiv n).symm.toLinearEquiv.finiteDimensional
-  { toEquiv := h.quotientKerEquiv.toEquiv.trans Additive.toMul
-    contMDiff_toFun := (e.ker.contMDiff_quotient_iff (I := 𝓘(ℂ, V)) (n := ω) le_rfl _).2 <|
-      h.contMDiff.congr fun v ↦ congrArg Additive.toMul (h.quotientKerEquiv_mk v)
-    contMDiff_invFun :=
-      ((h.isLocalDiffeomorph n).contMDiff_comp_iff h.surjective_toMul le_rfl).1 <|
-        (e.ker.isLocalDiffeomorph_quotientMk (I := 𝓘(ℂ, V)) (n := ω)).contMDiff.congr fun v ↦
-          h.quotientKerEquiv.symm_apply_eq.2 (h.quotientKerEquiv_mk v).symm }
-
-/-- The biholomorphism `V / ker e ≃ A(ℂ)` is the isomorphism of topological groups
-`IsUniformization.quotientKerEquiv`; in particular it is a homomorphism. -/
-theorem quotientKerDiffeomorph_apply [FiniteDimensional ℂ V] (h : IsUniformization e)
-    (x : V ⧸ e.ker) :
-    h.quotientKerDiffeomorph n x = (h.quotientKerEquiv x).toMul :=
-  (rfl)
+  IsLocalDiffeomorph.diffeomorphOfSameFibers QuotientAddGroup.mk_surjective
+    toMul_eq_iff_quotientMk_eq h.surjective_toMul
+    (e.ker.isLocalDiffeomorph_quotientMk (I := 𝓘(ℂ, V)) (n := ω)) (h.isLocalDiffeomorph n)
 
 /-- The biholomorphism `V / ker e ≃ A(ℂ)` sends the class of `v` to `e v`. -/
 @[simp]
 theorem quotientKerDiffeomorph_mk (h : IsUniformization e) (v : V) :
-    h.quotientKerDiffeomorph n (QuotientAddGroup.mk v) = (e v).toMul := by
-  have : FiniteDimensional ℂ V := (h.tangentEquiv n).symm.toLinearEquiv.finiteDimensional
-  rw [quotientKerDiffeomorph_apply, quotientKerEquiv_mk]
+    h.quotientKerDiffeomorph n (QuotientAddGroup.mk v) = (e v).toMul :=
+  IsLocalDiffeomorph.diffeomorphOfSameFibers_apply _ _ _ _ _ v
 
 /-- The inverse of the biholomorphism `V / ker e ≃ A(ℂ)` sends `e v` to the class of `v`. -/
 @[simp]
 theorem quotientKerDiffeomorph_symm_apply (h : IsUniformization e) (v : V) :
-    (h.quotientKerDiffeomorph n).symm (e v).toMul = QuotientAddGroup.mk v := by
-  rw [← h.quotientKerDiffeomorph_mk (n := n), Diffeomorph.symm_apply_apply]
+    (h.quotientKerDiffeomorph n).symm (e v).toMul = QuotientAddGroup.mk v :=
+  IsLocalDiffeomorph.diffeomorphOfSameFibers_symm_apply _ _ _ _ _ v
+
+/-- The biholomorphism `V / ker e ≃ A(ℂ)` is the isomorphism of topological groups
+`IsUniformization.quotientKerEquiv`; in particular it is a homomorphism. The space `V` is
+finite-dimensional by `IsUniformization.finiteDimensional`. -/
+theorem quotientKerDiffeomorph_apply [FiniteDimensional ℂ V] (h : IsUniformization e)
+    (x : V ⧸ e.ker) :
+    h.quotientKerDiffeomorph n x = (h.quotientKerEquiv x).toMul := by
+  obtain ⟨v, rfl⟩ := QuotientAddGroup.mk_surjective x
+  rw [quotientKerDiffeomorph_mk, quotientKerEquiv_mk]
 
 end Torus
 
@@ -180,7 +185,7 @@ noncomputable def analyticHomEquiv (h : IsUniformization e) (h' : IsUniformizati
   invFun F :=
     { toMonoidHom := MonoidHom.toAdditive.symm (h.homOfLinearMap F.val F.property)
       contMDiff_toFun := by
-        have : FiniteDimensional ℂ V := (h.tangentEquiv n).symm.toLinearEquiv.finiteDimensional
+        have : FiniteDimensional ℂ V := h.finiteDimensional n
         refine ((h.isLocalDiffeomorph n).contMDiff_comp_iff h.surjective_toMul le_rfl).1 ?_
         exact (h'.contMDiff.comp F.val.toContinuousLinearMap.contMDiff).congr fun v ↦
           congrArg Additive.toMul (h.homOfLinearMap_apply F.val F.property v) }

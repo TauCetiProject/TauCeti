@@ -149,6 +149,12 @@ theorem tangentEquiv_apply (h : IsUniformization e) (v : V) :
   (rfl)
 
 /-- A space that uniformises the complex points of a group scheme smooth of relative dimension `n`
+is finite-dimensional. -/
+theorem finiteDimensional (n : ℕ) [SmoothOfRelativeDimension n A.hom] (h : IsUniformization e) :
+    FiniteDimensional ℂ V :=
+  (h.tangentEquiv n).symm.toLinearEquiv.finiteDimensional
+
+/-- A space that uniformises the complex points of a group scheme smooth of relative dimension `n`
 has dimension `n`. -/
 theorem finrank_eq_of_smoothOfRelativeDimension (h : IsUniformization e) : finrank ℂ V = n :=
   -- The tangent space at `1` is the model space `ℂⁿ`.
@@ -240,6 +246,13 @@ theorem analyticLift_id (h : IsUniformization e) :
       (Points (R := ℂ) A.hom) (Points (R := ℂ) A.hom)) = LinearMap.id :=
   (h.eq_analyticLift h _ fun v ↦ by simp).symm
 
+/-- The linear lift of the trivial homomorphism is zero. -/
+@[simp]
+theorem analyticLift_one (h : IsUniformization e) (h' : IsUniformization e') :
+    h.analyticLift h' (1 : ContMDiffMonoidMorphism 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin m → ℂ) ω
+      (Points (R := ℂ) A.hom) (Points (R := ℂ) B.hom)) = 0 :=
+  (h.eq_analyticLift h' _ fun v ↦ by simp).symm
+
 /-- The linear lift of a composite is the composite of the linear lifts. -/
 theorem analyticLift_comp {C : Over (Spec (.of ℂ))} [GrpObj C] {r : ℕ}
     [SmoothOfRelativeDimension r C.hom] {V'' : Type*} [NormedAddCommGroup V'']
@@ -277,7 +290,7 @@ theorem tangentEquiv_analyticLift (h : IsUniformization e) (h' : IsUniformizatio
       (Points (R := ℂ) B.hom)) (v : V) :
     h'.tangentEquiv m (h.analyticLift h' γ v) =
       mfderiv 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin m → ℂ) γ 1 (h.tangentEquiv n v) := by
-  have : FiniteDimensional ℂ V := (h.tangentEquiv n).symm.toLinearEquiv.finiteDimensional
+  have : FiniteDimensional ℂ V := h.finiteDimensional n
   have hF : HasMFDerivAt 𝓘(ℂ, V) 𝓘(ℂ, V') (h.analyticLift h' γ) 0
       (h.analyticLift h' γ).toContinuousLinearMap :=
     (h.analyticLift h' γ).toContinuousLinearMap.hasFDerivAt.hasMFDerivAt
