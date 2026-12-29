@@ -91,7 +91,8 @@ private theorem integral_comp_centredTriangle (α : Triple V) (g : ℝ → ℝ) 
   have hlaw := hasLaw_indicator_one_bernoulliMeasure (M := ℝ) (P := G(V, p))
     (MeasurableSet.of_discrete (s := A)).nullMeasurableSet
   rw [hA] at hlaw
-  exact hlaw.integral_comp (f := fun x ↦ g (x - ((p ^ 3 : I) : ℝ)))
+  simp only [centredTriangle, Set.Icc.coe_pow]
+  exact hlaw.integral_comp (f := fun x ↦ g (x - (p : ℝ) ^ 3))
     (integrable_bernoulliMeasure _ _ _ _).aestronglyMeasurable
 
 /-- The triangle indicators are centred. -/

@@ -204,8 +204,7 @@ theorem wassersteinEDist_le_isolatedCountBound [Nontrivial V] (hp₀ : 0 < (p : 
 /-- Decimal bounds on `isolatedCountBound n (1 / 2)`, from the exact values of `μ`, `s²`, `V₁` and
 of the last factor, and decimal bounds on the two square roots `s` and `√(V₁ + s²)`. -/
 private theorem isolatedCountBound_half_mem_Ioo {n : ℕ} {m v w E slo shi tlo thi : ℝ}
-    (hn : 0 < n) (hm₀ : 0 < m) (hv₀ : 0 < v) (hE₀ : 0 < E) (hslo : 0 < slo) (htlo : 0 < tlo)
-    (hshi : 0 < shi) (hthi : 0 < thi)
+    (hm₀ : 0 < m) (hE₀ : 0 < E) (hslo : 0 < slo) (htlo : 0 < tlo) (hshi : 0 < shi) (hthi : 0 < thi)
     (hm : n * (1 - 1 / 2 : ℝ) ^ (n - 1) = m)
     (hv : m * (1 + (n * (1 / 2) - 1) * (1 - 1 / 2 : ℝ) ^ (n - 2)) = v)
     (hw : n * ((n - 1) * (1 / 2) * (1 - 1 / 2 : ℝ) ^ (n - 2)) *
@@ -221,6 +220,10 @@ private theorem isolatedCountBound_half_mem_Ioo {n : ℕ} {m v w E slo shi tlo t
     isolatedCountBound n (1 / 2) ∈
       Set.Ioo (m / v * 0.797884 * (1.414213 / n) * tlo + m / (v * shi) * E)
         (m / v * 0.797885 * (1.414214 / n) * thi + m / (v * slo) * E) := by
+  have hn : 0 < n := by
+    refine Nat.pos_of_ne_zero fun h ↦ hm₀.ne ?_
+    rw [← hm, h, Nat.cast_zero, zero_mul]
+  have hv₀ : 0 < v := (sq_nonneg slo).trans_lt h₁
   have hs₁ : slo < √v := lt_sqrt_of_sq_lt h₁
   have hs₂ : √v < shi := (sqrt_lt' hshi).2 h₂
   have ht₁ : tlo < √(w + v) := lt_sqrt_of_sq_lt h₃
@@ -238,20 +241,20 @@ private theorem isolatedCountBound_half_mem_Ioo {n : ℕ} {m v w E slo shi tlo t
 theorem isolatedCountBound_six_mem_Ioo : isolatedCountBound 6 (1 / 2) ∈ Set.Ioo 3.04 3.05 := by
   refine Set.Ioo_subset_Ioo ?_ ?_ (isolatedCountBound_half_mem_Ioo (m := 3 / 16) (v := 27 / 128)
     (w := 135 / 128) (E := 189 / 128) (slo := 0.4592) (shi := 0.4593) (tlo := 1.12) (thi := 1.13)
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_) <;> norm_num
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_) <;> norm_num
 
 /-- At `n = 10`, `p = 1/2` the bound is about `7.40`. -/
 theorem isolatedCountBound_ten_mem_Ioo : isolatedCountBound 10 (1 / 2) ∈ Set.Ioo 7.40 7.41 := by
   refine Set.Ioo_subset_Ioo ?_ ?_ (isolatedCountBound_half_mem_Ioo (m := 5 / 256)
     (v := 325 / 16384) (w := 3105 / 16384) (E := 17225 / 16384) (slo := 0.14084) (shi := 0.140842)
     (tlo := 0.4575) (thi := 0.4576)
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_) <;> norm_num
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_) <;> norm_num
 
 /-- At `n = 20`, `p = 1/2` the bound is about `162`. -/
 theorem isolatedCountBound_twenty_mem_Ioo : isolatedCountBound 20 (1 / 2) ∈ Set.Ioo 161.9 162 := by
   refine Set.Ioo_subset_Ioo ?_ ?_ (isolatedCountBound_half_mem_Ioo (m := 5 / 131072)
     (v := 1310765 / 34359738368) (w := 24916505 / 34359738368) (E := 68726816939 / 68719476736)
     (slo := 0.0061764) (shi := 0.0061765) (tlo := 0.0276) (thi := 0.0277)
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_) <;> norm_num
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_) <;> norm_num
 
 end TauCeti.Examples.SteinIsolatedCount
