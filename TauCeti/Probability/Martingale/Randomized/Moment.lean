@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.Difference.OnCover
-import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.OnCover.SimpleApproximation
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
+import TauCeti.Topology.Instances.ENNReal.Approximation
 
 /-!
 # Finite-test transfer for pointwise moments

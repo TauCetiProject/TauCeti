@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Constructions.UnreducedSuspension.Basic
+public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
+import TauCeti.AlgebraicTopology.FundamentalGroup.VanKampen.Basic
 import TauCeti.Topology.UnitInterval.Contractible
 import TauCeti.Topology.UnitInterval.Half
 import Mathlib.Topology.Algebra.Algebra
@@ -27,6 +29,7 @@ suspension, are computed. This file provides what such computations use.
   its vertex, and the reversal of the suspension exchanges the two cones.
 * The intersection of the two cones is the cylinder `X × (0, 1)`, so it is homotopy equivalent to
   `X`, embedded at height `1 / 2`.
+* So by the Seifert–van Kampen theorem the suspension of a path-connected space is simply connected.
 
 ## Main declarations
 
@@ -38,6 +41,7 @@ suspension, are computed. This file provides what such computations use.
 * The `ContractibleSpace` instances on the two cones.
 * `TauCeti.UnreducedSuspension.interConesHomeomorph`,
   `TauCeti.UnreducedSuspension.interConesHomotopyEquiv`: the intersection of the cones.
+* The `SimplyConnectedSpace` instance on the suspension of a path-connected space.
 
 ## References
 
@@ -251,5 +255,14 @@ theorem interConesHomotopyEquiv_symm_mk (p : X × I) (hp : mk X p ∈ lowerCone 
     (interConesHomotopyEquiv X).symm ⟨mk X p, hp⟩ = p.1 := by
   simp [interConesHomotopyEquiv, ContinuousMap.HomotopyEquiv.symm_trans,
     ContinuousMap.HomotopyEquiv.trans_apply, ← Homeomorph.symm_toHomotopyEquiv]
+
+/-- **The unreduced suspension of a path-connected space is simply connected**: it is the union of
+two contractible open sets with path-connected intersection. -/
+instance [PathConnectedSpace X] : SimplyConnectedSpace (UnreducedSuspension X) :=
+  have : PathConnectedSpace ↥(lowerCone X ∩ upperCone X) :=
+    (interConesHomotopyEquiv X).pathConnectedSpace
+  simplyConnectedSpace_of_interior_union (A := lowerCone X) (B := upperCone X)
+    (by rw [isOpen_lowerCone.interior_eq, isOpen_upperCone.interior_eq, lowerCone_union_upperCone])
+    (isPathConnected_iff_pathConnectedSpace.2 this)
 
 end TauCeti.UnreducedSuspension

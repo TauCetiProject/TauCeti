@@ -384,6 +384,19 @@ theorem sum_hahn_mul_hahn_self {N n : ℕ} (hn : n ≤ N) {α : ℝ}
     _ = _ := key
     _ = _ := by field_simp
 
+/-- The squared norm of `Q_n`, `n ≤ N`, does not vanish if `(α + 1)_n`, `(β + 1)_n`,
+`(n + α + β + 1)_n` and `(2n + α + β + 2)_{N-n}` do not. -/
+theorem sum_hahn_mul_hahn_self_ne_zero {N n : ℕ} (hn : n ≤ N) {α β : ℝ}
+    (hα : (ascPochhammer ℝ n).eval (α + 1) ≠ 0) (hβ : (ascPochhammer ℝ n).eval (β + 1) ≠ 0)
+    (h₁ : (ascPochhammer ℝ n).eval (n + α + β + 1) ≠ 0)
+    (h₂ : (ascPochhammer ℝ (N - n)).eval (2 * n + α + β + 2) ≠ 0) :
+    ∑ x ∈ range (N + 1),
+        (ascPochhammer ℝ x).eval (α + 1) * (ascPochhammer ℝ (N - x)).eval (β + 1) /
+          (x.factorial * (N - x).factorial) * hahn N n α β x * hahn N n α β x ≠ 0 := by
+  rw [sum_hahn_mul_hahn_self hn hα]
+  have hN := ascPochhammer_eval_neg_natCast_ne_zero (R := ℝ) hn
+  simp [h₁, h₂, hα, hβ, hN, Nat.factorial_ne_zero]
+
 /-- **Orthogonality of the Hahn polynomials** (DLMF Table 18.19.1; Vilenkin–Klimyk, §8.5.1
 (6)–(7)), multiplied through by `2n + α + β + 1`: for real `α`, `β` with `(α + 1)ₙ ≠ 0` and
 `(α + 1)ₘ ≠ 0`, and the weight `(α + 1)ₓ (β + 1)_{N-x} / (x! (N - x)!)` on `{0, …, N}`. For

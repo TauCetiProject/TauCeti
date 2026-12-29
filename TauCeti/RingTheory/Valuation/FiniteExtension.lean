@@ -10,20 +10,25 @@ import Mathlib.RingTheory.DedekindDomain.IntegralClosure
 import Mathlib.RingTheory.Localization.Finiteness
 import Mathlib.RingTheory.Valuation.Algebraic
 import Mathlib.RingTheory.Valuation.LocalSubring
+import TauCeti.RingTheory.Valuation.AlgebraicExtension
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Field extensions with an integral or finite extension of valuation subrings
 
 Let `w` be a valuation on a field `L` extending a valuation `v` on a subfield `K`. If the valuation
 subring of `w` is integral over that of `v`, it is the integral closure of the latter in `L`. So it
-depends only on `v`, and `w` is invariant under every `K`-automorphism of `L`. If the extension of
-valuation subrings is finite, then so is `L / K`; the proof passes to the fraction fields using
-integrality and localization.
+depends only on `v`, and `w` is invariant under every `K`-automorphism of `L`. Every valuation on an
+extension of `L` that extends `v` therefore extends `w`. If the extension of valuation subrings is
+finite, then so is `L / K`; the proof passes to the fraction fields using integrality and
+localization.
 
 ## Main results
 
 * `Valuation.HasExtension.comap_algEquiv_eq`: `w ∘ σ = w` for `σ ∈ Gal(L/K)` if the extension of
   valuation subrings is integral.
+* `Valuation.HasExtension.of_isIntegral_valuationSubring`: a valuation on an extension of `L`
+  that extends `v` extends `w`, if the extension of valuation subrings is integral.
 * `Valuation.moduleFinite_of_moduleFinite_valuationSubring`: `L / K` is finite if the extension of
   valuation subrings is.
 -/
@@ -61,6 +66,26 @@ theorem comap_algEquiv_eq (σ : L ≃ₐ[K] L) : w.comap (σ : L →+* L) = w :=
   have hx : w (σ (x ^ n)) = w (σ (algebraMap K L r)) := hσ.eq_iff.2 (by rw [map_pow, hr])
   rw [σ.commutes, ← hr, map_pow, map_pow] at hx
   exact (pow_left_inj₀ zero_le zero_le hn.ne').1 hx
+
+/-- **Extending an integral extension.** Let `w` be an extension of `v` to `L` whose valuation
+subring is integral over that of `v`. A valuation `u` on an extension `M` of `L` that extends `v`
+also extends `w`. -/
+theorem of_isIntegral_valuationSubring {M Θ : Type*} [Field M] [LinearOrderedCommGroupWithZero Θ]
+    [Algebra L M] [Algebra K M] [IsScalarTower K L M] (u : Valuation M Θ) [v.HasExtension u] :
+    w.HasExtension u := by
+  have : Algebra.IsAlgebraic K L :=
+    isAlgebraic_of_isFractionRing v.valuationSubring w.valuationSubring K L
+  -- The valuation subring of `w` is contained in that of `u`, and both restrict to that of `v`.
+  have hu : (u.comap (algebraMap L M)).valuationSubring.comap (algebraMap K L) =
+      v.valuationSubring := by
+    rw [valuationSubring_comap, ValuationSubring.comap_comap_algebraMap,
+      comap_valuationSubring_eq v u]
+  have hle : w.valuationSubring ≤ (u.comap (algebraMap L M)).valuationSubring := fun x hx ↦
+    (ValuationSubring.isIntegral_iff_forall_comap_le _).1
+      ((Algebra.IsIntegral.isIntegral (R := v.valuationSubring)
+        (⟨x, hx⟩ : w.valuationSubring)).algebraMap (B := L)) _ hu.ge
+  exact ⟨(isEquiv_iff_valuationSubring _ _).2 (ValuationSubring.eq_of_le_of_comap_eq (K := K) hle
+    ((comap_valuationSubring_eq v w).trans hu.symm))⟩
 
 end HasExtension
 

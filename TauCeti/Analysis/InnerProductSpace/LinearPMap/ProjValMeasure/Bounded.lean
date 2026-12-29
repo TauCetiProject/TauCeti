@@ -6,13 +6,18 @@ Authors: Jon Crall, Claude Opus 5, OpenAI gpt-6.1-sol
 module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Basic
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.Reducing
+import TauCeti.Analysis.Normed.Operator.LinearPMap.ClosedGraph
 
 /-!
 # Bounded spectral multipliers of a self-adjoint partial operator
 
 A bounded symbol whose product with the real coordinate is also bounded has spectral integral
 in the operator domain. On that vector the operator acts by multiplying the symbol by the
-coordinate. This gives bounded spectral cuts and the inverse across a vector spectral gap.
+coordinate. This gives bounded spectral cuts and the inverse across a vector spectral gap. In
+particular, for a bounded measurable set `B`, the range of `P_A(B)` lies in the operator domain,
+and the reduced restriction of `A` to that range agrees with an everywhere-defined bounded
+self-adjoint operator.
 
 ## Provenance
 
@@ -157,6 +162,36 @@ theorem _root_.IsSelfAdjoint.mem_graph_spectralCut (hA : IsSelfAdjoint A) (B : S
   have h := hA.mem_graph_integral_spectralPVM f g hfg x
   simpa only [g, f, _root_.map_add, _root_.map_smul, _root_.add_apply, _root_.smul_apply,
     ProjValMeasure.integral_indicator, spectralCut] using h
+
+/-- The spectral range of a bounded measurable set lies in the domain of a self-adjoint
+operator. -/
+theorem _root_.IsSelfAdjoint.range_spectralPVM_proj_le_domain (hA : IsSelfAdjoint A)
+    {B : Set ℝ} (hB : MeasurableSet B) (hBdd : Bornology.IsBounded B) :
+    ((A.spectralPVM hA).proj B hB).range ≤ A.domain := by
+  obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 hBdd
+  have hcr : ∀ s ∈ B, |s - 0| ≤ max R 0 := fun s hs ↦ by
+    simpa [Real.norm_eq_abs] using (hR s hs).trans (le_max_left R 0)
+  rintro x ⟨y, rfl⟩
+  have h := hA.mem_graph_spectralCut B hB 0 (max R 0) (le_max_right R 0) hcr y
+  exact mem_domain_of_mem_graph h
+
+/-- The reduced restriction of a self-adjoint operator to the spectral range of a bounded
+measurable set is realised as a bounded self-adjoint operator on that range. -/
+theorem _root_.IsSelfAdjoint.exists_isSelfAdjoint_toPMap_top_eq_restrict_range_spectralPVM_proj
+    (hA : IsSelfAdjoint A) {B : Set ℝ} (hB : MeasurableSet B) (hBdd : Bornology.IsBounded B) :
+    ∃ T : ((A.spectralPVM hA).proj B hB).range →L[ℂ] ((A.spectralPVM hA).proj B hB).range,
+      IsSelfAdjoint T ∧
+        (T : ((A.spectralPVM hA).proj B hB).range →ₗ[ℂ]
+          ((A.spectralPVM hA).proj B hB).range).toPMap ⊤ =
+        A.restrict (hA.isReducing_range_spectralPVM_proj B hB).isInvariant.apply_mem := by
+  have hR := hA.isReducing_range_spectralPVM_proj B hB
+  have hSA := hR.isSelfAdjoint_restrict hA
+  have hdom : (A.restrict hR.isInvariant.apply_mem).domain = ⊤ :=
+    (restrict_domain_eq_top_iff hR.isInvariant.apply_mem).2
+      (hA.range_spectralPVM_proj_le_domain hB hBdd)
+  obtain ⟨T, hTeq⟩ := hSA.isClosed.exists_continuousLinearMap_eq_toPMap_of_domain_eq_top hdom
+  exact ⟨T, hR.isInvariant.isSelfAdjoint_of_toPMap_top_eq_restrict hA.isFormalAdjoint hTeq.symm,
+    hTeq.symm⟩
 
 private def reciprocalSymbol (δ : ℝ) (hδ : 0 < δ) : BoundedBorelFunction ℝ :=
   BoundedBorelFunction.ofFunction (fun s => if δ ≤ |s| then (s : ℂ)⁻¹ else 0)

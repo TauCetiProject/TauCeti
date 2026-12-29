@@ -39,9 +39,9 @@ of the measure, it is `0 < ε ≤ ε₀` for
 `ε₀ = meyersGain n (A (1 + K²) (1 + θ⁻¹))`
 
 (`TauCeti.PDE.meyersGain`), the gain of Meyers' estimate up to the boundary
-(`TauCeti.PDE.exists_setLAverage_enorm_indicator_gradient_rpow_le_divergence`). It is positive,
-and it decreases as `K ≥ 0` grows and as `θ` decreases (`TauCeti.PDE.meyersGain_antitoneOn`). The
-constants `C` below depend only on `n`, `K`, `θ` and `ε`.
+(`TauCeti.PDE.exists_setLAverage_enorm_indicator_gradient_rpow_le_divergence`). It is positive
+for `n ≥ 1`, and it decreases as `K ≥ 0` grows and as `θ` decreases
+(`TauCeti.PDE.meyersGain_antitoneOn`). The constants `C` below depend only on `n`, `K`, `θ` and `ε`.
 
 * **Above `2`.** For `0 < ε ≤ ε₀`,
 
@@ -166,7 +166,7 @@ namespace PDE
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpace ℝ ι)}
   [mu.IsAddHaarMeasure]
 
-/-- **Meyers' global estimate above `2`.** Let `n ≥ 1` be the dimension, let `K` bound the
+/-- **Meyers' global estimate above `2`.** Let `n` be the dimension, let `K` bound the
 ellipticity ratio and let `θ > 0`. There is a constant `A`, depending only on `n` and the
 normalization of `mu`, and for each `0 < ε ≤ meyersGain n (A (1 + K²) (1 + θ⁻¹))` a constant `C`,
 depending only on `n`, `K`, `θ` and `ε`, with the following property. Let `a` be measurable and
@@ -178,7 +178,7 @@ of `Ω` has density at least `θ` at its points up to a scale `r₀ > 0`:
 `∫_Ω ‖∇u‖^(2+ε) ≤ C (|B_{r₀}|^(-ε/2) (∫_Ω (‖F‖/λ)²)^((2+ε)/2) + ∫_Ω (‖F‖/λ)^(2+ε))`,
 
 where `B_{r₀}` is a ball of radius `r₀`. No boundedness of `Ω` is assumed. -/
-theorem exists_lintegral_enorm_gradient_rpow_le_divergence [Nonempty ι] :
+theorem exists_lintegral_enorm_gradient_rpow_le_divergence :
     ∃ A : ℝ≥0, ∀ (K : ℝ) {θ : ℝ}, 0 < θ → ∀ ε : ℝ, 0 < ε →
       ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + K ^ 2) * (1 + θ⁻¹)) → ∃ C : ℝ≥0,
       ∀ {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
@@ -238,7 +238,7 @@ the dimension, `K`, `θ` and `ε`, with the following property. Under the hypoth
 
 where `B_{r₀}` is a ball of radius `r₀`. The bound is finite when `Ω` has finite measure and
 `F ∈ L^{2+ε}(Ω)`. -/
-theorem exists_eLpNorm_gradient_le_divergence [Nonempty ι] :
+theorem exists_eLpNorm_gradient_le_divergence :
     ∃ A : ℝ≥0, ∀ (K : ℝ) {θ : ℝ}, 0 < θ → ∀ ε : ℝ, 0 < ε →
       ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + K ^ 2) * (1 + θ⁻¹)) → ∃ C : ℝ≥0,
       ∀ {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
@@ -818,7 +818,7 @@ density at least `θ` at its points up to a scale `r₀ > 0`: `θ |B(z, r)| ≤ 
 where `B_{r₀}` is a ball of radius `r₀`. The exponents `p` fill `[(2+ε₀)/(1+ε₀), 2)`. The test
 functions include `C_c^∞(Ω)`, and every `u ∈ H¹₀(Ω)` solving the equation against all of `H¹₀(Ω)`
 is such a solution (`TauCeti.W1p0.ofExponentLEL`). -/
-theorem exists_eLpNorm_gradient_conjExponent_le_divergence [Nonempty ι] :
+theorem exists_eLpNorm_gradient_conjExponent_le_divergence :
     ∃ A : ℝ≥0, ∀ (K : ℝ) {θ : ℝ}, 0 < θ → ∀ ε : ℝ, 0 < ε →
       ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + K ^ 2) * (1 + θ⁻¹)) → ∃ C : ℝ≥0,
       ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] [p.HolderConjugate (ENNReal.ofReal (2 + ε))]
@@ -838,6 +838,9 @@ theorem exists_eLpNorm_gradient_conjExponent_le_divergence [Nonempty ι] :
       eLpNorm (W1p.gradient (u : W1p mu Omega p)) p (mu.restrict Omega) ≤
         (C * (1 + (mu Omega / mu (ball 0 r₀)) ^ (ε / 2))) ^ (2 + ε)⁻¹ *
           eLpNorm F p (mu.restrict Omega) / ENNReal.ofReal lam := by
+  -- In dimension `0` the gain is `0`, so there is no admissible `ε`.
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · exact ⟨0, fun K θ _ ε hε hεle => absurd hεle (by simp [hε])⟩
   obtain ⟨A, hM⟩ := exists_eLpNorm_gradient_le_divergence (mu := mu)
   refine ⟨A, fun K θ hθ ε hε hεle => ?_⟩
   obtain ⟨C, hC⟩ := hM K hθ ε hε hεle
@@ -889,7 +892,7 @@ For `F ∈ L²(Ω)` the `H¹₀(Ω)` solution, included by `TauCeti.W1p0.ofExpon
 in this sense, hence it is the solution. For `F` only in `Lᵖ(Ω)` there is in general no solution
 in `H¹₀(Ω)`. Uniqueness is a property of exponents near `2`: far below `2` it fails in general, by
 Serrin's pathological solutions. -/
-theorem exists_existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence [Nonempty ι] :
+theorem exists_existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence :
     ∃ A : ℝ≥0, ∀ (K : ℝ) {θ : ℝ}, 0 < θ → ∀ ε : ℝ, 0 < ε →
       ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + K ^ 2) * (1 + θ⁻¹)) →
       ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] [p.HolderConjugate (ENNReal.ofReal (2 + ε))]
@@ -905,6 +908,9 @@ theorem exists_existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence 
         ∫ x in Omega, matrixBilinearForm (a x) (W1p.gradient (v : W1p mu Omega 2) x)
           (W1p.gradient (u : W1p mu Omega p) x) ∂mu =
             -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu := by
+  -- In dimension `0` the gain is `0`, so there is no admissible `ε`.
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · exact ⟨0, fun K θ _ ε hε hεle => absurd hεle (by simp [hε])⟩
   obtain ⟨A, hM⟩ := exists_eLpNorm_gradient_conjExponent_le_divergence (mu := mu)
   refine ⟨A, fun K θ hθ ε hε hεle => ?_⟩
   obtain ⟨C, hC⟩ := hM K hθ ε hε hεle
@@ -939,8 +945,7 @@ integrable. Then the Dirichlet problem `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in
 `‖∇u‖_{Lᵖ(Ω)} ≤ (C (1 + (|Ω| / |B_{r₀}|)^(ε/2)))^(1/(2+ε)) ‖F‖_{Lᵖ(Ω)} / λ`,
 
 where `B_{r₀}` is a ball of radius `r₀`. -/
-theorem exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_gradient_conjExponent_le
-    [Nonempty ι] :
+theorem exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_gradient_conjExponent_le :
     ∃ A : ℝ≥0, ∀ (K : ℝ) {θ : ℝ}, 0 < θ → ∀ ε : ℝ, 0 < ε →
       ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + K ^ 2) * (1 + θ⁻¹)) → ∃ C : ℝ≥0,
       ∀ {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)], p = ENNReal.ofReal (2 + ε).conjExponent →
@@ -959,6 +964,9 @@ theorem exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_gradient_conj
         eLpNorm (W1p.gradient (u : W1p mu Omega p)) p (mu.restrict Omega) ≤
           (C * (1 + (mu Omega / mu (ball 0 r₀)) ^ (ε / 2))) ^ (2 + ε)⁻¹ *
             eLpNorm F p (mu.restrict Omega) / ENNReal.ofReal lam := by
+  -- In dimension `0` the gain is `0`, so there is no admissible `ε`.
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · exact ⟨0, fun K θ _ ε hε hεle => absurd hεle (by simp [hε])⟩
   obtain ⟨A, hM⟩ := exists_eLpNorm_gradient_conjExponent_le_divergence (mu := mu)
   refine ⟨A, fun K θ hθ ε hε hεle => ?_⟩
   obtain ⟨C, hC⟩ := hM K hθ ε hε hεle

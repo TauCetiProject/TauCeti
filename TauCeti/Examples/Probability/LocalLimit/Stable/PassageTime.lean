@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.LocalLimit.Stable.PassageTime
+import TauCeti.Analysis.SpecialFunctions.Gaussian.DecimalBounds
 import TauCeti.Probability.Distributions.Gaussian.DecimalBounds
 import TauCeti.Probability.RandomWalk.PassageTime
 
@@ -19,6 +20,9 @@ density of the Lévy law `levyMeasure 0 1`.
   `(100 / 2) · P(T₁₀ = 100) = 0.24237…` and `g(1) = (2π) ^ (-1/2) e ^ (-1/2) = 0.24197…`.
 * The parity condition and the factor `1 / 2` are both needed: `n² P(Tₙ = n² + 1) = 0` for every
   `n`, while `n² P(Tₙ = n²) → 2 g(1)`. So no version with `n² P(Tₙ = m)` over all `m` holds.
+* The limit `2 g(1 / 3) = 2 √(27 / (2π)) e ^ (-3/2)` of `n² max_m P(Tₙ = m)` lies between `0.925`
+  and `0.9252`. The largest probability of an interval `[x, x + 1]` has the same limit, since such
+  an interval contains at most one value of `Tₙ` of positive probability.
 * The walk is at the level `0` at time `0`, so `T₀ = 0`.
 -/
 
@@ -91,6 +95,41 @@ example (h : IsSimpleRandomWalk P ξ) (C : ℝ) :
   have h₁ := hn (n ^ 2 + 1)
   rw [measureReal_def, hzero, ENNReal.toReal_zero, mul_zero, zero_sub, abs_neg] at h₁
   exact absurd ((le_abs_self _).trans h₁) (not_le.2 hgn)
+
+/-- For the intervals of length `1` the largest probability has the limit `2 g(1 / 3)`, the same as
+for a single value. -/
+example (h : IsSimpleRandomWalk P ξ) :
+    Tendsto (fun n : ℕ ↦ (n : ℝ) ^ 2 * ⨆ x : ℝ, P.real {ω |
+        (((hittingAfter (partialSum ξ · ω) {(n : ℤ)} 0).untopD 0 : ℕ) : ℝ) ∈ Set.Icc x (x + 1)})
+      atTop (𝓝 (2 * levyPDFReal 0 1 (1 / 3))) := by
+  have hlim := h.tendsto_sq_mul_iSup_measureReal_hittingAfter_mem_Icc zero_le_one
+  rwa [Nat.floor_eq_zero.2 (by norm_num), Nat.cast_zero, zero_add, mul_one] at hlim
+
+/-- For large `n` the largest probability of a value of `Tₙ` lies between `0.925 / n²` and
+`0.9252 / n²`, since `2 g(1 / 3) = 0.9250…`. -/
+example (h : IsSimpleRandomWalk P ξ) :
+    ∀ᶠ n : ℕ in atTop, (n : ℝ) ^ 2 * ⨆ m : ℕ,
+      P.real {ω | hittingAfter (partialSum ξ · ω) {(n : ℤ)} 0 = m} ∈ Set.Ioo 0.925 0.9252 := by
+  have hval : 2 * levyPDFReal 0 1 (1 / 3) =
+      2 * (√27 * (√(2 * Real.pi))⁻¹ * Real.exp (-(1 / 2)) ^ 3) := by
+    have hmode := levyPDFReal_add_div_three 0 zero_le_one
+    rw [zero_add, div_one] at hmode
+    rw [hmode, Real.sqrt_div (by norm_num), ← Real.exp_natCast_mul, div_eq_mul_inv]
+    norm_num
+  have hs₁ : 5.19615 < √27 := Real.lt_sqrt_of_sq_lt (by norm_num)
+  have hs₂ : √27 < 5.19616 := (Real.sqrt_lt' (by norm_num)).2 (by norm_num)
+  have hπ₁ := Real.inv_sqrt_two_mul_pi_gt_d8
+  have hπ₂ := Real.inv_sqrt_two_mul_pi_lt_d8
+  have he₁ := Real.exp_neg_half_gt_d8
+  have he₂ := Real.exp_neg_half_lt_d8
+  have hmem : 2 * levyPDFReal 0 1 (1 / 3) ∈ Set.Ioo 0.925 0.9252 := by
+    rw [hval]
+    constructor
+    · calc (0.925 : ℝ) < 2 * (5.19615 * 0.39894228 * 0.60653065 ^ 3) := by norm_num
+        _ < _ := by gcongr
+    · calc _ < 2 * (5.19616 * 0.39894229 * 0.60653067 ^ 3) := by gcongr
+        _ < (0.9252 : ℝ) := by norm_num
+  exact h.tendsto_sq_mul_iSup_measureReal_hittingAfter.eventually (isOpen_Ioo.mem_nhds hmem)
 
 /-- The walk starts at the level `0`, so the passage time to `0` is `0`. -/
 example (ω : Ω) : hittingAfter (partialSum ξ · ω) {((0 : ℕ) : ℤ)} 0 = (0 : ℕ) :=

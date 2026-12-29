@@ -57,12 +57,17 @@ uniform order statements:
 A continuous function on `Ioo a b` which lies above `c` just to the right of `a` and is at most
 `c` somewhere in `Ioo a b` has a least such point, `ContinuousOn.exists_mem_Ioo_le_and_forall_gt`;
 over a densely ordered domain it takes the value `c` there,
-`ContinuousOn.exists_mem_Ioo_eq_and_forall_gt`.
+`ContinuousOn.exists_mem_Ioo_eq_and_forall_gt`. In the mirror image on the order dual, a
+continuous function on `[a, b]` which starts strictly above a level and finishes strictly below it
+has a last point at that level, after which it stays strictly below the level,
+`ContinuousOn.exists_mem_Ioo_eq_and_forall_mem_Ioc_lt`.
 
 A continuous function on `[a, b]` which starts at or below a level and finishes at or above it
 has a last crossing, `ContinuousOn.exists_last_eq_of_le_of_le`. One which starts at or above a
 level and finishes at or below it has a first crossing, `ContinuousOn.exists_first_eq_of_le_of_le`,
 the mirror image on the order dual.
+An ascending crossing with a minimality guarantee is given by
+`ContinuousOn.exists_first_eq_and_forall_le_of_le_of_le`.
 A continuous function, antitone on `(a, ∞)`, tending to `∞` at `a⁺` and to `b` at `∞`, attains
 an antitone family of values above `b` along a monotone family of points of `(a, ∞)`,
 `ContinuousOn.exists_monotone_eq_of_antitoneOn`.
@@ -129,26 +134,25 @@ theorem Continuous.strictMono_of_inj_of_lt {α δ : Type*}
     StrictMono f :=
   (hf.strictMono_of_inj hinj).resolve_right fun h ↦ (not_lt_of_ge (h hab).le) hfab
 
-/-- If a continuous function starts at or below `c` and ends at or above it, there is a point
-where it equals `c` and stays at or above `c` for the rest of the interval. -/
-theorem ContinuousOn.exists_last_eq_of_le_of_le {α β : Type*}
+/-- If a continuous function starts at or below `c` and ends at or above it, there is a first
+point where it reaches `c`. It equals `c` there and is at most `c` up to that point. -/
+theorem ContinuousOn.exists_first_eq_and_forall_le_of_le_of_le {α β : Type*}
     [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
     [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β] {f : α → β} {a b : α} {c : β}
     (hf : ContinuousOn f (Icc a b)) (hab : a ≤ b) (ha : f a ≤ c) (hb : c ≤ f b) :
-    ∃ t ∈ Icc a b, f t = c ∧ ∀ s ∈ Icc t b, c ≤ f s := by
-  let S := Icc a b ∩ f ⁻¹' Iic c
-  have hS : IsCompact S := isCompact_Icc.of_isClosed_subset
-    (hf.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Iic) inter_subset_left
-  obtain ⟨t, ht, hmax⟩ := hS.exists_isGreatest ⟨a, left_mem_Icc.2 hab, ha⟩
-  have hsub : Icc t b ⊆ Icc a b := Icc_subset_Icc_left ht.1.1
-  obtain ⟨u, hu, huc⟩ := intermediate_value_Icc ht.1.2 (hf.mono hsub) ⟨ht.2, hb⟩
-  have hut : u ≤ t := hmax ⟨hsub hu, huc.le⟩
-  have htc : f t = c := le_antisymm hut hu.1 ▸ huc
-  refine ⟨t, ht.1, htc, fun s hs ↦ ?_⟩
-  by_contra! hsc
-  have hst : s = t := le_antisymm (hmax ⟨hsub hs, hsc.le⟩) hs.1
-  rw [hst, htc] at hsc
-  exact lt_irrefl _ hsc
+    ∃ t ∈ Icc a b, f t = c ∧ (∀ u ∈ Icc a b, c ≤ f u → t ≤ u) ∧ ∀ u ∈ Icc a t, f u ≤ c := by
+  have hS : IsCompact (Icc a b ∩ f ⁻¹' Ici c) := isCompact_Icc.of_isClosed_subset
+    (hf.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Ici) inter_subset_left
+  obtain ⟨t, ht, htmin⟩ := hS.exists_isLeast ⟨b, right_mem_Icc.2 hab, hb⟩
+  have hsub : Icc a t ⊆ Icc a b := Icc_subset_Icc_right ht.1.2
+  obtain ⟨u, hu, huc⟩ := intermediate_value_Icc ht.1.1 (hf.mono hsub) ⟨ha, ht.2⟩
+  have htu : t ≤ u := htmin ⟨hsub hu, huc.ge⟩
+  have htc : f t = c := le_antisymm hu.2 htu ▸ huc
+  refine ⟨t, ht.1, htc, fun u hu hcu ↦ htmin ⟨hu, hcu⟩, fun u hu ↦ ?_⟩
+  by_contra! hcu
+  have hut : u = t := le_antisymm hu.2 (htmin ⟨hsub hu, hcu.le⟩)
+  rw [hut, htc] at hcu
+  exact lt_irrefl _ hcu
 
 /-- If a continuous function starts at or above `c` and ends at or below it, there is a point
 where it equals `c` and stays at or above `c` before it on the interval. -/
@@ -157,8 +161,18 @@ theorem ContinuousOn.exists_first_eq_of_le_of_le {α β : Type*}
     [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β] {f : α → β} {a b : α} {c : β}
     (hf : ContinuousOn f (Icc a b)) (hab : a ≤ b) (ha : c ≤ f a) (hb : f b ≤ c) :
     ∃ t ∈ Icc a b, f t = c ∧ ∀ s ∈ Icc a t, c ≤ f s := by
-  -- the last crossing of `f` on the order dual, where `[a, b]` is traversed from `b` to `a`
-  obtain ⟨t, ht, htc, hle⟩ := ContinuousOn.exists_last_eq_of_le_of_le (α := αᵒᵈ)
+  obtain ⟨t, ht, htc, _, hle⟩ := ContinuousOn.exists_first_eq_and_forall_le_of_le_of_le
+    (β := βᵒᵈ) (f := OrderDual.toDual ∘ f) (continuous_toDual.comp_continuousOn hf) hab ha hb
+  exact ⟨t, ht, htc, hle⟩
+
+/-- If a continuous function starts at or below `c` and ends at or above it, there is a point
+where it equals `c` and stays at or above `c` for the rest of the interval. -/
+theorem ContinuousOn.exists_last_eq_of_le_of_le {α β : Type*}
+    [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
+    [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β] {f : α → β} {a b : α} {c : β}
+    (hf : ContinuousOn f (Icc a b)) (hab : a ≤ b) (ha : f a ≤ c) (hb : c ≤ f b) :
+    ∃ t ∈ Icc a b, f t = c ∧ ∀ s ∈ Icc t b, c ≤ f s := by
+  obtain ⟨t, ht, htc, hle⟩ := ContinuousOn.exists_first_eq_of_le_of_le (α := αᵒᵈ)
     (f := f ∘ OrderDual.ofDual) (a := OrderDual.toDual b) (b := OrderDual.toDual a)
     (hf.comp continuous_ofDual.continuousOn fun _ hx ↦ ⟨hx.2, hx.1⟩) hab hb ha
   exact ⟨OrderDual.ofDual t, ⟨ht.2, ht.1⟩, htc,
@@ -418,6 +432,33 @@ theorem ContinuousOn.exists_mem_Ioo_eq_and_forall_gt
     ((hf t₁ ht₁).mono (Ioo_subset_Ioo_right ht₁.2.le)) fun r hr ↦ (hgt r hr).le), hgt⟩
   rw [closure_Ioo ht₁.1.ne]
   exact right_mem_Icc.2 ht₁.1.le
+
+/-- If a continuous function on `[a, b]` starts strictly above `c` and ends strictly below it,
+then there is a last point `t ∈ (a, b)` where it equals `c`: `f t = c` and `f < c` on `(t, b]`.
+This is the mirror image of `ContinuousOn.exists_mem_Ioo_eq_and_forall_gt` on the order dual. -/
+theorem ContinuousOn.exists_mem_Ioo_eq_and_forall_mem_Ioc_lt
+    [ConditionallyCompleteLinearOrder X] [OrderTopology X] [DenselyOrdered X] {f : X → α}
+    {a b : X} {c : α} (hf : ContinuousOn f (Icc a b)) (hab : a ≤ b) (ha : c < f a)
+    (hb : f b < c) : ∃ t ∈ Ioo a b, f t = c ∧ ∀ r ∈ Ioc t b, f r < c := by
+  have hab' : a < b := hab.lt_of_ne <| by rintro rfl; exact lt_asymm ha hb
+  -- By continuity, `f < c` just to the left of `b` and `c < f` just to the right of `a`.
+  have hb' : ∀ᶠ r in 𝓝[<] b, f r < c := nhdsWithin_le_of_mem (Icc_mem_nhdsLT hab')
+    ((hf b (right_mem_Icc.2 hab)).tendsto.eventually (isOpen_Iio.mem_nhds hb))
+  have ha' : ∀ᶠ r in 𝓝[>] a, c < f r := nhdsWithin_le_of_mem (Icc_mem_nhdsGT hab')
+    ((hf a (left_mem_Icc.2 hab)).tendsto.eventually (isOpen_Ioi.mem_nhds ha))
+  have : (𝓝[>] a).NeBot := nhdsGT_neBot_of_exists_gt ⟨b, hab'⟩
+  obtain ⟨u, hu, hua⟩ := (ha'.and (Ioo_mem_nhdsGT hab')).exists
+  -- The first point at level `c` on the order dual, where `[a, b]` is traversed from `b` to `a`.
+  obtain ⟨t, ht, htc, hlt⟩ := ContinuousOn.exists_mem_Ioo_eq_and_forall_gt (X := Xᵒᵈ) (α := αᵒᵈ)
+    (f := OrderDual.toDual ∘ f ∘ OrderDual.ofDual) (a := OrderDual.toDual b)
+    (b := OrderDual.toDual a) (c := OrderDual.toDual c)
+    (continuous_toDual.comp_continuousOn ((hf.mono Ioo_subset_Icc_self).comp
+      continuous_ofDual.continuousOn fun _ hx ↦ ⟨hx.2, hx.1⟩)) hb'
+    ⟨OrderDual.toDual u, ⟨hua.2, hua.1⟩, hu.le⟩
+  refine ⟨OrderDual.ofDual t, ⟨ht.2, ht.1⟩, htc, fun r hr ↦ ?_⟩
+  rcases hr.2.eq_or_lt with rfl | hrb
+  · exact hb
+  · exact hlt (OrderDual.toDual r) ⟨hrb, hr.1⟩
 
 /-- A function continuous on `Ioi a`, with values eventually in `Icc l u` to the right of `a`,
 which tends neither to `l` nor to `u` at `a⁺`, takes values in a fixed interval `Icc c d` with

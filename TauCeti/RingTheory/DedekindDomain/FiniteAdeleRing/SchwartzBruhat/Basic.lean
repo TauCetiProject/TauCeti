@@ -55,7 +55,9 @@ outside `S` are compact (`hasCompactSupport_indicator_integralBox_compl`). The t
 complementary boxes `integralBox S` and `integralBox Sᶜ` intersect in the integral lattice
 `piIntegralAdeles R K ι` (`coe_integralBox_inter_coe_integralBox_compl`), and `projectPlaces S`
 maps into `integralBox Sᶜ` (`projectPlaces_mem_integralBox_compl`). A matrix with entries in the
-integral finite adeles maps `integralBox S` into itself (`Matrix.mulVec_mem_integralBox`), and
+integral finite adeles maps `integralBox S` into itself (`Matrix.mulVec_mem_integralBox`), in
+both directions if it has an integral left inverse
+(`Matrix.mulVec_mem_integralBox_iff_of_mul_eq_one`), and
 `g ∈ GL_ι(Ô)` preserves it in both directions
 (`Matrix.GeneralLinearGroup.map_mulVec_mem_integralBox_iff`,
 `Matrix.GeneralLinearGroup.indicator_integralBox_map_mulVec`).
@@ -125,6 +127,18 @@ theorem _root_.Matrix.mulVec_mem_integralBox {m : Type*} [Finite m] [Fintype ι]
   rw [← Matrix.mulVec_smul]
   exact Matrix.mulVec_apply_mem hM hx i
 
+/-- A matrix `M` with entries in the integral finite adeles and with an integral left inverse `N`
+keeps the vectors integral at `S` in both directions: `M x` is integral at `S` exactly when `x`
+is. -/
+theorem _root_.Matrix.mulVec_mem_integralBox_iff_of_mul_eq_one {m : Type*} [Fintype ι]
+    [DecidableEq ι] [Fintype m] {M : Matrix m ι (FiniteAdeleRing R K)}
+    {N : Matrix ι m (FiniteAdeleRing R K)} (hM : ∀ i j, M i j ∈ integralAdeles R K)
+    (hN : ∀ i j, N i j ∈ integralAdeles R K) (hNM : N * M = 1) {S : Set (HeightOneSpectrum R)}
+    {x : ι → FiniteAdeleRing R K} :
+    M.mulVec x ∈ integralBox S ↔ x ∈ integralBox S :=
+  ⟨fun h ↦ by simpa [Matrix.mulVec_mulVec, hNM] using Matrix.mulVec_mem_integralBox hN h,
+    Matrix.mulVec_mem_integralBox hM⟩
+
 open Matrix in
 /-- `g ∈ GL_ι(Ô)` preserves the box `B_S` in both directions. -/
 theorem _root_.Matrix.GeneralLinearGroup.map_mulVec_mem_integralBox_iff [Fintype ι]
@@ -135,9 +149,8 @@ theorem _root_.Matrix.GeneralLinearGroup.map_mulVec_mem_integralBox_iff [Fintype
   have hM (M : Matrix ι ι (integralAdeles R K)) (i j : ι) :
       M.map (integralAdeles R K).val.toRingHom i j ∈ integralAdeles R K :=
     (M i j).property
-  refine ⟨fun h ↦ ?_, Matrix.mulVec_mem_integralBox (hM _)⟩
-  rw [← GeneralLinearGroup.coe_map_inv_mulVec_map_mulVec (integralAdeles R K).val.toRingHom g x]
-  exact Matrix.mulVec_mem_integralBox (hM _) h
+  exact Matrix.mulVec_mem_integralBox_iff_of_mul_eq_one (hM _) (hM _)
+    (GeneralLinearGroup.coe_map_inv_mul_map (f := (integralAdeles R K).val.toRingHom) g)
 
 open Matrix in
 /-- For `g ∈ GL_ι(Ô)`, the indicator of `B_S` at `g x` is the indicator of `B_S` of `f ∘ g` at
@@ -700,4 +713,3 @@ theorem isSchwartzBruhatAbove_scaledIntegralBox [Finite ι]
     exact hB.isCompact_image_support.smul t
 
 end IsDedekindDomain.FiniteAdeleRing
-

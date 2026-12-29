@@ -302,7 +302,8 @@ theorem exists_isotopy_mpullback_eq_of_isCompact (σ : SmoothForm (𝓘(ℝ, ℝ
   · rw [timeDependentFlowDiffeomorph_apply]
     exact timeDependentFlowOf_self X 0 x
   · rw [timeDependentFlowDiffeomorph_apply]
-    exact timeDependentFlowOf_eq_self_of_forall_eq_zero hX₁ (fun u ↦ (hX0 u x).2 (hx u)) 0 t
+    exact timeDependentFlowOf_eq_self_of_forall_eq_zero
+      (fun _ ↦ hX₁.contMDiffAt) (fun u ↦ (hX0 u x).2 (hx u)) 0 t
   · have hψ : ⇑(timeDependentFlowDiffeomorph hc (n := ⊤) le_top hX 0 t) =
         timeDependentFlowOf X 0 t :=
       funext (timeDependentFlowDiffeomorph_apply hc le_top hX 0 t)

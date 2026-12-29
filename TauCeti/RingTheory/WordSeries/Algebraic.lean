@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.WordSeries.Inverse
 public import TauCeti.RingTheory.WordSeries.Polynomial
 public import TauCeti.RingTheory.WordSeries.ProperSystem
+public import TauCeti.RingTheory.WordSeries.Support
 import Mathlib.Basic.Finite.Sum
 
 /-!
@@ -26,10 +27,17 @@ and `p_g`. The right side of the new unknown is `p_f + p_g` for the sum and
 `h = g + f h` with `a = 0`; the right side of the new unknown `z`, whose value is the proper part of
 `h`, is `p_g + b p_f + p_f z`.
 
+A ring homomorphism between the coefficients sends algebraic series to algebraic series. A language
+is an *algebraic support* over `R` when it is the support of an algebraic series over `R`. If the
+coefficients of an algebraic series are `0` or `1`, the characteristic series of its support is
+algebraic, also over every commutative semiring that receives a homomorphism from the
+coefficients.
+
 ## Main definitions
 
 * `TauCeti.WordSeries.IsAlgebraicSeries`: algebraic word series.
 * `TauCeti.WordSeries.algebraicSubalgebra`: the subalgebra of algebraic series.
+* `Language.IsAlgebraicSupport`: the supports of algebraic series.
 
 ## Main results
 
@@ -42,11 +50,14 @@ and `p_g`. The right side of the new unknown is `p_f + p_g` for the sum and
 * `TauCeti.WordSeries.IsAlgebraicSeries.of_eq_add_mul`: the solution of a linear equation
   `f = h + g f` with algebraic coefficients, where `g` has no constant term, is algebraic.
 * `TauCeti.WordSeries.isAlgebraicSeries_ofFreeAlgebra`: polynomials are algebraic.
+* `TauCeti.WordSeries.IsAlgebraicSeries.map`: algebraic series under a change of coefficients.
+* `TauCeti.WordSeries.IsAlgebraicSeries.ofLanguage_support`: the characteristic series of the
+  support of an algebraic series with coefficients `0` and `1`.
 
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics, Volume 2*, Cambridge University Press, 1999,
-  Definition 6.6.4.
+  Definition 6.6.4; the supports of algebraic series are its algebraic languages.
 * A. Salomaa, M. Soittola, *Automata-Theoretic Aspects of Formal Power Series*, Springer, 1978,
   Chapter IV.
 * The definition and the reduction to unknowns in `Type` are adapted from the Axiom formalization of
@@ -54,7 +65,8 @@ and `p_g`. The right side of the new unknown is `p_f + p_g` for the sum and
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, by Colin Defant (Apache-2.0): `IsAlgebraicNC` in
   `EnumerativeCombinatorics/Definitions.lean` and `isAlgebraicNC_of_isAlgSystemSolution` in
   `EnumerativeCombinatorics/NoncommutativeSeries/Hadamard.lean`. The adjunction of an unknown
-  follows the proof of `isAlgebraicNC_of_sub_eq_sum_smul` in the latter file.
+  follows the proof of `isAlgebraicNC_of_sub_eq_sum_smul` in the latter file. Algebraic supports are
+  `IsAlgebraicLanguage` in the former file.
 -/
 
 public section
@@ -292,6 +304,48 @@ theorem isAlgebraicSeries_substSystem {r : κ → WordSeries ι R} (hr : ∀ k, 
   have h : monomial w a = C a * ofFreeAlgebra R ι (FreeAlgebra.basisFreeMonoid R ι w) := by
     ext; simp [ofFreeAlgebra_basisFreeMonoid, -basisFreeMonoid_apply]
   exact h ▸ (isAlgebraicSeries_C a).mul (isAlgebraicSeries_ofFreeAlgebra _)
+
+/-- Applying a ring homomorphism to the coefficients of an algebraic series gives an algebraic
+series. -/
+theorem IsAlgebraicSeries.map {S : Type*} [CommSemiring S] (hf : IsAlgebraicSeries f)
+    (φ : R →+* S) : IsAlgebraicSeries (WordSeries.map φ f) := by
+  obtain ⟨κ, hκ, p, r, k, hp, hr, h⟩ := hf
+  algebraize [φ]
+  refine ⟨κ, hκ, _, _, k, hp.baseChange S, hr.baseChange S, ?_⟩
+  rw [RingHom.algebraMap_toAlgebra, constantCoeff_map, ← map_C, ← map_add, h]
+
+/-- If every coefficient of an algebraic series over `R` is `0` or `1`, then the characteristic
+series of its support is algebraic over every commutative semiring `S` with a homomorphism
+`R →+* S`. -/
+theorem IsAlgebraicSeries.ofLanguage_support {S : Type*} [CommSemiring S]
+    (hf : IsAlgebraicSeries f) (h : ∀ w, coeff w f = 0 ∨ coeff w f = 1) (φ : R →+* S) :
+    IsAlgebraicSeries (ofLanguage S (support f)) := by
+  simpa only [← map_ofLanguage φ, ofLanguage_support_eq_self_iff.2 h] using hf.map φ
+
+section AlgebraicSupport
+
+variable {L : Language ι}
+
+variable (R) in
+/-- A language is an algebraic support over `R` when it is the support of an algebraic series with
+coefficients in `R`. The notion depends on `R`, and is not Mathlib's `Language.IsContextFree`. -/
+def _root_.Language.IsAlgebraicSupport (L : Language ι) : Prop :=
+  ∃ f : WordSeries ι R, IsAlgebraicSeries f ∧ support f = L
+
+theorem _root_.Language.isAlgebraicSupport_iff :
+    L.IsAlgebraicSupport R ↔ ∃ f : WordSeries ι R, IsAlgebraicSeries f ∧ support f = L := .rfl
+
+/-- The support of an algebraic series is an algebraic support. -/
+theorem IsAlgebraicSeries.isAlgebraicSupport_support (hf : IsAlgebraicSeries f) :
+    (support f).IsAlgebraicSupport R := ⟨f, hf, rfl⟩
+
+/-- If `1 ≠ 0` in `R` and the characteristic series of a language is algebraic over `R`, then the
+language is an algebraic support over `R`. -/
+theorem IsAlgebraicSeries.isAlgebraicSupport_of_ofLanguage [Nontrivial R]
+    (hL : IsAlgebraicSeries (ofLanguage R L)) : L.IsAlgebraicSupport R :=
+  support_ofLanguage (R := R) L ▸ hL.isAlgebraicSupport_support
+
+end AlgebraicSupport
 
 end CommSemiring
 

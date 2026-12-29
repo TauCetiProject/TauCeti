@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Basic.ENNReal.Real
+import TauCeti.MeasureTheory.Function.Lp.FiniteFamily
 
 /-!
 # `Lᵖ` bounds from a pointwise bound by two functions
@@ -38,7 +39,8 @@ For every exponent `p`, including the quasi-normed range `0 < p < 1`, the `Lᵖ`
 (`TauCeti.eLpNorm_add_rpow_min_le`), and the same holds for finite sums when `p ≠ 0`
 (`TauCeti.eLpNorm_sum_rpow_min_le`). Unlike the quasi-triangle inequality with the constant
 `ENNReal.LpAddConst p`, this bound does not deteriorate when it is iterated over many summands.
-That constant is at least `1` (`ENNReal.one_le_LpAddConst`).
+That constant is at least `1` (`ENNReal.one_le_LpAddConst`). For the `Lᵖ` distance the
+quasi-triangle inequality is `TauCeti.eLpNorm_sub_le_LpAddConst_mul_add`.
 
 For every exponent `p`, the `Lᵖ` distance to a fixed function is continuous along `Lᵖ`
 convergence: if `‖U - Xᵢ‖_{Lᵖ} → 0`, then `‖Xᵢ - Y‖_{Lᵖ} → ‖U - Y‖_{Lᵖ}` in `[0, ∞]`, for every
@@ -116,12 +118,8 @@ theorem eLpNorm_le_sum_of_ae_norm_le {ι : Type*} [Fintype ι] (hp : 1 ≤ p)
     (hg : ∀ i, AEStronglyMeasurable (g i) μ)
     (h : ∀ᵐ ω ∂μ, ‖f ω‖ ≤ ∑ i, ‖g i ω‖) :
     eLpNorm f p μ ≤ ∑ i, eLpNorm (g i) p μ := by
-  calc
-    _ ≤ eLpNorm (fun ω ↦ ∑ i, ‖g i ω‖) p μ := eLpNorm_mono_ae_real hf h
-    _ ≤ ∑ i, eLpNorm (fun ω ↦ ‖g i ω‖) p μ := by
-      simpa only [← Finset.sum_fn] using
-        (eLpNorm_sum_le (μ := μ) (f := fun i ω ↦ ‖g i ω‖) (s := Finset.univ) hp)
-    _ = _ := Finset.sum_congr rfl fun i _ ↦ eLpNorm_norm (g i) (hg i)
+  have : Fact (1 ≤ p) := ⟨hp⟩
+  exact (eLpNorm_mono_ae_real hf h).trans (eLpNorm_sum_norm_le Finset.univ fun i _ ↦ hg i)
 
 /-- The `Lᵖ` error between two differences is bounded by the sum of their endpoint
 errors, for `1 ≤ p`. No measurability assumptions are needed. -/
@@ -273,6 +271,14 @@ theorem eLpNorm_sum_rpow_min_le (hp : p ≠ 0) {ι : Type*} (s : Finset ι) (f :
   | insert i s hi ih =>
     rw [Finset.sum_insert hi, Finset.sum_insert hi]
     exact (eLpNorm_add_rpow_min_le _ _).trans (add_le_add_right ih _)
+
+/-- **The quasi-triangle inequality for the `Lᵖ` distance**, through an intermediate function `g`:
+`‖f - h‖_{Lᵖ} ≤ K (‖f - g‖_{Lᵖ} + ‖g - h‖_{Lᵖ})` with `K = ENNReal.LpAddConst p`, for every exponent
+`p`. -/
+theorem eLpNorm_sub_le_LpAddConst_mul_add (p : ℝ≥0∞) (f g h : α → E) :
+    eLpNorm (f - h) p μ ≤
+      ENNReal.LpAddConst p * (eLpNorm (f - g) p μ + eLpNorm (g - h) p μ) := by
+  simpa only [sub_add_sub_cancel] using eLpNorm_add_le' (f := f - g) (g := g - h) (μ := μ) p
 
 /-- A limit in `Lᵖ` of a.e. strongly measurable functions is a.e. strongly measurable,
 for every exponent `p`, along any nontrivial filter. -/

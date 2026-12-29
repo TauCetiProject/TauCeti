@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.EquivalenceRelation
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mod
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
@@ -36,7 +37,8 @@ The composition of a point with the power map is the underlying morphism of its 
 Left whiskering in `Over S` is base change of the right factor along the second product
 projection, as expressed by `CategoryTheory.Over.isPullback_whiskerLeft`, and each product
 projection is a base change of the structure map of the other factor
-(`CategoryTheory.Over.isPullback_snd_left_fst_left`).
+(`CategoryTheory.Over.isPullback_snd_left_fst_left`). The two projections are jointly monic
+(`CategoryTheory.Over.jointlyMono₂_fst_left_snd_left`).
 
 This file also records `CategoryTheory.Over.exists_pullback_snd_comp_eq_of_pullback`: if
 the base change of `f : X ⊗ Y ⟶ Z` in `Over S` along `y ≫ Y.hom` factors through the second
@@ -143,6 +145,19 @@ first factor, and the first projection is a base change of the structure map of 
 theorem isPullback_snd_left_fst_left (G H : Over S) :
     IsPullback (snd G H).left (fst G H).left H.hom G.hom := by
   simpa only [Over.fst_left, Over.snd_left] using (IsPullback.of_hasPullback G.hom H.hom).flip
+
+/-- For a morphism `b : B ⟶ G` over `S`, the composite of `b × X` with the projection `G × X ⟶ X` is
+the base change of `B ⟶ S` along `X ⟶ S`. -/
+theorem isPullback_whiskerRight_snd_left {G B : Over S} (b : B ⟶ G) (X : Over S) :
+    IsPullback ((b ▷ X).left ≫ (snd G X).left) (fst B X).left X.hom B.hom := by
+  rw [← Over.comp_left, whiskerRight_snd]
+  exact isPullback_snd_left_fst_left B X
+
+/-- The projections of a product in the slice are jointly monic: the product is a subobject of the
+product of the underlying objects, if that exists. -/
+instance jointlyMono₂_fst_left_snd_left (G H : Over S) :
+    JointlyMono₂ (fst G H).left (snd G H).left where
+  right_cancellation _ _ _ h₁ h₂ := (isPullback_snd_left_fst_left G H).hom_ext h₂ h₁
 
 /-- The pullback of two sections `a` and `b` over the same base has equal projections to that base,
 so the map it induces to `pullback D.hom D'.hom` is the first projection followed by the pairing

@@ -11,14 +11,15 @@ public import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 /-!
 # Tail integrals of completely monotone functions
 
-If `f` is completely monotone on `(0, ∞)` and its integral over one positive tail is finite,
-then `t ↦ ∫ s in Ioi t, f s` is completely monotone on `(0, ∞)`. Its derivative is `-f`, so
+If `f` is completely monotone on `(0, ∞)`, then so is its tail integral
+`t ↦ ∫ s in Ioi t, f s`. If `f` is integrable on one positive tail, the derivative is `-f`, so
 integration shifts the alternating derivative signs by one order. This gives an integral
-closure operation that complements the closure under negated derivatives.
+closure operation that complements the closure under negated derivatives. If `f` is integrable on
+no positive tail, the integral is `0` by convention.
 
 Integrability over `(0, ∞)` further makes the tail integral continuous on `[0, ∞)`, including
-when `f` itself has a singularity at the origin. The open-ray result only needs integrability
-of one positive tail, so it also applies to functions such as `t ↦ t⁻²`.
+when `f` itself has a singularity at the origin. The open-ray result needs no
+integrability at the origin, so it also covers functions such as `t ↦ t⁻²`.
 
 ## Main declarations
 
@@ -46,11 +47,16 @@ namespace TauCeti.IsCompletelyMonotoneOnIoi
 
 variable {f : ℝ → ℝ}
 
-/-- Positive tail integration preserves complete monotonicity on `(0, ∞)` whenever one
-positive tail is integrable. Integrability or continuity at the origin is unnecessary. -/
-theorem integral_Ioi (hf : IsCompletelyMonotoneOnIoi f)
-    (hint : ∃ a > 0, IntegrableOn f (Ioi a)) :
+/-- Positive tail integration preserves complete monotonicity on `(0, ∞)`. Integrability or
+continuity at the origin is unnecessary. If `f` is integrable on no positive tail, the integral is
+`0` at every `t > 0` by convention. -/
+theorem integral_Ioi (hf : IsCompletelyMonotoneOnIoi f) :
     IsCompletelyMonotoneOnIoi (fun t ↦ ∫ s in Ioi t, f s) := by
+  by_cases hint : ∃ a > 0, IntegrableOn f (Ioi a)
+  swap
+  · push Not at hint
+    exact (isCompletelyMonotone_const le_rfl).isCompletelyMonotoneOnIoi.congr fun t ht ↦
+      integral_undef (hint t ht)
   obtain ⟨a, _, hinta⟩ := hint
   have hint : ∀ t > 0, IntegrableOn f (Ioi t) := by
     intro t ht
@@ -87,6 +93,6 @@ theorem isContinuousCompletelyMonotoneOnIoi_integral_Ioi
     IsContinuousCompletelyMonotoneOnIoi (fun t ↦ ∫ s in Ioi t, f s) :=
   isContinuousCompletelyMonotoneOnIoi_iff.mpr
     ⟨hint.continuousOn_Ici_primitive_Ioi,
-      hf.integral_Ioi ⟨1, zero_lt_one, hint.mono_set (Ioi_subset_Ioi zero_le_one)⟩⟩
+      hf.integral_Ioi⟩
 
 end TauCeti.IsCompletelyMonotoneOnIoi

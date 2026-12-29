@@ -440,6 +440,14 @@ theorem mul_nonsing_inv_sub_conjTranspose (P Q : Matrix n n R) :
       nonsing_inv_mul_cancel_left _ _ hQh]
   · simp [nonsing_inv_apply_not_isUnit _ hQ]
 
+/-- In dimension two the alternating form intertwines entrywise conjugation with
+the conjugate transpose of the adjugate. -/
+theorem fin_two_mul_map_star_eq_star_adjugate_mul (B : Matrix (Fin 2) (Fin 2) R) :
+    !![0, 1; -1, 0] * B.map star = star B.adjugate * !![0, 1; -1, 0] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [Matrix.mul_apply, Fin.sum_univ_two, adjugate_fin_two]
+
 end CommRing
 
 /-- If `b` is invertible and `bᴴ * B * b = Mᴴ * A * M`, then `(M * b⁻¹)ᴴ * A * (M * b⁻¹) = B`.

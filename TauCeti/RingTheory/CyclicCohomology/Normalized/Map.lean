@@ -145,6 +145,11 @@ def homologyMap (f : A →ₐ[R] A') (n : ℕ) :
     (chainComplex R A).homology n →ₗ[R] (chainComplex R A').homology n :=
   (HomologicalComplex.homologyMap (chainMap f) n).hom
 
+/-- The linear map underlying the map on homology of `chainMap f` is `homologyMap f n`. -/
+theorem hom_homologyMap_chainMap (f : A →ₐ[R] A') (n : ℕ) :
+    (HomologicalComplex.homologyMap (chainMap f) n).hom = homologyMap f n :=
+  (rfl)
+
 /-- The underlying chain of the image of a cycle is the image of its underlying chain. -/
 theorem iCycles_cyclesMap_chainMap (f : A →ₐ[R] A') (n : ℕ) (z : (chainComplex R A).cycles n) :
     (chainComplexXIso R A' n).hom ((chainComplex R A').iCycles n

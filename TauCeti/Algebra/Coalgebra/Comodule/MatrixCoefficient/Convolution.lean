@@ -31,6 +31,8 @@ then `f` acts by a strictly upper-triangular matrix, hence nilpotently.
   coefficient matrix with the functional applied entrywise.
 * `TauCeti.Comodule.map_convMul_coefficientMatrix`: a convolution product of linear maps takes the
   coefficient matrix to the product of the matrices of values.
+* `TauCeti.Comodule.convMul_apply_coefficientMatrix`: the entries of the coefficient matrix at a
+  convolution product of points.
 * `TauCeti.Comodule.map_convMul_id_convMul_coefficientMatrix`: `φ * id * ψ` takes the coefficient
   matrix `u` to `φ (u) * u * ψ (u)`.
 * `Module.Basis.isNilpotent_convolutionAction_of_isUpperUnitriangular`: a functional vanishing
@@ -81,6 +83,17 @@ theorem map_convMul_coefficientMatrix [AddCommMonoid C] [Module R C] [Coalgebra 
         (coefficientMatrix (C := C) b).map g.ofConv := by
   ext i j
   simp [Matrix.mul_apply, (b.coefficientMatrixRepr (C := C) i j).convMul_apply f g]
+
+/-- The entries of the coefficient matrix of a representation at a product of points: the
+coefficient matrix is multiplicative. -/
+theorem convMul_apply_coefficientMatrix [Semiring C] [Bialgebra R C] [Comodule R C M]
+    {B : Type*} [CommSemiring B] [Algebra R B] (b : Basis ι R M) (f g : WithConv (C →ₐ[R] B))
+    (i j : ι) :
+    (f * g).ofConv (coefficientMatrix (C := C) b i j) =
+      ∑ l, f.ofConv (coefficientMatrix (C := C) b i l) *
+        g.ofConv (coefficientMatrix (C := C) b l j) := by
+  rw [AlgHom.convMul_apply, comul_coefficientMatrix_eq_sum]
+  simp
 
 /-- The two-sided convolution of the identity of `C` with two functionals `φ` and `ψ` takes the
 coefficient matrix `u` to `φ (u) * u * ψ (u)`. -/

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Basic
+public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
 public import TauCeti.AlgebraicGeometry.Cohomology.CohomologyAndBaseChange
+import TauCeti.AlgebraicGeometry.Cohomology.Fiber.StructureSheaf
 import TauCeti.AlgebraicGeometry.Cohomology.Semicontinuity
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
@@ -18,15 +20,15 @@ Over a ring `R`, let `X` be a proper smooth family of curves with geometrically 
 covered by two affine opens, and let `L` be a line bundle on `X` whose global sections and first
 cohomology are finite modules. If the closed fibres have genus `γ` and `L` has the same degree
 `d > 2γ - 2` on all of them, then the global sections of `L` are projective of rank `d + 1 - γ`, its
-first cohomology is zero, and its global sections commute with every base change
+first cohomology is zero, and its global sections commute with every affine base change
 (`InvertibleSheaf.projective_and_subsingleton_cohomology_of_two_mul_genus_sub_two_lt_eulerDegree`).
 
 The proof combines Riemann–Roch on the closed fibres
 (`TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Basic`) with cohomology and base change
 (`TauCeti.AlgebraicGeometry.Cohomology.CohomologyAndBaseChange`). The curves of the family may vary
-and `R` need not be Noetherian. When the family is the base change of a fixed curve over a field and
-`R` is Noetherian, `TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Family` gives the
-corresponding results without the cover and finiteness hypotheses.
+and `R` need not be Noetherian. When `R` is Noetherian, the corresponding
+results in `TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Family` need no cover or
+finiteness hypotheses and allow both the genus and the degree to vary.
 
 As in `TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Basic`, the genus of a curve is
 written as the dimension of the first cohomology of its structure sheaf.
@@ -34,6 +36,10 @@ written as the dimension of the first cohomology of its structure sheaf.
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Theorem III.12.11 and Chapter IV, Example 1.3.4.
+* The proof of `subsingleton_cohomology_one_and_finrank_cohomology_zero_residueFiber_of_smooth`
+  adapts the fixed-curve argument of Axel Delaval, Jie Xu and Shitan Xu in
+  `InvertibleSheaf.subsingleton_cohomology_one_and_finrank_cohomology_zero_residueFiber`
+  (`TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Family`, commit `07a97fdc593d`).
 -/
 
 public section
@@ -49,6 +55,30 @@ variable {R : Type u} [CommRing R]
   {X : Scheme.{u}} [X.Over (Spec (.of R))] [IsProper (X ↘ Spec (.of R))]
   [SmoothOfRelativeDimension 1 (X ↘ Spec (.of R))] [GeometricallyConnected (X ↘ Spec (.of R))]
   {U V : X.Opens} (hU : IsAffineOpen U) (hV : IsAffineOpen V) (hUV : U ⊔ V = ⊤)
+
+/-- On a residue fibre of a smooth proper family of geometrically connected curves, a line
+bundle of degree greater than `2g - 2` has vanishing first cohomology and `deg + 1 - g`
+independent global sections, where `g` is the genus of that fibre. -/
+theorem subsingleton_cohomology_one_and_finrank_cohomology_zero_residueFiber_of_smooth
+    (L : InvertibleSheaf X) (p : PrimeSpectrum R)
+    (hL : 2 * (fiberCohomologyFinrank (trivial X).obj (X ↘ Spec (.of R)) 1 p : ℤ) - 2 <
+      (L.residueFiber p).eulerDegree p.asIdeal.ResidueField) :
+    Subsingleton (Cohomology (L.residueFiber p).obj 1) ∧
+      (finrank p.asIdeal.ResidueField (Cohomology (L.residueFiber p).obj 0) : ℤ) =
+        (L.residueFiber p).eulerDegree p.asIdeal.ResidueField + 1 -
+          fiberCohomologyFinrank (trivial X).obj (X ↘ Spec (.of R)) 1 p := by
+  let K := p.asIdeal.ResidueField
+  let Y := Limits.pullback (X ↘ Spec (.of R)) (Spec.algebraMap R K)
+  have H : IsPullback (pullback.fst _ _) (Y ↘ Spec (.of K)) (X ↘ Spec (.of R))
+      (Spec.algebraMap R K) := .of_hasPullback _ _
+  let f := Y ↘ Spec (.of K)
+  have : IsProper f := MorphismProperty.of_isPullback H inferInstance
+  have : SmoothOfRelativeDimension 1 f := MorphismProperty.of_isPullback H inferInstance
+  have : GeometricallyConnected f := MorphismProperty.of_isPullback H inferInstance
+  rw [fiberCohomologyFinrank_trivial_eq_finrank_cohomology_pullback p] at hL ⊢
+  exact ⟨subsingleton_cohomology_one_of_smooth_of_two_mul_genus_sub_two_lt_eulerDegree
+      (L.residueFiber p) hL,
+    finrank_cohomology_zero_eq_eulerDegree_add_one_sub_genus_of_smooth (L.residueFiber p) hL⟩
 
 include hU hV hUV in
 /-- **Cohomology and base change for a line bundle of high degree on a family of curves.** Let `X`
@@ -83,22 +113,13 @@ theorem projective_and_subsingleton_cohomology_of_two_mul_genus_sub_two_lt_euler
         (pullback.fst (X ↘ Spec (.of R)) (Spec.algebraMap R p.asIdeal.ResidueField))).obj
           L.obj) 0) = (d + 1 - γ).toNat := by
     rw [← residueFiber_obj]
-    let K := p.asIdeal.ResidueField
-    let Y := Limits.pullback (X ↘ Spec (.of R)) (Spec.algebraMap R K)
-    have H : IsPullback (pullback.fst _ _) (Y ↘ Spec (.of K)) (X ↘ Spec (.of R))
-        (Spec.algebraMap R K) := IsPullback.of_hasPullback _ _
-    have : IsProper (Y ↘ Spec (.of K)) := MorphismProperty.of_isPullback H inferInstance
-    have : SmoothOfRelativeDimension 1 (Y ↘ Spec (.of K)) :=
-      MorphismProperty.of_isPullback H inferInstance
-    have : GeometricallyConnected (Y ↘ Spec (.of K)) :=
-      MorphismProperty.of_isPullback H inferInstance
-    have hlt : 2 * (finrank K (Cohomology (trivial Y).obj 1) : ℤ) - 2 <
-        (L.residueFiber p).eulerDegree K := by
-      rwa [hg p hp, hL p hp]
-    refine ⟨subsingleton_cohomology_one_of_smooth_of_two_mul_genus_sub_two_lt_eulerDegree _ hlt, ?_⟩
-    have h := finrank_cohomology_zero_eq_eulerDegree_add_one_sub_genus_of_smooth _ hlt
-    rw [hg p hp, hL p hp] at h
-    exact (Int.toNat_natCast _).symm.trans (congrArg Int.toNat h)
+    have hgenus : fiberCohomologyFinrank (trivial X).obj (X ↘ Spec (.of R)) 1 p = γ := by
+      rw [fiberCohomologyFinrank_trivial_eq_finrank_cohomology_pullback p, hg p hp]
+    obtain ⟨hv, h⟩ :=
+      L.subsingleton_cohomology_one_and_finrank_cohomology_zero_residueFiber_of_smooth p
+        (by rwa [hgenus, hL p hp])
+    rw [hgenus, hL p hp] at h
+    exact ⟨hv, (Int.toNat_natCast _).symm.trans (congrArg Int.toNat h)⟩
   have hvan p hp := (hfib p hp).1
   have hrank p hp := (hfib p hp).2
   have := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of R))

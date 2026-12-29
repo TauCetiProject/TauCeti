@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Matrix.PosDef
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product.Basic
+import Mathlib.Analysis.Normed.Module.HahnBanach
+import Mathlib.LinearAlgebra.Matrix.Dual
 
 /-!
 # The Weyl module as a Hermitian inner product space
@@ -35,6 +37,8 @@ Its complexification makes the Weyl module a Hermitian inner product space.
   `⟪x, y⟫ = star x ⬝ᵥ (G *ᵥ y)` and `‖x‖ ^ 2 = re (star x ⬝ᵥ (G *ᵥ x))` in coordinates.
 * `TauCeti.DualWeylModule.WeylCoord.inner_eq_map_rat`: the same with `G` the rational Gram matrix
   mapped to `ℂ`.
+* `RingEquiv.norm_ofCoords_comp_le_of_forall_norm_map_dotProduct_le`: recovering
+  `‖WeylCoord.ofCoords (σ ∘ ζ)‖` from pairings `σ (A ⬝ᵥ ζ)` with dual-unit covectors.
 
 ## Implementation notes
 
@@ -216,3 +220,34 @@ theorem norm_sq_eq (x : WeylCoord N μ) :
 end WeylCoord
 
 end TauCeti.DualWeylModule
+
+namespace RingEquiv
+
+open TauCeti TauCeti.DualWeylModule
+
+/-- **Dual characterization of the Weyl Gram norm on conjugates.** If every covector `A` of dual
+norm at most `1` on `σ`-conjugates satisfies `‖σ (A ⬝ᵥ ζ)‖ ≤ K`, then
+`‖WeylCoord.ofCoords (σ ∘ ζ)‖ ≤ K`. -/
+theorem norm_ofCoords_comp_le_of_forall_norm_map_dotProduct_le
+    {Φ : Type*} [Fintype Φ] [DecidableEq Φ] {N : Φ → ℕ} {μ : Φ → YoungDiagram}
+    (σ : ℂ ≃+* ℂ) (ζ : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) {K : ℝ}
+    (hζ : ∀ A : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ,
+      (∀ η : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ,
+        ‖σ (A ⬝ᵥ η)‖ ≤ ‖WeylCoord.ofCoords (N := N) (σ ∘ η)‖) →
+      ‖σ (A ⬝ᵥ ζ)‖ ≤ K) :
+    ‖WeylCoord.ofCoords (N := N) (σ ∘ ζ)‖ ≤ K := by
+  classical
+  obtain ⟨g, hg, hgu⟩ := exists_dual_vector'' ℂ (WeylCoord.ofCoords (N := N) (σ ∘ ζ))
+  obtain ⟨v, hv⟩ := (dotProductEquiv ℂ (∀ τ, BoundedSSYT (N τ) (μ τ))).surjective
+    (g.toLinearMap.comp (WeylCoord.toCoords N μ).symm.toLinearMap)
+  have hmap (η : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) :
+      σ ((σ.symm ∘ v) ⬝ᵥ η) = g (WeylCoord.ofCoords (N := N) (σ ∘ η)) := by
+    have hσv : σ.toRingHom ∘ (σ.symm ∘ v) = v := by ext i; exact σ.apply_symm_apply _
+    rw [← RingEquiv.coe_toRingHom, RingHom.map_dotProduct, hσv]
+    simpa [dotProductEquiv] using congr_arg (fun f ↦ f (σ ∘ η)) hv
+  have hK := hζ (σ.symm ∘ v) fun η ↦ by
+    rw [hmap]
+    simpa using g.le_of_opNorm_le hg (WeylCoord.ofCoords (N := N) (σ ∘ η))
+  simpa [hmap, hgu] using hK
+
+end RingEquiv

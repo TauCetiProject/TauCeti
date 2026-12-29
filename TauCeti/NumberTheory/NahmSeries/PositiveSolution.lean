@@ -39,6 +39,8 @@ coordinates carry the Bloch class and the dilogarithm value attached to `A`.
   have exactly one solution.
 * `TauCeti.nahmSolution_reindex`: the positive solution is covariant under permutations of the
   coordinates.
+* `TauCeti.nahmSolution_fromBlocks`: the positive solution of a block sum consists of those of the
+  blocks.
 * `TauCeti.nahmSolution_one`, `TauCeti.nahmSolution_two`: for the scalar matrices `1` and `2` the
   positive solution is constant, equal to `1 / 2` and to the inverse `φ⁻¹` of the golden ratio.
 * `TauCeti.nahmSolution_half`, `TauCeti.nahmSolution_map_half`: for the `1 × 1` matrix `1 / 2`,
@@ -253,6 +255,19 @@ theorem nahmSolution_reindex (e : ι ≃ κ) (A : Matrix ι ι ℝ) :
       ((nahmEq_reindex_iff e).2 (nahmEq_nahmSolution_of_existsUnique h))
   · rw [nahmSolution_of_not_existsUnique h, nahmSolution_of_not_existsUnique (mt hiff.2 h),
       Pi.zero_comp]
+
+/-- If the unsigned Nahm equations of `A` and of `D` have exactly one solution each, then the
+positive solution of the block sum of `A` and `D` consists of these two solutions. -/
+theorem nahmSolution_fromBlocks {D : Matrix κ κ ℝ} (hA : ∃! x, NahmEq A x)
+    (hD : ∃! y, NahmEq D y) :
+    nahmSolution (fromBlocks A 0 0 D) = Sum.elim (nahmSolution A) (nahmSolution D) := by
+  have h : NahmEq (fromBlocks A 0 0 D) (Sum.elim (nahmSolution A) (nahmSolution D)) :=
+    nahmEq_fromBlocks_iff.2 ⟨nahmEq_nahmSolution_of_existsUnique hA,
+      nahmEq_nahmSolution_of_existsUnique hD⟩
+  refine ((nahmEq_iff_eq_nahmSolution_of_existsUnique ⟨_, h, fun z hz ↦ ?_⟩).1 h).symm
+  obtain ⟨hl, hr⟩ := nahmEq_fromBlocks_iff.1 hz
+  rw [← (nahmEq_iff_eq_nahmSolution_of_existsUnique hA).1 hl,
+    ← (nahmEq_iff_eq_nahmSolution_of_existsUnique hD).1 hr, Sum.elim_comp_inl_inr]
 
 /-! ### Examples -/
 

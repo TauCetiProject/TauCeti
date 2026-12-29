@@ -97,7 +97,8 @@ product of the linear factors `X - C a` over the roots `a` of `p` that satisfy `
 multiplicity. It is monic (`Polynomial.monic_rootsFactor`), it divides `p`
 (`Polynomial.rootsFactor_dvd`), its roots are exactly the roots of `p` satisfying `P`
 (`Polynomial.roots_rootsFactor`), and its degree is their number
-(`Polynomial.natDegree_rootsFactor`). The roots of its cofactor in `p` are the remaining roots
+(`Polynomial.natDegree_rootsFactor`). It turns powers into powers
+(`Polynomial.rootsFactor_pow`). The roots of its cofactor in `p` are the remaining roots
 (`Polynomial.roots_of_eq_rootsFactor_mul`), it is coprime to `B` exactly when `B` takes unit
 values at its roots (`Polynomial.isCoprime_rootsFactor_iff`), so over a field factors for
 predicates disjoint on the common roots are coprime
@@ -633,6 +634,12 @@ theorem natDegree_rootsFactor :
 theorem rootsFactor_dvd : rootsFactor P p ∣ p :=
   (Multiset.prod_dvd_prod_of_le (Multiset.map_le_map (Multiset.filter_le _ _))).trans
     (prod_multiset_X_sub_C_dvd p)
+
+/-- The factor of `p ^ n` for the roots satisfying `P` is the `n`-th power of that of `p`. -/
+@[simp]
+theorem rootsFactor_pow (n : ℕ) : rootsFactor P (p ^ n) = rootsFactor P p ^ n := by
+  rw [rootsFactor_def, rootsFactor_def, roots_pow, Multiset.filter_nsmul, Multiset.map_nsmul,
+    Multiset.prod_nsmul]
 
 end RootsFactor
 

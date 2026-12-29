@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.PiTensorProduct.Finite
 public import TauCeti.LinearAlgebra.TensorPower.Basic
 public import TauCeti.RepresentationTheory.FDRep.Basic
 public import TauCeti.RepresentationTheory.Tensor.Pi.Basic
+import TauCeti.LinearAlgebra.PiTensorProduct.Basic
 import TauCeti.LinearAlgebra.PiTensorProduct.Trace
 import TauCeti.LinearAlgebra.TensorSquare
 
@@ -52,6 +53,9 @@ the coefficient pairings along which cup products into tensor powers are taken.
 * `TauCeti.DiagonalTensorPower.smul_tprod`: the action on `M^{⊗h}` is diagonal on pure tensors.
 * `TauCeti.DiagonalTensorPower.addMonoidHom_ext`: additive maps out of `M^{⊗h}` are determined by
   their values on pure tensors.
+* `TauCeti.DiagonalTensorPower.nsmul_eq_zero`: an integer killing `M` kills `M^{⊗h}` for `h ≠ 0`.
+* `TauCeti.DiagonalTensorPower.tmulPairing_bijective`: if `m` generates `M`, then `x ↦ m ⊗ x` is a
+  bijection `M → M^{⊗2}`.
 * `TauCeti.DiagonalTensorPower.map_id`, `TauCeti.DiagonalTensorPower.map_comp`: functoriality of
   `M^{⊗h}` in `M`.
 * `TauCeti.DiagonalTensorPower.map_smul_of_equivariant`, `TauCeti.DiagonalTensorPower.map_smul`:
@@ -208,6 +212,13 @@ theorem addMonoidHom_ext {N : Type*} [AddCommGroup N] {φ ψ : DiagonalTensorPow
   ext t
   obtain ⟨t, rfl⟩ := (equiv G M h).surjective t
   exact LinearMap.congr_fun hφψ t
+
+/-- If `n` kills `M`, then it kills every positive tensor power of `M`. -/
+theorem nsmul_eq_zero {n : ℕ} (hM : ∀ x : M, n • x = 0) (hh : h ≠ 0)
+    (t : DiagonalTensorPower G M h) : n • t = 0 := by
+  obtain ⟨t, rfl⟩ := (equiv G M h).surjective t
+  rw [← map_nsmul, ← natCast_zsmul, PiTensorProduct.smul_eq_zero_of_forall_smul_eq_zero t
+    ⟨0, Nat.pos_of_ne_zero hh⟩ fun x ↦ by rw [natCast_zsmul, hM], map_zero]
 
 /-! ### The diagonal action -/
 
@@ -475,6 +486,30 @@ theorem tmulLift_smul [DistribMulAction G N] {f : M →+ M →+ N}
     (t : DiagonalTensorPower G M 2) : tmulLift f (g • t) = g • tmulLift f t := by
   rw [smul_eq_map]
   exact tmulLift_map (f' := DistribSMul.toAddMonoidHom N g) (hf g) t
+
+/-- **The tensor square of a cyclic group is cyclic**: if `m` generates `M`, then `x ↦ m ⊗ x` is a
+bijection from `M` onto `M^{⊗2}`. -/
+theorem tmulPairing_bijective {m : M} (hm : ∀ x, x ∈ AddSubgroup.zmultiples m) :
+    Function.Bijective (tmulPairing G M m) := by
+  -- the inverse is the lift of the multiplication of the ring `ℤ/n ≃ M`, `1 ↦ m`
+  let e := zmodAddEquivOfGenerator hm rfl
+  let μ : M →+ M →+ M :=
+    ((AddMonoidHom.mul.compr₂ e.toAddMonoidHom).comp e.symm.toAddMonoidHom).compl₂
+      e.symm.toAddMonoidHom
+  have hμ (k : ℤ) (y : M) : μ (k • m) y = k • y := by
+    rw [map_zsmul, smul_apply]
+    simp [μ, e]
+  refine Function.bijective_iff_has_inverse.2 ⟨tmulLift μ, fun y ↦ ?_, fun t ↦ ?_⟩
+  · simpa using hμ 1 y
+  · refine DFunLike.congr_fun (f := (tmulPairing G M m).comp (tmulLift μ)) (g := .id _) ?_ t
+    ext x
+    obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.1 (hm (x 0))
+    calc tmulPairing G M m (tmulLift μ (tprod x))
+        = tmulPairing G M m (k • x 1) := by rw [tmulLift_tprod, ← hk, hμ]
+      _ = tmulPairing G M (x 0) (x 1) := by simp only [← hk, map_zsmul, smul_apply]
+      _ = tprod x := by
+        rw [tmulPairing_apply]
+        exact congrArg tprod (FinVec.etaExpand_eq x)
 
 end Lift
 

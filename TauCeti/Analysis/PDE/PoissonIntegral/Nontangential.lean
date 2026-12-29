@@ -60,11 +60,7 @@ theorem eNorm_integral_euclideanPoissonKernel_smul_le_mul_maximalFunction_of_dis
     add_nonneg zero_le_one ((mul_nonneg_iff_of_pos_right ht).1 (dist_nonneg.trans h))
   by_cases hf : AEStronglyMeasurable f volume
   swap
-  · -- The kernel is continuous and positive, so the integrand is not measurable either.
-    rw [integral_non_aestronglyMeasurable fun hi => hf <| (aestronglyMeasurable_fun_smul_iff₀
-      (Continuous.aestronglyMeasurable (by fun_prop))
-      (ae_of_all _ fun z => (euclideanPoissonKernel_pos ht (y - z)).ne')).1 hi]
-    simp
+  · simp [integral_euclideanPoissonKernel_smul_of_not_aestronglyMeasurable hf]
   -- `P_t` is the radial profile `ρ`, which is nonincreasing on `[0, ∞)`.
   set ρ : ℝ → ℝ≥0∞ := fun s => ENNReal.ofReal (Real.Gamma (((n : ℝ) + 1) / 2) /
     Real.pi ^ (((n : ℝ) + 1) / 2) * t / (t ^ 2 + s ^ 2) ^ (((n : ℝ) + 1) / 2))

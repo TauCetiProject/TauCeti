@@ -91,8 +91,8 @@ private theorem exists_injective_map
       r C (AlgHom.mapValue (H := H) φ p)
         (AlgHom.mapValue (H := K) φ (toConv (p.ofConv.comp f))) := by
   obtain ⟨C, _, _, φ, ψ, hφ, hφψ⟩ :=
-    Module.FaithfullyFlat.exists_injective_comp_toAlgHom_eq_comp (B := B) p.ofConv
-  refine ⟨C, inferInstance, inferInstance, φ, hφ, ?_⟩
+    Module.FaithfullyFlat.exists_faithfullyFlat_comp_toAlgHom_eq_comp (B := B) p.ofConv
+  refine ⟨C, inferInstance, inferInstance, φ, hφ.injective, ?_⟩
   have h := map ψ hf
   rw [AlgHom.mapValue_apply, AlgHom.mapValue_apply, ofConv_toConv, ofConv_toConv, hφψ,
     ← AlgHom.comp_assoc, hφψ, AlgHom.comp_assoc] at h

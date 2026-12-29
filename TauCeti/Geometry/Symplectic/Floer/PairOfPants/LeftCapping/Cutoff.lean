@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.W1p
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Calculus.FDeriv.Congr
 import TauCeti.Analysis.Complex.EquivRealProd
 
 /-!
@@ -116,8 +117,7 @@ theorem norm_cappedCutoff_smul_comp_sub (f : ℝ × ℝ → V) (y : ℝ → V) {
           (snd ℝ ℝ ℝ).smulRight (deriv y t)‖ =
       ‖(f ∘ g) (s, t) - y t‖ +
         ‖fderiv ℝ (f ∘ g) (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv y t)‖ := by
-  have h := cappedCutoff_smul_comp_eventuallyEq f hg
-  rw [h.eq_of_nhds, h.fderiv_eq]
+  exact (cappedCutoff_smul_comp_eventuallyEq f hg).norm_sub_add_norm_fderiv_sub_eq _ _
 
 /-- The loops at the ends of the pair of pants of a configuration cut off at the capped point: the
 constant loop `0` at the end at `0`, `x` at the input end at `1` and `y` at the output end. The
@@ -163,7 +163,7 @@ theorem norm_cappedCutoff_smul_comp_positiveEndChart_sub_le {L : Puncture → �
   rcases hr with rfl | rfl
   · have h := cappedCutoff_smul_comp_positiveEndChart_zero_eventuallyEq f
       (ζ := (s, t)) (by simp only; linarith)
-    rw [h.eq_of_nhds, h.fderiv_eq, hL]
+    rw [h.norm_sub_add_norm_fderiv_sub_eq_norm_add_norm, hL]
     simpa using mul_nonneg (le_max_right C 0) (exp_pos (-(κ * s))).le
   · rw [norm_cappedCutoff_smul_comp_sub f (L r)
       (eventually_half_le_norm_positiveEndChart hq (by simp only; linarith))]
