@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.Problem.Reducibility
+import Mathlib.Data.List.GetD
+import TauCeti.Computability.Primrec.List
 import TauCeti.Computability.SingleOracle.Universal
-import TauCeti.Data.PFun.Basic
 
 /-!
 # The compositional product of instance–solution problems
@@ -29,6 +30,10 @@ two-call adaptive Weihrauch reducibility (`weihrauchReducible_compProd_iff`).
 
 * `TauCeti.ReverseMathematics.encodeCompProdInst`: encoding of a compositional-product instance
   `(Z, U, e)` as `(Z ⊕ U) ⊕ {e.encodeCode}`.
+* `TauCeti.ReverseMathematics.compProdInstInnerPrefix`: extracts the indicator prefix of `U` from
+  an indicator prefix of `encodeCompProdInst Z U e`.
+* `TauCeti.ReverseMathematics.findCompProdInstCode`: searches an indicator prefix of
+  `encodeCompProdInst Z U e` for the encoded second-stage program `e.encodeCode`.
 * `TauCeti.ReverseMathematics.Problem.compProd`: the compositional product `Q * P` of two
   problems, with `Mul Problem` instance.
 
@@ -39,6 +44,11 @@ two-call adaptive Weihrauch reducibility (`weihrauchReducible_compProd_iff`).
   `TauCeti.ReverseMathematics.two_mul_mem_encodeCompProdInst`,
   `TauCeti.ReverseMathematics.two_mul_add_one_mem_encodeCompProdInst`: membership characterization
   for `encodeCompProdInst`.
+* `TauCeti.ReverseMathematics.primrec_compProdInstInnerPrefix`,
+  `TauCeti.ReverseMathematics.compProdInstInnerPrefix_range_map_indicator`,
+  `TauCeti.ReverseMathematics.primrec_findCompProdInstCode`,
+  `TauCeti.ReverseMathematics.findCompProdInstCode_range_map_indicator_eq_some_iff`:
+  primitive-recursiveness and correctness of finite-prefix decoders for `encodeCompProdInst`.
 * `TauCeti.ReverseMathematics.Problem.compProd_isTotal`: the compositional product of total
   problems is total.
 * `TauCeti.ReverseMathematics.modelsProblem_compProd`: every Turing ideal satisfying `Q` and `P`
@@ -108,6 +118,59 @@ theorem encodeCompProdInst_inj {Z₁ U₁ Z₂ U₂ : Set ℕ} {e₁ e₂ : Code
   · rintro ⟨rfl, rfl, rfl⟩
     exact ⟨⟨rfl, rfl⟩, rfl⟩
 
+/-- Extract the inner indicator prefix `(List.range (l.length / 4)).map (U.indicator 1)` from a
+finite indicator prefix `l` of `encodeCompProdInst Z U e`. -/
+def compProdInstInnerPrefix (l : List ℕ) : List ℕ :=
+  (List.range (l.length / 4)).map fun z => l.getD (4 * z + 2) 0
+
+/-- `compProdInstInnerPrefix` is primitive recursive. -/
+theorem primrec_compProdInstInnerPrefix : Primrec compProdInstInnerPrefix :=
+  Primrec.list_map
+    (Primrec.list_range.comp (Primrec.nat_div.comp Primrec.list_length (Primrec.const 4)))
+    ((Primrec.list_getD 0).comp Primrec.fst
+      (Primrec.nat_add.comp (Primrec.nat_mul.comp (Primrec.const 4) Primrec.snd)
+        (Primrec.const 2))).to₂
+
+/-- On a length-`k` indicator prefix of `encodeCompProdInst Z U e`, `compProdInstInnerPrefix`
+recovers the length-`k / 4` indicator prefix of `U`. -/
+theorem compProdInstInnerPrefix_range_map_indicator {Z U : Set ℕ} {e : Code} {k : ℕ} :
+    compProdInstInnerPrefix ((List.range k).map ((encodeCompProdInst Z U e).indicator 1)) =
+      (List.range (k / 4)).map (U.indicator 1) := by
+  classical
+  simp only [compProdInstInnerPrefix, List.length_map, List.length_range]
+  refine List.map_congr_left fun z hz => ?_
+  have hz' : 4 * z + 2 < k := by rw [List.mem_range] at hz; omega
+  rw [List.getD_eq_getElem _ _ (by simpa using hz'), List.getElem_map, List.getElem_range]
+  have hmem : 4 * z + 2 ∈ encodeCompProdInst Z U e ↔ z ∈ U := by
+    rw [show 4 * z + 2 = 2 * (2 * z + 1) by omega, two_mul_mem_encodeCompProdInst,
+      Set.two_mul_add_one_mem_join]
+  by_cases h : z ∈ U <;> simp [hmem, h]
+
+/-- Search a finite indicator prefix `l` of `encodeCompProdInst Z U e` for the unique encoded
+second-stage program `e.encodeCode`. -/
+def findCompProdInstCode (l : List ℕ) : Option ℕ :=
+  (List.range (l.length / 2)).find? fun c => decide (l[2 * c + 1]? = some 1)
+
+/-- `findCompProdInstCode` is primitive recursive. -/
+theorem primrec_findCompProdInstCode : Primrec findCompProdInstCode :=
+  Primrec.list_find?
+    (Primrec.list_range.comp (Primrec.nat_div.comp Primrec.list_length (Primrec.const 2)))
+    ((Primrec.eq.comp
+      (Primrec.list_getElem?.comp Primrec.fst
+        (Primrec.succ.comp (Primrec.nat_mul.comp (Primrec.const 2) Primrec.snd)))
+      (Primrec.const (some 1))).decide).to₂
+
+/-- Searching a length-`k` indicator prefix of `encodeCompProdInst Z U e` returns `some c`
+exactly when `c = e.encodeCode` and `2 * e.encodeCode + 1 < k`. -/
+theorem findCompProdInstCode_range_map_indicator_eq_some_iff {Z U : Set ℕ} {e : Code} {k c : ℕ} :
+    findCompProdInstCode ((List.range k).map ((encodeCompProdInst Z U e).indicator 1)) = some c ↔
+      c = e.encodeCode ∧ 2 * e.encodeCode + 1 < k := by
+  simp only [findCompProdInstCode, List.length_map, List.length_range]
+  exact (find?_range_map_indicator_eq_some_iff
+    (a := fun j => 2 * j + 1) (t := e.encodeCode) (m := k / 2) (k := k)
+    fun _ => two_mul_add_one_mem_encodeCompProdInst).trans
+    (and_congr_right fun _ => ⟨fun h => h.1, fun h => ⟨h, by omega⟩⟩)
+
 namespace Problem
 
 /-- The **compositional product** `Q * P` of two instance–solution problems: an instance encodes
@@ -175,16 +238,6 @@ theorem join_mem_solutions_compProd {Q P : Problem} {Z U Y V : Set ℕ} {e : Cod
         ComputesCharFun ((Z.join U).join Y).oracle e W ∧ V ∈ Q.solutions W := by
   simp [mem_solutions_compProd]
 
-/-- The compositional product of two total problems is total. -/
-theorem compProd_isTotal {Q P : Problem} (hQ : Q.IsTotal) (hP : P.IsTotal) : (Q * P).IsTotal := by
-  rw [isTotal_iff]
-  intro X hX
-  obtain ⟨Z, U, e, rfl, hU, hall⟩ := mem_instances_compProd.1 hX
-  obtain ⟨Y, hY⟩ := isTotal_iff.1 hP U hU
-  obtain ⟨W, hW, he⟩ := hall Y hY
-  obtain ⟨V, hV⟩ := isTotal_iff.1 hQ W hW
-  exact ⟨Y.join V, join_mem_solutions_compProd.2 ⟨hall, hY, W, hW, he, hV⟩⟩
-
 end Problem
 
 /-- Every Turing ideal satisfying both `Q` and `P` also satisfies `Q * P`. -/
@@ -193,6 +246,7 @@ theorem modelsProblem_compProd {S : Set (Set ℕ)} {Q P : Problem} (hS : IsTurin
   rw [modelsProblem_iff] at hQ hP ⊢
   intro X hX hXS
   obtain ⟨Z, U, e, rfl, hU, hall⟩ := Problem.mem_instances_compProd.1 hX
+  rw [encodeCompProdInst_def] at hXS
   have hZU : Z.join U ∈ S := hS.mem_of_turingReducible hXS Set.turingReducible_join_left
   have hUS : U ∈ S := hS.mem_of_turingReducible hZU Set.turingReducible_join_right
   obtain ⟨Y, hY, hYS⟩ := hP U hU hUS
@@ -203,37 +257,16 @@ theorem modelsProblem_compProd {S : Set (Set ℕ)} {Q P : Problem} (hS : IsTurin
   exact ⟨Y.join V, Problem.join_mem_solutions_compProd.2 ⟨hall, hY, W, hW, he, hV⟩,
     hS.join_mem hYS hVS⟩
 
+/-- The compositional product of two total problems is total. -/
+theorem Problem.compProd_isTotal {Q P : Problem} (hQ : Q.IsTotal) (hP : P.IsTotal) :
+    (Q * P).IsTotal :=
+  modelsProblem_univ_iff.1
+    (modelsProblem_compProd isTuringIdeal_univ
+      (modelsProblem_univ_iff.2 hQ) (modelsProblem_univ_iff.2 hP))
+
 /-! ### Adaptive two-call characterization and monotonicity -/
 
 section Helpers
-
-/-- A single program extracts the unique element `v` from any singleton set oracle `{v}`. -/
-private theorem exists_code_eval_singleton :
-    ∃ c : Code, ∀ (v n : ℕ), Code.eval ({v} : Set ℕ).oracle c n = Part.some v := by
-  refine ⟨.comp (.rfind' (.comp (.boolNot .oracle) .right)) (.pair .zero .zero), fun v n => ?_⟩
-  have hstep : ∀ k : ℕ,
-      (fun m => decide (m = 0)) <$> Code.eval ({v} : Set ℕ).oracle
-        (.comp (.boolNot .oracle) .right) (Nat.pair 0 k) =
-      Part.some (decide (k = v)) := fun k => by
-    have hmem : Encodable.encode (decide (k = v)) ∈
-        Code.eval ({v} : Set ℕ).oracle .oracle k := by
-      rw [Code.eval_oracle, Set.oracle_apply]
-      by_cases hk : k = v <;> simp [hk]
-    rw [Code.eval_comp, Code.eval_right, Nat.unpair_pair, PFun.some_bind,
-      Code.eval_boolNot _ _ _ (decide (k = v)) hmem]
-    by_cases hk : k = v <;> simp [hk]
-  rw [Code.eval_comp_pair (a := 0) (b := 0) (by simp) (by simp), Code.eval_rfind']
-  ext y
-  have hmap : (Nat.rfind fun k => (fun m => m = 0) <$> Code.eval ({v} : Set ℕ).oracle
-      (.comp (.boolNot .oracle) .right) (Nat.pair 0 (k + 0))) =
-      Nat.rfind fun k => (Part.some (decide (k = v)) : Part Bool) := by
-    congr 1; funext k; simpa only [Nat.add_zero] using hstep k
-  rw [hmap, Part.mem_map_iff, Part.mem_some_iff]
-  simp only [Nat.add_zero, exists_eq_right,
-    Nat.mem_rfind (p := fun k => (Part.some (decide (k = v)) : Part Bool)),
-    Part.mem_some_iff, eq_comm (a := true), eq_comm (a := false), decide_eq_true_eq,
-    decide_eq_false_iff_not]
-  exact ⟨fun ⟨hy, _⟩ => hy, fun hy => hy ▸ ⟨rfl, fun h => Nat.ne_of_lt h⟩⟩
 
 /-- A single uniform program evaluates the encoded second-stage code `e` on `(Z ⊕ U) ⊕ Y` when
 given `((Z ⊕ U) ⊕ {e.encodeCode}) ⊕ Y`. -/
@@ -245,7 +278,7 @@ private theorem exists_code_eval_compProd :
   obtain ⟨cL, hcL⟩ := exists_code_computesCharFun_join_left
   obtain ⟨cR, hcR⟩ := exists_code_computesCharFun_join_right
   obtain ⟨m, hm⟩ := exists_code_computesCharFun_join_map
-  obtain ⟨cs, hcs⟩ := exists_code_eval_singleton
+  obtain ⟨cs, hcs⟩ := Code.exists_code_eval_singleton
   let cSim : Code := m cL .oracle
   let cCode : Code := cs.subst (cR.subst cL)
   refine ⟨.comp (Code.universal.subst cSim) (.pair cCode (.pair .left .right)),
@@ -293,7 +326,9 @@ theorem weihrauchReducible_compProd_iff {P Q R : Problem} :
     refine ⟨cR.subst (cL.subst Φ), ce.subst (j (Φ.subst cL) cR), Ψ.subst cA, fun X hX => ?_⟩
     obtain ⟨X', hX', hΦ, hback⟩ := h X hX
     obtain ⟨Z, U, e, rfl, hU, hall⟩ := Problem.mem_instances_compProd.1 hX'
-    refine ⟨U, hU, (hΦ.subst (hcL _ _)).subst (hcR Z U), fun Y hY => ?_⟩
+    have hL : ComputesCharFun (encodeCompProdInst Z U e).oracle cL (Z.join U) :=
+      by rw [encodeCompProdInst_def]; exact hcL (Z.join U) {e.encodeCode}
+    refine ⟨U, hU, (hΦ.subst hL).subst (hcR Z U), fun Y hY => ?_⟩
     obtain ⟨W, hW, he⟩ := hall Y hY
     refine ⟨W, hW, ?_, fun V hV => ?_⟩
     · have hjXY : ComputesCharFun (X.join Y).oracle (j (Φ.subst cL) cR)
@@ -306,27 +341,25 @@ theorem weihrauchReducible_compProd_iff {P Q R : Problem} :
   · rintro ⟨Φ₁, Φ₂, Ψ, h⟩
     let cext : Code := m cL .oracle
     let e₂ : Code := Φ₂.subst cext
-    obtain ⟨csing, hcsing⟩ :=
-      exists_code_computesCharFun_const (A := {e₂.encodeCode}) (by
-        exact (Primrec.eq.comp Primrec.id (Primrec.const e₂.encodeCode)).computablePred)
+    obtain ⟨csing, hcsing⟩ := exists_code_computesCharFun_const (A := {e₂.encodeCode})
+      (Primrec.eq.comp Primrec.id (Primrec.const e₂.encodeCode)).computablePred
     refine weihrauchReducible_iff.2 ⟨j (j .oracle Φ₁) csing, Ψ.subst cAs, fun X hX => ?_⟩
     obtain ⟨U, hU, hΦ₁, hback⟩ := h X hX
     have hext : ∀ Y : Set ℕ, ComputesCharFun ((X.join U).join Y).oracle cext (X.join Y) :=
       fun Y => hm _ _ _ _ _ _ (hcL X U) (computesCharFun_oracle Y)
     have hall : ∀ Y ∈ R.solutions U, ∃ W ∈ Q.instances,
         ComputesCharFun ((X.join U).join Y).oracle e₂ W := fun Y hY =>
-      let ⟨W, hW, hΦ₂, _⟩ := hback Y hY
-      ⟨W, hW, (hext Y).subst hΦ₂⟩
+      let ⟨W, hW, hΦ₂, _⟩ := hback Y hY; ⟨W, hW, (hext Y).subst hΦ₂⟩
+    have hinst : ComputesCharFun X.oracle (j (j .oracle Φ₁) csing) (encodeCompProdInst X U e₂) := by
+      rw [encodeCompProdInst_def]
+      exact hj _ _ _ _ _ (hj _ _ _ _ _ (computesCharFun_oracle X) hΦ₁) (hcsing _)
     refine ⟨encodeCompProdInst X U e₂,
-      Problem.encodeCompProdInst_mem_instances_compProd.2 ⟨hU, hall⟩,
-      hj _ _ _ _ _ (hj _ _ _ _ _ (computesCharFun_oracle X) hΦ₁) (hcsing _),
-      fun YV hYV => ?_⟩
-    have hmem := Problem.mem_solutions_compProd.1 hYV
-    obtain ⟨Z', U', e', heq, -, Y, hY, W, -, he₂, V, hV, rfl⟩ := hmem
+      Problem.encodeCompProdInst_mem_instances_compProd.2 ⟨hU, hall⟩, hinst, fun YV hYV => ?_⟩
+    obtain ⟨Z', U', e', heq, -, Y, hY, W, -, he₂, V, hV, rfl⟩ :=
+      Problem.mem_solutions_compProd.1 hYV
     obtain ⟨rfl, rfl, rfl⟩ := encodeCompProdInst_inj.1 heq
     obtain ⟨W', hW', hΦ₂, hback₂⟩ := hback Y hY
-    have hWW' : W = W' := he₂.unique ((hext Y).subst hΦ₂)
-    subst hWW'
+    obtain rfl : W = W' := he₂.unique ((hext Y).subst hΦ₂)
     obtain ⟨S, hS, hΨ⟩ := hback₂ V hV
     exact ⟨S, hS, (hcAs Z' Y V).subst hΨ⟩
 
@@ -348,8 +381,9 @@ theorem WeihrauchReducible.compProd {Q₁ Q₂ P₁ P₂ : Problem} (hQ : Q₁ �
       j (cY₁.subst cL) (ΨQ.subst (j (cW₁.subst cL) cR)), fun X hX => ?_⟩
   obtain ⟨Z, U, e, rfl, hU, hall⟩ := Problem.mem_instances_compProd.1 hX
   obtain ⟨U₂, hU₂, hΦP, hbackP⟩ := hP U hU
-  have hXU : ComputesCharFun (encodeCompProdInst Z U e).oracle cU U :=
-    (hcL (Z.join U) _).subst (hcR Z U)
+  have hXU : ComputesCharFun (encodeCompProdInst Z U e).oracle cU U := by
+    rw [encodeCompProdInst_def]
+    exact (hcL (Z.join U) _).subst (hcR Z U)
   refine ⟨U₂, hU₂, hXU.subst hΦP, fun Y₂ hY₂ => ?_⟩
   obtain ⟨Y₁, hY₁, hΨP⟩ := hbackP Y₂ hY₂
   obtain ⟨W₁, hW₁, he⟩ := hall Y₁ hY₁

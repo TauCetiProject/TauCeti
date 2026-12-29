@@ -88,6 +88,21 @@ theorem getElem_initialSegment (x : ℕ → A) (n : ℕ) {i : ℕ} (h : i < (ini
     (initialSegment x n)[i] = x i := by
   simp [initialSegment]
 
+/-- Mapping a function over an initial segment equals the initial segment of the composed
+sequence. -/
+@[simp]
+theorem map_initialSegment {B : Type*} (f : A → B) (x : ℕ → A) (n : ℕ) :
+    (initialSegment x n).map f = initialSegment (f ∘ x) n := by
+  simp [initialSegment_def, List.map_ofFn, Function.comp_def]
+
+/-- Taking the first `k` entries of a length-`n` initial segment yields the initial segment of
+length `min k n`. -/
+@[simp]
+theorem take_initialSegment (x : ℕ → A) (k n : ℕ) :
+    (initialSegment x n).take k = initialSegment x (min k n) := by
+  refine List.ext_getElem (by simp) fun i hi₁ hi₂ => ?_
+  simp
+
 /-- Passing from length `n` to length `n + 1` appends the next coordinate. -/
 lemma initialSegment_succ (x : ℕ → A) (n : ℕ) :
     initialSegment x (n + 1) = initialSegment x n ++ [x n] := by

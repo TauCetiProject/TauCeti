@@ -168,15 +168,9 @@ theorem primrec_jumpApproximationList :
 theorem jumpApproximationList_range_map_indicator {Z : Set ℕ} {k s e : ℕ} (hs : s ≤ k) :
     jumpApproximationList ((List.range k).map (Z.indicator 1)) s e =
       Z.jumpApproximationBool s e := by
-  rw [jumpApproximationList_def, Set.jumpApproximationBool_def]
-  congr 1
-  apply Option.ext
-  intro d
-  constructor <;> intro hd <;> refine Code.evaln_eq_some_of_eqOn hd fun z hz => ?_
-  · have hzk : z < k := ((Set.mem_Iio.1 hz).trans_le (Code.evaln_use_le hd)).trans_le hs
-    rw [List.getElem?_map, List.getElem?_range hzk, Option.map_some, Code.setAnswers_apply]
-  · have hzk : z < k := ((Set.mem_Iio.1 hz).trans_le (Code.evaln_use_le hd)).trans_le hs
-    rw [List.getElem?_map, List.getElem?_range hzk, Option.map_some, Code.setAnswers_apply]
+  rw [jumpApproximationList_def, Set.jumpApproximationBool_def,
+    show Code.setAnswers Z = fun z => some (Z.indicator 1 z) from funext (Code.setAnswers_apply Z),
+    Code.evaln_range_map_of_le (Z.indicator 1) hs]
 
 private theorem exists_computableIn_converges_of_computableIn_jump_nat {Z : Set ℕ} {g : ℕ → ℕ}
     (hg : ComputableIn {Z.jump.oracle} g) :

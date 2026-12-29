@@ -10,6 +10,7 @@ public import TauCeti.Computability.Problem.KonigLemma.Basic
 import Mathlib.Data.List.GetD
 import Mathlib.Order.SuccPred.Archimedean
 import TauCeti.Computability.Primrec.List
+import TauCeti.Data.List.Infix
 
 /-!
 # Unary block encoding of finitely branching trees
@@ -56,18 +57,9 @@ private def unaryEncode (σ : List ℕ) : List Bool :=
 
 private theorem unaryBlock_append_eq {a b : ℕ} {u v : List Bool}
     (h : unaryBlock a ++ u = unaryBlock b ++ v) : a = b ∧ u = v := by
-  induction a generalizing b with
-  | zero =>
-    cases b with
-    | zero => simpa [unaryBlock] using h
-    | succ b => simp [unaryBlock, List.replicate_succ] at h
-  | succ a ih =>
-    cases b with
-    | zero => simp [unaryBlock, List.replicate_succ] at h
-    | succ b =>
-      simp only [unaryBlock, List.replicate_succ, List.cons_append, List.cons.injEq, true_and] at h
-      obtain ⟨rfl, rfl⟩ := ih h
-      exact ⟨rfl, rfl⟩
+  simp only [unaryBlock, List.append_assoc, List.singleton_append] at h
+  obtain ⟨rfl, hrest⟩ := (List.replicate_append_eq_replicate_append_iff (by simp) (by simp)).1 h
+  exact ⟨rfl, (List.cons.inj hrest).2⟩
 
 private theorem isPrefix_of_unaryEncode_isPrefix {σ τ : List ℕ}
     (h : unaryEncode σ <+: unaryEncode τ) : σ <+: τ := by
@@ -91,20 +83,11 @@ private theorem exists_eq_append_cons_of_unaryEncode_replicate_isPrefix {σ τ :
     cases τ with
     | nil => simp [unaryEncode] at h
     | cons a τ' =>
-      refine ⟨a, τ', rfl, ?_⟩
-      by_contra hlt
-      have ha : a < k + 1 := Nat.lt_of_not_le hlt
       obtain ⟨t, ht⟩ := h
-      have hget := congrArg (fun l => l[a]?) ht
-      have hleft : (unaryEncode [] ++ List.replicate (k + 1) true ++ t)[a]? = some true := by
-        simp only [unaryEncode, List.flatMap_nil, List.nil_append]
-        rw [List.getElem?_append_left (by simp [ha]), List.getElem?_replicate_of_lt ha]
-      have hright : (unaryEncode (a :: τ'))[a]? = some false := by
-        simp only [unaryEncode, List.flatMap_cons, unaryBlock, List.append_assoc]
-        rw [List.getElem?_append_right (by simp)]
-        simp
-      rw [hleft, hright] at hget
-      simp at hget
+      simp only [unaryEncode, List.flatMap_nil, List.nil_append, List.flatMap_cons, unaryBlock,
+        List.append_assoc, List.singleton_append] at ht
+      have hlen := (List.replicate_prefix_of_append_cons_eq (by decide) ht.symm).length_le
+      exact ⟨a, τ', rfl, by simpa using hlen⟩
   | cons b σ ih =>
     cases τ with
     | nil => simp [unaryEncode, unaryBlock] at h
@@ -253,10 +236,10 @@ private theorem exists_isNatPath_of_isPath_unaryBinaryTree {T : Set (List ℕ)}
       (decodeUnary (Descriptive.Tree.initialSegment g m₁)).1.getD i 0 =
         (decodeUnary (Descriptive.Tree.initialSegment g m₂)).1.getD i 0 := by
     intro i m₁ m₂ h₁ h₂
-    wlog hle : m₁ ≤ m₂ generalizing m₁ m₂
-    · exact (this m₂ m₁ h₂ h₁ (Nat.le_of_not_le hle)).symm
-    obtain ⟨u, hu⟩ := decodeUnary_initialSegment_mono g hle
-    rw [← hu, List.getD_append _ _ _ _ h₁]
+    rw [List.getD_eq_getElem _ _ h₁, List.getD_eq_getElem _ _ h₂]
+    exact List.eq_of_forall_prefix_succ_of_getElem?_eq_some
+      (fun m => decodeUnary_initialSegment_mono g m.le_succ)
+      (List.getElem?_eq_getElem h₁) (List.getElem?_eq_getElem h₂)
   let f : ℕ → ℕ := fun i =>
     (decodeUnary (Descriptive.Tree.initialSegment g (hunb (i + 1)).choose)).1.getD i 0
   have hval : ∀ i m, i < (decodeUnary (Descriptive.Tree.initialSegment g m)).1.length →
@@ -276,7 +259,7 @@ private theorem exists_isNatPath_of_isPath_unaryBinaryTree {T : Set (List ℕ)}
     have hget := hval i m (by omega)
     have hlt_σ : i < (decodeUnary (Descriptive.Tree.initialSegment g m)).1.length := by omega
     rw [List.getElem?_eq_getElem hlt_σ, Option.some.injEq]
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt_σ, Option.getD_some] at hget
+    rw [List.getD_eq_getElem _ _ hlt_σ] at hget
     refine hget.trans ?_
     simp [Descriptive.Tree.initialSegment_def]
   exact hT.mem_of_prefix hinit_pref hσT

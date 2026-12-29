@@ -10,7 +10,6 @@ public import TauCeti.Computability.Jump.Basic
 public import TauCeti.Computability.SingleOracle.Combinators
 public import TauCeti.Computability.SingleOracle.Substitution.Basic
 import Mathlib.Algebra.GroupWithZero.Indicator
-import TauCeti.Computability.Partrec.Search
 import TauCeti.Computability.Primrec.Basic
 import TauCeti.Computability.SingleOracle.Staged.Search
 import TauCeti.Data.PFun.Basic
@@ -143,19 +142,17 @@ theorem exists_code_computesCharFun_of_total_sound_answers {g : ℕ × ℕ × Li
   refine ⟨c, fun A Y hY => funext fun n => ?_⟩
   rw [Set.oracle_eq_indicator A, hc, Set.oracle_apply]
   obtain ⟨⟨k₀, b₀, hk₀⟩, hsound⟩ := hY n
-  have hex : ∃ k, (g (n, k, (List.range k).map (A.indicator 1))).isSome :=
-    ⟨k₀, by simp [hk₀]⟩
-  obtain ⟨b, hb⟩ := Option.isSome_iff_exists.1 (Nat.find_spec hex)
-  have hmem : Y.indicator 1 n ∈
-      Nat.rfindOpt fun m => (g (n, m, (List.range m).map (A.indicator 1))).map Bool.toNat := by
-    refine Nat.mem_rfindOpt_iff.2 ⟨Nat.find hex, ?_, fun m hm => ?_⟩
-    · rw [hb, Option.map_some]
-      congr 1
-      have hiff := hsound (Nat.find hex) b hb
-      by_cases hn : n ∈ Y <;> cases b <;> simp_all
-    · have hfalse := Nat.find_min hex hm
-      cases hgm : g (n, m, (List.range m).map (A.indicator 1)) <;> simp_all
-  exact Part.eq_some_iff.2 hmem
+  have hdom :
+      (Nat.rfindOpt fun m => (g (n, m, (List.range m).map (A.indicator 1))).map Bool.toNat).Dom :=
+    Nat.rfindOpt_dom.2 ⟨k₀, b₀.toNat, by simp [hk₀]⟩
+  obtain ⟨k, hk⟩ := Nat.rfindOpt_spec (Part.get_mem hdom)
+  rw [Option.mem_def, Option.map_eq_some_iff] at hk
+  obtain ⟨b, hb, hget⟩ := hk
+  refine Part.eq_some_iff.2 ?_
+  rw [show Y.indicator 1 n = b.toNat by
+    have hiff := hsound k b hb
+    by_cases hn : n ∈ Y <;> cases b <;> simp_all]
+  exact hget ▸ Part.get_mem hdom
 
 /-- For any computable function `f : ℕ → ℕ`, there is a single program uniformly computing the
 preimage `f ⁻¹' A` relative to any set oracle `A`. -/

@@ -70,42 +70,36 @@ namespace TauCeti.ReverseMathematics
 
 section BasicReductions
 
-private def singletonPathTree (X : Set ℕ) : Set (List Bool) :=
-  open scoped Classical in {w | ∀ i < w.length, w.getD i false = decide (i ∈ X)}
+private noncomputable def singletonPathTree (X : Set ℕ) : Descriptive.tree Bool :=
+  open scoped Classical in Descriptive.Tree.initialSegmentTree {fun i => decide (i ∈ X)}
 
 private theorem isInfiniteBinaryTree_singletonPathTree (X : Set ℕ) :
-    IsInfiniteBinaryTree (singletonPathTree X) := by
+    IsInfiniteBinaryTree (singletonPathTree X : Set (List Bool)) := by
   classical
-  refine isInfiniteTree_iff.2 ⟨isTree_iff.2 fun w a hw i hi => ?_, ?_⟩
-  · have := hw i (by simp; omega)
-    rwa [List.getD_append w [a] false i hi] at this
-  · have hpath : IsPath (fun i => decide (i ∈ X)) (singletonPathTree X) :=
-      isPath_iff.2 fun n i hi => by
-        rw [Descriptive.Tree.length_initialSegment] at hi
-        rw [Descriptive.Tree.initialSegment_def, List.getD_eq_getElem?_getD,
-          List.getElem?_eq_getElem (by simpa using hi), Option.getD_some, List.getElem_ofFn]
-    exact hpath.infinite
+  exact isInfiniteTree_iff.2 ⟨isTree_def.2 (singletonPathTree X).prop,
+    (Descriptive.Tree.isBranch_iff.2 (Descriptive.Tree.mem_body.1
+      (Descriptive.Tree.subset_body_initialSegmentTree
+        ({fun i => decide (i ∈ X)} : Set (ℕ → Bool)) (Set.mem_singleton _)))).infinite⟩
 
 private theorem isPath_singletonPathTree_iff {X : Set ℕ} {f : ℕ → Bool} :
-    IsPath f (singletonPathTree X) ↔ pathSet f = X := by
+    IsPath f (singletonPathTree X : Set (List Bool)) ↔ pathSet f = X := by
   classical
+  let : TopologicalSpace Bool := ⊥
+  have : DiscreteTopology Bool := ⟨rfl⟩
+  have hbody : IsPath f (singletonPathTree X : Set (List Bool)) ↔
+      f ∈ Descriptive.Tree.body (singletonPathTree X) := by
+    rw [isPath_iff, Descriptive.Tree.mem_body]
+    rfl
+  rw [hbody, singletonPathTree, isClosed_singleton.body_initialSegmentTree, Set.mem_singleton_iff]
   constructor
   · intro hf
     ext i
-    have hi := isPath_iff.1 hf (i + 1) i (by simp)
-    rw [Descriptive.Tree.initialSegment_def, List.getD_eq_getElem?_getD,
-      List.getElem?_eq_getElem (by simp : i < _), Option.getD_some, List.getElem_ofFn] at hi
-    rw [mem_pathSet_iff, hi]
-    simp
+    simp [mem_pathSet_iff, hf]
   · intro h
-    refine isPath_iff.2 fun n i hi => ?_
-    rw [Descriptive.Tree.length_initialSegment] at hi
-    have hfi : f i = decide (i ∈ X) := by
-      have hm : i ∈ pathSet f ↔ i ∈ X := by rw [h]
-      rw [mem_pathSet_iff] at hm
-      cases hf : f i <;> simp_all
-    rw [Descriptive.Tree.initialSegment_def, List.getD_eq_getElem?_getD,
-      List.getElem?_eq_getElem (by simpa using hi), Option.getD_some, List.getElem_ofFn, hfi]
+    funext i
+    have hm : i ∈ pathSet f ↔ i ∈ X := by rw [h]
+    rw [mem_pathSet_iff] at hm
+    cases hf : f i <;> simp_all
 
 private def singletonTreePred (q : ℕ × List ℕ) : Bool :=
   match Encodable.decode₂ (List Bool) q.1 with
@@ -138,24 +132,39 @@ theorem id_strongWeihrauchReducible_wkl : Problem.id ≤_sW Problem.wkl := by
         dsimp only [b]; cases Encodable.decode₂ (List Bool) n <;> simp
   obtain ⟨Φ, hΦ⟩ := exists_code_computesCharFun_answers_pred hb.to_comp primrec_singletonTreePred
   refine strongWeihrauchReducible_iff.2 ⟨Φ, .oracle, fun X _ =>
-    ⟨encodeTree (singletonPathTree X),
+    ⟨encodeTree (singletonPathTree X : Set (List Bool)),
       Problem.encodeTree_mem_instances_wkl.2 (isInfiniteBinaryTree_singletonPathTree X),
       ?_, fun Y hY => ⟨X, Problem.mem_solutions_id.2 rfl, ?_⟩⟩⟩
   · have hset : {n | singletonTreePred (n, (List.range (b n)).map (X.indicator 1)) = true} =
-        encodeTree (singletonPathTree X) := by
+        encodeTree (singletonPathTree X : Set (List Bool)) := by
       ext n
       rw [Set.mem_ofPred_eq, singletonTreePred, mem_encodeTree_iff_decode₂]
       cases hd : Encodable.decode₂ (List Bool) n with
       | none => simp
       | some w =>
         simp only [List.all_eq_true, List.mem_range, decide_eq_true_eq, b, hd, Option.elim_some,
-          singletonPathTree, Set.mem_ofPred_eq]
-        refine forall₂_congr fun i hi => ?_
-        have hget : (List.map (X.indicator (1 : ℕ → ℕ)) (List.range w.length))[i]? =
-            some (X.indicator (1 : ℕ → ℕ) i) := by
-          rw [List.getElem?_map, List.getElem?_range hi, Option.map_some]
-        simp only [hget]
-        by_cases hxi : i ∈ X <;> simp [hxi]
+          singletonPathTree, SetLike.mem_coe, Descriptive.Tree.mem_initialSegmentTree,
+          Set.mem_singleton_iff, exists_eq_left]
+        constructor
+        · intro h
+          refine List.ext_getElem (by simp) fun i hi₁ hi₂ => ?_
+          rw [Descriptive.Tree.getElem_initialSegment _ _ hi₁]
+          have hget : (List.map (X.indicator (1 : ℕ → ℕ)) (List.range w.length))[i]? =
+              some (X.indicator (1 : ℕ → ℕ) i) := by
+            rw [List.getElem?_map, List.getElem?_range hi₂, Option.map_some]
+          have hwi := h i hi₂
+          rw [hget, List.getD_eq_getElem _ _ hi₂] at hwi
+          by_cases hxi : i ∈ X <;> simpa [hxi] using hwi
+        · intro h i hi
+          have hget : (List.map (X.indicator (1 : ℕ → ℕ)) (List.range w.length))[i]? =
+              some (X.indicator (1 : ℕ → ℕ) i) := by
+            rw [List.getElem?_map, List.getElem?_range hi, Option.map_some]
+          rw [hget, List.getD_eq_getElem _ _ hi]
+          have hwi : w[i] = decide (i ∈ X) := by
+            rw [← Descriptive.Tree.getElem_initialSegment (fun i => decide (i ∈ X)) w.length
+              (by simpa using hi)]
+            simp [h]
+          by_cases hxi : i ∈ X <;> simp [hxi, hwi]
     simpa only [hset] using hΦ X
   · obtain ⟨T, -, hT, f, hf, rfl⟩ := Problem.mem_solutions_wkl.1 hY
     obtain rfl := encodeTree_injective hT
@@ -181,16 +190,9 @@ private theorem isInfiniteTree_natTreeOfBool {T : Set (List Bool)} (hT : IsInfin
     List.map_injective_iff.2 fun a b h => by cases a <;> cases b <;> simp at h ⊢
   have hfin : IsFinitelyBranching (natTreeOfBool T) :=
     isFinitelyBranching_iff.2 fun σ _ =>
-      ((Set.finite_singleton 0).insert 1).subset fun a ⟨w, _, heq⟩ => by
-        have hlen : w.length = σ.length + 1 := by simpa using congrArg List.length heq
-        have hget := congrArg (fun l => l[σ.length]?) heq
-        simp only [List.getElem?_map, List.getElem?_append_right (le_rfl : σ.length ≤ σ.length),
-          Nat.sub_self, List.getElem?_cons_zero] at hget
-        rw [List.getElem?_eq_getElem (by omega : σ.length < w.length),
-          Option.map_some, Option.some.injEq] at hget
-        cases hb : w[σ.length]'(by omega)
-        · rw [hb] at hget; exact Or.inr (by simpa using hget.symm)
-        · rw [hb] at hget; exact Or.inl (by simpa using hget.symm)
+      (Set.finite_range Bool.toNat).subset fun a ⟨w, _, heq⟩ => by
+        obtain ⟨b, -, rfl⟩ := List.mem_map.1 (heq ▸ (by simp : a ∈ σ ++ [a]))
+        exact ⟨b, rfl⟩
   exact ⟨isInfiniteTree_iff.2 ⟨htree, hT.infinite.image hinj.injOn⟩, hfin⟩
 
 private def natTreeOfBoolPred (q : ℕ × List ℕ) : Bool :=
@@ -281,8 +283,8 @@ theorem wkl_strongWeihrauchReducible_kl : Problem.wkl ≤_sW Problem.kl := by
       Function.LeftInverse.list_map (fun b => by cases b <;> rfl) w
     rw [hinv] at hmap_eq
     have hinit : (Descriptive.Tree.initialSegment f k).map (fun x => decide (x = 1)) =
-        Descriptive.Tree.initialSegment g k := by
-      simp [Descriptive.Tree.initialSegment_def, List.map_ofFn, Function.comp_def, g]
+        Descriptive.Tree.initialSegment g k :=
+      Descriptive.Tree.map_initialSegment (fun x => decide (x = 1)) f k
     rwa [← hinit, ← hmap_eq]
   have hpre : (fun i => Nat.pair i 1) ⁻¹' encodeNatPath f = pathSet g := by
     ext i
@@ -459,8 +461,8 @@ private theorem approxJoinOracle_eq_setAnswers {Z U : Set ℕ} {e : Code} {f : �
     have hlt : z / 2 < L := by omega
     have hget : ((Descriptive.Tree.initialSegment f L).getD (z / 2) 0).unpair.1 =
         witnessCode (fun p => U.jumpApproximationBool p.2 p.1) (z / 2) := by
-      rw [Descriptive.Tree.initialSegment_def, List.getD_eq_getElem?_getD,
-        List.getElem?_eq_getElem (by simpa using hlt), Option.getD_some, List.getElem_ofFn, hf]
+      rw [List.getD_eq_getElem _ _ (by simpa using hlt),
+        Descriptive.Tree.getElem_initialSegment, hf]
     rw [hget]
     by_cases h : z / 2 ∈ U.jump
     · have hne : witnessCode (fun p => U.jumpApproximationBool p.2 p.1) (z / 2) ≠ 0 :=
@@ -513,28 +515,16 @@ private theorem isTree_compProdNatTree (Z U : Set ℕ) (e : Code) :
 
 private theorem isFinitelyBranching_compProdNatTree (Z U : Set ℕ) (e : Code) :
     IsFinitelyBranching (compProdNatTree Z U e) := by
-  refine isFinitelyBranching_iff.2 fun σ _ => ?_
-  have hB : ({0, witnessCode (fun p => U.jumpApproximationBool p.2 p.1) σ.length} : Set ℕ).Finite :=
-    (Set.finite_singleton _).insert _
+  refine isFinitelyBranching_iff.2 fun σ hσ => ?_
+  have hB := isFinitelyBranching_iff.1
+    (isFinitelyBranching_witnessCodeTree (b := fun p => U.jumpApproximationBool p.2 p.1))
+    (σ.map fun x => x.unpair.1) hσ.1
   refine ((hB.prod (Set.finite_lt_nat 2)).image fun p : ℕ × ℕ => Nat.pair p.1 p.2).subset ?_
   rintro x ⟨hw, hb, -⟩
   refine ⟨(x.unpair.1, x.unpair.2), ⟨?_, ?_⟩, Nat.pair_unpair x⟩
-  · rw [List.map_append, List.map_singleton] at hw
-    have hmem := mem_witnessCodeTree_iff.1 hw σ.length (by simp)
-    rw [List.getD_append_right _ _ _ _ (by simp), List.length_map, Nat.sub_self,
-      List.getD_cons_zero] at hmem
-    rcases hmem with h | ⟨h, -⟩
-    · exact Or.inr h
-    · exact Or.inl h
+  · simpa [List.map_append] using hw
   · have := hb σ.length (by simp)
     simpa [List.getD_append_right] using this
-
-private theorem take_initialSegment_map_bit (f : ℕ → ℕ) {k L : ℕ} (hk : k ≤ L) :
-    ((Descriptive.Tree.initialSegment f L).take k).map (fun x => decide (x.unpair.2 = 1)) =
-      Descriptive.Tree.initialSegment (fun i => decide ((f i).unpair.2 = 1)) k := by
-  refine List.ext_getElem (by simp; omega) fun i hi₁ hi₂ => ?_
-  simp only [List.getElem_map, List.getElem_take, Descriptive.Tree.initialSegment_def,
-    List.getElem_ofFn]
 
 private theorem isPath_compProdNatTree_of_isPath {Z U : Set ℕ} {e : Code} {T : Set (List Bool)}
     (he : ComputesCharFun ((Z.join U).join U.jump).oracle e (encodeTree T))
@@ -550,23 +540,20 @@ private theorem isPath_compProdNatTree_of_isPath {Z U : Set ℕ} {e : Code} {T :
       y ∈ ((Z.join U).join U.jump).oracle z := fun z y => by
     rw [Code.setAnswers_apply, Set.oracle_apply, Option.some.injEq, Part.mem_some_iff, eq_comm]
   refine isPath_iff.2 fun L => ⟨?_, ?_, ?_⟩
-  · have heq : (Descriptive.Tree.initialSegment f L).map (fun x => x.unpair.1) =
-        Descriptive.Tree.initialSegment
-          (witnessCode (fun p => U.jumpApproximationBool p.2 p.1)) L := by
-      simp [Descriptive.Tree.initialSegment_def, List.map_ofFn, Function.comp_def, f]
-    rw [heq]
-    exact isPath_iff.1 isPath_witnessCode L
+  · rw [Descriptive.Tree.map_initialSegment]
+    simpa only [Function.comp_def, Nat.unpair_pair] using isPath_iff.1 isPath_witnessCode L
   · intro i hi
     rw [Descriptive.Tree.length_initialSegment] at hi
-    rw [Descriptive.Tree.initialSegment_def, List.getD_eq_getElem?_getD,
-      List.getElem?_eq_getElem (by simpa using hi), Option.getD_some, List.getElem_ofFn]
+    rw [List.getD_eq_getElem _ _ (by simpa using hi), Descriptive.Tree.getElem_initialSegment]
     simp only [Nat.unpair_pair]
     cases g i <;> decide
   · intro k hk d hd
     rw [Descriptive.Tree.length_initialSegment] at hk hd
-    have hbit : (fun i => decide ((f i).unpair.2 = 1)) = g := funext fun i => by
+    rw [Descriptive.Tree.take_initialSegment, Nat.min_eq_left hk,
+      Descriptive.Tree.map_initialSegment] at hd
+    have hbit : ((fun x : ℕ => decide (x.unpair.2 = 1)) ∘ f) = g := funext fun i => by
       cases hgi : g i <;> simp [f, hgi]
-    rw [take_initialSegment_map_bit f hk, hbit] at hd
+    rw [hbit] at hd
     have hd' : Code.evaln (Code.setAnswers ((Z.join U).join U.jump)) L e
         (Encodable.encode (Descriptive.Tree.initialSegment g k)) = some d :=
       Code.evaln_eq_some_of_eqOn hd fun z hz =>
@@ -587,14 +574,12 @@ private theorem exists_isPath_of_isNatPath_compProdNatTree {Z U : Set ℕ} {e : 
       (witnessCodeTree (fun p => U.jumpApproximationBool p.2 p.1)) :=
     isPath_iff.2 fun L => by
       have := (isPath_iff.1 hf L).1
-      simpa [Descriptive.Tree.initialSegment_def, List.map_ofFn, Function.comp_def] using this
+      rwa [Descriptive.Tree.map_initialSegment] at this
   have hf1 : ∀ i, (f i).unpair.1 = witnessCode (fun p => U.jumpApproximationBool p.2 p.1) i :=
     congrFun (isPath_witnessCodeTree_iff.1 hwpath)
   have hf2 : ∀ i, (f i).unpair.2 < 2 := fun i => by
     have := (isPath_iff.1 hf (i + 1)).2.1 i (by simp)
-    rw [Descriptive.Tree.initialSegment_def, List.getD_eq_getElem?_getD,
-      List.getElem?_eq_getElem (by simp : i < _), Option.getD_some, List.getElem_ofFn] at this
-    exact this
+    rwa [List.getD_eq_getElem _ _ (by simp), Descriptive.Tree.getElem_initialSegment] at this
   let g : ℕ → Bool := fun i => decide ((f i).unpair.2 = 1)
   have hset : ∀ z y, Code.setAnswers ((Z.join U).join U.jump) z = some y ↔
       y ∈ ((Z.join U).join U.jump).oracle z := fun z y => by
@@ -604,13 +589,14 @@ private theorem exists_isPath_of_isNatPath_compProdNatTree {Z U : Set ℕ} {e : 
       Code.eval ((Z.join U).join U.jump).oracle e
         (Encodable.encode (Descriptive.Tree.initialSegment g k)) := by
     rw [computesCharFun_iff.1 he, Set.oracle_apply]; exact Part.mem_some _
-  obtain ⟨fuel, d, hd, -⟩ := (Code.mem_eval_iff_exists_evaln hset).1 hmem
+  obtain ⟨fuel, d, hd, hdout⟩ := (Code.mem_eval_iff_exists_evaln hset).1 hmem
   let L := max k fuel
   have hd' : Code.evaln (approxJoinOracle (encodeCompProdInst Z U e)
       (Descriptive.Tree.initialSegment f L)) L e
       (Encodable.encode (((Descriptive.Tree.initialSegment f L).take k).map
         fun x => decide (x.unpair.2 = 1))) = some d := by
-    rw [take_initialSegment_map_bit f (le_max_left k fuel)]
+    rw [Descriptive.Tree.take_initialSegment, Nat.min_eq_left (le_max_left k fuel),
+      Descriptive.Tree.map_initialSegment]
     exact Code.evaln_mono (le_max_right k fuel)
       (Code.evaln_eq_some_of_eqOn hd fun z hz =>
         (approxJoinOracle_eq_setAnswers hf1
@@ -620,10 +606,7 @@ private theorem exists_isPath_of_isNatPath_compProdNatTree {Z U : Set ℕ} {e : 
     (isPath_iff.1 hf L).2.2 k (by simp [L]) d (by simpa using hd')
   have hval : (encodeTree T).indicator 1
       (Encodable.encode (Descriptive.Tree.initialSegment g k)) = 1 :=
-    (Part.mem_some_iff.1 (by
-      have := Code.evaln_sound hd fun z _ y hzy => (hset z y).1 hzy
-      rw [computesCharFun_iff.1 he, Set.oracle_apply] at this
-      exact this)).symm.trans hout
+    hdout.symm.trans hout
   exact encode_mem_encodeTree_iff.1 ((Set.indicator_eq_one_iff_mem ℕ).1 hval)
 
 private theorem primrec₂_approxJoinOracleList :
@@ -646,48 +629,6 @@ private theorem primrec₂_approxJoinOracleList :
     Primrec.option_some.comp (Primrec.ite hne (Primrec.const 1) (Primrec.const 0))
   refine (Primrec.ite hlt (Primrec.ite heven hleft hright) (Primrec.const none)).to₂.of_eq
     fun ⟨l, σ⟩ z => rfl
-
-private def extractUList (l : List ℕ) : List ℕ :=
-  (List.range (l.length / 4)).map fun z => l.getD (4 * z + 2) 0
-
-private theorem primrec_extractUList : Primrec extractUList :=
-  Primrec.list_map
-    (Primrec.list_range.comp (Primrec.nat_div.comp Primrec.list_length (Primrec.const 4)))
-    ((Primrec.list_getD 0).comp Primrec.fst
-      (Primrec.nat_add.comp (Primrec.nat_mul.comp (Primrec.const 4) Primrec.snd)
-        (Primrec.const 2))).to₂
-
-private theorem extractUList_eq {Z U : Set ℕ} {e : Code} {k : ℕ} :
-    extractUList ((List.range k).map ((encodeCompProdInst Z U e).indicator 1)) =
-      (List.range (k / 4)).map (U.indicator 1) := by
-  classical
-  simp only [extractUList, List.length_map, List.length_range]
-  refine List.map_congr_left fun z hz => ?_
-  have hz' : 4 * z + 2 < k := by rw [List.mem_range] at hz; omega
-  rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hz', Option.map_some,
-    Option.getD_some]
-  have hmem : 4 * z + 2 ∈ encodeCompProdInst Z U e ↔ z ∈ U := by
-    rw [show 4 * z + 2 = 2 * (2 * z + 1) by omega, two_mul_mem_encodeCompProdInst,
-      Set.two_mul_add_one_mem_join]
-  by_cases h : z ∈ U <;> simp [hmem, h]
-
-private def findSingletonCode (l : List ℕ) (k : ℕ) : Option ℕ :=
-  (List.range k).find? fun c => decide (l[2 * c + 1]? = some 1)
-
-private theorem primrec₂_findSingletonCode : Primrec₂ findSingletonCode :=
-  (Primrec.list_find? (Primrec.list_range.comp Primrec.snd)
-    ((Primrec.eq.comp
-      (Primrec.list_getElem?.comp (Primrec.fst.comp Primrec.fst)
-        (Primrec.succ.comp (Primrec.nat_mul.comp (Primrec.const 2) Primrec.snd)))
-      (Primrec.const (some 1))).decide).to₂).to₂
-
-private theorem findSingletonCode_eq_some_iff {Z U : Set ℕ} {e : Code} {k c : ℕ} :
-    findSingletonCode ((List.range k).map ((encodeCompProdInst Z U e).indicator 1)) k = some c ↔
-      c = e.encodeCode ∧ 2 * e.encodeCode + 1 < k :=
-  (find?_range_map_indicator_eq_some_iff
-    (a := fun j => 2 * j + 1) (t := e.encodeCode) (m := k) (k := k)
-    fun _ => two_mul_add_one_mem_encodeCompProdInst).trans
-    (and_congr_right fun _ => ⟨fun h => h.1, fun h => ⟨h, by omega⟩⟩)
 
 private def compProdEvalCheck (l σ : List ℕ) (c : ℕ) : Bool :=
   (List.range (σ.length + 1)).all fun k =>
@@ -731,8 +672,8 @@ private def compProdTreeStep (q : ℕ × ℕ × List ℕ) : Option Bool :=
   | none => some false
   | some σ =>
     if σ.length + (σ.map fun x => x.unpair.1).sum ≤ q.2.1 / 4 then
-      (findSingletonCode q.2.2 q.2.1).map fun c =>
-        witnessNodeCheck (extractUList q.2.2) (σ.map fun x => x.unpair.1) &&
+      (findCompProdInstCode q.2.2).map fun c =>
+        witnessNodeCheck (compProdInstInnerPrefix q.2.2) (σ.map fun x => x.unpair.1) &&
         (σ.all fun x => decide (x.unpair.2 < 2)) &&
         compProdEvalCheck q.2.2 σ c
     else none
@@ -744,14 +685,13 @@ private theorem primrec_compProdTreeStep : Primrec compProdTreeStep := by
       (Primrec.list_sum (Primrec.list_map Primrec.snd
         (Primrec.fst.comp (Primrec.unpair.comp Primrec.snd)).to₂))).to₂
   have hfind : Primrec₂ fun (q : ℕ × ℕ × List ℕ) (_ : List ℕ) =>
-      findSingletonCode q.2.2 q.2.1 :=
-    (primrec₂_findSingletonCode.comp
-      (Primrec.snd.comp (Primrec.snd.comp Primrec.fst))
-      (Primrec.fst.comp (Primrec.snd.comp Primrec.fst))).to₂
+      findCompProdInstCode q.2.2 :=
+    (primrec_findCompProdInstCode.comp
+      (Primrec.snd.comp (Primrec.snd.comp Primrec.fst))).to₂
   have hwit : Primrec fun p : (ℕ × ℕ × List ℕ) × List ℕ =>
-      witnessNodeCheck (extractUList p.1.2.2) (p.2.map fun x => x.unpair.1) :=
+      witnessNodeCheck (compProdInstInnerPrefix p.1.2.2) (p.2.map fun x => x.unpair.1) :=
     primrec₂_witnessNodeCheck.comp
-      (primrec_extractUList.comp (Primrec.snd.comp (Primrec.snd.comp Primrec.fst)))
+      (primrec_compProdInstInnerPrefix.comp (Primrec.snd.comp (Primrec.snd.comp Primrec.fst)))
       (Primrec.list_map Primrec.snd
         (Primrec.fst.comp (Primrec.unpair.comp Primrec.snd)).to₂)
   have hbit : Primrec fun p : (ℕ × ℕ × List ℕ) × List ℕ =>
@@ -760,7 +700,7 @@ private theorem primrec_compProdTreeStep : Primrec compProdTreeStep := by
       ((Primrec.nat_lt.comp (Primrec.snd.comp (Primrec.unpair.comp Primrec.snd))
         (Primrec.const 2)).decide).to₂
   have hcheck : Primrec₂ fun (p : (ℕ × ℕ × List ℕ) × List ℕ) (c : ℕ) =>
-      witnessNodeCheck (extractUList p.1.2.2) (p.2.map fun x => x.unpair.1) &&
+      witnessNodeCheck (compProdInstInnerPrefix p.1.2.2) (p.2.map fun x => x.unpair.1) &&
       (p.2.all fun x => decide (x.unpair.2 < 2)) &&
       compProdEvalCheck p.1.2.2 p.2 c :=
     (Primrec.and.comp
@@ -770,8 +710,8 @@ private theorem primrec_compProdTreeStep : Primrec compProdTreeStep := by
           (Primrec.snd.comp Primrec.fst)).pair Primrec.snd))).to₂
   have hbranch : Primrec₂ fun (q : ℕ × ℕ × List ℕ) (σ : List ℕ) =>
       if σ.length + (σ.map fun x => x.unpair.1).sum ≤ q.2.1 / 4 then
-        (findSingletonCode q.2.2 q.2.1).map fun c =>
-          witnessNodeCheck (extractUList q.2.2) (σ.map fun x => x.unpair.1) &&
+        (findCompProdInstCode q.2.2).map fun c =>
+          witnessNodeCheck (compProdInstInnerPrefix q.2.2) (σ.map fun x => x.unpair.1) &&
           (σ.all fun x => decide (x.unpair.2 < 2)) &&
           compProdEvalCheck q.2.2 σ c
       else none :=
@@ -787,12 +727,12 @@ private theorem primrec_compProdTreeStep : Primrec compProdTreeStep := by
 private theorem compProdTreeNode_iff {Z U : Set ℕ} {e : Code} {σ : List ℕ} {k : ℕ}
     (hM : σ.length + (σ.map fun x => x.unpair.1).sum ≤ k / 4) :
     (witnessNodeCheck
-        (extractUList ((List.range k).map ((encodeCompProdInst Z U e).indicator 1)))
+        (compProdInstInnerPrefix ((List.range k).map ((encodeCompProdInst Z U e).indicator 1)))
         (σ.map fun x => x.unpair.1) &&
       (σ.all fun x => decide (x.unpair.2 < 2)) &&
       compProdEvalCheck ((List.range k).map ((encodeCompProdInst Z U e).indicator 1)) σ
         e.encodeCode) = true ↔ σ ∈ compProdNatTree Z U e := by
-  rw [extractUList_eq]
+  rw [compProdInstInnerPrefix_range_map_indicator]
   have hw := witnessNodeCheck_eq_true_iff (A := U) (σ := σ.map fun x => x.unpair.1)
     (k := k / 4) (by simpa using hM)
   have hbit : (σ.all fun x => decide (x.unpair.2 < 2)) = true ↔
@@ -837,11 +777,11 @@ private theorem compProdTreeStep_iff {Z U : Set ℕ} {e : Code} {n : ℕ} :
     constructor
     · let M := σ.length + (σ.map fun x => x.unpair.1).sum
       let k := max (4 * M) (2 * e.encodeCode + 2)
-      have hfind := (findSingletonCode_eq_some_iff (Z := Z) (U := U) (e := e) (k := k)).2
-        ⟨rfl, by omega⟩
+      have hfind := (findCompProdInstCode_range_map_indicator_eq_some_iff
+        (Z := Z) (U := U) (e := e) (k := k)).2 ⟨rfl, by omega⟩
       refine ⟨k,
         witnessNodeCheck
-          (extractUList ((List.range k).map ((encodeCompProdInst Z U e).indicator 1)))
+          (compProdInstInnerPrefix ((List.range k).map ((encodeCompProdInst Z U e).indicator 1)))
           (σ.map fun x => x.unpair.1) &&
         (σ.all fun x => decide (x.unpair.2 < 2)) &&
         compProdEvalCheck ((List.range k).map ((encodeCompProdInst Z U e).indicator 1)) σ
@@ -857,7 +797,7 @@ private theorem compProdTreeStep_iff {Z U : Set ℕ} {e : Code} {n : ℕ} :
       split_ifs at hb with hM
       · simp only [Option.map_eq_some_iff] at hb
         obtain ⟨c, hfind, rfl⟩ := hb
-        obtain ⟨rfl, -⟩ := findSingletonCode_eq_some_iff.1 hfind
+        obtain ⟨rfl, -⟩ := findCompProdInstCode_range_map_indicator_eq_some_iff.1 hfind
         exact compProdTreeNode_iff hM
 
 private def decodeCompProdPathOpt (q : ℕ × ℕ × List ℕ) : Option Bool :=
