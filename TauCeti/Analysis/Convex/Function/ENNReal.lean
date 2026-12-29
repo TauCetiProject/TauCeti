@@ -11,24 +11,29 @@ public import Mathlib.Topology.Semicontinuity.Defs
 import TauCeti.Analysis.Convex.FenchelMoreau
 
 /-!
-# Affine minorants of convex functions on `[0, ∞]`
+# Affine inequalities for convex functions on `[0, ∞]`
 
 Let `s` be a closed subset of `[0, ∞]` and let `φ : ℝ≥0∞ → ℝ≥0∞` be convex over `ℝ≥0` and lower
 semicontinuous on `s`. It may take the value `∞`, and `∞` may belong to `s`. This file shows that
-`φ` is, on `s`, the supremum of countably many affine functions with rational coefficients, and that
-these affine functions also cut out `s`.
+`s` and the values of `φ` on `s` are determined by the inequalities `p x + q ≤ φ x + r x + u`, with
+nonnegative rational coefficients `p, q, r, u`, which hold for all `x ∈ s`.
 
-There is no subtraction on `[0, ∞]`, so an affine function `x ↦ (p - r) x + (q - u)` below `φ` is
-written as an inequality `p x + q ≤ φ x + r x + u` with `p, q, r, u ≥ 0`. In this form the
-inequality can be integrated, or conditioned, without any integrability hypothesis, which is how
-Jensen's inequality for functions with values in `[0, ∞]` is proved. Convexity on a subset matters
-for the functions `p ↦ (1 - p) f (p / (1 - p))` on `[0, 1]`, through which `f`-divergences are
-written as one integral.
+Such an inequality compares two nonnegative affine expressions, because there is no subtraction on
+`[0, ∞]`. At a finite `x` it says that the affine function `x ↦ (p - r) x + (q - u)`, with real
+values, is at most `φ x`. This is not so at `x = ∞`: if `r > 0`, both sides are `∞` and the
+inequality gives no information there, even if `p > r`. In this form the inequality can be
+integrated, or conditioned, without any integrability hypothesis, which is how Jensen's inequality
+for functions with values in `[0, ∞]` is proved.
+
+Convexity on a subset matters for the functions through which `f`-divergences are written as one
+integral. They are defined on `[0, 1]`, by `p ↦ (1 - p) f (p / (1 - p))` for `p < 1`, and by the
+slope of `f` at infinity, the limit of `f x / x` as `x → ∞`, for `p = 1`.
 
 ## Main results
 
-* `ConvexOn.exists_nnrat_affine_le_of_lt`: if `y ∉ s` or `t < φ y`, some affine function with
-  rational coefficients is below `φ` on `s` and above `t` at `y`.
+* `ConvexOn.exists_nnrat_affine_le_of_lt`: if `t < ∞`, and `y ∉ s` or `t < φ y`, some inequality
+  `p x + q ≤ φ x + r x + u` with nonnegative rational coefficients holds for all `x ∈ s`, and fails
+  at `y` when `φ y` is replaced by `t`.
 -/
 
 public section
@@ -243,11 +248,14 @@ private lemma exists_nnrat_mul_le_of_top (hφ : ConvexOn ℝ≥0 s φ)
   rw [NNRat.cast_add, ENNReal.coe_add, add_mul, add_right_comm, add_comm (φ x + _)] at h
   exact (ENNReal.add_le_add_iff_left (by finiteness)).1 h
 
-/-- **Affine minorants of a convex function on `[0, ∞]`.** Let `φ` be convex and lower
+/-- **Separation by pairs of affine expressions on `[0, ∞]`.** Let `φ` be convex and lower
 semicontinuous on a closed set `s ⊆ [0, ∞]`. If `t < ∞` and `y` is not a point of `s` with
-`φ y ≤ t`, then there are nonnegative rationals `p, q, r, u` such that the affine function
-`x ↦ (p - r) x + (q - u)` is at most `φ` on `s` and larger than `t` at `y`. Both statements are
-written without subtraction, so that they make sense when `x`, `y` or `φ x` is `∞`. -/
+`φ y ≤ t`, then there are nonnegative rationals `p, q, r, u` such that `p x + q ≤ φ x + r x + u` for
+all `x ∈ s`, while `t + r y + u < p y + q`.
+
+At finite points this says that the affine function `x ↦ (p - r) x + (q - u)` is at most `φ` on `s`
+and larger than `t` at `y`. At `x = ∞` the first inequality is weaker than that: it is trivial if
+`r > 0`, whatever the sign of `p - r`. At `y = ∞` the second one forces `r = 0`. -/
 theorem ConvexOn.exists_nnrat_affine_le_of_lt (hφ : ConvexOn ℝ≥0 s φ)
     (hlsc : LowerSemicontinuousOn φ s) (hs : IsClosed s) {y t : ℝ≥0∞} (ht : t ≠ ∞)
     (hyt : y ∈ s → t < φ y) :

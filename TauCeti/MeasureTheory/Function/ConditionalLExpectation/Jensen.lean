@@ -22,8 +22,11 @@ for Mathlib's conditional expectation `MeasureTheory.condLExp` of `[0, ∞]`-val
 Mathlib's `ConvexOn.map_condExp_le` is about real-valued convex functions and requires `X` and
 `φ ∘ X` to be integrable. Here `X` and `φ ∘ X` may have infinite expectations, and `φ` may take the
 value `∞`, also at finite points. The set `s` allows functions which are convex on an interval
-only, such as `p ↦ (1 - p) f (p / (1 - p))` on `[0, 1]`: this one, applied to the density of `μ`
-with respect to `μ + ν`, gives the `f`-divergence of `μ` and `ν`.
+only. An example on `[0, 1]` is the function equal to `(1 - p) f (p / (1 - p))` for `p < 1`, and to
+the slope of `f` at infinity, the limit of `f x / x` as `x → ∞`, for `p = 1`. Composed with the
+density of `μ` with respect to `μ + ν` and integrated for `μ + ν`, it gives the `f`-divergence of
+`μ` and `ν`. Its value at `p = 1` accounts for the part of `μ` which is singular with respect to
+`ν`.
 
 The integrated forms say that conditioning decreases `∫⁻ φ(E[X | m])`: this quantity is monotone in
 the sub-σ-algebra `m`, and at most `∫⁻ φ ∘ X`.
@@ -44,8 +47,8 @@ open scoped ENNReal NNReal ProbabilityTheory
 variable {Ω : Type*} {m m₁ m₀ : MeasurableSpace Ω} {P : Measure[m₀] Ω} {X : Ω → ℝ≥0∞}
   {s : Set ℝ≥0∞} {φ : ℝ≥0∞ → ℝ≥0∞}
 
-/-- The affine minorants of `φ` on `s` with rational coefficients pass to the conditional
-expectation, all of them outside one null set. -/
+/-- The inequalities `p x + q ≤ φ x + r x + u` on `s` with nonnegative rational coefficients pass to
+the conditional expectation, all of them outside one null set. -/
 private lemma ae_forall_affine_condLExp_le (hm : m ≤ m₀) [SigmaFinite (P.trim hm)]
     (hX : AEMeasurable[m₀] X P) (hXs : ∀ᵐ ω ∂P, X ω ∈ s) :
     ∀ᵐ ω ∂P, ∀ p q r u : ℚ≥0, (∀ x ∈ s, p * x + q ≤ φ x + r * x + u) →
