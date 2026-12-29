@@ -8,10 +8,10 @@ module
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 
 /-!
-# Limits of harmonic sums in `[0, ∞]`
+# Limits of parallel sums in `[0, ∞]`
 
-The harmonic truncations `(x⁻¹ + y⁻¹)⁻¹` of `x` at `y` converge to `x` as `y → ∞`. They increase
-with `y`, by `ENNReal.monotone_inv_inv_add_inv`.
+The parallel sum `(x⁻¹ + y⁻¹)⁻¹` of `x` and `y`, seen as the harmonic truncation of `x` at `y`,
+converges to `x` as `y → ∞`. It increases with `y`, by `ENNReal.monotone_inv_inv_add_inv`.
 -/
 
 public section

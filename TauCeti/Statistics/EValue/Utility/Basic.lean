@@ -323,7 +323,8 @@ theorem deriv_ne_top {x : ℝ≥0∞} (hx : x ≠ 0) : U.deriv x ≠ ⊤ := by
   exact EReal.coe_ne_top _
 
 /-- If the derivative of a utility is strictly antitone on `(0, ∞)`, it is so on `[0, ∞]`. -/
-theorem strictAnti_deriv (hU : StrictAntiOn U.deriv (Ioo 0 ∞)) : StrictAnti U.deriv := by
+theorem strictAnti_deriv_of_strictAntiOn (hU : StrictAntiOn U.deriv (Ioo 0 ∞)) :
+    StrictAnti U.deriv := by
   have hd : Dense (Ioo (0 : ℝ≥0∞) ∞) :=
     ENNReal.image_ofReal_Ioi_zero ▸ ENNReal.dense_image_ofReal_Ioi
   exact hd.strictMono_of_monotone (β := ERealᵒᵈ) U.antitone_deriv.dual_right hU.dual_right
@@ -498,7 +499,7 @@ theorem deriv_mul_sub_add_deriv_mul_sub_nonneg {x y : ℝ≥0∞}
 /-- **Strict monotonicity of the derivative** of a utility:
 `0 < U'(x) (y - x) + U'(y) (x - y)` if `U'(x) ≠ U'(y)` and no term is `-∞`. The derivatives are
 different for `x ≠ y` if the derivative is strictly antitone, see
-`TauCeti.EVarUtility.strictAnti_deriv`. -/
+`TauCeti.EVarUtility.strictAnti_deriv_of_strictAntiOn`. -/
 theorem deriv_mul_sub_add_deriv_mul_sub_pos {x y : ℝ≥0∞} (hne : U.deriv x ≠ U.deriv y)
     (hx : U.deriv x * ((y : EReal) - x) ≠ ⊥) (hy : U.deriv y * ((x : EReal) - y) ≠ ⊥) :
     0 < U.deriv x * ((y : EReal) - x) + U.deriv y * ((x : EReal) - y) := by

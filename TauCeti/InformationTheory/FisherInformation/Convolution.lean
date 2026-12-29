@@ -7,7 +7,7 @@ module
 
 public import TauCeti.InformationTheory.FisherInformation.SmoothedDensity
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Data.ENNReal.HarmonicSum
+import TauCeti.Data.ENNReal.ParallelSum
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 
 /-!

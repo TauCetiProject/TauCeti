@@ -11,9 +11,8 @@ import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
-import TauCeti.Data.ENNReal.HarmonicSum
-import TauCeti.Data.EReal.Inv
-import TauCeti.Topology.Instances.ENNReal.HarmonicSum
+import TauCeti.Data.ENNReal.ParallelSum
+import TauCeti.Topology.Instances.ENNReal.ParallelSum
 
 /-!
 # The logarithm and its bounded versions, as utilities of an e-value
@@ -143,8 +142,11 @@ private theorem concaveOn_log_mul_div_add (hN : 0 < N) :
 private theorem coe_inv_ofReal_sub_inv (hN : 0 < N) {x : ℝ} (hx : 0 < x) :
     (((ENNReal.ofReal x)⁻¹ - (ENNReal.ofReal x + ENNReal.ofReal N)⁻¹ : ℝ≥0∞) : EReal) =
       ((x⁻¹ - (x + N)⁻¹ : ℝ) : EReal) := by
-  rw [← ENNReal.ofReal_add hx.le hN.le,
-    EReal.coe_ennreal_inv_ofReal_sub_inv_ofReal hx (le_add_of_nonneg_right hN.le)]
+  have hxN : 0 < x + N := add_pos hx hN
+  rw [ENNReal.toEReal_sub (by simp [hx]) (ENNReal.inv_le_inv.2 le_self_add),
+    ← ENNReal.ofReal_add hx.le hN.le, ← ENNReal.ofReal_inv_of_pos hx,
+    ← ENNReal.ofReal_inv_of_pos hxN, EReal.coe_ennreal_ofReal, EReal.coe_ennreal_ofReal,
+    max_eq_left (inv_pos.2 hx).le, max_eq_left (inv_pos.2 hxN).le, EReal.coe_sub]
 
 /-- The bounded logarithm: the logarithm of the harmonic truncation `(x⁻¹ + N⁻¹)⁻¹` of `x` at `N`.
 For `x < ∞` this truncation is `x N / (x + N)`, and for `x = ∞` it is `N`. -/
@@ -209,7 +211,7 @@ theorem deriv_boundedLog_top (hN : 0 < N) : (boundedLog N hN).deriv ∞ = 0 := b
 
 /-- The derivative of the bounded logarithm is strictly antitone. -/
 theorem strictAnti_deriv_boundedLog (hN : 0 < N) : StrictAnti (boundedLog N hN).deriv := by
-  refine (boundedLog N hN).strictAnti_deriv fun x hx y hy hxy ↦ ?_
+  refine (boundedLog N hN).strictAnti_deriv_of_strictAntiOn fun x hx y hy hxy ↦ ?_
   have hx0 := ENNReal.toReal_pos hx.1.ne' hx.2.ne
   have hy0 := ENNReal.toReal_pos hy.1.ne' hy.2.ne
   have hd {z : ℝ} (hz : 0 < z) : (boundedLog N hN).deriv (ENNReal.ofReal z) =
