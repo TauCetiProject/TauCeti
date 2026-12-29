@@ -12,6 +12,7 @@ public import Mathlib.Topology.MetricSpace.Ultra.Basic
 public import TauCeti.Algebra.Order.AbsoluteValue.FractionRing
 public import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm.Ker
 
+import Mathlib.Analysis.Normed.Field.Ultra
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.Analysis.Normed.Field.WithAbs
 import TauCeti.Topology.Algebra.Field
@@ -40,6 +41,8 @@ usual absolute value on `ℤ`, for instance, the completed residue field is the 
   an instance scoped to `MulRingSeminorm`.
 * `MulRingSeminorm.isUltrametricDist_residueField`: the residue field of a nonarchimedean
   seminorm is ultrametric.
+* `MulRingSeminorm.isUltrametricDist_residueField_of_forall_natCast_le_one`: it is enough that the
+  seminorm is at most one on the natural numbers.
 * `MulRingSeminorm.denseRange_residueMap_div`: the quotients `p.residueMap a / p.residueMap b`,
   that is the fraction field of `R ⧸ p.ker`, are dense; in `algebraMap` form this is
   `MulRingSeminorm.denseRange_algebraMap_residueField_div`.
@@ -163,6 +166,13 @@ theorem isUltrametricDist_residueField (hp : IsNonarchimedean p) :
     IsUltrametricDist p.ResidueField :=
   (TauCeti.isNonarchimedean_fractionRingAbsoluteValue _ _
     (p.isNonarchimedean_kerLift hp)).isUltrametricDist_completion
+
+/-- The completed residue field of a multiplicative seminorm that is at most one on the natural
+numbers is an ultrametric field. -/
+theorem isUltrametricDist_residueField_of_forall_natCast_le_one (hp : ∀ n : ℕ, p (n : R) ≤ 1) :
+    IsUltrametricDist p.ResidueField :=
+  IsUltrametricDist.isUltrametricDist_of_forall_norm_natCast_le_one fun n ↦ by
+    simpa only [← map_natCast p.residueMap, norm_residueMap] using hp n
 
 section Lift
 

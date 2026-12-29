@@ -12,6 +12,10 @@ public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Finiteness.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Basic
+public import TauCeti.RingTheory.Finiteness.Basic
+import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
+import TauCeti.Algebra.Category.FGModuleCat.Basic
+import TauCeti.CategoryTheory.ObjectProperty.Kernels
 
 /-!
 # Semilinear maps, finite generation and projectivity under restriction of scalars
@@ -55,6 +59,8 @@ The API is dot notation on the ring homomorphism, respectively the ring isomorph
   linear equivalence after restriction along compatible coefficient homomorphisms.
 * `RingHom.restrictScalarsSemilinearMap`: the identity of a module, as a semilinear map from its
   restriction of scalars.
+* `RingHom.restrictScalarsLinearEquiv`: the identity of a module, as an `R`-linear equivalence to
+  its restriction of scalars along a ring homomorphism compatible with the maps from `R`.
 * `RingEquiv.restrictScalarsSemilinearEquiv`: the identity of a module, as a semilinear
   equivalence from its restriction of scalars along a ring isomorphism.
 * `RingHom.finiteModulesRestrictScalars`: restriction of scalars along a finite ring
@@ -88,7 +94,8 @@ The API is dot notation on the ring homomorphism, respectively the ring isomorph
   is full if every element of `S` becomes an element of the image of `f` after multiplication by a
   unit `f r`.
 * `RingHom.full_restrictScalars`: restriction of scalars along a surjective ring homomorphism is
-  full.
+  full, and so is its restriction to finitely generated modules
+  (`RingHom.full_finiteModulesRestrictScalars`).
 * `RingHom.finite_restrictScalars_iff_of_finite`: finite generation is invariant under
   restriction of scalars along a ring homomorphism `f : R →+* S` making `S` a finitely generated
   `R`-module.
@@ -127,6 +134,39 @@ theorem restrictScalarsSemilinearMap_apply (f : R →+* S) (M : ModuleCat.{v} S)
     (m : (ModuleCat.restrictScalars f).obj M) :
     f.restrictScalarsSemilinearMap M m = m :=
   (rfl)
+
+section LinearEquiv
+
+open scoped ModuleCat.Algebra
+
+variable {R : Type*} [CommSemiring R] {A : Type u₁} {B : Type u₂} [Ring A] [Ring B] [Algebra R A]
+  [Algebra R B] (f : B →+* A) (hf : ∀ r : R, f (algebraMap R B r) = algebraMap R A r)
+
+/-- **Restriction of scalars does not change the coefficient action.** If a ring homomorphism
+`f : B →+* A` between `R`-algebras is compatible with the structure maps, the restriction of scalars
+of an `A`-module along `f` is the same `R`-module, by the identity. -/
+def restrictScalarsLinearEquiv (M : ModuleCat.{v} A) :
+    M ≃ₗ[R] (ModuleCat.restrictScalars f).obj M where
+  toFun m := m
+  invFun m := m
+  map_add' _ _ := rfl
+  -- `r` acts on the restriction as `f (algebraMap R B r) = algebraMap R A r` acts on `M`.
+  map_smul' r m := congrArg (· • m) (hf r).symm
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp]
+theorem restrictScalarsLinearEquiv_apply (M : ModuleCat.{v} A) (m : M) :
+    f.restrictScalarsLinearEquiv hf M m = m :=
+  (rfl)
+
+@[simp]
+theorem restrictScalarsLinearEquiv_symm_apply (M : ModuleCat.{v} A)
+    (m : (ModuleCat.restrictScalars f).obj M) :
+    (f.restrictScalarsLinearEquiv hf M).symm m = m :=
+  (rfl)
+
+end LinearEquiv
 
 /-- **Finite generation along a surjective ring homomorphism.** Restricting scalars along a
 surjective ring homomorphism preserves and reflects finite generation: every scalar of `S` is the
@@ -236,6 +276,32 @@ theorem finiteModulesRestrictScalars_obj_obj (f : R →+* S)
     ((f.finiteModulesRestrictScalars hf).obj M).obj = (ModuleCat.restrictScalars f).obj M.obj :=
   (rfl)
 
+/-- Restriction of scalars is faithful on finitely generated modules. -/
+instance (f : R →+* S) (hf : letI := f.toModule; Module.Finite R S) :
+    (f.finiteModulesRestrictScalars.{v} hf).Faithful :=
+  Functor.Faithful.of_comp_iso (f.finiteModulesRestrictScalarsCompιIso hf)
+
+/-- Restriction of scalars along a surjective ring homomorphism is full on finitely generated
+modules. -/
+theorem full_finiteModulesRestrictScalars (f : R →+* S) (hs : Function.Surjective f) :
+    (f.finiteModulesRestrictScalars.{v} (f.finite_toModule_of_surjective hs)).Full :=
+  have := f.full_restrictScalars.{v} hs
+  Functor.Full.of_comp_faithful_iso (f.finiteModulesRestrictScalarsCompιIso _)
+
+/-- Restriction of scalars on finitely generated modules preserves finite limits. -/
+instance (f : R →+* S) (hf : letI := f.toModule; Module.Finite R S) :
+    Limits.PreservesFiniteLimits (f.finiteModulesRestrictScalars.{v} hf) :=
+  have := Limits.preservesFiniteLimits_of_natIso
+    (f.finiteModulesRestrictScalarsCompιIso.{v} hf).symm
+  Limits.preservesFiniteLimits_of_reflects_of_preserves _ (ModuleCat.isFG R).ι
+
+/-- Restriction of scalars on finitely generated modules preserves finite colimits. -/
+instance (f : R →+* S) (hf : letI := f.toModule; Module.Finite R S) :
+    Limits.PreservesFiniteColimits (f.finiteModulesRestrictScalars.{v} hf) :=
+  have := Limits.preservesFiniteColimits_of_natIso
+    (f.finiteModulesRestrictScalarsCompιIso.{v} hf).symm
+  Limits.preservesFiniteColimits_of_reflects_of_preserves _ (ModuleCat.isFG R).ι
+
 end RingHom
 
 namespace RingEquiv
@@ -274,6 +340,17 @@ theorem restrictScalarsSemilinearEquiv_symm_apply (e : R ≃+* S) (M : ModuleCat
     (m : M) :
     (e.restrictScalarsSemilinearEquiv M).symm m = m :=
   (rfl)
+
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
+/-- `RingEquiv.restrictScalarsSemilinearEquiv` is natural: the restriction of scalars of a morphism
+is the same map. -/
+theorem restrictScalarsSemilinearEquiv_map (e : R ≃+* S) {M₁ M₂ : ModuleCat.{v} S} (g : M₁ ⟶ M₂)
+    (m : (ModuleCat.restrictScalars (e : R →+* S)).obj M₁) :
+    e.restrictScalarsSemilinearEquiv M₂
+        (((ModuleCat.restrictScalars (e : R →+* S)).map g).hom m) =
+      g.hom (e.restrictScalarsSemilinearEquiv M₁ m) := by
+  rw [restrictScalarsSemilinearEquiv_apply, restrictScalarsSemilinearEquiv_apply,
+    ModuleCat.restrictScalars.map_apply]
 
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
 /-- **Projectivity along a ring isomorphism.** Restricting scalars along a ring isomorphism

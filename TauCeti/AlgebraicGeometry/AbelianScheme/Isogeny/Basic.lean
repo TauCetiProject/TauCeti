@@ -122,14 +122,14 @@ theorem baseChange {f : A ⟶ B} (hf : IsIsogeny f) (p : T ⟶ S) :
 
 end IsIsogeny
 
-/-- The functor to abelian varieties over a field preserves and reflects isogenies. -/
-theorem isIsogeny_toAbelianVarietyFunctor_map_iff {k : Type u} [Field k]
+/-- Over a field, a homomorphism of abelian schemes is an isogeny exactly when the corresponding
+homomorphism of abelian varieties is. -/
+-- Not `@[simp]`: `AbelianVariety.isIsogeny_iff` already simplifies the left-hand side.
+theorem isIsogeny_toAbelianVarietyHom_iff {k : Type u} [Field k]
     {X Y : AbelianScheme (Spec (.of k))} (f : X ⟶ Y) :
-    AbelianVariety.IsIsogeny (toAbelianVarietyFunctor.map f) ↔ IsIsogeny f := by
+    AbelianVariety.IsIsogeny (toAbelianVarietyHom f) ↔ IsIsogeny f := by
   rw [AbelianVariety.isIsogeny_iff, isIsogeny_iff_isFinite_and_surjective]
-  have h : AbelianVariety.Hom.toSchemeHom (toAbelianVarietyFunctor.map f) = (toOverHom f).left :=
-    congrArg Over.Hom.left (toOverHom_toAbelianVarietyFunctor_map f)
-  exact h ▸ Iff.rfl
+  exact toSchemeHom_toAbelianVarietyHom f ▸ Iff.rfl
 
 end
 

@@ -87,6 +87,8 @@ left-invariant measure (`TauCeti.NumberTheory.HeckeRing.CosetSystem.Volume`).
 * `Subgroup.IsCosetSystem.doubleCoset_inv_eq_iUnion_op_inv_smul`,
   `Subgroup.IsCosetSystem.injective_op_inv_smul`: conversely, inverting a coset system of `HgK`
   decomposes `K g⁻¹ H` into the distinct right cosets `K (reps i)⁻¹`.
+* `Subgroup.exists_isCosetSystem_subtype_iff`, `Subgroup.exists_isCosetSystem_fin_subtype_iff`:
+  coset systems with representatives in a prescribed set and a given index type.
 * `Subgroup.exists_isCosetSystem_fin_of_finite`, `HeckeCoset.exists_isCosetSystem_fin_degree`:
   existence of finite coset systems, in particular for a Hecke triple, where
   `Subgroup.IsCosetSystem.natCard_eq_degree` counts the members by the degree.
@@ -368,6 +370,13 @@ theorem finite_of_isFiniteRelIndex [(ConjAct.toConjAct g • K).IsFiniteRelIndex
     (h : IsCosetSystem H K g reps) : Finite ι :=
   Nat.finite_of_card_ne_zero (h.natCard_eq_relIndex ▸ relIndex_ne_zero)
 
+/-- A finite coset system in `HgK` gives finite index of `H ∩ gKg⁻¹` in `H`. -/
+theorem isFiniteRelIndex [Finite ι] (h : IsCosetSystem H K g reps) :
+    (ConjAct.toConjAct g • K).IsFiniteRelIndex H := by
+  obtain ⟨e, _⟩ := h.exists_equiv (isCosetSystem_out_mul H K g)
+  rw [isFiniteRelIndex_iff_finiteIndex, finiteIndex_iff_finite_quotient]
+  exact e.finite_iff.mp inferInstance
+
 /-- A coset system is finite exactly when `HgK` contains finitely many left cosets of `K`. -/
 theorem finite_iff (h : IsCosetSystem H K g reps) :
     Finite ι ↔ (QuotientGroup.mk '' doubleCoset g H K : Set (G ⧸ K)).Finite := by
@@ -413,6 +422,34 @@ theorem exists_isCosetSystem_fin_of_finite
   have h := isCosetSystem_out_mul H K g
   have : Finite (QuotientGroup.mk '' doubleCoset g H K : Set (G ⧸ K)) := hfin.to_subtype
   exact ⟨_, h.comp_equiv (h.equivCosets.trans (Finite.equivFin _)).symm⟩
+
+/-- Representatives of the left cosets of `K` in `HgK` can be chosen in `s` with index
+type `ι` exactly when the index type has the right cardinality and `s` meets each coset.
+For instance, an Iwasawa decomposition `G = B K` allows representatives in `B`. -/
+theorem exists_isCosetSystem_subtype_iff (H K : Subgroup G) (g : G) (ι : Type*) (s : Set G) :
+    (∃ b : ι → s, H.IsCosetSystem K g fun i ↦ (b i).val) ↔
+      Nonempty (ι ≃ DecompQuotient H K g) ∧ doubleCoset g H K ⊆ s * (K : Set G) := by
+  have h := isCosetSystem_out_mul H K g
+  constructor
+  · rintro ⟨b, hb⟩
+    obtain ⟨e, _⟩ := hb.exists_equiv h
+    exact ⟨⟨e⟩, hb.doubleCoset_subset_iUnion.trans
+      (Set.iUnion_subset fun i ↦ Set.smul_set_subset_mul (b i).property)⟩
+  · rintro ⟨⟨e⟩, hs⟩
+    rw [← QuotientGroup.preimage_image_mk_eq_mul] at hs
+    choose b hb he using fun i ↦ hs (h.mem_doubleCoset (e i))
+    exact ⟨fun i ↦ ⟨b i, hb i⟩, (isCosetSystem_congr he).mpr (h.comp_equiv e)⟩
+
+/-- In the finite case the relative index gives the size of a system with
+representatives in `s`. No finiteness assumption on the ambient group is needed. -/
+theorem exists_isCosetSystem_fin_subtype_iff (H K : Subgroup G) (g : G) (s : Set G) :
+    (∃ b : Fin ((ConjAct.toConjAct g • K).relIndex H) → s,
+      H.IsCosetSystem K g fun i ↦ (b i).val) ↔
+      Finite (DecompQuotient H K g) ∧ doubleCoset g H K ⊆ s * (K : Set G) := by
+  rw [exists_isCosetSystem_subtype_iff]
+  refine and_congr ⟨fun ⟨e⟩ ↦ e.finite_iff.mp inferInstance, fun h ↦ ?_⟩ Iff.rfl
+  rw [← (isCosetSystem_out_mul H K g).natCard_eq_relIndex]
+  exact ⟨(Finite.equivFin _).symm⟩
 
 end Subgroup
 

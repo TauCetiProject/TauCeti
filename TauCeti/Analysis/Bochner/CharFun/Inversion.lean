@@ -63,6 +63,8 @@ it is also zero for a measure that is not finite, whose characteristic function 
 * `MeasureTheory.Measure.tendsto_charFunDensity_cocompact` and
   `MeasureTheory.Measure.uniformContinuous_charFunDensity`: the inversion density tends to `0` at
   infinity and is uniformly continuous.
+* `MeasureTheory.Measure.iSup_charFunDensity_pos`: the largest value of the inversion density is
+  positive, for a nonzero finite measure with integrable characteristic function.
 * `MeasureTheory.Measure.charFunDensity_map_affine`: the inversion density of an affine image.
 
 ## References
@@ -237,6 +239,10 @@ theorem charFunDensity_le (μ : Measure ℝ) (x : ℝ) :
     _ ≤ ∫ t : ℝ, ‖cexp (-(t * x * I)) * charFun μ t‖ := norm_integral_le_integral_norm _
     _ = ∫ t, ‖charFun μ t‖ := by simp_rw [norm_cexp_mul_charFun]
 
+/-- The inversion density of a measure is bounded above. -/
+theorem bddAbove_range_charFunDensity (μ : Measure ℝ) : BddAbove (Set.range (charFunDensity μ)) :=
+  ⟨_, Set.forall_mem_range.2 (charFunDensity_le μ)⟩
+
 /-- The distance between the inversion densities of two measures with integrable characteristic
 functions is at most `(2π)⁻¹` times the `L¹` distance between their characteristic functions. -/
 theorem abs_charFunDensity_sub_le {μ' : Measure ℝ} (hμ : Integrable (charFun μ))
@@ -269,6 +275,15 @@ theorem charFunDensity_eq_of_eq_withDensity [IsFiniteMeasure μ] (h : Integrable
     (hμ : μ = volume.withDensity fun x ↦ ENNReal.ofReal (f x)) : charFunDensity μ = f :=
   continuous_eq_of_withDensity_ofReal_eq continuous_charFunDensity hf
     (fun x ↦ charFunDensity_nonneg x) hf₀ ((eq_withDensity_charFunDensity h).symm.trans hμ)
+
+/-- The largest value of the inversion density of a nonzero finite measure with integrable
+characteristic function is positive. Without integrability the inversion density is `0`. -/
+theorem iSup_charFunDensity_pos [IsFiniteMeasure μ] [NeZero μ] (h : Integrable (charFun μ)) :
+    0 < ⨆ x, charFunDensity μ x := by
+  by_contra! hle
+  refine NeZero.ne μ ?_
+  rw [eq_withDensity_charFunDensity h]
+  simp [ENNReal.ofReal_of_nonpos ((le_ciSup (bddAbove_range_charFunDensity μ) _).trans hle)]
 
 /-- The mass of a set under a finite measure with integrable characteristic function is the integral
 of the inversion density over the set. The set need not be measurable. -/

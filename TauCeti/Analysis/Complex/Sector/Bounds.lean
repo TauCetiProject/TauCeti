@@ -10,6 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Topology.Bornology.BoundedOperation
 import TauCeti.Analysis.Complex.NormSq
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
 # Norm and argument bounds in complex sectors
@@ -59,13 +60,18 @@ adapted from the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), file `DLMFMathlib/Analysis/Complex/Sector.lean`, where
 the sectors may have any bisector.
 
+For `b ≠ 0` the closed sector `{z ≠ 0 | |arg z| ≤ b}` without its vertex consists of limit points of
+the open sector `{z ≠ 0 | |arg z| < b}` (`TauCeti.setOf_abs_arg_le_subset_closure`), so a function
+continuous on it is determined there by its values on the open sector.
+
 `Complex.tendsto_add_const_cobounded_sector` transports a fixed complex translation to any
 wider sector at infinity. In particular, such translations eventually lie in the slit plane
 (`Complex.eventually_add_mem_slitPlane_cobounded_sector`). The sector is empty exactly when
 `π < δ` (`Complex.setOf_abs_arg_le_pi_sub_eq_empty_iff`), and its filter at infinity is
 nontrivial exactly when `δ ≤ π` (`Complex.cobounded_inf_principal_abs_arg_le_pi_sub_neBot_iff`).
 The positive real ray tends to infinity in every such nonempty sector
-(`Complex.tendsto_ofReal_atTop_cobounded_sector`).
+(`Complex.tendsto_ofReal_atTop_cobounded_sector`), and the ray `x e^{iθ}` does so in every closed
+sector `|arg z| ≤ θ'` with `|θ| ≤ θ'` (`Complex.tendsto_ofReal_mul_exp_mul_I_cobounded_sector`).
 
 Multiplication by `u ≠ 0` carries infinity along a set to infinity in a closed sector as soon as
 it carries the nonzero points of the set into the sector
@@ -491,23 +497,53 @@ theorem closedBall_subset_setOf_lt_norm_and_abs_arg_lt {θ A c : ℝ} {z : ℂ} 
   have hcz := mul_le_mul_of_nonneg_right hc (norm_nonneg z)
   linarith
 
+/-- For `b ≠ 0`, every point of the closed sector `{z ≠ 0 | |arg z| ≤ b}` without the vertex is a
+limit of points of the open sector `{z ≠ 0 | |arg z| < b}`. For `b = 0` the first set is the
+positive real ray and the second is empty. -/
+theorem setOf_abs_arg_le_subset_closure {b : ℝ} (hb : b ≠ 0) :
+    {z : ℂ | z ≠ 0 ∧ |arg z| ≤ b} ⊆ closure {z : ℂ | z ≠ 0 ∧ |arg z| < b} := by
+  rintro z ⟨hz₀, hz⟩
+  have hb₀ : 0 < b := ((abs_nonneg _).trans hz).lt_of_ne' hb
+  -- Shrink the argument of `z` by a factor `s < 1` and let `s` tend to one.
+  have hcont : Continuous fun s : ℝ ↦ (‖z‖ : ℂ) * exp ((s * arg z : ℝ) * I) := by fun_prop
+  have hone : (1 : ℝ) ∈ closure (Ico (0 : ℝ) 1) := by
+    rw [closure_Ico zero_ne_one]
+    exact right_mem_Icc.2 zero_le_one
+  have h := map_mem_closure hcont hone (t := {z : ℂ | z ≠ 0 ∧ |arg z| < b}) fun s hs ↦ ?_
+  · simpa only [one_mul, norm_mul_exp_arg_mul_I] using h
+  have hs' : |s * arg z| = s * |arg z| := by rw [abs_mul, abs_of_nonneg hs.1]
+  have hpi : |s * arg z| ≤ π :=
+    hs'.trans_le ((mul_le_of_le_one_left (abs_nonneg _) hs.2.le).trans (abs_arg_le_pi z))
+  refine ⟨by simp [hz₀], ?_⟩
+  rw [abs_arg_ofReal_mul_exp_mul_I (norm_pos_iff.2 hz₀) hpi, hs']
+  nlinarith [hs.1, hs.2, abs_nonneg (arg z)]
+
 end TauCeti
 
 namespace Complex
 
 open Filter Bornology Topology
 
+/-- The ray `x e^{iθ}` tends to infinity in every closed sector `|arg z| ≤ θ'` with `|θ| ≤ θ'`. -/
+theorem tendsto_ofReal_mul_exp_mul_I_cobounded_sector {θ θ' : ℝ} (hθ : |θ| ≤ θ') :
+    Tendsto (fun x : ℝ => (x : ℂ) * exp (θ * I)) atTop
+      (cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ θ'}) := by
+  refine tendsto_inf.2 ⟨?_, tendsto_principal.2 ?_⟩
+  · rw [← tendsto_norm_atTop_iff_cobounded]
+    simpa only [norm_mul, norm_exp_ofReal_mul_I, mul_one, norm_real] using
+      tendsto_norm_atTop_atTop
+  · filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
+    rcases le_total |θ| π with h | h
+    · exact (abs_arg_ofReal_mul_exp_mul_I hx h).trans_le hθ
+    · exact (abs_arg_le_pi _).trans (h.trans hθ)
+
 /-- The positive real ray tends to infinity in every closed sector `|arg z| ≤ π - δ`
 with `δ ≤ π`, including the boundary case `δ = π`. -/
 theorem tendsto_ofReal_atTop_cobounded_sector {δ : ℝ} (hδ : δ ≤ π) :
     Tendsto (fun x : ℝ => (x : ℂ)) atTop
       (cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ π - δ}) := by
-  refine tendsto_inf.2 ⟨?_, tendsto_principal.2 ?_⟩
-  · rw [← tendsto_norm_atTop_iff_cobounded]
-    simpa only [norm_real] using tendsto_norm_atTop_atTop
-  · filter_upwards [eventually_ge_atTop (0 : ℝ)] with x hx
-    simp only [arg_ofReal_of_nonneg hx, abs_zero]
-    linarith
+  simpa using tendsto_ofReal_mul_exp_mul_I_cobounded_sector (θ := 0) (θ' := π - δ)
+    (by simpa using hδ)
 
 /-- The filter at infinity in the closed sector `|arg z| ≤ π - δ` is nontrivial exactly
 when `δ ≤ π`, including the positive real ray at `δ = π`. -/

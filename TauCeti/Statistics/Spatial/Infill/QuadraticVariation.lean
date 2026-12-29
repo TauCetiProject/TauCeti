@@ -13,8 +13,9 @@ import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Calculus.Deriv.QuadraticRemainder
-import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
+import TauCeti.Probability.Moments.Variance
 
 /-!
 # The quadratic variation of a stationary process on `[0, 1]`
@@ -36,10 +37,16 @@ slopes are microergodic.
 * `TauCeti.variance_halfQuadraticVariation`: for a stationary Gaussian process,
   `Var U_n = 2 n (K(0) - K(1/n))² + ∑_{j=1}^{n-1} (n - j) (2 K(j/n) - K((j+1)/n) - K((j-1)/n))²`.
 * `TauCeti.isBigO_integral_halfQuadraticVariation_sub`: if the stationary covariance satisfies
-  `K(t) = C - D |t| + o(|t|)` and has a bounded second derivative on `(0, 1]`, then
+  `K(t) = C - D |t| + o(|t|)` and has a continuous, bounded second derivative on `(0, 1]`, then
   `E U_n = D + O(1 / n)`.
 * `TauCeti.halfQuadraticVariation_rates`: for a stationary Gaussian process under the same
   hypotheses, `E U_n = D + O(1 / n)` and `Var U_n = 2 D² / n + O(1 / n²)`.
+* `ProbabilityTheory.IsGaussianProcess.tendsto_quadraticVariation_of_contDiffOn` gives
+  mean-square convergence to `D` under the same hypotheses.
+
+The convergence proof follows `tendsto_quadraticVariation` in
+`MSSS/Geostatistics/Equivalence.lean` of B. Braams, `lean-MSSS`,
+<https://github.com/bjbraams/lean-MSSS>, without assuming `D > 0`.
 
 The rates rely on `TauCeti.exists_sq_bounds_of_isLittleO_of_contDiffOn` from
 `TauCeti.Analysis.Calculus.Deriv.QuadraticRemainder`: under these hypotheses `K 0 = C`,
@@ -290,5 +297,32 @@ theorem halfQuadraticVariation_rates (hG : IsGaussianProcess Z P)
     _ = (4 * |D| * A + 3 * A ^ 2) * ((n : ℝ) ^ 2)⁻¹ := by
       field_simp
       ring
+
+/-- **Mean-square convergence of the quadratic variation** for
+a second-order stationary Gaussian process whose stationary covariance is
+`K(t) = C - D |t| + o(|t|)` near `0` and has a continuous, bounded second derivative on `(0, 1]`,
+`E (U_n - D)² → 0`. -/
+theorem _root_.ProbabilityTheory.IsGaussianProcess.tendsto_quadraticVariation_of_contDiffOn
+    (hG : IsGaussianProcess Z P)
+    (hZ : IsSecondOrderStationary Z P) {C D : ℝ}
+    (hK : (fun t ↦ stationaryCov Z P t - (C - D * |t|)) =o[𝓝 0] fun t ↦ t)
+    (hK2 : ContDiffOn ℝ 2 (stationaryCov Z P) (Ioc 0 1))
+    (hK2b : ∃ M, ∀ t ∈ Ioc (0 : ℝ) 1,
+      |iteratedDerivWithin 2 (stationaryCov Z P) (Ioc 0 1) t| ≤ M) :
+    Tendsto (fun n : ℕ ↦ ∫ ω, (halfQuadraticVariation Z n ω - D) ^ 2 ∂P) atTop (𝓝 0) := by
+  have := hG.isProbabilityMeasure
+  obtain ⟨hE, hV⟩ := halfQuadraticVariation_rates hG hZ hK hK2 hK2b
+  have hE0 := hE.trans_tendsto tendsto_inv_atTop_nhds_zero_nat
+  have hV0 : Tendsto (fun n : ℕ ↦ Var[halfQuadraticVariation Z n; P]) atTop (𝓝 0) := by
+    have h2 : Tendsto (fun n : ℕ ↦ ((n : ℝ) ^ 2)⁻¹) atTop (𝓝 0) :=
+      tendsto_inv_atTop_zero.comp ((tendsto_pow_atTop two_ne_zero).comp
+        tendsto_natCast_atTop_atTop)
+    exact Filter.tendsto_of_sub_tendsto_zero 0
+      (tendsto_const_div_atTop_nhds_zero_nat (2 * D ^ 2)) (hV.trans_tendsto h2)
+  have h := hV0.add (hE0.pow 2)
+  rw [zero_pow two_ne_zero, add_zero] at h
+  -- The mean square deviation from `D` is the variance plus the squared bias.
+  exact h.congr fun n ↦
+    (integral_sub_sq_eq_variance_add (memLp_two_halfQuadraticVariation hG n) D).symm
 
 end TauCeti

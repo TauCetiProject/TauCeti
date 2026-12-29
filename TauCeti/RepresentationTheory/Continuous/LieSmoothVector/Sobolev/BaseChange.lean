@@ -92,7 +92,7 @@ theorem baseChangeSobolevSeminorm_eq_endSobolevSeminorm
 theorem baseChangeSobolevSeminorm_apply (Z : Fin m → 𝕜 ⊗[ℝ] LeftInvariantDerivation I G)
     (k : ℕ) (v : lieSmoothVectors I π) :
     baseChangeSobolevSeminorm I π Z k v =
-      √(∑ α : SobolevIndex m k, ‖(((monomialWord α.exponent).map fun j ↦
+      √(∑ α : MultiIndex m k, ‖(((monomialWord α.exponent).map fun j ↦
         lieSmoothVectorsBaseChangeDerivedAction I π (Z j)).prod v : V)‖ ^ 2) :=
   LinearMap.endSobolevSeminorm_apply _ _ k v
 

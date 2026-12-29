@@ -6,16 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.SimplicialComplex.Glue
-public import TauCeti.NumericalAnalysis.FiniteElement.Cell
+public import TauCeti.NumericalAnalysis.FiniteElement.Cell.Basic
 public import Mathlib.Analysis.Convex.Topology
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.SimplicialComplex.Frontier
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Convex.Topology
+import TauCeti.Combinatorics.SimpleGraph.Walk.Growth
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
+import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.Geometry.Euclidean.Incenter.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
@@ -35,10 +39,13 @@ disjointness condition is vacuous and a zero-dimensional mesh may repeat the sam
 
 We define the mesh domain, its interior, the mesh size, facet adjacency, connected stars,
 shape regularity and quasi-uniformity. The frontier of a positive-dimensional mesh is covered
-by closed facets contained in the frontier. In positive dimension the closed cells overlap only on
-null sets, so the cell decomposition gives an additive formula for integrals over the domain;
-this fails in dimension zero, where repeated cells would be counted more than once. A point of an
-open simplex lies in no other closed cell
+by closed facets contained in the frontier. The internal edges of a cell are those not contained in
+the frontier; they span the space as soon as the cell has a vertex off the frontier. In positive
+dimension the closed cells overlap only on null sets, so the cell decomposition gives an additive
+formula for integrals over the domain; this fails in dimension zero, where repeated cells would be
+counted more than once. In every dimension, `Lᵖ` bounds on the open cells with one constant give the
+bound on the open mesh domain (`TauCeti.SimplicialMesh.norm_le_mul_norm_of_forall_cellOpen`). A
+point of an open simplex lies in no other closed cell
 (`TauCeti.SimplicialMesh.eq_of_mem_interior_of_mem_closedInterior`).
 
 ## References
@@ -51,7 +58,7 @@ open simplex lies in no other closed cell
 public section
 
 open Set MeasureTheory
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -235,6 +242,32 @@ theorem mem_frontier_domain_iff [NeZero d] {x : EuclideanSpace ℝ (Fin d)} :
   rw [he, Affine.Simplex.convexHull_eq_closedInterior] at hx hsub
   exact ⟨i, j, hx, hsub⟩
 
+/-- The vectors `pₐ - p_b` along the internal edges of a cell with vertices `pₐ`: the edges
+`[pₐ, p_b]` that are not contained in the frontier of the mesh region. Both orientations of an edge
+occur, and the zero vector occurs, as a degenerate edge, if some vertex is not on the frontier. -/
+def internalEdgeVectors (i : Fin M.numCells) : Set (EuclideanSpace ℝ (Fin d)) :=
+  {w | ∃ a b, ¬segment ℝ ((M.cell i).points a) ((M.cell i).points b) ⊆ frontier M.domain ∧
+    (M.cell i).points a - (M.cell i).points b = w}
+
+@[simp]
+theorem mem_internalEdgeVectors {i : Fin M.numCells} {w : EuclideanSpace ℝ (Fin d)} :
+    w ∈ M.internalEdgeVectors i ↔ ∃ a b,
+      ¬segment ℝ ((M.cell i).points a) ((M.cell i).points b) ⊆ frontier M.domain ∧
+        (M.cell i).points a - (M.cell i).points b = w :=
+  Iff.rfl
+
+/-- The internal edges of a cell with a vertex off the frontier of the mesh region span the
+space. -/
+theorem span_internalEdgeVectors_eq_top_of_notMem_frontier {i : Fin M.numCells} {a : Fin (d + 1)}
+    (ha : (M.cell i).points a ∉ frontier M.domain) :
+    Submodule.span ℝ (M.internalEdgeVectors i) = ⊤ := by
+  have h := AffineSubspace.direction_top ℝ (EuclideanSpace ℝ (Fin d)) (EuclideanSpace ℝ (Fin d))
+  rw [← M.affineSpan_cell_eq_top i, direction_affineSpan,
+    vectorSpan_range_eq_span_range_vsub_right ℝ _ a] at h
+  refine top_unique (h.ge.trans (Submodule.span_mono ?_))
+  rintro _ ⟨b, rfl⟩
+  exact ⟨b, a, fun hs ↦ ha (hs (right_mem_segment ℝ _ _)), rfl⟩
+
 /-- Maximum of the diameters of the closed cells (zero for the empty mesh). -/
 noncomputable def meshSize : ℝ := ⨆ i, Metric.diam (M.cell i).closedInterior
 
@@ -261,6 +294,25 @@ theorem meshSize_le_iff {r : ℝ} (hr : 0 ≤ r) :
     M.meshSize ≤ r ↔ ∀ i, Metric.diam (M.cell i).closedInterior ≤ r :=
   ⟨fun h i => (M.diam_le_meshSize i).trans h, M.meshSize_le hr⟩
 
+/-- The mesh size is at most the diameter of the open mesh domain. -/
+theorem meshSize_le_diam_domainOpens :
+    M.meshSize ≤ Metric.diam (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))) := by
+  rw [← Metric.diam_closure, M.closure_domainOpens]
+  exact M.meshSize_le Metric.diam_nonneg fun i ↦
+    Metric.diam_mono (M.closedInterior_subset_domain i) M.isCompact_domain.isBounded
+
+/-- In positive dimension the mesh size vanishes only for the empty mesh, that is, when the open
+mesh domain is empty. In dimension zero every cell is a point, of diameter zero. -/
+theorem meshSize_eq_zero_iff [NeZero d] : M.meshSize = 0 ↔ M.domainOpens = ⊥ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ le_antisymm
+    (by simpa [h] using M.meshSize_le_diam_domainOpens) M.meshSize_nonneg⟩
+  have hempty : IsEmpty (Fin M.numCells) := ⟨fun i ↦ by
+    have hpos := (M.cell i).cellDiam_pos
+    rw [Affine.Simplex.cellDiam_def] at hpos
+    exact (hpos.trans_le (M.diam_le_meshSize i)).ne' h⟩
+  ext x
+  simp [M.coe_domainOpens, M.domain_eq_iUnion]
+
 theorem exists_diam_eq_meshSize [Nonempty (Fin M.numCells)] :
     ∃ i, Metric.diam (M.cell i).closedInterior = M.meshSize := by
   rw [meshSize]
@@ -269,6 +321,11 @@ theorem exists_diam_eq_meshSize [Nonempty (Fin M.numCells)] :
 /-- Two cells share a facet if their common vertex set has exactly `d` elements. -/
 def SharesFacet (i j : Fin M.numCells) : Prop :=
   (range (M.cell i).points ∩ range (M.cell j).points).ncard = d
+
+/-- Two cells share a facet iff the set of their common vertices has exactly `d` elements. -/
+theorem sharesFacet_iff_ncard_inter (i j : Fin M.numCells) :
+    M.SharesFacet i j ↔ (range (M.cell i).points ∩ range (M.cell j).points).ncard = d :=
+  (Iff.rfl)
 
 theorem sharesFacet_iff_card_inter (i j : Fin M.numCells) :
     M.SharesFacet i j ↔ (M.cellVertices i ∩ M.cellVertices j).card = d := by
@@ -290,6 +347,13 @@ theorem SharesFacet.ne {M : SimplicialMesh d} {i j : Fin M.numCells}
 @[simp]
 theorem not_sharesFacet_self (i : Fin M.numCells) : ¬M.SharesFacet i i :=
   fun h => h.ne rfl
+
+/-- The common vertices of two cells sharing a facet are the vertices of a facet of the first. -/
+theorem SharesFacet.exists_range_faceOpposite_points_eq [NeZero d] {M : SimplicialMesh d}
+    {i j : Fin M.numCells} (h : M.SharesFacet i j) :
+    ∃ l, range ((M.cell i).faceOpposite l).points =
+      range (M.cell i).points ∩ range (M.cell j).points :=
+  (M.cell i).exists_range_faceOpposite_points_eq_of_ncard_eq inter_subset_left h
 
 /-- Every star (the cells containing a fixed point) is connected by facet adjacency. -/
 def HasConnectedStars : Prop :=
@@ -314,6 +378,31 @@ theorem HasConnectedStars.eq_of_eq_of_sharesFacet {M : SimplicialMesh d}
   have h := Relation.ReflTransGen.lift (p := Eq) f
     (fun a b hab => hf a b hab.1 hab.2.1 hab.2.2) i j (hM x i j hi hj)
   simpa only [Relation.reflTransGen_eq_self, Function.onFun] using h
+
+open scoped Classical in
+/-- **Chaining through a connected star.** Suppose that a function `f` of the cells moves by at
+most `w a + w b` between two cells `a`, `b` that share a facet and contain a point `x`, with
+`w ≥ 0`. In a mesh with connected stars, `f` moves between any two cells containing `x` by at most
+twice the sum of `w` over the cells containing `x`. -/
+theorem HasConnectedStars.dist_le_two_mul_sum {M : SimplicialMesh d}
+    (hM : M.HasConnectedStars) {E : Type*} [PseudoMetricSpace E] {x : EuclideanSpace ℝ (Fin d)}
+    {f : Fin M.numCells → E} {w : Fin M.numCells → ℝ} (hw : ∀ a, 0 ≤ w a)
+    (hf : ∀ a b, M.SharesFacet a b → x ∈ (M.cell a).closedInterior →
+      x ∈ (M.cell b).closedInterior → dist (f a) (f b) ≤ w a + w b)
+    {i j : Fin M.numCells} (hi : x ∈ (M.cell i).closedInterior)
+    (hj : x ∈ (M.cell j).closedInterior) :
+    dist (f i) (f j) ≤ 2 * ∑ a with x ∈ (M.cell a).closedInterior, w a := by
+  -- Join the cells containing `x` that share a facet, and give the other cells weight zero.
+  let G : SimpleGraph (Fin M.numCells) := SimpleGraph.fromRel fun a b ↦ M.SharesFacet a b ∧
+    x ∈ (M.cell a).closedInterior ∧ x ∈ (M.cell b).closedInterior
+  have hreach : G.Reachable i j := (SimpleGraph.reachable_iff_reflTransGen i j).2 <|
+    Relation.ReflTransGen.mono (fun a b hab ↦ (SimpleGraph.fromRel_adj _ _ _).2
+      ⟨hab.1.ne, .inl hab⟩) i j (hM x i j hi hj)
+  rw [Finset.sum_filter]
+  refine hreach.dist_apply_le_two_mul_sum (fun a ↦ by split_ifs <;> simp [hw a]) fun a b hab ↦ ?_
+  obtain ⟨-, ⟨h, ha, hb⟩ | ⟨h, hb, ha⟩⟩ := (SimpleGraph.fromRel_adj _ _ _).1 hab
+  · simpa [ha, hb] using hf a b h ha hb
+  · simpa [ha, hb, dist_comm, add_comm] using hf b a h hb ha
 
 /-- A mesh with at most one cell has connected stars. -/
 theorem hasConnectedStars_of_subsingleton [Subsingleton (Fin M.numCells)] :
@@ -382,6 +471,30 @@ theorem disjoint_interior_closedInterior {i j : Fin M.numCells} (h : i ≠ j) :
     (M.cell j).interior_closedInterior (M.affineSpan_cell_eq_top j)]
   exact M.disjoint_interior h
 
+/-- A cell whose vertices are vertices of the cell `j` is the cell `j`. -/
+theorem eq_of_range_points_subset {i j : Fin M.numCells}
+    (h : range (M.cell i).points ⊆ range (M.cell j).points) : i = j := by
+  by_contra hij
+  have hK : (M.cell i).closedInterior ⊆ (M.cell j).closedInterior := by
+    simpa only [Affine.Simplex.convexHull_eq_closedInterior] using convexHull_mono (𝕜 := ℝ) h
+  exact ((M.cell i).interior_closedInterior_nonempty finrank_euclideanSpace_fin).ne_empty
+    ((M.disjoint_interior_closedInterior hij).eq_bot_of_le (interior_mono hK))
+
+/-- Two distinct cells meet inside a facet of the first: they cannot have all vertices in common,
+since their open cells are disjoint. -/
+theorem exists_closedInterior_inter_subset_faceOpposite {i j : Fin M.numCells} (hij : i ≠ j) :
+    ∃ a, (M.cell i).closedInterior ∩ (M.cell j).closedInterior ⊆
+      ((M.cell i).faceOpposite a).closedInterior := by
+  obtain ⟨a, ha⟩ : ∃ a, (M.cell i).points a ∉ range (M.cell j).points := by
+    by_contra! h
+    exact hij (M.eq_of_range_points_subset (range_subset_iff.2 h))
+  refine ⟨a, ?_⟩
+  rw [M.conforming, ← Affine.Simplex.convexHull_eq_closedInterior,
+    Affine.Simplex.range_faceOpposite_points]
+  refine convexHull_mono ?_
+  rintro _ ⟨⟨b, rfl⟩, hb⟩
+  exact mem_image_of_mem _ fun hba ↦ ha (hba ▸ hb)
+
 omit [NeZero d] in
 /-- A cell containing a point in its open simplex is the only cell whose closed simplex contains
 that point. -/
@@ -430,6 +543,15 @@ theorem restrict_domainOpens :
   exact (M.cell i).convex_closedInterior.addHaar_frontier volume
 
 omit [NeZero d] in
+/-- Lebesgue measure on a closed cell is at most Lebesgue measure on the open mesh domain, since the
+boundary of the cell is a null set. -/
+theorem restrict_closedInterior_le (i : Fin M.numCells) :
+    (volume : Measure (EuclideanSpace ℝ (Fin d))).restrict (M.cell i).closedInterior ≤
+      volume.restrict M.domainOpens := by
+  rw [M.restrict_domainOpens]
+  exact Measure.restrict_mono_set _ (M.closedInterior_subset_domain i)
+
+omit [NeZero d] in
 /-- A function is integrable on the mesh region iff it is integrable on every closed cell. -/
 @[simp]
 theorem integrableOn_domain_iff {F : Type*} [NormedAddCommGroup F]
@@ -446,6 +568,22 @@ theorem ae_restrict_domainOpens_iff {s : EuclideanSpace ℝ (Fin d) → Prop} :
   rw [M.restrict_domainOpens, M.domain_eq_iUnion]
   exact ae_restrict_iUnion_iff _ _
 
+/-- In positive dimension, the integral of an integrable function over the mesh region is the sum
+of its integrals over the closed cells. -/
+theorem setIntegral_domain_eq_sum {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : EuclideanSpace ℝ (Fin d) → F} (hf : IntegrableOn f M.domain) :
+    ∫ x in M.domain, f x = ∑ i, ∫ x in (M.cell i).closedInterior, f x := by
+  rw [IntegrableOn, M.restrict_domain] at hf
+  rw [M.restrict_domain, integral_sum_measure hf, tsum_fintype]
+
+/-- In positive dimension, the integral over the open mesh domain is the sum of the integrals over
+the closed cells. -/
+theorem setIntegral_domainOpens_eq_sum {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : EuclideanSpace ℝ (Fin d) → F} (hf : IntegrableOn f M.domainOpens) :
+    ∫ x in M.domainOpens, f x = ∑ i, ∫ x in (M.cell i).closedInterior, f x := by
+  rw [IntegrableOn, M.restrict_domainOpens] at hf
+  rw [M.restrict_domainOpens, M.setIntegral_domain_eq_sum hf]
+
 open scoped RealInnerProductSpace in
 /-- Compute an L² pairing using any representatives on the individual cells. -/
 theorem inner_eq_sum_setIntegral_mul
@@ -457,8 +595,7 @@ theorem inner_eq_sum_setIntegral_mul
   have hint : Integrable (fun x ↦ f x * g x) (volume.restrict M.domainOpens) :=
     (Lp.memLp f).integrable_mul (Lp.memLp g)
   rw [L2.inner_eq_integral_mul (Filter.EventuallyEq.refl _ _)]
-  simp only [M.restrict_domainOpens, M.restrict_domain] at hint ⊢
-  rw [integral_sum_measure hint, tsum_fintype]
+  rw [M.setIntegral_domainOpens_eq_sum hint]
   exact Finset.sum_congr rfl fun i _ ↦ integral_congr_ae ((hf i).mul (hg i))
 
 /-- In positive dimension, integrating a nonnegative function on the mesh region amounts to
@@ -466,6 +603,41 @@ summing its integrals on the closed cells, with shared faces counted only up to 
 theorem lintegral_domain_eq_sum (f : EuclideanSpace ℝ (Fin d) → ℝ≥0∞) :
     ∫⁻ x in M.domain, f x = ∑ i, ∫⁻ x in (M.cell i).closedInterior, f x := by
   rw [M.restrict_domain, lintegral_sum_measure, tsum_fintype]
+
+omit [NeZero d] in
+/-- Bounds between two `Lᵖ` classes on the open cells of a mesh, with one constant, give the bound
+on the open mesh domain. -/
+theorem norm_le_mul_norm_of_forall_cellOpen {E F : Type*} [NormedAddCommGroup E]
+    [NormedAddCommGroup F] {p : ℝ≥0∞}
+    {f : Lp E p (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))))}
+    {g : Lp F p (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))))} {c : ℝ}
+    (hc : 0 ≤ c)
+    (h : ∀ i, eLpNorm f p (volume.restrict ((M.cell i).cellOpen : Set _)) ≤
+      ENNReal.ofReal c * eLpNorm g p (volume.restrict ((M.cell i).cellOpen : Set _))) :
+    ‖f‖ ≤ c * ‖g‖ := by
+  lift c to ℝ≥0 using hc
+  simp only [ENNReal.ofReal_coe_nnreal] at h
+  refine Lp.norm_le_mul_norm_of_eLpNorm_le .rfl .rfl ?_
+  rcases eq_or_ne d 0 with rfl | hd
+  · -- In dimension zero the space is a point, so the domain is empty or equal to each open cell.
+    rcases isEmpty_or_nonempty (Fin M.numCells) with hM | ⟨⟨i⟩⟩
+    · have hempty : (M.domainOpens : Set (EuclideanSpace ℝ (Fin 0))) = ∅ := by
+        rw [coe_domainOpens, domain_eq_iUnion, iUnion_of_empty, interior_empty]
+      simp [hempty]
+    · have hcell : ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin 0))) = M.domainOpens :=
+        (Subsingleton.eq_univ_of_nonempty
+          ((M.cell i).cellOpen_nonempty (M.affineSpan_cell_eq_top i))).trans
+        (Subsingleton.eq_univ_of_nonempty (((M.cell i).cellOpen_nonempty
+          (M.affineSpan_cell_eq_top i)).mono (M.cellOpen_le_domainOpens i))).symm
+      simpa only [hcell] using h i
+  have : NeZero d := ⟨hd⟩
+  have hm := M.restrict_domainOpens.trans M.restrict_domain
+  -- Rewrite only the measure of each seminorm, keeping the representatives fixed.
+  simp only [hm]
+  refine eLpNorm_sum_measure_le_mul_of_forall_le _ fun i => ?_
+  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
+    ← (M.cell i).coe_cellOpen]
+  exact h i
 
 end SimplicialMesh
 

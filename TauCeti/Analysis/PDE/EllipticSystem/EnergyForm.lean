@@ -335,6 +335,17 @@ theorem setIntegral_sum_sq_gradMatrix (u : κ → W1p mu Omega 2) :
     two_ne_zero]
   exact Finset.sum_congr rfl fun i _ => W1p.integral_norm_gradient_sq_eq_norm_gradient_sq (u i)
 
+/-- The squared L² norms of the entries of the gradient matrix sum to the squared
+gradient seminorm of the field. -/
+theorem sum_norm_directionalGradientL_sq (v : κ → W1p mu Omega 2) :
+    ∑ i, ∑ j, ‖W1p.directionalGradientL (EuclideanSpace.basisFun ι ℝ j) (v i)‖ ^ 2 =
+      ∑ i, ‖W1p.gradient (v i)‖ ^ 2 := by
+  rw [← setIntegral_sum_sq_gradMatrix v, integral_finsetSum, Fintype.sum_prod_type]
+  · simp only [sq, setIntegral_gradMatrix_mul_gradMatrix, real_inner_self_eq_norm_mul_norm]
+  · intro q _
+    simp only [sq]
+    exact integrableOn_gradMatrix_mul_gradMatrix v v q q
+
 /-- `∫_Ω |u|² = ∑_i ‖u^i‖²_{L²(Ω)}`, the squared Euclidean norm of the value vector integrated
 over `Ω`. -/
 theorem setIntegral_sum_sq_valueVec (u : κ → W1p mu Omega 2) :

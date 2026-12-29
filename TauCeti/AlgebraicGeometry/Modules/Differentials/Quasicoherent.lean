@@ -6,15 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Restriction
-public import TauCeti.AlgebraicGeometry.Modules.Differentials.Spec
 public import TauCeti.AlgebraicGeometry.Modules.Localization
 public import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.RingTheory.Extension.Cotangent.Basic
 public import Mathlib.CategoryTheory.Sites.Spaces
-public import Mathlib.AlgebraicGeometry.Morphisms.FormallyUnramified
-import TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.Affine
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FiniteType
 import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 

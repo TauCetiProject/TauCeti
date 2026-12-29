@@ -20,6 +20,9 @@ is exactly their conic hull, and the polyhedron locally agrees with its translat
 In particular, this cone is simplicial. These are the corner coordinates used in local models of
 symplectic toric manifolds.
 
+Near any point `x` of a finite facet polyhedron, the polyhedron is cut out by the inequalities
+active at `x` (`TauCeti.Toric.eventually_mem_facetPolyhedron_iff`); this needs no smoothness.
+
 The results at a single vertex require the point to lie in the polyhedron: the existing
 `IsSmoothVertex` predicate only tests the active normals. No compactness or Delzant hypothesis on
 the whole presentation is needed for them. Empty bases in rank zero are included.
@@ -50,6 +53,17 @@ namespace TauCeti.Toric
 variable {ι N V : Type*} [Finite ι] [AddCommGroup N]
   [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {u : ι → N} {c : ι → ℝ} {x : StrongDual ℝ V}
+
+/-- **The corners of a facet polyhedron.** Near a point `x` of the facet polyhedron of a finite
+presentation, the polyhedron is cut out by the inequalities active at `x`. -/
+theorem eventually_mem_facetPolyhedron_iff (hx : x ∈ facetPolyhedron i u c) :
+    ∀ᶠ y in 𝓝 x, y ∈ facetPolyhedron i u c ↔
+      ∀ n ∈ u '' activeSet (facetPairing i u) c x, x (i n) ≤ y (i n) := by
+  rw [facetPolyhedron_eq_polyhedron] at hx
+  filter_upwards [eventually_mem_polyhedron_iff (continuous_facetPairing _ _) hx] with y hy
+  rw [facetPolyhedron_eq_polyhedron, hy, forall_mem_image]
+  refine forall₂_congr fun j _ ↦ ?_
+  rw [map_sub, sub_nonneg, facetPairing_apply, facetPairing_apply]
 
 namespace IsSmoothVertex
 

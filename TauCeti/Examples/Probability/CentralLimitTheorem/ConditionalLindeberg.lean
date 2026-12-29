@@ -5,18 +5,17 @@ Authors: Claude Code
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import TauCeti.Probability.CentralLimitTheorem.ConditionalVariance
-import Mathlib.Probability.BorelCantelli
-import Mathlib.Probability.ConditionalExpectation
-import Mathlib.Probability.Independence.InfinitePi
+import Mathlib.Probability.HasLawExists
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 import TauCeti.MeasureTheory.Measure.TotalVariation.Map
 import TauCeti.Probability.Approximation.Poisson.LeCam
 import TauCeti.Probability.Distributions.Bernoulli.Uniform
+import TauCeti.Probability.Process.Filtration.Natural
 
 /-!
 # Bernoulli rows: the conditional Lindeberg condition is needed
@@ -43,10 +42,10 @@ time `j`. The variable `U 0` only enters the filtration at time `0`. Then
   Poisson variable `N` of mean `1`, the law of rare events, so they converge in law to no centred
   Gaussian law: the limit charges the point `-1`, which no centred Gaussian law does.
 
-Realizing `U` as the coordinates of the infinite product of the uniform law on the unit interval
-gives a martingale difference array of square-integrable entries whose conditional variances tend
-to `1`, whose conditional Lindeberg condition fails, and whose row sums are not asymptotically
-Gaussian.
+Taking for `U` an independent sequence of uniform variables on `[0, 1]`, which exists by Mathlib's
+`ProbabilityTheory.exists_iid`, gives a martingale difference array of square-integrable entries
+whose row sums of conditional variances tend to `1`, whose conditional Lindeberg condition fails,
+and whose row sums converge in law to no centred Gaussian law.
 
 ## Main results
 
@@ -157,8 +156,8 @@ theorem aemeasurable_bernoulliArray {n j : ℕ} (hU : AEMeasurable (U (j + 1)) �
   rw [bernoulliArray_eq_comp]
   exact (measurable_bern _).comp_aemeasurable hU
 
-/-- The entries of the Bernoulli array are square integrable, indeed in every `Lᵖ`, on a finite
-measure space. -/
+/-- On a finite measure space, entry `j` of every row of the Bernoulli array is square integrable,
+indeed in every `Lᵖ`, if `U (j + 1)` is almost everywhere measurable. -/
 theorem memLp_bernoulliArray [IsFiniteMeasure μ] {n j : ℕ} (hU : AEMeasurable (U (j + 1)) μ)
     (p : ℝ≥0∞) : MemLp (bernoulliArray U n j) p μ := by
   refine MemLp.of_bound (aemeasurable_bernoulliArray hU).aestronglyMeasurable 1
@@ -209,9 +208,7 @@ private lemma tendsto_mul_indicator_sq_neg_inv (ε : ℝ) :
   have h1 : {x : ℝ | ε < |x|}.indicator (fun x ↦ x ^ 2) (-(n : ℝ)⁻¹) ≤ (n : ℝ)⁻¹ ^ 2 :=
     (Set.indicator_le_self' (fun _ _ ↦ sq_nonneg _) _).trans_eq (neg_sq _)
   have h2 : (n : ℝ) * (n : ℝ)⁻¹ ^ 2 = (n : ℝ)⁻¹ := by
-    rcases eq_or_ne n 0 with rfl | hn
-    · simp
-    · field_simp
+    rw [inv_pow, pow_two, ← div_eq_mul_inv, div_self_mul_self']
   calc _ ≤ 1 * (n * (n : ℝ)⁻¹ ^ 2) :=
         mul_le_mul (by linarith [(inv_natCast_mem n).1])
           (mul_le_mul_of_nonneg_left h1 n.cast_nonneg) (mul_nonneg n.cast_nonneg (h0 n))
@@ -223,26 +220,15 @@ section NaturalFiltration
 variable (hUm : ∀ j, StronglyMeasurable (U j)) (hind : iIndepFun U μ)
   (hlaw : ∀ j, HasLaw (U (j + 1)) (volume.restrict (Set.Icc 0 1)) μ)
 
-include hUm in
-/-- Entry `j` of every row is measurable for the natural filtration of `U` at time `j + 1`. -/
-private lemma stronglyMeasurable_comp_bernoulliArray {E : Type*} [TopologicalSpace E]
-    (φ : ℝ → E) (n j : ℕ) :
-    StronglyMeasurable[Filtration.natural U hUm (j + 1)] fun ω ↦ φ (bernoulliArray U n j ω) := by
-  rw [bernoulliArray_eq_comp]
-  exact (stronglyMeasurable_comp_bern φ _).comp_measurable
-    (Filtration.stronglyAdapted_natural hUm (j + 1)).measurable
-
 include hUm hind in
 /-- A function of entry `j` is independent of the natural filtration of `U` at time `j`, so its
 conditional expectation given that σ-algebra is its mean. -/
 private lemma condExp_comp_bernoulliArray (φ : ℝ → ℝ) (n j : ℕ) :
     μ[fun ω ↦ φ (bernoulliArray U n j ω) | Filtration.natural U hUm j] =ᵐ[μ]
       fun _ ↦ ∫ ω, φ (bernoulliArray U n j ω) ∂μ := by
-  have := hind.isProbabilityMeasure
-  rw [bernoulliArray_eq_comp]
-  exact condExp_indep_eq (hUm (j + 1)).measurable.comap_le (Filtration.le _ j)
-    ((stronglyMeasurable_comp_bern φ _).comp_measurable (comap_measurable (U (j + 1))))
-    (hind.indep_comap_natural_of_lt hUm j.lt_succ_self)
+  rw [bernoulliArray_eq_comp, Filtration.natural_eq_naturalOfMeasurable]
+  exact hind.condExp_comp_naturalOfMeasurable_ae_eq_of_lt _ j.lt_succ_self
+    (stronglyMeasurable_comp_bern φ _).aestronglyMeasurable
 
 include hUm hind hlaw
 
@@ -250,15 +236,18 @@ include hUm hind hlaw
 independent sequence `U` whose terms `U (j + 1)` are uniform on `[0, 1]`, in every row. The law of
 `U 0` does not matter: it only enters the filtration. -/
 theorem isMartingaleDiffArray_bernoulliArray :
-    IsMartingaleDiffArray μ (fun _ ↦ Filtration.natural U hUm) (fun n ↦ n) (bernoulliArray U) where
-  stronglyMeasurable n j _ := stronglyMeasurable_comp_bernoulliArray hUm id n j
-  integrable n j _ := by
-    have := hind.isProbabilityMeasure
-    exact memLp_one_iff_integrable.1 (memLp_bernoulliArray (hUm _).measurable.aemeasurable 1)
-  condExp_eq_zero n j _ := by
-    refine (condExp_comp_bernoulliArray hUm hind id n j).trans (Eventually.of_forall fun _ ↦ ?_)
-    rw [integral_comp_bernoulliArray hlaw id]
-    simp only [id, smul_eq_mul, Pi.zero_apply]
+    IsMartingaleDiffArray μ (fun _ ↦ Filtration.natural U hUm) (fun n ↦ n) (bernoulliArray U) := by
+  have := hind.isProbabilityMeasure
+  have h (n j : ℕ) (ω : Ω) : bernoulliArray U n j ω = bern (n : ℝ)⁻¹ (U (j + 1) ω) :=
+    congrFun (bernoulliArray_eq_comp n j) ω
+  rw [funext₂ fun n j ↦ funext (h n j), Filtration.natural_eq_naturalOfMeasurable]
+  refine isMartingaleDiffArray_comp_succ_of_iIndepFun _ hind (g := fun n _ ↦ bern (n : ℝ)⁻¹)
+    (fun n _ _ ↦ measurable_bern _) (fun n j _ ↦ ?_) fun n j _ ↦ ?_
+  · exact (memLp_one_iff_integrable.1 (memLp_bernoulliArray (hlaw j).aemeasurable 1)).congr
+      (.of_forall (h n j))
+  · refine (integral_congr_ae (.of_forall (h n j))).symm.trans
+      ((integral_comp_bernoulliArray hlaw id n j).trans ?_)
+    simp only [id, smul_eq_mul]
     ring
 
 /-- The conditional variances of the Bernoulli array are the constants `n⁻¹ (1 - n⁻¹)`. -/
@@ -437,15 +426,10 @@ theorem exists_isMartingaleDiffArray_not_tendstoInDistribution :
       ∀ (v : ℝ≥0) {Ω' : Type} [MeasurableSpace Ω'] {μ' : Measure Ω'} [IsProbabilityMeasure μ']
         {Z : Ω' → ℝ}, HasLaw Z (gaussianReal 0 v) μ' →
         ¬ TendstoInDistribution (fun n ω ↦ ∑ j ∈ range n, X n j ω) atTop Z (fun _ ↦ μ) μ' := by
-  set μ : Measure (ℕ → I) := Measure.infinitePi fun _ ↦ volume
-  set U : ℕ → (ℕ → I) → ℝ := fun j ω ↦ ω j
-  have hUm (j : ℕ) : StronglyMeasurable (U j) :=
-    (measurable_subtypeVal.comp (measurable_pi_apply j)).stronglyMeasurable
-  have hind : iIndepFun U μ := iIndepFun_infinitePi fun _ ↦ measurable_subtypeVal
-  have hlaw (j : ℕ) : HasLaw (U (j + 1)) (volume.restrict (Set.Icc 0 1)) μ :=
-    (unitInterval.measurePreserving_subtypeVal.comp
-      (measurePreserving_eval_infinitePi _ (j + 1))).hasLaw
-  refine ⟨ℕ → I, inferInstance, μ, inferInstance, Filtration.natural U hUm, bernoulliArray U,
+  obtain ⟨Ω, _, μ, U, hU, hUlaw, hind, _⟩ := exists_iid ℕ (volume.restrict (Set.Icc (0 : ℝ) 1))
+  have hUm (j : ℕ) : StronglyMeasurable (U j) := (hU j).stronglyMeasurable
+  have hlaw (j : ℕ) := hUlaw (j + 1)
+  refine ⟨Ω, inferInstance, μ, inferInstance, Filtration.natural U hUm, bernoulliArray U,
     isMartingaleDiffArray_bernoulliArray hUm hind hlaw,
     fun _ _ ↦ memLp_bernoulliArray (hUm _).measurable.aemeasurable 2,
     tendstoInMeasure_sum_condExp_sq_bernoulliArray hUm hind hlaw, fun hL ↦ ?_,

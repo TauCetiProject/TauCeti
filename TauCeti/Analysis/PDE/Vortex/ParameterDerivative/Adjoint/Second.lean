@@ -10,7 +10,7 @@ import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.Sobolev
 import TauCeti.MeasureTheory.Function.Lp.Adjoint
-import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.Restrict
 import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!

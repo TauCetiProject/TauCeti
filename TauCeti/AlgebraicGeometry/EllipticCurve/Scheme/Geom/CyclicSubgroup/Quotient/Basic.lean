@@ -14,7 +14,9 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.SubgroupQuotie
 A cyclic subgroup of order `N > 0` of an elliptic curve is a finite locally free subgroup scheme
 killed by `N`, so it has a scheme quotient (`IsCyclicSubgroup.quotient`). The projection to any such
 quotient has rank `N` (`SubgroupQuotient.finrank_π_of_isCyclicSubgroup`), and it is an isogeny of
-degree `N` (`SubgroupQuotient.isogenyOfDegree_projectionHom`).
+degree `N` (`SubgroupQuotient.isogenyOfDegree_projectionHom`). See
+`SubgroupQuotient/EllipticCurve.lean` for the elliptic curve structure on the quotient and the
+corresponding isogeny of elliptic curves.
 -/
 
 public section

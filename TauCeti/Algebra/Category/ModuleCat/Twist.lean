@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Ring.Aut
 public import Mathlib.CategoryTheory.Action
 public import Mathlib.CategoryTheory.Bicategory.Functor.Cat.ObjectProperty
+public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Algebra.Category.ModuleCat.Smooth.Basic
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import TauCeti.CategoryTheory.Groupoid.ActionCategory.Map
@@ -41,13 +42,15 @@ sense of Mathlib's `MonoidalLeftAction`, that is, a coherent categorical action 
   (`MonoidHom.smul_twistElem`) and the unitor and associator computed on such elements. When `H`
   acts by `R`-algebra automorphisms, `MonoidHom.twistLinearEquiv` identifies `M` with its twists
   as `R`-modules.
-* A property of modules is stable under the action when it is preserved by each twist. This is
-  the case for the discrete modules of a topological ring (`TauCeti.discreteModules`) when `H`
-  acts by homeomorphisms, and for the smooth modules for a family of left ideals
-  (`TauCeti.smoothModules`) when each twist preserves the family up to cofinality. The action
-  then restricts to these full subcategories (`MonoidHom.discreteModulesMonoidalLeftAction`,
-  `MonoidHom.smoothModulesMonoidalLeftAction`). The action functors on discrete modules are
-  additive and exact.
+* `MonoidHom.twistIso`: an additive equivalence `e : X ≃ Y` with `e (t x) = (a h t) (e x)` is an
+  isomorphism from the twist of `X` by `h` to `Y`.
+* A property of modules is stable under the action when it is preserved by each twist. This is the
+  case for the finitely generated modules, for the discrete modules of a topological ring
+  (`TauCeti.discreteModules`) when `H` acts by homeomorphisms, and for the smooth modules for a
+  family of left ideals (`TauCeti.smoothModules`) when each twist preserves the family up to
+  cofinality. The action then restricts to these full subcategories
+  (`MonoidHom.discreteModulesMonoidalLeftAction`, `MonoidHom.smoothModulesMonoidalLeftAction`). The
+  action functors on discrete modules are additive and exact.
 * `RingHom.leftLinearRestrictScalars`: restriction of scalars along a ring homomorphism
   intertwining two such actions is equivariant for the twisting actions, with identity lineators.
 
@@ -275,6 +278,15 @@ lemma smul_twistElem (c : Discrete H) {X : ModuleCat.{v} A} (t : A) (x : X) :
     t • a.twistElem c x = a.twistElem c ((a c.as).symm t • x) :=
   ModuleCat.restrictScalars.smul_def ((a c.as).symm : A →+* A) t x
 
+/-- A morphism out of the twist by `c` is semilinear for the automorphism `a c.as`
+on the original module. -/
+lemma hom_twistElem_smul (c : Discrete H) {X Y : ModuleCat.{v} A} :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    ∀ (u : c ⊙ₗ X ⟶ Y) (t : A) (x : X),
+      u.hom (a.twistElem c (t • x)) = a c.as t • u.hom (a.twistElem c x) := by
+  intro u t x
+  rw [← map_smul, smul_twistElem, RingEquiv.symm_apply_apply]
+
 /-- The twist of a morphism acts on twisted elements as the morphism. -/
 @[simp]
 lemma actionHomRight_hom_twistElem (c : Discrete H) {X Y : ModuleCat.{v} A} (g : X ⟶ Y)
@@ -317,15 +329,10 @@ def twistLinearEquiv (R : Type*) [CommSemiring R] [Algebra R A]
     (ha : ∀ h r, a h (algebraMap R A r) = algebraMap R A r) (c : Discrete H)
     (M : ModuleCat.{v} A) :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
-    M ≃ₗ[R] ↑(c ⊙ₗ M : ModuleCat.{v} A) where
-  toFun := a.twistElem c
-  invFun x := x
-  map_add' := a.twistElem_add c
-  map_smul' r x := by
-    rw [RingHom.id_apply, ← algebraMap_smul A r x, ← algebraMap_smul A r (a.twistElem c x),
-      smul_twistElem, (RingEquiv.symm_apply_eq _).2 (ha c.as r).symm]
-  left_inv _ := rfl
-  right_inv _ := rfl
+    M ≃ₗ[R] ↑(c ⊙ₗ M : ModuleCat.{v} A) :=
+  -- `c ⊙ₗ M` is the restriction of scalars of `M` along `(a c.as).symm`, by definition.
+  ((a c.as).symm : A →+* A).restrictScalarsLinearEquiv
+    (fun r => (RingEquiv.symm_apply_eq _).2 (ha c.as r).symm) M
 
 open ModuleCat.Algebra in
 @[simp]
@@ -333,23 +340,46 @@ lemma twistLinearEquiv_apply (R : Type*) [CommSemiring R] [Algebra R A]
     (ha : ∀ h r, a h (algebraMap R A r) = algebraMap R A r) (c : Discrete H)
     {M : ModuleCat.{v} A} (x : M) :
     a.twistLinearEquiv R ha c M x = a.twistElem c x :=
-  (rfl)
+  -- `a.twistElem c x` is `x`, viewed in the restriction of scalars.
+  RingHom.restrictScalarsLinearEquiv_apply _ _ M x
 
 open ModuleCat.Algebra in
 @[simp]
 lemma twistLinearEquiv_symm_apply (R : Type*) [CommSemiring R] [Algebra R A]
     (ha : ∀ h r, a h (algebraMap R A r) = algebraMap R A r) (c : Discrete H)
     {M : ModuleCat.{v} A} (x : M) :
-    (a.twistLinearEquiv R ha c M).symm (a.twistElem c x) = x :=
-  (rfl)
+    (a.twistLinearEquiv R ha c M).symm (a.twistElem c x) = x := by
+  rw [LinearEquiv.symm_apply_eq, twistLinearEquiv_apply]
 
 open ModuleCat.Algebra in
 /-- If `H` acts by `R`-algebra automorphisms, twisting commutes with the action of `R`. -/
 lemma twistElem_smul {R : Type*} [CommSemiring R] [Algebra R A]
     (ha : ∀ h r, a h (algebraMap R A r) = algebraMap R A r) (c : Discrete H)
     {M : ModuleCat.{v} A} (r : R) (x : M) :
-    a.twistElem c (r • x) = r • a.twistElem c x :=
-  (a.twistLinearEquiv R ha c M).map_smul r x
+    a.twistElem c (r • x) = r • a.twistElem c x := by
+  rw [← a.twistLinearEquiv_apply R ha, map_smul, twistLinearEquiv_apply]
+
+/-- An additive equivalence `e : X ≃ Y` with `e (t x) = (a c t) (e x)` for `t : A`, viewed as an
+isomorphism from the twist of `X` by `c` to `Y`. -/
+noncomputable def twistIso (c : Discrete H) {X Y : ModuleCat.{v} A} (e : X ≃+ Y)
+    (he : ∀ (t : A) (x : X), e (t • x) = a c.as t • e x) :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    (c ⊙ₗ X : ModuleCat.{v} A) ≅ Y :=
+  -- The twist is restriction of scalars along `(a c.as).symm`, by definition.
+  ((a c.as).symm : A →+* A).restrictScalarsIsoOfAddEquiv e fun t x ↦
+    (he _ x).trans (congrArg (· • e x) ((a c.as).apply_symm_apply t))
+
+@[simp]
+lemma twistIso_hom_twistElem (c : Discrete H) {X Y : ModuleCat.{v} A} (e : X ≃+ Y)
+    (he : ∀ (t : A) (x : X), e (t • x) = a c.as t • e x) (x : X) :
+    (a.twistIso c e he).hom.hom (a.twistElem c x) = e x :=
+  RingHom.restrictScalarsIsoOfAddEquiv_hom_apply _ _ _ x
+
+@[simp]
+lemma twistIso_inv_apply (c : Discrete H) {X Y : ModuleCat.{v} A} (e : X ≃+ Y)
+    (he : ∀ (t : A) (x : X), e (t • x) = a c.as t • e x) (y : Y) :
+    (a.twistIso c e he).inv.hom y = a.twistElem c (e.symm y) :=
+  RingHom.restrictScalarsIsoOfAddEquiv_inv_apply _ _ _ y
 
 end TwistElem
 
@@ -363,6 +393,14 @@ lemma isStableUnderLeftAction_restrictScalarsMonoidalLeftAction_iff {a : H →* 
         P ((ModuleCat.restrictScalars ((a h).symm : A →+* A)).obj M) :=
   letI := a.restrictScalarsMonoidalLeftAction.{v}
   ⟨fun hP h M hM => hP.prop_actionObj (Discrete.mk h) M hM, fun hP => ⟨fun c M hM => hP c.as M hM⟩⟩
+
+/-- The twisting action preserves the finitely generated modules, so it restricts to the full
+subcategory of finitely generated `A`-modules. -/
+instance isStableUnderLeftAction_isFG (a : H →* RingAut A) :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    (ModuleCat.isFG.{v} A).IsStableUnderLeftAction (Discrete H) :=
+  isStableUnderLeftAction_restrictScalarsMonoidalLeftAction_iff.2 fun h M hM ↦
+    (RingHom.isFG_restrictScalars_iff _ (a h).symm.surjective M).2 hM
 
 /-- When `H` acts on a topological ring `A` by homeomorphisms, the twisting action preserves the
 discrete modules, so it restricts to the full subcategory of discrete `A`-modules. -/

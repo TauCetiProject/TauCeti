@@ -49,6 +49,8 @@ homogeneous components shows that the integral closure of `R[It]` in `R[t]` is `
 * `Ideal.IsIntegralElem.map`, `Ideal.map_integralClosure_le`: integral equations persist along
   ring homomorphisms, so `I‾.map f ≤ (I.map f)‾`.
 * `Ideal.le_integralClosure`, `Ideal.integralClosure_le_radical`: `I ≤ I‾ ≤ √I`.
+* `Ideal.integralClosure_bot`: the integral closure of the zero ideal is the nilradical.
+* `Ideal.mem_integralClosure_of_pow_mem_pow`: if `x ^ n ∈ I ^ n` with `n ≠ 0`, then `x ∈ I‾`.
 * `Ideal.integralClosure_idem`: the integral closure of `I‾` is `I‾`.
 * `Ideal.integralClosure_pow_mul_integralClosure_pow_le`, `Ideal.integralClosure_pow_le` and
   `Ideal.integralClosure_mul_integralClosure_le`: multiplicativity of integral closure.
@@ -203,6 +205,14 @@ theorem le_integralClosure (I : Ideal R) : I ≤ I.integralClosure := fun x hx �
   exact mem_integralClosure_pow_iff_isIntegral_monomial.mpr
     (isIntegral_algebraMap (x := (⟨_, reesAlgebra.monomial_mem.mpr hx⟩ : reesAlgebra I)))
 
+/-- If `x ^ n ∈ I ^ n` for some `n ≠ 0`, then `x ∈ I‾`: `x` is a root of `X ^ n - x ^ n`. -/
+theorem mem_integralClosure_of_pow_mem_pow {n : ℕ} (hn : n ≠ 0) (hx : x ^ n ∈ I ^ n) :
+    x ∈ I.integralClosure := by
+  rw [← pow_one I, mem_integralClosure_pow_iff_isIntegral_monomial]
+  refine IsIntegral.of_pow (Nat.pos_of_ne_zero hn) ?_
+  rw [monomial_pow, one_mul]
+  exact isIntegral_algebraMap (x := (⟨_, reesAlgebra.monomial_mem.mpr hx⟩ : reesAlgebra I))
+
 /-- Integral closure of ideals is monotone. -/
 @[gcongr]
 theorem integralClosure_mono (h : I ≤ J) : I.integralClosure ≤ J.integralClosure :=
@@ -240,6 +250,13 @@ theorem integralClosure_le_radical (I : Ideal R) : I.integralClosure ≤ I.radic
   refine neg_mem (Ideal.sum_mem _ fun i hi ↦ mul_mem_right _ _ (pow_le_self ?_ (hcoeff i)))
   exact Nat.sub_ne_zero_of_lt (Finset.mem_range.mp hi)
 
+/-- The integral closure of the zero ideal is the nilradical. -/
+@[simp]
+theorem integralClosure_bot : (⊥ : Ideal R).integralClosure = nilradical R := by
+  refine le_antisymm (integralClosure_le_radical ⊥) fun x hx ↦ ?_
+  obtain ⟨n, hn⟩ := mem_nilradical.mp hx
+  exact mem_integralClosure_of_pow_mem_pow n.succ_ne_zero (by simp [pow_succ, hn])
+
 /-- The integral closures of powers are multiplicative: `(I ^ m)‾ * (I ^ n)‾ ≤ (I ^ (m + n))‾`
 (Huneke–Swanson, Remark 1.3.2 (4)). -/
 theorem integralClosure_pow_mul_integralClosure_pow_le (I : Ideal R) (m n : ℕ) :
@@ -247,6 +264,12 @@ theorem integralClosure_pow_mul_integralClosure_pow_le (I : Ideal R) (m n : ℕ)
   refine mul_le.mpr fun a ha b hb ↦ ?_
   rw [mem_integralClosure_pow_iff_isIntegral_monomial] at ha hb ⊢
   simpa [monomial_mul_monomial] using ha.mul hb
+
+/-- `I ^ m * (I ^ n)‾ ≤ (I ^ (m + n))‾`. -/
+theorem pow_mul_integralClosure_pow_le (I : Ideal R) (m n : ℕ) :
+    I ^ m * (I ^ n).integralClosure ≤ (I ^ (m + n)).integralClosure :=
+  (mul_mono_left (le_integralClosure _)).trans
+    (integralClosure_pow_mul_integralClosure_pow_le I m n)
 
 /-- `(I‾) ^ n ≤ (I ^ n)‾`. -/
 theorem integralClosure_pow_le (I : Ideal R) (n : ℕ) :

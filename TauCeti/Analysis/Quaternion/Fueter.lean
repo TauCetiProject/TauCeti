@@ -9,9 +9,8 @@ public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Normed.Operator.Mul
 public import Mathlib.Analysis.Quaternion
 public import TauCeti.Analysis.Quaternion.Forms
-import Mathlib.Analysis.Calculus.Deriv.Basic
-import Mathlib.Analysis.Calculus.FDeriv.Add
-import Mathlib.Analysis.Calculus.FDeriv.Mul
+public import TauCeti.Analysis.Quaternion.QuotientDeriv
+import TauCeti.Analysis.Calculus.MeanValue.Constant
 import TauCeti.Analysis.Quaternion.PartialDeriv
 
 /-!
@@ -35,7 +34,9 @@ of the derivative at the point is assumed; no continuity of the derivative is re
 The class of Fueter regular functions is much larger than the class of functions with a
 one-sided quaternionic difference quotient. A function whose real derivative is right
 multiplication `h ↦ h * b` is left regular only when `b = 0`, since `fueterLeft` of that map is
-`-2 * b`; whereas every holomorphic function of `t + i x` is regular on both sides.
+`-2 * b`; whereas every holomorphic function of `t + i x` is regular on both sides. On a
+connected open set, a function with a left slope at every point is left regular exactly when it is
+constant, and likewise on the right.
 
 ## Main declarations
 
@@ -48,6 +49,14 @@ multiplication `h ↦ h * b` is left regular only when `b = 0`, since `fueterLef
   `h ↦ h * b` and `h ↦ b * h` of the one-sided affine maps; with
   `HasFDerivAt.leftFueterAt_iff_eq_zero` and `HasFDerivAt.rightFueterAt_iff_eq_zero`, such a map
   is regular on the matching side exactly when `b = 0`.
+* `TauCeti.LeftQuotientDifferentiableAt.leftFueterAt_iff_fderiv_eq_zero`,
+  `TauCeti.RightQuotientDifferentiableAt.rightFueterAt_iff_fderiv_eq_zero`: a function with a
+  one-sided slope at a point is regular there on the same side exactly when its real derivative
+  there is zero.
+* `TauCeti.LeftQuotientDifferentiableOn.leftFueterOn_iff_exists_eq_const`,
+  `TauCeti.RightQuotientDifferentiableOn.rightFueterOn_iff_exists_eq_const`: a function with a
+  one-sided slope at every point of a connected open set is regular there on the same side exactly
+  when it is constant there.
 * `TauCeti.leftFueterAt_coeComplex_comp`, `TauCeti.rightFueterAt_coeComplex_comp`: a complex
   differentiable function of `t + i x` is regular on both sides, while
   `TauCeti.not_rightFueterAt_coeComplex_mul_j` and `TauCeti.not_leftFueterAt_j_mul_coeComplex`
@@ -62,9 +71,10 @@ multiplication `h ↦ h * b` is left regular only when `b = 0`, since `fueterLef
 
 * R. Fueter, *Die Funktionentheorie der Differentialgleichungen Δu = 0 und ΔΔu = 0 mit vier
   reellen Variablen*, Comment. Math. Helv. 7 (1934), 307–330.
-* A. Sudbery, *Quaternionic analysis*, Math. Proc. Cambridge Philos. Soc. 85 (1979), 199–225.
+* A. Sudbery, *Quaternionic analysis*, Math. Proc. Cambridge Philos. Soc. 85 (1979), 199–225,
+  Theorem 1, for the affine form of a function with a one-sided slope on a connected open set.
 * Igor Frenkel and Matvei Libine, *Quaternionic analysis, representation theory and physics*,
-  Adv. Math. 218 (2008), arXiv:0711.2699v5, §2.2, Definition 1 and Proposition 4.
+  Adv. Math. 218 (2008), arXiv:0711.2699v5, §2.2, Definition 1 (p. 8) and Proposition 4.
 -/
 
 public section
@@ -376,6 +386,22 @@ theorem _root_.HasFDerivAt.rightFueterAt_iff_eq_zero {a : ℍ}
   rw [hf.rightFueterAt_iff, fueterRight_mul, neg_mul, neg_eq_zero, mul_eq_zero,
     or_iff_right h2]
 
+/-- A function with a left slope at `q` is left regular at `q` exactly when its real derivative
+there is zero. -/
+theorem LeftQuotientDifferentiableAt.leftFueterAt_iff_fderiv_eq_zero
+    (hf : LeftQuotientDifferentiableAt f q) : LeftFueterAt f q ↔ fderiv ℝ f q = 0 := by
+  have hb := hf.hasLeftQuotientFDerivAt
+  refine ⟨fun h ↦ ?_, fun h ↦ leftFueterAt_iff.2 ⟨hf.differentiableAt, by rw [h, map_zero]⟩⟩
+  rw [hb.fderiv, hb.hasFDerivAt.leftFueterAt_iff_eq_zero.1 h, map_zero]
+
+/-- A function with a right slope at `q` is right regular at `q` exactly when its real derivative
+there is zero. -/
+theorem RightQuotientDifferentiableAt.rightFueterAt_iff_fderiv_eq_zero
+    (hf : RightQuotientDifferentiableAt f q) : RightFueterAt f q ↔ fderiv ℝ f q = 0 := by
+  have ha := hf.hasRightQuotientFDerivAt
+  refine ⟨fun h ↦ ?_, fun h ↦ rightFueterAt_iff.2 ⟨hf.differentiableAt, by rw [h, map_zero]⟩⟩
+  rw [ha.fderiv, ha.hasFDerivAt.rightFueterAt_iff_eq_zero.1 h, map_zero]
+
 /-! ### Holomorphic functions of `t + i x` -/
 
 /-- A complex differentiable function of `t + i x` is left Fueter regular: if `g : ℂ → ℂ` is
@@ -485,5 +511,23 @@ theorem differentiableOn (hf : RightFueterOn f s) : DifferentiableOn ℝ f s :=
   fun q hq ↦ (hf q hq).differentiableAt.differentiableWithinAt
 
 end RightFueterOn
+
+/-- If `f` has a left slope at every point of a connected open set `s` (possibly empty), then `f`
+is left regular on `s` exactly when it is constant on `s`. -/
+theorem LeftQuotientDifferentiableOn.leftFueterOn_iff_exists_eq_const
+    (hf : LeftQuotientDifferentiableOn f s) (hs : IsOpen s) (hc : IsPreconnected s) :
+    LeftFueterOn f s ↔ ∃ c, ∀ q ∈ s, f q = c := by
+  rw [leftFueterOn_iff, ← hs.forall_fderiv_eq_zero_iff_exists_eq_const hc hf.differentiableOn]
+  exact forall₂_congr fun q hq ↦
+    (leftQuotientDifferentiableOn_iff.1 hf q hq).leftFueterAt_iff_fderiv_eq_zero
+
+/-- If `f` has a right slope at every point of a connected open set `s` (possibly empty), then `f`
+is right regular on `s` exactly when it is constant on `s`. -/
+theorem RightQuotientDifferentiableOn.rightFueterOn_iff_exists_eq_const
+    (hf : RightQuotientDifferentiableOn f s) (hs : IsOpen s) (hc : IsPreconnected s) :
+    RightFueterOn f s ↔ ∃ c, ∀ q ∈ s, f q = c := by
+  rw [rightFueterOn_iff, ← hs.forall_fderiv_eq_zero_iff_exists_eq_const hc hf.differentiableOn]
+  exact forall₂_congr fun q hq ↦
+    (rightQuotientDifferentiableOn_iff.1 hf q hq).rightFueterAt_iff_fderiv_eq_zero
 
 end TauCeti

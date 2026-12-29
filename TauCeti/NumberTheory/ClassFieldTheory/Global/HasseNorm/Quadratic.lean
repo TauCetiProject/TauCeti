@@ -11,6 +11,7 @@ import Mathlib.Algebra.Field.Shrink
 import Mathlib.Algebra.Ring.Shrink
 import Mathlib.RingTheory.Finiteness.Small
 import Mathlib.Tactic.NormNum.IsSquare
+import TauCeti.Algebra.QuadraticAlgebra.Basic
 import TauCeti.Algebra.Ring.Hom
 import TauCeti.NumberTheory.ClassFieldTheory.Global.HasseNorm.Basic
 import TauCeti.NumberTheory.NumberField.QuadraticAlgebra
@@ -63,10 +64,8 @@ private theorem exists_sq_sub_mul_sq_iff_forall_completion_zero
   have : Algebra.IsQuadraticExtension K₀ (QuadraticAlgebra K₀ d 0) :=
     ⟨QuadraticAlgebra.finrank_eq_two d 0⟩
   have hθ : (QuadraticAlgebra.omega : QuadraticAlgebra K₀ d 0) ∉
-      Set.range (algebraMap K₀ (QuadraticAlgebra K₀ d 0)) := by
-    rintro ⟨x, hx⟩
-    have := congrArg QuadraticAlgebra.im hx
-    simp at this
+      Set.range (algebraMap K₀ (QuadraticAlgebra K₀ d 0)) :=
+    QuadraticAlgebra.omega_notMem_range_algebraMap _ _
   have hθ2 : (QuadraticAlgebra.omega : QuadraticAlgebra K₀ d 0) ^ 2 =
       algebraMap K₀ (QuadraticAlgebra K₀ d 0) d := by
     simp [QuadraticAlgebra.omega_pow_two_eq_add, Algebra.algebraMap_eq_smul_one]

@@ -18,7 +18,8 @@ without changing the lift. The special fibre of such a lift is étale, and conve
 `B ⧸ I`-algebra has a marked étale deformation, for every ideal `I`
 (`TauCeti.EtaleDeformation.nonempty`).
 
-`AlgEquiv.reduceMap` sends maps of lifts to maps of the marked fibres. It preserves
+`AlgEquiv.reduceMap` sends maps of lifts to maps of the marked fibres; it is determined by its
+values on the images of pure tensors (`AlgEquiv.reduceMap_eq_iff`). It preserves
 identities and composition (`AlgEquiv.reduceMap_id` and `AlgEquiv.reduceMap_comp`) and
 transports maps along changes of markings; `AlgEquiv.reduceEquiv` is its version for
 isomorphisms of lifts. This makes it possible to impose compatibility
@@ -113,6 +114,21 @@ theorem reduceMap_apply (e₁ : A ⊗[B] E₁ ≃ₐ[A] D₁)
   rw [reduceMap]
   simp only [arrowCongr_apply, AlgHom.comp_apply, coe_toAlgHom]
 
+/-- The reduction of `f`, transported along the markings, is the map `g` exactly when `g` and `f`
+correspond on the images of pure tensors under the markings. -/
+theorem reduceMap_eq_iff {e₁ : A ⊗[B] E₁ ≃ₐ[A] D₁} {e₂ : A ⊗[B] E₂ ≃ₐ[A] D₂} {f : E₁ →ₐ[B] E₂}
+    {g : D₁ →ₐ[A] D₂} :
+    e₁.reduceMap e₂ f = g ↔ ∀ a x, e₂ (a ⊗ₜ f x) = g (e₁ (a ⊗ₜ x)) := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro rfl a x
+    simp
+  · ext d
+    obtain ⟨t, rfl⟩ := e₁.surjective d
+    rw [reduceMap_apply, symm_apply_apply]
+    induction t using TensorProduct.inductionOn with
+    | tmul a x => simpa using h a x
+    | add t t' ht ht' => simp only [map_add, ht, ht']
+
 /-- With the same marking on both sides, the identity map reduces to the identity. -/
 @[simp]
 theorem reduceMap_id (e : A ⊗[B] E₁ ≃ₐ[A] D₁) :
@@ -192,11 +208,9 @@ theorem reduceEquiv_symm (e₁ : A ⊗[B] E₁ ≃ₐ[A] D₁) (e₂ : A ⊗[B] 
 theorem reduceEquiv_trans (e₁ : A ⊗[B] E₁ ≃ₐ[A] D₁) (e₂ : A ⊗[B] E₂ ≃ₐ[A] D₂)
     (e₃ : A ⊗[B] E₃ ≃ₐ[A] D₃) (f : E₁ ≃ₐ[B] E₂) (g : E₂ ≃ₐ[B] E₃) :
     e₁.reduceEquiv e₃ (f.trans g) = (e₁.reduceEquiv e₂ f).trans (e₂.reduceEquiv e₃ g) := by
-  ext x
-  obtain ⟨t, rfl⟩ := e₁.surjective x
-  induction t using TensorProduct.inductionOn with
-  | tmul a y => simp
-  | add t t' ht ht' => simp only [map_add, ht, ht']
+  refine coe_toAlgHom_injective ?_
+  rw [toAlgHom_reduceEquiv]
+  exact reduceMap_eq_iff.2 fun a x ↦ by simp
 
 end ReduceEquiv
 
@@ -231,11 +245,7 @@ theorem quotientHomEquiv_marking_tmul (φ : L.carrier →ₐ[B] C ⧸ I.map (alg
 @[simp]
 theorem quotientHomEquiv_mkₐ_comp (h : L.carrier →ₐ[B] C) :
     L.quotientHomEquiv C ((Ideal.Quotient.mkₐ B (I.map (algebraMap B C))).comp h) =
-      L.marking.reduceMap AlgEquiv.refl h := by
-  ext d
-  obtain ⟨t, rfl⟩ := L.marking.surjective d
-  induction t using TensorProduct.inductionOn with
-  | tmul b x => simp
-  | add t t' ht ht' => simp only [map_add, ht, ht']
+      L.marking.reduceMap AlgEquiv.refl h :=
+  (AlgEquiv.reduceMap_eq_iff.2 fun b x ↦ by simp).symm
 
 end TauCeti.EtaleDeformation

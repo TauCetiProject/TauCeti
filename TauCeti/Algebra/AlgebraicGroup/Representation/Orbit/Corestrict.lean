@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.Map
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Naturality
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.DominantPoints
+import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
 
 /-!
 # Orbit comparison under restriction of representations
@@ -24,6 +25,11 @@ maps both send the orbit of a vector to the orbit of the same vector in the othe
 the comparison retains orbit closures, boundaries and dimensions in the same ambient
 projective completion. The underlying rational-orbit equivalence is available whenever
 the morphism is surjective on rational points.
+
+For an arbitrary morphism `G' → G` of groups of finite type, for example the inclusion of a closed
+subgroup, let `W` be a subspace of a representation of `G` that is stable under `G'`. If `G'` has a
+dense orbit in `W`, then its saturation under `G` is the greatest orbit of `G` that meets `W`
+(`BialgHom.isGreatest_image_vectorOrbit_mk_of_isTop`).
 
 ## References
 
@@ -145,6 +151,24 @@ theorem image_vectorOrbitOrderIsoCorestrict (f : H →ₐc[k] K)
   induction O using VectorOrbit.ind with | h v
   simp only [vectorOrbitOrderIsoCorestrict_mk, VectorOrbit.image_mk,
     range_projectiveOrbitMap_mk_one_corestrict f hf]
+
+/-- **Saturation of the dense orbit of a subgroup.** Let `G' → G` be a homomorphism of affine groups
+of finite type, for example the inclusion of a closed subgroup, and let `W` be a `G'`-stable
+subspace of a representation of `G`. If the orbit of `w` is the greatest orbit of `G'` in `W`, for
+example a dense one, then the orbit of `w` under `G` is the greatest orbit of `G` that meets `W`. -/
+theorem isGreatest_image_vectorOrbit_mk_of_isTop (f : H →ₐc[k] K)
+    (W : letI : Comodule k K M := Corestrict f.toCoalgHom
+      Subcomodule k K M) {w : M} (hw : w ∈ W)
+    (h : letI : Comodule k K M := Corestrict f.toCoalgHom
+      IsTop (VectorOrbit.mk ⟨w, hw⟩ : VectorOrbit k K W)) :
+    IsGreatest (VectorOrbit.mk '' (W : Set M)) (VectorOrbit.mk w : VectorOrbit k H M) := by
+  let : Comodule k K M := Corestrict f.toCoalgHom
+  have key := VectorOrbit.isGreatest_image_mk_range_of_isTop (H := H) (mapDomain f)
+    W.subtype.toLinearMap (fun g w ↦ by
+      rw [← basePointsRepresentation_corestrict]
+      exact Comodule.Hom.map_basePointsRepresentation W.subtype g w) h
+  rwa [LinearMap.coe_range, Comodule.Hom.coe_toLinearMap, Subcomodule.range_subtype,
+    Subcomodule.subtype_apply] at key
 
 end Order
 

@@ -100,6 +100,23 @@ theorem gridExponentialProcess_eq_gridExponential_of_ge {τ : ℕ → ℝ≥0} {
   rw [gridExponentialProcess_def]
   exact gridExponential_congr hmin (fun _ _ ↦ rfl) (fun j hj ↦ by rw [hmin j hj])
 
+/-- For a nondecreasing grid, the process at time `t` is the likelihood of the grid clipped at `t`,
+where the heights that are not yet held at `t` are replaced by zero. If every original height is
+measurable at the left endpoint of its interval, then the new heights are measurable at the clipped
+left endpoints, see `TauCeti.Finance.stronglyMeasurable_ite_le_min`. -/
+theorem gridExponentialProcess_eq_gridExponential_ite {τ : ℕ → ℝ≥0} {n : ℕ}
+    (hτ : MonotoneOn τ (Set.Iic n)) (θ : ℕ → Ω → ℝ) (W : ℝ≥0 → Ω → ℝ) (t : ℝ≥0) :
+    gridExponentialProcess τ θ W n t =
+      gridExponential (fun j ↦ min t (τ j)) (fun j ↦ if τ j ≤ t then θ j else 0) W n := by
+  ext ω
+  rw [gridExponentialProcess_eq_exp, gridExponential_def]
+  refine congrArg exp (sum_congr rfl fun j hj ↦ ?_)
+  split_ifs with h
+  · rfl
+  · have hj := mem_range.1 hj
+    have ht := (not_le.1 h).le
+    simp [min_eq_left ht, min_eq_left (ht.trans (hτ hj.le hj (Nat.le_succ j)))]
+
 /-- At or before a prefix's last date, later trading intervals do not affect the process. -/
 theorem gridExponentialProcess_eq_of_le {τ : ℕ → ℝ≥0} {j n : ℕ}
     (hτ : MonotoneOn τ (Set.Iic n)) (hjn : j ≤ n)

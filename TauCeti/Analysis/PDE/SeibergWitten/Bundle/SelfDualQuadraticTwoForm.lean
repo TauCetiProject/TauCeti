@@ -199,6 +199,17 @@ theorem selfDualTwoFormBundleInclusion_quadraticTwoFormSelfDualPolar (s : SpinCS
   simp only [quadraticTwoFormSelfDualPolar_mk, selfDualTwoFormBundleInclusion_mk,
     quadraticTwoFormPolarBundle_mk, coe_quadraticTwoFormSelfDualPolarL]
 
+/-- **The polarization takes values in the self-dual forms**: read on `⋀² (E x)`, `q'(ψ, φ)` lies in
+`Λ⁺_x`. -/
+theorem twoFormEquiv_symm_quadraticTwoFormPolarBundle_mem_selfDualForms
+    [∀ x, Fact (finrank ℝ (E x) = 4)] (s : SpinCStructure F E 4) {x : X}
+    (ψ φ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    (s.twoFormEquiv hQ b x).symm (s.quadraticTwoFormPolarBundle o hQ b ρ hρ x ψ φ) ∈
+      s.selfDualForms o b x := by
+  rw [← sub_eq_iff_eq_add'.2 (s.quadraticTwoForm_add ψ φ)]
+  exact sub_mem (s.quadraticTwoForm_mem_selfDualForms _)
+    (add_mem (s.quadraticTwoForm_mem_selfDualForms _) (s.quadraticTwoForm_mem_selfDualForms _))
+
 /-- The polarization of the self-dual quadratic map is symmetric. -/
 theorem quadraticTwoFormSelfDualPolar_comm (s : SpinCStructure F E 4) {x : X}
     (ψ φ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
