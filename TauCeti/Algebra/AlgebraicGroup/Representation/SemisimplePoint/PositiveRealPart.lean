@@ -12,7 +12,6 @@ import Mathlib.Algebra.DirectSum.LinearMap
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Points
-import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
 import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.PointFaithful
 import TauCeti.Algebra.Coalgebra.Comodule.Transport
@@ -47,7 +46,7 @@ open DiagonalizableGroup
 
 section General
 
-variable {H : Type*} [Ring H] [_root_.HopfAlgebra ℂ H]
+variable {H : Type*} [Semiring H] [_root_.HopfAlgebra ℂ H]
 variable {s r r' : WithConv (H →ₐ[ℂ] ℂ)}
 
 /-- A point `r` is a positive real part of `s` if it acts on each eigenspace of `s` in
@@ -72,6 +71,10 @@ theorem IsPositiveRealPart.apply_of_mem_eigenspace (hr : IsPositiveRealPart s r)
     {M : Type*} [AddCommGroup M] [Module ℂ M] [Comodule ℂ H M]
     {μ : ℂ} {v : M} (hv : v ∈ (Comodule.basePointsRepresentation M s).eigenspace μ) :
     Comodule.basePointsRepresentation M r v = (‖μ‖ : ℂ) • v := by
+  -- Use the additive group induced by the complex scalar action to obtain projectivity.
+  have : Module.Projective ℂ H :=
+    let _ : AddCommGroup H := Module.addCommMonoidToAddCommGroup ℂ
+    inferInstance
   obtain ⟨N, hN, hvN⟩ := Subcomodule.exists_finite_subcomodule_mem (R := ℂ) (C := H) v
   have : Module.Finite ℂ N := hN
   let w : N := ⟨v, hvN⟩
@@ -93,7 +96,7 @@ theorem IsPositiveRealPart.apply_of_mem_eigenspace (hr : IsPositiveRealPart s r)
     congrArg Subtype.val hact
 
 /-- Precomposition by a bialgebra morphism preserves the positive real part condition. -/
-theorem IsPositiveRealPart.mapDomain {H' : Type*} [Ring H'] [_root_.HopfAlgebra ℂ H']
+theorem IsPositiveRealPart.mapDomain {H' : Type*} [Semiring H'] [_root_.HopfAlgebra ℂ H']
     (hr : IsPositiveRealPart s r) (π : H' →ₐc[ℂ] H) :
     IsPositiveRealPart (BialgHom.mapDomain π s) (BialgHom.mapDomain π r) := by
   intro M _ _ _ _ μ v hv
@@ -133,6 +136,10 @@ theorem isPositiveRealPart_mapDomain_positiveRealPart {X : Type*} [Group X]
 /-- A semisimple point has at most one positive real part. -/
 theorem IsPositiveRealPart.unique (hr : IsPositiveRealPart s r)
     (hs : IsSemisimplePoint s) (hr' : IsPositiveRealPart s r') : r = r' := by
+  -- The complex module is free using the additive group induced by its scalar action.
+  have : Module.Free ℂ H :=
+    let _ : AddCommGroup H := Module.addCommMonoidToAddCommGroup ℂ
+    inferInstance
   apply Tannaka.fgPoint_ext_of_forall_ofLinearEquiv_pointsAction ℂ H ℂ
   intro M
   have heq : Comodule.basePointsRepresentation M r = Comodule.basePointsRepresentation M r' :=
@@ -222,22 +229,26 @@ theorem IsPositiveRealPart.trace_eq_finsum_weightPattern (hr : IsPositiveRealPar
 
 end Eigenspace
 
-end General
-
-section Conjugation
-
-variable {H : Type*} [CommRing H] [_root_.HopfAlgebra ℂ H]
-variable {s r : WithConv (H →ₐ[ℂ] ℂ)}
-
 /-- If `r` is a positive real part of `s`, then `g * r * g⁻¹` is a positive real part of
 `g * s * g⁻¹`. -/
 theorem IsPositiveRealPart.conj (hr : IsPositiveRealPart s r)
     (g : WithConv (H →ₐ[ℂ] ℂ)) :
     IsPositiveRealPart (g * s * g⁻¹) (g * r * g⁻¹) := by
-  simpa only [mapDomain_pointConjugationBialgEquiv_self] using
-    hr.mapDomain (pointConjugationBialgEquiv g).toBialgHom
+  intro M _ _ _ _ μ v hv
+  let ρ := Comodule.basePointsRepresentation (R := ℂ) (H := H) M
+  have hw : ρ g⁻¹ (ρ (g * s * g⁻¹) v) = ρ g⁻¹ (μ • v) :=
+    congrArg (ρ g⁻¹) (End.mem_eigenspace_iff.mp hv)
+  rw [← mul_apply_eq_comp, ← map_mul, ← mul_assoc, ← mul_assoc, inv_mul_cancel, one_mul,
+    map_mul, mul_apply_eq_comp, map_smul] at hw
+  have hact := hr M μ (ρ g⁻¹ v) (End.mem_eigenspace_iff.mpr hw)
+  calc
+    ρ (g * r * g⁻¹) v = ρ g (ρ r (ρ g⁻¹ v)) := by
+      simp only [map_mul, mul_apply_eq_comp]
+    _ = (‖μ‖ : ℂ) • ρ g (ρ g⁻¹ v) := by rw [hact, map_smul]
+    _ = (‖μ‖ : ℂ) • v := by
+      rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
 
-end Conjugation
+end General
 
 section Construction
 
