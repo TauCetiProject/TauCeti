@@ -156,17 +156,6 @@ section Hom
 
 variable {F : ModuliProblem B} (D : F.RelRepData)
 
-include D in
-/-- A relatively representable moduli problem satisfies the sheaf condition for the base changes of
-an object of `Ell/B` to the members of an fppf cover of its base. -/
-theorem RelRepData.isSheafFor_cover {X : EllObj B}
-    (𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage X.base) :
-    Presieve.IsSheafFor F (.ofArrows _ fun i ↦ X.baseChangeFunctorHom (Over.mk (𝒰.f i))) :=
-  D.isSheafFor_ofArrows Scheme.fppfTopology _ <| by
-    simp only [EllObj.baseChangeFunctorHom_base]
-    -- the base of `X.baseChangeFunctor.obj (Over.mk (𝒰.f i))` is `𝒰.X i` by definition
-    exact Precoverage.generate_mem_toGrothendieck 𝒰.mem₀
-
 variable (v : F.obj (op V))
   (hv : ∀ {W : EllObj B} (k l : W ⟶ V), P.map k.op s = P.map l.op s → F.map k.op v = F.map l.op v)
 
@@ -271,6 +260,26 @@ noncomputable def baseHomRelRepData : (baseHom B T).RelRepData where
     { homEquiv := ((Over.forgetAdjStar X.base).homEquiv _ T).symm.trans Equiv.ulift.symm
       homEquiv_comp f g := congrArg ULift.up
         ((Over.forgetAdjStar X.base).homEquiv_naturality_left_symm f g) }
+
+/-- The scheme representing the morphisms to `T` over `(E/S)` is the product `S × T`. -/
+@[simp]
+theorem baseHomRelRepData_rep (X : EllObj B) :
+    (baseHomRelRepData B T).rep X = (Over.star X.base).obj T :=
+  (rfl)
+
+/-- The morphism to `T` classified by a morphism to the representing scheme is its composite with
+the projection to `T`, after identifying the representing scheme with the product `S × T` through
+`baseHomRelRepData_rep`. -/
+@[simp]
+theorem baseHomEquiv_baseHomRelRepData_homEquiv (X : EllObj B) {Y : Over X.base}
+    (t : Y ⟶ (baseHomRelRepData B T).rep X) :
+    baseHomEquiv (((baseHomRelRepData B T).representableBy X).homEquiv t) =
+      (t ≫ eqToHom (baseHomRelRepData_rep X)).left ≫ prod.snd := by
+  rw [← Over.forgetAdjStar_counit_app]
+  -- the bijection of `baseHomRelRepData` is that of the adjunction `Over.forgetAdjStar` by
+  -- definition, and `eqToHom` is the identity since `baseHomRelRepData_rep` holds by definition
+  exact ((Over.forgetAdjStar X.base).homEquiv_counit (g := t)).trans
+    congr(($((Category.comp_id t).symm)).left ≫ (Over.forgetAdjStar X.base).counit.app T)
 
 /-- Two morphisms to `baseHom B T` are equal if they give the same morphisms to `T`. -/
 @[ext]

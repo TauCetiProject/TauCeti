@@ -32,6 +32,8 @@ satisfies fpqc descent
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.isSheafFor_ofArrows`: the sheaf condition for
   a covering family of arrows of `Ell/B`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.isSheafFor_cover`: the sheaf condition for the
+  base changes of an object of `Ell/B` to the members of an fppf cover of its base.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.satisfiesFpqcDescent`: relatively
   representable moduli problems satisfy fpqc descent.
 
@@ -138,6 +140,16 @@ theorem isSheafFor_singleton (f : Y ⟶ X) [IsFpqcCover f.base] :
   rw [Sieve.ofArrows, Presieve.ofArrows_pUnit.{0}]
   exact Precoverage.generate_mem_toGrothendieck
     ((isFpqcCover_iff_singleton_mem_fpqcPrecoverage f.base).1 ‹_›)
+
+include D in
+/-- A relatively representable moduli problem satisfies the sheaf condition for the base changes of
+an object of `Ell/B` to the members of an fppf cover of its base. -/
+theorem isSheafFor_cover (𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage X.base) :
+    Presieve.IsSheafFor P (.ofArrows _ fun i ↦ X.baseChangeFunctorHom (Over.mk (𝒰.f i))) :=
+  D.isSheafFor_ofArrows Scheme.fppfTopology _ <| by
+    simp only [EllObj.baseChangeFunctorHom_base]
+    -- the base of `X.baseChangeFunctor.obj (Over.mk (𝒰.f i))` is `𝒰.X i` by definition
+    exact Precoverage.generate_mem_toGrothendieck 𝒰.mem₀
 
 include D in
 /-- A relatively representable moduli problem satisfies fpqc descent. -/
