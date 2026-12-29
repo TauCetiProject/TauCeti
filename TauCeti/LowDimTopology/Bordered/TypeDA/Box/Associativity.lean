@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.TypeDA
+import TauCeti.Algebra.BigOperators.Fin.ProdPath
 import TauCeti.LinearAlgebra.Pi.Prod
 
 /-!
@@ -197,17 +198,11 @@ theorem exists_forall_ge_sum_pathCoeff_blockMatrix (hdA : IsUngradedDGAlgebra dA
                 (fun l : Fin ((x' : ℕ) - x) => d ⟨x + l, by have := x'.isLt; omega⟩)
                 (u t.castSucc) (u t.succ) (v t.castSucc) (v t.succ)) z z' else 0
         else 0) else 0 := by
-    rw [pathCoeff_apply, Matrix.sum_apply, Finset.sum_filter,
-      ← (Equiv.arrowProdEquivProdArrow _ (fun _ => W) (fun _ => Fin (n + 1))).symm.sum_comp,
-      Fintype.sum_prod_type]
+    simp only [pathCoeff_apply, Matrix.sum_apply, Fin.sum_filter_path_prod]
+    rw [Finset.sum_comm, Finset.sum_filter]
     refine Finset.sum_congr rfl fun v _ => ?_
-    rw [← Q.sum_coeff_blockMatrix U d v x x' z z']
-    split_ifs with hv
-    · refine Finset.sum_congr rfl fun u _ => if_congr ?_ rfl rfl
-      simp [Equiv.arrowProdEquivProdArrow, Prod.ext_iff, hv.1, hv.2]
-    · refine Finset.sum_eq_zero fun u _ => ite_eq_right fun hr => absurd ?_ hv
-      simp only [Equiv.arrowProdEquivProdArrow, Equiv.coe_fn_symm_mk, Prod.ext_iff] at hr
-      exact ⟨hr.1.1, hr.2.1⟩
+    rw [Finset.sum_filter, ← Q.sum_coeff_blockMatrix U d v x x' z z']
+    rfl
   simp only [hsplit]
   by_cases h : (x : ℕ) ≤ x'
   · rw [blockMatrix_apply_of_le _ d h, boxTypeDA_coeff, hL₀ _ L ((Finset.le_sup
@@ -233,17 +228,6 @@ section Module
 
 variable [CharP R 2] {M : Type*} [AddCommGroup M] [Module R M]
   (Mm : UngradedAInfinityRightModule dA M)
-
-variable {Q} in
-/-- If the conditions that the operations of `M` and of `Q` vanish from some arity on both have the
-alternative `p`, so does that for `M ⊠ Q`. When `M ⊠ Q` is the first factor of a box tensor product,
-`p` says that the second factor is left bounded. -/
-theorem or_exists_forall_ge_typeABoxModule_act_eq_zero {p : Prop}
-    (hMQ : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
-    (hM : p ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hQ : p ∨ ∃ L, ∀ l, L ≤ l → Q.coeff l = 0) :
-    p ∨ ∃ K, ∀ k, K ≤ k → (Q.typeABoxModule Mm hMQ).act k = 0 :=
-  (or_and_left.mpr ⟨hM, hQ⟩).imp_right fun h =>
-    Q.exists_forall_ge_typeABoxModule_act_eq_zero Mm h.1 h.2
 
 /-- **Associativity `(M ⊠ Q) ⊠ U = M ⊠ (Q ⊠ U)`.** Let `M` be an `A∞` right module over `A`, and
 `^A Q_C` and `^C U_D` type `DA` bimodules. Suppose that each pair of factors satisfies a one-sided
@@ -362,9 +346,8 @@ theorem boxTypeDACoeff_boxTypeDA (hdA : IsUngradedDGAlgebra dA) (hdB : IsUngrade
   rw [boxTypeDACoeff_apply, boxTypeDACoeff_apply, hrow,
     U.typeABoxAct_comp_apply _ _ e (fun k c ψ => hact k c ψ)
       (or_exists_forall_ge_typeABoxModule_act_eq_zero _ _ (hPU.imp_right hPM) hQU)
-      ((or_and_left.mpr ⟨hPU, hQU⟩).imp_right fun h =>
-        (P.boxTypeDA Q hdB hPQ).exists_forall_ge_boxModule_act_eq_zero hB
-          (P.exists_forall_ge_boxTypeDA_coeff_eq_zero Q hdB hPQ h.1 h.2)), he]
+      ((P.or_exists_forall_ge_boxTypeDA_coeff_eq_zero Q hdB hPQ hPU hQU).imp_right
+        ((P.boxTypeDA Q hdB hPQ).exists_forall_ge_boxModule_act_eq_zero hB)), he]
   exact congrFun (Q.typeABoxAct_typeABoxModule_apply U (P.boxModule hB) hdA (hPQ.imp_right hPM)
     (hPU.imp_right hPM) hQU n d φ w' z') y'
 

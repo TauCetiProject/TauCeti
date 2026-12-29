@@ -9,6 +9,7 @@ public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Identity
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Equivalence
 public import TauCeti.LowDimTopology.Bordered.TypeDD
+import TauCeti.Algebra.BigOperators.Fin.ProdPath
 import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Algebra.BigOperators.Ring.List
 import TauCeti.LinearAlgebra.Multilinear.Comp.Split
@@ -508,25 +509,17 @@ theorem IsLeftBounded.rTensor [DecidableEq Y] [DecidableEq U] (hP : P.IsLeftBoun
   obtain ⟨K, hK⟩ := P.toTypeD.isBounded_iff.mp (P.isLeftBounded_iff.mp hP)
   refine (isLeftBounded_iff _).mpr ((TypeDStructure.isBounded_iff _).mpr ⟨K, fun k hk p q => ?_⟩)
   -- Split a path of generators `y ⊗ u` into a path of idempotents `u` and a path of generators `y`.
-  rw [TypeDStructure.iteratedCoeff_def, Finset.sum_filter,
-    ← (Equiv.arrowProdEquivProdArrow _ (fun _ => Y) (fun _ => U)).symm.sum_comp,
-    Fintype.sum_prod_type_right]
+  rw [TypeDStructure.iteratedCoeff_def, Fin.sum_filter_path_prod]
   refine Finset.sum_eq_zero fun v _ => ?_
   -- Along the path `v` the terms are the values of one multilinear map on the paths of `P`.
   have h := P.toTypeD.lift_iteratedCoeff k ((PiTensorProduct.tprod R).compLinearMap fun t =>
     (TensorProduct.mk R B C).flip (ιC (v t.castSucc) * ιC (v t.succ))) p.1 q.1
-  rw [hK k hk, map_zero, Finset.sum_filter] at h
-  by_cases hv : v 0 = p.2 ∧ v (Fin.last k) = q.2
-  · refine Eq.trans (Finset.sum_congr rfl fun r _ => ?_) h.symm
-    refine if_congr (by simp [Equiv.arrowProdEquivProdArrow, Prod.ext_iff, hv.1, hv.2]) ?_ rfl
-    rw [MultilinearMap.compLinearMap_apply]
-    refine congrArg _ (funext fun t => ?_)
-    rw [toTypeD_coeff, rTensor_coeff_zero_apply, toTypeD_coeff, Subsingleton.elim Fin.elim0 0,
-      LinearMap.flip_apply, TensorProduct.mk_apply]
-    simp only [Equiv.arrowProdEquivProdArrow, Equiv.coe_fn_symm_mk]
-  · refine Finset.sum_eq_zero fun r _ => ite_eq_right fun hr => hv ?_
-    simp only [Equiv.arrowProdEquivProdArrow, Equiv.coe_fn_symm_mk, Prod.ext_iff] at hr
-    exact ⟨hr.1.2, hr.2.2⟩
+  rw [hK k hk, map_zero] at h
+  refine (Finset.sum_congr rfl fun u _ => ?_).trans h.symm
+  rw [MultilinearMap.compLinearMap_apply]
+  refine congrArg _ (funext fun t => ?_)
+  rw [toTypeD_coeff, rTensor_coeff_zero_apply, toTypeD_coeff, Subsingleton.elim Fin.elim0 0,
+    LinearMap.flip_apply, TensorProduct.mk_apply]
 
 variable {P} in
 /-- **Right idempotents of `P ⊗ [I_C]`.** If `P` is compatible with right idempotents `idemA` and

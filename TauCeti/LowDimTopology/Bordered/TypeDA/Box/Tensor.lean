@@ -101,8 +101,9 @@ Each generator `z` of `Q` lies on the left in the summand of its idempotent `ιA
   matching idempotents are closed under the operations of `P ⊠ Q`.
 * `TauCeti.TypeDAStructure.exists_forall_ge_boxTensorTypeDA_coeff_eq_zero`: the operations of
   `P ⊠_I Q` vanish from some arity on when those of `P` and `Q` do.
-* `TauCeti.TypeDAStructure.IsLeftBounded.boxTensorTypeDA`: `P ⊠_I Q` is left bounded when `P` and
-  `Q` are.
+* `TauCeti.TypeDAStructure.IsLeftBounded.boxTensorTypeDA` and
+  `TauCeti.TypeDAStructure.isLeftBounded_boxTensorTypeDA_or`: `P ⊠_I Q` is left bounded when `P` and
+  `Q` are, and the form for one-sided boundedness conditions.
 * `TauCeti.TypeDAStructure.boxTypeDACoeff_identity`: the coefficients of `[I] ⊠ Q`.
 * `TauCeti.TypeDAStructure.boxTensorTypeDA_identity_idem`,
   `TauCeti.TypeDAStructure.boxTensorTypeDA_identity_coeff`: `[I] ⊠_I Q` is `Q`.
@@ -263,6 +264,15 @@ theorem IsLeftBounded.boxTensorTypeDA (hPl : P.IsLeftBounded) (hQ : Q.IsLeftBoun
     (P.boxTensorTypeDA Q hP hιA hdB (.inl hQ)).IsLeftBounded := by
   rw [boxTensorTypeDA_eq_restrict]
   exact (hPl.boxTypeDA hQ hdB).restrict _
+
+variable {P Q} in
+/-- **One-sided boundedness passes to `P ⊠_I Q`.** If each of `P` and `Q` is left bounded unless a
+condition `p` holds, then so is `P ⊠_I Q`. When `P ⊠_I Q` is the second factor of a box tensor
+product, `p` says that the operations of the first factor vanish from some arity on. -/
+theorem isLeftBounded_boxTensorTypeDA_or {p : Prop} (hPl : P.IsLeftBounded ∨ p)
+    (hQ : Q.IsLeftBounded ∨ p) :
+    (P.boxTensorTypeDA Q hP hιA hdB hK).IsLeftBounded ∨ p :=
+  (and_or_right.mpr ⟨hPl, hQ⟩).imp_left fun hb => hb.1.boxTensorTypeDA hb.2 hP hιA hdB
 
 variable {Q} in
 /-- **`P ⊠_I Q` is compatible with the right idempotents of `Q`.** If `Q` is compatible with right

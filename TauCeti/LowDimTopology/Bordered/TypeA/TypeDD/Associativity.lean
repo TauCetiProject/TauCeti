@@ -355,7 +355,7 @@ private theorem exists_matrixAct_lTensor_typeABoxModule_eq_zero
       fun _ => Or.inl rfl⟩
   · obtain ⟨K₁, hK₁⟩ := P.exists_forall_ge_typeABoxModule_act_eq_zero Mm hM ⟨L, hL⟩
     obtain ⟨K₂, hK₂⟩ := (P.rTensor ιE hE hι hιι hsum).exists_forall_ge_typeABoxModule_act_eq_zero
-      (Mm.lTensor hE) hME ⟨L, fun l hl => P.rTensor_coeff_eq_zero (hL l hl)⟩
+      (Mm.lTensor hE) hME (P.exists_forall_ge_rTensor_coeff_eq_zero ⟨L, hL⟩)
     refine ⟨K₁ + K₂ + 1, fun n hn => ?_, fun n hn => ?_⟩
     · rw [UngradedAInfinityRightModule.matrixAct_eq_zero_of_act_eq_zero _ _
         (UngradedAInfinityRightModule.lTensor_act_eq_zero_of_le _ hE hK₁ n (by omega)),

@@ -110,8 +110,10 @@ They make all four box tensor products defined. In particular no bound on the op
 * `TauCeti.TypeDAStructure.typeABoxAct_boxModule_apply` and
   `TauCeti.TypeDAStructure.typeABoxModule_boxModule_act_apply`: associativity
   `(M ⊠ P) ⊠ Q = M ⊠ (P ⊠ Q)` with differential modules.
-* `TauCeti.TypeDAStructure.boxTypeDACoeff_eq_zero_of_mul_lt`: the operations of `P ⊠ Q` vanish
-  from some arity on when those of `P` and `Q` do.
+* `TauCeti.TypeDAStructure.boxTypeDACoeff_eq_zero_of_mul_lt` and
+  `TauCeti.TypeDAStructure.or_exists_forall_ge_boxTypeDA_coeff_eq_zero`: the operations of `P ⊠ Q`
+  vanish from some arity on when those of `P` and `Q` do, and the form for one-sided boundedness
+  conditions.
 * `TauCeti.TypeDAStructure.boxTypeDACoeff_eq_zero_of_lt` and
   `TauCeti.TypeDAStructure.boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict`: `P ⊠ Q` does not lower a
   level that `Q` does not lower, and its coefficients on an interval of levels of `Q`.
@@ -605,6 +607,16 @@ theorem exists_forall_ge_boxTypeDA_coeff_eq_zero (hdB : IsUngradedDGAlgebra dB)
   ⟨K * L + 1, fun k hk => by
     rw [boxTypeDA_coeff, P.boxTypeDACoeff_eq_zero_of_mul_lt Q hdB hK hL (by omega)]⟩
 
+/-- If the conditions that the operations of `P` and of `Q` vanish from some arity on both have the
+alternative `p`, so does that for `P ⊠ Q`. When `P ⊠ Q` is the first factor of a box tensor product,
+`p` says that the second factor is bounded. -/
+theorem or_exists_forall_ge_boxTypeDA_coeff_eq_zero {p : Prop} (hdB : IsUngradedDGAlgebra dB)
+    (h : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hP : p ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (hQ : p ∨ ∃ L, ∀ l, L ≤ l → Q.coeff l = 0) :
+    p ∨ ∃ K, ∀ k, K ≤ k → (P.boxTypeDA Q hdB h).coeff k = 0 :=
+  (or_and_left.mpr ⟨hP, hQ⟩).imp_right fun hb =>
+    P.exists_forall_ge_boxTypeDA_coeff_eq_zero Q hdB h hb.1 hb.2
+
 /-! ### Box tensor products with a bimodule whose operations do not lower a level -/
 
 section Level
@@ -844,8 +856,8 @@ theorem boxCoeff_boxTypeDA (hdA : IsUngradedDGAlgebra dA) (hdB : IsUngradedDGAlg
   have hB := hdB.isUngradedDGRightModule
   -- Both coefficients are read off the box tensor differential of `B` on the unit rows.
   have h₁ := congrFun (congrFun ((P.boxTypeDA Q hdB hPQ).typeABoxDifferential_boxModule_single
-    N hdB ((or_and_left.mpr ⟨hPN, hQN⟩).imp_right fun h =>
-      P.exists_forall_ge_boxTypeDA_coeff_eq_zero Q hdB hPQ h.1 h.2) ((y, z), x)) x') (y', z')
+    N hdB (P.or_exists_forall_ge_boxTypeDA_coeff_eq_zero Q hdB hPQ hPN hQN) ((y, z), x)) x')
+      (y', z')
   have h₂ := congrFun (congrFun (P.typeABoxDifferential_boxModule_single
     (Q.boxTypeD N hdA hQN) hdB (isBounded_boxTypeD_or hPQ hPN hdA hQN) (y, (z, x))) (z', x')) y'
   have hPM := P.exists_forall_ge_boxModule_act_eq_zero hB
