@@ -87,17 +87,8 @@ theorem lipschitzWith_coe : LipschitzWith 1 ((↑) : ℝ → AddCircle p) :=
 /-- A function on the circle of period `p` is `C`-Lipschitz for the quotient metric exactly when its
 lift to `ℝ` is `C`-Lipschitz. -/
 theorem lipschitzWith_comp_coe_iff {X : Type*} [PseudoEMetricSpace X] {φ : AddCircle p → X}
-    {C : NNReal} : LipschitzWith C (fun x : ℝ ↦ φ x) ↔ LipschitzWith C φ := by
-  refine ⟨fun h x y ↦ ?_, fun h ↦ mul_one C ▸ h.comp lipschitzWith_coe⟩
-  obtain ⟨y, rfl⟩ := QuotientAddGroup.mk_surjective y
-  -- Lift the difference by a shortest representative, so the distance is preserved.
-  obtain ⟨t, ht, hnorm⟩ := (x - (y : AddCircle p)).exists_coe_eq_and_abs_eq_norm
-  have hx : ((t + y : ℝ) : AddCircle p) = x := by rw [coe_add, ht, sub_add_cancel]
-  have hd : edist (t + y) y = edist x (y : AddCircle p) := by
-    rw [edist_dist, edist_dist, dist_eq_norm x, ← hnorm, dist_eq_norm, add_sub_cancel_right,
-      Real.norm_eq_abs]
-  have h' : edist (φ (t + y : ℝ)) (φ y) ≤ C * edist (t + y) y := h (t + y) y
-  rwa [hx, hd] at h'
+    {C : NNReal} : LipschitzWith C (fun x : ℝ ↦ φ x) ↔ LipschitzWith C φ :=
+  QuotientAddGroup.lipschitzWith_comp_mk_iff
 
 /-- A map between additive circles with a `C`-Lipschitz lift is `C`-Lipschitz for the quotient
 metrics. The source and target periods may differ or vanish. -/

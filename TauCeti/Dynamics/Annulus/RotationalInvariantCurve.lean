@@ -109,24 +109,29 @@ theorem of_injective [T2Space Y] (hf : f '' C = C) (c : C(Circle, AddCircle ℓ 
   ext1 u
   simp [e]
 
+/-- **Restricting a rotational invariant curve to a smaller annulus.** Let `φ` be an embedding of
+annuli that carries `C` to a rotational invariant curve of `g` and intertwines `f` with `g` on `C`.
+Then `C` is a rotational invariant curve of `f`. -/
+theorem of_image {ℓ' : ℝ} {Z : Type*} [TopologicalSpace Z]
+    {g : AddCircle ℓ' × Z → AddCircle ℓ' × Z} {φ : AddCircle ℓ × Y → AddCircle ℓ' × Z}
+    (hφ : IsEmbedding φ) (h : ∀ z ∈ C, φ (f z) = g (φ z))
+    (hC : IsRotationalInvariantCurve g (φ '' C)) : IsRotationalInvariantCurve f C := by
+  obtain ⟨e, he⟩ := hC.exists_not_nullhomotopic
+  refine ⟨hφ.injective.image_injective ?_, (hφ.homeomorphImage C).trans e, fun hnull ↦ he ?_⟩
+  · rw [← image_comp, ← hC.image_eq, ← image_comp]
+    exact image_congr h
+  · convert hnull.comp_right ⟨φ, hφ.continuous⟩ using 1
+    ext1 u
+    simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, jordanParam_apply,
+      Homeomorph.symm_trans_apply]
+    exact (congrArg Subtype.val ((hφ.homeomorphImage C).apply_symm_apply (e.symm u))).symm
+
 /-- Conjugating by a homeomorphism `e` of the annulus carries a rotational invariant curve `C` of
 `f` to the rotational invariant curve `e '' C` of `e ∘ f ∘ e⁻¹`. -/
 theorem image_homeomorph (hC : IsRotationalInvariantCurve f C)
     (e : AddCircle ℓ × Y ≃ₜ AddCircle ℓ × Y) :
-    IsRotationalInvariantCurve (e ∘ f ∘ e.symm) (e '' C) := by
-  obtain ⟨g, hg⟩ := hC.exists_not_nullhomotopic
-  refine ⟨?_, (e.image C).symm.trans g, fun h => hg ?_⟩
-  · have he : e.symm '' (e '' C) = C := by simp [image_image]
-    rw [image_comp, image_comp, he, hC.image_eq]
-  · have hcomp : (⟨jordanParam ((e.image C).symm.trans g), continuous_jordanParam _⟩ :
-        C(Circle, AddCircle ℓ × Y)) =
-        e.toContinuousMap.comp
-          ⟨jordanParam g, continuous_jordanParam g⟩ := by
-      ext1 u
-      simp
-    rw [hcomp] at h
-    simpa [← ContinuousMap.comp_assoc] using
-      h.comp_right e.symm.toContinuousMap
+    IsRotationalInvariantCurve (e ∘ f ∘ e.symm) (e '' C) :=
+  .of_image (g := f) e.symm.isEmbedding (fun z _ ↦ by simp) (by simpa [image_image] using hC)
 
 /-- **Rotational invariant curves under enlarging the fibre.** Let `i : Y → Z` be continuous and
 injective, with `Y` contractible, and suppose that `id × i` semiconjugates a self-map `f` of
@@ -152,23 +157,6 @@ theorem image_prodMap [ContractibleSpace Y] {Z : Type*} [TopologicalSpace Z] [T2
       ((contractible_iff_id_nullhomotopic Y).1 inferInstance).comp_left
         ((⟨Prod.snd, continuous_snd⟩ : C(AddCircle ℓ × Y, Y)).comp c)
     exact ⟨(θ, y), ⟨hθ.prodMk hy⟩⟩
-
-/-- **Restricting a rotational invariant curve to a smaller annulus.** Let `φ` be an embedding of
-annuli that carries `C` to a rotational invariant curve of `g` and intertwines `f` with `g` on `C`.
-Then `C` is a rotational invariant curve of `f`. -/
-theorem of_image {ℓ' : ℝ} {Z : Type*} [TopologicalSpace Z]
-    {g : AddCircle ℓ' × Z → AddCircle ℓ' × Z} {φ : AddCircle ℓ × Y → AddCircle ℓ' × Z}
-    (hφ : IsEmbedding φ) (h : ∀ z ∈ C, φ (f z) = g (φ z))
-    (hC : IsRotationalInvariantCurve g (φ '' C)) : IsRotationalInvariantCurve f C := by
-  obtain ⟨e, he⟩ := hC.exists_not_nullhomotopic
-  refine ⟨hφ.injective.image_injective ?_, (hφ.homeomorphImage C).trans e, fun hnull ↦ he ?_⟩
-  · rw [← image_comp, ← hC.image_eq, ← image_comp]
-    exact image_congr h
-  · convert hnull.comp_right ⟨φ, hφ.continuous⟩ using 1
-    ext1 u
-    simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, jordanParam_apply,
-      Homeomorph.symm_trans_apply]
-    exact (congrArg Subtype.val ((hφ.homeomorphImage C).apply_symm_apply (e.symm u))).symm
 
 /-- A rotational invariant curve is nonempty. -/
 theorem nonempty (hC : IsRotationalInvariantCurve f C) : C.Nonempty :=
