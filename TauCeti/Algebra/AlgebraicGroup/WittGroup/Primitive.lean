@@ -15,9 +15,9 @@ import TauCeti.Algebra.AlgebraicGroup.Product.Homomorphism
 /-!
 # Primitive Witt vectors and homomorphisms to the Witt group
 
-Let `H` be a commutative bialgebra over a commutative ring `R`, for instance the coordinate algebra
-of an affine commutative group `G`. A Witt vector `x ∈ W_n(H)` is *primitive*
-(`TauCeti.WittGroup.primitive`) if
+Let `H` be a commutative bialgebra over a commutative ring `R`, that is, the coordinate algebra of
+an affine monoid scheme `G` over `R`. If `H` is a Hopf algebra, then `G` is an affine group scheme.
+A Witt vector `x ∈ W_n(H)` is *primitive* (`TauCeti.WittGroup.primitive`) if
 
 `Δ(x) = x ⊗ 1 + 1 ⊗ x` in `W_n(H ⊗[R] H)`,
 
@@ -31,8 +31,8 @@ homomorphisms `G → 𝔾ₐ`.
 The zeroth coordinate of a homomorphism `G → W_{n+1}` is a homomorphism `G → 𝔾ₐ`, and if it
 vanishes, the homomorphism factors through the Verschiebung `W_n → W_{n+1}`. So a bialgebra without
 nonzero primitive elements has no nonzero primitive Witt vectors of any length. This applies to the
-group algebras `R[M]`: diagonalizable groups such as `μ_p` have no nontrivial homomorphisms to
-`W_n`.
+monoid algebras `R[M]` of commutative monoids. When `M` is a group, it says that the diagonalizable
+group `D(M)` has no nontrivial homomorphisms to `W_n`; an example is `μ_p`.
 
 When `R` is a perfect ring of characteristic `p`, the groups of primitive Witt vectors are modules
 over the Dieudonné ring and their colimit along the Verschiebung is the contravariant Dieudonné
@@ -211,14 +211,15 @@ theorem map_mem_primitive (f : H →ₐc[R] K) (hx : x ∈ primitive p n R H) :
 
 /-- The identification of homomorphisms to `W_n` with primitive Witt vectors is natural:
 post-composing with a bialgebra homomorphism `f : H → K`, that is, restricting a homomorphism
-`G → W_n` along the homomorphism of affine groups given by `f`, changes the coefficients of its
-Witt vector along `f`. -/
+`G → W_n` along the homomorphism of affine monoid schemes given by `f`, changes the coefficients of
+its Witt vector along `f`. If `H` and `K` are Hopf algebras, this is a homomorphism of affine group
+schemes. -/
 theorem toAdd_primitiveMulEquiv_convPostcomp (f : H →ₐc[R] K)
     (F : WithConv (coordinateHopfAlgebra p n R →ₐc[R] H)) :
     ((primitiveMulEquiv (BialgHom.convPostcomp _ f F)).toAdd : TruncatedWittVector p n K) =
       map n ((f : H →ₐ[R] K) : H →+* K) (primitiveMulEquiv F).toAdd := by
-  ext i
-  simp
+  simpa [primitiveMulEquiv, BialgHom.comp_toAlgHom] using congrArg Multiplicative.toAdd
+    (pointsMulEquiv_mapValue (f : H →ₐ[R] K) (BialgHom.convToAlgHom R H _ F))
 
 /-! ### Truncation and Verschiebung -/
 
@@ -242,8 +243,8 @@ theorem toAdd_primitiveMulEquiv_convPrecomp_truncation {m : ℕ} (h : n ≤ m)
     ((primitiveMulEquiv (BialgHom.convPrecomp H (truncation p R h).hom F)).toAdd :
         TruncatedWittVector p n H) =
       TruncatedWittVector.truncate h (primitiveMulEquiv F).toAdd := by
-  ext i
-  simp
+  simpa [primitiveMulEquiv, BialgHom.comp_toAlgHom] using
+    toAdd_pointsMulEquiv_mapDomain_truncation p R h (BialgHom.convToAlgHom R H _ F)
 
 /-- Composing a homomorphism `G → W_n` with the Verschiebung `W_n → W_{n+1}` applies the
 Verschiebung to its Witt vector. -/
@@ -252,8 +253,8 @@ theorem toAdd_primitiveMulEquiv_convPrecomp_verschiebung
     ((primitiveMulEquiv (BialgHom.convPrecomp H (verschiebung p R n).hom F)).toAdd :
         TruncatedWittVector p (n + 1) H) =
       TruncatedWittVector.verschiebung n (primitiveMulEquiv F).toAdd := by
-  ext i
-  cases i using Fin.cases <;> simp
+  simpa [primitiveMulEquiv, BialgHom.comp_toAlgHom] using
+    toAdd_pointsMulEquiv_mapDomain_verschiebung p R n (BialgHom.convToAlgHom R H _ F)
 
 /-! ### The zeroth coordinate -/
 
@@ -273,8 +274,8 @@ theorem mem_primitive_one_iff {x : TruncatedWittVector p 1 H} :
   simp [add_comm]
 
 /-- A commutative bialgebra without nonzero primitive elements has no nonzero primitive Witt
-vectors of any length: if an affine group has no nontrivial homomorphism to `𝔾ₐ`, then it has none
-to `W_n`. -/
+vectors of any length: if an affine monoid scheme, for instance an affine group scheme, has no
+nontrivial homomorphism to `𝔾ₐ`, then it has none to `W_n`. -/
 theorem primitive_eq_bot (h : ∀ a : H, Bialgebra.IsPrimitiveElem R a → a = 0) :
     primitive p n R H = ⊥ := by
   rw [eq_bot_iff]
@@ -287,8 +288,9 @@ theorem primitive_eq_bot (h : ∀ a : H, Bialgebra.IsPrimitiveElem R a → a = 0
     rw [(AddSubgroup.mem_bot).1 (ih (verschiebung_mem_primitive_iff.1 hx)), map_zero]
     exact zero_mem _
 
-/-- **Diagonalizable groups have no nontrivial homomorphisms to `W_n`.** The group algebra `R[M]`,
-the coordinate algebra of the diagonalizable group `D(M)`, has no nonzero primitive Witt vectors.
+/-- The monoid algebra `R[M]` of a commutative monoid `M` has no nonzero primitive Witt vectors: the
+affine monoid scheme `Spec R[M]` has no nontrivial homomorphisms to `W_n`. If `M` is a commutative
+group, this says that **the diagonalizable group `D(M)` has no nontrivial homomorphisms to `W_n`**.
 For instance `Hom(μ_p, W_n) = 0`. -/
 @[simp]
 theorem primitive_monoidAlgebra {M : Type*} [CommMonoid M] :

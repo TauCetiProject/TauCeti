@@ -87,16 +87,16 @@ theorem map_dieudonneScalar (f : A →ₐ[k] B) (ξ : WittVector p k) :
     map n (f : A →+* B) (dieudonneScalar p k n A ξ) = dieudonneScalar p k n B ξ := by
   rw [dieudonneScalar_apply, dieudonneScalar_apply, map_map_algebraMap]
 
-/-- The coordinatewise `p`-th power map carries `σ⁻ⁿ(ξ)` to `σ⁻ⁿ(σ(ξ))`. -/
-private theorem map_powRingHom_dieudonneScalar (ξ : WittVector p k) :
+/-- The coordinatewise `p`-th power map of `W_n(A)`, the length-preserving Frobenius, carries the
+scalar `σ⁻ⁿ(ξ)` to `σ⁻ⁿ(σ(ξ))`. -/
+@[simp]
+theorem map_powRingHom_dieudonneScalar (ξ : WittVector p k) :
     map n (powRingHom A p (natCast_eq_zero_of_algebra (CharP.cast_eq_zero k p) A))
         (dieudonneScalar p k n A ξ) = dieudonneScalar p k n A (WittVector.frobenius ξ) := by
-  have h : (powRingHom A p (natCast_eq_zero_of_algebra (CharP.cast_eq_zero k p) A)).comp
-      (algebraMap k A) = (algebraMap k A).comp (_root_.frobenius k p) := by
-    ext; simp [_root_.frobenius_def]
-  rw [dieudonneScalar_apply, dieudonneScalar_apply, ← RingHom.comp_apply, ← map_comp, h, map_comp,
-    RingHom.comp_apply, map_wittVector_truncate, WittVector.frobenius_eq_map_frobenius,
-    (semiconj_map_frobeniusEquiv_symm _).iterate_right n ξ]
+  rw [dieudonneScalar_apply, dieudonneScalar_apply, WittVector.frobenius_eq_map_frobenius,
+    ← (semiconj_map_frobeniusEquiv_symm _).iterate_right n ξ]
+  ext i
+  simp [_root_.frobenius_def]
 
 /-- The length-reducing Frobenius `W_{n+1}(A) → W_n(A)` carries the scalar `σ⁻ⁿ⁻¹(ξ)` to
 `σ⁻ⁿ(ξ)`. -/
@@ -129,7 +129,7 @@ def dieudonneToEnd : DieudonneRing p k →+* Module.End ℤ (TruncatedWittVector
     (map n (powRingHom A p
       (natCast_eq_zero_of_algebra (CharP.cast_eq_zero k p) A))).toAddMonoidHom.toIntLinearMap
     ((truncate n.le_succ).toAddMonoidHom.comp (verschiebung n)).toIntLinearMap
-    (fun ξ ↦ LinearMap.ext fun x ↦ by simp [map_powRingHom_dieudonneScalar])
+    (fun ξ ↦ LinearMap.ext fun x ↦ by simp)
     (fun ξ ↦ LinearMap.ext fun x ↦ by
       simp [verschiebung_dieudonneScalar_mul, truncate_dieudonneScalar_frobenius,
         -truncate_verschiebung])
@@ -196,11 +196,7 @@ theorem dieudonneRing_V_pow_smul (m : ℕ) (x : TruncatedWittVector p n A) :
   | succ m ih =>
     rw [pow_succ', mul_smul, ih, dieudonneRing_V_smul,
       ← truncate_verschiebung (Nat.succ_le_succ (Nat.le_add_right n m)),
-      iterateVerschiebung_succ, AddMonoidHom.comp_apply]
-    ext i
-    simp only [coeff_truncate]
-    -- Both `n + m + 1` and `n + (m + 1)` reduce to `Nat.succ (n + m)`.
-    rfl
+      truncate_truncate, iterateVerschiebung_succ, AddMonoidHom.comp_apply]
 
 /-- The powers of `V` insert zeros at the start of a truncated Witt vector. -/
 theorem coeff_dieudonneRing_V_pow_smul_of_lt {m : ℕ} (x : TruncatedWittVector p n A) {i : Fin n}
@@ -223,13 +219,17 @@ theorem dieudonneRing_V_pow_smul_eq_zero {m : ℕ} (h : n ≤ m) (x : TruncatedW
 variable (p k n) in
 /-- A homomorphism of `k`-algebras `A → B` induces a map `W_n(A) → W_n(B)` which is linear over
 the Dieudonné ring. -/
-@[expose, simps! apply]
 def mapDieudonne (f : A →ₐ[k] B) :
     TruncatedWittVector p n A →ₗ[DieudonneRing p k] TruncatedWittVector p n B :=
   (map n (f : A →+* B)).toAddMonoidHom.toDieudonneRingLinearMap
     (fun ξ x ↦ by simp)
     (fun x ↦ ext fun i ↦ by simp)
     (fun x ↦ by simp [dieudonneRing_V_smul, map_truncate, -truncate_verschiebung])
+
+@[simp]
+theorem mapDieudonne_apply (f : A →ₐ[k] B) (x : TruncatedWittVector p n A) :
+    mapDieudonne p k n f x = map n (f : A →+* B) x := by
+  simp [mapDieudonne]
 
 @[simp]
 theorem mapDieudonne_id : mapDieudonne p k n (AlgHom.id k A) = LinearMap.id := by
@@ -243,13 +243,17 @@ theorem mapDieudonne_comp {C : Type*} [CommRing C] [Algebra k C] (g : B →ₐ[k
 
 variable (p k n A) in
 /-- The Verschiebung `v : W_n(A) → W_{n+1}(A)` as a linear map over the Dieudonné ring. -/
-@[expose, simps! apply]
 def verschiebungDieudonne :
     TruncatedWittVector p n A →ₗ[DieudonneRing p k] TruncatedWittVector p (n + 1) A :=
   (verschiebung n).toDieudonneRingLinearMap
     (fun ξ x ↦ by simp [verschiebung_dieudonneScalar_mul])
     (fun x ↦ by simp [dieudonneRing_F_smul])
     (fun x ↦ by simp [dieudonneRing_V_smul])
+
+@[simp]
+theorem verschiebungDieudonne_apply (x : TruncatedWittVector p n A) :
+    verschiebungDieudonne p k n A x = verschiebung n x := by
+  simp [verschiebungDieudonne]
 
 end Module
 

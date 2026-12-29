@@ -607,7 +607,6 @@ theorem induction_on {P : DieudonneRing p k → Prop} (x : DieudonneRing p k)
 
 /-- An additive map between modules over the Dieudonné ring is linear as soon as it commutes with
 the scalars `C ξ` and with the generators `F` and `V`. -/
-@[expose, simps]
 def _root_.AddMonoidHom.toDieudonneRingLinearMap {M N : Type*} [AddCommMonoid M] [AddCommMonoid N]
     [Module (DieudonneRing p k) M] [Module (DieudonneRing p k) N] (f : M →+ N)
     (hC : ∀ (ξ : 𝕎 k) x, f (C p k ξ • x) = C p k ξ • f x)
@@ -623,6 +622,14 @@ def _root_.AddMonoidHom.toDieudonneRingLinearMap {M N : Type*} [AddCommMonoid M]
     | hV => exact hV x
     | hadd a b ha hb => simp only [add_smul, map_add, ha, hb]
     | hmul a b ha hb => simp only [mul_smul, ha, hb]
+
+@[simp]
+theorem _root_.AddMonoidHom.toDieudonneRingLinearMap_apply {M N : Type*} [AddCommMonoid M]
+    [AddCommMonoid N] [Module (DieudonneRing p k) M] [Module (DieudonneRing p k) N] (f : M →+ N)
+    (hC : ∀ (ξ : 𝕎 k) x, f (C p k ξ • x) = C p k ξ • f x)
+    (hF : ∀ x, f (F p k • x) = F p k • f x) (hV : ∀ x, f (V p k • x) = V p k • f x) (x : M) :
+    f.toDieudonneRingLinearMap hC hF hV x = f x :=
+  (rfl)
 
 end DieudonneRing
 

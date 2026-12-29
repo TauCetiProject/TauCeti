@@ -15,13 +15,13 @@ import TauCeti.Algebra.Colimit.Module.Range
 # The Dieudonné module of a unipotent commutative group
 
 Let `k` be a perfect ring of characteristic `p` and let `H` be a commutative bialgebra over `k`,
-for instance the coordinate algebra of an affine commutative group `G`. The homomorphisms
-`G → W_n` to the Witt vector group are the primitive Witt vectors of length `n` over `H`
-(`TauCeti.WittGroup.primitive`). They form a submodule of `W_n(H)` over the Dieudonné ring
-`D_k = W(k)[F, V]` (`TauCeti.WittGroup.primitiveSubmodule`), on which `F` and `V` act by composition
-with the Frobenius and the Verschiebung of `W_n`, and `ξ ∈ W(k)` acts through multiplication by
-`σ⁻ⁿ(ξ)`. With this twist, composition with the Verschiebung `v : W_n → W_{n+1}` is linear over
-`D_k`. The colimit
+that is, the coordinate algebra of an affine monoid scheme `G`, which is an affine group scheme when
+`H` is a Hopf algebra. The homomorphisms `G → W_n` to the Witt vector group are the primitive Witt
+vectors of length `n` over `H` (`TauCeti.WittGroup.primitive`). They form a submodule of `W_n(H)`
+over the Dieudonné ring `D_k = W(k)[F, V]` (`TauCeti.WittGroup.primitiveSubmodule`), on which `F`
+and `V` act by composition with the Frobenius and the Verschiebung of `W_n`, and `ξ ∈ W(k)` acts
+through multiplication by `σ⁻ⁿ(ξ)`. With this twist, composition with the Verschiebung
+`v : W_n → W_{n+1}` is linear over `D_k`. The colimit
 
 `M(G) = colim_n Hom(G, W_n)`
 
@@ -29,8 +29,9 @@ along `v` is therefore a `D_k`-module, `TauCeti.UnipotentDieudonneModule p k H`,
 `G`. When `k` is a field and `G` is a finite commutative unipotent `p`-group, this is the
 contravariant Dieudonné module of `G`.
 
-The construction makes sense for every commutative bialgebra, but it only sees unipotent groups: it
-vanishes on diagonalizable groups such as `μ_p`. The Dieudonné module of a finite group of
+The construction makes sense for every commutative bialgebra, but it only detects homomorphisms to
+the unipotent groups `W_n`: it vanishes exactly when `G` has no nontrivial homomorphism to `𝔾ₐ`, for
+instance when `G` is a diagonalizable group such as `μ_p`. The Dieudonné module of a finite group of
 multiplicative type is defined by Cartier duality instead, and is not treated here.
 
 ## Main declarations
@@ -156,7 +157,8 @@ theorem primitiveMap_comp {L : Type*} [CommRing L] [Bialgebra k L] (g : K →ₐ
   ext x i
   simp
 
-/-- The trivial homomorphism of affine groups induces the zero map of primitive Witt vectors. -/
+/-- The trivial homomorphism of affine monoid schemes induces the zero map of primitive Witt
+vectors. -/
 @[simp]
 theorem primitiveMap_unitBialgHom_comp_counitBialgHom :
     primitiveMap (p := p) n ((Bialgebra.unitBialgHom k K).comp (Bialgebra.counitBialgHom k H)) =
@@ -320,7 +322,9 @@ theorem subsingleton_iff :
     rw [primitive_eq_bot h, AddSubgroup.mem_bot] at hx
     rw [(Submodule.coe_eq_zero (x := x)).1 hx, map_zero]
 
-/-- **The unipotent Dieudonné module of a diagonalizable group is zero.** -/
+/-- The unipotent Dieudonné module of the monoid algebra of a commutative monoid `M` is zero. If `M`
+is a commutative group, this says that **the unipotent Dieudonné module of the diagonalizable group
+`D(M)` is zero**. -/
 instance {M : Type*} [CommMonoid M] :
     Subsingleton (UnipotentDieudonneModule p k (MonoidAlgebra k M)) :=
   (subsingleton_iff p).2 fun _ ↦ MonoidAlgebra.isPrimitiveElem_iff.1
@@ -328,8 +332,9 @@ instance {M : Type*} [CommMonoid M] :
 /-! ### Functoriality -/
 
 variable (p) in
-/-- A bialgebra homomorphism `H → K`, that is, a homomorphism `G' → G` of affine groups, induces a
-map of unipotent Dieudonné modules. -/
+/-- A bialgebra homomorphism `H → K`, that is, a homomorphism `G' → G` of affine monoid schemes,
+induces a map of unipotent Dieudonné modules. If `H` and `K` are Hopf algebras, `G' → G` is a
+homomorphism of affine group schemes. -/
 def map (f : H →ₐc[k] K) :
     UnipotentDieudonneModule p k H →ₗ[DieudonneRing p k] UnipotentDieudonneModule p k K :=
   lift (fun n ↦ of p n k K ∘ₗ primitiveMap n f) fun n ↦ by
@@ -352,7 +357,7 @@ theorem map_comp {L : Type*} [CommRing L] [Bialgebra k L] (g : K →ₐc[k] L) (
   ext n x
   simp [primitiveMap_comp]
 
-/-- The trivial homomorphism of affine groups induces zero. -/
+/-- The trivial homomorphism of affine monoid schemes induces zero. -/
 @[simp]
 theorem map_unitBialgHom_comp_counitBialgHom :
     map p ((Bialgebra.unitBialgHom k K).comp (Bialgebra.counitBialgHom k H)) = 0 := by
