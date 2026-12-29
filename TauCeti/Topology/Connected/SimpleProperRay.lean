@@ -10,6 +10,7 @@ public import TauCeti.Topology.Path.LoopCancellation
 public import Mathlib.Topology.Compactification.OnePoint.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Topology.Compactification.OnePoint.Map
+import TauCeti.Topology.Compactness.Compact
 import TauCeti.Algebra.Order.Field.Basic
 
 /-!
@@ -66,10 +67,9 @@ private lemma brk_lt_one (k : ℕ) : brk k < (1 : ℝ) := by
   simpa [brk, add_comm] using TauCeti.div_one_add_lt_one (t := (k : ℝ)) (Nat.cast_nonneg k)
 
 private lemma exists_brk_gt {t : ℝ} (ht : t < (1 : ℝ)) : ∃ k : ℕ, t < brk (k + 1) := by
-  have hmem : Ioi t ∈ 𝓝 (1 : ℝ) := isOpen_Ioi.mem_nhds ht
   have h : Tendsto (fun n : ℕ => (n : ℝ) / ((n : ℝ) + 1)) atTop (𝓝 (1 : ℝ)) :=
     tendsto_natCast_div_add_atTop (1 : ℝ)
-  obtain ⟨N, hN⟩ := eventually_atTop.mp (h.eventually hmem)
+  obtain ⟨N, hN⟩ := eventually_atTop.mp (h.eventually_const_lt ht)
   exact ⟨N, by simpa [brk] using hN (N + 1) (Nat.le_succ N)⟩
 
 end Breakpoints
@@ -186,12 +186,16 @@ private lemma continuousOn_rayOnePoint_Iic (k : ℕ) :
       have hunion : ({t : I | (t : ℝ) ≤ brk (k + 2)} : Set I) =
           {t : I | (t : ℝ) ≤ brk (k + 1)} ∪
             {t : I | brk (k + 1) ≤ (t : ℝ) ∧ (t : ℝ) ≤ brk (k + 2)} := by
-        change (Subtype.val ⁻¹' Iic (brk (k + 2)) : Set I) =
-          Subtype.val ⁻¹' Iic (brk (k + 1)) ∪
-            Subtype.val ⁻¹' Icc (brk (k + 1)) (brk (k + 2))
-        rw [← Set.preimage_union]
-        congr 1
-        exact (Set.Iic_union_Icc_eq_Iic (brk_strictMono (Nat.lt_succ_self (k + 1))).le).symm
+        ext t
+        simp only [Set.mem_union, Set.mem_ofPred_eq]
+        constructor
+        · intro ht
+          rcases le_or_gt (t : ℝ) (brk (k + 1)) with hle | hlt
+          · exact Or.inl hle
+          · exact Or.inr ⟨hlt.le, ht⟩
+        · rintro (hle | ⟨_, hhi⟩)
+          · exact le_trans hle (brk_strictMono (Nat.lt_succ_self (k + 1))).le
+          · exact hhi
       rw [hunion]
       exact ih.union_of_isClosed hcont2 hclosed1 hclosed2
 
@@ -217,33 +221,25 @@ private lemma rayOnePoint_one : rayOnePoint z q 1 = ∞ := by
 /-- For a locally finite family of paths, only finitely many path ranges meet a given compact
 set, so all sufficiently late ranges are disjoint from it. -/
 private lemma exists_eventually_disjoint_compact
-    (hfin : LocallyFinite fun ik : Unit × ℕ => range (q ik.2))
+    (hfin : LocallyFinite fun k : ℕ => range (q k))
     {K : Set X} (hK : IsCompact K) :
-    ∃ N : ℕ, ∀ k : ℕ, N < k → Disjoint (range (q k)) K := by
-  classical
-  let F : Set (Unit × ℕ) := {ik | (range (q ik.2) ∩ K).Nonempty}
-  have hFfin : F.Finite := hfin.finite_nonempty_inter_compact hK
-  have hbdd : BddAbove (Prod.snd '' F) := (hFfin.image Prod.snd).bddAbove
-  obtain ⟨N, hNbound⟩ := hbdd
-  refine ⟨N, ?_⟩
-  intro k hk
-  rw [Set.disjoint_left]
-  intro y hyq hyK
-  have hmem : k ∈ (Prod.snd '' F) := ⟨((), k), ⟨y, hyq, hyK⟩, rfl⟩
-  exact (not_lt_of_ge (hNbound hmem)) hk
+    ∀ᶠ k in atTop, Disjoint (range (q k)) K := by
+  rw [← Nat.cofinite_eq_atTop, eventually_cofinite]
+  exact (hfin.finite_nonempty_inter_compact hK).subset fun k hk => by
+    simpa [Set.not_disjoint_iff_nonempty_inter] using hk
 
 private lemma continuousAt_rayOnePoint_one
-    (hfin : LocallyFinite fun ik : Unit × ℕ => range (q ik.2)) :
+    (hfin : LocallyFinite fun k : ℕ => range (q k)) :
     ContinuousAt (rayOnePoint z q) (1 : I) := by
   have hval : rayOnePoint z q (1 : I) = ∞ := rayOnePoint_one
   rw [ContinuousAt, hval]
   rw [OnePoint.hasBasis_nhds_infty.tendsto_right_iff]
   intro K hK
-  obtain ⟨N, hN⟩ := exists_eventually_disjoint_compact (z := z) (q := q) hfin hK.2
+  obtain ⟨N, hN⟩ :=
+    eventually_atTop.mp (exists_eventually_disjoint_compact (z := z) (q := q) hfin hK.2)
   let U0 : Set I := {t : I | brk (N + 1) < (t : ℝ)}
-  have hU0open : IsOpen U0 := isOpen_Ioi.preimage continuous_subtypeVal
-  have h1mem : (1 : I) ∈ U0 :=
-    (continuous_subtypeVal.tendsto (1 : I)).eventually_const_lt (brk_lt_one (N + 1)) |>.self_of_nhds
+  have hU : U0 ∈ 𝓝 (1 : I) :=
+    (continuous_subtypeVal.tendsto (1 : I)).eventually_const_lt (brk_lt_one (N + 1))
   have hsub : U0 ⊆ rayOnePoint z q ⁻¹' ((↑) '' Kᶜ ∪ {∞}) := by
     intro t ht
     rw [Set.mem_preimage]
@@ -268,14 +264,14 @@ private lemma continuousAt_rayOnePoint_one
           (segAffine (stepIndex (t : ℝ)) t) ∈ range (q (stepIndex (t : ℝ))) := by
         rw [← Path.extend_range]
         exact ⟨_, rfl⟩
-      exact Set.disjoint_left.mp (hN (stepIndex (t : ℝ)) hstep_gt) hxrange hmemK
+      exact Set.disjoint_left.mp (hN (stepIndex (t : ℝ)) (le_of_lt hstep_gt)) hxrange hmemK
     · have ht_eq : t = 1 := Subtype.ext (le_antisymm t.property.2 (le_of_not_gt ht1))
       rw [ht_eq, rayOnePoint_one]
       exact Or.inr rfl
-  exact Filter.mem_of_superset (hU0open.mem_nhds h1mem) hsub
+  exact Filter.mem_of_superset hU hsub
 
 private lemma continuous_rayOnePoint
-    (hfin : LocallyFinite fun ik : Unit × ℕ => range (q ik.2)) :
+    (hfin : LocallyFinite fun k : ℕ => range (q k)) :
     Continuous (rayOnePoint z q) := by
   rw [continuous_iff_continuousAt]
   intro t
@@ -301,19 +297,10 @@ private lemma exists_injective_path_to_infty_of_isClosed {C : Set X} (hCclosed :
   have he : Topology.IsClosedEmbedding (OnePoint.map (Subtype.val : C → X)) :=
     isClosedEmbedding_onePointMap_iff.mpr hCclosed.isClosedEmbedding_subtypeVal
   let γX : Path ((q : X) : OnePoint X) ∞ :=
-    (γC.map he.continuous).cast (by simp) (by simp)
+    (γC.map he.continuous).cast (OnePoint.map_some (Subtype.val : C → X) q).symm
+      (OnePoint.map_infty (Subtype.val : C → X)).symm
   refine ⟨γX, ?_⟩
-  intro a b hab
-  apply hγC
-  apply he.injective
-  have hcast : (γX : I → OnePoint X) = (γC.map he.continuous : I → OnePoint X) :=
-    Path.cast_coe _ _ _
-  have hab' : (γC.map he.continuous) a = (γC.map he.continuous) b := by
-    simpa [hcast] using hab
-  have hfun : ⇑(γC.map he.continuous) = fun t => OnePoint.map (Subtype.val : C → X) (γC t) :=
-    Path.map_coe γC he.continuous
-  rw [hfun] at hab'
-  simpa using hab'
+  simpa only [γX, Path.cast_coe, Path.map_coe] using he.injective.comp hγC
 
 /-- **Simple proper rays (all components noncompact).** Auxiliary form of
 `exists_injective_path_to_infty` when every connected component of `X` is noncompact. -/
@@ -327,8 +314,10 @@ private theorem exists_injective_path_to_infty_aux
   have hz0' : z' 0 = p := hz0 ()
   have hfin : LocallyFinite fun ik : Unit × ℕ => range (q' ik.2) := by
     simpa [q'] using hq
+  have hfin' : LocallyFinite fun k : ℕ => range (q' k) :=
+    hfin.of_comp_surjective Prod.snd_surjective
   have hcont : Continuous (rayOnePoint z' q') :=
-    continuous_rayOnePoint (z := z') (q := q') hfin
+    continuous_rayOnePoint (z := z') (q := q') hfin'
   let γ : Path (p : OnePoint X) ∞ :=
     { toFun := rayOnePoint z' q'
       continuous_toFun := hcont
@@ -353,14 +342,9 @@ theorem exists_injective_path_to_infty (p : X) (hp : ¬IsCompact (connectedCompo
   have : WeaklyLocallyCompactSpace C := hCclosed.weaklyLocallyCompactSpace
   have : LocallyPathConnectedSpace C := hCopen.locallyPathConnectedSpace
   have : SigmaCompactSpace C := hCclosed.sigmaCompactSpace
-  have hX : ∀ x : C, ¬IsCompact (connectedComponent x) := by
-    intro x hx
-    have hcomp : connectedComponent x = (Set.univ : Set C) :=
-      PreconnectedSpace.connectedComponent_eq_univ x
-    rw [hcomp] at hx
-    have hCcompact : IsCompact C := by
-      simpa [Set.image_univ, Subtype.range_val] using hx.image continuous_subtypeVal
-    exact hp hCcompact
+  have : NoncompactSpace C := ⟨fun h => hp (isCompact_iff_isCompact_univ.mpr h)⟩
+  have hX : ∀ x : C, ¬IsCompact (connectedComponent x) :=
+    fun x => not_isCompact_connectedComponent x
   obtain ⟨γC, hγC⟩ :=
     exists_injective_path_to_infty_aux (X := C) hX ⟨p, mem_connectedComponent⟩
   obtain ⟨γX, hγX⟩ :=
@@ -370,4 +354,3 @@ theorem exists_injective_path_to_infty (p : X) (hp : ¬IsCompact (connectedCompo
 end Existence
 
 end TauCeti
-
