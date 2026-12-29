@@ -28,8 +28,8 @@ finitely generated `ℤ`-algebra and `M` the nonzero integers, this says that th
 smaller dimension.
 
 Only the components of `V(I)` that survive in the localization matter for the dimension of
-`S ⧸ I S`: it is at most `n` as soon as `dim (A ⧸ q) ≤ n` for the minimal primes `q` of `I` disjoint
-from `M` (`Submonoid.ringKrullDim_quotient_map_algebraMap_le_of_forall_minimalPrimes`).
+`S ⧸ I S`: it is at most `n` as soon as `dim (S ⧸ q S) ≤ n` for the minimal primes `q` of `I`
+disjoint from `M` (`Submonoid.ringKrullDim_quotient_map_algebraMap_le_of_forall_minimalPrimes`).
 -/
 
 public section
@@ -100,24 +100,24 @@ theorem ringKrullDim_quotient_map_algebraMap_add_one_le {A S : Type*} [CommRing 
       ((IsLocalization.map_units S (⟨m, hm⟩ : M)).map (Ideal.Quotient.mk _))
 
 /-- **The dimension of a localized quotient is bounded by its components.** Let `S` be a
-localization of `A` at `M` and `I` an ideal of `A`. If `dim (A ⧸ q) ≤ n` for every minimal prime `q`
-of `I` disjoint from `M`, then `dim (S ⧸ I S) ≤ n`. -/
+localization of `A` at `M` and `I` an ideal of `A`. If `dim (S ⧸ q S) ≤ n` for every minimal prime
+`q` of `I` disjoint from `M`, then `dim (S ⧸ I S) ≤ n`. By
+`TauCeti.ringKrullDim_quotient_map_algebraMap_le`, it is enough that `dim (A ⧸ q) ≤ n`. -/
 theorem _root_.Submonoid.ringKrullDim_quotient_map_algebraMap_le_of_forall_minimalPrimes
     {A S : Type*} [CommRing A] [CommRing S] [Algebra A S] (M : Submonoid A) [IsLocalization M S]
-    {I : Ideal A} {n : ℕ}
-    (hI : ∀ q ∈ I.minimalPrimes, Disjoint (M : Set A) q → ringKrullDim (A ⧸ q) ≤ n) :
+    {I : Ideal A} {n : WithBot ℕ∞}
+    (hI : ∀ q ∈ I.minimalPrimes, Disjoint (M : Set A) q →
+      ringKrullDim (S ⧸ q.map (algebraMap A S)) ≤ n) :
     ringKrullDim (S ⧸ I.map (algebraMap A S)) ≤ n := by
-  refine not_lt.mp fun hlt ↦ ?_
-  obtain ⟨𝔮, hI𝔮, h𝔮⟩ := PrimeSpectrum.exists_le_and_le_ringKrullDim_quotient (n := n + 1)
-    (I := I.map (algebraMap A S)) (mod_cast ENat.WithBot.add_one_le_iff.mpr hlt)
+  -- bound the length of each chain of primes of `S ⧸ I S`
+  refine iSup_le fun l ↦ ?_
+  obtain ⟨𝔮, hI𝔮, h𝔮⟩ := PrimeSpectrum.exists_le_and_le_ringKrullDim_quotient
+    (I := I.map (algebraMap A S)) (Order.LTSeries.length_le_krullDim l)
   -- `𝔮` contains a minimal prime `q` of `I S`, which lies over a minimal prime of `I`
   obtain ⟨q, hq, hq𝔮⟩ := Ideal.exists_minimalPrimes_le hI𝔮
-  have h := (ringKrullDim_quotient_map_algebraMap_le (S := S) M (q.under A)).trans
-    (hI _ ((IsLocalization.minimalPrimes_map M S I).subset hq)
-      ((IsLocalization.isPrime_iff_isPrime_disjoint M S q).mp hq.isPrime).2)
+  have h := hI _ ((IsLocalization.minimalPrimes_map M S I).subset hq)
+    ((IsLocalization.isPrime_iff_isPrime_disjoint M S q).mp hq.isPrime).2
   rw [IsLocalization.map_under M S] at h
-  have hle := (h𝔮.trans (ringKrullDim_quotient_le_of_le_radical
-    (hq𝔮.trans Ideal.le_radical))).trans h
-  exact (ENat.WithBot.add_one_le_iff.mp (mod_cast hle)).false
+  exact (h𝔮.trans (ringKrullDim_quotient_le_of_le_radical (hq𝔮.trans Ideal.le_radical))).trans h
 
 end TauCeti

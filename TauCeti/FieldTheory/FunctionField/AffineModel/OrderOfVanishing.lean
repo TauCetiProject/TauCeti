@@ -14,6 +14,7 @@ import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.DedekindDomain.IntegralClosure
 import TauCeti.RingTheory.Ideal.MinimalPrime.Regular
 import TauCeti.RingTheory.KrullDimension.FiniteType
+import TauCeti.RingTheory.KrullDimension.Localization
 import TauCeti.RingTheory.Length.Algebra
 import TauCeti.RingTheory.Length.Endomorphism
 import TauCeti.RingTheory.Length.Localization
@@ -163,7 +164,10 @@ theorem finrank_residueField_mul_toNat_length_quotient_eq_finsum {B : Type*} [Co
   have hne := ENat.sum_ne_top.1 <| hsum ▸ Module.length_ne_top_iff.2
     ((isFiniteLength_iff_of_finite D B _).1 (isFiniteLength_quotient_span_singleton (A := B) hb))
   rw [hsum, ENat.toNat_sum hne, Nat.cast_sum, finsum_eq_sum_of_fintype]
-  rfl
+  -- The summands at `m` agree by unfolding only `equivMaximalSpectrum`: the ideal underlying
+  -- `(equivMaximalSpectrum hB).symm m` is `m.asIdeal` by definition. The localizations depend on
+  -- this ideal, so it cannot be rewritten.
+  exact Finset.sum_congr rfl fun m _ ↦ rfl
 
 /-- **The order of vanishing in a one-dimensional local domain as a sum over places** (Fulton,
 Example A.3.1). Let `D` be a Noetherian local domain of dimension at most one
@@ -252,14 +256,13 @@ theorem Place.degree_eq_one_of_isAlgClosed_of_krullDimLE_one [IsAlgClosed k] [Al
   have : Algebra.EssFiniteType A K := .of_isLocalization K A⁰
   have : Algebra.EssFiniteType k K := .comp k A K
   obtain ⟨t, ht⟩ := P.ord_surjective 1
-  have : Algebra.Transcendental k K := ⟨t, P.transcendental_of_ord_ne_zero (ht ▸ one_ne_zero)⟩
-  have hle : (Algebra.trdeg k K).toNat ≤ 1 := by
+  have hK : Algebra.trdeg k K ≤ 1 := by
     have h := Ring.krullDimLE_iff.mp (inferInstance : Ring.KrullDimLE 1 A)
     rw [ringKrullDim_eq_toNat_trdeg_of_isFractionRing k A K] at h
+    rw [← Cardinal.cast_toNat_of_lt_aleph0 (trdeg_lt_aleph0 k K)]
     exact_mod_cast h
-  rw [isFunctionField_iff_trdeg_eq_one, ← Cardinal.toNat_eq_one]
-  exact hle.antisymm <| Nat.one_le_iff_ne_zero.mpr <| Cardinal.toNat_ne_zero.mpr
-    ⟨trdeg_ne_zero_iff.mpr this, trdeg_lt_aleph0 k K⟩
+  exact .of_algHom_of_trdeg_le_one (AlgHom.id k K) hK
+    (P.transcendental_of_ord_ne_zero (ht ▸ one_ne_zero))
 
 end Localization
 
@@ -336,8 +339,11 @@ theorem _root_.Ideal.finrank_quotient_mul_toNat_length_quotient_eq_finsum (I p :
   have hsum := (I.length_localization_quotient_map_sup_span_singleton_eq_finsum p ha).trans
     (finsum_mem_eq_finite_toFinset_sum _ hs)
   refine Eq.trans ?_ (finsum_mem_eq_finite_toFinset_sum _ hs).symm
+  have hIp (q : Ideal R) (hq : q ∈ I.minimalPrimes) (hqp : q ≤ p) :=
+    (ringKrullDim_quotient_map_algebraMap_le (S := Localization.AtPrime p) p.primeCompl q).trans
+      (hI q hq hqp)
   rw [hsum, ENat.toNat_sum (ENat.sum_ne_top.mp
-      (hsum ▸ length_localization_quotient_map_sup_span_singleton_ne_top hI ha)),
+      (hsum ▸ length_localization_quotient_map_sup_span_singleton_ne_top hIp ha)),
     Nat.cast_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun q hq ↦ ?_
   obtain ⟨hqI, hqp⟩ := hs.mem_toFinset.mp hq
@@ -374,7 +380,8 @@ theorem _root_.Ideal.length_quotient_eq_finsum_mul_ord [IsAlgClosed k] (I p : Id
           P.ord (algebraMap (R ⧸ q.asIdeal) (FractionRing (R ⧸ q.asIdeal))
             (Ideal.Quotient.mk q.asIdeal g)) := by
   have : IsNoetherianRing R := Algebra.FiniteType.isNoetherianRing k R
-  refine ⟨length_localization_quotient_map_sup_span_singleton_ne_top hI <| by
+  refine ⟨length_localization_quotient_map_sup_span_singleton_ne_top (fun q hq hqp ↦
+    (ringKrullDim_quotient_map_algebraMap_le p.primeCompl q).trans (hI q hq hqp)) <| by
     rwa [← Ideal.Quotient.algebraMap_eq, ← isSMulRegular_iff_mem_nonZeroDivisors,
       isSMulRegular_algebraMap_iff], ?_⟩
   have h := I.finrank_quotient_mul_toNat_length_quotient_eq_finsum (k := k) p hI hg

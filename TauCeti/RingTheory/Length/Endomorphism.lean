@@ -56,8 +56,10 @@ repackaging of Mathlib's `exists_linearIndepOn_smul_mem_span`), on which the cok
 Consequently `length (M ⧸ T) ≤ rank M * ord_A a` for a submodule `T ⊇ aM`
 (`TauCeti.length_quotient_le_finrank_mul_ord`), which over a principal ideal domain with an
 irreducible `ϖ` reads `length (M ⧸ T) ≤ e * rank M` for `T ⊇ ϖ ^ e M`
-(`TauCeti.length_quotient_le_mul_finrank`). A finite extension `B` of `A` inside its fraction field
-has rank one, so `length (B ⧸ aB) = ord_A a`
+(`TauCeti.length_quotient_le_mul_finrank`). For a finite torsion-free `A`-algebra `B` it reads
+`length (B ⧸ aB) = rank B * ord_A a`
+(`TauCeti.length_quotient_span_singleton_algebraMap_eq_finrank_mul_ord`), and a finite extension `B`
+of `A` inside its fraction field has rank one, so `length (B ⧸ aB) = ord_A a`
 (`TauCeti.length_quotient_span_singleton_of_isFractionRing`).
 
 An endomorphism `f` whose kernel need not vanish is compared with the endomorphism `g` it induces
@@ -326,6 +328,20 @@ theorem length_quotient_lsmul_eq_finrank_mul_ord [IsNoetherianRing A] [Ring.Krul
     length_quotient_lsmul_congr (Module.Basis.span hv).equivFun,
     length_quotient_lsmul_pi (Fin n) a, hrank, Fintype.card_fin]
 
+/-- **Principal quotients of a finite torsion-free algebra.** Let `A` be a Noetherian domain of
+dimension at most one and `B` a finite `A`-algebra that is torsion-free as an `A`-module, such as a
+finite extension domain. For `a ≠ 0` in `A`, the `A`-module `B ⧸ aB` has length
+`rank_A B * ord_A a`. -/
+theorem length_quotient_span_singleton_algebraMap_eq_finrank_mul_ord [IsNoetherianRing A]
+    [Ring.KrullDimLE 1 A] {B : Type*} [CommRing B] [Algebra A B] [Module.IsTorsionFree A B]
+    [Module.Finite A B] {a : A} (ha : a ≠ 0) :
+    Module.length A (B ⧸ Ideal.span {algebraMap A B a}) = Module.finrank A B * Ring.ord A a := by
+  rw [← length_quotient_lsmul_eq_finrank_mul_ord ha]
+  refine (Submodule.quotEquivOfEq
+    ((Ideal.span {algebraMap A B a}).restrictScalars A) _ ?_).length_eq
+  ext x
+  simp [Ideal.mem_span_singleton', Algebra.smul_def, mul_comm]
+
 omit [IsDomain A] in
 /-- **Principal quotients of a finite birational extension.** Let `A` be a Noetherian domain of
 dimension at most one with fraction field `K`, and `B` a finite extension of `A` inside `K`. For
@@ -338,13 +354,8 @@ theorem length_quotient_span_singleton_of_isFractionRing [IsNoetherianRing A] [R
   have : IsDomain A := .of_faithfulSMul A K
   have : IsDomain B := .of_faithfulSMul B K
   have : FaithfulSMul A B := .tower_bot A B K
-  have h := length_quotient_lsmul_eq_finrank_mul_ord (M := B) ha
-  rw [← IsFractionRing.finrank_eq A K B K, Module.finrank_self, Nat.cast_one, one_mul] at h
-  rw [← h]
-  refine (Submodule.quotEquivOfEq
-    ((Ideal.span {algebraMap A B a}).restrictScalars A) _ ?_).length_eq
-  ext x
-  simp [Ideal.mem_span_singleton', Algebra.smul_def, mul_comm]
+  rw [length_quotient_span_singleton_algebraMap_eq_finrank_mul_ord ha,
+    ← IsFractionRing.finrank_eq A K B K, Module.finrank_self, Nat.cast_one, one_mul]
 
 /-- **Colength of a submodule containing `aM`.** Over a Noetherian domain `A` of dimension at most
 one, let `M` be a finitely generated torsion-free module, `a ≠ 0` and `T` a submodule with

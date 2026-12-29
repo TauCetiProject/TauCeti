@@ -351,7 +351,10 @@ theorem _root_.Ideal.finsum_minimalPrimes_quotient_length_mul_ord (J : Ideal R) 
     · let σ : R ⧸ q.asIdeal.comap π ≃+* (R ⧸ J) ⧸ q.asIdeal :=
         RingEquiv.ofBijective (Ideal.quotientMap q.asIdeal π le_rfl)
           ⟨Ideal.quotientMap_injective, Ideal.quotientMap_surjective hπ⟩
-      exact TauCeti.Ring.ord_ringEquiv σ (Ideal.Quotient.mk _ a)
+      have hσ : σ (Ideal.Quotient.mk _ a) = Ideal.Quotient.mk q.asIdeal (π a) :=
+        Ideal.quotientMap_mk (I := q.asIdeal) (f := π) (H := le_rfl)
+      rw [← hσ]
+      exact TauCeti.Ring.ord_ringEquiv σ _
 
 /-- **The length of `R ⧸ (J, a)` as a sum over the minimal primes of `J`**, over a Noetherian local
 ring: if `a` is a non-zero-divisor modulo `J`, then
@@ -414,20 +417,22 @@ theorem _root_.Ideal.length_localization_quotient_map_sup_span_singleton_eq_fins
       have hI : (I.map (algebraMap R (Localization.AtPrime (q.asIdeal.comap (algebraMap R S))))).map
           (e.toRingEquiv : _ →+* Localization.AtPrime q.asIdeal) =
             (I.map (algebraMap R S)).map (algebraMap S (Localization.AtPrime q.asIdeal)) := by
-        rw [Ideal.map_map, Ideal.map_map, ← IsScalarTower.algebraMap_eq]
-        exact congrArg (I.map ·) e.toAlgHom.comp_algebraMap
+        rw [Ideal.map_map, Ideal.map_map, ← IsScalarTower.algebraMap_eq,
+          ← AlgEquiv.toRingHom_toAlgHom, AlgHom.comp_algebraMap]
       rw [← hI]
       exact Ideal.length_quotient_map_ringEquiv _ e.toRingEquiv
-    · have h : (q.asIdeal.comap (algebraMap R S)).map (algebraMap R S) = q.asIdeal :=
+    · have h : (PrimeSpectrum.comap (algebraMap R S) q).asIdeal.map (algebraMap R S) = q.asIdeal :=
         IsLocalization.map_under p.primeCompl S q.asIdeal
-      exact (Ring.ord_ringEquiv (Ideal.quotEquivOfEq h.symm) (Ideal.Quotient.mk _ _)).symm
+      rw [← Ideal.quotEquivOfEq_mk h, Ring.ord_ringEquiv]
 
 /-- **Finiteness of the length of `R_p ⧸ (I, a) R_p`.** Let `p` be a prime of a Noetherian ring `R`
-and `I` an ideal such that `R ⧸ q` has dimension at most one for every minimal prime `q ⊆ p` of
-`I`. If the image of `a` is a non-zero-divisor in `R_p ⧸ I R_p`, then `R_p ⧸ (I, a) R_p` has finite
-length. -/
+and `I` an ideal such that `R_p ⧸ q R_p` has dimension at most one for every minimal prime `q ⊆ p`
+of `I`; by `TauCeti.ringKrullDim_quotient_map_algebraMap_le`, this holds when `R ⧸ q` has dimension
+at most one. If the image of `a` is a non-zero-divisor in `R_p ⧸ I R_p`, then `R_p ⧸ (I, a) R_p`
+has finite length. -/
 theorem length_localization_quotient_map_sup_span_singleton_ne_top [IsNoetherianRing R]
-    {I p : Ideal R} [p.IsPrime] (hI : ∀ q ∈ I.minimalPrimes, q ≤ p → ringKrullDim (R ⧸ q) ≤ 1)
+    {I p : Ideal R} [p.IsPrime] (hI : ∀ q ∈ I.minimalPrimes, q ≤ p →
+      ringKrullDim (Localization.AtPrime p ⧸ q.map (algebraMap R (Localization.AtPrime p))) ≤ 1)
     {a : R} (ha : Ideal.Quotient.mk (I.map (algebraMap R (Localization.AtPrime p)))
       (algebraMap R (Localization.AtPrime p) a) ∈
         (Localization.AtPrime p ⧸ I.map (algebraMap R (Localization.AtPrime p)))⁰) :
