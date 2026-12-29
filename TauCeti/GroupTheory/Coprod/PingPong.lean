@@ -21,8 +21,10 @@ indexed free product, the form in which free products with one distinguished fac
 ## Main results
 
 * `Monoid.Coprod.lift_injective_of_ping_pong`: let a group `K` act on a set `α` with pairwise
-  disjoint nonempty subsets `X₀` and `Xᵢ`. If every nontrivial element of `G` maps each `Xᵢ` into
-  `X₀`, and every nontrivial element of `Hᵢ` maps `X₀` and each `Xⱼ`, `j ≠ i`, into `Xᵢ`, then
+  disjoint nonempty subsets `X₀` and `Xᵢ`, where `i` ranges over a nonempty index type `ι`. Suppose
+  that `ι` has at least two elements, or that `G` or some `Hᵢ` has at least three elements. If every
+  nontrivial element of `G` maps each `Xᵢ` into `X₀`, and every nontrivial element of `Hᵢ` maps `X₀`
+  and each `Xⱼ`, `j ≠ i`, into `Xᵢ`, then
   `Monoid.Coprod.lift φ (Monoid.CoprodI.lift ψ) : G ∗ (∗ᵢ Hᵢ) →* K` is injective.
 
 ## Implementation notes
@@ -93,12 +95,12 @@ private theorem three_le_mk_option_or_factor (hcard : 2 ≤ #ι ∨ 3 ≤ #G ∨
       fun a b hab ↦ CoprodI.of_injective i (inr_injective (congrArg Subtype.val hab))
     simpa using (lift_le.mpr h).trans (lift_mk_le_lift_mk_of_injective hf)
 
-/-- **The ping-pong lemma** for `G ∗ (∗ᵢ Hᵢ)`. Let a group `K` act on `α`, with pairwise disjoint
-nonempty subsets `X₀` and `Xᵢ` of `α`. If every nontrivial element of `G` maps each `Xᵢ` into
-`X₀`, and every nontrivial element of `Hᵢ` maps `X₀` and each `Xⱼ`, `j ≠ i`, into `Xᵢ`, then the
-homomorphism `G ∗ (∗ᵢ Hᵢ) →* K` given by `φ` and the `ψ i` is injective. As in
-`Monoid.CoprodI.lift_injective_of_ping_pong`, this needs at least three factors or a factor with at
-least three elements. -/
+/-- **The ping-pong lemma** for `G ∗ (∗ᵢ Hᵢ)`, for a nonempty index type `ι`. Let a group `K` act
+on `α`, with pairwise disjoint nonempty subsets `X₀` and `Xᵢ` of `α`. If every nontrivial element
+of `G` maps each `Xᵢ` into `X₀`, and every nontrivial element of `Hᵢ` maps `X₀` and each `Xⱼ`,
+`j ≠ i`, into `Xᵢ`, then the homomorphism `G ∗ (∗ᵢ Hᵢ) →* K` given by `φ` and the `ψ i` is
+injective. As in `Monoid.CoprodI.lift_injective_of_ping_pong`, this needs at least three factors or
+a factor with at least three elements. -/
 theorem lift_injective_of_ping_pong [Nonempty ι] (φ : G →* K) (ψ : ∀ i, H i →* K)
     (hcard : 2 ≤ #ι ∨ 3 ≤ #G ∨ ∃ i, 3 ≤ #(H i)) {α : Type*} [MulAction K α]
     (X₀ : Set α) (X : ι → Set α) (hX₀ : X₀.Nonempty) (hX : ∀ i, (X i).Nonempty)
