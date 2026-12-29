@@ -29,6 +29,12 @@ proves that normings exist, tend to `∞`, and are regularly varying with index 
   generally every `a` with `n U (a n) → c ≠ 0`, is regularly varying with index `-1/ρ`.
   By `TauCeti.IsRegularlyVarying.tendsto_div_of_natCeil`, `a (m i) / a (n i) → r ^ (-1/ρ)` whenever
   `n i → ∞` and `m i / n i → r > 0`.
+* `TauCeti.IsRegularlyVarying.exists_forall_le_mul_rpow_mul_of_antitone`: Potter's bound
+  `U y ≤ C (y / x) ^ σ U x` for all `y ≥ x ≥ x₁`, when `x₁ > 0` and `σ > ρ`.
+* `TauCeti.IsRegularlyVarying.exists_forall_le_mul_natFloor_inv`: a norming inverts `1 / U` up to a
+  constant factor, `y ≤ K a ⌊1 / U y⌋` for every `y`.
+* `TauCeti.IsRegularlyVarying.exists_forall_sum_Icc_natFloor_inv_rpow_div_le`: if `β + 1 > -1/ρ`,
+  the sum of `n ^ β / a n` over `1 ≤ n ≤ 1 / U y` is at most of order `(1 / U y) ^ (β + 1) / y`.
 
 ## References
 
@@ -189,5 +195,98 @@ theorem IsRegularlyVarying.isRegularlyVarying_natCeil_of_tendsto_mul
     field_simp
   rw [Real.rpow_neg hx.le, ← Real.inv_rpow hx.le]
   exact h.tendsto_div_of_tendsto_comp_div hU hρ (inv_pos.2 hx) (hatop.comp hn) hU'
+
+/-- **Potter's bound for a nonincreasing function.** Let `U` be nonincreasing and regularly varying
+with index `ρ`, and let `x₁ > 0` and `σ > ρ`. Then `U y ≤ C (y / x) ^ σ U x` for all `y ≥ x ≥ x₁`,
+for some `C > 0`. -/
+theorem IsRegularlyVarying.exists_forall_le_mul_rpow_mul_of_antitone (h : IsRegularlyVarying ρ U)
+    (hU : Antitone U) {x₁ σ : ℝ} (hx₁ : 0 < x₁) (hσ : ρ < σ) :
+    ∃ C > 0, ∀ x y, x₁ ≤ x → x ≤ y → U y ≤ C * (y / x) ^ σ * U x := by
+  have hpos := h.pos_of_antitone hU
+  obtain ⟨C, hC0, hC⟩ := h.potter_bound_of_abs_log_le hU.measurable hx₁
+    (fun M ↦ ⟨max |Real.log (U M)| |Real.log (U x₁)|, fun x hx ↦ abs_le_max_abs_abs
+      (Real.log_le_log (hpos M) (hU hx.2)) (Real.log_le_log (hpos x) (hU hx.1))⟩) (sub_pos.2 hσ)
+  refine ⟨C, hC0, fun x y hx hxy ↦ ?_⟩
+  have hle := (le_abs_self _).trans (hC x y hx (hx.trans hxy))
+  rw [max_eq_left (Real.rpow_le_rpow_of_exponent_le ((one_le_div (hx₁.trans_le hx)).2 hxy)
+    (by linarith)), add_sub_cancel] at hle
+  exact (div_le_iff₀ (hpos x)).1 hle
+
+/-- **A norming inverts `1 / U` up to a constant factor.** Let `U` be nonincreasing and regularly
+varying with index `ρ < 0`, and let `a` be a positive sequence with `n * U (a n) → c ≠ 0`. Then
+`y ≤ K a ⌊1 / U y⌋` for every real `y`, for some `K > 0`. -/
+theorem IsRegularlyVarying.exists_forall_le_mul_natFloor_inv (h : IsRegularlyVarying ρ U)
+    (hU : Antitone U) (hρ : ρ < 0) {a : ℕ → ℝ} (hpos : ∀ n, 0 < a n) {c : ℝ} (hc : c ≠ 0)
+    (ha : Tendsto (fun n : ℕ ↦ n * U (a n)) atTop (𝓝 c)) :
+    ∃ K > 0, ∀ y, y ≤ K * a ⌊(U y)⁻¹⌋₊ := by
+  have hUpos := h.pos_of_antitone hU
+  have hc0 : 0 < c :=
+    (ge_of_tendsto' ha fun n ↦ mul_nonneg n.cast_nonneg (hUpos _).le).lt_of_ne' hc
+  have hinv : Tendsto (fun y ↦ (U y)⁻¹) atTop atTop :=
+    (tendsto_nhdsWithin_iff.2 ⟨h.tendsto_nhds_zero hU.measurable hρ,
+      .of_forall hUpos⟩).inv_tendsto_nhdsGT_zero
+  set N : ℝ → ℕ := fun y ↦ ⌊(U y)⁻¹⌋₊
+  have hN : Tendsto N atTop atTop := tendsto_nat_floor_atTop.comp hinv
+  have hNU : Tendsto (fun y ↦ N y * U y) atTop (𝓝 1) :=
+    ((tendsto_nat_floor_div_atTop (R := ℝ)).comp hinv).congr fun y ↦ by
+      simp only [N, Function.comp_apply, div_inv_eq_mul]
+  have hatop := h.tendsto_atTop_of_tendsto_mul hU tendsto_natCast_atTop_atTop ha
+  have hratio : Tendsto (fun y ↦ U y / U (a (N y))) atTop (𝓝 (1 / c)) := by
+    refine (hNU.div (ha.comp hN) hc).congr' ?_
+    filter_upwards [hN.eventually_gt_atTop 0] with y hy
+    exact mul_div_mul_left _ _ (Nat.cast_ne_zero.2 hy.ne')
+  have hlim := h.tendsto_div_of_tendsto_comp_div hU hρ (one_div_pos.2 hc0) (hatop.comp hN) hratio
+  obtain ⟨y₀, hy₀⟩ := eventually_atTop.1 (hlim.eventually_le_const (lt_add_one _))
+  -- Below `y₀` only the indices up to `N y₀` occur.
+  have hL : 0 < (1 / c) ^ ρ⁻¹ + 1 := by positivity
+  have hsum : 0 ≤ ∑ k ∈ Finset.range (N y₀ + 1), |y₀| / a k :=
+    Finset.sum_nonneg fun k _ ↦ div_nonneg (abs_nonneg _) (hpos k).le
+  refine ⟨(1 / c) ^ ρ⁻¹ + 1 + ∑ k ∈ Finset.range (N y₀ + 1), |y₀| / a k, by positivity,
+    fun y ↦ ?_⟩
+  have haN := hpos (N y)
+  rcases le_or_gt y₀ y with hy | hy
+  · exact ((div_le_iff₀ haN).1 (hy₀ y hy)).trans
+      (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right hsum) haN.le)
+  · have hNy : N y ∈ Finset.range (N y₀ + 1) := Finset.mem_range.2 <| Nat.lt_succ_of_le <|
+      Nat.floor_mono (inv_anti₀ (hUpos y₀) (hU hy.le))
+    calc y ≤ |y₀| / a (N y) * a (N y) := by
+          rw [div_mul_cancel₀ _ haN.ne']
+          exact hy.le.trans (le_abs_self _)
+      _ ≤ _ := by
+          gcongr
+          exact (Finset.single_le_sum (f := fun k ↦ |y₀| / a k)
+            (fun k _ ↦ div_nonneg (abs_nonneg _) (hpos k).le) hNy).trans
+              (le_add_of_nonneg_left hL.le)
+
+/-- **Sums over the indices up to `1 / U y`.** Let `U` be nonincreasing and regularly varying with
+index `ρ < 0`, let `a` be a positive sequence with `n * U (a n) → c ≠ 0`, and let `β + 1 > -1/ρ`.
+Then the sum of `n ^ β / a n` over `1 ≤ n ≤ 1 / U y` is at most a constant multiple of
+`(1 / U y) ^ (β + 1) / y`, for every `y > 0`. -/
+theorem IsRegularlyVarying.exists_forall_sum_Icc_natFloor_inv_rpow_div_le
+    (h : IsRegularlyVarying ρ U) (hU : Antitone U) (hρ : ρ < 0) {a : ℕ → ℝ} (hpos : ∀ n, 0 < a n)
+    {c : ℝ} (hc : c ≠ 0) (ha : Tendsto (fun n : ℕ ↦ n * U (a n)) atTop (𝓝 c)) {β : ℝ}
+    (hβ : -ρ⁻¹ < β + 1) :
+    ∃ K > 0, ∀ y > 0, ∑ n ∈ Finset.Icc 1 ⌊(U y)⁻¹⌋₊, (n : ℝ) ^ β / a n ≤
+      K * ((U y)⁻¹ ^ (β + 1) / y) := by
+  have hUpos := h.pos_of_antitone hU
+  have hβ0 : 0 < β + 1 := (neg_pos.2 (inv_lt_zero.2 hρ)).trans hβ
+  obtain ⟨K, hK0, hK⟩ := (h.isRegularlyVarying_natCeil_of_tendsto_mul hU hρ hc
+    ha).exists_forall_sum_Icc_rpow_div_le_of_natCeil (fun n _ ↦ hpos n) hβ
+  obtain ⟨L, hL0, hL⟩ := h.exists_forall_le_mul_natFloor_inv hU hρ hpos hc ha
+  refine ⟨K * L, by positivity, fun y hy ↦ ?_⟩
+  have hUy := hUpos y
+  rcases eq_or_ne ⌊(U y)⁻¹⌋₊ 0 with hN | hN
+  · rw [hN, Finset.Icc_eq_empty (by omega), Finset.sum_empty]
+    positivity
+  have haN := hpos ⌊(U y)⁻¹⌋₊
+  have hinv : (a ⌊(U y)⁻¹⌋₊)⁻¹ ≤ L / y := by
+    rw [inv_le_comm₀ haN (by positivity), inv_div, div_le_iff₀' hL0]
+    exact hL y
+  calc _ ≤ K * ((⌊(U y)⁻¹⌋₊ : ℝ) ^ (β + 1) / a ⌊(U y)⁻¹⌋₊) := hK _ hN
+    _ ≤ K * ((U y)⁻¹ ^ (β + 1) * (L / y)) := by
+        rw [div_eq_mul_inv]
+        gcongr
+        exact Nat.floor_le (by positivity)
+    _ = _ := by ring
 
 end TauCeti
