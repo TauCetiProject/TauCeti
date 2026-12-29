@@ -7,7 +7,10 @@ module
 
 public import Mathlib.NumberTheory.LSeries.HurwitzZeta
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
+import Mathlib.Analysis.Calculus.SmoothSeries
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 
 /-!
@@ -32,6 +35,8 @@ in `(s, c)`, and the Gamma integral below is the starting point of that continua
 * `TauCeti.complexHurwitzSeries_eq_tsum_cpow`: the terms are principal powers `(n + c) ^ (-s)`
   when `c` is not a nonpositive integer; `TauCeti.complexHurwitzSeries_eq_tsum_cpow_of_re_pos`
   specializes this to `0 < re c`.
+* `TauCeti.hasDerivAt_complexHurwitzSeries_right`: on `1 < re s`, `c ∈ Complex.slitPlane`, the
+  derivative in `c` is `-s * ζ_H(s + 1, c)`.
 * `TauCeti.complexHurwitzSeries_add_natCast`, `TauCeti.complexHurwitzSeries_add_one`: the shift
   `ζ_H(s, c + 1) = ζ_H(s, c) - exp (-s log c)` and its iterates.
 * `TauCeti.complexHurwitzSeries_ofReal`: for real `0 < a ≤ 1` the series is Mathlib's
@@ -121,6 +126,39 @@ theorem complexHurwitzSeries_eq_tsum_cpow_of_re_pos (s : ℂ) {c : ℂ} (hc : 0 
   have := congrArg re h
   simp only [neg_re, natCast_re] at this
   linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)]
+
+/-- On `1 < re s` and `c ∈ Complex.slitPlane`, the parameter derivative of the Hurwitz series
+is `-s` times the series of order `s + 1`. -/
+theorem hasDerivAt_complexHurwitzSeries_right {s c : ℂ} (hs : 1 < s.re) (hc : c ∈ slitPlane) :
+    HasDerivAt (complexHurwitzSeries s) (-s * complexHurwitzSeries (s + 1) c) c := by
+  obtain ⟨U, hU, hslit, C, -, hnorm⟩ :=
+    exists_mem_nhds_norm_ofReal_add_cpow_le_mul_one_add_rpow hc (-(s + 1))
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp hU
+  have hcr : c ∈ Metric.ball c r := Metric.mem_ball_self hr
+  have hp : (-(s + 1)).re < -1 := by simp only [neg_re, add_re, one_re]; linarith
+  have hsum : Summable fun n : ℕ ↦ (1 + (n : ℝ)) ^ (-(s + 1)).re := by
+    refine ((summable_nat_add_iff (f := fun n : ℕ ↦ (n : ℝ) ^ (-(s + 1)).re) 1).2
+      (Real.summable_nat_rpow.mpr hp)).congr fun n ↦ ?_
+    rw [Nat.cast_add, Nat.cast_one, add_comm (n : ℝ) 1]
+  have hd := hasDerivAt_tsum_of_isPreconnected
+    (g := fun n : ℕ ↦ fun w : ℂ ↦ ((n : ℂ) + w) ^ (-s))
+    (g' := fun n : ℕ ↦ fun w : ℂ ↦ -s * ((n : ℂ) + w) ^ (-(s + 1)))
+    (hsum.mul_left (‖s‖ * C)) Metric.isOpen_ball (convex_ball c r).isPreconnected ?_ ?_ hcr ?_ hcr
+  · rw [tsum_mul_left,
+      ← complexHurwitzSeries_eq_tsum_cpow _ (ne_neg_natCast_of_mem_slitPlane hc)] at hd
+    refine hd.congr_of_eventuallyEq ?_
+    filter_upwards [Metric.ball_mem_nhds c hr] with w hw
+    exact complexHurwitzSeries_eq_tsum_cpow s (ne_neg_natCast_of_mem_slitPlane (hslit (hball hw)))
+  · intro n w hw
+    simpa only [mul_one, neg_add, sub_eq_add_neg] using
+      (((hasDerivAt_id' w).const_add (n : ℂ)).cpow_const (c := -s)
+        (forall_natCast_add_mem_slitPlane_iff.mpr (hslit (hball hw)) n))
+  · intro n w hw
+    rw [norm_mul, norm_neg, mul_assoc]
+    exact mul_le_mul_of_nonneg_left
+      (by simpa only [ofReal_natCast] using hnorm w (hball hw) n n.cast_nonneg) (norm_nonneg _)
+  · refine (summable_complexHurwitzSeries c hs).congr fun n ↦ ?_
+    rw [cpow_def_of_ne_zero (natCast_add_ne_zero_of_mem_slitPlane hc n), mul_comm]
 
 /-- Shifting the parameter by `k : ℕ` removes the first `k` terms of the Hurwitz series. -/
 theorem complexHurwitzSeries_add_natCast (c : ℂ) {s : ℂ} (hs : 1 < s.re) (k : ℕ) :
