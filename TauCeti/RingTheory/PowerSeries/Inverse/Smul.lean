@@ -13,16 +13,16 @@ import Mathlib.LinearAlgebra.Dual.Lemmas
 /-!
 # Dividing a vector-valued polynomial identity by a polynomial
 
-Let `K` be an infinite field, `V` a `K`-vector space and `Q` a polynomial over a ring `R` with
-`Algebra R K` and `Q(0)` a unit. If `∑_{i ∈ t} U ^ i • b i = Q(U) • ∑_{i ∈ s} U ^ i • a i` for
-every `U ∈ K`, then each `a r` with `r ∈ s` is a combination of the `b i`, with coefficients the
-coefficients of degree `r` of the power series `Q⁻¹ X ^ i`. These coefficients lie in `R` and
-depend only on `Q`, `r` and `i`.
+Let `K` be an infinite integral domain, `V` a projective `K`-module (for instance a vector space
+over an infinite field) and `Q` a polynomial over a ring `R` with `Algebra R K` and `Q(0)` a unit.
+If `∑_{i ∈ t} U ^ i • b i = Q(U) • ∑_{i ∈ s} U ^ i • a i` for every `U ∈ K`, then each `a r`
+with `r ∈ s` is a combination of the `b i`, with coefficients the coefficients of degree `r` of the
+power series `Q⁻¹ X ^ i`. These coefficients lie in `R` and depend only on `Q`, `r` and `i`.
 
-Reading off coefficients this way uses that a polynomial in `U` with vector coefficients is
-determined by its values on an infinite field. The same fact for power sums over an infinite
-integral domain and a torsion-free module is in the section "Recovering the coefficients" of
-`TauCeti.LinearAlgebra.PolynomialFamily`.
+Reading off coefficients this way uses that linear forms separate the points of a projective
+module, and that a polynomial over an infinite integral domain is determined by its values. The
+comparison step for power sums over an infinite integral domain and a torsion-free module is in
+the section "Recovering the coefficients" of `TauCeti.LinearAlgebra.PolynomialFamily`.
 
 ## Main results
 
@@ -42,13 +42,13 @@ open scoped PowerSeries
 
 namespace TauCeti
 
-/-- **Dividing a vector-valued polynomial identity by `Q`.** Let `K` be an infinite field and `V`
-a `K`-vector space. If `Q : R[X]` has a unit constant coefficient `u` and
+/-- **Dividing a vector-valued polynomial identity by `Q`.** Let `K` be an infinite integral
+domain and `V` a projective `K`-module. If `Q : R[X]` has a unit constant coefficient `u` and
 `∑_{i ∈ t} U ^ i • b i = Q(U) • ∑_{i ∈ s} U ^ i • a i` for every `U ∈ K`, then for `r ∈ s`, `a r`
 is `∑_{i ∈ t} c_i • b i`, where `c_i ∈ R` is the coefficient of `X ^ r` in `Q⁻¹ X ^ i`. -/
-theorem sum_coeff_invOfUnit_smul_eq {R K V : Type*} [CommRing R] [Field K] [Infinite K]
-    [Algebra R K] [AddCommGroup V] [Module K V] {a b : ℕ → V} {s t : Finset ℕ} {r : ℕ}
-    {Q : R[X]} {u : Rˣ} (hQ : Q.coeff 0 = u) (hr : r ∈ s)
+theorem sum_coeff_invOfUnit_smul_eq {R K V : Type*} [CommRing R] [CommRing K] [IsDomain K]
+    [Infinite K] [Algebra R K] [AddCommGroup V] [Module K V] [Module.Projective K V]
+    {a b : ℕ → V} {s t : Finset ℕ} {r : ℕ} {Q : R[X]} {u : Rˣ} (hQ : Q.coeff 0 = u) (hr : r ∈ s)
     (h_rel : ∀ U : K, ∑ i ∈ t, U ^ i • b i = Q.aeval U • ∑ i ∈ s, U ^ i • a i) :
     ∑ i ∈ t, algebraMap R K (PowerSeries.coeff r
       (PowerSeries.invOfUnit (Q : R⟦X⟧) u * PowerSeries.X ^ i)) • b i = a r := by
