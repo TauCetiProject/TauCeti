@@ -277,7 +277,7 @@ theorem val_mul_self (A : HermitianMatrix n K) : (A * A).val = A.val * A.val := 
   let _ : Invertible (2 : Matrix n n K) := TauCeti.invertibleTwoOfRingHom (Matrix.scalar n)
   rw [← unsym_toSymAlg, toSymAlg_mul A A, SymAlg.unsym_mul_self, unsym_toSymAlg]
 
-theorem val_mul_eq_smul {R : Type*} [Semiring R] [Invertible (2 : R)] [Module R K]
+theorem val_mul_eq_smul (R : Type*) [Semiring R] [Invertible (2 : R)] [Module R K]
     (A B : HermitianMatrix n K) :
     (A * B).val = ⅟(2 : R) • (A.val * B.val + B.val * A.val) := by
   ext i j
