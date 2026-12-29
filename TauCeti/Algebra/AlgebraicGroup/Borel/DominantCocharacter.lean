@@ -8,17 +8,14 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Dynamic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
-import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Overgroup
 import TauCeti.Algebra.AlgebraicGroup.Borel.Normalizer
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
-import TauCeti.Algebra.AlgebraicGroup.Pinning.UnipotentRadical
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Image
 import TauCeti.Algebra.AlgebraicGroup.Torus.Existence
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
-import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 
 /-!
 # Dominant cocharacters
@@ -147,51 +144,6 @@ theorem IsDominant.conjCocharacter_eq_iff {μ ν : H.obj →ₐc[k] LaurentPolyn
       (leviDefiningHopfIdeal_le_of_forall_apply_eq_zero hμ.apply_eq_zero hx)
   exact ⟨h.symm, (conjCocharacter_eq_self_iff μ g).mp h⟩
 
-/-- For a finite set `s` of nontrivial characters and a cocharacter `ψ` of a split torus, there is a
-cocharacter `φ` that pairs to `0` with no element of `s`, and that pairs to a negative integer with
-every element of `s` that does so with `ψ`. -/
-private theorem exists_regular_forall_pairing_nonneg {ι : Type*}
-    {s : Set (Multiplicative (ι →₀ ℤ))} (hs : s.Finite) (h₁ : 1 ∉ s)
-    (ψ : Multiplicative (ι →₀ ℤ) →* Multiplicative ℤ) :
-    ∃ φ : Multiplicative (ι →₀ ℤ) →* Multiplicative ℤ, ∀ χ ∈ s,
-      DiagonalizableGroup.pairing χ φ ≠ 0 ∧
-        (0 ≤ DiagonalizableGroup.pairing χ φ → 0 ≤ DiagonalizableGroup.pairing χ ψ) := by
-  obtain ⟨φ, hφ⟩ := SplitTorus.exists_forall_pairing_ne_zero hs h₁
-  obtain ⟨n, hn⟩ := (hs.image fun χ ↦ |DiagonalizableGroup.pairing χ φ|).bddAbove
-  refine ⟨ψ ^ (n + 1) * φ, fun χ hχ ↦ ?_⟩
-  have h : |DiagonalizableGroup.pairing χ φ| ≤ n := hn ⟨χ, hχ, rfl⟩
-  have h0 := hφ χ hχ
-  rw [DiagonalizableGroup.pairing_mul_right, DiagonalizableGroup.pairing_zpow_right]
-  generalize DiagonalizableGroup.pairing χ φ = a at h h0
-  generalize DiagonalizableGroup.pairing χ ψ = b
-  obtain ⟨h₁, h₂⟩ := abs_le.mp h
-  rcases lt_trichotomy b 0 with hb | rfl | hb
-  · have : (n + 1) * b + a < 0 := by nlinarith
-    exact ⟨this.ne, fun h ↦ absurd h this.not_ge⟩
-  · simpa using h0
-  · exact ⟨by nlinarith, fun _ ↦ hb.le⟩
-
-/-- A cocharacter that factors through the closed subgroup `D(X)` of `G` is given by a homomorphism
-`X → ℤ`. -/
-private theorem exists_cocharacter_eq {R : Type u} [CommRing R] [ConnectedSpace (PrimeSpectrum R)]
-    {H : Type v} [CommRing H] [HopfAlgebra R H] {X : Type*} [CommGroup X]
-    {π : H →ₐc[R] MonoidAlgebra R X} (hπ : Function.Surjective π) {l : H →ₐc[R] LaurentPolynomial R}
-    (hl : ∀ x, π x = 0 → l x = 0) : ∃ ψ : X →* Multiplicative ℤ, π.cocharacter ψ = l := by
-  have hker : (HopfIdeal.kerOfSurjective π hπ).toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom :=
-    fun x hx ↦ hl x ((HopfIdeal.mem_kerOfSurjective π hπ).mp hx)
-  let g : MonoidAlgebra R X →ₐc[R] LaurentPolynomial R :=
-    (Bialgebra.Quotient.liftBialgHom _ l hker).comp
-      (HopfIdeal.kerLiftBialgEquiv π hπ).symm.toBialgHom
-  have hg (x : H) : g (π x) = l x := by
-    rw [BialgHom.comp_apply, BialgEquiv.toBialgHom_eq_ofClass, BialgHom.coe_ofClass,
-      HopfIdeal.kerLiftBialgEquiv_symm_apply, Bialgebra.Quotient.liftBialgHom_mk]
-  obtain ⟨ψ, hψ⟩ := MonoidAlgebra.mapDomainBialgHom_surjective (R := R)
-    ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp g)
-  refine ⟨ψ, BialgHom.ext fun x ↦ (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).injective ?_⟩
-  have h := DFunLike.congr_fun (π.toMultiplicativeBialgEquiv_comp_cocharacter ψ) x
-  rw [hψ] at h
-  exact h.trans (congrArg (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ) (hg x))
-
 section Reductive
 
 variable [CharZero k] (hH : reductiveCommHopfAlgProperty k H)
@@ -215,7 +167,7 @@ theorem exists_isDominant_conjCocharacter (hB : IsBorelOverAlgClosed k H B)
   obtain ⟨ψ, rfl⟩ := exists_cocharacter_eq S.surjective (l := l) fun x hx ↦
     (HopfIdeal.mem_ker _).mp (hJl ((S.mem_definingIdeal x).mpr hx))
   -- A regular `φ` close to the ray of `ψ` gives a Borel subgroup `P(φ)` of `P(ψ)` containing `J`.
-  obtain ⟨φ, hφ⟩ := exists_regular_forall_pairing_nonneg
+  obtain ⟨φ, hφ⟩ := SplitTorus.exists_forall_pairing_ne_zero_and_nonneg
     (Derivation.finite_nontrivialAdjointWeights S.coordinateMap.hom)
     (fun h ↦ ((Derivation.mem_nontrivialAdjointWeights ..).mp h).1 rfl) ψ
   have hC := S.isBorelOverAlgClosed_parabolicDefiningHopfIdeal_cocharacter hH fun α hα ↦ (hφ α hα).1

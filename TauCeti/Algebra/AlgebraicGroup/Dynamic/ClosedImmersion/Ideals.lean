@@ -47,15 +47,10 @@ theorem apply_mem_parabolicDefiningHopfIdeal (φ : H →ₐc[R] K) (l : K →ₐ
     {x : H} (hx : x ∈ parabolicDefiningHopfIdeal (l.comp φ)) :
     φ x ∈ parabolicDefiningHopfIdeal l := by
   -- Test on the generic point of the parabolic subgroup of `l`.
-  let q := Ideal.Quotient.mkₐ R (parabolicDefiningHopfIdeal l).toIdeal
-  have hq : toConv q ∈ parabolic (K ⧸ (parabolicDefiningHopfIdeal l).toIdeal) l := by
-    rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal,
-      CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-    exact fun y hy ↦ Ideal.Quotient.eq_zero_iff_mem.mpr hy
-  have h := mapDomain_mem_parabolic φ l hq
+  have h := mapDomain_mem_parabolic φ l (toConv_mkQuotient_mem_parabolic l le_rfl)
   rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal,
     CommHopfAlgCat.mem_quotientPointsSubgroup_iff] at h
-  exact Ideal.Quotient.eq_zero_iff_mem.mp
+  exact (CommHopfAlgCat.mkQuotient_eq_zero_iff (.of R K) _ _).mp
     ((mapDomain_apply_apply φ _ x).symm.trans (h x hx))
 
 /-- The dynamic parabolic of a closed subgroup is the scheme-theoretic inverse image

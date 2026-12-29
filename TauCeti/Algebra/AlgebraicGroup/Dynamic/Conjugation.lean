@@ -326,18 +326,8 @@ theorem conjCocharacter_eq_self_of_mem_parabolic_of_mem_levi {l : H →ₐc[R] L
     {p : WithConv (H →ₐ[R] R)} (hp : p ∈ parabolic R l)
     (h : genericPoint R (l.conjCocharacter p) ∈ levi (LaurentPolynomial R) l) :
     l.conjCocharacter p = l := by
-  -- Compare the limits of the two sides of `(pλp⁻¹)(T) = p λ(T) p⁻¹`.
-  let q : parabolic (LaurentPolynomial R) l :=
-    ⟨_, parabolic_le_comap (Algebra.ofId R (LaurentPolynomial R)) hp⟩
-  let t : parabolic (LaurentPolynomial R) l := ⟨_, levi_le_parabolic (genericPoint_mem_levi l)⟩
-  have hq : (⟨_, levi_le_parabolic h⟩ : parabolic (LaurentPolynomial R) l) = q * t * q⁻¹ :=
-    Subtype.ext (genericPoint_conjCocharacter l p)
-  apply genericPoint_injective
-  have hc : Commute (limit _ l q) (genericPoint R l) := by
-    rw [genericPoint_eq_pointsHom]
-    exact commute_pointsHom_of_mem_levi l (limit_mem_levi q) _
-  rw [← limit_of_mem_levi h, hq, map_mul, map_mul, map_inv,
-    limit_of_mem_levi (genericPoint_mem_levi l), hc.eq, mul_inv_cancel_right]
+  rw [genericPoint_self_conjCocharacter] at h
+  exact (conjCocharacter_eq_self_iff l p).mpr ((conj_genericPoint_mem_levi_iff l hp).mp h)
 
 /-- For a rational point `p` of `P(λ)`, the ratio `(pλp⁻¹)(T) λ(T)⁻¹` of generic points extends over
 the origin: it comes from `p` times the extension of `λ(T) p⁻¹ λ(T)⁻¹`. -/

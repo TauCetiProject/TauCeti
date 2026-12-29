@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Stable
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
 
@@ -14,15 +15,16 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
 
 Let a group `W` act through `σ : W →* Aut H` on an affine group `G = Spec H` over a commutative ring
 `k`. It then acts on the cocharacters `l` of `G`: on coordinate rings, `l.comp (σ w).asIso.hom.hom`
-is the cocharacter `t ↦ w⁻¹ (l t)`. If `W` fixes `l`, then the dynamic subgroups `P(l)` and `Z(l)`
-of `G` are stable under `W`.
+is the cocharacter `t ↦ w⁻¹ (l t)`. If `W` fixes `l`, then the dynamic subgroups `P(l)`, `Z(l)`
+and `U(l)` of `G` are stable under `W`.
 
 ## Main results
 
-* `TauCeti.Cocharacter.pointsAction_pointsHom`: the action of `W` on the values of a cocharacter.
-* `TauCeti.Cocharacter.isStable_parabolicDefiningHopfIdeal` and
-  `TauCeti.Cocharacter.isStable_leviDefiningHopfIdeal`: the dynamic subgroups `P(l)` and `Z(l)` of
-  an invariant cocharacter are stable.
+* `BialgHom.pointsAction_pointsHom`: the action of `W` on the values of a cocharacter.
+* `TauCeti.Cocharacter.isStable_parabolicDefiningHopfIdeal`,
+  `TauCeti.Cocharacter.isStable_leviDefiningHopfIdeal` and
+  `TauCeti.Cocharacter.isStable_unipotentDefiningHopfIdeal`: the dynamic subgroups `P(l)`, `Z(l)`
+  and `U(l)` of an invariant cocharacter are stable.
 
 ## References
 
@@ -40,8 +42,8 @@ variable {k : Type*} [CommRing k] {H : _root_.CommHopfAlgCat k} {W : Type*} [Gro
 
 /-- An element `w` maps the value `l(t)` of a cocharacter to the value at `t` of the cocharacter
 `w ∘ l`. On coordinate rings, `w ∘ l` is the composite of `l` with the action of `w⁻¹`. -/
-theorem pointsAction_pointsHom (l : H →ₐc[k] LaurentPolynomial k) (w : W) {K : Type*} [CommRing K]
-    [Algebra k K] (t : Kˣ) :
+theorem _root_.BialgHom.pointsAction_pointsHom (l : H →ₐc[k] LaurentPolynomial k) (w : W)
+    {K : Type*} [CommRing K] [Algebra k K] (t : Kˣ) :
     pointsAction σ K w (pointsHom K l t) = pointsHom K (l.comp (σ w⁻¹).asIso.hom.hom) t := by
   rw [pointsAction_apply, pointsHom_apply, pointsHom_apply, BialgHom.mapDomain_comp,
     MonoidHom.comp_apply, map_inv]
@@ -61,6 +63,15 @@ theorem isStable_parabolicDefiningHopfIdeal : (parabolicDefiningHopfIdeal l).IsS
 theorem isStable_leviDefiningHopfIdeal : (leviDefiningHopfIdeal l).IsStable σ :=
   HopfIdeal.isStable_iff.mpr fun w x hx ↦ by
     have h := BialgHom.leviDefiningHopfIdeal_eq_map_of_surjective (σ w).asIso.hom.hom
+      (ConcreteCategory.bijective_of_isIso (σ w).asIso.hom).2 l
+    rw [hl w] at h
+    exact h ▸ HopfIdeal.mem_map_of_mem _ hx
+
+/-- The dynamic unipotent subgroup `U(l)` of a cocharacter `l` that `W` fixes is stable under
+`W`. -/
+theorem isStable_unipotentDefiningHopfIdeal : l.unipotentDefiningHopfIdeal.IsStable σ :=
+  HopfIdeal.isStable_iff.mpr fun w x hx ↦ by
+    have h := BialgHom.unipotentDefiningHopfIdeal_eq_map_of_surjective (σ w).asIso.hom.hom
       (ConcreteCategory.bijective_of_isIso (σ w).asIso.hom).2 l
     rw [hl w] at h
     exact h ▸ HopfIdeal.mem_map_of_mem _ hx
