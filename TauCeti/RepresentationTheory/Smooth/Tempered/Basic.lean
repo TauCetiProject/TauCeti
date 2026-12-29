@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.Haar.BlockScalarModulus
+public import TauCeti.RepresentationTheory.CentralCharacter.Unitary
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.BlockExponent
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
@@ -44,9 +45,6 @@ and the condition is a consequence of the unitarity of the central character.
 
 ## Main definitions
 
-* `Representation.HasIotaUnitaryCentralCharacter ι ρ`: for a representation over a field `E` with an
-  embedding `ι : E →+* ℂ`, scalar matrices act through a character with values of absolute value `1`
-  at `ι`. For `E = ℂ` and `ι = RingHom.id ℂ` the central character is unitary.
 * `Representation.IsTempered ρ`: temperedness.
 * `Representation.SatisfiesStrictCasselmanCriterion ρ`: Casselman's strict criterion.
 
@@ -80,54 +78,6 @@ public section
 
 open Matrix
 
-namespace Representation
-
-section CentralCharacter
-
-variable {E F V W m : Type*} [Field E] [CommRing F] [Fintype m] [DecidableEq m]
-  [AddCommGroup V] [Module E V] [AddCommGroup W] [Module E W] (ι : E →+* ℂ)
-  (ρ : Representation E (GL m F) V)
-
-/-- A representation of `GL m F` over a field `E` has an **`ι`-unitary central character** for a
-field embedding `ι : E →+* ℂ` if the scalar matrices act through a character `ω` with
-`|ι (ω z)| = 1` for all `z`. For a complex representation and `ι = RingHom.id ℂ` this says that the
-central character is unitary. -/
-def HasIotaUnitaryCentralCharacter : Prop :=
-  ∃ ω : Fˣ →* Eˣ, (∀ z v, ρ (GeneralLinearGroup.scalar m z) v = (ω z : E) • v) ∧
-    ∀ z, ‖ι (ω z)‖ = 1
-
-/-- Unfolding of `Representation.HasIotaUnitaryCentralCharacter`. -/
-theorem hasIotaUnitaryCentralCharacter_iff : HasIotaUnitaryCentralCharacter ι ρ ↔
-    ∃ ω : Fˣ →* Eˣ, (∀ z v, ρ (GeneralLinearGroup.scalar m z) v = (ω z : E) • v) ∧
-      ∀ z, ‖ι (ω z)‖ = 1 :=
-  .rfl
-
-variable {ι ρ}
-
-/-- Equivalent representations have `ι`-unitary central characters together. -/
-theorem Equiv.hasIotaUnitaryCentralCharacter_iff {σ : Representation E (GL m F) W}
-    (e : ρ.Equiv σ) :
-    HasIotaUnitaryCentralCharacter ι ρ ↔ HasIotaUnitaryCentralCharacter ι σ := by
-  refine exists_congr fun ω ↦ and_congr_left' (forall_congr' fun z ↦ ?_)
-  refine (e.toLinearEquiv.surjective.forall.trans (forall_congr' fun v ↦ ?_)).symm
-  have h : e.toLinearEquiv (ρ (GeneralLinearGroup.scalar m z) v) =
-      σ (GeneralLinearGroup.scalar m z) (e.toLinearEquiv v) :=
-    IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap _ v
-  rw [← map_smul, ← h, e.toLinearEquiv.injective.eq_iff]
-
-/-- The line of a character `χ` of `GL m F` has an `ι`-unitary central character exactly when `χ`
-has absolute value `1` at `ι` on the scalar matrices. -/
-@[simp]
-theorem hasIotaUnitaryCentralCharacter_ofLinearCharacter_iff {χ : GL m F →* Eˣ} :
-    HasIotaUnitaryCentralCharacter ι (ofLinearCharacter χ) ↔
-      ∀ z, ‖ι (χ (GeneralLinearGroup.scalar m z))‖ = 1 :=
-  ⟨fun ⟨ω, hω, hω1⟩ z ↦ by simpa [hω1] using congrArg (fun x : E ↦ ‖ι x‖) (hω z 1),
-    fun h ↦ ⟨χ.comp (GeneralLinearGroup.scalar m), by simp, h⟩⟩
-
-end CentralCharacter
-
-end Representation
-
 variable {F V W m α : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F]
   [IsNonarchimedeanLocalField F] [Fintype m] [DecidableEq m] [LinearOrder α]
 
@@ -144,7 +94,7 @@ theorem HasIotaUnitaryCentralCharacter.norm_exponent_eq_one {E : Type*} [Field E
     (hχ : IsBlockExponent ρ b χ) {a : α → Fˣ}
     (ha : a ∈ blockCompactModCenter F b) : ‖ι (χ a)‖ = 1 := by
   rw [mem_blockCompactModCenter_iff] at ha
-  obtain ⟨ω, hω, hω1⟩ := hρ
+  obtain ⟨ω, hω, hω1⟩ := (hasIotaUnitaryCentralCharacter_iff ι ρ).1 hρ
   cases isEmpty_or_nonempty m with
   | inl _ => rw [hχ.apply_congr (v := 1) isEmptyElim, map_one, Units.val_one, map_one, norm_one]
   | inr h =>

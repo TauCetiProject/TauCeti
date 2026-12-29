@@ -7,10 +7,6 @@ module
 
 public import TauCeti.NumberTheory.WeilNumber.Basic
 public import TauCeti.RepresentationTheory.Smooth.Tempered.Basic
-import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
-import TauCeti.Algebra.Group.Hom.Lift
-import TauCeti.Algebra.Group.Units.Basic
-import TauCeti.LinearAlgebra.Eigenspace.BaseChange
 import TauCeti.RepresentationTheory.Smooth.BaseChange
 import TauCeti.RepresentationTheory.Smooth.Character
 
@@ -45,9 +41,6 @@ The same statements are proved for Casselman's strict criterion.
 
 ## Main results
 
-* `Representation.hasIotaUnitaryCentralCharacter_baseChangeAlong_iff`: extending the field `E` along
-  `φ` replaces the embedding `ι` by `ι ∘ φ` in the condition on the central character. In particular
-  the central character of `ℂ ⊗[E, ι] ρ` is unitary exactly when that of `ρ` is `ι`-unitary.
 * `Representation.IsIotaTempered.norm_sq_le`,
   `Representation.SatisfiesIotaStrictCasselmanCriterion.norm_sq_lt`: over every field `E`, the
   bounds hold for the exponents of `ρ` itself.
@@ -86,56 +79,8 @@ The same statements are proved for Casselman's strict criterion.
 public section
 
 open Matrix TauCeti
-open scoped TensorProduct
 
 namespace Representation
-
-/-- **The central character after an extension of scalars.** The central character after an
-extension along `φ : E →+* E'` is unitary at `ι` exactly when the original one is unitary at
-`ι ∘ φ`. In particular the central character of `ℂ ⊗[E, ι] ρ` is unitary exactly when that of `ρ`
-is `ι`-unitary. -/
-@[simp]
-theorem hasIotaUnitaryCentralCharacter_baseChangeAlong_iff {E E' F V m : Type*} [Field E]
-    [Field E'] [CommRing F] [Fintype m] [DecidableEq m] [AddCommGroup V] [Module E V]
-    {ρ : Representation E (GL m F) V} {φ : E →+* E'} {ι : E' →+* ℂ} :
-    HasIotaUnitaryCentralCharacter ι (ρ.baseChangeAlong φ) ↔
-      HasIotaUnitaryCentralCharacter (ι.comp φ) ρ := by
-  -- The structure homomorphism of the `E`-algebra `E'` is `φ` by definition.
-  let := φ.toAlgebra
-  have hφ : algebraMap E E' = φ := RingHom.algebraMap_toAlgebra φ
-  refine (ρ.baseChangeEquivBaseChangeAlongAlgebraMap
-    (B := E')).hasIotaUnitaryCentralCharacter_iff.symm.trans ?_
-  rw [hasIotaUnitaryCentralCharacter_iff, hasIotaUnitaryCentralCharacter_iff]
-  constructor
-  · rintro ⟨ω, hω, hω1⟩
-    cases subsingleton_or_nontrivial V with
-    | inl _ => exact ⟨1, fun _ _ ↦ Subsingleton.elim _ _, by simp⟩
-    | inr _ =>
-      have hinj := Module.FaithfullyFlat.tensorProduct_mk_injective (A := E) (B := E') V
-      -- For `v₀ ≠ 0` the vector `1 ⊗ v₀` has the eigenvalue `ω z`, which therefore lies in `E`.
-      obtain ⟨v₀, hv₀⟩ := exists_ne (0 : V)
-      obtain ⟨ω₀, rfl, -⟩ := (ω.existsUnique_comp_eq_iff_of_injective
-          (Units.map (algebraMap E E' : E →* E'))
-          (Units.map_injective (algebraMap E E').injective)).2 fun z ↦ by
-        have hz : Module.End.HasEigenvector ((ρ (GeneralLinearGroup.scalar m z)).baseChange E')
-            (ω z : E') (1 ⊗ₜ v₀) :=
-          Module.End.hasEigenvector_iff.2
-            ⟨Module.End.mem_eigenspace_iff.2 (by rw [← baseChange_apply, hω]),
-              (map_ne_zero_iff (TensorProduct.mk E E' V 1) hinj).2 hv₀⟩
-        obtain ⟨c, hc, -⟩ := Module.End.hasEigenvector_baseChange_one_tmul_iff.1 hz
-        exact (mem_range_iff_exists_units_map_eq (algebraMap E E') (ω z)).1 ⟨c, hc⟩
-      refine ⟨ω₀, fun z v ↦ hinj ?_, by simpa [hφ] using hω1⟩
-      simpa only [baseChange_apply, LinearMap.baseChange_tmul, MonoidHom.comp_apply, Units.coe_map,
-        MonoidHom.coe_ofClass, algebraMap_smul, ← TensorProduct.tmul_smul,
-        TensorProduct.mk_apply] using hω z (1 ⊗ₜ v)
-  · rintro ⟨ω, hω, hω1⟩
-    refine ⟨(Units.map (φ : E →* E')).comp ω, fun z v ↦ ?_, by simpa using hω1⟩
-    induction v using TensorProduct.inductionOn with
-    | tmul c v =>
-      rw [baseChange_apply, LinearMap.baseChange_tmul, hω, TensorProduct.tmul_smul,
-        ← algebraMap_smul E' (ω z : E), hφ]
-      simp
-    | add x y hx hy => rw [map_add, hx, hy, smul_add]
 
 section Weil
 
