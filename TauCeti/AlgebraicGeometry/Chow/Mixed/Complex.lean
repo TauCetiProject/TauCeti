@@ -251,7 +251,7 @@ theorem mixedCycleComplex_d_ιTotal_succ_succ_apply
           (n + m + 1) (by simp; omega) (((mixedCycleBicomplex k X j).X (n + 1)).d (m + 1) m α) :=
   -- Sums, multiples and composites in `ModuleCat` evaluate at `α`, by definition, to those of the
   -- values, so this is the equation of morphisms evaluated at `α`.
-  congr(($((mixedCycleBicomplex k X j).ιTotal_total_d_succ_succ n m)) α)
+  congr(($((mixedCycleBicomplex k X j).ιTotal_total_d_succ_succ n m (n + m) rfl)) α)
 
 /-! ### The inclusions of the axes -/
 

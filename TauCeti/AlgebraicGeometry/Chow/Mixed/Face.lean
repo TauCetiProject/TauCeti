@@ -136,11 +136,11 @@ lemma cubicalFace_mixedSimplexDegen (i : Fin (n + 1)) (ε : Bool) (l : Fin (m + 
       (mixedSimplexDegen j n l
         ⟨cubicalFace k (j + m) i ε α.val, cubicalFace_mem_mixedCycles k i ε α.property⟩).val := by
   apply Subtype.ext
-  have H := (isPullback_map_cubeFace (n := n) i (if ε then 1 else 0) (cubeForget X l)).flip
+  have w := map_cubeFace (n := n) i (if ε then 1 else 0) (cubeForget X l)
   have e := map_appTop_cubeFaceEquation i (if ε then 1 else 0) (cubeForget X l)
-  rw [MonoidWithZeroHom.map_ite_one_zero] at H e
-  rw [coe_mixedSimplexDegen, coe_cubicalFace, coe_mixedSimplexDegen, coe_cubicalFace, ← e]
-  exact principalRestriction_pullback_of_isPullback k 1 H _ _
+  rw [MonoidWithZeroHom.map_ite_one_zero] at w e
+  rw [coe_mixedSimplexDegen l ⟨_, _⟩]
+  exact coe_cubicalFace_eq_pullback k 1 w.symm e (coe_mixedSimplexDegen l α)
 
 omit [X.Over (Spec (.of k))] [LocallyOfFiniteType (X ↘ Spec (.of k))] in
 /-- The degeneracies of the cube commute with the degeneracies of the simplex. -/
