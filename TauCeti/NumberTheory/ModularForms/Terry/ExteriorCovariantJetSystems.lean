@@ -107,6 +107,8 @@ private theorem serreJetMatrix_companion (k : ℤ)
   classical
   apply Subtype.ext
   funext z
+  -- `serreIter_succ` states the step weight in `ℂ`; the bundled derivative casts it from `ℤ`.
+  have hw : (((k + 2 * (j.val : ℤ) : ℤ)) : ℂ) = (k : ℂ) + 2 * (j.val : ℂ) := by push_cast; rfl
   by_cases h : j.val + 1 < s
   · let j' : Fin s := ⟨j.val + 1, h⟩
     have hm : (covariantCompanionMatrix b * serreJetMatrix s k y) j q =
@@ -116,6 +118,7 @@ private theorem serreJetMatrix_companion (k : ℤ)
     rw [hm]
     change Derivative.serreDerivative _ (serreIter k j (y q)) z =
       serreIter k (j.val + 1) (y q) z
+    rw [hw]
     exact congr_fun (serreIter_succ k j (y q)).symm z
   · have hlast : j.val + 1 = s := by omega
     have hzero := congr_fun (hy q) z
@@ -123,7 +126,7 @@ private theorem serreJetMatrix_companion (k : ℤ)
     have hderiv := congr_fun (serreIter_succ k j (y q)).symm z
     rw [hlast] at hderiv
     change Derivative.serreDerivative _ (serreIter k j (y q)) z = _
-    rw [hderiv, Matrix.mul_apply]
+    rw [hw, hderiv, Matrix.mul_apply]
     simp only [covariantCompanionMatrix, h, ↓reduceDIte, neg_mul, Finset.sum_neg_distrib]
     exact eq_neg_of_add_eq_zero_left (by simpa [serreJetMatrix] using hzero)
 
