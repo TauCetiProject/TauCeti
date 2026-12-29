@@ -203,7 +203,7 @@ private theorem sub_eq_jump {w w' : ℂ} (hs : sin (π * (c - a - b)) ≠ 0) (hw
     regularizedGaussHypergeometric a b c (1 + w) - regularizedGaussHypergeometric a b c (1 + w') =
       jump a b c w w' := by
   have hmem {v : ℂ} (hv : v.im ≠ 0) :=
-    mem_slitPlane_pair_of_im_ne_zero (v := 1 + v) (by simpa)
+    mem_slitPlane_and_one_sub_mem_slitPlane_of_im_ne_zero (v := 1 + v) (by simpa)
   have h := regularizedGaussHypergeometric_connection_one a b c (hmem hw.ne').1 (hmem hw.ne').2
   have h' := regularizedGaussHypergeometric_connection_one a b c (hmem hw'.ne).1 (hmem hw'.ne).2
   rw [sub_add_cancel_left, TauCeti.neg_cpow_of_arg_pos (arg_pos_of_im_pos hw)] at h
@@ -288,7 +288,7 @@ theorem tendsto_regularizedGaussHypergeometric_jump (a b c : ℂ) {x : ℝ} (hx 
   rw [nhdsWithin_univ] at hv
   filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds hv] with ε hε hεv
   have hmem {t : ℝ} (ht : t ≠ 0) : 1 - (x + t * I) ∈ slitPlane :=
-    (mem_slitPlane_pair_of_im_ne_zero (by simpa)).2
+    (mem_slitPlane_and_one_sub_mem_slitPlane_of_im_ne_zero (by simpa)).2
   have hc := ((isEulerContinuation_iff _).1 isEulerContinuation_regularizedGaussHypergeometric).2.1
   have hD : Differentiable ℂ fun c => regularizedGaussHypergeometric a b c (x + ε * I) -
       regularizedGaussHypergeometric a b c (x - ε * I) :=

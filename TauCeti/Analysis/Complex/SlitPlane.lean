@@ -839,7 +839,7 @@ theorem isPreconnected_slitPlane_inter_setOf_one_sub_mem_slitPlane :
 open scoped Topology
 
 /-- Every nonreal point lies in the plane cut along both real rays. -/
-theorem mem_slitPlane_pair_of_im_ne_zero {v : ℂ} (hv : v.im ≠ 0) :
+theorem mem_slitPlane_and_one_sub_mem_slitPlane_of_im_ne_zero {v : ℂ} (hv : v.im ≠ 0) :
     v ∈ slitPlane ∧ 1 - v ∈ slitPlane := by
   simp [mem_slitPlane_iff, hv]
 
