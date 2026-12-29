@@ -40,9 +40,6 @@ A natural number is nonzero exactly when one of its bits is set (`Nat.ne_zero_if
 which reads a test that a mask is nonzero as the existence of a point of the set it encodes;
 `Nat.not_beq_zero_eq_true_iff_exists_testBit` is the same statement for the test `!Nat.beq n 0`
 that the kernel evaluates.
-
-Exclusive or with one exchanges `2 * j` and `2 * j + 1`, so it preserves the numbers below an even
-bound (`Nat.xor_one_lt_iff_of_even`).
 -/
 
 public section
@@ -243,15 +240,5 @@ theorem testBit_rec_land (f : ℕ → ℕ) (a n m : ℕ) :
     -- unfold one step of the recursion
     change (Nat.land _ (f n)).testBit m = true ↔ _
     rw [Nat.land_eq, testBit_and, Bool.and_eq_true, ih, Nat.forall_lt_succ_right, and_assoc]
-
-/-! ### Exclusive or with one -/
-
-/-- Exclusive or with one preserves the numbers below an even bound. -/
-theorem xor_one_lt_iff_of_even {j m : ℕ} (hm : Even m) : j ^^^ 1 < m ↔ j < m := by
-  rcases even_or_odd j with hj | hj
-  · rw [xor_one_of_even hj]
-    grind
-  · rw [xor_one_of_odd hj]
-    grind
 
 end Nat
