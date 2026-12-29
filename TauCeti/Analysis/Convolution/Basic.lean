@@ -202,6 +202,42 @@ open scoped Convolution ENNReal
 
 namespace MeasureTheory
 
+section Indicator
+
+variable {𝕜 G : Type*} [NontriviallyNormedField 𝕜] [AddGroup G]
+  {Ω : Set G} {f g : G → 𝕜}
+
+private theorem flip_mul_indicator_eq_indicator (x y : G) :
+    (ContinuousLinearMap.mul 𝕜 𝕜).flip (Ω.indicator g y) (Ω.indicator f (x - y)) =
+      Set.indicator {y | y ∈ Ω ∧ x - y ∈ Ω} (fun y ↦ f (x - y) * g y) y := by
+  rw [ContinuousLinearMap.flip_apply, ContinuousLinearMap.mul_apply',
+    ← Set.indicator_comp_right (fun z ↦ x - z), ← Set.inter_indicator_mul, Set.inter_comm]
+  rfl
+
+variable [MeasurableSpace G] [MeasurableAdd₂ G] [MeasurableNeg G] {μ : Measure G}
+
+/-- Convolution of two zero extensions exists at `x` exactly when the product is integrable
+over the points `y` for which both `y` and `x - y` belong to the measurable set `Ω`. -/
+theorem convolutionExistsAt_indicator_iff (hΩ : MeasurableSet Ω) (x : G) :
+    ConvolutionExistsAt (Ω.indicator g) (Ω.indicator f) x (ContinuousLinearMap.mul 𝕜 𝕜).flip μ ↔
+      IntegrableOn (fun y ↦ f (x - y) * g y) {y | y ∈ Ω ∧ x - y ∈ Ω} μ := by
+  have hm : MeasurableSet {y | y ∈ Ω ∧ x - y ∈ Ω} :=
+    hΩ.inter (hΩ.preimage (measurable_const_sub x))
+  rw [ConvolutionExistsAt, ← integrable_indicator_iff hm]
+  simp_rw [flip_mul_indicator_eq_indicator]
+
+/-- For any measure, the convolution of two zero extensions off a measurable set `Ω` is
+the integral over the points `y` for which both `y` and `x - y` belong to `Ω`. -/
+theorem convolution_indicator [NormedSpace ℝ 𝕜] (hΩ : MeasurableSet Ω) (x : G) :
+    (Ω.indicator g ⋆[(ContinuousLinearMap.mul 𝕜 𝕜).flip, μ] Ω.indicator f) x =
+      ∫ y in {y | y ∈ Ω ∧ x - y ∈ Ω}, f (x - y) * g y ∂μ := by
+  have hm : MeasurableSet {y | y ∈ Ω ∧ x - y ∈ Ω} :=
+    hΩ.inter (hΩ.preimage (measurable_const_sub x))
+  rw [convolution_def, ← integral_indicator hm]
+  exact integral_congr_ae (.of_forall (flip_mul_indicator_eq_indicator x))
+
+end Indicator
+
 variable {G E E' F : Type*} {f : G → E} {g : G → E'} {M : ℝ}
 
 section NotCompleteSpace
