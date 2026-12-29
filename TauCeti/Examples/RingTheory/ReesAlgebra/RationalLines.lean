@@ -11,10 +11,12 @@ public import TauCeti.RingTheory.LocalRing.TangentCone
 public import TauCeti.RingTheory.MvPowerSeries.LineRestriction
 public import TauCeti.RingTheory.ReesAlgebra.AnalyticSpread
 
+import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Reduction
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Square
 import TauCeti.RingTheory.LocalRing.Quotient
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.MvPowerSeries.Ideal.LocalOrder
 import TauCeti.RingTheory.RegularLocalRing.MvPowerSeries
 
@@ -78,9 +80,10 @@ section Form
 
 variable (F K : Type*) [CommRing K]
 
-/-- The binary form `x ^ q * y - x * y ^ q` over `K`, where `q` is the number of elements of `F`.
-For a finite field `F` contained in `K` it is, up to a unit, the product of one representative of
-each of the `q + 1` classes of nonzero linear forms over `F` up to scalar multiplication. -/
+/-- The binary form `x ^ q * y - x * y ^ q` over `K`, where `q = Nat.card F`. For a finite field `F`
+contained in `K` it is, up to a unit, the product of one representative of each of the `q + 1`
+classes of nonzero linear forms over `F` up to scalar multiplication. For infinite `F` the
+convention `Nat.card F = 0` gives `q = 0`, and the form is `y - x`. -/
 def rationalLinesForm : MvPolynomial (Fin 2) K :=
   .X 0 ^ Nat.card F * .X 1 - .X 0 * .X 1 ^ Nat.card F
 
@@ -118,6 +121,7 @@ theorem isHomogeneous_rationalLinesForm :
       ((MvPolynomial.isHomogeneous_X K 1).pow (Nat.card F))
 
 /-- The form defining the rational lines is nonzero over every nontrivial ring. -/
+@[simp]
 theorem rationalLinesForm_ne_zero [Nontrivial K] [Nontrivial F] [Finite F] :
     rationalLinesForm F K ≠ 0 := by
   -- Setting `y = 1` gives the nonzero polynomial `X ^ q - X`.
@@ -136,15 +140,43 @@ theorem rationalLinesForm_zmod_two [CharP K 2] : rationalLinesForm (ZMod 2) K =
 
 end Form
 
-variable (F K : Type*) [Field K]
-
-/-- The ring `K⟦x, y⟧ ⧸ (x ^ q * y - x * y ^ q)`, where `q` is the number of elements of `F`. For a
-finite field `F` contained in `K` it is the complete local ring at the origin of the union of the
-`q + 1` lines through the origin of the plane that are defined over `F`. -/
-abbrev RationalLines : Type _ :=
+/-- The ring `K⟦x, y⟧ ⧸ (x ^ q * y - x * y ^ q)`, where `q = Nat.card F`. For a finite field `F`
+contained in a field `K` it is the complete local ring at the origin of the union of the `q + 1`
+lines through the origin of the plane that are defined over `F`. For infinite `F` the convention
+`Nat.card F = 0` gives `q = 0`, and the ring is `K⟦x, y⟧ ⧸ (y - x)`. -/
+abbrev RationalLines (F K : Type*) [CommRing K] : Type _ :=
   MvPowerSeries (Fin 2) K ⧸ span {(rationalLinesForm F K : MvPowerSeries (Fin 2) K)}
 
 namespace RationalLines
+
+section CommRing
+
+variable (F K : Type*) [CommRing K]
+
+/-- The two coordinates `x = coord F K 0` and `y = coord F K 1` of the ring of rational lines. -/
+def coord (i : Fin 2) : RationalLines F K := Ideal.Quotient.mk _ (MvPowerSeries.X i)
+
+/-- Unfolding `TauCeti.RationalLines.coord`. -/
+theorem coord_def (i : Fin 2) : coord F K i = Ideal.Quotient.mk _ (MvPowerSeries.X i) := (rfl)
+
+/-- The defining relation `x ^ q * y = x * y ^ q`. -/
+theorem coord_pow_mul_coord :
+    coord F K 0 ^ Nat.card F * coord F K 1 = coord F K 0 * coord F K 1 ^ Nat.card F := by
+  simp only [coord_def, ← map_pow, ← map_mul]
+  rw [Ideal.Quotient.eq, ← coe_rationalLinesForm]
+  exact mem_span_singleton_self _
+
+/-- The point with coordinates `x` and `y` is a zero of the form defining the rational lines. -/
+@[simp high] -- before the general `eval_rationalLinesForm`
+theorem eval_coord_rationalLinesForm :
+    (rationalLinesForm F (RationalLines F K)).eval (coord F K) = 0 := by
+  rw [eval_rationalLinesForm, coord_pow_mul_coord, sub_self]
+
+end CommRing
+
+section IsLocalRing
+
+variable (F K : Type*) [CommRing K] [IsLocalRing K]
 
 instance : IsLocalRing (RationalLines F K) := by
   refine isLocalRing_quotient fun h ↦ ?_
@@ -155,43 +187,64 @@ instance : IsLocalRing (RationalLines F K) := by
 /-- Every residue class of the ring of rational lines is represented by a constant from `K`. -/
 theorem surjective_algebraMap_residueField :
     Function.Surjective (algebraMap K (IsLocalRing.ResidueField (RationalLines F K))) := by
-  intro x
-  obtain ⟨a, rfl⟩ := residue_surjective x
-  obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective a
-  obtain ⟨c, hc⟩ := MvPowerSeries.surjective_algebraMap_residueField (residue _ f)
-  have := IsLocalHom.of_surjective
-    (Ideal.Quotient.mk (span {(rationalLinesForm F K : MvPowerSeries (Fin 2) K)}))
-    Ideal.Quotient.mk_surjective
-  exact ⟨c, congrArg (ResidueField.map (Ideal.Quotient.mk _)) hc⟩
+  have hmk := Ideal.Quotient.mk_surjective
+    (I := span {(rationalLinesForm F K : MvPowerSeries (Fin 2) K)})
+  convert (residueFieldEquivOfSurjective hmk).surjective.comp
+    MvPowerSeries.surjective_algebraMap_residueField using 1
+  ext c
+  exact (residueFieldEquivOfSurjective_residue hmk (algebraMap K _ c)).symm
 
-/-- The two coordinates `x = coord F K 0` and `y = coord F K 1` of the ring of rational lines. -/
-def coord (i : Fin 2) : RationalLines F K := Ideal.Quotient.mk _ (MvPowerSeries.X i)
+/-- The coordinates lie in the maximal ideal. -/
+theorem coord_mem_maximalIdeal (i : Fin 2) : coord F K i ∈ maximalIdeal (RationalLines F K) := by
+  rw [coord_def, ← map_maximalIdeal_of_surjective _ Ideal.Quotient.mk_surjective]
+  exact mem_map_of_mem _ (MvPowerSeries.X_mem_maximalIdeal i)
 
-/-- Unfolding `TauCeti.RationalLines.coord`. -/
-theorem coord_def (i : Fin 2) : coord F K i = Ideal.Quotient.mk _ (MvPowerSeries.X i) := (rfl)
+end IsLocalRing
+
+section Line
+
+variable (F K : Type*) [Field F] [Finite F] [CommRing K] [Algebra F K]
+
+/-- Restriction to the line through the origin and a point `a` of the plane with coordinates in
+`F`: the map to `K⟦t⟧` sending the coordinates `x` and `y` to `a 0 * t` and `a 1 * t`. -/
+def toLine (a : Fin 2 → F) : RationalLines F K →ₐ[K] PowerSeries K :=
+  Ideal.Quotient.liftₐ _ (MvPowerSeries.substLine (algebraMap F K ∘ a)) fun p hp ↦ by
+    obtain ⟨r, rfl⟩ := mem_span_singleton'.mp hp
+    have hF (i : Fin 2) : PowerSeries.C (algebraMap F K (a i)) ^ Nat.card F =
+        PowerSeries.C (algebraMap F K (a i)) := by
+      rw [← map_pow, ← map_pow, pow_natCard]
+    rw [map_mul, coe_rationalLinesForm]
+    simp only [map_sub, map_mul, map_pow, MvPowerSeries.substLine_X, Function.comp_apply,
+      PowerSeries.smul_eq_C_mul, mul_pow, hF]
+    ring
+
+/-- On classes of power series, restriction to a rational line is the restriction
+`MvPowerSeries.substLine` of power series to that line. -/
+@[simp]
+theorem toLine_mk (a : Fin 2 → F) (f : MvPowerSeries (Fin 2) K) :
+    toLine F K a (Ideal.Quotient.mk _ f) =
+      MvPowerSeries.substLine (algebraMap F K ∘ a) f := by
+  rw [toLine]
+  exact Ideal.Quotient.liftₐ_apply ..
+
+/-- The value of a coordinate on a rational line. -/
+@[simp]
+theorem toLine_coord (a : Fin 2 → F) (i : Fin 2) :
+    toLine F K a (coord F K i) = PowerSeries.C (algebraMap F K (a i)) * PowerSeries.X := by
+  rw [coord_def, toLine_mk, MvPowerSeries.substLine_X, PowerSeries.smul_eq_C_mul,
+    Function.comp_apply]
+
+end Line
+
+variable (F K : Type*) [Field K]
 
 /-- The maximal ideal is generated by the two coordinates. -/
+@[simp]
 theorem span_range_coord : span (Set.range (coord F K)) = maximalIdeal (RationalLines F K) := by
   refine (IsLocalRing.maximalIdeal_quotient_eq_span_range ?_).symm
   rw [← MvPowerSeries.maximalIdeal_eq_span_range_X, eq_comm, sup_eq_right,
     span_singleton_le_iff_mem, MvPowerSeries.mem_maximalIdeal_iff, coe_rationalLinesForm]
   simp
-
-/-- The coordinates lie in the maximal ideal. -/
-theorem coord_mem_maximalIdeal (i : Fin 2) : coord F K i ∈ maximalIdeal (RationalLines F K) :=
-  span_range_coord F K ▸ subset_span ⟨i, rfl⟩
-
-/-- The defining relation `x ^ q * y = x * y ^ q`. -/
-theorem coord_pow_mul_coord :
-    coord F K 0 ^ Nat.card F * coord F K 1 = coord F K 0 * coord F K 1 ^ Nat.card F := by
-  simp only [coord_def, ← map_pow, ← map_mul]
-  rw [Ideal.Quotient.eq, ← coe_rationalLinesForm]
-  exact mem_span_singleton_self _
-
-/-- The point with coordinates `x` and `y` is a zero of the form defining the rational lines. -/
-theorem eval_coord_rationalLinesForm :
-    (rationalLinesForm F (RationalLines F K)).eval (coord F K) = 0 := by
-  rw [eval_rationalLinesForm, coord_pow_mul_coord, sub_self]
 
 section Invariants
 
@@ -265,35 +318,6 @@ section Restriction
 
 variable [Field F] [Finite F] [Algebra F K]
 
-/-- Restriction to the line through the origin and a point `a` of the plane with coordinates in
-`F`: the map to `K⟦t⟧` sending the coordinates `x` and `y` to `a 0 * t` and `a 1 * t`. -/
-def toLine (a : Fin 2 → F) : RationalLines F K →ₐ[K] PowerSeries K :=
-  Ideal.Quotient.liftₐ _ (MvPowerSeries.substLine (algebraMap F K ∘ a)) fun p hp ↦ by
-    obtain ⟨r, rfl⟩ := mem_span_singleton'.mp hp
-    have hF (i : Fin 2) : PowerSeries.C (algebraMap F K (a i)) ^ Nat.card F =
-        PowerSeries.C (algebraMap F K (a i)) := by
-      rw [← map_pow, (FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap _).mpr ⟨a i, rfl⟩]
-    rw [map_mul, coe_rationalLinesForm]
-    simp only [map_sub, map_mul, map_pow, MvPowerSeries.substLine_X, Function.comp_apply,
-      PowerSeries.smul_eq_C_mul, mul_pow, hF]
-    ring
-
-/-- On classes of power series, restriction to a rational line is the restriction
-`MvPowerSeries.substLine` of power series to that line. -/
-@[simp]
-theorem toLine_mk (a : Fin 2 → F) (f : MvPowerSeries (Fin 2) K) :
-    toLine F K a (Ideal.Quotient.mk _ f) =
-      MvPowerSeries.substLine (algebraMap F K ∘ a) f := by
-  rw [toLine]
-  exact Ideal.Quotient.liftₐ_apply ..
-
-/-- The value of a coordinate on a rational line. -/
-@[simp]
-theorem toLine_coord (a : Fin 2 → F) (i : Fin 2) :
-    toLine F K a (coord F K i) = PowerSeries.C (algebraMap F K (a i)) * PowerSeries.X := by
-  rw [coord_def, toLine_mk, MvPowerSeries.substLine_X, PowerSeries.smul_eq_C_mul,
-    Function.comp_apply]
-
 /-- If every element of `K` lies in `F`, then every tangent vector is a point of the tangent cone:
 it is the derivative of a rational line. -/
 theorem tangentConePoints_eq_univ (hFK : Function.Surjective (algebraMap F K)) :
@@ -320,8 +344,9 @@ theorem isReductionOf_maximalIdeal_iff (hFK : Function.Surjective (algebraMap F 
 variable {F K} in
 omit [Finite F] in
 /-- An element `w` of `K` outside `F` gives a principal reduction of the maximal ideal of the ring
-of rational lines, generated by `x + w * y`: the line `x + w * y = 0` is not one of the rational
-lines. -/
+of rational lines, generated by `x + w * y`: for finite `F`, the line `x + w * y = 0` is not one of
+the rational lines. For infinite `F` the defining form is `y - x`, and `x + w * y = (1 + w) * x`
+with `1 + w ≠ 0` generates the maximal ideal. -/
 theorem isReductionOf_span_coord_add_mul_coord {w : K} (hw : w ∉ Set.range (algebraMap F K)) :
     (span {coord F K 0 + algebraMap K _ w * coord F K 1}).IsReductionOf
       (maximalIdeal (RationalLines F K)) := by
@@ -356,7 +381,9 @@ theorem exists_isReductionOf_span_singleton_iff :
 
 /-- **The Northcott–Rees theorem fails over every finite field.** If every element of `K` lies in
 the finite field `F`, the maximal ideal of the ring of rational lines is a minimal reduction of
-itself, with two generators, while its analytic spread is one. -/
+itself, but its minimal number of generators is not its analytic spread. The two numbers are two
+and one, by `TauCeti.RationalLines.spanFinrank_maximalIdeal` and
+`TauCeti.RationalLines.analyticSpread_maximalIdeal`. -/
 theorem minimal_isReductionOf_maximalIdeal (hFK : Function.Surjective (algebraMap F K)) :
     Minimal (·.IsReductionOf (maximalIdeal (RationalLines F K)))
         (maximalIdeal (RationalLines F K)) ∧

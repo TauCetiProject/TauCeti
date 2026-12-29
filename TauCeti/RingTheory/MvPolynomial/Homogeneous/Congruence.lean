@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 
+import TauCeti.Data.Finsupp.Multiset
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
@@ -36,29 +37,18 @@ theorem IsHomogeneous.eval_sub_eval_mem_mul_pow {ι R : Type*} [CommRing R]
   -- In each monomial, exchange `x` for `y` one factor at a time.
   have hmon (ν : ℕ) (d : ι →₀ ℕ) (hd : d.degree = ν + 1) :
       eval x (monomial d 1) - eval y (monomial d 1) ∈ J * I ^ ν := by
-    induction ν generalizing d with
-    | zero =>
-      obtain ⟨i, rfl⟩ := (Finsupp.sum_eq_one_iff d).mp hd
-      simpa [eval_monomial] using hxy i
-    | succ ν ih =>
-      obtain ⟨i, hi⟩ : ∃ i, d i ≠ 0 := by
-        by_contra! h
-        simp [show d = 0 from Finsupp.ext h] at hd
-      obtain ⟨e, rfl⟩ :=
-        exists_add_of_le (Finsupp.single_le_iff.mpr (Nat.one_le_iff_ne_zero.mpr hi))
-      have he : e.degree = ν + 1 := by
-        rw [map_add, Finsupp.degree_single] at hd
-        omega
-      have hsplit (z : ι → R) : eval z (monomial (Finsupp.single i 1 + e) 1) =
-          z i * eval z (monomial e 1) := by
-        rw [← one_mul (1 : R), ← monomial_mul_monomial, map_mul, one_mul, ← X, eval_X]
-      have hxe : eval x (monomial e 1) ∈ I ^ (ν + 1) :=
-        (isHomogeneous_monomial 1 he).eval_mem_pow hx
-      rw [hsplit, hsplit, show ∀ a b c d : R, a * b - c * d = (a - c) * b + c * (b - d) by
-        intros; ring]
+    induction d using Finsupp.induction_add_single_one generalizing ν with
+    | zero => simp at hd
+    | add_single_one i e ih =>
+      have he : e.degree = ν := by simpa using hd
+      have hxe : eval x (monomial e 1) ∈ I ^ ν := (isHomogeneous_monomial 1 he).eval_mem_pow hx
+      simp only [monomial_add_single, pow_one, map_mul, eval_X]
+      rw [show ∀ a b c d : R, a * b - c * d = (b - d) * a + d * (a - c) by intros; ring]
       refine add_mem (Ideal.mul_mem_mul (hxy i) hxe) ?_
-      rw [pow_succ', mul_left_comm]
-      exact Ideal.mul_mem_mul (hy i) (ih e he)
+      obtain _ | ν := ν
+      · simp [(Finsupp.degree_eq_zero_iff e).mp he]
+      · rw [pow_succ', mul_left_comm]
+        exact Ideal.mul_mem_mul (hy i) (ih ν he)
   induction hF using MvPolynomial.IsWeightedHomogeneous.induction_on with
   | zero => simp
   | add p q _ _ hp hq => simpa only [map_add, add_sub_add_comm] using add_mem hp hq
