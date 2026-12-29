@@ -19,32 +19,17 @@ Neither finite support nor the degree-zero condition enters this local assertion
 
 public section
 
-open NumberField IsDedekindDomain
 open scoped Pointwise
 
 namespace TauCeti.GlobalNumberFields.Place
 
 variable {K L : Type*} [Field K] [Field L] [NumberField L] [Algebra K L] [IsGalois K L]
 
-/-- Two places above the same place are conjugate, at finite and infinite places alike. -/
-theorem exists_smul_eq_of_under_eq {v w : Place L} (h : under K v = under K w) :
-    ∃ σ : L ≃ₐ[K] L, σ • v = w := by
-  cases v <;> cases w <;> simp only [under_inl, under_inr] at h
-  · have : CharZero K := (algebraMap K L).charZero
-    have : NumberField K := NumberField.of_tower ℚ L K
-    obtain ⟨σ, hσ⟩ := MulAction.mem_orbit_iff.mp
-      ((HeightOneSpectrum.mem_orbit_iff_under_eq (G := L ≃ₐ[K] L)).mpr
-        (Sum.inl.inj h).symm)
-    exact ⟨σ, by rw [Sum.smul_inl, hσ]⟩
-  · cases h
-  · cases h
-  · obtain ⟨σ, hσ⟩ := InfinitePlace.exists_smul_eq_of_comap_eq (Sum.inr.inj h)
-    exact ⟨σ, by rw [Sum.smul_inr, hσ]⟩
-
 /-- The sum of slopes with multiplicity is independent of the place over the base place.
 Each automorphism need only admit a permutation preserving the weights and multiplicities.
 The permutations need not define an action on the index type. -/
-theorem sum_div_localDegree_eq_of_under_eq {ι R : Type*} [Fintype ι] [DivisionSemiring R]
+theorem sum_div_localDegree_eq_of_under_eq {ι R : Type*} [Fintype ι]
+    [AddCommMonoidWithOne R] [Div R]
     (a : ι → Place L → R) (m : ι → ℕ)
     (hinv : ∀ σ : L ≃ₐ[K] L, ∃ e : Equiv.Perm ι,
       (∀ i, m (e i) = m i) ∧ ∀ i v, a (e i) (σ • v) = a i v)
