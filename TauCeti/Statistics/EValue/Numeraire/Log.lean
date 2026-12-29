@@ -38,11 +38,11 @@ to `P`-null sets.
   set of measures of mass at most `1`.
 * `TauCeti.ae_eq_of_lintegral_div_le`: uniqueness.
 * `Convex.exists_forall_lintegral_div_mul_one_add_le`: existence of a numeraire for the bounded
-  utility `x ↦ log (x / (1 + c * x))`.
+  utility `x ↦ log ((x⁻¹ + c)⁻¹)`.
 
 ## Implementation notes
 
-The bounded utilities come first. The opposite of `x ↦ log (x / (1 + x))` is nonnegative, so its
+The bounded utilities come first. The opposite of `x ↦ log ((x⁻¹ + 1)⁻¹)` is nonnegative, so its
 integral is defined for every function, and it is uniformly convex for a bounded distance on
 `[0, ∞]`. A minimizing sequence is therefore Cauchy in measure, and the lower limit of a subsequence
 is a minimizer. The first-order condition is the statement for `c = 1`, and the general case follows
@@ -166,7 +166,7 @@ private theorem exists_strictMono_ae_exists_tendsto [IsFiniteMeasure P] {X : ℕ
 /-! ### The function `x ↦ log (1 + x⁻¹)` -/
 
 /-- The function `x ↦ log (1 + x⁻¹)` from `[0, ∞]` to `[0, ∞]`. It is the opposite of the bounded
-utility `x ↦ log (x / (1 + x))`. -/
+utility `x ↦ log ((x⁻¹ + 1)⁻¹)`. -/
 private noncomputable def logOneAddInv (x : ℝ≥0∞) : ℝ≥0∞ := (ENNReal.log (1 + x⁻¹)).toENNReal
 
 private theorem continuous_logOneAddInv : Continuous logOneAddInv :=
@@ -485,8 +485,8 @@ private theorem lintegral_div_mul_one_add_le (h𝓔 : Convex ℝ≥0∞ 𝓔)
 a convex set of functions which contains `1` and is closed under the lower limit of sequences. For
 `0 < c < ∞` there is `X ∈ 𝓔` such that `∫⁻ Y / (X * (1 + c * X)) ∂P ≤ ∫⁻ (1 + c * X)⁻¹ ∂P` for every
 `Y ∈ 𝓔`. This is the first-order condition for `X` to maximize in `𝓔` the expectation of the utility
-`x ↦ log (x / (1 + c * x))`, whose derivative is `x ↦ 1 / (x * (1 + c * x))`. This utility is at
-most `log (1 / c)`, and it increases to the logarithm as `c` decreases to `0`. -/
+`x ↦ log ((x⁻¹ + c)⁻¹)`, whose derivative is `x ↦ 1 / (x * (1 + c * x))`. This utility is at most
+`log c⁻¹`, its value at `∞`, and it increases to the logarithm as `c` decreases to `0`. -/
 theorem _root_.Convex.exists_forall_lintegral_div_mul_one_add_le [IsFiniteMeasure P]
     (h𝓔 : Convex ℝ≥0∞ 𝓔)
     (h_liminf : ∀ X : ℕ → Ω → ℝ≥0∞, (∀ n, X n ∈ 𝓔) → (fun ω ↦ liminf (X · ω) atTop) ∈ 𝓔)
