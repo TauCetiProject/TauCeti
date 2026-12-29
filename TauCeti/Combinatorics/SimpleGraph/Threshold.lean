@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Maps
+public import Mathlib.Combinatorics.SimpleGraph.Star
 public import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Group.Abs
@@ -84,6 +85,15 @@ theorem isThreshold_top : (⊤ : SimpleGraph V).IsThreshold :=
 @[simp]
 theorem isThreshold_bot : (⊥ : SimpleGraph V).IsThreshold :=
   ⟨fun _ ↦ 0, 0, fun x y _ ↦ by simp⟩
+
+/-- A star is a threshold graph. -/
+@[simp]
+theorem isThreshold_starGraph (r : V) : (starGraph r).IsThreshold := by
+  classical
+  refine ⟨fun x ↦ if x = r then 1 else 0, 1 / 2, fun x y hxy ↦ ?_⟩
+  rw [starGraph_adj]
+  dsimp only
+  split_ifs <;> grind
 
 /-- A graph that embeds in a threshold graph, as an induced subgraph, is a threshold graph. -/
 theorem IsThreshold.of_embedding {H : SimpleGraph W} (h : G.IsThreshold) (f : H ↪g G) :
