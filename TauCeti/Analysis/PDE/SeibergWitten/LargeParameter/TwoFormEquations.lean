@@ -62,8 +62,8 @@ The frames are taken at each point separately, and need not depend continuously 
 * `TauCeti.SeibergWitten.add_hodgeStar_apply_eq_add_sub_smul`: the equation of two-forms, as
   `F + ⋆F = (r / 4) σ_χ + ζ` with `ζ = η - (r / 4) ω`.
 * `TauCeti.SeibergWitten.coarse_bounds_of_diracOperator_eq_zero`: the bounds on `χ` and on its
-  component `χ - P χ`, the vector equation as an estimate, and the `L¹` bound on `1 - |χ|²`, with
-  explicit constants.
+  component `χ - P χ`, the vector equation as an estimate, the `L¹` bound on `1 - |χ|²` and the
+  bound on `|F⁺|`, with explicit constants.
 * `TauCeti.SeibergWitten.`
   `exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_diracOperator_eq_zero`: the coarse
   bound on `|F⁻|` for solutions of the two equations.
@@ -243,7 +243,9 @@ every `C ≥ 2 n c₁ + c₂ + 8 C_V + (√2 / 2) √6 Λ` and `r > 0`, where `n
 * `|χ|² ≤ 1 + (C² + 8 C) / r`;
 * `|χ - P χ|² ≤ (C' / r) w₊ + C' / r²` if `r ≥ max 1 (max (32 C) (C² + 8 C))`;
 * `|∇'*∇'χ + (r / 4) (|χ|² - 1) χ + (r / 2) (χ - P χ)| ≤ (8 C_V + (√2 / 2) √6 Λ) |χ|`;
-* `r ∫ |1 - |χ|²| ≤ (2 (C² + 8 C) + 2 √2 √6 Λ) Vol(M)`. -/
+* `r ∫ |1 - |χ|²| ≤ (2 (C² + 8 C) + 2 √2 √6 Λ) Vol(M)`;
+* `|F⁺| ≤ (r / (4 √2)) w₊ + (C' + 1) / (2 √2) + √6 Λ / 2` for the self-dual part `F⁺` of `F = dθ`,
+  if `r ≥ max 1 (max (32 C) (C² + 8 C))`. -/
 theorem coarse_bounds_of_diracOperator_eq_zero {C_V Λ C r : ℝ}
     (hC_V : ∀ x (u w : TangentSpace I x) (s : V x),
       ‖cov.curvatureTensor x u w s‖ ≤ C_V * ‖u‖ * ‖w‖ * ‖s‖) (hΛ : 0 ≤ Λ)
@@ -264,18 +266,21 @@ theorem coarse_bounds_of_diracOperator_eq_zero {C_V Λ C r : ℝ}
         (r / 4 * (‖χ x‖ ^ 2 - 1)) • χ x + (r / 2) • (χ x - P x (χ x))‖ ≤
       (8 * C_V + √2 / 2 * (√6 * Λ)) * ‖χ x‖) ∧
     r * ∫ x, |1 - ‖χ x‖ ^ 2| ∂riemannianVolume I M ≤
-      (2 * (C ^ 2 + 8 * C) + 2 * √2 * (√6 * Λ)) * riemannianTotalVolume I M := by
+      (2 * (C ^ 2 + 8 * C) + 2 * √2 * (√6 * Λ)) * riemannianTotalVolume I M ∧
+    (1 ≤ r → 32 * C ≤ r → C ^ 2 + 8 * C ≤ r → ∀ x, √(alternatingFormInner (TangentSpace I x) 2
+        ((SmoothForm.selfDualPart oM (mextDerivₗ I 1 θ)).val x)
+        ((SmoothForm.selfDualPart oM (mextDerivₗ I 1 θ)).val x)) ≤
+      r / (4 * √2) * max (1 - ‖P x (χ x)‖ ^ 2) 0 + (64 * (C + 1) ^ 6 + 1) / (2 * √2) +
+        √6 * Λ / 2) := by
   -- Read the curvature equation in the frames.
   choose G η' hG _ hη' hF' using fun x ↦ exists_add_hodgeStar_eq (η := η.val)
     (α := (mextDerivₗ I 1 θ).val) (κ := (κ x).toLinearIsometry) (χ₀ := ⟨κ x (χ x), hχ₀ x⟩)
-    o hQ hkl oM (hτo x) (hκc x) (hκJ x) rfl (hΩω x)
-    fun u w ↦ by
+    o hQ hkl oM (hτo x) (hκc x) (hκJ x) rfl (hΩω x) fun u w ↦ by
       rw [← hF x u w, Submodule.coe_add, SmoothForm.coe_hodgeStar, Pi.add_apply, _root_.add_apply]
   simp only [mextDerivₗ_apply] at hG
   have hdim (x : M) : finrank ℝ (TangentSpace I x) = 4 := (oM.fact_finrank_tangentSpace x).out
   have hη'' (x : M) : ‖η' x‖ ≤ √6 * Λ := by
-    have : FiniteDimensional ℝ (TangentSpace I x) :=
-      VectorBundle.finiteDimensional ℝ E (TangentSpace I) x
+    have := VectorBundle.finiteDimensional ℝ E (TangentSpace I : M → Type _) x
     have h := ContinuousAlternatingMap.sqrt_alternatingFormInner_self_le_of_forall_abs_apply_le
       hΛ (hη x)
     rwa [hdim, show Nat.choose 4 2 = 6 by decide, Nat.cast_ofNat, ← hη'] at h
@@ -290,8 +295,7 @@ theorem coarse_bounds_of_diracOperator_eq_zero {C_V Λ C r : ℝ}
     refine (cov.norm_inv_two_smul_sum_sum_curvatureTensor_le
       (fun v t ↦ (norm_apply_apply_of_isometry hQ hρ (τ := (τ x).toLinearIsometry)
         (κ := (κ x).toLinearIsometry) (hκc x) v t).le) (hC_V x) _ s).trans_eq ?_
-    rw [Fintype.card_fin, hdim x]
-    norm_num
+    norm_num [hdim x]
   have hcd' {v : Π y : M, TangentSpace I y} {s : Π y : M, V y} (hv : CMDiff ∞ (T% v))
       (hs : CMDiff ∞ (T% s)) : MDiff (T% (fun y ↦ c y (v y) (s y))) := fun x ↦
     hcd ((hv x).mdifferentiableAt (by simp)) ((hs x).mdifferentiableAt (by simp))
@@ -311,7 +315,13 @@ theorem coarse_bounds_of_diracOperator_eq_zero {C_V Λ C r : ℝ}
       hκc hκJ hG hχ (fun _ ↦ rfl) hF' hPκ' hR hη'' hD,
     mul_integral_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl
       hcd' hJc hcomp' τ κ hκc hκJ hG hχ (fun _ ↦ rfl) hF' hP hPadj hPP hPJ hPκ' hP₁ hP₂ hR hη'' hD
-      hΩ hΩ₂ oM hδ hΩω hC hr⟩
+      hΩ hΩ₂ oM hδ hΩω hC hr,
+    fun hr₁ hr₂ hr₃ x ↦ by
+      rw [alternatingFormInner_selfDualPart_mextDerivₗ o τ θ hkl oM hτo hG,
+        Real.sqrt_sq (norm_nonneg _)]
+      exact norm_smul_add_hodgeStar_le_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl
+        hcd' hJc hcomp' τ κ hκc hκJ hG hχ (fun _ ↦ rfl) hF' hP hPadj hPP hPJ hPκ' hP₁ hP₂ hR hη'' hD
+        hΩ hΩ₂ hC hr₁ hr₂ hr₃ x⟩
 
 /-- **Taubes's coarse bound on the anti-self-dual curvature, for solutions.** Let `M` be a closed
 oriented Riemannian four-manifold with a coclosed self-dual two-form `ω₀` of norm `√2`, such as the
@@ -366,8 +376,8 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_diracOper
   refine ⟨C', hC', max (max r₀ 1) (C ^ 2 + 8 * C), by positivity,
     fun r hr θ η χ hχ hχ₀ hD hF hη hdη ↦ ?_⟩
   obtain ⟨⟨hr₀', hr₁⟩, hrC⟩ := by simpa only [max_le_iff] using hr
-  obtain ⟨hχ₁, -, hW, hint⟩ := coarse_bounds_of_diracOperator_eq_zero o hQ hρ h₂ oM hcov hcomp hcd
-    hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hδ hΩω hkl hΩ hΩ₂ hPκ hP₁ hP₂ hC_V hΛ le_rfl
+  obtain ⟨hχ₁, -, hW, hint, -⟩ := coarse_bounds_of_diracOperator_eq_zero o hQ hρ h₂ oM hcov hcomp
+    hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hδ hΩω hkl hΩ hΩ₂ hPκ hP₁ hP₂ hC_V hΛ le_rfl
     (zero_lt_one.trans_le hr₁) hχ hχ₀ hD hF hη
   have hχ₂ (x : M) : ‖χ x‖ ^ 2 ≤ 2 := by
     linarith [hχ₁ x, (div_le_one (zero_lt_one.trans_le hr₁)).2 hrC]

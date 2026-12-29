@@ -13,7 +13,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCiv
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Metric.Connection
-import TauCeti.Analysis.InnerProductSpace.Comass
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.TwoFormEquations
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Circle
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.DifferentialOperator
@@ -47,7 +46,7 @@ solution satisfies
 
 ## The argument
 
-The bounds on `ψ` and on `F_a⁻` are those of
+The bounds on `ψ` and on `F_a` are those of
 `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.TwoFormEquations`, for a Riemannian bundle of
 Clifford modules with a connection `∇ + a ⊗ J` and the curvature equation
 `da + ⋆da = (r / 4) (σ_χ - ω₀) + μ`. They are applied to the spinor bundle `W⁺ ⊕ W⁻` with the
@@ -60,10 +59,6 @@ orthogonal sum of the metrics of its summands and the `Spinᶜ` connection of `A
 * The spinor is `ψ = √r χ`. The Clifford two-form `σ_χ` of a positive spinor is `4 q(χ)`, so the
   curvature equation is the one above.
 * The frames in which the Clifford module is read are those of the points of the principal bundle.
-
-The bound on `F_a⁺` follows from those on `ψ` at each point. The curvature equation expresses `F_a⁺`
-through `q(χ)`, `ω₀` and `μ`, and in the frame of a point of the principal bundle over `x` it is the
-equation of `TauCeti.SeibergWitten.norm_smul_add_hodgeStar_le`.
 
 ## Main results
 
@@ -86,17 +81,6 @@ open Bundle Manifold Module CliffordAlgebra CliffordAlgebra.spinCGroup MeasureTh
   CovariantDerivative
 open TauCeti.ManifoldTotalSpace (fiberwiseMap)
 open scoped ContDiff Manifold InnerProductSpace
-
-/-- The real inner product `Re ⟪·, ·⟫` of the model half-spinors, through which the half-spinor
-fibres carry their real inner products. -/
-local instance instInnerProductSpaceRealHalfSpinModelCoarseBounds {V : Type*}
-    [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (finrank ℝ V = 4)]
-    {Q : QuadraticForm ℝ V} {o : Orientation ℝ V (Fin 4)} {hQ : ∀ v, Q v = -‖v‖ ^ 2}
-    {b : OrthonormalBasis (Fin 4) ℝ V} {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W]
-    [FiniteDimensional ℂ W] {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
-    {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)} {ε : ℂ} :
-    InnerProductSpace ℝ (o.HalfSpinModel hQ b ρ hρ ε) :=
-  InnerProductSpace.complexToReal
 
 namespace TauCeti.SpinCStructure
 
@@ -123,73 +107,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
 /-- The dimension `Fact` makes the oriented four-space finite-dimensional. -/
 local instance finiteDimensional_coarseBoundsModel : FiniteDimensional ℝ V :=
   .of_fact_finrank_eq_succ 3
-
-/-! ### The self-dual curvature bound on the fibres -/
-
-section Fibre
-
-variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type*}
-  [TopologicalSpace (TotalSpace F E)]
-  [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)] (s : SpinCStructure F E 4)
-
-variable [∀ x, Fact (finrank ℝ (E x) = 4)]
-
-/-- **The self-dual curvature bound on a fibre.** Let `Ω` be a self-dual two-vector of norm `√2` and
-`P` its Clifford projection. If `Z` is self-dual with `2 Z = r q(χ) - (r / 4) Ω + μ`, and
-`|χ|² ≤ 1 + K / r` and `|χ - P χ|² ≤ (K / r) w₊ + K / r²` for `w₊ = max (1 - |P χ|²) 0`, then
-`|Z| ≤ (r / (4 √2)) w₊ + (K + 1) / (2 √2) + |μ| / 2`. -/
-private theorem norm_le_of_two_smul_eq (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) {x : X}
-    {Ω Z μ : ⋀[ℝ]^2 (E x)} (hΩ : Ω ∈ s.selfDualForms o b x) (hΩ₂ : ‖Ω‖ ^ 2 = 2)
-    (hZ : Z ∈ s.selfDualForms o b x) (χ : s.halfSpinorBundle o hQ b ρ hρ 1 x) {r K : ℝ}
-    (hr : 1 ≤ r) (hχ : ‖χ‖ ^ 2 ≤ 1 + K / r)
-    (hβ : ‖χ - s.cliffordProjection o hQ b ρ hρ x Ω χ‖ ^ 2 ≤
-      K / r * max (1 - ‖s.cliffordProjection o hQ b ρ hρ x Ω χ‖ ^ 2) 0 + K / r ^ 2)
-    (hF : (2 : ℝ) • Z = r • s.quadraticTwoForm o hQ b ρ hρ x χ - (r / 4) • Ω + μ) :
-    ‖Z‖ ≤ r / (4 * √2) * max (1 - ‖s.cliffordProjection o hQ b ρ hρ x Ω χ‖ ^ 2) 0 +
-      (K + 1) / (2 * √2) + ‖μ‖ / 2 := by
-  have hkl : 2 + 2 = finrank ℝ V := (Fact.out : finrank ℝ V = 4).symm
-  obtain ⟨p, φ, rfl⟩ := AssociatedBundle.exists_mk χ
-  -- Read the two-vectors and the spinor in the frame of `p`.
-  set L := exteriorPower.map 2 (s.vectorFrame b p).toLinearMap
-  set χ₀ := Orientation.HalfSpinModel.toPositiveHalfSpinors o hQ b ρ hρ φ
-  have hL (y : ⋀[ℝ]^2 (E x)) : ‖L y‖ = ‖y‖ :=
-    (exteriorPower.norm_map (s.vectorFrame b p).toLinearIsometry y)
-  have hLΩ : o.hodgeStar hkl (L Ω) = L Ω := s.hodgeStar_map_vectorFrame_of_mem_selfDualForms p hΩ
-  have hLZ : o.hodgeStar hkl (L Z) = L Z := s.hodgeStar_map_vectorFrame_of_mem_selfDualForms p hZ
-  have hP : ‖s.cliffordProjection o hQ b ρ hρ x Ω (AssociatedBundle.mk SpinC p φ)‖ =
-      ‖SeibergWitten.cliffordProjection o ρ (L Ω) χ₀‖ := by
-    rw [cliffordProjection_mk, AssociatedBundle.norm_mk, LinearIsometryEquiv.norm_map]
-  have hPβ : ‖AssociatedBundle.mk SpinC p φ -
-      s.cliffordProjection o hQ b ρ hρ x Ω (AssociatedBundle.mk SpinC p φ)‖ =
-      ‖χ₀ - SeibergWitten.cliffordProjection o ρ (L Ω) χ₀‖ := by
-    rw [cliffordProjection_mk, ← AssociatedBundle.mk_sub, AssociatedBundle.norm_mk,
-      ← LinearIsometryEquiv.norm_map (Orientation.HalfSpinModel.toPositiveHalfSpinors o hQ b ρ hρ),
-      map_sub, LinearIsometryEquiv.apply_symm_apply]
-  have hLΩ₂ : ‖L Ω‖ ^ 2 = 2 := by rw [hL, hΩ₂]
-  have hφ := SeibergWitten.cliffordProjection_cliffordProjection_apply o ρ hQ hkl hLΩ hLΩ₂ χ₀
-  have hβ₀ : SeibergWitten.cliffordProjection o ρ (L Ω)
-      (χ₀ - SeibergWitten.cliffordProjection o ρ (L Ω) χ₀) = 0 := by rw [map_sub, hφ, sub_self]
-  have hF' : -L Z + o.hodgeStar hkl (-L Z) = (r / 4) • L Ω -
-      (SeibergWitten.quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) •
-        (SeibergWitten.cliffordProjection o ρ (L Ω) χ₀ +
-          (χ₀ - SeibergWitten.cliffordProjection o ρ (L Ω) χ₀))) : ⋀[ℝ]^2 V) - L μ := by
-    have h := congrArg L hF
-    simp only [quadraticTwoForm_mk, map_add, map_sub, _root_.map_smul, two_smul] at h
-    -- `L` undoes the inverse frame through which `q` is carried to the fibre.
-    rw [LinearIsometryEquiv.toLinearEquiv_symm, exteriorPower.map_map_symm] at h
-    rw [add_sub_cancel, SeibergWitten.quadraticTwoForm_sqrt_smul o ρ hkl (by linarith),
-      Submodule.coe_smul, map_neg, hLZ, ← neg_add, h]
-    abel
-  have h := SeibergWitten.norm_smul_add_hodgeStar_le hQ hkl hLΩ hLΩ₂ hφ hβ₀ hρ hW hr
-    (by rwa [hP, hPβ] at hβ) (by
-      rwa [← SeibergWitten.norm_add_sq_of_cliffordProjection o hρ hφ hβ₀, add_sub_cancel,
-        LinearIsometryEquiv.norm_map, ← AssociatedBundle.norm_mk (G := SpinC) p φ]) hF'
-  -- `L Z` is self-dual, so the left side is `‖-L Z‖ = ‖Z‖`.
-  have hZ' : (2⁻¹ : ℝ) • (-L Z + o.hodgeStar hkl (-L Z)) = -L Z := by
-    rw [map_neg, hLZ, ← two_smul ℝ, inv_smul_smul₀ two_ne_zero]
-  simpa only [hZ', norm_neg, hL, ← hP] using h
-
-end Fibre
 
 /-! ### Solutions on a closed four-manifold -/
 
@@ -276,38 +193,6 @@ private theorem IsNormalizedSolution.equations {Λ r : ℝ}
     simp only [add_apply, sub_apply, smul_apply, smul_eq_mul]
     ring
 
-variable {s hs oX} in
-/-- The coarse bound on `F_a⁺` at a point, for a normalized solution whose spinor satisfies the
-coarse bounds there. -/
-private theorem IsNormalizedSolution.selfDualPart_le (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
-    (hoX : ∀ x, s.fiberOrientation (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x =
-      oX.orientationAt x) (hωsd : ω₀ ∈ SmoothForm.selfDualForms oX)
-    (hω₂ : ∀ x, alternatingFormInner (TangentSpace I x) 2 (ω₀.val x) (ω₀.val x) = 2)
-    {Λ r K : ℝ} (hΛ : 0 ≤ Λ) (hr : 1 ≤ r) {θ : SmoothForm I M ℝ 1}
-    {χ : ∀ x, s.halfSpinorBundle o hQ b ρ hρ 1 x} {μ : SmoothForm I M ℝ 2}
-    (h : s.IsNormalizedSolution (o := o) (hQ := hQ) (b := b) (ρ := ρ) (hρ := hρ) hs oX A₀ ω₀ Λ r
-      θ χ μ) {x : M} (hχ : ‖χ x‖ ^ 2 ≤ 1 + K / r)
-    (hβ : ‖χ x - P[x] (χ x)‖ ^ 2 ≤ K / r * max (1 - ‖P[x] (χ x)‖ ^ 2) 0 + K / r ^ 2) :
-    √(alternatingFormInner (TangentSpace I x) 2
-        ((SmoothForm.selfDualPart oX (mextDerivₗ I 1 ((2 : ℝ)⁻¹ • θ))).val x)
-        ((SmoothForm.selfDualPart oX (mextDerivₗ I 1 ((2 : ℝ)⁻¹ • θ))).val x)) ≤
-      r / (4 * √2) * max (1 - ‖P[x] (χ x)‖ ^ 2) 0 + (K + 1) / (2 * √2) + √6 * Λ / 2 := by
-  have hμ := ContinuousAlternatingMap.sqrt_alternatingFormInner_self_le_of_forall_abs_apply_le
-    hΛ (h.forcing x)
-  rw [(Fact.out : finrank ℝ (TangentSpace I x) = 4), show Nat.choose 4 2 = 6 by decide,
-    Nat.cast_ofNat, ContinuousAlternatingMap.sqrt_alternatingFormInner_self] at hμ
-  rw [ContinuousAlternatingMap.sqrt_alternatingFormInner_self]
-  refine (s.norm_le_of_two_smul_eq hW (alternatingFormEquiv_symm_mem_selfDualForms (hoX x) hωsd) ?_
-    (alternatingFormEquiv_symm_mem_selfDualForms (hoX x)
-      (SmoothForm.selfDualPart_mem_selfDualForms oX even_two _))
-    (χ x) hr hχ hβ
-    (μ := (alternatingFormEquiv (TangentSpace I x) 2).symm (μ.val x)) ?_).trans (by gcongr)
-  · rw [← ContinuousAlternatingMap.alternatingFormInner_self_eq_norm_sq, hω₂]
-  · apply (alternatingFormEquiv (TangentSpace I x) 2).injective
-    simp only [_root_.map_smul, map_add, map_sub, LinearEquiv.apply_symm_apply]
-    rw [← h.curvature x]
-    simp
-
 omit [CompactSpace M] [ContinuousFiberNorm E (fun x : M ↦ TangentSpace I x)] in
 variable {s oX} in
 /-- **The frame hypotheses of the abstract bounds.** Read in the frames of points `p x` of the
@@ -367,8 +252,8 @@ private theorem frame_hypotheses
 
 variable [I.Boundaryless] [MeasurableSpace M] [BorelSpace M]
 
-/-- The coarse bounds for normalized solutions: on the spinor, on `1 - |χ|²` in `L¹` and on `F_a⁻`,
-with one constant independent of `r` and of the solution. -/
+/-- The coarse bounds for normalized solutions: on the spinor, on `1 - |χ|²` in `L¹`, on `F_a⁺`
+and on `F_a⁻`, with one constant independent of `r` and of the solution. -/
 private theorem exists_forall_bounds_normalized [IsRiemannianManifold I M]
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (hoX : ∀ x, s.fiberOrientation (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x =
@@ -382,6 +267,10 @@ private theorem exists_forall_bounds_normalized [IsRiemannianManifold I M]
       (∀ x, ‖χ x‖ ^ 2 ≤ 1 + K / r) ∧
       (∀ x, ‖χ x - P[x] (χ x)‖ ^ 2 ≤ K / r * max (1 - ‖P[x] (χ x)‖ ^ 2) 0 + K / r ^ 2) ∧
       r * ∫ x, |1 - ‖χ x‖ ^ 2| ∂riemannianVolume I M ≤ K ∧
+      (∀ x, √(alternatingFormInner (TangentSpace I x) 2
+          ((SmoothForm.selfDualPart oX (mextDerivₗ I 1 ((2 : ℝ)⁻¹ • θ))).val x)
+          ((SmoothForm.selfDualPart oX (mextDerivₗ I 1 ((2 : ℝ)⁻¹ • θ))).val x)) ≤
+        r / (4 * √2) * max (1 - ‖P[x] (χ x)‖ ^ 2) 0 + (K + 1) / (2 * √2) + √6 * Λ / 2) ∧
       ((∀ x (u w : TangentSpace I x),
         |(mextDerivₗ I 1 (SmoothForm.codifferential oX rfl μ)).val x ![u, w]| ≤
           Λ * ‖u‖ * ‖w‖) →
@@ -424,7 +313,7 @@ private theorem exists_forall_bounds_normalized [IsRiemannianManifold I M]
   refine ⟨K, hC'.trans_le hK₄, max (max 1 r₂) (max (32 * C) (C ^ 2 + 8 * C)),
     le_max_of_le_left (le_max_left _ _), fun r hr θ χ μ h ↦ ?_⟩
   obtain ⟨⟨hr₁, hr₂⟩, hr₃, hr₄⟩ := by simpa only [max_le_iff] using hr
-  obtain ⟨h₁, h₂, -, h₃⟩ := SeibergWitten.coarse_bounds_of_diracOperator_eq_zero o hQ hρ hW oX
+  obtain ⟨h₁, h₂, -, h₃, h₅⟩ := SeibergWitten.coarse_bounds_of_diracOperator_eq_zero o hQ hρ hW oX
     hcov hcomp (s.mdifferentiableAt_metricCliffordMul hs) s.contMDiff_spinorComplexStructure hJp
     hτo hκc hκJ hP hPadj hPP hPJ hδ hΩω (Fact.out : finrank ℝ V = 4).symm hΩ hΩ₂ hPκ hP₁ hP₂
     hC_V hΛ le_rfl (zero_lt_one.trans_le hr₁) (s.contMDiff_positiveSpinor h.contMDiff)
@@ -432,9 +321,10 @@ private theorem exists_forall_bounds_normalized [IsRiemannianManifold I M]
   have h₄ := H' r hr₂ ((2 : ℝ)⁻¹ • θ) μ (fun x ↦ s.positiveSpinor o hQ b ρ hρ I x (χ x))
     (s.contMDiff_positiveSpinor h.contMDiff) (fun x ↦ hχ₀ x (χ x)) h.equations.1 h.equations.2
     h.forcing
-  simp only [spinorProjection_positiveSpinor, ← map_sub, LinearIsometry.norm_map] at h₁ h₂ h₃ h₄
+  simp only [spinorProjection_positiveSpinor, ← map_sub, LinearIsometry.norm_map] at h₁ h₂ h₃ h₄ h₅
   exact ⟨fun x ↦ (h₁ x).trans (by gcongr), fun x ↦ (h₂ hr₁ hr₃ hr₄ x).trans (by gcongr),
-    h₃.trans hK₃, fun hdμ x ↦ (h₄ hdμ x).trans (by gcongr)⟩
+    h₃.trans hK₃, fun x ↦ (h₅ hr₁ hr₃ hr₄ x).trans (by gcongr),
+    fun hdμ x ↦ (h₄ hdμ x).trans (by gcongr)⟩
 
 /-- **Taubes's coarse bounds for solutions of the Seiberg–Witten equations.** Let `M` be a closed
 oriented Riemannian four-manifold with a closed self-dual two-form `ω₀` of norm `√2`, such as the
@@ -518,8 +408,7 @@ theorem exists_forall_coarse_bounds_of_halfSpinorDiracOperator_eq_zero [IsRieman
         rw [eq_sub_of_add_eq' h]
         abel
       forcing := hμ }
-  obtain ⟨h₁, h₂, h₅, h₄⟩ := H r hr _ _ _ h
-  have h₃ (x : M) := h.selfDualPart_le hW hoX hωsd hω₂ hΛ (hr₁.trans hr) (h₁ x) (h₂ x)
+  obtain ⟨h₁, h₂, h₅, h₃, h₄⟩ := H r hr _ _ _ h
   replace h₄ := h₄ hdμ
   simp only [hP, ← smul_sub, TauCeti.norm_inv_sqrt_smul_sq hr'.le] at h₁ h₂ h₃ h₄ h₅
   rw [add_sub_cancel_left, ← _root_.map_smul (mextDerivₗ I 1)]
