@@ -9,13 +9,11 @@ public import TauCeti.Probability.Determinantal.TracyWidom
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Basic
 import TauCeti.Analysis.Calculus.LadderSum
 import TauCeti.Analysis.InnerProductSpace.Gram.Resolvent
-import TauCeti.Analysis.Normed.Operator.BoundedLinearMaps
 import TauCeti.Analysis.SpecialFunctions.Airy.Recessive
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Edge
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Integral
+import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SpecialFunctions.Pow.SixthRoot
-import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
-import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Probability.Determinantal.Kernel.FiniteRank
 import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.HalfLine
@@ -85,12 +83,18 @@ private structure EdgeBounded (f : ℕ → ℝ → V) (f₀ : ℝ → V) (s : �
 private structure EdgeLimit (f : ℕ → ℝ → V) (f₀ : ℝ → V) (s : ℝ) : Prop where
   continuous (n : ℕ) : Continuous (f n)
   tendsto (t : ℝ) : s ≤ t → Tendsto (f · t) atTop (𝓝 (f₀ t))
-  bound : ∃ C, ∀ᶠ n in atTop, ∀ t, s ≤ t → ‖f n t‖ ≤ C * Real.exp (-(t / 2))
+  bound : ∃ C, ∀ᶠ n in atTop, ∀ t, s ≤ t → ‖f n t‖ ≤ C * Real.exp (-(2⁻¹ * t))
 
-private theorem integrableOn_edgeMajorant (C s : ℝ) :
-    IntegrableOn (fun t ↦ C * Real.exp (-(t / 2))) (Ioi s) := by
-  have h := (exp_neg_integrableOn_Ioi s (b := 1 / 2) (by norm_num)).const_mul C
-  exact h.congr (.of_forall fun t ↦ by ring_nf)
+omit [NormedSpace ℝ V] in
+/-- The majorant and the convergence hold almost everywhere on every half-line `(t, ∞)`, `t ≥ s`. -/
+private theorem EdgeLimit.exists_ae {f : ℕ → ℝ → V} {f₀ : ℝ → V} (h : EdgeLimit f f₀ s) :
+    ∃ C, (∀ᶠ n in atTop, ∀ t, s ≤ t →
+        ∀ᵐ x ∂volume.restrict (Ioi t), ‖f n x‖ ≤ C * Real.exp (-(2⁻¹ * x))) ∧
+      ∀ t, s ≤ t → ∀ᵐ x ∂volume.restrict (Ioi t), Tendsto (f · x) atTop (𝓝 (f₀ x)) := by
+  have hae {p : ℝ → Prop} (hp : ∀ x, s ≤ x → p x) (t : ℝ) (ht : s ≤ t) :
+      ∀ᵐ x ∂volume.restrict (Ioi t), p x :=
+    ae_restrict_of_forall_mem measurableSet_Ioi fun x hx ↦ hp x (ht.trans (le_of_lt hx))
+  exact h.bound.imp fun C hC ↦ ⟨hC.mono fun n hn ↦ hae hn, hae h.tendsto⟩
 
 omit [NormedSpace ℝ V] in
 private theorem EdgeLimit.edgeBounded {f : ℕ → ℝ → V} {f₀ : ℝ → V} (h : EdgeLimit f f₀ s) :
@@ -99,7 +103,7 @@ private theorem EdgeLimit.edgeBounded {f : ℕ → ℝ → V} {f₀ : ℝ → V}
   tendsto := h.tendsto
   bound := by
     obtain ⟨C, hC⟩ := h.bound
-    refine ⟨|C| * Real.exp (-(s / 2)), hC.mono fun n hn t ht ↦ (hn t ht).trans ?_⟩
+    refine ⟨|C| * Real.exp (-(2⁻¹ * s)), hC.mono fun n hn t ht ↦ (hn t ht).trans ?_⟩
     exact mul_le_mul (le_abs_self C) (Real.exp_le_exp.2 (by linarith)) (Real.exp_pos _).le
       (abs_nonneg C)
 
@@ -114,13 +118,6 @@ private theorem EdgeBounded.const_sub {f : ℕ → ℝ → ℝ} {f₀ : ℝ → 
     exact ⟨D + C, (hC.and (eventually_map.1 hD)).mono fun n hn t ht ↦
       (norm_sub_le _ _).trans (add_le_add hn.2 (hn.1 t ht))⟩
 
-private theorem norm_apply_le (B : V →L[ℝ] W →L[ℝ] F) {v : V} {w : W} {C D t : ℝ} (hv : ‖v‖ ≤ C)
-    (hw : ‖w‖ ≤ D * Real.exp (-(t / 2))) : ‖B v w‖ ≤ ‖B‖ * C * D * Real.exp (-(t / 2)) :=
-  have hC : 0 ≤ C := (norm_nonneg v).trans hv
-  calc ‖B v w‖ ≤ ‖B‖ * ‖v‖ * ‖w‖ := B.le_opNorm₂ _ _
-    _ ≤ ‖B‖ * C * (D * Real.exp (-(t / 2))) := by gcongr
-    _ = _ := by ring
-
 /-- The integral `½ ∫ₛ^∞ (B(v₁, w₂) + B(v₂, w₁))` of a bilinear map along two pairs of curves.
 Ladder sums of Hermite functions take this form. -/
 private def edgePair (B : V →L[ℝ] W →L[ℝ] F) (v₁ v₂ : ℝ → V) (w₁ w₂ : ℝ → W) (s : ℝ) : F :=
@@ -129,23 +126,21 @@ private def edgePair (B : V →L[ℝ] W →L[ℝ] F) (v₁ v₂ : ℝ → V) (w�
 /-- Dominated convergence for `edgePair`. -/
 private theorem tendsto_edgePair (B : V →L[ℝ] W →L[ℝ] F) {f₁ f₂ : ℕ → ℝ → V} {v₁ v₂ : ℝ → V}
     {g₁ g₂ : ℕ → ℝ → W} {w₁ w₂ : ℝ → W} (hf₁ : EdgeBounded f₁ v₁ s) (hf₂ : EdgeBounded f₂ v₂ s)
-    (hg₁ : EdgeLimit g₁ w₁ s) (hg₂ : EdgeLimit g₂ w₂ s) :
-    Tendsto (fun n ↦ edgePair B (f₁ n) (f₂ n) (g₁ n) (g₂ n) s) atTop
-      (𝓝 (edgePair B v₁ v₂ w₁ w₂ s)) := by
+    (hg₁ : EdgeLimit g₁ w₁ s) (hg₂ : EdgeLimit g₂ w₂ s) : Tendsto
+    (fun n ↦ edgePair B (f₁ n) (f₂ n) (g₁ n) (g₂ n) s) atTop (𝓝 (edgePair B v₁ v₂ w₁ w₂ s)) := by
   obtain ⟨C₁, hC₁⟩ := hf₁.bound
   obtain ⟨C₂, hC₂⟩ := hf₂.bound
   obtain ⟨D₁, hD₁⟩ := hg₁.bound
   obtain ⟨D₂, hD₂⟩ := hg₂.bound
-  refine (tendsto_integral_filter_of_dominated_convergence
-    (fun t ↦ ‖B‖ * C₁ * D₂ * Real.exp (-(t / 2)) + ‖B‖ * C₂ * D₁ * Real.exp (-(t / 2)))
-    (.of_forall fun n ↦ (((B.continuous.comp (hf₁.continuous n)).clm_apply
+  refine (tendsto_integral_Ioi_of_norm_le_mul_exp (C := ‖B‖ * C₁ * D₂ + ‖B‖ * C₂ * D₁)
+    (inv_pos.2 two_pos) (.of_forall fun n ↦ (((B.continuous.comp (hf₁.continuous n)).clm_apply
       (hg₂.continuous n)).add ((B.continuous.comp (hf₂.continuous n)).clm_apply
-      (hg₁.continuous n))).aestronglyMeasurable) ?_
-    ((integrableOn_edgeMajorant _ s).add (integrableOn_edgeMajorant _ s)) ?_).const_smul _
+      (hg₁.continuous n))).aestronglyMeasurable) ?_ ?_).const_smul _
   · filter_upwards [hC₁, hC₂, hD₁, hD₂] with n h1 h2 h3 h4
-    exact ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ (norm_add_le _ _).trans
-      (add_le_add (norm_apply_le B (h1 t (le_of_lt ht)) (h4 t (le_of_lt ht)))
-        (norm_apply_le B (h2 t (le_of_lt ht)) (h3 t (le_of_lt ht))))
+    refine ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ (norm_add_le _ _).trans ?_
+    rw [add_mul, mul_assoc _ D₂, mul_assoc _ D₁]
+    exact add_le_add (B.le_of_opNorm₂_le_of_le le_rfl (h1 t (le_of_lt ht)) (h4 t (le_of_lt ht)))
+      (B.le_of_opNorm₂_le_of_le le_rfl (h2 t (le_of_lt ht)) (h3 t (le_of_lt ht)))
   · refine ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ ?_
     exact ((B.continuous₂.tendsto (v₁ t, w₂ t)).comp ((hf₁.tendsto t (le_of_lt ht)).prodMk_nhds
       (hg₂.tendsto t (le_of_lt ht)))).add ((B.continuous₂.tendsto (v₂ t, w₁ t)).comp
@@ -154,62 +149,23 @@ private theorem tendsto_edgePair (B : V →L[ℝ] W →L[ℝ] F) {f₁ f₂ : �
 /-- The tail integrals of convergent curves converge. -/
 private theorem EdgeLimit.integral_Ioi {f : ℕ → ℝ → ℝ} {f₀ : ℝ → ℝ} (hf : EdgeLimit f f₀ s)
     (hs : ∀ n, SuperexponentialDecay (f n)) :
-    EdgeLimit (fun n t ↦ ∫ x in Ioi t, f n x) (fun t ↦ ∫ x in Ioi t, f₀ x) s where
-  continuous n := (hs n).integral_Ioi.continuous
-  tendsto t ht := by
-    obtain ⟨C, hC⟩ := hf.bound
-    refine tendsto_integral_filter_of_dominated_convergence (fun x ↦ C * Real.exp (-(x / 2)))
-      (.of_forall fun n ↦ (hf.continuous n).aestronglyMeasurable) ?_
-      (integrableOn_edgeMajorant C t) (ae_restrict_of_forall_mem measurableSet_Ioi fun x hx ↦
-        hf.tendsto x (ht.trans (le_of_lt hx)))
-    exact hC.mono fun n hn ↦ ae_restrict_of_forall_mem measurableSet_Ioi fun x hx ↦
-      hn x (ht.trans (le_of_lt hx))
-  bound := by
-    obtain ⟨C, hC⟩ := hf.bound
-    refine ⟨C * 2, hC.mono fun n hn t ht ↦ ?_⟩
-    refine (norm_integral_le_of_norm_le (integrableOn_edgeMajorant C t)
-      (ae_restrict_of_forall_mem measurableSet_Ioi fun x hx ↦
-        hn x (ht.trans (le_of_lt hx)))).trans_eq ?_
-    have h (x : ℝ) : Real.exp (-(x / 2)) = Real.exp (-(1 / 2) * x) := by ring_nf
-    simp only [h]
-    rw [integral_const_mul, integral_exp_mul_Ioi (by norm_num)]
-    ring
+    EdgeLimit (fun n t ↦ ∫ x in Ioi t, f n x) (fun t ↦ ∫ x in Ioi t, f₀ x) s := by
+  obtain ⟨C, hC, hlim⟩ := hf.exists_ae
+  exact ⟨fun n ↦ (hs n).integral_Ioi.continuous, fun t ht ↦ tendsto_integral_Ioi_of_norm_le_mul_exp
+    (inv_pos.2 two_pos) (.of_forall fun n ↦ (hf.continuous n).aestronglyMeasurable)
+    (hC.mono fun n hn ↦ hn t ht) (hlim t ht), _, hC.mono fun n hn t ht ↦
+      norm_integral_Ioi_le_of_norm_le_mul_exp (inv_pos.2 two_pos) (hn t ht)⟩
 
 /-- The translates in `L²(0, ∞)` of convergent curves converge. -/
 private theorem EdgeLimit.tailTranslate {f : ℕ → ℝ → ℝ} {f₀ : ℝ → ℝ} (hf : EdgeLimit f f₀ s)
-    (hs : ∀ n, SuperexponentialDecay (f n)) (hs₀ : SuperexponentialDecay f₀) :
-    EdgeLimit (fun n ↦ tailTranslate (f n)) (tailTranslate f₀) s where
-  continuous n := (hs n).continuous_tailTranslate
-  tendsto t ht := by
-    obtain ⟨C, hC⟩ := hf.bound
-    simp only [(hs _).tailTranslate_eq_toLp]
-    rw [hs₀.tailTranslate_eq_toLp, Lp.tendsto_Lp_iff_tendsto_eLpNorm'']
-    have hb : MemLp (fun x ↦ C * Real.exp (-((x + t) / 2))) 2 (volume.restrict (Ioi 0)) := by
-      convert (memLp_exp_neg_mul_Ioi (a := 1 / 2) (by norm_num) 0 2 two_ne_zero).const_mul
-        (C * Real.exp (-(t / 2))) using 2 with x
-      rw [mul_assoc, ← Real.exp_add]
-      ring_nf
-    refine tendsto_eLpNorm_sub_of_ae_tendsto_of_eNorm_le ENNReal.ofNat_ne_top
-      (.of_forall fun n ↦ ((hs n).comp_add_const t).continuous.aestronglyMeasurable) hb.eNorm ?_
-      (ae_restrict_of_forall_mem measurableSet_Ioi fun x hx ↦
-        hf.tendsto _ (by linarith [mem_Ioi.1 hx]))
-    filter_upwards [hC] with n hn
-    refine ae_restrict_of_forall_mem measurableSet_Ioi fun x hx ↦ ?_
-    exact eNorm_le_iff_norm_le.2 ((hn _ (by linarith [mem_Ioi.1 hx])).trans (le_abs_self _))
-  bound := by
-    obtain ⟨C, hC⟩ := hf.bound
-    have hb : MemLp (fun x ↦ Real.exp (-(1 / 2) * x)) 2 (volume.restrict (Ioi (0 : ℝ))) :=
-      memLp_exp_neg_mul_Ioi (a := 1 / 2) (by norm_num) 0 2 two_ne_zero
-    refine ⟨|C| * ‖hb.toLp _‖, hC.mono fun n hn t ht ↦ ?_⟩
-    rw [mul_right_comm]
-    refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
-    filter_upwards [(hs n).coeFn_tailTranslate t, hb.coeFn_toLp, ae_restrict_mem measurableSet_Ioi]
-      with x h1 h2 hx
-    rw [h1, h2, Real.norm_eq_abs (Real.exp _), Real.abs_exp, mul_assoc, ← Real.exp_add]
-    refine (hn _ (by linarith [mem_Ioi.1 hx])).trans ?_
-    rw [show -((x + t) / 2) = -(t / 2) + -(1 / 2) * x by ring]
-    gcongr
-    exact le_abs_self C
+    (hs : ∀ n, SuperexponentialDecay (f n)) :
+    EdgeLimit (fun n ↦ tailTranslate (f n)) (tailTranslate f₀) s := by
+  obtain ⟨C, hC, hlim⟩ := hf.exists_ae
+  exact ⟨fun n ↦ (hs n).continuous_tailTranslate, fun t ht ↦
+    tendsto_tailTranslate_of_norm_le_mul_exp (inv_pos.2 two_pos)
+      (.of_forall fun n ↦ (hf.continuous n).aestronglyMeasurable) (hC.mono fun n hn ↦ hn t ht)
+      (hlim t ht), _, hC.mono fun n hn t ht ↦
+      norm_tailTranslate_le_of_norm_le_mul_exp (inv_pos.2 two_pos) (hn t ht)⟩
 
 end EdgeLimit
 
@@ -238,21 +194,18 @@ private theorem tendsto_edgeDet [CompleteSpace E] {K : ℕ → E →L[ℝ] E} {X
     (hγ : Tendsto γ atTop (𝓝 γ₀)) (hl : Tendsto l atTop (𝓝 l₀)) (hl' : Tendsto l' atTop (𝓝 l₀')) :
     Tendsto (fun n ↦ edgeDet (K n) (X n) (W n) (Z n) (J n) (a n) (p n) (q n) (γ n) (l n) (l' n))
       atTop (𝓝 (edgeDet K₀ X₀ W₀ Z₀ J₀ a₀ p₀ q₀ γ₀ l₀ l₀')) := by
-  have hρ : Tendsto (fun n ↦ (1 - K n)⁻¹ʳ) atTop (𝓝 (1 - K₀)⁻¹ʳ) := by
-    obtain ⟨u, hu⟩ := hu
-    have h := NormedRing.inverse_continuousAt u
-    rw [hu] at h
-    exact h.tendsto.comp (hK.const_sub 1)
-  have hY := hX.sub ((hl.div_const 2).smul ha)
-  have h1 := hρ.smul hW
-  have h2 := hρ.smul ((hK.smul hJ).sub (hγ.smul hZ))
-  have h3 := (ha.inner hJ (𝕜 := ℝ)).sub (hγ.mul hl')
-  exact ((((hp.neg.div_const 2).sub ((hl.mul hl').div_const 4)).sub
-    ((hY.inner h1 (𝕜 := ℝ)).div_const 2)).const_add 1 |>.mul
-      (((h3.div_const 2).add ((ha.inner h2 (𝕜 := ℝ)).div_const 2)).const_add 1)).sub
-    (((((hX.inner hJ (𝕜 := ℝ)).sub (hγ.mul hq)).div_const 2).sub ((hl.mul h3).div_const 4) |>.add
-      ((hY.inner h2 (𝕜 := ℝ)).div_const 2)).mul
-        ((hl'.div_const 2).sub ((ha.inner h1 (𝕜 := ℝ)).div_const 2)))
+  let D := (E →L[ℝ] E) × E × E × E × E × E × ℝ × ℝ × ℝ × ℝ × ℝ
+  have hρ : ContinuousAt (fun d : D ↦ (1 - d.1)⁻¹ʳ) (K₀, X₀, W₀, Z₀, J₀, a₀, p₀, q₀, γ₀, l₀, l₀') :=
+    ContinuousAt.comp (g := Ring.inverse) (hu.unit_spec ▸ NormedRing.inverse_continuousAt hu.unit)
+      (by fun_prop)
+  have h : ContinuousAt (fun (K, X, W, Z, J, a, p, q, γ, l, l') ↦ edgeDet K X W Z J a p q γ l l')
+      (K₀, X₀, W₀, Z₀, J₀, a₀, p₀, q₀, γ₀, l₀, l₀') := by
+    unfold edgeDet
+    fun_prop
+  have h' := hK.prodMk_nhds <| hX.prodMk_nhds <| hW.prodMk_nhds <| hZ.prodMk_nhds <|
+    hJ.prodMk_nhds <| ha.prodMk_nhds <| hp.prodMk_nhds <| hq.prodMk_nhds <| hγ.prodMk_nhds <|
+    hl.prodMk_nhds hl'
+  simpa only [Function.comp_def] using h.tendsto.comp h'
 
 /-- The value of the determinant when `W + Z = J` and the two resolvent expressions for `e` hold. -/
 private theorem edgeDet_eq {K : E →L[ℝ] E} (hu : IsUnit (1 - K)) {X W Z J a : E} {p q l e : ℝ}
@@ -333,10 +286,9 @@ private theorem sum_eq_edgePair [CompleteSpace F] (B : V →L[ℝ] W →L[ℝ] F
     (ha j t).continuousAt) (hO j)
   rw [Fin.sum_univ_eq_sum_range (fun k ↦ B (a k (s + b)) (a' k (s + b))),
     B.sum_apply_eq_smul_integral_Ioi_of_ladder (r := fun k ↦ c * √((k : ℝ) / 2)) (by simp)
-      (fun k _ t _ ↦ ha k t) (fun k _ t _ ↦ ha' k t)
-      (((hd _ _).integrableOn_Ioi _).add ((hd _ _).integrableOn_Ioi _))
-      (by simpa using tendsto_finsetSum (Finset.range n) fun k _ ↦ (hd k k).tendsto_zero),
-    ← integral_comp_add_right_Ioi]
+    (fun k _ t _ ↦ ha k t) (fun k _ t _ ↦ ha' k t) (((hd _ _).integrableOn_Ioi _).add
+    ((hd _ _).integrableOn_Ioi _)) (by simpa using tendsto_finsetSum (Finset.range n) fun k _ ↦
+    (hd k k).tendsto_zero), ← integral_comp_add_right_Ioi]
   simp only [edgePair, hv₁, hv₂, hw₁, hw₂, map_smul, smul_apply, smul_smul, ← smul_add]
   rw [integral_smul, smul_smul, ← sq, hκ, inv_mul_cancel_left₀ two_ne_zero]
 
@@ -353,14 +305,12 @@ private def edgeOperator (f g : ℝ → ℝ) (s : ℝ) :=
 `(s, ∞)`. In the edge scaling, `f` and `g` are the Hermite functions of index `n` and `n - 1`. -/
 private def edgeDetOf (f g : ℝ → ℝ) (γ s : ℝ) : ℝ :=
   edgeDet (edgeOperator f g s) (edgePair (.lsmul ℝ ℝ) g f (tailTranslate g) (tailTranslate f) s)
-    (edgePair (.lsmul ℝ ℝ) (fun t ↦ -∫ x in Ioi t, g x) (fun t ↦ 2 * γ - ∫ x in Ioi t, f x)
-      (tailTranslate g) (tailTranslate f) s)
-    (edgePair (.lsmul ℝ ℝ) (fun t ↦ ∫ x in Ioi t, g x) (fun t ↦ ∫ x in Ioi t, f x)
-      (tailTranslate g) (tailTranslate f) s)
-    (tailTranslate (fun t ↦ ∫ x in Ioi t, f x) s) (tailTranslate g s)
-    (edgePair (.mul ℝ ℝ) (fun t ↦ -∫ x in Ioi t, g x) (fun t ↦ 2 * γ - ∫ x in Ioi t, f x) g f s)
-    (edgePair (.mul ℝ ℝ) (fun t ↦ ∫ x in Ioi t, g x) (fun t ↦ ∫ x in Ioi t, f x) g f s)
-    γ (∫ x in Ioi s, f x) (∫ x in Ioi s, g x)
+      (edgePair (.lsmul ℝ ℝ) (fun t ↦ -∫ x in Ioi t, g x) (fun t ↦ 2 * γ - ∫ x in Ioi t, f x)
+      (tailTranslate g) (tailTranslate f) s) (edgePair (.lsmul ℝ ℝ) (fun t ↦ ∫ x in Ioi t, g x)
+      (fun t ↦ ∫ x in Ioi t, f x) (tailTranslate g) (tailTranslate f) s) (tailTranslate (fun t ↦
+      ∫ x in Ioi t, f x) s) (tailTranslate g s) (edgePair (.mul ℝ ℝ) (fun t ↦ -∫ x in Ioi t, g x)
+      (fun t ↦ 2 * γ - ∫ x in Ioi t, f x) g f s) (edgePair (.mul ℝ ℝ) (fun t ↦ ∫ x in Ioi t, g x)
+      (fun t ↦ ∫ x in Ioi t, f x) g f s) γ (∫ x in Ioi s, f x) (∫ x in Ioi s, g x)
 
 section FiniteSize
 
@@ -471,8 +421,7 @@ private theorem edgePair_eq_integral {V W F : Type*} [NormedAddCommGroup V] [Nor
   simp only [edgePair, ← add_apply, ← map_add, h, map_smul, smul_apply]
   rw [integral_smul, inv_smul_smul₀ two_ne_zero]
 
-private theorem edgeOperator_airyAi (s : ℝ) :
-    edgeOperator Real.airyAi Real.airyAi s = airyGram s :=
+private theorem edgeOperator_airyAi (s : ℝ) : edgeOperator Real.airyAi Real.airyAi s = airyGram s :=
   (edgePair_eq_integral _ _ (fun _ ↦ (two_smul ℝ _).symm) _ s).trans (airyGram_def s).symm
 
 private theorem edgeDetOf_airyAi (s : ℝ) :
@@ -485,11 +434,10 @@ private theorem edgeDetOf_airyAi (s : ℝ) :
     rw [smul_eq_mul]
     ring
   rw [edgeDetOf, edgeOperator_airyAi]
-  simp only [edgePair_eq_integral _ _ hA,
-    edgePair_eq_integral _ _ fun t ↦ (two_smul ℝ (Real.airyAi t)).symm,
-    edgePair_eq_integral _ _ fun t ↦ (two_smul ℝ (∫ x in Ioi t, Real.airyAi x)).symm,
-    ContinuousLinearMap.lsmul_apply, ContinuousLinearMap.mul_apply', ← airySource_def,
-    ← airyPrimitiveSource_def]
+  simp only [edgePair_eq_integral _ _ hA, edgePair_eq_integral _ _ fun t ↦
+    (two_smul ℝ (Real.airyAi t)).symm, edgePair_eq_integral _ _ fun t ↦
+    (two_smul ℝ (∫ x in Ioi t, Real.airyAi x)).symm, ContinuousLinearMap.lsmul_apply,
+    ContinuousLinearMap.mul_apply', ← airySource_def, ← airyPrimitiveSource_def]
   refine edgeDet_eq (isUnit_one_sub_airyGram s) ?_ ?_
     (exp_neg_integral_hastingsMcLeod_eq_add_inner s)
     (exp_neg_integral_hastingsMcLeod_eq_sub_inner s)
@@ -586,30 +534,27 @@ private theorem edgeLimit_edgeHermiteFunction (s : ℝ) :
     (tendsto_id.const_mul_atTop' two_pos).comp (tendsto_add_atTop_nat 1)
   have hp (t : ℝ) := hN.prodMk (tendsto_const_nhds (x := t))
   obtain ⟨C, N, hC⟩ := exists_abs_edgeHermiteFunction_le s
+  simp only [div_eq_inv_mul] at hC
   have hC' := hN.eventually (eventually_ge_atTop N)
-  exact ⟨⟨fun _ ↦ continuous_edgeHermiteFunction _ _,
-      fun t _ ↦ (tendsto_edgeHermiteFunction_self t).comp (hp t),
-      C, hC'.mono fun k hk t ht ↦ (hC _ hk t ht).1⟩,
-    ⟨fun _ ↦ continuous_edgeHermiteFunction _ _,
-      fun t _ ↦ (tendsto_edgeHermiteFunction_pred t).comp (hp t),
-      C, hC'.mono fun k hk t ht ↦ (hC _ hk t ht).2⟩⟩
+  exact ⟨⟨fun _ ↦ continuous_edgeHermiteFunction _ _, fun t _ ↦ (tendsto_edgeHermiteFunction_self
+    t).comp (hp t), C, hC'.mono fun k hk t ht ↦ (hC _ hk t ht).1⟩, ⟨fun _ ↦
+    continuous_edgeHermiteFunction _ _, fun t _ ↦ (tendsto_edgeHermiteFunction_pred t).comp
+    (hp t), C, hC'.mono fun k hk t ht ↦ (hC _ hk t ht).2⟩⟩
 
 private theorem tendsto_edgeDetOf_edgeHermiteFunction (s : ℝ) :
     let f (k : ℕ) := edgeHermiteFunction (2 * (k + 1)) (2 * (k + 1))
     let g (k : ℕ) := edgeHermiteFunction (2 * (k + 1) - 1) (2 * (k + 1))
-    (∀ᶠ k in atTop, IsUnit (1 - edgeOperator (f k) (g k) s)) ∧
-      Tendsto (fun k ↦ edgeDetOf (f k) (g k) ((∫ x, f k x) / 2) s) atTop
-        (𝓝 (edgeDetOf Real.airyAi Real.airyAi 1 s)) := by
+    (∀ᶠ k in atTop, IsUnit (1 - edgeOperator (f k) (g k) s)) ∧ Tendsto (fun k ↦ edgeDetOf (f k)
+        (g k) ((∫ x, f k x) / 2) s) atTop (𝓝 (edgeDetOf Real.airyAi Real.airyAi 1 s)) := by
   intro f g
   obtain ⟨hf, hg⟩ := edgeLimit_edgeHermiteFunction s
-  have hAi := superexponentialDecay_airyAi
   have hsf (k : ℕ) := superexponentialDecay_edgeHermiteFunction (2 * (k + 1)) (2 * (k + 1))
   have hsg (k : ℕ) := superexponentialDecay_edgeHermiteFunction (2 * (k + 1) - 1) (2 * (k + 1))
-  have hfT := hf.tailTranslate hsf hAi
-  have hgT := hg.tailTranslate hsg hAi
+  have hfT := hf.tailTranslate hsf
+  have hgT := hg.tailTranslate hsg
   have hfL := hf.integral_Ioi hsf
   have hgL := hg.integral_Ioi hsg
-  have hfJ := hfL.tailTranslate (fun k ↦ (hsf k).integral_Ioi) hAi.integral_Ioi
+  have hfJ := hfL.tailTranslate fun k ↦ (hsf k).integral_Ioi
   have hγ : Tendsto (fun k ↦ (∫ x, f k x) / 2) atTop (𝓝 1) := by
     have h := (tendsto_rpow_mul_integral_hermiteFunction.comp (tendsto_add_atTop_nat 1)).div_const 2
     rw [div_self two_ne_zero] at h
@@ -625,9 +570,8 @@ private theorem tendsto_edgeDetOf_edgeHermiteFunction (s : ℝ) :
     edgeOperator_airyAi s ▸ isUnit_one_sub_airyGram s
   refine ⟨(hK.const_sub 1).eventually (Units.isOpen.mem_nhds hu), ?_⟩
   exact tendsto_edgeDet hu hK (tendsto_edgePair _ hg.edgeBounded hf.edgeBounded hgT hfT)
-    (tendsto_edgePair _ hgA hfA hgT hfT)
-    (tendsto_edgePair _ hgL.edgeBounded hfL.edgeBounded hgT hfT) (hfJ.tendsto s le_rfl)
-    (hgT.tendsto s le_rfl) (tendsto_edgePair _ hgA hfA hg hf)
+    (tendsto_edgePair _ hgA hfA hgT hfT) (tendsto_edgePair _ hgL.edgeBounded hfL.edgeBounded hgT
+    hfT) (hfJ.tendsto s le_rfl) (hgT.tendsto s le_rfl) (tendsto_edgePair _ hgA hfA hg hf)
     (tendsto_edgePair _ hgL.edgeBounded hfL.edgeBounded hg hf) hγ (hfL.tendsto s le_rfl)
     (hgL.tendsto s le_rfl)
 

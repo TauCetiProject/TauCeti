@@ -566,9 +566,8 @@ def edgeHermiteFunction (m n : ℕ) (σ : ℝ) : ℝ :=
     hermiteFunction m (√(2 * n) + σ / (√2 * (n : ℝ) ^ ((1 : ℝ) / 6)))
 
 /-- The defining formula of `TauCeti.edgeHermiteFunction`. -/
-theorem edgeHermiteFunction_def (m n : ℕ) (σ : ℝ) : edgeHermiteFunction m n σ =
-    2 ^ (-(1 / 4 : ℝ)) * (n : ℝ) ^ ((1 : ℝ) / 12) *
-      hermiteFunction m (√(2 * n) + σ / (√2 * (n : ℝ) ^ ((1 : ℝ) / 6))) :=
+theorem edgeHermiteFunction_def (m n : ℕ) (σ : ℝ) : edgeHermiteFunction m n σ = 2 ^ (-(1 / 4 : ℝ)) *
+    (n : ℝ) ^ ((1 : ℝ) / 12) * hermiteFunction m (√(2 * n) + σ / (√2 * (n : ℝ) ^ ((1 : ℝ) / 6))) :=
   (rfl)
 
 /-- The edge-rescaled Hermite functions are continuous. -/
@@ -592,9 +591,8 @@ private theorem edgeX_div_sqrt_two {n : ℕ} (hn : n ≠ 0) (σ : ℝ) :
 
 /-- **The soft-edge limit of the Hermite functions**, jointly in the edge variable: as `n → ∞`
 and `σ → σ₀`, `2^{-1/4} n^{1/12} ψₙ(√(2n) + σ / (√2 n^{1/6})) → Ai(σ₀)`. -/
-theorem tendsto_edgeHermiteFunction_self (σ₀ : ℝ) :
-    Tendsto (fun p : ℕ × ℝ => edgeHermiteFunction p.1 p.1 p.2) (atTop ×ˢ 𝓝 σ₀)
-      (𝓝 (Real.airyAi σ₀)) := by
+theorem tendsto_edgeHermiteFunction_self (σ₀ : ℝ) : Tendsto
+    (fun p : ℕ × ℝ => edgeHermiteFunction p.1 p.1 p.2) (atTop ×ˢ 𝓝 σ₀) (𝓝 (Real.airyAi σ₀)) := by
   have hC := ((Complex.continuous_ofReal.tendsto _).comp (tendsto_edgePref σ₀)).mul
     (tendsto_integral_edgeG σ₀)
   rw [edge_airy] at hC
@@ -891,8 +889,7 @@ private theorem abs_edgeHermiteFunction_succ_le {m : ℕ} (hm : m ≠ 0) {C₀ s
   have hratio : ((m + 1 : ℝ) / m) ^ ((1 : ℝ) / 12) ≤ 2 :=
     (Real.rpow_le_self_of_one_le ((le_div_iff₀ hm0).2 (by linarith)) (by norm_num)).trans
       ((div_le_iff₀ hm0).2 (by linarith))
-  obtain ⟨hge, hu⟩ : min s 0 ≤ edgeShift m (m + 1) t ∧
-      -edgeShift m (m + 1) t ≤ |s| - t / 2 := by
+  obtain ⟨hge, hu⟩ : min s 0 ≤ edgeShift m (m + 1) t ∧ -edgeShift m (m + 1) t ≤ |s| - t / 2 := by
     rcases le_or_gt 0 t with h | h
     · have := mul_le_mul_of_nonneg_left hq2 h
       exact ⟨(min_le_right _ _).trans (by linarith), by linarith [abs_nonneg s]⟩
@@ -911,9 +908,8 @@ theorem exists_abs_edgeHermiteFunction_le (s : ℝ) :
       |edgeHermiteFunction (n - 1) n t| ≤ C * Real.exp (-(t / 2)) := by
   obtain ⟨C₀, N₀, h₀⟩ := exists_abs_edgeHermiteFunction_self_le (min s 0)
   refine ⟨2 * |C₀| * Real.exp |s|, N₀ + 2, fun n hn t ht => ⟨?_, ?_⟩⟩
-  · refine (h₀ n (by omega) t ((min_le_left _ _).trans ht)).trans
-      ((mul_exp_neg_le (C₀ := C₀) (s := s) (t := t) (u := t)
-        (by linarith [abs_nonneg s, (neg_abs_le s).trans ht])).trans ?_)
+  · refine (h₀ n (by omega) t ((min_le_left _ _).trans ht)).trans ((mul_exp_neg_le (C₀ := C₀)
+      (s := s) (t := t) (u := t) (by linarith [abs_nonneg s, (neg_abs_le s).trans ht])).trans ?_)
     have : 0 ≤ |C₀| * Real.exp |s| * Real.exp (-(t / 2)) := by positivity
     nlinarith
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩

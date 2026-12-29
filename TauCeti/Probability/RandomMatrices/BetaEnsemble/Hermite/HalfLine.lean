@@ -79,10 +79,9 @@ private def lastCoeff (c : ℝ) (k : Fin (2 * m)) : ℝ :=
 
 /-- The projection of `φ'ₖ` onto the first `2m` dilated Hermite functions is `φ'ₖ`, except for the
 last one, where it is `φ'ₖ + c √m φ₂ₘ`. -/
-private theorem sum_mul_ladderMatrix (c : ℝ) (k : Fin (2 * m)) (x : ℝ) :
-    ∑ j : Fin (2 * m), dilatedHermiteFunction c j x * ladderMatrix c m j k =
-      deriv (dilatedHermiteFunction c k) x +
-        lastCoeff c k * dilatedHermiteFunction c (2 * m) x := by
+private theorem sum_mul_ladderMatrix (c : ℝ) (k : Fin (2 * m)) (x : ℝ) : ∑ j : Fin (2 * m),
+    dilatedHermiteFunction c j x * ladderMatrix c m j k = deriv (dilatedHermiteFunction c k) x +
+    lastCoeff c k * dilatedHermiteFunction c (2 * m) x := by
   -- The row lemmas for Jacobi matrices take the vector extended by zero.
   set w : ℕ → ℝ := fun j ↦ if j < 2 * m then dilatedHermiteFunction c j x else 0 with hw
   have hv : (fun j : Fin (2 * m) ↦ dilatedHermiteFunction c j x) = fun j : Fin (2 * m) ↦ w j :=
@@ -129,23 +128,20 @@ private def skewGram (c : ℝ) (m : ℕ) (B : Set ℝ) : Matrix (Fin (2 * m)) (F
   of fun i j ↦ ∫ p : ℝ × ℝ, dilatedHermiteFunction c i p.1 * ((SignType.sign (p.1 - p.2) : ℝ) / 2) *
     dilatedHermiteFunction c j p.2 ∂(volume.restrict B).prod (volume.restrict B)
 
-private theorem integrable_skewGram (c : ℝ) (B : Set ℝ) (i j : ℕ) :
-    Integrable (fun p : ℝ × ℝ ↦ dilatedHermiteFunction c i p.1 *
-      ((SignType.sign (p.1 - p.2) : ℝ) / 2) * dilatedHermiteFunction c j p.2)
-      ((volume.restrict B).prod (volume.restrict B)) := by
+private theorem integrable_skewGram (c : ℝ) (B : Set ℝ) (i j : ℕ) : Integrable
+    (fun p : ℝ × ℝ ↦ dilatedHermiteFunction c i p.1 * ((SignType.sign (p.1 - p.2) : ℝ) / 2) *
+    dilatedHermiteFunction c j p.2) ((volume.restrict B).prod (volume.restrict B)) := by
   refine ((((integrable_dilatedHermiteFunction c i).restrict (s := B)).mul_prod
-    ((integrable_dilatedHermiteFunction c j).restrict (s := B))).bdd_mul
-    (c := 1 / 2) measurable_sign_sub_div_two.aestronglyMeasurable
-      (.of_forall fun p ↦ by simpa only [Real.norm_eq_abs] using abs_sign_div_two_le _)).congr
-    (.of_forall fun p ↦ ?_)
+    ((integrable_dilatedHermiteFunction c j).restrict (s := B))).bdd_mul (c := 1 / 2)
+    measurable_sign_sub_div_two.aestronglyMeasurable (.of_forall fun p ↦
+    by simpa only [Real.norm_eq_abs] using abs_sign_div_two_le _)).congr (.of_forall fun p ↦ ?_)
   ring
 
 /-- The product of the skew Gram matrix with the matrix of the derivative. -/
 private theorem skewGram_mul_ladderMatrix (c : ℝ) (B : Set ℝ) (i k : Fin (2 * m)) :
     (skewGram c m B * ladderMatrix c m) i k = ∫ x in B, dilatedHermiteFunction c i x *
-      ((∫ y in Iic x ∩ B, ∑ j : Fin (2 * m), dilatedHermiteFunction c j y * ladderMatrix c m j k) -
-        (∫ y in B, ∑ j : Fin (2 * m), dilatedHermiteFunction c j y *
-          ladderMatrix c m j k) / 2) := by
+    ((∫ y in Iic x ∩ B, ∑ j : Fin (2 * m), dilatedHermiteFunction c j y * ladderMatrix c m j k) -
+    (∫ y in B, ∑ j : Fin (2 * m), dilatedHermiteFunction c j y * ladderMatrix c m j k) / 2) := by
   simp only [← (integrable_sum_mul_ladderMatrix c k).integrableOn.setIntegral_sign_sub_div_two_mul]
   have hj (j : Fin (2 * m)) := (integrable_skewGram c B i j).mul_const (ladderMatrix c m j k)
   have h1 := integral_finsetSum Finset.univ fun j _ ↦ hj j
@@ -183,9 +179,8 @@ private theorem skewGram_mul_ladderMatrix_apply (c : ℝ) {B : Set ℝ} (hB : Is
     (memLp_two_dilatedHermiteFunction c k)).restrict (s := B)
   have h2 := (((hi i).mul_setIntegral_Iic (hi (2 * m))).const_mul (lastCoeff c k)).restrict (s := B)
   rw [skewGram_mul_ladderMatrix, ← integral_const_mul, ← integral_mul_const]
-  refine Eq.trans (setIntegral_congr_fun hB.ordConnected.measurableSet fun x hx ↦ ?_)
-    ((integral_sub (h1.add h2) ((hi i).restrict.mul_const _)).trans
-      (congrArg (· - _) (integral_add h1 h2)))
+  refine Eq.trans (setIntegral_congr_fun hB.ordConnected.measurableSet fun x hx ↦ ?_) ((integral_sub
+    (h1.add h2) ((hi i).restrict.mul_const _)).trans (congrArg (· - _) (integral_add h1 h2)))
   simp only [inter_eq_left.2 (hB.Iic_subset hx), setIntegral_Iic_sum_mul_ladderMatrix, Pi.add_apply,
     Pi.mul_apply]
   ring
@@ -247,11 +242,10 @@ theorem halfLineLeft_apply_zero (c τ : ℝ) (m : ℕ) (i : Fin (2 * m)) :
 
 /-- The second column of the left factor. -/
 @[simp]
-theorem halfLineLeft_apply_one (c τ : ℝ) (m : ℕ) (i : Fin (2 * m)) : halfLineLeft c τ m i 1 =
-    c * √m * (⟪tailTranslate (dilatedHermiteFunction c i) τ,
-      tailTranslate (fun x ↦ ∫ y in Ioi x, dilatedHermiteFunction c (2 * m) y) τ⟫ -
-        (∫ x, dilatedHermiteFunction c (2 * m) x) / 2 *
-          ∫ x in Ioi τ, dilatedHermiteFunction c i x) := (rfl)
+theorem halfLineLeft_apply_one (c τ : ℝ) (m : ℕ) (i : Fin (2 * m)) : halfLineLeft c τ m i 1 = c *
+    √m * (⟪tailTranslate (dilatedHermiteFunction c i) τ, tailTranslate (fun x ↦ ∫ y in Ioi x,
+    dilatedHermiteFunction c (2 * m) y) τ⟫ - (∫ x, dilatedHermiteFunction c (2 * m) x) / 2 *
+    ∫ x in Ioi τ, dilatedHermiteFunction c i x) := (rfl)
 
 /-- The right factor of the perturbation. Its columns are the values `φₖ(τ)`, corrected by
 `-c √m ∫_τ^∞ φ₂ₘ` in the last row, and the last basis vector. -/
@@ -313,18 +307,16 @@ private theorem one_sub_gram_add_eq (hc : 0 < c) (τ : ℝ) :
 
 /-- For a constant `κ`, the probability that all particles of the ensemble of size `2m` lie in `B`
 is `κ` times the Pfaffian of the skew Gram matrix of `B`, by de Bruijn's formula. -/
-private theorem exists_measureReal_forall_mem_eq (m : ℕ) :
-    ∃ κ : ℝ, ∀ B : Set ℝ, MeasurableSet B →
-      (hermiteBetaEnsemble 1 (2 * m)).real {x | ∀ i, x i ∈ B} =
-        κ * (skewGram √((2 * m : ℕ) / 2) m B).pfaffian := by
+private theorem exists_measureReal_forall_mem_eq (m : ℕ) : ∃ κ : ℝ, ∀ B : Set ℝ, MeasurableSet B →
+    (hermiteBetaEnsemble 1 (2 * m)).real {x | ∀ i, x i ∈ B} = κ *
+    (skewGram √((2 * m : ℕ) / 2) m B).pfaffian := by
   obtain ⟨a, ha⟩ := exists_kernelPfaffian_skewHermiteKernel_eq √((2 * m : ℕ) / 2) m
   have hf : ((2 * m).factorial : ℝ) ≠ 0 := by exact_mod_cast (2 * m).factorial_ne_zero
   refine ⟨a / (-1 / 2) ^ m, fun B hB ↦ ?_⟩
   have hq : (-1 / 2 : ℝ) ^ m ≠ 0 := pow_ne_zero _ (by norm_num)
-  have hpdf (x : Fin (2 * m) → ℝ) : hermiteBetaPDFReal 1 (2 * m) x =
-      ((2 * m).factorial : ℝ)⁻¹ * (a / (-1 / 2) ^ m) *
-        ((of fun i j : Fin (2 * m) ↦ dilatedHermiteFunction √((2 * m : ℕ) / 2) i (x j)).det *
-          (of fun i j ↦ (SignType.sign (x i - x j) : ℝ) / 2).pfaffian) := by
+  have hpdf (x : Fin (2 * m) → ℝ) : hermiteBetaPDFReal 1 (2 * m) x = ((2 * m).factorial : ℝ)⁻¹ *
+      (a / (-1 / 2) ^ m) * ((of fun i j : Fin (2 * m) ↦ dilatedHermiteFunction √((2 * m : ℕ) / 2) i
+      (x j)).det * (of fun i j ↦ (SignType.sign (x i - x j) : ℝ) / 2).pfaffian) := by
     have h := ha x
     rw [← goeKernel_def, kernelPfaffian_goeKernel] at h
     rw [(eq_inv_mul_iff_mul_eq₀ hf).2 h, pfaffian_of_sign_sub_div_two,
@@ -335,11 +327,9 @@ private theorem exists_measureReal_forall_mem_eq (m : ℕ) :
     ext x
     simp
   rw [hermiteBetaEnsemble_def, funext (hermiteBetaPDF_def 1 (2 * m)), hset,
-    TauCeti.MeasureTheory.measureReal_withDensity_ofReal
-      (.of_forall fun x ↦ hermiteBetaPDFReal_nonneg 1 _ x)
-      (MeasurableSet.univ_pi fun _ ↦ hB).nullMeasurableSet
-      (measurable_hermiteBetaPDFReal 1 _).aemeasurable, volume_pi,
-    Measure.restrict_pi_pi]
+    TauCeti.MeasureTheory.measureReal_withDensity_ofReal (.of_forall fun x ↦
+    hermiteBetaPDFReal_nonneg 1 _ x) (MeasurableSet.univ_pi fun _ ↦ hB).nullMeasurableSet
+    (measurable_hermiteBetaPDFReal 1 _).aemeasurable, volume_pi, Measure.restrict_pi_pi]
   simp only [hpdf]
   rw [integral_const_mul, integral_det_mul_pfaffian (fun x y ↦ sign_sub_div_two_swap x y)
     fun i j _ ↦ integrable_skewGram _ B i j, skewGram, mul_comm _ (a / _), mul_assoc,
@@ -378,10 +368,9 @@ theorem sq_measureReal_hermiteBetaEnsemble_one_forall_le (hc : 0 < c) {t : ℝ} 
     rw [← pfaffian_skewGram_sq] at h2
     linear_combination (-(κ ^ 2)) * h2 - (ladderMatrix √(m : ℝ) m).det *
       (1 + κ * (skewGram √(m : ℝ) m univ).pfaffian) * h1
-  rw [one_sub_gram_add_eq hc, skewGram_mul_ladderMatrix_eq hc, LinearOrderedField.smul_Iic hc,
-    ← h, ← LinearOrderedField.smul_Iic hs,
-    ← skewGram_mul_ladderMatrix_eq hs, det_mul, ← pfaffian_skewGram_sq, ← h3, ← mul_pow,
-    mul_comm _ κ, ← hκ _ measurableSet_Iic]
+  rw [one_sub_gram_add_eq hc, skewGram_mul_ladderMatrix_eq hc, LinearOrderedField.smul_Iic hc, ← h,
+    ← LinearOrderedField.smul_Iic hs, ← skewGram_mul_ladderMatrix_eq hs, det_mul,
+    ← pfaffian_skewGram_sq, ← h3, ← mul_pow, mul_comm _ κ, ← hκ _ measurableSet_Iic]
   rfl
 
 end TauCeti.Probability

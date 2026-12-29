@@ -80,6 +80,9 @@ noncomputable section
 open MeasureTheory ProbabilityTheory Filter Set selfAdjoint
 open scoped Topology
 
+variable {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)] {P : ∀ n, Measure (Ω n)}
+  {G : ∀ n : ℕ, Ω n → Fin (n + 1) × Fin (n + 1) → ℝ}
+
 namespace TauCeti
 
 /-! ### The distribution function `F₁` -/
@@ -161,9 +164,8 @@ private theorem monotone_edgeDistribution (N : ℕ) : Monotone (edgeDistribution
   fun _ _ h ↦ measureReal_mono fun _ hg ↦ le_trans hg h
 
 /-- `N^{2/3} (λ - 2) ≤ s` is the event `√N λ ≤ 2 √N + N^{-1/6} s`. -/
-private theorem edge_le_iff {N : ℕ} (hN : N ≠ 0) (l s : ℝ) :
-    (N : ℝ) ^ (2 / 3 : ℝ) * (l - 2) ≤ s ↔
-      √(N : ℝ) * l ≤ 2 * √(N : ℝ) + ((N : ℝ) ^ (1 / 6 : ℝ))⁻¹ * s := by
+private theorem edge_le_iff {N : ℕ} (hN : N ≠ 0) (l s : ℝ) : (N : ℝ) ^ (2 / 3 : ℝ) * (l - 2) ≤ s ↔
+    √(N : ℝ) * l ≤ 2 * √(N : ℝ) + ((N : ℝ) ^ (1 / 6 : ℝ))⁻¹ * s := by
   have hN' : (0 : ℝ) < N := by positivity
   have h6 : 0 < (N : ℝ) ^ (1 / 6 : ℝ) := by positivity
   have h : (N : ℝ) ^ (2 / 3 : ℝ) = (N : ℝ) ^ (1 / 6 : ℝ) * √(N : ℝ) := by
@@ -188,21 +190,13 @@ private theorem edgeDistribution_le {M N : ℕ} (hM : M ≠ 0) (hMN : M ≤ N) (
   exact ⟨key _, key _⟩
 
 /-- The distribution function in terms of the Hermite beta ensemble. -/
-private theorem edgeDistribution_eq {N : ℕ} (hN : N ≠ 0) (s : ℝ) :
-    edgeDistribution N s = (hermiteBetaEnsemble 1 N).real
-      {x | ∀ i, (N : ℝ) ^ (2 / 3 : ℝ) * (x i - 2) ≤ s} := by
+private theorem edgeDistribution_eq {N : ℕ} (hN : N ≠ 0) (s : ℝ) : edgeDistribution N s =
+    (hermiteBetaEnsemble 1 N).real {x | ∀ i, (N : ℝ) ^ (2 / 3 : ℝ) * (x i - 2) ≤ s} := by
   have : NeZero N := ⟨hN⟩
   have hc : 0 < (N : ℝ) ^ (2 / 3 : ℝ) := by positivity
-  have hS : Measurable fun x : Fin N → ℝ ↦ ⨆ i, x i := .iSup measurable_pi_apply
-  have ht : MeasurableSet {x : ℝ | (N : ℝ) ^ (2 / 3 : ℝ) * (x - 2) ≤ s} :=
-    measurableSet_le (by fun_prop) measurable_const
-  have h := (hasLaw_iSup_eigenvalues_gaussianEnsemble (.inl rfl)
-    (HasLaw.id (μ := Measure.pi fun _ : Fin N × Fin N ↦ gaussianReal 0 1))).measureReal_eq
-      (p := fun x ↦ (N : ℝ) ^ (2 / 3 : ℝ) * (x - 2) ≤ s) ht
-  rw [betaGasMeasure_quadratic_eq_hermite, Nat.cast_one, map_measureReal_apply hS ht] at h
-  refine Eq.trans h (congrArg _ (Set.ext fun x ↦ ?_))
-  simp only [mem_preimage, mem_ofPred_eq, ← le_div_iff₀' hc, sub_le_iff_le_add]
-  exact ciSup_le_iff (Finite.bddAbove_range _)
+  simp only [edgeDistribution, ← le_div_iff₀' hc, sub_le_iff_le_add]
+  simpa only [Nat.cast_one] using
+    HasLaw.id.measureReal_iSup_eigenvalues_gaussianEnsemble_le (.inl rfl) _
 
 /-- The limit along the even sizes, from the limit of the squares. -/
 private theorem tendsto_edgeDistribution_even (s : ℝ) :
@@ -228,9 +222,8 @@ private theorem tendsto_edgeDistribution_odd (s : ℝ) :
   have hx (a : ℕ) : Tendsto (fun k : ℕ ↦ (((2 * k + a : ℕ) : ℝ), s)) atTop (atTop ×ˢ 𝓝 s) :=
     (tendsto_natCast_atTop_atTop.comp (tendsto_atTop_mono
       (fun k ↦ by simp only [id]; omega) tendsto_id)).prodMk tendsto_const_nhds
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le
-    ((tendsto_edgeDistribution_even_of_tendsto
-      ((tendsto_edgeShift_add_one_left s).comp (hx 1))).comp (tendsto_add_atTop_nat 1))
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le ((tendsto_edgeDistribution_even_of_tendsto
+    ((tendsto_edgeShift_add_one_left s).comp (hx 1))).comp (tendsto_add_atTop_nat 1))
     (tendsto_edgeDistribution_even_of_tendsto ((tendsto_edgeShift_add_one s).comp (hx 2)))
     (fun k ↦ ?_) fun k ↦ ?_
   · have h := (edgeDistribution_le (2 * (k + 1)).succ_ne_zero (Nat.le_succ _) s).2
@@ -248,9 +241,8 @@ private theorem tendsto_edgeDistribution (s : ℝ) :
 Anderson–Guionnet–Zeitouni, Theorem 3.1.7). The probability that every eigenvalue `λᵢ` of the GOE
 of size `N = n + 1` satisfies `N^{2/3} (λᵢ - 2) ≤ s` tends to `F₁(s)`. -/
 theorem tendsto_measureReal_goeMeasure_forall_mul_sub_orderedEigenvalues_le_tracyWidomOne (s : ℝ) :
-    Tendsto (fun n : ℕ ↦ (goeMeasure (n + 1)).real
-      {H | ∀ i, ((n : ℝ) + 1) ^ (2 / 3 : ℝ) * (orderedEigenvalues H i - 2) ≤ s})
-      atTop (𝓝 (tracyWidomOne s)) := by
+    Tendsto (fun n : ℕ ↦ (goeMeasure (n + 1)).real {H | ∀ i, ((n : ℝ) + 1) ^ (2 / 3 : ℝ) *
+    (orderedEigenvalues H i - 2) ≤ s}) atTop (𝓝 (tracyWidomOne s)) := by
   refine (tendsto_edgeDistribution s).congr fun n ↦ ?_
   have hc : 0 < ((n : ℝ) + 1) ^ (2 / 3 : ℝ) := by positivity
   rw [edgeDistribution_eq n.succ_ne_zero, Nat.cast_succ]
@@ -263,13 +255,10 @@ theorem tendsto_measureReal_goeMeasure_forall_mul_sub_orderedEigenvalues_le_trac
   exact congrArg ENNReal.toReal h.symm
 
 /-- **The Tracy–Widom limit of the largest GOE eigenvalue, in Gaussian coordinates** (Tracy–Widom;
-Anderson–Guionnet–Zeitouni, Theorem 3.1.7). Let `G n`, on a probability space `Ω n` that may
-depend on `n`, have independent standard Gaussian coordinates, so that
-`gaussianEnsemble 1 (n + 1) (G n)` is a GOE matrix of size `N = n + 1`. Then
-`P(N^{2/3} (λ_max - 2) ≤ s) → F₁(s)` for every `s`. -/
+Anderson–Guionnet–Zeitouni, Theorem 3.1.7). Let `G n`, on a probability space `Ω n` that may depend
+on `n`, have independent standard Gaussian coordinates, so that `gaussianEnsemble 1 (n + 1) (G n)`
+is a GOE matrix of size `N = n + 1`. Then `P(N^{2/3} (λ_max - 2) ≤ s) → F₁(s)` for every `s`. -/
 theorem tendsto_measureReal_mul_iSup_eigenvalues_gaussianEnsemble_sub_le_tracyWidomOne
-    {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)] {P : ∀ n, Measure (Ω n)}
-    {G : ∀ n : ℕ, Ω n → Fin (n + 1) × Fin (n + 1) → ℝ}
     (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) (P n)) (s : ℝ) :
     Tendsto (fun n : ℕ ↦ (P n).real {ω | ((n : ℝ) + 1) ^ (2 / 3 : ℝ) *
         ((⨆ i, (isHermitian_gaussianEnsemble 1 (n + 1) (G n ω)).eigenvalues i) - 2) ≤ s})
@@ -285,16 +274,13 @@ equation** (Anderson–Guionnet–Zeitouni, Theorem 3.1.7). Let `q` solve `q'' =
 `P(N^{2/3} (λ_max - 2) ≤ s) → √F₂(s) exp(-½ ∫ₛ^∞ q(x) dx)`. Such a `q` is the Hastings–McLeod
 function (`TauCeti.eqOn_hastingsMcLeod`). -/
 theorem tendsto_measureReal_mul_iSup_eigenvalues_gaussianEnsemble_sub_le_of_painleveII
-    {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)] {P : ∀ n, Measure (Ω n)}
-    {G : ∀ n : ℕ, Ω n → Fin (n + 1) × Fin (n + 1) → ℝ}
     (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) (P n)) {q : ℝ → ℝ}
     (hq : ContDiff ℝ 2 q) (hPII : ∀ x, deriv (deriv q) x = x * q x + 2 * q x ^ 3)
     (hAi : Tendsto (fun x ↦ q x / Real.airyAi x) atTop (𝓝 1)) (s : ℝ) :
     Tendsto (fun n : ℕ ↦ (P n).real {ω | ((n : ℝ) + 1) ^ (2 / 3 : ℝ) *
         ((⨆ i, (isHermitian_gaussianEnsemble 1 (n + 1) (G n ω)).eigenvalues i) - 2) ≤ s})
       atTop (𝓝 (√(tracyWidomTwo s) * Real.exp (-(1 / 2) * ∫ x in Ioi s, q x))) := by
-  have h2 : Differentiable ℝ (deriv q) :=
-    (hq.iterate_deriv' 1 1).differentiable one_ne_zero
+  have h2 : Differentiable ℝ (deriv q) := (hq.iterate_deriv' 1 1).differentiable one_ne_zero
   have hq' : EqOn q hastingsMcLeod (Ioi s) :=
     eqOn_hastingsMcLeod (fun x _ ↦ hq.differentiable two_ne_zero x)
       (fun x _ ↦ hPII x ▸ (h2 x).hasDerivAt)
@@ -372,13 +358,11 @@ theorem tracyWidomOne_le_mul_exp {s : ℝ} (hs : s ≤ 0) :
 theorem tendsto_tracyWidomOne_atBot : Tendsto tracyWidomOne atBot (𝓝 0) := by
   have h : Tendsto (fun s ↦ tracyWidomOne 0 *
       Real.exp (1 / 4 + airyResolventDiag 0 * s / 4)) atBot (𝓝 (tracyWidomOne 0 * 0)) :=
-    (Real.tendsto_exp_atBot.comp (tendsto_atBot_add_const_left _ _
-      ((tendsto_id.const_mul_atBot (airyResolventDiag_pos 0)).atBot_div_const
-        (by norm_num)))).const_mul _
+    (Real.tendsto_exp_atBot.comp (tendsto_atBot_add_const_left _ _ ((tendsto_id.const_mul_atBot
+        (airyResolventDiag_pos 0)).atBot_div_const (by norm_num)))).const_mul _
   rw [mul_zero] at h
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h
-    (.of_forall fun s ↦ (tracyWidomOne_pos s).le)
-    ((eventually_le_atBot 0).mono fun _ ↦ tracyWidomOne_le_mul_exp)
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h (.of_forall fun s ↦
+    (tracyWidomOne_pos s).le) ((eventually_le_atBot 0).mono fun _ ↦ tracyWidomOne_le_mul_exp)
 
 /-- **The GOE Tracy–Widom law**: the probability measure on `ℝ` whose distribution function is
 `F₁` (`TauCeti.cdf_tracyWidomOneMeasure`). It is the limit in distribution of the edge-rescaled
@@ -406,8 +390,7 @@ depend on `n`, have independent standard Gaussian coordinates, so that
 `gaussianEnsemble 1 (n + 1) (G n)` is a GOE matrix of size `N = n + 1`. Then
 `N^{2/3} (λ_max - 2)` converges in distribution to `TauCeti.tracyWidomOneMeasure`. -/
 theorem tendstoInDistribution_mul_iSup_eigenvalues_gaussianEnsemble_sub_tracyWidomOneMeasure
-    {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)] {P : ∀ n, Measure (Ω n)}
-    [∀ n, IsProbabilityMeasure (P n)] {G : ∀ n : ℕ, Ω n → Fin (n + 1) × Fin (n + 1) → ℝ}
+    [∀ n, IsProbabilityMeasure (P n)]
     (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) (P n)) :
     TendstoInDistribution (fun (n : ℕ) ω ↦ ((n : ℝ) + 1) ^ (2 / 3 : ℝ) *
         ((⨆ i, (isHermitian_gaussianEnsemble 1 (n + 1) (G n ω)).eigenvalues i) - 2))

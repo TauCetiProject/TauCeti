@@ -146,9 +146,8 @@ omit [SigmaFinite μ] in
 /-- For an antisymmetric kernel `S`, the matrix of the integrals `∫ φ i x * S x y * φ k y ∂(μ × μ)`
 is skew-symmetric. -/
 theorem transpose_of_integral_mul_mul_eq_neg [SFinite μ] {ι : Type*} (φ : ι → E → 𝕜) {S : E → E → 𝕜}
-    (hS : ∀ x y, S y x = -S x y) :
-    (of fun i k ↦ ∫ p : E × E, φ i p.1 * S p.1 p.2 * φ k p.2 ∂μ.prod μ)ᵀ =
-      -of fun i k ↦ ∫ p : E × E, φ i p.1 * S p.1 p.2 * φ k p.2 ∂μ.prod μ := by
+    (hS : ∀ x y, S y x = -S x y) : (of fun i k ↦ ∫ p : E × E, φ i p.1 * S p.1 p.2 *
+    φ k p.2 ∂μ.prod μ)ᵀ = -of fun i k ↦ ∫ p : E × E, φ i p.1 * S p.1 p.2 * φ k p.2 ∂μ.prod μ := by
   ext i k
   simp only [transpose_apply, Matrix.neg_apply, of_apply]
   rw [← integral_prod_swap, ← integral_neg]

@@ -100,10 +100,9 @@ theorem hasDerivAt_integral_Ioi_dilatedHermiteFunction (k : ℕ) (t : ℝ) :
   have hi (j : ℕ) := (integrable_dilatedHermiteFunction c j)
   refine ((superexponentialDecay_dilatedHermiteFunction c k).hasDerivAt_integral_Ioi
     t).congr_deriv ?_
-  have h := integral_Ioi_of_hasDerivAt_of_tendsto' (a := t)
-    (fun x _ ↦ hasDerivAt_dilatedHermiteFunction c k x)
-    (((hi _).const_mul _).sub ((hi _).const_mul _)).integrableOn
-    (superexponentialDecay_dilatedHermiteFunction c k).tendsto_zero
+  have h := integral_Ioi_of_hasDerivAt_of_tendsto' (a := t) (fun x _ ↦
+      hasDerivAt_dilatedHermiteFunction c k x) (((hi _).const_mul _).sub ((hi _).const_mul
+      _)).integrableOn (superexponentialDecay_dilatedHermiteFunction c k).tendsto_zero
   rw [integral_sub ((hi _).const_mul _).integrableOn ((hi _).const_mul _).integrableOn,
     integral_const_mul, integral_const_mul, zero_sub] at h
   simpa using h.symm

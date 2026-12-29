@@ -32,7 +32,7 @@ that `(2n)^{1/4} ∫ ψₙ → 2` along the even `n`.
 
 public section
 
-open Filter MeasureTheory Real
+open Filter MeasureTheory Polynomial Real
 open scoped Topology
 
 namespace TauCeti
@@ -50,9 +50,8 @@ theorem integral_hermiteFunction_two_mul (k : ℕ) :
   have h := congrFun (fourier_twoPiHermiteFunction (2 * k)) 0
   have h2 : 0 < √(2 * π) := by positivity
   rw [fourier_apply_zero, integral_complex_ofReal, pow_mul, neg_sq, Complex.I_sq] at h
-  simp only [twoPiHermiteFunction_def, integral_const_mul, mul_zero,
-    Measure.integral_comp_mul_left (hermiteFunction (2 * k)), smul_eq_mul, abs_inv,
-    abs_of_pos h2] at h
+  simp only [twoPiHermiteFunction_def, integral_const_mul, mul_zero, Measure.integral_comp_mul_left
+    (hermiteFunction (2 * k)), smul_eq_mul, abs_inv, abs_of_pos h2] at h
   norm_cast at h
   push_cast at h
   field_simp at h
@@ -60,18 +59,16 @@ theorem integral_hermiteFunction_two_mul (k : ℕ) :
 
 /-- The integral of an even Hermite function is positive. -/
 theorem integral_hermiteFunction_two_mul_pos (k : ℕ) : 0 < ∫ x, hermiteFunction (2 * k) x := by
-  have h : 0 < (-1) ^ k * hermiteFunction (2 * k) 0 := by
-    induction k with
-    | zero => simp [hermiteFunction_zero, pi_pos]
-    | succ k ih =>
-      have h := sqrt_mul_hermiteFunction_succ_apply_zero (2 * k + 1)
-      have h1 : 0 < √(2 * (2 * k + 1 : ℕ)) * ((-1) ^ k * hermiteFunction (2 * k) 0) := by positivity
-      refine pos_of_mul_pos_right (h1.trans_eq ?_) (sqrt_nonneg (2 * ((2 * k + 1 : ℕ) + 1)))
-      rw [Nat.add_sub_cancel] at h
-      rw [show 2 * (k + 1) = 2 * k + 1 + 1 by ring]
-      linear_combination (-1) ^ k * h
-  rw [integral_hermiteFunction_two_mul, mul_right_comm]
-  positivity
+  have h := coeff_hermite_explicit k 0
+  rw [add_zero, Nat.choose_zero_right, Nat.cast_one, mul_one] at h
+  have hc : 0 < (-1) ^ k * aeval (0 : ℝ) (hermite (2 * k)) := by
+    rw [← coeff_zero_eq_aeval_zero', h, map_mul, map_pow, map_neg, map_one, map_natCast,
+      ← mul_assoc, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
+    exact_mod_cast Nat.doubleFactorial_pos _
+  rw [integral_hermiteFunction_two_mul, hermiteFunction_def, zero_mul, mul_div_assoc,
+    mul_mul_mul_comm]
+  exact mul_pos hc (mul_pos (by positivity) (div_pos (exp_pos _)
+    (sqrt_factorial_mul_sqrt_pi_pos _)))
 
 /-- **The Wallis identity for the integrals of the Hermite functions**:
 `Wₖ (2k + 1) (∫ ψ₂ₖ)⁴ = 4 π`, where `Wₖ` is the partial Wallis product `Real.Wallis.W k`. -/
@@ -86,9 +83,8 @@ theorem wallisW_mul_integral_hermiteFunction_pow_four (k : ℕ) :
 
 /-- **The integrals of the even Hermite functions decay like `n^{-1/4}`**:
 `(4k)^{1/4} ∫ ψ₂ₖ → 2`. -/
-theorem tendsto_rpow_mul_integral_hermiteFunction :
-    Tendsto (fun k : ℕ ↦ (4 * k : ℝ) ^ (1 / 4 : ℝ) * ∫ x, hermiteFunction (2 * k) x) atTop
-      (𝓝 2) := by
+theorem tendsto_rpow_mul_integral_hermiteFunction : Tendsto
+    (fun k : ℕ ↦ (4 * k : ℝ) ^ (1 / 4 : ℝ) * ∫ x, hermiteFunction (2 * k) x) atTop (𝓝 2) := by
   have h1 : Tendsto (fun k : ℕ ↦ 8 * π * ((k : ℝ) / (k + 1 / 2)) * (Wallis.W k)⁻¹) atTop
       (𝓝 (8 * π * 1 * (π / 2)⁻¹)) :=
     ((tendsto_natCast_div_add_atTop (1 / 2 : ℝ)).const_mul _).mul

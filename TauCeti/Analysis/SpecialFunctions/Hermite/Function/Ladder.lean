@@ -252,8 +252,7 @@ theorem hasDerivAt_sum_hermiteFunction_add_mul (n : ℕ) (x y z : ℝ) :
       (-(Real.sqrt ((n : ℝ) / 2) * (hermiteFunction (n - 1) (x + z) * hermiteFunction n (y + z) +
         hermiteFunction n (x + z) * hermiteFunction (n - 1) (y + z)))) z := by
   have hd (x : ℝ) (k : ℕ) := (hasDerivAt_hermiteFunction k (x + z)).comp_const_add x z
-  exact (ContinuousLinearMap.mul ℝ ℝ).hasDerivAt_sum_apply_of_ladder
-    (r := fun k ↦ Real.sqrt ((k : ℝ) / 2)) (by simp) (fun k _ ↦ by simpa using hd x k)
-    fun k _ ↦ by simpa using hd y k
+  exact (ContinuousLinearMap.mul ℝ ℝ).hasDerivAt_sum_apply_of_ladder (r := fun k ↦ Real.sqrt
+    ((k : ℝ) / 2)) (by simp) (fun k _ ↦ by simpa using hd x k) fun k _ ↦ by simpa using hd y k
 
 end TauCeti

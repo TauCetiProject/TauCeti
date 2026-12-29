@@ -43,9 +43,8 @@ variable {m n : ℕ}
 ensemble matrix of a subarray: for increasing `f : Fin m → Fin n`, the submatrix of `√n Hₙ(g)` with
 rows and columns `f` is `√m Hₘ` of the array `(i, j) ↦ g (f i, f j)`. -/
 theorem sqrt_smul_submatrix_gaussianEnsemble (β : ℕ) {f : Fin m → Fin n} (hf : StrictMono f)
-    (g : Fin n × Fin n → ℝ) :
-    √(n : ℝ) • (gaussianEnsemble β n g).submatrix f f =
-      √(m : ℝ) • gaussianEnsemble β m fun p ↦ g (f p.1, f p.2) := by
+    (g : Fin n × Fin n → ℝ) : √(n : ℝ) • (gaussianEnsemble β n g).submatrix f f = √(m : ℝ) •
+    gaussianEnsemble β m fun p ↦ g (f p.1, f p.2) := by
   ext i j
   have hm : (√(m : ℝ) : ℂ) ≠ 0 := by
     have := i.pos
@@ -88,9 +87,8 @@ theorem measureReal_sqrt_mul_iSup_eigenvalues_gaussianEnsemble_le_of_le [NeZero 
   -- The upper left corner of the array `G'` has the law of `G`.
   have hc : HasLaw (fun ω (p : Fin m × Fin m) ↦ G' ω (Fin.castLE hmn p.1, Fin.castLE hmn p.2))
       (Measure.pi fun _ ↦ μ) P' :=
-    (measurePreserving_pi_comp_embedding (fun _ : Fin n × Fin n ↦ μ)
-      ⟨Prod.map (Fin.castLE hmn) (Fin.castLE hmn),
-        hf.injective.prodMap hf.injective⟩).hasLaw.comp hG'
+    (measurePreserving_pi_comp_embedding (fun _ : Fin n × Fin n ↦ μ) ⟨Prod.map (Fin.castLE hmn)
+        (Fin.castLE hmn), hf.injective.prodMap hf.injective⟩).hasLaw.comp hG'
   rw [hG.measureReal_eq (hS m), ← hc.measureReal_eq (hS m)]
   exact measureReal_mono fun ω hω ↦
     (sqrt_mul_iSup_eigenvalues_gaussianEnsemble_le β hf (G' ω)).trans hω

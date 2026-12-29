@@ -33,10 +33,10 @@ The proof writes the kernel as an integral along the diagonal
 `½ ∫₀^∞ (χₙ(σ + ζ) φₙ(σ' + ζ) + φₙ(σ + ζ) χₙ(σ' + ζ)) dζ` for the rescaled Hermite functions
 `φₙ`, `χₙ` of indices `n` and `n - 1` at the centre `√(2n)`. Both converge to `Ai` with uniform
 exponential bounds (`TauCeti.tendsto_edgeHermiteFunction_self`,
-`TauCeti.exists_abs_edgeHermiteFunction_self_le`). Both limits hold jointly in `n` and the point, so
-dominated convergence, with one majorant for all `(σ, σ')` near `(σ₀, σ₀')`, gives the joint limit
-`∫₀^∞ Ai(σ₀ + ζ) Ai(σ₀' + ζ) dζ = K_Ai(σ₀, σ₀')`; since `K_Ai` is continuous, this joint limit is
-the locally uniform convergence.
+`TauCeti.tendsto_edgeHermiteFunction_pred`, `TauCeti.exists_abs_edgeHermiteFunction_le`). Both
+limits hold jointly in `n` and the point, so dominated convergence, with one majorant for all
+`(σ, σ')` near `(σ₀, σ₀')`, gives the joint limit `∫₀^∞ Ai(σ₀ + ζ) Ai(σ₀' + ζ) dζ = K_Ai(σ₀, σ₀')`;
+since `K_Ai` is continuous, this joint limit is the locally uniform convergence.
 
 ## Main results
 
@@ -274,9 +274,8 @@ theorem exists_abs_hermiteKernel_edge_le (s : ℝ) :
     ((ae_restrict_iff' measurableSet_Ioi).2 (ae_of_all _ fun ζ hζ =>
       norm_edgeIntegrand_le (hC n (by omega)) hσ hσ' (le_of_lt hζ)))
   rw [integral_const_mul, integral_exp_neg_Ioi_zero, mul_one] at h
-  calc 2⁻¹ * ‖∫ ζ in Ioi (0 : ℝ),
-        (edgeHermiteFunction (n - 1) n (σ + ζ) * edgeHermiteFunction n n (σ' + ζ) +
-        edgeHermiteFunction n n (σ + ζ) * edgeHermiteFunction (n - 1) n (σ' + ζ))‖
+  calc 2⁻¹ * ‖∫ ζ in Ioi (0 : ℝ), (edgeHermiteFunction (n - 1) n (σ + ζ) * edgeHermiteFunction n n
+      (σ' + ζ) + edgeHermiteFunction n n (σ + ζ) * edgeHermiteFunction (n - 1) n (σ' + ζ))‖
       ≤ 2⁻¹ * (2 * C ^ 2 * Real.exp (-(σ / 2)) * Real.exp (-(σ' / 2))) := by gcongr
     _ = _ := by ring
 

@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
@@ -188,20 +189,12 @@ theorem integral_Ioi [NormedSpace ℝ E] [CompleteSpace E] (hf : Superexponentia
     fun k ↦ ?_
   have hk : 0 < max k 1 := lt_max_of_lt_right one_pos
   obtain ⟨C, hC, hle⟩ := hf.exists_norm_le (max k 1) 0
-  refine .of_bound (C * (1 / max k 1)) ((eventually_ge_atTop 0).mono fun t ht ↦ ?_)
-  have hexp : IntegrableOn (fun x ↦ Real.exp (-(max k 1 * x))) (Ioi t) := by
-    simpa only [neg_mul] using exp_neg_integrableOn_Ioi t hk
-  calc ‖∫ x in Ioi t, f x‖ ≤ ∫ x in Ioi t, C * Real.exp (-(max k 1 * x)) :=
-        norm_integral_le_of_norm_le (hexp.const_mul C)
-          (ae_restrict_of_forall_mem measurableSet_Ioi fun x hx ↦ hle x (ht.trans hx.le))
-    _ = C * (1 / max k 1) * Real.exp (-(max k 1 * t)) := by
-        simp only [← neg_mul]
-        rw [integral_const_mul, integral_exp_mul_Ioi (neg_neg_of_pos hk)]
-        ring
-    _ ≤ C * (1 / max k 1) * ‖Real.exp (-(k * t))‖ := by
-        rw [Real.norm_eq_abs, Real.abs_exp]
-        gcongr
-        exact le_max_left k 1
+  refine .of_bound (C / max k 1) ((eventually_ge_atTop 0).mono fun t ht ↦ ?_)
+  refine (norm_integral_Ioi_le_of_norm_le_mul_exp hk (ae_restrict_of_forall_mem measurableSet_Ioi
+    fun x hx ↦ hle x (ht.trans (le_of_lt hx)))).trans ?_
+  rw [Real.norm_eq_abs, Real.abs_exp]
+  gcongr
+  exact le_max_left k 1
 
 end SuperexponentialDecay
 

@@ -632,9 +632,8 @@ private theorem inner_integral_primitive_smul {v : ℝ → L2₊} (hv : Superexp
   rw [real_inner_comm, ← integral_inner ((superexp_primitive_smul hv).integrableOn_Ioi s)]
   simp only [real_inner_smul_right, real_inner_comm]
 
-private theorem integrable_primitive_mul_inner {v : ℝ → L2₊} (hv : SuperexponentialDecay v)
-    (s : ℝ) (f : L2₊) :
-    Integrable (fun x ↦ (1 - Λ x) * ⟪v x, f⟫) (volume.restrict (Ioi s)) := by
+private theorem integrable_primitive_mul_inner {v : ℝ → L2₊} (hv : SuperexponentialDecay v) (s : ℝ)
+    (f : L2₊) : Integrable (fun x ↦ (1 - Λ x) * ⟪v x, f⟫) (volume.restrict (Ioi s)) := by
   simpa only [real_inner_smul_left] using
     Integrable.inner_const (𝕜 := ℝ) ((superexp_primitive_smul hv).integrableOn_Ioi s) f
 
@@ -677,9 +676,8 @@ private theorem inner_deriv_w (s t : ℝ) :
 
 /-- Integration by parts: pairing `∫ₛ^∞ v a'` with `f` gives `∫ₛ^∞ v ⟪a', f⟫`, the boundary value
 minus `∫ₛ^∞ v' ⟪a, f⟫`. -/
-private theorem inner_edgeDeriv (s : ℝ) (f : L2₊) :
-    ⟪edgeDeriv s, f⟫ = -(edgeValue s * ⟪𝐚 s, f⟫) - ⟪airySource s, f⟫ -
-      ∫ t in Ioi s, ⟪𝐛 t, wᵣ s⟫ * ⟪𝐚 t, f⟫ := by
+private theorem inner_edgeDeriv (s : ℝ) (f : L2₊) : ⟪edgeDeriv s, f⟫ = -(edgeValue s * ⟪𝐚 s, f⟫) -
+    ⟪airySource s, f⟫ - ∫ t in Ioi s, ⟪𝐛 t, wᵣ s⟫ * ⟪𝐚 t, f⟫ := by
   have ha := superexponentialDecay_airyAi.tailTranslate
   have hb := superexponentialDecay_deriv_airyAi.tailTranslate
   set w := wᵣ s
@@ -704,9 +702,8 @@ private theorem inner_edgeDeriv (s : ℝ) (f : L2₊) :
   linear_combination h
 
 /-- The resolvent identity `∫ₛ^∞ v a' = -(v(s) ψ + (1 - ∫ₛ^∞ Ai v) φ)`. -/
-private theorem edgeDeriv_eq (s : ℝ) :
-    edgeDeriv s = -(edgeValue s • (1 - airyGram s)⁻¹ʳ (𝐚 s) +
-      edgeMean s • (1 - airyGram s)⁻¹ʳ (airySource s)) := by
+private theorem edgeDeriv_eq (s : ℝ) : edgeDeriv s = -(edgeValue s • (1 - airyGram s)⁻¹ʳ (𝐚 s) +
+    edgeMean s • (1 - airyGram s)⁻¹ʳ (airySource s)) := by
   have hG : edgeDeriv s - airyGram s (edgeDeriv s) =
       -(edgeValue s • 𝐚 s + edgeMean s • airySource s) := by
     refine ext_inner_right ℝ fun f ↦ ?_
@@ -814,9 +811,8 @@ theorem exp_neg_integral_hastingsMcLeod_eq_add_inner (s : ℝ) :
       ⟪tailTranslate Real.airyAi s, (1 - airyGram s)⁻¹ʳ (airyPrimitiveSource s)⟫ :=
   (edgeValue_eq_and_edgeMean_eq s).1.symm
 
-/-- **The exponential of the integral of the Hastings–McLeod function** is
-`1 - ∫ₛ^∞ Ai(t) v(t) dt`, for the function `v` of
-`TauCeti.exp_neg_integral_hastingsMcLeod_eq_add_inner`. -/
+/-- **The exponential of the integral of the Hastings–McLeod function** is `1 - ∫ₛ^∞ Ai(t) v(t) dt`,
+for the function `v` of `TauCeti.exp_neg_integral_hastingsMcLeod_eq_add_inner`. -/
 theorem exp_neg_integral_hastingsMcLeod_eq_sub_inner (s : ℝ) :
     Real.exp (-∫ x in Ioi s, hastingsMcLeod x) =
       1 - (∫ t in Ioi s, (1 - ∫ x in Ioi t, Real.airyAi x) * Real.airyAi t) -

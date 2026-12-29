@@ -115,9 +115,8 @@ theorem continuous_meanPrimitive (hf : Integrable f) : Continuous (meanPrimitive
 /-- The half-sign kernel on a set `B`, for a measure without atoms:
 `∫_B ½ sign(x - y) f(y) dμ(y) = ∫_{B ∩ (-∞, x]} f dμ - ½ ∫_B f dμ`. -/
 theorem _root_.MeasureTheory.IntegrableOn.setIntegral_sign_sub_div_two_mul {μ : Measure ℝ}
-    [NullSingletonClass μ] {B : Set ℝ} (hf : IntegrableOn f B μ) (x : ℝ) :
-    ∫ y in B, (SignType.sign (x - y) : ℝ) / 2 * f y ∂μ =
-      (∫ y in Iic x ∩ B, f y ∂μ) - (∫ y in B, f y ∂μ) / 2 := by
+    [NullSingletonClass μ] {B : Set ℝ} (hf : IntegrableOn f B μ) (x : ℝ) : ∫ y in B, (SignType.sign
+    (x - y) : ℝ) / 2 * f y ∂μ = (∫ y in Iic x ∩ B, f y ∂μ) - (∫ y in B, f y ∂μ) / 2 := by
   have h : ∀ᵐ y ∂μ.restrict B, (SignType.sign (x - y) : ℝ) / 2 * f y =
       (Iic x).indicator f y - f y / 2 := by
     filter_upwards [ae_restrict_of_ae (compl_mem_ae_iff.2 (measure_singleton (μ := μ) x))] with y hy
@@ -141,9 +140,8 @@ integrable for `ν` is integrable. -/
 theorem _root_.MeasureTheory.Integrable.mul_setIntegral_Iic {μ ν : Measure ℝ} [SFinite ν]
     (hf : Integrable f μ) (hg : Integrable g ν) :
     Integrable (fun x ↦ f x * ∫ y in Iic x, g y ∂ν) μ := by
-  refine ((hf.mul_prod hg).indicator
-    (measurableSet_le measurable_snd measurable_fst)).integral_prod_left.congr
-      (.of_forall fun x ↦ ?_)
+  refine ((hf.mul_prod hg).indicator (measurableSet_le measurable_snd
+    measurable_fst)).integral_prod_left.congr (.of_forall fun x ↦ ?_)
   simp only [← integral_const_mul, ← integral_indicator measurableSet_Iic, indicator_apply,
     mem_ofPred_eq, mem_Iic, mul_ite, mul_zero]
 

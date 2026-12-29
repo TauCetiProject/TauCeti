@@ -39,6 +39,10 @@ zero and one.
 
 * `TauCeti.norm_integral_Ioi_le_of_norm_le_mul_rpow`: if `‖f t‖ ≤ C * t ^ r` for almost every
   `t > x`, where `r < -1` and `0 < x`, then `‖∫ t in Ioi x, f t‖ ≤ C * (-x ^ (r + 1) / (r + 1))`.
+* `TauCeti.norm_integral_Ioi_le_of_norm_le_mul_exp` and
+  `TauCeti.tendsto_integral_Ioi_of_norm_le_mul_exp`: a tail integral over `(x, ∞)` with integrand at
+  most `C * exp (-(a * t))` is at most `C / a * exp (-(a * x))`, and such integrals converge along
+  with their integrands.
 * `TauCeti.lintegral_Ici_ofReal_inv_eq_top`, `TauCeti.lintegral_Ioi_ofReal_inv_eq_top`, and
   `TauCeti.lintegral_Ici_ofReal_mul_inv_eq_top`: divergence of
   `∫⁻ t in Ici b, ENNReal.ofReal t⁻¹`, `∫⁻ t in Ioi b, ENNReal.ofReal t⁻¹`, and
@@ -309,6 +313,31 @@ theorem integrableOn_rpow_mul_sqrt_div_sub_one_iff {a : ℝ} :
     (hcrit.trans (by rw [sub_pos, ← neg_lt_neg_iff, neg_neg])))
 
 /-! ### Exponential tails -/
+
+/-- If `‖f t‖ ≤ C * exp (-(a * t))` for almost every `t > x`, where `0 < a`, then
+`‖∫ t in Ioi x, f t‖ ≤ C / a * exp (-(a * x))`, the tail integral of the bound. No regularity of `f`
+is needed: if `f` is not integrable, its integral is `0`. -/
+theorem norm_integral_Ioi_le_of_norm_le_mul_exp {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : ℝ → E} {C a x : ℝ} (ha : 0 < a)
+    (h : ∀ᵐ t ∂volume.restrict (Ioi x), ‖f t‖ ≤ C * Real.exp (-(a * t))) :
+    ‖∫ t in Ioi x, f t‖ ≤ C / a * Real.exp (-(a * x)) := by
+  simp only [← neg_mul] at h ⊢
+  have hb := norm_integral_le_of_norm_le
+    ((integrableOn_exp_mul_Ioi (neg_neg_of_pos ha) x).const_mul C) h
+  rwa [integral_const_mul, integral_exp_mul_Ioi (neg_neg_of_pos ha), neg_div_neg_eq,
+    mul_div_left_comm, mul_comm] at hb
+
+/-- **Dominated convergence for tail integrals with an exponential majorant.** If the functions
+`f n` converge almost everywhere on `(x, ∞)` and are eventually at most `C * exp (-(a * t))` there,
+where `0 < a`, then their integrals over `(x, ∞)` converge to the integral of the limit. -/
+theorem tendsto_integral_Ioi_of_norm_le_mul_exp {ι E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {l : Filter ι} [l.IsCountablyGenerated] {f : ι → ℝ → E} {f₀ : ℝ → E}
+    {C a x : ℝ} (ha : 0 < a) (hf : ∀ᶠ n in l, AEStronglyMeasurable (f n) (volume.restrict (Ioi x)))
+    (h : ∀ᶠ n in l, ∀ᵐ t ∂volume.restrict (Ioi x), ‖f n t‖ ≤ C * Real.exp (-(a * t)))
+    (hlim : ∀ᵐ t ∂volume.restrict (Ioi x), Tendsto (f · t) l (𝓝 (f₀ t))) :
+    Tendsto (fun n ↦ ∫ t in Ioi x, f n t) l (𝓝 (∫ t in Ioi x, f₀ t)) :=
+  tendsto_integral_filter_of_dominated_convergence _ hf h (by
+    simpa only [neg_mul] using (integrableOn_exp_mul_Ioi (neg_neg_of_pos ha) x).const_mul C) hlim
 
 /-- `∫_{-∞}^c e^{a s} ds = e^{a c} / a` for `0 < a`, as a Lebesgue integral. -/
 theorem lintegral_Iic_ofReal_exp_mul {a : ℝ} (ha : 0 < a) (c : ℝ) :
