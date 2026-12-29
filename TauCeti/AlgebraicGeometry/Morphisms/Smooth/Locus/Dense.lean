@@ -83,9 +83,7 @@ reduced.** The smooth locus is then a nonempty open subset of an irreducible spa
 Over an imperfect field such a scheme can still have nonsmooth closed points. -/
 theorem geometricallyReduced_of_genericPoint_mem_smoothLocus [IsIntegral X]
     (h : genericPoint X ∈ f.smoothLocus) : GeometricallyReduced f :=
-  f.geometricallyReduced_of_dense_smoothLocus <| dense_iff_closure_eq.mpr <|
-    Set.eq_univ_of_univ_subset <| (genericPoint_closure X).symm.subset.trans <|
-      closure_mono (Set.singleton_subset_iff.mpr h)
+  f.geometricallyReduced_of_dense_smoothLocus (f.smoothLocus.isOpen.dense ⟨_, h⟩)
 
 /-- If `X` is geometrically reduced over `k` and `Spec K ⟶ Spec k` is a universal homeomorphism
 with `K` perfect, the smooth locus of `X ⟶ Spec k` is dense. -/

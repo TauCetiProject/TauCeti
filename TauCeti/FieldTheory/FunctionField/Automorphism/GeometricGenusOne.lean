@@ -170,12 +170,10 @@ theorem finite_algEquiv_of_two_le_genus_of_genus_constantCompositum_eq_one {k : 
   let f : Shrink.{u} F →ₐ[k] F' := (IsScalarTower.toAlgHom k F F').comp e.toAlgHom
   let : Algebra (Shrink.{u} F) F' := f.toRingHom.toAlgebra
   have : IsScalarTower k (Shrink.{u} F) F' := IsScalarTower.of_algHom f
-  have hrange : (algebraMap (Shrink.{u} F) F').range = (algebraMap F F').range :=
-    SetLike.coe_injective (e.surjective.range_comp (algebraMap F F'))
   have := finite_algEquiv_of_genus_constantCompositum_eq_one_of_univ (K := K)
     (hF.of_algEquiv e.symm)
     (hex.of_ringEquiv (RingEquiv.refl k) e.symm.toRingEquiv e.symm.commutes)
-    ((constantCompositum_eq_top_iff_of_range_eq _ K F' hrange).2 hc)
+    (constantCompositum_eq_top_of_surjective F K F' e.toRingHom e.surjective rfl hc)
     (by rwa [← genus_eq_of_ringEquiv (RingEquiv.refl k) e.toRingEquiv e.commutes]) hK
   exact Finite.of_equiv _ e.autCongr.toEquiv
 
