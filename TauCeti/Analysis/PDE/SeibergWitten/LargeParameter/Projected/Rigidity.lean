@@ -5,52 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.CanonicalPair
 public import TauCeti.Analysis.PDE.SeibergWitten.VacuumRigidity
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.Trivial
 
 /-!
 # Rigidity of the projected Seiberg–Witten equations
 
 This file proves that at large `r` the projected Seiberg–Witten equations have only the vacuum
-solution, for a Hermitian line of nonpositive area in terms of the inequality for `|β|²`
-(`TauCeti.SeibergWitten.norm_eq_zero_and_norm_eq_one_of_norm_covariantDBar_le`), and on the trivial
-line in terms of the equations themselves.
+solution on a Hermitian line `L` of nonpositive area, in terms of the differential inequality for
+`|β|²` (`TauCeti.SeibergWitten.norm_eq_zero_and_norm_eq_one_of_norm_covariantDBar_le`).
 
-## The trivial line
-
-Let `(M, g, j)` be a compact Riemannian four-manifold with an orthogonal almost complex structure
-whose Kähler form `ω` is closed, `V → M` a Euclidean bundle with a metric connection `∇` and a
-parallel skew complex structure `J`, and `u` a unit section with `∇*∇ u + R u = 0` for a bounded
-bundle map `R` commuting with `J` on `u`. A real one-form `θ` twists `∇` by `θ ⊗ J`, and the trivial
-complex line by `i θ`, so that the twisted derivative of `α : M → ℂ` is `∇_θ α = dα + i θ α`.
-
-Consider a spinor `χ = f u + g J u + β`, with `β` orthogonal to `u` and `J u`, and write
-`α = f + i g`. The three equations that the Seiberg–Witten equations with parameter `r` impose on
-`(θ, α, β)`, as hypotheses at every point, are
-
-* the Weitzenböck equation
-  `∇_θ*∇_θ χ + (r / 4) (|χ|² - 1) χ + (r / 2) β + R χ = 0`;
-* the Dirac equation, through its consequence `|∂bar_θ α| ≤ |∇_θ β|`;
-* the curvature equation contracted with `ω`: `⟨ω, -dθ⟩ / 2 = (r / 8) (1 - |α|² + |β|²)`.
-
-If also `|α|² ≤ 1 + K₁ / r` and `r` is large, with a bound that depends only on `|∇u|`, `|R|`, `K₁`
-and the dimension, then the solution is the vacuum: `β = 0`, `|α| = 1` and `∇_θ α = 0`
-(`TauCeti.SeibergWitten.eq_zero_and_norm_eq_one_of_roughLaplacian_add_eq_zero`).
-
-The curvature `-dθ` of the trivial line is exact, so its pairing with `[ω]` vanishes, and the
-rigidity theorem for lines of nonpositive area applies to it. The differential inequality for
-`|β|²` among its hypotheses is
-`neg_laplaceBeltrami_norm_sq_div_two_add_le_complement_of_roughLaplacian_add_eq_zero`.
-
-For a nontrivial line see `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.Label`.
+The inequality is derived from the projected Weitzenböck equation, and the rigidity theorem stated
+in terms of the equations themselves, in
+`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.Label`. The case of the trivial line is
+in `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.TrivialLine`.
 
 ## Main results
 
 * `TauCeti.SeibergWitten.norm_eq_zero_and_norm_eq_one_of_norm_covariantDBar_le`: rigidity on a
   Hermitian line of nonpositive area.
-* `TauCeti.SeibergWitten.eq_zero_and_norm_eq_one_of_roughLaplacian_add_eq_zero`: rigidity on the
-  trivial line.
 
 ## References
 
@@ -73,21 +45,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [CompactSpace M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
-  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
-  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
-  [IsContMDiffRiemannianBundle I ∞ F V]
-  {cov : _root_.CovariantDerivative I F V} [ContMDiffCovariantDerivative cov ∞]
-  (θ : SmoothForm I M ℝ 1) {J R : Π x : M, V x →L[ℝ] V x}
-  {u β : Π x : M, V x} {f g : M → ℝ} {r c₀ c K K₁ : ℝ}
+  {V : M → Type*} [∀ x, NormedAddCommGroup (V x)] {β : Π x : M, V x} {r c K₁ : ℝ}
 
-/-- The connection `d + i θ` on the trivial complex line. -/
-local notation "∇ₗ[" θ "]" =>
-  CovariantDerivative.addOneForm (CovariantDerivative.trivial (I := I) (M := M) ℂ)
-    (smulRightOneForm θ (Trivial.complexStructure M))
-
-omit [∀ x, InnerProductSpace ℝ (V x)] in
 /-- **Rigidity of the vacuum on a Hermitian line, in operator norms.** Let `(M, g, j)` be a compact
 Riemannian four-manifold with an orthogonal almost complex structure, compatible with the
 orientation `o`, whose Kähler form `ω` is closed, and `(L, J', ∇)` a Hermitian line with real
@@ -162,89 +121,5 @@ theorem norm_eq_zero_and_norm_eq_one_of_norm_covariantDBar_le
     o hjo hL (by linarith) (by linarith) hK₁ hrK hα hβ (hDβ.norm.pow 2) hsup hW' hdirac' _ hG₂
     hcurv hpair x
   exact ⟨h₃, h₂, h₁⟩
-
-/-- **Rigidity of the projected Seiberg–Witten equations on the trivial line.** Let `(M, g, j)` be a
-compact Riemannian four-manifold with an orthogonal almost complex structure, compatible with the
-orientation `o`, whose Kähler form `ω` is closed. Let `∇` be a metric connection on `V`, `J` a
-parallel skew complex structure of `V`, and `u` a unit section with `∇*∇ u + R u = 0`, where `R`
-commutes with `J` on `u`, `|∇u| ≤ c₀` and `|R| ≤ K`. For a real one-form `θ` let `∇_θ` be the
-connections `∇ + θ ⊗ J` on `V` and `d + i θ` on the trivial complex line.
-
-Let `f`, `g` be smooth functions and `β` a smooth section of `V` orthogonal to `u` and `J u`, and
-write `α = f + i g`, `χ = f u + g J u + β`. Suppose that
-
-* `|α|² ≤ 1 + K₁ / r`;
-* `∇_θ*∇_θ χ + (r / 4) (|χ|² - 1) χ + (r / 2) β + R χ = 0`;
-* `|∂bar_θ α| ≤ |∇_θ β|`;
-* `⟨ω, -dθ⟩ / 2 = (r / 8) (1 - |α|² + |β|²)`,
-
-and that `r` is large against `c ≥ 4 dim(M) c₀ + K, dim(M)` and `K₁`. Then `β = 0`, `|α| = 1` and
-`∇_θ α = 0` everywhere. -/
-theorem eq_zero_and_norm_eq_one_of_roughLaplacian_add_eq_zero
-    (o : Manifold.Orientation I M (Fin (2 + 2))) {j : SmoothAlmostComplexStructure I M}
-    (hjo : j.IsCompatibleOrientation o)
-    (hω : (j.kahlerTwoForm hjo.inner_apply_apply).IsClosed)
-    (hcov : cov.IsMetricCompatible)
-    (hJs : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (J x)))
-    (hJpar : cov.hom cov J = 0) (hJskew : ∀ y (s t : V y), ⟪J y s, t⟫ = -⟪s, J y t⟫)
-    (hJJ : ∀ x (s : V x), J x (J x s) = -s)
-    (hu : CMDiff ∞ (T% u)) (hu₁ : ∀ x, ‖u x‖ = 1)
-    (hRJ : ∀ x, R x (J x (u x)) = J x (R x (u x)))
-    (hcan : ∀ x, cov.roughLaplacian (leviCivitaConnection I M) u x + R x (u x) = 0)
-    (hc₀ : ∀ x, ‖cov u x‖ ≤ c₀) (hR : ∀ x, ‖R x‖ ≤ K)
-    (hc : 4 * finrank ℝ E * c₀ + K ≤ c) (hcE : finrank ℝ E ≤ c)
-    (hK₁ : 0 ≤ K₁) (hrK : 2 * c ^ 2 * (16 * c ^ 2 + K₁) ≤ r)
-    (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hg : ContMDiff I 𝓘(ℝ) ∞ g) (hβ : CMDiff ∞ (T% β))
-    (huβ : ∀ x, ⟪u x, β x⟫ = 0) (hJuβ : ∀ x, ⟪J x (u x), β x⟫ = 0)
-    (hsup : ∀ x, f x ^ 2 + g x ^ 2 ≤ 1 + K₁ / r)
-    (heq : ∀ x,
-      haveI := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
-        (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
-      (cov.addOneForm (smulRightOneForm θ J)).roughLaplacian (leviCivitaConnection I M)
-          (f • u + g • (fun y ↦ J y (u y)) + β) x +
-        (r / 4 * (‖f x • u x + g x • J x (u x) + β x‖ ^ 2 - 1)) •
-          (f x • u x + g x • J x (u x) + β x) + (r / 2) • β x +
-        R x (f x • u x + g x • J x (u x) + β x) = 0)
-    (hdirac : ∀ x, ‖(∇ₗ[θ]).covariantDBar (Trivial.complexStructure M) j
-        (fun y ↦ (⟨f y, g y⟩ : ℂ)) x‖ ≤
-      √((cov.addOneForm (smulRightOneForm θ J)).innerCovariantDerivative β β x))
-    (hcurv : ∀ x, alternatingFormInner (TangentSpace I x) 2
-        ((j.kahlerTwoForm hjo.inner_apply_apply).val x) (-mextDeriv θ.val x) / 2 =
-      r / 8 * (1 - (f x ^ 2 + g x ^ 2) + ‖β x‖ ^ 2)) (x : M) :
-    β x = 0 ∧ f x ^ 2 + g x ^ 2 = 1 ∧ (∇ₗ[θ]) (fun y ↦ (⟨f y, g y⟩ : ℂ)) x = 0 := by
-  have := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
-    (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
-  have hα : ContMDiff I 𝓘(ℝ, ℂ) ∞ (fun y ↦ (⟨f y, g y⟩ : ℂ)) :=
-    Complex.equivRealProdCLM.symm.contDiff.contMDiff.comp (hf.prodMk_space hg)
-  have hαn (y : M) : ‖(⟨f y, g y⟩ : ℂ)‖ ^ 2 = f y ^ 2 + g y ^ 2 := by
-    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_mk]; ring
-  have hL (y : M) (w : TangentSpace I y) : (∇ₗ[θ]) (fun y ↦ (⟨f y, g y⟩ : ℂ)) y w =
-      ⟨mvfderiv I f y w - θ.val y ![w] * g y, mvfderiv I g y w + θ.val y ![w] * f y⟩ :=
-    trivial_addOneForm_smulRightOneForm_complexStructure_apply_eq_mk θ
-      ((hα y).mdifferentiableAt (by simp)) w
-  have hW (y : M) :=
-    (neg_laplaceBeltrami_norm_sq_div_two_add_le_complement_of_roughLaplacian_add_eq_zero
-      θ hcov hJs hJpar hJskew hu hf hg hβ (hJJ y) (hRJ y) (hu₁ y) (huβ y) (hJuβ y) (hc₀ y) (hR y)
-      (hcan y) (heq y) (hL y)).trans
-      (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hc (norm_nonneg _)) (by positivity))
-  -- `F = -dθ` is exact, so its pairing with `[ω]` vanishes.
-  set G : SmoothForm I M ℝ 2 := mextDerivₗ I 1 (-θ)
-  have hGe : G ∈ exactForms I M 2 := by rw [exactForms_succ]; exact ⟨_, rfl⟩
-  have hGv : G.val = -mextDeriv θ.val := by ext1 y; simp [G, mextDerivₗ_apply]
-  obtain ⟨h₁, h₂, h₃⟩ := norm_eq_zero_and_norm_eq_one_of_norm_covariantDBar_le (β := β)
-    (isHermitianLine_trivial_addOneForm_smulRightOneForm θ)
-    (by rw [lineCurvatureForm_trivial_addOneForm_smulRightOneForm, hGv]) o hjo hω hcE hK₁ hrK
-    (Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, hα⟩)
-    (by simpa only [real_inner_self_eq_norm_sq] using
-      (ContMDiff.inner_bundle hβ hβ).of_le (by simp))
-    (contMDiff_innerCovariantDerivative (cov.addOneForm (smulRightOneForm θ J)) hβ hβ
-      ).continuous.sqrt
-    (fun y ↦ by rw [hαn]; exact hsup y)
-    (fun y ↦ by
-      rw [Real.sq_sqrt (innerCovariantDerivative_self_nonneg _ β y), hαn]; exact hW y)
-    hdirac (fun y ↦ by rw [hαn, hGv]; exact hcurv y)
-    (by rw [(deRhamCohomology.mk_eq_zero_iff I 2 _).2 hGe]; simp) x
-  exact ⟨norm_eq_zero.1 h₁, by rw [← hαn, h₂, one_pow], h₃⟩
 
 end TauCeti.SeibergWitten

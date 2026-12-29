@@ -10,7 +10,7 @@ import TauCeti.Analysis.InnerProductSpace.UnitVector
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CliffordProjection
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.ProjectedCurvature
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.LargeParameter
-import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.Rigidity
+import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.TrivialLine
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Circle
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Complex
@@ -394,7 +394,7 @@ private theorem eq_inner_smul_and_norm_inner_eq_one_of_isSolution
     (hω : (j.kahlerTwoForm hj).IsClosed) (θ : SmoothForm IB B ℝ 1) {t K c₀ c : ℝ} (ht : 0 < t)
     (hK : ∀ x : B, ‖F♯[hA.isConnectionForm, x]‖ ≤ K ∧
       |(leviCivitaConnection IB B).scalarCurvature x| ≤ K)
-    (hc₀ : ∀ x, ‖∇⁺[A'] 𝔲[u] x‖ ≤ c₀) (hc : 4 * finrank ℝ EB * c₀ + K ≤ c)
+    (hc₀ : ∀ x, ‖∇⁺[A'] 𝔲[u] x‖ ≤ c₀) (hc : 2 * finrank ℝ EB * c₀ + K ≤ c)
     (hcE : finrank ℝ EB ≤ c) (hrK : 2 * c ^ 2 * (16 * c ^ 2 + 4 * K) ≤ t ^ 2) {χ : ∀ y, W⁺ y}
     (hχ : ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
       (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (χ y)))
@@ -473,7 +473,7 @@ private theorem exists_gauge_of_isSolution
     (hω : (j.kahlerTwoForm hj).IsClosed) (θ : SmoothForm IB B ℝ 1) {t K c₀ c : ℝ} (ht : 0 < t)
     (hK : ∀ x : B, ‖F♯[hA.isConnectionForm, x]‖ ≤ K ∧
       |(leviCivitaConnection IB B).scalarCurvature x| ≤ K)
-    (hc₀ : ∀ x, ‖∇⁺[A'] 𝔲[u] x‖ ≤ c₀) (hc : 4 * finrank ℝ EB * c₀ + K ≤ c)
+    (hc₀ : ∀ x, ‖∇⁺[A'] 𝔲[u] x‖ ≤ c₀) (hc : 2 * finrank ℝ EB * c₀ + K ≤ c)
     (hcE : finrank ℝ EB ≤ c) (hrK : 2 * c ^ 2 * (16 * c ^ 2 + 4 * K) ≤ t ^ 2) {χ : ∀ y, W⁺ y}
     (hχ : ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
       (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (χ y)))
@@ -532,7 +532,7 @@ theorem IsCanonicalConnection.exists_forall_ge_exists_gauge_eq
     ⟨(hK₁ x).trans (le_max_left _ _), (hK₂ x).trans (le_max_right _ _)⟩
   obtain ⟨c₀, hc₀⟩ :=
     exists_norm_covariantDerivative_canonicalSpinor_le hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hA
-  set c : ℝ := max (4 * finrank ℝ EB * c₀ + K) (finrank ℝ EB)
+  set c : ℝ := max (2 * finrank ℝ EB * c₀ + K) (finrank ℝ EB)
   refine ⟨max 1 (2 * c ^ 2 * (16 * c ^ 2 + 4 * K)), fun r hr A₁ hA₁ ψ hψ hD hcurv ↦ ?_⟩
   obtain ⟨hr1, hrK⟩ := max_le_iff.1 hr
   -- Normalize: `r = t²`, `A₁ = A₀ + 2 i θ` and `ψ = t χ`.

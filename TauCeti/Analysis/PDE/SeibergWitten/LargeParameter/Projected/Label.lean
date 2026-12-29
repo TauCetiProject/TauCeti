@@ -37,10 +37,8 @@ equation paired with `β` is
 `⟪∇*∇β, β⟫ + (r / 4) (|α|² + |β|² + 1) |β|² + ⟪R β, β⟫ = 2 ∑ᵢ ⟪∇_{eᵢ} u ⊗ ∇_{eᵢ} α, β⟫`
 
 with no term in `α` alone. So `-Δ|β|² / 2 + |∇β|² + (r / 4) (|α|² + |β|² + 1) |β|²` is at most
-`(2 n c₀ + K) |β| (|∇α| + |β|)`, for bounds `|∇u| ≤ c₀` and `|R| ≤ K` and `n = dim M`. This is the
-analogue for a nontrivial line of
-`neg_laplaceBeltrami_norm_sq_div_two_add_le_complement_of_roughLaplacian_add_eq_zero`, in which the
-line is trivialized and `α` is a complex function.
+`(2 n c₀ + K) |β| (|∇α| + |β|)`, for bounds `|∇u| ≤ c₀` and `|R| ≤ K` and `n = dim M`. For the
+trivial line see `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.TrivialLine`.
 
 **Rigidity.** With the bound `|∂bar α| ≤ |∇β|` and the contracted curvature equation, the inequality
 gives the vacuum when `L` has nonpositive area, by
