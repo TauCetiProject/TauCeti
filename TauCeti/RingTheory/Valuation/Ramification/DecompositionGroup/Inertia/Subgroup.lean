@@ -22,6 +22,8 @@ apply to the other.
 
 ## Main results
 
+* `ValuationSubring.normal_inertiaSubgroup`: Mathlib's inertia subgroup is normal in the
+  decomposition subgroup.
 * `ValuationSubring.inertiaGroup_algEquiv_eq_map_inertiaSubgroup`: the inertia group of `A` in
   `Gal(L/K)` is the image of Mathlib's inertia subgroup.
 * `ValuationSubring.isFrob_algEquiv_iff`: Frobenius elements in `Gal(L/K)` are the elements of
@@ -35,6 +37,10 @@ open scoped Pointwise
 namespace ValuationSubring
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L] (A : ValuationSubring L)
+
+/-- The inertia subgroup is normal in the decomposition subgroup, being a kernel. -/
+instance normal_inertiaSubgroup : (A.inertiaSubgroup K).Normal :=
+  MonoidHom.normal_ker _
 
 /-- **The two inertia groups of a valuation subring agree.** The inertia group of `A` for the
 action of `Gal(L/K)` on `L`, made of the elements of the decomposition group acting trivially on
