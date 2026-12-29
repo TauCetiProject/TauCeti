@@ -19,8 +19,10 @@ Let a compact Lie group `K` act smoothly on a compact boundaryless manifold `M`,
 `T = (S¹)^ι` act continuously on `M` through `K`: every `t ∈ T` acts as some element `φ t ∈ K`, and
 the points fixed by `T` are fixed by `K`. For instance `K` is a torus and `φ : T → K` is a
 surjective homomorphism. Let `k` be a field of characteristic zero. The total Betti number of the
-fixed locus is at most that of `M`, `∑ b_q(M^T; k) ≤ ∑ b_q(M; k)`
-(`TauCeti.sum_bettiNumber_fixedPoints_le`).
+fixed locus is at most that of `M`, `∑ b_q(M^T; k) ≤ ∑ b_q(M; k)`. This is Borel's inequality
+`TauCeti.sum_bettiNumber_le_of_torus_homotopy`, applied to the equivariant deformation retraction
+`TauCeti.exists_subMulAction_homotopy_fixedPoints_of_compactSpace` of an invariant neighbourhood of
+`M^T` onto `M^T`.
 
 This file proves that if equality holds, then `M` is equivariantly formal over `k` at every finite
 stage: every class of `H^*(M; k)` extends to the finite Borel construction `ETₙ ×_T M`
