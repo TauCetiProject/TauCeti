@@ -44,9 +44,9 @@ tool with which the stochastic integral is extended from simple to predictable p
   for controls with nonnegative, nondecreasing and right-continuous paths.
 * `MeasureTheory.Measure.controlNormSq_le_of_forall_le`: its bound at a random time strictly before
   which the control and the process are bounded.
-* `MeasureTheory.Measure.lintegral_iSup_le_controlNormSq_const_mul`: a bound along almost every path
-  by `c² A_t ∫_{(⊥, t]} ‖V‖² dA` gives a maximal inequality with the squared control seminorm of `V`
-  for `c A`.
+* `MeasureTheory.Measure.lintegral_iSup_le_controlNormSq_const_mul`: for `c ≥ 0`, a bound along
+  almost every path by `c² A_t ∫_{(⊥, t]} ‖V‖² dA` at the times `t < τ` gives a maximal inequality
+  with the squared control seminorm of `V` for `c A`.
 * `ContinuousLinearMap.IsControlProcess.mono`, `add_right`, `add_const`, `const_mul`: a control
   process can be replaced by an adapted process with nondecreasing and right-continuous paths, if
   its values and the Stieltjes measures of its paths are larger.
@@ -186,17 +186,18 @@ theorem controlNormSq_const_mul {c : ℝ} (hc : 0 ≤ c) (V : ι → Ω → E) :
     lintegral_smul_measure, smul_eq_mul]
   ring
 
-/-- If on almost every path `Y_t ≤ c² A_t ∫_{(⊥, t]} ‖V‖² dA` for all `t`, then
+/-- Let `c ≥ 0`. If on almost every path `Y_t ≤ c² A_t ∫_{(⊥, t]} ‖V‖² dA` for all `t < τ`, then
 `E[sup_{t < τ} Y_t]` is at most the squared control seminorm of `V` for `c A`. -/
 theorem lintegral_iSup_le_controlNormSq_const_mul {Y : ι → Ω → ℝ≥0∞} {c : ℝ} (hc : 0 ≤ c)
-    (h : ∀ᵐ ω ∂P, ∀ t, Y t ω ≤ ENNReal.ofReal c ^ 2 * ENNReal.ofReal (A t ω) *
-      ∫⁻ s in Ioc ⊥ t, ‖V s ω‖ₑ ^ 2 ∂stieltjesMeasureOfMono (A · ω)) (τ : Ω → WithTop ι) :
+    (h : ∀ᵐ ω ∂P, ∀ t : ι, (t : WithTop ι) < τ ω →
+      Y t ω ≤ ENNReal.ofReal c ^ 2 * ENNReal.ofReal (A t ω) *
+        ∫⁻ s in Ioc ⊥ t, ‖V s ω‖ₑ ^ 2 ∂stieltjesMeasureOfMono (A · ω)) :
     ∫⁻ ω, ⨆ (t : ι) (_ : (t : WithTop ι) < τ ω), Y t ω ∂P ≤
       P.controlNormSq (fun t ω ↦ c * A t ω) τ V := by
   rw [controlNormSq_const_mul hc, controlNormSq_def, ← lintegral_const_mul' _ _ (by simp)]
   refine lintegral_mono_ae ?_
   filter_upwards [h] with ω hω
-  refine iSup₂_le fun t ht ↦ (hω t).trans ?_
+  refine iSup₂_le fun t ht ↦ (hω t ht).trans ?_
   rw [mul_assoc]
   gcongr
   · exact le_leftValue ht
@@ -468,15 +469,15 @@ theorem _root_.MeasureTheory.Adapted.isControlProcess_of_norm_sub_le [CompactIcc
   monotone ω := (hA_mono ω).const_mul (norm_nonneg B)
   isRightContinuous ω := (hA_rc ω).const_smul ‖B‖
   lintegral_iSup_le V τ _ := by
-    refine Measure.lintegral_iSup_le_controlNormSq_const_mul (norm_nonneg B) ?_ τ
-    filter_upwards [h] with ω hω t
+    refine Measure.lintegral_iSup_le_controlNormSq_const_mul (norm_nonneg B) ?_
+    filter_upwards [h] with ω hω t _
     have h_Ioc := (hA_mono ω).stieltjesMeasureOfMono_Ioc (hA_rc ω)
     have h_sq := V.eNorm_integral_apply_sub_sq_le_lintegral (X := X) (ω := ω)
       (m := stieltjesMeasureOfMono (A · ω)) B (bot_le (a := t)) fun u v _ huv _ ↦ by
         rw [h_Ioc, ← ofReal_norm]
         exact ENNReal.ofReal_le_ofReal (hω huv)
     rw [SimpleProcess.integral_bot, Pi.zero_apply, sub_zero, h_Ioc] at h_sq
-    rw [ofReal_norm]
+    rw [ofReal_norm B]
     refine h_sq.trans ?_
     gcongr
     exact sub_le_self _ (hA_nonneg ⊥ ω)

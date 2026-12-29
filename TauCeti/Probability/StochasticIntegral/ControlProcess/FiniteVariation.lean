@@ -107,9 +107,9 @@ theorem lintegral_iSup_eNorm_setIntegral_stieltjesMeasure_sq_le [CompleteSpace F
         ‖∫ᵛ s in Ioc ⊥ t, V s ω
           ∂[B; ((hX_bv ω).boundedVariationOn_comp_min t).stieltjesMeasure]‖ₑ ^ 2 ∂P ≤
       P.controlNormSq (fun t ω ↦ ‖B‖ * variationProcess X ⊥ t ω) τ V := by
-  refine Measure.lintegral_iSup_le_controlNormSq_const_mul (norm_nonneg B) ?_ τ
-  filter_upwards [hX_rc] with ω hω t
-  rw [ofReal_norm]
+  refine Measure.lintegral_iSup_le_controlNormSq_const_mul (norm_nonneg B) ?_
+  filter_upwards [hX_rc] with ω hω t _
+  rw [ofReal_norm B]
   exact (hX_bv ω).eNorm_setIntegral_stieltjesMeasure_sq_le hω _ (V · ω) B
 
 end TauCeti
