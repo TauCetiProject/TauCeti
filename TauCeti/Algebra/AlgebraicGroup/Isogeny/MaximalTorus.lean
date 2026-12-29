@@ -49,13 +49,12 @@ variable {k : Type u} [Field k] [CharZero k] {K C : _root_.CommHopfAlgCat.{u} k}
   {τ : C ⟶ (DiagonalizableGroup.coordinateRing k
     (SplitTorus.characterGroup (ULift.{u} (Fin r)))).obj}
 
-/-- The lifted torus contains every closed central subgroup of `Spec C`: the functions vanishing on
-the torus vanish on the central subgroup. -/
-private theorem mem_of_isCentral (hf : IsIsogeny f)
+/-- The lifted torus contains every closed central subgroup of `Spec C`. -/
+private theorem kerOfSurjective_le_of_isCentral (hf : IsIsogeny f)
     (hK : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k K))
     (T : SplitMaximalTorus k K r) (hC : geometricallyConnectedCommHopfAlgProperty k C)
-    (hτ : f ≫ τ = T.coordinateMap) {I : HopfIdeal k C} (hI : I.IsCentral) {x : C}
-    (hx : τ.hom x = 0) : x ∈ I := by
+    (hτ : f ≫ τ = T.coordinateMap) (hτs : Function.Surjective τ.hom) {I : HopfIdeal k C}
+    (hI : I.IsCentral) : HopfIdeal.kerOfSurjective τ.hom hτs ≤ I := by
   have := hf.finiteType_target
   have hCr : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k C) :=
     (reductiveCommHopfAlgProperty_iff_of_isIsogeny (Q := FiniteTypeCommHopfAlgCat.of k K)
@@ -66,11 +65,7 @@ private theorem mem_of_isCentral (hf : IsIsogeny f)
   have hker := hf.algebraEtale_quotient_kernelHopfIdeal_of_charZero
   have hcomp : τ.hom.comp f.hom = T.coordinateMap.hom := by
     rw [← _root_.CommHopfAlgCat.hom_comp, hτ]
-  have hτs : Function.Surjective τ.hom := .of_comp (g := f.hom) <| by
-    rw [← BialgHom.coe_comp, hcomp]
-    exact T.surjective
   refine BialgHom.kerOfSurjective_le_of_isCentral hτs (fun y hy ↦ ?_) hI
-    ((HopfIdeal.mem_kerOfSurjective _ _).mpr hx)
   -- The image of `y` in `Lie(Spec K)` has weight zero, so it is tangent to `T`.
   have hy' : Derivation.dualCotangentMap f.hom y ∈
       Derivation.adjointWeightSpace T.coordinateMap.hom 1 := by
@@ -92,21 +87,15 @@ theorem isIso_of_comp_eq_coordinateMap (hf : IsIsogeny f)
     (hK : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k K))
     (T : SplitMaximalTorus k K r) (hC : geometricallyConnectedCommHopfAlgProperty k C)
     (hτ : f ≫ τ = T.coordinateMap) : IsIso f := by
-  have hcentral := (hf.isCentralIsogeny_of_charZero hC).isCentral_kernelHopfIdeal
-  refine hf.isIso_iff_kernelHopfIdeal_eq_augmentation.mpr
-    (le_antisymm (HopfIdeal.le_augmentation k C _) fun x hx ↦ ?_)
-  rw [HopfIdeal.mem_augmentation] at hx
-  -- Correct `x` by a function pulled back from `Spec K` so that it vanishes on the torus.
-  obtain ⟨a, ha⟩ := T.surjective (τ.hom x)
-  have ha' : τ.hom (f.hom a) = τ.hom x := by
-    rw [← ha, ← hτ, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply]
-  have hε : Coalgebra.counit (R := k) a = 0 := by
-    rw [← CoalgHomClass.counit_comp_apply T.coordinateMap.hom, ha,
-      CoalgHomClass.counit_comp_apply, hx]
-  have hsub := hf.mem_of_isCentral hK T hC hτ hcentral (x := x - f.hom a)
-    (by rw [map_sub, ha', sub_self])
-  have h := (kernelHopfIdeal f).toIdeal.add_mem (HopfIdeal.mem_toIdeal.mpr hsub)
-    (HopfIdeal.mem_toIdeal.mpr (mem_kernelHopfIdeal_of_mem_augmentation f hε))
-  rwa [sub_add_cancel] at h
+  have hτs : Function.Surjective τ.hom := .of_comp (g := f.hom) <| by
+    rw [← BialgHom.coe_comp, ← _root_.CommHopfAlgCat.hom_comp, hτ]
+    exact T.surjective
+  have hker := hf.kerOfSurjective_le_of_isCentral hK T hC hτ hτs
+    (hf.isCentralIsogeny_of_charZero hC).isCentral_kernelHopfIdeal
+  -- The lifted torus maps isomorphically to `T`, so it meets the kernel trivially.
+  have h := (kernelHopfIdeal f).comapOfSurjective_map τ.hom hτs
+  rw [← kernelHopfIdeal_comp, hτ, kernelHopfIdeal_eq_augmentation_of_surjective _ T.surjective,
+    HopfIdeal.comapOfSurjective_augmentation, sup_eq_left.mpr hker] at h
+  exact hf.isIso_iff_kernelHopfIdeal_eq_augmentation.mpr h.symm
 
 end TauCeti.CommHopfAlgCat.IsIsogeny

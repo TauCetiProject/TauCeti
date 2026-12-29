@@ -19,7 +19,9 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer.Subgroup
 import TauCeti.Algebra.AlgebraicGroup.Representation.VectorStabilizer
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Dominant
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Rigidity
 import TauCeti.Algebra.Lie.Reductive.CompleteReducibility
+import TauCeti.Algebra.Lie.Solvable.Basic
 
 /-!
 # Reductive Lie subalgebras that are Lie algebras of closed subgroups
@@ -211,8 +213,9 @@ private theorem injective_comp_of_isCocomm [Algebra.FiniteType k H]
   let q := CommHopfAlgCat.mkQuotient H I
   let J := HopfIdeal.ker (p ≫ τ').hom
   have hq : Function.Surjective q.hom := CommHopfAlgCat.mkQuotient_surjective H I
-  have hqinj : Function.Injective (derivationCompLieHom (B := k) q.hom) :=
-    derivationCompLieHom_injective_of_surjective _ hq
+  have hqinj : Function.Injective (derivationCompLieHom (B := k) q.hom) := by
+    rw [derivationCompLieHom_mkQuotient]
+    exact quotientLieHom_injective I
   have hle : (𝔪 : Set (Derivation k H (Bialgebra.CounitAlgebra k H k))) ⊆
       I.lieSubalgebra (B := k) := hI ▸ subset_lieSubalgebra_lieHull _
   -- Lift `𝔪` to a Lie algebra of tangent vectors of its hull.
@@ -245,12 +248,9 @@ private theorem injective_comp_of_isCocomm [Algebra.FiniteType k H]
     rwa [← LieSubalgebra.mem_comap, ← lieSubalgebra_map,
       ← derivationComp_mem_lieSubalgebra_comapOfSurjective_iff _ q.hom hq,
       ← derivationCompLieHom_apply, hj] at h
-  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
-  obtain ⟨y, hy⟩ := hq (p.hom x)
-  have hxJ : q.hom y ∈ J.map p.hom := hy ▸ mem_map_of_mem p.hom ((mem_ker _).mpr hx)
-  refine (map_eq_zero_iff _ hp).mp ?_
-  rw [← hy]
-  exact (CommHopfAlgCat.mkQuotient_eq_zero_iff H I y).mpr (hJ (mem_comapOfSurjective.mpr hxJ))
+  have hJp := (map_eq_bot_iff J p.hom).mp (CommHopfAlgCat.eq_bot_of_comapOfSurjective_le _ hJ)
+  refine (ker_eq_bot_iff _).mp (le_bot_iff.mp fun x hx ↦ ?_)
+  exact mem_bot.mpr ((map_eq_zero_iff _ hp).mp (hJp hx))
 
 /-- Let `𝔪` be a reductive Lie subalgebra with toral centre. The derived Lie algebra of the hull of
 `𝔪` is contained in `𝔪`. -/
@@ -267,21 +267,14 @@ private theorem derivationCompLieHom_mkQuotient_mem_of_mem_derivedSeries [Algebr
   let δ := derivationCompLieHom (B := k) (CommHopfAlgCat.mkQuotient H I).hom
   have hδ (a) : δ a ∈ (lieHull (𝔪 : Set (Derivation k H
       (Bialgebra.CounitAlgebra k H k)))).lieSubalgebra (B := k) := by
-    rw [← hI, ← range_derivationCompLieHom_mkQuotient]
+    rw [← hI, lieSubalgebra_eq_range, ← derivationCompLieHom_mkQuotient]
     exact LieHom.mem_range_self _ a
-  have hlie (a b : Derivation k (CommHopfAlgCat.quotient H I)
-      (Bialgebra.CounitAlgebra k (CommHopfAlgCat.quotient H I) k)) :
-      ⁅a, b⁆ ∈ 𝔪.toSubmodule.comap δ.toLinearMap := by
-    rw [Submodule.mem_comap, LieHom.coe_toLinearMap, LieHom.map_lie]
-    exact lie_mem_of_mem_lieSubalgebra_lieHull hZ (hδ a) (hδ b)
-  let 𝔞 : LieIdeal k (Derivation k (CommHopfAlgCat.quotient H I)
-      (Bialgebra.CounitAlgebra k (CommHopfAlgCat.quotient H I) k)) :=
-    { 𝔪.toSubmodule.comap δ.toLinearMap with lie_mem := fun _ ↦ hlie _ _ }
-  have hle : LieAlgebra.derivedSeries k _ 1 ≤ 𝔞 := by
-    rw [LieAlgebra.derivedSeries_def, LieAlgebra.derivedSeriesOfIdeal_succ,
-      LieAlgebra.derivedSeriesOfIdeal_zero, LieSubmodule.lie_le_iff]
-    exact fun a _ b _ ↦ hlie a b
-  exact hle hy
+  have h := LieAlgebra.derivedSeries_one_le_ker (𝔪.toSubmodule.mkQ ∘ₗ δ.toLinearMap) (fun a b ↦ by
+    rw [LinearMap.comp_apply, LieHom.coe_toLinearMap, LieHom.map_lie, Submodule.mkQ_apply,
+      Submodule.Quotient.mk_eq_zero]
+    exact lie_mem_of_mem_lieSubalgebra_lieHull hZ (hδ a) (hδ b)) hy
+  rwa [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
+    Submodule.Quotient.mk_eq_zero] at h
 
 /-- **A reductive Lie subalgebra that contains the Lie algebra of a split torus, and whose centre
 lies in it, is algebraic.** Over a field of characteristic zero, let `𝔪` be a reductive Lie
@@ -314,7 +307,7 @@ theorem lieSubalgebra_lieHull_of_hasCentralRadical [Algebra.FiniteType k H]
   -- So a tangent vector of the hull is the sum of one of the torus and one of the derived subgroup.
   have hsurj := (p ≫ τ').derivationCompLieHom_surjective_of_injective
     (injective_comp_of_isCocomm hZ rfl hτ' p hp) k
-  rw [← range_derivationCompLieHom_mkQuotient, LieHom.mem_range] at hx
+  rw [lieSubalgebra_eq_range, ← derivationCompLieHom_mkQuotient, LieHom.mem_range] at hx
   obtain ⟨y, rfl⟩ := hx
   obtain ⟨t, ht⟩ := hsurj (derivationCompLieHom (B := k) p.hom y)
   rw [_root_.CommHopfAlgCat.hom_comp, derivationCompLieHom_comp, LieHom.comp_apply] at ht

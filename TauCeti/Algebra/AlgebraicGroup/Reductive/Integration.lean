@@ -104,8 +104,8 @@ private theorem exists_range_derivationCompLieHom_eq_range
     (HopfIdeal.exists_mkQuotient_comp_eq_iff_range_derivationCompLieHom_le
       (DiagonalizableGroup.geometricallyConnected_coordinateRing k _) _ τ).mpr
       (hle.trans (HopfIdeal.subset_lieSubalgebra_lieHull _))⟩
-  refine (HopfIdeal.range_derivationCompLieHom_mkQuotient _).trans
-    (HopfIdeal.lieSubalgebra_lieHull_of_hasCentralRadical hle fun z hz ↦ ?_)
+  rw [HopfIdeal.derivationCompLieHom_mkQuotient, ← HopfIdeal.lieSubalgebra_eq_range]
+  refine HopfIdeal.lieSubalgebra_lieHull_of_hasCentralRadical hle fun z hz ↦ ?_
   -- The centre of `Lie(Spec K)` is contained in the Lie algebra of `T`.
   obtain ⟨x, rfl⟩ := e.surjective z
   have hx := T.center_le_lieSubalgebra_definingIdeal hK (e.apply_mem_center_iff.mp hz)
@@ -130,8 +130,9 @@ private theorem exists_derivationCompLieHom_eq_of_section
   obtain ⟨I, hconn, hI, τ', hτ'⟩ := T.exists_range_derivationCompLieHom_eq_range hK
     (Function.LeftInverse.injective hγ) hτ
   let q := CommHopfAlgCat.mkQuotient P I
-  have hq : Function.Injective (derivationCompLieHom (B := k) q.hom) :=
-    derivationCompLieHom_injective_of_surjective _ (CommHopfAlgCat.mkQuotient_surjective P I)
+  have hq : Function.Injective (derivationCompLieHom (B := k) q.hom) := by
+    rw [HopfIdeal.derivationCompLieHom_mkQuotient]
+    exact HopfIdeal.quotientLieHom_injective I
   have hcomp {x y} (hy : derivationCompLieHom (B := k) q.hom y = γ x) :
       derivationCompLieHom (B := k) (i ≫ q).hom y = x := by
     rw [_root_.CommHopfAlgCat.hom_comp, derivationCompLieHom_comp, LieHom.comp_apply, hy, hγ]
@@ -162,7 +163,6 @@ private theorem exists_derivationCompLieHom_eq_of_section
     ← derivationCompLieHom_comp, ← _root_.CommHopfAlgCat.hom_comp, IsIso.inv_hom_id,
     CommHopfAlgCat.hom_id_eq_bialgHom_id, derivationCompLieHom_id, LieHom.id_apply]
 
-open TauCeti.Bialgebra.TensorProduct in
 /-- **Integration of Lie algebra homomorphisms from a reductive group.** Over a field of
 characteristic zero, let `Spec K` be a reductive group with split maximal torus `T`, let `Spec H` be
 an affine group of finite type, and let `θ : Lie(Spec K) → Lie(Spec H)` be a homomorphism of Lie
@@ -182,27 +182,23 @@ theorem existsUnique_derivationCompLieHom_eq [Algebra.FiniteType k H]
   let E := Derivation.tensorProductLieEquiv (R := k) (B := k) (H₁ := K) (H₂ := H)
   -- Integrate the graph of `θ` in the product `Spec K × Spec H`.
   let γ := E.symm.toLieHom.comp (LieHom.id.prod θ)
-  have hγ (x) : E (γ x) = (x, θ x) := E.apply_symm_apply _
+  have hE (x) : E (γ x) = (x, θ x) := E.apply_symm_apply _
+  have hγ := hE
   simp only [E, Derivation.tensorProductLieEquiv_apply, Prod.ext_iff,
     ← derivationCompLieHom_apply] at hγ
-  let τ := _root_.CommHopfAlgCat.ofHom ((_root_.Bialgebra.mulBialgHom k _).comp
-    (_root_.Bialgebra.TensorProduct.map T.coordinateMap.hom φ.hom))
+  let τ := _root_.CommHopfAlgCat.tensorProductDesc T.coordinateMap φ
   have : Algebra.FiniteType k (_root_.CommHopfAlgCat.of k (K ⊗[k] H)) :=
     FiniteTypeCommHopfAlgCat.tensorProduct_finiteType (FiniteTypeCommHopfAlgCat.of k K)
       (FiniteTypeCommHopfAlgCat.of k H)
   have hτ : derivationCompLieHom (B := k) τ.hom =
       γ.comp (derivationCompLieHom (B := k) T.coordinateMap.hom) := by
     refine LieHom.ext fun t ↦ E.injective ?_
-    rw [LieEquiv.coe_toLieHom, Derivation.tensorProductLieEquiv_apply,
-      Derivation.tensorProductLieEquiv_apply]
-    simp only [← derivationCompLieHom_apply]
-    rw [LieHom.comp_apply, (hγ _).1, (hγ _).2, ← LieHom.comp_apply, ← LieHom.comp_apply,
-      ← LieHom.comp_apply, ← derivationCompLieHom_comp, ← derivationCompLieHom_comp, hφ,
-      _root_.CommHopfAlgCat.hom_ofHom, mulBialgHom_comp_map_comp_includeLeft,
-      mulBialgHom_comp_map_comp_includeRight]
+    rw [LieEquiv.coe_toLieHom, _root_.CommHopfAlgCat.tensorProductDesc_hom,
+      Derivation.tensorProductLieEquiv_derivationCompLieHom_mulBialgHom_comp_map, LieHom.comp_apply,
+      hE, ← LieHom.comp_apply, hφ]
   obtain ⟨g, hg⟩ := exists_derivationCompLieHom_eq_of_section hK T
-    (_root_.CommHopfAlgCat.ofHom includeLeft) γ (fun x ↦ (hγ x).1) τ hτ
-  let f := _root_.CommHopfAlgCat.ofHom (includeRight (R := k) (H₁ := K) (H₂ := H)) ≫ g
+    (_root_.CommHopfAlgCat.includeLeft K H) γ (fun x ↦ (hγ x).1) τ hτ
+  let f := _root_.CommHopfAlgCat.includeRight K H ≫ g
   have hf : derivationCompLieHom (B := k) f.hom = θ := LieHom.ext fun x ↦ by
     rw [_root_.CommHopfAlgCat.hom_comp, derivationCompLieHom_comp, LieHom.comp_apply, hg]
     exact (hγ x).2

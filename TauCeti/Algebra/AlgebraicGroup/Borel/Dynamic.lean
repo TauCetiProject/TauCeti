@@ -15,7 +15,6 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Radical
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Extension
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Solvable
@@ -200,9 +199,7 @@ theorem HopfIdeal.IsBorelOverAlgClosed.exists_eq_parabolicDefiningHopfIdeal_coch
         DiagonalizableGroup.pairing α ψ ≠ 0) ∧
       B = parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ) := by
   have : IsAlgClosed k := ((isBorelOverAlgClosed_iff ..).mp hB).1
-  obtain ⟨φ, hφ⟩ := SplitTorus.exists_forall_pairing_ne_zero
-    (Derivation.finite_nontrivialAdjointWeights T.coordinateMap.hom)
-    (fun h ↦ ((Derivation.mem_nontrivialAdjointWeights ..).mp h).1 rfl)
+  obtain ⟨φ, hφ⟩ := T.coordinateMap.hom.exists_forall_nontrivialAdjointWeights_pairing_ne_zero
   -- The normalizer of `T` carries `P(φ)` to `B`, and the regular `φ` to another regular one.
   obtain ⟨n, hn, rfl⟩ := T.isMaximalTorus_definingIdeal.exists_mem_stabilizer_conjugate_eq
     (H := FiniteTypeCommHopfAlgCat.of k H)
