@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Algebra.Subalgebra.Equalizer
+public import TauCeti.Algebra.Algebra.Subalgebra.Equalizer.Factor
 public import TauCeti.RepresentationTheory.PeriodRing.ChangeOfRing
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.BCris
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.BMax
