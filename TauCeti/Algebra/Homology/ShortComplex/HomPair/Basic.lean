@@ -46,6 +46,15 @@ def homPairDiff : (S.X₂ ⟶ T.X₂) × (S.X₃ ⟶ T.X₃) →+ (S.X₂ ⟶ T.
 lemma homPairDiff_apply (p : (S.X₂ ⟶ T.X₂) × (S.X₃ ⟶ T.X₃)) :
     S.homPairDiff T p = p.1 ≫ T.g - S.g ≫ p.2 := (rfl)
 
+/-- The difference of composites is natural in both complexes. -/
+lemma Hom.homPairDiff_naturality
+    {S S' T T' : ShortComplex C} (a : S' ⟶ S) (b : T ⟶ T')
+    (p : (S.X₂ ⟶ T.X₂) × (S.X₃ ⟶ T.X₃)) :
+    S'.homPairDiff T' (a.τ₂ ≫ p.1 ≫ b.τ₂, a.τ₃ ≫ p.2 ≫ b.τ₃) =
+      a.τ₂ ≫ S.homPairDiff T p ≫ b.τ₃ := by
+  simp only [homPairDiff_apply, Preadditive.comp_sub, Preadditive.sub_comp,
+    Category.assoc, b.comm₂₃, a.comm₂₃_assoc]
+
 /-- A monic first arrow of the target makes the first component unique. -/
 theorem homPair_injective [Mono T.f] : Function.Injective (S.homPair T) := by
   intro φ ψ h
