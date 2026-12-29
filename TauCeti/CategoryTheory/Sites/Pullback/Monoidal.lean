@@ -41,6 +41,8 @@ When `u_*` has a left adjoint, the pullback `u^* = u.sheafPullback A J K`, Mathl
 * `CategoryTheory.Functor.sheafPullback_η_comp_tensorUnitIsoConstantSheaf_hom`: the unit
   comparison of `u^*` is the comparison of constant sheaves.
 * `CategoryTheory.Functor.isIso_sheafPullback_η_of_final`: it is an isomorphism if `u` is final.
+* `CategoryTheory.Functor.tensorUnitIsoConstantSheaf_inv_comp_inv_sheafPullback_η`: its inverse is
+  the isomorphism of constant sheaves.
 -/
 
 public section
@@ -231,5 +233,18 @@ instance isIso_sheafPullback_η_of_final [u.Final] : IsIso (η (u.sheafPullback 
   have : IsIso (η (u.sheafPullback A J K) ≫ (Sheaf.tensorUnitIsoConstantSheaf K A).hom) := by
     rw [h]; infer_instance
   exact IsIso.of_isIso_comp_right _ (Sheaf.tensorUnitIsoConstantSheaf K A).hom
+
+/-- For `u` final, the isomorphism `𝟙_ ⟶ u^* 𝟙_` is that of constant sheaves
+(`sheafPullbackConstantSheafIso`), through the identification of the units with constant sheaves. -/
+lemma tensorUnitIsoConstantSheaf_inv_comp_inv_sheafPullback_η [u.Final] :
+    (Sheaf.tensorUnitIsoConstantSheaf K A).inv ≫
+        CategoryTheory.inv (η (u.sheafPullback A J K)) =
+      (u.sheafPullbackConstantSheafIso A J K (𝟙_ A)).inv ≫
+        (u.sheafPullback A J K).map (Sheaf.tensorUnitIsoConstantSheaf J A).inv := by
+  rw [Iso.inv_comp_eq]
+  refine IsIso.inv_eq_of_hom_inv_id ?_
+  rw [sheafPullback_η_comp_tensorUnitIsoConstantSheaf_hom_assoc,
+    ← sheafPullbackConstantSheafIso_hom, Iso.hom_inv_id_assoc, ← Functor.map_comp, Iso.hom_inv_id,
+    Functor.map_id]
 
 end CategoryTheory.Functor

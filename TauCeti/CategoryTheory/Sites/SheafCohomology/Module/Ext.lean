@@ -342,6 +342,14 @@ def extUnitEquivH (F : Sheaf J (ModuleCat.{w} Λ)) (n : ℕ) :
   (((extFunctor.{t} n).mapIso (tensorUnitIsoConstantSheaf J (ModuleCat.{w} Λ)).symm.op).app
     F).addCommGroupIsoToAddEquiv.trans (extConstantEquivH F n)
 
+/-- The isomorphism `Extⁿ(Λ, F) ≃+ Hⁿ(F)` for the unit `Λ`, in terms of that for the constant
+sheaf. -/
+lemma extUnitEquivH_eq_extConstantEquivH {F : Sheaf J (ModuleCat.{w} Λ)} {n : ℕ}
+    (x : Ext.{t} (𝟙_ (Sheaf J (ModuleCat.{w} Λ))) F n) :
+    extUnitEquivH.{t, t'} F n x = extConstantEquivH F n
+      ((Ext.mk₀ (tensorUnitIsoConstantSheaf J (ModuleCat.{w} Λ)).inv).comp x (zero_add n)) :=
+  (rfl)
+
 /-- The isomorphism `Extⁿ(Λ, F) ≃+ Hⁿ(F)` is the map on `Ext` induced by the functor forgetting the
 module structures and the morphism `ℤ ⟶ Λ`. -/
 lemma extUnitEquivH_eq_mapExtPrecomp {F : Sheaf J (ModuleCat.{w} Λ)} {n : ℕ}

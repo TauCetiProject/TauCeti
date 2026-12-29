@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 public import TauCeti.CategoryTheory.Sites.ComposeAndSheafify
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Module.Ext
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Pullback
+import TauCeti.CategoryTheory.Limits.Final
 
 /-!
 # Pullback on the cohomology of sheaves of modules
@@ -21,23 +23,32 @@ structures.
 
 If `u` is final and `u^*` is exact on abelian sheaves, for example if `u` defines a morphism of
 sites, composing the pullback of cohomology of abelian sheaves with this morphism gives the pullback
-`Hⁿ(F) → Hⁿ(u^* F)`, where `Hⁿ(F)` is the cohomology of the underlying abelian sheaf of `F`.
+`Hⁿ(F) → Hⁿ(u^* F)`, where `Hⁿ(F)` is the cohomology of the underlying abelian sheaf of `F`. If
+`u^*` is also exact on sheaves of `Λ`-modules, this corresponds to the map which `u^*` induces on
+the groups `Extⁿ(Λ, F)` for the constant sheaf `Λ`. The proof compares the morphisms `ℤ ⟶ Λ` of
+abelian sheaves given by `1 ∈ Λ` (`CategoryTheory.Sheaf.constantIntToForget`) on the two sites.
 
 ## Main declarations
 
 * `CategoryTheory.Sheaf.H.pullbackModule`: the pullback `Hⁿ(F) → Hⁿ(u^* F)`.
 * `CategoryTheory.Sheaf.H.pullbackModule_map`: its naturality in `F`.
+* `CategoryTheory.Functor.sheafPullback_map_constantIntToForget`: compatibility of the morphisms
+  `ℤ ⟶ Λ` with inverse image.
+* `CategoryTheory.Sheaf.extConstantEquivH_mapExtPrecomp`: the description of the pullback on
+  `Extⁿ(Λ, F)`, for any ring `Λ`.
 -/
 
 public section
 
 noncomputable section
 
-open CategoryTheory Limits Abelian
+open CategoryTheory Limits Abelian Opposite
 
-universe t₁ t₂ w
+universe t₁ t₂ s₁ s₂ w
 
-namespace CategoryTheory.Sheaf
+namespace CategoryTheory
+
+namespace Sheaf
 
 variable {C : Type*} [Category* C] {J : GrothendieckTopology C}
   {D : Type*} [Category* D] {K : GrothendieckTopology D} (u : C ⥤ D) [u.IsContinuous J K] [u.Final]
@@ -86,4 +97,84 @@ lemma H.pullbackModule_map {F G : Sheaf J (ModuleCat.{w} Λ)} (φ : F ⟶ G) {n 
   rw [H.pullbackModule_apply, H.pullbackModule_apply, H.pullback_naturality]
   simp only [H.map_apply, Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀, h]
 
-end CategoryTheory.Sheaf
+end Sheaf
+
+section Constant
+
+variable {C : Type*} [Category* C] {J : GrothendieckTopology C}
+  {D : Type*} [Category* D] {K : GrothendieckTopology D} (u : C ⥤ D) [u.IsContinuous J K] [u.Final]
+  (Λ : Type w) [Ring Λ] [(u.sheafPushforwardContinuous AddCommGrpCat.{w} J K).IsRightAdjoint]
+  [(u.sheafPushforwardContinuous (ModuleCat.{w} Λ) J K).IsRightAdjoint]
+  [HasSheafify J AddCommGrpCat.{w}] [HasSheafify J (ModuleCat.{w} Λ)]
+  [HasSheafify K AddCommGrpCat.{w}] [HasSheafify K (ModuleCat.{w} Λ)]
+
+/-- **The morphisms `ℤ ⟶ Λ` of constant sheaves are compatible with inverse image.** The composite
+`ℤ ≅ u^* ℤ ⟶ u^* Λ` given by `ℤ ⟶ Λ` on `(C, J)` is `ℤ ⟶ Λ ≅ u^* Λ` given by `ℤ ⟶ Λ` on
+`(D, K)`. -/
+theorem Functor.sheafPullback_map_constantIntToForget :
+    ((u.sheafPullbackConstantSheafIso AddCommGrpCat.{w} J K (.of (ULift.{w} ℤ))).inv ≫
+        (u.sheafPullback AddCommGrpCat.{w} J K).map (Sheaf.constantIntToForget J Λ)) ≫
+        (u.sheafComposeCompSheafPullback J K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).app _ =
+      Sheaf.constantIntToForget K Λ ≫
+        (sheafCompose K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).map
+          (u.sheafPullbackConstantSheafIso (ModuleCat.{w} Λ) J K (.of Λ Λ)).inv := by
+  -- As `u` is final, a morphism from a constant presheaf is determined by its values on the `u(X)`.
+  refine Sheaf.hom_ext (sheafify_hom_ext K _ _ (ObjectProperty.FullSubcategory.property _)
+    ((Functor.Initial.constHomEquiv u.op _ _).injective (NatTrans.ext (funext fun ⟨X⟩ ↦ ?_))))
+  rw [Functor.Initial.constHomEquiv_apply, Functor.Initial.constHomEquiv_apply,
+    Functor.whiskerLeft_app, Functor.whiskerLeft_app]
+  have h₁ := NatTrans.congr_app (Sheaf.H.whiskerLeft_toSheafify_comp_sheafPullback_map (K := K) u _
+    (Sheaf.constantIntToForget J Λ)) (op X)
+  -- On sections, the comparison of direct images with forgetting module structures is the identity.
+  have h₂ := (NatTrans.congr_app (congrArg (·.hom)
+    (u.unit_app_comp_sheafComposeCompSheafPullback_app (J := J) (K := K)
+      (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})
+        ((constantSheaf J (ModuleCat.{w} Λ)).obj (.of Λ Λ)))) (op X)).trans
+    ((congrArg (_ ≫ ·) (u.sheafPushforwardCompSheafComposeIso_hom_app_hom_app _ _ _)).trans
+      (Category.comp_id _))
+  have h₃ := NatTrans.congr_app (u.whiskerLeft_toSheafify_comp_sheafPullbackConstantSheafIso_inv
+    (ModuleCat.{w} Λ) J K (.of Λ Λ)) (op X)
+  ext m
+  have h₁' := ConcreteCategory.congr_hom h₁ m
+  have h₂' := ConcreteCategory.congr_hom h₂
+    ((toSheafify J ((Functor.const Cᵒᵖ).obj (ModuleCat.of Λ Λ))).app (op X) (m.down : Λ))
+  have h₃' := ConcreteCategory.congr_hom h₃ (m.down : Λ)
+  have h₄ := Sheaf.constantIntToForget_app_toSheafify J Λ (op X) m
+  have h₅ := Sheaf.constantIntToForget_app_toSheafify K Λ (op (u.obj X)) m
+  -- Evaluate both sides on the section `m`, one factor at a time.
+  let ι := (u.sheafPullbackConstantSheafIso (ModuleCat.{w} Λ) J K (.of Λ Λ)).inv
+  let κ := (u.sheafComposeCompSheafPullback J K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).app
+    ((constantSheaf J (ModuleCat.{w} Λ)).obj (.of Λ Λ))
+  let ν := (u.sheafAdjunctionContinuous AddCommGrpCat.{w} J K).unit.app
+    ((sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).obj
+      ((constantSheaf J (ModuleCat.{w} Λ)).obj (.of Λ Λ)))
+  refine (congrArg (fun s ↦ κ.hom.app (op (u.obj X)) s)
+    (h₁'.trans (congrArg (fun s ↦ ν.hom.app (op X) s) h₄))).trans ?_
+  exact h₂'.trans (h₃'.symm.trans (congrArg (fun s ↦ ι.hom.app (op (u.obj X)) s) h₅.symm))
+
+variable {Λ} [HasExt.{t₁} (Sheaf J AddCommGrpCat.{w})] [HasExt.{t₂} (Sheaf K AddCommGrpCat.{w})]
+  [EnoughInjectives (Sheaf J (ModuleCat.{w} Λ))] [EnoughInjectives (Sheaf K (ModuleCat.{w} Λ))]
+  [PreservesFiniteLimits (u.sheafPullback AddCommGrpCat.{w} J K)]
+  [PreservesFiniteLimits (u.sheafPullback (ModuleCat.{w} Λ) J K)]
+
+/-- **The pullback as a map on `Ext`.** Let `Λ` be a ring, not necessarily commutative. Under the
+isomorphisms `Extⁿ(Λ, F) ≃+ Hⁿ(F)` for the constant sheaves `Λ`, the pullback on cohomology is the
+map induced by the exact functor `u^*` on sheaves of `Λ`-modules, precomposed with the isomorphism
+`Λ ≅ u^* Λ`. -/
+theorem Sheaf.extConstantEquivH_mapExtPrecomp [HasExt.{s₁} (Sheaf J (ModuleCat.{w} Λ))]
+    [HasExt.{s₂} (Sheaf K (ModuleCat.{w} Λ))] {F : Sheaf J (ModuleCat.{w} Λ)} {n : ℕ}
+    (x : Ext.{s₁} ((constantSheaf J (ModuleCat.{w} Λ)).obj (.of Λ Λ)) F n) :
+    extConstantEquivH.{s₂, t₂} _ n ((u.sheafPullback (ModuleCat.{w} Λ) J K).mapExtPrecomp
+        (u.sheafPullbackConstantSheafIso (ModuleCat.{w} Λ) J K (.of Λ Λ)).inv F n x) =
+      H.pullbackModule.{t₁, t₂} K u F n (extConstantEquivH.{s₁, t₁} F n x) := by
+  -- Both sides are given by composite functors, which `sheafComposeCompSheafPullback` compares.
+  rw [H.pullbackModule_apply, extConstantEquivH_eq_mapExtPrecomp,
+    extConstantEquivH_eq_mapExtPrecomp, H.pullback_eq_mapExtPrecomp, H.map_apply,
+    Functor.mapExtPrecomp_mapExtPrecomp, Functor.mapExtPrecomp_mapExtPrecomp,
+    ← u.sheafPullback_map_constantIntToForget Λ]
+  exact (Functor.mapExtPrecomp_comp_mk₀_natTransApp _ _
+    (u.sheafComposeCompSheafPullback J K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})) x).symm
+
+end Constant
+
+end CategoryTheory

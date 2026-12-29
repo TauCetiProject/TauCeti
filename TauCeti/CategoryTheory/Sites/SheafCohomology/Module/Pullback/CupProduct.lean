@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.Sites.Pullback.Monoidal
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Module.CupProduct
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Module.Pullback.Basic
-import TauCeti.CategoryTheory.Limits.Final
 
 /-!
 # Inverse images and cup products on the cohomology of sheaves of modules
@@ -22,13 +21,11 @@ sites, there is a pullback `Hⁿ(F) → Hⁿ(u^* F)` on the cohomology of the un
 Suppose moreover that `u^*` is exact on sheaves of `Λ`-modules. The comparison `u^* Λ ⟶ Λ` is an
 isomorphism, since `u` is final, and the pullback corresponds to the map which `u^*` induces on the
 groups `Extⁿ(Λ, F)`. If the comparisons `u^* (F ⊗ G) ⟶ u^* F ⊗ u^* G` are isomorphisms, then the
-pullback is compatible with cup products. The proof compares the morphisms `ℤ ⟶ Λ` of abelian
-sheaves given by `1 ∈ Λ` (`CategoryTheory.Sheaf.intToForgetUnit`) on the two sites.
+pullback is compatible with cup products. The first statement is deduced from the one for the
+constant sheaf `Λ` (`CategoryTheory.Sheaf.extConstantEquivH_mapExtPrecomp`).
 
 ## Main declarations
 
-* `CategoryTheory.Functor.sheafPullback_map_intToForgetUnit`: compatibility of the morphisms
-  `ℤ ⟶ Λ` with inverse image.
 * `CategoryTheory.Sheaf.extUnitEquivH_mapExtPrecomp`: the description of the pullback on
   `Extⁿ(Λ, F)`.
 * `CategoryTheory.Sheaf.H.cup_pullbackModule`: its compatibility with cup products.
@@ -44,68 +41,7 @@ universe t₁ t₂ s₁ s₂ w v₁ v₂ u₁ u₂
 
 attribute [local instance] Sheaf.monoidalCategory Sheaf.braidedCategory
 
-namespace CategoryTheory
-
-section PullbackUnit
-
-variable {C : Type*} [Category* C] {J : GrothendieckTopology C}
-  {D : Type*} [Category* D] {K : GrothendieckTopology D} (u : C ⥤ D) [u.Final]
-
-variable [u.IsContinuous J K] (Λ : Type w) [CommRing Λ]
-  [(u.sheafPushforwardContinuous AddCommGrpCat.{w} J K).IsRightAdjoint]
-  [(u.sheafPushforwardContinuous (ModuleCat.{w} Λ) J K).IsRightAdjoint]
-  [HasSheafify J AddCommGrpCat.{w}] [HasSheafify J (ModuleCat.{w} Λ)]
-  [HasSheafify K AddCommGrpCat.{w}] [HasSheafify K (ModuleCat.{w} Λ)]
-  [(J.W (A := ModuleCat.{w} Λ)).IsMonoidal] [(K.W (A := ModuleCat.{w} Λ)).IsMonoidal]
-
-/-- **The morphisms `ℤ ⟶ Λ` are compatible with inverse image.** The inverse image of `ℤ ⟶ Λ` on
-`(C, J)`, composed with the comparisons `ℤ ≅ u^* ℤ` and `u^* Λ ⟶ Λ`, is `ℤ ⟶ Λ` on `(D, K)`. -/
-theorem Functor.sheafPullback_map_intToForgetUnit :
-    ((u.sheafPullbackConstantSheafIso AddCommGrpCat.{w} J K (.of (ULift.{w} ℤ))).inv ≫
-        (u.sheafPullback AddCommGrpCat.{w} J K).map (Sheaf.intToForgetUnit J Λ)) ≫
-        (u.sheafComposeCompSheafPullback J K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).app
-          (𝟙_ _) ≫
-        (sheafCompose K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).map
-          (Functor.OplaxMonoidal.η (u.sheafPullback (ModuleCat.{w} Λ) J K)) =
-      Sheaf.intToForgetUnit K Λ := by
-  -- As `u` is final, a morphism from a constant presheaf is determined by its values on the `u(X)`.
-  refine Sheaf.hom_ext (sheafify_hom_ext K _ _ (ObjectProperty.FullSubcategory.property _)
-    ((Functor.Initial.constHomEquiv u.op _ _).injective (NatTrans.ext (funext fun ⟨X⟩ ↦ ?_))))
-  rw [Functor.Initial.constHomEquiv_apply, Functor.Initial.constHomEquiv_apply,
-    Functor.whiskerLeft_app, Functor.whiskerLeft_app]
-  have h₁ := NatTrans.congr_app
-    (Sheaf.H.whiskerLeft_toSheafify_comp_sheafPullback_map (K := K) u _
-      (Sheaf.intToForgetUnit J Λ)) (op X)
-  -- On sections, the comparison of direct images with forgetting module structures is the identity.
-  have h₂ := (NatTrans.congr_app (congrArg (·.hom)
-    (u.unit_app_comp_sheafComposeCompSheafPullback_app (J := J) (K := K)
-      (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w}) (𝟙_ _))) (op X)).trans
-    ((congrArg (_ ≫ ·) (u.sheafPushforwardCompSheafComposeIso_hom_app_hom_app _ _ _)).trans
-      (Category.comp_id _))
-  have h₃ := u.toTensorUnit_app_comp_unit_app_comp_sheafPullback_η_app (ModuleCat.{w} Λ) J K X
-  ext m
-  have h₁' := ConcreteCategory.congr_hom h₁ m
-  have h₂' := ConcreteCategory.congr_hom h₂
-    ((Sheaf.toTensorUnit J (ModuleCat.{w} Λ)).app (op X) (m.down : Λ))
-  have h₃' := ConcreteCategory.congr_hom h₃ (m.down : Λ)
-  have h₄ := Sheaf.intToForgetUnit_app_toSheafify J Λ (op X) m
-  have h₅ := Sheaf.intToForgetUnit_app_toSheafify K Λ (op (u.obj X)) m
-  -- Evaluate both sides on the section `m`, one factor at a time.
-  let η' := (sheafCompose K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).map
-    (Functor.OplaxMonoidal.η (u.sheafPullback (ModuleCat.{w} Λ) J K))
-  let κ :=
-    (u.sheafComposeCompSheafPullback J K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).app (𝟙_ _)
-  let ν := (u.sheafAdjunctionContinuous AddCommGrpCat.{w} J K).unit.app
-    ((sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).obj (𝟙_ _))
-  refine (congrArg (fun s ↦ η'.hom.app (op (u.obj X)) (κ.hom.app (op (u.obj X)) s))
-    (h₁'.trans (congrArg (fun s ↦ ν.hom.app (op X) s) h₄))).trans ?_
-  exact (congrArg (fun s ↦ η'.hom.app (op (u.obj X)) s) h₂').trans (h₃'.trans h₅.symm)
-
-end PullbackUnit
-
-namespace Sheaf
-
-section Cup
+namespace CategoryTheory.Sheaf
 
 variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C}
   {D : Type u₂} [Category.{v₂} D] {K : GrothendieckTopology D}
@@ -129,24 +65,11 @@ theorem extUnitEquivH_mapExtPrecomp [HasExt.{s₁} (Sheaf J (ModuleCat.{w} Λ))]
     extUnitEquivH.{s₂, t₂} _ n ((u.sheafPullback (ModuleCat.{w} Λ) J K).mapExtPrecomp
         (inv (Functor.OplaxMonoidal.η (u.sheafPullback (ModuleCat.{w} Λ) J K))) F n x) =
       H.pullbackModule.{t₁, t₂} K u F n (extUnitEquivH.{s₁, t₁} F n x) := by
-  let U := sheafCompose K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})
-  let κ := u.sheafComposeCompSheafPullback J K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})
-  let η := Functor.OplaxMonoidal.η (u.sheafPullback (ModuleCat.{w} Λ) J K)
-  -- The two morphisms `ℤ ⟶ u^* Λ` obtained from `1 ∈ Λ` on the two sites agree.
-  have hη : U.map η ≫ U.map (inv η) = 𝟙 _ := by
-    rw [← Functor.map_comp, IsIso.hom_inv_id, U.map_id]
-  have h : intToForgetUnit K Λ ≫ U.map (inv η) =
-      ((u.sheafPullbackConstantSheafIso AddCommGrpCat.{w} J K (.of (ULift.{w} ℤ))).inv ≫
-        (u.sheafPullback AddCommGrpCat.{w} J K).map (intToForgetUnit J Λ)) ≫ κ.app _ := by
-    refine (congrArg (· ≫ U.map _)
-      (u.sheafPullback_map_intToForgetUnit (J := J) (K := K) Λ)).symm.trans ?_
-    refine (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans ?_))
-    exact (congrArg (κ.app _ ≫ ·) hη).trans (Category.comp_id _)
-  -- Both sides are given by composite functors, which `κ` compares.
-  rw [H.pullbackModule_apply, extUnitEquivH_eq_mapExtPrecomp, extUnitEquivH_eq_mapExtPrecomp,
-    H.pullback_eq_mapExtPrecomp, H.map_apply, Functor.mapExtPrecomp_mapExtPrecomp,
-    Functor.mapExtPrecomp_mapExtPrecomp, h]
-  exact (Functor.mapExtPrecomp_comp_mk₀_natTransApp _ _ κ x).symm
+  rw [extUnitEquivH_eq_extConstantEquivH, extUnitEquivH_eq_extConstantEquivH,
+    ← extConstantEquivH_mapExtPrecomp, Functor.mapExtPrecomp_mk₀_comp, Functor.mapExtPrecomp_apply,
+    Functor.mapExtPrecomp_apply, Ext.mk₀_comp_mk₀_assoc]
+  exact congrArg (fun c ↦ extConstantEquivH _ n ((Ext.mk₀ c).comp _ (zero_add n)))
+    (u.tensorUnitIsoConstantSheaf_inv_comp_inv_sheafPullback_η (ModuleCat.{w} Λ) J K)
 
 /-- **Cup products are compatible with inverse image.** For a morphism of sites given by
 `u : C ⥤ D` whose inverse image commutes with tensor products of sheaves of `Λ`-modules, and for
@@ -180,8 +103,4 @@ theorem H.cup_pullbackModule
   rw [Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀, Functor.Monoidal.μ_δ, Ext.comp_mk₀_id]
   rfl
 
-end Cup
-
-end Sheaf
-
-end CategoryTheory
+end CategoryTheory.Sheaf
