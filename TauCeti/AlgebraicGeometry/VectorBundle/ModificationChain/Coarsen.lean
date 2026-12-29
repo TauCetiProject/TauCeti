@@ -39,6 +39,9 @@ along the composite, and coarsening commutes with pullback along morphisms of sc
 * `TauCeti.AlgebraicGeometry.ModificationChain.composite`: the composite modification
   `E_a|_W ≅ E_b|_W`, characterized by `composite_self` and `composite_succ`;
 * `TauCeti.AlgebraicGeometry.ModificationChain.composite_trans`: composites compose;
+* `TauCeti.AlgebraicGeometry.ModificationChain.composite_hom_comp_of_shift`: morphisms between the
+  bundles of two chains, with a shift of the indices, commute with the composites if they commute
+  with the modifications;
 * `TauCeti.AlgebraicGeometry.ModificationChain.coarsen`: forgetting the intermediate bundles, as a
   functor;
 * `TauCeti.AlgebraicGeometry.ModificationChain.coarsenId`,
@@ -154,19 +157,60 @@ theorem composite_hom_comp_composite_hom {a b c : Fin (k + 1)} (hab : a ≤ b) (
         if hlb : l.castSucc < b then hW₁ l h₁ hlb else hW₂ l (not_lt.mp hlb) h₂).hom :=
   congrArg Iso.hom (composite_trans C W hab hbc hW₁ hW₂)
 
+/-- **Composites of two chains whose indices are shifted against each other.** Let `C` and `D` be
+chains, and let morphisms `C_a|_W ⟶ D_i|_W` be given for all indices with `a + r = i + t`. If they
+commute with the modifications of `C` and `D` over `W`, then they commute with the composites. -/
+@[reassoc]
+theorem composite_hom_comp_of_shift {n' : ℕ} {U' : Fin k' → X.Opens} (D : ModificationChain n' U')
+    {r t : ℕ} (φ : ∀ (a : Fin (k + 1)) (i : Fin (k' + 1)), (a : ℕ) + r = i + t →
+      ((FiniteLocallyFreeSheaf.pullback (ι W)).obj (C.bundle a).obj ⟶
+        (FiniteLocallyFreeSheaf.pullback (ι W)).obj (D.bundle i).obj))
+    (hφ : ∀ (l : Fin k) (i : Fin k') (h : (l.castSucc : ℕ) + r = i.castSucc + t)
+      (h' : (l.succ : ℕ) + r = i.succ + t) (hl : W ≤ U l) (hi : W ≤ U' i),
+      CommSq (restrictOpenHom hl (C.modification l).hom) (φ l.castSucc i.castSucc h)
+        (φ l.succ i.succ h') (restrictOpenHom hi (D.modification i).hom))
+    {a b : Fin (k + 1)} {i₀ i₁ : Fin (k' + 1)} (hab : a ≤ b) (hi : i₀ ≤ i₁)
+    (h₀ : (a : ℕ) + r = i₀ + t) (h₁ : (b : ℕ) + r = i₁ + t)
+    (hW : ∀ l : Fin k, a ≤ l.castSucc → l.castSucc < b → W ≤ U l)
+    (hW' : ∀ l : Fin k', i₀ ≤ l.castSucc → l.castSucc < i₁ → W ≤ U' l) :
+    (C.composite W hab hW).hom ≫ φ b i₁ h₁ = φ a i₀ h₀ ≫ (D.composite W hi hW').hom := by
+  induction a, b, hab using Fin.le_induction_castSucc generalizing i₁ with
+  | refl a =>
+    obtain rfl : i₀ = i₁ := Fin.ext (by omega)
+    simp
+  | succ a l hal ih =>
+    have hal' := Fin.le_def.mp hal
+    simp only [Fin.val_castSucc] at hal'
+    obtain ⟨i, rfl⟩ : ∃ i : Fin k', i₁ = i.succ := by
+      refine Fin.exists_succ_eq.mpr ?_ |>.imp fun _ ↦ Eq.symm
+      rintro rfl
+      simp only [Fin.val_succ, Fin.val_zero] at h₁
+      omega
+    have h₂ : (l.castSucc : ℕ) + r = i.castSucc + t := by
+      simp only [Fin.val_succ, Fin.val_castSucc] at h₁ ⊢
+      omega
+    have hi₀ : i₀ ≤ i.castSucc := Fin.le_def.mpr (by simp only [Fin.val_castSucc] at h₂ ⊢; omega)
+    rw [composite_succ C W l hal, composite_succ D W i hi₀, Iso.trans_hom, Iso.trans_hom,
+      asIso_hom, asIso_hom]
+    exact ((CommSq.mk (ih hi₀ h₀ h₂ (fun l' h₁ h₂ ↦ hW l' h₁ (h₂.trans l.castSucc_lt_succ))
+      fun l' h₁ h₂ ↦ hW' l' h₁ (h₂.trans i.castSucc_lt_succ))).horiz_comp
+        (hφ l i h₂ h₁ (hW l hal l.castSucc_lt_succ) (hW' i hi₀ i.castSucc_lt_succ))).w
+
 /-- The composite of the modifications commutes with morphisms of chains. -/
 @[reassoc]
 theorem composite_hom_naturality {D : ModificationChain n U} (f : C ⟶ D) {a b : Fin (k + 1)}
     (hab : a ≤ b) (hW : ∀ l : Fin k, a ≤ l.castSucc → l.castSucc < b → W ≤ U l) :
     (C.composite W hab hW).hom ≫ (FiniteLocallyFreeSheaf.pullback (ι W)).map (f.app b) =
       (FiniteLocallyFreeSheaf.pullback (ι W)).map (f.app a) ≫ (D.composite W hab hW).hom := by
-  induction a, b, hab using Fin.le_induction_castSucc with
-  | refl => simp
-  | succ a l hal ih =>
-    rw [composite_succ C W l hal, composite_succ D W l hal, Iso.trans_hom, Iso.trans_hom,
-      Category.assoc, asIso_hom, asIso_hom,
-      (CommSq.restrictOpenHom (hW l hal l.castSucc_lt_succ) ⟨f.comm l⟩).w, ← Category.assoc,
-      ih fun l' h₁ h₂ ↦ hW l' h₁ (h₂.trans l.castSucc_lt_succ), Category.assoc]
+  -- This is the case without a shift. There `a` and `i` are equal, and `eqToHom` identifies the
+  -- bundles with these indices.
+  simpa using composite_hom_comp_of_shift C W D (r := 0) (t := 0)
+    (fun a i h ↦ (FiniteLocallyFreeSheaf.pullback (ι W)).map
+      (f.app a ≫ eqToHom (congrArg (D.bundle · |>.obj) (Fin.ext (by simpa using h)))))
+    (fun l i h _ hl _ ↦ by
+      obtain rfl : l = i := Fin.ext (by simpa using h)
+      simpa using CommSq.restrictOpenHom hl ⟨f.comm l⟩)
+    hab hab rfl rfl hW hW
 
 /-- Restricting the composite to a smaller open `W' ≤ W` gives the composite over `W'`. -/
 @[simp]
