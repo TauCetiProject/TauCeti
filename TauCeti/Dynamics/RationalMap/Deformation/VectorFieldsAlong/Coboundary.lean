@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RingTheory.Polynomial.Wronskian
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.RingTheory.Polynomial.SmallDegreeVieta
+import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.RingTheory.Polynomial.DegreeLT
 import TauCeti.RingTheory.Polynomial.Wronskian
 
@@ -124,13 +125,11 @@ private theorem eq_zero_of_mul_sq_add_eq [CharZero K] {V N : K[X]} {z : K} {m : 
   -- The Taylor expansion `a = p₀ + p₁ t + p₂ t²` at `z`.
   obtain ⟨p₀, p₁, p₂, hp₂, hap⟩ : ∃ p₀ p₁ p₂ : K, p₂ = a.coeff 2 ∧
       a = C p₀ + C p₁ * (X - C z) + C p₂ * (X - C z) ^ 2 := by
-    refine ⟨a.eval z, a.coeff 1 + 2 * a.coeff 2 * z, a.coeff 2, rfl, ?_⟩
-    have ha' := eq_quadratic_of_degree_le_two (natDegree_le_iff_degree_le.1 ha)
-    have he := congrArg (eval z) ha'
-    simp only [eval_add, eval_mul, eval_C, eval_X, eval_pow] at he
-    rw [he]
-    simp only [map_add, map_mul, map_pow, map_ofNat]
-    linear_combination ha'
+    refine ⟨(taylor z a).coeff 0, (taylor z a).coeff 1, (taylor z a).coeff 2,
+      coeff_taylor_eq_coeff_of_natDegree_le ha z, ?_⟩
+    conv_lhs => rw [← sum_taylor_eq a z,
+      sum_over_range' _ (by simp) 3 (by rw [natDegree_taylor]; omega)]
+    simp [Finset.sum_range_succ]
   set t : K[X] := X - C z
   have ht₀ : t ≠ 0 := X_sub_C_ne_zero z
   have ht : t.eval z = 0 := by simp [t]

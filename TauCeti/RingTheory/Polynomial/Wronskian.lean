@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Div
 public import Mathlib.RingTheory.Polynomial.Wronskian
+import Mathlib.Algebra.Polynomial.CancelLeads
 import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Derivative
@@ -129,13 +130,9 @@ theorem max_natDegree_le_natDegree_wronskian_add_one [IsDomain R] [CharZero R] {
       simp only [wronskian, derivative_mul, derivative_C, zero_mul, zero_add]
       ring
     have hW0 : wronskian a b' ≠ 0 := hW ▸ mul_ne_zero (C_ne_zero.2 ha) hw
-    have hle : b'.natDegree ≤ a.natDegree - 1 := by
-      refine natDegree_le_pred ((natDegree_sub_le_of_le (natDegree_C_mul_le _ _)
-        (natDegree_C_mul_le _ _)).trans (by omega)) ?_
-      -- The coefficient of `b'` in degree `deg a = deg b` is `lc(a) lc(b) - lc(b) lc(a)`.
-      have hcb : b.coeff a.natDegree = b.leadingCoeff := by rw [hab, coeff_natDegree]
-      rw [hb', coeff_sub, coeff_C_mul, coeff_C_mul, hcb, coeff_natDegree]
-      ring
+    have hlt : b'.natDegree < b.natDegree := by
+      have hc : a.cancelLeads b = b' := by simp [cancelLeads, hab, hb']
+      exact hc ▸ natDegree_cancelLeads_lt_of_natDegree_le_natDegree hab.le (hab ▸ hpos)
     have := key hW0 (by omega)
     rw [hW, natDegree_C_mul ha] at this
     omega
