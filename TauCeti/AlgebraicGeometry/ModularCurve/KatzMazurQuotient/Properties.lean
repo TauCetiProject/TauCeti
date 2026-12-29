@@ -79,18 +79,6 @@ variable {B : Scheme.{u}} {P P' : ModuliProblem B} {H : Type w} [Group H] [Finit
 
 /-! ### Properties which descend from a rigidifier -/
 
-variable (B) in
-/-- There is a rigidifier whose representing morphisms are surjective, flat and quasi-compact, so
-that properties of morphisms which satisfy fpqc descent descend along them. -/
-private theorem exists_representableBy_surjective_inf_flat_inf_quasiCompact :
-    ∃ (Q : ModuliProblem B) (U : EllObj B) (D : Q.RelRepData), Nonempty (Q.RepresentableBy U) ∧
-      D.HasProperty @Etale ∧ D.HasProperty @Surjective ∧
-        D.HasProperty (@Surjective ⊓ @Flat ⊓ @QuasiCompact) := by
-  obtain ⟨Q, U, D, hR, he, hs, hq⟩ := exists_representableBy_etale_surjective_quasiCompact B
-  exact ⟨Q, U, D, hR, he, hs, D.hasProperty_iff.mpr fun X ↦
-    have := D.hasProperty_iff.mp he X
-    ⟨⟨D.hasProperty_iff.mp hs X, inferInstance⟩, D.hasProperty_iff.mp hq X⟩⟩
-
 /-- If `𝒫_U ⟶ (𝒫/H)_U` is a categorical quotient by `H`, it is the projection to the quotient
 `𝒫_U/H` followed by an isomorphism. -/
 private theorem exists_projection_comp_iso_hom_eq {U : EllObj B}
@@ -109,8 +97,9 @@ include hP
 /-- **The quotient of an affine moduli problem is affine** (Katz–Mazur 7.1.3): if `𝒫` is affine over
 `Ell/B`, so is `𝒫/H`. -/
 theorem hasProperty_isAffineHom_relRep' : K.relRep'.HasProperty @IsAffineHom := by
-  obtain ⟨Q, U, D, ⟨R⟩, he, hs, hc⟩ :=
-    exists_representableBy_surjective_inf_flat_inf_quasiCompact B
+  obtain ⟨Q, U, D, ⟨R⟩, he, hc⟩ :=
+    exists_representableBy_etale_surjective_inf_flat_inf_quasiCompact B
+  have hs : D.HasProperty @Surjective := hc.mono fun _ _ _ h ↦ h.1.1
   refine (K.relRep'.hasProperty_iff_of_representableBy R D hc).mpr ?_
   -- over `U`, the representing scheme of `𝒫/H` is the quotient of the one of `𝒫`
   obtain ⟨e, hπ⟩ := K.exists_projection_comp_iso_hom_eq hP
@@ -132,8 +121,9 @@ theorem mapRep_q_left_mem {W : MorphismProperty Scheme.{u}} [W.IsStableUnderBase
     (hW : ∀ X : EllObj B, W (InvariantQuotient.projection (K.relRep.schemeAction K.act X)
       (hP.hasInvariantAffineCover_of_isAffineHom K.act X))) (X : EllObj B) :
     W (K.relRep.mapRep K.relRep' K.q X).left := by
-  obtain ⟨Q, U, D, ⟨R⟩, he, hs, hc⟩ :=
-    exists_representableBy_surjective_inf_flat_inf_quasiCompact B
+  obtain ⟨Q, U, D, ⟨R⟩, he, hc⟩ :=
+    exists_representableBy_etale_surjective_inf_flat_inf_quasiCompact B
+  have hs : D.HasProperty @Surjective := hc.mono fun _ _ _ h ↦ h.1.1
   have : MorphismProperty.IsStableUnderBaseChange (@Surjective.{u} ⊓ @Flat) := .inf
   have : MorphismProperty.IsStableUnderBaseChange (@Surjective.{u} ⊓ @Flat ⊓ @QuasiCompact) := .inf
   refine (forall_mapRep_left_iff_of_representableBy D K.q R hc).mpr ?_ X
@@ -178,8 +168,11 @@ theorem q_app_surjective_of_isAlgClosed [IsAlgClosed k] :
   have := K.isIntegralHom_mapRep_q_left hP X
   have := K.surjective_mapRep_q_left hP X
   obtain ⟨x, hx⟩ := (K.relRep.mapRep K.relRep' K.q X).left.exists_comp_eq_of_isIntegralHom c.base
+  -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`, so
+  -- `x` is a morphism to the base of the base change of `X` to `𝒫_{E/k}`
   obtain ⟨r, hr⟩ : ∃ r, r ≫ X.baseChangeFunctor.map (K.relRep.mapRep K.relRep' K.q X) = c :=
-    ⟨EllObj.Hom.lift _ c x hx, EllObj.Hom.lift_comp _ _ _ _⟩
+    ⟨EllObj.Hom.lift _ c x ((congrArg (x ≫ ·) (EllObj.baseChangeFunctor_map_base _ _)).trans hx),
+      EllObj.Hom.lift_comp _ _ _ _⟩
   refine ⟨P.map r.op (K.relRep.universal X), ?_⟩
   rw [NatTrans.naturality_apply, ← map_baseChangeFunctor_map_mapRep (D' := K.relRep'),
     ← Functor.map_comp_apply, ← op_comp, hr, map_classify_universal]
@@ -201,14 +194,16 @@ private theorem exists_act_app_eq_of_isAlgClosed [IsAlgClosed k]
   have hq := congr($(congrArg (K.relRep'.classify g) hαβ).base)
   rw [← classify_comp_baseChangeFunctor_map_mapRep (D := K.relRep),
     ← classify_comp_baseChangeFunctor_map_mapRep (D := K.relRep), EllObj.comp_base,
-    EllObj.comp_base] at hq
+    EllObj.comp_base, EllObj.baseChangeFunctor_map_base] at hq
   have hσ := hP.hasInvariantAffineCover_of_isAffineHom K.act U
   obtain ⟨e, hπ⟩ := K.exists_projection_comp_iso_hom_eq hP
     (K.isCategoricalQuotient_of_representableBy R D he hs)
   obtain ⟨h, hh⟩ := InvariantQuotient.exists_comp_eq_of_comp_projection_eq hσ
     (x₁ := (K.relRep.classify g α).base) (x₂ := (K.relRep.classify g β).base) <| by
       rw [e.eq_comp_inv.mpr hπ]
-      exact congr($hq ≫ _)
+      -- the base of `U.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`, so
+      -- the associativity law is applied up to that definition
+      exact (Category.assoc _ _ _).symm.trans (congr($hq ≫ e.inv).trans (Category.assoc _ _ _))
   refine ⟨h, ?_⟩
   have : K.relRep.classify g ((K.act h).asIso.hom.app _ α) = K.relRep.classify g β := by
     refine EllObj.hom_ext_of_comp (U.baseChangeFunctorHom (K.relRep.rep U)) (by

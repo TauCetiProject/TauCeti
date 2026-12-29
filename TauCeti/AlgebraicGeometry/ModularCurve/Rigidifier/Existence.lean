@@ -20,6 +20,10 @@ The naive problem `[Γ(N)]` with `N ≥ 3` is such a problem if `N` is invertibl
 the problem represented by the disjoint union of the moduli schemes of `[Γ(3)]` and `[Γ(4)]` is,
 since at every point of `B` one of `3` and `4` is invertible.
 
+The representing morphisms of such a problem are fpqc coverings, so properties of morphisms of
+schemes which satisfy fpqc descent descend along them
+(`exists_representableBy_etale_surjective_inf_flat_inf_quasiCompact`).
+
 Representable étale surjective problems are those over which Katz and Mazur test whether a moduli
 problem is the quotient of another by a finite group
 (`TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData`). By the theorem of this file, that
@@ -67,5 +71,16 @@ theorem exists_representableBy_etale_surjective_quasiCompact :
     push_cast at h₃ h₄
     exact one_ne_zero (α := X.base.residueField s) (by linear_combination h₄ - h₃)
   exact ⟨i, mem_range_naiveLevel_rep_hom (D i) (ψ := MonoidHom.id _) Function.injective_id X hi⟩
+
+/-- Over every base there is a representable étale moduli problem whose representing morphisms are
+surjective, flat and quasi-compact, so that properties of morphisms of schemes which satisfy fpqc
+descent descend along them (`RelRepData.hasProperty_iff_of_representableBy`). -/
+theorem exists_representableBy_etale_surjective_inf_flat_inf_quasiCompact :
+    ∃ (Q : ModuliProblem B) (U : EllObj B) (D : Q.RelRepData), Nonempty (Q.RepresentableBy U) ∧
+      D.HasProperty @Etale ∧ D.HasProperty (@Surjective ⊓ @Flat ⊓ @QuasiCompact) := by
+  obtain ⟨Q, U, D, hR, he, hs, hq⟩ := exists_representableBy_etale_surjective_quasiCompact B
+  exact ⟨Q, U, D, hR, he, D.hasProperty_iff.mpr fun X ↦
+    have := D.hasProperty_iff.mp he X
+    ⟨⟨D.hasProperty_iff.mp hs X, inferInstance⟩, D.hasProperty_iff.mp hq X⟩⟩
 
 end TauCeti.AlgebraicGeometry.ModuliProblem

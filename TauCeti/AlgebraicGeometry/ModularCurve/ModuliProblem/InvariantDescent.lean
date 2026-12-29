@@ -258,6 +258,8 @@ noncomputable def baseHomRelRepData : (baseHom B T).RelRepData where
   rep X := (Over.star X.base).obj T
   representableBy X :=
     { homEquiv := ((Over.forgetAdjStar X.base).homEquiv _ T).symm.trans Equiv.ulift.symm
+      -- the structures of `baseHom B T` are morphisms to `T` lifted to a higher universe, by
+      -- definition of `baseHom`
       homEquiv_comp f g := congrArg ULift.up
         ((Over.forgetAdjStar X.base).homEquiv_naturality_left_symm f g) }
 
@@ -296,7 +298,10 @@ noncomputable def toBaseHom (t : ∀ X : EllObj B, P.obj (op X) → (X.base ⟶ 
   app X := TypeCat.ofHom fun a ↦ baseHomEquiv.symm (t X.unop a)
   naturality _ _ f := by
     ext a
-    exact baseHomEquiv.injective (ht f.unop a).symm
+    refine baseHomEquiv.injective ?_
+    have h := baseHomEquiv_map f.unop (baseHomEquiv.symm (t _ a))
+    rw [Quiver.Hom.op_unop, Equiv.apply_symm_apply] at h
+    simpa [h] using (ht f.unop a).symm
 
 /-- The value of `toBaseHom t` at a structure `a` is the invariant `t` of `a`. -/
 @[simp]
