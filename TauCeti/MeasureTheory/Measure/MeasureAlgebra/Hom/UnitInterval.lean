@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.FiniteMeasuredSets
-public import TauCeti.MeasureTheory.Measure.MeasureAlgebraHom
+public import TauCeti.MeasureTheory.Measure.MeasureAlgebra.Hom
 public import TauCeti.MeasureTheory.Measure.UnitIntervalMap.Separable
 import TauCeti.MeasureTheory.Measure.Atom
 
