@@ -19,10 +19,10 @@ Let `v` be a Floer PSS plane in a closed symplectic manifold `(M, ω)`: a smooth
 of a PSS plane at cap classes of its asymptotic loop
 (`integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_action_add_area`, in the
 namespace `TauCeti.SmoothTwoForm.IsNondegenerate`, like the theorems below) hold for maps whose end
-loops `t ↦ v(φ(ε s + i t))`, for the end lift `φ(z) = exp (2π ε z)`, converge in `C¹`, through a
-chart of `M`, to a smooth loop. The PSS maps and the unit of the pair-of-pants product count Floer
-planes whose orbit is nondegenerate, and the ends of those converge in this way: this file uses
-this to remove the `C¹` hypotheses from the three statements.
+loops `t ↦ v(φ(ε s + i t))`, for the end lift `φ(z) = exp (2π ε z)`, converge in `C¹` to a smooth
+loop (`TauCeti.Floer.HasLoopLimit`). The PSS maps and the unit of the pair-of-pants product count
+Floer planes whose orbit is nondegenerate, and the ends of those converge in this way: this file
+uses this to remove the `C¹` hypothesis from the three statements.
 
 **The end in a chart.** Suppose that, on a part `‖w‖ > r` of the end, the plane takes values in a
 compact set `B` in the source of a symplectic chart `φ_M` which reads `H` as a smooth `1`-periodic
@@ -116,7 +116,8 @@ eventually
 
 `‖φ(ℓ_s(t)) - ξ(t)‖ + ‖d(φ ∘ ℓ)(s, t) - dt ⊗ ξ'(t)‖ ≤ ε'`
 
-for every `t`. These are the end hypotheses of the energy identity of a PSS plane at cap classes,
+for every `t`. By `TauCeti.Floer.HasLoopLimit.of_partialDiffeomorph` this gives the end hypothesis
+of the energy identity of a PSS plane at cap classes,
 `integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_action_add_area`. -/
 theorem exists_contDiff_forall_eventually_norm_sub_add_norm_fderiv_sub_le_endLoopMap
     (hω : ω.IsNondegenerate) (p : PSSPlane) (φ : PartialDiffeomorph I 𝓘(ℝ, V) M V (⊤ : ℕ∞))
@@ -191,10 +192,10 @@ variable [I.Boundaryless] {M : Type} [TopologicalSpace M] [ChartedSpace G M] [Is
   {J : ∀ z, AlmostComplexStructure (TangentSpace I (v z))}
 
 omit [I.Boundaryless] [CompactSpace M] [T2Space M] in
-/-- The end hypotheses of the energy identity of a PSS plane at cap classes, for a Floer plane
-whose end is cylindrical and nondegenerate in a symplectic chart: the end loops converge in `C¹`,
-through the chart, to a smooth loop in its target. -/
-private theorem exists_endHypotheses_of_cylindrical (hω : ω.IsNondegenerate)
+/-- The end hypothesis of the energy identity of a PSS plane at cap classes, for a Floer plane whose
+end is cylindrical and nondegenerate in a symplectic chart: the end loops converge in `C¹` to a
+smooth loop. -/
+private theorem exists_hasLoopLimit_of_cylindrical (hω : ω.IsNondegenerate)
     (hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) v)
     (hE : Integrable (ω.floerEnergyDensity
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
@@ -223,26 +224,23 @@ private theorem exists_endHypotheses_of_cylindrical (hω : ω.IsNondegenerate)
     (hnd : ∀ x : ℝ → V, Periodic x 1 →
       (∀ t, HasDerivAt x (ω₀.hamiltonianVectorField (H' t) (x t)) t) → (∀ t, x t ∈ φ '' B) →
       IsNondegenerateFixedPt 𝓘(ℝ, V) (ω₀.timeDependentHamiltonianFlow H' hL 0 1) (x 0)) :
-    ∃ ξ : ℝ → V, ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ ∧ Periodic ξ 1 ∧ (∀ t, ξ t ∈ φ.target) ∧
-      (∀ᶠ s in atTop, ∀ t, p.endLoopMap v (s, t) ∈ φ.source) ∧
-      ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖φ (p.endLoopMap v (s, t)) - ξ t‖ +
-        ‖fderiv ℝ (φ ∘ p.endLoopMap v) (s, t) -
-          (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε := by
+    ∃ g : ℝ → M, HasLoopLimit I (p.endLoopMap v) g := by
   obtain ⟨ξ, hξ, hξp, -, -, hξφ, hsrc, hconv⟩ :=
     hω.exists_contDiff_forall_eventually_norm_sub_add_norm_fderiv_sub_le_endLoopMap p φ hφ hHH'
       hH' hH'per hJJ' hW hJ' hJ'per hB hBφ hBW hJt (hv.contMDiffOn.of_le (by simp)) hvB
       (fun z hz ↦ hJq z hz ▸ hfloer z hz) (hE.integrableOn.lintegral_lt_top.ne) hL hnd
-  exact ⟨ξ, hξ, hξp, hξφ, hsrc, hconv⟩
+  exact ⟨_, .of_partialDiffeomorph (a := 0)
+    ((p.contMDiff_endLoopMap hv).of_le (by simp)).contMDiffOn hξ hξp hξφ hsrc hconv⟩
 
 /-- **The energy identity of a Floer PSS plane with a nondegenerate end at cap classes of its
 asymptotic loop.** Let `ω` be a closed nondegenerate two-form on a compact manifold `M`, `a` a
-homomorphism on `H₂(M; ℤ)` that agrees with the integral of `ω` on the Hurewicz classes of
-spheres, and `H` a period-one `C¹` Hamiltonian. Let `v` be a smooth map of the plane whose end
-loops converge to the loop `γ` and whose Floer energy density for the perturbation of the PSS plane
-`p` and symplectic area density are integrable. Suppose that `v` solves the Floer equation on a
-part `‖w‖ > r` of the end, takes values there in a compact set `B` in the source of a symplectic
-chart `φ`, for a structure cylindrical there, and that, read in `φ`, `H` is a smooth Hamiltonian
-`H'` whose `1`-periodic orbits in `φ(B)` are nondegenerate, as in
+homomorphism on `H₂(M; ℤ)` that agrees with the integral of `ω` on the Hurewicz classes of spheres,
+and `H` a period-one `C¹` Hamiltonian. Let `v` be a smooth map of the plane whose end loops converge
+to the loop `γ` and whose Floer energy density for the perturbation of the PSS plane `p` is
+integrable. Suppose that `v` solves the Floer equation on a part `‖w‖ > r` of the end, takes values
+there in a compact set `B` in the source of a symplectic chart `φ`, for a structure cylindrical
+there, and that, read in `φ`, `H` is a smooth Hamiltonian `H'` whose `1`-periodic orbits in `φ(B)`
+are nondegenerate, as in
 `exists_contDiff_forall_eventually_norm_sub_add_norm_fderiv_sub_le_endLoopMap`. Then for every cap
 class `κ` of `γ`
 
@@ -262,8 +260,6 @@ theorem
     (hE : Integrable (ω.floerEnergyDensity
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) v))
-    (hA : Integrable fun z ↦
-      ω.val (v z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (0, 1)])
     (hB : IsCompact B) (hvB : ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ → v z ∈ B)
     {Jq : ℝ → (y : M) → AlmostComplexStructure (TangentSpace I y)}
     (hJq : ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
@@ -297,11 +293,11 @@ theorem
       ∫ z, ω.hamiltonianCurvature
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z (v z) := by
-  obtain ⟨ξ, hξ, hξp, hξφ, hsrc, hconv⟩ :=
-    exists_endHypotheses_of_cylindrical hω hv hE hB hvB hJq hJt hfloer φ hBφ hφ hHH' hH' hH'per
+  obtain ⟨_, hLL⟩ :=
+    exists_hasLoopLimit_of_cylindrical hω hv hE hB hvB hJq hJt hfloer φ hBφ hφ hHH' hH' hH'per
       hJJ' hW hJ' hJ'per hBW hL hnd
   exact hω.integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_action_add_area hH hHs
-    hv hγ hξ hξp hξφ hsrc hconv ha h hE hA κ
+    hv hγ hLL ha h hE κ
 
 /-- **The energy cutoff of a Floer PSS plane with a nondegenerate end at cap classes of its
 asymptotic loop.** Under the hypotheses of
@@ -320,8 +316,6 @@ theorem
     (hE : Integrable (ω.floerEnergyDensity
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) v))
-    (hA : Integrable fun z ↦
-      ω.val (v z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (0, 1)])
     (hB : IsCompact B) (hvB : ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ → v z ∈ B)
     {Jq : ℝ → (y : M) → AlmostComplexStructure (TangentSpace I y)}
     (hJq : ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
@@ -352,11 +346,11 @@ theorem
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) v z ≤
       p.endSign * (SphericalCapClass.action hσ hdσ ha H h κ +
         PeriodGroup.area _ _ (κ -ᵥ p.capClass a c hv.continuous hγ)) + B' := by
-  obtain ⟨ξ, hξ, hξp, hξφ, hsrc, hconv⟩ :=
-    exists_endHypotheses_of_cylindrical hω hv hE hB hvB hJq hJt hfloer φ hBφ hφ hHH' hH' hH'per
+  obtain ⟨_, hLL⟩ :=
+    exists_hasLoopLimit_of_cylindrical hω hv hE hB hvB hJq hJt hfloer φ hBφ hφ hHH' hH' hH'per
       hJJ' hW hJ' hJ'per hBW hL hnd
   exact hω.integral_floerEnergyDensity_pssPlanePerturbation_le_endSign_mul_action_add_area_add hH
-    hHs hv hγ hξ hξp hξφ hsrc hconv ha h hE hA hB' κ
+    hHs hv hγ hLL ha h hE hB' κ
 
 /-- **The capped action bound of a Floer PSS plane with a nondegenerate end at cap classes of its
 asymptotic loop.** Under the hypotheses of
@@ -379,8 +373,6 @@ theorem neg_le_endSign_mul_action_add_area_pssPlanePerturbation_of_cylindrical
     (hE : Integrable (ω.floerEnergyDensity
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) v))
-    (hA : Integrable fun z ↦
-      ω.val (v z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (0, 1)])
     (hB : IsCompact B) (hvB : ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ → v z ∈ B)
     {Jq : ℝ → (y : M) → AlmostComplexStructure (TangentSpace I y)}
     (hJq : ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
@@ -408,11 +400,11 @@ theorem neg_le_endSign_mul_action_add_area_pssPlanePerturbation_of_cylindrical
     {B' : ℝ} (hB' : ∀ t x, |H t x| ≤ B') (κ : SphericalCapClass a c γ) :
     -B' ≤ p.endSign * (SphericalCapClass.action hσ hdσ ha H h κ +
       PeriodGroup.area _ _ (κ -ᵥ p.capClass a c hv.continuous hγ)) := by
-  obtain ⟨ξ, hξ, hξp, hξφ, hsrc, hconv⟩ :=
-    exists_endHypotheses_of_cylindrical hω hv hE hB hvB hJq hJt (fun z _ ↦ hfloer z) φ hBφ hφ
+  obtain ⟨_, hLL⟩ :=
+    exists_hasLoopLimit_of_cylindrical hω hv hE hB hvB hJq hJt (fun z _ ↦ hfloer z) φ hBφ hφ
       hHH' hH' hH'per hJJ' hW hJ' hJ'per hBW hL hnd
-  exact hω.neg_le_endSign_mul_action_add_area_pssPlanePerturbation hH hHs hv hγ hξ hξp hξφ hsrc
-    hconv ha h hE hA hB' hJ hfloer κ
+  exact hω.neg_le_endSign_mul_action_add_area_pssPlanePerturbation hH hHs hv hγ
+    hLL ha h hE hB' hJ hfloer κ
 
 end CapClass
 
