@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.PrescribedSelfDualPart
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central
-import TauCeti.Analysis.PDE.SeibergWitten.WallCoordinate
+import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Energy
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 
 /-!
@@ -172,7 +172,7 @@ theorem exists_selfDualPart_curvaturePairing_eq_iff (hA : IsConnectionForm A)
     have hγc : γ.val ∈ compactlySupportedClosedForms 𝓘(ℝ, CoordinateSpace n) M 2 :=
       (mem_compactlySupportedClosedForms _).2
         ⟨by simp [compactlySupportedForms_eq_top], γ.property⟩
-    rw [integralTopForm_inner_sub_eq_sub_poincarePairing o hγc hγ φ.property η,
+    rw [SmoothForm.integralTopForm_inner_sub_eq_sub_poincarePairing o φ.property hγc hγ η,
       ← deRhamCohomology.intersectionForm_toDeRhamCohomology,
       compactlySupportedDeRhamCohomology.toDeRhamCohomology_mk, sub_eq_zero]
   refine Iff.trans ⟨?_, ?_⟩ (key.trans ⟨fun h γ hγ hγ' ↦ (hpair ⟨γ, hγ⟩ hγ').2 (h ⟨γ, hγ⟩ hγ'),

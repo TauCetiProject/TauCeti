@@ -9,6 +9,7 @@ public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.MeasureTheory.OptimalTransport.Coupling
 public import TauCeti.Probability.Distributions.Poisson.Stein.TotalVariation
+import TauCeti.MeasureTheory.Integral.Bool
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Distributions.Poisson.Basic
 
@@ -142,26 +143,6 @@ theorem coe_intensity (ξ : Measure (ι → Bool)) :
   simp [intensity_def, Real.coe_toNNReal _ measureReal_nonneg]
 
 omit [Fintype ι] in
-/-- The mean of an indicator is its probability. -/
-theorem integral_toNat_apply (ξ : Measure (ι → Bool)) (i : ι) :
-    ∫ x, ((x i).toNat : ℝ) ∂ξ = ξ.real {x | x i = true} := by
-  rw [← integral_indicator_one (measurableSet_eq_fun (measurable_pi_apply i) measurable_const)]
-  congr 1
-  funext x
-  cases h : x i <;> simp [h]
-
-omit [Fintype ι] in
-/-- The mean of the product of two indicators is the probability that both are `true`. -/
-theorem integral_toNat_mul_toNat_apply (ξ : Measure (ι → Bool)) (i j : ι) :
-    ∫ x, ((x i).toNat : ℝ) * (x j).toNat ∂ξ = ξ.real {x | x i = true ∧ x j = true} := by
-  rw [Set.ofPred_and, ← integral_indicator_one
-    ((measurableSet_eq_fun (measurable_pi_apply i) measurable_const).inter
-      (measurableSet_eq_fun (measurable_pi_apply j) measurable_const))]
-  congr 1
-  funext x
-  cases h : x i <;> cases h' : x j <;> simp [h, h']
-
-omit [Fintype ι] in
 /-- The mean of the `i`-th indicator times `g` is the probability of the `i`-th event times the
 mean of `g` given that event. -/
 theorem integral_toNat_smul_eq_measureReal_smul_integral_cond {E : Type*} [NormedAddCommGroup E]
@@ -182,7 +163,7 @@ theorem integral_occurrences (ξ : Measure (ι → Bool)) [IsFiniteMeasure ξ] :
     ∫ x, (occurrences x : ℝ) ∂ξ = intensity ξ := by
   simp_rw [occurrences_eq_sum_toNat, Nat.cast_sum]
   rw [integral_finsetSum _ fun _ _ ↦ .of_finite, coe_intensity]
-  exact Finset.sum_congr rfl fun i _ ↦ integral_toNat_apply ξ i
+  exact Finset.sum_congr rfl fun i _ ↦ (measurable_pi_apply i).aemeasurable.integral_toNat
 
 /-- Weighting a finite measure by the number of occurrences amounts to summing over the
 conditional laws given each success, weighted by the mass of that success. -/
@@ -201,7 +182,9 @@ theorem integral_occurrences_mul_sub_one (ξ : Measure (ι → Bool)) [IsFiniteM
       ∑ q ∈ Finset.univ.offDiag, ξ.real {x | x q.1 = true ∧ x q.2 = true} := by
   simp_rw [occurrences_mul_occurrences_sub_one]
   rw [integral_finsetSum _ fun _ _ ↦ .of_finite]
-  exact Finset.sum_congr rfl fun q _ ↦ integral_toNat_mul_toNat_apply ξ q.1 q.2
+  exact Finset.sum_congr rfl fun q _ ↦
+    (measurable_pi_apply q.1).aemeasurable.integral_toNat_mul_toNat
+      (measurable_pi_apply q.2).aemeasurable
 
 /-- The mean minus the variance of the number `W` of occurrences is `λ² - E[W (W - 1)]`, with
 `E[W (W - 1)]` written as a sum of pair probabilities. -/

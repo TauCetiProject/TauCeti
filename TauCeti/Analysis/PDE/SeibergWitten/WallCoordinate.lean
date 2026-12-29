@@ -29,7 +29,7 @@ self-dual harmonic part does not change the `L²` pairing with `ω_g`, so in the
 
 For a closed form `F = i F_A` this is `∫_M ⟨i η, ω_g⟩ vol - ⟨[F], [ω_g]⟩`, where
 `⟨[F], [ω_g]⟩ = ∫_M F ∧ ω_g` is the Poincaré pairing of de Rham classes
-(`TauCeti.SeibergWitten.integralTopForm_inner_sub_eq_sub_poincarePairing`). With
+(`TauCeti.SmoothForm.integralTopForm_inner_sub_eq_sub_poincarePairing`, for `ω_g` closed). With
 `[F] = 2π c₁(L)` this is the identity `w = -2π Δ` for the real cohomological coordinate
 `Δ = (c₁(L) - [i η / 2π]) · [ω_g]`, where the class of the possibly nonclosed form `i η` is
 read through its `L²` pairing with `ω_g`.
@@ -64,8 +64,6 @@ least `-K ∫_M |ω| vol`, and then `w(g, η_r + ρ) ≥ r ‖ω‖₂² / 8` as
 
 ## Main results
 
-* `TauCeti.SeibergWitten.integralTopForm_inner_sub_eq_sub_poincarePairing`:
-  `∫_M ⟨η - F, ω⟩ vol = ∫_M ⟨η, ω⟩ vol - ⟨[F], [ω]⟩` for closed `F` and closed self-dual `ω`.
 * `TauCeti.SeibergWitten.integralTopForm_inner_sub_eq_zero_of_selfDualPart_eq`: the integral
   `∫_M ⟨F - η, ω⟩ vol`, which is `-w(g, η')` for `F = i F_A` and `η = i η'`, vanishes when
   `F⁺ = η`, that is, on reducible solutions.
@@ -99,31 +97,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I (⊤ : ℕ∞) E (fun x : M ↦ TangentSpace I x)]
   (o : Manifold.Orientation I M (Fin (2 + 2))) {ω F : SmoothForm I M ℝ 2}
-
-/-- **The wall coordinate is a cohomological coordinate.** On an oriented boundaryless Riemannian
-four-manifold, let `ω` be a compactly supported closed self-dual two-form, `F` a closed two-form
-and `η` any two-form. Then
-
-`∫_M ⟨η - F, ω⟩ vol = ∫_M ⟨η, ω⟩ vol - ⟨[F], [ω]⟩`.
-
-For `F = i F_A` the real curvature of a connection on the determinant line `L`, `η` the real form
-of the perturbation and `ω = ω_g` the self-dual harmonic form, the left side is the wall
-coordinate `w(g, η)` and the right side is `-2π (c₁(L) - [η / 2π]) · [ω_g]`. -/
-theorem integralTopForm_inner_sub_eq_sub_poincarePairing [SigmaCompactSpace M]
-    (hω : ω ∈ compactlySupportedClosedForms I M 2) (hω' : ω ∈ SmoothForm.selfDualForms o)
-    (hF : F ∈ closedForms I M 2) (η : SmoothForm I M ℝ 2) :
-    integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) 2 ((η - F).val x) (ω.val x) •
-        riemannianVolumeForm o x) =
-      integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) 2 (η.val x) (ω.val x) •
-        riemannianVolumeForm o x) -
-      poincarePairing I M o (deRhamCohomology.mk I 2 ⟨F, hF⟩)
-        (compactlySupportedDeRhamCohomology.mk I 2 ⟨ω, hω⟩) := by
-  have hc : ω ∈ compactlySupportedForms I M 2 :=
-    compactlySupportedClosedForms_le_compactlySupportedForms I 2 hω
-  have h := SmoothForm.integralTopForm_inner_add_left o rfl (η - F) F ω (.inr hc)
-  rw [sub_add_cancel,
-    SmoothForm.integralTopForm_inner_smul_riemannianVolumeForm_eq_poincarePairing o hF hω hω'] at h
-  linarith
 
 omit [BoundarylessManifold I M] [T2Space M] in
 /-- **The wall coordinate vanishes on reducible solutions.** If the self-dual part of a two-form `F`

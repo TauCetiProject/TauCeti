@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.EMetricSpace.VariationOnFromTo
 import Mathlib.Analysis.Normed.Group.Uniform
+import Mathlib.Order.Monotone.Extension
 
 /-!
 # Continuous Jordan decomposition of locally bounded-variation paths
@@ -20,11 +21,46 @@ The construction is Mathlib's signed-variation decomposition
 `LocallyBoundedVariationOn.exists_monotoneOn_sub_monotoneOn'`, due to Sébastien Gouëzel,
 with continuity supplied by the local continuity theorem for cumulative variation. The two
 increasing parts have combined increments equal to the variation of the original path.
+
+A function of finite variation on a set, continuous or not, agrees on that set with a difference of
+two functions which are nondecreasing on the whole order
+(`BoundedVariationOn.exists_monotone_eqOn_sub`).
 -/
 
 public section
 
 open Set
+
+/-- A real function of bounded variation on a set `s` agrees on `s` with the difference of two
+functions which are nondecreasing everywhere, not only on `s`. -/
+theorem BoundedVariationOn.exists_monotone_eqOn_sub {α : Type*} [LinearOrder α] {f : α → ℝ}
+    {s : Set α} (hf : BoundedVariationOn f s) :
+    ∃ p q : α → ℝ, Monotone p ∧ Monotone q ∧ EqOn f (p - q) s := by
+  obtain ⟨p, q, hp, hq, hpq, hvar⟩ :=
+    hf.locallyBoundedVariationOn.exists_monotoneOn_sub_monotoneOn'
+  set V := (eVariationOn f s).toReal
+  -- the increments of both parts on `s` are at most `V`, so both parts are bounded on `s`
+  have hle {x y : α} (hxy : x ≤ y) : variationOnFromTo f s x y ≤ V := by
+    rw [variationOnFromTo.eq_of_le _ _ hxy]
+    exact ENNReal.toReal_mono hf (eVariationOn.mono f inter_subset_left)
+  have hext {r : α → ℝ} (hr : MonotoneOn r s)
+      (hrV : ∀ x ∈ s, ∀ y ∈ s, x ≤ y → r y - r x ≤ V) :
+      ∃ r' : α → ℝ, Monotone r' ∧ EqOn r r' s := by
+    rcases s.eq_empty_or_nonempty with rfl | ⟨c, hc⟩
+    · exact ⟨0, monotone_const, eqOn_empty _ _⟩
+    have hV : 0 ≤ V := ENNReal.toReal_nonneg
+    refine hr.exists_monotone_extension ⟨r c - V, ?_⟩ ⟨r c + V, ?_⟩
+    all_goals
+      rintro _ ⟨x, hx, rfl⟩
+      rcases le_total x c with h | h
+      · linarith [hrV x hx c hc h, hr hx hc h]
+      · linarith [hrV c hc x hx h, hr hc hx h]
+  obtain ⟨p', hp', hpp'⟩ := hext hp fun x hx y hy hxy ↦ by
+    linarith [hvar x hx y hy, hle hxy, hq hx hy hxy]
+  obtain ⟨q', hq', hqq'⟩ := hext hq fun x hx y hy hxy ↦ by
+    linarith [hvar x hx y hy, hle hxy, hp hx hy hxy]
+  exact ⟨p', q', hp', hq', fun x hx ↦ by
+    simp only [hpq, Pi.sub_apply, hpp' hx, hqq' hx]⟩
 
 /-- A continuous locally bounded-variation real function has a continuous monotone decomposition
 on its domain. The sum of the increments of the two parts is exactly the signed variation. -/

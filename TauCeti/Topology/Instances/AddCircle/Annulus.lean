@@ -55,6 +55,8 @@ a homeomorphism mapping a horizontal line into itself maps it onto itself, incre
 * `TauCeti.trans_stripDeck_apply_add_of_apply_add`,
   `Homeomorph.annulusHomeomorphOfLift_trans_stripDeck`: composing with a deck translation preserves
   commuting with the deck translation and does not change the induced homeomorphism.
+* `TauCeti.prodMap_apply_coe_eq_of_lift`: if a map of the fibres carries a lift of `f` to a lift of
+  `g` at a point of the strip, then it carries `f` to `g` at the class of this point.
 * `TauCeti.eventually_forall_snd_apply_mem_of_apply_add`: for `ℓ > 0` and a continuous such map,
   a tube lemma uniform in `x`.
 * `TauCeti.image_setOf_snd_eq_of_apply_add`: for `ℓ ≠ 0`, a map of the strip commuting with the
@@ -166,6 +168,18 @@ theorem periodic_coe_apply_of_apply_add {F : ℝ × Y → ℝ × Y}
   intro x
   refine Prod.ext ?_ ?_ <;> simp [hF (x, y)]
 
+/-- Let `F` and `G` be lifts of `f` and `g` at the points `(x, y)` and `(x, i y)`. If the map of the
+fibres `i : Y → Z` carries `F (x, y)` to `G (x, i y)`, then it carries the value of `f` at the class
+of `(x, y)` to that of `g` at the class of `(x, i y)`. -/
+theorem prodMap_apply_coe_eq_of_lift {Z : Type*} {i : Y → Z} {f : AddCircle ℓ × Y → AddCircle ℓ × Y}
+    {g : AddCircle ℓ × Z → AddCircle ℓ × Z} {F : ℝ × Y → ℝ × Y} {G : ℝ × Z → ℝ × Z} {x : ℝ} {y : Y}
+    (hf : f ((x : AddCircle ℓ), y) = (((F (x, y)).1 : AddCircle ℓ), (F (x, y)).2))
+    (hg : g ((x : AddCircle ℓ), i y) = (((G (x, i y)).1 : AddCircle ℓ), (G (x, i y)).2))
+    (h : Prod.map id i (F (x, y)) = G (x, i y)) :
+    Prod.map id i (f ((x : AddCircle ℓ), y)) = g ((x : AddCircle ℓ), i y) := by
+  rw [hf, hg, ← h]
+  simp only [Prod.map_apply, Prod.map_fst, Prod.map_snd, id_eq]
+
 /-- A subset of the strip preserved by the deck translation contains, with a point, all the points
 of the strip with the same class in the strip quotient. -/
 theorem mem_of_prodMap_coe_eq {P : Set (ℝ × Y)}
@@ -252,6 +266,18 @@ theorem preimage_preimage_stripReflection (U : Set (ℝ × Y)) :
     stripReflection Y ⁻¹' (stripReflection Y ⁻¹' U) = U := by
   ext p
   simp
+
+/-- The reflection preserves every set `ℝ × t`. -/
+@[simp]
+theorem preimage_stripReflection_univ_prod (t : Set Y) :
+    stripReflection Y ⁻¹' (univ ×ˢ t) = univ ×ˢ t := by
+  ext p
+  simp
+
+/-- The reflection maps every set `ℝ × t` into itself. -/
+theorem mapsTo_stripReflection {t : Set Y} :
+    MapsTo (stripReflection Y) (univ ×ˢ t) (univ ×ˢ t) := fun p hp ↦ by
+  simpa using hp
 
 /-- The composition of two maps of the strip commuting with the deck translation commutes with it
 too. -/

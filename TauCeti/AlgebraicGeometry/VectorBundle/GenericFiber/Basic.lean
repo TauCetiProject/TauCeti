@@ -961,6 +961,20 @@ theorem genericFiber_map_injective {E F : FiniteLocallyFreeSheaf X} (f : E ⟶ F
   rw [← ModuleCat.mono_iff_injective, genericFiber_map_hom]
   infer_instance
 
+/-- A map of bundles is a monomorphism of sheaves exactly when it is injective on the
+generic fiber. This works because sections on nonempty opens embed in that fiber. -/
+theorem genericFiber_map_injective_iff {E F : FiniteLocallyFreeSheaf X} (φ : E ⟶ F) :
+    Function.Injective ((genericFiber X).map φ).hom ↔ Mono φ.hom := by
+  refine ⟨fun hφ ↦ ?_, fun _ ↦ genericFiber_map_injective φ⟩
+  constructor
+  intro Z u v huv
+  ext U s
+  apply E.section_ext_of_genericFiber U
+  intro _
+  apply hφ
+  rw [← sectionsToGenericFiber_naturality, ← sectionsToGenericFiber_naturality]
+  exact congrArg (fun t : Z ⟶ F.obj ↦ F.sectionsToGenericFiber U (t.app U s)) huv
+
 /-- The generic fiber sends a monomorphism between vector bundles of the same generic rank to a
 bijective map. -/
 theorem genericFiber_map_bijective {E F : FiniteLocallyFreeSheaf X} (f : E ⟶ F) [Mono f.hom]
