@@ -72,6 +72,12 @@ theorem parameterDeterminant_def [CommMonoid G] (ω : α → G) (s : Multiset (�
     parameterDeterminant ω (s.map (Prod.map d id)) = parameterDeterminant (ω ∘ d) s := by
   simp [parameterDeterminant]
 
+/-- Applying a monoid homomorphism to the determinant transforms each central character. -/
+@[simp] theorem map_parameterDeterminant [CommMonoid G] {H F : Type*} [CommMonoid H]
+    [FunLike F G H] [MonoidHomClass F G H] (f : F) (ω : α → G) (s : Multiset (α × ℕ)) :
+    f (parameterDeterminant ω s) = parameterDeterminant (f ∘ ω) s := by
+  simp only [parameterDeterminant_def, map_multiset_prod, map_map, Function.comp_def, map_pow]
+
 /-- Evaluate the determinant as a product over all labelled twists. The twist
 factor can vary with the label, allowing blocks of different ranks. -/
 theorem prod_map_isobaricTwists [CommGroup G] (ω t : α → G) (s : Multiset (α × ℕ)) :
@@ -93,8 +99,8 @@ theorem parameterDeterminant_map_eq_inv [DivisionCommMonoid G] (ω : α → G) (
     (σ : G →* G) {s : Multiset (α × ℕ)}
     (hω : ∀ p ∈ s, ω (d p.1) = (σ (ω p.1))⁻¹) :
     parameterDeterminant ω (s.map (Prod.map d id)) = (σ (parameterDeterminant ω s))⁻¹ := by
-  rw [parameterDeterminant_map, parameterDeterminant, parameterDeterminant,
-    ← prod_hom', ← prod_map_inv]
+  rw [parameterDeterminant_map, map_parameterDeterminant, parameterDeterminant_def,
+    parameterDeterminant_def, ← prod_map_inv]
   congr 1
   apply Multiset.map_congr rfl
   intro p hp
