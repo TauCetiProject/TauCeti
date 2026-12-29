@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Algebra.Homology.SingleHomology
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
+import TauCeti.Algebra.Homology.Single.Cokernel
+
 /-!
 # Exactness of a chain complex assembled from consecutive differentials
 
@@ -79,12 +81,9 @@ lemma quasiIso_toSingle₀Equiv_symm (K : ChainComplex C ℕ) (ε : K.X 0 ⟶ X)
     cases n with
     | zero =>
       have hπ := ChainComplex.toSingle₀Equiv_symm_apply_f_zero (C := K) ε hε
-      rw [ChainComplex.quasiIsoAt₀_iff,
-        ShortComplex.quasiIso_iff_of_zeros' _ (by simp) rfl rfl]
-      refine (ShortComplex.exact_and_epi_g_iff_of_iso
-        (S₂ := ShortComplex.mk _ _ hε) ?_).2 ⟨h₀, inferInstance⟩
-      exact ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (Iso.refl _)
-        (by simp) (by simp [hπ])
+      rw [quasiIsoAt_zero_iff_exact_and_epi_f_zero]
+      simp only [hπ]
+      exact ⟨h₀, inferInstance⟩
     | succ n =>
       rw [quasiIsoAt_iff_exactAt' _ _ (ChainComplex.exactAt_succ_single_obj _ _)]
       exact h n⟩
