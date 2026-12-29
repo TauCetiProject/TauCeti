@@ -13,6 +13,7 @@ import Mathlib.Data.List.Fold
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.Torsion.Card
 import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
+import TauCeti.Data.Multiset.Sort
 
 /-!
 # The Hall algebra of finite abelian `p`-groups
@@ -45,6 +46,8 @@ and the existence of Hall polynomials follow.
   prime) and has the class `u_∅` of the trivial group as unit.
 * `TauCeti.columnProduct_perm`, `TauCeti.columnProduct_append`: for `p` prime, `columnProduct p l`
   does not depend on the order of `l`, and concatenation of lists becomes the Hall product.
+* `TauCeti.elementaryProduct_columnClass`, `TauCeti.elementaryProduct_indiscrete`: the column
+  products of `(1^n)` and `(n)` are `u_{(1^n)}` and the `n`-th power of `u_{(1)}`.
 * `TauCeti.elementaryProduct_unitriangular`: for `p` prime, the coefficient of `u_λ` in the column
   product of `λ` is `1`, and every class with a nonzero coefficient has size `|λ|` and is dominated
   by `λ`.
@@ -266,6 +269,25 @@ theorem elementaryProduct_eq_columnProduct (p : ℕ) (A : FinAbPGroupClass) :
   congr 2
   funext j
   rw [YoungDiagram.rowLen_transpose]
+
+/-- The column product of `(1^n)` is the class `u_{(1^n)}` itself. For `n > 0` the diagram of
+`(1^n)` has the single column `n`; for `n = 0` the diagram is empty, and the empty product is the
+unit `u_∅ = u_{(1^0)}`. -/
+@[simp]
+theorem elementaryProduct_columnClass {p : ℕ} (hp : 1 < p) (n : ℕ) :
+    elementaryProduct p (columnClass n) = single (columnClass n) 1 := by
+  rw [columnClass_def, elementaryProduct_eq_columnProduct, TauCeti.Nat.Partition.conjugate_ones]
+  obtain rfl | hn := eq_or_ne n 0
+  · simp [← columnClass_def]
+  · rw [Nat.Partition.indiscrete_parts hn, Multiset.sort_singleton, columnProduct_singleton hp,
+      columnClass_def]
+
+/-- Every column of the diagram of `(n)` has one cell, so the column product of `(n)` is the `n`-th
+power of `u_{(1)}` for the Hall product. -/
+theorem elementaryProduct_indiscrete (p n : ℕ) :
+    elementaryProduct p ⟨n, .indiscrete n⟩ = columnProduct p (List.replicate n 1) := by
+  rw [elementaryProduct_eq_columnProduct, TauCeti.Nat.Partition.conjugate_indiscrete,
+    TauCeti.Nat.Partition.ones_parts, Multiset.sort_replicate]
 
 /-! ### Unitriangularity of column products -/
 

@@ -39,8 +39,8 @@ the fractions `t/s` form a power-bounded set in `Aₛ`, since they lie in the bo
 * `locTopology_congr_pairOfDefinition`: the topology on `Aₛ` does not depend on the pair of
   definition.
 * `existsUnique_continuous_ringHom_locTopology_of_isBounded_submonoidClosure`: the universal
-  property — a continuous `φ : A →+* B` inverting `s` and sending the fractions `t/s` to a
-  power-bounded set extends to `Aₛ` in exactly one continuous way.
+  property for a commutative ring `B` — a continuous `φ : A →+* B` inverting `s` and sending the
+  fractions `t/s` to a power-bounded set extends to `Aₛ` in exactly one continuous way.
 * `existsUnique_continuous_ringHom_locTopology`: its form for a finite numerator set, with each
   fraction sent to a power-bounded element.
 * `isInducing_locTopology_of_preimage_subset`: a criterion, for a Tate ring `A`, for the topology on
@@ -235,8 +235,8 @@ theorem locTopology_congr_pairOfDefinition [IsTopologicalRing A] (P P' : PairOfD
 /-! ### The universal property -/
 
 /-- **Wedhorn 5.51, the universal property of `Aₛ` under `locTopology`**, for an arbitrary
-numerator set `T`. A ring homomorphism `φ : A →+* B` into a ring with a nonarchimedean
-additive topology extends to `Aₛ` in
+numerator set `T`. A ring homomorphism `φ : A →+* B` into a commutative ring with a
+nonarchimedean additive topology extends to `Aₛ` in
 exactly one continuous way, provided `φ` is continuous at zero,
 `φ s` is a unit, and the fractions
 `φ t / φ s`, `t ∈ T`, form a power-bounded set: the submonoid they generate is bounded.
@@ -273,8 +273,8 @@ theorem existsUnique_continuous_ringHom_locTopology_of_isBounded_submonoidClosur
       (hg.trans (IsLocalization.Away.lift_comp s hs).symm)
 
 /-- **Wedhorn 5.51, the universal property of `Aₛ` under `locTopology`**, for a finite numerator
-set `T`. A ring homomorphism `φ : A →+* B` into a ring with a nonarchimedean
-additive topology extends to `Aₛ` in exactly
+set `T`. A ring homomorphism `φ : A →+* B` into a commutative ring with a
+nonarchimedean additive topology extends to `Aₛ` in exactly
 one continuous way, provided `φ` is continuous at zero,
 `φ s` is a unit, and each fraction `φ t / φ s` is
 power-bounded. For finitely many fractions this is the bounded-submonoid condition of

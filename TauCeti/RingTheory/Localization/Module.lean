@@ -364,9 +364,9 @@ end LocalizedModule
 
 /-- An `A`-linear map `B → A` induces an additive map on localizations away from `s`
 that agrees with it on coefficients and satisfies the projection formula. -/
-theorem LinearMap.exists_awayMap_mul_eq {A B : Type*} [CommRing A] [CommRing B]
-    [Algebra A B] (s : A) (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
-    (S' : Type*) [CommRing S'] [Algebra B S'] [IsLocalization.Away (algebraMap A B s) S']
+theorem LinearMap.exists_awayMap_mul_eq {A B : Type*} [CommSemiring A] [CommSemiring B]
+    [Algebra A B] (s : A) (S : Type*) [CommSemiring S] [Algebra A S] [IsLocalization.Away s S]
+    (S' : Type*) [CommSemiring S'] [Algebra B S'] [IsLocalization.Away (algebraMap A B s) S']
     (σ : B →ₗ[A] A) :
     ∃ r : S' →+ S, (∀ b : B, r (algebraMap B S' b) = algebraMap A S (σ b)) ∧
       ∀ x : S, ∀ y : S', r (IsLocalization.Away.map S S' (algebraMap A B) s x * y) = x * r y := by
