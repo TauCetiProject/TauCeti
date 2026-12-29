@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.Ideal.Pointwise
 public import TauCeti.AlgebraicGeometry.Restrict
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.AlgebraicGeometry.Scheme.AffineChart
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Localization.Tower
 
@@ -71,6 +72,9 @@ punctured spectrum with the restriction of an algebra built by formal glueing.
   are determined by their effect on global sections, and for `f : V ⟶ U` affine with `U`
   quasi-affine, morphisms `S ⟶ V` over `U` are the ring maps `Γ(V, ⊤) ⟶ Γ(S, ⊤)` compatible with
   the maps from `Γ(U, ⊤)`.
+* `CategoryTheory.IsPullback.isPushout_appTop_of_mono_toSpecΓ`: the global sections of the fibre
+  product of two affine schemes over a scheme `Z` with `Z ⟶ Spec Γ(Z, ⊤)` a monomorphism, for
+  instance a quasi-affine one, are the tensor product of the global sections.
 * `AlgebraicGeometry.Scheme.stalkFromSpecTopAlgEquiv`: on an affine scheme `Z`, the canonical
   `Γ(Z, ⊤)`-algebra isomorphism between `Localization.AtPrime M` and the stalk at a prime `M` of
   `Γ(Z, ⊤)`.
@@ -160,9 +164,11 @@ punctured spectrum with the restriction of an algebra built by formal glueing.
   bijective after inverting `b`.
 * `TauCeti.AlgebraicGeometry.commSq_SpecMap_ofHom`: a commutative square of commutative rings
   gives a commutative square of their spectra.
-* `TauCeti.AlgebraicGeometry.exists_affine_pair_comp_eq`: for a morphism `f : T' ⟶ T` of affine
-  `S`-schemes, the affine `S`-scheme `Spec (Γ(T', 𝒪) ⊗[Γ(T, 𝒪)] Γ(T', 𝒪))` carries two maps to
-  `T'` that agree after composing with `f` and induce the two tensor factor inclusions.
+* `TauCeti.AlgebraicGeometry.exists_isAffine_isPullback_tensorProduct`: for morphisms
+  `f : X ⟶ T` and `g : Y ⟶ T` of `S`-schemes with `X` and `Y` affine and `T ⟶ Spec Γ(T, 𝒪)` a
+  monomorphism, for instance `T` quasi-affine, the fibre product of `f` and `g` is affine, with
+  global sections isomorphic to `Γ(X, 𝒪) ⊗[Γ(T, 𝒪)] Γ(Y, 𝒪)`, and its projections induce the
+  canonical ring maps `a ↦ a ⊗ₜ 1` and `b ↦ 1 ⊗ₜ b`.
 -/
 
 public section
@@ -305,6 +311,18 @@ theorem Scheme.Hom.comp_precompEquivOfIsIsoAppTop_symm_apply {P Q : Scheme.{u}} 
 theorem ext_of_isQuasiAffine {X Y : Scheme.{u}} [Y.IsQuasiAffine] {f g : X ⟶ Y}
     (e : f.appTop = g.appTop) : f = g := by
   rw [← cancel_mono Y.toSpecΓ, Scheme.toSpecΓ_naturality, Scheme.toSpecΓ_naturality, e]
+
+/-- The global sections of the fibre product `P` of two affine schemes `X` and `Y` over a scheme
+`Z` are the tensor product of those of `X` and `Y` over those of `Z`, that is, they form a pushout
+square of commutative rings, as soon as `Z ⟶ Spec Γ(Z, ⊤)` is a monomorphism, for instance when
+`Z` is quasi-affine. For an affine base this is Mathlib's
+`AlgebraicGeometry.isPushout_appTop_of_isPullback`. -/
+theorem _root_.CategoryTheory.IsPullback.isPushout_appTop_of_mono_toSpecΓ {P X Y Z : Scheme.{u}}
+    {fst : P ⟶ X} {snd : P ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z} [IsAffine X] [IsAffine Y] [Mono Z.toSpecΓ]
+    (h : IsPullback fst snd f g) : IsPushout f.appTop g.appTop fst.appTop snd.appTop := by
+  -- `P` is also the fibre product over `Spec Γ(Z, ⊤)`, which has the global sections of `Z`.
+  exact (isPushout_appTop_of_isPullback (h.comp_mono Z.toSpecΓ)).of_iso (asIso Z.toSpecΓ.appTop)
+    (.refl _) (.refl _) (.refl _) (Category.comp_id _) (Category.comp_id _) (by simp) (by simp)
 
 /-- Let `f : V ⟶ U` be an affine morphism to a quasi-affine scheme and `s : S ⟶ U` a morphism.
 Every ring map `ψ : Γ(V, ⊤) ⟶ Γ(S, ⊤)` compatible with the maps from `Γ(U, ⊤)` is induced by a
@@ -1194,45 +1212,43 @@ theorem Spec.bijective_awayMap_appTop_pullback_fst_ι {R : CommRingCat.{u}}
     congr(($(Scheme.Hom.comp_appTop i (Limits.pullback.fst p U.ι))).hom).symm).mpr this
 
 open TensorProduct in
-/-- For a morphism `f : T' ⟶ T` of affine `S`-schemes, the scheme `Spec (Γ(T', 𝒪) ⊗[Γ(T, 𝒪)]
-Γ(T', 𝒪))` is an affine `S`-scheme with two maps `g₁`, `g₂` to `T'` that agree after composing
-with `f`. Under the identification `κ` of its global sections with the tensor product, they induce
-the two inclusions of the factors. -/
-theorem exists_affine_pair_comp_eq {S : Scheme.{u}} {T T' : Over S} (f : T' ⟶ T) [IsAffine T.left]
-    [IsAffine T'.left] :
+/-- For morphisms `f : X ⟶ T` and `g : Y ⟶ T` of `S`-schemes with `X` and `Y` affine and
+`T ⟶ Spec Γ(T, 𝒪)` a monomorphism, for instance `T` quasi-affine, there is an affine fibre product
+`Z` of `f` and `g`, with projections `p : Z ⟶ X` and `q : Z ⟶ Y`, and an isomorphism `κ` from its
+global sections to the tensor product `Γ(X, 𝒪) ⊗[Γ(T, 𝒪)] Γ(Y, 𝒪)` under which `p` and `q` induce
+the canonical ring maps `a ↦ a ⊗ₜ 1` and `b ↦ 1 ⊗ₜ b`. So `Z` is the spectrum of this tensor
+product. The pushout structure on the tensor product and its two maps is Mathlib's
+`CommRingCat.isPushout_tensorProduct`, and `κ` compares it with the pushout formed by the global
+sections. -/
+theorem exists_isAffine_isPullback_tensorProduct {S : Scheme.{u}} {T X Y : Over S}
+    (f : X ⟶ T) (g : Y ⟶ T) [Mono T.left.toSpecΓ] [IsAffine X.left] [IsAffine Y.left] :
     letI := f.left.appTop.hom.toAlgebra
-    ∃ (Z : Over S) (_ : IsAffine Z.left) (g₁ g₂ : Z ⟶ T')
-      (κ : Γ(Z.left, ⊤) →+* Γ(T'.left, ⊤) ⊗[Γ(T.left, ⊤)] Γ(T'.left, ⊤)),
-      g₁ ≫ f = g₂ ≫ f ∧ (∀ a, κ (g₁.left.appTop a) = a ⊗ₜ 1) ∧
-        ∀ a, κ (g₂.left.appTop a) = 1 ⊗ₜ a := by
-  algebraize [f.left.appTop.hom]
-  let A := Γ(T.left, ⊤)
-  let A' := Γ(T'.left, ⊤)
-  -- The test scheme `Z = Spec (A' ⊗[A] A')` over `S`, with the two maps `g₁`, `g₂ : Z ⟶ T'`
-  -- induced by the inclusions `χ₁`, `χ₂` of the two factors.
-  let B := CommRingCat.of (A' ⊗[A] A')
-  let χ₁ : A' ⟶ B := CommRingCat.ofHom Algebra.TensorProduct.includeLeftRingHom
-  let χ₂ : A' ⟶ B := CommRingCat.ofHom Algebra.TensorProduct.includeRight.toRingHom
-  have hχ : f.left.appTop ≫ χ₁ = f.left.appTop ≫ χ₂ := by
-    ext a
-    exact (Algebra.TensorProduct.algebraMap_apply (R := A) (A := A') (B := A') a).symm.trans
-      (Algebra.TensorProduct.algebraMap_apply' a)
-  let ι (χ : A' ⟶ B) : Spec B ⟶ T'.left := Spec.map χ ≫ T'.left.isoSpec.inv
-  have hι : ι χ₁ ≫ f.left = ι χ₂ ≫ f.left := by
-    simp only [ι, Category.assoc, ← Scheme.isoSpec_inv_naturality, ← Spec.map_comp_assoc, hχ]
-  let κ := (Scheme.ΓSpecIso B).hom.hom
-  have hκ (χ : A' ⟶ B) (a : A') : κ ((ι χ).appTop a) = χ a := by
-    have h : (ι χ).appTop ≫ (Scheme.ΓSpecIso B).hom = χ := by
-      rw [Scheme.Hom.comp_appTop, Scheme.isoSpec_inv_appTop, Category.assoc,
-        Scheme.ΓSpecIso_naturality, Iso.inv_hom_id_assoc]
-    exact congr(($h).hom a)
-  let Z : Over S := Over.mk (ι χ₁ ≫ T'.hom)
-  have : IsAffine Z.left := inferInstanceAs (IsAffine (Spec B))
-  let g₁ : Z ⟶ T' := Over.homMk (ι χ₁)
-  let g₂ : Z ⟶ T' := Over.homMk (ι χ₂) (by
-    dsimp only [Z, Over.mk_hom]
-    rw [← Over.w f, reassoc_of% hι])
-  exact ⟨Z, this, g₁, g₂, κ, Over.OverMorphism.ext hι, hκ χ₁, hκ χ₂⟩
+    letI := g.left.appTop.hom.toAlgebra
+    ∃ (Z : Over S) (_ : IsAffine Z.left) (p : Z ⟶ X) (q : Z ⟶ Y)
+      (κ : Γ(Z.left, ⊤) ≃+* Γ(X.left, ⊤) ⊗[Γ(T.left, ⊤)] Γ(Y.left, ⊤)),
+      IsPullback p q f g ∧ (∀ a, κ (p.left.appTop a) = a ⊗ₜ 1) ∧
+        ∀ b, κ (q.left.appTop b) = 1 ⊗ₜ b := by
+  algebraize [f.left.appTop.hom, g.left.appTop.hom]
+  -- `Z` is the fibre product over `S`; its underlying square of schemes is again a pullback.
+  have hZ := IsPullback.of_hasPullback f g
+  have hZ' : IsPullback (Limits.pullback.fst f g).left (Limits.pullback.snd f g).left
+      f.left g.left := hZ.map (Over.forget S)
+  have : IsAffineHom f.left := .of_comp f.left T.left.toSpecΓ
+  -- The global sections of `Z` and the tensor product are both the pushout of the global sections
+  -- of `X` and `Y`.
+  have h := hZ'.isPushout_appTop_of_mono_toSpecΓ
+  have h' := CommRingCat.isPushout_tensorProduct Γ(T.left, ⊤) Γ(X.left, ⊤) Γ(Y.left, ⊤)
+  refine ⟨Limits.pullback f g, .of_isPullback hZ'.flip, Limits.pullback.fst f g,
+    Limits.pullback.snd f g, (h.isoIsPushout _ _ h').commRingCatIsoToRingEquiv, hZ,
+    fun a ↦ ?_, fun b ↦ ?_⟩
+  · have ha := congr($(h.inl_isoIsPushout_hom _ _ h').hom a)
+    simp only [CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom,
+      Algebra.TensorProduct.includeLeftRingHom_apply] at ha
+    rwa [← RingHom.coe_coe, Iso.commRingCatIsoToRingEquiv_toRingHom]
+  · have hb := congr($(h.inr_isoIsPushout_hom _ _ h').hom b)
+    simp only [CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom,
+      AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Algebra.TensorProduct.includeRight_apply] at hb
+    rwa [← RingHom.coe_coe, Iso.commRingCatIsoToRingEquiv_toRingHom]
 
 end TauCeti.AlgebraicGeometry
 
