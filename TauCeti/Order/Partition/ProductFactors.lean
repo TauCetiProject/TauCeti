@@ -43,11 +43,11 @@ determines `#s ≥ 2`.
 * `OrderIso.map_card_eq_of_pi_finpartition`: the multisets of sizes agree if the sets are nonempty
   and the sums of their sizes agree.
 * `TauCeti.multiset_eq_of_orderIso_pi`: the same for the lattices of partitions of `Fin (b j)`.
-* `Finpartition.nonempty_orderIso_Iic_pi_iff`: the elements below a partition `σ` of `Fin n` form
-  the product of the `Π_i` over the parts `i` of a partition `p` of `n` exactly when `p` consists of
-  the block sizes of `σ`.
+* `Finpartition.nonempty_orderIso_Iic_pi_iff`: the elements below a partition `σ` of a set with `n`
+  elements form the product of the lattices of partitions of `Fin i` over the parts `i` of a
+  partition `p` of `n` exactly when `p` consists of the block sizes of `σ`.
 * `OrderIso.nonempty_orderIso_Icc_pi_iff`: the same for an interval `[ρ, π]` in a preorder, if the
-  elements above `ρ` form the lattice of partitions of `Fin n`.
+  elements above `ρ` form the lattice of partitions of a set with `n` elements.
 
 ## References
 
@@ -128,12 +128,12 @@ theorem TauCeti.multiset_eq_of_orderIso_pi {m m' : ℕ} (b : Fin m → ℕ) (c :
     (fun j => card_pos.1 (by simpa using hb j)) (fun j => card_pos.1 (by simpa using hc j))
     (by simpa using hsum)
 
-/-- In the lattice of partitions of `Fin n`, the elements below `σ` form the product of the lattices
-of partitions of `Fin i` over the parts `i` of the partition `p` of `n` exactly when `p` consists of
-the block sizes of `σ`. -/
+/-- In the lattice of partitions of a finite set `s` with `n` elements, the elements below `σ` form
+the product of the lattices of partitions of `Fin i` over the parts `i` of the partition `p` of `n`
+exactly when `p` consists of the block sizes of `σ`. -/
 @[simp]
-theorem Finpartition.nonempty_orderIso_Iic_pi_iff {n : ℕ}
-    (σ : Finpartition (univ : Finset (Fin n))) (p : n.Partition) :
+theorem Finpartition.nonempty_orderIso_Iic_pi_iff {β : Type*} [DecidableEq β] {s : Finset β}
+    {n : ℕ} (σ : Finpartition s) (hs : #s = n) (p : n.Partition) :
     Nonempty (Set.Iic σ ≃o ((i : p.parts) → Finpartition (univ : Finset (Fin i)))) ↔
       σ.parts.val.map card = p.parts := by
   obtain ⟨k⟩ := σ.nonempty_orderIso_Iic_fin
@@ -145,7 +145,7 @@ theorem Finpartition.nonempty_orderIso_Iic_pi_iff {n : ℕ}
       (fun B => card_pos.1 (by simpa using σ.nonempty_of_mem_parts B.property))
       (fun i => card_pos.1 (by simpa using p.parts_pos Multiset.coe_mem))
       (by simp only [card_fin]
-          rw [sum_coe_sort σ.parts card, σ.sum_card_parts, card_fin, ← Multiset.sum_eq_sum_coe,
+          rw [sum_coe_sort σ.parts card, σ.sum_card_parts, hs, ← Multiset.sum_eq_sum_coe,
             p.parts_sum])
     simpa only [card_fin, Multiset.map_univ_coe, hσ] using h
   · obtain ⟨τ, hτ⟩ := Function.exists_equiv_of_map_univ_eq
@@ -154,14 +154,16 @@ theorem Finpartition.nonempty_orderIso_Iic_pi_iff {n : ℕ}
       Finpartition.congr (equivOfCardEq (by simpa using (congrFun hτ B).symm)))).trans
       (OrderIso.piCongrLeft' (fun i : p.parts => Finpartition (univ : Finset (Fin i))) τ.symm).symm⟩
 
-/-- Let `e` be an isomorphism from the elements above `ρ` onto the lattice of partitions of `Fin n`,
-and let `ρ ≤ π`. The interval `[ρ, π]` is the product of the lattices of partitions of `Fin i` over
-the parts `i` of the partition `p` of `n` exactly when `p` consists of the block sizes of `e π`. -/
-theorem OrderIso.nonempty_orderIso_Icc_pi_iff {α : Type*} [Preorder α] {ρ π : α} {n : ℕ}
-    (e : Set.Ici ρ ≃o Finpartition (univ : Finset (Fin n))) (hρπ : ρ ≤ π) (p : n.Partition) :
+/-- Let `e` be an isomorphism from the elements above `ρ` onto the lattice of partitions of a finite
+set `s` with `n` elements, and let `ρ ≤ π`. The interval `[ρ, π]` is the product of the lattices of
+partitions of `Fin i` over the parts `i` of the partition `p` of `n` exactly when `p` consists of
+the block sizes of `e π`. -/
+theorem OrderIso.nonempty_orderIso_Icc_pi_iff {α β : Type*} [Preorder α] [DecidableEq β] {ρ π : α}
+    {s : Finset β} {n : ℕ} (e : Set.Ici ρ ≃o Finpartition s) (hρπ : ρ ≤ π) (hs : #s = n)
+    (p : n.Partition) :
     Nonempty (Set.Icc ρ π ≃o ((i : p.parts) → Finpartition (univ : Finset (Fin i)))) ↔
       (e ⟨π, hρπ⟩).parts.val.map card = p.parts := by
   let k : Set.Icc ρ π ≃o Set.Iic (e ⟨π, hρπ⟩) :=
     (iicSubtypeIci ⟨π, hρπ⟩).symm.trans (e.subtypeEquiv fun _ => e.le_iff_le.symm)
-  rw [← Finpartition.nonempty_orderIso_Iic_pi_iff]
+  rw [← Finpartition.nonempty_orderIso_Iic_pi_iff _ hs]
   exact ⟨fun ⟨g⟩ => ⟨k.symm.trans g⟩, fun ⟨g⟩ => ⟨k.trans g⟩⟩

@@ -83,8 +83,8 @@ theorem map_card_parts_eq (hQ : IsExponentialStructure Q) (hρ : IsMin ρ) (hρ�
     (e : Set.Ici ρ ≃o Finpartition (univ : Finset (Fin n)))
     (f : Set.Iic π ≃o ((i : p.parts) → Q i)) :
     (e ⟨π, hρπ⟩).parts.val.map card = p.parts :=
-  (e.nonempty_orderIso_Icc_pi_iff hρπ p).1 <| f.nonempty_orderIso_Icc_pi_of_isMin hρ hρπ
-    fun _ _ hσ => hQ.nonempty_orderIso_Ici_of_isMin hσ
+  (e.nonempty_orderIso_Icc_pi_iff hρπ (card_fin n) p).1 <|
+    f.nonempty_orderIso_Icc_pi_of_isMin hρ hρπ fun _ _ hσ => hQ.nonempty_orderIso_Ici_of_isMin hσ
 
 /-- In an exponential structure, the elements below `π` in `Q n` form the product of the `Q i` over
 the parts `i` of some partition of `n`. -/

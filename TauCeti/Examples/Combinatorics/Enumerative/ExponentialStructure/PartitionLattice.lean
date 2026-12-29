@@ -29,7 +29,7 @@ example : Nat.card {σ : Finpartition (univ : Finset (Fin 4)) // σ.parts.val.ma
   have h4 : (({2, 1, 1} : Multiset ℕ).map Nat.factorial).prod *
       ∏ i ∈ ({2, 1, 1} : Multiset ℕ).toFinset,
         (({2, 1, 1} : Multiset ℕ).count i).factorial = 4 := by decide
-  simp only [Finpartition.nonempty_orderIso_Iic_pi_iff,
+  simp only [Finpartition.nonempty_orderIso_Iic_pi_iff, card_fin,
     ExponentialStructure.denom_finpartition, mul_one, hp, h4] at h
   exact Nat.eq_of_mul_eq_mul_right four_pos (h.trans (by decide))
 
@@ -45,4 +45,4 @@ example {K : Type*} [CommRing K] [Algebra ℚ K] (f g : ℕ → K) (hf : f 0 = 0
   · simpa using h
   · obtain ⟨p, hp⟩ := hQ.exists_nonempty_orderIso_Iic σ
     refine ⟨p, hp, ?_⟩
-    simp [← (σ.nonempty_orderIso_Iic_pi_iff p).1 hp, prod_map_val]
+    simp [← (σ.nonempty_orderIso_Iic_pi_iff (card_fin n) p).1 hp, prod_map_val]
