@@ -52,6 +52,34 @@ namespace TauCeti.Probability
 
 variable {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω} {W : ι → ℝ≥0 → Ω → ℝ}
 
+/-- The Laplace transform of `‖c + ξ‖²` for a centred Gaussian vector `ξ` with independent
+coordinates of variance `k`:
+`E exp(-λ ∑ᵢ (cᵢ + ξᵢ)²) = (1 + 2λk)^{-d/2} exp(-λ ∑ᵢ cᵢ² / (1 + 2λk))`.
+This is `integral_exp_neg_mul_sq_besselTransitionKernel` written in coordinates. -/
+private theorem integral_exp_neg_mul_sum_add_sq_pi_gaussianReal [Fintype ι] (c : ι → ℝ)
+    (k : ℝ≥0) {lam : ℝ} (hpos : 0 < 1 + 2 * lam * k) :
+    ∫ z, Real.exp (-(lam * ∑ i, (c i + z i) ^ 2)) ∂Measure.pi (fun _ : ι ↦ gaussianReal 0 k) =
+      (1 + 2 * lam * k) ^ (-((Fintype.card ι : ℝ) / 2)) *
+        Real.exp (-(lam / (1 + 2 * lam * k) * ∑ i, c i ^ 2)) := by
+  -- The norm of `c + ξ` in Euclidean coordinates follows the Bessel transition kernel.
+  have hlaw : ((Measure.pi fun _ : ι ↦ gaussianReal 0 k).map (WithLp.toLp 2)).map
+      (fun z ↦ ‖WithLp.toLp 2 c + z‖₊) =
+      besselTransitionKernel (Fintype.card ι) k ‖WithLp.toLp 2 c‖₊ := by
+    rw [map_toLp_pi_gaussianReal_zero, map_nnNorm_add_map_sqrt_smul_stdGaussian,
+      finrank_euclideanSpace]
+  have hsq (v : ι → ℝ) : ((‖WithLp.toLp 2 v‖₊ : ℝ≥0) : ℝ) ^ 2 = ∑ i, v i ^ 2 := by
+    simp [EuclideanSpace.norm_sq_eq]
+  calc _ = ∫ r : ℝ≥0, Real.exp (-(lam * (r : ℝ) ^ 2))
+          ∂((Measure.pi fun _ : ι ↦ gaussianReal 0 k).map (WithLp.toLp 2)).map
+            (fun z ↦ ‖WithLp.toLp 2 c + z‖₊) := by
+        rw [integral_map (by fun_prop) (by fun_prop), integral_map (by fun_prop) (by fun_prop)]
+        simp only [← WithLp.toLp_add, hsq, Pi.add_apply]
+    _ = _ := by
+        rw [hlaw, integral_exp_neg_mul_sq_besselTransitionKernel _ _ _ (by exact_mod_cast hpos),
+          hsq]
+        push_cast
+        ring_nf
+
 /-- The squared Bessel transition of the squared norm of a vector pre-Brownian motion started
 at `x` that is measurable at every time: for `a ≤ b`, `λ ≥ 0` and a measurable functional
 `G ≥ 0` of the path of `Z_h = ∑ᵢ (xᵢ + Wᵢ(h))²` on `[0, a]`,
@@ -87,20 +115,9 @@ private theorem IsPreBrownianVector.lintegral_mul_exp_neg_mul_sum_sq [Fintype ι
   have hH : Measurable H := ((hG.comp hpast).mul (by fun_prop)).const_mul _
   have hpos : 0 < 1 + 2 * lam * ((b : ℝ) - a) := by nlinarith [NNReal.coe_le_coe.2 hab]
   have hFH (y : ι → Set.Iic a → ℝ) : ∫⁻ z, F (y, z) ∂P.map Δ = H y := by
-    -- The Laplace transform of `‖c + Δ‖²` is the one of the Bessel transition kernel.
-    have hint : ∫ z, Real.exp (-(lam * ∑ i, (x i + y i ⟨a, le_rfl⟩ + z i) ^ 2))
-        ∂Measure.pi (fun _ : ι ↦ gaussianReal 0 (b - a)) =
-        (1 + 2 * lam * ((b : ℝ) - a)) ^ (-((Fintype.card ι : ℝ) / 2)) *
-          Real.exp (-(lam / (1 + 2 * lam * ((b : ℝ) - a)) *
-            ∑ i, (x i + y i ⟨a, le_rfl⟩) ^ 2)) := by
-      have h := integral_exp_neg_mul_sq_besselTransitionKernel
-        (Module.finrank ℝ (EuclideanSpace ℝ ι)) _ ‖WithLp.toLp 2 (x + fun i ↦ y i ⟨a, le_rfl⟩)‖₊
-        (NNReal.coe_sub hab ▸ hpos)
-      rw [← map_nnNorm_add_map_sqrt_smul_stdGaussian, ← map_toLp_pi_gaussianReal_zero,
-        Measure.map_map (by fun_prop) (by fun_prop), integral_map (by fun_prop) (by fun_prop)] at h
-      simpa only [Function.comp_apply, coe_nnNorm, EuclideanSpace.norm_sq_eq, PiLp.add_apply,
-        PiLp.toLp_apply, Pi.add_apply, Real.norm_eq_abs, sq_abs, NNReal.coe_sub hab,
-        finrank_euclideanSpace, NNReal.coe_natCast, neg_div, mul_div_right_comm, add_assoc] using h
+    have hint := integral_exp_neg_mul_sum_add_sq_pi_gaussianReal
+      (x + fun i ↦ y i ⟨a, le_rfl⟩) (b - a) (by rwa [NNReal.coe_sub hab])
+    simp only [NNReal.coe_sub hab, Pi.add_apply] at hint
     simp only [F, H]
     rw [hΔ.map_eq, lintegral_const_mul _ (by fun_prop),
       ← ofReal_integral_eq_lintegral_ofReal (.of_integral_ne_zero (by
