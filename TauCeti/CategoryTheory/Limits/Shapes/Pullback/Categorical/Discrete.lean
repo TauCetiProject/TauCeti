@@ -18,8 +18,9 @@ given up to a unique isomorphism by `x : X`, `y : Y` and an isomorphism in `B` b
 with one type `W`, then `F ⊡ G` is equivalent to the discrete category on `X × Y × W`.
 
 That `F ⊡ G` is itself discrete when `A` and `C` are is
-`CategoryTheory.Limits.CategoricalPullback.isDiscrete`; here `A` and `C` need only be equivalent to
-discrete categories.
+`CategoryTheory.Limits.CategoricalPullback.isDiscrete`, in
+`TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Groupoid`; here `A` and `C` need only be
+equivalent to discrete categories.
 
 For example, this applies to two maps from sets to the classifying groupoid of a group `W`.
 
@@ -98,10 +99,10 @@ instance isEquivalence_ofDiscrete [P.IsEquivalence] [Q.IsEquivalence] :
     (ofDiscrete P Q F G Φ).IsEquivalence where
 
 /-- **A categorical pullback of categories equivalent to discrete ones is equivalent to a discrete
-category.** If `P` and `Q` are equivalences
-from the discrete categories on `X` and `Y`, and `Φ` identifies all sets of isomorphisms between the
-images in `B` of `x : X` and `y : Y` with one type `W`, then the categorical pullback `F ⊡ G` is
-equivalent to the discrete category on `X × Y × W`. -/
+category.** If `P` and `Q` are equivalences from the discrete categories on `X` and `Y`, and `Φ`
+identifies all sets of isomorphisms between the images in `B` of `x : X` and `y : Y` with one type
+`W`, then the categorical pullback `F ⊡ G` is equivalent to the discrete category on
+`X × Y × W`. -/
 noncomputable def discreteEquivalence [P.IsEquivalence] [Q.IsEquivalence] :
     Discrete (X × Y × W) ≌ F ⊡ G :=
   (ofDiscrete P Q F G Φ).asEquivalence

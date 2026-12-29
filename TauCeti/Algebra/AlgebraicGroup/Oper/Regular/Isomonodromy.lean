@@ -134,6 +134,17 @@ theorem regularToPuncturedOperIsomonodromyGroupoid_obj_objEquiv
         ⟨Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ R) A.val, A.property.mapValue _⟩ :=
   Derivation.IsomonodromyGroupoid.map_obj_objEquiv _ _ _ _ A
 
+/-- The oper underlying the restriction of `a` is the restriction of the oper underlying `a`. -/
+@[simp]
+theorem objEquiv_symm_regularToPuncturedOperIsomonodromyGroupoid_obj
+    (a : (d⁄dX.restrictScalars R : Derivation R S⟦X⟧ S⟦X⟧).OperIsomonodromyGroupoid e) :
+    (Derivation.IsomonodromyGroupoid.objEquiv _ Subtype.val).symm
+        ((regularToPuncturedOperIsomonodromyGroupoid e S).obj a) =
+      ⟨Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ R)
+          ((Derivation.IsomonodromyGroupoid.objEquiv _ Subtype.val).symm a).val,
+        ((Derivation.IsomonodromyGroupoid.objEquiv _ Subtype.val).symm a).property.mapValue _⟩ :=
+  Derivation.IsomonodromyGroupoid.objEquiv_symm_map_obj _ _ _ _ a
+
 /-- The functor sends a gauge transformation over the disc to the loop it defines. -/
 @[simp]
 theorem gauge_regularToPuncturedOperIsomonodromyGroupoid_map
@@ -153,6 +164,16 @@ theorem regularToPuncturedOperGroupoid_obj_objEquiv
       Derivation.OperGroupoid.objEquiv _ e
         ⟨Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ R) A.val, A.property.mapValue _⟩ :=
   Derivation.OperGroupoid.map_obj_objEquiv _ _ A
+
+/-- The oper underlying the restriction of `a` is the restriction of the oper underlying `a`. -/
+@[simp]
+theorem objEquiv_symm_regularToPuncturedOperGroupoid_obj
+    (a : (d⁄dX.restrictScalars R : Derivation R S⟦X⟧ S⟦X⟧).OperGroupoid e) :
+    (Derivation.OperGroupoid.objEquiv _ e).symm ((regularToPuncturedOperGroupoid e S).obj a) =
+      ⟨Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ R)
+          ((Derivation.OperGroupoid.objEquiv _ e).symm a).val,
+        ((Derivation.OperGroupoid.objEquiv _ e).symm a).property.mapValue _⟩ :=
+  Derivation.OperGroupoid.objEquiv_symm_map_obj _ _ a
 
 /-- The functor sends an isomorphism of opers over the disc to the loop it defines. -/
 @[simp]
@@ -261,5 +282,23 @@ theorem regularOperIsomonodromyEquivalence_functor [Algebra ℚ S] :
   obtain rfl :=
     Subsingleton.elim ((algebraMap k S).comp (algebraMap ℚ k)).toAlgebra ‹Algebra ℚ S›
   exact CategoricalPullback.discreteEquivalence_functor ..
+
+/-- The first oper attached to `(q, q', g)` is the one with coordinates `q`. -/
+@[simp]
+theorem regularOperIsomonodromyEquivalence_functor_obj_fst
+    (x : Discrete ((κ → S⟦X⟧) × (κ → S⟦X⟧) × WithConv (H →ₐ[k] S))) :
+    ((t.regularOperIsomonodromyEquivalence hspan p S).functor.obj x).fst =
+      (t.operOfCoordsFunctor (d⁄dX.restrictScalars k) p).obj ⟨x.as.1⟩ := by
+  let : Algebra ℚ S := ((algebraMap k S).comp (algebraMap ℚ k)).toAlgebra
+  rw [regularOperIsomonodromyEquivalence_functor, CategoricalPullback.ofDiscrete_obj_fst]
+
+/-- The second oper attached to `(q, q', g)` is the one with coordinates `q'`. -/
+@[simp]
+theorem regularOperIsomonodromyEquivalence_functor_obj_snd
+    (x : Discrete ((κ → S⟦X⟧) × (κ → S⟦X⟧) × WithConv (H →ₐ[k] S))) :
+    ((t.regularOperIsomonodromyEquivalence hspan p S).functor.obj x).snd =
+      (t.operOfCoordsFunctor (d⁄dX.restrictScalars k) p).obj ⟨x.as.2.1⟩ := by
+  let : Algebra ℚ S := ((algebraMap k S).comp (algebraMap ℚ k)).toAlgebra
+  rw [regularOperIsomonodromyEquivalence_functor, CategoricalPullback.ofDiscrete_obj_snd]
 
 end IsSl2Triple
