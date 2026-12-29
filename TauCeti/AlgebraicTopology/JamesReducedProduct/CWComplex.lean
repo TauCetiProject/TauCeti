@@ -7,8 +7,12 @@ module
 
 public import Mathlib.Topology.CWComplex.Classical.Basic
 public import TauCeti.AlgebraicTopology.JamesReducedProduct.Hausdorff
+public import TauCeti.Topology.CWComplex.Classical.CWType
 public import TauCeti.Topology.CWComplex.Classical.Normal
+public import TauCeti.Topology.Homotopy.Extension.Basic
 public import TauCeti.Topology.MetricSpace.Isometry.Basic
+import TauCeti.AlgebraicTopology.Homotopy.CWType.Pointed
+import TauCeti.AlgebraicTopology.JamesReducedProduct.Homotopy
 import TauCeti.Topology.CWComplex.Classical.CompactSupport
 import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 import TauCeti.Topology.CWComplex.Classical.Zero
@@ -68,6 +72,8 @@ The proofs of the axioms:
 * `TauCeti.JamesReducedProduct.one_mem_skeletonLT_one`: the empty word is a `0`-cell.
 * `TauCeti.JamesReducedProduct.exists_cwComplex`: `J W` is a Hausdorff CW complex in which every
   stage of the word-length filtration is a subcomplex.
+* `TauCeti.JamesReducedProduct.cwType`: if `W` has CW type and its basepoint has the homotopy
+  extension property, then `J W` has CW type.
 
 ## References
 
@@ -494,5 +500,15 @@ theorem exists_cwComplex :
         ∀ r, ∃ E : Subcomplex (univ : Set (JamesReducedProduct W w₀)),
           (E : Set (JamesReducedProduct W w₀)) = filtration W w₀ r :=
   ⟨inferInstance, cwComplex hw₀, fun r ↦ ⟨filtrationSubcomplex hw₀ r, rfl⟩⟩
+
+omit [T2Space W] [CWComplex (univ : Set W)] in
+/-- **The James reduced product of a space of CW type has CW type**, if the basepoint has the
+homotopy extension property. -/
+theorem cwType [CWType W] (h : HasHomotopyExtensionProperty ({w₀} : Set W)) :
+    CWType (JamesReducedProduct W w₀) := by
+  -- Pass to a pointed CW model of `W`, whose basepoint is the point of a `0`-cell.
+  obtain ⟨K, _, _, _, k, f, g, hk, hf, -, hgf, hfg⟩ := CWType.exists_homotopicRel_cwComplex h
+  let := cwComplex (CWComplex.mem_skeletonLT_one_iff.1 hk)
+  exact (mapHomotopyEquiv hf hgf hfg).cwType
 
 end TauCeti.JamesReducedProduct
