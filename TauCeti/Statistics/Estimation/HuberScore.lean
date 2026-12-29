@@ -121,9 +121,9 @@ theorem deriv_huberScore (k : ℝ) : deriv (huberScore k) = (Ioo (-k) k).indicat
   rcases le_or_gt k 0 with hk | hk
   · have hconst : huberScore k = fun _ ↦ -k := funext (huberScore_of_nonpos hk)
     rw [hconst, deriv_const, Ioo_eq_empty (by linarith), indicator_empty]
-  · have hEq : huberScore k = fun y ↦ max 0 (min (y + k) (2 * k)) - k := funext fun y ↦ by
-      rw [huberScore_def, two_mul, min_add_add_right, min_comm y k,
-        show (0 : ℝ) = -k + k by ring, max_add_add_right, add_sub_cancel_right]
+  · have hEq : huberScore k = fun y ↦ max 0 (min (y + k) (2 * k)) - k := funext fun y ↦
+      eq_sub_iff_add_eq.2 <| by
+        simp [huberScore_def, ← max_add_add_right, ← min_add_add_right, min_comm, two_mul]
     have hpre : (fun y ↦ y + k) ⁻¹' Ioo 0 (2 * k) = Ioo (-k) k := by
       ext y
       simp only [mem_preimage, mem_Ioo]

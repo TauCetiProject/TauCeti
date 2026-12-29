@@ -60,9 +60,9 @@ where this derivative always exists, for the canonical one.
   `0` at the left end of `(c, x]` or at `∞`.
 * `AbsolutelyContinuousOnInterval.integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt`:
   integration by parts with supplied almost-everywhere derivatives.
-* `TauCeti.integral_mul_deriv_eq_neg_integral_deriv_mul`: global integration by parts on `ℝ` for
-  locally absolutely continuous functions valued in a real normed algebra with supplied
-  almost-everywhere derivatives whose product and product-derivative terms are integrable.
+* `TauCeti.integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt_of_integrable`: global integration by
+  parts on `ℝ` for locally absolutely continuous functions valued in a real normed algebra with
+  supplied almost-everywhere derivatives whose product and product-derivative terms are integrable.
 * `AbsolutelyContinuousOnInterval.integral_div_eq_log_sub_log`: the fundamental theorem for the
   logarithmic derivative of a nonvanishing absolutely continuous real function.
 * `TauCeti.Probability.survival_eq_exp_integral_hazard`: a positive absolutely continuous
@@ -347,7 +347,7 @@ open Filter Topology
 valued in a real normed algebra, are absolutely continuous on every compact interval, have
 derivatives `f'` and `g'` almost everywhere, and `f * g`, `f * g'`, and `f' * g` are integrable on
 `ℝ`, then `∫ x, f x * g' x = -∫ x, f' x * g x`. -/
-theorem integral_mul_deriv_eq_neg_integral_deriv_mul {A : Type*} [NormedRing A]
+theorem integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt_of_integrable {A : Type*} [NormedRing A]
     [NormedAlgebra ℝ A] {f f' g g' : ℝ → A}
     (hf : ∀ a b, AbsolutelyContinuousOnInterval f a b)
     (hg : ∀ a b, AbsolutelyContinuousOnInterval g a b)
