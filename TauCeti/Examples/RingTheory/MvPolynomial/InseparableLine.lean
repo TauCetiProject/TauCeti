@@ -103,20 +103,13 @@ theorem lift_y {B : Type*} [CommRing B] [Algebra k B] (u v : B)
 
 variable [hp : Fact p.Prime] [CharP k p] {L : Type*} [CommRing L] [Algebra k L]
 
-omit hp in
-/-- An algebra over a ring of characteristic `p` is annihilated by `p`. The algebra may be zero, so
-it need not have characteristic `p` itself. -/
-private theorem natCast_mul_eq_zero {B : Type*} [CommRing B] [Algebra k B] (w : B) :
-    (p : B) * w = 0 := by
-  rw [← map_natCast (algebraMap k B), CharP.cast_eq_zero, map_zero, zero_mul]
-
 /-- If `b` is a `p`-th root of `a`, then `(y - b x) ^ p = x`. -/
 private theorem sub_pow_eq {b : L} (hb : b ^ p = algebraMap k L a) :
     (1 ⊗ₜ y p a - b ⊗ₜ x p a) ^ p = (1 : L) ⊗ₜ[k] x p a := by
-  rw [sub_pow_eq_pow_sub_pow_of_natCast_mul_eq_zero hp.out (natCast_mul_eq_zero (k := k) _),
-    Algebra.TensorProduct.tmul_pow, Algebra.TensorProduct.tmul_pow, y_pow, one_pow, hb,
-    TensorProduct.tmul_add, Algebra.algebraMap_eq_smul_one a, Algebra.algebraMap_eq_smul_one a,
-    smul_mul_assoc, one_mul, TensorProduct.smul_tmul, add_sub_cancel_right]
+  rw [sub_pow_eq_pow_sub_pow_of_natCast_mul_eq_zero hp.out
+      (by rw [natCast_eq_zero_of_algebra (CharP.cast_eq_zero k p), zero_mul]),
+    Algebra.TensorProduct.tmul_pow, Algebra.TensorProduct.tmul_pow, y_pow, hb]
+  simp [TensorProduct.tmul_add, Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul]
 
 /-- Over an algebra `L` that contains a `p`-th root `b` of `a`, the curve `y ^ p = x + a x ^ p` is a
 line with coordinate `y - b x`; its coordinates are `x = X ^ p` and `y = X + b X ^ p`. -/
@@ -125,7 +118,8 @@ noncomputable def baseChangeEquiv (b : L) (hb : b ^ p = algebraMap k L a) :
   AlgEquiv.ofAlgHom
     (Algebra.TensorProduct.lift (Algebra.ofId L L[X])
       (lift (X ^ p) (X + C b * X ^ p) (by
-        rw [add_pow_eq_pow_add_pow_of_natCast_mul_eq_zero hp.out (natCast_mul_eq_zero (k := k) _),
+        rw [add_pow_eq_pow_add_pow_of_natCast_mul_eq_zero hp.out
+            (by rw [natCast_eq_zero_of_algebra (CharP.cast_eq_zero k p), zero_mul]),
           mul_pow, ← C_pow, hb, Polynomial.algebraMap_apply])) fun _ _ ↦ .all _ _)
     (aeval (1 ⊗ₜ y p a - b ⊗ₜ x p a))
     (by ext; simp)
@@ -198,7 +192,8 @@ theorem isEmpty_algEquiv_polynomial_ratFunc_X :
   obtain ⟨b, hb⟩ := exists_pow_eq_of_algEquiv e
   have hdeg := congrArg RatFunc.intDegree hb
   rw [RatFunc.intDegree_pow, RatFunc.intDegree_X] at hdeg
-  exact hp.out.one_lt.ne' (Nat.dvd_one.1 (Int.natCast_dvd_natCast.1 ⟨_, hdeg.symm⟩))
+  exact hp.out.one_lt.ne' (Nat.dvd_one.1
+    (Int.natCast_dvd_natCast.1 (by exact_mod_cast Dvd.intro _ hdeg)))
 
 end
 end InseparableLine
