@@ -103,18 +103,15 @@ theorem exists_dynkinType_iso_of_isFiniteType_graphCartanMatrix (hG : G.Connecte
     (h : IsFiniteType (G.graphCartanMatrix ℤ)) :
     ∃ t : DynkinType, t.Valid ∧ t.IsSimplyLaced ∧
       Nonempty (G ≃g diagramGraph t.cartanMatrix) := by
-  obtain ⟨t, ⟨ht, e, he⟩, -⟩ :=
-    h.existsUnique_dynkinType ((diagramGraph_graphCartanMatrix G).symm ▸ hG)
+  have hsl : (G.graphCartanMatrix ℤ).IsSimplyLaced := fun i j hij ↦ by
+    simp only [graphCartanMatrix_apply, hij, ↓reduceIte]
+    split_ifs <;> simp
+  obtain ⟨t, ⟨ht, hts, e, he⟩, -⟩ :=
+    h.existsUnique_dynkinType_of_isSimplyLaced ((diagramGraph_graphCartanMatrix G).symm ▸ hG) hsl
   have hG' : G = (diagramGraph t.cartanMatrix).comap e := by
     rw [← diagramGraph_submatrix e.injective, ← diagramGraph_graphCartanMatrix G]
     exact congrArg diagramGraph (Matrix.ext he)
-  have hsl : t.cartanMatrix.IsSimplyLaced := fun i j hij ↦ by
-    have hij' : e.symm i ≠ e.symm j := e.symm.injective.ne hij
-    have hentry := he (e.symm i) (e.symm j)
-    rw [e.apply_symm_apply, e.apply_symm_apply, graphCartanMatrix_apply] at hentry
-    simp only [hij', ↓reduceIte] at hentry
-    split_ifs at hentry <;> simp [← hentry]
-  refine ⟨t, ht, (DynkinType.isSimplyLaced_cartanMatrix_iff_of_valid ht).mp hsl, ⟨?_⟩⟩
+  refine ⟨t, ht, hts, ⟨?_⟩⟩
   rw [hG']
   exact Iso.comap e _
 

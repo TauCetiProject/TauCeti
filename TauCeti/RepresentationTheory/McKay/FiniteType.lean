@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Diagram
 public import TauCeti.RepresentationTheory.McKay.Matrix
-import TauCeti.LinearAlgebra.Matrix.Cartan.Basic
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Classification
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Indecomposable
@@ -31,12 +30,12 @@ finite simply-laced Dynkin diagram.
 
 That finite diagram is connected. Let `x` be the vector of degrees of the remaining vertices and
 `m` the column of `M` at `i₀`. Then `C′ x = δᵢ₀ m` and `mᵀ x = (d - Mᵢ₀ᵢ₀) δᵢ₀`, so `x` has norm
-`x ⬝ᵥ C′ *ᵥ x = (d - Mᵢ₀ᵢ₀) δᵢ₀ ^ 2`. For `d = 2` and a vertex `i₀` of degree one, `x` thus has
-norm at most two. As `C′` is positive definite with diagonal `2`, a nonzero vector supported on a
-union of connected components of its diagram has norm at least two, and `x` has no zero entry, so
-it cannot be split across two components. When the whole McKay graph is loop-free, the
-classification of connected finite-type Cartan matrices then identifies `C′` with the Cartan matrix
-of a unique valid Dynkin type, which is simply laced: of type `A`, `D` or `E`.
+`x ⬝ᵥ C′ *ᵥ x = (d - Mᵢ₀ᵢ₀) δᵢ₀ ^ 2`. For `d = 2` and a one-dimensional vertex `i₀` (`δᵢ₀ = 1`),
+`x` thus has norm at most two. As `C′` is positive definite with diagonal `2`, a nonzero vector
+supported on a union of connected components of its diagram has norm at least two, and `x` has no
+zero entry, so it cannot be split across two components. When the whole McKay graph is loop-free,
+the classification of connected finite-type Cartan matrices then identifies `C′` with the Cartan
+matrix of a unique valid Dynkin type, which is simply laced: of type `A`, `D` or `E`.
 
 ## Main results
 
@@ -116,7 +115,8 @@ theorem sum_subtype_ne_mcKayMatrix_mul_characterDegree [CharZero k]
 /-- **The norm of the remaining degrees for the deleted McKay form**: in characteristic zero, for
 the restriction `C′` of `(dim ρ) • 1 - M` to the vertices other than `i₀` and the vector `x` of
 their degrees, `x ⬝ᵥ C′ *ᵥ x = ((dim ρ) - Mᵢ₀ᵢ₀) δᵢ₀ ^ 2`. For a two-dimensional `ρ` without loop
-at a vertex `i₀` of degree one, such as the trivial representation, `x` has norm two. -/
+at a one-dimensional vertex `i₀` (`δ i₀ = 1`), such as the trivial representation, `x` has norm
+two. -/
 theorem characterDegree_dotProduct_submatrix_finrank_smul_one_sub_mcKayMatrix_mulVec_characterDegree
     [CharZero k] (i₀ : Fin (Nat.card (ConjClasses G))) :
     (fun a : {i // i ≠ i₀} ↦ (characterDegree k a.val : ℤ)) ⬝ᵥ
@@ -219,7 +219,7 @@ theorem isFiniteType_submatrix_two_smul_one_sub_mcKayMatrix (V : FDRep ℂ G)
       Matrix.one_apply, hV₂, Int.cast_sub, Int.cast_natCast, smul_eq_mul, Nat.cast_ofNat]
     split_ifs <;> simp
 
-/-- **For `d = 2` the McKay diagram with a vertex of degree one deleted is preconnected**: for a
+/-- **For `d = 2` the McKay diagram with a one-dimensional vertex deleted is preconnected**: for a
 faithful two-dimensional complex representation `V` whose character is invariant under inversion,
 and a vertex `i₀` with `δ i₀ = 1`, such as the trivial representation, such that `V ⊗ Zᵢ` does not
 contain `Zᵢ` for any other vertex `i`, the diagram of the restriction `C′` of `2 • 1 - M` to the
@@ -246,7 +246,7 @@ theorem preconnected_diagramGraph_submatrix_two_smul_one_sub_mcKayMatrix (V : FD
   · rw [hnorm, hi₀]
     omega
 
-/-- **For `d = 2` and a loop-free McKay graph, the diagram with a vertex of degree one deleted is
+/-- **For `d = 2` and a loop-free McKay graph, the diagram with a one-dimensional vertex deleted is
 connected**: for a faithful two-dimensional complex representation `V` whose character is invariant
 under inversion, and whose McKay graph has no loops, the diagram of the restriction of
 `2 • 1 - M` to the vertices other than a vertex `i₀` with `δ i₀ = 1` is connected. It is nonempty
@@ -268,31 +268,23 @@ theorem connected_diagramGraph_submatrix_two_smul_one_sub_mcKayMatrix (V : FDRep
   rw [not_nonempty_iff] at hempty
   simp at hsum
 
-/-- **For `d = 2` and a loop-free McKay graph, the McKay diagram with a vertex of degree one deleted
-is a simply-laced Dynkin diagram**: for a faithful two-dimensional complex representation `V` whose
-character is invariant under inversion, and whose McKay graph has no loops, the restriction of
-`2 • 1 - M` to the vertices other than a vertex `i₀` with `δ i₀ = 1` is, after relabelling its
-rows and columns simultaneously, the Cartan matrix of a unique valid Dynkin type, and that type is
-of type `A`, `D` or `E`. For `i₀` the trivial representation, this is the finite Dynkin diagram
-obtained from the McKay graph by deleting its affine node. -/
+/-- **For `d = 2` and a loop-free McKay graph, the McKay diagram with a one-dimensional vertex
+deleted is a simply-laced Dynkin diagram**: for a faithful two-dimensional complex representation
+`V` whose character is invariant under inversion, and whose McKay graph has no loops, the
+restriction of `2 • 1 - M` to the vertices other than a vertex `i₀` with `δ i₀ = 1` is, after
+relabelling its rows and columns simultaneously, the Cartan matrix of a unique valid Dynkin type,
+and that type is of type `A`, `D` or `E`. For `i₀` the trivial representation, this is the finite
+Dynkin diagram obtained from the McKay graph by deleting its affine node. -/
 theorem existsUnique_dynkinType_submatrix_two_smul_one_sub_mcKayMatrix (V : FDRep ℂ G)
     (hV : Function.Injective V.ρ) (h : ∀ g, V.character g⁻¹ = V.character g)
     (hV₂ : finrank ℂ V = 2) (hloop : ∀ i, mcKayMatrix V.ρ i i = 0)
     {i₀ : Fin (Nat.card (ConjClasses G))} (hi₀ : characterDegree ℂ i₀ = 1) :
     ∃! t : DynkinType, t.Valid ∧ t.IsSimplyLaced ∧ ∃ e : {i // i ≠ i₀} ≃ Fin t.rank, ∀ a b,
       (((2 : ℤ) • (1 : Matrix _ _ ℤ) - (mcKayMatrix V.ρ).map (Nat.cast : ℕ → ℤ)).submatrix
-        (Subtype.val : {i // i ≠ i₀} → _) Subtype.val) a b = t.cartanMatrix (e a) (e b) := by
-  obtain ⟨t, ⟨ht, e, he⟩, huniq⟩ :=
-    (isFiniteType_submatrix_two_smul_one_sub_mcKayMatrix V hV h hV₂
-      fun i _ ↦ hloop i).existsUnique_dynkinType
-        (connected_diagramGraph_submatrix_two_smul_one_sub_mcKayMatrix V hV h hV₂ hloop hi₀)
-  have hsl : t.cartanMatrix.IsSimplyLaced := by
-    have h' := Matrix.IsSimplyLaced.submatrix
-      (isSimplyLaced_submatrix_two_smul_one_sub_mcKayMatrix V hV h hV₂ i₀) e.symm.injective
-    convert h' using 1
-    ext a b
-    rw [Matrix.submatrix_apply, he, e.apply_symm_apply, e.apply_symm_apply]
-  exact ⟨t, ⟨ht, (DynkinType.isSimplyLaced_cartanMatrix_iff_of_valid ht).mp hsl, e, he⟩,
-    fun s hs ↦ huniq s ⟨hs.1, hs.2.2⟩⟩
+        (Subtype.val : {i // i ≠ i₀} → _) Subtype.val) a b = t.cartanMatrix (e a) (e b) :=
+  (isFiniteType_submatrix_two_smul_one_sub_mcKayMatrix V hV h hV₂
+    fun i _ ↦ hloop i).existsUnique_dynkinType_of_isSimplyLaced
+      (connected_diagramGraph_submatrix_two_smul_one_sub_mcKayMatrix V hV h hV₂ hloop hi₀)
+      (isSimplyLaced_submatrix_two_smul_one_sub_mcKayMatrix V hV h hV₂ i₀)
 
 end FDRep
