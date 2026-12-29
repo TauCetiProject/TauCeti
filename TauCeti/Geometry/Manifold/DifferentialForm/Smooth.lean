@@ -683,6 +683,13 @@ namespace SmoothForm
 
 variable {I : ModelWithCorners ℝ E H} [IsManifold I 1 M]
 
+/-- The additive group of smooth `k`-forms. This is the instance of a submodule, restated because
+with that one instance resolution does not find the classes of the ring of smooth forms of all
+degrees, such as `LeftDistribClass (⨁ k, SmoothForm I M ℝ k)`. It has low priority, so that the
+instance of the submodule is used wherever it suffices. -/
+instance (priority := low) instAddCommGroup (k : ℕ) : AddCommGroup (SmoothForm I M F k) :=
+  (smoothBundleForms I F (Bundle.Trivial M F) k).addCommGroup
+
 /-- The underlying rough form of a smooth form is a smooth bundle section. -/
 theorem isSmoothBundleForm (φ : SmoothForm I M F k) :
     IsSmoothBundleForm (I := I) (F := F) (V := Bundle.Trivial M F) (n := ∞) φ.val :=
