@@ -129,10 +129,9 @@ theorem latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_mvfderiv {ι : Ty
     (fun i ↦ ((zero_add (1 : WithTop ℕ∞)).symm ▸ hg i :
       ContMDiff J 𝓘(ℝ) (0 + 1) (g i)).contMDiff_totalSpaceMk_mvfderiv.continuous) hgΛ hΛ
 
-/-- **Exact periods spanning the lattice at `x` force trivial monodromy there.** If the
-one-forms `p • da_j` of a `C¹` map `a : B → ℝ^ι` are periods everywhere and span the lattice at
-`x`, use the differentials of the functions `p • a_j`
-(`latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_mvfderiv`). -/
+/-- If the scaled coordinate differentials `p • da_j` of a `C¹` map `a : B → ℝ^ι` are periods
+everywhere and generate the period lattice at `x` over `ℤ`, the linear monodromy at `x` is
+trivial. -/
 theorem latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_smul_mfderiv
     {ι : Type*} [Fintype ι] {a : B → ι → ℝ} (ha : ContMDiff J 𝓘(ℝ, ι → ℝ) 1 a)
     (haΛ : ∀ j b, p • ((ContinuousLinearMap.proj j : (ι → ℝ) →L[ℝ] ℝ).comp

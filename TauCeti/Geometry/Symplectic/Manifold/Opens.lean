@@ -98,7 +98,7 @@ theorem eval₂_mfderiv_restrictSection (hs : ∀ b ∈ V, p (s b) = b) (b : V)
         (mfderiv (M := V) (M' := V.comap p) J I (Set.restrictSection p hs) b w) =
       SmoothBundleForm.eval₂ σ (s b) (mfderiv J I s b v) (mfderiv J I s b w) := by
   have hcomp : Subtype.val ∘ Set.restrictSection p hs = s ∘ Subtype.val :=
-    funext fun b ↦ Set.coe_restrictSection p hs b
+    Set.MapsTo.restrict_commutes _ _ _ _
   have hd := Manifold.mfderiv_apply_of_subtype_val_comp_eq (I := J) (I' := I)
     (U := V) (V := V.comap p) (x := b) hcomp
   refine (SmoothTwoForm.eval₂_mpullback_subtype_val (U := V.comap p) (σ := σ)

@@ -38,15 +38,15 @@ section
 
 variable {E B : Type*} {S : Set B}
 
-/-- A section of `p` over a subset `S`, viewed as a section of `p⁻¹(S) → S`. -/
-def restrictSection (p : E → B) {s : B → E} (hs : ∀ b ∈ S, p (s b) = b) (b : S) :
-    p ⁻¹' S :=
-  ⟨s b, by rw [Set.mem_preimage, hs b b.property]; exact b.property⟩
+/-- Restrict a section of `p` over `S` to a section of `p⁻¹(S) → S` using `MapsTo.restrict`. -/
+abbrev restrictSection (p : E → B) {s : B → E} (hs : ∀ b ∈ S, p (s b) = b) :
+    S → p ⁻¹' S :=
+  MapsTo.restrict s S (p ⁻¹' S) fun b hb ↦ by rw [mem_preimage, hs b hb]; exact hb
 
 @[simp]
 theorem coe_restrictSection (p : E → B) {s : B → E} (hs : ∀ b ∈ S, p (s b) = b) (b : S) :
     (restrictSection p hs b : E) = s b :=
-  (rfl)
+  MapsTo.val_restrict_apply _ b
 
 @[simp]
 theorem restrictPreimage_restrictSection (p : E → B) {s : B → E}

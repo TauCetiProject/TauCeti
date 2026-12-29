@@ -434,10 +434,9 @@ private theorem movedSection_of_mem (hs : ∀ b ∈ V, π (s b) = b) (γ : Smoot
       h.fiberAction hσc y (-SmoothForm.degreeOneEquiv γ y) ⟨s y, hs y hy⟩ :=
   dite_eq_left hy
 
-/-- **A section at a smooth difference from a smooth local section is smooth.** Let `s` be a smooth
-section of `π` over an open set `V`, and `s'` another such local section. If `s' y -ᵥ s y` near
-a point `b ∈ V` is the class of the value of a smooth one-form `γ` on `B`, then `s'` is smooth
-at `b`. Indeed, near `b` it is `s` moved by `γ`. -/
+/-- Let `s` be a smooth section of `π` over an open set `V`, and let `s'` be any map satisfying
+`π (s' y) = y` on `V`, with no regularity assumed. If near `b ∈ V` the difference `s' y -ᵥ s y`
+is the class of `γ_y` for a smooth one-form `γ` on `B`, then `s'` is smooth at `b`. -/
 theorem contMDiffAt_of_eventually_fiberVSub_eq_mk (hsm : ContMDiffOn J I ∞ s V)
     (hs : ∀ b ∈ V, π (s b) = b) {s' : B → M} (hs' : ∀ b ∈ V, π (s' b) = b)
     (γ : SmoothForm J B ℝ 1) {b : B} (hb : b ∈ V)
