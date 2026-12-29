@@ -149,7 +149,7 @@ theorem hallCoeff_oneOneOne_one_oneOne {p : ℕ} (hp : p.Prime) :
 /-- `G^{(2,2)}_{(2)(2)}(p) = p² + p`, that is `6` for `p = 2` and `12` for `p = 3`: every cyclic
 subgroup of order `p ^ 2` of `(ZMod (p ^ 2)) ^ 2` has a cyclic quotient, since `(2, 2) / (2)` is not
 a vertical strip. -/
-example {p : ℕ} (hp : p.Prime) :
+theorem hallCoeff_twoTwo_two_two {p : ℕ} (hp : p.Prime) :
     hallCoeff p ⟨4, ⟨{2, 2}, by simp, rfl⟩⟩ ⟨2, .indiscrete 2⟩ ⟨2, .indiscrete 2⟩ =
       p ^ 2 + p := by
   have : NeZero p := ⟨hp.ne_zero⟩
