@@ -243,26 +243,28 @@ structure IsSideNhd (s : T.Side) (W : Set ℂ) : Prop where
   mem_sideInterior : ∀ w ∈ W, w ∈ T.carrier → sideLineReflection s w ∈ T.carrier →
     w ∈ T.sideInterior s
 
-/-- If the table is a half-disc in a disc about a point of a side, this disc is a side neighbourhood
-for the side. -/
-theorem IsHalfDisc.isSideNhd {s : T.Side} {p : ℂ} {r ε : ℝ} (h : IsHalfDisc s p r ε)
-    (hp : p ∈ T.side s) : IsSideNhd s (ball p r) where
-  isOpen := isOpen_ball
-  mem_or_mem w hw := by
-    rw [h.mem_carrier_iff hw, h.mem_carrier_iff ((sideLineReflection_mem_ball_iff hp).2 hw),
-      sideHeight_sideLineReflection hp, mul_neg, neg_nonneg]
+/-- A disc in which the table is a half-disc cut off by the side `s` is a side neighbourhood for
+`s`. -/
+theorem IsHalfDisc.isSideNhd {s : T.Side} {p : ℂ} {r ε : ℝ} (h : IsHalfDisc s p r ε) :
+    IsSideNhd s (ball p r) := by
+  have hp {w : ℂ} (hw : w ∈ ball p r) : p ∈ T.side s :=
+    T.sideInterior_subset_side s (h.center_mem_sideInterior (pos_of_mem_ball hw))
+  -- The table contains the reflection of `w` if the signed distance of `w` has the other sign.
+  have hρ {w : ℂ} (hw : w ∈ ball p r) :
+      sideLineReflection s w ∈ T.carrier ↔ ε * sideHeight s p w ≤ 0 := by
+    rw [h.mem_carrier_iff ((sideLineReflection_mem_ball_iff (hp hw)).2 hw),
+      sideHeight_sideLineReflection (hp hw), mul_neg, neg_nonneg]
+  refine ⟨isOpen_ball, fun w hw => ?_, fun w hw hwT hwT' => ?_⟩
+  · rw [h.mem_carrier_iff hw, hρ hw]
     exact le_total _ _
-  mem_sideInterior w hw hwT hwT' := by
-    rw [h.mem_carrier_iff ((sideLineReflection_mem_ball_iff hp).2 hw),
-      sideHeight_sideLineReflection hp, mul_neg, neg_nonneg] at hwT'
-    exact h.mem_sideInterior hw (hwT'.antisymm ((h.mem_carrier_iff hw).1 hwT))
+  · exact h.mem_sideInterior hw (((hρ hw).1 hwT').antisymm ((h.mem_carrier_iff hw).1 hwT))
 
 /-- **Near a point of the relative interior of a side, the table and its reflection in the side form
 a disc**, and they meet in the side. -/
 theorem exists_isSideNhd_ball {s : T.Side} {p : ℂ} (hp : p ∈ T.sideInterior s) :
     ∃ r > 0, IsSideNhd s (ball p r) := by
   obtain ⟨r, hr, ε, -, h⟩ := exists_isHalfDisc hp
-  exact ⟨r, hr, h.isSideNhd (T.sideInterior_subset_side s hp)⟩
+  exact ⟨r, hr, h.isSideNhd⟩
 
 namespace IsSideNhd
 
