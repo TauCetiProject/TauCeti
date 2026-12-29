@@ -46,6 +46,9 @@ homomorphism to the group of self-diffeomorphisms. No topology on the acting gro
   of `f` consists of its iterates below the minimal period.
 * `Diffeomorph.apply_zpow_apply_of_invariant`: a function invariant under `f` is invariant under
   every integer power of `f`.
+* `Diffeomorph.exists_isCompact_superset_forall_apply_mem_iff`: if a compact group acts by
+  diffeomorphisms with continuous inverse action, every compact set lies in an invariant compact
+  set.
 * `Diffeomorph.contMDiff_apply_of_contMDiff_symm_apply`: a homomorphism `ρ` from a Lie group to a
   diffeomorphism group is jointly smooth as `(g, x) ↦ ρ g x` once `(g, x) ↦ (ρ g)⁻¹ x` is.
 -/
@@ -133,6 +136,25 @@ abbrev applySubgroupContinuousConstSMul (G : Subgroup (M ≃ₘ^n⟮I, I⟯ M)) 
   inferInstance
 
 end Evaluation
+
+section CompactGroup
+
+variable {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {n : ℕ∞ω}
+  {G : Type*} [Group G] [TopologicalSpace G] [CompactSpace G] {ρ : G →* (M ≃ₘ^n⟮I, I⟯ M)}
+
+/-- **Compact sets lie in invariant compact sets.** If a compact space `G` with a group structure
+acts on `M` by diffeomorphisms `ρ g` and the inverse action `(g, x) ↦ (ρ g)⁻¹ x` is continuous,
+then every compact set `K` is contained in a compact set `K'` invariant under the action. This is
+`IsCompact.exists_isCompact_superset_forall_smul_mem_iff` for the action of `G` through `ρ`. -/
+theorem exists_isCompact_superset_forall_apply_mem_iff
+    (hρ : Continuous fun p : G × M ↦ (ρ p.1).symm p.2) {K : Set M} (hK : IsCompact K) :
+    ∃ K' : Set M, IsCompact K' ∧ K ⊆ K' ∧ ∀ g x, ρ g x ∈ K' ↔ x ∈ K' := by
+  let := MulAction.compHom M ρ
+  have hsmul (g : G) (x : M) : g • x = ρ g x := by rw [MulAction.compHom_smul_def, smul_def]
+  simpa only [hsmul] using hK.exists_isCompact_superset_forall_smul_mem_iff (G := G)
+    (by simpa only [hsmul, map_inv, inv_apply] using hρ)
+
+end CompactGroup
 
 section LieGroup
 

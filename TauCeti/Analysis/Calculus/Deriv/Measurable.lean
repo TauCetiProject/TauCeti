@@ -49,7 +49,7 @@ theorem DifferentiableOn.aestronglyMeasurable_deriv {𝕜 F : Type*}
       exact indicator_of_mem hy f
     exact ((hf x hx).differentiableAt (hu.mem_nhds hx)).hasDerivAt.congr_of_eventuallyEq heq
   refine (TauCeti.aestronglyMeasurable_deriv_of_ae_differentiableAt
-    (f := fun a x ↦ u.indicator f (x + a)) (θ := 0) hm ?_).congr ?_
+    (f := fun a x ↦ u.indicator f (x + a)) (θ := 0) (.of_forall hm) ?_).congr ?_
   · filter_upwards [self_mem_ae_restrict hu.measurableSet] with x hx
     exact (hd x hx).differentiableAt
   · filter_upwards [self_mem_ae_restrict hu.measurableSet] with x hx

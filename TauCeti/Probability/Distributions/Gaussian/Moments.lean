@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 public import TauCeti.Probability.Moments.Determinacy
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
+import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.Probability.Distributions.Chi.Gaussian
 import TauCeti.Probability.Distributions.Chi.Moments
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
@@ -45,6 +47,8 @@ The formulas follow the standard calculation in, for example, Johnson, Kotz, and
   `lintegral_ofReal_sq_gaussianReal` gives it as a lower Lebesgue integral.
 * `setIntegral_sq_tail_gaussianReal_le` and `sqrt_setIntegral_sq_tail_gaussianReal_le` bound the
   quadratic tail integral of `gaussianReal 0 1` by `3 / t²` and its square root by `√3 / t`.
+* `exists_lintegral_max_eNorm_rpow_neg_gaussianReal_le` bounds the mean of the negative power
+  `max v |x| ^ (-α)`, for `1 < α`, by a constant multiple of `v ^ (-(α - 1 / 2))`.
 * `integrable_abs_gaussianReal` and `integrable_abs_add_abs_gaussianReal` give absolute
   first-moment integrability for one or two Gaussian coordinates.
 * `isMomentDeterminate_gaussianReal`: a real Gaussian law is determined by its moments, so the
@@ -231,6 +235,54 @@ theorem sqrt_setIntegral_sq_tail_gaussianReal_le {t : ℝ} (ht : 0 < t) :
     √(∫ r in {r : ℝ | t < |r|}, r ^ 2 ∂gaussianReal 0 1) ≤ √(3 / t ^ 2) :=
       Real.sqrt_le_sqrt (setIntegral_sq_tail_gaussianReal_le ht)
     _ = √3 / t := by rw [Real.sqrt_div (by norm_num), Real.sqrt_sq ht.le]
+
+open scoped ENNReal in
+/-- For `1 < α`, the mean of `max v |x| ^ (-α)` under a real Gaussian law of variance `v` is at
+most a constant multiple of `v ^ (-(α - 1 / 2))`, and the constant depends only on `α`. At `v = 0`
+the bound is `∞`. -/
+theorem exists_lintegral_max_eNorm_rpow_neg_gaussianReal_le {α : ℝ} (hα : 1 < α) :
+    ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ (m : ℝ) (v : ℝ≥0),
+      ∫⁻ x, max (v : ℝ≥0∞) ‖x‖ₑ ^ (-α) ∂gaussianReal m v ≤
+        C * (v : ℝ≥0∞) ^ (-(α - 1 / 2)) := by
+  set K := ∫⁻ x : ℝ, max 1 ‖x‖ₑ ^ (-α) with hK
+  have hKtop : K ≠ ∞ := TauCeti.lintegral_max_one_eNorm_rpow_neg_ne_top volume (by simpa using hα)
+  refine ⟨1 + K, by finiteness, fun m v ↦ ?_⟩
+  rcases eq_or_ne v 0 with rfl | hv
+  · -- at variance `0` the right-hand side is infinite
+    rw [ENNReal.coe_zero, ENNReal.zero_rpow_of_neg (by linarith), ENNReal.mul_top (by simp)]
+    exact le_top
+  have hv' : (0 : ℝ) < v := by positivity
+  have hv0 : (v : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 hv
+  have hdens (x : ℝ) : gaussianPDF m v x ≤ (v : ℝ≥0∞) ^ (-(1 / 2) : ℝ) := by
+    refine (gaussianPDF_le m v x).trans ?_
+    rw [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_rpow_of_pos hv', Real.rpow_neg hv'.le,
+      ← Real.sqrt_eq_rpow]
+    gcongr
+    nlinarith [Real.two_le_pi]
+  -- the substitution `x = v y`
+  have hscale : ∫⁻ x : ℝ, max (v : ℝ≥0∞) ‖x‖ₑ ^ (-α) = (v : ℝ≥0∞) ^ (1 - α) * K := by
+    have h := Measure.lintegral_comp_inv_smul (volume : Measure ℝ)
+      (fun x : ℝ ↦ max (1 : ℝ≥0∞) ‖x‖ₑ ^ (-α)) hv'.ne'
+    rw [Module.finrank_self, pow_one, abs_of_pos hv', ENNReal.ofReal_coe_nnreal, ← hK] at h
+    rw [sub_eq_neg_add, ENNReal.rpow_add _ _ hv0 ENNReal.coe_ne_top, ENNReal.rpow_one, mul_assoc,
+      ← h, ← lintegral_const_mul' _ _ (by finiteness)]
+    refine lintegral_congr fun x ↦ ?_
+    rw [← ENNReal.mul_rpow_of_ne_top ENNReal.coe_ne_top (by finiteness), mul_max, mul_one,
+      smul_eq_mul, eNorm_mul, eNorm_inv hv'.ne', NNReal.eNorm_eq, ← mul_assoc,
+      ENNReal.mul_inv_cancel hv0 ENNReal.coe_ne_top, one_mul]
+  calc ∫⁻ x, max (v : ℝ≥0∞) ‖x‖ₑ ^ (-α) ∂gaussianReal m v
+      = ∫⁻ x, gaussianPDF m v x * max (v : ℝ≥0∞) ‖x‖ₑ ^ (-α) := by
+        rw [gaussianReal_of_var_ne_zero m hv, lintegral_withDensity_eq_lintegral_mul _
+          (measurable_gaussianPDF m v) (by fun_prop)]
+        simp only [Pi.mul_apply]
+    _ ≤ ∫⁻ x : ℝ, (v : ℝ≥0∞) ^ (-(1 / 2) : ℝ) * max (v : ℝ≥0∞) ‖x‖ₑ ^ (-α) := by
+        gcongr with x
+        exact hdens x
+    _ = K * (v : ℝ≥0∞) ^ (-(α - 1 / 2)) := by
+        rw [lintegral_const_mul' _ _ (by finiteness), hscale, ← mul_assoc,
+          ← ENNReal.rpow_add _ _ hv0 ENNReal.coe_ne_top, mul_comm]
+        ring_nf
+    _ ≤ _ := by gcongr; exact le_add_self
 
 end TauCeti.Probability
 
