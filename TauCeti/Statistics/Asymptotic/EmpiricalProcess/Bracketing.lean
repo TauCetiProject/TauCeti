@@ -17,6 +17,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.Order.SuccPred.ENat
 import TauCeti.Data.Fin.Crossing
 import TauCeti.MeasureTheory.Integral.Dilation
+import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
 import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.Quantile
@@ -270,7 +271,7 @@ theorem bracketingEntropyIntegral_of_nonpos {δ : ℝ} (hδ : δ ≤ 0) :
 theorem bracketingEntropyIntegral_mono {δ₁ δ₂ : ℝ} (hδ : δ₁ ≤ δ₂) :
     P.bracketingEntropyIntegral f δ₁ ≤ P.bracketingEntropyIntegral f δ₂ := by
   rw [bracketingEntropyIntegral_def, bracketingEntropyIntegral_def]
-  exact lintegral_mono_set (Ioc_subset_Ioc_right hδ)
+  exact TauCeti.monotone_setLIntegral_Ioc _ 0 hδ
 
 /-- Reindexing or passing to a subfamily does not increase the bracketing entropy integral. -/
 theorem bracketingEntropyIntegral_comp_le {T' : Type*} (g : T' → T) (δ : ℝ) :
@@ -354,8 +355,9 @@ theorem bracketingNumber_lt_top_of_bracketingEntropyIntegral_lt_top {δ : ℝ} (
             rw [setLIntegral_const, Real.volume_Ioc]
       _ = ∫⁻ u in Ioc 0 η, (P.bracketingNumber 2 f (ENNReal.ofReal u)).sqrtLog :=
             setLIntegral_congr_fun measurableSet_Ioc fun u hu ↦ (hconst u hu).symm
-      _ ≤ P.bracketingEntropyIntegral f δ :=
-            lintegral_mono_set (Ioc_subset_Ioc_right hηδ)
+      _ ≤ P.bracketingEntropyIntegral f δ := by
+            rw [bracketingEntropyIntegral_def]
+            exact TauCeti.monotone_setLIntegral_Ioc _ 0 hηδ
   exact hJ.not_ge hge
 
 /-- If the `L²(P)` bracketing entropy integral over `(0, δ]` (`δ > 0`) is finite, then the
@@ -363,18 +365,14 @@ bracketing entropy integral over `(0, η]` converges to `0` as `η → 0`. -/
 theorem tendsto_bracketingEntropyIntegral_zero {δ : ℝ} (hδ : 0 < δ)
     (hJ : P.bracketingEntropyIntegral f δ < ⊤) :
     Tendsto (P.bracketingEntropyIntegral f) (𝓝 0) (𝓝 0) := by
-  have hlim : Tendsto
-      (fun η : ℝ ↦ ∫⁻ ε in Ioc 0 η,
-        (P.bracketingNumber 2 f (ENNReal.ofReal ε)).sqrtLog ∂(volume.restrict (Ioc 0 δ)))
-      (𝓝 0) (𝓝 0) := by
-    refine tendsto_setLIntegral_zero (by rw [← bracketingEntropyIntegral_def]; exact hJ.ne) ?_
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      (by simpa using ENNReal.continuous_ofReal.tendsto 0) (fun _ ↦ zero_le) fun η ↦ ?_
-    exact (Measure.restrict_apply_le _ _).trans (by rw [Real.volume_Ioc, sub_zero])
-  refine hlim.congr' ?_
-  filter_upwards [Iic_mem_nhds hδ] with η hη
-  rw [Measure.restrict_restrict measurableSet_Ioc, inter_eq_left.2 (Ioc_subset_Ioc_right hη),
-    bracketingEntropyIntegral_def]
+  rw [← nhdsLE_sup_nhdsGT, tendsto_sup]
+  refine ⟨tendsto_const_nhds.congr' ?_, ?_⟩
+  · filter_upwards [self_mem_nhdsWithin] with η hη
+    exact (bracketingEntropyIntegral_of_nonpos hη).symm
+  · simpa only [← bracketingEntropyIntegral_def, bracketingEntropyIntegral_of_nonpos le_rfl] using
+      TauCeti.tendsto_setLIntegral_Ioc_nhdsGT (volume : Measure ℝ)
+        (fun ε ↦ (P.bracketingNumber 2 f (ENNReal.ofReal ε)).sqrtLog) (0 : ℝ)
+        ⟨δ, hδ, by rw [← bracketingEntropyIntegral_def]; exact hJ.ne⟩
 
 end Basic
 
@@ -617,7 +615,7 @@ private theorem bracketingEntropyIntegral_indicator_Iic_lt_top_of_prob (P : Meas
       ≤ ∫⁻ ε in Ioc 0 (max δ 1),
           (Iic (1 : ℝ)).indicator
             (fun ε ↦ ENNReal.ofReal (Real.sqrt (2 * Real.sqrt 2) * ε ^ (-(1 / 2 : ℝ)))) ε :=
-        (lintegral_mono_set (Ioc_subset_Ioc_right (le_max_left δ 1))).trans
+        (TauCeti.monotone_setLIntegral_Ioc _ 0 (le_max_left δ 1)).trans
           (setLIntegral_mono_ae' measurableSet_Ioc (.of_forall fun ε hε ↦
             bracketingEntropyIntegrand_indicator_Iic_le P hε.1))
     _ = ∫⁻ ε in Ioc 0 1,

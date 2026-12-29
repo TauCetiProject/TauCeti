@@ -7,12 +7,12 @@ module
 
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Statistics.Asymptotic.EmpiricalProcess.Bracketing
+public import TauCeti.Statistics.Samples.EmpiricalMean
 public import TauCeti.Statistics.Samples.KolmogorovSmirnov
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.StrongLaw
-import TauCeti.Statistics.Samples.EmpiricalMean
 
 /-!
 # Glivenko–Cantelli classes and bracketing
@@ -45,7 +45,9 @@ In the namespace `MeasureTheory.Measure`:
 
 In the namespace `MeasureTheory.Measure`:
 
-* `isGlivenkoCantelli_iff`: unfolding lemma for `MeasureTheory.Measure.IsGlivenkoCantelli`.
+* `isGlivenkoCantelli_iff`, `isGlivenkoCantelli_iff_empiricalMean`: unfolding lemma for
+  `MeasureTheory.Measure.IsGlivenkoCantelli` and its formulation in terms of
+  `TauCeti.empiricalMean`.
 * `isGlivenkoCantelli_of_isEmpty`, `IsGlivenkoCantelli.comp`, `isGlivenkoCantelli_of_finite`:
   closure under empty classes, subfamilies and finite integrable classes.
 * `isGlivenkoCantelli_of_bracketingNumber_lt_top`: every class of integrable functions with
@@ -92,6 +94,16 @@ theorem isGlivenkoCantelli_iff {P : Measure X} {f : T → X → ℝ} :
         ⨆ t, ENNReal.ofReal |(n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, f t (ω i) - ∫ y, f t y ∂P|)
         atTop (𝓝 0) :=
   Iff.rfl
+
+/-- Characterization of `MeasureTheory.Measure.IsGlivenkoCantelli` in terms of
+`TauCeti.empiricalMean`. -/
+theorem isGlivenkoCantelli_iff_empiricalMean {P : Measure X} {f : T → X → ℝ} :
+    P.IsGlivenkoCantelli f ↔
+      ∀ᵐ ω ∂(Measure.infinitePi fun _ : ℕ ↦ P), Tendsto (fun n : ℕ ↦
+        ⨆ t, ENNReal.ofReal
+          |TauCeti.empiricalMean (f t) (fun i : Fin n ↦ ω i) - ∫ y, f t y ∂P|)
+        atTop (𝓝 0) := by
+  simp_rw [isGlivenkoCantelli_iff, TauCeti.empiricalMean_fin_eq_inv_mul_sum_range]
 
 /-- An empty class is Glivenko–Cantelli for every measure. -/
 @[simp]
@@ -169,17 +181,14 @@ private theorem eventually_iSup_le_two_mul_of_brackets {P : Measure X} {f : T �
     rw [← integral_sub hup_int hlo_int]
     exact (Real.le_norm_self _).trans
       (TauCeti.MeasureTheory.norm_integral_le_of_eLpNorm_one_le hδ.le (hvalid j).2.2)
-  have hmean (g : X → ℝ) :
-      (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, g (ω i) =
-        TauCeti.empiricalMean g (fun i : Fin n ↦ ω i) := by
-    rw [TauCeti.empiricalMean_def, Fin.sum_univ_eq_sum_range (f := fun i ↦ g (ω i)), inv_mul_eq_div]
   refine ENNReal.ofReal_le_ofReal ?_
   calc |(n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, f t (ω i) - ∫ y, f t y ∂P|
       ≤ max |(n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, up j (ω i) - ∫ y, up j y ∂P|
             |(n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, lo j (ω i) - ∫ y, lo j y ∂P| +
           (∫ y, up j y ∂P - ∫ y, lo j y ∂P) := by
-        simpa only [hmean] using TauCeti.abs_empiricalMean_sub_integral_le_of_le_of_le
-          hlt htu hlo_int hup_int (hf t) (fun i : Fin n ↦ ω i)
+        simpa only [TauCeti.empiricalMean_fin_eq_inv_mul_sum_range] using
+          TauCeti.abs_empiricalMean_sub_integral_le_of_le_of_le
+            hlt htu hlo_int hup_int (hf t) (fun i : Fin n ↦ ω i)
     _ ≤ δ + δ := add_le_add (hn j ⟨t, hlt, htu⟩) hgap
     _ = 2 * δ := (two_mul δ).symm
 
@@ -246,22 +255,22 @@ coordinates converges to `0` almost surely under `Measure.infinitePi fun _ : ℕ
 theorem ae_tendsto_ksStatistic_zero (P : Measure ℝ) [IsProbabilityMeasure P] :
     ∀ᵐ ω ∂(Measure.infinitePi fun _ : ℕ ↦ P),
       Tendsto (fun n : ℕ ↦ P.ksStatistic (fun i : Fin n ↦ ω i)) atTop (𝓝 0) := by
-  filter_upwards [P.isGlivenkoCantelli_indicator_Iic] with ω hω
+  filter_upwards [isGlivenkoCantelli_iff_empiricalMean.1 P.isGlivenkoCantelli_indicator_Iic]
+    with ω hω
   have hreal : Tendsto (fun n : ℕ ↦
-      (⨆ t : ℝ, ENNReal.ofReal |(n : ℝ)⁻¹ * ∑ i ∈ Finset.range n,
-        (Iic t).indicator (fun _ ↦ (1 : ℝ)) (ω i) -
-        ∫ y, (Iic t).indicator (fun _ ↦ (1 : ℝ)) y ∂P|).toReal) atTop (𝓝 0) := by
+      (⨆ t : ℝ, ENNReal.ofReal
+        |TauCeti.empiricalMean ((Iic t).indicator fun _ ↦ (1 : ℝ)) (fun i : Fin n ↦ ω i) -
+          ∫ y, (Iic t).indicator (fun _ ↦ (1 : ℝ)) y ∂P|).toReal) atTop (𝓝 0) := by
     simpa only [Function.comp_def, ENNReal.toReal_zero] using
       (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hω
   refine hreal.congr fun n ↦ ?_
-  have heq (t : ℝ) : (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n,
-      (Iic t).indicator (fun _ ↦ (1 : ℝ)) (ω i) -
-      ∫ y, (Iic t).indicator (fun _ ↦ (1 : ℝ)) y ∂P =
-      TauCeti.empiricalCdf (fun i : Fin n ↦ ω i) t - cdf P t := by
+  have heq (t : ℝ) :
+      TauCeti.empiricalMean ((Iic t).indicator fun _ ↦ (1 : ℝ)) (fun i : Fin n ↦ ω i) -
+        ∫ y, (Iic t).indicator (fun _ ↦ (1 : ℝ)) y ∂P =
+        TauCeti.empiricalCdf (fun i : Fin n ↦ ω i) t - cdf P t := by
     rw [← Pi.one_def, P.integral_indicator_Iic_one_eq_cdf,
-      TauCeti.empiricalCdf_eq_finiteMean, TauCeti.finiteMean_eq_inv_smul_sum,
-      Fin.sum_univ_eq_sum_range (f := fun i ↦ (Iic t).indicator 1 (ω i))]
-    simp [smul_eq_mul]
+      TauCeti.empiricalCdf_eq_finiteMean, TauCeti.empiricalMean_eq_finiteMean,
+      Function.comp_def]
   simp_rw [heq]
   rw [ENNReal.toReal_iSup (fun _ ↦ ENNReal.ofReal_ne_top), P.ksStatistic_eq_iSup_real]
   simp only [ENNReal.toReal_ofReal (abs_nonneg _)]

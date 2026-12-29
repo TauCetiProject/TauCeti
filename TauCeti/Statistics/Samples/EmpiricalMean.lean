@@ -40,8 +40,10 @@ sample, and for `n ≠ 0` and a `P`-integrable `g` the empirical mean is unbiase
 
 ## Main results
 
-* `TauCeti.empiricalMean_eq_expect`, `TauCeti.empiricalMean_def`: the empirical mean as the finite
-  average `𝔼 i, g (z i)` and as `(∑ i, g (z i)) / n`.
+* `TauCeti.empiricalMean_eq_expect`, `TauCeti.empiricalMean_def`,
+  `TauCeti.empiricalMean_fin_eq_inv_mul_sum_range`: the empirical mean as the finite average
+  `𝔼 i, g (z i)`, as `(∑ i, g (z i)) / n`, and over the first `n` terms of a sequence as
+  `n⁻¹ * ∑ i ∈ range n, g (ω i)`.
 * `TauCeti.empiricalMean_eq_integral`: the empirical mean of a strongly measurable function as
   an integral against `TauCeti.Probability.empiricalFiniteMeasure z`.
 * `TauCeti.empiricalMean_update_sub`: the effect of replacing one sample point.
@@ -98,6 +100,12 @@ theorem empiricalMean_eq_expect (g : Z → ℝ) (z : Fin n → Z) :
 @[simp]
 theorem empiricalMean_fin_zero (g : Z → ℝ) (z : Fin 0 → Z) : empiricalMean g z = 0 :=
   finiteMean_of_isEmpty _
+
+/-- The empirical mean of `g` over the first `n` terms of a sequence `ω : ℕ → Z` is
+`n⁻¹ * ∑ i ∈ range n, g (ω i)`. -/
+theorem empiricalMean_fin_eq_inv_mul_sum_range (g : Z → ℝ) (ω : ℕ → Z) (n : ℕ) :
+    empiricalMean g (fun i : Fin n ↦ ω i) = (n : ℝ)⁻¹ * ∑ i ∈ range n, g (ω i) := by
+  rw [empiricalMean_def, Fin.sum_univ_eq_sum_range (f := fun i ↦ g (ω i)), div_eq_inv_mul]
 
 /-- Replacing the `i`-th sample point by `w` changes the empirical mean by
 `(g w - g (z i)) / n`. -/
