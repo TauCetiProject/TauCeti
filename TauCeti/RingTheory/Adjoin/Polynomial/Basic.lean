@@ -102,14 +102,11 @@ theorem Submodule.adjoin_le_saturation_span_range_natDegree {x : A} {P : Polynom
   have he := congrArg (Polynomial.aeval x) (Polynomial.C_leadingCoeff_pow_mul_eq Q P)
   rw [map_mul, map_pow, Polynomial.aeval_C, map_add, map_mul, hP, mul_zero, zero_add] at he
   rw [Algebra.smul_def, map_pow, he]
-  by_cases hr : Polynomial.pseudoRem Q P = 0
-  · rw [hr, map_zero]
-    exact Submodule.zero_mem _
-  have hp : P ≠ 0 := fun h ↦ hr (by rw [h, Polynomial.pseudoRem_zero_right])
-  rw [Polynomial.aeval_eq_sum_range'
-    (Polynomial.natDegree_lt_natDegree hr (Polynomial.degree_pseudoRem_lt Q hp))]
-  exact Submodule.sum_mem _ fun i hi ↦ Submodule.smul_mem _ _
-    (Submodule.subset_span ⟨⟨i, Finset.mem_range.mp hi⟩, rfl⟩)
+  let : Ring A := Algebra.semiringToRing R
+  refine PowerBasis.mem_span_pow'.mpr ⟨Polynomial.pseudoRem Q P, ?_, rfl⟩
+  by_cases hp : P = 0
+  · simp [hp, Polynomial.pseudoRem_zero_right]
+  exact (Polynomial.degree_pseudoRem_lt Q hp).trans_le Polynomial.degree_le_natDegree
 
 end Saturation
 
