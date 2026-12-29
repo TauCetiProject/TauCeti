@@ -13,29 +13,31 @@ public import TauCeti.RingTheory.Polynomial.FactorDegrees
 public import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 import Mathlib.Algebra.CharP.Basic
 import Mathlib.FieldTheory.Perfect
+import TauCeti.RingTheory.Polynomial.Monic.Normalization
 
 /-!
 # Dedekind's theorem: the cycle type of a Frobenius is the factorization type
 
-Let `f` be a monic integer polynomial and `p` a prime modulo which `f` is squarefree. Let `M` be
-a number field in which `f` splits, and let `σ ∈ Gal(M/ℚ)` be an arithmetic Frobenius at a prime
-`Q` of `𝓞 M` over `p`. **Dedekind's theorem** says that the permutation `σ` induces on the roots
-of `f` in `M` has, counting fixed points, cycle lengths the degrees of the irreducible factors of
-`f` modulo `p`.
+Let `f` be an integer polynomial and `p` a prime not dividing the leading coefficient of `f`,
+modulo which `f` is squarefree. Let `M` be a number field in which `f` splits, and let
+`σ ∈ Gal(M/ℚ)` be an arithmetic Frobenius at a prime `Q` of `𝓞 M` over `p`. **Dedekind's theorem**
+says that the permutation `σ` induces on the roots of `f` in `M` has, counting fixed points, cycle
+lengths the degrees of the irreducible factors of `f` modulo `p`.
 
 Without the squarefree hypothesis the factorization type and the cycle type can differ, but they
-remain comparable. If `f` is separable over `ℚ` and `p` is arbitrary, the full cycle type of `σ`
-is a `y`-merging (`TauCeti.EqualPartMerging`) of the factor degrees, where `y` is the largest
-multiplicity of an irreducible factor of `f` modulo `p`: a factor of degree `d` and multiplicity
-`m` contributes cycles of lengths `d * mᵢ` with `0 < mᵢ ≤ m` and `∑ mᵢ = m`. For `X ^ 2 - 2` at
-`p = 2` the reduction is `X ^ 2`, and both the identity and the swap of the two roots are
-`2`-mergings of `{1, 1}`. Dedekind's theorem is the case `y ≤ 1`, where a merging is an equality.
+remain comparable. If `f` is monic and separable over `ℚ` and `p` is arbitrary, the full cycle type
+of `σ` is a `y`-merging (`TauCeti.EqualPartMerging`) of the factor degrees, where `y` is the largest
+multiplicity of an irreducible factor of `f` modulo `p`: a factor of degree `d` and multiplicity `m`
+contributes cycles of lengths `d * mᵢ` with `0 < mᵢ ≤ m` and `∑ mᵢ = m`. For `X ^ 2 - 2` at `p = 2`
+the reduction is `X ^ 2`, and both the identity and the swap of the two roots are `2`-mergings of
+`{1, 1}`. Dedekind's theorem is the case `y ≤ 1`, where a merging is an equality.
 
-The proof reduces the roots modulo `Q`. The roots of `f` are algebraic integers and distinct, so
-reduction modulo `Q` puts over each root of `f mod p` in the residue field `𝓞 M ⧸ Q` as many
-roots of `f` as its multiplicity
-(`TauCeti.NumberField.splits_and_exists_card_fiber_eq_rootMultiplicity`), which is the
-multiplicity of its minimal polynomial among the factors of `f mod p`. The Frobenius congruence
+For monic `f`, the proof reduces the roots modulo `Q`. The general case of Dedekind's theorem
+follows by passing to the integral normalization of `f`, whose roots are those of `f` multiplied by
+the leading coefficient. The roots of a monic `f` are algebraic integers and distinct, so reduction
+modulo `Q` puts over each root of `f mod p` in the residue field `𝓞 M ⧸ Q` as many roots of `f` as
+its multiplicity (`TauCeti.NumberField.splits_and_exists_card_fiber_eq_rootMultiplicity`), which is
+the multiplicity of its minimal polynomial among the factors of `f mod p`. The Frobenius congruence
 `σ x ≡ x ^ p (mod Q)` makes reduction carry `σ` to the `p`-th power map, and the cycles lying over
 one Frobenius orbit of residue roots merge equal parts
 (`TauCeti.FiniteField.equalPartMerging_map_natDegree_normalizedFactors_fullCycleType`). Neither the
@@ -145,41 +147,77 @@ theorem equalPartMerging_factorDegrees_fullCycleType (hf : f.Monic)
 
 open UniqueFactorizationMonoid in
 open scoped Classical in
-/-- **Dedekind's theorem.** Let `f` be a monic integer polynomial which is squarefree modulo the
-prime `p`, and let `M` be a number field in which `f` splits. If `σ ∈ Gal(M/ℚ)` is an arithmetic
-Frobenius at a prime `Q` of `𝓞 M` over `p`, then the permutation of the roots of `f` in `M`
-induced by `σ` has, counting fixed points, cycle lengths the degrees of the irreducible factors
-of `f` modulo `p`, with multiplicity. -/
-theorem fullCycleType_galActionHom_restrict_eq_factorDegrees (hf : f.Monic)
+/-- **Dedekind's theorem.** Let `f` be an integer polynomial which is squarefree modulo a prime
+`p` not dividing its leading coefficient, and let `M` be a number field in which `f` splits. If
+`σ ∈ Gal(M/ℚ)` is an arithmetic Frobenius at an ideal `Q` of `𝓞 M` over `p`, for example at a prime,
+then the permutation of the roots of `f` in `M` induced by `σ` has, counting fixed points, cycle
+lengths the degrees of the irreducible factors of `f` modulo `p`, with multiplicity. -/
+theorem fullCycleType_galActionHom_restrict_eq_factorDegrees
+    (hlc : ¬ (p : ℤ) ∣ f.leadingCoeff)
     (hsq : Squarefree (f.map (Int.castRingHom (ZMod p))))
     [Fact (((f.map (Int.castRingHom ℚ)).map (algebraMap ℚ M)).Splits)]
-    (Q : Ideal (𝓞 M)) [Q.IsPrime] [Q.LiesOver (span {(p : ℤ)})]
+    (Q : Ideal (𝓞 M)) [Q.LiesOver (span {(p : ℤ)})]
     {σ : M ≃ₐ[ℚ] M} (hσ : IsArithFrobAt ℤ σ Q) :
     (Gal.galActionHom (f.map (Int.castRingHom ℚ)) M
       (Gal.restrict (f.map (Int.castRingHom ℚ)) M σ)).fullCycleType = f.factorDegrees p := by
-  -- A squarefree reduction makes `f` separable over `ℚ` and the merging bound at most `1`.
-  have hsep : (f.map (Int.castRingHom ℚ)).Separable := by
-    have hp := (hf.separable_map_zmod_iff_not_dvd_discr p).mp
-      (PerfectField.separable_iff_squarefree.mpr hsq)
-    exact (hf.discr_ne_zero_iff_separable_map ℚ).mp fun h => hp (h ▸ dvd_zero _)
-  have hle : maxFactorMultiplicity (f.map (Int.castRingHom (ZMod p))) ≤ 1 :=
-    (maxFactorMultiplicity_le_one_iff (hf.map _).ne_zero).mpr hsq
-  refine ((equalPartMerging_factorDegrees_fullCycleType hf hsep Fact.out Q hσ _
-    fun x => Gal.galActionHom_restrict _ M σ x).eq_of_lt_two ?_).symm
-  exact_mod_cast hle.trans_lt one_lt_two
+  -- A Frobenius at `Q` is one at any prime `P` containing `Q`.
+  have hmax : (span {(p : ℤ)}).IsMaximal := Int.ideal_span_isMaximal_of_prime p
+  obtain ⟨P, _, hQP⟩ := Q.exists_le_maximal
+    ((Ideal.ne_top_iff_of_liesOver Q (span {(p : ℤ)})).mpr hmax.ne_top)
+  have hP : span {(p : ℤ)} = P.under ℤ := hmax.eq_of_le Ideal.IsPrime.ne_top' <|
+    (Q.over_def (span {(p : ℤ)})).le.trans (Ideal.comap_mono hQP)
+  have : P.LiesOver (span {(p : ℤ)}) := ⟨hP⟩
+  replace hσ : IsArithFrobAt ℤ σ P := hσ.of_le hQP (hP.symm.trans (Q.over_def _))
+  -- Pass to the integral normalization `g` of `f`: it is monic, its roots are those of `f`
+  -- multiplied by the leading coefficient, and it has the same factor degrees modulo `p`.
+  have hf : f ≠ 0 := by rintro rfl; simp at hlc
+  set g := f.integralNormalization
+  have hg : g.Monic := monic_integralNormalization hf
+  have hfq : f.map (Int.castRingHom ℚ) ≠ 0 :=
+    (Polynomial.map_ne_zero_iff (RingHom.injective_int _)).mpr hf
+  have hgp : g.map (Int.castRingHom (ZMod p)) =
+      (f.map (Int.castRingHom (ZMod p))).integralNormalization :=
+    (integralNormalization_map _ f (by simpa [ZMod.intCast_zmod_eq_zero_iff_dvd] using hlc)).symm
+  have hgq : g.map (Int.castRingHom ℚ) = (f.map (Int.castRingHom ℚ)).integralNormalization :=
+    (integralNormalization_map _ f (by simpa using hf)).symm
+  -- A squarefree reduction makes `g` separable over `ℚ` and the merging bound at most `1`.
+  have hsepp : (g.map (Int.castRingHom (ZMod p))).Separable :=
+    hgp ▸ (PerfectField.separable_iff_squarefree.mpr hsq).integralNormalization
+      (leadingCoeff_ne_zero.mpr hsq.ne_zero).isUnit
+  have hsep : (g.map (Int.castRingHom ℚ)).Separable :=
+    (hg.discr_ne_zero_iff_separable_map ℚ).mp fun h =>
+      (hg.separable_map_zmod_iff_not_dvd_discr p).mp hsepp (h ▸ dvd_zero _)
+  have hle : maxFactorMultiplicity (g.map (Int.castRingHom (ZMod p))) ≤ 1 :=
+    (maxFactorMultiplicity_le_one_iff (hg.map _).ne_zero).mpr hsepp.squarefree
+  have hsplit : ((g.map (Int.castRingHom ℚ)).map (algebraMap ℚ M)).Splits := by
+    rw [hgq, ← integralNormalization_map _ _ (by simpa using hfq)]
+    exact Splits.integralNormalization Fact.out
+  -- Transport the permutation of the roots of `f` to the roots of `g`.
+  let e := (rootSetIntegralNormalizationEquiv M (f.map (Int.castRingHom ℚ))).trans
+    (Set.equivOfEq (t := (g.map (Int.castRingHom ℚ)).rootSet M) (by rw [hgq]))
+  have he (x) : (e x : M) = algebraMap ℚ M (f.map (Int.castRingHom ℚ)).leadingCoeff * x := by
+    simp only [e, Equiv.trans_apply, Set.equivOfEq_apply,
+      coe_rootSetIntegralNormalizationEquiv_apply]
+  rw [← factorDegrees_integralNormalization f p hlc, ← Equiv.Perm.fullCycleType_permCongr e]
+  refine ((equalPartMerging_factorDegrees_fullCycleType hg hsep hsplit P hσ _
+    fun y => ?_).eq_of_lt_two ?_).symm
+  · obtain ⟨x, rfl⟩ := e.surjective y
+    rw [Equiv.permCongr_apply, e.symm_apply_apply, he, he, Gal.galActionHom_restrict, map_mul,
+      AlgEquiv.commutes]
+  · exact_mod_cast hle.trans_lt one_lt_two
 
 open scoped Classical in
 /-- **Dedekind's theorem for a generator.** Let `θ` be an algebraic integer of a number field `K`
 whose minimal polynomial is squarefree modulo the prime `p`, and let `M` be a number field in which
-the minimal polynomial of `θ` splits. If `σ ∈ Gal(M/ℚ)` is an arithmetic Frobenius at a prime `Q`
-of `𝓞 M` over `p`, then the permutation of the roots of `minpoly ℚ θ` in `M` induced by `σ` has,
+the minimal polynomial of `θ` splits. If `σ ∈ Gal(M/ℚ)` is an arithmetic Frobenius at an ideal
+`Q` of `𝓞 M` over `p`, then the permutation of the roots of `minpoly ℚ θ` in `M` induced by `σ` has,
 counting fixed points, cycle lengths the degrees of the monic irreducible factors
 `NumberField.RingOfIntegers.monicFactorsMod θ p` of `minpoly ℤ θ` modulo `p`. -/
 theorem fullCycleType_galActionHom_restrict_minpoly_eq_map_natDegree_monicFactorsMod
     {K : Type*} [Field K] [NumberField K] {θ : 𝓞 K}
     (hsq : Squarefree ((minpoly ℤ θ).map (Int.castRingHom (ZMod p))))
     [Fact (((minpoly ℚ (θ : K)).map (algebraMap ℚ M)).Splits)]
-    (Q : Ideal (𝓞 M)) [Q.IsPrime] [Q.LiesOver (span {(p : ℤ)})]
+    (Q : Ideal (𝓞 M)) [Q.LiesOver (span {(p : ℤ)})]
     {σ : M ≃ₐ[ℚ] M} (hσ : IsArithFrobAt ℤ σ Q) :
     (Gal.galActionHom (minpoly ℚ (θ : K)) M
       (Gal.restrict (minpoly ℚ (θ : K)) M σ)).fullCycleType =
@@ -194,7 +232,7 @@ theorem fullCycleType_galActionHom_restrict_minpoly_eq_map_natDegree_monicFactor
           (minpoly ℤ θ).factorDegrees p := by
     rintro g _ rfl
     exact fullCycleType_galActionHom_restrict_eq_factorDegrees
-      (minpoly.monic θ.isIntegral) hsq Q hσ
+      ((minpoly.monic θ.isIntegral).not_natCast_dvd_leadingCoeff p) hsq Q hσ
   have hnodup : (UniqueFactorizationMonoid.normalizedFactors
       ((minpoly ℤ θ).map (Int.castRingHom (ZMod p)))).Nodup :=
     (UniqueFactorizationMonoid.squarefree_iff_nodup_normalizedFactors
@@ -230,13 +268,14 @@ theorem exists_gal_fullCycleType_eq_factorizationType (f : ℤ[X]) (hf : f.Monic
   obtain ⟨⟨Q, _, _⟩⟩ := (span {(p : ℤ)}).nonempty_primesOver (S := 𝓞 M)
   obtain ⟨σ, hσ⟩ := NumberField.exists_isArithFrobAt_int_of_liesOver (K := M) (p := p) Q
   refine ⟨Gal.restrict g M σ, ?_⟩
-  rw [← fullCycleType_galActionHom_restrict_eq_factorDegrees hf hsq Q hσ,
+  rw [← fullCycleType_galActionHom_restrict_eq_factorDegrees
+    (hf.not_natCast_dvd_leadingCoeff p) hsq Q hσ,
     Gal.galActionHom_eq_permCongr g M ℂ, Equiv.Perm.fullCycleType_permCongr]
 
 open scoped Classical in
 /-- **Dedekind's theorem, with the fixed points counted separately.** The multiset of degrees of
-the monic irreducible factors of `minpoly ℤ θ` modulo `p` is the cycle type of a Frobenius at a
-prime above `p` acting on the roots of `minpoly ℚ θ`, together with one part `1` for each fixed
+the monic irreducible factors of `minpoly ℤ θ` modulo `p` is the cycle type of a Frobenius at an
+ideal above `p` acting on the roots of `minpoly ℚ θ`, together with one part `1` for each fixed
 root. This is the form with the cycle type and the fixed points separated; the full cycle type of
 `fullCycleType_galActionHom_restrict_minpoly_eq_map_natDegree_monicFactorsMod` packages the two
 summands. -/
@@ -244,7 +283,7 @@ theorem factorizationType_eq_cycleType_isArithFrobAt
     {K : Type*} [Field K] [NumberField K] {θ : 𝓞 K}
     (hsq : Squarefree ((minpoly ℤ θ).map (Int.castRingHom (ZMod p))))
     [Fact (((minpoly ℚ (θ : K)).map (algebraMap ℚ M)).Splits)]
-    (Q : Ideal (𝓞 M)) [Q.IsPrime] [Q.LiesOver (span {(p : ℤ)})]
+    (Q : Ideal (𝓞 M)) [Q.LiesOver (span {(p : ℤ)})]
     {σ : M ≃ₐ[ℚ] M} (hσ : IsArithFrobAt ℤ σ Q) :
     (NumberField.RingOfIntegers.monicFactorsMod θ p).val.map natDegree =
       (Gal.galActionHom (minpoly ℚ (θ : K)) M

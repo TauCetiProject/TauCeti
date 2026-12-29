@@ -31,6 +31,9 @@ then gives natural density.
   asymptotic to `(#C / #Gal(L/K)) Li(x)`.
 * `NumberField.Chebotarev.hasNaturalDensity_frobeniusPrimeSet`: the same ratio is the natural
   density of the Frobenius prime set.
+* `NumberField.Chebotarev.hasNaturalDensity_setOf_exists_mem_frobeniusPrimeSet`: for a subset `X`
+  of `Gal(L/K)` closed under conjugacy, the primes with Frobenius class in `X` have natural
+  density `#X / #Gal(L/K)`.
 
 ## References
 
@@ -112,5 +115,31 @@ theorem hasNaturalDensity_frobeniusPrimeSet (C : ConjClasses (L ≃ₐ[K] L)) :
   apply (IsEquivalent.refl.div (isEquivalent_of_tendsto_one
     (TauCeti.NumberField.Chebotarev.tendsto_primeCount_univ K))).tendsto_nhds_iff.mpr
   simpa only [natCast_frobeniusPrimeCount, Pi.div_def] using tendsto_frobeniusPrimeCount K L C
+
+/-- **Natural-density Chebotarev for a set closed under conjugacy.** If `X ⊆ Gal(L/K)` is closed
+under conjugacy, the primes of `K` whose arithmetic Frobenius class is the class of an element of
+`X` have natural density `#X / #Gal(L/K)`. -/
+theorem hasNaturalDensity_setOf_exists_mem_frobeniusPrimeSet {X : Set (L ≃ₐ[K] L)}
+    (hX : ∀ σ ∈ X, ∀ τ, IsConj σ τ → τ ∈ X) :
+    NumberField.Set.HasNaturalDensity
+      {𝔭 | ∃ σ ∈ X, 𝔭 ∈ frobeniusPrimeSet K L (ConjClasses.mk σ)}
+      ((Nat.card X : ℝ) / Nat.card (L ≃ₐ[K] L)) := by
+  classical
+  have h := NumberField.Set.hasNaturalDensity_biUnion_finset
+    (s := Finset.univ.filter fun C : ConjClasses (L ≃ₐ[K] L) ↦ C.carrier ⊆ X)
+    (fun C _ ↦ hasNaturalDensity_frobeniusPrimeSet K L C)
+    ((pairwise_disjoint_frobeniusPrimeSet K L).set_pairwise _)
+  rw [← Finset.sum_div, ← Nat.cast_sum, ConjClasses.sum_card_carrier_eq_card hX] at h
+  convert h using 1
+  ext 𝔭
+  simp only [Set.mem_ofPred_eq, Set.mem_iUnion, Finset.mem_filter, Finset.mem_univ, true_and,
+    exists_prop]
+  constructor
+  · rintro ⟨σ, hσ, h𝔭⟩
+    exact ⟨_, fun τ hτ ↦ hX σ hσ τ (ConjClasses.mk_eq_mk_iff_isConj.mp
+      (ConjClasses.mem_carrier_iff_mk_eq.mp hτ).symm), h𝔭⟩
+  · rintro ⟨C, hC, h𝔭⟩
+    obtain ⟨σ, rfl⟩ := ConjClasses.mk_surjective C
+    exact ⟨σ, hC ConjClasses.mem_carrier_mk, h𝔭⟩
 
 end NumberField.Chebotarev

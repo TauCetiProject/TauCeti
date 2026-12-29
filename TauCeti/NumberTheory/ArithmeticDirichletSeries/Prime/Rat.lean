@@ -32,6 +32,8 @@ at `x = 2` the prime counts are `1`.
   the absolute norm agree with those over `Nat.primesLE ⌊x⌋₊`.
 * `TauCeti.primeSummatory_rat_eq_sum_primesLE`: for a weight `f : ℕ → M`,
   `∑_{N𝔭 ≤ x} f (N𝔭)` over the primes of `𝓞 ℚ` is `∑_{p ∈ Nat.primesLE ⌊x⌋₊} f p`.
+* `TauCeti.primeCount_rat_setOf_absNorm`: the number of primes of `𝓞 ℚ` of norm at most `x` whose
+  norm satisfies `P` is the number of rational primes `p ≤ x` satisfying `P`.
 * `TauCeti.primeCount_rat_univ`: `primeCount ℚ Set.univ x = Nat.primeCounting ⌊x⌋₊` for every real
   `x`.
 -/
@@ -74,14 +76,20 @@ theorem primeSummatory_rat_eq_sum_primesLE {M : Type*} [AddCommMonoid M] (f : �
     primeSummatory ℚ (fun v ↦ f (Ideal.absNorm v.asIdeal)) x = ∑ p ∈ Nat.primesLE ⌊x⌋₊, f p := by
   rw [primeSummatory_apply, sum_primesLE_rat_eq_sum_primesLE]
 
+/-- The number of primes of `𝓞 ℚ` of absolute norm at most `x` whose norm satisfies `P` is the
+number of rational primes `p ≤ x` satisfying `P`. -/
+theorem primeCount_rat_setOf_absNorm (P : ℕ → Prop) [DecidablePred P] (x : ℝ) :
+    primeCount ℚ {v | P (Ideal.absNorm v.asIdeal)} x = ((Nat.primesLE ⌊x⌋₊).filter P).card := by
+  classical
+  rw [primeCount_eq_card, ← image_absNorm_primesLE_rat, Finset.filter_image,
+    Finset.card_image_of_injective _ Rat.HeightOneSpectrum.absNorm_asIdeal_injective]
+  simp only [Set.mem_ofPred_eq]
+
 /-- The number of primes of `𝓞 ℚ` of absolute norm at most `x` is the number `π(⌊x⌋₊)` of rational
 primes `p ≤ x`. -/
 theorem primeCount_rat_univ (x : ℝ) :
     primeCount ℚ Set.univ x = Nat.primeCounting ⌊x⌋₊ := by
-  classical
-  rw [primeCount_eq_card, Finset.filter_true_of_mem fun _ _ ↦ Set.mem_univ _,
-    ← Nat.primesLE_card_eq_primeCounting, ← image_absNorm_primesLE_rat,
-    Finset.card_image_of_injective _ Rat.HeightOneSpectrum.absNorm_asIdeal_injective]
+  simpa using primeCount_rat_setOf_absNorm (fun _ ↦ True) x
 
 /-- The sum of the von Mangoldt weights of all prime ideal powers over `ℚ` is Mathlib's
 Chebyshev function `ψ`. -/

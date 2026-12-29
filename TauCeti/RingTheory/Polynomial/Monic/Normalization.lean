@@ -24,7 +24,12 @@ The same scaling preserves root multiplicities
 (`Polynomial.rootMultiplicity_integralNormalization_mul`); over a field the roots of the
 normalization are exactly those of `f` multiplied by the leading coefficient
 (`Polynomial.roots_integralNormalization`), so their number of distinct roots agrees
-(`Polynomial.card_roots_toFinset_integralNormalization`). In particular, the normalization of
+(`Polynomial.card_roots_toFinset_integralNormalization`), and in a commutative domain over the
+field, multiplication by the leading coefficient is a bijection between the two root sets
+(`Polynomial.rootSetIntegralNormalizationEquiv`). The normalization of a polynomial that splits
+also splits (`Polynomial.Splits.integralNormalization`), and separability is inherited when the
+leading coefficient is invertible (`Polynomial.Separable.integralNormalization`); for
+`X * (X + 1) * (2 * X + 1)` over `ℤ` it is not. In particular, the normalization of
 an irreducible polynomial of degree other than one has no root
 (`Irreducible.eval_integralNormalization_ne_zero`).
 `Polynomial.integralNormalization_eq_prod_X_sub_C` transports a complete linear
@@ -109,6 +114,39 @@ theorem rootMultiplicity_integralNormalization_mul {R : Type*} [CommRing R] [IsD
     rootMultiplicity_mul (mul_ne_zero (monic_integralNormalization hf).ne_zero (C_ne_zero.2 hlc)),
     rootMultiplicity_C, add_zero] at h
 
+/-- The integral normalization of a separable polynomial with invertible leading coefficient is
+separable. -/
+theorem Separable.integralNormalization {R : Type*} [CommRing R] {p : R[X]} (hp : p.Separable)
+    (hlc : IsUnit p.leadingCoeff) : p.integralNormalization.Separable :=
+  (hp.scaleRoots hlc).of_dvd (Dvd.intro _ (integralNormalization_mul_C_leadingCoeff p))
+
+/-- The integral normalization of a polynomial that splits also splits. -/
+theorem Splits.integralNormalization {R : Type*} [CommRing R] {p : R[X]} (hp : p.Splits) :
+    p.integralNormalization.Splits := by
+  obtain rfl | h0 := eq_or_ne p 0
+  · simp
+  obtain ⟨m, hm⟩ := splits_iff_exists_multiset.mp hp
+  rw [hm, (monic_multisetProd_X_sub_C m).integralNormalization_C_mul
+    (leadingCoeff_ne_zero.mpr h0)]
+  exact Splits.scaleRoots (.multisetProd <| by simp [Splits.X_sub_C]) _
+
+/-- In a commutative domain containing the coefficient ring, an element is a root of `p` exactly
+when its multiple by the leading coefficient of `p` is a root of the integral normalization
+of `p`. -/
+@[simp]
+theorem algebraMap_leadingCoeff_mul_mem_rootSet_integralNormalization_iff {R E : Type*}
+    [CommRing R] [CommRing E] [IsDomain E] [Algebra R E] [FaithfulSMul R E] {p : R[X]} {x : E} :
+    algebraMap R E p.leadingCoeff * x ∈ p.integralNormalization.rootSet E ↔ x ∈ p.rootSet E := by
+  obtain rfl | hp := eq_or_ne p 0
+  · simp
+  have hinj := FaithfulSMul.algebraMap_injective R E
+  have : Nontrivial R := nontrivial_iff.mp ⟨⟨p, 0, hp⟩⟩
+  have h := isRoot_integralNormalization_mul_iff (p.map (algebraMap R E)) x
+  rw [integralNormalization_map _ p ((map_ne_zero_iff _ hinj).mpr (leadingCoeff_ne_zero.mpr hp)),
+    leadingCoeff_map_of_injective hinj] at h
+  simpa [mem_rootSet', Polynomial.map_ne_zero_iff hinj, hp,
+    (monic_integralNormalization hp).ne_zero] using h
+
 section Field
 
 variable {F : Type*} [Field F]
@@ -140,6 +178,45 @@ theorem _root_.Irreducible.eval_integralNormalization_ne_zero {p : F[X]} (hirr :
   rw [roots_eq_zero_of_irreducible_of_natDegree_ne_one hirr hdeg, Multiset.map_zero,
     roots_eq_zero_iff_not_isRoot (monic_integralNormalization hirr.ne_zero).ne_zero] at h
   exact h z
+
+variable {E : Type*} [CommRing E] [IsDomain E] [Algebra F E]
+
+variable (E) in
+/-- The bijection `x ↦ a * x` from the roots of `p` to those of its integral normalization, where
+`a` is the leading coefficient of `p`. For `p = 0` both root sets are empty. -/
+def rootSetIntegralNormalizationEquiv (p : F[X]) :
+    p.rootSet E ≃ p.integralNormalization.rootSet E where
+  toFun x := ⟨algebraMap F E p.leadingCoeff * x,
+    algebraMap_leadingCoeff_mul_mem_rootSet_integralNormalization_iff.mpr x.property⟩
+  invFun y := ⟨algebraMap F E p.leadingCoeff⁻¹ * y, by
+    have hp : p ≠ 0 := by rintro rfl; simpa using y.property
+    rw [← algebraMap_leadingCoeff_mul_mem_rootSet_integralNormalization_iff, ← mul_assoc,
+      ← map_mul, mul_inv_cancel₀ (leadingCoeff_ne_zero.mpr hp), map_one, one_mul]
+    exact y.property⟩
+  left_inv x := by
+    have hp : p ≠ 0 := by rintro rfl; simpa using x.property
+    ext
+    simp [← mul_assoc, ← map_mul, hp]
+  right_inv y := by
+    have hp : p ≠ 0 := by rintro rfl; simpa using y.property
+    ext
+    simp [← mul_assoc, ← map_mul, hp]
+
+/-- The bijection `Polynomial.rootSetIntegralNormalizationEquiv` multiplies by the leading
+coefficient. -/
+@[simp]
+theorem coe_rootSetIntegralNormalizationEquiv_apply (p : F[X]) (x : p.rootSet E) :
+    (rootSetIntegralNormalizationEquiv E p x : E) = algebraMap F E p.leadingCoeff * x :=
+  (rfl)
+
+/-- The inverse of `Polynomial.rootSetIntegralNormalizationEquiv` multiplies by the inverse of the
+leading coefficient. -/
+@[simp]
+theorem coe_rootSetIntegralNormalizationEquiv_symm_apply (p : F[X])
+    (y : p.integralNormalization.rootSet E) :
+    ((rootSetIntegralNormalizationEquiv E p).symm y : E) =
+      algebraMap F E p.leadingCoeff⁻¹ * y :=
+  (rfl)
 
 end Field
 

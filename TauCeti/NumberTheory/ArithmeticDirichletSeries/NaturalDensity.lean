@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Analysis.Asymptotics.Lemmas
+public import Mathlib.NumberTheory.PrimeCounting
 public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.AbelSummation
@@ -13,6 +14,7 @@ import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convergence
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Counting
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Prime.PrimeIdealTheorem
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Prime.IdealZetaSum
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.Prime.Rat
 import TauCeti.Analysis.Asymptotics.Lemmas
 public import TauCeti.NumberTheory.NumberField.DirichletDensityBounds
 
@@ -66,6 +68,11 @@ density `δ` exactly when `π_S(x) / (x / log x) → δ`, equivalently when
   Dirichlet density.
 * `NumberField.Set.hasDirichletDensity_of_hasNaturalDensity`: natural density implies Dirichlet
   density, with the same value.
+* `NumberField.Set.hasNaturalDensity_rat_iff_tendsto_card_filter`: over `ℚ`, the primes whose
+  norm satisfies `P` have natural density `δ` if and only if the proportion of the rational primes
+  `p ≤ N` satisfying `P` tends to `δ`;
+  `NumberField.Set.tendsto_card_filter_div_of_hasNaturalDensity` is the form for a predicate
+  satisfied only by primes.
 
 The comparison with Dirichlet density rests on two inputs. Abel summation against the decreasing
 function `t ↦ t ^ (-s)` (`TauCeti.tsum_mul_le_of_summatory_le`) turns an eventual bound
@@ -418,5 +425,32 @@ theorem hasNaturalDensity_zero_iff_isLittleO :
   simp only [hasNaturalDensity_iff_isLittleO_logIntegral, zero_mul, sub_zero]
 
 end PrimeIdealTheorem
+
+section Rat
+
+/-- **Natural density over `ℚ` as a proportion of rational primes.** The primes of `𝓞 ℚ` whose
+norm satisfies `P` have natural density `δ` exactly when, as `N → ∞` through the natural numbers,
+the proportion of the primes `p ≤ N` that satisfy `P` tends to `δ`. -/
+theorem hasNaturalDensity_rat_iff_tendsto_card_filter (P : ℕ → Prop) [DecidablePred P] :
+    HasNaturalDensity {v : HeightOneSpectrum (𝓞 ℚ) | P (Ideal.absNorm v.asIdeal)} δ ↔
+      Tendsto (fun N : ℕ ↦ (((Nat.primesLE N).filter P).card : ℝ) / (Nat.primesLE N).card)
+        atTop (𝓝 δ) := by
+  simp only [hasNaturalDensity_def, TauCeti.primeCount_rat_setOf_absNorm,
+    TauCeti.primeCount_rat_univ, ← Nat.primesLE_card_eq_primeCounting]
+  exact ⟨fun h ↦ by simpa [Function.comp_def] using h.comp tendsto_natCast_atTop_atTop,
+    fun h ↦ h.comp tendsto_nat_floor_atTop⟩
+
+/-- If `P` holds only for primes and the primes of `𝓞 ℚ` whose norm satisfies `P` have natural
+density `δ`, then the number of `p ≤ N` with `P p`, divided by the number of primes `p ≤ N`,
+tends to `δ`. -/
+theorem tendsto_card_filter_div_of_hasNaturalDensity (P : ℕ → Prop) [DecidablePred P]
+    (hP : ∀ p, P p → p.Prime)
+    (h : HasNaturalDensity {v : HeightOneSpectrum (𝓞 ℚ) | P (Ideal.absNorm v.asIdeal)} δ) :
+    Tendsto (fun N : ℕ ↦ (((Finset.range (N + 1)).filter P).card : ℝ) /
+      ((Finset.range (N + 1)).filter Nat.Prime).card) atTop (𝓝 δ) := by
+  simpa only [Nat.primesLE_eq_filter_range, Finset.filter_filter, and_iff_right_of_imp (hP _)]
+    using (hasNaturalDensity_rat_iff_tendsto_card_filter P).mp h
+
+end Rat
 
 end NumberField.Set

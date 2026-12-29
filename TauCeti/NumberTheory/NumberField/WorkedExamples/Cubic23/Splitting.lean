@@ -218,7 +218,7 @@ theorem fullCycleType_galActionHom_restrict_eq_factorDegrees_of_not_dvd_neg_twen
     {M : Type*} [Field M] [NumberField M] (p : ℕ) [Fact p.Prime]
     (hp : ¬ (p : ℤ) ∣ (-23 : ℤ))
     [Fact (((minpoly ℚ (θ : K)).map (algebraMap ℚ M)).Splits)]
-    (Q : Ideal (𝓞 M)) [Q.IsPrime] [Q.LiesOver (span {(p : ℤ)})]
+    (Q : Ideal (𝓞 M)) [Q.LiesOver (span {(p : ℤ)})]
     {σ : M ≃ₐ[ℚ] M} (hσ : IsArithFrobAt ℤ σ Q) :
     (Polynomial.Gal.galActionHom (minpoly ℚ (θ : K)) M
       (Polynomial.Gal.restrict (minpoly ℚ (θ : K)) M σ)).fullCycleType =
@@ -234,7 +234,7 @@ theorem fullCycleType_galActionHom_restrict_eq_factorDegrees_of_not_dvd_neg_twen
           (minpoly ℤ θ).factorDegrees p := by
     rintro g _ rfl
     exact NumberField.fullCycleType_galActionHom_restrict_eq_factorDegrees
-      (minpoly.monic θ.isIntegral) hsq Q hσ
+      ((minpoly.monic θ.isIntegral).not_natCast_dvd_leadingCoeff p) hsq Q hσ
   rw [key _ hminQ, hmin]
 
 omit hgen in
@@ -243,7 +243,7 @@ open scoped Classical in
 theorem fullCycleType_galActionHom_restrict_two_of_isArithFrobAt
     {M : Type*} [Field M] [NumberField M]
     [Fact (((minpoly ℚ (θ : K)).map (algebraMap ℚ M)).Splits)]
-    (Q : Ideal (𝓞 M)) [Q.IsPrime] [Q.LiesOver (span {(2 : ℤ)})]
+    (Q : Ideal (𝓞 M)) [Q.LiesOver (span {(2 : ℤ)})]
     {σ : M ≃ₐ[ℚ] M} (hσ : IsArithFrobAt ℤ σ Q) :
     (Polynomial.Gal.galActionHom (minpoly ℚ (θ : K)) M
       (Polynomial.Gal.restrict (minpoly ℚ (θ : K)) M σ)).fullCycleType = {3} := by
@@ -257,7 +257,7 @@ open scoped Classical in
 theorem fullCycleType_galActionHom_restrict_three_of_isArithFrobAt
     {M : Type*} [Field M] [NumberField M]
     [Fact (((minpoly ℚ (θ : K)).map (algebraMap ℚ M)).Splits)]
-    (Q : Ideal (𝓞 M)) [Q.IsPrime] [Q.LiesOver (span {(3 : ℤ)})]
+    (Q : Ideal (𝓞 M)) [Q.LiesOver (span {(3 : ℤ)})]
     {σ : M ≃ₐ[ℚ] M} (hσ : IsArithFrobAt ℤ σ Q) :
     (Polynomial.Gal.galActionHom (minpoly ℚ (θ : K)) M
       (Polynomial.Gal.restrict (minpoly ℚ (θ : K)) M σ)).fullCycleType = {3} := by
@@ -271,7 +271,7 @@ open scoped Classical in
 theorem fullCycleType_galActionHom_restrict_five_of_isArithFrobAt
     {M : Type*} [Field M] [NumberField M]
     [Fact (((minpoly ℚ (θ : K)).map (algebraMap ℚ M)).Splits)]
-    (Q : Ideal (𝓞 M)) [Q.IsPrime] [Q.LiesOver (span {(5 : ℤ)})]
+    (Q : Ideal (𝓞 M)) [Q.LiesOver (span {(5 : ℤ)})]
     {σ : M ≃ₐ[ℚ] M} (hσ : IsArithFrobAt ℤ σ Q) :
     (Polynomial.Gal.galActionHom (minpoly ℚ (θ : K)) M
       (Polynomial.Gal.restrict (minpoly ℚ (θ : K)) M σ)).fullCycleType = {1, 2} := by
@@ -285,7 +285,7 @@ open scoped Classical in
 theorem fullCycleType_galActionHom_restrict_seven_of_isArithFrobAt
     {M : Type*} [Field M] [NumberField M]
     [Fact (((minpoly ℚ (θ : K)).map (algebraMap ℚ M)).Splits)]
-    (Q : Ideal (𝓞 M)) [Q.IsPrime] [Q.LiesOver (span {(7 : ℤ)})]
+    (Q : Ideal (𝓞 M)) [Q.LiesOver (span {(7 : ℤ)})]
     {σ : M ≃ₐ[ℚ] M} (hσ : IsArithFrobAt ℤ σ Q) :
     (Polynomial.Gal.galActionHom (minpoly ℚ (θ : K)) M
       (Polynomial.Gal.restrict (minpoly ℚ (θ : K)) M σ)).fullCycleType = {1, 2} := by
@@ -299,7 +299,7 @@ open scoped Classical in
 theorem fullCycleType_galActionHom_restrict_fifty_nine_of_isArithFrobAt
     {M : Type*} [Field M] [NumberField M]
     [Fact (((minpoly ℚ (θ : K)).map (algebraMap ℚ M)).Splits)]
-    (Q : Ideal (𝓞 M)) [Q.IsPrime] [Q.LiesOver (span {(59 : ℤ)})]
+    (Q : Ideal (𝓞 M)) [Q.LiesOver (span {(59 : ℤ)})]
     {σ : M ≃ₐ[ℚ] M} (hσ : IsArithFrobAt ℤ σ Q) :
     (Polynomial.Gal.galActionHom (minpoly ℚ (θ : K)) M
       (Polynomial.Gal.restrict (minpoly ℚ (θ : K)) M σ)).fullCycleType = {1, 1, 1} := by
@@ -314,7 +314,7 @@ cubic, since it fixes all three roots. -/
 theorem restrict_eq_one_fifty_nine_of_isArithFrobAt
     {M : Type*} [Field M] [NumberField M]
     [Fact (((minpoly ℚ (θ : K)).map (algebraMap ℚ M)).Splits)]
-    (Q : Ideal (𝓞 M)) [Q.IsPrime] [Q.LiesOver (span {(59 : ℤ)})]
+    (Q : Ideal (𝓞 M)) [Q.LiesOver (span {(59 : ℤ)})]
     {σ : M ≃ₐ[ℚ] M} (hσ : IsArithFrobAt ℤ σ Q) :
     Polynomial.Gal.restrict (minpoly ℚ (θ : K)) M σ = 1 := by
   let π := Polynomial.Gal.galActionHom (minpoly ℚ (θ : K)) M

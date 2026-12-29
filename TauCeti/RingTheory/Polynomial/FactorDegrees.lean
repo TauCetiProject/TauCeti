@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
+import TauCeti.RingTheory.Polynomial.ScaleRoots
 import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 
 /-!
@@ -33,6 +34,10 @@ and its relationship with irreducibility. Worked examples for `X ^ 5 - X - 1` ar
   sum of the factor degrees.
 * `Polynomial.factorDegrees_eq_map_natDegree_of_map_eq_prod`: compute the factor degrees from any
   factorization of the reduction into irreducibles.
+* `Polynomial.Monic.not_natCast_dvd_leadingCoeff`: no prime divides the leading coefficient of a
+  monic polynomial, the side condition of several results below.
+* `Polynomial.factorDegrees_integralNormalization`: at a prime not dividing the leading
+  coefficient, a polynomial and its integral normalization have the same factor degrees.
 * `Polynomial.sum_factorDegrees_eq_natDegree_map`, `Polynomial.Monic.sum_factorDegrees`: the
   factor degrees sum to the degree after reduction, which for monic `f` is `f.natDegree`.
 * `Polynomial.card_factorDegrees_eq_one_iff`: the reduction is irreducible exactly when `f` has a
@@ -128,6 +133,31 @@ theorem factorDegrees_eq_map_natDegree_of_map_eq_prod {f : ℤ[X]} {p : ℕ}
     f.factorDegrees p = s.map Polynomial.natDegree := by
   rw [factorDegrees_def, hfs, normalizedFactors_prod_eq s hs, Multiset.map_map]
   exact Multiset.map_congr rfl fun q _ ↦ Polynomial.natDegree_normalize
+
+/-- No prime number divides the leading coefficient of a monic integral polynomial. -/
+theorem Monic.not_natCast_dvd_leadingCoeff {f : ℤ[X]} (hf : f.Monic) (p : ℕ) [Fact p.Prime] :
+    ¬ (p : ℤ) ∣ f.leadingCoeff := by
+  rw [hf.leadingCoeff]
+  exact_mod_cast (Fact.out : p.Prime).not_dvd_one
+
+/-- At a prime not dividing the leading coefficient, a polynomial and its integral normalization
+have the same factor degrees. -/
+theorem factorDegrees_integralNormalization (f : ℤ[X]) (p : ℕ) [Fact p.Prime]
+    (hlc : ¬ (p : ℤ) ∣ f.leadingCoeff) :
+    f.integralNormalization.factorDegrees p = f.factorDegrees p := by
+  have hc : Int.castRingHom (ZMod p) f.leadingCoeff ≠ 0 := by
+    simpa [ZMod.intCast_zmod_eq_zero_iff_dvd] using hlc
+  rw [factorDegrees_def, factorDegrees_def, ← integralNormalization_map _ f hc]
+  set g := f.map (Int.castRingHom (ZMod p))
+  have hg : g.leadingCoeff ≠ 0 := by rwa [leadingCoeff_map_of_leadingCoeff_ne_zero _ hc]
+  -- Up to a constant, the normalization is the image of `g` under a multiplicative equivalence.
+  have hassoc : Associated g.integralNormalization (scaleRootsMulEquiv (Units.mk0 _ hg) g) := by
+    rw [scaleRootsMulEquiv_apply, Units.val_mk0, ← integralNormalization_mul_C_leadingCoeff]
+    exact associated_mul_unit_right _ _ (isUnit_C.mpr hg.isUnit)
+  rw [hassoc.normalizedFactors_eq, normalizedFactors_map_mulEquiv, Multiset.map_map]
+  · exact Multiset.map_congr rfl fun q _ ↦ by simp
+  · intro q
+    simp [normalize_apply, mul_scaleRoots_of_noZeroDivisors]
 
 /-- The sum of the factor degrees is the degree of the polynomial after reduction. -/
 @[simp]
