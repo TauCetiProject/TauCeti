@@ -32,6 +32,8 @@ extension, so it replaces each comajor index `m` by `C(p, 2) - m`. This reflects
 
 ## Main results
 
+* `TauCeti.coeff_pPartitionComajPolynomial`: its coefficient at `m` is the number of linear
+  extensions with comajor index `m`.
 * `TauCeti.pPartitionGenFun_mul_prod_eq_coe_pPartitionComajPolynomial`: it is the numerator of the
   generating function of the `(P, γ)`-partitions.
 * `TauCeti.pPartitionComajPolynomial_congr`: it depends on the injective labelling only through the
@@ -67,6 +69,15 @@ theorem pPartitionComajPolynomial_def (γ : P → L) :
     pPartitionComajPolynomial γ =
       ∑ w : LinExt P (Fintype.card P), X ^ comaj (descentSet (γ ∘ w.val)) (Fintype.card P) := by
   rw [pPartitionComajPolynomial]
+
+/-- The coefficient of the comajor index polynomial at `m` is the number of linear extensions of `P`
+whose word of labels has comajor index `m`. -/
+theorem coeff_pPartitionComajPolynomial (γ : P → L) (m : ℕ) :
+    (pPartitionComajPolynomial γ).coeff m =
+      Nat.card {w : LinExt P (Fintype.card P) //
+        comaj (descentSet (γ ∘ w.val)) (Fintype.card P) = m} := by
+  classical
+  simp [pPartitionComajPolynomial_def, coeff_X_pow, eq_comm (a := m), Fintype.card_subtype]
 
 /-- **Stanley's theorem on the generating function of P-partitions**: for an injective labelling of
 a poset with `p` elements, `(∑_f q^|f|) · ∏_(k=1)^p (1 - q^k)` is the comajor index polynomial. -/

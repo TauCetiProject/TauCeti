@@ -49,6 +49,8 @@ maps, and so they are visible in the polynomials that count these maps.
   `TauCeti.lambdaChainCondition_iff_toNat_height_add_toNat_coheight`: the same two criteria with
   natural-number valued heights.
 * `TauCeti.isUniformlyGraded_of_linearOrder`: a linear order is uniformly graded.
+* `TauCeti.isUniformlyGraded_iff_forall_ncard_eq`: a poset of length `ℓ` is uniformly graded
+  exactly when all its maximal chains have `ℓ + 1` elements.
 * `TauCeti.isUniformlyGraded_iff`: a finite poset is uniformly graded exactly when it satisfies the
   δ-chain and the λ-chain condition.
 * `TauCeti.IsUniformlyGraded.deltaChainCondition`,
@@ -141,6 +143,30 @@ theorem isUniformlyGraded_of_linearOrder [LinearOrder P] : IsUniformlyGraded P :
   have key {C : Set P} (hC : IsMaxChain (· ≤ ·) C) : C = univ :=
     hC.2 (fun a _ b _ _ => le_total a b) (subset_univ C)
   exact fun C D hC hD => by rw [key hC, key hD]
+
+/-- **The common size of the maximal chains**: a poset of length `ℓ` is uniformly graded exactly
+when all its maximal chains have `ℓ + 1` elements. -/
+theorem isUniformlyGraded_iff_forall_ncard_eq [PartialOrder P] {ℓ : ℕ} (hℓ : krullDim P = ℓ) :
+    IsUniformlyGraded P ↔ ∀ C : Set P, IsMaxChain (· ≤ ·) C → C.ncard = ℓ + 1 := by
+  refine ⟨fun h C hC => ?_, fun h C D hC hD => (h C hC).trans (h D hD).symm⟩
+  -- extend a strict chain with `ℓ + 1` elements to a maximal chain `D`
+  obtain ⟨s, hs, hcard⟩ := le_krullDim_iff_exists_isChain.mp hℓ.ge
+  obtain ⟨D, hD, hsD⟩ := (hs.mono_rel fun _ _ => le_of_lt).exists_maxChain
+  -- `D` has no more elements, since `ℓ + 2` of them would be a strict chain of length `ℓ + 1`
+  have hle : D.encard ≤ (ℓ + 1 : ℕ) := by
+    by_contra! hlt
+    obtain ⟨t, htD, ht⟩ := exists_subset_encard_eq (Order.add_one_le_of_lt hlt)
+    obtain ⟨t, rfl⟩ := (finite_of_encard_eq_coe (k := ℓ + 1 + 1) (mod_cast ht)).exists_finset_coe
+    have hdim := le_krullDim_iff_exists_isChain.mpr
+      ⟨t, (hD.isChain.mono htD).lt_of_le, by exact_mod_cast (encard_coe_eq_coe_finsetCard t) ▸ ht⟩
+    rw [hℓ, Nat.cast_le] at hdim
+    omega
+  have hDfin : D.Finite := finite_of_encard_le_coe hle
+  rw [h hC hD]
+  refine le_antisymm ?_ ?_
+  · rwa [← hDfin.cast_ncard_eq, Nat.cast_le] at hle
+  · rw [← hcard, ← ncard_coe_finset]
+    exact ncard_le_ncard hsD hDfin
 
 section Finite
 

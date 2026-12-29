@@ -17,6 +17,7 @@ import TauCeti.Order.Grade
 import TauCeti.Order.Grade.Height
 import TauCeti.Order.KrullDimension
 import TauCeti.Order.Sum.Cover
+import TauCeti.Order.Sum.Decidable
 
 /-!
 # Worked checks for the chain conditions on a poset
@@ -145,13 +146,6 @@ example : DeltaChainCondition (Fin 1 ⊕ Fin 1) ∧
   simp [pPartitionComajPolynomial_const_antichainTwo] at this
 
 /-! ### A chain with two elements next to a point -/
-
-/-- The order of a disjoint sum of finite chains is decidable. -/
-private instance {m n : ℕ} : DecidableLE (Fin m ⊕ Fin n) :=
-  inferInstanceAs (DecidableRel (Sum.LiftRel (· ≤ ·) (· ≤ ·)))
-
-private instance {m n : ℕ} : DecidableLT (Fin m ⊕ Fin n) :=
-  inferInstanceAs (DecidableRel (Sum.LiftRel (· < ·) (· < ·)))
 
 /-- `{a < b} ⊔ {c}` satisfies the δ-chain condition. -/
 example : DeltaChainCondition (Fin 2 ⊕ Fin 1) :=
