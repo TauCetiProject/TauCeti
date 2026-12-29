@@ -37,12 +37,13 @@ grow geometrically on the indicator of a nonempty open set where `|ρ_a / ρ_b| 
 * `TauCeti.fourierBasis_repr_continuousMapMultiplication_stencilSymbolCircle` and
   `TauCeti.linearScheme_eq_fourierBasis_repr`: in the Fourier basis, multiplication by the circle
   symbol of `a` is the stencil `a`.
-* `TauCeti.existsUnique_memℓp_linearScheme_eq`: if `ρ_b` has no zero, then `b w = a v` has exactly
-  one square-summable solution `w` for each square-summable `v`.
-* `TauCeti.tsum_norm_sq_le_of_forall_norm_stencilSymbol_le`: if `|ρ_a| ≤ |ρ_b|` everywhere,
-  the square-summable solutions of the scheme do not increase in `ℓ²` norm.
-* `TauCeti.exists_lt_tsum_norm_sq_of_norm_stencilSymbol_lt`: if `|ρ_b(θ)| < |ρ_a(θ)|` at one `θ`,
-  no bound `‖uᵏ‖₂² ≤ K ‖u⁰‖₂²` holds for all square-summable solutions.
+* `TauCeti.existsUnique_memℓp_linearScheme_eq`: if `ρ_b` has no zero, then `b w = f` has exactly
+  one square-summable solution `w` for each square-summable `f`.
+* `TauCeti.tsum_norm_sq_le_of_forall_norm_stencilSymbol_le`: if `ρ_b` has no zero and
+  `|ρ_a| ≤ |ρ_b|` everywhere, square-summable solutions do not increase in `ℓ²` norm.
+* `TauCeti.exists_lt_tsum_norm_sq_of_norm_stencilSymbol_lt`: if `ρ_b` has no zero and
+  `|ρ_b(θ)| < |ρ_a(θ)|` at one `θ`, no bound `‖uᵏ‖₂² ≤ K ‖u⁰‖₂²` holds for all square-summable
+  solutions.
 * `TauCeti.exists_forall_tsum_le_iff`: **von Neumann's criterion on `ℓ²(ℤ)`**, combining the
   three previous results.
 
@@ -198,21 +199,29 @@ private theorem exists_stepSymbol (a b : ℤ →₀ ℂ) (hb : ∀ θ : ℝ, ste
       (((ContinuousMap.isUnit_iff_forall_ne_zero _).2 hb').map
         (continuousMapMultiplication AddCircle.haarAddCircle))).injective
 
-/-- **The implicit step on `ℓ²(ℤ)`.** If the symbol of `b` has no zero on the circle, then for
-every square-summable `v` there is exactly one square-summable `w` with `b w = a v`. -/
-theorem existsUnique_memℓp_linearScheme_eq (a b : ℤ →₀ ℂ) (hb : ∀ θ : ℝ, stencilSymbol b θ ≠ 0)
-    (v : ℤ → ℂ) (hv : Memℓp v 2) :
-    ∃! w : ℤ → ℂ, Memℓp w 2 ∧ linearScheme b w = linearScheme a v := by
-  obtain ⟨r, hr, -, hinj⟩ := exists_stepSymbol a b hb
+/-- A finite stencil preserves square summability. -/
+theorem memℓp_linearScheme (a : ℤ →₀ ℂ) {v : ℤ → ℂ} (hv : Memℓp v 2) :
+    Memℓp (linearScheme a v) 2 := by
+  change Memℓp (linearScheme a ⇑(⟨v, hv⟩ : lp (fun _ : ℤ => ℂ) 2)) 2
+  rw [linearScheme_eq_fourierBasis_repr (T := 2 * π) a ⟨v, hv⟩]
+  exact lp.memℓp _
+
+/-- If the symbol of `b` has no zero on the circle, then for every square-summable `f`
+there is exactly one square-summable `w` with `b w = f`. -/
+theorem existsUnique_memℓp_linearScheme_eq (b : ℤ →₀ ℂ) (hb : ∀ θ : ℝ, stencilSymbol b θ ≠ 0)
+    {f : ℤ → ℂ} (hf : Memℓp f 2) :
+    ∃! w : ℤ → ℂ, Memℓp w 2 ∧ linearScheme b w = f := by
+  obtain ⟨r, hr, -, hinj⟩ := exists_stepSymbol (Finsupp.single 0 1) b hb
   let U := (AddCircle.fourierBasis (T := 2 * π)).repr
-  let u : lp (fun _ : ℤ => ℂ) 2 := ⟨v, hv⟩
-  -- The coercion of the subtype element `u` is `v` by definition.
-  have hu : ⇑u = v := rfl
+  let u : lp (fun _ : ℤ => ℂ) 2 := ⟨f, hf⟩
   let w := U (continuousMapMultiplication AddCircle.haarAddCircle r (U.symm u))
-  have hw : linearScheme b ⇑w = linearScheme a v := by
-    rw [← hu, linearScheme_eq_fourierBasis_repr (T := 2 * π),
-      linearScheme_eq_fourierBasis_repr (T := 2 * π), LinearIsometryEquiv.symm_apply_apply,
-      ← mul_apply_eq_comp, ← map_mul, hr]
+  have hw : linearScheme b ⇑w = f := by
+    rw [linearScheme_eq_fourierBasis_repr (T := 2 * π), LinearIsometryEquiv.symm_apply_apply,
+      ← mul_apply_eq_comp, ← map_mul, hr,
+      fourierBasis_repr_continuousMapMultiplication_stencilSymbolCircle,
+      LinearIsometryEquiv.apply_symm_apply]
+    ext j
+    simp [linearScheme_single, u]
   refine ⟨⇑w, ⟨lp.memℓp w, hw⟩, fun w' ⟨hw', h⟩ => ?_⟩
   let u' : lp (fun _ : ℤ => ℂ) 2 := ⟨w', hw'⟩
   -- As for `u`, the coercion of `u'` is `w'` by definition.
@@ -311,7 +320,8 @@ theorem exists_forall_tsum_le_iff (a b : ℤ →₀ ℂ) (hb : ∀ θ : ℝ, ste
         (∀ k, linearScheme b (u (k + 1)) = linearScheme a (u k)) →
         ∀ k, ∑' j, ‖u k j‖ ^ 2 ≤ K * ∑' j, ‖u 0 j‖ ^ 2) ↔
       ∀ θ : ℝ, ‖stencilSymbol a θ‖ ≤ ‖stencilSymbol b θ‖) := by
-  refine ⟨existsUnique_memℓp_linearScheme_eq a b hb, ⟨fun ⟨K, hK⟩ θ => ?_, fun hab => ?_⟩⟩
+  refine ⟨fun _ hv => existsUnique_memℓp_linearScheme_eq b hb (memℓp_linearScheme a hv),
+    ⟨fun ⟨K, hK⟩ θ => ?_, fun hab => ?_⟩⟩
   · by_contra! hθ
     obtain ⟨u, hu, hrec, k, hk⟩ := exists_lt_tsum_norm_sq_of_norm_stencilSymbol_lt a b hb hθ K
     exact (hK u hu hrec k).not_gt hk
