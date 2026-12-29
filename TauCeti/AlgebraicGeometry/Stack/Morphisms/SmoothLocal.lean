@@ -67,25 +67,9 @@ universe u
 
 variable {P Q : MorphismProperty Scheme.{u}} {X Y Z : SchPseudofunctor.{u}} {U V V' : Scheme.{u}}
 
-/-! ### Atlases -/
+/-! ### Refinement and base change of atlases -/
 
 section Atlas
-
-/-- The composite of a smooth atlas with a smooth surjective morphism is a smooth atlas. -/
-theorem SmoothAtlas.comp {a : (ofScheme U).toSchPseudofunctor ⟶ X} (ha : SmoothAtlas a) {f : X ⟶ Y}
-    (hf : RepresentableProperty (Spaces.SmoothSpace ⊓ Spaces.SurjectiveOnPoints) f) :
-    SmoothAtlas (a ≫ f) :=
-  smoothAtlas_iff_representableProperty.2 ((smoothAtlas_iff_representableProperty.1 ha).comp hf)
-
-/-- If `X` has a smooth atlas and `f : Y ⟶ X` is representable by algebraic spaces, then `Y` has a
-smooth atlas. -/
-theorem exists_smoothAtlas_of_isRepresentableBySpaces {f : Y ⟶ X} (hf : IsRepresentableBySpaces f)
-    (hX : ∃ (U : Scheme.{u}) (a : (ofScheme U).toSchPseudofunctor ⟶ X), SmoothAtlas a) :
-    ∃ (W : Scheme.{u}) (c : (ofScheme W).toSchPseudofunctor ⟶ Y), SmoothAtlas c := by
-  simp only [smoothAtlas_iff_representableProperty] at hX ⊢
-  obtain ⟨U, a, ha⟩ := hX
-  exact exists_representableProperty_of_isRepresentableBySpaces
-    (fun _ _ _ hw ↦ hw.smoothSpace_inf_surjectiveOnPoints) hf ha
 
 /-- **Common refinements.** Two smooth atlases `a : U ⟶ X` and `b : V ⟶ X` have a common
 refinement: a scheme `W` with smooth surjective morphisms to `U` and to `V` whose composites to `X`
