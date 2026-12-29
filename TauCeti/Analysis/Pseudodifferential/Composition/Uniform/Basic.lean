@@ -74,12 +74,19 @@ side `∑ⱼ Op(p # aⱼ) u (x) = Op(c) u (x)` by dominated convergence in the f
   the composition**. The symbol `c = p.uniformSharp a ha` of `Op(p) ∘ Op(a)` satisfies
   `c ∼ ∑ₖ sharpTerm p a k` with remainders `c - ∑_{k < N} sharpTerm p a k` of order `m' + m - N`
   whose estimates are uniform in the position.
+* `TauCeti.Symbol.exists_forall_norm_mixedDeriv_sub_sum_sharpTerm_le`: the constants of these
+  remainder estimates are common to a family of pairs `pᵢ`, `aᵢ` whose own estimates have common
+  constants.
+* `TauCeti.Symbol.uniformSharp_eq_sum_sharpTerm_of_mixedDeriv_nil_eq_zero`: the expansion is exact
+  after `N` terms when the frequency derivatives of `p` of order `N` vanish.
 * `TauCeti.Symbol.uniformSharpRemainder` and
   `TauCeti.Symbol.uniformSharp_eq_sum_sharpTerm_add_uniformSharpRemainder`: the remainder
   `R_N(p, a)`, a uniform symbol of order `m' + m - N`, and the expansion
   `p # a = ∑_{k < N} sharpTerm p a k + R_N(p, a)`. It is bilinear, agrees with
-  `TauCeti.Symbol.sharpRemainder` when `a` has compact spatial support, satisfies the Leibniz rules
-  and preserves common constants (`TauCeti.Symbol.IsUniformFamily.uniformSharpRemainder`). The
+  `TauCeti.Symbol.sharpRemainder` when `a` has compact spatial support, satisfies the Leibniz rules,
+  preserves common constants (`TauCeti.Symbol.IsUniformFamily.uniformSharpRemainder`) and vanishes
+  when the frequency derivatives of `p` of order `N` vanish
+  (`TauCeti.Symbol.uniformSharpRemainder_eq_zero_of_mixedDeriv_nil_eq_zero`). The
   bounds of the remainders by finitely many constants of `p` and `a` are deduced in
   `TauCeti.Analysis.Pseudodifferential.Composition.Uniform.Continuity`.
 
@@ -89,7 +96,7 @@ The remainder of `c` after `N` terms is the series `∑ⱼ rⱼ` of the remainde
 `rⱼ = p # aⱼ - ∑_{k < N} sharpTerm p aⱼ k` of the pieces, because near each position only finitely
 many pieces are nonzero and they sum to `a`. The remainder estimates of the composition expansion
 hold uniformly over the pieces
-(`TauCeti.Symbol.IsUniformFamily.exists_norm_mixedDeriv_sharpRemainder_le`), since its proof only
+(`TauCeti.Symbol.exists_norm_mixedDeriv_sharpRemainder_le`), since its proof only
 uses bounds on the Fourier transforms of the slices of `aⱼ`. Away from `j` the terms
 `sharpTerm p aⱼ k` vanish, so `rⱼ = p # aⱼ` there for every `N`: it is bounded both by
 `C ‖x - j‖ ^ (-4n) ⟨ξ⟩ ^ (m' + m)` and by `C ⟨ξ⟩ ^ (m' + m - 2N)`, and the geometric mean of these
@@ -345,11 +352,14 @@ private theorem IsBallFamily.exists_norm_mixedDeriv_sharpRemainder_le_rpow {p : 
       ‖mixedDeriv α β
         ((p i).sharpRemainder (c i) (hc.hasCompactSpatialSupport i) N).coefficient x ξ‖ ≤
         C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m - N - β.length) / 2) :=
-  hp.exists_norm_mixedDeriv_sharpRemainder_le (fun c ↦ IsBallFamily z r c)
-    (fun hc i ↦ hc.hasCompactSpatialSupport i) (fun hc j ↦ hc.map_spatialDeriv j)
-    (fun hc j ↦ hc.map_frequencyDeriv j)
-    (fun ha hc ↦ hc.exists_norm_integral_sharpIntegrand_le ha (4 * π))
-    hc N α β
+  let ⟨C, hC0, hC⟩ := Symbol.exists_norm_mixedDeriv_sharpRemainder_le (K := Set.univ)
+    IsUniformFamily (fun hp j ↦ hp.spatialDeriv j) (fun hp j ↦ hp.frequencyDeriv j)
+    (fun c ↦ IsBallFamily z r c) (fun hc i ↦ hc.hasCompactSpatialSupport i)
+    (fun hc j ↦ hc.map_spatialDeriv j) (fun hc j ↦ hc.map_frequencyDeriv j)
+    (fun hp hc ↦ (hc.exists_norm_integral_sharpIntegrand_le hp (4 * π)).imp
+      fun _ hC ↦ ⟨hC.1, fun i s hs x _ ξ ↦ hC.2 i s hs x ξ⟩)
+    hp hc N α β
+  ⟨C, hC0, fun i x ξ ↦ hC i x (Set.mem_univ x) ξ⟩
 
 /-- **The remainders decay away from the centres.** If `p` is a uniform family of order `m'` and
 `c` is a ball family of order `m`, every mixed derivative
@@ -505,23 +515,19 @@ theorem IsUniform.isUniformAsymptoticSum_sharpTerm_of_comp_eq {p : Symbol n W U 
   refine ⟨Symbol.inclusion (by simp) r, hr.inclusion _, funext fun q ↦ ?_⟩
   simpa using (hp.hasSum_coefficient_sharpRemainder_latticePiece ha hc h N q).unique (hrsum q)
 
-/-- **Asymptotic expansion of `uniformSharp`.** For uniform symbols `p` and `a`, their explicit
-composition `p.uniformSharp a ha` has the uniform asymptotic expansion `∑ₖ p.sharpTerm a k`. -/
-theorem IsUniform.isUniformAsymptoticSum_uniformSharp {p : Symbol n W U m'} (hp : p.IsUniform)
-    {a : Symbol n V W m} (ha : a.IsUniform) :
-    IsUniformAsymptoticSum (m := fun k : ℕ ↦ m' + m - k)
-      (Symbol.inclusion (by simp) (p.uniformSharp a ha)) (p.sharpTerm a) :=
-  hp.isUniformAsymptoticSum_sharpTerm_of_comp_eq ha (hp.uniformSharp ha)
-    (quantizeUniformCLM_uniformSharp hp ha).symm
-
-/-- The estimates behind `TauCeti.Symbol.IsUniformFamily.uniformSharpRemainder`: for uniform
-families `pᵢ` and `aᵢ`, the estimates of order `m' + m - N` of
-`pᵢ # aᵢ - ∑_{k < N} sharpTerm pᵢ aᵢ k` have common constants. -/
-private theorem IsUniformFamily.exists_norm_mixedDeriv_uniformSharp_sub_sum_sharpTerm_le
-    {ι : Type*} {p : ι → Symbol n W U m'} (hp : IsUniformFamily p) {a : ι → Symbol n V W m}
-    (ha : IsUniformFamily a) (N : ℕ) (α β : List (Fin n)) :
-    ∃ C, ∀ i x ξ, ‖mixedDeriv α β (((p i).uniformSharp (a i) (ha.isUniform i)).coefficient -
-      ∑ k ∈ Finset.range N, ((p i).sharpTerm (a i) k).coefficient) x ξ‖ ≤
+/-- **The remainders of the composition expansion on bounded families.** Let `pᵢ` and `aᵢ` be
+uniform families of symbols of orders `m'` and `m` (`TauCeti.Symbol.IsUniformFamily`), and let `cᵢ`
+be the uniform symbols of order `m' + m` with `Op(pᵢ) ∘ Op(aᵢ) = Op(cᵢ)`. Then, for every `N`, the
+estimates of order `m' + m - N` of the remainders `cᵢ - ∑_{k < N} sharpTerm pᵢ aᵢ k` hold with
+constants independent of the position and of `i`. -/
+theorem exists_forall_norm_mixedDeriv_sub_sum_sharpTerm_le {ι : Type*}
+    {p : ι → Symbol n W U m'} (hp : IsUniformFamily p) {a : ι → Symbol n V W m}
+    (ha : IsUniformFamily a) {c : ι → Symbol n V U (m' + m)} (hc : ∀ i, (c i).IsUniform)
+    (h : ∀ i, quantizeUniformCLM (p i) (hp.isUniform i) ∘L
+      quantizeUniformCLM (a i) (ha.isUniform i) = quantizeUniformCLM (c i) (hc i))
+    (N : ℕ) (α β : List (Fin n)) :
+    ∃ C, ∀ i x ξ, ‖mixedDeriv α β
+      ((c i).coefficient - ∑ k ∈ Finset.range N, ((p i).sharpTerm (a i) k).coefficient) x ξ‖ ≤
         C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m - N - β.length) / 2) := by
   have hfam := ha.isBallFamily_latticePiece
   have hle := hfam.exists_norm_mixedDeriv_sharpRemainder_le (hp.comp Prod.fst) N
@@ -532,10 +538,36 @@ private theorem IsUniformFamily.exists_norm_mixedDeriv_uniformSharp_sub_sum_shar
     exists_summable_forall_one_add_norm_sub_latticePoint_sq_pow_inv_le
     tsum_one_add_norm_sub_latticePoint_sq_pow_inv_le
     (fun α β ↦ (hle α β).imp fun _ hD ↦ ⟨hD.1, fun j ↦ hD.2 (i, j)⟩)
-    ((hp.isUniform i).hasSum_coefficient_sharpRemainder_latticePiece (ha.isUniform i)
-      ((hp.isUniform i).uniformSharp (ha.isUniform i))
-      (quantizeUniformCLM_uniformSharp (hp.isUniform i) (ha.isUniform i)).symm N) hC0
+    ((hp.isUniform i).hasSum_coefficient_sharpRemainder_latticePiece (ha.isUniform i) (hc i)
+      (h i) N) hC0
     fun j ↦ hC (i, j)⟩
+
+/-- **Asymptotic expansion of `uniformSharp`.** For uniform symbols `p` and `a`, their explicit
+composition `p.uniformSharp a ha` has the uniform asymptotic expansion `∑ₖ p.sharpTerm a k`. -/
+theorem IsUniform.isUniformAsymptoticSum_uniformSharp {p : Symbol n W U m'} (hp : p.IsUniform)
+    {a : Symbol n V W m} (ha : a.IsUniform) :
+    IsUniformAsymptoticSum (m := fun k : ℕ ↦ m' + m - k)
+      (Symbol.inclusion (by simp) (p.uniformSharp a ha)) (p.sharpTerm a) :=
+  hp.isUniformAsymptoticSum_sharpTerm_of_comp_eq ha (hp.uniformSharp ha)
+    (quantizeUniformCLM_uniformSharp hp ha).symm
+
+/-- **Exact composition with a uniform symbol polynomial in the frequency.** If the frequency
+derivatives of `p` of order `N` vanish, so that `p(x, ξ)` is a polynomial of degree less than `N` in
+`ξ`, then the composition expansion is exact after `N` terms: `p # a = ∑_{k < N} sharpTerm p a k`.
+No compact spatial support is assumed for either symbol. -/
+theorem uniformSharp_eq_sum_sharpTerm_of_mixedDeriv_nil_eq_zero {p : Symbol n W U m'} {N : ℕ}
+    (hpN : ∀ β : List (Fin n), β.length = N → ∀ x ξ, mixedDeriv [] β p.coefficient x ξ = 0)
+    (hp : p.IsUniform) {a : Symbol n V W m} (ha : a.IsUniform) :
+    p.uniformSharp a ha = ∑ k ∈ Finset.range N,
+      Symbol.inclusion (sub_le_self _ (Nat.cast_nonneg k)) (p.sharpTerm a k) := by
+  ext1
+  funext q
+  have h := hp.hasSum_coefficient_sharpRemainder_latticePiece ha (hp.uniformSharp ha)
+    (quantizeUniformCLM_uniformSharp hp ha).symm N q
+  -- The remainder of the expansion with each lattice piece of `a` vanishes.
+  simp only [sharpRemainder_eq_zero_of_mixedDeriv_nil_eq_zero hpN, coefficient_zero,
+    Pi.zero_apply] at h
+  simpa [sub_eq_zero] using h.unique hasSum_zero
 
 end Composition
 
@@ -580,6 +612,16 @@ theorem uniformSharp_eq_sum_sharpTerm_add_uniformSharpRemainder {a : Symbol n W 
   ext1
   simp
 
+/-- The composition `a # b` of uniform symbols is the pointwise composition `a ∘ b` up to a uniform
+symbol of order `m' + m - 1`. -/
+theorem uniformSharp_eq_comp_add_uniformSharpRemainder_one {a : Symbol n W U m'}
+    {b : Symbol n V W m} (ha : a.IsUniform) (hb : b.IsUniform) :
+    a.uniformSharp b hb =
+      a.comp b + inclusion (by simp) (a.uniformSharpRemainder b ha hb 1) := by
+  ext1
+  funext p
+  simp
+
 /-- When the right factor has compact spatial support, these are the remainders
 `TauCeti.Symbol.sharpRemainder`. -/
 theorem uniformSharpRemainder_eq_sharpRemainder {a : Symbol n W U m'} {b : Symbol n V W m}
@@ -587,6 +629,16 @@ theorem uniformSharpRemainder_eq_sharpRemainder {a : Symbol n W U m'} {b : Symbo
     a.uniformSharpRemainder b ha hb.isUniform N = a.sharpRemainder b hb N := by
   ext1
   simp [uniformSharp_eq_sharp hb]
+
+/-- If the frequency derivatives of `a` of order `N` vanish, so that `a(x, ξ)` is a polynomial of
+degree less than `N` in `ξ`, then the remainder of the composition expansion after `N` terms
+vanishes. -/
+theorem uniformSharpRemainder_eq_zero_of_mixedDeriv_nil_eq_zero {a : Symbol n W U m'}
+    {b : Symbol n V W m} {N : ℕ}
+    (haN : ∀ β : List (Fin n), β.length = N → ∀ x ξ, mixedDeriv [] β a.coefficient x ξ = 0)
+    (ha : a.IsUniform) (hb : b.IsUniform) : a.uniformSharpRemainder b ha hb N = 0 := by
+  ext1
+  simp [uniformSharp_eq_sum_sharpTerm_of_mixedDeriv_nil_eq_zero haN ha hb]
 
 /-- The remainder of the composition expansion is additive in the left symbol. -/
 theorem add_uniformSharpRemainder {a₁ a₂ : Symbol n W U m'} {b : Symbol n V W m}
@@ -683,9 +735,27 @@ theorem coefficient_uniformSharpRemainder_congr {μ μ' : ℝ} {a : Symbol n W U
   simp only [coefficient_uniformSharpRemainder, coefficient_uniformSharp_congr hb hb' haa' hbb',
     coefficient_sharpTerm_congr haa' hbb']
 
+/-- Raising the order of the left symbol raises the order of the remainder. -/
+theorem inclusion_uniformSharpRemainder {m'' : ℝ} (h : m' ≤ m'') {a : Symbol n W U m'}
+    {b : Symbol n V W m} (ha : a.IsUniform) (hb : b.IsUniform) (N : ℕ) :
+    (inclusion h a).uniformSharpRemainder b (ha.inclusion h) hb N =
+      inclusion (by linarith) (a.uniformSharpRemainder b ha hb N) := by
+  ext1
+  rw [coefficient_inclusion]
+  exact coefficient_uniformSharpRemainder_congr _ _ _ _ (by simp) rfl N
+
+/-- Raising the order of the right symbol raises the order of the remainder. -/
+theorem uniformSharpRemainder_inclusion {m'' : ℝ} (h : m ≤ m'') {a : Symbol n W U m'}
+    {b : Symbol n V W m} (ha : a.IsUniform) (hb : b.IsUniform) (N : ℕ) :
+    a.uniformSharpRemainder (inclusion h b) ha (hb.inclusion h) N =
+      inclusion (by linarith) (a.uniformSharpRemainder b ha hb N) := by
+  ext1
+  rw [coefficient_inclusion]
+  exact coefficient_uniformSharpRemainder_congr _ _ _ _ rfl (by simp) N
+
 /-- The remainder `R_N(a, b)`, as a symbol of order `m' + m`, is
 `a # b - ∑_{k < N} sharpTerm a b k`. -/
-private theorem inclusion_uniformSharpRemainder {a : Symbol n W U m'} {b : Symbol n V W m}
+private theorem inclusion_uniformSharpRemainder_eq_sub {a : Symbol n W U m'} {b : Symbol n V W m}
     (ha : a.IsUniform) (hb : b.IsUniform) (N : ℕ) :
     inclusion (sub_le_self _ (Nat.cast_nonneg N)) (a.uniformSharpRemainder b ha hb N) =
       a.uniformSharp b hb -
@@ -700,9 +770,9 @@ theorem spatialDeriv_uniformSharpRemainder {a : Symbol n W U m'} {b : Symbol n V
       (spatialDeriv j a).uniformSharpRemainder b (ha.spatialDeriv j) hb N +
         a.uniformSharpRemainder (spatialDeriv j b) ha (hb.spatialDeriv j) N := by
   apply inclusion_injective (sub_le_self (m' + m) (Nat.cast_nonneg N))
-  rw [map_add, ← spatialDeriv_inclusion, inclusion_uniformSharpRemainder,
-    inclusion_uniformSharpRemainder, inclusion_uniformSharpRemainder, map_sub, map_sum,
-    spatialDeriv_uniformSharp]
+  rw [map_add, ← spatialDeriv_inclusion, inclusion_uniformSharpRemainder_eq_sub,
+    inclusion_uniformSharpRemainder_eq_sub, inclusion_uniformSharpRemainder_eq_sub, map_sub,
+    map_sum, spatialDeriv_uniformSharp]
   simp only [spatialDeriv_inclusion, spatialDeriv_sharpTerm, map_add, Finset.sum_add_distrib]
   abel
 
@@ -718,7 +788,7 @@ theorem coefficient_frequencyDeriv_uniformSharpRemainder {a : Symbol n W U m'}
       (frequencyDeriv j (inclusion (sub_le_self _ (Nat.cast_nonneg N))
         (a.uniformSharpRemainder b ha hb N))).coefficient := by
     rw [frequencyDeriv_inclusion, coefficient_inclusion]
-  rw [hd, inclusion_uniformSharpRemainder, coefficient_uniformSharpRemainder,
+  rw [hd, inclusion_uniformSharpRemainder_eq_sub, coefficient_uniformSharpRemainder,
     coefficient_uniformSharpRemainder]
   funext ⟨x, ξ⟩
   simp only [map_sub, map_sum, coefficient_sub, coefficient_sum, frequencyDeriv_inclusion,
@@ -735,7 +805,9 @@ theorem IsUniformFamily.uniformSharpRemainder {ι : Type*} {a : ι → Symbol n 
     IsUniformFamily fun i ↦
       (a i).uniformSharpRemainder (b i) (ha.isUniform i) (hb.isUniform i) N :=
   isUniformFamily_iff.2 fun α β ↦ by
-    obtain ⟨C, hC⟩ := ha.exists_norm_mixedDeriv_uniformSharp_sub_sum_sharpTerm_le hb N α β
+    obtain ⟨C, hC⟩ := exists_forall_norm_mixedDeriv_sub_sum_sharpTerm_le ha hb
+      (fun i ↦ (ha.isUniform i).uniformSharp (hb.isUniform i))
+      (fun i ↦ (quantizeUniformCLM_uniformSharp (ha.isUniform i) (hb.isUniform i)).symm) N α β
     exact ⟨C, fun i x ξ ↦ by simpa only [coefficient_uniformSharpRemainder] using hC i x ξ⟩
 
 end Remainder

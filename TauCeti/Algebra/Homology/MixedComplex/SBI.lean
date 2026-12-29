@@ -311,6 +311,18 @@ theorem liftCycles_homologyπ_cyclicHomologyS {n : ℤ} {A : C} (z : A ⟶ M.cyc
         M.cyclic.homologyπ (n - 2) := by
   rw [cyclicHomologyS, liftCycles_homologyπ_homologyMap_cyclicShiftTwo]
 
+/-- A form of `liftCycles_homologyπ_cyclicHomologyS` with a chosen representative `z'` of `u z`. -/
+theorem liftCycles_homologyπ_cyclicHomologyS_of_eq {n : ℤ} {A : C} {z : A ⟶ M.cyclic.X n}
+    {z' : A ⟶ M.cyclic.X (n - 2)} (hz : z ≫ M.cyclic.d n (n - 1) = 0)
+    (hz' : z' ≫ M.cyclic.d (n - 2) (n - 2 - 1) = 0) (h : z ≫ M.cyclicS.f n = z') :
+    M.cyclic.liftCycles z (n - 1) (by simp) hz ≫ M.cyclic.homologyπ n ≫ M.cyclicHomologyS n =
+      M.cyclic.liftCycles z' (n - 2 - 1) (by simp) hz' ≫ M.cyclic.homologyπ (n - 2) := by
+  subst h
+  rw [liftCycles_homologyπ_cyclicHomologyS]
+  refine congrArg (· ≫ _) ((cancel_mono (M.cyclic.iCycles (n - 2))).1 ?_)
+  rw [HomologicalComplex.liftCycles_i]
+  exact HomologicalComplex.liftCycles_i ..
+
 /-- The map `S : HC_n(M) ⟶ HC_{n - 2}(M)` of Connes' `SBI` sequence, on the class of the universal
 cycle of `CC(M)_n`: it is the class of its image under multiplication by `u`. -/
 @[reassoc]

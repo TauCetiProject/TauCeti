@@ -45,10 +45,10 @@ theorem weightedAreaMeasure_eq_withDensity :
 
 /-- The integral of a function against the weighted area measure is the integral over `U` of the
 function times the weight. -/
-theorem lintegral_weightedAreaMeasure (hw : AEMeasurable w (volume.restrict U)) {f : ℂ → ℝ≥0∞}
-    (hf : AEMeasurable f (volume.restrict U)) :
+theorem lintegral_weightedAreaMeasure (hw : AEMeasurable w (volume.restrict U)) {f : ℂ → ℝ≥0∞} :
     ∫⁻ z, f z ∂weightedAreaMeasure U w = ∫⁻ z in U, ENNReal.ofReal (w z) * f z :=
-  lintegral_withDensity_eq_lintegral_mul₀ hw.ennreal_ofReal hf
+  lintegral_withDensity_eq_lintegral_mul_non_measurable₀ _ hw.ennreal_ofReal
+    (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top) f
 
 /-- The weighted area measure of a measurable set `A` is the integral of the weight over
 `A ∩ U`. -/
