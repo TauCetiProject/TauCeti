@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Colimit.DirectLimit
 public import TauCeti.Analysis.CStarAlgebra.InductiveLimit.Basic
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Basic
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.IdentityComponent
@@ -35,6 +36,16 @@ induced by the canonical maps are compatible with those induced by the connectin
 matrices, invertible matrices, `π₀GL_∞` and `TauCeti.UnitizationKOne`
 (`TauCeti.CStarInductiveLimit.unitizationKOne_map_of_map_f` and its companions).
 
+Together these say that the `K₁`-groups of the stages form a directed system of abelian groups
+along the induced maps (`TauCeti.CStarInductiveLimit.unitizationKOneSystem`), and that the maps
+induced by the canonical maps `of i : A i → L` assemble to an isomorphism from its direct limit
+
+`TauCeti.CStarInductiveLimit.unitizationKOneDirectLimitEquiv :
+  DirectLimit (fun i ↦ UnitizationKOne ℂ (A i)) _ ≃* UnitizationKOne ℂ L`,
+
+sending the class of `y : K₁(A i)` to the image of `y` under `of i`. Since `K₁` is written
+multiplicatively, the direct limit is Mathlib's generic `DirectLimit` with its group structure.
+
 The proofs perturb, for the `L∞` operator norm on matrices. Every element of `L` is approximated
 by images of elements of a stage, and an element of `(A i)⁺` whose image in `L⁺` is small has small
 images in the later stages (`TauCeti.CStarInductiveLimit.norm_of`), since its scalar part is
@@ -50,6 +61,8 @@ quotient becomes within `1` of the identity in a later stage.
 
 * `TauCeti.CStarInductiveLimit.unitizedOf`, `TauCeti.CStarInductiveLimit.unitizedF`: the canonical
   and connecting maps on unitizations, as ring homomorphisms.
+* `TauCeti.CStarInductiveLimit.unitizationKOneSystem`: the directed system of `K₁`-groups.
+* `TauCeti.CStarInductiveLimit.unitizationKOneDirectLimitEquiv`: `lim K₁(A i) ≃* K₁(L)`.
 
 ## Main statements
 
@@ -565,6 +578,93 @@ theorem exists_unitizationKOne_map_f_eq_one_of_map_of_eq_one {i : ι} {y : Uniti
   obtain ⟨j, hij, hj⟩ :=
     exists_stableComponentGroup_map_f_eq_one_of_map_of_eq_one (A := A) (f := f) h'
   exact ⟨j, hij, Subtype.ext (by rw [UnitizationKOne.coe_map]; exact hj)⟩
+
+/-! ### The continuity isomorphism -/
+
+section DirectLimit
+
+open NonUnitalStarAlgHom (ofClass)
+
+omit [IsDirectedOrder ι] [Nonempty ι] [DirectedSystem A (f · · ·)] in
+variable (A f) in
+/-- The directed system of `K₁`-groups of a directed system of C⋆-algebras, along the maps induced
+by the connecting maps. -/
+def unitizationKOneSystem (i j : ι) (h : i ≤ j) :
+    UnitizationKOne ℂ (A i) →* UnitizationKOne ℂ (A j) :=
+  UnitizationKOne.map (ofClass (f i j h))
+
+omit [IsDirectedOrder ι] [Nonempty ι] [DirectedSystem A (f · · ·)] in
+theorem unitizationKOneSystem_apply {i j : ι} (h : i ≤ j) (y : UnitizationKOne ℂ (A i)) :
+    unitizationKOneSystem A f i j h y = UnitizationKOne.map (ofClass (f i j h)) y :=
+  (rfl)
+
+omit [IsDirectedOrder ι] [Nonempty ι] in
+/-- The `K₁`-groups of a directed system of C⋆-algebras form a directed system. -/
+instance directedSystem_unitizationKOneSystem :
+    DirectedSystem (fun i ↦ UnitizationKOne ℂ (A i)) (unitizationKOneSystem A f · · ·) where
+  map_self i y := by
+    rw [unitizationKOneSystem_apply, nonUnitalStarAlgHom_ofClass_f_self, UnitizationKOne.map_id,
+      MonoidHom.id_apply]
+  map_map {i j k} hij hjk y := by
+    rw [unitizationKOneSystem_apply, unitizationKOneSystem_apply, unitizationKOneSystem_apply,
+      unitizationKOne_map_f_map_f]
+
+variable (A f) in
+/-- The homomorphism `lim K₁(A i) → K₁(L)` induced by the canonical maps `of i : A i → L`. -/
+def unitizationKOneDirectLimitHom :
+    DirectLimit (fun i ↦ UnitizationKOne ℂ (A i)) (unitizationKOneSystem A f) →*
+      UnitizationKOne ℂ (CStarInductiveLimit A f) :=
+  DirectLimit.Monoid.lift _ _ (fun i ↦ UnitizationKOne.map (of A f i))
+    fun _ _ hij y ↦ by rw [unitizationKOneSystem_apply, unitizationKOne_map_of_map_f]
+
+/-- The homomorphism `lim K₁(A i) → K₁(L)` sends the class of `y : K₁(A i)` to its image under
+`of i`. -/
+@[simp]
+theorem unitizationKOneDirectLimitHom_mk (i : ι) (y : UnitizationKOne ℂ (A i)) :
+    unitizationKOneDirectLimitHom A f ⟦⟨i, y⟩⟧ = UnitizationKOne.map (of A f i) y := by
+  rw [unitizationKOneDirectLimitHom, DirectLimit.Monoid.lift_mk]
+
+/-- Every class of `K₁(L)` comes from a stage. -/
+theorem unitizationKOneDirectLimitHom_surjective :
+    Function.Surjective (unitizationKOneDirectLimitHom A f) := fun x ↦ by
+  obtain ⟨i, y, rfl⟩ := exists_unitizationKOne_map_of_eq x
+  exact ⟨_, unitizationKOneDirectLimitHom_mk i y⟩
+
+/-- A class of a stage that is trivial in `K₁(L)` is trivial at a later stage. -/
+theorem unitizationKOneDirectLimitHom_injective :
+    Function.Injective (unitizationKOneDirectLimitHom A f) := by
+  refine (injective_iff_map_eq_one _).2 fun z hz ↦ ?_
+  induction z using DirectLimit.induction with | _ i y
+  rw [unitizationKOneDirectLimitHom_mk] at hz
+  obtain ⟨j, hij, hj⟩ := exists_unitizationKOne_map_f_eq_one_of_map_of_eq_one hz
+  exact (DirectLimit.exists_eq_one _).2 ⟨j, hij, (unitizationKOneSystem_apply hij y).trans hj⟩
+
+variable (A f) in
+/-- **Continuity of `K₁`.** For a directed system of possibly nonunital C⋆-algebras, with connecting
+maps that need not be injective, and its C⋆-inductive limit `L`, the maps induced by the canonical
+maps `of i : A i → L` give an isomorphism `lim K₁(A i) ≃* K₁(L)` from the direct limit of the
+`K₁`-groups of the stages. -/
+def unitizationKOneDirectLimitEquiv :
+    DirectLimit (fun i ↦ UnitizationKOne ℂ (A i)) (unitizationKOneSystem A f) ≃*
+      UnitizationKOne ℂ (CStarInductiveLimit A f) :=
+  MulEquiv.ofBijective (unitizationKOneDirectLimitHom A f)
+    ⟨unitizationKOneDirectLimitHom_injective, unitizationKOneDirectLimitHom_surjective⟩
+
+/-- The isomorphism `lim K₁(A i) ≃* K₁(L)` sends the class of `y : K₁(A i)` to its image under
+`of i`. -/
+@[simp]
+theorem unitizationKOneDirectLimitEquiv_mk (i : ι) (y : UnitizationKOne ℂ (A i)) :
+    unitizationKOneDirectLimitEquiv A f ⟦⟨i, y⟩⟧ = UnitizationKOne.map (of A f i) y :=
+  unitizationKOneDirectLimitHom_mk i y
+
+/-- The inverse isomorphism sends the image of `y : K₁(A i)` to the class of `y`. -/
+@[simp]
+theorem unitizationKOneDirectLimitEquiv_symm_map_of (i : ι) (y : UnitizationKOne ℂ (A i)) :
+    (unitizationKOneDirectLimitEquiv A f).symm (UnitizationKOne.map (of A f i) y) = ⟦⟨i, y⟩⟧ :=
+  (unitizationKOneDirectLimitEquiv A f).symm_apply_eq.2
+    (unitizationKOneDirectLimitEquiv_mk i y).symm
+
+end DirectLimit
 
 end CStarInductiveLimit
 

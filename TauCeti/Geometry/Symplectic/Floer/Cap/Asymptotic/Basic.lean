@@ -47,6 +47,10 @@ orbits.
   A stationary cylinder `u(s, t) = x(t)` lifts every cap class to itself, so its class relative to
   matched caps is `0` (`TauCeti.Floer.cylinderClass_transportAlong_cylinderLoopHomotopy_eq_zero`).
 
+Following the loops from an end also shows that they are contractible exactly when their limit is: a
+smooth loop at the end of a smooth cylinder has a cap (`TauCeti.IsCap`) exactly when the loop of the
+cylinder at any height has one (`TauCeti.exists_isCap_iff_of_tendsto_atTop`).
+
 The convergence of the loops is taken in the compact-open topology of `C(I, M)`. Uniform
 convergence after an inducing map `e : M → F` into a uniform space, such as the Whitney embedding
 of a manifold, implies it
@@ -64,6 +68,8 @@ computed here.
 
 ## Main results
 
+* `TauCeti.exists_isCap_iff_of_tendsto_atTop`: the loops of a cylinder are contractible exactly when
+  its limit loop is.
 * `TauCeti.Floer.OrbitCapClass.transportAlong_cylinderLoopHomotopy_eq_self`,
   `TauCeti.Floer.cylinderClass_transportAlong_cylinderLoopHomotopy_eq_zero`: a stationary
   cylinder has class `0` relative to matched caps.
@@ -83,6 +89,60 @@ public section
 noncomputable section
 
 open AlgebraicTopology CategoryTheory ContinuousMap Filter Set Topology
+
+namespace TauCeti
+
+/-! ### Contractible ends of cylinders -/
+
+section ContractibleEnd
+
+open Function
+open scoped _root_.Manifold
+
+/-- If the loops of a cylinder `u` converge to a loop `γ` as `s → ∞`, the loop of `u` at any height
+is null-homotopic exactly when `γ` is: the part of `u` above this height is a free homotopy between
+them. -/
+private theorem homotopic_refl_iff_of_tendsto_cylinderLoops {X : Type*} [TopologicalSpace X]
+    {u : ℝ × ℝ → X} (hu : Continuous u) (hper : ∀ s t, u (s, t + 1) = u (s, t)) {b : X}
+    {γ : Path b b} (h : Tendsto (cylinderLoops u hu) atTop (𝓝 γ.toContinuousMap)) (L : ℝ) {z : X}
+    {η : Path z z} (hη : ∀ t : unitInterval, η t = u (L, t)) :
+    γ.Homotopic (Path.refl b) ↔ η.Homotopic (Path.refl z) := by
+  have hu' : Continuous fun w : ℝ × ℝ ↦ u (max w.1 L, w.2) := by fun_prop
+  let F := cylinderLoopHomotopy hu'
+    (fun s ↦ apply_mk_zero_eq_apply_mk_one (fun z ↦ hper z.1 z.2) (max s L))
+    (tendsto_cylinderLoops_comp_of_eventually_eq hu'
+      ((eventually_le_atBot L).mono fun _ ↦ max_eq_right) hη)
+    (tendsto_cylinderLoops_comp hu hu' (tendsto_atTop_mono (fun s ↦ le_max_left s L) tendsto_id) h)
+  rw [← Floer.RawCap.nonempty_iff, ← Floer.RawCap.nonempty_iff]
+  exact ⟨fun ⟨D⟩ ↦ ⟨Floer.RawCap.transportAlong F D⟩,
+    fun ⟨D⟩ ↦ ⟨Floer.RawCap.transportAlong F.symm D⟩⟩
+
+/-- **The loops of a cylinder are contractible exactly when its limit loop is.** Let `u` be a smooth
+map of period one in `t` whose loops converge to a smooth loop `x` as `s → ∞`, locally uniformly in
+`t`. Then `x` has a cap exactly when the loop of `u` at a given height has one. -/
+theorem exists_isCap_iff_of_tendsto_atTop {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [TopologicalSpace G] {I : ModelWithCorners ℝ E G}
+    [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
+    [BoundarylessManifold I M] [T2Space M] {u : ℝ × ℝ → M}
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u)
+    (hper : ∀ s t, u (s, t + 1) = u (s, t)) {x : ℝ → M}
+    (hx : ContMDiff 𝓘(ℝ, ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) x) (hxp : Periodic x 1)
+    (hlim : ∀ t, Tendsto u (atTop ×ˢ 𝓝 t) (𝓝 (x t))) (s : ℝ) :
+    (∃ w, IsCap I w x) ↔ ∃ w, IsCap I w fun t ↦ u (s, t) := by
+  have hus : ContMDiff 𝓘(ℝ, ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) fun t ↦ u (s, t) :=
+    hu.comp (contDiff_const.prodMk contDiff_id).contMDiff
+  have husp : Periodic (fun t ↦ u (s, t)) 1 := hper s
+  have hγ (t : unitInterval) : hxp.loop hx.continuous 0 t = x t := by simp
+  have hη (t : unitInterval) : husp.loop hus.continuous 0 t = u (s, t) := by simp
+  rw [exists_isCap_iff_homotopic_refl hx hxp hγ, exists_isCap_iff_homotopic_refl hus husp hη]
+  refine homotopic_refl_iff_of_tendsto_cylinderLoops hu.continuous hper
+    (tendsto_cylinderLoops_of_forall_tendsto _ fun t ↦ ?_) s hη
+  rw [Path.coe_toContinuousMap, hγ]
+  exact (hlim t).comp (tendsto_id.prodMap (continuous_subtypeVal.tendsto t))
+
+end ContractibleEnd
+
+end TauCeti
 
 namespace TauCeti.Floer
 

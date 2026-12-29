@@ -9,6 +9,7 @@ public import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.Probability.Distributions.InverseGaussian.Moments
 
 /-!
@@ -54,6 +55,16 @@ noncomputable section
 open Complex Filter MeasureTheory Set
 open scoped Real Topology
 
+/-- Exact modulus of the half-power Gaussian Laplace integrand at nonnegative time. -/
+theorem Complex.norm_exp_mul_cpow_neg_half_mul_exp (s w : ℂ) {t : ℝ} (ht : 0 ≤ t) :
+    ‖cexp (-s * t) * (((π * t : ℝ) : ℂ) ^ (-(1 / 2 : ℂ)) * cexp (-w / (4 * t)))‖ =
+      Real.exp (-(s.re * t)) * (π * t) ^ (-(1 / 2 : ℝ)) * Real.exp (-w.re / (4 * t)) := by
+  have hre : (-w / (4 * t)).re = -w.re / (4 * t) := by
+    rw [← ofReal_ofNat, ← ofReal_mul, div_ofReal_re, neg_re]
+  rw [← mul_assoc, norm_mul, norm_mul, neg_mul, norm_exp_neg_mul_ofReal,
+    norm_cpow_eq_rpow_re_of_nonneg (by positivity) (by norm_num), norm_exp, hre]
+  norm_num
+
 namespace TauCeti
 
 /-- The integrand `e^{-st} (πt)^{-1/2} e^{-w / (4t)}` of the transform, as a function of `t`. -/
@@ -69,26 +80,12 @@ private theorem aestronglyMeasurable_integrand (s w : ℂ) :
 private theorem norm_integrand_le (s : ℂ) {w : ℂ} (hw : 0 ≤ w.re) {t : ℝ} (ht : 0 ≤ t) :
     ‖integrand s w t‖ ≤ π ^ (-(1 / 2 : ℝ)) * (t ^ (-(1 / 2 : ℝ)) *
       Real.exp (-s.re * t ^ (1 : ℝ))) := by
-  rcases ht.eq_or_lt with rfl | ht
-  · simp [integrand, zero_cpow, Real.zero_rpow]
-  have hre : (-w / (4 * t)).re = -(w.re / (4 * t)) := by
-    rw [← ofReal_ofNat, ← ofReal_mul, div_ofReal_re, neg_re, neg_div]
-  have hle : ‖cexp (-w / (4 * t))‖ ≤ 1 := by
-    rw [norm_exp, hre, Real.exp_le_one_iff, neg_nonpos]
+  have hle : Real.exp (-w.re / (4 * t)) ≤ 1 := by
+    rw [Real.exp_le_one_iff, neg_div, neg_nonpos]
     positivity
-  have hpow : ‖((π * t : ℝ) : ℂ) ^ (-(1 / 2 : ℂ))‖ =
-      π ^ (-(1 / 2 : ℝ)) * t ^ (-(1 / 2 : ℝ)) := by
-    rw [norm_cpow_eq_rpow_re_of_pos (by positivity), ← Real.mul_rpow Real.pi_nonneg ht.le]
-    norm_num
-  have hexp : ‖cexp (-s * t)‖ = Real.exp (-s.re * t ^ (1 : ℝ)) := by
-    rw [norm_exp, Real.rpow_one]
-    simp
-  rw [integrand, norm_smul, norm_mul, hpow, hexp]
-  calc Real.exp (-s.re * t ^ (1 : ℝ)) *
-        (π ^ (-(1 / 2 : ℝ)) * t ^ (-(1 / 2 : ℝ)) * ‖cexp (-w / (4 * t))‖)
-      ≤ Real.exp (-s.re * t ^ (1 : ℝ)) * (π ^ (-(1 / 2 : ℝ)) * t ^ (-(1 / 2 : ℝ)) * 1) := by
-        gcongr
-    _ = _ := by ring
+  rw [integrand, smul_eq_mul, s.norm_exp_mul_cpow_neg_half_mul_exp w ht,
+    Real.mul_rpow Real.pi_nonneg ht, Real.rpow_one, neg_mul]
+  exact (mul_le_of_le_one_right (by positivity) hle).trans_eq (by ring)
 
 /-- The majorant of `norm_integrand_le` is integrable on `(0, ∞)` for `Re s > 0`. -/
 private theorem integrable_majorant {s : ℂ} (hs : 0 < s.re) :

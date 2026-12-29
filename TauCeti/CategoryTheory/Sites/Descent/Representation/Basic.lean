@@ -39,6 +39,8 @@ cocycle is given by `γ i j • s j = s i`, and the same rule holds for the quot
 
 * `CategoryTheory.Pseudofunctor.Representation F G`: objects of `F` over `S` with an action of `G`,
   a category whose morphisms commute with the actions.
+* `CategoryTheory.Pseudofunctor.Representation.ofAction`: the representation given by isomorphisms
+  of the pullbacks of an object that satisfy the laws of an action.
 * `CategoryTheory.PresheafOfGroups.OneCocycle.twist`: the functor from representations to descent
   data given by a cocycle.
 * `CategoryTheory.PresheafOfGroups.OneCocycle.associated`: the functor sending a representation to
@@ -209,6 +211,50 @@ instance : (forget F G).ReflectsIsomorphisms where
     have h : (isoMk (asIso φ.hom) φ.comm).hom = φ := hom_ext (by rw [isoMk_hom_hom, asIso_hom])
     rw [← h]
     exact Iso.isIso_hom _
+
+section ofAction
+
+/-! A representation on `M` can be given by isomorphisms of the pullbacks of `M`. The
+constructor is adapted from Richard Eager's unpublished Lean formalization of Grassmannians. -/
+
+variable (M : F.obj (.mk (op S)))
+  (a : ∀ ⦃Y : C⦄ (q : Y ⟶ S), G.obj (op (Over.mk q)) →
+    ((F.map q.op.toLoc).toFunctor.obj M ≅ (F.map q.op.toLoc).toFunctor.obj M))
+  (mul : ∀ ⦃Y : C⦄ (q : Y ⟶ S) (g h : G.obj (op (Over.mk q))), a q (g * h) = a q h ≪≫ a q g)
+  (map : ∀ ⦃Y Y' : C⦄ (k : Y' ⟶ Y) (q : Y ⟶ S) (q' : Y' ⟶ S) (hq : k ≫ q = q')
+    (g : G.obj (op (Over.mk q))),
+    pullHom (a q g).hom k q' q' hq hq = (a q' (G.map (Over.homMk k hq).op g)).hom)
+
+/-- The representation on `M` given by a family of isomorphisms `a q g`, for `q : Y ⟶ S` and a
+section `g` of `G` over `q`, that satisfies the laws of a left action and is compatible with
+pullback along morphisms `Y' ⟶ Y`. In the action of `g * h`, the isomorphism for `h` precedes
+the one for `g`. -/
+-- The type of `ofAction_action` identifies the underlying object with `M`.
+@[expose]
+def ofAction : F.Representation G where
+  obj := M
+  ρ := {
+    app T := GrpCat.ofHom (MonoidHom.mk' (fun g ↦ Aut.of (a T.unop.hom g))
+      (fun g h ↦ Aut.ext (mul _ g h)))
+    naturality T T' f := by
+      apply GrpCat.hom_ext
+      apply MonoidHom.ext
+      intro g
+      have h := F.automorphismPresheaf_map_hom M f (Aut.of (a T.unop.hom g))
+      simp only [presheafHom_map, TypeCat.ofHom_apply] at h
+      exact Aut.ext (Iso.ext (h.trans (map f.unop.left _ _ (Over.w f.unop) g)).symm) }
+
+/-- The object of `ofAction M a` is `M`. -/
+@[simp]
+lemma ofAction_obj : (ofAction M a mul map).obj = M := rfl
+
+/-- The action of a section on `ofAction M a` is the given isomorphism. -/
+@[simp]
+lemma ofAction_action ⦃Y : C⦄ (q : Y ⟶ S) (g : G.obj (op (Over.mk q))) :
+    (ofAction M a mul map).action q g = a q g :=
+  (action_def _ q g).trans (rfl)
+
+end ofAction
 
 end Representation
 

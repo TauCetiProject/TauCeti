@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairi
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.Surjective
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Translation.Place
 public import TauCeti.FieldTheory.GaloisCohomology.CupCoboundary
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Genus
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.PointPlace
 import TauCeti.FieldTheory.FunctionField.Divisor.Automorphism
 
 /-!

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.GroupTheory.Coset.Defs
 import Mathlib.GroupTheory.Coset.Basic
 
@@ -19,6 +20,8 @@ This file provides basic lemmas on left cosets `G ⧸ K` of a subgroup `K ≤ G`
   (transporting the coset equality along right translations by `β` up to the shift `c`).
 * `QuotientGroup.exists_mk_mul_eq_mul_left_iff`: left multiplication by `i γ` preserves membership
   in the union of cosets `i(Γ) · j(ι) · K`.
+* `MonoidHom.surjective_mk_range_symm`: for two homomorphisms into `G`, meeting every left coset of
+  the range of the other is a symmetric relation.
 
 ## Provenance
 
@@ -30,6 +33,16 @@ This file provides basic lemmas on left cosets `G ⧸ K` of a subgroup `K ≤ G`
 -/
 
 public section
+
+/-- Let `f : A →* G` and `g : B →* G`. If `f` meets every left coset of the range of `g`, then `g`
+meets every left coset of the range of `f`: both say that `G` is the product of the two ranges. -/
+theorem MonoidHom.surjective_mk_range_symm {G A B : Type*} [Group G] [Group A] [Group B]
+    {f : A →* G} {g : B →* G} (h : Function.Surjective fun a : A ↦ (f a : G ⧸ g.range)) :
+    Function.Surjective fun b : B ↦ (g b : G ⧸ f.range) := fun q ↦ by
+  induction q using QuotientGroup.induction_on with | H x => ?_
+  obtain ⟨a, ha⟩ := h (x⁻¹ : G)
+  obtain ⟨b, hb⟩ := QuotientGroup.eq.1 ha
+  exact ⟨b⁻¹, QuotientGroup.eq.2 ⟨a⁻¹, by simp [hb]⟩⟩
 
 /-- Given `(y : G ⧸ K) = x` and a splitting of every `κ ∈ K` as `β c * κ'` with `β c ∈ K` and
 `κ'` commuting with the image of `β : A →* G`, there exists a fixed shift `c : A` such that

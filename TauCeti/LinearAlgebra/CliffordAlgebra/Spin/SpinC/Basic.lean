@@ -349,9 +349,17 @@ theorem ofCircle_mul_mulCircle (z : Circle) (a : spinCGroup Q hQ) (w : Circle) :
     ← Subgroup.mem_center_iff.1 (ofCircle_mem_center Q hQ z) a, mul_assoc, map_mul]
 
 /-- Multiplying by the trivial circle element changes nothing: `(a, 1) ↦ a [1, 1] = a`. -/
+@[simp]
 theorem mulCircle_comp_inl :
     (mulCircle Q hQ).comp (MonoidHom.inl _ _) = MonoidHom.id _ :=
   MonoidHom.noncommCoprod_comp_inl _ _ _
+
+/-- On the circle factor, multiplication by the central circle is its inclusion:
+`(1, w) ↦ 1 [1, w] = [1, w]`. -/
+@[simp]
+theorem mulCircle_comp_inr :
+    (mulCircle Q hQ).comp (MonoidHom.inr _ _) = ofCircle Q hQ :=
+  MonoidHom.noncommCoprod_comp_inr _ _ _
 
 /-- Multiplication by the central circle does not change the rotation. -/
 @[simp]

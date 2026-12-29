@@ -439,6 +439,24 @@ tensor of the identity of the first variable with it. -/
 theorem bimoduleModuleTensor_obj_map (g : N ⟶ N') :
     ((bimoduleModuleTensor Γ Δ).obj M).map g = bimoduleModuleTensorMap Γ Δ (𝟙 M) g := (rfl)
 
+/-- The underlying-module identification is natural in the graded left module: it carries the
+tensor functor on a morphism to `BalancedTensorProduct.lTensor`. -/
+theorem bimoduleModuleTensorUnderlyingEquiv_naturality (f : N ⟶ N') :
+    (BalancedTensorProduct.lTensor k M f.hom).comp
+        (bimoduleModuleTensorUnderlyingEquiv Γ Δ M N).toLinearMap =
+      (bimoduleModuleTensorUnderlyingEquiv Γ Δ M N').toLinearMap.comp
+        ((((bimoduleModuleTensor Γ Δ).obj M).map f).hom.restrictScalars k) := by
+  apply (LinearMap.cancel_right
+    (g := (bimoduleModuleTensorUnderlyingEquiv Γ Δ M N).symm.toLinearMap)
+    (bimoduleModuleTensorUnderlyingEquiv Γ Δ M N).symm.surjective).mp
+  refine BalancedTensorProduct.hom_ext fun m n ↦ ?_
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    bimoduleModuleTensorUnderlyingEquiv_symm_tmul, bimoduleModuleTensorUnderlyingEquiv_tmul,
+    BalancedTensorProduct.lTensor_tmul]
+  rw [LinearMap.restrictScalars_apply, bimoduleModuleTensor_obj_map,
+    bimoduleModuleTensorMap_tmul, hom_id, LinearMap.id_apply,
+    bimoduleModuleTensorUnderlyingEquiv_tmul]
+
 /-- The component at `N` of the left-module tensor of a morphism in the first variable is the tensor
 of that morphism with the identity of `N`. -/
 @[simp, reassoc]

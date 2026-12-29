@@ -33,6 +33,8 @@ an arbitrary permutation.
 
 * `TauCeti.UniversalEnvelopingAlgebra.pbwMonomial`: the product of a word in a chosen family of
   Lie-algebra elements.
+* `TauCeti.UniversalEnvelopingAlgebra.pbwMonomial_smul`: rescaling the family multiplies a PBW
+  monomial by the product of the scalars.
 * `TauCeti.UniversalEnvelopingAlgebra.map_pbwMonomial`: induced maps act factorwise on PBW
   monomials.
 * `TauCeti.UniversalEnvelopingAlgebra.prod_map_ι_sub_prod_map_ι_mem_pbwFiltrationPrevious_of_perm`:
@@ -115,6 +117,16 @@ theorem pbwMonomial_def (e : ιIndex → L) (word : List ιIndex) :
   induction word with
   | nil => exact pbwMonomial_nil R L e
   | cons i word ih => simp only [pbwMonomial_cons, List.map_cons, List.prod_cons, ih]
+
+/-- A PBW monomial in a rescaled family `a i • e i` is the product of the scalars along the word
+times the PBW monomial in `e`. -/
+theorem pbwMonomial_smul (e : ιIndex → L) (a : ιIndex → R) (word : List ιIndex) :
+    pbwMonomial R L (fun i ↦ a i • e i) word = (word.map a).prod • pbwMonomial R L e word := by
+  induction word with
+  | nil => simp
+  | cons i word ih =>
+    rw [pbwMonomial_cons, pbwMonomial_cons, ih, map_smul, List.map_cons,
+      List.prod_cons, smul_mul_smul_comm]
 
 section Map
 

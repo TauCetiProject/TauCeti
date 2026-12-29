@@ -1,0 +1,328 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
+public import TauCeti.Probability.Distributions.Gaussian.Stein.IsolatedCount
+import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
+import Mathlib.Analysis.SpecificLimits.Normed
+import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Analysis.SpecificLimits.OneSubDivPow
+import TauCeti.Probability.Combinatorics.BinomialRandomGraph.NeighborSet
+
+/-!
+# The constant in the normal approximation of isolated vertices of sparse random graphs
+
+Let `X` be the number of isolated vertices of the binomial random graph `G(V, p)` on `n` vertices,
+with standard deviation `s`. If `s > 0`, the `1`-Wasserstein distance of the standardized count from
+the standard normal law is at most `TauCeti.Probability.isolatedCountNormalBound n p`
+(`TauCeti.Probability.wassersteinEDist_isolatedCount_le`), a long expression in `n` and `p`. This
+file finds the size of this expression for sparse graphs, that is, when `n → ∞` and the mean degree
+`(n - 1) p` tends to `0`, or equivalently `n p → 0`:
+
+* the bound is asymptotic to `(√2 + 2 / √π) / (n √p)`;
+* since `s² ∼ 2 n² p`, it is also asymptotic to `(2 + 2 √(2/π)) / s`, where
+  `2 + 2 √(2/π) = 3.5957…`.
+
+So if `p > 0`, then for every constant `K > 2 + 2 √(2/π)` the distance is at most `K / s` once `n`
+is large and `n p` is small. If `n ^ α p → c > 0` for some `α > 1`, then the distance is at most a
+constant times `n ^ (α / 2 - 1)`, with every constant above `(√2 + 2 / √π) / √c` allowed.
+
+These are the asymptotics of the bound. They give no lower bound on the distance.
+
+## Main results
+
+* `TauCeti.Probability.isolatedCountNormalBound_eq_div`: the bound with the factor `1 / (n √p)`
+  taken out;
+* `TauCeti.Probability.isEquivalent_isolatedCountNormalBound` and
+  `TauCeti.Probability.isEquivalent_isolatedCountNormalBound_div_sqrt_variance`: its asymptotics;
+* `TauCeti.Probability.eventually_wassersteinEDist_isolatedCount_le_div_sqrt_variance` and
+  `TauCeti.Probability.eventually_wassersteinEDist_isolatedCount_le_mul_rpow`: the resulting
+  bounds on the distance.
+
+## References
+
+* N. Ross, *Fundamentals of Stein's method*, Probability Surveys 8 (2011), 210–293, Example 3.9 and
+  Theorem 3.17, pp. 25–27. There the order `1 / s` is proved, without the constant.
+-/
+
+public section
+
+open Asymptotics Filter MeasureTheory ProbabilityTheory Real SimpleGraph unitInterval
+open scoped Topology
+
+namespace TauCeti.Probability
+
+/-- The power `(1 - p) ^ (2 n - 5)` in terms of `(1 - p) ^ (n - 2)`, in the presence of the factor
+`n - 2`. For `n = 2` the exponent `2 n - 5` is truncated, but the factor is `0`. -/
+private theorem natCast_sub_two_mul_one_sub_pow_eq {n : ℕ} {p : ℝ} (hn : 2 ≤ n) (hp : 1 - p ≠ 0) :
+    ((n : ℝ) - 2) * (1 - p) ^ (2 * n - 5) = (n - 2) * (((1 - p) ^ (n - 2)) ^ 2 / (1 - p)) := by
+  rcases hn.eq_or_lt with rfl | hn
+  · norm_num
+  rw [← pow_mul, show (n - 2) * 2 = 2 * n - 5 + 1 by omega, pow_succ, mul_div_cancel_right₀ _ hp]
+
+/-- The last step of `isolatedCountNormalBound_eq_div`: the factor `1 / (n √p)` is taken out of both
+terms of the bound, when the variance is `(n √p √(b k)) ^ 2`. Here `c` stands for `√(2/π)` and `z`
+for `√(v + b k)`. -/
+private theorem add_eq_div_mul_sqrt {n p b k e c z : ℝ} (hn : 0 < n) (hp : 0 < p) (hb : 0 < b)
+    (hk : 0 < k) :
+    n * b / (n * √p * √(b * k)) ^ 2 * c * (√2 / n) * (n * √p * z) +
+        n * b / (n * √p * √(b * k)) ^ 3 * (n * p * e) =
+      (c * (√2 * z) / k + e / (k * √(b * k))) / (n * √p) := by
+  have hw₂ : (n * √p) ^ 2 = n ^ 2 * p := by rw [mul_pow, Real.sq_sqrt hp.le]
+  have hμ : n * b / (n * √p * √(b * k)) ^ 2 = n / ((n * √p) ^ 2 * k) := by
+    rw [mul_pow _ (√(b * k)), Real.sq_sqrt (mul_pos hb hk).le]
+    field_simp
+  have hμ' : n * b / (n * √p * √(b * k)) ^ 3 * (n * p * e) = e / (k * √(b * k)) / (n * √p) := by
+    rw [pow_succ, ← div_div, hμ, hw₂]
+    field_simp
+  rw [hμ, hμ', add_div]
+  field_simp
+
+/-- **The factored form of the bound for isolated vertices.** Let `n ≥ 2` and `0 < p < 1`, and write
+`a = (1 - p) ^ (n - 2)`, `b = (1 - p) a`, `t = 1 - 1 / n` and `k = (1 - a) / (n p) + a`. Then the
+variance of the number of isolated vertices is `n² p b k`, and `isolatedCountNormalBound n p` is
+`1 / (n √p)` times `√(2/π) √(2 (v + b k)) / k + e / (k √(b k))`. Here `n² p v` is the variance of
+the number of vertices of degree one and `n p e` is the second moment of the increment of the
+size-bias coupling. If `n` is large and `n p` is small, then `a`, `b` and `t` are close to `1`, `k`
+and `v` to `2`, and `e` to `4`. -/
+theorem isolatedCountNormalBound_eq_div {n : ℕ} {p : ℝ} (hn : 2 ≤ n) (hp₀ : 0 < p) (hp₁ : p < 1) :
+    let a : ℝ := (1 - p) ^ (n - 2)
+    let b : ℝ := (1 - p) * a
+    let t : ℝ := 1 - 1 / n
+    let k : ℝ := (1 - a) / (n * p) + a
+    let v : ℝ := a * t * (1 - n * p * a * t) +
+      t * a ^ 2 / (1 - p) * (1 + 2 * p - 2 * (n * p) + (n * p - p) ^ 2)
+    let e : ℝ := 3 * a * t + n * p * t * (1 - 2 / n) * a ^ 2 / (1 - p) + (1 - a) / (n * p) + a / n
+    isolatedCountNormalBound n p =
+      (√(2 / π) * √(2 * (v + b * k)) / k + e / (k * √(b * k))) / (n * √p) := by
+  intro a b t k v e
+  have hr : 0 < 1 - p := sub_pos.2 hp₁
+  have hn₀ : (0 : ℝ) < n := by positivity
+  have ha₀ : 0 < a := pow_pos hr _
+  have ha₁ : a ≤ 1 := pow_le_one₀ hr.le (by linarith)
+  have hb : 0 < b := mul_pos hr ha₀
+  have hk : 0 < k := add_pos_of_nonneg_of_pos (div_nonneg (sub_nonneg.2 ha₁) (by positivity)) ha₀
+  -- all powers in terms of `a`
+  have h₁ : (1 - p) ^ (n - 1) = b := by
+    rw [show n - 1 = n - 2 + 1 by omega, pow_succ, mul_comm]
+  have h₄ : (1 - p) ^ (2 * n - 4) = a ^ 2 := by
+    rw [← pow_mul]
+    congr 1
+    omega
+  have h₅ := natCast_sub_two_mul_one_sub_pow_eq hn hr.ne'
+  have h₅₁ : ((n : ℝ) - 1) * (n - 2) * p ^ 2 * (1 - p) ^ (2 * n - 5) =
+      (n - 1) * (n - 2) * p ^ 2 * (a ^ 2 / (1 - p)) := by
+    linear_combination (n - 1) * p ^ 2 * h₅
+  have h₅₂ : ((n : ℝ) - 2) ^ 2 * p ^ 2 * (1 - p) ^ (2 * n - 5) =
+      (n - 2) ^ 2 * p ^ 2 * (a ^ 2 / (1 - p)) := by
+    linear_combination (n - 2) * p ^ 2 * h₅
+  have hw : 0 < n * √p := mul_pos hn₀ (Real.sqrt_pos.2 hp₀)
+  have hw₂ : (n * √p) ^ 2 = n ^ 2 * p := by rw [mul_pow, Real.sq_sqrt hp₀.le]
+  have hq : 0 < √(b * k) := Real.sqrt_pos.2 (mul_pos hb hk)
+  have hq₂ : √(b * k) ^ 2 = b * k := Real.sq_sqrt (mul_pos hb hk).le
+  -- the standard deviation, the variance inside the square root and the second moment
+  have hs : √(n * b * (1 + (n * p - 1) * a)) = n * √p * √(b * k) := by
+    rw [← Real.sqrt_sq (mul_pos hw hq).le, mul_pow, hw₂, hq₂]
+    congr 1
+    simp only [k]
+    field_simp
+    ring
+  have hV : n * ((n - 1) * p * a) * (1 - (n - 1) * p * a) + n * (n - 1) *
+      (p * a ^ 2 + (n - 2) ^ 2 * p ^ 2 * (a ^ 2 / (1 - p)) - ((n - 1) * p * a) ^ 2) +
+        (n * √p * √(b * k)) ^ 2 = (n * √p) ^ 2 * (v + b * k) := by
+    rw [mul_pow _ (√(b * k)), hq₂, hw₂]
+    simp only [v, t]
+    field_simp
+    ring
+  have hE : (n - 1) * p * a + (n - 1) * (n - 2) * p ^ 2 * (a ^ 2 / (1 - p)) +
+      2 * ((n - 1) * p * a) + 1 - (1 - p) * a = n * p * e := by
+    simp only [e, t]
+    field_simp
+    ring
+  simp only [isolatedCountNormalBound_def, h₁, h₄, h₅₁, h₅₂]
+  rw [hs, hV, hE, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hw.le, Real.sqrt_mul zero_le_two]
+  exact add_eq_div_mul_sqrt hn₀ hp₀ hb hk
+
+/-- The value of the numerator in `isolatedCountNormalBound_eq_div` at `b = 1`, `k = v = 2` and
+`e = 4`. -/
+private theorem sqrt_two_div_pi_mul_sqrt_add_eq :
+    √(2 / π) * √(2 * (2 + 1 * 2)) / 2 + 4 / (2 * √(1 * 2)) = √2 + 2 / √π := by
+  rw [one_mul, show (2 : ℝ) * (2 + 2) = 2 ^ 2 * 2 by norm_num, Real.sqrt_mul (sq_nonneg 2),
+    Real.sqrt_sq zero_le_two, Real.sqrt_div zero_le_two]
+  have h2 : √(2 : ℝ) ^ 2 = 2 := Real.sq_sqrt zero_le_two
+  have := Real.sqrt_pos.2 pi_pos
+  field_simp
+  linear_combination (2 * √2 - 2 * √π) * h2
+
+/-- `isEquivalent_isolatedCountNormalBound` for positive edge probabilities. -/
+private theorem isEquivalent_isolatedCountNormalBound_of_pos {ι : Type*} {l : Filter ι} {n : ι → ℕ}
+    {p : ι → ℝ} (hn : Tendsto n l atTop) (hp₀ : ∀ᶠ i in l, 0 < p i)
+    (h : Tendsto (fun i ↦ n i * p i) l (𝓝 0)) :
+    (fun i ↦ isolatedCountNormalBound (n i) (p i)) ~[l]
+      fun i ↦ (√2 + 2 / √π) / (n i * √(p i)) := by
+  have hn' : Tendsto (fun i ↦ (n i : ℝ)) l atTop := tendsto_natCast_atTop_atTop.comp hn
+  have hp : Tendsto p l (𝓝 0) :=
+    tendsto_zero_of_isBoundedUnder_smul_of_tendsto_cobounded h.norm.isBoundedUnder_le
+      ((tendsto_natCast_atTop_cobounded (α := ℝ)).comp hn)
+  have hp₁ : ∀ᶠ i in l, p i < 1 := hp.eventually_lt_const one_pos
+  have hpow := isEquivalent_one_sub_one_sub_pow_sub hn h 2
+  have ha : Tendsto (fun i ↦ (1 - p i) ^ (n i - 2)) l (𝓝 1) := by
+    simpa using (hpow.symm.tendsto_nhds h).const_sub 1
+  have hα : Tendsto (fun i ↦ (1 - (1 - p i) ^ (n i - 2)) / (n i * p i)) l (𝓝 1) := by
+    refine (isEquivalent_iff_tendsto_one ?_).1 hpow
+    filter_upwards [hp₀, hn.eventually_gt_atTop 0] with i h₀ h₁
+    positivity
+  have hr : Tendsto (fun i ↦ 1 - p i) l (𝓝 1) := by simpa using hp.const_sub 1
+  have ht (c : ℝ) : Tendsto (fun i ↦ 1 - c / n i) l (𝓝 1) := by
+    simpa using (hn'.const_div_atTop c).const_sub 1
+  -- the limits of the factors: `b → 1`, `k → 2`, `v → 2` and `e → 4`
+  have hlimit {f : ι → ℝ} {x : ℝ} (y : ℝ) (hf : Tendsto f l (𝓝 x)) (hxy : x = y) :
+      Tendsto f l (𝓝 y) := hxy ▸ hf
+  have hb := hlimit 1 (hr.mul ha) (by norm_num)
+  have hk := hlimit 2 (hα.add ha) (by norm_num)
+  have hv := hlimit 2 (((ha.mul (ht 1)).mul (((h.mul ha).mul (ht 1)).const_sub 1)).add
+    ((((ht 1).mul (ha.pow 2)).div hr one_ne_zero).mul
+      ((((hp.const_mul 2).const_add 1).sub (h.const_mul 2)).add ((h.sub hp).pow 2)))) (by norm_num)
+  have he := hlimit 4 (((((ha.const_mul 3).mul (ht 1)).add
+    ((((h.mul (ht 1)).mul (ht 2)).mul (ha.pow 2)).div hr one_ne_zero)).add hα).add
+      (ha.div_atTop hn')) (by norm_num)
+  have hlim := hlimit (√2 + 2 / √π)
+    ((((hv.add (hb.mul hk)).const_mul 2).sqrt.const_mul √(2 / π)).div hk two_ne_zero
+      |>.add (he.div (hk.mul (hb.mul hk).sqrt) (by positivity))) sqrt_two_div_pi_mul_sqrt_add_eq
+  have hnum := ((isEquivalent_const_iff_tendsto (by positivity)).2 hlim).mul
+    (IsEquivalent.refl (u := fun i ↦ (n i * √(p i))⁻¹))
+  refine (hnum.congr_left ?_).congr_right (.of_forall fun i ↦ ?_)
+  · filter_upwards [hp₀, hp₁, hn.eventually_ge_atTop 2] with i h₀ h₁ h₂
+    rw [isolatedCountNormalBound_eq_div h₂ h₀ h₁]
+    simp only [Pi.mul_apply, Pi.div_apply, div_eq_mul_inv, one_mul]
+  · simp only [Pi.mul_apply, Function.const_apply, div_eq_mul_inv]
+
+/-- **The size of the bound for isolated vertices of sparse graphs.** If `n → ∞` and `n p → 0` with
+`p ≥ 0`, then `isolatedCountNormalBound n p` is asymptotic to `(√2 + 2 / √π) / (n √p)`. Where
+`p > 0`, it eventually bounds the distance of the standardized number of isolated vertices of
+`G(n, p)` from the standard normal law. Where `p = 0`, both sides are `0` and bound nothing. -/
+theorem isEquivalent_isolatedCountNormalBound {ι : Type*} {l : Filter ι} {n : ι → ℕ} {p : ι → ℝ}
+    (hn : Tendsto n l atTop) (hp₀ : ∀ᶠ i in l, 0 ≤ p i)
+    (h : Tendsto (fun i ↦ n i * p i) l (𝓝 0)) :
+    (fun i ↦ isolatedCountNormalBound (n i) (p i)) ~[l]
+      fun i ↦ (√2 + 2 / √π) / (n i * √(p i)) := by
+  have hl : l = l ⊓ 𝓟 {i | p i = 0} ⊔ l ⊓ 𝓟 {i | p i = 0}ᶜ := by
+    rw [← inf_sup_left, sup_principal, Set.union_compl_self, principal_univ, inf_top_eq]
+  rw [hl]
+  refine IsLittleO.sup (IsEquivalent.isLittleO ?_) (IsEquivalent.isLittleO ?_)
+  · refine EventuallyEq.isEquivalent (eventually_inf_principal.2 (.of_forall fun i hi ↦ ?_))
+    simp [Set.mem_ofPred.1 hi]
+  · refine isEquivalent_isolatedCountNormalBound_of_pos (hn.mono_left inf_le_left)
+      (eventually_inf_principal.2 ?_) (h.mono_left inf_le_left)
+    exact hp₀.mono fun i hi hne ↦ hi.lt_of_ne' hne
+
+/-- **The bound for isolated vertices of sparse graphs in terms of the standard deviation.** If
+`n → ∞` and `n p → 0`, and `s` is the standard deviation of the number of isolated vertices of
+`G(V, p)`, then `isolatedCountNormalBound n p` is asymptotic to `(2 + 2 √(2/π)) / s`. Where `p > 0`,
+it eventually bounds the distance of the standardized count from the standard normal law. -/
+theorem isEquivalent_isolatedCountNormalBound_div_sqrt_variance {ι : Type*} {l : Filter ι}
+    {V : ι → Type*} [∀ i, Fintype (V i)] {p : ι → I}
+    (hV : Tendsto (fun i ↦ Fintype.card (V i)) l atTop)
+    (h : Tendsto (fun i ↦ (Fintype.card (V i) : ℝ) * p i) l (𝓝 0)) :
+    (fun i ↦ isolatedCountNormalBound (Fintype.card (V i)) (p i)) ~[l]
+      fun i ↦ (2 + 2 * √(2 / π)) / √Var[fun G ↦ (G.isolatedCount : ℝ); G(V i, p i)] := by
+  have hvar := (isEquivalent_variance_isolatedCount hV h).symm.rpow (r := 1 / 2)
+    fun i ↦ variance_nonneg _ _
+  have hdiv := (IsEquivalent.refl (l := l) (u := fun _ : ι ↦ 2 + 2 * √(2 / π))).div hvar
+  refine (isEquivalent_isolatedCountNormalBound hV
+    (.of_forall fun i ↦ unitInterval.nonneg (p i)) h).trans
+    ((hdiv.congr_left (.of_forall fun i ↦ ?_)).congr_right (.of_forall fun i ↦ ?_))
+  · have h2 : √(2 : ℝ) ^ 2 = 2 := Real.sq_sqrt zero_le_two
+    simp only [Pi.div_apply, Pi.pow_apply]
+    rw [← Real.sqrt_eq_rpow, Real.sqrt_mul zero_le_two, Real.sqrt_mul (sq_nonneg _),
+      Real.sqrt_sq (Nat.cast_nonneg _), Real.sqrt_div zero_le_two, ← div_div]
+    congr 1
+    field_simp
+    linear_combination -(√π) * h2
+  · simp only [Pi.div_apply, Pi.pow_apply]
+    rw [← Real.sqrt_eq_rpow]
+
+/-- If `n → ∞` and `n p → 0`, then eventually `n ≥ 2` and `p < 1`. -/
+private theorem eventually_nontrivial_and_lt_one {ι : Type*} {l : Filter ι} {V : ι → Type*}
+    [∀ i, Fintype (V i)] {p : ι → I} (hV : Tendsto (fun i ↦ Fintype.card (V i)) l atTop)
+    (h : Tendsto (fun i ↦ (Fintype.card (V i) : ℝ) * p i) l (𝓝 0)) :
+    ∀ᶠ i in l, Nontrivial (V i) ∧ (p i : ℝ) < 1 := by
+  filter_upwards [hV.eventually_ge_atTop 2, h.eventually_lt_const one_pos] with i hn hi
+  refine ⟨Fintype.one_lt_card_iff_nontrivial.1 hn, lt_of_le_of_lt ?_ hi⟩
+  exact le_mul_of_one_le_left (unitInterval.nonneg _) (by exact_mod_cast one_le_two.trans hn)
+
+/-- **Normal approximation of the number of isolated vertices of sparse graphs, with constant.** Let
+`n → ∞` and `n p → 0` with `p > 0`. For every `K > 2 + 2 √(2/π) = 3.5957…`, the standardized number
+of isolated vertices of `G(V, p)`, with standard deviation `s`, is eventually within `K / s` of the
+standard normal law in the `1`-Wasserstein distance. -/
+theorem eventually_wassersteinEDist_isolatedCount_le_div_sqrt_variance {ι : Type*} {l : Filter ι}
+    {V : ι → Type*} [∀ i, Fintype (V i)] {p : ι → I}
+    (hV : Tendsto (fun i ↦ Fintype.card (V i)) l atTop) (hp₀ : ∀ᶠ i in l, 0 < (p i : ℝ))
+    (h : Tendsto (fun i ↦ (Fintype.card (V i) : ℝ) * p i) l (𝓝 0)) {K : ℝ}
+    (hK : 2 + 2 * √(2 / π) < K) :
+    ∀ᶠ i in l, wassersteinEDist 1 (G(V i, p i).map fun G ↦
+        ((G.isolatedCount : ℝ) - Fintype.card (V i) * (1 - p i : ℝ) ^ (Fintype.card (V i) - 1)) /
+          √Var[fun G ↦ (G.isolatedCount : ℝ); G(V i, p i)])
+        (gaussianReal 0 1) ≤
+      ENNReal.ofReal (K / √Var[fun G ↦ (G.isolatedCount : ℝ); G(V i, p i)]) := by
+  have hp := eventually_nontrivial_and_lt_one hV h
+  have hs : ∀ᶠ i in l, 0 < √Var[fun G ↦ (G.isolatedCount : ℝ); G(V i, p i)] := by
+    filter_upwards [hp₀, hp] with i h₀ ⟨_, h₁⟩
+    exact Real.sqrt_pos.2 (variance_isolatedCount_pos (p i) h₀ h₁)
+  have hbound := (isEquivalent_isolatedCountNormalBound_div_sqrt_variance hV h).eventually_le_div hs
+    (tendsto_const_nhds.congr' (hs.mono fun i hi ↦ (div_mul_cancel₀ _ hi.ne').symm)) hK
+  filter_upwards [hp₀, hp, hbound] with i h₀ ⟨_, h₁⟩ hi
+  have hv := variance_isolatedCount_pos (V := V i) (p i) h₀ h₁
+  exact (wassersteinEDist_isolatedCount_le (p i) (Real.sqrt_pos.2 hv)
+    ((Real.sq_sqrt hv.le).trans (variance_isolatedCount (p i)))).trans (ENNReal.ofReal_le_ofReal hi)
+
+/-- **Normal approximation of the number of isolated vertices for `p` of order `n ^ (-α)`, with
+constant.** If `n ^ α p → c > 0` for some `α > 1`, then for every `K > (√2 + 2 / √π) / √c` the
+standardized number of isolated vertices of `G(n, p)` is eventually within `K n ^ (α / 2 - 1)` of
+the standard normal law in the `1`-Wasserstein distance. For `α < 2` this tends to `0`. -/
+theorem eventually_wassersteinEDist_isolatedCount_le_mul_rpow {p : ℕ → I} {α c K : ℝ}
+    (hα : 1 < α) (hc : 0 < c) (h : Tendsto (fun n : ℕ ↦ (n : ℝ) ^ α * p n) atTop (𝓝 c))
+    (hK : (√2 + 2 / √π) / √c < K) :
+    ∀ᶠ n : ℕ in atTop, wassersteinEDist 1 (G(Fin n, p n).map fun G ↦
+        ((G.isolatedCount : ℝ) - n * (1 - p n : ℝ) ^ (n - 1)) /
+          √Var[fun G ↦ (G.isolatedCount : ℝ); G(Fin n, p n)])
+        (gaussianReal 0 1) ≤ ENNReal.ofReal (K * (n : ℝ) ^ (α / 2 - 1)) := by
+  have hp₀ : ∀ᶠ n in atTop, 0 < (p n : ℝ) := by
+    filter_upwards [h.eventually_const_lt hc] with n hn
+    exact pos_of_mul_pos_right hn (by positivity)
+  have hnp : Tendsto (fun n : ℕ ↦ (n : ℝ) * p n) atTop (𝓝 0) := by
+    have hpow := (tendsto_rpow_neg_atTop (sub_pos.2 hα)).comp tendsto_natCast_atTop_atTop
+    have hmul := hpow.mul h
+    rw [zero_mul] at hmul
+    refine hmul.congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with n hn
+    have hn : (0 : ℝ) < n := by exact_mod_cast hn
+    rw [Function.comp_apply, ← mul_assoc, ← rpow_add hn]
+    norm_num
+  have hlim : Tendsto (fun n : ℕ ↦ (√2 + 2 / √π) / (n * √(p n)) * (n : ℝ) ^ (1 - α / 2)) atTop
+      (𝓝 ((√2 + 2 / √π) / √c)) := by
+    refine ((tendsto_const_nhds (x := √2 + 2 / √π)).div h.sqrt (Real.sqrt_pos.2 hc).ne').congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with n hn
+    have hn : (0 : ℝ) < n := by exact_mod_cast hn
+    rw [Pi.div_apply, Real.sqrt_mul (by positivity), Real.sqrt_eq_rpow ((n : ℝ) ^ α),
+      ← rpow_mul hn.le, rpow_sub hn, rpow_one, mul_one_div]
+    field_simp
+  have hbound := (isEquivalent_isolatedCountNormalBound tendsto_id
+    (hp₀.mono fun _ hn ↦ hn.le) hnp).eventually_le_div
+    ((eventually_gt_atTop 0).mono fun n hn ↦ by positivity) hlim hK
+  have hcard : Tendsto (fun n ↦ Fintype.card (Fin n)) atTop atTop := by
+    simpa using! tendsto_id (α := ℕ)
+  filter_upwards [hp₀, eventually_nontrivial_and_lt_one hcard (by simpa using hnp), hbound]
+    with n h₀ ⟨_, h₁⟩ hn
+  have hv := variance_isolatedCount_pos (V := Fin n) (p n) h₀ h₁
+  have key := wassersteinEDist_isolatedCount_le (p n) (Real.sqrt_pos.2 hv)
+    ((Real.sq_sqrt hv.le).trans (variance_isolatedCount (p n)))
+  rw [Fintype.card_fin] at key
+  refine key.trans (ENNReal.ofReal_le_ofReal (hn.trans_eq ?_))
+  rw [div_eq_mul_inv, ← rpow_neg (Nat.cast_nonneg n), neg_sub]
+
+end TauCeti.Probability

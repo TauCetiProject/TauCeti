@@ -12,6 +12,8 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.RationalEndomo
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Degree
 -- Proof-only: a subgroup is of index two when products of outside elements lie in it.
 import TauCeti.GroupTheory.Index.Two
+-- Proof-only: a normal subgroup of index dividing two contains every square.
+import TauCeti.GroupTheory.Index.CommutePow
 -- Proof-only: a formally real field has characteristic zero.
 import Mathlib.Algebra.Ring.Semireal.Basic
 
@@ -21,7 +23,7 @@ import Mathlib.Algebra.Ring.Semireal.Basic
 Let `W` be an elliptic curve over a field `F` of characteristic zero and `K / F` an extension. An
 endomorphism `f` of `W⁄K` acts on the invariant differential by a scalar `[f] ∈ K`, and Galois
 conjugation acts on these scalars through the automorphism: `[f^σ] = σ([f])`
-(`TauCeti.Isogeny.Hom.endDifferentialRingHom_galoisConj`; compare Silverman, *Advanced Topics*,
+(`TauCeti.Isogeny.Hom.differentialScalar_galoisConj`; compare Silverman, *Advanced Topics*,
 II.2.2(a)). In characteristic zero `f ↦ [f]` is injective, so the action is read off the scalars.
 
 The scalar `[f]` is a root of `X² - t X + deg f`, where `t` is the trace of `f`, whose other root is
@@ -45,12 +47,14 @@ these identifications are not formalised here.
 
 ## Main results
 
-* `TauCeti.Isogeny.Hom.endDifferentialRingHom_galoisConj`: `[f^σ] = σ([f])`.
 * `TauCeti.Isogeny.Hom.galoisConj_eq_or_eq_dual`: every conjugate of `f` is `f` or `f̂`.
 * `TauCeti.Isogeny.Hom.forall_galoisConj_eq_or_forall_galoisConj_eq_dual`: an automorphism fixes
   every endomorphism or sends every endomorphism to its dual.
 * `TauCeti.Isogeny.Hom.galoisConj_eq_dual_of_notMem_ker`: an automorphism moving some
   endomorphism sends every endomorphism to its dual.
+* `TauCeti.Isogeny.Hom.index_ker_galoisAction_dvd_two` and
+  `TauCeti.Isogeny.Hom.sq_mem_ker_galoisAction`: the automorphisms fixing every endomorphism form a
+  subgroup of index one or two, which contains the square of every automorphism.
 * `TauCeti.Isogeny.Hom.index_ker_galoisAction_eq_two`: if `F` is the fixed field of `Aut(K / F)` and
   some endomorphism has its scalar outside `F`, the automorphisms fixing every endomorphism form a
   subgroup of index two.
@@ -73,33 +77,9 @@ namespace TauCeti.Isogeny.Hom
 
 variable {F K : Type*} [Field F] [Field K] [Algebra F K] (W : WeierstrassCurve F) [W.IsElliptic]
 
-/-- **Conjugation acts on the differential scalar through the automorphism**: `[f^σ] = σ([f])`
-(compare Silverman, *Advanced Topics*, II.2.2(a)). -/
-@[simp]
-theorem endDifferentialRingHom_galoisConj (f : Hom (W⁄K).toAffine (W⁄K).toAffine)
-    (σ : K ≃ₐ[F] K) :
-    endDifferentialRingHom (W⁄K) (f.galoisConj W W σ) = σ (endDifferentialRingHom (W⁄K) f) := by
-  apply smul_left_injective K (invariantDifferential_ne_zero (W⁄K).toAffine)
-  dsimp only
-  rw [← pullbackDifferential_invariantDifferential_eq_endDifferentialRingHom_smul]
-  rcases eq_zero_or_exists_ofIsogeny f with rfl | ⟨φ, rfl⟩
-  · simp
-  rw [galoisConj_ofIsogeny, pullbackDifferential_ofIsogeny]
-  refine Isogeny.pullbackDifferential_galoisConj_invariantDifferential_eq_smul W W φ σ ?_
-  rw [← pullbackDifferential_ofIsogeny,
-    pullbackDifferential_invariantDifferential_eq_endDifferentialRingHom_smul]
-
 section CharZero
 
 variable [CharZero F]
-
-/-- In characteristic zero an endomorphism is fixed by `σ` exactly when its differential scalar
-is. -/
-theorem galoisConj_eq_self_iff {f : Hom (W⁄K).toAffine (W⁄K).toAffine} {σ : K ≃ₐ[F] K} :
-    f.galoisConj W W σ = f ↔
-      σ (endDifferentialRingHom (W⁄K) f) = endDifferentialRingHom (W⁄K) f := by
-  have : CharZero K := charZero_of_injective_algebraMap (algebraMap F K).injective
-  rw [← endDifferentialRingHom_galoisConj, (endDifferentialRingHom_injective (W⁄K)).eq_iff]
 
 /-- **Every conjugate of an endomorphism is itself or its dual**, in characteristic zero. -/
 theorem galoisConj_eq_or_eq_dual (f : Hom (W⁄K).toAffine (W⁄K).toAffine) (σ : K ≃ₐ[F] K) :
@@ -117,10 +97,11 @@ theorem galoisConj_eq_or_eq_dual (f : Hom (W⁄K).toAffine (W⁄K).toAffine) (σ
       (σ (endDifferentialRingHom (W⁄K) f) - endDifferentialRingHom (W⁄K) f.dual) = 0 := by
     rw [hdual]
     linear_combination hσ - hroot
-  simp_rw [← endDifferentialRingHom_galoisConj] at h
+  simp only [WeierstrassCurve.endDifferentialRingHom_apply] at h
+  simp_rw [← differentialScalar_galoisConj] at h
   rcases mul_eq_zero.mp h with h | h
-  · exact .inl (endDifferentialRingHom_injective _ (sub_eq_zero.mp h))
-  · exact .inr (endDifferentialRingHom_injective _ (sub_eq_zero.mp h))
+  · exact .inl (differentialScalar_injective (sub_eq_zero.mp h))
+  · exact .inr (differentialScalar_injective (sub_eq_zero.mp h))
 
 /-- **An automorphism fixes every endomorphism or sends every endomorphism to its dual**, in
 characteristic zero. -/
@@ -144,6 +125,25 @@ theorem galoisConj_eq_dual_of_notMem_ker {σ : K ≃ₐ[F] K} (hσ : σ ∉ (gal
   (forall_galoisConj_eq_or_forall_galoisConj_eq_dual W σ).resolve_left
     (fun h ↦ hσ ((mem_ker_galoisAction W).mpr h)) f
 
+/-- **The product of two automorphisms moving some endomorphism fixes every endomorphism**, in
+characteristic zero: each of them sends every endomorphism to its dual. -/
+theorem mul_mem_ker_galoisAction_of_notMem {σ τ : K ≃ₐ[F] K} (hσ : σ ∉ (galoisAction K W).ker)
+    (hτ : τ ∉ (galoisAction K W).ker) : σ * τ ∈ (galoisAction K W).ker :=
+  (mem_ker_galoisAction W).mpr fun f ↦ by
+    rw [← galoisConj_galoisConj, galoisConj_eq_dual_of_notMem_ker W hτ,
+      galoisConj_eq_dual_of_notMem_ker W hσ, dual_dual]
+
+variable (K) in
+/-- **The automorphisms fixing every endomorphism form a subgroup of index one or two**, in
+characteristic zero. The index is one for instance when `W` has no complex multiplication over `K`,
+or when its complex multiplications are defined over `F`. -/
+theorem index_ker_galoisAction_dvd_two : (galoisAction K W).ker.index ∣ 2 :=
+  Subgroup.index_dvd_two_of_mul_mem fun _ _ ↦ mul_mem_ker_galoisAction_of_notMem W
+
+/-- **The square of an automorphism fixes every endomorphism**, in characteristic zero. -/
+theorem sq_mem_ker_galoisAction (σ : K ≃ₐ[F] K) : σ ^ 2 ∈ (galoisAction K W).ker :=
+  (galoisAction K W).ker.pow_mem_of_index_dvd (index_ker_galoisAction_dvd_two K W) σ
+
 /-- **The automorphisms fixing every endomorphism form a subgroup of index two**, in characteristic
 zero, if `F` is the fixed field of `Aut(K / F)`, for instance if `K / F` is Galois, and some
 endomorphism has its differential scalar outside `F`. -/
@@ -156,12 +156,14 @@ theorem index_ker_galoisAction_eq_two [Algebra.IsInvariant F K (K ≃ₐ[F] K)]
     by_contra! h
     exact hf (Algebra.IsInvariant.isInvariant (G := K ≃ₐ[F] K) _ fun σ ↦
       (AlgEquiv.smul_def σ _).trans (h σ))
-  have hσ₀H : σ₀ ∉ (galoisAction K W).ker := fun h ↦
-    hσ₀ ((galoisConj_eq_self_iff W).mp ((mem_ker_galoisAction W).mp h f))
-  refine Subgroup.index_eq_two_of_mul_mem
-    (fun σ τ hσ hτ ↦ (mem_ker_galoisAction W).mpr fun g ↦ ?_) hσ₀H
-  rw [← galoisConj_galoisConj, galoisConj_eq_dual_of_notMem_ker W hτ,
-    galoisConj_eq_dual_of_notMem_ker W hσ, dual_dual]
+  have hσ₀H : σ₀ ∉ (galoisAction K W).ker := fun h ↦ by
+    have hfix : σ₀ f.differentialScalar = f.differentialScalar :=
+      (galoisConj_eq_self_iff.mp ((mem_ker_galoisAction W).mp h f))
+    exact hσ₀ (by
+      rw [WeierstrassCurve.endDifferentialRingHom_apply]
+      exact hfix)
+  exact Subgroup.index_eq_two_of_mul_mem
+    (fun _ _ ↦ mul_mem_ker_galoisAction_of_notMem W) hσ₀H
 
 end CharZero
 

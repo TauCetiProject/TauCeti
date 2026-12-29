@@ -208,7 +208,8 @@ end Chart
 /-! ### The wave front set of a product -/
 
 variable [T2Space M] [MeasurableSpace E] [BorelSpace E]
-  {S T : BundleDistribution I M ℝ (Trivial M ℝ)}
+  {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
+  {S T : BundleDistribution I M ℝ (Trivial M ℝ) 𝕜}
 
 /-- **The wave front set of a product in a fixed cone.** If `WF(S) ⊆ Γ₁` and `WF(T) ⊆ Γ₂`, then
 the wave front set of the product `S T` lies in the cone `productCone Γ₁ Γ₂`, which does not

@@ -20,7 +20,7 @@ products of measure spaces.
 
 * `TauCeti.IsL2Contraction`, `TauCeti.isL2Contraction_iff`: the `L²` contraction predicate.
 * `TauCeti.IsL2Contraction.of_comp_equiv`: invariance under index and measure-preserving maps.
-* `TauCeti.IsL2Contraction.prod`: closure under binary products of measure spaces.
+* `TauCeti.IsL2Contraction.prod`: closure under binary products of s-finite measure spaces.
 * `TauCeti.IsL2Contraction.pi`: closure under finite dependent products of `SigmaFinite` spaces.
 
 ## Attribution
@@ -43,9 +43,12 @@ variable {𝕜 X Y I : Type*} [NormedRing 𝕜] [NormedSpace ℝ 𝕜] [Measurab
 
 /-- A finite family of kernels `k i : X → Y → 𝕜` is an `L²` contraction for `(m, μ, n)` when
 `∫⁻ x, ∑ i, ‖∫ y, φ y * k i x y ∂μ‖ₑ ^ 2 ∂m ≤ ∫⁻ y, ‖φ y‖ₑ ^ 2 ∂n` for every bounded measurable
-`φ : Y → 𝕜`. Note that Lean's Bochner integral defaults to `0` when `y ↦ φ y * k i x y` is not
-`μ`-integrable, so this predicate is only meaningful for `μ`-integrable kernels (as assumed via
-`hi` in `IsL2Contraction.prod` and `IsL2Contraction.pi`). -/
+`φ : Y → 𝕜`. Note that Lean's Bochner integral defaults to `0` when `𝕜` is not complete, so that
+the predicate then holds for every `k`, and also when `y ↦ φ y * k i x y` is not `μ`-integrable.
+For complete `𝕜`, `μ`-integrability of every `k i x` rules out both defaults when `𝕜` is second
+countable with its Borel `σ`-algebra; `IsL2Contraction.prod` and `IsL2Contraction.pi` assume such
+kernels. It is not necessary for a meaningful bound: if `k i x` is not `μ`-integrable, its products
+with some nonzero `φ` can still be. -/
 def IsL2Contraction (m : Measure X) (μ n : Measure Y) (k : I → X → Y → 𝕜) : Prop :=
   ∀ (φ : Y → 𝕜) (C : ℝ), Measurable φ → (∀ y : Y, ‖φ y‖ ≤ C) →
     ∫⁻ x : X, ∑ i : I, ‖∫ y : Y, φ y * k i x y ∂μ‖ₑ ^ 2 ∂m ≤ ∫⁻ y : Y, ‖φ y‖ₑ ^ 2 ∂n
@@ -75,7 +78,8 @@ variable {𝕜 X Y I X' Y' I' : Type*} [NormedRing 𝕜] [NormedAlgebra ℝ 𝕜
   [Fintype I] [Fintype I']
 
 /-- Pointwise products of two finite families of measurable, last-variable-integrable `L²`
-contraction kernels form an `L²` contraction for the product measures. -/
+contraction kernels form an `L²` contraction for the product measures, when the measures involved
+are s-finite. -/
 theorem IsL2Contraction.prod {m : Measure X} {m' : Measure X'} {μ n : Measure Y}
     {μ' n' : Measure Y'} [SFinite m] [SFinite μ] [SFinite μ'] [SFinite n] [SFinite n']
     {k : I → X → Y → 𝕜} {k' : I' → X' → Y' → 𝕜}
@@ -165,8 +169,9 @@ private theorem IsL2Contraction.pi_fin {N : ℕ} {X Y I : Fin N → Type*}
         (μ := fun j : Fin N ↦ μ j.succ) fun j ↦ hi j.succ (i j) (x j))
         (ih (fun j ↦ hk j.succ) (fun j ↦ hi j.succ) fun j ↦ h j.succ))
 
-/-- Finite product of `L²` contractions over a finite index type `ι` and dependent `SigmaFinite`
-measure spaces. -/
+/-- Pointwise products of measurable, last-variable-integrable `L²` contraction kernels, over a
+finite index type `ι` and dependent `SigmaFinite` measure spaces, form an `L²` contraction for the
+product measures. -/
 theorem IsL2Contraction.pi {ι : Type*} [Fintype ι] [DecidableEq ι] {X Y I : ι → Type*}
     [∀ v, MeasurableSpace (X v)] [∀ v, MeasurableSpace (Y v)] [∀ v, Fintype (I v)]
     {m : ∀ v, Measure (X v)} {μ n : ∀ v, Measure (Y v)} [∀ v, SigmaFinite (m v)]
