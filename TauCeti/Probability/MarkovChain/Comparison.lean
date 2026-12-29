@@ -27,6 +27,13 @@ transition is an edge of the source chain (`isPathFlow_directPaths`), and their 
 distinct states is its target conductance (`edgeLoad_directPaths`). In these terms the comparison
 of conductances `dirichletForm_le_of_conductance_le` is the case of direct paths.
 
+The comparison holds for a general cost `F` on pairs of states, zero on the diagonal, in place of
+the squared increment of a real function
+(`IsPathFlow.sum_conductance_mul_le_of_weightedEdgeLoad_le`). If `F` between the ends of a path
+with `n` transitions is at most `c n` times the sum of `F` along them, the relevant load is
+`weightedEdgeLoad c`, in which a traversal by a path with `n` transitions counts with the weight
+`c n`; `edgeLoad` is the case `c n = n`.
+
 On a finite space with measurable singletons, suppose a probability measure `π` charges
 two distinct states. When both measures are `π` and the target kernel redraws from `π`,
 the same load bound gives a lower bound of `B⁻¹` on the source kernel's spectral gap
@@ -209,6 +216,32 @@ theorem edgeLoad_def [Fintype S] [DecidableEq S] (κ' : Kernel S S) (π' : Measu
   unfold edgeLoad
   congr!
 
+/-- The directed-edge load of a flow in which every traversal of the edge by a path with `n`
+transitions counts with the weight `c n`. The load `edgeLoad` is the case `c n = n`. -/
+noncomputable def weightedEdgeLoad [Fintype S] (c : ℕ → ℝ) (κ' : Kernel S S) (π' : Measure S)
+    (ν : S → S → List S →₀ ℝ) (z w : S) : ℝ := by
+  classical
+  exact ∑ x, ∑ y, π'.real {x} * (κ' x).real {y} *
+    (ν x y).sum (fun l r =>
+      r * (l.consecutivePairs.count (z, w) : ℝ) * c l.consecutivePairs.length)
+
+/-- The formula for the edge load with the length weight `c`. -/
+theorem weightedEdgeLoad_def [Fintype S] [DecidableEq S] (c : ℕ → ℝ) (κ' : Kernel S S)
+    (π' : Measure S) (ν : S → S → List S →₀ ℝ) (z w : S) :
+    weightedEdgeLoad c κ' π' ν z w = ∑ x, ∑ y, π'.real {x} * (κ' x).real {y} *
+      (ν x y).sum (fun l r =>
+        r * (l.consecutivePairs.count (z, w) : ℝ) * c l.consecutivePairs.length) := by
+  unfold weightedEdgeLoad
+  congr!
+
+/-- For the weight `c n = n`, the weighted edge load is the edge load. -/
+@[simp]
+theorem weightedEdgeLoad_natCast [Fintype S] (κ' : Kernel S S) (π' : Measure S)
+    (ν : S → S → List S →₀ ℝ) (z w : S) :
+    weightedEdgeLoad (fun n => (n : ℝ)) κ' π' ν z w = edgeLoad κ' π' ν z w := by
+  classical
+  rw [weightedEdgeLoad_def, edgeLoad_def]
+
 /-- The load of a unit-mass single-path flow sums each traversal count times the target
 conductance times the chosen path's number of transitions. -/
 theorem edgeLoad_single [Fintype S] [DecidableEq S] (κ' : Kernel S S) (π' : Measure S)
@@ -263,21 +296,22 @@ theorem edgeLoad_nonneg {κ' : Kernel S S} {π' : Measure S}
       (mul_nonneg (hnonneg x y hpos l hl) (Nat.cast_nonneg _)) (Nat.cast_nonneg _)
 
 /-- If every supported path on a charged target pair follows positive-conductance source
-transitions, its load vanishes on zero-conductance source edges. Flow data on uncharged target
-pairs are arbitrary; neither endpoints, nonnegative weights nor total mass are required. -/
-theorem edgeLoad_eq_zero_of_isChain_of_conductance_eq_zero {κ κ' : Kernel S S} {π π' : Measure S}
-    {ν : S → S → List S →₀ ℝ}
+transitions, its load vanishes on zero-conductance source edges, for every length weight. Flow data
+on uncharged target pairs are arbitrary; neither endpoints, nonnegative weights nor total mass are
+required. -/
+theorem weightedEdgeLoad_eq_zero_of_isChain_of_conductance_eq_zero (c : ℕ → ℝ)
+    {κ κ' : Kernel S S} {π π' : Measure S} {ν : S → S → List S →₀ ℝ}
     (hchain : ∀ x y, 0 < π'.real {x} * (κ' x).real {y} →
       ∀ l ∈ (ν x y).support, l.IsChain (fun u v => 0 < π.real {u} * (κ u).real {v}))
     {z w : S}
-    (hzw : π.real {z} * (κ z).real {w} = 0) : edgeLoad κ' π' ν z w = 0 := by
+    (hzw : π.real {z} * (κ z).real {w} = 0) : weightedEdgeLoad c κ' π' ν z w = 0 := by
   classical
-  rw [edgeLoad_def]
+  rw [weightedEdgeLoad_def]
   refine Finset.sum_eq_zero fun x _ => Finset.sum_eq_zero fun y _ => ?_
   rcases conductance_eq_zero_or_pos κ' π' x y with hxy | hpos
   · simp [← hxy]
   · have hsum : (ν x y).sum (fun l r =>
-        r * (l.consecutivePairs.count (z, w) : ℝ) * (l.consecutivePairs.length : ℝ)) = 0 := by
+        r * (l.consecutivePairs.count (z, w) : ℝ) * c l.consecutivePairs.length) = 0 := by
       rw [Finsupp.sum]
       apply Finset.sum_eq_zero
       intro l hl
@@ -286,6 +320,18 @@ theorem edgeLoad_eq_zero_of_isChain_of_conductance_eq_zero {κ κ' : Kernel S S}
         simp only [hzw, lt_self_iff_false] at h
       simp [List.count_eq_zero_of_not_mem hnot]
     rw [hsum, mul_zero]
+
+/-- If every supported path on a charged target pair follows positive-conductance source
+transitions, its load vanishes on zero-conductance source edges. Flow data on uncharged target
+pairs are arbitrary; neither endpoints, nonnegative weights nor total mass are required. -/
+theorem edgeLoad_eq_zero_of_isChain_of_conductance_eq_zero {κ κ' : Kernel S S} {π π' : Measure S}
+    {ν : S → S → List S →₀ ℝ}
+    (hchain : ∀ x y, 0 < π'.real {x} * (κ' x).real {y} →
+      ∀ l ∈ (ν x y).support, l.IsChain (fun u v => 0 < π.real {u} * (κ u).real {v}))
+    {z w : S}
+    (hzw : π.real {z} * (κ z).real {w} = 0) : edgeLoad κ' π' ν z w = 0 := by
+  rw [← weightedEdgeLoad_natCast]
+  exact weightedEdgeLoad_eq_zero_of_isChain_of_conductance_eq_zero _ hchain hzw
 
 /-- Every path flow has nonnegative edge load. -/
 theorem IsPathFlow.edgeLoad_nonneg {κ κ' : Kernel S S} {π π' : Measure S}
@@ -316,53 +362,77 @@ theorem edgeLoad_directPaths [DecidableEq S] (κ' : Kernel S S) (π' : Measure S
     by_cases hxy : x = y <;> simp [hxy, hx, List.consecutivePairs]
   · simp
 
-private theorem sum_path_energy_eq (κ' : Kernel S S) (π' : Measure S)
-    (ν : S → S → List S →₀ ℝ) (f : S → ℝ) :
+private theorem sum_path_cost_eq (c : ℕ → ℝ) (κ' : Kernel S S) (π' : Measure S)
+    (ν : S → S → List S →₀ ℝ) (F : S → S → ℝ) :
     (∑ x, ∑ y, π'.real {x} * (κ' x).real {y} *
-      (ν x y).sum (fun l r => r * (l.consecutivePairs.length : ℝ) *
-        (l.consecutivePairs.map (fun e => (f e.2 - f e.1) ^ 2)).sum)) =
-      ∑ z, ∑ w, (f w - f z) ^ 2 * edgeLoad κ' π' ν z w := by
+      (ν x y).sum (fun l r => r * (c l.consecutivePairs.length *
+        (l.consecutivePairs.map (fun e => F e.1 e.2)).sum))) =
+      ∑ z, ∑ w, F z w * weightedEdgeLoad c κ' π' ν z w := by
   classical
-  have hxy (x y : S) :
-      π'.real {x} * (κ' x).real {y} *
-        (ν x y).sum (fun l r => r * (l.consecutivePairs.length : ℝ) *
-          (l.consecutivePairs.map (fun e => (f e.2 - f e.1) ^ 2)).sum) =
-      ∑ z, ∑ w, (f w - f z) ^ 2 * (π'.real {x} * (κ' x).real {y} *
-        (ν x y).sum (fun l r =>
-          r * (l.consecutivePairs.count (z, w) : ℝ) * (l.consecutivePairs.length : ℝ))) := by
-    calc
-      _ = π'.real {x} * (κ' x).real {y} *
-          (ν x y).sum (fun l r => r * (l.consecutivePairs.length : ℝ) *
-            ∑ e : S × S, (l.consecutivePairs.count e : ℝ) * (f e.2 - f e.1) ^ 2) := by
-        congr 1
-        apply Finsupp.sum_congr
-        intro l _
-        congr 1
-        have hcount := Multiset.finsum_count_nsmul_eq_sum_map
-          (↑l.consecutivePairs : Multiset (S × S)) (fun e => (f e.2 - f e.1) ^ 2)
-        simpa only [finsum_eq_sum_of_fintype, Multiset.coe_count, nsmul_eq_mul,
-          Multiset.map_coe, Multiset.sum_coe] using hcount.symm
-      _ = _ := by
-        simp only [Fintype.sum_prod_type, Finset.mul_sum,
-          (Finsupp.sum_finsetSum_comm (N := ℝ)), Finsupp.mul_sum]
-        apply Finset.sum_congr rfl
-        intro z _
-        apply Finset.sum_congr rfl
-        intro w _
-        apply Finsupp.sum_congr
-        intro l _
-        ring
-  -- Group each pair of state indices into a product type, then interchange the two sums.
-  simp_rw [hxy]
-  let F (x y z w : S) : ℝ := (f w - f z) ^ 2 * (π'.real {x} * (κ' x).real {y} *
-    (ν x y).sum (fun l r =>
-      r * (l.consecutivePairs.count (z, w) : ℝ) * (l.consecutivePairs.length : ℝ)))
+  have hpath (l : List S) (r : ℝ) :
+      r * (c l.consecutivePairs.length * (l.consecutivePairs.map (fun e => F e.1 e.2)).sum) =
+        ∑ e : S × S, F e.1 e.2 *
+          (r * (l.consecutivePairs.count e : ℝ) * c l.consecutivePairs.length) := by
+    have hcount := Multiset.finsum_count_nsmul_eq_sum_map
+      (↑l.consecutivePairs : Multiset (S × S)) (fun e => F e.1 e.2)
+    simp only [finsum_eq_sum_of_fintype, Multiset.coe_count, nsmul_eq_mul,
+      Multiset.map_coe, Multiset.sum_coe] at hcount
+    simp only [← hcount, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun e _ => by ring
+  have hxy (x y : S) (q : ℝ) :
+      q * (ν x y).sum (fun l r => r * (c l.consecutivePairs.length *
+        (l.consecutivePairs.map (fun e => F e.1 e.2)).sum)) =
+      ∑ e : S × S, F e.1 e.2 * (q * (ν x y).sum (fun l r =>
+        r * (l.consecutivePairs.count e : ℝ) * c l.consecutivePairs.length)) := by
+    simp only [hpath, Finsupp.sum_finsetSum_comm (N := ℝ), Finset.mul_sum, ← Finsupp.mul_sum]
+    exact Finset.sum_congr rfl fun e _ => mul_left_comm _ _ _
   calc
-    (∑ x, ∑ y, ∑ z, ∑ w, F x y z w) =
-        ∑ e : S × S, ∑ e' : S × S, F e.1 e.2 e'.1 e'.2 := by
-      simp only [Fintype.sum_prod_type]
-    _ = ∑ e' : S × S, ∑ e : S × S, F e.1 e.2 e'.1 e'.2 := Finset.sum_comm
-    _ = _ := by simp only [Fintype.sum_prod_type, F, edgeLoad_def, Finset.mul_sum]
+    _ = ∑ e' : S × S, ∑ e : S × S, F e.1 e.2 * (π'.real {e'.1} * (κ' e'.1).real {e'.2} *
+        (ν e'.1 e'.2).sum (fun l r =>
+          r * (l.consecutivePairs.count e : ℝ) * c l.consecutivePairs.length)) := by
+      simp only [hxy, Fintype.sum_prod_type (α₁ := S) (α₂ := S)]
+    _ = _ := by
+      rw [Finset.sum_comm]
+      simp only [weightedEdgeLoad_def, Fintype.sum_prod_type, Finset.mul_sum]
+
+/-- **Comparison by paths, for a general cost.** Let `F` be a nonnegative cost on pairs of states,
+zero on the diagonal, and suppose that along every list from `x` to `y` with `n` transitions
+`F x y` is at most `c n` times the sum of the costs of the transitions. If an admissible flow has
+load at most `B` times each positive source conductance between distinct states, for the length
+weight `c`, then the mean cost of a target transition is at most `B` times the mean cost of a
+source transition. -/
+theorem IsPathFlow.sum_conductance_mul_le_of_weightedEdgeLoad_le {κ κ' : Kernel S S}
+    {π π' : Measure S} {ν : S → S → List S →₀ ℝ} (hν : IsPathFlow κ π κ' π' ν) {c : ℕ → ℝ}
+    {F : S → S → ℝ} (hF : ∀ x y, 0 ≤ F x y) (hF_self : ∀ x, F x x = 0)
+    (hF_path : ∀ (x y : S) (l : List S), l.head? = some x → l.getLast? = some y →
+      F x y ≤ c l.consecutivePairs.length * (l.consecutivePairs.map (fun e => F e.1 e.2)).sum)
+    {B : ℝ} (hB : ∀ z w, z ≠ w → 0 < π.real {z} * (κ z).real {w} →
+      weightedEdgeLoad c κ' π' ν z w ≤ B * (π.real {z} * (κ z).real {w})) :
+    ∑ x, ∑ y, π'.real {x} * (κ' x).real {y} * F x y ≤
+      B * ∑ x, ∑ y, π.real {x} * (κ x).real {y} * F x y := by
+  calc ∑ x, ∑ y, π'.real {x} * (κ' x).real {y} * F x y
+      ≤ ∑ x, ∑ y, π'.real {x} * (κ' x).real {y} *
+          (ν x y).sum (fun l r => r * (c l.consecutivePairs.length *
+            (l.consecutivePairs.map (fun e => F e.1 e.2)).sum)) := by
+        refine Finset.sum_le_sum fun x _ => Finset.sum_le_sum fun y _ => ?_
+        rcases conductance_eq_zero_or_pos κ' π' x y with hxy | hpos
+        · simp [← hxy]
+        refine mul_le_mul_of_nonneg_left ?_ hpos.le
+        rw [← one_mul (F x y), ← hν.sum_eq_one hpos, Finsupp.sum_mul]
+        exact Finsupp.sum_le_sum fun l hl => mul_le_mul_of_nonneg_left
+          (hF_path x y l (hν.isChainPath hpos hl).head?_eq (hν.isChainPath hpos hl).getLast?_eq)
+          (hν.nonneg hpos hl)
+    _ = ∑ z, ∑ w, F z w * weightedEdgeLoad c κ' π' ν z w := sum_path_cost_eq c κ' π' ν F
+    _ ≤ B * ∑ x, ∑ y, π.real {x} * (κ x).real {y} * F x y := by
+        simp only [Finset.mul_sum]
+        refine Finset.sum_le_sum fun z _ => Finset.sum_le_sum fun w _ => ?_
+        rcases eq_or_ne z w with rfl | hne
+        · simp [hF_self]
+        rcases conductance_eq_zero_or_pos κ π z w with hzw | hpos
+        · rw [weightedEdgeLoad_eq_zero_of_isChain_of_conductance_eq_zero c
+            (fun _ _ hxy _ hl => (hν.isChainPath hxy hl).isChain) hzw.symm]
+          simp [← hzw]
+        · linarith [mul_le_mul_of_nonneg_left (hB z w hne hpos) (hF z w)]
 
 /-- **Comparison by paths.** An admissible flow whose load is at most `B` times each positive
 source conductance between distinct states bounds the target Dirichlet form by `B` times the
@@ -373,37 +443,11 @@ theorem dirichletForm_le_of_edgeLoad_le {κ κ' : Kernel S S} {π π' : Measure 
     (hB : ∀ z w, z ≠ w → 0 < π.real {z} * (κ z).real {w} →
       edgeLoad κ' π' ν z w ≤ B * (π.real {z} * (κ z).real {w})) (f : S → ℝ) :
     κ'.dirichletForm π' f ≤ B * κ.dirichletForm π f := by
-  classical
-  have hbound (z w : S) (hne : z ≠ w) : edgeLoad κ' π' ν z w ≤
-      B * (π.real {z} * (κ z).real {w}) := by
-    rcases conductance_eq_zero_or_pos κ π z w with hzw | hpos
-    · rw [hν.edgeLoad_eq_zero_of_conductance_eq_zero hzw.symm, ← hzw, mul_zero]
-    · exact hB z w hne hpos
-  have hroute : (∑ x, ∑ y, π'.real {x} * (κ' x).real {y} * (f y - f x) ^ 2) ≤
-      ∑ z, ∑ w, (f w - f z) ^ 2 * edgeLoad κ' π' ν z w := by
-    rw [← sum_path_energy_eq]
-    refine Finset.sum_le_sum fun x _ => Finset.sum_le_sum fun y _ => ?_
-    rcases conductance_eq_zero_or_pos κ' π' x y with hxy | hpos
-    · simp [← hxy]
-    · have hpathbound := List.sub_sq_le_finsupp_sum_length_consecutivePairs_mul_sum f
-        (fun _ hl => ⟨(hν.isChainPath hpos hl).head?_eq,
-          (hν.isChainPath hpos hl).getLast?_eq, hν.nonneg hpos hl⟩) (hν.sum_eq_one hpos)
-      exact mul_le_mul_of_nonneg_left hpathbound hpos.le
-  have henergy (κ₀ : Kernel S S) (π₀ : Measure S) :
-      (∑ x, ∑ y, π₀.real {x} * (κ₀ x).real {y} * (f y - f x) ^ 2) =
-        2 * κ₀.dirichletForm π₀ f := by
-    simpa only [sub_sq_comm (f _) (f _)] using
-      sum_sum_mul_sub_sq_eq_two_mul_dirichletForm κ₀ π₀ f
-  have hload : (∑ z, ∑ w, (f w - f z) ^ 2 * edgeLoad κ' π' ν z w) ≤
-      B * (∑ z, ∑ w, π.real {z} * (κ z).real {w} * (f w - f z) ^ 2) := by
-    simp only [Finset.mul_sum]
-    refine Finset.sum_le_sum fun z _ => Finset.sum_le_sum fun w _ => ?_
-    by_cases heq : z = w
-    · simp [heq]
-    · simpa only [mul_assoc, mul_left_comm, mul_comm] using
-        mul_le_mul_of_nonneg_left (hbound z w heq) (sq_nonneg (f w - f z))
-  have h := hroute.trans hload
-  rw [henergy κ' π', henergy κ π] at h
+  have h := hν.sum_conductance_mul_le_of_weightedEdgeLoad_le (c := fun n => (n : ℝ))
+    (F := fun x y => (f y - f x) ^ 2) (fun _ _ => sq_nonneg _) (by simp)
+    (fun _ _ _ hx hy => List.sub_sq_le_length_consecutivePairs_mul_sum f hx hy)
+    (by simpa only [weightedEdgeLoad_natCast] using hB)
+  simp only [sub_sq_comm (f _) (f _), sum_sum_mul_sub_sq_eq_two_mul_dirichletForm] at h
   linarith
 
 /-- **Canonical paths.** Let `π` be a probability measure on a finite space with measurable
