@@ -41,8 +41,6 @@ operator, which is `(1/2) J_N [L ξ]` for any lift `ξ` of the normal section.
 ## Main results
 
 * `TauCeti.NormallyFramedTorus.exists_normalCoordinate`: the normal coordinate and its equation.
-* `TauCeti.NormallyFramedTorus.mvfderiv_J_apply_of_normalClass_eq`: a function whose derivative
-  along the torus reads the normal class in the framing is complex linear there.
 
 ## References
 
@@ -114,19 +112,6 @@ private theorem normalClass_eq_normalFraming (hτ : IsLocalDiffeomorph (𝓘(ℝ
   conv_lhs => rw [hv]
   rw [map_add]
   exact (congrArg (· + _) (Manifold.IsImmersion.normalClass_mfderiv _ x _ _)).trans (zero_add _)
-
-/-- **A function reading the normal class has complex-linear derivative along the torus.** If the
-derivative of `N : X → ℂ` at a point `f x` of the torus reads the normal class of a tangent vector
-in the framing of `T`, then it is complex linear: `dN (J v) = I dN (v)`. -/
-theorem mvfderiv_J_apply_of_normalClass_eq {N : X → ℂ} {x : ℂ ⧸ T.lattice}
-    (hNc : ∀ v : TangentSpace I' (T.toSmoothEmbedding x),
-      T.toSmoothEmbedding.isImmersion.normalClass x (by simp) v =
-        T.normalFraming x (mvfderiv I' N (T.toSmoothEmbedding x) v))
-    (v : TangentSpace I' (T.toSmoothEmbedding x)) :
-    mvfderiv I' N (T.toSmoothEmbedding x) (J (T.toSmoothEmbedding x) v) =
-      I * mvfderiv I' N (T.toSmoothEmbedding x) v := by
-  refine (T.normalFraming x).injective ?_
-  rw [normalFraming_I_mul, ← hNc, ← hNc, SmoothEmbedding.normalComplexStructureAt_normalClass]
 
 variable [I'.Boundaryless] [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
   [IsContMDiffRiemannianBundle I' ∞ W (fun y : X ↦ TangentSpace I' y)]

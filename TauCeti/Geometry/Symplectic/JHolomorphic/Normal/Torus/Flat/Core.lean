@@ -103,10 +103,8 @@ omit [FiniteDimensional ℝ W] in
 partial diffeomorphism defined near it, is a smooth embedding. -/
 private theorem isSmoothEmbedding_core [I'.Boundaryless]
     (h : range (zeroSection ψ) ⊆ Φ.source) :
-    haveI : DiscreteTopology L.toAddSubgroup := ‹DiscreteTopology L›
     Manifold.IsSmoothEmbedding 𝓘(ℝ, ℂ) I' ∞
       (Φ ∘ zeroSection ψ ∘ (L.orbitRelQuotientDiffeomorphQuotient (𝕜 := ℝ) ∞).symm) := by
-  have : DiscreteTopology L.toAddSubgroup := ‹DiscreteTopology L›
   refine Φ.isSmoothEmbedding_comp ?_ (by simp) fun q ↦ h (mem_range_self _)
   let D := L.orbitRelQuotientDiffeomorphQuotient (𝕜 := ℝ) ∞
   refine ((contMDiff_real_zeroSection ψ ∞).comp
@@ -127,7 +125,6 @@ theorem exists_normallyFramedTorus (h : IsFlatTube σ J Φ) :
     ∃ T : NormallyFramedTorus J hW, T.lattice = L.toAddSubgroup ∧
       (∀ z : ℂ, T.toSmoothEmbedding z = Φ (Quotient.mk _ (z, 0))) ∧
         range T.toSmoothEmbedding = range (Φ ∘ zeroSection ψ) := by
-  have : DiscreteTopology L.toAddSubgroup := ‹DiscreteTopology L›
   have : IsZLattice ℝ L.toAddSubgroup.toIntSubmodule :=
     ⟨by rw [Submodule.toAddSubgroup_toIntSubmodule]; exact IsZLattice.span_top⟩
   let D := (L.orbitRelQuotientDiffeomorphQuotient (𝕜 := ℝ) ∞).symm

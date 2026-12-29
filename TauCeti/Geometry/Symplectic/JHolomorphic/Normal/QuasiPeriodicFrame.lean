@@ -79,10 +79,11 @@ theorem signTwisted_inf_contDiffCauchyRiemannKernel_eq_bot_iff_of_quasiPeriodic
   have hw : (a⁻¹ * fun z ↦ v (0 + 1 * z)) ∈ contDiffCauchyRiemannKernel 0 0 :=
     inv_mul_comp_affine_mem_contDiffCauchyRiemannKernel ha ha₀
       (fun z ↦ by
-        have := haν z
-        field_simp [ha₀ z]
-        simp only [map_one, one_mul, zero_add, Pi.zero_apply, zero_mul]
-        linear_combination -this)
+        -- The frame equation `ν + ∂bar a / a = 0`.
+        have h : ν z + conjWirtingerDeriv a z 1 / a z = 0 := by
+          rw [add_div' _ _ _ (ha₀ z), div_eq_zero_iff]
+          exact .inl (by linear_combination haν z)
+        simpa only [Pi.zero_apply, map_one, one_mul, zero_add] using h.symm)
       (fun z ↦ by simp) hv
   simp only [zero_add, one_mul] at hw
   obtain ⟨hwd, hwe⟩ := mem_cauchyRiemannKernel.1 (mem_contDiffCauchyRiemannKernel.1 hw).1
@@ -92,9 +93,9 @@ theorem signTwisted_inf_contDiffCauchyRiemannKernel_eq_bot_iff_of_quasiPeriodic
       ((ZMod.toCircle.compAddMonoidHom χ * ψ⁻¹) γ : Circle) • (a⁻¹ * v) z := by
     have h := mem_signTwisted.1 hvχ γ z
     rw [ZMod.neg_one_uzpow_smul_eq_toCircle_mul, AddSubgroup.coe_subtype] at h
-    rw [mul_apply, AddChar.inv_apply', AddChar.compAddMonoidHom_apply, Circle.smul_def,
-      smul_eq_mul, Circle.coe_mul, Circle.coe_inv, Pi.mul_apply, Pi.mul_apply, Pi.inv_apply,
-      Pi.inv_apply, h, haψ, mul_inv]
+    simp only [mul_apply, AddChar.inv_apply', AddChar.compAddMonoidHom_apply, Circle.smul_def,
+      smul_eq_mul, Circle.coe_mul, Circle.coe_inv, Pi.mul_apply, Pi.inv_apply]
+    rw [h, haψ]
     ring
   have hw0 : a⁻¹ * v = 0 :=
     hwC.eq_zero_of_add_eq_smul (L := Λ.toIntSubmodule)
@@ -102,6 +103,21 @@ theorem signTwisted_inf_contDiffCauchyRiemannKernel_eq_bot_iff_of_quasiPeriodic
       fun z γ ↦ hwψ γ z
   funext z
   simpa [ha₀ z] using congrFun hw0 z
+
+/-- The kernel of a circle-valued character of finite order has finite index. -/
+private theorem index_ker_ne_zero_of_isOfFinOrder {A : Type*} [AddGroup A] {ψ : AddChar A Circle}
+    (hψ : IsOfFinOrder ψ) : ψ.toAddMonoidHom.ker.index ≠ 0 := by
+  obtain ⟨n, hn, hψn⟩ := isOfFinOrder_iff_pow_eq_one.1 hψ
+  -- The values of `ψ` are `n`-th roots of unity, of which there are finitely many.
+  have hr : (ψ.toAddMonoidHom.range : Set (Additive Circle)).Finite := by
+    refine ((Circle.finite_setOf_pow_eq_one hn.ne').preimage
+      Additive.toMul.injective.injOn).subset ?_
+    rintro _ ⟨γ, rfl⟩
+    rw [Set.mem_preimage, Set.mem_ofPred_eq, AddChar.toAddMonoidHom_apply, toMul_ofMul,
+      ← pow_apply, hψn, one_apply]
+  have : Finite ψ.toAddMonoidHom.range := hr.to_subtype
+  rw [AddSubgroup.index_ker]
+  exact Nat.card_pos.ne'
 
 /-- **Twisted solutions on finite covers in a quasi-periodic frame.** Let `a` be a nowhere vanishing
 `C¹` solution of `∂bar a + ν a = 0` on `ℂ` with unitary multiplier `ψ` for a full lattice `Λ`. The
@@ -119,29 +135,21 @@ theorem forall_signTwisted_inf_contDiffCauchyRiemannKernel_eq_bot_iff_of_quasiPe
       signTwisted ℝ Λ'.subtype χ ⊓ contDiffCauchyRiemannKernel ν 0 = ⊥ ↔
         ψ.compAddMonoidHom (AddSubgroup.inclusion h) ≠ ZMod.toCircle.compAddMonoidHom χ := by
     have : DiscreteTopology Λ' := .of_subset ‹DiscreteTopology Λ› h
-    have : DiscreteTopology Λ.toIntSubmodule := ‹DiscreteTopology Λ›
     have : IsZLattice ℝ Λ'.toIntSubmodule :=
       IsZLattice.of_relIndex_ne_zero (L₂ := Λ.toIntSubmodule) (by simpa)
     exact signTwisted_inf_contDiffCauchyRiemannKernel_eq_bot_iff_of_quasiPeriodic
       (ψ := ψ.compAddMonoidHom (AddSubgroup.inclusion h)) ha ha₀ haν
       (fun γ z ↦ haψ (AddSubgroup.inclusion h γ) z) χ
   refine ⟨fun hN hψ ↦ ?_, fun hψ Λ' h h₀ χ ↦ (key Λ' h h₀ χ).2 fun hχ ↦ hψ ?_⟩
-  · -- The kernel of a character of finite order has finite index.
-    obtain ⟨n, hn, hψn⟩ := isOfFinOrder_iff_pow_eq_one.1 hψ
+  · -- The kernel of `ψ`, which has finite index, has no twisted solutions.
     let K : AddSubgroup ℂ := ψ.toAddMonoidHom.ker.map Λ.subtype
     have hK : K ≤ Λ := AddSubgroup.map_subtype_le _
     have hK₀ : K.relIndex Λ ≠ 0 := by
-      rw [AddSubgroup.relIndex, AddSubgroup.addSubgroupOf,
-        AddSubgroup.comap_map_eq_self_of_injective Λ.subtype_injective, AddSubgroup.index_ker]
-      have hr : ((ψ.toAddMonoidHom.range : AddSubgroup (Additive Circle)) :
-          Set (Additive Circle)).Finite := by
-        refine ((Circle.finite_setOf_pow_eq_one hn.ne').preimage
-          Additive.toMul.injective.injOn).subset ?_
-        rintro _ ⟨γ, rfl⟩
-        rw [Set.mem_preimage, Set.mem_ofPred_eq, AddChar.toAddMonoidHom_apply, toMul_ofMul,
-          ← pow_apply, hψn, one_apply]
-      have : Finite ψ.toAddMonoidHom.range := hr.to_subtype
-      exact Nat.card_pos.ne'
+      have h := AddSubgroup.relIndex_map_map_of_injective ψ.toAddMonoidHom.ker ⊤
+        Λ.subtype_injective
+      rw [← AddMonoidHom.range_eq_map, AddSubgroup.range_subtype,
+        AddSubgroup.relIndex_top_right] at h
+      exact h ▸ index_ker_ne_zero_of_isOfFinOrder hψ
     refine (key K hK hK₀ 0).1 (hN K hK hK₀ 0) ?_
     refine DFunLike.ext _ _ ?_
     rintro ⟨_, γ, hγ, rfl⟩

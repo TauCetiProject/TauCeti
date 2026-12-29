@@ -94,7 +94,10 @@ private theorem conjWirtingerDeriv_fderiv_inr_add_add_eq_zero {G : ℂ × ℂ �
   have h := DFunLike.congr_fun hkk (0, s)
   rw [conjWirtingerDeriv_apply, show (fun w ↦ fderiv ℝ G (w, 0) (0, s)) =
     (fun p ↦ fderiv ℝ G p (0, s)) ∘ fun w ↦ (w, 0) from rfl, hline.fderiv]
-  simp [hsymm (0, s)] at h ⊢
+  simp only [zero_apply, ContinuousLinearMap.comp_zero, zero_add, smul_add, add_apply, smul_apply,
+    ContinuousLinearMap.flip_apply, hsymm (0, s), smul_eq_mul, ContinuousLinearMap.comp_apply,
+    ContinuousLinearEquiv.coe_coe, ContinuousAlgEquiv.coeCLE_apply, conjCAE_apply,
+    ContinuousLinearMap.prod_apply, ContinuousLinearMap.id_apply, mul_one] at h ⊢
   linear_combination -h
 
 /-- When the derivative of `G` in the second variable is moreover complex linear and nonzero, the
