@@ -30,6 +30,8 @@ over a domain `R` it has a generic fibre.
 * `TauCeti.FormalGroupHom.finrank_kernelGroupScheme`: the rank of the kernel of an isogeny.
 * `TauCeti.FormalGroupHom.kernelGroupSchemeMap_comp_kernelGroupSchemeIsoHopfSpec_hom`: homomorphisms
   between kernels are the spectra of the homomorphisms of Hopf algebras.
+* `TauCeti.FormalGroupHom.coordinateHopfAlgebraKernelGroupSchemeIso_hom_naturality`: on coordinate
+  Hopf algebras they are the given homomorphisms.
 
 ## References
 
@@ -111,6 +113,20 @@ theorem kernelGroupSchemeMap_comp_kernelGroupSchemeIsoHopfSpec_hom
       f.kernelGroupSchemeIsoHopfSpec.hom ≫
         (hopfSpec (CommRingCat.of R)).map (CommHopfAlgCat.ofHom φ).op :=
   (functorCompιIso R).hom.naturality (FiniteLocallyFreeBicommutativeHopfAlgCat.ofHom φ).op
+
+/-- The identification of the coordinate Hopf algebra of the kernel with `R⟦X⟧ ⧸ (f)` is natural:
+the homomorphism of kernels given by `φ` induces `φ` on coordinate Hopf algebras. -/
+@[reassoc]
+theorem coordinateHopfAlgebraKernelGroupSchemeIso_hom_naturality
+    (φ : f'.KernelAlgebra →ₐc[R] f.KernelAlgebra) :
+    ((finiteLocallyFreeBicommutativeHopfAlgCatOpEquivFiniteLocallyFreeCommAffineGroupSchemeCat
+        R).inverse.map (kernelGroupSchemeMap φ)).unop ≫
+        f.coordinateHopfAlgebraKernelGroupSchemeIso.hom =
+      f'.coordinateHopfAlgebraKernelGroupSchemeIso.hom ≫
+        FiniteLocallyFreeBicommutativeHopfAlgCat.ofHom φ :=
+  Quiver.Hom.op_inj <|
+    ((finiteLocallyFreeBicommutativeHopfAlgCatOpEquivFiniteLocallyFreeCommAffineGroupSchemeCat
+      R).unitIso.hom.naturality (FiniteLocallyFreeBicommutativeHopfAlgCat.ofHom φ).op).symm
 
 variable (f) in
 @[simp]

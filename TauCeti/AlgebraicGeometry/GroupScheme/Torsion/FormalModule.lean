@@ -72,11 +72,12 @@ abbrev torsionGroupScheme (a : O) [(ρ.act a).IsIsogeny] :
 /-- **The torsion group scheme of a formal module of height `h`** has rank `q ^ (h m)` at level
 `π ^ m`, where `q` is the residue cardinality of `O`. -/
 theorem finrank_torsionGroupScheme_pow [IsDomain O] [IsDiscreteValuationRing O] {π : O}
-    (hπ : Irreducible π) {h : ℕ} (hρ : ρ.height = h) (m : ℕ) [(ρ.act (π ^ m)).IsIsogeny]
-    (x : PrimeSpectrum R) :
+    (hπ : Irreducible π) {h : ℕ} (hρ : ρ.height = h) (m : ℕ) (x : PrimeSpectrum R) :
+    letI := ρ.isIsogeny_act (hρ ▸ ENat.natCast_ne_top h) (pow_ne_zero m hπ.ne_zero)
     (ρ.torsionGroupScheme (π ^ m)).obj.obj.X.hom.finrank x =
       Nat.card (ResidueField O) ^ (h * m) := by
   have := ρ.isComm
+  have := ρ.isIsogeny_act (hρ ▸ ENat.natCast_ne_top h) (pow_ne_zero m hπ.ne_zero)
   refine ((ρ.act (π ^ m)).finrank_kernelGroupScheme x).trans ?_
   rw [ρ.order_map_residue_act_pow hπ hρ m, ENat.toNat_natCast]
 

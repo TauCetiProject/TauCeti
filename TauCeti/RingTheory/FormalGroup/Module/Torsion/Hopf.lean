@@ -142,8 +142,9 @@ def torsionAction : O ⧸ Ideal.span {a} →* (ρ.TorsionAlgebra a →ₐc[R] ρ
   map_mul' := by
     refine Ideal.Quotient.mk_surjective.forall₂.mpr fun b c ↦ ?_
     change (ρ.actHom (b * c)).torsionBialgHom a =
-      ((ρ.actHom b).torsionBialgHom a).comp ((ρ.actHom c).torsionBialgHom a)
-    rw [mul_comm, actHom_mul, Hom.torsionBialgHom_comp]
+      (ρ.actHom b).torsionBialgHom a * (ρ.actHom c).torsionBialgHom a
+    refine BialgHom.ext fun x ↦ ?_
+    rw [mul_comm, actHom_mul, Hom.torsionBialgHom_comp, BialgHom.comp_apply, BialgHom.mul_apply]
 
 @[simp]
 theorem torsionAction_mk (b : O) :
@@ -186,7 +187,9 @@ theorem toConv_torsionAction_add (x y : O ⧸ Ideal.span {a}) :
     rw [toAdd_mul, AddSubgroup.coe_add, h, h, h, FormalGroupHom.val_toAdicPointHom,
       FormalGroupHom.val_toAdicPointHom_add_toAdicPointHom, ρ.act_add]
   rw [← map_mul] at key
-  exact WithConv.ext <| BialgHom.coe_toAlgHom_injective <| toConv_injective <| e.injective key
+  refine WithConv.ext <| BialgHom.coe_toAlgHom_injective <| toConv_injective ?_
+  rw [← map_add, torsionAction_mk, torsionAction_mk, torsionAction_mk, ofConv_toConv]
+  exact (e.injective key).trans (BialgHom.toAlgHom_convMul _ _).symm
 
 end Action
 

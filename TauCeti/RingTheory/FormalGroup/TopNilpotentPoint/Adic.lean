@@ -5,13 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.RingTheory.FormalGroup.TopNilpotentPoint.Hom
-import Mathlib.RingTheory.AdicCompletion.Topology
-import TauCeti.RingTheory.AdicCompletion.Pow
-import TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic
-import TauCeti.RingTheory.PowerSeries.Evaluation
-import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
+import TauCeti.RingTheory.AdicCompletion.Topology
 
 /-!
 # Points of a formal group law in adically complete algebras
@@ -97,27 +92,15 @@ end Topology
 
 variable [IsAdicComplete I S] [IsAdicComplete I T] [IsAdicComplete I U]
 
-private theorem isAdic_map (I : Ideal R) (S : Type*) [CommRing S] [Algebra R S] :
-    letI : WithIdeal S := ⟨I.map (algebraMap R S)⟩
-    IsAdic (I.map (algebraMap R S)) := rfl
-
-/-- An `I`-adically complete algebra is a complete Hausdorff space for the `I S`-adic topology. -/
-private theorem completeSpace_and_t2Space (I : Ideal R) (S : Type*) [CommRing S] [Algebra R S]
-    [h : IsAdicComplete I S] :
-    letI : WithIdeal S := ⟨I.map (algebraMap R S)⟩
-    CompleteSpace S ∧ T2Space S :=
-  letI : WithIdeal S := ⟨I.map (algebraMap R S)⟩
-  (isAdic_map I S).isAdicComplete_iff.mp
-    ((IsAdicComplete.map_algebraMap_iff I S).mpr h)
-
 /-- The points of `F` in an `I`-adically complete algebra form a group under
 `x +_F y = F(x, y)`. -/
 @[no_expose]
 instance : AddGroup (F.AdicPoint I S) :=
   letI : WithIdeal S := ⟨I.map (algebraMap R S)⟩
-  haveI := (completeSpace_and_t2Space I S).1
-  haveI := (completeSpace_and_t2Space I S).2
-  (equivTopNilpotentPoint F I (isAdic_map I S)).addGroup
+  have hS : IsAdic (I.map (algebraMap R S)) := WithIdeal.isAdic S
+  haveI := (hS.isAdicComplete_iff_completeSpace_and_t2Space.mp ‹_›).1
+  haveI := (hS.isAdicComplete_iff_completeSpace_and_t2Space.mp ‹_›).2
+  (equivTopNilpotentPoint F I hS).addGroup
 
 variable {F I}
 
@@ -153,9 +136,9 @@ theorem val_zero : (0 : F.AdicPoint I S).val = 0 := (rfl)
 instance [F.IsComm] : AddCommGroup (F.AdicPoint I S) where
   add_comm x y := by
     let _ : WithIdeal S := ⟨I.map (algebraMap R S)⟩
-    have := (completeSpace_and_t2Space I S).1
-    have := (completeSpace_and_t2Space I S).2
-    exact (toTopNilpotentPoint (F := F) (isAdic_map I S)).injective <| by
+    have hS : IsAdic (I.map (algebraMap R S)) := WithIdeal.isAdic S
+    obtain ⟨_, _⟩ := hS.isAdicComplete_iff_completeSpace_and_t2Space.mp ‹_›
+    exact (toTopNilpotentPoint (F := F) hS).injective <| by
       rw [map_add, map_add, add_comm]
 
 /-- **The sum of two points is a convergent series**: `x +_F y = ∑ aᵢⱼ xⁱ yʲ` in the `I S`-adic
@@ -165,10 +148,10 @@ theorem hasSum_val_add (x y : F.AdicPoint I S) :
     HasSum (fun d : Fin 2 →₀ ℕ ↦
       MvPowerSeries.coeff d F.toPowerSeries • (x.val ^ d 0 * y.val ^ d 1)) (x + y).val := by
   let _ : WithIdeal S := ⟨I.map (algebraMap R S)⟩
-  have := (completeSpace_and_t2Space I S).1
-  have := (completeSpace_and_t2Space I S).2
+  have hS : IsAdic (I.map (algebraMap R S)) := WithIdeal.isAdic S
+  obtain ⟨_, _⟩ := hS.isAdicComplete_iff_completeSpace_and_t2Space.mp ‹_›
   have h := TopNilpotentPoint.hasSum_val_add F
-    (toTopNilpotentPoint (F := F) (isAdic_map I S) x) (toTopNilpotentPoint (isAdic_map I S) y)
+    (toTopNilpotentPoint (F := F) hS x) (toTopNilpotentPoint hS y)
   rw [← map_add] at h
   exact h
 
@@ -180,21 +163,23 @@ complete `R`-algebra. It is the unique `R`-algebra homomorphism with `X ↦ x`
 which evaluates at the elements of `I S`, to all elements with a power in `I S`. -/
 def eval (x : F.AdicPoint I S) : R⟦X⟧ →ₐ[R] S :=
   letI : WithIdeal S := ⟨I.map (algebraMap R S)⟩
-  haveI := (completeSpace_and_t2Space I S).1
-  haveI := (completeSpace_and_t2Space I S).2
+  have hS : IsAdic (I.map (algebraMap R S)) := WithIdeal.isAdic S
+  haveI := (hS.isAdicComplete_iff_completeSpace_and_t2Space.mp ‹_›).1
+  haveI := (hS.isAdicComplete_iff_completeSpace_and_t2Space.mp ‹_›).2
   letI : UniformSpace R := ⊥
   haveI : ContinuousSMul R S := DiscreteTopology.instContinuousSMul R S
-  aeval (a := x.val) (toTopNilpotentPoint (isAdic_map I S) x).hasEval
+  aeval (a := x.val) (toTopNilpotentPoint hS x).hasEval
 
 @[simp]
 theorem eval_coe (x : F.AdicPoint I S) (p : Polynomial R) :
     x.eval (p : R⟦X⟧) = Polynomial.aeval x.val p :=
   letI : WithIdeal S := ⟨I.map (algebraMap R S)⟩
-  haveI := (completeSpace_and_t2Space I S).1
-  haveI := (completeSpace_and_t2Space I S).2
+  have hS : IsAdic (I.map (algebraMap R S)) := WithIdeal.isAdic S
+  haveI := (hS.isAdicComplete_iff_completeSpace_and_t2Space.mp ‹_›).1
+  haveI := (hS.isAdicComplete_iff_completeSpace_and_t2Space.mp ‹_›).2
   letI : UniformSpace R := ⊥
   haveI : ContinuousSMul R S := DiscreteTopology.instContinuousSMul R S
-  aeval_coe _ p
+  aeval_coe (toTopNilpotentPoint hS x).hasEval p
 
 @[simp]
 theorem eval_X (x : F.AdicPoint I S) : x.eval X = x.val := by
@@ -216,52 +201,50 @@ theorem eq_eval {φ : R⟦X⟧ →ₐ[R] S} {x : F.AdicPoint I S} (h : φ X = x.
 /-- The negative of a point is the value of the formal inverse of `F`. -/
 theorem val_neg (x : F.AdicPoint I S) : (-x).val = x.eval F.addInvX := by
   let _ : WithIdeal S := ⟨I.map (algebraMap R S)⟩
-  have := (completeSpace_and_t2Space I S).1
-  have := (completeSpace_and_t2Space I S).2
+  have hS : IsAdic (I.map (algebraMap R S)) := WithIdeal.isAdic S
+  obtain ⟨_, _⟩ := hS.isAdicComplete_iff_completeSpace_and_t2Space.mp ‹_›
   let _ : UniformSpace R := ⊥
   have : ContinuousSMul R S := DiscreteTopology.instContinuousSMul R S
-  let e := toTopNilpotentPoint (F := F) (isAdic_map I S)
-  rw [← val_toTopNilpotentPoint (isAdic_map I S), map_neg, TopNilpotentPoint.val_neg_eq_eval₂]
+  let e := toTopNilpotentPoint (F := F) hS
+  rw [← val_toTopNilpotentPoint hS, map_neg, TopNilpotentPoint.val_neg_eq_eval₂]
   exact (congrFun (coe_aeval (e x).hasEval) _).symm
 
 /-! ### Functoriality -/
-
-omit [IsAdicComplete I S] [IsAdicComplete I T] in
-private theorem map_val_mem_radical (φ : S →ₐ[R] T) (x : F.AdicPoint I S) :
-    φ x.val ∈ (I.map (algebraMap R T)).radical := by
-  have h := Ideal.map_radical_le (φ : S →+* T)
-    (Ideal.mem_map_of_mem (φ : S →+* T) x.val_mem_radical)
-  rwa [Ideal.map_map, φ.comp_algebraMap] at h
 
 variable (F I) in
 /-- An `R`-algebra homomorphism `φ : S → T` maps points of `F` in `S` to points of `F` in `T`,
 additively: `φ(F(x, y)) = F(φ(x), φ(y))`. No continuity is assumed. -/
 def map (φ : S →ₐ[R] T) : F.AdicPoint I S →+ F.AdicPoint I T :=
-  AddMonoidHom.mk' (fun x ↦ ⟨φ x.val, map_val_mem_radical φ x⟩) fun x y ↦ by
-    let _ : WithIdeal S := ⟨I.map (algebraMap R S)⟩
-    have := (completeSpace_and_t2Space I S).1
-    have := (completeSpace_and_t2Space I S).2
-    let _ : WithIdeal T := ⟨I.map (algebraMap R T)⟩
-    have := (completeSpace_and_t2Space I T).1
-    have := (completeSpace_and_t2Space I T).2
-    have hφ : Continuous φ := (isAdic_map I S).continuous_of_map_le (isAdic_map I T)
-      (f := (φ : S →+* T)) (by rw [Ideal.map_map, φ.comp_algebraMap])
-    let e := toTopNilpotentPoint (F := F) (isAdic_map I S)
-    let e' := toTopNilpotentPoint (F := F) (isAdic_map I T)
-    have hm (z : F.AdicPoint I S) :
-        TopNilpotentPoint.map F ⟨φ, hφ⟩ (e z) = e' ⟨φ z.val, map_val_mem_radical φ z⟩ :=
-      TopNilpotentPoint.ext (TopNilpotentPoint.val_map F _ _)
-    refine e'.injective ?_
-    rw [map_add, ← hm, ← hm, ← hm, map_add, map_add]
+  letI : WithIdeal S := ⟨I.map (algebraMap R S)⟩
+  have hS : IsAdic (I.map (algebraMap R S)) := WithIdeal.isAdic S
+  haveI := (hS.isAdicComplete_iff_completeSpace_and_t2Space.mp ‹_›).1
+  haveI := (hS.isAdicComplete_iff_completeSpace_and_t2Space.mp ‹_›).2
+  letI : WithIdeal T := ⟨I.map (algebraMap R T)⟩
+  have hT : IsAdic (I.map (algebraMap R T)) := WithIdeal.isAdic T
+  haveI := (hT.isAdicComplete_iff_completeSpace_and_t2Space.mp ‹_›).1
+  haveI := (hT.isAdicComplete_iff_completeSpace_and_t2Space.mp ‹_›).2
+  have hφ : Continuous φ := hS.continuous_of_map_le hT (f := (φ : S →+* T))
+    (by rw [Ideal.map_map, φ.comp_algebraMap])
+  (toTopNilpotentPoint hT).symm.toAddMonoidHom.comp <|
+    (TopNilpotentPoint.map F ⟨φ, hφ⟩).comp (toTopNilpotentPoint hS).toAddMonoidHom
 
 @[simp]
-theorem val_map (φ : S →ₐ[R] T) (x : F.AdicPoint I S) : (map F I φ x).val = φ x.val := (rfl)
+theorem val_map (φ : S →ₐ[R] T) (x : F.AdicPoint I S) : (map F I φ x).val = φ x.val := by
+  let _ : WithIdeal S := ⟨I.map (algebraMap R S)⟩
+  have hS : IsAdic (I.map (algebraMap R S)) := WithIdeal.isAdic S
+  obtain ⟨_, _⟩ := hS.isAdicComplete_iff_completeSpace_and_t2Space.mp ‹_›
+  let _ : WithIdeal T := ⟨I.map (algebraMap R T)⟩
+  have hT : IsAdic (I.map (algebraMap R T)) := WithIdeal.isAdic T
+  obtain ⟨_, _⟩ := hT.isAdicComplete_iff_completeSpace_and_t2Space.mp ‹_›
+  exact TopNilpotentPoint.val_map F _ (toTopNilpotentPoint hS x)
 
 @[simp]
-theorem map_id : map F I (AlgHom.id R S) = AddMonoidHom.id _ := (rfl)
+theorem map_id : map F I (AlgHom.id R S) = AddMonoidHom.id _ :=
+  AddMonoidHom.ext fun _ ↦ AdicPoint.ext (by simp)
 
 theorem map_comp (ψ : T →ₐ[R] U) (φ : S →ₐ[R] T) :
-    map F I (ψ.comp φ) = (map F I ψ).comp (map F I φ) := (rfl)
+    map F I (ψ.comp φ) = (map F I ψ).comp (map F I φ) :=
+  AddMonoidHom.ext fun _ ↦ AdicPoint.ext (by simp)
 
 /-- Evaluation at a point commutes with algebra homomorphisms. -/
 theorem eval_map (φ : S →ₐ[R] T) (x : F.AdicPoint I S) :
@@ -284,9 +267,9 @@ variable (S) in
 algebra by `x ↦ f(x)`. -/
 def toAdicPointHom (f : FormalGroupHom F G) : F.AdicPoint I S →+ G.AdicPoint I S :=
   letI : WithIdeal S := ⟨I.map (algebraMap R S)⟩
-  haveI := (AdicPoint.completeSpace_and_t2Space I S).1
-  haveI := (AdicPoint.completeSpace_and_t2Space I S).2
-  have hS := AdicPoint.isAdic_map I S
+  have hS : IsAdic (I.map (algebraMap R S)) := WithIdeal.isAdic S
+  haveI := (hS.isAdicComplete_iff_completeSpace_and_t2Space.mp ‹_›).1
+  haveI := (hS.isAdicComplete_iff_completeSpace_and_t2Space.mp ‹_›).2
   (AdicPoint.toTopNilpotentPoint hS).symm.toAddMonoidHom.comp <|
     (f.toTopNilpotentPointHom S).comp (AdicPoint.toTopNilpotentPoint hS).toAddMonoidHom
 
@@ -297,11 +280,12 @@ variable {I}
 theorem val_toAdicPointHom (f : FormalGroupHom F G) (x : F.AdicPoint I S) :
     (f.toAdicPointHom S I x).val = x.eval f.toPowerSeries := by
   let _ : WithIdeal S := ⟨I.map (algebraMap R S)⟩
-  have := (AdicPoint.completeSpace_and_t2Space I S).1
-  have := (AdicPoint.completeSpace_and_t2Space I S).2
+  have hS : IsAdic (I.map (algebraMap R S)) := WithIdeal.isAdic S
+  obtain ⟨_, _⟩ := hS.isAdicComplete_iff_completeSpace_and_t2Space.mp ‹_›
   let _ : UniformSpace R := ⊥
   have : ContinuousSMul R S := DiscreteTopology.instContinuousSMul R S
-  exact (f.val_toTopNilpotentPointHom _).trans (congrFun (coe_aeval _) _).symm
+  exact (f.val_toTopNilpotentPointHom _).trans
+    (congrFun (coe_aeval (AdicPoint.toTopNilpotentPoint hS x).hasEval) _).symm
 
 /-- The sum of the values of two homomorphisms `f` and `g` at a point `x` is the value at `x` of
 their formal sum `G(f, g)`. -/
@@ -309,16 +293,16 @@ theorem val_toAdicPointHom_add_toAdicPointHom (f g : FormalGroupHom F G) (x : F.
     (f.toAdicPointHom S I x + g.toAdicPointHom S I x).val =
       x.eval (MvPowerSeries.subst ![f.toPowerSeries, g.toPowerSeries] G.toPowerSeries) := by
   let _ : WithIdeal S := ⟨I.map (algebraMap R S)⟩
-  have := (AdicPoint.completeSpace_and_t2Space I S).1
-  have := (AdicPoint.completeSpace_and_t2Space I S).2
+  have hS : IsAdic (I.map (algebraMap R S)) := WithIdeal.isAdic S
+  obtain ⟨_, _⟩ := hS.isAdicComplete_iff_completeSpace_and_t2Space.mp ‹_›
   let _ : UniformSpace R := ⊥
   have : ContinuousSMul R S := DiscreteTopology.instContinuousSMul R S
-  let e := AdicPoint.toTopNilpotentPoint (F := F) (AdicPoint.isAdic_map I S)
-  let e' := AdicPoint.toTopNilpotentPoint (F := G) (AdicPoint.isAdic_map I S)
+  let e := AdicPoint.toTopNilpotentPoint (F := F) hS
+  let e' := AdicPoint.toTopNilpotentPoint (F := G) hS
   have h (k : FormalGroupHom F G) :
       e' (k.toAdicPointHom S I x) = k.toTopNilpotentPointHom S (e x) :=
     e'.apply_symm_apply _
-  rw [← AdicPoint.val_toTopNilpotentPoint (AdicPoint.isAdic_map I S), map_add, h, h,
+  rw [← AdicPoint.val_toTopNilpotentPoint hS, map_add, h, h,
     val_toTopNilpotentPointHom_add_toTopNilpotentPointHom]
   exact (congrFun (coe_aeval (R := R) (e x).hasEval) _).symm
 
@@ -335,8 +319,8 @@ theorem toAdicPointHom_id : (id F).toAdicPointHom S I = AddMonoidHom.id _ :=
 theorem toAdicPointHom_comp (g : FormalGroupHom G H) (f : FormalGroupHom F G) :
     (g.comp f).toAdicPointHom S I = (g.toAdicPointHom S I).comp (f.toAdicPointHom S I) := by
   let _ : WithIdeal S := ⟨I.map (algebraMap R S)⟩
-  have := (AdicPoint.completeSpace_and_t2Space I S).1
-  have := (AdicPoint.completeSpace_and_t2Space I S).2
+  have hS : IsAdic (I.map (algebraMap R S)) := WithIdeal.isAdic S
+  obtain ⟨_, _⟩ := hS.isAdicComplete_iff_completeSpace_and_t2Space.mp ‹_›
   ext x
   simp [toAdicPointHom]
 

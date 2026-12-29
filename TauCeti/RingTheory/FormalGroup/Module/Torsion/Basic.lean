@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.FormalGroup.Hom.Kernel
 public import TauCeti.RingTheory.FormalGroup.Module.Height.Basic
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.Charpoly
-import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # The coordinate rings of torsion of a formal module
@@ -34,9 +33,11 @@ maps of the corresponding maps of torsion:
   above. For `f = [b]` this is the action of `b` on `F[a]`.
 
 The Hopf algebra structure, with comultiplication `X ↦ F(X ⊗ 1, 1 ⊗ X)`, is constructed in
-`TauCeti.RingTheory.FormalGroup.Hom.Kernel` for the kernel of any isogeny of formal group laws, and
-the maps above are homomorphisms of Hopf algebras by
-`TauCeti.RingTheory.FormalGroup.Module.Torsion.Hopf`.
+`TauCeti.RingTheory.FormalGroup.Hom.Kernel` for the kernel of any isogeny of formal group laws over
+a complete local ring. So when `R` is a complete local ring, `ρ.TorsionAlgebra a` is a Hopf algebra
+for every `a` such that `[a]` is an isogeny, and the maps above between two such torsion algebras
+are homomorphisms of Hopf algebras (`TauCeti.RingTheory.FormalGroup.Module.Torsion.Hopf`). For
+general `R` and `a` the maps above are only homomorphisms of algebras.
 
 Now let `O` be a discrete valuation ring with uniformizer `π` and residue field of cardinality
 `q`, and `R` a local `O`-algebra. If `ρ` has finite height `h`, the reduction of `[π ^ m]` modulo
@@ -207,16 +208,6 @@ section Height
 
 variable [IsDomain O] [IsDiscreteValuationRing O] [IsLocalRing R] {π : O} {h : ℕ}
   [IsAdicComplete (maximalIdeal R) R]
-
-omit [IsAdicComplete (maximalIdeal R) R] in
-/-- If a formal module over a local algebra of a discrete valuation ring has finite height, then
-every nonzero scalar acts by an isogeny. -/
-theorem isIsogeny_act (hρ : ρ.height ≠ ⊤) {a : O}
-    (ha : a ≠ 0) : (ρ.act a).IsIsogeny := by
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible O
-  obtain ⟨n, hn⟩ := IsDiscreteValuationRing.associated_pow_irreducible ha hπ
-  refine (FormalGroupHom.isIsogeny_iff _).mpr fun h ↦ ρ.map_residue_act_pow_ne_zero hπ hρ n ?_
-  exact zero_dvd_iff.mp (h ▸ map_dvd _ (ρ.act_dvd_act_of_dvd hn.dvd))
 
 /-- At finite height, the `π ^ m`-torsion algebra is a free module over the complete local
 ring `R`. -/
