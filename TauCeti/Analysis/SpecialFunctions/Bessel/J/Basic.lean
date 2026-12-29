@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.MeasureTheory.Integral.PolarCoord
 
@@ -221,13 +223,12 @@ theorem sqrt_mul_besselJ_two_div_mul_rpow {m x : ℝ} (hx : 0 < x) (ν : ℂ) :
     push_cast
     ring
   have hsq : ((x ^ (m / 2) * m⁻¹ : ℝ) : ℂ) ^ 2 = ((x ^ m / m ^ 2 : ℝ) : ℂ) := by
-    rw [← ofReal_pow, mul_pow, ← Real.rpow_natCast (x ^ (m / 2)), ← Real.rpow_mul hx.le,
-      show m / 2 * ((2 : ℕ) : ℝ) = m by push_cast; ring, inv_pow, div_eq_mul_inv]
+    rw [← ofReal_pow, mul_pow, Real.rpow_div_two_sq hx.le m, inv_pow, div_eq_mul_inv]
   rw [besselJ_def]
   beta_reduce
   rw [h2, hsq, ofReal_mul, ofReal_mul_cpow hx0, ← cpow_mul_ofReal_nonneg hx.le,
-    Real.sqrt_eq_rpow, ofReal_cpow hx.le,
-    show (1 + m * ν) / 2 = ((1 / 2 : ℝ) : ℂ) + ((m / 2 : ℝ) : ℂ) * ν by push_cast; ring,
+    ofReal_sqrt_eq_cpow hx.le,
+    show (1 + m * ν) / 2 = (1 / 2 : ℂ) + ((m / 2 : ℝ) : ℂ) * ν by push_cast; ring,
     cpow_add _ _ (ofReal_ne_zero.mpr hx.ne')]
   ring
 

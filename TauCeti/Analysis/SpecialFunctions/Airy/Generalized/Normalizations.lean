@@ -108,7 +108,7 @@ theorem olverAiryScale_pow (n : ℕ) : olverAiryScale n ^ (n + 2) = ((n : ℝ) +
   have h : 2 / ((n : ℝ) + 2) * ((n + 2 : ℕ) : ℝ) = 2 := by
     push_cast
     field_simp
-  rw [olverAiryScale_def, ← Real.rpow_natCast, ← Real.rpow_mul (by positivity), h,
+  rw [olverAiryScale_def, ← Real.rpow_mul_natCast (by positivity), h,
     Real.rpow_two, div_pow]
   norm_num
 
