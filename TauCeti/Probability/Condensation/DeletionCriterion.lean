@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import TauCeti.Probability.Condensation.SwapDrop
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
-import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 
 /-!
