@@ -82,7 +82,8 @@ plane bundles are not oriented, `c` is determined by its charges on one normal d
 missing the other cores
 (`TauCeti.singularCohomology_iUnion_range_ext_relativeCharge_tubeNormalDisc`), and if moreover the
 cores are not path-connected, by its charges on all discs
-(`TauCeti.singularCohomology_iUnion_range_ext_relativeCharge`).
+(`TauCeti.singularCohomology_iUnion_range_ext_relativeCharge`). Both reduce to a single core
+(`TauCeti.singularCohomology_iUnion_ext_relativeCharge`).
 
 **Closed disc bundles.** Let `ρ i` be fibre gauges on the `N i` (`TauCeti.IsFiberGauge`), whose
 closed disc bundles `Φ i {ρ i ≤ 1}` are closed, the image of each tube missing the closed disc
@@ -648,24 +649,15 @@ theorem singularCohomology_iUnion_range_ext_relativeCharge_tubeNormalDisc [Finit
       relativeCharge c₂ ((Φ i).tubeNormalDisc (x i) (φ i))
         (isCompact_preimage_tubeNormalDisc_iUnion_range_of_disjoint (hΦ i).injective (hΦf i)
           (hd i))) :
-    c₁ = c₂ := by
-  have := Fintype.ofFinite ι
-  -- Split the classes into classes supported on the separate cores. On the normal disc of the tube
-  -- `i`, which misses the other cores, each sum only sees its `i`-th term.
-  obtain ⟨a₁, rfl⟩ := TopCat.exists_eq_sum_singularCohomologyComplRestrict_of_pairwise_disjoint hf
-    hdf c₁
-  obtain ⟨a₂, rfl⟩ := TopCat.exists_eq_sum_singularCohomologyComplRestrict_of_pairwise_disjoint hf
-    hdf c₂
-  refine Finset.sum_congr rfl fun i _ ↦ congrArg _ <|
-    singularCohomology_ext_relativeCharge_tubeNormalDisc_of_pathConnectedSpace (hΦ i) (hΦf i)
-      (hf i) (x i) (φ i) ?_
-  have hdi : ∀ j ≠ i, ∀ z, (Φ i).tubeNormalDisc (x i) (φ i) z ∉ range (f j) := fun j hji z hz ↦
-    (hd i j hji).ne_of_mem (mem_range_self _) hz rfl
-  have hσ := isCompact_preimage_tubeNormalDisc_iUnion_range_of_disjoint (hΦ i).injective (hΦf i)
-    (hd i)
-  rw [← relativeCharge_sum_singularCohomologyComplRestrict a₁ hdi _ hσ,
-    ← relativeCharge_sum_singularCohomologyComplRestrict a₂ hdi _ hσ]
-  exact hc i
+    c₁ = c₂ :=
+  -- Each core carries a single disc, which determines the classes on that core.
+  singularCohomology_iUnion_ext_relativeCharge hf hdf (T := fun _ ↦ Unit)
+    (σ := fun i _ ↦ (Φ i).tubeNormalDisc (x i) (φ i))
+    (fun i _ j hji _ hz ↦ (hd i j hji).ne_of_mem (mem_range_self _) hz rfl)
+    (fun i _ ↦ isCompact_preimage_tubeNormalDisc_range (hΦ i).injective (hΦf i) (x i) (φ i))
+    (fun i _ _ ha ↦ singularCohomology_ext_relativeCharge_tubeNormalDisc_of_pathConnectedSpace
+      (hΦ i) (hΦf i) (hf i) (x i) (φ i) (ha ()))
+    fun i _ _ ↦ hc i
 
 omit [∀ i x, IsTopologicalAddGroup (N i x)] [∀ i x, ContinuousSMul ℝ (N i x)]
   [∀ i, PathConnectedSpace (S i)] [Fintype ι] in
@@ -680,24 +672,16 @@ theorem singularCohomology_iUnion_range_ext_relativeCharge [Finite ι]
       (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2}
     (hc : ∀ (σ : C(𝔻, Y)) (hσ : IsCompact (σ ⁻¹' ⋃ i, range (f i))),
       relativeCharge c₁ σ hσ = relativeCharge c₂ σ hσ) : c₁ = c₂ := by
-  have := Fintype.ofFinite ι
-  -- Every fibre has a frame whose normal disc misses the other cores.
+  -- Every fibre has a frame whose normal disc misses the other cores; these discs determine the
+  -- classes on each core.
   choose φ hd using fun (i : ι) (y : S i) ↦
     exists_disjoint_range_tubeNormalDisc (Φ := Φ) (hΦf i) hf hdf y
-  -- Split the classes into classes supported on the separate cores, and compare these on the discs.
-  obtain ⟨a₁, rfl⟩ := TopCat.exists_eq_sum_singularCohomologyComplRestrict_of_pairwise_disjoint hf
-    hdf c₁
-  obtain ⟨a₂, rfl⟩ := TopCat.exists_eq_sum_singularCohomologyComplRestrict_of_pairwise_disjoint hf
-    hdf c₂
-  refine Finset.sum_congr rfl fun i _ ↦ congrArg _ <|
-    singularCohomology_ext_relativeCharge_tubeNormalDisc (hΦ i) (hΦf i) (hf i) (φ i) fun y ↦ ?_
-  have hdy : ∀ j ≠ i, ∀ z, (Φ i).tubeNormalDisc y (φ i y) z ∉ range (f j) := fun j hji z hz ↦
-    (hd i y j hji).ne_of_mem (mem_range_self _) hz rfl
-  have hσ := isCompact_preimage_tubeNormalDisc_iUnion_range_of_disjoint (hΦ i).injective (hΦf i)
-    (hd i y)
-  rw [← relativeCharge_sum_singularCohomologyComplRestrict a₁ hdy _ hσ,
-    ← relativeCharge_sum_singularCohomologyComplRestrict a₂ hdy _ hσ]
-  exact hc _ hσ
+  exact singularCohomology_iUnion_ext_relativeCharge hf hdf
+    (σ := fun i y ↦ (Φ i).tubeNormalDisc y (φ i y))
+    (fun i y j hji _ hz ↦ (hd i y j hji).ne_of_mem (mem_range_self _) hz rfl)
+    (fun i y ↦ isCompact_preimage_tubeNormalDisc_range (hΦ i).injective (hΦf i) y (φ i y))
+    (fun i _ _ ↦ singularCohomology_ext_relativeCharge_tubeNormalDisc (hΦ i) (hΦf i) (hf i) (φ i))
+    fun _ _ ↦ hc _
 
 /-- **The absolute class of a relative class on disjoint cores.** Let `Φ i` be finitely many tubes
 with closed, pairwise disjoint, path-connected cores `f i (S i)` on oriented plane bundles `N i`;

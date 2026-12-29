@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicTopology.Cohomology.Kronecker
 public import TauCeti.AlgebraicTopology.Cohomology.LocalEvaluation
 public import TauCeti.Analysis.Complex.UnitDisc.Retraction
 public import TauCeti.Geometry.Symplectic.Manifold.SectionZeroCharge
+import TauCeti.AlgebraicTopology.Cohomology.MayerVietoris.Disjoint
+import TauCeti.Data.Set.Lattice
 
 /-!
 # Charges of discs from a relative cohomology class
@@ -63,7 +65,10 @@ is a Thom class.
 (`ContinuousMap.localHomologyRestriction_relativeDiscClass`), so a class over `Z` and its image
 over `Z'` give the same charges (`TauCeti.relativeCharge_singularCohomologyMap_ofSubsetMap`). Hence
 the sum of the assignments of classes over closed sets `Zs i` is given by the sum of their images
-over `⋃ i, Zs i` (`TauCeti.PositiveCohomologyAssignment.charge_sum_ofRelativeClass`).
+over `⋃ i, Zs i` (`TauCeti.PositiveCohomologyAssignment.charge_sum_ofRelativeClass`). For
+finitely many closed, pairwise disjoint sets `Z i`, a class over `⋃ i, Z i` is determined by its
+charges on discs each meeting only one `Z i`, as soon as these discs determine the classes over
+that `Z i` (`TauCeti.singularCohomology_iUnion_ext_relativeCharge`).
 
 **Sections of line bundles.** For a continuous map `α` to the total space of a complex line bundle,
 such as a section, with zero set `Z`, the zero charges of discs (`ContinuousMap.sectionZeroCharge`)
@@ -495,6 +500,38 @@ theorem relativeCharge_sum_singularCohomologyComplRestrict {ι : Type*} [Fintype
       relativeCharge_singularCohomologyMap_ofSubsetMap_eq_zero (c j) (subset_iUnion Z j)
         (hσ j hji) h'
   · exact fun hi ↦ (hi (Finset.mem_univ i)).elim
+
+open Function in
+/-- **Classes on disjoint sets are determined set by set.** Let `Z i` be finitely many closed,
+pairwise disjoint sets, and for each `i` let `σ i t` be discs missing every `Z j` with `j ≠ i`
+whose charges determine the classes of `H²(Y, Y ∖ Z i; ℤ)`. Two classes of
+`H²(Y, Y ∖ ⋃ i, Z i; ℤ)` with the same charges on all the discs `σ i t` are equal. -/
+theorem singularCohomology_iUnion_ext_relativeCharge {ι : Type*} [Finite ι] {Z : ι → Set Y}
+    (hZ : ∀ i, IsClosed (Z i)) (hdZ : Pairwise (Disjoint on Z)) {T : ι → Type*}
+    {σ : ∀ i, T i → C(𝔻, Y)} (hσ : ∀ i t, ∀ j ≠ i, ∀ z, σ i t z ∉ Z j)
+    (hσZ : ∀ i t, IsCompact (σ i t ⁻¹' Z i))
+    (hext : ∀ i (a₁ a₂ : (TopPair.ofSubset ((Z i)ᶜ : Set (TopCat.of Y))).singularCohomology
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2),
+      (∀ t, relativeCharge a₁ (σ i t) (hσZ i t) = relativeCharge a₂ (σ i t) (hσZ i t)) → a₁ = a₂)
+    {c₁ c₂ : (TopPair.ofSubset ((⋃ i, Z i)ᶜ : Set (TopCat.of Y))).singularCohomology
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2}
+    (hc : ∀ i t (h : IsCompact (σ i t ⁻¹' ⋃ j, Z j)),
+      relativeCharge c₁ (σ i t) h = relativeCharge c₂ (σ i t) h) :
+    c₁ = c₂ := by
+  have := Fintype.ofFinite ι
+  -- Split the classes into classes supported on the separate sets. On a disc `σ i t`, which misses
+  -- the other sets, each sum only sees its `i`-th term.
+  obtain ⟨a₁, rfl⟩ :=
+    TopCat.exists_eq_sum_singularCohomologyComplRestrict_of_pairwise_disjoint hZ hdZ c₁
+  obtain ⟨a₂, rfl⟩ :=
+    TopCat.exists_eq_sum_singularCohomologyComplRestrict_of_pairwise_disjoint hZ hdZ c₂
+  refine Finset.sum_congr rfl fun i _ ↦ congrArg _ <| hext i _ _ fun t ↦ ?_
+  have h : IsCompact (σ i t ⁻¹' ⋃ j, Z j) := by
+    rw [preimage_iUnion_eq_of_ne _ (hσ i t)]
+    exact hσZ i t
+  rw [← relativeCharge_sum_singularCohomologyComplRestrict a₁ (hσ i t) _ h,
+    ← relativeCharge_sum_singularCohomologyComplRestrict a₂ (hσ i t) _ h]
+  exact hc i t h
 
 /-- **The charge of the unit disc in `ℂ`.** The charge of the inclusion `𝔻 ↪ ℂ` along the origin,
 for a class `β ∈ H²(ℂ, ℂ ∖ {0}; ℤ)`, is the pairing of `β` with the local orientation of `ℂ` at
