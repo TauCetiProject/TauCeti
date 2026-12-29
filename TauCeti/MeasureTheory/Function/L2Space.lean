@@ -20,7 +20,6 @@ import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.DenseSpan
 import TauCeti.MeasureTheory.Function.Lp.Indicator
-import TauCeti.MeasureTheory.Function.Lp.Integral.L2NormSq
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -137,14 +136,6 @@ theorem MemLp.integral_add_sq {f g : α → ℝ} (hf : MemLp f 2 μ) (hg : MemLp
   simp_rw [add_sq', mul_assoc]
   rw [integral_add hsum (hprod.const_mul 2),
     integral_add hf.integrable_sq hg.integrable_sq, integral_const_mul]
-
-/-- Adding an orthogonal real square-integrable function cannot decrease the squared `L²`
-norm. -/
-theorem MemLp.integral_sq_le_integral_add_sq_of_integral_mul_eq_zero {f g : α → ℝ}
-    (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) (h : ∫ x, f x * g x ∂μ = 0) :
-    ∫ x, f x ^ 2 ∂μ ≤ ∫ x, (f x + g x) ^ 2 ∂μ := by
-  rw [hf.integral_add_sq hg, h, mul_zero, add_zero]
-  exact le_add_of_nonneg_right (integral_nonneg fun _ ↦ sq_nonneg _)
 
 /-- The pointwise inner product of two square-integrable functions is integrable. -/
 theorem MemLp.integrable_inner {f g : α → E} (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
@@ -753,19 +744,37 @@ theorem integral_mul_le_norm_toLp_two (a : C(X, ℝ)) (μ : Measure X)
 
 end ContinuousMap
 
+open MeasureTheory
+
+open scoped InnerProductSpace
+
+/-- Adding an orthogonal square-integrable function cannot decrease the squared `L²` norm. -/
+theorem MeasureTheory.MemLp.integral_norm_sq_le_integral_norm_add_sq_of_integral_inner_eq_zero
+    {X E 𝕜 : Type*} [MeasurableSpace X] {μ : Measure X} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {f g : X → E}
+    (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) (h : ∫ x, ⟪f x, g x⟫_𝕜 ∂μ = 0) :
+    ∫ x, ‖f x‖ ^ 2 ∂μ ≤ ∫ x, ‖f x + g x‖ ^ 2 ∂μ := by
+  have ho : ⟪hf.toLp f, hg.toLp g⟫_𝕜 = 0 :=
+    (L2.toLp_inner_of_ae_eq hf hg.coeFn_toLp).trans h
+  change _ ≤ ∫ x, ‖(f + g) x‖ ^ 2 ∂μ
+  rw [← Lp.norm_sq_eq_integral_of_ae_eq hf.coeFn_toLp,
+    ← Lp.norm_sq_eq_integral_of_ae_eq (hf.add hg).coeFn_toLp, MemLp.toLp_add hf hg,
+    sq, sq, norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ ho]
+  exact le_add_of_nonneg_right (mul_self_nonneg _)
+
 open Real in
-/-- Parseval's identity for a real `L²` basis represented by `φ i / √(c i)`, expressed
-in terms of the integrals against the unnormalized functions `φ i`. -/
-theorem HilbertBasis.hasSum_sq_integral_mul {ι X : Type*} [MeasurableSpace X] {μ : Measure X}
-    (b : HilbertBasis ι ℝ (Lp ℝ 2 μ)) {φ : ι → X → ℝ} {c : ι → ℝ} (hc : ∀ i, 0 ≤ c i)
-    (hb : ∀ i, ⇑(b i) =ᵐ[μ] fun x ↦ φ i x / √(c i)) {g : X → ℝ} (hg : MemLp g 2 μ) :
-    HasSum (fun i ↦ (∫ x, g x * φ i x ∂μ) ^ 2 / c i) (∫ x, g x ^ 2 ∂μ) := by
+/-- Parseval's identity for an `L²` basis represented by `φ i / √(c i)`, expressed
+using the unnormalized functions `φ i`. -/
+theorem HilbertBasis.hasSum_norm_integral_inner_sq {ι X 𝕜 E : Type*} [MeasurableSpace X]
+    {μ : Measure X} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+    (b : HilbertBasis ι 𝕜 (Lp E 2 μ)) {φ : ι → X → E} {c : ι → ℝ} (hc : ∀ i, 0 ≤ c i)
+    (hb : ∀ i, ⇑(b i) =ᵐ[μ] fun x ↦ (algebraMap ℝ 𝕜 (√(c i)))⁻¹ • φ i x)
+    {g : X → E} (hg : MemLp g 2 μ) :
+    HasSum (fun i ↦ ‖∫ x, ⟪g x, φ i x⟫_𝕜 ∂μ‖ ^ 2 / c i) (∫ x, ‖g x‖ ^ 2 ∂μ) := by
   have h := b.hasSum_norm_inner_sq (hg.toLp g)
-  rw [L2.norm_sq_eq_integral_sq_of_ae_eq hg.coeFn_toLp] at h
+  rw [Lp.norm_sq_eq_integral_of_ae_eq hg.coeFn_toLp] at h
   refine h.congr_fun fun n ↦ ?_
-  have hn := hc n
-  have : inner ℝ (b n) (hg.toLp g) =
-      (∫ x, g x * φ n x ∂μ) / √(c n) := by
-    rw [real_inner_comm, L2.toLp_inner_of_ae_eq hg (hb n), ← integral_div]
-    simp [← mul_div_assoc, mul_comm]
-  rw [this, norm_eq_abs, sq_abs, div_pow, sq_sqrt hn]
+  rw [norm_inner_symm, L2.toLp_inner_of_ae_eq hg (hb n)]
+  simp_rw [inner_smul_right, integral_const_mul, norm_mul, norm_inv,
+    RCLike.algebraMap_eq_ofReal, RCLike.norm_ofReal, mul_pow, inv_pow, sq_abs,
+    sq_sqrt (hc n), div_eq_inv_mul]

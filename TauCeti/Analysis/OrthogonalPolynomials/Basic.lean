@@ -210,7 +210,7 @@ theorem pairing_sum_right {ι : Type*} (s : Finset ι) (p : ℝ[X]) (f : ι → 
   rw [pairing_comm, pairing_sum_left hint]
   exact Finset.sum_congr rfl fun i _ => pairing_comm μ _ _
 
-/-- With finite moments, a polynomial orthogonal to every member of a family of polynomials is
+/-- A square-integrable polynomial orthogonal to every member of a family of polynomials is
 orthogonal to their span. -/
 theorem pairing_eq_zero_of_mem_span {ι : Type*} {f : ι → ℝ[X]} {s : Set ι} {r : ℝ[X]}
     (hq : ∀ i ∈ s, pairing μ q (f i) = 0) (hr : r ∈ Submodule.span ℝ (f '' s)) :
@@ -240,32 +240,37 @@ theorem pairing_nodal_eq_zero (hfin : μ.support.Finite) (q : ℝ[X]) :
   pairing_eq_zero_of_forall_mem_support
     (fun _ hx => Lagrange.eval_nodal_at_node (v := id) (hfin.mem_toFinset.2 hx)) q
 
-/-- **Degeneracy of the pairing.** With finite moments, `⟨q, q⟩ = 0` exactly when `q` vanishes on
-the support of `μ`. -/
+omit hint
+
+variable (hsq : Integrable (fun x ↦ q.eval x * q.eval x) μ)
+include hsq
+
+/-- **Degeneracy of the pairing.** For square-integrable `q`, `⟨q, q⟩ = 0` exactly when `q` vanishes
+on the support of `μ`. -/
 theorem pairing_self_eq_zero_iff : pairing μ q q = 0 ↔ ∀ x ∈ μ.support, q.eval x = 0 := by
   rw [pairing_def, integral_eq_zero_iff_of_nonneg (fun _ => mul_self_nonneg _)
-    (integrable_eval_mul_eval hint q q),
+    hsq,
     Measure.ae_eq_iff_eqOn_support μ (f := fun x => q.eval x * q.eval x) (by fun_prop)
       continuous_zero]
   simp [Set.EqOn]
 
-/-- With finite moments, a polynomial `q` with `⟨q, q⟩ = 0` vanishes `μ`-almost everywhere, so
+/-- A square-integrable polynomial `q` with `⟨q, q⟩ = 0` vanishes `μ`-almost everywhere, so
 `∫ f q dμ = 0` for every function `f`. -/
 theorem integral_mul_eval_eq_zero_of_pairing_self_eq_zero
     (h : pairing μ q q = 0) (f : ℝ → ℝ) :
     ∫ x, f x * q.eval x ∂μ = 0 := by
   refine integral_eq_zero_of_ae ?_
   filter_upwards [Measure.support_mem_ae] with x hx
-  simp [(pairing_self_eq_zero_iff hint).1 h x hx]
+  simp [(pairing_self_eq_zero_iff hsq).1 h x hx]
 
-/-- **Positivity of the pairing.** For finite moments, `⟨q, q⟩ > 0` for every nonzero `q` whose
-degree is less than the number of points of the support of `μ`. -/
+/-- **Positivity of the pairing.** For nonzero square-integrable `q` with
+degree less than the number of support points of `μ`, we have `⟨q, q⟩ > 0`. -/
 theorem pairing_self_pos_of_natDegree_lt (hq : q ≠ 0)
     (hdeg : (q.natDegree : ℕ∞) < μ.support.encard) : 0 < pairing μ q q := by
   refine (pairing_self_nonneg μ q).lt_of_ne fun h => hdeg.not_ge ?_
   have hsub : μ.support ⊆ (q.roots.toFinset : Set ℝ) := fun x hx => by
     simpa [Multiset.mem_toFinset, mem_roots hq] using
-      (pairing_self_eq_zero_iff hint).1 h.symm x hx
+      (pairing_self_eq_zero_iff hsq).1 h.symm x hx
   calc μ.support.encard ≤ (q.roots.toFinset : Set ℝ).encard := Set.encard_le_encard hsub
     _ = q.roots.toFinset.card := Set.encard_coe_eq_coe_finsetCard _
     _ ≤ q.natDegree := by
@@ -307,7 +312,8 @@ theorem integrable_eval_mul_eval (p q : ℝ[X]) :
 /-- **Positive definiteness.** For an orthogonality measure, `⟨q, q⟩ > 0` for every nonzero
 polynomial `q`. -/
 theorem pairing_self_pos (hq : q ≠ 0) : 0 < pairing μ q q :=
-  pairing_self_pos_of_natDegree_lt hμ.integrable_pow hq (by simp [hμ.encard_support])
+  pairing_self_pos_of_natDegree_lt (hμ.integrable_eval_mul_eval _ _) hq
+    (by simp [hμ.encard_support])
 
 end IsOrthogonalityMeasure
 
@@ -430,7 +436,8 @@ include hint
 points of the support. -/
 theorem pairing_monic_self_pos {k : ℕ} (hk : (k : ℕ∞) < μ.support.encard) :
     0 < pairing μ (monic μ k) (monic μ k) :=
-  pairing_self_pos_of_natDegree_lt hint (monic_ne_zero μ k) (by rwa [natDegree_monic])
+  pairing_self_pos_of_natDegree_lt (integrable_eval_mul_eval hint _ _)
+    (monic_ne_zero μ k) (by rwa [natDegree_monic])
 
 /-- The monic orthogonal polynomials are pairwise orthogonal: `⟨monic μ n, monic μ m⟩ = 0` for
 `m < n`. (If `⟨monic μ m, monic μ m⟩ = 0`, then `monic μ m` vanishes on the support.) -/
@@ -447,7 +454,8 @@ theorem pairing_monic_monic_eq_zero {m n : ℕ} (hmn : m < n) :
       · exact ih k k.isLt hk
     by_cases h0 : pairing μ (monic μ m) (monic μ m) = 0
     · rw [pairing_comm]
-      exact pairing_eq_zero_of_forall_mem_support ((pairing_self_eq_zero_iff hint).1 h0) _
+      exact pairing_eq_zero_of_forall_mem_support
+        ((pairing_self_eq_zero_iff (integrable_eval_mul_eval hint _ _)).1 h0) _
     have hpos := (pairing_self_nonneg μ (monic μ m)).lt_of_ne' h0
     rw [monic_def, pairing_sub_left hint, pairing_sum_left hint,
       Finset.sum_eq_single ⟨m, hmn⟩ (fun k _ hk => by
@@ -483,7 +491,8 @@ theorem eq_monic {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard) (hp : p.Mon
       (by rw [degree_monic, degree_eq_natDegree hp.ne_zero, hdeg]) hp.ne_zero
       (by rw [hp.leadingCoeff, (monic_monic μ n).leadingCoeff]))
     rwa [hdeg] at this
-  have hpos := pairing_self_pos_of_natDegree_lt hint hr ((Nat.cast_lt.2 hlt).trans_le hn)
+  have hpos := pairing_self_pos_of_natDegree_lt (integrable_eval_mul_eval hint _ _) hr
+    ((Nat.cast_lt.2 hlt).trans_le hn)
   rw [pairing_sub_left hint, horth _ hlt, pairing_monic_eq_zero hint hlt, sub_zero] at hpos
   exact hpos.ne rfl
 

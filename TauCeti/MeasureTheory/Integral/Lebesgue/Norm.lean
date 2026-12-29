@@ -40,7 +40,8 @@ open scoped ENNReal
 
 variable {α E : Type*} [MeasurableSpace α] {μ : Measure α}
 
-/-- The lower square energy of a sum is at most twice the sum of the energies. -/
+/-- If the first squared norm is a.e. measurable, the lower square energy of a sum
+ is at most twice the sum of the energies. -/
 theorem lintegral_enorm_add_sq_le_two_mul [TopologicalSpace E] [ESeminormedAddMonoid E]
     {f g : α → E} (hf : AEMeasurable (fun x ↦ ‖f x‖ₑ ^ 2) μ) :
     ∫⁻ x, ‖f x + g x‖ₑ ^ 2 ∂μ ≤

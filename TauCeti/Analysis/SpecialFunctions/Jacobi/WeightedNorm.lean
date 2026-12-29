@@ -55,12 +55,13 @@ theorem weightedNormSq_congr_of_eqOn [ENorm E] {g h : ℝ → E} (H : EqOn g h (
     weightedNormSq α β (0 : ℝ → E) = 0 := by
   simp [weightedNormSq]
 
-/-- The squared weighted norm of an a.e. strongly measurable function vanishes exactly
+/-- The squared weighted norm of a function with a.e. measurable norm vanishes
+exactly
 when the function vanishes almost everywhere for the Jacobi measure. -/
 theorem weightedNormSq_eq_zero_iff [TopologicalSpace E] [ENormedAddMonoid E] {g : ℝ → E}
-    (hg : AEStronglyMeasurable g (jacobiMeasure α β)) :
+    (hg : AEMeasurable (fun x ↦ ‖g x‖ₑ) (jacobiMeasure α β)) :
     weightedNormSq α β g = 0 ↔ g =ᵐ[jacobiMeasure α β] 0 := by
-  rw [weightedNormSq, lintegral_eq_zero_iff' (hg.eNorm.pow_const 2)]
+  rw [weightedNormSq, lintegral_eq_zero_iff' (hg.pow_const 2)]
   simp [Filter.EventuallyEq]
 
 /-- Negation preserves the squared weighted norm. -/
@@ -80,11 +81,19 @@ theorem weightedNormSq_const_smul {𝕜 : Type*} [NNNorm 𝕜] [ENorm E] [SMul �
   simp only [weightedNormSq, Pi.smul_apply, eNorm_smul, mul_pow]
   exact lintegral_const_mul' _ _ (by finiteness)
 
-/-- The squared weighted norm of a sum is at most twice the sum of the squared norms. -/
+/-- If the first extended norm is a.e. measurable, the squared weighted norm of a sum
+ is at most twice the sum of the squared norms. -/
 theorem weightedNormSq_add_le [TopologicalSpace E] [ESeminormedAddMonoid E] {g : ℝ → E}
-    (hg : AEStronglyMeasurable g (jacobiMeasure α β)) (h : ℝ → E) :
+    (hg : AEMeasurable (fun x ↦ ‖g x‖ₑ) (jacobiMeasure α β)) (h : ℝ → E) :
     weightedNormSq α β (g + h) ≤ 2 * (weightedNormSq α β g + weightedNormSq α β h) :=
-  lintegral_enorm_add_sq_le_two_mul (f := g) (g := h) (hg.eNorm.pow_const 2)
+  lintegral_enorm_add_sq_le_two_mul (f := g) (g := h) (hg.pow_const 2)
+
+/-- The squared weighted norm agrees with the square of the standard `L²` seminorm. -/
+theorem weightedNormSq_eq_eLpNorm_sq [TopologicalSpace E] [ENorm E] {g : ℝ → E}
+    (hg : AEStronglyMeasurable g (jacobiMeasure α β)) :
+    weightedNormSq α β g = eLpNorm g 2 (jacobiMeasure α β) ^ 2 := by
+  simpa [weightedNormSq, ENNReal.rpow_two] using
+    (eLpNorm_nnreal_pow_eq_lintegral two_ne_zero hg).symm
 
 /-- For a square integrable function the squared weighted norm is the integral of `‖g‖²`. -/
 theorem weightedNormSq_eq_ofReal_integral [SeminormedAddGroup E] {g : ℝ → E}

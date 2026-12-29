@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
+import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 import Mathlib.Tactic.Module
 
 /-!
@@ -219,9 +220,8 @@ variable {𝕜 F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] 
 /-- The derivative of the `r`-th iterated derivative of a `C^n` function, `r < n`, is its
 `(r + 1)`-th iterated derivative. -/
 theorem ContDiff.hasDerivAt_iteratedDeriv {f : 𝕜 → F} {n : ℕ∞ω} {r : ℕ} (hf : ContDiff 𝕜 n f)
-    (hr : r < n) (x : 𝕜) : HasDerivAt (iteratedDeriv r f) (iteratedDeriv (r + 1) f x) x := by
-  rw [iteratedDeriv_succ]
-  exact (hf.differentiable_iteratedDeriv r hr x).hasDerivAt
+    (hr : r < n) (x : 𝕜) : HasDerivAt (iteratedDeriv r f) (iteratedDeriv (r + 1) f x) x :=
+  hf.contDiffAt.hasDerivAt_iteratedDeriv hr
 
 /-- The `i`-th iterated derivative of a `C^n` function is `C^m` when `m + i ≤ n`. -/
 theorem ContDiff.iteratedDeriv_right {f : 𝕜 → F} {n m : ℕ∞ω} {i : ℕ} (hf : ContDiff 𝕜 n f)

@@ -135,7 +135,8 @@ theorem normSq_monic_eq_zero_of_le
     (hkn : k ≤ n) : normSq μ (monic μ) n = 0 := by
   rcases hkn.eq_or_lt with rfl | hlt
   · exact hk
-  have hvan := (pairing_self_eq_zero_iff hint).1 ((normSq_def μ (monic μ) k).symm.trans hk)
+  have hvan := (pairing_self_eq_zero_iff (integrable_eval_mul_eval hint _ _)).1
+    ((normSq_def μ (monic μ) k).symm.trans hk)
   have hdeg : (monic μ n - X ^ (n - k) * monic μ k).natDegree < n := by
     refine IsMonicOfDegree.natDegree_sub_lt (by omega) ⟨natDegree_monic μ n, monic_monic μ n⟩ ?_
     simpa [Nat.sub_add_cancel hkn] using
@@ -171,7 +172,7 @@ theorem orthonormal_zero (μ : Measure ℝ) :
 than the number of points of the support of `μ` has positive squared norm `h_n > 0`. -/
 theorem normSq_pos_of_natDegree_lt (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ) {n : ℕ}
     (hn : p n ≠ 0) (hdeg : ((p n).natDegree : ℕ∞) < μ.support.encard) : 0 < normSq μ p n :=
-  pairing_self_pos_of_natDegree_lt hint hn hdeg
+  pairing_self_pos_of_natDegree_lt (integrable_eval_mul_eval hint _ _) hn hdeg
 
 /-- For an orthogonality measure, every nonzero member of a sequence of polynomials has positive
 squared norm `h_n > 0`. -/
@@ -318,7 +319,7 @@ theorem eq_sum_pairing_of_natDegree_lt (hint : ∀ n : ℕ, Integrable (fun x : 
   -- `r` has degree at most `deg q`, which is less than the number of points of the support
   rw [hp.span_image_Iio, mem_degreeLT] at hmem
   have hdeg : r.natDegree < q.natDegree + 1 := (natDegree_lt_iff_degree_lt hr).2 hmem
-  exact (pairing_self_pos_of_natDegree_lt hint hr
+  exact (pairing_self_pos_of_natDegree_lt (integrable_eval_mul_eval hint _ _) hr
     ((Nat.cast_le.2 (Nat.lt_succ_iff.1 hdeg)).trans_lt hq)).ne' hrr
 
 /-- **Finite orthogonal expansion.** For an orthogonality measure and an orthogonal system `p`,

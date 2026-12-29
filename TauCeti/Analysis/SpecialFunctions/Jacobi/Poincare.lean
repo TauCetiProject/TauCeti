@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.Analysis.SpecialFunctions.Jacobi.Orthogonality
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Topology.Algebra.Polynomial
@@ -116,9 +115,7 @@ private theorem exists_sq_le_of_memLp_deriv (hα : -1 < α) (hβ : -1 < β)
     have h := ((Measure.measurePreserving_neg (volume : Measure ℝ)).integrableOn_comp_preimage
       (Homeomorph.neg ℝ).measurableEmbedding).2 hint
     have hs : (fun t : ℝ ↦ -t) ⁻¹' Ioo (-1) 1 = Ioo (-1) 1 := by
-      ext t
-      simp only [mem_preimage, mem_Ioo]
-      grind
+      simpa only [zero_sub, neg_neg] using Set.preimage_const_sub_Ioo (0 : ℝ) (-1) 1
     rw [hs] at h
     simpa only [Function.comp_def, sub_neg_eq_add, ← sub_eq_add_neg, neg_sq, mul_comm] using h
   obtain ⟨M₁, h₁⟩ := exists_sq_le_on_Ico hβ hσ hασ hτ hg hint
@@ -135,7 +132,8 @@ private theorem exists_sq_le_of_memLp_deriv (hα : -1 < α) (hβ : -1 < β)
     simpa only [neg_neg, sub_neg_eq_add, ← sub_eq_add_neg, mul_comm] using
       h₂ (-x) ⟨by linarith, by linarith [hx.1]⟩
 
-/-- **Weighted Hardy inequality, qualitative form.** If `g` is differentiable on `(-1, 1)` and its
+/-- **Weighted Hardy inequality, qualitative form.** Let `α, β > -1`.
+If `g` is differentiable on `(-1, 1)` and its
 derivative is square integrable for the Jacobi measure with parameters `α + 1` and `β + 1`, then
 `g` is square integrable for the Jacobi measure with parameters `α` and `β`. -/
 theorem memLp_two_jacobiMeasure_of_hasDerivAt (hα : -1 < α) (hβ : -1 < β)
@@ -152,8 +150,8 @@ theorem memLp_two_jacobiMeasure_of_hasDerivAt (hα : -1 < α) (hβ : -1 < β)
   rw [norm_of_nonneg (sq_nonneg _)]
   exact hM x hx
 
-/-- If `D (j + 1)` is the derivative of `D j` on `(-1, 1)` for `j < m` and `D m` is square
-integrable for the Jacobi measure with parameters `α + m`, `β + m`, then so is every `D j`
+/-- Let `α, β > -1`. If `D (j + 1)` is the derivative of `D j` on `(-1, 1)` for `j < m` and `D m`
+is square integrable for the Jacobi measure with parameters `α + m`, `β + m`, then so is every `D j`
 with `j ≤ m`, for parameters `α + j`, `β + j`. -/
 theorem memLp_two_jacobiMeasure_of_forall_hasDerivAt
     (hα : -1 < α) (hβ : -1 < β) {D : ℕ → ℝ → ℝ} {m : ℕ}
@@ -201,7 +199,9 @@ private theorem tendsto_mul_mul_eval_nhds_zero (hα : -1 < α) (hβ : -1 < β)
 
 /-- **Integration by parts for the Jacobi measures.** The integral of `g' q` with parameters
 `α + 1` and `β + 1` is the integral of `g ((α - β + (α + β + 2) x) q - (1 - x ^ 2) q')` with
-parameters `α` and `β`, for every polynomial `q`. There are no boundary terms. -/
+parameters `α` and `β`, for every polynomial `q`. There are no boundary terms.
+Here `α, β > -1` and `g'` is the derivative of `g` on `(-1, 1)`, square integrable for
+`jacobiMeasure (α + 1) (β + 1)`. -/
 theorem integral_mul_eval_jacobiMeasure_add_one_add_one (hα : -1 < α) (hβ : -1 < β)
     (hg : ∀ x ∈ Ioo (-1 : ℝ) 1, HasDerivAt g (g' x) x)
     (hg' : MemLp g' 2 (jacobiMeasure (α + 1) (β + 1))) (q : ℝ[X]) :
@@ -242,7 +242,9 @@ theorem integral_mul_eval_jacobiMeasure_add_one_add_one (hα : -1 < α) (hβ : -
   simpa only [integral_jacobiMeasure, smul_eq_mul] using h
 
 /-- Integration by parts against the derivative of a Jacobi polynomial. By the Jacobi differential
-equation the polynomial factor on the right is a multiple of the Jacobi polynomial itself. -/
+equation the polynomial factor on the right is a multiple of the Jacobi polynomial itself.
+Here `α, β > -1` and `g'` is the derivative of `g` on `(-1, 1)`, square integrable for
+`jacobiMeasure (α + 1) (β + 1)`. -/
 theorem integral_mul_eval_derivative_jacobi_jacobiMeasure (hα : -1 < α) (hβ : -1 < β)
     (hg : ∀ x ∈ Ioo (-1 : ℝ) 1, HasDerivAt g (g' x) x)
     (hg' : MemLp g' 2 (jacobiMeasure (α + 1) (β + 1))) (n : ℕ) :
@@ -261,7 +263,9 @@ theorem integral_mul_eval_derivative_jacobi_jacobiMeasure (hα : -1 < α) (hβ :
 
 /-- **Poincaré inequality for the Jacobi measures.** If `g` is orthogonal to the Jacobi polynomials
 of degree less than `n`, then `n (n + α + β + 1) ∫ g²` is at most `∫ g'²`, where the second integral
-has parameters `α + 1` and `β + 1`. There is equality for `g = Pₙ^{(α,β)}`. -/
+has parameters `α + 1` and `β + 1`. There is equality for `g = Pₙ^{(α,β)}`.
+Here `α, β > -1` and `g'` is the derivative of `g` on `(-1, 1)`, square integrable for
+`jacobiMeasure (α + 1) (β + 1)`. -/
 theorem mul_integral_sq_jacobiMeasure_le (hα : -1 < α) (hβ : -1 < β)
     (hg : ∀ x ∈ Ioo (-1 : ℝ) 1, HasDerivAt g (g' x) x)
     (hg' : MemLp g' 2 (jacobiMeasure (α + 1) (β + 1))) {n : ℕ}
@@ -278,8 +282,10 @@ theorem mul_integral_sq_jacobiMeasure_le (hα : -1 < α) (hβ : -1 < β)
     rw [pairing_def, ← integral_jacobi_mul_jacobi_jacobiMeasure hα hβ]
     exact integral_mul_eval_derivative_jacobi_jacobiMeasure hα hβ
       (fun x _ ↦ (jacobi α β j).hasDerivAt x) (hμ'.memLp_eval ENNReal.ofNat_ne_top _) k
-  refine hasSum_le_of_sum_le ((hasSum_sq_integral_mul_jacobi hα hβ
-    (memLp_two_jacobiMeasure_of_hasDerivAt hα hβ hg hg')).mul_left _) fun s ↦
+  have hsum := hasSum_norm_integral_mul_jacobi_sq hα hβ
+    (memLp_two_jacobiMeasure_of_hasDerivAt hα hβ hg hg')
+  simp only [Algebra.algebraMap_self_apply, Real.norm_eq_abs, sq_abs] at hsum
+  refine hasSum_le_of_sum_le (hsum.mul_left _) fun s ↦
     (Finset.sum_le_sum fun k _ ↦ ?_).trans (sum_normSq_mul_sq_le_integral_sq (p := p') (s := s)
       (fun i _ j _ hij ↦ (hp i j).trans (by rw [ite_eq_right hij, mul_zero])) hg')
   rw [normSq_def, hp, ite_eq_left rfl,

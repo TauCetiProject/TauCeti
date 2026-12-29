@@ -302,9 +302,8 @@ theorem integrable_eval_jacobiMeasure (hα : -1 < α) (hβ : -1 < β) (q : ℝ[X
 theorem integrable_mul_eval_jacobiMeasure {u : ℝ → ℝ}
     (hu : Integrable u (jacobiMeasure α β))
     (r : ℝ[X]) : Integrable (fun x ↦ u x * r.eval x) (jacobiMeasure α β) := by
-  obtain ⟨C, hC⟩ := (isCompact_Icc (a := (-1 : ℝ)) (b := 1)).exists_bound_of_continuousOn
-    r.continuous.continuousOn
-  exact hu.mul_bdd r.continuous.aestronglyMeasurable
-    ((ae_mem_Ioo_jacobiMeasure α β).mono fun x hx ↦ hC x (Ioo_subset_Icc_self hx))
+  rw [← Measure.restrict_eq_self_of_ae_mem (ae_mem_Ioo_jacobiMeasure α β)]
+  exact hu.integrableOn.mul_continuousOn_of_subset r.continuous.continuousOn
+    measurableSet_Ioo isCompact_Icc Ioo_subset_Icc_self
 
 end Polynomial
