@@ -10,6 +10,7 @@ public import TauCeti.Topology.VectorBundle.TensorProduct.Operations
 import TauCeti.Topology.FiberBundle.Trivial
 import TauCeti.Topology.VectorBundle.ContinuousSection.Span
 import TauCeti.Topology.VectorBundle.Smul
+import TauCeti.Topology.VectorBundle.Trivial
 
 /-!
 # Continuous sections of a tensor product of vector bundles
@@ -98,17 +99,43 @@ theorem tmul_apply (s : ContinuousSection 𝕜 F₁ E₁) (t : ContinuousSection
     tmul s t x = s x ⊗ₜ[𝕜] t x := by
   simp [tmul]
 
+/-! The fibrewise tensor product is bilinear over `C(B, 𝕜)`. -/
+
+@[simp]
+theorem zero_tmul (t : ContinuousSection 𝕜 F₂ E₂) : tmul (0 : ContinuousSection 𝕜 F₁ E₁) t = 0 :=
+  ext fun _ ↦ by simp
+
+@[simp]
+theorem tmul_zero (s : ContinuousSection 𝕜 F₁ E₁) : tmul s (0 : ContinuousSection 𝕜 F₂ E₂) = 0 :=
+  ext fun _ ↦ by simp
+
+@[simp]
+theorem add_tmul (s s' : ContinuousSection 𝕜 F₁ E₁) (t : ContinuousSection 𝕜 F₂ E₂) :
+    tmul (s + s') t = tmul s t + tmul s' t :=
+  ext fun _ ↦ by simp [TensorProduct.add_tmul]
+
+@[simp]
+theorem tmul_add (s : ContinuousSection 𝕜 F₁ E₁) (t t' : ContinuousSection 𝕜 F₂ E₂) :
+    tmul s (t + t') = tmul s t + tmul s t' :=
+  ext fun _ ↦ by simp [TensorProduct.tmul_add]
+
+@[simp]
+theorem smul_tmul (f : C(B, 𝕜)) (s : ContinuousSection 𝕜 F₁ E₁) (t : ContinuousSection 𝕜 F₂ E₂) :
+    tmul (f • s) t = f • tmul s t :=
+  ext fun _ ↦ by simp [TensorProduct.smul_tmul']
+
+@[simp]
+theorem tmul_smul (f : C(B, 𝕜)) (s : ContinuousSection 𝕜 F₁ E₁) (t : ContinuousSection 𝕜 F₂ E₂) :
+    tmul s (f • t) = f • tmul s t :=
+  ext fun _ ↦ by simp
+
 variable (𝕜 F₁ F₂ E₁ E₂) in
 /-- **The comparison map** `Γ(E₁) ⊗[C(B, 𝕜)] Γ(E₂) → Γ(E₁ ⊗ E₂)`, sending `s ⊗ₜ t` to the section
 `x ↦ s x ⊗ₜ t x`. -/
 def tensorProductMap :
     ContinuousSection 𝕜 F₁ E₁ ⊗[C(B, 𝕜)] ContinuousSection 𝕜 F₂ E₂ →ₗ[C(B, 𝕜)]
       ContinuousSection 𝕜 (ProjectiveTensor 𝕜 F₁ F₂) fun x ↦ E₁ x ⊗[𝕜] E₂ x :=
-  TensorProduct.lift <| LinearMap.mk₂ C(B, 𝕜) tmul
-    (fun _ _ _ ↦ ext fun _ ↦ by simp [TensorProduct.add_tmul])
-    (fun _ _ _ ↦ ext fun _ ↦ by simp [TensorProduct.smul_tmul'])
-    (fun _ _ _ ↦ ext fun _ ↦ by simp [TensorProduct.tmul_add])
-    (fun _ _ _ ↦ ext fun _ ↦ by simp)
+  TensorProduct.lift <| LinearMap.mk₂ C(B, 𝕜) tmul add_tmul smul_tmul tmul_add tmul_smul
 
 @[simp]
 theorem tensorProductMap_tmul (s : ContinuousSection 𝕜 F₁ E₁) (t : ContinuousSection 𝕜 F₂ E₂) :
@@ -141,8 +168,7 @@ private theorem continuous_contractLeft
   have hid : Continuous fun x ↦ TotalSpace.mk' (F₂ →L[𝕜] F₂) (E := fun x ↦ E₂ x →L[𝕜] E₂ x) x
       (.id 𝕜 (E₂ x)) := (continuous_hom_bundle_iff _).2 continuous_id
   have hφ : Continuous fun p : TotalSpace F₁ E₁ ↦ φ p.proj p.snd :=
-    (continuous_snd.comp (Trivial.isInducing_toProd B 𝕜).continuous).comp
-      ((φ.continuous.comp (FiberBundle.continuous_proj F₁ E₁)).clm_bundle_apply continuous_id)
+    continuous_hom_trivial_iff.1 φ.continuous
   simpa using hφ.smul_totalSpace (hid.comp (FiberBundle.continuous_proj F₁ E₁))
 
 end Contraction

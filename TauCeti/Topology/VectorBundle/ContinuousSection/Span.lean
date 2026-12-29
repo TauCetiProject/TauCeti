@@ -12,6 +12,7 @@ import Mathlib.Topology.VectorBundle.FiniteDimensional
 import TauCeti.Analysis.Normed.Algebra.RealField
 import TauCeti.Topology.FiberBundle.Trivial
 import TauCeti.Topology.VectorBundle.Splitting
+import TauCeti.Topology.VectorBundle.Trivial
 import TauCeti.Topology.VectorBundle.TrivialEmbedding
 
 /-!
@@ -198,23 +199,16 @@ theorem exists_sum_smul_apply_eq : ∃ (N : ℕ) (s : Fin N → ContinuousSectio
   have := VectorBundle.continuousSMul 𝕜 F E
   obtain ⟨N, j, hj, hinj⟩ := exists_continuous_injective_fin_of_compactSpace (𝕜 := 𝕜) (F := F)
     (E := E)
-  -- A fibrewise linear map to a trivial bundle, continuous on the total space, is a continuous
-  -- section of the Hom bundle.
-  have hom {G : Type _} [NormedAddCommGroup G] [NormedSpace 𝕜 G] {A : ∀ x, E x →L[𝕜] G}
-      (hA : Continuous fun p : TotalSpace F E ↦ A p.proj p.snd) :
-      Continuous fun x ↦ TotalSpace.mk' (F →L[𝕜] G) (E := fun x ↦ E x →L[𝕜] Trivial B G x) x
-        (A x) :=
-    (continuous_hom_bundle_iff _).2 <| (Trivial.isInducing_toProd B G).continuous_iff.2 <|
-      (FiberBundle.continuous_proj F E).prodMk hA
   -- The embedding `j` in the trivial bundle has a continuous retraction `t`.
-  obtain ⟨t, ht, htj⟩ := (hom hj).exists_continuous_clm_bundle_leftInverse fun x ↦ by
+  have hj' := continuous_hom_trivial_iff.2 hj
+  obtain ⟨t, ht, htj⟩ := hj'.exists_continuous_clm_bundle_leftInverse fun x ↦ by
     have := VectorBundle.finiteDimensional 𝕜 F E x
     have := FiberBundle.t2Space F E x
     exact ContinuousLinearMap.HasLeftInverse.of_injective_of_finiteDimensional (hinj x)
   -- Take the images under `t` of the standard basis, and the coordinates of `j`.
   refine ⟨N, fun i ↦ mk 𝕜 (fun x ↦ t x (Pi.single i 1)) ?_, fun i ↦
-    mk 𝕜 (fun x ↦ (ContinuousLinearMap.proj i).comp (j x)) (hom ((continuous_apply i).comp hj)),
-    fun x v ↦ ?_⟩
+    mk 𝕜 (fun x ↦ (ContinuousLinearMap.proj i).comp (j x))
+      (continuous_hom_trivial_iff.2 ((continuous_apply i).comp hj)), fun x v ↦ ?_⟩
   · have he : Continuous fun _ : B ↦ (Pi.single i 1 : Fin N → 𝕜) := continuous_const
     exact ht.clm_bundle_apply (Trivial.continuous_section_iff.2 he)
   · calc _ = t x (∑ i, j x v i • Pi.single i 1) := by simp [map_sum, map_smul]

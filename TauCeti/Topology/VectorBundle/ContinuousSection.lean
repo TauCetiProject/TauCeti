@@ -50,8 +50,9 @@ each orbit is continuous since the base is compact.
 
 ## Main definitions
 
-* `TauCeti.ContinuousSection 𝕜 F E`: the continuous sections of `E`, a `𝕜`-module, normed by the
-  sup norm over a compact base.
+* `TauCeti.ContinuousSection 𝕜 F E`: the continuous sections of `E`, a `𝕜`-module. When the fibres
+  are normed spaces with continuous fibre norm and the base is compact, it is normed by the sup
+  norm.
 * `TauCeti.ContinuousSection.toSubmodule`: the identification with
   `TauCeti.VectorBundle.continuousSectionsSubmodule`.
 * The `C(B, 𝕜)`-module structure on `TauCeti.ContinuousSection 𝕜 F E`, by pointwise
@@ -119,8 +120,9 @@ variable {𝕜 B F : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpace B] 
 variable (𝕜 F E) in
 /-- The **continuous sections** of a vector bundle `E → B` with model fibre `F`: the sections
 `s : Π x, E x` for which `x ↦ (x, s x)` is continuous into the total space. They form a `𝕜`-module,
-the carrier of `TauCeti.VectorBundle.continuousSectionsSubmodule`. When the base is compact and the
-fibre norm is continuous, it is normed by the sup norm `‖s‖ = ⨆ x, ‖s x‖`. -/
+the carrier of `TauCeti.VectorBundle.continuousSectionsSubmodule`. When the fibres are normed
+spaces, the base is compact and the fibre norm is continuous, it is normed by the sup norm
+`‖s‖ = ⨆ x, ‖s x‖`. -/
 @[expose] def ContinuousSection : Type _ := VectorBundle.continuousSectionsSubmodule 𝕜 F E
 
 namespace ContinuousSection
