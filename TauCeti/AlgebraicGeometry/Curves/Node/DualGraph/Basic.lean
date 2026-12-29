@@ -12,6 +12,8 @@ public import TauCeti.AlgebraicGeometry.IrreducibleOfConnectedDomainStalk
 import TauCeti.AlgebraicGeometry.Curves.Smooth.Basic
 import TauCeti.AlgebraicGeometry.Geometrically.SepClosed
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Dense
 
 /-!
 # The dual graph of a prestable curve
@@ -75,9 +77,13 @@ The arithmetic genus formula `pₐ(X) = Σ_v g_v + b₁` relating this graph to 
   component of the blowup over a closed point of the curve is closed.
 * `AlgebraicGeometry.Scheme.geometricallyConnected_blowupComponent`: over a separably closed field,
   each component of the blowup is geometrically connected.
+* `AlgebraicGeometry.Scheme.exists_isClosed_mem_smoothLocus_blowupComponent`: each component of the
+  blowup contains a point over a closed point of the smooth locus of the curve.
 * `AlgebraicGeometry.Scheme.dualGraphVertexEquiv_endpoint` and
   `AlgebraicGeometry.Scheme.dualGraphVertexEquiv_endpoint_eq_iff`: the endpoints of an edge are
   the components carrying the two points over the node.
+* `AlgebraicGeometry.Scheme.dualGraphEdgeEquiv_mem_range`: the node of an edge lies on the images in
+  the curve of the components at its endpoints.
 * `AlgebraicGeometry.Scheme.natCard_inter_preimage_compl_smoothLocus_eq_valence`: the number of
   points of a component over the nodes is the valence of its vertex.
 * `AlgebraicGeometry.Scheme.map_ends_dualGraph_eq_of_marking`: the dual graphs of a curve with
@@ -208,6 +214,32 @@ instance geometricallyConnected_blowupComponent [IsSepClosed K]
     (v : irreducibleComponents (X.singularLocus K).blowup) :
     GeometricallyConnected ((X.blowupComponent v).toScheme ↘ Spec (.of K)) :=
   TauCeti.geometricallyConnected_of_isSepClosed _
+
+variable (K) in
+/-- Every component of the normalization of a prestable curve `X` over a field contains a point
+lying over a closed point of the smooth locus of `X`. -/
+theorem exists_isClosed_mem_smoothLocus_blowupComponent
+    (v : irreducibleComponents (X.singularLocus K).blowup) :
+    ∃ q : X.blowupComponent v,
+      IsClosed ({(X.singularLocus K).blowupToBase ((X.blowupComponent v).ι q)} : Set X) ∧
+        (X.singularLocus K).blowupToBase ((X.blowupComponent v).ι q) ∈
+          (X ↘ Spec (.of K)).smoothLocus := by
+  have hnodal := atWorstNodal K X
+  have := X.isFinite_blowupToBase_singularLocus hnodal
+  let j := (X.blowupComponent v).ι ≫ (X.singularLocus K).blowupToBase
+  -- The inverse image of the smooth locus is dense in the normalization.
+  have hd := (X.isModification_blowupToBase_singularLocus hnodal).dense_preimage
+    (X ↘ Spec (.of K)).dense_smoothLocus_of_geometricallyReduced
+  have hne : ((j ⁻¹ᵁ (X ↘ Spec (.of K)).smoothLocus : (X.blowupComponent v).toScheme.Opens) :
+      Set (X.blowupComponent v)).Nonempty := by
+    exact (hd.preimage (X.blowupComponent v).ι.isOpenMap).nonempty
+  have : JacobsonSpace (X.blowupComponent v) :=
+    LocallyOfFiniteType.jacobsonSpace ((X.blowupComponent v).toScheme ↘ Spec (.of K))
+  obtain ⟨q, hq, hqc⟩ :=
+    nonempty_inter_closedPoints hne (TopologicalSpace.Opens.isOpen _).isLocallyClosed
+  refine ⟨q, ?_, hq⟩
+  have := j.isClosedMap _ hqc
+  rwa [Set.image_singleton] at this
 
 variable (K) in
 /-- The components of the blowup cover it: every point lies on its own irreducible component. -/
@@ -415,6 +447,16 @@ theorem branchPointEquiv_mem_dualGraph_endpoint (e : (X.dualGraph p).Edge) (i : 
       (X.dualGraphVertexEquiv p ((X.dualGraph p).endpoint e i) :
         Set (X.singularLocus K).blowup) :=
   mem_irreducibleComponentOf _
+
+/-- The node of an edge of the dual graph lies on the images in `X` of the components of the
+normalization at the ends of the edge. -/
+theorem dualGraphEdgeEquiv_mem_range (e : (X.dualGraph p).Edge) (i : Fin 2) :
+    (X.dualGraphEdgeEquiv p e : X) ∈ Set.range ((X.blowupComponent
+      (X.dualGraphVertexEquiv p ((X.dualGraph p).endpoint e i))).ι ≫
+        (X.singularLocus K).blowupToBase) :=
+  ⟨⟨X.branchPointEquiv (X.dualGraphEdgeEquiv p e) i,
+    (X.mem_blowupComponent _).mpr (X.branchPointEquiv_mem_dualGraph_endpoint p e i)⟩,
+    X.blowupToBase_branchPointEquiv _ i⟩
 
 /-- The endpoints of the edge at a node are the components of the blowup carrying the two points
 over the node: this determines them, as every point lies on exactly one component. -/
