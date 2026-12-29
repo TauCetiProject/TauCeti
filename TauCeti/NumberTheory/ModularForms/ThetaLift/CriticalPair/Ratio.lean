@@ -249,8 +249,7 @@ theorem ratio_pos (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion E) = WithZero.
   have he := p.coe_automorphicCharacter_mul_zpow_apply_of_toFiniteIdele_eq_one ϑ s
   have he₁ := p.coe_automorphicCharacter_apply_of_toFiniteIdele_eq_one
   have hne := p.weightToDefault_negWeight_ne_zero
-  rw [ratio_def, norm_normOnePartialLValue_inv he hne hϖ hS,
-    norm_normOnePartialLValue_inv he₁ hne hϖ Q.finite_toSet]
+  rw [ratio_def, norm_normOnePartialLValue_inv, norm_normOnePartialLValue_inv]
   exact div_pos (norm_pos_iff.2 (normOnePartialLValue_ne_zero he hne hϖ hS _))
     (norm_pos_iff.2 (normOnePartialLValue_ne_zero he₁ hne hϖ Q.finite_toSet _))
 
@@ -299,8 +298,8 @@ theorem normOnePartialLValueProd_union_mul
         (∏ v ∈ T, (v.asIdeal.absNorm : ℝ)) ^ p.point ^ 2 * p.ratioProd ϖ ϑ ^ 2 := by
   rw [GlobalNumberFields.HeckeCharacter.normOnePartialLValueProd_union_mul
     p.coe_automorphicCharacter_apply_of_toFiniteIdele_eq_one p.weightToDefault_negWeight_ne_zero hϖ
-    Q.finite_toSet _ (p.coe_automorphicCharacter_mul_apply_of_toFiniteIdele_eq_one ϑ)
-    T.finite_toSet (Finset.disjoint_coe.2 hQT), finprod_mem_coe_finset, ratioProd_def]
+    Q.finite_toSet _ T.finite_toSet (Finset.disjoint_coe.2 hQT), finprod_mem_coe_finset,
+    ratioProd_def]
 
 end CriticalPair
 
