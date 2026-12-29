@@ -469,8 +469,8 @@ theorem mul_card_le_incidences_of_subset_richPoints {P : Finset α} {Γ : Finset
   rw [incidences_eq_sum_points, mul_comm, ← smul_eq_mul]
   exact card_nsmul_le_sum _ _ _ fun p hp => mem_richPoints.1 (hP (mem_coe.2 hp))
 
-/-- The first elementary bound for incidences, for a set `P` of points that lie on at least `r`
-members of `Γ`: if two distinct members of `Γ` share at most `s` points of `P`, then
+/-- A consequence of the first elementary bound for incidences, for a set `P` of points that lie on
+at least `r` members of `Γ`: if two distinct members of `Γ` share at most `s` points of `P`, then
 `(r - 1) * #P ≤ s * #Γ ^ 2`. For `r ≤ 1` the subtraction is truncated and the bound is trivial. -/
 theorem sub_one_mul_card_le_of_subset_richPoints {P : Finset α} {Γ : Finset β} {s r : ℕ}
     (h : ∀ γ ∈ Γ, ∀ γ' ∈ Γ, γ ≠ γ' → {p : α | p ∈ P ∧ p ∈ γ ∧ p ∈ γ'}.encard ≤ s)
@@ -479,8 +479,9 @@ theorem sub_one_mul_card_le_of_subset_richPoints {P : Finset α} {Γ : Finset β
   exact Nat.sub_le_iff_le_add'.2 ((mul_card_le_incidences_of_subset_richPoints hP).trans
     (incidences_le_card_add_mul_sq P Γ h))
 
-/-- The first elementary bound for incidences, for a set `P` of points that lie on at least `r`
-members of a family with `k` degrees of freedom and multiplicity `s`. -/
+/-- If every point of `P` lies on at least `r` members of a family `Γ` with `k` degrees of freedom
+and multiplicity `s`, then `(r - 1) * #P ≤ s * #Γ ^ 2`. For `r ≤ 1` the subtraction is truncated and
+the bound is trivial. -/
 theorem HasDegreesOfFreedom.sub_one_mul_card_le_of_subset_richPoints {Γ : Finset β} {k s r : ℕ}
     (h : HasDegreesOfFreedom Γ k s) {P : Finset α} (hP : (P : Set α) ⊆ richPoints Γ r) :
     (r - 1) * #P ≤ s * #Γ ^ 2 :=

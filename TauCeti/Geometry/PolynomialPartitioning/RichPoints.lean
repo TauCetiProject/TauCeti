@@ -76,12 +76,12 @@ private theorem le_rpow_mul_sq_of_le_mul_rpow_mul_rpow {k m n c : ℝ} (hk1 : k 
         rw [Real.mul_rpow hc (by positivity), ← Real.rpow_mul hn, div_mul_div_cancel₀ hk2,
           show 2 * k - 2 = 2 * (k - 1) by ring, mul_div_cancel_right₀ _ hk1, Real.rpow_two]
 
-/-- **The Szemerédi–Trotter theorem for rich points**, for lines and circles. Let `Γ` be a finite
-set of lines and circles of the Euclidean plane with `k` degrees of freedom and multiplicity `s`,
-and let `r ≥ 2`. Then every finite set `P` of points that lie on at least `r` members of `Γ` has at
-most `#Γ ^ 2 / r ^ ((2 * k - 1) / (k - 1)) + #Γ / r` elements, up to constants that depend only on
-`k` and `s`. The two terms are given their own constants, and no attempt is made to optimise
-them.
+/-- **Rich points of lines and circles**, a consequence of the incidence theorem of Pach and Sharir.
+Let `Γ` be a finite set of lines and circles of the Euclidean plane with `k` degrees of freedom and
+multiplicity `s`, and let `r ≥ 2`. Then every finite set `P` of points that lie on at least `r`
+members of `Γ` has at most `#Γ ^ 2 / r ^ ((2 * k - 1) / (k - 1)) + #Γ / r` elements, up to constants
+that depend only on `k` and `s`. The two terms are given their own constants, and no attempt is made
+to optimise them.
 
 The bound is only of interest for `k ≥ 2`. For `k = 1` the exponent is a division by zero, which is
 `0` in Lean, so the first term is a constant times `#Γ ^ 2`. -/
