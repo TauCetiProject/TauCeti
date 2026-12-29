@@ -123,17 +123,16 @@ theorem Finite.iUnion_heightLayer (hs : s.Finite) : ⋃ k, s.heightLayer k = s :
 /-- The `k`-th layer consists of the minimal points among those outside the layers before it. -/
 theorem mem_heightLayer_iff_minimal :
     x ∈ s.heightLayer k ↔ Minimal (· ∈ s \ ⋃ j < k, s.heightLayer j) x := by
-  have hmem (y : s) : (y : α) ∈ s \ ⋃ j < k, s.heightLayer j ↔ k ≤ Order.height y := by
-    cases h : Order.height y <;> simp [h]
-  constructor
-  · intro hx
-    obtain ⟨h, hk⟩ := mem_heightLayer_iff.mp hx
-    have hmin := Order.height_eq_coe_iff_minimal_le_height.mp hk
-    exact ⟨(hmem ⟨x, h⟩).mpr hmin.1, fun y hy hyx =>
-      hmin.2 (y := ⟨y, hy.1⟩) ((hmem ⟨y, hy.1⟩).mp hy) hyx⟩
-  · intro hx
-    exact mem_heightLayer_iff.mpr ⟨hx.1.1, Order.height_eq_coe_iff_minimal_le_height.mpr
-      ⟨(hmem ⟨x, hx.1.1⟩).mp hx.1, fun y hy hyx => hx.2 ((hmem y).mpr hy) hyx⟩⟩
+  have hmem : Subtype.val '' {y : s | k ≤ Order.height y} = s \ ⋃ j < k, s.heightLayer j := by
+    ext y
+    by_cases hy : y ∈ s
+    · cases h : Order.height (⟨y, hy⟩ : s) <;> simp [mem_heightLayer_iff, hy, h]
+    · simp [hy]
+  have himage := (OrderEmbedding.subtype (· ∈ s)).image_setOfPred_minimal
+    (s := {y | k ≤ Order.height y})
+  simp only [OrderEmbedding.coe_subtype, hmem, mem_ofPred_eq,
+    ← Order.height_eq_coe_iff_minimal_le_height] at himage
+  rw [heightLayer_def, himage, mem_ofPred_eq]
 
 end Preorder
 

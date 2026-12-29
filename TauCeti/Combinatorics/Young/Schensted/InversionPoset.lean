@@ -40,6 +40,8 @@ points give the first row `0 1` of the insertion tableau, and the first points g
 
 ## Main results
 
+* `TauCeti.nonempty_heightLayer_graphOn_iff_exists_sublist`: the layer `k` is nonempty exactly when
+  the word has a weakly increasing subsequence of length `k + 1`.
 * `TauCeti.mem_heightLayer_graphOn_iff`: the layer of a point is the column in which its letter
   enters the first row.
 * `TauCeti.isLeast_image_snd_heightLayer_graphOn`: the first row of the insertion tableau lists the
@@ -49,9 +51,11 @@ points give the first row `0 1` of the insertion tableau, and the first points g
 * `Equiv.Perm.exists_val_snd_fst_rsk_apply_eq_of_isGreatest`,
   `Equiv.Perm.exists_val_snd_snd_rsk_apply_eq_of_isLeast`: the first rows of the insertion and
   recording tableaux of a permutation, read off the last and first points of the layers.
-* `Function.Injective.isGreatest_ncard_setOf_nonempty_heightLayer_graphOn`: the number of nonempty
-  layers of a word with distinct letters is the length of its longest increasing subsequences, for
-  instance for a permutation (`Equiv.Perm.isGreatest_ncard_setOf_nonempty_heightLayer_graphOn`).
+* `TauCeti.isGreatest_ncard_setOf_nonempty_heightLayer_graphOn`,
+  `Function.Injective.isGreatest_ncard_setOf_nonempty_heightLayer_graphOn`: the number of nonempty
+  layers is the greatest length of a weakly increasing subsequence, and for a word with distinct
+  letters that of a strictly increasing one. For a permutation `σ` the latter is
+  `σ.injective.isGreatest_ncard_setOf_nonempty_heightLayer_graphOn`.
 
 ## References
 
@@ -130,6 +134,40 @@ private theorem exists_sublist_getLast?_iff {w : Fin n → α} {k : ℕ} {a : α
     exact ⟨s ++ [w i], append_singleton_sublist_iff.mpr ⟨i, by simp, by simp, hs⟩, hsort, by simp,
       by simp⟩
 
+/-- The layer `k` of the graph of a word is nonempty exactly when the word has a weakly increasing
+subsequence of length `k + 1`. -/
+theorem nonempty_heightLayer_graphOn_iff_exists_sublist {w : Fin n → α} {k : ℕ} :
+    ((univ.graphOn w).heightLayer k).Nonempty ↔
+      ∃ s, s <+ ofFn w ∧ s.SortedLE ∧ s.length = k + 1 := by
+  constructor
+  · rintro ⟨⟨i, a⟩, hp⟩
+    obtain ⟨_, hi⟩ := mem_heightLayer_iff.mp hp
+    obtain rfl : w i = a := by simpa using heightLayer_subset _ _ hp
+    obtain ⟨s, hs, hsort, hlen, -⟩ := exists_sublist_getLast?_iff.mpr ⟨i, rfl, hi.ge⟩
+    exact ⟨s, hs, hsort, hlen⟩
+  · rintro ⟨s, hs, hsort, hlen⟩
+    obtain ⟨i, -, hi⟩ := exists_sublist_getLast?_iff.mp ⟨s, hs, hsort, hlen,
+      getLast?_eq_some_getLast (ne_nil_of_length_eq_add_one hlen)⟩
+    obtain ⟨p, hp, -⟩ := exists_le_mem_heightLayer ((finite_univ.graphOn w).height_lt_top _) hi
+    exact ⟨p, hp⟩
+
+/-- The number of nonempty layers of the graph of a word is the greatest length of a weakly
+increasing subsequence of the word. -/
+theorem isGreatest_ncard_setOf_nonempty_heightLayer_graphOn (w : Fin n → α) :
+    IsGreatest {m | ∃ s, s <+ ofFn w ∧ s.SortedLE ∧ s.length = m}
+      {k | ((univ.graphOn w).heightLayer k).Nonempty}.ncard := by
+  obtain ⟨m, hm⟩ := BddAbove.exists_isGreatest_of_nonempty
+    (S := {m | ∃ s, s <+ ofFn w ∧ s.SortedLE ∧ s.length = m})
+    ⟨n, by rintro _ ⟨s, hs, -, rfl⟩; simpa using hs.length_le⟩ ⟨0, [], by simp [sortedLE_nil]⟩
+  suffices h : {k | ((univ.graphOn w).heightLayer k).Nonempty} = Iio m by
+    rwa [h, ncard_Iio_nat]
+  ext k
+  rw [mem_ofPred_eq, nonempty_heightLayer_graphOn_iff_exists_sublist, mem_Iio]
+  refine ⟨fun h => hm.2 h, fun hk => ?_⟩
+  obtain ⟨s, hs, hsort, rfl⟩ := hm.1
+  exact ⟨s.take (k + 1), (take_sublist _ _).trans hs,
+    hsort.pairwise.take.sortedLE, by simpa using hk⟩
+
 end Preorder
 
 variable {α : Type*} [LinearOrder α] {n : ℕ}
@@ -180,17 +218,12 @@ theorem isLeast_image_snd_heightLayer_graphOn (w : Fin n → α) {k : ℕ}
 theorem nonempty_heightLayer_graphOn_iff {w : Fin n → α} {k : ℕ} :
     ((univ.graphOn w).heightLayer k).Nonempty ↔
       k < ((robinsonSchensted (ofFn w)).1.headD []).length := by
-  refine ⟨fun ⟨⟨i, a⟩, hp⟩ => ?_, fun hk =>
-    (isLeast_image_snd_heightLayer_graphOn w hk).nonempty.of_image⟩
-  obtain ⟨_, hi⟩ := mem_heightLayer_iff.mp hp
-  obtain rfl : w i = a := by simpa using heightLayer_subset _ _ hp
-  obtain ⟨s, hs, hsort, hlen, -⟩ := exists_sublist_getLast?_iff.mpr ⟨i, rfl, hi.ge⟩
-  exact (exists_sortedLE_sublist_length_iff_le_length_headD_robinsonSchensted_fst _ _).mp
-    ⟨s, hs, hsort, hlen⟩
+  rw [nonempty_heightLayer_graphOn_iff_exists_sublist,
+    exists_sortedLE_sublist_length_iff_le_length_headD_robinsonSchensted_fst, Nat.add_one_le_iff]
 
 /-- The number of nonempty layers of the graph of a word is the length of the first row of its
-insertion tableau. By `exists_sortedLE_sublist_length_iff_le_length_headD_robinsonSchensted_fst`
-this is the greatest length of a weakly increasing subsequence. -/
+insertion tableau. By `TauCeti.isGreatest_ncard_setOf_nonempty_heightLayer_graphOn` this is the
+greatest length of a weakly increasing subsequence. -/
 theorem ncard_setOf_nonempty_heightLayer_graphOn (w : Fin n → α) :
     {k | ((univ.graphOn w).heightLayer k).Nonempty}.ncard =
       ((robinsonSchensted (ofFn w)).1.headD []).length := by
@@ -201,26 +234,22 @@ end TauCeti
 
 open List Set TauCeti
 
-/-- The number of nonempty layers of the graph of a word with distinct letters is the greatest
-length of a strictly increasing subsequence of the word. -/
+/-- The number of nonempty layers of the graph of a word with distinct letters in a partial order is
+the greatest length of a strictly increasing subsequence of the word. For a permutation `σ` apply
+this to `σ.injective`. -/
 theorem Function.Injective.isGreatest_ncard_setOf_nonempty_heightLayer_graphOn {α : Type*}
-    [LinearOrder α] {n : ℕ} {w : Fin n → α} (hw : Function.Injective w) :
+    [PartialOrder α] {n : ℕ} {w : Fin n → α} (hw : Function.Injective w) :
     IsGreatest {m | ∃ s, s <+ ofFn w ∧ s.SortedLT ∧ s.length = m}
       {k | ((univ.graphOn w).heightLayer k).Nonempty}.ncard := by
-  simp only [exists_sortedLT_sublist_length_iff_le_length_headD_robinsonSchensted_fst _
-    (nodup_ofFn.mpr hw), ncard_setOf_nonempty_heightLayer_graphOn]
-  exact isGreatest_Iic
+  have hset : {m | ∃ s, s <+ ofFn w ∧ s.SortedLT ∧ s.length = m} =
+      {m | ∃ s, s <+ ofFn w ∧ s.SortedLE ∧ s.length = m} :=
+    Set.ext fun m => exists_congr fun s => and_congr_right fun hs => and_congr_left' <|
+      ((nodup_ofFn.mpr hw).sublist hs).sortedLT_iff_sortedLE
+  exact hset ▸ TauCeti.isGreatest_ncard_setOf_nonempty_heightLayer_graphOn w
 
 namespace Equiv.Perm
 
 variable {n : ℕ} (σ : Equiv.Perm (Fin n)) {k : ℕ}
-
-/-- The number of nonempty layers of the graph of a permutation is the greatest length of an
-increasing subsequence of its word. -/
-theorem isGreatest_ncard_setOf_nonempty_heightLayer_graphOn :
-    IsGreatest {m | ∃ s, s <+ ofFn σ ∧ s.SortedLT ∧ s.length = m}
-      {k | ((univ.graphOn σ).heightLayer k).Nonempty}.ncard :=
-  σ.injective.isGreatest_ncard_setOf_nonempty_heightLayer_graphOn
 
 /-- The layer `k` of the graph of a permutation is nonempty exactly when the first row of its
 Robinson--Schensted shape has a column `k`. -/
