@@ -278,7 +278,7 @@ private lemma exists_forall_eq_of_eq_localHomologyMap (hEV : finrank ℝ EV = e)
   let : ChartedSpace EW (ℝ × V) := ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := ℝ × EV) (E' := EW) _
     (by rw [finrank_prod, finrank_self, hEV, hte, hEW])
   obtain ⟨κ, hκ⟩ := HomologicalOrientation.exists_forall_eq_localHomologyPointCross_right
-    (finrank_self ℝ) hEV hte hEW (ω.comap hΦ) realHomologicalOrientation v
+    (finrank_self ℝ) hEV hte (ω.comap hΦ) realHomologicalOrientation v
   refine ⟨κ, fun s h κ' hκ' ↦ ?_⟩
   have := isIso_localHomologyMap_singleton_of_isOpenEmbedding (A := ModuleCat.{0} ℤ)
     (ModuleCat.of ℤ (ULift.{0} ℤ)) Φ hΦ rfl h d

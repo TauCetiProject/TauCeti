@@ -147,23 +147,24 @@ manifolds, `N` connected with an orientation `oN`, and let `y ∈ V`. The local 
 orientation `o` of `N × V` at the points `(x, y)` are the products of the local orientations of
 `oN` with one local class of `V` at `y`. -/
 theorem exists_forall_eq_localHomologyPointCross_right [ConnectedSpace N] (hp : finrank ℝ E = p)
-    (hq : finrank ℝ F = q) (hd : p + q = d) (hG : finrank ℝ G = d)
+    (hq : finrank ℝ F = q) (hd : p + q = d)
     (o : HomologicalOrientation (N × V) G d) (oN : HomologicalOrientation N E p) (y : V) :
     ∃ c : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({y} : Set V) q,
       ∀ x, (o (x, y)).val = localHomologyPointCross hd (oN x).val c := by
   let : ChartedSpace (F × E) (V × N) := prodChartedSpace F V E N
-  let := ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := F × E) (E' := G) (V × N)
-    (by rw [finrank_prod, hp, hq, hG, ← hd, Nat.add_comm])
+  let : ChartedSpace (E × F) (N × V) := prodChartedSpace E N F V
+  let : ChartedSpace (E × F) (V × N) := ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := F × E) (V × N)
+    (by rw [finrank_prod, finrank_prod, Nat.add_comm])
   have hs := (Homeomorph.prodComm V N).isOpenEmbedding
   obtain ⟨oV, hoV, -⟩ := existsUnique_eq_localHomologyPointCross (E := F) hq hp
-    ((Nat.add_comm q p).trans hd) (o.comap hs) oN
+    ((Nat.add_comm q p).trans hd) ((o.changeModel (E × F)).comap hs) oN
   refine ⟨((-1 : ℤ) ^ (q * p)) • (oV y).val, fun x ↦ ?_⟩
   rw [localHomologyPointCross_zsmul_right,
     ← localHomologyMap_prodSwap_localHomologyPointCross hq hp ((Nat.add_comm q p).trans hd) hd,
-    ← hoV]
+    ← hoV, ← changeModel_apply o (E × F)]
   -- By definition, the map `⟨Homeomorph.prodComm V N, _⟩` is `ContinuousMap.prodSwap`, and its
   -- value `Homeomorph.prodComm V N (y, x)` is `(x, y)`.
-  exact (o.localHomologyMap_comap_apply hs (y, x)
+  exact ((o.changeModel (E × F)).localHomologyMap_comap_apply hs (y, x)
     (ContinuousMap.preimage_prodSwap_singleton y x).subset).symm
 
 end HomologicalOrientation
