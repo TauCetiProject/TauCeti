@@ -67,7 +67,7 @@ wherever the left side converges absolutely. When `e = 1`, dividing by the Euler
 * R. A. Rankin, *Contributions to the theory of Ramanujan's function τ(n) and similar arithmetical
   functions. I.*, Proc. Cambridge Philos. Soc. **35** (1939), 351–356.
 * R. Holowinsky and K. Soundararajan, *Mass equidistribution for Hecke eigenforms*, Ann. of Math.
-  **172** (2010), §2, (2.1)–(2.2).
+  **172** (2010), §2, p. 1523, the display before (2.1), for the Euler product of `L(s, sym² f)`.
 -/
 
 public section
