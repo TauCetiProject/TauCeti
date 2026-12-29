@@ -11,6 +11,8 @@ public import TauCeti.Algebra.Module.Filtration.HodgeNumber
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Basis
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Bounds
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Exact
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.BaseChange
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.ChangeBasis
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -38,6 +40,9 @@ describes it.
   extension to `K` consists of weight vectors.
 * `BialgHom.hasFiltrationType_towerWeightFiltration`: the type of the filtration consists of the
   weights of any basis of `K ⊗[E] V` which consists of weight vectors.
+* `BialgHom.hodgeNumber_towerWeightFiltration`: its Hodge number is the pairing of `l` with the
+  determinant character of `V`.
+* `BialgHom.towerWeightFiltration_le_comap`: morphisms of representations preserve the filtration.
 * `BialgHom.towerWeightFiltration_eq_comap_of_injective`: the filtration on a subrepresentation, for
   `K` flat over `E`.
 * `BialgHom.towerWeightFiltration_corestrict`: the filtration on the restriction of a representation
@@ -120,6 +125,17 @@ theorem towerWeightFiltration_eq_span {ι : Type*} (e : Basis ι L (L ⊗[E] V))
     fun j ↦ by rw [hc]; exact he j, Basis.mem_span_image, Basis.mem_span_image, Basis.map_repr]
   simp [c]
 
+/-- Morphisms of representations preserve the filtration. -/
+theorem towerWeightFiltration_le_comap {W : Type*} [AddCommMonoid W] [Module E W]
+    [Comodule E H W] (f : Comodule.Hom E H V W) (i : ℤ) :
+    l.towerWeightFiltration L V i ≤
+      (l.towerWeightFiltration L W i).comap ((f.toLinearMap.baseChange L).baseChange K) :=
+  fun x hx ↦ by
+    rw [mem_towerWeightFiltration] at hx
+    have h := l.map_mem_weightFiltration (f.baseChange K) hx
+    rw [← Comodule.Hom.coe_toLinearMap, Comodule.Hom.baseChange_toLinearMap] at h
+    simpa [LinearMap.baseChange_baseChange] using h
+
 /-- If `K` is flat over `E`, the filtration on a subrepresentation is induced by the filtration on
 the representation. -/
 theorem towerWeightFiltration_eq_comap_of_injective [Module.Flat E K] {W : Type*}
@@ -130,14 +146,9 @@ theorem towerWeightFiltration_eq_comap_of_injective [Module.Flat E K] {W : Type*
   have hinj : Function.Injective (f.baseChange K) := by
     rw [← Comodule.Hom.coe_toLinearMap, Comodule.Hom.baseChange_toLinearMap]
     exact Module.Flat.lTensor_preserves_injective_linearMap f.toLinearMap hf
-  have hcomm : (TensorProduct.AlgebraTensorModule.cancelBaseChange E L K K W).toLinearMap ∘ₗ
-      (f.toLinearMap.baseChange L).baseChange K = f.toLinearMap.baseChange K ∘ₗ
-        (TensorProduct.AlgebraTensorModule.cancelBaseChange E L K K V).toLinearMap := by
-    rw [LinearMap.baseChange_baseChange, ← LinearMap.comp_assoc, LinearEquiv.comp_symm,
-      LinearMap.id_comp]
-  rw [towerWeightFiltration, towerWeightFiltration, ← Submodule.comap_comp, hcomm,
-    l.weightFiltration_eq_comap_of_injective (f.baseChange K) hinj, Submodule.comap_comp,
-    Comodule.Hom.baseChange_toLinearMap]
+  ext x
+  simp [l.weightFiltration_eq_comap_of_injective (f.baseChange K) hinj,
+    LinearMap.baseChange_baseChange]
 
 /-- The filtration on the restriction of a representation along a homomorphism of groups is that of
 the composite cocharacter. -/
@@ -164,5 +175,26 @@ theorem hasFiltrationType_towerWeightFiltration {E L K H V ι : Type*} [CommRing
   simpa only [← e.weightFiltration_eq_span l he] using
     (e.hasFiltrationType_span w).comap_linearEquiv
       (TensorProduct.AlgebraTensorModule.cancelBaseChange E L K K V)
+
+/-- **The Hodge number is the weight of the determinant.** Let `V` have a finite basis `e`. If `l`
+maps the determinant of the coefficient matrix of `V`, a character of `G`, to `Tⁿ`, then `n` is the
+Hodge number of the filtration of `K ⊗[L] (L ⊗[E] V)` by the weights of `l`. -/
+theorem hodgeNumber_towerWeightFiltration {E L K H V ι : Type*} [CommRing E] [CommRing L]
+    [Algebra E L] [Field K] [Algebra E K] [Algebra L K] [IsScalarTower E L K] [CommRing H]
+    [Bialgebra E H] (l : K ⊗[E] H →ₐc[K] LaurentPolynomial K) [AddCommGroup V] [Module E V]
+    [Comodule E H V] [Fintype ι] [DecidableEq ι] (e : Basis ι E V) {n : ℤ}
+    (hn : l (1 ⊗ₜ (Comodule.coefficientMatrix (C := H) e).det) = LaurentPolynomial.T n) :
+    hodgeNumber (l.towerWeightFiltration L V) = n := by
+  classical
+  have := Module.Finite.of_basis e
+  obtain ⟨κ, _, c, wt, hc⟩ := l.exists_basis_mem_cocharacterWeightSpace (K ⊗[E] V)
+  rw [(l.hasFiltrationType_towerWeightFiltration c hc).hodgeNumber_eq]
+  have h := c.map_det_coefficientMatrix_eq_T l hc
+  have hdet : ((Comodule.coefficientMatrix (C := H) e).map (TensorProduct.mk E K H 1)).det =
+      1 ⊗ₜ (Comodule.coefficientMatrix (C := H) e).det :=
+    (AlgHom.map_det (Algebra.TensorProduct.includeRight : H →ₐ[E] K ⊗[E] H) _).symm
+  rw [c.det_coefficientMatrix_eq (e.baseChange K), Comodule.coefficientMatrix_baseChange, hdet,
+    hn] at h
+  exact (AddMonoidAlgebra.single_left_injective one_ne_zero h).symm
 
 end BialgHom
