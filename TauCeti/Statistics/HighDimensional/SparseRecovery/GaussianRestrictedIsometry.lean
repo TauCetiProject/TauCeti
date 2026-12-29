@@ -138,7 +138,7 @@ theorem measureReal_lt_restrictedGramDeviation_le_of_gaussian {A : Ω → Matrix
   -- Each of the two events has probability at most `exp (-m t² / 2)`.
   have hpre (T : Set (EuclideanSpace ℝ (m × S))) :
       μ.real (X ⁻¹' T) ≤ (stdGaussian (EuclideanSpace ℝ (m × S))).real T := by
-    rw [← hX.map_eq]
+    rw [← hX.map_eq, measureReal_def, measureReal_def]
     exact ENNReal.toReal_mono (measure_ne_top _ _) (Measure.le_map_apply hX.aemeasurable T)
   calc _ ≤ μ.real (X ⁻¹' _) + μ.real (X ⁻¹' _) :=
         (measureReal_mono hevent).trans (measureReal_union_le _ _)

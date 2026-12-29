@@ -250,10 +250,8 @@ theorem basisPursuit_of_subgaussian (K : ℝ≥0) :
     have hr2s : (r : ℝ) ≤ 2 * s := by exact_mod_cast min_le_left (2 * s) p
     have hrp' : (r : ℝ) ≤ p := by exact_mod_cast hrp
     have hr0 : (0 : ℝ) < r := hs'.trans_le hsr
-    have hlog : 0 ≤ log (exp 1 * p / r) := by
-      refine log_nonneg ?_
-      rw [le_div_iff₀ hr0, one_mul]
-      nlinarith [add_one_le_exp (1 : ℝ)]
+    have hlog : 0 ≤ log (exp 1 * p / r) :=
+      zero_le_one.trans (one_le_log_exp_one_mul_div hr0 hrp')
     have hp : (0 : ℝ) < p := hr0.trans_le hrp'
     have hmono : log (exp 1 * p / r) ≤ log (exp 1 * p / s) :=
       log_le_log (div_pos (by positivity) hr0)
