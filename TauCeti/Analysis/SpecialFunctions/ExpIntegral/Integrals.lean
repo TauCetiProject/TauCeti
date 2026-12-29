@@ -9,7 +9,8 @@ public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Generalized
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
 import Mathlib.MeasureTheory.Integral.Asymptotics
 import Mathlib.MeasureTheory.Integral.ExpDecay
-import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.Complex.NormSq
+import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Series
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Transforms
 
@@ -25,14 +26,15 @@ The Laplace–Mellin transform DLMF 8.19.25 is that of `Γ(1 − p, ·)`, since
 for `Re p > 1`: there `E_p(t) → 1/(p − 1) ≠ 0` as `t → 0+`, so that the integrand has size
 `t^{Re b − 1}` near `0`.
 
-The other formulas integrate a derivative. From `E_{p+1}′ = −E_p` and `E_{p+1}(0+) = 1/p`,
+The other formulas integrate a derivative. For `Re p > 0` and `Re a > −1`, from
+`E_{p+1}′ = −E_p` and `E_{p+1}(0+) = 1/p`,
 
 ```text
 a ∫₀^∞ e^{−at} E_{p+1}(t) dt + ∫₀^∞ e^{−at} E_p(t) dt = 1/p,
 ```
 
-which gives `∫₀^∞ E_p(t) dt = 1/p` at `a = 0`, and the Laplace transforms of `E₁, E₂, …` one after
-the other. From `(p − 1) E_p(t) + t E_{p−1}(t) = e^{−t}`,
+which gives `∫₀^∞ E_p(t) dt = 1/p` for `Re p > 0` at `a = 0`, and the Laplace transforms of
+`E₁, E₂, …` one after the other. From `(p − 1) E_p(t) + t E_{p−1}(t) = e^{−t}`,
 
 ```text
 (t E_p(t) E_q(t))′ = (p + q − 1) E_p(t) E_q(t) − e^{−t} (E_p(t) + E_q(t)),
@@ -42,18 +44,16 @@ which gives the integral of `E_p E_q`.
 
 ## Main results
 
-* `TauCeti.exists_norm_expIntegralE_le`: `‖E_p(z)‖ ≤ C (Re z)^{−c} e^{−Re z/2}` on the right
-  half-plane, for `c ≥ 0` and `c > 1 − Re p`.
 * `TauCeti.integral_expIntegralE_sub_one_add_ofReal`: DLMF 8.19.23, `∫_z^∞ E_{p−1}(t) dt = E_p(z)`.
 * `TauCeti.integral_cpow_mul_exp_neg_mul_mul_expIntegralE`: DLMF 8.19.25 for `Re a > −1`, with the
   principal branch of the Gauss function, and
   `TauCeti.integral_cpow_mul_exp_neg_mul_mul_expIntegralE_eq_ordinaryHypergeometric`, its form with
   Mathlib's Gauss series for `Re a > −1/2`.
-* `TauCeti.integrableOn_cpow_mul_exp_neg_mul_mul_expIntegralE_iff`: for `Re p > 1` the integral of
-  DLMF 8.19.25 converges absolutely if and only if `Re b > 0`.
+* `TauCeti.integrableOn_cpow_mul_exp_neg_mul_mul_expIntegralE_iff`: for `Re p > 1` and
+  `Re a > −1` the integral of DLMF 8.19.25 converges absolutely if and only if `Re b > 0`.
 * `TauCeti.integral_exp_neg_mul_mul_expIntegralE_natCast_add_one`: DLMF 8.19.24, with the case
   `TauCeti.integral_exp_neg_mul_mul_expIntegralE_one` of `E₁` (DLMF 6.14.1), and
-  `TauCeti.integral_expIntegralE` for the value `1/p` at `a = 0`.
+  `TauCeti.integral_expIntegralE` for the value `1/p` at `a = 0`, for `Re p > 0`.
 * `TauCeti.integral_expIntegralE_mul_expIntegralE` and `TauCeti.integral_exp_neg_mul_expIntegralE`:
   DLMF 8.19.26 and 8.19.27.
 * `TauCeti.integral_expIntegralE_one_sq`: DLMF 6.14.4, `∫₀^∞ E₁(t)² dt = 2 ln 2`.
@@ -73,64 +73,11 @@ namespace TauCeti
 
 variable {a b p q z : ℂ}
 
-/-! ### A bound on the right half-plane -/
-
-/-- For `c ≥ 0` and `c > 1 − Re p` there is a constant `C` with
-`‖E_p(z)‖ ≤ C (Re z)^{−c} e^{−Re z/2}` for all `z` with `Re z > 0`. -/
-theorem exists_norm_expIntegralE_le {c : ℝ} (hc : 0 ≤ c) (hcp : 1 - p.re < c) :
-    ∃ C, 0 ≤ C ∧ ∀ z : ℂ, 0 < z.re →
-      ‖expIntegralE p z‖ ≤ C * z.re ^ (-c) * Real.exp (-(z.re / 2)) := by
-  obtain ⟨M, hM0, hM⟩ := exists_rpow_mul_exp_neg_mul_le hc (one_half_pos (α := ℝ))
-  have hlt : -p.re - c < -1 := by linarith
-  refine ⟨M * ∫ s in Ioi (1 : ℝ), s ^ (-p.re - c),
-    mul_nonneg hM0 (setIntegral_nonneg measurableSet_Ioi fun s hs ↦
-      Real.rpow_nonneg (zero_le_one.trans (le_of_lt hs)) _), fun z hz ↦ ?_⟩
-  rw [expIntegralE_eq_integral p hz, mul_assoc, mul_right_comm, ← integral_const_mul]
-  refine norm_integral_le_of_norm_le
-    ((integrableOn_Ioi_rpow_of_lt hlt one_pos).const_mul _) ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
-  have hs1 : 1 < s := hs
-  have hs0 : 0 < s := one_pos.trans hs1
-  have hzs : 0 < z.re * s := mul_pos hz hs0
-  -- `e^{−xs} ≤ e^{−x/2} e^{−xs/2}` and `(xs)^c e^{−xs/2} ≤ M`
-  have h1 : Real.exp (-(z.re * s)) ≤
-      Real.exp (-(z.re / 2)) * Real.exp (-(1 / 2 * (z.re * s))) := by
-    rw [← Real.exp_add, Real.exp_le_exp]
-    nlinarith
-  have h2 : Real.exp (-(1 / 2 * (z.re * s))) ≤ M * (z.re * s) ^ (-c) := by
-    rw [Real.rpow_neg hzs.le, ← div_eq_mul_inv, le_div_iff₀ (by positivity), mul_comm]
-    exact hM _ hzs.le
-  calc ‖cexp (-(z * s)) * (s : ℂ) ^ (-p)‖ = Real.exp (-(z.re * s)) * s ^ (-p.re) := by
-        rw [norm_mul, Complex.norm_exp, norm_cpow_eq_rpow_re_of_pos hs0, neg_re, neg_re,
-          re_mul_ofReal]
-    _ ≤ Real.exp (-(z.re / 2)) * (M * (z.re * s) ^ (-c)) * s ^ (-p.re) := by
-        gcongr
-        exact h1.trans (by gcongr)
-    _ = _ := by
-        rw [Real.mul_rpow hz.le hs0.le, sub_eq_add_neg, Real.rpow_add hs0]
-        ring
-
 /-! ### The integral along a horizontal ray -/
 
 private theorem hasDerivAt_expIntegralE_add_ofReal (p : ℂ) {t : ℝ} (hz : z + t ∈ slitPlane) :
     HasDerivAt (fun t : ℝ ↦ expIntegralE p (z + t)) (-expIntegralE (p - 1) (z + t)) t :=
   ((hasDerivAt_expIntegralE p hz).comp_const_add z (t : ℂ)).comp_ofReal
-
-/-- `E_p(z + t) = O(e^{−t/2})` as `t → +∞`. -/
-private theorem isBigO_expIntegralE_add_ofReal (p z : ℂ) :
-    (fun t : ℝ ↦ expIntegralE p (z + t)) =O[atTop] fun t ↦ Real.exp (-(1 / 2) * t) := by
-  obtain ⟨C, hC0, hC⟩ := exists_norm_expIntegralE_le (p := p) (c := |1 - p.re| + 1)
-    (by positivity) (by linarith [le_abs_self (1 - p.re)])
-  refine IsBigO.of_bound (C * Real.exp (-(z.re / 2))) ?_
-  filter_upwards [eventually_ge_atTop (1 - z.re)] with t ht
-  have hre : (z + t).re = z.re + t := by simp
-  refine (hC (z + t) (by rw [hre]; linarith)).trans ?_
-  have h1 : (z.re + t) ^ (-(|1 - p.re| + 1)) ≤ 1 :=
-    Real.rpow_le_one_of_one_le_of_nonpos (by linarith) (neg_nonpos.2 (by positivity))
-  rw [hre, Real.norm_of_nonneg (Real.exp_nonneg _), mul_assoc C (Real.exp _), ← Real.exp_add,
-    show -((z.re + t) / 2) = -(z.re / 2) + -(1 / 2) * t by ring]
-  gcongr
-  exact mul_le_of_le_one_right hC0 h1
 
 /-- `E_p` is integrable along the horizontal ray from any point `z` of `slitPlane`. -/
 theorem integrableOn_expIntegralE_add_ofReal (p : ℂ) (hz : z ∈ slitPlane) :
@@ -202,12 +149,11 @@ theorem integral_cpow_mul_exp_neg_mul_mul_expIntegralE_eq_ordinaryHypergeometric
     (ha : -(1 / 2) < a.re) (hb : 0 < b.re) (hpb : 1 < (p + b).re) :
     ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (b - 1) * cexp (-(a * t)) * expIntegralE p t =
       Gamma b * (1 + a) ^ (-b) / (p + b - 1) * ₂F₁ 1 b (p + b) (a / (1 + a)) := by
-  have hab : p + b - 1 + (1 - p) = b := by ring
-  rw [setIntegral_congr_fun measurableSet_Ioi
-      fun _ ht ↦ cpow_mul_exp_neg_mul_mul_expIntegralE a b p ht,
-    integral_cpow_mul_exp_neg_mul_mul_upperIncompleteGamma_Ioi_eq_ordinaryHypergeometric ha
-      (by rw [sub_re, one_re]; linarith) (by rwa [hab]), hab, add_sub_cancel, cpow_neg,
-    mul_comm (p + b - 1), ← div_div, ← div_eq_mul_inv]
+  have hz : ‖a / (1 + a)‖ < 1 := by
+    simpa only [show -a - 1 = -(1 + a) by ring, neg_div_neg_eq] using
+      norm_div_sub_one_lt_one_of_re_lt_half (z := -a) (by rw [neg_re]; linarith)
+  rw [integral_cpow_mul_exp_neg_mul_mul_expIntegralE (by linarith) hb hpb,
+    gaussHypergeometric_eq_ordinaryHypergeometric _ _ (ne_neg_natCast_of_re_pos (by linarith)) hz]
 
 /-- `E_p(t) → 1/(p − 1)` as `t → 0+`, for `Re p > 1`. -/
 private theorem tendsto_expIntegralE_ofReal_nhdsGT_zero (hp : 1 < p.re) :
@@ -271,26 +217,22 @@ theorem mul_integral_exp_neg_mul_mul_expIntegralE_add_one (hp : 0 < p.re) (ha : 
   have hint := integrableOn_exp_neg_mul_mul_expIntegralE hp ha
   have hint' := integrableOn_exp_neg_mul_mul_expIntegralE (p := p + 1)
     (by rw [add_re, one_re]; linarith) ha
-  have hexp (t : ℝ) : HasDerivAt (fun t : ℝ ↦ cexp (-(a * t))) (-a * cexp (-(a * t))) t := by
-    simpa [mul_comm] using
-      (((hasDerivAt_id (t : ℂ)).const_mul a).neg.cexp).comp_ofReal
-  have hE (t : ℝ) (ht : t ∈ Ioi (0 : ℝ)) :
-      HasDerivAt (fun t : ℝ ↦ expIntegralE (p + 1) t) (-expIntegralE p t) t := by
-    simpa using hasDerivAt_expIntegralE_ofReal (p + 1) ht
-  have hderiv : IntegrableOn (fun t : ℝ ↦ -a * cexp (-(a * t)) * expIntegralE (p + 1) t +
-      cexp (-(a * t)) * -expIntegralE p t) (Ioi 0) := by
-    simp only [mul_assoc, mul_neg]
-    exact (hint'.const_mul (-a)).fun_add hint.fun_neg
-  have h0 : Tendsto (fun t : ℝ ↦ cexp (-(a * t)) * expIntegralE (p + 1) t) (𝓝[>] 0) (𝓝 p⁻¹) := by
-    have he : Tendsto (fun t : ℝ ↦ cexp (-(a * t))) (𝓝[>] 0) (𝓝 1) :=
-      (Continuous.tendsto' (by fun_prop) 0 1 (by simp)).mono_left nhdsWithin_le_nhds
-    simpa using he.mul (tendsto_expIntegralE_ofReal_nhdsGT_zero (p := p + 1)
-      (by rw [add_re, one_re]; linarith))
-  have h := integral_Ioi_deriv_mul_eq_sub (fun t _ ↦ hexp t) hE hderiv h0
-    (tendsto_zero_of_hasDerivAt_of_integrableOn_Ioi (fun t ht ↦ (hexp t).mul (hE t ht))
-      hderiv hint')
-  simp only [mul_assoc, mul_neg] at h
-  rw [integral_add (hint'.const_mul (-a)) hint.fun_neg, integral_const_mul, integral_neg] at h
+  -- extend `E_{p+1}` to `0` by its limit `1/p` there
+  set f : ℝ → ℂ := Function.update (fun t : ℝ ↦ expIntegralE (p + 1) t) 0 p⁻¹
+  have hf0 : ContinuousWithinAt f (Ici 0) 0 := by
+    rw [continuousWithinAt_update_same, Ici_sdiff_left]
+    simpa using tendsto_expIntegralE_ofReal_nhdsGT_zero (p := p + 1)
+      (by rw [add_re, one_re]; linarith)
+  have hfE : EqOn f (fun t : ℝ ↦ expIntegralE (p + 1) t) (Ioi 0) := fun t ht ↦
+    Function.update_of_ne (ne_of_gt ht) _ _
+  have hderiv (t : ℝ) (ht : t ∈ Ioi (0 : ℝ)) : HasDerivAt f (-expIntegralE p t) t := by
+    have hE := hasDerivAt_expIntegralE_ofReal (p + 1) ht
+    rw [add_sub_cancel_right] at hE
+    exact hE.congr_of_eventuallyEq (hfE.eventuallyEq_of_mem (Ioi_mem_nhds ht))
+  have h := (hasLaplace_deriv (s := a) hf0 hderiv
+    ((hasLaplace_congr_Ioi hfE).2 (.intro (by simpa [IntegrableOn] using hint') rfl))
+    (by simpa [IntegrableOn] using hint)).integral_eq
+  simp only [f, Function.update_self, neg_mul, smul_eq_mul, mul_neg, integral_neg] at h
   linear_combination -h
 
 /-- `∫₀^∞ E_p(t) dt = 1/p` for `Re p > 0`. For `p = 1, 2, …` this is the limiting case `a = 0` of
@@ -303,21 +245,14 @@ theorem integral_expIntegralE (hp : 0 < p.re) :
 theorem tendsto_integral_exp_neg_mul_mul_expIntegralE_nhds_zero (hp : 0 < p.re) :
     Tendsto (fun a : ℂ ↦ ∫ t in Ioi (0 : ℝ), cexp (-(a * t)) * expIntegralE p t) (𝓝 0)
       (𝓝 p⁻¹) := by
-  have hdom := (integrableOn_exp_neg_mul_mul_expIntegralE (a := ((-(1 / 2) : ℝ) : ℂ)) hp
-    (by rw [ofReal_re]; norm_num)).norm
-  have hnhds : ∀ᶠ a : ℂ in 𝓝 0, -(1 / 2) < a.re :=
-    (continuous_re.tendsto' 0 0 zero_re).eventually_const_lt (by norm_num)
-  rw [← integral_expIntegralE hp]
-  refine tendsto_integral_filter_of_dominated_convergence _ ?_ ?_ hdom ?_
-  · filter_upwards [hnhds] with a ha
-    exact (integrableOn_exp_neg_mul_mul_expIntegralE hp (by linarith)).aestronglyMeasurable
-  · filter_upwards [hnhds] with a ha
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
-    have ht0 : 0 < t := ht
-    simp only [norm_mul, Complex.norm_exp, neg_re, re_mul_ofReal, ofReal_re]
-    gcongr
-  · refine Eventually.of_forall fun t ↦ ?_
-    exact Continuous.tendsto' (by fun_prop) _ _ (by simp)
+  have hd : DifferentiableOn ℂ
+      (fun a : ℂ ↦ ∫ t in Ioi (0 : ℝ), cexp (-(a * t)) * expIntegralE p t) {a | -1 < a.re} :=
+    differentiableOn_of_hasLaplace_re_gt (f := fun t : ℝ ↦ expIntegralE p t) fun a ha ↦
+      .intro (by simpa [IntegrableOn] using integrableOn_exp_neg_mul_mul_expIntegralE hp ha)
+        (by simp)
+  have h0 : {a : ℂ | -1 < a.re} ∈ 𝓝 0 :=
+    (isOpen_lt continuous_const continuous_re).mem_nhds (by simp)
+  simpa [integral_expIntegralE hp] using (hd.differentiableAt h0).continuousAt.tendsto
 
 /-- **DLMF 6.14.1**: `∫₀^∞ e^{−at} E₁(t) dt = ln(1 + a)/a` for `Re a > −1` and `a ≠ 0`, with the
 principal logarithm. At `a = 0` the integral is `1`, by `TauCeti.integral_expIntegralE`. -/
@@ -340,12 +275,10 @@ theorem integral_exp_neg_mul_mul_expIntegralE_natCast_add_one (n : ℕ) (ha : -1
     have h := mul_integral_exp_neg_mul_mul_expIntegralE_add_one (p := n + 1) (a := a)
       (by norm_cast; positivity) ha
     have hn : (n : ℂ) + 1 ≠ 0 := n.cast_add_one_ne_zero
-    have hsq : ((-1 : ℂ) ^ n) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul]; simp
     refine mul_left_cancel₀ ha0 ?_
     push_cast
-    rw [eq_sub_of_add_eq h, ih, Finset.sum_range_succ]
-    field_simp
-    linear_combination -(a ^ (2 * n + 3)) * hsq
+    rw [eq_sub_of_add_eq h, ih, Finset.sum_range_succ, pow_succ (-1 : ℂ) n]
+    rcases neg_one_pow_eq_or ℂ n with hs | hs <;> rw [hs] <;> field_simp <;> ring
 
 /-! ### The integral of a product -/
 
