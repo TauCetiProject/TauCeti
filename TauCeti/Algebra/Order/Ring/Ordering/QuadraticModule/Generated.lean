@@ -30,6 +30,8 @@ quadratic module containing the generators, and `P(g)` is the `ℝ≥0`-subalgeb
   exactly when it is nonnegative on all `p²` and `gⱼ p²`.
 * `TauCeti.preprimeOf_eq_adjoin`: `P(g)` is the carrier of `Algebra.adjoin ℝ≥0 (Set.range g)`;
   so it is a preprime (`TauCeti.isPreprime_preprimeOf`).
+* `TauCeti.forall_mem_preprimeOf_nonneg_iff`: a linear map is nonnegative on `P(g)` exactly when
+  it is nonnegative on all products `g₁^{n₁} ⋯ g_k^{n_k}`.
 
 ## References
 
@@ -171,5 +173,24 @@ theorem isPreprime_preprimeOf (g : Fin k → A) : IsPreprime (preprimeOf g) :=
 theorem apply_mem_preprimeOf (j : Fin k) : g j ∈ preprimeOf g := by
   rw [preprimeOf_eq_adjoin]
   exact Algebra.subset_adjoin ⟨j, rfl⟩
+
+/-- The products `g₁^{n₁} ⋯ g_k^{n_k}` lie in `P(g)`. -/
+@[simp]
+theorem prod_pow_mem_preprimeOf (n : Fin k → ℕ) : ∏ j, g j ^ n j ∈ preprimeOf g :=
+  ⟨Finsupp.single n 1, fun n' ↦ by simp [Finsupp.single_apply, apply_ite], by simp⟩
+
+/-- A linear map `L` to an ordered real module is nonnegative on `P(g)` exactly when
+`L (g₁^{n₁} ⋯ g_k^{n_k}) ≥ 0` for all exponents `n`. -/
+theorem forall_mem_preprimeOf_nonneg_iff {M F : Type*} [AddCommMonoid M] [PartialOrder M]
+    [IsOrderedAddMonoid M] [Module ℝ M] [PosSMulMono ℝ M] [FunLike F A M]
+    [LinearMapClass F ℝ A M] (L : F) :
+    (∀ q ∈ preprimeOf g, 0 ≤ L q) ↔ ∀ n : Fin k → ℕ, 0 ≤ L (∏ j, g j ^ n j) := by
+  refine ⟨fun h n ↦ h _ (prod_pow_mem_preprimeOf n), fun h q hq ↦ ?_⟩
+  obtain ⟨c, hc, rfl⟩ := mem_preprimeOf.1 hq
+  rw [map_finsuppSum]
+  refine Finset.sum_nonneg fun n _ ↦ ?_
+  dsimp only
+  rw [← Algebra.smul_def, map_smul]
+  exact smul_nonneg (hc n) (h n)
 
 end TauCeti
