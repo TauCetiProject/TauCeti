@@ -69,4 +69,15 @@ theorem coe_subobjectModule_apply (S : Subobject M) :
     (M.subobjectModule S : Submodule R M) = LinearMap.range S.arrow.hom.hom := by
   rw [← coe_subobjectModule_mk, S.mk_arrow]
 
+/-- The subobject associated to a finitely generated submodule is represented by its inclusion. -/
+theorem subobjectModule_symm_apply (N : {N : Submodule R M // N.FG}) :
+    haveI := Module.Finite.iff_fg.2 N.property
+    haveI : Mono (ObjectProperty.homMk (ModuleCat.ofHom N.val.subtype) :
+      FGModuleCat.of R N.val ⟶ M) := (mono_iff_injective _).2 N.val.injective_subtype
+    M.subobjectModule.symm N = Subobject.mk
+      (ObjectProperty.homMk (ModuleCat.ofHom N.val.subtype) : FGModuleCat.of R N.val ⟶ M) := by
+  rw [OrderIso.symm_apply_eq]
+  ext1
+  simp
+
 end FGModuleCat
