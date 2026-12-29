@@ -63,15 +63,6 @@ variable {N p : ℕ}
 -- adeles, and as a field of characteristic zero. Use the former throughout.
 attribute [-instance] DivisionRing.toRatAlgebra
 
-/-! ### The place at `p` -/
-
-/-- A prime `p` with `p ∤ N` is a place outside the level `N`. -/
-theorem not_span_le_asIdeal_primePlace (hp : p.Prime) (hpN : p.Coprime N) :
-    ¬ Ideal.span {(N : ℤ)} ≤ (primePlace hp).asIdeal := by
-  rw [Ideal.span_singleton_le_iff_mem, asIdeal_primePlace, Ideal.mem_span_singleton,
-    Int.natCast_dvd_natCast]
-  exact (Nat.Prime.coprime_iff_not_dvd hp).mp hpN
-
 /-- The prime `p` as a unit of a field of characteristic zero. -/
 abbrev primeUnit (K : Type*) [Field K] [CharZero K] (hp : p.Prime) : Kˣ :=
   Units.mk0 (p : K) (Nat.cast_ne_zero.mpr hp.ne_zero)
@@ -88,10 +79,6 @@ private theorem algebraMap_natCast_eq_primeUnit :
         (primeUnit ((primePlace hp).adicCompletion ℚ) hp :
           (primePlace hp).adicCompletion ℚ) := by
   rw [map_natCast, Units.val_mk0]
-
-/-- The rational prime `p` lies in the ideal of the place at `p`. -/
-private theorem natCast_mem_asIdeal_primePlace : ((p : ℕ) : ℤ) ∈ (primePlace hp).asIdeal :=
-  asIdeal_primePlace hp ▸ Ideal.mem_span_singleton_self _
 
 /-- The left cosets of `GL₂(ℤ_p)` in `GL₂(ℤ_p) diag(p, 1) GL₂(ℤ_p)`, for any family `α` of
 representatives of the residues modulo `p`. -/

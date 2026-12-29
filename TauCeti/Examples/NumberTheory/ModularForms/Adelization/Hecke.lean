@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.NumberTheory.ModularForms.Fricke.Hecke
+public import TauCeti.NumberTheory.ModularForms.Adelization.Diamond
 public import TauCeti.NumberTheory.ModularForms.Adelization.Hecke.Basic
 public import TauCeti.NumberTheory.ModularForms.LevelOne.Discriminant.Eigenform
 import TauCeti.NumberTheory.DirichletCharacter.Basic

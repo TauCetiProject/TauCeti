@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.Adelization.Nebentypus
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Level.Congruence
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Determinant
 import TauCeti.RingTheory.Ideal.Span.Basic
@@ -22,8 +21,6 @@ adelic lift `φ` at level `K₁(N)`, the function `x ↦ φ(x u⁻¹)` is the ad
 
 ## Main results
 
-* `TauCeti.AdelicGL2.IsAdelicLift.apply_ofReal_mul_ofFinite`: the value of an adelic lift at
-  `g u`, for a finite part `u` that a rational matrix moves into the level.
 * `TauCeti.AdelicGL2.diamond_adelize`: right translation by `u ∈ K₀(N)` multiplies the adelization
   of a form with nebentypus `χ` by `χ(d_u)⁻¹`.
 * `TauCeti.AdelicGL2.diamond_adelize_inv`: right translation by `u⁻¹` multiplies it by `χ(d_u)`.
@@ -48,34 +45,6 @@ open scoped MatrixGroups ModularForm UpperHalfPlane
 namespace TauCeti
 
 namespace AdelicGL2
-
-/-! ### Values of a lift away from the level -/
-
-section General
-
-variable {J : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))} {η : J →* ℂˣ} {k : ℤ} {f : ℍ → ℂ}
-  {φ : GL (Fin 2) (AdeleRing ℤ ℚ) → ℂ}
-
-/-- **The value of an adelic lift at `g u`** for `g ∈ GL₂⁺(ℝ)` and a finite part `u` outside the
-level: if `γ ∈ GL₂(ℚ)⁺` has `γ_f u ∈ J`, then `φ(g u) = η(γ_f u) ((f |ᵤ γ) |ᵤ g)(i)`. -/
-theorem IsAdelicLift.apply_ofReal_mul_ofFinite (h : IsAdelicLift J η k f φ) {γ : GL (Fin 2) ℚ}
-    (hγ : 0 < γ.det.val) {g : GL (Fin 2) ℝ} (hg : 0 < g.det.val)
-    {u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
-    (hu : GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) γ * u ∈ J) :
-    φ (ofReal g * ofFinite u) = η ⟨_, hu⟩ *
-      unitarySlash k g (unitarySlash k (GeneralLinearGroup.map (algebraMap ℚ ℝ) γ) f)
-        UpperHalfPlane.I := by
-  have hdet : 0 < (GeneralLinearGroup.map (algebraMap ℚ ℝ) γ * g).det.val := by
-    rw [map_mul, Units.val_mul, GeneralLinearGroup.val_det_map, eq_ratCast]
-    exact mul_pos (by exact_mod_cast hγ) hg
-  -- In `GL₂(𝔸)`, `g u = γ⁻¹ · (γ g) · (γ_f u)`.
-  have key : ofReal g * ofFinite u =
-      ofRat γ⁻¹ * ofReal (GeneralLinearGroup.map (algebraMap ℚ ℝ) γ * g) *
-        ofFinite ((⟨_, hu⟩ : J) : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :=
-    glEquiv.injective (by simp)
-  rw [key, h.apply_mul γ⁻¹ hdet, unitarySlash_mul]
-
-end General
 
 variable {N : ℕ} [NeZero N] {k : ℤ}
 

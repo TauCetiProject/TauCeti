@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Tannaka
-public import TauCeti.NumberTheory.ModularForms.Adelization.Diamond
 public import TauCeti.NumberTheory.ModularForms.Adelization.Hecke.Cosets
+public import TauCeti.NumberTheory.ModularForms.Adelization.Nebentypus
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Operators
 public import TauCeti.NumberTheory.ModularForms.Newforms.Eigenform
 public import TauCeti.RepresentationTheory.HeckeOperator.Basic
@@ -33,10 +33,11 @@ with the factor `(det g)^{k-1}`. The comparison is
 
 `R_p φ_f = p^{1-k/2} φ_{T_p f}`.
 
-It holds at every level between `K₁(N)` and `GL₂(Ô)` and for every character of the level that is
-trivial on `K₁(N)`: in particular at the level `K₀(N)` for forms with nebentypus, and at the level
-`K₁(N)` for all forms for `Γ₁(N)`. So if `T_p f = a_p f`, then the eigenvalue of `p^{-1/2} R_p` on
-`φ_f` is `a_p / p^{(k-1)/2}`, the unitary normalization of `a_p`.
+It holds at every level that contains `K₁(N)` and whose component at `p` lies in `K_p`, and for
+every character of the level that is trivial on `K₁(N)`: in particular at the level `K₀(N)` for
+forms with nebentypus, and at the level `K₁(N)` for all forms for `Γ₁(N)`. So if `T_p f = a_p f`,
+then the eigenvalue of `p^{-1/2} R_p` on `φ_f` is `a_p / p^{(k-1)/2}`, the unitary normalization of
+`a_p`.
 
 The representatives of the local cosets can be chosen to be the images of the rational matrices
 `(p⁻¹ γ)⁻¹`, for `γ` the representatives of the classical operator. Left invariance under `p⁻¹ γ`
@@ -55,8 +56,8 @@ finite places, where it lies in `K₁(N)`.
 * `TauCeti.AdelicGL2.heckeOperator_apply`: the sum over the `p + 1` cosets.
 * `TauCeti.AdelicGL2.IsAdelicLift.apply_mul_ofFinite_ofAdicCompletionGL`: an adelic lift of level
   prime to `p` is right invariant under `K_p`.
-* `TauCeti.AdelicGL2.heckeOperator_adelize`: `R_p φ_f = p^{1-k/2} φ_{T_p f}` at a level between
-  `K₁(N)` and `GL₂(Ô)`.
+* `TauCeti.AdelicGL2.heckeOperator_adelize`: `R_p φ_f = p^{1-k/2} φ_{T_p f}` at a level that
+  contains `K₁(N)` and is integral at `p`.
 * `TauCeti.AdelicGL2.hecke_adelize`, `TauCeti.AdelicGL2.hecke_adelize_cuspForm`: the case of the
   level `K₀(N)` and of forms with nebentypus.
 * `TauCeti.AdelicGL2.hecke_adelize_Gamma1`, `TauCeti.AdelicGL2.hecke_adelize_cuspForm_Gamma1`: the
@@ -191,20 +192,29 @@ theorem heckeOperator_apply_mul_of_mem_integralGL
 
 end Invariant
 
-/-- `R_p` commutes with left translations. -/
-theorem heckeOperator_comp_mul_left (y : GL (Fin 2) (AdeleRing ℤ ℚ))
+/-- `R_p` commutes with composition with a map `T` that commutes with right translation at `p`. -/
+private theorem heckeOperator_comp
+    {T : GL (Fin 2) (AdeleRing ℤ ℚ) → GL (Fin 2) (AdeleRing ℤ ℚ)}
+    (hT : ∀ g z, T (z * ofFinite (ofAdicCompletionGL ℚ (primePlace hp) g)) =
+      T z * ofFinite (ofAdicCompletionGL ℚ (primePlace hp) g))
     (φ : GL (Fin 2) (AdeleRing ℤ ℚ) → ℂ) (x : GL (Fin 2) (AdeleRing ℤ ℚ)) :
-    heckeOperator hp (fun z ↦ φ (y * z)) x = heckeOperator hp φ (y * x) := by
+    heckeOperator hp (fun z ↦ φ (T z)) x = heckeOperator hp φ (T x) := by
   have h := Representation.doubleCosetOperator_apply_map
     (ρ := rightTranslationAt (primePlace hp)) (ρ' := rightTranslationAt (primePlace hp))
     (K := HeckeRing.GLn.integralGL ((primePlace hp).adicCompletionIntegers ℚ)
       ((primePlace hp).adicCompletion ℚ) (Fin 2))
     (g := GeneralLinearGroup.diagonal ![primeUnit _ hp, 1])
-    (LinearMap.funLeft ℂ ℂ fun z : GL (Fin 2) (AdeleRing ℤ ℚ) ↦ y * z) (fun g _ ψ ↦ by
+    (LinearMap.funLeft ℂ ℂ T) (fun g _ ψ ↦ by
       funext z
-      simp only [LinearMap.funLeft_apply, rightTranslationAt_apply, mul_assoc]) φ
+      simp only [LinearMap.funLeft_apply, rightTranslationAt_apply, hT]) φ
   rw [← heckeOperator_def hp] at h
   exact (congrFun h x).symm
+
+/-- `R_p` commutes with left translations. -/
+theorem heckeOperator_comp_mul_left (y : GL (Fin 2) (AdeleRing ℤ ℚ))
+    (φ : GL (Fin 2) (AdeleRing ℤ ℚ) → ℂ) (x : GL (Fin 2) (AdeleRing ℤ ℚ)) :
+    heckeOperator hp (fun z ↦ φ (y * z)) x = heckeOperator hp φ (y * x) :=
+  heckeOperator_comp hp (fun _ _ ↦ (mul_assoc _ _ _).symm) φ x
 
 /-- `R_p` commutes with right translation by a finite adelic matrix with component `1` at `p`. -/
 theorem heckeOperator_comp_mul_ofFinite {u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
@@ -219,17 +229,8 @@ theorem heckeOperator_comp_mul_ofFinite {u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ
       rcases eq_or_ne w (primePlace hp) with rfl | hw
       · exact Or.inl hu
       · exact Or.inr (map_proj_ofAdicCompletionGL_of_ne hw g)
-  have h := Representation.doubleCosetOperator_apply_map
-    (ρ := rightTranslationAt (primePlace hp)) (ρ' := rightTranslationAt (primePlace hp))
-    (K := HeckeRing.GLn.integralGL ((primePlace hp).adicCompletionIntegers ℚ)
-      ((primePlace hp).adicCompletion ℚ) (Fin 2))
-    (g := GeneralLinearGroup.diagonal ![primeUnit _ hp, 1])
-    (LinearMap.funLeft ℂ ℂ fun z : GL (Fin 2) (AdeleRing ℤ ℚ) ↦ z * ofFinite u) (fun g _ ψ ↦ by
-      funext z
-      simp only [LinearMap.funLeft_apply, rightTranslationAt_apply]
-      rw [mul_assoc, mul_assoc, ← map_mul, ← map_mul, (hcomm g).eq]) φ
-  rw [← heckeOperator_def hp] at h
-  exact (congrFun h x).symm
+  exact heckeOperator_comp hp (T := (· * ofFinite u)) (fun g z ↦ by
+    rw [mul_assoc, mul_assoc, ← map_mul, ← map_mul, (hcomm g).eq]) φ x
 
 /-- **`R_p` preserves level and character.** Let `φ` transform by `η` under right translation by
 `J`, where `J` contains `K_p = GL₂(ℤ_p)` and `η` is trivial on `K_p`. Then `R_p φ` transforms by
@@ -320,12 +321,16 @@ theorem IsAdelicLift.apply_mul_ofFinite_ofAdicCompletionGL {f : ℍ → ℂ}
   have hmem := ofAdicCompletionGL_mem_level1 hp hpN hg
   rw [h.mul_ofFinite x ⟨_, hJ₁ hmem⟩, hη _ hmem, Units.val_one, one_mul]
 
-/-- **`R_p` on adelic lifts.** Let `K₁(N) ≤ J ≤ GL₂(Ô)`, let `η` be a character of `J` that is
-trivial on `K₁(N)`, and let `p ∤ N`. If `φ` is an adelic lift of `f`, then `R_p φ` is an adelic
-lift of `p^{1-k/2} ∑_γ f ∣[k] γ`, where `γ` runs over the `p + 1` representatives of the classical
-operator `T_p`. -/
+/-- **`R_p` on adelic lifts.** Let `J` contain `K₁(N)` and have its component at `p` in
+`K_p = GL₂(ℤ_p)`, let `η` be a character of `J` that is trivial on `K₁(N)`, and let `p ∤ N`. If
+`φ` is an adelic lift of `f`, then `R_p φ` is an adelic lift of `p^{1-k/2} ∑_γ f ∣[k] γ`, where `γ`
+runs over the `p + 1` representatives of the classical operator `T_p`. -/
 theorem IsAdelicLift.heckeOperator_sum_primeRep {f : ℍ → ℂ}
-    (hJ₁ : level1 ℚ (Ideal.span {(N : ℤ)}) ≤ J) (hJ₀ : J ≤ (integralGL ℚ (Fin 2)).range)
+    (hJ₁ : level1 ℚ (Ideal.span {(N : ℤ)}) ≤ J)
+    (hJp : ∀ u : J, GeneralLinearGroup.map (proj ℚ (primePlace hp) :
+        FiniteAdeleRing ℤ ℚ →+* (primePlace hp).adicCompletion ℚ) u ∈
+      HeckeRing.GLn.integralGL ((primePlace hp).adicCompletionIntegers ℚ)
+        ((primePlace hp).adicCompletion ℚ) (Fin 2))
     (hη : ∀ u : J, (u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) ∈ level1 ℚ (Ideal.span {(N : ℤ)}) →
       η u = 1) (h : IsAdelicLift J η k f φ) :
     IsAdelicLift J η k ((((p : ℝ) ^ (1 - (k : ℝ) / 2) : ℝ) : ℂ) •
@@ -337,8 +342,8 @@ theorem IsAdelicLift.heckeOperator_sum_primeRep {f : ℍ → ℂ}
         η w = 1 := by
     have hmem := ofAdicCompletionGL_mem_level1 hp hpN hg
     exact ⟨⟨_, hJ₁ hmem⟩, rfl, hη _ hmem⟩
-  refine ⟨fun γ x ↦ ?_, fun x u ↦ heckeOperator_apply_mul_ofFinite hp hJ h.mul_ofFinite
-    (mem_range_integralGL_iff_forall_place.mp (hJ₀ u.property) (primePlace hp)) x, fun g hg ↦ ?_⟩
+  refine ⟨fun γ x ↦ ?_, fun x u ↦ heckeOperator_apply_mul_ofFinite hp hJ h.mul_ofFinite (hJp u) x,
+    fun g hg ↦ ?_⟩
   · have hγ : (fun z ↦ φ (ofRat γ * z)) = φ := funext (h.ofRat_mul γ)
     rw [← heckeOperator_comp_mul_left, hγ]
   · refine Eq.trans ?_ (unitarySlash_apply_of_det_pos k hg _ UpperHalfPlane.I)
@@ -354,27 +359,22 @@ theorem IsAdelicLift.heckeOperator_sum_primeRep {f : ℍ → ℂ}
 variable [NeZero N] {F : Type*} [FunLike F ℍ ℂ]
   [SlashInvariantFormClass F ((Gamma1 N).map (mapGL ℝ)) k]
 
-include hp in
-/-- The classical operator `T_p`, `p ∤ N`, as a sum over the `p + 1` representatives. -/
-private theorem heckeSlashSum_eq_sum_primeRep (f : F) :
-    heckeSlashSum k (diagCosetGamma1 N p) ⇑f =
-      ∑ o : Option (Fin p), ⇑f ∣[k] primeRep (gamma0Twist N p hpN) p o := by
-  rw [heckeSlashSum_diagCosetGamma1_of_coprime k hp hpN f, Fintype.sum_option,
-    heckeSlashUpperTri_def, add_comm]
-  simp only [primeRep_some, primeRep_none]
-
 include hpN in
-/-- **`R_p` lifts `p^{1-k/2} T_p`**, at a level `K₁(N) ≤ J ≤ GL₂(Ô)` with a character trivial on
-`K₁(N)`. The classical operator is stated as the slash sum of its double coset, which is the
-function underlying both `HeckeRing.GL2.heckeTNat` and `HeckeRing.GL2.heckeTCuspNat`. -/
+/-- **`R_p` lifts `p^{1-k/2} T_p`**, at a level `J` that contains `K₁(N)` and whose component at
+`p` lies in `GL₂(ℤ_p)`, with a character trivial on `K₁(N)`. The classical operator is
+stated as the slash sum of its double coset, which is the function underlying both
+`HeckeRing.GL2.heckeTNat` and `HeckeRing.GL2.heckeTCuspNat`. -/
 theorem IsAdelicLift.heckeOperator_heckeSlashSum (hJ₁ : level1 ℚ (Ideal.span {(N : ℤ)}) ≤ J)
-    (hJ₀ : J ≤ (integralGL ℚ (Fin 2)).range)
+    (hJp : ∀ u : J, GeneralLinearGroup.map (proj ℚ (primePlace hp) :
+        FiniteAdeleRing ℤ ℚ →+* (primePlace hp).adicCompletion ℚ) u ∈
+      HeckeRing.GLn.integralGL ((primePlace hp).adicCompletionIntegers ℚ)
+        ((primePlace hp).adicCompletion ℚ) (Fin 2))
     (hη : ∀ u : J, (u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) ∈ level1 ℚ (Ideal.span {(N : ℤ)}) →
       η u = 1) (f : F) (h : IsAdelicLift J η k f φ) :
     IsAdelicLift J η k ((((p : ℝ) ^ (1 - (k : ℝ) / 2) : ℝ) : ℂ) •
       heckeSlashSum k (diagCosetGamma1 N p) ⇑f) (heckeOperator hp φ) := by
-  rw [heckeSlashSum_eq_sum_primeRep hp hpN f]
-  exact h.heckeOperator_sum_primeRep hp hpN hJ₁ hJ₀ hη
+  rw [heckeSlashSum_diagCosetGamma1_eq_sum_primeRep k hp hpN f]
+  exact h.heckeOperator_sum_primeRep hp hpN hJ₁ hJp hη
 
 /-- A level containing `K₁(N)`, `N ≥ 1`, is open. -/
 private theorem isOpen_of_level1_le (hJ₁ : level1 ℚ (Ideal.span {(N : ℤ)}) ≤ J) :
@@ -390,15 +390,18 @@ private theorem integralUnits_le_map_det_of_level1_le
   (map_det_level1 ℚ _).ge.trans (Subgroup.map_mono hJ₁)
 
 include hpN in
-/-- **`R_p φ_f = p^{1-k/2} φ_{T_p f}`** at a level `K₁(N) ≤ J ≤ GL₂(Ô)`, `p ∤ N`, with a
-character of `J` trivial on `K₁(N)`. -/
+/-- **`R_p φ_f = p^{1-k/2} φ_{T_p f}`** at a level `J` that contains `K₁(N)` and whose
+component at `p` lies in `GL₂(ℤ_p)`, for `p ∤ N` and a character of `J` trivial on `K₁(N)`. -/
 theorem heckeOperator_adelize (hJ₁ : level1 ℚ (Ideal.span {(N : ℤ)}) ≤ J)
-    (hJ₀ : J ≤ (integralGL ℚ (Fin 2)).range)
+    (hJp : ∀ u : J, GeneralLinearGroup.map (proj ℚ (primePlace hp) :
+        FiniteAdeleRing ℤ ℚ →+* (primePlace hp).adicCompletion ℚ) u ∈
+      HeckeRing.GLn.integralGL ((primePlace hp).adicCompletionIntegers ℚ)
+        ((primePlace hp).adicCompletion ℚ) (Fin 2))
     (hη : ∀ u : J, (u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) ∈ level1 ℚ (Ideal.span {(N : ℤ)}) →
       η u = 1) (f : F) (hf : ⇑f ∈ levelFunctions J η k) :
     heckeOperator hp (adelize J η k f) = (((p : ℝ) ^ (1 - (k : ℝ) / 2) : ℝ) : ℂ) •
       adelize J η k (heckeSlashSum k (diagCosetGamma1 N p) ⇑f) := by
-  have hL := (adelize_isAdelicLift hf).heckeOperator_heckeSlashSum hp hpN hJ₁ hJ₀ hη f
+  have hL := (adelize_isAdelicLift hf).heckeOperator_heckeSlashSum hp hpN hJ₁ hJp hη f
   have hc : (((p : ℝ) ^ (1 - (k : ℝ) / 2) : ℝ) : ℂ) ≠ 0 :=
     Complex.ofReal_ne_zero.mpr (Real.rpow_pos_of_pos (by exact_mod_cast hp.pos) _).ne'
   have hT : heckeSlashSum k (diagCosetGamma1 N p) ⇑f ∈ levelFunctions J η k :=
@@ -417,7 +420,9 @@ theorem hecke_adelize {χ : (ZMod N)ˣ →* ℂˣ} {f : ModularForm ((Gamma1 N).
         adelize (level0 ℚ (Ideal.span {(N : ℤ)})) (levelCharacter N χ) k
           (heckeTNat k p (_hn := ⟨hp.ne_zero⟩) f) := by
   rw [coe_heckeTNat]
-  exact heckeOperator_adelize hp hpN (level1_le_level0 ℚ _) (level0_le_range_integralGL ℚ _)
+  exact heckeOperator_adelize hp hpN (level1_le_level0 ℚ _)
+    (fun u ↦ mem_range_integralGL_iff_forall_place.mp
+      (level0_le_range_integralGL ℚ _ u.property) (primePlace hp))
     (fun _ hu ↦ levelCharacter_eq_one_of_mem_level1 N χ hu) f (by
       rw [levelFunctions_level0]
       exact (coe_mem_functionCharSpace_iff k χ f).mpr hf)
@@ -432,7 +437,9 @@ theorem hecke_adelize_cuspForm {χ : (ZMod N)ˣ →* ℂˣ}
         adelize (level0 ℚ (Ideal.span {(N : ℤ)})) (levelCharacter N χ) k
           (heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩) f) := by
   rw [coe_heckeTCuspNat]
-  exact heckeOperator_adelize hp hpN (level1_le_level0 ℚ _) (level0_le_range_integralGL ℚ _)
+  exact heckeOperator_adelize hp hpN (level1_le_level0 ℚ _)
+    (fun u ↦ mem_range_integralGL_iff_forall_place.mp
+      (level0_le_range_integralGL ℚ _ u.property) (primePlace hp))
     (fun _ hu ↦ levelCharacter_eq_one_of_mem_level1 N χ hu) f (by
       rw [levelFunctions_level0]
       exact (coe_mem_functionCharSpace_iff_mem_cuspFormCharSpace k χ f).mpr hf)
@@ -447,7 +454,8 @@ theorem hecke_adelize_Gamma1 (f : ModularForm ((Gamma1 N).map (mapGL ℝ)) k) :
           (heckeTNat k p (_hn := ⟨hp.ne_zero⟩) f) := by
   rw [coe_heckeTNat]
   exact heckeOperator_adelize hp hpN le_rfl
-    (level1_le_range_integralGL ℚ _) (fun _ _ ↦ by simp) f
+    (fun u ↦ mem_range_integralGL_iff_forall_place.mp
+      (level1_le_range_integralGL ℚ _ u.property) (primePlace hp)) (fun _ _ ↦ by simp) f
     (isAdelicLift_slashInvariantForm_Gamma1 f).mem_levelFunctions
 
 include hpN in
@@ -460,7 +468,8 @@ theorem hecke_adelize_cuspForm_Gamma1 (f : CuspForm ((Gamma1 N).map (mapGL ℝ))
           (heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩) f) := by
   rw [coe_heckeTCuspNat]
   exact heckeOperator_adelize hp hpN le_rfl
-    (level1_le_range_integralGL ℚ _) (fun _ _ ↦ by simp) f
+    (fun u ↦ mem_range_integralGL_iff_forall_place.mp
+      (level1_le_range_integralGL ℚ _ u.property) (primePlace hp)) (fun _ _ ↦ by simp) f
     (isAdelicLift_slashInvariantForm_Gamma1 f).mem_levelFunctions
 
 /-! ### Eigenvalues -/
@@ -485,7 +494,8 @@ theorem IsAdelicLift.heckeOperator_eq_smul (f : F)
     (ha : heckeSlashSum k (diagCosetGamma1 N p) ⇑f = a • ⇑f) :
     heckeOperator hp φ = ((((p : ℝ) ^ (1 - (k : ℝ) / 2) : ℝ) : ℂ) * a) • φ := by
   have hL := h.heckeOperator_heckeSlashSum hp hpN le_rfl
-    (level1_le_range_integralGL ℚ _) (fun _ _ ↦ by simp) f
+    (fun u ↦ mem_range_integralGL_iff_forall_place.mp
+      (level1_le_range_integralGL ℚ _ u.property) (primePlace hp)) (fun _ _ ↦ by simp) f
   rw [ha, smul_smul] at hL
   exact hL.unique (isOpen_of_level1_le le_rfl) (integralUnits_le_map_det_of_level1_le le_rfl)
     (h.smul _)
