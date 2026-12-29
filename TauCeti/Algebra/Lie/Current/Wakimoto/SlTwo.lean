@@ -9,9 +9,11 @@ public import TauCeti.Algebra.Lie.Current.Vacuum.Hom
 public import TauCeti.Algebra.Lie.Heisenberg.VertexAlgebra.Basic
 public import TauCeti.Algebra.Lie.Sl2.Basic
 public import TauCeti.Algebra.Lie.SpecialLinear.TraceForm
+public import TauCeti.Algebra.MonoidAlgebra.Basic
 public import TauCeti.Algebra.Vertex.BetaGamma.Basic
-public import TauCeti.Algebra.Vertex.StateFieldProduct
 public import TauCeti.Algebra.Vertex.TensorProduct.Basic
+public import TauCeti.RingTheory.Flat.HasUniqueDiv
+import TauCeti.Algebra.Lie.Sl2.Killing
 
 /-!
 # The Wakimoto homomorphism of `sl₂`
@@ -56,6 +58,8 @@ operator product expansion is checked on the pairs `(e, e)`, `(e, h)`, `(e, f)`,
   the affine operator product expansion at level `k`.
 * `TauCeti.CurrentAlgebra.slTwoWakimotoHom_vacuumCurrentState`: the Wakimoto homomorphism sends
   the generating state `x₋₁|0⟩` to the Wakimoto state of `x`.
+* `TauCeti.CurrentAlgebra.slTwoWakimotoAlgebra_field_slTwoWakimotoCurrent_single_zero_one` and its
+  two companions: the fields of the Wakimoto states of `e`, `f` and `h`.
 
 ## References
 
@@ -87,61 +91,13 @@ private abbrev xβ (j : ℕ) : MvPolynomial (Unit × (ℕ ⊕ ℕ)) R := X ((), 
 /-- The gamma variable `γ₋ⱼ` of the beta-gamma system with one pair. -/
 private abbrev xγ (j : ℕ) : MvPolynomial (Unit × (ℕ ⊕ ℕ)) R := X ((), Sum.inr j)
 
-/-! ### Modes of the beta-gamma fields -/
+/-! ### Modes of `:γβ:` and `:γ²β:` on the Wakimoto states -/
 
 section BetaGamma
 
-private theorem ncoeff_betaField_natCast_apply (j : ℕ) (p : 𝔐) :
-    (βF[[(j : ℤ)]]) p = pderiv ((), Sum.inr j) p := by
-  rw [ncoeff_betaField, betaMode_apply_of_nonneg _ (by omega), Int.toNat_natCast]
-
-private theorem ncoeff_betaField_neg_apply (j : ℕ) (p : 𝔐) :
-    (βF[[-(j : ℤ) - 1]]) p = xβ j * p := by
-  rw [ncoeff_betaField, betaMode_apply_of_neg _ (by omega),
-    show (-(-(j : ℤ) - 1) - 1).toNat = j by omega]
-
-private theorem ncoeff_gammaField_natCast_apply (j : ℕ) (p : 𝔐) :
-    (γF[[(j : ℤ)]]) p = -pderiv ((), Sum.inl j) p := by
-  rw [ncoeff_gammaField, gammaMode_apply_of_pos _ (by omega),
-    show ((j : ℤ) + 1 - 1).toNat = j by omega]
-
-private theorem ncoeff_gammaField_neg_apply (j : ℕ) (p : 𝔐) :
-    (γF[[-(j : ℤ) - 1]]) p = xγ j * p := by
-  rw [ncoeff_gammaField, gammaMode_apply_of_nonpos _ (by omega),
-    show (-(-(j : ℤ) - 1 + 1)).toNat = j by omega]
-
-private theorem ncoeff_betaField_sub_apply (n i : ℕ) (p : 𝔐) :
-    (βF[[(n : ℤ) - i - 1]]) p =
-      if i < n then pderiv ((), Sum.inr (n - 1 - i)) p else xβ (i - n) * p := by
-  split_ifs with h
-  · rw [show (n : ℤ) - i - 1 = ((n - 1 - i : ℕ) : ℤ) by omega, ncoeff_betaField_natCast_apply]
-  · rw [show (n : ℤ) - i - 1 = -((i - n : ℕ) : ℤ) - 1 by omega, ncoeff_betaField_neg_apply]
-
-/-- The modes of a normal-ordered product with the gamma field on the left. -/
-private theorem ncoeff_normalOrder_gammaField_apply (B : VertexOperator R 𝔐) (m : ℤ) (v : 𝔐)
-    {P Q : ℕ} (hP : ∀ i : ℕ, P ≤ i → (B[[m + i]]) v = 0)
-    (hQ : ∀ i : ℕ, Q ≤ i → pderiv ((), Sum.inl i) v = 0) :
-    ((normalOrder γF B)[[m]]) v = ∑ i ∈ range P, xγ i * (B[[m + i]]) v -
-      ∑ i ∈ range Q, (B[[m - i - 1]]) (pderiv ((), Sum.inl i) v) := by
-  rw [ncoeff_normalOrder, normalOrderCoeff_eq_sum γF B m v hP (Q := Q)
-    (fun i hi ↦ by rw [ncoeff_gammaField_natCast_apply, hQ i hi, neg_zero])]
-  simp only [ncoeff_gammaField_neg_apply]
-  simp only [ncoeff_gammaField_natCast_apply, map_neg, sum_neg_distrib, sub_eq_add_neg]
-
-/-- The nonnegative modes of the normal-ordered product `:γβ:`. -/
-private theorem ncoeff_J_natCast_apply (n : ℕ) (v : 𝔐) {P Q : ℕ}
-    (hP : ∀ i : ℕ, P ≤ i → pderiv ((), Sum.inr (n + i)) v = 0)
-    (hQ : ∀ i : ℕ, Q ≤ i → pderiv ((), Sum.inl i) v = 0) :
-    (JF[[(n : ℤ)]]) v = ∑ i ∈ range P, xγ i * pderiv ((), Sum.inr (n + i)) v -
-      ∑ i ∈ range Q, if i < n then pderiv ((), Sum.inr (n - 1 - i)) (pderiv ((), Sum.inl i) v)
-        else xβ (i - n) * pderiv ((), Sum.inl i) v := by
-  rw [ncoeff_normalOrder_gammaField_apply _ _ _
-    (fun i hi ↦ by rw [← Nat.cast_add, ncoeff_betaField_natCast_apply, hP i hi]) hQ]
-  simp only [← Nat.cast_add, ncoeff_betaField_natCast_apply, ncoeff_betaField_sub_apply]
-
 private theorem ncoeff_J_apply_γβ (n : ℕ) :
     (JF[[(n : ℤ)]]) (xγ 0 * xβ 0) = if n = 1 then -1 else 0 := by
-  rw [ncoeff_J_natCast_apply n _ (P := 1) (Q := 1)
+  rw [ncoeff_natCast_normalOrder_gammaField_betaField_apply () () n _ (P := 1) (Q := 1)
     (fun i hi ↦ by simp [pderiv_X, Pi.single_apply]; omega)
     (fun i hi ↦ by simp [pderiv_X, Pi.single_apply]; omega)]
   rcases n with _ | _ | n <;> simp [pderiv_X]
@@ -150,7 +106,7 @@ private theorem ncoeff_J_apply_γβ (n : ℕ) :
 private theorem ncoeff_J_apply_γγβ (n : ℕ) :
     (JF[[(n : ℤ)]]) (xγ 0 ^ 2 * xβ 0) =
       if n = 0 then xγ 0 ^ 2 * xβ 0 else if n = 1 then -2 * xγ 0 else 0 := by
-  rw [ncoeff_J_natCast_apply n _ (P := 1) (Q := 1)
+  rw [ncoeff_natCast_normalOrder_gammaField_betaField_apply () () n _ (P := 1) (Q := 1)
     (fun i hi ↦ by simp [pderiv_X, Pi.single_apply]; omega)
     (fun i hi ↦ by simp [pderiv_X, Pi.single_apply]; omega)]
   rcases n with _ | _ | n <;> simp [pderiv_X]
@@ -158,31 +114,32 @@ private theorem ncoeff_J_apply_γγβ (n : ℕ) :
 
 private theorem ncoeff_J_apply_γ₁ (n : ℕ) :
     (JF[[(n : ℤ)]]) (xγ 1) = if n = 0 then xγ 1 else if n = 1 then xγ 0 else 0 := by
-  rw [ncoeff_J_natCast_apply n _ (P := 2) (Q := 0)
+  rw [ncoeff_natCast_normalOrder_gammaField_betaField_apply () () n _ (P := 2) (Q := 0)
     (fun i hi ↦ by simp [pderiv_X, Pi.single_apply]; omega) (fun i _ ↦ by simp [pderiv_X])]
   rcases n with _ | _ | n <;> simp [pderiv_X, Pi.single_apply, sum_range_succ]
 
 private theorem ncoeff_J_apply_γ (n : ℕ) :
     (JF[[(n : ℤ)]]) (xγ 0) = if n = 0 then xγ 0 else 0 := by
-  rw [ncoeff_J_natCast_apply n _ (P := 1) (Q := 0)
+  rw [ncoeff_natCast_normalOrder_gammaField_betaField_apply () () n _ (P := 1) (Q := 0)
     (fun i hi ↦ by simp [pderiv_X, Pi.single_apply]; omega) (fun i _ ↦ by simp [pderiv_X])]
   rcases n with _ | n <;> simp [pderiv_X]
 
 private theorem ncoeff_J_apply_γγ (n : ℕ) :
     (JF[[(n : ℤ)]]) (xγ 0 ^ 2) = if n = 0 then 2 * xγ 0 ^ 2 else 0 := by
-  rw [ncoeff_J_natCast_apply n _ (P := 1) (Q := 0)
+  rw [ncoeff_natCast_normalOrder_gammaField_betaField_apply () () n _ (P := 1) (Q := 0)
     (fun i hi ↦ by simp [pderiv_X, Pi.single_apply]; omega) (fun i _ ↦ by simp [pderiv_X])]
   rcases n with _ | n <;> simp [pderiv_X]
   ring
 
 private theorem ncoeff_J_apply_one (n : ℕ) : (JF[[(n : ℤ)]]) (1 : 𝔐) = 0 := by
-  rw [ncoeff_J_natCast_apply n _ (P := 0) (Q := 0) (fun i _ ↦ by simp) (fun i _ ↦ by simp)]
+  rw [ncoeff_natCast_normalOrder_gammaField_betaField_apply () () n _ (P := 0) (Q := 0)
+    (fun i _ ↦ by simp) (fun i _ ↦ by simp)]
   simp
 
 private theorem ncoeff_J_neg_one_apply_γγ :
     (JF[[-1]]) (xγ 0 ^ 2) = xγ 0 ^ 3 * xβ 0 + 2 * xγ 0 * xγ 1 := by
-  rw [ncoeff_normalOrder_gammaField_apply _ _ _ (P := 2) (Q := 0) (fun i hi ↦ by
-    rw [show (-1 : ℤ) + i = ((i - 1 : ℕ) : ℤ) by omega, ncoeff_betaField_natCast_apply]
+  rw [ncoeff_normalOrder_gammaField_apply () _ _ _ (P := 2) (Q := 0) (fun i hi ↦ by
+    rw [show (-1 : ℤ) + i = ((i - 1 : ℕ) : ℤ) by omega, ncoeff_natCast_betaField_apply]
     simp [pderiv_X, Pi.single_apply]; omega) (fun i _ ↦ by simp [pderiv_X])]
   simp [sum_range_succ, betaMode_apply_of_nonneg, betaMode_apply_of_neg, pderiv_X]
   ring
@@ -190,7 +147,7 @@ private theorem ncoeff_J_neg_one_apply_γγ :
 private theorem ncoeff_J2_apply_γγβ (n : ℕ) :
     (J2F[[(n : ℤ)]]) (xγ 0 ^ 2 * xβ 0) =
       if n = 0 then -4 * xγ 0 * xγ 1 else if n = 1 then -4 * xγ 0 ^ 2 else 0 := by
-  rw [ncoeff_normalOrder_gammaField_apply _ _ _ (P := 2) (Q := 1)
+  rw [ncoeff_normalOrder_gammaField_apply () _ _ _ (P := 2) (Q := 1)
     (fun i hi ↦ by
       rw [← Nat.cast_add, ncoeff_J_apply_γγβ, ite_eq_right (by omega), ite_eq_right (by omega)])
     (fun i hi ↦ by simp [pderiv_X, Pi.single_apply]; omega)]
@@ -212,7 +169,7 @@ private theorem ncoeff_J2_apply_γγβ (n : ℕ) :
 private theorem ncoeff_J2_apply_γ₁ (n : ℕ) :
     (J2F[[(n : ℤ)]]) (xγ 1) =
       if n = 0 then 2 * xγ 0 * xγ 1 else if n = 1 then xγ 0 ^ 2 else 0 := by
-  rw [ncoeff_normalOrder_gammaField_apply _ _ _ (P := 2) (Q := 0)
+  rw [ncoeff_normalOrder_gammaField_apply () _ _ _ (P := 2) (Q := 0)
     (fun i hi ↦ by
       rw [← Nat.cast_add, ncoeff_J_apply_γ₁, ite_eq_right (by omega), ite_eq_right (by omega)])
     (fun i _ ↦ by simp [pderiv_X])]
@@ -223,21 +180,12 @@ private theorem ncoeff_J2_apply_γ₁ (n : ℕ) :
 
 private theorem ncoeff_J2_apply_γ (n : ℕ) :
     (J2F[[(n : ℤ)]]) (xγ 0) = if n = 0 then xγ 0 ^ 2 else 0 := by
-  rw [ncoeff_normalOrder_gammaField_apply _ _ _ (P := 1) (Q := 0)
+  rw [ncoeff_normalOrder_gammaField_apply () _ _ _ (P := 1) (Q := 0)
     (fun i hi ↦ by rw [← Nat.cast_add, ncoeff_J_apply_γ, ite_eq_right (by omega)])
     (fun i _ ↦ by simp [pderiv_X])]
   simp only [sum_range_succ, sum_range_zero, ← Nat.cast_add, ncoeff_J_apply_γ]
   rcases n with _ | n <;> simp
   ring
-
-private theorem ncoeff_derivative_gammaField_natCast_apply (n : ℕ) (p : 𝔐) :
-    ((derivative γF)[[(n : ℤ)]]) p = (n : R) • pderiv ((), Sum.inl (n - 1)) p := by
-  rcases n with _ | n
-  · simp [ncoeff_derivative]
-  · rw [ncoeff_derivative, show ((n + 1 : ℕ) : ℤ) - 1 = (n : ℤ) by push_cast; ring,
-      LinearMap.smul_apply, ncoeff_gammaField_natCast_apply, smul_neg, ← neg_smul,
-      ← Int.cast_smul_eq_zsmul R]
-    simp
 
 end BetaGamma
 
@@ -245,23 +193,17 @@ end BetaGamma
 
 section Fields
 
-variable [HasUniqueDiv (MvPolynomial (Unit × (ℕ ⊕ ℕ)) R)]
+variable [HasUniqueDiv R]
 
 private theorem field_γβ :
     (BetaGamma.formalVertexAxioms (R := R) (ι := Unit)).field (xγ 0 * xβ 0) = JF := by
-  have h := formalVertexAxioms_field_gammaMode_apply (R := R) () (-1) (xβ 0)
-  rw [neg_add_cancel, gammaMode_apply_of_nonpos _ le_rfl, formalVertexAxioms_field_X_inl_zero,
-    nthProduct_neg_one, normalOrderₗ_apply] at h
-  simpa using h
+  rw [formalVertexAxioms_field_X_inr_mul, formalVertexAxioms_field_X_inl_zero, Nat.cast_zero,
+    neg_zero, zero_sub, nthProduct_neg_one, normalOrderₗ_apply]
 
 private theorem field_γγβ :
     (BetaGamma.formalVertexAxioms (R := R) (ι := Unit)).field (xγ 0 ^ 2 * xβ 0) = J2F := by
-  have h := formalVertexAxioms_field_gammaMode_apply (R := R) () (-1) (xγ 0 * xβ 0)
-  rw [neg_add_cancel, gammaMode_apply_of_nonpos _ le_rfl, field_γβ, nthProduct_neg_one,
-    normalOrderₗ_apply] at h
-  rw [← h]
-  simp only [neg_zero, Int.toNat_zero]
-  ring_nf
+  rw [pow_two, mul_assoc, formalVertexAxioms_field_X_inr_mul, field_γβ, Nat.cast_zero, neg_zero,
+    zero_sub, nthProduct_neg_one, normalOrderₗ_apply]
 
 private theorem field_γ₁ :
     (BetaGamma.formalVertexAxioms (R := R) (ι := Unit)).field (xγ 1) = derivative γF := by
@@ -332,8 +274,33 @@ theorem slTwoWakimotoCurrent_slFinTwoBasis (k : R) (i : Fin 3) :
         1 ⊗ₜ SymmetricAlgebra.ι R (ℕ →₀ R) (Finsupp.single 0 1)] i :=
   (slFinTwoBasis R).constr_basis R _ i
 
-variable [HasUniqueDiv (MvPolynomial (Unit × (ℕ ⊕ ℕ)) R)] [HasUniqueDiv (HeisenbergFockSpace R R)]
-  [HasUniqueDiv (MvPolynomial (Unit × (ℕ ⊕ ℕ)) R ⊗[R] HeisenbergFockSpace R R)]
+/-- The Wakimoto current of `e = E₀₁` is `β₋₁|0⟩`. -/
+@[simp]
+theorem slTwoWakimotoCurrent_single_zero_one (k : R) :
+    slTwoWakimotoCurrent k (LieAlgebra.SpecialLinear.single 0 1 zero_ne_one 1) =
+      X ((), Sum.inl 0) ⊗ₜ 1 := by
+  rw [← slFinTwoBasis_zero]
+  exact slTwoWakimotoCurrent_slFinTwoBasis k 0
+
+/-- The Wakimoto current of `f = E₁₀` is `-γ₀²β₋₁|0⟩ + k γ₋₁|0⟩ + γ₀b₋₁|0⟩`. -/
+@[simp]
+theorem slTwoWakimotoCurrent_single_one_zero (k : R) :
+    slTwoWakimotoCurrent k (LieAlgebra.SpecialLinear.single 1 0 one_ne_zero 1) =
+      -((X ((), Sum.inr 0) ^ 2 * X ((), Sum.inl 0)) ⊗ₜ 1) + k • (X ((), Sum.inr 1) ⊗ₜ 1) +
+        X ((), Sum.inr 0) ⊗ₜ SymmetricAlgebra.ι R (ℕ →₀ R) (Finsupp.single 0 1) := by
+  rw [← slFinTwoBasis_one]
+  exact slTwoWakimotoCurrent_slFinTwoBasis k 1
+
+/-- The Wakimoto current of `h = E₀₀ - E₁₁` is `-2 γ₀β₋₁|0⟩ + b₋₁|0⟩`. -/
+@[simp]
+theorem slTwoWakimotoCurrent_singleSubSingle (k : R) :
+    slTwoWakimotoCurrent k (LieAlgebra.SpecialLinear.singleSubSingle 0 1 1) =
+      (-2 : R) • ((X ((), Sum.inr 0) * X ((), Sum.inl 0)) ⊗ₜ 1) +
+        1 ⊗ₜ SymmetricAlgebra.ι R (ℕ →₀ R) (Finsupp.single 0 1) := by
+  rw [← slFinTwoBasis_two]
+  exact slTwoWakimotoCurrent_slFinTwoBasis k 2
+
+variable [HasUniqueDiv R]
 
 /-- **The Wakimoto free field algebra of `sl₂` at level `k`**: the tensor product of the
 beta-gamma system with one pair and the Heisenberg vertex algebra of
@@ -343,6 +310,27 @@ def slTwoWakimotoAlgebra (k : R) :
   BetaGamma.formalVertexAxioms.tensorProduct
     (HeisenbergFockSpace.formalVertexAxioms (slTwoWakimotoForm k) (slTwoWakimotoForm_isSymm k))
 
+/-- The Wakimoto free field algebra is the tensor product of the beta-gamma system with the
+Heisenberg vertex algebra of `TauCeti.CurrentAlgebra.slTwoWakimotoForm k`. -/
+theorem slTwoWakimotoAlgebra_def (k : R) :
+    slTwoWakimotoAlgebra k = BetaGamma.formalVertexAxioms.tensorProduct
+      (HeisenbergFockSpace.formalVertexAxioms (slTwoWakimotoForm k) (slTwoWakimotoForm_isSymm k)) :=
+  (rfl)
+
+/-- The vacuum of the Wakimoto free field algebra is `1 ⊗ 1`. -/
+@[simp]
+theorem slTwoWakimotoAlgebra_vacuum (k : R) : (slTwoWakimotoAlgebra k).vacuum = 1 ⊗ₜ 1 := by
+  simp [slTwoWakimotoAlgebra_def, FormalVertexAxioms.tensorProduct_vacuum]
+
+/-- The translation of the Wakimoto free field algebra is the sum of the translations of the
+beta-gamma system and of the Fock space. -/
+@[simp]
+theorem slTwoWakimotoAlgebra_translation (k : R) :
+    (slTwoWakimotoAlgebra k).translation =
+      (BetaGamma.translation (R := R) (ι := Unit)).toLinearMap.rTensor _ +
+        (HeisenbergFockSpace.translation (R := R) (H := R)).toLinearMap.lTensor _ := by
+  simp [slTwoWakimotoAlgebra_def, FormalVertexAxioms.tensorProduct_translation]
+
 /-! ### Products of the Wakimoto states -/
 
 section Products
@@ -351,19 +339,16 @@ variable (k : R)
 
 local notation "bF" => HeisenbergFockSpace.bosonField (slTwoWakimotoForm k) (1 : R)
 
-private theorem vacuum_slTwoWakimotoAlgebra : (slTwoWakimotoAlgebra k).vacuum = 1 ⊗ₜ 1 := by
-  simp [slTwoWakimotoAlgebra, FormalVertexAxioms.tensorProduct_vacuum]
-
 private theorem field_tmul_one (p : MvPolynomial (Unit × (ℕ ⊕ ℕ)) R) :
     (slTwoWakimotoAlgebra k).field (p ⊗ₜ 1) =
       ((BetaGamma.formalVertexAxioms (R := R) (ι := Unit)).field p).rTensor _ := by
-  simpa [slTwoWakimotoAlgebra] using
+  simpa [slTwoWakimotoAlgebra_def] using
     FormalVertexAxioms.tensorProduct_field_left (BetaGamma.formalVertexAxioms (R := R) (ι := Unit))
     (HeisenbergFockSpace.formalVertexAxioms (slTwoWakimotoForm k) (slTwoWakimotoForm_isSymm k)) p
 
 private theorem field_one_tmul_bos :
     (slTwoWakimotoAlgebra k).field (1 ⊗ₜ bos) = (bF).lTensor _ := by
-  simpa [slTwoWakimotoAlgebra] using
+  simpa [slTwoWakimotoAlgebra_def] using
     FormalVertexAxioms.tensorProduct_field_right (BetaGamma.formalVertexAxioms (R := R) (ι := Unit))
     (HeisenbergFockSpace.formalVertexAxioms (slTwoWakimotoForm k) (slTwoWakimotoForm_isSymm k))
     bos
@@ -371,19 +356,41 @@ private theorem field_one_tmul_bos :
 private theorem field_γ_tmul_bos :
     (slTwoWakimotoAlgebra k).field (xγ 0 ⊗ₜ bos) =
       normalOrder ((gammaField (R := R) ()).rTensor _) ((bF).lTensor _) := by
-  simpa [slTwoWakimotoAlgebra] using
+  simpa [slTwoWakimotoAlgebra_def] using
     FormalVertexAxioms.tensorProduct_field_tmul (BetaGamma.formalVertexAxioms (R := R) (ι := Unit))
     (HeisenbergFockSpace.formalVertexAxioms (slTwoWakimotoForm k) (slTwoWakimotoForm_isSymm k))
     (xγ 0) bos
 
-omit [HasUniqueDiv (MvPolynomial (Unit × (ℕ ⊕ ℕ)) R)] [HasUniqueDiv (HeisenbergFockSpace R R)]
-  [HasUniqueDiv (MvPolynomial (Unit × (ℕ ⊕ ℕ)) R ⊗[R] HeisenbergFockSpace R R)] in
+/-- The field of the Wakimoto current of `e` is the beta field `β(z)`. -/
+theorem slTwoWakimotoAlgebra_field_slTwoWakimotoCurrent_single_zero_one :
+    (slTwoWakimotoAlgebra k).field
+        (slTwoWakimotoCurrent k (LieAlgebra.SpecialLinear.single 0 1 zero_ne_one 1)) =
+      (betaField (R := R) ()).rTensor _ := by
+  rw [slTwoWakimotoCurrent_single_zero_one, field_tmul_one, formalVertexAxioms_field_X_inl_zero]
+
+/-- The field of the Wakimoto current of `f` is `-:γ(z)²β(z): + k ∂γ(z) + :γ(z) b(z):`. -/
+theorem slTwoWakimotoAlgebra_field_slTwoWakimotoCurrent_single_one_zero :
+    (slTwoWakimotoAlgebra k).field
+        (slTwoWakimotoCurrent k (LieAlgebra.SpecialLinear.single 1 0 one_ne_zero 1)) =
+      -(J2F).rTensor _ + k • (derivative γF).rTensor _ +
+        normalOrder ((γF).rTensor _) ((bF).lTensor _) := by
+  rw [slTwoWakimotoCurrent_single_one_zero, map_add, map_add, map_neg, map_smul, field_tmul_one,
+    field_tmul_one, field_γγβ, field_γ₁, field_γ_tmul_bos]
+
+/-- The field of the Wakimoto current of `h` is `-2 :γ(z)β(z): + b(z)`. -/
+theorem slTwoWakimotoAlgebra_field_slTwoWakimotoCurrent_singleSubSingle :
+    (slTwoWakimotoAlgebra k).field
+        (slTwoWakimotoCurrent k (LieAlgebra.SpecialLinear.singleSubSingle 0 1 1)) =
+      (-2 : R) • (JF).rTensor _ + (bF).lTensor _ := by
+  rw [slTwoWakimotoCurrent_singleSubSingle, map_add, map_smul, field_tmul_one, field_γβ,
+    field_one_tmul_bos]
+
+omit [HasUniqueDiv R] in
 private theorem ncoeff_bF_natCast_apply_one (n : ℕ) :
     (bF[[(n : ℤ)]]) (1 : HeisenbergFockSpace R R) = 0 := by
   simp
 
-omit [HasUniqueDiv (MvPolynomial (Unit × (ℕ ⊕ ℕ)) R)] [HasUniqueDiv (HeisenbergFockSpace R R)]
-  [HasUniqueDiv (MvPolynomial (Unit × (ℕ ⊕ ℕ)) R ⊗[R] HeisenbergFockSpace R R)] in
+omit [HasUniqueDiv R] in
 private theorem ncoeff_bF_sub_one_apply_one (n : ℕ) :
     (bF[[(n : ℤ) - 1]]) (1 : HeisenbergFockSpace R R) = if n = 0 then bos else 0 := by
   rcases n with _ | n
@@ -391,29 +398,13 @@ private theorem ncoeff_bF_sub_one_apply_one (n : ℕ) :
   · rw [show ((n + 1 : ℕ) : ℤ) - 1 = (n : ℤ) by push_cast; ring, ncoeff_bF_natCast_apply_one]
     simp
 
-omit [HasUniqueDiv (MvPolynomial (Unit × (ℕ ⊕ ℕ)) R)] [HasUniqueDiv (HeisenbergFockSpace R R)]
-  [HasUniqueDiv (MvPolynomial (Unit × (ℕ ⊕ ℕ)) R ⊗[R] HeisenbergFockSpace R R)] in
+omit [HasUniqueDiv R] in
 private theorem ncoeff_bF_natCast_apply_bos (n : ℕ) :
     (bF[[(n : ℤ)]]) bos = if n = 1 then (2 * (k + 2)) • (1 : HeisenbergFockSpace R R) else 0 := by
   rw [HeisenbergFockSpace.ncoeff_natCast_bosonField_ι_single_zero]
   simp [Algebra.algebraMap_eq_smul_one]
 
-omit [HasUniqueDiv (MvPolynomial (Unit × (ℕ ⊕ ℕ)) R)] [HasUniqueDiv (HeisenbergFockSpace R R)]
-  [HasUniqueDiv (MvPolynomial (Unit × (ℕ ⊕ ℕ)) R ⊗[R] HeisenbergFockSpace R R)] in
-private theorem ncoeff_rTensor_apply_tmul {V W : Type*} [AddCommGroup V] [Module R V]
-    [AddCommGroup W] [Module R W] (F : VertexOperator R V) (n : ℤ) (v : V) (w : W) :
-    ((F.rTensor W)[[n]]) (v ⊗ₜ w) = (F[[n]]) v ⊗ₜ w := by
-  rw [ncoeff_rTensor, LinearMap.rTensor_tmul]
-
-omit [HasUniqueDiv (MvPolynomial (Unit × (ℕ ⊕ ℕ)) R)] [HasUniqueDiv (HeisenbergFockSpace R R)]
-  [HasUniqueDiv (MvPolynomial (Unit × (ℕ ⊕ ℕ)) R ⊗[R] HeisenbergFockSpace R R)] in
-private theorem ncoeff_lTensor_apply_tmul {V W : Type*} [AddCommGroup V] [Module R V]
-    [AddCommGroup W] [Module R W] (G : VertexOperator R W) (n : ℤ) (v : V) (w : W) :
-    ((G.lTensor V)[[n]]) (v ⊗ₜ w) = v ⊗ₜ (G[[n]]) w := by
-  rw [ncoeff_lTensor, LinearMap.lTensor_tmul]
-
-omit [HasUniqueDiv (MvPolynomial (Unit × (ℕ ⊕ ℕ)) R)] [HasUniqueDiv (HeisenbergFockSpace R R)]
-  [HasUniqueDiv (MvPolynomial (Unit × (ℕ ⊕ ℕ)) R ⊗[R] HeisenbergFockSpace R R)] in
+omit [HasUniqueDiv R] in
 /-- The modes of the field `γ(z) b(z)` of `γ₀b₋₁|0⟩`. -/
 private theorem ncoeff_N_apply (n : ℕ) (q : MvPolynomial (Unit × (ℕ ⊕ ℕ)) R)
     (r : HeisenbergFockSpace R R) {P Q : ℕ} (hP : ∀ i : ℕ, P ≤ i → (bF[[(n : ℤ) + i]]) r = 0)
@@ -422,25 +413,25 @@ private theorem ncoeff_N_apply (n : ℕ) (q : MvPolynomial (Unit × (ℕ ⊕ ℕ
       ∑ i ∈ range P, (xγ i * q) ⊗ₜ (bF[[(n : ℤ) + i]]) r -
         ∑ i ∈ range Q, pderiv ((), Sum.inl i) q ⊗ₜ (bF[[(n : ℤ) - i - 1]]) r := by
   rw [ncoeff_normalOrder, normalOrderCoeff_eq_sum _ _ _ _ (P := P) (Q := Q)
-    (fun i hi ↦ by rw [ncoeff_lTensor_apply_tmul, hP i hi, TensorProduct.tmul_zero])
-    (fun i hi ↦ by rw [ncoeff_rTensor_apply_tmul, ncoeff_gammaField_natCast_apply, hQ i hi,
-      neg_zero, TensorProduct.zero_tmul])]
-  simp only [ncoeff_rTensor_apply_tmul, ncoeff_lTensor_apply_tmul]
-  simp only [ncoeff_gammaField_neg_apply]
-  simp only [ncoeff_gammaField_natCast_apply, TensorProduct.neg_tmul, sum_neg_distrib,
+    (fun i hi ↦ by rw [ncoeff_lTensor, LinearMap.lTensor_tmul, hP i hi, TensorProduct.tmul_zero])
+    (fun i hi ↦ by rw [ncoeff_rTensor, LinearMap.rTensor_tmul, ncoeff_natCast_gammaField_apply,
+      hQ i hi, neg_zero, TensorProduct.zero_tmul])]
+  simp only [ncoeff_rTensor, LinearMap.rTensor_tmul, ncoeff_lTensor, LinearMap.lTensor_tmul]
+  simp only [ncoeff_neg_natCast_sub_one_gammaField_apply]
+  simp only [ncoeff_natCast_gammaField_apply, TensorProduct.neg_tmul, sum_neg_distrib,
     sub_eq_add_neg]
 
 private theorem ncoeff_E_E (n : ℕ) :
     (((slTwoWakimotoAlgebra k).field stE)[[(n : ℤ)]]) stE = 0 := by
-  simp only [field_tmul_one, ncoeff_rTensor_apply_tmul, formalVertexAxioms_field_X_inl_zero,
-    ncoeff_betaField_natCast_apply]
+  simp only [field_tmul_one, ncoeff_rTensor, LinearMap.rTensor_tmul,
+    formalVertexAxioms_field_X_inl_zero, ncoeff_natCast_betaField_apply]
   simp [pderiv_X]
 
 private theorem ncoeff_E_H (n : ℕ) :
     (((slTwoWakimotoAlgebra k).field stE)[[(n : ℤ)]]) stH =
       if n = 0 then -((2 : R) • stE) else 0 := by
-  simp only [field_tmul_one, map_add, map_smul, ncoeff_rTensor_apply_tmul,
-    formalVertexAxioms_field_X_inl_zero, ncoeff_betaField_natCast_apply]
+  simp only [field_tmul_one, map_add, map_smul, ncoeff_rTensor, LinearMap.rTensor_tmul,
+    formalVertexAxioms_field_X_inl_zero, ncoeff_natCast_betaField_apply]
   rcases n with _ | n
   · simp
     module
@@ -449,17 +440,16 @@ private theorem ncoeff_E_H (n : ℕ) :
 private theorem ncoeff_E_F (n : ℕ) :
     (((slTwoWakimotoAlgebra k).field stE)[[(n : ℤ)]]) (stF k) =
       if n = 0 then stH else if n = 1 then k • (slTwoWakimotoAlgebra k).vacuum else 0 := by
-  simp only [field_tmul_one, map_add, map_neg, map_smul, ncoeff_rTensor_apply_tmul,
-    formalVertexAxioms_field_X_inl_zero, ncoeff_betaField_natCast_apply,
-    vacuum_slTwoWakimotoAlgebra]
+  simp only [field_tmul_one, map_add, map_neg, map_smul, ncoeff_rTensor, LinearMap.rTensor_tmul,
+    formalVertexAxioms_field_X_inl_zero, ncoeff_natCast_betaField_apply,
+    slTwoWakimotoAlgebra_vacuum]
   rcases n with _ | _ | n <;> simp [pderiv_X]
   simp only [TensorProduct.smul_tmul']
   simp only [← Algebra.TensorProduct.includeLeft_apply (S := R), Algebra.smul_def,
     map_mul, map_neg, map_ofNat]
   ring
 
-omit [HasUniqueDiv (MvPolynomial (Unit × (ℕ ⊕ ℕ)) R)] [HasUniqueDiv (HeisenbergFockSpace R R)]
-  [HasUniqueDiv (MvPolynomial (Unit × (ℕ ⊕ ℕ)) R ⊗[R] HeisenbergFockSpace R R)] in
+omit [HasUniqueDiv R] in
 private theorem ncoeff_N_apply_γγβ (n : ℕ) :
     ((normalOrder ((gammaField (R := R) ()).rTensor _) ((bF).lTensor _))[[(n : ℤ)]])
       ((xγ 0 ^ 2 * xβ 0 : MvPolynomial (Unit × (ℕ ⊕ ℕ)) R) ⊗ₜ (1 : HeisenbergFockSpace R R)) =
@@ -471,8 +461,7 @@ private theorem ncoeff_N_apply_γγβ (n : ℕ) :
     ncoeff_bF_sub_one_apply_one]
   simp [pderiv_X]
 
-omit [HasUniqueDiv (MvPolynomial (Unit × (ℕ ⊕ ℕ)) R)] [HasUniqueDiv (HeisenbergFockSpace R R)]
-  [HasUniqueDiv (MvPolynomial (Unit × (ℕ ⊕ ℕ)) R ⊗[R] HeisenbergFockSpace R R)] in
+omit [HasUniqueDiv R] in
 private theorem ncoeff_N_apply_γ₁ (n : ℕ) :
     ((normalOrder ((gammaField (R := R) ()).rTensor _) ((bF).lTensor _))[[(n : ℤ)]])
       (xγ 1 ⊗ₜ (1 : HeisenbergFockSpace R R)) = 0 := by
@@ -481,8 +470,7 @@ private theorem ncoeff_N_apply_γ₁ (n : ℕ) :
     (fun i _ ↦ by simp [pderiv_X])]
   simp
 
-omit [HasUniqueDiv (MvPolynomial (Unit × (ℕ ⊕ ℕ)) R)] [HasUniqueDiv (HeisenbergFockSpace R R)]
-  [HasUniqueDiv (MvPolynomial (Unit × (ℕ ⊕ ℕ)) R ⊗[R] HeisenbergFockSpace R R)] in
+omit [HasUniqueDiv R] in
 private theorem ncoeff_N_apply_γ_bos (n : ℕ) :
     ((normalOrder ((gammaField (R := R) ()).rTensor _) ((bF).lTensor _))[[(n : ℤ)]])
       (xγ 0 ⊗ₜ bos) = if n = 0 then (2 * (k + 2)) • ((xγ 1 * xγ 0) ⊗ₜ 1)
@@ -498,9 +486,9 @@ private theorem ncoeff_H_H (n : ℕ) :
     (((slTwoWakimotoAlgebra k).field stH)[[(n : ℤ)]]) stH =
       if n = 1 then (2 * k) • (slTwoWakimotoAlgebra k).vacuum else 0 := by
   simp only [field_tmul_one, field_one_tmul_bos, map_add, map_smul, Pi.add_apply, Pi.smul_apply,
-    LinearMap.add_apply, LinearMap.smul_apply, ncoeff_rTensor_apply_tmul, ncoeff_lTensor_apply_tmul,
-    field_γβ, ncoeff_J_apply_γβ, ncoeff_J_apply_one, ncoeff_bF_natCast_apply_one,
-    ncoeff_bF_natCast_apply_bos, vacuum_slTwoWakimotoAlgebra]
+    LinearMap.add_apply, LinearMap.smul_apply, ncoeff_rTensor, LinearMap.rTensor_tmul,
+    ncoeff_lTensor, LinearMap.lTensor_tmul, field_γβ, ncoeff_J_apply_γβ, ncoeff_J_apply_one,
+    ncoeff_bF_natCast_apply_one, ncoeff_bF_natCast_apply_bos, slTwoWakimotoAlgebra_vacuum]
   rcases n with _ | _ | n <;> simp
   simp only [TensorProduct.smul_tmul']
   simp only [← Algebra.TensorProduct.includeLeft_apply (S := R), Algebra.smul_def,
@@ -511,9 +499,9 @@ private theorem ncoeff_H_F (n : ℕ) :
     (((slTwoWakimotoAlgebra k).field stH)[[(n : ℤ)]]) (stF k) =
       if n = 0 then -((2 : R) • stF k) else 0 := by
   simp only [field_tmul_one, field_one_tmul_bos, map_add, map_neg, map_smul, Pi.add_apply,
-    Pi.smul_apply, LinearMap.add_apply, LinearMap.smul_apply, ncoeff_rTensor_apply_tmul,
-    ncoeff_lTensor_apply_tmul, field_γβ, ncoeff_J_apply_γγβ, ncoeff_J_apply_γ₁, ncoeff_J_apply_γ,
-    ncoeff_bF_natCast_apply_one, ncoeff_bF_natCast_apply_bos]
+    Pi.smul_apply, LinearMap.add_apply, LinearMap.smul_apply, ncoeff_rTensor,
+    LinearMap.rTensor_tmul, ncoeff_lTensor, LinearMap.lTensor_tmul, field_γβ, ncoeff_J_apply_γγβ,
+    ncoeff_J_apply_γ₁, ncoeff_J_apply_γ, ncoeff_bF_natCast_apply_one, ncoeff_bF_natCast_apply_bos]
   rcases n with _ | _ | n <;> simp
   all_goals
     simp only [TensorProduct.smul_tmul']
@@ -525,9 +513,9 @@ private theorem ncoeff_F_F (n : ℕ) :
     (((slTwoWakimotoAlgebra k).field (stF k))[[(n : ℤ)]]) (stF k) = 0 := by
   simp only [field_tmul_one, field_γ_tmul_bos, map_add, map_neg, map_smul,
     Pi.add_apply, Pi.neg_apply, Pi.smul_apply, LinearMap.add_apply, LinearMap.neg_apply,
-    LinearMap.smul_apply, ncoeff_rTensor_apply_tmul, field_γγβ, field_γ₁, ncoeff_J2_apply_γγβ,
-    ncoeff_J2_apply_γ₁, ncoeff_J2_apply_γ, ncoeff_derivative_gammaField_natCast_apply,
-    ncoeff_N_apply_γγβ, ncoeff_N_apply_γ₁,
+    LinearMap.smul_apply, ncoeff_rTensor, LinearMap.rTensor_tmul, field_γγβ, field_γ₁,
+    ncoeff_J2_apply_γγβ, ncoeff_J2_apply_γ₁, ncoeff_J2_apply_γ,
+    ncoeff_natCast_derivative_gammaField_apply, ncoeff_N_apply_γγβ, ncoeff_N_apply_γ₁,
     ncoeff_N_apply_γ_bos]
   rcases n with _ | _ | n <;> simp
   all_goals
@@ -539,14 +527,6 @@ private theorem ncoeff_F_F (n : ℕ) :
 end Products
 
 /-! ### The Wakimoto homomorphism -/
-
-omit [HasUniqueDiv (MvPolynomial (Unit × (ℕ ⊕ ℕ)) R)] [HasUniqueDiv (HeisenbergFockSpace R R)]
-  [HasUniqueDiv (MvPolynomial (Unit × (ℕ ⊕ ℕ)) R ⊗[R] HeisenbergFockSpace R R)] in
-private theorem traceForm_slFinTwoBasis (i j : Fin 3) :
-    LieAlgebra.SpecialLinear.traceForm R (Fin 2) (slFinTwoBasis R i) (slFinTwoBasis R j) =
-      ![![0, 1, 0], ![1, 0, 0], ![0, 0, 2] ] i j := by
-  fin_cases i <;> fin_cases j <;> norm_num [Matrix.trace_fin_two, Matrix.mul_apply,
-    Fin.sum_univ_two]
 
 /-- The products of the Wakimoto states of the basis `e, h, f` of `sl₂`, in this order. -/
 private theorem ncoeff_slTwoWakimotoCurrent {Φ : LinearMap.BilinForm R
@@ -562,7 +542,7 @@ private theorem ncoeff_slTwoWakimotoCurrent {Φ : LinearMap.BilinForm R
       -(k * ![![0, 1, 0], ![1, 0, 0], ![0, 0, 2] ] i j) := by
     have h := LinearMap.congr_fun₂ hk (slFinTwoBasis R i) (slFinTwoBasis R j)
     simp only [LinearMap.smul_apply, LinearMap.neg_apply, smul_eq_mul,
-      traceForm_slFinTwoBasis] at h
+      TauCeti.traceForm_slFinTwoBasis] at h
     exact h
   have hφ (i : Fin 3) : slTwoWakimotoCurrent k (slFinTwoBasis R i) = ![stE, stF k, stH] i :=
     slTwoWakimotoCurrent_slFinTwoBasis k i
@@ -593,7 +573,7 @@ theorem isAffineCurrentMap_slTwoWakimotoCurrent
     IsAffineCurrentMap Φ a (slTwoWakimotoAlgebra k) (slTwoWakimotoCurrent k) := by
   have hs : (a • Φ).IsSymm := by
     rw [hk]
-    exact ⟨fun x y ↦ by simp [LieAlgebra.SpecialLinear.traceForm_comm R (Fin 2) x y]⟩
+    exact ((LieAlgebra.SpecialLinear.traceForm_isSymm R (Fin 2)).smul k).neg
   refine IsAffineCurrentMap.of_basis ((slFinTwoBasis R).reindex (Equiv.swap 1 2)) hs
     (fun i j hij ↦ ?_) (fun i j hij ↦ ?_) (fun i j hij n hn ↦ ?_)
   · simpa only [Nat.cast_zero, ↓reduceIte] using ncoeff_slTwoWakimotoCurrent hk hij 0
@@ -604,7 +584,7 @@ theorem isAffineCurrentMap_slTwoWakimotoCurrent
 
 section Hom
 
-variable [HasUniqueDiv R] {Φ : LinearMap.BilinForm R (LieAlgebra.SpecialLinear.sl (Fin 2) R)}
+variable {Φ : LinearMap.BilinForm R (LieAlgebra.SpecialLinear.sl (Fin 2) R)}
   {hΦ : Φ.lieInvariant (LieAlgebra.SpecialLinear.sl (Fin 2) R)} {hΦs : Φ.IsSymm} {a : R}
   [HasUniqueDiv (VacuumModule Φ hΦ hΦs a)]
 
