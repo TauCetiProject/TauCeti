@@ -41,10 +41,11 @@ include hG
     decompose G.piece (S.inl d • v) x = (d (.ofAdd x) : K) • decompose G.piece v x := by
   have he := map_decompose_shift G.piece G.piece (DistribSMul.toAddMonoidHom M (S.inl d))
     id Function.injective_id (fun y w hw ↦ by
-      change S.inl d • w ∈ G.piece y
-      rw [hG y d w hw]
+      rw [DistribSMul.toAddMonoidHom_apply, id_eq, hG y d w hw]
       exact (G.piece y).smul_mem _ hw) x v
+  simp only [DistribSMul.toAddMonoidHom_apply, id_eq] at he
   apply Subtype.ext
+  rw [Submodule.coe_smul]
   exact he.symm.trans (hG x d _ (decompose G.piece v x).property)
 
 variable (hsep : Function.Injective
@@ -57,9 +58,8 @@ theorem mem_piece_iff_forall_inl_smul (x : X) (v : M) :
   let _ := MulSemiringAction.compHom K S.rightHom
   let f : (Multiplicative X →* Kˣ) → Module.End K M := fun d ↦
     (TauCeti.DistribMulAction.toSemilinearMap K M (S.inl d)).toLinearMapOfCompHom fun a w ↦ by
-      change a • w = S.rightHom (S.inl d) a • w
-      rw [S.rightHom_inl]
-      rfl
+      rw [MulSemiringAction.toRingHom_apply, MulAction.compHom_smul_def, S.rightHom_inl,
+        one_smul]
   have hf (d : Multiplicative X →* Kˣ) (w : M) : f d w = S.inl d • w := by
     simp only [f, LinearMap.coe_toLinearMapOfCompHom,
       TauCeti.DistribMulAction.toSemilinearMap_apply]
