@@ -22,7 +22,8 @@ synonym carrying Sweedler's Hopf structure. Its generators satisfy `g² = 1`, `x
 
 `quaternionEquiv` gives access to Mathlib's quaternion coordinates, `basisOneIJK` and
 `finrank_eq_four`. `generators` supplies the existing `QuaternionAlgebra.Basis` multiplication
-API. There is no second coordinate, ring, rank or multiplication-table implementation.
+API, and the products of `G`, `X` and `GX` are simp lemmas derived from it. There is no second
+coordinate, ring, rank or multiplication implementation.
 `lift` uses `QuaternionAlgebra.lift`, and the bialgebra uses `Bialgebra.ofAlgHom`: multiplicativity
 is supplied by the universal property, and the coalgebra axioms are checked on `G` and `X`.
 
@@ -31,7 +32,10 @@ and the fourth power is the identity. In characteristic two its square is the id
 For `2 ≠ 0` the square is not the identity and the algebra is noncommutative; non-cocommutativity
 requires a nontrivial coefficient ring.
 
-This is the presentation in HopfologicalAlgebra §7.1. Etingof–Gelaki–Nikshych–Ostrik,
+This presentation exhibits `H₄` as the bosonization of the exterior Hopf superalgebra
+`K[x]/(x²)` on one odd primitive generator `x`: adjoining the grouplike `g`, which acts on `x` by
+the parity `g x g⁻¹ = -x`, turns the super coproduct `Δx = x ⊗ 1 + 1 ⊗ x` into the ordinary
+coproduct `Δx = x ⊗ 1 + g ⊗ x`. Etingof–Gelaki–Nikshych–Ostrik,
 *Tensor Categories*, AMS Mathematical Surveys and Monographs 205 (2015), Example 5.5.6,
 p. 100, defines Taft algebras over a field with a primitive `n`-th root of unity, `n ≥ 2`.
 For `n = 2`, their skew-primitive generator corresponds to our `GX`, since
@@ -86,6 +90,26 @@ def GX : SweedlerH4 K := generators.k
 @[simp] lemma quaternionEquiv_GX : quaternionEquiv (GX : SweedlerH4 K) =
     (QuaternionAlgebra.Basis.self K).k := (rfl)
 
+/-! ### Products of the generators -/
+
+@[simp] lemma G_mul_G : (G : SweedlerH4 K) * G = 1 := by
+  simpa using (generators (K := K)).i_mul_i
+@[simp] lemma X_mul_X : (X : SweedlerH4 K) * X = 0 := by
+  simpa using (generators (K := K)).j_mul_j
+@[simp] lemma G_mul_X : (G : SweedlerH4 K) * X = GX := (generators (K := K)).i_mul_j
+@[simp] lemma X_mul_G : (X : SweedlerH4 K) * G = -GX := by
+  simpa using (generators (K := K)).j_mul_i
+@[simp] lemma G_mul_GX : (G : SweedlerH4 K) * GX = X := by
+  simpa using (generators (K := K)).i_mul_k
+@[simp] lemma GX_mul_G : (GX : SweedlerH4 K) * G = -X := by
+  simpa using (generators (K := K)).k_mul_i
+@[simp] lemma X_mul_GX : (X : SweedlerH4 K) * GX = 0 := by
+  simpa using (generators (K := K)).j_mul_k
+@[simp] lemma GX_mul_X : (GX : SweedlerH4 K) * X = 0 := by
+  simpa using (generators (K := K)).k_mul_j
+@[simp] lemma GX_mul_GX : (GX : SweedlerH4 K) * GX = 0 := by
+  simpa using (generators (K := K)).k_mul_k
+
 /-- An element is the linear combination of its quaternion coordinates and the generators. -/
 lemma eq_sum_basis (p : SweedlerH4 K) :
     p = (quaternionEquiv p).re • 1 + (quaternionEquiv p).imI • G +
@@ -98,12 +122,8 @@ lemma eq_sum_basis (p : SweedlerH4 K) :
 /-- Algebra maps out of `H₄` are determined by the two generators, even for semiring targets. -/
 @[ext] theorem algHom_ext {A : Type*} [Semiring A] [Algebra K A]
     {f h : SweedlerH4 K →ₐ[K] A} (hG : f G = h G) (hX : f X = h X) : f = h := by
-  have hGX : f GX = h GX := by
-    have hgx : (G : SweedlerH4 K) * X = GX := (generators (K := K)).i_mul_j
-    rw [← hgx, map_mul, map_mul, hG, hX]
-  ext p
-  rw [eq_sum_basis p]
-  simp only [map_add, map_smul, map_one, hG, hX, hGX]
+  let : Ring A := Algebra.semiringToRing K
+  exact QuaternionAlgebra.hom_ext (f := f) (g := h) hG hX
 
 /-- The universal map for Sweedler's two-generator presentation, using Mathlib's lift. -/
 def lift {A : Type*} [Ring A] [Algebra K A] (g x : A) (hg : g * g = 1)
@@ -286,10 +306,7 @@ lemma antipode_apply (p : SweedlerH4 K) : HopfAlgebra.antipode K p =
 
 /-- The grouplike generator as a unit, equal to its inverse. -/
 def gUnit : (SweedlerH4 K)ˣ :=
-  ⟨G, G, by simpa only [generators_i, one_smul, zero_smul, add_zero] using
-      (generators (K := K)).i_mul_i,
-    by simpa only [generators_i, one_smul, zero_smul, add_zero] using
-      (generators (K := K)).i_mul_i⟩
+  ⟨G, G, G_mul_G, G_mul_G⟩
 
 @[simp] lemma val_gUnit : ((gUnit : (SweedlerH4 K)ˣ) : SweedlerH4 K) = G := (rfl)
 @[simp] lemma val_inv_gUnit : ((gUnit⁻¹ : (SweedlerH4 K)ˣ) : SweedlerH4 K) = G := (rfl)
@@ -313,12 +330,8 @@ def gUnit : (SweedlerH4 K)ˣ :=
         -(quaternionEquiv p).imJ, -(quaternionEquiv p).imK⟩ := by
   simp [antipode_apply]
 
-/-- The square of the antipode sends the skew-primitive generator to its negative. -/
-lemma antipode_antipode_X :
-    HopfAlgebra.antipode K (HopfAlgebra.antipode K (X : SweedlerH4 K)) = -X := by simp
-
 /-- The fourth power of the antipode is the identity. -/
-lemma antipode_four_apply (p : SweedlerH4 K) :
+@[simp] lemma antipode_four_apply (p : SweedlerH4 K) :
     HopfAlgebra.antipode K (HopfAlgebra.antipode K
       (HopfAlgebra.antipode K (HopfAlgebra.antipode K p))) = p := by
   apply quaternionEquiv.injective
