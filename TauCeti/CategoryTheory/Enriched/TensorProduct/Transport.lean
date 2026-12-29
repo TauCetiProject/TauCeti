@@ -56,6 +56,40 @@ def enrichedTensorComparisonInverseObj (x : TransportEnrichment F (C × D)) :
     TransportEnrichment F C × TransportEnrichment F D :=
   (x.1, x.2)
 
+/-- The tensor comparison object map sends a pair of objects to the same pair. -/
+lemma enrichedTensorComparisonObj_eq (x : TransportEnrichment F C × TransportEnrichment F D) :
+    F.enrichedTensorComparisonObj x = (x.1, x.2) :=
+  (rfl)
+
+/-- The first component of the tensor comparison object map. -/
+@[simp]
+lemma enrichedTensorComparisonObj_fst (x : TransportEnrichment F C × TransportEnrichment F D) :
+    (F.enrichedTensorComparisonObj x).1 = x.1 :=
+  (rfl)
+
+/-- The second component of the tensor comparison object map. -/
+@[simp]
+lemma enrichedTensorComparisonObj_snd (x : TransportEnrichment F C × TransportEnrichment F D) :
+    (F.enrichedTensorComparisonObj x).2 = x.2 :=
+  (rfl)
+
+/-- The inverse comparison object map sends a pair of objects to the same pair. -/
+lemma enrichedTensorComparisonInverseObj_eq (x : TransportEnrichment F (C × D)) :
+    F.enrichedTensorComparisonInverseObj x = (x.1, x.2) :=
+  (rfl)
+
+/-- The first component of the inverse comparison object map. -/
+@[simp]
+lemma enrichedTensorComparisonInverseObj_fst (x : TransportEnrichment F (C × D)) :
+    (F.enrichedTensorComparisonInverseObj x).1 = x.1 :=
+  (rfl)
+
+/-- The second component of the inverse comparison object map. -/
+@[simp]
+lemma enrichedTensorComparisonInverseObj_snd (x : TransportEnrichment F (C × D)) :
+    (F.enrichedTensorComparisonInverseObj x).2 = x.2 :=
+  (rfl)
+
 /-- The two comparison object maps are mutually inverse: this is the round trip starting from
 the change of the tensor product enrichment. -/
 @[simp]
@@ -110,38 +144,39 @@ def enrichedTensorComparison :
   obj := F.enrichedTensorComparisonObj
   map := F.enrichedTensorComparisonMap
   map_id x := by
+    -- `CategoryTheory.TransportEnrichment.eId_eq` passes objects of `TransportEnrichment F C`
+    -- to `eId V` as objects of `C`. After those rewrites the goal is no longer type correct at
+    -- instance transparency, so `TauCeti.eId_tensor_eq` is instantiated at the comparison object
+    -- explicitly, and the remaining monoidal identity is proved for arbitrary points `a` and `b`
+    -- and applied to the two identities by `exact`, which matches the components of
+    -- `F.enrichedTensorComparisonObj x` with those of `x` (`enrichedTensorComparisonObj_fst`).
     rw [eId_tensor_eq, TransportEnrichment.eId_eq, TransportEnrichment.eId_eq,
-      TransportEnrichment.eId_eq, Category.assoc]
-    -- `TauCeti.tensorEnrichedCategory` and `CategoryTheory.TransportEnrichment` are
-    -- semireducible, so after the rewrites the identity of the source is not syntactically the
-    -- identity of the tensor product of the two transported enrichments.
-    change (λ_ (𝟙_ W)).inv ≫
-        ((ε F ≫ F.map (eId V (C := C) x.1)) ⊗ₘ
-          (ε F ≫ F.map (eId V (C := D) x.2))) ≫ _ =
-      ε F ≫ F.map (eId V (C := C × D) (x.1, x.2))
-    rw [eId_tensor_eq, F.map_comp, enrichedTensorComparisonMap_eq,
-      ← tensorHom_comp_tensorHom_assoc, μ_natural, leftUnitor_inv_comp_tensorHom_assoc,
-      left_unitality_inv_assoc]
+      TransportEnrichment.eId_eq,
+      eId_tensor_eq (V := V) (C := C) (D := D) (F.enrichedTensorComparisonObj x), F.map_comp,
+      enrichedTensorComparisonMap_eq]
+    have key {A B : V} (a : 𝟙_ V ⟶ A) (b : 𝟙_ V ⟶ B) :
+        ((λ_ (𝟙_ W)).inv ≫ ((ε F ≫ F.map a) ⊗ₘ (ε F ≫ F.map b))) ≫ μ F A B =
+          ε F ≫ F.map (λ_ (𝟙_ V)).inv ≫ F.map (a ⊗ₘ b) := by
+      rw [Category.assoc, ← tensorHom_comp_tensorHom_assoc, μ_natural,
+        leftUnitor_inv_comp_tensorHom_assoc, left_unitality_inv_assoc]
+    exact key (eId V (C := C) x.1) (eId V (C := D) x.2)
   map_comp x y z := by
-    let A := EnrichedCategory.Hom (V := V) (C := C) x.1 y.1
-    let B := EnrichedCategory.Hom (V := V) (C := D) x.2 y.2
-    let A' := EnrichedCategory.Hom (V := V) (C := C) y.1 z.1
-    let B' := EnrichedCategory.Hom (V := V) (C := D) y.2 z.2
-    -- As in `map_id`, composition in the tensor product of the two transported enrichments and
-    -- composition in the transport of the tensor product enrichment are the same morphism only
-    -- after unfolding those two semireducible enrichments.
-    change (tensorμ (F.obj A) (F.obj B) (F.obj A') (F.obj B') ≫
-        ((μ F A A' ≫ F.map (eComp V (C := C) x.1 y.1 z.1)) ⊗ₘ
-          (μ F B B' ≫ F.map (eComp V (C := D) x.2 y.2 z.2)))) ≫
-        μ F _ _ =
-      (μ F A B ⊗ₘ μ F A' B') ≫ μ F (A ⊗ B) (A' ⊗ B') ≫
-        F.map (tensorμ A B A' B' ≫
-          (eComp V (C := C) x.1 y.1 z.1 ⊗ₘ eComp V (C := D) x.2 y.2 z.2))
-    rw [F.map_comp]
-    simp only [Category.assoc]
-    refine (whiskerRight_μ_comp_whiskerLeft_μ_comp_μ_comp_map_tensorμ F
-      (eComp V (C := C) x.1 y.1 z.1) (eComp V (C := D) x.2 y.2 z.2)).symm.trans ?_
-    rw [← tensorHom_def_assoc]
+    -- As in `map_id`, `CategoryTheory.TransportEnrichment.eComp_eq` passes objects of
+    -- `TransportEnrichment F C` to `eComp V` as objects of `C`, so `TauCeti.eComp_tensor_eq` is
+    -- instantiated at the comparison objects explicitly. The resulting goal is not type correct
+    -- at instance transparency, which blocks reassociating it by `rw` or `simp`; the interchange
+    -- law is applied by `exact`, which matches the components of the comparison objects with
+    -- those of `x`, `y` and `z` (`enrichedTensorComparisonObj_fst`).
+    rw [eComp_tensor_eq, TransportEnrichment.eComp_eq, TransportEnrichment.eComp_eq,
+      TransportEnrichment.eComp_eq,
+      eComp_tensor_eq (V := V) (C := C) (D := D) (F.enrichedTensorComparisonObj x)
+        (F.enrichedTensorComparisonObj y) (F.enrichedTensorComparisonObj z),
+      enrichedTensorComparisonMap_eq, enrichedTensorComparisonMap_eq,
+      enrichedTensorComparisonMap_eq, F.map_comp]
+    exact (Category.assoc _ _ _).trans
+      ((whiskerRight_μ_comp_whiskerLeft_μ_comp_μ_comp_map_tensorμ F
+        (eComp V (C := C) x.1 y.1 z.1) (eComp V (C := D) x.2 y.2 z.2)).symm.trans
+        (tensorHom_def_assoc _ _ _).symm)
 
 /-- On objects the tensor comparison is the comparison object map. -/
 @[simp]
@@ -192,11 +227,7 @@ lemma enrichedTensorComparisonInverse_map (x y : TransportEnrichment F (C × D))
         (F.enrichedTensorComparisonInverseObj y)) (I := hcomp _ _) ≫
         eqToHom (by rw [enrichedTensorComparisonInverse_obj,
           enrichedTensorComparisonInverse_obj]) := by
-  -- `enrichedTensorComparisonInverse` is this lift by definition, but its body is not exposed,
-  -- so the equation lemma is unavailable and the lift has to be named here.
-  change (EnrichedFunctor.lift F.enrichedTensorComparison
-    (EnrichedFunctor.id W (TransportEnrichment F (C × D)))
-    F.enrichedTensorComparisonInverseObj (fun _ ↦ by simp)).map x y = _
+  unfold enrichedTensorComparisonInverse
   rw [EnrichedFunctor.lift_map, EnrichedFunctor.id_map]
   -- `EnrichedFunctor.lift` transports along `hobj`, which is the object round trip and holds by
   -- definition, so that transport is an identity morphism.
