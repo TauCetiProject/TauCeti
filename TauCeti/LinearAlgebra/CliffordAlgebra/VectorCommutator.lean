@@ -47,7 +47,8 @@ field in which `2` is invertible directly, without the reduction to the split fo
 
 ## Proof
 
-Over a faithfully flat algebra `Q` becomes the split form `Σ x_i x_{l-1-i}`
+Over a faithfully flat algebra `Q` becomes the split form `Σ_{2i < l} x_i x_{l-1-i}` of
+`TauCeti.QuadraticForm.splitForm`
 (`QuadraticForm.IsDiscrNondegenerate.isFlatLocallySplit`), whose polar form represents every
 coordinate form except the middle one in odd rank. If `x` is annihilated by the contractions with
 the other coordinate forms, its contraction `y` with the middle one is annihilated by

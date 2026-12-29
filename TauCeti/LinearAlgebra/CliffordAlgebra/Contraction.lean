@@ -56,8 +56,8 @@ involution, `changeForm` commutes with the grade involution for every bilinear f
 * `CliffordAlgebra.contractRight_contractLeft`: `(d ⌋ x) ⌊ d' = d ⌋ (x ⌊ d')`.
 * `CliffordAlgebra.contractLeft_polarBilin`: contraction by the polar form is the twisted
   commutator with a vector, `b_Q(v, ·) ⌋ x = ι(v) x - α(x) ι(v)`, with no assumption on `2`.
-* `CliffordAlgebra.map_mul_comm_of_contractLeft_polarBilin_eq_zero_of_mem_even`: a linear map `τ`
-  which vanishes on the contractions by the polar form satisfies `τ(a x) = τ(x a)` for even `a`.
+* `CliffordAlgebra.map_mul_comm_of_map_contractLeft_polarBilin_eq_zero_of_mem_even`: a linear map
+  `τ` which vanishes on the contractions by the polar form satisfies `τ(a x) = τ(x a)` for even `a`.
 * `CliffordAlgebra.contractLeft_prod_map_ι_eq_zero`: a contraction kills a product of vectors in
   its kernel.
 * `CliffordAlgebra.changeForm_mul_ι`: `changeForm` on a right vector factor.
@@ -217,7 +217,7 @@ theorem contractLeft_polarBilin_eq_zero_iff {v : M} {x : CliffordAlgebra Q} :
 /-- **A linear map which vanishes on the contractions by the polar form is symmetric against even
 elements**: `τ(a x) = τ(x a)` for `a` even. For a vector `v` in place of `a` the rule is
 `τ(ι(v) x) = τ(α(x) ι(v))`. -/
-theorem map_mul_comm_of_contractLeft_polarBilin_eq_zero_of_mem_even {N : Type*} [AddCommGroup N]
+theorem map_mul_comm_of_map_contractLeft_polarBilin_eq_zero_of_mem_even {N : Type*} [AddCommGroup N]
     [Module R N] {τ : CliffordAlgebra Q →ₗ[R] N}
     (hτ : ∀ v x, τ (contractLeft (Q.polarBilin v) x) = 0) {a : CliffordAlgebra Q} (ha : a ∈ even Q)
     (x : CliffordAlgebra Q) : τ (a * x) = τ (x * a) := by

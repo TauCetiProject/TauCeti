@@ -27,7 +27,7 @@ linear form `τ : C(Q) → R` such that `τ(ι(v₁) ⋯ ι(v_l)) = det_b(v₁, 
 every contraction `d ⌋ x` (`CliffordAlgebra.exists_topCoefficient`). Since `ι(v) x - α(x) ι(v)` is a
 contraction (`CliffordAlgebra.contractLeft_polarBilin`), `τ(ι(v) x) = τ(α(x) ι(v))`, and hence
 `τ(a x) = τ(x a)` for every even `a`
-(`CliffordAlgebra.map_mul_comm_of_contractLeft_polarBilin_eq_zero_of_mem_even`). So
+(`CliffordAlgebra.map_mul_comm_of_map_contractLeft_polarBilin_eq_zero_of_mem_even`). So
 `τ(g x g⁻¹) = τ(x)`, and for `x = ι(b₁) ⋯ ι(b_l)` the two sides are
 `det_b(f(b₁), …, f(b_l)) = det f` and `1`.
 
@@ -61,7 +61,7 @@ theorem det_eq_one_of_mem_even_of_forall_ι_eq_conj
     simp only [List.map_map, Function.comp_def, Units.conjRingEquiv_apply, hf]
   have h := hdet (f ∘ b)
   rw [← List.map_ofFn, hconj, mul_assoc,
-    map_mul_comm_of_contractLeft_polarBilin_eq_zero_of_mem_even (fun _ ↦ hτ _) hg, mul_assoc,
+    map_mul_comm_of_map_contractLeft_polarBilin_eq_zero_of_mem_even (fun _ ↦ hτ _) hg, mul_assoc,
     Units.inv_mul, mul_one, hdet, b.det_comp, b.det_self, mul_one] at h
   exact hf1 h.symm
 
