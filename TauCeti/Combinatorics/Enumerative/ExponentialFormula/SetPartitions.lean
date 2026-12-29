@@ -39,6 +39,8 @@ into `k` blocks have the series `(eˣ - 1)^k / k!` of the Stirling numbers
 * `TauCeti.egf_bell`: `∑ₙ Bₙ Xⁿ / n! = exp (eˣ - 1)`.
 * `Finset.card_finpartition_filter_card_parts`: a finite set `s` has `S(#s, k)` partitions into
   exactly `k` blocks.
+* `Finset.card_finpartition_filter_card_parts_le`: it has `S(#s, 0) + ⋯ + S(#s, m)` partitions into
+  at most `m` blocks.
 
 ## References
 
@@ -144,5 +146,15 @@ theorem card_finpartition_filter_card_parts {α : Type*} [DecidableEq α] (s : F
     (a := fun n => (Nat.stirlingSecond n k : ℚ)) (by simp [c])
     ((factorial_smul_egf_stirlingSecond k).trans (by rw [hegf]))
   simpa [hprod] using h
+
+/-- The partitions of a finite set `s` into at most `m` blocks number `S(#s, 0) + ⋯ + S(#s, m)`. -/
+theorem card_finpartition_filter_card_parts_le {α : Type*} [DecidableEq α] (s : Finset α) (m : ℕ) :
+    #{P : Finpartition s | #P.parts ≤ m} = ∑ k ∈ range (m + 1), Nat.stirlingSecond #s k := by
+  rw [card_eq_sum_card_fiberwise (f := fun P : Finpartition s => #P.parts) (t := range (m + 1))
+    fun P hP => mem_range.2 (Nat.lt_succ_of_le (by simpa using hP))]
+  refine sum_congr rfl fun k hk => ?_
+  rw [filter_filter, ← card_finpartition_filter_card_parts]
+  exact congrArg card (filter_congr fun P _ =>
+    ⟨fun h => h.2, fun h => ⟨h ▸ Nat.le_of_lt_succ (mem_range.1 hk), h⟩⟩)
 
 end Finset

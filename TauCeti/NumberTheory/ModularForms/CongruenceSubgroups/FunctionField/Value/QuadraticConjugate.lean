@@ -84,6 +84,9 @@ for every function of `F_N` finite at `τ`, by
   matrices `M`.
 * `finprod_mem_of_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq` (in `TauCeti`): hence
   this product lies in every subfield of `ℂ` containing `τ` and `j(τ)`.
+* `mem_of_forall_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq` (in `TauCeti`): a value
+  `F(τ)` that every conjugate `F^M` by a multiplication matrix also takes at `τ` lies in every
+  subfield of `ℂ` containing `τ` and `j(τ)`.
 
 ## References
 
@@ -429,6 +432,30 @@ theorem finprod_mem_of_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq
   obtain ⟨y, hy⟩ := (IsAlgClosed.mem_range_algebraMap_iff_fixed (K := k) (∏ᶠ M, v M)).mpr
     fun σ ↦ map_finprod_eq_of_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq (σ := σ) hτ
       (σ.commutes ⟨_, hjk⟩) (σ.commutes ⟨_, hτk⟩) hv
+  exact hy ▸ y.property
+
+/-- **Values fixed by the multiplication matrices lie in `K(j(τ))`.** Let `τ ∈ ℍ` satisfy
+`τ² + B τ + C = 0`, and let `F ∈ F_N` be such that every conjugate `F^M` by a multiplication matrix
+`M ∈ periodMatrixGroup (-C) (-B)`, including `F` itself, takes the same finite value `z` at `τ`.
+Then `z` lies in every subfield `k` of `ℂ` containing `τ` and `j(τ)`. -/
+theorem mem_of_forall_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq
+    {τ : ℍ} {B C : ℤ} (hτ : (τ : ℂ) ^ 2 + B * τ + C = 0) {k : Subfield ℂ} (hτk : (τ : ℂ) ∈ k)
+    (hjk : ModularForm.j τ ∈ k) {F : modularFunctionField N} {z : ℂ}
+    (hv : ∀ M ∈ periodMatrixGroup ((-C : ℤ) : ZMod N) ((-B : ℤ) : ZMod N),
+      (unop (modularFunctionFieldGLAction N M) F :
+        MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+        (ofQuotient (Quotient.mk _ τ)) = z) :
+    z ∈ k := by
+  have hz : (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+      (ofQuotient (Quotient.mk _ τ)) = z := by
+    simpa using hv 1 (Subgroup.one_mem _)
+  -- Every automorphism of `ℂ` over `k` sends `z = F(τ)` to the value of some `F^M` at `τ`, so it
+  -- fixes `z`, and the fixed field of these automorphisms is `k`.
+  obtain ⟨y, hy⟩ := (IsAlgClosed.mem_range_algebraMap_iff_fixed (K := k) z).mpr fun σ ↦ by
+    obtain ⟨M, hM, hlaw⟩ :=
+      exists_mem_periodMatrixGroup_forall_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq
+        (N := N) (σ := σ) hτ (σ.commutes ⟨_, hjk⟩) (σ.commutes ⟨_, hτk⟩)
+    exact (OnePoint.coe_injective ((hv M hM).symm.trans (hlaw F z hz))).symm
   exact hy ▸ y.property
 
 end TauCeti

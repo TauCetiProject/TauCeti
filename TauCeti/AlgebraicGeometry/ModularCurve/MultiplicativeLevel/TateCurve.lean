@@ -5,11 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Laurent
-public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Weierstrass
+public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Diamond
+public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Restrict
 public import TauCeti.RingTheory.LaurentSeries.PeriodQuotient
 public import TauCeti.RingTheory.LaurentSeries.Ramified
+public import TauCeti.RingTheory.LaurentSeries.Rescale
 import TauCeti.GroupTheory.OrderOfElement.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.GammaSet
 import TauCeti.RingTheory.LaurentSeries.AutomaticContinuity
 
@@ -41,8 +46,14 @@ parameters `u = ζ ^ d X ^ c` with `gcd (c, d, N) = 1` give the level structures
   carry `X ^ M` to `X ^ M'`. Special cases are `TauCeti.map_tateMarkedCurve`, for extensions of the
   coefficient field, and `TauCeti.map_expand_tateMarkedCurve`, for the substitutions `X ↦ X ^ n`.
 * `TauCeti.tateMarkedCurve_eq_of_eq_pow`: the effect of changing the primitive section.
+* `TauCeti.units_smul_tateMarkedCurve`: the diamond of `d` raises the parameter to the power `d`.
 * `TauCeti.cuspTateMarkedCurve`, `TauCeti.cuspTateMarkedCurve_congr`: the marked Tate curve at the
   cusp of a matrix in `SL₂(ℤ)`, which depends only on the bottom row modulo `N`.
+* `TauCeti.cuspTateMarkedCurve_mul_left`, `TauCeti.cuspTateMarkedCurve_neg`,
+  `TauCeti.map_rescale_cuspTateMarkedCurve`: the marked Tate curves at the cusps of `g γ` for
+  `g ∈ Γ₀(N)`, of `-γ` and of `γ T ^ n`.
+* `TauCeti.map_expand_tateMarkedCurve_eq_cuspTateMarkedCurve`: the marked Tate curve at a cusp is
+  defined over the Laurent series in the parameter `q ^ (1 / w)` of the cusp.
 * `TauCeti.canonicalTateMarkedCurveOfRoot`: the Tate curve with the canonical marking `μ_N ⊆ 𝔾_m`,
   over a field which contains a primitive `N`-th root of unity.
 * `TauCeti.map_expand_canonicalTateMarkedCurveOfRoot`: the substitution `X ↦ X ^ N` carries it to
@@ -51,6 +62,9 @@ parameters `u = ζ ^ d X ^ c` with `gcd (c, d, N) = 1` give the level structures
   of coefficient fields carries these curves for `ζ` to those for `σ ζ`.
 * `TauCeti.exists_tateMarkedCurve_eq_map`: every marked Tate curve with `q = X ^ N` is the extension
   of the one at a cusp.
+* `TauCeti.restrict_tateMarkedCurve`, `TauCeti.restrict_cuspTateMarkedCurve`: the restriction of the
+  marking from `μ_{N m}` to `μ_N`. At a cusp it is the curve of level `N` at the same cusp, up to
+  the substitution `X ↦ X ^ m`.
 * `TauCeti.tateCuspParameter`: the parameter `ζ ^ d X ^ b`.
 * `TauCeti.orderOf_mk_tateCuspParameter_eq_iff`: for `M c = N b`, it has order `N` modulo `X ^ M`
   exactly when `gcd (c, d)` is prime to `N`.
@@ -69,6 +83,7 @@ public section
 
 open CategoryTheory MonoidalCategory AlgebraicGeometry WeierstrassCurve
 open TauCeti.AlgebraicGeometry TauCeti.GroupScheme TauCeti.LaurentSeries
+open CongruenceSubgroup
 open scoped LaurentSeries PowerSeries MatrixGroups
 
 universe u
@@ -87,10 +102,15 @@ noncomputable def tateCuspParameter (ζ : Lˣ) (d b : ℤ) : L⸨X⸩ˣ :=
 theorem tateCuspParameter_def (ζ : Lˣ) (d b : ℤ) : tateCuspParameter ζ d b =
     Units.map (algebraMap L L⸨X⸩ : L →* L⸨X⸩) (ζ ^ d) * unitX ^ b := (rfl)
 
+/-- The integral powers of the parameters. -/
+theorem tateCuspParameter_zpow (ζ : Lˣ) (d b n : ℤ) :
+    tateCuspParameter ζ d b ^ n = tateCuspParameter ζ (d * n) (b * n) := by
+  simp only [tateCuspParameter_def, mul_zpow, zpow_mul, map_zpow]
+
 /-- The powers of the parameters. -/
 theorem tateCuspParameter_pow (ζ : Lˣ) (d b : ℤ) (n : ℕ) :
     tateCuspParameter ζ d b ^ n = tateCuspParameter ζ (d * n) (b * n) := by
-  simp only [tateCuspParameter_def, mul_pow, zpow_mul, zpow_natCast, map_pow]
+  rw [← zpow_natCast, tateCuspParameter_zpow]
 
 /-- The parameter with exponents `0` is `1`. -/
 @[simp]
@@ -132,6 +152,21 @@ theorem map_expand_tateCuspParameter (n : ℕ+) (ζ : Lˣ) (d b : ℤ) :
     Units.ext ((_root_.LaurentSeries.expand L n).commutes ζ)
   simp only [tateCuspParameter_def, map_mul, map_zpow, hζ,
     _root_.LaurentSeries.map_expand_unitX, zpow_mul, zpow_natCast]
+
+/-- The substitution `X ↦ ζ ^ n X` on the parameters. -/
+theorem map_rescale_tateCuspParameter (ζ : Lˣ) (n d b : ℤ) :
+    Units.map (rescale (ζ ^ n) : L⸨X⸩ →* L⸨X⸩) (tateCuspParameter ζ d b) =
+      tateCuspParameter ζ (d + n * b) b := by
+  rw [tateCuspParameter_def, tateCuspParameter_def, zpow_add, zpow_mul]
+  generalize ζ ^ n = η
+  have hX : Units.map (rescale η : L⸨X⸩ →* L⸨X⸩) unitX =
+      Units.map (algebraMap L L⸨X⸩ : L →* L⸨X⸩) η * unitX :=
+    Units.ext (by simp [algebraMap_eq_C, HahnSeries.C_apply])
+  have hC (a : Lˣ) : Units.map (rescale η : L⸨X⸩ →* L⸨X⸩)
+      (Units.map (algebraMap L L⸨X⸩ : L →* L⸨X⸩) a) =
+        Units.map (algebraMap L L⸨X⸩ : L →* L⸨X⸩) a :=
+    Units.ext (by simp [algebraMap_eq_C])
+  simp only [map_mul, map_zpow, hX, hC, mul_zpow, mul_assoc]
 
 /-- The order of `ζ ^ d X ^ b` modulo the powers of `X ^ M`, through its multiples. -/
 private theorem orderOf_mk_tateCuspParameter_dvd_iff {N M : ℕ} [NeZero N]
@@ -278,6 +313,46 @@ theorem tateMarkedCurve_eq_of_eq_pow {ξ' : 𝟙_ (Over (Spec (.of L⸨X⸩))) �
   refine MuMarkedWeierstrassCurve.ofPoint_eq_of_eq_pow hξ' hξ hj _ _ ?_
   rw [h, QuotientGroup.mk_pow]
   exact tateUniformization_pow _ _ _ _
+
+open scoped MonObj in
+/-- **Restriction of the marking of a marked Tate curve.** If the marking by `μ_{N m}` carries `ξ`
+to the point of `u`, and the primitive section `ξ'` of `μ_N` is the power `ξ ^ m`, then the
+restriction of the marking to `μ_N` carries `ξ'` to the point of `u ^ m`. -/
+theorem restrict_tateMarkedCurve {m : ℕ} [NeZero m]
+    {ξ : 𝟙_ (Over (Spec (.of L⸨X⸩))) ⟶ (mu (Spec (.of L⸨X⸩)) (N * m)).X} (hξ : IsPrimitiveSection ξ)
+    {ξ' : 𝟙_ (Over (Spec (.of L⸨X⸩))) ⟶ (mu (Spec (.of L⸨X⸩)) N).X} (hξ' : IsPrimitiveSection ξ')
+    (hξξ' : ξ' ≫ (muInclusion _ (dvd_mul_right N m)).hom.hom = ξ ^ m) {u : L⸨X⸩ˣ}
+    (hu : orderOf (u : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ M : L⸨X⸩ˣ)) = N * m) :
+    (tateMarkedCurve hξ M u hu).restrict (dvd_mul_right N m) =
+      tateMarkedCurve hξ' M (u ^ m) (by
+        rw [QuotientGroup.mk_pow, orderOf_pow_of_dvd (NeZero.ne m) (hu ▸ dvd_mul_left m N), hu,
+          Nat.mul_div_cancel _ (NeZero.pos m)]) := by
+  classical
+  let _ := xAdicNormedField L
+  let _ := xAdicNormedField_completeSpace (K := L)
+  let _ := xAdicNormedField_isUltrametricDist (K := L)
+  rw [tateMarkedCurve_def, tateMarkedCurve_def, MuMarkedWeierstrassCurve.restrict_ofPoint hξ hξ'
+    hξξ']
+  refine congrArg _ (Subtype.ext ?_)
+  simp only [PointedWeierstrassCurve.val_nsmulExactOrder_apply, QuotientGroup.mk_pow,
+    tateUniformization_pow]
+
+/-- **The diamonds on the marked Tate curves.** The diamond of a unit `d` modulo `N` raises the
+parameter `u` to the power `n`, for every integer `n` in the class `d`. -/
+theorem units_smul_tateMarkedCurve (d : (ZMod N)ˣ) {n : ℤ} (hn : (n : ZMod N) = d) {u' : L⸨X⸩ˣ}
+    (hu' : orderOf (u' : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ M : L⸨X⸩ˣ)) = N)
+    (h : (u' : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ M : L⸨X⸩ˣ)) = (u ^ n : L⸨X⸩ˣ)) :
+    d • tateMarkedCurve hξ M u hu = tateMarkedCurve hξ M u' hu' := by
+  classical
+  let _ := xAdicNormedField L
+  let _ := xAdicNormedField_completeSpace (K := L)
+  let _ := xAdicNormedField_isUltrametricDist (K := L)
+  rw [tateMarkedCurve_def, tateMarkedCurve_def, ← MuMarkedWeierstrassCurve.ofPoint_units_smul]
+  refine congrArg _ (Subtype.ext ?_)
+  rw [PointedWeierstrassCurve.val_units_smul_of_intCast_eq _ _ hn]
+  refine congrArg _ ?_
+  rw [h, QuotientGroup.mk_zpow]
+  exact (tateUniformization_zpow _ _ _ _).symm
 
 /-- The curve underlying the marked Tate curve is the Tate curve with parameter `X ^ M`, for the
 `X`-adic norm. -/
@@ -457,6 +532,34 @@ theorem cuspTateMarkedCurve_congr {γ γ' : SL(2, ℤ)} (hc : ((γ 1 0 : ℤ) : 
   exact tateMarkedCurve_congr _ N _
     (mk_tateCuspParameter_eq_of_intCast_eq (IsPrimitiveRoot.coe_units_iff.mp hζ).pow_eq_one hd hc)
 
+/-- **The action of `Γ₀(N)` on the cusps.** Multiplying `γ` on the left by an element of `Γ₀(N)`
+with lower right entry `d` changes the marked Tate curve at the cusp of `γ` by the diamond of
+`d`. -/
+theorem cuspTateMarkedCurve_mul_left (g : Gamma0 N) (γ : SL(2, ℤ)) :
+    cuspTateMarkedCurve hζ (g * γ) = (Gamma0Map N).toHomUnits g • cuspTateMarkedCurve hζ γ := by
+  have hg : ((g.val 1 0 : ℤ) : ZMod N) = 0 := g.property
+  rw [cuspTateMarkedCurve_def, cuspTateMarkedCurve_def]
+  refine (units_smul_tateMarkedCurve _ N _ _ (n := g.val 1 1)
+    (by rw [MonoidHom.coe_toHomUnits, Gamma0Map_apply]) _ ?_).symm
+  rw [tateCuspParameter_zpow]
+  refine mk_tateCuspParameter_eq_of_intCast_eq (IsPrimitiveRoot.coe_units_iff.mp hζ).pow_eq_one
+    ?_ ?_ <;>
+  simp [Matrix.mul_apply, Fin.sum_univ_two, hg, mul_comm]
+
+/-- The marked Tate curve at the cusp of `γ` does not change when `γ` is multiplied on the left by
+an element of `Γ₁(N)`. -/
+theorem cuspTateMarkedCurve_mul_left_of_mem_Gamma1 {g : SL(2, ℤ)} (hg : g ∈ Gamma1 N)
+    (γ : SL(2, ℤ)) : cuspTateMarkedCurve hζ (g * γ) = cuspTateMarkedCurve hζ γ := by
+  have h := cuspTateMarkedCurve_mul_left hζ ⟨g, Gamma1_le_Gamma0 N hg⟩ γ
+  rwa [(mem_Gamma1_iff_toHomUnits_eq_one _).mp hg, one_smul] at h
+
+/-- **Negation of the representative of a cusp** composes the marking with `[-1]`. -/
+@[simp]
+theorem cuspTateMarkedCurve_neg (γ : SL(2, ℤ)) :
+    cuspTateMarkedCurve hζ (-γ) = (-1 : (ZMod N)ˣ) • cuspTateMarkedCurve hζ γ := by
+  have h := cuspTateMarkedCurve_mul_left hζ (Gamma0.negOne N) γ
+  rwa [Gamma0Map_toHomUnits_negOne, Gamma0.coe_negOne, neg_one_mul] at h
+
 /-- **The Tate curve with the canonical marking** `μ_N ⊆ 𝔾_m`: the Tate curve over `L⸨X⸩` with
 parameter `q = X` and the marking which carries a primitive `N`-th root of unity `ζ` of `L` to its
 own class in `𝔾_m / q^ℤ`. It does not depend on `ζ`
@@ -542,17 +645,87 @@ theorem map_canonicalTateMarkedCurveOfRoot :
 
 end Map
 
+/-- **Translations at a cusp.** The substitution `X ↦ ζ ^ n X`, which fixes `q = X ^ N`, carries the
+marked Tate curve at the cusp of `γ` to the one for the representative `γ T ^ n` of the same
+cusp. -/
+theorem map_rescale_cuspTateMarkedCurve (γ : SL(2, ℤ)) (n : ℤ) :
+    (cuspTateMarkedCurve hζ γ).map
+      (rescale ((hζ.toRootsOfUnity : Lˣ) ^ n) : L⸨X⸩ →+* L⸨X⸩) =
+        cuspTateMarkedCurve hζ (γ * ModularGroup.T ^ n) := by
+  have hφ (d b : ℤ) : Units.map
+      ((rescale ((hζ.toRootsOfUnity : Lˣ) ^ n) : L⸨X⸩ →+* L⸨X⸩) : L⸨X⸩ →* L⸨X⸩)
+        (tateCuspParameter (hζ.toRootsOfUnity : Lˣ) d b) =
+      tateCuspParameter (hζ.toRootsOfUnity : Lˣ) (d + n * b) b :=
+    (Units.ext (by simp)).trans (map_rescale_tateCuspParameter _ n d b)
+  have hN : (unitX ^ N : L⸨X⸩ˣ) = tateCuspParameter (hζ.toRootsOfUnity : Lˣ) 0 N := by
+    simp [tateCuspParameter_def]
+  have hζN : (hζ.toRootsOfUnity : Lˣ) ^ N = 1 := hζ.toRootsOfUnity.property
+  have hX : Units.map ((rescale ((hζ.toRootsOfUnity : Lˣ) ^ n) : L⸨X⸩ →+* L⸨X⸩) :
+      L⸨X⸩ →* L⸨X⸩) (unitX ^ N) = unitX ^ N := by
+    rw [hN, hφ]
+    simp only [tateCuspParameter_def, zero_add, mul_comm n, zpow_mul, zpow_natCast, hζN, one_zpow,
+      zpow_zero]
+  -- `rescale` is linear for the coefficientwise scalars, which are not by definition those of the
+  -- algebra structure of `L⸨X⸩`
+  let φ : L⸨X⸩ →ₐ[L] L⸨X⸩ :=
+    { toRingHom := (rescale ((hζ.toRootsOfUnity : Lˣ) ^ n) : L⸨X⸩ →+* L⸨X⸩)
+      commutes' := fun a ↦ by simp [algebraMap_eq_C, -map_zpow] }
+  rw [cuspTateMarkedCurve_def, cuspTateMarkedCurve_def]
+  refine (map_tateMarkedCurve_of_map_unitX_pow_eq _ N _ hX (hζ.isPrimitiveSection.pullback _)
+    (muSectionPullback_algebraMap _ φ)).trans (tateMarkedCurve_congr _ N _ ?_)
+  rw [hφ, ModularGroup.mul_T_zpow_apply_apply_zero, ModularGroup.mul_T_zpow_apply_apply_one,
+    add_comm, mul_comm n]
+
+/-- **The parameter of a cusp.** Let `n M = N` and let `n` divide the lower left entry `c` of `γ`.
+The marked Tate curve at the cusp of `γ` comes, by the substitution `X ↦ X ^ n`, from the Tate curve
+with `q = X ^ M` and the marking `ζ ↦ ζ ^ d X ^ (c / n)`. For `n = gcd (c, N)` this is a curve over
+the Laurent series in `q ^ (1 / w)`, where `w = N / gcd (c, N)`. -/
+theorem map_expand_tateMarkedCurve_eq_cuspTateMarkedCurve {n : ℕ+} {M : ℕ} [NeZero M]
+    (hM : n * M = N) {γ : SL(2, ℤ)} {b : ℤ} (hb : γ 1 0 = n * b) :
+    (tateMarkedCurve (hζ.isPrimitiveSection.pullback
+        (Spec.map (CommRingCat.ofHom (algebraMap L L⸨X⸩)))) M _
+      (orderOf_mk_tateCuspParameter_row hζ γ (M := M) (b := b)
+        (by rw [hb, ← hM]; push_cast; ring))).map
+        (_root_.LaurentSeries.expand L n : L⸨X⸩ →+* L⸨X⸩) = cuspTateMarkedCurve hζ γ := by
+  rw [cuspTateMarkedCurve_def]
+  refine (map_expand_tateMarkedCurve _ M _ n (M' := N) hM (hζ.isPrimitiveSection.pullback _)
+    (muSectionPullback_algebraMap _ (_root_.LaurentSeries.expand L n))).trans
+      (tateMarkedCurve_congr _ N _ ?_)
+  simp [hb]
+
 /-- **The canonical marking and the cusp `i∞`.** The substitution `X ↦ X ^ N` carries the Tate curve
 with the canonical marking to the marked Tate curve at the cusp of the identity matrix. -/
 theorem map_expand_canonicalTateMarkedCurveOfRoot :
     (canonicalTateMarkedCurveOfRoot hζ).map
       (_root_.LaurentSeries.expand L N.toPNat' : L⸨X⸩ →+* L⸨X⸩) = cuspTateMarkedCurve hζ 1 := by
-  rw [canonicalTateMarkedCurveOfRoot_def, cuspTateMarkedCurve_def]
-  refine (map_expand_tateMarkedCurve _ 1 _ N.toPNat' (M' := N)
-    (by simp [PNat.toPNat'_coe (NeZero.pos N)]) (hζ.isPrimitiveSection.pullback _)
-    (muSectionPullback_algebraMap _ (_root_.LaurentSeries.expand L N.toPNat'))).trans
-      (tateMarkedCurve_congr _ N _ ?_)
-  simp
+  rw [canonicalTateMarkedCurveOfRoot_def,
+    ← map_expand_tateMarkedCurve_eq_cuspTateMarkedCurve hζ (n := N.toPNat') (M := 1) (b := 0)
+      (by simp [PNat.toPNat'_coe (NeZero.pos N)]) (by simp)]
+  simp only [Matrix.SpecialLinearGroup.coe_one, Matrix.one_apply_eq]
+
+/-- **The cusps of level `N * m` over those of level `N`.** Let `ζ` be a primitive `N m`-th root of
+unity. The marked Tate curve of level `N * m` at the cusp of `γ` has the parameter `q = X ^ (N m)`.
+Its restriction to level `N` is the marked Tate curve of level `N` at the cusp of `γ` for the root
+`ζ ^ m`, whose parameter is `q = X ^ N`, after the substitution `X ↦ X ^ m`. -/
+theorem restrict_cuspTateMarkedCurve {m : ℕ} [NeZero m] {ζ : L} (hζ : IsPrimitiveRoot ζ (N * m))
+    {ζ' : L} (hζ' : IsPrimitiveRoot ζ' N) (h : ζ' = ζ ^ m) (γ : SL(2, ℤ)) :
+    (cuspTateMarkedCurve hζ γ).restrict (dvd_mul_right N m) =
+      (cuspTateMarkedCurve hζ' γ).map
+        (_root_.LaurentSeries.expand L m.toPNat' : L⸨X⸩ →+* L⸨X⸩) := by
+  have hm : (m.toPNat' : ℕ) = m := PNat.toPNat'_coe (NeZero.pos m)
+  have hroot : (hζ'.toRootsOfUnity : Lˣ) = (hζ.toRootsOfUnity : Lˣ) ^ m :=
+    Units.ext (by simp [h])
+  have hξ' := hζ'.isPrimitiveSection.pullback (Spec.map (CommRingCat.ofHom (algebraMap L L⸨X⸩)))
+  rw [cuspTateMarkedCurve_def, cuspTateMarkedCurve_def,
+    map_expand_tateMarkedCurve _ N _ m.toPNat' (M' := N * m) (by rw [hm, mul_comm]) hξ'
+      (muSectionPullback_algebraMap _ (_root_.LaurentSeries.expand L m.toPNat')),
+    restrict_tateMarkedCurve (N * m) _ hξ' ?_]
+  · refine tateMarkedCurve_congr _ _ _ (congrArg _ ?_)
+    refine (tateCuspParameter_pow _ _ _ _).trans (.trans ?_
+      (map_expand_tateCuspParameter m.toPNat' _ _ _).symm)
+    simp only [tateCuspParameter_def, hroot, hm, ← zpow_natCast, ← zpow_mul, mul_comm (m : ℤ)]
+  · rw [muSectionPullback_muPointsMulEquiv_symm, muSectionPullback_muPointsMulEquiv_symm]
+    exact muPointsMulEquiv_symm_comp_muInclusion_eq_pow _ _ _ (Units.ext (by simp [h]))
 
 end Cusp
 

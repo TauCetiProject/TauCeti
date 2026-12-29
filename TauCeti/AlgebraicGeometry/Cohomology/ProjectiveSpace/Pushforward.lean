@@ -21,7 +21,9 @@ Let `M` be a free module of finite rank over a commutative ring `R`, and let
 finite locally free for all `m : ℤ` and `q : ℕ`
 (`Module.Basis.isFiniteLocallyFree_higherDirectImage_twistingSheaf`), because the cohomology groups
 `H^q(Proj (Sym M), 𝒪(m))` are finite free `R`-modules. In particular `p_* 𝒪(m)` is finite locally
-free (`Module.Basis.isFiniteLocallyFree_pushforward_twistingSheaf`).
+free (`Module.Basis.isFiniteLocallyFree_pushforward_twistingSheaf`). In positive degree `q`, the
+higher direct image of any twist vanishes unless the basis has `q + 1` elements
+(`Module.Basis.isZero_higherDirectImage_twistingSheaf_of_card_ne`).
 -/
 
 public section
@@ -32,6 +34,18 @@ open TauCeti.AlgebraicGeometry.Scheme.Modules TauCeti.SymmetricAlgebra
 universe u
 
 namespace Module.Basis
+
+/-- Let `M` have a finite basis over a commutative ring `R`. For the projection
+`p : Proj (Sym M) ⟶ Spec R`, the sheaf `R^q p_* 𝒪(m)` vanishes for every integer `m` and every
+positive degree `q` such that the basis has size different from `q + 1`. -/
+theorem isZero_higherDirectImage_twistingSheaf_of_card_ne {R M : Type u} [CommRing R]
+    [AddCommMonoid M] [Module R M] {κ : Type*} [Fintype κ] (b : Module.Basis κ R M)
+    (m : ℤ) {q : ℕ} (hq : 0 < q) (h : Fintype.card κ ≠ q + 1) :
+    Limits.IsZero (((Proj (homogeneousSubmodule R M) ↘ Spec (.of R)).higherDirectImage q).obj
+      (Proj.twistingSheaf (homogeneousSubmodule R M) m)) := by
+  have := Module.Finite.of_basis b
+  have := b.subsingleton_cohomology_twistingSheaf_of_card_ne m hq h
+  exact Scheme.Hom.isZero_higherDirectImage_of_subsingleton_cohomology _ _ q
 
 variable {R M : Type u} [CommRing R] [AddCommMonoid M] [Module R M] {κ : Type*} [Finite κ]
   (b : Module.Basis κ R M) (m : ℤ)

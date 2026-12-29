@@ -18,7 +18,8 @@ the coordinate process on path space, counting time zero. The probability
 `h x = ℙ_x(τ_A < τ_B)` that the chain started at `x` enters `A` strictly before it enters `B` is
 the basic hitting probability of potential theory: on a finite state space it solves the discrete
 Dirichlet problem with boundary values `1` on `A \ B` and `0` on `B`. This file proves the two
-facts behind that description.
+facts behind that description, and their analogues for the joint law of the time and the place of
+entrance into one set.
 
 * **Boundary values.** `h x = 1` when `x ∈ A` and `x ∉ B`, and `h x = 0` when `x ∈ B`. An event
   `τ_A < τ_B` fails when both times are infinite.
@@ -26,6 +27,13 @@ facts behind that description.
   `h x = ∫ h dκ x`. Both entrance times of a path from `x ∉ A ∪ B` are one more than those of the
   path shifted by one step, including the value `⊤`, so the event is the shifted event, and the
   Markov property at time `1` averages `h` over the first step.
+
+For the time and the place of entrance, let `X` be the coordinate process and let
+`u m x = ℙ_x(τ_A = m, X_m ∈ B)` be the probability that the chain started at `x` enters `A` at time
+`m` and at a point of `B`. The same first step gives `u (m + 1) x = ∫ u m dκ x` for `x ∉ A`. With
+the boundary values, `u 0` the indicator of `A ∩ B` and `u (m + 1) x = 0` for `x ∈ A`, this
+recursion in `m` determines the joint law of the entrance time, where it is finite, and the
+entrance point.
 
 The pathwise identities behind the first step are stated for the coordinate process: entrance
 after time `m + 1` is entrance after time `m` by the shifted path, delayed by one step
@@ -40,11 +48,13 @@ enters `s` after time `m` exactly when it does so after time `m + 1`
 * `TauCeti.Probability.markovChainLaw_dirac_hittingAfter_lt_hittingAfter_one`: the same
   first-step analysis when `B` is only visited after time zero, `ℙ_x(τ_A < τ_B⁺) =
   ∫ ℙ_y(τ_A < τ_B) dκ x` for `x ∉ A`; for `B = {x}` this is the escape probability from `x`.
-* `TauCeti.Probability.markovChainLaw_dirac_hittingAfter_eq_add_one_and_mem_of_notMem`: first-step
-  analysis of the joint law of the entrance time and the entrance point,
-  `ℙ_x(τ_A = n + 1, X (n + 1) ∈ C) = ∫ ℙ_y(τ_A = n, X n ∈ C) dκ x` for `x ∉ A`.
 * `TauCeti.Probability.markovChainLaw_dirac_hittingAfter_lt_eq_one_of_mem_of_notMem` and
   `TauCeti.Probability.markovChainLaw_dirac_hittingAfter_lt_eq_zero_of_mem`: the boundary values.
+* `TauCeti.Probability.markovChainLaw_dirac_hittingAfter_eq_add_one_and_mem_of_notMem`: first-step
+  analysis of the joint law of the time and the place of entrance,
+  `ℙ_x(τ_A = m + 1, X_(m+1) ∈ B) = ∫ ℙ_y(τ_A = m, X_m ∈ B) dκ x` for `x ∉ A`, with the values at
+  time zero (`TauCeti.Probability.markovChainLaw_dirac_hittingAfter_eq_zero_and_mem`) and for
+  `x ∈ A` (`TauCeti.Probability.markovChainLaw_dirac_hittingAfter_eq_add_one_and_mem_of_mem`).
 
 ## References
 
@@ -167,5 +177,34 @@ theorem markovChainLaw_dirac_hittingAfter_lt_eq_zero_of_mem (hxB : x ∈ B) :
   filter_upwards [markovChainLaw_dirac_ae_apply_zero κ x] with ω hω
   rw [not_lt]
   exact (Function.hittingAfter_le_of_mem le_rfl (by rwa [hω])).trans zero_le
+
+/-- The chain started at `x` enters `A` at time zero and at a point of `B` with probability one if
+`x ∈ A ∩ B`, and with probability zero otherwise. -/
+theorem markovChainLaw_dirac_hittingAfter_eq_zero_and_mem (x : α) (A B : Set α) :
+    markovChainLaw (Measure.dirac x) κ {ω | Function.hittingAfter ω A 0 = 0 ∧ ω 0 ∈ B} =
+      (A ∩ B).indicator 1 x := by
+  classical
+  have h : {ω : ℕ → α | Function.hittingAfter ω A 0 = 0 ∧ ω 0 ∈ B} =ᵐ[
+      markovChainLaw (Measure.dirac x) κ] if x ∈ A ∩ B then Set.univ else ∅ := by
+    refine Filter.Eventually.set_eq ?_
+    filter_upwards [markovChainLaw_dirac_ae_apply_zero κ x] with ω hω
+    have h0 : Function.hittingAfter ω A 0 = 0 ↔ ω 0 ∈ A := by
+      simpa using Function.hittingAfter_eq_natCast_iff (f := ω) (A := A) (m := 0) (n := 0)
+    rw [Set.mem_ofPred_eq, h0, hω]
+    split_ifs with hx
+    · exact iff_of_true hx (Set.mem_univ ω)
+    · exact iff_of_false hx (Set.notMem_empty ω)
+  rw [measure_congr h, Set.indicator_apply]
+  split_ifs <;> simp
+
+/-- Started in `A`, the chain first enters `A` at time `m + 1` and at a point of `B` with
+probability zero, since it is in `A` at time zero. -/
+theorem markovChainLaw_dirac_hittingAfter_eq_add_one_and_mem_of_mem (hxA : x ∈ A) (B : Set α)
+    (m : ℕ) :
+    markovChainLaw (Measure.dirac x) κ
+        {ω | Function.hittingAfter ω A 0 = (m + 1 : ℕ) ∧ ω (m + 1) ∈ B} = 0 := by
+  rw [measure_eq_zero_iff_ae_notMem]
+  filter_upwards [markovChainLaw_dirac_ae_apply_zero κ x] with ω hω h
+  exact (Function.hittingAfter_eq_natCast_iff.1 h.1).2.2 0 (by simp) (by rwa [hω])
 
 end TauCeti.Probability

@@ -11,6 +11,8 @@ public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.RingTheory.Finiteness.Basic
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
+public import TauCeti.LinearAlgebra.End.SemilinearCentralizer
+import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.LinearAlgebra.End.SemilinearCentralizer
 import TauCeti.Logic.Equiv.Fin.Basic
@@ -50,6 +52,8 @@ map again, while multiplying by an arbitrary scalar from `L` does not. So the mo
   `k` copies.
 * `TauCeti.FiniteIsocrystal.endRingHom`: the embedding of the endomorphism `E`-algebra into the
   `L`-linear endomorphisms; its range consists of the Frobenius-intertwining endomorphisms.
+* `TauCeti.FiniteIsocrystal.endAlgEquivSemilinearCentralizer`: the endomorphism `E`-algebra is the
+  centralizer of the Frobenius.
 
 ## Main results
 
@@ -679,6 +683,40 @@ theorem finiteDimensional_end {E L : Type*} [Field E] [Field L] [Algebra E L] {�
     mem_semilinearCentralizer_iff.2 ((D.mem_range_endRingHom _).1 ⟨g, rfl⟩)
   exact .of_injective (f.codRestrict _ hf).toLinearMap
     ((f.injective_codRestrict _ hf).2 D.endRingHom_injective)
+
+section SemilinearCentralizer
+
+variable (D : FiniteIsocrystal.{u} σ) [Module E D] [IsScalarTower E L D]
+
+/-- The endomorphism algebra of a finite isocrystal is the centralizer of its Frobenius in the
+`L`-linear endomorphisms, as an algebra over `E`. -/
+noncomputable def endAlgEquivSemilinearCentralizer :
+    End D ≃ₐ[E] semilinearCentralizer E (σ : L →+* L) σ.commutes D.frobenius :=
+  AlgHom.equivOfRangeEq
+    { D.endRingHom with
+      commutes' c := by
+        ext x
+        simp [-endRingHom_apply, endRingHom_algebraMap] }
+    D.endRingHom_injective
+    (SetLike.ext fun f ↦ (D.mem_range_endRingHom f).trans mem_semilinearCentralizer_iff.symm)
+
+variable {D}
+
+/-- The element of the centralizer attached to an endomorphism is its underlying linear map. -/
+@[simp]
+theorem coe_endAlgEquivSemilinearCentralizer_apply (f : End D) :
+    (endAlgEquivSemilinearCentralizer D f : Module.End L D) = f.asHom.hom := by
+  rw [endAlgEquivSemilinearCentralizer, AlgHom.coe_equivOfRangeEq_apply]
+  exact D.endRingHom_apply f
+
+/-- The endomorphism attached to an element `g` of the centralizer has underlying linear map `g`. -/
+@[simp]
+theorem endAlgEquivSemilinearCentralizer_symm_apply_asHom_hom
+    (g : semilinearCentralizer E (σ : L →+* L) σ.commutes D.frobenius) :
+    ((endAlgEquivSemilinearCentralizer D).symm g).asHom.hom = g := by
+  rw [← coe_endAlgEquivSemilinearCentralizer_apply, AlgEquiv.apply_symm_apply]
+
+end SemilinearCentralizer
 
 end FiniteIsocrystal
 
