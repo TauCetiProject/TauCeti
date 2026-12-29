@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Perfectoid.PeriodRing.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Action
 import TauCeti.Algebra.Ring.Action.End
 import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 import Mathlib.FieldTheory.PerfectClosure
 
 /-!
@@ -262,11 +263,8 @@ instance instNontrivial : Nontrivial (ACris p R) := by
     obtain ⟨y, hy⟩ := Ideal.mem_span_singleton.mp hx0
     rw [hy, map_mul, map_natCast]
     exact Ideal.mul_mem_right _ _ (periodPDEnvelopeOfIdeal.natCast_mem_pdIdeal p ⊥)
-  have hreg : IsRegular (p : WittVector p P) :=
-    isRegular_iff_mem_nonZeroDivisors.mpr <| mem_nonZeroDivisors_iff_right.mpr
-      WittVector.eq_zero_of_p_mul_eq_zero
-  exact ((Completion.augment p (RingHom.id (WittVector p P)) (I := ⊥) bot_le hreg).comp
-    (Completion.mapOfMem p f hf)).domain_nontrivial
+  exact ((Completion.augment p (RingHom.id (WittVector p P)) (I := ⊥) bot_le
+    WittVector.isRegular_natCast).comp (Completion.mapOfMem p f hf)).domain_nontrivial
 
 end Nontrivial
 

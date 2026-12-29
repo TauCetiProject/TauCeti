@@ -179,16 +179,18 @@ theorem eq_frobeniusToACris {g : AMax p R →+* ACris p R}
 /-- The composite `A_max → A_cris → A_max` is the Frobenius of `A_max`. -/
 @[simp]
 theorem toAMax_frobeniusToACris (y : AMax p R) :
-    toAMax p R (frobeniusToACris p R y) = AMax.frobenius p R y :=
-  RingHom.congr_fun (AMax.eq_frobenius p (g := (toAMax p R : _ →+* AMax p R).comp
-    (frobeniusToACris p R : _ →+* ACris p R)) fun w ↦ by simp) y
+    toAMax p R (frobeniusToACris p R y) = AMax.frobenius p R y := by
+  rw [toAMax_def, ← RingHom.coe_coe (frobeniusToACris p R), frobeniusToACris_def,
+    ← RingHom.coe_coe (AMax.frobenius p R), AMax.frobenius_def]
+  exact periodPDEnvelopeOfIdeal.completionToMax_frobeniusLiftToPD ..
 
 /-- The composite `A_cris → A_max → A_cris` is the Frobenius of `A_cris`. -/
 @[simp]
 theorem frobeniusToACris_toAMax (x : ACris p R) :
-    frobeniusToACris p R (toAMax p R x) = ACris.frobenius p R x :=
-  RingHom.congr_fun (ACris.eq_frobenius p (g := (frobeniusToACris p R : _ →+* ACris p R).comp
-    (toAMax p R : _ →+* AMax p R)) fun w ↦ by simp) x
+    frobeniusToACris p R (toAMax p R x) = ACris.frobenius p R x := by
+  rw [toAMax_def, ← RingHom.coe_coe (frobeniusToACris p R), frobeniusToACris_def,
+    ← RingHom.coe_coe (ACris.frobenius p R), ACris.frobenius_def]
+  exact periodMaxEnvelopeOfIdeal.Completion.frobeniusLiftToPD_completionToMax ..
 
 /-- The comparison map `A_cris → A_max` commutes with the Frobenius endomorphisms. -/
 theorem frobenius_toAMax (x : ACris p R) :

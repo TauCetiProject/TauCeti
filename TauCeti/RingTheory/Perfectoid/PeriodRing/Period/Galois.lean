@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.PadicComplex
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.Comparison.Basic
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.MaximalLogarithm
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.RationalLogarithm
+import TauCeti.RingTheory.Perfectoid.PeriodRing.Period.Line
 
 /-!
 # The Galois action on the periods of `A_max` and `B⁺_max`
@@ -114,9 +115,8 @@ with the cyclotomic character `χ(σ)`. -/
 theorem BMaxPlus.smul_eq_cyclotomicCharacter_smul (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
     {y : BMaxPlus p 𝓞_ℂ_[p]} (hy : y ∈ BMaxPlus.periodLine p 𝓞_ℂ_[p]) :
     σ • y = ((cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv).val : ℚ_[p]) • y := by
-  obtain ⟨x, hx, rfl⟩ := BMaxPlus.mem_periodLine_iff.mp hy
-  rw [← toBMaxPlus_smul, PadicComplexInt.smul_eq_of_mem_periodLine p σ hx,
-    ← algebraMap_smul ℚ_[p] _ x, map_smul, PadicInt.algebraMap_apply]
+  rw [BMaxPlus.smul_eq_of_mem_periodLine σ hy, PadicComplex.cyclotomicCharacter_integer,
+    ← algebraMap_smul ℚ_[p], PadicInt.algebraMap_apply]
 
 end Perfectoid
 

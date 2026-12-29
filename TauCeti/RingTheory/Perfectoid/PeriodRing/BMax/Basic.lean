@@ -117,8 +117,6 @@ theorem algebraMap_injective : Function.Injective (algebraMap (BMaxPlus p R) (BM
 /-- If `R` is a domain such that the kernel of Fontaine's map is principal, `B_max` is not the zero
 ring. -/
 theorem nontrivial : Nontrivial (BMax p R) :=
-  -- `B⁺_max` maps to `B⁺_cris`, which is never zero
-  have : Nontrivial (BMaxPlus p R) := (frobeniusToBCrisPlus p R).toRingHom.domain_nontrivial
   (algebraMap_injective p h).nontrivial
 
 /-- Let `R` be a domain such that the kernel of Fontaine's map is principal, and let `ε` be a

@@ -129,14 +129,8 @@ theorem toBMaxPlus_tateLogarithm_mem_nonZeroDivisors :
 system is not zero in `B⁺_max`. -/
 theorem toBMaxPlus_tateLogarithm_ne_zero :
     toBMaxPlus p R (algebraMap (ACris p R) (BCrisPlus p R)
-      (ACris.tateLogarithm p R (tateModuleEquiv R p hε.toTateSubgroup))) ≠ 0 := by
-  obtain ⟨hI, hξ⟩ := ker_eq_span_xi_toTateSubgroup p hε h
-  have hθ := RingHom.mem_ker.mp (hI ▸ Ideal.mem_span_singleton_self _)
-  rw [toBMaxPlus_algebraMap, ACris.tateLogarithm_tateModuleEquiv, ACris.logTeichmuller_eq_logOneAdd,
-    toAMax_def]
-  exact
-    periodPDEnvelopeOfIdeal.algebraMap_completionToMax_logOneAdd_mu_ne_zero_of_fontaineTheta_eq_zero
-      hI hξ hθ
+      (ACris.tateLogarithm p R (tateModuleEquiv R p hε.toTateSubgroup))) ≠ 0 :=
+  nonZeroDivisors.ne_zero (toBMaxPlus_tateLogarithm_mem_nonZeroDivisors p hε h)
 
 end PrimitiveRootSystem
 

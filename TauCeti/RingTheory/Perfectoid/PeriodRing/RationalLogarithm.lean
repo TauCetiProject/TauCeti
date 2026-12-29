@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.BCris.Plus
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.BMax.Plus
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.Cyclotomic
+import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.Algebra.Ring.Action.End
 import TauCeti.RingTheory.Perfectoid.PeriodRing.Comparison.Basic
 import TauCeti.RingTheory.Perfectoid.PeriodRing.MaximalLogarithm
@@ -240,21 +241,11 @@ theorem rationalTateLogarithm_injective : Function.Injective (rationalTateLogari
 
 /-- For a domain `R` such that the kernel of Fontaine's map is principal, the integral Tate
 logarithm embeds `ℤ_p(1)` in `A_cris`. -/
-theorem ACris.tateLogarithm_injective : Function.Injective (tateLogarithm p R) := by
-  rw [injective_iff_map_eq_zero]
-  intro x hx
-  by_cases he : ∃ ε : PreTilt R p, PreTilt.IsPrimitiveRootSystem ε
-  · obtain ⟨ε, hε⟩ := he
-    obtain ⟨c, rfl⟩ := (padicIntEquivTateModule hε).surjective x
-    rw [padicIntEquivTateModule_apply, map_smul] at hx
-    have h0 : (c : ℚ_[p]) • toBMaxPlus p R (algebraMap (ACris p R) (BCrisPlus p R)
-        (ACris.tateLogarithm p R (tateModuleEquiv R p hε.toTateSubgroup))) = 0 := by
-      rw [← map_smul, ← PadicInt.algebraMap_apply, algebraMap_smul, ← algebraMap.coe_smul, hx,
-        algebraMap.coe_zero, map_zero]
-    have hc := (smul_eq_zero.mp h0).resolve_right (toBMaxPlus_tateLogarithm_ne_zero p hε h)
-    rw [PadicInt.coe_eq_zero.mp hc, map_zero]
-  · have := subsingleton_tateModule_of_not_exists_isPrimitiveRootSystem he
-    exact Subsingleton.elim _ _
+theorem ACris.tateLogarithm_injective : Function.Injective (tateLogarithm p R) :=
+  (injective_iff_map_eq_zero _).mpr fun x hx ↦
+    Module.IsTorsionFree.eq_zero_of_one_tmul_eq_zero (K := ℚ_[p]) <|
+      (map_eq_zero_iff _ (rationalTateLogarithm_injective p h)).mp <| by
+        rw [rationalTateLogarithm_tmul, hx, map_zero, smul_zero]
 
 variable {ε : PreTilt R p} (hε : PreTilt.IsPrimitiveRootSystem ε)
 
