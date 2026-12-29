@@ -12,7 +12,7 @@ import TauCeti.Algebra.Order.Star.Basic
 /-!
 # Bounded GNS representations of the infinite Hecke algebra
 
-For the real-parameter involution, each generator is an affine combination of a star
+For the real-parameter involution, each generator is a linear combination of a star
 projection and the identity. For the unit-circle involution, each generator is unitary.
 Thus the algebraic GNS action of either star algebra extends to the completed GNS Hilbert
 space for every positive functional, in particular for every positive Markov trace. Pass

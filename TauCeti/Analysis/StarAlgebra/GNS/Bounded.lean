@@ -344,7 +344,8 @@ theorem apply_star_mul_self_le_of_isStarPartialIsometry {a : A} (ha : IsStarPart
   rw [heq, toLinearMap_apply, map_sub, sub_nonneg] at h
   simpa only [p, mul_assoc] using h
 
-/-- A star partial isometry acts continuously on the algebraic GNS space, with bound one. -/
+/-- A star partial isometry acts continuously on the algebraic GNS space.
+See `apply_star_mul_self_le_of_isStarPartialIsometry` for the quadratic-form bound. -/
 theorem continuous_leftMul_of_isStarPartialIsometry {a : A} (ha : IsStarPartialIsometry a) :
     Continuous (φ.leftMul a) :=
   (φ.continuous_leftMul_iff a).mpr ⟨1, zero_le_one, fun b => by
