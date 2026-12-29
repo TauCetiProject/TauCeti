@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Distance
-public import TauCeti.Geometry.Manifold.Riemannian.InnerProductSpace
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic

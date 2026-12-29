@@ -119,7 +119,12 @@ theorem metric_inner_mk (x v w : E) :
     (metric Γ E).inner (Quotient.mk (MulAction.orbitRel Γ E) x) v w = ⟪v, w⟫_ℝ := by
   generalize Quotient.mk (MulAction.orbitRel Γ E) x = y
   have h := metric_inner_mfderiv Γ (chartAt E y y) v w
-  rwa [mfderiv_quotientMk_chartAt_self, quotientMk_chartAt_self] at h
+  rw [mfderiv_quotientMk_chartAt_self, quotientMk_chartAt_self] at h
+  -- `h` is the goal up to two identity maps: `ContinuousLinearMap.id ℝ E` on the left, and on the
+  -- right `NormedSpace.fromTangentSpace`, the identification of a tangent space of `E` with `E`.
+  -- Both unfold to the identity of `E`. Rewriting with their `apply` lemmas fails, because `v` and
+  -- `w` are typed as vectors of `E` rather than as tangent vectors.
+  exact h
 
 variable (E) in
 /-- The projection from `E` to its orbit space with the Euclidean metric. -/

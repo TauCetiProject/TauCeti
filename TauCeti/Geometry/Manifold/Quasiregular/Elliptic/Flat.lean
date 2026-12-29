@@ -8,13 +8,12 @@ module
 public import TauCeti.Geometry.Manifold.Quasiregular.Elliptic
 public import TauCeti.Geometry.Manifold.Quasiregular.OuterDistortion
 public import TauCeti.Geometry.Manifold.Riemannian.EuclideanOrbitSpace.Basic
-public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Lattice
 public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Orientation
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 import TauCeti.Geometry.Manifold.Orientation.Pullback
 import TauCeti.Geometry.Manifold.Quasiregular.ContMDiff
 import TauCeti.Geometry.Manifold.Quasiregular.Elliptic.Orientation
-import TauCeti.Geometry.Manifold.Riemannian.InnerProductSpace
+import TauCeti.Geometry.Manifold.Riemannian.Basic
 
 /-!
 # Conformal maps and flat manifolds as quasiregularly elliptic manifolds
