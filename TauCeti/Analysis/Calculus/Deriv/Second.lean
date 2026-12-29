@@ -58,8 +58,6 @@ complete field they hold in particular when `p`, `φ` are analytic at `z` and `F
 
 * `TauCeti.deriv_deriv_eq_of_hasDerivAt`: identify `deriv (deriv φ) t` from `HasDerivAt φ (φ' τ) τ`
   near `t` and `HasDerivAt φ' v t`.
-* `TauCeti.hasDerivAt_deriv_const_mul_of_eventuallyEq`: a second derivative witness for
-  a function equal to `K * Y` near `t`.
 * `TauCeti.iteratedDeriv_comp_mul_left`: the iterated derivatives of `fun x ↦ f (c * x)`, and
   `TauCeti.deriv_deriv_comp_mul_left` its second derivative.
 * `TauCeti.deriv_deriv_fun_add`, `TauCeti.deriv_deriv_fun_sub`: the second derivative of a sum and
@@ -91,9 +89,7 @@ complete field they hold in particular when `p`, `φ` are analytic at `z` and `F
 
 The derivatives of `p · (F ∘ φ)` are adapted from the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), file
-`DLMF/Hypergeometric/FurtherTransformations/Quadratic.lean`, and
-`TauCeti.hasDerivAt_deriv_const_mul_of_eventuallyEq` from `smirnov_ode_of_eq` in its file
-`DLMF/Airy/Generalized/OlverSmirnov.lean`.
+`DLMF/Hypergeometric/FurtherTransformations/Quadratic.lean`.
 -/
 
 public section
@@ -113,16 +109,6 @@ theorem deriv_deriv_eq_of_hasDerivAt {φ φ' : 𝕜 → F} {t : 𝕜} {v : F}
   have hφ : deriv φ =ᶠ[𝓝 t] φ' := h.mono fun τ hτ ↦ hτ.deriv
   rw [hφ.deriv_eq]
   exact h'.deriv
-
-/-- If `f = K * Y` near `t`, `Y` has derivative `Y₁ τ` at every `τ` near `t` and `Y₁` has
-derivative `v` at `t`, then `deriv f` has derivative `K * v` at `t`. -/
-theorem hasDerivAt_deriv_const_mul_of_eventuallyEq {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸]
-    {f Y Y₁ : 𝕜 → 𝔸} {t : 𝕜} {K v : 𝔸} (hf : ∀ᶠ τ in 𝓝 t, f τ = K * Y τ)
-    (hY : ∀ᶠ τ in 𝓝 t, HasDerivAt Y (Y₁ τ) τ) (hY₁ : HasDerivAt Y₁ v t) :
-    HasDerivAt (deriv f) (K * v) t := by
-  refine (hY₁.const_mul K).congr_of_eventuallyEq ?_
-  filter_upwards [hY, hf.eventually_nhds] with τ hτ hfτ
-  exact ((hτ.const_mul K).congr_of_eventuallyEq hfτ).deriv
 
 /-- The `n`-th iterated derivative of `fun x ↦ f (c * x)` is
 `fun x ↦ c ^ n • iteratedDeriv n f (c * x)`, with no differentiability assumption on `f`. -/
