@@ -264,7 +264,7 @@ section Completion
 open Huber UniformSpace
 
 variable {R : Type*} [CommRing R] [UniformSpace R] [IsUniformAddGroup R] [IsTopologicalRing R]
-  [IsHuberRing R] {ψ : ∀ i, A i →+* R} (Aplus : ∀ i, Subring (A i)) (Rplus : Subring R)
+  {ψ : ∀ i, A i →+* R} (Aplus : ∀ i, Subring (A i)) (Rplus : Subring R)
   (hψc : ∀ i, Continuous (ψ i)) (hψplus : ∀ i, ∀ a ∈ Aplus i, ψ i a ∈ Rplus)
   [IsDirectedOrder ι] (hψt : ∀ i j (h : i ≤ j) a, ψ j (t i j h a) = ψ i a)
   (hcover : ∀ x : R, ∃ i a, ψ i a = x) [∀ i, ContinuousConstSMul (A i)ᵐᵒᵖ (A i)]
@@ -285,6 +285,7 @@ noncomputable def spaCompletedDirectLimitHomeomorph :
     spa (completionPlus (integralClosure Rplus R).toSubring) ≃ₜ
       {w : ∀ i, spa (Aplus i) | ∀ i j (h : i ≤ j),
         spaComap (t i j h) (ht i j h) (Aplus i) (Aplus j) (htplus i j h) (w j) = w i} :=
+  letI : IsHuberRing R := ⟨⟨P⟩⟩
   (spaCompletionHomeomorph _).trans ((Homeomorph.setCongr (spa_integralClosure Rplus)).trans
     (spaDirectLimitHomeomorph Aplus Rplus hψc hψplus hψt hcover ht htplus hker P hP hRplus))
 
