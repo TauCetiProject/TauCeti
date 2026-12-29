@@ -10,9 +10,11 @@ public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.HassePolynomial
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Tactic.LinearCombination
+import Mathlib.AlgebraicGeometry.EllipticCurve.IsomOfJ
 import Mathlib.AlgebraicGeometry.EllipticCurve.ModelsWithJ
 import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre
 import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.Supersingular
+import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 
 /-!
 # Supersingular j-invariants
@@ -26,13 +28,16 @@ Over a separably closed field of odd characteristic `p` every elliptic curve is 
 variables away from a Legendre curve `y² = x (x - 1) (x - λ)`, which is supersingular exactly when
 `λ` is a root of the Legendre Hasse polynomial, of degree `(p - 1) / 2`. So the supersingular
 j-invariants are the values of `j(λ) = 256 (λ² - λ + 1)³ / (λ² (1 - λ)²)` at these roots, and
-there are at most `(p - 1) / 2` of them. This is the root count of the Hasse polynomial, not the
-exact number `⌊p / 12⌋ + ε` of Silverman V.4.1(c), which also needs the roots to be distinct and
-the six-to-one map `λ ↦ j(λ)`. Over an arbitrary field of
+there are at most `(p - 1) / 2` of them. This is the root count of the Hasse polynomial; the
+exact number `⌊p / 12⌋ + ε` of Silverman V.4.1(c), which also uses that the roots are distinct and
+the fibres of `λ ↦ j(λ)`, is `TauCeti.ncard_supersingularJInvariants` in
+`TauCeti.AlgebraicGeometry.EllipticCurve.Supersingular.Count`. Over an arbitrary field of
 characteristic `p` the set embeds in the one over an algebraic closure, so it is finite with at
 most `max 1 ((p - 1) / 2)` elements in every prime characteristic.
 
 * `TauCeti.supersingularJInvariants` is the set of supersingular j-invariants.
+* `WeierstrassCurve.isSupersingular_iff_j_mem_supersingularJInvariants`: supersingularity depends
+  only on the j-invariant, over any field.
 * `TauCeti.supersingularJInvariants_eq_singleton_of_char_two`,
   `TauCeti.supersingularJInvariants_eq_singleton_of_char_three` and
   `TauCeti.supersingularJInvariants_eq_singleton_of_char_five` compute the set in
@@ -68,7 +73,6 @@ def supersingularJInvariants (p : ℕ) : Set K :=
 variable {K} in
 /-- A j-invariant belongs to the locus at `p` exactly when it is realized by an elliptic
 curve over `K` that is supersingular at `p`. -/
-@[simp]
 theorem mem_supersingularJInvariants {p : ℕ} {j : K} :
     j ∈ supersingularJInvariants K p ↔
       ∃ (W : WeierstrassCurve K) (_ : W.IsElliptic), W.IsSupersingular p ∧ W.j = j :=
@@ -133,13 +137,12 @@ theorem _root_.WeierstrassCurve.isSupersingular_iff_j_eq_zero_of_char_five [Char
   obtain ⟨L, _, _, _, _, C, B, hC⟩ :=
     W.exists_variableChange_smul_baseChange_eq_freyCurve_one h₂
   have : CharP L 5 := charP_of_injective_algebraMap (algebraMap K L).injective 5
-  have : (W.baseChange L).IsElliptic := inferInstanceAs (W.map _).IsElliptic
   rw [← neg_neg B, ← legendre_eq_freyCurve] at hC
   have : (legendre (-B)).IsElliptic := hC ▸ inferInstance
   have hj : (C • W.baseChange L).j = (legendre (-B)).j := by simp only [hC]
-  have hmap : (W.baseChange L).j = algebraMap K L W.j := W.map_j _
   rw [← isSupersingular_baseChange_iff L, ← isSupersingular_variableChange_iff C,
-    hC, legendre_char_five, ← hj, variableChange_j, hmap, FaithfulSMul.algebraMap_eq_zero_iff]
+    hC, legendre_char_five, ← hj, variableChange_j, baseChange_j,
+    FaithfulSMul.algebraMap_eq_zero_iff]
 
 /-- In characteristic five an elliptic curve is ordinary exactly when its j-invariant
 is nonzero. -/
@@ -167,12 +170,39 @@ theorem supersingularJInvariants_nonempty {p : ℕ} [Fact p.Prime] [CharP K p] [
     exact ⟨(legendre l).j, hss.j_mem_supersingularJInvariants⟩
 
 variable {K} in
+/-- **Supersingularity depends only on the j-invariant.** An elliptic curve over any field is
+supersingular at `p` exactly when its j-invariant is a supersingular j-invariant, because curves
+with the same j-invariant become isomorphic over an algebraic closure. -/
+theorem _root_.WeierstrassCurve.isSupersingular_iff_j_mem_supersingularJInvariants
+    {W : WeierstrassCurve K} {p : ℕ} [W.IsElliptic] :
+    W.IsSupersingular p ↔ W.j ∈ supersingularJInvariants K p := by
+  refine ⟨fun h ↦ h.j_mem_supersingularJInvariants, ?_⟩
+  rintro ⟨W', _, hss, hj⟩
+  obtain ⟨C, hC⟩ := exists_variableChange_of_j_eq (W'.baseChange (AlgebraicClosure K))
+    (W.baseChange (AlgebraicClosure K)) (by rw [baseChange_j, baseChange_j, hj])
+  rw [← isSupersingular_baseChange_iff (AlgebraicClosure K), ← hC,
+    isSupersingular_variableChange_iff, isSupersingular_baseChange_iff]
+  exact hss
+
+variable {K} in
 /-- A field extension carries supersingular j-invariants to supersingular j-invariants. -/
 theorem mapsTo_algebraMap_supersingularJInvariants (L : Type*) [Field L] [Algebra K L] (p : ℕ) :
     Set.MapsTo (algebraMap K L) (supersingularJInvariants K p) (supersingularJInvariants L p) := by
   rintro _ ⟨W, _, hss, rfl⟩
-  exact ⟨W.baseChange L, inferInstanceAs (W.map _).IsElliptic,
-    (isSupersingular_baseChange_iff L).mpr hss, map_j W (algebraMap K L)⟩
+  exact ⟨W.baseChange L, inferInstance, (isSupersingular_baseChange_iff L).mpr hss,
+    W.baseChange_j⟩
+
+variable {K} in
+/-- Whether an element of `K` is a supersingular j-invariant may be tested over any field
+extension. -/
+@[simp]
+theorem algebraMap_mem_supersingularJInvariants_iff (L : Type*) [Field L] [Algebra K L] {p : ℕ}
+    {j : K} :
+    algebraMap K L j ∈ supersingularJInvariants L p ↔ j ∈ supersingularJInvariants K p := by
+  classical
+  have hj : ((ofJ j).baseChange L).j = algebraMap K L j := by rw [baseChange_j, ofJ_j]
+  rw [← hj, ← isSupersingular_iff_j_mem_supersingularJInvariants, isSupersingular_baseChange_iff,
+    isSupersingular_iff_j_mem_supersingularJInvariants, ofJ_j]
 
 /-- **Supersingular j-invariants from Legendre parameters** (Silverman V.4.1(b)). Over a
 separably closed field of odd prime characteristic `p`, the supersingular j-invariants are the
