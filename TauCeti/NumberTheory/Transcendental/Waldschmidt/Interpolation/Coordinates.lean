@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.ZLattice.RationalSubspace
-public import TauCeti.Algebra.MvPolynomial.AffineMap
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Multiplicity
 import TauCeti.Algebra.BigOperators.ZPow
-import TauCeti.Algebra.MvPolynomial.PDeriv
 
 /-!
 # Coordinates on the subgroup spanned by the grid points of a subspace
@@ -23,13 +21,8 @@ ambient group `Kᵐ × 𝔾ₘ`, with grid points `TauCeti.waldschmidtPoint b s`
 `α^s = α₁^(s₁) ⋯ αₘ^(sₘ)`. This file puts the data on `W × 𝔾ₘ` into the same form, in a
 smaller number `d ≤ dim V` of coordinates.
 
-**Restriction.** Polynomials on `Kᵐ × K` restrict along `A × id` for an affine map
-`A : Kᵈ → Kᵐ` (`AffineMap.optionCompMvPolynomial`), without raising the bidegree. When the linear
-part of `A` fixes `e₀`, the restriction commutes with the invariant derivation
-`D = ∂/∂z₀ + Y ∂/∂Y` (`TauCeti.waldschmidtDerivation_optionCompMvPolynomial`).
-
-**Coordinates on `W`.** The indices `s` of the rank argument are integral points of `V`
-(`Submodule.intPoints`), a free `ℤ`-module. Choosing a `ℤ`-basis and putting `e₀` first,
+The indices `s` of the rank argument are integral points of `V` (`Submodule.intPoints`), a free
+`ℤ`-module. Choosing a `ℤ`-basis and putting `e₀` first,
 `TauCeti.exists_linearMap_waldschmidtPoint_eq` gives an injective linear map `ψ : Kᵈ → W` with
 `ψ e₀ = e₀`, data `b' ∈ Kᵈ` and `α' ∈ (Kˣ)ᵈ`, and an additive map `φ : ℤᵐ → ℤᵈ` such that for every
 integral point `s` of `V`
@@ -43,9 +36,6 @@ lattice and `e₀` are linearly dependent, which forces `c` to lie in the span o
 
 ## Main results
 
-* `TauCeti.waldschmidtDerivation_optionCompMvPolynomial`,
-  `TauCeti.iterate_waldschmidtDerivation_optionCompMvPolynomial`: restriction commutes with the
-  invariant derivation and its iterates.
 * `TauCeti.exists_linearMap_waldschmidtPoint_eq`: the grid points and torus points of the integral
   points of `V` in coordinates on `W`.
 
@@ -60,38 +50,6 @@ public section
 open MvPolynomial Module Set Submodule
 
 namespace TauCeti
-
-section Restrict
-
-variable {R : Type*} [CommRing R] {n n' : ℕ}
-
-/-- **The restriction commutes with the invariant derivation** `D = ∂/∂z₀ + Y ∂/∂Y` along an
-affine map `A` whose linear part fixes `e₀`, by the chain rule. -/
-theorem waldschmidtDerivation_optionCompMvPolynomial
-    {A : (Fin (n' + 1) → R) →ᵃ[R] Fin (n + 1) → R} (hA : A.linear (Pi.single 0 1) = Pi.single 0 1)
-    (F : MvPolynomial (Option (Fin (n + 1))) R) :
-    waldschmidtDerivation (A.optionCompMvPolynomial F) =
-      A.optionCompMvPolynomial (waldschmidtDerivation F) := by
-  classical
-  rw [waldschmidtDerivation_apply, waldschmidtDerivation_apply, map_add, map_mul,
-    AffineMap.optionCompMvPolynomial_X_none, AffineMap.optionCompMvPolynomial_apply,
-    AffineMap.optionCompMvPolynomial_apply, AffineMap.optionCompMvPolynomial_apply, pderiv_aeval,
-    pderiv_aeval, Fintype.sum_option, Fintype.sum_option]
-  congr 1
-  · simp [pderiv_X, AffineMap.toMvPolynomial_eq_sum, Pi.single_apply, hA, Finset.sum_ite_eq']
-  · simp [pderiv_X, AffineMap.toMvPolynomial_eq_sum]
-
-/-- **The restriction commutes with the iterates of the invariant derivation** along an affine
-map whose linear part fixes `e₀`. -/
-theorem iterate_waldschmidtDerivation_optionCompMvPolynomial
-    {A : (Fin (n' + 1) → R) →ᵃ[R] Fin (n + 1) → R} (hA : A.linear (Pi.single 0 1) = Pi.single 0 1)
-    (k : ℕ) (F : MvPolynomial (Option (Fin (n + 1))) R) :
-    waldschmidtDerivation^[k] (A.optionCompMvPolynomial F) =
-      A.optionCompMvPolynomial (waldschmidtDerivation^[k] F) :=
-  (Function.Semiconj.iterate_right (f := A.optionCompMvPolynomial)
-    (fun F ↦ (waldschmidtDerivation_optionCompMvPolynomial hA F).symm) k F).symm
-
-end Restrict
 
 section Coordinates
 
