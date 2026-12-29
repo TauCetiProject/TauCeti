@@ -182,8 +182,9 @@ theorem centralScalar_mul (w : HeightOneSpectrum (𝓞 E)) (π π' : (w.adicComp
 
 /-- The central scalar of `π⁻¹` is `c_w⁻¹`. -/
 theorem centralScalar_inv (w : HeightOneSpectrum (𝓞 E)) (π : (w.adicCompletion E)ˣ) :
-    centralScalar E K₀ n w π⁻¹ = (centralScalar E K₀ n w π)⁻¹ :=
-  map_inv (MonoidHom.mk' (centralScalar E K₀ n w) (centralScalar_mul w)) π
+    centralScalar E K₀ n w π⁻¹ = (centralScalar E K₀ n w π)⁻¹ := by
+  simpa only [MonoidHom.mk'_apply] using
+    map_inv (MonoidHom.mk' (centralScalar E K₀ n w) (centralScalar_mul w)) π
 
 /-- The component of `c_w` at a finite place `u` is `1` when the place of `K₀` below `conj u` is not
 the one below `w`. -/

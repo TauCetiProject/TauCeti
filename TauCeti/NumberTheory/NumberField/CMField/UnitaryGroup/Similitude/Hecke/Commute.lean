@@ -235,7 +235,7 @@ theorem cosetFunctionHom_tauHecke_eq_tauHeckeRing (h𝔑c : ∀ v : HeightOneSpe
   · -- both sides are `0` for `j > n`
     rw [tauHeckeRing_eq_zero_of_lt K₀ 𝔑 S hw hj, ← map_zero (Submonoid.cosetFunctionHom
       (unitarySimilitudesPlus E (Fin n)) (similitudePrincipalLevel E (Fin n) 𝔑) S)]
-    exact congrArg _ (Subtype.ext (tauHecke_eq_zero_of_lt hw π (by simpa using hj) γ))
+    exact congrArg _ (Subtype.ext (by simp [hj]))
 
 end Tau
 

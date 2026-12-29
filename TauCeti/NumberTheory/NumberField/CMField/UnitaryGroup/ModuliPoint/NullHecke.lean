@@ -176,8 +176,7 @@ end Definition
 /-- The multipliers `2α` in `E`. -/
 private theorem coe_two_mul_apply {E ι : Type*} [Field E] (α : ι → 𝓞 E) (j : ι) :
     (((2 * α) j : 𝓞 E) : E) = 2 * (α j : E) := by
-  rw [Pi.mul_apply, Pi.ofNat_apply, RingOfIntegers.coe_eq_algebraMap, map_mul, map_ofNat,
-    ← RingOfIntegers.coe_eq_algebraMap]
+  simp [RingOfIntegers.coe_eq_algebraMap, map_ofNat]
 
 /-! ### Fixed pairs -/
 
@@ -481,6 +480,7 @@ private theorem mem_coincidences_iff (hb : IsRegularHecke b)
       (((lift s.2).frame⁻¹ * (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z)⁻¹ *
         (lift s.2).frame : GL n 𝔸ᶠ[E]) : GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑) = s.1 := by
   obtain ⟨q, y⟩ := s
+  rw [T.coincidences_eq, Set.mem_ofPred_eq]
   constructor
   · rintro ⟨hq, hy⟩
     obtain ⟨g, hg, rfl⟩ := exists_eq_mk_of_toFunction_ne_zero hq
@@ -634,10 +634,10 @@ private theorem card_fibre (hzμ : T.IsPairChoice b i α lift zf μf) {t}
   rw [← Nat.card_pi, ← Nat.card_prod, ← Nat.card_range_of_injective
     (T.injective_app_deck_point h𝔑 i (lift t.2) fun j ↦
       Φ.solutionLattice (lift t.2).frame (zf t : Matrix n n E) (α j))]
-  refine Nat.card_congr (Set.BijOn.equiv (fun s ↦ s.2) ⟨?_, ?_, ?_⟩)
+  refine Nat.card_congr (Set.BijOn.equiv Prod.snd ⟨?_, ?_, ?_⟩)
   · rintro s ⟨hs, hψ⟩
     exact T.mem_range_of_mk_eq hlift hzμ ht hs hψ
-  · rintro s ⟨hs, hψ⟩ s' ⟨hs', hψ'⟩ (hss' : s.2 = s'.2)
+  · rintro s ⟨hs, hψ⟩ s' ⟨hs', hψ'⟩ hss'
     exact T.eq_of_mk_eq h𝔑 hzμ hs hs' (hψ.trans hψ'.symm) hss'
   · rintro y ⟨⟨u, δ⟩, rfl⟩
     obtain ⟨s, hs, hs2, hψ⟩ := T.exists_mem_coincidences h𝔑 hb hleg hlift hzμ
@@ -656,16 +656,15 @@ private theorem mem_image_of_countTerm_ne_zero (hzμ : T.IsPairChoice b i α lif
     c ∈ (fun s ↦ markedOrbit 𝔑 (lift s.2).frame (zf s) (μf s)) '' T.coincidences b i α := by
   classical
   obtain ⟨⟨q, y, μ⟩, rfl⟩ := Quotient.exists_rep c
-  rw [← QuotientGroup.out_eq' q, countTerm_markedOrbit] at hc
+  obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
+  rw [countTerm_markedOrbit] at hc
   obtain ⟨hsig, hne⟩ := ite_ne_right_iff.1 hc
   have hne' := left_ne_zero_of_mul hne
   obtain ⟨s, hs, -, hψ⟩ := T.exists_mem_coincidences h𝔑 hb hleg hlift hzμ
-    (a := ⟨q.out, _, 0, hsig, GeneralLinearGroup.isNegReflection_markedReflection
+    (a := ⟨x, _, fun _ ↦ 0, hsig, GeneralLinearGroup.isNegReflection_markedReflection
       ((separable_of_toFunction_ne_zero hb hne').map (f := (φ₀ : E →+* ℂ))) μ⟩)
     ⟨hne', rfl, fun j ↦ zero_mem _⟩ rfl
-  exact ⟨s, hs, hψ.trans (congrArg (fun p ↦ (⟦⟨p, y, μ⟩⟧ : MulAction.orbitRel.Quotient (GL n E)
-    (MarkedTriple n E (GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑) n)))
-      (QuotientGroup.out_eq' q))⟩
+  exact ⟨s, hs, hψ⟩
 
 omit h𝔑 in
 /-- At a coincidence `s`, the local term of its fixed pair is a tangent polynomial of `p_1` and
@@ -680,6 +679,7 @@ private theorem isTangentPoly_localTerm (hzμ : T.IsPairChoice b i α lift zf μ
       s.2 (localTerm Φ φ₀ (2 * α) (zf s : Matrix n n E).charpoly (μf s)) ∧
     (localTerm Φ φ₀ (2 * α) (zf s : Matrix n n E).charpoly (μf s)).eval 1 ≠ 0 := by
   obtain ⟨hf, hc⟩ := hzμ s hs
+  rw [T.coincidences_eq] at hs
   obtain ⟨g, -, hgq⟩ := exists_eq_mk_of_toFunction_ne_zero hs.1
   have hsep := separable_of_toFunction_ne_zero hb hf.ne_zero
   refine ⟨?_, ?_⟩
@@ -742,7 +742,8 @@ private theorem finite_support_and_finsum_countTerm_eq_zero [Nonempty n] {h : �
   have hzμ : T.IsPairChoice b i α lift zf μf := fun s hs ↦ hpair s hs
   obtain ⟨hfin, hsum⟩ := isNullFamily_iff.1 hnull _
     (fun s ↦ localTerm Φ φ₀ (2 * α) (zf s : Matrix n n E).charpoly (μf s))
-    fun s hs hy ↦ T.isTangentPoly_localTerm hb hleg hlift hzμ ⟨hs, hy⟩
+    fun s hs hy ↦ T.isTangentPoly_localTerm hb hleg hlift hzμ (s := s)
+      (by rw [T.coincidences_eq]; exact ⟨hs, hy⟩)
   rw [← T.coincidences_eq] at hfin hsum
   have hsupp (ω : E[X] → n → ℂ) := fun c (hc : c ∈ Function.support _) ↦
     T.mem_image_of_countTerm_ne_zero h𝔑 hb hleg hlift hzμ (ω := ω) hc
@@ -788,7 +789,7 @@ theorem isNullHecke_of_isNullFamily (h𝔑 : IsNeatLevel Φ φ₀ n 𝔑) {h : �
       IsNullFamily ((φ₀ : E →+* ℂ).comp (algebraMap R E)) (fun q ↦ T.leg i q ≫ T.mulMap α)
         (fun q ↦ toFunction b q.out) T.dimension h) :
     IsNullHecke Φ φ₀ ι h b := by
-  intro hreg
+  refine isNullHecke_iff.2 fun hreg ↦ ?_
   rcases isEmpty_or_nonempty n with hn | hn
   · -- without marks there are no marked triples
     have : IsEmpty (MarkedTriple n E (GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑) n) :=
