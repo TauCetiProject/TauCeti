@@ -96,15 +96,13 @@ def isoMk (e : c.hom ≅ c'.hom) (comm : ∀ {a : LocallyDiscrete Cᵒᵖ} (r : 
   inv :=
     { hom := e.inv
       comm {a} r := by
-        -- The components of `e.hom` and `e.inv` at a section are inverse, as components of the
-        -- natural isomorphism `isoApp e a`.
+        -- The components of `e.hom` and `e.inv` at a section are inverse, by
+        -- `StrongTrans.hom_inv_id_as_app_toNatTrans_app` and its version for `inv_hom_id`.
         have hom_inv (x : G.X.obj a.as) : modApp e.hom x ≫ modApp e.inv x = 𝟙 _ := by
-          simpa using (Cat.Hom.toNatIso (isoApp e a)).hom_inv_id_app
-            ((ofPresheaf.objEquiv a.as).symm x)
+          simp
         have inv_hom (x : G.X.obj a.as) {Z} (k : objApp c'.hom x ⟶ Z) :
             modApp e.inv x ≫ modApp e.hom x ≫ k = k := by
-          simpa using (Cat.Hom.toNatIso (isoApp e a)).inv_hom_id_app_assoc
-            ((ofPresheaf.objEquiv a.as).symm x) k
+          simp
         -- Compose `comm r` with the inverse components on both sides.
         have h := congrArg (modApp e.inv (G.s.app a.as r) ≫ · ≫ modApp e.inv (G.t.app a.as r))
           (comm r)
