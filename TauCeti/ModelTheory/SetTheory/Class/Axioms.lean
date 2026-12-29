@@ -48,8 +48,9 @@ Infinity and Choice, and the upward absoluteness of Infinity, also apply to tran
 * `ZFClass.IsTransitive.realize_infinity_substructure`: a substructure of the universe of sets
   containing every member of a transitive class that satisfies Infinity satisfies Infinity.
 * `ZFClass.realize_separation_of_forall_subset_mem`,
-  `ZFClass.realize_replacement_of_forall_exists_range_subset`: the sufficient conditions for
-  Separation and Replacement that do not mention formulas.
+  `ZFClass.realize_replacement_of_forall_exists_range_subset`,
+  `ZFClass.realize_choice_of_forall_subset_mem`: the sufficient conditions for Separation,
+  Replacement and Choice that do not mention formulas.
 * `ZFClass.IsTransitive.sep_mem_of_realize_iff`: closure of a transitive class satisfying the
   Separation instance for a formula under separation by a predicate that the formula expresses in
   the class.
@@ -252,6 +253,31 @@ theorem realize_replacement_of_forall_exists_range_subset
   have := hf ⟨x, hx⟩
   rw [dite_eq_left x.prop] at this
   rwa [(hφ x hx).unique hy (hφ x hx).choose_spec.1]
+
+/-- A class satisfying Union and containing every subset of each of its members satisfies Choice. -/
+theorem realize_choice_of_forall_subset_mem (hU : C ⊨ set.union)
+    (h : ∀ x ∈ C, ∀ y ⊆ x, y ∈ C) : C ⊨ set.choice := by
+  rw [set.realize_choice]
+  intro F hne hdisj
+  obtain ⟨A, hA⟩ := set.realize_union.1 hU F
+  choose c hc using fun x : {x : C // RelMap mem ![x, F]} ↦ hne x.val x.property
+  have : Small.{u} {x : C // RelMap mem ![x, F]} :=
+    small_of_injective (β := (F : ZFSet.{u})) (f := fun x ↦ ⟨x.val.val, x.property⟩)
+      fun _ _ he ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj he))
+  let S : ZFSet.{u} := range fun x : {x : C // RelMap mem ![x, F]} ↦ (c x : ZFSet.{u})
+  have hSA : S ⊆ A := by
+    intro z hz
+    obtain ⟨x, rfl⟩ := mem_range.1 hz
+    exact hA x.val (c x) (hc x) x.property
+  refine ⟨⟨S, h A A.property S hSA⟩, fun x hx ↦ ?_⟩
+  refine ⟨c ⟨x, hx⟩, ⟨mem_range.2 ⟨⟨x, hx⟩, rfl⟩, hc ⟨x, hx⟩⟩, ?_⟩
+  rintro z ⟨hzS, hzx⟩
+  obtain ⟨x', hx'⟩ := mem_range.1 (by simpa only [relMap_mem, Matrix.cons_val_zero,
+    Matrix.cons_val_one] using hzS)
+  have hcz : z = c x' := Subtype.ext hx'.symm
+  have hxx' : x = x'.val := hdisj x x'.val hx x'.property ⟨z, hzx, hcz ▸ hc x'⟩
+  subst hxx'
+  exact hcz
 
 /-! ### Closure of a transitive class satisfying Separation -/
 

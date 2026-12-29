@@ -44,8 +44,8 @@ wherever the relation relates an element to something.
 * `ZFSet.IsFunc.exists_fun`: a function between sets has an underlying function of types.
 * `ZFSet.IsFunc.exists_pair_toZFSet_mem`: the values of a function to a von Neumann ordinal are
   smaller ordinals.
-* `ZFSet.IsInjFunc.card_le`, `ZFSet.IsSurjFunc.card_le`, `ZFSet.exists_isInjFunc_iff_card_le`:
-  comparison with cardinalities.
+* `ZFSet.IsInjFunc.card_le`, `ZFSet.IsSurjFunc.card_le`, `ZFSet.exists_isInjFunc_iff_card_le`,
+  `ZFSet.exists_isInjFunc_and_isSurjFunc_iff_card_eq`: comparison with cardinalities.
 * `ZFSet.finite_coe_iff_exists_isInjFunc`: hence a set is finite exactly when it injects into a
   natural number.
 * `FirstOrder.Language.set.isFuncFormula`, `FirstOrder.Language.set.isInjFuncFormula`,
@@ -202,6 +202,30 @@ theorem exists_isInjFunc_iff_card_le : (∃ f, IsInjFunc x y f) ↔ card x ≤ c
     obtain ⟨rfl, hcb⟩ := pair_injective hc
     obtain ⟨rfl, hcb'⟩ := pair_injective hc'
     exact congrArg Subtype.val (g.injective (Subtype.ext (hcb.trans hcb'.symm)))
+
+/-- A bijection from `x` to `y` exists exactly when `x` and `y` have the same cardinality. -/
+theorem exists_isInjFunc_and_isSurjFunc_iff_card_eq :
+    (∃ f, IsInjFunc x y f ∧ IsSurjFunc x y f) ↔ card x = card y := by
+  refine ⟨fun ⟨_, hi, hs⟩ ↦ le_antisymm hi.card_le hs.card_le, fun h ↦ ?_⟩
+  have heq : #x = #y := by simp [cardinalMk_coe_sort, h]
+  obtain ⟨e⟩ := Cardinal.eq.1 heq
+  have hmem {c : ZFSet.{u}} : c ∈ range (fun a : x ↦ pair a (e a)) ↔ ∃ a : x, pair a (e a) = c :=
+    mem_range
+  have hf : IsFunc x y (range fun a : x ↦ pair a (e a)) := ⟨fun c hc ↦ by
+    obtain ⟨a, rfl⟩ := hmem.1 hc
+    exact pair_mem_prod.2 ⟨a.prop, (e a).prop⟩, fun a ha ↦ by
+    refine ⟨e ⟨a, ha⟩, hmem.2 ⟨⟨a, ha⟩, rfl⟩, fun b hb ↦ ?_⟩
+    obtain ⟨a', h'⟩ := hmem.1 hb
+    obtain ⟨rfl, rfl⟩ := pair_injective h'
+    rfl⟩
+  refine ⟨_, ⟨hf, fun a a' b ha ha' ↦ ?_⟩, hf, fun b hb ↦ ?_⟩
+  · obtain ⟨c, hc⟩ := hmem.1 ha
+    obtain ⟨c', hc'⟩ := hmem.1 ha'
+    obtain ⟨rfl, hcb⟩ := pair_injective hc
+    obtain ⟨rfl, hcb'⟩ := pair_injective hc'
+    exact congrArg Subtype.val (e.injective (Subtype.ext (hcb.trans hcb'.symm)))
+  · refine ⟨(e.symm ⟨b, hb⟩).val, hmem.2 ⟨e.symm ⟨b, hb⟩, ?_⟩⟩
+    simp
 
 /-- A set is finite exactly when it injects into a natural number, written as a von Neumann
 ordinal. -/
