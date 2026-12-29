@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Independence.Basic
 import Mathlib.Probability.Independence.Integration
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.Completion
 import TauCeti.MeasureTheory.Integral.Lebesgue.Completion
 import TauCeti.Probability.Independence.Completion
 import TauCeti.Probability.Independence.Integration
@@ -55,8 +56,8 @@ theorem IndepFun.lintegral_comp_prodMk_eq_lintegral_lintegral_of_nullMeasurable 
     (h : X ⟂ᵢ[P] Y) (hX : NullMeasurable X P) (hY : NullMeasurable Y P) {F : α × β → ℝ≥0∞}
     (hF : Measurable F) :
     ∫⁻ ω, F (X ω, Y ω) ∂P = ∫⁻ ω, ∫⁻ ω', F (X ω, Y ω') ∂P ∂P := by
-  -- On the completed space both variables are measurable, and they are still independent.
-  have : IsFiniteMeasure P.completion := ⟨measure_lt_top P Set.univ⟩
+  -- `X'` and `Y'` are `X` and `Y` read on the type synonym `NullMeasurableSpace Ω P` of `Ω`, so
+  -- they generate the same σ-algebras. There both are measurable, and they are still independent.
   let X' : NullMeasurableSpace Ω P → α := X
   let Y' : NullMeasurableSpace Ω P → β := Y
   have hX' : Measurable X' := hX.measurable'
