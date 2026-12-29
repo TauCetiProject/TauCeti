@@ -7,7 +7,6 @@ module
 
 public import TauCeti.GroupTheory.FreeGroup.Nielsen.Basic
 public import TauCeti.GroupTheory.SurfaceGroup.Basic
-import Mathlib.Tactic.Bound.Init
 import TauCeti.GroupTheory.PresentedGroup
 
 /-!
@@ -27,7 +26,6 @@ free group.
 
 ## References
 
-* TeichmullerGeometry §4.3.
 * A. Hatcher, *Algebraic Topology*, Proposition 1.26(a) and the surface example on pp. 50–51.
 * The normal-closure and presentation comparisons adapt shuxuezhuyi's
   [`HandleRelatorAlgebra.lean`](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Surfaces/Topology/Genus/HandleRelatorAlgebra.lean)
@@ -57,20 +55,29 @@ theorem op_nativeBoundaryWord (a b : Fin g → G) :
     op (nativeBoundaryWord a b) = commutatorProduct g fun i ↦ (op (a i), op (b i)) :=
   op_unop _
 
+/-- A group homomorphism carries the native boundary word to the native boundary word of the
+images. -/
+theorem map_nativeBoundaryWord {H : Type*} [Group H] (f : G →* H) (a b : Fin g → G) :
+    f (nativeBoundaryWord a b) = nativeBoundaryWord (fun i ↦ f (a i)) fun i ↦ f (b i) := by
+  apply op_injective
+  simpa only [MonoidHom.op_apply_apply, Function.comp_apply, unop_op, ← op_nativeBoundaryWord] using
+    map_commutatorProduct (MonoidHom.op f) (fun i ↦ (op (a i), op (b i)))
+
 /-- The native boundary word is the inverse of the closed orientable surface word. -/
 theorem nativeBoundaryWord_eq_inv (a b : Fin g → G) :
     nativeBoundaryWord a b = (orientableWord a b Fin.elim0)⁻¹ := by
   apply op_injective
-  rw [op_nativeBoundaryWord, ← orientableWord_inv_eq_commutatorProduct]
-  change _ = (MulEquiv.inv' G).toMonoidHom (orientableWord a b Fin.elim0)
-  rw [map_orientableWord]
+  rw [op_nativeBoundaryWord, ← orientableWord_inv_eq_commutatorProduct, op_inv]
+  have h := map_orientableWord (MulEquiv.inv' G).toMonoidHom a b Fin.elim0
+  simp only [MulEquiv.coe_toMonoidHom, MulEquiv.inv'_apply, Function.comp_apply, op_inv] at h
+  rw [h]
   congr 1
-  funext j
-  exact j.elim0
+  exact Subsingleton.elim _ _
 
 /-- In the native word the order of both the edges and the handles is reversed. -/
-theorem nativeBoundaryWord_def (a b : Fin g → G) :
-    nativeBoundaryWord a b = (List.ofFn fun i ↦ (b i)⁻¹ * (a i)⁻¹ * b i * a i).reverse.prod := by
+theorem nativeBoundaryWord_eq_prod_reverse (a b : Fin g → G) :
+    nativeBoundaryWord a b =
+      (List.ofFn fun i ↦ (b i)⁻¹ * (a i)⁻¹ * b i * a i).reverse.prod := by
   simp [nativeBoundaryWord_eq_inv, orientableWord_def, List.prod_inv_reverse,
     List.map_ofFn, Function.comp_def, mul_assoc]
 
@@ -102,13 +109,10 @@ traversal-order relator. -/
 theorem generatorInversion_orientableRelator (g : ℕ) :
     FreeGroup.generatorInversion (orientableRelator g 0) = geometricBoundaryRelator g := by
   rw [orientableRelator_def, geometricBoundaryRelator_def,
-    ← orientableWord_inv_eq_commutatorProduct]
-  change FreeGroup.generatorInversion.toMonoidHom (orientableWord _ _ _) = _
-  rw [map_orientableWord]
+    ← orientableWord_inv_eq_commutatorProduct, ← MulEquiv.coe_toMonoidHom, map_orientableWord]
   simp only [MulEquiv.coe_toMonoidHom, FreeGroup.generatorInversion_of]
   congr 1
-  funext j
-  exact j.elim0
+  exact Subsingleton.elim _ _
 
 /-- Sending native free generators to the inverses of the geometric ones sends the native
 boundary relator to the inverse of the geometric relator. -/
@@ -143,15 +147,26 @@ theorem nativeBoundaryEquivOrientable_of (g : ℕ) (x : OrientableGenerator g 0)
       (PresentedGroup.of x : Orientable g 0) :=
   PresentedGroup.equivOfNormalClosureEq_of _ _
 
+@[simp]
+theorem nativeBoundaryEquivOrientable_symm_mk (g : ℕ) (w : FreeGroup (OrientableGenerator g 0)) :
+    (nativeBoundaryEquivOrientable g).symm (PresentedGroup.mk {orientableRelator g 0} w) =
+      PresentedGroup.mk {nativeBoundaryRelator g} w :=
+  PresentedGroup.equivOfNormalClosureEq_symm_mk _ _
+
+@[simp]
+theorem nativeBoundaryEquivOrientable_symm_of (g : ℕ) (x : OrientableGenerator g 0) :
+    (nativeBoundaryEquivOrientable g).symm (PresentedGroup.of x : Orientable g 0) =
+      PresentedGroup.of x :=
+  PresentedGroup.equivOfNormalClosureEq_symm_of _ _
+
 /-- The closed orientable surface group identifies with the traversal-order presentation by
 sending each generator to the inverse of the corresponding geometric generator. -/
 def orientableEquivGeometricBoundary (g : ℕ) :
     Orientable g 0 ≃* PresentedGroup {geometricBoundaryRelator g} := by
   refine QuotientGroup.congr (Subgroup.normalClosure {orientableRelator g 0})
     (Subgroup.normalClosure {geometricBoundaryRelator g}) FreeGroup.generatorInversion ?_
-  rw [Subgroup.map_normalClosure _ _ FreeGroup.generatorInversion.surjective, Set.image_singleton]
-  change Subgroup.normalClosure {FreeGroup.generatorInversion (orientableRelator g 0)} = _
-  rw [generatorInversion_orientableRelator]
+  rw [Subgroup.map_normalClosure _ _ FreeGroup.generatorInversion.surjective, Set.image_singleton,
+    MonoidHom.coe_ofClass, generatorInversion_orientableRelator]
 
 @[simp]
 theorem orientableEquivGeometricBoundary_mk (g : ℕ) (w : FreeGroup (OrientableGenerator g 0)) :
@@ -165,5 +180,21 @@ theorem orientableEquivGeometricBoundary_of (g : ℕ) (x : OrientableGenerator g
       (PresentedGroup.of x)⁻¹ := by
   simpa only [PresentedGroup.of, FreeGroup.generatorInversion_of, map_inv] using
     orientableEquivGeometricBoundary_mk g (of x)
+
+@[simp]
+theorem orientableEquivGeometricBoundary_symm_mk (g : ℕ)
+    (w : FreeGroup (OrientableGenerator g 0)) :
+    (orientableEquivGeometricBoundary g).symm (PresentedGroup.mk {geometricBoundaryRelator g} w) =
+      PresentedGroup.mk {orientableRelator g 0} (FreeGroup.generatorInversion w) := by
+  rw [MulEquiv.symm_apply_eq, orientableEquivGeometricBoundary_mk]
+  exact congrArg (PresentedGroup.mk _) <| by
+    simpa only [FreeGroup.generatorInversion_symm] using
+      (FreeGroup.generatorInversion.apply_symm_apply w).symm
+
+@[simp]
+theorem orientableEquivGeometricBoundary_symm_of (g : ℕ) (x : OrientableGenerator g 0) :
+    (orientableEquivGeometricBoundary g).symm (PresentedGroup.of x) =
+      (PresentedGroup.of x : Orientable g 0)⁻¹ := by
+  rw [MulEquiv.symm_apply_eq, map_inv, orientableEquivGeometricBoundary_of, inv_inv]
 
 end TauCeti.SurfaceGroup
