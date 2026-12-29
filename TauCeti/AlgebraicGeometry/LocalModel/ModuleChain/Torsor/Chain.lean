@@ -117,8 +117,8 @@ theorem autPointsSheaf_obj_map_apply (hJ : J ≤ CommAlgCat.fpqcTopology R)
     {X Y : (CommAlgCat.{u} R)ᵒᵖᵒᵖ} (f : X ⟶ Y)
     (x : WithConv (D.autHopfAlgebra →ₐ[O] X.unop.unop)) :
     (autPointsSheaf D hJ).obj.map f x = AlgHom.mapValue (f.unop.unop.hom.restrictScalars O) x :=
-  HopfAlgebra.pointsPresheaf_map_apply D.autHopfAlgebra
-    ((CommAlgCat.restrictScalars.{u} (algebraMap O R)).op.op.map f) x
+  -- the presheaf underlying the sheaf is the one of the lemma by definition (`autPointsSheaf_obj`)
+  HopfAlgebra.restrictScalars_pointsFunctor_map_apply D.autHopfAlgebra f x
 
 end PointsSheaf
 
@@ -138,19 +138,14 @@ def autPointsPresheafIso :
       (D.latticeSystem.baseChangeTowerIso R X.unop.unop).symm.autCongr).toGrpIso)
     fun {X Y} f ↦ ConcreteCategory.hom_ext _ _
       fun x : WithConv (D.autHopfAlgebra →ₐ[O] X.unop.unop) ↦ by
-      -- the presheaf of points restricts `x` by composition with `f`
-      have hx : ((CommAlgCat.restrictScalars.{u} (algebraMap O R)).op.op ⋙
-          HopfAlgebra.pointsGroupPresheaf D.autHopfAlgebra).map f x =
-            AlgHom.mapValue (f.unop.unop.hom.restrictScalars O) x :=
-        HopfAlgebra.pointsPresheaf_map_apply D.autHopfAlgebra
-          ((CommAlgCat.restrictScalars.{u} (algebraMap O R)).op.op.map f) x
       -- The components of the isomorphism are the given equivalences, by definition of `toGrpIso`.
       calc
         _ = (D.latticeSystem.baseChangeTowerIso R Y.unop.unop).symm.autCongr
               (autPointsEquiv hϖ Y.unop.unop
                 (AlgHom.mapValue (f.unop.unop.hom.restrictScalars O) x)) :=
           congrArg (fun y ↦ (D.latticeSystem.baseChangeTowerIso R Y.unop.unop).symm.autCongr
-            (autPointsEquiv hϖ Y.unop.unop y)) hx
+            (autPointsEquiv hϖ Y.unop.unop y))
+              (HopfAlgebra.restrictScalars_pointsFunctor_map_apply D.autHopfAlgebra f x)
         _ = ((D.latticeSystem.baseChangeTowerIso R X.unop.unop).symm.autCongr
               (autPointsEquiv hϖ X.unop.unop x)).mapAlgHom f.unop.unop.hom := by
           rw [Iso.mapAlgHom_autCongr_baseChangeTowerIso_symm, mapAlgHom_autPointsEquiv]
@@ -229,6 +224,7 @@ theorem torsor_sheaf_obj_map_apply (M : ModuleChain.{u, u} D R) {X Y : (CommAlgC
     (f : X ⟶ Y)
     (e : ((D.standard R).baseChange X.unop.unop).Iso (M.toPeriodicSystem.baseChange X.unop.unop)) :
     (M.torsor hϖ hJ hZ).sheaf.obj.map f e = e.mapAlgHom f.unop.unop.hom :=
+  -- the underlying presheaf is `isoPresheaf` by definition (`torsor_sheaf`)
   isoPresheaf_map_apply _ _ f e
 
 /-- A point `g` of the group scheme acts on an isomorphism `e` from the standard chain to `M` by
@@ -293,8 +289,7 @@ theorem torsorHomEquiv_trans {M M' M'' : ModuleChain.{u, u} D R}
     (e' : M'.toPeriodicSystem.Iso M''.toPeriodicSystem) :
     torsorHomEquiv hϖ hJ hZ M M'' (e.trans e') =
       torsorHomEquiv hϖ hJ hZ M M' e ≫ torsorHomEquiv hϖ hJ hZ M' M'' e' := by
-  rw [torsorHomEquiv_apply, torsorHomEquiv_apply, torsorHomEquiv_apply,
-    isoTorsorMap_trans hJ _ (M'.isLocallyIso_standard hϖ hZ)]
+  simp only [torsorHomEquiv_apply, isoTorsorMap_trans hJ _ (M'.isLocallyIso_standard hϖ hZ)]
   exact CategoryTheory.Functor.map_comp _ _ _
 
 /-- Two chains of modules are isomorphic if and only if their torsors have the same class. -/

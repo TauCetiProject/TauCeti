@@ -132,10 +132,12 @@ theorem isoSheaf_smul_def (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) (g : (autSheaf P 
 
 instance (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) :
     MulAction ((autSheaf P hJ).obj.obj X) ((isoSheaf P Q hJ).obj.obj X) where
-  one_smul e := by rw [isoSheaf_smul_def, Iso.one_def, Iso.refl_symm, Iso.refl_trans]
+  one_smul e := by
+    rw [isoSheaf_smul_def, Iso.one_def]
+    simp
   mul_smul g g' e := by
-    rw [isoSheaf_smul_def, isoSheaf_smul_def, isoSheaf_smul_def, Iso.mul_def, Iso.symm_trans,
-      Iso.trans_assoc]
+    rw [isoSheaf_smul_def, Iso.mul_def]
+    simp
 
 /-- **The torsor of isomorphisms** between `P` and a periodic system `Q` which is locally isomorphic
 to `P`: the sheaf `A ↦ Isom(A ⊗ P, A ⊗ Q)`, on which the automorphisms `g` of `A ⊗ P` act by
@@ -159,6 +161,7 @@ theorem isoTorsor_sheaf (h : IsLocallyIso J P Q) : (isoTorsor hJ h).sheaf = isoS
 theorem isoTorsor_sheaf_obj_map_apply (h : IsLocallyIso J P Q) {X Y : (CommAlgCat.{u} R)ᵒᵖᵒᵖ}
     (f : X ⟶ Y) (e : (P.baseChange X.unop.unop).Iso (Q.baseChange X.unop.unop)) :
     (isoTorsor hJ h).sheaf.obj.map f e = e.mapAlgHom f.unop.unop.hom :=
+  -- the presheaf underlying the torsor is `isoPresheaf P Q` by definition (`isoTorsor_sheaf`)
   isoPresheaf_map_apply P Q f e
 
 /-- An automorphism `g` of `A ⊗ P` acts on a section `e : A ⊗ P ≃ A ⊗ Q` of the torsor of
@@ -167,6 +170,7 @@ isomorphisms by `g • e = e ∘ g⁻¹`. -/
 theorem isoTorsor_smul (h : IsLocallyIso J P Q) (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ)
     (g : (autSheaf P hJ).obj.obj X) (e : (isoTorsor hJ h).sheaf.obj.obj X) :
     g • e = Iso.trans (Iso.symm g) e :=
+  -- the action on the torsor is the one on `isoSheaf P Q hJ` by definition of `isoTorsor`
   isoSheaf_smul_def hJ X g e
 
 /-- An isomorphism `e : Q ≃ Q'` gives the morphism `φ ↦ e ∘ φ` from the torsor of isomorphisms

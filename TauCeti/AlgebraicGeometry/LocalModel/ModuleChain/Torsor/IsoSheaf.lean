@@ -118,10 +118,9 @@ theorem Hom.existsUnique_mapAlgHom_eq_of_mem_fpqcTopology {P : PeriodicSystem.{u
     (fun Λ ↦
       { toFun := c Λ
         map_add' m m' := baseChange_ext_of_mem_fpqcTopology hW fun Y f hf ↦ by
-          rw [map_add, hc Λ _ f hf, hc Λ _ f hf, hc Λ _ f hf, map_add, map_add]
+          simp [hc _ _ f hf]
         map_smul' r m := baseChange_ext_of_mem_fpqcTopology hW fun Y f hf ↦ by
-          rw [map_smulₛₗ, hc Λ _ f hf, hc Λ _ f hf, map_smulₛₗ, map_smul, RingHom.coe_coe,
-            AlgHom.commutes] })
+          simp [hc _ _ f hf] })
     (fun Λ b m ↦ baseChange_ext_of_mem_fpqcTopology hW fun Y f hf ↦ by
       simp [hc _ _ f hf])
     (fun b Λ Λ' h m ↦ baseChange_ext_of_mem_fpqcTopology hW fun Y f hf ↦ by
@@ -130,8 +129,8 @@ theorem Hom.existsUnique_mapAlgHom_eq_of_mem_fpqcTopology {P : PeriodicSystem.{u
     Hom.liftBaseChange_hom_toBaseChange ..
   refine ⟨c', fun Y f hf ↦ baseChange_hom_ext fun Λ m ↦ ?_, fun d hd ↦ baseChange_hom_ext fun Λ m ↦
     baseChange_ext_of_mem_fpqcTopology hW fun Y f hf ↦ ?_⟩
-  · rw [mapAlgHom_hom_toBaseChange, hc', hc Λ m f hf]
-  · rw [hc', hc Λ m f hf, ← hd f hf, mapAlgHom_hom_toBaseChange]
+  · simp [hc', hc Λ m f hf]
+  · simp [hc', hc Λ m f hf, ← hd f hf]
 
 /-- **Isomorphisms of periodic systems glue** along an fpqc covering sieve. -/
 theorem Iso.existsUnique_mapAlgHom_eq_of_mem_fpqcTopology {P Q : PeriodicSystem.{u, u} D R}
@@ -155,10 +154,10 @@ theorem Iso.existsUnique_mapAlgHom_eq_of_mem_fpqcTopology {P Q : PeriodicSystem.
       rw [ha f g hf, ← mapAlgHom_symm, toHom_mapAlgHom]
   refine ⟨.ofHom c d (hext fun Y f hf ↦ ?_) (hext fun Y f hf ↦ ?_),
     fun Y f hf ↦ toHom_injective ?_, fun e he ↦ toHom_injective (hext fun Y f hf ↦ ?_)⟩
-  · rw [Hom.mapAlgHom_comp, hc f hf, hd f hf, toHom_symm_comp_toHom, Hom.mapAlgHom_id]
-  · rw [Hom.mapAlgHom_comp, hc f hf, hd f hf, toHom_comp_toHom_symm, Hom.mapAlgHom_id]
-  · rw [toHom_mapAlgHom, toHom_ofHom, hc f hf]
-  · rw [toHom_ofHom, hc f hf, ← toHom_mapAlgHom, he f hf]
+  · simp [hc f hf, hd f hf]
+  · simp [hc f hf, hd f hf]
+  · simp [hc f hf]
+  · simp [hc f hf, ← he f hf]
 
 end Descent
 
@@ -211,6 +210,7 @@ theorem isoSheaf_obj_map_apply (P Q : PeriodicSystem.{u, u} D R)
     (hJ : J ≤ CommAlgCat.fpqcTopology R) {X Y : (CommAlgCat.{u} R)ᵒᵖᵒᵖ} (f : X ⟶ Y)
     (e : (P.baseChange X.unop.unop).Iso (Q.baseChange X.unop.unop)) :
     (isoSheaf P Q hJ).obj.map f e = e.mapAlgHom f.unop.unop.hom :=
+  -- the underlying presheaf is `isoPresheaf P Q` by definition (`isoSheaf_obj`)
   isoPresheaf_map_apply P Q f e
 
 /-- The presheaf of groups `A ↦ Aut(A ⊗ P)` of automorphisms of a periodic system over `R`. -/
@@ -226,6 +226,7 @@ def autPresheaf (P : PeriodicSystem.{u, u} D R) : (CommAlgCat.{u} R)ᵒᵖᵒᵖ
 theorem autPresheaf_map_apply (P : PeriodicSystem.{u, u} D R) {X Y : (CommAlgCat.{u} R)ᵒᵖᵒᵖ}
     (f : X ⟶ Y) (e : (P.baseChange X.unop.unop).Iso (P.baseChange X.unop.unop)) :
     (autPresheaf P).map f e = e.mapAlgHom f.unop.unop.hom :=
+  -- the restriction map is `Iso.mapAlgHomMonoidHom` by definition of `autPresheaf`
   Iso.mapAlgHomMonoidHom_apply _ e
 
 /-- **The automorphisms of a periodic system form a sheaf of groups** for every topology coarser
@@ -298,6 +299,7 @@ theorem autSheaf_obj_map_apply (P : PeriodicSystem.{u, u} D R) (hJ : J ≤ CommA
     {X Y : (CommAlgCat.{u} R)ᵒᵖᵒᵖ} (f : X ⟶ Y)
     (e : (P.baseChange X.unop.unop).Iso (P.baseChange X.unop.unop)) :
     (autSheaf P hJ).obj.map f e = e.mapAlgHom f.unop.unop.hom :=
+  -- the underlying presheaf is `autPresheaf P` by definition (`autSheaf_obj`)
   autPresheaf_map_apply P f e
 
 end Sheaf

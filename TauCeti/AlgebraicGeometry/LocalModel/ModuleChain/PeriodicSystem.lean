@@ -706,8 +706,8 @@ theorem ext_baseChange {Q : PeriodicSystem.{v, w'} D S} {e e' : (P.baseChange S)
       e.equiv Λ (P.toBaseChange S Λ m) = e'.equiv Λ (P.toBaseChange S Λ m)) : e = e' := by
   refine Iso.ext <| funext fun Λ ↦ DFunLike.ext _ _ fun x ↦ ?_
   induction x using baseChange_induction with
-  | smul s m => rw [map_smul, map_smul, h]
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
+  | smul s m => simp only [map_smul, h]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 @[simp]
 theorem baseChange_refl : (refl P).baseChange S = refl (P.baseChange S) := by

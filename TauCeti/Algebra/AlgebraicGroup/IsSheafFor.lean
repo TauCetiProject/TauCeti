@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Sites.SheafOfTypes
 public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
 public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
+public import TauCeti.Algebra.Category.CommAlgCat.TensorModule
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Basic
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.StructureSheaf
 
@@ -31,6 +32,8 @@ ring: the points of `H` in commutative algebras over a `k`-algebra form an fpqc 
 
 * `CategoryTheory.Presieve.IsSheafFor.comp_pointsFunctor`: the sheaf condition for one presieve.
 * `CategoryTheory.Presieve.IsSheaf.comp_pointsFunctor`: the sheaf condition for a topology.
+* `TauCeti.HopfAlgebra.restrictScalars_pointsFunctor_map_apply`: the restriction maps of the
+  presheaf of points in commutative algebras over a `k`-algebra `R`.
 * `TauCeti.HopfAlgebra.isSheaf_restrictScalars_pointsFunctor`: the points of a Hopf algebra over `k`
   are an fpqc sheaf of groups on the affine site of every ring `R` over `k`.
 -/
@@ -91,6 +94,28 @@ theorem IsSheaf.comp_pointsFunctor {J : GrothendieckTopology C}
   fun _ S hS ↦ (hP S hS).comp_pointsFunctor H
 
 end CategoryTheory.Presieve
+
+section
+
+attribute [local instance 10] CommAlgCat.baseAlgebra
+attribute [local instance] CommAlgCat.baseScalarTower
+
+/-- Let `R` be a commutative `k`-algebra and `H` a Hopf algebra over `k`. The presheaf of groups
+`A ↦ (H →ₐ[k] A)` on the affine site of commutative `R`-algebras restricts a point along a map
+`g : A → A'` of `R`-algebras to its composite with `g`. -/
+-- Not `@[simp]`: `Functor.comp_map` rewrites the left-hand side; use it by name.
+theorem TauCeti.HopfAlgebra.restrictScalars_pointsFunctor_map_apply {k : Type w} [CommRing k]
+    {R : Type u} [CommRing R] [Algebra k R] (H : Type v) [Semiring H] [HopfAlgebra k H]
+    {X Y : (CommAlgCat.{u} R)ᵒᵖᵒᵖ} (f : X ⟶ Y) (x : WithConv (H →ₐ[k] X.unop.unop)) :
+    ((CommAlgCat.restrictScalars.{u} (algebraMap k R)).op.op ⋙ unopUnop _ ⋙
+      pointsFunctor (R := k) (H := H)).map f x =
+        AlgHom.mapValue (f.unop.unop.hom.restrictScalars k) x :=
+  -- By definition, `CommAlgCat.restrictScalars` equips an `R`-algebra with the `k`-algebra structure
+  -- `CommAlgCat.baseAlgebra` and sends a map `g` to `g.restrictScalars k`.
+  pointsFunctor_map_eq_mapValue
+    ((CommAlgCat.restrictScalars.{u} (algebraMap k R)).map f.unop.unop) x
+
+end
 
 /-- **The points of a Hopf algebra form an fpqc sheaf of groups.** Let `f : k → R` be a homomorphism
 of commutative rings and `H` a Hopf algebra over `k`. The presheaf of groups `A ↦ (H →ₐ[k] A)` on
