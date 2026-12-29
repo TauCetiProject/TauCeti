@@ -22,6 +22,7 @@ multiplication by `r`, is a split epimorphism exactly when `r M = M`
 
 The first two terms of this sequence are `M` itself, so they are projective when `M` is
 (`ModuleCat.smulShortComplex_X₁_projective`, `ModuleCat.smulShortComplex_X₂_projective`).
+The first map is `x ↦ r • x` on elements (`ModuleCat.smulShortComplex_f_apply`).
 For `M = R` the projection is the homomorphism of algebras `R → R ⧸ r R`
 (`ModuleCat.smulShortComplex_self_g`).
 
@@ -47,6 +48,13 @@ instance smulShortComplex_X₁_projective : Projective (M.smulShortComplex r).X�
 /-- The middle term of `ModuleCat.smulShortComplex M r` is `M`, so it is projective when `M` is. -/
 instance smulShortComplex_X₂_projective : Projective (M.smulShortComplex r).X₂ :=
   inferInstanceAs (Projective M)
+
+omit [Projective M] in
+/-- The first map of `ModuleCat.smulShortComplex M r` is multiplication by `r`, on elements. This is
+not a `simp` lemma because `ModuleCat.smulShortComplex_f_eq_smul_id` rewrites the left-hand side. -/
+theorem smulShortComplex_f_apply (x : M) : (M.smulShortComplex r).f x = r • x := by
+  rw [smulShortComplex_f_eq_smul_id]
+  exact LinearMap.congr_fun ((hom_smul r (𝟙 M)).trans (congrArg (r • ·) hom_id)) x
 
 /-- For a ring `R` as a module over itself, the quotient map `R ⟶ R ⧸ r • ⊤` of
 `ModuleCat.smulShortComplex` is the quotient homomorphism of `R`-algebras. -/

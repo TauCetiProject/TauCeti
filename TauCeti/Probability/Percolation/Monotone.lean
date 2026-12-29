@@ -67,15 +67,14 @@ theorem percolationProb_mono (d : ℕ) : Monotone (percolationProb d) := fun p q
 if `p < p_c(d)` then `θ(p) = 0`. -/
 theorem percolationProb_eq_zero_of_lt_criticalProb {p : I} (hp : (p : ℝ) < criticalProb d) :
     percolationProb d p = 0 := by
-  rw [criticalProb_def] at hp
-  obtain ⟨_, ⟨q, hq, rfl⟩, hpq⟩ :=
-    exists_lt_of_lt_csSup (.image _ ⟨0, percolationProb_zero_right d⟩) hp
-  exact le_antisymm (hq ▸ percolationProb_mono d hpq.le) (percolationProb_nonneg d p)
+  rw [criticalProb_def, ← criticalParam_def] at hp
+  exact eq_zero_of_lt_criticalParam (percolationProb_mono d) (percolationProb_zero_right d) hp
 
 /-- Above the critical probability the open cluster of the origin is infinite with positive
 probability: if `p_c(d) < p` then `0 < θ(p)`. -/
 theorem percolationProb_pos_of_criticalProb_lt {p : I} (hp : criticalProb d < p) :
-    0 < percolationProb d p :=
-  (percolationProb_nonneg d p).lt_of_ne' fun h => (le_criticalProb h).not_gt hp
+    0 < percolationProb d p := by
+  rw [criticalProb_def, ← criticalParam_def] at hp
+  exact pos_of_criticalParam_lt (percolationProb_mono d) (percolationProb_zero_right d) hp
 
 end TauCeti

@@ -401,8 +401,7 @@ theorem integrableExpSet_id_uniformMeasure {a b : ℝ} :
 /-- The identity is in `L^p` of the uniform law for every `p`, `∞` included, and every pair of
 endpoints. -/
 theorem memLp_id_uniformMeasure {a b : ℝ} (p : ℝ≥0∞) : MemLp id p (uniformMeasure a b) :=
-  memLp_of_bounded (ae_mem_Ioc_uniformMeasure.mono fun _ h ↦ Set.Ioc_subset_Icc_self h)
-    aestronglyMeasurable_id p
+  memLp_uniformMeasure_of_continuous continuous_id p
 
 /-- The moment generating function of the uniform law at `0` is `1`.
 

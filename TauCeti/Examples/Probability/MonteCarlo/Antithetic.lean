@@ -8,8 +8,8 @@ module
 public import TauCeti.Probability.Distributions.Uniform.Basic
 public import TauCeti.Probability.MonteCarlo.Antithetic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import TauCeti.Probability.Distributions.LogUniform.Basic
 import TauCeti.Probability.Distributions.Uniform.Affine
+import TauCeti.Probability.Distributions.Uniform.Moments
 
 /-!
 # Checks for antithetic variates
@@ -62,15 +62,6 @@ example : Var[fun x ↦ (x + (1 - x)) / 2; uniformMeasure 0 1] = 0 := by
 
 /-! ### The exponential -/
 
-/-- The variance of `exp` under the uniform law on `[0, 1]` is `(e ^ 2 - 1) / 2 - (e - 1) ^ 2`. -/
-theorem variance_exp_uniform :
-    Var[Real.exp; uniformMeasure 0 1] = (Real.exp 1 ^ 2 - 1) / 2 - (Real.exp 1 - 1) ^ 2 := by
-  -- The image of the uniform law under `exp` is the log-uniform law on `(1, e]`.
-  have h1 : (1 : ℝ) < Real.exp 1 := Real.one_lt_exp_iff.2 one_pos
-  have h := variance_id_logUniformMeasure one_pos h1
-  rw [logUniformMeasure_of_pos one_pos h1, variance_id_map Real.measurable_exp.aemeasurable] at h
-  simpa using h
-
 /-- The covariance of `exp x` and `exp (1 - x)` under the uniform law on `[0, 1]` is
 `e - (e - 1) ^ 2`. -/
 theorem covariance_exp_uniform :
@@ -92,7 +83,7 @@ theorem covariance_exp_uniform :
 example : Var[fun x ↦ (Real.exp x + Real.exp (1 - x)) / 2; uniformMeasure 0 1] =
     ((Real.exp 1 ^ 2 - 1) + 2 * Real.exp 1) / 4 - (Real.exp 1 - 1) ^ 2 := by
   rw [variance_add_comp_div_two (by simpa using measurePreserving_add_sub_uniformMeasure 0 1)
-    (memLp_uniformMeasure_of_continuous Real.continuous_exp 2), variance_exp_uniform,
+    (memLp_uniformMeasure_of_continuous Real.continuous_exp 2), variance_exp_uniformMeasure,
     covariance_exp_uniform]
   ring
 

@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.Basic
 public import TauCeti.RepresentationTheory.SurfaceGroup.SO3
+public import TauCeti.Topology.Algebra.PointwiseTopology.Basic
 import TauCeti.Topology.Algebra.GroupAction.Quotient
+import TauCeti.Topology.Algebra.PointwiseTopology.SurfaceGroup
 
 /-!
 # The `SO(3)` holonomy model as a quotient of the `SU(2)` relation moduli
@@ -40,6 +42,9 @@ with the quotient topology, and identifies it with the quotient of the `SU(2)` r
   by the same relation. Consequently the `SO(3)` holonomy model is Hausdorff, the twist group being
   finite (`TauCeti.GaugeModuli.instT2SpaceRelationModuliSO3`); it is compact as a quotient of the
   compact `relationSetSO3 ζ g` (`TauCeti.GaugeModuli.isCompact_relationSetSO3`).
+* **Representations.** For a closed surface group `Γ`, the class `w₂ ≠ 0` is an open subspace of
+  the space of homomorphisms `Γ →* SO(3)`
+  (`TauCeti.GaugeModuli.isOpenEmbedding_relationSetSO3ToHom_neg_one`).
 * **Stabilizers.** For `x ∈ relationSet 2 ζ g`, the central twist of a stabilizer element
   (`TauCeti.stabilizerCenterTwist`) maps the `SO(3)`-stabilizer of the image of `x` onto the
   stabilizer of the class of `x` under central twists
@@ -55,7 +60,8 @@ flat `SO(3)`-connections of class `w₂ ≠ 0` is the quotient of that manifold 
 acting continuously, whose stabilizer at each point is the `SO(3)`-stabilizer of the corresponding
 holonomy. These stabilizers need not be trivial: some are Klein four-groups
 (`TauCeti.exists_mem_relationSetSO3_neg_one_nonempty_stabilizer_mulEquiv`). The comparison of the
-holonomy model with flat `SO(3)`-connections modulo gauge is not treated here.
+holonomy model with flat `SO(3)`-connections modulo gauge is in
+`TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.SO3.FlatModuli`.
 
 ## Main definitions
 
@@ -100,6 +106,23 @@ theorem isCompact_relationSetSO3 (ζ : ℂ) (g : ℕ) : IsCompact (relationSetSO
 
 instance instCompactSpaceRelationSetSO3 (ζ : ℂ) (g : ℕ) : CompactSpace (relationSetSO3 ζ g) :=
   isCompact_iff_compactSpace.mp (isCompact_relationSetSO3 ζ g)
+
+open SurfaceGroup in
+open scoped TauCeti.PointwiseTopology in
+/-- **The class `w₂ ≠ 0` is open in the space of representations**: for a closed surface group `Γ`,
+the homomorphisms `Γ →* SO(3)` with holonomy tuple in `relationSetSO3 (-1) g` form an open subspace
+homeomorphic to `relationSetSO3 (-1) g`, since the complementary class `w₂ = 0` is compact. -/
+theorem isOpenEmbedding_relationSetSO3ToHom_neg_one {Γ : Type*} [Group Γ]
+    (e : Orientable g 0 ≃* Γ) : IsOpenEmbedding (relationSetSO3ToHom e (-1)) := by
+  have hopen : IsOpen ((↑) ⁻¹' relationSetSO3 (-1) g :
+      Set {y : Fin g → SO3 × SO3 | commutatorProduct g y = 1}) := by
+    convert ((isCompact_relationSetSO3 1 g).isClosed.preimage continuous_subtypeVal).isOpen_compl
+    ext y
+    exact mem_relationSetSO3_neg_one_iff_notMem_one y.property
+  convert (holonomyTupleHomeomorph e).symm.isOpenEmbedding.comp (IsOpenEmbedding.inclusion
+    (fun _ ↦ commutatorProduct_eq_one_of_mem_relationSetSO3) hopen) using 1
+  exact funext fun y ↦ (relationSetSO3ToHom_apply e y).trans
+    (holonomyTupleHomeomorph_symm_apply e _).symm
 
 /-- The double cover, restricted to the relation sets of class `ζ`: a tuple of
 `relationSet 2 ζ g` is sent to its image in `relationSetSO3 ζ g`. -/

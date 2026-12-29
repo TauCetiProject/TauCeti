@@ -117,9 +117,8 @@ variable {p : ℕ} [Fact p.Prime] {R : Type v} [CommRing R] [TopologicalSpace (W
 /-- `Spa(𝕎 R, 𝕎 R)` with its presentation-limit structure presheaf, as a pre-adic space. Every
 element of the `(p, [ϖ])`-adic ring `𝕎 R` is power-bounded, so `𝕎 R` is a plus ring of itself. -/
 abbrev spaPreAdicSpace : PreAdicSpace.{v} :=
-  presentationLimitPreAdicSpace P (⊤ : Subring (WittVector p R))
-    (fun _ _ ↦ haveI := hI.isLinearTopology
-      isPowerBounded_iff.mpr (isBounded_of_isLinearTopology _)) le_top
+  presentationLimitPreAdicSpace P (⊤ : Subring (WittVector p R)) (fun a _ ↦ hI.isPowerBounded a)
+    le_top
 
 /-- **`𝒴` as a pre-adic space**: the restriction of the pre-adic space `Spa(𝕎 R, 𝕎 R)` to the open
 subset `𝒴 = D(p) ∩ D([ϖ])`. Its presheaf is `𝒪_𝒴 = spaYPresheaf P ϖ`. -/

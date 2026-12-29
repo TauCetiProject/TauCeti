@@ -10,9 +10,9 @@ public import Mathlib.Probability.Moments.Covariance
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.MeasureTheory.Function.LpSeminorm.Clipping
+import TauCeti.MeasureTheory.Integral.Prod.Chebyshev
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.Probability.Moments.Covariance.Basic
-import TauCeti.Probability.Moments.Covariance.Chebyshev
 import TauCeti.Probability.Moments.Covariance.Pseudo
 
 /-!

@@ -164,13 +164,12 @@ theorem exists_groundField_twist_step
       ((congrArg Scheme.IdealSheafData.sheaf hker.symm).trans hJ.toInvertibleSheaf_obj.symm))⟩
   let M' := tensorProduct M hI.toInvertibleSheaf
   have hclass : LineBundleClass.mk (tensorProduct L ((pullback c).obj M')) =
-      LineBundleClass.mk (tensorProduct N hJ.toInvertibleSheaf) := by
+      LineBundleClass.mk N * LineBundleClass.mk hJ.toInvertibleSheaf := by
     simp only [M', N, LineBundleClass.mk_tensorProduct, ← LineBundleClass.pullback_mk,
       LineBundleClass.pullback_mul, hpull, mul_assoc]
-  obtain ⟨comparison⟩ := LineBundleClass.mk_eq_mk_iff.mp hclass
+  obtain ⟨comparison⟩ := LineBundleClass.mk_eq_mul_iff.mp hclass
   let e : (tensorProduct L ((pullback c).obj M')).obj ≅ N.obj ⊗ q.ker.sheaf :=
-    comparison ≪≫ tensorProductObjIso N hJ.toInvertibleSheaf ≪≫
-      whiskerLeftIso N.obj (eqToIso hJ.toInvertibleSheaf_obj)
+    comparison.symm ≪≫ whiskerLeftIso N.obj (eqToIso hJ.toInvertibleSheaf_obj)
   have hdrop := finrank_cohomology_zero_tensor_ker_add_one_and_subsingleton
     K N q hq φ hpφ hvan
   refine ⟨M', ?_, ?_⟩
