@@ -15,8 +15,9 @@ import TauCeti.Probability.Independence.NullMeasurable
 
 The sum of two independent squared Bessel processes of dimensions `δ` and `δ'` started at `x` and
 `x'` is a squared Bessel process of dimension `δ + δ'` started at `x + x'`. This is the theorem of
-Shiga and Watanabe, here for the laws `TauCeti.Probability.IsBESQLaw` on a horizon `T ∈ [0, ∞]`,
-real dimensions of either sign included.
+Shiga and Watanabe, here for the laws `TauCeti.Probability.IsBESQLaw` on a horizon `T ∈ [0, ∞]`.
+The theorems assume nothing about the signs of `δ` and `δ'`, but on a horizon `T > 0` and for a
+finite nonzero measure the law exists only for nonnegative dimensions.
 
 The Laplace identity of a squared Bessel process `Z` conditions on the past of `Z`. If `Y` is
 independent of `Z`, it also holds conditionally on the past of `Z` together with `Y`
