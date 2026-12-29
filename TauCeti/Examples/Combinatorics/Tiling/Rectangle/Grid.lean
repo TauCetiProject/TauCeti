@@ -139,7 +139,7 @@ example [DecidableRel squareGrid.smithNetwork.graph.Adj] :
 
 /-- The Smith multigraph, with one edge for each square, has four spanning trees. -/
 example : Nat.card squareGrid.smithMultigraph.SpanningTree = 4 :=
-  card_spanningTree_smithMultigraph_grid 2 2 one_pos
+  card_spanningTree_smithMultigraph_grid 2 2 one_pos one_pos
 
 /-- The network is a path, so it has only one spanning tree. -/
 example [DecidableRel squareGrid.smithNetwork.graph.Adj] :
