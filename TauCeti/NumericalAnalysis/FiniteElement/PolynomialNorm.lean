@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Euclidean.Volume.Measure
+public import Mathlib.MeasureTheory.Integral.Average
 public import TauCeti.Analysis.MvPolynomial.RaviartThomas.Trace
 public import TauCeti.NumericalAnalysis.FiniteElement.Cell.Basic
+import Mathlib.Geometry.Euclidean.Volume.Basic
+import Mathlib.Geometry.Euclidean.Volume.MeasureSimplex
 import TauCeti.Analysis.Calculus.IteratedFDeriv.InverseEstimate
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
+import TauCeti.Geometry.Euclidean.Volume.Affine
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.LinearAlgebra.BilinearForm.Prod
 import TauCeti.MeasureTheory.Function.L2Space.BilinForm
@@ -23,7 +27,9 @@ Degree-bounded polynomials provide Lᵖ representatives on closed simplices for 
 reproduction and inverse estimates. For `1 ≤ p ≤ ∞`, their intrinsic Lᵖ norm also controls
 pointwise evaluation, including on the boundary. Under an injective affine change of
 variables the bound scales with the inverse Lipschitz constant. At `p = 2`, this
-also bounds squared polynomial values by the integral of the square. The intrinsic
+also bounds squared polynomial values by the integral of the square, and by a multiple of the
+mean of the square in which the factor is the same for all simplices of a given dimension
+(`Affine.Simplex.exists_sq_le_mul_setAverage_sq`). The intrinsic
 `polynomialL2` pairing integrates products on cells and lower-dimensional faces alike.
 For a function `f` integrable on the simplex, `polynomialMoment` is the linear functional
 `q ↦ ∫ f q` of its polynomial moments.
@@ -243,8 +249,9 @@ theorem exists_norm_apply_le_mul_lpNorm (K : Simplex ℝ (EuclideanSpace ℝ ι)
       ‖f x‖ ≤ C * lpNorm f p (μHE[n].restrict K.closedInterior) := by
   obtain ⟨C, hC⟩ := exists_eLpNorm_iteratedFDeriv_le_mul_eLpNorm_iteratedFDeriv
     (V := polynomialsDegLE (Fin n) k) (fun _ hv ↦ analyticOnNhd_of_mem_polynomialsDegLE hv)
-    (m := 0) (l := 0) le_rfl hp le_top (μ := volume) (nonempty_interior_fullSimplex n)
-    (ν := volume) (isCompact_fullSimplex n).isBounded (isCompact_fullSimplex n).measure_lt_top.ne
+    (m := 0) (l := 0) le_rfl hp le_top (μ := MeasureTheory.volume) (nonempty_interior_fullSimplex n)
+    (ν := MeasureTheory.volume) (isCompact_fullSimplex n).isBounded
+    (isCompact_fullSimplex n).measure_lt_top.ne
   let R := refSimplex n
   let μ := (μHE[n] : Measure (EuclideanSpace ℝ (Fin n))).restrict R.closedInterior
   have href : ∀ f ∈ polynomialsDegLE (Fin n) k, ∀ x ∈ R.closedInterior,
@@ -259,7 +266,7 @@ theorem exists_norm_apply_le_mul_lpNorm (K : Simplex ℝ (EuclideanSpace ℝ ι)
       simpa only [μ, R, EuclideanSpace.euclideanHausdorffMeasure_eq_volume,
         closedInterior_refSimplex] using
         (contDiff_of_mem_polynomialsDegLE (n := 0) hf).continuous.continuousWithinAt
-          |>.eNorm_le_eLpNorm_top_restrict_of_mem_closure_interior (μ := volume) hx'
+          |>.eNorm_le_eLpNorm_top_restrict_of_mem_closure_interior (μ := MeasureTheory.volume) hx'
     have hfin := (R.memLp_euclideanHausdorffMeasure_of_mem_polynomialsDegLE hf p).eLpNorm_ne_top
     simpa only [toReal_eNorm, ENNReal.toReal_mul, ENNReal.coe_toReal, toReal_eLpNorm] using
       ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top hfin) (hpoint.trans hnorm)
@@ -276,7 +283,8 @@ theorem exists_sq_le_mul_setIntegral_sq (S : Simplex ℝ (EuclideanSpace ℝ ι)
     ∃ C : ℝ, 0 ≤ C ∧ ∀ q ∈ polynomialsDegLE ι k, ∀ x ∈ S.closedInterior,
       q x ^ 2 ≤ C * ∫ y in S.closedInterior, q y ^ 2 ∂μH[(m : ℝ)] := by
   obtain ⟨C, _, hbound⟩ := S.exists_norm_apply_le_mul_lpNorm k (p := 2) (by norm_num)
-  let c := Measure.addHaarScalarFactor (volume : Measure (EuclideanSpace ℝ (Fin m))) μH[(m : ℝ)]
+  let c := Measure.addHaarScalarFactor
+    (MeasureTheory.volume : Measure (EuclideanSpace ℝ (Fin m))) μH[(m : ℝ)]
   refine ⟨C ^ 2 * c, by positivity, fun q hq x hx ↦ ?_⟩
   have hq₂ := S.memLp_euclideanHausdorffMeasure_of_mem_polynomialsDegLE hq 2
   calc
@@ -289,5 +297,59 @@ theorem exists_sq_le_mul_setIntegral_sq (S : Simplex ℝ (EuclideanSpace ℝ ι)
       simp only [Measure.euclideanHausdorffMeasure_def, Measure.restrict_smul,
         integral_smul_nnreal_measure, Real.norm_eq_abs, sq_abs, NNReal.smul_def, smul_eq_mul,
         mul_assoc, c]
+
+/-- **Scale-invariant pointwise bound.** The square of a polynomial of degree at most `k` at a point
+of a closed `m`-simplex is at most a constant times its mean square over the simplex. The constant
+depends on `m` and `k` only: neither the shape of the simplex nor the dimension of the ambient
+space enters, since affine maps preserve mean values. -/
+theorem exists_sq_le_mul_setAverage_sq (m k : ℕ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {ι : Type*} [Fintype ι] (S : Simplex ℝ (EuclideanSpace ℝ ι) m),
+      ∀ q ∈ polynomialsDegLE ι k, ∀ x ∈ S.closedInterior,
+        q x ^ 2 ≤ C * ⨍ y in S.closedInterior, q y ^ 2 ∂μHE[m] := by
+  obtain ⟨C, _, hbound⟩ := (refSimplex m).exists_norm_apply_le_mul_lpNorm k (p := 2) (by norm_num)
+  refine ⟨C ^ 2 * (refSimplex m).volume,
+    mul_nonneg (sq_nonneg _) (refSimplex m).volume_pos.le, fun {ι} _ S q hq x hx ↦ ?_⟩
+  have himg : S.cellMap '' (refSimplex m).closedInterior = S.closedInterior := by
+    rw [closedInterior_refSimplex, cellMap_image_fullSimplex]
+  -- The cell map scales the `m`-dimensional measure by a constant factor.
+  obtain ⟨D, hD, hmap⟩ : ∃ D : ℝ, 0 ≤ D ∧
+      (μHE[m] : Measure (EuclideanSpace ℝ ι)).restrict S.closedInterior =
+        ENNReal.ofReal D • ((μHE[m]).restrict (refSimplex m).closedInterior).map S.cellMap := by
+    have h := S.cellMap.euclideanHausdorffMeasure_restrict_image
+      (T := ⊤) (subset_univ (refSimplex m).closedInterior)
+    rw [AffineSubspace.direction_top, finrank_top, finrank_euclideanSpace_fin, himg] at h
+    exact ⟨_, LinearMap.normDet_nonneg _, h⟩
+  have hc : Continuous S.cellMap := S.cellMap.continuous_of_finiteDimensional
+  have hqc : Continuous q := (contDiff_of_mem_polynomialsDegLE (n := 0) hq).continuous
+  have hint : ∫ y in S.closedInterior, q y ^ 2 ∂μHE[m] =
+      D * ∫ y in (refSimplex m).closedInterior, q (S.cellMap y) ^ 2 ∂μHE[m] := by
+    rw [hmap, integral_smul_measure, ENNReal.toReal_ofReal hD, smul_eq_mul,
+      integral_map (f := fun y ↦ q y ^ 2) hc.aemeasurable (hqc.pow 2).aestronglyMeasurable]
+  have hvol : S.volume = D * (refSimplex m).volume := by
+    rw [volume_eq_euclideanHausdorffMeasure_real_closedInterior,
+      volume_eq_euclideanHausdorffMeasure_real_closedInterior,
+      ← measureReal_restrict_apply_univ, hmap, measureReal_ennreal_smul_apply,
+      ENNReal.toReal_ofReal hD, map_measureReal_apply hc.measurable .univ, preimage_univ,
+      measureReal_restrict_apply_univ]
+  have hDpos : 0 < D := by
+    refine hD.lt_of_ne fun h ↦ S.volume_pos.ne' ?_
+    rw [hvol, ← h, zero_mul]
+  rw [← himg] at hx
+  obtain ⟨y, hy, rfl⟩ := hx
+  have hq' := comp_affineMap_mem_polynomialsDegLE hq S.cellMap
+  have hq₂ := (refSimplex m).memLp_euclideanHausdorffMeasure_of_mem_polynomialsDegLE hq' 2
+  calc
+    q (S.cellMap y) ^ 2 = ‖(q ∘ S.cellMap) y‖ ^ 2 := by
+      rw [Real.norm_eq_abs, sq_abs, Function.comp_apply]
+    _ ≤ (C * lpNorm (q ∘ S.cellMap) 2 (μHE[m].restrict (refSimplex m).closedInterior)) ^ 2 :=
+      pow_le_pow_left₀ (norm_nonneg _) (hbound _ hq' y hy) 2
+    _ = C ^ 2 * ∫ y in (refSimplex m).closedInterior, q (S.cellMap y) ^ 2 ∂μHE[m] := by
+      rw [mul_pow, ← toReal_eLpNorm,
+        ← integral_norm_sq_eq_toReal_eLpNorm_sq hq₂.aestronglyMeasurable]
+      simp only [Real.norm_eq_abs, sq_abs, Function.comp_apply]
+    _ = _ := by
+      rw [setAverage_eq, ← volume_eq_euclideanHausdorffMeasure_real_closedInterior, hint, hvol,
+        smul_eq_mul]
+      field_simp [(refSimplex m).volume_pos.ne']
 
 end Affine.Simplex

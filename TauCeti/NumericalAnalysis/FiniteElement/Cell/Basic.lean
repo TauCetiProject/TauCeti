@@ -402,6 +402,19 @@ theorem cellInball_le_dist_points {i j : Fin (n + 1)} (hij : i ≠ j) :
     K.cellInball ≤ dist (K.points i) (K.points j) :=
   K.cellInball_def ▸ K.two_mul_inradius_le_dist hij
 
+/-- The heights of a simplex are at most its diameter. -/
+theorem height_le_cellDiam (i : Fin (n + 1)) : K.height i ≤ K.cellDiam := by
+  obtain ⟨j, hj⟩ := exists_ne i
+  exact (K.height_le_dist hj.symm).trans
+    (K.dist_le_cellDiam (K.point_mem_closedInterior i) (K.point_mem_closedInterior j))
+
+/-- If a simplex `K` satisfies `h_K ≤ σ ρ_K`, then its diameter is at most `σ` times each of its
+heights. -/
+theorem cellDiam_le_mul_height {σ : ℝ} (hK : K.cellDiam ≤ σ * K.cellInball) (i : Fin (n + 1)) :
+    K.cellDiam ≤ σ * K.height i :=
+  hK.trans (mul_le_mul_of_nonneg_left (K.cellInball_def ▸ K.two_mul_inradius_le_height i)
+    (K.pos_of_cellDiam_le_mul_cellInball hK).le)
+
 /-- If a simplex `K` satisfies `h_K ≤ σ ρ_K` and two distinct vertices of `K` lie in a closed
 simplex `K'`, of any dimension, then `h_K ≤ σ h_{K'}`. In particular this compares the diameters
 of two cells of a mesh sharing an edge, such as two cells of dimension at least two sharing a

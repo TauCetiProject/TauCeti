@@ -179,15 +179,8 @@ theorem SharesFacet.volume_div_cellDiam_sq_le {M : SimplicialMesh d} {i j : Fin 
   obtain ⟨a, b, hab⟩ := M.sharesFacet_iff_exists_neighborFacet_eq_some.mp h
   have hv := M.volume_faceOpposite_eq_of_neighborFacet_eq_some hab
   have hσ' := (M.cell j).pos_of_cellDiam_le_mul_cellInball hσ
-  have hi : (M.cell i).height a ≤ (M.cell i).cellDiam := by
-    obtain ⟨c, hc⟩ := exists_ne a
-    exact ((M.cell i).height_le_dist hc.symm).trans
-      ((M.cell i).dist_le_cellDiam ((M.cell i).point_mem_closedInterior a)
-        ((M.cell i).point_mem_closedInterior c))
-  have hj : (M.cell j).cellDiam ≤ σ * (M.cell j).height b := by
-    rw [Affine.Simplex.cellInball_def] at hσ
-    exact hσ.trans (mul_le_mul_of_nonneg_left ((M.cell j).two_mul_inradius_le_height b)
-      hσ'.le)
+  have hi := (M.cell i).height_le_cellDiam a
+  have hj := (M.cell j).cellDiam_le_mul_height hσ b
   rw [← mul_div_assoc, div_le_div_iff₀ (sq_pos_of_pos (M.cell i).cellDiam_pos)
     (sq_pos_of_pos (M.cell j).cellDiam_pos), (M.cell i).volume_eq a, (M.cell j).volume_eq b, hv,
     sq (M.cell j).cellDiam]
