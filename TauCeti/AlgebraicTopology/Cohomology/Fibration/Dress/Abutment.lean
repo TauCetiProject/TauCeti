@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Detection
 public import TauCeti.AlgebraicTopology.Cohomology.Fibration.Dress.Cup
+public import TauCeti.LinearAlgebra.Quotient.Subquotient
 
 /-!
 # The abutment of the multiplicative Serre spectral sequence
@@ -120,19 +121,13 @@ lemma dressFiltration_eq_bot_of_lt {s : ℤ} {n : ℕ} (hs : n < s) :
 /-- The **graded piece** `gr^s Hⁿ(E; M) = F^s Hⁿ(E; M) / F^{s+1} Hⁿ(E; M)` of the Dress
 filtration. -/
 abbrev dressGr (s : ℤ) (n : ℕ) : Type v :=
-  p.dressFiltration R k M s n ⧸
-    (p.dressFiltration R k M (s + 1) n).comap (p.dressFiltration R k M s n).subtype
+  (p.dressFiltration R k M s n).Subquotient (p.dressFiltration R k M (s + 1) n)
 
 /-- The graded pieces of the cohomology of the total complex are those of the Dress filtration. -/
 def homologyGrEquivDressGr (s : ℤ) (n : ℕ) :
     (p.simplexLiftsBicomplex R k M).totalColumnFiltration.homologyGr s n ≃ₗ[k]
       p.dressGr R k M s n :=
-  Submodule.Quotient.equiv _ _ ((p.simplexLiftsTotalHomologyEquiv R k M n).submoduleMap _) (by
-    ext ⟨_, x, hx, rfl⟩
-    constructor
-    · rintro ⟨z, hz, hzy⟩
-      exact ⟨z, hz, congrArg Subtype.val hzy⟩
-    · exact fun hy ↦ ⟨⟨x, hx⟩, p.simplexLiftsTotalHomologyEquiv_mem_dressFiltration_iff.1 hy, rfl⟩)
+  Submodule.Subquotient.congr (p.simplexLiftsTotalHomologyEquiv R k M n) rfl rfl
 
 /-- The comparison of graded pieces is induced by `TopCat.Hom.simplexLiftsTotalHomologyEquiv`. -/
 @[simp]
@@ -141,7 +136,7 @@ lemma homologyGrEquivDressGr_mk (s : ℤ) (n : ℕ)
     p.homologyGrEquivDressGr R k M s n (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk ⟨p.simplexLiftsTotalHomologyEquiv R k M n x,
         p.simplexLiftsTotalHomologyEquiv_mem_dressFiltration_iff.2 x.property⟩ :=
-  (rfl)
+  Submodule.Subquotient.congr_mk _ _ _ x
 
 /-- **The limit of the spectral sequence**: page `r` is the graded piece `gr^s Hⁿ(E; M)` of the
 Dress filtration in filtration degree `s < r` and total degree `n < s + r - 1`, where no
@@ -219,11 +214,11 @@ def dressGrProduct (s s' s'' : ℤ) (hs : s + s' = s'') (a b n : ℕ) (h : a + b
     p.dressGr R k M s a →ₗ[k] p.dressGr S k N s' b →ₗ[k] p.dressGr T k P s'' n :=
   LinearMap.liftQ₂ _ _
     ((p.dressFiltrationProduct k u μ hs.ge a b n h).compr₂ (Submodule.mkQ _))
-    (fun ξ hξ ↦ LinearMap.ext fun η ↦ (Submodule.Quotient.mk_eq_zero _).2 <| by
-      rw [Submodule.mem_comap, Submodule.coe_subtype, coe_dressFiltrationProduct_apply]
+    (fun ξ hξ ↦ LinearMap.ext fun η ↦ (Submodule.Subquotient.mk_eq_zero_iff _).2 <| by
+      rw [coe_dressFiltrationProduct_apply]
       exact p.singularCup_mem_dressFiltration k u μ (by omega) h hξ η.property)
-    (fun η hη ↦ LinearMap.ext fun ξ ↦ (Submodule.Quotient.mk_eq_zero _).2 <| by
-      rw [Submodule.mem_comap, Submodule.coe_subtype, coe_dressFiltrationProduct_apply]
+    (fun η hη ↦ LinearMap.ext fun ξ ↦ (Submodule.Subquotient.mk_eq_zero_iff _).2 <| by
+      rw [coe_dressFiltrationProduct_apply]
       exact p.singularCup_mem_dressFiltration k u μ (by omega) h ξ.property hη)
 
 /-- The product of the graded pieces on classes is the class of the cup product. -/
