@@ -49,6 +49,8 @@ of `R'` at the point below, which is a finite separable extension of `F`.
 
 * `TauCeti.AlgebraicGeometry.isOrdinaryNodeOrSmoothAt_of_mem_smoothLocus`: points of the smooth
   locus of a curve are smooth points.
+* `TauCeti.AlgebraicGeometry.IsOrdinaryNodeOrSmoothAt.exists_etale_nodeAlgebra`: on an affine open
+  the chart at an ordinary node or smooth point is given by an étale algebra.
 * `TauCeti.AlgebraicGeometry.IsOrdinaryNodeOrSmoothAt.of_pullback_fst`: ordinary node charts
   descend along étale field extensions.
 * `atWorstNodalOfRelativeDimensionOne_iff_forall_isOrdinaryNodeOrSmoothAt`:
@@ -149,6 +151,33 @@ theorem IsOrdinaryNodeOrSmoothAt.exists_etale {f : X ⟶ Spec (.of F)} {x : X}
   refine ⟨U, e, he, hxe, ?_⟩
   rw [← hce]
   exact (NodeAlgebra.atWorstNodalOfRelativeDimensionOne (0 : F)).comp_of_etale c
+
+/-- **The affine form of an ordinary node chart.** Let `x` be a point of a scheme `X` over a field
+`F` with `IsOrdinaryNodeOrSmoothAt f x`: an ordinary node, or a smooth point at which `X` has
+relative dimension one. Let `V` be an affine open containing `x`. Then there are an `F`-algebra
+`B`, étale over `Γ(X, V)` by a map `φ` compatible with the structure maps to `Spec F`, and étale
+over the split node `F[u, v] ⧸ (uv)` by a map of `F`-algebras `ψ`, and a point `y` of `Spec B`
+over `x`. -/
+theorem IsOrdinaryNodeOrSmoothAt.exists_etale_nodeAlgebra {f : X ⟶ Spec (.of F)} {x : X}
+    (h : IsOrdinaryNodeOrSmoothAt f x) {V : X.Opens} (hV : IsAffineOpen V) (hx : x ∈ V) :
+    ∃ (B : Type u) (_ : CommRing B) (_ : Algebra F B) (φ : Γ(X, V) →+* B)
+      (ψ : NodeAlgebra F 0 →ₐ[F] B) (y : Spec (.of B)), φ.Etale ∧ ψ.toRingHom.Etale ∧
+        Spec.map (CommRingCat.ofHom φ) ≫ hV.fromSpec ≫ f = Spec.algebraMap F B ∧
+        hV.fromSpec (Spec.map (CommRingCat.ofHom φ) y) = x := by
+  obtain ⟨U, e, c, _, _, ⟨u, rfl⟩, hce⟩ := h
+  obtain ⟨W, hW, huW, hWV⟩ := exists_isAffineOpen_mem_and_subset (x := u) (U := e ⁻¹ᵁ V) hx
+  obtain ⟨y, hy⟩ : u ∈ Set.range hW.fromSpec := by rwa [hW.range_fromSpec]
+  let := (e ≫ f).sectionsAlgebra W
+  have hF : hW.fromSpec ≫ e ≫ f = Spec.algebraMap F Γ(U, W) := (e ≫ f).fromSpec_toSpec hW
+  obtain ⟨ψ, hψ⟩ := exists_algHom_SpecMap_eq (R := F) (hW.fromSpec ≫ c)
+    (by rw [Category.assoc, hce, hF])
+  refine ⟨Γ(U, W), inferInstance, inferInstance, (e.appLE V W hWV).hom, ψ, y,
+    e.etale_appLE hV hW hWV, ?_, ?_, ?_⟩
+  · have : Etale (Spec.map (CommRingCat.ofHom ψ.toRingHom)) := hψ ▸ inferInstance
+    exact (HasRingHomProperty.Spec_iff (P := @Etale)).mp this
+  · rw [CommRingCat.ofHom_hom, hV.SpecMap_appLE_fromSpec_assoc e hW hWV, hF]
+  · rw [CommRingCat.ofHom_hom, ← Scheme.Hom.comp_apply, hV.SpecMap_appLE_fromSpec e hW hWV,
+      Scheme.Hom.comp_apply, hy]
 
 /-- A scheme over a field all of whose points are ordinary nodes or smooth points is at worst
 nodal of relative dimension one. -/
