@@ -29,9 +29,9 @@ has coefficients in `A` exactly when its linear coefficient lies in `A` and
   `(σ f)(g) / f ^ p ∈ 1 + p A⟦X⟧`,
 
 where `σ f` applies `σ` to the coefficients of `f`. When `p ^ 2` divides the linear coefficient of
-`g`, the condition on the linear coefficient of `f` is automatic. When the linear coefficient of `g`
-is zero, the coefficients of `f` need no bound on their denominators either; for `g = X ^ p` this is
-the classical lemma of Dieudonné and Dwork.
+`g`, the condition on the linear coefficient of `f` is automatic. For `g = X ^ p`, the coefficients
+of `f` need no bound on their denominators either; this is the classical lemma of Dieudonné and
+Dwork.
 
 The substitution in the arithmetic Habiro ring is `g = (X + C ζ) ^ p - C ζ ^ p`. If `f` is the
 expansion of a function `F` around a root of unity `ζ` of order prime to `p`, in the coordinate
@@ -46,7 +46,7 @@ series `F` over `A` (`PowerSeries.natCast_dvd_pow_sub_subst_map`). Comparing the
 `e` of `A`, once the earlier coefficients are known to lie in `A`; if `f` has constant coefficient
 `1`, then `e = 1`. As `p ∣ coeff 1 g`, for `n ≥ 2`, and for `n = 1` if `p ^ 2 ∣ coeff 1 g`, this
 says `b - p w σ(b) ∈ A` for some `w ∈ A`. Such a `b` lies in `A` as soon as some `p ^ N b` does, by
-descent on `N` (`Set.MapsTo.mem_of_sub_natCast_mul_mem`); if `coeff 1 g = 0`, the term with `σ(b)`
+descent on `N` (`Set.MapsTo.mem_of_sub_natCast_mul_mem`); for `g = X ^ p`, the term with `σ(b)`
 vanishes and there is nothing to descend. Unlike the source, the argument does not use that `A` is
 `p`-adically complete or that `σ` has finite order.
 
