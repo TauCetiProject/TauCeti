@@ -72,7 +72,11 @@ sample space a finite horizon also admits a martingale in a finite-dimensional s
 with the same filtration and values
 (`MeasureTheory.Martingale.exists_finiteDimensional_martingale_up_to`).
 
-The following results need only a preordered time index. The values of a martingale are integrable,
+The following results need only a preordered time index. An adapted integrable process which is
+almost surely nondecreasing is a submartingale
+(`MeasureTheory.StronglyAdapted.submartingale_of_ae_le`), and one which is almost surely
+nonincreasing is a supermartingale (`MeasureTheory.StronglyAdapted.supermartingale_of_ae_ge`). The
+values of a martingale are integrable,
 also when the codomain is not complete (`MeasureTheory.Martingale.integrable'`).
 Sampling along a monotone time map
 preserves martingales, supermartingales, and submartingales with respect to the sampled
@@ -200,6 +204,30 @@ theorem Submartingale.comp [LE E] (hX : Submartingale X ℱ μ) (hτ : Monotone 
   simpa only [Filtration.comp_apply] using hX.ae_le_condExp (hτ hij)
 
 end Sampling
+
+/-- An adapted integrable process which is almost surely nondecreasing between any two dates is a
+submartingale. The process takes values in an ordered Banach space, for instance `ℝ`. -/
+theorem StronglyAdapted.submartingale_of_ae_le {Ω ι E : Type*} {mΩ : MeasurableSpace Ω}
+    {μ : Measure Ω} [Preorder ι] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    [PartialOrder E] [ClosedIciTopology E] [IsOrderedAddMonoid E] [IsOrderedModule ℝ E]
+    {ℱ : Filtration ι mΩ} [SigmaFiniteFiltration μ ℱ] {X : ι → Ω → E} (hX : StronglyAdapted ℱ X)
+    (hint : ∀ t, Integrable (X t) μ) (hle : ∀ s t, s ≤ t → X s ≤ᵐ[μ] X t) :
+    Submartingale X ℱ μ := by
+  refine ⟨hX, fun {s t} hst ↦ ?_, hint⟩
+  rw [← condExp_of_stronglyMeasurable (ℱ.le s) (hX s) (hint s)]
+  exact condExp_mono (hint s) (hint t) (hle s t hst)
+
+/-- An adapted integrable process which is almost surely nonincreasing between any two dates is a
+supermartingale. The process takes values in an ordered Banach space, for instance `ℝ`. -/
+theorem StronglyAdapted.supermartingale_of_ae_ge {Ω ι E : Type*} {mΩ : MeasurableSpace Ω}
+    {μ : Measure Ω} [Preorder ι] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    [PartialOrder E] [ClosedIciTopology E] [IsOrderedAddMonoid E] [IsOrderedModule ℝ E]
+    {ℱ : Filtration ι mΩ} [SigmaFiniteFiltration μ ℱ] {X : ι → Ω → E} (hX : StronglyAdapted ℱ X)
+    (hint : ∀ t, Integrable (X t) μ) (hge : ∀ s t, s ≤ t → X t ≤ᵐ[μ] X s) :
+    Supermartingale X ℱ μ := by
+  refine ⟨hX, fun {s t} hst ↦ ?_, hint⟩
+  rw [← condExp_of_stronglyMeasurable (ℱ.le s) (hX s) (hint s)]
+  exact condExp_mono (hint t) (hint s) (hge s t hst)
 
 /-- An adapted integrable process is a martingale exactly when its integrals on every
 event known at an earlier date are unchanged between the two dates. -/

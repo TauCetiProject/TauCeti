@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
 public import TauCeti.Combinatorics.Enumerative.Partition.AnalyticGenFun
 public import TauCeti.Combinatorics.Enumerative.Partition.WeightedGenFun
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ZMod.Three
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Power
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
@@ -48,6 +50,8 @@ so its Laurent expansion in `q₃` is supported in the degrees `-1 + 3n`.
 * `TauCeti.ModularForm.cubeRootJ_smul`: the transformation law under `SL(2, ℤ)`.
 * `TauCeti.ModularForm.orderOf_cubeRootJCharacter`: the character has exact order three, and
   `TauCeti.ModularForm.cubeRootJCharacter_eq_one_of_mem_Gamma_three`: it is trivial on `Γ(3)`.
+* `TauCeti.ModularForm.coe_cubeRootJCharacter_eq_stdAddChar`: the character factors through the
+  character of order three `TauCeti.sl2ZModThreeChar` of `SL(2, ZMod 3)`.
 * `TauCeti.ModularForm.isWeakForm_cubeRootJ`: `E₄ / η⁸` is a weak form of weight zero on `Γ(3)`.
 * `TauCeti.ModularForm.hasSum_cubeRootJCoeff_qParam_three`: the Laurent expansion
   `E₄ / η⁸ = ∑ cₙ q₃^(-1 + 3n)` at every point of the upper half-plane.
@@ -176,6 +180,27 @@ theorem coe_cubeRootJCharacter_T :
 theorem cubeRootJ_T_smul (τ : ℍ) :
     cubeRootJ (T • τ) = cexp (-(2 * π * I / 3)) * cubeRootJ τ := by
   rw [cubeRootJ_smul, coe_cubeRootJCharacter_T]
+
+/-- **The cubic character factors through `SL(2, ZMod 3)`.** Its value at `γ` is
+`e^{-2π i ψ(γ) / 3}`, where `ψ(γ) ∈ ℤ/3ℤ` is the value of the character of order three
+`TauCeti.sl2ZModThreeChar` at the reduction of `γ` modulo `3`. -/
+theorem coe_cubeRootJCharacter_eq_stdAddChar (γ : SL(2, ℤ)) :
+    (cubeRootJCharacter γ : ℂ) = ZMod.stdAddChar (-Multiplicative.toAdd (sl2ZModThreeChar
+      (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod 3)) γ))) := by
+  -- Both sides are characters of `SL(2, ℤ)` with values in `ℂ`, agreeing on `S` and `T`.
+  have h : (Units.coeHom ℂ).comp cubeRootJCharacter = ZMod.stdAddChar.toMonoidHom.comp
+      (invMonoidHom.comp (sl2ZModThreeChar.comp
+        (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod 3))))) := by
+    refine MonoidHom.eq_of_eqOn_dense _root_.SpecialLinearGroup.SL2Z_generators ?_
+    rintro g (rfl | rfl)
+    · simp
+    · simp only [MonoidHom.comp_apply, Units.coeHom_apply, coe_cubeRootJCharacter_T,
+        map_T_eq_sl2ZModThreeT, sl2ZModThreeChar_sl2ZModThreeT, invMonoidHom_apply,
+        AddChar.toMonoidHom_apply, toAdd_inv, toAdd_ofAdd]
+      rw [show (-1 : ZMod 3) = ((-1 : ℤ) : ZMod 3) by simp, ZMod.stdAddChar_coe]
+      push_cast
+      ring_nf
+  simpa using DFunLike.congr_fun h γ
 
 /-- The value of the character at `T` is nontrivial. -/
 theorem cubeRootJCharacter_T_ne_one : cubeRootJCharacter T ≠ 1 := by
