@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.SmallObject.Basic
 public import TauCeti.CategoryTheory.SmallObject.Construction
+public import TauCeti.CategoryTheory.SmallObject.Iteration
 public import TauCeti.CategoryTheory.Comma.Arrow.Basic
 public import TauCeti.CategoryTheory.Presentable.Comma
 public import Mathlib.CategoryTheory.Limits.EssentiallySmall
@@ -291,33 +292,6 @@ variable (I : MorphismProperty C) (κ κ' : Cardinal.{w}) [Fact κ.IsRegular]
 
 attribute [local instance] hasColimitsOfShape_of_essentiallySmall
 
-section Stages
-
-variable [HasIterationOfShape κ.ord.ToType C]
-
-/-- `iterationFunctor I κ` is well-order continuous. By definition it is the iteration functor of
-the successor structure `succStruct I κ`, for which this is an instance of Mathlib. -/
-private lemma isWellOrderContinuous_iterationFunctor :
-    (iterationFunctor I κ).IsWellOrderContinuous :=
-  inferInstanceAs ((succStruct I κ).iterationFunctor κ.ord.ToType).IsWellOrderContinuous
-
-/-- The bottom stage of the iteration is the identity: by definition, `iterationFunctor I κ` is the
-iteration functor of `succStruct I κ`, whose initial object is `𝟭 (Arrow C)`. -/
-private noncomputable def iterationFunctorObjBotIso :
-    (iterationFunctor I κ).obj ⊥ ≅ 𝟭 (Arrow C) :=
-  (succStruct I κ).iterationFunctorObjBotIso κ.ord.ToType
-
-/-- A successor stage of the iteration is one step of the construction applied to the previous
-stage: by definition, `iterationFunctor I κ` is the iteration functor of `succStruct I κ`, whose
-successor operation is composition with `functor I.homFamily`. -/
-private noncomputable def iterationFunctorObjSuccIso [I.IsSmall.{w}] [LocallySmall.{w} C]
-    [HasColimitsOfSize.{w, w} C] (j : κ.ord.ToType) (hj : ¬ IsMax j) :
-    (iterationFunctor I κ).obj (Order.succ j) ≅
-      (iterationFunctor I κ).obj j ⋙ functor I.homFamily :=
-  (succStruct I κ).iterationFunctorObjSuccIso j hj
-
-end Stages
-
 /-- If the sources and targets of the morphisms in `I` are `κ'`-presentable, every stage of the
 small-object iteration indexed by `κ` is `κ'`-accessible. -/
 lemma isCardinalAccessible_iterationFunctor_obj (j : κ.ord.ToType) :
@@ -325,16 +299,14 @@ lemma isCardinalAccessible_iterationFunctor_obj (j : κ.ord.ToType) :
   let _ : LocallySmall.{w} C := locallySmall I κ
   have := hasColimitsOfSize_of_isCardinalForSmallObjectArgument I κ
   let _ : I.IsSmall.{w} := isSmall I κ
-  let _ := hasIterationOfShape I κ
   have hone : (functor I.homFamily).IsCardinalAccessible κ' :=
     isCardinalAccessible_functor I.homFamily κ'
-  have := isWellOrderContinuous_iterationFunctor I κ
   induction j using SuccOrder.limitRecOn with
   | isMin j hj =>
       obtain rfl := hj.eq_bot
       exact Functor.isCardinalAccessible_of_natIso (iterationFunctorObjBotIso I κ).symm κ'
   | succ j hj ih =>
-      exact Functor.isCardinalAccessible_of_natIso (iterationFunctorObjSuccIso I κ j hj).symm κ'
+      exact Functor.isCardinalAccessible_of_natIso (iterationFunctorObjSuccIso I κ j).symm κ'
   | isSuccLimit j hj ih =>
       let c := (Set.principalSegIio j).cocone (iterationFunctor I κ)
       have (k : Set.Iio j) :
