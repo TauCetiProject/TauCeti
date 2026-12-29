@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Functor.ReflectsIso.Faithful
-public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
 import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Kernels
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 
