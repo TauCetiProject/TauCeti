@@ -38,6 +38,10 @@ such as the Kac–Moody `2`-categories, which are quotients of such free `2`-cat
   `TauCeti.TwoComputad.LinearFree.subsingleton_hom₂_of_ne`: without generating `2`-morphisms, the
   endomorphisms of a path are the scalars, and there are no nonzero `2`-morphisms between distinct
   paths.
+* `TauCeti.TwoComputad.Interpretation.linearLift_map₂_inclusion_map₂`,
+  `TauCeti.TwoComputad.Interpretation.inclusion_comp_strictLinearLift`: the linear pseudofunctor
+  induced by an interpretation restricts along `LinearFree.inclusion` to the one induced by the
+  restricted interpretation.
 
 ## References
 
@@ -153,20 +157,41 @@ theorem LinearFree.inclusion_map₂_cell {a b : S.Obj} {p q : Path a b} (α : S.
 
 variable {T}
 
+private theorem Interpretation.inclusion_comp_linearLift_toPrelaxFunctor
+    (I : (S.addCells T).Interpretation C) :
+    (LinearFree.inclusion R T).toPrelaxFunctor.comp (I.linearLift R).toPrelaxFunctor =
+      (I.restrict.linearLift R).toPrelaxFunctor := by
+  refine Linearization.prelaxFunctor_ext (R := R) <|
+    PrelaxFunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) fun η ↦ heq_of_eq ?_
+  refine (congrArg (I.linearLift R).map₂ (Linearization.lift_map₂_embedding_map₂ _ η)).trans ?_
+  exact (Linearization.lift_map₂_embedding_map₂ _ _).trans <|
+    (I.lift_map₂_inclusion_map₂ η).trans (Linearization.lift_map₂_embedding_map₂ _ η).symm
+
 /-- The locally linear pseudofunctors induced by an interpretation of `S.addCells T` and by its
 restriction to `S` agree on the `2`-morphisms of the free strict linear `2`-category on `S`. -/
 theorem Interpretation.linearLift_map₂_inclusion_map₂ (I : (S.addCells T).Interpretation C)
     {x y : S.LinearFree R} {f g : x ⟶ y} (η : f ⟶ g) :
     (I.linearLift R).map₂ ((LinearFree.inclusion R T).map₂ η) =
-      (I.restrict.linearLift R).map₂ η := by
-  have h : (LinearFree.inclusion R T).toPrelaxFunctor.comp (I.linearLift R).toPrelaxFunctor =
-      (I.restrict.linearLift R).toPrelaxFunctor := by
-    refine Linearization.prelaxFunctor_ext (R := R) <|
-      PrelaxFunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) fun η ↦ heq_of_eq ?_
-    refine (congrArg (I.linearLift R).map₂ (Linearization.lift_map₂_embedding_map₂ _ η)).trans ?_
-    exact (Linearization.lift_map₂_embedding_map₂ _ _).trans <|
-      (I.lift_map₂_inclusion_map₂ η).trans (Linearization.lift_map₂_embedding_map₂ _ η).symm
-  exact eq_of_heq (congr_arg_heq (fun K : PrelaxFunctor (S.LinearFree R) C ↦ K.map₂ η) h)
+      (I.restrict.linearLift R).map₂ η :=
+  eq_of_heq (congr_arg_heq (fun K : PrelaxFunctor (S.LinearFree R) C ↦ K.map₂ η)
+    (I.inclusion_comp_linearLift_toPrelaxFunctor R))
+
+/-- The strict linear pseudofunctor induced by an interpretation of `S.addCells T` in a strict
+bicategory restricts along the inclusion to the one induced by the restricted interpretation. -/
+theorem Interpretation.inclusion_comp_strictLinearLift [Bicategory.Strict C]
+    (I : (S.addCells T).Interpretation C) :
+    (LinearFree.inclusion R T).comp (I.strictLinearLift R) = I.restrict.strictLinearLift R :=
+  StrictPseudofunctor.ext (I.inclusion_comp_linearLift_toPrelaxFunctor R)
+
+/-- The action on matrices of the linear pseudofunctor induced by an interpretation of
+`S.addCells T` restricts along the inclusion to that of the restricted interpretation. -/
+theorem Interpretation.mapMat_map_inclusion (I : (S.addCells T).Interpretation C)
+    {x y : S.LinearFree R} {M N : Mat_ (x ⟶ y)} (η : M ⟶ N) :
+    ((I.linearLift R).toPrelaxFunctor.mapMat_ _ _).map
+        (((LinearFree.inclusion R T).toPrelaxFunctor.mapMat_ x y).map η) =
+      ((I.restrict.linearLift R).toPrelaxFunctor.mapMat_ x y).map η := by
+  funext i j
+  exact I.linearLift_map₂_inclusion_map₂ R (η i j)
 
 end AddCells
 

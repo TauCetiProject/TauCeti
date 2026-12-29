@@ -28,8 +28,12 @@ characteristic function of `ν` at `t` with its value at `n ^ (1 / α) t`.
 
 * `TauCeti.Probability.stableCentering_of_ne_one`, `TauCeti.Probability.stableCentering_one`: the
   two formulas for the centering constants.
+* `TauCeti.Probability.stableCentering_one_eq_zero_iff`: for `α = 1` and `s > 0`, sums of `n ≥ 2`
+  draws need no centering exactly when the skewness is `0`.
 * `TauCeti.Probability.iidSumLaw_stableMeasure_eq_map`: the stability relation of
   `stableMeasure α β s m`, with these centering constants.
+* `TauCeti.Probability.iidSumLaw_stableMeasure_eq_map_mul_iff`: for `0 < α ≤ 2` and `|β| ≤ 1`, the
+  stability relation holds without centering exactly when the centering constant vanishes.
 * `ProbabilityTheory.iIndepFun.hasLaw_finset_sum_sub_div_stableMeasure`: for independent random
   variables with law `stableMeasure α β s m`, the centered and normalized sum of `n ≥ 1` of them
   has the same law.
@@ -67,6 +71,14 @@ theorem stableCentering_of_ne_one (hα : α ≠ 1) (β : ℝ) (s : ℝ≥0) (m :
 theorem stableCentering_one (β : ℝ) (s : ℝ≥0) (m : ℝ) (n : ℕ) :
     stableCentering 1 β s m n = 2 / Real.pi * β * s * (n * Real.log n) :=
   ite_eq_left rfl
+
+/-- At `α = 1`, a sum of `n ≥ 2` draws from a law of positive scale needs no centering exactly when
+the skewness vanishes. -/
+@[simp]
+theorem stableCentering_one_eq_zero_iff {β : ℝ} {s : ℝ≥0} (hs : s ≠ 0) (m : ℝ) {n : ℕ}
+    (hn : 1 < n) : stableCentering 1 β s m n = 0 ↔ β = 0 := by
+  have hlog : Real.log n ≠ 0 := (Real.log_pos (Nat.one_lt_cast.2 hn)).ne'
+  simp [stableCentering_one, Real.pi_ne_zero, hs, hlog, (zero_lt_one.trans hn).ne']
 
 /-- One summand needs no centering. -/
 @[simp]
@@ -123,6 +135,23 @@ theorem iidSumLaw_stableMeasure_eq_map (α β : ℝ) (s : ℝ≥0) (m : ℝ) {n 
       Real.sign_mul_of_pos (Real.rpow_pos_of_pos hn' _) t, stableCentering_of_ne_one hα1]
     push_cast
     ring
+
+/-- **Strict stability.** For `0 < α ≤ 2` and `|β| ≤ 1`, the sum of `n` independent draws from
+`stableMeasure α β s m` has the law of `n ^ (1 / α) Y`, for `Y` of law `stableMeasure α β s m`,
+exactly when the centering constant `stableCentering α β s m n` vanishes. For invalid shape
+parameters both laws are the zero measure when `n ≥ 1`. -/
+theorem iidSumLaw_stableMeasure_eq_map_mul_iff (hα : α ∈ Set.Ioc 0 2) {β : ℝ} (hβ : |β| ≤ 1)
+    (s : ℝ≥0) (m : ℝ) (n : ℕ) :
+    (iidSumLaw (stableMeasure α β s m) n =
+      (stableMeasure α β s m).map fun x ↦ (n : ℝ) ^ α⁻¹ * x) ↔ stableCentering α β s m n = 0 := by
+  have := isProbabilityMeasure_stableMeasure hα hβ s m
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp [hα.1.ne', Measure.map_const]
+  rw [iidSumLaw_stableMeasure_eq_map α β s m hn]
+  refine ⟨fun h ↦ Measure.eq_of_map_add_const_eq
+    ((stableMeasure α β s m).map fun x ↦ (n : ℝ) ^ α⁻¹ * x) ?_, fun h ↦ by simp [h]⟩
+  rw [Measure.map_map (by fun_prop) (by fun_prop), Measure.map_map (by fun_prop) (by fun_prop)]
+  simpa only [Function.comp_def, add_zero] using h
 
 /-- **Normalized sums of stable variables are stable.** If the `X i` are independent with law
 `ν = stableMeasure α β s m`, then for a nonempty finite set `t` of `n` indices

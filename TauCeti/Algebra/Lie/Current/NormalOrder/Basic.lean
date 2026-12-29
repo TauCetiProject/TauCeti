@@ -261,17 +261,10 @@ every level and central value. -/
 theorem normalOrderedMode_mem_completedOrderLeftIdeal {n : ℤ} {N : ℕ} (h : 2 * (N : ℤ) - 1 ≤ n)
     (x y : L) :
     normalOrderedMode Φ hΦ hΦs a n x y ∈ completedOrderLeftIdeal Φ hΦ hΦs a N := by
-  have hmem {m : ℤ} (hm : (N : ℤ) ≤ m) (z : L) : ι[z, m] ∈ orderLeftIdeal Φ hΦ hΦs a N :=
-    envelopingι_mem_orderLeftIdeal (single_tmul_mem_orderSubmodule R L hm 1 z)
-  rw [mem_completedOrderLeftIdeal, limπ_normalOrderedMode, ModuleTower.quotientsπ_eq_zero_iff]
-  refine Submodule.sum_mem _ fun m hm ↦ ?_
-  rw [Finset.mem_Ico] at hm
-  -- both `y_{n-m}` and the commutator `[xₘ, y_{n-m}]`, a current of order `n`, have order at least
-  -- `N`; the central term of the commutator is absent since `n ≠ 0`
-  rw [normalOrderedSummand_of_le (by omega),
-    ← sub_sub_cancel (ι[x, m] * ι[y, n - m]) (ι[y, n - m] * ι[x, m]),
-    envelopingι_single_tmul_mul_sub_mul, ite_eq_right (by omega), map_zero, add_zero]
-  exact sub_mem (Submodule.smul_mem _ ι[x, m] (hmem (by omega) y)) (hmem (by omega) _)
+  rw [normalOrderedMode_def]
+  refine lieHomNormalOrderedMode_mem _ _ (isClosed_completedOrderLeftIdeal _ _ _ _ N)
+    (fun u hu ↦ ?_) h x y
+  simpa using envelopingι_mem_orderLeftIdeal hu
 
 /-- **The action of a normally ordered mode on a smooth vector is a finite sum.** On a vector `v`
 of a smooth module killed by `I_N`, the mode `:x y:_n` acts by its summands with

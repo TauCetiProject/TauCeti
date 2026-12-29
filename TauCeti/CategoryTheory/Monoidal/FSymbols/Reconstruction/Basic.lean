@@ -393,6 +393,11 @@ family. Its underlying functor sends each basis vector in grade `a` to a copy of
 @[simp]
 theorem equivalence_functor : (equivalence P S hS).functor = functor P S := (rfl)
 
+include hS in
+/-- For a split simple family, the reconstruction functor is an equivalence. -/
+theorem isEquivalence_functor : (functor P S).IsEquivalence :=
+  equivalence_functor P S hS ▸ (equivalence P S hS).isEquivalence_functor
+
 instance : (equivalence P S hS).functor.Linear R := by
   rw [equivalence_functor]
   infer_instance

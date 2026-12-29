@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.AlmostComplex
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.SurfaceGroup.CupPairing
 public import TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary.GroupCohomology
 import TauCeti.Algebra.Lie.Unitary.Adjoint
@@ -36,6 +37,8 @@ Rescaling the metric by a positive constant, for instance to the normalization
 ## Main definitions
 
 * `TauCeti.SpecialUnitaryDeformation.surfaceGoldmanForm x`: Goldman's form on `SurfaceH1 x`.
+* `TauCeti.SpecialUnitaryDeformation.surfaceSymplecticForm x`: Goldman's form on `SurfaceH1 x`,
+  packaged as a `TauCeti.SymplecticForm`.
 
 ## Main results
 
@@ -121,6 +124,21 @@ theorem isAlt_surfaceGoldmanForm (x : relationSet r ζ g) : (surfaceGoldmanForm 
     rw [surfaceGoldmanForm, LinearMap.BilinForm.congr_apply]
     exact Representation.isAlt_orientableH1Pairing (.of_ne_zero two_ne_zero) _
       (LieSubalgebra.isSymm_reTraceForm _) _
+
+/-- **The first deformation cohomology is a symplectic vector space.** Goldman's form
+`TauCeti.SpecialUnitaryDeformation.surfaceGoldmanForm` on the first deformation cohomology of a
+point of a twisted relation set, as a symplectic form: it is alternating and nondegenerate. -/
+noncomputable def surfaceSymplecticForm (x : relationSet r ζ g) : SymplecticForm (SurfaceH1 x) where
+  toBilinForm := surfaceGoldmanForm x
+  isAlt := isAlt_surfaceGoldmanForm x
+  nondegenerate := nondegenerate_surfaceGoldmanForm x
+
+@[simp]
+theorem surfaceSymplecticForm_toBilinForm (x : relationSet r ζ g) :
+    (surfaceSymplecticForm x).toBilinForm = surfaceGoldmanForm x := (rfl)
+
+theorem surfaceSymplecticForm_apply (x : relationSet r ζ g) (p q : SurfaceH1 x) :
+    surfaceSymplecticForm x p q = surfaceGoldmanForm x p q := (rfl)
 
 end SpecialUnitaryDeformation
 

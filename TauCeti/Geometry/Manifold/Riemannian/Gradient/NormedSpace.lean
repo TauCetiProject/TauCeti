@@ -26,7 +26,9 @@ length `2 ‖x‖`, the squared distance `‖x - c‖²` to a point `c` has grad
 gradient `-2 (x - c)`, the squared norm of an orthogonal projection `P` has gradient `2 P x`, the
 quadratic form `x ↦ ⟪A x, x⟫` of a symmetric `A` has gradient `2 A x`, of length `2 ‖A x‖`, and
 the linear functional `x ↦ ⟪e, x⟫` has gradient `e`, of length `‖e‖`. The unit gradient of the
-squared norm is the radial field `x / ‖x‖`.
+squared norm is the radial field `x / ‖x‖`. A linear field `x ↦ A x` with a Lyapunov form `S` is
+gradient-like for `⟪S x, x⟫ / 2`
+(`LinearMap.IsSymmetric.exists_pos_forall_mul_le_mvfderiv_inner_apply_self_div_two`).
 For an arbitrary Riemannian metric on a normed space, the gradient is read in linear coordinates
 through its pairing with constant vectors, and its squared length is `|dφ|² = dφ(g⁻¹ dφ)` for the
 metric coefficient field `g`.
@@ -36,9 +38,10 @@ metric. In particular, the first-coordinate function has nonzero gradient, whose
 gives the inward unit normal of a linear boundary chart. These nonvanishing results are ported
 from Riccardo Brasca's original `ForTauCeti` formalization.
 
-The standard metric is analytic (`IsContMDiffRiemannianBundle.vectorSpace`), so the manifold
-results on gradient flows apply to it, and a classical solution of `γ' = -∇ f (γ)` on an open
-interval around `0` is the maximal integral curve of `-grad f` there
+The standard metric is analytic (`IsContMDiffRiemannianBundle.vectorSpace`). On a finite-dimensional
+real inner product space, suppose `γ` solves `γ' = -∇ f (γ)` on an open interval around `0`.
+If `f` is `C²` at every point of `γ` on that interval, then `γ` agrees there with the maximal
+integral curve of `-grad f` through `γ 0`
 (`TauCeti.Manifold.eqOn_maximalIntegralCurve_neg_mgradient_of_hasDerivAt`).
 -/
 
@@ -150,6 +153,39 @@ theorem _root_.LinearMap.IsSymmetric.norm_mgradient_inner_apply_self_model_space
     ‖mgradient 𝓘(ℝ, F) (fun y : F ↦ inner ℝ (A y) y) x‖ = 2 * ‖A x‖ := by
   rw [norm_tangentSpace_vectorSpace, hA.fromTangentSpace_mgradient_inner_apply_self_model_space,
     norm_smul, Real.norm_two]
+
+/-- **A linear field with a Lyapunov form is gradient-like in the flat metric.** Let `S` be
+symmetric and `c ‖v‖² ≤ ⟪S (A v), v⟫` for all `v`, with `c > 0`. Then the field `Z x = A x`
+satisfies `dφ(Z) ≥ δ (|Z|² + |dφ|²)` for the quadratic function `φ x = ⟪S x, x⟫ / 2` and some
+`δ > 0`. -/
+theorem _root_.LinearMap.IsSymmetric.exists_pos_forall_mul_le_mvfderiv_inner_apply_self_div_two
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    {S A : F →L[ℝ] F} (hS : (S : F →ₗ[ℝ] F).IsSymmetric) {c : ℝ} (hc : 0 < c)
+    (hcS : ∀ v, c * ‖v‖ ^ 2 ≤ inner ℝ (S (A v)) v) {Z : (x : F) → TangentSpace 𝓘(ℝ, F) x}
+    (hZA : ∀ x, NormedSpace.fromTangentSpace x (Z x) = A x) :
+    ∃ δ : ℝ, 0 < δ ∧ ∀ x : F,
+      δ * (‖Z x‖ ^ 2 + ‖mvfderiv 𝓘(ℝ, F) (fun y : F ↦ inner ℝ (S y) y / 2) x‖ ^ 2) ≤
+        mvfderiv 𝓘(ℝ, F) (fun y : F ↦ inner ℝ (S y) y / 2) x (Z x) := by
+  refine ⟨c / (‖A‖ ^ 2 + ‖S‖ ^ 2 + 1), by positivity, fun x ↦ ?_⟩
+  have hZ : ‖Z x‖ ≤ ‖A‖ * ‖x‖ := by
+    rw [norm_tangentSpace_vectorSpace, hZA]
+    exact A.le_opNorm x
+  have hφ : ‖mvfderiv 𝓘(ℝ, F) (fun y : F ↦ inner ℝ (S y) y / 2) x‖ ≤ ‖S‖ * ‖x‖ := by
+    rw [← norm_mgradient_eq_norm_mvfderiv, norm_mgradient_eq_norm_gradient_of_eq rfl,
+      hS.gradient_inner_apply_self_div_two]
+    exact S.le_opNorm x
+  calc c / (‖A‖ ^ 2 + ‖S‖ ^ 2 + 1) *
+        (‖Z x‖ ^ 2 + ‖mvfderiv 𝓘(ℝ, F) (fun y : F ↦ inner ℝ (S y) y / 2) x‖ ^ 2)
+      ≤ c / (‖A‖ ^ 2 + ‖S‖ ^ 2 + 1) * ((‖A‖ * ‖x‖) ^ 2 + (‖S‖ * ‖x‖) ^ 2) := by gcongr
+    _ = c * ‖x‖ ^ 2 * ((‖A‖ ^ 2 + ‖S‖ ^ 2) / (‖A‖ ^ 2 + ‖S‖ ^ 2 + 1)) := by ring
+    _ ≤ c * ‖x‖ ^ 2 := by
+      refine mul_le_of_le_one_right (by positivity) ((div_le_one (by positivity)).2 ?_)
+      linarith
+    _ ≤ inner ℝ (S (A x)) x := hcS x
+    _ = mvfderiv 𝓘(ℝ, F) (fun y : F ↦ inner ℝ (S y) y / 2) x (Z x) := by
+      rw [mvfderiv_eq_fderiv, (hS.hasGradientAt_inner_apply_self_div_two x).hasFDerivAt.fderiv,
+        ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, hZA,
+        InnerProductSpace.toDual_apply_apply, hS.apply_clm, real_inner_comm]
 
 /-- The gradient of the squared norm in the standard flat metric is the radial vector field: read
 in `F` through `NormedSpace.fromTangentSpace`, it is `2 • x`.
@@ -305,16 +341,16 @@ theorem norm_mgradient_sq_model_space {F : Type*} [NormedAddCommGroup F] [Normed
   rw [← h, hinv.inverse_apply_self, ← real_inner_self_eq_norm_sq, hg]
 
 /-- **Negative gradient trajectories of a flat space.** On a finite-dimensional real inner product
-space with its standard metric, let `f` be `C²` and let `γ` solve `γ' = -∇ f (γ)` on an open
-interval around `0`. Then `γ` is the maximal integral curve of `-grad f` through `γ 0` on that
-interval. -/
+space with its standard metric, let `γ` solve `γ' = -∇ f (γ)` on an open interval around `0`.
+If `f` is `C²` at the points of `γ` on this interval, then `γ` agrees there with the maximal
+integral curve of `-grad f` through `γ 0`. -/
 theorem eqOn_maximalIntegralCurve_neg_mgradient_of_hasDerivAt {F : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] {f : F → ℝ} (hf : ContDiff ℝ 2 f)
-    {γ : ℝ → F} {a b : ℝ} (h0 : (0 : ℝ) ∈ Ioo a b)
+    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] {f : F → ℝ} {γ : ℝ → F} {a b : ℝ}
+    (hf : ∀ t ∈ Ioo a b, ContDiffAt ℝ 2 f (γ t)) (h0 : (0 : ℝ) ∈ Ioo a b)
     (hγ : ∀ t ∈ Ioo a b, HasDerivAt γ (-gradient f (γ t)) t) :
     EqOn (maximalIntegralCurve (-mgradient 𝓘(ℝ, F) f) (γ 0)) γ (Ioo a b) := by
   refine IsMIntegralCurveOn.eqOn_maximalIntegralCurve
-    (contMDiff_neg_mgradient_one hf.contMDiff) ?_ h0 rfl
+    ?_ (fun t ht ↦ (hf t ht).contMDiffAt.neg_mgradient_one) h0 rfl
   rw [isMIntegralCurveOn_iff_isIntegralCurveOn]
   intro t ht
   -- The tangent space of `F` at `γ t` is `F` itself, with the same negation.

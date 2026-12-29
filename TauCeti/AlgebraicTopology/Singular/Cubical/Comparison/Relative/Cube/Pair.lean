@@ -23,10 +23,10 @@ comparison, this says that `p_*[Iᵐ⁺¹]` is the image of the cubical Hurewicz
 `Hₘ₊₁(X, {x})` (`GenLoop.singularHomologyMap_toCubeBoundaryPairHom_cubeBoundaryPairCycle`).
 
 In dimension one, over every ring `k`, the class of the fundamental cycle, read in relative
-singular homology, is exactly the generator `TauCeti.singularHomologyCubeBoundaryPairIso` of
+singular homology, is the generator `TauCeti.singularHomologyCubeBoundaryPairIso` of
 `H₁(I¹, ∂I¹; k) ≅ k`
-(`TauCeti.singularCubicalHomologyIso_inv_homologyπ_cubeBoundaryPairCycle_zero`). In every dimension
-it is the generator up to a sign, determined in
+(`TauCeti.singularCubicalHomologyIso_inv_homologyπ_cubeBoundaryPairCycle_zero`). The same holds in
+every dimension by
 `TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Cube.Generator`, and
 `TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Cube.Free` deduces that the
 relative cubical homology is free on the class of the fundamental cycle.
@@ -169,7 +169,7 @@ theorem _root_.GenLoop.singularHomologyMap_toCubeBoundaryPairHom_cubeBoundaryPai
 /-! ### The boundary of the fundamental cycle -/
 
 /-- The **fundamental cycle of the boundary of the cube** `∂Iᵐ⁺¹`: the boundary of the identity
-cube, the signed sum `∑ᵢ (-1)ⁱ (∂ᵢ⁰ - ∂ᵢ¹)` of the faces of `Iᵐ⁺¹`, as a normalized cubical
+cube, the signed sum `∑ᵢ (-1)ⁱ (∂ᵢ¹ - ∂ᵢ⁰)` of the faces of `Iᵐ⁺¹`, as a normalized cubical
 `m`-cycle of `∂Iᵐ⁺¹` with coefficients in `k`. -/
 def cubeBoundaryCycle (m : ℕ) :
     ((normalizedCubicalChainComplex k).obj (cubeBoundaryPair.{u} (m + 1)).snd).cycles m :=
@@ -226,10 +226,10 @@ private lemma liftSnd_face_upCube_zero {t : I} (ht : t = 0 ∨ t = 1)
   obtain rfl : i = 0 := Fin.fin_one_eq_zero i
   simp [cubePoint_down, upCube]
 
-/-- **In dimension one the fundamental cycle of the cube pair is the singular generator**, over
-every ring `k`: the class of `TauCeti.cubeBoundaryPairCycle k 0` in `H₁(I¹, ∂I¹; k)`, read in
+/-- **In dimension one the fundamental cycle of the cube pair is the singular generator**,
+over every ring `k`: the class of `TauCeti.cubeBoundaryPairCycle k 0` in `H₁(I¹, ∂I¹; k)`, read in
 relative singular homology, is the generator `TauCeti.singularHomologyCubeBoundaryPairIso` of
-`H₁(I¹, ∂I¹; k) ≅ k`, with no sign. Both classes have boundary `[0] - [1]` in `H₀(∂I¹; k)`. -/
+`H₁(I¹, ∂I¹; k) ≅ k`. Both have boundary `[1] - [0]` in `H₀(∂I¹; k)`. -/
 theorem singularCubicalHomologyIso_inv_homologyπ_cubeBoundaryPairCycle_zero :
     (TopPair.singularCubicalHomologyIso k (cubeBoundaryPair.{u} 1) 1).inv
         (((cubeBoundaryPair.{u} 1).cubicalChainComplex k).homologyπ 1 (cubeBoundaryPairCycle k 0)) =
@@ -241,14 +241,14 @@ theorem singularCubicalHomologyIso_inv_homologyπ_cubeBoundaryPairCycle_zero :
   have key : (TopPair.singularCubicalHomologyIso k P 1).hom ≫ P.cubicalHomologyδ k 1 0 =
       P.singularHomologyδ (ModuleCat.of k k) 1 0 ≫ (singularCubicalHomologyIso k P.snd 0).hom :=
     TopPair.singularCubicalHomologyIso_hom_cubicalHomologyδ k P 1 0
-  -- The singular connecting morphism sends the generator to `[0] - [1]`.
+  -- The singular connecting morphism sends the generator to `[1] - [0]`.
   have hδ : (singularCubicalHomologyIso k P.snd 0).hom
       ((P.singularHomologyδ (ModuleCat.of k k) 1 0).hom
         ((singularHomologyCubeBoundaryPairIso (ModuleCat.of k k) 1).inv (1 : k))) =
         (singularCubicalHomologyIso k P.snd 0).hom
-            ((singularHomology₀Section (ModuleCat.of k k) (cubeEnd.{u} 0 (Or.inl rfl))).hom 1) -
+            ((singularHomology₀Section (ModuleCat.of k k) (cubeEnd.{u} 1 (Or.inr rfl))).hom 1) -
           (singularCubicalHomologyIso k P.snd 0).hom
-            ((singularHomology₀Section (ModuleCat.of k k) (cubeEnd.{u} 1 (Or.inr rfl))).hom 1) :=
+            ((singularHomology₀Section (ModuleCat.of k k) (cubeEnd.{u} 0 (Or.inl rfl))).hom 1) :=
     (congrArg (singularCubicalHomologyIso k P.snd 0).hom.hom (ConcreteCategory.congr_hom
       (singularHomologyCubeBoundaryPairIso_one_inv_singularHomologyδ.{u} (ModuleCat.of k k))
         (1 : k))).trans (map_sub _ _ _)
@@ -266,8 +266,8 @@ theorem singularCubicalHomologyIso_inv_homologyπ_cubeBoundaryPairCycle_zero :
   -- The faces are spelled on `cubeBoundaryPair (0 + 1)`, so the endpoint lemma is applied by
   -- unification rather than by rewriting.
   exact congrArg₂ (· - ·)
-    (congrArg (NormalizedCubicalChain.ofCube _ k) (liftSnd_face_upCube_zero (Or.inl rfl) _))
     (congrArg (NormalizedCubicalChain.ofCube _ k) (liftSnd_face_upCube_zero (Or.inr rfl) _))
+    (congrArg (NormalizedCubicalChain.ofCube _ k) (liftSnd_face_upCube_zero (Or.inl rfl) _))
 
 /-! ### Vanishing outside the dimension of the cube -/
 

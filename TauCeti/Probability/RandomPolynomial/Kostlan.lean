@@ -11,8 +11,10 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Analysis.Calculus.ContDiff.MultiIndexMonomial
 public import TauCeti.Analysis.InnerProductSpace.FubiniStudy.Chart
 public import TauCeti.Data.Nat.Choose.Multinomial
+public import TauCeti.Probability.RandomPolynomial.FubiniStudy
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
+import TauCeti.Probability.RandomPolynomial.Nonvanishing
 
 /-!
 # The covariance kernel of Kostlan polynomials
@@ -48,8 +50,14 @@ positive definite with determinant `(1 + ‖t‖²)^{-(m+1)}`.
   the kernel, as sums over the monomials.
 * `TauCeti.sum_kostlanWeight_mul_fderiv_mul_fderiv_sub_div`: the conditional covariance of the
   gradient is `q d M(t)`.
+* `TauCeti.monomial_dotProduct_diagonal_kostlanWeight_mulVec_monomial` and
+  `TauCeti.fubiniStudyPullback_diagonal_kostlanWeight_monomial`: for the covariance matrix
+  `diag w` the variance of the value at `t` is `(1 + ‖t‖²)^d`, and the pulled-back Fubini–Study
+  metric is `d M(t)`.
 * `ProbabilityTheory.HasLaw.covariance_sum_mul_monomial_kostlanWeight`: a random polynomial
   with coefficient law `N(μ, diag w)` has covariance `(1 + ⟨s, t⟩)^d`.
+* `TauCeti.ae_forall_sum_mul_monomial_ne_zero_of_degree_eq_zero`: a random polynomial of degree
+  `0` with coefficient law `N(μ, diag w)` almost surely has no zeros.
 
 ## References
 
@@ -95,6 +103,11 @@ theorem kostlanWeight_eq_factorial_div {m d : ℕ} (j : MultiIndex m d) :
   simp only [Option.elim'_none, Option.elim'_some] at h
   rw [eq_div_iff (by positivity), kostlanWeight_def, mul_comm]
   exact_mod_cast h
+
+/-- The Kostlan weight of the constant monomial is `1`. -/
+@[simp]
+theorem kostlanWeight_zero {m d : ℕ} : kostlanWeight (0 : MultiIndex m d) = 1 := by
+  simp [kostlanWeight_eq_factorial_div, d.factorial_ne_zero]
 
 /-- **The multinomial theorem** with the Kostlan weights:
 `∑ⱼ wⱼ x₁ ^ j₁ ⋯ xₘ ^ jₘ = (1 + x₁ + ⋯ + xₘ)^d`. -/
@@ -202,6 +215,37 @@ theorem sum_kostlanWeight_mul_fderiv_mul_fderiv_sub_div (t : EuclideanSpace ℝ 
     · subst h; simp; ring
     · simp [h, Ne.symm h]; ring
 
+/-- **The variance of a Kostlan polynomial.** For the covariance matrix `diag w`, `w` the Kostlan
+weights, the value at `t` of `∑ⱼ aⱼ tʲ` has variance `(1 + ‖t‖²)^d`. -/
+@[simp]
+theorem monomial_dotProduct_diagonal_kostlanWeight_mulVec_monomial (t : EuclideanSpace ℝ (Fin m)) :
+    (fun j : MultiIndex m d ↦ j.monomial t) ⬝ᵥ
+        diagonal (kostlanWeight (m := m) (d := d)) *ᵥ (fun j ↦ j.monomial t) =
+      (1 + ‖t‖ ^ 2) ^ d := by
+  rw [← real_inner_self_eq_norm_sq, ← sum_kostlanWeight_mul_monomial_mul_monomial]
+  simp only [dotProduct, mulVec_diagonal]
+  exact Finset.sum_congr rfl fun j _ ↦ by ring
+
+/-- **The metric of a Kostlan polynomial.** The Fubini–Study metric pulled back along the monomials
+of degree at most `d`, for the covariance matrix `diag w` of the Kostlan weights, is `d` times the
+Fubini–Study metric of the affine chart. -/
+@[simp]
+theorem fubiniStudyPullback_diagonal_kostlanWeight_monomial (t : EuclideanSpace ℝ (Fin m)) :
+    (diagonal (kostlanWeight (m := m) (d := d))).fubiniStudyPullback (fun j ↦ j.monomial) t =
+      (d : ℝ) • fubiniStudyMetric t := by
+  have hq : (1 + ‖t‖ ^ 2) ^ d ≠ 0 := by positivity
+  ext k l
+  have h := sum_kostlanWeight_mul_fderiv_mul_fderiv_sub_div (d := d) t k l
+  rw [sum_kostlanWeight_mul_monomial_mul_monomial, real_inner_self_eq_norm_sq] at h
+  have hsum (x y : MultiIndex m d → ℝ) :
+      x ⬝ᵥ diagonal kostlanWeight *ᵥ y = ∑ j, kostlanWeight j * x j * y j := by
+    simp only [dotProduct, mulVec_diagonal]
+    exact Finset.sum_congr rfl fun j _ ↦ by ring
+  rw [fubiniStudyPullback_apply, monomial_dotProduct_diagonal_kostlanWeight_mulVec_monomial,
+    hsum, hsum, hsum, Matrix.smul_apply, smul_eq_mul]
+  field_simp at h ⊢
+  linear_combination h
+
 /-- **The covariance of a Kostlan polynomial**: if the coefficient vector `a` has law
 `N(μ, diag w)`, `w` the Kostlan weights (a Kostlan polynomial has `μ = 0`), then
 `X t = ∑ⱼ aⱼ tʲ` has covariance `cov[X s, X t] = (1 + ⟨s, t⟩)^d`. -/
@@ -222,5 +266,23 @@ theorem _root_.ProbabilityTheory.HasLaw.covariance_sum_mul_monomial_kostlanWeigh
     ← sum_kostlanWeight_mul_monomial_mul_monomial]
   simp only [toLpLin_toLp, PiLp.inner_apply, mulVec_diagonal, RCLike.inner_apply, conj_trivial]
   exact Finset.sum_congr rfl fun j _ ↦ by ring
+
+/-- A random polynomial of degree `0` whose coefficient vector has law `N(μ, diag w)`, `w` the
+Kostlan weights (a Kostlan polynomial has `μ = 0`), almost surely has no zeros: it is a nonzero
+constant. -/
+theorem ae_forall_sum_mul_monomial_ne_zero_of_degree_eq_zero (hd : d = 0)
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {μ : EuclideanSpace ℝ (MultiIndex m d)} {a : Ω → EuclideanSpace ℝ (MultiIndex m d)}
+    (ha : HasLaw a (multivariateGaussian μ (diagonal kostlanWeight)) P) :
+    ∀ᵐ ω ∂P, ∀ t, ∑ j, a ω j * j.monomial t ≠ 0 := by
+  subst hd
+  have hj (j : MultiIndex m 0) (t : EuclideanSpace ℝ (Fin m)) : j.monomial t = 1 := by
+    simp [MultiIndex.monomial_apply]
+  have hne : Nonempty (MultiIndex m 0) := ⟨⟨0, by simp⟩⟩
+  have h := ae_forall_mem_sum_mul_ne_zero (B := Set.univ) (φ := fun j ↦ j.monomial) (v := 1)
+    (PosSemidef.diagonal fun j ↦ (kostlanWeight_pos j).le) ha (fun j t _ ↦ hj j t) (by
+      simpa [dotProduct, mulVec_diagonal] using
+        Finset.sum_pos (fun j _ ↦ kostlanWeight_pos j) Finset.univ_nonempty)
+  simpa using h
 
 end TauCeti

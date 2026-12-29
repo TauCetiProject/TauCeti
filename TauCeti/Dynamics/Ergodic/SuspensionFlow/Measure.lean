@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Group.FundamentalDomain
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Dynamics.Ergodic.MeasurePreserving
 import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.MeasureTheory.Measure.Prod.AESection
 
 /-!
 # The invariant measure of a suspension flow
@@ -272,13 +273,7 @@ private theorem aeconst_of_ergodic [SFinite μ] (hT : Ergodic T μ) {B : Set (Su
     · exact .inr (hs.mono fun u hu ↦ mt hu.1 hc)
   -- The lines almost contained in the preimage of `B` form a `T`-invariant set.
   set A : Set X := {x | ∀ᵐ s : ℝ, proj h (x, s) ∈ B}
-  have hA : MeasurableSet A := by
-    have hAW : A = (fun x ↦ volume (Prod.mk x ⁻¹' (proj h ⁻¹' B)ᶜ)) ⁻¹' {0} := by
-      ext x
-      rw [mem_preimage, mem_singleton_iff, measure_eq_zero_iff_ae_notMem]
-      simp only [A, mem_ofPred_eq, mem_preimage, mem_compl_iff, not_not]
-    rw [hAW]
-    exact measurable_measure_prodMk_left hW.compl (measurableSet_singleton 0)
+  have hA : MeasurableSet A := measurableSet_setOfPred_ae hW
   have hTA : T ⁻¹' A = A := by
     ext x
     rw [mem_preimage, mem_ofPred_eq, mem_ofPred_eq,

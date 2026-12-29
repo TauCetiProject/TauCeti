@@ -41,6 +41,7 @@ integers.
 * `Rat.exists_eq_mul_mulHeight_eq_iSup_abs`: a nonzero integer tuple `x` is `g y` for an integer
   `g ≠ 0` and an integer tuple `y` with `H(x) = maxᵢ |yᵢ|`.
 * `Rat.mulHeight_le_max_abs`: `H(x) ≤ maxᵢ |xᵢ|` for a nonzero integer tuple `x`.
+* `Rat.mulHeight_le_norm`: the same bound with the sup norm, `H(x) ≤ ‖x‖`.
 * `Rat.exists_eq_mul_abs_le_mulHeight`: conversely, an integer tuple `x` is `g y` for an integer
   `g ≠ 0` and an integer tuple `y` with `|yᵢ| ≤ H(x)`.
 * `Rat.den_le_mulHeight₁`, `Rat.log_den_le_logHeight₁`: the denominator of a rational number is
@@ -119,6 +120,17 @@ theorem mulHeight_le_max_abs {x : ι → ℤ} (hx : x ≠ 0) :
   refine Int.cast_le.mpr (ciSup_mono (Finite.bddAbove_range _) fun i ↦ ?_)
   rw [hxy i, abs_mul]
   exact le_mul_of_one_le_left (abs_nonneg _) (Int.one_le_abs hg)
+
+omit [Finite ι] in
+/-- The height of a nonzero tuple of integers, viewed as rational numbers, is at most its sup
+norm. -/
+theorem mulHeight_le_norm [Fintype ι] {x : ι → ℤ} (hx : x ≠ 0) :
+    mulHeight (((↑) : ℤ → ℚ) ∘ x) ≤ ‖x‖ := by
+  have : Nonempty ι := let ⟨i, _⟩ := Function.ne_iff.mp hx; ⟨i⟩
+  obtain ⟨i, hi⟩ := exists_eq_ciSup_of_finite (f := fun i ↦ |x i|)
+  refine (mulHeight_le_max_abs hx).trans ?_
+  rw [← hi, Int.cast_abs, ← Int.norm_eq_abs]
+  exact norm_le_pi_norm x i
 
 /-- **Primitive part of an integer tuple.** A tuple of integers `x` is `g y` for a nonzero integer
 `g` and a tuple of integers `y` whose entries are at most the height of `x`, viewed over `ℚ`, in

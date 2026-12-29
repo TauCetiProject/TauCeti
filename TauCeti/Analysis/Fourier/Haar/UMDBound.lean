@@ -7,6 +7,12 @@ module
 
 public import TauCeti.Analysis.Fourier.Haar.Grid.Shift
 public import TauCeti.Analysis.Fourier.Haar.HilbertBound
+public import TauCeti.Analysis.Fourier.Multiplier.Norm
+public import TauCeti.Analysis.Normed.Module.UMD.Basic
+import TauCeti.Analysis.Fourier.Multiplier.Bidual
+import TauCeti.Analysis.Normed.Module.UMD.Duality
+import TauCeti.Analysis.Normed.Module.UMD.Randomized.Comparison
+import TauCeti.Analysis.Normed.Module.UMD.ScalarField
 
 /-!
 # The Hilbert transform on UMD spaces
@@ -91,5 +97,41 @@ theorem fourierMultiplierBound_hilbert_two_mul_of_randomBound {X : Type*} [Norme
   fourierMultiplierBound_hilbert_two_mul_of_petermichl_dyadic_sum_le hp fun f m n _r hr ↦
     norm_sum_addConvolutionL_petermichlCorrelation_le hA hB hp f m n
       (zero_lt_one.trans_le hr.1)
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
+
+/-- At conjugate real exponents the line Hilbert bound and the complex UMD cube bound
+transfer to the strong dual with the same constants. -/
+theorem FourierMultiplierBound.hilbert_and_cubeBound_dual {p q : ℝ} {B C : ℝ≥0}
+    (h : FourierMultiplierBound (.ofReal p)
+      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ E) C)
+    (hB : UMD.CubeBound ℂ E (.ofReal p) B) (hpq : p.HolderConjugate q) :
+    FourierMultiplierBound (.ofReal q)
+      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ (StrongDual ℂ E)) C ∧
+      UMD.CubeBound ℂ (StrongDual ℂ E) (.ofReal q) B := by
+  have : (ENNReal.ofReal q).HolderConjugate (.ofReal p) := hpq.symm.ennrealOfReal
+  have : Fact (1 ≤ ENNReal.ofReal p) := ⟨ENNReal.one_le_ofReal.mpr hpq.lt.le⟩
+  have : Fact (1 ≤ ENNReal.ofReal q) := ⟨ENNReal.one_le_ofReal.mpr hpq.symm.lt.le⟩
+  refine ⟨?_, UMD.cubeBound_dual_iff.mpr hB⟩
+  rw [fourierMultiplierBound_iff_norm_le,
+    fourierMultiplierNorm_scalar_dual (p := .ofReal p)
+      (measurable_rieszSymbol _).aestronglyMeasurable ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top]
+  exact h.norm_le
+
+/-- Real-sign UMD gives finite, admissible optimal constants for both complex cube
+transforms and the line Hilbert transform at every finite exponent at least one. -/
+theorem cubeBound_and_fourierMultiplierBound_hilbert_of_beta_ne_top
+    {p : ℝ≥0∞} (hp : 1 ≤ p) (ht : p ≠ ∞) (hX : UMD.beta ℝ E p ≠ ∞) :
+    let H := fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ E
+    UMD.beta ℂ E p ≠ ∞ ∧ UMD.CubeBound ℂ E p (UMD.beta ℂ E p).toNNReal ∧
+      fourierMultiplierNorm p H ≠ ∞ ∧
+      FourierMultiplierBound p H (fourierMultiplierNorm p H).toNNReal := by
+  have : Fact (1 ≤ p) := ⟨hp⟩
+  have hβ := (UMD.beta_complex_ne_top_iff_real hp).mpr hX
+  have hB := UMD.cubeBound_beta_toNNReal hβ
+  have hr := hB.randomBound hp ht
+  have hH := (fourierMultiplierBound_hilbert_two_mul_of_randomBound
+    (hr false) (hr true) ht).norm_le.trans_lt ENNReal.coe_lt_top
+  exact ⟨hβ, hB, hH.ne, fourierMultiplierBound_norm_toNNReal hH.ne⟩
 
 end TauCeti
