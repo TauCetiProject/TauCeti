@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Algebra.Arens.Basic
 public import TauCeti.Analysis.Normed.Module.Dual.ArensRegular
+public import TauCeti.Analysis.Normed.Ring.Quotient.Basic
 
 /-!
 # Arens regular algebras
@@ -30,9 +31,14 @@ and `TauCeti.arensMulRev`.
   (`TauCeti.mem_arensTopologicalCenter_mul_iff`,
   `TauCeti.mem_arensTopologicalCenter_mul_flip_iff`), and they are closed under the corresponding
   product.
-* `ContinuousLinearMap.IsArensRegular.mul_of_norm_le_mul_norm` and
-  `ContinuousLinearMap.IsArensRegular.mul_of_isOpenMap`: subalgebras and quotients of Arens
-  regular algebras are Arens regular.
+* A functional `f` is weakly almost periodic iff the two products of any `F` and `G` agree at `f`
+  (`TauCeti.mem_weaklyAlmostPeriodic_mul_iff`), and iff the iterated limits of `f (a m * b n)` are
+  equal whenever they exist (`TauCeti.mem_weaklyAlmostPeriodic_mul_iff_forall_tendsto`).
+* `NonUnitalSubalgebra.isArensRegular_mul` and `ContinuousLinearMap.IsArensRegular.quotient`:
+  subalgebras and quotients of Arens regular algebras are Arens regular. More generally, regularity
+  is inherited along continuous homomorphisms that are bounded below
+  (`ContinuousLinearMap.IsArensRegular.mul_of_norm_le_mul_norm`) or open
+  (`ContinuousLinearMap.IsArensRegular.mul_of_isOpenMap`).
 
 ## References
 
@@ -126,8 +132,8 @@ theorem isArensRegular_mul_iff_forall_tendsto :
         IsBounded (range a) → IsBounded (range b) → ∀ (p q : ℕ → 𝕜) (α β : 𝕜),
           (∀ m, Tendsto (fun n ↦ f (a m * b n)) atTop (𝓝 (p m))) → Tendsto p atTop (𝓝 α) →
           (∀ n, Tendsto (fun m ↦ f (a m * b n)) atTop (𝓝 (q n))) → Tendsto q atTop (𝓝 β) →
-          α = β :=
-  isArensRegular_iff_forall_tendsto
+          α = β := by
+  simp only [isArensRegular_iff_forall_tendsto, mul_apply']
 
 /-- An obstruction to Arens regularity: if for some functional `f` and bounded sequences `a` and `b`
 the value `f (a m * b n)` is `α` for `m < n` and `β ≠ α` for `n < m`, then `A` is not Arens
@@ -135,12 +141,33 @@ regular. -/
 theorem not_isArensRegular_mul_of_forall_lt (f : StrongDual 𝕜 A) {a b : ℕ → A}
     (ha : IsBounded (range a)) (hb : IsBounded (range b)) {α β : 𝕜} (hαβ : α ≠ β)
     (hα : ∀ m n, m < n → f (a m * b n) = α) (hβ : ∀ m n, n < m → f (a m * b n) = β) :
-    ¬ (ContinuousLinearMap.mul 𝕜 A).IsArensRegular := fun h ↦
-  hαβ <| isArensRegular_mul_iff_forall_tendsto.1 h f a b ha hb (fun _ ↦ α) (fun _ ↦ β) α β
-    (fun m ↦ tendsto_const_nhds.congr' <| (eventually_gt_atTop m).mono fun n hn ↦ (hα m n hn).symm)
-    tendsto_const_nhds
-    (fun n ↦ tendsto_const_nhds.congr' <| (eventually_gt_atTop n).mono fun m hm ↦ (hβ m n hm).symm)
-    tendsto_const_nhds
+    ¬ (ContinuousLinearMap.mul 𝕜 A).IsArensRegular :=
+  not_isArensRegular_of_forall_lt f ha hb hαβ (by simpa only [mul_apply'] using hα)
+    (by simpa only [mul_apply'] using hβ)
+
+section WeaklyAlmostPeriodic
+
+variable {A : Type*} [NonUnitalNormedRing A] [NormedSpace 𝕜 A] [IsScalarTower 𝕜 A A]
+  [SMulCommClass 𝕜 A A] {f : StrongDual 𝕜 A}
+
+/-- A functional `f` on a normed algebra is weakly almost periodic iff the two Arens products of
+any two elements of the bidual agree at `f`. -/
+theorem mem_weaklyAlmostPeriodic_mul_iff :
+    f ∈ (ContinuousLinearMap.mul 𝕜 A).weaklyAlmostPeriodic ↔
+      ∀ F G, arensMul 𝕜 A F G f = arensMulRev 𝕜 A F G f := by
+  simp only [mem_weaklyAlmostPeriodic_iff, arensExtension_mul, arensExtension_mul_flip, flip_apply]
+
+/-- A functional `f` on a normed algebra is weakly almost periodic iff for all bounded sequences
+`a` and `b` the iterated limits of `f (a m * b n)` are equal whenever they exist. -/
+theorem mem_weaklyAlmostPeriodic_mul_iff_forall_tendsto :
+    f ∈ (ContinuousLinearMap.mul 𝕜 A).weaklyAlmostPeriodic ↔
+      ∀ a b : ℕ → A, IsBounded (range a) → IsBounded (range b) → ∀ (p q : ℕ → 𝕜) (α β : 𝕜),
+        (∀ m, Tendsto (fun n ↦ f (a m * b n)) atTop (𝓝 (p m))) → Tendsto p atTop (𝓝 α) →
+        (∀ n, Tendsto (fun m ↦ f (a m * b n)) atTop (𝓝 (q n))) → Tendsto q atTop (𝓝 β) →
+        α = β := by
+  simp only [mem_weaklyAlmostPeriodic_iff_forall_tendsto, mul_apply']
+
+end WeaklyAlmostPeriodic
 
 end TauCeti
 
@@ -150,18 +177,33 @@ variable {𝕜 A B : Type*} [RCLike 𝕜]
   [NonUnitalSeminormedRing A] [NormedSpace 𝕜 A] [IsScalarTower 𝕜 A A] [SMulCommClass 𝕜 A A]
   [NonUnitalSeminormedRing B] [NormedSpace 𝕜 B] [IsScalarTower 𝕜 B B] [SMulCommClass 𝕜 B B]
 
-/-- Arens regularity passes to subalgebras: an algebra with a multiplicative bounded linear map,
-bounded below, into an Arens regular algebra is Arens regular. -/
-theorem IsArensRegular.mul_of_norm_le_mul_norm (hB : (mul 𝕜 B).IsArensRegular) (T : A →L[𝕜] B)
-    (hT : ∀ a b, T (a * b) = T a * T b) {K : ℝ≥0} (hK : ∀ a, ‖a‖ ≤ K * ‖T a‖) :
-    (mul 𝕜 A).IsArensRegular :=
-  hB.of_norm_le_mul_norm T T T hT hK
+/-- Arens regularity passes to subalgebras: an algebra with a continuous homomorphism, bounded
+below, into an Arens regular algebra is Arens regular. -/
+theorem IsArensRegular.mul_of_norm_le_mul_norm (hB : (mul 𝕜 B).IsArensRegular) (θ : A →ₙₐ[𝕜] B)
+    (hθ : Continuous θ) {K : ℝ≥0} (hK : ∀ a, ‖a‖ ≤ K * ‖θ a‖) : (mul 𝕜 A).IsArensRegular :=
+  let T : A →L[𝕜] B := ⟨(θ : A →ₗ[𝕜] B), hθ⟩
+  have hT a : T a = θ a := rfl
+  hB.of_norm_le_mul_norm T T T (fun a b ↦ by simp only [mul_apply', hT, map_mul])
+    (by simpa only [hT] using hK)
 
-/-- Arens regularity passes to quotients: the target of an open multiplicative bounded linear map
-from an Arens regular algebra is Arens regular. -/
-theorem IsArensRegular.mul_of_isOpenMap (hA : (mul 𝕜 A).IsArensRegular) (T : A →L[𝕜] B)
-    (hT : ∀ a b, T (a * b) = T a * T b) (hT' : IsOpenMap T) : (mul 𝕜 B).IsArensRegular :=
-  hA.of_isOpenMap T T T hT hT' hT'
+/-- Arens regularity passes to quotients: the target of an open continuous homomorphism from an
+Arens regular algebra is Arens regular. -/
+theorem IsArensRegular.mul_of_isOpenMap (hA : (mul 𝕜 A).IsArensRegular) (θ : A →ₙₐ[𝕜] B)
+    (hθ : Continuous θ) (hθ' : IsOpenMap θ) : (mul 𝕜 B).IsArensRegular :=
+  let T : A →L[𝕜] B := ⟨(θ : A →ₗ[𝕜] B), hθ⟩
+  have hT : ⇑T = θ := rfl
+  hA.of_isOpenMap T T T (fun a b ↦ by simp only [mul_apply', hT, map_mul]) (hT ▸ hθ') (hT ▸ hθ')
+
+/-- The quotient of an Arens regular unital normed algebra by a two-sided ideal is Arens regular.
+The ideal need not be closed, in which case the quotient norm is only a seminorm. -/
+theorem IsArensRegular.quotient {R : Type*} [SeminormedRing R] [NormedAlgebra 𝕜 R]
+    (hR : (mul 𝕜 R).IsArensRegular) (I : Ideal R) [I.IsTwoSided] :
+    (mul 𝕜 (R ⧸ I)).IsArensRegular :=
+  have hI : IsOpenMap (Ideal.Quotient.mkA 𝕜 I) := by
+    rw [Ideal.Quotient.coe_mkA]
+    exact I.isOpenMap_mkQ
+  hR.mul_of_isOpenMap (Ideal.Quotient.mkA 𝕜 I : R →ₐ[𝕜] R ⧸ I).toNonUnitalAlgHom
+    (Ideal.Quotient.mkA 𝕜 I).continuous hI
 
 end ContinuousLinearMap
 
@@ -171,7 +213,5 @@ theorem NonUnitalSubalgebra.isArensRegular_mul {𝕜 A : Type*} [RCLike 𝕜]
     (S : NonUnitalSubalgebra 𝕜 A)
     (hA : (ContinuousLinearMap.mul 𝕜 A).IsArensRegular) :
     (ContinuousLinearMap.mul 𝕜 S).IsArensRegular :=
-  hA.mul_of_norm_le_mul_norm
-    (LinearMap.mkContinuous (NonUnitalSubalgebraClass.subtype S : S →ₗ[𝕜] A) 1 fun a ↦
-      (one_mul ‖a‖).ge)
-    (map_mul (NonUnitalSubalgebraClass.subtype S)) (K := 1) fun a ↦ (one_mul ‖(a : A)‖).ge
+  hA.mul_of_norm_le_mul_norm (NonUnitalSubalgebraClass.subtype S) continuous_subtypeVal (K := 1)
+    (by simp)

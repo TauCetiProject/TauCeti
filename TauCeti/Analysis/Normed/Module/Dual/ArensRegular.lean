@@ -34,7 +34,9 @@ The failure of regularity is measured on each side of the pairing.
 Hence `B` is Arens regular iff every operator `x ↦ (y ↦ f (B x y))` is weakly compact
 (`ContinuousLinearMap.isArensRegular_iff_isWeaklyCompact`), and iff for all bounded sequences `a`,
 `b` and all `f` the iterated limits of `f (B (a m) (b n))` are equal whenever they exist
-(`ContinuousLinearMap.isArensRegular_iff_forall_tendsto`). Regularity is inherited along maps that
+(`ContinuousLinearMap.isArensRegular_iff_forall_tendsto`). In particular `B` is not regular if
+`f (B (a m) (b n))` takes one value for `m < n` and another for `n < m`
+(`ContinuousLinearMap.not_isArensRegular_of_forall_lt`). Regularity is inherited along maps that
 are bounded below (`ContinuousLinearMap.IsArensRegular.of_norm_le_mul_norm`) and along open maps
 (`ContinuousLinearMap.IsArensRegular.of_isOpenMap`), and it holds whenever one of the two arguments
 ranges over a reflexive space.
@@ -185,6 +187,19 @@ theorem isArensRegular_iff_forall_tendsto {B : E →L[𝕜] F →L[𝕜] G} :
     exact ⟨fun h f x y ↦ h x y f, fun h x y f ↦ h f x y⟩
   simp only [h, forall_arensExtension_apply_eq_iff, forall_apply_comp_eq_iff_forall_tendsto,
     bilinearTranspose_apply]
+
+/-- An obstruction to Arens regularity: if for some functional `f` and bounded sequences `a` and `b`
+the value `f (B (a m) (b n))` is `α` for `m < n` and `β ≠ α` for `n < m`, then `B` is not Arens
+regular. -/
+theorem not_isArensRegular_of_forall_lt {B : E →L[𝕜] F →L[𝕜] G} (f : StrongDual 𝕜 G)
+    {a : ℕ → E} {b : ℕ → F} (ha : IsBounded (range a)) (hb : IsBounded (range b)) {α β : 𝕜}
+    (hαβ : α ≠ β) (hα : ∀ m n, m < n → f (B (a m) (b n)) = α)
+    (hβ : ∀ m n, n < m → f (B (a m) (b n)) = β) : ¬ B.IsArensRegular := fun h ↦
+  hαβ <| isArensRegular_iff_forall_tendsto.1 h f a b ha hb (fun _ ↦ α) (fun _ ↦ β) α β
+    (fun m ↦ tendsto_const_nhds.congr' <| (eventually_gt_atTop m).mono fun n hn ↦ (hα m n hn).symm)
+    tendsto_const_nhds
+    (fun n ↦ tendsto_const_nhds.congr' <| (eventually_gt_atTop n).mono fun m hm ↦ (hβ m n hm).symm)
+    tendsto_const_nhds
 
 /-! ### Inheritance -/
 
