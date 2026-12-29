@@ -34,9 +34,10 @@ condition left on the critical levels
 every twisting chain system `S` representing the fundamental classes of the trajectory spaces, so
 for every such `S` the theorem holds with no hypothesis on cell chains
 (`IsMorseSmale.exists_cellChainSystem_forall_exists_coefficientDifferential_eq` in the same
-namespace), and `TauCeti.Geometry.Manifold.Morse.DG.Fibration.Homology` states it in homology over a
-path-connected base. Some condition on the chains is needed: for chains which are all zero the
-comparison is zero.
+namespace), and `TauCeti.Geometry.Manifold.Morse.DG.Fibration.Homology` states it as natural
+quasi-isomorphisms to the chains on `Z`, for every map `p : Z → Y`, with no CW structure on the
+base. Some condition on the chains is needed: for chains which are all zero the comparison is
+zero.
 
 ## Outline of the proof
 

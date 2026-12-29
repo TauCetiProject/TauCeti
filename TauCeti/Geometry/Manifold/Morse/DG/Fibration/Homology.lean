@@ -168,6 +168,8 @@ model is, as it is over a path-connected `Y` when the spaces and the ring lie in
 instance quasiIso_dgMorseFibrationComparison (p : C(Z, Y))
     [QuasiIso (N.projFibrationComparisonCochainMap p)] :
     QuasiIso (hX.dgMorseFibrationComparison hf hdense hθ hc hN p) := by
+  rw [dgMorseFibrationComparison_def]
+  -- `e` is retyped since `dgMorseComplex` is the twisted complex only up to unfolding.
   let e : hX.dgMorseComplex hf hdense hθ hc S (fibrationLocalSystem R p y₀) ≅
       (N.copy _ hN).cocycle.coefficientCochainComplex
         (fibrationLocalSystem R p y₀).isDGRightModule :=
@@ -229,7 +231,10 @@ theorem dgMorseFibrationHomologyIso_hom_eq_homologyMap (p : C(Z, Y))
       homologyMap (hX.dgMorseFibrationComparison hf hdense hθ hc hN p) (-n) ≫
         (((normalizedCubicalChainComplex R).obj (TopCat.of Z)).extendHomologyIso
           ComplexShape.embeddingDownNat rfl).hom := by
-  rw [dgMorseFibrationHomologyIso_hom, BrownModel.fibrationHomologyIsoOfCocycleEq_hom]
+  rw [dgMorseFibrationHomologyIso_hom, BrownModel.fibrationHomologyIsoOfCocycleEq_hom,
+    dgMorseFibrationComparison_def]
+  -- The composite is over the cocycle of the copy of `N`, which is the Barraud–Cornea cocycle only
+  -- up to unfolding `BrownModel.copy`, so `homologyMap_comp_assoc` is applied as a term.
   exact (homologyMap_comp_assoc _ _ _ _).symm
 
 /-- **Naturality of the fibration isomorphism in maps over `Y`.** For a map `l : Z → W` over `Y`,
@@ -245,6 +250,8 @@ theorem homologyMap_dgMorseComplexFunctor_map_dgMorseFibrationHomologyIso_hom {p
         (hX.dgMorseFibrationHomologyIso hf hdense hθ hc hN q n).hom =
       (hX.dgMorseFibrationHomologyIso hf hdense hθ hc hN p n).hom ≫
         homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom l)) n := by
+  -- The squares are pasted as terms: `(homologyFunctor _ _ _).map` is `homologyMap`, and the objects
+  -- of `dgMorseComplexFunctor` are the DG Morse complexes, only up to unfolding.
   have h₁ := (CommSq.mk (hX.dgMorseComplexFunctor_map_comp_dgMorseFibrationComparison hf hdense
     hθ hc hN l hl)).map (homologyFunctor (ModuleCat R) _ (-(n : ℤ)))
   rw [dgMorseFibrationHomologyIso_hom_eq_homologyMap,
