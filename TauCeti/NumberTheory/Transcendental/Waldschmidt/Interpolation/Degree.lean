@@ -25,10 +25,12 @@ along `D = ∂/∂z₀ + Y ∂/∂Y`. This file proves the two inequalities that
 estimate compares, a lower bound from multiplicities and an upper bound from degrees, and their
 combination.
 
-**Standing assumptions.** The upper bounds assume only that `K` is infinite. The lower bounds and
-the final inequalities assume that `K` is algebraically closed of characteristic zero and that
-`A` is finite: the stabilizer of `p` takes the form `G* = U × μ_N`, and the cosets `x · γ(s) · G*`
-are cut out by their coset ideals, only over such a field.
+**Standing assumptions.** The upper bounds assume only that `K` is infinite. The lower bounds at
+the stabilizer of `p` and the final inequalities assume that `K` is algebraically closed of
+characteristic zero and that `A` is finite: the stabilizer of `p` takes the form `G* = U × μ_N`,
+and the cosets `x · γ(s) · G*` are cut out by their coset ideals, only over such a field. The
+lower bounds on finitely many given cosets, which they specialize, need less: the transverse one
+assumes only that `K` has characteristic zero, and the general one holds over any field.
 
 **The lower bound (Wüstholz).** Let `p` be an ideal containing the next member
 `I((r + 1) A, (r + 1) S₀)` of the sumset chain, with a zero `x` in the torus, and write its
@@ -48,14 +50,21 @@ where `ℓ = 1` if the invariant direction `(e₀, 1)` is transverse to `p` (som
 `TauCeti.mul_waldschmidtMultidegree_le_factorial_mul_coeff_waldschmidtDifferentialTranslateIdeal`
 and
 `TauCeti.ncard_mul_waldschmidtMultidegree_le_factorial_mul_coeff_waldschmidtDifferentialTranslateIdeal`
-give this normalized inequality. They specialize the same inequality for any ideal whose first
-`S₀ + 1` derivatives vanish on finitely many cosets
-(`TauCeti.add_one_mul_ncard_mul_waldschmidtMultidegree_le_factorial_mul_coeff_of_prolongation_le`
-and `TauCeti.ncard_mul_waldschmidtMultidegree_le_factorial_mul_coeff_of_le`), which combines
-Wüstholz's Hilbert-function inequality
-(`TauCeti.exists_add_one_mul_multiWeightHilbertFunction_iInf_waldschmidtCosetIdeal_le`) with the
-normalized Hilbert–Samuel coefficient of a finite union of cosets, counted without repetitions
-(`Submodule.factorial_mul_coeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal`).
+give this normalized inequality. They specialize two inequalities for an arbitrary ideal `I` and
+finitely many cosets of `U × μ_N`, with `c` the number of distinct coset ideals among them. Both
+use the normalized Hilbert–Samuel coefficient of a finite union of cosets, counted without
+repetitions
+(`Submodule.factorial_mul_coeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal`). In the
+transverse case,
+`TauCeti.add_one_mul_ncard_mul_waldschmidtMultidegree_le_factorial_mul_coeff_of_prolongation_le`
+assumes that the first `S₀ + 1` derivatives along `D` of the members of `I` vanish on the cosets,
+and combines this coefficient with Wüstholz's Hilbert-function inequality
+(`TauCeti.exists_add_one_mul_multiWeightHilbertFunction_iInf_waldschmidtCosetIdeal_le`). In the
+general case, `TauCeti.ncard_mul_waldschmidtMultidegree_le_factorial_mul_coeff_of_le` assumes only
+that `I` is contained in the coset ideals, and combines the coefficient with the monotonicity of
+the Hilbert–Samuel coefficient under inclusion
+(`TauCeti.MvPolynomial.coeff_multiWeightHilbertPolynomial_le_of_le`), without Wüstholz's
+inequality.
 
 **The upper bound (Philippon).** Translations and the invariant derivation do not raise the
 bidegree (`TauCeti.waldschmidtGroupTranslate_mem_multiWeightFiltration`,
@@ -78,6 +87,9 @@ subgroups `U × 𝔾ₘ` and `U × {1}`.
 
 ## Main results
 
+* The lower bounds on finitely many cosets, transverse (Wüstholz) and general (containment):
+  `TauCeti.add_one_mul_ncard_mul_waldschmidtMultidegree_le_factorial_mul_coeff_of_prolongation_le`,
+  `TauCeti.ncard_mul_waldschmidtMultidegree_le_factorial_mul_coeff_of_le`.
 * Wüstholz's lower bounds at the stabilizer of `p`:
   `TauCeti.mul_waldschmidtMultidegree_le_factorial_mul_coeff_waldschmidtDifferentialTranslateIdeal`,
   `TauCeti.ncard_mul_waldschmidtMultidegree_le_factorial_mul_coeff_waldschmidtDifferentialTranslateIdeal`.
