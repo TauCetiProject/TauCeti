@@ -28,7 +28,8 @@ finite-energy Floer trajectory between orbits in `K` has all its values in `K`. 
 compact set `K`, a one-dimensional family of trajectories may leave `K`, and then it has ends in `K`
 which are not broken trajectories. So without the bound the numbers of once-broken trajectories
 below need not be even, and the matrix need not square to zero. No result of this file assumes the
-bound.
+bound. With it, and with regularity on `W^{1,q}` for some `2 < q < ∞` as well, the matrix squares to
+zero (`TauCeti.SymplecticForm.floerMatrix_mul_self_eq_zero`).
 
 * **Generators.** `TauCeti.SymplecticForm.periodicOrbitsIn` is the set of one-periodic orbits in
   `K`. It is finite (`TauCeti.SymplecticForm.finite_periodicOrbitsIn`). The degree
@@ -51,7 +52,7 @@ bound.
   from `x` and `z` (`TauCeti.SymplecticForm.floerMatrix_mul_self_apply`). So `∂² = 0` holds exactly
   when all these numbers are even (`TauCeti.SymplecticForm.floerMatrix_mul_self_eq_zero_iff`). That
   they are even if `K` satisfies the a priori bound above is a statement about the ends of the
-  one-dimensional moduli spaces, and is not proved here.
+  one-dimensional moduli spaces, proved in `TauCeti.Geometry.Symplectic.Floer.Gluing.Differential`.
 
 The matrix is read by rows, `∂x = ∑ y, floerMatrix x y • y`, as in `TauCeti.gradedMatrixComplex`:
 the differential goes from the orbit at the negative end of a trajectory to the orbit at its
