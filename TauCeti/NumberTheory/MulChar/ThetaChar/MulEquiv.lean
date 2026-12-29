@@ -52,6 +52,9 @@ field norm (`MulChar.thetaCharHom_algebraMap_eq_liftNorm`).
 * `MulChar.thetaChar_thetaCharMulEquiv`:
   `T.thetaChar (|k| - 1) (algebraMap k K (T.thetaCharMulEquiv hT χ)) (algebraMap k K y) = χ y`
   for every `y ∈ k`.
+* `MulChar.thetaCharHom_smul_apply`, `MulChar.thetaCharHom_prod_smul_apply`: for a finite
+  extension `L / k` and `σ ∈ Gal(L/k)`, `T.thetaCharHom (σ • u) z = T.thetaCharHom u (σ z)`, and
+  the same for products of conjugates.
 * `MulChar.thetaCharHom_algebraMap_eq_liftNorm`: along a finite-field extension `k ⊆ k'`,
   `T.thetaCharHom (Units.map (algebraMap k k').toMonoidHom a)` equals
   `(T.thetaCharHom a).liftNorm k'`.
@@ -227,5 +230,39 @@ theorem thetaCharHom_algebraMap_eq_liftNorm {k' : Type*} [Field k'] [Finite k']
   simpa [ha_K] using hstep'
 
 end Nontrivial
+
+section Galois
+
+variable {k L K : Type*} [Field k] [Finite k] [Field L] [Finite L] [Algebra k L] [CommRing K]
+  [Nontrivial K] [Algebra L K] (T : MulChar K ℂ)
+
+/-- The characters `θ_u = T.thetaCharHom u` of `Lˣ` satisfy `θ_{σ u}(z) = θ_u(σ z)` for `σ` in
+the Galois group of `L / k`, since `σ` is a power map. -/
+theorem thetaCharHom_smul_apply (σ : Gal(L/k)) (u : Lˣ) (z : L) :
+    T.thetaCharHom (σ • u) z = T.thetaCharHom u (σ z) := by
+  let _ := Fintype.ofFinite k
+  obtain ⟨i, rfl⟩ := (FiniteField.bijective_frobeniusAlgEquivOfAlgebraic_pow k L).surjective σ
+  have h (x : L) : (FiniteField.frobeniusAlgEquivOfAlgebraic k L ^ (i : ℕ)) x =
+      x ^ Fintype.card k ^ (i : ℕ) := by
+    rw [AlgEquiv.coe_pow, FiniteField.coe_frobeniusAlgEquivOfAlgebraic_iterate]
+  have hu : FiniteField.frobeniusAlgEquivOfAlgebraic k L ^ (i : ℕ) • u =
+      u ^ Fintype.card k ^ (i : ℕ) := by
+    rw [Units.ext_iff, AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass, h,
+      Units.val_pow_eq_pow_val]
+  rw [hu, h, map_pow, map_pow, MulChar.pow_apply' _ (pow_ne_zero _ Fintype.card_ne_zero)]
+
+/-- For a product `v = ∏ σ ∈ S, σ u` of Galois conjugates of `u` and a unit `z`,
+`θ_v(z) = θ_u(∏ σ ∈ S, σ z)`. (For `z = 0` and `S = ∅` the two sides are `0` and `1`.) -/
+theorem thetaCharHom_prod_smul_apply (S : Finset Gal(L/k)) (u z : Lˣ) :
+    T.thetaCharHom (∏ σ ∈ S, σ • u) (z : L) = T.thetaCharHom u (∏ σ ∈ S, σ (z : L)) := by
+  classical
+  rw [map_prod, map_prod]
+  induction S using Finset.induction_on with
+  | empty => simp
+  | insert σ S hσ ih =>
+    rw [Finset.prod_insert hσ, Finset.prod_insert hσ, MulChar.mul_apply, ih,
+      thetaCharHom_smul_apply]
+
+end Galois
 
 end MulChar

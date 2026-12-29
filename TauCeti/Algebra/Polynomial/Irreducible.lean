@@ -14,8 +14,8 @@ public import TauCeti.Algebra.Group.Irreducible.Defs
 
 If the polynomial ring `D[X]` has an irreducible element, then `D` is not the zero ring, since
 over the zero ring every polynomial is a unit. Over a domain, an irreducible polynomial whose
-`natDegree` is not `1` has a nonzero constant coefficient. Over a domain, `X ^ 2 - a` is
-irreducible exactly when `a` is not a square.
+`natDegree` is not `1`, or which is monic and not `X`, has a nonzero constant coefficient. Over a
+domain, `X ^ 2 - a` is irreducible exactly when `a` is not a square.
 -/
 
 public section
@@ -36,6 +36,13 @@ theorem coeff_zero_ne_zero {R : Type*} [CommRing R] [IsDomain R] {P : R[X]} (hP 
   -- `X` divides `P`, so `P` is associated to `X`
   rw [← natDegree_eq_of_degree_eq (degree_eq_degree_of_associated
     (irreducible_X.associated_of_dvd hP (X_dvd_iff.mpr h0))), natDegree_X]
+
+/-- A monic irreducible polynomial other than `X` over a domain has a nonzero constant
+coefficient. -/
+theorem coeff_zero_ne_zero_of_ne_X {R : Type*} [CommRing R] [IsDomain R] {P : R[X]}
+    (hP : Irreducible P) (hPm : P.Monic) (hPX : P ≠ X) : P.coeff 0 ≠ 0 := fun h ↦
+  hPX (eq_of_monic_of_associated hPm monic_X
+    (irreducible_X.associated_of_dvd hP (X_dvd_iff.2 h)).symm)
 
 end Irreducible
 

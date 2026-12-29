@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.LinearAlgebra.Exact
+import TauCeti.LinearAlgebra.FiniteDimensional.ScalarTower
 
 /-!
 # Endomorphisms of an extension of modules
@@ -46,21 +47,6 @@ variable {k R A B M : Type*} [Field k] [Ring R] [Algebra k R]
   [AddCommGroup B] [Module k B] [Module R B] [IsScalarTower k R B]
   [AddCommGroup M] [Module k M] [Module R M] [IsScalarTower k R M]
 
-variable (k) in
-/-- The `R`-linear maps between modules of finite dimension over `k` have finite dimension. -/
-private theorem finite_of_isScalarTower {N : Type*} [AddCommGroup N] [Module k N] [Module R N]
-    [IsScalarTower k R N] [FiniteDimensional k M] [FiniteDimensional k N] :
-    FiniteDimensional k (M →ₗ[R] N) :=
-  .of_injective (LinearMap.restrictScalarsₗ k R M N k) (LinearMap.restrictScalars_injective k)
-
-/-- In an exact sequence `0 → X → Y → Z`, the dimension of `Y` is the sum of the dimensions of `X`
-and of the image of `Y` in `Z`. -/
-private theorem finrank_add_finrank_eq_of_exact {X Y Z : Type*} [AddCommGroup X] [Module k X]
-    [AddCommGroup Y] [Module k Y] [FiniteDimensional k Y] [AddCommGroup Z] [Module k Z]
-    {f : X →ₗ[k] Y} {g : Y →ₗ[k] Z} (hf : Function.Injective f) (h : Function.Exact f g) :
-    finrank k Y = finrank k X + finrank k (LinearMap.range g) := by
-  rw [← g.finrank_range_add_finrank_ker, h.linearMap_ker_eq, finrank_range_of_inj hf, add_comm]
-
 variable [FiniteDimensional k A] [FiniteDimensional k B] [FiniteDimensional k M]
   {i : A →ₗ[R] M} {p : M →ₗ[R] B}
 
@@ -71,20 +57,15 @@ private theorem finrank_end_add_le (hi : Function.Injective i) (h : Function.Exa
     (hp : Function.Surjective p) :
     finrank k (Module.End R M) + finrank k (A →ₗ[R] A) ≤
       finrank k (Module.End R (A × B)) + finrank k (range (i.lcomp k A)) := by
-  have := finite_of_isScalarTower k (R := R) (M := M) (N := M)
-  have := finite_of_isScalarTower k (R := R) (M := M) (N := A)
-  have := finite_of_isScalarTower k (R := R) (M := M) (N := B)
-  have := finite_of_isScalarTower k (R := R) (M := A) (N := B)
-  have := finite_of_isScalarTower k (R := R) (M := A) (N := A)
-  have := finite_of_isScalarTower k (R := R) (M := B) (N := A)
-  have := finite_of_isScalarTower k (R := R) (M := B) (N := B)
   -- `Hom(M, A) → End(M) → Hom(M, B)`, and the restrictions of `Hom(M, A)`, `Hom(M, B)` to `A`.
-  have h₁ := finrank_add_finrank_eq_of_exact (k := k) (f := compRight k i) (g := compRight k p)
-    hi.injective_linearMapComp_left (h.compRight_of_injective (T := k) M hi)
-  have h₂ := finrank_add_finrank_eq_of_exact (k := k) (f := p.lcomp k A) (g := i.lcomp k A)
-    (lcomp_injective_of_surjective p hp) (h.lcomp_of_surjective (T := k) A hp)
-  have h₃ := finrank_add_finrank_eq_of_exact (k := k) (f := p.lcomp k B) (g := i.lcomp k B)
-    (lcomp_injective_of_surjective p hp) (h.lcomp_of_surjective (T := k) B hp)
+  have h₁ := (compRight k (M := M) i).finrank_eq_finrank_range_add_finrank_range_of_exact
+    (compRight k p) (h.compRight_of_injective (T := k) M hi)
+  have h₂ := (p.lcomp k A).finrank_eq_finrank_range_add_finrank_range_of_exact (i.lcomp k A)
+    (h.lcomp_of_surjective (T := k) A hp)
+  have h₃ := (p.lcomp k B).finrank_eq_finrank_range_add_finrank_range_of_exact (i.lcomp k B)
+    (h.lcomp_of_surjective (T := k) B hp)
+  rw [finrank_range_of_inj hi.injective_linearMapComp_left] at h₁
+  rw [finrank_range_of_inj (lcomp_injective_of_surjective p hp)] at h₂ h₃
   have h₄ := (range (compRight k (M := M) p)).finrank_le
   have h₅ := (range (i.lcomp k B)).finrank_le
   have h₆ : finrank k (Module.End R (A × B)) =
@@ -93,6 +74,8 @@ private theorem finrank_end_add_le (hi : Function.Injective i) (h : Function.Exa
     rw [← finrank_prod, ← finrank_prod, ← finrank_prod]
     exact ((coprodEquiv k).symm.trans
       ((prodEquiv k).symm.prodCongr (prodEquiv k).symm)).finrank_eq
+  -- `Module.End R M` is by definition `M →ₗ[R] M`, the space in which `h₁` counts dimensions;
+  -- unfolding it makes the two `finrank` terms the same atom for `omega`.
   rw [show finrank k (Module.End R M) = finrank k (M →ₗ[R] M) from rfl]
   omega
 
@@ -102,7 +85,6 @@ private theorem finrank_end_add_le (hi : Function.Injective i) (h : Function.Exa
 theorem finrank_end_le_finrank_end_prod_of_exact (hi : Function.Injective i)
     (h : Function.Exact i p) (hp : Function.Surjective p) :
     finrank k (Module.End R M) ≤ finrank k (Module.End R (A × B)) := by
-  have := finite_of_isScalarTower k (R := R) (M := A) (N := A)
   have h₁ := finrank_end_add_le k hi h hp
   have h₂ := (range (i.lcomp k A)).finrank_le
   omega
@@ -114,7 +96,6 @@ theorem exists_comp_eq_id_of_finrank_end_prod_le (hi : Function.Injective i)
     (h : Function.Exact i p) (hp : Function.Surjective p)
     (hdim : finrank k (Module.End R (A × B)) ≤ finrank k (Module.End R M)) :
     ∃ r : M →ₗ[R] A, r ∘ₗ i = .id := by
-  have := finite_of_isScalarTower k (R := R) (M := A) (N := A)
   have h₁ := finrank_end_add_le k hi h hp
   have htop : range (i.lcomp k A) = ⊤ :=
     Submodule.eq_top_of_finrank_eq (le_antisymm (Submodule.finrank_le _) (by omega))

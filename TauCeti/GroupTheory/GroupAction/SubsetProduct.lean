@@ -142,7 +142,7 @@ theorem index_nsmul_apply_prod_smul_mem [IsCyclic C] (Z : AddSubgroup M) {f : A 
   let ω₀ : orbitRel.Quotient C (Finset C) := Quotient.mk _ S₀
   have hterm : Nat.card (orbit C ω₀.out) • F ω₀.out = H.index • f (∏ h : H, (h : C) • x) := by
     have hω₀ : ω₀.out ∈ orbit C S₀ := orbitRel_apply.1 (Quotient.exact (Quotient.out_eq ω₀))
-    obtain ⟨c, hc⟩ := id hω₀
+    obtain ⟨c, hc⟩ := mem_orbit_iff.1 hω₀
     rw [orbit_eq_iff.2 hω₀, Nat.card_coe_set_eq, ← index_stabilizer, stabilizer_filter_mem,
       ← hFS₀, ← hc]
     exact congrArg _ (hF c S₀)

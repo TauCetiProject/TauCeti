@@ -26,6 +26,8 @@ on `{x | x ^ (|k| ^ deg P - 1) = 1}` for every irreducible factor `P` of `c`.
 
 * `TauCeti.HallAlgebra.toClassFunction_labelChar_mem_irreducibleCharacters`: irreducibility of
   `Ξ_c|_{GL_n(k)}`.
+* `TauCeti.HallAlgebra.toClassFunction_greenTau_mem_irreducibleCharacters`: irreducibility of
+  `τ_P|_{GL_n(k)}` for irreducible `P` with `P(0) ≠ 0`, the case `c = P`.
 * `TauCeti.HallAlgebra.eq_of_toClassFunction_labelChar_eq`: if `T` is injective on the
   `(|k| ^ deg P - 1)`-th roots of unity and every irreducible factor `P ∣ c₁` has a root in `K`,
   then distinct monic squarefree labels `c₁` of degree `|n|` with `c₁(0) ≠ 0` cannot agree on
@@ -78,6 +80,20 @@ theorem toClassFunction_labelChar_mem_irreducibleCharacters (T : MulChar K ℂ) 
       rw [hi, Pi.neg_apply, irreducibleCharacter_one]
       simp
     linarith [Nat.cast_nonneg (α := ℝ) (characterDegree ℂ i)]
+
+/-- **Irreducibility of Green's cuspidal functions `τ_P`.** Let `P ∈ k[X]` be irreducible with
+`P(0) ≠ 0`, let `n` be a finite type of cardinality `deg P`, and suppose `T : MulChar K ℂ` is
+injective on `{x | x ^ (|k| ^ deg P - 1) = 1}`. Then the restriction of `τ_P` to `GL_n(k)` is an
+irreducible character of `GL_n(k)`. -/
+theorem toClassFunction_greenTau_mem_irreducibleCharacters (T : MulChar K ℂ) {P : k[X]}
+    (hP : Irreducible P) (hP0 : P.coeff 0 ≠ 0)
+    (hT : Set.InjOn T {x | x ^ (Nat.card k ^ P.natDegree - 1) = 1})
+    {n : Type*} [Fintype n] [DecidableEq n] (hn : Fintype.card n = P.natDegree) :
+    ((greenTau T P).toClassFunction n).val ∈ irreducibleCharacters ℂ (GL n k) := by
+  rw [← labelChar_eq_greenTau T hP]
+  refine toClassFunction_labelChar_mem_irreducibleCharacters T (fun Q hQ hQP ↦ ?_)
+    hP.squarefree hP0 hn
+  rwa [natDegree_eq_of_degree_eq (degree_eq_degree_of_associated (hQ.associated_of_dvd hP hQP))]
 
 omit [IsAlgClosed K] in
 /-- If `c₁ ∈ k[X]` is a monic squarefree polynomial of degree `|n|` with `c₁(0) ≠ 0`, `T` is

@@ -44,6 +44,9 @@ For a finite field `k`, the elements `F : TauCeti.HallAlgebra k` whose restricti
   `MulChar.labelChar_mem_virtualCharSubring_of_greenTau_mem`: generators and closure properties.
 * `TauCeti.HallAlgebra.characterPairing_toClassFunction_eq_rankInner`: the character pairing with
   a virtual character `F|_{GL n k}` is the inner product `rankInner`.
+* `TauCeti.HallAlgebra.rankInner_self_of_mem_irreducibleCharacters`,
+  `TauCeti.HallAlgebra.toClassFunction_eq_of_rankInner_ne_zero`: orthonormality of irreducible
+  characters, in terms of `rankInner`.
 * `MulChar.toClassFunction_greenCuspidal_fun_mul_moebius_mem_virtualCharacters`,
   `MulChar.greenCuspidal_fun_mul_moebius_mem_virtualCharSubring`: virtual-character membership for
   the pointwise product `C_θ · μ`.
@@ -171,6 +174,30 @@ theorem characterPairing_toClassFunction_eq_rankInner [Fintype k] [DecidableEq k
   congr 1
   refine Finset.sum_congr rfl fun g _ ↦ ?_
   rw [← conj_apply_of_mem_virtualCharacters hF g, mul_comm]
+
+/-- If `F` restricts to an irreducible character of `GL n k`, then `F` has norm `1` for the inner
+product in rank `|n|`. -/
+theorem rankInner_self_of_mem_irreducibleCharacters [Fintype k] [DecidableEq k]
+    {n : Type*} [Fintype n] [DecidableEq n] {F : HallAlgebra k}
+    (hF : (F.toClassFunction n).val ∈ irreducibleCharacters ℂ (GL n k)) :
+    rankInner (Fintype.card n) F F = 1 := by
+  rw [← characterPairing_toClassFunction_eq_rankInner
+    (irreducibleCharacters_subset_virtualCharacters hF)]
+  exact characterPairing_self_of_mem_irreducibleCharacters hF (Nat.cast_ne_zero.2 Nat.card_pos.ne')
+
+/-- If `F` and `G` restrict to irreducible characters of `GL n k` that are not orthogonal for the
+inner product in rank `|n|`, then the two restrictions are equal. -/
+theorem toClassFunction_eq_of_rankInner_ne_zero [Fintype k] [DecidableEq k]
+    {n : Type*} [Fintype n] [DecidableEq n] {F G : HallAlgebra k}
+    (hF : (F.toClassFunction n).val ∈ irreducibleCharacters ℂ (GL n k))
+    (hG : (G.toClassFunction n).val ∈ irreducibleCharacters ℂ (GL n k))
+    (h : rankInner (Fintype.card n) F G ≠ 0) : F.toClassFunction n = G.toClassFunction n := by
+  classical
+  contrapose! h
+  rw [← characterPairing_toClassFunction_eq_rankInner
+      (irreducibleCharacters_subset_virtualCharacters hF),
+    ClassFunction.characterPairing_apply, sum_mul_inv_of_mem_irreducibleCharacters hG hF,
+    ite_eq_right fun h' ↦ h (Subtype.ext h'.symm), mul_zero]
 
 /-- The rank projection `rankPart d` preserves `virtualCharSubring k`. -/
 theorem rankPart_mem_virtualCharSubring {F : HallAlgebra k} (hF : F ∈ virtualCharSubring k)
