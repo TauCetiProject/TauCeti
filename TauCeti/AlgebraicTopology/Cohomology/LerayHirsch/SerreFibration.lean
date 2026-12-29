@@ -18,7 +18,7 @@ import TauCeti.AlgebraicTopology.Cohomology.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.Homotopy.CWApproximation.Sigma
 import TauCeti.AlgebraicTopology.Homotopy.Relative.Skeleton
 import TauCeti.LinearAlgebra.LinearIndependent.LinearEquiv
-import TauCeti.Topology.CWComplex.Classical.OpenCells
+import TauCeti.Topology.CWComplex.Classical.OpenCells.Basic
 import TauCeti.Topology.CWComplex.Classical.Skeleton.Neighborhood
 import TauCeti.Topology.Homotopy.SerreFibration.Connected
 import TauCeti.Topology.Homotopy.SerreFibration.WeakHomotopyEquivalence
