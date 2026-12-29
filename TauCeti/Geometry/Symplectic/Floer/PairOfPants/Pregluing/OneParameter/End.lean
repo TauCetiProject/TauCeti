@@ -18,6 +18,7 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization.Bounds
 import TauCeti.Geometry.Symplectic.Floer.Trajectory
 import TauCeti.Topology.Compactness.Cocompact
+import TauCeti.Topology.ContinuousMap.CompactConvergence.Basic
 import TauCeti.Topology.Maps.IsOpenMap
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -166,21 +167,6 @@ private theorem forall_mem_exists_of_forall_exists
     fun ζ hζ ↦ hww' (hb R ((le_max_right _ _).trans hR) ζ hζ) ▸ hwD ζ hζ
   exact ⟨R', hR', fun z hz ↦ (hww' hz).trans (h z hz)⟩
 
-/-- Maps `g_R` whose restrictions to `S` depend continuously on `R`, for locally uniform
-convergence, define a continuous map into any space of maps `S → V` that contains them. -/
-private theorem continuous_of_forall_tendstoLocallyUniformlyOn
-    {M : Set C(thricePuncturedSphereReal, V)} {g : ℝ → ℝ × ℝ → V} {a : ℝ} {G : Ioi a → M}
-    (hG : ∀ R z, (G R).val z = g R z)
-    (hg : ∀ R : Ioi a, TendstoLocallyUniformlyOn g (g R) (𝓝 R) thricePuncturedSphereReal) :
-    Continuous G := by
-  have : LocallyCompactSpace thricePuncturedSphereReal :=
-    isOpen_thricePuncturedSphereReal.locallyCompactSpace
-  refine continuous_induced_rng.2 (continuous_iff_continuousAt.2 fun R ↦
-    ContinuousMap.tendsto_iff_tendstoLocallyUniformly.2 ?_)
-  have h := (tendstoLocallyUniformlyOn_iff_tendstoLocallyUniformly_comp_coe.1 (hg R)).comp_tendsto
-    (continuous_subtypeVal.tendsto R)
-  exact (h.congr fun R' z ↦ (hG R' z).symm).congr_right fun z ↦ (hG R z).symm
-
 /-- **The end of a space of maps from a family.** Let `g_R` be maps that restrict to elements of a
 set `M` of continuous maps `S → V`, depend continuously on `R`, are different for different `R`, and
 converge to `u` on `S` and, translated by `2R` along the end `q`, to `v`, as `R → ∞`, with `u ∉ M`.
@@ -218,8 +204,9 @@ private theorem exists_isOpenEmbedding_of_forall_exists
   have h₂ (R : Ioi a) := ha₂ R ((le_max_right _ _).trans R.property.le)
   let G : Ioi a → M := fun R ↦
     ⟨⟨fun z ↦ g R z, (h₂ R).1.domRestrict⟩, (h₂ R).2.1 _ fun _ ↦ rfl⟩
-  have hGc : Continuous G := continuous_of_forall_tendstoLocallyUniformlyOn (fun _ _ ↦ rfl)
-    fun R ↦ (h₂ R).2.2
+  have hGc : Continuous G := continuous_induced_rng.2 <|
+    ContinuousMap.continuous_of_forall_tendstoLocallyUniformlyOn (g := fun R : Ioi a ↦ g R)
+      (fun _ _ ↦ rfl) fun R ↦ (h₂ R).2.2.comp_tendsto (continuous_subtypeVal.tendsto R)
   have hGinj : Injective G := fun R R' h ↦ Subtype.ext <|
     ha₁ R ((le_max_left _ _).trans_lt R.property) R' ((le_max_left _ _).trans_lt R'.property)
       fun z hz ↦ DFunLike.congr_fun (congrArg Subtype.val h) ⟨z, hz⟩
@@ -636,34 +623,6 @@ private theorem exists_apply_ne_of_mem {H : Puncture → ℝ → V → ℝ}
   obtain ⟨w, hfw, -, hAw⟩ := hM f hf
   exact exists_apply_ne_of_hamiltonianAction_ne hH hx hA.ne hu hκ₀ hux hAw hfw
 
-/-- **Solutions of the Floer equation for smooth data are smooth.** This is
-`contDiffOn_of_isComplexLinearMap_perturbedFDeriv` for data smooth over an open set `U`, with the
-equation written with the Floer operator. -/
-private theorem contDiffOn_infty_of_floerOperator_eq_zero {U : Set (ℝ × ℝ)} (hU : IsOpen U)
-    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ}
-    (hJ : ContDiffOn ℝ (⊤ : ℕ∞)
-      (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (U ×ˢ univ))
-    (hKs : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry Ks) (U ×ˢ univ))
-    (hKt : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry Kt) (U ×ˢ univ)) {w : ℝ × ℝ → V}
-    (hw : ContDiffOn ℝ 1 w U) (hwF : ∀ z ∈ U,
-      ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w z = 0) :
-    ContDiffOn ℝ (⊤ : ℕ∞) w U :=
-  ω.contDiffOn_of_isComplexLinearMap_perturbedFDeriv hU (hU.prod isOpen_univ) hJ
-    (by simpa using hKs) (by simpa using hKt) (fun _ hz ↦ ⟨hz, mem_univ _⟩) hw
-    fun z hz ↦ (ω.floerOperator_eq_zero_iff J Ks Kt w z).1 (hwF z hz)
-
-/-- **Floer cylinders for smooth data are smooth.** The case of `C¹` solutions on the cylinder, for
-structures `J_t` and the datum `G_t dt`. -/
-private theorem contDiff_infty_of_floerOperator_snd_eq_zero {Jq : ℝ → V → AlmostComplexStructure V}
-    {G : ℝ → V → ℝ} (hJ : ContDiff ℝ (⊤ : ℕ∞)
-      fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (hG : ContDiff ℝ (⊤ : ℕ∞) (uncurry G)) {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
-    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ G p.2) v z = 0) : ContDiff ℝ (⊤ : ℕ∞) v :=
-  contDiffOn_univ.1 (contDiffOn_infty_of_floerOperator_eq_zero (J := fun p y ↦ Jq p.2 y)
-    isOpen_univ (hJ.comp (contDiff_fst.snd.prodMk contDiff_snd)).contDiffOn contDiffOn_const
-    (contDiff_uncurry_cylindrical hG).contDiffOn hv.contDiffOn fun z _ ↦ hvF z)
-
 /-- **The limits of the glued family.** Let `ξ_R` depend continuously on `R` and tend to zero as
 `R → ∞`. Then the glued maps `g_R = w_R + ξ_R` converge to `u` on `S` and, translated by `2R` along
 the end `q`, to `v`, and for large `R` they depend continuously on `R`, all locally uniformly. -/
@@ -845,18 +804,18 @@ theorem exists_isOpenEmbedding_preglueEnd_add_continuousValue_of_regular
               (∀ z ∈ C, dist (w z) (u z) < ε) →
               (∀ ζ ∈ D, dist (w (positiveEndChart q (ζ + (2 * R, 0)))) (v ζ) < ε) →
               ∃ R' : Ioi R₀, r < R' ∧ (G R').val = f := by
-  have h2 : (2 : WithTop ℕ∞) ≤ (⊤ : ℕ∞) := WithTop.coe_le_coe.2 le_top
-  have h3 : (3 : WithTop ℕ∞) ≤ (⊤ : ℕ∞) := WithTop.coe_le_coe.2 le_top
+  obtain ⟨h2, h3⟩ : (2 : WithTop ℕ∞) ≤ (⊤ : ℕ∞) ∧ (3 : WithTop ℕ∞) ≤ (⊤ : ℕ∞) := by simp
   have hJe r := contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq hJs (hJeq r)
   have hJper (r : Puncture) := periodic_of_forall_positiveEndChart_eq r (hJeq r)
   have hHs r := contDiff_uncurry_of_forall_eq_pairOfPantsPerturbation (hKst r) (hHper r) hKss hKts
   have hH r := (hHs r).of_le h3
   -- Solutions of class `C¹` are smooth, by elliptic regularity.
-  have hreg (w : ℝ × ℝ → V) := contDiffOn_infty_of_floerOperator_eq_zero (ω := ω) (w := w)
+  have hreg (w : ℝ × ℝ → V) := ω.contDiffOn_of_floerOperator_eq_zero (u := w)
     isOpen_thricePuncturedSphereReal hJs hKss hKts
   replace hu := (hreg u hu huF).of_le h2
-  replace hv := (contDiff_infty_of_floerOperator_snd_eq_zero (hJe q)
-    (contDiff_uncurry_positiveEndHamiltonian (hHs q)) hv hvF).of_le h3
+  replace hv := (ω.contDiff_of_isComplexLinearMap_perturbedFDeriv_cylindrical (hJe q)
+    (contDiff_uncurry_positiveEndHamiltonian (hHs q)) hv fun z ↦
+      (ω.floerOperator_eq_zero_iff (fun p y ↦ Je q p.2 y) _ _ v z).1 (hvF z)).of_le h3
   obtain ⟨B, huB, hvB, hvBv⟩ := exists_forall_norm_fderiv_le_and_norm_floerJetCoeff_le_of_exp hH
     (hHper q) ((hJe q).of_le (by simp)) (hJper q) hx hxp hy (hu.of_le one_le_two)
     (hv.of_le (by norm_num)) hvp hκ₀ hux huy hvx hvxp
