@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Basic
-import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import TauCeti.AlgebraicGeometry.Modules.Algebra.RegularFunctions
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Unit
-import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.Projection
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.Pushforward
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.TwistingSheaf
@@ -76,26 +74,9 @@ theorem epi_unitToPushforwardObjUnit_projection (E : FiniteLocallyFreeSheaf S) :
       symmetricPowerToTwistingSheaf S E.obj (Nat.cast_zero (R := ℤ)) ≫
         (Scheme.Modules.pushforward (projection S E.obj)).map
           (tensorUnitIsoTwistingSheafZero S E.obj).inv.hom
-  have hψ : Epi ψ := epi_comp' (Iso.isIso_inv
+  have : Epi ψ := epi_comp' (Iso.isIso_inv
     ((_root_.SheafOfModules.symmetricPowerZeroIso S.sheaf).app E.obj)).epi_of_iso
       (epi_comp' (epi_symmetricPowerToTwistingSheaf E Nat.cast_zero) inferInstance)
-  refine Scheme.Modules.Hom.epi_of_surjective_on_affineOpens _ fun U hU ↦ ?_
-  -- On sections over `U`, the canonical map is the structure map of a `Γ(S, U)`-algebra.
-  let _ : Algebra Γ(S, U) Γ(projectiveBundle S E.obj, projection S E.obj ⁻¹ᵁ U) :=
-    ((projection S E.obj).app U).hom.toAlgebra
-  let φ : Γ(S, U) →ₗ[Γ(S, U)] Γ(projectiveBundle S E.obj, projection S E.obj ⁻¹ᵁ U) :=
-    (Scheme.Modules.pushforwardUnitSectionsLinearEquiv (projection S E.obj) U).toLinearMap ∘ₗ
-      ψ.appₗ U
-  have hφ : Function.Surjective φ :=
-    (Scheme.Modules.pushforwardUnitSectionsLinearEquiv (projection S E.obj) U).surjective.comp
-      (ψ.appₗ_surjective_of_epi_of_isAffineOpen U hU)
-  intro y
-  obtain ⟨a, ha⟩ := surjective_algebraMap_of_linearMap φ hφ
-    (Scheme.Modules.pushforwardUnitSectionsLinearEquiv (projection S E.obj) U y)
-  rw [RingHom.algebraMap_toAlgebra, Scheme.Modules.pushforwardUnitSectionsLinearEquiv_apply] at ha
-  -- The map of `toRingCatSheafHom` on sections over `U` is `(projection S E.obj).app U` by
-  -- definition.
-  exact ⟨a, (_root_.SheafOfModules.unitToPushforwardObjUnit_val_app_apply
-    (projection S E.obj).toRingCatSheafHom a).trans ha⟩
+  exact (projection S E.obj).epi_unitToPushforwardObjUnit_of_epi ψ
 
 end TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle

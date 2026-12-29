@@ -348,8 +348,9 @@ private theorem isIso_restrict_tensorPushforwardHom
   have h₂ : IsIso (γ.app S.X₂) := (hγ _).symm ▸ inferInstance
   have hT := hS.map_of_exact (Modules.pullback f ⋙ tensorRight G)
   have := hS.epi_g
-  -- The four lemma, for `S ⊗ f_* G ⟶ f_* (f^* S ⊗ G)` over `V`. By definition `S.map` of a composite
-  -- functor is the iterated `map`, and the components of `S.mapNatTrans γ` are the `γ.app S.Xᵢ`.
+  -- The four lemma, for `S ⊗ f_* G ⟶ f_* (f^* S ⊗ G)` over `V`. By definition `S.map` of a
+  -- composite functor is the iterated `map`, and the components of `S.mapNatTrans γ` are the
+  -- `γ.app S.Xᵢ`.
   have h₃ : Mono (γ.app S.X₃) := ShortComplex.mono_of_epi_of_epi_of_mono (S.mapNatTrans γ)
     (hT.exact.map_of_mono_of_preservesKernel
       (Modules.pushforward f ⋙ Modules.restrictFunctor V.ι) hT.mono_f inferInstance)
