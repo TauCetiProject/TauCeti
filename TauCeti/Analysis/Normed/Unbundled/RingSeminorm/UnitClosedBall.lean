@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import Mathlib.FieldTheory.Perfect
 
+import TauCeti.RingTheory.Perfect.Basic
+
 /-!
 # The closed unit ball of a nonarchimedean ring seminorm
 
@@ -84,7 +86,7 @@ seminorm. -/
 theorem perfectRing_unitClosedBall (hpow : IsPowMul f) {n : ℕ} [PerfectRing A n] :
     PerfectRing (RingSeminorm.unitClosedBall hf hO) n where
   bijective_frobenius :=
-    ⟨fun _ _ h ↦ Subtype.ext (PerfectRing.bijective_frobenius.injective (congrArg Subtype.val h)),
+    ⟨PerfectRing.injective_pow_of_submonoidClass (RingSeminorm.unitClosedBall hf hO),
       hpow.pow_surjective_unitClosedBall PerfectRing.bijective_frobenius.surjective⟩
 
 end IsPowMul
