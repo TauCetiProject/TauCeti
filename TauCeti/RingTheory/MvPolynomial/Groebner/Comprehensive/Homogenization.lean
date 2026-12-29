@@ -122,7 +122,7 @@ theorem degree_le_of_mem_truncatedLeadingExponents
   exact (le_totalDegree (m.degree_mem_support hf0)).trans ((totalDegree_map_le _ _).trans hfd)
 
 /-- Raising the bound on the total degree gives more leading exponents. -/
-theorem truncatedLeadingExponents_mono : Monotone (m.truncatedLeadingExponents I p) :=
+theorem truncatedLeadingExponents_monotone : Monotone (m.truncatedLeadingExponents I p) :=
   fun _ _ h _ ⟨f, hf, hfd, hfb⟩ ↦ ⟨f, hf, hfd.trans h, hfb⟩
 
 /-- The leading exponents of a fibre ideal are those found in some total degree over `A`. -/
