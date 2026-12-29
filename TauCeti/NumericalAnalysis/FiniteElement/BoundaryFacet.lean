@@ -23,7 +23,8 @@ import TauCeti.Topology.Frontier
 A facet of a cell of a conforming simplicial mesh of `ℝᵈ`, `d ≥ 1`, is a *boundary facet*
 (`TauCeti.SimplicialMesh.IsBoundaryFacet`) if no other cell has all of its vertices. This file
 proves that the frontier of the mesh region is exactly the union of the closed boundary facets
-(`TauCeti.SimplicialMesh.frontier_domain_eq_iUnion`).
+(`TauCeti.SimplicialMesh.frontier_domain_eq_iUnion`), so two functions agree on the frontier iff
+they agree on every boundary facet (`TauCeti.SimplicialMesh.eqOn_frontier_domain_iff`).
 
 That a closed boundary facet lies in the frontier
 (`TauCeti.SimplicialMesh.IsBoundaryFacet.closedInterior_subset_frontier`) is local: by
@@ -617,6 +618,14 @@ theorem frontier_domain_eq_iUnion :
   refine ⟨M.exists_isBoundaryFacet_of_mem_frontier, ?_⟩
   rintro ⟨i, j, hb, hx⟩
   exact hb.closedInterior_subset_frontier hx
+
+/-- Two functions agree on the frontier of the mesh region iff they agree on every closed boundary
+facet. -/
+theorem eqOn_frontier_domain_iff {β : Type*} {f g : EuclideanSpace ℝ (Fin d) → β} :
+    EqOn f g (frontier M.domain) ↔
+      ∀ i j, M.IsBoundaryFacet i j → EqOn f g ((M.cell i).faceOpposite j).closedInterior := by
+  simp only [frontier_domain_eq_iUnion, EqOn, mem_iUnion, exists_prop]
+  exact ⟨fun h i j hb x hx ↦ h ⟨i, j, hb, hx⟩, fun h x ⟨i, j, hb, hx⟩ ↦ h i j hb hx⟩
 
 end SimplicialMesh
 

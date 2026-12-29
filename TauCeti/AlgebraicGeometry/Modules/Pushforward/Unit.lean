@@ -6,6 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
+import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 
 /-!
 # Sections of the direct image of the structure sheaf
@@ -13,7 +14,9 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 On an open of the target, the sections of the direct image of the structure sheaf are
 the regular functions on the inverse image. Scalars act through the section ring map. If all
 these ring maps are isomorphisms, the module-sheaf unit identifies the two structure sheaves
-(`AlgebraicGeometry.Scheme.Hom.isIso_unitToPushforwardObjUnit_of_isIso_app`).
+(`AlgebraicGeometry.Scheme.Hom.isIso_unitToPushforwardObjUnit_of_isIso_app`). If the direct image
+is quasi-coherent, all these ring maps are isomorphisms as soon as those over the members of an
+affine open cover are (`AlgebraicGeometry.Scheme.Hom.isIso_app_of_forall_exists_isAffineOpen`).
 
 The map `𝒪_Y ⟶ f_* 𝒪_X` determines the unit `M ⟶ f_* f^* M` of the adjunction between pullback and
 direct image, for every sheaf of modules `M` on `Y`: tensor it with `M` and apply the projection
@@ -22,7 +25,7 @@ morphism (`AlgebraicGeometry.Scheme.Hom.pullbackPushforwardAdjunction_unit_app_e
 
 public section
 
-open CategoryTheory MonoidalCategory
+open CategoryTheory MonoidalCategory TopologicalSpace
 
 noncomputable section
 
@@ -83,6 +86,25 @@ theorem isIso_unitToPushforwardObjUnit_of_isIso_app (hf : ∀ U, IsIso (f.app U)
   have := hf U
   exact (ConcreteCategory.isIso_iff_bijective _).mpr
     (ConcreteCategory.bijective_of_isIso (f.app U))
+
+/-- **`f_* 𝒪_X = 𝒪_Y` can be checked on an affine cover.** Let `f : X ⟶ Y` be a morphism of schemes
+with quasi-coherent direct image `f_* 𝒪_X`, for instance a quasi-compact and quasi-separated one,
+and suppose that every point of `Y` has an affine open neighbourhood `V` for which
+`Γ(V, 𝒪_Y) ⟶ Γ(f⁻¹ V, 𝒪_X)` is an isomorphism. Then `Γ(U, 𝒪_Y) ⟶ Γ(f⁻¹ U, 𝒪_X)` is an isomorphism
+for every open `U` of `Y`. -/
+theorem isIso_app_of_forall_exists_isAffineOpen
+    [((Scheme.Modules.pushforward f).obj (𝟙_ X.Modules)).IsQuasicoherent]
+    (h : ∀ y : Y, ∃ V : Y.Opens, y ∈ V ∧ IsAffineOpen V ∧ IsIso (f.app V)) (U : Y.Opens) :
+    IsIso (f.app U) := by
+  choose V hyV hV hfV using h
+  -- On sections over `U`, the map `𝒪_Y ⟶ f_* 𝒪_X` of sheaves of modules is by definition `f.app U`.
+  let φ : 𝟙_ Y.Modules ⟶ (Scheme.Modules.pushforward f).obj (𝟙_ X.Modules) :=
+    SheafOfModules.unitToPushforwardObjUnit f.toRingCatSheafHom
+  have : IsIso φ := Scheme.Modules.Hom.isIso_of_bijective_app φ hV
+    (eq_top_iff.mpr fun y _ ↦ Opens.mem_iSup.mpr ⟨y, hyV y⟩)
+    fun y ↦ ConcreteCategory.bijective_of_isIso (f.app (V y))
+  exact (ConcreteCategory.isIso_iff_bijective _).mpr
+    (ConcreteCategory.bijective_of_isIso (φ.app U))
 
 open Scheme.Modules in
 /-- The unit `M ⟶ f_* f^* M` of the adjunction between pullback and direct image is the composite
