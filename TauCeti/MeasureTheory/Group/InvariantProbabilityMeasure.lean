@@ -67,6 +67,8 @@ file draws the consequences that averaging arguments over such a group use.
   right-invariant probability measure `ν` of the target, and `∫ F (f x) dμ(x) = ∫ F dν`.
 * `MeasureTheory.measurePreserving_mul_comp`, `MeasureTheory.measurePreserving_mul_comp_prod`:
   translating by a measurable function of an independent variable.
+* `MeasureTheory.Measure.mconv_inv_eq_map_div`, `MeasureTheory.measurePreserving_div_mconv_inv`:
+  the law of the quotient of two independent samples.
 * `MeasureTheory.Measure.pi_mconv_inv_eq_map_div`: the law of the coordinatewise quotient of two
   independent product samples.
 * `MeasureTheory.measurePreserving_mul_comp_prod_div`: the change of variables to a base point
@@ -283,6 +285,12 @@ theorem Measure.mconv_inv_eq_map_div (μ ν : Measure G) [SFinite ν] :
     simpa using map_prod_map μ ν measurable_id measurable_inv
   rw [mconv, Measure.inv, h, map_map measurable_mul (measurable_id.prodMap measurable_inv)]
   simp [comp_def, div_eq_mul_inv]
+
+/-- The quotient map `(x, y) ↦ x / y` carries `μ.prod ν` to `μ ∗ₘ ν.inv`. -/
+@[to_additive /-- The difference map `(x, y) ↦ x - y` carries `μ.prod ν` to `μ ∗ ν.neg`. -/]
+theorem measurePreserving_div_mconv_inv (μ ν : Measure G) [SFinite ν] :
+    MeasurePreserving (fun p : G × G ↦ p.1 / p.2) (μ.prod ν) (μ ∗ₘ ν.inv) :=
+  ⟨by fun_prop, (Measure.mconv_inv_eq_map_div μ ν).symm⟩
 
 /-- **The law of a coordinatewise quotient of independent product samples.** If `x` and `y` are
 independent samples of the finite product measures `Measure.pi μ` and `Measure.pi ν`, then the
