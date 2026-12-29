@@ -69,8 +69,8 @@ group by the action on weights. -/
 theorem dualAction_weylCoweightAction_cocharacterHom {M N : Type*} [AddCommGroup M] [AddCommGroup N]
     (P : RootPairing ι ℤ M N) {A : Type*} [CommGroup A] (w : P.weylGroup) (x : M) (u : A) :
     P.weylCoweightAction.dualAction A w (P.flip.cocharacterHom x u) =
-      P.flip.cocharacterHom (w • x) u :=
-  P.dualAction_cocharacterHom P.weylGroup.subtype w x u
+      P.flip.cocharacterHom (w • x) u := by
+  rw [weylCoweightAction, dualAction_cocharacterHom, Subgroup.subtype_apply, Subgroup.smul_def]
 
 variable (σ : P.Aut)
 

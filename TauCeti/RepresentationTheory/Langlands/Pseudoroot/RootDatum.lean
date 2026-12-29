@@ -246,8 +246,9 @@ restricts to one for the relative Weyl group and the lattice fixed by Frobenius.
 theorem _root_.TauCeti.IsPseudoroot.fixedWeylTwist {s a : Multiplicative N →* kˣ}
     (h : IsPseudoroot (P.weylTwist b q) s a) :
     IsPseudoroot (P.fixedWeylTwist σ b q) (s.comp (P.fixedCoweightsSubtype σ))
-      (a.comp (P.fixedCoweightsSubtype σ)) :=
-  h.compDual _ _ _
+      (a.comp (P.fixedCoweightsSubtype σ)) := by
+  rw [RootPairing.fixedWeylTwist]
+  exact h.compDual _ _ _
 
 end Fixed
 

@@ -36,10 +36,10 @@ pseudoroot `h`:
 * `TauCeti.CrossedCocycle.affineOrbitsEquivOfEqSMul`: translation by `a`, from the ordinary to the
   twisted orbits;
 * `TauCeti.CrossedCocycle.monoidAlgebraInvariantsEquivOfEqSMul`: the isomorphism from the twisted to
-  the ordinary invariants of `k[X]`;
+  the ordinary invariants of `k[X]`, for a monoid `X` and a commutative semiring `k`;
 * `TauCeti.CrossedCocycle.algHomEquivAffineOrbitsOfEqSMul`: the parameter, an ordinary orbit, of a
-  character of the algebra of twisted invariants, for a finite group and an algebraically closed
-  field.
+  character of the algebra of twisted invariants, for a finite group `Γ`, a commutative group `X`
+  and an algebraically closed field `k`.
 
 ## Main definitions
 

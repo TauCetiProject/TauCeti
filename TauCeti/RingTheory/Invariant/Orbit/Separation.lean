@@ -33,8 +33,8 @@ map by the invariant ring.
 * `FixedPoints.exists_mem_subalgebra_eq_zero_and_eq_one`: points in distinct orbits are separated
   by an invariant with values `0` and `1`.
 * `FixedPoints.forall_mem_subalgebra_eq_iff`: two points agree on every invariant exactly when
-  they lie in the same orbit. This holds over an integral domain, where interpolation is not
-  available; there it is a case of
+  they lie in the same orbit. This holds for `S` over a commutative ring and points with values in
+  an integral domain, where interpolation is not available; there it is a case of
   `TauCeti.Algebra.IsInvariant.exists_comp_eq_of_comp_algebraMap_eq`.
 
 The construction is the one used for dot orbits of weights in
@@ -87,19 +87,21 @@ theorem exists_mem_subalgebra_eq_zero_and_eq_one {χ ψ : S →ₐ[K] K}
   · rw [map_prod]
     exact Finset.prod_eq_one fun g _ ↦ hψ g
 
-/-- **Invariants detect orbits of points.** Two points of `S` with values in an integral domain
-agree on every invariant exactly when one is a translate of the other. -/
-theorem forall_mem_subalgebra_eq_iff {R S G : Type*} [CommRing R] [IsDomain R] [CommSemiring S]
-    [Algebra R S] [Group G] [Finite G] [MulSemiringAction G S] [SMulCommClass G R S]
-    {χ ψ : S →ₐ[R] R} :
+/-- **Invariants detect orbits of points.** Two points of an algebra `S` over a commutative
+ring `R`, with values in an `R`-algebra `L` that is an integral domain, agree on every invariant
+exactly when one is a translate of the other. -/
+theorem forall_mem_subalgebra_eq_iff {R S L G : Type*} [CommRing R] [CommSemiring S] [Algebra R S]
+    [CommSemiring L] [IsDomain L] [Algebra R L] [Group G] [Finite G] [MulSemiringAction G S]
+    [SMulCommClass G R S] {χ ψ : S →ₐ[R] L} :
     (∀ p ∈ FixedPoints.subalgebra R S G, χ p = ψ p) ↔
       ∃ g : G, χ.comp (MulSemiringAction.toAlgHom R S g) = ψ := by
   refine ⟨fun heq ↦ ?_, ?_⟩
   · let : CommRing S := (algebraMap R S).commSemiringToCommRing
+    let : CommRing L := (algebraMap R L).commSemiringToCommRing
     obtain ⟨g, hg⟩ := TauCeti.Algebra.IsInvariant.exists_comp_eq_of_comp_algebraMap_eq
       (FixedPoints.subalgebra R S G) G χ.toRingHom ψ.toRingHom
-      (RingHom.ext fun p ↦ heq p p.property)
-    exact ⟨g, AlgHom.ext fun x ↦ DFunLike.congr_fun hg x⟩
+      (RingHom.ext fun p ↦ by simpa using heq p p.property)
+    exact ⟨g, AlgHom.ext fun x ↦ by simpa using DFunLike.congr_fun hg x⟩
   · rintro ⟨g, rfl⟩ p hp
     simp [(FixedPoints.mem_subalgebra.mp hp) g]
 

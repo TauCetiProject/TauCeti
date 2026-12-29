@@ -34,8 +34,8 @@ An invariant is constant on each affine orbit. The character twist by `a`, which
 is translation of functions by the point `a`, carries the invariants for the gauge transform
 `a • c` onto the invariants for `c`.
 
-When `Γ` is finite and `k` is an algebraically closed field, the characters of the algebra of
-invariants are the affine orbits of `c` on `X →* kˣ`.
+When `X` is a commutative group, `Γ` is finite and `k` is an algebraically closed field, the
+characters of the algebra of invariants are the affine orbits of `c` on `X →* kˣ`.
 
 ## Main definitions
 
@@ -43,18 +43,20 @@ invariants are the affine orbits of `c` on `X →* kˣ`.
 * `TauCeti.CrossedCocycle.monoidAlgebraInvariants`: its algebra of invariants.
 * `TauCeti.CrossedCocycle.monoidAlgebraInvariantsEquivOfEqSMul`: the isomorphism from the invariants
   for `c' = a • c` to those for `c`, the restriction of `MonoidAlgebra.charTwist a`.
-* `TauCeti.CrossedCocycle.affineOrbitsEquivAlgHom`: over an algebraically closed field and for
-  finite `Γ`, the affine orbits are the characters of the algebra of invariants.
-* `TauCeti.CrossedCocycle.algHomEquivAffineOrbitsOfEqSMul`: for `c' = a • c`, the parameter of a
-  character of the algebra of invariants for `c'`, an affine orbit for `c`.
+* `TauCeti.CrossedCocycle.affineOrbitsEquivAlgHom`: for a commutative group `X`, finite `Γ`
+  and an algebraically closed field, the affine orbits are the characters of the algebra of
+  invariants.
+* `TauCeti.CrossedCocycle.algHomEquivAffineOrbitsOfEqSMul`: under the same hypotheses and for
+  `c' = a • c`, the parameter of a character of the algebra of invariants for `c'`, an affine orbit
+  for `c`.
 
 ## Main results
 
 * `TauCeti.CrossedCocycle.mem_monoidAlgebraInvariants_iff_coeff`: the invariants in terms of
   coefficients.
 * `TauCeti.CrossedCocycle.point_affineAction`: compatibility with evaluation.
-* `TauCeti.CrossedCocycle.evalAffineOrbit_injective`: for finite `Γ` and values in an integral
-  domain, the invariants separate the affine orbits.
+* `TauCeti.CrossedCocycle.evalAffineOrbit_injective`: for commutative `X`, finite `Γ` and values in
+  an integral domain, the invariants separate the affine orbits.
 
 The semilinear analogue, for the action of a Galois group on the coefficients as well, is
 `TauCeti.GaloisDescent.groupAlgebraTwistedAction`.
@@ -249,8 +251,8 @@ end CommSemiring
 
 variable [Finite Γ]
 
-/-- **Invariant functions separate the affine orbits** of a finite group, for values in an integral
-domain. -/
+/-- **Invariant functions separate the affine orbits** of a finite group on the characters of a
+commutative monoid `X`, for values in an integral domain. -/
 theorem evalAffineOrbit_injective [CommMonoid X] [CommRing k] [IsDomain k] {α : Γ →* MulAut X}
     (c : CrossedCocycle (α.dualAction kˣ)) : Function.Injective c.evalAffineOrbit := by
   intro O O' h
@@ -274,8 +276,8 @@ theorem evalAffineOrbit_injective [CommMonoid X] [CommRing k] [IsDomain k] {α :
 variable [CommGroup X] [Field k] [IsAlgClosed k] {α : Γ →* MulAut X}
   (c : CrossedCocycle (α.dualAction kˣ))
 
-/-- Over an algebraically closed field, every character of the algebra of invariants of a finite
-group is evaluation at exactly one affine orbit. -/
+/-- For a finite group `Γ`, a commutative group `X` and an algebraically closed field `k`, every
+character of the algebra of invariants is evaluation at exactly one affine orbit. -/
 theorem evalAffineOrbit_bijective : Function.Bijective c.evalAffineOrbit := by
   refine ⟨c.evalAffineOrbit_injective, fun ψ ↦ ?_⟩
   have : Finite c.monoidAlgebraAction.range := Set.finite_range _
@@ -288,10 +290,10 @@ theorem evalAffineOrbit_bijective : Function.Bijective c.evalAffineOrbit := by
       exact bot_le)
   refine ⟨Quotient.mk'' (pointEquiv χ), AlgHom.ext fun f ↦ ?_⟩
   rw [evalAffineOrbit_mk, ← pointEquiv_symm_apply, Equiv.symm_apply_apply]
-  exact DFunLike.congr_fun hχ f
+  simpa using DFunLike.congr_fun hχ f
 
 /-- **The affine orbits of points are the characters of the algebra of invariants**, for a finite
-group and an algebraically closed field. -/
+group `Γ`, a commutative group `X` and an algebraically closed field `k`. -/
 noncomputable def affineOrbitsEquivAlgHom :
     c.AffineOrbits ≃ (c.monoidAlgebraInvariants →ₐ[k] k) :=
   .ofBijective c.evalAffineOrbit c.evalAffineOrbit_bijective

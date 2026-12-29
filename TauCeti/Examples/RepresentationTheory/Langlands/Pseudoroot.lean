@@ -51,13 +51,17 @@ noncomputable abbrev s : (diagonalRootDatum.{0} 2).weylGroup :=
   weylGroup.ofIdx _ (diagonalSimpleRootIndex 1 0)
 
 theorem weylCoweightAction_s_x₁ : (diagonalRootDatum.{0} 2).weylCoweightAction s x₁ = x₂ := by
-  refine (weylCoweightAction_ofIdx _ _ _).trans (congrArg _ (funext fun a ↦ ?_))
+  rw [weylCoweightAction_ofIdx, x₂]
+  congr 1
+  ext a
   rw [diagonalRootDatum_coreflection_apply]
   obtain ⟨a⟩ := a
   fin_cases a <;> simp [x₁]
 
 theorem weylCoweightAction_s_x₂ : (diagonalRootDatum.{0} 2).weylCoweightAction s x₂ = x₁ := by
-  refine (weylCoweightAction_ofIdx _ _ _).trans (congrArg _ (funext fun a ↦ ?_))
+  rw [weylCoweightAction_ofIdx, x₁]
+  congr 1
+  ext a
   rw [diagonalRootDatum_coreflection_apply]
   obtain ⟨a⟩ := a
   fin_cases a <;> simp [x₂]
