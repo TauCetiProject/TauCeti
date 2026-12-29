@@ -248,30 +248,22 @@ end Surjective
 
 namespace SobolevGaugeGroup
 
-/-- A compact manifold has a smooth Riemannian metric, and its first integral homology is finitely
-generated: a statement which mentions neither holds if it holds in the presence of both. -/
-private theorem of_metric {p : Prop}
-    (h : ∀ [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-      [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-        (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-      [AddGroup.FG (((singularChains ℤ).obj (.of M)).homology 1)], p) : p := by
-  have : AddGroup.FG (((singularChains ℤ).obj (.of M)).homology 1) :=
-    addGroup_fg_singularHomology_of_isManifold 𝓘(ℝ, CoordinateSpace n) 1
-  obtain ⟨g⟩ := nonempty_contMDiffRiemannianMetric (IB := I₀) (n := ⊤) (F := CoordinateSpace n)
-    (E := fun x : M ↦ TangentSpace I₀ x)
-  let : RiemannianBundle (fun x : M ↦ TangentSpace I₀ x) := ⟨g.toRiemannianMetric⟩
-  exact h
-
 variable [PathConnectedSpace M]
 
 /-- **The logarithmic derivative is proper.** -/
 theorem isProperMap_logDeriv : IsProperMap (logDeriv (A := A) (s := s) B) :=
-  of_metric (M := M) (n := n) isProperMap_toAdd_logDeriv_aux
+  have : AddGroup.FG (((singularChains ℤ).obj (.of M)).homology 1) :=
+    addGroup_fg_singularHomology_of_isManifold 𝓘(ℝ, CoordinateSpace n) 1
+  of_forall_riemannianBundle (I := I₀) (M := M) fun {_ _} ↦ isProperMap_toAdd_logDeriv_aux
 
 /-- **The kernel of the logarithmic derivative** consists of the constant gauge transformations. -/
 theorem logDeriv_eq_one_iff {g : SobolevGaugeGroup A s} :
     logDeriv B g = 1 ↔ ∃ z : Circle, g = ofSmooth A s (ContMDiffMap.const z) := by
-  refine ⟨fun hg ↦ of_metric (M := M) (n := n) (exists_eq_ofSmooth_const_aux hg), ?_⟩
+  refine ⟨fun hg ↦ ?_, ?_⟩
+  · have : AddGroup.FG (((singularChains ℤ).obj (.of M)).homology 1) :=
+      addGroup_fg_singularHomology_of_isManifold 𝓘(ℝ, CoordinateSpace n) 1
+    exact of_forall_riemannianBundle (I := I₀) (M := M) fun {_ _} ↦
+      exists_eq_ofSmooth_const_aux hg
   rintro ⟨z, rfl⟩
   rw [logDeriv_ofSmooth, sobolevCircleLogDeriv_def, ContMDiffMap.circleLogDeriv_const, map_zero,
     map_zero, ofAdd_zero]

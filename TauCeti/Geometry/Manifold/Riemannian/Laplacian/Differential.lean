@@ -141,6 +141,32 @@ theorem sobolevCovariantDerivativeCLM_smoothToSobolev_const (h : t + 1 ≤ r) (c
   rw [smoothToSobolev_apply, sobolevCovariantDerivativeCLM_ofContMDiffSection,
     smoothCovariantDerivative_trivialEquiv_symm_const, map_zero]
 
+/-- **Constant functions are the functions with `df = 0`** on a connected manifold: the kernel of
+`d : H^r → H^t(T*M)` is the line of constant functions. -/
+theorem ker_sobolevCovariantDerivativeCLM_trivial [PreconnectedSpace M] (h : t + 1 ≤ r) :
+    (dₛ A B h).ker = ℝ ∙ smoothToSobolev A r (ContMDiffMap.const 1) := by
+  refine le_antisymm ?_ ((Submodule.span_singleton_le_iff_mem _ _).2
+    (sobolevCovariantDerivativeCLM_smoothToSobolev_const A B h 1))
+  rw [ker_sobolevCovariantDerivativeCLM]
+  rintro _ ⟨σ, hσ, rfl⟩
+  rw [Submodule.mem_span_singleton]
+  obtain _ | ⟨⟨x₀⟩⟩ := isEmpty_or_nonempty M
+  · refine ⟨0, ?_⟩
+    rw [zero_smul]
+    exact ((congrArg _ (ContMDiffSection.ext isEmptyElim)).trans
+      (map_zero (A.ofContMDiffSection r))).symm
+  · refine ⟨σ x₀, ?_⟩
+    rw [← smoothToSobolev_const, smoothToSobolev_apply]
+    -- A smooth function with zero derivative on a preconnected manifold is constant.
+    refine congrArg _ (ContMDiffSection.ext fun x ↦ ?_)
+    rw [ContMDiffSection.trivialEquiv_symm_apply, ContMDiffMap.const_apply]
+    have hσd : MDifferentiable I₀ 𝓘(ℝ) fun y ↦ (σ y : ℝ) := by
+      simpa only [ContMDiffSection.coe_trivialEquiv] using
+        (ContMDiffSection.trivialEquiv σ).contMDiff.mdifferentiable (by simp)
+    refine hσd.apply_eq_of_mfderiv_eq_zero (fun z ↦ ?_) x₀ x
+    rw [← mvfderiv_eq_zero_iff]
+    simpa using congrArg (fun τ ↦ τ z) (LinearMap.mem_ker.1 hσ)
+
 section Metric
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
@@ -172,18 +198,6 @@ theorem ker_sobolevLaplacian [PreconnectedSpace M] (h : t + 2 ≤ r) :
       sobolevLaplacian_ofContMDiffSection, smoothRoughLaplacian_eq_smoothFormalAdjoint_comp,
       LinearMap.comp_apply, smoothCovariantDerivative_trivialEquiv_symm_const, map_zero, map_zero]
 
-/-- For a Riemannian metric, the kernel of the differential is that of the Laplacian. -/
-private theorem ker_sobolevCovariantDerivativeCLM_trivial_aux [PreconnectedSpace M]
-    (h : t + 1 ≤ r) :
-    (dₛ A B h).ker = ℝ ∙ smoothToSobolev A r (ContMDiffMap.const 1) := by
-  refine le_antisymm (fun f hf ↦ ?_) ((Submodule.span_singleton_le_iff_mem _ _).2 ?_)
-  · have hf' : dₛ A B h f = 0 := hf
-    rw [← ker_sobolevLaplacian A (t := t - 1) (by linarith), LinearMap.mem_ker,
-      ContinuousLinearMap.coe_coe,
-      ← sobolevFormalAdjointCLM_sobolevCovariantDerivativeCLM (B := B) (sub_add_cancel t 1).le h,
-      hf', map_zero]
-  · exact sobolevCovariantDerivativeCLM_smoothToSobolev_const A B h 1
-
 /-- **The functions of mean zero and the constants are complementary** on a connected manifold:
 `H^r = H^r_0 ⊕ ker d`, where `H^r_0` consists of the functions of mean zero, and the kernel of
 `d : H^r → H^t(T*M)` of the constant functions
@@ -191,7 +205,7 @@ private theorem ker_sobolevCovariantDerivativeCLM_trivial_aux [PreconnectedSpace
 theorem isTopCompl_ker_sobolevIntegralL_ker_sobolevCovariantDerivativeCLM_trivial
     [PreconnectedSpace M] (h : t + 1 ≤ r) :
     (A.sobolevIntegralL r).ker.IsTopCompl (dₛ A B h).ker := by
-  rw [ker_sobolevCovariantDerivativeCLM_trivial_aux A B h,
+  rw [ker_sobolevCovariantDerivativeCLM_trivial A B h,
     ← ker_sobolevLaplacian A (t := r - 2) (by linarith)]
   exact (isTopCompl_ker_sobolevLaplacian_ker_sobolevIntegralL _).symm
 
@@ -273,30 +287,13 @@ private theorem exists_smoothToSobolev_eq_of_sobolevCovariantDerivativeCLM_eq_au
 
 end Metric
 
-/-- A compact manifold carries a smooth Riemannian metric: a statement which does not mention one
-holds if it holds in the presence of one. -/
-private theorem of_riemannianBundle {p : Prop}
-    (h : ∀ [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-      [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-        (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)], p) : p := by
-  obtain ⟨g⟩ := nonempty_contMDiffRiemannianMetric (IB := I₀) (n := ⊤) (F := CoordinateSpace n)
-    (E := fun x : M ↦ TangentSpace I₀ x)
-  let : RiemannianBundle (fun x : M ↦ TangentSpace I₀ x) := ⟨g.toRiemannianMetric⟩
-  exact h
-
-/-- **Constant functions are the functions with `df = 0`** on a connected manifold: the kernel of
-`d : H^r → H^t(T*M)` is the line of constant functions. -/
-theorem ker_sobolevCovariantDerivativeCLM_trivial [PreconnectedSpace M] (h : t + 1 ≤ r) :
-    (dₛ A B h).ker = ℝ ∙ smoothToSobolev A r (ContMDiffMap.const 1) :=
-  of_riemannianBundle (n := n) (M := M) (ker_sobolevCovariantDerivativeCLM_trivial_aux A B h)
-
 /-- **Regularity of primitives.** A function of class `H^r` whose differential is a smooth one-form
 is smooth. -/
 theorem exists_smoothToSobolev_eq_of_sobolevCovariantDerivativeCLM_eq (h : t + 1 ≤ r)
     {η : Cₛ^∞⟮I₀; CoordinateSpace n →L[ℝ] ℝ, fun x : M ↦ TangentSpace I₀ x →L[ℝ] Trivial M ℝ x⟯}
     {f : A.sobolevSpace r} (hf : dₛ A B h f = B.ofContMDiffSection t η) :
     ∃ g : C^∞⟮I₀, M; ℝ⟯, smoothToSobolev A r g = f :=
-  of_riemannianBundle (n := n) (M := M)
-    (exists_smoothToSobolev_eq_of_sobolevCovariantDerivativeCLM_eq_aux A B h hf)
+  of_forall_riemannianBundle (I := I₀) (M := M) fun {_ _} ↦
+    exists_smoothToSobolev_eq_of_sobolevCovariantDerivativeCLM_eq_aux A B h hf
 
 end TauCeti.Manifold
