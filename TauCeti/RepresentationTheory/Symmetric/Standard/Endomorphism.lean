@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Symmetric.Standard
+import TauCeti.RepresentationTheory.Augmentation.Endomorphism
 
 /-!
 # Endomorphisms of the standard representation of the symmetric group
@@ -16,11 +17,9 @@ The label type `α` need not be finite, and the representation need not be irred
 particular this works for `S₃` in characteristic `3`, when the standard representation contains
 the invariant line.
 
-Fix a label `x`. The stabilizer of `x` permutes the differences `δᵢ - δₓ` for `i ≠ x`
-transitively. These form a basis by `Module.Basis.sumCoordsKerBasis`. For an equivariant `f`
-and the `x`-coordinate `c`, the composite `c ∘ f` is therefore constant on this basis. Since `c`
-is `-1` there, `c ∘ f = a • c` for some `a`. Swapping `x` with any other label gives the same
-scalar at every coordinate.
+This is the full permutation group case of
+`Representation.IntertwiningMap.exists_eq_smul_id_augmentationSubrepresentation`: the action
+of `Equiv.Perm α` is transitive on ordered pairs of distinct labels.
 
 With at least two labels, the scalar is unique: `TauCeti.endAlgEquivStandardRepresentation`
 identifies `k` with the endomorphism algebra, and
@@ -31,7 +30,7 @@ primitive cube root of unity. With at most one label the standard representation
 
 public section
 
-open MonoidAlgebra Representation
+open Representation
 
 namespace TauCeti
 
@@ -42,36 +41,10 @@ the representation is zero. -/
 theorem _root_.Representation.IntertwiningMap.exists_eq_smul_id_standardRepresentation
     (f : IntertwiningMap (standardRepresentation k α) (standardRepresentation k α)) :
     ∃ a : k, f = a • IntertwiningMap.id _ := by
-  classical
-  rcases isEmpty_or_nonempty α with hα | ⟨⟨x⟩⟩
-  · refine ⟨0, IntertwiningMap.ext (LinearMap.ext fun _ ↦ Subtype.ext ?_)⟩
-    ext i
-    exact hα.elim i
-  let b := ((MonoidAlgebra.basis α k).sumCoordsKerBasis x).map
-    (LinearEquiv.ofEq _ _ (toSubmodule_augmentationSubrepresentation k (Equiv.Perm α) α).symm)
-  rcases isEmpty_or_nonempty {i : α // i ≠ x} with h | ⟨⟨y⟩⟩
-  · exact ⟨0, IntertwiningMap.ext (b.ext fun i ↦ h.elim i)⟩
-  have hb (i : {i : α // i ≠ x}) :
-      (b i : MonoidAlgebra k α) = single i.val 1 - single x 1 := by
-    simp [b]
-  let c := (MonoidAlgebra.basis α k).coord x ∘ₗ
-    (augmentationSubrepresentation k (Equiv.Perm α) α).toSubmodule.subtype
-  let a := -(c (f (b y)))
-  -- Compute the `x`-coordinate on the whole basis by swapping `y` with `i`.
-  have hc : c ∘ₗ f.toLinearMap = a • c := by
-    refine b.ext fun i ↦ ?_
-    have hx : Equiv.swap y.val i.val x = x :=
-      Equiv.swap_apply_of_ne_of_ne y.property.symm i.property.symm
-    have hs : standardRepresentation k α (Equiv.swap y.val i.val) (b y) = b i := by
-      apply Subtype.ext
-      simp [hb, Equiv.Perm.smul_def, hx]
-    have hi := IntertwiningMap.isIntertwining _ _ f (Equiv.swap y.val i.val) (b y)
-    rw [hs] at hi
-    simp [c, a, Module.Basis.coord_apply, hi, hb, Equiv.Perm.smul_def, hx, i.property]
-  refine ⟨a, IntertwiningMap.ext (LinearMap.ext fun v ↦ Subtype.ext ?_)⟩
-  ext z
-  simpa [c, Module.Basis.coord_apply, f.isIntertwining, Equiv.Perm.smul_def] using
-    LinearMap.congr_fun hc (standardRepresentation k α (Equiv.swap x z) v)
+  have := Equiv.Perm.isMultiplyPretransitive α 2
+  revert f
+  rw [← toRepresentation_augmentationSubrepresentation]
+  exact fun f ↦ f.exists_eq_smul_id_augmentationSubrepresentation
 
 variable [Nontrivial α]
 
