@@ -120,13 +120,11 @@ theorem exists_finite_preZeroHypercover_le_of_mem_smallEtaleTopology
       E.sieve₀ ∈ smallEtaleTopology S U ∧ E.sieve₀ ≤ R := by
   classical
   choose V f y hV hf hy using (mem_smallEtaleTopology_iff_isAffine R).mp hR
-  have hcover : Set.univ ⊆ ⋃ x, Set.range (f x).left :=
-    fun x _ ↦ Set.mem_iUnion.mpr ⟨x, y x, hy x⟩
-  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover
-    (fun x ↦ Set.range (f x).left) (fun x ↦ (f x).left.isOpenMap.isOpen_range) hcover
+  obtain ⟨t, ht⟩ := finite_cover_nhds (U := fun x ↦ Set.range (f x).left)
+    (fun x ↦ (f x).left.isOpenMap.isOpen_range.mem_nhds ⟨y x, hy x⟩)
   let E : PreZeroHypercover.{u} U := { I₀ := t, X := fun i ↦ V i, f := fun i ↦ f i }
-  have hsurj : ⋃ (i : t), Set.range (f i).left = Set.univ :=
-    Set.eq_univ_of_univ_subset (by simpa only [Set.iUnion_subtype] using ht)
+  have hsurj : ⋃ (i : t), Set.range (f i).left = Set.univ := by
+    simpa only [Set.iUnion_subtype] using ht
   exact ⟨E, inferInstanceAs (Finite t), fun i ↦ hV i,
     (ofArrows_mem_smallEtaleTopology_iff E.f).mpr hsurj,
     Sieve.ofArrows_le_iff.mpr fun i ↦ hf i⟩

@@ -51,16 +51,11 @@ theorem preservesColimitsOfShape_smallEtaleHigherDirectImage {X Y : Scheme.{u}}
     intro V
     let U := G.obj V.unop
     have : IsAffine U.left := inferInstanceAs (IsAffine (Spec V.unop.left.unop))
-    let p : (f.smallEtaleBaseChange.obj U).left ⟶ U.left := pullback.fst U.hom f
-    have hp := (f.isPullback_smallEtaleBaseChange_obj U).flip
-    have : QuasiCompact p :=
-      quasiCompact_isStableUnderBaseChange.of_isPullback hp ‹QuasiCompact f›
-    have : QuasiSeparated p :=
-      quasiSeparated_isStableUnderBaseChange.of_isPullback hp ‹QuasiSeparated f›
+    let g : U.left ⟶ Y := U.hom
     have : CompactSpace (f.smallEtaleBaseChange.obj U).left :=
-      QuasiCompact.compactSpace_of_compactSpace p
+      inferInstanceAs (CompactSpace ↥(pullback g f))
     have : QuasiSeparatedSpace (f.smallEtaleBaseChange.obj U).left :=
-      quasiSeparatedSpace_of_quasiSeparated p
+      quasiSeparatedSpace_of_quasiSeparated (X := pullback g f) (pullback.fst g f)
     exact Etale.preservesColimitsOfShape_cohomologyPresheafFunctor_comp_evaluation
       (f.smallEtaleBaseChange.obj U) n I
   have hcomp : PreservesColimitsOfShape I ((H ⋙ P) ⋙ presheafToSheaf Jₐ A) :=

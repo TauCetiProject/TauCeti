@@ -9,10 +9,9 @@ public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.FilteredColimit
 
-import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
+import TauCeti.AlgebraicGeometry.Sites.Etale.Affine.Product
 import TauCeti.AlgebraicGeometry.Sites.Etale.Over.Basic
 import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
-import TauCeti.CategoryTheory.Limits.Shapes.WidePullback.Basic
 
 /-!
 # Filtered colimits in small étale cohomology
@@ -29,7 +28,6 @@ See the Stacks Project, Lemma 21.16.1 (Tag 0739) and Section 59.51 (Tag 03Q4).
 public section
 
 open CategoryTheory CategoryTheory.Limits Opposite TauCeti.CategoryTheory
-open TauCeti.CategoryTheory.Limits
 
 namespace AlgebraicGeometry.Scheme.Etale
 
@@ -37,43 +35,9 @@ universe w w' u
 
 variable {S : Scheme.{u}}
 
-private theorem qcqs_widePullback {U : S.Etale} [CompactSpace U.left]
-    [QuasiSeparatedSpace U.left] {ι : Type} [Finite ι] {V : ι → S.Etale}
-    (f : ∀ i, V i ⟶ U) (hV : ∀ i, IsAffine (V i).left)
-    [HasWidePullback U V f] :
-    CompactSpace (widePullback U V f).left ∧ QuasiSeparatedSpace (widePullback U V f).left := by
-  let L := Etale.forget S ⋙ CategoryTheory.Over.forget S
-  let Q : MorphismProperty Scheme.{u} := @QuasiCompact ⊓ @QuasiSeparated
-  have : Q.IsMultiplicative := MorphismProperty.IsMultiplicative.inf
-  have : Q.IsStableUnderBaseChange := MorphismProperty.IsStableUnderBaseChange.inf
-  let P := Q.inverseImage L
-  have : P.IsMultiplicative := inferInstanceAs (Q.inverseImage L).IsMultiplicative
-  have : P.IsStableUnderBaseChange :=
-    ⟨fun sq hg ↦ Q.of_isPullback (sq.map L) hg⟩
-  let e : PEmpty ↪ ι := ⟨PEmpty.elim, fun x ↦ x.elim⟩
-  let b := WidePullback.base (fun i ↦ f (e i))
-  have hb : IsIso b := by
-    refine ⟨WidePullback.lift (𝟙 U) (fun i ↦ i.elim) (fun i ↦ i.elim), ?_, ?_⟩
-    · apply WidePullback.hom_ext
-      · intro i
-        exact i.elim
-      · simp [b]
-    · simp [b]
-  have hP : P (WidePullback.base f) := by
-    rw [← widePullbackMapOfFun_base f e]
-    refine P.comp_mem _ _ (widePullbackMapOfFun_mem_of_injective P f e fun i _ ↦ ?_)
-      (P.of_isIso b)
-    have : IsAffine (V i).left := hV i
-    exact ⟨inferInstanceAs (QuasiCompact (f i).left),
-      (quasiSeparated_iff_quasiSeparatedSpace (f i).left).mpr inferInstance⟩
-  have : QuasiCompact (WidePullback.base f).left := hP.1
-  have : QuasiSeparated (WidePullback.base f).left := hP.2
-  exact ⟨QuasiCompact.compactSpace_of_compactSpace (WidePullback.base f).left,
-    quasiSeparatedSpace_of_quasiSeparated (WidePullback.base f).left⟩
-
 /-- The quasi-compact quasi-separated objects and their finite affine-source
 covers give a finite Čech basis for small étale cohomology. -/
-private theorem isFiniteCechBasis (S : Scheme.{u}) :
+theorem isFiniteCechBasis (S : Scheme.{u}) :
     IsFiniteCechBasis (smallEtaleTopology S)
       (fun (U : S.Etale) ↦ CompactSpace U.left ∧ QuasiSeparatedSpace U.left)
       (fun U ↦ {E | Finite E.I₀ ∧ (∀ i, IsAffine (E.X i).left) ∧
