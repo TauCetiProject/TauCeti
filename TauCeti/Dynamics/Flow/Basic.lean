@@ -88,6 +88,9 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
   compact set sufficiently long after time `s` is in the backward-invariant set at time `s`.
 * `Flow.tendsto_abs_atTop_of_forall_apply_ne`: times between points converging to two points that
   no time joins tend to infinity in absolute value.
+* `Flow.tendsto_apply_add_of_tendsto`, `Flow.tendsto_apply_of_tendsto_sub`: if `ϕ (a n) (x n)`
+  converges, so do the points at the times `e + a n`, and at times whose differences with `a n`
+  converge.
 * `Flow.homotopic_of_eq_apply`: maps sending each point to two times of its flow line are homotopic.
 * `Flow.homotopic_id`: each time map of a flow of `ℝ` is homotopic to the identity.
 * `Flow.homotopic_id_restrict`: on a forward invariant set, each forward time map is homotopic to
@@ -537,6 +540,13 @@ theorem tendsto_abs_atTop_of_forall_apply_ne [T2Space α] (ϕ : Flow ℝ α) {y�
     ((Filter.not_eventually.1 hK).mono fun n hn ↦ ⟨t n, abs_le.1 (not_le.1 hn).le, rfl⟩)
     (hy.prodMk_nhds hz)
   exact h s hs
+
+/-- **Convergence after a fixed time.** If `ϕ (a n) (x n) → u`, then `ϕ (e + a n) (x n) → ϕ e u` for
+every time `e`. -/
+theorem tendsto_apply_add_of_tendsto [AddMonoid τ] (ϕ : Flow τ α) {ι : Type*} {l : Filter ι}
+    {x : ι → α} {a : ι → τ} {u : α} (hu : Filter.Tendsto (fun n ↦ ϕ (a n) (x n)) l (nhds u))
+    (e : τ) : Filter.Tendsto (fun n ↦ ϕ (e + a n) (x n)) l (nhds (ϕ e u)) :=
+  (((ϕ.continuous_toFun e).tendsto u).comp hu).congr fun _ ↦ (ϕ.map_add _ _ _).symm
 
 /-- **Convergence along shifted times.** If `ϕ (a n) (x n) → u` and the differences `c n - a n` of
 the times converge to `e`, then `ϕ (c n) (x n) → ϕ e u`. -/
