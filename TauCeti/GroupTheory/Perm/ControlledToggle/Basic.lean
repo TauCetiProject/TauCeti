@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 public import Mathlib.Algebra.Field.ZMod
 public import TauCeti.GroupTheory.Perm.ActsWithin
 import Mathlib.Tactic.Ring
+import TauCeti.Data.ZMod.Two
 
 /-!
 # Toggles of a bit controlled by the other bits
@@ -37,6 +38,8 @@ and the Toffoli gate of reversible circuits.
 * `TauCeti.controlledNot_subtype_apply_self`, `TauCeti.actsWithin_controlledNot_subtype`,
   `TauCeti.controlledNot_subtype_mem_toffoliGates`: the action of a `Cᵏ`-NOT, the positions it acts
   within, and the case `k = 2`, for controls given as a finite set of positions in `W`.
+* `TauCeti.controlledNot_univ`: the `Cᵏ`-NOT controlled by all other positions is a transposition.
+* `TauCeti.sign_controlledNot`: a `Cᵏ`-NOT is odd exactly when every other position is a control.
 
 ## References
 
@@ -224,6 +227,45 @@ theorem actsWithin_controlledNot_subtype (S : Finset W) :
   exact Finset.mem_subtype.1 hv
 
 end ControlledNot
+
+section Fintype
+
+variable [Fintype W]
+
+/-- The `Cᵏ`-NOT of `u` controlled by all other positions exchanges the string of ones with the
+string whose only `0` is at `u`. -/
+theorem controlledNot_univ (u : W) :
+    controlledNot u Finset.univ = swap (1 : W → ZMod 2) (update 1 u 0) := by
+  ext1 x
+  by_cases hx : ∀ v ≠ u, x v = 1
+  · -- `x` is one of the two strings that are `1` off `u`.
+    rw [controlledNot_apply_of_forall_eq_one fun v _ ↦ hx v v.property]
+    obtain h | h := (ZMod.eq_zero_or_eq_one (x u)).symm
+    · obtain rfl : x = 1 := funext fun v ↦ (eq_or_ne v u).elim (fun hv ↦ hv ▸ h) (hx v)
+      rw [swap_apply_left, Pi.one_apply, CharTwo.add_self_eq_zero]
+    · obtain rfl : x = update (1 : W → ZMod 2) u 0 := funext fun v ↦ by
+        obtain rfl | hv := eq_or_ne v u
+        · simpa using h
+        · simpa [hv] using hx v hv
+      simp
+  · push Not at hx
+    obtain ⟨v, hv, hxv⟩ := hx
+    rw [swap_apply_of_ne_of_ne (fun h ↦ hxv (by simp [h])) (fun h ↦ hxv (by simp [h, hv]))]
+    exact controlledNot_apply_of_eq_zero (v := ⟨v, hv⟩) (Finset.mem_univ _)
+      (not_not.1 (mt ZMod.ne_zero_iff_eq_one.1 hxv))
+
+/-- A `Cᵏ`-NOT is an odd permutation exactly when every position other than its target is a
+control. -/
+theorem sign_controlledNot (u : W) (C : Finset {v // v ≠ u}) :
+    Perm.sign (controlledNot u C) = if C = Finset.univ then -1 else 1 := by
+  split_ifs with hC
+  · rw [hC, controlledNot_univ, Perm.sign_swap]
+    exact fun h ↦ by simpa using congrFun h u
+  · obtain ⟨b, hb⟩ := not_forall.1 (mt Finset.eq_univ_iff_forall.2 hC)
+    refine (actsWithin_controlledNot u C).sign_eq_one (by simp [ZMod.card]) ?_
+    exact (Set.ne_univ_iff_exists_notMem _).2 ⟨b, by simp [b.property, hb]⟩
+
+end Fintype
 
 variable (W) in
 /-- The Toffoli gates on the positions `W`: the `C²`-NOT gates, for every target and every pair of

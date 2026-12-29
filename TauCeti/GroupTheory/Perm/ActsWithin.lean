@@ -172,8 +172,8 @@ theorem ActsWithin.sign_eq_one [Fintype W] [DecidableEq W] [Fintype α] [Decidab
     simpa [e, permCongr_apply] using hg.apply_of_notMem (e.symm v) hu
   have hconst (a b : α) : τ a = τ b := by
     ext z ⟨v, hv⟩
-    have h (c : α) : τ c z ⟨v, hv⟩ = g (e.symm (c, z)) v :=
-      congr(($hτ (c, z)).2 ⟨v, hv⟩)
+    have h (c : α) : τ c z ⟨v, hv⟩ = g (e.symm (c, z)) v := by
+      simpa [e, permCongr_apply] using congr(($hτ (c, z)).2 ⟨v, hv⟩)
     rw [h, h]
     by_cases hvI : v ∈ I
     · refine hg.apply_eq_apply (fun w hw ↦ ?_) hvI
