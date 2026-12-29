@@ -10,6 +10,7 @@ public import TauCeti.Topology.ContinuousMap.MvPolynomial
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.Analysis.MomentProblem.SupportFromMoments
 import TauCeti.Analysis.Normed.Group.Pi
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 
 /-!
 # Haviland's theorem
@@ -178,10 +179,8 @@ theorem exists_measure_of_isAdapted [Countable ι]
     obtain ⟨p, rfl⟩ := res.surjective_rangeRestrict f
     rw [hL']
     exact hL _ p.property fun x hx ↦ by simpa [hres] using hf ⟨x, hx⟩
-  have hK : MeasurableSet K := by
-    obtain ⟨S, hS, hUnion⟩ :=
-      (isSigmaCompact_iff_sigmaCompactSpace (s := K)).mpr inferInstance
-    exact hUnion ▸ MeasurableSet.iUnion fun n ↦ (hS n).measurableSet
+  have hK : MeasurableSet K :=
+    (isSigmaCompact_iff_sigmaCompactSpace.mpr inferInstance).measurableSet
   have he := MeasurableEmbedding.subtypeVal hK
   refine ⟨μ.map (↑), by simp [he.map_apply], fun p hp ↦ ?_⟩
   obtain ⟨hi, hint⟩ := hμ (res.rangeRestrict ⟨p, hp⟩)
