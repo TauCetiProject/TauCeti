@@ -9,7 +9,10 @@ public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Defs
 public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
+import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import Mathlib.Algebra.MvPolynomial.Funext
+import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 import TauCeti.RingTheory.MvPolynomial.Line.Restriction
 
 /-!
@@ -265,39 +268,46 @@ theorem line_subset_zeroLocus_mul_iff (P Q : MvPolynomial σ K) (p v : σ → K)
         (AffineSubspace.mk' p (K ∙ v) : Set (σ → K)) ⊆ zeroLocus K (Ideal.span {Q}) := by
   simp only [line_subset_zeroLocus_iff, map_mul, mul_eq_zero]
 
-/-- Over an infinite field, a polynomial `L` of total degree at most one divides `P` exactly when
-`P` vanishes on the zero set of `L`. For `L` of total degree one this zero set is a hyperplane. -/
-theorem zeroLocus_span_singleton_subset_iff_dvd [Finite σ] {L : MvPolynomial σ K}
-    (hL : L.totalDegree ≤ 1) (P : MvPolynomial σ K) :
-    zeroLocus K (Ideal.span {L}) ⊆ zeroLocus K (Ideal.span {P}) ↔ L ∣ P := by
-  classical
-  have := Fintype.ofFinite σ
-  refine ⟨fun h ↦ ?_, fun h ↦ zeroLocus_anti_mono (Ideal.span_singleton_le_span_singleton.2 h)⟩
-  obtain ⟨ℓ, rfl⟩ := AffineMap.exists_toMvPolynomial_eq_of_totalDegree_le_one hL
-  by_cases hv : ∃ v, ℓ.linear v = 1
-  · obtain ⟨v, hv⟩ := hv
+/-- The case of finitely many variables of the forward direction of
+`MvPolynomial.zeroLocus_span_singleton_subset_iff_dvd`, for `L` written as an affine functional. -/
+private theorem toMvPolynomial_dvd_of_forall_eval_eq_zero [Fintype σ] [DecidableEq σ]
+    (ℓ : (σ → K) →ᵃ[K] K) {P : MvPolynomial σ K} (h : ∀ x, ℓ x = 0 → eval x P = 0) :
+    ℓ.toMvPolynomial ∣ P := by
+  by_cases hlin : ℓ.linear = 0
+  · -- If `ℓ` is constant, then its polynomial is a unit or `0`.
+    have hℓ (x : σ → K) : ℓ x = ℓ 0 := by simp [ℓ.apply_eq_linear_add_apply_zero x, hlin]
+    have hC : ℓ.toMvPolynomial = C (ℓ 0) := by simp [AffineMap.toMvPolynomial_eq_sum, hlin]
+    rcases eq_or_ne (ℓ 0) 0 with h0 | h0
+    · rw [hC, h0, C_0, zero_dvd_iff]
+      exact MvPolynomial.funext fun x ↦ by simpa using h x ((hℓ x).trans h0)
+    · rw [hC]
+      exact ((Ne.isUnit h0).map C).dvd
+  · obtain ⟨v, hv⟩ := LinearMap.surjective hlin 1
     -- The projection `g x = x - ℓ x • v` onto the hyperplane `ℓ = 0` along `v` kills `P`.
     let g : (σ → K) →ᵃ[K] (σ → K) :=
       AffineMap.id K (σ → K) - (LinearMap.toSpanSingleton K (σ → K) v).toAffineMap.comp ℓ
     have hg (x : σ → K) : g x = x - ℓ x • v := by simp [g]
     have hP : g.compMvPolynomial P = 0 := MvPolynomial.funext fun x ↦ by
       have hgx : ℓ (g x) = 0 := by
-        have := ℓ.linear_apply_vsub (g x) x
-        rw [hg] at this ⊢
-        simp only [vsub_eq_sub, sub_sub_cancel_left, map_neg, map_smul, hv, smul_eq_mul,
-          mul_one] at this
-        linear_combination -this
-      simpa [zeroLocus_span, hgx] using @h (g x)
+        rw [hg, sub_eq_add_neg, ← neg_smul, ℓ.map_add_smul, hv, smul_eq_mul, mul_one,
+          add_neg_cancel]
+      simpa using h (g x) hgx
     simpa [hP] using AffineMap.toMvPolynomial_dvd_sub_compMvPolynomial ℓ v hg P
-  · -- Otherwise `ℓ` is constant, and `L` is a unit or `0`.
-    have hlin : ℓ.linear = 0 := LinearMap.ext fun w ↦ by
-      by_contra hw
-      exact hv ⟨(ℓ.linear w)⁻¹ • w, by rw [map_smul, smul_eq_mul, inv_mul_cancel₀ hw]⟩
-    have hC : ℓ.toMvPolynomial = C (ℓ 0) := by simp [AffineMap.toMvPolynomial_eq_sum, hlin]
-    rcases eq_or_ne (ℓ 0) 0 with h0 | h0
-    · rw [hC, h0, C_0, zero_dvd_iff]
-      exact MvPolynomial.funext fun x ↦ by simpa [zeroLocus_span, hC, h0] using @h x
-    · rw [hC]
-      exact ((Ne.isUnit h0).map C).dvd
+
+/-- Over an infinite field, a polynomial `L` of total degree at most one divides `P` exactly when
+`P` vanishes on the zero set of `L`. For `L` of total degree one this zero set is a hyperplane. -/
+theorem zeroLocus_span_singleton_subset_iff_dvd {L : MvPolynomial σ K}
+    (hL : L.totalDegree ≤ 1) (P : MvPolynomial σ K) :
+    zeroLocus K (Ideal.span {L}) ⊆ zeroLocus K (Ideal.span {P}) ↔ L ∣ P := by
+  classical
+  refine ⟨fun h ↦ ?_, fun h ↦ zeroLocus_anti_mono (Ideal.span_singleton_le_span_singleton.2 h)⟩
+  -- Only finitely many variables occur in `L` and `P`; extend points by `0` in the others.
+  obtain ⟨s, L, P, rfl, rfl⟩ := exists_finset_rename₂ L P
+  rw [totalDegree_rename_of_injective Subtype.val_injective] at hL
+  obtain ⟨ℓ, rfl⟩ := AffineMap.exists_toMvPolynomial_eq_of_totalDegree_le_one hL
+  have key : ℓ.toMvPolynomial ∣ P := toMvPolynomial_dvd_of_forall_eval_eq_zero ℓ fun x hx ↦ by
+    simpa [zeroLocus_span, eval_rename, Subtype.val_injective.extend_comp, hx] using
+      @h (Function.extend (↑) x 0)
+  exact map_dvd (rename (R := K) ((↑) : s → σ)) key
 
 end MvPolynomial

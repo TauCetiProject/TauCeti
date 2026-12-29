@@ -18,8 +18,8 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.MvPolynomial.AffineMap
 import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 import TauCeti.LinearAlgebra.AffineSpace.FiniteDimensional
-import TauCeti.LinearAlgebra.Basis.Submodule
 import TauCeti.RingTheory.MvPolynomial.Bezout.Points
 import TauCeti.RingTheory.MvPolynomial.Line.Restriction
 
@@ -187,19 +187,18 @@ theorem card_lines_le_totalDegree_of_not_subset_zeroLocus [Infinite K]
   classical
   have : Module.Finite K s.direction := Module.finite_of_finrank_eq_succ hs
   obtain ⟨x₀, hx₀, hfx₀⟩ := not_subset.1 hf
-  -- Coordinates on `s`: `A w = g w + x₀` with `g` onto the direction of `s`, and its inverse
-  -- `B x = π (x - x₀)` on `s`, with `π ∘ g = id`.
-  obtain ⟨g, π, hg, hπ⟩ : ∃ (g : (Fin 2 → K) →ₗ[K] (σ → K)) (π : (σ → K) →ₗ[K] Fin 2 → K),
-      LinearMap.range g = s.direction ∧ π ∘ₗ g = LinearMap.id :=
-    hs ▸ s.direction.exists_range_eq_and_comp_eq_id
-  let A : (Fin 2 → K) →ᵃ[K] (σ → K) := g.toAffineMap + AffineMap.const K _ x₀
-  let B : (σ → K) →ᵃ[K] (Fin 2 → K) := π.toAffineMap - AffineMap.const K _ (π x₀)
+  -- Affine coordinates `A : K² → s` on the plane, with inverse `B` on `s`.
+  have hcoord := s.direction.exists_affineMap_coordinates x₀
+  rw [hs] at hcoord
+  obtain ⟨A, B, -, -, h⟩ := hcoord
   have hAB (x) (hx : x ∈ s) : A (B x) = x := by
-    obtain ⟨w, hw⟩ := LinearMap.mem_range.1 (hg.ge (s.vsub_mem_direction hx hx₀))
-    have hπw : π (g w) = w := LinearMap.congr_fun hπ w
-    have hBx : B x = π (x - x₀) := by simp [B]
-    rw [hBx, ← vsub_eq_sub, ← hw, hπw]
-    simp [A, hw]
+    ext j
+    obtain ⟨L, hL, hLj⟩ := h j
+    have hLx : L (x - x₀) = 0 :=
+      (Submodule.mem_dualAnnihilator L).1 hL _ (s.vsub_mem_direction hx hx₀)
+    have hxj : x j - A (B x) j = L x - L x₀ := by simpa using congr($hLj x)
+    rw [← map_sub, hLx] at hxj
+    exact (sub_eq_zero.1 hxj).symm
   have hmap (ℓ) (hℓ : ℓ ≤ s) : (ℓ.map B).map A = ℓ := by
     rw [AffineSubspace.map_map]
     ext x
