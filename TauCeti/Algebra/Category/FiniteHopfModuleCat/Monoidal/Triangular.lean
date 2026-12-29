@@ -62,10 +62,10 @@ variable {k : Type u} [Field k] {H : Type v} [Ring H] [Bialgebra k H] (r : RMatr
 factors exchanged: `c'_{M,N} = c_{N,M}⁻¹`. -/
 @[simp]
 theorem braidedCategory_reverse_braiding (M N : FiniteHopfModuleCat k H) :
-    (braidedCategory r.reverse).braiding M N = ((braidedCategory r).braiding N M).symm := by
-  rw [braidedCategory_def, braidedCategory_def]
-  exact (toHopfModuleCat k H).mapIso_injective
-    (HopfModuleCat.braidedCategory_reverse_braiding r M.obj N.obj)
+    (braidedCategory r.reverse).braiding M N = ((braidedCategory r).braiding N M).symm :=
+  Iso.ext (hom_ext (by
+    rw [Iso.symm_hom, braidedCategory_braiding_hom_hom, braidedCategory_braiding_inv_hom,
+      braiding_reverse]))
 
 /-- The symmetric structure on finite-dimensional modules over a bialgebra `H` defined by a
 triangular R-matrix `R = Σ aᵢ ⊗ bᵢ`, with braiding `c_{M,N}(m ⊗ n) = Σ bᵢ • n ⊗ aᵢ • m`: the
