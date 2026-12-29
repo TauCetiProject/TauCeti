@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.RamificationInertia.Ramification
+public import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
 public import TauCeti.RingTheory.MilnorK.Transfer.Tower
-import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.RingTheory.AdjoinRoot.BaseChange
@@ -54,38 +54,21 @@ public section
 
 open IntermediateField Module Polynomial
 
-universe u
+universe u v
 
 namespace TauCeti.MilnorK
-
-/-! ### Generators of the residue fields -/
-
-section Generators
-
-variable {F E F' A : Type*} [Field F] [Field E] [Field F'] [CommRing A] [Algebra F E] [Algebra F F']
-  [Algebra E A] [Algebra F' A] [Algebra F A] [IsScalarTower F E A] [IsScalarTower F F' A]
-  [Algebra.IsPushout F F' E A]
-
-/-- If the list `l` generates `E / F`, then its image generates each residue field of `F' ⊗[F] E`
-over `F'`. This is `Ideal.adjoin_image_algebraMap_residueField_eq_top` in the form that
-`TauCeti.MilnorK.towerTransfer` takes. -/
-theorem adjoin_map_algebraMap_residueField_eq_top {l : List E} (h : adjoin F {b | b ∈ l} = ⊤)
-    (P : Ideal A) [P.IsPrime] :
-    adjoin F' {b | b ∈ l.map (algebraMap E P.ResidueField)} = ⊤ := by
-  simpa [Set.image] using P.adjoin_image_algebraMap_residueField_eq_top (L := F') h
-
-end Generators
 
 /-! ### Simple extensions -/
 
 section Simple
 
-variable {F K F' : Type u} [Field F] [Field K] [Field F'] [Algebra F K] [Algebra F F'] {a : K}
+variable {F K : Type u} {F' : Type v} [Field F] [Field K] [Field F'] [Algebra F K] [Algebra F F']
+  {a : K}
 
 /-- Let `K = F[t]/(π)` with `t` going to `a`, and `L = F'[t]/(q)` for a factor `q` of `π` over `F'`.
 The tower transfer of `L / F'` on the restriction of `y ∈ K_nᴹ(K)` is the transfer at the place `q`
 of the image of `y` under `F[t]/(π) → F'[t]/(q)`. -/
-private theorem towerTransfer_degreeMap_eq_ratFuncPlaceTransfer {L : Type u} [Field L]
+private theorem towerTransfer_degreeMap_eq_ratFuncPlaceTransfer {L : Type v} [Field L]
     [Algebra F' L] [Algebra K L] [Algebra F L] [IsScalarTower F K L] [IsScalarTower F F' L]
     [FiniteDimensional F' L] (h : adjoin F' {b | b ∈ [a].map (algebraMap K L)} = ⊤) {π : F[X]}
     (e : (F[X] ⧸ Ideal.span {π}) ≃ₐ[F] K) (he : e (Ideal.Quotient.mk _ X) = a)
@@ -166,19 +149,20 @@ extensions `F'` of `F` and all models `A` of `F' ⊗[F] E`: the statement proved
 `l`. -/
 private def BaseChangeFormula {F E : Type u} [Field F] [Field E] [Algebra F E]
     [FiniteDimensional F E] {l : List E} (h : adjoin F {b | b ∈ l} = ⊤) (n : ℕ) : Prop :=
-  ∀ (F' A : Type u) [Field F'] [CommRing A] [Algebra F F'] [Algebra E A] [Algebra F' A]
+  ∀ (F' A : Type v) [Field F'] [CommRing A] [Algebra F F'] [Algebra E A] [Algebra F' A]
     [Algebra F A] [IsScalarTower F E A] [IsScalarTower F F' A] [Algebra.IsPushout F F' E A]
     [∀ P : PrimeSpectrum A, FiniteDimensional F' P.asIdeal.ResidueField] (x : degree E n),
     degreeMap (algebraMap F F') n (towerTransfer h n x) = ∑ᶠ P : PrimeSpectrum A,
       P.asIdeal.ramificationIdx F' • towerTransfer
-        (adjoin_map_algebraMap_residueField_eq_top (F := F) (F' := F') h P.asIdeal) n
+        (P.asIdeal.adjoin_map_algebraMap_residueField_eq_top (K := F) (L := F') h) n
           (degreeMap (algebraMap E P.asIdeal.ResidueField) n x)
 
 section Fibre
 
-variable {K E F' L T : Type u} [Field K] [Field E] [Field F'] [Field L] [CommRing T] [Algebra K E]
-  [Algebra F' L] [Algebra K L] [Algebra E T] [Algebra L T] [Algebra K T] [Algebra F' T]
-  [IsScalarTower K E T] [IsScalarTower K L T] [IsScalarTower F' L T] {m : List K} {l : List E}
+variable {K E : Type u} {F' L T : Type v} [Field K] [Field E] [Field F'] [Field L] [CommRing T]
+  [Algebra K E] [Algebra F' L] [Algebra K L] [Algebra E T] [Algebra L T] [Algebra K T]
+  [Algebra F' T] [IsScalarTower K E T] [IsScalarTower K L T] [IsScalarTower F' L T]
+  {m : List K} {l : List E}
 
 private theorem map_append_map_algebraMap_eq (P : Ideal T) [P.IsPrime] :
     (m.map (algebraMap K E) ++ l).map (algebraMap E P.ResidueField) =
@@ -191,28 +175,23 @@ variable [Algebra.IsPushout K L E T]
 private theorem adjoin_map_append_eq_top (hl : adjoin K {b | b ∈ l} = ⊤)
     (hm : adjoin F' {b | b ∈ m.map (algebraMap K L)} = ⊤) (P : Ideal T) [P.IsPrime] :
     adjoin F' {b | b ∈ (m.map (algebraMap K E) ++ l).map (algebraMap E P.ResidueField)} = ⊤ := by
-  have key := TauCeti.IntermediateField.adjoin_image_union_eq_top hm
-    (adjoin_map_algebraMap_residueField_eq_top (F := K) (F' := L) hl P)
-  rw [map_append_map_algebraMap_eq (L := L), ← key]
-  congr 1
-  ext
-  simp
+  rw [map_append_map_algebraMap_eq (L := L)]
+  exact TauCeti.IntermediateField.adjoin_list_append_eq_top hm
+    (P.adjoin_map_algebraMap_residueField_eq_top (K := K) (L := L) hl)
 
 /-- The contribution of one prime `q` of `F' ⊗[F] K`, with residue field `L`: the formula for
 `E / K` over the extension `L / K`, followed by the transfer of `L / F'`. Here `T` is `L ⊗[K] E`. -/
 private theorem towerTransfer_degreeMap_towerTransfer_eq_finsum
     [FiniteDimensional K E] [FiniteDimensional F' L] (hl : adjoin K {b | b ∈ l} = ⊤) {n : ℕ}
-    (H : BaseChangeFormula hl n) (hm : adjoin F' {b | b ∈ m.map (algebraMap K L)} = ⊤)
+    (H : BaseChangeFormula.{u, v} hl n) (hm : adjoin F' {b | b ∈ m.map (algebraMap K L)} = ⊤)
     [∀ P : PrimeSpectrum T, FiniteDimensional F' P.asIdeal.ResidueField] (x : degree E n) :
     towerTransfer hm n (degreeMap (algebraMap K L) n (towerTransfer hl n x)) =
       ∑ᶠ P : PrimeSpectrum T, P.asIdeal.ramificationIdx L •
         towerTransfer (adjoin_map_append_eq_top hl hm P.asIdeal) n
           (degreeMap (algebraMap E P.asIdeal.ResidueField) n x) := by
-  have : Algebra.IsPushout K E L T := .symm ‹_›
-  have : Module.Finite L T := .of_isPushout K E L T
-  have : IsArtinianRing T := .of_finite L T
+  have : IsArtinianRing T := .of_isPushout K L E T
   have (P : PrimeSpectrum T) : FiniteDimensional L P.asIdeal.ResidueField :=
-    .residueField_of_isArtinianRing _
+    .residueField_of_isPushout K L E _
   rw [H L T x, map_finsum _ (Set.toFinite _)]
   refine finsum_congr fun P ↦ ?_
   have h := adjoin_map_append_eq_top hl hm P.asIdeal
@@ -223,8 +202,8 @@ end Fibre
 
 /-- The tower transfers of two isomorphic extensions `L` and `L'` of `k` containing `E`, along the
 images of the same list of `E`, agree on classes that come from `E`. -/
-private theorem towerTransfer_degreeMap_algebraMap_eq_of_algEquiv {k E L L' : Type u} [Field k]
-    [Field E] [Field L] [Field L'] [Algebra k L] [Algebra k L'] [FiniteDimensional k L]
+private theorem towerTransfer_degreeMap_algebraMap_eq_of_algEquiv {k L L' : Type u} {E : Type*}
+    [Field k] [Field E] [Field L] [Field L'] [Algebra k L] [Algebra k L'] [FiniteDimensional k L]
     [FiniteDimensional k L'] [Algebra E L] [Algebra E L'] (e : L ≃ₐ[k] L')
     (he : (e : L →+* L').comp (algebraMap E L) = algebraMap E L') {l : List E}
     (h : adjoin k {b | b ∈ l.map (algebraMap E L)} = ⊤)
@@ -241,10 +220,10 @@ private theorem towerTransfer_degreeMap_algebraMap_eq_of_algEquiv {k E L L' : Ty
 
 section Tower
 
-variable {F K E F' B A : Type u} [Field F] [Field K] [Field E] [Field F'] [CommRing B] [CommRing A]
-  [Algebra F K] [Algebra K E] [Algebra F E] [IsScalarTower F K E] [Algebra F F'] [Algebra F B]
-  [Algebra F A] [Algebra K B] [Algebra F' B] [Algebra E A] [Algebra B A] [Algebra F' A]
-  [Algebra K A] [IsScalarTower F K B] [IsScalarTower F F' B] [IsScalarTower K B A]
+variable {F K E : Type u} {F' B A : Type v} [Field F] [Field K] [Field E] [Field F'] [CommRing B]
+  [CommRing A] [Algebra F K] [Algebra K E] [Algebra F E] [IsScalarTower F K E] [Algebra F F']
+  [Algebra F B] [Algebra F A] [Algebra K B] [Algebra F' B] [Algebra E A] [Algebra B A]
+  [Algebra F' A] [Algebra K A] [IsScalarTower F K B] [IsScalarTower F F' B] [IsScalarTower K B A]
   [IsScalarTower K E A] [IsScalarTower F' B A] [IsScalarTower F F' A] [IsScalarTower F E A]
   [FiniteDimensional F K] [FiniteDimensional K E] [FiniteDimensional F E]
   [Algebra.IsPushout F F' K B] [Algebra.IsPushout K B E A] [Algebra.IsPushout F F' E A]
@@ -259,16 +238,14 @@ private theorem degreeMap_algebraMap_towerTransfer_append_eq_finsum {m : List K}
     [∀ P : PrimeSpectrum A, FiniteDimensional F' P.asIdeal.ResidueField]
     (H₁ : ∀ y : degree K n, degreeMap (algebraMap F F') n (towerTransfer hm n y) =
       ∑ᶠ q : PrimeSpectrum B, q.asIdeal.ramificationIdx F' • towerTransfer
-        (adjoin_map_algebraMap_residueField_eq_top (F := F) (F' := F') hm q.asIdeal) n
+        (q.asIdeal.adjoin_map_algebraMap_residueField_eq_top (K := F) (L := F') hm) n
           (degreeMap (algebraMap K q.asIdeal.ResidueField) n y))
-    (H₂ : BaseChangeFormula hl n) (x : degree E n) :
+    (H₂ : BaseChangeFormula.{u, v} hl n) (x : degree E n) :
     degreeMap (algebraMap F F') n (towerTransfer h n x) = ∑ᶠ P : PrimeSpectrum A,
       P.asIdeal.ramificationIdx F' • towerTransfer
-        (adjoin_map_algebraMap_residueField_eq_top (F := F) (F' := F') h P.asIdeal) n
+        (P.asIdeal.adjoin_map_algebraMap_residueField_eq_top (K := F) (L := F') h) n
           (degreeMap (algebraMap E P.asIdeal.ResidueField) n x) := by
-  have : Algebra.IsPushout F E F' A := .symm ‹_›
-  have : Module.Finite F' A := .of_isPushout F E F' A
-  have : IsArtinianRing A := .of_finite F' A
+  have : IsArtinianRing A := .of_isPushout F F' E A
   have : Module.Flat B A := .isBaseChange K B E A (Algebra.IsPushout.out (R := K) (R' := E))
   -- Apply the formula for `K / F`, and split the sum over the primes of `A` according to their
   -- contractions `q` to `B`.
@@ -288,20 +265,20 @@ private theorem degreeMap_algebraMap_towerTransfer_append_eq_finsum {m : List K}
       ← IsScalarTower.algebraMap_apply K E A, ← IsScalarTower.algebraMap_apply K A]
   have : Algebra.IsPushout K q.asIdeal.ResidueField E (q.asIdeal.Fiber A) :=
     (Algebra.IsPushout.comp_iff K B E A).2 inferInstance
-  have : Module.Finite B A := by
-    have : Algebra.IsPushout K E B A := .symm ‹_›
-    exact .of_isPushout K E B A
+  have : IsArtinianRing (q.asIdeal.Fiber A) := .of_isPushout K q.asIdeal.ResidueField E _
+  have : Module.Finite q.asIdeal.ResidueField (q.asIdeal.Fiber A) :=
+    have : Algebra.IsPushout K E q.asIdeal.ResidueField (q.asIdeal.Fiber A) := .symm ‹_›
+    .of_isPushout K E _ _
   have : Module.Finite F' (q.asIdeal.Fiber A) := .trans q.asIdeal.ResidueField _
-  have : IsArtinianRing (q.asIdeal.Fiber A) := .of_finite F' _
   have (P : PrimeSpectrum (q.asIdeal.Fiber A)) : FiniteDimensional F' P.asIdeal.ResidueField :=
-    .residueField_of_isArtinianRing _
+    .residueField_of_isMaximal _
   rw [towerTransfer_degreeMap_towerTransfer_eq_finsum hl H₂ _ (T := q.asIdeal.Fiber A),
     smul_finsum' _ (Set.toFinite _),
     ← finsum_comp_equiv (PrimeSpectrum.primesOverOrderIsoFiber B A q.asIdeal).toEquiv]
   refine finsum_congr fun r ↦ ?_
   have := r.property.1
   have := r.property.2
-  have : FiniteDimensional F' r.val.ResidueField := .residueField_of_isArtinianRing _
+  have : FiniteDimensional F' r.val.ResidueField := .residueField_of_isPushout F F' E _
   -- Lengths are multiplicative, and the residue fields of `r` and of its prime of the fibre agree.
   rw [smul_smul, Ideal.ramificationIdx_tower q.asIdeal r.val]
   obtain ⟨e, he⟩ := q.asIdeal.exists_residueField_algEquiv_fiber F' r
@@ -316,7 +293,7 @@ end Tower
 /-- The base change formula holds for every generating list. -/
 private theorem baseChangeFormula {F E : Type u} [Field F] [Field E] [Algebra F E]
     [FiniteDimensional F E] {l : List E} (h : adjoin F {b | b ∈ l} = ⊤) (n : ℕ) :
-    BaseChangeFormula h n := by
+    BaseChangeFormula.{u, v} h n := by
   induction l generalizing F with
   | nil =>
     intro F' A _ _ _ _ _ _ _ _ _ _ x
@@ -325,7 +302,7 @@ private theorem baseChangeFormula {F E : Type u} [Field F] [Field E] [Algebra F 
       ⟨_, degreeMap_algebraMap_towerTransfer_nil h x⟩
     have : Algebra.IsPushout F E F' A := .symm ‹_›
     have : Module.Finite F' A := .of_isPushout F E F' A
-    have : IsArtinianRing A := .of_finite F' A
+    have : IsArtinianRing A := .of_isPushout F F' E A
     have hA : finrank F' A = 1 := by
       have hE : finrank F E = 1 := by simpa [bot_eq_top_iff_finrank_eq_one] using h
       rw [← hE, ← (Algebra.IsPushout.equiv F F' E A).toLinearEquiv.finrank_eq, finrank_baseChange]
@@ -341,7 +318,10 @@ private theorem baseChangeFormula {F E : Type u} [Field F] [Field E] [Algebra F 
     intro F' A _ _ _ _ _ _ _ _ _ _ x
     have hl := adjoin_list_cons_eq_top_iff.1 h
     -- `B = F'[t]/(π)` is the base change of `F⟮a⟯`, and `A` is a `B`-algebra.
-    obtain ⟨_, _, _, hroot⟩ := exists_isPushout_adjoinRoot_map_minpoly F' (.of_finite F a)
+    have ha : IsIntegral F a := .of_finite F a
+    let := AdjoinSimple.algebraAdjoinRoot F' ha
+    have := AdjoinSimple.isScalarTower_adjoinRoot F' ha
+    have := AdjoinSimple.isPushout_adjoinRoot F' ha
     have h₁ : Algebra.IsPushout F F⟮a⟯ F' (AdjoinRoot ((minpoly F a).map (algebraMap F F'))) :=
       .symm ‹_›
     have h₂ : Algebra.IsPushout F E F' A := .symm ‹_›
@@ -356,15 +336,13 @@ private theorem baseChangeFormula {F E : Type u} [Field F] [Field E] [Algebra F 
     have : IsScalarTower F (AdjoinRoot ((minpoly F a).map (algebraMap F F'))) A := .to₁₃₄ F F' _ A
     have : Algebra.IsPushout F⟮a⟯ (AdjoinRoot ((minpoly F a).map (algebraMap F F'))) E A :=
       .symm ((Algebra.IsPushout.comp_iff F F⟮a⟯ F' _).1 h₂)
-    have : Module.Finite F' (AdjoinRoot ((minpoly F a).map (algebraMap F F'))) :=
-      .of_isPushout F F⟮a⟯ F' _
-    have : IsArtinianRing (AdjoinRoot ((minpoly F a).map (algebraMap F F'))) := .of_finite F' _
     have (P : PrimeSpectrum (AdjoinRoot ((minpoly F a).map (algebraMap F F')))) :
-        FiniteDimensional F' P.asIdeal.ResidueField := .residueField_of_isArtinianRing _
+        FiniteDimensional F' P.asIdeal.ResidueField := .residueField_of_isPushout F F' F⟮a⟯ _
     have hm : adjoin F {b | b ∈ [AdjoinSimple.gen F a]} = ⊤ := by simp
     exact degreeMap_algebraMap_towerTransfer_append_eq_finsum
       (B := AdjoinRoot ((minpoly F a).map (algebraMap F F'))) hm hl h
-      (degreeMap_algebraMap_towerTransfer_singleton_eq_finsum hm (by rw [minpoly_gen]) hroot _)
+      (degreeMap_algebraMap_towerTransfer_singleton_eq_finsum hm (by rw [minpoly_gen])
+        (AdjoinSimple.algebraMap_adjoinRoot_gen F' ha) _)
       (ih hl) x
 
 /-- **Base change of the tower transfer** along an arbitrary field extension. Let the list `l`
@@ -374,14 +352,15 @@ generate the finite extension `E / F`, let `F' / F` be a field extension, and le
 `P` of `A`, where `l_P` is the image of `l` in the residue field `κ(P)`, and `e(P)` is the
 ramification index of `P` over `F'`, that is, the length of the local ring `A_P`
 (`Ideal.ramificationIdx_eq_length_of_field`). -/
-theorem degreeMap_algebraMap_towerTransfer_eq_finsum {F E F' : Type u} (A : Type u) [Field F]
-    [Field E] [Field F'] [CommRing A] [Algebra F E] [Algebra F F'] [Algebra E A] [Algebra F' A]
-    [Algebra F A] [IsScalarTower F E A] [IsScalarTower F F' A] [Algebra.IsPushout F F' E A]
-    [FiniteDimensional F E] [∀ P : PrimeSpectrum A, FiniteDimensional F' P.asIdeal.ResidueField]
+theorem degreeMap_algebraMap_towerTransfer_eq_finsum {F E : Type u} {F' : Type v} (A : Type v)
+    [Field F] [Field E] [Field F'] [CommRing A] [Algebra F E] [Algebra F F'] [Algebra E A]
+    [Algebra F' A] [Algebra F A] [IsScalarTower F E A] [IsScalarTower F F' A]
+    [Algebra.IsPushout F F' E A] [FiniteDimensional F E]
+    [∀ P : PrimeSpectrum A, FiniteDimensional F' P.asIdeal.ResidueField]
     {l : List E} (h : adjoin F {b | b ∈ l} = ⊤) {n : ℕ} (x : degree E n) :
     degreeMap (algebraMap F F') n (towerTransfer h n x) = ∑ᶠ P : PrimeSpectrum A,
       P.asIdeal.ramificationIdx F' • towerTransfer
-        (adjoin_map_algebraMap_residueField_eq_top (F := F) (F' := F') h P.asIdeal) n
+        (P.asIdeal.adjoin_map_algebraMap_residueField_eq_top (K := F) (L := F') h) n
           (degreeMap (algebraMap E P.asIdeal.ResidueField) n x) :=
   baseChangeFormula h n F' A x
 

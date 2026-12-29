@@ -33,7 +33,8 @@ if a surjective `K₁`-algebra homomorphism `K₁ ⊗[K] L →ₐ[K₁] E` restr
 `1 ⊗ l` and `s` generates `K₁` over `K`, then the image of `s` generates `E` over `L`
 (`TauCeti.IntermediateField.adjoin_image_eq_top_of_surjective_tensorProduct`). In particular the
 image of `s` generates every residue field of `K₁ ⊗[K] L` over `L`
-(`Ideal.adjoin_image_algebraMap_residueField_eq_top`).
+(`Ideal.adjoin_image_algebraMap_residueField_eq_top`, and
+`Ideal.adjoin_map_algebraMap_residueField_eq_top` for a list of generators).
 
 Any two extensions `K₁` and `L` of `K` have a compositum `E`, generated over `L` by the image of
 `K₁` (`TauCeti.IntermediateField.exists_field_adjoin_image_eq_top`). If `K₁ / K` is normal or purely
@@ -300,6 +301,16 @@ theorem _root_.Ideal.adjoin_image_algebraMap_residueField_eq_top {K K₁ L A : T
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
   obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective b
   exact div_mem (hA a) (hA b)
+
+/-- **Generators of the residue fields of a base change, as a list.** Let `A` be the base change
+`L ⊗[K] K₁` of a field extension `K₁ / K` to `L`, and let `P` be a prime of `A`. If the list `l`
+generates `K₁` over `K`, then its image generates the residue field `κ(P)` over `L`. -/
+theorem _root_.Ideal.adjoin_map_algebraMap_residueField_eq_top {K K₁ L A : Type*} [Field K]
+    [Field K₁] [Field L] [CommRing A] [Algebra K K₁] [Algebra K L] [Algebra K₁ A] [Algebra L A]
+    [Algebra K A] [IsScalarTower K K₁ A] [IsScalarTower K L A] [Algebra.IsPushout K L K₁ A]
+    (P : Ideal A) [P.IsPrime] {l : List K₁} (hl : adjoin K {b | b ∈ l} = ⊤) :
+    adjoin L {b | b ∈ l.map (algebraMap K₁ P.ResidueField)} = ⊤ := by
+  simpa [Set.image] using P.adjoin_image_algebraMap_residueField_eq_top (L := L) hl
 
 /-- **Existence of a compositum.** Any two field extensions `K₁` and `L` of `K` embed over `K` into
 a field `E` that is generated over `L` by the image of `K₁`, and so by the image of every set of

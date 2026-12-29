@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Artinian.Defs
+public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.RingTheory.Localization.Defs
 import Mathlib.RingTheory.Artinian.Ring
 import Mathlib.RingTheory.HopkinsLevitzki
+import TauCeti.RingTheory.IsTensorProduct.Pushout
 
 /-!
 # Finiteness of Artinian quotients of local algebras
@@ -30,7 +32,10 @@ is finite over `O`, for instance at its finitely many primes, are finite over `O
   residue field finite over `O` is finite over `O`.
 * `Module.Finite.of_isArtinianRing_of_isLocalization`: a localization of an Artinian `O`-algebra
   that is finite over `O` is finite over `O`.
-* `Module.Finite.residueField_of_isArtinianRing`: so are its residue fields.
+* `Module.Finite.residueField_of_isMaximal`: the residue field of a finite `O`-algebra at a maximal
+  ideal is finite over `O`.
+* `IsArtinianRing.of_isPushout`, `Module.Finite.residueField_of_isPushout`: the base change to an
+  Artinian ring `R'` of a finite algebra is Artinian, and its residue fields are finite over `R'`.
 -/
 
 public section
@@ -46,14 +51,39 @@ theorem Module.Finite.of_isArtinianRing_of_isLocalization {O R : Type*} [CommSem
   .of_surjective (IsScalarTower.toAlgHom O R L).toLinearMap
     (IsArtinianRing.localization_surjective S L)
 
-/-- The residue fields of an Artinian `O`-algebra `R` that is finite over `O` are finite over
-`O`. In particular the residue fields of a finite algebra over a field are finite extensions of
-it. -/
-theorem Module.Finite.residueField_of_isArtinianRing {O R : Type*} [CommRing O] [CommRing R]
-    [IsArtinianRing R] [Algebra O R] [Module.Finite O R] (P : Ideal R) [P.IsPrime] :
+/-- The residue fields of a finite `O`-algebra `R` at its maximal ideals are finite over `O`. If `R`
+is Artinian, these are the residue fields at all its primes. -/
+theorem Module.Finite.residueField_of_isMaximal {O R : Type*} [CommRing O] [CommRing R]
+    [Algebra O R] [Module.Finite O R] (P : Ideal R) [P.IsMaximal] :
     Module.Finite O P.ResidueField :=
-  .of_surjective (IsScalarTower.toAlgHom O R P.ResidueField).toLinearMap
-    P.algebraMap_residueField_surjective
+  .trans R _
+
+section Pushout
+
+variable (R R' S : Type*) {S' : Type*} [CommRing R] [CommRing R'] [CommRing S] [CommRing S']
+  [Algebra R R'] [Algebra R S] [Algebra R' S'] [Algebra S S'] [Algebra R S'] [IsScalarTower R R' S']
+  [IsScalarTower R S S'] [Algebra.IsPushout R R' S S'] [IsArtinianRing R'] [Module.Finite R S]
+
+variable (S') in
+include R R' S in
+/-- The base change `S'` of a finite `R`-algebra `S` to an Artinian ring `R'` is Artinian. -/
+theorem IsArtinianRing.of_isPushout : IsArtinianRing S' :=
+  have : Algebra.IsPushout R S R' S' := .symm ‹_›
+  have : Module.Finite R' S' := .of_isPushout R S R' S'
+  .of_finite R' S'
+
+include R S in
+/-- The residue fields of the base change `S'` of a finite `R`-algebra `S` to an Artinian ring `R'`
+are finite over `R'`. In particular, for a finite field extension `E / F` and a field extension
+`F' / F`, the residue fields of `F' ⊗[F] E` are finite extensions of `F'`. -/
+theorem Module.Finite.residueField_of_isPushout (P : Ideal S') [P.IsPrime] :
+    Module.Finite R' P.ResidueField :=
+  have : Algebra.IsPushout R S R' S' := .symm ‹_›
+  have : Module.Finite R' S' := .of_isPushout R S R' S'
+  have : IsArtinianRing S' := .of_finite R' S'
+  .residueField_of_isMaximal P
+
+end Pushout
 
 variable {O A R : Type*} [CommRing O] [CommRing A] [IsLocalRing A] [Algebra O A]
   [Module.Finite O (ResidueField A)] [CommRing R] [IsArtinianRing R] [Algebra O R]
