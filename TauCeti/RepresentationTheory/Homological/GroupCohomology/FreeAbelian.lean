@@ -17,7 +17,6 @@ import TauCeti.Algebra.MonoidAlgebra.RelationModule.Basic
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.RepresentationTheory.Homological.Augmentation.Basic
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Resolution
-import TauCeti.RepresentationTheory.Homological.Resolution
 import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Rep.OfModuleMonoidAlgebra
 import TauCeti.RingTheory.KoszulComplex.Basis
@@ -433,37 +432,6 @@ private theorem mappedComparison_hom_f_zero (f : trivial k G k ⟶ A)
   rw [hJ']
   exact (congrArg f.hom (koszulModuleResolution_π_f_zero_basis.{u, v} b s)).trans hf
 
-/-- For any projective resolution of the trivial representation, the degree-zero comparison
-sends an augmented morphism to the constant cochain with value at one. -/
-private theorem linearYonedaObjToInhomogeneousCochains_f_zero_apply
-    {R H : Type u} [CommRing R] [Group H] (B : Rep.{u} R H)
-    (Q : ProjectiveResolution (trivial R H R)) (f : trivial R H R ⟶ B) (x : Fin 0 → H) :
-    (linearYonedaObjToInhomogeneousCochains B Q).f 0 (Q.π.f 0 ≫ f) x = f.hom 1 := by
-  have hcomp : (ProjectiveResolution.lift (𝟙 _) (barResolution R H) Q).f 0 ≫
-      (Q.π.f 0 ≫ f) = (barResolution R H).π.f 0 ≫ f := by
-    rw [← Category.assoc, ProjectiveResolution.lift_commutes_zero]
-    exact congrArg (fun a ↦ a ≫ f) (Category.comp_id ((barResolution R H).π.f 0))
-  -- The Yoneda terms and the underlying modules agree definitionally. Term-mode
-  -- congruences keep these identifications fixed when rewriting under evaluation.
-  let d := linearYonedaObjToInhomogeneousCochains B Q
-  let l := (ProjectiveResolution.lift (𝟙 _) (barResolution R H) Q).op
-  let i := (groupCohomology.inhomogeneousCochainsIso B).inv
-  have hd : d.f 0 = ((ChainComplex.linearYonedaFunctor R B).map l).f 0 ≫ i.f 0 := by
-    exact (congrArg (fun m ↦ m.f 0) (linearYonedaObjToInhomogeneousCochains_def B Q)).trans
-      (HomologicalComplex.comp_f ((ChainComplex.linearYonedaFunctor R B).map l) i 0)
-  refine (congrArg (fun a ↦ a (Q.π.f 0 ≫ f) x) hd).trans ?_
-  refine (congrArg (fun a ↦ a x) (ModuleCat.comp_apply
-    (((ChainComplex.linearYonedaFunctor R B).map l).f 0) (i.f 0) (Q.π.f 0 ≫ f))).trans ?_
-  have hmap := (ChainComplex.linearYonedaFunctor_map_f_hom_apply (k := R) B
-    (ProjectiveResolution.lift (𝟙 _) (barResolution R H) Q).op 0 (Q.π.f 0 ≫ f)).trans hcomp
-  refine (congrArg (fun a ↦ (groupCohomology.inhomogeneousCochainsIso B).inv.f 0 a x)
-    hmap).trans ?_
-  -- The inverse of the inhomogeneous cochains isomorphism evaluates on the free generator.
-  change ((barResolution R H).π.f 0 ≫ f).hom
-    (Finsupp.single x (MonoidAlgebra.single 1 1)) = f.hom 1
-  refine (Rep.comp_apply ((barResolution R H).π.f 0) f _).trans ?_
-  rw [TauCeti.Rep.barResolution_π_f_zero_single]
-
 /-- In degree zero, a Koszul cochain whose coefficient at the empty set is fixed by the basis
 generators maps to the constant cochain with this value. -/
 theorem koszulToInhomogeneousCochains_f_zero_apply (ω : koszulCochainsInt k ι A 0)
@@ -490,7 +458,7 @@ theorem koszulToInhomogeneousCochains_f_zero_apply (ω : koszulCochainsInt k ι 
   let d := linearYonedaObjToInhomogeneousCochains A Q
   refine (congrArg (fun a ↦ a x) (ModuleCat.comp_apply (c.inv.f 0) (d.f 0) ω)).trans ?_
   refine (congrArg (fun a ↦ d.f 0 a x) hinv).trans ?_
-  exact (linearYonedaObjToInhomogeneousCochains_f_zero_apply A Q f x).trans hf
+  exact (Rep.linearYonedaObjToInhomogeneousCochains_f_zero_apply A Q f x).trans hf
 
 /-- The comparison of the Koszul complex with the inhomogeneous cochains is a quasi-isomorphism. -/
 instance quasiIso_koszulToInhomogeneousCochains :
