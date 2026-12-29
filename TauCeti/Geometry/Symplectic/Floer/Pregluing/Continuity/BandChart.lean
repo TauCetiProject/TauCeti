@@ -66,19 +66,15 @@ theorem tendsto_eLpNorm_indicator_orthonormalJet_preglueEndChart_sub (hρ : IsWe
     Tendsto (fun R ↦ eLpNorm (E.indicator (orthonormalJet ρ
       (preglueEndChart Φ.chart e x u v R - preglueEndChart Φ.chart e x u v R₀))) p
         (areaMeasure U ρ)) (𝓝 R₀) (𝓝 0) := by
-  have h0 : Tendsto (fun R ↦ ENNReal.ofReal (M * (M + 2)) * (‖-(2 * R) - -(2 * R₀)‖ₑ *
-      eLpNorm (jet fun z ↦ fderiv ℝ v z (1, 0)) p stripMeasure)) (𝓝 R₀) (𝓝 0) := by
+  refine Φ.tendsto_eLpNorm_indicator_orthonormalJet_of_tendsto_jet hρ hp hEm hE hΦU hc hd ?_
+  have h0 : Tendsto (fun R ↦ ‖-(2 * R) - -(2 * R₀)‖ₑ *
+      eLpNorm (jet fun z ↦ fderiv ℝ v z (1, 0)) p stripMeasure) (𝓝 R₀) (𝓝 0) := by
     have h : Tendsto (fun R ↦ ‖-(2 * R) - -(2 * R₀)‖ₑ) (𝓝 R₀) (𝓝 0) := by
       have hc : Continuous fun R ↦ ‖-(2 * R) - -(2 * R₀)‖ₑ := by fun_prop
       simpa using hc.tendsto R₀
-    simpa using ENNReal.Tendsto.const_mul (ENNReal.Tendsto.mul_const h
-      (.inr hj.eLpNorm_ne_top)) (.inr ENNReal.ofReal_ne_top)
+    simpa using ENNReal.Tendsto.mul_const h (.inr hj.eLpNorm_ne_top)
   refine tendsto_nhds_bot_mono h0 ?_
-  filter_upwards [hd, eventually_gt_nhds hR₀, eventually_lt_nhds (lt_add_one R₀)] with R hd hR hRR₀
-  refine (Φ.eLpNorm_indicator_orthonormalJet_le hρ hp hEm hE hc
-    (ConformalSobolev.aestronglyMeasurable_orthonormalJet hρ hd) fun ζ hζ ↦
-      (hd.contDiffAt (hρ.isOpen.mem_nhds (hΦU ζ hζ))).differentiableAt one_ne_zero).trans ?_
-  gcongr
+  filter_upwards [eventually_gt_nhds hR₀, eventually_lt_nhds (lt_add_one R₀)] with R hR hRR₀
   -- Beyond the height `R₀ + 2` both pre-glued maps are translates of `v`.
   have he : {ζ : ℝ × ℝ | R₀ + 2 < ζ.1}.indicator (jet
       ((preglueEndChart Φ.chart e x u v R - preglueEndChart Φ.chart e x u v R₀) ∘ Φ.chart)) =
