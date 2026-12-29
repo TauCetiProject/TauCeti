@@ -352,11 +352,10 @@ theorem toHom_injective : Function.Injective (toHom : P.Iso Q → P.Hom Q) := fu
 variable (P) in
 /-- The automorphisms of a periodic system are the units of its endomorphism ring. -/
 noncomputable def unitsHomEquiv : (P.Hom P)ˣ ≃* P.Iso P where
-  toFun u := .ofBijective u.val fun Λ ↦ Function.bijective_iff_has_inverse.2
-    ⟨(u⁻¹).val.hom Λ, fun m ↦ by simp [← Hom.mul_hom_apply], fun m ↦ by simp [← Hom.mul_hom_apply]⟩
+  toFun u := .ofHom u.val (u⁻¹).val u.inv_mul u.mul_inv
   invFun e := ⟨e.toHom, e⁻¹.toHom, e.toHom_comp_toHom_symm, e.toHom_symm_comp_toHom⟩
-  left_inv u := Units.ext <| toHom_ofBijective ..
-  right_inv e := toHom_injective <| toHom_ofBijective ..
+  left_inv u := Units.ext <| toHom_ofHom ..
+  right_inv e := toHom_injective <| toHom_ofHom ..
   map_mul' u u' := toHom_injective <| by ext; simp
 
 @[simp]

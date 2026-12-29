@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 public import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
 
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -148,12 +149,10 @@ theorem Module.FaithfullyFlat.existsUnique_rTensor_eq {k A : Type*} (B M : Type*
         k).toLinearMap.rTensor M x) :
     ∃! y : A ⊗[k] M, (IsScalarTower.toAlgHom k A B).toLinearMap.rTensor M y = x := by
   -- Under `B ⊗[k] M ≃ B ⊗[A] (A ⊗[k] M)` this is Amitsur exactness for the `A`-module `A ⊗[k] M`.
-  let e := AlgebraTensorModule.cancelBaseChange k A A B M
+  let e := (AlgebraTensorModule.cancelBaseChange k A B B M).restrictScalars A
   have he (y : A ⊗[k] M) :
-      e (1 ⊗ₜ y) = (IsScalarTower.toAlgHom k A B).toLinearMap.rTensor M y := by
-    induction y using TensorProduct.inductionOn with
-    | tmul a m => simp [e, Algebra.smul_def]
-    | add y z hy hz => rw [tmul_add, map_add, map_add, hy, hz]
+      e (1 ⊗ₜ y) = (IsScalarTower.toAlgHom k A B).toLinearMap.rTensor M y :=
+    (AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor 1 y).trans (one_smul B _)
   let ψ : (B ⊗[A] B) ⊗[k] M →ₗ[A] B ⊗[A] (B ⊗[A] (A ⊗[k] M)) :=
     e.symm.toLinearMap.lTensor B ∘ₗ (AlgebraTensorModule.assoc k A A B B M).toLinearMap
   have hψ (z : B ⊗[k] M) : TauCeti.Amitsur.d₀ B (A ⊗[k] M) (e.symm z) =

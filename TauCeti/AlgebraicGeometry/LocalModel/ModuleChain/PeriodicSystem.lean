@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Datum
 public import TauCeti.RepresentationTheory.BaseChange.Quotient
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 
 /-!
 # Periodic systems of modules indexed by the lattices of an EL datum
@@ -632,14 +633,12 @@ theorem Iso.baseChange_equiv_tmul {Q : PeriodicSystem.{u, w'} D R} (e : P.Iso Q)
 
 /-- The map `M_Λ → S ⊗ M_Λ`, `m ↦ 1 ⊗ m`, into the extension of scalars of a periodic system. -/
 noncomputable def toBaseChange (Λ : D.Lattice) :
-    P.obj Λ →ₛₗ[algebraMap R S] (P.baseChange S).obj Λ where
-  toFun m := 1 ⊗ₜ[R] m
-  map_add' := tmul_add 1
-  map_smul' r m := (tmul_smul r 1 m).trans (algebraMap_smul S r _).symm
+    P.obj Λ →ₛₗ[algebraMap R S] (P.baseChange S).obj Λ :=
+  mkSemilinear R S
 
 theorem toBaseChange_apply (Λ : D.Lattice) (m : P.obj Λ) :
     P.toBaseChange S Λ m = 1 ⊗ₜ[R] m :=
-  (rfl)
+  mkSemilinear_apply R S m
 
 @[simp]
 theorem toBaseChange_action (Λ : D.Lattice) (a : D.order) (m : P.obj Λ) :
@@ -705,8 +704,9 @@ theorem baseChange_trans (e : P.Iso Q) (e' : Q.Iso T) :
 
 @[simp]
 theorem baseChange_symm (e : P.Iso Q) : e.symm.baseChange S = (e.baseChange S).symm := by
-  rw [← refl_trans (e.symm.baseChange S), ← symm_trans_self (e.baseChange S), trans_assoc,
-    ← baseChange_trans, self_trans_symm, baseChange_refl, trans_refl]
+  have h : (e.baseChange S).trans (e.symm.baseChange S) = refl _ := by
+    rw [← baseChange_trans, self_trans_symm, baseChange_refl]
+  simpa using congrArg (e.baseChange S).symm.trans h
 
 end Iso
 

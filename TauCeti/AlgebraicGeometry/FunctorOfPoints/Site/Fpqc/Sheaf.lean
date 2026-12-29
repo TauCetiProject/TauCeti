@@ -12,6 +12,7 @@ import Mathlib.CategoryTheory.Sites.Canonical
 import Mathlib.CategoryTheory.Sites.Preserves
 import TauCeti.Algebra.Category.CommAlgCat.Basic
 import TauCeti.Algebra.Category.CommAlgCat.ConnectedColimits
+import TauCeti.Algebra.Category.CommAlgCat.Limits
 import TauCeti.Algebra.Category.Ring.Pushout
 import TauCeti.CategoryTheory.Limits.Types.Products
 

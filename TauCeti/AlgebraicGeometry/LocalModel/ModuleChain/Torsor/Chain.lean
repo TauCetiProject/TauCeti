@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Zariski.Basic
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.AutomorphismGroup
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Torsor.Basic
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Equivalence
+import TauCeti.Algebra.AlgebraicGroup.IsSheafFor
+import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.StructureSheaf
 import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.LocallyStandard
 
 /-!
@@ -30,7 +32,7 @@ The group `𝒢` is the full automorphism group scheme of the standard chain.
 
 * `TauCeti.ELDatum.autPointsPresheafIso hϖ R`: the points of `𝒢` in `R`-algebras are the
   automorphisms of the standard chain, as presheaves of groups on the affine site of `R`.
-* `TauCeti.ELDatum.autPointsSheaf hϖ hJ`: the sheaf of groups given by `𝒢`.
+* `TauCeti.ELDatum.autPointsSheaf D hJ`: the sheaf of groups given by `𝒢`.
 * `TauCeti.ELDatum.ModuleChain.torsor hϖ hJ hZ M`: the torsor of a chain of modules.
 
 ## Main results
@@ -96,6 +98,26 @@ private theorem isIsoOver_standard_of_iso (M : ModuleChain.{u, u} D R) (A A' : C
 
 end Localization
 
+section PointsSheaf
+
+variable (D) [IsFractionRing O K] [IsPrincipalIdealRing O] {R : Type u} [CommRing R] [Algebra O R]
+  {J : GrothendieckTopology (CommAlgCat.{u} R)ᵒᵖ}
+
+/-- The sheaf of groups on the affine site of `R` given by the automorphism group scheme of the
+standard chain, for a topology `J` coarser than the fpqc topology. -/
+@[expose, simps]
+def autPointsSheaf (hJ : J ≤ CommAlgCat.fpqcTopology R) : Sheaf J GrpCat.{u} :=
+  ⟨(CommAlgCat.restrictScalars.{u} (algebraMap O R)).op.op ⋙
+      HopfAlgebra.pointsGroupPresheaf D.autHopfAlgebra, by
+    -- the sections are the points in the sheaf of algebras `A ↦ A`, regarded as algebras over `O`
+    refine Presheaf.isSheaf_of_isSheaf_comp J _ (forget GrpCat.{u}) <|
+      (isSheaf_iff_isSheaf_of_type _ _).mpr <| Presieve.IsSheaf.comp_pointsFunctor
+        (P := unopUnop _ ⋙ CommAlgCat.restrictScalars.{u} (algebraMap O R)) ?_ D.autHopfAlgebra
+    exact Presieve.isSheaf_of_le _ hJ <|
+      (isSheaf_iff_isSheaf_of_type _ _).mp (CommAlgCat.isSheaf_forget_fpqcTopology R)⟩
+
+end PointsSheaf
+
 variable [IsFractionRing O K] [IsDomain O] [IsDiscreteValuationRing O]
   [HenselianRing O (maximalIdeal O)] {ϖ : D.normalizer} (hϖ : IsUniformizer D.order ϖ)
 
@@ -128,37 +150,31 @@ variable {J : GrothendieckTopology (CommAlgCat.{u} R)ᵒᵖ}
 
 variable (hJ : J ≤ CommAlgCat.fpqcTopology R) (hZ : CommAlgCat.zariskiTopology R ≤ J)
 
-/-- The sheaf of groups on the affine site of `R` given by the automorphism group scheme of the
-standard chain, for a topology `J` coarser than the fpqc topology. -/
-@[expose, simps]
-def autPointsSheaf : Sheaf J GrpCat.{u} :=
-  ⟨(CommAlgCat.restrictScalars.{u} (algebraMap O R)).op.op ⋙
-      HopfAlgebra.pointsGroupPresheaf D.autHopfAlgebra,
-    (Presheaf.isSheaf_of_iso_iff (autPointsPresheafIso hϖ R)).2
-      (autSheaf (D.standard R) hJ).property⟩
-
 /-- The sheaf of groups given by the automorphism group scheme of the standard chain is the sheaf of
 automorphisms of the standard chain over `R`. -/
-def autPointsSheafIso : autPointsSheaf hϖ hJ ≅ autSheaf (D.standard R) hJ :=
+def autPointsSheafIso : autPointsSheaf D hJ ≅ autSheaf (D.standard R) hJ :=
   (fullyFaithfulSheafToPresheaf J _).preimageIso (autPointsPresheafIso hϖ R)
 
+-- This lemma and the next one are for `rw`: `simp` first rewrites the composite presheaf in the type
+-- of the left-hand side (`Functor.comp_obj`), so they are not in simp normal form.
 /-- A point of the group scheme over an `R`-algebra `A` acts on `A ⊗ (R ⊗ Λ) ≃ A ⊗ Λ` through
 `TauCeti.ELDatum.autPointsEquiv`. -/
-theorem autPointsPresheafIso_hom_app_apply (A : CommAlgCat.{u} R)
-    (f : WithConv (D.autHopfAlgebra →ₐ[O] A)) :
-    (autPointsPresheafIso hϖ R).hom.app (op (op A)) f =
-      (D.latticeSystem.baseChangeTowerIso R A).symm.autCongr (autPointsEquiv hϖ A f) :=
+theorem autPointsPresheafIso_hom_app_apply (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ)
+    (f : WithConv (D.autHopfAlgebra →ₐ[O] X.unop.unop)) :
+    (autPointsPresheafIso hϖ R).hom.app X f =
+      (D.latticeSystem.baseChangeTowerIso R X.unop.unop).symm.autCongr
+        (autPointsEquiv hϖ X.unop.unop f) :=
   (rfl)
 
 /-- The point of the group scheme over an `R`-algebra `A` given by an automorphism `e` of
 `A ⊗ (R ⊗ Λ)` is the point given by the corresponding automorphism of `A ⊗ Λ`. -/
-theorem autPointsPresheafIso_inv_app_apply (A : CommAlgCat.{u} R)
-    (e : ((D.standard R).baseChange A).Iso ((D.standard R).baseChange A)) :
-    (autPointsPresheafIso hϖ R).inv.app (op (op A)) e =
-      (autPointsEquiv hϖ A).symm ((D.latticeSystem.baseChangeTowerIso R A).autCongr e) :=
+theorem autPointsPresheafIso_inv_app_apply (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ)
+    (e : ((D.standard R).baseChange X.unop.unop).Iso ((D.standard R).baseChange X.unop.unop)) :
+    (autPointsPresheafIso hϖ R).inv.app X e = (autPointsEquiv hϖ X.unop.unop).symm
+      ((D.latticeSystem.baseChangeTowerIso R X.unop.unop).autCongr e) :=
   -- the component is the inverse of the composite of the two equivalences by definition
-  congrArg (autPointsEquiv hϖ A).symm <| show
-      (D.latticeSystem.baseChangeTowerIso R A).symm.autCongr.symm e = _ by
+  congrArg (autPointsEquiv hϖ X.unop.unop).symm <| show
+      (D.latticeSystem.baseChangeTowerIso R X.unop.unop).symm.autCongr.symm e = _ by
     rw [Iso.autCongr_symm_apply, Iso.autCongr_apply, Iso.symm_symm]
 
 @[simp]
@@ -186,9 +202,10 @@ theorem isLocallyIso_standard (M : ModuleChain.{u, u} D R) :
 
 /-- **The torsor of a chain of modules**: the sheaf `A ↦ Isom(A ⊗ (R ⊗ Λ), A ⊗ M_Λ)` of
 isomorphisms with the standard chain, a torsor under the automorphism group scheme of the standard
-chain. The body is exposed because its sheaf is, by definition, the sheaf of isomorphisms. -/
-@[expose]
-def torsor (M : ModuleChain.{u, u} D R) : Sheaf.Torsor (autPointsSheaf hϖ hJ) :=
+chain. The body is exposed, and implicitly reducible, because its sheaf is, by definition, the sheaf
+of isomorphisms. -/
+@[expose, implicit_reducible]
+def torsor (M : ModuleChain.{u, u} D R) : Sheaf.Torsor (autPointsSheaf D hJ) :=
   .ofIso (autPointsSheafIso hϖ hJ).symm (isoTorsor hJ (M.isLocallyIso_standard hϖ hZ))
 
 @[simp]
@@ -199,10 +216,10 @@ theorem torsor_sheaf (M : ModuleChain.{u, u} D R) :
 /-- A point `g` of the group scheme acts on an isomorphism `e` from the standard chain to `M` by
 `g • e = e ∘ g⁻¹`. -/
 theorem torsor_smul (M : ModuleChain.{u, u} D R) (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ)
-    (g : (autPointsSheaf hϖ hJ).obj.obj X)
-    (e : ((D.standard R).baseChange X.unop.unop).Iso (M.toPeriodicSystem.baseChange X.unop.unop)) :
-    g • (show (M.torsor hϖ hJ hZ).sheaf.obj.obj X from e) =
-      (Iso.symm ((autPointsPresheafIso hϖ R).hom.app X g)).trans e :=
+    (g : (autPointsSheaf D hJ).obj.obj X) (e : (M.torsor hϖ hJ hZ).sheaf.obj.obj X) :
+    g • e = Iso.trans (Iso.symm ((autPointsPresheafIso hϖ R).hom.app X g)) e :=
+  -- the torsor is given by `Sheaf.Torsor.ofIso` by definition, and the isomorphism of sheaves by
+  -- `autPointsPresheafIso` (`autPointsSheafIso_hom_hom`)
   (Sheaf.Torsor.ofIso_smul (autPointsSheafIso hϖ hJ).symm
     (isoTorsor hJ (M.isLocallyIso_standard hϖ hZ)) g e).trans <| isoTorsor_smul hJ _ X _ e
 
@@ -230,6 +247,7 @@ theorem torsorHomEquiv_hom_hom_app {M M' : ModuleChain.{u, u} D R}
     (e : M.toPeriodicSystem.Iso M'.toPeriodicSystem) (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ)
     (φ : ((D.standard R).baseChange X.unop.unop).Iso (M.toPeriodicSystem.baseChange X.unop.unop)) :
     (torsorHomEquiv hϖ hJ hZ M M' e).hom.hom.app X φ = φ.trans (e.baseChange X.unop.unop) := by
+  -- the change of the structure group keeps the sheaf (`torsor_sheaf`) and its morphisms
   rw [torsorHomEquiv_apply, Sheaf.Torsor.congr_functor_map_hom]
   exact isoTorsorMap_hom_hom_app hJ _ _ e X φ
 
@@ -247,6 +265,7 @@ theorem trans_baseChange_torsorHomEquiv_symm {M M' : ModuleChain.{u, u} D R}
 theorem torsorHomEquiv_refl (M : ModuleChain.{u, u} D R) :
     torsorHomEquiv hϖ hJ hZ M M (.refl _) = 𝟙 _ := by
   rw [torsorHomEquiv_apply, isoTorsorMap_refl]
+  -- `M.torsor` is the image of `isoTorsor` under the functor, by definition, here and below
   exact CategoryTheory.Functor.map_id _ _
 
 @[simp]

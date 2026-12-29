@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Basic
 import Mathlib.Algebra.Category.AlgCat.Limits
 import Mathlib.CategoryTheory.Monoidal.Preadditive
 import TauCeti.Algebra.Category.CommAlgCat.Basic
-import TauCeti.Algebra.Category.CommAlgCat.ConnectedColimits
+import TauCeti.Algebra.Category.CommAlgCat.Limits
 import TauCeti.Algebra.Category.CommAlgCat.PolynomialPresentation
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Sheaf
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Subcanonical

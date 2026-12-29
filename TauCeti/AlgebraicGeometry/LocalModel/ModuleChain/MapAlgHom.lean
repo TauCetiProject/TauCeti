@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Hom
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -68,20 +69,23 @@ variable (P : PeriodicSystem.{u, w} D R)
 /-- The map `S ⊗ M_Λ → S' ⊗ M_Λ`, `s ⊗ m ↦ g s ⊗ m`, between extensions of scalars of a periodic
 system along `R → S` and `R → S'`, for a homomorphism `g : S → S'` of `R`-algebras. -/
 def baseChangeMap (g : S →ₐ[R] S') (Λ : D.Lattice) :
-    (P.baseChange S).obj Λ →ₛₗ[(g : S →+* S')] (P.baseChange S').obj Λ where
-  toFun := g.toLinearMap.rTensor (P.obj Λ)
-  map_add' := map_add (g.toLinearMap.rTensor (P.obj Λ))
+    (P.baseChange S).obj Λ →ₛₗ[(g : S →+* S')] (P.baseChange S').obj Λ :=
   -- `(P.baseChange S).obj Λ` is `S ⊗[R] P.obj Λ` by definition (`baseChange_obj`)
-  map_smul' := g.rTensor_toLinearMap_apply_smul
+  (LinearMap.id : P.obj Λ →ₗ[R] P.obj Λ).baseChangeₛₗ g.commutes
 
 theorem baseChangeMap_apply (g : S →ₐ[R] S') (Λ : D.Lattice) (x : S ⊗[R] P.obj Λ) :
     P.baseChangeMap g Λ x = g.toLinearMap.rTensor (P.obj Λ) x :=
-  (rfl)
+  congrFun (LinearMap.coe_baseChangeₛₗ_id g) x
 
 @[simp]
 theorem baseChangeMap_tmul (g : S →ₐ[R] S') (Λ : D.Lattice) (s : S) (m : P.obj Λ) :
     P.baseChangeMap g Λ (s ⊗ₜ[R] m) = g s ⊗ₜ[R] m :=
   (P.baseChangeMap_apply g Λ _).trans (LinearMap.rTensor_tmul ..)
+
+@[simp]
+theorem baseChangeMap_toBaseChange (g : S →ₐ[R] S') (Λ : D.Lattice) (m : P.obj Λ) :
+    P.baseChangeMap g Λ (P.toBaseChange S Λ m) = P.toBaseChange S' Λ m := by
+  rw [toBaseChange_apply, toBaseChange_apply, baseChangeMap_tmul, _root_.map_one]
 
 @[simp]
 theorem baseChangeMap_id (Λ : D.Lattice) (x : (P.baseChange S).obj Λ) :
@@ -91,18 +95,19 @@ theorem baseChangeMap_id (Λ : D.Lattice) (x : (P.baseChange S).obj Λ) :
 @[simp]
 theorem baseChangeMap_baseChangeMap (g : S →ₐ[R] S') (g' : S' →ₐ[R] S'') (Λ : D.Lattice)
     (x : (P.baseChange S).obj Λ) :
-    P.baseChangeMap g' Λ (P.baseChangeMap g Λ x) = P.baseChangeMap (g'.comp g) Λ x :=
-  -- all three maps are of the form `rTensor` by definition (`baseChangeMap_apply`)
-  (LinearMap.rTensor_comp_apply (P.obj Λ) g'.toLinearMap g.toLinearMap x).symm
+    P.baseChangeMap g' Λ (P.baseChangeMap g Λ x) = P.baseChangeMap (g'.comp g) Λ x := by
+  induction x using baseChange_induction with
+  | smul s m => simp
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 @[simp]
 theorem baseChangeMap_map (g : S →ₐ[R] S') (b : D.normalizer) {Λ Λ' : D.Lattice} (h : b • Λ ≤ Λ')
     (x : (P.baseChange S).obj Λ) :
     P.baseChangeMap g Λ' ((P.baseChange S).map b h x) =
-      (P.baseChange S').map b h (P.baseChangeMap g Λ x) :=
-  -- by definition the structure maps are extensions of scalars (`baseChange_map`) and
-  -- `baseChangeMap` is `rTensor` (`baseChangeMap_apply`)
-  LinearMap.rTensor_baseChange g x (P.map b h)
+      (P.baseChange S').map b h (P.baseChangeMap g Λ x) := by
+  induction x using baseChange_induction with
+  | smul s m => simp [← toBaseChange_map]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 @[simp]
 theorem baseChangeMap_transition (g : S →ₐ[R] S') {Λ Λ' : D.Lattice} (h : Λ ≤ Λ')
@@ -123,14 +128,9 @@ theorem baseChangeMap_action (g : S →ₐ[R] S') (Λ : D.Lattice) (a : D.order)
     (x : (P.baseChange S).obj Λ) :
     P.baseChangeMap g Λ ((P.baseChange S).action Λ a x) =
       (P.baseChange S').action Λ a (P.baseChangeMap g Λ x) := by
-  rw [baseChange_action, baseChange_action]
-  -- `baseChangeMap` is `rTensor` by definition (`baseChangeMap_apply`)
-  exact LinearMap.rTensor_baseChange g x (P.action Λ a)
-
-@[simp]
-theorem baseChangeMap_toBaseChange (g : S →ₐ[R] S') (Λ : D.Lattice) (m : P.obj Λ) :
-    P.baseChangeMap g Λ (P.toBaseChange S Λ m) = P.toBaseChange S' Λ m := by
-  rw [toBaseChange_apply, toBaseChange_apply, baseChangeMap_tmul, _root_.map_one]
+  induction x using baseChange_induction with
+  | smul s m => simp [← toBaseChange_action]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- Under `R ⊗ M_Λ ≃ M_Λ`, the map `M_Λ → S ⊗ M_Λ` is the extension of scalars along `R → S`. -/
 theorem toBaseChange_baseChangeSelfIso_equiv (Λ : D.Lattice) (x : (P.baseChange R).obj Λ) :
@@ -314,9 +314,8 @@ def ofPoint (g : S →ₐ[R] R) (e : (P.baseChange S).Iso (Q.baseChange S)) : P.
 theorem ofPoint_equiv_apply (g : S →ₐ[R] R) (e : (P.baseChange S).Iso (Q.baseChange S))
     (Λ : D.Lattice) (m : P.obj Λ) : (ofPoint g e).equiv Λ m =
       Q.baseChangeSelfIso.equiv Λ (Q.baseChangeMap g Λ (e.equiv Λ (P.toBaseChange S Λ m))) := by
-  rw [ofPoint, trans_equiv, trans_equiv, symm_equiv, Representation.Equiv.trans_apply,
-    Representation.Equiv.trans_apply, baseChangeSelfIso_equiv_symm_apply, ← toBaseChange_apply,
-    mapAlgHom_equiv_toBaseChange]
+  rw [← mapAlgHom_equiv_toBaseChange]
+  simp [ofPoint, ← toBaseChange_apply]
 
 /-- The value at an `R`-point `g` of the extension of scalars of `e : P ≃ Q` is `e`. -/
 @[simp]
@@ -331,10 +330,8 @@ extension of scalars of `e` along the composite `S → R → S'`. -/
 theorem baseChange_ofPoint (g : S →ₐ[R] R) (e : (P.baseChange S).Iso (Q.baseChange S)) :
     (ofPoint g e).baseChange S' = e.mapAlgHom ((Algebra.ofId R S').comp g) :=
   toHom_injective <| Hom.ext_toBaseChange fun Λ m ↦ by
-    rw [toHom_hom, toHom_hom, Representation.Equiv.coe_toIntertwiningMap,
-      Representation.Equiv.coe_toIntertwiningMap, baseChange_equiv_toBaseChange,
-      mapAlgHom_equiv_toBaseChange, ofPoint_equiv_apply, toBaseChange_baseChangeSelfIso_equiv,
-      baseChangeMap_baseChangeMap]
+    simpa [toBaseChange_baseChangeSelfIso_equiv] using
+      Q.baseChangeMap_baseChangeMap g (Algebra.ofId R S') Λ (e.equiv Λ (P.toBaseChange S Λ m))
 
 /-- The value at an `R`-point `g'` of the extension of scalars of `e` along `g` is the value of `e`
 at the composite `S → S' → R`. -/
@@ -376,15 +373,11 @@ variable {T : Type v''} [CommRing T] [Algebra O T] [Algebra R T] [IsScalarTower 
 theorem baseChangeTowerIso_equiv_toBaseChange (Λ : D.Lattice) (x : (P.baseChange S).obj Λ) :
     (P.baseChangeTowerIso S T).equiv Λ ((P.baseChange S).toBaseChange T Λ x) =
       P.baseChangeMap (IsScalarTower.toAlgHom R S T) Λ x := by
-  induction x using baseChange_induction with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | smul s m =>
-    rw [map_smulₛₗ, map_smul, map_smulₛₗ (P.baseChangeMap _ Λ), baseChangeMap_toBaseChange,
-      toBaseChange_apply, toBaseChange_apply, toBaseChange_apply]
-    refine congrArg (algebraMap S T s • ·) ?_
-    -- both sides are `1 ⊗ₜ m`, by the formula for the equivalence on `1 ⊗ₜ (1 ⊗ₜ m)`
-    exact (Representation.baseChangeTowerEquiv_tmul (P.rep Λ) (1 : T) (1 : S) m).trans
-      (congrArg (· ⊗ₜ[R] m) (one_smul S (1 : T)))
+  rw [toBaseChange_apply]
+  -- the component of the isomorphism is `Representation.baseChangeTowerEquiv` by definition
+  exact (Representation.baseChangeTowerEquiv_apply (P.rep Λ) _).trans <|
+    (AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor 1 x).trans <|
+      (one_smul T _).trans (P.baseChangeMap_apply _ Λ x).symm
 
 /-- The identification `T ⊗ (S ⊗ P) ≃ T ⊗ P` is natural in the `S`-algebra `T`. -/
 theorem baseChangeTowerIso_equiv_baseChangeMap (g : T →ₐ[S] T') (Λ : D.Lattice)
