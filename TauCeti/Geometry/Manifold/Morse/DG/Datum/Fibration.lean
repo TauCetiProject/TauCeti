@@ -22,8 +22,10 @@ through the fibration isomorphism of the datum (`TauCeti.DGMorseDatum.fibrationH
 is the fibration theorem of Barraud, Damian, Humilière and Oancea (their Theorem 7.2.1).
 
 This file proves the part of the theorem concerning direct maps. Let `D₀` and `D₁` be DG Morse data
-of closed manifolds `M` and `M'`, `T` a continuation datum along a map `φ : M → M'`, and
-`g : Y₀ → Y` a based map compatible with `φ` up to homotopy.
+of closed manifolds `M` and `M'`, for weak homotopy equivalences `p₀ : M → Y₀` and `p₁ : M' → Y`,
+`T` a continuation datum along a map `φ : M → M'`, and `g : Y₀ → Y` a based map compatible with `φ`
+up to homotopy. Suppose that the evaluation map of `D₁` sends the images under `φ` of the critical
+points of `D₀` to the base point `y₀` of `Y`.
 
 * For a commutative square `q' ∘ l = g ∘ q`, the direct map `φ_*` on DG Morse homology, precomposed
   with the map of coefficients `C_*(F'_q) → g^* C_*(F'_{q'})`, is `l_* : H_n(Z) → H_n(Z')`
@@ -99,8 +101,9 @@ variable {φ : C(M, M')} [DecidableEq (criticalPoints 𝓘(ℝ, E) D₀.morseFun
 (Barraud–Damian–Humilière–Oancea, Theorem 7.2.1, with coefficients in a commutative ring whose only
 unit is `1`, such as `ZMod 2`). Let `T` be a continuation datum along `φ : M → M'` between DG Morse
 data `D₀` and `D₁` of closed manifolds, for weak homotopy equivalences `p₀ : M → Y₀` and
-`p₁ : M' → Y`, and let `g : Y₀ → Y` be a based map with a homotopy `H`
-between the evaluation maps. For a commutative square `q' ∘ l = g ∘ q` of maps `q : Z → Y₀` and
+`p₁ : M' → Y`, such that the evaluation map of `D₁` sends the images under `φ` of the critical
+points of `D₀` to `y₀`, and let `g : Y₀ → Y` be a based map with a homotopy `H` between the
+evaluation maps. For a commutative square `q' ∘ l = g ∘ q` of maps `q : Z → Y₀` and
 `q' : Z' → Y`, the map of coefficients `C_*(F'_q) → g^* C_*(F'_{q'})` followed by the direct map of
 `T` is `l_* : H_n(Z) → H_n(Z')` under the fibration isomorphisms of `D₀` and `D₁`. -/
 @[reassoc]
@@ -191,10 +194,12 @@ variable {j : C(M, M')} {g : C(Y₀, Y)} {Hj : (g.comp p₀).Homotopy (p₁.comp
   [DecidableEq (criticalPoints 𝓘(ℝ, E) (-D₀.morseFunction))] (T : D₀.MapDatum D₁ j g Hj)
   (hg : g x₀ = y₀)
 
-/-- **The direct map of a map datum is a map of total spaces**: for a map datum along `j : M → M'`
-and a commutative square `q' ∘ l = g ∘ q`, the map of coefficients `C_*(F'_q) → g^* C_*(F'_{q'})`
-followed by the direct map `j_*` is `l_* : H_n(Z) → H_n(Z')` under the fibration isomorphisms of the
-opposite data, between whose complexes `j_*` is defined. -/
+/-- **The direct map of a map datum is a map of total spaces**, with coefficients in a commutative
+ring whose only unit is `1`, such as `ZMod 2`: for a map datum along `j : M → M'` between DG Morse
+data for weak homotopy equivalences `p₀ : M → Y₀` and `p₁ : M' → Y`, and a commutative square
+`q' ∘ l = g ∘ q`, the map of coefficients `C_*(F'_q) → g^* C_*(F'_{q'})` followed by the direct
+map `j_*` is `l_* : H_n(Z) → H_n(Z')` under the fibration isomorphisms of the opposite data, between
+whose complexes `j_*` is defined. -/
 @[reassoc]
 theorem homologyMap_directHom_fibrationHomologyIso_hom (l : C(Z, Z'))
     (hsq : q'.comp l = g.comp q) (n : ℕ) :
@@ -206,8 +211,10 @@ theorem homologyMap_directHom_fibrationHomologyIso_hom (l : C(Z, Z'))
   rw [directHom_def]
   exact T.negContinuation.homologyMap_directHom_fibrationHomologyIso_hom hp₀ hp₁ g hg _ _ l hsq n
 
-/-- **The direct map of a map datum with pulled-back coefficients is a map of total spaces**: for a
-map datum along `j : M → M'` and a commutative square `q' ∘ l = g ∘ q` for which
+/-- **The direct map of a map datum with pulled-back coefficients is a map of total spaces**, with
+coefficients in a commutative ring whose only unit is `1`, such as `ZMod 2`: for a map datum along
+`j : M → M'` between DG Morse data for weak homotopy equivalences `p₀ : M → Y₀` and `p₁ : M' → Y`,
+and a commutative square `q' ∘ l = g ∘ q` for which
 `C_*(F'_q) → g^* C_*(F'_{q'})` is a quasi-isomorphism, such as the base change along `g` of a
 Hurewicz fibration `q'`, the direct map `j_*` from the DG Morse homology of `M` with coefficients in
 `g^* C_*(F'_{q'})` to that of `M'` with coefficients in `C_*(F'_{q'})` is `l_*`. -/

@@ -379,9 +379,10 @@ variable [Subsingleton kˣ] {Y : Type} [TopologicalSpace Y] {p : C(M, Y)} {y₀ 
   {Z W : Type} [TopologicalSpace Z] [TopologicalSpace W]
 
 /-- **The fibration isomorphism of a DG Morse datum** `D` of a closed manifold `M`, when `p : M → Y`
-is a weak homotopy equivalence. For a map `q : Z → Y`, the DG Morse homology of `D` in degree `-n`
-with coefficients in the chains `C_*(F'_q)` on the fibre of the Moore-path replacement of `q` is the
-cubical singular homology `H_n(Z)`. The space `Y` is path connected
+is a weak homotopy equivalence and `1` is the only unit of the ground ring `k`. For a map
+`q : Z → Y`, the DG Morse homology of `D` in degree `-n` with coefficients in the chains `C_*(F'_q)`
+on the fibre of the Moore-path replacement of `q` is the cubical singular homology `H_n(Z)`. The
+space `Y` is path connected
 (`TauCeti.DGMorseDatum.pathConnectedSpace`), so there is no condition on `q`. The isomorphism is
 `TauCeti.IsAdaptedPseudoGradient.dgMorseFibrationHomologyIso` for any Brown model with the
 Barraud–Cornea cocycle of `D` (`TauCeti.DGMorseDatum.fibrationHomologyIso_eq`). -/
@@ -393,11 +394,11 @@ def fibrationHomologyIso (q : C(Z, Y)) (n : ℕ) :
     D.level_ne (D.exists_brownModel_cocycle_eq hp Unit).choose_spec q n
 
 /-- **The fibration isomorphism depends on the DG Morse datum only**: every Brown model `N` whose
-cocycle is the Barraud–Cornea cocycle of the datum gives the same isomorphism. In particular it
-does not depend on the chains of the Latour cells from which such a model is built
-(`TauCeti.IsAdaptedPseudoGradient.morseBrownModel`). -/
-theorem fibrationHomologyIso_eq
-    {N : BrownModel Y y₀ Unit k (criticalPoints 𝓘(ℝ, E) D.morseFunction)
+cocycle is the Barraud–Cornea cocycle of the datum, with any phantom parameter `K`, gives the same
+isomorphism. In particular it does not depend on the chains of the Latour cells from which such a
+model is built (`TauCeti.IsAdaptedPseudoGradient.morseBrownModel`). -/
+theorem fibrationHomologyIso_eq {K : Type*}
+    {N : BrownModel Y y₀ K k (criticalPoints 𝓘(ℝ, E) D.morseFunction)
       fun x ↦ (manifoldMorseIndex 𝓘(ℝ, E) D.morseFunction x : ℤ)}
     (hN : N.cocycle = D.barraudCorneaCocycle.toRowFinite) (q : C(Z, Y))
     [QuasiIso (N.projFibrationComparisonCochainMap q)] (n : ℕ) :
@@ -429,7 +430,8 @@ variable {X : Type} [TopologicalSpace X] {q : C(Z, Y)} {q' : C(W, X)} {l : C(Z, 
   {hsq : q'.comp l = g.comp q} {x : X} {hg : g y₀ = x}
   (hl : DGRightModuleCat.IsQuasiIso (fibrationLocalSystemSquareMap k l g hsq hg))
 
-/-- **The fibration isomorphism of a DG Morse datum with pulled-back coefficients.** For a
+/-- **The fibration isomorphism of a DG Morse datum with pulled-back coefficients**, when
+`p : M → Y` is a weak homotopy equivalence and `1` is the only unit of the ground ring `k`. For a
 commutative square `q' ∘ l = g ∘ q` whose morphism of DG local systems
 `C_*(F'_q) → g^* C_*(F'_{q'})` is a quasi-isomorphism, the DG Morse homology of `D` in degree `-n`
 with coefficients in `g^* C_*(F'_{q'})` is the homology `H_n(Z)` of the total space of `q`. The
