@@ -77,11 +77,9 @@ theorem natDegree_quintic : quintic.natDegree = 5 := by
 private theorem charP_three (K : Type*) [Field K] [Algebra (RatFunc (ZMod 3)) K] : CharP K 3 :=
   charP_of_injective_algebraMap' (RatFunc (ZMod 3)) 3
 
-/-- `2 ≠ 0` in every field containing `k = 𝔽₃(t)`. -/
-theorem two_ne_zero_of_algebra (K : Type*) [Field K] [Algebra (RatFunc (ZMod 3)) K] :
-    (2 : K) ≠ 0 :=
+private instance (K : Type*) [Field K] [Algebra (RatFunc (ZMod 3)) K] : NeZero (2 : K) :=
   have := charP_three K
-  CharP.cast_ne_zero_of_ne_of_prime K Nat.prime_two (by decide)
+  NeZero.of_not_dvd K (by decide : ¬ 3 ∣ 2)
 
 /-- Over a field containing `k = 𝔽₃(t)`, the product of an irreducible `p` with the separable
 `X ^ 2 - 1` is squarefree when `p` does not divide `X ^ 2 - 1`. -/
@@ -89,7 +87,7 @@ private theorem squarefree_mul_X_sq_sub_one {L : Type*} [Field L] [Algebra (RatF
     {p : L[X]} (hp : Irreducible p) (h : ¬ p ∣ X ^ 2 - C 1) : Squarefree (p * (X ^ 2 - C 1)) := by
   rw [squarefree_mul_iff]
   exact ⟨(hp.coprime_iff_not_dvd.mpr h).isRelPrime, hp.squarefree,
-    (separable_X_pow_sub_C (1 : L) (two_ne_zero_of_algebra L) one_ne_zero).squarefree⟩
+    (separable_X_pow_sub_C (1 : L) two_ne_zero one_ne_zero).squarefree⟩
 
 /-- The quintic is squarefree: `X ^ 3 - t` is irreducible, `X ^ 2 - 1` is separable, and the two
 factors are coprime. -/
@@ -145,12 +143,12 @@ theorem adjoin_genY_eq_top : (RatFunc (RatFunc (ZMod 3)))⟮genY⟯ = ⊤ := by
 
 /-- `k = 𝔽₃(t)` is the exact constant field of `F`. -/
 theorem isIntegrallyClosedIn_curveField : IsIntegrallyClosedIn (RatFunc (ZMod 3)) CurveField :=
-  isIntegrallyClosedIn_of_sq_eq (two_ne_zero_of_algebra _) squarefree_quintic
+  isIntegrallyClosedIn_of_sq_eq two_ne_zero squarefree_quintic
     (by rw [natDegree_quintic]; decide) adjoin_genY_eq_top genY_sq
 
 /-- **`y ^ 2 = (x ^ 3 - t) (x ^ 2 - 1)` has genus two over `𝔽₃(t)`.** -/
 theorem genus_curveField : genus (RatFunc (ZMod 3)) CurveField = 2 := by
-  rw [genus_eq_of_sq_eq (two_ne_zero_of_algebra _) squarefree_quintic
+  rw [genus_eq_of_sq_eq two_ne_zero squarefree_quintic
     (by rw [natDegree_quintic]; decide)
     adjoin_genY_eq_top genY_sq, natDegree_quintic]
 
@@ -233,7 +231,7 @@ theorem adjoin_genU_eq_top : (RatFunc K)⟮genU K⟯ = ⊤ := by
 
 /-- **`u ^ 2 = (x - τ) (x ^ 2 - 1)` has genus one over `K`.** -/
 theorem genus_extField : genus K (ExtField K) = 1 := by
-  rw [genus_eq_of_sq_eq (two_ne_zero_of_algebra K) (squarefree_cubic K)
+  rw [genus_eq_of_sq_eq two_ne_zero (squarefree_cubic K)
     (by rw [natDegree_cubic]; decide)
     (adjoin_genU_eq_top K) (genU_sq K), natDegree_cubic]
 

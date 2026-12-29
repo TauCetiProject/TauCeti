@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Different
 public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Involution
 public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.WeierstrassGaps
+import TauCeti.FieldTheory.FunctionField.Place.Extension.RatFunc
 import TauCeti.FieldTheory.RatFunc.Polynomial.Separated
 -- Proof-only: an irreducible `Φ₅` forces `5 ≠ 0`, and the irreducible factors of `x⁵ - 1`.
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
@@ -358,13 +359,6 @@ theorem finrank_adjoin_genX : Module.finrank k⟮genX k⟯ (FunctionField k) = 2
 instance : FiniteDimensional k⟮genX k⟯ (FunctionField k) :=
   Module.finite_of_finrank_pos (by rw [finrank_adjoin_genX]; exact Nat.zero_lt_two)
 
-/-- A place ramifies over `k⟮x⟯` exactly as it does over `k(x)`. -/
-private theorem ramificationIdx_adjoin_genX (P : Place k (FunctionField k)) :
-    Place.ramificationIdx k⟮genX k⟯ P = Place.ramificationIdx (RatFunc k) P :=
-  (Place.ramificationIdx_eq_of_ringEquiv (F := k⟮genX k⟯) (P' := P)
-    (σ := (RatFunc.algEquivOfTranscendental _ (transcendental_genX k)).toRingEquiv)
-    coe_algEquivOfTranscendental_algebraMap_X_apply).symm
-
 variable {k}
 
 /-- **The ramified rational places of `y² = x⁵ - 1` have gaps `1, 3`**: in characteristic other
@@ -374,7 +368,7 @@ theorem weierstrassGaps_eq_of_one_lt_ramificationIdx (h2 : (2 : k) ≠ 0) (h5 : 
     (hram : 1 < Place.ramificationIdx (RatFunc k) P) : P.weierstrassGaps = {1, 3} := by
   rw [Place.weierstrassGaps_eq_image_range_of_one_lt_ramificationIdx (isFunctionField k)
     (isIntegrallyClosedIn k) (transcendental_genX k) (finrank_adjoin_genX k) hP
-    (by rwa [ramificationIdx_adjoin_genX]), genus_eq_two k h2 h5]
+    (by rwa [genX_def, Place.ramificationIdx_adjoin_algebraMap_X]), genus_eq_two k h2 h5]
   decide
 
 /-- **The unramified rational places of `y² = x⁵ - 1` have gaps `1, 2`**: in characteristic other
@@ -384,7 +378,7 @@ theorem weierstrassGaps_eq_of_ramificationIdx_eq_one (h2 : (2 : k) ≠ 0) (h5 : 
     (hram : Place.ramificationIdx (RatFunc k) P = 1) : P.weierstrassGaps = {1, 2} := by
   rw [Place.weierstrassGaps_eq_Icc_of_ramificationIdx_eq_one (isFunctionField k)
     (isIntegrallyClosedIn k) (transcendental_genX k) (finrank_adjoin_genX k) hP
-    (by rwa [ramificationIdx_adjoin_genX]), genus_eq_two k h2 h5]
+    (by rwa [genX_def, Place.ramificationIdx_adjoin_algebraMap_X]), genus_eq_two k h2 h5]
   decide
 
 /-- **The place at infinity of `y² = x⁵ - 1` is a Weierstrass place**: in characteristic other
@@ -450,7 +444,8 @@ theorem weierstrassWeight_eq_one_iff_one_lt_ramificationIdx (h2 : (2 : k) ≠ 0)
   have h := Place.weierstrassWeight_eq_genus_choose_two_iff_one_lt_ramificationIdx
     (isFunctionField k) (isIntegrallyClosedIn k) (transcendental_genX k) (finrank_adjoin_genX k)
     (genus_eq_two k h2 h5).ge hP
-  rwa [genus_eq_two k h2 h5, Nat.choose_self, ramificationIdx_adjoin_genX] at h
+  rwa [genus_eq_two k h2 h5, Nat.choose_self, genX_def,
+    Place.ramificationIdx_adjoin_algebraMap_X] at h
 
 /-- **A rational place has Weierstrass weight zero exactly when it is unramified over `k(x)`**,
 in characteristic other than two and five. -/
@@ -460,7 +455,7 @@ theorem weierstrassWeight_eq_zero_iff_ramificationIdx_eq_one (h2 : (2 : k) ≠ 0
   have h := Place.weierstrassWeight_eq_zero_iff_ramificationIdx_eq_one
     (isFunctionField k) (isIntegrallyClosedIn k) (transcendental_genX k) (finrank_adjoin_genX k)
     (genus_eq_two k h2 h5).ge hP
-  rwa [ramificationIdx_adjoin_genX] at h
+  rwa [genX_def, Place.ramificationIdx_adjoin_algebraMap_X] at h
 
 /-- **The Weierstrass points of `y² = x⁵ - 1` have weight one**: in characteristic other than two
 and five, a rational place of nonzero Weierstrass weight has weight `g (g - 1) / 2 = 1`. -/

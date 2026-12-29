@@ -26,8 +26,9 @@ at least two.
 
 * `TauCeti.branchPermHom`: the action of `Aut(F / k)` on the branch places of `k(x)`, evaluated by
   `TauCeti.branchPermHom_apply` and `TauCeti.branchPermHom_symm_apply`.
-* `TauCeti.rationalBranchPermHom`: the action on the rational branch places, whose kernel is the
-  group of automorphisms over `k(x)` when there are at least three of them
+* `TauCeti.rationalBranchPermHom`: the action on the rational branch places, evaluated by
+  `TauCeti.rationalBranchPermHom_apply` and `TauCeti.rationalBranchPermHom_symm_apply`. Its kernel
+  is the group of automorphisms over `k(x)` when there are at least three of them
   (`TauCeti.ker_rationalBranchPermHom`), as is the kernel of `TauCeti.branchPermHom`
   (`TauCeti.ker_branchPermHom`).
 * `TauCeti.finite_algEquiv_of_three_le_card_rationalBranchPlaces`: **with three rational branch
@@ -87,6 +88,13 @@ theorem rationalBranchPermHom_apply (σ : F ≃ₐ[k] F) (P : rationalBranchPlac
     ((rationalBranchPermHom hF hex hg hx hdeg σ) P : Place k k⟮x⟯) =
       restrictAdjoinHom hF hex hg hx hdeg σ • (P : Place k k⟮x⟯) :=
   placePermHomOfInvariant_apply _ _ σ P
+
+/-- The inverse action of an automorphism on a rational branch place. -/
+@[simp]
+theorem rationalBranchPermHom_symm_apply (σ : F ≃ₐ[k] F) (P : rationalBranchPlaces hx) :
+    (((rationalBranchPermHom hF hex hg hx hdeg σ).symm) P : Place k k⟮x⟯) =
+      (restrictAdjoinHom hF hex hg hx hdeg σ)⁻¹ • (P : Place k k⟮x⟯) :=
+  placePermHomOfInvariant_symm_apply _ _ σ P
 
 /-- **The kernel of the action on at least three rational branch places is the group of
 automorphisms over `k(x)`**, over any field of characteristic other than two: an automorphism

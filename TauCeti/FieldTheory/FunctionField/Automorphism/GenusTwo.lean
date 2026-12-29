@@ -12,6 +12,7 @@ public import TauCeti.FieldTheory.FunctionField.ConstantExtension.GenusTwo
 
 import TauCeti.FieldTheory.FunctionField.Different.Radical
 import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Finite
+import TauCeti.FieldTheory.FunctionField.Place.Extension.RatFunc
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.XPowSubCX
 import TauCeti.FieldTheory.RatFunc.Transcendental
 
@@ -149,7 +150,7 @@ private theorem isRoot_quintic_of_sq_eq_one {a : RatFunc (ZMod 3)} (ha : a ^ 2 =
   simp [quintic_def, ha]
 
 private instance : NeZero (2 : RatFunc (ZMod 3)) :=
-  ⟨two_ne_zero_of_algebra (RatFunc (ZMod 3))⟩
+  NeZero.of_not_dvd _ (by decide : ¬ 3 ∣ 2)
 
 /-- The coordinate `x` of `F`. -/
 private abbrev genX : CurveField := algebraMap (RatFunc (RatFunc (ZMod 3))) CurveField RatFunc.X
@@ -164,14 +165,12 @@ private theorem finrank_adjoin_genX : Module.finrank (RatFunc (ZMod 3))⟮genX�
 private instance : FiniteDimensional (RatFunc (ZMod 3))⟮genX⟯ CurveField :=
   Module.finite_of_finrank_pos (by rw [finrank_adjoin_genX]; exact Nat.zero_lt_two)
 
-private instance : Algebra.IsSeparable (RatFunc (ZMod 3))⟮genX⟯ CurveField :=
-  Algebra.isSeparable_of_finrank_eq_two (by
-    rw [← map_ofNat (algebraMap (RatFunc (ZMod 3)) (RatFunc (ZMod 3))⟮genX⟯) 2, ne_eq, map_eq_zero]
-    exact two_ne_zero_of_algebra (RatFunc (ZMod 3))) finrank_adjoin_genX
-
 private instance : Algebra.IsSeparable (RatFunc (RatFunc (ZMod 3))) CurveField :=
-  (finiteDimensional_and_isSeparable_of_sq_eq (two_ne_zero_of_algebra _) squarefree_quintic
+  (finiteDimensional_and_isSeparable_of_sq_eq two_ne_zero squarefree_quintic
     (by rw [natDegree_quintic]; decide) adjoin_genY_eq_top genY_sq).2
+
+private instance : Algebra.IsSeparable (RatFunc (ZMod 3))⟮genX⟯ CurveField :=
+  isSeparable_adjoin_algebraMap_X_iff.mpr inferInstance
 
 open _root_.Polynomial in
 /-- The three rational branch places `∞`, `x = 1` and `x = -1` of `k(x)`. -/
@@ -198,9 +197,7 @@ private theorem mem_support_different_iff (Q : Place (RatFunc (ZMod 3)) CurveFie
         transcendental_genX.isFunctionField_adjoin).support ↔
       1 < Place.ramificationIdx (RatFunc (RatFunc (ZMod 3))) Q := by
   rw [mem_support_different_adjoin_iff finrank_adjoin_genX transcendental_genX,
-    ← Place.ramificationIdx_eq_of_ringEquiv (F := (RatFunc (ZMod 3))⟮genX⟯) (P' := Q)
-      (σ := (RatFunc.algEquivOfTranscendental _ transcendental_genX).toRingEquiv)
-      coe_algEquivOfTranscendental_algebraMap_X_apply]
+    Place.ramificationIdx_adjoin_algebraMap_X]
 
 /-- A ramified place of `F` is totally ramified over `k(x)`. -/
 private theorem isTotallyRamified_of_one_lt_ramificationIdx
@@ -209,7 +206,7 @@ private theorem isTotallyRamified_of_one_lt_ramificationIdx
     Place.IsTotallyRamified (RatFunc (RatFunc (ZMod 3))) Q :=
   Place.isTotallyRamified_of_one_lt_ramificationIdx_of_pow_eq_of_prime (RatFunc (ZMod 3))
     (RatFunc (RatFunc (ZMod 3))) Nat.prime_two adjoin_genY_eq_top genY_sq
-    (by exact_mod_cast two_ne_zero_of_algebra (RatFunc (ZMod 3))) hQ
+    (by exact_mod_cast (two_ne_zero : (2 : RatFunc (ZMod 3)) ≠ 0)) hQ
 
 /-- A rational ramified place of `F` lies over `∞` or over a root `±1` of `f`. -/
 private theorem restrict_mem_rationalBranchSet {Q : Place (RatFunc (ZMod 3)) CurveField}
@@ -217,7 +214,7 @@ private theorem restrict_mem_rationalBranchSet {Q : Place (RatFunc (ZMod 3)) Cur
     Q.restrict (RatFunc (ZMod 3)) (RatFunc (RatFunc (ZMod 3))) ∈ rationalBranchSet := by
   classical
   rcases (Place.one_lt_ramificationIdx_iff_of_sq_eq_of_degree_eq_one
-    (two_ne_zero_of_algebra _) squarefree_quintic adjoin_genY_eq_top genY_sq hQ).mp he with
+    two_ne_zero squarefree_quintic adjoin_genY_eq_top genY_sq hQ).mp he with
     ⟨h, -⟩ | ⟨a, ha, h⟩
   · simp [rationalBranchSet, h]
   · rcases eq_one_or_eq_neg_one_of_isRoot_quintic ha with rfl | rfl <;>
@@ -231,7 +228,7 @@ private theorem one_lt_ramificationIdx_and_degree_eq_one_of_restrict_mem
     1 < Place.ramificationIdx (RatFunc (RatFunc (ZMod 3))) Q ∧ Q.degree = 1 := by
   classical
   have he : 1 < Place.ramificationIdx (RatFunc (RatFunc (ZMod 3))) Q := by
-    rw [Place.one_lt_ramificationIdx_iff_of_sq_eq (two_ne_zero_of_algebra _) squarefree_quintic
+    rw [Place.one_lt_ramificationIdx_iff_of_sq_eq two_ne_zero squarefree_quintic
       adjoin_genY_eq_top genY_sq]
     simp only [rationalBranchSet, Finset.mem_insert, Finset.mem_singleton] at hQ
     rcases hQ with h | h | h <;> rw [h]
