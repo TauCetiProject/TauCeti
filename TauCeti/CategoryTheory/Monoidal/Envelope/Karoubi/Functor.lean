@@ -8,6 +8,8 @@ module
 public import TauCeti.CategoryTheory.Idempotents.FunctorExtension
 public import TauCeti.CategoryTheory.Monoidal.Envelope.Karoubi.Basic
 public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
+import TauCeti.CategoryTheory.Idempotents.Karoubi
+import TauCeti.CategoryTheory.Monoidal.Functor.Restriction
 
 /-!
 # Extending monoidal functors to the idempotent completion
@@ -266,31 +268,9 @@ variable {F G : Karoubi C ⥤ D} [F.LaxMonoidal] [G.LaxMonoidal]
 its restriction to `C` is monoidal. -/
 @[simp]
 theorem _root_.CategoryTheory.NatTrans.isMonoidal_whiskerLeft_toKaroubi_iff (τ : F ⟶ G) :
-    NatTrans.IsMonoidal (whiskerLeft (toKaroubi C) τ) ↔ NatTrans.IsMonoidal τ := by
-  refine ⟨fun _ ↦ ⟨?_, fun P Q ↦ ?_⟩, fun _ ↦ inferInstance⟩
-  · have h := NatTrans.IsMonoidal.unit (τ := whiskerLeft (toKaroubi C) τ)
-    simp only [comp_ε, whiskerLeft_app, Category.assoc] at h
-    rw [τ.naturality, ← Category.assoc] at h
-    exact (cancel_mono _).mp h
-  · have h' := NatTrans.IsMonoidal.tensor (τ := whiskerLeft (toKaroubi C) τ) P.X Q.X
-    simp only [comp_μ, whiskerLeft_app, Category.assoc] at h'
-    rw [τ.naturality, ← Category.assoc, ← Category.assoc] at h'
-    have h : μ F (P.X : Karoubi C) (Q.X : Karoubi C) ≫ τ.app _ =
-        (τ.app (P.X : Karoubi C) ⊗ₘ τ.app (Q.X : Karoubi C)) ≫ μ G _ _ := (cancel_mono _).mp h'
-    -- `P` and `Q` are retracts of objects of `C`, so the projections are split epimorphisms.
-    have : IsSplitEpi (F.map P.decompId_p ⊗ₘ F.map Q.decompId_p) :=
-      .mk' ⟨F.map P.decompId_i ⊗ₘ F.map Q.decompId_i, by
-        simp only [tensorHom_comp_tensorHom, ← F.map_comp, ← Karoubi.decompId, F.map_id,
-          id_tensorHom_id]⟩
-    rw [← cancel_epi (F.map P.decompId_p ⊗ₘ F.map Q.decompId_p)]
-    calc
-      _ = (μ F (P.X : Karoubi C) (Q.X : Karoubi C) ≫ τ.app _) ≫
-          G.map (P.decompId_p ⊗ₘ Q.decompId_p) := by
-        simp only [μ_natural_assoc, τ.naturality, Category.assoc]
-      _ = ((τ.app (P.X : Karoubi C) ⊗ₘ τ.app (Q.X : Karoubi C)) ≫ μ G _ _) ≫
-          G.map (P.decompId_p ⊗ₘ Q.decompId_p) := by rw [h]
-      _ = _ := by
-        simp only [Category.assoc, ← μ_natural, tensorHom_comp_tensorHom_assoc, τ.naturality]
+    NatTrans.IsMonoidal (whiskerLeft (toKaroubi C) τ) ↔ NatTrans.IsMonoidal τ :=
+  NatTrans.isMonoidal_whiskerLeft_iff_of_retractClosure_eq_top
+    Karoubi.retractClosure_essImage_toKaroubi_eq_top τ
 
 /-- A monoidal transformation between the restrictions to `C` lifts to a unique transformation of
 functors on `Karoubi C`, and the lift is monoidal. -/

@@ -40,8 +40,8 @@ sums and images of idempotents.
 * `CategoryTheory.Mat_.embeddingMonoidal`: the strong monoidal structure on `Mat_.embedding C`,
   with unit `Mat_.embeddingUnitIso` and tensorator `Mat_.embeddingTensorIso`, all of whose entries
   are identities.
-* `CategoryTheory.Mat_.map_tensor_map_hom_ext`: for an additive functor `F` on `Mat_ C`, morphisms
-  from `F.obj M ⊗ F.obj N` are determined on the terms of `M` and `N`.
+* `CategoryTheory.Functor.map_tensor_map_hom_ext`: for an additive functor `F` on `Mat_ C`,
+  morphisms from `F.obj M ⊗ F.obj N` are determined on the terms of `M` and `N`.
 -/
 
 -- The data are exposed so that the projection lemmas below are `rfl` lemmas, usable by `dsimp`
@@ -462,8 +462,8 @@ variable {D : Type*} [Category* D] [Preadditive D] [MonoidalCategory D] [Monoida
 from `Mat_ C` to a monoidal preadditive category, morphisms from `F.obj M ⊗ F.obj N` are determined
 by their composites with the tensor products of the images of the inclusions of the terms of `M`
 and `N`. -/
-theorem map_tensor_map_hom_ext (F : Mat_ C ⥤ D) [F.Additive] {M N : Mat_ C} {Z : D}
-    {f g : F.obj M ⊗ F.obj N ⟶ Z}
+theorem _root_.CategoryTheory.Functor.map_tensor_map_hom_ext (F : Mat_ C ⥤ D) [F.Additive]
+    {M N : Mat_ C} {Z : D} {f g : F.obj M ⊗ F.obj N ⟶ Z}
     (h : ∀ i j, (F.map (biproduct.ι (fun i ↦ (embedding C).obj (M.X i)) i ≫
         M.isoBiproductEmbedding.inv) ⊗ₘ F.map (biproduct.ι (fun j ↦ (embedding C).obj (N.X j)) j ≫
           N.isoBiproductEmbedding.inv)) ≫ f =

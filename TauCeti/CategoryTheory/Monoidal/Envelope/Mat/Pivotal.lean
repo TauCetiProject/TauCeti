@@ -75,7 +75,7 @@ private theorem doubleDualIso_embedding_obj (X : C) :
       (embedding C).map (pivotalIsoApp X).hom ≫ ((embedding C).mapDoubleRightDualIso X).hom := by
   ext i j
   refine Eq.trans ?_ (comp_apply _ _ _ _).symm
-  refine Eq.trans ?_ (Fintype.sum_eq_single PUnit.unit fun k hk ↦ (hk rfl).elim).symm
+  refine Eq.trans ?_ (Fintype.sum_subsingleton _ PUnit.unit).symm
   refine Eq.trans ?_ (congrArg (fun g ↦ (pivotalIsoApp X).hom ≫ g)
     (mapDoubleRightDualIso_embedding_hom_apply X PUnit.unit j)).symm
   rcases i with ⟨⟩

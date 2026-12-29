@@ -35,6 +35,9 @@ self-dual object that is its own mate cuts out a self-dual summand.
   `CategoryTheory.Idempotents.Karoubi.instHasLeftDual`: the right dual `(Xᘁ, pᘁ)` and the left
   dual `(ᘁX, ᘁp)` of `(X, p)`, characterized by `Karoubi.rightDual_X`, `Karoubi.rightDual_p`,
   `Karoubi.leftDual_X` and `Karoubi.leftDual_p`.
+* `CategoryTheory.Idempotents.Karoubi.instHasRightDualToKaroubiObj` and
+  `CategoryTheory.Idempotents.Karoubi.instHasLeftDualToKaroubiObj`: the image of an object of `C`
+  has a right or left dual if the object does.
 * `CategoryTheory.Idempotents.Karoubi.instRigidCategory`: the idempotent completion of a rigid
   monoidal category is rigid, and likewise for right and left rigidity.
 * `CategoryTheory.Idempotents.Karoubi.rightAdjointMate_f` and
@@ -42,7 +45,8 @@ self-dual object that is its own mate cuts out a self-dual summand.
   computed on underlying morphisms.
 * `CategoryTheory.Idempotents.Karoubi.mapRightDualIso_toKaroubi_hom_f` and
   `CategoryTheory.Idempotents.Karoubi.mapDoubleRightDualIso_toKaroubi_hom_f`: the comparisons of
-  duals and of double duals for the embedding of `C` are identities on underlying objects.
+  duals and of double duals for the embedding of `C` are identities on underlying objects, and so
+  are their inverses.
 
 ## References
 
@@ -177,6 +181,22 @@ theorem leftDual_X (P : Karoubi C) [HasLeftDual P.X] : (ᘁP : Karoubi C).X = (�
 theorem leftDual_p (P : Karoubi C) [HasLeftDual P.X] : (ᘁP : Karoubi C).p = (ᘁP.p) :=
   rfl
 
+-- Prefer these instances on the embedding, so that the duality formulas can match independently of
+-- whether the ambient category is rigid. Both use the construction for formal direct factors above.
+/-- The image of an object of `C` in the idempotent completion has a right dual when the object
+does. -/
+@[reducible]
+instance (priority := high) instHasRightDualToKaroubiObj (X : C) [HasRightDual X] :
+    HasRightDual ((toKaroubi C).obj X) :=
+  @instHasRightDual C _ _ ((toKaroubi C).obj X) ‹HasRightDual X›
+
+/-- The image of an object of `C` in the idempotent completion has a left dual when the object
+does. -/
+@[reducible]
+instance (priority := high) instHasLeftDualToKaroubiObj (X : C) [HasLeftDual X] :
+    HasLeftDual ((toKaroubi C).obj X) :=
+  @instHasLeftDual C _ _ ((toKaroubi C).obj X) ‹HasLeftDual X›
+
 /-- The idempotent completion of a right rigid monoidal category is right rigid. -/
 instance instRightRigidCategory [RightRigidCategory C] : RightRigidCategory (Karoubi C) where
 
@@ -232,9 +252,9 @@ theorem leftAdjointMate_f {P Q : Karoubi C} [HasLeftDual P.X] [HasLeftDual Q.X]
 
 /-! ### The comparison of duals for the embedding -/
 
-section RightRigid
+section HasRightDual
 
-variable [RightRigidCategory C] (X : C)
+variable (X : C) [HasRightDual X]
 
 /-- The comparison of duals for the embedding of `C` in its idempotent completion is the identity on
 underlying objects. -/
@@ -252,12 +272,25 @@ theorem mapRightDualIso_toKaroubi_inv_f : ((toKaroubi C).mapRightDualIso X).inv.
   rw [comp_f, mapRightDualIso_toKaroubi_hom_f] at h
   exact (Category.id_comp _).symm.trans h
 
+end HasRightDual
+
+section RightRigid
+
+variable [RightRigidCategory C] (X : C)
+
 /-- The comparison of double duals for the embedding of `C` in its idempotent completion is the
 identity on underlying objects. -/
 @[simp]
 theorem mapDoubleRightDualIso_toKaroubi_hom_f :
     ((toKaroubi C).mapDoubleRightDualIso X).hom.f = 𝟙 Xᘁᘁ := by
   simp [Functor.mapDoubleRightDualIso_hom]
+
+/-- The inverse comparison of double duals for the embedding of `C` in its idempotent completion is
+the identity on underlying objects. -/
+@[simp]
+theorem mapDoubleRightDualIso_toKaroubi_inv_f :
+    ((toKaroubi C).mapDoubleRightDualIso X).inv.f = 𝟙 Xᘁᘁ := by
+  simp [Functor.mapDoubleRightDualIso_inv]
 
 end RightRigid
 

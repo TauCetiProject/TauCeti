@@ -83,7 +83,7 @@ theorem quantumDim_toEnvelope_jonesWenzlObj (h : ∀ k ∈ Finset.Icc 1 n, IsUni
   intro u v
   rw [Mat_.trace_apply, Mat_.smul_apply]
   -- The idempotent of the object is the one-term matrix with the entry `f_n`.
-  refine Eq.trans (Fintype.sum_eq_single PUnit.unit fun k hk ↦ (hk rfl).elim) ?_
+  refine Eq.trans (Fintype.sum_subsingleton _ PUnit.unit) ?_
   refine ((congrArg trace (jonesWenzlObj_p h)).trans (trace_jonesWenzlHom h)).trans ?_
   exact congrArg (fun g : 𝟙_ (TLCat R δ) ⟶ 𝟙_ (TLCat R δ) ↦ qInt R δ (n + 1) • g)
     (Mat_.id_apply_self (𝟙_ (Mat_ (TLCat R δ))) u).symm
