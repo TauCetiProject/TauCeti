@@ -63,7 +63,8 @@ if `c` is a biproduct bicone of `A` and `B`, for instance the concrete product
 * `groupCohomology.resNatTrans_app_map_conj_eq_zero_iff`: a class in `H¹(G, A)` restricts to zero
   on a conjugate `g S g⁻¹` iff it restricts to zero on `S`.
 * `groupCohomology.H1IsoOfIsTrivial_hom_map`: for trivial coefficients, the map on `H¹`
-  induced by `f : G →* H` is precomposition of characters with `f`.
+  induced by `f : G →* H` is precomposition of characters with `f`;
+  `groupCohomology.H1IsoOfIsTrivial_hom_map_apply` is the version with a map of coefficients.
 * `groupCohomology.map₁_eq_zero_iff_of_isTrivial`: for trivial coefficients, a class maps
   to zero along `f` iff its character vanishes on the image of `f`.
 * `groupCohomology.map_mapOfMulDistribMulAction_eq_id`,
@@ -354,6 +355,21 @@ theorem resNatTrans_app_map_conj_eq_zero_iff {S : Subgroup G} (A : Rep k G) (g :
   simp only [map_sub, map_neg, map_mul, mul_apply_eq_comp, Representation.inv_self_apply]
   abel
 
+/-- For trivial representations `A` of `H` and `B` of `G`, the map `H¹(H, A) → H¹(G, B)` induced by
+`f : G →* H` and `φ : Res(f)(A) ⟶ B` sends a character `ψ` of `H` to the character
+`g ↦ φ (ψ (f g))` of `G`, under the identifications `H¹(-, A) ≅ Hom(-, A)` of
+`groupCohomology.H1IsoOfIsTrivial`. -/
+@[simp]
+theorem H1IsoOfIsTrivial_hom_map_apply {H : Type u} [Group H] (f : G →* H) {A : Rep k H}
+    {B : Rep k G} [A.IsTrivial] [B.IsTrivial] (φ : res f A ⟶ B) (x : H1 A) (g : Additive G) :
+    (H1IsoOfIsTrivial B).hom (map f φ 1 x) g =
+      φ.hom ((H1IsoOfIsTrivial A).hom x (f.toAdditive g)) := by
+  induction x using H1_induction_on with
+  | h y =>
+    rw [H1π_comp_map_apply, H1IsoOfIsTrivial_H1π_apply_apply, H1IsoOfIsTrivial_H1π_apply_apply,
+      mapCocycles₁_apply]
+    simp
+
 /-- For a trivial representation `A` of `H`, the map `H¹(H, A) → H¹(G, Res(f)(A))` induced by a
 group homomorphism `f : G →* H` is precomposition with `f` under the identifications
 `H¹(-, A) ≅ Hom(-, A)` of `groupCohomology.H1IsoOfIsTrivial`. For the inclusion of a subgroup this
@@ -362,13 +378,8 @@ says that restriction in `H¹` is restriction of characters. -/
 theorem H1IsoOfIsTrivial_hom_map {H : Type u} [Group H] (f : G →* H) (A : Rep k H) [A.IsTrivial]
     (x : H1 A) :
     (H1IsoOfIsTrivial (res f A)).hom (map f (𝟙 (res f A)) 1 x) =
-      ((H1IsoOfIsTrivial A).hom x).comp f.toAdditive := by
-  induction x using H1_induction_on with
-  | h y =>
-    refine AddMonoidHom.ext fun g ↦ ?_
-    rw [H1π_comp_map_apply, H1IsoOfIsTrivial_H1π_apply_apply, AddMonoidHom.comp_apply,
-      H1IsoOfIsTrivial_H1π_apply_apply, mapCocycles₁_apply]
-    simp
+      ((H1IsoOfIsTrivial A).hom x).comp f.toAdditive :=
+  AddMonoidHom.ext fun g ↦ (H1IsoOfIsTrivial_hom_map_apply f (𝟙 (res f A)) x g).trans (by simp)
 
 /-- For a trivial representation `A` of `H`, a class in `H¹(H, A)` maps to zero in
 `H¹(G, Res(f)(A))` along `f : G →* H` iff its character vanishes on the image of `f`. -/
