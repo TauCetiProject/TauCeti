@@ -17,8 +17,12 @@ import TauCeti.CategoryTheory.Monoidal.Subcategory.Top
 
 Let `H` be a bialgebra over a field `k`. An R-matrix `R = Σ aᵢ ⊗ bᵢ` of `H` defines a braiding
 `m ⊗ n ↦ Σ bᵢ • n ⊗ aᵢ • m` on the monoidal category of all `H`-modules
-(`TauCeti.HopfModuleCat.braidedCategory`). This file shows that every braiding arises in this way
-from exactly one R-matrix.
+(`TauCeti.HopfModuleCat.braidedCategory`). This file shows that, if `H` is small in the universe of
+`k`, every braiding arises in this way from exactly one R-matrix.
+
+The objects of `HopfModuleCat k H` are modules in the universe of `k`, so the smallness assumption
+says that this category contains a copy of the regular module `H`. It holds automatically if `H` is
+finite-dimensional or lies in the same universe as `k`.
 
 Given a braiding `β`, the R-matrix is the flip of `β (1 ⊗ 1)`, computed on the regular module `H`.
 Every pure tensor `m ⊗ n` is the image of `1 ⊗ 1` under the maps `h ↦ h • m` and `h ↦ h • n`, so
@@ -28,8 +32,8 @@ identities give the formulas for `(id ⊗ Δ) R` and `(Δ ⊗ id) R`.
 
 The argument uses only modules built from the regular module. It is therefore carried out for a full
 monoidal subcategory, given by a property `P` of modules, that contains a copy of the regular
-module. The category of all modules is the case where `P` always holds, and the finite-dimensional
-modules over a finite-dimensional `H` are treated in
+module. For `H` small in the universe of `k`, the category of all modules is the case where `P`
+always holds. The finite-dimensional modules over a finite-dimensional `H` are treated in
 `TauCeti.Algebra.Category.FiniteHopfModuleCat.Monoidal.RMatrixEquiv`. For
 infinite-dimensional `H` the finite-dimensional modules do not contain the regular module, so the
 argument does not apply to them.
@@ -39,8 +43,8 @@ argument does not apply to them.
 * `TauCeti.HopfModuleCat.rMatrixEquivBraidedCategoryFullSubcategory`: R-matrices of `H` are
   equivalent to braidings on a full monoidal subcategory of modules that contains the regular
   module.
-* `TauCeti.HopfModuleCat.rMatrixEquivBraidedCategory`: R-matrices of `H` are equivalent to braidings
-  on the category of all `H`-modules.
+* `TauCeti.HopfModuleCat.rMatrixEquivBraidedCategory`: for `H` small in the universe of `k`,
+  R-matrices of `H` are equivalent to braidings on the category of all `H`-modules.
 
 ## Main statements
 
@@ -50,10 +54,10 @@ argument does not apply to them.
   `TauCeti.HopfModuleCat.tensorEquiv_fullSubcategory_braiding_eq_rMatrix`: on a full monoidal
   subcategory that contains the regular module, the R-matrix of a braiding `β` is the flip of
   `β (1 ⊗ 1)`, and `β` is the flip after the action of its R-matrix.
-* `TauCeti.HopfModuleCat.rMatrixEquivBraidedCategory_symm_R`: the R-matrix of a braiding `β` is the
-  flip of `β (1 ⊗ 1)`.
-* `TauCeti.HopfModuleCat.tensorEquiv_braiding_eq_rMatrix`: every braiding on all modules is the flip
-  after the action of its R-matrix.
+* `TauCeti.HopfModuleCat.rMatrixEquivBraidedCategory_symm_R`: for `H` small in the universe of `k`,
+  the R-matrix of a braiding `β` on all modules is the flip of `β (1 ⊗ 1)`.
+* `TauCeti.HopfModuleCat.tensorEquiv_braiding_eq_rMatrix`: for `H` small in the universe of `k`,
+  every braiding on all modules is the flip after the action of its R-matrix.
 
 ## References
 
@@ -233,9 +237,9 @@ section All
 variable [Small.{u} H]
 
 variable (k H) in
-/-- R-matrices of a bialgebra `H` are equivalent to braidings on the category of all `H`-modules.
-The R-matrix `r` corresponds to `braidedCategory r`, and a braiding `β` to the flip of
-`β (1 ⊗ 1)`, computed on the regular module. -/
+/-- For a bialgebra `H` that is small in the universe of `k`, R-matrices of `H` are equivalent to
+braidings on the category of all `H`-modules. The R-matrix `r` corresponds to `braidedCategory r`,
+and a braiding `β` to the flip of `β (1 ⊗ 1)`, computed on a copy of the regular module. -/
 def rMatrixEquivBraidedCategory : RMatrix k H ≃ BraidedCategory (HopfModuleCat k H) :=
   -- A copy of the regular module, as an object of the full subcategory of all modules.
   let A : (⊤ : ObjectProperty (HopfModuleCat k H)).FullSubcategory :=
@@ -257,8 +261,8 @@ def rMatrixEquivBraidedCategory : RMatrix k H ≃ BraidedCategory (HopfModuleCat
 theorem rMatrixEquivBraidedCategory_apply (r : RMatrix k H) :
     rMatrixEquivBraidedCategory k H r = braidedCategory r := (rfl)
 
-/-- The R-matrix of a braiding `β` on all modules is the flip of `β (1 ⊗ 1)`, computed on any copy
-of the regular module. -/
+/-- For `H` small in the universe of `k`, the R-matrix of a braiding `β` on all modules is the flip
+of `β (1 ⊗ 1)`, computed on any copy of the regular module. -/
 theorem rMatrixEquivBraidedCategory_symm_R (B : BraidedCategory (HopfModuleCat k H))
     {A : HopfModuleCat k H} (e : H ≃ₗ[H] A) :
     (((rMatrixEquivBraidedCategory k H).symm B).R : H ⊗[k] H) =
@@ -267,7 +271,8 @@ theorem rMatrixEquivBraidedCategory_symm_R (B : BraidedCategory (HopfModuleCat k
   rw [Equiv.symm_apply_apply, rMatrixEquivBraidedCategory_apply, eq_comm, flipCoord_eq_iff,
     ← tensorEquiv_tmul k H, tensorEquiv_braiding_hom]
 
-/-- Every braiding on the category of all modules is the flip after the action of its R-matrix. -/
+/-- For `H` small in the universe of `k`, every braiding on the category of all modules is the flip
+after the action of its R-matrix. -/
 theorem tensorEquiv_braiding_eq_rMatrix (B : BraidedCategory (HopfModuleCat k H))
     (M N : HopfModuleCat k H) (x : Tensor k H M N) :
     tensorEquiv k H N M ((B.braiding M N).hom.hom x) =
