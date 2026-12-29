@@ -17,16 +17,17 @@ Let `L` be a local coefficient system on the cube `Iᵐ⁺¹` and `a` a coeffici
 at the origin of the cube. The identity cube with coefficient `a` is a relative cycle of the
 cubical chains of the cube pair `(Iᵐ⁺¹, ∂Iᵐ⁺¹)` with coefficients in `L`
 (`TopPair.twistedCubicalCycleOfCube`). Read in relative singular homology with local coefficients,
-its class is `(-1) ^ ((m + 2) choose 2)` times the image, under the identification
-`TauCeti.diskBoundaryPairToCube` of the Euclidean disk pair with the cube pair, of the generator of
-`Hₘ₊₁(Dᵐ⁺¹, Sᵐ; L) ≅ L(0)` (`TauCeti.twistedHomologyDiskBoundaryPairIso`) at the coefficient
-obtained by transporting `a` from the origin of the cube to the point over the centre of the disk
+its class is the image, under the identification
+`TauCeti.diskBoundaryPairToCube` of the Euclidean disk pair with the cube pair, of the class that
+corresponds under `Hₘ₊₁(Dᵐ⁺¹, Sᵐ; L) ≅ L(0)` (`TauCeti.twistedHomologyDiskBoundaryPairIso`) to the
+coefficient obtained by transporting `a` from the origin of the cube to the point over the centre of
+the disk
 (`TauCeti.twistedCubicalSingularHomologyIso_hom_homologyπ_upCube`).
 
 This is the form with local coefficients of the calibration of the identity cube against the
 generator of the cube pair
-(`TauCeti.singularCubicalHomologyIso_inv_eq_neg_one_pow_smul_of_isCubicalRepresentative_upCube`),
-and the sign is the same. The proof reduces to that statement. The cube is contractible, so `a`
+(`TauCeti.singularCubicalHomologyIso_inv_eq_of_isCubicalRepresentative_upCube`).
+The proof reduces to that statement. The cube is contractible, so `a`
 is the value at `1` of a morphism `η` from the constant system with fibre `R` to `L`
 (`TauCeti.LocalCoefficientSystem.exists_constantFunctor_hom_app_eq`). Every identification in the
 statement is natural in the local system, so it is enough to treat the constant system and the
@@ -41,8 +42,8 @@ characteristic cube with a coefficient in the cellular chains with local coeffic
 ## Main results
 
 * `TauCeti.twistedCubicalSingularHomologyIso_hom_homologyπ_upCube`: the
-  identity cube with a coefficient is a signed generator of the relative homology with local
-  coefficients of the cube pair.
+  class of the identity cube with a coefficient corresponds, under the disk identification, to the
+  transported coefficient.
 
 ## References
 
@@ -146,11 +147,11 @@ private lemma twistedHomologyCoefficientMap_singularHomologyDiskBoundaryPairIso_
   exact (ConcreteCategory.comp_apply _ _ _).symm.trans (hnatη.trans
     ((ConcreteCategory.comp_apply _ _ _).trans (congrArg (L.map q) hη)))
 
-/-- **The identity cube with a coefficient is a signed generator.** Let `L` be a local coefficient
+/-- **The class of the identity cube with a coefficient.** Let `L` be a local coefficient
 system on the cube `Iᵐ⁺¹` and `a` a coefficient at the origin of the cube. Read in relative
 singular homology with local coefficients, the class of the identity cube with coefficient `a` is
-`(-1) ^ ((m + 2) choose 2)` times the image along `TauCeti.diskBoundaryPairToCube` of the class
-that `TauCeti.twistedHomologyDiskBoundaryPairIso` attaches to `a` transported along any path class
+the image along `TauCeti.diskBoundaryPairToCube` of the class that
+`TauCeti.twistedHomologyDiskBoundaryPairIso` attaches to `a` transported along any path class
 `q` of the cube to the point over the centre of the disk. -/
 theorem twistedCubicalSingularHomologyIso_hom_homologyπ_upCube
     (L : LocalCoefficientSystem.{u, u, u} R (cubeBoundaryPair.{u} (m + 1)).fst)
@@ -160,9 +161,8 @@ theorem twistedCubicalSingularHomologyIso_hom_homologyπ_upCube
     ((cubeBoundaryPair.{u} (m + 1)).twistedCubicalSingularHomologyIso L (m + 1)).hom
         (((cubeBoundaryPair.{u} (m + 1)).twistedCubicalChainComplex L).homologyπ (m + 1)
           (twistedCubicalCycleOfCube (upCube.{u} (m + 1)) (mapsTo_upCube_boundary (m + 1)) a)) =
-      (-1 : R) ^ (m + 2).choose 2 •
-        twistedHomologyMap (diskBoundaryPairToCube.{u} (m + 1)) L (m + 1)
-          ((twistedHomologyDiskBoundaryPairIso (m + 1) _).inv (L.map q a)) := by
+      twistedHomologyMap (diskBoundaryPairToCube.{u} (m + 1)) L (m + 1)
+        ((twistedHomologyDiskBoundaryPairIso (m + 1) _).inv (L.map q a)) := by
   obtain ⟨η, hη⟩ := exists_constantFunctor_hom_app_eq L a
   -- Reduce to the constant system and the coefficient `1`, through the naturality of the
   -- comparison in the local system.
@@ -170,21 +170,19 @@ theorem twistedCubicalSingularHomologyIso_hom_homologyπ_upCube
     elementwise_of% (cubeBoundaryPair.{u} (m + 1)).twistedCubicalSingularHomologyIso_hom_naturality
       _ η (m + 1)]
   -- On the constant system, the comparison is the one without coefficients, under which the
-  -- identity cube is a signed generator transported from the disk.
+  -- identity cube is the generator transported from the disk.
   have h₂ := (ConcreteCategory.congr_hom (TopPair.twistedCubicalSingularHomologyIso_constant R
     (cubeBoundaryPair.{u} (m + 1)) (m + 1))
     (((cubeBoundaryPair.{u} (m + 1)).cubicalChainComplex R).homologyπ (m + 1)
       (cubicalCycleOfCube R (upCube.{u} (m + 1)) (mapsTo_upCube_boundary (m + 1))))).trans
-    (singularCubicalHomologyIso_inv_eq_neg_one_pow_smul_of_isCubicalRepresentative_upCube R
+    (singularCubicalHomologyIso_inv_eq_of_isCubicalRepresentative_upCube R
       ((isCubicalRepresentative_iff _ _).2 ⟨_, (cokernel_π_f_ofCube R _).trans
         (iCycles_cubicalCycleOfCube R _ _).symm, rfl⟩))
   rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply] at h₂
   replace h₂ :=
     congrArg ((cubeBoundaryPair.{u} (m + 1)).twistedHomologyConstantIso _ (m + 1)).inv h₂
   rw [Iso.hom_inv_id_apply] at h₂
-  rw [h₂, map_smul, map_smul, singularHomologyCubeBoundaryPairIso_inv,
-    ConcreteCategory.comp_apply]
-  refine congrArg ((-1 : R) ^ (m + 2).choose 2 • ·) ?_
+  rw [h₂, singularHomologyCubeBoundaryPairIso_inv, ConcreteCategory.comp_apply]
   -- Move the class and the change of coefficients from the cube to the disk.
   rw [elementwise_of% TopPair.twistedHomologyConstantIso_inv_pair_naturality (ModuleCat.of R R)
       (diskBoundaryPairToCube.{u} (m + 1)) (m + 1),

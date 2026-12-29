@@ -70,19 +70,6 @@ open TauCeti.AlgebraicGeometry
 
 variable {I : Type u} [Category.{u} I] {F : I ⥤ Scheme.{u}} {c : Cone F}
 
--- A model `p : Y ⟶ Fᵢ` of `f` with a relatively ample class `b` base changes to a model over a
--- later stage `Fⱼ`, with the pulled back class, still relatively ample and pulling back to the same
--- class on `X`.
-private theorem isPullback_isRelativelyAmple_pullback {i j : I} (t : j ⟶ i) {X Y : Scheme.{u}}
-    {f : X ⟶ c.pt} {p : Y ⟶ F.obj i} {g : X ⟶ Y} (H : IsPullback g f p (c.π.app i))
-    {b : LineBundleClass Y} (hb : b.IsRelativelyAmple p) :
-    ∃ g' : X ⟶ pullback p (F.map t), IsPullback g' f (pullback.snd p (F.map t)) (c.π.app j) ∧
-      g' ≫ pullback.fst p (F.map t) = g ∧
-      (LineBundleClass.pullback (pullback.fst p (F.map t)) b).IsRelativelyAmple
-        (pullback.snd p (F.map t)) := by
-  obtain ⟨g', H', hg'⟩ := c.exists_isPullback_pullback_snd t H
-  exact ⟨g', H', hg', hb.of_isPullback (.of_hasPullback p (F.map t))⟩
-
 variable [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (F.map f)]
 
 /-- **Polarised proper smooth families spread out to a finite stage of a limit.** Let `F` be a
@@ -122,8 +109,9 @@ theorem exists_isPullback_isRelativelyAmple_of_isProper_of_smoothOfRelativeDimen
     rw [ht, F.map_comp]
     exact MorphismProperty.pullback_snd_comp _ _ _ h₂
   -- The base change of the model to `Fₖ` is the required model.
-  obtain ⟨g', H', hg', hb'⟩ := isPullback_isRelativelyAmple_pullback (t₁ ≫ a₁) H hb
-  refine ⟨k, t₁ ≫ a₁ ≫ ii₀, _, _, hp₁, hp₂, g', _, H', ?_, hb'⟩
+  obtain ⟨g', H', hg'⟩ := c.exists_isPullback_pullback_snd (t₁ ≫ a₁) H
+  refine ⟨k, t₁ ≫ a₁ ≫ ii₀, _, _, hp₁, hp₂, g', _, H', ?_,
+    hb.of_isPullback (.of_hasPullback p _)⟩
   rw [LineBundleClass.pullback_comp, hg', hgb]
 
 /-- **Pointed polarised proper smooth families spread out to a finite stage of a limit.** Let `F`
@@ -147,18 +135,11 @@ theorem exists_isPullback_isRelativelyAmple_comp_eq_of_isProper_of_smoothOfRelat
   have := SmoothOfRelativeDimension.smooth n p
   have : CompactSpace (F.obj i) := QuasiCompact.compactSpace_of_compactSpace (F.map ii₀)
   have : QuasiSeparatedSpace (F.obj i) := quasiSeparatedSpace_of_quasiSeparated (F.map ii₀)
-  -- The morphism `σ ≫ g : S ⟶ Y` over `Fᵢ` factors through a stage `Fⱼ` (Stacks 01ZC).
-  obtain ⟨j, t, s, hs, hsp⟩ := hc.exists_π_app_comp_eq_of_locallyOfFinitePresentation p (σ ≫ g)
-    (by rw [Category.assoc, H.w, reassoc_of% hσ])
-  -- After base change to `Fⱼ`, it is a section of the model.
-  obtain ⟨g', H', hg', hb'⟩ := isPullback_isRelativelyAmple_pullback t H hb
-  refine ⟨j, t ≫ ii₀, _, _, inferInstance, inferInstance, g', _,
-    pullback.lift s (𝟙 _) (by rw [hsp, Category.id_comp]), H', ?_, hb', pullback.lift_snd _ _ _,
-    ?_⟩
-  · rw [LineBundleClass.pullback_comp, hg', hgb]
-  · refine pullback.hom_ext ?_ ?_
-    · rw [Category.assoc, hg', Category.assoc, pullback.lift_fst, hs]
-    · rw [Category.assoc, H'.w, reassoc_of% hσ, Category.assoc, pullback.lift_snd,
-        Category.comp_id]
+  -- The morphism `σ ≫ g : S ⟶ Y` over `Fᵢ` factors through a stage `Fⱼ` (Stacks 01ZC), and after
+  -- base change to `Fⱼ` it is a section of the model.
+  obtain ⟨j, t, g', τ, H', hg', hτ, hστ⟩ := hc.exists_section_pullback_snd_of_isPullback H hσ
+  refine ⟨j, t ≫ ii₀, _, _, inferInstance, inferInstance, g', _, τ, H', ?_,
+    hb.of_isPullback (.of_hasPullback p (F.map t)), hτ, hστ⟩
+  rw [LineBundleClass.pullback_comp, hg', hgb]
 
 end CategoryTheory.Limits.IsLimit

@@ -427,7 +427,7 @@ private theorem MultAt.pos {A B : PositiveCohomologyAssignment J Z} {m : ℤ} {y
     (hZ : ∃ U ∈ 𝓝 y, μH[2] (extChartAt I y '' (Z ∩ U)) ≠ ⊤) : 0 < m := by
   obtain ⟨O, hO, hAB⟩ := hm
   obtain ⟨U, hU, hUZ⟩ := hZ
-  obtain ⟨σ, hσ0, hσU, hσ, -, u, hu, hhol, -⟩ :=
+  obtain ⟨σ, hσ0, hσU, hσ, -, u, hu, -, hhol, -⟩ :=
     A.exists_preimage_eq_singleton_of_mem hE.ge hZc hy (inter_mem hO hU) (ne_top_of_le_ne_top hUZ
       (measure_mono (image_mono (inter_subset_inter_right _ inter_subset_right))))
   have hσc : IsCompact (σ ⁻¹' Z) := hσ ▸ isCompact_singleton
