@@ -11,7 +11,6 @@ import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import TauCeti.Analysis.SpecialFunctions.Integrals.ExpPower
 import TauCeti.Analysis.SpecialFunctions.Integrals.Frullani.Exp
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.MeanZero
 import TauCeti.MeasureTheory.Integral.Prod.Marginal
 import TauCeti.MeasureTheory.Integral.RpowLaplace
@@ -19,8 +18,9 @@ import TauCeti.MeasureTheory.Integral.RpowLaplace
 /-!
 # Gaussian representation of the Riesz gas kernel
 
-For `-2 < s` and `x ≠ 0` the gas kernel is a scale integral of compensated Gaussians.
-When `-2 < s < 0` the formula also holds at the origin, where both sides vanish.
+For `-2 < s` the real representative of the gas kernel is a normalized scale integral of
+compensated Gaussians. At the origin both sides vanish. For `s < 0` the integrand there
+is zero. For `0 ≤ s` the scale integral diverges there and its Bochner integral is zero.
 For positive exponents the Gamma integral suffices. At zero we subtract a
 reference Gaussian to obtain the logarithm. For `-2 < s < 0` we subtract
 one to make the integrand integrable at small scales. Both corrections vanish
@@ -122,11 +122,28 @@ theorem integrableOn_compensatedGaussian {s r : ℝ} (hs : -2 < s) (hr : 0 ≤ s
     rw [funext (compensatedGaussian_of_pos h r)]
     exact integrableOn_rpow_mul_exp_neg_mul_Ioi (by positivity) (by positivity)
 
+-- On (1, ∞) the logarithmic integrand at the pole dominates (1 - exp (-π)) / t.
+private theorem not_integrableOn_compensatedGaussian_zero :
+    ¬ IntegrableOn (compensatedGaussian 0 0) (Ioi 0) := by
+  intro h
+  have hc : 0 < 1 - exp (-π) := sub_pos.mpr (exp_lt_one_iff.mpr (neg_lt_zero.mpr pi_pos))
+  apply not_integrableOn_Ioi_inv (a := 1)
+  refine ((h.mono_set (Ioi_subset_Ioi zero_le_one)).const_mul (1 - exp (-π))⁻¹).mono'
+    (by fun_prop) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 1 < t)
+  have ht0 := zero_lt_one.trans ht
+  simp only [Real.norm_of_nonneg (inv_nonneg.mpr ht0.le), compensatedGaussian_zero, sq,
+    zero_mul, mul_zero, neg_zero, exp_zero]
+  rw [le_inv_mul_iff₀ hc, mul_comm]
+  exact mul_le_mul_of_nonneg_left
+    (sub_le_sub_left (exp_le_exp.mpr (neg_le_neg (le_mul_of_one_le_right pi_pos.le ht.le))) _)
+    (by positivity)
+
 variable {E : Type*} [NormedAddGroup E]
 
 /-- For `-2 < s`, all three kernels have the same Mellin normalization.
-At the origin this identity applies only when `s < 0`. -/
-theorem integral_compensatedGaussian {s : ℝ} (hs : -2 < s) {x : E} (hx : 0 ≤ s → x ≠ 0) :
+At the origin both sides are zero, by the convention for divergent integrals when `0 ≤ s`. -/
+theorem integral_compensatedGaussian {s : ℝ} (hs : -2 < s) (x : E) :
     ∫ t in Ioi (0 : ℝ), compensatedGaussian s ‖x‖ t =
       gaussianConstant s * (gasKernel s x).toReal := by
   rw [gaussianConstant_def]
@@ -138,42 +155,54 @@ theorem integral_compensatedGaussian {s : ℝ} (hs : -2 < s) {x : E} (hx : 0 ≤
       Real.sq_rpow_div_two (norm_nonneg x) (-s),
       show 1 - -s / 2 / 1 = s / 2 + 1 by ring, neg_div]
     field_simp
-  · have hx0 := hx le_rfl
+  · by_cases hx0 : x = 0
+    · subst x
+      rw [norm_zero, integral_undef not_integrableOn_compensatedGaussian_zero,
+        toReal_gasKernel_apply_zero, mul_zero]
     rw [funext (compensatedGaussian_zero ‖x‖),
       integral_Ioi_inv_mul_exp_neg_mul_sub (by positivity) pi_pos,
       gasKernel_zero_apply_of_ne_zero hx0, EReal.toReal_coe, log_div pi_pos.ne' (by positivity),
       log_mul pi_pos.ne' (by positivity), log_pow]
     norm_num
-  · have hx0 := hx h.le
-    rw [funext (compensatedGaussian_of_pos h ‖x‖),
+  · rw [funext (compensatedGaussian_of_pos h ‖x‖),
       integral_rpow_mul_exp_neg_pi_mul_Ioi h (norm_nonneg x),
-      gasKernel_of_ne_zero h.ne' hx0, EReal.toReal_coe,
+      toReal_gasKernel_of_ne_zero h.ne',
       Gamma_add_one (show s / 2 ≠ 0 by positivity)]
     field_simp
 
 /-- At fixed radius the compensated Gaussian has constant sign in scale, so that
 the absolute integral is the absolute value of the signed integral. -/
-theorem abs_integral_compensatedGaussian {s r : ℝ} (hs : -2 < s) (hr : 0 ≤ s → r ≠ 0) :
+theorem abs_integral_compensatedGaussian (s r : ℝ) :
     |∫ t in Ioi (0 : ℝ), compensatedGaussian s r t| =
       ∫ t in Ioi (0 : ℝ), |compensatedGaussian s r t| := by
-  rcases lt_trichotomy s 0 with h | rfl | h
-  · apply (abs_integral_eq_integral_abs_iff (integrableOn_compensatedGaussian hs hr)).mpr
-    right
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
-    rw [Set.mem_Ioi] at ht
-    rw [compensatedGaussian_of_neg h, Pi.zero_apply]
-    exact mul_nonpos_of_nonneg_of_nonpos (by positivity)
-      (sub_nonpos.mpr (exp_le_one_iff.mpr (neg_nonpos.mpr (by positivity))))
-  · have hr0 := hr le_rfl
-    simp_rw [compensatedGaussian_zero]
-    rw [integral_Ioi_abs_inv_mul_exp_neg_mul_sub (by positivity) pi_pos,
-      integral_Ioi_inv_mul_exp_neg_mul_sub (by positivity) pi_pos]
-  · apply (abs_integral_eq_integral_abs_iff (integrableOn_compensatedGaussian hs hr)).mpr
-    left
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
-    rw [Set.mem_Ioi] at ht
-    rw [compensatedGaussian_of_pos h, Pi.zero_apply]
-    positivity
+  have hsign : (∀ t ∈ Ioi (0 : ℝ), 0 ≤ compensatedGaussian s r t) ∨
+      (∀ t ∈ Ioi (0 : ℝ), compensatedGaussian s r t ≤ 0) := by
+    rcases lt_trichotomy s 0 with h | rfl | h
+    · right
+      intro t (ht : 0 < t)
+      rw [compensatedGaussian_of_neg h]
+      exact mul_nonpos_of_nonneg_of_nonpos (by positivity)
+        (sub_nonpos.mpr (exp_le_one_iff.mpr (neg_nonpos.mpr (by positivity))))
+    · rcases le_total (π * r ^ 2) π with hr | hr
+      · left
+        intro t (ht : 0 < t)
+        rw [compensatedGaussian_zero]
+        exact mul_nonneg (by positivity) (sub_nonneg.mpr (exp_le_exp.mpr
+          (neg_le_neg (mul_le_mul_of_nonneg_right hr ht.le))))
+      · right
+        intro t (ht : 0 < t)
+        rw [compensatedGaussian_zero]
+        exact mul_nonpos_of_nonneg_of_nonpos (by positivity) (sub_nonpos.mpr (exp_le_exp.mpr
+          (neg_le_neg (mul_le_mul_of_nonneg_right hr ht.le))))
+    · left
+      intro t (ht : 0 < t)
+      rw [compensatedGaussian_of_pos h]
+      positivity
+  rcases hsign with h | h
+  · rw [abs_of_nonneg (setIntegral_nonneg measurableSet_Ioi h)]
+    exact setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ (abs_of_nonneg (h t ht)).symm
+  · rw [abs_of_nonpos (setIntegral_nonpos measurableSet_Ioi h), ← integral_neg]
+    exact setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ (abs_of_nonpos (h t ht)).symm
 
 variable [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E} {s : ℝ}
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : E → F}
@@ -188,17 +217,12 @@ theorem integrable_compensatedGaussian_smul (hs : -2 < s) (hμ : 0 ≤ s → ∀
   have hd : Measurable (Function.uncurry fun (x : E) t ↦ compensatedGaussian s ‖x‖ t) := by
     unfold compensatedGaussian gaussianOffset
     split_ifs <;> fun_prop
-  have hx := eventually_imp_distrib_left.mpr hμ
   refine hd.aestronglyMeasurable.integrable_uncurry_smul_of_integrable_integral_smul ?_ ?_ ?_
-  · filter_upwards [hx] with x h hz
+  · filter_upwards [eventually_imp_distrib_left.mpr hμ] with x h hz
     exact integrableOn_compensatedGaussian hs (fun h' ↦ norm_ne_zero_iff.mpr (h h' hz))
-  · filter_upwards [hx] with x h hz
-    exact abs_integral_compensatedGaussian hs (fun h' ↦ norm_ne_zero_iff.mpr (h h' hz))
-  · refine (hg.smul (gaussianConstant s)).congr ?_
-    filter_upwards [hx] with x h
-    by_cases hz : f x = 0
-    · simp [hz]
-    rw [Pi.smul_apply, integral_compensatedGaussian hs (fun h' ↦ h h' hz), smul_smul]
+  · exact .of_forall fun x _ ↦ abs_integral_compensatedGaussian s ‖x‖
+  · simp_rw [integral_compensatedGaussian hs, mul_smul]
+    exact hg.smul (gaussianConstant s)
 
 -- For positive exponents the pole condition handles the only zero of the real kernel.
 omit [OpensMeasurableSpace E] in
@@ -229,12 +253,7 @@ theorem gaussianConstant_smul_integral_gasKernel_smul (hs : -2 < s)
       ∫ t in Ioi (0 : ℝ), t ^ (s / 2 - 1) • ∫ x, exp (-(π * ‖x‖ ^ 2 * t)) • f x ∂μ := by
   calc
     _ = ∫ x, (∫ t in Ioi (0 : ℝ), compensatedGaussian s ‖x‖ t) • f x ∂μ := by
-      rw [← integral_smul]
-      refine integral_congr_ae ?_
-      filter_upwards [eventually_imp_distrib_left.mpr hμ] with x hx
-      by_cases hz : f x = 0
-      · simp [hz]
-      rw [integral_compensatedGaussian hs (fun h ↦ hx h hz), smul_smul]
+      simp_rw [integral_compensatedGaussian hs, mul_smul, integral_smul]
     _ = ∫ t in Ioi (0 : ℝ), ∫ x, compensatedGaussian s ‖x‖ t • f x ∂μ := by
       obtain ⟨A, hσ, hf⟩ := exists_sigmaFinite_support hμ hg hi
       have hA (g : E → ℝ) : ∫ x in A, g x • f x ∂μ = ∫ x, g x • f x ∂μ :=
