@@ -179,7 +179,7 @@ end Centralizer
 Neither the addition nor the multiplication of `k` has to be continuous. -/
 instance instR0SpaceWithConv {k H : Type*} [CommSemiring k] [Semiring H] [HopfAlgebra k H]
     [TopologicalSpace k] : R0Space (WithConv (H →ₐ[k] k)) :=
-  r0Space_of_separatelyContinuousMul
+  SeparatelyContinuousMul.r0Space
 
 end TauCeti.PointTopology
 

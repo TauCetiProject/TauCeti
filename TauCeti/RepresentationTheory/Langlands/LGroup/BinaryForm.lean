@@ -72,7 +72,6 @@ theorem right_binaryFormsHom (s : SL(2, k)) : (binaryFormsHom (d := d) σ s).rig
 
 /-- The value at `diag(u, u⁻¹)` of the representation on binary forms is diagonal, with entries
 `u ^ (d - 2 * i)`. -/
-@[simp]
 theorem pointsMulEquiv_left_binaryFormsHom_diag2nUnit (u : kˣ) :
     GeneralLinear.pointsMulEquiv (d + 1) (binaryFormsHom σ (diag2nUnit zero_ne_one u)).left =
       Matrix.GeneralLinearGroup.diagonal fun i : Fin (d + 1) ↦ u ^ (d - 2 * i : ℤ) := by
