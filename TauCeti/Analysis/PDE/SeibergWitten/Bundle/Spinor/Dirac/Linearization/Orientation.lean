@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearization.Homotopy
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.ComplexOrientation
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Elliptic.ComplexOrientation
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearization.Invertible
 
 /-!
@@ -142,23 +142,6 @@ local notation "Γ(Λ¹⊕W⁺)" => Cₛ^∞⟮I₀; (CoordinateSpace n [⋀^Fin
 local notation "Γ(ℝ⊕Λ⁺⊕W⁻)" => Cₛ^∞⟮I₀; (ℝ × Λ⁺) × S⁻,
   SpinCStructure.gaugeFixedTargetBundle o hQ b ρ hρ s⟯
 
-omit [CompactSpace X] in
-/-- The gauge-fixed linearization at `(A, ψ)` differs in order zero from the end point `L_1` of the
-path at any other `(A₀, ψ₀)`. -/
-theorem gaugeFixedLinearizationSection_sub_homotopySection_mem_differentialOperators_zero
-    [SigmaCompactSpace X] (hA' : IsConnectionForm A')
-    {A₀ : SmoothForm (𝓘(ℝ, CoordinateSpace n).prod (𝓡 1))
-      (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos s.P)) (EuclideanSpace ℝ (Fin 1)) 1}
-    (hA₀ : IsConnectionForm A₀) (ψ ψ₀ : Γ(W⁺)) (t : ℝ) :
-    s.gaugeFixedLinearizationSection hs hA' ψ -
-        s.gaugeFixedLinearizationHomotopySection hs hjo hoX hA₀ t ψ₀ ∈
-      differentialOperators ℝ C^∞⟮I₀, X; ℝ⟯ Γ(Λ¹⊕W⁺) Γ(ℝ⊕Λ⁺⊕W⁻) 0 := by
-  have h := sub_mem
-    (s.gaugeFixedLinearizationSection_sub_mem_differentialOperators_zero hs hA₀ hA' ψ₀ ψ)
-    (s.gaugeFixedLinearizationHomotopySection_sub_mem_differentialOperators_zero hs hjo hoX hA₀ t
-      ψ₀)
-  rwa [sub_sub_sub_cancel_right] at h
-
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
   (P : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n)
     ((CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ) × o.HalfSpinModel hQ b ρ hρ 1 →L[ℝ] ℝ)
@@ -248,6 +231,6 @@ theorem exists_forall_detLineSign_gaugeFixedLinearizationDetLineOrientation_sqrt
     _ _ hk (s.index_sobolev_gaugeFixedLinearizationSection_eq_zero hs P P' hW hA' hu₀ _ hk)
     fun τ hτ ↦ ?_
   rw [s.gaugeFixedLinearizationHomotopySection_one_add_smul hs hjo hoX hA' τ (√r • u)]
-  exact hR r hr (1 - τ) ⟨by linarith [hτ.2], by linarith [hτ.1]⟩
+  exact hR r hr (1 - τ) (Set.Icc.one_sub_mem hτ)
 
 end TauCeti.SpinCStructure

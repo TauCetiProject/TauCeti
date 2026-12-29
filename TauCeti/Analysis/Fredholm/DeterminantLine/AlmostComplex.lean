@@ -27,8 +27,7 @@ continuous almost complex structures of the real Banach spaces but need not be i
 chosen norms, so the spaces carry no complex norm. This file constructs the canonical orientation
 in that setting, for an operator `A` intertwining almost complex structures `J` and `J'`
 (`TauCeti.IsComplexLinearMap`), whose determinant line carries the complex orientation
-`TauCeti.IsComplexLinearMap.complexDetLineOrientation`. The type of the orientations of the
-determinant line of a bounded operator is `ContinuousLinearMap.DetLineOrientation`.
+`TauCeti.IsComplexLinearMap.complexDetLineOrientation`.
 
 * **The canonical orientation.** For a Fredholm operator `A` intertwining `J` and `J'` and an
   operator `B` with `B - A` compact, the operators `A + t (B - A)` are Fredholm, and
@@ -144,14 +143,6 @@ public section
 noncomputable section
 
 open Set Module
-
-/-- The orientations of the determinant line of a bounded operator `T` between real normed spaces.
-The determinant line is formed with the module structures that come from the norms. On a space which
-carries a second, definitionally equal, real module structure, such as a real subspace of a complex
-Hilbert space, this fixes which of the two is meant. -/
-abbrev ContinuousLinearMap.DetLineOrientation {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] (T : E →L[ℝ] F) : Type _ :=
-  Module.Ray ℝ (T : E →ₗ[ℝ] F).detLine
 
 namespace TauCeti
 

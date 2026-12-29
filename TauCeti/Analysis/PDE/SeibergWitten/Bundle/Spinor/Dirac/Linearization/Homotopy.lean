@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.ComplexDeformation
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.AbelianDeformation.ComplexDeformation
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearization.ComplexLinear
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearization.Elliptic
 public import TauCeti.Geometry.Manifold.DifferentialOperator.AlmostComplex
@@ -285,6 +285,22 @@ theorem gaugeFixedLinearizationHomotopySection_sub_mem_differentialOperators_zer
     ⟨s.abelianDeformationHomotopySection_sub_mem_differentialOperators_zero hs hjo hoX t,
       zero_mem _, zero_mem _, zero_mem _⟩)
     (Submodule.smul_mem _ t (s.gaugeFunctionSection_mem_differentialOperators_zero hs ψ))
+
+/-- The gauge-fixed linearization at `(A, ψ)` differs in order zero from the operator `L_t` of the
+path at any other `(A₀, ψ₀)`. -/
+theorem gaugeFixedLinearizationSection_sub_homotopySection_mem_differentialOperators_zero
+    (hA' : IsConnectionForm A')
+    {A₀ : SmoothForm (IB.prod (𝓡 1))
+      (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos s.P)) (EuclideanSpace ℝ (Fin 1)) 1}
+    (hA₀ : IsConnectionForm A₀) (ψ ψ₀ : Γ(W⁺)) (t : ℝ) :
+    s.gaugeFixedLinearizationSection hs hA' ψ -
+        s.gaugeFixedLinearizationHomotopySection hs hjo hoX hA₀ t ψ₀ ∈
+      differentialOperators ℝ C^∞⟮IB, B; ℝ⟯ Γ(Λ¹⊕W⁺) Γ(ℝ⊕Λ⁺⊕W⁻) 0 := by
+  have h := sub_mem
+    (s.gaugeFixedLinearizationSection_sub_mem_differentialOperators_zero hs hA₀ hA' ψ₀ ψ)
+    (s.gaugeFixedLinearizationHomotopySection_sub_mem_differentialOperators_zero hs hjo hoX hA₀ t
+      ψ₀)
+  rwa [sub_sub_sub_cancel_right] at h
 
 /-- **`L_t` has order one.** -/
 theorem gaugeFixedLinearizationHomotopySection_mem_differentialOperators_one

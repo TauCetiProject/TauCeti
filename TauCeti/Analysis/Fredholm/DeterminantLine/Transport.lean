@@ -86,6 +86,8 @@ by invertibility: the determinant sign of the endpoint is positive.
 
 ## Main definitions
 
+* `ContinuousLinearMap.DetLineOrientation T`: the orientations of the determinant line of a bounded
+  operator `T`.
 * `TauCeti.IsDetLineCoherentWithinAt T v s x₀`: the family `v` of elements of the determinant
   lines is coherent at `x₀` within `s`, nonzero at `x₀` and read in a kernel chart, nearby, as
   nonnegative multiples of its reading at `x₀`.
@@ -138,6 +140,14 @@ by invertibility: the determinant sign of the endpoint is positive.
 public section
 
 open Filter Set Topology ContinuousLinearMap TensorProduct Module
+
+/-- The orientations of the determinant line of a bounded operator `T` between real normed spaces.
+The determinant line is formed with the module structures that come from the norms. On a space which
+carries a second, definitionally equal, real module structure, such as a real subspace of a complex
+Hilbert space, this fixes which of the two is meant. -/
+abbrev ContinuousLinearMap.DetLineOrientation {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] (T : E →L[ℝ] F) : Type _ :=
+  Module.Ray ℝ (T : E →ₗ[ℝ] F).detLine
 
 namespace TauCeti
 

@@ -14,11 +14,12 @@ import TauCeti.Analysis.PDE.SeibergWitten.Bundle.NegativeHalfSpinor
 
 Let `(X, g, j)` be a closed almost Hermitian four-manifold with its canonical `Spinᶜ` structure
 `s_j`, and let `u₀` be the canonical spinor
-(`TauCeti.OrthonormalFrameBundle.canonicalSpinor`). When the Kähler form is closed, `(A₀, √r u₀)` is
-Taubes's canonical solution of the Seiberg–Witten equations with his perturbation, where `A₀` is his
-canonical connection. For large `r` it is a nondegenerate solution of the equations with their gauge
-fixing, so it is counted with a sign: that of the gauge-fixed linearization `ℒ` at `(A₀, √r u₀)` for
-an orientation of the determinant line of `ℒ`.
+(`TauCeti.OrthonormalFrameBundle.canonicalSpinor`) of a model spinor `u` on the canonical line. When
+`‖u‖ = 1` and the Kähler form is closed, `(A₀, √r u₀)` is Taubes's canonical solution of the
+Seiberg–Witten equations with his perturbation, where `A₀` is his canonical connection. For large
+`r` it is a nondegenerate solution of the equations with their gauge fixing, so it is counted with a
+sign: that of the gauge-fixed linearization `ℒ` at `(A₀, √r u₀)` for an orientation of the
+determinant line of `ℒ`.
 
 This file proves that the sign is `+1` for the orientation given by `j`
 (`TauCeti.SpinCStructure.gaugeFixedLinearizationDetLineOrientation`), in which `ℒ` is compared with
@@ -26,10 +27,12 @@ the complex-linear operators that differ from it in order zero. The canonical sp
 `c(j v) u₀ = i c(v) u₀` and has no zeros, so this is
 `TauCeti.SpinCStructure.`
 `exists_forall_detLineSign_gaugeFixedLinearizationDetLineOrientation_sqrt_smul_eq_one` applied to
-`u₀`. The statement holds for every connection `A` on the determinant circle bundle and does not use
-that the Kähler form is closed. That `j` is compatible with the orientation induced by `s_j` is
-`TauCeti.OrthonormalFrameBundle.`
-`isCompatibleOrientation_of_fiberOrientation_canonicalSpinCStructure`.
+`u₀`. The statement is more general than its application to Taubes's solution: it holds for every
+nonzero model spinor `u` on the canonical line, without the normalization `‖u‖ = 1`, and for every
+connection `A` on the determinant circle bundle, and it does not use that the Kähler form is closed.
+When the model frame is positive, `j` is compatible with the orientation induced by `s_j`
+(`TauCeti.OrthonormalFrameBundle.`
+`isCompatibleOrientation_of_fiberOrientation_canonicalSpinCStructure`).
 
 ## Main results
 
@@ -51,7 +54,7 @@ noncomputable section
 open Bundle Manifold Module CliffordAlgebra CliffordAlgebra.spinCGroup TauCeti
   TauCeti.CliffordAlgebra TauCeti.PrincipalBundle TauCeti.OrthonormalFrameBundle
 open TauCeti.ManifoldTotalSpace (fiberwiseMap)
-open scoped ContDiff Manifold InnerProductSpace RealInnerProductSpace
+open scoped ContDiff Manifold InnerProductSpace
 
 local notation "hpos" => QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm 4 0)
 local notation "SpinC" => spinCGroup (realCliffordForm 4 0) hpos
@@ -67,7 +70,7 @@ namespace TauCeti.OrthonormalFrameBundle
 
 open TauCeti.SeibergWitten Orientation.HalfSpinModel
 
-variable {n : ℕ} {X : Type} [TopologicalSpace X] [ChartedSpace (CoordinateSpace n) X]
+variable {n : ℕ} {X : Type*} [TopologicalSpace X] [ChartedSpace (CoordinateSpace n) X]
   [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ X] [T2Space X] [CompactSpace X]
   [RiemannianBundle (fun x : X ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
@@ -75,11 +78,11 @@ variable {n : ℕ} {X : Type} [TopologicalSpace X] [ChartedSpace (CoordinateSpac
   [ContinuousFiberNorm (CoordinateSpace n) (fun x : X ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n))]
   {j : SmoothAlmostComplexStructure 𝓘(ℝ, CoordinateSpace n) X}
-  (hj : ∀ x (v w : TangentSpace 𝓘(ℝ, CoordinateSpace n) x), ⟪j x v, j x w⟫ = ⟪v, w⟫)
+  {oX : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) X (Fin (2 + 2))}
+  (hjo : j.IsCompatibleOrientation oX)
   {J₀ : unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))}
   (hJ₀ : ∀ v, (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
     ((J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) v) = -v)
-  (hF : finrank ℝ (CoordinateSpace n) = 4)
   (e : OrthonormalBasis (Fin 4) ℝ (EuclideanSpace ℝ (Fin 4)))
   (h₀ : (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e 0) = e 1)
   (h₂ : (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e 2) = e 3)
@@ -94,39 +97,47 @@ variable {n : ℕ} {X : Type} [TopologicalSpace X] [ChartedSpace (CoordinateSpac
 local instance finiteDimensionalCanonicalDeterminantSignModel : FiniteDimensional ℝ V :=
   .of_fact_finrank_eq_succ 3
 
+/-- The dimension of the model space, from the dimension `Fact`. -/
+local notation "hF[" n "]" => Eq.trans
+  (Eq.symm (Fact.out : finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n)))
+  finrank_euclideanSpace_fin
+
+/-- An almost complex structure compatible with the metric and the orientation is orthogonal. -/
+local notation "hj[" hjo "]" =>
+  SmoothAlmostComplexStructure.IsCompatibleOrientation.inner_apply_apply hjo
+
 -- The tangent spaces have the dimension of the model space.
 local instance factFinrankTangentSpaceCanonicalDeterminantSign (x : X) :
     Fact (finrank ℝ (TangentSpace 𝓘(ℝ, CoordinateSpace n) x) = 4) :=
-  ⟨(Fact.out : finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n)).symm.trans
-    finrank_euclideanSpace_fin⟩
+  ⟨(finrank_tangentSpace x).trans hF[n]⟩
 
 /-- The canonical `Spinᶜ` structure of `(X, j)`, abbreviated in this file. -/
 local notation "𝔰" => (canonicalSpinCStructure (F := CoordinateSpace n)
   (E := fun x : X ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)
-  (SmoothAlmostComplexStructure.continuous_totalSpaceMk_tangentLinearIsometryEquiv _ hj)
-  (SmoothAlmostComplexStructure.tangentLinearIsometryEquiv_apply_apply _ hj) hJ₀ hF e h₀ h₂ :
+  (SmoothAlmostComplexStructure.continuous_totalSpaceMk_tangentLinearIsometryEquiv _ hj[hjo])
+  (SmoothAlmostComplexStructure.tangentLinearIsometryEquiv_apply_apply _ hj[hjo])
+    hJ₀ hF[n] e h₀ h₂ :
     SpinCStructure (CoordinateSpace n) (fun x : X ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) 4)
 
-variable {oX : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) X (Fin (2 + 2))}
-  [ContMDiffFiberBundle ∞ SpinC
-    (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
-      (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂).P 𝓘(ℝ, CoordinateSpace n) IC]
+variable [ContMDiffFiberBundle ∞ SpinC
+    (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj[hjo])
+      (j.tangentLinearIsometryEquiv_apply_apply hj[hjo]) hJ₀ hF[n] e h₀ h₂).P
+    𝓘(ℝ, CoordinateSpace n) IC]
   (hs : ContMDiff (𝓘(ℝ, CoordinateSpace n).prod IC) (𝓘(ℝ, CoordinateSpace n).prod IO) ∞
     (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal)
-      (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
-      (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂).frameFiber))
+      (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj[hjo])
+      (j.tangentLinearIsometryEquiv_apply_apply hj[hjo]) hJ₀ hF[n] e h₀ h₂).frameFiber))
   {A' : SmoothForm (𝓘(ℝ, CoordinateSpace n).prod (𝓡 1))
     (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos
-      (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
-      (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂).P))
+      (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj[hjo])
+      (j.tangentLinearIsometryEquiv_apply_apply hj[hjo]) hJ₀ hF[n] e h₀ h₂).P))
     (EuclideanSpace ℝ (Fin 1)) 1}
   {JV : AlmostComplexStructure V}
   (hJV : ∀ w, JV (b.repr.symm w) =
     b.repr.symm ((J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) w))
-  (hjo : j.IsCompatibleOrientation oX)
   (hoX : ∀ x, OrthonormalFrameLift.fiberOrientation
-    ((canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
-      (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂) :
+    ((canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj[hjo])
+      (j.tangentLinearIsometryEquiv_apply_apply hj[hjo]) hJ₀ hF[n] e h₀ h₂) :
         SpinCStructure _ _ 4) (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x =
       oX.orientationAt x)
   {u : o.HalfSpinModel hQ b ρ hρ 1}
@@ -135,29 +146,30 @@ variable {oX : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) X (Fin (2 + 2))
 
 /-- The canonical spinor `u₀`, as a smooth section of `W⁺`. -/
 local notation "u₀" => canonicalSpinorSection
-  (SmoothAlmostComplexStructure.continuous_totalSpaceMk_tangentLinearIsometryEquiv _ hj)
-  (SmoothAlmostComplexStructure.tangentLinearIsometryEquiv_apply_apply _ hj) hJ₀ hF e h₀ h₂ o hQ b ρ
-    hρ hJV hu 𝓘(ℝ, CoordinateSpace n) ∞
+  (SmoothAlmostComplexStructure.continuous_totalSpaceMk_tangentLinearIsometryEquiv _ hj[hjo])
+  (SmoothAlmostComplexStructure.tangentLinearIsometryEquiv_apply_apply _ hj[hjo])
+    hJ₀ hF[n] e h₀ h₂ o hQ b ρ hρ hJV hu 𝓘(ℝ, CoordinateSpace n) ∞
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
   (P : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n)
     ((CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ) × o.HalfSpinModel hQ b ρ hρ 1 →L[ℝ] ℝ)
     fun x ↦ ((TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin 1]→L[ℝ] Trivial X ℝ x) ×
-      (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
-      (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂).halfSpinorBundle
+      (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj[hjo])
+      (j.tangentLinearIsometryEquiv_apply_apply hj[hjo]) hJ₀ hF[n] e h₀ h₂).halfSpinorBundle
         o hQ b ρ hρ 1 x) →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) X x)
   (P' : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n)
     ((ℝ × SpinCStructure.TwoFormModel.selfDual o hQ b) × o.HalfSpinModel hQ b ρ hρ (-1) →L[ℝ] ℝ)
-    fun x ↦ (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
-      (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂).gaugeFixedTargetBundle
+    fun x ↦ (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj[hjo])
+      (j.tangentLinearIsometryEquiv_apply_apply hj[hjo]) hJ₀ hF[n] e h₀ h₂).gaugeFixedTargetBundle
         o hQ b ρ hρ x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) X x)
 
 /-- **Taubes's canonical solution has sign `+1` for large `r`.** On the canonical `Spinᶜ` structure
 of a closed almost Hermitian four-manifold let `u₀` be the canonical spinor of a nonzero model
-spinor `u` on the canonical line, and let `A` be a connection on the determinant circle bundle, for
-instance Taubes's `A₀`. There is a threshold `R` such that for every `r ≥ R` and every real `t` the
-gauge-fixed linearization `H^(t + 1)(Λ¹ T*X ⊕ W⁺) → H^t((ℝ ⊕ Λ⁺) ⊕ W⁻)` at `(A, √r u₀)` has sign `1`
-for the orientation of its determinant line given by the almost complex structure. -/
+spinor `u` on the canonical line, and let `A` be a connection on the determinant circle bundle.
+Taubes's canonical solution is the case `‖u‖ = 1` and `A = A₀`. There is a threshold `R` such that
+for every `r ≥ R` and every real `t` the gauge-fixed linearization
+`H^(t + 1)(Λ¹ T*X ⊕ W⁺) → H^t((ℝ ⊕ Λ⁺) ⊕ W⁻)` at `(A, √r u₀)` has sign `1` for the orientation of
+its determinant line given by the almost complex structure. -/
 theorem exists_forall_detLineSign_sqrt_smul_canonicalSpinor_eq_one
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀ : u ≠ 0) (hA' : IsConnectionForm A') :
     ∃ R, ∀ r ≥ R, ∀ {t k : ℝ} (hk : t + (1 : ℕ) = k),
@@ -165,10 +177,11 @@ theorem exists_forall_detLineSign_sqrt_smul_canonicalSpinor_eq_one
         ).detLineSign = 1 := by
   refine (𝔰).exists_forall_detLineSign_gaugeFixedLinearizationDetLineOrientation_sqrt_smul_eq_one
     hs hjo hoX P P' hW hA' (u := u₀) (fun x v ↦ ?_)
-    (canonicalSpinorSection_apply_ne_zero _ _ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₀)
+    (canonicalSpinorSection_apply_ne_zero _ _ hJ₀ hF[n] e h₀ h₂ o hQ b ρ hρ hJV hu hu₀)
   have h := cliffordMul_apply_apply_canonicalSpinor
-    (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
-    (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu v (x := x)
+    (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj[hjo])
+    (j.tangentLinearIsometryEquiv_apply_apply hj[hjo]) hJ₀ hF[n] e h₀ h₂ o hQ b ρ hρ hJV hu v
+    (x := x)
   rwa [SmoothAlmostComplexStructure.tangentLinearIsometryEquiv_apply,
     ← coe_canonicalSpinorSection (hJV := hJV) (hu := hu) (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)]
       at h

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fredholm.DeterminantLine.AlmostComplex
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.AlmostComplex
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Elliptic
 
 /-!
@@ -30,8 +31,6 @@ respect to this orientation is `1`
 
 ## Main definitions
 
-* `TauCeti.SquareChartPartition.sobolevAlmostComplexStructure`: the action of an almost complex
-  structure of order zero on a Sobolev space.
 * `TauCeti.IsSectionElliptic.complexDetLineOrientation`: the orientation of the determinant line of
   an elliptic operator which differs from a complex-linear one by an operator of lower order.
 
@@ -71,69 +70,6 @@ local notation "Γ(V)" => Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯
 
 /-- The smooth sections of `W`. -/
 local notation "Γ(W)" => Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯
-
-/-! ### Almost complex structures on Sobolev spaces -/
-
-namespace SquareChartPartition
-
-variable [SigmaCompactSpace M]
-  (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) (F →L[ℝ] ℝ)
-    (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
-  (B : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n) (G →L[ℝ] ℝ)
-    (fun x ↦ W x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
-  {J : AlmostComplexStructure Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯}
-  {J' : AlmostComplexStructure Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯}
-  (hJ : J.toLinearMap ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
-    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ 0)
-  (hJ' : J'.toLinearMap ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
-    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯ 0)
-
-/-- **The almost complex structure on `H^s(V)`** of an almost complex structure on the smooth
-sections of `V` which is a differential operator of order zero, that is, a bundle map. -/
-def sobolevAlmostComplexStructure (s : ℝ) : AlmostComplexStructure (A.sobolevSpace s) where
-  toLinearMap := A.sobolevDifferentialOperatorCLM A (m := 0) hJ (t := s) (s := s) (by simp)
-  square_neg := by
-    have h : ⇑((A.sobolevDifferentialOperatorCLM A (m := 0) hJ (t := s) (s := s) (by simp)).comp
-        (A.sobolevDifferentialOperatorCLM A (m := 0) hJ (t := s) (s := s) (by simp))) =
-        ⇑(-ContinuousLinearMap.id ℝ (A.sobolevSpace s)) :=
-      (A.denseRange_ofContMDiffSection s).equalizer (ContinuousLinearMap.continuous _)
-        (ContinuousLinearMap.continuous _) <| funext fun u ↦ by
-          simp [J.apply_apply]
-    exact LinearMap.ext fun u ↦ congrFun h u
-
-/-- The almost complex structure on `H^s(V)` is the action of the operator `J` of order zero. -/
-theorem sobolevAlmostComplexStructure_apply (s : ℝ) (u : A.sobolevSpace s) :
-    A.sobolevAlmostComplexStructure hJ s u =
-      A.sobolevDifferentialOperatorCLM A (m := 0) hJ (t := s) (s := s) (by simp) u :=
-  (rfl)
-
-/-- On smooth sections the almost complex structure on `H^s(V)` is the given one. -/
-@[simp]
-theorem sobolevAlmostComplexStructure_ofContMDiffSection (s : ℝ) (u : Γ(V)) :
-    A.sobolevAlmostComplexStructure hJ s (A.ofContMDiffSection s u) =
-      A.ofContMDiffSection s (J u) := by
-  simp [sobolevAlmostComplexStructure_apply]
-
-/-- The almost complex structure on `H^s(V)` is continuous. -/
-theorem continuous_sobolevAlmostComplexStructure (s : ℝ) :
-    Continuous (A.sobolevAlmostComplexStructure hJ s) :=
-  (A.sobolevDifferentialOperatorCLM A (m := 0) hJ (t := s) (s := s) (by simp)).continuous
-
-/-- **Complex-linear operators are complex linear on Sobolev spaces.** -/
-theorem isComplexLinearMap_sobolevDifferentialOperatorCLM {D : Γ(V) →ₗ[ℝ] Γ(W)} {m : ℕ}
-    (hD : D ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Γ(V) Γ(W) m)
-    (hC : IsComplexLinearMap J J' D) {s t : ℝ} (h : t + m ≤ s) :
-    IsComplexLinearMap (A.sobolevAlmostComplexStructure hJ s)
-      (B.sobolevAlmostComplexStructure hJ' t)
-      (A.sobolevDifferentialOperatorCLM B hD h : A.sobolevSpace s →ₗ[ℝ] B.sobolevSpace t) := by
-  refine (isComplexLinearMap_iff_apply _ _ _).2 (congrFun ?_)
-  refine (A.denseRange_ofContMDiffSection s).equalizer
-    ((ContinuousLinearMap.continuous _).comp (A.continuous_sobolevAlmostComplexStructure hJ s))
-    ((B.continuous_sobolevAlmostComplexStructure hJ' t).comp (ContinuousLinearMap.continuous _))
-    (funext fun u ↦ ?_)
-  simp [(isComplexLinearMap_iff_apply _ _ _).1 hC u]
-
-end SquareChartPartition
 
 /-! ### The orientation of the determinant line -/
 
