@@ -56,8 +56,8 @@ theorem walk_succ (h : G.Active d) (n : ℕ) :
   rfl
 
 /-- A one-step walk is the path of the initial successor arrow. -/
-theorem walk_one (h : G.Active d) :
-    (⟨_, _, walk h 1⟩ : TauCeti.Quiver.TotalPath G.Node) = ⟨_, _, (arrow h).toPath⟩ := by
+@[simp]
+theorem walk_one (h : G.Active d) : walk h 1 = (arrow h).toPath := by
   have he : (⟨G.map.σ^[0] d, active_iterate_σ h 0, rfl,
       congrArg G.node (Function.iterate_succ_apply' G.map.σ 0 d).symm⟩ :
       G.node d ⟶ G.node (G.map.σ d)) = arrow h := by
@@ -67,11 +67,10 @@ theorem walk_one (h : G.Active d) :
   have hs := walk_succ h 0
   rw [walk_zero] at hs
   -- A singleton path is the empty path followed by its only arrow.
-  exact congrArg (fun p : Path (G.node d) (G.node (G.map.σ d)) =>
-    (⟨_, _, p⟩ : TauCeti.Quiver.TotalPath G.Node))
-    (hs.trans (congrArg (fun a : G.node d ⟶ G.node (G.map.σ d) => a.toPath) he))
+  exact hs.trans (congrArg (fun a : G.node d ⟶ G.node (G.map.σ d) => a.toPath) he)
 
-@[simp]
+-- Compute the length before walk_one changes the path under its iterated target index.
+@[simp↓]
 theorem length_walk (h : G.Active d) (n : ℕ) : (walk h n).length = n := by
   unfold walk
   exact Path.length_ofFn _ _
@@ -108,8 +107,9 @@ theorem poweredCycle_of_exceptional (h : G.Active d) (he : G.Exceptional d) :
     (⟨_, _, poweredCycle h⟩ : TauCeti.Quiver.TotalPath G.Node) = ⟨_, _, (arrow h).toPath⟩ := by
   obtain ⟨hd, hm⟩ := (G.truncated_iff_degree_mult d).mp ((G.truncated_iff_of_active h).mpr he)
   rw [poweredCycle, hm, Path.loopPow_one, cycle, Quiver.TotalPath.mk_cast,
-    ← G.map.vertexDegree_def, hd]
-  exact walk_one h
+    ← G.map.vertexDegree_def, hd, walk_one]
+  -- The target index is the first iterate of the rotation.
+  rfl
 
 variable [Finite D]
 
