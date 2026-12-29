@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
+import TauCeti.Data.ENNReal.Operations
 
 /-!
 # Density of the positive real numbers in `[0, ∞]`
@@ -20,11 +21,6 @@ open Set
 open scoped ENNReal
 
 namespace ENNReal
-
-/-- The positive real numbers in `[0, ∞]` are the points of the interval `(0, ∞)`. -/
-theorem image_ofReal_Ioi_zero : ENNReal.ofReal '' Ioi 0 = Ioo 0 ∞ := by
-  rw [← NNReal.coe_zero, ← NNReal.image_coe_Ioi, image_image]
-  simp only [ofReal_coe_nnreal, image_coe_Ioi, coe_zero]
 
 /-- The set `(0, ∞)` of the positive real numbers is dense in `[0, ∞]`. By
 `ENNReal.image_ofReal_Ioi_zero`, this is also the density of the interval `Ioo 0 ∞`. -/

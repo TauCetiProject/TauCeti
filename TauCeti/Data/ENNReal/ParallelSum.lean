@@ -18,14 +18,14 @@ replacement for `min x y`, which increases with `y`. Its limit is in
 ## Main statements
 
 * `ENNReal.inv_inv_add_inv`, `ENNReal.inv_inv_ofReal_add_inv_ofReal`: the parallel sum of two
-  finite numbers, and of two positive real numbers.
+  finite numbers, and of two nonnegative real numbers.
 * `ENNReal.monotone_inv_inv_add_inv`, `ENNReal.monotone_inv_inv_add_inv_ofReal`: the harmonic
   truncation of `x` at `y` increases with `y`.
 -/
 
 public section
 
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace ENNReal
 
@@ -33,22 +33,24 @@ namespace ENNReal
 is `0`. This fails for `a = ∞` and `b = 1`: the parallel sum is `1`, and `∞ / ∞ = 0`. -/
 theorem inv_inv_add_inv {a b : ℝ≥0∞} (ha : a ≠ ∞) (hb : b ≠ ∞) :
     (a⁻¹ + b⁻¹)⁻¹ = a * b / (a + b) := by
-  rcases eq_or_ne a 0 with rfl | ha0
+  lift a to ℝ≥0 using ha
+  lift b to ℝ≥0 using hb
+  rcases eq_or_ne a 0 with rfl | ha
   · simp
-  rcases eq_or_ne b 0 with rfl | hb0
+  rcases eq_or_ne b 0 with rfl | hb
   · simp
-  have h : a⁻¹ + b⁻¹ = (a + b) / (a * b) := by
-    rw [div_eq_mul_inv, ENNReal.mul_inv (.inl ha0) (.inl ha), add_mul, ← mul_assoc,
-      ENNReal.mul_inv_cancel ha0 ha, one_mul, mul_left_comm, ENNReal.mul_inv_cancel hb0 hb, mul_one,
-      add_comm]
-  rw [h, ENNReal.inv_div (.inl (mul_ne_top ha hb)) (.inl (mul_ne_zero ha0 hb0))]
+  have h := congrArg ((↑) : ℝ≥0 → ℝ≥0∞) (_root_.inv_add_inv ha hb)
+  simp only [coe_add, coe_inv ha, coe_inv hb, coe_div (mul_ne_zero ha hb), coe_mul] at h
+  rw [h, ENNReal.inv_div (by simp) (by simp [ha, hb])]
 
-/-- The parallel sum of two positive real numbers, computed in `[0, ∞]`:
+/-- The parallel sum of two nonnegative real numbers, computed in `[0, ∞]`:
 `(a⁻¹ + b⁻¹)⁻¹ = a b / (a + b)`. -/
-theorem inv_inv_ofReal_add_inv_ofReal {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+theorem inv_inv_ofReal_add_inv_ofReal {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
     ((ENNReal.ofReal a)⁻¹ + (ENNReal.ofReal b)⁻¹)⁻¹ = ENNReal.ofReal (a * b / (a + b)) := by
-  rw [inv_inv_add_inv ofReal_ne_top ofReal_ne_top, ← ofReal_mul ha.le, ← ofReal_add ha.le hb.le,
-    ← ofReal_div_of_pos (add_pos ha hb)]
+  rcases ha.eq_or_lt with rfl | ha'
+  · simp
+  rw [inv_inv_add_inv ofReal_ne_top ofReal_ne_top, ← ofReal_mul ha, ← ofReal_add ha hb,
+    ← ofReal_div_of_pos (add_pos_of_pos_of_nonneg ha' hb)]
 
 /-- The harmonic truncation `(x⁻¹ + y⁻¹)⁻¹` of `x` at `y` increases with `y`. -/
 theorem monotone_inv_inv_add_inv (x : ℝ≥0∞) : Monotone fun y : ℝ≥0∞ ↦ (x⁻¹ + y⁻¹)⁻¹ :=

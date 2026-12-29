@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Statistics.EValue.Utility.Log
+import Mathlib.Analysis.Calculus.Deriv.Abs
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Convex.Mul
+import TauCeti.Data.EReal.Inv
 
 /-!
 # Checks of the utilities of an e-value
@@ -40,9 +42,7 @@ open TauCeti.EVarUtility
 noncomputable def negInv : EVarUtility :=
   ofConcaveOn (fun x ↦ -((x⁻¹ : ℝ≥0∞) : EReal)) (fun x ↦ -x⁻¹)
     (continuous_neg.comp (continuous_coe_ennreal_ereal.comp continuous_inv))
-    (fun x hx ↦ by
-      rw [← ENNReal.ofReal_inv_of_pos hx, EReal.coe_ennreal_ofReal, max_eq_left (inv_pos.2 hx).le,
-        EReal.coe_neg])
+    (fun x hx ↦ by rw [EReal.coe_ennreal_inv_ofReal hx, EReal.coe_neg])
     (fun x (hx : 0 < x) y _ hxy ↦ neg_le_neg (by gcongr))
     (neg_convexOn_iff.1 (by simpa [Pi.neg_def] using convexOn_zpow (𝕜 := ℝ) (-1)))
     fun x hx ↦ (hasDerivAt_inv (ne_of_gt hx)).differentiableAt.neg.differentiableWithinAt
@@ -60,12 +60,10 @@ theorem deriv_negInv (x : ℝ≥0∞) : negInv.deriv x = ((x⁻¹ ^ 2 : ℝ≥0�
   refine congrFun (negInv.deriv_eq_of_hasDerivAt (g := fun x ↦ -x⁻¹) (g' := fun x ↦ x⁻¹ ^ 2)
     (continuous_coe_ennreal_ereal.comp ((ENNReal.continuous_pow 2).comp continuous_inv))
     (fun x hx ↦ ?_) (fun x hx ↦ ?_) fun x hx ↦ ?_) x
-  · rw [negInv_apply, ← ENNReal.ofReal_inv_of_pos hx, EReal.coe_ennreal_ofReal,
-      max_eq_left (inv_pos.2 hx).le, EReal.coe_neg]
+  · rw [negInv_apply, EReal.coe_ennreal_inv_ofReal hx, EReal.coe_neg]
   · simpa using (hasDerivAt_inv hx.ne').fun_neg
   · simp only [Function.comp_apply]
-    rw [← ENNReal.ofReal_inv_of_pos hx, ← ENNReal.ofReal_pow (inv_pos.2 hx).le,
-      EReal.coe_ennreal_ofReal, max_eq_left (by positivity)]
+    rw [EReal.coe_ennreal_pow, EReal.coe_ennreal_inv_ofReal hx, EReal.coe_pow]
 
 example : negInv.deriv 0 = ⊤ := by simp [deriv_negInv]
 
@@ -92,18 +90,19 @@ theorem not_exists_forall_eq_min : ¬ ∃ U : EVarUtility, ∀ x, U x = ((min x 
   have hreal {x : ℝ} (hx : 0 < x) : U.real x = min x 1 := by
     rw [real_def, hU, ← ENNReal.ofReal_one, ← ENNReal.ofReal_min, EReal.toReal_coe_ennreal,
       ENNReal.toReal_ofReal (by positivity)]
-  have hd := (U.differentiableAt_real one_pos).hasDerivAt
-  have hright : HasDerivWithinAt U.real 0 (Ici 1) 1 :=
-    (hasDerivWithinAt_const (1 : ℝ) (Ici 1) (1 : ℝ)).congr
-      (fun x (hx : 1 ≤ x) ↦ by rw [hreal (one_pos.trans_le hx), min_eq_right hx])
-      (by rw [hreal one_pos, min_self])
-  have hleft : HasDerivWithinAt U.real 1 (Ioc 0 1) 1 :=
-    (hasDerivWithinAt_id (1 : ℝ) (Ioc 0 1)).congr
-      (fun x hx ↦ by rw [hreal hx.1, min_eq_left hx.2, id])
-      (by rw [hreal one_pos, min_self, id])
-  have h₀ := (uniqueDiffOn_Ici (1 : ℝ) 1 self_mem_Ici).eq_deriv _ hd.hasDerivWithinAt hright
-  have h₁ := (uniqueDiffOn_Ioc (0 : ℝ) 1 1 ⟨one_pos, le_rfl⟩).eq_deriv _ hd.hasDerivWithinAt hleft
-  exact zero_ne_one (h₀.symm.trans h₁)
+  -- Near `0`, the absolute value is an affine function of the real function of `U` at `t + 1`.
+  have habs : (fun t : ℝ ↦ |t|) =ᶠ[𝓝 0] fun t ↦ t + 2 - 2 * U.real (t + 1) := by
+    filter_upwards [Ioi_mem_nhds (show (-1 : ℝ) < 0 by norm_num)] with t (ht : -1 < t)
+    rw [hreal (by linarith)]
+    rcases le_total t 0 with h | h
+    · rw [abs_of_nonpos h, min_eq_left (by linarith)]
+      ring
+    · rw [abs_of_nonneg h, min_eq_right (by linarith)]
+      ring
+  have hd : DifferentiableAt ℝ (fun t ↦ U.real (t + 1)) 0 :=
+    differentiableAt_comp_add_const.2 (by simpa using U.differentiableAt_real one_pos)
+  exact not_differentiableAt_abs_zero <|
+    ((differentiableAt_id.add_const 2).sub (hd.const_mul 2)).congr_of_eventuallyEq habs
 
 /-! ### The bounded logarithm and the tangent inequality at `0` -/
 

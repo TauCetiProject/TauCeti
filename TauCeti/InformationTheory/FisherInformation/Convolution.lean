@@ -303,7 +303,7 @@ theorem inv_locationFisherInformation_smoothedDensity_add_le [IsProbabilityMeasu
       field_simp
       ring
     rw [ha, hb, hval] at h
-    rwa [ha, hb, ENNReal.le_inv_iff_le_inv, ENNReal.inv_inv_ofReal_add_inv_ofReal hA hB]
+    rwa [ha, hb, ENNReal.le_inv_iff_le_inv, ENNReal.inv_inv_ofReal_add_inv_ofReal hA.le hB.le]
 
 end Sum
 

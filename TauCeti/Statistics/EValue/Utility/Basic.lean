@@ -14,6 +14,7 @@ import Mathlib.Analysis.Convex.Deriv
 import TauCeti.Analysis.Convex.ContinuousFDeriv
 import TauCeti.Analysis.Convex.ENNReal
 import TauCeti.Analysis.Convex.Strong
+import TauCeti.Data.ENNReal.Operations
 import TauCeti.Topology.Instances.ENNReal.Dense
 import TauCeti.Topology.Instances.EReal
 import TauCeti.Topology.Instances.EReal.Affine
@@ -109,6 +110,10 @@ instance : ContinuousOrderHomClass EVarUtility ℝ≥0∞ EReal where
 @[simp]
 theorem coe_mk (f : ContinuousOrderHom ℝ≥0∞ EReal) (h₁ h₂ h₃) : ⇑(mk f h₁ h₂ h₃) = f := (rfl)
 
+/-- The continuous monotone function underlying a utility has the same values. -/
+@[simp]
+theorem coe_toContinuousOrderHom (U : EVarUtility) : ⇑U.toContinuousOrderHom = U := (rfl)
+
 /-- Two utilities with the same values are equal. -/
 @[ext]
 theorem ext {U V : EVarUtility} (h : ∀ x, U x = V x) : U = V := DFunLike.ext U V h
@@ -147,7 +152,7 @@ theorem monotoneOn_real : MonotoneOn U.real (Ioi 0) := fun x hx y hy hxy ↦ by
 
 /-- The real function of a utility is concave on `(0, ∞)`. -/
 theorem concaveOn_real : ConcaveOn ℝ (Ioi 0) U.real :=
-  ((map_continuous U).concaveOn_ennreal_ereal_iff fun _ ↦ U.apply_ofReal).1 U.concaveOn
+  U.concaveOn.real_of_ennreal_ereal fun _ ↦ U.apply_ofReal
 
 /-- The real function of a utility is continuously differentiable on `(0, ∞)`. -/
 theorem contDiffOn_real : ContDiffOn ℝ 1 U.real (Ioi 0) := U.contDiffOn'
@@ -362,27 +367,15 @@ theorem deriv_top_mul_sub_top_ne_bot_iff {x : ℝ≥0∞} :
 
 /-! ### The tangent inequality -/
 
-/-- An inequality between a utility and an affine function on `(0, ∞)` holds on `[0, ∞]`. -/
-private theorem le_coe_add_coe_mul_sub {a d y : ℝ}
-    (h : ∀ x, 0 < x → U.real x ≤ a + d * (x - y)) (x : ℝ≥0∞) :
-    U x ≤ a + d * ((x : EReal) - y) := by
-  have hcont : Continuous fun x : ℝ≥0∞ ↦ (a : EReal) + d * ((x : EReal) - y) := by
-    simp only [sub_eq_add_neg, ← EReal.coe_neg, add_comm (a : EReal)]
-    exact (EReal.continuous_add_coe a).comp <| (EReal.continuous_coe_mul d).comp <|
-      (EReal.continuous_add_coe (-y)).comp continuous_coe_ennreal_ereal
-  refine le_on_closure (s := ENNReal.ofReal '' Ioi 0) ?_ (map_continuous U).continuousOn
-    hcont.continuousOn (ENNReal.dense_image_ofReal_Ioi x)
-  rintro _ ⟨x, hx, rfl⟩
-  rw [U.apply_ofReal hx, EReal.coe_ennreal_ofReal, max_eq_left (le_of_lt hx)]
-  exact_mod_cast h x hx
-
 /-- The tangent inequality at a point of `(0, ∞)`. The point `x` may be infinite. -/
 theorem le_add_deriv_mul_sub_of_ne {x y : ℝ≥0∞} (h0 : y ≠ 0) (htop : y ≠ ∞) :
     U x ≤ U y + U.deriv y * ((x : EReal) - y) := by
   have hy := ENNReal.toReal_pos h0 htop
   rw [← ENNReal.ofReal_toReal htop, U.apply_ofReal hy, U.deriv_ofReal hy, EReal.coe_ennreal_ofReal,
     max_eq_left hy.le]
-  exact U.le_coe_add_coe_mul_sub (fun x hx ↦ U.real_le_add_deriv_mul_sub hx hy) x
+  exact (map_continuous U).le_coe_add_coe_mul_sub (fun x hx ↦ by
+    rw [U.apply_ofReal hx, EReal.coe_le_coe_iff]
+    exact U.real_le_add_deriv_mul_sub hx hy) x
 
 /-- The tangent inequality at `0` for points of `(0, ∞)`, if the derivative at `0` is finite. -/
 private theorem apply_ofReal_le_add_deriv_zero_mul (h : U.deriv 0 ≠ ⊤) {x : ℝ} (hx : 0 < x) :
@@ -439,10 +432,10 @@ theorem le_add_deriv_mul_sub {x y : ℝ≥0∞}
     · have hU := U.apply_zero_ne_bot hd
       rw [← EReal.coe_toReal hd (U.deriv_ne_bot 0),
         ← EReal.coe_toReal (U.ne_top ENNReal.zero_ne_top) hU]
-      simpa using U.le_coe_add_coe_mul_sub (a := (U 0).toReal) (d := (U.deriv 0).toReal) (y := 0)
-        (fun z hz ↦ by
+      simpa using (map_continuous U).le_coe_add_coe_mul_sub (a := (U 0).toReal)
+        (d := (U.deriv 0).toReal) (y := 0) (fun z hz ↦ by
           have := U.apply_ofReal_le_add_deriv_zero_mul hd hz
-          rw [U.apply_ofReal hz, ← EReal.coe_toReal hd (U.deriv_ne_bot 0),
+          rw [← EReal.coe_toReal hd (U.deriv_ne_bot 0),
             ← EReal.coe_toReal (U.ne_top ENNReal.zero_ne_top) hU] at this
           rw [sub_zero]
           exact_mod_cast this) x
