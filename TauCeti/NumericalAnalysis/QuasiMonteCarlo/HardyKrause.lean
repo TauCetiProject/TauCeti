@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finset.Piecewise
 public import TauCeti.NumericalAnalysis.QuasiMonteCarlo.HlawkaZaremba
 public import TauCeti.Topology.EMetricSpace.BoundedVariation
+import Mathlib.Order.Interval.Set.Pi
+import TauCeti.Order.Interval.Set.Subdivision
 import TauCeti.Topology.EMetricSpace.PartitionVariation
 import TauCeti.Algebra.BigOperators.Finset.Powerset
 
@@ -47,12 +50,12 @@ open Classical in
 taken from the upper endpoint, so the upper vertex has positive sign. -/
 def mixedIncrement (g : (ι → ℝ) → ℝ) (a b : ι → ℝ) : ℝ :=
   ∑ v : Finset ι, (-1 : ℝ) ^ (Fintype.card ι - v.card) *
-    g (fun j ↦ if j ∈ v then b j else a j)
+    g (v.piecewise b a)
 
 theorem mixedIncrement_def [d : DecidableEq ι] (g : (ι → ℝ) → ℝ) (a b : ι → ℝ) :
     mixedIncrement g a b =
       ∑ v : Finset ι, (-1 : ℝ) ^ (Fintype.card ι - v.card) *
-        g (fun j ↦ if j ∈ v then b j else a j) := by
+        g (v.piecewise b a) := by
   obtain rfl : d = fun i j ↦ Classical.propDecidable (i = j) := Subsingleton.elim _ _
   rfl
 
@@ -89,6 +92,14 @@ theorem gridVariation_le_vitaliVariation (g : (ι → ℝ) → ℝ) {m : ι → 
   rw [vitaliVariation_def]
   exact le_iSup_of_le m (le_iSup₂_of_le p hp le_rfl)
 
+/-- A uniform upper bound on admissible grid sums bounds Vitali variation. -/
+theorem vitaliVariation_le {g : (ι → ℝ) → ℝ} {C : ℝ≥0∞}
+    (h : ∀ (m : ι → ℕ) (p : ∀ j, Fin (m j + 1) → ℝ),
+      (∀ j, Monotone (p j) ∧ p j 0 = 0 ∧ p j (Fin.last (m j)) = 1) → gridVariation g p ≤ C) :
+    vitaliVariation g ≤ C := by
+  rw [vitaliVariation_def]
+  exact iSup_le fun m ↦ iSup₂_le (h m)
+
 /-- Hardy–Krause variation anchored at the all-ones corner of the unit cube. -/
 def hardyKrauseVariation (f : (Fin s → ℝ) → ℝ) : ℝ≥0∞ :=
   ∑ u ∈ (univ : Finset (Finset (Fin s))).erase ∅, vitaliVariation (fun y ↦ f (u.facePoint y))
@@ -108,7 +119,7 @@ variable [Unique ι]
   rw [mixedIncrement_def, ← powerset_univ, ← card_univ, univ_unique]
   -- Split the vertex sum according to whether the sole coordinate is taken from `b`.
   rw [← insert_empty, sum_powerset_insert_neg_one_pow_mul (notMem_empty _)
-    (fun v ↦ g (fun j ↦ if j ∈ v then b j else a j))]
+    (fun v : Finset ι ↦ g (v.piecewise b a))]
   simp
   congr 2
 
@@ -122,21 +133,21 @@ theorem gridVariation_unique (g : (ι → ℝ) → ℝ) {m : ι → ℕ}
   apply Fintype.sum_equiv (Equiv.piUnique fun j ↦ Fin (m j))
   intro c
   rw [mixedIncrement_unique, eDist_eq_eNorm_sub]
-  have hc (x : ι → ℝ) : x = fun _ ↦ x default := funext fun j ↦ congrArg x (Unique.eq_default j)
   -- Evaluation at the unique coordinate is the forward map of `Equiv.piUnique`.
-  rw [hc (fun j ↦ p j (c j).succ), hc (fun j ↦ p j (c j).castSucc)]
+  rw [eq_const_of_unique (fun j ↦ p j (c j).succ),
+    eq_const_of_unique (fun j ↦ p j (c j).castSucc)]
   rfl
 
 /-- On any singleton coordinate type Vitali variation equals ordinary total variation. -/
 theorem vitaliVariation_unique (g : (ι → ℝ) → ℝ) :
     vitaliVariation g = eVariationOn (fun t : ℝ ↦ g (fun _ ↦ t)) (Icc 0 1) := by
   refine le_antisymm ?_ ?_
-  · rw [vitaliVariation_def, eVariationOn.eq_iSup_fin]
-    refine iSup_le fun m ↦ iSup₂_le fun p hp ↦ ?_
+  · rw [eVariationOn.eq_iSup_fin]
+    refine vitaliVariation_le fun m p hp ↦ ?_
     rw [gridVariation_unique]
     obtain ⟨hm, h0, h1⟩ := hp default
     have hmem (i : Fin (m default + 1)) : p default i ∈ Icc (0 : ℝ) 1 :=
-      ⟨h0 ▸ hm (Fin.zero_le i), h1 ▸ hm (Fin.le_last i)⟩
+      hm.mem_Icc_of_map_zero_of_map_last h0 h1 i
     exact le_iSup₂_of_le (m default)
       ⟨fun i ↦ ⟨p default i, hmem i⟩, fun _ _ h ↦ hm h⟩ le_rfl
   · obtain ⟨k, u, hm, _, he, _, _, _, hlim⟩ :=
@@ -152,30 +163,37 @@ theorem vitaliVariation_unique (g : (ι → ℝ) → ℝ) :
 
 end Unique
 
-/-- If changing one coordinate cannot affect the value, opposite vertices cancel. -/
-theorem mixedIncrement_eq_zero_of_independent {g : (ι → ℝ) → ℝ} (i : ι)
-    (hg : ∀ x y, (∀ j, j ≠ i → x j = y j) → g x = g y) (a b : ι → ℝ) :
+/-- Opposite vertices cancel if the integrand ignores one coordinate on a set
+containing all vertices of the box. -/
+theorem mixedIncrement_eq_zero_of_independent [DecidableEq ι] {g : (ι → ℝ) → ℝ} (i : ι)
+    {D : Set (ι → ℝ)} (hg : ∀ x ∈ D, ∀ y ∈ D, Set.EqOn x y {i}ᶜ → g x = g y)
+    (a b : ι → ℝ) (hv : ∀ v : Finset ι, v.piecewise b a ∈ D) :
     mixedIncrement g a b = 0 := by
-  classical
   rw [mixedIncrement_def, ← powerset_univ, ← card_univ, ← insert_erase (mem_univ i)]
   rw [sum_powerset_insert_neg_one_pow_mul (notMem_erase i _)
-    (fun v ↦ g (fun j ↦ if j ∈ v then b j else a j))]
+    (fun v : Finset ι ↦ g (v.piecewise b a))]
   refine sum_eq_zero fun v _ ↦ mul_eq_zero_of_right _ (sub_eq_zero.mpr ?_)
-  apply hg
-  intro j hj
-  simp [hj]
+  exact hg _ (hv _) _ (hv _) fun _ hj ↦ Finset.piecewise_insert_of_ne _ _ _ hj
 
-/-- Vitali variation vanishes if the integrand ignores any one coordinate. -/
+/-- Vitali variation vanishes if the integrand ignores a coordinate on the unit cube. -/
 theorem vitaliVariation_eq_zero_of_independent {g : (ι → ℝ) → ℝ} (i : ι)
-    (hg : ∀ x y, (∀ j, j ≠ i → x j = y j) → g x = g y) :
+    (hg : ∀ x ∈ Set.Icc (0 : ι → ℝ) 1, ∀ y ∈ Set.Icc (0 : ι → ℝ) 1,
+      Set.EqOn x y {i}ᶜ → g x = g y) :
     vitaliVariation g = 0 := by
   classical
-  simp [vitaliVariation_def, gridVariation_def, mixedIncrement_eq_zero_of_independent i hg]
+  refine le_antisymm (vitaliVariation_le fun m p hp ↦ ?_) bot_le
+  rw [gridVariation_def]
+  refine le_of_eq (sum_eq_zero fun c _ ↦ ?_)
+  rw [mixedIncrement_eq_zero_of_independent i hg _ _ ?_, eNorm_zero]
+  intro v
+  rw [← Finset.piecewise_coe]
+  have hmem (j : ι) := (hp j).1.mem_Icc_of_map_zero_of_map_last (hp j).2.1 (hp j).2.2
+  exact Set.piecewise_mem_Icc (fun j _ ↦ hmem j _) (fun j _ ↦ hmem j _)
 
 @[simp] theorem vitaliVariation_const [Nonempty ι] (c : ℝ) :
     vitaliVariation (fun _ : ι → ℝ ↦ c) = 0 := by
   obtain ⟨i⟩ := ‹Nonempty ι›
-  exact vitaliVariation_eq_zero_of_independent i fun _ _ _ ↦ rfl
+  exact vitaliVariation_eq_zero_of_independent i fun _ _ _ _ _ ↦ rfl
 
 @[simp] theorem hardyKrauseVariation_const (c : ℝ) :
     hardyKrauseVariation (fun _ : Fin s → ℝ ↦ c) = 0 := by
@@ -195,15 +213,7 @@ theorem vitaliVariation_facePoint_singleton (f : (Fin s → ℝ) → ℝ) (i : F
     vitaliVariation (fun y ↦ f (({i} : Finset (Fin s)).facePoint y)) =
       eVariationOn (fun t : ℝ ↦ f (Function.update 1 i t)) (Icc 0 1) := by
   rw [vitaliVariation_unique]
-  congr 1
-  funext t
-  congr 1
-  funext j
-  by_cases h : j = i
-  · subst j
-    rw [facePoint_apply_of_mem (mem_singleton_self _), Function.update_self]
-  · rw [facePoint_apply_of_notMem (by simpa using h), Function.update_of_ne h]
-    rfl
+  simp only [Finset.facePoint_def, Function.updateFinset_singleton]
 
 /-- For a function of one coordinate, only the singleton face in that direction contributes,
 even when the full-dimensional Vitali variation vanishes. -/
@@ -219,10 +229,10 @@ theorem hardyKrauseVariation_comp_eval (g : ℝ → ℝ) (i : Fin s) :
       (mem_erase.mp hu).1)
   obtain ⟨j, hj, hji⟩ := hex
   apply vitaliVariation_eq_zero_of_independent (⟨j, hj⟩ : u)
-  intro x y h
+  intro x _ y _ h
   by_cases hi : i ∈ u
   · rw [facePoint_apply_of_mem hi, facePoint_apply_of_mem hi]
-    exact congrArg g (h ⟨i, hi⟩ (fun e ↦ hji (congrArg Subtype.val e.symm)))
+    exact congrArg g (h (x := ⟨i, hi⟩) (fun e ↦ hji (congrArg Subtype.val e.symm)))
   · rw [facePoint_apply_of_notMem hi, facePoint_apply_of_notMem hi]
 
 /-- In dimension one Hardy–Krause variation agrees with total variation on the closed
@@ -230,7 +240,7 @@ interval, without any boundedness or continuity assumption. -/
 theorem hardyKrauseVariation_fin_one (f : (Fin 1 → ℝ) → ℝ) :
     hardyKrauseVariation f = eVariationOn (fun t : ℝ ↦ f (fun _ ↦ t)) (Icc 0 1) := by
   have h (x : Fin 1 → ℝ) : (fun _ : Fin 1 ↦ x 0) = x :=
-    funext fun j ↦ congrArg x (Subsingleton.elim 0 j)
+    (eq_const_of_subsingleton x 0).symm
   simpa only [h] using hardyKrauseVariation_comp_eval (fun t ↦ f (fun _ ↦ t)) (0 : Fin 1)
 
 end
