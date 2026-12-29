@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Bicategory.Adjunction.Mate
+public import TauCeti.CategoryTheory.Bicategory.Adj.Mate
 public import TauCeti.CategoryTheory.Preadditive.Mat
 public import TauCeti.RepresentationTheory.TwoKacMoody.Family
 
@@ -34,6 +34,7 @@ variable {I : Type uI} {X : Type uX} [AddCommGroup X] {A : SymmetrizableDatum I}
 
 /-- Replace the lowering 1-morphisms, units and counits of a family by chosen right
 adjunctions to its raising 1-morphisms. -/
+@[simps obj E F dot crossing unit counit]
 abbrev withRightAdjoints
     (R : ∀ (i : I) ⦃x y : X⦄, x + D.root i = y → (G.obj y ⟶ G.obj x))
     (adj : ∀ (i : I) ⦃x y : X⦄ (h : x + D.root i = y), G.E i h ⊣ R i h) :
@@ -69,15 +70,13 @@ theorem withRightAdjoints_sideways_naturality
         G.E j hj' ◁
           (Bicategory.conjugateIsoEquiv (adj₁ i hi') (adj₂ i hi') (Iso.refl _)).hom := by
   rw [withRightAdjoints_sideways_eq_mateEquiv, withRightAdjoints_sideways_eq_mateEquiv]
-  have hs := conjugateEquiv_mateEquiv_vcomp (adj₁ i hi) (adj₂ i hi) (adj₂ i hi')
-    (𝟙 _) (G.crossing hj hi' hi hj')
-  have ht := mateEquiv_conjugateEquiv_vcomp (adj₁ i hi) (adj₁ i hi') (adj₂ i hi')
-    (G.crossing hj hi' hi hj') (𝟙 _)
-  simp only [leftAdjointConjugateSquare.vcomp, leftAdjointSquareConjugate.vcomp,
-    rightAdjointConjugateSquare.vcomp, rightAdjointSquareConjugate.vcomp,
-    Bicategory.conjugateIsoEquiv_apply_hom, Iso.refl_hom, id_whiskerRight, whiskerLeft_id,
-    Category.comp_id, Category.id_comp] at hs ht ⊢
-  exact hs.symm.trans ht
+  let φ : Adj.Hom₂ (a := ⟨G.obj x⟩) (b := ⟨G.obj y⟩) ⟨adj₂ i hi⟩ ⟨adj₁ i hi⟩ :=
+    ⟨𝟙 _, conjugateEquiv (adj₁ i hi) (adj₂ i hi) (𝟙 _), rfl⟩
+  let ψ : Adj.Hom₂ (a := ⟨G.obj x'⟩) (b := ⟨G.obj y'⟩) ⟨adj₂ i hi'⟩ ⟨adj₁ i hi'⟩ :=
+    ⟨𝟙 _, conjugateEquiv (adj₁ i hi') (adj₂ i hi') (𝟙 _), rfl⟩
+  exact (φ.mateEquiv_eq_iff ψ (G.crossing hj hi' hi hj') (G.crossing hj hi' hi hj')).mp (by
+    dsimp only [φ, ψ]
+    simp only [id_whiskerRight, whiskerLeft_id, Category.comp_id, Category.id_comp])
 
 /-- Invertibility of a sideways crossing is independent of the chosen right adjunctions. -/
 theorem isIso_withRightAdjoints_sideways_iff
