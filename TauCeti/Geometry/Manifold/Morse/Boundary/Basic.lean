@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.Breaking
 public import Mathlib.Data.Set.Card
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
-public import TauCeti.Geometry.Manifold.Morse.Stable.TrajectorySpace
+public import TauCeti.Geometry.Manifold.Morse.Stable.Trajectory.Space
 import TauCeti.Geometry.Manifold.Morse.Stable.LevelSlice
 
 /-!

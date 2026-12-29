@@ -34,6 +34,10 @@ the divergence behind Rényi differential privacy.
 * `toReal_renyiDiv`: for probability measures and `α ≥ 0`, the identity
   `(renyiDiv α P Q).toReal = log H / (α - 1)`, and `hellingerIntegral_eq_ofReal_exp`
   recovers the Hellinger integral from a finite divergence.
+* `renyiDiv_le_iff_of_one_lt`, `renyiDiv_le_iff_of_lt_one`: for a finite bound `c`, the inequality
+  `D_α(P ‖ Q) ≤ c` is equivalent to an upper bound on the Hellinger integral by `exp ((α - 1) c)`
+  for `α > 1` if the integral is nonzero, and to a lower bound by it for `α < 1` if the integral is
+  finite.
 * `renyiDiv_cond`: the divergence of a conditional law `Q[|A]` from `Q` is `-log Q(A)` for every
   order `α` with `0 < α`, `α ≠ 1`.
 * `ofReal_one_sub_mul_renyiDiv_eq_ofReal_mul_renyiDiv_one_sub`: the skew symmetry
@@ -122,6 +126,14 @@ theorem renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top {α : ℝ} {P Q : Measur
     renyiDiv α P Q = ENNReal.ofReal (Real.log (hellingerIntegral α P Q).toReal / (α - 1)) := by
   rw [renyiDiv, ite_eq_right (fun h ↦ h.elim h₀ htop)]
 
+/-- Two pairs of measures, possibly on different spaces, with the same Hellinger integral of order
+`α` have the same Rényi divergence of order `α`. -/
+theorem renyiDiv_eq_of_hellingerIntegral_eq {Y : Type*} [MeasurableSpace Y] {α : ℝ}
+    {P Q : Measure X} {P' Q' : Measure Y}
+    (h : hellingerIntegral α P Q = hellingerIntegral α P' Q') :
+    renyiDiv α P Q = renyiDiv α P' Q' := by
+  rw [renyiDiv, renyiDiv, h]
+
 /-- For `0 < α < 1`, swapping the measures and complementing the order preserves
 the weighted Rényi divergence for arbitrary measures, with weights embedded by
 `ENNReal.ofReal` (cf. van Erven and Harremoës, Proposition 2). -/
@@ -187,6 +199,28 @@ theorem hellingerIntegral_eq_ofReal_exp [IsProbabilityMeasure P] [IsProbabilityM
   · simp
   rw [toReal_renyiDiv hα, mul_div_cancel₀ _ (sub_ne_zero.mpr hα1),
     Real.exp_log (ENNReal.toReal_pos h0 htop), ENNReal.ofReal_toReal htop]
+
+/-- For `α > 1`, a nonzero Hellinger integral and `c ≠ ∞`, the bound `D_α(P ‖ Q) ≤ c` says that the
+Hellinger integral is at most `exp ((α - 1) c)`. -/
+theorem renyiDiv_le_iff_of_one_lt (hα : 1 < α) (h0 : hellingerIntegral α P Q ≠ 0) {c : ℝ≥0∞}
+    (hc : c ≠ ∞) : renyiDiv α P Q ≤ c ↔
+      hellingerIntegral α P Q ≤ ENNReal.ofReal (Real.exp ((α - 1) * c.toReal)) := by
+  by_cases htop : hellingerIntegral α P Q = ∞
+  · simp [renyiDiv_eq_top_of_hellingerIntegral_eq_top htop, htop, hc]
+  rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top h0 htop, ENNReal.ofReal_le_iff_le_toReal hc,
+    div_le_iff₀' (sub_pos.mpr hα), Real.log_le_iff_le_exp (ENNReal.toReal_pos h0 htop),
+    ENNReal.le_ofReal_iff_toReal_le htop (Real.exp_nonneg _)]
+
+/-- For `α < 1`, a finite Hellinger integral and `c ≠ ∞`, the bound `D_α(P ‖ Q) ≤ c` says that the
+Hellinger integral is at least `exp ((α - 1) c)`. -/
+theorem renyiDiv_le_iff_of_lt_one (hα : α < 1) (htop : hellingerIntegral α P Q ≠ ∞) {c : ℝ≥0∞}
+    (hc : c ≠ ∞) : renyiDiv α P Q ≤ c ↔
+      ENNReal.ofReal (Real.exp ((α - 1) * c.toReal)) ≤ hellingerIntegral α P Q := by
+  by_cases h0 : hellingerIntegral α P Q = 0
+  · simp [renyiDiv_eq_top_of_hellingerIntegral_eq_zero h0, h0, hc, Real.exp_pos]
+  rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top h0 htop, ENNReal.ofReal_le_iff_le_toReal hc,
+    div_le_iff_of_neg' (sub_neg.mpr hα), Real.le_log_iff_exp_le (ENNReal.toReal_pos h0 htop),
+    ENNReal.ofReal_le_iff_le_toReal htop]
 
 /-- The Rényi divergence of a probability measure from itself is `0`, for every order. -/
 @[simp]
