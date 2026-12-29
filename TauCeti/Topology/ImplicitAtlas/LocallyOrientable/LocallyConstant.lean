@@ -12,14 +12,16 @@ public import TauCeti.Topology.ImplicitAtlas.LocallyOrientable.OrientationLine
 
 Let `𝒜` be an implicit atlas. The virtual orientation sheaf `o_X` (Pardon, Definition 4.1.3) is
 glued from the orientation lines `o_x(X_I) ⊗ o(E_I)^∨` of the regular loci of the thickenings along
-two kinds of identifications: the coordinate changes `c ↦ o × c` from `X_I` to `X_J`, for `I ⊆ J`
-(`TauCeti.ImplicitAtlas.localHomologyCoordinateChange`), and the transports between the lifts of a
-point of `X` to one thickening (`TauCeti.ImplicitAtlas.liftTransport`). These are given point by
-point. This file proves that they are locally constant, that is, that they are isomorphisms of
-sheaves and not only of stalks: a family of local homology classes is locally the family of
-restrictions of a single class (`TauCeti.IsLocallyRepresentedAt`) exactly when its image is. In the
-degrees of the orientation lines, such families are the sections of the orientation sheaves of the
-regular loci.
+transitions built from two kinds of ingredients: the coordinate changes `c ↦ o × c` from `X_I` to
+`X_J`, for `I ⊆ J` (`TauCeti.ImplicitAtlas.localHomologyCoordinateChange`), which the transitions
+combine with the dual lines `o(E_I)^∨` so that `o` cancels
+(`TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Transition`), and the transports between the
+lifts of a point of `X` to one thickening (`TauCeti.ImplicitAtlas.liftTransport`). These are given
+point by point. This file proves that they are locally constant, that is, that they are
+isomorphisms of sheaves and not only of stalks: a family of local homology classes is locally the
+family of restrictions of a single class (`TauCeti.IsLocallyRepresentedAt`) exactly when its image
+is. In the degrees of the orientation lines, such families are the sections of the orientation
+sheaves of the regular loci.
 
 * **Coordinate changes.** Along the zero set `Z_IJ ⊆ X_J`, over the regular locus of `X_I`, the
   cross product with any class `o` of `H_r(E_(J ∖ I), E_(J ∖ I) ∖ 0; ℤ)` preserves locally
