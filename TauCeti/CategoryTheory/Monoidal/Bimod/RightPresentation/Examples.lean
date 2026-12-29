@@ -22,7 +22,9 @@ open CategoryTheory MonoidalCategory MonObj Limits
 
 universe v u
 
-namespace CategoryTheory.Bimod
+namespace Bimod
+
+open CategoryTheory.Bimod CategoryTheory.Mod
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] (B : Mon C)
 
@@ -32,32 +34,33 @@ example : (rightPresentationD₁ (_root_.Bimod.regular B)).hom =
     (α_ B.X B.X B.X).hom ≫ B.X ◁ μ[B.X] := rfl
 
 example : (rightPresentationCommonSection (_root_.Bimod.regular B)).hom =
-    ((ρ_ B.X).inv ≫ B.X ◁ η[B.X]) ▷ B.X := by
-  rw [rightPresentationCommonSection_hom]
-  rfl
+    ((ρ_ B.X).inv ≫ B.X ◁ η[B.X]) ▷ B.X :=
+  rightPresentationCommonSection_hom (_root_.Bimod.regular B)
 
 example : (rightPresentationProjection (_root_.Bimod.regular B)).hom = μ[B.X] := rfl
 
-example {Y : Bimod B B} (h : rightFree ((toLeftMod B B).obj (_root_.Bimod.regular B)) ⟶ Y)
+example {Y : _root_.Bimod B B} (h : rightFree ((toLeftMod B B).obj (_root_.Bimod.regular B)) ⟶ Y)
     (balance : rightPresentationD₀ (_root_.Bimod.regular B) ≫ h =
       rightPresentationD₁ (_root_.Bimod.regular B) ≫ h) :
     μ[B.X] ≫ (((ρ_ B.X).inv ≫ B.X ◁ η[B.X]) ≫ h.hom) = h.hom := by
-  have fac := congrArg Bimod.Hom.hom
+  -- The bimodule descent factorization, read on carriers: `Cofork.π_ofπ` names the cocone map
+  -- and `rightPresentationDesc_hom` names the descent as restriction to the generators.
+  have fac := congrArg _root_.Bimod.Hom.hom
     (rightPresentationDesc_fac (_root_.Bimod.regular B) (Cofork.ofπ h balance))
-  change (_root_.Bimod.regular B).actRight ≫
-    (rightPresentationDesc (_root_.Bimod.regular B) (Cofork.ofπ h balance)).hom = h.hom at fac
-  rw [rightPresentationDesc_hom] at fac
+  simp only [_root_.Bimod.comp_hom', Cofork.π_ofπ, rightPresentationDesc_hom,
+    rightPresentationProjection_hom] at fac
+  -- The regular bimodule's carrier and right action are `B.X` and `μ[B.X]` by definition.
   exact fac
 
 example {D : Type*} [Category D] (F : Mod C B.X ⥤ D) :
     IsColimit ((rightPresentationSplit (_root_.Bimod.regular B)).map F).asCofork :=
-  rightPresentationSplitMapIsColimit (_root_.Bimod.regular B) F
+  ((rightPresentationSplit (_root_.Bimod.regular B)).map F).isCoequalizer
 
 example {D : Type*} [Category D] (F : Mod C B.X ⥤ D)
     (h : Cofork (F.map ((toLeftMod B B).map (rightPresentationD₀ (_root_.Bimod.regular B))))
       (F.map ((toLeftMod B B).map (rightPresentationD₁ (_root_.Bimod.regular B))))) :
-    F.map ((toLeftMod B B).map (rightPresentationProjection (_root_.Bimod.regular B))) ≫
+    F.map (rightPresentationProjectionLeft (_root_.Bimod.regular B)) ≫
       (F.map (rightPresentationSection (_root_.Bimod.regular B)) ≫ h.π) = h.π :=
   rightPresentationMapDesc_fac (_root_.Bimod.regular B) F h
 
-end CategoryTheory.Bimod
+end Bimod

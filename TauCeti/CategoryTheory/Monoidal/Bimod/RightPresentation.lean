@@ -6,9 +6,9 @@ Authors: Jin-Cheng Guu
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Mod.Action
-public import TauCeti.CategoryTheory.Monoidal.Mod.Bimodule
 public import TauCeti.CategoryTheory.Monoidal.Mod.Free.Right
-public import Mathlib.CategoryTheory.Limits.Shapes.SplitEqualizer
+public import TauCeti.CategoryTheory.Monoidal.Mod.OneSided
+public import Mathlib.CategoryTheory.Limits.Shapes.Reflexive
 
 /-!
 # Right-free presentations of internal bimodules
@@ -17,10 +17,30 @@ For independent internal monoids `A` and `B`, an `A`-`B`-bimodule is the coequal
 of `(X ⊗ B) ⊗ B ⇉ X ⊗ B ⟶ X`. The two arrows extend the original right action and
 multiply the free factors. A common bimodule section inserts the unit between `X` and `B`.
 
+The right-free bimodule `M ⊗ B` on a left `A`-module `M` is free: bimodule maps out of it
+correspond to left-module maps out of `M` (`CategoryTheory.Mod.rightFreeHomEquiv`). Unit
+insertion needs no right action, so it is defined for an arbitrary left module
+(`CategoryTheory.Mod.rightFreeUnit`) and specialized to a bimodule afterwards.
+
 After forgetting the right action the coequalizer is split in left `A`-modules. The split
 sections instead append the unit at the far right. Descent is restriction to generators;
 its right linearity follows directly from the cocone map and the middle unit insertion.
 No braiding, commutativity or ambient colimit hypothesis is required.
+
+## Main results
+
+* `CategoryTheory.Mod.rightFreeFunctor`: the right-free bimodule on a left module, and
+  `CategoryTheory.Mod.rightFreeHomEquiv`: its universal property.
+* `Bimod.rightPresentationCofork` and
+  `Bimod.rightPresentationIsColimit`: every bimodule is the coequalizer of its
+  right-free presentation, a reflexive pair by
+  `Bimod.isReflexivePair_rightPresentation`.
+* `Bimod.rightPresentationSplit`: that presentation is a split coequalizer of
+  left modules, so every functor out of left modules preserves it.
+
+The `@[expose]` attributes below are exactly the ones whose characteristic lemmas
+(`..._hom`, `..._obj`, `..._map`, `..._pt`, `..._π`, `..._desc` and the two split sections) are
+`rfl` and therefore need the definitional unfolding to be available outside this module.
 
 ## References
 
@@ -35,14 +55,14 @@ noncomputable section
 
 universe v u
 
-namespace CategoryTheory.Bimod
+namespace CategoryTheory.Mod
 
 open MonoidalCategory MonoidalOpposite _root_.CategoryTheory.MonObj Limits
+open _root_.CategoryTheory.Bimod
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] {A B : Mon C}
 
 /-- Multiplication on the free right factor, retaining the left action. -/
-@[expose]
 def rightFreeMultiplicationLeft (M : Mod C A.X) :
     (Mod.tensorLeft ((Mod.tensorLeft M).obj B.X)).obj B.X ⟶
       (Mod.tensorLeft M).obj B.X :=
@@ -69,30 +89,21 @@ abbrev rightFree (M : Mod C A.X) : Bimod A B where
     let := L.mod
     exact ModObj.mul_smul_self A.X L.X
   actRight := (α_ M.X B.X B.X).hom ≫ M.X ◁ μ[B.X]
+  -- The right action is the free right `B`-module action on `M.X`. Both right-module axioms are
+  -- the ones `Bimod.ofRightMod` already transports out of the monoidal opposite, so neither is
+  -- re-derived here.
   actRight_one := by
-    let R := (TauCeti.freeMod (mop B.X)).obj (mop M.X)
-    let := R.mod
-    have h := congrArg Quiver.Hom.unmop (ModObj.one_smul_self (mop B.X) R.X)
-    simp only [unmop_comp, unmop_whiskerRight] at h
-    change (M.X ⊗ B.X) ◁ η[B.X] ≫
-      ((TauCeti.freeMod (mop B.X)).obj (mop M.X)).mod.smul.unmop =
-        (ρ_ (M.X ⊗ B.X)).hom at h
-    rw [TauCeti.freeMod_mop_smul_unmop] at h
-    exact h
+    have h := ((_root_.Bimod.ofRightMod B).obj
+      ((TauCeti.freeMod (mop B.X)).obj (mop M.X))).actRight_one
+    rwa [_root_.Bimod.ofRightMod_obj_actRight, TauCeti.freeMod_mop_smul_unmop] at h
   right_assoc := by
-    let R := (TauCeti.freeMod (mop B.X)).obj (mop M.X)
-    let := R.mod
-    have h := congrArg Quiver.Hom.unmop (ModObj.mul_smul_self (mop B.X) R.X)
-    simp only [unmop_comp, unmop_whiskerRight, unmop_hom_associator,
-      unmop_whiskerLeft] at h
-    change (M.X ⊗ B.X) ◁ μ[B.X] ≫
-      ((TauCeti.freeMod (mop B.X)).obj (mop M.X)).mod.smul.unmop =
-      (α_ (M.X ⊗ B.X) B.X B.X).inv ≫
-        (((TauCeti.freeMod (mop B.X)).obj (mop M.X)).mod.smul.unmop ▷ B.X) ≫
-          ((TauCeti.freeMod (mop B.X)).obj (mop M.X)).mod.smul.unmop at h
-    simp only [TauCeti.freeMod_mop_smul_unmop] at h
-    exact h
+    have h := ((_root_.Bimod.ofRightMod B).obj
+      ((TauCeti.freeMod (mop B.X)).obj (mop M.X))).right_assoc
+    rwa [_root_.Bimod.ofRightMod_obj_actRight, TauCeti.freeMod_mop_smul_unmop] at h
   middle_assoc := by
+    -- The two actions commute because the free multiplication is a map of left modules. The
+    -- `change` only spells out `IsModHom.smul_hom` for the two tensor-functor objects: neither
+    -- `Mod.tensorLeft` object has a carrier-action lemma, so there is nothing to rewrite with.
     have h := (rightFreeMultiplicationLeft (B := B) M).isModHom.smul_hom
     change ((Mod.tensorLeft ((Mod.tensorLeft M).obj B.X)).obj B.X).mod.smul ≫
         (rightFreeMultiplicationLeft (B := B) M).hom =
@@ -115,9 +126,12 @@ def rightFreeMap {M N : Mod C A.X} (f : M ⟶ N) :
   hom := f.hom ▷ B.X
   left_act_hom := IsModHom.smul_hom (f := ((Mod.tensorRight B.X).map f).hom)
   right_act_hom := by
-    change ((α_ M.X B.X B.X).hom ≫ M.X ◁ μ[B.X]) ≫ f.hom ▷ B.X =
-      (f.hom ▷ B.X) ▷ B.X ≫ (α_ N.X B.X B.X).hom ≫ N.X ◁ μ[B.X]
-    simp only [Category.assoc, associator_naturality_left_assoc, whisker_exchange]
+    -- Right linearity is naturality of the multiplication of the free right-module monad.
+    have h := (Monad.mu_naturality C (TauCeti.freeRightModAdjunction B.X).toMonad f.hom).symm
+    rw [TauCeti.freeRightModAdjunction_toMonad_μ_app,
+      TauCeti.freeRightModAdjunction_toMonad_μ_app,
+      TauCeti.freeRightModAdjunction_toMonad_map] at h
+    exact h
 
 /-- The functor adjoining a free right action while retaining the left action. -/
 @[expose]
@@ -127,24 +141,53 @@ def rightFreeFunctor : Mod C A.X ⥤ Bimod A B where
   map_id M := by apply Bimod.hom_ext; simp [rightFreeMap]
   map_comp f g := by apply Bimod.hom_ext; simp [rightFreeMap]
 
+/-- The right-free functor adjoins the free right action. -/
+@[simp]
+theorem rightFreeFunctor_obj (M : Mod C A.X) :
+    (rightFreeFunctor (A := A) (B := B)).obj M = rightFree M := rfl
+
+/-- The right-free functor tensors a map of left modules on the right. -/
+@[simp]
+theorem rightFreeFunctor_map {M N : Mod C A.X} (f : M ⟶ N) :
+    (rightFreeFunctor (A := A) (B := B)).map f = rightFreeMap f := rfl
+
 /-- Right-free extension tensors the carrier map on the right. -/
 @[simp]
 theorem rightFreeMap_hom {M N : Mod C A.X} (f : M ⟶ N) :
     (rightFreeMap (B := B) f).hom = f.hom ▷ B.X := rfl
 
-/-- Append the right monoid unit, as a map of left modules. -/
-@[expose]
-def rightPresentationSection (X : Bimod A B) :
-    (toLeftMod A B).obj X ⟶ (Mod.tensorLeft ((toLeftMod A B).obj X)).obj B.X :=
-  (Mod.tensorLeftUnitIso ((toLeftMod A B).obj X)).inv ≫
-    (Mod.tensorLeft ((toLeftMod A B).obj X)).map η[B.X]
+/-- Append the right monoid unit to a left module. No right action is needed, so this is
+defined for an arbitrary `M : Mod C A.X`; the bimodule case below is its specialization. -/
+def rightFreeUnit (M : Mod C A.X) : M ⟶ (Mod.tensorLeft M).obj B.X :=
+  (Mod.tensorLeftUnitIso M).inv ≫ (Mod.tensorLeft M).map η[B.X]
 
-/-- The section inserts the unit after the inverse right unitor on the carrier. -/
+/-- Unit insertion is the inverse right unitor followed by the monoid unit. -/
 @[simp]
-theorem rightPresentationSection_hom (X : Bimod A B) :
-    (rightPresentationSection X).hom = (ρ_ X.X).inv ≫ X.X ◁ η[B.X] := by
-  simp only [rightPresentationSection, Mod.comp_hom', Mod.tensorLeftUnitIso_inv_hom]
+theorem rightFreeUnit_hom (M : Mod C A.X) :
+    (rightFreeUnit (B := B) M).hom = (ρ_ M.X).inv ≫ M.X ◁ η[B.X] := by
+  simp only [rightFreeUnit, Mod.comp_hom', Mod.tensorLeftUnitIso_inv_hom]
   rfl
+
+end CategoryTheory.Mod
+
+namespace Bimod
+
+open CategoryTheory CategoryTheory.Bimod CategoryTheory.Mod
+open MonoidalCategory MonoidalOpposite CategoryTheory.MonObj Limits
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C] {A B : Mon C}
+
+/-- Append the right monoid unit, as a map of left modules. -/
+abbrev rightPresentationSection (X : Bimod A B) :
+    (toLeftMod A B).obj X ⟶ (Mod.tensorLeft ((toLeftMod A B).obj X)).obj B.X :=
+  rightFreeUnit (B := B) ((toLeftMod A B).obj X)
+
+/-- The section inserts the unit after the inverse right unitor on the carrier. Not a `simp`
+lemma: `rightPresentationSection` is reducible, so `CategoryTheory.Mod.rightFreeUnit_hom`
+already rewrites it. -/
+theorem rightPresentationSection_hom (X : Bimod A B) :
+    (rightPresentationSection X).hom = (ρ_ X.X).inv ≫ X.X ◁ η[B.X] :=
+  rightFreeUnit_hom _
 
 /-- Unit insertion is natural in bimodule maps and retains left linearity. -/
 @[reassoc]
@@ -152,11 +195,19 @@ theorem rightPresentationSection_naturality {X Y : Bimod A B} (f : X ⟶ Y) :
     rightPresentationSection X ≫ (Mod.tensorRight B.X).map ((toLeftMod A B).map f) =
       (toLeftMod A B).map f ≫ rightPresentationSection Y := by
   apply Mod.hom_ext
+  -- Unit insertion is the unit of the free right-module monad and this is its naturality,
+  -- `Monad.unit_naturality`, read on carriers: `Mod.Hom.mk'` wrappers on both sides make the
+  -- monad statement apply only after they are unfolded, which `change` does here.
+  -- The monad unit is the adjunction unit by definition of `Adjunction.toMonad`.
+  have hη : (TauCeti.freeRightModAdjunction B.X).toMonad.η =
+      (TauCeti.freeRightModAdjunction B.X).unit := rfl
+  have h := (Monad.unit_naturality C (TauCeti.freeRightModAdjunction B.X).toMonad f.hom).symm
+  rw [hη, TauCeti.freeRightModAdjunction_unit_app, TauCeti.freeRightModAdjunction_unit_app,
+    TauCeti.freeRightModAdjunction_toMonad_map] at h
   simp only [Mod.comp_hom', rightPresentationSection_hom]
   change ((ρ_ X.X).inv ≫ X.X ◁ η[B.X]) ≫ f.hom ▷ B.X =
     f.hom ≫ (ρ_ Y.X).inv ≫ Y.X ◁ η[B.X]
-  simp only [Category.assoc, rightUnitor_inv_naturality_assoc]
-  rw [whisker_exchange]
+  exact h
 
 /-- The right action is left-linear by the commuting bimodule action law. -/
 @[expose]
@@ -164,10 +215,14 @@ def rightPresentationProjectionLeft (X : Bimod A B) :
     (Mod.tensorLeft ((toLeftMod A B).obj X)).obj B.X ⟶ (toLeftMod A B).obj X :=
   Mod.Hom.mk' (M := (Mod.tensorLeft ((toLeftMod A B).obj X)).obj B.X)
     (N := (toLeftMod A B).obj X) X.actRight (by
+    -- `Mod.Hom.mk'` asks for left linearity stated with the bundled actions; the first `change`
+    -- only names them, since `Mod.tensorLeft` has no carrier-action lemma.
     change ((Mod.tensorLeft ((toLeftMod A B).obj X)).obj B.X).mod.smul ≫
         X.actRight = A.X ◁ X.actRight ≫ X.actLeft
     rw [Mod.tensorLeft_smul ((toLeftMod A B).obj X) B.X]
     simp only [toLeftMod_smul]
+    -- After the two action lemmas the left-hand side is already the composite below; the second
+    -- `change` re-brackets it so that `middle_assoc` applies.
     change ((α_ A.X X.X B.X).inv ≫ (X.actLeft ▷ B.X)) ≫ X.actRight =
       A.X ◁ X.actRight ≫ X.actLeft
     simp only [Category.assoc, X.middle_assoc, Iso.inv_hom_id_assoc])
@@ -183,10 +238,8 @@ theorem rightPresentationSection_projection (X : Bimod A B) :
     rightPresentationSection X ≫ rightPresentationProjectionLeft X =
       𝟙 ((toLeftMod A B).obj X) := by
   apply Mod.hom_ext
-  simp only [Mod.comp_hom', rightPresentationSection_hom,
-    rightPresentationProjectionLeft_hom]
-  change ((ρ_ X.X).inv ≫ X.X ◁ η[B.X]) ≫ X.actRight = 𝟙 X.X
-  simp only [Category.assoc, X.actRight_one, Iso.inv_hom_id]
+  simp only [Mod.comp_hom', Mod.id_hom', rightPresentationSection_hom,
+    rightPresentationProjectionLeft_hom, Category.assoc, X.actRight_one, Iso.inv_hom_id]
 
 /-- The left-module action projection is natural in bimodule maps. -/
 @[reassoc]
@@ -195,6 +248,8 @@ theorem rightPresentationProjectionLeft_naturality {X Y : Bimod A B} (f : X ⟶ 
         rightPresentationProjectionLeft Y =
       rightPresentationProjectionLeft X ≫ (toLeftMod A B).map f := by
   apply Mod.hom_ext
+  -- Both carriers are already the stated composites; `Mod.tensorRight` has no carrier-map lemma,
+  -- so the `change` names them and the statement is exactly right linearity of `f`.
   change f.hom ▷ B.X ≫ Y.actRight = X.actRight ≫ f.hom
   exact f.right_act_hom.symm
 
@@ -205,6 +260,8 @@ def rightPresentationProjection (X : Bimod A B) :
   hom := X.actRight
   left_act_hom := (rightPresentationProjectionLeft X).isModHom.smul_hom
   right_act_hom := by
+    -- The right action of `rightFree` is the free one by definition of the `abbrev`; the `change`
+    -- substitutes it, after which the claim is the right-action associativity of `X`.
     change ((α_ X.X B.X B.X).hom ≫ X.X ◁ μ[B.X]) ≫ X.actRight =
       X.actRight ▷ B.X ≫ X.actRight
     exact (Category.assoc _ _ _).trans ((Iso.eq_inv_comp _).1 X.right_assoc)
@@ -213,6 +270,87 @@ def rightPresentationProjection (X : Bimod A B) :
 @[simp]
 theorem rightPresentationProjection_hom (X : Bimod A B) :
     (rightPresentationProjection X).hom = X.actRight := rfl
+
+end Bimod
+
+namespace CategoryTheory.Mod
+
+open MonoidalCategory MonoidalOpposite _root_.CategoryTheory.MonObj Limits
+open _root_.CategoryTheory.Bimod _root_.Bimod
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C] {A B : Mon C}
+
+/-- **Unit insertion splits the free right action**: for an arbitrary left module `M`, inserting
+the unit and then multiplying the two free factors is the identity of `M ⊗ B`. -/
+@[reassoc (attr := simp)]
+theorem rightFreeMap_rightFreeUnit_projection (M : Mod C A.X) :
+    rightFreeMap (rightFreeUnit (B := B) M) ≫
+        rightPresentationProjection (rightFree (B := B) M) =
+      𝟙 (rightFree (B := B) M) := by
+  apply Bimod.hom_ext
+  -- This is the right unit law of the free right-module monad at the carrier of `M`.
+  have hη : (TauCeti.freeRightModAdjunction B.X).toMonad.η =
+      (TauCeti.freeRightModAdjunction B.X).unit := rfl
+  have h := (TauCeti.freeRightModAdjunction B.X).toMonad.right_unit M.X
+  rw [hη, TauCeti.freeRightModAdjunction_unit_app] at h
+  simp only [TauCeti.freeRightModAdjunction_toMonad_map,
+    TauCeti.freeRightModAdjunction_toMonad_μ_app,
+    TauCeti.freeRightModAdjunction_toMonad_obj] at h
+  -- Both carriers are `M.X ⊗ B.X`; the characteristic lemmas name the two composites.
+  rw [Bimod.comp_hom', Bimod.id_hom', rightFreeMap_hom, rightFreeUnit_hom,
+    rightPresentationProjection_hom]
+  exact h
+
+/-- **The right-free bimodule is free on a left module**: bimodule maps `M ⊗ B ⟶ X` correspond
+to left-module maps `M ⟶ X`, by restriction along unit insertion and by extension along the
+right action of `X`. Exposed so that the two direction formulas below are definitional. -/
+@[expose]
+def rightFreeHomEquiv (M : Mod C A.X) (X : Bimod A B) :
+    (rightFree (B := B) M ⟶ X) ≃ (M ⟶ (toLeftMod A B).obj X) where
+  toFun g := rightFreeUnit (B := B) M ≫ (toLeftMod A B).map g
+  invFun f := rightFreeMap f ≫ rightPresentationProjection X
+  left_inv g := by
+    dsimp only
+    have hmap : rightFreeMap (rightFreeUnit (B := B) M ≫ (toLeftMod A B).map g) =
+        rightFreeMap (rightFreeUnit (B := B) M) ≫ rightFreeMap ((toLeftMod A B).map g) :=
+      (rightFreeFunctor (A := A) (B := B)).map_comp _ _
+    -- Naturality of the action projection at `g`, which is exactly its right linearity.
+    have hnat : rightFreeMap ((toLeftMod A B).map g) ≫ rightPresentationProjection X =
+        rightPresentationProjection (rightFree (B := B) M) ≫ g := by
+      apply Bimod.hom_ext
+      exact g.right_act_hom.symm
+    rw [hmap, Category.assoc, hnat, ← Category.assoc,
+      rightFreeMap_rightFreeUnit_projection, Category.id_comp]
+  right_inv f := by
+    apply Mod.hom_ext
+    rw [Mod.comp_hom', rightFreeUnit_hom]
+    -- `(toLeftMod A B).map` keeps the carrier map, and the extension is `f.hom ▷ B.X` followed
+    -- by the right action of `X`.
+    change ((ρ_ M.X).inv ≫ M.X ◁ η[B.X]) ≫ f.hom ▷ B.X ≫ X.actRight = f.hom
+    rw [Category.assoc, ← Category.assoc (M.X ◁ η[B.X]), whisker_exchange, Category.assoc,
+      X.actRight_one]
+    simp
+
+/-- Restriction along unit insertion is the forward direction of the correspondence. -/
+@[simp]
+theorem rightFreeHomEquiv_apply (M : Mod C A.X) (X : Bimod A B)
+    (g : rightFree (B := B) M ⟶ X) :
+    rightFreeHomEquiv M X g = rightFreeUnit (B := B) M ≫ (toLeftMod A B).map g := rfl
+
+/-- Extension along the right action is the backward direction of the correspondence. -/
+@[simp]
+theorem rightFreeHomEquiv_symm_apply (M : Mod C A.X) (X : Bimod A B)
+    (f : M ⟶ (toLeftMod A B).obj X) :
+    (rightFreeHomEquiv M X).symm f = rightFreeMap f ≫ rightPresentationProjection X := rfl
+
+end CategoryTheory.Mod
+
+namespace Bimod
+
+open CategoryTheory CategoryTheory.Bimod CategoryTheory.Mod
+open MonoidalCategory MonoidalOpposite CategoryTheory.MonObj Limits
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C] {A B : Mon C}
 
 /-- The first arrow extends the action of the original bimodule. -/
 @[expose]
@@ -247,7 +385,6 @@ theorem rightPresentation_condition (X : Bimod A B) :
   exact (rightPresentationProjection X).right_act_hom.symm
 
 /-- The common section inserts the unit between the original and free factors. -/
-@[expose]
 def rightPresentationCommonSection (X : Bimod A B) :
     rightFree (B := B) ((toLeftMod A B).obj X) ⟶
       rightFree (B := B) ((toLeftMod A B).obj (rightFree (B := B) ((toLeftMod A B).obj X))) :=
@@ -266,25 +403,24 @@ theorem rightPresentationCommonSection_d₀ (X : Bimod A B) :
     rightPresentationCommonSection X ≫ rightPresentationD₀ X =
       𝟙 (rightFree (B := B) ((toLeftMod A B).obj X)) := by
   apply Bimod.hom_ext
-  change ((rightPresentationSection X).hom ▷ B.X) ≫ X.actRight ▷ B.X =
-    𝟙 (X.X ⊗ B.X)
-  have h := congrArg Mod.Hom.hom (rightPresentationSection_projection X)
-  change (rightPresentationSection X).hom ≫ X.actRight = 𝟙 X.X at h
-  rw [← comp_whiskerRight, h, id_whiskerRight]
+  have hs := congrArg Mod.Hom.hom (rightPresentationSection_projection X)
+  rw [Mod.comp_hom', Mod.id_hom', rightPresentationSection_hom,
+    rightPresentationProjectionLeft_hom] at hs
+  rw [Bimod.comp_hom', Bimod.id_hom', rightPresentationCommonSection_hom,
+    rightPresentationD₀_hom, ← comp_whiskerRight, hs, id_whiskerRight]
 
 /-- The common section also splits multiplication of the free factors. -/
 @[reassoc (attr := simp)]
 theorem rightPresentationCommonSection_d₁ (X : Bimod A B) :
     rightPresentationCommonSection X ≫ rightPresentationD₁ X =
-      𝟙 (rightFree (B := B) ((toLeftMod A B).obj X)) := by
-  apply Bimod.hom_ext
-  change (rightPresentationCommonSection X).hom ≫ (rightPresentationD₁ X).hom =
-    𝟙 (X.X ⊗ B.X)
-  rw [rightPresentationCommonSection_hom, rightPresentationD₁_hom]
-  simp only [comp_whiskerRight, Category.assoc, associator_naturality_middle_assoc]
-  simp only [triangle_assoc_comp_right_inv_assoc]
-  rw [← whiskerLeft_comp, MonObj.one_mul]
-  simp
+      𝟙 (rightFree (B := B) ((toLeftMod A B).obj X)) :=
+  rightFreeMap_rightFreeUnit_projection ((toLeftMod A B).obj X)
+
+/-- The presentation arrows form a reflexive pair, split by the common section. -/
+instance isReflexivePair_rightPresentation (X : Bimod A B) :
+    IsReflexivePair (rightPresentationD₀ X) (rightPresentationD₁ X) :=
+  IsReflexivePair.mk' (rightPresentationCommonSection X)
+    (rightPresentationCommonSection_d₀ X) (rightPresentationCommonSection_d₁ X)
 
 /-- The action projection is natural as a map of bimodules. -/
 @[reassoc]
@@ -300,6 +436,8 @@ theorem rightPresentationCommonSection_naturality {X Y : Bimod A B} (f : X ⟶ Y
     rightPresentationCommonSection X ≫
         rightFreeMap ((Mod.tensorRight B.X).map ((toLeftMod A B).map f)) =
       rightFreeMap ((toLeftMod A B).map f) ≫ rightPresentationCommonSection Y := by
+  -- `rightFreeFunctor_map` makes this `change` definitional; it rewrites the four right-free
+  -- extensions into applications of `rightFreeFunctor`, so plain functoriality applies.
   change (rightFreeFunctor (A := A) (B := B)).map (rightPresentationSection X) ≫
       (rightFreeFunctor (A := A) (B := B)).map
         ((Mod.tensorRight B.X).map ((toLeftMod A B).map f)) =
@@ -313,6 +451,8 @@ theorem rightPresentationD₀_naturality {X Y : Bimod A B} (f : X ⟶ Y) :
     rightFreeMap ((Mod.tensorRight B.X).map ((toLeftMod A B).map f)) ≫
         rightPresentationD₀ Y =
       rightPresentationD₀ X ≫ rightFreeMap ((toLeftMod A B).map f) := by
+  -- As above, `rightFreeFunctor_map` makes this `change` definitional and lets functoriality
+  -- of `rightFreeFunctor` reduce the statement to naturality of the left-module projection.
   change (rightFreeFunctor (A := A) (B := B)).map
         ((Mod.tensorRight B.X).map ((toLeftMod A B).map f)) ≫
       (rightFreeFunctor (A := A) (B := B)).map (rightPresentationProjectionLeft Y) =
@@ -342,50 +482,81 @@ def rightPresentationSplit (X : Bimod A B) :
   leftSection_bottom := rightPresentationSection_projection _
   leftSection_top := rightPresentationSection_naturality (rightPresentationProjection X)
 
+/-- The right section of the split presentation is unit insertion. -/
+@[simp]
+theorem rightPresentationSplit_rightSection (X : Bimod A B) :
+    (rightPresentationSplit X).rightSection = rightPresentationSection X := rfl
+
+/-- The left section of the split presentation inserts the unit on the free bimodule. -/
+@[simp]
+theorem rightPresentationSplit_leftSection (X : Bimod A B) :
+    (rightPresentationSplit X).leftSection =
+      rightPresentationSection (rightFree (B := B) ((toLeftMod A B).obj X)) := rfl
+
 /-- The canonical cofork of the right-free bimodule presentation. -/
 @[expose]
 def rightPresentationCofork (X : Bimod A B) :
     Cofork (rightPresentationD₀ X) (rightPresentationD₁ X) :=
   Cofork.ofπ (rightPresentationProjection X) (rightPresentation_condition X)
 
+/-- The cofork of the presentation has the original bimodule as its point. -/
+@[simp]
+theorem rightPresentationCofork_pt (X : Bimod A B) :
+    (rightPresentationCofork X).pt = X := rfl
+
+/-- The cofork of the presentation has the action projection as its map. -/
+@[simp]
+theorem rightPresentationCofork_π (X : Bimod A B) :
+    (rightPresentationCofork X).π = rightPresentationProjection X := rfl
+
 /-- Restriction to generators gives the left-linear descent map. -/
-@[expose]
-def rightPresentationDescLeft (X : Bimod A B)
+private def rightPresentationDescLeft (X : Bimod A B)
     (h : Cofork (rightPresentationD₀ X) (rightPresentationD₁ X)) :
     (toLeftMod A B).obj X ⟶ (toLeftMod A B).obj h.pt :=
   rightPresentationSection X ≫ (toLeftMod A B).map h.π
 
+/-- In a split coequalizer the right section factors every coequalizing map through the
+projection. This is the one argument behind both descent factorizations below. -/
+private theorem π_rightSection_comp {D : Type*} [Category D] {U V W : D} {f g : U ⟶ V}
+    {π : V ⟶ W} (q : IsSplitCoequalizer f g π) {T : D} {k : V ⟶ T} (hk : f ≫ k = g ≫ k) :
+    π ≫ q.rightSection ≫ k = k := by
+  rw [← q.leftSection_top_assoc, hk, ← Category.assoc, q.leftSection_bottom, Category.id_comp]
+
 /-- The left-linear descent factors the cocone map through the action projection. -/
 @[reassoc]
-theorem rightPresentationDescLeft_fac (X : Bimod A B)
+private theorem rightPresentationDescLeft_fac (X : Bimod A B)
     (h : Cofork (rightPresentationD₀ X) (rightPresentationD₁ X)) :
     (toLeftMod A B).map (rightPresentationProjection X) ≫
-        rightPresentationDescLeft X h = (toLeftMod A B).map h.π := by
-  let q := rightPresentationSplit X
-  change (toLeftMod A B).map (rightPresentationProjection X) ≫
-    q.rightSection ≫ (toLeftMod A B).map h.π = _
-  rw [← q.leftSection_top_assoc, ← Functor.map_comp, h.condition,
-    Functor.map_comp, ← Category.assoc, q.leftSection_bottom, Category.id_comp]
+        rightPresentationDescLeft X h = (toLeftMod A B).map h.π :=
+  π_rightSection_comp (rightPresentationSplit X)
+    (by rw [← Functor.map_comp, ← Functor.map_comp, h.condition])
+
+/-- Descent on carriers is restriction to the generators. -/
+private theorem rightPresentationDescLeft_hom (X : Bimod A B)
+    (h : Cofork (rightPresentationD₀ X) (rightPresentationD₁ X)) :
+    (rightPresentationDescLeft X h).hom = ((ρ_ X.X).inv ≫ X.X ◁ η[B.X]) ≫ h.π.hom := by
+  rw [rightPresentationDescLeft, Mod.comp_hom', rightPresentationSection_hom]
+  rfl
 
 /-- The descent is right-linear using the cocone map and the middle unit insertion. -/
-theorem rightPresentationDescLeft_right_act (X : Bimod A B)
+private theorem rightPresentationDescLeft_right_act (X : Bimod A B)
     (h : Cofork (rightPresentationD₀ X) (rightPresentationD₁ X)) :
     X.actRight ≫ (rightPresentationDescLeft X h).hom =
       (rightPresentationDescLeft X h).hom ▷ B.X ≫ h.pt.actRight := by
+  -- Read the two bimodule identities on carriers with the characteristic lemmas.
   have fac := congrArg Mod.Hom.hom (rightPresentationDescLeft_fac X h)
   have unit := congrArg Bimod.Hom.hom (rightPresentationCommonSection_d₁ X)
+  -- `(toLeftMod A B).map` keeps the carrier map and the projection's carrier is the right
+  -- action, so `fac` is the carrier factorization; there is no `toLeftMod_map_hom` lemma.
   change X.actRight ≫ (rightPresentationDescLeft X h).hom = h.π.hom at fac
-  change (rightPresentationCommonSection X).hom ≫
-      (rightPresentationD₁ X).hom = 𝟙 (X.X ⊗ B.X) at unit
-  rw [fac]
-  change h.π.hom = ((rightPresentationSection X).hom ≫ h.π.hom) ▷ B.X ≫ h.pt.actRight
-  rw [comp_whiskerRight, Category.assoc, ← h.π.right_act_hom]
-  change h.π.hom = (rightPresentationCommonSection X).hom ≫
-    (rightPresentationD₁ X).hom ≫ h.π.hom
-  rw [← Category.assoc, unit, Category.id_comp]
+  rw [Bimod.comp_hom', Bimod.id_hom', rightPresentationCommonSection_hom,
+    rightPresentationD₁_hom, ← Category.assoc] at unit
+  -- The left-hand side is the cocone map, and the right-hand side is the cocone map precomposed
+  -- with the splitting of the multiplication arrow by the common section.
+  rw [fac, rightPresentationDescLeft_hom, comp_whiskerRight, Category.assoc,
+    ← h.π.right_act_hom, ← Category.assoc, ← Category.assoc, unit, Category.id_comp]
 
 /-- The cocone map descends as a morphism of bimodules. -/
-@[expose]
 def rightPresentationDesc (X : Bimod A B)
     (h : Cofork (rightPresentationD₀ X) (rightPresentationD₁ X)) : X ⟶ h.pt where
   hom := (rightPresentationDescLeft X h).hom
@@ -397,13 +568,11 @@ def rightPresentationDesc (X : Bimod A B)
 theorem rightPresentationDesc_hom (X : Bimod A B)
     (h : Cofork (rightPresentationD₀ X) (rightPresentationD₁ X)) :
     (rightPresentationDesc X h).hom =
-      ((ρ_ X.X).inv ≫ X.X ◁ η[B.X]) ≫ h.π.hom := by
-  change (rightPresentationSection X ≫ (toLeftMod A B).map h.π).hom = _
-  rw [Mod.comp_hom', rightPresentationSection_hom]
-  rfl
+      ((ρ_ X.X).inv ≫ X.X ◁ η[B.X]) ≫ h.π.hom :=
+  rightPresentationDescLeft_hom X h
 
 /-- The bimodule descent factors the cocone map. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem rightPresentationDesc_fac (X : Bimod A B)
     (h : Cofork (rightPresentationD₀ X) (rightPresentationD₁ X)) :
     rightPresentationProjection X ≫ rightPresentationDesc X h = h.π := by
@@ -417,11 +586,11 @@ theorem rightPresentationDesc_unique (X : Bimod A B)
     m = rightPresentationDesc X h := by
   apply Bimod.hom_ext
   have hh := congrArg Bimod.Hom.hom hm
+  rw [Bimod.comp_hom', rightPresentationProjection_hom] at hh
   have hs := congrArg Mod.Hom.hom (rightPresentationSection_projection X)
-  change (rightPresentationSection X).hom ≫ X.actRight = 𝟙 X.X at hs
-  change X.actRight ≫ m.hom = h.π.hom at hh
-  change m.hom = (rightPresentationSection X).hom ≫ h.π.hom
-  rw [← hh, ← Category.assoc, hs, Category.id_comp]
+  rw [Mod.comp_hom', Mod.id_hom', rightPresentationSection_hom,
+    rightPresentationProjectionLeft_hom] at hs
+  rw [rightPresentationDesc_hom, ← hh, ← Category.assoc, hs, Category.id_comp]
 
 /-- Every internal bimodule is the coequalizer of its right-free presentation. -/
 @[expose]
@@ -431,25 +600,24 @@ def rightPresentationIsColimit (X : Bimod A B) :
     ⟨rightPresentationDesc X h, rightPresentationDesc_fac X h,
       fun {m} hm ↦ rightPresentationDesc_unique X h m hm⟩
 
-/-- Every functor preserves the split presentation in the category of left modules. -/
-@[expose]
-def rightPresentationSplitMapIsColimit (X : Bimod A B)
-    {D : Type*} [Category D] (F : Mod C A.X ⥤ D) :
-    IsColimit ((rightPresentationSplit X).map F).asCofork :=
-  ((rightPresentationSplit X).map F).isCoequalizer
+/-- The colimit witness descends a cocone by restriction to the generators. -/
+@[simp]
+theorem rightPresentationIsColimit_desc (X : Bimod A B)
+    (h : Cofork (rightPresentationD₀ X) (rightPresentationD₁ X)) :
+    (rightPresentationIsColimit X).desc h = rightPresentationDesc X h := rfl
 
-/-- Restriction to mapped generators descends every cocone after applying a functor. -/
-@[reassoc]
+/-- Restriction to mapped generators descends every cocone after applying a functor. The split
+presentation itself is absolute: `((rightPresentationSplit X).map F).isCoequalizer` is the
+colimit witness for any `F`, with no wrapper needed. The projection is written as
+`rightPresentationProjectionLeft X`, which is `(toLeftMod A B).map (rightPresentationProjection X)`
+in simp-normal form. -/
+@[reassoc (attr := simp)]
 theorem rightPresentationMapDesc_fac (X : Bimod A B)
     {D : Type*} [Category D] (F : Mod C A.X ⥤ D)
     (h : Cofork (F.map ((toLeftMod A B).map (rightPresentationD₀ X)))
       (F.map ((toLeftMod A B).map (rightPresentationD₁ X)))) :
-    F.map ((toLeftMod A B).map (rightPresentationProjection X)) ≫
-        (F.map (rightPresentationSection X) ≫ h.π) = h.π := by
-  let q := (rightPresentationSplit X).map F
-  change F.map ((toLeftMod A B).map (rightPresentationProjection X)) ≫
-    q.rightSection ≫ h.π = _
-  rw [← q.leftSection_top_assoc, h.condition, ← Category.assoc,
-    q.leftSection_bottom, Category.id_comp]
+    F.map (rightPresentationProjectionLeft X) ≫
+        (F.map (rightPresentationSection X) ≫ h.π) = h.π :=
+  π_rightSection_comp ((rightPresentationSplit X).map F) h.condition
 
-end CategoryTheory.Bimod
+end Bimod
