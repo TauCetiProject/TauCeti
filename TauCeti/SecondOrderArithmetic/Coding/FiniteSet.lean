@@ -16,11 +16,13 @@ This file develops Gödel's `β`-encoding of bounded subsets of an `L₂`-struct
 quadratic pairing map `L2.pair` and divisibility `L2.dvd` [S, II.2.5; DM, 5.5.5–5.5.9].
 
 A triple `(k, m, n)` encodes the bounded set `{i < k | m · (i + 1) + 1 ∣ n}` (`L2.BetaMem`), and
-its numeric code is `c = (k, (m, n))` (`L2.RepresentsFiniteSet`). The canonical code of a bounded
-set `X` is its `<`-least representative (`L2.CodesFiniteSet`). The purely first-order bounded
-predicate `L2.IsCanonBeta c k m n` asserts that `c = (k, (m, n))` is the `<`-least representative
-of the set it encodes, and both `L2.BetaMem` and `L2.IsCanonBeta` are expressed as `Σ⁰₀` formulas
-(`L2.betaMemFormula` and `L2.isCanonBetaFormula`).
+its numeric code is `c = (k, (m, n))` (`L2.RepresentsFiniteSet`). A canonical code of a bounded
+set `X` is a `<`-minimal representative, meaning no strictly smaller code represents `X`
+(`L2.CodesFiniteSet`); in any model of the basic axioms and `Σ⁰₀` induction, such a code is the
+unique `<`-least representative (`L2.CodesFiniteSet.unique`). The purely first-order bounded
+predicate `L2.IsCanonBeta c k m n` asserts that `c = (k, (m, n))` has no strictly smaller
+representative of the set it encodes, and both `L2.BetaMem` and `L2.IsCanonBeta` are expressed as
+`Σ⁰₀` formulas (`L2.betaMemFormula` and `L2.isCanonBetaFormula`).
 
 In any model of the basic axioms and `Σ⁰₁` induction, every bounded coded set has a representative
 and therefore a unique least code (`L2.exists_representsFiniteSet`,
@@ -33,7 +35,7 @@ and `Σ⁰₀` comprehension, every triple `(k, m, n)` defines a unique coded se
 * `TauCeti.SecondOrderArithmetic.L2.BetaMem` and `L2.betaMemFormula`: `β`-membership predicate and
   its `Σ⁰₀` formula.
 * `TauCeti.SecondOrderArithmetic.L2.RepresentsFiniteSet` and `L2.CodesFiniteSet`:
-  representatives and unique `<`-least codes of bounded sets.
+  representatives and `<`-minimal (canonical) codes of bounded sets.
 * `TauCeti.SecondOrderArithmetic.L2.IsCanonBeta` and `L2.isCanonBetaFormula`: bounded
   first-order canonicity predicate and its `Σ⁰₀` formula.
 
@@ -177,15 +179,17 @@ theorem RepresentsFiniteSet.eq_of_representsFiniteSet {N : Type w} [L2.Structure
   obtain ⟨rfl, rfl⟩ := (pair_inj hB hI).mp hp
   exact Set.ext fun i => (hmem₁ i).trans (hmem₂ i).symm
 
-/-- The initial segment `{i | i < k}` is represented by `(k, (0, 0))`. -/
+/-- The initial segment `{i | i < k}` is represented by `(k, (m, 0))` for any `m` in any model
+of `basicAxioms`. -/
 theorem representsFiniteSet_Iio {N : Type w} [L2.Structure N]
-    {M : SecondOrder.Model N} (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0) (k : N) :
-    RepresentsFiniteSet (pair k (pair zero zero)) {i : N | lt i k} :=
-  ⟨k, zero, zero, rfl, fun i => by
-    simp only [Set.mem_ofPred_eq, betaMem_def, zero_mul hB hI, zero_add hB hI]
-    exact ⟨fun h => ⟨h, (dvd_def one zero).mpr ⟨zero, mul_zero hB one⟩⟩, fun h => h.1⟩⟩
+    {M : SecondOrder.Model N} (hB : M ⊨ basicAxioms) (k m : N) :
+    RepresentsFiniteSet (pair k (pair m zero)) {i : N | lt i k} :=
+  ⟨k, m, zero, rfl, fun _ =>
+    ⟨fun h => ⟨h, (dvd_def _ zero).mpr ⟨zero, mul_zero hB _⟩⟩, fun h => h.1⟩⟩
 
-/-- `c` is the `<`-least `β`-representative (the canonical code) of `X` [S, II.2.5; DM, 5.5.5]. -/
+/-- `c` is a `<`-minimal `β`-representative (a canonical code) of `X`: no strictly smaller code
+represents `X` [S, II.2.5; DM, 5.5.5]. In models of `basicAxioms` and `Σ⁰₀` induction, this is the
+unique `<`-least representative (`CodesFiniteSet.unique`). -/
 def CodesFiniteSet {N : Type w} [L2.Structure N] (c : N) (X : Set N) : Prop :=
   RepresentsFiniteSet c X ∧ ∀ c' : N, lt c' c → ¬ RepresentsFiniteSet c' X
 
@@ -204,7 +208,7 @@ theorem CodesFiniteSet.unique {N : Type w} [L2.Structure N]
   · exact heq
   · exact absurd h₂.1 (h₁.2 c₂ hgt)
 
-/-- The canonical code of the empty set is `0` in any model of `basicAxioms`. -/
+/-- `0` is a canonical `β`-code of the empty set in any model of `basicAxioms`. -/
 theorem codesFiniteSet_zero_empty {N : Type w} [L2.Structure N]
     {M : SecondOrder.Model N} (hB : M ⊨ basicAxioms) :
     CodesFiniteSet zero (∅ : Set N) := by
@@ -212,7 +216,9 @@ theorem codesFiniteSet_zero_empty {N : Type w} [L2.Structure N]
   · simp [pair_def, add_zero hB, mul_zero hB]
   · simp [betaMem_def, not_lt_zero hB]
 
-/-- `c = (k, (m, n))` is the `<`-least `β`-code for the set it represents. -/
+/-- `c = (k, (m, n))` is a `<`-minimal `β`-code for the set it represents: no strictly smaller
+`c' = (k', (m', n'))` encodes the same set. In models of `basicAxioms` and `Σ⁰₀` induction, this
+means `c` is the unique `<`-least representative. -/
 def IsCanonBeta {N : Type w} [L2.Structure N] (c k m n : N) : Prop :=
   c = pair k (pair m n) ∧
     ∀ c' k' m' n' : N, lt c' c → c' = pair k' (pair m' n') →
@@ -297,12 +303,8 @@ theorem isCanonBetaFormula_def {α : Type u'} {β : Type v'} {n s : ℕ}
         (k.subst (Sum.elim (Term.var ∘ Sum.inl) σ))
         (m.subst (Sum.elim (Term.var ∘ Sum.inl) σ))
         (nr.subst (Sum.elim (Term.var ∘ Sum.inl) σ)) := by
-  have hlift : ∀ {l : ℕ} (d : ℕ) (t : L2.Term (α ⊕ Fin l)),
-      t.liftAt (d + 1) l = (t.liftAt d l).liftAt 1 (l + d) := fun d t => by
-    rw [Term.liftAt_self, Term.liftAt_one_self, Term.liftAt_self, Term.relabel_relabel,
-      Sum.map_comp_map, Function.comp_id]
-    rfl
-  simp [isCanonBetaFormula_def, term_one_def, term_add_def, hlift 4, hlift 3, hlift 2, hlift 1,
+  simp [isCanonBetaFormula_def, term_one_def, term_add_def, Term.liftAt_add_one 4,
+    Term.liftAt_add_one 3, Term.liftAt_add_one 2, Term.liftAt_add_one 1,
     Term.subst_liftAt_one_self_liftSubst]
 
 /-- Relabelling free variables commutes with `isCanonBetaFormula`. -/
@@ -311,14 +313,16 @@ theorem isCanonBetaFormula_def {α : Type u'} {β : Type v'} {n s : ℕ}
     (isCanonBetaFormula c k m nr : SecondOrder.BoundedFormula L2 α β n s).relabel f g =
       isCanonBetaFormula (c.relabel (Sum.map f id)) (k.relabel (Sum.map f id))
         (m.relabel (Sum.map f id)) (nr.relabel (Sum.map f id)) := by
-  have hrel (d : ℕ) (t : L2.Term (α ⊕ Fin n)) :
-      (t.liftAt d n).subst (fun x => Term.var (Sum.map f id x)) =
-        (t.subst (fun x => Term.var (Sum.map f id x))).liftAt d n := by
-    simpa [Term.relabel_eq_subst, Function.comp_def] using
-      (by simp [Term.liftAt_self, Term.relabel_relabel, Sum.map_comp_map] :
-        (t.liftAt d n).relabel (Sum.map f id) = (t.relabel (Sum.map f id)).liftAt d n)
-  simp [isCanonBetaFormula_def, term_one_def, term_add_def, Term.relabel_eq_subst,
-    Function.comp_def, hrel]
+  simp only [isCanonBetaFormula_def, SecondOrder.BoundedFormula.relabel_inf,
+    SecondOrder.BoundedFormula.relabel_equal, relabel_allLtN,
+    SecondOrder.BoundedFormula.relabel_imp, SecondOrder.BoundedFormula.relabel_not,
+    SecondOrder.BoundedFormula.relabel_iff, relabel_betaMemFormula,
+    term_one_def, term_add_def, Term.relabel_eq_subst, Term.subst_functions_apply₂,
+    Term.subst_constants, Term.subst, Function.comp_apply, Sum.map_inr, id_eq]
+  simp only [← Term.relabel_eq_subst, relabel_pairTerm]
+  rw [Term.relabel_liftAt 4 n f k, Term.relabel_liftAt 5 n f k, Term.relabel_liftAt 5 n f m,
+    Term.relabel_liftAt 5 n f nr]
+  simp only [Term.relabel, Sum.map_inr, id_eq]
 
 /-- Renaming bound set variables leaves `isCanonBetaFormula` unchanged. -/
 @[simp] theorem renameS_isCanonBetaFormula {α : Type u'} {β : Type v'} {n s s' : ℕ}
@@ -334,17 +338,16 @@ theorem isCanonBetaFormula_def {α : Type u'} {β : Type v'} {n s : ℕ}
   rw [isCanonBetaFormula_def]
   simp
 
-/-- Every coordinate of a nested pair code `c = (k, (m, n))` is strictly below `c + 1`. -/
-private theorem lt_add_one_of_eq_pair_pair {N : Type w} [L2.Structure N]
-    {M : SecondOrder.Model N} (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
-    {c k m n : N} (hc : c = pair k (pair m n)) :
-    lt k (add c one) ∧ lt m (add c one) ∧ lt n (add c one) := by
-  subst hc
-  exact ⟨(lt_add_one_iff hB).mpr (left_le_pair hB hI k (pair m n)),
-    (lt_add_one_iff hB).mpr
-      (le_trans hB hI (left_le_pair hB hI m n) (right_le_pair hB hI k (pair m n))),
-    (lt_add_one_iff hB).mpr
-      (le_trans hB hI (right_le_pair hB hI m n) (right_le_pair hB hI k (pair m n)))⟩
+/-- Two predicates bounded by `a` and `b` agree everywhere if they agree strictly below
+`a + b`. -/
+private theorem iff_of_lt_add {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
+    (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0) {P Q : N → Prop} {a b : N}
+    (hP : ∀ i, P i → lt i a) (hQ : ∀ i, Q i → lt i b)
+    (h : ∀ i, lt i (add a b) → (P i ↔ Q i)) (i : N) : P i ↔ Q i := by
+  by_cases hi : lt i (add a b)
+  · exact h i hi
+  · exact ⟨fun hp => absurd (lt_of_lt_of_le hB hI (hP i hp) (le_add_right hB hI a b)) hi,
+      fun hq => absurd (lt_of_lt_of_le hB hI (hQ i hq) (le_add_left hB hI a b)) hi⟩
 
 /-- `isCanonBetaFormula` realizes `L2.IsCanonBeta` in any model of `basicAxioms` and `Σ⁰₀`
 induction. -/
@@ -369,14 +372,9 @@ induction. -/
   refine ⟨fun h k' m' n' hlt hc' hmem => ?_, fun h hlt k' _ m' _ n' _ hc' hmem => ?_⟩
   · obtain ⟨hkl, hml, hnl⟩ := lt_add_one_of_eq_pair_pair hB hI hc'
     exact h hlt k' hkl m' hml n' hnl hc' fun i _ => hmem i
-  · refine h k' m' n' hlt hc' fun i => ?_
-    by_cases hi : lt i (add (k.realize (Sum.elim v xs)) k')
-    · exact hmem i hi
-    · have hik : ¬ lt i (k.realize (Sum.elim v xs)) := fun h' =>
-        hi (lt_of_lt_of_le hB hI h' (le_add_right hB hI _ _))
-      have hik' : ¬ lt i k' := fun h' =>
-        hi (lt_of_lt_of_le hB hI h' (le_add_left hB hI _ _))
-      simp [betaMem_def, hik, hik']
+  · exact h k' m' n' hlt hc' fun i =>
+      (iff_of_lt_add hB hI (fun _ h => h.1) (fun _ h => h.1)
+        (fun j hj => (hmem j hj).symm) i).symm
 
 /-! ### Gödel's finite-set coding theorems -/
 
@@ -484,12 +482,7 @@ theorem existsUnique_codesFiniteSet (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0k
       representsFiniteSet_def]
     constructor
     · rintro ⟨k, -, m, -, n, -, hc, hmem⟩
-      refine ⟨k, m, n, hc, fun i => ?_⟩
-      by_cases hi : lt i (add b k)
-      · exact hmem i hi
-      · have hib : ¬ lt i b := fun h => hi (lt_of_lt_of_le hB hI0 h (le_add_right hB hI0 b k))
-        have hik : ¬ lt i k := fun h => hi (lt_of_lt_of_le hB hI0 h (le_add_left hB hI0 b k))
-        exact ⟨fun h => absurd (hb i h) hib, fun h => absurd h.1 hik⟩
+      exact ⟨k, m, n, hc, iff_of_lt_add hB hI0 hb (fun _ h => h.1) hmem⟩
     · rintro ⟨k, m, n, hc, hmem⟩
       obtain ⟨hkl, hml, hnl⟩ := lt_add_one_of_eq_pair_pair hB hI0 hc
       exact ⟨k, hkl, m, hml, n, hnl, hc, fun i _ => hmem i⟩
