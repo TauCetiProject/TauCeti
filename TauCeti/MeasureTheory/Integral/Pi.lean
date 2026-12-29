@@ -269,8 +269,8 @@ theorem integrable_of_integrable_update_drop {P : ∀ i, Measure (α i)}
       rcases q with ⟨⟨x, y⟩, z⟩
       have he : s.piecewise (update y i z) x = s.piecewise y x :=
         s.piecewise_congr (fun j hj ↦ update_of_ne (ne_of_mem_of_not_mem hj hi) _ _) fun _ _ ↦ rfl
-      change ‖D (insert i s) (x, update y i z)‖ ≤
-        D s (x, y) + max (f (s.piecewise y x) - f (update (s.piecewise y x) i z)) 0
+      have hassoc : MeasurableEquiv.prodAssoc ((x, y), z) = (x, y, z) := rfl
+      simp only [Function.comp_apply, hassoc, Prod.map_apply, id_eq, Pi.add_apply]
       simp only [D, Finset.piecewise_insert, he, update_self,
         Real.norm_of_nonneg (le_max_right _ _)]
       grind

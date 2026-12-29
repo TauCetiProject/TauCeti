@@ -22,8 +22,16 @@ If a measure is concentrated, up to a null set, on a closed ball `‖x‖ ≤ R`
 then the exponential weight `exp (a * ‖x‖)` is essentially bounded by `exp (|a| * R)`, so
 multiplying an integrable function by it preserves integrability, for every rate `a : ℝ`.
 
+Exponentials of indicators of upper tails serve as test functions in entropy duality.
+
 ## Main results
 
+* `MeasureTheory.norm_exp_indicator_le` bounds the exponential of `L` times an indicator
+  by `exp |L|`.
+* `MeasureTheory.integrable_exp_indicator` gives integrability of this weight for a measurable
+  set under a finite measure.
+* `MeasureTheory.tendsto_integral_exp_indicator_Ioi` shows that its integral over a finite
+  measure tends to the total mass as the upper-tail threshold tends to infinity.
 * `MeasureTheory.integrable_mul_exp_self_of_ae_le` gives integrability of `f exp f` under a
   finite measure when `f` is bounded above almost everywhere.
 * `MeasureTheory.Integrable.mul_exp_of_ae_le` gives the one-sided result for real functions.
@@ -74,7 +82,8 @@ theorem norm_exp_indicator_le {α : Type*} (L : ℝ) (s : Set α) (u : α) :
   exact exp_le_exp.2 ((le_norm_self _).trans ((norm_indicator_le_norm_self _ _).trans_eq
     (Real.norm_eq_abs _)))
 
-/-- Exponentiating a constant on a measurable set gives an integrable weight. -/
+/-- Under a finite measure, `x ↦ exp (L · 1_s(f x))` is integrable for a.e. measurable `f`
+and measurable `s`. -/
 theorem integrable_exp_indicator {α : Type*} [MeasurableSpace α] {f : Ω → α} {s : Set α}
     [IsFiniteMeasure μ] (hf : AEMeasurable f μ) (hs : MeasurableSet s) (L : ℝ) :
     Integrable (fun x ↦ exp (s.indicator (fun _ ↦ L) (f x))) μ :=
@@ -82,8 +91,8 @@ theorem integrable_exp_indicator {α : Type*} [MeasurableSpace α] {f : Ω → �
     ((measurable_const.indicator hs).exp.comp_aemeasurable hf
     |>.aestronglyMeasurable) (.of_forall fun x ↦ norm_exp_indicator_le L s (f x))
 
-/-- As the cutoff tends to infinity, the integral of the exponential step tends to the
-total mass of the measure. -/
+/-- For a finite measure `μ` and a.e. measurable `f`, the integral of
+`x ↦ exp (L · 1_{f x > k})` tends to `μ.real Set.univ` as `k → ∞`. -/
 theorem tendsto_integral_exp_indicator_Ioi [IsFiniteMeasure μ] (hf : AEMeasurable f μ)
     (L : ℝ) :
     Tendsto (fun k : ℝ ↦ ∫ x, exp ((Set.Ioi k).indicator (fun _ ↦ L) (f x)) ∂μ)

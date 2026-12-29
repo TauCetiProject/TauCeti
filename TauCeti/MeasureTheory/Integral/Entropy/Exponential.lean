@@ -66,7 +66,7 @@ theorem dropLoss_def (u v : ℝ) :
   mul_nonneg (exp_pos _).le (exp_neg_add_sub_one_nonneg _)
 
 /-- For a downward change, the loss is the gap above the tangent to the exponential at `u`. -/
-theorem dropLoss_of_le {u v : ℝ} (h : v ≤ u) :
+theorem dropLoss_of_ge {u v : ℝ} (h : v ≤ u) :
     dropLoss u v = exp v + exp u * (u - v) - exp u := by
   have he : exp u * exp (-(u - v)) = exp v := by
     simpa only [one_mul] using exp_mul_exp_neg_mul_sub 1 u v
@@ -74,15 +74,15 @@ theorem dropLoss_of_le {u v : ℝ} (h : v ≤ u) :
   linear_combination he
 
 /-- An upward change incurs no loss. -/
-theorem dropLoss_of_ge {u v : ℝ} (h : u ≤ v) : dropLoss u v = 0 := by
+theorem dropLoss_of_le {u v : ℝ} (h : u ≤ v) : dropLoss u v = 0 := by
   simp [dropLoss, max_eq_right (sub_nonpos.2 h)]
 
 /-- Equal exponents incur no loss. -/
-@[simp] theorem dropLoss_self (u : ℝ) : dropLoss u u = 0 := dropLoss_of_ge le_rfl
+@[simp] theorem dropLoss_self (u : ℝ) : dropLoss u u = 0 := dropLoss_of_le le_rfl
 
 /-- The loss vanishes exactly when the exponent does not decrease. -/
 @[simp] theorem dropLoss_eq_zero_iff {u v : ℝ} : dropLoss u v = 0 ↔ u ≤ v := by
-  refine ⟨fun h ↦ ?_, dropLoss_of_ge⟩
+  refine ⟨fun h ↦ ?_, dropLoss_of_le⟩
   by_contra! hlt
   rw [dropLoss_def, max_eq_left (sub_nonneg.2 hlt.le)] at h
   have hp := add_one_lt_exp (neg_ne_zero.mpr (sub_pos.2 hlt).ne')
@@ -110,14 +110,14 @@ theorem dropLoss_sub (u v c : ℝ) :
 theorem dropLoss_min_le (a b c : ℝ) :
     dropLoss (min a c) (min b c) ≤ dropLoss a b := by
   rcases le_total c b with hcb | hbc
-  · rw [min_eq_right hcb, dropLoss_of_ge (min_le_right _ _)]
+  · rw [min_eq_right hcb, dropLoss_of_le (min_le_right _ _)]
     exact dropLoss_nonneg _ _
   rw [min_eq_left hbc]
   rcases le_total a c with hac | hca
   · rw [min_eq_left hac]
-  rw [min_eq_right hca, dropLoss_of_le hbc, dropLoss_of_le (hbc.trans hca)]
+  rw [min_eq_right hca, dropLoss_of_ge hbc, dropLoss_of_ge (hbc.trans hca)]
   have h := dropLoss_nonneg a c
-  rw [dropLoss_of_le hca] at h
+  rw [dropLoss_of_ge hca] at h
   nlinarith [mul_nonneg (sub_nonneg.2 (exp_le_exp.2 hca)) (sub_nonneg.2 hbc)]
 
 /-- For nonnegative rates the loss is bounded by the symmetrized exponential cost. -/
@@ -138,9 +138,9 @@ theorem dropLoss_mul_swap_le_of_nonpos {t : ℝ} (ht : t ≤ 0) (a b : ℝ) :
     dropLoss (t * b) (t * a) ≤
       exp (t * a) * (-(t * max (a - b) 0) * (exp (-(t * max (a - b) 0)) - 1)) := by
   rcases le_total a b with hab | hba
-  · rw [dropLoss_of_ge (mul_le_mul_of_nonpos_left hab ht), max_eq_right (sub_nonpos.2 hab)]
+  · rw [dropLoss_of_le (mul_le_mul_of_nonpos_left hab ht), max_eq_right (sub_nonpos.2 hab)]
     simp
-  rw [dropLoss_of_le (mul_le_mul_of_nonpos_left hba ht), max_eq_left (sub_nonneg.2 hba)]
+  rw [dropLoss_of_ge (mul_le_mul_of_nonpos_left hba ht), max_eq_left (sub_nonneg.2 hba)]
   have hb : exp (t * b) = exp (t * a) * exp (-(t * (a - b))) :=
     (exp_mul_exp_neg_mul_sub t a b).symm
   have h := mul_nonneg (exp_pos (t * a)).le
@@ -243,7 +243,7 @@ private theorem exp_tangent_add_le (u v : ℝ) :
         (multiplier u * (exp v - 1) + multiplier v * (exp u - 1)) := by
   wlog h : u ≤ v generalizing u v
   · linarith [this v u (le_of_not_ge h)]
-  rw [dropLoss_of_ge h, dropLoss_of_le h]
+  rw [dropLoss_of_le h, dropLoss_of_ge h]
   have hexp := exp_le_exp.2 h
   have hu := add_one_le_exp u
   have hv := add_one_le_exp v
@@ -277,7 +277,7 @@ theorem integrable_of_integrable_dropLoss [IsFiniteMeasure μ]
     rw [norm_of_nonneg (exp_pos _).le, Pi.add_apply]
     rcases le_total (f z) (f y + 2) with hz | hz
     · exact (exp_le_exp.2 hz).trans (le_add_of_nonneg_left (dropLoss_nonneg _ _))
-    · rw [dropLoss_of_le (by linarith)]
+    · rw [dropLoss_of_ge (by linarith)]
       nlinarith [exp_pos (f z), exp_pos (f y), exp_pos (f y + 2)]
   have hmul : Integrable (fun z ↦ exp (f z) * f z) μ := by
     refine ((hy.add (hexp.mul_const (1 + 2 * |f y|))).add (integrable_const 1)).mono'
@@ -290,7 +290,7 @@ theorem integrable_of_integrable_dropLoss [IsFiniteMeasure μ]
     · rw [abs_of_nonneg hz]
       rcases le_total (f z) (f y) with hzy | hzy
       · nlinarith [le_abs_self (f y), abs_nonneg (f y)]
-      · rw [dropLoss_of_le hzy]
+      · rw [dropLoss_of_ge hzy]
         nlinarith [le_abs_self (f y), abs_nonneg (f y), exp_pos (f y)]
     · rw [abs_of_nonpos hz]
       have hq : exp (-f z) * exp (f z) = 1 := by rw [← exp_add, neg_add_cancel, exp_zero]
@@ -308,17 +308,22 @@ theorem integrable_of_integrable_dropLoss [IsFiniteMeasure μ]
   · linarith [neg_abs_le (f x), exp_pos (f z), abs_nonneg (f x)]
   · have he : exp (-f x) * dropLoss (f x) (f z) =
         exp (-f x) * exp (f z) + (f x - f z) - 1 := by
-      rw [dropLoss_of_le hxz]
+      rw [dropLoss_of_ge hxz]
       linear_combination (f x - f z - 1) * hq
     rw [he]
     linarith [neg_abs_le (f x), exp_pos (f z), mul_pos (exp_pos (-f x)) (exp_pos (f z)),
       abs_nonneg (f x)]
 
-private theorem integrable_multiplier [IsFiniteMeasure μ] (hf : AEMeasurable f μ)
+private theorem integrable_multiplier [IsFiniteMeasure μ]
     (hi : Integrable f μ) (hexp : Integrable (fun x ↦ exp (f x)) μ) :
     Integrable (fun x ↦ multiplier (f x)) μ := by
   have h := (hexp.sub' (integrable_const 1)).div_const 2
-  exact Integrable.piecewise (nullMeasurableSet_le aemeasurable_const hf)
+  have hpiece : (fun x ↦ multiplier (f x)) = {x | 0 ≤ f x}.piecewise
+      (fun x ↦ (exp (f x) - 1) / 2) (fun x ↦ f x - (exp (f x) - 1) / 2) := by
+    funext x
+    simp [multiplier, Set.piecewise]
+  rw [hpiece]
+  exact Integrable.piecewise (nullMeasurableSet_le aemeasurable_const hi.aemeasurable)
     h.integrableOn (hi.sub' h).integrableOn
 
 private theorem entropy_exp_le_of_integral_eq_one [IsProbabilityMeasure μ]
@@ -332,7 +337,7 @@ private theorem entropy_exp_le_of_integral_eq_one [IsProbabilityMeasure μ]
   have hL' : ∫ x, (exp (f x) * f x - exp (f x) + 1) ∂μ = μ.entropy (fun x ↦ exp (f x)) := by
     simpa [hone, sub_sub_eq_add_sub, sub_add_eq_add_sub] using
       μ.integral_mul_log_sub_eq_entropy_add hexp (by simpa using hmul) 1
-  have hk := integrable_multiplier hf hi hexp
+  have hk := integrable_multiplier hi hexp
   have hz : ∫ x, (exp (f x) - 1) ∂μ = 0 := by
     rw [integral_sub hexp (integrable_const 1), hone]
     simp

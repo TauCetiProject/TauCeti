@@ -31,6 +31,8 @@ Mathlib records the lower bound `1 + x + x ^ 2 / 2 ≤ exp x` for `0 ≤ x`
   `exp (θ * (B * u - m)) ≤ 1 + θ * (B * u - m) + 12 * B ^ 2 * θ ^ 2 * exp u`;
 * `Real.one_sub_rpow_neg_half_le_exp`: for `0 ≤ u ≤ 1 / 2`,
   `(1 - u) ^ (-1 / 2 : ℝ) ≤ exp u`.
+* `Real.sub_two_mul_exp_add_add_two_nonpos` bounds `(x - 2) * exp x + x + 2` above by zero
+  for `x ≤ 0`.
 * `Real.monotoneOn_exp_sub_sub_one_div_sq`: monotonicity of `(exp x - x - 1) / x ^ 2` on `{0}ᶜ`.
 * `Real.exp_sub_sub_one_le_div_sq_mul`: for `x ≤ b` with `b ≠ 0`,
   `exp x - x - 1 ≤ (x / b) ^ 2 * (exp b - b - 1)`.
@@ -274,8 +276,8 @@ theorem one_sub_rpow_neg_half_le_exp {u : ℝ} (hu0 : 0 ≤ u) (hu : u ≤ 1 / 2
     mul_comm u 2, ← neg_neg (2 * u), exp_neg]
   exact inv_anti₀ (exp_pos _) hexp
 
-/-- On the nonpositive half-line, the numerator of the derivative of the normalized
-exponential remainder is nonpositive by `Real.one_sub_mul_exp_le_one_add_mul_exp_neg`. -/
+/-- For `x ≤ 0`, we have `(x - 2) * exp x + x + 2 ≤ 0`. For `x ≠ 0`, the left side is
+`x ^ 3` times the derivative of `(exp x - x - 1) / x ^ 2`. -/
 theorem sub_two_mul_exp_add_add_two_nonpos {x : ℝ} (hx : x ≤ 0) :
     (x - 2) * exp x + x + 2 ≤ 0 := by
   have h := one_sub_mul_exp_le_one_add_mul_exp_neg (u := -(x / 2)) (by linarith)
