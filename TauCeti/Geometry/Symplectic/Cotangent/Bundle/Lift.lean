@@ -74,9 +74,9 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 
 /-- **Naturality of the Liouville form under maps with invertible differentials.** If every
 differential of `f : M → N` is invertible, then the cotangent map of `f`, when smooth, pulls the
-Liouville form of `T*N` back to the Liouville form of `T*M`. It is smooth when `f` is, by
-`TauCeti.CotangentBundle.contMDiff_cotangentMap`, and when `f` is a smooth local diffeomorphism, by
-`IsLocalDiffeomorph.contMDiff_cotangentMap`. -/
+Liouville form of `T*N` back to the Liouville form of `T*M`. The cotangent map is smooth when `f` is
+smooth and the model space `E` is complete, by `TauCeti.CotangentBundle.contMDiff_cotangentMap`, and
+when `f` is a smooth local diffeomorphism, by `IsLocalDiffeomorph.contMDiff_cotangentMap`. -/
 @[simp]
 theorem mpullback_cotangentMap_liouvilleForm [IsManifold I 2 M] [IsManifold J 2 N]
     (hd : ∀ x, (mfderiv I J f x).IsInvertible)
@@ -109,9 +109,10 @@ theorem isInvertible_mfderiv_cotangentMap [FiniteDimensional ℝ E] [IsManifold 
     (z : CotangentBundle I M) :
     (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) (cotangentMap I J f) z).IsInvertible
     := by
-  -- The differential of `f` at the base point identifies the model spaces: the tangent spaces
-  -- `TangentSpace I x` and `TangentSpace J (f x)` are `E` and `F` by definition.
-  obtain ⟨e, -⟩ : ∃ e : E ≃L[ℝ] F, (e : E →L[ℝ] F) = mfderiv I J f z.proj := hd z.proj
+  -- The differential of `f` at the base point identifies the model spaces.
+  obtain ⟨d, -⟩ := hd z.proj
+  let e : E ≃L[ℝ] F :=
+    (tangentSpaceCastModel I z.proj).symm.trans (d.trans (tangentSpaceCastModel J (f z.proj)))
   have : FiniteDimensional ℝ F := e.toLinearEquiv.finiteDimensional
   refine (isInvertible_mfderiv_iff_injective
     (e.prodCongr (e.arrowCongr (.refl ℝ ℝ))).toLinearEquiv.finrank_eq).2 ?_

@@ -30,14 +30,16 @@ with boundary the hypothesis here is weaker: the inclusion of a closed ball into
 codimension-zero submanifold with boundary, has invertible differentials, but it is not a local
 diffeomorphism at a boundary point `x`, since its image is not a neighbourhood of `f x`.
 
-If `f` is `C^{m + 1}`, then its cotangent map is `C^m`
-(`TauCeti.CotangentBundle.contMDiff_cotangentMap`). The cotangent map is injective, or surjective,
-exactly when `f` is; its image consists of the covectors over the image of `f`
-(`TauCeti.CotangentBundle.range_cotangentMap`); and it is an embedding, or a closed embedding, when
-`f` is a `C¹` one (`TauCeti.CotangentBundle.isEmbedding_cotangentMap`,
-`TauCeti.CotangentBundle.isClosedEmbedding_cotangentMap`). It is functorial
+The cotangent map is injective, or surjective, exactly when `f` is, and its image consists of the
+covectors over the image of `f` (`TauCeti.CotangentBundle.range_cotangentMap`). It is functorial
 (`TauCeti.CotangentBundle.cotangentMap_id`, `TauCeti.CotangentBundle.cotangentMap_comp`), and for a
 diffeomorphism it is the cotangent lift `Diffeomorph.cotangent` (`Diffeomorph.coe_cotangent`).
+
+Let the model space `E` of `M` be complete. If `f` is `C^{m + 1}`, then its cotangent map is `C^m`
+(`TauCeti.CotangentBundle.contMDiff_cotangentMap`), and if `f` is a `C¹` embedding, or closed
+embedding, then so is its cotangent map, as a map of topological spaces
+(`TauCeti.CotangentBundle.isEmbedding_cotangentMap`,
+`TauCeti.CotangentBundle.isClosedEmbedding_cotangentMap`).
 
 ## Main definitions
 
@@ -209,7 +211,7 @@ section Smooth
 variable [IsManifold I 1 M] [IsManifold J 1 N] [CompleteSpace E] {m n : WithTop ℕ∞}
 
 /-- The cotangent map of `f` is `C^m` at a covector over a point `x` where `f` is `C^{m + 1}` and
-`df_x` is invertible. -/
+`df_x` is invertible, over a complete model space `E` of `M`. -/
 theorem contMDiffAt_cotangentMap {z₀ : CotangentBundle I M} (hf : ContMDiffAt I J n f z₀.proj)
     (hd : (mfderiv I J f z₀.proj).IsInvertible) (hmn : m + 1 ≤ n) :
     ContMDiffAt (I.prod 𝓘(𝕜, E →L[𝕜] 𝕜)) (J.prod 𝓘(𝕜, F →L[𝕜] 𝕜)) m (cotangentMap I J f) z₀ := by
@@ -231,14 +233,14 @@ theorem contMDiffAt_cotangentMap {z₀ : CotangentBundle I M} (hf : ContMDiffAt 
   exact ContinuousLinearMap.inCoordinates_comp _ _ hz
 
 /-- **The cotangent map is smooth:** the cotangent map of a `C^{m + 1}` map with invertible
-differentials is `C^m`. -/
+differentials is `C^m`, over a complete model space `E` of `M`. -/
 theorem contMDiff_cotangentMap (hf : ContMDiff I J n f)
     (hd : ∀ x, (mfderiv I J f x).IsInvertible) (hmn : m + 1 ≤ n) :
     ContMDiff (I.prod 𝓘(𝕜, E →L[𝕜] 𝕜)) (J.prod 𝓘(𝕜, F →L[𝕜] 𝕜)) m (cotangentMap I J f) :=
   fun z ↦ contMDiffAt_cotangentMap (hf z.proj) (hd z.proj) hmn
 
 /-- The cotangent map of a `C¹` topological embedding with invertible differentials is a topological
-embedding. -/
+embedding, over a complete model space `E` of `M`. -/
 theorem isEmbedding_cotangentMap (hf : ContMDiff I J 1 f)
     (hd : ∀ x, (mfderiv I J f x).IsInvertible) (he : IsEmbedding f) :
     IsEmbedding (cotangentMap I J f) := by
@@ -260,12 +262,11 @@ theorem isEmbedding_cotangentMap (hf : ContMDiff I J 1 f)
       ((cotangentMap I J f z).snd ∘L mfderiv I J f z.proj) : CotangentBundle I M) = z :=
     CotangentBundle.ext rfl fun v ↦ cotangentMap_snd_apply_mfderiv (hd z.proj) v
   have := hS.tendsto.comp he
-  rw [show e z₀ = ⟨(cotangentMap I J f z₀, z₀.proj), proj_cotangentMap f z₀⟩ from rfl,
-    hpull z₀] at this
-  exact tendsto_id'.1 (this.congr hpull)
+  simp only [e, comp_def, hpull] at this
+  exact tendsto_id'.1 this
 
 /-- The cotangent map of a `C¹` closed embedding with invertible differentials is a closed
-embedding. -/
+embedding, over a complete model space `E` of `M`. -/
 theorem isClosedEmbedding_cotangentMap (hf : ContMDiff I J 1 f)
     (hd : ∀ x, (mfderiv I J f x).IsInvertible) (hc : IsClosedEmbedding f) :
     IsClosedEmbedding (cotangentMap I J f) :=

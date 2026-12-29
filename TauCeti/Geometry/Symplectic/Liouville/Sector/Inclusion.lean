@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Liouville.Embedding
 public import TauCeti.Geometry.Symplectic.Liouville.Homogeneous.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Symplectic.Liouville.Flow.Basic
 import TauCeti.Geometry.Symplectic.Liouville.Skeleton
@@ -248,10 +249,10 @@ theorem isHomogeneousAtInfinity_comp (hφ : IsLiouvilleSectorInclusion α α' φ
     comp_apply]
 
 /-- **An inclusion is an exact embedding of the domains.** Let `φ : M ↪ M'` be an inclusion with
-primitive `h`. If `W ⊆ M` contains no boundary points of `M`, and `φ` carries `W` into the
-topological interior of `W' ⊆ M'`, then `φ` is an exact codimension-zero embedding of `W` into `W'`,
-with primitive `h`. For Liouville manifolds `M` and `M'`, which have no boundary, this applies to
-Liouville domains `W` and `W'` with completions `M` and `M'`. -/
+primitive `h`, where `M` is modelled on a complete space. If `W ⊆ M` contains no boundary points of
+`M`, and `φ` carries `W` into the topological interior of `W' ⊆ M'`, then `φ` is an exact
+codimension-zero embedding of `W` into `W'`, with primitive `h`. For a Liouville manifold `M`, which has no boundary, this applies to every `W`
+with `φ(W)` in the interior of `W'`. -/
 theorem isExactLiouvilleEmbedding [CompleteSpace E]
     (hφ : IsLiouvilleSectorInclusion α α' φ h) {W : Set M} {W' : Set M'}
     (hWM : W ⊆ I.interior M) (hW : MapsTo φ W (interior W')) :
@@ -282,12 +283,9 @@ theorem exists_isExactLiouvilleEmbedding [T2Space M'] [I'.Boundaryless]
   · exact ⟨hφ.contMDiff, fun x ↦ (hM.false x).elim, hφ.isClosedEmbedding.injective.injOn,
       mapsTo_iff_image_subset.2 hWV, hφ.contMDiff_primitive,
       .of_forall (congrFun hφ.mpullback_eq)⟩
-  -- `M'` is finite-dimensional, hence so is `M`: the tangent spaces are the model spaces by
-  -- definition.
+  -- `M'` is finite-dimensional, hence so is `M`.
   have := hV.finiteDimensional (φ x)
-  obtain ⟨e, -⟩ : ∃ e : E ≃L[ℝ] E', (e : E →L[ℝ] E') = mfderiv I I' φ x :=
-    hφ.isInvertible_mfderiv x
-  have : FiniteDimensional ℝ E := e.symm.toLinearEquiv.finiteDimensional
+  have := finiteDimensional_of_injective_mfderiv (hφ.isInvertible_mfderiv x).injective
   have := FiniteDimensional.completeSpace ℝ E
   exact hφ.isExactLiouvilleEmbedding hWM (mapsTo_iff_image_subset.2 hWV)
 
