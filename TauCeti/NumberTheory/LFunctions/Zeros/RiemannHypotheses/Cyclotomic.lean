@@ -57,9 +57,10 @@ theorem _root_.Nat.dedekindERH_iff_forall_dirichletGRH_of_isCyclotomicExtension
 
 variable {ι : Type*} {l : Filter ι} [l.NeBot] {u : ι → ℕ}
 
-/-- Assume the levels are eventually nonzero and eventually divisible by each positive
-integer. The successful levels can be chosen separately at every point to the right of
-the line. No simultaneous zero-free half-plane is required as input. -/
+/-- Dirichlet GRH holds if and only if, for each `s` with `1 / 2 < s.re`, the Dedekind
+zeta function of the `u i`-th cyclotomic field has nonpositive order at `s` frequently in `i`.
+The levels must eventually be nonzero and eventually be divisible by every fixed positive
+integer. The indices witnessing nonpositive order may depend on `s`. -/
 theorem grh_iff_forall_frequently_meromorphicOrderAt_dedekindZetaC_nonpos
     (hne : ∀ᶠ i in l, u i ≠ 0) (hu : ∀ m : ℕ, 0 < m → ∀ᶠ i in l, m ∣ u i) :
     GRH ↔ ∀ s : ℂ, 1 / 2 < s.re → ∃ᶠ i in l,
@@ -74,9 +75,9 @@ theorem grh_iff_forall_frequently_meromorphicOrderAt_dedekindZetaC_nonpos
   · intro h m hm χ hp s hs
     exact not_lt.mp fun hχ ↦ h s hs ⟨m, hm, χ, hp, hχ⟩
 
-/-- It suffices that ERH holds frequently in a family of cyclotomic fields whose
-levels are eventually nonzero and eventually divisible by each positive integer.
-The levels need not be nonzero everywhere, and no nesting is needed. -/
+/-- Dirichlet GRH is equivalent to ERH holding frequently for the `u i`-th cyclotomic fields,
+provided the levels are eventually nonzero and eventually divisible by every fixed positive
+integer. The fields need not be nested. -/
 theorem grh_iff_frequently_dedekindERH_cyclotomicField
     (hne : ∀ᶠ i in l, u i ≠ 0) (hu : ∀ m : ℕ, 0 < m → ∀ᶠ i in l, m ∣ u i) :
     GRH ↔ ∃ᶠ i in l, DedekindERH (CyclotomicField (u i) ℚ) := by
@@ -97,8 +98,8 @@ theorem grh_iff_frequently_dedekindERH_cyclotomicField
     have : NeZero (u i) := ⟨hn⟩
     exact (χ.dirichletGRH_changeLevel_iff hd).mp ((h i).mp hi _)
 
-/-- The factorial tower gives one sequence testing GRH, even after passing to an
-arbitrary unbounded set of levels. -/
+/-- Dirichlet GRH holds if and only if ERH holds for the `k!`-th cyclotomic field for
+infinitely many natural numbers `k`. -/
 theorem grh_iff_frequently_dedekindERH_factorial :
     GRH ↔ ∃ᶠ k : ℕ in atTop, DedekindERH (CyclotomicField k.factorial ℚ) := by
   exact grh_iff_frequently_dedekindERH_cyclotomicField (u := Nat.factorial)
