@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Floer.Cap.ThreePoleSphere.HomotopyClass
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capped.Sphere
-public import TauCeti.Geometry.Symplectic.Floer.SphericalPeriodGroup.Sphere
 import TauCeti.Geometry.Manifold.Instances.OnePoint.Tangent.Basic
 
 /-!
@@ -25,7 +25,8 @@ the maps which the comparison counts, in a closed manifold `M` with a nondegener
   on the plane (`Compatible.exists_isComparisonSphere`).
 * `IsComparisonSphere.sphereClass a c hu`: the class of `u` in the period group
   `Γ = TauCeti.Floer.SphericalPeriodGroup a c`, in which `u` is counted. It is also the class of `u`
-  relative to the trivial caps at its three poles (`IsComparisonSphere.sphereClass_eq`).
+  relative to the trivial caps at its three poles
+  (`IsComparisonSphere.sphereClass_eq_threePoleSphereClass`).
 * The energy of a comparison sphere is the area of its class minus the integrated curvature of
   `K_R` (`IsComparisonSphere.integral_floerEnergyDensity_eq_area_sub`).
 
@@ -216,7 +217,7 @@ theorem sphereClass_def (hu : h₀.IsComparisonSphere J hJ H R u) :
 
 /-- The class of a comparison sphere is its class relative to the trivial caps of the constant loops
 at its three poles. -/
-theorem sphereClass_eq (hu : h₀.IsComparisonSphere J hJ H R u) :
+theorem sphereClass_eq_threePoleSphereClass (hu : h₀.IsComparisonSphere J hJ H R u) :
     hu.sphereClass a c =
       threePoleSphereClass a c hu.contMDiff_plane.continuous hu.tendsto_cocompact :=
   (threePoleSphereClass_eq_ofSphere a c ⟨u, hu.contMDiff.continuous⟩ _ _ (fun _ ↦ rfl) rfl).symm
@@ -250,8 +251,11 @@ theorem integral_floerEnergyDensity_eq_area_sub (hu : h₀.IsComparisonSphere J 
         (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x Complex.I) z
         (u (equivRealProdCLM.symm z : ℂ)) := by
-  rw [area_sphereClass_eq_integral_eval₂ c hu ha,
-    hu.integral_floerEnergyDensity_eq_integral_eval₂_sub hH hHs]
+  rw [sphereClass_def, SphericalPeriodGroup.area_ofSphere_eq_sphereIntegral c _ ha]
+  have hω := h₀.isNondegenerate
+  exact hω.integral_floerEnergyDensity_cappedComparisonPerturbation_eq_sphereIntegral_sub
+    ((SmoothForm.isClosed_def _).2 hdσ) hH hHs R hu.contMDiff fun z ↦ by
+      rw [ContinuousLinearEquiv.symm_apply_apply]
 
 /-- **The energy of a comparison sphere is the area of its class up to a uniform constant.** For `R
 ≥ 0` and `|H_q| ≤ B_q`, the energy of a comparison sphere differs from the area of its class by at
@@ -266,10 +270,11 @@ theorem abs_integral_floerEnergyDensity_sub_area_le (hu : h₀.IsComparisonSpher
         (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x Complex.I)
         (fun z ↦ u (equivRealProdCLM.symm z : ℂ)) z) -
       PeriodGroup.area _ _ (hu.sphereClass a c)| ≤ 2 * ∑ q, B q := by
-  rw [hu.integral_floerEnergyDensity_eq_area_sub c hH hHs ha, sub_sub_cancel_left, abs_neg]
-  simpa only [setIntegral_univ] using
-    ω.abs_setIntegral_hamiltonianCurvature_cappedComparisonPerturbation_le hH hHs hB hR
-      (fun z ↦ u (equivRealProdCLM.symm z : ℂ)) Set.univ
+  rw [sphereClass_def, SphericalPeriodGroup.area_ofSphere_eq_sphereIntegral c _ ha]
+  have hω := h₀.isNondegenerate
+  exact hω.abs_integral_floerEnergyDensity_cappedComparisonPerturbation_sub_sphereIntegral_le
+    ((SmoothForm.isClosed_def _).2 hdσ) hH hHs hB hR hu.contMDiff fun z ↦ by
+      rw [ContinuousLinearEquiv.symm_apply_apply]
 
 end IsComparisonSphere
 

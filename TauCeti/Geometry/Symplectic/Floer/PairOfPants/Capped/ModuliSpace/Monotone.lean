@@ -68,9 +68,9 @@ first Chern number. -/
 theorem area_sphereClass_eq_mul_chern
     (hu : h₀.IsComparisonSphere J hJ H R u)
     (hτ : ∀ y b, a (hurewiczIntHom M y 1 b) = τ * c (hurewiczIntHom M y 1 b)) :
-    PeriodGroup.area _ _ (hu.sphereClass a c) = τ * PeriodGroup.chern _ _ (hu.sphereClass a c) :=
-  PeriodGroup.area_eq_mul_chern
-    (SphericalPeriodGroup.area_eq_mul_chern_of_forall_hurewiczIntHom hτ) _
+    PeriodGroup.area _ _ (hu.sphereClass a c) = τ * PeriodGroup.chern _ _ (hu.sphereClass a c) := by
+  rw [sphereClass_def]
+  exact SphericalPeriodGroup.area_ofSphere_eq_mul_chern hτ _
 
 variable (hu : h₀.IsComparisonSphere J hJ H R u) (hH : ∀ q, Periodic (H q) 1)
   (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
@@ -112,8 +112,14 @@ every comparison sphere `u` of a parameter `R ≥ 0`, where `|H_q| ≤ B_q`, sin
 nonnegative. -/
 theorem neg_two_mul_sum_le_mul_chern :
     -(2 * ∑ q, B q) ≤ τ * PeriodGroup.chern _ _ (hu.sphereClass a c) := by
-  have h := abs_le.1 (hu.abs_integral_floerEnergyDensity_sub_mul_chern_le hH hHs hB hR ha hτ)
-  linarith [h.2, integral_nonneg_of_ae (μ := volume) (.of_forall hu.floerEnergyDensity_nonneg)]
+  rw [← hu.area_sphereClass_eq_mul_chern hτ, sphereClass_def,
+    SphericalPeriodGroup.area_ofSphere_eq_sphereIntegral c _ (ha _)]
+  have hω := h₀.isNondegenerate
+  exact hω.neg_two_mul_sum_le_sphereIntegral_of_cappedComparisonPerturbation
+    ((SmoothForm.isClosed_def _).2 hdσ) hH hHs hB hR hu.contMDiff
+    (fun z ↦ by rw [ContinuousLinearEquiv.symm_apply_apply])
+    (fun z ↦ h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ R _ _)
+    hu.isComplexLinearMap
 
 end IsComparisonSphere
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capped.ModuliSpace.Compactness
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capped.Area
 import Mathlib.Geometry.Manifold.Metrizable
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capped.ModuliSpace.Monotone
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -134,12 +134,8 @@ theorem exists_subseq_chern_sphereClass_add_sum_le {R : ℕ → ℝ} (hRC : ∀ 
           ∑ z ∈ Z, PeriodGroup.chern _ _ (SphericalPeriodGroup.ofSphere a c (b z)) ≤ d := by
   obtain ⟨φ, d, hφ, hd⟩ := exists_subseq_chern_eq hH hHs ha hτ hτ₀ hC₀ hRC hu hN
   -- The area of a sphere is `τ` times its Chern number.
-  have harea (f : C(OnePoint ℂ, M)) :
-      sphereIntegral ω.val (f ∞) (HomotopyGroup.map f rfl ⟦riemannSphereSquare⟧) =
-        τ * PeriodGroup.chern _ _ (SphericalPeriodGroup.ofSphere a c f) := by
-    rw [← SphericalPeriodGroup.area_ofSphere_eq_sphereIntegral c f (ha _)]
-    exact PeriodGroup.area_eq_mul_chern
-      (SphericalPeriodGroup.area_eq_mul_chern_of_forall_hurewiczIntHom hτ) _
+  have harea (f : C(OnePoint ℂ, M)) :=
+    SphericalPeriodGroup.sphereIntegral_eq_mul_chern_ofSphere f (ha _) hτ
   have hareaS {R : ℝ} {f : OnePoint ℂ → M} (hf : h₀.IsComparisonSphere J hJ H R f) :
       sphereIntegral ω.val (f ∞) (HomotopyGroup.map ⟨f, hf.contMDiff.continuous⟩ rfl
         ⟦riemannSphereSquare⟧) = τ * PeriodGroup.chern _ _ (hf.sphereClass a c) := by

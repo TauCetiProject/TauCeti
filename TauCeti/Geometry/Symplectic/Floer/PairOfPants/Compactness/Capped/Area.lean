@@ -501,7 +501,7 @@ private theorem exists_finset_sum_elim_eq {P : OnePoint ℂ → ℝ → Prop} {Z
       fun h ↦ (h (Finset.mem_insert_self _ _)).elim,
       fun y hy h ↦ hy (Finset.mem_insert_of_mem (Finset.mem_map_of_mem i h))⟩
     rw [Finset.sum_insert hi, hsum, add_comm]
-    rfl
+    simp only [t, OnePoint.elim_infty]
 
 include hσ hJp hJs hH hHs hC hC₀ hRC in
 /-- **Gromov compactness of the comparison family on the sphere, with its areas.** Let `M` be a
