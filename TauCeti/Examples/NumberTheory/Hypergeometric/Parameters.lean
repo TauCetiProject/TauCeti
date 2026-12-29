@@ -45,8 +45,7 @@ theorem half_β : half.β = {0} := by
   simp [half, AddCircle.coe_period]
 
 theorem degree_half : half.degree = 1 := by
-  rw [← Parameters.card_α]
-  rfl
+  rw [← Parameters.card_α, half_α, Multiset.card_singleton]
 
 -- The class `1` of `β` is the class of `0`, displayed as `1` by `rep` and as `0` by `rep0`.
 example : half.β = {0} ∧ rep 0 = 1 ∧ rep0 0 = 0 :=

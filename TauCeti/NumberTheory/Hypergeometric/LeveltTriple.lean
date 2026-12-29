@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Hypergeometric.Dictionary
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 public import TauCeti.RepresentationTheory.OfGL
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.Algebra.Polynomial.RingDivision
 import TauCeti.LinearAlgebra.End.Levelt
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
@@ -120,11 +121,8 @@ theorem roots_qZero : P.qZero.roots = P.β.map expCircle := by
 
 /-- The constant coefficient of `q_∞` is `(-1) ^ d * e(∑ α)`. -/
 theorem coeff_zero_qInf : P.qInf.coeff 0 = (-1) ^ P.degree * expCircle P.α.sum := by
-  have hsum : (P.α.map expCircle).prod = expCircle P.α.sum := by
-    simpa [toMul_multiset_sum, Multiset.map_map, Function.comp_def] using
-      (congrArg Additive.toMul (map_multiset_sum expCircle.toAddMonoidHom P.α)).symm
-  rw [qInf, ← hsum, ← card_α, ← Multiset.card_map expCircle, ← Multiset.prod_X_sub_C_coeff_zero,
-    Multiset.map_map, Function.comp_def]
+  rw [AddChar.map_multiset_sum_eq_prod]
+  simpa [qInf, Multiset.map_map] using Multiset.prod_X_sub_C_coeff_zero (P.α.map expCircle)
 
 /-- The constant coefficient of `q_0` is `(-1) ^ d * e(∑ β)`. -/
 theorem coeff_zero_qZero : P.qZero.coeff 0 = (-1) ^ P.degree * expCircle P.β.sum := by
@@ -147,7 +145,7 @@ theorem isCoprime_qInf_qZero : IsCoprime P.qInf P.qZero := by
     isUnit_iff_ne_zero]
   intro a ha h0
   have hmem : expCircle a ∈ P.β.map expCircle := by
-    rw [← roots_qZero, mem_roots P.monic_qZero.ne_zero]
+    rw [← roots_qZero, mem_roots P.monic_qZero.ne_zero, IsRoot.def]
     exact h0
   exact P.notMem_β_of_mem_α ha ((Multiset.mem_map_of_injective expCircle_injective).1 hmem)
 
@@ -184,13 +182,13 @@ theorem hInf_mul_hOne_mul_hZero : P.hInf * P.hOne * P.hZero = 1 := by
 
 /-- The characteristic polynomial of `h_∞` is `q_∞`. -/
 @[simp]
-theorem charpoly_hInf : P.hInf.val.charpoly = P.qInf := Monic.charpoly_companionGL ..
+theorem charpoly_hInf : P.hInf.val.charpoly = P.qInf := by
+  rw [hInf, Monic.charpoly_companionGL]
 
 /-- The characteristic polynomial of `h_0⁻¹` is `q_0`. -/
 @[simp]
 theorem charpoly_inv_hZero : P.hZero.val⁻¹.charpoly = P.qZero := by
-  rw [← coe_units_inv, hZero, inv_inv]
-  exact Monic.charpoly_companionGL ..
+  rw [← coe_units_inv, hZero, inv_inv, Monic.charpoly_companionGL]
 
 /-- The characteristic polynomial of `h_0` is `∏_{b ∈ β} (X - e(-b))`, the polynomial `q_0` of the
 negated parameter pair. -/
@@ -234,7 +232,7 @@ theorem det_hOne : P.hOne.val.det = expCircle (P.β.sum - P.α.sum) := by
 
 /-- In positive degree `h_1` is a pseudoreflection: `h_1 - 1` has rank one. -/
 theorem rank_hOne_sub_one_eq_one (hd : 0 < P.degree) : (P.hOne.val - 1).rank = 1 := by
-  rw [hOne, hZero, inv_inv]
+  rw [hOne, hInf, hZero, inv_inv]
   exact Monic.rank_inv_companionGL_mul_companionGL_sub_one_eq_one _ _ _ _ _ _ (P.qInf_ne_qZero hd)
 
 /-- In degree zero `h_1 - 1` is the empty matrix, of rank zero. -/
@@ -245,22 +243,29 @@ theorem rank_hOne_sub_one_eq_zero_of_degree_eq_zero (hd : P.degree = 0) :
 
 /-- In every degree `h_1 - 1` has rank at most one. -/
 theorem rank_hOne_sub_one_le_one : (P.hOne.val - 1).rank ≤ 1 := by
-  rw [hOne, hZero, inv_inv]
+  rw [hOne, hInf, hZero, inv_inv]
   exact Monic.rank_inv_companionGL_mul_companionGL_sub_one_le_one ..
+
+/-- The bound `rank_hOne_sub_one_le_one` for the factors of `h_1` in the opposite order, as the
+Levelt theorems for a pair of matrices take it. -/
+private theorem rank_inv_hZero_mul_inv_hInf_sub_one_le_one :
+    ((P.hZero⁻¹ * P.hInf⁻¹ : GL (Fin P.degree) ℂ).val - 1).rank ≤ 1 := by
+  rw [Units.val_mul, rank_mul_sub_one_comm, ← Units.val_mul, ← hOne_def]
+  exact P.rank_hOne_sub_one_le_one
 
 /-! ### Interchanging `α` and `β` -/
 
 /-- Interchanging `α` and `β` replaces `h_∞` by `h_0⁻¹`. -/
 theorem hInf_swap : P.swap.hInf =
     GeneralLinearGroup.reindex ℂ (finCongr P.degree_swap.symm) P.hZero⁻¹ := by
-  rw [hZero, inv_inv, Monic.reindex_companionGL]
+  rw [hInf, hZero, inv_inv, Monic.reindex_companionGL]
   exact Monic.companionGL_congr _ _ _ _ _ _ P.qInf_swap
 
 /-- Interchanging `α` and `β` replaces `h_0` by `h_∞⁻¹`. -/
 theorem hZero_swap : P.swap.hZero =
     GeneralLinearGroup.reindex ℂ (finCongr P.degree_swap.symm) P.hInf⁻¹ := by
-  rw [map_inv, hInf, Monic.reindex_companionGL]
-  exact congrArg _ (Monic.companionGL_congr _ _ _ _ _ _ P.qZero_swap)
+  rw [hZero, hInf, map_inv, Monic.reindex_companionGL, _root_.inv_inj]
+  exact Monic.companionGL_congr _ _ _ _ _ _ P.qZero_swap
 
 /-- Interchanging `α` and `β` replaces `h_1 = h_∞⁻¹ h_0⁻¹` by its inverse `h_0 h_∞`. -/
 theorem hOne_swap : P.swap.hOne =
@@ -277,16 +282,19 @@ theorem hypergeometricGroup_def :
     P.hypergeometricGroup = Subgroup.closure {P.hInf, P.hZero} := (rfl)
 
 @[simp]
-theorem hInf_mem_hypergeometricGroup : P.hInf ∈ P.hypergeometricGroup :=
-  Subgroup.subset_closure (by simp)
+theorem hInf_mem_hypergeometricGroup : P.hInf ∈ P.hypergeometricGroup := by
+  rw [hypergeometricGroup]
+  exact Subgroup.subset_closure (by simp)
 
 @[simp]
-theorem hZero_mem_hypergeometricGroup : P.hZero ∈ P.hypergeometricGroup :=
-  Subgroup.subset_closure (by simp)
+theorem hZero_mem_hypergeometricGroup : P.hZero ∈ P.hypergeometricGroup := by
+  rw [hypergeometricGroup]
+  exact Subgroup.subset_closure (by simp)
 
 @[simp]
-theorem hOne_mem_hypergeometricGroup : P.hOne ∈ P.hypergeometricGroup :=
-  mul_mem (inv_mem P.hInf_mem_hypergeometricGroup) (inv_mem P.hZero_mem_hypergeometricGroup)
+theorem hOne_mem_hypergeometricGroup : P.hOne ∈ P.hypergeometricGroup := by
+  rw [hOne]
+  exact mul_mem (inv_mem P.hInf_mem_hypergeometricGroup) (inv_mem P.hZero_mem_hypergeometricGroup)
 
 /-- The pairs `(α, β)` and `(β, α)` have the same hypergeometric group. -/
 theorem hypergeometricGroup_swap : P.swap.hypergeometricGroup = P.hypergeometricGroup.map
@@ -294,8 +302,10 @@ theorem hypergeometricGroup_swap : P.swap.hypergeometricGroup = P.hypergeometric
   apply le_antisymm
   · rw [hypergeometricGroup_def, Subgroup.closure_le]
     rintro _ (rfl | rfl)
-    · exact ⟨_, inv_mem P.hZero_mem_hypergeometricGroup, P.hInf_swap.symm⟩
-    · exact ⟨_, inv_mem P.hInf_mem_hypergeometricGroup, P.hZero_swap.symm⟩
+    · exact ⟨_, inv_mem P.hZero_mem_hypergeometricGroup, by
+        rw [MulEquiv.coe_toMonoidHom, hInf_swap]⟩
+    · exact ⟨_, inv_mem P.hInf_mem_hypergeometricGroup, by
+        rw [MulEquiv.coe_toMonoidHom, hZero_swap]⟩
   · rw [hypergeometricGroup_def P, MonoidHom.map_closure, Subgroup.closure_le]
     rintro _ ⟨_, rfl | rfl, rfl⟩
     · simpa [hZero_swap] using inv_mem P.swap.hZero_mem_hypergeometricGroup
@@ -308,11 +318,9 @@ theorem isAbsolutelyIrreducible_hypergeometricGroup (hd : 0 < P.degree) :
     (Representation.ofGL P.hypergeometricGroup.subtype).IsAbsolutelyIrreducible := by
   have : Nonempty (Fin P.degree) := ⟨⟨0, hd⟩⟩
   rw [hypergeometricGroup_def, Set.pair_comm]
-  apply
-    isAbsolutelyIrreducible_ofGL_closure_of_isCoprime_charpoly_of_rank_sub_one_le_one
+  exact isAbsolutelyIrreducible_ofGL_closure_of_isCoprime_charpoly_of_rank_sub_one_le_one
     P.hZero P.hInf (by simpa using P.isCoprime_qInf_qZero)
-  rw [Units.val_mul, rank_mul_sub_one_comm, ← Units.val_mul, ← hOne_def]
-  exact P.rank_hOne_sub_one_le_one
+    P.rank_inv_hZero_mul_inv_hInf_sub_one_le_one
 
 /-- **Levelt's theorem** (Beukers–Heckman, Theorem 3.5). Every triple `g_∞ g_1 g_0 = 1` in
 `GL_d(ℂ)` such that `g_∞` has characteristic polynomial `q_∞`, `g_0⁻¹` has characteristic polynomial
@@ -327,10 +335,7 @@ theorem exists_conj_eq (gInf gOne gZero : GL (Fin P.degree) ℂ) (hprod : gInf *
   obtain ⟨c, h0, hI⟩ :=
     GeneralLinearGroup.exists_conj_eq_of_isCoprime_charpoly_of_rank_sub_one_le_one
     P.hZero P.hInf gZero gInf (by simpa using hInf) (by simpa using hZero)
-    (by simpa using P.isCoprime_qInf_qZero)
-    (by
-      rw [Units.val_mul, rank_mul_sub_one_comm, ← Units.val_mul, ← hOne_def]
-      exact P.rank_hOne_sub_one_le_one)
+    (by simpa using P.isCoprime_qInf_qZero) P.rank_inv_hZero_mul_inv_hInf_sub_one_le_one
     (by rw [Units.val_mul, rank_mul_sub_one_comm, ← Units.val_mul, ← hg]; exact hrank)
   refine ⟨c, hI, ?_, h0⟩
   rw [hg, ← h0, ← hI, hOne]
@@ -344,13 +349,13 @@ variable (D : CyclotomicData)
 
 /-- For the parameter pair of a cyclotomic datum, `q_∞ = Φ_A`. -/
 @[simp]
-theorem qInf_toParameters : D.toParameters.qInf = D.phiA ℂ :=
-  D.prod_X_sub_C_expCircle_toParameters_α
+theorem qInf_toParameters : D.toParameters.qInf = D.phiA ℂ := by
+  rw [Parameters.qInf, prod_X_sub_C_expCircle_toParameters_α]
 
 /-- For the parameter pair of a cyclotomic datum, `q_0 = Φ_B`. -/
 @[simp]
-theorem qZero_toParameters : D.toParameters.qZero = D.phiB ℂ :=
-  D.prod_X_sub_C_expCircle_toParameters_β
+theorem qZero_toParameters : D.toParameters.qZero = D.phiB ℂ := by
+  rw [Parameters.qZero, prod_X_sub_C_expCircle_toParameters_β]
 
 /-! ### The integral triple -/
 
@@ -381,13 +386,13 @@ theorem hInfInt_mul_hOneInt_mul_hZeroInt : D.hInfInt * D.hOneInt * D.hZeroInt = 
 
 /-- The characteristic polynomial of the integral `h_∞` is `Φ_A`. -/
 @[simp]
-theorem charpoly_hInfInt : D.hInfInt.val.charpoly = D.phiA ℤ := Monic.charpoly_companionGL ..
+theorem charpoly_hInfInt : D.hInfInt.val.charpoly = D.phiA ℤ := by
+  rw [hInfInt, Monic.charpoly_companionGL]
 
 /-- The characteristic polynomial of the inverse of the integral `h_0` is `Φ_B`. -/
 @[simp]
 theorem charpoly_inv_hZeroInt : D.hZeroInt.val⁻¹.charpoly = D.phiB ℤ := by
-  rw [← coe_units_inv, hZeroInt, inv_inv]
-  exact Monic.charpoly_companionGL ..
+  rw [← coe_units_inv, hZeroInt, inv_inv, Monic.charpoly_companionGL]
 
 /-- The characteristic polynomial of `h_0`, and not only that of `h_0⁻¹`, is `Φ_B`: the product
 `Φ_B` is reciprocal up to the sign `Φ_B(0)`. -/
@@ -424,7 +429,7 @@ theorem det_hOneInt : D.hOneInt.val.det = (-1) ^ (D.multOneA + D.multOneB) := by
 
 /-- In positive degree the integral `h_1 - 1` has rank one. -/
 theorem rank_hOneInt_sub_one_eq_one (hd : 0 < D.degree) : (D.hOneInt.val - 1).rank = 1 := by
-  rw [hOneInt, hZeroInt, inv_inv]
+  rw [hOneInt, hInfInt, hZeroInt, inv_inv]
   exact Monic.rank_inv_companionGL_mul_companionGL_sub_one_eq_one _ _ _ _ _ _ (D.phiA_ne_phiB ℤ hd)
 
 /-- In degree zero the integral `h_1 - 1` is the empty matrix, of rank zero. -/
@@ -435,7 +440,7 @@ theorem rank_hOneInt_sub_one_eq_zero_of_degree_eq_zero (hd : D.degree = 0) :
 
 /-- In every degree the integral `h_1 - 1` has rank at most one. -/
 theorem rank_hOneInt_sub_one_le_one : (D.hOneInt.val - 1).rank ≤ 1 := by
-  rw [hOneInt, hZeroInt, inv_inv]
+  rw [hOneInt, hInfInt, hZeroInt, inv_inv]
   exact Monic.rank_inv_companionGL_mul_companionGL_sub_one_le_one ..
 
 /-- Extending scalars from `ℤ` to `ℂ` takes the integral `h_∞` to that of the parameter pair. -/
@@ -448,8 +453,8 @@ theorem map_hInfInt : GeneralLinearGroup.map (Int.castRingHom ℂ) D.hInfInt =
 theorem map_hZeroInt : GeneralLinearGroup.map (Int.castRingHom ℂ) D.hZeroInt =
     GeneralLinearGroup.reindex ℂ (finCongr D.degree_toParameters) D.toParameters.hZero := by
   rw [hZeroInt, map_inv, Monic.map_companionGL, Parameters.hZero, map_inv,
-    Monic.reindex_companionGL]
-  exact congrArg _ (Monic.companionGL_congr _ _ _ _ _ _ (by simp))
+    Monic.reindex_companionGL, _root_.inv_inj]
+  exact Monic.companionGL_congr _ _ _ _ _ _ (by simp)
 
 /-- Extending scalars from `ℤ` to `ℂ` takes the integral `h_1` to that of the parameter pair. -/
 theorem map_hOneInt : GeneralLinearGroup.map (Int.castRingHom ℂ) D.hOneInt =
@@ -465,16 +470,19 @@ theorem hypergeometricGroupInt_def :
     D.hypergeometricGroupInt = Subgroup.closure {D.hInfInt, D.hZeroInt} := (rfl)
 
 @[simp]
-theorem hInfInt_mem_hypergeometricGroupInt : D.hInfInt ∈ D.hypergeometricGroupInt :=
-  Subgroup.subset_closure (by simp)
+theorem hInfInt_mem_hypergeometricGroupInt : D.hInfInt ∈ D.hypergeometricGroupInt := by
+  rw [hypergeometricGroupInt]
+  exact Subgroup.subset_closure (by simp)
 
 @[simp]
-theorem hZeroInt_mem_hypergeometricGroupInt : D.hZeroInt ∈ D.hypergeometricGroupInt :=
-  Subgroup.subset_closure (by simp)
+theorem hZeroInt_mem_hypergeometricGroupInt : D.hZeroInt ∈ D.hypergeometricGroupInt := by
+  rw [hypergeometricGroupInt]
+  exact Subgroup.subset_closure (by simp)
 
 @[simp]
-theorem hOneInt_mem_hypergeometricGroupInt : D.hOneInt ∈ D.hypergeometricGroupInt :=
-  mul_mem (inv_mem D.hInfInt_mem_hypergeometricGroupInt)
+theorem hOneInt_mem_hypergeometricGroupInt : D.hOneInt ∈ D.hypergeometricGroupInt := by
+  rw [hOneInt]
+  exact mul_mem (inv_mem D.hInfInt_mem_hypergeometricGroupInt)
     (inv_mem D.hZeroInt_mem_hypergeometricGroupInt)
 
 /-- The hypergeometric group of a cyclotomic datum lies in `GL_d(ℤ)`: it is the scalar extension

@@ -120,6 +120,7 @@ theorem rank_inv_companionGL_mul_companionGL_sub_one_le_one (hq : q.Monic) (hqd 
       Matrix (Fin d) (Fin d) R).rank ≤ 1 := by
   rw [Units.val_mul, rank_mul_sub_one_comm, rank_mul_inv_sub_one]
   subst hd
+  rw [coe_companionGL, coe_companionGL, finCongr_refl, reindex_refl_refl]
   exact rank_reindex_companion_sub_companion_le_one hqd
 
 /-- For distinct monic polynomials of the same degree over a domain, `C(p)⁻¹ C(q)` differs from the
@@ -130,6 +131,7 @@ theorem rank_inv_companionGL_mul_companionGL_sub_one_eq_one [IsDomain R] (hq : q
       Matrix (Fin d) (Fin d) R).rank = 1 := by
   rw [Units.val_mul, rank_mul_sub_one_comm, rank_mul_inv_sub_one]
   subst hd
+  rw [coe_companionGL, coe_companionGL, finCongr_refl, reindex_refl_refl]
   exact rank_reindex_companion_sub_companion_eq_one hp hq hqd hne
 
 end Polynomial.Monic
