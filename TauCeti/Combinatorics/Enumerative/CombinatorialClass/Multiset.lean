@@ -43,6 +43,8 @@ multisets of size `0`. The product form is the one the series of unlabelled root
 
 * `TauCeti.CombinatorialClass.FiniteSizes.mset`: `MSET(A)` has finite sizes when `A` has finite
   sizes and no object of size `0`.
+* `TauCeti.CombinatorialClass.count_mset_eq_zero_of_size_eq_zero`: if `A` has an object of size
+  `0`, then every count of `MSET(A)` is `0`.
 * `TauCeti.CombinatorialClass.count_mset`: the number of multisets of size `n` as a sum over the
   partitions of `n`.
 * `TauCeti.CombinatorialClass.hasProd_ogf_mset`: the product form
@@ -120,6 +122,17 @@ private noncomputable def msetSizeEquiv (hA : A.FiniteSizes) (hpos : ∀ a, A.si
 /-- `MSET(A)` has finite sizes when `A` has finite sizes and no object of size `0`. -/
 theorem FiniteSizes.mset (hA : A.FiniteSizes) (h0 : A.count 0 = 0) : A.mset.FiniteSizes :=
   (finiteSizes_iff _).2 fun n => Finite.of_equiv _ (msetSizeEquiv hA (hA.size_ne_zero h0) n).symm
+
+/-- If `A` has an object of size `0`, then every count of `MSET(A)` is `0`: a size occurring in
+`MSET(A)` occurs infinitely often. -/
+theorem count_mset_eq_zero_of_size_eq_zero {a : A.Carrier} (ha : A.size a = 0) (n : ℕ) :
+    A.mset.count n = 0 := by
+  rw [count_def, Nat.card_eq_zero, ← not_nonempty_iff, ← imp_iff_not_or]
+  rintro ⟨(s : Multiset A.Carrier), hs⟩
+  refine .of_injective (fun k : ℕ => (⟨s + Multiset.replicate k a, ?_⟩ :
+    {s : A.mset.Carrier // A.mset.size s = n})) fun k l hkl => ?_
+  · simpa [ha] using hs
+  · simpa using congrArg (fun t => Multiset.card t.val) hkl
 
 /-- The objects of positive size `r` are the fibre of `psize` over `r`. -/
 private theorem natCard_preimage_psize (hpos : ∀ a, A.size a ≠ 0) (r : ℕ+) :
