@@ -36,6 +36,9 @@ The quotient by the submodule of `Λ` is `X ^ (-N) A⟦X⟧^ι ⧸ Λ`
 inclusions `X ^ k Λ ⊆ Λ'` between bounded lattices
 (`TauCeti.ProjectiveLattice.map_shift_pow_boundedTensorEquiv_le_iff`).
 
+If `X ^ (-N) A⟦X⟧^ι ⧸ Λ` has constant rank, the kernel of `Λ` is a point of a Grassmannian of the
+window over `R` (`TauCeti.ProjectiveLattice.boundedGrassmannianPoint`).
+
 No flatness or reducedness is assumed; the test algebras may have nilpotents.
 
 ## References
@@ -49,7 +52,7 @@ noncomputable section
 
 universe u
 
-open scoped LaurentSeries PowerSeries TensorProduct
+open scoped LaurentSeries Module.Grassmannian PowerSeries TensorProduct
 open HahnSeries
 
 namespace TauCeti.LaurentSeries
@@ -322,10 +325,46 @@ theorem rankAtStalk_quotient_boundedTensorEquiv {ι : Type*} [Fintype ι] [Decid
     (Λ : {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (ι → A⸨X⸩) // Λ.IsBounded N}) :
     Module.rankAtStalk (R := A) ((A ⊗[R] HahnModule.latticeQuotient R (ι → R) (-(N : ℤ)) N) ⧸
         (boundedTensorEquiv R A ι N Λ).val) =
-      Module.rankAtStalk (R := A) (RelQuotient (diagonal (fun _ ↦ -(N : ℤ))
-        (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : A⟦X⟧) (S := A⸨X⸩))) Λ.val) := by
+      Module.rankAtStalk (R := A) (RelQuotient (windowLattice A ι N) Λ.val) := by
   dsimp only [RelQuotient]
-  rw [Module.rankAtStalk_eq_of_equiv (quotientBoundedTensorEquiv R A Λ), toSubmodule_diagonal]
+  rw [Module.rankAtStalk_eq_of_equiv (quotientBoundedTensorEquiv R A Λ), toSubmodule_windowLattice]
+
+section GrassmannianPoint
+
+variable {A} {ι : Type*} [Fintype ι] [DecidableEq ι] {r : ℕ}
+
+variable (R) in
+/-- **The Grassmannian point of a bounded lattice.** A lattice `Λ` bounded by `N` for which
+`X ^ (-N) A⟦X⟧^ι ⧸ Λ` has constant rank `r` over `A` defines a point over `A` of the Grassmannian of
+quotients of rank `r` of the window `X ^ (-N) R⟦X⟧^ι ⧸ X ^ N R⟦X⟧^ι`, namely the kernel of `Λ`. -/
+def boundedGrassmannianPoint
+    (Λ : {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (ι → A⸨X⸩) // Λ.IsBounded N})
+    (h : ∀ 𝔭, Module.rankAtStalk (R := A) (RelQuotient (windowLattice A ι N) Λ.val) 𝔭 = r) :
+    G(r, A ⊗[R] HahnModule.latticeQuotient R (ι → R) (-(N : ℤ)) N; A) where
+  toSubmodule := (boundedTensorEquiv R A ι N Λ).val
+  finite_quotient := (boundedTensorEquiv R A ι N Λ).property.1
+  projective_quotient := (boundedTensorEquiv R A ι N Λ).property.2.1
+  rankAtStalk_eq 𝔭 := (congrFun (rankAtStalk_quotient_boundedTensorEquiv A Λ) 𝔭).trans (h 𝔭)
+
+/-- The submodule of the Grassmannian point of a bounded lattice is the kernel of the lattice. -/
+@[simp]
+theorem toSubmodule_boundedGrassmannianPoint
+    (Λ : {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (ι → A⸨X⸩) // Λ.IsBounded N})
+    (h : ∀ 𝔭, Module.rankAtStalk (R := A) (RelQuotient (windowLattice A ι N) Λ.val) 𝔭 = r) :
+    (boundedGrassmannianPoint R Λ h).toSubmodule = (boundedTensorEquiv R A ι N Λ).val :=
+  (rfl)
+
+/-- A bounded lattice is determined by its Grassmannian point. -/
+@[simp]
+theorem boundedGrassmannianPoint_inj
+    {Λ Λ' : {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (ι → A⸨X⸩) // Λ.IsBounded N}}
+    {h : ∀ 𝔭, Module.rankAtStalk (R := A) (RelQuotient (windowLattice A ι N) Λ.val) 𝔭 = r}
+    {h' : ∀ 𝔭, Module.rankAtStalk (R := A) (RelQuotient (windowLattice A ι N) Λ'.val) 𝔭 = r} :
+    boundedGrassmannianPoint R Λ h = boundedGrassmannianPoint R Λ' h' ↔ Λ = Λ' := by
+  rw [Module.Grassmannian.ext_iff, toSubmodule_boundedGrassmannianPoint,
+    toSubmodule_boundedGrassmannianPoint, Subtype.val_inj, EmbeddingLike.apply_eq_iff_eq]
+
+end GrassmannianPoint
 
 /-- **Multiplication by `X ^ k` on kernels.** The scalar extension of the `k`-th power of the
 truncated shift carries the kernel of `Λ` into the kernel of `Λ'` exactly when `X ^ k Λ ⊆ Λ'`. For

@@ -9,8 +9,8 @@ public import Mathlib.CategoryTheory.Subfunctor.Image
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Schubert.Basic
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Demazure
 
-import TauCeti.RingTheory.Ideal.TensorProduct
-import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.PowerSeries.FaithfullyFlat
+import TauCeti.RingTheory.PowerSeries.Ideal
 
 /-!
 # The Demazure resolution of the bounded pieces of the loop Grassmannian of `GL_n`
@@ -78,21 +78,6 @@ attribute [local instance] ProjectiveLattice.instAlgebraPowerSeries
   ProjectiveLattice.instIsScalarTowerPowerSeriesLaurentSeries
   ProjectiveLattice.instIsLocalizationPowerSeriesAlgebraMapSubmonoidPowersXLaurentSeries
 
-private theorem map_span_X {A B : CommAlgCat.{u} R} (f : A ⟶ B) :
-    letI := f.hom.toRingHom.toAlgebra
-    (Ideal.span {(PowerSeries.X : A⟦X⟧)}).map (algebraMap A⟦X⟧ B⟦X⟧) =
-      Ideal.span {(PowerSeries.X : B⟦X⟧)} := by
-  let := f.hom.toRingHom.toAlgebra
-  rw [Ideal.map_span, Set.image_singleton, PowerSeries.algebraMap_X (A := A) (S := B)]
-
-private theorem span_X_subtype_lTensor_injective {A B : CommAlgCat.{u} R} (f : A ⟶ B) :
-    letI := f.hom.toRingHom.toAlgebra
-    Function.Injective ((Ideal.span {(PowerSeries.X : A⟦X⟧)}).subtype.lTensor B⟦X⟧) := by
-  let := f.hom.toRingHom.toAlgebra
-  exact Ideal.span_singleton_subtype_lTensor_injective <| by
-    rw [PowerSeries.algebraMap_X (A := A) (S := B)]
-    exact PowerSeries.X_mem_nonZeroDivisors B
-
 /-- Base change of a lattice chain of type `μ` along a morphism of coefficient algebras. -/
 noncomputable def demazureMap {A B : CommAlgCat.{u} R} (f : A ⟶ B)
     (x : DemazureSublattice (Ideal.span {(PowerSeries.X : A⟦X⟧)}) μ
@@ -100,7 +85,9 @@ noncomputable def demazureMap {A B : CommAlgCat.{u} R} (f : A ⟶ B)
     DemazureSublattice (Ideal.span {(PowerSeries.X : B⟦X⟧)}) μ (standard B⟦X⟧ B⸨X⸩ (Fin n)) :=
   letI := f.hom.toRingHom.toAlgebra
   x.baseChange (Submonoid.powers (PowerSeries.X : A⟦X⟧))
-    (.finitePow (Fin n) (.linearMap A⸨X⸩ B⸨X⸩)) (map_span_X f) (span_X_subtype_lTensor_injective f)
+    (.finitePow (Fin n) (.linearMap A⸨X⸩ B⸨X⸩))
+    (PowerSeries.map_algebraMap_span_X (R := A) (S := B))
+    (PowerSeries.span_X_subtype_lTensor_injective (R := A) (S := B))
     (baseChange_standard _ (Fin n))
 
 variable {A B : CommAlgCat.{u} R} (f : A ⟶ B)
@@ -122,8 +109,10 @@ theorem demazureMap_eq_baseChange :
 @[simp]
 theorem lattice_demazureMap : (demazureMap f x).lattice = latticeMap n f x.lattice := by
   let := f.hom.toRingHom.toAlgebra
-  rw [latticeMap_eq_baseChange, demazureMap_eq_baseChange f x (map_span_X f)
-    (span_X_subtype_lTensor_injective f), DemazureSublattice.lattice_baseChange]
+  rw [latticeMap_eq_baseChange,
+    demazureMap_eq_baseChange f x (PowerSeries.map_algebraMap_span_X (R := A) (S := B))
+      (PowerSeries.span_X_subtype_lTensor_injective (R := A) (S := B)),
+    DemazureSublattice.lattice_baseChange]
 
 /-- The members of the chain of a base change are the base changes of the members of the chain. -/
 @[simp]
@@ -133,7 +122,8 @@ theorem stepLattice_demazureMap (i : ℕ) :
   let := f.hom.toRingHom.toAlgebra
   rw [latticeMap_eq_baseChange, ← toSubmodule_inj, toSubmodule_baseChange, ← coe_toSubmodule,
     DemazureSublattice.toSubmodule_stepLattice, DemazureSublattice.toSubmodule_stepLattice,
-    demazureMap_eq_baseChange f x (map_span_X f) (span_X_subtype_lTensor_injective f),
+    demazureMap_eq_baseChange f x (PowerSeries.map_algebraMap_span_X (R := A) (S := B))
+      (PowerSeries.span_X_subtype_lTensor_injective (R := A) (S := B)),
     DemazureSublattice.step_baseChange]
 
 /-- Base change of chains along the identity is the identity. -/

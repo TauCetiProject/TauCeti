@@ -9,12 +9,10 @@ public import TauCeti.Algebra.Module.ProjectiveLattice.Quotient
 public import TauCeti.RingTheory.Filtration.Demazure
 import TauCeti.Algebra.Module.ProjectiveLattice.Descent
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
-import TauCeti.Algebra.Regular.SMul
 import TauCeti.LinearAlgebra.Quotient.Subquotient
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.Filtration.Demazure.BaseChange
 import TauCeti.RingTheory.Ideal.Maps
-import TauCeti.RingTheory.Ideal.TensorProduct
 
 /-!
 # Lattices with a Demazure filtration of the quotient
@@ -490,20 +488,6 @@ theorem existsUnique_lattice_eq (h : Λ ≤ Λ₀) (F : I.DemazureFiltration μ 
 
 end Fiber
 
-private theorem natCast_mem_nonZeroDivisors {B' : Type*} [CommRing B'] {n : ℕ}
-    [FaithfulSMul B' (Localization.Away (n : B'))] : (n : B') ∈ nonZeroDivisors B' :=
-  (isSMulRegular_iff_mem_nonZeroDivisors _).1
-    (IsLocalization.Away.isSMulRegular_of_faithfulSMul _ (Localization.Away (n : B')))
-
-/-- If `n` is a nonzerodivisor of `B'`, stated as faithfulness of `B'[1/n]`, then
-`B' ⊗[B] (n) → B' ⊗[B] B` is injective. -/
-private theorem span_natCast_subtype_lTensor_injective {B' : Type*} [CommRing B'] [Algebra B B']
-    {n : ℕ} [FaithfulSMul B' (Localization.Away (n : B'))] :
-    Function.Injective ((Ideal.span {(n : B)}).subtype.lTensor B') :=
-  Ideal.span_singleton_subtype_lTensor_injective <| by
-    rw [map_natCast]
-    exact natCast_mem_nonZeroDivisors
-
 /-- **The steps embed after base change.** Let `B'` be a `B`-algebra in which `n` is a
 nonzerodivisor, stated as faithfulness of `B'[1/n]`. For a lattice `Λ` with a Demazure filtration
 `N` of `Λ₀ ⧸ Λ` for `(n)`, the map `B' ⊗[B] N i → B' ⊗[B] (Λ₀ ⧸ Λ)` is injective. -/
@@ -511,7 +495,7 @@ theorem lTensor_subtype_filtration_N_injective {B' : Type*} [CommRing B'] [Algeb
     [FaithfulSMul B' (Localization.Away (n : B'))]
     (x : DemazureSublattice (Ideal.span {(n : B)}) μ Λ₀) (i : ℕ) :
     Function.Injective ((x.filtration.N i).subtype.lTensor B') :=
-  x.filtration.lTensor_subtype_N_injective span_natCast_subtype_lTensor_injective i
+  x.filtration.lTensor_subtype_N_injective Ideal.span_natCast_subtype_lTensor_injective i
 
 section BaseChange
 
@@ -634,7 +618,7 @@ noncomputable def awayNatCastBaseChange (f : B →+* B') (h : Λ₀.awayNatCastB
   haveI := Localization.isScalarTower_awayNatCastMap n f
   haveI := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
   x.baseChange (Submonoid.powers (n : B)) (.finitePow κ (.linearMap _ _))
-    (Ideal.map_span_natCast _ n) span_natCast_subtype_lTensor_injective
+    (Ideal.map_span_natCast _ n) Ideal.span_natCast_subtype_lTensor_injective
     ((ProjectiveLattice.awayNatCastBaseChange_eq_baseChange f Λ₀).symm.trans h)
 
 variable (f : B →+* B') (h : Λ₀.awayNatCastBaseChange f = Λ₀')
@@ -664,7 +648,7 @@ theorem lattice_awayNatCastBaseChange :
   have := Localization.isScalarTower_awayNatCastMap n f
   have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
   rw [ProjectiveLattice.awayNatCastBaseChange_eq_baseChange, x.awayNatCastBaseChange_eq_baseChange f
-    h (Ideal.map_span_natCast _ n) span_natCast_subtype_lTensor_injective
+    h (Ideal.map_span_natCast _ n) Ideal.span_natCast_subtype_lTensor_injective
     ((ProjectiveLattice.awayNatCastBaseChange_eq_baseChange f Λ₀).symm.trans h), lattice_baseChange]
 
 /-- **The quotient of a base change.** Let `x'` be the base change of `x`, with lattice `Λ'`. The
@@ -677,7 +661,7 @@ noncomputable def quotientAwayNatCastBaseChangeEquiv :
   haveI := Localization.isScalarTower_awayNatCastMap n f
   haveI := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
   x.quotientBaseChangeEquiv (Submonoid.powers (n : B)) (.finitePow κ (.linearMap _ _))
-    (Ideal.map_span_natCast _ n) span_natCast_subtype_lTensor_injective
+    (Ideal.map_span_natCast _ n) Ideal.span_natCast_subtype_lTensor_injective
     ((ProjectiveLattice.awayNatCastBaseChange_eq_baseChange f Λ₀).symm.trans h)
     ((x.awayNatCastBaseChange_eq_baseChange f h _ _ _).symm.trans hx)
 
@@ -694,7 +678,7 @@ theorem quotientAwayNatCastBaseChangeEquiv_tmul_mk (b : B') (v : Λ₀.toSubmodu
   have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
   rw [quotientAwayNatCastBaseChangeEquiv, quotientBaseChangeEquiv_tmul_mk]
   exact congrArg _ (Subtype.ext (congrArg (b • ·)
-    (congrFun (Localization.coe_compLeft_linearMap_awayNatCastMap n f κ) v)))
+    (congrFun (RingHom.coe_compLeft_linearMap (Localization.awayNatCastMap n f) κ) v)))
 
 /-- The steps of the filtration of a base change are the base changes of the steps. -/
 theorem map_quotientAwayNatCastBaseChangeEquiv_baseChange_N (i : ℕ) :
@@ -717,9 +701,9 @@ theorem step_awayNatCastBaseChange (i : ℕ) : (x.awayNatCastBaseChange f h).ste
   have := Localization.isScalarTower_awayNatCastMap n f
   have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
   rw [x.awayNatCastBaseChange_eq_baseChange f h (Ideal.map_span_natCast _ n)
-      span_natCast_subtype_lTensor_injective
+      Ideal.span_natCast_subtype_lTensor_injective
       ((ProjectiveLattice.awayNatCastBaseChange_eq_baseChange f Λ₀).symm.trans h),
-    step_baseChange, Localization.coe_compLeft_linearMap_awayNatCastMap]
+    step_baseChange, RingHom.coe_compLeft_linearMap]
 
 /-- Base change along the identity is the identity. -/
 @[simp]
@@ -747,7 +731,8 @@ theorem awayNatCastBaseChange_injective [FaithfulSMul B (Localization.Away (n : 
     (hf : ∀ b : B, (n : B') ∣ f b → (n : B) ∣ b) :
     Function.Injective (awayNatCastBaseChange (μ := μ) f h) := by
   intro x y hxy
-  have hreg : (n : B) ∈ nonZeroDivisors B := natCast_mem_nonZeroDivisors
+  have hreg : (n : B) ∈ nonZeroDivisors B :=
+    ((IsLocalization.Away.faithfulSMul_iff_isRegular _ _).1 ‹_›).mem_nonZeroDivisors
   have hstep (z : DemazureSublattice (Ideal.span {(n : B)}) μ Λ₀) (i : ℕ) :
       ((z.stepLattice hreg i).awayNatCastBaseChange f).toSubmodule =
         (z.awayNatCastBaseChange f h).step i := by

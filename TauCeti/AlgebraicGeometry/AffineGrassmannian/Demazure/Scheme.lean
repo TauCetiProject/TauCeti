@@ -79,31 +79,6 @@ section Family
 
 variable {A : Type u} [CommRing A]
 
-variable (n N A) in
-/-- The lattice `X ^ (-N) A⟦X⟧ⁿ`. -/
-private noncomputable abbrev windowLattice : ProjectiveLattice A⟦X⟧ A⸨X⸩ (Fin n → A⸨X⸩) :=
-  diagonal (fun _ ↦ -(N : ℤ)) (IsLocalization.Away.algebraMap_isUnit PowerSeries.X)
-
-private theorem toSubmodule_windowLattice :
-    (windowLattice n N A).toSubmodule = LaurentSeries.piLattice A (Fin n) (-(N : ℤ)) :=
-  toSubmodule_diagonal _ _
-
-private theorem isBounded_windowLattice : (windowLattice n N A).IsBounded N := by
-  rw [isBounded_iff, toSubmodule_windowLattice]
-  exact ⟨LaurentSeries.piLattice_antitone (by omega), le_rfl⟩
-
-/-- The rank of `X ^ (-N) A⟦X⟧ⁿ ⧸ A⟦X⟧ⁿ`. -/
-private theorem rankAtStalk_relQuotient_windowLattice_standard (𝔭 : PrimeSpectrum A) :
-    Module.rankAtStalk (R := A)
-      (RelQuotient (windowLattice n N A) (standard A⟦X⟧ A⸨X⸩ (Fin n))) 𝔭 = N * n := by
-  rw [← diagonal_zero (IsLocalization.Away.algebraMap_isUnit PowerSeries.X)]
-  exact (rankAtStalk_relQuotient_diagonal_const (-(N : ℤ)) 0 𝔭).trans (by simp)
-
-private theorem standard_le_windowLattice :
-    standard A⟦X⟧ A⸨X⸩ (Fin n) ≤ windowLattice n N A := by
-  rw [← diagonal_zero (IsLocalization.Away.algebraMap_isUnit PowerSeries.X)]
-  exact diagonal_antitone _ fun _ ↦ by simp
-
 variable (N μ) in
 /-- The ranks of the quotients of `X ^ (-N) A⟦X⟧ⁿ` by the lattices of a family. -/
 private def familyRank : Fin (N + 2) → ℕ :=
@@ -114,13 +89,15 @@ private noncomputable def latticeFamily (hμ : ∀ j, μ j ≤ N)
     (x : DemazureSublattice (Ideal.span {(PowerSeries.X : A⟦X⟧)}) μ
       (standard A⟦X⟧ A⸨X⸩ (Fin n))) :
     Fin (N + 2) → {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (Fin n → A⸨X⸩) // Λ.IsBounded N} :=
-  Fin.cons ⟨windowLattice n N A, isBounded_windowLattice⟩ fun i ↦
-    ⟨x.stepLattice (PowerSeries.X_mem_nonZeroDivisors A) i, x.isBounded_stepLattice hμ i⟩
+  Fin.cons ⟨windowLattice A (Fin n) N, isBounded_windowLattice⟩ fun i ↦
+    ⟨x.stepLattice (PowerSeries.X_mem_nonZeroDivisors A) i,
+      x.isBounded_stepLattice i fun j ↦ (min_le_right _ _).trans (hμ j)⟩
 
 private theorem rankAtStalk_latticeFamily (hμ : ∀ j, μ j ≤ N)
     (x : DemazureSublattice (Ideal.span {(PowerSeries.X : A⟦X⟧)}) μ
       (standard A⟦X⟧ A⸨X⸩ (Fin n))) (i : Fin (N + 2)) (𝔭 : PrimeSpectrum A) :
-    Module.rankAtStalk (R := A) (RelQuotient (windowLattice n N A) (latticeFamily hμ x i).val) 𝔭 =
+    Module.rankAtStalk (R := A)
+        (RelQuotient (windowLattice A (Fin n) N) (latticeFamily hμ x i).val) 𝔭 =
       familyRank N μ i := by
   cases i using Fin.cases with
   | zero => exact congrFun ((rankAtStalk_relQuotient_eq_zero_iff le_rfl).2 rfl) 𝔭
@@ -130,7 +107,8 @@ private theorem rankAtStalk_latticeFamily (hμ : ∀ j, μ j ≤ N)
       toSubmodule_le_toSubmodule.1 ((x.toSubmodule_stepLattice _ i).trans_le (x.step_le i))
     refine (congrFun (rankAtStalk_relQuotient_eq_add standard_le_windowLattice hle) 𝔭).trans ?_
     rw [Pi.add_apply, x.rankAtStalk_relQuotient_stepLattice,
-      rankAtStalk_relQuotient_windowLattice_standard, add_comm, familyRank, Fin.cons_succ]
+      rankAtStalk_relQuotient_windowLattice_standard, Fintype.card_fin, add_comm, familyRank,
+      Fin.cons_succ]
 
 /-- The transitions of a chain, `X ^ N`, `1` and `X`, impose `X ^ N (X ^ (-N) A⟦X⟧ⁿ) ⊆ L 0`,
 `L (i + 1) ⊆ L i` and `X L i ⊆ L (i + 1)` on a family `X ^ (-N) A⟦X⟧ⁿ, L 0, …, L N`. The indices of
@@ -181,18 +159,17 @@ private theorem exists_latticeFamily_eq (hμ : ∀ j, μ j ≤ N)
     (Λ : Fin (N + 2) → {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (Fin n → A⸨X⸩) // Λ.IsBounded N})
     (hT : ∀ a, ∀ v ∈ (Λ (transitionSource N a)).val,
       (PowerSeries.X ^ transitionExponent N a : A⟦X⟧) • v ∈ (Λ (transitionTarget N a)).val)
-    (hrank : ∀ i 𝔭, Module.rankAtStalk (R := A) (RelQuotient (windowLattice n N A) (Λ i).val) 𝔭 =
-      familyRank N μ i) :
+    (hrank : ∀ i 𝔭, Module.rankAtStalk (R := A)
+      (RelQuotient (windowLattice A (Fin n) N) (Λ i).val) 𝔭 = familyRank N μ i) :
     ∃ x : DemazureSublattice (Ideal.span {(PowerSeries.X : A⟦X⟧)}) μ (standard A⟦X⟧ A⸨X⸩ (Fin n)),
       latticeFamily hμ x = Λ := by
-  have hwindow (i : Fin (N + 2)) : (Λ i).val ≤ windowLattice n N A := by
-    rw [← toSubmodule_le_toSubmodule, toSubmodule_windowLattice]
-    exact (isBounded_iff.1 (Λ i).property).2
-  have h₀ : (Λ 0).val = windowLattice n N A :=
+  have hwindow (i : Fin (N + 2)) : (Λ i).val ≤ windowLattice A (Fin n) N :=
+    (Λ i).property.le_windowLattice
+  have h₀ : (Λ 0).val = windowLattice A (Fin n) N :=
     ((rankAtStalk_relQuotient_eq_zero_iff (hwindow 0)).1 (funext (hrank 0))).symm
   let L (i : ℕ) := (Λ (Fin.clamp i N).succ).val
   have hLrank (i : ℕ) (𝔭 : PrimeSpectrum A) : Module.rankAtStalk (R := A)
-      (RelQuotient (windowLattice n N A) (L i)) 𝔭 = N * n + ∑ j, min i (μ j) := by
+      (RelQuotient (windowLattice A (Fin n) N) (L i)) 𝔭 = N * n + ∑ j, min i (μ j) := by
     rw [hrank, familyRank, Fin.cons_succ]
     simp only [Fin.clamp, min_assoc, min_eq_right (hμ _)]
   have hL (i : ℕ) : L (i + 1) ≤ L i := fun v hv ↦ by
@@ -214,7 +191,8 @@ private theorem exists_latticeFamily_eq (hμ : ∀ j, μ j ≤ N)
       (RelQuotient (standard A⟦X⟧ A⸨X⸩ (Fin n)) (L i)) 𝔭 = ∑ j, min i (μ j) := by
     have := congrFun (rankAtStalk_relQuotient_eq_add (standard_le_windowLattice (N := N))
       (hstd ▸ antitone_nat_of_succ_le hL i.zero_le : L i ≤ standard A⟦X⟧ A⸨X⸩ (Fin n))) 𝔭
-    rw [Pi.add_apply, hLrank, rankAtStalk_relQuotient_windowLattice_standard, add_comm] at this
+    rw [Pi.add_apply, hLrank, rankAtStalk_relQuotient_windowLattice_standard, Fintype.card_fin,
+      add_comm] at this
     exact (Nat.add_right_cancel this).symm
   refine ⟨DemazureSublattice.ofLattices L hstd hL hX hcolength,
     funext fun i ↦ Subtype.ext ?_⟩
@@ -226,18 +204,6 @@ private theorem exists_latticeFamily_eq (hμ : ∀ j, μ j ≤ N)
     rw [Fin.clamp_val_self]
 
 variable [Algebra R A]
-
-variable (R) in
-/-- The point of a Grassmannian of the window `X ^ (-N) R⟦X⟧ⁿ ⧸ X ^ N R⟦X⟧ⁿ` given by a bounded
-lattice of constant colength in `X ^ (-N) A⟦X⟧ⁿ`. -/
-private noncomputable def latticePoint {r : ℕ}
-    (Λ : {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (Fin n → A⸨X⸩) // Λ.IsBounded N})
-    (h : ∀ 𝔭, Module.rankAtStalk (R := A) (RelQuotient (windowLattice n N A) Λ.val) 𝔭 = r) :
-    G(r, A ⊗[R] latticeQuotient R (Fin n → R) (-(N : ℤ)) N; A) where
-  toSubmodule := (boundedTensorEquiv R A (Fin n) N Λ).val
-  finite_quotient := (boundedTensorEquiv R A (Fin n) N Λ).property.1
-  projective_quotient := (boundedTensorEquiv R A (Fin n) N Λ).property.2.1
-  rankAtStalk_eq 𝔭 := (congrFun (rankAtStalk_quotient_boundedTensorEquiv A Λ) 𝔭).trans (h 𝔭)
 
 variable (R n N μ) in
 /-- The scheme of families `X ^ (-N) A⟦X⟧ⁿ, L 0, …, L N`. -/
@@ -255,16 +221,17 @@ private noncomputable def pointFamily (hμ : ∀ j, μ j ≤ N)
       ∀ a, (P (transitionSource N a)).toSubmodule.map
           ((latticeQuotientShift R (Fin n → R) (-(N : ℤ)) N ^ transitionExponent N a).baseChange
             A) ≤ (P (transitionTarget N a)).toSubmodule} :=
-  ⟨fun i ↦ latticePoint R (latticeFamily hμ x i) (rankAtStalk_latticeFamily hμ x i),
-    fun a ↦ (map_shift_pow_boundedTensorEquiv_le_iff A _).2 (latticeFamily_transition hμ x a)⟩
+  ⟨fun i ↦ boundedGrassmannianPoint R (latticeFamily hμ x i) (rankAtStalk_latticeFamily hμ x i),
+    fun a ↦ by
+      simpa only [toSubmodule_boundedGrassmannianPoint] using
+        (map_shift_pow_boundedTensorEquiv_le_iff A _).2 (latticeFamily_transition hμ x a)⟩
 
 private theorem pointFamily_injective (hμ : ∀ j, μ j ≤ N) :
     Function.Injective (pointFamily (A := A) (n := n) R hμ) := by
   intro x y h
   refine DemazureSublattice.ext_stepLattice (PowerSeries.X_mem_nonZeroDivisors A) fun i ↦ ?_
   rw [← coe_latticeFamily_clamp hμ, ← coe_latticeFamily_clamp hμ]
-  exact congrArg Subtype.val ((boundedTensorEquiv R A (Fin n) N).injective (Subtype.ext
-    (congrArg Module.Grassmannian.toSubmodule (congrFun (congrArg Subtype.val h) _))))
+  exact congrArg Subtype.val (boundedGrassmannianPoint_inj.1 (congrFun (congrArg Subtype.val h) _))
 
 /-- The members of a compatible family of points of Grassmannians are stable under the truncated
 multiplication by `X`, since `X L i ⊆ L (i + 1) ⊆ L i`. -/
@@ -301,7 +268,7 @@ private theorem pointFamily_surjective (hμ : ∀ j, μ j ≤ N) :
     fun i 𝔭 ↦ by
       rw [← rankAtStalk_quotient_boundedTensorEquiv (R := R), hΛ, (P.val i).rankAtStalk_eq]
   refine ⟨x, Subtype.ext (funext fun i ↦ Module.Grassmannian.ext ?_)⟩
-  exact (congrArg (fun Λ ↦ (boundedTensorEquiv R A (Fin n) N Λ).val) (congrFun hx i)).trans (hΛ i)
+  rw [pointFamily, toSubmodule_boundedGrassmannianPoint, hx, hΛ]
 
 variable (R) in
 /-- The chains of type `μ` over `A` are the points of the scheme of families, for a bound `N` of the
@@ -318,7 +285,8 @@ private theorem familySchemeEquiv_comp_π (hμ : ∀ j, μ j ≤ N)
     (x : DemazureSublattice (Ideal.span {(PowerSeries.X : A⟦X⟧)}) μ
       (standard A⟦X⟧ A⸨X⸩ (Fin n))) (i : Fin (N + 2)) :
     (familySchemeEquiv R hμ x).val ≫ transitionSchemeπ R _ _ _ _ _ i =
-      toSchemeHom (latticePoint R (latticeFamily hμ x i) (rankAtStalk_latticeFamily hμ x i)) := by
+      toSchemeHom (boundedGrassmannianPoint R (latticeFamily hμ x i)
+        (rankAtStalk_latticeFamily hμ x i)) := by
   rw [familySchemeEquiv, Equiv.trans_apply, Equiv.trans_apply,
     SchemePointTopology.overHomEquiv_apply_val]
   exact transitionSchemeHomEquiv_symm_apply_π (pointFamily R hμ x) i
@@ -337,26 +305,13 @@ attribute [local instance] ProjectiveLattice.instAlgebraPowerSeries
 private theorem latticeFamily_demazureMap (hμ : ∀ j, μ j ≤ N)
     (x : DemazureSublattice (Ideal.span {(PowerSeries.X : A⟦X⟧)}) μ
       (standard A⟦X⟧ A⸨X⸩ (Fin n))) (i : Fin (N + 2)) :
-    (latticeFamily hμ (demazureMap f x) i).val = latticeMap n f (latticeFamily hμ x i).val := by
+    latticeFamily hμ (demazureMap f x) i =
+      ⟨latticeMap n f (latticeFamily hμ x i).val,
+        isBounded_latticeMap n f (latticeFamily hμ x i).property⟩ := by
+  refine Subtype.ext ?_
   cases i using Fin.cases with
-  | zero => exact (latticeMap_diagonal n f _).symm
+  | zero => exact (latticeMap_windowLattice n f N).symm
   | succ i => exact stepLattice_demazureMap f x i
-
-/-- The Grassmannian point of a base change is the base change of the Grassmannian point. -/
-private theorem latticePoint_latticeMap {r : ℕ}
-    (Λ : {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (Fin n → A⸨X⸩) // Λ.IsBounded N})
-    (Λ' : {Λ : ProjectiveLattice B⟦X⟧ B⸨X⸩ (Fin n → B⸨X⸩) // Λ.IsBounded N})
-    (hΛ : Λ'.val = latticeMap n f Λ.val)
-    (h : ∀ 𝔭, Module.rankAtStalk (R := A) (RelQuotient (windowLattice n N A) Λ.val) 𝔭 = r)
-    (h' : ∀ 𝔭, Module.rankAtStalk (R := B) (RelQuotient (windowLattice n N B) Λ'.val) 𝔭 = r) :
-    latticePoint R Λ' h' = map f.hom (latticePoint R Λ h) := by
-  let := f.hom.toRingHom.toAlgebra
-  have : IsScalarTower R A B := IsScalarTower.of_algHom f.hom
-  obtain rfl : Λ' = ⟨Λ.val.baseChange B⟦X⟧ (Submonoid.powers (PowerSeries.X : A⟦X⟧))
-      (.finitePow (Fin n) (.linearMap A⸨X⸩ B⸨X⸩)), Λ.property.baseChange⟩ :=
-    Subtype.ext (hΛ.trans (latticeMap_eq_baseChange n f Λ.val))
-  exact Module.Grassmannian.ext ((boundedTensorEquiv_baseChange A Λ).trans
-    (map_toSubmodule f.hom (latticePoint R Λ h)).symm)
 
 private theorem familySchemeEquiv_demazureMap (hμ : ∀ j, μ j ≤ N)
     (x : DemazureSublattice (Ideal.span {(PowerSeries.X : A⟦X⟧)}) μ
@@ -367,9 +322,10 @@ private theorem familySchemeEquiv_demazureMap (hμ : ∀ j, μ j ≤ N)
   · rw [(familySchemeEquiv R hμ (demazureMap f x)).property, Category.assoc,
       (familySchemeEquiv R hμ x).property, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
     exact congrArg (fun g ↦ Spec.map (CommRingCat.ofHom g)) f.hom.comp_algebraMap.symm
-  · rw [Category.assoc, familySchemeEquiv_comp_π, familySchemeEquiv_comp_π,
-      latticePoint_latticeMap f _ _ (latticeFamily_demazureMap f hμ x i)]
-    exact toSchemeHom_map _ _
+  · rw [Category.assoc, familySchemeEquiv_comp_π, familySchemeEquiv_comp_π]
+    simp only [latticeFamily_demazureMap]
+    exact (congrArg toSchemeHom (boundedGrassmannianPoint_latticeMap n f (latticeFamily hμ x i)
+      (rankAtStalk_latticeFamily hμ x i))).trans (toSchemeHom_map _ _)
 
 end BaseChange
 

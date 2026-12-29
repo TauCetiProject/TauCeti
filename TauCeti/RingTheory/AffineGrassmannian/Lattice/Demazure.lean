@@ -35,7 +35,8 @@ both directions of this description.
 * `TauCeti.ProjectiveLattice.DemazureSublattice.rankAtStalk_relQuotient_stepLattice`: the quotient
   of `Λ₀` by the `i`-th lattice of the chain of a point has rank `∑ j, min i (μ j)`.
 * `TauCeti.ProjectiveLattice.DemazureSublattice.isBounded_stepLattice`: for the standard lattice
-  `Λ₀` and `μ j ≤ N`, the lattices of the chain lie between `X ^ N R⟦X⟧^ι` and `X ^ (-N) R⟦X⟧^ι`.
+  `Λ₀`, the `i`-th lattice of the chain lies between `X ^ N R⟦X⟧^ι` and `X ^ (-N) R⟦X⟧^ι` if
+  `min i (μ j) ≤ N` for all `j`.
 
 ## References
 
@@ -148,17 +149,22 @@ theorem stepLattice_ofLattices (i : ℕ) :
 
 end OfLattices
 
-/-- If no part of `μ` exceeds `N`, all the members of a chain of type `μ` that starts at the
-standard lattice contain `X ^ N R⟦X⟧^ι`, so they are bounded by `N`. -/
+/-- Let `min i (μ j) ≤ N` for all `j`, for instance `i ≤ N`, or `μ j ≤ N` for all `j`. Then the
+`i`-th member of a chain of type `μ` that starts at the standard lattice contains `X ^ N R⟦X⟧^ι`, so
+it is bounded by `N`. -/
 theorem isBounded_stepLattice
     (x : DemazureSublattice (Ideal.span {(PowerSeries.X : R⟦X⟧)}) μ (standard R⟦X⟧ R⸨X⸩ ι))
-    {N : ℕ} (hμ : ∀ j, μ j ≤ N) (i : ℕ) :
+    {N : ℕ} (i : ℕ) (hμ : ∀ j, min i (μ j) ≤ N) :
     (x.stepLattice (PowerSeries.X_mem_nonZeroDivisors R) i).IsBounded N := by
   refine isBounded_iff_isBoundedBy.2 (isBoundedBy_iff.2 ⟨fun v hv ↦ ?_, fun v hv ↦ ?_⟩)
-  · rw [mem_stepLattice]
-    refine x.lattice_le_step i ((x.step_eq_of_forall_le hμ).le (x.pow_smul_sup_le_step N ?_))
-    exact Submodule.mem_sup_left (Submodule.smul_mem_smul
-      (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self _) N) hv)
+  · have hN : x.step N ≤ x.step i := by
+      rcases le_or_gt i N with hi | hi
+      · exact x.step_antitone hi
+      · rw [x.step_eq_of_forall_le fun j ↦ (min_le_iff.1 (hμ j)).resolve_left hi.not_ge]
+        exact x.lattice_le_step i
+    rw [mem_stepLattice]
+    exact hN (x.pow_smul_sup_le_step N (Submodule.mem_sup_left (Submodule.smul_mem_smul
+      (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self _) N) hv)))
   · rw [mem_stepLattice] at hv
     exact Submodule.smul_mem _ _ (x.step_le i hv)
 
@@ -167,7 +173,7 @@ bounded by `N`. -/
 theorem isBounded_lattice
     (x : DemazureSublattice (Ideal.span {(PowerSeries.X : R⟦X⟧)}) μ (standard R⟦X⟧ R⸨X⸩ ι))
     {N : ℕ} (hμ : ∀ j, μ j ≤ N) : x.lattice.IsBounded N := by
-  convert x.isBounded_stepLattice hμ N
+  convert x.isBounded_stepLattice N fun j ↦ min_le_left N (μ j)
   exact toSubmodule_injective (by simp [x.step_eq_of_forall_le hμ])
 
 end TauCeti.ProjectiveLattice.DemazureSublattice

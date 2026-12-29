@@ -74,6 +74,8 @@ form a scalar tower `R → R⟦X⟧ → R⸨X⸩` by an instance of `TauCeti.Rin
 * `TauCeti.ProjectiveLattice.finite_projective_relQuotient`: the quotient `Λ ⧸ Λ'` of two lattices
   `Λ' ≤ Λ` is a finite projective `R`-module;
   `TauCeti.ProjectiveLattice.rankAtStalk_relQuotient_eq_add` is the additivity of its rank.
+* `TauCeti.ProjectiveLattice.windowLattice R κ N`: the lattice `X ^ (-N) R⟦X⟧^κ`, the largest one
+  bounded by `N`.
 
 ## References
 
@@ -750,5 +752,43 @@ theorem rankAtStalk_relQuotient_diagonal_const [Fintype ι] [DecidableEq ι] (a 
   simp [Module.finrank_pi_fintype, mul_comm]
 
 end RelQuotient
+
+section WindowLattice
+
+variable {κ : Type*} [Fintype κ] [DecidableEq κ]
+
+variable (R κ) in
+/-- The lattice `X ^ (-N) R⟦X⟧^κ`, the largest one bounded by `N`. -/
+noncomputable abbrev windowLattice (N : ℕ) : ProjectiveLattice R⟦X⟧ R⸨X⸩ (κ → R⸨X⸩) :=
+  diagonal (fun _ ↦ -(N : ℤ)) (IsLocalization.Away.algebraMap_isUnit PowerSeries.X)
+
+/-- The submodule of the lattice `X ^ (-N) R⟦X⟧^κ`. -/
+theorem toSubmodule_windowLattice :
+    (windowLattice R κ N).toSubmodule = piLattice R κ (-(N : ℤ)) :=
+  toSubmodule_diagonal _ _
+
+/-- The lattice `X ^ (-N) R⟦X⟧^κ` is bounded by `N`. -/
+theorem isBounded_windowLattice : (windowLattice R κ N).IsBounded N := by
+  rw [isBounded_iff, toSubmodule_windowLattice]
+  exact ⟨piLattice_antitone (by omega), le_rfl⟩
+
+/-- Every lattice bounded by `N` lies in `X ^ (-N) R⟦X⟧^κ`. -/
+theorem IsBounded.le_windowLattice {Λ : ProjectiveLattice R⟦X⟧ R⸨X⸩ (κ → R⸨X⸩)}
+    (hΛ : Λ.IsBounded N) : Λ ≤ windowLattice R κ N := by
+  rw [← toSubmodule_le_toSubmodule, toSubmodule_windowLattice]
+  exact hΛ.2
+
+/-- The standard lattice lies in `X ^ (-N) R⟦X⟧^κ`. -/
+theorem standard_le_windowLattice : standard R⟦X⟧ R⸨X⸩ κ ≤ windowLattice R κ N :=
+  ((isBounded_zero_iff.2 rfl).mono N.zero_le).le_windowLattice
+
+/-- The quotient `X ^ (-N) R⟦X⟧^κ ⧸ R⟦X⟧^κ` has rank `N · #κ` over `R`. -/
+theorem rankAtStalk_relQuotient_windowLattice_standard (𝔭 : PrimeSpectrum R) :
+    Module.rankAtStalk (R := R) (RelQuotient (windowLattice R κ N) (standard R⟦X⟧ R⸨X⸩ κ)) 𝔭 =
+      N * Fintype.card κ := by
+  rw [← diagonal_zero (IsLocalization.Away.algebraMap_isUnit PowerSeries.X)]
+  exact (rankAtStalk_relQuotient_diagonal_const (-(N : ℤ)) 0 𝔭).trans (by simp)
+
+end WindowLattice
 
 end TauCeti.ProjectiveLattice

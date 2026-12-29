@@ -14,8 +14,10 @@ import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.RingTheory.RingHom.Flat
 import TauCeti.RingTheory.Flat.AdicComplete
 import TauCeti.RingTheory.Flat.LocalCriterion
+import TauCeti.RingTheory.Ideal.TensorProduct
 import TauCeti.RingTheory.PowerSeries.Adic.Module
 import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.PowerSeries.Dvd
 import TauCeti.RingTheory.PowerSeries.Ideal
 
 /-!
@@ -38,8 +40,13 @@ the `X`-adically complete ring `S⟦X⟧`: reducing modulo `X` turns `R⟦X⟧ �
 `R → S`. For faithful flatness, a proper ideal of `R⟦X⟧` has proper image under the constant
 coefficient, and this image stays proper in `S`.
 
+Without any hypothesis on `R → S`, the part of flatness that concerns the ideal `(X)` still holds:
+`S⟦X⟧ ⊗ (X) → S⟦X⟧` is injective (`PowerSeries.span_X_subtype_lTensor_injective`).
+
 ## Main results
 
+* `PowerSeries.span_X_subtype_lTensor_injective`: for every `R`-algebra `S`, the ideal `(X)` of
+  `R⟦X⟧` stays a submodule after tensoring with `S⟦X⟧`.
 * `PowerSeries.flat_powerSeries`: for a flat map `R → S` with `R` noetherian, `S⟦X⟧` is flat
   over `R⟦X⟧`.
 * `PowerSeries.faithfullyFlat_powerSeries`: if moreover `R → S` is faithfully flat, then `S⟦X⟧`
@@ -59,12 +66,20 @@ namespace PowerSeries
 
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
 
+/-- **`Tor₁` with `R⟦X⟧ ⧸ (X)` vanishes.** For every `R`-algebra `S`, flat or not, the map
+`S⟦X⟧ ⊗ (X) → S⟦X⟧ ⊗ R⟦X⟧` over `R⟦X⟧` is injective, since `X` is a nonzerodivisor of `S⟦X⟧`. -/
+theorem span_X_subtype_lTensor_injective :
+    Function.Injective ((Ideal.span {(X : R⟦X⟧)}).subtype.lTensor S⟦X⟧) :=
+  Ideal.span_singleton_subtype_lTensor_injective <| by
+    rw [algebraMap_X]
+    exact X_mem_nonZeroDivisors S
+
 /-- Modulo `X`, the coefficient extension `R⟦X⟧ → S⟦X⟧` is the flat map `R → S`. -/
 private theorem flat_quotient_span_X [Flat R S] :
     Flat (R⟦X⟧ ⧸ Ideal.span {(X : R⟦X⟧)})
       (S⟦X⟧ ⧸ (Ideal.span {(X : R⟦X⟧)}).map (algebraMap R⟦X⟧ S⟦X⟧)) := by
-  have hJ : (Ideal.span {(X : R⟦X⟧)}).map (algebraMap R⟦X⟧ S⟦X⟧) = Ideal.span {(X : S⟦X⟧)} := by
-    simp [Ideal.map_span, algebraMap_apply'']
+  have hJ : (Ideal.span {(X : R⟦X⟧)}).map (algebraMap R⟦X⟧ S⟦X⟧) = Ideal.span {(X : S⟦X⟧)} :=
+    map_algebraMap_span_X
   let eR := (quotientSpanXAlgEquiv R R).toRingEquiv
   let eS := (Ideal.quotEquivOfEq hJ).trans (quotientSpanXAlgEquiv S S).toRingEquiv
   -- The reduction of `R⟦X⟧ → S⟦X⟧` modulo `X` is `R → S`, read through `eR` and `eS`.

@@ -77,7 +77,8 @@ truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
   `R⟦X⟧ ^ ι ⧸ X R⟦X⟧ ^ ι` with `R ^ ι`.
 * `PowerSeries.height_span_X`: over a nontrivial noetherian ring, `(X)` has height one.
 * `PowerSeries.comap_map_span_X`: along an injective change of coefficients, `(X)` pulls back to
-  `(X)`.
+  `(X)`; `PowerSeries.map_algebraMap_span_X`: along any extension of coefficients, `(X)` extends
+  to `(X)`.
 * `PowerSeries.isLocalHom_constantCoeff` and `PowerSeries.isLocalHom_algebraMap`: the constant
   coefficient and the inclusion of the constant series are local homomorphisms.
 * `AlgHom.isLocalHom_powerSeries`: an `R`-algebra homomorphism from a local `R`-algebra to `R⟦X⟧`
@@ -319,6 +320,13 @@ theorem comap_map_span_X {R S : Type*} [CommSemiring R] [CommSemiring S] {f : R 
     (Ideal.span {(X : S⟦X⟧)}).comap (map f) = Ideal.span {X} := by
   ext g
   simp [Ideal.mem_span_singleton, X_dvd_iff, map_eq_zero_iff f hf]
+
+/-- Along an extension of coefficients `R → S`, the ideal `(X)` of `R⟦X⟧` extends to the ideal `(X)`
+of `S⟦X⟧`. -/
+@[simp]
+theorem map_algebraMap_span_X {R S : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S] :
+    (Ideal.span {(X : R⟦X⟧)}).map (algebraMap R⟦X⟧ S⟦X⟧) = Ideal.span {X} := by
+  rw [Ideal.map_span, Set.image_singleton, algebraMap_X]
 
 /-- Reduction modulo `X` makes the power series ring finite over its coefficients. -/
 instance finite_quotient_span_X (R : Type*) [CommRing R] :
