@@ -148,7 +148,7 @@ theorem wordTrace_one : wordTrace.{u, v, a} (k := k) (Q := Q) (d := d) (n := n) 
 
 /-- The trace of a word does not change under cyclic rotation: the words `w * w'` and `w' * w` have
 the same trace. -/
-theorem wordTrace_mul_comm (w w' : FreeGroup (Fin n)) :
+theorem _root_.FreeGroup.wordTrace_mul_comm (w w' : FreeGroup (Fin n)) :
     wordTrace.{u, v, a} (k := k) (Q := Q) (d := d) (w * w') = wordTrace (w' * w) :=
   Subtype.ext <| funext fun R ↦ funext fun x ↦ (wordTrace_apply _ R x).trans <|
     .trans (by simpa using Matrix.trace_mul_comm _ _) (wordTrace_apply _ R x).symm

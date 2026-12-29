@@ -32,8 +32,8 @@ points included, is the cycle term `TauCeti.cycleTerm` of
 
 * `TauCeti.cycleSum T x`: the alternating sum `∑_σ sgn(σ) T^σ(x)` of the cycle terms.
 * `TauCeti.IsPseudocharacter T d`: the predicate.
-* `TauCeti.isPseudocharacter_zero_iff`: the only `0`-dimensional pseudocharacter is zero.
-* `TauCeti.isPseudocharacter_one_iff`: the `1`-dimensional pseudocharacters are the linear maps
+* `LinearMap.isPseudocharacter_zero_iff`: the only `0`-dimensional pseudocharacter is zero.
+* `LinearMap.isPseudocharacter_one_iff`: the `1`-dimensional pseudocharacters are the linear maps
   that preserve `1` and products.
 * `TauCeti.cycleSum_fin_three`: the alternating sum over `S₃`, written out.
 * `TauCeti.cycleSum_snoc`: for `T(ab) = T(ba)`, the recursion
@@ -271,14 +271,15 @@ theorem IsPseudocharacter.cycleSum_one {T : R →ₗ[A] A} {d : ℕ} (hT : IsPse
 
 /-- The only `0`-dimensional pseudocharacter is the zero map. -/
 @[simp]
-theorem isPseudocharacter_zero_iff (T : R →ₗ[A] A) : IsPseudocharacter T 0 ↔ T = 0 := by
+theorem _root_.LinearMap.isPseudocharacter_zero_iff (T : R →ₗ[A] A) :
+    IsPseudocharacter T 0 ↔ T = 0 := by
   refine ⟨fun hT ↦ LinearMap.ext fun x ↦ ?_, ?_⟩
   · simpa using hT.cycleSum_eq_zero fun _ ↦ x
   · rintro rfl
     exact ⟨by simp, by simp, fun x ↦ by simp⟩
 
 /-- The `1`-dimensional pseudocharacters are the linear maps preserving `1` and products. -/
-theorem isPseudocharacter_one_iff (T : R →ₗ[A] A) :
+theorem _root_.LinearMap.isPseudocharacter_one_iff (T : R →ₗ[A] A) :
     IsPseudocharacter T 1 ↔ T 1 = 1 ∧ ∀ x y, T (x * y) = T x * T y := by
   refine ⟨fun h ↦ ⟨by simpa using h.map_one, fun x y ↦ ?_⟩, fun ⟨h1, hmul⟩ ↦ ⟨?_, ?_, ?_⟩⟩
   · have := h.cycleSum_eq_zero ![x, y]

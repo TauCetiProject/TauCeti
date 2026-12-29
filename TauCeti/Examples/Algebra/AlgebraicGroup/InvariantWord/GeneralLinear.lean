@@ -78,4 +78,4 @@ example {L Γ : Type*} [Field L] [CharP L 2] [Group Γ] :
 example {A R : Type*} [CommRing A] [Semiring R] [Algebra A R] {T : R →ₗ[A] A}
     (hT : IsPseudocharacter T 0) (x : R) :
     T = 0 ∧ hT.toDeterminant (by simp) x = 1 :=
-  ⟨(isPseudocharacter_zero_iff T).mp hT, by simp⟩
+  ⟨T.isPseudocharacter_zero_iff.mp hT, by simp⟩

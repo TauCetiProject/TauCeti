@@ -134,7 +134,7 @@ theorem _root_.AlgHom.isPseudocharacter_excursionTrace
     · have h₁ := congrFun (hτ ![x, y]) (.of 0 * .of 1)
       have h₂ := congrFun (hτ ![x, y]) (.of 1 * .of 0)
       rw [Function.comp_apply, Function.comp_apply] at h₁ h₂
-      rw [wordTrace_mul_comm, ← h₂] at h₁
+      rw [FreeGroup.wordTrace_mul_comm, ← h₂] at h₁
       simpa using h₁
     · simpa [wordTrace_one] using congrFun (hτ (Fin.elim0 : Fin 0 → Γ)) 1
     · have hγ : γ = FreeGroup.lift γ ∘ FreeGroup.of := funext fun i ↦ by simp
