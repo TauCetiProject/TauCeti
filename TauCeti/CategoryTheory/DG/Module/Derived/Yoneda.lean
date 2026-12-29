@@ -202,9 +202,13 @@ def representableHomologyEquiv (X : C) (M : DerivedCategory R C) :
 
 /-- The natural isomorphism applies the cohomology comparison and lifts the result
 to the universe of derived morphisms. -/
+@[simp]
 theorem representableHomologyIso_hom_app_apply (X : C) (M : DerivedCategory R C)
     (g : (yoneda R).obj (DGHomotopyCategory.of R X) ⟶ M) :
-    (representableHomologyIso R X).hom.app M g =
+    TypeCat.Hom.hom (X := (yoneda R).obj (DGHomotopyCategory.of R X) ⟶ M)
+      (Y := ULift.{v + 1} (ToType ((_root_.DerivedCategory.homologyFunctor
+        (ModuleCat.{v} R) 0).obj ((evaluation R X).obj M))))
+      ((representableHomologyIso R X).hom.app M) g =
       ULift.up (representableHomologyEquiv R X M g) :=
   (rfl)
 
