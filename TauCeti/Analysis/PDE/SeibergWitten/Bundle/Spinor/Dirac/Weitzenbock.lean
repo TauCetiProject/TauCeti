@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Curvature
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.MaximumPrinciple
+public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.HalfSpinor
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Metric
 
@@ -237,10 +238,8 @@ local notation "∇⁺" => AssociatedBundle.covariantDerivative (F := o.HalfSpin
       (isMetricCompatible_leviCivitaConnection IB)) A')
 
 /-- The `Spinᶜ` connection on `W⁺` of a connection form is smooth. -/
-local notation "smooth∇⁺" hA' => AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
-  (F := o.HalfSpinModel hQ b ρ hρ 1) (SpinCStructure.isConnectionForm_connectionForm s hs _ A'
-    (CovariantDerivative.isConnectionForm_orthonormalFrameConnectionForm
-      (leviCivitaConnection IB B) (isMetricCompatible_leviCivitaConnection IB)) hA') ⊤
+local notation "smooth∇⁺" hA' => SpinCStructure.contMDiffCovariantDerivative_connectionForm
+  o hQ b ρ hρ 1 s hs _ _ (isMetricCompatible_leviCivitaConnection IB) hA'
 
 /-- The curvature two-form `F` of the determinant connection at `x`, `F_A = i F`
 (`TauCeti.PrincipalBundle.IsConnectionForm.circleCurvature`), as a two-vector `F♯` of the tangent
@@ -279,12 +278,8 @@ theorem halfSpinorDiracOperator_halfSpinorDiracOperator_eq
     (hρ := hρ) hs h₂ hA' x
   have hcomp := s.isCliffordCompatible_spinorCovariantDerivative (o := o) (hQ := hQ) (b := b)
     (ρ := ρ) (hρ := hρ) hs A' (leviCivitaConnection IB B) hLC
-  have hω := s.isConnectionForm_connectionForm hs _ A'
-    ((leviCivitaConnection IB B).isConnectionForm_orthonormalFrameConnectionForm hLC) hA'
-  have := AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
-    (F := o.HalfSpinModel hQ b ρ hρ 1) hω ⊤
-  have := AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
-    (F := o.HalfSpinModel hQ b ρ hρ (-(1 : ℂ))) hω ⊤
+  have := smooth∇⁺ hA'
+  have := s.contMDiffCovariantDerivative_connectionForm o hQ b ρ hρ (-(1 : ℂ)) hs _ _ hLC hA'
   simp only [spinorCovariantDerivative_def] at hK hcomp
   rw [halfSpinorDiracOperator_def,
     funext (halfSpinorDiracOperator_def s hs A' (leviCivitaConnection IB B) rfl hLC ψ),
