@@ -10,6 +10,7 @@ public import TauCeti.Topology.Covering.Punctured.Decomposition
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Analysis.Polynomial.Puiseux.Extension
 import TauCeti.Topology.ContinuousOn.Extension
+import TauCeti.Topology.Covering.PowerSubstitution
 
 /-!
 # Analytic parametrizations of the components of a root covering
@@ -52,22 +53,20 @@ theorem exists_analyticOnNhd_isRoot_puncturedDiscPow
     ∃ g : ℂ → ℂ, AnalyticOnNhd ℂ g (ball 0 1) ∧
       (∀ z : ↥(ball (0 : ℂ) 1 \ {0}), g z = r z) ∧
       ∀ z ∈ ball (0 : ℂ) 1, (F (z ^ d)).IsRoot (g z) := by
-  have hpow : MapsTo (fun z : ℂ ↦ z ^ d) (ball 0 1) (ball 0 1) := by
-    intro z hz
-    exact mem_ball_zero_iff.mpr (norm_pow_lt_one (mem_ball_zero_iff.mp hz) hd)
-  have hp z (hz : z ∈ ball (0 : ℂ) 1 \ {0}) := (pow_mem_ball_zero_one_diff_singleton_iff hd).2 hz
+  have hpow : MapsTo (fun z : ℂ ↦ z ^ d) (ball 0 1) (ball 0 1) :=
+    mapsTo_pow_ball_zero hd (by simp)
   obtain ⟨u, hu, hur⟩ := hr.exists_continuousOn_eq
   have hru (z) (hz : z ∈ ball (0 : ℂ) 1 \ {0}) : (F (z ^ d)).IsRoot (u z) := by
     simpa only [← hur] using hroot ⟨z, hz⟩
   have ha : AnalyticOnNhd ℂ u (ball 0 1 \ {0}) := by
     refine analyticOnNhd_of_continuousOn_isRoot (F := fun z ↦ F (z ^ d)) (d := n)
-      (isOpen_ball.sdiff isClosed_singleton) ?_ (fun z hz ↦ (hn _ (hp z hz).1).le) hu hru ?_
+      (isOpen_ball.sdiff isClosed_singleton) ?_ (fun z hz ↦ (hn _ (hpow hz.1)).le) hu hru ?_
     · intro i hi
       rcases hi.eq_or_lt with rfl | hi
       · refine AnalyticOnNhd.congr (isOpen_ball.sdiff isClosed_singleton)
           (analyticOnNhd_const (v := (1 : ℂ))) fun z hz ↦ ?_
-        simpa only [hn _ (hp z hz).1] using (hm _ (hp z hz).1).coeff_natDegree.symm
-      · exact fun z hz ↦ (hF i hi _ (hp z hz).1).comp (f := fun w : ℂ ↦ w ^ d)
+        simpa only [hn _ (hpow hz.1)] using (hm _ (hpow hz.1)).coeff_natDegree.symm
+      · exact fun z hz ↦ (hF i hi _ (hpow hz.1)).comp (f := fun w : ℂ ↦ w ^ d)
           (analyticAt_id.fun_pow d)
     · intro z hz
       simpa only [← hur] using hs ⟨z, hz⟩

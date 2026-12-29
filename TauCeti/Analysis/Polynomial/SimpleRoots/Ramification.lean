@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Meromorphic.Ramification.Primitive
 public import TauCeti.Analysis.Polynomial.SimpleRoots.Parametrization
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import TauCeti.RingTheory.RootsOfUnity.PowFiber
 import TauCeti.RingTheory.Polynomial.Monic.Irreducible
 
 /-!
@@ -72,11 +71,7 @@ private theorem eq_component_of_minpoly_eq {i j : ConnectedComponents ↥V} {d e
   have he' : (k (η • w)).val = (h w).val := by
     apply Subtype.ext
     rw [hh, hk]
-    refine Prod.ext (Subtype.ext ?_) ?_
-    · simpa only [coe_puncturedDiscPow_apply, coe_rootsOfUnity_smul_puncturedDisc] using
-        rootsOfUnity.smul_pow η (w : ℂ)
-    · rw [coe_rootsOfUnity_smul_puncturedDisc]
-      exact heq
+    exact Prod.ext (isQuotientCoveringMap_puncturedDiscPow.map_smul η) heq
   have hi : ConnectedComponents.mk (h w).val = i := (h w).property
   have hj : ConnectedComponents.mk (k (η • w)).val = j := (k (η • w)).property
   rwa [he', hi] at hj

@@ -43,13 +43,9 @@ theorem minpoly_toLaurentLevel_eq_iff (hg : MeromorphicAt g 0) (hf : Meromorphic
     minpoly 𝕜⸨X⸩ (toLaurentLevel 𝕜 d (.ofGerm (mk g hg))) =
       minpoly 𝕜⸨X⸩ (toLaurentLevel 𝕜 d (.ofGerm (mk f hf))) ↔
         ∃ η : rootsOfUnity (d : ℕ) 𝕜, (fun z ↦ f (η • z)) =ᶠ[𝓝[≠] 0] g := by
-  rw [Normal.minpoly_eq_iff_mem_orbit, MulAction.mem_orbit_iff]
-  constructor
-  · rintro ⟨σ, hσ⟩
-    obtain ⟨η, rfl⟩ := LaurentSeries.Level.kummer_surjective σ
-    exact ⟨η, (kummer_toLaurentLevel_eq_iff hf hg η).1 hσ⟩
-  · rintro ⟨η, hη⟩
-    exact ⟨LaurentSeries.Level.kummer 𝕜 d η, (kummer_toLaurentLevel_eq_iff hf hg η).2 hη⟩
+  rw [Normal.minpoly_eq_iff_mem_orbit, MulAction.mem_orbit_iff,
+    LaurentSeries.Level.kummer_surjective.exists]
+  exact exists_congr fun η ↦ kummer_toLaurentLevel_eq_iff hf hg η
 
 /-- If `g` separates points above the same value of `z ^ d` on a punctured neighbourhood,
 its Laurent expansion generates the ramified Laurent series field. -/
