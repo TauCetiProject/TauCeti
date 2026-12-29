@@ -97,6 +97,7 @@ lemma homologyπ_tensorHom_homologyCross (p q n : ℕ) (h : p + q = n) :
       cyclesCross _ _ p q n h ≫ cyclesMap (shuffle A B) n ≫
         ((alternatingFaceMapComplex C).obj (A ⊗ B)).homologyπ n := by
   rw [homologyCross_def]
+  -- the monoidal structure on complexes is that of `HomologicalComplex.tensorObj` by definition
   exact (homologyπ_tensorHom_homologyCross_assoc _ _ p q n h _).trans
     (cyclesCross _ _ p q n h ≫= homologyπ_naturality (shuffle A B) n)
 
@@ -111,6 +112,7 @@ lemma homologyCross_naturality {A' B' : SimplicialObject C} (f : A ⟶ A') (g : 
   have hs := congrArg (homologyMap · n) (shuffle_naturality f g)
   simp only [homologyMap_comp] at hs
   rw [homologyCross_def, homologyCross_def, Category.assoc, ← hs]
+  -- the monoidal structure on complexes is that of `HomologicalComplex.tensorObj` by definition
   exact HomologicalComplex.homologyCross_naturality_assoc _ _ p q n h _
 
 /-- Under the Eilenberg–Zilber isomorphism, the homology cross product of simplicial objects is the
@@ -150,6 +152,7 @@ lemma homologyCross_assoc (p q r pq qr n : ℕ) (hpq : p + q = pq) (hqr : q + r 
     ← comp_whiskerRight_assoc, ← whiskerLeft_comp_assoc,
     homologyCross_comp_homologyMap_alexanderWhitney,
     homologyCross_comp_homologyMap_alexanderWhitney]
+  -- the monoidal structure on complexes is that of `HomologicalComplex.tensorObj` by definition
   exact HomologicalComplex.homologyCross_assoc _ _ _ p q r pq qr n hpq hqr hn hn'
 
 section Braiding
@@ -165,6 +168,7 @@ lemma homologyCross_comp_homologyMap_braiding (p q n : ℕ) (h : p + q = n) :
   have hs := congrArg (homologyMap · n) (tensorBraiding_hom_comp_shuffle A B)
   simp only [homologyMap_comp] at hs
   rw [homologyCross_def, homologyCross_def, Category.assoc, ← hs]
+  -- the monoidal structure on complexes is that of `HomologicalComplex.tensorObj` by definition
   refine (ChainComplex.homologyCross_comp_homologyMap_tensorBraiding_hom_assoc _ _ p q n h _).trans
     ?_
   rw [Preadditive.zsmul_comp, Category.assoc]

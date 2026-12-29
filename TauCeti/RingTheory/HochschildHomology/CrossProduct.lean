@@ -100,8 +100,11 @@ private theorem hochschildHomologyCross_eq {p q n : ℕ} (h : p + q = n)
       homologyMap (SimplicialObject.shuffle _ _) n ≫
         simplicialHomologyMap (hochschildSimplicialTensorIso k A B).hom n := by
     rw [hochschildShuffle_def]
+    -- not a rewrite, since `TauCeti.hochschildChainComplex` is an alternating face map complex only
+    -- by definition
     exact homologyMap_comp _ _ _
   rw [hochschildHomologyCross, hs, SimplicialObject.homologyCross_def, Category.assoc]
+  -- not a rewrite, for the same reason
   exact TensorProduct.curry_apply _ a b
 
 /-- The map induced by an algebra homomorphism, on the level of simplicial modules. -/
@@ -123,9 +126,11 @@ private theorem hochschildHomologyMap_hochschildHomologyCross_eq {C : Type u} [R
           hochschildSimplicialMap χ χ.toLinearMap (map_mul χ) (fun x y ↦ map_mul χ y x)) n).hom
           (a ⊗ₜ[k] b) := by
   rw [hochschildHomologyCross_eq, algHom_hochschildHomologyMap_eq, simplicialHomologyMap,
-    simplicialHomologyMap, simplicialHomologyMap, Functor.map_comp, homologyMap_comp,
-    ← Category.assoc]
-  exact (LinearMap.comp_apply _ _ (a ⊗ₜ[k] b)).symm
+    simplicialHomologyMap, simplicialHomologyMap, Functor.map_comp, homologyMap_comp]
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
+  -- the two sides differ only in the type of the middle term, since
+  -- `TauCeti.hochschildChainComplex` is an alternating face map complex by definition
+  rfl
 
 /-- **Naturality of the external product** in both algebras. -/
 theorem hochschildHomologyMap_hochschildHomologyCross {A' B' : Type u} [Ring A'] [Algebra k A']

@@ -40,8 +40,8 @@ commutative algebras induce homomorphisms of graded algebras.
 * `TauCeti.hochschildHomologyMul_hochschildHomologyZeroMk_left`,
   `TauCeti.hochschildHomologyMul_hochschildHomologyZeroMk_right`: the product with a class of degree
   zero.
-* `TauCeti.hochschildCommHomologyRestrictScalarsIso_hom_smul`: the product with the class of `a : A`
-  is the action of `a`.
+* `TauCeti.hochschildCommHomologyRestrictScalarsIso_hom_smul_eq_hochschildHomologyMul`: the product
+  with the class of `a : A` is the action of `a`.
 * `TauCeti.of_mul_of_hochschildHomology`, `TauCeti.of_mul_of_hochschildHomology_comm`: the product
   of homogeneous elements of `⨁ n, HHₙ(A)`, and its graded commutativity.
 * `TauCeti.gradedHochschildHomologyZeroAlgHom_injective`,
@@ -180,18 +180,15 @@ theorem hochschildHomologyMul_one_right {n : ℕ} (x : hochschildHomology k A A 
 
 /-- The action of `a : A` on the `A`-module `HHₙ(A)` (`TauCeti.hochschildCommHomology`) is the
 product with the class of `a`. -/
-theorem hochschildCommHomologyRestrictScalarsIso_hom_smul {n : ℕ} (a : A)
+theorem hochschildCommHomologyRestrictScalarsIso_hom_smul_eq_hochschildHomologyMul {n : ℕ} (a : A)
     (x : hochschildCommHomology k A A n) :
     (hochschildCommHomologyRestrictScalarsIso k A A n).hom.hom (a • x) =
       hochschildHomologyMul k A 0 n n (zero_add n) (hochschildHomologyZeroMk k A A a)
         ((hochschildCommHomologyRestrictScalarsIso k A A n).hom.hom x) := by
-  obtain ⟨z, rfl⟩ := (hochschildCommChainComplex k A A).moduleCat_homologyπ_surjective n x
   have ha : LinearMap.mulLeft k a = DistribSMul.toLinearMap k A a := by ext; simp
-  rw [hochschildHomologyMul_hochschildHomologyZeroMk_left, ← map_smul]
-  refine (hochschildHomologyMap_hochschildCommHomologyRestrictScalarsIso_homologyπ (AlgHom.id k A)
-    (LinearMap.mulLeft k a) _ _ z (a • z) ?_).symm
-  rw [map_smul, ha]
-  exact (hochschildChainsMap_id_distribSMulToLinearMap_apply _ _).symm
+  rw [hochschildHomologyMul_hochschildHomologyZeroMk_left,
+    hochschildCommHomologyRestrictScalarsIso_hom_smul]
+  simp only [ha]
 
 /-! ### The graded algebra -/
 
@@ -355,7 +352,8 @@ theorem _root_.AlgHom.gradedHochschildHomologyMap_of (φ : A →ₐ[k] B) {n : �
     φ.gradedHochschildHomologyMap (DirectSum.of (fun n ↦ hochschildHomology k A A n) n x) =
       DirectSum.of (fun n ↦ hochschildHomology k B B n) n (φ.hochschildHomologyMap n x) := by
   rw [AlgHom.gradedHochschildHomologyMap, DirectSum.toAlgebra_apply]
-  exact DirectSum.toSemiring_of (A := fun n ↦ hochschildHomology k A A n) _ _ _ n x
+  refine (DirectSum.toSemiring_of (A := fun n ↦ hochschildHomology k A A n) _ _ _ n x).trans ?_
+  rw [LinearMap.toAddMonoidHom_coe, LinearMap.comp_apply, DirectSum.lof_eq_of]
 
 /-- The identity of `A` induces the identity of its Hochschild homology algebra. -/
 @[simp]

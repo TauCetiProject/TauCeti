@@ -19,12 +19,12 @@ face becomes the identity of `k`. The Hochschild boundary `b : Cₙ₊₁(k, k) 
 multiplication by `∑_{i ≤ n + 1} (-1)ⁱ`, which is `0` for even `n` and `1` for odd `n`. Hence
 `HH₀(k, k) = k` and `HHₙ(k, k) = 0` for `n ≥ 1`. This is the basic sanity check on the faces of
 the Hochschild simplicial module: omitting the last face would make the boundary out of degree one
-the identity and kill `HH₀(k, k)`.
+the identity and kill `HH₀(k, k)`. The identification `HH₀(k, k) ≃ k` is
+`TauCeti.hochschildHomologyZeroEquiv k k k`, which exists for every symmetric bimodule.
 
 ## Main definitions
 
 * `TauCeti.hochschildChainsBaseRingEquiv`: the identification `Cₙ(k, k) ≃ k`.
-* `TauCeti.hochschildHomologyBaseRingZeroIso`: `HH₀(k, k) ≅ k`.
 
 ## Main results
 
@@ -132,31 +132,6 @@ theorem range_hochschildBoundary_baseRing_succ_eq_ker (n : ℕ) :
   · rw [hochschildBoundary_baseRing_eq_zero_of_even hn.add_one, LinearMap.range_zero, eq_comm,
       LinearMap.ker_eq_bot]
     exact (hochschildBoundary_baseRing_bijective_of_odd hn).1
-
-variable (k)
-
-/-- The Hochschild homology of the base ring in degree zero is the base ring. This is
-`TauCeti.hochschildHomologyZeroEquiv` for `k` as a bimodule over itself. -/
-noncomputable def hochschildHomologyBaseRingZeroIso :
-    hochschildHomology k k k 0 ≅ ModuleCat.of k k :=
-  (hochschildHomologyZeroEquiv k k k).toModuleIso
-
-variable {k}
-
-/-- The isomorphism `HH₀(k, k) ≅ k` sends the class of a cycle `m ⊗ ()` to `m`. -/
-@[simp]
-theorem hochschildHomologyBaseRingZeroIso_hom_homologyπ
-    (z : (hochschildChainComplex k k k).cycles 0) :
-    (hochschildHomologyBaseRingZeroIso k).hom ((hochschildChainComplex k k k).homologyπ 0 z) =
-      hochschildChainsBaseRingEquiv k 0 ((hochschildChainComplex k k k).iCycles 0 z) := by
-  have h : (hochschildChainsZeroEquiv k k k).toLinearMap =
-      (hochschildChainsBaseRingEquiv k 0).toLinearMap := hochschildChains_hom_ext fun m a ↦ by simp
-  rw [← hochschildHomologyZeroMk_hochschildChainsZeroEquiv_iCycles,
-    hochschildHomologyBaseRingZeroIso]
-  -- the morphism underlying the isomorphism attached to a linear equivalence is this equivalence by
-  -- definition
-  exact (hochschildHomologyZeroEquiv_hochschildHomologyZeroMk _).trans
-    (LinearMap.congr_fun h _)
 
 /-- The Hochschild homology of the base ring vanishes in every positive degree. -/
 theorem isZero_hochschildHomology_baseRing_succ (n : ℕ) :

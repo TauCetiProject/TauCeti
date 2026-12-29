@@ -288,11 +288,9 @@ instance quasiIso_alexanderWhitney [CategoryWithHomology C] : QuasiIso (alexande
 /-- The Alexander–Whitney map, tensored with a complex on the left, is a quasi-isomorphism. -/
 instance quasiIso_whiskerLeft_alexanderWhitney [CategoryWithHomology C] (K : ChainComplex C ℕ) :
     QuasiIso (K ◁ alexanderWhitney A B) := by
-  let e := HomotopyEquiv.mapBifunctor (curriedTensor C) (ComplexShape.down ℕ)
-    (HomotopyEquiv.refl K) (eilenbergZilberHomotopyEquiv A B)
-  have he : e.hom = K ◁ alexanderWhitney A B := by simp [e, whiskerLeft_eq_mapBifunctorMap]
-  rw [← he]
-  infer_instance
+  rw [whiskerLeft_eq_mapBifunctorMap, ← eilenbergZilberHomotopyEquiv_hom]
+  exact ⟨fun n ↦ HomotopyEquiv.quasiIsoAt_mapBifunctorMap _ _ (HomotopyEquiv.refl K)
+    (eilenbergZilberHomotopyEquiv A B) n⟩
 
 /-- On homology, the shuffle map followed by the Alexander–Whitney map is the identity. -/
 @[reassoc (attr := simp)]

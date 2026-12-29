@@ -475,6 +475,7 @@ theorem hochschildSimplicial_map_op_tmul_tprod_of_zero {q : ℕ}
   | zero =>
     rw [Subsingleton.elim f (𝟙 _), op_id, CategoryTheory.Functor.map_id,
       Subsingleton.elim (fun _ ↦ 1) a, ModuleCat.hom_id]
+    -- not a rewrite, for the reason given in the next case
     exact LinearMap.id_apply _
   | succ q ih =>
     have hf : f = SimplexCategory.σ 0 ≫ SimplexCategory.const _ _ 0 := Subsingleton.elim _ _
@@ -789,6 +790,16 @@ theorem hochschildHomologyZeroEquiv_symm_apply [IsCentralScalar A M] (m : M) :
 theorem hochschildHomologyZeroEquiv_hochschildHomologyZeroMk [IsCentralScalar A M] (m : M) :
     hochschildHomologyZeroEquiv k A M (hochschildHomologyZeroMk k A M m) = m := by
   rw [← hochschildHomologyZeroEquiv_symm_apply, LinearEquiv.apply_symm_apply]
+
+/-- The identification `HH₀(A, M) ≃ M` sends the class of a cycle to the cycle, as an element
+of `M`. -/
+@[simp]
+theorem hochschildHomologyZeroEquiv_homologyπ [IsCentralScalar A M]
+    (z : (hochschildChainComplex k A M).cycles 0) :
+    hochschildHomologyZeroEquiv k A M ((hochschildChainComplex k A M).homologyπ 0 z) =
+      hochschildChainsZeroEquiv k A M ((hochschildChainComplex k A M).iCycles 0 z) := by
+  rw [← hochschildHomologyZeroMk_hochschildChainsZeroEquiv_iCycles,
+    hochschildHomologyZeroEquiv_hochschildHomologyZeroMk]
 
 end HomologyZero
 
