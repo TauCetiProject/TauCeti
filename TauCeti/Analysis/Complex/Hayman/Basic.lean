@@ -154,6 +154,11 @@ theorem eventually_lt_and_ofReal_lt_leftNhdsRadius {ρ : ℝ≥0∞} {R : ℝ} (
     (hRρ : ENNReal.ofReal R < ρ) : ∀ᶠ r in leftNhdsRadius ρ, R < r ∧ ENNReal.ofReal r < ρ :=
   (hasBasis_leftNhdsRadius (zero_le.trans_lt hRρ).ne').mem_of_mem ⟨hR, hRρ⟩
 
+/-- The sets `{r | R < r < ρ}`, which form a basis of `r → ρ⁻`, are intervals. -/
+theorem ordConnected_setOf_lt_and_ofReal_lt (R : ℝ) (ρ : ℝ≥0∞) :
+    {r : ℝ | R < r ∧ ENNReal.ofReal r < ρ}.OrdConnected :=
+  Set.ordConnected_Ioi.inter (Set.ordConnected_Iio.preimage_mono ENNReal.ofReal_mono)
+
 /-- Eventually, as `r → ρ⁻`, the real argument is positive and inside the disc of radius `ρ`. At
 `ρ = 0` the filter is trivial and the statement is vacuous. -/
 theorem eventually_pos_and_ofReal_lt_leftNhdsRadius (ρ : ℝ≥0∞) :

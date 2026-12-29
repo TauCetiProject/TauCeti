@@ -64,6 +64,8 @@ covariance.
 * `TauCeti.norm_pi_div_cpow_mul_cexp_le`: each one-dimensional factor
   `(π / b) ^ (1 / 2) exp (-π² y² / b)` of that transform is bounded by `(π / |im b|) ^ (1 / 2)`
   when `re b ≥ 0`, uniformly as `re b → 0`.
+* `TauCeti.integral_cexp_neg_mul_I_mul_cexp_sub_sq`: the Fourier integral over `ℝ` of
+  `exp (i θ A - θ² B / 2)` is `2π` times the Gaussian density of mean `A` and variance `B`.
 * `TauCeti.fourier_gaussianCovariance`: the Fourier transform of the Gaussian covariance
   `ρ exp (-(‖x‖ / α)²)`, `α > 0`, is `ρ (√π α)^n exp (-(π α ‖ξ‖)²)`.
 
@@ -223,6 +225,32 @@ theorem fourier_gaussianCovariance (ρ : ℝ) {α : ℝ} (hα : 0 < α) (ξ : E)
   congr 3
   push_cast [b]
   field_simp
+
+/-- **Fourier inversion for the Gaussian density.** For `B > 0`, the integral of
+`exp (-i x θ) exp (i θ A - θ² B / 2)` over `θ ∈ ℝ` is `2π` times the value at `x` of the Gaussian
+density of mean `A` and variance `B`. -/
+theorem integral_cexp_neg_mul_I_mul_cexp_sub_sq {B : ℝ} (hB : 0 < B) (A x : ℝ) :
+    ∫ θ : ℝ, cexp (-(x * θ * I)) * cexp (θ * A * I - θ ^ 2 * B / 2) =
+      2 * π * (Real.exp (-((A - x) ^ 2 / (2 * B))) / √(2 * π * B) : ℝ) := by
+  have hb : 0 < ((B / 2 : ℝ) : ℂ).re := by simpa using hB
+  have h := fourierIntegral_gaussian hb ((A - x : ℝ) : ℂ)
+  have hroot : ((π / (B / 2 : ℝ) : ℂ) ^ (1 / 2 : ℂ)) = ((2 * π / √(2 * π * B) : ℝ) : ℂ) := by
+    rw [show (π / (B / 2 : ℝ) : ℂ) = ((π / (B / 2) : ℝ) : ℂ) by push_cast; ring,
+      show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by push_cast; ring, ← ofReal_cpow (by positivity),
+      ← Real.sqrt_eq_rpow, show π / (B / 2) = (2 * π) ^ 2 / (2 * π * B) by field_simp,
+      Real.sqrt_div (by positivity), Real.sqrt_sq (by positivity)]
+  rw [hroot] at h
+  calc _ = ∫ θ : ℝ, cexp (I * ((A - x : ℝ) : ℂ) * θ) * cexp (-((B / 2 : ℝ) : ℂ) * θ ^ 2) := by
+        refine integral_congr_ae (.of_forall fun θ ↦ ?_)
+        simp only [← Complex.exp_add]
+        congr 1
+        push_cast
+        ring
+    _ = _ := by
+        rw [h, show -((A - x : ℝ) : ℂ) ^ 2 / (4 * ((B / 2 : ℝ) : ℂ)) =
+          ((-((A - x) ^ 2 / (2 * B)) : ℝ) : ℂ) by push_cast; field_simp; ring, ← ofReal_exp]
+        push_cast
+        ring
 
 section Anisotropic
 

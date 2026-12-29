@@ -10,6 +10,7 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 
 /-!
 # Regression example: Hayman's theorem for the exponential function
@@ -70,11 +71,7 @@ private theorem eventually_norm_exp_sub_le {ε : ℝ} (hε : 0 < ε) :
     rw [mul_sub_one, mul_assoc, ← Complex.exp_add, ← Complex.exp_add]
     congr 2
     ring
-  have hnorm : ‖exp (θ * r * I - θ ^ 2 * r / 2)‖ = Real.exp (-(θ ^ 2 * r / 2)) := by
-    rw [norm_exp, show (θ * r * I - θ ^ 2 * r / 2 : ℂ) =
-      ((-(θ ^ 2 * r / 2) : ℝ) : ℂ) + (θ * r : ℝ) * I by push_cast; ring]
-    simp only [add_re, ofReal_re, re_ofReal_mul, I_re, mul_zero, add_zero]
-  rw [hdiff, norm_mul, norm_mul, hnorm, norm_exp_ofReal]
+  rw [hdiff, norm_mul, norm_mul, norm_exp_ofReal_mul_I_sub_sq_mul_div_two, norm_exp_ofReal]
   calc Real.exp r * Real.exp (-(θ ^ 2 * r / 2)) * ‖exp w - 1‖
       ≤ Real.exp r * Real.exp (-(θ ^ 2 * r / 2)) * ε := by
         gcongr

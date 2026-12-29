@@ -8,10 +8,11 @@ module
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.Analysis.Complex.Hayman.Basic
-import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.Laurent.Darboux
 import TauCeti.Analysis.Complex.Laurent.Expansion
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
+import TauCeti.Analysis.SpecialFunctions.Gaussian.FourierTransform
 
 /-!
 # Hayman-admissible functions and Hayman's theorem
@@ -30,9 +31,9 @@ Uniformly in `n`, the Boltzmann weights `aₙ rⁿ/G(r)` follow the Gaussian den
 and variance `b(r)`, up to an error `o(1/√b(r))`. At a radius `ζₙ` with `a(ζₙ) = n` the exponent of
 the Gaussian vanishes, and this is **Hayman's theorem** `aₙ ∼ G(ζₙ)/(ζₙⁿ √(2π b(ζₙ)))`.
 
-The coefficients need not be nonnegative, or even real: only the values of `G` at the real points
-near `ρ` are assumed to be so. No hypothesis on the growth of `a` is needed either: `a(r) → ∞`
-follows from admissibility.
+The coefficients are not assumed nonnegative, and not assumed real; realness follows from `G` being
+real on `(R₀, ρ)`. No hypothesis on the growth of `a` is needed either: `a(r) → ∞` follows from
+admissibility.
 
 ## Main definitions
 
@@ -111,15 +112,6 @@ section Circle
 
 variable {F : ℝ → ℂ} {g A B t ε : ℝ}
 
-/-- The modulus of the Gaussian approximation. -/
-private theorem norm_gaussian_term (g A B θ : ℝ) (hg : 0 < g) :
-    ‖(g : ℂ) * exp (θ * A * I - θ ^ 2 * B / 2)‖ = g * Real.exp (-(θ ^ 2 * B / 2)) := by
-  rw [norm_mul, norm_real, Real.norm_of_nonneg hg.le, norm_exp]
-  congr 2
-  rw [show (θ * A * I - θ ^ 2 * B / 2 : ℂ) = ((-(θ ^ 2 * B / 2) : ℝ) : ℂ) + (θ * A : ℝ) * I by
-    push_cast; ring]
-  simp only [add_re, ofReal_re, re_ofReal_mul, I_re, mul_zero, add_zero]
-
 /-- Locality and decay at the endpoint `θ = t` make the Gaussian small there. -/
 private theorem exp_neg_sq_mul_le (hg : 0 < g) (ht : 0 < t) (htπ : t < π) (hε : ε ≤ 1 / 2)
     (hloc : ∀ θ : ℝ, |θ| ≤ t → ‖F θ - g * exp (θ * A * I - θ ^ 2 * B / 2)‖ ≤
@@ -130,7 +122,8 @@ private theorem exp_neg_sq_mul_le (hg : 0 < g) (ht : 0 < t) (htπ : t < π) (hε
   have h₁ := hloc t habs.le
   have h₂ := hdec t habs.ge (habs.trans_le htπ.le)
   have h₃ := norm_sub_norm_le ((g : ℂ) * exp (t * A * I - t ^ 2 * B / 2)) (F t)
-  rw [norm_gaussian_term _ _ _ _ hg, norm_sub_rev] at h₃
+  rw [norm_mul, norm_real, Real.norm_of_nonneg hg.le, norm_exp_ofReal_mul_I_sub_sq_mul_div_two,
+    norm_sub_rev] at h₃
   set E := Real.exp (-(t ^ 2 * B / 2))
   have : 0 < E := Real.exp_pos _
   have h₄ : g * ((1 - ε) * E) ≤ g * (ε / √B) := by
@@ -140,31 +133,6 @@ private theorem exp_neg_sq_mul_le (hg : 0 < g) (ht : 0 < t) (htπ : t < π) (hε
   have h₅ := le_of_mul_le_mul_left h₄ hg
   have h₆ : 1 / 2 * E ≤ (1 - ε) * E := by gcongr; linarith
   linarith
-
-/-- The Fourier integral of the Gaussian approximation is the Gaussian density with mean `A` and
-variance `B`. -/
-private theorem integral_gaussian_phase (hB : 0 < B) (A x : ℝ) :
-    ∫ θ : ℝ, exp (-(x * θ * I)) * exp (θ * A * I - θ ^ 2 * B / 2) =
-      2 * π * (Real.exp (-((A - x) ^ 2 / (2 * B))) / √(2 * π * B) : ℝ) := by
-  have hb : 0 < ((B / 2 : ℝ) : ℂ).re := by simpa using hB
-  have h := fourierIntegral_gaussian hb ((A - x : ℝ) : ℂ)
-  have hroot : ((π / (B / 2 : ℝ) : ℂ) ^ (1 / 2 : ℂ)) = ((2 * π / √(2 * π * B) : ℝ) : ℂ) := by
-    rw [show (π / (B / 2 : ℝ) : ℂ) = ((π / (B / 2) : ℝ) : ℂ) by push_cast; ring,
-      show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by push_cast; ring, ← ofReal_cpow (by positivity),
-      ← Real.sqrt_eq_rpow, show π / (B / 2) = (2 * π) ^ 2 / (2 * π * B) by field_simp,
-      Real.sqrt_div (by positivity), Real.sqrt_sq (by positivity)]
-  rw [hroot] at h
-  calc _ = ∫ θ : ℝ, exp (I * ((A - x : ℝ) : ℂ) * θ) * exp (-((B / 2 : ℝ) : ℂ) * θ ^ 2) := by
-        refine integral_congr_ae (.of_forall fun θ ↦ ?_)
-        simp only [← Complex.exp_add]
-        congr 1
-        push_cast
-        ring
-    _ = _ := by
-        rw [h, show -((A - x : ℝ) : ℂ) ^ 2 / (4 * ((B / 2 : ℝ) : ℂ)) =
-          ((-((A - x) ^ 2 / (2 * B)) : ℝ) : ℂ) by push_cast; field_simp; ring, ← ofReal_exp]
-        push_cast
-        ring
 
 /-- A majorant, on the whole line, of the error of the Gaussian approximation. -/
 private theorem norm_indicator_sub_le (hg : 0 < g) (hB : 1 ≤ B) (ht : 0 < t) (htπ : t < π)
@@ -202,7 +170,7 @@ private theorem norm_indicator_sub_le (hg : 0 < g) (hB : 1 ≤ B) (ht : 0 < t) (
       nlinarith
     have hgauss : ‖(g : ℂ) * exp (θ * A * I - θ ^ 2 * B / 2)‖ ≤
         √(2 * ε) * g * Real.exp (-(B / 4) * θ ^ 2) := by
-      rw [norm_gaussian_term _ _ _ _ hg]
+      rw [norm_mul, norm_real, Real.norm_of_nonneg hg.le, norm_exp_ofReal_mul_I_sub_sq_mul_div_two]
       calc g * Real.exp (-(θ ^ 2 * B / 2))
           = Real.exp (-(B / 4) * θ ^ 2) * g * Real.exp (-(B / 4) * θ ^ 2) := by
             rw [mul_comm (Real.exp _) g, mul_assoc, ← Real.exp_add]; congr 2; ring
@@ -277,7 +245,8 @@ private theorem norm_integral_div_sub_gaussian_le (hF : Continuous F) (hg : 0 < 
       exp (-(x * θ * I)) * (g * exp (θ * A * I - θ ^ 2 * B / 2)) := by
     refine ((integrable_exp_neg_mul_sq (half_pos hB₀)).const_mul g).mono'
       (by fun_prop) (.of_forall fun θ ↦ ?_)
-    rw [norm_mul, hphase, one_mul, norm_gaussian_term _ _ _ _ hg]
+    rw [norm_mul, hphase, one_mul, norm_mul, norm_real, Real.norm_of_nonneg hg.le,
+      norm_exp_ofReal_mul_I_sub_sq_mul_div_two]
     exact le_of_eq (by congr 2; ring)
   have hint : (∫ θ in -π..π, exp (-(x * θ * I)) * F θ) -
       g * (2 * π * (Real.exp (-((A - x) ^ 2 / (2 * B))) / √(2 * π * B) : ℝ)) =
@@ -285,7 +254,8 @@ private theorem norm_integral_div_sub_gaussian_le (hF : Continuous F) (hg : 0 < 
         ((Set.Ioc (-π) π).indicator F θ - g * exp (θ * A * I - θ ^ 2 * B / 2)) := by
     simp_rw [mul_sub]
     rw [integral_sub h₁ h₂, intervalIntegral.integral_of_le (by linarith [Real.pi_pos]),
-      ← integral_indicator measurableSet_Ioc, ← integral_gaussian_phase hB₀, ← integral_const_mul]
+      ← integral_indicator measurableSet_Ioc, ← integral_cexp_neg_mul_I_mul_cexp_sub_sq hB₀,
+      ← integral_const_mul]
     simp only [Set.indicator_mul_right, mul_left_comm]
   have hbound := norm_integral_le_of_norm_le (integrable_majorant (ε := ε) (g := g) hB₀)
     (.of_forall fun θ ↦ by
@@ -305,39 +275,6 @@ private theorem norm_integral_div_sub_gaussian_le (hF : Continuous F) (hg : 0 < 
   generalize (∫ θ in -π..π, exp (-(x * θ * I)) * F θ) = J
   field_simp
 
-/-- The Laurent coefficients on a circle about `0`, as integrals over the angle in `[-π, π]`. -/
-private theorem circleLaurentCoeff_mul_zpow (G : ℂ → ℂ) {r : ℝ} (hr : 0 < r) (n : ℤ) :
-    circleLaurentCoeff G 0 r n * (r : ℂ) ^ n =
-      (2 * π : ℂ)⁻¹ * ∫ θ in -π..π, exp (-((n : ℝ) * θ * I)) * G (r * exp (θ * I)) := by
-  have hper : Function.Periodic
-      (fun θ : ℝ ↦ exp (-((n : ℝ) * θ * I)) * G (r * exp (θ * I))) (2 * π) := fun θ ↦ by
-    have h₁ : -((n : ℝ) * (θ + 2 * π : ℝ) * I) = -((n : ℝ) * θ * I) - n * (2 * π * I) := by
-      push_cast; ring
-    have h₂ : ((θ + 2 * π : ℝ) : ℂ) * I = θ * I + 2 * π * I := by push_cast; ring
-    simp only [h₁, h₂, exp_periodic.sub_int_mul_eq n, exp_periodic _]
-  have hshift := hper.intervalIntegral_add_eq 0 (-π)
-  rw [zero_add, show -π + 2 * π = π by ring] at hshift
-  have h := zpow_smul_circleLaurentCoeff_eq_fourierCoeffOn G 0 hr.ne' n
-  rw [AddCircle.fourierCoeffOn_eq_integral] at h
-  rw [← hshift, mul_comm, ← ofReal_zpow, ← real_smul, h, real_smul]
-  push_cast [sub_zero, one_div]
-  congr 1
-  refine intervalIntegral.integral_congr fun θ _ ↦ ?_
-  simp only [circleMap_zero, smul_eq_mul, AddCircle.fourier_coe_apply]
-  congr 2
-  push_cast [sub_zero]
-  field_simp
-
-/-- The coefficients of a power series on a disc are its Laurent coefficients on every circle
-inside, the negative-degree ones being zero. -/
-private theorem circleLaurentCoeff_eq_of_hasSum {G : ℂ → ℂ} {ρ : ℝ≥0∞} {a : ℕ → ℂ}
-    (ha : ∀ z ∈ eball (0 : ℂ) ρ, HasSum (fun n ↦ a n * z ^ n) (G z)) {r : ℝ} (hr : 0 < r)
-    (hrρ : ENNReal.ofReal r < ρ) (n : ℤ) :
-    circleLaurentCoeff G 0 r n = if 0 ≤ n then a n.toNat else 0 := by
-  rw [(hasFPowerSeriesOnBall_of_hasSum_mul_pow (zero_le.trans_lt hrρ) ha
-    ).hasLaurentSeriesOnAnnulus.circleLaurentCoeff_eq hr hrρ n]
-  simp
-
 end Circle
 
 /-! ### Basic properties of admissible functions -/
@@ -351,7 +288,7 @@ theorem radius_pos (hG : IsHaymanAdmissible G R₀ ρ) : 0 < ρ :=
   zero_le.trans_lt hG.lt_radius
 
 /-- An admissible function is real at the real points of `(R₀, ρ)`. -/
-theorem ofReal_re (hG : IsHaymanAdmissible G R₀ ρ) {r : ℝ} (hr : R₀ < r)
+theorem re_eq_self (hG : IsHaymanAdmissible G R₀ ρ) {r : ℝ} (hr : R₀ < r)
     (hrρ : ENNReal.ofReal r < ρ) : ((G r).re : ℂ) = G r :=
   Complex.ext rfl (by simp [(hG.pos r hr hrρ).1])
 
@@ -378,17 +315,14 @@ theorem exists_tendsto_sq_mul_haymanB (hG : IsHaymanAdmissible G R₀ ρ) :
   have hε : 0 < ε := by positivity
   filter_upwards [hloc ε hε, hdec ε hε, hG.eventually_lt,
     hG.tendsto_b.eventually_ge_atTop 1] with r hl hd hr hb
-  rw [← hG.ofReal_re hr.1 hr.2] at hl
+  rw [← hG.re_eq_self hr.1 hr.2] at hl
+  simp only [ofReal_re] at hl
   have h := exp_neg_sq_mul_le (hG.pos r hr.1 hr.2).2 (hθ₀ r hr.1 hr.2).1 (hθ₀ r hr.1 hr.2).2
     (min_le_left _ _) hl hd
   have h' : ε / √(haymanB G r) ≤ Real.exp (-(M / 2)) / 2 :=
     (div_le_self hε.le (Real.one_le_sqrt.2 hb)).trans (min_le_right _ _)
   have := Real.exp_le_exp.1 (h.trans (by linarith : _ ≤ Real.exp (-(M / 2))))
   linarith
-
-private theorem ordConnected_setOf_lt_and_ofReal_lt (R : ℝ) (ρ : ℝ≥0∞) :
-    {r : ℝ | R < r ∧ ENNReal.ofReal r < ρ}.OrdConnected :=
-  Set.ordConnected_Ioi.inter (Set.ordConnected_Iio.preimage_mono ENNReal.ofReal_mono)
 
 /-- For an admissible function, `a` is continuous and strictly increasing near `ρ`. -/
 theorem exists_strictMonoOn_haymanA (hG : IsHaymanAdmissible G R₀ ρ) :
@@ -430,11 +364,16 @@ private theorem eventually_norm_circleLaurentCoeff_sub_le (hG : IsHaymanAdmissib
       rw [mem_eball_zero_iff, ← ofReal_norm, norm_mul, norm_exp_ofReal_mul_I, mul_one, norm_real,
         Real.norm_of_nonneg hr0.le]
       exact hr.2
-  have hre := hG.ofReal_re hr.1 hr.2
+  have hre := hG.re_eq_self hr.1 hr.2
   rw [← hre] at hl
+  simp only [ofReal_re] at hl
+  have hcoeff : circleLaurentCoeff G 0 r n * (r : ℂ) ^ n =
+      (2 * π : ℂ)⁻¹ * ∫ θ in -π..π, exp (-((n : ℝ) * θ * I)) * G (r * exp (θ * I)) := by
+    simpa [circleMap_zero, mul_comm] using
+      zpow_smul_circleLaurentCoeff_eq_integral G 0 hr0.ne' n
   have h := norm_integral_div_sub_gaussian_le hcont (hG.pos r hr.1 hr.2).2 hb (hθ₀ r hr.1 hr.2).1
     (hθ₀ r hr.1 hr.2).2 hδ (min_le_left _ _) hl hd n
-  rw [← circleLaurentCoeff_mul_zpow G hr0, hre] at h
+  rw [← hcoeff, hre] at h
   push_cast at h ⊢
   exact h.trans (by gcongr)
 
@@ -449,7 +388,8 @@ theorem boltzmann_gaussian (hG : IsHaymanAdmissible G R₀ ρ) {a : ℕ → ℂ}
           Real.exp (-((haymanA G r - n) ^ 2 / (2 * haymanB G r))) /
             √(2 * π * haymanB G r)‖ ≤ ε / √(haymanB G r) := fun ε hε ↦ by
   filter_upwards [hG.eventually_norm_circleLaurentCoeff_sub_le hε, hG.eventually_lt] with r hr hrρ n
-  rw [← circleLaurentCoeff_eq_of_hasSum ha (hG.nonneg.trans_lt hrρ.1) hrρ.2]
+  rw [← circleLaurentCoeff_eq_of_hasSum (c := 0) (by simpa [mul_comm] using ha)
+    (hG.nonneg.trans_lt hrρ.1) hrρ.2]
   exact hr n
 
 /-- The local Gaussian law in degree `-1`, where the coefficient vanishes. -/
@@ -471,6 +411,18 @@ private theorem eventually_exp_neg_haymanA_add_one_sq_le (hG : IsHaymanAdmissibl
     Real.norm_of_nonneg (by positivity)] at h
   simpa using h
 
+/-- If the Gaussian density of variance `B`, at squared distance `x` from its mean, is at most
+`e⁻¹/√(2πB)`, then `x ≥ 2B`. -/
+private theorem two_mul_le_of_exp_neg_div_sqrt_le {B x : ℝ} (hB : 0 < B)
+    (h : Real.exp (-(x / (2 * B))) / √(2 * π * B) ≤ Real.exp (-1) / √(2 * π) / √B) :
+    2 * B ≤ x := by
+  have hexp : Real.exp (-(x / (2 * B))) ≤ Real.exp (-1) := by
+    rw [Real.sqrt_mul (by positivity)] at h
+    field_simp at h
+    exact h
+  have hdiv : 1 ≤ x / (2 * B) := by linarith [Real.exp_le_exp.1 hexp]
+  simpa using (le_div_iff₀ (by positivity)).1 hdiv
+
 /-- For an admissible function, `a(r) → ∞` as `r → ρ⁻` (Flajolet–Sedgewick, Note VIII.10; Wong,
 Chapter II, Lemma 3). -/
 theorem tendsto_haymanA (hG : IsHaymanAdmissible G R₀ ρ) :
@@ -489,10 +441,7 @@ theorem tendsto_haymanA (hG : IsHaymanAdmissible G R₀ ρ) :
     with r hr hb hrR hrr₁
   have hB : 0 < haymanB G r := (sq_nonneg K).trans_lt hb
   have hsq : K ^ 2 < (haymanA G r + 1) ^ 2 := by
-    rw [Real.sqrt_mul (by positivity), ← div_div, div_le_div_iff_of_pos_right (by positivity),
-      div_le_div_iff_of_pos_right (by positivity), Real.exp_le_exp, neg_le_neg_iff,
-      le_div_iff₀ (by positivity)] at hr
-    linarith
+    linarith [two_mul_le_of_exp_neg_div_sqrt_le hB hr]
   have hlow : haymanA G r₁ < haymanA G r := hmono hr₁ hrR hrr₁.1
   have h₁ := le_max_left (|M| + 1) (|haymanA G r₁| + 1)
   have h₂ := le_max_right (|M| + 1) (|haymanA G r₁| + 1)
@@ -541,10 +490,9 @@ theorem coeff_isEquivalent (hG : IsHaymanAdmissible G R₀ ρ) {a : ℕ → ℂ}
   have hz : (ζ n : ℂ) ≠ 0 := ofReal_ne_zero.2 (hG.nonneg.trans_lt hr.1).ne'
   have hGz : G (ζ n) ≠ 0 := fun h ↦ by simpa [h] using (hG.pos _ hr.1 hr.2).2
   have hs : (√(2 * π * haymanB G (ζ n)) : ℂ) ≠ 0 := ofReal_ne_zero.2 (by positivity)
-  replace hn := hn n
-  simp only [hA, Int.cast_natCast, sub_self, Nat.cast_nonneg, ite_true, Int.toNat_natCast,
-    zpow_natCast, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_div, neg_zero,
-    Real.exp_zero, ofReal_one] at hn
+  replace hn : ‖a n * (ζ n : ℂ) ^ n / G (ζ n) - 1 / (√(2 * π * haymanB G (ζ n)) : ℂ)‖ ≤
+      ε / √(2 * π) / √(haymanB G (ζ n)) := by
+    simpa [hA] using hn n
   have hfac : a n - G (ζ n) / ((ζ n : ℂ) ^ n * (√(2 * π * haymanB G (ζ n)) : ℂ)) =
       G (ζ n) / (ζ n : ℂ) ^ n *
         (a n * (ζ n : ℂ) ^ n / G (ζ n) - 1 / (√(2 * π * haymanB G (ζ n)) : ℂ)) := by
