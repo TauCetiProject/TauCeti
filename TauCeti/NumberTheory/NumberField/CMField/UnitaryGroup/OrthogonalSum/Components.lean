@@ -28,6 +28,7 @@ archimedean groups and one of the finite adelic groups. This file defines these 
   `TauCeti.finiteAdelicUnitaryGroup.continuous_sumHom`: both are continuous.
 * `TauCeti.adelicUnitaryGroup.infinitePart_sumHom`, `TauCeti.adelicUnitaryGroup.finitePart_sumHom`:
   they are the components of `TauCeti.adelicUnitaryGroup.sumHom`.
+* `TauCeti.adelicUnitaryGroup.sumHom_ofFinite`: the block-diagonal image of finite points is finite.
 * `TauCeti.adelicUnitaryGroup.sumHom_mul_eq_ofInfinite_mul_ofFinite`: translating by
   `diag(δ₁ u₁, δ₂ u₂)`, for real points `δ` and finite points `u`, is translating the real part by
   `diag(δ₁, δ₂)` and the finite part by `diag(u₁, u₂)`.
@@ -164,6 +165,16 @@ theorem sumHom_mul_eq_ofInfinite_mul_ofFinite
   refine Subtype.ext (Prod.ext ?_ ?_) <;>
     simp [coe_sumHom, coe_ofInfinite, coe_ofFinite, coe_infinitePart, coe_finitePart,
       infiniteAdelicUnitaryGroup.coe_sumHom, finiteAdelicUnitaryGroup.coe_sumHom]
+
+/-- The block-diagonal embedding sends two finite adelic points to the corresponding finite
+adelic point of the orthogonal sum. -/
+@[simp]
+theorem sumHom_ofFinite (u : finiteAdelicUnitaryGroup E ι) (v : finiteAdelicUnitaryGroup E κ) :
+    sumHom E s s' (ofFinite E s u, ofFinite E s' v) =
+      ofFinite E _ (finiteAdelicUnitaryGroup.sumHom E ι κ (u, v)) := by
+  have hone : infiniteAdelicUnitaryGroup.sumHom E s s' (1, 1) = 1 :=
+    map_one (infiniteAdelicUnitaryGroup.sumHom E s s')
+  simpa [hone] using sumHom_mul_eq_ofInfinite_mul_ofFinite (s := s) (s' := s') (1, 1) (u, v) 1
 
 end adelicUnitaryGroup
 
