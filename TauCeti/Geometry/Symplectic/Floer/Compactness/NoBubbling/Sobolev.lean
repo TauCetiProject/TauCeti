@@ -23,11 +23,11 @@ This file shows that it does bound the derivative of `u`
 (`TauCeti.SymplecticForm.exists_forall_norm_fderiv_le_of_memLp_fderiv_sub`).
 
 The solution is only assumed to be defined on a band `A × ℝ` of the cylinder, for an open set
-`A ⊆ ℝ`: the whole line for a connecting trajectory, and a half-line for the end of a solution on a
-punctured surface. The energy of `u` over a window `|s - s₀| < 1` is bounded by a multiple of the
-square of the `L²` norm of `∂_s u` over the window, which Hölder's inequality bounds independently
-of `s₀`. As no sphere bubbles off in a vector space, the derivative of `u` is then bounded at the
-center of the window.
+`A ⊆ ℝ`: the whole line for a connecting trajectory, and a half-line for an end of a continuation
+cylinder or of a solution on a punctured surface. The energy of `u` over a window `|s - s₀| < 1` is
+bounded by a multiple of the square of the `L²` norm of `∂_s u` over the window, which Hölder's
+inequality bounds independently of `s₀`. As no sphere bubbles off in a vector space, the derivative
+of `u` is then bounded at the center of the window.
 
 ## References
 
