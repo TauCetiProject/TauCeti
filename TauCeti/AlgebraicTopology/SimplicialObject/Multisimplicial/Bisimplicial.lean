@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.ExternalProduct.Basic
+public import Mathlib.CategoryTheory.Functor.Currying
 public import TauCeti.AlgebraicTopology.SimplicialObject.Bisimplicial
 public import TauCeti.AlgebraicTopology.SimplicialObject.Multisimplicial.Diagonal
 
@@ -18,21 +18,18 @@ The outer direction is `false` and the inner direction is `true`.
 The natural isomorphism `bisimplicialEquivalenceCompMultisimplicialDiagonalIso`
 identifies restriction to constant tuples with `diag`.
 
-For a monoidal category, `externalProductCompMultisimplicialDiagonalIso` identifies
-the diagonal of the external product in these directions with the pointwise tensor product.
-
 ## References
 
 * Y. Liu and W. Zheng, *Enhanced six operations and base change theorem for higher
   Artin stacks*, arXiv:1211.5948v4, Proposition 2.2.4, for multisimplicial diagrams.
 * `CategoryTheory.Pi.optionEquivalence` for splitting a product of categories.
 * `CategoryTheory.Functor.currying` and `CategoryTheory.Equivalence.congrLeft`.
-* `CategoryTheory.MonoidalCategory.externalProductCompDiagIso`.
+* `CategoryTheory.MonoidalCategory.externalProductCompDiagIso` for the external product case.
 -/
 
 public section
 
-open CategoryTheory MonoidalCategory
+open CategoryTheory
 
 universe v u
 
@@ -78,30 +75,5 @@ lemma bisimplicialEquivalenceCompMultisimplicialDiagonalIso_inv_app_app
     (X : SimplicialObject (SimplicialObject C)) (n : SimplexCategoryᵒᵖ) :
     ((bisimplicialEquivalenceCompMultisimplicialDiagonalIso C).inv.app X).app n =
       𝟙 ((X.obj n).obj n) := (rfl)
-
-/-- Restricting the external product in the false and true directions to the diagonal
-gives the pointwise tensor product, naturally in both simplicial objects. -/
-def externalProductCompMultisimplicialDiagonalIso [MonoidalCategory C] :
-    externalProductBifunctor SimplexCategoryᵒᵖ SimplexCategoryᵒᵖ C ⋙
-      (Functor.whiskeringLeft _ _ C).obj
-        (Functor.prod' (Pi.eval (fun _ : Bool => SimplexCategoryᵒᵖ) false)
-          (Pi.eval _ true)) ⋙ multisimplicialDiagonal Bool C ≅
-      tensor (SimplicialObject C) :=
-  -- Evaluation at false and true on constant tuples is the ordinary diagonal functor.
-  externalProductCompDiagIso SimplexCategoryᵒᵖ C
-
-/-- The hom component on a pair of diagrams is the identity in each degree. -/
-@[simp]
-lemma externalProductCompMultisimplicialDiagonalIso_hom_app_app [MonoidalCategory C]
-    (X : SimplicialObject C × SimplicialObject C) (n : SimplexCategoryᵒᵖ) :
-    ((externalProductCompMultisimplicialDiagonalIso C).hom.app X).app n =
-      𝟙 (X.1.obj n ⊗ X.2.obj n) := (rfl)
-
-/-- The inv component on a pair of diagrams is the identity in each degree. -/
-@[simp]
-lemma externalProductCompMultisimplicialDiagonalIso_inv_app_app [MonoidalCategory C]
-    (X : SimplicialObject C × SimplicialObject C) (n : SimplexCategoryᵒᵖ) :
-    ((externalProductCompMultisimplicialDiagonalIso C).inv.app X).app n =
-      𝟙 (X.1.obj n ⊗ X.2.obj n) := (rfl)
 
 end CategoryTheory.SimplicialObject
