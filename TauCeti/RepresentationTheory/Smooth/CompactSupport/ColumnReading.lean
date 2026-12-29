@@ -62,6 +62,7 @@ def colReadingHomeomorph (e : m ≃ n) : Matrix m k A ≃ₜ (n × k → A) :=
 @[simp]
 theorem colReadingHomeomorph_symm_apply (e : m ≃ n) (y : n × k → A) :
     (colReadingHomeomorph e).symm y = Matrix.of fun i j ↦ y (e i, j) :=
+  -- `Homeomorph.piCongrLeft` reindexes the rows by `e`, and `Homeomorph.piCurry` curries
   (rfl)
 
 @[simp]
@@ -89,8 +90,9 @@ support. -/
 private theorem colReading_eq_coe (e : m ≃ n)
     (Ψ : LocallyConstant.compactlySupported R (n × k → A) M) :
     colReading R M e Ψ = (LocallyConstant.compactlySupported.congrLeftₗ R M
-      (colReadingHomeomorph e).symm Ψ : LocallyConstant (Matrix m k A) M) :=
-  rfl
+      (colReadingHomeomorph e).symm Ψ : LocallyConstant (Matrix m k A) M) := by
+  rw [colReading, LinearMap.comp_apply, LinearMap.comp_apply, FunLike.coeLinearMap_apply,
+    Submodule.subtype_apply, LinearEquiv.coe_toLinearMap]
 
 @[simp]
 theorem colReading_apply (e : m ≃ n) (Ψ : LocallyConstant.compactlySupported R (n × k → A) M)
@@ -100,8 +102,10 @@ theorem colReading_apply (e : m ≃ n) (Ψ : LocallyConstant.compactlySupported 
 
 /-- A function is determined by its reading. -/
 theorem colReading_injective (e : m ≃ n) :
-    Function.Injective (colReading (A := A) (k := k) R M e) :=
-  LocallyConstant.compactlySupported.coeFn_injective.comp (LinearEquiv.injective _)
+    Function.Injective (colReading (A := A) (k := k) R M e) := by
+  intro Ψ Ψ' h
+  rw [colReading_eq_coe, colReading_eq_coe] at h
+  exact LinearEquiv.injective _ (LocallyConstant.compactlySupported.coeFn_injective h)
 
 /-- The reading of a locally constant function is locally constant. -/
 theorem isLocallyConstant_colReading (e : m ≃ n)

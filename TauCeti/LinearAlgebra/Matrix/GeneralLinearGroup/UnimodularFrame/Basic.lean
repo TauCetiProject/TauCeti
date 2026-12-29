@@ -99,8 +99,10 @@ theorem submatrix_equiv_id_mem_unimodularFrames_iff {m : Type*} [Fintype m] (e :
     {A : Matrix n k R} :
     A.submatrix e id ∈ unimodularFrames R m k ↔ A ∈ unimodularFrames R n k := by
   refine ⟨fun ⟨B, hB⟩ ↦ ⟨B.submatrix id e.symm, ?_⟩, fun ⟨B, hB⟩ ↦ ⟨B.submatrix id e, ?_⟩⟩
-  · simpa using (submatrix_mul_equiv B (A.submatrix e id) id e.symm id).trans
-      (congrArg (·.submatrix id id) hB)
+  · have hA : A = (A.submatrix e id).submatrix e.symm id := by
+      ext
+      simp
+    rw [hA, submatrix_mul_equiv, hB, submatrix_id_id]
   · rw [submatrix_mul_equiv, hB, submatrix_id_id]
 
 /-- **Prepending a vector to a frame.** If `B * A = 1` and a functional `f` vanishes on the columns

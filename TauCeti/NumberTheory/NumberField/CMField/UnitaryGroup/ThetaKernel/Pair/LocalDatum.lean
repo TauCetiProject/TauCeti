@@ -258,7 +258,11 @@ theorem exists_linearMap_eq_thetaIntegral_localDatum
     { toFun Ψ := W.localDatum (pairSigns t s) hc h Ψ v
       map_add' Ψ Ψ' := W.localDatum_add_left _ hc h Ψ Ψ' v
       map_smul' c Ψ := W.localDatum_smul_left _ hc h Ψ c v }
-  exact ⟨Λ ∘ₗ D, fun Ψ hΨ ↦ hΛ _ (W.isTargetBounded_localDatum a b h₄ h₇ hθ hc h hΨ hv)⟩
+  have hD (Ψ) : D Ψ = W.localDatum (pairSigns t s) hc h Ψ v := by
+    simp only [D, LinearMap.coe_mk, AddHom.coe_mk]
+  refine ⟨Λ ∘ₗ D, fun Ψ hΨ ↦ ?_⟩
+  rw [LinearMap.comp_apply, hD]
+  exact hΛ _ (W.isTargetBounded_localDatum a b h₄ h₇ hθ hc h hΨ hv)
 
 end Add
 

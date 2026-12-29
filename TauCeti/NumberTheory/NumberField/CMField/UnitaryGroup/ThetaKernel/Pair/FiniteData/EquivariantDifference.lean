@@ -188,9 +188,8 @@ private theorem apply_det_mul_conj_eq_inv_rowCharacter {e : InfinitePlace E → 
     _root_.pow_apply, Units.val_mul, Units.val_inv_eq_inv_val, Units.val_pow_eq_pow_val,
     circleNormOneAutomorphicCharacter_apply, hdet, Circle.toUnits_apply, Units.val_mk0, hν', hυ,
     correction, MonoidHom.comp_apply, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
-    Units.coe_map, RingHom.coe_toMonoidHom, map_pow]
-  rw [mul_inv, inv_inv, ← pow_mul, mul_comm 2 k]
-  exact mul_assoc _ _ _
+    Units.coe_map, RingHom.coe_toMonoidHom, map_pow, mul_inv, inv_inv]
+  ring
 
 /-- If `c u = 1` and `A c ^ (p + q) = R⁻¹`, then `A⁻¹ (c ^ q)⁻¹ u ^ p = R`. -/
 private theorem inv_mul_inv_pow_mul_pow_eq {K : Type*} [Field K] {A c u R : K} {n p q : ℕ}
@@ -225,11 +224,12 @@ private theorem pairCharacter_ofSplitSet_inv (h : Φ.HasWeightTamePart e ψ ν)
           (finiteAdelicUnitaryGroup.ofSplitSet E a S.finite_toSet hS g⁻¹ : GL a 𝔸ᶠ[E])) ^
           Fintype.card n) : ℂ) =
       W.rowCharacter S ν (Fintype.card n / 2) (Fintype.card n) (GeneralLinearGroup.det g) := by
-  rw [pairCharacter_apply, map_one, map_one, inv_one, mul_one,
-    W.apply_det_mul_conj_eq_inv_rowCharacter h hν hS t _ _
-      (finiteAdelicUnitaryGroup.ofSplitSet_mem_integralOn_compl _ hS _),
-    finiteAdelicUnitaryGroup.map_restrictAt_ofSplitSet, rowCharacter, MulChar.ofUnitHom_coe,
-    MulChar.ofUnitHom_coe, map_inv, map_inv, Units.val_inv_eq_inv_val, inv_inv]
+  simp only [pairCharacter_apply, map_one, inv_one, mul_one]
+  rw [W.apply_det_mul_conj_eq_inv_rowCharacter h hν hS t _ _
+    (finiteAdelicUnitaryGroup.ofSplitSet_mem_integralOn_compl _ hS _),
+    finiteAdelicUnitaryGroup.map_restrictAt_ofSplitSet]
+  simp only [← MulChar.coe_toUnitHom, map_inv]
+  rw [Units.val_inv_eq_inv_val, inv_inv]
 
 /-- **The scalar of the translation on the side of `X`.** For `g ∈ U(X)(𝔸_f)` integral outside
 `S ∪ conj S`, with `n ≃ b ⊕ a`, the scalar of `I_large(v, f)(x g) = c · I_large(v, f(· g_S))(x)`
@@ -365,28 +365,30 @@ private theorem exists_linearMap_rowCharacter_smul (h : Φ.HasWeightTamePart e �
   let J := FunLike.coeLinearMap ℂ (LocallyConstant
       (Matrix a (b ⊕ a) (∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E)) ℂ) ∘ₗ
     (LocallyConstant.compactlySupported ℂ _ ℂ).subtype
-  obtain ⟨J', hJ'⟩ := J.exists_leftInverse_of_injective
-    (LinearMap.ker_eq_bot.mpr LocallyConstant.compactlySupported.coeFn_injective)
-  let F := (LocallyConstant.compactlySupported.congrLeftₗ ℂ ℂ (rowReadingHomeomorph (k := a)
-    (A := ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) σ)).toLinearMap
+  have hJ (Φ) : J Φ = Φ.val := by
+    rw [LinearMap.comp_apply, FunLike.coeLinearMap_apply, Submodule.subtype_apply]
+  obtain ⟨J', hJ'⟩ := J.exists_leftInverse_of_injective <| LinearMap.ker_eq_bot.mpr fun _ _ hΦ ↦
+    LocallyConstant.compactlySupported.coeFn_injective (by simpa only [hJ] using hΦ)
+  let F := LocallyConstant.compactlySupported.congrLeftₗ ℂ ℂ (rowReadingHomeomorph (k := a)
+    (A := ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) σ)
   -- On row data vanishing unless `xᵀ` has a left inverse, `ΛL ∘ F ∘ J'` is the theta integral.
   have hΛ (f : LocallyConstant.compactlySupported ℂ
       (a × n → ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ)
       (hf : ∀ x, f.val (rowReadingHomeomorph σ x) ≠ 0 → xᵀ ∈ unimodularFrames _ (b ⊕ a) a) :
-      (ΛL ∘ₗ F ∘ₗ J') (fun x ↦ f.val (rowReadingHomeomorph σ x)) = W.thetaLarge h₄ h₇
+      (ΛL ∘ₗ F.toLinearMap ∘ₗ J') (fun x ↦ f.val (rowReadingHomeomorph σ x)) = W.thetaLarge h₄ h₇
         (circleNormOneAutomorphicCharacter ν hν) S.finite_toSet
         (indicatorOne_mul_star_eq_zero_iff.2 hS) hθ μ v f := by
-    have hJf : J ((LocallyConstant.compactlySupported.congrLeftₗ ℂ ℂ
-        (rowReadingHomeomorph σ)).symm f) = fun x ↦ f.val (rowReadingHomeomorph σ x) := by
+    have hJf : (fun x ↦ f.val (rowReadingHomeomorph σ x)) = J (F.symm f) := by
       funext x
-      rw [LinearMap.comp_apply, FunLike.coeLinearMap_apply, Submodule.subtype_apply,
-        LocallyConstant.compactlySupported.congrLeftₗ_symm,
+      rw [hJ, LocallyConstant.compactlySupported.congrLeftₗ_symm,
         LocallyConstant.compactlySupported.congrLeftₗ_apply, Homeomorph.symm_symm]
-    rw [← hJf, LinearMap.comp_apply, LinearMap.comp_apply, ← LinearMap.comp_apply J' J, hJ',
-      LinearMap.id_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
+    have hJ'J : J' (J (F.symm f)) = F.symm f := by
+      rw [← LinearMap.comp_apply, hJ', LinearMap.id_apply]
+    simp only [hJf, LinearMap.comp_apply, hJ'J, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.apply_symm_apply]
     exact hΛL _ fun x hx ↦ mem_unimodularFrames_iff.mp
       (transpose_mem_unimodularFrames_of_rowReadingHomeomorph σ hf hx)
-  refine ⟨ΛL ∘ₗ F ∘ₗ J', fun g Φ hl hc hs ↦ ?_, hΛ⟩
+  refine ⟨ΛL ∘ₗ F.toLinearMap ∘ₗ J', fun g Φ hl hc hs ↦ ?_, hΛ⟩
   obtain ⟨f, rfl⟩ := exists_eq_comp_rowReadingHomeomorph ℂ σ hl hc
   -- `x ↦ f(g x)` is the translate of `f` by `(g⁻¹, 1)`, which vanishes unless `xᵀ` has a left
   -- inverse.
@@ -444,7 +446,7 @@ private theorem apply_colReading_compactlySupportedRep [DecidableEq b]
         ((isIdempotentElem_indicatorOne (S : Set (HeightOneSpectrum (𝓞 E)))).cutGL
           (g : GL n 𝔸ᶠ[E]))) : ℂ) *
         T (colReading ℂ ℂ σ Ψ) (x * adelicUnitaryGroup.ofFinite E s g) := by
-  have hs := (mem_sameSectionPairs_iff.mp hp).2.2.1
+  obtain ⟨-, -, hs, -⟩ := mem_sameSectionPairs_iff.mp hp
   have hp' := translate_mem_sameSectionPairs σ hp
     (GeneralLinearGroup.map (restrictAt E (S : Set _)) (g : GL n 𝔸ᶠ[E]))
   rw [comp_rowReadingHomeomorph_mul_right] at hp'
@@ -457,8 +459,10 @@ private theorem apply_colReading_compactlySupportedRep [DecidableEq b]
   -- the translate vanishes unless `xᵀ` has a left inverse
   intro y hy
   rw [← congrFun (comp_rowReadingHomeomorph_mul_right σ _ f) y] at hy
-  obtain ⟨B, hB⟩ := hs _ hy
-  exact ⟨B * _ᵀ, by rwa [transpose_mul, ← Matrix.mul_assoc] at hB⟩
+  have := mul_mem_unimodularFrames (inverseTranspose (GeneralLinearGroup.reindex _ σ.symm
+    (GeneralLinearGroup.map (restrictAt E (S : Set _)) (g : GL n 𝔸ᶠ[E])))) (hs _ hy)
+  rwa [coe_inverseTranspose, ← transpose_mul, Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel,
+    Units.val_one, Matrix.mul_one] at this
 
 /-- **The large theta integral as an equivariant lift.** For a split tame character `ν` on `S`,
 `v` of finite moments and a finite measure on `[U(V)]`, there are a space `M` of functions of the
@@ -493,30 +497,31 @@ private theorem exists_isEquivariantLift_eq_thetaLarge [DecidableEq b] (h : Φ.I
     (W.rowCharacter S ν (Fintype.card n / 2) (Fintype.card n)) r r')).comap (colReading ℂ ℂ σ)
   have hM {Ψ} : Ψ ∈ M ↔ ∃ Φ, (Φ, colReading ℂ ℂ σ Ψ) ∈ sameSectionPairs
       (W.rowCharacter S ν (Fintype.card n / 2) (Fintype.card n)) r r' := by
-    simp only [M, Submodule.mem_comap, Submodule.mem_map, LinearMap.snd_apply, Prod.exists]
-    exact ⟨fun ⟨Φ, _, hp, hΨ⟩ ↦ ⟨Φ, hΨ ▸ hp⟩, fun ⟨Φ, hp⟩ ↦ ⟨Φ, _, hp, rfl⟩⟩
+    simp [M]
   have hpair {Φ Ψ} (hp : (Φ, Ψ) ∈ sameSectionPairs
       (W.rowCharacter S ν (Fintype.card n / 2) (Fintype.card n)) r r') :
-      ∃ f, Φ = (fun x ↦ f.val (rowReadingHomeomorph σ x)) ∧ T Ψ = W.thetaLarge h₄ h₇
-        (circleNormOneAutomorphicCharacter ν h.apply_principal) S.finite_toSet
-        (indicatorOne_mul_star_eq_zero_iff.2 h.conjPlace_notMem) hθ μ v f := by
+      ∃ f, Φ = (fun x ↦ f.val (rowReadingHomeomorph σ x)) ∧
+        (∀ x, f.val (rowReadingHomeomorph σ x) ≠ 0 → xᵀ ∈ unimodularFrames _ (b ⊕ a) a) ∧
+        T Ψ = W.thetaLarge h₄ h₇ (circleNormOneAutomorphicCharacter ν h.apply_principal)
+          S.finite_toSet (indicatorOne_mul_star_eq_zero_iff.2 h.conjPlace_notMem) hθ μ v f := by
     obtain ⟨hl, hc, hs, -⟩ := mem_sameSectionPairs_iff.mp hp
     obtain ⟨f, rfl⟩ := exists_eq_comp_rowReadingHomeomorph ℂ σ hl hc
-    exact ⟨f, rfl, (hT _ _ hp).trans (hΛf f hs)⟩
+    exact ⟨f, rfl, hs, (hT _ _ hp).trans (hΛf f hs)⟩
   refine ⟨M, T ∘ₗ colReading ℂ ℂ σ, ⟨fun hΨ y hy ↦ ?_, fun hΨ ↦ ?_, fun hΨ _ _ ↦ ?_,
     fun hΨ g hg x ↦ ?_⟩, fun f f' hm ↦ ?_⟩
   · obtain ⟨Φ, hp⟩ := hM.1 hΨ
-    exact mem_unimodularFrames_of_colReading σ (mem_sameSectionPairs_iff.mp hp).2.2.2.2.2.1 hy
+    obtain ⟨-, -, -, -, -, hs', -⟩ := mem_sameSectionPairs_iff.mp hp
+    exact mem_unimodularFrames_of_colReading σ hs' hy
   · obtain ⟨Φ, hp⟩ := hM.1 hΨ
-    obtain ⟨f, rfl, hf⟩ := hpair hp
+    obtain ⟨f, rfl, hs, hf⟩ := hpair hp
     rw [LinearMap.comp_apply, hf]
     exact W.isAutomorphicFunction_thetaLarge h₄ h₇ _ _ _ hθ μ h.nonempty hv fun x hx ↦
-      mem_unimodularFrames_iff.mp <| transpose_mem_unimodularFrames_of_rowReadingHomeomorph σ
-        (mem_sameSectionPairs_iff.mp hp).2.2.1 hx
+      mem_unimodularFrames_iff.mp <| transpose_mem_unimodularFrames_of_rowReadingHomeomorph σ hs hx
   · obtain ⟨Φ, hp⟩ := hM.1 hΨ
     exact hM.2 ⟨_, translate_mem_sameSectionPairs σ hp _⟩
   · obtain ⟨Φ, hp⟩ := hM.1 hΨ
     obtain ⟨f, rfl, -⟩ := hpair hp
+    rw [LinearMap.comp_apply, LinearMap.comp_apply]
     exact W.apply_colReading_compactlySupportedRep h₄ h₇ hθ v h.hasWeightTamePart h.apply_principal
       h.conjPlace_notMem σ hT hΛf hp hg x
   · have hχ := h.hasWeightTamePart.isLocallyConstant_semilocalIntegerCharacter h.conjPlace_notMem
@@ -525,7 +530,8 @@ private theorem exists_isEquivariantLift_eq_thetaLarge [DecidableEq b] (h : Φ.I
     have hp := hm.mem_sameSectionPairs (readsAt_restrictAt S.finite_toSet).isOpen
       (readsAt_restrictAt S.finite_toSet).isCompact hχ (isLocallyConstant_colReading σ f') hr hr'
     simp only [← rowReadingHomeomorph_apply] at hp
-    exact ⟨hM.2 ⟨_, hp⟩, (hT _ _ hp).trans (hΛf f (mem_sameSectionPairs_iff.mp hp).2.2.1)⟩
+    obtain ⟨-, -, hs, -⟩ := mem_sameSectionPairs_iff.mp hp
+    exact ⟨hM.2 ⟨_, hp⟩, by rw [LinearMap.comp_apply, hT _ _ hp, hΛf f hs]⟩
 
 end Translate
 

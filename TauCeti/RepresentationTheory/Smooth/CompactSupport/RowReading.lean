@@ -64,6 +64,7 @@ def rowReadingHomeomorph (e : m ≃ n) : Matrix k m A ≃ₜ (k × n → A) :=
 @[simp]
 theorem rowReadingHomeomorph_symm_apply (e : m ≃ n) (x : k × n → A) :
     (rowReadingHomeomorph e).symm x = Matrix.of fun i j ↦ x (i, e j) :=
+  -- `Homeomorph.piCongrLeft` reindexes the columns by `e`, and `Homeomorph.piCurry` curries
   (rfl)
 
 @[simp]

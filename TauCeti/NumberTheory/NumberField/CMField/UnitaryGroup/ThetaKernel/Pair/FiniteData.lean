@@ -329,9 +329,11 @@ private theorem exists_mul_transpose_eq_one_of_transpose {F : Type*} [Ring F] [T
     ∃ L : Matrix b n F, L * (Matrix.of (Function.curry x)).transpose = 1 := by
   rw [LocallyConstant.compactlySupported.congrLeftₗ_apply] at hx
   obtain ⟨L, hL⟩ := hf' _ hx
-  refine ⟨L, hL ▸ congrArg (L * ·) ?_⟩
-  ext i j
-  simp [Homeomorph.piCongrLeft_symm_apply]
+  have hx' : (Matrix.of (Function.curry x)).transpose = Matrix.of (Function.curry
+      ((Homeomorph.piCongrLeft (Y := fun _ ↦ F) (Equiv.prodComm n b)).symm x)) := by
+    ext i j
+    simp [Homeomorph.piCongrLeft_symm_apply]
+  exact ⟨L, by rw [hx', hL]⟩
 
 /-- **The small theta integral is automorphic** on functions supported on the `n × b` matrices `z`
 over `E_S` with `L z = 1` for some `L`, for `S` nonempty, a Fock vector `y` of finite moments and a
@@ -370,11 +372,11 @@ theorem exists_linearMap_eq_thetaSmall {θ : W.spaceOfData (pairSigns u s) →L[
   obtain ⟨Λ, hΛ⟩ := W.exists_linearMap_eq_thetaIntegral_localDatum _ _ h₄ h₇ hθ
     (U.rationalPoints.cutoffMeasure μ) (indicatorOne_preimage_conjPlace_mul_star_eq_zero hS)
     (readsAt_restrictAt hSf).comp_star hy
-  exact ⟨Λ ∘ₗ (LocallyConstant.compactlySupported.congrLeftₗ ℂ ℂ
-      (Homeomorph.piCongrLeft (Y := fun _ ↦ ∀ w : S, w.val.adicCompletion E)
-        (Equiv.prodComm n b))).toLinearMap,
-    fun f' hf' ↦ (hΛ _ (exists_mul_transpose_eq_one_of_transpose hf')).trans
-      (thetaSmall_def ..).symm⟩
+  refine ⟨Λ ∘ₗ (LocallyConstant.compactlySupported.congrLeftₗ ℂ ℂ
+    (Homeomorph.piCongrLeft (Y := fun _ ↦ ∀ w : S, w.val.adicCompletion E)
+      (Equiv.prodComm n b))).toLinearMap, fun f' hf' ↦ ?_⟩
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    hΛ _ (exists_mul_transpose_eq_one_of_transpose hf'), thetaSmall_def]
 
 /-- The small theta integral is homogeneous in the Fock vector. -/
 theorem thetaSmall_smul_left {θ : W.spaceOfData (pairSigns u s) →L[ℂ] ℂ}
