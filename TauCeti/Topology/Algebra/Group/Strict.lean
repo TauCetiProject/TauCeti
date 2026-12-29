@@ -51,14 +51,15 @@ subgroup is proper (`QuotientGroup.isProperMap_mk_of_isCompact`).
   group to a `T₀` group has closed range.
 * `MonoidHom.isStrictMap_iff_isClosedEmbedding_kerLift`: such a homomorphism is strict if and only
   if its kernel lift is a closed embedding.
-* `MonoidHom.isStrictMap_of_sigmaCompact_of_isClosed_range`: the open mapping theorem for
-  homomorphisms with closed range.
+* `MonoidHom.isStrictMap_of_sigmaCompact_of_isClosed_range`: the open mapping theorem: a continuous
+  homomorphism with closed range from a σ-compact group to a locally compact Hausdorff group is
+  strict.
 * `MonoidHom.isStrictMap_iff_isClosed_range`: for a locally compact σ-compact source and a locally
   compact Hausdorff target, a continuous homomorphism is strict if and only if its range is closed.
 * `MonoidHom.isProperMap_of_isStrictMap_of_isClosed_range`: a strict homomorphism with closed range
   and compact kernel is proper, with no local compactness.
-* `MonoidHom.isProperMap_iff_isStrictMap_and_isCompact_ker`: proper homomorphisms are the strict
-  homomorphisms with compact kernel.
+* `MonoidHom.isProperMap_iff_isStrictMap_and_isCompact_ker`: a homomorphism from a weakly locally
+  compact group to a `T₀` group is proper if and only if it is strict with compact kernel.
 * `MonoidHom.isProperMap_iff_isCompact_ker`: a quotient homomorphism is proper if and
   only if its kernel is compact, with no local compactness.
 * `TopologicalGroup.isSES_iff`: strict short exact sequences in terms of strict homomorphisms.
