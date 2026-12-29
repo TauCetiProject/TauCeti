@@ -113,9 +113,10 @@ theorem exists_dunklPairing_eq (hk : 0 ≤ RCLike.re k)
       B p q = dunklPairing k (p : MvPolynomial ι 𝕜) q := by
     simp only [B, LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply]
   have hB : B.Nondegenerate := .ofSeparatingLeft fun p hp ↦ Subtype.ext <|
-    eq_zero_of_forall_dunklPairing_eq_zero hk p.property fun q hq ↦ by
-      rw [← hBapply p ⟨q, hq⟩, hp]
-  refine ⟨(B.toDual hB).symm φ, ((B.toDual hB).symm φ).property, fun q hq ↦ ?_⟩
+    eq_zero_of_forall_dunklPairing_eq_zero hk ((mem_homogeneousSubmodule m _).1 p.property)
+      fun q hq ↦ by rw [← hBapply p ⟨q, hq⟩, hp]
+  refine ⟨(B.toDual hB).symm φ, (mem_homogeneousSubmodule m _).1 ((B.toDual hB).symm φ).property,
+    fun q hq ↦ ?_⟩
   rw [← hBapply _ ⟨q, hq⟩, LinearMap.BilinForm.apply_toDual_symm_apply]
 
 open Classical in
@@ -156,13 +157,17 @@ theorem eq_dunklKernelPart (hk : 0 ≤ RCLike.re k) {z : ι → 𝕜} {p : MvPol
     (hp.sub (isHomogeneous_dunklKernelPart k m z)) fun q hq ↦ by
       rw [map_sub, LinearMap.sub_apply, h q hq, dunklPairing_dunklKernelPart hk z hq, sub_self]
 
-/-- The part of degree zero of the Dunkl kernel is `1`. -/
+/-- The part of degree zero of the Dunkl kernel is `1`, for every multiplicity `k`: in degree zero
+the Dunkl pairing is the product of the constant terms. -/
 @[simp]
-theorem dunklKernelPart_degree_zero (hk : 0 ≤ RCLike.re k) (z : ι → 𝕜) :
-    dunklKernelPart k 0 z = 1 := by
-  refine (eq_dunklKernelPart hk (isHomogeneous_one ι 𝕜) fun q hq ↦ ?_).symm
-  rw [hq.eq_C_constantCoeff]
-  simp
+theorem dunklKernelPart_degree_zero (k : 𝕜) (z : ι → 𝕜) : dunklKernelPart k 0 z = 1 := by
+  have h : ∃ p : MvPolynomial ι 𝕜, p.IsHomogeneous 0 ∧
+      ∀ q : MvPolynomial ι 𝕜, q.IsHomogeneous 0 → dunklPairing k p q = eval z q :=
+    ⟨1, isHomogeneous_one ι 𝕜, fun q hq ↦ by rw [hq.eq_C_constantCoeff]; simp⟩
+  rw [dunklKernelPart, dite_eq_left h]
+  have h1 := h.choose_spec.2 1 (isHomogeneous_one ι 𝕜)
+  rw [dunklPairing_one_right, map_one] at h1
+  rw [h.choose_spec.1.eq_C_constantCoeff, h1, C_1]
 
 /-- **The Dunkl equations** for the homogeneous parts: `Dᵢ Kₘ₊₁(z, ·) = zᵢ Kₘ(z, ·)`. -/
 @[simp]
@@ -170,7 +175,8 @@ theorem dunkl_dunklKernelPart_succ (hk : 0 ≤ RCLike.re k) (i : ι) (m : ℕ) (
     dunkl k i (dunklKernelPart k (m + 1) z) = z i • dunklKernelPart k m z := by
   refine sub_eq_zero.1 <| eq_zero_of_forall_dunklPairing_eq_zero hk
     ((dunkl_isHomogeneous k i (isHomogeneous_dunklKernelPart k (m + 1) z)).sub
-      ((homogeneousSubmodule ι 𝕜 m).smul_mem _ (isHomogeneous_dunklKernelPart k m z)))
+      (by simpa only [smul_eq_C_mul, Nat.add_sub_cancel] using
+        (isHomogeneous_dunklKernelPart k m z).C_mul (z i)))
     fun q hq ↦ ?_
   rw [Nat.add_sub_cancel] at hq
   have hX : (X i * q).IsHomogeneous (m + 1) := by
@@ -186,14 +192,13 @@ theorem dunkl_dunklKernelPart_succ (hk : 0 ≤ RCLike.re k) (i : ι) (m : ℕ) (
 theorem dunklKernelPart_zero (m : ℕ) (z : ι → 𝕜) :
     dunklKernelPart (0 : 𝕜) m z = C (m.factorial : 𝕜)⁻¹ * (∑ i, C (z i) * X i) ^ m := by
   have hk : 0 ≤ RCLike.re (0 : 𝕜) := by simp
-  have hl : (∑ i, C (z i) * X i : MvPolynomial ι 𝕜).IsHomogeneous 1 :=
-    IsHomogeneous.sum _ _ _ fun i _ ↦ isHomogeneous_C_mul_X (z i) i
   induction m with
-  | zero => simp [dunklKernelPart_degree_zero hk]
+  | zero => simp
   | succ m ih =>
     have hp : (C ((m + 1).factorial : 𝕜)⁻¹ * (∑ i, C (z i) * X i) ^ (m + 1) :
         MvPolynomial ι 𝕜).IsHomogeneous (m + 1) := by
-      simpa using (isHomogeneous_C ι ((m + 1).factorial : 𝕜)⁻¹).mul (hl.pow (m + 1))
+      simpa only [smul_eq_C_mul] using ((mem_homogeneousSubmodule _ _).1
+        (sum_smul_X_pow_mem_homogeneousSubmodule z (m + 1))).C_mul ((m + 1).factorial : 𝕜)⁻¹
     refine sub_eq_zero.1 <| eq_zero_of_forall_dunkl_eq_zero hk
       ((isHomogeneous_dunklKernelPart 0 (m + 1) z).sub hp) m.succ_ne_zero fun i ↦ ?_
     have hd : pderiv i (∑ j, C (z j) * X j : MvPolynomial ι 𝕜) = C (z i) := by
@@ -213,7 +218,8 @@ theorem dunklKernelPart_zero (m : ℕ) (z : ι → 𝕜) :
 theorem dunklKernelPart_smul (hk : 0 ≤ RCLike.re k) (m : ℕ) (c : 𝕜) (z : ι → 𝕜) :
     dunklKernelPart k m (c • z) = c ^ m • dunklKernelPart k m z :=
   (eq_dunklKernelPart hk
-    ((homogeneousSubmodule ι 𝕜 m).smul_mem _ (isHomogeneous_dunklKernelPart k m z)) fun q hq ↦ by
+    (by simpa only [smul_eq_C_mul] using (isHomogeneous_dunklKernelPart k m z).C_mul (c ^ m))
+    fun q hq ↦ by
       rw [map_smul, LinearMap.smul_apply, dunklPairing_dunklKernelPart hk z hq, hq.eval_smul,
         smul_eq_mul]).symm
 
@@ -302,7 +308,7 @@ theorem norm_eval_dunklKernelPart_le (hk : 0 ≤ RCLike.re k) (m : ℕ) {z x : �
   have hsum (m : ℕ) : √(∑ σ : Perm ι, ‖eval (x ∘ σ) (dunklKernelPart k m z)‖ ^ 2) ≤
       √(Fintype.card ι).factorial * (M ^ m / m.factorial) := by
     induction m with
-    | zero => simp [dunklKernelPart_degree_zero hk, Fintype.card_perm]
+    | zero => simp [Fintype.card_perm]
     | succ m ih =>
       have h := (mul_sqrt_sum_eval_dunklKernelPart_succ_le hk m hM).trans
         (mul_le_mul_of_nonneg_left ih hM0)
@@ -326,8 +332,8 @@ theorem analyticOnNhd_eval_dunklKernelPart (hk : 0 ≤ RCLike.re k) (m : ℕ) :
   -- Expanding the evaluation at `z` in the basis `b` separates the two arguments.
   have hK (z : ι → 𝕜) :
       dunklKernelPart k m z = ∑ a, eval z (b a : MvPolynomial ι 𝕜) • e a := by
-    refine (eq_dunklKernelPart hk ((homogeneousSubmodule ι 𝕜 m).sum_mem fun a _ ↦
-      (homogeneousSubmodule ι 𝕜 m).smul_mem _ (he a)) fun q hq ↦ ?_).symm
+    refine (eq_dunklKernelPart hk (IsHomogeneous.sum _ _ _ fun a _ ↦ by
+      simpa only [smul_eq_C_mul] using (he a).C_mul _) fun q hq ↦ ?_).symm
     have hq' := congrArg (fun r : homogeneousSubmodule ι 𝕜 m ↦ eval z (r : MvPolynomial ι 𝕜))
       (b.sum_repr ⟨q, hq⟩)
     simp only [Submodule.coe_sum, Submodule.coe_smul, map_sum, smul_eval] at hq'
@@ -336,8 +342,8 @@ theorem analyticOnNhd_eval_dunklKernelPart (hk : 0 ≤ RCLike.re k) (m : ℕ) :
     exact Finset.sum_congr rfl fun a _ ↦ mul_comm _ _
   simp only [hK, map_sum, smul_eval]
   refine Finset.univ.analyticOnNhd_fun_sum fun a _ ↦ AnalyticOnNhd.mul ?_ ?_
-  · exact (AnalyticOnNhd.eval_mvPolynomial (b a : MvPolynomial ι 𝕜)).comp analyticOnNhd_fst
+  · exact (AnalyticOnNhd.eval_mvPolynomial (b a : MvPolynomial ι 𝕜)).fun_comp analyticOnNhd_fst
       (Set.mapsTo_univ _ _)
-  · exact (AnalyticOnNhd.eval_mvPolynomial (e a)).comp analyticOnNhd_snd (Set.mapsTo_univ _ _)
+  · exact (AnalyticOnNhd.eval_mvPolynomial (e a)).fun_comp analyticOnNhd_snd (Set.mapsTo_univ _ _)
 
 end TauCeti

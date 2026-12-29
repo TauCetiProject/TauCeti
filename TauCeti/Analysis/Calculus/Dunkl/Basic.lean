@@ -326,7 +326,8 @@ theorem sum_dunklFun (k : 𝕜) (f : (ι → 𝕜) → 𝕜) (x : ι → 𝕜) :
       rw [swapDividedDiff_anticomm j i, neg_add_cancel]
   simp_rw [dunklFun_apply, Finset.sum_add_distrib, ← Finset.mul_sum, h, mul_zero, add_zero]
   rw [← map_sum]
-  exact congrArg _ (Finset.univ_sum_single (1 : ι → 𝕜))
+  simpa only [Pi.one_apply] using
+    congrArg (fderiv 𝕜 f x) (Finset.univ_sum_single (1 : ι → 𝕜))
 
 omit [Fintype ι] in
 /-- A divided difference may be applied to a series term by term at `x`, if the series converges to

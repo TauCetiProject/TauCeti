@@ -132,7 +132,9 @@ private theorem radial_fderiv_eq {k : 𝕜} {f : (ι → 𝕜) → 𝕜} {z x : 
     rw [RCLike.real_smul_eq_coe_smul (K := 𝕜) t (x ∘ σ), map_smul, smul_eq_mul]
   have h3 : ∑ i, z i * (t • x) (σ i) = t * ∑ i, z i * x (σ i) := by
     simp only [Pi.smul_apply, RCLike.real_smul_eq_coe_mul, Finset.mul_sum, mul_left_comm]
-  rwa [Pi.smul_comp, h2, h3, mul_assoc] at h1
+  -- Rewrite under the binders of the reflection terms as well.
+  simp only [Pi.smul_comp] at h1
+  rwa [h2, h3, mul_assoc] at h1
 
 /-- Along a ray the logarithmic derivative of the orbit sum of a joint eigenfunction is bounded by
 twice the real part of the eigenvalue: the reflection terms have the favourable sign. -/
@@ -142,12 +144,14 @@ private theorem hasDerivAt_orbitSq_le {k : 𝕜} (hk : 0 ≤ RCLike.re k) {f : (
     (h : ∀ (σ : Perm ι) i, dunklFun k i f (t • (x ∘ σ)) = z i * f (t • (x ∘ σ)))
     (hM : ∀ σ : Perm ι, RCLike.re (∑ i, z i * x (σ i)) ≤ M) :
     ∃ S', HasDerivAt (orbitSq f x) S' t ∧ S' ≤ 2 * M * orbitSq f x t := by
+  unfold orbitSq
   let u : Perm ι → 𝕜 := fun σ ↦ f (t • (x ∘ σ))
   let d : Perm ι → 𝕜 := fun σ ↦ fderiv 𝕜 f (t • (x ∘ σ)) (x ∘ σ)
   have hd (σ : Perm ι) : HasDerivAt (fun s : ℝ ↦ f (s • (x ∘ σ))) (d σ) t := by
     have h1 : HasDerivAt (fun s : ℝ ↦ s • (x ∘ σ)) (x ∘ σ) t := by
       simpa using (hasDerivAt_id t).smul_const (x ∘ σ)
-    exact ((hf σ).hasFDerivAt.restrictScalars ℝ).comp_hasDerivAt t h1
+    simpa only [d, Function.comp_def, ContinuousLinearMap.coe_restrictScalars'] using
+      ((hf σ).hasFDerivAt.restrictScalars ℝ).comp_hasDerivAt t h1
   refine ⟨∑ σ, 2 * RCLike.re (conj (u σ) * d σ), HasDerivAt.fun_sum fun σ _ ↦ ?_, ?_⟩
   · convert (hd σ).norm_sq using 2
     rw [real_inner_eq_re_inner 𝕜, RCLike.inner_apply, mul_comm]
@@ -164,8 +168,7 @@ private theorem hasDerivAt_orbitSq_le {k : 𝕜} (hk : 0 ≤ RCLike.re k) {f : (
   have hsum := (le_of_mul_le_mul_left hle ht).trans
     (Finset.sum_le_sum fun σ (_ : σ ∈ Finset.univ) ↦ hbound σ)
   rw [← Finset.mul_sum] at hsum
-  rw [mul_assoc]
-  exact mul_le_mul_of_nonneg_left hsum zero_le_two
+  simpa only [u, mul_assoc] using mul_le_mul_of_nonneg_left hsum zero_le_two
 
 variable {k : 𝕜} {U : Set (ι → 𝕜)} {f g : (ι → 𝕜) → 𝕜} {z x : ι → 𝕜}
 
@@ -186,7 +189,7 @@ theorem norm_le_of_dunklFun_eq (hk : 0 ≤ RCLike.re k) (hU : IsOpen U) (hstar :
   have hcont : ContinuousOn (orbitSq f x) (Icc 0 1) := by
     unfold orbitSq
     exact continuousOn_finsetSum _ fun σ _ ↦
-      ((hf.continuousOn.comp (by fun_prop) fun t ht ↦ hmem ht σ).norm).pow 2
+      ((hf.continuousOn.comp' (by fun_prop) fun t ht ↦ hmem ht σ).norm).pow 2
   have hd {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) := hasDerivAt_orbitSq_le hk ht.1
     (hdiff (Ioo_subset_Icc_self ht)) (fun σ i ↦ h i _ (hmem (Ioo_subset_Icc_self ht) σ)) hM
   have h01 : orbitSq f x 1 ≤ orbitSq f x 0 * Real.exp (2 * M) := by
@@ -201,6 +204,7 @@ theorem norm_le_of_dunklFun_eq (hk : 0 ≤ RCLike.re k) (hU : IsOpen U) (hstar :
   have h0 : orbitSq f x 0 = (Fintype.card ι).factorial * ‖f 0‖ ^ 2 := by
     simp [orbitSq, Fintype.card_perm]
   have h1 : ‖f x‖ ^ 2 ≤ orbitSq f x 1 := by
+    rw [orbitSq]
     refine le_trans (by simp) (Finset.single_le_sum
       (f := fun σ : Perm ι ↦ ‖f ((1 : ℝ) • (x ∘ σ))‖ ^ 2) (fun _ _ ↦ by positivity)
       (Finset.mem_univ 1))

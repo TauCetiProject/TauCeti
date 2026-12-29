@@ -13,10 +13,11 @@ public import TauCeti.Analysis.Calculus.Dunkl.Kernel.Homogeneous
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Calculus.Dunkl.Eigenfunction
 import TauCeti.Analysis.Calculus.Dunkl.Polynomial
-import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.UniformLimit
+import TauCeti.Analysis.MvPolynomial.Jacobian
 import TauCeti.Analysis.Normed.Group.Pi
+import TauCeti.Analysis.ODE.ScalarLinear
 
 /-!
 # The type-A Dunkl kernel
@@ -81,8 +82,10 @@ private theorem norm_eval_dunklKernelPart_le_of_norm_le (hk : 0 ≤ k.re) (m : �
     {A B : ℝ} (hz : ‖z‖ ≤ A) (hx : ‖x‖ ≤ B) :
     ‖eval x (dunklKernelPart k m z)‖ ≤
       √(Fintype.card ι).factorial * ((Fintype.card ι * (A * B)) ^ m / m.factorial) := by
-  refine norm_eval_dunklKernelPart_le (rclikeRe_nonneg hk) m fun σ ↦
-    (Pi.norm_sum_mul_le_card_mul_norm_mul_norm z (x ∘ σ)).trans ?_
+  refine norm_eval_dunklKernelPart_le (rclikeRe_nonneg hk) m fun σ ↦ ?_
+  have h := Pi.norm_sum_mul_le_card_mul_norm_mul_norm z (x ∘ σ)
+  simp only [Function.comp_apply] at h
+  refine h.trans ?_
   have := (norm_nonneg z).trans hz
   gcongr
   exact (pi_norm_comp_le x σ).trans hx
@@ -114,8 +117,7 @@ theorem analyticOnNhd_dunklKernel (hk : 0 ≤ k.re) :
 /-- The Dunkl kernel is an entire function of its second argument. -/
 theorem differentiable_dunklKernel (hk : 0 ≤ k.re) (z : ι → ℂ) :
     Differentiable ℂ (dunklKernel k z) := fun x ↦
-  (analyticOnNhd_dunklKernel hk (z, x) (mem_univ _)).differentiableAt.comp x
-    ((differentiableAt_const z).prodMk differentiableAt_id)
+  (analyticOnNhd_dunklKernel hk (z, x) (mem_univ _)).along_snd.differentiableAt
 
 /-- **The Dunkl equations**: `Dᵢ E_k(z, ·) = zᵢ E_k(z, ·)`. -/
 @[simp]
@@ -124,9 +126,7 @@ theorem dunklFun_dunklKernel (hk : 0 ≤ k.re) (i : ι) (z x : ι → ℂ) :
   let F : ℕ → (ι → ℂ) → ℂ := fun m y ↦ eval y (dunklKernelPart k m z)
   have hx : x ∈ Metric.ball (0 : ι → ℂ) (‖x‖ + 1) := by simp
   have hF (m : ℕ) : DifferentiableOn ℂ (F m) (Metric.ball 0 (‖x‖ + 1)) := fun y _ ↦
-    ((analyticOnNhd_eval_dunklKernelPart (rclikeRe_nonneg hk) m (z, y)
-      (mem_univ _)).differentiableAt.comp y
-        ((differentiableAt_const z).prodMk differentiableAt_id)).differentiableWithinAt
+    ((dunklKernelPart k m z).hasFDerivAt_eval y).differentiableAt.differentiableWithinAt
   have hle (m : ℕ) (y : ι → ℂ) (hy : y ∈ Metric.ball (0 : ι → ℂ) (‖x‖ + 1)) :=
     norm_eval_dunklKernelPart_le_of_norm_le hk m (z := z) le_rfl (mem_ball_zero_iff.1 hy).le
   have hsum := summable_bound (√(Fintype.card ι).factorial)
@@ -141,17 +141,16 @@ theorem dunklFun_dunklKernel (hk : 0 ≤ k.re) (i : ι) (z x : ι → ℂ) :
   -- The term of degree zero is killed, and the others are shifted by one degree.
   rw [← hasSum_nat_add_iff' 1] at h1
   simp only [F, dunklFun_eval, dunkl_dunklKernelPart_succ (rclikeRe_nonneg hk), smul_eval,
-    Finset.sum_range_one, dunklKernelPart_degree_zero (rclikeRe_nonneg hk), dunkl_one, map_zero,
-    sub_zero] at h1
+    Finset.sum_range_one, dunklKernelPart_degree_zero, dunkl_one, map_zero, sub_zero] at h1
   exact h1.unique ((hasSum_dunklKernel hk z x).mul_left (z i))
 
-/-- The Dunkl kernel is normalized: `E_k(z, 0) = 1`. -/
+/-- The Dunkl kernel is normalized: `E_k(z, 0) = 1`. This holds for every multiplicity `k`, since
+only the part of degree zero contributes at the origin. -/
 @[simp]
-theorem dunklKernel_zero_right (hk : 0 ≤ k.re) (z : ι → ℂ) : dunklKernel k z 0 = 1 := by
-  refine (hasSum_dunklKernel hk z 0).unique ?_
+theorem dunklKernel_zero_right (k : ℂ) (z : ι → ℂ) : dunklKernel k z 0 = 1 := by
   have h (m : ℕ) (hm : m ≠ 0) : eval 0 (dunklKernelPart k m z) = 0 := by
     simpa [hm] using (isHomogeneous_dunklKernelPart k m z).eval_smul 0 0
-  simpa [dunklKernelPart_degree_zero (rclikeRe_nonneg hk)] using hasSum_single 0 h
+  rw [dunklKernel, tsum_eq_single 0 h, dunklKernelPart_degree_zero, map_one]
 
 /-- **Symmetry of the Dunkl kernel**: `E_k(z, x) = E_k(x, z)`. -/
 theorem dunklKernel_comm (hk : 0 ≤ k.re) (z x : ι → ℂ) :
@@ -162,7 +161,7 @@ theorem dunklKernel_comm (hk : 0 ≤ k.re) (z x : ι → ℂ) :
 /-- The Dunkl kernel with spectral parameter `0` is constant. -/
 @[simp]
 theorem dunklKernel_zero_left (hk : 0 ≤ k.re) (x : ι → ℂ) : dunklKernel k 0 x = 1 := by
-  rw [dunklKernel_comm hk, dunklKernel_zero_right hk]
+  rw [dunklKernel_comm hk, dunklKernel_zero_right]
 
 /-- **Uniqueness of the Dunkl kernel.** On an open set which is star-shaped about the origin and
 invariant under the permutations of the coordinates, the Dunkl kernel is the only holomorphic
@@ -174,7 +173,7 @@ theorem eqOn_dunklKernel (hk : 0 ≤ k.re) {U : Set (ι → ℂ)} (hU : IsOpen U
     EqOn f (dunklKernel k z) U :=
   eqOn_of_dunklFun_eq (rclikeRe_nonneg hk) hU hstar hperm hf
     (differentiable_dunklKernel hk z).differentiableOn hf'
-    (fun i y _ ↦ dunklFun_dunklKernel hk i z y) (by rw [h0, dunklKernel_zero_right hk])
+    (fun i y _ ↦ dunklFun_dunklKernel hk i z y) (by rw [h0, dunklKernel_zero_right])
 
 /-- An entire function which satisfies the Dunkl equations and has value `1` at the origin is the
 Dunkl kernel. -/
@@ -188,7 +187,7 @@ one entire function with `Dᵢ f = zᵢ f` for every `i` and `f 0 = 1`. -/
 theorem existsUnique_dunklFun_eq (hk : 0 ≤ k.re) (z : ι → ℂ) :
     ∃! f : (ι → ℂ) → ℂ, Differentiable ℂ f ∧ (∀ i y, dunklFun k i f y = z i * f y) ∧ f 0 = 1 :=
   ⟨dunklKernel k z, ⟨differentiable_dunklKernel hk z, fun i y ↦ dunklFun_dunklKernel hk i z y,
-    dunklKernel_zero_right hk z⟩, fun _ hf ↦ eq_dunklKernel hk hf.1 hf.2.1 hf.2.2⟩
+    dunklKernel_zero_right k z⟩, fun _ hf ↦ eq_dunklKernel hk hf.1 hf.2.1 hf.2.2⟩
 
 /-- Scalars move between the arguments: `E_k(c z, x) = E_k(z, c x)`. -/
 theorem dunklKernel_smul_left (hk : 0 ≤ k.re) (c : ℂ) (z x : ι → ℂ) :
@@ -209,25 +208,23 @@ theorem dunklKernel_comp_equiv {τ : Type*} [Fintype τ] [DecidableEq τ] (hk : 
 /-- **Diagonal translation**: `E_k(z, x + s 𝟙) = exp (s ∑ᵢ zᵢ) E_k(z, x)`. -/
 theorem dunklKernel_add_const (hk : 0 ≤ k.re) (z x : ι → ℂ) (s : ℂ) :
     dunklKernel k z (fun i ↦ x i + s) = Complex.exp (s * ∑ i, z i) * dunklKernel k z x := by
-  let g : ℂ → ℂ := fun t ↦ Complex.exp (-(t * ∑ i, z i)) * dunklKernel k z (x + t • 1)
-  have hg (t : ℂ) : HasDerivAt g 0 t := by
-    have h1 : HasDerivAt (fun t : ℂ ↦ x + t • (1 : ι → ℂ)) 1 t := by
-      simpa using ((hasDerivAt_id t).smul_const (1 : ι → ℂ)).const_add x
-    have h2 : HasDerivAt (fun t : ℂ ↦ dunklKernel k z (x + t • 1))
-        ((∑ i, z i) * dunklKernel k z (x + t • 1)) t := by
-      have h := (differentiable_dunklKernel hk z (x + t • 1)).hasFDerivAt.comp_hasDerivAt t h1
-      simp_rw [← sum_dunklFun k, dunklFun_dunklKernel hk, ← Finset.sum_mul] at h
-      exact h
-    have h3 : HasDerivAt (fun t : ℂ ↦ Complex.exp (-(t * ∑ i, z i)))
-        (Complex.exp (-(t * ∑ i, z i)) * -∑ i, z i) t := by
-      simpa using ((hasDerivAt_id t).mul_const (∑ i, z i)).neg.cexp
-    exact (h3.fun_mul h2).congr_deriv (by ring)
-  have h := is_const_of_hasDerivAt_zero hg s 0
+  -- Along the real segment from `x` to `x + s 𝟙` the kernel solves `f' = (s ∑ᵢ zᵢ) f`.
+  have hf (t : ℝ) : HasDerivAt (fun t : ℝ ↦ dunklKernel k z (x + ((t : ℂ) * s) • 1))
+      ((s * ∑ i, z i) • dunklKernel k z (x + ((t : ℂ) * s) • 1)) t := by
+    have h1 : HasDerivAt (fun w : ℂ ↦ x + (w * s) • (1 : ι → ℂ)) (s • 1) t := by
+      simpa using (((hasDerivAt_id (t : ℂ)).mul_const s).smul_const (1 : ι → ℂ)).const_add x
+    have h := ((differentiable_dunklKernel hk z _).hasFDerivAt.comp_hasDerivAt _ h1).comp_ofReal
+    simpa only [Function.comp_apply, map_smul, ← sum_dunklFun k, dunklFun_dunklKernel hk,
+      ← Finset.sum_mul, smul_eq_mul, mul_assoc] using h
+  have hA (t : ℝ) : HasDerivAt (fun t : ℝ ↦ (t : ℂ) * (s * ∑ i, z i)) (s * ∑ i, z i) t := by
+    simpa using ((hasDerivAt_id (t : ℂ)).mul_const (s * ∑ i, z i)).comp_ofReal
+  have h := isPreconnected_univ.eq_exp_sub_smul_of_hasDerivWithinAt
+    (fun t _ ↦ (hA t).hasDerivWithinAt) (fun t _ ↦ (hf t).hasDerivWithinAt)
+    (mem_univ 0) (mem_univ 1)
   have hx : (fun i ↦ x i + s) = x + s • 1 := by
     ext
     simp
-  simp only [g, zero_mul, neg_zero, Complex.exp_zero, one_mul, zero_smul, add_zero] at h
-  rw [hx, ← h, ← mul_assoc, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero, one_mul]
+  simpa [hx] using h
 
 /-- **Growth of the Dunkl kernel**: `|E_k(z, x)| ≤ √n! e^M`, where `n` is the number of coordinates
 and `M` bounds the real parts of the pairings `∑ᵢ zᵢ x_{σ i}` of `z` with the permutations
@@ -235,7 +232,7 @@ of `x`. -/
 theorem norm_dunklKernel_le (hk : 0 ≤ k.re) {z x : ι → ℂ} {M : ℝ}
     (hM : ∀ σ : Perm ι, (∑ i, z i * x (σ i)).re ≤ M) :
     ‖dunklKernel k z x‖ ≤ √(Fintype.card ι).factorial * Real.exp M := by
-  simpa [dunklKernel_zero_right hk] using
+  simpa using
     norm_le_of_dunklFun_eq (f := dunklKernel k z) (rclikeRe_nonneg hk) isOpen_univ
     (convex_univ.starConvex (mem_univ _)) (fun _ _ _ ↦ mem_univ _)
     (differentiable_dunklKernel hk z).differentiableOn
