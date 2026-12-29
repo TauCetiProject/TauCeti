@@ -111,7 +111,7 @@ theorem IsDirectedGeodesic.concat (hl : IsDirectedGeodesic e γ s u)
 
 /-- Glue separate geodesics meeting at a cut. The reverse triangle inequalities
 across the cut and equality for the outer endpoints suffice. -/
-theorem IsDirectedGeodesic.piecewise {δ : ℝ → X} (hl : IsDirectedGeodesic e γ s u)
+theorem IsDirectedGeodesic.if_le {δ : ℝ → X} (hl : IsDirectedGeodesic e γ s u)
     (hr : IsDirectedGeodesic e δ u t) (hs : s ≤ u) (ht : u ≤ t) (hu : γ u = δ u)
     (h : ∀ r v, s ≤ r → r < u → u < v → v ≤ t →
       e (γ r, r) (γ u, u) + e (γ u, u) (δ v, v) ≤ e (γ r, r) (δ v, v))
