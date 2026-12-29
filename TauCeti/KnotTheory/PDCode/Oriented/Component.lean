@@ -140,6 +140,13 @@ def crossingComponentOfHalfEdge (h : Fin (4 * n)) : D.CrossingComponent :=
       D.crossingComponentOfHalfEdge (D.crossingTurn h) =
         ⟦⟨D.edgePair.val (D.crossingTurn h), he⟩⟧).trans (Quotient.sound ht.symm)
 
+/-- The two half-edges on opposite slots of a crossing belong to the same component. -/
+theorem crossingComponentOfHalfEdge_halfEdge_add_two (i : Fin n) (s : Fin 4) :
+    D.crossingComponentOfHalfEdge (D.halfEdge (PDCode.crossingSlotEquiv n (i, s + 2))) =
+      D.crossingComponentOfHalfEdge (D.halfEdge (PDCode.crossingSlotEquiv n (i, s))) := by
+  rw [← PDCode.oppositeCrossingSlot_apply, ← PDCode.crossing_apply, ← PDCode.crossingTurn_crossing,
+    crossingComponentOfHalfEdge_crossingTurn]
+
 /-- A function on crossing-bearing components agrees with an arc-invariant half-edge function on
 every half-edge once it agrees on outgoing half-edges. -/
 theorem apply_crossingComponentOfHalfEdge {α : Sort*} (φ : D.CrossingComponent → α)
