@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.Data.Finset.Order
-public import Mathlib.RingTheory.Valuation.Basic
+public import Mathlib.RingTheory.Valuation.Extension
 
 /-!
 # Pseudo-Cauchy sequences and pseudolimits
@@ -111,6 +111,27 @@ theorem IsEquiv.isPseudoCauchy_iff {Γ'₀ : Type*} [LinearOrderedCommMonoidWith
 theorem IsEquiv.isPseudoLimit_iff {Γ'₀ : Type*} [LinearOrderedCommMonoidWithZero Γ'₀]
     {v' : Valuation R Γ'₀} (h : v.IsEquiv v') : v.IsPseudoLimit a x ↔ v'.IsPseudoLimit a x := by
   simp only [isPseudoLimit_def, h.lt_iff_lt]
+
+section HasExtension
+
+variable {S Γ'₀ : Type*} [CommRing S] [Algebra S R] [LinearOrderedCommMonoidWithZero Γ'₀]
+  {u : Valuation S Γ'₀} [u.HasExtension v] {b : ι → S}
+
+/-- A family is pseudo-Cauchy exactly when its image is pseudo-Cauchy for an extension of the
+valuation. -/
+theorem isPseudoCauchy_algebraMap_iff :
+    v.IsPseudoCauchy (fun i ↦ algebraMap S R (b i)) ↔ u.IsPseudoCauchy b := by
+  rw [← isPseudoCauchy_comap_iff]
+  exact HasExtension.val_isEquiv_comap.isPseudoCauchy_iff.symm
+
+/-- An element is a pseudolimit of a family exactly when its image is a pseudolimit of the image
+of the family for an extension of the valuation. -/
+theorem isPseudoLimit_algebraMap_iff {y : S} :
+    v.IsPseudoLimit (fun i ↦ algebraMap S R (b i)) (algebraMap S R y) ↔ u.IsPseudoLimit b y := by
+  rw [← isPseudoLimit_comap_iff]
+  exact HasExtension.val_isEquiv_comap.isPseudoLimit_iff.symm
+
+end HasExtension
 
 /-- For a pseudolimit `x` of `a`, eventually the distance from `a i` to any later term `a j` is the
 distance `v (x - a i)` from `a i` to `x`. -/
@@ -222,6 +243,16 @@ theorem IsPseudoCauchy.exists_valuation_eq_or_isPseudoLimit_zero (ha : v.IsPseud
   rw [show a i = a j - (a j - a i) by abel, v.map_sub_eq_of_lt_right hj]
   exact hj
 
+/-- The values of a family with eventually constant values are not eventually strictly decreasing:
+the two cases of `Valuation.IsPseudoCauchy.exists_valuation_eq_or_isPseudoLimit_zero` exclude each
+other when the index order has no largest element. -/
+theorem not_isPseudoLimit_zero_of_forall_valuation_eq [NoMaxOrder ι] {i₀ : ι} {γ : Γ₀}
+    (h : ∀ i, i₀ ≤ i → v (a i) = γ) : ¬ v.IsPseudoLimit a 0 := by
+  intro ha
+  obtain ⟨i₁, h₁⟩ := isPseudoLimit_zero_iff.1 ha
+  obtain ⟨j, hj⟩ := exists_gt (i₀ ⊔ i₁)
+  exact (h₁ _ j le_sup_right hj).ne ((h j (le_sup_left.trans hj.le)).trans (h _ le_sup_left).symm)
+
 end Valuation
 
 /-! ### Examples and polynomials -/
@@ -250,6 +281,13 @@ theorem isPseudoLimit_geom_sum {t : K} (ht₀ : t ≠ 0) (ht : v t < 1) :
   exact pow_lt_pow_right_of_lt_one₀ (v.pos_iff.2 ht₀) ht hij
 
 variable {a : ι → K} {x : K}
+
+/-- Scaling a family and a candidate pseudolimit by the same nonzero element does not change
+whether it is a pseudolimit. -/
+@[simp]
+theorem isPseudoLimit_const_mul_iff {c : K} (hc : c ≠ 0) :
+    v.IsPseudoLimit (fun i ↦ c * a i) (c * x) ↔ v.IsPseudoLimit a x := by
+  simp only [isPseudoLimit_def, ← mul_sub, map_mul, mul_lt_mul_iff_right₀ (v.pos_iff.2 hc)]
 
 /-- If `0` is a pseudolimit of `y`, then for nonzero `c`, `d` and `m < n`, the term `d * y i ^ n`
 is eventually always smaller, or eventually always larger, than `c * y i ^ m`. -/
@@ -372,5 +410,14 @@ theorem IsPseudoLimit.polynomial_eval [NoMaxOrder ι] (hx : v.IsPseudoLimit a x)
     h i hi.1, h j (hi.1.trans hij.le), v.map_sub_swap (a i) x, v.map_sub_swap (a j) x]
   exact mul_lt_mul_of_pos_left (pow_lt_pow_left₀ (hx i j hi.2 hij) zero_le hk.ne')
     (v.pos_iff.2 hc)
+
+/-- If `x` is a pseudolimit in `K` of a family `b` in a subfield `k` and `g` is a nonconstant
+polynomial over `k`, then `g x` is a pseudolimit of `g (b i)`. -/
+theorem IsPseudoLimit.polynomial_aeval [NoMaxOrder ι] {k : Type*} [Field k] [Algebra k K]
+    {b : ι → k} (hx : v.IsPseudoLimit (fun i ↦ algebraMap k K (b i)) x) {g : k[X]}
+    (hg : 0 < g.natDegree) :
+    v.IsPseudoLimit (fun i ↦ algebraMap k K (g.eval (b i))) (aeval x g) := by
+  have := hx.polynomial_eval (f := g.map (algebraMap k K)) (by rwa [natDegree_map])
+  simpa only [eval_map_algebraMap, aeval_algebraMap_apply, coe_aeval_eq_eval] using this
 
 end Valuation
