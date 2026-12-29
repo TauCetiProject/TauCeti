@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Dynamics.Ergodic.Ergodic
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Order.Filter.Pi
@@ -42,6 +43,13 @@ orders form a decreasing chain of conditions (`TauCeti.IsMixingOfOrder.mono`).
 * `TauCeti.isMixingOfOrder_one_iff`: order `1` is strong mixing.
 * `TauCeti.IsMixingOfOrder.of_succ`, `TauCeti.IsMixingOfOrder.mono`: for a probability measure,
   mixing of order `m` implies mixing of every order `k ≤ m`.
+* `TauCeti.IsMixingOfOrder.measure_univ_eq_zero_or_one`, `TauCeti.IsMixingOfOrder.ergodic`: on a
+  finite measure space, mixing of any positive order forces total mass `0` or `1` and implies
+  ergodicity.
+* `TauCeti.IsMixingOfOrder.iterate`: every positive iterate of a map mixing of order `k` is mixing
+  of order `k`.
+* `TauCeti.isMixingOfOrder_one_of_isPiSystem`, `TauCeti.isMixingOfOrder_one_of_monotone_iSup`:
+  π-system and directed monotone-σ-algebra criteria for strong mixing.
 -/
 
 public section
@@ -174,5 +182,96 @@ theorem IsMixingOfOrder.mono [IsProbabilityMeasure μ] {m : ℕ} (h : IsMixingOf
   induction m, hkm using Nat.le_induction with
   | base => exact h
   | succ m _ ih => exact ih h.of_succ
+
+/-- On a finite measure space, mixing of any positive order forces the total mass to be `0` or
+`1`. -/
+theorem IsMixingOfOrder.measure_univ_eq_zero_or_one [IsFiniteMeasure μ]
+    (h : IsMixingOfOrder T μ (k + 1)) : μ Set.univ = 0 ∨ μ Set.univ = 1 := by
+  have hlim := h.tendsto_measureReal_iInter (A := fun _ : Fin (k + 2) ↦ Set.univ)
+    fun _ ↦ MeasurableSet.univ
+  simp only [Set.preimage_univ, Set.iInter_univ, Finset.prod_const, Finset.card_univ,
+    Fintype.card_fin] at hlim
+  have hpow : (μ.real Set.univ) ^ (k + 2) = μ.real Set.univ :=
+    tendsto_nhds_unique hlim tendsto_const_nhds
+  have h01 : μ.real Set.univ = 0 ∨ μ.real Set.univ = 1 := by
+    rcases eq_or_ne (μ.real Set.univ) 0 with h0 | hne
+    · exact Or.inl h0
+    · refine Or.inr ((pow_eq_one_iff_of_nonneg measureReal_nonneg (Nat.succ_ne_zero k)).mp ?_)
+      exact mul_left_cancel₀ hne (by rw [← pow_succ', hpow, mul_one])
+  exact h01.imp (measureReal_eq_zero_iff (measure_ne_top μ _)).mp
+    fun h1 ↦ (ENNReal.toReal_eq_one_iff _).mp (measureReal_def (μ := μ) _ ▸ h1)
+
+/-- **Mixing implies ergodicity.** Every map mixing of any positive order on a finite measure space
+is ergodic. -/
+theorem IsMixingOfOrder.ergodic [IsFiniteMeasure μ] (h : IsMixingOfOrder T μ (k + 1)) :
+    Ergodic T μ := by
+  rcases h.measure_univ_eq_zero_or_one with h0 | h1
+  · rw [Measure.measure_univ_eq_zero.mp h0]
+    exact Ergodic.of_preimage_eq (Measure.measure_univ_eq_zero.mp h0 ▸ h.toMeasurePreserving)
+      fun _ _ _ ↦ by simp
+  · have : IsProbabilityMeasure μ := ⟨h1⟩
+    obtain ⟨hT, hmix⟩ := isMixingOfOrder_one_iff.mp (h.mono (Nat.succ_pos k))
+    have : SMulInvariantMeasure (IterateMulAct T) X μ := hT.smulInvariantMeasure_iterateMulAct
+    exact (ergodicSMul_iterateMulAct hT.measurable).mp hmix.ergodicSMul
+
+/-- Every positive iterate of a map mixing of order `k` is mixing of order `k`. -/
+theorem IsMixingOfOrder.iterate (h : IsMixingOfOrder T μ k) {m : ℕ} (hm : m ≠ 0) :
+    IsMixingOfOrder (T^[m]) μ k := by
+  refine ⟨h.toMeasurePreserving.iterate m, fun A hA ↦ ?_⟩
+  have hφ : Tendsto (fun g : Fin k → ℕ ↦ fun j ↦ m * g j)
+      (Filter.pi fun _ ↦ atTop) (Filter.pi fun _ ↦ atTop) :=
+    tendsto_pi.mpr fun j ↦
+      (tendsto_atTop_atTop.mpr fun n ↦ ⟨n, fun b hb ↦
+        le_trans hb (Nat.le_mul_of_pos_left b (Nat.pos_of_ne_zero hm))⟩).comp
+        (tendsto_eval_pi _ j)
+  refine ((h.tendsto_measureReal_iInter hA).comp hφ).congr fun g ↦ ?_
+  have hsum (i : Fin (k + 1)) : Fin.partialSum (fun j ↦ m * g j) i = m * Fin.partialSum g i := by
+    induction i using Fin.induction with
+    | zero => simp
+    | succ i ih => rw [Fin.partialSum_succ, Fin.partialSum_succ, ih, mul_add]
+  simp only [Function.comp_def, hsum, ← Function.iterate_mul]
+
+/-- **The π-system test for strong mixing.** On a zero or probability measure space, a
+measure-preserving map is mixing of order `1` if correlations converge on a π-system generating
+the ambient σ-algebra. -/
+theorem isMixingOfOrder_one_of_isPiSystem [IsZeroOrProbabilityMeasure μ]
+    (hT : MeasurePreserving T μ μ) {p : Set (Set X)}
+    (hgen : ‹MeasurableSpace X› = .generateFrom p) (hp : IsPiSystem p)
+    (h : ∀ A ∈ p, ∀ B ∈ p,
+      Tendsto (fun n : ℕ ↦ μ.real (A ∩ T^[n] ⁻¹' B)) atTop (𝓝 (μ.real A * μ.real B))) :
+    IsMixingOfOrder T μ 1 := by
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · exact IsMixingOfOrder.zero_measure hT.measurable 1
+  · have := hT.measurable.measurableSMul₂_iterateMulAct
+    have : SMulInvariantMeasure (IterateMulAct T) X μ := hT.smulInvariantMeasure_iterateMulAct
+    refine isMixingOfOrder_one_iff.mpr ⟨hT, MixingAlong.of_isPiSystem hgen hp fun A hA B hB ↦ ?_⟩
+    simpa only [tendsto_map'_iff, Function.comp_def, IterateMulAct.mk_smul] using h A hA B hB
+
+/-- **Directed monotone σ-algebra criterion for strong mixing.** On a finite measure space, if
+correlations converge on every level of a directed monotone family `ℱ` of σ-algebras whose supremum
+is the ambient σ-algebra (for instance any filtration indexed by `ℕ`, `ℤ`, or `ℝ≥0`), then `T` is
+mixing of order `1`. -/
+theorem isMixingOfOrder_one_of_monotone_iSup [IsFiniteMeasure μ]
+    (hT : MeasurePreserving T μ μ) {ι : Type*} [Nonempty ι] [Preorder ι] [IsDirectedOrder ι]
+    {ℱ : ι → MeasurableSpace X} (hmono : Monotone ℱ) (hgen : ⨆ i, ℱ i = ‹MeasurableSpace X›)
+    (h : ∀ i A B, MeasurableSet[ℱ i] A → MeasurableSet[ℱ i] B →
+      Tendsto (fun n : ℕ ↦ μ.real (A ∩ T^[n] ⁻¹' B)) atTop (𝓝 (μ.real A * μ.real B))) :
+    IsMixingOfOrder T μ 1 := by
+  have huniv : μ Set.univ = 0 ∨ μ Set.univ = 1 := by
+    have hlim := h (Classical.arbitrary ι) Set.univ Set.univ MeasurableSet.univ MeasurableSet.univ
+    simp only [Set.preimage_univ, Set.inter_self] at hlim
+    exact (eq_zero_or_one_of_sq_eq_self
+      (pow_two (μ.real Set.univ) ▸ tendsto_nhds_unique hlim tendsto_const_nhds)).imp
+      (measureReal_eq_zero_iff (measure_ne_top μ _)).mp
+      fun h1 ↦ (ENNReal.toReal_eq_one_iff _).mp (measureReal_def (μ := μ) _ ▸ h1)
+  have : IsZeroOrProbabilityMeasure μ := ⟨huniv⟩
+  refine isMixingOfOrder_one_of_isPiSystem hT
+    (hgen.symm.trans (MeasurableSpace.generateFrom_iUnion_measurableSet ℱ).symm) ?_ ?_
+  · rintro _ ⟨_, ⟨i, rfl⟩, hA⟩ _ ⟨_, ⟨j, rfl⟩, hB⟩ _
+    obtain ⟨k, hik, hjk⟩ := exists_ge_ge i j
+    exact Set.mem_iUnion.mpr ⟨k, (hmono hik _ hA).inter (hmono hjk _ hB)⟩
+  · rintro A ⟨_, ⟨i, rfl⟩, hA⟩ B ⟨_, ⟨j, rfl⟩, hB⟩
+    obtain ⟨k, hik, hjk⟩ := exists_ge_ge i j
+    exact h k A B (hmono hik _ hA) (hmono hjk _ hB)
 
 end TauCeti
