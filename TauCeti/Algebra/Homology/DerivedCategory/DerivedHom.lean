@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Linear
 public import TauCeti.Algebra.Homology.DerivedCategory.KInjective
-import TauCeti.Algebra.Homology.DerivedCategory.Homology.Qh
+public import TauCeti.Algebra.Homology.DerivedCategory.Homology.Qh
 public import TauCeti.Algebra.Homology.LinearHomComplex.Cohomology
 public import TauCeti.Algebra.Homology.LinearHomComplex.Homotopy
 public import TauCeti.Algebra.Homology.LinearHomComplex.KInjective
@@ -193,16 +193,26 @@ private def homologyDerivedHomIso (L M : DerivedCategory C) (n : ℤ) :
   Iso.refl _
 
 /-- The shift of the K-injective replacement of `M` represents `M⟦n⟧`. -/
-private def shiftKInjectiveReplacementIso (M : DerivedCategory C) (n : ℤ) :
+def shiftKInjectiveReplacementIso (M : DerivedCategory C) (n : ℤ) :
     Qh.obj ((HomotopyCategory.quotient C _).obj (((kInjectiveReplacement C).obj M).as⟦n⟧)) ≅
       M⟦n⟧ :=
   Qh.mapIso (((HomotopyCategory.quotient C _).commShiftIso n).app _) ≪≫
     (Qh.commShiftIso n).app _ ≪≫
       (shiftFunctor _ n).mapIso ((asIso (kInjectiveReplacementAdjunction C).counit).app M)
 
+/-- The shift of the K-injective replacement of `M` is identified with `M⟦n⟧` through the
+commutation of the localization functors with the shift and the counit `I(M) ⟶ M`. -/
+lemma shiftKInjectiveReplacementIso_hom (M : DerivedCategory C) (n : ℤ) :
+    (shiftKInjectiveReplacementIso M n).hom =
+      Qh.map (((HomotopyCategory.quotient C _).commShiftIso n).hom.app
+          ((kInjectiveReplacement C).obj M).as) ≫
+        (Qh.commShiftIso n).hom.app ((kInjectiveReplacement C).obj M) ≫
+          ((kInjectiveReplacementAdjunction C).counit.app M)⟦n⟧' :=
+  (rfl)
+
 /-- Let the chain map `f : P ⟶ I(M)` represent `g : P ⟶ M` in the derived category. Then `f⟦n⟧`
 represents `g⟦n⟧`, up to the commutation of the localization functors with the shift. -/
-private lemma Qh_map_shift_comp_shiftKInjectiveReplacementIso_hom {P : CochainComplex C ℤ}
+lemma Qh_map_shift_comp_shiftKInjectiveReplacementIso_hom {P : CochainComplex C ℤ}
     {M : DerivedCategory C} (f : P ⟶ ((kInjectiveReplacement C).obj M).as)
     (g : Qh.obj ((HomotopyCategory.quotient C _).obj P) ⟶ M)
     (h : Qh.map ((HomotopyCategory.quotient C _).map f) ≫
@@ -258,14 +268,13 @@ def derivedHomHomologyLinearEquiv (L M : DerivedCategory C) (n : ℤ) :
 
 /-- The identification of `Hⁿ RHom(L, M)` with `L ⟶ M⟦n⟧`, written through the cohomology of the
 Hom complex of the K-injective replacements. -/
-private lemma derivedHomHomologyLinearEquiv_apply (L M : DerivedCategory C) (n : ℤ)
+lemma derivedHomHomologyLinearEquiv_apply (L M : DerivedCategory C) (n : ℤ)
     (z : (homologyFunctor (ModuleCat.{v} R) n).obj (((derivedHom R C).obj (op L)).obj M)) :
     derivedHomHomologyLinearEquiv R L M n z =
       (((asIso (kInjectiveReplacementAdjunction C).counit).app L).inv ≫
         Qh.map (linearHomComplexHomologyLinearEquiv R ((kInjectiveReplacement C).obj L).as
           ((kInjectiveReplacement C).obj M).as n
-            ((homologyDerivedHomIso R L M n ≪≫
-              (homologyQhIso (ModuleCat.{v} R) n).app _).toLinearEquiv z))) ≫
+            (((homologyQhIso (ModuleCat.{v} R) n).hom.app _).hom z))) ≫
         (shiftKInjectiveReplacementIso M n).hom := by
   have h : L.QObjKInjectiveReplacementIso =
       (quotientCompQhIso C).symm.app ((kInjectiveReplacement C).obj L).as ≪≫

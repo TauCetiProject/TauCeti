@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Algebra.Homology.HomotopyCategory.HomComplex
+public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.Algebra.Homology.HomotopyCategory.HomComplex.Basic
 
 /-!
@@ -229,6 +230,41 @@ def linearHomComplexFunctor :
 instance isIso_linearHomComplexPrecomp (φ : F₁ ⟶ F₂) [IsIso φ] (G : CochainComplex C ℤ) :
     IsIso (linearHomComplexPrecomp R φ G) :=
   inferInstanceAs (IsIso (((linearHomComplexFunctor R).map φ.op).app G))
+
+section Map
+
+variable {D : Type*} [Category.{v} D] [Preadditive D] [Linear R D] (Φ : C ⥤ D) [Φ.Additive]
+  [Φ.Linear R]
+
+private def cochainMap (F G : CochainComplex C ℤ) (n : ℤ) :
+    Cochain F G n →ₗ[R] Cochain ((Φ.mapHomologicalComplex _).obj F)
+      ((Φ.mapHomologicalComplex _).obj G) n where
+  toFun z := z.map Φ
+  map_add' z z' := Cochain.map_add z z' Φ
+  map_smul' r z := by
+    ext p q hpq
+    simp [Φ.map_smul]
+
+/-- An `R`-linear functor `Φ` acts on `R`-linear Hom complexes: a cochain `z` from `F` to `G` goes
+to the cochain `Φ z` from `Φ F` to `Φ G`, applying `Φ` to every component. It commutes with the
+differentials by `CochainComplex.HomComplex.δ_map`. -/
+def linearHomComplexMap (F G : CochainComplex C ℤ) :
+    linearHomComplex R F G ⟶
+      linearHomComplex R ((Φ.mapHomologicalComplex _).obj F) ((Φ.mapHomologicalComplex _).obj G) where
+  f n := ModuleCat.ofHom (cochainMap R Φ F G n)
+  comm' n m _ := ModuleCat.hom_ext (LinearMap.ext fun z => δ_map n m z Φ)
+
+variable {R}
+
+@[simp]
+lemma linearHomComplexMap_f_apply (F G : CochainComplex C ℤ) (n : ℤ)
+    (z : ModuleCat.of R (Cochain F G n)) :
+    (dsimp% only [linearHomComplex_X]
+      ModuleCat.Hom.hom ((linearHomComplexMap R Φ F G).f n) z) =
+      ((z : Cochain F G n).map Φ : ModuleCat.of R (Cochain _ _ n)) :=
+  (rfl)
+
+end Map
 
 end Functoriality
 
