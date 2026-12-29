@@ -150,7 +150,7 @@ private theorem one_sub_two_mul_integral_l2_opNorm_toMatrix_le [DecidableEq n] [
       (mem_univ ⟨p, hp⟩)
     simpa only [u, v, LinearMap.coe_toContinuousLinearMap'] using h
   have hΦ : Integrable Φ (stdGaussian (EuclideanSpace ℝ (m × n))) :=
-    IsGaussian.integrable_id.sup'_inner_toEuclideanLin_toMatrix u v
+    IsGaussian.integrable_id.sup'_inner_toEuclideanLin_toMatrix univ_nonempty u v
   have hint : Integrable (fun x ↦ (1 - 2 * (η : ℝ)) * ‖toMatrix x‖)
       (stdGaussian (EuclideanSpace ℝ (m × n))) := integrable_l2_opNorm_toMatrix.const_mul _
   rw [← integral_const_mul, add_comm]
