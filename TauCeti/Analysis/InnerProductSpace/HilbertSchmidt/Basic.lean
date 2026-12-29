@@ -49,6 +49,8 @@ These are the norm estimates behind the Hilbert–Schmidt class of operators: it
 
 ## Main results
 
+* `ContinuousLinearMap.hilbertSchmidtEnergy_le_sq_iff`: `E_b(T) ≤ r²` exactly when
+  `∑_{i ∈ s} ‖T bᵢ‖² ≤ r²` for every finite `s`.
 * `ContinuousLinearMap.hilbertSchmidtEnergy_eq_tsum_tsum`: the Parseval expansion
   `E_b(T) = ∑' i, ∑' j, ‖⟪cⱼ, T bᵢ⟫‖ₑ²`.
 * `ContinuousLinearMap.hilbertSchmidtEnergy_adjoint`: `E_c(T†) = E_b(T)`.
@@ -146,6 +148,15 @@ noncomputable def hilbertSchmidtEnergy (T : E →L[𝕜] F) (b : HilbertBasis ι
 theorem hilbertSchmidtEnergy_def (T : E →L[𝕜] F) (b : HilbertBasis ι 𝕜 E) :
     T.hilbertSchmidtEnergy b = ∑' i, ‖T (b i)‖ₑ ^ 2 :=
   (rfl)
+
+/-- The energy is at most `r²` exactly when every finite sum of squared column norms is. -/
+theorem hilbertSchmidtEnergy_le_sq_iff {T : E →L[𝕜] F} {b : HilbertBasis ι 𝕜 E} {r : NNReal} :
+    T.hilbertSchmidtEnergy b ≤ (r : ℝ≥0∞) ^ 2 ↔
+      ∀ s : Finset ι, ∑ i ∈ s, ‖T (b i)‖ ^ 2 ≤ (r : ℝ) ^ 2 := by
+  rw [hilbertSchmidtEnergy_def, tsum_eq_iSup_sum, iSup_le_iff]
+  refine forall_congr' fun s ↦ ?_
+  simp only [eNorm_eq_nnNorm, ← coe_nnNorm]
+  norm_cast
 
 /-- **Parseval expansion of the Hilbert–Schmidt energy.** Expanding each column `T bᵢ` in a
 Hilbert basis `(cⱼ)` of the target gives `E_b(T) = ∑' i, ∑' j, ‖⟪cⱼ, T bᵢ⟫‖ₑ²`. -/

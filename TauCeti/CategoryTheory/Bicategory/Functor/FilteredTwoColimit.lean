@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Filtered.Basic
-public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete.PushHom
+public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete.PushHom.Basic
 
 /-!
 # The category of the 2-colimit of a filtered diagram of categories

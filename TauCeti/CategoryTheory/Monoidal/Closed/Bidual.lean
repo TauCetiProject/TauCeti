@@ -40,8 +40,9 @@ instance _root_.CategoryTheory.MonoidalClosed.isIso_dualTensorIhom_app_of_isInve
 variable [BraidedCategory C] [Closed D] [Closed (A ⟶[C] D)] [Closed (A ⟶[C] 𝟙_ C)]
   [Closed ((A ⟶[C] 𝟙_ C) ⊗ D)] [Closed (D ⊗ (A ⟶[C] 𝟙_ C))]
 
-/-- Restrict along the dual-tensor comparison, move `D` to the left, and curry.
-The tensor adjunction for `D` then identifies `[D,D]` with the unit. -/
+/-- For an invertible object `D`, the canonical isomorphism between the bidual `[[A, D], D]`
+of `A` with respect to `D` and its bidual `[[A, 𝟙_ C], 𝟙_ C]` with respect to the unit.
+It identifies the biduality maps by `doubleDualMapTo_comp_bidualIsoOfInvertible_hom`. -/
 noncomputable def bidualIsoOfInvertible :
     ((A ⟶[C] D) ⟶[C] D) ≅ ((A ⟶[C] 𝟙_ C) ⟶[C] 𝟙_ C) := by
   exact (asIso (pre (B := (A ⟶[C] 𝟙_ C) ⊗ D) ((dualTensorIhom A).app D))).app D ≪≫

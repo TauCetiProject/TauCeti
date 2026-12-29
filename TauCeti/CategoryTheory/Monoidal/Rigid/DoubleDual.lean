@@ -13,6 +13,9 @@ import TauCeti.CategoryTheory.Monoidal.Closed.Basic
 /-!
 # The double-dual map in a closed braided monoidal category
 
+For a target `D`, the map `doubleDualMapTo A D` transposes braided evaluation into `D`.
+It is natural in `A`. Taking `D = 𝟙_ C` gives the usual double-dual map.
+
 Let `C` be a braided monoidal category and `Y` an object for which both `Y` and its internal dual
 `Yᵛ := (Y ⟶[C] 𝟙_ C)` are closed. The *double-dual map*
 
@@ -35,6 +38,10 @@ instance, for example a finite projective module.
 
 ## Main declarations
 
+* `TauCeti.doubleDualMapTo`: the biduality map `A ⟶ ((A ⟶[C] D) ⟶[C] D)` for a target `D`;
+* `TauCeti.whiskerLeft_doubleDualMapTo_comp_ev` and `TauCeti.doubleDualMapTo_naturality`:
+  its evaluation rule and naturality in `A`;
+* `TauCeti.doubleDualMapTo_unit`: the specialization to `D = 𝟙_ C` is `doubleDualMap`;
 * `TauCeti.doubleDualMap`: the canonical map `Y ⟶ ((Y ⟶[C] 𝟙_ C) ⟶[C] 𝟙_ C)`, characterized by
   `TauCeti.whiskerLeft_doubleDualMap_comp_ev`;
 * `TauCeti.doubleDualMap_comp_whiskerRight_comp_ev`: evaluating the double dual at a global
@@ -83,20 +90,6 @@ dual acts on the left. -/
 def doubleDualMap : Y ⟶ ((Y ⟶[C] 𝟙_ C) ⟶[C] 𝟙_ C) :=
   curry ((β_ (Y ⟶[C] 𝟙_ C) Y).hom ≫ (ihom.ev Y).app (𝟙_ C))
 
-/-- Evaluation characterizes the double-dual map: evaluating the double dual of `y` at `φ` is
-evaluating `φ` at `y`. -/
-@[reassoc (attr := simp)]
-theorem whiskerLeft_doubleDualMap_comp_ev :
-    (Y ⟶[C] 𝟙_ C) ◁ doubleDualMap Y ≫ (ihom.ev (Y ⟶[C] 𝟙_ C)).app (𝟙_ C) =
-      (β_ (Y ⟶[C] 𝟙_ C) Y).hom ≫ (ihom.ev Y).app (𝟙_ C) :=
-  whiskerLeft_curry_ihom_ev_app _ _ _
-
-/-- Uncurrying the double-dual map gives the braided evaluation. -/
-@[simp]
-theorem uncurry_doubleDualMap :
-    uncurry (doubleDualMap Y) = (β_ (Y ⟶[C] 𝟙_ C) Y).hom ≫ (ihom.ev Y).app (𝟙_ C) :=
-  uncurry_curry _
-
 section Target
 
 variable (A D : C) [Closed A] [Closed (A ⟶[C] D)]
@@ -111,13 +104,41 @@ theorem uncurry_doubleDualMapTo :
     uncurry (doubleDualMapTo A D) = (β_ (A ⟶[C] D) A).hom ≫ (ihom.ev A).app D :=
   uncurry_curry _
 
+/-- Evaluation of the biduality map for `D` is evaluation after exchanging the factors. -/
+@[reassoc (attr := simp)]
+theorem whiskerLeft_doubleDualMapTo_comp_ev :
+    (A ⟶[C] D) ◁ doubleDualMapTo A D ≫ (ihom.ev (A ⟶[C] D)).app D =
+      (β_ (A ⟶[C] D) A).hom ≫ (ihom.ev A).app D :=
+  whiskerLeft_curry_ihom_ev_app _ _ _
+
 end Target
+
+/-- The biduality map is natural in `A` for fixed target `D`, with precomposition twice. -/
+theorem doubleDualMapTo_naturality (D : C) {A A' : C} [Closed A] [Closed (A ⟶[C] D)]
+    [Closed A'] [Closed (A' ⟶[C] D)] (f : A ⟶ A') :
+    f ≫ doubleDualMapTo A' D = doubleDualMapTo A D ≫ (pre ((pre f).app D)).app D := by
+  apply uncurry_injective
+  rw [uncurry_natural_left, uncurry_pre_app, uncurry_doubleDualMapTo, uncurry_doubleDualMapTo,
+    braiding_naturality_right_assoc, braiding_naturality_left_assoc, id_tensor_pre_app_comp_ev]
 
 /-- For the unit, the map is the usual double-dual map. -/
 @[simp]
 theorem doubleDualMapTo_unit : doubleDualMapTo Y (𝟙_ C) = doubleDualMap Y := by
-  apply uncurry_injective
-  rw [uncurry_doubleDualMapTo, uncurry_doubleDualMap]
+  rfl
+
+/-- Evaluation characterizes the double-dual map: evaluating the double dual of `y` at `φ` is
+evaluating `φ` at `y`. -/
+@[reassoc (attr := simp)]
+theorem whiskerLeft_doubleDualMap_comp_ev :
+    (Y ⟶[C] 𝟙_ C) ◁ doubleDualMap Y ≫ (ihom.ev (Y ⟶[C] 𝟙_ C)).app (𝟙_ C) =
+      (β_ (Y ⟶[C] 𝟙_ C) Y).hom ≫ (ihom.ev Y).app (𝟙_ C) := by
+  simpa only [doubleDualMapTo_unit] using whiskerLeft_doubleDualMapTo_comp_ev Y (𝟙_ C)
+
+/-- Uncurrying the double-dual map gives the braided evaluation. -/
+@[simp]
+theorem uncurry_doubleDualMap :
+    uncurry (doubleDualMap Y) = (β_ (Y ⟶[C] 𝟙_ C) Y).hom ≫ (ihom.ev Y).app (𝟙_ C) := by
+  simpa only [doubleDualMapTo_unit] using uncurry_doubleDualMapTo Y (𝟙_ C)
 
 /-- Evaluating the double dual at a global section `t : 𝟙_ C ⟶ (Y ⟶[C] 𝟙_ C)` of the dual is the
 morphism `uncurry' t : Y ⟶ 𝟙_ C` that `t` names: `y ↦ t(y)`. -/
@@ -135,9 +156,7 @@ theorem doubleDualMap_naturality {Y Y' : C} [Closed Y] [Closed (Y ⟶[C] 𝟙_ C
     [Closed (Y' ⟶[C] 𝟙_ C)] (f : Y ⟶ Y') :
     f ≫ doubleDualMap Y' =
       doubleDualMap Y ≫ (pre ((pre f).app (𝟙_ C))).app (𝟙_ C) := by
-  apply uncurry_injective
-  rw [uncurry_natural_left, uncurry_pre_app, uncurry_doubleDualMap, uncurry_doubleDualMap,
-    braiding_naturality_right_assoc, braiding_naturality_left_assoc, id_tensor_pre_app_comp_ev]
+  simpa only [doubleDualMapTo_unit] using doubleDualMapTo_naturality (𝟙_ C) f
 
 /-- Invertibility of the double-dual map transports along isomorphisms: by naturality, the
 double-dual map of `Y'` is that of `Y` conjugated by `e` and its double transpose. -/

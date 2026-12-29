@@ -43,11 +43,8 @@ theorem Hom.coe_rootSpanProj_weightMap [P.IsBalanced] [Q.IsBalanced] (f : P.Hom 
   refine congrArg Subtype.val ((Q.rootSpanProj_eq_iff (y :=
     ⟨f.weightMap (P.rootSpanProj x : M),
       f.weightMap_mem_rootSpan (P.rootSpanProj x).property⟩)).mpr ?_)
-  rw [← map_sub, mem_corootKer]
-  intro j
-  obtain ⟨i, rfl⟩ := f.indexEquiv.surjective j
-  rw [f.coroot'_weightMap]
-  exact mem_corootKer.mp (P.sub_coe_rootSpanProj_mem_corootKer x) i
+  rw [← map_sub, f.weightMap_mem_corootKer_iff]
+  exact P.sub_coe_rootSpanProj_mem_corootKer x
 
 /-- Automorphisms of a balanced root pairing commute with `rootSpanProj`. -/
 @[simp]
