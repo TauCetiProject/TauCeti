@@ -9,21 +9,24 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.Linearization
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Calculus.ContDiff.VanishingOnAxes
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.Operator.LowerBound
 
 /-!
 # Graphs with invariant tangent planes over a pseudoholomorphic map
 
 Let `Ψ (z, v)` be a map of normed spaces such that `z ↦ Ψ (z, 0)` is an immersion which solves the
-Cauchy–Riemann equation `df ∘ j = J ∘ df`, and let `σ` be a function with a small one-jet. Suppose
-that the tangent plane of the graph `z ↦ Ψ (z, σ z)` at a point is invariant under `J`. The graph
-need not solve the Cauchy–Riemann equation: its defect is a linear map with values in its tangent
-plane. This plane is close to that of `z ↦ Ψ (z, 0)`, so the defect is almost annihilated by any
-linear maps `Q z` which vanish on the tangent planes of `z ↦ Ψ (z, 0)`. On the other hand the defect
-is a `C¹` function of the one-jet of `σ` which vanishes for `σ = 0`, and its derivative there is the
-linearized Cauchy–Riemann operator in the direction of `ξ z = ∂_v Ψ (z, 0) (σ z)`. Hence `Q` applied
-to the linearized operator on `ξ` is bounded by a small multiple of the one-jet of `σ`
+Cauchy–Riemann equation `df ∘ j = J ∘ df`, and let `σ` be a function which is differentiable at a
+point, with a small one-jet there. Suppose that the tangent plane of the graph `z ↦ Ψ (z, σ z)` at
+the point is invariant under `J`. The graph need not solve the Cauchy–Riemann equation: its defect
+is a linear map with values in its tangent plane. This plane is close to that of `z ↦ Ψ (z, 0)`, so
+the defect is almost annihilated by any linear maps `Q z` which vanish on the tangent planes of
+`z ↦ Ψ (z, 0)`. On the other hand the defect is a `C¹` function of the one-jet of `σ` which
+vanishes for `σ = 0`, and its derivative there is the linearized Cauchy–Riemann operator in the
+direction of `ξ z = ∂_v Ψ (z, 0) (σ z)`. Hence `Q` applied to the linearized operator on `ξ` is
+bounded by a small multiple of the one-jet of `σ`
 (`TauCeti.eventually_norm_comp_cauchyRiemannLinearization_le`).
 
 ## Main results
@@ -53,7 +56,7 @@ variable {U V G W : Type*}
 /-- The derivative at `z` of the graph `y ↦ Ψ (y, σ y)` of a function with `σ z = v` and
 derivative `a` at `z`, as a function of the one-jet `(z, v, a)`. -/
 private noncomputable def graphFDeriv (Ψ : U × G → V) (q : U × G × (U →L[ℝ] G)) : U →L[ℝ] V :=
-  (fderiv ℝ Ψ (q.1, q.2.1)).comp (inl ℝ U G + (inr ℝ U G).comp q.2.2)
+  (fderiv ℝ Ψ (q.1, q.2.1)).comp ((ContinuousLinearMap.id ℝ U).prod q.2.2)
 
 /-- The Cauchy–Riemann defect of the graph of a function, as a function of its one-jet. -/
 private noncomputable def graphDefect (j : U →L[ℝ] U) (J : V → V →L[ℝ] V) (Ψ : U × G → V)
@@ -62,10 +65,8 @@ private noncomputable def graphDefect (j : U →L[ℝ] U) (J : V → V →L[ℝ]
 
 private theorem fderiv_graph {Ψ : U × G → V} {σ : U → G} {z : U}
     (hΨ : DifferentiableAt ℝ Ψ (z, σ z)) (hσ : DifferentiableAt ℝ σ z) :
-    fderiv ℝ (fun y ↦ Ψ (y, σ y)) z = graphFDeriv Ψ (z, σ z, fderiv ℝ σ z) := by
-  refine (hΨ.hasFDerivAt.comp z ((hasFDerivAt_id z).prodMk hσ.hasFDerivAt)).fderiv.trans ?_
-  ext w
-  simp [graphFDeriv, ← map_add]
+    fderiv ℝ (fun y ↦ Ψ (y, σ y)) z = graphFDeriv Ψ (z, σ z, fderiv ℝ σ z) :=
+  (hΨ.hasFDerivAt.comp_graph hσ.hasFDerivAt).fderiv
 
 private theorem cauchyRiemannOperator_graph {j : U →L[ℝ] U} {J : V → V →L[ℝ] V}
     {Ψ : U × G → V} {σ : U → G} {z : U}
@@ -80,8 +81,10 @@ private theorem contDiffAt_graphFDeriv {Ψ : U × G → V} {q : U × G × (U →
   have h1 : ContDiffAt ℝ 1 (fun q : U × G × (U →L[ℝ] G) ↦ fderiv ℝ Ψ (q.1, q.2.1)) q :=
     (hΨ.fderiv_right (m := 1) (by norm_num)).comp q
       (contDiffAt_fst.prodMk (contDiffAt_fst.comp q contDiffAt_snd))
-  exact h1.clm_comp (contDiffAt_const.add
-    (contDiffAt_const.clm_comp (contDiffAt_snd.comp q contDiffAt_snd)))
+  have h2 : ContDiff ℝ 1 fun a : U →L[ℝ] G ↦ (ContinuousLinearMap.id ℝ U).prod a :=
+    (prodₗᵢ (𝕜 := ℝ) (E := U) (F := U) (G := G) ℝ).contDiff.comp
+      (contDiff_const.prodMk contDiff_id)
+  exact h1.clm_comp (h2.contDiffAt.comp q (contDiffAt_snd.comp q contDiffAt_snd))
 
 private theorem contDiffAt_graphDefect (j : U →L[ℝ] U) {J : V → V →L[ℝ] V} {Ψ : U × G → V}
     {q : U × G × (U →L[ℝ] G)} (hΨ : ContDiffAt ℝ 2 Ψ (q.1, q.2.1))
@@ -124,12 +127,10 @@ private theorem fderiv_smul_graph_eventuallyEq {Ψ : U × G → V} {z : U}
     simpa using hy.hasFDerivAt
   simpa using this.deriv
 
-/-- The derivative of the defect of a graph in the direction of the one-jet of `σ`, at the zero
-section, is the linearization of the Cauchy–Riemann defect of `y ↦ Ψ (y, 0)` in the direction of
-the vector field `y ↦ ∂_v Ψ (y, 0) (σ y)`. -/
-private theorem fderiv_graphDefect_apply (j : U →L[ℝ] U) {J : V → V →L[ℝ] V} {Ψ : U × G → V}
-    {σ : U → G} {z : U} (hΨ : ContDiffAt ℝ 2 Ψ (z, 0)) (hJ : ContDiffAt ℝ 1 J (Ψ (z, 0)))
-    (hσ : ContDiffAt ℝ 2 σ z) :
+/-- `fderiv_graphDefect_apply` for a function `σ` which is `C²` at `z`. -/
+private theorem fderiv_graphDefect_apply_of_contDiffAt (j : U →L[ℝ] U) {J : V → V →L[ℝ] V}
+    {Ψ : U × G → V} {σ : U → G} {z : U} (hΨ : ContDiffAt ℝ 2 Ψ (z, 0))
+    (hJ : ContDiffAt ℝ 1 J (Ψ (z, 0))) (hσ : ContDiffAt ℝ 2 σ z) :
     fderiv ℝ (graphDefect j J Ψ) (z, 0, 0) (0, σ z, fderiv ℝ σ z) =
       cauchyRiemannLinearization j J (fun y ↦ Ψ (y, 0))
         (fun y ↦ fderiv ℝ Ψ (y, 0) (0, σ y)) z := by
@@ -165,6 +166,32 @@ private theorem fderiv_graphDefect_apply (j : U →L[ℝ] U) {J : V → V →L[�
   simp only [toSpanSingleton_apply, one_smul, fderiv_const_apply, zero_apply, sub_zero] at h
   rw [h, hu0]
   simp only [cauchyRiemannLinearization_apply, u, hdir.fderiv_eq, hdir.eq_of_nhds]
+
+/-- The derivative of the defect of a graph in the direction of the one-jet of `σ`, at the zero
+section, is the linearization of the Cauchy–Riemann defect of `y ↦ Ψ (y, 0)` in the direction of
+the vector field `y ↦ ∂_v Ψ (y, 0) (σ y)`. Both sides depend only on the one-jet of `σ` at `z`, so
+`σ` may be replaced by its first-order Taylor polynomial, which is smooth. -/
+private theorem fderiv_graphDefect_apply (j : U →L[ℝ] U) {J : V → V →L[ℝ] V} {Ψ : U × G → V}
+    {σ : U → G} {z : U} (hΨ : ContDiffAt ℝ 2 Ψ (z, 0)) (hJ : ContDiffAt ℝ 1 J (Ψ (z, 0)))
+    (hσ : DifferentiableAt ℝ σ z) :
+    fderiv ℝ (graphDefect j J Ψ) (z, 0, 0) (0, σ z, fderiv ℝ σ z) =
+      cauchyRiemannLinearization j J (fun y ↦ Ψ (y, 0))
+        (fun y ↦ fderiv ℝ Ψ (y, 0) (0, σ y)) z := by
+  set τ : U → G := fun y ↦ σ z + fderiv ℝ σ z (y - z)
+  have hτ : HasFDerivAt τ (fderiv ℝ σ z) z := by
+    exact ((fderiv ℝ σ z).hasFDerivAt.comp z ((hasFDerivAt_id z).sub_const z)).const_add (σ z)
+  have hτz : τ z = σ z := by simp [τ]
+  have h := fderiv_graphDefect_apply_of_contDiffAt (σ := τ) j hΨ hJ (by fun_prop)
+  -- The two vector fields have the same one-jet at `z`.
+  have hA : DifferentiableAt ℝ (fun y ↦ fderiv ℝ Ψ (y, 0)) z :=
+    ((hΨ.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)).comp z
+      (f := fun y : U ↦ (y, (0 : G))) (by fun_prop)
+  have hξ {ρ : U → G} (hρ : HasFDerivAt ρ (fderiv ℝ σ z) z) :=
+    (hA.hasFDerivAt.clm_apply ((hasFDerivAt_const (0 : U) z).prodMk hρ)).fderiv
+  rw [hτz, hτ.fderiv] at h
+  rw [h]
+  ext v
+  simp only [cauchyRiemannLinearization_apply, hξ hτ, hξ hσ.hasFDerivAt, hτz]
 
 omit [NormedSpace ℝ G] in
 /-- `ContinuousLinearMap.eventually_norm_comp_le_of_range_subset` for a continuous family
@@ -212,8 +239,8 @@ finite-dimensional, let `Ψ (z, v)` be a function of a point `z ∈ U` and a ver
 `C²` at `(z₀, 0)`, such that `z ↦ Ψ (z, 0)` is an immersion at `z₀` and solves the Cauchy–Riemann
 equation `df ∘ j = J ∘ df` near `z₀`, let `J` be `C¹` at `Ψ (z₀, 0)`, and let `Q z` be linear maps,
 continuous in `z` at `z₀`, which vanish on the tangent planes of `z ↦ Ψ (z, 0)` near `z₀`. For
-every `ε > 0`, if the one-jet of a function `σ` at `z` is close enough to `(z₀, 0, 0)`, and the
-tangent plane at `z` of the graph `y ↦ Ψ (y, σ y)` is `J`-invariant, then the linearized
+every `ε > 0`, if `σ` is differentiable at `z`, its one-jet there is close enough to `(z₀, 0, 0)`,
+and the tangent plane at `z` of the graph `y ↦ Ψ (y, σ y)` is `J`-invariant, then the linearized
 Cauchy–Riemann operator of `z ↦ Ψ (z, 0)` on the vector field `y ↦ ∂_v Ψ (y, 0) (σ y)`, followed by
 `Q z`, is bounded at `z` by `ε` times the one-jet of `σ`. -/
 theorem eventually_norm_comp_cauchyRiemannLinearization_le [FiniteDimensional ℝ U]
@@ -224,7 +251,7 @@ theorem eventually_norm_comp_cauchyRiemannLinearization_le [FiniteDimensional �
     (hQ : ContinuousAt Q z₀)
     (hQ0 : ∀ᶠ z in 𝓝 z₀, (Q z).comp (fderiv ℝ (fun z ↦ Ψ (z, 0)) z) = 0)
     {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ q : U × G × (U →L[ℝ] G) in 𝓝 (z₀, 0, 0), ∀ σ : U → G, ContDiffAt ℝ 2 σ q.1 →
+    ∀ᶠ q : U × G × (U →L[ℝ] G) in 𝓝 (z₀, 0, 0), ∀ σ : U → G, DifferentiableAt ℝ σ q.1 →
       σ q.1 = q.2.1 → fderiv ℝ σ q.1 = q.2.2 →
       MapsTo (J (Ψ (q.1, σ q.1))) (range (fderiv ℝ (fun z ↦ Ψ (z, σ z)) q.1))
         (range (fderiv ℝ (fun z ↦ Ψ (z, σ z)) q.1)) →
@@ -264,7 +291,7 @@ theorem eventually_norm_comp_cauchyRiemannLinearization_le [FiniteDimensional �
   simp only at hσ0 hσ1 hmaps hz hΨq hholz hQz hQ1 hσ ⊢
   subst hσ0 hσ1
   have hΨz : DifferentiableAt ℝ Ψ (z, 0) := hz.1.differentiableAt (by norm_num)
-  rw [fderiv_graph hΨq (hσ.differentiableAt (by norm_num))] at hmaps
+  rw [fderiv_graph hΨq hσ] at hmaps
   obtain ⟨hdiff, hEB⟩ := hEq ((hE0 hΨz).symm.trans hholz)
   -- By invariance the defect takes values in the tangent plane of the graph.
   have hQE := hQD (by rw [← hQz, hT0 hΨz]; rfl) (E (z, σ z, fderiv ℝ σ z)) <| by

@@ -22,8 +22,9 @@ planes, whose image contains the points `f (x i)`, is a reparametrization of `f`
 (`TauCeti.SmoothEmbedding.eventually_exists_diffeomorph_of_mapsTo_range_mfderiv`). The hypothesis
 holds if the incidence sign of `f` at the points is nonzero
 (`TauCeti.SmoothEmbedding.eventually_exists_diffeomorph_of_normalIncidenceSign_ne_zero`). It also
-allows more points than the index of the normal operator, when the incidence operator is injective
-but not surjective.
+allows more points than a nonzero incidence sign does: if `n` is the complex rank of the normal
+bundle, each point imposes `2n` real conditions, and `2n · #ι` may be larger than the index of the
+normal operator. The incidence operator is then injective but not surjective.
 
 A tubular neighbourhood of `f` is parametrized by the total space of the complex normal bundle. A
 map `w` near `f` is, up to a diffeomorphism of `S`, the graph of a section `s` of that bundle whose
@@ -154,7 +155,7 @@ theorem eventually_exists_diffeomorph_of_mapsTo_range_mfderiv [CompactSpace S]
   have hgraph : (fun y ↦ (Φ ⟨y, s y⟩ : X)) = w ∘ φ.symm := funext fun y ↦ by
     rw [Function.comp_apply, hw, φ.apply_symm_apply]
   have hs0 : s = 0 := by
-    refine hrig s hs hsr ?_ fun i ↦ ?_
+    refine hrig s (hs.of_le (by simp)) hsr ?_ fun i ↦ ?_
     · suffices ∀ F : S → X, F = w ∘ φ.symm → ∀ y,
           MapsTo (J (F y)) (range (mfderiv 𝓘(ℝ, ℂ) I' F y)) (range (mfderiv 𝓘(ℝ, ℂ) I' F y)) from
         this _ hgraph

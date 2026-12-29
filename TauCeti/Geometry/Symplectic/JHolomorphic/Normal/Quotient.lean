@@ -47,7 +47,8 @@ and `p` (`TauCeti.IsRealCauchyRiemannOperator.index_sobolevSuccL_eq`).
 ## Main definitions
 
 * `TauCeti.SmoothEmbedding.toNormalFiber`: the projection of `f^*TX` to the complex normal bundle,
-  a smooth bundle map (`TauCeti.SmoothEmbedding.contMDiff_toNormalFiber`).
+  a smooth bundle map (`TauCeti.SmoothEmbedding.contMDiff_toNormalFiber`) whose kernel is the
+  tangent planes of `f` (`TauCeti.SmoothEmbedding.toNormalFiber_eq_zero_iff`).
 
 ## Main results
 
@@ -107,7 +108,7 @@ bundle of `f`: the normal class of a vector, as an element of the complex normal
 def toNormalFiber (y : S) :
     letI := f.normalSpaceFiberBundle hn hdim
     letI := f.normalSpaceVectorBundle hn hdim
-    ((f.toContMDiffMap : S → X) *ᵖ (TangentSpace I')) y →L[ℝ] (JN).Fiber y :=
+    ((f : S → X) *ᵖ (TangentSpace I')) y →L[ℝ] (JN).Fiber y :=
   letI := f.normalSpaceFiberBundle hn hdim
   letI := f.normalSpaceVectorBundle hn hdim
   (((JN).fiberEquiv y).symm : f.isImmersion.NormalSpace y hn →L[ℝ] (JN).Fiber y).comp
@@ -115,8 +116,9 @@ def toNormalFiber (y : S) :
 
 omit [I'.Boundaryless] in
 /-- Read in the normal space, the projection to the complex normal bundle is the normal class. -/
+@[simp]
 theorem fiberEquiv_toNormalFiber (y : S)
-    (e : ((f.toContMDiffMap : S → X) *ᵖ (TangentSpace I')) y) :
+    (e : ((f : S → X) *ᵖ (TangentSpace I')) y) :
     letI := f.normalSpaceFiberBundle hn hdim
     letI := f.normalSpaceVectorBundle hn hdim
     (JN).fiberEquiv y (f.toNormalFiber J hn hdim hJ y e) = f.isImmersion.normalClass y hn e := by
@@ -124,6 +126,28 @@ theorem fiberEquiv_toNormalFiber (y : S)
   let := f.normalSpaceVectorBundle hn hdim
   exact (((JN).fiberEquiv y).apply_symm_apply _).trans
     (Manifold.IsImmersion.normalClassL_apply _ _ _ _)
+
+omit [I'.Boundaryless] in
+/-- The kernel of the projection to the complex normal bundle is the tangent plane of `f`. -/
+@[simp]
+theorem toNormalFiber_eq_zero_iff (y : S)
+    (e : ((f : S → X) *ᵖ (TangentSpace I')) y) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    f.toNormalFiber J hn hdim hJ y e = 0 ↔ e ∈ f.isImmersion.tangentRange y hn := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  rw [← ((JN).fiberEquiv y).map_eq_zero_iff, f.fiberEquiv_toNormalFiber J hn hdim hJ]
+  exact f.isImmersion.normalClass_eq_zero_iff y hn e
+
+omit [I'.Boundaryless] in
+/-- The projection to the complex normal bundle vanishes on the differential of `f`. -/
+@[simp]
+theorem toNormalFiber_mfderiv (y : S) (v : TangentSpace 𝓘(ℝ, ℂ) y) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    f.toNormalFiber J hn hdim hJ y (mfderiv 𝓘(ℝ, ℂ) I' f y v) = 0 :=
+  (f.toNormalFiber_eq_zero_iff J hn hdim hJ y _).2 ⟨v, rfl⟩
 
 omit [I'.Boundaryless] in
 /-- The projection to the complex normal bundle is a smooth field of linear maps. -/

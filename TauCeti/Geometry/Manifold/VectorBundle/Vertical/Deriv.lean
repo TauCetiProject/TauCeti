@@ -30,8 +30,9 @@ the vertical tangent vectors, which form the fibre `N y`. Its values are tangent
 
 * `TauCeti.verticalDeriv_comp`: the vertical derivative of the composite with a map of total spaces
   which is linear on the fibre.
-* `TauCeti.contMDiff_verticalDeriv`: the vertical derivative sends smooth sections to smooth
-  fields along `f`.
+* `TauCeti.contMDiff_mk_verticalDeriv`: the vertical derivative of a smooth map is a smooth map of
+  total spaces.
+* `TauCeti.contMDiff_verticalDeriv`: for `k ≤ ∞`, it sends `C^k` sections to `C^k` fields along `f`.
 -/
 
 public section
@@ -106,18 +107,29 @@ theorem verticalDeriv_comp {F' : Type*} [NormedAddCommGroup F'] [NormedSpace �
   exact congrArg (mfderiv (IB.prod 𝓘(𝕜, F')) I Θ (zeroSection F' N' y))
     ((ContinuousLinearEquiv.eq_symm_apply _).2 h2)
 
-/-- The vertical derivative of a smooth map `Θ` which is `f` on the zero section sends smooth
-sections `s` to smooth fields `y ↦ dΘ (s y)` along `f`. -/
+/-- The vertical derivative of a smooth map `Θ` which is `f` on the zero section is a smooth map
+`(y, v) ↦ (y, dΘ v)` from the total space of `N` to that of the pullback of the tangent bundle. -/
+theorem contMDiff_mk_verticalDeriv [IsManifold IB ∞ B] [IsManifold I ∞ X]
+    [ContMDiffVectorBundle ∞ F N IB] {f : C^∞⟮IB, B; I, X⟯} {Θ : TotalSpace F N → X}
+    (hΘ : ContMDiff (IB.prod 𝓘(𝕜, F)) I ∞ Θ) (h0 : ∀ y, Θ (zeroSection F N y) = f y) :
+    ContMDiff (IB.prod 𝓘(𝕜, F)) (IB.prod 𝓘(𝕜, E)) ∞ fun p : TotalSpace F N ↦
+      TotalSpace.mk' E (E := (f : B → X) *ᵖ (TangentSpace I)) p.proj
+        (verticalDeriv IB I f Θ p.proj p.snd) := by
+  refine (Bundle.Pullback.contMDiff_iff f f.contMDiff).2 ⟨contMDiff_proj N, ?_⟩
+  exact ((hΘ.contMDiff_tangentMap (m := ∞) (by simp)).comp
+    TauCeti.Bundle.contMDiff_zeroSectionTangentEquiv_symm_inr).congr
+      fun p ↦ mk_verticalDeriv (h0 p.proj) p.snd
+
+/-- For `k ≤ ∞`, the vertical derivative of a smooth map `Θ` which is `f` on the zero section sends
+`C^k` sections `s` to `C^k` fields `y ↦ dΘ (s y)` along `f`. -/
 theorem contMDiff_verticalDeriv [IsManifold IB ∞ B] [IsManifold I ∞ X]
     [ContMDiffVectorBundle ∞ F N IB] {f : C^∞⟮IB, B; I, X⟯} {Θ : TotalSpace F N → X}
     (hΘ : ContMDiff (IB.prod 𝓘(𝕜, F)) I ∞ Θ) (h0 : ∀ y, Θ (zeroSection F N y) = f y)
-    {s : Π y, N y} (hs : ContMDiff IB (IB.prod 𝓘(𝕜, F)) ∞ fun y ↦ TotalSpace.mk' F y (s y)) :
-    ContMDiff IB (IB.prod 𝓘(𝕜, E)) ∞ fun y ↦
+    {k : ℕ∞ω} (hk : k ≤ ∞) {s : Π y, N y}
+    (hs : ContMDiff IB (IB.prod 𝓘(𝕜, F)) k fun y ↦ TotalSpace.mk' F y (s y)) :
+    ContMDiff IB (IB.prod 𝓘(𝕜, E)) k fun y ↦
       TotalSpace.mk' E (E := (f : B → X) *ᵖ (TangentSpace I)) y
-        (verticalDeriv IB I f Θ y (s y)) := by
-  refine (Bundle.Pullback.contMDiff_iff f f.contMDiff).2 ⟨contMDiff_id, ?_⟩
-  exact ((hΘ.contMDiff_tangentMap (m := ∞) (by simp)).comp
-    (TauCeti.Bundle.contMDiff_zeroSectionTangentEquiv_symm_inr.comp hs)).congr
-      fun y ↦ mk_verticalDeriv (h0 y) (s y)
+        (verticalDeriv IB I f Θ y (s y)) :=
+  ((contMDiff_mk_verticalDeriv hΘ h0).of_le hk).comp hs
 
 end TauCeti

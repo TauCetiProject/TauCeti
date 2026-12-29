@@ -1227,8 +1227,7 @@ theorem coord_eq_zero_iff {s : ∀ x, V x} {i : Fin A.n} {y : E} (hy : y ∈ A.i
   refine ⟨fun h ↦ ?_, A.coord_eq_zero hy⟩
   obtain ⟨x, hx, rfl⟩ := A.mem_image.1 hy
   rw [(A.chart i).left_inv (A.dom_subset_chart_source i hx)]
-  exact A.eq_of_coord_chart_eq (t := 0) hx
-    (h.trans (A.coord_zero i (A.dom_subset_baseSet i (A.symm_mem_dom hy))).symm)
+  exact A.eq_of_coord_chart_eq (t := 0) hx (h.trans (A.coord_eq_zero (s := 0) hy rfl).symm)
 
 open Classical in
 /-- The section whose coordinates in chart `i` are `G` on the domain of the chart, and which

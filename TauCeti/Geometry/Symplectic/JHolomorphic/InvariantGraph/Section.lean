@@ -262,7 +262,7 @@ private theorem inCoordinates_comp_linearization [I.Boundaryless]
     (hf : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f)
     (hΘ : ContMDiff (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) I ∞ Θ) (h0 : ∀ y, Θ (zeroSection F N y) = f y)
     {b y : S} (hy : y ∈ patch I F N f b) {s : Π y, N y}
-    (hs : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) ∞ fun y ↦ TotalSpace.mk' F y (s y)) :
+    (hs : MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) (fun y ↦ TotalSpace.mk' F y (s y)) y) :
     ContinuousLinearMap.inCoordinates ℂ (TangentSpace 𝓘(ℝ, ℂ)) F N b y b y
         ((R y).comp (normalizedManifoldCauchyRiemannLinearization f J
           (fun y ↦ verticalDeriv 𝓘(ℝ, ℂ) I f Θ y (s y)) y)) =
@@ -274,7 +274,7 @@ private theorem inCoordinates_comp_linearization [I.Boundaryless]
   have hy' := mem_baseSet_pullback_tangentSpace hy
   have hev := eventually_symm_mem_patch hy
   have h0' := inCoordinates_normalizedManifoldCauchyRiemannLinearization f J
-    ((contMDiff_verticalDeriv hΘ h0 hs y).mdifferentiableAt (by simp))
+    (((contMDiff_mk_verticalDeriv hΘ h0).mdifferentiable (by simp) _).comp y hs)
     (hf.isPseudoholomorphicAt y) (by simpa only [extChartAt_source] using hy.1) hy.2.2
   refine (ContinuousLinearMap.inCoordinates_comp (F := ℂ) (V := TangentSpace 𝓘(ℝ, ℂ)) (F' := E)
     (W := (f : S → X) *ᵖ (TangentSpace I)) (F'' := F) (U := N) (x₀ := b) (y₀ := b) (z₀ := b)
@@ -302,7 +302,8 @@ private theorem mapsTo_range_fderiv_reading
     (hΘ : ContMDiff (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) I ∞ Θ)
     {b : S} {z : ℂ} (hz : z ∈ (chartAt ℂ b).target ∧ (chartAt ℂ b).symm z ∈ patch I F N f b)
     {s : Π y, N y}
-    (hs : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) ∞ fun y ↦ TotalSpace.mk' F y (s y))
+    (hs : MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) (fun y ↦ TotalSpace.mk' F y (s y))
+      ((chartAt ℂ b).symm z))
     (hsz : Θ ⟨(chartAt ℂ b).symm z, s ((chartAt ℂ b).symm z)⟩ ∈ (extChartAt I (f b)).source)
     (hinv : MapsTo (J (Θ ⟨(chartAt ℂ b).symm z, s ((chartAt ℂ b).symm z)⟩))
       (range (mfderiv 𝓘(ℝ, ℂ) I (fun y ↦ Θ ⟨y, s y⟩) ((chartAt ℂ b).symm z)))
@@ -313,7 +314,8 @@ private theorem mapsTo_range_fderiv_reading
       (range (fderiv ℝ (fun z ↦ totalChartReading I f Θ b
         (z, preferredChartReading ℂ F s b z)) z)) := by
   set g : S → X := fun y ↦ Θ ⟨y, s y⟩
-  have hg : ContMDiff 𝓘(ℝ, ℂ) I ∞ g := hΘ.comp hs
+  have hg : ContinuousAt g ((chartAt ℂ b).symm z) :=
+    hΘ.continuous.continuousAt.comp hs.continuousAt
   -- The chart reading of the graph is `g`, read in the charts at `b` and `f b`.
   have hread : (fun z ↦ totalChartReading I f Θ b (z, preferredChartReading ℂ F s b z)) =ᶠ[𝓝 z]
       extChartAt I (f b) ∘ (g ∘ (extChartAt 𝓘(ℝ, ℂ) b).symm) := by
@@ -329,7 +331,7 @@ private theorem mapsTo_range_fderiv_reading
   have hφ : IsLocalDiffeomorphAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (extChartAt 𝓘(ℝ, ℂ) b).symm z :=
     isLocalDiffeomorphAt_extChartAt_symm (by rwa [(isOpen_extChartAt_target b).interior_eq])
   have hu : ContinuousAt (g ∘ (extChartAt 𝓘(ℝ, ℂ) b).symm) z :=
-    hg.continuous.continuousAt.comp hφ.contMDiffAt.continuousAt
+    ContinuousAt.comp (g := g) hg hφ.contMDiffAt.continuousAt
   have hvalue := hread.self_of_nhds
   simp only at hvalue
   rw [hvalue, hread.fderiv_eq]
@@ -353,24 +355,10 @@ private theorem exists_fderiv_reading_eq (h0 : ∀ y, Θ (zeroSection F N y) = f
   · have := congrArg ((trivializationAt ℂ (TangentSpace 𝓘(ℝ, ℂ)) b).continuousLinearMapAt ℝ y) h
     rwa [Trivialization.continuousLinearMapAt_symmL _ hyb, map_zero] at this
   have hread := totalChartReading_zero_eventuallyEq h0 hy
-  obtain ⟨hU, -, hw, -⟩ := isOpen_mem_contDiffOn_mapsTo_writtenInExtChartAt
-    (I := 𝓘(ℝ, ℂ)) (I' := I) f.contMDiff b
-  have hyU : extChartAt 𝓘(ℝ, ℂ) b y ∈ (extChartAt 𝓘(ℝ, ℂ) b).target ∩
-      (extChartAt 𝓘(ℝ, ℂ) b).symm ⁻¹' (f ⁻¹' (extChartAt I (f b)).source) := by
-    have hys : y ∈ (extChartAt 𝓘(ℝ, ℂ) b).source := by simpa only [extChartAt_source] using hy.1
-    refine ⟨(extChartAt 𝓘(ℝ, ℂ) b).map_source hys, ?_⟩
-    rw [mem_preimage, (extChartAt 𝓘(ℝ, ℂ) b).left_inv hys]
-    exact hy.2.2
   have h := (f.contMDiff.mdifferentiable (by simp) y
-    ).fderiv_writtenInExtChartAt_trivializationAt_snd (x₀ := b)
-    (by simpa only [extChartAt_source] using hy.1) hsrc
-    ((hw.contDiffAt (hU.mem_nhds hyU)).differentiableAt (by simp))
-    ((trivializationAt ℂ (TangentSpace 𝓘(ℝ, ℂ)) b).symmL ℝ y a)
-  rw [← Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hyb,
-    Trivialization.continuousLinearMapAt_symmL _ hyb] at h
+    ).fderiv_writtenInExtChartAt_eq_inTangentCoordinates (x₀ := b) hy.1 hsrc
   rw [hread.fderiv_eq]
-  refine h.trans (Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _
-    (by simpa only [TangentBundle.trivializationAt_baseSet] using hsrc) _).symm
+  exact DFunLike.congr_fun h a
 
 omit [ContMDiffVectorBundle ∞ F N 𝓘(ℝ, ℂ)] in
 /-- The reading of `R` annihilates the derivative of the reading of `f`. -/
@@ -468,7 +456,8 @@ private theorem eventually_norm_homReading_comp_le [I.Boundaryless] {b y₀ : S}
     (hR : ContDiffAt ℝ ∞ (homReading (F := F) R b) (chartAt ℂ b y₀))
     (hfinj : Function.Injective (mfderiv 𝓘(ℝ, ℂ) I f y₀)) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ q : ℂ × F × (ℂ →L[ℝ] F) in 𝓝 (chartAt ℂ b y₀, 0, 0), ∀ s : Π y, N y,
-      ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) ∞ (fun y ↦ TotalSpace.mk' F y (s y)) →
+      MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) (fun y ↦ TotalSpace.mk' F y (s y))
+        ((chartAt ℂ b).symm q.1) →
       preferredChartReading ℂ F s b q.1 = q.2.1 →
       fderiv ℝ (preferredChartReading ℂ F s b) q.1 = q.2.2 →
       MapsTo (J (Θ ⟨(chartAt ℂ b).symm q.1, s ((chartAt ℂ b).symm q.1)⟩))
@@ -521,7 +510,7 @@ private theorem eventually_norm_homReading_comp_le [I.Boundaryless] {b y₀ : S}
   -- The graph of the reading passes through the chart of `X`.
   have hsz := hqs.2
   rw [← hs0, extChartAt_symm_reading s hqp] at hsz
-  have h := hq _ ((contDiffAt_preferredChartReading hqp.1 hqp.2.2.1 (hs _)).of_le (by simp)) hs0 hs1
+  have h := hq _ (differentiableAt_preferredChartReading hqp.1 hqp.2.2.1 hs) hs0 hs1
     (mapsTo_range_fderiv_reading hΘ hqp hs hsz hinv)
   refine le_of_eq_of_le (congrArg norm ?_) h
   ext a
@@ -581,10 +570,11 @@ Let `f : S → X` be an immersion at `y₀` and a pseudoholomorphic map on a Rie
 a real vector bundle over `S`, let `Θ` be a smooth map from the total space of `N` to `X` which is
 `f` on the zero section, and let `R y : T_{f y} X → N y` be a smooth field of linear maps which
 vanishes on the tangent planes of `f`, such that `v ↦ R y₀ (dΘ v)` is injective on the fibre over
-`y₀`. For every `ε > 0`, if the one-jet of the chart reading at `b` of a smooth section `s` is close
-enough to the one-jet `0` over `y₀`, and the tangent plane of `y ↦ Θ (s y)` is `J`-invariant at the
-corresponding point, then there `R` applied to the linearized Cauchy–Riemann operator of `f` in the
-direction `dΘ s` is bounded by `ε` times the one-jet of the section `R (dΘ s)`. -/
+`y₀`. For every `ε > 0`, if a section `s` is differentiable at a point, the one-jet there of its
+chart reading at `b` is close enough to the one-jet `0` over `y₀`, and the tangent plane of
+`y ↦ Θ (s y)` at the point is `J`-invariant, then there `R` applied to the linearized
+Cauchy–Riemann operator of `f` in the direction `dΘ s` is bounded by `ε` times the
+one-jet of the section `R (dΘ s)`. -/
 theorem eventually_norm_inCoordinates_comp_linearization_le [I.Boundaryless]
     (hR : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E →L[ℝ] F)) ∞ fun y ↦
       TotalSpace.mk' (E →L[ℝ] F) (E := fun y ↦ ((f : S → X) *ᵖ (TangentSpace I)) y →L[ℝ] N y)
@@ -594,7 +584,8 @@ theorem eventually_norm_inCoordinates_comp_linearization_le [I.Boundaryless]
     (hRinj : Function.Injective fun v ↦ R y₀ (verticalDeriv 𝓘(ℝ, ℂ) I f Θ y₀ v))
     {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ q : ℂ × F × (ℂ →L[ℝ] F) in 𝓝 (chartAt ℂ b y₀, 0, 0), ∀ s : Π y, N y,
-      ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) ∞ (fun y ↦ TotalSpace.mk' F y (s y)) →
+      MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) (fun y ↦ TotalSpace.mk' F y (s y))
+        ((chartAt ℂ b).symm q.1) →
       preferredChartReading ℂ F s b q.1 = q.2.1 →
       fderiv ℝ (preferredChartReading ℂ F s b) q.1 = q.2.2 →
       MapsTo (J (Θ ⟨(chartAt ℂ b).symm q.1, s ((chartAt ℂ b).symm q.1)⟩))
@@ -636,8 +627,7 @@ theorem eventually_norm_inCoordinates_comp_linearization_le [I.Boundaryless]
   have hlin := inCoordinates_comp_linearization (R := R) hf hΘ h0 hqp.2 hs
   rw [(chartAt ℂ b).right_inv hqp.1] at hlin
   have h1 := hq s hs hs0 hs1 hinv
-  have h2 := hqA _ ((contDiffAt_preferredChartReading hqp.1 hqp.2.2.1 (hs _)).differentiableAt
-    (by simp))
+  have h2 := hqA _ (differentiableAt_preferredChartReading hqp.1 hqp.2.2.1 hs)
   rw [hev.fderiv_eq, hev.self_of_nhds]
   refine (le_of_eq (congrArg norm hlin)).trans (h1.trans ?_)
   calc ε / C * _ ≤ ε / C * (C * _) := mul_le_mul_of_nonneg_left h2 (by positivity)

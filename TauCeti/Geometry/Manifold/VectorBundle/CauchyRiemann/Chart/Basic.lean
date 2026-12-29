@@ -292,8 +292,7 @@ theorem exists_norm_complexAntilinearPartL_fderiv_coord_le [FiniteDimensional â„
   have h := A.coord_tangentHom_eq_complexAntilinearPartL_fderiv_add_chartZeroOrder hD hy
     ((hs _).mdifferentiableAt one_ne_zero)
   -- The reading of the one-form `D s = 0` is zero.
-  rw [hs0, A.tangentHom.coord_zero i (A.tangentHom.dom_subset_baseSet i
-    (A.tangentHom.symm_mem_dom (by rwa [image_tangentHom])))] at h
+  rw [hs0, A.tangentHom.coord_eq_zero (s := 0) (i := i) (by rwa [image_tangentHom]) rfl] at h
   rw [eq_neg_of_add_eq_zero_left h.symm, norm_neg]
   exact (hC y (subset_closure hy) _).trans (by gcongr; exact le_max_left _ _)
 

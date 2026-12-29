@@ -34,8 +34,9 @@ derivative from a finite successor-order norm, the almost-everywhere vanishing o
 zero norm for `p ≠ 0`, monotonicity in the set and in the derivative order, invariance under
 almost-everywhere change, the triangle inequality for `1 ≤ p` (also over finite sums and for pairs,
 with complete codomains) and the operator-norm bound under a continuous linear map of the codomain
-into a complete space. A pointwise bound `‖v‖ ≤ ε (‖f‖ + ‖df‖)` by the one-jet of a `C¹` function
-`f` on an open set gives `‖v‖_{Lᵖ} ≤ ε ‖f‖_{W^{1,p}}` for `1 ≤ p`
+into a complete space. For a function `v` which is a.e. strongly measurable on an open set, a
+pointwise bound `‖v‖ ≤ ε (‖f‖ + ‖df‖)` there by the one-jet of a `C¹` function `f` gives
+`‖v‖_{Lᵖ} ≤ ε ‖f‖_{W^{1,p}}` for `1 ≤ p`
 (`TauCeti.eLpNorm_le_ofReal_mul_eLpNormWkp_one_of_norm_le`). An upper bound of the form
 `a + c ‖f‖_{W^{k+1,p}(U)}` (for finite `c`, with `‖f‖_{W^{k+1,p}(U)}` finite when `c = 0`) may be
 checked through each weak derivative of `f` separately. A chain bound
@@ -182,7 +183,8 @@ theorem exists_hasWeakFDerivOn_of_eLpNormWkp_succ_ne_top (hf : eLpNormWkp p U (k
   exact ⟨D, hD, hlt.ne⟩
 
 /-- **A pointwise bound by the one-jet bounds the `Lᵖ` norm by the `W^{1,p}` norm.** If `f` is `C¹`
-on the open set `Ω` and `‖v‖ ≤ ε (‖f‖ + ‖df‖)` there, then `‖v‖_{Lᵖ(Ω)} ≤ ε ‖f‖_{W^{1,p}(Ω)}`. -/
+on the open set `Ω`, `v` is a.e. strongly measurable on `Ω` and `‖v‖ ≤ ε (‖f‖ + ‖df‖)` there, with
+`0 ≤ ε`, then `‖v‖_{Lᵖ(Ω)} ≤ ε ‖f‖_{W^{1,p}(Ω)}` for `1 ≤ p`. -/
 theorem eLpNorm_le_ofReal_mul_eLpNormWkp_one_of_norm_le {G : Type*} [NormedAddCommGroup G]
     (hp : 1 ≤ p) {Ω : Opens ℂ} (hf : ContDiffOn ℝ 1 f Ω) {v : ℂ → G}
     (hv : AEStronglyMeasurable v (volume.restrict Ω)) {ε : ℝ} (hε : 0 ≤ ε)
