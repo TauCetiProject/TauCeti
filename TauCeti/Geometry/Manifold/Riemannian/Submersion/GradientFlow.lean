@@ -57,19 +57,22 @@ solution segments. Projection, lifting and length comparison allow boundaries.
   Compactness gives a cluster point of the lift over `x`. The gradient norms agree, so the
   inequality pulls back. The base may have boundary.
 * **Exponential decay.** In the trapped setting, if `λ * |g y - g x| ≤ ‖grad g y‖²` near `x`
-  within the image for some `λ > 0`, as at a nondegenerate critical point, convergence is
-  exponential in the Riemannian distance
+  within the image for some `λ > 0`, as at a nondegenerate critical point, the Riemannian
+  distance to the limit has an exponential upper bound for all sufficiently large positive
+  times in the forward case and all sufficiently negative times in the backward case
   (`TauCeti.IsRiemannianSubmersion.` +
   `exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp`,
   `TauCeti.IsRiemannianSubmersion.` +
   `exists_tendsto_atBot_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp`).
 * **Tail length.** Suppose the base trajectory converges to `x` and `g` is `C²` along projected
   solution segments. For each exponent `θ < 1` for which the local Łojasiewicz inequality
-  holds at `x` within the image, lower semicontinuity at `x` within the image gives a forward
-  tail length bound. Neither manifold needs to be boundaryless or compact
+  holds at `x` within the image, lower semicontinuity at `x` within the image gives a bound on
+  the length after `t` for all sufficiently large `t`. Both manifolds may have boundary and
+  need not be compact
   (`TauCeti.IsRiemannianSubmersion.` +
   `eventually_pathELength_maximalIntegralCurve_neg_mgradient_comp_le_rpow`). For `θ = 1 / 2`
-  the bound is proportional to the square root of the remaining energy
+  the length after `t` is at most a constant times the square root of the remaining energy at
+  `t` for all sufficiently large `t`
   (`TauCeti.IsRiemannianSubmersion.` +
   `exists_pathELength_le_mul_sqrt_maximalIntegralCurve_neg_mgradient_comp`).
 * **Stable and unstable sets.** Suppose `M` is boundaryless, `g` is `C²` at each image point
@@ -501,11 +504,11 @@ theorem eventually_pathELength_maximalIntegralCurve_neg_mgradient_comp_le_rpow
   exact hu.not_ge (hc.antitoneOn_comp_neg_mgradient isPreconnected_Ici hd
     (ht.trans hts.le) (ht.trans (hts.le.trans hsu)) hsu)
 
-/-- **Square-root tail length.** Assume the base trajectory converges to `x` and `g` is `C²`
+/-- **Square-root tail length.** Assume the base trajectory `c` converges to `x` and `g` is `C²`
 along projected solution segments from zero to all large times in the lifted domain. Under
-lower semicontinuity and the square-gradient inequality at `x` within the image, the tail
-length of the lift is bounded by a constant times the square root of the remaining energy
-on the base. -/
+lower semicontinuity and the square-gradient inequality at `x` within the image, there is a
+constant `K > 0` such that for all sufficiently large `t` the length of the lift from `t` to
+any later time is at most `K * sqrt (g (c t) - g x)`. -/
 theorem exists_pathELength_le_mul_sqrt_maximalIntegralCurve_neg_mgradient_comp
     (hloj : ∃ lam > 0, ∀ᶠ y in 𝓝[range f] x, lam * |g y - g x| ≤ ‖mgradient J g y‖ ^ 2)
     (hconv : Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) atTop (𝓝 x)) :
@@ -573,8 +576,9 @@ theorem exists_tendsto_maximalIntegralCurve_neg_mgradient_comp
 
 /-- **Exponential convergence of a trapped lift.** Suppose `M` is boundaryless and `g` is `C²` at
 each image point. Under the square-gradient inequality within the image near a forward base
-cluster point, the distance from a forward lift trapped in compact `K` to its limit in the
-fibre decays exponentially. -/
+cluster point, a forward lift trapped in compact `K` converges to a point of the fibre in `K`.
+Its distance to this limit is at most `C * exp (-μ * t)` for some `μ, C > 0` and all
+sufficiently large `t`. -/
 theorem exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp
     (hloj : ∃ lam > 0, ∀ᶠ y in 𝓝[range f] x, lam * |g y - g x| ≤ ‖mgradient J g y‖ ^ 2) :
     ∃ z' ∈ K, f z' = x ∧
@@ -666,7 +670,8 @@ theorem exists_tendsto_atBot_maximalIntegralCurve_neg_mgradient_comp
 /-- **Exponential convergence of a backward lift.** Suppose `M` is boundaryless and `g` is `C²`
 at each image point. Under the square-gradient inequality within the image near a backward base
 cluster point, any lift trapped in compact `K` in negative time approaches a point of `K` in
-the limiting fibre at an exponential rate. -/
+the limiting fibre. Its distance to this limit is at most `C * exp (μ * t)` for some `μ, C > 0`
+and all sufficiently negative `t`. -/
 theorem exists_tendsto_atBot_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp
     (hloj : ∃ lam > 0, ∀ᶠ y in 𝓝[range f] x, lam * |g y - g x| ≤ ‖mgradient J g y‖ ^ 2) :
     ∃ z' ∈ K, f z' = x ∧

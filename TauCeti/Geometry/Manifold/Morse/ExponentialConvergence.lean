@@ -53,9 +53,10 @@ nondegenerate critical points, this covers the points of Morse–Bott critical s
 where the critical points need not be isolated. The energy `f (γ t) - f p` is nonnegative
 (`TauCeti.le_comp_maximalIntegralCurve_neg_mgradient`), since `f` decreases along `γ` and tends to
 `f p`. Its derivative is `-‖grad f (γ t)‖ ^ 2`, which the inequality above bounds by `-lam` times
-the energy once `γ` stays near `p`, so by Grönwall's inequality the energy decays like
-`exp (-lam * t)` (`TauCeti.exists_sub_le_mul_exp_maximalIntegralCurve_neg_mgradient`). This is the
-manifold counterpart, for an arbitrary `C¹` metric, of the vector-space theorem
+the energy once `γ` stays near `p`. By Grönwall's inequality the energy is bounded by a multiple
+of `exp (-lam * t)` for all sufficiently large `t`
+(`TauCeti.exists_sub_le_mul_exp_maximalIntegralCurve_neg_mgradient`). This is the manifold
+counterpart, for an arbitrary `C¹` metric, of the vector-space theorem
 `IsIntegralCurveOn.exists_sub_le_mul_exp_atTop`.
 
 Energy decay alone does not bound the distance from `γ t` to `p`, since the Hessian at a saddle
@@ -65,9 +66,10 @@ stretch of time during which `γ` stays where a Łojasiewicz inequality
 `e' = -‖grad f‖²`, so the length of `γ` over that stretch is at most `1 / (c * (1 - θ))` times the
 drop of `e ^ (1 - θ)`
 (`ContMDiff.pathELength_maximalIntegralCurve_neg_mgradient_le_of_lojasiewicz`, from the scalar
-bound `TauCeti.integral_le_rpow_sub_rpow_of_lojasiewicz`). With `θ = 1 / 2` and `c = √lam`, as
-above, this bounds the tail length of `γ` after time `t`, and with it the Riemannian distance from
-`γ t` to `p`, by a multiple of `sqrt (f (γ t) - f p)`. Hence that distance decays exponentially
+bound `TauCeti.integral_le_rpow_sub_rpow_of_lojasiewicz`). With `θ = 1 / 2` and `c = √lam`, this
+gives a bound for all sufficiently large `t`, once the entire tail stays in the neighbourhood.
+Both the length after `t` and the Riemannian distance from `γ t` to `p` are then bounded by a
+multiple of `sqrt (f (γ t) - f p)`. Hence that distance decays exponentially
 (`TauCeti.exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient`), as in
 `IsIntegralCurveOn.exists_norm_sub_le_mul_exp_atTop`. The distance is
 `Manifold.riemannianEDist`, the infimum of lengths of `C¹` paths; on a Riemannian manifold in the
@@ -116,13 +118,16 @@ converges exponentially fast to a critical point
   component of its critical set.
 * `TauCeti.exists_sub_le_mul_exp_maximalIntegralCurve_neg_mgradient`: along a forward negative
   gradient trajectory with a cluster point satisfying the square-gradient inequality
-  (Łojasiewicz exponent `1 / 2`), the energy decays exponentially.
+  (Łojasiewicz exponent `1 / 2`), the energy has an exponential upper bound for all sufficiently
+  large `t`.
 * `TauCeti.exists_pathELength_le_mul_sqrt_maximalIntegralCurve_neg_mgradient` and
-  `TauCeti.exists_riemannianEDist_le_mul_sqrt_maximalIntegralCurve_neg_mgradient`: the tail length
-  and Riemannian distance to the limit are bounded by a multiple of the square root of the
-  energy under the same square-gradient inequality.
+  `TauCeti.exists_riemannianEDist_le_mul_sqrt_maximalIntegralCurve_neg_mgradient`: under the same
+  square-gradient inequality, for all sufficiently large `t` the length after time `t` and the
+  Riemannian distance from `γ t` to the limit are bounded by a multiple of the square root of
+  the remaining energy at `t`.
 * `TauCeti.exists_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient`: such a
-  trajectory converges to its limit exponentially fast in the Riemannian distance.
+  trajectory has an exponential upper bound on the Riemannian distance to its limit for all
+  sufficiently large `t`.
 * `IsMIntegralCurveOn.pathELength_neg_mgradient_le_of_lojasiewicz` and
   `IsMIntegralCurveOn.pathELength_neg_mgradient_le_rpow`: length bounds by the energy drop
   and by the initial excess for a prescribed solution, including on manifolds with boundary.
@@ -131,9 +136,9 @@ converges exponentially fast to a critical point
   `ContMDiff.pathELength_maximalIntegralCurve_neg_mgradient_le_rpow`.
 * `TauCeti.eventually_pathELength_maximalIntegralCurve_neg_mgradient_le_rpow` and
   `TauCeti.eventually_riemannianEDist_maximalIntegralCurve_neg_mgradient_le_rpow`: for a trajectory
-  with a cluster point near which `c * |f y - f p| ^ θ ≤ ‖grad f y‖`, where `c > 0` and `θ < 1`,
-  the tail length after time `t` and the distance from `γ t` to the limit are at most
-  `(f (γ t) - f p) ^ (1 - θ) / (c * (1 - θ))`, with the constants of the inequality.
+  with a cluster point `p` near which `c * |f y - f p| ^ θ ≤ ‖grad f y‖`, where `c > 0` and
+  `θ < 1`, the tail length after `t` and the distance from `γ t` to `p` are at most
+  `(f (γ t) - f p) ^ (1 - θ) / (c * (1 - θ))` for all sufficiently large `t`.
 * `TauCeti.tendsto_maximalIntegralCurve_neg_mgradient_of_mapClusterPt`: Łojasiewicz's convergence
   theorem, a forward trajectory converges to a cluster point near which a Łojasiewicz inequality
   with any exponent `θ < 1` holds.
