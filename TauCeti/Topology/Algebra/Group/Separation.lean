@@ -9,11 +9,14 @@ public import Mathlib.Topology.Algebra.IsUniformGroup.Defs
 public import Mathlib.Topology.UniformSpace.Uniformizable
 
 /-!
-# Complete regularity of topological groups
+# Separation properties of topological groups
 
 The right uniformity of a topological group induces its original topology. Uniformizability
 therefore makes every topological group completely regular, and a T0 topological group is T35.
 The additive counterparts use the corresponding right uniformity.
+
+A group with a topology for which the translations and the inversion are continuous is an R₀ space
+(`TauCeti.r0Space_of_separatelyContinuousMul`).
 
 A topological group is also Hausdorff as soon as some map to a `T1` space, continuous at `1`,
 separates `1` from the points near it
@@ -33,6 +36,16 @@ of `1` to pairwise disjoint sets
 public section
 
 open Topology
+
+/-- A group whose multiplication is separately continuous and whose inversion is continuous is an
+R₀ space. -/
+@[to_additive /-- An additive group whose addition is separately continuous and whose negation is
+continuous is an R₀ space. -/]
+theorem TauCeti.r0Space_of_separatelyContinuousMul {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [ContinuousInv G] : R0Space G where
+  specializes_symm := ⟨fun x y h ↦ by
+    -- The map `z ↦ x * z⁻¹ * y` exchanges `x` and `y`.
+    simpa using h.map ((continuous_mul_const y).comp ((continuous_const_mul x).comp continuous_inv))⟩
 
 namespace IsTopologicalGroup
 

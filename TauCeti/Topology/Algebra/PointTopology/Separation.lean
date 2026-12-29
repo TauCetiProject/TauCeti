@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Topology.Algebra.PointTopology.Basic
+import TauCeti.Topology.Algebra.Group.Separation
 import TauCeti.Topology.Algebra.PointTopology.Group
 
 /-!
@@ -177,12 +178,8 @@ end Centralizer
 /-- The `k`-points of an affine group scheme over `k` form an R₀ space, for every topology on `k`.
 Neither the addition nor the multiplication of `k` has to be continuous. -/
 instance instR0SpaceWithConv {k H : Type*} [CommSemiring k] [Semiring H] [HopfAlgebra k H]
-    [TopologicalSpace k] : R0Space (WithConv (H →ₐ[k] k)) where
-  specializes_symm := ⟨fun x y h ↦ by
-    -- The map `f ↦ (f * y⁻¹)⁻¹ * x` exchanges `x` and `y`.
-    have hswap : Continuous fun f : WithConv (H →ₐ[k] k) ↦ (f * y⁻¹)⁻¹ * x :=
-      (continuous_mul_const x).comp (continuous_mul_const y⁻¹).inv
-    simpa using h.map hswap⟩
+    [TopologicalSpace k] : R0Space (WithConv (H →ₐ[k] k)) :=
+  r0Space_of_separatelyContinuousMul
 
 end TauCeti.PointTopology
 
