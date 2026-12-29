@@ -131,7 +131,9 @@ theorem coroot_glRealization (i : Fin (n - 1)) :
 /-- The coroot `α_i^∨` of the `gl_n` realization takes `x` to `x_i - x_{i+1}`. -/
 @[simp]
 theorem coroot_glRealization_apply (i : Fin (n - 1)) (x : Fin n →₀ k) :
-    (glRealization k n).coroot i x = x (strand i) - x (strandSucc i) := (rfl)
+    (glRealization k n).coroot i x = x (strand i) - x (strandSucc i) := by
+  rw [coroot_glRealization, LinearMap.sub_apply, FunLike.evalLinearMap_apply,
+    FunLike.evalLinearMap_apply]
 
 /-- The reflection `s_i` of the `gl_n` realization permutes the coordinates by the transposition
 of `i` and `i + 1`. -/
