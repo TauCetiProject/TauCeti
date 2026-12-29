@@ -20,6 +20,10 @@ when `g(i v, i w) = g(v, w)`; its *fundamental form* is then the smooth real two
 `ω(v, w) = g(i v, w)` (`Bundle.ContMDiffRiemannianMetric.fundamentalForm`). A Hermitian metric is
 *Kähler* when its fundamental form is closed (`TauCeti.IsKahlerMetric`).
 
+If the differential of a holomorphic map `f : M → N` carries the inner products of a Hermitian
+metric `g` to those of a Hermitian metric `h`, then `f` pulls the fundamental form of `h` back to
+that of `g`: indeed `h(i df v, df w) = h(df (i v), df w) = g(i v, w)`.
+
 The fundamental form is compatible with the complex structure: it is invariant under `i` and
 positive on complex lines, `ω(v, i v) = g(v, v)`. On a complex manifold the almost complex structure
 is integrable, so a Kähler metric makes its fundamental form a Kähler form on the real carrier
@@ -40,6 +44,8 @@ such as flat `ℂⁿ`, with the metric `Re ⟪·, ·⟫`, is Kähler (`TauCeti.i
   the Kähler two-form `TauCeti.SmoothAlmostComplexStructure.kahlerTwoForm` for the metric `g`.
 * `Bundle.ContMDiffRiemannianMetric.val_fundamentalForm_eq_iff`: a rough two-form `ψ` is the
   fundamental form exactly when `ψ_x(v) = g(i v₀, v₁)`.
+* `Bundle.ContMDiffRiemannianMetric.mpullback_fundamentalForm`: the fundamental form is natural
+  under holomorphic maps preserving the metrics.
 * `Bundle.ContMDiffRiemannianMetric.compatible_fundamentalForm`: the fundamental form of a
   Hermitian metric is compatible with the complex structure.
 * `TauCeti.isKahlerMetric_iff`: a metric is Kähler exactly when it is Hermitian and some closed
@@ -136,6 +142,29 @@ compatibility with the complex structure is stated. -/
 theorem eval₂_fundamentalForm (x : M) (v w : TangentSpace 𝓘(ℝ, E) x) :
     (g.fundamentalForm hg).eval₂ x v w = g.inner x (ofComplexManifold E M x v) w := by
   rw [SmoothBundleForm.eval₂_apply, fundamentalForm_apply_two]
+
+section Pullback
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
+  {N : Type*} [TopologicalSpace N] [ChartedSpace F N] [IsManifold 𝓘(ℂ, F) ∞ N]
+
+/-- **The fundamental form is natural.** A holomorphic map whose differential carries the inner
+products of a Hermitian metric `g` to those of a Hermitian metric `h` pulls the fundamental form of
+`h` back to the fundamental form of `g`. -/
+theorem mpullback_fundamentalForm
+    (h : ContMDiffRiemannianMetric 𝓘(ℝ, F) ∞ F (fun y : N ↦ TangentSpace 𝓘(ℝ, F) y))
+    (hh : ∀ y (v w : F), h.inner y (Complex.I • v) (Complex.I • w) = h.inner y v w)
+    {f : M → N} (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, F) ∞ f)
+    (hfd : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, F) f)
+    (hinner : ∀ (x : M) (v w : TangentSpace 𝓘(ℝ, E) x),
+      h.inner (f x) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) f x v) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) f x w) =
+        g.inner x v w) :
+    SmoothForm.mpullback f hf (h.fundamentalForm hh) = g.fundamentalForm hg := by
+  refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
+  rw [SmoothForm.eval₂_mpullback, eval₂_fundamentalForm, eval₂_fundamentalForm,
+    ← (hfd x).mfderiv_ofComplexManifold_apply, hinner]
+
+end Pullback
 
 /-- A Hermitian metric is recovered from its fundamental form as `g(v, w) = ω(v, J w)`. -/
 theorem inner_eq_eval₂_fundamentalForm (x : M) (v w : TangentSpace 𝓘(ℝ, E) x) :
