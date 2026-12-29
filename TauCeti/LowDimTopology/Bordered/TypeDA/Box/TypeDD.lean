@@ -14,6 +14,8 @@ import TauCeti.Algebra.BigOperators.Ring.List
 import TauCeti.LinearAlgebra.Multilinear.Comp.Split
 import TauCeti.LinearAlgebra.Multilinear.ContractNth
 import TauCeti.LinearAlgebra.Multilinear.TensorProduct
+import TauCeti.LinearAlgebra.TensorAlgebra.MatrixPower
+public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.Bounded
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Invariance
 import TauCeti.RingTheory.Idempotents.Corner.Peirce
 public import TauCeti.RingTheory.Idempotents.TensorProduct
@@ -51,7 +53,9 @@ the box tensor product of `N`, as a type `D` structure over `A ⊗ C`, with the 
   `(idemA y, u) = idem x` are relabelled as the generators `y ⊗ x` with `idemA y = (idem x).1`,
   the idempotent `u` of `C` being determined by `x`. It is defined when `N` is bounded or the
   operations of `P` vanish from some arity on, and it is bounded when `N` and `δ¹₁` of `P` strictly
-  increase heights (`TauCeti.TypeDAStructure.isBounded_boxTensorTypeDD_of_lt`).
+  increase heights (`TauCeti.TypeDAStructure.isBounded_boxTensorTypeDD_of_lt`), or more generally
+  when `N` is bounded and `P` is left bounded
+  (`TauCeti.TypeDAStructure.isBounded_boxTensorTypeDD_or`).
 * **The identity bimodule is a unit:** `[I] ⊠ N` is `N`, with the generators `(idem x).1 ⊗ x`
   (`TauCeti.TypeDAStructure.boxTensorTypeDD_identity_coeff`,
   `TauCeti.TypeDAStructure.boxTensorTypeDD_identity_idem`).
@@ -106,7 +110,9 @@ the box tensor product of `N`, as a type `D` structure over `A ⊗ C`, with the 
   idempotents when `P` is.
 * `TauCeti.TypeDAStructure.rTensor_identity`: `[I_A] ⊗ [I_C] = [I_{A ⊗ C}]`.
 * `TauCeti.TypeDAStructure.boxTensorTypeDD_coeff`: the coefficients of `P ⊠ N`.
-* `TauCeti.TypeDAStructure.isBounded_boxTensorTypeDD_of_lt`: boundedness of `P ⊠ N`.
+* `TauCeti.TypeDAStructure.IsLeftBounded.rTensor`: `P ⊗ [I_C]` is left bounded when `P` is.
+* `TauCeti.TypeDAStructure.isBounded_boxTensorTypeDD_of_lt` and
+  `TauCeti.TypeDAStructure.isBounded_boxTensorTypeDD_or`: boundedness of `P ⊠ N`.
 * `TauCeti.TypeDAStructure.boxTensorTypeDD_identity_coeff`,
   `TauCeti.TypeDAStructure.boxTensorTypeDD_identity_idem`: `[I] ⊠ N` is `N`.
 * `TauCeti.TypeDAStructure.IsStrictlyUnital.rTensor`: `P ⊗ [I_C]` is strictly unital when `P` is.
@@ -490,6 +496,32 @@ theorem rTensor_coeff_eq_zero {n : ℕ} (h : P.coeff n = 0) :
   rw [rTensor_coeff, rTensorFamily_eq_zero _ h]
 
 variable {P} in
+/-- **`P ⊗ [I_C]` is left bounded** when `P` is. A path of generators `yₜ ⊗ uₜ` contributes to an
+iterate of its operation `δ¹₁` the tensor product of the elements `δ¹₁(yₜ) yₜ₊₁ ⊗ ιC uₜ * ιC uₜ₊₁`,
+which is multilinear in the coefficients of `δ¹₁` of `P` along the path `yₜ`. -/
+theorem IsLeftBounded.rTensor [DecidableEq Y] [DecidableEq U] (hP : P.IsLeftBounded) :
+    (P.rTensor ιC hC hι hιι hsum).IsLeftBounded := by
+  rw [isLeftBounded_iff, TypeDStructure.isBounded_iff_isNilpotent] at hP ⊢
+  obtain ⟨n, hn⟩ := hP
+  refine ⟨n, Matrix.ext fun p q => ?_⟩
+  -- Split a path of generators `yₜ ⊗ uₜ` into the paths `yₜ` and `uₜ`, and fix the latter.
+  rw [Matrix.map_ι_pow_apply, Matrix.zero_apply, Finset.sum_filter,
+    ← (Equiv.arrowProdEquivProdArrow _ (fun _ => Y) (fun _ => U)).symm.sum_comp,
+    Fintype.sum_prod_type_right]
+  refine Finset.sum_eq_zero fun v _ => ?_
+  by_cases hv : v 0 = p.2 ∧ v (Fin.last n) = q.2
+  · have h := Matrix.sum_path_multilinearMap_eq_zero_of_map_ι_pow_eq_zero hn
+      ((TensorAlgebra.tprod R (B ⊗[R] C) n).compLinearMap fun t =>
+        (TensorProduct.mk R B C).flip (ιC (v t.castSucc) * ιC (v t.succ))) p.1 q.1
+    rw [Finset.sum_filter] at h
+    refine (Finset.sum_congr rfl fun r _ => ?_).trans h
+    simp [Equiv.arrowProdEquivProdArrow, Prod.ext_iff, hv.1, hv.2, rTensor_coeff_zero_apply,
+      Subsingleton.elim (0 : Fin 0 → A) Fin.elim0, MultilinearMap.compLinearMap_apply]
+  · refine Finset.sum_eq_zero fun r _ => ite_eq_right fun hr => hv ?_
+    simp only [Equiv.arrowProdEquivProdArrow, Equiv.coe_fn_symm_mk, Prod.ext_iff] at hr
+    exact ⟨hr.1.2, hr.2.2⟩
+
+variable {P} in
 /-- **Right idempotents of `P ⊗ [I_C]`.** If `P` is compatible with right idempotents `idemA` and
 the idempotents of `C` are orthogonal, then `P ⊗ [I_C]` is compatible with the right idempotents
 `(idemA y, u)` of its generators `y ⊗ u`, for the idempotents `ιA t ⊗ ιC u` of `A ⊗ C`. -/
@@ -634,6 +666,17 @@ theorem isBounded_boxTensorTypeDD_of_lt [DecidableEq Y] (g : Y → ℕ)
   rw [boxTensorTypeDD_coeff] at hpq
   exact (P.rTensor ιC hC hι hιι hsum).lt_of_boxCoeff_ne_zero N (fun p => g p.1)
     (fun a p q => hg' a p q) k hk hpq
+
+variable (hP hιA hdB hιo h) in
+/-- **One-sided boundedness passes to `P ⊠ N`.** If each of `P` and `N` is (left) bounded unless a
+condition `p` holds, then so is the type `DD` structure `P ⊠ N`; with `p` false, `P ⊠ N` is bounded
+when `P` is left bounded and `N` is bounded. In a box tensor product with `P ⊠ N` as last factor,
+`p` says that the operations of the first factor vanish from some arity on. -/
+theorem isBounded_boxTensorTypeDD_or [DecidableEq Y] {p : Prop} (hPl : P.IsLeftBounded ∨ p)
+    (hN : N.IsBounded ∨ p) :
+    (P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo h).IsBounded ∨ p := by
+  rw [boxTensorTypeDD, TypeDStructure.isBounded_reindex_iff]
+  exact isBounded_boxTensorTypeD_or _ N (hPl.imp_left IsLeftBounded.rTensor) hN _ _ _ _
 
 end BoxTensorTypeDD
 
