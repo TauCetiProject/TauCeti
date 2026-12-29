@@ -226,21 +226,21 @@ theorem integral_Ioi_rpow_neg_smul (hα : -1 < α)
     ∫ x in Ioi (0 : ℝ), x ^ (-(α + 1)) • g x =
       (Gamma (α + 1))⁻¹ •
         ∫ s in Ioi (0 : ℝ), s ^ α • ∫ x in Ioi (0 : ℝ), exp (-(x * s)) • g x := by
-  by_cases hE : CompleteSpace E
-  swap
-  · simp [integral_of_not_completeSpace hE]
   have hΓ : 0 < Gamma (α + 1) := Gamma_pos_of_pos (by linarith)
   calc
     _ = ∫ x in Ioi (0 : ℝ), (Gamma (α + 1))⁻¹ •
-          ∫ s in Ioi (0 : ℝ), (s ^ α * exp (-(x * s))) • g x := by
+          (∫ s in Ioi (0 : ℝ), s ^ α * exp (-(x * s))) • g x := by
       refine setIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_
-      rw [integral_smul_const, integral_rpow_mul_exp_neg_mul_Ioi_eq hα hx, smul_smul]
+      rw [integral_rpow_mul_exp_neg_mul_Ioi_eq hα hx, smul_smul]
       congr 1
       field_simp
     _ = (Gamma (α + 1))⁻¹ • ∫ s in Ioi (0 : ℝ), ∫ x in Ioi (0 : ℝ),
           (s ^ α * exp (-(x * s))) • g x := by
-      rw [integral_smul, integral_integral_swap
-        (integrable_rpow_mul_exp_neg_mul_smul_prod hα hint)]
+      rw [integral_smul]
+      congr 1
+      exact Integrable.integral_smul_eq_integral_integral_smul
+        (K := fun x s ↦ s ^ α * exp (-(x * s))) (f := g)
+        (integrable_rpow_mul_exp_neg_mul_smul_prod hα hint)
     _ = _ := by
       congr 1
       refine setIntegral_congr_fun measurableSet_Ioi fun s _ ↦ ?_
@@ -257,20 +257,13 @@ theorem integral_smul_eq_setIntegral_Ioi_integral_smul {X : Type*} [MeasurableSp
     (hKk : ∀ᵐ x ∂μ, ∫ t in Ioi (0 : ℝ), K x t = k x)
     (hkf : Integrable (fun x ↦ k x • f x) μ) :
     ∫ x, k x • f x ∂μ = ∫ t in Ioi (0 : ℝ), ∫ x, K x t • f x ∂μ := by
-  by_cases hE : CompleteSpace E
-  swap
-  · simp [integral_of_not_completeSpace hE]
-  have hint : Integrable (Function.uncurry fun x t ↦ K x t • f x)
-      (μ.prod (volume.restrict (Ioi (0 : ℝ)))) := by
-    refine hK.aestronglyMeasurable.integrable_uncurry_smul_of_integrable_integral_smul
-      (hKint.mono fun _ hx _ ↦ hx) (.of_forall fun x _ ↦ ?_) (hkf.congr ?_)
-    · rw [abs_of_nonneg (setIntegral_nonneg measurableSet_Ioi (hK₀ x))]
-      exact setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ (abs_of_nonneg (hK₀ x t ht)).symm
-    · filter_upwards [hKk] with x hx using by rw [hx]
-  rw [← integral_integral_swap hint]
-  refine integral_congr_ae ?_
-  filter_upwards [hKk] with x hx
-  rw [integral_smul_const, hx]
+  have he : (fun x ↦ k x • f x) =ᵐ[μ] fun x ↦ (∫ t in Ioi (0 : ℝ), K x t) • f x :=
+    hKk.mono fun x hx ↦ congrArg (· • f x) hx.symm
+  refine (integral_congr_ae he).trans ?_
+  refine hK.aestronglyMeasurable.integral_smul_eq_integral_integral_smul
+    (hKint.mono fun _ hx _ ↦ hx) (.of_forall fun x _ ↦ ?_) (hkf.congr he)
+  rw [abs_of_nonneg (setIntegral_nonneg measurableSet_Ioi (hK₀ x))]
+  exact setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ (abs_of_nonneg (hK₀ x t ht)).symm
 
 /-- **The Laplace transform of sine.** For `0 < s`, the Laplace transform of `sin` on the
 positive half-line is `1 / (1 + s ^ 2)`. -/
