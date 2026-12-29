@@ -18,9 +18,11 @@ Let `τ` be a stopping time of a Markov chain and restart the path at time `τ` 
 
 By the strong Markov property the skeleton and the durations form a Markov renewal process. This
 file treats the case in which, from every state of the skeleton, the state reached at time `τ` is
-independent of `τ`, and the law `ρ` of `τ` is the same for all of them. Then the skeleton is itself
-a Markov chain, the durations are independent with law `ρ`, and the whole sequence of durations is
-independent of the skeleton.
+independent of `τ`, and the law `ρ` of `τ` is the same for all of them. Then, for a chain started
+from a probability measure, the skeleton is itself a Markov chain, the durations are independent
+with law `ρ`, and the whole sequence of durations is independent of the skeleton. For an arbitrary
+initial measure the joint law of the skeleton and the durations is still a product measure, which is
+the form in which the result is stated.
 
 The states of the skeleton may form a proper subset of the state space, as when `τ` is an entrance
 time of that subset. They are given by a map `ι : β → α` from another state space `β`, on which the
@@ -35,8 +37,8 @@ coarser one, is the walk on the coarser graph run with independent random durati
 * `TauCeti.Probability.iterate_stoppedValue_shift_iterate`: the path `θ^k ω` is `ω` seen from time
   `D₀ + ⋯ + D_(k-1)`, as long as these durations are finite.
 * `MeasureTheory.Measure.markovChainLaw_map_prodMk_iterate_stoppedValue_eq_prod`: the joint law of
-  the skeleton and the durations is the product of the path law of `η` and of the infinite power of
-  `ρ`.
+  the skeleton and the durations is the product of the image under `ι` of the path law of `η` and of
+  the infinite power of `ρ`, for any initial measure.
 
 ## References
 
@@ -294,9 +296,14 @@ the chain of `κ` and let `θ ω` be the path `ω` seen from time `τ ω`. Suppo
 started at any of the states `ι b`, the state at time `τ` and the time `τ` are independent, the
 first with the law of `ι` under `η b` and the second with a law `ρ` on `ℕ`, the same for all `b`;
 in particular `τ` is almost surely finite. Start the chain from the image under `ι` of a measure
-`ν`. Then the skeleton `(θ^k ω) 0` is the image under `ι` of the chain of `η` started from `ν`, the
-durations `τ (θ^k ω)` are independent with law `ρ`, and the skeleton and the durations are
-independent of each other. -/
+`ν`. Then the joint law of the skeleton `(θ^k ω) 0` and the durations `τ (θ^k ω)` is the product of
+the image under `ι` of the path law of `η` from `ν` and of the infinite power of `ρ`.
+
+This identity holds for any measure `ν`. When `ν` is a probability measure, it says that the
+skeleton is the image under `ι` of the chain of `η` started from `ν`, that the durations are
+independent with law `ρ`, and that the skeleton and the durations are independent of each other. In
+general the law of the durations is the infinite power of `ρ` multiplied by the total mass of `ν`.
+-/
 theorem _root_.MeasureTheory.Measure.markovChainLaw_map_prodMk_iterate_stoppedValue_eq_prod
     (ν : Measure β) (hτ : IsStoppingTime (Filtration.piLE (X := fun _ : ℕ => α)) τ)
     (hι : Measurable ι)
