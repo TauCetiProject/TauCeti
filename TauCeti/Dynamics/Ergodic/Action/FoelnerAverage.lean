@@ -31,11 +31,14 @@ be finite sets, eventually nonempty along a filter `l`, with `|mF i ∆ F i| / |
 x ↦ |F i|⁻¹ ∑_{m ∈ F i} f (m • x)
 ```
 
-converge in `L²(μ)` to the conditional expectation of `f` onto the invariant σ-algebra
-`TauCeti.aeSMulInvariants M μ`. This is the mean ergodic theorem
-`ContRepresentation.tendsto_average_op` for the pullback representation `f ↦ f ∘ (m • ·)`, whose
-invariant vectors are the classes measurable for the invariant σ-algebra. Values in a real Hilbert
-space are allowed.
+converge in `L²(μ)` to the `L²` conditional expectation `condExpL2` of `f` onto the invariant
+σ-algebra `TauCeti.aeSMulInvariants M μ`, for any invariant measure `μ`. If `f` is also integrable
+and `μ` is σ-finite on the invariant σ-algebra, as it is when `μ` is finite, then this limit is the
+conditional expectation `μ[f | TauCeti.aeSMulInvariants M μ]`.
+
+This is the mean ergodic theorem `ContRepresentation.tendsto_average_op` for the pullback
+representation `f ↦ f ∘ (m • ·)`, whose invariant vectors are the classes measurable for the
+invariant σ-algebra. Values in a real Hilbert space are allowed.
 
 For a group the hypothesis says that `F` is a Følner family for left translation and counting
 measure. For the iterates of a map `T` it allows averages over any finite sets of times with
@@ -49,7 +52,8 @@ vanishing relative boundary, in particular over windows `{a i, …, a i + n i - 
 * `IsFoelner.tendsto_average_lpKoopman_condExpL2`: the same for the Koopman representation of a
   group and a Følner family.
 * `TauCeti.tendsto_eLpNorm_average_smul_sub_condExp`,
-  `TauCeti.tendsto_eLpNorm_average_vadd_sub_condExp`: the form for functions.
+  `TauCeti.tendsto_eLpNorm_average_vadd_sub_condExp`: the form for integrable square-integrable
+  functions, when `μ` is σ-finite on the invariant σ-algebra.
 * `IsFoelner.tendsto_eLpNorm_average_smul_sub_condExp`,
   `IsFoelner.tendsto_eLpNorm_average_smul_sub_integral`: the case of a Følner family in a group,
   and of an ergodic action on a probability space, where the limit is `∫ f`.

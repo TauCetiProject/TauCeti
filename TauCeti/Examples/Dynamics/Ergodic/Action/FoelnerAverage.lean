@@ -13,9 +13,10 @@ public import TauCeti.MeasureTheory.Group.Foelner.Int
 /-!
 # Checks for the Følner mean ergodic theorem
 
-* For an action of `ℤᵈ` and rectangular windows `∏ j, {a j, …, b j}` all of whose side lengths tend
-  to infinity, the rectangular Cesàro averages converge in `L²` to the conditional expectation onto
-  the invariant σ-algebra (`tendsto_rectangular_average`). The side lengths need not be comparable.
+* For an action of `ℤᵈ` on a probability space and rectangular windows `∏ j, {a j, …, b j}` all of
+  whose side lengths tend to infinity, the rectangular Cesàro averages converge in `L²` to the
+  conditional expectation onto the invariant σ-algebra (`tendsto_rectangular_average`). The side
+  lengths need not be comparable.
 * For an ergodic action of `ℤ` on a probability space, the averages over the positive intervals
   `{1, …, n}` converge in `L²` to the integral (`tendsto_average_Icc_one`).
 * The trivial representation has every average over a nonempty set equal to its input, in agreement
