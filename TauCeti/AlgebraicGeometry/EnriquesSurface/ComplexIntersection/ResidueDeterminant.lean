@@ -15,6 +15,18 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 public import Mathlib.LinearAlgebra.Projectivization.Basic
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.Analysis.MvPolynomial.Jacobian
+public import TauCeti.LinearAlgebra.Pi.SignChange
+import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.LinearAlgebra.Alternating.Conormal.Basic
+import TauCeti.LinearAlgebra.Alternating.Contraction
+import TauCeti.LinearAlgebra.Alternating.Curry
+import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.LinearAlgebra.LinearIndependent.Fin
+import TauCeti.LinearAlgebra.LinearMap.Ker
+import TauCeti.LinearAlgebra.Pi
+import TauCeti.LinearAlgebra.Span.Basic
+import TauCeti.LinearAlgebra.Unimodular.Basis
 
 /-!
 # The projective residue determinant for three quadrics
@@ -25,13 +37,19 @@ ambient orientation uses the standard coordinate order on six complex coordinate
 This is the pointwise algebraic construction for FourManifolds §7.3. It follows
 the order of the local equations in Lian–Yau, arXiv:1105.4872v6, Lemma 5.10,
 and the radial contraction used in Theorem 6.6.
+
+The derivative is multiplication by the Jacobian matrix of the ordered equations. With a normal
+frame in the last three columns, the ambient determinant is a conormal form in those columns for
+the derivative kernel, so it does not depend on the frame. Contracting it with the radial vector
+gives a form conormal to the radial line. The residue is its descent to the tangent quotient
+(`Submodule.conormalFormsEquiv`), evaluated through the radial vector.
 -/
 
 public section
 
 namespace TauCeti.AlgebraicGeometry.EnriquesSurface
 
-open Function Submodule Module
+open Function _root_.Submodule Module
 open scoped Matrix
 
 /-- An ordered system of three homogeneous quadratic equations in six variables. -/
@@ -47,28 +65,8 @@ namespace QuadricSystem
 def eval (Q : QuadricSystem) (v : Fin 6 → ℂ) : Fin 3 → ℂ :=
   fun j ↦ (Q.equation j).eval v
 
-private theorem differentiable_polynomial (p : MvPolynomial (Fin 6) ℂ) :
-    Differentiable ℂ (fun v : Fin 6 → ℂ ↦ p.eval v) := by
-  induction p using MvPolynomial.induction_on with
-  | C a => simpa only [MvPolynomial.eval_C] using differentiable_const a
-  | add p q hp hq =>
-    have h : (fun v : Fin 6 → ℂ ↦ (p + q).eval v) =
-        (fun v ↦ p.eval v) + (fun v ↦ q.eval v) :=
-      funext fun v ↦ map_add (MvPolynomial.eval v) p q
-    rw [h]
-    exact hp.add hq
-  | mul_X p j hp =>
-    let e : (Fin 6 → ℂ) →L[ℂ] ℂ := ContinuousLinearMap.proj j
-    have h : (fun v : Fin 6 → ℂ ↦ (p * MvPolynomial.X j).eval v) =
-        (fun v ↦ p.eval v) * (e : (Fin 6 → ℂ) → ℂ) := by
-      funext v
-      change (p * MvPolynomial.X j).eval v = p.eval v * v j
-      simp only [map_mul, MvPolynomial.eval_X]
-    rw [h]
-    exact hp.mul e.differentiable
-
 theorem differentiable_eval (Q : QuadricSystem) : Differentiable ℂ Q.eval :=
-  differentiable_pi.mpr fun j ↦ differentiable_polynomial (Q.equation j)
+  fun v ↦ (hasFDerivAt_eval_family Q.equation v).differentiableAt
 
 theorem eval_smul (Q : QuadricSystem) (c : ℂ) (v : Fin 6 → ℂ) :
     Q.eval (c • v) = c ^ 2 • Q.eval v :=
@@ -83,19 +81,15 @@ theorem hasFDerivAt_eval (Q : QuadricSystem) (v : Fin 6 → ℂ) :
     HasFDerivAt Q.eval (Q.derivative v) v :=
   (Q.differentiable_eval v).hasFDerivAt
 
+/-- The actual derivative is multiplication by the Jacobian matrix of the ordered equations. -/
+theorem derivative_apply (Q : QuadricSystem) (v w : Fin 6 → ℂ) :
+    Q.derivative v w = jacobiMatrixAt Q.equation v *ᵥ w :=
+  LinearMap.congr_fun (fderiv_eval_family Q.equation v) w
+
 theorem derivative_apply_self (Q : QuadricSystem) {v : Fin 6 → ℂ} (hv : Q.eval v = 0) :
     Q.derivative v v = 0 := by
-  let line : ℂ →L[ℂ] (Fin 6 → ℂ) := ContinuousLinearMap.toSpanSingleton ℂ v
-  have hzero : Q.eval ∘ line = fun _ ↦ 0 := by
-    funext c
-    change Q.eval (c • v) = 0
-    rw [Q.eval_smul, hv, smul_zero]
-  have h := (Q.hasFDerivAt_eval (line 1)).comp (1 : ℂ) line.hasFDerivAt
-  rw [hzero] at h
-  have h' := h.unique (hasFDerivAt_const (0 : Fin 3 → ℂ) (1 : ℂ))
-  have ha := congrArg (fun d : ℂ →L[ℂ] (Fin 3 → ℂ) ↦ d 1) h'
-  have hline : line 1 = v := one_smul ℂ v
-  simpa only [ContinuousLinearMap.comp_apply, hline, zero_apply] using ha
+  rw [derivative_apply]
+  exact jacobiMatrixAt_mulVec_self_eq_zero Q.homogeneous fun i ↦ congrFun hv i
 
 theorem derivative_equiv (Q Q' : QuadricSystem)
     (A : (Fin 6 → ℂ) ≃ₗ[ℂ] (Fin 6 → ℂ)) (C : (Fin 3 → ℂ) ≃ₗ[ℂ] (Fin 3 → ℂ))
@@ -109,34 +103,14 @@ theorem derivative_equiv (Q Q' : QuadricSystem)
   rw [show Q'.eval ∘ A' = C' ∘ Q.eval from funext h] at hl
   exact hl.unique hr
 
-private theorem derivative_smul_of_ne_zero (Q : QuadricSystem) (c : ℂ) (hc : c ≠ 0)
-    (v : Fin 6 → ℂ) :
-    Q.derivative (c • v) = c • Q.derivative v := by
-  let A := LinearEquiv.smulOfNeZero ℂ (Fin 6 → ℂ) c hc
-  let C := LinearEquiv.smulOfNeZero ℂ (Fin 3 → ℂ) (c ^ 2) (pow_ne_zero _ hc)
-  have h := Q.derivative_equiv Q A C (Q.eval_smul c) v
-  ext x : 1
-  have hx := DFunLike.congr_fun h x
-  change Q.derivative (c • v) (c • x) = c ^ 2 • Q.derivative v x at hx
-  rw [map_smul, pow_two, mul_smul] at hx
-  exact (smul_right_injective _ hc) hx
-
 /-- The actual derivative has degree one in the affine representative. -/
 theorem derivative_smul (Q : QuadricSystem) (c : ℂ) (v : Fin 6 → ℂ) :
     Q.derivative (c • v) = c • Q.derivative v := by
-  by_cases hc : c = 0
-  · subst c
-    ext x : 1
-    change Q.derivative ((0 : ℂ) • v) x = (0 : ℂ) • Q.derivative v x
-    have h := Q.derivative_smul_of_ne_zero 2 two_ne_zero 0
-    rw [smul_zero] at h
-    have hx := DFunLike.congr_fun h x
-    change Q.derivative 0 x = (2 : ℂ) • Q.derivative 0 x at hx
-    rw [two_smul] at hx
-    have hx' : Q.derivative 0 x + Q.derivative 0 x = Q.derivative 0 x + 0 :=
-      hx.symm.trans (add_zero _).symm
-    simpa only [zero_smul] using add_left_cancel hx'
-  · exact Q.derivative_smul_of_ne_zero c hc v
+  refine ContinuousLinearMap.ext fun w ↦ funext fun i ↦ ?_
+  change Q.derivative (c • v) w i = c * Q.derivative v w i
+  simp only [derivative_apply, Matrix.mulVec, dotProduct,
+    jacobiMatrixAt_smul_apply Q.homogeneous, Finset.mul_sum, Nat.add_one_sub_one, pow_one,
+    mul_assoc]
 
 end QuadricSystem
 
@@ -179,6 +153,22 @@ noncomputable def radialVector : p.radialLine :=
       rw [Projectivization.submodule_mk]
       exact Submodule.mem_span_singleton_self _⟩
 
+theorem radialLine_eq_span :
+    p.radialLine = ℂ ∙ (p.radialVector : p.kernel) := by
+  ext x
+  change (x : Fin 6 → ℂ) ∈ p.projectivePoint.submodule ↔
+    x ∈ ℂ ∙ (p.radialVector : p.kernel)
+  rw [projectivePoint, Projectivization.submodule_mk]
+  simp only [Submodule.mem_span_singleton]
+  constructor
+  · rintro ⟨a, ha⟩
+    exact ⟨a, Subtype.ext ha⟩
+  · rintro ⟨a, ha⟩
+    exact ⟨a, congrArg Subtype.val ha⟩
+
+private theorem radialVector_ne_zero : (p.radialVector : p.kernel) ≠ 0 :=
+  fun h ↦ p.ne_zero (congrArg Subtype.val h)
+
 /-- The intrinsic algebraic tangent of the regular common zero in projective space. -/
 abbrev Tangent :=
   p.radialLine →ₗ[ℂ] (p.kernel ⧸ p.radialLine)
@@ -210,24 +200,6 @@ def coordinateMatrix (v x y : Fin 6 → ℂ) (n : Fin 3 → Fin 6 → ℂ) :
     Matrix (Fin 6) (Fin 6) ℂ :=
   fun i j ↦ (Fin.append ![v, x, y] n j) i
 
-private theorem det_zero_of_four_kernel_columns {M : Matrix (Fin 6) (Fin 6) ℂ}
-    (j : Fin 3) (h : ∀ k : Fin 3, (fun i ↦ M i (Fin.castAdd 3 k)) ∈ p.kernel)
-    (hj : (fun i ↦ M i (Fin.natAdd 3 j)) ∈ p.kernel) : M.det = 0 := by
-  apply Matrix.det_eq_zero_of_not_linearIndependent_cols
-  intro hLI
-  let e : Fin 4 → Fin 6 := Fin.lastCases (Fin.natAdd 3 j) (Fin.castAdd 3)
-  have he : Injective e := by
-    fin_cases j <;> decide
-  have hsub : ∀ k : Fin 4, (fun i ↦ M i (e k)) ∈ p.kernel := by
-    intro k
-    refine Fin.lastCases ?_ (fun l ↦ ?_) k
-    · simpa only [e, Fin.lastCases_last] using hj
-    · simpa [e] using h l
-  let cols : Fin 4 → p.kernel := fun k ↦ ⟨_, hsub k⟩
-  have hcols : LinearIndependent ℂ cols :=
-    LinearIndependent.of_comp p.kernel.subtype (hLI.comp e he)
-  simpa [p.finrank_kernel] using hcols.fintype_card_le_finrank
-
 @[simp]
 theorem coordinateMatrix_left (v x y : Fin 6 → ℂ) (n : Fin 3 → Fin 6 → ℂ)
     (i : Fin 6) (j : Fin 3) :
@@ -241,227 +213,167 @@ theorem coordinateMatrix_right (v x y : Fin 6 → ℂ) (n : Fin 3 → Fin 6 → 
   rw [← Fin.natAdd_eq_addNat]
   exact congrFun (Fin.append_right _ _ _) i
 
-private theorem coordinateMatrix_update_normal (v x y : Fin 6 → ℂ)
-    (n : Fin 3 → Fin 6 → ℂ) (j : Fin 3) (z : Fin 6 → ℂ) :
-    (coordinateMatrix v x y n).updateCol (Fin.natAdd 3 j) z =
-      coordinateMatrix v x y (Function.update n j z) := by
-  ext a b
-  refine Fin.addCases (m := 3) (n := 3) (fun l ↦ ?_) (fun l ↦ ?_) b
-  · have hne : Fin.castAdd 3 l ≠ Fin.natAdd 3 j := by
-      intro he
-      have hval := congrArg Fin.val he
-      simp only [Fin.val_castAdd, Fin.val_natAdd] at hval
-      omega
-    simp only [Matrix.updateCol_ne hne, coordinateMatrix_left]
-  · by_cases hl : l = j
-    · subst l
-      simp only [Fin.natAdd_eq_addNat, Matrix.updateCol_self, coordinateMatrix_right,
-        Function.update_self]
-    · have hne : l.addNat 3 ≠ j.addNat 3 := by
-        simp only [← Fin.natAdd_eq_addNat]
-        exact fun he ↦ hl (Fin.natAdd_injective 3 3 he)
-      simp only [Fin.natAdd_eq_addNat, Matrix.updateCol_ne hne, coordinateMatrix_right,
-        Function.update_of_ne hl]
+/-- The columns of the coordinate matrix are the radial, tangent and normal vectors. -/
+private theorem col_coordinateMatrix (v x y : Fin 6 → ℂ) (n : Fin 3 → Fin 6 → ℂ) :
+    (coordinateMatrix v x y n).col = Fin.append ![v, x, y] n :=
+  (rfl)
+
+/-- The determinant of the coordinate matrix is the standard determinant of its columns. -/
+private theorem det_coordinateMatrix (v x y : Fin 6 → ℂ) (n : Fin 3 → Fin 6 → ℂ) :
+    (coordinateMatrix v x y n).det = (Pi.basisFun ℂ (Fin 6)).det (Fin.append ![v, x, y] n) := by
+  rw [Basis.det_apply]
+  congr 1
+
+/-- The standard determinant of `ℂ⁶`, with its columns split into the first and last three. -/
+private noncomputable def ambientDet : (Fin 6 → ℂ) [⋀^Fin 3 ⊕ Fin 3]→ₗ[ℂ] ℂ :=
+  (Pi.basisFun ℂ (Fin 6)).det.domDomCongr finSumFinEquiv.symm
+
+private theorem ambientDet_currySum_apply (u w : Fin 3 → Fin 6 → ℂ) :
+    ambientDet.currySum u w = (Pi.basisFun ℂ (Fin 6)).det (Fin.append u w) := by
+  rw [AlternatingMap.currySum_apply, ambientDet, AlternatingMap.domDomCongr_apply,
+    Fin.sumElim_comp_finSumFinEquiv_symm]
+
+/-- The determinant after a change of the last three columns by an endomorphism of `ℂ³`. -/
+private theorem det_append_comp (u : Fin 3 → Fin 6 → ℂ) (N : (Fin 3 → ℂ) →ₗ[ℂ] (Fin 6 → ℂ))
+    (B : (Fin 3 → ℂ) →ₗ[ℂ] (Fin 3 → ℂ)) :
+    (Pi.basisFun ℂ (Fin 6)).det (Fin.append u (N ∘ B ∘ normalBasis)) =
+      LinearMap.det B * (Pi.basisFun ℂ (Fin 6)).det (Fin.append u (N ∘ normalBasis)) := by
+  rw [← ambientDet_currySum_apply, ← ambientDet_currySum_apply]
+  exact AlternatingMap.congr_fun (AlternatingMap.compLinearMap_eq_det_smul normalBasis
+    ((ambientDet.currySum u).compLinearMap N) B) normalBasis
+
+/-- Four columns in the three-dimensional kernel force the determinant to vanish. -/
+private theorem det_append_eq_zero {u w : Fin 3 → Fin 6 → ℂ} (hu : ∀ k, u k ∈ p.kernel)
+    (j : Fin 3) (hw : w j ∈ p.kernel) : (Pi.basisFun ℂ (Fin 6)).det (Fin.append u w) = 0 := by
+  by_contra hne
+  have hLI := ((Pi.basisFun ℂ (Fin 6)).is_basis_iff_det.mpr (isUnit_iff_ne_zero.mpr hne)).1
+  let e : Fin 4 → Fin 6 := Fin.lastCases (Fin.natAdd 3 j) (Fin.castAdd 3)
+  have he : Injective e := by
+    fin_cases j <;> decide
+  have hsub : ∀ k : Fin 4, Fin.append u w (e k) ∈ p.kernel := by
+    intro k
+    refine Fin.lastCases ?_ (fun l ↦ ?_) k
+    · simpa only [e, Fin.lastCases_last, Fin.append_right] using hw
+    · simpa only [e, Fin.lastCases_castSucc, Fin.append_left] using hu l
+  let cols : Fin 4 → p.kernel := fun k ↦ ⟨_, hsub k⟩
+  have hcols : LinearIndependent ℂ cols :=
+    LinearIndependent.of_comp p.kernel.subtype (hLI.comp e he)
+  simpa [p.finrank_kernel] using hcols.fintype_card_le_finrank
+
+/-- With the first three columns in the kernel, the determinant is conormal in the normal
+columns. -/
+private theorem currySum_mem_conormalForms {u : Fin 3 → Fin 6 → ℂ} (hu : ∀ k, u k ∈ p.kernel) :
+    ambientDet.currySum u ∈ p.kernel.conormalForms (Fin 3) ℂ :=
+  mem_conormalForms.mpr fun w j hw ↦ by
+    rw [ambientDet_currySum_apply]
+    exact p.det_append_eq_zero hu j hw
+
+private theorem radial_tangent_mem_kernel (x y : p.kernel) :
+    ∀ k, (![p.vector, (x : Fin 6 → ℂ), (y : Fin 6 → ℂ)] : Fin 3 → _) k ∈ p.kernel := by
+  intro k
+  fin_cases k
+  · exact Q.derivative_apply_self p.zero
+  · exact x.property
+  · exact y.property
 
 theorem det_independent_of_normalFrame (x y : p.kernel) (n m : p.NormalFrame) :
     (coordinateMatrix p.vector x y n.vector).det =
       (coordinateMatrix p.vector x y m.vector).det := by
-  classical
-  let N (s : Finset (Fin 3)) (j : Fin 3) := if j ∈ s then m.vector j else n.vector j
-  let M (s : Finset (Fin 3)) := coordinateMatrix p.vector x y (N s)
-  have h (s : Finset (Fin 3)) : (M s).det = (M ∅).det := by
-    induction s using Finset.induction_on with
-    | empty => rfl
-    | insert j s hj ih =>
-      let k := Fin.natAdd 3 j
-      have hdiff : m.vector j - n.vector j ∈ p.kernel := by
-        change Q.derivative p.vector (m.vector j - n.vector j) = 0
-        rw [map_sub, m.derivative_vector, n.derivative_vector, sub_self]
-      have hupdate (z : Fin 6 → ℂ) : (M s).updateCol k z =
-          coordinateMatrix p.vector x y (Function.update (N s) j z) :=
-        coordinateMatrix_update_normal _ _ _ _ _ _
-      have hinsert : Function.update (N s) j (m.vector j) = N (insert j s) := by
-        funext l
-        by_cases hl : l = j <;> simp [N, hl]
-      have hcurrent : Function.update (N s) j (n.vector j) = N s :=
-        by rw [show n.vector j = N s j by simp [N, hj], Function.update_eq_self]
-      have hz := p.det_zero_of_four_kernel_columns (M := (M s).updateCol k
-        (m.vector j - n.vector j)) j
-      have hz' : ((M s).updateCol k (m.vector j - n.vector j)).det = 0 := by
-        apply hz
-        · intro l
-          rw [hupdate]
-          simp only [coordinateMatrix_left]
-          fin_cases l
-          · exact Q.derivative_apply_self p.zero
-          · exact x.property
-          · exact y.property
-        · rw [hupdate]
-          simpa only [Fin.natAdd_eq_addNat, coordinateMatrix_right, Function.update_self]
-            using hdiff
-      have hm : m.vector j = n.vector j + (m.vector j - n.vector j) := by abel
-      calc
-        (M (insert j s)).det = ((M s).updateCol k (m.vector j)).det := by
-          rw [hupdate, hinsert]
-        _ = ((M s).updateCol k (n.vector j)).det := by
-          rw [hm, Matrix.det_updateCol_add, hz', add_zero]
-        _ = (M s).det := by rw [hupdate, hcurrent]
-        _ = (M ∅).det := ih
-  simpa [M, N] using (h Finset.univ).symm
-
-private def tangentMatrix (v : Fin 6 → ℂ) (x : Fin 2 → Fin 6 → ℂ)
-    (n : Fin 3 → Fin 6 → ℂ) : Matrix (Fin 6) (Fin 6) ℂ :=
-  coordinateMatrix v (x 0) (x 1) n
-
-private theorem tangentMatrix_update [DecidableEq (Fin 2)] (v : Fin 6 → ℂ) (x : Fin 2 → Fin 6 → ℂ)
-    (n : Fin 3 → Fin 6 → ℂ) (i : Fin 2) (z : Fin 6 → ℂ) :
-    tangentMatrix v (Function.update x i z) n =
-      (tangentMatrix v x n).updateCol (Fin.castAdd 3 i.succ) z := by
-  ext a b
-  refine Fin.addCases (m := 3) (n := 3) (fun j ↦ ?_) (fun j ↦ ?_) b
-  · fin_cases i <;> fin_cases j <;> simp [tangentMatrix] <;> rfl
-  · have h : j.addNat 3 ≠ Fin.castAdd 3 i.succ := by
-      intro h
-      have := congrArg Fin.val h
-      simp only [Fin.val_addNat, Fin.val_castAdd, Fin.val_succ] at this
-      omega
-    simp only [Fin.natAdd_eq_addNat, tangentMatrix, Matrix.updateCol_ne h,
-      coordinateMatrix_right]
-
-private theorem exists_linearTangentLift :
-    ∃ s : p.Tangent →ₗ[ℂ] p.kernel, ∀ t, p.radialLine.mkQ (s t) = t p.radialVector := by
-  obtain ⟨f, hf⟩ := p.radialLine.mkQ.exists_rightInverse_of_surjective
-    (LinearMap.range_eq_top.mpr p.radialLine.mkQ_surjective)
-  refine ⟨f.comp (LinearMap.applyₗ p.radialVector), fun t ↦ ?_⟩
-  exact DFunLike.congr_fun hf (t p.radialVector)
-
-private noncomputable def tangentLift : p.Tangent →ₗ[ℂ] p.kernel :=
-  p.exists_linearTangentLift.choose
-
-private theorem mkQ_tangentLift (t : p.Tangent) :
-    p.radialLine.mkQ (p.tangentLift t) = t p.radialVector :=
-  p.exists_linearTangentLift.choose_spec t
+  rw [det_coordinateMatrix, det_coordinateMatrix, ← ambientDet_currySum_apply,
+    ← ambientDet_currySum_apply]
+  refine conormalForms_apply_eq_of_sub_mem
+    (p.currySum_mem_conormalForms (p.radial_tangent_mem_kernel x y)) fun j ↦ ?_
+  change Q.derivative p.vector (n.vector j - m.vector j) = 0
+  rw [map_sub, n.derivative_vector, m.derivative_vector, sub_self]
 
 private noncomputable def chosenNormalFrame : p.NormalFrame :=
   Classical.choice p.exists_normalFrame
 
-private theorem tangentLift_update [DecidableEq (Fin 2)] (t : Fin 2 → p.Tangent) (i : Fin 2)
-    (z : p.Tangent) :
-    (fun j ↦ (↑(p.tangentLift (Function.update t i z j)) : Fin 6 → ℂ)) =
-      Function.update (fun j ↦ (↑(p.tangentLift (t j)) : Fin 6 → ℂ)) i (p.tangentLift z) := by
-  funext j
-  by_cases h : j = i <;> simp [h]
+/-- The determinant with the chosen normal frame, as an alternating form in the first three
+columns, restricted to the derivative kernel. -/
+private noncomputable def kernelForm : p.kernel [⋀^Fin 3]→ₗ[ℂ] ℂ :=
+  ((ambientDet.domDomCongr (Equiv.sumComm (Fin 3) (Fin 3))).currySum
+    p.chosenNormalFrame.vector).compLinearMap p.kernel.subtype
 
-/-- The alternating projective residue in the ambient coordinate and equation orders. -/
-noncomputable def residue : p.Tangent [⋀^Fin 2]→ₗ[ℂ] ℂ where
-  toFun t :=
-    (tangentMatrix p.vector (fun i ↦ ↑(p.tangentLift (t i))) p.chosenNormalFrame.vector).det
-  map_update_add' {_} t i x y := by
-    simp only [p.tangentLift_update, map_add, Submodule.coe_add, tangentMatrix_update]
-    exact Matrix.det_updateCol_add _ _ _ _
-  map_update_smul' {_} t i c x := by
-    simp only [p.tangentLift_update, map_smul, Submodule.coe_smul, tangentMatrix_update]
-    exact Matrix.det_updateCol_smul _ _ _ _
-  map_eq_zero_of_eq' t i j h hij := by
-    apply Matrix.det_zero_of_column_eq (i := Fin.castAdd 3 i.succ) (j := Fin.castAdd 3 j.succ)
-    · exact fun h ↦ hij (Fin.succ_inj.mp (Fin.castAdd_inj.mp h))
-    · intro k
-      fin_cases i <;> fin_cases j
-      · exact (hij rfl).elim
-      · exact congrArg (fun u : p.Tangent ↦ p.tangentLift u |>.val k) h
-      · exact congrArg (fun u : p.Tangent ↦ p.tangentLift u |>.val k) h
-      · exact (hij rfl).elim
+private theorem kernelForm_apply (u : Fin 3 → p.kernel) :
+    p.kernelForm u =
+      (Pi.basisFun ℂ (Fin 6)).det (Fin.append (fun k ↦ (u k : Fin 6 → ℂ))
+        p.chosenNormalFrame.vector) := by
+  rw [← ambientDet_currySum_apply, kernelForm, AlternatingMap.compLinearMap_apply,
+    AlternatingMap.currySum_apply, AlternatingMap.domDomCongr_apply, AlternatingMap.currySum_apply]
+  congr 1
+  ext (k | k) <;> rfl
 
-private theorem lift_sub_eq_smul {x y : p.kernel}
-    (h : p.radialLine.mkQ x = p.radialLine.mkQ y) :
-    ∃ c : ℂ, (x : Fin 6 → ℂ) - (y : Fin 6 → ℂ) = c • p.vector := by
-  have hmem := (Submodule.Quotient.eq p.radialLine).mp h
-  change (x : Fin 6 → ℂ) - (y : Fin 6 → ℂ) ∈ p.projectivePoint.submodule at hmem
-  rw [projectivePoint, Projectivization.submodule_mk] at hmem
-  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp hmem
-  exact ⟨c, hc.symm⟩
+/-- The contraction of `kernelForm` with the radial vector vanishes on the radial line. -/
+private theorem curryLeft_kernelForm_mem :
+    p.kernelForm.curryLeft (p.radialVector : p.kernel) ∈
+      p.radialLine.conormalForms (Fin 2) ℂ := by
+  have hα : p.kernelForm ∈ (⊥ : Submodule ℂ p.kernel).conormalForms (Fin 3) ℂ := by
+    rw [conormalForms_bot]
+    exact Submodule.mem_top
+  have h := curryLeft_mem_conormalForms hα (p.radialVector : p.kernel)
+  rwa [bot_sup_eq, ← p.radialLine_eq_span] at h
 
-private theorem det_tangentMatrix_update_radial (v : Fin 6 → ℂ) (x : Fin 2 → Fin 6 → ℂ)
-    (n : Fin 3 → Fin 6 → ℂ) (i : Fin 2) (c : ℂ) :
-    (tangentMatrix v (Function.update x i (x i + c • v)) n).det =
-      (tangentMatrix v x n).det := by
-  classical
-  rw [tangentMatrix_update]
-  have hne : (0 : Fin 6) ≠ Fin.castAdd 3 i.succ := by
-    fin_cases i <;> decide
-  have he : (fun k ↦ tangentMatrix v x n k (Fin.castAdd 3 i.succ)) = x i := by
-    fin_cases i <;> rfl
-  have hv : (fun k ↦ tangentMatrix v x n k 0) = v := rfl
-  have he' : (fun k ↦ tangentMatrix v x n k (Fin.castAdd 3 i.succ) +
-      c • tangentMatrix v x n k 0) = x i + c • v := by
-    change (fun k ↦ tangentMatrix v x n k (Fin.castAdd 3 i.succ)) +
-      c • (fun k ↦ tangentMatrix v x n k 0) = x i + c • v
-    rw [he, hv]
-  simpa only [he'] using Matrix.det_updateCol_add_smul_self (tangentMatrix v x n) hne.symm c
+/-- Evaluation on the chosen radial vector identifies tangent homomorphisms with the quotient. -/
+noncomputable def tangentEvaluation : p.Tangent ≃ₗ[ℂ] (p.kernel ⧸ p.radialLine) :=
+  (LinearEquiv.congrLeft _ ℂ (LinearEquiv.ofEq _ _ p.radialLine_eq_span)).trans
+    (Submodule.spanSingletonHomEquiv ℂ (smul_left_injective ℂ p.radialVector_ne_zero))
+
+@[simp]
+theorem tangentEvaluation_apply (t : p.Tangent) :
+    p.tangentEvaluation t = t p.radialVector := by
+  rw [tangentEvaluation, LinearEquiv.trans_apply, Submodule.spanSingletonHomEquiv_apply,
+    LinearEquiv.congrLeft_apply]
+  rfl
+
+/-- The alternating projective residue in the ambient coordinate and equation orders: the
+determinant contracted with the radial vector, descended to the tangent quotient and evaluated
+on the radial vector. -/
+noncomputable def residue : p.Tangent [⋀^Fin 2]→ₗ[ℂ] ℂ :=
+  (p.radialLine.conormalFormsEquiv.symm ⟨_, p.curryLeft_kernelForm_mem⟩).compLinearMap
+    p.tangentEvaluation.toLinearMap
 
 /-- The residue can be evaluated with any two quotient lifts and any ordered normal lift. -/
 theorem residue_eq_coordinateMatrix_det (t : Fin 2 → p.Tangent) (x y : p.kernel)
     (hx : p.radialLine.mkQ x = t 0 p.radialVector)
     (hy : p.radialLine.mkQ y = t 1 p.radialVector) (n : p.NormalFrame) :
     p.residue t = (coordinateMatrix p.vector x y n.vector).det := by
-  classical
-  obtain ⟨a, ha⟩ := p.lift_sub_eq_smul (hx.trans (p.mkQ_tangentLift (t 0)).symm)
-  obtain ⟨b, hb⟩ := p.lift_sub_eq_smul (hy.trans (p.mkQ_tangentLift (t 1)).symm)
-  let w : Fin 2 → Fin 6 → ℂ := fun i ↦ ↑(p.tangentLift (t i))
-  have hxa : (x : Fin 6 → ℂ) = w 0 + a • p.vector := by
-    dsimp [w]
-    rw [← ha]
-    abel
-  have hyb : (y : Fin 6 → ℂ) = w 1 + b • p.vector := by
-    dsimp [w]
-    rw [← hb]
-    abel
-  let w' := Function.update w 0 (w 0 + a • p.vector)
-  let w'' := Function.update w' 1 (w' 1 + b • p.vector)
-  have hfirst : w'' 0 = x := by simp [w'', w', hxa]
-  have hsecond : w'' 1 = y := by simp [w'', w', hyb]
-  calc
-    p.residue t = (tangentMatrix p.vector w p.chosenNormalFrame.vector).det := by
-      simp only [residue, AlternatingMap.coe_mk, MultilinearMap.coe_mk, w]
-    _ = (tangentMatrix p.vector w' p.chosenNormalFrame.vector).det :=
-      (det_tangentMatrix_update_radial _ _ _ _ _).symm
-    _ = (tangentMatrix p.vector w'' p.chosenNormalFrame.vector).det :=
-      (det_tangentMatrix_update_radial _ _ _ _ _).symm
-    _ = (coordinateMatrix p.vector x y p.chosenNormalFrame.vector).det := by
-      rw [tangentMatrix, hfirst, hsecond]
-    _ = (coordinateMatrix p.vector x y n.vector).det :=
-      p.det_independent_of_normalFrame x y _ n
+  have ht : (fun i ↦ p.tangentEvaluation (t i)) =
+      fun i ↦ Submodule.Quotient.mk ((![x, y] : Fin 2 → p.kernel) i) := by
+    funext i
+    fin_cases i
+    · exact (p.tangentEvaluation_apply _).trans hx.symm
+    · exact (p.tangentEvaluation_apply _).trans hy.symm
+  rw [residue, AlternatingMap.compLinearMap_apply, LinearEquiv.coe_toLinearMap, ht,
+    conormalFormsEquiv_symm_apply_mk, AlternatingMap.curryLeft_apply_apply, kernelForm_apply,
+    ← p.det_independent_of_normalFrame x y p.chosenNormalFrame n, det_coordinateMatrix]
+  congr 2
+  funext k
+  fin_cases k <;> rfl
 
 /-- Inserting an ordered pivot vector into the last three slots of a chart's row order. -/
-def pivotInclusion (rows : Equiv.Perm (Fin 6)) : (Fin 3 → ℂ) →ₗ[ℂ] (Fin 6 → ℂ) where
-  toFun z i := Fin.addCases (fun _ : Fin 3 ↦ 0) z (rows.symm i)
-  map_add' x y := by
-    funext i
-    simp only [Pi.add_apply]
-    generalize rows.symm i = j
-    refine Fin.addCases (m := 3) (n := 3) (fun a ↦ ?_) (fun a ↦ ?_) j
-    · simp only [Fin.addCases_left, add_zero]
-    · simp only [Fin.addCases_right, Pi.add_apply]
-  map_smul' a x := by
-    funext i
-    simp only [Pi.smul_apply, RingHom.id_apply]
-    generalize rows.symm i = j
-    refine Fin.addCases (m := 3) (n := 3) (fun b ↦ ?_) (fun b ↦ ?_) j
-    · simp only [Fin.addCases_left, smul_zero]
-    · simp only [Fin.addCases_right, Pi.smul_apply]
+def pivotInclusion (rows : Equiv.Perm (Fin 6)) : (Fin 3 → ℂ) →ₗ[ℂ] (Fin 6 → ℂ) :=
+  (LinearEquiv.funCongrLeft ℂ ℂ rows.symm).toLinearMap ∘ₗ
+    (LinearEquiv.piFinAppend ℂ ℂ 3 3).symm.toLinearMap ∘ₗ
+      LinearMap.inr ℂ (Fin 3 → ℂ) (Fin 3 → ℂ)
+
+private theorem pivotInclusion_apply (rows : Equiv.Perm (Fin 6)) (z : Fin 3 → ℂ) :
+    pivotInclusion rows z = Fin.append 0 z ∘ rows.symm := by
+  change LinearEquiv.funCongrLeft ℂ ℂ rows.symm ((LinearEquiv.piFinAppend ℂ ℂ 3 3).symm (0, z)) = _
+  rw [LinearEquiv.piFinAppend_symm_apply, LinearEquiv.funCongrLeft_apply]
+  rfl
 
 @[simp]
 theorem pivotInclusion_left (rows : Equiv.Perm (Fin 6)) (z : Fin 3 → ℂ) (j : Fin 3) :
     pivotInclusion rows z (rows (Fin.castAdd 3 j)) = 0 := by
-  simp only [pivotInclusion, LinearMap.coe_mk, AddHom.coe_mk, Equiv.symm_apply_apply,
-    Fin.addCases_left]
+  rw [pivotInclusion_apply, Function.comp_apply, Equiv.symm_apply_apply, Fin.append_left,
+    Pi.zero_apply]
 
 @[simp]
 theorem pivotInclusion_right (rows : Equiv.Perm (Fin 6)) (z : Fin 3 → ℂ) (j : Fin 3) :
     pivotInclusion rows z (rows (j.addNat 3)) = z j := by
-  rw [← Fin.natAdd_eq_addNat]
-  simp only [pivotInclusion, LinearMap.coe_mk, AddHom.coe_mk, Equiv.symm_apply_apply,
-    Fin.addCases_right]
+  rw [pivotInclusion_apply, Function.comp_apply, Equiv.symm_apply_apply, ← Fin.natAdd_eq_addNat,
+    Fin.append_right]
 
 /-- The actual derivative's ordered three-column pivot minor. -/
 noncomputable def pivotMatrix (rows : Equiv.Perm (Fin 6)) : Matrix (Fin 3) (Fin 3) ℂ :=
@@ -469,26 +381,12 @@ noncomputable def pivotMatrix (rows : Equiv.Perm (Fin 6)) : Matrix (Fin 3) (Fin 
 
 theorem pivotMatrix_apply (rows : Equiv.Perm (Fin 6)) (i j : Fin 3) :
     p.pivotMatrix rows i j = Q.derivative p.vector (Pi.single (rows (j.addNat 3)) 1) i := by
-  rw [pivotMatrix, LinearMap.toMatrix'_apply]
-  change Q.derivative p.vector (pivotInclusion rows (Pi.single j 1)) i = _
-  apply congrArg (fun v ↦ Q.derivative p.vector v i)
-  funext k
-  obtain ⟨k, rfl⟩ := rows.surjective k
-  refine Fin.addCases (m := 3) (n := 3) (fun a ↦ ?_) (fun a ↦ ?_) k
-  · have hne : Fin.castAdd 3 a ≠ j.addNat 3 := by
-      intro he
-      have hval := congrArg Fin.val he
-      simp only [Fin.val_castAdd, Fin.val_addNat] at hval
-      omega
-    rw [pivotInclusion_left, Pi.single_eq_of_ne (fun he ↦ hne (rows.injective he))]
-  · rw [Fin.natAdd_eq_addNat, pivotInclusion_right]
-    by_cases he : a = j
-    · subst a
-      simp only [Pi.single_eq_same]
-    · have hne : rows (a.addNat 3) ≠ rows (j.addNat 3) := by
-        simp only [← Fin.natAdd_eq_addNat]
-        exact fun h ↦ he (Fin.natAdd_injective 3 3 (rows.injective h))
-      rw [Pi.single_eq_of_ne he, Pi.single_eq_of_ne hne]
+  have hs : Pi.single (j.addNat 3) (1 : ℂ) ∘ rows.symm = Pi.single (rows (j.addNat 3)) 1 := by
+    funext k
+    simp only [Function.comp_apply, Pi.single_apply, Equiv.symm_apply_eq]
+  rw [pivotMatrix, LinearMap.toMatrix'_apply, LinearMap.comp_apply, pivotInclusion_apply,
+    Fin.append_zero_single, Fin.natAdd_eq_addNat, hs]
+  rfl
 
 private noncomputable def pivotNormalFrame (rows : Equiv.Perm (Fin 6))
     (h : (p.pivotMatrix rows).det ≠ 0) : p.NormalFrame where
@@ -503,13 +401,13 @@ private noncomputable def pivotNormalFrame (rows : Equiv.Perm (Fin 6))
 theorem exists_normalized_tangent_lift (r : Fin 6) (hr : p.vector r = 1)
     (u : p.kernel ⧸ p.radialLine) :
     ∃ x : p.kernel, p.radialLine.mkQ x = u ∧ (x : Fin 6 → ℂ) r = 0 := by
-  obtain ⟨x, hx⟩ := p.radialLine.mkQ_surjective u
-  have hrad : p.radialLine.mkQ (p.radialVector : p.kernel) = 0 :=
-    (LinearMap.mem_ker.mp (by simpa only [Submodule.ker_mkQ] using p.radialVector.property))
-  refine ⟨x - (x : Fin 6 → ℂ) r • (p.radialVector : p.kernel), ?_, ?_⟩
-  · rw [map_sub, map_smul, hrad, smul_zero, sub_zero, hx]
-  · change (x : Fin 6 → ℂ) r - (x : Fin 6 → ℂ) r * p.vector r = 0
-    rw [hr, mul_one, sub_self]
+  let f : p.kernel →ₗ[ℂ] ℂ := (LinearMap.proj r).comp p.kernel.subtype
+  have hf : f p.radialVector = 1 := hr
+  let e := LinearMap.quotientSpanSingletonEquivKer hf
+  let q := Submodule.quotEquivOfEq _ _ p.radialLine_eq_span
+  refine ⟨e (q u), q.injective ?_, LinearMap.mem_ker.mp (e (q u)).property⟩
+  rw [Submodule.mkQ_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.mk_quotientSpanSingletonEquivKer_apply]
 
 /-- The ordered free-coordinate minor and the signed reciprocal pivot minor compute the residue.
 The first three slots of the row permutation are the radial coordinate and two free coordinates. -/
@@ -569,71 +467,14 @@ theorem residue_eq_signed_pivot_minor
   rw [Matrix.det_permute] at hdet
   rw [mul_div_assoc, ← hdet, ← mul_assoc, hsgn, one_mul]
 
-theorem radialLine_eq_span :
-    p.radialLine = ℂ ∙ (p.radialVector : p.kernel) := by
-  ext x
-  change (x : Fin 6 → ℂ) ∈ p.projectivePoint.submodule ↔
-    x ∈ ℂ ∙ (p.radialVector : p.kernel)
-  rw [projectivePoint, Projectivization.submodule_mk]
-  simp only [Submodule.mem_span_singleton]
-  constructor
-  · rintro ⟨a, ha⟩
-    exact ⟨a, Subtype.ext ha⟩
-  · rintro ⟨a, ha⟩
-    exact ⟨a, congrArg Subtype.val ha⟩
-
-private theorem radialVector_ne_zero : (p.radialVector : p.kernel) ≠ 0 :=
-  fun h ↦ p.ne_zero (congrArg Subtype.val h)
-
-private noncomputable def radialEquiv : ℂ ≃ₗ[ℂ] p.radialLine :=
-  (LinearEquiv.toSpanNonzeroSingleton ℂ p.kernel _ p.radialVector_ne_zero).trans
-    (LinearEquiv.ofEq _ _ p.radialLine_eq_span.symm)
-
-private theorem radialEquiv_one : p.radialEquiv 1 = p.radialVector := by
-  refine Subtype.ext ?_
-  simp [radialEquiv]
-
-/-- Evaluation on the chosen radial vector identifies tangent homomorphisms with the quotient. -/
-noncomputable def tangentEvaluation : p.Tangent ≃ₗ[ℂ] (p.kernel ⧸ p.radialLine) :=
-  (p.radialEquiv.symm.arrowCongr (LinearEquiv.refl ℂ _)).trans
-    (LinearMap.ringLmapEquivSelf ℂ ℂ _)
-
-@[simp]
-theorem tangentEvaluation_apply (t : p.Tangent) :
-    p.tangentEvaluation t = t p.radialVector := by
-  change t (p.radialEquiv 1) = _
-  rw [p.radialEquiv_one]
-
 /-- The chosen radial line and the derivative kernel give a two-dimensional tangent quotient. -/
 theorem finrank_tangentQuotient : Module.finrank ℂ (p.kernel ⧸ p.radialLine) = 2 := by
   have h := p.radialLine.finrank_quotient_add_finrank
-  have hline := p.radialEquiv.finrank_eq
-  rw [p.finrank_kernel] at h
-  simp at hline
+  have hl : Module.finrank ℂ p.radialLine = 1 := by
+    rw [p.radialLine_eq_span]
+    exact finrank_span_singleton p.radialVector_ne_zero
+  rw [p.finrank_kernel, hl] at h
   omega
-
-private theorem det_coordinateMatrix_ne_zero (x y : p.kernel)
-    (n : Fin 3 → Fin 6 → ℂ) (hK : LinearIndependent ℂ (![↑p.radialVector, x, y] : Fin 3 → p.kernel))
-    (hn : LinearIndependent ℂ (Submodule.Quotient.mk (p := p.kernel) ∘ n)) :
-    (coordinateMatrix p.vector x y n).det ≠ 0 := by
-  let cols := Fin.append ![p.vector, (x : Fin 6 → ℂ), (y : Fin 6 → ℂ)] n
-  have hLI : LinearIndependent ℂ cols := by
-    have hLI' := hK.sumElim_of_quotient n hn
-    convert hLI'.comp ((finSumFinEquiv : Fin 3 ⊕ Fin 3 ≃ Fin 6).symm)
-      (finSumFinEquiv : Fin 3 ⊕ Fin 3 ≃ Fin 6).symm.injective using 1
-    funext k
-    refine Fin.addCases (m := 3) (n := 3) (fun i ↦ ?_) (fun i ↦ ?_) k
-    · fin_cases i <;> rfl
-    · rw [Function.comp_apply, finSumFinEquiv_symm_apply_natAdd]
-      exact Fin.append_right _ _ _
-  let e := Pi.basisFun ℂ (Fin 6)
-  have hdet : IsUnit (e.det cols) :=
-    e.is_basis_iff_det.mp ⟨hLI, hLI.span_eq_top_of_card_eq_finrank (by simp)⟩
-  rw [e.det_apply] at hdet
-  have he : e.toMatrix cols = coordinateMatrix p.vector x y n := by
-    ext i j
-    exact Pi.basisFun_repr ℂ (Fin 6) (cols j) i
-  exact (he ▸ hdet).ne_zero
 
 /-- The residue evaluates nontrivially on a basis of the intrinsic two-dimensional tangent. -/
 theorem exists_basis_residue_ne_zero : ∃ b : Basis (Fin 2) ℂ p.Tangent, p.residue b ≠ 0 := by
@@ -647,89 +488,32 @@ theorem exists_basis_residue_ne_zero : ∃ b : Basis (Fin 2) ℂ p.Tangent, p.re
     rw [← p.tangentEvaluation_apply]
     exact p.tangentEvaluation.apply_symm_apply (q j)
   rw [p.residue_eq_coordinateMatrix_det b x y (hx.trans (hb 0).symm) (hy.trans (hb 1).symm) n]
-  have hrad : LinearIndependent ℂ (fun _ : Fin 1 ↦ p.radialVector) := by
-    have he : (fun _ : Fin 1 ↦ p.radialVector) =
-        ((Basis.singleton (Fin 1) ℂ).map p.radialEquiv : Fin 1 → p.radialLine) :=
-      funext fun j ↦ by rw [Basis.map_apply, Basis.singleton_apply, p.radialEquiv_one]
-    rw [he]
-    exact ((Basis.singleton (Fin 1) ℂ).map p.radialEquiv).linearIndependent
-  have hxy : p.radialLine.mkQ ∘ (![(x : p.kernel), y] : Fin 2 → p.kernel) = q := by
+  -- The radial vector and the two lifts are independent in the kernel.
+  have hK : LinearIndependent ℂ
+      (Fin.append ![(p.radialVector : p.kernel)] ![x, y] : Fin 3 → p.kernel) := by
+    refine LinearIndependent.fin_append_of_linearIndependent_comp
+      (linearIndependent_unique_iff.mpr p.radialVector_ne_zero) p.radialLine.mkQ
+      (fun _ ↦ (Submodule.Quotient.mk_eq_zero _).mpr
+        (by simpa only [Matrix.cons_val_fin_one] using p.radialVector.property)) ?_
+    convert q.linearIndependent using 1
     funext j
     fin_cases j
     · exact hx
     · exact hy
-  have hK : LinearIndependent ℂ (![↑p.radialVector, x, y] : Fin 3 → p.kernel) := by
-    have hLI := hrad.sumElim_of_quotient ![x, y] (hxy ▸ q.linearIndependent)
-    convert hLI.comp ((finSumFinEquiv : Fin 1 ⊕ Fin 2 ≃ Fin 3).symm)
-      (finSumFinEquiv : Fin 1 ⊕ Fin 2 ≃ Fin 3).symm.injective using 1
+  have hK' : LinearIndependent ℂ (![p.vector, (x : Fin 6 → ℂ), (y : Fin 6 → ℂ)]) := by
+    convert hK.map' p.kernel.subtype p.kernel.ker_subtype using 1
     funext k
     fin_cases k <;> rfl
-  let D := (Q.derivative p.vector).toLinearMap
-  have hle : p.kernel ≤ LinearMap.ker D := le_rfl
-  let Dq := p.kernel.liftQ D hle
-  have hn : LinearIndependent ℂ (Submodule.Quotient.mk (p := p.kernel) ∘ n.vector) := by
-    apply LinearIndependent.of_comp Dq
-    have he : Dq ∘ (Submodule.Quotient.mk (p := p.kernel) ∘ n.vector) = normalBasis := by
-      funext k
-      change D (n.vector k) = normalBasis k
-      exact n.derivative_vector k
-    rw [he]
-    exact normalBasis.linearIndependent
-  exact p.det_coordinateMatrix_ne_zero x y _ hK hn
-
-private theorem coordinateMatrix_map (F : (Fin 6 → ℂ) →ₗ[ℂ] (Fin 6 → ℂ))
-    (v x y : Fin 6 → ℂ) (n : Fin 3 → Fin 6 → ℂ) :
-    coordinateMatrix (F v) (F x) (F y) (fun j ↦ F (n j)) =
-      F.toMatrix' * coordinateMatrix v x y n := by
-  ext i j
-  have h : ((F.toMatrix' * coordinateMatrix v x y n).col j) i =
-      F ((coordinateMatrix v x y n).col j) i := by
-    rw [Matrix.col_mul_eq_mulVec_col, LinearMap.toMatrix'_mulVec]
-  rw [Matrix.col_apply] at h
-  rw [h]
-  refine Fin.addCases (m := 3) (n := 3) (fun k ↦ ?_) (fun k ↦ ?_) j
-  · fin_cases k <;> rfl
-  · rw [Fin.natAdd_eq_addNat]
-    have hn : (coordinateMatrix v x y n).col (k.addNat 3) = n k :=
-      funext fun l ↦ coordinateMatrix_right v x y n l k
-    rw [coordinateMatrix_right, hn]
-
-private theorem det_coordinateMatrix_change_normals (v x y : Fin 6 → ℂ)
-    (N : (Fin 3 → ℂ) →ₗ[ℂ] (Fin 6 → ℂ)) (B : (Fin 3 → ℂ) →ₗ[ℂ] (Fin 3 → ℂ)) :
-    (coordinateMatrix v x y (fun j ↦ N (B (normalBasis j)))).det =
-      (coordinateMatrix v x y (fun j ↦ N (normalBasis j))).det * LinearMap.det B := by
-  let e : Fin 3 ⊕ Fin 3 ≃ Fin 6 := finSumFinEquiv
-  let M := coordinateMatrix v x y (fun j ↦ N (normalBasis j))
-  let M' := coordinateMatrix v x y (fun j ↦ N (B (normalBasis j)))
-  have hm : M'.submatrix e e = M.submatrix e e *
-      Matrix.fromBlocks (1 : Matrix (Fin 3) (Fin 3) ℂ) 0 0 B.toMatrix' := by
-    ext i j
-    rcases j with j | j
-    · change M' (e i) (Fin.castAdd 3 j) = _
-      have hleft : M' (e i) (Fin.castAdd 3 j) = M (e i) (e (Sum.inl j)) := by
-        fin_cases j <;> rfl
-      rw [hleft]
-      simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
-    · change M' (e i) (Fin.natAdd 3 j) = _
-      have hl (k : Fin 3) : M (e i) (e (Sum.inr k)) = N (normalBasis k) (e i) := by
-        have hk : (e (Sum.inr k) : Fin 6) = k.addNat 3 := Fin.natAdd_eq_addNat 3 k
-        rw [hk]
-        exact coordinateMatrix_right _ _ _ _ _ _
-      simp only [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.submatrix_apply,
-        Matrix.fromBlocks_apply₁₂, Matrix.fromBlocks_apply₂₂, Matrix.zero_apply, mul_zero,
-        Finset.sum_const_zero, zero_add, hl]
-      dsimp only [M']
-      rw [Fin.natAdd_eq_addNat, coordinateMatrix_right]
-      rw [← normalBasis.sum_repr (B (normalBasis j)), map_sum]
-      simp only [Finset.sum_apply, map_smul, Pi.smul_apply, smul_eq_mul]
-      apply Finset.sum_congr rfl
-      intro k _
-      rw [mul_comm]
-      simp only [LinearMap.toMatrix'_apply, normalBasis, Pi.basisFun_repr, Pi.basisFun_apply]
-  change M'.det = M.det * _
-  rw [← Matrix.det_submatrix_equiv_self e M', hm, Matrix.det_mul,
-    Matrix.det_submatrix_equiv_self, Matrix.det_fromBlocks_zero₁₂, Matrix.det_one, one_mul,
-    LinearMap.det_toMatrix']
+  -- The normal frame is independent modulo the kernel.
+  have hLI : LinearIndependent ℂ (coordinateMatrix p.vector x y n.vector).col := by
+    rw [col_coordinateMatrix]
+    refine LinearIndependent.fin_append_of_linearIndependent_comp hK'
+      (Q.derivative p.vector).toLinearMap (p.radial_tangent_mem_kernel x y) ?_
+    convert normalBasis.linearIndependent using 1
+    funext k
+    exact n.derivative_vector k
+  exact ((Matrix.isUnit_iff_isUnit_det _).mp
+    (Matrix.linearIndependent_col_iff_isUnit.mp hLI)).ne_zero
 
 section CoordinateChange
 
@@ -754,13 +538,9 @@ noncomputable def map : RegularPoint Q' where
 theorem map_vector : (p.map A C h).vector = A p.vector := by rfl
 
 private theorem kernel_map :
-    p.kernel.map (A : (Fin 6 → ℂ) →ₗ[ℂ] (Fin 6 → ℂ)) = (p.map A C h).kernel := by
-  ext z
-  change (∃ w, w ∈ p.kernel ∧ A w = z) ↔ z ∈ (p.map A C h).kernel
-  obtain ⟨z, rfl⟩ := A.surjective z
-  simp only [A.injective.eq_iff, exists_eq_right]
-  change Q.derivative p.vector z = 0 ↔ Q'.derivative (A p.vector) (A z) = 0
-  rw [p.derivative_map_apply A C h, map_eq_zero_iff C C.injective]
+    p.kernel.map (A : (Fin 6 → ℂ) →ₗ[ℂ] (Fin 6 → ℂ)) = (p.map A C h).kernel :=
+  LinearMap.map_ker_eq_ker_of_comp_eq _ A.surjective C.injective
+    (congrArg ContinuousLinearMap.toLinearMap (Q.derivative_equiv Q' A C h p.vector))
 
 /-- The induced equivalence on the kernels of the derivatives. -/
 noncomputable def mapKernel :
@@ -804,39 +584,36 @@ theorem map_residue (t : Fin 2 → p.Tangent) :
       (↑(LinearEquiv.det A) : ℂ) / (↑(LinearEquiv.det C) : ℂ) * p.residue t := by
   let n := p.chosenNormalFrame
   let N : (Fin 3 → ℂ) →ₗ[ℂ] (Fin 6 → ℂ) := normalBasis.constr ℂ n.vector
-  have hN : (Q.derivative p.vector).toLinearMap.comp N = LinearMap.id := by
-    apply normalBasis.ext
-    intro j
-    change Q.derivative p.vector (N (normalBasis j)) = normalBasis j
-    rw [show N (normalBasis j) = n.vector j by exact normalBasis.constr_basis ℂ n.vector j]
-    exact n.derivative_vector j
+  have hN (j : Fin 3) : N (normalBasis j) = n.vector j := normalBasis.constr_basis ℂ n.vector j
+  have hNC (z : Fin 3 → ℂ) : Q.derivative p.vector (N z) = z := by
+    have hc : (Q.derivative p.vector).toLinearMap.comp N = LinearMap.id :=
+      normalBasis.ext fun j ↦ by
+        change Q.derivative p.vector (N (normalBasis j)) = normalBasis j
+        rw [hN, n.derivative_vector]
+    exact LinearMap.congr_fun hc z
   let n' : (p.map A C h).NormalFrame := {
     vector := fun j ↦ A (N (C.symm (normalBasis j)))
     derivative_vector := fun j ↦ by
       change Q'.derivative (A p.vector) (A (N (C.symm (normalBasis j)))) = _
-      rw [p.derivative_map_apply A C h]
-      have hh := DFunLike.congr_fun hN (C.symm (normalBasis j))
-      change Q.derivative p.vector (N (C.symm (normalBasis j))) = _ at hh
-      rw [hh, LinearMap.id_apply, C.apply_symm_apply] }
-  let x := p.tangentLift (t 0)
-  let y := p.tangentLift (t 1)
+      rw [p.derivative_map_apply A C h, hNC, C.apply_symm_apply] }
+  obtain ⟨x, hx⟩ := p.radialLine.mkQ_surjective (t 0 p.radialVector)
+  obtain ⟨y, hy⟩ := p.radialLine.mkQ_surjective (t 1 p.radialVector)
   rw [(p.map A C h).residue_eq_coordinateMatrix_det _
     (p.mapKernel A C h x) (p.mapKernel A C h y)
-    (p.mapTangent_lift A C h _ _ (p.mkQ_tangentLift _))
-    (p.mapTangent_lift A C h _ _ (p.mkQ_tangentLift _)) n']
-  let F : (Fin 6 → ℂ) →ₗ[ℂ] (Fin 6 → ℂ) := A
-  let B : (Fin 3 → ℂ) →ₗ[ℂ] (Fin 3 → ℂ) := C.symm
-  change (coordinateMatrix (F p.vector) (F x.val) (F y.val)
-      (fun j ↦ F (N (B (normalBasis j))))).det = _
-  rw [coordinateMatrix_map F, Matrix.det_mul,
-    LinearMap.det_toMatrix', det_coordinateMatrix_change_normals p.vector x y N B]
-  have hcols : (fun j ↦ N (normalBasis j)) = n.vector :=
-    funext fun j ↦ normalBasis.constr_basis ℂ n.vector j
-  rw [hcols, ← p.residue_eq_coordinateMatrix_det t x y
-    (p.mkQ_tangentLift _) (p.mkQ_tangentLift _) n]
-  change (A : (Fin 6 → ℂ) →ₗ[ℂ] (Fin 6 → ℂ)).det *
-    (p.residue t * (C.symm : (Fin 3 → ℂ) →ₗ[ℂ] (Fin 3 → ℂ)).det) = _
-  rw [← LinearEquiv.coe_det, ← LinearEquiv.coe_inv_det, Units.val_inv_eq_inv_val]
+    (p.mapTangent_lift A C h _ _ hx) (p.mapTangent_lift A C h _ _ hy) n',
+    p.residue_eq_coordinateMatrix_det t x y hx hy n, det_coordinateMatrix, det_coordinateMatrix]
+  have hcols : Fin.append ![(p.map A C h).vector, (p.mapKernel A C h x : Fin 6 → ℂ),
+      (p.mapKernel A C h y : Fin 6 → ℂ)] n'.vector =
+      (A : (Fin 6 → ℂ) →ₗ[ℂ] (Fin 6 → ℂ)) ∘
+        Fin.append ![p.vector, (x : Fin 6 → ℂ), (y : Fin 6 → ℂ)]
+          (N ∘ (C.symm : (Fin 3 → ℂ) →ₗ[ℂ] (Fin 3 → ℂ)) ∘ normalBasis) := by
+    rw [Fin.comp_append]
+    congr 1
+    funext k
+    fin_cases k <;> rfl
+  have hn : N ∘ normalBasis = n.vector := funext hN
+  rw [hcols, Basis.det_comp, det_append_comp, hn, ← LinearEquiv.coe_det,
+    ← LinearEquiv.coe_inv_det, Units.val_inv_eq_inv_val]
   ring
 
 end CoordinateChange
@@ -958,56 +735,29 @@ theorem diagonal_eval (a : Fin 3 → Fin 6 → ℂ) (z : Fin 6 → ℂ) (j : Fin
 
 theorem diagonal_derivative_apply (a : Fin 3 → Fin 6 → ℂ) (z w : Fin 6 → ℂ) (j : Fin 3) :
     (diagonal a).derivative z w j = ∑ k, a j k * (2 * z k * w k) := by
-  let d : Fin 6 → (Fin 6 → ℂ) →L[ℂ] ℂ := fun k ↦
-    a j k • (2 • z k) • (ContinuousLinearMap.proj k : (Fin 6 → ℂ) →L[ℂ] ℂ)
-  have hj (k : Fin 6) : HasFDerivAt (fun u : Fin 6 → ℂ ↦ a j k * u k ^ 2) (d k) z := by
-    have h := ((hasFDerivAt_apply (𝕜 := ℂ) k z).pow 2).const_mul (a j k)
-    simpa only [d, Nat.reduceSub, pow_one] using h
-  have hsum : HasFDerivAt (fun u : Fin 6 → ℂ ↦ ∑ k, a j k * u k ^ 2)
-      (∑ k, d k) z := HasFDerivAt.sum (u := Finset.univ) (fun k _ ↦ hj k)
-  have he : (fun u : Fin 6 → ℂ ↦ (diagonal a).eval u j) =
-      fun u ↦ ∑ k, a j k * u k ^ 2 := funext fun u ↦ diagonal_eval a u j
-  have hactual := (hasFDerivAt_pi'.mp ((diagonal a).hasFDerivAt_eval z)) j
-  rw [he] at hactual
-  have h := DFunLike.congr_fun (hactual.unique hsum) w
-  change (diagonal a).derivative z w j = (∑ k, d k) w at h
-  rw [h]
-  simp [d,
-    ContinuousLinearMap.proj_apply, smul_eq_mul, two_mul]
+  rw [derivative_apply]
+  simp [diagonal, Matrix.mulVec, dotProduct, MvPolynomial.pderiv_X, Pi.single_apply,
+    mul_comm, mul_left_comm]
 
 end QuadricSystem
 
-/-- Negate the coordinates indexed by the given set of ambient coordinates. -/
-noncomputable def coordinateSign (s : Finset (Fin 6)) : (Fin 6 → ℂ) ≃ₗ[ℂ] (Fin 6 → ℂ) :=
-  LinearEquiv.piCongrRight fun k ↦ LinearEquiv.smulOfNeZero ℂ ℂ
-    (if k ∈ s then -1 else 1) (by split <;> simp)
+/-- Negating the coordinates in `s` has determinant `(-1) ^ s.card`. -/
+theorem det_piSignChange (s : Finset (Fin 6)) :
+    ((LinearEquiv.det (piSignChange ℂ (A := ℂ) (· ∈ s))) : ℂ) = (-1) ^ s.card := by
+  have he : (piSignChange ℂ (A := ℂ) (· ∈ s) : (Fin 6 → ℂ) →ₗ[ℂ] (Fin 6 → ℂ)) =
+      LinearMap.pi fun k ↦ (if k ∈ s then -LinearMap.id else LinearMap.id).comp
+        (LinearMap.proj k) := by
+    ext z k
+    by_cases hk : k ∈ s <;> simp [hk]
+  rw [LinearEquiv.coe_det, he, LinearMap.det_pi]
+  simp [LinearMap.det_ring, apply_ite]
 
-@[simp]
-theorem coordinateSign_apply (s : Finset (Fin 6)) (z : Fin 6 → ℂ) (k : Fin 6) :
-    coordinateSign s z k = if k ∈ s then -z k else z k := by
-  by_cases h : k ∈ s <;> simp [coordinateSign, h]
-
-theorem coordinateSign_det (s : Finset (Fin 6)) :
-    ((LinearEquiv.det (coordinateSign s)) : ℂ) = (-1) ^ s.card := by
-  rw [LinearEquiv.coe_det, ← LinearMap.det_toMatrix']
-  have he : (coordinateSign s : (Fin 6 → ℂ) →ₗ[ℂ] (Fin 6 → ℂ)).toMatrix' =
-      Matrix.diagonal (fun j : Fin 6 ↦ if j ∈ s then (-1 : ℂ) else 1) := by
-    ext i j
-    rw [LinearMap.toMatrix'_apply]
-    change coordinateSign s (Pi.single j 1) i = _
-    by_cases hij : i = j
-    · subst i
-      simp
-    · simp [hij, Matrix.diagonal_apply_ne]
-  rw [he, Matrix.det_diagonal]
-  simp
-
-theorem diagonal_eval_coordinateSign (a : Fin 3 → Fin 6 → ℂ)
+theorem diagonal_eval_piSignChange (a : Fin 3 → Fin 6 → ℂ)
     (s : Finset (Fin 6)) (z : Fin 6 → ℂ) :
-    (QuadricSystem.diagonal a).eval (coordinateSign s z) =
+    (QuadricSystem.diagonal a).eval (piSignChange ℂ (A := ℂ) (· ∈ s) z) =
       (LinearEquiv.refl ℂ (Fin 3 → ℂ)) ((QuadricSystem.diagonal a).eval z) := by
   funext j
-  simp only [LinearEquiv.refl_apply, QuadricSystem.diagonal_eval, coordinateSign_apply]
+  simp only [LinearEquiv.refl_apply, QuadricSystem.diagonal_eval, piSignChange_apply]
   apply Finset.sum_congr rfl
   intro k _
   split <;> simp
@@ -1016,10 +766,11 @@ theorem diagonal_eval_coordinateSign (a : Fin 3 → Fin 6 → ℂ)
 residue on the induced projective tangent. -/
 theorem diagonal_sign_residue (a : Fin 3 → Fin 6 → ℂ) (s : Finset (Fin 6)) (hs : s.card = 3)
     (p : RegularPoint (QuadricSystem.diagonal a)) (t : Fin 2 → p.Tangent) :
-    (p.map (coordinateSign s) (LinearEquiv.refl ℂ _) (diagonal_eval_coordinateSign a s)).residue
-      (fun i ↦ p.mapTangent (coordinateSign s) (LinearEquiv.refl ℂ _)
-        (diagonal_eval_coordinateSign a s) (t i)) = -p.residue t := by
-  rw [p.map_residue, coordinateSign_det, hs, LinearEquiv.det_refl]
+    (p.map (piSignChange ℂ (· ∈ s)) (LinearEquiv.refl ℂ _)
+        (diagonal_eval_piSignChange a s)).residue
+      (fun i ↦ p.mapTangent (piSignChange ℂ (· ∈ s)) (LinearEquiv.refl ℂ _)
+        (diagonal_eval_piSignChange a s) (t i)) = -p.residue t := by
+  rw [p.map_residue, det_piSignChange, hs, LinearEquiv.det_refl]
   norm_num
 
 end TauCeti.AlgebraicGeometry.EnriquesSurface
