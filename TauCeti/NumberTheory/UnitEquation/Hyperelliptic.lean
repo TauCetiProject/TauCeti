@@ -123,11 +123,10 @@ theorem finite_setOf_forall_isSquare_sub (S : Finset (HeightOneSpectrum (𝓞 K)
     α 0 + (Q p.1 + 2 * (α 2 - α 0) + (α 2 - α 0) ^ 2 / Q p.1) / 2 ^ 2).subset ?_
   rintro x ⟨hx, hsq⟩
   choose δ hδ using fun i ↦ (isSquare_iff_exists_sq _).mp (hsq i)
-  have hδT (i : Fin 3) : δ i ∈ T.integer K := (Set.mem_integer_iff K T).2 fun v hv ↦ by
+  have hδT (i : Fin 3) : δ i ∈ T.integer K := by
     have h : δ i ^ 2 ∈ T.integer K := hδ i ▸ sub_mem (Set.integer_mono K hST hx) (hαT i)
-    have h2 := (Set.mem_integer_iff K T).1 h v hv
-    rw [map_pow] at h2
-    exact (pow_le_one_iff two_ne_zero).mp h2
+    obtain ⟨z, hz⟩ := IsIntegrallyClosed.exists_algebraMap_eq_of_pow_mem_subalgebra two_pos h
+    exact hz ▸ z.property
   have hmul (i j : Fin 3) : (δ i - δ j) * (δ i + δ j) = α j - α i := by
     linear_combination hδ j - hδ i
   have hne {i j : Fin 3} (hij : i ≠ j) : (δ i - δ j) * (δ i + δ j) ≠ 0 := by
@@ -212,15 +211,13 @@ theorem finite_setOf_mul_sq_eq_eval_of_three_le_card_roots [DecidableEq K]
   choose E hE using fun i ↦ exists_finset_forall_exists_sub_eq_mul_sq S (hodd i) b
   have hX := finite_setOf_forall_exists_sub_eq_mul_sq S α.injective (Finset.univ.biUnion E)
   -- Each `x` belongs to finitely many `y`.
-  refine (hX.biUnion fun x _ ↦ (((X ^ 2 - C (f.eval x / b)).roots.toFinset.finite_toSet).image
+  refine (hX.biUnion fun x _ ↦ ((nthRootsFinset 2 (f.eval x / b)).finite_toSet.image
     (Prod.mk x))).subset ?_
   rintro ⟨x, y⟩ ⟨hx, hxy⟩
   refine Set.mem_iUnion₂.mpr ⟨x, ⟨hx, fun i ↦ ?_⟩, y, ?_, rfl⟩
   · obtain ⟨e, he, z, hz⟩ := hE i x hx y hxy
     exact ⟨e, Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, he⟩, z, hz⟩
-  · have hy : y ^ 2 - f.eval x / b = 0 := by
-      rw [← hxy, mul_div_cancel_left₀ _ hb, sub_self]
-    simpa [X_pow_sub_C_ne_zero two_pos] using hy
+  · exact (mem_nthRootsFinset two_pos _).mpr (by rw [← hxy, mul_div_cancel_left₀ _ hb])
 
 /-- **The hyperelliptic equation over `S`-integers** (Siegel 1926; Bombieri–Gubler, Theorem 5.3.5).
 Let `f ∈ K[X]` have at least three distinct roots of odd multiplicity in an algebraic closure of
