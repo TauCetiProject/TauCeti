@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.FullSubcategory
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteLimits
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
@@ -22,7 +23,13 @@ closed under kernels (or under cokernels), then `P` is closed under isomorphisms
 isomorphic object is a kernel (resp. cokernel) of a zero morphism. Closure under limits of shape
 `WalkingParallelPair` implies closure under kernels
 (`CategoryTheory.ObjectProperty.isClosedUnderKernels_of_isClosedUnderLimitsOfShape`), since a
-kernel of `f` is a limit of the parallel pair `f, 0`.
+kernel of `f` is a limit of the parallel pair `f, 0`; dually for cokernels
+(`CategoryTheory.ObjectProperty.isClosedUnderCokernels_of_isClosedUnderColimitsOfShape`).
+In particular, the essential image of a fully faithful functor `L : C ⥤ D` is closed under kernels
+when `C` has equalizers and `L` preserves them, and under cokernels when `C` has coequalizers and
+`L` preserves them (`CategoryTheory.Functor.isClosedUnderKernels_essImage`,
+`CategoryTheory.Functor.isClosedUnderCokernels_essImage`), by Mathlib's closure of the essential
+image under the limits and colimits that `L` preserves.
 
 If `C` has a zero object, a weaker closure is enough: that `P` holds for the last term of a short
 exact sequence whose first two terms satisfy `P`. Then `P` is closed under isomorphisms
@@ -117,7 +124,46 @@ theorem isClosedUnderKernels_of_isClosedUnderLimitsOfShape
     rintro _ ⟨f, k, hk, hX, hY⟩
     exact P.prop_of_isLimit hk (by rintro (_ | _) <;> assumption)
 
+/-- A property of objects closed under colimits of shape `WalkingParallelPair` is closed under
+cokernels: a cokernel of `f : X ⟶ Y` is a colimit of the parallel pair `f, 0`. -/
+theorem isClosedUnderCokernels_of_isClosedUnderColimitsOfShape
+    [P.IsClosedUnderColimitsOfShape WalkingParallelPair] : P.IsClosedUnderCokernels where
+  cokernels_le := by
+    rintro _ ⟨f, k, hk, hX, hY⟩
+    exact P.prop_of_isColimit hk (by rintro (_ | _) <;> assumption)
+
 end IsClosedUnderKernels
+
+end CategoryTheory.ObjectProperty
+
+namespace CategoryTheory.Functor
+
+open Limits
+
+section EssImage
+
+variable {C D : Type*} [Category* C] [Category* D] [HasZeroMorphisms D] (L : C ⥤ D) [L.Full]
+  [L.Faithful]
+
+/-- The essential image of a fully faithful functor is closed under kernels when the source has
+equalizers and the functor preserves them. -/
+instance isClosedUnderKernels_essImage [HasLimitsOfShape WalkingParallelPair C]
+    [PreservesLimitsOfShape WalkingParallelPair L] : L.essImage.IsClosedUnderKernels :=
+  L.essImage.isClosedUnderKernels_of_isClosedUnderLimitsOfShape
+
+/-- The essential image of a fully faithful functor is closed under cokernels when the source has
+coequalizers and the functor preserves them. -/
+instance isClosedUnderCokernels_essImage [HasColimitsOfShape WalkingParallelPair C]
+    [PreservesColimitsOfShape WalkingParallelPair L] : L.essImage.IsClosedUnderCokernels :=
+  L.essImage.isClosedUnderCokernels_of_isClosedUnderColimitsOfShape
+
+end EssImage
+
+end CategoryTheory.Functor
+
+namespace CategoryTheory.ObjectProperty
+
+open Limits
 
 section IsStableUnderRetracts
 

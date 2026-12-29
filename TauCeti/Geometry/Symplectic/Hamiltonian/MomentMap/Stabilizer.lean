@@ -280,8 +280,8 @@ theorem stabilizer_eq_of_map_smul [FaithfulSMul G M]
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
     (hdim : finrank ℝ E' ≤ 2 * finrank ℝ E) {F HX : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] [CompleteSpace F] [TopologicalSpace HX] {J : ModelWithCorners ℝ F HX}
-    [J.Boundaryless] {X : Type*} [TopologicalSpace X] [ChartedSpace HX X] [IsManifold J ∞ X]
-    [T2Space X] [MulAction G X] [ContMDiffSMul I J ∞ G X] {φ : X → M} {y : X}
+    {X : Type*} [TopologicalSpace X] [ChartedSpace HX X] [IsManifold J ∞ X] [MulAction G X]
+    [ContMDiffSMul I J ∞ G X] {φ : X → M} {y : X}
     (hφ : MDifferentiableAt J I' φ y) (hφy : ∀ g : G, φ (g • y) = g • φ y)
     (hinj : Function.Injective (mfderiv J I' φ y)) :
     MulAction.stabilizer G y = MulAction.stabilizer G (φ y) := by

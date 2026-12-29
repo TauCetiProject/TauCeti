@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.DualLattice
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
+import TauCeti.Algebra.Module.Submodule.Pointwise
 
 /-!
 # The dual submodule of a sesquilinear form
@@ -54,6 +55,9 @@ spans `V` over a field `K` with `B e e ≠ 0`, the dual of the line `R e` is the
 * `LinearMap.smul_dualSubmodule_le_of_smul_le`: conjugate scales reverse direction under duality.
 * `LinearMap.dualSubmodule_map`: the dual of an image under a map with an adjoint is the preimage
   of the dual under the adjoint.
+* `LinearMap.dualSubmodule_smul`: the dual of `a N` is `a'⁻¹ N^∨` if `a'` is a unit and adjoint
+  to `a`, for one form or two; `LinearMap.BilinForm.dualSubmodule_smul` is the case of bilinear
+  forms.
 * `LinearMap.apply_projection_of_le_orthogonalBilin`: `B z (P v) = B z v` for `z ∈ Z` and the
   projection `P` onto `Z` along a complement orthogonal to `Z`.
 * `LinearMap.dualSubmodule_map_projectionOnto`: the dual of the projection of `N` to `Z` along a
@@ -168,6 +172,23 @@ theorem dualSubmodule_map (B' : W →ₛₗ[σ] W →ₗ[K] K) {f : V →ₗ[R] 
   ext w
   simp only [mem_dualSubmodule, Submodule.mem_comap, Submodule.mem_map, forall_exists_index,
     and_imp, forall_apply_eq_imp_iff₂, hfg]
+
+/-- **Duals of scaled submodules.** Let `a` be an element of a monoid acting on `V` and `a'` a unit
+of another one, such that `B' v (a • w) = B (a' • v) w`. The dual of `a • N` for `B'` is `a'⁻¹`
+times the dual of `N` for `B`. For `B' = B` the hypothesis says that `a` and `a'` are adjoint to
+each other. The monoids can differ, as for left and right multiplication on an algebra. -/
+theorem dualSubmodule_smul {A A' : Type*} [Monoid A] [DistribMulAction A V] [SMulCommClass A R V]
+    [Monoid A'] [DistribMulAction A' V] [SMulCommClass A' R V] {B B' : V →ₛₗ[σ] V →ₗ[K] K}
+    {a : A} {a' : A'ˣ} (h : ∀ v w, B' v (a • w) = B (a' • v) w) (N : Submodule R V) :
+    B'.dualSubmodule hσ (a • N) = a'⁻¹ • B.dualSubmodule hσ N := by
+  rw [Submodule.pointwise_smul_def,
+    dualSubmodule_map B hσ B' (g := DistribSMul.toLinearMap R V (a' : A'))
+      (fun v w ↦ by simpa only [DistribSMul.toLinearMap_apply, Units.smul_def] using h v w) N]
+  ext v
+  -- Units act on submodules through the monoid `A'`. By definition this is the pointwise action of
+  -- the group `A'ˣ`, to which the lemma applies.
+  refine .trans ?_ (Submodule.mem_pointwise_smul_iff_inv_smul_mem (g := a'⁻¹)).symm
+  rw [inv_inv, Units.smul_def, Submodule.mem_comap, DistribSMul.toLinearMap_apply]
 
 /-- Conjugate scales reverse direction under duality: a lower bound `σ(c) • L ≤ M`
 induces the upper bound `c • Mᵛ ≤ Lᵛ`. The scalar need not be invertible. -/
@@ -323,6 +344,17 @@ theorem dualSubmodule_eq_bilinFormDualSubmodule (B : LinearMap.BilinForm K V)
     (hσ : ∀ r : R, RingHom.id K (algebraMap R K r) ∈ (1 : Submodule R K)) (N : Submodule R V) :
     LinearMap.dualSubmodule B hσ N = B.dualSubmodule N :=
   Submodule.ext fun _ ↦ mem_dualSubmodule.trans (BilinForm.mem_dualSubmodule B).symm
+
+/-- **Duals of scaled submodules**, for bilinear forms: the case `σ = id` of
+`LinearMap.dualSubmodule_smul`. If `B' v (a • w) = B (a' • v) w` and `a'` is a unit, the dual of
+`a • N` for `B'` is `a'⁻¹` times the dual of `N` for `B`. -/
+theorem BilinForm.dualSubmodule_smul {A A' : Type*} [Monoid A] [DistribMulAction A V]
+    [SMulCommClass A R V] [Monoid A'] [DistribMulAction A' V] [SMulCommClass A' R V]
+    {B B' : LinearMap.BilinForm K V} {a : A} {a' : A'ˣ} (h : ∀ v w, B' v (a • w) = B (a' • v) w)
+    (N : Submodule R V) : B'.dualSubmodule (a • N) = a'⁻¹ • B.dualSubmodule N := by
+  have hσ (r : R) : RingHom.id K (algebraMap R K r) ∈ (1 : Submodule R K) :=
+    Submodule.mem_one.2 ⟨r, rfl⟩
+  simpa only [dualSubmodule_eq_bilinFormDualSubmodule] using LinearMap.dualSubmodule_smul hσ h N
 
 end BilinForm
 

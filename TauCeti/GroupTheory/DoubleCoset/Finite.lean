@@ -15,6 +15,8 @@ public import TauCeti.GroupTheory.DoubleCoset.Orbits
 public import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.GroupTheory.DoubleCoset.Fiber
 import TauCeti.GroupTheory.DoubleCoset.Inv
+import TauCeti.GroupTheory.DoubleCoset.Map
+import TauCeti.GroupTheory.QuotientGroup.Index
 
 /-!
 # Finiteness of the double-coset quotient
@@ -39,6 +41,8 @@ for `Nat.card`.
 
 * `TauCeti.finite_doubleCosetQuotient`, `Subgroup.finite_doubleCosetQuotient_left`: `H \ G / K` is
   finite when `K`, respectively `H`, has finite index in `G`.
+* `Subgroup.finite_doubleCosetQuotient_of_finiteIndex_sup`: for normal `H`, it suffices that `H ⊔ K`
+  has finite index.
 * `TauCeti.finite_doubleCoset_of_le`: for `J ≤ K` of finite relative index, `Γ \ G / J` is
   finite when `Γ \ G / K` is.
 * `Subgroup.natCard_doubleCosetQuotient_le_mul_relIndex`: the count of `Γ \ G / J` is at most
@@ -178,6 +182,16 @@ them with the double cosets `K \ G / H`. -/
 instance finite_doubleCosetQuotient_left (H K : Subgroup G) [H.FiniteIndex] :
     Finite (DoubleCoset.Quotient (H : Set G) (K : Set G)) :=
   .of_equiv _ (DoubleCoset.quotientInvEquiv K H)
+
+/-- If `H` is normal, for example if `G` is commutative, then the double cosets `H \ G / K` are the
+cosets of `H ⊔ K`, so they are finite in number when `H ⊔ K` has finite index. -/
+theorem finite_doubleCosetQuotient_of_finiteIndex_sup (H K : Subgroup G) [H.Normal]
+    [(H ⊔ K).FiniteIndex] : Finite (DoubleCoset.Quotient (H : Set G) (K : Set G)) := by
+  -- The projection `G → G ⧸ H` embeds `H \ G / K` into `⊥ \ (G ⧸ H) / K'`, `K'` the image of `K`.
+  have : (K.map (QuotientGroup.mk' H)).FiniteIndex :=
+    ⟨by rw [index_map_mk'_eq_index_sup, sup_comm]; exact FiniteIndex.index_ne_zero⟩
+  exact .of_injective _ <| DoubleCoset.quotientMap_injective (φ := QuotientGroup.mk' H) (H' := ⊥)
+    (by rw [MonoidHom.comap_bot, QuotientGroup.ker_mk']) rfl
 
 /-- Shrinking the right-hand level multiplies the double-coset count by at most `[K : J]`. -/
 theorem natCard_doubleCosetQuotient_le_mul_relIndex (Γ : Subgroup G)

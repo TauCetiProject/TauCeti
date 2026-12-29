@@ -15,6 +15,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.FiniteFlatDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
+import TauCeti.CategoryTheory.Monoidal.Grp.KernelPair
 
 /-!
 # Quotients of abelian schemes by finite locally free subgroup schemes
@@ -29,7 +30,15 @@ whose kernel pair is the translation relation along `i`, the pair of maps `A × 
 * the degree of `q` is the rank of `H`
   (`TauCeti.AlgebraicGeometry.AbelianScheme.IsIsogeny.degree_eq_finrank_of_isKernelPair`), and `H`
   is the scheme-theoretic kernel of `q`
-  (`TauCeti.isPullback_one_of_isKernelPair_rightTranslationAlong`).
+  (`TauCeti.isPullback_one_of_isKernelPair_rightTranslationAlong`);
+* two quotients of `A` by `H` are identified by a unique isomorphism under `A`
+  (`TauCeti.AlgebraicGeometry.AbelianScheme.existsUnique_iso_comp_eq_of_isKernelPair`);
+* the formation of the quotient commutes with arbitrary base change `p : T ⟶ S`: the base change
+  `A_T ⟶ B_T` of `q` has as kernel pair the translation relation along the base change
+  `H_T ⟶ A_T` of `i`
+  (`TauCeti.AlgebraicGeometry.AbelianScheme.isKernelPair_baseChangeFunctor_map`), so every quotient
+  of `A_T` by `H_T` is identified with `B_T` by a unique isomorphism under `A_T`
+  (`TauCeti.AlgebraicGeometry.AbelianScheme.existsUnique_iso_baseChange_of_isKernelPair`).
 
 A quotient exists whenever `H` lies in the kernel of an affine homomorphism out of `A`
 (`TauCeti.AlgebraicGeometry.AbelianScheme.exists_isIsogeny_isKernelPair_of_comp_eq_one`): the
@@ -88,6 +97,71 @@ theorem IsIsogeny.degree_eq_finrank_of_isKernelPair {q : A ⟶ B} (hq : IsIsogen
   -- evaluate the rank of `q` at the zero point of the fibre of `B` over `s`
   rw [← section_apply B.zeroSection_comp_toOver_hom s, ← hq.finrank_left_eq_degree,
     GroupScheme.finrank_left_eq_finrank_of_isKernelPair i _ h]
+
+/-- **Quotients by a subgroup scheme are unique up to unique isomorphism.** If `q : A ⟶ B` and
+`q' : A ⟶ B'` are faithfully flat homomorphisms of abelian schemes whose kernel pairs are both the
+translation relation along `i : H ⟶ A`, then there is exactly one isomorphism `e : B ≅ B'` with
+`q ≫ e.hom = q'`. -/
+theorem existsUnique_iso_comp_eq_of_isKernelPair {B' : AbelianScheme S} (q : A ⟶ B) (q' : A ⟶ B')
+    [Flat (toOverHom q).left] [Surjective (toOverHom q).left] [Flat (toOverHom q').left]
+    [Surjective (toOverHom q').left] (i : H ⟶ A.toOver)
+    (h : IsKernelPair (toOverHom q) (fst A.toOver H) (rightTranslationAlong i))
+    (h' : IsKernelPair (toOverHom q') (fst A.toOver H) (rightTranslationAlong i)) :
+    ∃! e : B ≅ B', q ≫ e.hom = q' := by
+  -- a homomorphism whose kernel pair is the translation relation along `i` kills `i`
+  have hi {C : AbelianScheme S} (p : A ⟶ C)
+      (hp : IsKernelPair (toOverHom p) (fst A.toOver H) (rightTranslationAlong i)) :
+      i ≫ toOverHom p = 1 := by
+    rw [comp_eq_toUnit_comp_one_of_rightTranslationAlong_comp_eq i _ hp.w.symm, IsMonHom.one_hom,
+      Hom.one_def]
+  have u := (existsUnique_comp_eq_iff_comp_eq_one q i h q).2 (hi q h)
+  have u' := (existsUnique_comp_eq_iff_comp_eq_one q' i h' q').2 (hi q' h')
+  obtain ⟨g, hg, hg_unique⟩ := (existsUnique_comp_eq_iff_comp_eq_one q i h q').2 (hi q' h')
+  obtain ⟨g', hg', -⟩ := (existsUnique_comp_eq_iff_comp_eq_one q' i h' q).2 (hi q h)
+  refine ⟨⟨g, g', u.unique (by rw [← Category.assoc, hg, hg']) (Category.comp_id q),
+    u'.unique (by rw [← Category.assoc, hg', hg]) (Category.comp_id q')⟩, hg,
+    fun e he ↦ Iso.ext (hg_unique e.hom he)⟩
+
+/-- **Base change of a quotient by a subgroup scheme.** If the kernel pair of a homomorphism
+`q : A ⟶ B` of abelian schemes over `S` is the translation relation along `i : H ⟶ A`, then for
+every `p : T ⟶ S` the kernel pair of the base change `A_T ⟶ B_T` is the translation relation along
+the base change `H_T ⟶ A_T` of `i`. Together with
+`TauCeti.AlgebraicGeometry.AbelianScheme.IsIsogeny.baseChange`, the base change of a quotient of `A`
+by `H` is a quotient of `A_T` by `H_T`. -/
+theorem isKernelPair_baseChangeFunctor_map {T : Scheme.{u}} {q : A ⟶ B} {i : H ⟶ A.toOver}
+    (h : IsKernelPair (toOverHom q) (fst A.toOver H) (rightTranslationAlong i)) (p : T ⟶ S) :
+    IsKernelPair (toOverHom ((baseChangeFunctor p).map q))
+      (fst (A.baseChange p).toOver ((Over.pullback p).obj H))
+      (rightTranslationAlong (G := (A.baseChange p).toOver) ((Over.pullback p).map i)) := by
+  -- `(A.baseChange p).toOver`, with its group law, is by definition the `Over.pullback p` image of
+  -- `A.toOver` (`baseChange_toOver`, `grpMk_baseChange_toOver`), so only the morphism is rewritten
+  rw [toOverHom_baseChangeFunctor_map]
+  exact (Over.pullback p).map_isKernelPair_rightTranslationAlong h
+
+/-- **Quotients commute with base change.** Let `q : A ⟶ B` be a faithfully flat homomorphism of
+abelian schemes over `S` whose kernel pair is the translation relation along `i : H ⟶ A`, and let
+`p : T ⟶ S`. Every faithfully flat homomorphism `q' : A_T ⟶ B'` whose kernel pair is the
+translation relation along the base change `H_T ⟶ A_T` of `i` is identified with the base change
+`A_T ⟶ B_T` of `q` by a unique isomorphism `B' ≅ B_T` under `A_T`. -/
+theorem existsUnique_iso_baseChange_of_isKernelPair {T : Scheme.{u}} (q : A ⟶ B)
+    [Flat (toOverHom q).left] [Surjective (toOverHom q).left] {i : H ⟶ A.toOver}
+    (h : IsKernelPair (toOverHom q) (fst A.toOver H) (rightTranslationAlong i)) (p : T ⟶ S)
+    {B' : AbelianScheme T} (q' : A.baseChange p ⟶ B') [Flat (toOverHom q').left]
+    [Surjective (toOverHom q').left]
+    (h' : IsKernelPair (toOverHom q') (fst (A.baseChange p).toOver ((Over.pullback p).obj H))
+      (rightTranslationAlong (G := (A.baseChange p).toOver) ((Over.pullback p).map i))) :
+    ∃! e : B' ≅ B.baseChange p, q' ≫ e.hom = (baseChangeFunctor p).map q := by
+  -- `(baseChangeFunctor p).obj A` is `A.baseChange p` by definition, but not reducibly, so the
+  -- base-changed homomorphism is named with the objects the conclusion uses
+  let qT : A.baseChange p ⟶ B.baseChange p := (baseChangeFunctor p).map q
+  have hqT : toOverHom qT = (Over.pullback p).map (toOverHom q) :=
+    toOverHom_baseChangeFunctor_map p q
+  have : Flat (toOverHom qT).left := by
+    rw [hqT]; exact MorphismProperty.overPullbackMap p (toOverHom q) ‹_›
+  have : Surjective (toOverHom qT).left := by
+    rw [hqT]; exact MorphismProperty.overPullbackMap p (toOverHom q) ‹_›
+  exact existsUnique_iso_comp_eq_of_isKernelPair q' qT _ h'
+    (isKernelPair_baseChangeFunctor_map h p)
 
 /-- **Quotients by subgroup schemes in the kernel of an affine homomorphism.** Let `A` be an
 abelian scheme over `S` with commutative group law, and `i : H ⟶ A` a finite locally free subgroup
@@ -152,7 +226,7 @@ theorem exists_isIsogeny_isKernelPair_of_finrank (A : AbelianScheme S) [IsCommMo
     let : GrpObj (Over.mk A.toOver.hom) := A.grpObj
     have : IsCommMonObj (Over.mk A.toOver.hom) := ‹IsCommMonObj A.toOver›
     rw [comp_mulBy, zpow_natCast]
-    exact GroupScheme.pow_eq_one_of_finrank_of_mono i ‹_› ‹_› ‹_› hH
+    exact GroupScheme.pow_eq_one_of_finrank_of_mono i ‹_› ‹_› hH
   exact A.exists_isIsogeny_isKernelPair_of_comp_eq_one i (A.mulBy n) hi
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

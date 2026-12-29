@@ -47,6 +47,8 @@ rings.
   rings of a locally Noetherian normal scheme of dimension at most one are principal ideal rings.
 * `TauCeti.AlgebraicGeometry.IsRegular.of_isNormalScheme_of_topologicalKrullDim_le_one`: a locally
   Noetherian normal scheme of dimension at most one is regular.
+* `TauCeti.AlgebraicGeometry.Scheme.valuationRing_stalk_of_isRegular`: the local rings of a regular
+  scheme of dimension at most one are valuation rings.
 * `TauCeti.AlgebraicGeometry.IsRegular.of_isLocallyArtinian`: a reduced locally Artinian scheme is
   regular.
 
@@ -234,6 +236,13 @@ theorem IsRegular.of_isNormalScheme_of_topologicalKrullDim_le_one [IsLocallyNoet
   refine ⟨fun x ↦ ?_⟩
   have := isPrincipalIdealRing_stalk_of_topologicalKrullDim_le_one hX x
   infer_instance
+
+/-- The local rings of a regular scheme of dimension at most one, irreducible or not, are valuation
+rings. -/
+theorem Scheme.valuationRing_stalk_of_isRegular [IsRegular X] (hX : topologicalKrullDim X ≤ 1)
+    (x : X) : ValuationRing (X.presheaf.stalk x) :=
+  have := isPrincipalIdealRing_stalk_of_topologicalKrullDim_le_one hX x
+  inferInstance
 
 /-- A reduced locally Artinian scheme is regular: its local rings are reduced of dimension zero,
 hence fields. For instance, the reduction of a scheme finite over a field is regular. -/

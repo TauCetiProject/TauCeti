@@ -5,8 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import Mathlib.LinearAlgebra.TensorProduct.Map
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
+public import Mathlib.RingTheory.TensorProduct.Maps
+import TauCeti.Algebra.Module.LinearMap.Iterate
+import TauCeti.LinearAlgebra.TensorProduct.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Linear and semilinear maps of tensor products, and evaluating `Hom(M, P) ⊗ Q` at a point
@@ -31,6 +38,11 @@ A map `F` of Hom spaces that commutes with evaluation, `F f m' = g (f m)`, is tu
 (`TensorProduct.rTensor_lift_id_rTensor_mk`). These identities let one compute with
 elements of `Hom(M, P) ⊗ Q`, such as the values of a connection on a module of linear maps,
 pointwise in `m`.
+
+If an iterate of the tensor product `Φ ⊗ Ψ` of two semilinear endomorphisms multiplies
+`∑ i, x i ⊗ e i` by a scalar, for a basis `e` whose members are eigenvectors of the iterate of `Ψ`,
+then the coefficients `x i` satisfy the corresponding equations
+(`TensorProduct.smul_iterate_apply_of_iterate_map_sum`).
 -/
 
 public section
@@ -120,5 +132,53 @@ theorem rTensor_lift_id_rTensor_mk (y : M ⊗[R] Q) (f : M →ₗ[R] P) :
   rw [← LinearMap.rTensor_comp_apply, h]
 
 end Evaluation
+
+/-- **Coefficients of an eigenvector of `Φ ⊗ Ψ`.** Let `e` be a basis of `N`. If `(Φ ⊗ Ψ) ^ n`
+multiplies `∑ i, x i ⊗ e i` by `d`, and `Ψ ^ n` multiplies each `e i` that occurs in the sum by
+`β i`, then `β i • Φ ^ n (x i) = d • x i`. -/
+theorem smul_iterate_apply_of_iterate_map_sum {R M N ι : Type*} [CommSemiring R] {σ : R →+* R}
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] {Φ : M →ₛₗ[σ] M}
+    {Ψ : N →ₛₗ[σ] N} {e : Module.Basis ι R N} {x : ι →₀ M} {n : ℕ} {β : ι → R} {d : R}
+    (he : ∀ i ∈ x.support, Ψ^[n] (e i) = β i • e i)
+    (hx : (map Φ Ψ)^[n] (x.sum fun i m ↦ m ⊗ₜ e i) = d • x.sum fun i m ↦ m ⊗ₜ e i)
+    (i : ι) : β i • Φ^[n] (x i) = d • x i := by
+  classical
+  by_cases hi : i ∈ x.support
+  swap
+  · rw [Finsupp.notMem_support_iff.1 hi, iterate_map_zero, smul_zero, smul_zero]
+  -- Compare the coefficients of `e i`.
+  have h := congrArg (LinearMap.tensorComponent (M := M) (e.coord i)) hx
+  simp only [Finsupp.sum, TauCeti.iterate_map_sum, iterate_map_tmul, map_sum, map_smul,
+    LinearMap.tensorComponent_tmul] at h
+  rw [Finset.sum_eq_single_of_mem i hi fun j hj hij ↦ by simp [he j hj, hij],
+    Finset.sum_eq_single_of_mem i hi fun j _ hij ↦ by simp [hij]] at h
+  simpa [he i hi] using h
+
+section BaseChange
+
+variable {A B Ω Ω' M N : Type*} [CommSemiring A] [CommSemiring B] [Algebra A B]
+  [AddCommMonoid Ω] [Module A Ω] [AddCommMonoid Ω'] [Module B Ω']
+  [AddCommMonoid M] [Module A M] [AddCommMonoid N] [Module A N]
+
+/-- Evaluation at `1 ⊗ m` commutes with base change of Hom-valued one-forms via
+`LinearMap.tensorProduct`. -/
+theorem rTensorHomToHomRTensor_rTensor_tensorProduct_one_tmul (φ : B ⊗[A] Ω →ₗ[B] Ω') (b : B)
+    (t : (M →ₗ[A] N) ⊗[A] Ω) (m : M) :
+    rTensorHomToHomRTensor (.id B) (B ⊗[A] M) (B ⊗[A] N) Ω'
+        ((LinearMap.tensorProduct A B M N).rTensor Ω'
+          (φ.lTensor _ (AlgebraTensorModule.distribBaseChange A B (M →ₗ[A] N) Ω (b ⊗ₜ t))))
+        (1 ⊗ₜ m) =
+      φ.lTensor _ (AlgebraTensorModule.distribBaseChange A B N Ω
+        (b ⊗ₜ rTensorHomToHomRTensor (.id A) M N Ω t m)) := by
+  rw [rTensorHomToHomRTensor_apply_eq_rTensor, ← LinearMap.rTensor_comp_apply]
+  have hcomp :
+      (LinearMap.id (R := B) (M := B ⊗[A] M →ₗ[B] B ⊗[A] N)).flip (1 ⊗ₜ[A] m) ∘ₗ
+        LinearMap.tensorProduct A B M N =
+      ((LinearMap.id (R := A) (M := M →ₗ[A] N)).flip m).baseChange B := by
+    ext f
+    simp
+  rw [hcomp, rTensor_baseChange_lTensor_distribBaseChange, rTensorHomToHomRTensor_apply_eq_rTensor]
+
+end BaseChange
 
 end TensorProduct

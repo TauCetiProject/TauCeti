@@ -88,11 +88,15 @@ coefficients `map f` acts on the constant coefficient.
   `PowerSeries.C_smul_C`: for an `A`-algebra `S`, the values of `algebraMap A⟦X⟧ S⟦X⟧` on the
   variable and on constants, the action of the variable of `A⟦X⟧` on `S⟦X⟧`, and the action of the
   constants of `A⟦X⟧` on those of `S⟦X⟧`.
+* `LinearMap.map_coeff_C_mul_map_algebraMap`: an `A`-linear map `φ` acts on the coefficients of
+  `x g`, for a constant `x` and a series `g` over `A`, by sending them to those of `φ(x) g`.
 * `PowerSeries.algHom_X`: homomorphisms of `A⟦X⟧`-algebras between power series rings fix `X`.
 * `Polynomial.coeff_coe_eq_zero_of_degree_lt`: a polynomial of degree less than `s`, viewed as a
   power series, has zero coefficients from `s` on.
 * `Polynomial.coe_sum`, `Polynomial.smul_eq_coe_mul`: viewing polynomials as power series
   commutes with finite sums, and a polynomial acts on power series by multiplication.
+* `Polynomial.coe_one_sub_X_pow`: the polynomial `(1 - X) ^ N`, viewed as a power series, is
+  `(1 - X) ^ N`, over every ring.
 * `Polynomial.coe_comp`: the image of `f.comp g` in `A⟦X⟧` is `f`, with coefficients mapped by
   `PowerSeries.C`, evaluated at the image of `g`.
 * `Polynomial.isRegular_coe_of_ne_zero`: over a ring without zero divisors, a nonzero polynomial
@@ -521,6 +525,14 @@ theorem C_smul_C (a : A) (s : S) : (C a : A⟦X⟧) • (C s : S⟦X⟧) = C (a 
 theorem algHom_X (f : S⟦X⟧ →ₐ[A⟦X⟧] T⟦X⟧) : f X = X := by
   simpa using f.commutes X
 
+/-- An `A`-linear map acts on the coefficients of `x g`, for a constant `x` and a power series `g`
+over `A`, through its value at `x`. -/
+theorem _root_.LinearMap.map_coeff_C_mul_map_algebraMap {A S T : Type*} [CommSemiring A]
+    [Semiring S] [Semiring T] [Algebra A S] [Algebra A T] (φ : S →ₗ[A] T) (x : S) (g : A⟦X⟧)
+    (n : ℕ) :
+    φ (coeff n (C x * map (algebraMap A S) g)) = coeff n (C (φ x) * map (algebraMap A T) g) := by
+  simp only [coeff_C_mul, coeff_map, LinearMap.map_mul_algebraMap]
+
 end AlgebraMap
 
 /-- Over a nontrivial commutative ring `R`, the power series `R⟦X⟧` are not finite as an
@@ -551,6 +563,12 @@ power series. -/
 theorem coe_sum {ι : Type*} (s : Finset ι) (f : ι → R[X]) :
     ((∑ i ∈ s, f i : R[X]) : R⟦X⟧) = ∑ i ∈ s, (f i : R⟦X⟧) :=
   map_sum coeToPowerSeries.ringHom f s
+
+/-- The power series of the polynomial `(1 - X) ^ N` is `(1 - X) ^ N`. -/
+theorem coe_one_sub_X_pow {R : Type*} [Ring R] (N : ℕ) :
+    (((1 - X : R[X]) ^ N : R[X]) : R⟦X⟧) = (1 - PowerSeries.X) ^ N := by
+  rw [← coeToPowerSeries.ringHom_apply, map_pow, map_sub]
+  simp
 
 /-- A polynomial acts on a power series by multiplication with the polynomial viewed as a power
 series. -/

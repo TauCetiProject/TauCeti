@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import TauCeti.Probability.RandomSums.Norm
+public import TauCeti.Probability.RandomSums.Norm.Double
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.PiLp
 import TauCeti.MeasureTheory.Integral.Pi
@@ -24,9 +25,14 @@ product space has second moment `‖ξ‖₂² ∑ᵢ ‖xᵢ‖²`, where `‖�
 `lawNorm ν 2 x = ‖ξ‖₂ ‖x‖_ℓ²` of the random norm, and `MeasureTheory.integral_norm_sum_smul_sq`
 gives the underlying integral identity. A repeated vector spans a single line, so the
 same identity holds for repeated vectors in every normed space
-(`MeasureTheory.Measure.lawNorm_two_const`). For a law with second absolute moment one the random
+(`MeasureTheory.Measure.lawNorm_two_const`), where the norm of the repeated tuple is `n ^ (1 / 2)`
+times that of the vector (`MeasureTheory.Measure.lawNorm_two_const_eq_card_rpow`). For a law with
+second absolute moment one the random
 norm at moment two is the Euclidean norm `√(∑ᵢ ‖xᵢ‖²)` itself
 (`MeasureTheory.Measure.lawNorm_two_eq_ofReal_sqrt`).
+Orthogonality in the row and in the column coefficients gives
+`doubleNorm ν 2 x = ‖ξ‖₂² ‖x‖_ℓ²` for the double random norm of an array
+(`MeasureTheory.Measure.doubleNorm_two_eq`).
 With function coefficients, `MeasureTheory.eLpNorm_lawNorm_two_smul` identifies the spatial
 `L²` norm of this random `L²` norm with the `ℓ²` norm of the individual spatial `L²` norms,
 times the scalar law’s `L²` norm (the square root of its second moment).
@@ -93,6 +99,33 @@ theorem lawNorm_two_eq (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) (x : ι �
     Real.sqrt_mul (integral_nonneg fun _ ↦ sq_nonneg _), ENNReal.ofReal_mul (Real.sqrt_nonneg _)]
   simp only [id_eq]
 
+/-- **Orthogonality of double random sums.** For a centered coefficient law with finite second
+moment, the double random norm at moment two of an array in an inner product space is the square
+of the `L²` norm `eLpNorm id 2 ν` of the law times the Euclidean norm of the array. -/
+theorem doubleNorm_two_eq {κ : Type*} [Fintype κ] (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0)
+    (x : ι × κ → H) :
+    doubleNorm ν 2 x = eLpNorm id 2 ν ^ 2 * ENNReal.ofReal ‖WithLp.toLp 2 x‖ := by
+  let y (i : ι) : PiLp 2 fun _ : κ ↦ H := WithLp.toLp 2 fun j ↦ x (i, j)
+  have hrow (a : ι → 𝕜) :
+      eLpNorm (fun b : κ → 𝕜 ↦ ∑ i, ∑ j, (a i * b j) • x (i, j)) 2 (Measure.pi fun _ ↦ ν) =
+        eLpNorm id 2 ν * ‖∑ i, a i • y i‖ₑ := by
+    have hy : WithLp.toLp 2 (fun j ↦ ∑ i, a i • x (i, j)) = ∑ i, a i • y i := by
+      ext j
+      simp [y]
+    rw [← ofReal_norm, ← hy, ← lawNorm_two_eq hν h0, lawNorm_def]
+    congr 1 with b
+    rw [Finset.sum_comm]
+    simp only [Finset.smul_sum, smul_smul, mul_comm]
+  have hy : ‖WithLp.toLp 2 y‖ = ‖WithLp.toLp 2 x‖ := by
+    simp only [PiLp.norm_eq_of_L2, y, Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _),
+      Fintype.sum_prod_type]
+  rw [doubleNorm_def, TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm
+    (stronglyMeasurable_sum_sum_mul_smul x).aestronglyMeasurable]
+  simp only [hrow]
+  rw [eLpNorm_const_mul_ennreal_of_pos two_pos,
+    eLpNorm_eNorm _ (hν.sum_smul_pi y).aestronglyMeasurable, ← lawNorm_def, lawNorm_two_eq hν h0,
+    hy, sq, mul_assoc]
+
 /-- A repeated vector in any normed space has random norm at moment two equal to the `L²` norm
 `eLpNorm id 2 ν` of the law times the Euclidean norm of the repeated tuple. -/
 theorem lawNorm_two_const {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -108,6 +141,18 @@ theorem lawNorm_two_const {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E
   rw [norm_one, mul_one, ← Function.const_def] at h1
   rw [← Function.const_def] at hx
   rw [h1, hx]
+
+/-- A vector repeated `n` times in any normed space has random norm at moment two equal to
+`n ^ (1 / 2)` times the `L²` norm `eLpNorm id 2 ν` of the law and the norm of the vector. -/
+theorem lawNorm_two_const_eq_card_rpow {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) (x : E) :
+    lawNorm ν 2 (fun _ : ι ↦ x) =
+      eLpNorm id 2 ν * ((Fintype.card ι : ℝ≥0∞) ^ (2 : ℝ)⁻¹ * ‖x‖ₑ) := by
+  have h := PiLp.norm_toLp_const (ι := ι) (p := 2) ENNReal.ofNat_ne_top x
+  rw [← Function.const_def] at h
+  rw [lawNorm_two_const hν h0, h, ENNReal.ofReal_mul (by positivity), ofReal_norm,
+    ← ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity)]
+  simp
 
 /-- For a centred law with second absolute moment one, the random norm at moment two of a tuple
 in an inner product space is its Euclidean norm `√(∑ᵢ ‖xᵢ‖²)`. The law may be taken with respect

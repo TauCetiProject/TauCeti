@@ -15,6 +15,7 @@ import Mathlib.RingTheory.Finiteness.Projective
 import TauCeti.Algebra.Module.LinearMap.HomLength
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Length.Free
+import TauCeti.RingTheory.Regular.LinearMap.Divisibility
 
 /-!
 # Hom spaces out of a projective module
@@ -42,6 +43,8 @@ the maps `P → V`. Over `R = ℤ_p` and `x = p`, this makes the number of maps 
   for a projective `P` and any scalar `x`.
 * `Module.Finite.linearMap_of_projective`: `Hom_A(P, V)` is finitely generated over `S` when `P`
   is finitely generated and projective over `A` and `V` is finitely generated over `S`.
+* `AddMonoidHom.exists_comp_eq_of_projective`: an additive homomorphism out of a projective
+  `ℤ`-module, such as `ℤ ^ r`, lifts through every surjection of commutative groups.
 -/
 
 public section
@@ -99,26 +102,10 @@ theorem ker_compRight_mkQ_eq_smul_top (hx : IsSMulRegular V x) :
     LinearMap.ker (LinearMap.compRight (M := P) R
       (Ideal.span {algebraMap R A x} • (⊤ : Submodule A V)).mkQ) = x • ⊤ := by
   ext h
-  simp only [LinearMap.mem_ker, Submodule.mem_smul_pointwise_iff_exists, Submodule.mem_top,
-    true_and]
-  constructor
-  · -- A map into `x • V` is `x` times a map, because multiplication by `x` is injective on `V`.
-    intro h0
-    have hp (p : P) : ∃ w, x • w = h p := by
-      simpa only [Submodule.mem_top, true_and] using
-        (Submodule.mem_span_algebraMap_smul_iff (⊤ : Submodule A V) x).mp
-          ((Submodule.Quotient.mk_eq_zero _).mp (LinearMap.congr_fun h0 p))
-    choose w hw using hp
-    refine ⟨{ toFun := w, map_add' := fun p p' ↦ hx ?_, map_smul' := fun a p ↦ hx ?_ }, ?_⟩
-    · simp only [smul_add, hw, map_add]
-    · simp only [RingHom.id_apply, hw, map_smul, smul_comm x a]
-    · ext p
-      exact hw p
-  · rintro ⟨g, rfl⟩
-    ext p
-    simp only [LinearMap.compRight_apply, LinearMap.comp_apply, LinearMap.smul_apply,
-      Submodule.mkQ_apply, LinearMap.zero_apply, Submodule.Quotient.mk_eq_zero]
-    exact (Submodule.mem_span_algebraMap_smul_iff ⊤ x).mpr ⟨g p, Submodule.mem_top, rfl⟩
+  simp only [LinearMap.mem_ker, hx.linearMap_mem_smul_top_iff, LinearMap.ext_iff,
+    LinearMap.compRight_apply, LinearMap.comp_apply, Submodule.mkQ_apply, LinearMap.zero_apply,
+    Submodule.Quotient.mk_eq_zero, Submodule.mem_span_algebraMap_smul_iff,
+    Submodule.mem_smul_pointwise_iff_exists, Submodule.mem_top]
 
 variable (P) [Module.Projective A P] in
 /-- For `P` projective, a map `P → V` vanishes modulo `x` exactly when it is `x` times a map,
@@ -199,3 +186,12 @@ instance Module.Finite.linearMap_of_projective [Module.Finite A P] [Module.Proje
     ⟨φ ∘ₗ f, by rw [LinearMap.lcomp_apply', LinearMap.comp_assoc, hfg, LinearMap.comp_id]⟩
 
 end Finite
+
+/-- **Lifting out of a projective `ℤ`-module.** If the commutative group `F` is projective as a
+`ℤ`-module, for instance free abelian, every homomorphism `π : F →+ G` lifts through every
+surjection `f : B →+ G`. -/
+theorem AddMonoidHom.exists_comp_eq_of_projective {F G B : Type*} [AddCommGroup F]
+    [AddCommGroup G] [AddCommGroup B] [Module.Projective ℤ F] (π : F →+ G) {f : B →+ G}
+    (hf : Function.Surjective f) : ∃ φ : F →+ B, f.comp φ = π := by
+  obtain ⟨φ, hφ⟩ := Module.projective_lifting_property f.toIntLinearMap π.toIntLinearMap hf
+  exact ⟨φ.toAddMonoidHom, AddMonoidHom.ext fun x ↦ LinearMap.congr_fun hφ x⟩

@@ -10,10 +10,9 @@ public import TauCeti.Geometry.Manifold.Flow.Basic
 import TauCeti.Geometry.Manifold.Flow.Locality
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Restriction
-import TauCeti.Topology.Order.Interval.Basic
-import TauCeti.Geometry.Manifold.VectorField.Chart.PartialDiffeomorph
 
 /-!
 # Flows through partial diffeomorphisms
@@ -90,28 +89,18 @@ theorem flowOf_eq_symm_flowOf
     (hx : x ∈ Φ.source) (ht : (t, Φ x) ∈ flowDomain Y)
     (htarget : ∀ s ∈ uIcc 0 t, flowOf Y s (Φ x) ∈ Φ.target) :
     (t, x) ∈ flowDomain X ∧ flowOf X t x = Φ.symm (flowOf Y t (Φ x)) := by
-  obtain ⟨η, a, b, hη, hη0, ha, hb, he⟩ :=
-    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp ht)
-  have hseg := ordConnected_Ioo.uIcc_subset ha hb
-  have hstay := (hη.mono hseg).mapsTo_of_mapsTo_flowOf hη0 Φ.open_target hY ht
-    (fun s hs ↦ htarget s hs)
-  have hIcc : uIcc 0 t ⊆ Ioo a b ∩ η ⁻¹' Φ.target := fun _ hs ↦ ⟨hseg hs, hstay hs⟩
-  -- Pull the trajectory back on an open interval around the whole segment.
-  have hS := hη.continuousOn.isOpen_inter_preimage isOpen_Ioo Φ.open_target
-  obtain ⟨l, r, hlr, hsub⟩ := hS.exists_Ioo_subset_of_uIcc_subset hIcc
-  have h0 : (0 : ℝ) ∈ Ioo l r := hlr left_mem_uIcc
-  have ht' : t ∈ Ioo l r := hlr right_mem_uIcc
-  have hγ : IsMIntegralCurveOn (Φ.symm ∘ η) X (Ioo l r) :=
-    (hη.mono fun _ hs ↦ (hsub hs).1).map_of_mfderiv_eq
-      (fun s hs ↦ Φ.symm.mdifferentiableAt hn (hsub hs).2)
-      (fun s hs ↦ Φ.mfderiv_symm_apply_eq_of_mfderiv_apply_eq hn hXY (hsub hs).2)
-  have hγ0 : (Φ.symm ∘ η) 0 = x := (congrArg Φ.symm hη0).trans (Φ.left_inv hx)
-  rw [flowOf_apply Y, he]
+  obtain ⟨l, r, h0, ht', -, hη, hstay⟩ :=
+    hY.exists_Ioo_isMIntegralCurveOn_flowOf Φ.open_target ht (fun s hs ↦ htarget s hs)
+  have hseg := ordConnected_Ioo.uIcc_subset h0 ht'
+  have hγ : IsMIntegralCurveOn (fun s ↦ Φ.symm (flowOf Y s (Φ x))) X (Ioo l r) :=
+    hη.map_of_mfderiv_eq (fun s hs ↦ Φ.symm.mdifferentiableAt hn (hstay hs))
+      (fun s hs ↦ Φ.mfderiv_symm_apply_eq_of_mfderiv_apply_eq hn hXY (hstay hs))
+  have hγ0 := (congrArg Φ.symm (flowOf_zero Y (Φ x))).trans (Φ.left_inv hx)
   exact hγ.flowOf_eq_of_locallyInjective h0 hγ0 ht' Φ.open_source
-    (fun _ hw ↦ Φ.map_target (hIcc hw).2)
-    (fun _ hw ↦ ⟨_, Φ.open_source.mem_nhds (Φ.map_target (hIcc hw).2), Φ.injOn⟩)
+    (fun _ hw ↦ Φ.map_target (hstay (hseg hw)))
+    (fun _ hw ↦ ⟨_, Φ.open_source.mem_nhds (Φ.map_target (hstay (hseg hw))), Φ.injOn⟩)
     (fun _ hw ↦ Φ.mdifferentiableAt hn hw) hXY fun _ hs ↦
-      hY.contMDiffAt (Φ.open_target.mem_nhds (Φ.map_source (Φ.map_target (hstay hs))))
+      hY.contMDiffAt (Φ.open_target.mem_nhds (Φ.map_source (Φ.map_target (hstay (hseg hs)))))
 
 variable [CompleteSpace E']
 

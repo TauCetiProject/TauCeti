@@ -113,7 +113,11 @@ def HasRNPWith (μ : Measure S) : Prop :=
     ∃ f : S → X, Integrable f μ ∧ m = μ.withDensityᵥ f
 
 /-- A real normed space `X` has the *Radon–Nikodým property* if it has the Radon–Nikodým property
-with respect to Lebesgue measure on the unit interval `[0, 1]`. -/
+with respect to Lebesgue measure on the unit interval `[0, 1]`.
+
+The usual definition asks for the property with respect to every finite measure;
+`TauCeti.hasRNP_iff_finite_measures`, in
+`TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Universal`, proves that the two agree. -/
 def HasRNP : Prop :=
   HasRNPWith X (volume.restrict (Icc (0 : ℝ) 1))
 

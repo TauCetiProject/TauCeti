@@ -8,6 +8,7 @@ module
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeD.SimpleRoots
 import TauCeti.LinearAlgebra.Matrix.Cartan.Classical
+import TauCeti.LinearAlgebra.RootSystem.FiniteType.Classification
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Assembly
 
 /-!
@@ -44,6 +45,8 @@ connected one.
   its character lattice if and only if its Cartan matrix has unit determinant.
 * `TauCeti.DynkinType.isUnit_det_cartanMatrix_iff`: the Cartan matrix of a valid Dynkin type has
   unit determinant precisely in types `E₈`, `F₄` and `G₂`.
+* `TauCeti.hasCartanType_of_isUnit_det_cartanMatrix`: an irreducible base whose Cartan matrix has
+  unit determinant has type `E₈`, `F₄` or `G₂`.
 * `TauCeti.DynkinType.span_range_root_eq_top_iff`: the resulting classification of the types whose
   root lattice is the whole character lattice.
 
@@ -138,3 +141,21 @@ theorem span_range_root_eq_top_iff (t : DynkinType) (ht : t.Valid) :
   (span_range_root_eq_top_iff_isUnit_det t ht).trans (isUnit_det_cartanMatrix_iff t ht)
 
 end TauCeti.DynkinType
+
+namespace TauCeti
+
+/-- **A base with a unimodular Cartan matrix has type `E₈`, `F₄` or `G₂`**, for a finite, reduced,
+irreducible, crystallographic root pairing over a domain of characteristic zero. -/
+theorem hasCartanType_of_isUnit_det_cartanMatrix {ι R M N : Type*} [CommRing R] [CharZero R]
+    [IsDomain R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [Finite ι]
+    [Nonempty ι] {P : RootPairing ι R M N} [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible]
+    (b : P.Base) [DecidableEq b.support] (h : IsUnit b.cartanMatrix.det) :
+    HasCartanType P b .E8 ∨ HasCartanType P b .F4 ∨ HasCartanType P b .G2 := by
+  have ht := hasCartanType_classifiedDynkinType b
+  obtain ⟨e, he⟩ := (hasCartanType_iff_reindex b _).mp ht
+  rw [← Matrix.det_reindex_self e, he,
+    DynkinType.isUnit_det_cartanMatrix_iff _ (valid_classifiedDynkinType b)] at h
+  rcases h with h | h | h
+  exacts [.inl (h ▸ ht), .inr (.inl (h ▸ ht)), .inr (.inr (h ▸ ht))]
+
+end TauCeti

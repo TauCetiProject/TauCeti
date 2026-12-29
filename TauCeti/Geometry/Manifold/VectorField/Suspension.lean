@@ -80,6 +80,25 @@ theorem tangentSpaceTimeProdEquiv_timeDependentSuspensionField
     NormedSpace.fromTangentSpace_apply, timeDependentSuspensionField_fst,
     timeDependentSuspensionField_snd]
 
+section Related
+
+variable {E' H' M' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M'] [ChartedSpace H' M']
+  {X : ℝ → (x : M) → TangentSpace I x} {Y : ℝ → (y : M') → TangentSpace I' y} {f : M → M'}
+
+/-- If `f` relates the two fields at `p`, then fixing the clock relates their suspensions at `p`. -/
+theorem _root_.MDifferentiableAt.mfderiv_prodMap_timeDependentSuspensionField
+    {p : ℝ × M} (hf : MDifferentiableAt I I' f p.2)
+    (hXY : mfderiv I I' f p.2 (X p.1 p.2) = Y p.1 (f p.2)) :
+    mfderiv (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod I') (Prod.map id f) p
+      (timeDependentSuspensionField X p) =
+        timeDependentSuspensionField Y (Prod.map id f p) := by
+  rw [mfderiv_prodMap mdifferentiableAt_id hf, mfderiv_id,
+    timeDependentSuspensionField_def, timeDependentSuspensionField_def]
+  exact Prod.ext rfl hXY
+
+end Related
+
 section Along
 
 variable {F G N : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace G]
