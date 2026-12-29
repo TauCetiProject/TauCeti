@@ -90,17 +90,6 @@ open Function Submodule Pointwise
 variable {R : Type*} [CommRing R]
 variable {M N : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
 
-/-- Every element of the `(r)`-adic completion of `M` is the sum of the image of an element of `M`
-and a multiple of `r`. -/
-private theorem exists_eq_adicCompletionOf_add_smul {r : R}
-    (x : AdicCompletion (Ideal.span {r}) M) :
-    ∃ m w, x = AdicCompletion.of (Ideal.span {r}) M m + r • w := by
-  obtain ⟨_, ⟨m, rfl⟩, _, hw, rfl⟩ := mem_sup.1
-    ((AdicCompletion.range_of_sup_smul_top_eq_top (fg_span_singleton r) M).ge (mem_top (x := x)))
-  rw [ideal_span_singleton_smul] at hw
-  obtain ⟨w, -, rfl⟩ := hw
-  exact ⟨m, w, rfl⟩
-
 /-- Modulo `r`, a module and its `(r)`-adic completion agree: a reduction modulo `r` of the
 completion of `M` restricts to a reduction modulo `r` of `M`. -/
 theorem TauCeti.IsSMulReductionMod.comp_adicCompletionOf {r : R} {Y : Type*} [AddZeroClass Y]
@@ -109,7 +98,7 @@ theorem TauCeti.IsSMulReductionMod.comp_adicCompletionOf {r : R} {Y : Type*} [Ad
   obtain ⟨hsurj, hexact⟩ := (isSMulReductionMod_iff r f).1 hf
   refine (isSMulReductionMod_iff _ _).2 ⟨fun y ↦ ?_, fun m ↦ (hexact _).trans ⟨?_, ?_⟩⟩
   · obtain ⟨z, rfl⟩ := hsurj y
-    obtain ⟨m, w, rfl⟩ := exists_eq_adicCompletionOf_add_smul z
+    obtain ⟨m, w, rfl⟩ := AdicCompletion.exists_eq_of_add_smul z
     have h0 : f (r • w) = 0 := (hexact _).2 ⟨w, rfl⟩
     exact ⟨m, by simp [h0]⟩
   · rintro ⟨z, hz⟩
@@ -168,7 +157,7 @@ theorem AddMonoidHom.eq_liftAdicCompletion (f : M →+ G) (hf : ∀ x, f (r • 
     {g : AdicCompletion (Ideal.span {r}) M →+ G} (hg : ∀ x, g (r • x) = 0)
     (h : ∀ m, g (AdicCompletion.of (Ideal.span {r}) M m) = f m) : g = f.liftAdicCompletion hf := by
   ext x
-  obtain ⟨m, w, rfl⟩ := exists_eq_adicCompletionOf_add_smul x
+  obtain ⟨m, w, rfl⟩ := AdicCompletion.exists_eq_of_add_smul x
   simp [h, hg]
 
 /-- The extension to the completion is natural: a commutative square of additive maps extends to the
@@ -190,7 +179,7 @@ theorem TauCeti.IsSMulReductionMod.liftAdicCompletion {f : M →+ G} (h : IsSMul
   refine (isSMulReductionMod_iff _ _).2 ⟨fun y ↦ ?_, fun x ↦ ⟨fun hx ↦ ?_, ?_⟩⟩
   · obtain ⟨m, hm⟩ := hsurj y
     exact ⟨AdicCompletion.of _ _ m, (f.liftAdicCompletion_of hf m).trans hm⟩
-  · obtain ⟨m, w, rfl⟩ := exists_eq_adicCompletionOf_add_smul x
+  · obtain ⟨m, w, rfl⟩ := AdicCompletion.exists_eq_of_add_smul x
     obtain ⟨n, rfl⟩ := (hexact m).1 (by simpa using hx)
     exact ⟨AdicCompletion.of _ _ n + w, by simp⟩
   · rintro ⟨z, rfl⟩
