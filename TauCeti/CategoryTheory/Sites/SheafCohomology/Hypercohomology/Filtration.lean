@@ -31,6 +31,10 @@ Adapted from `hodgeFiltration` in
 [HodgeConjecture, Filtration.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Definitions/AlgebraicGeometry/Hodge/Filtration.lean),
 which defines the Hodge filtration as this image for the holomorphic de Rham complex on the
 complex points of a smooth complex variety.
+
+A map from a sheaf in degree zero to a complex induces a comparison from ordinary sheaf
+cohomology to hypercohomology. This comparison is natural and its image lies in every
+nonpositive step of the filtration.
 -/
 
 public section
@@ -58,5 +62,56 @@ theorem mem_homStupidFiltration_iff_hypercohomology
   -- of `ℍ^n(K)` is a morphism `ℤ[0] ⟶ K⟦n⟧`, and the map induced by `g` is `· ≫ g⟦n⟧'`, as in
   -- Mathlib's `preadditiveCoyoneda_homologySequenceδ_apply`
   mem_homStupidFiltration
+
+section Comparison
+
+variable [HasExt.{w} (Sheaf J AddCommGrpCat.{v})]
+
+/-- The map on cohomology induced by a morphism from a sheaf in degree zero to a complex. -/
+noncomputable def sheafCohomologyToHypercohomology
+    {F : Sheaf J AddCommGrpCat.{v}} {K : CochainComplex (Sheaf J AddCommGrpCat.{v}) ℤ}
+    (f : (HomologicalComplex.single _ _ 0).obj F ⟶ K) (n : ℕ) :
+    (Sheaf.functorH J n).obj F ⟶
+      (((hypercohomology (J := J)).shift (n : ℤ)).obj (Q.obj K)) :=
+  (singleFunctorCompHypercohomologyShiftIso n).inv.app F ≫
+    ((hypercohomology (J := J)).shift (n : ℤ)).map (Q.map f)
+
+/-- The comparison is natural in a commuting square of degree-zero sheaf maps and complexes. -/
+theorem sheafCohomologyToHypercohomology_naturality
+    {F G : Sheaf J AddCommGrpCat.{v}} {K L : CochainComplex (Sheaf J AddCommGrpCat.{v}) ℤ}
+    (a : F ⟶ G) (b : K ⟶ L)
+    (f : (HomologicalComplex.single _ _ 0).obj F ⟶ K)
+    (g : (HomologicalComplex.single _ _ 0).obj G ⟶ L)
+    (h : (HomologicalComplex.single _ _ 0).map a ≫ g = f ≫ b) (n : ℕ) :
+    (Sheaf.functorH J n).map a ≫ sheafCohomologyToHypercohomology g n =
+      sheafCohomologyToHypercohomology f n ≫
+        ((hypercohomology (J := J)).shift (n : ℤ)).map (Q.map b) := by
+  have ha := (singleFunctorCompHypercohomologyShiftIso (J := J) n).inv.naturality a
+  simp only [Functor.comp_map, ← Q_map_single_map] at ha
+  unfold sheafCohomologyToHypercohomology
+  rw [← Category.assoc, ha, Category.assoc, ← Functor.map_comp, ← Q.map_comp, h]
+  simp only [Functor.map_comp, Category.assoc]
+
+/-- Classes induced from a sheaf in degree zero lie in every nonpositive step of the
+filtration by brutal truncations. -/
+theorem sheafCohomologyToHypercohomology_mem
+    {F : Sheaf J AddCommGrpCat.{v}} {K : CochainComplex (Sheaf J AddCommGrpCat.{v}) ℤ}
+    (f : (HomologicalComplex.single _ _ 0).obj F ⟶ K) (n : ℕ)
+    (p : ℤ) (hp : p ≤ 0) (x : (Sheaf.functorH J n).obj F) :
+    (sheafCohomologyToHypercohomology f n).hom x ∈
+      homStupidFiltration
+        ((singleFunctor _ 0).obj
+          ((constantSheaf J AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ))))
+        K p (n : ℤ) := by
+  let y := (singleFunctorCompHypercohomologyShiftIso (J := J) n).inv.app F x
+  have hy : y ∈ homStupidFiltration
+      ((singleFunctor _ 0).obj
+        ((constantSheaf J AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ))))
+      ((HomologicalComplex.single _ _ 0).obj F) p (n : ℤ) := by
+    rw [homStupidFiltration_eq_top _ _ _ hp]
+    exact AddSubgroup.mem_top _
+  exact comp_shift_map_mem_homStupidFiltration f hy
+
+end Comparison
 
 end TauCeti.CategoryTheory
