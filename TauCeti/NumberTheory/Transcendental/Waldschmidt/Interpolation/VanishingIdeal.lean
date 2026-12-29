@@ -188,8 +188,10 @@ theorem mem_waldschmidtCosetIdeal_of_X_none_mul_mem (ha : a ≠ 0)
       rw [← mul_assoc, ← pow_succ, Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hN)]
     have key : f = C (a ^ N)⁻¹ *
         (X none ^ (N - 1) * (X none * f) - (X none ^ N - C (a ^ N)) * f) := by
-      rw [hXN, ← sub_mul, sub_sub_cancel, ← mul_assoc, ← C_mul,
-        inv_mul_cancel₀ (pow_ne_zero N ha), C_1, one_mul]
+      have hC : C (a ^ N)⁻¹ * C (a ^ N) = (1 : MvPolynomial (Option (Fin (n + 1))) K) := by
+        rw [← C_mul, inv_mul_cancel₀ (pow_ne_zero N ha), C_1]
+      rw [hXN]
+      linear_combination (-f) * hC
     rw [key]
     exact Ideal.mul_mem_left _ _ (Ideal.sub_mem _ (Ideal.mul_mem_left _ _ hf)
       (Ideal.mul_mem_right _ _ X_none_pow_sub_C_mem_waldschmidtCosetIdeal))

@@ -51,9 +51,14 @@ for the stabilizer of the component, with no assumption on the dimension of `I�
 
 **The zero estimate when the residual subspace is everything.** Under the hypotheses of the rank
 argument with residual subspace `V = Kᵐ` (`TauCeti.IsWaldschmidtResidual` for `⊤`), file
-`TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Stabilizer.Dimension` shows that
-every subgroup `U × μ_N` violates Philippon's inequality for `A = S - S`. Hence a nonzero `F`
-of bidegree at most `(T₀, 2T₁)` cannot have its first `(n + 2) S₀ + 1` derivatives along `D`
+`TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Stabilizer.Dimension` shows, for
+`A = S - S`, that Philippon's inequality in the transverse case fails for every subgroup
+`U × μ_N`, and in the general case for every `U × 𝔾ₘ` with `e₀ ∈ U ≠ Kᵐ`. Together with
+`G = Kᵐ × 𝔾ₘ` itself, these are the stabilizers to which the invariant direction is tangent. The
+whole group, for which the general inequality holds, is excluded separately: as the stabilizer of
+`p` it would force `p = 0`, contradicting `F ∈ p`
+(`TauCeti.false_of_ncard_mul_waldschmidtMultidegree_le`). Hence a nonzero `F` of bidegree at most
+`(T₀, 2T₁)` cannot have its first `(n + 2) S₀ + 1` derivatives along `D`
 vanish at all the points `γ(s)`, `s ∈ (n + 2) (S - S)`
 (`TauCeti.eq_zero_of_forall_eval_iterate_waldschmidtDerivation_eq_zero`). The reduction from a
 proper residual subspace to this case, and the resulting rank of the interpolation matrix, are not
@@ -108,7 +113,7 @@ private theorem prolongation_waldschmidtTranslateSup_le_iInf_waldschmidtCosetIde
           (zeroLocus K p ∩ {v | v none ≠ 0})) S₀ ≤
       ⨅ s : A, p.waldschmidtStabilizerDirections.waldschmidtCosetIdeal
         (Nat.card p.waldschmidtTorusStabilizer) (waldschmidtPoint b s) ↑(∏ j, α j ^ s.val j) := by
-  rw [prolongation_waldschmidtTranslateSup, Ideal.waldschmidtTranslateSup_le_iff]
+  rw [Ideal.prolongation_waldschmidtTranslateSup, Ideal.waldschmidtTranslateSup_le_iff]
   rintro v ⟨hv, hv0⟩
   rw [Ideal.map_le_iff_le_comap]
   -- The derivatives of `Iᵣ` vanish on the cosets `v · γ(s) · G*`; translating by `v` moves them
@@ -195,16 +200,9 @@ theorem mul_waldschmidtMultidegree_le_factorial_mul_coeff_of_waldschmidtTranslat
           (finrank K p.waldschmidtStabilizerDirections +
             if Nat.card p.waldschmidtTorusStabilizer = 0 then 1 else 0) := by
   have := hA.to_subtype
-  -- Transversality: `(e₀, 1)` is not tangent to the stabilizer.
-  have hUN : Pi.single 0 1 ∉ p.waldschmidtStabilizerDirections ∨
-      Nat.card p.waldschmidtTorusStabilizer ≠ 0 := by
-    by_contra! h
-    obtain ⟨Q, hQ, hDQ⟩ := hD
-    exact hDQ (Derivation.mem_logarithmic_iff.mp
-      (waldschmidtDerivation_mem_logarithmic_iff.mpr h) Q hQ)
   have h := add_one_mul_ncard_mul_waldschmidtMultidegree_le_factorial_mul_coeff_of_prolongation_le
     (u := fun s : A ↦ waldschmidtPoint b s) (a := fun s : A ↦ ↑(∏ j, α j ^ s.val j))
-    (fun s ↦ Units.ne_zero _) hUN
+    (fun s ↦ Units.ne_zero _) (single_notMem_waldschmidtStabilizerDirections_or_natCard_ne_zero hD)
     (prolongation_le_iInf_waldschmidtCosetIdeal_of_forall_X_none_pow_mul_mem α b F r S₀ p hnext
       hL) hT hdeg
   rwa [ncard_range_waldschmidtCosetIdeal_waldschmidtPoint] at h
@@ -388,41 +386,19 @@ theorem eq_zero_of_mem_zeroLocus_waldschmidtDifferentialTranslateIdeal (b : Fin 
     have := hS s₀ hs₀ 0
     have := abs_nonneg (s₀ 0)
     omega
-  -- A component `p` of largest dimension of some `Iᵣ` lying in `Z(I_{r+1})`.
+  -- A component `p` of largest dimension of some `Iᵣ` lying in `Z(I_{r+1})`, and a zero of `p` in
+  -- the torus.
   obtain ⟨r, -, p, hp, hY, hnext, hmax⟩ :=
     exists_isPrime_waldschmidtDifferentialTranslateIdeal_le α b F (S - S) S₀ hx hx0
-  by_cases hD : ∃ Q ∈ p, waldschmidtDerivation Q ∉ p
-  · exact (add_one_mul_ncard_mul_waldschmidtMultidegree_le_of_forall_ringKrullDim_quotient_le
-      α b F r S₀ p hfin hY hD hnext hmax hT₀.ne' hT₁.ne' hF).not_gt
-      (waldschmidtMultidegree_top_lt_add_one_mul_ncard_mul_waldschmidtMultidegree b α hα hS hT₁
-        hS₀ hcard hb hV _ _)
-  -- The invariant direction is tangent to `p`: its stabilizer is `U × 𝔾ₘ` with `e₀ ∈ U`.
-  simp only [not_exists, not_and, not_not] at hD
-  obtain ⟨he₀, hN⟩ := waldschmidtDerivation_mem_logarithmic_iff.mp
-    (Derivation.mem_logarithmic_iff.mpr hD)
-  have hle := ncard_mul_waldschmidtMultidegree_le_of_forall_ringKrullDim_quotient_le α b F r S₀ p
-    hfin hY hnext hmax hT₀.ne' hT₁.ne' hF
-  rw [hN] at hle
-  simp only [pow_zero, ncard_image_prodMk_const] at hle
-  by_cases hU : p.waldschmidtStabilizerDirections = ⊤
-  · -- For `U = Kᵐ` the ideal `p` lies in the coset ideal of `G` through a zero of `p` in the
-    -- torus, which is zero, so `p = 0`, while `F ∈ p`.
-    obtain ⟨y, hy, hy0⟩ : ∃ y ∈ zeroLocus K p, y none ≠ 0 := by
-      by_contra! h
-      exact hp.ne_top ((Ideal.eq_top_iff_one _).mpr (mem_of_forall_aeval_eq_zero_of_notMem
-        (K := K) hY fun y hy hy0 ↦ absurd (h y hy) (by simpa using hy0)))
-    have hp0 := p.le_waldschmidtCosetIdeal_stabilizer hy hy0
-    rw [hU, hN, Submodule.waldschmidtCosetIdeal_top_zero, le_bot_iff] at hp0
-    have h0 : (0 : Fin (n + 1) → ℤ) ∈ (r + 1) • (S - S) :=
-      Set.nsmul_subset_nsmul_right (by simpa using Set.sub_mem_sub hs₀ hs₀) (Nat.zero_le _)
-        (by rw [zero_nsmul]; exact Set.mem_zero.mpr rfl)
-    have hFp := hnext (waldschmidtTranslate_iterate_mem_waldschmidtDifferentialTranslateIdeal α b
-      F h0 (Nat.zero_le _))
-    rw [hp0, Function.iterate_zero_apply, waldschmidtTranslate_zero, AlgHom.id_apply,
-      Ideal.mem_bot] at hFp
-    exact hF0 hFp
-  · exact hle.not_gt (waldschmidtMultidegree_top_lt_ncard_mul_waldschmidtMultidegree b hSfin
-      (by simpa using hT₀) (by simpa using hT₁) (by simpa using hV) he₀ hU)
+  obtain ⟨y, hy, hy0⟩ : ∃ y ∈ zeroLocus K p, y none ≠ 0 := by
+    by_contra! h
+    exact hp.ne_top ((Ideal.eq_top_iff_one _).mpr (mem_of_forall_aeval_eq_zero_of_notMem
+      (K := K) hY fun y hy hy0 ↦ absurd (h y hy) (by simpa using hy0)))
+  exact false_of_ncard_mul_waldschmidtMultidegree_le b α hα hS hT₁ hS₀ hcard hb hV hF0 r hnext hy
+    hy0 (fun hD ↦ add_one_mul_ncard_mul_waldschmidtMultidegree_le_of_forall_ringKrullDim_quotient_le
+      α b F r S₀ p hfin hY hD hnext hmax hT₀.ne' hT₁.ne' hF)
+    (ncard_mul_waldschmidtMultidegree_le_of_forall_ringKrullDim_quotient_le α b F r S₀ p hfin hY
+      hnext hmax hT₀.ne' hT₁.ne' hF)
 
 /-- **The zero estimate of the rank argument when the residual subspace is everything** (W00,
 Theorem 8.1, in §9.2.3, Proposition 9.16). Let `K` be algebraically closed of characteristic zero,

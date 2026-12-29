@@ -270,13 +270,18 @@ theorem waldschmidtCosetIdeal_le_comap_waldschmidtGroupTranslate (u' : Fin (n + 
       (U.waldschmidtCosetIdeal N u a).comap (waldschmidtGroupTranslate u' a') := by
   refine waldschmidtCosetIdeal_le_iff.mpr ⟨fun L hL ↦ ?_, ?_⟩
   · -- the image of `L(z) - L(u + u')` is `L(z) - L(u)`
-    rw [Ideal.mem_comap, RingHom.coe_coe, map_sub,
-      AffineMap.waldschmidtGroupTranslate_rename_toMvPolynomial, algHom_C, algebraMap_eq,
-      LinearMap.toAffineMap_linear, map_add, C_add, add_sub_add_right_eq_sub]
+    have h : waldschmidtGroupTranslate u' a'
+        (rename some L.toAffineMap.toMvPolynomial - C (L (u + u'))) =
+        rename some L.toAffineMap.toMvPolynomial - C (L u) := by
+      simp [map_add]
+    rw [Ideal.mem_comap, RingHom.coe_coe, h]
     exact rename_toMvPolynomial_sub_C_mem_waldschmidtCosetIdeal hL
   · -- the image of `Y^N - (a' a)^N` is `a'^N (Y^N - a^N)`
-    rw [Ideal.mem_comap, RingHom.coe_coe, map_sub, map_pow, waldschmidtGroupTranslate_X_none,
-      algHom_C, algebraMap_eq, mul_pow, mul_pow, C_mul, ← C_pow, ← mul_sub]
+    have h : waldschmidtGroupTranslate u' a' (X none ^ N - C ((a' * a) ^ N)) =
+        C (a' ^ N) * (X none ^ N - C (a ^ N)) := by
+      simp [mul_pow]
+      ring
+    rw [Ideal.mem_comap, RingHom.coe_coe, h]
     exact Ideal.mul_mem_left _ _ X_none_pow_sub_C_mem_waldschmidtCosetIdeal
 
 /-- If `(e₀, 1)` is tangent to `U × 𝔾ₘ`, that is `e₀ ∈ U`, the invariant direction maps the

@@ -276,15 +276,9 @@ theorem mul_waldschmidtMultidegree_le_factorial_mul_coeff_waldschmidtDifferentia
           (finrank K p.waldschmidtStabilizerDirections +
             if Nat.card p.waldschmidtTorusStabilizer = 0 then 1 else 0) := by
   have := hA.to_subtype
-  -- Transversality: `(e₀, 1)` is not tangent to the stabilizer.
-  have hUN : Pi.single 0 1 ∉ p.waldschmidtStabilizerDirections ∨
-      Nat.card p.waldschmidtTorusStabilizer ≠ 0 := by
-    by_contra! h
-    obtain ⟨Q, hQ, hDQ⟩ := hD
-    exact hDQ (Derivation.mem_logarithmic_iff.mp
-      (waldschmidtDerivation_mem_logarithmic_iff.mpr h) Q hQ)
   have h := add_one_mul_ncard_mul_waldschmidtMultidegree_le_factorial_mul_coeff_of_prolongation_le
-    (fun s : A ↦ mul_ne_zero (Units.ne_zero _) ha) hUN
+    (fun s : A ↦ mul_ne_zero (Units.ne_zero _) ha)
+    (single_notMem_waldschmidtStabilizerDirections_or_natCard_ne_zero hD)
     (prolongation_waldschmidtDifferentialTranslateIdeal_nsmul_le_iInf_waldschmidtCosetIdeal
       α b F A r S₀ p hnext hx ha) hT hdeg
   rwa [ncard_range_waldschmidtCosetIdeal α b A _ _ _ ha] at h

@@ -239,9 +239,9 @@ theorem add_one_le_length_quotient_of_prolongation_le (D : Derivation R A A) {I 
   simpa only [Nat.sub_zero, Nat.cast_add, Nat.cast_one, D.prolongation_zero,
     Module.length_quotient] using hbound 0 (Nat.zero_le N)
 
-/-- **Removing a factor that is invertible modulo an ideal.** Let the ideal `P` be saturated with
-respect to `y`: `y * g ∈ P` implies `g ∈ P`. If the first `N + 1` iterates of `D` on `y * f` lie
-in `P`, so do those on `f`. -/
+/-- **Removing a factor that is a non-zero-divisor modulo an ideal.** Let the ideal `P` be
+saturated with respect to `y`: `y * g ∈ P` implies `g ∈ P`. If the first `N + 1` iterates of `D` on
+`y * f` lie in `P`, so do those on `f`. -/
 theorem iterate_mem_of_forall_iterate_mul_mem (D : Derivation R A A) {y : A} {P : Ideal A}
     (hP : ∀ g, y * g ∈ P → g ∈ P) {N : ℕ} {f : A} (h : ∀ k ≤ N, D^[k] (y * f) ∈ P) :
     ∀ k ≤ N, D^[k] f ∈ P := by

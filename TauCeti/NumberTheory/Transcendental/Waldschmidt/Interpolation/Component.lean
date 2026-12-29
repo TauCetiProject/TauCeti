@@ -82,7 +82,7 @@ The lower bound for the saturation of `J` (Wüstholz's bound of `Degree.lean` fo
 `Iᵣ`), which completes the degree comparison of Philippon's Lemma 5.1, is proved in
 `TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.ZeroEstimate`, using the
 prolongations of `J` along the invariant derivation
-(`TauCeti.prolongation_waldschmidtTranslateSup`).
+(`Ideal.prolongation_waldschmidtTranslateSup`).
 
 ## Main definitions
 
@@ -94,6 +94,8 @@ prolongations of `J` along the invariant derivation
 Over a commutative ring, or a field:
 
 * `Ideal.waldschmidtTranslateSup_le_iff`: the universal property of `(τ_v I : v ∈ V)`.
+* `Ideal.prolongation_waldschmidtTranslateSup`: prolonging `(τ_v I : v ∈ V)` along the invariant
+  derivation is translating the prolongation of `I`.
 * `Ideal.waldschmidtTranslateSup_bot`, `Ideal.waldschmidtTranslateSup_empty`: the translates of the
   zero ideal, and the translates by no points, generate the zero ideal.
 * `Ideal.waldschmidtTranslateSup_le_ker_eval_iff`,
@@ -102,11 +104,6 @@ Over a commutative ring, or a field:
   and of the component `p`.
 * `TauCeti.exists_le_multiWeightFiltration_waldschmidtTranslateSup_eq_span`: the ideal of
   translates `(τ_v I(A, N) : v ∈ V)` is generated in bidegree at most `T` when `F` is.
-
-Over a field `K`:
-
-* `TauCeti.prolongation_waldschmidtTranslateSup`: prolonging `(τ_v I : v ∈ V)` along the invariant
-  derivation is translating the prolongation of `I`.
 
 Over an infinite field `K`:
 
@@ -265,24 +262,26 @@ theorem exists_le_multiWeightFiltration_waldschmidtTranslateSup_eq_span
         (Ideal.mem_map_of_mem _ (hI ▸ Ideal.subset_span hQ))
     exact Ideal.span_le.mpr fun _ hx ↦ h hx
 
-end Translates
-
-variable {K : Type*} [Field K]
-
-local notation "𝔸" => MvPolynomial (Option (Fin (n + 1))) K
-
 /-- **Prolongations of the ideal of translates.** The invariant direction `D = ∂/∂z₀ + Y ∂/∂Y`
 commutes with translations, so the `N`-th prolongation of `(τ_v I : v ∈ V)` along `D` is the ideal
 of translates of the `N`-th prolongation of `I`. -/
-theorem prolongation_waldschmidtTranslateSup (I : Ideal 𝔸) (V : Set (Option (Fin (n + 1)) → K))
+theorem _root_.Ideal.prolongation_waldschmidtTranslateSup
+    (I : Ideal (MvPolynomial (Option (Fin (n + 1))) R)) (V : Set (Option (Fin (n + 1)) → R))
     (N : ℕ) :
     waldschmidtDerivation.prolongation (I.waldschmidtTranslateSup V) N =
       (waldschmidtDerivation.prolongation I N).waldschmidtTranslateSup V := by
   simp only [Ideal.waldschmidtTranslateSup_def, Derivation.prolongation_iSup]
   refine iSup_congr fun v ↦ iSup_congr fun _ ↦ ?_
   exact waldschmidtDerivation.prolongation_map waldschmidtDerivation
-    (waldschmidtGroupTranslate (fun j ↦ v (some j)) (v none) : 𝔸 →+* 𝔸)
+    (waldschmidtGroupTranslate (fun j ↦ v (some j)) (v none) :
+      MvPolynomial (Option (Fin (n + 1))) R →+* MvPolynomial (Option (Fin (n + 1))) R)
     (fun F ↦ (waldschmidtDerivation_waldschmidtGroupTranslate _ _ F).symm) I N
+
+end Translates
+
+variable {K : Type*} [Field K]
+
+local notation "𝔸" => MvPolynomial (Option (Fin (n + 1))) K
 
 /-- **The zero locus of the ideal of translates.** A point `g` lies in the zero locus of
 `(τ_v I : v ∈ V)` exactly when the product `g · v = (g_z + v_z, v_Y g_Y)` lies in the zero locus of
