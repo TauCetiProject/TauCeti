@@ -75,6 +75,21 @@ namespace Bimod
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
 
+variable {A B : Mon C}
+
+/-- A bimodule morphism is determined by its carrier map. -/
+instance forgetFaithful : (forget A (B := B)).Faithful where
+  map_injective h := hom_ext _ _ h
+
+/-- A carrier isomorphism of bimodule morphisms is an isomorphism of bimodules. -/
+instance forgetReflectsIsomorphisms : (forget A (B := B)).ReflectsIsomorphisms where
+  reflects f hf := by
+    let i := asIso ((forget A).map f)
+    let j := isoOfIso i f.left_act_hom f.right_act_hom
+    have hj : j.hom = f := hom_ext _ _ rfl
+    rw [← hj]
+    infer_instance
+
 section UniversalProperty
 
 variable {R S T : Mon C}
