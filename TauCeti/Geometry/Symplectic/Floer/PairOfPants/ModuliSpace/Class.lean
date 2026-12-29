@@ -41,7 +41,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `IsFloerPairOfPants.productClass_eq_productClass`: the comparison with
   `TauCeti.Floer.productClass`.
 * `IsFloerPairOfPants.productClass_update_zero`, `IsFloerPairOfPants.productClass_update_one` and
-  `IsFloerPairOfPants.productClass_update_inf`: the recapping laws.
+  `IsFloerPairOfPants.productClass_update_inf`: the recapping laws at one end.
+* `IsFloerPairOfPants.productClass_vadd`: the recapping law at all ends together.
 
 ## References
 
@@ -220,5 +221,17 @@ theorem IsFloerPairOfPants.productClass_update_inf
     (κ : ∀ q, OrbitCapClass a c (x q)) (B : SphericalPeriodGroup a c) :
     hu.productClass (Function.update κ .inf (B +ᵥ κ .inf)) = hu.productClass κ + B := by
   simp [productClass_eq_productClass, add_comm]
+
+/-- **The recapping law.** Recapping the orbits by classes `B_q` of the period group changes the
+class of a Floer pair of pants by `B_∞ - B_0 - B_1`. -/
+@[simp]
+theorem IsFloerPairOfPants.productClass_vadd
+    (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u)
+    (κ : ∀ q, OrbitCapClass a c (x q)) (B : Puncture → SphericalPeriodGroup a c) :
+    hu.productClass (fun q ↦ B q +ᵥ κ q) = hu.productClass κ - B .zero - B .one + B .inf := by
+  rw [productClass_eq_productClass, productClass_eq_productClass, Floer.productClass_vadd_out,
+    Floer.productClass_vadd_fst (OrbitCapClass.pantsGlue_vadd_left _ _ _),
+    Floer.productClass_vadd_snd (OrbitCapClass.pantsGlue_vadd_right _ _ _)]
+  abel
 
 end TauCeti.SmoothTwoForm
