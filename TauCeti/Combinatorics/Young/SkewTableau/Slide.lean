@@ -24,9 +24,9 @@ For example, the slide of the tableau with rows `· 1` and `1 2` into the cell `
 with equal entries in the first column.
 
 An entry that is compared with another has not moved before, so the positions of the hole can be
-read off from `T` itself: they are the cells of `T.slidePath b`, in which each cell `c` is followed
-by `T.slideNext c`. In the slid tableau, a cell of the path other than the last one carries the
-entry of the next cell of the path, and every cell off the path keeps its entry.
+read off from `T` itself: they are the cells of `T.slidePath b`, in which each cell `c` other than
+the last one is followed by `T.slideNext c`. In the slid tableau, each such cell carries the entry
+of the next cell of the path, and every cell off the path keeps its entry.
 
 ## Main definitions
 
@@ -40,6 +40,8 @@ entry of the next cell of the path, and every cell off the path keeps its entry.
 * `TauCeti.SkewSemistandardYoungTableau.isCorner_slideHole`: the hole stops at a corner of the
   outer diagram.
 * `TauCeti.SkewSemistandardYoungTableau.slide_apply`: the entries of the slid tableau.
+* `TauCeti.SkewSemistandardYoungTableau.bijOn_slide`: the bijection from the cells of the slid
+  tableau to the cells of `T` that sends each cell to the one from which its entry comes.
 * `TauCeti.SkewSemistandardYoungTableau.content_slide`: a slide preserves the content.
 
 ## References
@@ -78,6 +80,12 @@ def slideNext (c : ℕ × ℕ) : ℕ × ℕ :=
   if (c.1 + 1, c.2) ∈ outer ∧ ((c.1, c.2 + 1) ∈ outer → T (c.1 + 1) c.2 ≤ T c.1 (c.2 + 1)) then
     (c.1 + 1, c.2)
   else if (c.1, c.2 + 1) ∈ outer then (c.1, c.2 + 1) else c
+
+/-- Unfolds `TauCeti.SkewSemistandardYoungTableau.slideNext`. -/
+theorem slideNext_def (c : ℕ × ℕ) : T.slideNext c =
+    if (c.1 + 1, c.2) ∈ outer ∧ ((c.1, c.2 + 1) ∈ outer → T (c.1 + 1) c.2 ≤ T c.1 (c.2 + 1)) then
+      (c.1 + 1, c.2)
+    else if (c.1, c.2 + 1) ∈ outer then (c.1, c.2 + 1) else c := (rfl)
 
 /-- The hole moves down exactly when the cell below it lies in `outer` and its entry is at most the
 entry to the right of the hole, if there is one. -/
@@ -163,7 +171,14 @@ theorem slidePath_ne_nil (c : ℕ × ℕ) : T.slidePath c ≠ [] := by
   rw [slidePath]
   split_ifs <;> simp
 
-/-- The path starts at the first position of the hole. -/
+/-- The path starts at the initial position of the hole. -/
+@[simp]
+theorem head_slidePath (c : ℕ × ℕ) : (T.slidePath c).head (T.slidePath_ne_nil c) = c := by
+  by_cases h : T.slideNext c = c
+  · simp [T.slidePath_of_slideNext_eq h]
+  · simp [T.slidePath_of_slideNext_ne h]
+
+/-- The path contains the initial position of the hole. -/
 @[simp]
 theorem mem_slidePath_self (c : ℕ × ℕ) : c ∈ T.slidePath c := by
   rw [slidePath]
@@ -172,6 +187,7 @@ theorem mem_slidePath_self (c : ℕ × ℕ) : c ∈ T.slidePath c := by
 variable {T}
 
 /-- The path runs weakly down and to the right of its first cell. -/
+@[grind →]
 theorem le_of_mem_slidePath (h : d ∈ T.slidePath c) : c ≤ d := by
   induction c using T.slidePath_induction with
   | stop c hc => simp_all [slidePath_of_slideNext_eq]
@@ -197,7 +213,30 @@ theorem slideNext_mem_slidePath (h : d ∈ T.slidePath c) : T.slideNext d ∈ T.
     · exact .inr (T.mem_slidePath_self _)
     · exact .inr (ih h)
 
+/-- The hole comes to each cell of the path other than the first one by a move from another cell of
+the path. -/
+theorem eq_or_exists_slideNext_eq_of_mem_slidePath (h : d ∈ T.slidePath c) :
+    d = c ∨ ∃ e ∈ T.slidePath c, T.slideNext e ≠ e ∧ T.slideNext e = d := by
+  induction c using T.slidePath_induction with
+  | stop c hc => simp_all [slidePath_of_slideNext_eq]
+  | move c hc ih =>
+    rw [T.slidePath_of_slideNext_ne hc] at h ⊢
+    refine (List.mem_cons.mp h).imp_right fun h => ?_
+    rcases ih h with rfl | ⟨e, he, hne, hed⟩
+    · exact ⟨c, List.mem_cons_self, hc, rfl⟩
+    · exact ⟨e, List.mem_cons_of_mem _ he, hne, hed⟩
+
 variable (T)
+
+/-- Each cell of the path other than the last one is followed by the cell to which the hole moves
+from there. -/
+theorem isChain_slidePath (c : ℕ × ℕ) :
+    (T.slidePath c).IsChain fun d e => T.slideNext d = e := by
+  induction c using T.slidePath_induction with
+  | stop c hc => simp [T.slidePath_of_slideNext_eq hc]
+  | move c hc ih =>
+    rw [T.slidePath_of_slideNext_ne hc]
+    exact ih.cons_of_ne_nil (T.slidePath_ne_nil _) (T.head_slidePath _).symm
 
 /-- The hole passes through the cells of the path in strictly increasing order. -/
 theorem pairwise_lt_slidePath (c : ℕ × ℕ) : (T.slidePath c).Pairwise (· < ·) := by
@@ -400,6 +439,7 @@ variable (T) in
 /-- **The entries of the slid tableau.** The last position of the hole is vacated, the other cells
 of the path of the hole carry the entry of the next cell of the path, and the cells off the path
 keep their entry. -/
+@[grind =]
 theorem slide_apply (hb : inner.IsCorner b) (i j : ℕ) :
     T.slide hb i j = if (i, j) = T.slideHole b then 0
       else if (i, j) ∈ T.slidePath b then T (T.slideNext (i, j)).1 (T.slideNext (i, j)).2
@@ -441,7 +481,7 @@ private theorem ne_slideHole_of_mem_sdiff
 variable (T) in
 /-- Sending each cell of the slid tableau to the cell from which its entry comes is a bijection onto
 the cells of the tableau. -/
-private theorem bijOn_slide (hb : inner.IsCorner b) :
+theorem bijOn_slide (hb : inner.IsCorner b) :
     Set.BijOn (fun c => if c ∈ T.slidePath b then T.slideNext c else c)
       ((outer.erase (T.slideHole b)).cells \ (inner.erase b).cells : Finset (ℕ × ℕ))
       (outer.cells \ inner.cells : Finset (ℕ × ℕ)) := by
