@@ -467,7 +467,7 @@ private theorem hyperplane_or_pair_ne_top
     obtain ⟨φ₁, hφ₁, rfl⟩ := Finset.mem_image.mp (Finset.mem_product.mp h12).left
     obtain ⟨φ₂, hφ₂, rfl⟩ := Finset.mem_image.mp (Finset.mem_product.mp h12).right
     exact Module.Dual.span_sup_inf_ker_ne_top
-      (hΦ_ne_zero φ₁ (heq_sub hφ₁)) (hΦ_ne_zero φ₂ (heq_sub hφ₂)) hne
+      (hΦ_ne_zero φ₁ (heq_sub hφ₁)) (hΦ_ne_zero φ₂ (heq_sub hφ₂)) hne p₁
 
 /-- Perturb `g • p₁` into a point `q₁ ∈ g • C` whose segment to `p₁` meets at most one
 coordinate-equality hyperplane at a time. -/
