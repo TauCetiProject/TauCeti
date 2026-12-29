@@ -90,8 +90,8 @@ theorem mem_range_pullback_projModelBaseChange_iff_fixed {F K : Type u} [Field F
   -- `W⁄K` is by definition the curve `W.map (algebraMap F K)` on which base change is defined.
   have H : IsPullback (W.projModelBaseChange (algebraMap F K)) (W⁄K).projModelOver W.projModelOver
       (Spec.algebraMap F K) := W.isPullback_projModelBaseChange (algebraMap F K)
-  exact mem_range_pullback_iff_of_isPullback_of_section (Y' := (W⁄K).projModel) W.projModelOver K
-    W.projModelZero W.projModelZero_projModelOver H
+  exact LineBundleClass.mem_range_pullback_iff_of_isPullback_of_section (Y' := (W⁄K).projModel)
+    W.projModelOver K W.projModelZero W.projModelZero_projModelOver H
     (fun σ ↦ W.projModelHomOfAlgHom_projModelBaseChange σ.toAlgHom)
     (fun σ ↦ by rw [projModelHomOfAlgHom_projModelOver, AlgEquiv.toAlgHom_toRingHom])
 

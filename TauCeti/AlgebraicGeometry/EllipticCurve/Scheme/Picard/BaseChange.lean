@@ -183,8 +183,10 @@ theorem pullback_projModelHomOfAlgHom_pullback_projModelBaseChange {F R R' : Typ
     (σ : R →ₐ[F] R') (a : LineBundleClass W.projModel) :
     LineBundleClass.pullback (W.projModelHomOfAlgHom σ)
         (LineBundleClass.pullback (W.projModelBaseChange (algebraMap F R)) a) =
-      LineBundleClass.pullback (W.projModelBaseChange (algebraMap F R')) a :=
-  -- `W⁄R` is by definition the curve `W.map (algebraMap F R)` on which base change is defined.
+      LineBundleClass.pullback (X := (W⁄R').projModel)
+        (W.projModelBaseChange (algebraMap F R')) a :=
+  -- `W⁄R` is by definition the curve `W.map (algebraMap F R)` on which base change is defined. The
+  -- right side names the scheme as `(W⁄R').projModel`, so that `simp` can apply the lemma again.
   (LineBundleClass.pullback_comp _ _ a).trans
     (congrArg (LineBundleClass.pullback · a) (W.projModelHomOfAlgHom_projModelBaseChange σ))
 

@@ -18,10 +18,10 @@ Let `E` be the elliptic curve `y² = x³ - x` over a field `F` of characteristic
 
 Let `K / F` be an extension of fields. The line bundle `𝒪(T₀ - O)` on `E_K` descends to exactly one
 line bundle on `E`, the line bundle `𝒪(T₀ - O)` of the same point
-(`TauCeti.CurveX3SubX.pullback_projModelBaseChange_eq_pointZero_iff`). For `ℂ / ℝ`, the
+(`TauCeti.CurveX3SubX.pullback_projModelBaseChange_eq_pointAddEquivPicZero_iff`). For `ℂ / ℝ`, the
 complexification of the real line bundle `𝒪(T₀ - O)` is fixed by complex conjugation and still has
-order two (`TauCeti.CurveX3SubX.pullback_conj_pullback_pointZero`,
-`TauCeti.CurveX3SubX.addOrderOf_pullback_pointZero`).
+order two (`TauCeti.CurveX3SubX.pullback_conj_pullback_pointAddEquivPicZero_pointZero`,
+`TauCeti.CurveX3SubX.addOrderOf_pullback_pointAddEquivPicZero_pointZero`).
 
 ## References
 
@@ -48,7 +48,7 @@ section Extension
 variable {K : Type u} [Field K] [Algebra F K]
 
 /-- The line bundle `𝒪(T₀ - O)` still has order two after an extension of the base field. -/
-theorem addOrderOf_pullback_pointZero :
+theorem addOrderOf_pullback_pointAddEquivPicZero_pointZero :
     addOrderOf (Additive.ofMul (LineBundleClass.pullback
       ((curve F).projModelBaseChange (algebraMap F K))
       ((curve F).pointAddEquivPicZero (pointZero F) :
@@ -61,7 +61,7 @@ theorem addOrderOf_pullback_pointZero :
 /-- **The line bundle `𝒪(T₀ - O)` over `K` descends to the same point over `F`.** A line-bundle
 class on `y² = x³ - x` over `F` becomes the class of `𝒪(T₀ - O)` over `K` exactly when it is the
 class of `𝒪(T₀ - O)` over `F`. -/
-theorem pullback_projModelBaseChange_eq_pointZero_iff [DecidableEq K]
+theorem pullback_projModelBaseChange_eq_pointAddEquivPicZero_iff [DecidableEq K]
     (h : ((curve F).map (algebraMap F K)).toAffine.Nonsingular 0 0)
     {a : LineBundleClass (curve F).projModel} :
     Additive.ofMul (LineBundleClass.pullback ((curve F).projModelBaseChange (algebraMap F K)) a) =
@@ -81,7 +81,7 @@ theorem pullback_projModelBaseChange_eq_pointZero_iff [DecidableEq K]
 end Extension
 
 /-- **The complexification of the real line bundle `𝒪(T₀ - O)` is fixed by complex conjugation.** -/
-theorem pullback_conj_pullback_pointZero :
+theorem pullback_conj_pullback_pointAddEquivPicZero_pointZero :
     LineBundleClass.pullback ((curve ℝ).projModelHomOfAlgHom Complex.conjAe.toAlgHom)
       (LineBundleClass.pullback ((curve ℝ).projModelBaseChange (algebraMap ℝ ℂ))
         ((curve ℝ).pointAddEquivPicZero (pointZero ℝ) :

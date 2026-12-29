@@ -24,7 +24,7 @@ class on `Y_K` is Galois-invariant exactly when it is the pullback of a class on
 (`TauCeti.AlgebraicGeometry.mem_lineBundleClassGaloisInvariants_iff_of_section`). Indeed both sides
 are the `k`-points `Pic_{Y/k}(k)` of the relative Picard sheaf. For any other model of `Y_K`, with
 its morphisms over `Y` lying over the automorphisms of `K`, the same criterion is
-`TauCeti.AlgebraicGeometry.mem_range_pullback_iff_of_isPullback_of_section`.
+`TauCeti.AlgebraicGeometry.LineBundleClass.mem_range_pullback_iff_of_isPullback_of_section`.
 
 The rational point cannot be dropped. Let `Y` be a smooth proper geometrically connected curve of
 genus zero over `k` and `K` a separable closure. Then every Galois-invariant class on `Y_K` comes
@@ -110,8 +110,8 @@ include hs in
 `σ ∈ Gal(K/k)` let `φ σ : Y' ⟶ Y'` be the morphism over `Y` lying over `Spec σ`. If `Y` has a
 `k`-rational point, then a line-bundle class on `Y'` is the pullback of a class on `Y` exactly when
 every `φ σ` fixes it. -/
-theorem mem_range_pullback_iff_of_isPullback_of_section {Y' : Scheme.{u}} {g : Y' ⟶ Y}
-    {q : Y' ⟶ Spec (.of K)} (H : IsPullback g q p (Spec.algebraMap k K))
+theorem LineBundleClass.mem_range_pullback_iff_of_isPullback_of_section {Y' : Scheme.{u}}
+    {g : Y' ⟶ Y} {q : Y' ⟶ Spec (.of K)} (H : IsPullback g q p (Spec.algebraMap k K))
     {φ : (K ≃ₐ[k] K) → (Y' ⟶ Y')} (hφ : ∀ σ, φ σ ≫ g = g)
     (hφ' : ∀ σ : K ≃ₐ[k] K, φ σ ≫ q = q ≫ Spec.map (CommRingCat.ofHom (σ : K →+* K)))
     {c : LineBundleClass Y'} :
@@ -119,19 +119,19 @@ theorem mem_range_pullback_iff_of_isPullback_of_section {Y' : Scheme.{u}} {g : Y
   have H' : IsPullback q g (Spec.algebraMap k K ≫ 𝟙 _) p := by
     simpa only [Category.comp_id] using H.flip
   let e := H'.isoPullback
-  have he₁ : e.hom ≫ pullback.fst _ _ = q := H'.isoPullback_hom_fst
-  have he₂ : e.hom ≫ pullback.snd _ _ = g := H'.isoPullback_hom_snd
+  have he₁ : e.hom ≫ Limits.pullback.fst _ _ = q := H'.isoPullback_hom_fst
+  have he₂ : e.hom ≫ Limits.pullback.snd _ _ = g := H'.isoPullback_hom_snd
   -- Under `e`, the morphism `φ σ` is the action of `σ` on `Spec K ×_k Y`.
   have hact (σ : K ≃ₐ[k] K) :
       φ σ ≫ e.hom = e.hom ≫ ((Over.pullback p).map (Scheme.specComapOverHom (𝟙 _) σ)).left := by
-    refine pullback.hom_ext ?_ ?_
+    refine Limits.pullback.hom_ext ?_ ?_
     · simp [he₁, reassoc_of% he₁, hφ', TauCeti.AffineInvariantQuotient.specComap_algEquiv]
     · simp [he₂, hφ]
   obtain ⟨b, rfl⟩ := (LineBundleClass.pullbackEquiv e).surjective c
   have hinj : Function.Injective (LineBundleClass.pullback e.hom) := fun a b h ↦
     (LineBundleClass.pullbackEquiv e).injective (by simpa using h)
   have hg (a : LineBundleClass Y) : LineBundleClass.pullback g a =
-      LineBundleClass.pullback e.hom (LineBundleClass.pullback (pullback.snd _ p) a) := by
+      LineBundleClass.pullback e.hom (LineBundleClass.pullback (Limits.pullback.snd _ p) a) := by
     rw [LineBundleClass.pullback_comp, he₂]
   simp only [LineBundleClass.pullbackEquiv_apply, Set.mem_range, hg, hinj.eq_iff]
   rw [← Set.mem_range, ← mem_lineBundleClassGaloisInvariants_iff_of_section p K s hs,
