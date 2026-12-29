@@ -14,6 +14,7 @@ import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Series
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Transforms
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # Integrals of the generalized exponential integral
@@ -23,9 +24,9 @@ formula over `(0, ∞)` comes with the integrability of its integrand, so that n
 the value `0` which Lean assigns to a divergent integral.
 
 The Laplace–Mellin transform DLMF 8.19.25 is that of `Γ(1 − p, ·)`, since
-`E_p(t) = t^{p−1} Γ(1 − p, t)`. DLMF states it without the condition `Re b > 0`, which is necessary
-for `Re p > 1`: there `E_p(t) → 1/(p − 1) ≠ 0` as `t → 0+`, so that the integrand has size
-`t^{Re b − 1}` near `0`.
+`E_p(t) = t^{p−1} Γ(1 − p, t)`. Its condition `Re b > 0`, which DLMF includes since version 1.2.9,
+is necessary for `Re p > 1`: there `E_p(t) → 1/(p − 1) ≠ 0` as `t → 0+`, so that the integrand has
+size `t^{Re b − 1}` near `0`.
 
 The other formulas integrate a derivative. For `Re p > 0` and `Re a > −1`, from
 `E_{p+1}′ = −E_p` and `E_{p+1}(0+) = 1/p`,
@@ -95,13 +96,13 @@ theorem integrableOn_expIntegralE_add_ofReal (p : ℂ) (hz : z ∈ slitPlane) :
 taken along the horizontal ray `z + t`, `t > 0`. -/
 theorem integral_expIntegralE_sub_one_add_ofReal (p : ℂ) (hz : z ∈ slitPlane) :
     ∫ t in Ioi (0 : ℝ), expIntegralE (p - 1) (z + t) = expIntegralE p z := by
-  have hlim : Tendsto (fun t : ℝ ↦ expIntegralE p (z + t)) atTop (𝓝 0) :=
-    (isBigO_expIntegralE_add_ofReal p z).trans_tendsto <|
-      Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atTop_of_neg (by norm_num))
-  have h := integral_Ioi_of_hasDerivAt_of_tendsto'
-    (fun t ht ↦ hasDerivAt_expIntegralE_add_ofReal p (add_ofReal_mem_slitPlane hz ht))
-    (integrableOn_expIntegralE_add_ofReal (p - 1) hz).neg hlim
-  rw [integral_neg, ofReal_zero, add_zero, zero_sub] at h
+  have hderiv (t : ℝ) (ht : 0 ≤ t) := hasDerivAt_expIntegralE_add_ofReal p
+    (add_ofReal_mem_slitPlane hz ht)
+  have h := integral_Ioi_of_hasDerivAt_of_integrableOn
+    (hderiv 0 le_rfl).continuousAt.continuousWithinAt (fun t ht ↦ hderiv t (le_of_lt ht))
+    (integrableOn_expIntegralE_add_ofReal (p - 1) hz).neg
+    (integrableOn_expIntegralE_add_ofReal p hz)
+  rw [integral_neg, ofReal_zero, add_zero] at h
   exact neg_injective h
 
 /-! ### The Laplace–Mellin transform -/
@@ -124,7 +125,7 @@ theorem integrableOn_cpow_mul_exp_neg_mul_mul_expIntegralE (ha : -1 < a.re) (hb 
     integrableOn_cpow_mul_exp_neg_mul_mul_upperIncompleteGamma_Ioi ha
       (by rw [sub_re, one_re]; linarith) (by rwa [show p + b - 1 + (1 - p) = b by ring])
 
-/-- **The Laplace–Mellin transform of `E_p`** on the half-plane `Re a > −1`: for `Re a > −1`,
+/-- **DLMF 8.19.25**, the Laplace–Mellin transform of `E_p`: for `Re a > −1`,
 `Re b > 0` and `Re (p + b) > 1`,
 `∫₀^∞ t^{b−1} e^{−at} E_p(t) dt = Γ(b) (1 + a)^{−b} / (p + b − 1) F(1, b; p + b; a/(1 + a))`,
 where `F` is the principal branch `Complex.gaussHypergeometric` on the cut plane. For
@@ -142,11 +143,11 @@ theorem integral_cpow_mul_exp_neg_mul_mul_expIntegralE (ha : -1 < a.re) (hb : 0 
       (by rw [sub_re, one_re]; linarith) (by rwa [hab]), hab, add_sub_cancel, cpow_neg,
     mul_comm (p + b - 1), ← div_div, ← div_eq_mul_inv]
 
-/-- **DLMF 8.19.25**: for `Re a > −1/2`, `Re b > 0` and `Re (p + b) > 1`,
+/-- **DLMF 8.19.25** with the Gauss series: for `Re a > −1/2`, `Re b > 0` and `Re (p + b) > 1`,
 `∫₀^∞ t^{b−1} e^{−at} E_p(t) dt = Γ(b) (1 + a)^{−b} / (p + b − 1) F(1, b; p + b; a/(1 + a))`.
-Here `a/(1 + a)` lies in the open unit disk, which is equivalent to `Re a > −1/2`. The condition
-`Re b > 0` is missing in DLMF; it is necessary for `Re p > 1`, by
-`TauCeti.integrableOn_cpow_mul_exp_neg_mul_mul_expIntegralE_iff`. -/
+DLMF states it for `Re a > −1`, as in `TauCeti.integral_cpow_mul_exp_neg_mul_mul_expIntegralE`; the
+stronger condition `Re a > −1/2` is equivalent to `a/(1 + a)` lying in the open unit disk, where the
+series converges. -/
 theorem integral_cpow_mul_exp_neg_mul_mul_expIntegralE_eq_ordinaryHypergeometric
     (ha : -(1 / 2) < a.re) (hb : 0 < b.re) (hpb : 1 < (p + b).re) :
     ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (b - 1) * cexp (-(a * t)) * expIntegralE p t =
@@ -166,8 +167,9 @@ private theorem tendsto_expIntegralE_ofReal_nhdsGT_zero (hp : 1 < p.re) :
     exact ofReal_mem_slitPlane.2 ht
 
 /-- For `Re p > 1` and `Re a > −1`, the integral `∫₀^∞ t^{b−1} e^{−at} E_p(t) dt` of DLMF 8.19.25
-converges absolutely if and only if `Re b > 0`. In particular it diverges at `p = 3`, `b = −1/2`,
-`a = 0`, although these satisfy the conditions `Re a > −1/2` and `Re (p + b) > 1` stated in DLMF. -/
+converges absolutely if and only if `Re b > 0`. In particular it does not at `p = 3`, `b = −1/2`,
+`a = 0`, which satisfy the other two conditions `Re a > −1` and `Re (p + b) > 1` of DLMF 8.19.25 but
+not `Re b > 0`. -/
 theorem integrableOn_cpow_mul_exp_neg_mul_mul_expIntegralE_iff (hp : 1 < p.re) (ha : -1 < a.re) :
     IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (b - 1) * cexp (-(a * t)) * expIntegralE p t) (Ioi 0) ↔
       0 < b.re := by
@@ -313,28 +315,6 @@ theorem integrableOn_expIntegralE_mul_expIntegralE (hp : 0 < p.re) (hq : 0 < q.r
     (integrableOn_expIntegralE hq).aestronglyMeasurable) ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht using h t ht
 
-/-- `t E_p(t) E_q(t)` tends to `0` as `t → 0+` and as `t → +∞`, for `Re p > 0`, `Re q > 0` and
-`Re (p + q) > 1`. -/
-private theorem tendsto_mul_expIntegralE_mul_expIntegralE (hp : 0 < p.re) (hq : 0 < q.re)
-    (hpq : 1 < (p + q).re) :
-    Tendsto (fun t : ℝ ↦ t * expIntegralE p t * expIntegralE q t) (𝓝[>] 0) (𝓝 0) ∧
-      Tendsto (fun t : ℝ ↦ t * expIntegralE p t * expIntegralE q t) atTop (𝓝 0) := by
-  obtain ⟨C, c, hc, h⟩ := exists_norm_expIntegralE_mul_expIntegralE_le hp hq hpq
-  have hc1 : 0 < 1 - c := sub_pos.2 hc
-  have hbd (t : ℝ) (ht : 0 < t) :
-      ‖t * expIntegralE p t * expIntegralE q t‖ ≤ C * (t ^ (1 - c) * Real.exp (-1 * t)) := by
-    rw [mul_assoc, norm_mul, norm_real, Real.norm_of_nonneg ht.le, sub_eq_add_neg,
-      Real.rpow_add ht, Real.rpow_one, neg_one_mul]
-    exact (mul_le_mul_of_nonneg_left (h t ht) ht.le).trans_eq (by ring)
-  constructor
-  · refine squeeze_zero_norm' (by filter_upwards [self_mem_nhdsWithin] with t ht using hbd t ht) ?_
-    have hcont : ContinuousAt (fun t : ℝ ↦ C * (t ^ (1 - c) * Real.exp (-1 * t))) 0 :=
-      ((Real.continuousAt_rpow_const 0 (1 - c) (Or.inr hc1.le)).mul (by fun_prop)).const_mul C
-    simpa [Real.zero_rpow hc1.ne'] using hcont.tendsto.mono_left nhdsWithin_le_nhds
-  · refine squeeze_zero_norm'
-      (by filter_upwards [eventually_gt_atTop 0] with t ht using hbd t ht) ?_
-    simpa using (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero (1 - c) 1 one_pos).const_mul C
-
 /-- **DLMF 8.19.26**: for `Re p > 0`, `Re q > 0` and `Re (p + q) > 1`,
 `∫₀^∞ E_p(t) E_q(t) dt = (L(p) + L(q)) / (p + q − 1)` with `L(p) = ∫₀^∞ e^{−t} E_p(t) dt`. The
 values of `L` in terms of the Gauss function are `TauCeti.integral_exp_neg_mul_expIntegralE`. -/
@@ -345,7 +325,6 @@ theorem integral_expIntegralE_mul_expIntegralE (hp : 0 < p.re) (hq : 0 < q.re)
         ∫ t in Ioi (0 : ℝ), cexp (-t) * expIntegralE q t) / (p + q - 1) := by
   have hpq1 : p + q - 1 ≠ 0 := sub_ne_zero.2 fun h ↦ by simp [h] at hpq
   have hint := integrableOn_expIntegralE_mul_expIntegralE hp hq hpq
-  have hlim := tendsto_mul_expIntegralE_mul_expIntegralE hp hq hpq
   have hL {r : ℂ} (hr : 0 < r.re) :
       IntegrableOn (fun t : ℝ ↦ cexp (-t) * expIntegralE r t) (Ioi 0) := by
     simpa using integrableOn_exp_neg_mul_mul_expIntegralE (a := 1) hr (by simp)
@@ -365,10 +344,13 @@ theorem integral_expIntegralE_mul_expIntegralE (hp : 0 < p.re) (hq : 0 < q.re)
         (p + q - 1) * (expIntegralE p t * expIntegralE q t) -
           (cexp (-t) * expIntegralE p t + cexp (-t) * expIntegralE q t) := by
     linear_combination -expIntegralE p t * hrec q ht
-  have h := integral_Ioi_deriv_mul_eq_sub hu (fun t ht ↦ hasDerivAt_expIntegralE_ofReal q ht)
-    ((integrableOn_congr_fun heq measurableSet_Ioi).2
-      (IntegrableOn.fun_sub (hint.const_mul _) ((hL hp).fun_add (hL hq))))
-    hlim.1 hlim.2
+  have hint' := (integrableOn_congr_fun heq measurableSet_Ioi).2
+    (IntegrableOn.fun_sub (hint.const_mul _) ((hL hp).fun_add (hL hq)))
+  have hv (t : ℝ) (ht : t ∈ Ioi (0 : ℝ)) := hasDerivAt_expIntegralE_ofReal q ht
+  have hlim := hint.tendsto_id_smul_zero_of_hasDerivAt_of_integrableOn hint' fun t ht ↦ by
+    simpa only [real_smul, ← mul_assoc] using (hu t ht).fun_mul (hv t ht)
+  simp only [real_smul, ← mul_assoc] at hlim
+  have h := integral_Ioi_deriv_mul_eq_sub hu hv hint' hlim.1 hlim.2
   rw [setIntegral_congr_fun measurableSet_Ioi heq,
     integral_sub (hint.const_mul _) ((hL hp).fun_add (hL hq)), integral_const_mul,
     integral_add (hL hp) (hL hq)] at h
