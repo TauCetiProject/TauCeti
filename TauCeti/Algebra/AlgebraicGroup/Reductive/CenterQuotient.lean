@@ -50,6 +50,8 @@ dimension.
   is its own center quotient.
 * `TauCeti.reductiveCommHopfAlgProperty.map_centerDefiningIdeal_eq`: the inverse image of the
   center under a quotient homomorphism with central kernel is the center.
+* `TauCeti.reductiveCommHopfAlgProperty.isCentral_kernelHopfIdeal_comp`: a composite of
+  homomorphisms with central kernel has central kernel.
 * `TauCeti.reductiveCommHopfAlgProperty.centerQuotientIsoOfIsCentral`: a quotient homomorphism with
   central kernel induces an isomorphism of adjoint groups.
 * `TauCeti.reductiveCommHopfAlgProperty.centerQuotientDerivedIso`: a reductive group and its
@@ -189,15 +191,14 @@ theorem isIso_centerQuotientι_centerQuotient (hG : reductiveCommHopfAlgProperty
   FiniteTypeCommHopfAlgCat.isIso_centerQuotientι_iff.mpr
     ((adjointSemisimpleCommHopfAlgProperty_iff _).mp hG.adjointSemisimple_centerQuotient)
 
-/-- The inverse image of the center under a quotient homomorphism with central kernel from a
-reductive group is the center. The homomorphism need not be an isogeny. -/
-theorem map_centerDefiningIdeal_eq (hG : reductiveCommHopfAlgProperty k G)
-    {H : _root_.CommHopfAlgCat.{u} k} (f : H ⟶ G.obj) (hf : Function.Injective f.hom)
+/-- If a homomorphism `G → H` from a reductive group has central kernel, then the points of `G` with
+central image are central: the inverse image of the center of `H` is contained in the center of
+`G`. -/
+theorem centerDefiningIdeal_le_map (hG : reductiveCommHopfAlgProperty k G)
+    {H : _root_.CommHopfAlgCat.{u} k} (f : H ⟶ G.obj)
     (hker : (CommHopfAlgCat.kernelHopfIdeal f).IsCentral) :
-    (CommHopfAlgCat.centerDefiningIdeal H).map f.hom =
-      CommHopfAlgCat.centerDefiningIdeal G.obj := by
-  apply le_antisymm
-  · exact CommHopfAlgCat.map_centerDefiningIdeal_le f hf
+    CommHopfAlgCat.centerDefiningIdeal G.obj ≤
+      (CommHopfAlgCat.centerDefiningIdeal H).map f.hom := by
   rw [HopfIdeal.le_iff_forall_quotientPointsSubgroup_le]
   intro A x hx
   have hx' := (CommHopfAlgCat.mem_centerPointsSubgroup_iff _ _ _).mp
@@ -211,6 +212,26 @@ theorem map_centerDefiningIdeal_eq (hG : reductiveCommHopfAlgProperty k G)
   rw [← G.kernelHopfIdeal_centerQuotientι_eq]
   apply (CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff _ A x).mp
   rwa [← BialgHom.mapDomain_apply]
+
+/-- The inverse image of the center under a quotient homomorphism with central kernel from a
+reductive group is the center. The homomorphism need not be an isogeny. -/
+theorem map_centerDefiningIdeal_eq (hG : reductiveCommHopfAlgProperty k G)
+    {H : _root_.CommHopfAlgCat.{u} k} (f : H ⟶ G.obj) (hf : Function.Injective f.hom)
+    (hker : (CommHopfAlgCat.kernelHopfIdeal f).IsCentral) :
+    (CommHopfAlgCat.centerDefiningIdeal H).map f.hom =
+      CommHopfAlgCat.centerDefiningIdeal G.obj :=
+  le_antisymm (CommHopfAlgCat.map_centerDefiningIdeal_le f hf) (hG.centerDefiningIdeal_le_map f hker)
+
+/-- **Homomorphisms with central kernel compose.** If `G → H` and `H → L` have central kernel and
+`G` is reductive, then the composite `G → L` has central kernel. -/
+theorem isCentral_kernelHopfIdeal_comp (hG : reductiveCommHopfAlgProperty k G)
+    {H L : _root_.CommHopfAlgCat.{u} k} (f : H ⟶ G.obj)
+    (hker : (CommHopfAlgCat.kernelHopfIdeal f).IsCentral) (g : L ⟶ H)
+    (hker' : (CommHopfAlgCat.kernelHopfIdeal g).IsCentral) :
+    (CommHopfAlgCat.kernelHopfIdeal (g ≫ f)).IsCentral := by
+  rw [← CommHopfAlgCat.centerDefiningIdeal_le_iff, CommHopfAlgCat.kernelHopfIdeal_comp]
+  exact (hG.centerDefiningIdeal_le_map f hker).trans
+    (HopfIdeal.map_mono _ ((CommHopfAlgCat.centerDefiningIdeal_le_iff _ _).mpr hker'))
 
 /-- If `G → H` is a quotient homomorphism with central kernel from a reductive group, then the
 kernel of `G → H → H/Z(H)` is the center of `G`. -/

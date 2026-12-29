@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Shimura.ShimuraData.ConjugacyClass
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
+import TauCeti.Data.Setoid.Basic
 import TauCeti.Topology.Algebra.Group.Connected
 
 /-!
@@ -142,16 +143,14 @@ theorem mem_orbit_map_iso_hom_iff (e : K ≅ H) {X : ConnectedConjugacyClass H}
 
 /-- The full conjugacy class containing a conjugacy class under the identity component. -/
 noncomputable def toConjugacyClass : ConnectedConjugacyClass H → ConjugacyClass H :=
-  MulAction.orbitRelQuotientLift ConjugacyClass.ofHom fun g h ↦
-    ConjugacyClass.mem_orbit_iff.mp <| by
-      rw [ConjugacyClass.orbit_ofHom]
-      exact MulAction.mem_orbit h g.val
+  Setoid.map_of_le (MulAction.orbitRel_subgroup_le _)
 
 /-- The full class containing the class of a homomorphism is its full conjugacy class. -/
 @[simp]
 theorem toConjugacyClass_ofHom (h : H ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S) :
     toConjugacyClass (ofHom h) = ConjugacyClass.ofHom h :=
-  MulAction.orbitRelQuotientLift_mk h
+  (ConjugacyClass.mem_orbit_iff.mp
+    (MulAction.orbitRel.Quotient.mem_orbit.mpr (Setoid.map_of_le_mk _ h).symm)).symm
 
 /-- A class under the identity component is contained in its full conjugacy class. -/
 theorem orbit_subset_orbit_toConjugacyClass (X : ConnectedConjugacyClass H) :
@@ -169,9 +168,7 @@ theorem toConjugacyClass_map (f : K ⟶ H) (X : ConnectedConjugacyClass H) :
 /-- Every full conjugacy class contains a class under the identity component. -/
 theorem toConjugacyClass_surjective :
     Function.Surjective (toConjugacyClass : ConnectedConjugacyClass H → ConjugacyClass H) :=
-  fun X ↦ by
-    obtain ⟨h, hh⟩ := X.nonempty_orbit
-    exact ⟨ofHom h, (toConjugacyClass_ofHom h).trans (ConjugacyClass.mem_orbit_iff.mp hh)⟩
+  _root_.Setoid.map_of_le_surjective _
 
 end ConnectedConjugacyClass
 

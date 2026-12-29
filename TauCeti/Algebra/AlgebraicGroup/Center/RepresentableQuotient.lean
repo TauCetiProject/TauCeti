@@ -8,10 +8,12 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Center.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Coinvariants
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.ShortExact
+import TauCeti.Algebra.AlgebraicGroup.Center.FaithfullyFlat
 import TauCeti.Algebra.AlgebraicGroup.Center.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
 
 /-!
@@ -255,6 +257,20 @@ theorem centerQuotientIsoOfIsCentralIsogeny_hom_unique {K : _root_.CommHopfAlgCa
       (CommHopfAlgCat.kernelHopfIdeal_eq_centerDefiningIdeal_of_injective f hf.injective
         hf.isCentral_kernelHopfIdeal hK).le g hg
 
+/-- If `G → H → H/Z(H)` is a quotient homomorphism, then its kernel contains the center of `G`. -/
+theorem kernelHopfIdeal_centerQuotientι_comp_le {K : FiniteTypeCommHopfAlgCat.{u, u} k}
+    (f : K.obj ⟶ H.obj) (hf : (K.centerQuotientι ≫ f).hom.toAlgHom.toRingHom.FaithfullyFlat) :
+    CommHopfAlgCat.kernelHopfIdeal (K.centerQuotientι ≫ f) ≤
+      CommHopfAlgCat.centerDefiningIdeal H.obj := by
+  rw [HopfIdeal.le_iff_forall_quotientPointsSubgroup_le]
+  intro A z hz
+  refine (CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff _ A z).mp ?_
+  rw [← BialgHom.mapDomain_apply, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
+    MonoidHom.comp_apply, mapDomain_centerQuotientι_eq_one_iff]
+  exact CommHopfAlgCat.isCentralPoint_mapDomain_of_faithfullyFlat_comp
+    (K.kernelHopfIdeal_centerQuotientι_eq ▸ CommHopfAlgCat.isCentral_centerDefiningIdeal K.obj)
+    hf ((CommHopfAlgCat.mem_centerPointsSubgroup_iff _ _ _).mp hz)
+
 /-- A homomorphism `G → H` such that the composite `G → H → H/Z(H)` is a quotient homomorphism with
 kernel `Z(G)` induces an isomorphism `G/Z(G) ≅ H/Z(H)`. The homomorphism itself need not be a
 quotient homomorphism: the inclusion `SL₂ → GL₂` is an example. The coordinate arrow goes from the
@@ -295,24 +311,51 @@ theorem eq_centerQuotientCongr_hom {g : K.centerQuotient.obj ⟶ H.centerQuotien
 
 /-- The identity induces the identity of the center quotient. -/
 @[simp]
-theorem centerQuotientCongr_id
-    (hf : (H.centerQuotientι ≫ 𝟙 H.obj).hom.toAlgHom.toRingHom.FaithfullyFlat)
-    (hker : CommHopfAlgCat.kernelHopfIdeal (H.centerQuotientι ≫ 𝟙 H.obj) =
-      CommHopfAlgCat.centerDefiningIdeal H.obj) :
-    centerQuotientCongr (𝟙 H.obj) hf hker = Iso.refl _ :=
-  Iso.ext (eq_centerQuotientCongr_hom _ hf hker (by simp)).symm
+theorem centerQuotientCongr_id :
+    centerQuotientCongr (𝟙 H.obj)
+      ((Category.comp_id H.centerQuotientι).symm ▸ H.faithfullyFlat_centerQuotientι)
+      ((Category.comp_id H.centerQuotientι).symm ▸ H.kernelHopfIdeal_centerQuotientι_eq) =
+        Iso.refl _ :=
+  Iso.ext (eq_centerQuotientCongr_hom _ _ _ (by simp)).symm
+
+section comp
+
+variable {L : FiniteTypeCommHopfAlgCat.{u, u} k} (g : L.obj ⟶ K.obj)
+  (hg : (L.centerQuotientι ≫ g).hom.toAlgHom.toRingHom.FaithfullyFlat)
+  (hker' : CommHopfAlgCat.kernelHopfIdeal (L.centerQuotientι ≫ g) =
+    CommHopfAlgCat.centerDefiningIdeal K.obj)
+
+omit hker in
+include hf hg in
+/-- If `G → H → H/Z(H)` and `H → L → L/Z(L)` are quotient homomorphisms, then so is
+`G → L → L/Z(L)`. -/
+theorem faithfullyFlat_centerQuotientι_comp_comp :
+    (L.centerQuotientι ≫ g ≫ f).hom.toAlgHom.toRingHom.FaithfullyFlat := by
+  -- The center of `H` is killed in `L/Z(L)`, so `H → L/Z(L)` factors through `H/Z(H)`.
+  have hle := kernelHopfIdeal_centerQuotientι_comp_le g hg
+  rw [← Category.assoc, ← liftCenterQuotient_comp_centerQuotientι _ hle, Category.assoc]
+  refine (CommHopfAlgCat.Hom.faithfullyFlat_iff_injective _).mpr (hf.injective.comp ?_)
+  refine Function.Injective.of_comp (f := K.centerQuotientι.hom) ?_
+  have h := hg.injective
+  rwa [← liftCenterQuotient_comp_centerQuotientι _ hle] at h
+
+include hker hker' in
+/-- If `G → H → H/Z(H)` has kernel `Z(G)` and `H → L → L/Z(L)` has kernel `Z(H)`, then
+`G → L → L/Z(L)` has kernel `Z(G)`. -/
+theorem kernelHopfIdeal_centerQuotientι_comp_comp :
+    CommHopfAlgCat.kernelHopfIdeal (L.centerQuotientι ≫ g ≫ f) =
+      CommHopfAlgCat.centerDefiningIdeal H.obj := by
+  rw [← Category.assoc, CommHopfAlgCat.kernelHopfIdeal_comp, hker',
+    ← K.kernelHopfIdeal_centerQuotientι_eq, ← CommHopfAlgCat.kernelHopfIdeal_comp, hker]
 
 /-- The isomorphisms of center quotients induced by homomorphisms respect composition. -/
-theorem centerQuotientCongr_comp {L : FiniteTypeCommHopfAlgCat.{u, u} k} (g : L.obj ⟶ K.obj)
-    (hg : (L.centerQuotientι ≫ g).hom.toAlgHom.toRingHom.FaithfullyFlat)
-    (hker' : CommHopfAlgCat.kernelHopfIdeal (L.centerQuotientι ≫ g) =
-      CommHopfAlgCat.centerDefiningIdeal K.obj)
-    (hgf : (L.centerQuotientι ≫ g ≫ f).hom.toAlgHom.toRingHom.FaithfullyFlat)
-    (hker'' : CommHopfAlgCat.kernelHopfIdeal (L.centerQuotientι ≫ g ≫ f) =
-      CommHopfAlgCat.centerDefiningIdeal H.obj) :
-    centerQuotientCongr (g ≫ f) hgf hker'' =
+theorem centerQuotientCongr_comp :
+    centerQuotientCongr (g ≫ f) (faithfullyFlat_centerQuotientι_comp_comp f hf g hg)
+        (kernelHopfIdeal_centerQuotientι_comp_comp f hker g hker') =
       centerQuotientCongr g hg hker' ≪≫ centerQuotientCongr f hf hker :=
-  Iso.ext (eq_centerQuotientCongr_hom _ hgf hker'' (by simp)).symm
+  Iso.ext (eq_centerQuotientCongr_hom _ _ _ (by simp)).symm
+
+end comp
 
 end centerQuotientCongr
 

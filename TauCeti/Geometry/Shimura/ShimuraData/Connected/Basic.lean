@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.CenterQuotient
 public import TauCeti.Geometry.Shimura.ShimuraData.Connected.ConjugacyClass
 public import TauCeti.Geometry.Shimura.ShimuraData.Pure
@@ -99,16 +100,24 @@ theorem baseChangeMap_iso_hom_comp_iff (e : B.obj ≅ A.obj) :
   ⟨fun hh ↦ ⟨h₁.mp hh.sv1, h₂.mp hh.sv2, h₃.mp hh.sv3⟩,
     fun hh ↦ ⟨h₁.mpr hh.sv1, h₂.mpr hh.sv2, h₃.mpr hh.sv3⟩⟩
 
-/-- If one member of a class under the identity component of the real points satisfies SV1–SV3, then
-every member does. -/
+/-- If one member of a full real conjugacy class satisfies SV1–SV3, then every member does. -/
 theorem of_mem_orbit
-    {X : ShimuraData.ConnectedConjugacyClass (CommHopfAlgCat.baseChange (K := ℝ) A.obj)}
+    {X : ShimuraData.ConjugacyClass (CommHopfAlgCat.baseChange (K := ℝ) A.obj)}
     {h' : CommHopfAlgCat.baseChange (K := ℝ) A.obj ⟶ S₀} (hh : IsAdjointShimuraHom h)
     (hX : h ∈ X.orbit) (hX' : h' ∈ X.orbit) : IsAdjointShimuraHom h' := by
-  obtain ⟨g, -, rfl⟩ := ShimuraData.ConnectedConjugacyClass.ofHom_eq_ofHom_iff.mp
-    ((ShimuraData.ConnectedConjugacyClass.mem_orbit_iff.mp hX').trans
-      (ShimuraData.ConnectedConjugacyClass.mem_orbit_iff.mp hX).symm)
+  obtain ⟨g, rfl⟩ := ShimuraData.ConjugacyClass.ofHom_eq_ofHom_iff.mp
+    ((ShimuraData.ConjugacyClass.mem_orbit_iff.mp hX').trans
+      (ShimuraData.ConjugacyClass.mem_orbit_iff.mp hX).symm)
   exact (smul_iff g).mpr hh
+
+/-- If one member of a class under the identity component of the real points satisfies SV1–SV3, then
+every member does. -/
+theorem of_mem_connected_orbit
+    {X : ShimuraData.ConnectedConjugacyClass (CommHopfAlgCat.baseChange (K := ℝ) A.obj)}
+    {h' : CommHopfAlgCat.baseChange (K := ℝ) A.obj ⟶ S₀} (hh : IsAdjointShimuraHom h)
+    (hX : h ∈ X.orbit) (hX' : h' ∈ X.orbit) : IsAdjointShimuraHom h' :=
+  hh.of_mem_orbit (X.orbit_subset_orbit_toConjugacyClass hX)
+    (X.orbit_subset_orbit_toConjugacyClass hX')
 
 end IsAdjointShimuraHom
 
@@ -140,7 +149,7 @@ satisfying SV1–SV3. It suffices to check the axioms on this member of the clas
 def ofHom (h : CommHopfAlgCat.baseChange (K := ℝ) G.obj.centerQuotient.obj ⟶ S₀)
     (hh : IsAdjointShimuraHom h) : ConnectedDatum G where
   X := ShimuraData.ConnectedConjugacyClass.ofHom h
-  isAdjointShimuraHom x := hh.of_mem_orbit
+  isAdjointShimuraHom x := hh.of_mem_connected_orbit
     (ShimuraData.ConnectedConjugacyClass.mem_orbit_iff.mpr rfl) x.property
 
 /-- The class of the datum of a homomorphism is the class of that homomorphism. -/
@@ -165,16 +174,17 @@ private def mapAdjointIso (e : G'.obj.centerQuotient.obj ≅ G.obj.centerQuotien
   isAdjointShimuraHom x := by
     obtain ⟨h⟩ := (inferInstance : Nonempty D.Point)
     exact ((IsAdjointShimuraHom.baseChangeMap_iso_hom_comp_iff e).mpr
-      (D.isAdjointShimuraHom h)).of_mem_orbit
+      (D.isAdjointShimuraHom h)).of_mem_connected_orbit
       ((ShimuraData.ConnectedConjugacyClass.map_eq_iff_mem_orbit _ h).mp rfl) x.property
 
 private theorem mapAdjointIso_symm_mapAdjointIso
     (e : G'.obj.centerQuotient.obj ≅ G.obj.centerQuotient.obj) (D : ConnectedDatum G) :
-    (D.mapAdjointIso e).mapAdjointIso e.symm = D := by
-  refine ConnectedDatum.ext ((ShimuraData.ConnectedConjugacyClass.map_comp _ _ D.X).symm.trans ?_)
-  refine Eq.trans (congrArg (ShimuraData.ConnectedConjugacyClass.map · D.X) ?_)
-    (ShimuraData.ConnectedConjugacyClass.map_id D.X)
-  exact ((Fℝ).mapIso e).inv_hom_id
+    (D.mapAdjointIso e).mapAdjointIso e.symm = D :=
+  ConnectedDatum.ext <| by
+    have h := (ShimuraData.ConnectedConjugacyClass.mapEquiv ((Fℝ).mapIso e)).symm_apply_apply D.X
+    rwa [ShimuraData.ConnectedConjugacyClass.mapEquiv_symm,
+      ShimuraData.ConnectedConjugacyClass.mapEquiv_apply,
+      ShimuraData.ConnectedConjugacyClass.mapEquiv_apply] at h
 
 /-- **Transport along an isomorphism of adjoint groups.** An isomorphism `G^ad ≅ G'^ad`, given in
 coordinates by `e`, carries connected Shimura data on `G` to connected Shimura data on `G'`. No
@@ -276,21 +286,22 @@ theorem centralCoverEquiv_X_eq_ofHom {D : ConnectedDatum G}
 
 /-- The identity cover induces the identity. -/
 @[simp]
-theorem centralCoverEquiv_id (hf : Function.Injective (𝟙 G.obj.obj : G.obj.obj ⟶ G.obj.obj).hom)
-    (hker : (CommHopfAlgCat.kernelHopfIdeal (𝟙 G.obj.obj)).IsCentral) :
-    centralCoverEquiv (𝟙 G.obj.obj) hf hker = Equiv.refl (ConnectedDatum G) :=
-  (congrArg adjointCongr (FiniteTypeCommHopfAlgCat.centerQuotientCongr_id _ _)).trans
-    adjointCongr_refl
+theorem centralCoverEquiv_id :
+    centralCoverEquiv (𝟙 G.obj.obj) (CommHopfAlgCat.isCentralIsogeny_id G.obj.obj).injective
+      (CommHopfAlgCat.isCentralIsogeny_id G.obj.obj).isCentral_kernelHopfIdeal =
+        Equiv.refl (ConnectedDatum G) :=
+  (centralCoverEquiv_eq_adjointCongr _ _ _).trans <|
+    (congrArg adjointCongr FiniteTypeCommHopfAlgCat.centerQuotientCongr_id).trans adjointCongr_refl
 
 /-- The bijections of central covers respect composition. -/
 theorem centralCoverEquiv_comp (g : G''.obj.obj ⟶ G'.obj.obj) (hg : Function.Injective g.hom)
-    (hker' : (CommHopfAlgCat.kernelHopfIdeal g).IsCentral)
-    (hgf : Function.Injective (g ≫ f).hom)
-    (hker'' : (CommHopfAlgCat.kernelHopfIdeal (g ≫ f)).IsCentral) :
-    centralCoverEquiv (g ≫ f) hgf hker'' =
+    (hker' : (CommHopfAlgCat.kernelHopfIdeal g).IsCentral) :
+    centralCoverEquiv (g ≫ f) (hf.comp hg)
+        (G.property.reductive.isCentral_kernelHopfIdeal_comp f hker g hker') =
       (centralCoverEquiv f hf hker).trans (centralCoverEquiv g hg hker') := by
   simp only [centralCoverEquiv_eq_adjointCongr, ← adjointCongr_trans]
-  exact congrArg _ (FiniteTypeCommHopfAlgCat.centerQuotientCongr_comp _ _ _ _ _ _ _ _)
+  exact congrArg adjointCongr (FiniteTypeCommHopfAlgCat.centerQuotientCongr_comp
+    f _ _ g _ _)
 
 end centralCoverEquiv
 

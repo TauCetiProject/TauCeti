@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Projective
+import TauCeti.LinearAlgebra.Matrix.Determinant.Involution
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Determinant
 
 /-!
@@ -119,6 +120,23 @@ theorem mapDomain_conjugationMap {R : Type u} [CommRing R] {B : Type w} [CommRin
   apply (ProjectiveGeneralLinear.pointsMulEquiv n R (CommAlgCat.of R B)).injective
   rw [ProjectiveGeneralLinear.pointsMulEquiv_pointOfMatrix, BialgHom.mapDomain_apply]
   exact pointsMulEquiv_conjugationMap n (CommAlgCat.of R B) g
+
+/-- **Involutions of `SL₂` are trivial in `PGL₂`**: over a ring without zero divisors in which
+`2 ≠ 0`, a point of `SL₂` with square `1` is `1` or `-1`, so `SL₂ → PGL₂` sends it to `1`. -/
+theorem mapDomain_conjugationMap_eq_one_of_mul_self_eq_one {R : Type u} [CommRing R]
+    {B : Type w} [CommRing B] [NoZeroDivisors B] [Algebra R B] (h2 : (2 : B) ≠ 0)
+    {g : WithConv (coordinateHopfAlgebra R 2 →ₐ[R] B)} (hg : g * g = 1) :
+    BialgHom.mapDomain (conjugationMap 2 R).hom g = 1 := by
+  rw [mapDomain_conjugationMap, ProjectiveGeneralLinear.pointOfMatrix_eq_one_iff,
+    Matrix.GeneralLinearGroup.mem_center_iff_val_mem_range_scalar,
+    Matrix.SpecialLinearGroup.coe_GL_coe_matrix]
+  have hA := congrArg (fun x ↦ (pointsMulEquiv (R := R) (A := B) 2 x).val) hg
+  simp only [map_mul, map_one, Matrix.SpecialLinearGroup.coe_mul,
+    Matrix.SpecialLinearGroup.coe_one] at hA
+  rcases (Matrix.det_eq_one_iff_of_mul_self_eq_one_fin_two hA h2).mp
+    (Matrix.SpecialLinearGroup.det_coe _) with h | h
+  · exact ⟨1, by rw [h, map_one]⟩
+  · exact ⟨-1, by rw [h, map_neg, map_one]⟩
 
 /-- The scheme-theoretic kernel on any commutative value algebra consists precisely of the
 central special-linear matrices. -/

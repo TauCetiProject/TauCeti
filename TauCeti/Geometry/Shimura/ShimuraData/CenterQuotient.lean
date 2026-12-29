@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Adjoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.CenterQuotient
 public import TauCeti.Geometry.Shimura.ShimuraData.Torus
 import TauCeti.Algebra.AlgebraicGroup.Center.Functoriality
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 
 /-!
 # The adjoint datum of a pure Shimura datum

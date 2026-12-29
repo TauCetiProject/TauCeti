@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Derived.Semisimple
 public import TauCeti.Geometry.Shimura.ShimuraData.CenterQuotient
 public import TauCeti.Geometry.Shimura.ShimuraData.Connected.Basic
-import TauCeti.Topology.Algebra.Group.Connected
 
 /-!
 # Connected Shimura data and pure Shimura data
@@ -91,14 +90,11 @@ theorem toConnected_smul
     {g : WithConv (CommHopfAlgCat.baseChange (K := ℝ) D.G.obj.obj →ₐ[ℝ] ℝ)}
     (hg : g ∈ Subgroup.connectedComponentOfOne _) (h : D.Point) :
     D.toConnected e (g • h) = D.toConnected e h := by
-  let p := CommHopfAlgCat.baseChangeMap (K := ℝ) e.hom ≫
-    CommHopfAlgCat.baseChangeMap D.G.obj.centerQuotientι
   refine ConnectedDatum.ext ?_
-  rw [toConnected_X, toConnected_X, ShimuraData.ConnectedConjugacyClass.ofHom_eq_ofHom_iff]
-  refine ⟨BialgHom.mapDomain p.hom g, Subgroup.map_connectedComponentOfOne_le
-    p.hom.continuous_mapDomain (Subgroup.mem_map_of_mem _ hg), ?_⟩
-  rw [← Category.assoc, ← Category.assoc]
-  exact (p.comp_smul g h.val).symm
+  simp only [toConnected_X, ← ShimuraData.ConnectedConjugacyClass.map_ofHom]
+  -- The action on the members of a class is by definition the action on homomorphisms.
+  exact congrArg _ (congrArg _
+    (ShimuraData.ConnectedConjugacyClass.ofHom_eq_ofHom_iff.mpr ⟨g, hg, rfl⟩))
 
 /-- Transport of the connected Shimura datum of a member of a pure Shimura datum. -/
 @[simp]
@@ -143,13 +139,12 @@ private theorem isAdjointShimuraHom_of_mem_toConjugacyClass
       (CommHopfAlgCat.baseChangeMap G.obj.centerQuotient.centerQuotientι ≫ x) := by
   obtain ⟨h⟩ := (inferInstance : Nonempty D.Point)
   have := G.property.reductive.isIso_centerQuotientι_centerQuotient
-  obtain ⟨g, rfl⟩ := ShimuraData.ConjugacyClass.ofHom_eq_ofHom_iff.mp
-    (hx.trans (ShimuraData.ConjugacyClass.mem_orbit_iff.mp
-      (D.X.orbit_subset_orbit_toConjugacyClass h.property)).symm)
-  have hgh := (IsAdjointShimuraHom.smul_iff g).mpr (D.isAdjointShimuraHom h)
-  exact ⟨hgh, (IsAdjointShimuraHom.baseChangeMap_iso_hom_comp_iff
+  have hx' := (D.isAdjointShimuraHom h).of_mem_orbit
+    (D.X.orbit_subset_orbit_toConjugacyClass h.property)
+    (ShimuraData.ConjugacyClass.mem_orbit_iff.mpr hx)
+  exact ⟨hx', (IsAdjointShimuraHom.baseChangeMap_iso_hom_comp_iff
     (B := G.obj.centerQuotient.centerQuotient)
-    (asIso G.obj.centerQuotient.centerQuotientι)).mpr hgh⟩
+    (asIso G.obj.centerQuotient.centerQuotientι)).mpr hx'⟩
 
 /-- **The pure Shimura datum of a connected Shimura datum** `(G, X⁺)`: the adjoint group `G^ad` with
 the full `G^ad(ℝ)`-conjugacy class containing `X⁺`. -/

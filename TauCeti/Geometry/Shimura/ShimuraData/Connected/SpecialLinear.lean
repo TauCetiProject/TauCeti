@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.SpecialLinear
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Semisimple.Basic
+public import TauCeti.Geometry.Shimura.ShimuraData.Cocharacter
 public import TauCeti.Geometry.Shimura.ShimuraData.Connected.Pure
 public import TauCeti.Geometry.Shimura.ShimuraData.GL2
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Center.Quotient
-import TauCeti.LinearAlgebra.Matrix.Determinant.Involution
 
 /-!
 # The connected Shimura datum of `SL₂`
@@ -20,15 +21,20 @@ The adjoint group of both `GL₂` and `SL₂` is `PGL₂`. So the standard homom
 `ℝ`, `a + b i ↦ [[a, b], [-b, a]]`, defines a connected Shimura datum on `SL₂`: the class of its
 composite with `GL₂ → PGL₂`.
 
-No member of this class lifts to a homomorphism `S → SL₂`. Consider the complex point `s` of `S`
-with coordinates `(-1, 1)`. It has order two, so its image in `SL₂(ℂ)` under a lift would have
-square `1`. Such an image is `1` or `-1`, and becomes trivial in `PGL₂(ℂ)`. But the standard
-homomorphism sends `s` to a conjugate of `diag(-1, 1)`, which is not central. This is why the class
-of a connected Shimura datum consists of homomorphisms to the adjoint group.
+No member `h` of this class lifts to a homomorphism `S → SL₂`, and already the cocharacter
+`μ_h(z) = h(z, 1)` does not lift to `SL₂` over `ℂ`. Indeed `-1` has order two, so its image in
+`SL₂(ℂ)` under a lift would have square `1`. Such an image is `1` or `-1`, and becomes trivial in
+`PGL₂(ℂ)`. But the cocharacter of the standard homomorphism sends `-1` to a conjugate of
+`diag(-1, 1)`, which is not central. This is why the class of a connected Shimura datum consists of
+homomorphisms to the adjoint group.
 
 ## Main declarations
 
+* `TauCeti.DeligneTorus.ofHom_baseChangeMap_conjugationMap_comp_ne_ofHom_cocharacter`: the standard
+  cocharacter of `PGL₂` over `ℂ` does not lift to `SL₂`.
 * `TauCeti.Shimura.ConnectedDatum.sl2`: the connected Shimura datum on `SL₂`.
+* `TauCeti.Shimura.ConnectedDatum.sl2_not_exists_cocharacter_lift`: the cocharacter of a member of
+  its class does not lift to `SL₂`.
 * `TauCeti.Shimura.ConnectedDatum.sl2_not_exists_lift`: no member of its class lifts to `SL₂`.
 
 ## References
@@ -47,57 +53,63 @@ noncomputable section
 
 namespace DeligneTorus
 
-/-- The complex point of the Deligne torus with coordinates `(-1, 1)`. It has order two. -/
-private def signPoint : WithConv (S →ₐ[ℝ] ℂ) :=
-  (complexSplitting ℂ).symm (-1, 1)
+open TauCeti.CommHopfAlgCat (baseChange baseChangeMap)
 
-private theorem signPoint_mul_self : signPoint * signPoint = 1 := by
-  rw [signPoint, ← map_mul, Prod.mk_mul_mk, neg_mul_neg, one_mul, Prod.mk_one_one, map_one]
-
-/-- The image of `signPoint` under the standard homomorphism is conjugate to `diag(-1, 1)`, so it
-is not central. -/
-private theorem standardMatrix_signPoint_notMem_center :
-    standardMatrix ℂ signPoint ∉ Subgroup.center (GL (Fin 2) ℂ) := by
+/-- The image of the complex point `(-1, 1)` under the standard homomorphism is conjugate to
+`diag(-1, 1)`, so it is not central. -/
+private theorem standardMatrix_mu_neg_one_notMem_center :
+    standardMatrix ℂ (mu ℂ (-1)) ∉ Subgroup.center (GL (Fin 2) ℂ) := by
   intro h
   obtain ⟨c, hc⟩ := Matrix.GeneralLinearGroup.mem_center_iff_val_mem_range_scalar.mp h
-  have hM := mul_standardMatrix signPoint
-  rw [← hc, signPoint, MulEquiv.apply_symm_apply] at hM
+  have hM := mul_standardMatrix (mu ℂ (-1))
+  rw [← hc, complexSplitting_mu] at hM
   have h₀ := congrFun (congrFun hM 0) 1
   have h₁ := congrFun (congrFun hM 1) 1
   simp [Matrix.mul_apply] at h₀ h₁
   norm_num [h₁] at h₀
 
+/-- **The standard cocharacter of `PGL₂` does not lift to `SL₂`**, nor does any of its conjugates
+under `PGL₂(ℂ)`. The standard cocharacter is the cocharacter `μ(z) = h(z, 1)` of the composite `h`
+of the standard homomorphism `S → GL₂` with `GL₂ → PGL₂`. It is conjugate to the class of
+`diag(z, 1)`, which is not trivial at `z = -1`, whereas a cocharacter which lifts to `SL₂` is. -/
+theorem ofHom_baseChangeMap_conjugationMap_comp_ne_ofHom_cocharacter
+    (ν : baseChange (K := ℂ) (SpecialLinear.coordinateHopfAlgebra ℝ 2) ⟶
+      _root_.CommHopfAlgCat.of ℂ (LaurentPolynomial ℂ)) :
+    CocharacterClass.ofHom (baseChangeMap (K := ℂ) (SpecialLinear.conjugationMap 2 ℝ) ≫ ν) ≠
+      CocharacterClass.ofHom
+        (cocharacter (ProjectiveGeneralLinear.conjugationMap 2 ℝ ≫ standardHom)) := by
+  intro heq
+  obtain ⟨g, hg⟩ := CocharacterClass.ofHom_eq_ofHom_iff.mp heq
+  have hν : Cocharacter.pointsHom ℂ
+      (baseChangeMap (K := ℂ) (SpecialLinear.conjugationMap 2 ℝ) ≫ ν).hom (-1) = 1 := by
+    apply (AlgHom.baseChangePointsMulEquiv (k := ℝ)).symm.injective
+    rw [Cocharacter.pointsHom_apply, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
+      MonoidHom.comp_apply, CommHopfAlgCat.hom_baseChangeMap,
+      BialgHom.baseChangePointsMulEquiv_symm_mapDomain, map_one, ← Cocharacter.pointsHom_apply]
+    apply SpecialLinear.mapDomain_conjugationMap_eq_one_of_mul_self_eq_one two_ne_zero
+    rw [← map_mul, ← map_mul, neg_mul_neg, one_mul, map_one, map_one]
+  have hμ : BialgHom.mapDomain (ProjectiveGeneralLinear.conjugationMap 2 ℝ ≫ standardHom).hom
+      (mu ℂ (-1)) = 1 := by
+    rw [← baseChangePointsMulEquiv_symm_pointsHom_cocharacter,
+      map_eq_one_iff _ (MulEquiv.injective _), ← hg, Cocharacter.pointsHom_apply,
+      CommHopfAlgCat.Hom.mapDomain_smul_apply _ g (CommAlgCat.of ℂ ℂ), conj_eq_one_iff,
+      ← Cocharacter.pointsHom_apply, hν]
+  rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
+    ← ProjectiveGeneralLinear.pointOfMatrix_pointsMulEquiv, ← standardMatrix_apply,
+    ProjectiveGeneralLinear.pointOfMatrix_eq_one_iff] at hμ
+  exact standardMatrix_mu_neg_one_notMem_center hμ
 /-- **The standard homomorphism to `PGL₂` does not lift to `SL₂`**, nor does any of its conjugates
 under `PGL₂(ℝ)`: the composite of a homomorphism `S → SL₂` with `SL₂ → PGL₂` is never conjugate to
-the composite of the standard homomorphism `S → GL₂` with `GL₂ → PGL₂`. -/
+the composite of the standard homomorphism `S → GL₂` with `GL₂ → PGL₂`. Indeed the cocharacter of a
+lift would lift the standard cocharacter. -/
 theorem ofHom_conjugationMap_comp_ne_ofHom_conjugationMap_comp_standardHom
     (h : SpecialLinear.coordinateHopfAlgebra ℝ 2 ⟶ _root_.CommHopfAlgCat.of ℝ S) :
     ShimuraData.ConjugacyClass.ofHom (SpecialLinear.conjugationMap 2 ℝ ≫ h) ≠
       ShimuraData.ConjugacyClass.ofHom
-        (ProjectiveGeneralLinear.conjugationMap 2 ℝ ≫ standardHom) := by
-  intro heq
-  obtain ⟨g, hg⟩ := ShimuraData.ConjugacyClass.ofHom_eq_ofHom_iff.mp heq
-  let A : SL(2, ℂ) := SpecialLinear.pointsMulEquiv (R := ℝ) (A := ℂ) 2
-    (BialgHom.mapDomain h.hom signPoint)
-  have hA : (A : Matrix (Fin 2) (Fin 2) ℂ) * A = 1 := by
-    rw [← Matrix.SpecialLinearGroup.coe_mul, ← map_mul, ← map_mul, signPoint_mul_self, map_one,
-      map_one, Matrix.SpecialLinearGroup.coe_one]
-  -- The matrix `A` is `1` or `-1`, so its image in `PGL₂(ℂ)` is trivial.
-  have hcenter : Matrix.SpecialLinearGroup.toGL A ∈ Subgroup.center (GL (Fin 2) ℂ) := by
-    refine Matrix.GeneralLinearGroup.mem_center_iff_val_mem_range_scalar.mpr ?_
-    rw [Matrix.SpecialLinearGroup.coe_GL_coe_matrix]
-    rcases (Matrix.det_eq_one_iff_of_mul_self_eq_one_fin_two hA two_ne_zero).mp A.det_coe with h | h
-    · exact ⟨1, by rw [h, map_one]⟩
-    · exact ⟨-1, by rw [h, map_neg, map_one]⟩
-  have hl : BialgHom.mapDomain (SpecialLinear.conjugationMap 2 ℝ ≫ h).hom signPoint = 1 := by
-    rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
-      SpecialLinear.mapDomain_conjugationMap]
-    exact (ProjectiveGeneralLinear.pointOfMatrix_eq_one_iff 2).mpr hcenter
-  rw [← hg, CommHopfAlgCat.Hom.mapDomain_smul_apply _ g (CommAlgCat.of ℝ ℂ), conj_eq_one_iff,
-    _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
-    ← ProjectiveGeneralLinear.pointOfMatrix_pointsMulEquiv, ← standardMatrix_apply] at hl
-  exact standardMatrix_signPoint_notMem_center
-    ((ProjectiveGeneralLinear.pointOfMatrix_eq_one_iff 2).mp hl)
+        (ProjectiveGeneralLinear.conjugationMap 2 ℝ ≫ standardHom) := fun heq ↦
+  ofHom_baseChangeMap_conjugationMap_comp_ne_ofHom_cocharacter (cocharacter h) <| by
+    simpa only [ShimuraData.ConjugacyClass.cocharacterClass_ofHom, cocharacter_comp] using
+      congrArg ShimuraData.ConjugacyClass.cocharacterClass heq
 
 end DeligneTorus
 
@@ -161,22 +173,22 @@ private theorem specialLinearCenterQuotientIso_hom_comp_centerQuotientι :
   rw [← ProjectiveGeneralLinear.specialLinearCenterQuotientIso_hom_comp]
   simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
 
-/-- A homomorphism to the adjoint group of `SL₂` over `ℝ` which lifts to `SL₂`, read in `PGL₂`. -/
-private theorem baseChange_comp_centerQuotientι_eq
-    (h : CommHopfAlgCat.baseChange (K := ℝ) sl2Group.obj.obj ⟶ S₀) :
+/-- The projection of `SL₂` over `ℝ` to its adjoint group, read as the conjugation homomorphism
+`SL₂ → PGL₂` over `ℝ`. -/
+private theorem baseChange_comp_centerQuotientι_eq :
     ((ProjectiveGeneralLinear.coordinateHopfAlgebraBaseChangeIso 2 ℚ ℝ).inv ≫
         CommHopfAlgCat.baseChangeMap (K := ℝ)
           (ProjectiveGeneralLinear.specialLinearCenterQuotientIso 2 ℚ).hom) ≫
-        CommHopfAlgCat.baseChangeMap sl2Group.obj.centerQuotientι ≫ h =
+        CommHopfAlgCat.baseChangeMap sl2Group.obj.centerQuotientι =
       SpecialLinear.conjugationMap 2 ℝ ≫
         (SpecialLinear.coordinateHopfAlgebraBaseChangeIso ℚ ℝ 2).inv ≫
-          (Fℝ).map (eqToHom (SpecialLinear.finiteTypeCoordinateHopfAlgebra_obj ℚ 2).symm) ≫ h := by
+          (Fℝ).map (eqToHom (SpecialLinear.finiteTypeCoordinateHopfAlgebra_obj ℚ 2).symm) := by
   have hconj := SpecialLinear.baseChangeMap_conjugationMap_comp 2 ℚ ℝ
   rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv] at hconj
   rw [← reassoc_of% hconj, Category.assoc]
-  exact congrArg _ <| ((Fℝ).map_comp_assoc _ _ h).symm.trans <|
-    (congrArg ((Fℝ).map · ≫ h) specialLinearCenterQuotientIso_hom_comp_centerQuotientι).trans
-      ((Fℝ).map_comp_assoc _ _ h)
+  exact congrArg _ <| ((Fℝ).map_comp _ _).symm.trans <|
+    (congrArg (Fℝ).map specialLinearCenterQuotientIso_hom_comp_centerQuotientι).trans
+      ((Fℝ).map_comp _ _)
 
 /-- The composite `S → GL₂ → PGL₂` over `ℝ`, read through the adjoint group of `SL₂`. -/
 private theorem baseChange_comp_standardHomRat_eq :
@@ -196,25 +208,40 @@ private theorem baseChange_comp_standardHomRat_eq :
   exact (((Fℝ).map_comp_assoc _ _ _).trans
     (congrArg _ ((Fℝ).map_comp_assoc _ _ standardHomRat))).symm
 
+/-- **The cocharacter of a member of the connected Shimura datum on `SL₂` does not lift to `SL₂`**:
+for `x` in the class, the cocharacter `μ_x(z) = x(z, 1)` of the adjoint group over `ℂ` is never the
+composite of a cocharacter of `SL₂` over `ℂ` with the projection to the adjoint group. -/
+theorem sl2_not_exists_cocharacter_lift (x : sl2.Point) :
+    ¬ ∃ ν : CommHopfAlgCat.baseChange (K := ℂ)
+        (CommHopfAlgCat.baseChange (K := ℝ) sl2Group.obj.obj) ⟶
+          _root_.CommHopfAlgCat.of ℂ (LaurentPolynomial ℂ),
+      CommHopfAlgCat.baseChangeMap (K := ℂ)
+        (CommHopfAlgCat.baseChangeMap (K := ℝ) sl2Group.obj.centerQuotientι) ≫ ν =
+          DeligneTorus.cocharacter x.val := by
+  rintro ⟨ν, hν⟩
+  -- Read both cocharacters of the adjoint group in `PGL₂`.
+  let r := (ProjectiveGeneralLinear.coordinateHopfAlgebraBaseChangeIso 2 ℚ ℝ).inv ≫
+    CommHopfAlgCat.baseChangeMap (K := ℝ)
+      (ProjectiveGeneralLinear.specialLinearCenterQuotientIso 2 ℚ).hom
+  have hx := congrArg
+    (fun X ↦ (ShimuraData.ConjugacyClass.map r X.toConjugacyClass).cocharacterClass)
+    (ShimuraData.ConnectedConjugacyClass.mem_orbit_iff.mp x.property)
+  simp only [sl2_X, ShimuraData.ConnectedConjugacyClass.toConjugacyClass_ofHom,
+    ShimuraData.ConjugacyClass.map_ofHom, r, baseChange_comp_standardHomRat_eq,
+    ShimuraData.ConjugacyClass.cocharacterClass_ofHom] at hx
+  rw [DeligneTorus.cocharacter_comp, ← hν, ← CommHopfAlgCat.baseChangeFunctor_map,
+    ← CommHopfAlgCat.baseChangeFunctor_map, ← Functor.map_comp_assoc,
+    baseChange_comp_centerQuotientι_eq, Functor.map_comp_assoc] at hx
+  exact DeligneTorus.ofHom_baseChangeMap_conjugationMap_comp_ne_ofHom_cocharacter _ hx
+
 /-- **No member of the class of the connected Shimura datum on `SL₂` lifts to `SL₂`**: a
 homomorphism in the class is never the composite of a homomorphism `S → SL₂` over `ℝ` with the
 projection to the adjoint group. -/
 theorem sl2_not_exists_lift (x : sl2.Point) :
     ¬ ∃ h : CommHopfAlgCat.baseChange (K := ℝ) sl2Group.obj.obj ⟶ S₀,
-      CommHopfAlgCat.baseChangeMap sl2Group.obj.centerQuotientι ≫ h = x.val := by
-  rintro ⟨h, hh⟩
-  -- Read both homomorphisms to the adjoint group in `PGL₂` over `ℝ`.
-  let r := (ProjectiveGeneralLinear.coordinateHopfAlgebraBaseChangeIso 2 ℚ ℝ).inv ≫
-    CommHopfAlgCat.baseChangeMap (K := ℝ)
-      (ProjectiveGeneralLinear.specialLinearCenterQuotientIso 2 ℚ).hom
-  have hx := congrArg (fun X ↦ ShimuraData.ConjugacyClass.map r X.toConjugacyClass)
-    (ShimuraData.ConnectedConjugacyClass.mem_orbit_iff.mp x.property)
-  rw [← hh, sl2_X,
-    ShimuraData.ConnectedConjugacyClass.toConjugacyClass_ofHom,
-    ShimuraData.ConnectedConjugacyClass.toConjugacyClass_ofHom,
-    ShimuraData.ConjugacyClass.map_ofHom, ShimuraData.ConjugacyClass.map_ofHom,
-    baseChange_comp_centerQuotientι_eq, baseChange_comp_standardHomRat_eq] at hx
-  exact DeligneTorus.ofHom_conjugationMap_comp_ne_ofHom_conjugationMap_comp_standardHom _ hx
+      CommHopfAlgCat.baseChangeMap sl2Group.obj.centerQuotientι ≫ h = x.val := fun ⟨h, hh⟩ ↦
+  sl2_not_exists_cocharacter_lift x
+    ⟨DeligneTorus.cocharacter h, by rw [← hh, DeligneTorus.cocharacter_comp]⟩
 
 end Shimura.ConnectedDatum
 
