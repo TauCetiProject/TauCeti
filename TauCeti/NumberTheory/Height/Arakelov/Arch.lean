@@ -75,6 +75,8 @@ the sum of the finite terms (`TauCeti.finsum_logb_iSup_normAbs_algebraMap`).
 * `TauCeti.height2_eq_prod_archNorm_rpow_mul_finprod`: `height2` as a product over the places,
   in terms of `archNorm` and `normAbs`.
 * `TauCeti.logb_height2`: `log₂ height2 f = arch f + ∑_{v finite} log₂ max_i |f i|_v`.
+* `TauCeti.arch_comp_le`: the archimedean size of a nonzero subfamily is at most that of the
+  family.
 * `TauCeti.arch_smul`: `arch (c • f) = ∑_w log₂ |c|_w + arch f`.
 * `TauCeti.sum_logb_normAbs_inr_le_mul_arch_add`: bounds `log₂ w (x) ≤ C log₂ ‖f‖_w + D` at all
   infinite places `w` give `∑_w log₂ |x|_w ≤ C arch f + D`.
@@ -246,6 +248,16 @@ theorem arch_zero : arch (0 : κ → K) = 0 := by
 theorem arch_comp_equiv {ι : Type*} [Fintype ι] (e : ι ≃ κ) (f : κ → K) :
     arch (f ∘ e) = arch f := by
   simp [arch_def]
+
+/-- The archimedean size of a nonzero subfamily is at most that of the family: at every infinite
+place the Euclidean norm of a subfamily is at most that of the family
+(`NumberField.InfinitePlace.archNorm_comp_le`). -/
+theorem arch_comp_le {ι : Type*} [Fintype ι] {e : ι → κ} (he : Function.Injective e) {f : κ → K}
+    (hf : f ∘ e ≠ 0) : arch (f ∘ e) ≤ arch f :=
+  Finset.sum_le_sum fun w _ ↦ mul_le_mul_of_nonneg_left
+    (logb_le_logb_of_le one_lt_two (InfinitePlace.archNorm_pos_iff.2 hf)
+      (InfinitePlace.archNorm_comp_le w he f))
+    (by positivity)
 
 /-- Scaling a nonzero family by `c ≠ 0` adds `∑_w log₂ |c|_w` to its archimedean size, where
 `|c|_w = w c ^ (mult w / [K : ℚ])` is the degree-normalized absolute value
