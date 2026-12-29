@@ -31,6 +31,9 @@ stated.
 
 * `TauCeti.FiniteHopfModuleCat.braidedCategory_reverse_braiding`: the braiding of `R₂₁⁻¹` is
   `c'_{M,N} = c_{N,M}⁻¹`.
+* `TauCeti.FiniteHopfModuleCat.braidedCategory_braiding_hom_comp_braiding_hom_of_isTriangular`:
+  the braiding of a triangular R-matrix on finite-dimensional modules is symmetric, for any
+  bialgebra `H`.
 * `TauCeti.FiniteHopfModuleCat.isTriangular_iff_braiding_hom_comp_braiding_hom`: for
   finite-dimensional `H`, `R` is triangular if and only if its braiding on finite-dimensional
   modules is symmetric.
@@ -83,6 +86,16 @@ theorem symmetricCategory_toBraidedCategory (hr : r.IsTriangular) :
     letI := b; ObjectProperty.fullBraidedSubcategory (HopfModuleCat.isFinite k H))
     (HopfModuleCat.symmetricCategory_toBraidedCategory r hr)
 
+/-- If `R` is triangular, `R₂₁ R = 1`, then its braiding on finite-dimensional modules is
+symmetric: `c_{N,M} ∘ c_{M,N} = id` for all finite-dimensional modules `M` and `N`. This holds for
+any bialgebra `H`, finite-dimensional or not. -/
+@[reassoc]
+theorem braidedCategory_braiding_hom_comp_braiding_hom_of_isTriangular (hr : r.IsTriangular)
+    (M N : FiniteHopfModuleCat k H) :
+    ((braidedCategory r).braiding M N).hom ≫ ((braidedCategory r).braiding N M).hom =
+      𝟙 (M ⊗ N) :=
+  symmetricCategory_toBraidedCategory r hr ▸ (symmetricCategory r hr).symmetry M N
+
 /-- For a finite-dimensional bialgebra `H`, an R-matrix `R` is triangular, `R₂₁ R = 1`, if and only
 if its braiding on finite-dimensional modules is symmetric: `c_{N,M} ∘ c_{M,N} = id` for all
 finite-dimensional modules `M` and `N`. -/
@@ -90,8 +103,7 @@ theorem isTriangular_iff_braiding_hom_comp_braiding_hom [Module.Finite k H] :
     r.IsTriangular ↔ ∀ M N : FiniteHopfModuleCat k H,
       ((braidedCategory r).braiding M N).hom ≫ ((braidedCategory r).braiding N M).hom =
         𝟙 (M ⊗ N) := by
-  refine ⟨fun hr => symmetricCategory_toBraidedCategory r hr ▸ (symmetricCategory r hr).symmetry,
-    fun h => ?_⟩
+  refine ⟨braidedCategory_braiding_hom_comp_braiding_hom_of_isTriangular r, fun h => ?_⟩
   let X := ofShrink k H H
   refine isTriangular_of_braiding_braiding r (ofShrinkEquiv k H H) (ofShrinkEquiv k H H)
     fun x => ?_

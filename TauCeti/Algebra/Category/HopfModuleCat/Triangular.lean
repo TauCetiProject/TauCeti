@@ -28,6 +28,8 @@ the regular module to be an object, that is, `H` small in the universe of `k`.
 
 * `TauCeti.HopfModuleCat.braidedCategory_reverse_braiding`: the braiding of `R₂₁⁻¹` is
   `c'_{M,N} = c_{N,M}⁻¹`, the braiding of `CategoryTheory.reverseBraiding`.
+* `TauCeti.HopfModuleCat.braidedCategory_braiding_hom_comp_braiding_hom_of_isTriangular`: the
+  braiding of a triangular R-matrix is symmetric, for any bialgebra `H`.
 * `TauCeti.HopfModuleCat.isTriangular_iff_braiding_hom_comp_braiding_hom`: `R` is triangular if
   and only if its braiding on all modules is symmetric.
 
@@ -77,13 +79,22 @@ theorem symmetricCategory_toBraidedCategory (hr : r.IsTriangular) :
     (symmetricCategory r hr).toBraidedCategory = braidedCategory r :=
   (rfl)
 
+/-- If `R` is triangular, `R₂₁ R = 1`, then its braiding on all modules is symmetric:
+`c_{N,M} ∘ c_{M,N} = id` for all modules `M` and `N`. -/
+@[reassoc]
+theorem braidedCategory_braiding_hom_comp_braiding_hom_of_isTriangular (hr : r.IsTriangular)
+    (M N : HopfModuleCat k H) :
+    ((braidedCategory r).braiding M N).hom ≫ ((braidedCategory r).braiding N M).hom =
+      𝟙 (M ⊗ N) :=
+  (symmetricCategory r hr).symmetry M N
+
 /-- An R-matrix `R` is triangular, `R₂₁ R = 1`, if and only if its braiding on all modules is
 symmetric: `c_{N,M} ∘ c_{M,N} = id` for all modules `M` and `N`. -/
 theorem isTriangular_iff_braiding_hom_comp_braiding_hom [Small.{u} H] :
     r.IsTriangular ↔ ∀ M N : HopfModuleCat k H,
       ((braidedCategory r).braiding M N).hom ≫ ((braidedCategory r).braiding N M).hom =
         𝟙 (M ⊗ N) := by
-  refine ⟨fun hr => (symmetricCategory r hr).symmetry, fun h => ?_⟩
+  refine ⟨braidedCategory_braiding_hom_comp_braiding_hom_of_isTriangular r, fun h => ?_⟩
   -- The regular module, as an object in the universe of `k`.
   obtain ⟨X, ⟨e⟩⟩ : ∃ X : HopfModuleCat k H, Nonempty (X ≃ₗ[H] H) :=
     ⟨of (Shrink.{u} H), ⟨Shrink.linearEquiv H H⟩⟩
