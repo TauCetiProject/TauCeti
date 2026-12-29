@@ -213,21 +213,25 @@ theorem latticePairing_neg_right (s : ι → ℤ) (u : ι → ℝ) :
   simp [latticePairing_def]
 
 /-- The pairing is additive in the lattice point. -/
+@[simp]
 theorem latticePairing_add_left (s s' : ι → ℤ) (u : ι → ℝ) :
     latticePairing (s + s') u = latticePairing s u + latticePairing s' u := by
   simp [latticePairing_def, add_mul, Finset.sum_add_distrib]
 
 /-- The pairing is additive in the frequency. -/
+@[simp]
 theorem latticePairing_add_right (s : ι → ℤ) (u v : ι → ℝ) :
     latticePairing s (u + v) = latticePairing s u + latticePairing s v := by
   simp [latticePairing_def, mul_add, Finset.sum_add_distrib]
 
 /-- The pairing of a difference of lattice points is the difference of the pairings. -/
+@[simp]
 theorem latticePairing_sub_left (s s' : ι → ℤ) (u : ι → ℝ) :
     latticePairing (s - s') u = latticePairing s u - latticePairing s' u := by
   simp [latticePairing_def, sub_mul]
 
 /-- The pairing with a difference of frequencies is the difference of the pairings. -/
+@[simp]
 theorem latticePairing_sub_right (s : ι → ℤ) (u v : ι → ℝ) :
     latticePairing s (u - v) = latticePairing s u - latticePairing s v := by
   simp [latticePairing_def, mul_sub]
@@ -434,7 +438,7 @@ theorem sq_norm_sarSymbol (b : (ι → ℤ) →₀ ℝ) (u : ι → ℝ) :
         map_one' := by simp [he]
         map_mul' := by
           intro s t
-          simp [he, latticePairing_add_left, add_mul, Complex.exp_add] }
+          simp [he, add_mul, Complex.exp_add] }
     have hχ (s : ι → ℤ) : χ (Multiplicative.ofAdd s) = e s := rfl
     simpa only [hχ, AddMonoidAlgebra.lift_apply, AddMonoidAlgebra.coeff_ofCoeff,
       L, linearCombination_apply, latticeAutocorrelation_def] using
