@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Basic
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Cofree
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois.ContinuousDescent
 public import TauCeti.FieldTheory.Galois.Algebra.Form
+import TauCeti.Algebra.HopfAlgebra.UnitFiber
 import TauCeti.Algebra.TensorProduct.MapLinear
 
 /-!
@@ -35,8 +36,8 @@ The group `G` need not be commutative, smooth or of finite type.
   twisted action is
   `x ↦ c_σ σ(x)`.
 * `TauCeti.NonabelianH1.Cocycle.isTorsor_torsorAlgebra`: the invariants are a torsor over `k`.
-* `TauCeti.NonabelianH1.Cocycle.coact_torsorBaseChangeEquiv`: the trivialization over `L` commutes
-  with the coactions.
+* `TauCeti.NonabelianH1.Cocycle.coact_torsorTwistedAction_baseChangeEquiv`: the trivialization
+  over `L` commutes with the coactions.
 
 ## References
 
@@ -61,43 +62,30 @@ attribute [local instance] ComoduleAlgebra.cofree
 namespace NonabelianH1.Cocycle
 
 -- Translation on functions uses the inverse point because pullback reverses composition.
-private noncomputable def pull (g : GaloisPoints k H L) : L ⊗[k] H →ₐ[k] L ⊗[k] H :=
-  translate (AlgHom.id k L) ((GaloisPoints.equiv k H L).symm g⁻¹)
-
-private theorem pull_mul (g h : GaloisPoints k H L) (x : L ⊗[k] H) :
-    pull (g * h) x = pull g (pull h x) := by
-  rw [← AlgHom.comp_apply, pull, pull, pull, translate_comp_translate]
-  simp only [AlgHom.id_comp, AlgHom.mapValue_id, MonoidHom.id_apply, mul_inv_rev, _root_.map_mul]
-
-private theorem pull_one (x : L ⊗[k] H) :
-    pull (1 : GaloisPoints k H L) x = x := by
-  rw [pull, inv_one, _root_.map_one, translate_one, Algebra.TensorProduct.map_id, AlgHom.id_apply]
-
 private noncomputable def leftTranslation :
     GaloisPoints k H L →ₜ* (L ⊗[k] H ≃ₐ[L] L ⊗[k] H) where
-  toFun g :=
-    { toFun := pull g
-      invFun := pull g⁻¹
-      left_inv := fun x ↦ by rw [← pull_mul, inv_mul_cancel, pull_one]
-      right_inv := fun x ↦ by rw [← pull_mul, mul_inv_cancel, pull_one]
-      map_mul' := _root_.map_mul (pull g)
-      map_add' := _root_.map_add (pull g)
-      map_smul' := fun a x ↦ by
-        rw [Algebra.smul_def, Algebra.smul_def, _root_.map_mul, pull, translate_algebraMap,
-          AlgHom.id_apply] }
-  map_one' := AlgEquiv.ext pull_one
-  map_mul' g h := AlgEquiv.ext (pull_mul g h)
+  toFun g := ((GaloisPoints.equiv k H L).symm g⁻¹).ofConv.translationAlgEquiv
+  map_one' := by
+    apply AlgEquiv.ext
+    intro x
+    rw [inv_one, _root_.map_one, AlgHom.translationAlgEquiv_apply, toConv_ofConv,
+      translate_one, Algebra.TensorProduct.map_id, AlgHom.id_apply, AlgEquiv.one_apply]
+  map_mul' g h := by
+    apply AlgEquiv.ext
+    intro x
+    simp only [AlgEquiv.mul_apply, AlgHom.translationAlgEquiv_apply, toConv_ofConv,
+      translate_translate, AlgHom.id_comp, AlgHom.mapValue_id, MonoidHom.id_apply,
+      mul_inv_rev, _root_.map_mul]
   continuous_toFun := continuous_of_discreteTopology
 
 private theorem leftTranslation_apply (g : GaloisPoints k H L) (x : L ⊗[k] H) :
     leftTranslation g x = translate (AlgHom.id k L) ((GaloisPoints.equiv k H L).symm g⁻¹) x :=
-  -- Evaluation projects the forward function of the equivalence, namely `pull g`.
-  (rfl)
+  AlgHom.translationAlgEquiv_apply _ x
 
 private theorem leftTranslation_smul (g : GaloisPoints k H L) (σ : L ≃ₐ[k] L) (x : L ⊗[k] H) :
     leftTranslation g (σ • x) = translate σ.toAlgHom ((GaloisPoints.equiv k H L).symm g⁻¹) x := by
   rw [leftTranslation_apply, ← ScalarAut.algebraTensorProductMap_eq_smul, ← translate_one,
-    ← AlgHom.comp_apply, translate_comp_translate, AlgHom.id_comp, _root_.map_one, one_mul]
+    translate_translate, AlgHom.id_comp, _root_.map_one, one_mul]
 
 private theorem leftTranslation_equivariant (σ : L ≃ₐ[k] L) (g : GaloisPoints k H L) :
     leftTranslation (σ • g) = σ • leftTranslation g := by
@@ -105,7 +93,7 @@ private theorem leftTranslation_equivariant (σ : L ≃ₐ[k] L) (g : GaloisPoin
   intro x
   rw [AlgEquiv.scalarConj_smul_apply, leftTranslation_apply g,
     ← ScalarAut.algebraTensorProductMap_eq_smul σ, ← translate_one,
-    ← AlgHom.comp_apply, translate_comp_translate, AlgHom.comp_id, mul_one]
+    translate_translate, AlgHom.comp_id, mul_one]
   rw [← GaloisPoints.equiv_symm_smul, smul_inv', ← leftTranslation_smul,
     ScalarAut.smul_inv_smul_tensor]
 
@@ -119,7 +107,9 @@ noncomputable def torsorTwistedAction : ContinuousSemilinearAction k L (L ⊗[k]
   (c.map (.id _) leftTranslation
     (fun σ g ↦ leftTranslation_equivariant σ g)).twistedAction
 
-private theorem torsorTwistedAction_ρ_apply (σ : L ≃ₐ[k] L) (x : L ⊗[k] H) :
+-- Keep the pure tensor formula as the simp rule.
+/-- On functions, the twist translates by the inverse cocycle value over the scalar action. -/
+theorem torsorTwistedAction_ρ_apply (σ : L ≃ₐ[k] L) (x : L ⊗[k] H) :
     c.torsorTwistedAction.ρ σ x =
       translate σ.toAlgHom ((GaloisPoints.equiv k H L).symm (c σ)⁻¹) x := by
   rw [torsorTwistedAction, twistedAction_ρ_apply]
@@ -136,7 +126,7 @@ theorem torsorTwistedAction_ρ_eq_smul {σ : L ≃ₐ[k] L} (hσ : c σ = 1) (x 
 
 /-- The trivial cocycle gives the ordinary scalar action. -/
 @[simp]
-theorem one_torsorTwistedAction_ρ (σ : L ≃ₐ[k] L) (x : L ⊗[k] H) :
+theorem one_torsorTwistedAction_ρ_apply (σ : L ≃ₐ[k] L) (x : L ⊗[k] H) :
     (1 : Cocycle (L ≃ₐ[k] L) (GaloisPoints k H L)).torsorTwistedAction.ρ σ x = σ • x :=
   torsorTwistedAction_ρ_eq_smul (1 : Cocycle (L ≃ₐ[k] L) (GaloisPoints k H L)) (one_apply σ) x
 
@@ -193,6 +183,7 @@ noncomputable abbrev torsorAlgebra : Subalgebra k (L ⊗[k] H) :=
 noncomputable instance torsorComoduleAlgebra : ComoduleAlgebra k H c.torsorAlgebra :=
   c.torsorTwistedAction.invariantsComoduleAlgebra c.coact_torsorTwistedAction
 
+-- The general simp lemma `ContinuousSemilinearAction.map_val_coact` already proves this case.
 /-- The inclusion of the twisted invariants intertwines their coaction with that on `L ⊗[k] H`. -/
 theorem map_val_coact_torsorAlgebra (b : c.torsorAlgebra) :
     Algebra.TensorProduct.map c.torsorAlgebra.val (AlgHom.id k H)
@@ -207,7 +198,7 @@ variable {B : Type*} [CommSemiring B] [_root_.HopfAlgebra k B]
 
 /-- The trivialization over `L` of the torsor of a cocycle is an isomorphism of comodule algebras,
 hence of right torsors. -/
-theorem coact_torsorBaseChangeEquiv (x : L ⊗[k] c.torsorAlgebra) :
+theorem coact_torsorTwistedAction_baseChangeEquiv (x : L ⊗[k] c.torsorAlgebra) :
     letI := baseChange L fun r ↦ (coinvariants k B c.torsorAlgebra).algebraMap_mem r
     Comodule.coact (R := k) (C := B) (c.torsorTwistedAction.baseChangeEquiv x) =
       Algebra.TensorProduct.map (c.torsorTwistedAction.baseChangeEquiv.toAlgHom.restrictScalars k)

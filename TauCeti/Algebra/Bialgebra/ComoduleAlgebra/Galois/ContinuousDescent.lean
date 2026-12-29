@@ -79,6 +79,7 @@ noncomputable def invariantsComoduleAlgebra : ComoduleAlgebra k H act.invariants
   ofInjective act.invariants.val Subtype.val_injective (act.coact_mem_range_map_val h)
 
 /-- The coaction on the invariants is the restriction of the coaction on the algebra. -/
+@[simp]
 theorem map_val_coact (b : act.invariants) :
     letI := act.invariantsComoduleAlgebra h
     Algebra.TensorProduct.map act.invariants.val (AlgHom.id k H)
