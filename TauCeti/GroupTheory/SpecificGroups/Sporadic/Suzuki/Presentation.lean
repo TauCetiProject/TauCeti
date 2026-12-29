@@ -737,20 +737,15 @@ theorem range_presentationImage :
     exacts [⟨⟨0, by omega⟩, rfl⟩, ⟨⟨1, by omega⟩, rfl⟩, ⟨⟨2, by omega⟩, rfl⟩,
       ⟨⟨3, by omega⟩, rfl⟩, ⟨⟨4, by omega⟩, rfl⟩, ⟨⟨5, by omega⟩, rfl⟩, ⟨⟨6, by omega⟩, rfl⟩]
 
-/- The relators in five blocks: the seven generators are involutions, the seven labelled edges of
-the two Coxeter paths, the fourteen commuting pairs (those beginning with `a` or `b`, then those
-beginning with `c`, `d` or `e`), and the six further relations. -/
+/- The relators in five blocks: the seven generators are involutions, the fourteen commuting pairs
+(those beginning with `a` or `b`, then those beginning with `c`, `d` or `e`), the six further
+relations, and the seven labelled edges of the two Coxeter paths, two of which follow from the
+further relations. -/
 private theorem relators_sq :
     imageA ^ 2 = 1 ∧ imageB ^ 2 = 1 ∧ imageC ^ 2 = 1 ∧ imageD ^ 2 = 1 ∧ imageE ^ 2 = 1 ∧
       imageF ^ 2 = 1 ∧ imageG ^ 2 = 1 := by
   -- each image is defined as an involution, so its inverse is the same function
   and_intros <;> rw [pow_two, ← inv_eq_iff_mul_eq_one] <;> rfl
-
-private theorem relators_edge :
-    (imageA * imageB) ^ 5 = 1 ∧ (imageB * imageC) ^ 3 = 1 ∧ (imageC * imageD) ^ 8 = 1 ∧
-      (imageD * imageE) ^ 3 = 1 ∧ (imageB * imageF) ^ 3 = 1 ∧ (imageF * imageG) ^ 4 = 1 ∧
-      (imageG * imageB) ^ 3 = 1 := by
-  and_intros <;> exact Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 private theorem relators_commute_ab :
     (imageA * imageC) ^ 2 = 1 ∧ (imageA * imageD) ^ 2 = 1 ∧ (imageA * imageE) ^ 2 = 1 ∧
@@ -770,6 +765,18 @@ private theorem relators_mixed :
       ((imageB * imageC * imageD * imageC * imageD) ^ 5 * imageE) ^ 3 = 1 ∧
       (imageA * imageB * imageC * imageG) ^ 5 = 1 := by
   and_intros <;> exact Equiv.Perm.eq_one_of_table (by decide +kernel)
+
+private theorem relators_edge :
+    (imageA * imageB) ^ 5 = 1 ∧ (imageB * imageC) ^ 3 = 1 ∧ (imageC * imageD) ^ 8 = 1 ∧
+      (imageD * imageE) ^ 3 = 1 ∧ (imageB * imageF) ^ 3 = 1 ∧ (imageF * imageG) ^ 4 = 1 ∧
+      (imageG * imageB) ^ 3 = 1 := by
+  obtain ⟨hA, -⟩ := relators_sq
+  obtain ⟨hCD, hFG, -⟩ := relators_mixed
+  rw [inv_mul_eq_one] at hCD hFG
+  -- `(imageC * imageD) ^ 4` and `(imageF * imageG) ^ 2` are the involution `imageA`
+  refine ⟨?_, ?_, by rw [pow_mul _ 4 2, ← hCD, hA], ?_, ?_,
+    by rw [pow_mul _ 2 2, ← hFG, hA], ?_⟩ <;>
+  exact Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 /-- **The relators of `Suz` hold in the model.** All thirty-four transcribed relators of the
 presentation of `Suz` evaluate to `1` at `presentationImage`. -/

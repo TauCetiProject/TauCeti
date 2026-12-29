@@ -108,8 +108,11 @@ private instance : Equiv.Perm.HasTable 7 10 10 a⁻¹ := .ofPerm _ (by decide)
 private instance : Equiv.Perm.HasTable 7 10 10 b⁻¹ := .ofPerm _ (by decide)
 
 /-- The first file generator is an involution. -/
-theorem orderOf_a : orderOf a = 2 :=
-  orderOf_eq_prime (Equiv.Perm.eq_one_of_table (by decide +kernel)) (by decide +kernel)
+theorem orderOf_a : orderOf a = 2 := by
+  refine orderOf_eq_prime ?_ (by decide +kernel)
+  -- `a` is defined as an involution, so its inverse is the same function
+  rw [pow_two, ← inv_eq_iff_mul_eq_one]
+  rfl
 
 /-- The second file generator has order five. -/
 theorem orderOf_b : orderOf b = 5 :=
@@ -179,8 +182,11 @@ private theorem relator1 : (a⁻¹) ^ 2 = 1 := by
 private theorem relator2 : (b⁻¹) ^ 5 = 1 := by
   simpa only [orderOf_inv, orderOf_b] using pow_orderOf_eq_one b⁻¹
 
-private theorem relator3 : s1 ^ 11 = 1 :=
-  Equiv.Perm.eq_one_of_table (by decide +kernel)
+private theorem relator3 : s1 ^ 11 = 1 := by
+  -- `b * a` is conjugate to `a * b`, so it has the same order
+  have h : orderOf (b * a) = 11 :=
+    (SemiconjBy.orderOf_eq a (mul_assoc a b a).symm).trans orderOf_a_mul_b
+  rw [s1, ← mul_inv_rev, inv_pow, inv_eq_one, ← h, pow_orderOf_eq_one]
 
 private theorem relator4 : s2 ^ 10 = 1 :=
   Equiv.Perm.eq_one_of_table (by decide +kernel)

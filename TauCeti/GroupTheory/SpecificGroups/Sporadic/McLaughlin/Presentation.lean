@@ -84,8 +84,8 @@ private instance : Equiv.Perm.HasTable 9 11 25 a⁻¹ := .ofPerm _ (by decide)
 
 private instance : Equiv.Perm.HasTable 9 11 25 b⁻¹ := .ofPerm _ (by decide)
 
-/- The relators. The first two are the orders of the generators; each of the others is one kernel
-check. -/
+/- The relators. The first two and the fourth are the orders of the generators and of their product;
+each of the others is one kernel check. -/
 private abbrev x := a⁻¹
 private abbrev y := b⁻¹
 private abbrev s₁ := x * y
@@ -102,8 +102,11 @@ private theorem relator1 : y ^ 5 = 1 := by
 private theorem relator2 : ⁅x⁻¹, y⁻¹⁆ ^ 5 = 1 :=
   Equiv.Perm.eq_one_of_table (by decide +kernel)
 
-private theorem relator3 : s₁ ^ 11 = 1 :=
-  Equiv.Perm.eq_one_of_table (by decide +kernel)
+private theorem relator3 : s₁ ^ 11 = 1 := by
+  -- `b * a` is conjugate to `a * b`, so it has the same order
+  have h : orderOf (b * a) = 11 :=
+    (SemiconjBy.orderOf_eq a (mul_assoc a b a).symm).trans orderOf_a_mul_b
+  rw [s₁, ← mul_inv_rev, inv_pow, inv_eq_one, ← h, pow_orderOf_eq_one]
 
 private theorem relator4 : s₂ ^ 12 = 1 :=
   Equiv.Perm.eq_one_of_table (by decide +kernel)

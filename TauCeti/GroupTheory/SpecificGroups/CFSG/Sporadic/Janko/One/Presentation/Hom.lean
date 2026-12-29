@@ -77,7 +77,10 @@ private theorem relator_two :
   simp only [Sporadic.j1Presentation_transcribed, List.getElem_cons_succ, List.getElem_cons_zero,
     Relator.eval_pow, Relator.eval_mul, Relator.eval_gen,
     presentationImage_zero, presentationImage_one]
-  exact Equiv.Perm.eq_one_of_table (by decide +kernel)
+  -- `b * a` is conjugate to `a * b`, so it has the same order
+  have h : orderOf (b * a) = 7 :=
+    (SemiconjBy.orderOf_eq a (mul_assoc a b a).symm).trans orderOf_a_mul_b
+  rw [← mul_inv_rev, inv_pow, inv_eq_one, ← h, pow_orderOf_eq_one]
 
 private theorem relator_three :
     Relator.eval presentationImage (Sporadic.j1Presentation.transcribed[3]'(by simp)) = 1 := by

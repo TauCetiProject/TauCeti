@@ -588,8 +588,11 @@ private noncomputable instance : Equiv.Perm.HasTable 12 42 49 b⁻¹ := .ofPerm 
 /-! ### Generator orders -/
 
 /-- The first generator is an involution. -/
-theorem orderOf_a : orderOf a = 2 :=
-  orderOf_eq_prime (Equiv.Perm.eq_one_of_table (by decide +kernel)) (by decide +kernel)
+theorem orderOf_a : orderOf a = 2 := by
+  refine orderOf_eq_prime ?_ (by decide +kernel)
+  -- `a` is defined as an involution, so its inverse is the same function
+  rw [pow_two, ← inv_eq_iff_mul_eq_one]
+  rfl
 
 /-- The second generator has order seven. -/
 theorem orderOf_b : orderOf b = 7 :=

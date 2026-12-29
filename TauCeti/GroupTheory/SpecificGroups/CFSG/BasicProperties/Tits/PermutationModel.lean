@@ -254,13 +254,18 @@ private instance : Equiv.Perm.HasTable 11 40 40 b⁻¹ := .ofPerm _ (by decide)
 /-! ### Orders -/
 
 /-- The first generator is an involution. -/
-theorem orderOf_a : orderOf a = 2 :=
-  orderOf_eq_prime (Equiv.Perm.eq_one_of_table (by decide +kernel)) (by decide +kernel)
+theorem orderOf_a : orderOf a = 2 := by
+  refine orderOf_eq_prime ?_ (by decide +kernel)
+  -- `a` is defined as an involution, so its inverse is the same function
+  rw [pow_two, ← inv_eq_iff_mul_eq_one]
+  rfl
 
 /-- The second generator has order three. -/
-theorem orderOf_b : orderOf b = 3 :=
+theorem orderOf_b : orderOf b = 3 := by
   have : Fact (Nat.Prime 3) := ⟨by decide⟩
-  orderOf_eq_prime (Equiv.Perm.eq_one_of_table (by decide +kernel)) (by decide +kernel)
+  refine orderOf_eq_prime ?_ (by decide +kernel)
+  -- the inverse of `b` is defined as the square of `b`
+  rw [pow_succ, pow_two, show b * b = b⁻¹ from Equiv.ext fun _ ↦ rfl, inv_mul_cancel]
 
 /-- The product of the two generators has order thirteen. -/
 theorem orderOf_a_mul_b : orderOf (a * b) = 13 :=
