@@ -20,7 +20,7 @@ polynomial congruences `(X + j) ^ n ≡ X ^ n + j` modulo `(n, X ^ r - 1)` hold 
 `1 ≤ j ≤ 2 * len(n) * ⌊√r⌋ + 1`. This file states that acceptance condition as an arithmetic
 predicate, with no reference to how it is evaluated, and proves that it holds at every prime.
 The converse, that only primes are accepted, is the substance of the correctness theorem of the
-test.
+test, proved in `TauCeti.NumberTheory.Computational.AKS.Correctness`.
 
 ## Main definitions
 
