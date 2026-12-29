@@ -303,7 +303,7 @@ def tensorTwistingSheafAdjunction {m n : ℤ} (h : m + n = 0) :
     (twistingSheafObjTensorUnitIso S E (add_comm n m ▸ h))).toAdjunction
 
 /-- The counit of `tensorTwistingSheafAdjunction` is `(F ⊗ 𝒪(n)) ⊗ 𝒪(m) ≅ F ⊗ 𝒪(0) ≅ F`. -/
-@[reassoc (attr := simp)]
+@[simp, reassoc]
 theorem tensorTwistingSheafAdjunction_counit_app {m n : ℤ} (h : m + n = 0)
     (F : (projectiveBundle S E).Modules) :
     (tensorTwistingSheafAdjunction S E h).counit.app F =
@@ -336,7 +336,7 @@ def pullbackTwistAdjunction (n : ℤ) :
 open MonoidalCategory in
 /-- The unit `N ⟶ π_*((π^* N ⊗ 𝒪(-n)) ⊗ 𝒪(n))` is the unit `N ⟶ π_* π^* N`, up to an
 isomorphism. -/
-@[reassoc (attr := simp)]
+@[simp, reassoc]
 theorem pullbackTwistAdjunction_unit_app (n : ℤ) (N : S.Modules) :
     (pullbackTwistAdjunction S E n).unit.app N =
       (Scheme.Modules.pullbackPushforwardAdjunction (projection S E)).unit.app N ≫
@@ -348,7 +348,7 @@ theorem pullbackTwistAdjunction_unit_app (n : ℤ) (N : S.Modules) :
 open MonoidalCategory in
 /-- The evaluation `π^* π_*(F ⊗ 𝒪(n)) ⊗ 𝒪(-n) ⟶ F` is the counit for `F ⊗ 𝒪(n)`, twisted by
 `𝒪(-n)`, up to an isomorphism. -/
-@[reassoc (attr := simp)]
+@[simp, reassoc]
 theorem pullbackTwistAdjunction_counit_app (n : ℤ) (F : (projectiveBundle S E).Modules) :
     (pullbackTwistAdjunction S E n).counit.app F =
       (Scheme.Modules.pullbackPushforwardAdjunction (projection S E)).counit.app
