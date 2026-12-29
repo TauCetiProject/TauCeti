@@ -22,9 +22,8 @@ The restriction of a subdivision to any original simplex triangulates that simpl
 More generally, a subdivision induces a subdivision of every original subcomplex by retaining
 its whole closed simplices (`IsSubdivision.restrictConvexHull`). This restriction is available over
 an arbitrary ordered field, without topological or finite-dimensional assumptions. It rests on the
-fact that a simplex of a complex which is covered by other simplices lies in one of them. So a
-subcomplex contains every simplex that lies in its underlying space
-(`mem_faces_of_convexHull_subset_space`).
+fact that a simplex of a complex which is covered by other simplices lies in one of them
+(`exists_mem_convexHull_subset_of_subset_biUnion`).
 
 Consequently the prescribed triangulation meets each remaining simplex in a subcomplex
 of its boundary, and the cell-extension theorem applies to the remaining simplices.
@@ -82,40 +81,6 @@ theorem IsSubdivision.vertices_subset (h : L.IsSubdivision K) : K.vertices ⊆ L
   simp only [Finset.coe_singleton, convexHull_singleton] at hspace
   have hxL : x ∈ (L.restrict {x}).space := hspace.symm ▸ mem_singleton x
   exact mem_space_restrict_singleton.mp hxL
-
-/-- A simplex that lies in a simplex of a complex and is covered by some simplices of the complex
-lies in one of them. -/
-theorem exists_mem_convexHull_subset_of_subset_biUnion {S : Set (Finset E)} (hS : S ⊆ K.faces)
-    {t : Finset E} (ht : t ∈ K.faces) (hs : s.Nonempty)
-    (hst : convexHull 𝕜 (s : Set E) ⊆ convexHull 𝕜 (t : Set E))
-    (h : convexHull 𝕜 (s : Set E) ⊆ ⋃ u ∈ S, convexHull 𝕜 (u : Set E)) :
-    ∃ u ∈ S, convexHull 𝕜 (s : Set E) ⊆ convexHull 𝕜 (u : Set E) := by
-  -- The barycenter of `s` lies in some `u`. The face of `t` in which `u` meets `t` contains it, and
-  -- hence contains `s`.
-  have hx : s.centerMass (fun _ ↦ (1 : 𝕜)) id ∈ convexHull 𝕜 (s : Set E) :=
-    s.centerMass_id_mem_convexHull (fun _ _ ↦ zero_le_one) (Finset.sum_pos (fun _ _ ↦ one_pos) hs)
-  obtain ⟨u, hu, hxu⟩ := mem_iUnion₂.mp (h hx)
-  have hext := (K.indep ht).isExtreme_convexHull_inter (u : Set E)
-  have hxtu := K.inter_subset_convexHull ht (hS hu) ⟨hst hx, hxu⟩
-  refine ⟨u, hu, convexHull_min ?_ (convex_convexHull 𝕜 _)⟩
-  exact (hext.subset_of_centerMass_mem (fun _ _ ↦ one_pos) hst hxtu).trans
-    (convexHull_mono inter_subset_right)
-
-/-- A simplex of a complex that is covered by some simplices of the complex is a face of one of
-them. -/
-theorem exists_mem_subset_of_convexHull_subset_biUnion {S : Set (Finset E)} (hS : S ⊆ K.faces)
-    (hs : s ∈ K.faces) (h : convexHull 𝕜 (s : Set E) ⊆ ⋃ u ∈ S, convexHull 𝕜 (u : Set E)) :
-    ∃ u ∈ S, s ⊆ u := by
-  obtain ⟨u, hu, hsu⟩ := exists_mem_convexHull_subset_of_subset_biUnion hS hs
-    (K.nonempty_of_mem_faces hs) subset_rfl h
-  exact ⟨u, hu, (K.face_subset_face_iff hs (hS hu)).mp hsu⟩
-
-/-- A simplex of a complex that lies in the underlying space of a subcomplex is a face of the
-subcomplex. -/
-theorem mem_faces_of_convexHull_subset_space (h : A ≤ K) (hs : s ∈ K.faces)
-    (hsA : convexHull 𝕜 (s : Set E) ⊆ A.space) : s ∈ A.faces := by
-  obtain ⟨u, hu, hsu⟩ := exists_mem_subset_of_convexHull_subset_biUnion h hs hsA
-  exact A.down_closed hu hsu (K.nonempty_of_mem_faces hs)
 
 /-- A subdivision induces a subdivision of every original subcomplex, by retaining the
 closed simplices contained in its underlying space. This holds over an ordered field,

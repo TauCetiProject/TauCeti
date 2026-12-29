@@ -7,24 +7,26 @@ module
 
 public import Mathlib.Analysis.Convex.SimplicialComplex.Basic
 public import TauCeti.Combinatorics.TopologicalCombinatorics.Cells
-import TauCeti.Analysis.Convex.SimplicialComplex.Relative
+import TauCeti.Analysis.Convex.SimplicialComplex.Restrict
 import TauCeti.Analysis.Convex.StdSimplex.Combination
 import TauCeti.Combinatorics.TopologicalCombinatorics.Triangulation
 
 /-!
 # Complexes containing the canonical cells of a dilated simplex
 
-Let `v 0, …, v k` be points. The cells of the canonical triangulation of the dilate
+Let `v 0, …, v k` be points and let `N > 0`. The canonical cells of the dilate
 `N • conv {v 0, …, v k}` are the images of the Kuhn cells
-(`TauCeti.TopologicalCombinatorics.kuhnCells`) under `x ↦ ∑ i, x i • v i`. If a geometric simplicial
-complex has all these cells among its faces, it induces the canonical triangulation on the dilate:
-its faces there are the nonempty faces of the cells, and those with at least `k + 1` vertices are
-the cells.
+(`TauCeti.TopologicalCombinatorics.kuhnCells`) under `x ↦ ∑ i, x i • v i`. For any points `v i`,
+their convex hulls cover the dilate. If a geometric simplicial complex has all these cells among its
+faces, they triangulate the dilate, and the complex induces this canonical triangulation there: its
+faces in the dilate are the nonempty subsets of the cells, and those with at least `k + 1` vertices
+are the cells.
 
-Refinements of a dilated triangulation that lower the index of some simplices are canonical on the
-dilates of the others: there the canonical cells are prescribed as faces. The results here show that
-such a refinement has no further simplices in these dilates, so that their indices can be read off
-from the canonical cells.
+The intended application is to refinements of a dilated triangulation that lower the index of some
+simplices, and for which the canonical cells are separately prescribed as faces outside the closed
+stars of these simplices. The results here show that such a refinement has no further simplices in
+the dilates where the canonical cells are prescribed, so that their indices can be read off from the
+canonical cells.
 
 ## Main statements
 
@@ -63,8 +65,7 @@ theorem TauCeti.TopologicalCombinatorics.smul_convexHull_range_eq_biUnion_kuhnCe
   · rintro _ ⟨p, hp, rfl⟩
     rw [← Set.image_univ, TauCeti.mem_convexHull_image_iff_exists_stdSimplex] at hp
     obtain ⟨a, -, rfl⟩ := hp
-    have ha : ∑ i, a.weights i = 1 := by
-      rw [← a.total, Finsupp.sum_fintype _ _ fun _ ↦ rfl]
+    have ha := a.total_of_fintype
     obtain ⟨c, hc, hac⟩ := exists_mem_kuhnCells_mem_convexHull (𝕜 := 𝕜) (x := (N : 𝕜) • ⇑a.weights)
       hN (fun i ↦ mul_nonneg hN'.le (a.nonneg i)) (by simp [← mul_sum, ha])
     -- the linear map `L` carries the Kuhn cell to the canonical cell
@@ -80,12 +81,11 @@ theorem TauCeti.TopologicalCombinatorics.smul_convexHull_range_eq_biUnion_kuhnCe
   · intro p hp
     obtain ⟨x, hx, rfl⟩ := mem_image.1 (mem_coe.1 hp)
     obtain ⟨hpos, hsum⟩ := mem_simplexGrid.1 (mem_kuhnCells_iff_kuhnCellVertices_subset.1 hc hx)
-    rw [Set.mem_smul_set_iff_inv_smul_mem₀ hN'.ne', smul_sum]
-    simp only [← Int.cast_smul_eq_zsmul 𝕜, smul_smul]
-    refine (convex_convexHull 𝕜 _).sum_mem
-      (fun i _ ↦ mul_nonneg (inv_nonneg.2 hN'.le) (Int.cast_nonneg (hpos i))) ?_
-      fun i _ ↦ subset_convexHull 𝕜 _ (Set.mem_range_self i)
-    rw [← mul_sum, ← Int.cast_sum, hsum, Int.cast_natCast, inv_mul_cancel₀ hN'.ne']
+    have hsum' : ∑ i, (x i : 𝕜) = N := by rw [← Int.cast_sum, hsum, Int.cast_natCast]
+    rw [Set.mem_smul_set_iff_inv_smul_mem₀ hN'.ne']
+    simpa [centerMass, hsum', Int.cast_smul_eq_zsmul] using
+      univ.centerMass_mem_convexHull (R := 𝕜) (w := fun i ↦ (x i : 𝕜)) (z := v)
+        (fun i _ ↦ Int.cast_nonneg (hpos i)) (hsum' ▸ hN') fun i _ ↦ Set.mem_range_self i
 
 namespace Geometry.SimplicialComplex
 
