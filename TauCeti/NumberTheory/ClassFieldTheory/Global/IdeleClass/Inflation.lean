@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.Invariant
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisDescent
 public import TauCeti.RepresentationTheory.Rep.OfMulDistribMulAction
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
 /-!
 # Inflation of the second cohomology of the idele classes
@@ -162,9 +163,8 @@ private theorem ideleClassCohomologyEquiv_symm_ideleClassInfl
   refine DFunLike.congr_fun (congrArg ModuleCat.Hom.hom (groupCohomology.map_congr ?_ ?_ n)) x
   · refine MonoidHom.ext fun γ ↦ ?_
     obtain ⟨u, rfl⟩ := QuotientGroup.mk_surjective γ
-    -- Evaluate the composites of homomorphisms at the class of `u`.
-    change AlgEquiv.restrictNormalHom L (φ'.autCongr.symm (e' u)) = φ.autCongr.symm (e (T.galHom u))
-    rw [LayerRefinement.galHom_mk]
+    simp only [MonoidHom.comp_apply, MulEquiv.symm_symm, MonoidHom.coe_ofClass,
+      LayerRefinement.galHom_mk]
     ext y
     refine φ.injective (Subtype.ext ?_)
     have h := AlgEquiv.restrictNormal_commutes (φ'.autCongr.symm (e' u)) L y
@@ -177,7 +177,8 @@ private theorem ideleClassCohomologyEquiv_symm_ideleClassInfl
     induction c using Additive.rec with | ofMul c => ?_
     have h := ideleClassEquiv_ideleClassExtension L M (e := (φ : L ≃+* E)) (f := (φ' : M ≃+* E'))
       (K' := E) (L' := E') (fun x ↦ Subtype.ext (hφ x)) c
-    -- Evaluate the composite of coefficient maps on the left at the idele class `c`.
+    -- Evaluate the composite of coefficient maps on the left at the idele class `c`. The carriers of
+    -- the composed maps agree only by definition, so `Function.comp_apply` does not rewrite here.
     refine (congrArg (fun y : Additive (IdeleClassGroup (𝓞 M) M) ↦
       (ideleClassLevelEquiv hE' (.ofMul (ideleClassEquiv (φ' : M ≃+* E') y.toMul)) :
         (globalFormation K).toRep.V)) (ideleClassInflHom_hom_apply K L M (.ofMul c))).trans ?_

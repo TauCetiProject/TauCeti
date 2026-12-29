@@ -29,7 +29,7 @@ group and a quotient `Q` of `G`, with the transfer as `f`.
 ## Main results
 
 * `GroupExtension.Section.toMapFactorSetHom_inl`,
-  `GroupExtension.Section.rightHom_toMapFactorSetHom`: it is `f` on `N` and the identity on `Q`.
+  `GroupExtension.Section.right_toMapFactorSetHom`: it is `f` on `N` and the identity on `Q`.
 
 ## References
 
@@ -92,9 +92,9 @@ theorem Section.toMapFactorSetHom_section (q : Q) :
 
 /-- The homomorphism `s.toMapFactorSetHom hs f hf` is the identity on `Q`. -/
 @[simp]
-theorem Section.rightHom_toMapFactorSetHom (e : E) :
-    FactorSet.rightHom _ (s.toMapFactorSetHom hs f hf e) = S.rightHom e :=
-  DFunLike.congr_fun (f := (FactorSet.rightHom _).comp (s.toMapFactorSetHom hs f hf))
+theorem Section.right_toMapFactorSetHom (e : E) :
+    (s.toMapFactorSetHom hs f hf e).right = S.rightHom e :=
+  (FactorSet.rightHom_apply _ _).symm.trans <| DFunLike.congr_fun (f := (FactorSet.rightHom _).comp (s.toMapFactorSetHom hs f hf))
     (s.hom_ext (fun d ↦ by simp) fun q ↦ by simp) e
 
 end toMapFactorSetHom

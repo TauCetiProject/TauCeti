@@ -231,7 +231,7 @@ private theorem map_cohomologyClass_mapFactorSet
     (FactorSet.map_apply _ _ _).trans <| congrArg i <|
       (FactorSet.comap_apply _ _ _ _).trans (s.mapFactorSet_apply hs f hf _)
   have hright (e : E) : (Φ e).right = q (S.rightHom e) := by
-    simpa [hS'r] using s.rightHom_toMapFactorSetHom hs f hf e
+    simp [Φ, hS'r]
   have hΦ (x : q.ker.comap S.rightHom) : Φ x = FactorSet.inl _ (f x) := by
     simpa [hS'l] using s.toMapFactorSetHom_inl hs f hf x
   let ψ : E →* γ.Extension := MonoidHom.mk' (fun e ↦ ⟨i (Φ e).left, S.rightHom e⟩) fun e e' ↦ by
@@ -302,8 +302,7 @@ theorem exists_isTransferHom (hS : S.InducesAction) (hT : T.InducesAction)
     rw [hclass, map_cohomologyClass_mapFactorSet q i hS'l hS'r hi hS σ hσ f hf hif s hs]
   refine ⟨ε.symm.toMulEquiv.toMonoidHom.comp Φ, ?_, fun x a ha ↦ ?_⟩
   · ext e
-    rw [← hS'r, ← s.rightHom_toMapFactorSetHom hs f hf]
-    simp [Φ, ← FactorSet.groupExtension_rightHom]
+    simp [Φ, FactorSet.groupExtension_rightHom, hS'r]
   · have hx : Φ x = FactorSet.inl _ (f x) := by
       simpa [hS'l] using s.toMapFactorSetHom_inl hs f hf x
     have : ε.symm (Φ x) = T.inl (f x) := by
