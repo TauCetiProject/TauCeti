@@ -22,7 +22,7 @@ Let `E` be an entire function and `K` its de Branges kernel. On the real line wr
 
 (`TauCeti.hasDerivAt_phase`), and the quotient `θ = E# / E`, `E#(z) = conj (E (conj z))`, satisfies
 `θ'(x) / θ(x) = 2i ψ'(x)` (`TauCeti.logDeriv_conj_comp_conj_div_ofReal`), so that
-`|θ'(x)| = 2 |ψ'(x)|` (`TauCeti.norm_deriv_conj_div_ofReal`). At such a point
+`|θ'(x)| = 2 |ψ'(x)|` (`TauCeti.norm_deriv_conj_comp_conj_div_ofReal`). At such a point
 `θ(x) = conj (E(x)) / E(x) = e^{2iψ(x)}`, by `Complex.conj_div_eq_exp_of_eq_norm_mul_exp`.
 
 If `E` is a Hermite–Biehler function, then `K(x, x) > 0` wherever `E(x) ≠ 0`, so `ψ'(x) > 0` there
@@ -73,7 +73,7 @@ theorem logDeriv_conj_comp_conj_div_ofReal (hE : Differentiable ℂ E) (x : ℝ)
 /-- The modulus of the derivative of `θ = E# / E` on the real line:
 `|θ'(x)| = 2 |π K(x, x) / |E(x)|²|`. If `E(x) = 0`, both sides are `0` by convention: either `E = 0`
 or `θ` is not continuous at `x`. -/
-theorem norm_deriv_conj_div_ofReal (hE : Differentiable ℂ E) (x : ℝ) :
+theorem norm_deriv_conj_comp_conj_div_ofReal (hE : Differentiable ℂ E) (x : ℝ) :
     ‖deriv (fun z ↦ conj (E (conj z)) / E z) x‖ =
       |2 * (π * (deBrangesKernel E x x).re / ‖E x‖ ^ 2)| := by
   have h1 {y : ℝ} (hy : E y ≠ 0) : ‖conj (E (conj (y : ℂ))) / E y‖ = 1 := by simp [hy]
