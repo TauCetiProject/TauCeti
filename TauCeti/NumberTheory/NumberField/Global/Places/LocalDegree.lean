@@ -95,18 +95,11 @@ variable (L) in
 theorem preimage_under_inl [NumberField K] (p : HeightOneSpectrum (𝓞 K)) :
     (under K : Place L → Place K) ⁻¹' {Sum.inl p} =
       (fun w : FinitePlace L ↦ Sum.inl w.maximalIdeal) '' (FinitePlace.mk p).placesOver L := by
+  rw [← Set.image_image Sum.inl FinitePlace.maximalIdeal,
+    Set.image_eq_preimage_of_inverse FinitePlace.mk_maximalIdeal FinitePlace.maximalIdeal_mk]
   ext w
-  cases w with
-  | inr w => simp
-  | inl q =>
-    rw [Set.mem_preimage, Set.mem_singleton_iff, under_inl, Sum.inl.injEq,
-      HeightOneSpectrum.under_eq_iff_liesOver]
-    simp only [Set.mem_image, FinitePlace.mem_placesOver, Sum.inl.injEq]
-    constructor
-    · exact fun h ↦ ⟨FinitePlace.mk q, (FinitePlace.mk_liesOver_mk_iff q p).mpr h,
-        FinitePlace.maximalIdeal_mk q⟩
-    · rintro ⟨v, hv, rfl⟩
-      rwa [FinitePlace.LiesOver, FinitePlace.maximalIdeal_mk] at hv
+  cases w <;> simp [FinitePlace.mem_placesOver, FinitePlace.mk_liesOver_mk_iff,
+    HeightOneSpectrum.under_eq_iff_liesOver]
 
 /-- Only finitely many places of a number field lie over any place of a subfield. -/
 instance : TendstoCofinite (under K : Place L → Place K) := by

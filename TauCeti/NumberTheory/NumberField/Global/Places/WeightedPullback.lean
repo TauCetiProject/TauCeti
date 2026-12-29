@@ -50,25 +50,27 @@ the old coefficient at `v` multiplied by `[L_w : K_v]` (Kottwitz 2014, §10.3). 
 noncomputable def degreeZeroPullback :
     (Finsupp.degree : (Place K →₀ ℤ) →+ ℤ).ker →+
       (Finsupp.degree : (Place L →₀ ℤ) →+ ℤ).ker :=
-  ((weightedPullback ℤ (under K : Place L → Place K) (localDegree K)).toAddMonoidHom.comp
-    (Finsupp.degree : (Place K →₀ ℤ) →+ ℤ).ker.subtype).codRestrict _ fun x ↦ by
-      rw [AddMonoidHom.mem_ker, AddMonoidHom.comp_apply, AddSubgroup.subtype_apply,
-        LinearMap.toAddMonoidHom_coe]
-      rw [degree_weightedPullback, AddMonoidHom.mem_ker.mp x.property, mul_zero]
+  AddMonoidHom.restrict
+    (M' := (Finsupp.degree : (Place K →₀ ℤ) →+ ℤ).ker.toAddSubmonoid)
+    (N' := (Finsupp.degree : (Place L →₀ ℤ) →+ ℤ).ker.toAddSubmonoid)
+    (f := (weightedPullback ℤ (under K : Place L → Place K) (localDegree K)).toAddMonoidHom)
+    fun _ hx ↦ by
+      simp only [SetLike.mem_coe, AddSubgroup.mem_toAddSubmonoid, AddMonoidHom.mem_ker] at hx ⊢
+      rw [LinearMap.toAddMonoidHom_coe, degree_weightedPullback, hx, mul_zero]
 
 /-- At a place upstairs, multiply the coefficient below by the local degree. -/
 @[simp] theorem degreeZeroPullback_apply
     (x : (Finsupp.degree : (Place K →₀ ℤ) →+ ℤ).ker) (w : Place L) :
     (degreeZeroPullback K L x).val w = (localDegree K w : ℤ) * x.val (under K w) := by
-  simp [degreeZeroPullback, AddMonoidHom.codRestrict_apply]
+  exact weightedPullback_apply ℤ (under K : Place L → Place K) (localDegree K) x.val w
 
 /-- Pullback on the degree-zero integral families is injective. -/
 theorem degreeZeroPullback_injective : Function.Injective (degreeZeroPullback K L) := by
   have : CharZero K := (algebraMap K L).charZero
   have : NumberField K := NumberField.of_tower ℚ L K
-  have h := weightedPullback_injective ℤ (under K : Place L → Place K) (localDegree K)
+  unfold degreeZeroPullback
+  apply AddMonoidHom.restrict_injective
+  exact weightedPullback_injective ℤ (under K : Place L → Place K) (localDegree K)
     (fun v ↦ by rw [mapDomain_localDegree]; exact Module.finrank_pos)
-  rw [degreeZeroPullback, AddMonoidHom.injective_codRestrict]
-  exact h.comp Subtype.val_injective
 
 end TauCeti.GlobalNumberFields.Place
