@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import TauCeti.Analysis.Matrix.Polar.Symplectic
+import TauCeti.LinearAlgebra.Matrix.Congruence.Conjugation
 
 /-!
 # Definite complex structures for the standard symplectic form
@@ -73,8 +74,8 @@ theorem isDefiniteComplexStructure_neg_JFin : (-JFin m ℝ).IsDefiniteComplexStr
 theorem IsDefiniteComplexStructure.mul_self (hA : A.IsDefiniteComplexStructure) : A * A = -1 := by
   have hsymm : (JFin m ℝ * A).IsHermitian :=
     hA.2.elim (·.isHermitian) fun h ↦ by simpa using h.isHermitian.neg
-  simpa using mul_self_eq_neg_smul_one_of_isSymm (r := 1) (by simpa using hA.1)
-    (isHermitian_iff_isSymm.1 hsymm)
+  simpa using mul_self_eq_neg_smul_one_of_isSymm (r := 1) (JFin_mul_self m ℝ) (JFin_transpose m ℝ)
+    (by simpa using hA.1) (isHermitian_iff_isSymm.1 hsymm)
 
 variable {k : Type*} [CommRing k] [Algebra k ℝ]
 
@@ -82,9 +83,8 @@ variable {k : Type*} [CommRing k] [Algebra k ℝ]
 theorem IsDefiniteComplexStructure.conj (hA : A.IsDefiniteComplexStructure)
     (g : pointsSubgroup k m ℝ) :
     (g.val.1.val * A * g.val.1⁻¹.val).IsDefiniteComplexStructure := by
-  have hg := (mem_pointsSubgroup_iff _).1 g.property
-  refine ⟨conj_mul_JFin_mul_transpose hg hA.1, ?_⟩
-  rw [JFin_mul_conj hg]
+  refine ⟨conj_mul_JFin_mul_transpose_conj g hA.1, ?_⟩
+  rw [JFin_mul_conj]
   rcases lt_or_gt_of_ne g.val.2.ne_zero with hc | hc <;> rcases hA.2 with h | h <;>
     replace h := (IsUnit.posDef_star_left_conjugate_iff g.val.1⁻¹.isUnit).2 h <;>
     rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] at h
@@ -128,9 +128,8 @@ theorem isDefiniteComplexStructure_iff_exists :
   -- The similitude `q = diag(1, -1)` exchanges the two signs.
   let q := (siegelCocharacterPoints k m ℝ (-1))⁻¹
   have hq : (q.val.2 : ℝ) = -1 := by simp [q]
-  have hqJ := (mem_pointsSubgroup_iff _).1 q.property
-  obtain ⟨g, hg⟩ := exists_mul_eq_neg_mul_JFin k (conj_mul_JFin_mul_transpose hqJ hA.1) (by
-    rw [JFin_mul_conj hqJ, hq, neg_one_smul, ← Matrix.neg_mul, ← Matrix.mul_neg]
+  obtain ⟨g, hg⟩ := exists_mul_eq_neg_mul_JFin k (conj_mul_JFin_mul_transpose_conj q hA.1) (by
+    rw [JFin_mul_conj, hq, neg_one_smul, ← Matrix.neg_mul, ← Matrix.mul_neg]
     simpa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] using
       (IsUnit.posDef_star_left_conjugate_iff q.val.1⁻¹.isUnit).2 h)
   refine ⟨q⁻¹ * g, ?_⟩
