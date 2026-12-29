@@ -17,7 +17,7 @@ import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.UniformCauchy
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.Process.Indistinguishable
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Topology.Order.Cadlag.UniformLimit
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Order
 
