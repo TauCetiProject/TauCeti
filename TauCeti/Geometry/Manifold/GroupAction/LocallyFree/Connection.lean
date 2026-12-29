@@ -93,6 +93,9 @@ All but the last two are in the namespace `Bundle.ContMDiffRiemannianMetric`.
 * `TauCeti.exists_apply_fundamentalVectorField_eq_neg_and_mextDeriv_verticalDegreeLT`: for a
   commutative group, the components of a connection form have horizontal differentials.
 
+Conversely, the existence of a one-form `A` with `A(ξ_M) = -ξ` forces the action to be locally free
+(`TauCeti.isotropy_eq_bot_of_apply_fundamentalVectorField_eq_neg`).
+
 ## References
 
 * S. Kobayashi and K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Interscience, 1963,
@@ -377,6 +380,19 @@ theorem mpullback_smul_locallyFreeConnectionForm_of_mem_center {a : G}
 end Bundle.ContMDiffRiemannianMetric
 
 namespace TauCeti
+
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] in
+/-- **A connection form forces local freeness.** If a one-form `A` with values in the Lie algebra
+satisfies `A(ξ_M) = -ξ` at `x`, then the isotropy algebra of the action at `x` is trivial. -/
+theorem isotropy_eq_bot_of_apply_fundamentalVectorField_eq_neg [CompleteSpace E] [CompleteSpace E']
+    {A : SmoothForm I' M E 1} {x : M}
+    (hA : ∀ ξ : GroupLieAlgebra I G, A.val x ![fundamentalVectorField I' ξ x] = -ξ) :
+    (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥ := by
+  refine (LieSubalgebra.eq_bot_iff _).2 fun ξ hξ ↦ ?_
+  rw [InfinitesimalAction.mem_isotropy_iff, InfinitesimalAction.fundamental_apply] at hξ
+  have h := hA ξ
+  rw [hξ, (A.val x).map_coord_zero 0 rfl] at h
+  exact neg_eq_zero.1 h.symm
 
 open Bundle.ContMDiffRiemannianMetric
 
