@@ -11,9 +11,7 @@ public import Mathlib.Geometry.Manifold.Diffeomorph
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Topology.MetricSpace.Contracting
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Parametric
-import TauCeti.Data.Set.Function
 
 /-!
 # Lipschitz-small perturbations of the identity are diffeomorphisms
@@ -40,8 +38,6 @@ motions that move a point of a manifold continuously to every nearby point.
   `K`-Lipschitz with `K < 1` makes `x ↦ x + u x` a homeomorphism, and a `C^n` diffeomorphism when
   `u` is `C^n`; `LipschitzWith.hasFDerivAt_idAddHomeomorph_symm` gives the derivative of the
   inverse.
-* `LipschitzWith.image_id_add_eq_self`: for such a `u`, the map `x ↦ x + u x` carries every set
-  containing the support of `u` onto itself.
 * `LipschitzWith.continuous_idAddHomeomorph_symm`: for a jointly continuous family `v p` of
   `K`-Lipschitz maps, `K < 1`, the inverses of `x ↦ x + v p x` depend jointly continuously on
   `(p, y)`.
@@ -87,21 +83,6 @@ omit [NormedSpace 𝕜 E] [CompleteSpace E] in
 theorem antilipschitzWith_id_add (hlip : LipschitzWith K u) (hK : K < 1) :
     AntilipschitzWith (1 - K)⁻¹ fun x ↦ x + u x := by
   simpa using AntilipschitzWith.id.add_lipschitzWith hlip (by simpa using hK)
-
-/-- **A Lipschitz-small perturbation of the identity preserves every set containing its support.**
-If `u` is `K`-Lipschitz with `K < 1`, on a complete normed group, then `x ↦ x + u x` maps every set
-`s ⊇ support u` onto itself. For an `L`-Lipschitz vector field `ξ` this applies to `u = t • ξ` when
-`‖t‖ * L < 1`. -/
-theorem image_id_add_eq_self (hlip : LipschitzWith K u) (hK : K < 1) {s : Set E}
-    (hs : Function.support u ⊆ s) : (fun x ↦ x + u x) '' s = s := by
-  have hmem := (hlip.antilipschitzWith_id_add hK).injective.apply_mem_iff_of_eq_self
-    (fun x hx ↦ by simp [Function.notMem_support.1 hx]) hs
-  refine Subset.antisymm (image_subset_iff.2 fun x hx ↦ (hmem x).2 hx) fun y hy ↦ ?_
-  -- The preimage of `y` is the fixed point of the contraction `z ↦ y - u z`.
-  have hc : ContractingWith K fun z ↦ y - u z :=
-    ⟨hK, by simpa using (LipschitzWith.const y).sub hlip⟩
-  have hx : hc.fixedPoint + u hc.fixedPoint = y := eq_sub_iff_add_eq.1 hc.fixedPoint_isFixedPt.symm
-  exact ⟨_, (hmem _).1 (hx.symm ▸ hy), hx⟩
 
 /-- **A Lipschitz-small perturbation of the identity is a homeomorphism.** If `u : E → E` is
 `K`-Lipschitz with `K < 1` on a Banach space `E`, then `x ↦ x + u x` is a homeomorphism of `E`.

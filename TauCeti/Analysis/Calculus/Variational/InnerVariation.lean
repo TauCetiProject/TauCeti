@@ -205,9 +205,8 @@ private theorem setIntegral_pullback_eq_setIntegral_density (hD : MeasurableSet 
     ∫ x in D, F ((M (x + t • ξ x)).comp (1 + t • fderiv ℝ ξ x)) ∂μ =
       ∫ y in D, density F (M y) (t • fderiv ℝ ξ (Φ.symm y)) ∂μ := by
   have hcoe : ⇑Φ = fun x ↦ x + t • ξ x := funext hΦ
-  have himage : Φ '' D = D := by
-    simpa only [hcoe, Pi.smul_apply] using hlip.image_id_add_eq_self (by norm_num)
-      ((support_const_smul_subset t ξ).trans hξD)
+  have himage : Φ '' D = D := image_perm (σ := Φ.toEquiv) fun x hx ↦
+    hξD fun h ↦ hx ((hΦ x).trans (by simp [h]))
   conv_rhs => rw [← himage]
   rw [integral_image_eq_integral_abs_det_fderiv_smul μ hD (fun x _ ↦ by
     simpa only [hcoe] using (hasFDerivAt_id_add_smul hξ t x).hasFDerivWithinAt)
