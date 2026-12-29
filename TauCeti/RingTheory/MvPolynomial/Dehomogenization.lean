@@ -79,6 +79,17 @@ theorem dehomogenize_monomial (i : Fin (n + 1)) (s : Fin (n + 1) →₀ ℕ) (c 
     Fin.prod_univ_succAbove _ i]
   simp
 
+/-- Every exponent of the dehomogenization of `p` is the restriction to the retained coordinates of
+an exponent of `p`. -/
+theorem exists_mem_support_of_mem_support_dehomogenize (i : Fin (n + 1))
+    {p : MvPolynomial (Fin (n + 1)) R} {c : Fin n →₀ ℕ} (hc : c ∈ (dehomogenize i p).support) :
+    ∃ s ∈ p.support, Finsupp.equivFunOnFinite.symm (s ∘ i.succAbove) = c := by
+  classical
+  rw [p.as_sum, map_sum] at hc
+  obtain ⟨s, hs, h⟩ := Finset.mem_biUnion.1 (support_sum hc)
+  rw [dehomogenize_monomial] at h
+  exact ⟨s, hs, (Finset.mem_singleton.1 (support_monomial_subset h)).symm⟩
+
 /-- Substituting after adjoining the omitted variable recovers the original polynomial.
 In particular, every affine polynomial is the dehomogenization of a polynomial. -/
 @[simp]

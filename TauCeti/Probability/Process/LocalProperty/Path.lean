@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Process.LocalProperty
+public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Topology.Order.Cadlag
 import TauCeti.Probability.Process.LocalProperty
+import TauCeti.Probability.Process.Predictable.Basic
+import TauCeti.Probability.Process.StochasticInterval
 import TauCeti.Topology.Order.Cadlag
 
 /-!
@@ -21,6 +24,8 @@ deterministic positive time gives a stable class of processes, those whose every
 property (`ProbabilityTheory.isStable_forall_path`). Right continuity, the càdlàg property and
 continuity are such properties (`MeasureTheory.Filtration.isStable_isRightContinuous`,
 `MeasureTheory.Filtration.isStable_isCadlag`, `MeasureTheory.Filtration.isStable_continuous`).
+The strongly predictable processes with càdlàg paths also form a stable class
+(`MeasureTheory.Filtration.isStable_isStronglyPredictable_isCadlag`).
 
 On a complete filtration, random times almost surely equal to `⊤` form a localizing sequence
 (`ProbabilityTheory.isLocalizingSequence_of_ae_eq_top`). Consequently a property of paths which
@@ -239,6 +244,13 @@ theorem isStable_ae_monotone {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] {m
     [Preorder E] [Zero E] (𝓕 : Filtration ι mΩ) (P : Measure Ω) :
     IsStable 𝓕 fun X : ι → Ω → E ↦ ∀ᵐ ω ∂P, Monotone (X · ω) :=
   isStable_iff_stopIndicator.2 fun _ hX _ _ ↦ hX.mono fun _ hω ↦ hω.stopIndicator
+
+/-- The strongly predictable processes whose every path is càdlàg form a stable class. -/
+theorem isStable_isStronglyPredictable_isCadlag (𝓕 : Filtration ι mΩ) :
+    IsStable 𝓕 fun X : ι → Ω → E ↦ IsStronglyPredictable 𝓕 X ∧ ∀ ω, IsCadlag (X · ω) :=
+  IsStable.and (isStable_iff_stopIndicator.2 fun X hX τ hτ ↦ by
+    rw [stopIndicator_eq_indicator']
+    exact (hX.stoppedProcess hτ).indicator_of_bot (hτ.measurableSet_gt ⊥)) 𝓕.isStable_isCadlag
 
 end MeasureTheory.Filtration
 
