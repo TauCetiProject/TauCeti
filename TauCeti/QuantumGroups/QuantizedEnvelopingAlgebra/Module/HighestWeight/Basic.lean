@@ -8,6 +8,8 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.GradedAction
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 import Mathlib.Data.Finsupp.Interval
+import Mathlib.Data.Set.Finite.List
+import TauCeti.Algebra.Group.Action.List
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 
@@ -28,6 +30,14 @@ contains `v`: if `v ≠ 0`, then `M` is indecomposable.
 The results are stated for a module `M` with a given vector `v`. They apply to the Verma modules
 and to the modules `V(λ)`.
 
+In any `U`-module, the vectors of weight `λ` killed by every `Eᵢ` form a subspace, and
+`U`-linear maps preserve these subspaces.
+
+## Main definitions
+
+* `TauCeti.QuantizedEnvelopingAlgebra.highestWeightSpace`: the vectors of weight `λ` killed by
+  every `Eᵢ`.
+
 ## Main results
 
 * `TauCeti.QuantizedEnvelopingAlgebra.exists_negativeHalf_smul_eq`,
@@ -35,6 +45,9 @@ and to the modules `V(λ)`.
   highest-weight vector is its `U⁻`-span.
 * `TauCeti.QuantizedEnvelopingAlgebra.span_list_prod_f_smul_eq_top`: a highest-weight module is
   spanned by the `F`-words `Fᵢ₁ ⋯ Fᵢₙ v`.
+* `TauCeti.QuantizedEnvelopingAlgebra.finite_of_forall_list_prod_f_smul_eq_zero`: for finitely many
+  simple roots, a highest-weight module is finite-dimensional if all `F`-words of some length kill
+  `v`.
 * `TauCeti.QuantizedEnvelopingAlgebra.list_prod_e_smul_list_prod_f_smul_eq_zero`: on `v`, an
   `E`-word kills an `F`-word whose degree in `Q⁺` is not at least its own.
 * `TauCeti.QuantizedEnvelopingAlgebra.isPositiveLocallyFinite_of_span_singleton_eq_top`: the
@@ -76,6 +89,39 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
 local notation "H" => Half (cartanBraiding D q) (cartanBraiding_symm D q)
 
 local notation "𝒢" => halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q)
+
+/-! ### The space of highest-weight vectors -/
+
+section HighestWeightSpace
+
+variable {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
+  [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
+
+variable (D q M) in
+/-- The vectors of weight `λ` in `M` killed by every `Eᵢ`. -/
+noncomputable def highestWeightSpace (lam : X) : Submodule K M :=
+  weightSpace D q M lam ⊓ ⨅ i, LinearMap.ker (DistribSMul.toLinearMap K M (e D q i))
+
+theorem highestWeightSpace_def {lam : X} : highestWeightSpace D q M lam =
+    weightSpace D q M lam ⊓ ⨅ i, LinearMap.ker (DistribSMul.toLinearMap K M (e D q i)) := (rfl)
+
+@[simp]
+theorem mem_highestWeightSpace {lam : X} {m : M} : m ∈ highestWeightSpace D q M lam ↔
+    m ∈ weightSpace D q M lam ∧ ∀ i, e D q i • m = 0 := by
+  simp [highestWeightSpace]
+
+theorem highestWeightSpace_le_weightSpace {lam : X} :
+    highestWeightSpace D q M lam ≤ weightSpace D q M lam := inf_le_left
+
+/-- A `U`-linear map sends highest-weight vectors to highest-weight vectors. -/
+theorem _root_.LinearMap.map_mem_highestWeightSpace {N : Type*} [AddCommGroup N] [Module K N]
+    [Module (QuantizedEnvelopingAlgebra D q) N] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N]
+    (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) {lam : X} {m : M}
+    (hm : m ∈ highestWeightSpace D q M lam) : g m ∈ highestWeightSpace D q N lam := by
+  rw [mem_highestWeightSpace] at hm ⊢
+  exact ⟨map_mem_weightSpace g hm.1, fun i => by rw [← map_smul, hm.2 i, map_zero]⟩
+
+end HighestWeightSpace
 
 /-! ### Highest-weight modules -/
 
@@ -153,6 +199,19 @@ theorem span_list_prod_f_smul_eq_top (hv : v ∈ weightSpace D q M lam)
     _).mpr ?_ ⟨_, negativeHalf_mem_span_list_prod_f _ _ x, rfl⟩
   rintro _ ⟨w, rfl⟩
   exact Submodule.subset_span ⟨w, rfl⟩
+
+/-- For finitely many simple roots, a highest-weight module is finite-dimensional if all `F`-words
+of some length kill `v`: it is spanned by the shorter ones. -/
+theorem finite_of_forall_list_prod_f_smul_eq_zero [Finite ι] (hv : v ∈ weightSpace D q M lam)
+    (he : ∀ i, e D q i • v = 0)
+    (hspan : Submodule.span (QuantizedEnvelopingAlgebra D q) {v} = ⊤) {l : ℕ}
+    (hf : ∀ w : List ι, w.length = l → (w.map (f D q)).prod • v = 0) : Module.Finite K M := by
+  let F (w : List ι) : M := (w.map (f D q)).prod • v
+  have hF : Submodule.span K (Set.range F) = ⊤ := span_list_prod_f_smul_eq_top hv he hspan
+  have hfin : (Set.range F \ {0}).Finite := ((List.finite_length_lt ι l).image F).subset <| by
+    rintro _ ⟨⟨w, rfl⟩, hw⟩
+    exact ⟨w, not_le.mp fun h => hw (list_prod_map_smul_eq_zero_of_le_length hf h), rfl⟩
+  exact ⟨by simpa [hF] using Submodule.fg_span (R := K) hfin⟩
 
 /-- The degree in `Q⁺` of a word in the simple generators. -/
 local notation "deg" w => List.sum (List.map (fun i => Finsupp.single i (1 : ℕ)) w)

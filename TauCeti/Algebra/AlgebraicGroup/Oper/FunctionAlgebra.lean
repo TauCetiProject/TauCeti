@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Oper.Groupoid
-public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra
+public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Basic
 
 /-!
 # Opers on the punctured disc as characters of a topological algebra

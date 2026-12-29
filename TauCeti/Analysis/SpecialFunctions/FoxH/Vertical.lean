@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.FoxH.Basic
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Affine
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Basic.Complex.BigOperators
+import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.Topology.Compactness.Normed
 
 /-!
 # Fox `H` kernels on vertical strips and lines
@@ -32,6 +35,9 @@ The two limits need not be equal: they differ through factors such as `e^{∓π 
 
 * `TauCeti.FoxHParams.verticalExponent`: the exponent `γ(σ)`.
 * `TauCeti.FoxHParams.exists_norm_foxHKernel_le`: the strip bound.
+* `TauCeti.FoxHParams.eventually_norm_foxHKernel_le` and
+  `TauCeti.FoxHParams.eventually_norm_foxHIntegrand_le`: exponential bounds on both tails.
+* `TauCeti.FoxHParams.tendsto_foxHIntegrand_vertical`: uniform decay in the convergence strip.
 * `TauCeti.FoxHParams.tendsto_norm_foxHKernel_vertical`: the size on vertical lines.
 
 ## References
@@ -186,6 +192,80 @@ theorem exists_norm_foxHKernel_le {u v η : ℝ} (hη : 0 < η) :
   rw [sum_rates_eq] at hb
   rw [foxHKernel_def, Real.rpow_natCast]
   exact hb
+
+/-- On both tails of a closed vertical strip, any exponent strictly above `-πΔ/2`
+absorbs the polynomial factor in the kernel bound. -/
+theorem eventually_norm_foxHKernel_le (u v : ℝ) {r : ℝ} (hr : -(π / 2) * P.delta < r) :
+    ∀ᶠ t : ℝ in cocompact ℝ, ∀ x ∈ Icc u v,
+      ‖P.foxHKernel (x + t * I)‖ ≤ Real.exp (r * |t|) := by
+  obtain ⟨C, K, h⟩ := P.exists_norm_foxHKernel_le (u := u) (v := v) one_pos
+  -- Only poles in the enlarged strip can be within distance one.
+  have hfin := P.finite_poles_inter_re_mem_Icc (u - 1) (v + 1)
+  obtain ⟨B, hB⟩ := (hfin.image fun p => |p.im|).bddAbove
+  have hlim := (tendsto_one_add_abs_rpow_mul_exp_neg_mul_abs K (sub_pos.mpr hr)).const_mul C
+  rw [mul_zero] at hlim
+  filter_upwards [tendsto_abs_cocompact_atTop.eventually_ge_atTop (B + 1),
+    hlim.eventually (gt_mem_nhds zero_lt_one)] with t ht hsmall
+  intro x hx
+  have hdist : ∀ p ∈ P.leftPoles ∪ P.rightPoles, 1 ≤ ‖(x + t * I) - p‖ := by
+    intro p hp
+    by_contra! hnear
+    rw [norm_sub_rev] at hnear
+    have hre : p.re ∈ Icc (x - 1) (x + 1) := by
+      simpa using p.re_mem_Icc_of_norm_sub_le hnear.le
+    have him : |t| - 1 < |p.im| := by
+      simpa using abs_im_sub_lt_abs_im_of_mem_ball
+        (show p ∈ Metric.ball (x + t * I) 1 by rwa [Metric.mem_ball, dist_eq_norm])
+    have hp' : p.re ∈ Icc (u - 1) (v + 1) :=
+      Icc_subset_Icc (by gcongr; exact hx.1) (by gcongr; exact hx.2) hre
+    have hb : |p.im| ≤ B := hB (mem_image_of_mem _ ⟨hp, hp'⟩)
+    linarith
+  have hK := h (x + t * I) (by simpa using hx.1) (by simpa using hx.2) hdist
+  simp only [add_im, ofReal_im, zero_add, mul_I_im, ofReal_re] at hK
+  refine hK.trans ?_
+  calc
+    _ = C * ((1 + |t|) ^ K * Real.exp (-((r - -(π / 2) * P.delta) * |t|))) *
+        Real.exp (r * |t|) := by
+      simp only [mul_assoc, ← Real.exp_add]
+      congr 3
+      ring
+    _ ≤ _ := mul_le_of_le_one_left (Real.exp_pos _).le (le_of_lt hsmall)
+
+/-- Uniform exponential bound at both ends of a closed vertical strip. Every positive rate
+strictly below the angular margin gives exponential decay. -/
+theorem eventually_norm_foxHIntegrand_le {w : ℂ} (u v : ℝ) {a : ℝ}
+    (ha : a < π / 2 * P.delta - |w.im|) :
+    ∀ᶠ t : ℝ in cocompact ℝ, ∀ x ∈ Icc u v,
+      ‖P.foxHIntegrand w (x + t * I)‖ ≤ Real.exp (-(a * |t|)) := by
+  obtain ⟨r, hr, hr'⟩ := exists_between (show -(π / 2) * P.delta < -a - |w.im| by linarith)
+  obtain ⟨M, hM⟩ := (isCompact_Icc (a := u) (b := v)).exists_bound_of_continuousOn
+    (f := fun x : ℝ => x * w.re) (by fun_prop)
+  have hpos : 0 < -a - |w.im| - r := by linarith
+  filter_upwards [P.eventually_norm_foxHKernel_le u v hr,
+    tendsto_abs_cocompact_atTop.eventually (eventually_ge_atTop (M / (-a - |w.im| - r)))]
+    with t ht ht'
+  intro x hx
+  rw [foxHIntegrand_def, norm_mul, Complex.norm_exp]
+  refine (mul_le_mul_of_nonneg_right (ht x hx) (Real.exp_pos _).le).trans ?_
+  rw [← Real.exp_add, Real.exp_le_exp]
+  have hx' := hM x hx
+  rw [Real.norm_eq_abs] at hx'
+  have him := le_abs_self (t * w.im)
+  rw [abs_mul] at him
+  rw [neg_re, mul_re]
+  simp
+  linarith [(div_le_iff₀ hpos).mp ht', (abs_le.mp hx').1]
+
+/-- The integrand tends to zero at both ends, uniformly on any closed vertical strip. -/
+theorem tendsto_foxHIntegrand_vertical {P : FoxHParams} {w : ℂ}
+    (hw : |w.im| < π / 2 * P.delta) (u v : ℝ) :
+    Tendsto (fun q : ℝ × ℝ => P.foxHIntegrand w (q.2 + q.1 * I))
+      (cocompact ℝ ×ˢ 𝓟 (Icc u v)) (𝓝 0) := by
+  obtain ⟨a, ha, ha'⟩ := exists_between (sub_pos.mpr hw)
+  have h : Tendsto (fun t : ℝ => Real.exp (-(a * |t|))) (cocompact ℝ) (𝓝 0) := by
+    simpa using tendsto_one_add_abs_rpow_mul_exp_neg_mul_abs 0 ha
+  refine squeeze_zero_norm' ?_ (h.comp tendsto_fst)
+  exact mem_prod_principal.mpr (P.eventually_norm_foxHIntegrand_le u v ha')
 
 /-! ### The size on vertical lines -/
 

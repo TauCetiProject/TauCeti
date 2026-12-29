@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Quantization
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Topology
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Topology.Uniform
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 import TauCeti.Analysis.Pseudodifferential.Quantization.Continuity
@@ -18,10 +19,10 @@ import TauCeti.Topology.Algebra.OpenMapping.FSpace
 # Automatic continuity of linear maps into spaces of symbols
 
 For a complete `W`, the symbols of order `m` with values in `V →L[ℂ] W` form a Fréchet space, and
-so do the classical symbols. By the closed graph theorem, a linear map `L` from a Fréchet space `A`,
-or more generally a complete metrizable topological vector space, into either of them is continuous
-as soon as it is continuous for a weaker Hausdorff topology of the target. Two such topologies are
-used here:
+so do the classical symbols and the uniform symbols. By the closed graph theorem, a linear map `L`
+from a Fréchet space `A`, or more generally a complete metrizable topological vector space, into any
+of them is continuous as soon as it is continuous for a weaker Hausdorff topology of the target. Two
+such topologies are used here:
 
 * pointwise convergence of the coefficients: `L` is continuous if `t ↦ (L t)(x, ξ)` is continuous
   for all `x` and `ξ`;
@@ -32,8 +33,9 @@ used here:
 
 The conclusion is much stronger than the hypothesis: every seminorm of `L t`, and for classical
 symbols every seminorm of its homogeneous terms and of its remainders, is bounded by a continuous
-seminorm of `t`. So an operation on symbols which is defined through the quantized operators, by the
-existence of a symbol of the resulting operator, satisfies seminorm estimates automatically.
+seminorm of `t`. For uniform symbols these seminorms are suprema over all positions. So an operation
+on symbols which is defined through the quantized operators, by the existence of a symbol of the
+resulting operator, satisfies seminorm estimates automatically.
 
 ## Main results
 
@@ -46,6 +48,9 @@ existence of a symbol of the resulting operator, satisfies seminorm estimates au
 * `TauCeti.ClassicalSymbol.continuous_of_forall_continuous_coefficient`,
   `TauCeti.ClassicalSymbol.continuous_of_forall_continuous_quantizeSchwartzValue`: automatic
   continuity of linear maps into the classical symbols of order `m`.
+* `TauCeti.UniformSymbol.continuous_of_forall_continuous_coefficient`,
+  `TauCeti.UniformSymbol.continuous_of_forall_continuous_quantizeSchwartzValue`: automatic
+  continuity of linear maps into the uniform symbols of order `m`.
 
 ## References
 
@@ -161,5 +166,32 @@ theorem continuous_of_forall_continuous_quantizeSchwartzValue [CompleteSpace V]
         ((toSymbolCLM n V W m).toLinearMap.comp L) (by simpa using hL)
 
 end ClassicalSymbol
+
+namespace UniformSymbol
+
+/-- **Automatic continuity for uniform symbols.** A linear map `L` from a Fréchet space, or more
+generally a complete metrizable topological vector space, to the uniform symbols of order `m` is
+continuous, in all the seminorms taken over all positions, as soon as every value `(L t)(x, ξ)` of
+the coefficient depends continuously on `t`. -/
+theorem continuous_of_forall_continuous_coefficient (L : A →ₗ[ℂ] UniformSymbol n V W m)
+    (hL : ∀ p, Continuous fun t ↦ (L t).toSymbol.coefficient p) : Continuous L :=
+  L.continuous_of_injective_comp_eq (continuous_pi hL) (continuous_pi continuous_coefficient_apply)
+    (Symbol.coefficient_injective.comp toSymbol_injective) fun _ ↦ rfl
+
+/-- **Automatic continuity for uniform symbols, through the quantized operators.** A linear map `L`
+from a Fréchet space, or more generally a complete metrizable topological vector space, to the
+uniform symbols of order `m` is continuous, in all the seminorms taken over all positions, as soon
+as `t ↦ (Op(L t) u)(x)` is continuous for every compactly supported Schwartz function `u` and every
+point `x`. -/
+theorem continuous_of_forall_continuous_quantizeSchwartzValue [CompleteSpace V]
+    (L : A →ₗ[ℂ] UniformSymbol n V W m)
+    (hL : ∀ u : 𝓢(CoordinateSpace n, V), HasCompactSupport u → ∀ x,
+      Continuous fun t ↦ quantizeSchwartzValue (L t).toSymbol.coefficient u x) : Continuous L :=
+  continuous_of_forall_continuous_coefficient L fun p ↦
+    (Symbol.continuous_coefficient_apply p).comp <| by
+      simpa [Function.comp_def] using Symbol.continuous_of_forall_continuous_quantizeSchwartzValue
+        ((toSymbolCLM n V W m).toLinearMap.comp L) (by simpa using hL)
+
+end UniformSymbol
 
 end TauCeti

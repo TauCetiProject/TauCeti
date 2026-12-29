@@ -210,7 +210,7 @@ theorem exists_opens_smoothForm_pos_smul (hD : IsContMDiffDistribution I ∞ k D
   -- The glued section may vanish away from `ι`; restrict to the open set where it does not.
   have hsW : IsOpen {y : O | s y ≠ 0} := by
     convert s.contMDiff.continuous.isOpen_preimage _
-      (isOpen_zeroSectionCompl (E →L[ℝ] ℝ) (fun y : O ↦ TangentSpace I y →L[ℝ] ℝ)) using 1
+      (isOpen_zeroSectionCompl ℝ (E →L[ℝ] ℝ) (fun y : O ↦ TangentSpace I y →L[ℝ] ℝ)) using 1
     ext y
     exact (mem_zeroSectionCompl (v := TotalSpace.mk' (E →L[ℝ] ℝ)
       (E := fun y : O ↦ TangentSpace I y →L[ℝ] ℝ) y (s y))).symm

@@ -74,14 +74,11 @@ vector itself and the combinatorics of which vectors arise are
 `TauCeti.RepresentationTheory.ClassicalGroups.Weight.Combinatorics`, which mentions no
 representation.
 
-The coefficients are pinned to `k : Type` rather than a general universe, as everywhere in the
-symmetric-power API: `TauCeti.SymmetricPower` is built on `PiTensorProduct` at that altitude.  The
-exterior-power counterpart carries a universe variable for that reason alone.
-
-As in `TauCeti/RepresentationTheory/ClassicalGroups/Weight/Basic.lean`, the statements that pin a
-weight space down, rather than merely exhibiting vectors in it, assume that the coefficients
-separate weights, in the sense that `l ↦ weightChar k l` is injective;
-`TauCeti.weightChar_injective` supplies that over an infinite field.  Without it the statements are
+The diagonal action on basis tensors works over a commutative semiring. Over a commutative ring
+the weight spaces span. To identify them with coordinate lines and obtain the internal direct sum,
+we assume cancellation of nonzero factors and separation of weights: `l ↦ weightChar k l` is
+injective.
+`TauCeti.weightChar_injective` supplies separation over an infinite field. Without it the claims are
 false: over `𝔽₂` the diagonal torus of `GL n 𝔽₂` is trivial, so every weight space of every
 representation is everything.
 
@@ -95,29 +92,29 @@ public section
 open Matrix
 open scoped TensorProduct
 
+universe u
+
 namespace TauCeti
-
-section CommRing
-
-variable {k : Type} [CommRing k] {n d : ℕ}
 
 /-! ### The products of standard basis vectors are weight vectors -/
 
+variable {k : Type u} [CommSemiring k] {n d : ℕ} in
 /-- **A product of standard basis vectors is an eigenvector of every diagonal matrix**, with
 eigenvalue the product of the entries it lists, repetitions included.
 
 This is deliberately not a `simp` lemma: `Representation.symmetricPower_apply` already rewrites
 the left-hand side to `SymmetricPower.map (stdRep k n (GeneralLinearGroup.diagonal t))`, so it is
-not in `simp` normal
-form. -/
+not in `simp` normal form. -/
 theorem symPowerRep_diagGL_apply_basis (t : Fin n → kˣ) (s : Sym (Fin n) d) :
     symPowerRep k n d (GeneralLinearGroup.diagonal t) ((Pi.basisFun k (Fin n)).symmetricPower d s) =
       ((s : Multiset (Fin n)).map fun i => (t i : k)).prod •
         (Pi.basisFun k (Fin n)).symmetricPower d s := by
-  rw [Representation.symmetricPower_apply,
-    Module.Basis.map_symmetricPower_of_apply (Pi.basisFun k (Fin n))
-      (stdRep k n (GeneralLinearGroup.diagonal t)) (fun i =>
-          (t i : k)) (stdRep_diagGL_apply_basisFun t) s]
+  rw [Representation.symmetricPower_apply]
+  exact (Pi.basisFun k (Fin n)).map_symmetricPower_of_apply _ _ (stdRep_diagGL_apply_basisFun t) s
+
+section CommRing
+
+variable {k : Type u} [CommRing k] {n d : ℕ}
 
 /-- The product of the standard basis vectors listed by `s` has weight the multiplicity vector of
 `s`. -/
@@ -146,7 +143,7 @@ Here the coefficients must separate weights, in the sense that `l ↦ weightChar
 
 section IsCancelMulZero
 
-variable {k : Type} [CommRing k] [IsCancelMulZero k] {n d : ℕ}
+variable {k : Type u} [CommRing k] [IsCancelMulZero k] {n d : ℕ}
 
 /-- **The weight spaces of a symmetric power of the standard representation are the coordinate
 lines of the symmetric-power basis**: the weight-`l` space of `Symᵈ(kⁿ)`, for `l` the multiplicity
@@ -188,12 +185,6 @@ theorem weightSpace_symPowerRep_ne_bot_iff_nonneg_sum_eq [Nontrivial k]
   rw [weightSpace_symPowerRep_ne_bot_iff hchar l, ← exists_sym_weightOfMultiset_eq_iff l]
   exact ⟨fun ⟨s, hs⟩ => ⟨s, hs.symm⟩, fun ⟨s, hs⟩ => ⟨s, hs.symm⟩⟩
 
-end IsCancelMulZero
-
-section Field
-
-variable {k : Type} [Field k] {n d : ℕ}
-
 /-- **A symmetric power of the standard representation is the internal direct sum of its weight
 spaces.** -/
 theorem isInternal_weightSpace_symPowerRep
@@ -211,6 +202,6 @@ theorem finrank_weightSpace_symPowerRep
     basis_mem_weightSpace_symPowerRep hchar
     (fun _ _ h => Subtype.val_injective (weightOfMultiset_injective h)) s
 
-end Field
+end IsCancelMulZero
 
 end TauCeti

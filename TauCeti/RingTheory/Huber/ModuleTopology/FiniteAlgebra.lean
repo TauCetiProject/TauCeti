@@ -14,6 +14,7 @@ import Mathlib.Topology.Algebra.Algebra
 import TauCeti.Algebra.Module.Submodule.MultiplierRing
 import TauCeti.RingTheory.Huber.Matrix
 import TauCeti.RingTheory.Huber.RingOfDefinition
+import TauCeti.Topology.Algebra.Module.Finite
 
 /-!
 # Finite algebras over a Huber ring
@@ -48,8 +49,12 @@ a pair of definition of `B`. When `A` is Tate, the image of a pseudouniformiser 
   natural topology, is a Huber ring.
 * `TauCeti.Huber.IsTateRing.of_isModuleTopology`: a finite algebra over a Tate ring, with its
   natural topology, is a Tate ring.
-* `TauCeti.Huber.IsPowerBounded.algebraMap_of_isModuleTopology`: the structure map `A → B`
-  preserves power-boundedness.
+* `TauCeti.Huber.IsBounded.image_algebraMap_of_isModuleTopology`,
+  `TauCeti.Huber.IsPowerBounded.algebraMap_of_isModuleTopology`: over a topological ring, the
+  structure map `A → B` preserves boundedness and power-boundedness. Here `B` need not be
+  commutative.
+* `TauCeti.Huber.isPowerBounded_of_isIntegral_of_isModuleTopology`: over a nonarchimedean ring, the
+  elements of `B` integral over the power-bounded subring of `A` are power-bounded.
 * `TauCeti.Huber.isOpen_integralClosure_map_algebraMap`: the integral closure in `B` of the image
   of an open subring of `A` is open.
 * `TauCeti.Huber.IsBounded.image_projectiveNorm`, `TauCeti.Huber.IsPowerBounded.projectiveNorm`:
@@ -155,18 +160,7 @@ theorem IsTateRing.of_isModuleTopology [IsTateRing A] :
   haveI : IsHuberRing B := IsHuberRing.of_isModuleTopology (A := A)
   IsTateRing.of_continuous (A := A) (φ := algebraMap A B) (continuous_algebraMap A B)
 
-/-! ### Power-bounded and integral elements -/
-
-/-- **The structure map of a finite algebra preserves power-boundedness.** A power-bounded `a`
-lies in a ring of definition `A₀` of `A`, and `algebraMap A B` carries `A₀` into a ring of
-definition of `B`. -/
-theorem IsPowerBounded.algebraMap_of_isModuleTopology [IsHuberRing A] {a : A}
-    (ha : IsPowerBounded a) : IsPowerBounded (algebraMap A B a) := by
-  have : IsTopologicalRing B := IsModuleTopology.isTopologicalRing A B
-  have : IsHuberRing B := IsHuberRing.of_isModuleTopology (A := A)
-  obtain ⟨P, haP⟩ := isPowerBounded_iff_exists_mem_ringOfDefinition.mp ha
-  obtain ⟨Q, hQ, -⟩ := P.exists_pairOfDefinition_isIntegral (B := B)
-  exact isPowerBounded_iff_exists_mem_ringOfDefinition.mpr ⟨Q, hQ a haP⟩
+/-! ### Integral elements -/
 
 /-- **The integral closure of the image of an open subring is open.** If `C` is an open subring
 of a Huber ring `A`, the integral closure of its image in a finite `A`-algebra `B` with its natural
@@ -188,6 +182,62 @@ theorem isOpen_integralClosure_map_algebraMap [IsHuberRing A] {C : Subring A}
   exact (hQ b hb).map_of_comp_eq φ (RingHom.id B) (RingHom.ext fun _ ↦ rfl)
 
 end CommRing
+
+section PowerBounded
+
+/-! ### Power-bounded elements -/
+
+variable [IsTopologicalRing A] [Ring B] [Algebra A B] [TopologicalSpace B] [IsModuleTopology A B]
+  [Module.Finite A B]
+
+/-- **The structure map of a finite algebra preserves boundedness.** If `B` is a not necessarily
+commutative algebra over a topological ring `A`, finite as an `A`-module and carrying its natural
+topology, then the image in `B` of a bounded subset of `A` is bounded: write `B` as an open quotient
+of `Aⁿ`, where boundedness is checked on the coordinates. -/
+theorem IsBounded.image_algebraMap_of_isModuleTopology {S : Set A} (hS : IsBounded S) :
+    IsBounded (algebraMap A B '' S) := by
+  have : IsTopologicalRing B := IsModuleTopology.isTopologicalRing A B
+  obtain ⟨n, π, hπ⟩ := Module.Finite.exists_fin' A B
+  have hπc : Continuous π := IsModuleTopology.continuous_of_linearMap π
+  have hπo : IsOpenMap π := IsModuleTopology.isOpenMap_of_surjective hπ
+  refine isBounded_iff.mpr fun U hU ↦ ?_
+  have hU' : π ⁻¹' U ∈ 𝓝 (0 : Fin n → A) :=
+    hπc.continuousAt.preimage_mem_nhds (by rwa [map_zero])
+  rw [nhds_pi, Filter.mem_pi'] at hU'
+  obtain ⟨I, t, ht, htU⟩ := hU'
+  choose V hV hVS using fun i ↦ isBounded_iff.mp hS (t i) (ht i)
+  refine ⟨π '' Set.univ.pi V, map_zero π ▸
+    hπo.image_mem_nhds (set_pi_mem_nhds Set.finite_univ fun i _ ↦ hV i), ?_⟩
+  rw [Set.mul_subset_iff]
+  rintro _ ⟨v, hv, rfl⟩ _ ⟨s, hs, rfl⟩
+  rw [← Algebra.commutes, ← Algebra.smul_def, ← map_smul]
+  exact htU fun i _ ↦ hVS i ⟨v i, hv i trivial, s, hs, mul_comm _ _⟩
+
+/-- **The structure map of a finite algebra preserves power-boundedness.** The powers of
+`algebraMap A B a` are the image of the powers of `a`, so this is
+`TauCeti.Huber.IsBounded.image_algebraMap_of_isModuleTopology`. -/
+theorem IsPowerBounded.algebraMap_of_isModuleTopology {a : A}
+    (ha : IsPowerBounded a) : IsPowerBounded (algebraMap A B a) := by
+  simpa only [isPowerBounded_iff, ← Set.range_comp', map_pow] using
+    (isPowerBounded_iff.mp ha).image_algebraMap_of_isModuleTopology (B := B)
+
+end PowerBounded
+
+/-- **An element integral over `A°` is power-bounded.** If `B` is a commutative algebra over a
+nonarchimedean ring `A`, finite as an `A`-module and carrying its natural topology, then every
+element of `B` that is integral over the power-bounded subring `A°` of `A` is power-bounded, because
+the image of `A°` lies in `B°`, which is integrally closed in `B`. -/
+theorem isPowerBounded_of_isIntegral_of_isModuleTopology [NonarchimedeanRing A] [CommRing B]
+    [Algebra A B] [TopologicalSpace B] [IsModuleTopology A B] [Module.Finite A B] {b : B}
+    (hb : IsIntegral (powerBoundedSubring A) b) : IsPowerBounded b := by
+  have : NonarchimedeanRing B := nonarchimedeanRing_of_isModuleTopology A B
+  let φ : powerBoundedSubring A →+* powerBoundedSubring B :=
+    (algebraMap A B).restrict _ _ fun _ ha ↦ mem_powerBoundedSubring.mpr
+      (mem_powerBoundedSubring.mp ha).algebraMap_of_isModuleTopology
+  have hφ : (algebraMap (powerBoundedSubring B) B).comp φ =
+      algebraMap (powerBoundedSubring A) B := RingHom.ext fun _ ↦ rfl
+  rw [IsIntegral, ← hφ] at hb
+  exact isPowerBounded_of_isIntegral (RingHom.IsIntegralElem.of_comp (f := φ) hb)
 
 section Norm
 

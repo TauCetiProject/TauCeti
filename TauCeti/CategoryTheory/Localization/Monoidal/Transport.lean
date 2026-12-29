@@ -68,6 +68,12 @@ namespace CategoryTheory.Localization.Monoidal
 
 variable {C D : Type*} [Category* C] [Category* D] [MonoidalCategory C] (L : C ⥤ D)
 
+omit [MonoidalCategory C] in
+private theorem isLocalizationInverted (W : MorphismProperty C) [L.IsLocalization W] :
+    L.IsLocalization ((isomorphisms D).inverseImage L) :=
+  IsLocalization.of_le L (W₁ := W) (fun _ _ f hf ↦ Localization.inverts L W f hf)
+    (fun _ _ _ hf ↦ hf)
+
 /-- If the tensor product of `C` descends along `L : C ⥤ D` to a bifunctor on `D`, then the class of
 morphisms inverted by `L` is stable under tensor products. -/
 theorem isMonoidal_inverseImage_isomorphisms (T : D ⥤ D ⥤ D)
@@ -232,7 +238,7 @@ end Aux
 @[instance_reducible]
 private noncomputable def monoidalCategoryAux : MonoidalCategory D :=
   have := isMonoidal_inverseImage_isomorphisms L T e
-  have := IsLocalization.inverseImage_isomorphisms L W
+  have := isLocalizationInverted L W
   monoidalCategory' L ((isomorphisms D).inverseImage L) T e ε
 
 /-- The associator of `monoidalCategoryOfBifunctor`. On the image of `L` it is computed by
@@ -286,7 +292,7 @@ noncomputable def functorMonoidalOfBifunctor :
     letI := monoidalCategoryOfBifunctor L W T e ε
     L.Monoidal :=
   have := isMonoidal_inverseImage_isomorphisms L T e
-  have := IsLocalization.inverseImage_isomorphisms L W
+  have := isLocalizationInverted L W
   letI := monoidalCategoryOfBifunctor L W T e ε
   (functorCoreMonoidal' L ((isomorphisms D).inverseImage L) T e ε).toMonoidal
 
@@ -365,7 +371,7 @@ functor `L` is braided with respect to this braiding, see `functorBraidedOfIsLoc
 @[instance_reducible]
 noncomputable def braidedCategoryOfIsLocalization [BraidedCategory C] : BraidedCategory D :=
   have := isMonoidal_inverseImage_isomorphisms L _ (Functor.curriedTensorPreIsoPost L)
-  have := IsLocalization.inverseImage_isomorphisms L W
+  have := isLocalizationInverted L W
   braidedCategory' L ((isomorphisms D).inverseImage L)
 
 -- The body is exposed, so that the underlying monoidal functor is the given one by definition.
@@ -378,7 +384,7 @@ noncomputable def functorBraidedOfIsLocalization [BraidedCategory C] :
   letI := braidedCategoryOfIsLocalization L W
   { braided := by
       have := isMonoidal_inverseImage_isomorphisms L _ (Functor.curriedTensorPreIsoPost L)
-      have := IsLocalization.inverseImage_isomorphisms L W
+      have := isLocalizationInverted L W
       exact μ_comp_map_braiding L ((isomorphisms D).inverseImage L) }
 
 -- The body is exposed, so that the underlying braiding is `braidedCategoryOfIsLocalization` by

@@ -45,12 +45,11 @@ bubbling points together are at most `E₀`. All names are in the namespace
 * `exists_pos_forall_exists_strictMono_levels_and_levels_neg_and_isBubbleTree_continuationHomotopy`:
   the broken continuation cylinder with all its bubble trees, along one subsequence.
 
-The chains of levels come from
-`exists_pos_forall_exists_strictMono_levels_continuationHomotopy` and its negative counterpart,
-whose levels are limits off finite sets with no record of the energy lost there. Each level is
-extracted again, with its masses and bubble trees, from the cylinders read at its heights, which
-solve the Floer equation of the end data on half-cylinders whose boundaries recede to `s = -∞`
-(`exists_pos_forall_exists_strictMono_forall_isBubbleTree_comp_add_cylindrical`, in
+The chains of levels come from `exists_pos_forall_exists_strictMono_levels_continuationHomotopy` and
+its negative counterpart, whose levels carry no record of the energy lost at their bubbling points.
+Each level is extracted again, with its masses and bubble trees, from the cylinders read at its
+heights, which solve the Floer equation of the end data on half-cylinders whose boundaries recede to
+`s = -∞` (`exists_pos_forall_exists_strictMono_forall_isBubbleTree_comp_add_cylindrical`, in
 `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Tree`); the new limit runs between the
 same orbits, and one extraction serves all the levels. The trees at the bubbling points of `v` are
 those of `exists_pos_forall_exists_isBubbleTree_subseq_off_finset_translates_of_ends`, and its end
@@ -91,20 +90,20 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
 variable [FiniteDimensional ℝ F] {H₀ H₁ : ℝ → M → ℝ}
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
-/-- **Breaking continuation cylinders converge to a chain of levels along their positive end, with
-a bubble tree at every bubbling point of every level.** Let `ω`, `H₀`, `H₁`, `J` and `e` be as in
+/-- **Breaking continuation cylinders converge to a chain of levels along their positive end, with a
+bubble tree at every bubbling point of every level.** Let `ω`, `H₀`, `H₁`, `J` and `e` be as in
 `exists_pos_forall_exists_strictMono_levels_continuationHomotopy`, and let every frozen end
 structure `J(1, t)` be a smooth almost complex structure. There are `δ > 0`, `ℓ > 0` and `κ > 0`
-with the following property. Let `uₖ` be smooth continuation cylinders from `H₀` to `H₁`, of
-period one in `t`, with energy at most `E₀` over the strip, converging at `t = 0` to a one-periodic
-orbit `x₁` of `H₁` as `s → ∞`. Then along a subsequence `φ` there are heights `σ i n > 1` with the
-window conditions of that theorem, orbits `γ 0, …, γ m = x₁` of `H₁`, and levels `v i`, Floer
-cylinders of `H₁(t) dt` and `J(1, t)` from `γ i` to `γ (i + 1)`, to which the cylinders read at the
-heights, `z ↦ u_(φ n)(z + (σ i n, 0))`, converge off the translates of finite sets `Z i` of the
-strip. Every `z ∈ Z i` carries a mass `μ i z ≥ κ`, the limit of the energies over small discs about
-`z` minus that of `v i`, with `∫_{ℝ × [0, 1)} ρ(v i) + ∑ μ i z ≤ E₀`, and a bubble tree of mass
-`μ i z` along the cylinders read at the heights, for the smooth structure `J(1, t)` frozen at
-`z = (s, t)`. The chain starts at the end orbit of the limit, as in that theorem. -/
+with the following property. Let `uₖ` be smooth continuation cylinders from `H₀` to `H₁`, of period
+one in `t`, with energy at most `E₀` over the strip, converging at `t = 0` to a one-periodic orbit
+`x₁` of `H₁` as `s → ∞`. Then along a subsequence `φ` there are heights `σ i n > 1` with the window
+conditions of that theorem, orbits `γ 0, …, γ m = x₁` of `H₁`, and levels `v i`, `C³` Floer
+cylinders of `H₁(t) dt` and `J(1, t)` on the whole plane, from `γ i` to `γ (i + 1)`, to which the
+cylinders read at the heights, `z ↦ u_(φ n)(z + (σ i n, 0))`, converge off the translates of finite
+sets `Z i` of the strip. Every `z ∈ Z i` carries a mass `μ i z ≥ κ`, the limit of the energies over
+small discs about `z` minus that of `v i`, with `∫_{ℝ × [0, 1)} ρ(v i) + ∑ μ i z ≤ E₀`, and a bubble
+tree of mass `μ i z` along the cylinders read at the heights, for the smooth structure `J(1, t)`
+frozen at `z = (s, t)`. The chain starts at the end orbit of the limit, as in that theorem. -/
 theorem exists_pos_forall_exists_strictMono_levels_isBubbleTree_continuationHomotopy
     (hω : ω.IsNondegenerate) (hH₁ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry H₁))
     (hH₁per : Periodic H₁ 1)
@@ -143,12 +142,10 @@ theorem exists_pos_forall_exists_strictMono_levels_isBubbleTree_continuationHomo
           γ (Fin.last m) = x₁ ∧
           (∀ j, γ j ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₁ t)) 1) ∧
           (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ ≤ E₀ ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn (fun n ↦ e ∘ fun z ↦ u (φ n) (z + (σ i n, 0))) (e ∘ v i)
               atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (1, y.2) (v i y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (1, y.2) (v i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H₁ w.2) (v i) y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H₁ w.2) (v i))
               (univ ×ˢ Ico 0 1) ∧
@@ -156,7 +153,7 @@ theorem exists_pos_forall_exists_strictMono_levels_isBubbleTree_continuationHomo
             (∀ z ∈ Z i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
                 ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H₁ w.2)
                   (fun w ↦ u (φ n) (w + (σ i n, 0))) y) atTop
-              (𝓝 (μ i z + ∫ y in ball z ε \ {z},
+              (𝓝 (μ i z + ∫ y in ball z ε,
                 ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H₁ w.2) (v i) y))) ∧
             (∫ y in univ ×ˢ Ico 0 1,
                 ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H₁ w.2) (v i) y) +
@@ -178,8 +175,7 @@ theorem exists_pos_forall_exists_strictMono_levels_isBubbleTree_continuationHomo
       hJ₁s hJt hJ₁per hJ₁ he he_inj hde hnd
   obtain ⟨κ, hκ, htree⟩ :=
     exists_pos_forall_exists_strictMono_forall_isBubbleTree_comp_add_cylindrical hω
-      (hH₁.of_le (by norm_num)) hH₁per
-      (fun α ↦ (contDiffOn_almostComplexInChartAt_of_snd hJ₁s α).of_le (by norm_num)) hJ₁per
+      hH₁ hH₁per (contDiffOn_almostComplexInChartAt_of_snd hJ₁s) hJ₁per
       (fun t x ↦ hJt _ x) hJ₁sm he he_inj
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun u E₀ hu hper hfl hint hE x₁ hx₁ hux₁ ↦ ?_⟩
   obtain ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, hγm, hγ, hlev, hbase⟩ :=
@@ -199,19 +195,19 @@ theorem exists_pos_forall_exists_strictMono_levels_isBubbleTree_continuationHomo
     fun i n ↦ hb i (ψ n), fun i n ↦ hheavy i (ψ n), hlight.imp fun _ h n ↦ h (ψ n), γ, Z', v', μ,
     hγm, hγ, hZ', fun χ hχ ↦ hbase (hψ.comp hχ)⟩
 
-/-- **Breaking continuation cylinders converge to a chain of levels along their negative end, with
-a bubble tree at every bubbling point of every level.** Let `ω`, `H₀`, `H₁`, `J` and `e` be as in
+/-- **Breaking continuation cylinders converge to a chain of levels along their negative end, with a
+bubble tree at every bubbling point of every level.** Let `ω`, `H₀`, `H₁`, `J` and `e` be as in
 `exists_pos_forall_exists_strictMono_levels_neg_continuationHomotopy`, and let every frozen end
 structure `J(0, t)` be a smooth almost complex structure. There are `δ > 0`, `ℓ > 0` and `κ > 0`
-with the following property. Let `uₖ` be smooth continuation cylinders from `H₀` to `H₁`, of
-period one in `t`, with energy at most `E₀` over the strip, converging at `t = 0` to a one-periodic
-orbit `x₀` of `H₀` as `s → -∞`. Read the negative end in the reflected coordinates `w ↦ -w`. Then
-the conclusions of that theorem hold, with levels `v i`, Floer cylinders of `-H₀(-t) dt` and
-`J(0, -t)` from `γ i` to `γ (i + 1)`, limits of the reflected cylinders read at the heights,
-`z ↦ u_(φ n)(-(z + (σ i n, 0)))`, off the translates of finite sets `Z i`. Every `z ∈ Z i` carries a
-mass `μ i z ≥ κ`, with `∫_{ℝ × [0, 1)} ρ(v i) + ∑ μ i z ≤ E₀`, and a bubble tree of mass `μ i z`
-along the reflected cylinders read at the heights, for the smooth structure `J(0, -t)` frozen at
-`z = (s, t)`. -/
+with the following property. Let `uₖ` be smooth continuation cylinders from `H₀` to `H₁`, of period
+one in `t`, with energy at most `E₀` over the strip, converging at `t = 0` to a one-periodic orbit
+`x₀` of `H₀` as `s → -∞`. Read the negative end in the reflected coordinates `w ↦ -w`. Then the
+conclusions of that theorem hold, with levels `v i`, `C³` Floer cylinders of `-H₀(-t) dt` and
+`J(0, -t)` on the whole plane, from `γ i` to `γ (i + 1)`, limits of the reflected cylinders read at
+the heights, `z ↦ u_(φ n)(-(z + (σ i n, 0)))`, off the translates of finite sets `Z i`. Every
+`z ∈ Z i` carries a mass `μ i z ≥ κ`, with `∫_{ℝ × [0, 1)} ρ(v i) + ∑ μ i z ≤ E₀`, and a bubble tree
+of mass `μ i z` along the reflected cylinders read at the heights, for the smooth structure
+`J(0, -t)` frozen at `z = (s, t)`. -/
 theorem exists_pos_forall_exists_strictMono_levels_isBubbleTree_neg_continuationHomotopy
     (hω : ω.IsNondegenerate) (hH₀ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry H₀))
     (hH₀per : Periodic H₀ 1) (hH₁per : Periodic H₁ 1)
@@ -252,12 +248,10 @@ theorem exists_pos_forall_exists_strictMono_levels_isBubbleTree_neg_continuation
           (∀ j, γ j ∈ periodicSolutions
             (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H₀ (-t) y)) 1) ∧
           (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ ≤ E₀ ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn (fun n ↦ e ∘ fun z ↦ u (φ n) (-(z + (σ i n, 0))))
               (e ∘ v i) atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (0, -y.2) (v i y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (0, -y.2) (v i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w x ↦ -H₀ (-w.2) x) (v i)
                   y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -H₀ (-w.2) x) (v i))
@@ -266,7 +260,7 @@ theorem exists_pos_forall_exists_strictMono_levels_isBubbleTree_neg_continuation
             (∀ z ∈ Z i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
                 ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -H₀ (-w.2) x)
                   (fun w ↦ u (φ n) (-(w + (σ i n, 0)))) y) atTop
-              (𝓝 (μ i z + ∫ y in ball z ε \ {z},
+              (𝓝 (μ i z + ∫ y in ball z ε,
                 ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -H₀ (-w.2) x) (v i) y))) ∧
             (∫ y in univ ×ˢ Ico 0 1,
                 ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -H₀ (-w.2) x) (v i) y) +
@@ -292,7 +286,7 @@ theorem exists_pos_forall_exists_strictMono_levels_isBubbleTree_neg_continuation
     contMDiff_and_periodic_and_contDiffOn_almostComplexInChartAt_neg hH₀ hH₀per hJ₀s
   obtain ⟨κ, hκ, htree⟩ :=
     exists_pos_forall_exists_strictMono_forall_isBubbleTree_comp_add_cylindrical hω
-      (hH₀'.of_le (by norm_num)) hH₀per' (fun α ↦ (hJ₀s' α).of_le (by norm_num)) hJ₀per.comp_neg
+      hH₀' hH₀per' hJ₀s' hJ₀per.comp_neg
       (fun t x ↦ hJt _ x) (fun t ↦ hJ₀sm (-t)) he he_inj
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun u E₀ hu hper hfl hint hE x₀ hx₀ hux₀ ↦ ?_⟩
   obtain ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, hlight, γ, Z, v, hγm, hγ, hlev, hbase⟩ :=
@@ -419,10 +413,10 @@ measured through `e`. Then along one subsequence `φ`:
   a bubble tree of mass `μ z` along `u ∘ φ`, for the smooth structure `J(z, ·)` frozen at `z`;
 * **the positive end:** a chain of Floer cylinders of `H₁` from `y₁` to `x₁`, running between the
   same orbits as in that theorem, but with its levels extracted again, with their masses and trees,
-  from the cylinders read at the heights: the levels are the limits of
-  `z ↦ u_(φ n)(z + (σ i n, 0))` off the translates of finite sets `Z i`, and every point of `Z i`
-  carries a mass at least `κ` and a bubble tree of that mass along the cylinders read at the
-  heights, with the energy of the level and its masses together at most `E₀`;
+  from the cylinders read at the heights: the levels are `C³` solutions on the whole plane, the
+  limits of `z ↦ u_(φ n)(z + (σ i n, 0))` off the translates of finite sets `Z i`, and every point
+  of `Z i` carries a mass at least `κ` and a bubble tree of that mass along the cylinders read at
+  the heights, with the energy of the level and its masses together at most `E₀`;
 * **the negative end,** read in the reflected coordinates `w ↦ -w`: the same for the chain of
   Floer cylinders of `-H₀(-t)` from the reversed orbit `t ↦ y₀(-t)` to `t ↦ x₀(-t)`, read at the
   heights through `z ↦ u_(φ n)(-(z + (σ' i n, 0)))`.
@@ -512,12 +506,10 @@ theorem
             γ 0 = y₁ ∧ γ (Fin.last m) = x₁ ∧
             (∀ j, γ j ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₁ t)) 1) ∧
             ∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ ≤ E₀ ∧
-              ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-              (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+              ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
               TendstoLocallyUniformlyOn (fun n ↦ e ∘ fun z ↦ u (φ n) (z + (σ i n, 0)))
                 (e ∘ v i) atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-              (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-                IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (1, y.2) (v i y))
+              (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (1, y.2) (v i y))
                   (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H₁ w.2) (v i) y).toLinearMap) ∧
               IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H₁ w.2) (v i))
                 (univ ×ˢ Ico 0 1) ∧
@@ -525,7 +517,7 @@ theorem
               (∀ z ∈ Z i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
                   ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H₁ w.2)
                     (fun w ↦ u (φ n) (w + (σ i n, 0))) y) atTop
-                (𝓝 (μ i z + ∫ y in ball z ε \ {z},
+                (𝓝 (μ i z + ∫ y in ball z ε,
                   ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H₁ w.2) (v i) y))) ∧
               (∫ y in univ ×ˢ Ico 0 1,
                   ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H₁ w.2) (v i) y) +
@@ -556,12 +548,10 @@ theorem
             (∀ j, γ j ∈ periodicSolutions
               (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H₀ (-t) y)) 1) ∧
             ∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ ≤ E₀ ∧
-              ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-              (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+              ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
               TendstoLocallyUniformlyOn (fun n ↦ e ∘ fun z ↦ u (φ n) (-(z + (σ i n, 0))))
                 (e ∘ v i) atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-              (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-                IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (0, -y.2) (v i y))
+              (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (0, -y.2) (v i y))
                   (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w x ↦ -H₀ (-w.2) x) (v i)
                     y).toLinearMap) ∧
               IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -H₀ (-w.2) x) (v i))
@@ -570,7 +560,7 @@ theorem
               (∀ z ∈ Z i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
                   ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -H₀ (-w.2) x)
                     (fun w ↦ u (φ n) (-(w + (σ i n, 0)))) y) atTop
-                (𝓝 (μ i z + ∫ y in ball z ε \ {z},
+                (𝓝 (μ i z + ∫ y in ball z ε,
                   ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -H₀ (-w.2) x) (v i) y))) ∧
               (∫ y in univ ×ˢ Ico 0 1,
                   ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -H₀ (-w.2) x) (v i) y) +

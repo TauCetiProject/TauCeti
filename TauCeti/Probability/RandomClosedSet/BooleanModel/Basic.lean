@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Constructions.BorelSpace.NonemptyCompacts
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.PointProcess.Poisson.Laplace
 
 /-!
@@ -92,6 +93,15 @@ theorem germGrainMeasure_def (κ : Ω → ℕ∞) (X : Ω → ℕ → E) (G : Ω
     germGrainMeasure κ X G ω =
       Measure.sum fun n : ℕ ↦ if (n : ℕ∞) < κ ω then Measure.dirac (X ω n, G ω n) else 0 :=
   (rfl)
+
+/-- The germ-grain measure is a random measure when the count, the germs and the grains are
+measurable. -/
+@[fun_prop]
+theorem measurable_germGrainMeasure [MeasurableSpace Ω]
+    (hκ : Measurable κ) (hX : ∀ n, Measurable fun ω ↦ X ω n)
+    (hG : ∀ n, Measurable fun ω ↦ G ω n) : Measurable (germGrainMeasure κ X G) := by
+  exact MeasureTheory.measurable_sum_ite_dirac (X := fun ω n ↦ (X ω n, G ω n)) hκ
+    fun n ↦ (hX n).prodMk (hG n)
 
 /-- The germ-grain measure of a measurable set `A` is the number of indices `n < κ` whose
 germ-grain pair `(X n, G n)` lies in `A`. -/

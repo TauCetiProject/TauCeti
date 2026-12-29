@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.SetTheory.ZFC.Ordinal
+public import TauCeti.SetTheory.ZFC.Basic
 
 /-!
 # The von Neumann ordinal `ω`
@@ -23,8 +24,13 @@ hierarchy `V_ α`.
 * `Ordinal.toZFSet_natCast`: the von Neumann ordinal of a natural number `n` is the set
   represented by `PSet.ofNat n`.
 * `Ordinal.toZFSet_omega0`: the von Neumann ordinal of `ω` is `ZFSet.omega`.
+* `Ordinal.toZFSet_union_toZFSet`: the union of two von Neumann ordinals is the von Neumann
+  ordinal of their maximum.
+* `Ordinal.finite_toZFSet_natCast`: the von Neumann ordinal of a natural number is finite.
 * `ZFSet.mem_omega_iff`: the members of `ZFSet.omega` are the von Neumann ordinals of the
   natural numbers.
+* `ZFSet.mem_prod_toZFSet_omega0_iff`: the members of `ω × ω` are the ordered pairs of von
+  Neumann ordinals of natural numbers.
 * `ZFSet.rank_omega`: the rank of `ZFSet.omega` is `ω`.
 -/
 
@@ -59,6 +65,23 @@ theorem toZFSet_omega0 : toZFSet.{u} ω = ZFSet.omega := by
   · rintro ⟨⟨n⟩, h⟩
     exact ⟨n, natCast_lt_omega0 n, (toZFSet_natCast n).trans (ZFSet.sound h.symm)⟩
 
+/-- The union of the von Neumann ordinals of `a` and `b` is the von Neumann ordinal of their
+maximum. -/
+@[simp]
+theorem toZFSet_union_toZFSet (a b : Ordinal.{u}) : a.toZFSet ∪ b.toZFSet = (max a b).toZFSet := by
+  ext z
+  rw [ZFSet.mem_union]
+  rcases le_total a b with h | h
+  · rw [max_eq_right h]
+    exact ⟨fun h' ↦ h'.elim (fun hz ↦ toZFSet_subset_toZFSet_iff.2 h hz) id, Or.inr⟩
+  · rw [max_eq_left h]
+    exact ⟨fun h' ↦ h'.elim id (fun hz ↦ toZFSet_subset_toZFSet_iff.2 h hz), Or.inl⟩
+
+/-- The von Neumann ordinal of a natural number is a finite set. -/
+theorem finite_toZFSet_natCast (n : ℕ) : (toZFSet.{u} n : Set ZFSet.{u}).Finite := by
+  rw [ZFSet.finite_coe_iff_card_lt_aleph0, card_toZFSet, card_nat]
+  exact Cardinal.natCast_lt_aleph0
+
 end Ordinal
 
 namespace ZFSet
@@ -72,6 +95,20 @@ theorem mem_omega_iff {x : ZFSet.{u}} : x ∈ omega ↔ ∃ n : ℕ, (n : Ordina
     exact ⟨n, rfl⟩
   · rintro ⟨n, rfl⟩
     exact ⟨n, natCast_lt_omega0 n, rfl⟩
+
+/-- The members of the product `ω × ω` of the von Neumann ordinal `ω` with itself are exactly the
+ordered pairs of von Neumann ordinals of natural numbers. -/
+theorem mem_prod_toZFSet_omega0_iff {p : ZFSet.{u}} :
+    p ∈ prod (ω : Ordinal.{u}).toZFSet (ω : Ordinal.{u}).toZFSet ↔
+      ∃ a b : ℕ, pair (a : Ordinal.{u}).toZFSet (b : Ordinal.{u}).toZFSet = p := by
+  rw [toZFSet_omega0, mem_prod]
+  constructor
+  · rintro ⟨x, hx, y, hy, rfl⟩
+    obtain ⟨a, rfl⟩ := mem_omega_iff.1 hx
+    obtain ⟨b, rfl⟩ := mem_omega_iff.1 hy
+    exact ⟨a, b, rfl⟩
+  · rintro ⟨a, b, rfl⟩
+    exact ⟨_, mem_omega_iff.2 ⟨a, rfl⟩, _, mem_omega_iff.2 ⟨b, rfl⟩, rfl⟩
 
 /-- The rank of `ZFSet.omega` is `ω`. -/
 @[simp]

@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Submodule.Quotient
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 
 import TauCeti.RingTheory.AdicCompletion.Exactness
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Module adic completion vs. completion along an extended ideal
@@ -36,6 +37,9 @@ Noetherian or finite-generation hypotheses. This bridges module-level exactness 
   `Algebra.linearMap R S`, and `R`-algebra homomorphisms.
 * `AdicCompletion.mapₐ_ofId_injective`: injectivity of `AdicCompletion.mapₐ (Algebra.ofId R S)` for
   a module-finite faithful extension `S` of a Noetherian ring `R`.
+* `AdicCompletion.eq_zero_of_sum_algebraMap_basis_mul_mapₐ_eq_zero`: a basis of `S` over `R` stays
+  linearly independent over the completion of `R` along `I` in the completion of `S` along an ideal
+  `I'` contained in the extension of `I`.
 * `AdicCompletion.mapₐ_surjective`: surjectivity of `AdicCompletion.mapₐ f hf` when `f` is
   surjective modulo `I'` and `I' ≤ I.map f`.
 
@@ -188,6 +192,30 @@ theorem mapₐ_ofId_injective [FaithfulSMul R S] [IsNoetherianRing R] [Module.Fi
   have hcomp : ⇑(mapₐ (Algebra.ofId R S) hle) = ⇑(mapAlgebraMapLinearEquiv I S S) ∘ ⇑(map I f) :=
     funext fun x ↦ (mapAlgebraMapLinearEquiv_map_algebraLinearMap I x).symm
   exact hcomp ▸ (mapAlgebraMapLinearEquiv I S S).injective.comp hmap
+
+/-- A basis `b` of `S` over `R` stays linearly independent after completion: if `I'` lies in the
+extension of `I` to `S`, a relation `∑ i, b i * y i = 0` in `AdicCompletion I' S` with coefficients
+`y i` from `AdicCompletion I R` is trivial. -/
+theorem eq_zero_of_sum_algebraMap_basis_mul_mapₐ_eq_zero {S ι : Type*} [CommRing S]
+    [Algebra R S] {I : Ideal R} {I' : Ideal S} [Fintype ι] (b : Module.Basis ι R S)
+    (hle : I ≤ I'.comap (Algebra.ofId R S))
+    (hI' : I' ≤ I.map (algebraMap R S)) {y : ι → AdicCompletion I R}
+    (h : ∑ i, algebraMap S (AdicCompletion I' S) (b i) * mapₐ (Algebra.ofId R S) hle (y i) = 0) :
+    y = 0 := by
+  refine funext fun i ↦ ext_evalₐ fun n ↦ ?_
+  choose a ha using fun i ↦ Ideal.Quotient.mk_surjective (evalₐ I n (y i))
+  have key : ∑ i, a i • b i ∈ I ^ n • (⊤ : Submodule R S) := by
+    rw [Ideal.smul_top_eq_map, Submodule.restrictScalars_mem, Ideal.map_pow]
+    refine Ideal.pow_right_mono hI' n (Ideal.Quotient.eq_zero_iff_mem.mp ?_)
+    have hn := congr(evalₐ I' n $h)
+    simp only [map_sum, map_mul, evalₐ_mapₐ, ← ha, _root_.map_zero] at hn
+    rw [map_sum]
+    refine (Finset.sum_congr rfl fun i _ ↦ ?_).trans hn
+    rw [Algebra.smul_def, mul_comm, map_mul]
+    simp
+  rw [← ha, Pi.zero_apply, _root_.map_zero, Ideal.Quotient.eq_zero_iff_mem]
+  have := b.mem_smul_top_iff.mp key i
+  rwa [b.repr_sum_self] at this
 
 /-- The map of completions `mapₐ f hf` is surjective when `f` is surjective modulo `I'` and
 `I' ≤ I.map f`. -/

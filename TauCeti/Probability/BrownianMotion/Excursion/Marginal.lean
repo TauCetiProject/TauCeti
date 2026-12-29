@@ -78,7 +78,7 @@ private theorem ae_eval_eq_zero (he : IsNormalizedExcursion e P) {s : I}
     (show s ∈ closure (Ioo (0 : I) 1) by simp [closure_Ioo zero_ne_one, le_one'])
   refine ae_eq_zero_of_tendsto_of_eLpNorm_le one_ne_zero (g := fun n ω ↦ e ω (u n))
     (c := fun n ↦ ENNReal.ofReal (2 * √(2 * (u n * (1 - u n)) / π)))
-    (.of_forall fun ω ↦ ((e ω).continuous.tendsto s).comp hlim) (fun n ↦ ?_) ?_
+    (.of_forall fun ω ↦ ((e ω).continuous.tendsto s).comp hlim) (.of_forall fun n ↦ ?_) ?_
   · obtain ⟨h0, h1⟩ := hu n
     rw [(he.integrable_eval_of_pos_of_lt_one h0 h1).eLpNorm_one_eq_ofReal_integral_norm,
       ← he.integral_eval_of_pos_of_lt_one h0 h1]

@@ -68,6 +68,8 @@ Maurer–Cartan form of `G` by a function depending smoothly on the same finitel
   the moduli spaces are open embeddings.
 * `TauCeti.PrincipalBundle.isOpen_framedRepresentationLocus`,
   `TauCeti.PrincipalBundle.isOpen_representationLocus`: the representation loci are open.
+* `TauCeti.PrincipalBundle.isClosed_representationLocus`: the unframed representation locus is also
+  closed.
 
 ## References
 
@@ -343,7 +345,6 @@ theorem isOpenMap_flatHolonomy :
 representations of the fundamental group, over a compact base and for the weak Whitney topology. -/
 theorem isOpenEmbedding_framedFlatModuliHolonomy :
     IsOpenEmbedding (framedFlatModuliHolonomy IB IG hβ y₀ hy₀) := by
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
   refine .of_continuous_injective_isOpenMap
     (continuous_framedFlatModuliHolonomy_weakWhitney hβ hy₀)
     (framedFlatModuliHolonomy_injective hβ hy₀) (.of_comp continuous_quotient_mk'
@@ -356,7 +357,6 @@ of the space of representations of the fundamental group, over a compact base an
 Whitney topology. -/
 theorem isOpenEmbedding_flatModuliHolonomy :
     IsOpenEmbedding (flatModuliHolonomy IB IG hβ y₀ hy₀) := by
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
   refine .of_continuous_injective_isOpenMap
     (continuous_flatModuliHolonomy_weakWhitney hβ hy₀)
     (flatModuliHolonomy_injective hβ hy₀) (.of_comp continuous_quotient_mk'
@@ -440,7 +440,7 @@ theorem flatModuliHolonomy_flatModuliHolonomyHomeomorph_symm
       ((flatModuliHolonomyHomeomorph IB IG hβ y₀ hy₀).symm c) = c :=
   flatModuliHolonomy_flatModuliHolonomyEquiv_symm hβ hy₀ c
 
-/-! ### The representation loci are open -/
+/-! ### The representation loci are open, and the unframed one is closed -/
 
 /-- **The framed representation locus is open** in the space of representations, over a compact
 base: if `P` has an isomorphism with the flat bundle of `ρ₀` sending `y₀` to `[e₀, 1]`, so does the
@@ -460,5 +460,24 @@ theorem isOpen_representationLocus : IsOpen (representationLocus G P IB IG b₀)
   rw [← image_conjugacyClass_framedRepresentationLocus hy₀,
     ← funext MonoidHom.quotient_mk_eq_conjugacyClass]
   exact isOpenMap_quotient_mk'_mul (Γ := ConjAct G) _ (isOpen_framedRepresentationLocus hy₀)
+
+omit [PrincipalBundle G P] [ContMDiffFiberBundle ∞ G P IB IG] in
+/-- **The representation locus is closed**, hence open and closed, in the space of conjugacy classes
+of representations, over a compact base. The representations are partitioned by the isomorphism
+class of their flat bundle, and each part is open. -/
+theorem isClosed_representationLocus : IsClosed (representationLocus G P IB IG b₀) := by
+  refine isOpen_compl_iff.1 (isOpen_iff_forall_mem_open.2 fun c hc ↦ ?_)
+  induction c using MonoidHom.ConjugacyClass.induction_on with | h ρ =>
+  refine ⟨representationLocus G (ρ.flatBundleCore isQuotientCoveringMap).Fiber IB IG b₀,
+    fun c hc' hcP ↦ hc ?_, isOpen_representationLocus,
+    ρ.conjugacyClass_mem_representationLocus_iff.2
+      ⟨Diffeomorph.refl _ _ _, fun _ ↦ rfl, fun _ _ ↦ rfl⟩⟩
+  obtain ⟨σ, rfl, Φ, hΦp, hΦg⟩ := mem_representationLocus_iff.1 hcP
+  obtain ⟨Ψ, hΨp, hΨg⟩ := σ.conjugacyClass_mem_representationLocus_iff.1 hc'
+  refine ρ.conjugacyClass_mem_representationLocus_iff.2 ⟨Φ.trans Ψ.symm, fun y ↦ ?_, fun h y ↦ ?_⟩
+  · rw [Diffeomorph.coe_trans, comp_apply, ← hΨp, Ψ.apply_symm_apply, hΦp]
+  · rw [Diffeomorph.coe_trans, comp_apply, comp_apply, hΦg]
+    refine Ψ.injective ((Ψ.apply_symm_apply _).trans ?_)
+    rw [Diffeomorph.coe_toEquiv, hΨg, Ψ.apply_symm_apply]
 
 end TauCeti.PrincipalBundle
