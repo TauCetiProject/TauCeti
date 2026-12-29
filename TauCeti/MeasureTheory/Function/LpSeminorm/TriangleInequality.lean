@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Function.Lp.FiniteFamily
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
 
 /-!
 # `Lᵖ` bounds from a pointwise bound by two functions
@@ -113,13 +114,28 @@ variable {α E F G : Type*} [MeasurableSpace α] {μ : Measure α} [NormedAddCom
 
 /-- A pointwise bound by a finite sum of coordinate norms gives a bound by the sum of
 spatial `Lᵖ` seminorms, for `1 ≤ p`. The two sides may take values in different spaces. -/
-theorem eLpNorm_le_sum_of_ae_norm_le {ι : Type*} [Fintype ι] (hp : 1 ≤ p)
-    (f : α → F) (g : ι → α → E) (hf : AEStronglyMeasurable f μ)
-    (hg : ∀ i, AEStronglyMeasurable (g i) μ)
-    (h : ∀ᵐ ω ∂μ, ‖f ω‖ ≤ ∑ i, ‖g i ω‖) :
-    eLpNorm f p μ ≤ ∑ i, eLpNorm (g i) p μ := by
+theorem eLpNorm_le_sum_of_ae_norm_le {ι : Type*} (hp : 1 ≤ p) (s : Finset ι)
+    {f : α → F} {g : ι → α → E} (hf : AEStronglyMeasurable f μ)
+    (h : ∀ᵐ ω ∂μ, ‖f ω‖ ≤ ∑ i ∈ s, ‖g i ω‖) :
+    eLpNorm f p μ ≤ ∑ i ∈ s, eLpNorm (g i) p μ := by
+  by_cases htop : ∑ i ∈ s, eLpNorm (g i) p μ = ∞
+  · exact htop.symm ▸ le_top
   have : Fact (1 ≤ p) := ⟨hp⟩
-  exact (eLpNorm_mono_ae_real hf h).trans (eLpNorm_sum_norm_le Finset.univ fun i _ ↦ hg i)
+  exact (eLpNorm_mono_ae_real hf h).trans (eLpNorm_sum_norm_le s fun i hi ↦
+    aestronglyMeasurable_of_eLpNorm_ne_top (ENNReal.sum_ne_top.mp htop i hi))
+
+/-- For `1 ≤ p`, if a continuous map changes by at most the sum of the coordinate errors
+along two measurable families almost everywhere, its spatial `Lᵖ` error is bounded by the
+sum of their `Lᵖ` errors. -/
+theorem eLpNorm_comp_sub_comp_le_sum {ι : Type*} [Fintype ι] (hp : 1 ≤ p)
+    {Φ : (ι → E) → F} (hΦ : Continuous Φ) (d e : ι → α → E)
+    (hd : ∀ i, AEStronglyMeasurable (d i) μ) (he : ∀ i, AEStronglyMeasurable (e i) μ)
+    (h : ∀ᵐ ω ∂μ, ‖Φ (fun i ↦ d i ω) - Φ (fun i ↦ e i ω)‖ ≤ ∑ i, ‖d i ω - e i ω‖) :
+    eLpNorm (fun ω ↦ Φ (fun i ↦ d i ω) - Φ (fun i ↦ e i ω)) p μ ≤
+      ∑ i, eLpNorm (d i - e i) p μ := by
+  exact eLpNorm_le_sum_of_ae_norm_le hp Finset.univ (g := fun i ↦ d i - e i)
+    ((hΦ.comp_aestronglyMeasurable (.of_eval hd)).sub
+      (hΦ.comp_aestronglyMeasurable (.of_eval he))) h
 
 /-- The `Lᵖ` error between two differences is bounded by the sum of their endpoint
 errors, for `1 ≤ p`. No measurability assumptions are needed. -/

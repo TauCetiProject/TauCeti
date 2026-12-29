@@ -62,23 +62,15 @@ theorem lintegral_ofReal_rademacherMoment_rpow (hp : p ≠ ∞) (g : ι → Lp E
     ∫⁻ ω, ENNReal.ofReal (rademacherMoment p.toReal fun i ↦ g i ω) ^ p.toReal ∂μ =
       ENNReal.ofReal (rademacherMoment p.toReal g) ^ p.toReal := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
   have hm := ofReal_rademacherMoment_toLp hp (fun i ↦ Lp.memLp (g i))
   simp only [Lp.toLp_coeFn] at hm
-  rw [rademacherELpNorm_eq_eLpNorm_eLpNorm _ _ _
+  rw [rademacherELpNorm_eq_eLpNorm_rademacherMoment _ hp0 hp
     (fun i ↦ Lp.aestronglyMeasurable (g i))] at hm
-  have hsign (ω : α) :
-      eLpNorm (fun ε : ι → ℤˣ ↦ ∑ i, ε i • g i ω) p (uniformOn Set.univ) =
-        ENNReal.ofReal (rademacherMoment p.toReal fun i ↦ g i ω) := by
-    simpa only [ENNReal.ofReal_toReal hp] using
-      eLpNorm_sum_units_smul_eq_ofReal_rademacherMoment hq (fun i ↦ g i ω)
-  simp_rw [hsign] at hm
   have hmeas : AEStronglyMeasurable
-      (fun ω ↦ ENNReal.ofReal (rademacherMoment p.toReal fun i ↦ g i ω)) μ := by
-    apply ENNReal.continuous_ofReal.comp_aestronglyMeasurable
+      (fun ω ↦ rademacherMoment p.toReal fun i ↦ g i ω) μ := by
     simp only [rademacherMoment_def, Finset.expect_eq_sum_div_card]
     fun_prop
-  simpa only [eNorm_eq_self, ← hm] using
+  simpa only [Real.eNorm_of_nonneg (rademacherMoment_nonneg _ _), ← hm] using
     lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hp hmeas
 
 end Pointwise

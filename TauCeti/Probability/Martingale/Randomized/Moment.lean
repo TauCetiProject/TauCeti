@@ -132,15 +132,10 @@ private theorem moment_norms_le_add_of_approx {g : ℕ → Ω → E} {δ : ℝ�
       _ ≤ eLpNorm (R g) p μ + eLpNorm (R f - R g) p μ := by
         simpa only [← he] using (eLpNorm_add_le (f := R g) (g := R f - R g) hp)
       _ ≤ eLpNorm (R g) p μ + ∑ _ : Fin n, 2 * δ := by
-        have hm : AEStronglyMeasurable (R f - R g) μ := (hΦc.comp_aestronglyMeasurable
-          (.of_eval fun i : Fin n ↦ (hfm _).sub (hfm _))).sub
-          (hΦc.comp_aestronglyMeasurable
-            (.of_eval fun i : Fin n ↦ (hgm _).sub (hgm _)))
-        have herror : eLpNorm (R f - R g) p μ ≤
-            ∑ i : Fin n, eLpNorm ((f (i + 1) - f i) - (g (i + 1) - g i)) p μ := by
-          exact eLpNorm_le_sum_of_ae_norm_le hp _ _ hm
-            (fun i ↦ ((hfm (i + 1)).sub (hfm i)).sub ((hgm (i + 1)).sub (hgm i)))
-            (.of_forall fun ω ↦ by simpa only [R, Real.norm_eq_abs, Pi.sub_apply] using hΦlip _ _)
+        have herror := eLpNorm_comp_sub_comp_le_sum hp hΦc
+          (fun i : Fin n ↦ f (i + 1) - f i) (fun i ↦ g (i + 1) - g i)
+          (fun i ↦ (hfm _).sub (hfm _)) (fun i ↦ (hgm _).sub (hgm _))
+          (.of_forall fun ω ↦ by simpa only [Real.norm_eq_abs] using hΦlip _ _)
         exact add_le_add le_rfl (herror.trans (Finset.sum_le_sum fun i _ ↦ herr i))
       _ = _ := by simp [R, mul_assoc, mul_left_comm]
 
