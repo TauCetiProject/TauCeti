@@ -44,8 +44,8 @@ argument does not apply to them.
 
 ## Main statements
 
-* `TauCeti.HopfModuleCat.tensorEquiv_braiding_eq_flipCoord`: naturality determines a braiding by its
-  value at `1 ⊗ 1` on the regular module.
+* `TauCeti.HopfModuleCat.tensorEquiv_fullSubcategory_braiding_eq_flipCoord`: naturality determines a
+  braiding on a full monoidal subcategory by its value at `1 ⊗ 1` on the regular module.
 * `TauCeti.HopfModuleCat.rMatrixEquivBraidedCategoryFullSubcategory_symm_R`,
   `TauCeti.HopfModuleCat.tensorEquiv_fullSubcategory_braiding_eq_rMatrix`: on a full monoidal
   subcategory that contains the regular module, the R-matrix of a braiding `β` is the flip of
@@ -89,8 +89,9 @@ definition, the module underlying `M ⊗ N` is `Tensor k H M.obj N.obj`
 /-- A braiding on a full monoidal subcategory of modules containing a copy `A` of the regular module
 is determined by its value at `1 ⊗ 1`: on all objects of the subcategory it is the flip after the
 action of the element `flipCoord k e (β (1 ⊗ 1))` of `H ⊗[k] H`. -/
-theorem tensorEquiv_braiding_eq_flipCoord {A : P.FullSubcategory} (e : H ≃ₗ[H] A.obj)
-    (B : BraidedCategory P.FullSubcategory) (M N : P.FullSubcategory) (x : Tensor k H M.obj N.obj) :
+theorem tensorEquiv_fullSubcategory_braiding_eq_flipCoord {A : P.FullSubcategory}
+    (e : H ≃ₗ[H] A.obj) (B : BraidedCategory P.FullSubcategory) (M N : P.FullSubcategory)
+    (x : Tensor k H M.obj N.obj) :
     tensorEquiv k H N.obj M.obj ((B.braiding M N).hom.hom.hom x) =
       TensorProduct.comm k M.obj N.obj (tensorPairAction k M.obj N.obj
         (flipCoord k e ((B.braiding A A).hom.hom.hom (tmul k H (e 1) (e 1))))
@@ -159,9 +160,10 @@ private def rMatrixOfFullSubcategory {A : P.FullSubcategory} (e : H ≃ₗ[H] A.
   .ofFlip e (flipCoord k e ((B.braiding A A).hom.hom.hom (tmul k H (e 1) (e 1)))) c
     (B.braiding A (A ⊗ A)).hom.hom.hom (B.braiding (A ⊗ A) A).hom.hom.hom
     (fun x => by
-      rw [← LinearEquiv.coe_toLinearMap c, hc, tensorEquiv_braiding_eq_flipCoord e B A A])
-    (tensorEquiv_braiding_eq_flipCoord e B A (A ⊗ A))
-    (tensorEquiv_braiding_eq_flipCoord e B (A ⊗ A) A)
+      rw [← LinearEquiv.coe_toLinearMap c, hc,
+        tensorEquiv_fullSubcategory_braiding_eq_flipCoord e B A A])
+    (tensorEquiv_fullSubcategory_braiding_eq_flipCoord e B A (A ⊗ A))
+    (tensorEquiv_fullSubcategory_braiding_eq_flipCoord e B (A ⊗ A) A)
     (fun x => by rw [hc]; exact hexagon_forward_apply B A A A x)
     (fun x => by rw [hc]; exact hexagon_reverse_apply B A A A x)
 
@@ -189,7 +191,7 @@ def rMatrixEquivBraidedCategoryFullSubcategory {A : P.FullSubcategory} (e : H �
     refine BraidedCategory.ext fun M N => ObjectProperty.hom_ext _ <| hom_ext <|
       LinearMap.ext fun x => (tensorEquiv k H N.obj M.obj).injective ?_
     rw [ObjectProperty.fullBraidedSubcategory_braiding_hom_hom, tensorEquiv_braiding_hom,
-      tensorEquiv_braiding_eq_flipCoord e B, ← rMatrixOfFullSubcategory_R]
+      tensorEquiv_fullSubcategory_braiding_eq_flipCoord e B, ← rMatrixOfFullSubcategory_R]
 
 /-- The braiding of an R-matrix `r` under `rMatrixEquivBraidedCategoryFullSubcategory` is the
 restriction of `braidedCategory r`. -/
@@ -207,7 +209,8 @@ theorem rMatrixEquivBraidedCategoryFullSubcategory_symm_R {A A' : P.FullSubcateg
     (((rMatrixEquivBraidedCategoryFullSubcategory e).symm B).R : H ⊗[k] H) =
       flipCoord k e' ((B.braiding A' A').hom.hom.hom (tmul k H (e' 1) (e' 1))) := by
   refine (rMatrixOfFullSubcategory_R e B).trans ?_
-  rw [eq_comm, flipCoord_eq_iff, tensorEquiv_braiding_eq_flipCoord e B, tensorEquiv_tmul]
+  rw [eq_comm, flipCoord_eq_iff, tensorEquiv_fullSubcategory_braiding_eq_flipCoord e B,
+    tensorEquiv_tmul]
 
 /-- Every braiding on a full monoidal subcategory of modules that contains a copy of the regular
 module is the flip after the action of its R-matrix. -/
@@ -218,7 +221,8 @@ theorem tensorEquiv_fullSubcategory_braiding_eq_rMatrix {A : P.FullSubcategory}
       TensorProduct.comm k M.obj N.obj (tensorPairAction k M.obj N.obj
         (((rMatrixEquivBraidedCategoryFullSubcategory e).symm B).R : H ⊗[k] H)
         (tensorEquiv k H M.obj N.obj x)) := by
-  rw [rMatrixEquivBraidedCategoryFullSubcategory_symm_R e B e, tensorEquiv_braiding_eq_flipCoord e]
+  rw [rMatrixEquivBraidedCategoryFullSubcategory_symm_R e B e,
+    tensorEquiv_fullSubcategory_braiding_eq_flipCoord e]
 
 end FullSubcategory
 
