@@ -23,6 +23,12 @@ in `Mathlib.LinearAlgebra.QuadraticForm.Prod`.
   `LinearEquiv.prodComm` and `LinearEquiv.prodAssoc` are isometric.
 * `LinearMap.BilinForm.IsometryEquiv.uniqueProd`, `LinearMap.BilinForm.IsometryEquiv.prodUnique`:
   a trivial factor can be deleted from an orthogonal sum.
+
+## Main results
+
+* `LinearMap.BilinForm.IsometryEquiv.prod_refl`, `LinearMap.BilinForm.IsometryEquiv.prod_trans`:
+  the orthogonal sum preserves identities and composition.
+* `LinearMap.BilinForm.Equivalent.prod`: orthogonal sums of equivalent forms are equivalent.
 -/
 
 public section
@@ -56,6 +62,25 @@ inverses. -/
 theorem prod_symm (e₁ : B₁.IsometryEquiv C₁) (e₂ : B₂.IsometryEquiv C₂) :
     (e₁.prod e₂).symm = e₁.symm.prod e₂.symm :=
   (rfl)
+
+/-- The orthogonal sum of identities is the identity. -/
+@[simp]
+theorem prod_refl (B₁ : LinearMap.BilinForm R M₁) (B₂ : LinearMap.BilinForm R M₂) :
+    (refl B₁).prod (refl B₂) = refl (B₁.prod B₂) :=
+  DFunLike.ext _ _ fun x ↦ by simp
+
+/-- Orthogonal sums of isometric equivalences compose componentwise. -/
+theorem prod_trans {P₁ P₂ : Type*} [AddCommMonoid P₁] [AddCommMonoid P₂] [Module R P₁]
+    [Module R P₂] {D₁ : LinearMap.BilinForm R P₁} {D₂ : LinearMap.BilinForm R P₂}
+    (e₁ : B₁.IsometryEquiv C₁) (e₂ : B₂.IsometryEquiv C₂) (f₁ : C₁.IsometryEquiv D₁)
+    (f₂ : C₂.IsometryEquiv D₂) :
+    (e₁.prod e₂).trans (f₁.prod f₂) = (e₁.trans f₁).prod (e₂.trans f₂) :=
+  DFunLike.ext _ _ fun x ↦ by simp
+
+/-- Orthogonal sums of equivalent forms are equivalent. -/
+theorem _root_.LinearMap.BilinForm.Equivalent.prod (h₁ : B₁.Equivalent C₁)
+    (h₂ : B₂.Equivalent C₂) : (B₁.prod B₂).Equivalent (C₁.prod C₂) :=
+  Nonempty.map2 IsometryEquiv.prod h₁ h₂
 
 end Prod
 

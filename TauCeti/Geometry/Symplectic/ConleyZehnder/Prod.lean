@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.Normed.Operator.Prod
 public import TauCeti.Geometry.Symplectic.ConleyZehnder.FrameChange
 public import TauCeti.Geometry.Symplectic.Prod.Basic
-public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Symplectic.Coordinates
 
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
+import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis.Prod
 
 /-!
 # The direct-sum axiom for paths of linear symplectic maps
@@ -82,7 +82,7 @@ theorem toMatrix_prod_reindex_eq_J {b : Basis (ι ⊕ ι) ℝ V} {b' : Basis (κ
     (hb' : LinearMap.BilinForm.toMatrix b' ω'.toBilinForm = J κ ℝ) :
     LinearMap.BilinForm.toMatrix ((b.prod b').reindex (Equiv.sumSumSumComm ι κ ι κ).symm)
       (ω.prod ω').toBilinForm = J (ι ⊕ κ) ℝ := by
-  rw [← symplecticSum_J, ← hb, ← hb', ← LinearMap.BilinForm.toMatrix_prod_reindex_sumSumSumComm]
+  rw [← LinearMap.BilinForm.toMatrix_prod_reindex_sumSumSumComm_eq_J hb hb']
   congr 1
   ext <;> simp
 

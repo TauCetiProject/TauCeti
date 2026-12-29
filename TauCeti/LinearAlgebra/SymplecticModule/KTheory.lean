@@ -54,6 +54,8 @@ half-rank.** The monoid of isometry classes, under orthogonal sum, is isomorphic
 noncomputable def skeletonEquiv : Skeleton (SymplecticModule.{u} R) ≃* Multiplicative ℕ where
   toFun := Quotient.lift (fun X ↦ .ofAdd X.halfRank)
     fun _ _ ⟨e⟩ ↦ congrArg Multiplicative.ofAdd (halfRank_eq_of_iso e)
+  -- Below, the class of `X` in the quotient is `toSkeleton X` by definition, and the lift takes the
+  -- value `.ofAdd X.halfRank` on it.
   invFun n := toSkeleton (standard R (Fin n.toAdd))
   left_inv x := by
     induction x using Quotient.inductionOn with | h X => ?_
@@ -102,7 +104,7 @@ noncomputable def kSpZeroEquivInt : KSp R 0 ≃ ℤ :=
 /-- The component of the vertex of a pair `(X, Y)` of symplectic modules corresponds to the
 difference of their half-ranks. -/
 @[simp]
-theorem kSpZeroEquivInt_mk_vertex
+theorem kSpZeroEquivInt_pi0EquivZerothHomotopy_symm_mk_vertex
     (x : Loc (SymplecticModule.{u} R) (SymplecticModule.{u} R)) :
     kSpZeroEquivInt R (HomotopyGroup.pi0EquivZerothHomotopy.symm (.mk (vertex x))) =
       x.of.1.halfRank - x.of.2.halfRank := by
@@ -114,9 +116,24 @@ theorem kSpZeroEquivInt_mk_vertex
 /-- The base point of `KSp(R)` corresponds to `0`. -/
 @[simp]
 theorem kSpZeroEquivInt_mk_const : kSpZeroEquivInt R ⟦GenLoop.const⟧ = 0 := by
-  have h := kGroupZeroEquiv_mk_const (S := SymplecticModule.{u} R)
-  exact (congrArg (fun z ↦ (GrothendieckGroup.mulEquivMultiplicativeInt
-    (SymplecticModule.skeletonEquiv R) z).toAdd) h).trans (by simp)
+  -- As for `kGroupZeroEquiv_mk_const`, `Equiv.trans_apply` applies only after the base point is
+  -- written as `pi0EquivZerothHomotopy.symm` of its path component, which has type `KSp R 0`.
+  rw [← HomotopyGroup.pi0EquivZerothHomotopy.symm_apply_apply ⟦GenLoop.const⟧,
+    HomotopyGroup.pi0EquivZerothHomotopy_mk, GenLoop.const_apply,
+    kSpZeroEquivInt_pi0EquivZerothHomotopy_symm_mk_vertex]
+  simp
+
+/-- The integer `m - n` corresponds to the component of the vertex of the pair of standard
+symplectic modules of half-ranks `m` and `n`. -/
+theorem kSpZeroEquivInt_symm_natCast_sub_natCast (m n : ℕ) :
+    (kSpZeroEquivInt R).symm (m - n) = HomotopyGroup.pi0EquivZerothHomotopy.symm (.mk (vertex
+      ⟨(SymplecticModule.standard R (Fin m), SymplecticModule.standard R (Fin n))⟩)) :=
+  (Equiv.symm_apply_eq _).2 <| by simp
+
+/-- The integer `0` corresponds to the base point of `KSp(R)`. -/
+@[simp]
+theorem kSpZeroEquivInt_symm_zero : (kSpZeroEquivInt R).symm 0 = ⟦GenLoop.const⟧ :=
+  (Equiv.symm_apply_eq _).2 (kSpZeroEquivInt_mk_const R).symm
 
 end KSpZero
 

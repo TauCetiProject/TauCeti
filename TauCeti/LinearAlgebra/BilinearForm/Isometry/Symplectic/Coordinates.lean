@@ -7,11 +7,10 @@ module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Symplectic.Generation
-public import TauCeti.LinearAlgebra.BilinearForm.Prod
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Unipotent
-public import TauCeti.LinearAlgebra.SymplecticGroup.Sum
 public import Mathlib.LinearAlgebra.FixedSubmodule
 import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.LinearAlgebra.Matrix.ToLinearEquiv
 
 /-!
 # Change of coordinates for symplectic isometries
@@ -30,9 +29,6 @@ preserves unipotence and the dimension of the fixed submodule. In a symplectic b
   are invariant.
 * `LinearMap.BilinForm.isometryGroupEquivSymplecticGroup`: in a basis in which the form has the
   matrix `Matrix.J`, taking matrices identifies the isometry group with `Matrix.symplecticGroup`.
-* `LinearMap.BilinForm.toMatrix_prod_reindex_sumSumSumComm`: in the product of bases indexed by
-  `l ⊕ l` and `m ⊕ m`, regrouped to be indexed by `(l ⊕ m) ⊕ (l ⊕ m)`, the matrix of an orthogonal
-  sum of forms is the symplectic direct sum of their matrices.
 -/
 
 public section
@@ -104,13 +100,12 @@ noncomputable def isometryGroupEquivSymplecticGroup :
     (mem_isometryGroup.1 g.property).toMatrix_mem_symplecticGroup b hb⟩
   invFun A := ⟨Matrix.toLinearEquiv b (A : Matrix (l ⊕ l) (l ⊕ l) R)
     (SymplecticGroup.symplectic_det A.property), mem_isometryGroup.2 <| by
-      have h : BilinForm.IsIsometry B (Matrix.toLin b b (A : Matrix (l ⊕ l) (l ⊕ l) R)) := by
-        rw [BilinForm.isIsometry_toLin_iff_mem_isometryMatrices, hb, mem_isometryMatrices]
-        exact SymplecticGroup.mem_iff'.1 A.property
-      exact h⟩
+      rw [toLinearMap_toLinearEquiv, BilinForm.isIsometry_toLin_iff_mem_isometryMatrices, hb,
+        mem_isometryMatrices]
+      exact SymplecticGroup.mem_iff'.1 A.property⟩
   left_inv g := Subtype.ext <| LinearEquiv.ext fun x ↦ by simp
   right_inv A := Subtype.ext <| by
-    exact LinearMap.toMatrix_toLin b b _
+    simp only [toLinearMap_toLinearEquiv, LinearMap.toMatrix_toLin]
   map_mul' g h := Subtype.ext <| LinearMap.toMatrix_mul b _ _
 
 /-- The symplectic matrix of an isometry is its matrix in the symplectic basis. -/
@@ -129,20 +124,5 @@ theorem isometryGroupEquivSymplecticGroup_symm_apply (A : symplecticGroup l R) (
   (rfl)
 
 end SymplecticBasis
-
-/-- **The matrix of an orthogonal sum in regrouped coordinates.** In the product of a basis indexed
-by `l ⊕ l` and a basis indexed by `m ⊕ m`, regrouped by `Equiv.sumSumSumComm`, the matrix of the
-orthogonal sum of two forms is the symplectic direct sum of their matrices. In particular the
-regrouped product of two symplectic bases is a symplectic basis, by `Matrix.symplecticSum_J`. -/
-theorem toMatrix_prod_reindex_sumSumSumComm {R M N l m : Type*} [CommSemiring R] [AddCommMonoid M]
-    [Module R M] [AddCommMonoid N] [Module R N] [Fintype l] [DecidableEq l] [Fintype m]
-    [DecidableEq m] (B : LinearMap.BilinForm R M) (C : LinearMap.BilinForm R N)
-    (b : Basis (l ⊕ l) R M) (c : Basis (m ⊕ m) R N) :
-    LinearMap.BilinForm.toMatrix ((b.prod c).reindex (Equiv.sumSumSumComm l m l m).symm)
-        (B.prod C) =
-      symplecticSum (LinearMap.BilinForm.toMatrix b B) (LinearMap.BilinForm.toMatrix c C) := by
-  rw [symplecticSum_def, ← toMatrix_prod]
-  ext i j
-  simp [LinearMap.BilinForm.toMatrix_apply]
 
 end LinearMap.BilinForm

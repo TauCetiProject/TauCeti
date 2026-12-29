@@ -119,8 +119,8 @@ noncomputable def mulEquivMultiplicativeInt (e : M ≃* Multiplicative ℕ) :
     (zpowersHom _ (of (e.symm (.ofAdd 1))))
     (lift.symm.injective <| MonoidHom.ext fun m ↦ by
       obtain ⟨n, rfl⟩ := e.symm.surjective m
-      change zpowersHom _ _ (lift _ (of _)) = of _
-      rw [lift_of]
+      rw [lift_symm_apply, lift_symm_apply, MonoidHom.comp_apply, MonoidHom.comp_apply,
+        MonoidHom.comp_apply, MonoidHom.id_apply, lift_of]
       simp [zpowersHom_apply, -Submonoid.LocalizationMap.toMonoidHom_apply, ← map_pow,
         ← ofAdd_nsmul])
     (MonoidHom.ext_mint <| by
@@ -132,6 +132,12 @@ noncomputable def mulEquivMultiplicativeInt (e : M ≃* Multiplicative ℕ) :
 theorem mulEquivMultiplicativeInt_of (e : M ≃* Multiplicative ℕ) (m : M) :
     mulEquivMultiplicativeInt e (of m) = .ofAdd ((e m).toAdd : ℤ) :=
   lift_of _ m
+
+/-- The inverse of `mulEquivMultiplicativeInt e` sends a natural number `n` to `of (e.symm n)`. -/
+theorem mulEquivMultiplicativeInt_symm_ofAdd_natCast (e : M ≃* Multiplicative ℕ) (n : ℕ) :
+    (mulEquivMultiplicativeInt e).symm (.ofAdd (n : ℤ)) = of (e.symm (.ofAdd n)) :=
+  (mulEquivMultiplicativeInt e).symm_apply_eq.2 <| by
+    rw [mulEquivMultiplicativeInt_of, MulEquiv.apply_symm_apply, toAdd_ofAdd]
 
 end Nat
 

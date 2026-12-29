@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 public import TauCeti.LinearAlgebra.SymplecticGroup
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis.Unimodular
+import TauCeti.LinearAlgebra.Dimension.Basis
 import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
 
 /-!
@@ -224,10 +225,11 @@ noncomputable def halfRank (X : SymplecticModule.{v} R) : ℕ := finrank R X / 2
 theorem halfRank_def (X : SymplecticModule.{v} R) : X.halfRank = finrank R X / 2 :=
   (rfl)
 
-/-- A symplectic module with a symplectic basis indexed by `l ⊕ l` has half-rank `#l`. -/
+/-- A symplectic module over a nontrivial ring with a basis indexed by `l ⊕ l` has half-rank `#l`.
+The basis need not be symplectic. -/
 theorem halfRank_eq_card_of_basis [Nontrivial R] {l : Type*} [Fintype l]
     (X : SymplecticModule.{v} R) (b : Basis (l ⊕ l) R X) : X.halfRank = Fintype.card l := by
-  rw [halfRank_def, finrank_eq_card_basis b, Fintype.card_sum]
+  rw [halfRank_def, finrank_eq_two_mul_card_of_basis_sum b]
   lia
 
 @[simp]
@@ -243,15 +245,11 @@ theorem halfRank_eq_of_iso {X Y : SymplecticModule.{v} R} (e : X ≅ Y) :
 /-- Over an integral domain the rank of a symplectic module is even. -/
 theorem two_mul_halfRank [IsDomain R] (X : SymplecticModule.{v} R) :
     2 * X.halfRank = finrank R X := by
-  -- After extending scalars to the fraction field there is a symplectic basis.
-  let K := FractionRing R
-  obtain ⟨m, b, -⟩ :=
-    (X.isAlt.baseChange (A := K)).exists_basis_toMatrix_eq_J_of_isPerfPair
-  have h : finrank R X = finrank K (K ⊗[R] X) := by
-    rw [IsLocalization.finrank_eq K (nonZeroDivisors R) le_rfl,
-      IsLocalizedModule.finrank_eq (nonZeroDivisors R) (TensorProduct.mk R K X 1) le_rfl]
-  rw [halfRank_def, h, finrank_eq_card_basis b, Fintype.card_sum, Fintype.card_fin]
-  lia
+  -- The rank does not change under extension of scalars to the fraction field.
+  have h := (X.isAlt.baseChange (A := FractionRing R)).even_finrank
+    (LinearMap.IsPerfPair.nondegenerate inferInstance)
+  rw [(TensorProduct.isBaseChange R X (FractionRing R)).finrank_eq] at h
+  rw [halfRank_def, Nat.two_mul_div_two_of_even h]
 
 /-! ### Classification over a principal ideal domain -/
 

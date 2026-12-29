@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Prod
 public import TauCeti.LinearAlgebra.SymplecticGroup.Sum
 public import TauCeti.LinearAlgebra.SymplecticModule.Basic
+import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis.Prod
 import TauCeti.LinearAlgebra.Dimension.Prod
 
 /-!
@@ -196,6 +197,7 @@ instance (X : SymplecticModule.{v} R) : (tensorRight X).Faithful where
 @[simp]
 theorem halfRank_tensorObj [IsDomain R] (X Y : SymplecticModule.{v} R) :
     (X ⊗ Y).halfRank = X.halfRank + Y.halfRank := by
+  -- The underlying module of `X ⊗ Y` is `X × Y` by definition.
   have h : finrank R (X ⊗ Y : SymplecticModule.{v} R) = finrank R X + finrank R Y :=
     finrank_prod_of_hasRankNullity (rank_lt_aleph0 R X) (rank_lt_aleph0 R Y)
   rw [← two_mul_halfRank, ← two_mul_halfRank, ← two_mul_halfRank] at h
@@ -205,7 +207,8 @@ theorem halfRank_tensorObj [IsDomain R] (X Y : SymplecticModule.{v} R) :
 theorem halfRank_tensorUnit : (𝟙_ (SymplecticModule.{v} R)).halfRank = 0 := by
   cases subsingleton_or_nontrivial R
   · rw [halfRank_def, finrank_subsingleton]
-  · exact (halfRank_def _).trans (congrArg (· / 2) (finrank_zero_of_subsingleton (M := PUnit)))
+  · -- The underlying module of the unit is `PUnit` by definition.
+    exact (halfRank_def _).trans (congrArg (· / 2) (finrank_zero_of_subsingleton (M := PUnit)))
 
 /-! ### Sums of standard symplectic modules -/
 
@@ -219,8 +222,9 @@ private noncomputable def standardProdIsometry :
   (((Pi.basisFun R (l ⊕ l)).prod (Pi.basisFun R (m ⊕ m))).reindex
     (Equiv.sumSumSumComm l m l m).symm).isometryEquivOfToMatrixEq
       (Pi.basisFun R ((l ⊕ m) ⊕ (l ⊕ m))) <| by
-    rw [LinearMap.BilinForm.toMatrix_prod_reindex_sumSumSumComm, toMatrix_basisFun_standard_form,
-      toMatrix_basisFun_standard_form, toMatrix_basisFun_standard_form, symplecticSum_J]
+    rw [LinearMap.BilinForm.toMatrix_prod_reindex_sumSumSumComm_eq_J
+      (toMatrix_basisFun_standard_form R l) (toMatrix_basisFun_standard_form R m),
+      toMatrix_basisFun_standard_form]
 
 /-- **The orthogonal sum of standard symplectic modules is standard.** The isometry regroups the
 coordinates along `Equiv.sumSumSumComm`. -/
@@ -248,6 +252,16 @@ theorem standardTensorIso_hom_apply_sumMap_inr (x : (l ⊕ l → R) × (m ⊕ m 
     rw [standardProdIsometry, Basis.isometryEquivOfToMatrixEq_apply]
     cases i <;> simp
   exact (congrFun (standardTensorIso_hom_apply R l m x) _).trans h
+
+/-- The inverse of `standardTensorIso` restricts a vector to the coordinates of each summand. -/
+theorem standardTensorIso_inv_apply (y : (l ⊕ m) ⊕ (l ⊕ m) → R) :
+    (standardTensorIso R l m).inv y =
+      (fun i ↦ y (Sum.map Sum.inl Sum.inl i), fun i ↦ y (Sum.map Sum.inr Sum.inr i)) := by
+  refine Prod.ext (funext fun i ↦ ?_) (funext fun i ↦ ?_)
+  · rw [← standardTensorIso_hom_apply_sumMap_inl R l m ((standardTensorIso R l m).inv y) i]
+    simp
+  · rw [← standardTensorIso_hom_apply_sumMap_inr R l m ((standardTensorIso R l m).inv y) i]
+    simp
 
 /-- **Orthogonal sums of automorphisms are direct sums of symplectic matrices.** Under
 `standardTensorIso`, the automorphism `f ⊗ g` of `standard R l ⊗ standard R m` corresponds to the
