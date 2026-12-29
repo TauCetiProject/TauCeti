@@ -20,13 +20,16 @@ So `M` is a nonarchimedean additive group, and a linearly topologized ring is a 
 ring. A ring that is linearly topologized on both sides, with continuous translations, is a
 topological ring, because open ideals absorb multiplication.
 
+Conversely, the topology of a nonarchimedean additive commutative group is `ℤ`-linear, because its
+open subgroups are the open `ℤ`-submodules.
+
 The results on topological groups and rings are theorems rather than instances, because each would
 form an instance loop. The topological group and topological ring results assume continuous
 translations, which their own conclusions supply, since `IsTopologicalAddGroup M` gives
-`ContinuousConstVAdd M M`. The nonarchimedean results would loop with Tau Ceti's converse instance
-`TauCeti.NonarchimedeanAddGroup.isLinearTopology` over a compact ring. The continuity of the scalar
-action is a theorem so that a search for `ContinuousConstSMul R M` does not look for a linear
-topology.
+`ContinuousConstVAdd M M`. The nonarchimedean results would loop with the converse instances,
+`IsLinearTopology.int` over `ℤ` and `TauCeti.NonarchimedeanAddGroup.isLinearTopology` over a compact
+ring. The continuity of the scalar action is a theorem so that a search for
+`ContinuousConstSMul R M` does not look for a linear topology.
 
 ## Main results
 
@@ -41,6 +44,7 @@ topology.
 * `IsLinearTopology.isTopologicalRing`: a two-sided linearly topologized ring with continuous
   translations is a topological ring.
 * `IsLinearTopology.nonarchimedeanRing`: a linearly topologized ring is a nonarchimedean ring.
+* `IsLinearTopology.int`: the topology of a nonarchimedean additive commutative group is `ℤ`-linear.
 -/
 
 public section
@@ -109,5 +113,17 @@ zero is an open additive subgroup. -/
 theorem nonarchimedeanRing (R : Type*) [Ring R] [TopologicalSpace R] [IsTopologicalRing R]
     [IsLinearTopology R R] : NonarchimedeanRing R where
   is_nonarchimedean := (nonarchimedeanAddGroup R (M := R)).is_nonarchimedean
+
+/-- The topology of a nonarchimedean additive commutative group is `ℤ`-linear: its open subgroups
+are the open `ℤ`-submodules. -/
+instance (priority := 100) int {M : Type*} [AddCommGroup M] [TopologicalSpace M]
+    [NonarchimedeanAddGroup M] : IsLinearTopology ℤ M :=
+  isLinearTopology_iff_hasBasis_submodule.2 <| Filter.hasBasis_iff.2 fun s ↦
+    ⟨fun hs ↦ by
+      obtain ⟨V, hV⟩ := NonarchimedeanAddGroup.is_nonarchimedean s hs
+      refine ⟨V.toAddSubgroup.toIntSubmodule, ?_, ?_⟩
+      · simpa using V.mem_nhds_zero
+      · simpa using hV,
+    fun ⟨_, hN, hNs⟩ ↦ Filter.mem_of_superset hN hNs⟩
 
 end IsLinearTopology

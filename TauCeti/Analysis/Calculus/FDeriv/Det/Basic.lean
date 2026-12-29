@@ -76,26 +76,14 @@ namespace Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
-/-- As a multilinear map of the rows, the determinant is `Matrix.det` after the identification
-`Matrix.of` of families of rows with matrices. -/
-private theorem coe_detRow_toContinuousMultilinearMap :
-    ⇑(detRowContinuousAlternating (n := n) (R := 𝕜)).toContinuousMultilinearMap = det ∘ of := by
-  -- `Matrix.of` is the identity on the underlying functions, so both sides are `det v` at `v`.
-  exact funext detRowContinuousAlternating_apply
-
-/-- The determinant is the multilinear map of the rows after `Matrix.of.symm`. -/
-private theorem detRow_toContinuousMultilinearMap_comp_of_symm :
-    (detRowContinuousAlternating (n := n) (R := 𝕜)).toContinuousMultilinearMap ∘ of.symm = det := by
-  rw [coe_detRow_toContinuousMultilinearMap, Function.comp_assoc, of.self_comp_symm,
-    Function.comp_id]
-
 /-- The determinant is smooth, including at singular matrices. -/
 @[fun_prop]
 theorem contDiff_det {r : ℕ∞ω} : ContDiff 𝕜 r (det : Matrix n n 𝕜 → 𝕜) := by
   have h :=
     (detRowContinuousAlternating (n := n) (R := 𝕜)).toContinuousMultilinearMap.contDiff.comp
       (ofContinuousLinearEquiv 𝕜 : (n → n → 𝕜) ≃L[𝕜] Matrix n n 𝕜).symm.contDiff (n := r)
-  rwa [coe_ofContinuousLinearEquiv_symm, detRow_toContinuousMultilinearMap_comp_of_symm] at h
+  rwa [coe_ofContinuousLinearEquiv_symm, ContinuousAlternatingMap.coe_toContinuousMultilinearMap,
+    detRowContinuousAlternating_comp_of_symm] at h
 
 /-- The determinant is differentiable at every matrix over a nontrivially normed field. -/
 theorem differentiable_det : Differentiable 𝕜 (det : Matrix n n 𝕜 → 𝕜) :=
@@ -107,15 +95,17 @@ theorem fderiv_det_eq_sum_updateRow (A H : Matrix n n 𝕜) :
   let e : (n → n → 𝕜) ≃L[𝕜] Matrix n n 𝕜 := ofContinuousLinearEquiv 𝕜
   have he : ⇑e.symm = of.symm := coe_ofContinuousLinearEquiv_symm 𝕜
   let D := (detRowContinuousAlternating (n := n) (R := 𝕜)).toContinuousMultilinearMap
+  have hD : ⇑D = detRowContinuousAlternating :=
+    ContinuousAlternatingMap.coe_toContinuousMultilinearMap _
   -- Differentiate the multilinear map `D` of the rows, and transport along `Matrix.of`.
   have h : HasFDerivAt (D ∘ e.symm) _ A := (D.hasFDerivAt (e.symm A)).comp A e.symm.hasFDerivAt
-  rw [he, detRow_toContinuousMultilinearMap_comp_of_symm] at h
+  rw [he, hD, detRowContinuousAlternating_comp_of_symm] at h
   have hrow (i : n) : D (Function.update (of.symm A) i (e.symm H i)) =
       (A.updateRow i (H i)).det := by
     have hupd : of (Function.update (of.symm A) i (of.symm H i)) = A.updateRow i (H i) := by
       ext j k
       simp [updateRow_apply, Function.update_apply, ite_apply]
-    rw [coe_detRow_toContinuousMultilinearMap, Function.comp_apply, he, hupd]
+    rw [hD, coe_detRowContinuousAlternating, Function.comp_apply, he, hupd]
   have hsum : D.linearDeriv (of.symm A) (e.symm H) = ∑ i, (A.updateRow i (H i)).det := by
     simp only [ContinuousMultilinearMap.linearDeriv_apply, hrow]
   -- `rw` cannot evaluate this composite: `e` uses the entrywise topology on matrices, and `fderiv`

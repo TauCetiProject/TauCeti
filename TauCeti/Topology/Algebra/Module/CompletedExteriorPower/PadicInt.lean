@@ -8,14 +8,14 @@ module
 public import Mathlib.NumberTheory.Padics.ProperSpace
 public import TauCeti.Topology.Algebra.Module.CompletedExteriorPower.Profinite
 import Mathlib.Analysis.Normed.Group.Ultra
-import Mathlib.NumberTheory.Padics.RingHoms
 import Mathlib.Topology.Separation.Connected
-import TauCeti.LinearAlgebra.Alternating.RestrictScalars
 import TauCeti.LinearAlgebra.Determinant.Basic
-import TauCeti.NumberTheory.Padics.Cardinality
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.LinearAlgebra.ExteriorPower.RestrictScalars
 import TauCeti.NumberTheory.Padics.Module
-import TauCeti.Topology.Algebra.LinearTopology
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.Topology.Algebra.Module.Alternating.Determinant
+import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 
 /-!
 # Completed exterior powers of `ℤ_p` and `ℤ_pⁿ` as abelian groups
@@ -172,40 +172,26 @@ theorem isProfiniteExteriorSquare_det : IsProfiniteExteriorSquare (detIntAlterna
 /-- The completed exterior powers of `ℤ_p` of degree at least two vanish. -/
 theorem subsingleton_completedExteriorPower {n : ℕ} (hn : 2 ≤ n) :
     Subsingleton (CompletedExteriorPower ℤ n ℤ_[p]) :=
-  CompletedExteriorPower.subsingleton_of_dense_span_singleton hn _root_.PadicInt.dense_span_int_one
+  CompletedExteriorPower.subsingleton_of_dense_span_of_card_lt (fun _ : Unit ↦ 1)
+    (by simpa using _root_.PadicInt.dense_span_int_one) (by simpa using Nat.lt_of_succ_le hn)
 
 /-- The algebraic exterior square of the abelian group `ℤ_p` is not zero. -/
 theorem nontrivial_exteriorPower_two : Nontrivial (⋀[ℤ]^2 ℤ_[p]) := by
-  -- By cardinality some `x = a / b` in `ℚ_p` is irrational. So `a`, `b` are independent over `ℚ`.
-  obtain ⟨x, hx⟩ : ∃ x : ℚ_[p], ∀ q : ℚ, (q : ℚ_[p]) ≠ x := by
-    by_contra! h
-    have := Cardinal.mk_le_aleph0_iff.2 (Function.Surjective.countable (f := ((↑) : ℚ → ℚ_[p])) h)
-    rw [Padic.cardinalMk_eq_continuum] at this
-    exact this.not_gt Cardinal.aleph0_lt_continuum
-  obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective (A := ℤ_[p]) x
-  have hb0 : (algebraMap ℤ_[p] ℚ_[p] b) ≠ 0 :=
-    IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hb
-  let v : Fin 2 → ℚ_[p] := ![algebraMap ℤ_[p] ℚ_[p] a, algebraMap ℤ_[p] ℚ_[p] b]
-  have hv : LinearIndependent ℚ v := by
-    refine linearIndependent_fin2.2 ⟨hb0, fun q hq ↦ hx q ?_⟩
-    rw [eq_div_iff hb0]
-    simpa [v, Rat.smul_def] using hq
-  -- So some `ℚ`-linear map `ℚ_p → ℚ²` sends `a` and `b` to the standard basis.
-  obtain ⟨F, hF⟩ := (Fintype.linearCombination ℚ v).exists_leftInverse_of_injective
-    (LinearMap.ker_eq_bot.2 (linearIndependent_iff_injective_fintypeLinearCombination.1 hv))
-  have hFv (i : Fin 2) : F (v i) = Pi.basisFun ℚ (Fin 2) i := by
-    simpa using LinearMap.congr_fun hF (Pi.single i 1)
-  -- The determinant of `F` is an alternating map on `ℤ_p` taking the value `1` at `(a, b)`.
-  let g : ℤ_[p] [⋀^Fin 2]→ₗ[ℤ] ℚ := (detRowAlternating.restrictScalars ℤ).compLinearMap
-    (F.restrictScalars ℤ ∘ₗ (Algebra.linearMap ℤ_[p] ℚ_[p]).restrictScalars ℤ)
-  have hg : g ![a, b] = 1 := by
-    have hrow : (fun i ↦ F (algebraMap ℤ_[p] ℚ_[p] (![a, b] i))) = Pi.basisFun ℚ (Fin 2) :=
-      funext fun i ↦ by rw [← hFv]; fin_cases i <;> simp [v]
-    simp only [g, AlternatingMap.compLinearMap_apply, AlternatingMap.restrictScalars_apply,
-      LinearMap.comp_apply, LinearMap.restrictScalars_apply, Algebra.linearMap_apply, hrow]
-    rw [← Pi.basisFun_det, Module.Basis.det_self]
-  refine nontrivial_of_ne (exteriorPower.ιMulti ℤ 2 ![a, b]) 0 fun h ↦ one_ne_zero (α := ℚ) ?_
-  rw [← hg, ← exteriorPower.alternatingMapLinearEquiv_apply_ιMulti, h, map_zero]
+  -- Some `a` in `ℤ_p` is irrational, so `a` and `1` are linearly independent over `ℚ`.
+  obtain ⟨a, ha⟩ := _root_.PadicInt.exists_coe_notMem_range_algebraMap p
+  have hv : LinearIndependent ℚ ![(a : ℚ_[p]), 1] :=
+    linearIndependent_fin2.2 ⟨by simp, fun q hq ↦ ha ⟨q, by simpa [Algebra.smul_def] using hq⟩⟩
+  -- So the image of `a ∧ 1` in the exterior square of `ℚ_p` over `ℚ` is not zero.
+  let f : ⋀[ℤ]^2 ℤ_[p] →ₗ[ℤ] ⋀[ℚ]^2 ℚ_[p] := exteriorPower.restrictScalars ℤ ℚ ℚ_[p] 2 ∘ₗ
+    exteriorPower.map 2 ((Algebra.linearMap ℤ_[p] ℚ_[p]).restrictScalars ℤ)
+  have hf : f (exteriorPower.ιMulti ℤ 2 ![a, 1]) = exteriorPower.ιMulti ℚ 2 ![(a : ℚ_[p]), 1] := by
+    rw [LinearMap.comp_apply, exteriorPower.map_apply_ιMulti, exteriorPower.restrictScalars_ιMulti]
+    congr 1
+    ext i
+    fin_cases i <;> simp
+  refine nontrivial_of_ne (exteriorPower.ιMulti ℤ 2 ![a, 1]) 0 fun h ↦
+    (exteriorPower.ιMulti_ne_zero_iff _).2 hv ?_
+  rw [← hf, h, map_zero]
 
 /-- The canonical map from the algebraic exterior square of `ℤ_p` to the completed one is not
 injective. -/

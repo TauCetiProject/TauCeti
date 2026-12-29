@@ -9,7 +9,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.Topology.Algebra.Module.CompletedExteriorPower.Basic
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
-import TauCeti.Topology.Algebra.LinearTopology
+import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 
 /-!
 # The profinite exterior square of a profinite abelian group

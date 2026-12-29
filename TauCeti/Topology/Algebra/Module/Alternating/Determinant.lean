@@ -18,6 +18,12 @@ matrix. This is the continuous version of Mathlib's `Matrix.detRowAlternating`.
 ## Main definitions
 
 * `Matrix.detRowContinuousAlternating`: the determinant as a continuous alternating map.
+
+## Main results
+
+* `Matrix.coe_detRowContinuousAlternating`, `Matrix.detRowContinuousAlternating_comp_of_symm`: as a
+  function it is `Matrix.det` up to the identification `Matrix.of` of families of rows with
+  matrices.
 -/
 
 public section
@@ -40,5 +46,17 @@ rows. -/
 @[simp]
 theorem detRowContinuousAlternating_apply (v : n → n → R) :
     detRowContinuousAlternating v = det v := (rfl)
+
+/-- As a function of the rows, `detRowContinuousAlternating` is `Matrix.det` after the
+identification `Matrix.of` of families of rows with matrices. -/
+theorem coe_detRowContinuousAlternating :
+    ⇑(detRowContinuousAlternating : (n → R) [⋀^n]→L[R] R) = det ∘ of :=
+  -- `Matrix.of` is the identity on the underlying functions, so both sides are `det v` at `v`.
+  funext detRowContinuousAlternating_apply
+
+/-- The determinant of a matrix is `detRowContinuousAlternating` of its family of rows. -/
+theorem detRowContinuousAlternating_comp_of_symm :
+    ⇑(detRowContinuousAlternating : (n → R) [⋀^n]→L[R] R) ∘ of.symm = det := by
+  rw [coe_detRowContinuousAlternating, Function.comp_assoc, of.self_comp_symm, Function.comp_id]
 
 end Matrix
