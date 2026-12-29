@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.AdjoinRoot
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.RingTheory.TensorProduct.Pi
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
 # The Katz–Mazur group schemes `T_ε`
@@ -203,14 +204,15 @@ theorem finrank_coordinateRing [Nontrivial R] : Module.finrank R (coordinateRing
     -- linearly independent.
     refine LinearIndependent.finrank_eq_zero_of_infinite
       ((linearIndependent_powers_iff_aeval (Algebra.lmul R _ (root 0 ε)) 1).2 fun p hp ↦ ?_)
-    have h := congrArg (component 0 ε 0) hp
-    rwa [aeval_algHom_apply, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply_apply, mul_one,
-      ← aeval_algHom_apply, component_root, AdjoinRoot.aeval_eq, map_zero, AdjoinRoot.mk_eq_zero,
-      relation_zero, zero_dvd_iff] at h
+    have h : aeval (root 0 ε) p = 0 := by
+      rw [aeval_algHom_apply] at hp
+      simpa using hp
+    have h0 : AdjoinRoot.mk (relation 0 ε 0) p = 0 := by
+      rw [← AdjoinRoot.aeval_eq, ← component_root, aeval_algHom_apply, h, map_zero]
+    rwa [AdjoinRoot.mk_eq_zero, relation_zero, zero_dvd_iff] at h0
   have : NeZero n := ⟨hn⟩
-  have h (i : ZMod n) : Module.finrank R (AdjoinRoot (relation n ε i)) = n := by
-    rw [(AdjoinRoot.powerBasis' (monic_relation n ε i)).finrank, AdjoinRoot.powerBasis'_dim,
-      natDegree_X_pow_sub_C]
+  have h (i : ZMod n) : Module.finrank R (AdjoinRoot (relation n ε i)) = n :=
+    (Module.finrank_eq_card_basis (AdjoinRoot.basisXPowSubC n _)).trans (Fintype.card_fin n)
   have (i : ZMod n) := (monic_relation n ε i).free_adjoinRoot
   have (i : ZMod n) := (monic_relation n ε i).finite_adjoinRoot
   rw [(equivPi n ε).toLinearEquiv.finrank_eq, Module.finrank_pi_fintype]
@@ -302,16 +304,11 @@ theorem comp_point (φ : A →ₐ[R] B) (x : pairSubgroup n ε A) :
 variable (ε) in
 /-- The universal pair `(i, X)` on the component of `T_ε` over `i : ℤ/n`. -/
 def rootPair (i : ZMod n) : pairSubgroup n ε (AdjoinRoot (relation n ε i)) :=
-  have h : AdjoinRoot.root (relation n ε i) ^ n =
-      (Units.map (algebraMap R (AdjoinRoot (relation n ε i)) :
-        R →* AdjoinRoot (relation n ε i)) (ε ^ i.val) : (AdjoinRoot (relation n ε i))ˣ) := by
-    have h := AdjoinRoot.eval₂_root (relation n ε i)
-    rwa [eval₂_sub, eval₂_X_pow, eval₂_C, sub_eq_zero] at h
-  ⟨(.ofAdd (i.val : ℤ), .ofPow _ (AdjoinRoot.root _) (NeZero.ne n) h),
+  ⟨(.ofAdd (i.val : ℤ), (AdjoinRoot.isUnit_root_X_pow_sub_C (ε ^ i.val).isUnit (NeZero.ne n)).unit),
     (mem_pairSubgroup n ε).2 <| Units.ext <| by
-      rw [toAdd_ofAdd, zpow_natCast, ← map_pow, ← h, Units.val_pow_eq_pow_val]
-      -- The value of `Units.ofPow _ x _ _` is `x` by definition.
-      rfl⟩
+      rw [toAdd_ofAdd, zpow_natCast, ← map_pow, Units.val_pow_eq_pow_val, IsUnit.unit_spec,
+        Units.coe_map, MonoidHom.coe_ofClass, AdjoinRoot.algebraMap_eq,
+        AdjoinRoot.root_X_pow_sub_C_pow]⟩
 
 @[simp]
 theorem fst_rootPair (i : ZMod n) : (rootPair ε i).val.1 = .ofAdd (i.val : ℤ) := (rfl)
@@ -372,6 +369,11 @@ private theorem tensorEquiv_apply (z : coordinateRing n ε ⊗[R] coordinateRing
     tensorEquiv n ε z (i, j) = map (component n ε i) (component n ε j) z :=
   rfl
 
+private theorem evalAlgHom_comp_tensorEquiv (i j : ZMod n) :
+    (Pi.evalAlgHom R _ (i, j)).comp (tensorEquiv n ε).toAlgHom =
+      map (component n ε i) (component n ε j) :=
+  AlgHom.ext fun z ↦ tensorEquiv_apply z i j
+
 /-- Two elements of the coordinate ring of `T_ε × T_ε` agree if they agree on every component. -/
 private theorem tensor_ext {z w : coordinateRing n ε ⊗[R] coordinateRing n ε}
     (h : ∀ i j, map (component n ε i) (component n ε j) z =
@@ -390,8 +392,8 @@ private theorem tripleTensor_ext
   have key (z : coordinateRing n ε ⊗[R] (coordinateRing n ε ⊗[R] coordinateRing n ε)) :
       map (component n ε i) (Pi.evalAlgHom R _ (j, k)) (e z) =
         map (component n ε i) (map (component n ε j) (component n ε k)) z := by
-    rw [Algebra.TensorProduct.congr_apply, ← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp]
-    rfl
+    rw [Algebra.TensorProduct.congr_apply, ← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp,
+      evalAlgHom_comp_tensorEquiv, AlgEquiv.refl_toAlgHom, AlgHom.comp_id]
   exact (key z).trans ((h i j k).trans (key w).symm)
 
 variable (n ε) in
@@ -635,6 +637,11 @@ def bialgHomOfPoint (f : K →ₐ[R] coordinateRing n ε)
 @[simp]
 theorem toAlgHom_bialgHomOfPoint (f : K →ₐ[R] coordinateRing n ε) (map_one map_mul) :
     (bialgHomOfPoint f map_one map_mul : K →ₐ[R] coordinateRing n ε) = f :=
+  (rfl)
+
+@[simp]
+theorem bialgHomOfPoint_apply (f : K →ₐ[R] coordinateRing n ε) (map_one map_mul) (x : K) :
+    bialgHomOfPoint f map_one map_mul x = f x :=
   (rfl)
 
 end Comul

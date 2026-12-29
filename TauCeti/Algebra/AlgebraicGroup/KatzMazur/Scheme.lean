@@ -21,8 +21,8 @@ the Katz–Mazur group scheme
 
 as a finite locally free commutative group scheme over `R`, the category in which Cartier duality is
 defined. It has rank `n ^ 2`, and depends only on `ε` modulo `n`-th powers of units. The Hopf
-algebra, the points, and the extension `0 → μ_n → T_ε → ℤ/n → 0` are studied in
-`TauCeti.Algebra.AlgebraicGroup.KatzMazur`.
+algebra, the points, and the extension `0 → μ_n → T_ε → ℤ/n → 0` are studied in the other files of
+this directory.
 
 ## Main declarations
 
@@ -69,12 +69,27 @@ def katzMazurCompιIso :
       (hopfSpec (CommRingCat.of R)).obj (op (.of R (coordinateRing n ε))) :=
   (functorCompιIso R).app (op (.of R (coordinateRing n ε)))
 
+/-- The identification of `T_ε` with the spectrum of its Hopf algebra is a component of the natural
+isomorphism `functorCompιIso`. -/
+theorem katzMazurCompιIso_hom :
+    (katzMazurCompιIso n ε).hom =
+      (functorCompιIso R).hom.app (op (.of R (coordinateRing n ε))) :=
+  (rfl)
+
 /-- The coordinate Hopf algebra of `T_ε` is `KatzMazurGroup.coordinateRing`. -/
 def coordinateHopfAlgebraKatzMazurIso :
     FiniteLocallyFreeCommAffineGroupSchemeCat.coordinateHopfAlgebra R (katzMazur n ε) ≅
       .of R (coordinateRing n ε) :=
   ((finiteLocallyFreeBicommutativeHopfAlgCatOpEquivFiniteLocallyFreeCommAffineGroupSchemeCat
     R).unitIso.app (op (.of R (coordinateRing n ε)))).unop
+
+/-- The identification of the coordinate Hopf algebra of `T_ε` comes from the unit of the
+anti-equivalence between Hopf algebras and group schemes. -/
+theorem coordinateHopfAlgebraKatzMazurIso_hom :
+    (coordinateHopfAlgebraKatzMazurIso n ε).hom =
+      ((finiteLocallyFreeBicommutativeHopfAlgCatOpEquivFiniteLocallyFreeCommAffineGroupSchemeCat
+        R).unit.app (op (.of R (coordinateRing n ε)))).unop :=
+  (rfl)
 
 /-- **The Katz–Mazur group scheme** `T_ε` **has rank** `n ^ 2`. -/
 theorem finrank_katzMazur (x : PrimeSpectrum R) :

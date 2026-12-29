@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.KatzMazur.Basic
 public import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.AdjoinRoot
+import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
@@ -45,7 +46,7 @@ the coordinate ring of `T_ε` over that of `ℤ/n`.
 
 public section
 
-open Polynomial WithConv Algebra.TensorProduct Bialgebra
+open WithConv Algebra.TensorProduct Bialgebra
 open scoped TensorProduct
 
 namespace TauCeti.KatzMazurGroup
@@ -103,7 +104,7 @@ def projection :
 
 private theorem projection_apply (f : ConstantGroup.coordinateRing R (Multiplicative (ZMod n))) :
     projection n ε f = projectionAlgHom n ε f :=
-  DFunLike.congr_fun (toAlgHom_bialgHomOfPoint _ _ _) f
+  bialgHomOfPoint_apply _ _ _ f
 
 /-- On the component over `i : ℤ/n`, the homomorphism `T_ε → ℤ/n` is constant with value `i`. -/
 @[simp]
@@ -223,9 +224,8 @@ theorem faithfullyFlat_projection :
   -- The products of the powers `X ^ k`, for `0 ≤ k < n`, with the indicator functions of the
   -- components form a basis of the coordinate ring of `T_ε`.
   let β : Module.Basis (Multiplicative (ZMod n) × Fin n) R (coordinateRing n ε) :=
-    ((Pi.basis fun i : ZMod n ↦ ((AdjoinRoot.powerBasis' (monic_relation n ε i)).basis.reindex
-      (finCongr (natDegree_X_pow_sub_C (a := ((ε ^ i.val : Rˣ) : R)))))).map
-        (equivPi n ε).symm.toLinearEquiv).reindex
+    ((Pi.basis fun i : ZMod n ↦ AdjoinRoot.basisXPowSubC n ((ε ^ i.val : Rˣ) : R)).map
+      (equivPi n ε).symm.toLinearEquiv).reindex
       ((Equiv.sigmaEquivProd _ _).trans (Multiplicative.ofAdd.prodCongr (.refl _)))
   refine RingHom.FaithfullyFlat.of_basis_mul _
     ((Pi.basisFun R _).map (ConstantGroup.functionAlgEquiv R _).symm.toLinearEquiv)
@@ -233,7 +233,7 @@ theorem faithfullyFlat_projection :
   obtain ⟨i, rfl⟩ := Multiplicative.ofAdd.surjective i
   ext j
   obtain rfl | h := eq_or_ne j i
-  · simp [β, finCongr, -ConstantGroup.functionAlgEquiv_apply]
+  · simp [β, -ConstantGroup.functionAlgEquiv_apply, -Units.val_pow_eq_pow_val]
   · simp [β, -ConstantGroup.functionAlgEquiv_apply, h]
 
 /-- The homomorphism `μ_n → T_ε` is a closed immersion. -/
@@ -257,8 +257,8 @@ theorem isShortExact :
     · -- An element vanishing on the component of index `0` is a multiple of the image of the
       -- function `1 - δ₀` on `ℤ/n`.
       have hx : component n ε 0 x = 0 := by
-        have hx : inclusion n ε x = 0 := hx
-        rwa [inclusion_apply_eq_componentZeroEquiv,
+        rwa [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, BialgHom.coe_toAlgHom,
+          _root_.CommHopfAlgCat.hom_ofHom, inclusion_apply_eq_componentZeroEquiv,
           map_eq_zero_iff _ (componentZeroEquiv n ε).injective] at hx
       classical
       have h : x = x * projection n ε (1 - ConstantGroup.delta R _ 1) := by
@@ -273,7 +273,8 @@ theorem isShortExact :
         (K := .of R (coordinateRing n ε)) (_root_.CommHopfAlgCat.ofHom (projection n ε)) ?_)
       simp [-ConstantGroup.functionAlgEquiv_apply]
     · refine (CommHopfAlgCat.comp_eq_unit_comp_counit_iff _ _).1 ?_
-      exact _root_.CommHopfAlgCat.hom_ext (BialgHom.ext inclusion_projection)
+      ext f
+      simp
 
 end Exact
 
