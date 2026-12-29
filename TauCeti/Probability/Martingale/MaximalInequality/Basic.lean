@@ -84,13 +84,11 @@ this is how the running maximum of an exponential martingale is shown to be inte
   over disjoint adapted events and the weak maximal inequality for a submartingale indexed by `ℕ`
   with almost everywhere nonnegative terminal value, on a filtration with σ-finite levels, split
   along the first-crossing events `MeasureTheory.firstCrossingSet`. They are derived from the bound
-  for countably many disjoint events `TauCeti.SubmartingaleOnCover.tsum_setLIntegral_ofReal_le`.
+  for disjoint adapted events `TauCeti.SubmartingaleOnCover.tsum_setLIntegral_ofReal_le`.
 * `MeasureTheory.Martingale.sum_setIntegral_firstCrossingSet_norm_le`: Jensen's inequality on the
   first-crossing events of the norm of a martingale indexed by `ℕ`.
 * `MeasureTheory.Martingale.mul_measure_exists_le_norm_le_le`: the weak maximal inequality for
   the norm of a martingale indexed by `ℕ` on a filtration with σ-finite levels.
-* `MeasureTheory.Martingale.tsum_setLIntegral_eNorm_le`: Jensen's inequality on countably many
-  disjoint events, each known at its own time before `n`, for the norm of a martingale.
 * `MeasureTheory.Martingale.mul_measure_le_runningMax_le`: the weak maximal inequality for the
   running maximum `TauCeti.runningMax` of the norm of a martingale indexed by `ℤ`, over the whole
   past, on a filtration with σ-finite levels, derived from the countable-time first-crossing
@@ -607,17 +605,6 @@ theorem mul_measure_exists_le_norm_le_le {ℱ : Filtration ℕ mΩ} [SigmaFinite
     {M : ℕ → Ω → E} (hM : Martingale M ℱ μ) (ε : ℝ≥0) (n : ℕ) :
     ε * μ {ω | ∃ j ≤ n, (ε : ℝ) ≤ ‖M j ω‖} ≤ ENNReal.ofReal (∫ ω, ‖M n ω‖ ∂μ) :=
   hM.submartingale_norm.mul_measure_exists_le_le_le ε n (ae_of_all _ fun _ ↦ norm_nonneg _)
-
-/-- **Jensen's inequality on disjoint adapted events** for the norm of a martingale: if the
-events `C k` are pairwise disjoint and each `C k` is known at a time `τ k ≤ n`, then
-`∑ₖ E[‖M_{τ k}‖ 1_{C k}] ≤ E[‖M_n‖]`. The measure need not be finite. -/
-theorem tsum_setLIntegral_eNorm_le {κ : Type*} [Preorder ι] [Countable κ]
-    {ℱ : Filtration ι mΩ} [SigmaFiniteFiltration μ ℱ] {M : ι → Ω → E} (hM : Martingale M ℱ μ)
-    {n : ι} (τ : κ → ι) (hτ : ∀ k, τ k ≤ n) {C : κ → Set Ω}
-    (hC : ∀ k, MeasurableSet[ℱ (τ k)] (C k)) (hdisj : Pairwise (Function.onFun Disjoint C)) :
-    ∑' k, ∫⁻ ω in C k, ‖M (τ k) ω‖ₑ ∂μ ≤ ∫⁻ ω, ‖M n ω‖ₑ ∂μ := by
-  simpa only [ofReal_norm] using
-    hM.submartingale_norm.submartingaleOnCover.tsum_setLIntegral_ofReal_le τ hτ hC hdisj
 
 /-- **Doob's weak maximal inequality for the running maximum** of the norm of a martingale indexed
 by `ℤ`, on a filtration with σ-finite levels: `ε μ(ε ≤ sup_{j ≤ n} ‖M_j‖) ≤ E[‖M_n‖]`. The supremum

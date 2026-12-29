@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Martingale.OnCover
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
 
 /-!
 # Submartingales with relatively σ-integrable levels
@@ -48,7 +49,7 @@ maximal inequalities for processes with values in `[0, ∞]`
   `TauCeti.SubmartingaleOnCover.setLIntegral_ofReal_le`: set integrals, and set integrals of
   positive parts, increase in time.
 * `TauCeti.SubmartingaleOnCover.tsum_setLIntegral_ofReal_le`: the submartingale inequality for
-  positive parts summed over countably many disjoint events, each known at its own time before `n`.
+  positive parts summed over disjoint events, each known at its own time before `n`.
 * `MeasureTheory.StronglyAdapted.submartingaleOnCover_iff_setIntegral_le`,
   `MeasureTheory.StronglyAdapted.submartingaleOnCover_iff_setLIntegral_ofReal_le`: the
   characterizations by set integrals.
@@ -246,19 +247,20 @@ theorem setLIntegral_ofReal_le (hu : SubmartingaleOnCover u ℱ μ) {i j : ι} (
         exact tsum_le_tsum hpiece
     _ ≤ ∫⁻ ω in s, ENNReal.ofReal (u j ω) ∂μ := lintegral_mono_set inter_subset_right
 
-/-- **Submartingale inequality on countably many disjoint adapted events**, for positive parts:
+/-- **Submartingale inequality on disjoint adapted events**, for positive parts:
 if `u` is a real submartingale on a cover, the events `C k` are pairwise disjoint and each `C k` is
-known at a time `τ k ≤ n`, then `∑ₖ ∫⁻_{C k} (u (τ k))⁺ ≤ ∫⁻ (u n)⁺`. The levels need not be
-integrable, and neither the measure nor the filtration needs to be σ-finite. -/
-theorem tsum_setLIntegral_ofReal_le {κ : Type*} [Countable κ] (hu : SubmartingaleOnCover u ℱ μ)
-    {n : ι} (τ : κ → ι) (hτ : ∀ k, τ k ≤ n) {C : κ → Set Ω}
+known at a time `τ k ≤ n`, then `∑ₖ ∫⁻_{C k} (u (τ k))⁺ ≤ ∫⁻ (u n)⁺`. The family of events need not
+be countable, the levels need not be integrable, and neither the measure nor the filtration needs to
+be σ-finite. -/
+theorem tsum_setLIntegral_ofReal_le {κ : Type*} (hu : SubmartingaleOnCover u ℱ μ) {n : ι}
+    (τ : κ → ι) (hτ : ∀ k, τ k ≤ n) {C : κ → Set Ω}
     (hC : ∀ k, MeasurableSet[ℱ (τ k)] (C k)) (hdisj : Pairwise (Function.onFun Disjoint C)) :
     ∑' k, ∫⁻ ω in C k, ENNReal.ofReal (u (τ k) ω) ∂μ ≤ ∫⁻ ω, ENNReal.ofReal (u n ω) ∂μ :=
   calc ∑' k, ∫⁻ ω in C k, ENNReal.ofReal (u (τ k) ω) ∂μ
       ≤ ∑' k, ∫⁻ ω in C k, ENNReal.ofReal (u n ω) ∂μ :=
         tsum_le_tsum fun k ↦ hu.setLIntegral_ofReal_le (hτ k) (hC k)
-    _ = ∫⁻ ω in ⋃ k, C k, ENNReal.ofReal (u n ω) ∂μ :=
-        (lintegral_iUnion (fun k ↦ ℱ.le _ _ (hC k)) hdisj _).symm
+    _ ≤ ∫⁻ ω in ⋃ k, C k, ENNReal.ofReal (u n ω) ∂μ := tsum_setLIntegral_le_setLIntegral_iUnion₀
+        (fun k ↦ (ℱ.le _ _ (hC k)).nullMeasurableSet) hdisj.aedisjoint _
     _ ≤ ∫⁻ ω, ENNReal.ofReal (u n ω) ∂μ := setLIntegral_le_lintegral _ _
 
 /-- **Norms of a nonnegative submartingale in set integrals.** If a real submartingale on a cover is

@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Nonsplitting
 public import TauCeti.Probability.Process.Filtration.Comp
 public import TauCeti.Probability.Process.RunningMax
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.MeasurePreserving
+import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
 import TauCeti.Probability.Martingale.Difference.Series
 
 /-!
@@ -41,6 +42,9 @@ integrable levels, and it suffices that every level lie below an integrable one
 (`TauCeti.MartingaleOnCover.martingale_of_forall_exists_le_integrable`).
 Restricted by the indicator of an event measurable at every time on which the levels are
 integrable, a martingale on a cover becomes one of Mathlib's martingales.
+For pairwise disjoint events, each known at its own time before `n`, the integrals of the norm at
+these times over the events add up to at most the integral of the norm at time `n`
+(`TauCeti.MartingaleOnCover.tsum_setLIntegral_eNorm_le`).
 On discrete time orders, among strongly adapted processes whose later levels are σ-integrable at
 every earlier level, adjacent differences with relative conditional mean zero characterize these
 martingales. Adding an initial value to partial sums of martingale differences gives a martingale
@@ -285,6 +289,21 @@ theorem setLIntegral_eNorm_le (hf : MartingaleOnCover f ℱ μ) {i j : ι} (hij 
     {s : Set Ω} (hs : MeasurableSet[ℱ i] s) :
     ∫⁻ ω in s, ‖f i ω‖ₑ ∂μ ≤ ∫⁻ ω in s, ‖f j ω‖ₑ ∂μ :=
   (hf.isRelativeCondExp hij).setLIntegral_eNorm_le hs ((hf.sigmaIntegrable hij).restrict _)
+
+/-- **Norm inequality on disjoint adapted events.** If `f` is a martingale on a cover, the events
+`C k` are pairwise disjoint and each `C k` is known at a time `τ k ≤ n`, then
+`∑ₖ ∫⁻_{C k} ‖f (τ k)‖ ≤ ∫⁻ ‖f n‖`. The family of events need not be countable, the levels need not
+be integrable, and neither the measure nor the filtration needs to be σ-finite. -/
+theorem tsum_setLIntegral_eNorm_le {κ : Type*} (hf : MartingaleOnCover f ℱ μ) {n : ι} (τ : κ → ι)
+    (hτ : ∀ k, τ k ≤ n) {C : κ → Set Ω} (hC : ∀ k, MeasurableSet[ℱ (τ k)] (C k))
+    (hdisj : Pairwise (Function.onFun Disjoint C)) :
+    ∑' k, ∫⁻ ω in C k, ‖f (τ k) ω‖ₑ ∂μ ≤ ∫⁻ ω, ‖f n ω‖ₑ ∂μ :=
+  calc ∑' k, ∫⁻ ω in C k, ‖f (τ k) ω‖ₑ ∂μ
+      ≤ ∑' k, ∫⁻ ω in C k, ‖f n ω‖ₑ ∂μ :=
+        tsum_le_tsum fun k ↦ hf.setLIntegral_eNorm_le (hτ k) (hC k)
+    _ ≤ ∫⁻ ω in ⋃ k, C k, ‖f n ω‖ₑ ∂μ := tsum_setLIntegral_le_setLIntegral_iUnion₀
+        (fun k ↦ (ℱ.le _ _ (hC k)).nullMeasurableSet) hdisj.aedisjoint _
+    _ ≤ ∫⁻ ω, ‖f n ω‖ₑ ∂μ := setLIntegral_le_lintegral _ _
 
 /-- The increment between two levels has relative conditional mean zero at the earlier level. -/
 theorem isRelativeCondExp_sub (hf : MartingaleOnCover f ℱ μ) {i j : ι} (hij : i ≤ j) :
