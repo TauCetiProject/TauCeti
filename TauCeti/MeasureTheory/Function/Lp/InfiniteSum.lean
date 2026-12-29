@@ -16,6 +16,7 @@ import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Normed.Lp.L2Norm
 import TauCeti.Topology.Algebra.InfiniteSum.Ring
@@ -75,6 +76,10 @@ convergence.
 * `MeasureTheory.MemLp.hasSum_toLp_indicator`: for `1 ≤ p < ∞`, a function in `Lᵖ` is the sum in
   `Lᵖ` of its cut-offs to countably many disjoint pieces covering almost every point of its
   support.
+* `MeasureTheory.integrable_tsum_of_summable_integral_norm`,
+  `MeasureTheory.integrable_mul_norm_tsum` and
+  `MeasureTheory.integrable_norm_rpow_mul_norm_tsum`: summing L¹ norms or weighted norms
+  gives integrability of the pointwise sum or its weighted norm.
 * `CompactlySupportedContinuousMap.ae_hasSum_of_hasSum_toLp`: for a countable family of compactly
   supported continuous functions whose `Lᵖ` classes sum to `v` with summable `Lᵖ` norms, the
   pointwise series converges absolutely to `v` almost everywhere.
@@ -149,6 +154,46 @@ theorem ae_summable_norm_of_summable_integral_norm [Countable ι] {f : ι → α
   simp_rw [fun i ↦ (hf i).eLpNorm_one_eq_ofReal_integral_norm,
     ← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ integral_nonneg fun _ ↦ norm_nonneg _) hs]
   exact ENNReal.ofReal_ne_top
+
+/-- Absolute convergence in L¹ gives an integrable pointwise sum almost everywhere. -/
+theorem integrable_tsum_of_summable_integral_norm [Countable ι] {X V : Type*}
+    [MeasurableSpace X] [NormedAddCommGroup V] [CompleteSpace V] {μ : Measure X}
+    {f : ι → X → V} (hi : ∀ i, Integrable (f i) μ) (hs : Summable fun i ↦ ∫ x, ‖f i x‖ ∂μ) :
+    Integrable (fun x ↦ ∑' i, f i x) μ :=
+  TauCeti.integrable_of_hasSum_of_summable_integral_norm hi hs
+    ((ae_summable_norm_of_summable_integral_norm hi hs).mono fun _ h ↦ h.of_norm.hasSum)
+
+/-- A countable sum has integrable weighted norm if the weighted norms of the terms
+have summable integrals. The weight may vanish where the series fails to converge. -/
+theorem integrable_mul_norm_tsum [Countable ι] {X V : Type*} [MeasurableSpace X]
+    [SeminormedAddCommGroup V] [CompleteSpace V] {μ : Measure X} {w : X → ℝ} {f : ι → X → V}
+    (hwm : AEStronglyMeasurable w μ) (hw0 : 0 ≤ᵐ[μ] w)
+    (hi : ∀ n, AEStronglyMeasurable (f n) μ)
+    (hw : ∀ n, Integrable (fun x ↦ w x * ‖f n x‖) μ)
+    (hs : Summable fun n ↦ ∫ x, w x * ‖f n x‖ ∂μ) :
+    Integrable (fun x ↦ w x * ‖∑' n, f n x‖) μ := by
+  have hs' : Summable fun n ↦ ∫ x, ‖w x * ‖f n x‖‖ ∂μ := hs.congr fun n ↦ integral_congr_ae <| by
+    filter_upwards [hw0] with x hx using (Real.norm_of_nonneg (mul_nonneg hx (norm_nonneg _))).symm
+  refine (integrable_tsum_of_summable_integral_norm hw hs').mono'
+    (hwm.mul (AEStronglyMeasurable.tsum hi).norm) ?_
+  filter_upwards [hw0, ae_summable_norm_of_summable_integral_norm hw hs'] with x hx h
+  rw [Real.norm_of_nonneg (mul_nonneg hx (norm_nonneg _)), tsum_mul_left]
+  by_cases h0 : w x = 0
+  · simp [h0]
+  exact mul_le_mul_of_nonneg_left (norm_tsum_le_tsum_norm ((summable_mul_left_iff h0).mp
+    h.of_norm)) hx
+
+/-- The spatial moment of a sum is integrable whenever the absolute moments are summable. -/
+theorem integrable_norm_rpow_mul_norm_tsum [Countable ι] {X V : Type*}
+    [SeminormedAddGroup X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] [SeminormedAddCommGroup V]
+    [CompleteSpace V] {μ : Measure X} {f : ι → X → V} {β : ℝ}
+    (hi : ∀ n, AEStronglyMeasurable (f n) μ)
+    (hw : ∀ n, Integrable (fun x ↦ ‖x‖ ^ β * ‖f n x‖) μ)
+    (hs : Summable fun n ↦ ∫ x, ‖x‖ ^ β * ‖f n x‖ ∂μ) :
+    Integrable (fun x ↦ ‖x‖ ^ β * ‖∑' n, f n x‖) μ :=
+  integrable_mul_norm_tsum (continuous_norm.measurable.pow_const β).aestronglyMeasurable
+    (.of_forall fun x ↦ Real.rpow_nonneg (norm_nonneg x) β) hi hw hs
 
 /-- If countably many almost everywhere nonnegative integrable real functions have summable
 integrals, then the pointwise series `∑ᵢ f i x` converges at almost every point. -/

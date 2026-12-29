@@ -92,13 +92,10 @@ lemma existsUnique_toUnit_comp_eq_algSpec_map {A : CommAlgCat.{u} R} (p : A ⟶ 
     ∃! x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ (algSpec (CommRingCat.of R)).obj (op A),
       toUnit ((algSpec (CommRingCat.of R)).obj (op (.of R R))) ≫ x =
         (algSpec (CommRingCat.of R)).map p.op := by
-  -- Instance search does not find Mathlib's `braidedAlgSpec` at the base `CommRingCat.of R`.
-  let : (algSpec (CommRingCat.of R)).Braided := braidedAlgSpec
-  let e := Functor.Monoidal.εIso (algSpec (CommRingCat.of R))
-  have he : toUnit ((algSpec (CommRingCat.of R)).obj (op (.of R R))) = e.inv := toUnit_unique _ _
-  rw [he]
-  exact ⟨e.hom ≫ (algSpec (CommRingCat.of R)).map p.op, e.inv_hom_id_assoc _,
-    fun y hy ↦ (e.inv_comp_eq).1 hy⟩
+  let t := toUnit ((algSpec (CommRingCat.of R)).obj (op (.of R R)))
+  refine ⟨inv t ≫ (algSpec (CommRingCat.of R)).map p.op, IsIso.hom_inv_id_assoc t _, ?_⟩
+  intro y hy
+  exact (cancel_epi t).1 (hy.trans (IsIso.hom_inv_id_assoc t _).symm)
 
 /-- Let the rational points `x` and `x'` of `Spec A` and `Spec A'` correspond to the algebra maps
 `p` and `p'`. If `p` is the composite of `t : A ⟶ A'` with `p'`, then `Spec t` maps `x'` to `x`. -/

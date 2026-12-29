@@ -47,6 +47,7 @@ In the namespace `TauCeti.ComoduleAlgebra.AffineQuotient`:
   points have the same image exactly when their orbit closures meet.
 * `existsUnique_isClosed_orbit_subset_preimage_projection_of_isGeometricallyReductive`: the
   fibre over a closed point contains exactly one closed orbit.
+* `orbit_subset_orbitClosure_of_nonempty_inter`: an orbit meeting another orbit closure lies in it.
 * `orbit_subset_orbitClosure_of_isGeometricallyReductive_of_isClosed_of_projection_eq`: a closed
   orbit lies in each orbit closure in its fibre even when `X` is not of finite type.
 
@@ -175,17 +176,12 @@ theorem existsUnique_isClosed_orbit_subset_preimage_projection_of_isGeometricall
       (hxp (SchemeAction.left_apply_mem_orbit 𝐆[k, H] x a)).symm)
 
 omit [IsAlgClosed k] [Algebra.FiniteType k H] [Algebra.FiniteType k A] in
-/-- Over any field, a closed orbit of a geometrically reductive group lies in the orbit closure
-of every rational point with the same image in the affine quotient. -/
-theorem orbit_subset_orbitClosure_of_isGeometricallyReductive_of_isClosed_of_projection_eq
-    (hH : Bialgebra.IsGeometricallyReductive k H)
+/-- If an orbit meets the closure of another orbit, it lies in that closure. The intersection
+point need not be rational. -/
+theorem orbit_subset_orbitClosure_of_nonempty_inter
     {x y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐗[k, A]}
-    (hx : IsClosed (SchemeAction.orbit 𝐆[k, H] x))
-    (a : (𝟙_ (Over (Spec (CommRingCat.of k)))).left)
-    (h : projection k H A (x.left a) = projection k H A (y.left a)) :
+    (h : (SchemeAction.orbit 𝐆[k, H] x ∩ SchemeAction.orbitClosure 𝐆[k, H] y).Nonempty) :
     SchemeAction.orbit 𝐆[k, H] x ⊆ SchemeAction.orbitClosure 𝐆[k, H] y := by
-  rw [projection_eq_iff_nonempty_orbitClosure_inter_of_isGeometricallyReductive hH,
-    SchemeAction.orbitClosure_def 𝐆[k, H] x, hx.closure_eq] at h
   obtain ⟨q, rfl⟩ := AlgHom.toSection_bijective.2 x
   obtain ⟨r, rfl⟩ := AlgHom.toSection_bijective.2 y
   rw [orbitClosure_eq_zeroLocus_ker_orbitAlgHom r.toUnit_comp_toSection] at h ⊢
@@ -228,6 +224,20 @@ theorem orbit_subset_orbitClosure_of_isGeometricallyReductive_of_isClosed_of_pro
   refine (SchemeAction.orbit_subset_orbitClosure _ _).trans ?_
   rw [orbitClosure_eq_zeroLocus_ker_orbitAlgHom q.toUnit_comp_toSection]
   exact PrimeSpectrum.zeroLocus_anti_mono_ideal hu
+
+omit [IsAlgClosed k] [Algebra.FiniteType k H] [Algebra.FiniteType k A] in
+/-- Over any field, a closed orbit of a geometrically reductive group lies in the orbit closure
+of every rational point with the same image in the affine quotient. -/
+theorem orbit_subset_orbitClosure_of_isGeometricallyReductive_of_isClosed_of_projection_eq
+    (hH : Bialgebra.IsGeometricallyReductive k H)
+    {x y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐗[k, A]}
+    (hx : IsClosed (SchemeAction.orbit 𝐆[k, H] x))
+    (a : (𝟙_ (Over (Spec (CommRingCat.of k)))).left)
+    (h : projection k H A (x.left a) = projection k H A (y.left a)) :
+    SchemeAction.orbit 𝐆[k, H] x ⊆ SchemeAction.orbitClosure 𝐆[k, H] y := by
+  rw [projection_eq_iff_nonempty_orbitClosure_inter_of_isGeometricallyReductive hH,
+    SchemeAction.orbitClosure_def 𝐆[k, H] x, hx.closure_eq] at h
+  exact orbit_subset_orbitClosure_of_nonempty_inter h
 
 end Field
 

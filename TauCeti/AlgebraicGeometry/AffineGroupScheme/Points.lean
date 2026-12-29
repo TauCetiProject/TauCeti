@@ -9,12 +9,14 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Equivalence
 public import TauCeti.AlgebraicGeometry.RationalPoint.Affine
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver.RelativeHom
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 
 /-!
 # Scheme points and coordinate Hopf-algebra points
 
 For a commutative Hopf algebra `H` over `R`, `WithConv.toGroupSection` sends a convolution
-point to a section of `Spec H` over `Spec R`. The map is bijective
+point to a section of `Spec H` over `Spec R`. The map preserves multiplication, the unit and
+inverses and is bijective
 (`WithConv.toGroupSection_bijective`).
 
 For an arbitrary affine group scheme, the counit
@@ -65,6 +67,40 @@ noncomputable def toGroupSection (g : WithConv (H →ₐ[R] R)) :
 theorem toGroupSection_def (g : WithConv (H →ₐ[R] R)) :
     g.toGroupSection = g.ofConv.toSection :=
   (rfl)
+
+/-- The group section is determined by the corresponding point on the self-algebra. -/
+theorem specSectionsMulEquiv_toGroupSection (g : WithConv (H →ₐ[R] R)) :
+    specSectionsMulEquiv R
+      (Grp.X ((hopfSpec (CommRingCat.of R)).obj (op (CommHopfAlgCat.of R H))))
+      g.toGroupSection = Spec.mapMulEquiv g := by
+  rw [specSectionsMulEquiv_apply, toGroupSection_def]
+  exact g.ofConv.toUnit_comp_toSection.trans
+    (TauCeti.CommHopfAlgCat.mapMulEquiv_eq_algSpec_map H _ g).symm
+
+/-- The group-section map respects convolution. -/
+@[simp]
+theorem toGroupSection_mul (g h : WithConv (H →ₐ[R] R)) :
+    (g * h).toGroupSection = g.toGroupSection * h.toGroupSection := by
+  apply (specSectionsMulEquiv R
+    (Grp.X ((hopfSpec (CommRingCat.of R)).obj (op (CommHopfAlgCat.of R H))))).injective
+  rw [map_mul, specSectionsMulEquiv_toGroupSection, specSectionsMulEquiv_toGroupSection,
+    specSectionsMulEquiv_toGroupSection, map_mul]
+  rfl
+
+/-- The convolution unit maps to the identity section. -/
+@[simp]
+theorem toGroupSection_one : (1 : WithConv (H →ₐ[R] R)).toGroupSection = 1 := by
+  apply (specSectionsMulEquiv R
+    (Grp.X ((hopfSpec (CommRingCat.of R)).obj (op (CommHopfAlgCat.of R H))))).injective
+  rw [specSectionsMulEquiv_toGroupSection, map_one, map_one]
+  rfl
+
+/-- Inverting a convolution point inverts its group section. -/
+@[simp]
+theorem toGroupSection_inv (g : WithConv (H →ₐ[R] R)) :
+    (g⁻¹).toGroupSection = g.toGroupSection⁻¹ := by
+  apply eq_inv_of_mul_eq_one_left
+  rw [← toGroupSection_mul, inv_mul_cancel, toGroupSection_one]
 
 /-- Every section of the affine group scheme comes from a unique convolution point. -/
 theorem toGroupSection_bijective :

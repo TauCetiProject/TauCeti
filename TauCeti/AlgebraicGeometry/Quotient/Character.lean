@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Orbit
 public import TauCeti.AlgebraicGeometry.Quotient.ComoduleAlgebra
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
+import TauCeti.AlgebraicGeometry.AugmentationPoint.ClosedPoints
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Extremal
 import TauCeti.AlgebraicGeometry.Quotient.ClosedOrbit
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
@@ -84,10 +85,10 @@ theorem exists_hasClosedOrbit_comp_val_eq [Algebra.FiniteType k A]
     ∃ q : A →ₐ[k] k, HasClosedOrbit H q ∧ q.comp (coinvariants k H A).val = ψ := by
   let a : Spec (CommRingCat.of k) := IsLocalRing.closedPoint k
   let p : AffineQuotient.quotient k H A := Spec.map (CommRingCat.ofHom (ψ : _ →+* k)) a
-  have hs : Spec.map (CommRingCat.ofHom (ψ : _ →+* k)) ≫ 𝐗[k, coinvariants k H A].hom = 𝟙 _ := by
-    rw [← AlgHom.toSection_left]
-    exact Over.w ψ.toSection
-  have hp : IsClosed {p} := isClosed_singleton_of_section hs
+  have hp : IsClosed {p} := by
+    dsimp only [p]
+    rw [AlgHom.specMap_apply_eq_kernelPoint]
+    exact ψ.isClosed_singleton_kernelPoint
   obtain ⟨_, ⟨hc, hsub, x, rfl⟩, -⟩ :=
     existsUnique_isClosed_orbit_subset_preimage_projection_of_isGeometricallyReductive
       hH hp

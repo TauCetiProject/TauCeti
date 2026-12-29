@@ -23,10 +23,14 @@ crossed cocycle `Γ → G(k)` from `χ`.
 
 ## Main definitions
 
+* `TauCeti.InvariantWordAlgebra.tupleCharacter`: the character on the coinvariants at a tuple.
 * `TauCeti.InvariantWordAlgebra.IsClosedRepresentative`: a tuple of rational points has a closed
   orbit, and the invariant functions have the values of `χ` at it.
 
 ## Main results
+
+The formula `tupleCharacter_apply` and the criterion `tupleEval_comp_val_eq_iff` compare the
+character with invariant evaluations before imposing any closedness condition.
 
 Let `k` be an algebraically closed field, and let `G` be geometrically reductive of finite type.
 
@@ -69,7 +73,7 @@ variable {Q : Type v} [Group Q] (φ : ∀ R : CommAlgCat.{u} k, Q →* MulAut (�
 variable {Γ : Type w} [Group Γ] {η : Γ →* Q} (χ : InvariantWordAlgebra 𝐏[k, H] φ hφ η →ₐ[k] k)
 
 /-- The character of the coinvariant functions on tuples that `χ` gives at the tuple `δ`. -/
-private def tupleCharacter {n : ℕ} (δ : Fin n → Γ) :
+def tupleCharacter {n : ℕ} (δ : Fin n → Γ) :
     letI := (tupleAction φ hφ (η.comp (FreeGroup.lift δ))).toComoduleAlgebra
     coinvariants k H (⨂[k] _ : Fin n, H) →ₐ[k] k :=
   letI := (tupleAction φ hφ (η.comp (FreeGroup.lift δ))).toComoduleAlgebra
@@ -77,9 +81,26 @@ private def tupleCharacter {n : ℕ} (δ : Fin n → Γ) :
     (cocycleInvariantsEquiv 𝐏[k, H] φ hφ (𝟙 _) (fun _ ↦ Function.surjective_id) _
       (cocycleCorepresentableBy φ hφ (η.comp (FreeGroup.lift δ)))).symm.toAlgHom
 
+/-- The character on the quotient sends an invariant to its value under `χ` at `δ`. -/
+theorem tupleCharacter_apply {n : ℕ} (δ : Fin n → Γ) (f : invariants 𝐏[k, H] φ hφ n) :
+    letI := (tupleAction φ hφ (η.comp (FreeGroup.lift δ))).toComoduleAlgebra
+    tupleCharacter φ hφ χ δ
+      (cocycleInvariantsEquiv 𝐏[k, H] φ hφ (𝟙 _) (fun _ ↦ Function.surjective_id) _
+        (cocycleCorepresentableBy φ hφ (η.comp (FreeGroup.lift δ)))
+        (toCocycleInvariants 𝐏[k, H] φ hφ (η.comp (FreeGroup.lift δ)) f)) =
+      χ (ι 𝐏[k, H] φ hφ η δ f) := by
+  let θ := η.comp (FreeGroup.lift δ)
+  let := (tupleAction φ hφ θ).toComoduleAlgebra
+  let e : cocycleInvariants 𝐏[k, H] φ hφ θ ≃ₐ[k] coinvariants k H (⨂[k] _ : Fin n, H) :=
+    cocycleInvariantsEquiv 𝐏[k, H] φ hφ (𝟙 _) (fun _ ↦ Function.surjective_id) θ
+      (cocycleCorepresentableBy φ hφ θ)
+  refine (congrArg (fun F ↦ χ (ιCocycle 𝐏[k, H] φ hφ η (FreeGroup.lift δ) F))
+    (e.symm_apply_apply _)).trans (congrArg χ ?_)
+  rw [ιCocycle_toCocycleInvariants, FreeGroup.lift_comp_of]
+
 /-- The evaluation at `x` agrees with the character of `χ` at `δ` exactly when the invariant
 functions have the values of `χ` at `x`. -/
-private theorem tupleEval_comp_val_eq_iff {n : ℕ} (δ : Fin n → Γ)
+theorem tupleEval_comp_val_eq_iff {n : ℕ} (δ : Fin n → Γ)
     (x : Fin n → 𝐏[k, H].obj (.of k k)) :
     letI := (tupleAction φ hφ (η.comp (FreeGroup.lift δ))).toComoduleAlgebra
     (tupleEval x).comp (coinvariants k H (⨂[k] _ : Fin n, H)).val = tupleCharacter φ hφ χ δ ↔
@@ -105,17 +126,12 @@ private theorem tupleEval_comp_val_eq_iff {n : ℕ} (δ : Fin n → Γ)
       (congrArg (f.val (.of k k)) (funext fun i ↦ SemidirectProduct.ext ?_ ?_)))
     · exact (c.left_toSemidirectHom _).trans (CrossedCocycle.ofFreeGroup_of x i)
     · exact (c.right_toSemidirectHom _).trans (congrArg η FreeGroup.lift_apply_of)
-  have hχ (f : invariants 𝐏[k, H] φ hφ n) :
-      tupleCharacter φ hφ χ δ (e (toCocycleInvariants 𝐏[k, H] φ hφ θ f)) =
-        χ (ι 𝐏[k, H] φ hφ η δ f) := by
-    refine (congrArg (fun F ↦ χ (ιCocycle 𝐏[k, H] φ hφ η (FreeGroup.lift δ) F))
-      (e.symm_apply_apply _)).trans (congrArg χ ?_)
-    rw [ιCocycle_toCocycleInvariants, FreeGroup.lift_comp_of]
-  refine ⟨fun h f ↦ (hx f).symm.trans ((AlgHom.congr_fun h _).trans (hχ f)),
+  refine ⟨fun h f ↦ (hx f).symm.trans
+      ((AlgHom.congr_fun h _).trans (tupleCharacter_apply φ hφ χ δ f)),
     fun h ↦ AlgHom.ext fun a ↦ ?_⟩
   obtain ⟨F, rfl⟩ := e.surjective a
   obtain ⟨f, rfl⟩ := toCocycleInvariants_surjective 𝐏[k, H] φ hφ θ F
-  exact (hx f).trans ((h f).trans (hχ f).symm)
+  exact (hx f).trans ((h f).trans (tupleCharacter_apply φ hφ χ δ f).symm)
 
 /-- A tuple `x` of rational points is a closed representative of the character `χ` at the tuple `δ`
 if its orbit under simultaneous conjugation is closed, and if the invariant functions have the

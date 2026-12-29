@@ -80,16 +80,13 @@ theorem cocycleCorepresentableBy_homEquiv_symm_ofFreeGroup [Fintype ι] (θ : Fr
     ((cocycleCorepresentableBy φ hφ θ).homEquiv (Y := S)).symm
         (CrossedCocycle.ofFreeGroup (α := (φ S).comp θ) x) =
       CommAlgCat.ofHom (tupleEval (S := S) x) := by
-  refine (crossedCocycleFunctor.corepresentableByCofan_homEquiv_symm_apply _ _ _ _ _ _ _).trans <|
-    Limits.Cofan.IsColimit.hom_ext (CommAlgCat.isColimitTensorCofan _) _ _ fun i ↦ ?_
-  rw [Limits.Cofan.IsColimit.fac, CrossedCocycle.ofFreeGroup_of, pointsCorepresentableBy_homEquiv]
-  -- `rw` does not find the next left sides: `x i` has the type `𝐏[k, H].obj S`, which is
-  -- `WithConv (H →ₐ[k] S)` only after `HopfAlgebra.pointsFunctor` unfolds.
-  exact (pointsHomEquiv_symm_apply H (x i)).trans <|
-    (congrArg CommAlgCat.ofHom (tupleEval_comp_singleAlgHom (S := S) x i).symm).trans <|
-      (CommAlgCat.ofHom_comp _ _).trans <|
-        congrArg (· ≫ CommAlgCat.ofHom (tupleEval (S := S) x))
-          (CommAlgCat.tensorCofan_inj (fun _ : ι ↦ .of k H) i).symm
+  -- The value of the cocycle functor at S is definitionally the type of crossed cocycles.
+  apply (Equiv.symm_apply_eq ((cocycleCorepresentableBy φ hφ θ).homEquiv (Y := S))).mpr
+  apply CrossedCocycle.ext_freeGroup
+  intro i
+  rw [CrossedCocycle.ofFreeGroup_of, cocycleCorepresentableBy_homEquiv_apply_of,
+    CommAlgCat.hom_ofHom]
+  exact (congrArg toConv (tupleEval_comp_singleAlgHom (O := k) (C := H) (S := S) x i)).symm
 
 /-- The action of `Spec H` on finite tuples of points by simultaneous conjugation in the semidirect
 product with `Q`, on the component of `θ`. -/

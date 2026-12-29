@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
+public import TauCeti.AlgebraicGeometry.AugmentationPoint.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
@@ -54,6 +55,7 @@ homomorphism `q : A →ₐ[R] R` is `AlgHom.toSection q`.
   point attached to `g ∘ φ` is `Spec g` followed by the point attached to `φ`.
 * `AlgHom.toSection_bijective`: each section of `Spec A` over `Spec R` comes from exactly one
   homomorphism `A → R`.
+* `AlgHom.specMap_apply_eq_kernelPoint`: the image of the point of `Spec k` is the kernel point.
 * `AlgHom.specMap_apply_inj`: a homomorphism from a `k`-algebra to the field `k` is determined by
   the point of the spectrum under it.
 -/
@@ -230,6 +232,18 @@ theorem toSection_comp (q : B →ₐ[R] R) (f : A →ₐ[R] B) :
 
 end Section
 
+/-- The image of the unique point of `Spec k` is the kernel point of the augmentation. -/
+theorem specMap_apply_eq_kernelPoint {k B : Type u} [Field k] [CommRing B] [Algebra k B]
+    (f : B →ₐ[k] k) (a : Spec (CommRingCat.of k)) :
+    Spec.map (CommRingCat.ofHom (f : B →+* k)) a = f.kernelPoint := by
+  rw [Spec.map_apply]
+  -- A point of Spec k is definitionally a prime ideal of k.
+  rw [Subsingleton.elim a (⊥ : PrimeSpectrum k)]
+  apply PrimeSpectrum.ext
+  rw [kernelPoint_asIdeal, PrimeSpectrum.comap_asIdeal, PrimeSpectrum.asIdeal_bot,
+    RingHom.ker_eq_comap_bot]
+  rfl
+
 /-- Two homomorphisms from a `k`-algebra `B` to the field `k` are equal exactly when the points of
 `Spec B` under them are equal. -/
 @[simp]
@@ -237,9 +251,6 @@ theorem specMap_apply_inj {k B : Type u} [Field k] [CommRing B] [Algebra k B] {f
     (a : Spec (CommRingCat.of k)) :
     Spec.map (CommRingCat.ofHom (f : B →+* k)) a = Spec.map (CommRingCat.ofHom (g : B →+* k)) a ↔
       f = g := by
-  rw [← toSection_left f, ← toSection_left g]
-  exact
-    (TauCeti.AlgebraicGeometry.left_apply_eq_iff_eq f.toSection g.toSection a).trans
-      (toSection_bijective.1.eq_iff)
+  rw [specMap_apply_eq_kernelPoint, specMap_apply_eq_kernelPoint, kernelPoint_inj]
 
 end AlgHom
