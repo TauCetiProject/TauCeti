@@ -62,8 +62,6 @@ transvection membership properties:
 * `Valuation.mem_map_iwahori_iff_le_exp` and
   `Valuation.transvectionUnit_mem_map_iwahori_iff_le_exp`: for a `ℤᵐ⁰`-valued
   valuation, membership in the Iwahori subgroup via the bounds `exp 0` and `exp (-1)`.
-* `TauCeti.exists_eq_mul_transvectionUnit_of_mem_map_iwahori`: a transvection splits off from an
-  element of the Iwahori subgroup and leaves a zero at a given position off the diagonal.
 * `TauCeti.transvectionUnit_mem_map_iwahoriOne_or` and
   `TauCeti.conj_transvectionUnit_mem_map_iwahoriOne_or`: `I₁` contains one of the opposite
   transvections `x_{ij}(c)` and `x_{ji}(c⁻¹)`, also after conjugation by a monomial matrix.
@@ -360,22 +358,14 @@ section
 
 variable {A : ValuationSubring K}
 
-/-- The diagonal entries of an element of the Iwahori subgroup have valuation `1`. -/
-@[simp]
-theorem valuation_diag_eq_one_of_mem_map_iwahori {g : GL m K}
-    (hg : g ∈ (iwahori m A).map (GeneralLinearGroup.map (algebraMap A K))) (i : m) :
-    A.valuation (g i i) = 1 := by
-  obtain ⟨g, hg, rfl⟩ := hg
-  simpa using A.valuation_eq_one_iff _ |>.1 (isUnit_diag_of_mem_upperTriangularCongruenceSubgroup
-    (IsLocalRing.ringJacobson_eq_maximalIdeal A).ge hg i)
-
 /-- Every diagonal entry of an element of the pro-`p` Iwahori subgroup `I₁ ⊆ GL_m(K)` has
 valuation `1`. -/
 @[simp]
 theorem valuation_diag_eq_one_of_mem_map_iwahoriOne {g : GL m K}
     (hg : g ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))) (i : m) :
-    A.valuation (g i i) = 1 :=
-  valuation_diag_eq_one_of_mem_map_iwahori (Subgroup.map_mono iwahoriOne_le_iwahori hg) i
+    A.valuation (g i i) = 1 := by
+  obtain ⟨-, -, hdiag⟩ := (mem_map_iwahoriOne_iff A).mp hg
+  simpa [add_sub_cancel] using A.valuation.map_one_add_of_lt (hdiag i)
 
 /-- Every entry `t i` of a diagonal matrix `GeneralLinearGroup.diagonal t` in the pro-`p` Iwahori
 subgroup `I₁ ⊆ GL_m(K)`
@@ -473,25 +463,6 @@ theorem conj_transvectionUnit_mem_map_iwahoriOne_or (d : m → Kˣ) (σ : Equiv.
   rw [diagGL_mul_permutationGL_inv_mul_transvectionUnit_mul,
     diagGL_mul_permutationGL_inv_mul_transvectionUnit_mul, hinv]
   exact transvectionUnit_mem_map_iwahoriOne_or _ _
-
-/-- An element `g` of the Iwahori subgroup is the product of an element of the Iwahori subgroup
-whose entry at a given position `(a, b)` off the diagonal vanishes and a transvection `x_{ab}(c)`,
-where `c` has the valuation of the entry of `g` at `(a, b)`. -/
-theorem exists_eq_mul_transvectionUnit_of_mem_map_iwahori {a b : m} (hab : a ≠ b) {g : GL m K}
-    (hg : g ∈ (iwahori m A).map (GeneralLinearGroup.map (algebraMap A K))) :
-    ∃ y ∈ (iwahori m A).map (GeneralLinearGroup.map (algebraMap A K)), y a b = 0 ∧
-      ∃ c, A.valuation c = A.valuation (g a b) ∧ g = y * transvectionUnit hab c := by
-  have ha := valuation_diag_eq_one_of_mem_map_iwahori hg a
-  have ha0 : g a a ≠ 0 := A.valuation.ne_zero_iff.1 (by simp [ha])
-  have hc : A.valuation ((g a a)⁻¹ * g a b) = A.valuation (g a b) := by simp [ha]
-  refine ⟨g * transvectionUnit hab (-((g a a)⁻¹ * g a b)), mul_mem hg ?_, ?_, _, hc, ?_⟩
-  · refine (transvectionUnit_mem_map_iwahori_iff hab _).2 ?_
-    obtain ⟨hle, hlt, -⟩ := (mem_map_iwahori_iff A).1 hg
-    rw [Valuation.map_neg, hc]
-    exact hab.lt_or_gt.imp (⟨·, hle a b⟩) fun h ↦ ⟨h, hlt h⟩
-  · rw [coe_mul_transvectionUnit_apply]
-    simp [ha0]
-  · rw [mul_assoc, ← transvectionUnit_add, neg_add_cancel, transvectionUnit_zero, mul_one]
 
 /-- If a diagonal matrix `GeneralLinearGroup.diagonal t` normalises the pro-`p` Iwahori subgroup
 `I₁ ⊆ GL_m(K)`,

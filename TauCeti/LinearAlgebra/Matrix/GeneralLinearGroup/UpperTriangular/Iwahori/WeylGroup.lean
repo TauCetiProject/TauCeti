@@ -164,10 +164,7 @@ theorem sum_toAdd_monomialToIwahoriWeyl_left (g : monomialGL K n) :
     ∑ i, ((monomialToIwahoriWeyl v g).left i).toAdd = -v.ord g.val.val.det := by
   obtain ⟨g, hg⟩ := g
   obtain ⟨d, σ, rfl⟩ := mem_monomialGL_iff.mp hg
-  rw [monomialToIwahoriWeyl_apply, ← GeneralLinearGroup.val_det_apply, map_mul, Units.val_mul,
-    v.ord_units_mul, det_permutationGL, Units.coe_map, MonoidHom.coe_ofClass, Int.coe_castRingHom,
-    v.ord_intCast_units, GeneralLinearGroup.val_det_apply,
-    GeneralLinearGroup.coe_diagonal_apply, det_diagonal,
+  rw [monomialToIwahoriWeyl_apply, det_diagGL_mul_permutationGL, v.ord_intCast_units_mul,
     v.ord_prod _ fun i _ ↦ ((d i).isUnit.map v).ne_zero]
   simp
 
@@ -219,6 +216,12 @@ local notation "I[" v ", " n "]" => Subgroup.map
   (iwahori (Fin n) (Valuation.valuationSubring v))
 
 local notation "Iₛ[" v ", " n "]" => (I[v, n] : Set (GL (Fin n) K))
+
+/-- The Iwahori subgroup lies in the kernel of the Kottwitz homomorphism. -/
+theorem map_iwahori_le_ker_kottwitzHom (n : ℕ) :
+    I[v, n] ≤ (GeneralLinearGroup.kottwitzHom v).ker :=
+  (Subgroup.map_le_range _ _).trans <| GeneralLinearGroup.range_map_le_ker_kottwitzHom fun x ↦
+    (v.mem_valuationSubring_iff _).1 x.property
 
 /-! ### Conjugation by a monomial matrix -/
 

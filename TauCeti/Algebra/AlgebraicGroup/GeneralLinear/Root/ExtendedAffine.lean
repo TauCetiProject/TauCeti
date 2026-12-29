@@ -550,16 +550,10 @@ theorem ord_det_toBlock_iwahoriWeylLift (v : Valuation k ℤᵐ⁰) (u : kˣ)
     rw [Matrix.toBlock_apply, iwahoriWeylLift_apply, coe_mul_permutationGL_apply,
       coe_mul_permutationGL_apply]
     simp [Subtype.ext_iff]
-  have hdiag : v.ord (Matrix.GeneralLinearGroup.det (Matrix.GeneralLinearGroup.diagonal
-      (fun i : {i // P i} ↦ u ^ (-(g.left i).toAdd))) : k) =
-      (∑ i with P i, -(g.left i).toAdd) * v.ord (u : k) := by
-    rw [Matrix.GeneralLinearGroup.val_det_apply, Matrix.GeneralLinearGroup.coe_diagonal_apply,
-      Matrix.det_diagonal, v.ord_prod _ fun i _ ↦ ((Units.isUnit _).map v).ne_zero, Finset.sum_mul,
-      ← Finset.sum_subtype_eq_sum_filter, Finset.subtype_univ]
-    simp [Valuation.ord_def, map_units_zpow]
-  rw [hblock, ← Matrix.GeneralLinearGroup.val_det_apply, map_mul, Units.val_mul, v.ord_units_mul,
-    hdiag, det_permutationGL, Units.coe_map, MonoidHom.coe_ofClass, Int.coe_castRingHom,
-    v.ord_intCast_units, add_zero]
+  rw [hblock, det_diagGL_mul_permutationGL, v.ord_intCast_units_mul,
+    v.ord_prod _ fun i _ ↦ ((Units.isUnit _).map v).ne_zero, Finset.sum_mul,
+    ← Finset.sum_subtype_eq_sum_filter, Finset.subtype_univ]
+  simp [Valuation.ord_def, map_units_zpow]
 
 /-- The order of the determinant of the lift of `(a, σ)` is `-(∑ a i) ord u`. -/
 theorem ord_det_iwahoriWeylLift (v : Valuation k ℤᵐ⁰) (u : kˣ)

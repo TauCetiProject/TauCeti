@@ -105,9 +105,10 @@ theorem ord_pow (v : _root_.Valuation F ℤᵐ⁰) (f : F) (n : ℕ) :
 theorem ord_neg (v : _root_.Valuation F ℤᵐ⁰) (f : F) : ord v (-f) = ord v f := by
   simp [ord_def, _root_.Valuation.map_neg]
 
-/-- The image of a unit of `ℤ` has order zero. -/
+/-- Multiplication by the image of a unit of `ℤ`, that is, by a sign, does not change the order. -/
 @[simp]
-theorem ord_intCast_units (v : _root_.Valuation F ℤᵐ⁰) (ε : ℤˣ) : ord v ((ε : ℤ) : F) = 0 := by
+theorem ord_intCast_units_mul (v : _root_.Valuation F ℤᵐ⁰) (ε : ℤˣ) (f : F) :
+    ord v ((ε : ℤ) * f) = ord v f := by
   obtain rfl | rfl := Int.units_eq_one_or ε <;> simp
 
 /-- Outside the valuation support, the valuation is recovered from the order as

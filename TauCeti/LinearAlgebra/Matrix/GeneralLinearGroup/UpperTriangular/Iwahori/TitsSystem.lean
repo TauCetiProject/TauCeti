@@ -13,6 +13,7 @@ import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 
 /-!
 # The affine Tits system of `GL_n`
@@ -45,9 +46,9 @@ preserves `B` and `N`, and so it permutes the simple reflections, by
 
 ## Main definitions
 
-* `Valuation.affineTitsSystem`: the affine Tits system of `GL_(n+1)`.
-* `Valuation.affineTitsSystemWeylGroupMulEquiv`: its Weyl group is the affine Weyl group.
-* `Valuation.affineTitsSystemLift`: the lift of an element of the affine Weyl group to `N`.
+* `Valuation.glAffineTitsSystem`: the affine Tits system of `GL_(n+1)`.
+* `Valuation.glAffineTitsSystemWeylGroupMulEquiv`: its Weyl group is the affine Weyl group.
+* `Valuation.glAffineTitsSystemLift`: the lift of an element of the affine Weyl group to `N`.
 
 ## Main results
 
@@ -57,12 +58,12 @@ preserves `B` and `N`, and so it permutes the simple reflections, by
   multiplication law
   `(I m I) (I w I) ⊆ I m w I ∪ I w I` for a monomial matrix `m` with the coordinates of a simple
   reflection and a monomial matrix `w`, which may have any determinant.
-* `Valuation.mk_mem_affineTitsSystem_simple_iff`: the simple reflections in coordinates.
-* `Valuation.wordLength_affineTitsSystem_mk`: the length in the Tits system is the Iwahori–Weyl
+* `Valuation.mk_mem_glAffineTitsSystem_simple_iff`: the simple reflections in coordinates.
+* `Valuation.wordLength_glAffineTitsSystem_mk`: the length in the Tits system is the Iwahori–Weyl
   length `RootPairing.Base.iwahoriWeylLength` of the coordinates.
-* `Valuation.map_conjNormal_affineTitsSystem_subgroupB` and
-  `Valuation.map_conjNormal_affineTitsSystem_subgroupN`: conjugation by a monomial matrix of length
-  zero preserves `B` and `N`.
+* `Valuation.map_conjNormal_glAffineTitsSystem_subgroupB` and
+  `Valuation.map_conjNormal_glAffineTitsSystem_subgroupN`: conjugation by a monomial matrix of
+  length zero preserves `B` and `N`.
 
 ## References
 
@@ -197,7 +198,14 @@ private theorem mul_mul_mem_doubleCoset_union {g : GL (Fin (n + 1)) K} (hg : g �
         affineSimpleReflection_zero]
     exact .inr ⟨_, mul_mem hm1 hg, 1, one_mem _, by simp⟩
   have hab := affineSimpleRootIndex_fst_ne_snd hn s
-  obtain ⟨y, hy, hy0, c, hc, rfl⟩ := exists_eq_mul_transvectionUnit_of_mem_map_iwahori hab hg
+  obtain ⟨y, hy, hy0, c, rfl⟩ : ∃ y ∈ I[v, n + 1],
+      y (affineSimpleRootIndex n s).1 (affineSimpleRootIndex n s).2 = 0 ∧
+        ∃ c, g = y * transvectionUnit hab c := by
+    obtain ⟨g, hg, rfl⟩ := hg
+    obtain ⟨y, hy, hy0, c, rfl⟩ :=
+      exists_eq_mul_transvectionUnit_of_mem_upperTriangularCongruenceSubgroup
+        (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge hab hg
+    exact ⟨_, Subgroup.mem_map_of_mem _ hy, by simp [hy0], _, by rw [map_mul, map_transvectionUnit]⟩
   have hyr := v.conj_mem_map_iwahori_of_eq_affineSimpleReflection hm hy (by simp [hy0])
   have hx := (mul_mem_cancel_left hy).1 hg
   rcases ((v.transvectionUnit_mem_map_iwahori_iff_le_exp hab).1 hx).lt_or_eq with hlt | heq
@@ -263,11 +271,6 @@ end Multiplication
 
 local notation "G₁[" v ", " n "]" => MonoidHom.ker (GeneralLinearGroup.kottwitzHom (ι := Fin n) v)
 
-/-- The Iwahori subgroup lies in the kernel of the Kottwitz homomorphism. -/
-theorem map_iwahori_le_ker_kottwitzHom (n : ℕ) : I[v, n] ≤ G₁[v, n] :=
-  (Subgroup.map_le_range _ _).trans <| GeneralLinearGroup.range_map_le_ker_kottwitzHom fun x ↦
-    (v.mem_valuationSubring_iff _).1 x.property
-
 /-- The Iwahori–Weyl coordinates of the monomial matrices with determinant of order zero. They lie
 in the affine Weyl group. -/
 private noncomputable def monomialToAffineWeyl (n : ℕ) :
@@ -276,9 +279,8 @@ private noncomputable def monomialToAffineWeyl (n : ℕ) :
     (diagonalExtendedAffineWeylGroupMulEquiv.{u} n).toMonoidHom).comp
       ((monomialToIwahoriWeyl v).comp
         (G₁[v, n].subtype.subgroupComap (monomialGL K n)))).codRestrict _ fun g ↦ by
-      refine (coe_diagonalExtendedAffineWeylGroupMulEquiv_mem_affineWeylGroup_iff _).2 ?_
-      exact (sum_toAdd_monomialToIwahoriWeyl_left v _).trans
-        (neg_eq_zero.2 (GeneralLinearGroup.mem_ker_kottwitzHom_iff.1 g.val.property))
+      exact (coe_diagonalExtendedAffineWeylGroupMulEquiv_mem_affineWeylGroup_iff _).2
+        (v.coe_monomialGL_mem_ker_kottwitzHom_iff.1 g.val.property)
 
 private theorem coe_monomialToAffineWeyl (g : (monomialGL K n).subgroupOf G₁[v, n]) :
     (monomialToAffineWeyl.{u} v n g).val =
@@ -384,7 +386,7 @@ private theorem closure_simple (hv : Function.Surjective v) (n : ℕ) :
 subgroup, the subgroup `N` consists of the monomial matrices, and the simple reflections are the
 classes with coordinates `TauCeti.GeneralLinear.affineSimpleReflection n s`. For `n = 0` there are
 no simple reflections. -/
-noncomputable def affineTitsSystem (hv : Function.Surjective v) (n : ℕ) :
+noncomputable def glAffineTitsSystem (hv : Function.Surjective v) (n : ℕ) :
     TitsSystem G₁[v, n + 1] where
   subgroupB := I[v, n + 1].subgroupOf G₁[v, n + 1]
   subgroupN := (monomialGL K (n + 1)).subgroupOf G₁[v, n + 1]
@@ -434,31 +436,31 @@ variable (hv : Function.Surjective v) (n : ℕ)
 
 /-- The `B` subgroup of the affine Tits system is the Iwahori subgroup. -/
 @[simp]
-theorem affineTitsSystem_subgroupB :
-    (v.affineTitsSystem hv n).subgroupB = I[v, n + 1].subgroupOf G₁[v, n + 1] := by
-  rw [affineTitsSystem]
+theorem glAffineTitsSystem_subgroupB :
+    (v.glAffineTitsSystem hv n).subgroupB = I[v, n + 1].subgroupOf G₁[v, n + 1] := by
+  rw [glAffineTitsSystem]
 
 /-- The `N` subgroup of the affine Tits system consists of the monomial matrices with determinant of
 order zero. -/
 @[simp]
-theorem affineTitsSystem_subgroupN :
-    (v.affineTitsSystem hv n).subgroupN = (monomialGL K (n + 1)).subgroupOf G₁[v, n + 1] := by
-  rw [affineTitsSystem]
+theorem glAffineTitsSystem_subgroupN :
+    (v.glAffineTitsSystem hv n).subgroupN = (monomialGL K (n + 1)).subgroupOf G₁[v, n + 1] := by
+  rw [glAffineTitsSystem]
 
 variable {n}
 
 /-- An element of the `N` subgroup of the affine Tits system is a monomial matrix. -/
-theorem coe_mem_monomialGL_of_mem_affineTitsSystem_subgroupN
-    (g : (v.affineTitsSystem hv n).subgroupN) :
+theorem coe_mem_monomialGL_of_mem_glAffineTitsSystem_subgroupN
+    (g : (v.glAffineTitsSystem hv n).subgroupN) :
     (g.val.val : GL (Fin (n + 1)) K) ∈ monomialGL K (n + 1) :=
-  Subgroup.mem_subgroupOf.1 ((v.affineTitsSystem_subgroupN hv n).le g.property)
+  Subgroup.mem_subgroupOf.1 ((v.glAffineTitsSystem_subgroupN hv n).le g.property)
 
 variable (n)
 
 /-- **The Weyl group of the affine Tits system of `GL_(n+1)`** is the affine Weyl group of the
 diagonal root datum. -/
-noncomputable def affineTitsSystemWeylGroupMulEquiv :
-    (v.affineTitsSystem hv n).WeylGroup ≃* (diagonalRootDatum.{u} (n + 1)).affineWeylGroup :=
+noncomputable def glAffineTitsSystemWeylGroupMulEquiv :
+    (v.glAffineTitsSystem hv n).WeylGroup ≃* (diagonalRootDatum.{u} (n + 1)).affineWeylGroup :=
   -- The Weyl group is `N ⧸ (B ∩ N)` by definition.
   quotientMulEquivAffineWeyl.{u} v hv (n + 1)
 
@@ -466,11 +468,11 @@ variable {n}
 
 /-- The class of a monomial matrix corresponds to its Iwahori–Weyl coordinates. -/
 @[simp]
-theorem coe_affineTitsSystemWeylGroupMulEquiv_mk (g : (v.affineTitsSystem hv n).subgroupN) :
-    (v.affineTitsSystemWeylGroupMulEquiv.{u} hv n (QuotientGroup.mk g)).val =
+theorem coe_glAffineTitsSystemWeylGroupMulEquiv_mk (g : (v.glAffineTitsSystem hv n).subgroupN) :
+    (v.glAffineTitsSystemWeylGroupMulEquiv.{u} hv n (QuotientGroup.mk g)).val =
       (diagonalExtendedAffineWeylGroupMulEquiv.{u} _
         (monomialToIwahoriWeyl v
-          ⟨g, v.coe_mem_monomialGL_of_mem_affineTitsSystem_subgroupN hv g⟩)).val :=
+          ⟨g, v.coe_mem_monomialGL_of_mem_glAffineTitsSystem_subgroupN hv g⟩)).val :=
   -- The Weyl group of the Tits system is by definition the quotient on which the private
   -- equivalence is defined.
   coe_quotientMulEquivAffineWeyl_mk v hv _
@@ -478,9 +480,9 @@ theorem coe_affineTitsSystemWeylGroupMulEquiv_mk (g : (v.affineTitsSystem hv n).
 /-- **The simple reflections of the affine Tits system**: the class of a monomial matrix is a simple
 reflection if and only if `n ≥ 1` and its Iwahori–Weyl coordinates are one of the simple reflections
 `TauCeti.GeneralLinear.affineSimpleReflection`. -/
-theorem mk_mem_affineTitsSystem_simple_iff {g : (v.affineTitsSystem hv n).subgroupN} :
-    QuotientGroup.mk g ∈ (v.affineTitsSystem hv n).simple ↔ n ≠ 0 ∧ ∃ s,
-      monomialToIwahoriWeyl v ⟨g, v.coe_mem_monomialGL_of_mem_affineTitsSystem_subgroupN hv g⟩ =
+theorem mk_mem_glAffineTitsSystem_simple_iff {g : (v.glAffineTitsSystem hv n).subgroupN} :
+    QuotientGroup.mk g ∈ (v.glAffineTitsSystem hv n).simple ↔ n ≠ 0 ∧ ∃ s,
+      monomialToIwahoriWeyl v ⟨g, v.coe_mem_monomialGL_of_mem_glAffineTitsSystem_subgroupN hv g⟩ =
         affineSimpleReflection n s := by
   simp only [← coe_quotientMulEquivAffineWeyl_mk_eq_iff.{0} v hv (g := g)]
   exact Iff.rfl -- this is the definition of the simple reflections
@@ -489,94 +491,82 @@ theorem mk_mem_affineTitsSystem_simple_iff {g : (v.affineTitsSystem hv n).subgro
 of the `N` subgroup of the affine Tits system. It depends on the choice of a unit `u` of `K`. If `u`
 is a uniformizer, that is, has order one, then the lift has the given coordinates, and its class in
 the Weyl group does not depend on `u`. -/
-def affineTitsSystemLift (u : Kˣ)
+def glAffineTitsSystemLift (u : Kˣ)
     (w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1)))
-    (hw : ∑ i, (w.left i).toAdd = 0) : (v.affineTitsSystem hv n).subgroupN :=
+    (hw : ∑ i, (w.left i).toAdd = 0) : (v.glAffineTitsSystem hv n).subgroupN :=
   ⟨⟨iwahoriWeylLift u w, GeneralLinearGroup.mem_ker_kottwitzHom_iff.2 <| by
       rw [ord_det_iwahoriWeylLift, hw, neg_zero, zero_mul]⟩,
-    (v.affineTitsSystem_subgroupN hv n).ge
+    (v.glAffineTitsSystem_subgroupN hv n).ge
       (Subgroup.mem_subgroupOf.2 (u.iwahoriWeylLift_mem_monomialGL w))⟩
 
 /-- The underlying matrix of the lift is `TauCeti.GeneralLinear.iwahoriWeylLift u w`. -/
 @[simp]
-theorem coe_affineTitsSystemLift (u : Kˣ)
+theorem coe_glAffineTitsSystemLift (u : Kˣ)
     (w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1)))
     (hw : ∑ i, (w.left i).toAdd = 0) :
-    ((v.affineTitsSystemLift hv u w hw).val.val : GL (Fin (n + 1)) K) = iwahoriWeylLift u w :=
+    ((v.glAffineTitsSystemLift hv u w hw).val.val : GL (Fin (n + 1)) K) = iwahoriWeylLift u w :=
   (rfl)
 
 /-- The class of the lift of `w` is a simple reflection if and only if `n ≥ 1` and `w` is one of the
 simple reflections `TauCeti.GeneralLinear.affineSimpleReflection`. -/
-theorem mk_affineTitsSystemLift_mem_simple_iff {u : Kˣ} (hu : v.ord (u : K) = 1)
+theorem mk_glAffineTitsSystemLift_mem_simple_iff {u : Kˣ} (hu : v.ord (u : K) = 1)
     {w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))}
     (hw : ∑ i, (w.left i).toAdd = 0) :
-    QuotientGroup.mk (v.affineTitsSystemLift hv u w hw) ∈ (v.affineTitsSystem hv n).simple ↔
+    QuotientGroup.mk (v.glAffineTitsSystemLift hv u w hw) ∈ (v.glAffineTitsSystem hv n).simple ↔
       n ≠ 0 ∧ ∃ s, w = affineSimpleReflection n s := by
-  rw [mk_mem_affineTitsSystem_simple_iff]
-  simp only [coe_affineTitsSystemLift, monomialToIwahoriWeyl_iwahoriWeylLift v u hu]
+  rw [mk_mem_glAffineTitsSystem_simple_iff]
+  simp only [coe_glAffineTitsSystemLift, monomialToIwahoriWeyl_iwahoriWeylLift v u hu]
 
 section Length
 
 variable [DecidableEq (diagonalRootDatum.{u} (n + 1)).rationalRootSystem.Component]
 
 /-- The isomorphism of Weyl groups preserves and reflects simple reflections. -/
-theorem affineTitsSystemWeylGroupMulEquiv_mem_range_simple_iff
-    {q : (v.affineTitsSystem hv n).WeylGroup} :
-    v.affineTitsSystemWeylGroupMulEquiv.{u} hv n q ∈
+theorem glAffineTitsSystemWeylGroupMulEquiv_mem_range_simple_iff
+    {q : (v.glAffineTitsSystem hv n).WeylGroup} :
+    v.glAffineTitsSystemWeylGroupMulEquiv.{u} hv n q ∈
         Set.range (diagonalRootBase.{u} n).componentAffineWeylCoxeterSystem.simple ↔
-      q ∈ (v.affineTitsSystem hv n).simple := by
+      q ∈ (v.glAffineTitsSystem hv n).simple := by
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-  rw [mem_range_componentAffineWeylCoxeterSystem_simple_iff, mk_mem_affineTitsSystem_simple_iff,
-    coe_affineTitsSystemWeylGroupMulEquiv_mk]
+  rw [mem_range_componentAffineWeylCoxeterSystem_simple_iff, mk_mem_glAffineTitsSystem_simple_iff,
+    coe_glAffineTitsSystemWeylGroupMulEquiv_mk]
   simp only [Subtype.val_inj, EmbeddingLike.apply_eq_iff_eq, eq_comm]
 
 /-- The isomorphism of Weyl groups preserves the length. -/
 @[simp]
-theorem length_affineTitsSystemWeylGroupMulEquiv (q : (v.affineTitsSystem hv n).WeylGroup) :
+theorem length_glAffineTitsSystemWeylGroupMulEquiv (q : (v.glAffineTitsSystem hv n).WeylGroup) :
     (diagonalRootBase.{u} n).componentAffineWeylCoxeterSystem.length
-        (v.affineTitsSystemWeylGroupMulEquiv.{u} hv n q) =
-      (v.affineTitsSystem hv n).simpleGenerators.wordLength q := by
+        (v.glAffineTitsSystemWeylGroupMulEquiv.{u} hv n q) =
+      (v.glAffineTitsSystem hv n).simpleGenerators.wordLength q := by
   rw [← TitsSystem.coxeterSystem_length]
   refine CoxeterSystem.length_apply_of_mem_range_simple_iff _ _ _ (fun q ↦ ?_) q
-  rw [affineTitsSystemWeylGroupMulEquiv_mem_range_simple_iff]
+  rw [glAffineTitsSystemWeylGroupMulEquiv_mem_range_simple_iff]
   simp
 
 /-- **The length in the affine Tits system** of the class of a monomial matrix is the Iwahori–Weyl
 length of its coordinates. -/
-theorem wordLength_affineTitsSystem_mk (g : (v.affineTitsSystem hv n).subgroupN) :
-    (v.affineTitsSystem hv n).simpleGenerators.wordLength (QuotientGroup.mk g) =
+theorem wordLength_glAffineTitsSystem_mk (g : (v.glAffineTitsSystem hv n).subgroupN) :
+    (v.glAffineTitsSystem hv n).simpleGenerators.wordLength (QuotientGroup.mk g) =
       (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv.{u} _
         (monomialToIwahoriWeyl v
-          ⟨g, v.coe_mem_monomialGL_of_mem_affineTitsSystem_subgroupN hv g⟩)) := by
-  rw [← length_affineTitsSystemWeylGroupMulEquiv.{u},
+          ⟨g, v.coe_mem_monomialGL_of_mem_glAffineTitsSystem_subgroupN hv g⟩)) := by
+  rw [← length_glAffineTitsSystemWeylGroupMulEquiv.{u},
     ← RootPairing.Base.iwahoriWeylLength_inclusion_affineWeylGroup]
-  exact congrArg _ (Subtype.ext (coe_affineTitsSystemWeylGroupMulEquiv_mk v hv g))
+  exact congrArg _ (Subtype.ext (coe_glAffineTitsSystemWeylGroupMulEquiv_mk v hv g))
 
 /-- The length in the affine Tits system of the class of the lift of `w` is the Iwahori–Weyl length
 of `w`. -/
-theorem wordLength_affineTitsSystem_mk_affineTitsSystemLift {u : Kˣ} (hu : v.ord (u : K) = 1)
+theorem wordLength_glAffineTitsSystem_mk_glAffineTitsSystemLift {u : Kˣ} (hu : v.ord (u : K) = 1)
     (w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1)))
     (hw : ∑ i, (w.left i).toAdd = 0) :
-    (v.affineTitsSystem hv n).simpleGenerators.wordLength
-        (QuotientGroup.mk (v.affineTitsSystemLift hv u w hw)) =
+    (v.glAffineTitsSystem hv n).simpleGenerators.wordLength
+        (QuotientGroup.mk (v.glAffineTitsSystemLift hv u w hw)) =
       (diagonalRootBase n).iwahoriWeylLength
         (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ w) := by
-  rw [wordLength_affineTitsSystem_mk.{u}]
-  simp only [coe_affineTitsSystemLift, monomialToIwahoriWeyl_iwahoriWeylLift v u hu]
+  rw [wordLength_glAffineTitsSystem_mk.{u}]
+  simp only [coe_glAffineTitsSystemLift, monomialToIwahoriWeyl_iwahoriWeylLift v u hu]
 
 end Length
-
-/-- The class of the lift of `w` corresponds to the element of the affine Weyl group with
-coordinates `w`. -/
-theorem coe_affineTitsSystemWeylGroupMulEquiv_mk_affineTitsSystemLift {u : Kˣ}
-    (hu : v.ord (u : K) = 1)
-    (w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1)))
-    (hw : ∑ i, (w.left i).toAdd = 0) :
-    (v.affineTitsSystemWeylGroupMulEquiv.{u} hv n
-        (QuotientGroup.mk (v.affineTitsSystemLift hv u w hw))).val =
-      (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ w).val := by
-  rw [coe_affineTitsSystemWeylGroupMulEquiv_mk]
-  simp only [coe_affineTitsSystemLift, monomialToIwahoriWeyl_iwahoriWeylLift v u hu]
 
 /-! ### Elements of length zero -/
 
@@ -584,29 +574,29 @@ variable (n)
 
 /-- Conjugation by a monomial matrix of any determinant preserves the `N` subgroup of the affine
 Tits system. -/
-theorem map_conjNormal_affineTitsSystem_subgroupN (g : monomialGL K (n + 1)) :
-    (v.affineTitsSystem hv n).subgroupN.map
+theorem map_conjNormal_glAffineTitsSystem_subgroupN (g : monomialGL K (n + 1)) :
+    (v.glAffineTitsSystem hv n).subgroupN.map
         ((MulAut.conjNormal (g : GL (Fin (n + 1)) K) : G₁[v, n + 1] ≃* G₁[v, n + 1]) :
           G₁[v, n + 1] →* G₁[v, n + 1]) =
-      (v.affineTitsSystem hv n).subgroupN := by
-  rw [affineTitsSystem_subgroupN]
+      (v.glAffineTitsSystem hv n).subgroupN := by
+  rw [glAffineTitsSystem_subgroupN]
   exact Subgroup.map_conjNormal_subgroupOf (Subgroup.le_normalizer g.property)
 
 variable {n}
 
 /-- **Elements of length zero act on the affine Tits system.** Conjugation by a monomial matrix
 whose coordinates have length zero in the Iwahori–Weyl group preserves the `B` subgroup. It
-preserves the `N` subgroup as well (`Valuation.map_conjNormal_affineTitsSystem_subgroupN`), so it
+preserves the `N` subgroup as well (`Valuation.map_conjNormal_glAffineTitsSystem_subgroupN`), so it
 permutes the simple reflections. -/
-theorem map_conjNormal_affineTitsSystem_subgroupB
+theorem map_conjNormal_glAffineTitsSystem_subgroupB
     [DecidableEq (diagonalRootDatum.{u} (n + 1)).rationalRootSystem.Component]
     {g : monomialGL K (n + 1)} (hg : (diagonalRootBase n).iwahoriWeylLength
       (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (monomialToIwahoriWeyl v g)) = 0) :
-    (v.affineTitsSystem hv n).subgroupB.map
+    (v.glAffineTitsSystem hv n).subgroupB.map
         ((MulAut.conjNormal (g : GL (Fin (n + 1)) K) : G₁[v, n + 1] ≃* G₁[v, n + 1]) :
           G₁[v, n + 1] →* G₁[v, n + 1]) =
-      (v.affineTitsSystem hv n).subgroupB := by
-  rw [affineTitsSystem_subgroupB]
+      (v.glAffineTitsSystem hv n).subgroupB := by
+  rw [glAffineTitsSystem_subgroupB]
   exact Subgroup.map_conjNormal_subgroupOf
     (v.mem_normalizer_map_iwahori_of_iwahoriWeylLength_eq_zero hg)
 
