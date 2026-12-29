@@ -16,13 +16,14 @@ import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 For `f : α → EReal`, `MeasureTheory.erealIntegral μ f` is the difference `∫⁻ f⁺ - ∫⁻ f⁻`, computed
 in `EReal`. This file completes its order properties for almost everywhere measurable functions: two
 such functions `f ≤ g` with the same finite integral agree almost everywhere, the integral is
-strictly monotone, and Fatou's lemma holds for the limit superior of a sequence with a common upper
-bound and for the limit inferior of a sequence with a common lower bound.
+strictly monotone, and Fatou's lemma holds along countably generated filters, for the limit superior
+of a family with a common upper bound and for the limit inferior of a family with a common lower
+bound.
 
 The bound `g` in Fatou's lemma need not be integrable: for the limit superior only its positive
 part must have finite lower integral, and for the limit inferior only its negative part. The
-functions of the sequence may have integral `⊥`, respectively `⊤`. Measurability is assumed of the
-functions that are compared and of the terms of the sequence, but not of the bound `g`.
+functions of the family may have integral `⊥`, respectively `⊤`. Measurability is assumed of the
+functions that are compared and of the members of the family, but not of the bound `g`.
 
 ## Main statements
 
@@ -33,8 +34,8 @@ functions that are compared and of the terms of the sequence, but not of the bou
   `MeasureTheory.erealIntegral_strict_mono`: strict monotonicity, for almost everywhere measurable
   functions.
 * `MeasureTheory.limsup_erealIntegral_le`, `MeasureTheory.erealIntegral_liminf_le`: Fatou's lemma
-  for the limit superior and the limit inferior of a sequence of almost everywhere measurable
-  functions.
+  for the limit superior and the limit inferior, along a countably generated filter, of almost
+  everywhere measurable functions.
 
 ## Provenance
 
@@ -106,26 +107,29 @@ theorem erealIntegral_strict_mono (hμ : μ ≠ 0) (hf : AEMeasurable f μ) (hg 
 
 /-! ### Fatou's lemma -/
 
-/-- **Fatou's lemma** for the limit superior of extended-real functions. If the functions `f n` are
-almost everywhere measurable and bounded above by one function whose positive part has finite lower
-integral, then the limit superior of their integrals is at most the integral of their limit
-superior. -/
-theorem limsup_erealIntegral_le {f : ℕ → α → EReal} (hf : ∀ n, AEMeasurable (f n) μ)
-    (hfg : ∀ n, f n ≤ᵐ[μ] g) (hg : ∫⁻ x, (g x).toENNReal ∂μ ≠ ∞) :
-    limsup (fun n ↦ erealIntegral μ (f n)) atTop ≤
-      erealIntegral μ (fun x ↦ limsup (fun n ↦ f n x) atTop) := by
-  have hpos := TauCeti.limsup_lintegral_toENNReal_le hf hfg hg
-  have hneg := TauCeti.lintegral_toENNReal_liminf_le (u := atTop) fun n ↦ (hf n).neg
-  have hlim (x : α) : liminf (fun n ↦ -f n x) atTop = -limsup (fun n ↦ f n x) atTop :=
+/-- **Fatou's lemma** for the limit superior of extended-real functions along a countably generated
+filter. If the functions `f i` are almost everywhere measurable and bounded above by one function
+whose positive part has finite lower integral, then the limit superior of their integrals is at most
+the integral of their limit superior. -/
+theorem limsup_erealIntegral_le {ι : Type*} {u : Filter ι} [u.IsCountablyGenerated]
+    {f : ι → α → EReal} (hf : ∀ i, AEMeasurable (f i) μ) (hfg : ∀ i, f i ≤ᵐ[μ] g)
+    (hg : ∫⁻ x, (g x).toENNReal ∂μ ≠ ∞) :
+    limsup (fun i ↦ erealIntegral μ (f i)) u ≤
+      erealIntegral μ (fun x ↦ limsup (fun i ↦ f i x) u) := by
+  rcases u.eq_or_neBot with rfl | _
+  · simp
+  have hpos := TauCeti.limsup_lintegral_toENNReal_le (u := u) hf hfg hg
+  have hneg := TauCeti.lintegral_toENNReal_liminf_le (u := u) fun i ↦ (hf i).neg
+  have hlim (x : α) : liminf (fun i ↦ -f i x) u = -limsup (fun i ↦ f i x) u :=
     EReal.liminf_neg
   simp only [Pi.neg_apply, hlim] at hneg
-  have hbdd : limsup (fun n ↦ ∫⁻ x, (f n x).toENNReal ∂μ) atTop ≠ ∞ :=
-    ne_top_of_le_ne_top hg (limsup_le_of_le (h := .of_forall fun n ↦
-      lintegral_mono_ae ((hfg n).mono fun _ hx ↦ EReal.toENNReal_le_toENNReal hx)))
+  have hbdd : limsup (fun i ↦ ∫⁻ x, (f i x).toENNReal ∂μ) u ≠ ∞ :=
+    ne_top_of_le_ne_top hg (limsup_le_of_le (h := .of_forall fun i ↦
+      lintegral_mono_ae ((hfg i).mono fun _ hx ↦ EReal.toENNReal_le_toENNReal hx)))
   have hcoe := EReal.coe_ennreal_strictMono.monotone.map_limsup_of_continuousAt
-    (fun n ↦ ∫⁻ x, (f n x).toENNReal ∂μ) (F := atTop) continuous_coe_ennreal_ereal.continuousAt
+    (fun i ↦ ∫⁻ x, (f i x).toENNReal ∂μ) (F := u) continuous_coe_ennreal_ereal.continuousAt
   have hcoe' := EReal.coe_ennreal_strictMono.monotone.map_liminf_of_continuousAt
-    (fun n ↦ ∫⁻ x, (-f n x).toENNReal ∂μ) (F := atTop) continuous_coe_ennreal_ereal.continuousAt
+    (fun i ↦ ∫⁻ x, (-f i x).toENNReal ∂μ) (F := u) continuous_coe_ennreal_ereal.continuousAt
   simp only [erealIntegral_def, sub_eq_add_neg]
   refine (EReal.limsup_add_le (.inl ?_) (.inl ?_)).trans (add_le_add ?_ ?_)
   · exact hcoe ▸ EReal.coe_ennreal_ne_bot _
@@ -134,26 +138,29 @@ theorem limsup_erealIntegral_le {f : ℕ → α → EReal} (hf : ∀ n, AEMeasur
   · exact EReal.limsup_neg.trans_le
       (EReal.neg_le_neg_iff.2 (hcoe' ▸ EReal.coe_ennreal_le_coe_ennreal_iff.2 hneg))
 
-/-- **Fatou's lemma** for the limit inferior of extended-real functions. If the functions `f n` are
-almost everywhere measurable and bounded below by one function whose negative part has finite lower
-integral, then the integral of their limit inferior is at most the limit inferior of their
-integrals. -/
-theorem erealIntegral_liminf_le {f : ℕ → α → EReal} (hf : ∀ n, AEMeasurable (f n) μ)
-    (hgf : ∀ n, g ≤ᵐ[μ] f n) (hg : ∫⁻ x, (-g x).toENNReal ∂μ ≠ ∞) :
-    erealIntegral μ (fun x ↦ liminf (fun n ↦ f n x) atTop) ≤
-      liminf (fun n ↦ erealIntegral μ (f n)) atTop := by
-  have hneg_le {u : α → EReal} (hu : g ≤ᵐ[μ] u) : erealIntegral μ (-u) = -erealIntegral μ u :=
+/-- **Fatou's lemma** for the limit inferior of extended-real functions along a countably generated
+filter. If the functions `f i` are almost everywhere measurable and bounded below by one function
+whose negative part has finite lower integral, then the integral of their limit inferior is at most
+the limit inferior of their integrals. -/
+theorem erealIntegral_liminf_le {ι : Type*} {u : Filter ι} [u.IsCountablyGenerated]
+    {f : ι → α → EReal} (hf : ∀ i, AEMeasurable (f i) μ) (hgf : ∀ i, g ≤ᵐ[μ] f i)
+    (hg : ∫⁻ x, (-g x).toENNReal ∂μ ≠ ∞) :
+    erealIntegral μ (fun x ↦ liminf (fun i ↦ f i x) u) ≤
+      liminf (fun i ↦ erealIntegral μ (f i)) u := by
+  -- For an uncountable index type the limit inferior need not be bounded below by `g` almost
+  -- everywhere, but if its integral is `⊥` there is nothing to prove.
+  by_cases hbot : erealIntegral μ (fun x ↦ liminf (fun i ↦ f i x) u) = ⊥
+  · exact hbot ▸ bot_le
+  have hneg (i : ι) : erealIntegral μ (-f i) = -erealIntegral μ (f i) :=
     erealIntegral_neg (ne_bot_of_le_ne_bot (erealIntegral_eq_bot_iff.not.2 hg)
-      (erealIntegral_mono_ae hu))
-  -- Apply the lemma for the limit superior to `-f n`, which is bounded above by `-g`.
-  have h := limsup_erealIntegral_le (f := fun n ↦ -f n) (g := -g) (fun n ↦ (hf n).neg)
-    (fun n ↦ (hgf n).mono fun _ hx ↦ EReal.neg_le_neg_iff.2 hx) hg
-  have hlim : (fun x ↦ limsup (fun n ↦ (-f n) x) atTop) = -fun x ↦ liminf (fun n ↦ f n x) atTop :=
+      (erealIntegral_mono_ae (hgf i)))
+  -- Apply the lemma for the limit superior to `-f i`, which is bounded above by `-g`.
+  have h := limsup_erealIntegral_le (u := u) (f := fun i ↦ -f i) (g := -g) (fun i ↦ (hf i).neg)
+    (fun i ↦ (hgf i).mono fun _ hx ↦ EReal.neg_le_neg_iff.2 hx) hg
+  have hlim : (fun x ↦ limsup (fun i ↦ (-f i) x) u) = -fun x ↦ liminf (fun i ↦ f i x) u :=
     funext fun _ ↦ EReal.limsup_neg
-  have hle : g ≤ᵐ[μ] fun x ↦ liminf (fun n ↦ f n x) atTop :=
-    (ae_all_iff.2 hgf).mono fun _ hx ↦ le_liminf_of_le (h := .of_forall hx)
-  simp only [hneg_le (hgf _)] at h
-  rw [hlim, hneg_le hle] at h
+  simp only [hneg] at h
+  rw [hlim, erealIntegral_neg hbot] at h
   exact EReal.neg_le_neg_iff.1 (EReal.limsup_neg.symm.trans_le h)
 
 end MeasureTheory

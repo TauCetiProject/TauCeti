@@ -28,7 +28,8 @@ integral against `∞ • μ` is `⊤ - ⊤ = ⊥`.
 * `MeasureTheory.erealIntegral_add_compl₀`, `MeasureTheory.erealIntegral_add_compl`: the integral
   is the sum of the integrals over a null-measurable, respectively measurable, set and over its
   complement.
-* `MeasureTheory.erealIntegral_smul_measure`: homogeneity in the measure.
+* `MeasureTheory.erealIntegral_smul_measure`, `MeasureTheory.erealIntegral_smul_nnreal_measure`:
+  homogeneity in the measure, for finite scalars in `ℝ≥0∞` and for scalars in `ℝ≥0`.
 * `MeasureTheory.erealIntegral_map`: the change of variables formula.
 * `MeasureTheory.erealIntegral_dirac₀`, `MeasureTheory.erealIntegral_dirac'`,
   `MeasureTheory.erealIntegral_dirac`: the integral against a Dirac measure, for almost everywhere
@@ -46,7 +47,7 @@ declarations `eintegral_add_measure`, `eintegral_add_compl`, `eintegral_smul_mea
 
 public section
 
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasureTheory
 
@@ -88,11 +89,19 @@ theorem erealIntegral_add_compl {s : Set α} (hs : MeasurableSet s) (f : α → 
 /-- The integral of an extended-real function against a finite multiple of a measure. For `c = ∞`
 the equality can fail: if the positive and negative parts of `f` have lower integrals `2` and `1`,
 the left side is `⊥` and the right side is `⊤`. -/
+@[simp]
 theorem erealIntegral_smul_measure {c : ℝ≥0∞} (hc : c ≠ ∞) (μ : Measure α) (f : α → EReal) :
     erealIntegral (c • μ) f = c * erealIntegral μ f := by
   simp only [erealIntegral_def, lintegral_smul_measure, smul_eq_mul, EReal.coe_ennreal_mul]
   exact (EReal.mul_sub_of_nonneg_of_ne_top (EReal.coe_ennreal_nonneg c)
     (EReal.coe_ennreal_eq_top_iff.not.2 hc)).symm
+
+/-- The integral of an extended-real function against a multiple of a measure by a nonnegative real
+number. -/
+@[simp]
+theorem erealIntegral_smul_nnreal_measure (c : ℝ≥0) (μ : Measure α) (f : α → EReal) :
+    erealIntegral (c • μ) f = (c : ℝ≥0∞) * erealIntegral μ f :=
+  erealIntegral_smul_measure ENNReal.coe_ne_top μ f
 
 /-- **Change of variables.** The integral of an extended-real function against the image of a
 measure. See `MeasurableEmbedding.erealIntegral_map` for a version without measurability of the

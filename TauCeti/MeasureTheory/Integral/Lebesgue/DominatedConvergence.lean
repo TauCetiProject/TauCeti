@@ -14,14 +14,14 @@ import Mathlib.Topology.Instances.EReal.Lemmas
 /-!
 # Consequences of dominated convergence for Lebesgue integrals
 
-This file records a squeeze principle: if `f n ≤ g n + h n` and the integrals of `g n` and
-`h n` tend to `0`, so does the integral of `f n`; and the reverse Fatou lemma for almost everywhere
-measurable functions. The latter and Fatou's lemma are also stated for the positive parts of
-extended-real functions. The reverse Fatou lemma has a form for integrals over sets: the integrals
-of a function of finite integral over measurable sets `s n` have limit superior at most its integral
-over `limsup s n`, the set of points lying in infinitely many `s n`. Another form of the reverse
-Fatou lemma bounds the integrals of products `w j * d j ^ m`, for a convergent weight `w j` and
-factors `d j` which are eventually below every number above `ρ`.
+This file records a squeeze principle: if `f n ≤ g n + h n` and the integrals of `g n` and `h n`
+tend to `0`, so does the integral of `f n`; and the reverse Fatou lemma for almost everywhere
+measurable functions and countably generated filters. The latter and Fatou's lemma are also stated
+for the positive parts of extended-real functions. The reverse Fatou lemma has a form for integrals
+over sets: the integrals of a function of finite integral over measurable sets `s n` have limit
+superior at most its integral over `limsup s n`, the set of points lying in infinitely many `s n`.
+Another form of the reverse Fatou lemma bounds the integrals of products `w j * d j ^ m`, for a
+convergent weight `w j` and factors `d j` which are eventually below every number above `ρ`.
 
 Bounded scalar coefficients, or bounded continuous linear maps composed on the left, converging
 almost everywhere preserve `L¹` convergence of vector-valued sequences. This lets products pass
@@ -51,7 +51,7 @@ Postcomposition with a Lipschitz map preserves `L¹` convergence as well.
 * `LipschitzWith.tendsto_lintegral_enorm_comp_sub`: postcomposition with a Lipschitz map
   preserves `L¹` convergence.
 * `TauCeti.limsup_lintegral_le'`: the reverse Fatou lemma for almost everywhere measurable
-  functions.
+  functions and a countably generated filter.
 * `TauCeti.limsup_lintegral_toENNReal_le`, `TauCeti.lintegral_toENNReal_liminf_le`: the reverse
   Fatou lemma and Fatou's lemma for the positive parts of extended-real functions.
 * `TauCeti.limsup_setLIntegral_le`: `limsup ∫⁻_{s n} f ≤ ∫⁻_{limsup s n} f` when the `s n` lie
@@ -238,10 +238,10 @@ theorem _root_.LipschitzWith.tendsto_lintegral_enorm_comp_sub {ι X Y : Type*}
   exact lintegral_mono fun x => by
     simpa only [eDist_eq_eNorm_sub] using hg.edist_le_mul (f i x) (f₀ x)
 
-/-- **The reverse Fatou lemma** for a sequence of almost everywhere measurable functions dominated
-by a function of finite integral. Mathlib's `limsup_lintegral_le` assumes measurability. -/
-theorem limsup_lintegral_le' {f : ℕ → α → ℝ≥0∞} (g : α → ℝ≥0∞) (hf : ∀ n, AEMeasurable (f n) μ)
-    (h_bound : ∀ n, f n ≤ᵐ[μ] g) (h_fin : ∫⁻ x, g x ∂μ ≠ ∞) :
+/-- The reverse Fatou lemma for a sequence of almost everywhere measurable functions, from which
+`limsup_lintegral_le'` deduces the case of a countably generated filter. -/
+private theorem limsup_lintegral_nat_le' {f : ℕ → α → ℝ≥0∞} (g : α → ℝ≥0∞)
+    (hf : ∀ n, AEMeasurable (f n) μ) (h_bound : ∀ n, f n ≤ᵐ[μ] g) (h_fin : ∫⁻ x, g x ∂μ ≠ ∞) :
     limsup (fun n ↦ ∫⁻ x, f n x ∂μ) atTop ≤ ∫⁻ x, limsup (fun n ↦ f n x) atTop ∂μ := by
   have hmk : ∀ᵐ x ∂μ, ∀ n, f n x = (hf n).mk _ x := ae_all_iff.2 fun n ↦ (hf n).ae_eq_mk
   calc limsup (fun n ↦ ∫⁻ x, f n x ∂μ) atTop
@@ -253,17 +253,37 @@ theorem limsup_lintegral_le' {f : ℕ → α → ℝ≥0∞} (g : α → ℝ≥0
     _ = ∫⁻ x, limsup (fun n ↦ f n x) atTop ∂μ :=
       lintegral_congr_ae (hmk.mono fun x hx ↦ by simp only [hx])
 
+/-- **The reverse Fatou lemma** for almost everywhere measurable functions dominated by a function
+of finite integral, along a countably generated filter. Mathlib's `limsup_lintegral_le` is for
+sequences of measurable functions. -/
+theorem limsup_lintegral_le' {ι : Type*} {u : Filter ι} [u.IsCountablyGenerated]
+    {f : ι → α → ℝ≥0∞} (g : α → ℝ≥0∞) (hf : ∀ i, AEMeasurable (f i) μ)
+    (h_bound : ∀ i, f i ≤ᵐ[μ] g) (h_fin : ∫⁻ x, g x ∂μ ≠ ∞) :
+    limsup (fun i ↦ ∫⁻ x, f i x ∂μ) u ≤ ∫⁻ x, limsup (fun i ↦ f i x) u ∂μ := by
+  rcases u.eq_or_neBot with rfl | _
+  · simp
+  -- Choose a sequence along which the integrals converge to their limit superior.
+  obtain ⟨v, hv, hvu⟩ := exists_seq_tendsto_limsup (f := u) (u := fun i ↦ ∫⁻ x, f i x ∂μ)
+  calc limsup (fun i ↦ ∫⁻ x, f i x ∂μ) u
+    _ = limsup (fun n ↦ ∫⁻ x, f (v n) x ∂μ) atTop := hv.limsup_eq.symm
+    _ ≤ ∫⁻ x, limsup (fun n ↦ f (v n) x) atTop ∂μ :=
+      limsup_lintegral_nat_le' g (fun n ↦ hf (v n)) (fun n ↦ h_bound (v n)) h_fin
+    _ ≤ ∫⁻ x, limsup (fun i ↦ f i x) u ∂μ :=
+      lintegral_mono fun x ↦ hvu.limsup_comp_le_limsup (u := fun i ↦ f i x)
+
 /-- **The reverse Fatou lemma for positive parts.** If the almost everywhere measurable functions
-`f n : α → EReal` are bounded above by one function whose positive part has finite integral, then
-the limit superior of the integrals of their positive parts is at most the integral of the positive
-part of their limit superior. -/
-theorem limsup_lintegral_toENNReal_le {f : ℕ → α → EReal} {g : α → EReal}
-    (hf : ∀ n, AEMeasurable (f n) μ) (hfg : ∀ n, f n ≤ᵐ[μ] g)
-    (hg : ∫⁻ x, (g x).toENNReal ∂μ ≠ ∞) :
-    limsup (fun n ↦ ∫⁻ x, (f n x).toENNReal ∂μ) atTop ≤
-      ∫⁻ x, (limsup (fun n ↦ f n x) atTop).toENNReal ∂μ := by
-  refine (limsup_lintegral_le' (fun x ↦ (g x).toENNReal) (fun n ↦ (hf n).ereal_toENNReal)
-    (fun n ↦ (hfg n).mono fun _ hx ↦ EReal.toENNReal_le_toENNReal hx) hg).trans_eq
+`f i : α → EReal` are bounded above by one function whose positive part has finite integral, then,
+along a countably generated filter, the limit superior of the integrals of their positive parts is
+at most the integral of the positive part of their limit superior. -/
+theorem limsup_lintegral_toENNReal_le {ι : Type*} {u : Filter ι} [u.IsCountablyGenerated]
+    {f : ι → α → EReal} {g : α → EReal} (hf : ∀ i, AEMeasurable (f i) μ)
+    (hfg : ∀ i, f i ≤ᵐ[μ] g) (hg : ∫⁻ x, (g x).toENNReal ∂μ ≠ ∞) :
+    limsup (fun i ↦ ∫⁻ x, (f i x).toENNReal ∂μ) u ≤
+      ∫⁻ x, (limsup (fun i ↦ f i x) u).toENNReal ∂μ := by
+  rcases u.eq_or_neBot with rfl | _
+  · simp
+  refine (limsup_lintegral_le' (fun x ↦ (g x).toENNReal) (fun i ↦ (hf i).ereal_toENNReal)
+    (fun i ↦ (hfg i).mono fun _ hx ↦ EReal.toENNReal_le_toENNReal hx) hg).trans_eq
     (lintegral_congr fun x ↦ ?_)
   exact (Monotone.map_limsup_of_continuousAt (fun _ _ h ↦ EReal.toENNReal_le_toENNReal h) _
     EReal.continuous_toENNReal.continuousAt).symm
