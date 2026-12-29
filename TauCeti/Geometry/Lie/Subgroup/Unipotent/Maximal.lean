@@ -53,7 +53,7 @@ theorem exists_maximalUnipotent {A : Type*} [NormedRing A] [NormedAlgebra ℝ A]
     (hρ : IsClosedEmbedding ρ) (hUL : U ≤ L)
     (hU : IsClosed (U : Set G)) (hn : ∀ u ∈ U, IsNilpotent ((ρ u).val - 1)) :
     ∃ V : Subgroup G, U ≤ V ∧ V.MaximalUnipotent ρ L := by
-  exact hρ.exists_maximal_subgroup_of_isClosed_connected
+  exact hρ.exists_le_maximal_of_isClosed_connected
     (fun W ↦ W.IsClosedConnectedUnipotent ρ L) (H := U) ⟨hUL, hU, inferInstance, hn⟩
     fun _ hw ↦ ⟨hw.closed, hw.connected⟩
 

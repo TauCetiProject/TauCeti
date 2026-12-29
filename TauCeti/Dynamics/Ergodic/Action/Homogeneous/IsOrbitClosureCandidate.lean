@@ -12,7 +12,7 @@ import TauCeti.GroupTheory.GroupAction.FixedPoints
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 
 /-!
-# Maximal normalized subgroups in an orbit closure
+# Maximal subgroups that are candidates for the orbit closure
 
 Suppose the singleton `{x}` is closed and measurable. At each point `y` in the closure of
 the orbit `U • x`, consider closed connected subgroups `J` that `U` normalizes. We require
@@ -28,7 +28,7 @@ for their values then identify the entire closure as a closed orbit of finite vo
 * Dave Witte Morris, *Introduction to Arithmetic Groups* (2015, version 6),
   Theorem 20.1.3 and Remarks 20.1.4–20.1.5, pp. 406–407, for the orbit closure problem.
 * The maximality argument uses
-  `Topology.IsClosedEmbedding.exists_maximal_subgroup_of_isClosed_connected`.
+  `Topology.IsClosedEmbedding.exists_le_maximal_of_isClosed_connected`.
 -/
 
 public section
@@ -39,9 +39,9 @@ variable {G X : Type*} [Group G] [TopologicalSpace G] [TopologicalSpace X]
   [MeasurableSpace X] [MulAction G X] {U : Subgroup G} {x y : X}
 
 /-- A subgroup normalized by `U` with conditions on its orbits through `x` and `y`. -/
-structure Subgroup.NormalizedOrbit (U : Subgroup G) (x y : X) (J : Subgroup G) : Prop where
+structure Subgroup.IsOrbitClosureCandidate (U : Subgroup G) (x y : X) (J : Subgroup G) : Prop where
   /-- The closed connected subgroup has a closed orbit of finite volume through `x`. -/
-  finiteVolume : J.HasClosedFiniteVolumeOrbitOfConnectedSubgroup x
+  finiteVolume : J.IsClosedConnectedWithClosedFiniteVolumeOrbit x
   /-- The acting subgroup normalizes `J`. -/
   normalized : U ≤ Subgroup.normalizer (J : Set G)
   /-- The orbit through `y` lies in the closure of the original orbit. -/
@@ -49,10 +49,10 @@ structure Subgroup.NormalizedOrbit (U : Subgroup G) (x y : X) (J : Subgroup G) :
 
 /-- Suppose the trivial subgroup is closed and the singleton `{x}` is closed and
 measurable. Then the trivial subgroup is a candidate at every point of the orbit closure. -/
-theorem IsClosed.normalizedOrbit_bot (hbot : IsClosed ((⊥ : Subgroup G) : Set G))
+theorem IsClosed.isOrbitClosureCandidate_bot (hbot : IsClosed ((⊥ : Subgroup G) : Set G))
     (hx : IsClosed ({x} : Set X)) (hm : MeasurableSet ({x} : Set X))
     (hy : y ∈ closure (orbit U x)) :
-    U.NormalizedOrbit x y ⊥ := by
+    U.IsOrbitClosureCandidate x y ⊥ := by
   refine ⟨⟨hbot, inferInstance, by rwa [orbit_bot], Measure.dirac x, inferInstance, ?_, ?_⟩,
     ?_, by simpa only [orbit_bot, Set.singleton_subset_iff] using hy⟩
   · rw [orbit_bot, Measure.dirac_apply' _ hm.compl]
@@ -74,23 +74,24 @@ variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [FiniteDimensional ℝ
 
 /-- Suppose `ρ` embeds the ambient group as a closed subgroup of the units of a
 finite-dimensional real normed algebra. If `{x}` is closed and measurable, each point
-of the orbit closure admits a subgroup maximal for `U.NormalizedOrbit x y`. -/
-theorem Topology.IsClosedEmbedding.exists_maximal_normalizedOrbit
+of the orbit closure admits a subgroup maximal for `U.IsOrbitClosureCandidate x y`. -/
+theorem Topology.IsClosedEmbedding.exists_maximal_isOrbitClosureCandidate
     (hρ : IsClosedEmbedding ρ) (hx : IsClosed ({x} : Set X))
     (hm : MeasurableSet ({x} : Set X)) (hy : y ∈ closure (orbit U x)) :
-    ∃ J, Maximal (U.NormalizedOrbit x y) J := by
+    ∃ J, Maximal (U.IsOrbitClosureCandidate x y) J := by
   have := hρ.isEmbedding.t1Space
   have hbot : IsClosed ((⊥ : Subgroup G) : Set G) := by
     rw [Subgroup.coe_bot]
     exact isClosed_singleton
-  obtain ⟨J, _, hJ⟩ := hρ.exists_maximal_subgroup_of_isClosed_connected (U.NormalizedOrbit x y)
-    (hbot.normalizedOrbit_bot hx hm hy) fun _ h ↦ ⟨h.finiteVolume.closed, h.finiteVolume.connected⟩
+  obtain ⟨J, _, hJ⟩ := hρ.exists_le_maximal_of_isClosed_connected (U.IsOrbitClosureCandidate x y)
+    (hbot.isOrbitClosureCandidate_bot hx hm hy) fun _ h ↦
+      ⟨h.finiteVolume.closed, h.finiteVolume.connected⟩
   exact ⟨J, hJ⟩
 
 /-- Suppose `ρ` embeds the ambient group as a closed subgroup of the units of a
 finite-dimensional real normed algebra. Let `{x}` be closed and measurable, and suppose
 the orbit closure has positive measure.
-Suppose that each generating flow value lies in every maximal normalized candidate
+Suppose that each generating flow value lies in every maximal candidate
 at almost every point. The exceptional set may depend on the flow and time.
 Then the orbit closure is a closed homogeneous orbit of finite volume. -/
 theorem Subgroup.GeneratedByFlows.hasHomogeneousOrbitClosure_of_forall_ae_mem
@@ -98,19 +99,19 @@ theorem Subgroup.GeneratedByFlows.hasHomogeneousOrbitClosure_of_forall_ae_mem
     (hx : IsClosed ({x} : Set X)) (hm : MeasurableSet ({x} : Set X))
     {μ : Measure X} (hc : ∃ᵐ y ∂μ, y ∈ _root_.closure (orbit U x))
     (h : ∀ u : ℝ → G, Continuous u → u 0 = 1 → (∀ s t, u (s + t) = u s * u t) →
-      (∀ t, u t ∈ U ∧ P (u t)) → ∀ t, ∀ᵐ y ∂μ, ∀ J, Maximal (U.NormalizedOrbit x y) J →
+      (∀ t, u t ∈ U ∧ P (u t)) → ∀ t, ∀ᵐ y ∂μ, ∀ J, Maximal (U.IsOrbitClosureCandidate x y) J →
         u t ∈ J) :
     HasHomogeneousOrbitClosure U x := by
   have : ProperSpace R := FiniteDimensional.proper_real R
   have : SecondCountableTopology Rˣ := Units.isOpenEmbedding_val.isEmbedding.secondCountableTopology
   have := hρ.isEmbedding.secondCountableTopology
-  let C := fun y J ↦ Maximal (U.NormalizedOrbit x y) J
+  let C := fun y J ↦ Maximal (U.IsOrbitClosureCandidate x y) J
   have candidates : ∃ᵐ y ∂μ, ∃ J, C y J ∧ IsClosed (J : Set G) ∧
       IsClosed (orbit J x) ∧ orbit J y ⊆ _root_.closure (orbit U x) := by
     refine hc.mono fun y hy ↦ ?_
-    obtain ⟨J, hJ⟩ := hρ.exists_maximal_normalizedOrbit hx hm hy
+    obtain ⟨J, hJ⟩ := hρ.exists_maximal_isOrbitClosureCandidate hx hm hy
     exact ⟨J, hJ, hJ.1.finiteVolume.closed,
       hJ.1.finiteVolume.hasClosedFiniteVolumeOrbit.isClosed_orbit, hJ.1.subset⟩
-  obtain ⟨_, J, hJ, hUJ, hclosed, he⟩ := hU.exists_closure_orbit_eq_orbit x candidates h
-  exact hasHomogeneousOrbitClosure_iff.mpr ⟨J, hUJ, hclosed, hJ.1.finiteVolume.connected, he,
-    hJ.1.finiteVolume.hasClosedFiniteVolumeOrbit.exists_isProbabilityMeasure⟩
+  obtain ⟨_, J, hJ, hUJ, -, he⟩ := hU.exists_closure_orbit_eq_orbit x candidates h
+  exact hasHomogeneousOrbitClosure_iff_exists_connectedSubgroup.mpr
+    ⟨J, hUJ, he, hJ.1.finiteVolume⟩

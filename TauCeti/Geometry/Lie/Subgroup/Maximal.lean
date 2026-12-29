@@ -24,7 +24,7 @@ open Topology
 /-- Suppose `ρ` embeds `G` as a closed subgroup of the units of a finite-dimensional
 real normed algebra. In any family `P` of closed connected subgroups, each member `H`
 lies in a member that is maximal in `P` for subgroup inclusion. -/
-theorem Topology.IsClosedEmbedding.exists_maximal_subgroup_of_isClosed_connected
+theorem Topology.IsClosedEmbedding.exists_le_maximal_of_isClosed_connected
     {G A : Type*} [Group G] [TopologicalSpace G] [NormedRing A] [NormedAlgebra ℝ A]
     [FiniteDimensional ℝ A] {ρ : G →* Aˣ} (hρ : IsClosedEmbedding ρ) (P : Subgroup G → Prop)
     {H : Subgroup G} (hH : P H) (hP : ∀ K, P K → IsClosed (K : Set G) ∧ ConnectedSpace K) :

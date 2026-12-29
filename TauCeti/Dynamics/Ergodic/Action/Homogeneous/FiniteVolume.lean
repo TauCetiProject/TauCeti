@@ -24,7 +24,7 @@ use these orbits. `Subgroup.HasClosedFiniteVolumeOrbit.map_conj` changes the bas
 point and conjugates the acting subgroup. This lets us compare orbits through
 a common point.
 
-`Subgroup.HasClosedFiniteVolumeOrbitOfConnectedSubgroup` also requires that the subgroup
+`Subgroup.IsClosedConnectedWithClosedFiniteVolumeOrbit` also requires that the subgroup
 be closed and connected. This condition permits comparisons of subgroups by their Lie algebras.
 It is preserved when we translate the point and conjugate the subgroup.
 
@@ -78,7 +78,7 @@ theorem HasClosedFiniteVolumeOrbit.map_conj [ContinuousConstSMul G X] [Measurabl
 variable [TopologicalSpace G]
 
 /-- A closed connected subgroup whose orbit through `x` is closed and has finite volume. -/
-structure HasClosedFiniteVolumeOrbitOfConnectedSubgroup (H : Subgroup G) (x : X) : Prop where
+structure IsClosedConnectedWithClosedFiniteVolumeOrbit (H : Subgroup G) (x : X) : Prop where
   /-- The subgroup is closed in the ambient group. -/
   closed : IsClosed (H : Set G)
   /-- The subgroup is connected in the induced topology. -/
@@ -87,10 +87,10 @@ structure HasClosedFiniteVolumeOrbitOfConnectedSubgroup (H : Subgroup G) (x : X)
   hasClosedFiniteVolumeOrbit : HasClosedFiniteVolumeOrbit H x
 
 /-- Translation of the point and conjugation of the subgroup preserve all three conditions. -/
-theorem HasClosedFiniteVolumeOrbitOfConnectedSubgroup.map_conj
+theorem IsClosedConnectedWithClosedFiniteVolumeOrbit.map_conj
     [SeparatelyContinuousMul G] [ContinuousConstSMul G X] [MeasurableConstSMul G X]
-    (hv : HasClosedFiniteVolumeOrbitOfConnectedSubgroup H x) (g : G) :
-    HasClosedFiniteVolumeOrbitOfConnectedSubgroup (H.map (MulAut.conj g).toMonoidHom) (g • x) := by
+    (hv : IsClosedConnectedWithClosedFiniteVolumeOrbit H x) (g : G) :
+    IsClosedConnectedWithClosedFiniteVolumeOrbit (H.map (MulAut.conj g).toMonoidHom) (g • x) := by
   refine ⟨isClosed_map_conj hv.closed g, ?_, hv.hasClosedFiniteVolumeOrbit.map_conj g⟩
   have hc : IsConnected (H : Set G) := isConnected_iff_connectedSpace.mpr hv.connected
   exact isConnected_iff_connectedSpace.mp
