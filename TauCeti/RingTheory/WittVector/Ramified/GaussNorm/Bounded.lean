@@ -46,7 +46,8 @@ localization depends neither on `A⁺` nor on `ϖ`.
 * `TauCeti.RamifiedWittVector.isPowMul_boundedSeminormIcc`: the maximum of two Gauss norms is
   power-multiplicative on bounded vectors.
 * `TauCeti.RamifiedWittVector.exists_add_eq_forall_gaussNorm_le`: every bounded vector is the sum of
-  one that is no larger at smaller exponents and one that is no larger at larger exponents.
+  one that is controlled at smaller exponents and one that is controlled at larger exponents, for
+  every threshold `δ > 0` between the coordinates of the two parts.
 * `TauCeti.RamifiedWittVector.exists_sum_boundedVerschiebung_pow_add_eq`: every bounded vector is a
   finite sum of terms `V ^ i [x_i]` and of a bounded vector of small Gauss norms.
 * `TauCeti.RamifiedWittVector.boundedFrobenius_bijective`: the Frobenius is bijective if `A` is
@@ -215,25 +216,33 @@ theorem isPowMul_boundedSeminormIcc (hpow : IsPowMul f) (hc : 0 < c) (hc1 : c �
   simpa [boundedSeminormIcc] using isPowMul_gaussSeminormIcc hpow hπ hc hc1 hr hs
     (Subalgebra.inclusion (boundedSubalgebra_le_gaussSubalgebraIcc _ _ hπ hc hc1 hr hs) x) hn
 
-/-- **Splitting a bounded vector into parts for smaller and larger exponents.** Every bounded `x` is
-a sum `u + v` of bounded vectors with `|u|_ρ ≤ |x|_σ` and `|v|_σ ≤ |x|_ρ` for all exponents
-`0 < ρ ≤ σ`. -/
-theorem exists_add_eq_forall_gaussNorm_le (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
+/-- **Splitting a bounded vector into parts for smaller and larger exponents.** Let `δ > 0`. Every
+bounded `x` is a sum `u + v` of bounded vectors with `|u|_ρ ≤ δ ^ (ρ - σ) |x|_σ` and
+`|v|_σ ≤ δ ^ (σ - ρ) |x|_ρ` for all exponents `0 < ρ ≤ σ`. -/
+theorem exists_add_eq_forall_gaussNorm_le {δ : ℝ} (hδ : 0 < δ)
+    (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
     ∃ u v : boundedSubalgebra (π := π) (f := f) hf hO hπ, u + v = x ∧
       ∀ {c ρ σ : ℝ}, 0 ≤ c → c ≤ 1 → 0 < ρ → ρ ≤ σ →
-        gaussNorm f c ρ (u : W A) ≤ gaussNorm f c σ (x : W A) ∧
-          gaussNorm f c σ (v : W A) ≤ gaussNorm f c ρ (x : W A) := by
-  obtain ⟨u, v, huv, h⟩ := exists_add_eq_forall_gaussTerm_le (apply_nonneg f) (map_zero f) (x : W A)
+        gaussNorm f c ρ (u : W A) ≤ δ ^ (ρ - σ) * gaussNorm f c σ (x : W A) ∧
+          gaussNorm f c σ (v : W A) ≤ δ ^ (σ - ρ) * gaussNorm f c ρ (x : W A) := by
+  obtain ⟨u, v, huv, h⟩ :=
+    exists_add_eq_forall_gaussTerm_le (apply_nonneg f) (map_zero f) hδ (x : W A)
   have hx := (mem_boundedSubalgebra ..).1 x.property
   have h1 := h zero_le_one one_pos le_rfl
+  simp only [sub_self, Real.rpow_zero, one_mul] at h1
   have hu := HasGaussNorm.of_forall_le fun n ↦ (h1 n).1.trans (hx.gaussTerm_le n)
   have hv := HasGaussNorm.of_forall_le fun n ↦ (h1 n).2.trans (hx.gaussTerm_le n)
   refine ⟨⟨u, (mem_boundedSubalgebra ..).2 hu⟩, ⟨v, (mem_boundedSubalgebra ..).2 hv⟩,
     Subtype.ext huv, fun {c ρ σ} hc hc1 hρ hρσ ↦ ?_⟩
   have hx' {τ : ℝ} (hτ : 0 < τ) :=
     (hasGaussNorm_of_mem_boundedSubalgebra hf hO hπ x.property hc hc1 hτ.le).gaussTerm_le
-  exact ⟨gaussNorm_le fun n ↦ (h hc hρ hρσ n).1.trans (hx' (hρ.trans_le hρσ) n),
-    gaussNorm_le fun n ↦ (h hc hρ hρσ n).2.trans (hx' hρ n)⟩
+  constructor <;> refine gaussNorm_le fun n ↦ ?_
+  · refine (h hc hρ hρσ n).1.trans ?_
+    gcongr
+    exact hx' (hρ.trans_le hρσ) n
+  · refine (h hc hρ hρσ n).2.trans ?_
+    gcongr
+    exact hx' hρ n
 
 /-! ### Frobenius and Verschiebung on bounded vectors -/
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import Mathlib.Data.Set.Card
+public import Mathlib.GroupTheory.Nilpotent
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.LocalAtTarget
 public import Mathlib.Topology.LocallyFinite
@@ -41,6 +42,11 @@ slope in `ℝ²` projects `ℤ²` onto a dense subgroup of `ℝ`. It is discrete
 Hausdorff and the homomorphism is a closed map
 (`IsClosedMap.discreteTopology_subgroup_map`), for instance when it is proper, such as the
 projection modulo a compact normal subgroup.
+
+Conjugating a discrete subgroup gives a discrete subgroup. So if `U` is a subset of `G` such that,
+for every discrete subgroup `Δ`, the elements of `Δ` in `U` generate a nilpotent group (for instance
+a Zassenhaus neighbourhood of `1`), then every conjugate `h U h⁻¹` has the same property
+(`Subgroup.isNilpotent_closure_inter_image_conj`).
 -/
 
 public section
@@ -104,6 +110,35 @@ theorem countable_of_discreteTopology [IsTopologicalGroup G] [SigmaCompactSpace 
   countable_of_Lindelof_of_discrete
 
 end Trace
+
+section Conj
+
+variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+
+/-- The property of a Zassenhaus neighbourhood passes to its conjugates: if the elements of
+every discrete subgroup lying in `U` generate a nilpotent group, so do those lying in `h U h⁻¹`. -/
+theorem isNilpotent_closure_inter_image_conj {U : Set G}
+    (hZ : ∀ Δ : Subgroup G, DiscreteTopology Δ →
+      Group.IsNilpotent (Subgroup.closure ((Δ : Set G) ∩ U)))
+    (h : G) (Δ : Subgroup G) [DiscreteTopology Δ] :
+    Group.IsNilpotent (Subgroup.closure ((Δ : Set G) ∩ MulAut.conj h '' U)) := by
+  set c := MulAut.conj h
+  -- The conjugate `h⁻¹ Δ h` is discrete, and conjugation by `h` maps its part in `U` onto the
+  -- part of `Δ` in `h U h⁻¹`.
+  set Δ' := Δ.comap c.toMonoidHom
+  have hc : Continuous c :=
+    (IsTopologicalGroup.continuous_conj h).congr fun g ↦ (MulAut.conj_apply h g).symm
+  have hΔ' : DiscreteTopology Δ' :=
+    DiscreteTopology.preimage_of_continuous_injective (Δ : Set G) hc c.injective
+  have := hZ Δ' hΔ'
+  have e : Subgroup.closure ((Δ : Set G) ∩ c '' U) =
+      (Subgroup.closure ((Δ' : Set G) ∩ U)).map c.toMonoidHom := by
+    rw [MonoidHom.map_closure, Subgroup.coe_comap]
+    exact congrArg Subgroup.closure (Set.image_preimage_inter _ _ _).symm
+  rw [e]
+  exact Group.nilpotent_of_surjective _ (c.toMonoidHom.subgroupMap_surjective _)
+
+end Conj
 
 end Subgroup
 

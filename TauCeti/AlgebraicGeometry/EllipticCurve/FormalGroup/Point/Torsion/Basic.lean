@@ -31,8 +31,6 @@ kernel half of the injectivity of reduction on prime-to-`p` torsion (Silverman A
   when `n` is a unit of `O`.
 * `WeierstrassCurve.eq_zero_of_mem_kerReduction_of_nsmul_eq_zero`: the kernel of reduction
   `E₁(F_u)` has no nonzero `n`-torsion when `n ∉ u`.
-* `WeierstrassCurve.valuation_xCoord_le_one_and_valuation_yCoord_le_one_of_nsmul_eq_zero`: so a
-  nonzero point of `E(F_u)` of order prime to `u` has integral coordinates.
 
 ## References
 
@@ -116,17 +114,5 @@ theorem eq_zero_of_mem_kerReduction_of_nsmul_eq_zero {n : ℕ} (hn : (n : A) ∉
     exact Subtype.ext h
   simpa using congrArg Subtype.val
     (e.symm.map_eq_zero_iff.mp (FormalGroupPoint.eq_zero_of_nsmul_eq_zero hunit hQ))
-
-open scoped Classical in
-/-- **Torsion of order prime to the residue characteristic is integral**: a nonzero point of
-`E(F_u)` killed by an integer `n ∉ u` does not lie in the kernel of reduction, so both of its
-coordinates are integral at `u`. -/
-theorem valuation_xCoord_le_one_and_valuation_yCoord_le_one_of_nsmul_eq_zero {n : ℕ}
-    (hn : (n : A) ∉ u.asIdeal) {P : (C.baseChange F_u).toAffine.Point} (hP : P ≠ 0)
-    (h : n • P = 0) :
-    Valued.v (Affine.Point.xCoord P) ≤ 1 ∧ Valued.v (Affine.Point.yCoord P) ≤ 1 :=
-  C.valuation_xCoord_le_one_and_valuation_yCoord_le_one_of_notMem_range u fun hmem ↦
-    hP (C.eq_zero_of_mem_kerReduction_of_nsmul_eq_zero u hn
-      (C.range_formalPointHomAdicCompletion_eq_kerReduction u ▸ hmem) h)
 
 end WeierstrassCurve

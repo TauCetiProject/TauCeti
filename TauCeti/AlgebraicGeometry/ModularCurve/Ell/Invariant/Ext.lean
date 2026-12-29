@@ -30,25 +30,6 @@ namespace TauCeti.AlgebraicGeometry.EllObj
 open WeierstrassCurve
 universe u
 
-/-- The object over an affine open chart maps to the original family by the pointed model
-isomorphism followed by restriction to the chart. -/
-private noncomputable def chartArrow {B : Scheme.{u}} (X : EllObj B)
-    (c : PointedWeierstrassChart X.curve.structureMap X.curve.zero) :
-    (⟨Spec c.ring, (c.baseIso.inv ≫ c.baseMap) ≫ X.structureMap,
-      c.equation.toEllipticCurveGeom⟩ : EllObj B) ⟶ X where
-  base := c.baseIso.inv ≫ c.baseMap
-  base_structureMap := rfl
-  total := c.equation.toEllipticCurveGeomIso.hom ≫ c.modelIso.inv ≫ c.toTotal
-  isPullback := c.isPullback_modelIso_inv_toTotal.of_iso c.equation.toEllipticCurveGeomIso.symm
-    (.refl _) (.refl _) (.refl _) (by simp) (by simp [Iso.eq_inv_comp]) (by simp) (by simp)
-  zero_total := (c.equation.zero_toEllipticCurveGeomIso_hom_assoc _).trans
-    c.projModelZero_modelIso_inv_toTotal
-
-private theorem chartArrow_base {B : Scheme.{u}} (X : EllObj B)
-    (c : PointedWeierstrassChart X.curve.structureMap X.curve.zero) :
-    (chartArrow X c).base = c.baseIso.inv ≫ c.baseMap :=
-  rfl
-
 /-- Two natural invariants with values in any scheme agree on all families if they agree on the
 elliptic curves of Weierstrass equations over affine schemes. -/
 theorem invariant_ext_of_weierstrassCurve {B T : Scheme.{u}} (t t' : ∀ X : EllObj B, X.base ⟶ T)
