@@ -139,8 +139,8 @@ is the composite of the quotient morphism and `coverReflectionQuotientDesc`. -/
 theorem coverReflectionQuotientMap_coverReflectionQuotientDesc :
     coverReflectionQuotientMap hgen hy hS hR hnegR ≫
       coverReflectionQuotientDesc hgen hy hS hR hnegR g hg = g :=
-  -- The quotient, its map and the lift are the `fixedFieldQuotient` construction for `⟨w⟩`, by
-  -- definition.
+  -- The quotient, its map and the factorization are the `fixedFieldQuotient` construction for
+  -- `⟨w⟩`, by definition.
   fixedFieldQuotientMap_fixedFieldQuotientDesc ..
 
 /-- **The universal property of `C_m / ⟨w⟩`**, uniqueness: `coverReflectionQuotientDesc` is the only
