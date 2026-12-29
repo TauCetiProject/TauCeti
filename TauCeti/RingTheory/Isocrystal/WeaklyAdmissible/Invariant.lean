@@ -7,9 +7,7 @@ module
 
 public import TauCeti.RingTheory.Isocrystal.WeaklyAdmissible.Basic
 public import TauCeti.LinearAlgebra.LinearMap.Semiconj
-import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.LinearAlgebra.Dimension.Intersection
-import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.Order.HarderNarasimhan.Basic
 
 /-!
@@ -50,28 +48,6 @@ variable {L N : Type*} [Field L] [AddCommGroup N] [Module L N] [FiniteDimensiona
   {σ : L →+* L} {v : Valuation L ℤᵐ⁰} {Φ : N →ₛₗ[σ] N} {K : Type*} [Field K] [Algebra L K]
   {Fil : ℤ → Submodule K (K ⊗[L] N)}
 
-/-- Let `f` be an endomorphism of `N` whose base change preserves the filtration `Fil` of `K ⊗ N`.
-Passing from subspaces `P` and `Q` of `N` to `P ⊓ f⁻¹ Q` and `Q ⊔ f P` does not lower the sum of the
-Hodge numbers of the induced filtrations. -/
-private theorem hodgeNumber_comap_baseChange_add_le (hFil : Antitone Fil) (htop : ∃ a, Fil a = ⊤)
-    (hbot : ∃ b, Fil b = ⊥) {f : N →ₗ[L] N} (hf : ∀ i, Fil i ≤ (Fil i).comap (f.baseChange K))
-    (P Q : Submodule L N) :
-    TauCeti.hodgeNumber (fun i ↦ (Fil i).comap (P.subtype.baseChange K)) +
-        TauCeti.hodgeNumber (fun i ↦ (Fil i).comap (Q.subtype.baseChange K)) ≤
-      TauCeti.hodgeNumber (fun i ↦ (Fil i).comap ((P ⊓ Q.comap f).subtype.baseChange K)) +
-        TauCeti.hodgeNumber (fun i ↦ (Fil i).comap ((Q ⊔ P.map f).subtype.baseChange K)) := by
-  have h (W : Submodule L N) :
-      TauCeti.hodgeNumber (fun i ↦ (Fil i).comap (W.subtype.baseChange K)) =
-        TauCeti.hodgeNumber (V := ↥(W.baseChange K))
-          (fun i ↦ (Fil i).comap (W.baseChange K).subtype) := by
-    rw [← TauCeti.hodgeNumber_comap_range_subtype, LinearMap.range_baseChange,
-      Submodule.range_subtype]
-  have key := TauCeti.hodgeNumber_comap_add_le hFil hFil htop hbot hf
-    (P.baseChange K) (Q.baseChange K)
-  rw [← Submodule.baseChange_comap, ← Submodule.baseChange_inf_of_flat, ← Submodule.baseChange_map,
-    ← Submodule.baseChange_sup] at key
-  rwa [h, h, h, h]
-
 variable (v Fil) in
 /-- The degree `t_H - t_N` of a stable subspace. -/
 private noncomputable def stableDegree (P : Φ.invtSubmodule) : ℤ :=
@@ -91,7 +67,7 @@ private theorem stableDegree_add_le [RingHomSurjective σ] (hv : ∀ x, v (σ x)
         stableDegree v Fil ⟨Q.val ⊔ P.val.map f, mem_invtSubmodule.2
           (mem_sup_map_of_semiconj hf (mem_invtSubmodule.1 P.property)
             (mem_invtSubmodule.1 Q.property))⟩ := by
-  have h₁ := hodgeNumber_comap_baseChange_add_le hFil htop hbot hf' P.val Q.val
+  have h₁ := TauCeti.hodgeNumber_comap_baseChange_add_le hFil hFil htop hbot hf' P.val Q.val
   have h₂ := newtonNumber_restrict_inf_add_sup hv hΦ hΦ hf (mem_invtSubmodule.1 P.property)
     (mem_invtSubmodule.1 Q.property)
   simp only [stableDegree]

@@ -11,9 +11,11 @@ public import Mathlib.LinearAlgebra.Basis.Flag
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Quotient.Basic
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Order.Int.LeastGreatest
+import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Module.Filtration.Finrank
 import TauCeti.Algebra.BigOperators.Finset.LayerCake
@@ -26,6 +28,7 @@ import TauCeti.LinearAlgebra.Dimension.Intersection
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 import TauCeti.LinearAlgebra.Quotient.Subquotient
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.Order.Monotone.FiberCard
 import TauCeti.Order.WellFounded.Set
 
@@ -57,6 +60,8 @@ filtration, that is, if some complement of `U` is comparable with every `Filⁱ`
 * `TauCeti.hodgeNumber_comap_subtype_eq`: the Hodge number of the filtration induced on a subspace.
 * `TauCeti.hodgeNumber_comap_add_le`: for a filtered map `f`, the Hodge numbers of subspaces `P` and
   `Q` of its source and target add up to at most those of `P ∩ f⁻¹(Q)` and `Q + f(P)`.
+* `TauCeti.hodgeNumber_comap_baseChange_add_le`: the same for filtrations of `K ⊗ N` and subspaces
+  of `N`, where `N` is a vector space over a subfield of `K`.
 * `TauCeti.exists_antitone_hasFiltrationType_iff`: a filtration has a type exactly when it is
   decreasing, exhaustive and separated.
 * `TauCeti.HasFiltrationType.hodgeNumber_eq`: the Hodge number of a filtration of type `w` is the
@@ -87,6 +92,7 @@ filtration, that is, if some complement of `U` is comparable with every `Filⁱ`
 public section
 
 open Finset Module
+open scoped TensorProduct
 
 namespace TauCeti
 
@@ -238,6 +244,35 @@ theorem hodgeNumber_comap_add_le {V' : Type*} [AddCommGroup V'] [Module K V']
   linear_combination hsum + a * hdima - b * hdimb
 
 end
+
+/-- Let `L` be a subfield of `K` and `W` an `L`-subspace of `N`. A filtration of `K ⊗ N` induces
+filtrations with the same Hodge number on the image of `K ⊗ W` and on `K ⊗ W` itself. -/
+theorem hodgeNumber_comap_baseChange_subtype {L K N : Type*} [Field L] [Field K] [Algebra L K]
+    [AddCommGroup N] [Module L N] (Fil : ℤ → Submodule K (K ⊗[L] N)) (W : Submodule L N) :
+    hodgeNumber (V := ↥(W.baseChange K)) (fun i ↦ (Fil i).comap (W.baseChange K).subtype) =
+      hodgeNumber (fun i ↦ (Fil i).comap (W.subtype.baseChange K)) := by
+  rw [← hodgeNumber_comap_range_subtype (W.subtype.baseChange K), LinearMap.range_baseChange,
+    Submodule.range_subtype]
+
+/-- **Supermodularity for subspaces of a smaller field.** Let `L` be a subfield of `K`, and let `Fil`
+and `Fil'` be filtrations of `K ⊗ N` and `K ⊗ N'` as in `TauCeti.hodgeNumber_comap_add_le`, for the
+base change of an `L`-linear map `f : N → N'`. Let `P` and `Q` be `L`-subspaces of `N` and `N'`. The
+Hodge numbers of the filtrations induced on `K ⊗ P` and `K ⊗ Q` add up to at most those for
+`P ∩ f⁻¹(Q)` and `Q + f(P)`. -/
+theorem hodgeNumber_comap_baseChange_add_le {L K N N' : Type*} [Field L] [Field K] [Algebra L K]
+    [AddCommGroup N] [Module L N] [FiniteDimensional L N] [AddCommGroup N'] [Module L N']
+    [FiniteDimensional L N'] {Fil : ℤ → Submodule K (K ⊗[L] N)} {Fil' : ℤ → Submodule K (K ⊗[L] N')}
+    (hFil : Antitone Fil) (hFil' : Antitone Fil') (htop : ∃ a, Fil a = ⊤) (hbot : ∃ b, Fil' b = ⊥)
+    {f : N →ₗ[L] N'} (hf : ∀ i, Fil i ≤ (Fil' i).comap (f.baseChange K)) (P : Submodule L N)
+    (Q : Submodule L N') :
+    hodgeNumber (fun i ↦ (Fil i).comap (P.subtype.baseChange K)) +
+        hodgeNumber (fun i ↦ (Fil' i).comap (Q.subtype.baseChange K)) ≤
+      hodgeNumber (fun i ↦ (Fil i).comap ((P ⊓ Q.comap f).subtype.baseChange K)) +
+        hodgeNumber (fun i ↦ (Fil' i).comap ((Q ⊔ P.map f).subtype.baseChange K)) := by
+  have key := hodgeNumber_comap_add_le hFil hFil' htop hbot hf (P.baseChange K) (Q.baseChange K)
+  rw [← Submodule.baseChange_comap, ← Submodule.baseChange_inf_of_flat, ← Submodule.baseChange_map,
+    ← Submodule.baseChange_sup] at key
+  simpa only [hodgeNumber_comap_baseChange_subtype] using key
 
 /-- The decreasing filtration `Fil` is of **type** `w`, for a family `w` of integers indexed by a
 finite type with `dim V` elements: the dimension of `Filⁱ` is the number of members of `w` that are
