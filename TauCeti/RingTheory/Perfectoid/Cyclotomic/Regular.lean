@@ -9,10 +9,7 @@ public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Level
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.RootSystem
 public import TauCeti.RingTheory.WittVector.RegularSequence
 
-import Mathlib.RingTheory.WittVector.Complete
-import Mathlib.RingTheory.WittVector.Identities
 import TauCeti.RingTheory.Regular.PrimePair
-import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 
 /-!
 # Regularity of the cyclotomic periods

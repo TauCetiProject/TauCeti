@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.Perfectoid.PeriodRing.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Action
 import TauCeti.Algebra.Ring.Action.End
 import TauCeti.NumberTheory.Padics.RingHoms
-import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 import Mathlib.FieldTheory.PerfectClosure
 
 /-!

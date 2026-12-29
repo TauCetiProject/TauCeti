@@ -17,7 +17,6 @@ import TauCeti.RingTheory.Jacobson.FrobeniusFactorization
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Mu.Principal
 import TauCeti.RingTheory.Perfectoid.Chart.Cyclotomic.Divisibility
 import TauCeti.RingTheory.Perfectoid.Chart.Divisibility
-import TauCeti.RingTheory.Perfectoid.Chart.Frobenius
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
 import TauCeti.RingTheory.Perfectoid.FontaineTheta

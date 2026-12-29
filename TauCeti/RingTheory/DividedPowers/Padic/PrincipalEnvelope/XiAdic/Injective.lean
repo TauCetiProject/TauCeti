@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.XiAdic.Completion
 import TauCeti.NumberTheory.Padics.FractionField
-import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.Regular.Pair
 

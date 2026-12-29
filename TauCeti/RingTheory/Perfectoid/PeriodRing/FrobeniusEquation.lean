@@ -54,10 +54,10 @@ namespace TauCeti.Perfectoid.BMaxPlus
 variable (p : ℕ) [Fact p.Prime] {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R)]
   [IsAdicComplete (Ideal.span {(p : R)}) R]
 
-/-- **Contraction.** Let `ξ = xi p ε` generate the kernel of Fontaine's map on `A_inf` and be regular
-modulo `p`. Let `V` be a subset of `B⁺_max` contained in the image of `A_max`, and `u ∈ A_inf`, such
-that every `v ∈ V` satisfies `ξ ^ n v = u φ(w)` for some `w ∈ V`. Then `p ^ (n + 1) v` lies in the
-image of `A_inf` for every `v ∈ V`. -/
+/-- **Contraction.** Let `ξ = xi p ε` generate the kernel of Fontaine's map on `A_inf` and be
+regular modulo `p`. Let `V` be a subset of `B⁺_max` contained in the image of `A_max`, and
+`u ∈ A_inf`, such that every `v ∈ V` satisfies `ξ ^ n v = u φ(w)` for some `w ∈ V`. Then
+`p ^ (n + 1) v` lies in the image of `A_inf` for every `v ∈ V`. -/
 theorem exists_algebraMap_eq_natCast_pow_mul_of_frobenius {ε : PreTilt R p}
     (hker : RingHom.ker (fontaineTheta R p) = Ideal.span {xi p ε})
     (hreg : IsSMulRegular
