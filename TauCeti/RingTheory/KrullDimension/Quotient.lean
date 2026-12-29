@@ -17,6 +17,7 @@ import TauCeti.RingTheory.Catenary
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.Ideal.LiesOver
 import TauCeti.RingTheory.Ideal.MinimalPrime.Finite
+import TauCeti.RingTheory.KrullDimension.Basic
 import TauCeti.Order.KrullDimension
 import TauCeti.Topology.KrullDimension.ClosedCover
 
@@ -93,6 +94,10 @@ many.
   dimensions of the quotients by the prime ideals bounds the Krull dimension of the ring.
 * `TauCeti.ringKrullDim_quotient_add_one_le_of_lt`: for a prime `p` strictly contained in an ideal
   `q`, `ringKrullDim (R ⧸ q) + 1 ≤ ringKrullDim (R ⧸ p)`.
+* `TauCeti.ringKrullDim_quotient_add_one_le_of_ne_bot`: in a domain, quotienting by a nonzero
+  ideal lowers the dimension by at least one.
+* `Ideal.mem_minimalPrimes_of_forall_ringKrullDim_quotient_le`: a prime `p ⊇ I` of finite
+  dimension at least that of every prime between `I` and `p` is a minimal prime of `I`.
 * `Ideal.height_comap_map_quotientMk_of_surjective`: contracting both ideals along a
   surjection preserves the height of one modulo the other.
 * `Ideal.height_map_quotientMk_ker_of_surjective`: for a surjection `f : R → S`, the height of
@@ -269,6 +274,13 @@ theorem ringKrullDim_quotient_add_one_le_of_lt {p q : Ideal R} [p.IsPrime] (h : 
   · rwa [ne_eq, Ideal.Quotient.eq_zero_iff_mem]
   · rwa [Ideal.Quotient.factor_mk, Ideal.Quotient.eq_zero_iff_mem]
 
+/-- In a domain, the quotient by a nonzero ideal has dimension at least one less than the ring:
+`ringKrullDim (R ⧸ I) + 1 ≤ ringKrullDim R`. -/
+theorem ringKrullDim_quotient_add_one_le_of_ne_bot [IsDomain R] {I : Ideal R} (hI : I ≠ ⊥) :
+    ringKrullDim (R ⧸ I) + 1 ≤ ringKrullDim R := by
+  have h := ringKrullDim_quotient_add_one_le_of_lt (bot_lt_iff_ne_bot.mpr hI)
+  rwa [ringKrullDim_eq_of_ringEquiv (RingEquiv.quotientBot R)] at h
+
 /-- In a local ring, a closed subset `V(J)` of `Spec R` of dimension less than one lies in the
 closed point: a prime of `V(J)` strictly below the maximal ideal would start a chain of length one
 in `V(J)`. -/
@@ -290,6 +302,23 @@ end TauCeti
 namespace Ideal
 
 variable {R : Type*} [CommRing R]
+
+/-- A prime ideal `p ⊇ I` whose finite dimension is at least that of every prime `q` with
+`I ≤ q ≤ p` is a minimal prime of `I`: a prime `q ⊊ p` would have larger dimension. -/
+theorem mem_minimalPrimes_of_forall_ringKrullDim_quotient_le {I p : Ideal R} [p.IsPrime]
+    (hIp : I ≤ p) (hfin : ringKrullDim (R ⧸ p) ≠ ⊤)
+    (hmax : ∀ q : Ideal R, q.IsPrime → I ≤ q → q ≤ p →
+      ringKrullDim (R ⧸ q) ≤ ringKrullDim (R ⧸ p)) :
+    p ∈ I.minimalPrimes := by
+  refine ⟨⟨inferInstance, hIp⟩, fun q ⟨hq, hIq⟩ hqp ↦ ?_⟩
+  by_contra hpq
+  have hlt := TauCeti.ringKrullDim_quotient_add_one_le_of_lt (lt_of_le_not_ge hqp hpq)
+  have hle := hmax q hq hIq hqp
+  -- The dimension `d` of `R ⧸ p` is a natural number, and `d + 1 ≤ d` is impossible.
+  have h := hlt.trans hle
+  lift ringKrullDim (R ⧸ p) to ℕ∞ using TauCeti.ringKrullDim_ne_bot_of_nontrivial (R ⧸ p) with d
+  lift d to ℕ using (by simpa using hfin)
+  exact h.not_gt (mod_cast Nat.lt_add_one d)
 
 /-- For a surjection `f : R → S`, the height of the image of `q` modulo `p` is unchanged
 when both ideals are pulled back to `R`. -/

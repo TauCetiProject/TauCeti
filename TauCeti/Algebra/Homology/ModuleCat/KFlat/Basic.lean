@@ -9,8 +9,10 @@ public import TauCeti.Algebra.Homology.Monoidal.KFlat.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.CategoryTheory.Monoidal.Closed.Braided
+public import Mathlib.CategoryTheory.Abelian.Projective.Extend
 import TauCeti.CategoryTheory.Abelian.Exact
 import TauCeti.Algebra.Category.ModuleCat.AB
+import Mathlib.Algebra.Category.ModuleCat.Projective
 import Mathlib.RingTheory.Flat.CategoryTheory
 import TauCeti.Algebra.Homology.Monoidal.KFlat.Total
 
@@ -20,7 +22,8 @@ import TauCeti.Algebra.Homology.Monoidal.KFlat.Total
 Over a commutative ring `R`, the stalk and bounded-above criteria specialize via `Module.Flat`.
 A module in a single cohomological degree is K-flat precisely when it is flat
 (`ModuleCat.isKFlat_single_iff_flat`), and any bounded-above cochain complex of flat
-`R`-modules is K-flat (`CochainComplex.isKFlat_of_boundedAbove_flat_moduleCat`).
+`R`-modules is K-flat (`CochainComplex.isKFlat_of_boundedAbove_flat_moduleCat`). In particular
+projective resolutions are K-flat (`ModuleCat.isKFlat_projectiveResolution_cochainComplex`).
 
 ## References
 
@@ -57,5 +60,10 @@ theorem isKFlat_of_boundedAbove_flat_moduleCat (P : CochainComplex (ModuleCat.{u
     [P.IsStrictlyLE b] (hP : ∀ n, Module.Flat R (P.X n)) : P.IsKFlat :=
   letI := hP
   isKFlat_of_boundedAbove_flat P b
+
+/-- A projective resolution of a module is a K-flat complex. -/
+instance _root_.ModuleCat.isKFlat_projectiveResolution_cochainComplex {M : ModuleCat.{u} R}
+    (P : ProjectiveResolution M) : P.cochainComplex.IsKFlat :=
+  isKFlat_of_boundedAbove_flat_moduleCat P.cochainComplex 0 fun _ ↦ inferInstance
 
 end CochainComplex
