@@ -11,7 +11,7 @@ public import TauCeti.Dynamics.SymbolicDynamics.Shift
 public import TauCeti.Dynamics.SymbolicDynamics.Subshift
 public import TauCeti.Dynamics.SymbolicDynamics.TwoSidedShift
 public import TauCeti.Topology.UniformSpace.DiscreteUniformity
-import TauCeti.Topology.Homeomorph.Semiconj
+import TauCeti.Dynamics.LocalProduct.FullShift
 
 /-!
 # Shifts are expansive
@@ -112,20 +112,14 @@ attribute [local instance] twoSidedMetricSpace
 metric `dist x y = (1/2)^N`, `N` the least `|i|` with `x i ≠ y i`. -/
 theorem isExpansive_shiftHomeomorph {A : Type*} [TopologicalSpace A] [DiscreteTopology A] :
     IsExpansive (shiftHomeomorph (A := A) (1 : ℤ)).toEquiv (1 / 2) := by
-  refine isExpansive_iff.2 fun x y hxy ↦ ?_
-  -- If `x i ≠ y i`, the `i`-th power of the shift separates `x` and `y` at the coordinate `0`.
-  have hpow (i : ℤ) (z : ℤ → A) : ((shiftHomeomorph (A := A) (1 : ℤ)).toEquiv ^ i) z 0 = z i := by
-    rw [← Homeomorph.coe_zpow]
-    obtain ⟨n, rfl | rfl⟩ := i.eq_nat_or_neg
-    · rw [Homeomorph.coe_zpow, zpow_natCast, Equiv.Perm.coe_pow, Homeomorph.coe_toEquiv,
-        coe_shiftHomeomorph, shift_iterate]
-      simp
-    · rw [Homeomorph.coe_zpow_neg_natCast, shiftHomeomorph_symm, coe_shiftHomeomorph, shift_iterate]
-      simp
-  obtain ⟨i, hi⟩ := Function.ne_iff.1 hxy
-  refine ⟨i, lt_of_not_ge fun h ↦ hi ?_⟩
-  rw [← pow_one (1 / 2 : ℝ), dist_twoSided_le_iff] at h
-  rw [← hpow i x, ← hpow i y]
-  exact h 0 (by simp)
+  refine Homeomorph.isExpansive_toEquiv_iff.2 fun x y hxy ↦ ?_
+  by_contra! h
+  -- `y` is in the local stable and unstable sets of `x`, so it agrees with `x` on both half lines.
+  obtain ⟨hs, hu⟩ := Homeomorph.mem_localStableSet_inter_localUnstableSet_iff.2 h
+  rw [← pow_one (1 / 2 : ℝ), ← zero_add 1] at hs hu
+  refine hxy (funext fun i ↦ ?_)
+  rcases le_total 0 i with hi | hi
+  · exact mem_localStableSet_shiftHomeomorph_iff.1 hs i (by simpa using hi)
+  · exact mem_localUnstableSet_shiftHomeomorph_iff.1 hu i (by simpa using hi)
 
 end SymbolicDynamics.FullShift

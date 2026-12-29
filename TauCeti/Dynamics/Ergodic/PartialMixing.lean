@@ -41,10 +41,8 @@ theorem ergodic_of_forall_exists_measure_inter_preimage_ne_zero (hT : MeasurePre
   by_contra! hne
   -- An invariant set `A` meets no preimage of its complement.
   obtain ⟨n, hn⟩ := h A Aᶜ hA hA.compl hne.1 hne.2
-  have hit : T^[n] ⁻¹' A = A := by
-    rw [preimage_iterate_eq]
-    exact Function.iterate_fixed hinv n
-  rw [preimage_compl, hit, inter_compl_self, measure_empty] at hn
+  rw [preimage_compl, Function.IsFixedPt.preimage_iterate hinv n, inter_compl_self,
+    measure_empty] at hn
   exact hn rfl
 
 /-- A map which preserves a finite measure and is mixing up to a bounded gap is ergodic. -/

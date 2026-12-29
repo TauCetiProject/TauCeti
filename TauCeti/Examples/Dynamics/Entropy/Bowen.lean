@@ -112,17 +112,14 @@ theorem isEquilibriumState_shift_iff_eq_infinitePi (f : α → ℝ) (p : Measure
   let μ : ProbabilityMeasure (ℤ → α) := ⟨Measure.infinitePi fun _ : ℤ ↦ p, inferInstance⟩
   have hcoe : ⇑T = shift (1 : ℤ) := by
     simp only [T, Homeomorph.coe_toEquiv, coe_shiftHomeomorph]
-  have hshift : Continuous (shift (1 : ℤ) : (ℤ → α) → ℤ → α) := by
-    rw [← coe_shiftHomeomorph]
-    exact (shiftHomeomorph (1 : ℤ)).continuous
   have hμ : μ ∈ invariantProbabilities (shift (1 : ℤ)) := mem_invariantProbabilities.2
     (Measure.ergodic_shift_one_infinitePi_const p).toMeasurePreserving
   have hμe : IsEquilibriumState (shift (1 : ℤ)) φ μ :=
-    (isEquilibriumState_iff_isMaxOn hshift φ.continuous).2 ⟨hμ, isMaxOn_iff.2 fun η hη ↦
-      (measureEntropy_shift_add_integral_le f hη).trans_eq
+    (isEquilibriumState_iff_isMaxOn (continuous_shift 1) φ.continuous).2
+      ⟨hμ, isMaxOn_iff.2 fun η hη ↦ (measureEntropy_shift_add_integral_le f hη).trans_eq
         (measureEntropy_shift_add_integral_infinitePi f p hp).symm⟩
   obtain ⟨μ₀, -, -, -, hμ₀⟩ := IsExpansive.exists_forall_isEquilibriumState_iff_eq (T := T)
-    isExpansive_shiftHomeomorph (by norm_num) (hcoe ▸ hshift)
+    isExpansive_shiftHomeomorph (by norm_num) (hcoe ▸ continuous_shift 1)
     (hcoe ▸ hasStrongSpecification_shift_twoSided.hasWeakSpecification) φ
     (hcoe ▸ hasBowenProperty_shift_comp_eval_zero f)
   rw [hcoe] at hμ₀
@@ -141,8 +138,7 @@ theorem isGibbsMeasure_shift_infinitePi (f : α → ℝ) (p : Measure α) [IsPro
   have hφ := hasBowenProperty_shift_comp_eval_zero f
   rw [← coe_shiftHomeomorph, ← Homeomorph.coe_toEquiv] at h hspec hφ ⊢
   exact ((isExpansive_shiftHomeomorph.isEquilibriumState_iff_isGibbsMeasure (by norm_num)
-    (by rw [Homeomorph.coe_toEquiv]; exact (shiftHomeomorph (1 : ℤ)).continuous) hspec
-    ⟨fun x ↦ f (x 0), by fun_prop⟩ hφ).1 h).2
+    (shiftHomeomorph (1 : ℤ)).continuous hspec ⟨fun x ↦ f (x 0), by fun_prop⟩ hφ).1 h).2
 
 end FullShift
 
