@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Convex.LatticeIndex
+import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.LinearAlgebra.AffineSpace.Combination
 
@@ -42,6 +43,8 @@ and subdividing a triangulation around non-degenerate box points lowers the inde
   coordinate that is not an integer has no integer coordinate on the box support.
 * `Submodule.exists_forall_ne_intCast_boxSupport_of_prime`: if the index is prime, the box support
   has a non-degenerate box point.
+* `Submodule.exists_forall_mem_Ioo_sum_eq_natCast`: the weights of a non-degenerate box point can be
+  chosen strictly between `0` and `1`.
 
 ## References
 
@@ -273,5 +276,35 @@ theorem exists_forall_ne_intCast_boxSupport_of_prime (hs : (s : Set E) ⊆ L)
   obtain ⟨-, a, ha, haL, hau⟩ := mem_boxSupport.1 (hsupp.ge hu)
   exact ⟨a, ha, haL, fun v hv ↦ ne_intCast_of_mem_boxSupport_of_prime (m := 1) ht htind
     (hidx ▸ hp) (by simpa using ha) haL hu hau (hsupp.ge hv)⟩
+
+/-- **Reduced weights of a box point.** If a combination of points of `L` with weights of integer
+sum lies in `L` and none of its weights is an integer, replacing the weights by their fractional
+parts gives a point of `L` with weights strictly between `0` and `1` whose sum is a natural number.
+The new weights differ from the old ones by integers. -/
+theorem exists_forall_mem_Ioo_sum_eq_natCast (hs : (s : Set E) ⊆ L) (hsum : ∑ x ∈ s, a x = m)
+    (hL : ∑ x ∈ s, a x • x ∈ L) (ha : ∀ v ∈ s, ∀ n : ℤ, a v ≠ n) :
+    ∃ b : E → ℝ, (∀ v ∈ s, b v ∈ Set.Ioo 0 1) ∧ (∀ v ∉ s, b v = 0) ∧
+      (∃ h : ℕ, ∑ x ∈ s, b x = h) ∧ ∑ x ∈ s, b x • x ∈ L ∧ ∀ v ∈ s, ∃ k : ℤ, b v = a v + k := by
+  classical
+  have hb {v : E} (hv : v ∈ s) : (if v ∈ s then Int.fract (a v) else 0) = a v - ⌊a v⌋ := by
+    simp [hv]
+  refine ⟨fun v ↦ if v ∈ s then Int.fract (a v) else 0, fun v hv ↦ ?_, fun v hv ↦ by simp [hv],
+    ?_, ?_, fun v hv ↦ ⟨-⌊a v⌋, by simp [hb hv, sub_eq_add_neg]⟩⟩
+  · have h0 : Int.fract (a v) ≠ 0 := fun h ↦ ha v hv ⌊a v⌋ (by linarith [Int.self_sub_floor (a v)])
+    simpa [hv] using ⟨(Int.fract_nonneg _).lt_of_ne' h0, Int.fract_lt_one _⟩
+  · have hnonneg : 0 ≤ m - ∑ x ∈ s, ⌊a x⌋ := by
+      have : (0 : ℝ) ≤ ∑ x ∈ s, (a x - ⌊a x⌋) := Finset.sum_nonneg fun x _ ↦ Int.fract_nonneg (a x)
+      rw [Finset.sum_sub_distrib, hsum] at this
+      exact_mod_cast this
+    obtain ⟨h, hh⟩ := Int.eq_ofNat_of_zero_le hnonneg
+    refine ⟨h, ?_⟩
+    rw [Finset.sum_congr rfl fun x hx ↦ hb hx, Finset.sum_sub_distrib, hsum]
+    exact_mod_cast hh
+  · have hsmul : ∑ x ∈ s, (if x ∈ s then Int.fract (a x) else 0) • x =
+        ∑ x ∈ s, a x • x - ∑ x ∈ s, ⌊a x⌋ • x := by
+      rw [← Finset.sum_sub_distrib]
+      exact Finset.sum_congr rfl fun x hx ↦ by rw [hb hx, sub_smul, Int.cast_smul_eq_zsmul]
+    rw [hsmul]
+    exact L.sub_mem hL (sum_mem fun x hx ↦ L.smul_mem _ (hs hx))
 
 end Submodule
