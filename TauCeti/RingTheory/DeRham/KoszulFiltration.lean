@@ -69,6 +69,9 @@ correction can use any lift of the same relative form
 * `TauCeti.DeRham.koszulGradedMap_sub_boundary` identifies the signed relative boundary
   that makes the Katz–Oda boundary class independent of the chosen lift.
 
+* `TauCeti.DeRham.koszulGradedMap_leibniz`: scaling a lift adds a term involving the
+  differential of the scalar and the relative class of the lift.
+
 ## References
 
 * N. M. Katz and T. Oda, *On the differentiation of de Rham cohomology classes with respect to
@@ -282,6 +285,31 @@ theorem koszulQuotientD_smul_sub_smul_eq_koszulGradedMap (a : A) {n : ℕ} (ω :
           exteriorPower.map n (map R A S S) ω)) := by
   rw [koszulGradedMap_tmul_eq_wedgeLeft R A S a (η := ω) rfl]
   exact koszulQuotientD_smul_sub_smul_eq_wedgeLeft R A S a (r := 1) (by simp)
+
+/-- If `t` represents the differential of an absolute lift `ω` modulo the second Koszul step,
+then `a t + da ⊗ ωrel` represents the differential of the scaled lift. Here `ωrel` is the
+image of `ω` in `Forms A S n`.
+The local function δ writes the output degree as 1 + n for the comparison map. -/
+theorem koszulGradedMap_leibniz {n : ℕ} (a : A) (ω : Forms R S n)
+    (t : Forms R A 1 ⊗[A] Forms A S n) :
+    let δ := fun ξ : Forms R S n ↦
+      (⟨(d R S n ξ).val, by rw [Nat.add_comm 1 n]; exact (d R S n ξ).property⟩ :
+        Forms R S (1 + n))
+    koszulGradedMap R A S 1 n t = Submodule.Quotient.mk (δ ω) →
+      koszulGradedMap R A S 1 n
+        (a • t + (exteriorPower.oneEquiv A Ω[A⁄R]).symm (D R A a) ⊗ₜ
+          exteriorPower.map n (map R A S S) ω) =
+        Submodule.Quotient.mk (δ (algebraMap A S a • ω)) := by
+  intro δ ht
+  rw [map_add, _root_.map_smul, ht, koszulGradedMap_tmul_map,
+    ← Submodule.Quotient.mk_smul, ← Submodule.Quotient.mk_add]
+  apply congrArg Submodule.Quotient.mk
+  apply Subtype.ext
+  simp only [δ, Submodule.coe_add, Submodule.coe_smul_of_tower, exteriorPower.coe_wedge,
+    d_smul, TauCeti.ExteriorAlgebra.coe_wedgeLeft_apply]
+  rw [algebraMap_smul]
+  rw [← exteriorPower.ι_oneEquiv, oneEquiv_pullback, LinearEquiv.apply_symm_apply,
+    mapSemilinear_D, IsScalarTower.coe_toAlgHom', add_comm]
 
 /-- The range of the comparison map is the image of `Kʳ Ωʳ⁺ʲ_(S/R)` in `Ωʳ⁺ʲ_(S/R) ⧸ Kʳ⁺¹`. -/
 theorem range_koszulGradedMap (r j : ℕ) :
