@@ -55,16 +55,25 @@ variable {F V : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F]
   (ρ : Representation ℂ (GL (Fin (n + 1)) F) V) {ψ ψ' : AddChar F Circle}
 
 /-- **The Whittaker functionals for two nontrivial continuous additive characters of a
-nonarchimedean local field correspond under a diagonal translation** `ℓ ↦ ℓ ∘ ρ(t)`. -/
+nonarchimedean local field correspond under a diagonal translation** `ℓ ↦ ℓ ∘ ρ(t)`, with
+`t = diag(cⁿ, …, c, 1)` for the scalar `c` with `ψ' x = ψ (c x)`. -/
 theorem exists_whittakerFunctionals_equiv_of_continuous (hψ : Continuous ψ) (h1 : ψ ≠ 1)
     (hψ' : Continuous ψ') (h1' : ψ' ≠ 1) :
-    ∃ (t : Fin (n + 1) → Fˣ)
-      (e : ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ) ≃ₗ[ℂ]
-        ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ')),
-      ∀ ℓ v, (e ℓ : Dual ℂ V) v = (ℓ : Dual ℂ V) (ρ (GeneralLinearGroup.diagonal t) v) := by
+    ∃ c : Fˣ, ψ' = ψ.mulShift (c : F) ∧
+      ∃ e : ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ) ≃ₗ[ℂ]
+        ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ'),
+      ∀ ℓ v, (e ℓ : Dual ℂ V) v =
+        (ℓ : Dual ℂ V)
+          (ρ (GeneralLinearGroup.diagonal fun i : Fin (n + 1) ↦ c ^ (n - i : ℕ)) v) := by
   obtain ⟨c, rfl⟩ := AddChar.exists_eq_mulShift_of_continuous hψ h1 hψ'
-  have hc : c ≠ 0 := fun hc ↦ h1' (by rw [hc, AddChar.mulShift_zero])
-  exact exists_whittakerFunctionals_mulShift_equiv ρ (Circle.toUnits.compAddChar ψ) (Units.mk0 c hc)
+  lift c to Fˣ using isUnit_iff_ne_zero.2 fun hc ↦ h1' (by rw [hc, AddChar.mulShift_zero])
+  have h : Circle.toUnits.compAddChar (ψ.mulShift (c : F)) =
+      (Circle.toUnits.compAddChar ψ).mulShift (c : F) := by
+    ext
+    simp [AddChar.mulShift_apply]
+  refine ⟨c, rfl, ?_⟩
+  rw [h]
+  exact ⟨whittakerFunctionalsMulShiftEquiv ρ _ c, coe_whittakerFunctionalsMulShiftEquiv_apply c⟩
 
 /-- The dimension of the space of Whittaker functionals is the same for all nontrivial continuous
 additive characters of a nonarchimedean local field. -/
@@ -72,7 +81,7 @@ theorem rank_whittakerFunctionals_eq_of_continuous (hψ : Continuous ψ) (h1 : �
     (hψ' : Continuous ψ') (h1' : ψ' ≠ 1) :
     Module.rank ℂ (ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ)) =
       Module.rank ℂ (ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ')) :=
-  let ⟨_, e, _⟩ := exists_whittakerFunctionals_equiv_of_continuous ρ hψ h1 hψ' h1'
+  let ⟨_, _, e, _⟩ := exists_whittakerFunctionals_equiv_of_continuous ρ hψ h1 hψ' h1'
   e.rank_eq
 
 /-- Genericity is the same condition for all nontrivial continuous additive characters of a
@@ -81,7 +90,7 @@ theorem isWhittakerGeneric_iff_of_continuous (hψ : Continuous ψ) (h1 : ψ ≠ 
     (hψ' : Continuous ψ') (h1' : ψ' ≠ 1) :
     ρ.IsWhittakerGeneric (Circle.toUnits.compAddChar ψ) ↔
       ρ.IsWhittakerGeneric (Circle.toUnits.compAddChar ψ') := by
-  obtain ⟨_, e, _⟩ := exists_whittakerFunctionals_equiv_of_continuous ρ hψ h1 hψ' h1'
+  obtain ⟨_, _, e, _⟩ := exists_whittakerFunctionals_equiv_of_continuous ρ hψ h1 hψ' h1'
   simp only [isWhittakerGeneric_iff_ne_bot, ← Submodule.nontrivial_iff_ne_bot]
   exact e.toEquiv.nontrivial_congr
 

@@ -97,7 +97,7 @@ theorem ker_coindLift_le (f : IntertwiningMap (ρ.comp φ) σ) :
 theorem le_ker_coindLift_iff (f : IntertwiningMap (ρ.comp φ) σ) {P : Subrepresentation ρ} :
     P ≤ f.coindLift.ker ↔ ∀ v ∈ P, f v = 0 :=
   ⟨fun h _ hv ↦ f.ker_coindLift_le (h hv), fun h _ hv ↦ (mem_ker _ _ _ _).2 <|
-    Subtype.ext <| funext fun g ↦ h _ (P.apply_mem_toSubmodule g hv)⟩
+    Subtype.ext <| funext fun g ↦ by simpa using h _ (P.apply_mem_toSubmodule g hv)⟩
 
 end IntertwiningMap
 
