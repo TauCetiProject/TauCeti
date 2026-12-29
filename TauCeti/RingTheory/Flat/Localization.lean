@@ -51,6 +51,8 @@ since the localized ring is flat over `S`.
 * `Module.Flat.of_isLocalization_atPrime_of_flat`: if a local ring `T` is flat over `R` and over an
   `R`-algebra `S`, and lies over the prime `q` of `S`, then `S_q` is flat over `R`.
 * `IsLocalizedModule.flat`: a localization of a flat module is flat over the base ring.
+* `Module.Flat.baseChange_of_isUnit_algebraMap`: if `M` becomes flat after inverting `a`, its base
+  change to every algebra in which `a` is a unit is flat.
 -/
 
 public section
@@ -227,3 +229,20 @@ theorem flat {S M M' : Type*} [CommSemiring S] [AddCommMonoid M] [Module S M] [A
   .of_linearEquiv (IsLocalizedModule.iso T f).symm
 
 end IsLocalizedModule
+
+open scoped TensorProduct in
+/-- If `M` becomes flat over `A[1/a]` after inverting `a`, then its base change to any `A`-algebra
+`B` in which `a` is invertible is flat over `B`. -/
+theorem Module.Flat.baseChange_of_isUnit_algebraMap {A : Type*} [CommSemiring A] (a : A)
+    (M : Type*) [AddCommMonoid M] [Module A M]
+    [Module.Flat (Localization.Away a) (LocalizedModule.Away a M)]
+    (B : Type*) [CommSemiring B] [Algebra A B] (ha : IsUnit (algebraMap A B a)) :
+    Module.Flat B (B ⊗[A] M) := by
+  let : Algebra (Localization.Away a) B := (IsLocalization.Away.lift a ha).toAlgebra
+  have : IsScalarTower A (Localization.Away a) B :=
+    .of_algebraMap_eq fun x ↦ (IsLocalization.Away.lift_eq a ha x).symm
+  have hb : IsBaseChange (Localization.Away a) (LocalizedModule.mkLinearMap (.powers a) M) :=
+    IsLocalizedModule.isBaseChange (.powers a) _ _
+  have : Module.Flat (Localization.Away a) (Localization.Away a ⊗[A] M) := .of_linearEquiv hb.equiv
+  exact .of_linearEquiv (TensorProduct.AlgebraTensorModule.cancelBaseChange A
+    (Localization.Away a) B B M).symm
