@@ -306,6 +306,7 @@ example (z : ℂ) : z * mittagLeffler 1 2 z = Complex.exp z - 1 := by
     ofReal_one, one_add_one_eq_two, add_sub_cancel_left]
 
 /-- `E_{2,1}(-z ^ 2) = cos z`. -/
+@[simp]
 theorem mittagLeffler_two_one_neg_sq (z : ℂ) : mittagLeffler 2 1 (-z ^ 2) = Complex.cos z := by
   rw [mittagLeffler_def, cos_eq_tsum]
   refine tsum_congr fun k ↦ ?_

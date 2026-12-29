@@ -20,8 +20,8 @@ For `0 < α ≤ 1` and `β ≥ α` the function `x ↦ E_{α,β}(-x)` is complet
 it is the Laplace transform of a finite measure `μ` on `[0, ∞)` with the moments
 `∫ p ^ k dμ(p) = k! / Γ(α k + β)`. For `β = 1` the measure is a probability measure and the
 complete monotonicity of `x ↦ E_α(-x)` is Pollard's theorem. In particular
-`0 < E_{α,β}(-x) ≤ 1 / Γ(β)` for `x ≥ 0`, and the relaxation functions `t ↦ E_{α,β}(-c t ^ α)`,
-`c ≥ 0`, are continuous and completely monotone.
+`E_{α,β}` is positive on the real line and `E_{α,β}(-x) ≤ 1 / Γ(β)` for `x ≥ 0`, and the relaxation
+functions `t ↦ E_{α,β}(-c t ^ α)`, `c ≥ 0`, are continuous and completely monotone.
 
 Both hypotheses on the parameters are needed: `E_{2,1}(-x) = cos √x` and `E_{1,0}(-x) = -x e ^ (-x)`
 take negative values on `[0, ∞)`.
@@ -29,7 +29,7 @@ take negative values on `[0, ∞)`.
 ## Implementation notes
 
 A measure is characterized here by its moments: a measure with the moments `k! / Γ(α k + β)`
-integrates `p ↦ e ^ (x p)` to `E_{α,β}(x)` for every real `x`. The measure is built from the
+integrates `p ↦ e ^ (z p)` to `E_{α,β}(z)` for every complex `z`. The measure is built from the
 one-sided stable law `σ` of index `α`, whose Laplace transform is `s ↦ e ^ (-s ^ α)` and whose
 negative moments are `∫ s ^ (-q) dσ(s) = Γ(q / α + 1) / Γ(q + 1)`. The image of
 `α s ^ (-α) dσ(s)` under `s ↦ s ^ (-α)` has the moments for `β = α`. For `β > α` they are obtained
@@ -38,8 +38,9 @@ the moments of `T ^ α` are `Γ(α k + α) Γ(β) / (Γ(α) Γ(α k + β))`.
 
 ## Main results
 
-* `TauCeti.re_mittagLeffler_eq_integral_exp_mul`: a measure with the moments `k! / Γ(α k + β)` has
-  the exponential integrals `E_{α,β}(x)`.
+* `TauCeti.mittagLeffler_eq_integral_exp_mul`, `TauCeti.re_mittagLeffler_eq_integral_exp_mul`: a
+  measure with the moments `k! / Γ(α k + β)` has the exponential integrals `E_{α,β}(z)`, for complex
+  and for real arguments.
 * `TauCeti.exists_representsLaplace_mittagLeffler_neg`: the measure with Laplace transform
   `x ↦ E_{α,β}(-x)` and its moments.
 * `TauCeti.exists_isProbabilityMeasure_representsLaplace_mittagLeffler_neg`: for `β = 1` it is a
@@ -49,8 +50,8 @@ the moments of `T ^ α` are `Γ(α k + α) Γ(β) / (Γ(α) Γ(α k + β))`.
   Pollard's theorem.
 * `TauCeti.isContinuousCompletelyMonotoneOnIoi_mittagLeffler_neg_mul_rpow`: complete monotonicity
   of `t ↦ E_{α,β}(-c t ^ α)`.
-* `TauCeti.re_mittagLeffler_neg_pos`, `TauCeti.re_mittagLeffler_neg_le_inv_Gamma`: the bounds
-  `0 < E_{α,β}(-x) ≤ 1 / Γ(β)`.
+* `TauCeti.re_mittagLeffler_pos`, `TauCeti.re_mittagLeffler_neg_le_inv_Gamma`: `0 < E_{α,β}(x)` for
+  real `x`, and `E_{α,β}(-x) ≤ 1 / Γ(β)` for `x ≥ 0`.
 
 ## References
 
@@ -69,25 +70,40 @@ open scoped ENNReal NNReal Nat
 namespace TauCeti
 
 /-- For `0 < α`, a measure `μ` on `[0, ∞)` with the moments `∫ p ^ k dμ(p) = k! / Γ(α k + β)`
+satisfies `∫ e ^ (z p) dμ(p) = E_{α,β}(z)` for every complex `z`. -/
+theorem mittagLeffler_eq_integral_exp_mul {α β : ℝ} (hα : 0 < α) {μ : Measure ℝ≥0}
+    (hint : ∀ k : ℕ, Integrable (fun p : ℝ≥0 ↦ (p : ℝ) ^ k) μ)
+    (hmom : ∀ k : ℕ, ∫ p, (p : ℝ) ^ k ∂μ = k ! / Real.Gamma (α * k + β)) (z : ℂ) :
+    mittagLeffler α β z = ∫ p : ℝ≥0, Complex.exp (z * (p : ℝ)) ∂μ := by
+  have hF (k : ℕ) : Integrable (fun p : ℝ≥0 ↦ z ^ k / k ! * ((p : ℝ) ^ k : ℝ)) μ :=
+    (hint k).ofReal.const_mul _
+  have hterm (k : ℕ) : ∫ p : ℝ≥0, z ^ k / k ! * ((p : ℝ) ^ k : ℝ) ∂μ =
+      z ^ k / Complex.Gamma (α * k + β) := by
+    rw [integral_const_mul, integral_complex_ofReal, hmom, Complex.ofReal_div,
+      ← Complex.Gamma_ofReal]
+    push_cast
+    exact div_mul_div_cancel₀ (by positivity)
+  have hsum : Summable fun k : ℕ ↦ ∫ p : ℝ≥0, ‖z ^ k / k ! * ((p : ℝ) ^ k : ℝ)‖ ∂μ := by
+    refine (hasSum_re_mittagLeffler hα β ‖z‖).summable.congr fun k ↦ ?_
+    simp only [norm_mul, norm_div, norm_pow, Complex.norm_natCast, Complex.norm_real,
+      NNReal.norm_eq]
+    rw [integral_const_mul, hmom, div_mul_div_cancel₀ (by positivity)]
+  have h := hasSum_integral_of_summable_integral_norm hF hsum
+  simp_rw [hterm] at h
+  rw [(hasSum_mittagLeffler hα β z).unique h]
+  refine integral_congr_ae (.of_forall fun p ↦ ?_)
+  simp only [Complex.exp_eq_exp_ℂ, NormedSpace.exp_eq_tsum_div, mul_pow, div_mul_eq_mul_div,
+    Complex.ofReal_pow]
+
+/-- For `0 < α`, a measure `μ` on `[0, ∞)` with the moments `∫ p ^ k dμ(p) = k! / Γ(α k + β)`
 satisfies `∫ e ^ (x p) dμ(p) = E_{α,β}(x)` for every real `x`. -/
 theorem re_mittagLeffler_eq_integral_exp_mul {α β : ℝ} (hα : 0 < α) {μ : Measure ℝ≥0}
     (hint : ∀ k : ℕ, Integrable (fun p : ℝ≥0 ↦ (p : ℝ) ^ k) μ)
     (hmom : ∀ k : ℕ, ∫ p, (p : ℝ) ^ k ∂μ = k ! / Real.Gamma (α * k + β)) (x : ℝ) :
     (mittagLeffler α β x).re = ∫ p, Real.exp (x * p) ∂μ := by
-  have hF (k : ℕ) : Integrable (fun p : ℝ≥0 ↦ x ^ k / k ! * (p : ℝ) ^ k) μ :=
-    (hint k).const_mul _
-  have hterm (y : ℝ) (k : ℕ) :
-      ∫ p : ℝ≥0, y ^ k / k ! * (p : ℝ) ^ k ∂μ = y ^ k / Real.Gamma (α * k + β) := by
-    rw [integral_const_mul, hmom, div_mul_div_cancel₀ (by positivity)]
-  have hsum : Summable fun k : ℕ ↦ ∫ p : ℝ≥0, ‖x ^ k / k ! * (p : ℝ) ^ k‖ ∂μ := by
-    refine (hasSum_re_mittagLeffler hα β |x|).summable.congr fun k ↦ ?_
-    rw [← hterm]
-    simp
-  have h := hasSum_integral_of_summable_integral_norm hF hsum
-  simp_rw [hterm] at h
-  rw [(hasSum_re_mittagLeffler hα β x).unique h]
-  refine integral_congr_ae (.of_forall fun p ↦ ?_)
-  simp only [Real.exp_eq_exp_ℝ, NormedSpace.exp_eq_tsum_div, mul_pow, div_mul_eq_mul_div]
+  rw [mittagLeffler_eq_integral_exp_mul hα hint hmom]
+  simp_rw [← Complex.ofReal_mul, ← Complex.ofReal_exp]
+  rw [integral_complex_ofReal, Complex.ofReal_re]
 
 /-- For `0 < α ≤ 1` there is a measure on `[0, ∞)` with the moments `k! / Γ(α k + α)`: the image
 of `α s ^ (-α) dσ(s)` under `s ↦ s ^ (-α)`, where `σ` has Laplace transform `s ↦ e ^ (-s ^ α)`. -/
@@ -222,15 +238,19 @@ theorem isCompletelyMonotone_mittagLeffler_neg {α : ℝ} (hα : 0 < α) (hα1 :
     IsCompletelyMonotone (fun x : ℝ ↦ (mittagLeffler α 1 (-(x : ℂ))).re) := by
   simpa using isCompletelyMonotone_mittagLeffler_neg_of_le hα hα1 hα1
 
-/-- For `0 < α ≤ 1` and `β ≥ α`, `E_{α,β}(-x)` is positive for `x ≥ 0`. -/
-theorem re_mittagLeffler_neg_pos {α β x : ℝ} (hα : 0 < α) (hα1 : α ≤ 1) (hαβ : α ≤ β)
-    (hx : 0 ≤ x) : 0 < (mittagLeffler α β (-(x : ℂ))).re := by
+/-- For `0 < α ≤ 1` and `β ≥ α`, `E_{α,β}(x)` is positive for every real `x`. -/
+theorem re_mittagLeffler_pos {α β : ℝ} (hα : 0 < α) (hα1 : α ≤ 1) (hαβ : α ≤ β) (x : ℝ) :
+    0 < (mittagLeffler α β x).re := by
+  have hβ : 0 < β := hα.trans_le hαβ
+  rcases le_total 0 x with hx | hx
+  · refine lt_of_lt_of_le ?_ (le_hasSum (hasSum_re_mittagLeffler hα β x) 0 fun k _ ↦ by positivity)
+    simpa using Real.Gamma_pos_of_pos hβ
   obtain ⟨μ, hμ, hmom⟩ := exists_representsLaplace_mittagLeffler_neg hα hα1 hαβ
   have := hμ.isFiniteMeasure
-  have hΓ := Real.Gamma_pos_of_pos (hα.trans_le hαβ)
-  have : NeZero μ := ⟨by rintro rfl; simpa [hΓ.ne] using (hmom 0).2⟩
-  rw [hμ.eq_laplaceTransform hx, laplaceTransform_apply]
-  exact integral_exp_pos (integrable_exp_neg_mul μ hx)
+  have : NeZero μ := ⟨by rintro rfl; simpa [(Real.Gamma_pos_of_pos hβ).ne] using (hmom 0).2⟩
+  have h := hμ.eq_laplaceTransform (neg_nonneg.2 hx)
+  rw [Complex.ofReal_neg, neg_neg, laplaceTransform_apply] at h
+  exact h ▸ integral_exp_pos (integrable_exp_neg_mul μ (neg_nonneg.2 hx))
 
 /-- For `0 < α ≤ 1` and `β ≥ α`, `E_{α,β}(-x)` is at most its value `1 / Γ(β)` at `0`, for
 `x ≥ 0`. -/
@@ -257,7 +277,7 @@ theorem isContinuousCompletelyMonotoneOnIoi_mittagLeffler_neg_mul_rpow {α β c 
 /-- The hypothesis `α ≤ 1` is needed: `E_{2,1}(-π ^ 2) = cos π < 0`. -/
 example : ¬ IsCompletelyMonotone (fun x : ℝ ↦ (mittagLeffler 2 1 (-(x : ℂ))).re) := fun h ↦ by
   have h₀ := h.nonneg (sq_nonneg Real.pi)
-  norm_num [mittagLeffler_two_one_neg_sq] at h₀
+  norm_num at h₀
 
 /-- The hypothesis `α ≤ β` is needed: `E_{1,0}(-1) = -e ^ (-1) < 0`. -/
 example : ¬ IsCompletelyMonotone (fun x : ℝ ↦ (mittagLeffler 1 0 (-(x : ℂ))).re) := fun h ↦ by
