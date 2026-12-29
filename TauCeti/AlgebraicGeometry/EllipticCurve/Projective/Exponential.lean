@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.InvariantDifferential
-public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Holomorphic
+public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Holomorphic.Basic
 public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
 public import TauCeti.Topology.Separation.TypeTags
 import TauCeti.Geometry.Lie.Exponential.Classification
