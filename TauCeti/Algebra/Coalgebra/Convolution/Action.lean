@@ -25,8 +25,7 @@ open Coalgebra _root_.TensorProduct WithConv
 
 open scoped TensorProduct
 
-variable {R C D : Type*} [CommSemiring R]
-  [AddCommMonoid C] [Module R C] [Coalgebra R C] [AddCommMonoid D] [Module R D] [Coalgebra R D]
+variable {R : Type*} [CommSemiring R]
 
 namespace LinearMap
 
@@ -80,6 +79,10 @@ theorem ofConv_mul_eq_convScalarRight (u v : WithConv (X →ₗ[R] R)) :
 
 end
 
+section
+variable {C D : Type*} [AddCommMonoid C] [Module R C] [CoalgebraStruct R C]
+  [AddCommMonoid D] [Module R D] [CoalgebraStruct R D]
+
 /-- Pulling back a convolution pairing pulls back both factors. -/
 theorem convPair_comp (f : C →ₗ[R] A) (g : C →ₗ[R] B) (h : D →ₗc[R] C) :
     convPair f g ∘ₗ h.toLinearMap = convPair (f ∘ₗ h.toLinearMap) (g ∘ₗ h.toLinearMap) := by
@@ -102,11 +105,44 @@ private theorem left_eq (u : C →ₗ[R] R) (f : C →ₗ[R] A) :
     convScalarLeft u f = f ∘ₗ (TensorProduct.lid R C).toLinearMap ∘ₗ u.rTensor C ∘ₗ comul := by
   rw [convScalarLeft, convPair, CoassocSimps.lid_comp_map_assoc, LinearMap.rTensor_def]
 
+/-- Left convolution evaluates the map on the coproduct contracted in its first leg. -/
+theorem convScalarLeft_apply (u : C →ₗ[R] R) (f : C →ₗ[R] A) (x : C) :
+    convScalarLeft u f x =
+      f (LinearMap.tensorComponent u (TensorProduct.comm R C C (comul x))) := by
+  have h : (TensorProduct.lid R C).toLinearMap ∘ₗ u.rTensor C =
+      LinearMap.tensorComponent u ∘ₗ (TensorProduct.comm R C C).toLinearMap :=
+    TensorProduct.ext' fun c d ↦ by simp
+  rw [left_eq]
+  exact congrArg f (LinearMap.congr_fun h (comul x))
+
+/-- Right convolution evaluates the map on the coproduct contracted in its second leg. -/
+theorem convScalarRight_apply (f : C →ₗ[R] A) (u : C →ₗ[R] R) (x : C) :
+    convScalarRight f u x = f (LinearMap.tensorComponent u (comul x)) := by
+  rw [convScalarRight_def, CoassocSimps.rid_comp_map_assoc]
+  simp [LinearMap.tensorComponent_def, LinearMap.lTensor_def]
+
+/-- Evaluate left scalar convolution using a finite expression for the coproduct. -/
+theorem convScalarLeft_apply_eq_sum (u : C →ₗ[R] R) (f : C →ₗ[R] A) {x : C}
+    {ι : Type*} (r : Repr R x ι) :
+    convScalarLeft u f x = ∑ i ∈ r.index, u (r.left i) • f (r.right i) := by
+  rw [convScalarLeft_def, LinearMap.comp_apply, LinearMap.comp_apply, ← r.eq]
+  simp
+
+/-- Evaluate right scalar convolution using a finite expression for the coproduct. -/
+theorem convScalarRight_apply_eq_sum (f : C →ₗ[R] A) (u : C →ₗ[R] R) {x : C}
+    {ι : Type*} (r : Repr R x ι) :
+    convScalarRight f u x = ∑ i ∈ r.index, u (r.right i) • f (r.left i) := by
+  rw [convScalarRight_def, LinearMap.comp_apply, LinearMap.comp_apply, ← r.eq]
+  simp
+
+end
+
+variable {C : Type*} [AddCommMonoid C] [Module R C] [Coalgebra R C]
+
 private theorem right_eq (f : C →ₗ[R] A) (u : C →ₗ[R] R) :
     convScalarRight f u = f ∘ₗ coactComponent (M := C) u := by
-  rw [convScalarRight, convPair, CoassocSimps.rid_comp_map_assoc]
   ext c
-  simp [coactComponent_apply, LinearMap.tensorComponent_def, LinearMap.lTensor_def]
+  simp only [convScalarRight_apply, LinearMap.comp_apply, coactComponent_apply, instSelf_coact]
 
 /-- Right convolution precomposes with the convolution action on the regular comodule. -/
 theorem convScalarRight_eq_comp_convolutionAction (f : C →ₗ[R] A) (u : WithConv (C →ₗ[R] R)) :
@@ -176,35 +212,6 @@ theorem convScalarLeft_convScalarRight
     convScalarLeft u (convScalarRight f v) = convScalarRight (convScalarLeft u f) v := by
   rw [convScalarLeft, convPair_convScalarRight, right_eq, right_eq, convScalarLeft,
     LinearMap.comp_assoc]
-
-/-- Left convolution evaluates the map on the coproduct contracted in its first leg. -/
-theorem convScalarLeft_apply (u : C →ₗ[R] R) (f : C →ₗ[R] A) (x : C) :
-    convScalarLeft u f x =
-      f (LinearMap.tensorComponent u (TensorProduct.comm R C C (comul x))) := by
-  have h : (TensorProduct.lid R C).toLinearMap ∘ₗ u.rTensor C =
-      LinearMap.tensorComponent u ∘ₗ (TensorProduct.comm R C C).toLinearMap :=
-    TensorProduct.ext' fun c d ↦ by simp
-  rw [left_eq]
-  exact congrArg f (LinearMap.congr_fun h (comul x))
-
-/-- Right convolution evaluates the map on the coproduct contracted in its second leg. -/
-theorem convScalarRight_apply (f : C →ₗ[R] A) (u : C →ₗ[R] R) (x : C) :
-    convScalarRight f u x = f (LinearMap.tensorComponent u (comul x)) := by
-  simp only [right_eq, LinearMap.comp_apply, coactComponent_apply, instSelf_coact]
-
-/-- Evaluate left scalar convolution using a finite expression for the coproduct. -/
-theorem convScalarLeft_apply_eq_sum (u : C →ₗ[R] R) (f : C →ₗ[R] A) {x : C}
-    {ι : Type*} (r : Repr R x ι) :
-    convScalarLeft u f x = ∑ i ∈ r.index, u (r.left i) • f (r.right i) := by
-  rw [convScalarLeft_def, LinearMap.comp_apply, LinearMap.comp_apply, ← r.eq]
-  simp
-
-/-- Evaluate right scalar convolution using a finite expression for the coproduct. -/
-theorem convScalarRight_apply_eq_sum (f : C →ₗ[R] A) (u : C →ₗ[R] R) {x : C}
-    {ι : Type*} (r : Repr R x ι) :
-    convScalarRight f u x = ∑ i ∈ r.index, u (r.right i) • f (r.left i) := by
-  rw [convScalarRight_def, LinearMap.comp_apply, LinearMap.comp_apply, ← r.eq]
-  simp
 
 @[simp]
 theorem convScalarLeft_counit
