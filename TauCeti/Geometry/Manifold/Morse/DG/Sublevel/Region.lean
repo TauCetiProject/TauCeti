@@ -303,6 +303,15 @@ def regionCollapseCocycle :
     (hX.target_regionLevelPath hf hdense hW)
     (hX.regionLevelPath_morseBrokenTrajectorySpaceComp hf hdense hW hc) hθ₀ hθ₁ H
 
+/-- The continuation cocycle of a homotopy of evaluation maps of a saturated region is that of the
+marked homotopy of the chain system of the region. -/
+theorem regionCollapseCocycle_def :
+    hX.regionCollapseCocycle hf hdense hW hc hθ₀ hθ₁ H T =
+      T.mooreHomotopyCocycle (hX.source_regionLevelPath hf hdense hW)
+        (hX.target_regionLevelPath hf hdense hW)
+        (hX.regionLevelPath_morseBrokenTrajectorySpaceComp hf hdense hW hc) hθ₀ hθ₁ H :=
+  (rfl)
+
 /-- The entries of the continuation cocycle of a homotopy of evaluation maps of a saturated region:
 the point chain of the track of `H` at `x` on the diagonal, plus the push-forward of the chain of
 the marked homotopy along the evaluation of the marked trajectory space into Moore loops. -/

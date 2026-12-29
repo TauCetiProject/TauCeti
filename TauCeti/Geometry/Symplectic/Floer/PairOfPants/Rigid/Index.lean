@@ -46,7 +46,9 @@ product.
   index `∑ r, CZ(y_r) - dim_ℂ F`
   (`isFredholm_and_index_eq_sum_orbitConleyZehnderIndex_sub_of_mem_floerPairsOfPants`, in the same
   namespace). It is surjective, so this is at least `0 = ∑ r, CZ(x_r) - dim_ℂ F`, and no chain has a
-  member: `y = x`.
+  member: `y = x`. For solutions of arbitrary index, the drop of the index at the ends is
+  `exists_subseq_tendsto_floerPairsOfPants_and_orbitConleyZehnderIndex_le`, in
+  `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Index`.
 * **Isolation.** So `v` is one of the solutions with ends `x_r`, and `D_v` is surjective of index
   zero, hence bijective. Then `v` is isolated, and a sequence of distinct solutions cannot converge
   to it.

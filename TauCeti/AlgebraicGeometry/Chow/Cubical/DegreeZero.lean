@@ -392,11 +392,10 @@ theorem cubicalCycleComplexHomologyZeroEquiv_homologyMap_cubicalCycleModulePullb
   rw [CubicalModule.homologyMap_homologyZeroClass,
     cubicalCycleComplexHomologyZeroEquiv_homologyZeroClass k (X := X) α,
     ChowGroup.flatPullback_cycleClass, ← cubicalCyclesZeroEquiv_cubicalCyclesPullback f e α]
-  have hα : (cubicalCycleModulePullback k f e rfl).f 0 α = cubicalCyclesPullback k f e j 0 α :=
-    Subtype.ext (coe_cubicalCycleModulePullback_f_apply f e rfl α)
   -- the `0`-cubes of `cubicalCycleModule k Y (j + e)` are by definition the cubical cycles
   exact congr(cubicalCycleComplexHomologyZeroEquiv k Y (j + e)
-    ((cubicalCycleModule k Y (j + e)).homologyZeroClass $hα)).trans
+    ((cubicalCycleModule k Y (j + e)).homologyZeroClass
+      $(cubicalCycleModulePullback_f_apply f e α))).trans
       ((cubicalCycleComplexHomologyZeroEquiv_homologyZeroClass k _).trans
         (ChowGroup.congr_cycleClass rfl rfl).symm)
 
