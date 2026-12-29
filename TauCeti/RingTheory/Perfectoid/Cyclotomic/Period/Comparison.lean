@@ -22,6 +22,7 @@ import TauCeti.RingTheory.Flat.TorsionFree
 import TauCeti.RingTheory.Valuation.AdicSeparated
 import TauCeti.RingTheory.WittVector.Ideal.Tensor.Reduction
 import TauCeti.RingTheory.WittVector.Ideal.Tensor.Regular
+import TauCeti.RingTheory.WittVector.Tensor.Regular
 
 /-!
 # From almost coefficients to period coefficients
@@ -179,8 +180,9 @@ private theorem IsExtComparisonBijective.adicCompletion_wittIdealCoeff
   have hreg (b : CommAlgCat.{w} B) [PerfectRing b p] [Module.Flat B b] :
       IsSMulRegular ((CommAlgCat.wittIdealCoeff p Λ I).obj b) (p : Λ) :=
     let := WittVector.mapAlgebra p B b
-    isSMulRegular_natCast_iff.2 <| WittVector.isSMulRegular_p_tensor_ideal_tensor p I hI
-      (RingHom.ext (CommAlgCat.algebraMap_wittVector_obj p b)) (isSMulRegular_natCast_iff.1 hΛ)
+    isSMulRegular_natCast_iff.2 <| WittVector.isSMulRegular_p_tensor p
+      (RingHom.ext (CommAlgCat.algebraMap_wittVector_obj p b))
+      (WittVector.isSMulRegular_p_tensor_ideal p I hI (isSMulRegular_natCast_iff.1 hΛ))
   have hred (b : CommAlgCat.{w} B) [PerfectRing b p] :
       IsSMulReductionMod (p : Λ) fun x : (CommAlgCat.wittIdealCoeff p Λ I).obj b ↦
         (CommAlgCat.wittIdealReduction p Λ I hcc).app b x :=
