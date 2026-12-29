@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.Rigid.OfClosed
 public import TauCeti.CategoryTheory.Monoidal.Closed.Preadditive
 public import TauCeti.CategoryTheory.Monoidal.Closed.Unit
+public import TauCeti.CategoryTheory.Monoidal.InvertibleObject
 import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
 import TauCeti.CategoryTheory.Monoidal.Action.InternalHom.TensorStrength
 import TauCeti.CategoryTheory.Monoidal.Opposite.Rigid
@@ -44,6 +45,9 @@ comparison are induced by that endomorphism.
   isomorphism when `Y` has a left dual.
 * `CategoryTheory.MonoidalClosed.isIso_dualTensorIhom_app_of_exactPairing`: when `Y` has a left
   dual, the dual-tensor comparison `[A, 𝟙_ C] ⊗ Y ⟶ [A, Y]` is an isomorphism.
+
+* `CategoryTheory.MonoidalClosed.isIso_dualTensorIhom_app_of_isInvertible`: the same
+  comparison is an isomorphism for closed `A` and invertible `D` at `Y = D`.
 * `CategoryTheory.MonoidalClosed.dualTensorIhom_app_tensor`: for closed `A`, the comparison at
   `X ⊗ Y` factors through the comparison at `X` tensored with `Y`.
 * `CategoryTheory.MonoidalClosed.isIso_dualTensorIhom_app_tensor`: for closed `A`, invertibility
@@ -212,6 +216,12 @@ dual. -/
 instance isIso_dualTensorIhom_app_of_hasLeftDual (Y : C) [HasLeftDual Y] :
     IsIso ((TauCeti.dualTensorIhom A).app Y) :=
   isIso_dualTensorIhom_app_of_exactPairing A (ᘁY) Y
+
+/-- For an invertible target the dual-tensor comparison is invertible without a chosen dual. -/
+instance isIso_dualTensorIhom_app_of_isInvertible (D : C) [IsInvertible D] :
+    IsIso ((TauCeti.dualTensorIhom A).app D) := by
+  let : HasLeftDual D := Classical.choice (IsInvertible.nonempty_hasLeftDual D)
+  exact isIso_dualTensorIhom_app_of_hasLeftDual A D
 
 /-- For a closed object `A`, the comparison at `X ⊗ Y` factors through the comparison at `X`
 tensored with `Y` and the tensor strength. -/
