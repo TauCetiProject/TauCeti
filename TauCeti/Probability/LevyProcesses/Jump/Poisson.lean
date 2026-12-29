@@ -40,7 +40,7 @@ So `ν` charges exactly the sets of jump sizes which the jumps hit: if the paths
 are almost surely càdlàg and `B` is a measurable set with `0 ∉ B`, then almost surely no jump lies
 in `B` if and only if `ν B = 0` (`TauCeti.IsLevyProcess.ae_forall_sub_leftLim_notMem_iff`). More
 precisely, the probability that no jump up to time `t` lies in `B` is `exp (-t ν B)`
-(`TauCeti.IsLevyProcess.measure_forall_sub_leftLim_notMem`).
+(`TauCeti.IsLevyProcess.measure_forall_sub_leftLim_notMem_eq_expNeg`).
 
 The proof of the Poisson property compares `N` with a Poisson random measure `M` of intensity
 `ds ⊗ ν`.
@@ -283,7 +283,7 @@ theorem IsLevyProcess.levyMeasure_univ_lt_top_of_ae_levyJumpMeasure_lt_top (hX :
 triplet of the law of `X 1`, with Lévy measure `ν`. For a measurable set `B` with `0 ∉ B`, no jump
 `X s - X (s-)`, `s ≤ t`, lies in `B` with probability `exp (-t ν B)`. If `ν B = ∞`, this is `0` for
 `t > 0` and `1` for `t = 0`. -/
-theorem IsLevyProcess.measure_forall_sub_leftLim_notMem (hX : IsLevyProcess X P)
+theorem IsLevyProcess.measure_forall_sub_leftLim_notMem_eq_expNeg (hX : IsLevyProcess X P)
     (hT : HasLevyTriplet (P.map (X 1)) T) {B : Set ℝ} (hB : MeasurableSet B) (h0 : 0 ∉ B)
     (t : ℝ≥0) :
     P {ω | ∀ s ≤ t, X s ω - leftLim (X · ω) s ∉ B} = ENNReal.expNeg (t * T.levyMeasure B) := by
