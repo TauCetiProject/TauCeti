@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.AffineSpace
+public import TauCeti.AlgebraicGeometry.AffineSpace.BaseChange
 public import TauCeti.AlgebraicGeometry.Fibers.GenericPoint
 public import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Basic
 import Mathlib.Tactic.ComputeDegree
@@ -506,22 +507,12 @@ theorem height_eq_height_cubeForget_add_one [IsLocallyNoetherian S] (i : Fin (n 
   exact Order.height_add_one_le (lt_of_le_not_ge (Scheme.le_iff_specializes.mpr hsp)
     fun h ↦ hne (hsp.antisymm (Scheme.le_iff_specializes.mp h)).eq.symm)
 
-/-- Exchanging the two affine factors identifies the map induced by a coordinate projection on
+/-- The exchange of the two affine factors identifies the map induced by a coordinate projection on
 affine spaces over the cubes with the coordinate projection of the cubes over an affine space. -/
-private lemma exists_isPullback_map_cubeForget_cubeForget (σ : Type u) (i : Fin (n + 1)) :
-    ∃ (e' : 𝔸(σ; 𝔸(ULift.{u} (Fin (n + 1)); S)) ⟶ 𝔸(ULift.{u} (Fin (n + 1)); 𝔸(σ; S)))
-      (e : 𝔸(σ; 𝔸(ULift.{u} (Fin n); S)) ⟶ 𝔸(ULift.{u} (Fin n); 𝔸(σ; S))),
-      IsIso e' ∧ IsIso e ∧
-        IsPullback e' (map σ (cubeForget S i)) (cubeForget 𝔸(σ; S) i) e := by
-  -- Both iterated affine spaces are the product of the two affine spaces over `S`.
-  have H (m : ℕ) := isPullback_map (n := ULift.{u} (Fin m)) (𝔸(σ; S) ↘ S)
-  have H' (m : ℕ) := (isPullback_map (n := σ) (𝔸(ULift.{u} (Fin m); S) ↘ S)).flip
-  let e (m : ℕ) := (H' m).isoIsPullback _ _ (H m)
-  refine ⟨(e (n + 1)).hom, (e n).hom, inferInstance, inferInstance, .of_horiz_isIso ⟨?_⟩⟩
-  apply (H n).hom_ext
-  · simp only [Category.assoc, ← map_cubeForget, e, IsPullback.isoIsPullback_hom_fst,
-      IsPullback.isoIsPullback_hom_fst_assoc, map_over]
-  · simp only [Category.assoc, comp_over, e, IsPullback.isoIsPullback_hom_snd, ← map_comp]
+lemma isPullback_commIso_hom_map_cubeForget (σ : Type u) (i : Fin (n + 1)) :
+    IsPullback (commIso σ _ S).hom (map σ (cubeForget S i)) (cubeForget 𝔸(σ; S) i)
+      (commIso σ _ S).hom :=
+  .of_horiz_isIso ⟨by rw [cubeForget_def, cubeForget_def, map_reindex_comp_commIso_hom]⟩
 
 /-- The points of a section of the map induced by a coordinate projection on affine spaces over the
 cubes are not generic in their fibre. -/
@@ -529,10 +520,12 @@ lemma not_isFiberGenericPoint_of_comp_map_cubeForget_eq_id {σ : Type u} {i : Fi
     {s : 𝔸(σ; 𝔸(ULift.{u} (Fin n); S)) ⟶ 𝔸(σ; 𝔸(ULift.{u} (Fin (n + 1)); S))}
     (hs : s ≫ map σ (cubeForget S i) = 𝟙 _) (x : 𝔸(σ; 𝔸(ULift.{u} (Fin n); S))) :
     ¬ (map σ (cubeForget S i)).IsFiberGenericPoint (s x) := by
-  obtain ⟨e', e, _, _, H⟩ := exists_isPullback_map_cubeForget_cubeForget (S := S) σ i
-  have h := not_isFiberGenericPoint_of_comp_cubeForget_eq_id (s := inv e ≫ s ≫ e')
-    (by rw [Category.assoc, Category.assoc, H.w, reassoc_of% hs, IsIso.inv_hom_id]) (e x)
-  rwa [← Scheme.Hom.comp_apply, IsIso.hom_inv_id_assoc, Scheme.Hom.comp_apply,
+  have H := isPullback_commIso_hom_map_cubeForget (S := S) σ i
+  have h := not_isFiberGenericPoint_of_comp_cubeForget_eq_id
+    (s := (commIso σ _ S).inv ≫ s ≫ (commIso σ _ S).hom)
+    (by rw [Category.assoc, Category.assoc, H.w, reassoc_of% hs, Iso.inv_hom_id])
+    ((commIso σ _ S).hom x)
+  rwa [← Scheme.Hom.comp_apply, Iso.hom_inv_id_assoc, Scheme.Hom.comp_apply,
     ← Scheme.Hom.isFiberGenericPoint_iff_of_isPullback H] at h
 
 /-- **Dimension of a degenerate point, over an affine space.** Over a locally Noetherian base, the
@@ -543,9 +536,9 @@ theorem height_eq_height_map_cubeForget_add_one [IsLocallyNoetherian S] {σ : Ty
     (hy : (map σ (cubeForget S i)).IsFiberGenericPoint y) :
     Order.height y = Order.height (map σ (cubeForget S i) y) + 1 := by
   have : IsLocallyNoetherian 𝔸(σ; S) := LocallyOfFiniteType.isLocallyNoetherian (𝔸(σ; S) ↘ S)
-  obtain ⟨e', e, _, _, H⟩ := exists_isPullback_map_cubeForget_cubeForget (S := S) σ i
-  rw [← e'.height_apply_eq_height, ← e.height_apply_eq_height, ← Scheme.Hom.comp_apply, ← H.w,
-    Scheme.Hom.comp_apply]
+  have H := isPullback_commIso_hom_map_cubeForget (S := S) σ i
+  rw [← (commIso σ _ S).hom.height_apply_eq_height, ← (commIso σ _ S).hom.height_apply_eq_height,
+    ← Scheme.Hom.comp_apply, ← H.w, Scheme.Hom.comp_apply]
   exact height_eq_height_cubeForget_add_one i
     ((Scheme.Hom.isFiberGenericPoint_iff_of_isPullback H y).mp hy)
 

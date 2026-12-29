@@ -29,6 +29,9 @@ indexed by a sum of two blocks.
 * `Fin.val_predAbove`: the value of `p.predAbove i`, read off the comparison of `i` with `p`.
 * `Fin.predAbove_eq_iff_of_lt` and `Fin.predAbove_eq_iff_of_gt`: the only preimage under
   `p.predAbove` of an index different from `p`.
+* `Fin.comp_succ_succAbove_comp_predAbove`: when adjacent entries at `p.castSucc` and `p.succ`
+  agree, deleting `p.succ` via `p.succ.succAbove` and pulling back along `p.predAbove` recovers the
+  tuple.
 * `Fin.orderHom_induction`: an induction principle for monotone maps on `Fin (n + 1)`, by
   factorization into maps `Fin.predAbove` followed by an order embedding.
 * `Fin.natAdd_succAbove_castAdd` and `Fin.natAdd_succAbove_natAdd`: skipping a point of the
@@ -93,6 +96,17 @@ theorem predAbove_eq_iff_of_gt {n : ℕ} {p i : Fin n} (h : p < i) {x : Fin (n +
   simp only [lt_def, Fin.ext_iff, val_predAbove, val_succ] at h ⊢
   split_ifs <;> omega
 
+/-- When `f` takes equal values at the adjacent indices `p.castSucc` and `p.succ`, deleting
+`p.succ` via `p.succ.succAbove` and pulling back along `p.predAbove` recovers `f`. -/
+theorem comp_succ_succAbove_comp_predAbove {α : Type*} {n : ℕ} {f : Fin (n + 1) → α} {p : Fin n}
+    (hf : f p.castSucc = f p.succ) :
+    (f ∘ p.succ.succAbove) ∘ p.predAbove = f := by
+  funext i
+  by_cases hi : i = p.succ
+  · subst hi
+    simp [hf]
+  · simp [Function.comp_apply, Fin.succ_succAbove_predAbove hi]
+
 /-- **Induction on monotone maps.** A property of the monotone maps `Fin (n + 1) →o α`, for all `n`,
 holds for every such map if it holds for the order embeddings and passes from `θ` to
 `θ ∘ i.predAbove`. -/
@@ -108,12 +122,9 @@ theorem orderHom_induction {α : Type*} [PartialOrder α] {P : ∀ {n : ℕ}, (F
     · exact orderEmbedding (.ofStrictMono φ (φ.monotone.strictMono_of_injective hφ))
     obtain ⟨i, hi⟩ : ∃ i : Fin (n + 1), φ i.castSucc = φ i.succ := by
       simpa [orderHom_injective_iff] using hφ
-    -- Restricting `φ` to the indices different from `i.castSucc` loses nothing.
-    have h : φ = (φ.comp i.castSucc.succAboveOrderEmb.toOrderHom).comp i.predAboveOrderHom := by
-      ext x
-      by_cases hx : x = i.castSucc
-      · simp [hx, hi]
-      · simp [succAbove_predAbove hx]
+    -- Restricting `φ` to the indices different from `i.succ` loses nothing.
+    have h : φ = (φ.comp i.succ.succAboveOrderEmb.toOrderHom).comp i.predAboveOrderHom :=
+      OrderHom.ext _ _ (comp_succ_succAbove_comp_predAbove hi).symm
     rw [h]
     exact comp_predAbove i _ (ih _)
 

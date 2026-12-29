@@ -23,6 +23,10 @@ field, `AlgebraicGeometry.AffineSpace.fiberIso : (𝔸(n; X) ↘ X).fiber x ≅ 
 The map `𝔸(n; T) ⟶ 𝔸(n; S)` induced by `g` inherits properties stable under base change from `g`,
 and cartesian squares of bases induce cartesian squares of affine spaces
 (`AlgebraicGeometry.AffineSpace.isPullback_map_of_isPullback`).
+
+An affine space over an affine space does not depend on the order of the two sets of coordinates:
+`AlgebraicGeometry.AffineSpace.commIso` is the isomorphism `𝔸(σ; 𝔸(τ; S)) ≅ 𝔸(τ; 𝔸(σ; S))` over
+`S` matching the coordinates.
 -/
 
 public section
@@ -55,6 +59,80 @@ theorem isPullback_map_of_isPullback {X' X Y' Y : Scheme.{u}} {g' : X' ⟶ X} {f
     IsPullback (map n g') (map n f') (map n f) (map n g) :=
   .of_bot (by simpa only [map_over] using (isPullback_map (n := n) g').paste_vert H)
     (by rw [← map_comp, ← map_comp, H.w]) (isPullback_map g)
+
+/-- **Exchange of two affine factors.** The affine space with coordinates `σ` over the affine space
+with coordinates `τ` over `S` is the affine space with coordinates `τ` over the one with coordinates
+`σ`, since both are the product of `𝔸(σ; S)` and `𝔸(τ; S)` over `S`. -/
+def commIso (σ τ : Type u) (S : Scheme.{u}) : 𝔸(σ; 𝔸(τ; S)) ≅ 𝔸(τ; 𝔸(σ; S)) :=
+  (isPullback_map (𝔸(τ; S) ↘ S)).flip.isoIsPullback _ _ (isPullback_map (𝔸(σ; S) ↘ S))
+
+section commIso
+
+variable {σ τ : Type u}
+
+/-- The exchange of two affine factors is compatible with the projections to `𝔸(σ; S)`. -/
+@[reassoc (attr := simp)]
+theorem commIso_hom_over : (commIso σ τ S).hom ≫ 𝔸(τ; 𝔸(σ; S)) ↘ 𝔸(σ; S) = map σ (𝔸(τ; S) ↘ S) :=
+  IsPullback.isoIsPullback_hom_snd ..
+
+/-- The exchange of two affine factors is compatible with the projections to `𝔸(τ; S)`. -/
+@[reassoc (attr := simp)]
+theorem commIso_hom_map_over :
+    (commIso σ τ S).hom ≫ map τ (𝔸(σ; S) ↘ S) = 𝔸(σ; 𝔸(τ; S)) ↘ 𝔸(τ; S) :=
+  IsPullback.isoIsPullback_hom_fst ..
+
+/-- The inverse of the exchange of two affine factors is compatible with the projections to
+`𝔸(τ; S)`. -/
+@[reassoc (attr := simp)]
+theorem commIso_inv_over : (commIso σ τ S).inv ≫ 𝔸(σ; 𝔸(τ; S)) ↘ 𝔸(τ; S) = map τ (𝔸(σ; S) ↘ S) :=
+  IsPullback.isoIsPullback_inv_fst ..
+
+/-- The inverse of the exchange of two affine factors is compatible with the projections to
+`𝔸(σ; S)`. -/
+@[reassoc (attr := simp)]
+theorem commIso_inv_map_over :
+    (commIso σ τ S).inv ≫ map σ (𝔸(τ; S) ↘ S) = 𝔸(τ; 𝔸(σ; S)) ↘ 𝔸(σ; S) :=
+  IsPullback.isoIsPullback_inv_snd ..
+
+/-- The exchange of two affine factors pulls the outer coordinates back to the inner ones. -/
+@[simp]
+theorem commIso_hom_appTop_coord (t : τ) :
+    (commIso σ τ S).hom.appTop (coord 𝔸(σ; S) t) =
+      (𝔸(σ; 𝔸(τ; S)) ↘ 𝔸(τ; S)).appTop (coord S t) := by
+  rw [← map_appTop_coord (𝔸(σ; S) ↘ S), ← commIso_hom_map_over, Scheme.Hom.comp_appTop,
+    CommRingCat.comp_apply]
+
+/-- The exchange of two affine factors pulls the inner coordinates back to the outer ones. -/
+@[simp]
+theorem commIso_hom_appTop_over_appTop_coord (s : σ) :
+    (commIso σ τ S).hom.appTop ((𝔸(τ; 𝔸(σ; S)) ↘ 𝔸(σ; S)).appTop (coord S s)) =
+      coord 𝔸(τ; S) s := by
+  rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, commIso_hom_over, map_appTop_coord]
+
+/-- The inverse of the exchange of two affine factors is the exchange in the other order. -/
+@[simp]
+theorem commIso_symm : (commIso σ τ S).symm = commIso τ σ S := by
+  ext1
+  apply (isPullback_map (𝔸(τ; S) ↘ S)).hom_ext <;> simp
+
+/-- The exchange of two affine factors is natural in the base. -/
+@[reassoc]
+theorem map_map_comp_commIso_hom (g : T ⟶ S) :
+    map σ (map τ g) ≫ (commIso σ τ S).hom = (commIso σ τ T).hom ≫ map τ (map σ g) := by
+  apply (isPullback_map (𝔸(σ; S) ↘ S)).hom_ext
+  · rw [Category.assoc, Category.assoc, commIso_hom_map_over, map_over, ← map_comp, map_over,
+      map_comp, commIso_hom_map_over_assoc]
+  · simp [← map_comp]
+
+/-- The exchange of two affine factors is natural in the coordinates of the inner one. -/
+@[reassoc]
+theorem map_reindex_comp_commIso_hom {τ' : Type u} (i : τ' → τ) :
+    map σ (reindex i S) ≫ (commIso σ τ' S).hom = (commIso σ τ S).hom ≫ reindex i 𝔸(σ; S) := by
+  apply (isPullback_map (𝔸(σ; S) ↘ S)).hom_ext
+  · simp [← map_reindex]
+  · simp [← map_comp]
+
+end commIso
 
 /-- A flat map of bases induces a flat map of affine spaces. -/
 instance (g : T ⟶ S) [Flat g] : Flat (map n g) :=
