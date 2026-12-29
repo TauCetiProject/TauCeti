@@ -65,17 +65,12 @@ theorem ofCocharacter_eq_equiv_pointOfCocharacter [CommRing k] [CommRing L] [IsD
     (hsplit : SplitsOver k L H) (ν : L ⊗[k] H →ₐc[L] L[T;T⁻¹]) (u : Lˣ) :
     GaloisPoints.ofCocharacter ν u = GaloisPoints.equiv k H L
       (pointOfCocharacter hsplit u (.ofAdd (cocharacterOfBialgHom L ν))) := by
-  rw [← MulEquiv.symm_apply_eq]
-  apply (splitPointsMulEquiv L hsplit).injective
-  ext χ
+  apply (GaloisPoints.baseChangeEquiv k L H).injective
+  refine WithConv.ofConv_injective (AlgHom.ext_of_span_groupLike hsplit fun χ ↦ ?_)
   have h := apply_groupLikeScalarTowerHom L ν χ
   rw [GroupLike.groupLikeScalarTowerHom_self] at h
-  rw [splitPointsMulEquiv_pointOfCocharacter, val_splitPointsMulEquiv_apply,
-    MonoidHom.ofIntDual_apply_apply, toAdd_ofAdd,
-    ← AlgHom.baseChangePointsMulEquiv_apply_ofConv, ← GaloisPoints.baseChangeEquiv_apply,
-    GaloisPoints.ofCocharacter_apply, MulEquiv.apply_symm_apply, pointsHom_apply,
-    BialgHom.mapDomain_apply]
-  simp [h]
+  simp [GaloisPoints.ofCocharacter_apply, pointsHom_apply, h,
+    AlgHom.baseChangePointsMulEquiv_apply_ofConv, GaloisPoints.baseChangeEquiv_apply]
 
 /-- The Galois action on the point `λ(u)` of a cocharacter `λ : X → ℤ`: `σ(λ(u)) = (σ λ)(σ u)`. -/
 @[simp]

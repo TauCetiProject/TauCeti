@@ -154,9 +154,8 @@ theorem ofCocharacter_smul_self (ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L)
 @[simp]
 theorem smul_cocharacter_eq_self_of_isCocomm [Coalgebra.IsCocomm k H] (g : GaloisPoints k H L)
     (ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L) : g • ν = ν := by
-  apply genericPoint_injective
-  rw [smul_cocharacter_def, BialgHom.genericPoint_self_conjCocharacter,
-    mul_comm (constPoint _ _), mul_inv_cancel_right]
+  rw [smul_cocharacter_def, BialgHom.conjCocharacter_eq_self_iff, levi_eq_top]
+  exact Subgroup.mem_top _
 
 /-- **The Galois action on conjugate cocharacters**: `σ(g • ν) = σ(g) • σν`. -/
 theorem scalarConjCocharacter_smul (σ : L ≃ₐ[k] L) (g : GaloisPoints k H L)

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.AlgebraicCocycle.Commutative
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Pairing
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.RationalCocharacter
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.GaloisPoints
+import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
 # Newton points as homomorphisms on the group of characters
@@ -86,9 +87,8 @@ theorem newtonCocharacter_map (φ : H' →ₐc[k] H) (x : AlgebraicH1 S H) :
 @[simp]
 theorem cocharacterAut_newtonCocharacter (σ : L ≃ₐ[k] L) (x : AlgebraicH1 S H) :
     cocharacterAut H σ (newtonCocharacter S H x).toAdd = (newtonCocharacter S H x).toAdd := by
-  induction x using induction_on with | h b =>
-  rw [newtonCocharacter_mk, toAdd_ofAdd, ← cocharacterOfBialgHom_scalarConjCocharacter,
-    b.scalarConjCocharacter_newtonPoint]
+  rw [newtonCocharacter_apply, cocharacterOfBialgHomMonoidHom_apply, toAdd_ofAdd,
+    ← cocharacterOfBialgHom_scalarConjCocharacter, scalarConjCocharacter_newtonPointHom]
 
 /-- If an element of `Gal(L/k)` acts on the cocharacters by `-1`, all Newton points vanish. -/
 theorem newtonCocharacter_eq_one_of_cocharacterAut_eq_neg {σ : L ≃ₐ[k] L}
@@ -97,6 +97,14 @@ theorem newtonCocharacter_eq_one_of_cocharacterAut_eq_neg {σ : L ≃ₐ[k] L}
   have h := cocharacterAut_newtonCocharacter σ x
   rw [hneg, AddEquiv.neg_apply, neg_eq_iff_add_eq_zero, ← two_zsmul] at h
   exact (smul_eq_zero.mp h).resolve_left two_ne_zero
+
+/-- If `Spec H` splits over `L` and `Gal(L/k)` is trivial, for instance if `L = k`, a class is the
+same as its Newton point, and every homomorphism `X → ℤ` is a Newton point. -/
+theorem newtonCocharacter_bijective [NoZeroDivisors L] [Module.IsTorsionFree L (L ⊗[k] H)]
+    [Subsingleton (L ≃ₐ[k] L)] (hsplit : SplitsOver k L H) :
+    Function.Bijective (newtonCocharacter S H) := by
+  rw [newtonCocharacter, MonoidHom.coe_comp]
+  exact (cocharacterOfBialgHomMonoidHom_bijective hsplit).comp (newtonPointHom_bijective S H)
 
 end Defs
 
@@ -117,18 +125,9 @@ theorem newtonCocharacter_ofNonabelianH1 (x : NonabelianH1 (L ≃ₐ[k] L) (Galo
 is discrete, for instance if `L/k` is a finite extension. -/
 theorem ker_newtonCocharacter [DiscreteTopology (L ≃ₐ[k] L)] (hsplit : SplitsOver k L H) :
     (newtonCocharacter S H).ker = (ofNonabelianH1Hom S H).range := by
-  rw [range_ofNonabelianH1Hom_eq_ker_newtonPointHom]
-  ext x
-  rw [MonoidHom.mem_ker, MonoidHom.mem_ker, newtonCocharacter_apply,
-    map_eq_one_iff (cocharacterOfBialgHomMonoidHom k L L H)
-      (cocharacterOfBialgHomMonoidHom_bijective hsplit).injective]
-
-/-- If `Spec H` splits over `L` and `Gal(L/k)` is trivial, for instance if `L = k`, a class is the
-same as its Newton point, and every homomorphism `X → ℤ` is a Newton point. -/
-theorem newtonCocharacter_bijective [Subsingleton (L ≃ₐ[k] L)] (hsplit : SplitsOver k L H) :
-    Function.Bijective (newtonCocharacter S H) := by
-  rw [newtonCocharacter, MonoidHom.coe_comp]
-  exact (cocharacterOfBialgHomMonoidHom_bijective hsplit).comp (newtonPointHom_bijective S H)
+  rw [range_ofNonabelianH1Hom_eq_ker_newtonPointHom, newtonCocharacter]
+  exact MonoidHom.ker_comp_of_injective_of_monoid _ _
+    (cocharacterOfBialgHomMonoidHom_bijective hsplit).injective
 
 end Semiring
 

@@ -33,7 +33,8 @@ As conjugation is trivial, the Newton point `ν` is fixed by `Gal(L/k)`.
 
 ## Main results
 
-* `TauCeti.AlgebraicCocycle.scalarConjCocharacter_newtonPoint`: Newton points are fixed by
+* `TauCeti.AlgebraicCocycle.scalarConjCocharacter_newtonPoint`,
+  `TauCeti.AlgebraicH1.scalarConjCocharacter_newtonPointHom`: Newton points are fixed by
   `Gal(L/k)`.
 * `TauCeti.AlgebraicH1.range_ofNonabelianH1Hom_eq_ker_newtonPointHom`,
   `TauCeti.AlgebraicH1.range_ofNonabelianH1Hom_eq_torsion`: if `Gal(L/k)` is discrete, the classes
@@ -251,6 +252,13 @@ noncomputable def newtonPointHom :
 theorem newtonPointHom_mk (b : AlgebraicCocycle S H) :
     newtonPointHom S H (mk b) = toConv b.newtonPoint :=
   lift_mk b
+
+/-- **The Newton point of a class is Galois-invariant** if the group is commutative. -/
+@[simp]
+theorem scalarConjCocharacter_newtonPointHom (σ : L ≃ₐ[k] L) (x : AlgebraicH1 S H) :
+    (newtonPointHom S H x).ofConv.scalarConjCocharacter σ = (newtonPointHom S H x).ofConv := by
+  induction x using induction_on
+  rw [newtonPointHom_mk, ofConv_toConv, AlgebraicCocycle.scalarConjCocharacter_newtonPoint]
 
 /-- **Naturality of the Newton point**: a homomorphism of commutative groups over `k`, given by its
 coordinate map `φ`, carries the Newton point of a class to that of its image. -/

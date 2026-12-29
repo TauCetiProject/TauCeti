@@ -211,9 +211,9 @@ private theorem torusClassHom_surjective : Function.Surjective (torusClassHom hs
 private theorem ker_torusClassHom : (torusClassHom hsplit).ker =
     ((MonoidHom.id _).toCoinvariants (cocharacterAut H conjAe)).ker := by
   ext μ
-  rw [MonoidHom.mem_ker, MonoidHom.mem_ker, ← map_one (torusClassHom hsplit), torusClassHom_apply,
-    torusClassHom_apply, mk_torusCocycle_eq_mk_torusCocycle_iff, toAdd_one, map_zero,
-    ← toAdd_eq_zero, MonoidHom.toAdd_toCoinvariants_apply, MonoidHom.id_apply]
+  simp only [MonoidHom.mem_ker]
+  rw [← map_one (torusClassHom hsplit), ← toAdd_eq_zero]
+  simp [torusClassHom_apply, mk_torusCocycle_eq_mk_torusCocycle_iff]
 
 /-! ### The isomorphism -/
 
@@ -400,6 +400,12 @@ noncomputable def torusKottwitzMulEquiv :
 theorem torusKottwitzMulEquiv_apply (x : KottwitzSet H) :
     torusKottwitzMulEquiv hsplit x = AlgebraicH1.newtonCocharacter extension H x := by
   simp [torusKottwitzMulEquiv]
+
+/-- The class that corresponds to the Newton point of `x` is `x`. -/
+@[simp]
+theorem torusKottwitzMulEquiv_symm_newtonCocharacter (x : KottwitzSet H) :
+    (torusKottwitzMulEquiv hsplit).symm (AlgebraicH1.newtonCocharacter extension H x) = x := by
+  rw [← torusKottwitzMulEquiv_apply hsplit, MulEquiv.symm_apply_apply]
 
 /-- **Naturality of Kottwitz's isomorphism.** For a morphism `φ : H →ₐc[ℂ] H'` of coordinate rings,
 the isomorphisms carry the map `B(ℂ, Spec H') → B(ℂ, Spec H)` to the map on cocharacters. -/
