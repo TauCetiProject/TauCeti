@@ -7,6 +7,9 @@ module
 
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.RingTheory.Valuation.Discrete.Order
+import Mathlib.RingTheory.KrullDimension.PID
+import TauCeti.RingTheory.Valuation.Discrete.Basic
+import TauCeti.RingTheory.Valuation.Independent.Basic
 import TauCeti.RingTheory.Valuation.Surjective
 
 /-!
@@ -29,6 +32,8 @@ in terms of the norm of `x`.
 * `Rat.padicValuation_le_padicValuation_iff`, `Rat.padicValuation_lt_padicValuation_iff`: for
   nonzero `x` and `y`, `Rat.padicValuation p x ≤ Rat.padicValuation p y` exactly when
   `padicValRat p y ≤ padicValRat p x`, and likewise for the strict order.
+* `Rat.codisjoint_valuationSubring_padicValuation`: for distinct primes `p` and `q`, the `p`-adic
+  and `q`-adic valuations of `ℚ` are independent.
 * `Padic.norm_le_zpow_iff_mulValuation_le_exp`: `‖x‖ ≤ p ^ m` exactly when
   `Padic.mulValuation x ≤ exp m`, with the bound-one case `Padic.mulValuation_le_one_iff`.
 * `Padic.mulValuation_ratCast_of_ne_zero`: `Padic.mulValuation q = exp (-padicValRat p q)` for a
@@ -74,6 +79,20 @@ theorem padicValuation_lt_padicValuation_iff (hx : x ≠ 0) (hy : y ≠ 0) :
     padicValuation p x < padicValuation p y ↔ padicValRat p y < padicValRat p x := by
   rw [padicValuation_of_ne_zero hx, padicValuation_of_ne_zero hy, WithZero.exp_lt_exp,
     neg_lt_neg_iff]
+
+/-- The `p`-adic and `q`-adic valuations of `ℚ` are independent for `p ≠ q`: no valuation subring
+other than `ℚ` contains both valuation subrings. -/
+theorem codisjoint_valuationSubring_padicValuation {q : ℕ} [Fact q.Prime] (hpq : p ≠ q) :
+    Codisjoint (padicValuation p).valuationSubring (padicValuation q).valuationSubring := by
+  have := Valuation.IsRankOneDiscrete.of_surjective (surjective_padicValuation p)
+  refine ValuationSubring.codisjoint_of_not_le fun hle ↦ ?_
+  -- `p⁻¹` is integral at `q` and not at `p`.
+  have hmem (r : ℕ) [Fact r.Prime] :
+      (p : ℚ)⁻¹ ∈ (padicValuation r).valuationSubring ↔ ¬r ∣ p := by
+    rw [Valuation.mem_valuationSubring_iff, padicValuation_le_one_iff,
+      inv_natCast_den_of_pos (Fact.out : p.Prime).pos]
+  have hq : ¬q ∣ p := (Nat.prime_dvd_prime_iff_eq Fact.out Fact.out).not.mpr hpq.symm
+  exact (hmem p).mp (hle ((hmem q).mpr hq)) dvd_rfl
 
 end Rat
 

@@ -28,6 +28,10 @@ constant coefficient.
   ring, whose kernel is the maximal ideal.
 * `TauCeti.LaurentSeries.residueFieldEquiv`: the residue field of the Laurent valuation ring is
   canonically isomorphic to the coefficient field.
+* `TauCeti.LaurentSeries.toSubring_valuationSubring_idealX`: the valuation subring of the `X`-adic
+  valuation of `K⸨X⸩` is the ring of embedded power series.
+* `TauCeti.LaurentSeries.residueFieldValuationSubringEquiv`: the residue field of that valuation
+  subring is canonically isomorphic to the coefficient field.
 -/
 
 public section
@@ -147,5 +151,31 @@ theorem residueFieldEquiv_symm_apply (c : K) :
       IsLocalRing.residue _ (powerSeriesEquivSubring K (PowerSeries.C c)) := by
   apply (residueFieldEquiv K).injective
   simp
+
+/-- The valuation subring of the `X`-adic valuation of `K⸨X⸩` is the ring of embedded power
+series. -/
+theorem toSubring_valuationSubring_idealX :
+    ((PowerSeries.idealX K).valuation K⸨X⸩).valuationSubring.toSubring =
+      powerSeries_as_subring K := by
+  ext f
+  rw [ValuationSubring.mem_toSubring, Valuation.mem_valuationSubring_iff, ← valuation_def,
+    powerSeries_as_subring_eq_integer, Valuation.mem_integer_iff]
+
+/-- The residue field of the valuation subring of the `X`-adic valuation of `K⸨X⸩` is canonically
+the coefficient field. -/
+noncomputable def residueFieldValuationSubringEquiv :
+    IsLocalRing.ResidueField ((PowerSeries.idealX K).valuation K⸨X⸩).valuationSubring ≃+* K :=
+  (IsLocalRing.ResidueField.mapEquiv (R := ((PowerSeries.idealX K).valuation K⸨X⸩).valuationSubring)
+    (RingEquiv.subringCongr (toSubring_valuationSubring_idealX K))).trans (residueFieldEquiv K)
+
+/-- Under `residueFieldValuationSubringEquiv`, the residue of an element of the valuation subring is
+its constant coefficient. -/
+@[simp]
+theorem residueFieldValuationSubringEquiv_residue
+    (f : ((PowerSeries.idealX K).valuation K⸨X⸩).valuationSubring) :
+    residueFieldValuationSubringEquiv K (IsLocalRing.residue _ f) = (f : K⸨X⸩).coeff 0 := by
+  rw [residueFieldValuationSubringEquiv, RingEquiv.trans_apply,
+    IsLocalRing.ResidueField.mapEquiv_apply, IsLocalRing.ResidueField.map_residue,
+    residueFieldEquiv_residue, RingHom.coe_coe, RingEquiv.coe_subringCongr_apply]
 
 end TauCeti.LaurentSeries
