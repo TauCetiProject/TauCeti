@@ -26,9 +26,9 @@ to order `n`. If the inner product of `L²(μ)` is definite on the polynomials o
 `∫ zⁿ⁺¹⁻ᵈ p dμ = 0` gives it.
 
 The moments up to order `n` are also determined by the inner products of one polynomial `P` of
-degree `n`, with all zeros in the open unit disc, with the polynomials of degree at most `n`. Such
-a `P` is coprime to its reversed polynomial `P*`, so Bézout's identity writes every polynomial of
-degree at most `2 n` as `a P* - P b` with `a` and `b` of degree at most `n`.
+degree `n` with the polynomials of degree at most `n`, if `P` is coprime to its reversed polynomial
+`P*`; this holds if all zeros of `P` lie in the open unit disc. Bézout's identity then writes every
+polynomial of degree at most `2 n` as `a P* - P b` with `a` and `b` of degree at most `n`.
 
 ## Main statements
 
@@ -39,9 +39,9 @@ degree at most `2 n` as `a P* - P b` with `a` and `b` of degree at most `n`.
   mass and its Verblunsky coefficients up to the first one outside the open unit disc.
 * `TauCeti.eq_of_verblunsky_eq`: a finite measure is determined by its total mass and its
   Verblunsky coefficients.
-* `TauCeti.circleMoment_eq_of_forall_polyInner_eq`: if `P` is a polynomial of degree `n` with all
-  zeros in the open unit disc, then the inner products `⟨q, P⟩` for `q` of degree at most `n`
-  determine the moments of order `|k| ≤ n`.
+* `TauCeti.circleMoment_eq_of_forall_polyInner_eq`: if `P` is a polynomial of degree `n` that is
+  coprime to its reversed polynomial, then the inner products `⟨q, P⟩` for `q` of degree at most
+  `n` determine the moments of order `|k| ≤ n`.
 
 ## References
 
@@ -149,11 +149,13 @@ theorem eq_of_verblunsky_eq [IsFiniteMeasure μ] (hmass : μ Set.univ = ν Set.u
     (h : verblunsky μ = verblunsky ν) : μ = ν :=
   eq_of_forall_norm_lt_one_imp_verblunsky_eq hmass fun n _ ↦ congrFun h n
 
-/-- Let `P` be a polynomial of degree `n` with all zeros in the open unit disc. If two finite
-measures on the circle give the same inner products `⟨q, P⟩` for all `q` of degree at most `n`, then
-their moments of order `|k| ≤ n` agree. -/
+/-- Let `P` be a polynomial of degree `n` that is coprime to its reversed polynomial
+`reversedPoly n P`, for instance one with all zeros in the open unit disc
+(`TauCeti.isCoprime_reversedPoly_natDegree`). If two finite measures on the circle give the same
+inner products `⟨q, P⟩` for all `q` of degree at most `n`, then their moments of order `|k| ≤ n`
+agree. -/
 theorem circleMoment_eq_of_forall_polyInner_eq {P : ℂ[X]} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
-    (hP : ∀ z, P.IsRoot z → ‖z‖ < 1)
+    (hP : IsCoprime P (reversedPoly P.natDegree P))
     (h : ∀ q : ℂ[X], q.natDegree ≤ P.natDegree → polyInner μ q P = polyInner ν q P) {k : ℤ}
     (hk : |k| ≤ P.natDegree) : μ.circleMoment k = ν.circleMoment k := by
   set n := P.natDegree with hn
@@ -163,7 +165,7 @@ theorem circleMoment_eq_of_forall_polyInner_eq {P : ℂ[X]} [IsFiniteMeasure μ]
   -- Write `zⁿ⁺ᵏ = a P* - P b` with `a` and `b` of degree at most `n`.
   have hkn : ((n + k).toNat : ℤ) = n + k := Int.toNat_of_nonneg (by linarith [neg_abs_le k])
   obtain ⟨a, b, ha, hb, hab⟩ := exists_mul_sub_mul_eq_of_isCoprime
-    (N := X ^ (n + k).toNat) (isCoprime_reversedPoly_natDegree hP) (by
+    (N := X ^ (n + k).toNat) hP (by
       rw [natDegree_X_pow, hmax]
       zify
       rw [hkn]
@@ -180,7 +182,7 @@ theorem circleMoment_eq_of_forall_polyInner_eq {P : ℂ[X]} [IsFiniteMeasure μ]
     have h₂ : polyInner ρ (X ^ n) (P * b) = polyInner ρ (reversedPoly n b) P := by
       simp only [polyInner_def, eval_mul, eval_pow, eval_X, eval_reversedPoly hb]
       congr 1 with z
-      simp
+      simp only [map_mul, Complex.conj_conj]
       ring
     rw [polyInner_conj_symm, ← h₁, ← h₂, ← polyInner_sub_right, hab, polyInner_X_pow_X_pow, hkn,
       add_sub_cancel_left]

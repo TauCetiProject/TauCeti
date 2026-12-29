@@ -46,18 +46,19 @@ these orders. Hence the Verblunsky coefficients of the approximation are
 
 ## Main statements
 
-* `TauCeti.polyInner_bernsteinSzegoMeasure`: `⟨q, P⟩ = c conj (qₙ / Pₙ)` in `L²(c |P|⁻² dm)` for `P`
-  of degree `n` with all zeros in the open disc and `q` of degree at most `n`.
-* `TauCeti.monicOP_bernsteinSzegoMeasure`: if moreover `P` is monic, then `zᵏ P` is the monic
-  orthogonal polynomial of degree `n + k`.
+* `TauCeti.polyInner_bernsteinSzegoMeasure`: `⟨q, P⟩ = c conj (qₙ / Pₙ)` in `L²(c |P|⁻² dm)` for
+  `c ≥ 0`, `P` of degree `n` with all zeros in the open disc and `q` of degree at most `n`.
+* `TauCeti.monicOP_bernsteinSzegoMeasure`: if moreover `c > 0` and `P` is monic, then `zᵏ P` is the
+  monic orthogonal polynomial of degree `n + k`.
 * `TauCeti.verblunsky_bernsteinSzegoMeasure_eq_zero` and
-  `TauCeti.verblunskyProd_bernsteinSzegoMeasure`: the Verblunsky coefficients vanish from the index
-  `n` on, and `c = ∏_{j<n} (1 - |αⱼ|²)` if `c |P|⁻² dm` is a probability measure.
-* `TauCeti.circleMoment_bernsteinSzego`: `bernsteinSzego μ n` has the moments of `μ` of order
-  `|k| ≤ n`.
-* `TauCeti.verblunsky_bernsteinSzego`: its Verblunsky coefficients are
+  `TauCeti.verblunskyProd_bernsteinSzegoMeasure`: under the same hypotheses the Verblunsky
+  coefficients vanish from the index `n` on, and `c = ∏_{j<n} (1 - |αⱼ|²)` if `c |P|⁻² dm` is a
+  probability measure.
+* `TauCeti.circleMoment_bernsteinSzego`: for a nontrivial finite measure `μ`, `bernsteinSzego μ n`
+  has the moments of `μ` of order `|k| ≤ n`.
+* `TauCeti.verblunsky_bernsteinSzego`: for such `μ` its Verblunsky coefficients are
   `α₀, ..., αₙ₋₁, 0, 0, ...`.
-* `TauCeti.tendsto_bernsteinSzego` and `TauCeti.tendsto_integral_bernsteinSzego`:
+* `TauCeti.tendsto_bernsteinSzego` and `TauCeti.tendsto_integral_bernsteinSzego`: for such `μ`,
   `bernsteinSzego μ n` converges weakly to `μ`.
 
 ## References
@@ -142,9 +143,10 @@ theorem isFiniteMeasure_bernsteinSzegoMeasure (c : ℝ) (hP : ∀ z, P.IsRoot z 
   refine continuousOn_const.div (by fun_prop) fun z hz ↦ ?_
   exact pow_ne_zero _ (norm_ne_zero_iff.2 fun h ↦ hP z h (by simpa using hz))
 
-/-- **The inner products with `P` in `L²(c |P|⁻² dm)`.** If all zeros of `P` lie in the open unit
-disc and `q` has degree at most `n = deg P`, then `⟨q, P⟩ = c conj (qₙ / Pₙ)`, where `qₙ` and `Pₙ`
-are the coefficients of `zⁿ`. In particular `P` is orthogonal to the polynomials of lower degree. -/
+/-- **The inner products with `P` in `L²(c |P|⁻² dm)`.** If `c ≥ 0`, all zeros of `P` lie in the
+open unit disc and `q` has degree at most `n = deg P`, then `⟨q, P⟩ = c conj (qₙ / Pₙ)`, where `qₙ`
+and `Pₙ` are the coefficients of `zⁿ`. In particular `P` is orthogonal to the polynomials of lower
+degree. -/
 theorem polyInner_bernsteinSzegoMeasure (hc : 0 ≤ c) (hP : ∀ z, P.IsRoot z → ‖z‖ < 1) {q : ℂ[X]}
     (hq : q.natDegree ≤ P.natDegree) :
     polyInner (bernsteinSzegoMeasure c P) q P =
@@ -175,8 +177,8 @@ theorem polyInner_bernsteinSzegoMeasure (hc : 0 ≤ c) (hP : ∀ z, P.IsRoot z �
     rw [← Complex.mul_conj']
     field_simp
 
-/-- The squared norm of `P` in `L²(c |P|⁻² dm)` is `c`, if all zeros of `P` lie in the open unit
-disc. -/
+/-- For `c ≥ 0`, the squared norm of `P` in `L²(c |P|⁻² dm)` is `c`, if all zeros of `P` lie in the
+open unit disc. -/
 theorem polyInner_bernsteinSzegoMeasure_self (hc : 0 ≤ c) (hP : ∀ z, P.IsRoot z → ‖z‖ < 1) :
     polyInner (bernsteinSzegoMeasure c P) P P = c := by
   have hP0 : P ≠ 0 := by
@@ -185,17 +187,11 @@ theorem polyInner_bernsteinSzegoMeasure_self (hc : 0 ≤ c) (hP : ∀ z, P.IsRoo
   rw [polyInner_bernsteinSzegoMeasure hc hP le_rfl, coeff_natDegree,
     div_self (leadingCoeff_ne_zero.2 hP0), map_one, mul_one]
 
-/-- If `c > 0` and `P ≠ 0`, then `c |P|⁻² dm` is nontrivial: its density is positive outside the
-finitely many zeros of `P`. -/
-theorem isNontrivial_bernsteinSzegoMeasure (hc : 0 < c) (hP : P ≠ 0) :
-    IsNontrivial (bernsteinSzegoMeasure c P) := by
-  suffices h : bernsteinSzegoMeasure c P ≠ 0 by
-    have : NeZero (bernsteinSzegoMeasure c P) := ⟨h⟩
-    exact .of_nullSingletonClass
+/-- If `c > 0` and `P ≠ 0`, then `c |P|⁻² dm` is not the zero measure: its density is positive
+outside the finitely many zeros of `P`. -/
+theorem bernsteinSzegoMeasure_ne_zero (hc : 0 < c) (hP : P ≠ 0) :
+    bernsteinSzegoMeasure c P ≠ 0 := by
   intro h
-  have : NullSingletonClass normalizedCircleArcLength := by
-    rw [← bernsteinSzegoMeasure_one_one]
-    infer_instance
   -- If the measure vanishes, then so does `|P|⁻²` almost everywhere, that is outside a finite set.
   rw [bernsteinSzegoMeasure_eq_withDensity, withDensity_eq_zero_iff (by fun_prop)] at h
   have hfin : Set.Finite {z : Circle | P.eval (z : ℂ) = 0} :=
@@ -205,6 +201,13 @@ theorem isNontrivial_bernsteinSzegoMeasure (hc : 0 < c) (hP : P ≠ 0) :
   obtain ⟨z, hz, hz'⟩ := (h.and hne).exists
   have hpos : 0 < c / ‖P.eval (z : ℂ)‖ ^ 2 := by positivity
   exact (ENNReal.ofReal_pos.2 hpos).ne' hz
+
+/-- If `c > 0` and `P ≠ 0`, then `c |P|⁻² dm` is nontrivial: it is nonzero and vanishes on
+singletons. -/
+theorem isNontrivial_bernsteinSzegoMeasure (hc : 0 < c) (hP : P ≠ 0) :
+    IsNontrivial (bernsteinSzegoMeasure c P) :=
+  have : NeZero (bernsteinSzegoMeasure c P) := ⟨bernsteinSzegoMeasure_ne_zero hc hP⟩
+  .of_nullSingletonClass
 
 /-- **The orthogonal polynomials of a Bernstein-Szegő measure.** Let `c > 0` and let `P` be a monic
 polynomial of degree `n` with all zeros in the open unit disc. Then the monic orthogonal polynomial
@@ -265,8 +268,7 @@ theorem exists_isProbabilityMeasure_bernsteinSzegoMeasure (hP : ∀ z, P.IsRoot 
     rintro rfl
     simpa using hP 1 (by simp)
   have := isFiniteMeasure_bernsteinSzegoMeasure 1 hP
-  have hne : bernsteinSzegoMeasure 1 P ≠ 0 := fun h ↦
-    isNontrivial_iff.1 (isNontrivial_bernsteinSzegoMeasure one_pos hP0) ∅ (by simp [h])
+  have hne := bernsteinSzegoMeasure_ne_zero one_pos hP0
   have hpos : 0 < (bernsteinSzegoMeasure 1 P).real Set.univ :=
     ENNReal.toReal_pos (by simpa using hne) (measure_ne_top _ _)
   refine ⟨((bernsteinSzegoMeasure 1 P).real Set.univ)⁻¹, inv_pos.2 hpos, ⟨?_⟩⟩
@@ -304,19 +306,21 @@ theorem isNontrivial_bernsteinSzego (hμ : IsNontrivial μ) (n : ℕ) :
   isNontrivial_bernsteinSzegoMeasure (hμ.re_polyInner_self_pos (monicOP_monic μ n).ne_zero)
     (monicOP_monic μ n).ne_zero
 
-/-- **The moments of the Bernstein-Szegő approximation.** The moments of order `|k| ≤ n` of
-`bernsteinSzego μ n` are those of `μ`. -/
+/-- **The moments of the Bernstein-Szegő approximation.** For a nontrivial finite measure `μ`, the
+moments of order `|k| ≤ n` of `bernsteinSzego μ n` are those of `μ`. -/
 theorem circleMoment_bernsteinSzego (hμ : IsNontrivial μ) {k : ℤ} (hk : |k| ≤ n) :
     (bernsteinSzego μ n).circleMoment k = μ.circleMoment k := by
   have := isFiniteMeasure_bernsteinSzego hμ n
   refine circleMoment_eq_of_forall_polyInner_eq (P := monicOP μ n)
-    (fun _ ↦ μ.norm_lt_one_of_isRoot_monicOP hμ) (fun q hq ↦ ?_) (by rwa [natDegree_monicOP])
+    (isCoprime_reversedPoly_natDegree fun _ ↦ μ.norm_lt_one_of_isRoot_monicOP hμ)
+    (fun q hq ↦ ?_) (by rwa [natDegree_monicOP])
   rw [bernsteinSzego_def, polyInner_bernsteinSzegoMeasure (polyInner_self_nonneg μ _)
-    (fun _ ↦ μ.norm_lt_one_of_isRoot_monicOP hμ) hq, monicOP_monic, div_one, natDegree_monicOP,
-    polyInner_monicOP_of_natDegree_le (hq.trans_eq (natDegree_monicOP μ n)), mul_comm,
-    polyInner_self_eq_integral_norm_sq, Complex.ofReal_re]
+    (fun _ ↦ μ.norm_lt_one_of_isRoot_monicOP hμ) hq, (monicOP_monic μ n).leadingCoeff, div_one,
+    natDegree_monicOP, polyInner_monicOP_of_natDegree_le (hq.trans_eq (natDegree_monicOP μ n)),
+    mul_comm, polyInner_self_eq_integral_norm_sq, Complex.ofReal_re]
 
-/-- The Bernstein-Szegő approximations of `μ` have the total mass of `μ`. -/
+/-- The Bernstein-Szegő approximations of a nontrivial finite measure `μ` have the total mass of
+`μ`. -/
 @[simp]
 theorem bernsteinSzego_univ (hμ : IsNontrivial μ) (n : ℕ) :
     bernsteinSzego μ n Set.univ = μ Set.univ := by
@@ -329,15 +333,15 @@ theorem isProbabilityMeasure_bernsteinSzego [IsProbabilityMeasure μ] (hμ : IsN
     (n : ℕ) : IsProbabilityMeasure (bernsteinSzego μ n) :=
   ⟨by rw [bernsteinSzego_univ hμ, measure_univ]⟩
 
-/-- Up to the degree `n`, the monic orthogonal polynomials of `bernsteinSzego μ n` are those
-of `μ`. -/
+/-- For a nontrivial finite measure `μ`, the monic orthogonal polynomials of `bernsteinSzego μ n` up
+to the degree `n` are those of `μ`. -/
 theorem monicOP_bernsteinSzego_of_le (hμ : IsNontrivial μ) {k : ℕ} (hk : k ≤ n) :
     monicOP (bernsteinSzego μ n) k = monicOP μ k :=
   monicOP_eq_of_circleMoment_eq fun j hj ↦
     circleMoment_bernsteinSzego hμ (by simpa using hj.trans hk)
 
-/-- From the degree `n` on, the monic orthogonal polynomials of `bernsteinSzego μ n` are
-`Φₙ, z Φₙ, z² Φₙ, ...` with `Φₙ = monicOP μ n`. -/
+/-- For a nontrivial finite measure `μ`, the monic orthogonal polynomials of `bernsteinSzego μ n`
+from the degree `n` on are `Φₙ, z Φₙ, z² Φₙ, ...` with `Φₙ = monicOP μ n`. -/
 theorem monicOP_bernsteinSzego_add (hμ : IsNontrivial μ) (n k : ℕ) :
     monicOP (bernsteinSzego μ n) (n + k) = X ^ k * monicOP μ n := by
   have h := monicOP_bernsteinSzegoMeasure
