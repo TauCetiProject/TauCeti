@@ -56,6 +56,9 @@ sinusoid of frequency about `√q(xₖ)`, whose squared amplitude, rescaled by `
 * `TauCeti.eventually_forall_hermiteAmplitude_le`,
   `TauCeti.exists_eventually_forall_sqrt_mul_hermiteFunction_sq_add_le`: uniform bounds for the
   amplitude, for `ψₖ` and for `ψₖ'` on `|x| ≤ c √(2k + 1)`, `c < 1`.
+* `TauCeti.exists_eventually_forall_abs_sqrt_div_two_mul_le`: at the scale `√(n / 2)` of the Hermite
+  ensemble of size `n`, a window `[-b, b]` with `b < 2` lies in these bulk intervals for every
+  degree `k ≥ n - d`.
 
 ## References
 
@@ -456,5 +459,26 @@ theorem exists_eventually_forall_sqrt_mul_hermiteFunction_sq_add_le {c : ℝ} (h
   · rwa [inv_mul_eq_div, le_div_iff₀' hv]
   · exact (div_le_div_of_nonneg_left (sq_nonneg _) hw hup).trans
       (le_mul_of_one_le_left (by positivity) hv1)
+
+/-- **Windows of the Hermite ensembles lie in the bulk.** For `b < 2` and `d`, there is `c < 1` such
+that for all large `n` the points `√(n / 2) y`, `|y| ≤ b`, satisfy `|√(n / 2) y| ≤ c √(2k + 1)` for
+every degree `k ≥ n - d`. Here `√(n / 2)` is the scale of the Hermite functions of the ensemble of
+size `n`, whose spectrum fills `[-2, 2]`. -/
+theorem exists_eventually_forall_abs_sqrt_div_two_mul_le {b : ℝ} (hb : b < 2) (d : ℕ) :
+    ∃ c < 1, ∀ᶠ n : ℕ in atTop, ∀ k : ℕ, n ≤ k + d → ∀ y, |y| ≤ b →
+      |√(n / 2) * y| ≤ c * √(2 * k + 1) := by
+  refine ⟨(b + 2) / 4, by linarith, ?_⟩
+  obtain ⟨M, hM⟩ := exists_nat_gt (d * ((b + 2) / 2) ^ 2 / (((b + 2) / 2) ^ 2 - b ^ 2))
+  filter_upwards [eventually_ge_atTop M] with n hn k hk y hy
+  have hb0 : 0 ≤ b := (abs_nonneg y).trans hy
+  have hpos : 0 < ((b + 2) / 2) ^ 2 - b ^ 2 := by nlinarith
+  have hnM : d * ((b + 2) / 2) ^ 2 ≤ n * (((b + 2) / 2) ^ 2 - b ^ 2) :=
+    ((div_lt_iff₀ hpos).1 hM).le.trans (mul_le_mul_of_nonneg_right (by exact_mod_cast hn) hpos.le)
+  have hk' : (n : ℝ) ≤ k + d := by exact_mod_cast hk
+  rw [abs_mul, abs_of_nonneg (sqrt_nonneg _)]
+  refine (mul_le_mul_of_nonneg_left hy (sqrt_nonneg _)).trans
+    ((sq_le_sq₀ (by positivity) (by positivity)).1 ?_)
+  rw [mul_pow, mul_pow, sq_sqrt (by positivity), sq_sqrt (by positivity)]
+  nlinarith [mul_le_mul_of_nonneg_left hk' (sq_nonneg ((b + 2) / 2)), sq_nonneg ((b + 2) / 2)]
 
 end TauCeti

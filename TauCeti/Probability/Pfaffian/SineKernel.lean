@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Kernel
 public import TauCeti.Probability.Determinantal.SineKernel
+import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.MeasureTheory.Integral.MeanPrimitive
 
@@ -31,6 +32,7 @@ Gaussian orthogonal ensembles to it is in
 
 ## Main results
 
+* `TauCeti.goeSineKernel_self`: the diagonal value `K(x, x) = !![0, 1; -1, 0]`.
 * `TauCeti.goeSineKernel_transpose`: the kernel is skew, `K(y, x)ᵀ = -K(x, y)`.
 * `TauCeti.goeSineKernel_add_right`: the kernel is translation invariant.
 * `TauCeti.measurable_goeSineKernel`, `TauCeti.exists_forall_abs_goeSineKernel_le`: its entries are
@@ -75,27 +77,30 @@ theorem goeSineKernel_apply_zero_zero (x y : ℝ) :
     goeSineKernel x y 0 0 = -deriv (fun t ↦ Real.sinc (Real.pi * t)) (x - y) := (rfl)
 
 /-- The upper right entry of the matrix sine kernel is the sine kernel. -/
+@[simp]
 theorem goeSineKernel_apply_zero_one (x y : ℝ) : goeSineKernel x y 0 1 = sineKernel x y := (rfl)
 
 /-- The lower left entry of the matrix sine kernel is the negative of the sine kernel. -/
+@[simp]
 theorem goeSineKernel_apply_one_zero (x y : ℝ) : goeSineKernel x y 1 0 = -sineKernel x y := (rfl)
 
 /-- The lower right entry of the matrix sine kernel is `∫₀ᵗ S(u) du - sign(t) / 2`, `t = x - y`. -/
 theorem goeSineKernel_apply_one_one (x y : ℝ) : goeSineKernel x y 1 1 =
     (∫ t in (0)..(x - y), Real.sinc (Real.pi * t)) - (SignType.sign (x - y) : ℝ) / 2 := (rfl)
 
+/-- On the diagonal the matrix sine kernel is the standard skew matrix; its upper right entry `1`
+is the density of the points. -/
+@[simp]
+theorem goeSineKernel_self (x : ℝ) : goeSineKernel x x = !![0, 1; -1, 0] := by
+  have h : Function.Even fun t ↦ Real.sinc (Real.pi * t) := fun t ↦ by
+    simp only [mul_neg, Real.sinc_neg]
+  simp [goeSineKernel_def, h.deriv_zero]
+
 /-- The matrix sine kernel is translation invariant. -/
 @[simp]
 theorem goeSineKernel_add_right (x y a : ℝ) :
     goeSineKernel (x + a) (y + a) = goeSineKernel x y := by
   simp only [goeSineKernel_def, sineKernel_def, add_sub_add_right_eq_sub]
-
-/-- The derivative of `t ↦ sinc (π t)` is odd. -/
-private theorem deriv_sinc_pi_mul_neg (t : ℝ) : deriv (fun t ↦ Real.sinc (Real.pi * t)) (-t) =
-    -deriv (fun t ↦ Real.sinc (Real.pi * t)) t := by
-  have h := deriv_comp_neg (fun t ↦ Real.sinc (Real.pi * t)) t
-  simp only [mul_neg, Real.sinc_neg] at h
-  linarith
 
 /-- The matrix sine kernel is skew: `K(y, x)ᵀ = -K(x, y)`. -/
 theorem goeSineKernel_transpose (x y : ℝ) : (goeSineKernel y x)ᵀ = -goeSineKernel x y := by
@@ -107,22 +112,13 @@ theorem goeSineKernel_transpose (x y : ℝ) : (goeSineKernel y x)ᵀ = -goeSineK
     rw [intervalIntegral.integral_symm, h]
   ext σ τ
   fin_cases σ <;> fin_cases τ
-  · simp [goeSineKernel_apply_zero_zero, ← deriv_sinc_pi_mul_neg]
-  · simp [goeSineKernel_apply_zero_one, goeSineKernel_apply_one_zero, sineKernel_comm x y]
-  · simp [goeSineKernel_apply_zero_one, goeSineKernel_apply_one_zero, sineKernel_comm x y]
+  · have h := deriv_neg_eq_neg_of_eventually_even (f := fun t ↦ Real.sinc (Real.pi * t))
+      (x := x - y) (.of_forall fun y ↦ by simp only [mul_neg, Real.sinc_neg])
+    simp [goeSineKernel_apply_zero_zero, ← h]
+  · simp [sineKernel_comm x y]
+  · simp [sineKernel_comm x y]
   · simp only [Fin.mk_one, transpose_apply, Matrix.neg_apply, goeSineKernel_apply_one_one, hS,
       sign_sub_div_two_swap x y, neg_sub_neg, neg_sub]
-
-/-- The derivative of `t ↦ sinc (π t)` is continuous. -/
-private theorem continuous_deriv_sinc_pi_mul :
-    Continuous (deriv fun t ↦ Real.sinc (Real.pi * t)) :=
-  (by fun_prop : ContDiff ℝ 1 fun t ↦ Real.sinc (Real.pi * t)).continuous_deriv le_rfl
-
-/-- The primitive `t ↦ ∫₀ᵗ sinc (π u) du` is continuous. -/
-private theorem continuous_integral_sinc_pi_mul :
-    Continuous fun t ↦ ∫ u in (0)..t, Real.sinc (Real.pi * u) :=
-  intervalIntegral.continuous_primitive (fun a b ↦
-    (Real.continuous_sinc.comp (continuous_const_mul Real.pi)).intervalIntegrable a b) 0
 
 /-- The entries of the matrix sine kernel are measurable. -/
 theorem measurable_goeSineKernel (σ τ : Fin 2) :
@@ -131,18 +127,19 @@ theorem measurable_goeSineKernel (σ τ : Fin 2) :
   fin_cases σ <;> fin_cases τ <;> simp only [Fin.zero_eta, Fin.mk_one,
     goeSineKernel_apply_zero_zero, goeSineKernel_apply_zero_one, goeSineKernel_apply_one_zero,
     goeSineKernel_apply_one_one]
-  · exact ((continuous_deriv_sinc_pi_mul.comp hd).neg).measurable
+  · exact (((Real.continuous_deriv_sinc_const_mul Real.pi).comp hd).neg).measurable
   · exact continuous_sineKernel.measurable
   · exact continuous_sineKernel.neg.measurable
-  · exact (continuous_integral_sinc_pi_mul.comp hd).measurable.sub measurable_sign_sub_div_two
+  · exact ((Real.continuous_integral_sinc_const_mul Real.pi 0).comp hd).measurable.sub
+      measurable_sign_sub_div_two
 
 /-- The entries of the matrix sine kernel are bounded for bounded `x - y`. -/
 theorem exists_forall_abs_goeSineKernel_le (R : ℝ) :
     ∃ C, ∀ x y, |x - y| ≤ R → ∀ σ τ, |goeSineKernel x y σ τ| ≤ C := by
   obtain ⟨C₁, h₁⟩ := isCompact_Icc.exists_bound_of_continuousOn (s := Icc (-R) R)
-    continuous_deriv_sinc_pi_mul.continuousOn
+    (Real.continuous_deriv_sinc_const_mul Real.pi).continuousOn
   obtain ⟨C₂, h₂⟩ := isCompact_Icc.exists_bound_of_continuousOn (s := Icc (-R) R)
-    continuous_integral_sinc_pi_mul.continuousOn
+    (Real.continuous_integral_sinc_const_mul Real.pi 0).continuousOn
   refine ⟨max C₁ (max 1 (C₂ + 1 / 2)), fun x y hxy σ τ ↦ ?_⟩
   have hS := (abs_sineKernel_le_one x y).trans ((le_max_left 1 (C₂ + 1 / 2)).trans
     (le_max_right C₁ _))

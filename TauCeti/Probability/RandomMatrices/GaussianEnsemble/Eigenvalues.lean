@@ -72,6 +72,8 @@ permutations of the coordinates, gives the decreasing chamber mass `1 / n!`.
   of a symmetric eigenvalue event of `TauCeti.Probability.gaussianEnsemble 2 n`, or of
   `TauCeti.Probability.gaussianEnsemble 1 n`, under any law with independent standard Gaussian
   coordinates is its probability under the GUE measure, or under the GOE measure.
+* `ProbabilityTheory.HasLaw.measureReal_comp_eigenvalues_gaussianEnsemble_one_mem_of_goeMatrix`: the
+  same for the GOE, when only the matrix built from the coordinates is known to have the GOE law.
 * `TauCeti.Probability.measurable_spectralMeasure_gaussianEnsemble`,
   `TauCeti.Probability.hasLaw_spectralMeasure_gaussianEnsemble`: the empirical spectral measure of
   `TauCeti.Probability.gaussianEnsemble β n` is a measurable function of the array, and for
@@ -532,6 +534,26 @@ open TauCeti.Probability
 
 variable {n : ℕ}
 
+/-- **Symmetric eigenvalue events of a random Hermitian matrix.** Let the self-adjoint matrix `H`
+over `𝕜` have law `ν`, and let `M` be Hermitian complex matrices with the eigenvalues of `H`. For a
+measurable statistic `F` of the eigenvalues that does not depend on their order, the probability
+that `F` of the eigenvalues of `M` lies in `B` is the probability under `ν` that `F` of the ordered
+eigenvalues does. -/
+private theorem measureReal_comp_eigenvalues_mem {𝕜 : Type*} [RCLike 𝕜] {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω}
+    {ν : Measure (selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜))}
+    {H : Ω → selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜)} (hH : HasLaw H ν P)
+    {M : Ω → Matrix (Fin n) (Fin n) ℂ} (hM : ∀ ω, (M ω).IsHermitian)
+    (heig : ∀ ω, (hM ω).eigenvalues₀ ∘ Fin.cast (Fintype.card_fin n).symm =
+      orderedEigenvalues (H ω)) {X : Type*} [MeasurableSpace X]
+    {F : (Fin n → ℝ) → X} (hF : Measurable F)
+    (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ), F (x ∘ σ) = F x) {B : Set X}
+    (hB : MeasurableSet B) :
+    P.real {ω | F (hM ω).eigenvalues ∈ B} = ν.real {A | F (orderedEigenvalues A) ∈ B} := by
+  simp only [IsHermitian.apply_eigenvalues_eq hFσ, heig]
+  exact hH.measureReal_eq (p := fun A ↦ F (orderedEigenvalues A) ∈ B)
+    ((hF.comp continuous_orderedEigenvalues.measurable) hB)
+
 /-- **Symmetric eigenvalue events of GUE matrices in Gaussian coordinates.** Let `G` have
 independent standard Gaussian coordinates, so that `TauCeti.Probability.gaussianEnsemble 2 n G` is
 a GUE matrix. For a measurable statistic `F` of the eigenvalues that does not depend on their
@@ -544,24 +566,31 @@ theorem measureReal_comp_eigenvalues_gaussianEnsemble_mem {Ω : Type*} [Measurab
     (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ), F (x ∘ σ) = F x) {B : Set X}
     (hB : MeasurableSet B) :
     P.real {ω | F (isHermitian_gaussianEnsemble 2 n (G ω)).eigenvalues ∈ B} =
-      (gueMeasure n).real {H | F (orderedEigenvalues H) ∈ B} := by
-  have hlaw : HasLaw (fun ω ↦ gueMatrix n (G ω)) (gueMeasure n) P := by
-    rw [gueMeasure_def]
-    exact (hasLaw_map (measurable_gueMatrix n).aemeasurable).fun_comp hG
-  have hg (g : Fin n × Fin n → ℝ) :
-      F (isHermitian_gaussianEnsemble 2 n g).eigenvalues =
-        F (orderedEigenvalues (gueMatrix n g)) := by
-    rw [IsHermitian.apply_eigenvalues_eq hFσ,
-      eigenvalues₀_gaussianEnsemble_two_eq_orderedEigenvalues_gueMatrix]
-  simp only [hg]
-  exact hlaw.measureReal_eq (p := fun H ↦ F (orderedEigenvalues H) ∈ B)
-    ((hF.comp continuous_orderedEigenvalues.measurable) hB)
+      (gueMeasure n).real {H | F (orderedEigenvalues H) ∈ B} :=
+  hG.gueMatrix_gueMeasure.measureReal_comp_eigenvalues_mem _
+    (fun ω ↦ eigenvalues₀_gaussianEnsemble_two_eq_orderedEigenvalues_gueMatrix (G ω)) hF hFσ hB
 
-/-- **Symmetric eigenvalue events of GOE matrices in Gaussian coordinates.** Let `G` have
-independent standard Gaussian coordinates, so that `TauCeti.Probability.gaussianEnsemble 1 n G` is
-a GOE matrix. For a measurable statistic `F` of the eigenvalues that does not depend on their
-order and a measurable set `B`, the probability that `F` of its eigenvalues lies in `B` is the
-probability under the GOE measure that `F` of the ordered eigenvalues does. -/
+/-- **Symmetric eigenvalue events of GOE matrices.** Let `G` be a random array for which
+`TauCeti.Probability.goeMatrix n G` has the GOE law. Only the entries of `G` on and above the
+diagonal enter this matrix, and the others are arbitrary; independent standard Gaussian entries on
+and above the diagonal suffice (`TauCeti.Probability.hasLaw_goeMatrix_of_upperTriangle`). For a
+measurable statistic `F` of the eigenvalues that does not depend on their order and a measurable
+set `B`, the probability that `F` of the eigenvalues of `TauCeti.Probability.gaussianEnsemble 1 n G`
+lies in `B` is the probability under the GOE measure that `F` of the ordered eigenvalues does. -/
+theorem measureReal_comp_eigenvalues_gaussianEnsemble_one_mem_of_goeMatrix {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} {G : Ω → Fin n × Fin n → ℝ}
+    (hG : HasLaw (fun ω ↦ goeMatrix n (G ω)) (goeMeasure n) P) {X : Type*} [MeasurableSpace X]
+    {F : (Fin n → ℝ) → X} (hF : Measurable F)
+    (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ), F (x ∘ σ) = F x) {B : Set X}
+    (hB : MeasurableSet B) :
+    P.real {ω | F (isHermitian_gaussianEnsemble 1 n (G ω)).eigenvalues ∈ B} =
+      (goeMeasure n).real {H | F (orderedEigenvalues H) ∈ B} :=
+  hG.measureReal_comp_eigenvalues_mem _
+    (fun ω ↦ eigenvalues₀_gaussianEnsemble_one_eq_orderedEigenvalues_goeMatrix (G ω)) hF hFσ hB
+
+/-- **Symmetric eigenvalue events of GOE matrices in Gaussian coordinates**: the case of
+`ProbabilityTheory.HasLaw.measureReal_comp_eigenvalues_gaussianEnsemble_one_mem_of_goeMatrix` in
+which all coordinates of `G` are independent standard Gaussians. -/
 theorem measureReal_comp_eigenvalues_gaussianEnsemble_one_mem {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {G : Ω → Fin n × Fin n → ℝ}
     (hG : HasLaw G (Measure.pi fun _ ↦ gaussianReal 0 1) P) {X : Type*} [MeasurableSpace X]
@@ -569,17 +598,8 @@ theorem measureReal_comp_eigenvalues_gaussianEnsemble_one_mem {Ω : Type*} [Meas
     (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ), F (x ∘ σ) = F x) {B : Set X}
     (hB : MeasurableSet B) :
     P.real {ω | F (isHermitian_gaussianEnsemble 1 n (G ω)).eigenvalues ∈ B} =
-      (goeMeasure n).real {H | F (orderedEigenvalues H) ∈ B} := by
-  have hlaw : HasLaw (fun ω ↦ goeMatrix n (G ω)) (goeMeasure n) P := by
-    rw [goeMeasure_def]
-    exact (hasLaw_map (measurable_goeMatrix n).aemeasurable).fun_comp hG
-  have hg (g : Fin n × Fin n → ℝ) :
-      F (isHermitian_gaussianEnsemble 1 n g).eigenvalues =
-        F (orderedEigenvalues (goeMatrix n g)) := by
-    rw [IsHermitian.apply_eigenvalues_eq hFσ,
-      eigenvalues₀_gaussianEnsemble_one_eq_orderedEigenvalues_goeMatrix]
-  simp only [hg]
-  exact hlaw.measureReal_eq (p := fun H ↦ F (orderedEigenvalues H) ∈ B)
-    ((hF.comp continuous_orderedEigenvalues.measurable) hB)
+      (goeMeasure n).real {H | F (orderedEigenvalues H) ∈ B} :=
+  hG.goeMatrix_goeMeasure.measureReal_comp_eigenvalues_gaussianEnsemble_one_mem_of_goeMatrix
+    hF hFσ hB
 
 end ProbabilityTheory.HasLaw

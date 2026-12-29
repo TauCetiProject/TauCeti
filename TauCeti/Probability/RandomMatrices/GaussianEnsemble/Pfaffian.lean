@@ -19,13 +19,7 @@ that no eigenvalue lies in `B` is the Fredholm Pfaffian of `K` on `B`, and the d
 function of the largest eigenvalue at `t` is the Fredholm Pfaffian of `K` on `(t, ∞)`.
 
 The eigenvalues rescaled about a point `a` by a step `h > 0`, `(λᵢ - a) / h`, have the Pfaffian
-correlation functions of the kernel `D K(a + h x, a + h y) D` with `D = diag(h, 1)`: the Jacobian
-`hᵏ` of the change of variables is distributed over the two sides of the kernel, which is the
-normalization in which the kernel has a scaling limit.
-
-## Main definitions
-
-* `TauCeti.Probability.goeRescaledKernel m a h`: the matrix kernel of the rescaled eigenvalues.
+correlation functions of the rescaled kernel `TauCeti.Probability.goeRescaledKernel m a h`.
 
 ## Main results
 
@@ -113,55 +107,6 @@ theorem measureReal_goeMeasure_forall_orderedEigenvalues_le (m : ℕ) (t : ℝ) 
 
 /-! ### Rescaled eigenvalues -/
 
-/-- The **rescaled matrix kernel of the GOE** of size `2m`, about the point `a` with step `h`:
-`D K(a + h x, a + h y) D`, where `K` is the GOE kernel and `D = diag(h, 1)`. For `h > 0` its
-Pfaffians are the correlation functions of the rescaled eigenvalues `(λᵢ - a) / h`. -/
-def goeRescaledKernel (m : ℕ) (a h x y : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
-  diagonal ![h, 1] * goeKernel m (a + h * x) (a + h * y) * diagonal ![h, 1]
-
-/-- The defining formula of `TauCeti.Probability.goeRescaledKernel`. -/
-theorem goeRescaledKernel_def (m : ℕ) (a h x y : ℝ) : goeRescaledKernel m a h x y =
-    diagonal ![h, 1] * goeKernel m (a + h * x) (a + h * y) * diagonal ![h, 1] :=
-  (rfl)
-
-/-- The entries of the rescaled GOE kernel. -/
-theorem goeRescaledKernel_apply (m : ℕ) (a h x y : ℝ) (σ τ : Fin 2) :
-    goeRescaledKernel m a h x y σ τ =
-      ![h, 1] σ * goeKernel m (a + h * x) (a + h * y) σ τ * ![h, 1] τ := by
-  rw [goeRescaledKernel_def, mul_diagonal, diagonal_mul]
-
-/-- The rescaled GOE kernel is skew. -/
-theorem goeRescaledKernel_transpose (m : ℕ) (a h x y : ℝ) :
-    (goeRescaledKernel m a h y x)ᵀ = -goeRescaledKernel m a h x y := by
-  rw [goeRescaledKernel_def, goeRescaledKernel_def, transpose_mul, transpose_mul,
-    diagonal_transpose, goeKernel_transpose, ← Matrix.mul_assoc, Matrix.mul_neg, Matrix.neg_mul]
-
-/-- The entries of the rescaled GOE kernel are measurable. -/
-theorem measurable_goeRescaledKernel (m : ℕ) (a h : ℝ) (σ τ : Fin 2) :
-    Measurable fun p : ℝ × ℝ ↦ goeRescaledKernel m a h p.1 p.2 σ τ := by
-  simp only [goeRescaledKernel_apply]
-  exact (((measurable_goeKernel m σ τ).comp (f := fun p : ℝ × ℝ ↦ (a + h * p.1, a + h * p.2))
-    (by fun_prop)).const_mul _).mul_const _
-
-/-- The Pfaffians of the rescaled GOE kernel at `k` points are `hᵏ` times those of the GOE
-kernel. -/
-theorem kernelPfaffian_goeRescaledKernel (m : ℕ) (a h : ℝ) (x : Fin k → ℝ) :
-    kernelPfaffian (goeRescaledKernel m a h) x =
-      h ^ k * kernelPfaffian (goeKernel m) fun i ↦ a + h * x i := by
-  have hK : goeRescaledKernel m a h = fun x y ↦
-      diagonal ![h, 1] * goeKernel m (a + h * x) (a + h * y) * diagonal ![h, 1] :=
-    funext₂ (goeRescaledKernel_def m a h)
-  rw [hK, kernelPfaffian_diagonal_mul_mul_diagonal (fun _ ↦ ![h, 1])
-    fun x y ↦ goeKernel m (a + h * x) (a + h * y),
-    kernelPfaffian_comp (goeKernel m) fun x ↦ a + h * x]
-  simp [Function.comp_def]
-
-/-- The Pfaffians of the rescaled GOE kernel are nonnegative. -/
-theorem kernelPfaffian_goeRescaledKernel_nonneg (m : ℕ) (a : ℝ) {h : ℝ} (hh : 0 ≤ h)
-    (x : Fin k → ℝ) : 0 ≤ kernelPfaffian (goeRescaledKernel m a h) x := by
-  rw [kernelPfaffian_goeRescaledKernel]
-  exact mul_nonneg (pow_nonneg hh k) (kernelPfaffian_goeKernel_nonneg m _)
-
 /-- **The correlation functions of the rescaled GOE eigenvalues.** For the GOE of size `2m` with
 eigenvalues `λ`, a point `a`, a step `h > 0` and every measurable `f ≥ 0`, the expected sum of
 `f ((λ ∘ b - a) / h)` over the injective choices `b` of `k` indices is `∫ f(y) pf [L(yᵢ, yⱼ)] dy`
@@ -189,21 +134,12 @@ theorem lintegral_particleCount_rescaled_orderedEigenvalues_goeMeasure (a : ℝ)
     (hh : 0 < h) {B : Set ℝ} (hB : MeasurableSet B) :
     ∫⁻ H, particleCount (fun i ↦ h⁻¹ * (orderedEigenvalues H i - a)) B ∂goeMeasure (2 * m) =
       ∫⁻ y in B, ENNReal.ofReal (goeRescaledKernel m a h y y 0 1) := by
-  classical
-  have hg : Measurable fun x : ℝ ↦ h⁻¹ * (x - a) := by fun_prop
-  have hcv := Measure.lintegral_comp_inv_smul_sub (volume : Measure ℝ)
-    (B.indicator fun y ↦ ENNReal.ofReal (goeKernel m (a + h * y) (a + h * y) 0 1)) hh.ne' a
-  simp only [indicator_apply, smul_eq_mul, mul_inv_cancel_left₀ hh.ne', add_sub_cancel,
-    Module.finrank_self, pow_one, abs_of_pos hh] at hcv
-  change ∫⁻ H, particleCount ((fun t ↦ h⁻¹ * (t - a)) ∘ orderedEigenvalues H) B ∂_ = _
-  simp only [particleCount_preimage fun t ↦ h⁻¹ * (t - a)]
-  rw [lintegral_particleCount_orderedEigenvalues_goeMeasure (hg hB), ← lintegral_indicator (hg hB)]
-  simp only [indicator_apply, mem_preimage]
-  rw [hcv, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← lintegral_indicator hB]
-  refine lintegral_congr fun y ↦ ?_
-  by_cases hy : y ∈ B
-  · simp [hy, goeRescaledKernel_apply, ENNReal.ofReal_mul hh.le]
-  · simp [hy]
+  have hf : Measurable fun y : Fin 1 → ℝ ↦ B.indicator (1 : ℝ → ℝ≥0∞) (y 0) :=
+    (measurable_one.indicator hB).comp (measurable_pi_apply 0)
+  simp only [← sum_embedding_fin_one_indicator ℝ≥0∞]
+  rw [lintegral_sum_embedding_comp_rescaled_orderedEigenvalues_goeMeasure a hh hf, volume_pi,
+    lintegral_pi_fin_one_indicator_mul volume hB]
+  simp only [kernelPfaffian_fin_one]
 
 /-- **Gap probabilities of the rescaled GOE eigenvalues.** For the GOE of size `2m`, a point `a`
 and a step `h > 0`, no rescaled eigenvalue `(λᵢ - a) / h` lies in the measurable window `B` with
@@ -214,8 +150,10 @@ theorem measureReal_goeMeasure_particleCount_rescaled_orderedEigenvalues_eq_zero
         {H | particleCount (fun i ↦ h⁻¹ * (orderedEigenvalues H i - a)) B = 0} =
       fredholmPfaffian (goeRescaledKernel m a h) (volume.restrict B) := by
   have hg : Measurable fun x : ℝ ↦ h⁻¹ * (x - a) := by fun_prop
-  let e : ℝ ≃ᵐ ℝ := ((Homeomorph.mulLeft₀ h hh.ne').trans (Homeomorph.addLeft a)).toMeasurableEquiv
-  have he : ⇑e = fun x ↦ a + h • x := rfl
+  let e : ℝ ≃ᵐ ℝ := (MeasurableEquiv.mulLeft₀ h hh.ne').trans (MeasurableEquiv.addLeft a)
+  have he : ⇑e = fun x ↦ a + h • x := by
+    simp only [e, MeasurableEquiv.coe_trans, MeasurableEquiv.coe_mulLeft₀,
+      MeasurableEquiv.coe_addLeft, Function.comp_def, smul_eq_mul]
   have hpre : e ⁻¹' ((fun x ↦ h⁻¹ * (x - a)) ⁻¹' B) = B := by
     ext x
     simp [he, inv_mul_cancel_left₀ hh.ne']
@@ -231,9 +169,11 @@ theorem measureReal_goeMeasure_particleCount_rescaled_orderedEigenvalues_eq_zero
     rw [← hr, he, hmap, Measure.restrict_smul, ENNReal.smul_def, smul_smul, Module.finrank_self,
       pow_one, abs_of_pos (inv_pos.2 hh), h1, one_smul]
   have := e.sigmaFinite_map (μ := volume.restrict B)
-  change (goeMeasure (2 * m)).real
-    {H | particleCount ((fun t ↦ h⁻¹ * (t - a)) ∘ orderedEigenvalues H) B = 0} = _
-  simp only [particleCount_preimage fun t ↦ h⁻¹ * (t - a)]
+  have hcount (H : selfAdjoint.submodule ℝ (Matrix (Fin (2 * m)) (Fin (2 * m)) ℝ)) :
+      particleCount (fun i ↦ h⁻¹ * (orderedEigenvalues H i - a)) B =
+        particleCount (orderedEigenvalues H) ((fun x ↦ h⁻¹ * (x - a)) ⁻¹' B) := by
+    rw [← particleCount_preimage, Function.comp_def]
+  simp only [hcount]
   rw [measureReal_goeMeasure_particleCount_orderedEigenvalues_eq_zero (hg hB), hμ,
     fredholmPfaffian_smul_measure, fredholmPfaffian_map]
   simp only [he, Real.coe_toNNReal h hh.le, RCLike.ofReal_real_eq_id, id, smul_eq_mul,

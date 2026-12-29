@@ -16,6 +16,7 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.MeasureTheory.Integral.ShrinkingAffineImage
 import TauCeti.Probability.Pfaffian.Convergence
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.BulkLimit
+import TauCeti.Topology.Instances.Matrix.Pfaffian
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 
@@ -35,13 +36,14 @@ proves that these kernels converge, locally uniformly as `m → ∞`, to the mat
 
 which does not depend on `E`. Consequently the correlation functions of the rescaled eigenvalues
 converge to the Pfaffians `pf [K(xᵢ, xⱼ)]`, and the probability that no rescaled eigenvalue lies in
-a bounded set converges to the Fredholm Pfaffian of `K` on this set.
+a bounded measurable set converges to the Fredholm Pfaffian of `K` on this set.
 
 The upper right entry of the kernel is the kernel of the Hermite functions, whose limit is the sine
 kernel (`TauCeti.Probability.tendstoLocallyUniformly_hermiteKernel_bulk`), plus the correction
 `m φ₂ₘ₋₁(x) (ε φ₂ₘ)(y)`. In the bulk the Hermite functions `φ₂ₘ₋₁` of the ensemble are bounded, and
 the primitive `ε φ₂ₘ` is `O(1 / m)` by the oscillation of `φ₂ₘ`; so the correction is bounded and
-disappears after multiplication by `h`. The lower right entry is a primitive of the upper right one.
+disappears after multiplication by `h`. The lower right entry is a primitive of the upper right one,
+corrected by the jump `-sign(x - y) / 2` on the diagonal, which the rescaling does not change.
 The upper left entry contains the derivative of the kernel of the Hermite functions. It converges
 because the kernels themselves converge and their second derivatives, which the Hermite equation
 expresses in terms of the kernels, are bounded after rescaling.
@@ -55,13 +57,22 @@ expresses in terms of the kernels, are bounded after rescaling.
 * `TauCeti.Probability.tendsto_lintegral_sum_embedding_orderedEigenvalues_goeMeasure_bulk`: the
   limit of the expected sums of a function over the `k`-tuples of distinct rescaled eigenvalues.
 * `TauCeti.Probability.tendsto_lintegral_particleCount_orderedEigenvalues_goeMeasure_bulk`: the
-  expected number of rescaled eigenvalues in a bounded set tends to its Lebesgue measure.
+  expected number of rescaled eigenvalues in a bounded measurable set tends to its Lebesgue measure.
 * `TauCeti.Probability.tendsto_measureReal_goeMeasure_particleCount_bulk_eq_zero`,
   `TauCeti.Probability.tendsto_measureReal_forall_eigenvalues_gaussianEnsemble_one_bulk_notMem`:
-  the limit of the gap probabilities, under the GOE measure and for GOE matrices in Gaussian
-  coordinates.
+  the limit of the gap probabilities of bounded measurable sets, under the GOE measure and for GOE
+  matrices in Gaussian coordinates. The second is a case of
+  `tendsto_measureReal_forall_eigenvalues_gaussianEnsemble_one_bulk_notMem_of_goeMatrix`, which only
+  assumes that the matrices have the GOE law.
 * `TauCeti.Probability.kernelPfaffian_goeSineKernel_nonneg`: the Pfaffians of the matrix sine kernel
   are nonnegative.
+
+The gap probabilities are treated as those of the Gaussian unitary ensemble in
+`TauCeti.Probability.RandomMatrices.GaussianEnsemble.BulkLimit`: the statements and proofs for the
+GOE measure and for GOE matrices are adapted from
+`TauCeti.Probability.tendsto_measureReal_gueMeasure_particleCount_bulk_eq_zero` and
+`TauCeti.Probability.tendsto_measureReal_forall_eigenvalues_gaussianEnsemble_bulk_notMem`, with
+Fredholm Pfaffians in place of Fredholm determinants.
 
 ## References
 
@@ -93,15 +104,12 @@ private def goeStep (E : ℝ) (m : ℕ) : ℝ := 2 * π / ((2 * m : ℕ) * √(4
 private theorem goeStep_def (E : ℝ) (m : ℕ) :
     goeStep E m = 2 * π / ((2 * m : ℕ) * √(4 - E ^ 2)) := rfl
 
-private theorem sqrt_four_sub_sq_pos (hE : |E| < 2) : 0 < √(4 - E ^ 2) :=
-  sqrt_pos.2 (by nlinarith [abs_nonneg E, sq_abs E])
-
 private theorem goeStep_nonneg (E : ℝ) (m : ℕ) : 0 ≤ goeStep E m := by
   rw [goeStep]
   positivity
 
 private theorem goeStep_pos (hE : |E| < 2) {m : ℕ} (hm : 1 ≤ m) : 0 < goeStep E m := by
-  have := sqrt_four_sub_sq_pos hE
+  have : 0 < √(4 - E ^ 2) := sqrt_pos.2 (by nlinarith [abs_nonneg E, sq_abs E])
   rw [goeStep]
   positivity
 
@@ -128,43 +136,22 @@ private theorem eventually_abs_add_goeStep_mul_le {b : ℝ} (hb : |E| < b) (R : 
 
 /-! ### Uniform bounds for the Hermite functions of the ensemble -/
 
-private theorem sqrt_two_mul_div_two (m : ℕ) : √((2 * m : ℕ) / 2) = √m := by
-  rw [Nat.cast_mul, Nat.cast_ofNat, mul_div_cancel_left₀ _ two_ne_zero]
-
-/-- For `b < 2`, the points `√m y`, `|y| ≤ b`, lie in the bulk of `ψₖ` for `k ≥ 2m - 1`. -/
-private theorem exists_eventually_abs_sqrt_mul_le {b : ℝ} (hb : b < 2) :
-    ∃ c < 1, ∀ᶠ m : ℕ in atTop, ∀ k : ℕ, 2 * m ≤ k + 1 → ∀ y, |y| ≤ b →
-      |√m * y| ≤ c * √(2 * k + 1) := by
-  refine ⟨(b + 2) / 4, by linarith, ?_⟩
-  obtain ⟨M, hM⟩ := exists_nat_gt (((b + 2) / 4) ^ 2 / (((b + 2) / 2) ^ 2 - b ^ 2))
-  filter_upwards [eventually_ge_atTop M] with m hm k hk y hy
-  have hb0 : 0 ≤ b := (abs_nonneg y).trans hy
-  have hpos : 0 < ((b + 2) / 2) ^ 2 - b ^ 2 := by nlinarith
-  have hmM : ((b + 2) / 4) ^ 2 ≤ m * (((b + 2) / 2) ^ 2 - b ^ 2) :=
-    ((div_lt_iff₀ hpos).1 hM).le.trans (mul_le_mul_of_nonneg_right (by exact_mod_cast hm) hpos.le)
-  have hk' : 4 * (m : ℝ) - 1 ≤ 2 * k + 1 := by
-    have : (2 * m : ℝ) ≤ k + 1 := by exact_mod_cast hk
-    linarith
-  rw [abs_mul, abs_of_nonneg (sqrt_nonneg _)]
-  refine (mul_le_mul_of_nonneg_left hy (sqrt_nonneg _)).trans
-    ((sq_le_sq₀ (by positivity) (by positivity)).1 ?_)
-  rw [mul_pow, mul_pow, sq_sqrt (Nat.cast_nonneg m), sq_sqrt (by positivity)]
-  nlinarith [sq_nonneg ((b + 2) / 4)]
-
-/-- **The Hermite functions of the ensemble are bounded in the bulk**: for `b < 2`, the functions
-`φₖ` of the size `2m` ensemble with `k ≥ 2m - 1` are bounded on `[-b, b]`, uniformly in `m`. -/
+/-- **The Hermite functions of the ensembles are bounded in the bulk**: for `b < 2`, the functions
+`φₖ` of the ensemble of size `n` with `k ≥ n - 1` are bounded on `[-b, b]`, uniformly in `n`. -/
 private theorem exists_eventually_sq_hermiteEnsembleFunction_le {b : ℝ} (hb : b < 2) :
-    ∃ C, ∀ᶠ m : ℕ in atTop, ∀ k : ℕ, 2 * m ≤ k + 1 → ∀ y, |y| ≤ b →
-      hermiteEnsembleFunction (2 * m) k y ^ 2 ≤ C := by
-  obtain ⟨c, hc, hbulk⟩ := exists_eventually_abs_sqrt_mul_le hb
+    ∃ C, ∀ᶠ n : ℕ in atTop, ∀ k : ℕ, n ≤ k + 1 → ∀ y, |y| ≤ b →
+      hermiteEnsembleFunction n k y ^ 2 ≤ C := by
+  obtain ⟨c, hc, hbulk⟩ := exists_eventually_forall_abs_sqrt_div_two_mul_le hb 1
   obtain ⟨C, hC⟩ := exists_eventually_forall_sqrt_mul_hermiteFunction_sq_add_le hc
   obtain ⟨k₀, hk₀⟩ := eventually_atTop.1 hC
   refine ⟨C, ?_⟩
-  filter_upwards [hbulk, eventually_ge_atTop (k₀ + 1)] with m hm hmk k hk y hy
-  have h := hk₀ k (by omega) _ (hm k hk y hy)
-  rw [hermiteEnsembleFunction_def, sqrt_two_mul_div_two, mul_pow, sq_sqrt (sqrt_nonneg _)]
-  have hmk' : (m : ℝ) ≤ 2 * k + 1 := by exact_mod_cast (by omega : m ≤ 2 * k + 1)
-  exact ((mul_le_mul_of_nonneg_right (sqrt_le_sqrt hmk') (sq_nonneg _)).trans
+  filter_upwards [hbulk, eventually_ge_atTop (k₀ + 1)] with n hn hnk k hk y hy
+  have h := hk₀ k (by omega) _ (hn k hk y hy)
+  rw [hermiteEnsembleFunction_def, mul_pow, sq_sqrt (sqrt_nonneg _)]
+  have hnk' : (n : ℝ) / 2 ≤ 2 * k + 1 := by
+    have : (n : ℝ) ≤ k + 1 := by exact_mod_cast hk
+    linarith [Nat.cast_nonneg (α := ℝ) k]
+  exact ((mul_le_mul_of_nonneg_right (sqrt_le_sqrt hnk') (sq_nonneg _)).trans
     (le_add_of_nonneg_right (by positivity))).trans h
 
 /-- The mean primitive of `φ₂ₘ` as an integral of the Hermite function `ψ₂ₘ`. -/
@@ -172,7 +159,8 @@ private theorem meanPrimitive_hermiteEnsembleFunction_eq {m : ℕ} (hm : 1 ≤ m
     meanPrimitive (hermiteEnsembleFunction (2 * m) (2 * m)) y =
       √√m * ((√m)⁻¹ * ∫ t in (0)..(√m * y), hermiteFunction (2 * m) t) := by
   have hs : √(m : ℝ) ≠ 0 := (sqrt_pos.2 (by positivity)).ne'
-  rw [hermiteEnsembleFunction_eq_dilatedHermiteFunction, sqrt_two_mul_div_two,
+  have hscale : √((2 * m : ℕ) / 2) = √(m : ℝ) := by simp
+  rw [hermiteEnsembleFunction_eq_dilatedHermiteFunction, hscale,
     meanPrimitive_eq_intervalIntegral_of_even (integrable_dilatedHermiteFunction _ _) fun x ↦ by
       rw [dilatedHermiteFunction_neg, (even_two_mul m).neg_one_pow, one_mul]]
   simp only [dilatedHermiteFunction_def]
@@ -183,13 +171,16 @@ private theorem meanPrimitive_hermiteEnsembleFunction_eq {m : ℕ} (hm : 1 ≤ m
 private theorem exists_eventually_mul_abs_meanPrimitive_le {b : ℝ} (hb : b < 2) :
     ∃ C, ∀ᶠ m : ℕ in atTop, ∀ y, |y| ≤ b →
       m * |meanPrimitive (hermiteEnsembleFunction (2 * m) (2 * m)) y| ≤ C := by
-  obtain ⟨c, hc, hbulk⟩ := exists_eventually_abs_sqrt_mul_le hb
+  obtain ⟨c, hc, hbulk⟩ := exists_eventually_forall_abs_sqrt_div_two_mul_le hb 0
   obtain ⟨C, hC⟩ := exists_eventually_forall_abs_integral_hermiteFunction_le hc
+  obtain ⟨n₀, hn₀⟩ := eventually_atTop.1 hbulk
   obtain ⟨k₀, hk₀⟩ := eventually_atTop.1 hC
   refine ⟨C, ?_⟩
-  filter_upwards [hbulk, eventually_ge_atTop (k₀ + 1)] with m hm hmk y hy
+  filter_upwards [eventually_ge_atTop n₀, eventually_ge_atTop (k₀ + 1)] with m hmn hmk y hy
   have hm1 : 1 ≤ m := by omega
-  have h := hk₀ (2 * m) (by omega) _ (hm (2 * m) (by omega) y hy)
+  have hscale : √((2 * m : ℕ) / 2) = √(m : ℝ) := by simp
+  have h := hk₀ (2 * m) (by omega) _ (hn₀ (2 * m) (by omega) (2 * m) le_rfl y hy)
+  rw [hscale] at h
   rw [meanPrimitive_hermiteEnsembleFunction_eq hm1]
   set I := ∫ t in (0)..(√m * y), hermiteFunction (2 * m) t
   set s : ℝ := 2 * (2 * m : ℕ) + 1
@@ -224,11 +215,13 @@ private theorem exists_eventually_abs_rankOne_le {b : ℝ} (hb : b < 2) :
         |hermiteEnsembleFunction (2 * m) (2 * m - 1) x *
           hermiteEnsembleFunction (2 * m) (2 * m) y| ≤ C := by
   obtain ⟨C₁, h₁⟩ := exists_eventually_sq_hermiteEnsembleFunction_le hb
+  obtain ⟨n₀, hn₀⟩ := eventually_atTop.1 h₁
   obtain ⟨C₂, h₂⟩ := exists_eventually_mul_abs_meanPrimitive_le hb
   refine ⟨max (√C₁ * C₂) (√C₁ * √C₁), ?_⟩
-  filter_upwards [h₁, h₂] with m hm₁ hm₂ x y hx hy
+  filter_upwards [eventually_ge_atTop n₀, h₂] with m hmn hm₂ x y hx hy
   have hφ {k : ℕ} (hk : 2 * m ≤ k + 1) {z : ℝ} (hz : |z| ≤ b) :
-      |hermiteEnsembleFunction (2 * m) k z| ≤ √C₁ := abs_le_sqrt (hm₁ k hk z hz)
+      |hermiteEnsembleFunction (2 * m) k z| ≤ √C₁ :=
+      abs_le_sqrt (hn₀ (2 * m) (by omega) k hk z hz)
   constructor
   · rw [mul_assoc, mul_left_comm, abs_mul, abs_mul, Nat.abs_cast]
     exact (mul_le_mul (hφ (by omega) hx) (hm₂ y hy) (by positivity) (sqrt_nonneg _)).trans
@@ -308,8 +301,8 @@ private theorem eventually_abs_goeRescaledKernel_zero_one_sub_le (hE : |E| < 2) 
   rw [goeKernel_apply_zero_one, mul_add]
   exact abs_le.2 ⟨by linarith [h1.1, h2'.1], by linarith [h1.2, h2'.2]⟩
 
-/-- The integrated lower right entry of the rescaled GOE kernel tends to `∫₀^{u - v} S`, uniformly
-on boxes. -/
+/-- The lower right entry of the rescaled GOE kernel tends to `∫₀^{u - v} S - sign(u - v) / 2`,
+uniformly on boxes. -/
 private theorem eventually_abs_goeKernel_one_one_sub_le (hE : |E| < 2) {R : ℝ} (hR : 0 < R)
     {ε : ℝ} (hε : 0 < ε) : ∀ᶠ m : ℕ in atTop, ∀ u v, |u| ≤ R → |v| ≤ R →
       |goeKernel m (E + goeStep E m * u) (E + goeStep E m * v) 1 1 - goeSineKernel u v 1 1| ≤
@@ -363,9 +356,6 @@ private def hermiteDefectDeriv (E : ℝ) (m : ℕ) (p : ℝ × ℝ) : ℝ :=
         deriv (hermiteEnsembleFunction (2 * m) k) (E + goeStep E m * p.2) +
     deriv (fun t ↦ sinc (π * t)) (p.1 - p.2)
 
-private theorem contDiff_sinc_pi_mul {n : WithTop ℕ∞} : ContDiff ℝ n fun t ↦ sinc (π * t) := by
-  fun_prop
-
 private theorem hasDerivAt_hermiteDefect (E : ℝ) (m : ℕ) (u v : ℝ) :
     HasDerivAt (fun v ↦ hermiteDefect E m (u, v)) (hermiteDefectDeriv E m (u, v)) v := by
   have hφ (k : ℕ) : HasDerivAt
@@ -377,7 +367,8 @@ private theorem hasDerivAt_hermiteDefect (E : ℝ) (m : ℕ) (u v : ℝ) :
     exact hd.hasDerivAt.comp_const_add_mul
   have hS : HasDerivAt (fun v ↦ sineKernel u v) (-deriv (fun t ↦ sinc (π * t)) (u - v)) v := by
     simp only [sineKernel_def]
-    exact ((contDiff_sinc_pi_mul.differentiable one_ne_zero) (u - v)).hasDerivAt.comp_const_sub u v
+    exact (((contDiff_sinc_const_mul π).differentiable one_ne_zero)
+      (u - v)).hasDerivAt.comp_const_sub u v
   simp only [hermiteDefect, hermiteKernel_eq_sum]
   refine (((HasDerivAt.fun_sum fun k _ ↦ (hφ k).const_mul _).const_mul _).sub hS).congr_deriv ?_
   rw [hermiteDefectDeriv, sub_neg_eq_add, pow_two, mul_assoc]
@@ -396,12 +387,13 @@ private theorem hasDerivAt_hermiteDefectDeriv (E : ℝ) (m : ℕ) (u v : ℝ) :
       (goeStep E m * (m * (m * (E + goeStep E m * v) ^ 2 - (2 * k + 1)) *
         hermiteEnsembleFunction (2 * m) k (E + goeStep E m * v))) v := by
     have hd := hasDerivAt_deriv_dilatedHermiteFunction √m k (E + goeStep E m * v)
-    rw [mul_pow, sq_sqrt (Nat.cast_nonneg m), ← sqrt_two_mul_div_two,
+    have hscale : √((2 * m : ℕ) / 2) = √(m : ℝ) := by simp
+    rw [mul_pow, sq_sqrt (Nat.cast_nonneg m), ← hscale,
       ← hermiteEnsembleFunction_eq_dilatedHermiteFunction] at hd
     exact hd.comp_const_add_mul
   have hS : HasDerivAt (fun v ↦ deriv (fun t ↦ sinc (π * t)) (u - v))
       (-deriv (deriv fun t ↦ sinc (π * t)) (u - v)) v :=
-    (contDiff_sinc_pi_mul.differentiable_deriv_two (u - v)).hasDerivAt.comp_const_sub u v
+    ((contDiff_sinc_const_mul π).differentiable_deriv_two (u - v)).hasDerivAt.comp_const_sub u v
   simp only [hermiteDefectDeriv]
   refine (((HasDerivAt.fun_sum fun k _ ↦ (hφ k).const_mul _).const_mul _).add hS).congr_deriv ?_
   rw [← sub_eq_add_neg, pow_succ (goeStep E m) 2, mul_assoc]
@@ -446,7 +438,7 @@ private theorem exists_eventually_abs_second_deriv_le (hE : |E| < 2) (R : ℝ) :
 and their second derivatives are locally bounded. -/
 private theorem tendstoLocallyUniformly_hermiteDefectDeriv (hE : |E| < 2) :
     TendstoLocallyUniformly (hermiteDefectDeriv E) 0 atTop := by
-  refine TendstoLocallyUniformly.hasDerivAt_zero_of_holderOnWith one_pos ?_
+  refine TendstoLocallyUniformly.deriv_zero_of_hasDerivAt_of_holderOnWith one_pos ?_
     (.of_forall fun m ↦ hasDerivAt_hermiteDefect E m) fun p ↦ ?_
   · rw [Metric.tendstoLocallyUniformly_iff]
     refine fun ε hε p ↦ ⟨_, Metric.closedBall_mem_nhds p one_pos, ?_⟩
@@ -459,7 +451,7 @@ private theorem tendstoLocallyUniformly_hermiteDefectDeriv (hE : |E| < 2) :
   · obtain ⟨C, hC⟩ := exists_eventually_abs_second_deriv_le hE (‖p‖ + 1)
     obtain ⟨C', hC'⟩ := isCompact_Icc.exists_bound_of_continuousOn
       (s := Icc (-(2 * (‖p‖ + 1))) (2 * (‖p‖ + 1)))
-      ((contDiff_sinc_pi_mul (n := 1 + 1)).deriv'.continuous_deriv le_rfl).continuousOn
+      ((contDiff_sinc_const_mul π (n := 1 + 1)).deriv'.continuous_deriv le_rfl).continuousOn
     refine ⟨(C + C').toNNReal, _, Metric.closedBall_mem_nhds p one_pos, ?_⟩
     filter_upwards [hC] with m hm x
     rcases le_or_gt |x| (‖p‖ + 1) with hx | hx
@@ -540,7 +532,7 @@ theorem tendstoLocallyUniformly_goeRescaledKernel_bulk (hE : |E| < 2) (σ τ : F
       with m hm u v hu hv
     simpa [pow_two, mul_right_comm] using hm u v hu hv
   · filter_upwards [h01] with m hm u v hu hv
-    simpa [goeSineKernel_apply_zero_one] using hm u v hu hv
+    simpa using hm u v hu hv
   · filter_upwards [h01] with m hm u v hu hv
     have h := hm v u hv hu
     have hsk := congrFun₂ (goeKernel_transpose m (E + goeStep E m * v) (E + goeStep E m * u)) 0 1
@@ -576,7 +568,9 @@ private theorem tendstoUniformlyOn_kernelPfaffian_goeRescaledKernel_bulk (hE : |
       kernelPfaffian (goeRescaledKernel m E (2 * π / ((2 * m : ℕ) * √(4 - E ^ 2)))) x)
       (kernelPfaffian goeSineKernel) atTop (univ.pi fun _ ↦ Icc (-R) R) := by
   obtain ⟨C, hC⟩ := exists_forall_norm_goeSineKernel_le R
-  exact tendstoUniformlyOn_kernelPfaffian hC (tendstoUniformlyOn_goeRescaledKernel_bulk hE R)
+  exact tendstoUniformlyOn_kernelPfaffian (ProperSpace.isCompact_closedBall (0 : ℝ) C)
+    (fun x hx y hy σ τ ↦ mem_closedBall_zero_iff.2 (hC x hx y hy σ τ))
+    (tendstoUniformlyOn_goeRescaledKernel_bulk hE R)
 
 /-- **The bulk scaling limit of the correlation functions of the GOE** (Anderson–Guionnet–Zeitouni,
 §3.9). For `|E| < 2`, the `k`-point correlation functions `pf [L(xᵢ, xⱼ)]` of the eigenvalues of
@@ -686,44 +680,34 @@ theorem tendsto_lintegral_particleCount_orderedEigenvalues_goeMeasure_bulk (hE :
     Tendsto (fun m : ℕ ↦ ∫⁻ H, particleCount
       (fun i ↦ (2 * m : ℕ) * √(4 - E ^ 2) / (2 * π) * (orderedEigenvalues H i - E)) B
         ∂goeMeasure (2 * m)) atTop (𝓝 (volume B)) := by
-  obtain ⟨R, hR⟩ := hBb.exists_norm_le
-  have hu := tendstoUniformlyOn_goeRescaledKernel_bulk hE R 0 1
-  have hdiag {y : ℝ} (hy : y ∈ B) : (y, y) ∈ Icc (-R) R ×ˢ Icc (-R) R :=
-    ⟨abs_le.1 (hR y hy), abs_le.1 (hR y hy)⟩
-  have hlim : Tendsto (fun m : ℕ ↦ ∫⁻ y in B, ENNReal.ofReal
-      (goeRescaledKernel m E (2 * π / ((2 * m : ℕ) * √(4 - E ^ 2))) y y 0 1))
-      atTop (𝓝 (∫⁻ _ in B, 1)) := by
-    refine tendsto_lintegral_filter_of_dominated_convergence (fun _ ↦ ENNReal.ofReal (1 + 1))
-      (.of_forall fun m ↦ ((measurable_goeRescaledKernel m E _ 0 1).comp
-        (measurable_id.prodMk measurable_id)).ennreal_ofReal) ?_ ?_ ?_
-    · filter_upwards [hu.eventually_forall_norm_le_add_one (c := 1)
-        fun p _ ↦ by
-          rw [goeSineKernel_apply_zero_one, Real.norm_eq_abs]
-          exact abs_sineKernel_le_one p.1 p.2] with m hm
-      exact (ae_restrict_mem hB).mono fun y hy ↦
-        ENNReal.ofReal_le_ofReal ((le_abs_self _).trans (hm _ (hdiag hy)))
-    · rw [setLIntegral_const]
-      exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top (hBb.measure_lt_top (μ := volume)).ne
-    · refine (ae_restrict_mem hB).mono fun y hy ↦ ?_
-      simpa [goeSineKernel_apply_zero_one] using ENNReal.tendsto_ofReal (hu.tendsto_at (hdiag hy))
-  rw [setLIntegral_one] at hlim
-  refine hlim.congr' ?_
-  filter_upwards [eventually_ge_atTop 1] with m hm
-  simp only [← inv_div (2 * π) ((2 * m : ℕ) * √(4 - E ^ 2))]
-  exact (lintegral_particleCount_rescaled_orderedEigenvalues_goeMeasure E
-    (goeStep_def E m ▸ goeStep_pos hE hm) hB).symm
+  have hf : Measurable fun y : Fin 1 → ℝ ↦ B.indicator (1 : ℝ → ℝ≥0∞) (y 0) :=
+    (measurable_one.indicator hB).comp (measurable_pi_apply 0)
+  have hfi : ∫⁻ y : Fin 1 → ℝ, B.indicator (1 : ℝ → ℝ≥0∞) (y 0) = volume B := by
+    simpa [volume_pi] using lintegral_pi_fin_one_indicator_mul volume hB 1
+  have hfs : Bornology.IsBounded
+      (support fun y : Fin 1 → ℝ ↦ B.indicator (1 : ℝ → ℝ≥0∞) (y 0)) := by
+    refine (Bornology.IsBounded.pi (S := fun _ : Fin 1 ↦ B) fun _ ↦ hBb).subset fun y hy i _ ↦ ?_
+    rw [Subsingleton.elim i 0]
+    exact mem_of_indicator_ne_zero hy
+  have h := tendsto_lintegral_sum_embedding_orderedEigenvalues_goeMeasure_bulk hE hf
+    (hfi ▸ (hBb.measure_lt_top (μ := volume)).ne) hfs
+  rw [volume_pi, lintegral_pi_fin_one_indicator_mul volume hB] at h
+  simp only [kernelPfaffian_fin_one, goeSineKernel_apply_zero_one, sineKernel_self,
+    ENNReal.ofReal_one, setLIntegral_one] at h
+  simpa only [← sum_embedding_fin_one_indicator ℝ≥0∞] using h
 
-/-- **The bulk gap probability of the GOE, in Gaussian coordinates** (Anderson–Guionnet–Zeitouni,
-§3.9). Let `G m`, on a probability space `Ω m` that may depend on `m`, have independent standard
-Gaussian coordinates, so that `gaussianEnsemble 1 (2 * m) (G m)` is a GOE matrix of size `N = 2m`.
-For `|E| < 2` and bounded measurable `A`, the probability that none of its eigenvalues, rescaled
-about `E` by `N ρ_sc(E) = N √(4 - E²) / (2π)`, lies in `A` tends to the Fredholm Pfaffian of the
+/-- **The bulk gap probability of the GOE, for matrices** (Anderson–Guionnet–Zeitouni, §3.9). Let
+`G m`, on a probability space `Ω m` that may depend on `m`, be random arrays for which the matrices
+`goeMatrix (2 * m) (G m)` have the GOE law. Only the entries of `G m` on and above the diagonal
+enter these matrices, and the others are arbitrary. For `|E| < 2` and bounded measurable `A`, the
+probability that no eigenvalue of `gaussianEnsemble 1 (2 * m) (G m)`, rescaled about `E` by
+`N ρ_sc(E) = N √(4 - E²) / (2π)` with `N = 2m`, lies in `A` tends to the Fredholm Pfaffian of the
 matrix sine kernel on `A`. -/
-theorem tendsto_measureReal_forall_eigenvalues_gaussianEnsemble_one_bulk_notMem {Ω : ℕ → Type*}
-    [∀ m, MeasurableSpace (Ω m)] {P : ∀ m, Measure (Ω m)}
+theorem tendsto_measureReal_forall_eigenvalues_gaussianEnsemble_one_bulk_notMem_of_goeMatrix
+    {Ω : ℕ → Type*} [∀ m, MeasurableSpace (Ω m)] {P : ∀ m, Measure (Ω m)}
     {G : ∀ m : ℕ, Ω m → Fin (2 * m) × Fin (2 * m) → ℝ}
-    (hG : ∀ m, HasLaw (G m) (Measure.pi fun _ ↦ gaussianReal 0 1) (P m)) (hE : |E| < 2)
-    {A : Set ℝ} (hA : MeasurableSet A) (hAb : Bornology.IsBounded A) :
+    (hG : ∀ m, HasLaw (fun ω ↦ goeMatrix (2 * m) (G m ω)) (goeMeasure (2 * m)) (P m))
+    (hE : |E| < 2) {A : Set ℝ} (hA : MeasurableSet A) (hAb : Bornology.IsBounded A) :
     Tendsto (fun m : ℕ ↦ (P m).real {ω | ∀ i, (2 * m : ℕ) * √(4 - E ^ 2) / (2 * π) *
         ((isHermitian_gaussianEnsemble 1 (2 * m) (G m ω)).eigenvalues i - E) ∉ A})
       atTop (𝓝 (fredholmPfaffian goeSineKernel (volume.restrict A))) := by
@@ -731,10 +715,25 @@ theorem tendsto_measureReal_forall_eigenvalues_gaussianEnsemble_one_bulk_notMem 
   set c := (2 * m : ℕ) * √(4 - E ^ 2) / (2 * π)
   have hF : Measurable fun x : Fin (2 * m) → ℝ ↦ particleCount (fun i ↦ c * (x i - E)) A :=
     (measurable_particleCount hA).comp (by fun_prop)
-  have h := (hG m).measureReal_comp_eigenvalues_gaussianEnsemble_one_mem hF
+  have h := (hG m).measureReal_comp_eigenvalues_gaussianEnsemble_one_mem_of_goeMatrix hF
     (fun σ x ↦ particleCount_comp_equiv σ (fun i ↦ c * (x i - E)) A)
     (measurableSet_singleton 0)
   simp only [mem_singleton_iff, particleCount_eq_zero_iff] at h ⊢
   exact h.symm
+
+/-- **The bulk gap probability of the GOE, in Gaussian coordinates** (Anderson–Guionnet–Zeitouni,
+§3.9): the case of
+`tendsto_measureReal_forall_eigenvalues_gaussianEnsemble_one_bulk_notMem_of_goeMatrix` in which
+all coordinates of `G m` are independent standard Gaussians. -/
+theorem tendsto_measureReal_forall_eigenvalues_gaussianEnsemble_one_bulk_notMem {Ω : ℕ → Type*}
+    [∀ m, MeasurableSpace (Ω m)] {P : ∀ m, Measure (Ω m)}
+    {G : ∀ m : ℕ, Ω m → Fin (2 * m) × Fin (2 * m) → ℝ}
+    (hG : ∀ m, HasLaw (G m) (Measure.pi fun _ ↦ gaussianReal 0 1) (P m)) (hE : |E| < 2)
+    {A : Set ℝ} (hA : MeasurableSet A) (hAb : Bornology.IsBounded A) :
+    Tendsto (fun m : ℕ ↦ (P m).real {ω | ∀ i, (2 * m : ℕ) * √(4 - E ^ 2) / (2 * π) *
+        ((isHermitian_gaussianEnsemble 1 (2 * m) (G m ω)).eigenvalues i - E) ∉ A})
+      atTop (𝓝 (fredholmPfaffian goeSineKernel (volume.restrict A))) :=
+  tendsto_measureReal_forall_eigenvalues_gaussianEnsemble_one_bulk_notMem_of_goeMatrix
+    (fun m ↦ (hG m).goeMatrix_goeMeasure) hE hA hAb
 
 end TauCeti.Probability

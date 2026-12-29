@@ -16,8 +16,9 @@ import TauCeti.LinearAlgebra.Matrix.Pfaffian.Determinant
 The square of the Pfaffian of a skew matrix is its determinant, so Hadamard's inequality for
 determinants bounds the Pfaffian of a skew matrix of size `n` with entries of norm at most `c` by
 `(√n * c) ^ (n / 2)`. For a skew `2 × 2` matrix kernel with bounded entries, the Pfaffian at `k`
-points is at most `(√(2k) * c) ^ k`. Divided by `k!` these bounds are summable, which makes the
-Fredholm Pfaffians of bounded kernels converge.
+points is at most `(√(2k) * c) ^ k`. Divided by `k!` these bounds are summable, also after
+multiplication by the `k`-th power of a constant, which makes the Fredholm Pfaffians of bounded skew
+kernels with respect to finite measures converge.
 
 ## Main results
 

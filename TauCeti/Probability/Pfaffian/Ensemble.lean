@@ -108,8 +108,11 @@ theorem fredholmPfaffian_map {𝕜 F : Type*} [RCLike 𝕜] [MeasurableSpace F]
   have := e.sigmaFinite_map (μ := μ)
   have h := Measure.pi_map_pi (μ := fun _ : Fin k ↦ μ) (f := fun _ ↦ e)
     fun _ ↦ e.measurable.aemeasurable
-  simp only [← h, kernelPfaffian_comp K e]
-  exact integral_map_equiv (MeasurableEquiv.piCongrRight fun _ : Fin k ↦ e) _
+  -- Mathlib states the coordinatewise action only for the underlying `Equiv.piCongrRight`
+  have he : ⇑(MeasurableEquiv.piCongrRight fun _ : Fin k ↦ e) = fun x i ↦ e (x i) :=
+    funext₂ fun x i ↦ Equiv.piCongrRight_apply (fun _ : Fin k ↦ e.toEquiv) x i
+  simp only [kernelPfaffian_comp K e, Function.comp_def]
+  rw [← h, ← he, integral_map_equiv, he]
 
 /-- **Scalings of the reference measure.** The Fredholm Pfaffian of `K` with respect to `c μ` is
 that of the gauge change `D * K x y * D`, `D = diagonal ![c, 1]`, with respect to `μ`. -/

@@ -53,6 +53,20 @@ theorem particleCount_eq_sum_indicator (x : ι → E) (B : Set E) :
   classical
   simp [particleCount_def, Set.indicator_apply, Finset.sum_boole]
 
+/-- A count is the sum of the indicator of the window over the choices of one label. This is the
+one-point case of the sums over injective choices of labels that define correlation functions. -/
+theorem sum_embedding_fin_one_indicator (R : Type*) [AddCommMonoidWithOne R] (x : ι → E)
+    (B : Set E) : ∑ a : Fin 1 ↪ ι, B.indicator (1 : E → R) (x (a 0)) = particleCount x B := by
+  classical
+  -- Mathlib has no lemma for the values of `Equiv.embeddingUnique`: by definition it evaluates
+  -- at the default element of `Fin 1`, which is `0`.
+  have ha (a : Fin 1 ↪ ι) : Equiv.embeddingUnique a = a 0 :=
+    congrArg a (Subsingleton.elim default 0)
+  simp only [← ha]
+  rw [(Equiv.embeddingUnique (α := Fin 1) (β := ι)).sum_comp
+    fun i ↦ B.indicator (1 : E → R) (x i), particleCount_def]
+  simp [Set.indicator_apply]
+
 /-- A count never exceeds the number of particles. -/
 theorem particleCount_le (x : ι → E) (B : Set E) : particleCount x B ≤ Fintype.card ι := by
   classical

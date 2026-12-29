@@ -8,13 +8,11 @@ module
 public import TauCeti.Probability.Pfaffian.Ensemble
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.Topology.UniformSpace.Matrix
 import TauCeti.Analysis.Matrix.DeterminantBound.Pfaffian
 import TauCeti.Analysis.SpecificLimits.SqrtFactorial
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Topology.Instances.Matrix.Pfaffian
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
-import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
 # Convergence and continuity of Fredholm Pfaffians
@@ -24,16 +22,21 @@ Let `μ` be a finite measure carried by a set `s`, and let `K` be a skew `2 × 2
 Pfaffians (`TauCeti.norm_kernelPfaffian_le`) bounds the Pfaffian of `K` at `k` points of `s` by
 `(√(2k) * c) ^ k`, so the `k`-th term of the Fredholm Pfaffian is at most
 `(√(2k) * c * μ(E)) ^ k / k!`, and the series converges. The same domination makes the Fredholm
-Pfaffian continuous in the kernel: if skew kernels are uniformly bounded on `s × s` and converge
-there pointwise, their Fredholm Pfaffians converge. The gap probabilities of a sequence of
-Pfaffian ensembles whose kernels converge therefore tend to the Fredholm Pfaffian of the limit.
+Pfaffian continuous in the kernel: if a sequence of measurable skew kernels is uniformly bounded on
+`s × s` and converges there pointwise, the Fredholm Pfaffians converge. The gap probabilities of a
+sequence of Pfaffian ensembles whose kernels converge in this way therefore tend to the Fredholm
+Pfaffian of the limit. The theorems are stated along any countably generated filter, for kernels
+that are eventually measurable, skew and bounded.
+
+The development follows that of Fredholm determinants in
+`TauCeti.Probability.Determinantal.Kernel.Fredholm`: `TauCeti.hasSum_fredholmPfaffian` and
+`TauCeti.tendsto_fredholmPfaffian` are the analogues of `TauCeti.hasSum_fredholmDet` and
+`TauCeti.tendsto_fredholmDet`, with Hadamard's inequality for Pfaffians in place of that for
+determinants.
 
 ## Main results
 
 * `TauCeti.hasSum_fredholmPfaffian`: the series of the Fredholm Pfaffian converges.
-* `TauCeti.tendsto_kernelPfaffian`: Pfaffians at fixed points are continuous in the kernel.
-* `TauCeti.tendstoUniformlyOn_kernelPfaffian`: if the entries of kernels converge uniformly on
-  `s × s` to bounded functions, their Pfaffians at `k` points converge uniformly on `sᵏ`.
 * `TauCeti.tendsto_fredholmPfaffian`, `TauCeti.tendsto_fredholmPfaffian_of_tendstoUniformlyOn`:
   continuity of the Fredholm Pfaffian under dominated pointwise convergence and under uniform
   convergence of the kernels.
@@ -95,55 +98,6 @@ theorem hasSum_fredholmPfaffian [IsFiniteMeasure μ] (hs : ∀ᵐ x ∂μ, x ∈
   simp only [pow_zero, one_mul] at hsum
   rw [fredholmPfaffian_def]
   exact (hsum.of_norm_bounded (norm_fredholmPfaffian_term_le hs hK hc)).hasSum
-
-omit [MeasurableSpace E] in
-/-- **Pfaffians at fixed points are continuous in the kernel**: if the values of the kernels `Kᵢ`
-at the pairs of the points `x` converge to those of `K`, then so do their Pfaffians at `x`. -/
-theorem tendsto_kernelPfaffian {ι κ : Type*} [Fintype κ] [LinearOrder κ] {l : Filter ι}
-    {Kᵢ : ι → E → E → Matrix (Fin 2) (Fin 2) 𝕜} {x : κ → E}
-    (h : ∀ i j σ τ, Tendsto (fun n ↦ Kᵢ n (x i) (x j) σ τ) l (𝓝 (K (x i) (x j) σ τ))) :
-    Tendsto (fun n ↦ kernelPfaffian (Kᵢ n) x) l (𝓝 (kernelPfaffian K x)) := by
-  simp only [kernelPfaffian_def]
-  refine (continuous_id.matrix_pfaffian.tendsto _).comp ?_
-  refine tendsto_pi_nhds.2 fun p ↦ tendsto_pi_nhds.2 fun q ↦ ?_
-  simp only [kernelPairMatrix_apply]
-  exact h _ _ _ _
-
-omit [MeasurableSpace E] in
-/-- **Uniform convergence of the Pfaffians of kernels.** If the entries of `K` are bounded on
-`s × s` and those of `Kᵢ` converge to them uniformly on `s × s`, then the Pfaffians of `Kᵢ` at
-families of points of `s` converge uniformly to those of `K`. No continuity of the kernels in the
-points is needed. -/
-theorem tendstoUniformlyOn_kernelPfaffian {ι κ : Type*} [Fintype κ] [LinearOrder κ]
-    {l : Filter ι} {Kᵢ : ι → E → E → Matrix (Fin 2) (Fin 2) 𝕜}
-    (hc : ∀ x ∈ s, ∀ y ∈ s, ∀ σ τ, ‖K x y σ τ‖ ≤ c)
-    (h : ∀ σ τ, TendstoUniformlyOn (fun i (p : E × E) ↦ Kᵢ i p.1 p.2 σ τ)
-      (fun p ↦ K p.1 p.2 σ τ) l (s ×ˢ s)) :
-    TendstoUniformlyOn (fun i (x : κ → E) ↦ kernelPfaffian (Kᵢ i) x)
-      (fun x ↦ kernelPfaffian K x) l (Set.univ.pi fun _ ↦ s) := by
-  simp only [kernelPfaffian_def]
-  -- the Pfaffian is uniformly continuous on matrices with entries of norm at most `c + 1`
-  let B : Set (Matrix (κ ×ₗ Fin 2) (κ ×ₗ Fin 2) 𝕜) :=
-    Set.univ.pi fun _ ↦ Set.univ.pi fun _ ↦ Metric.closedBall 0 (c + 1)
-  have hB : IsCompact B := isCompact_univ_pi fun _ ↦ isCompact_univ_pi fun _ ↦
-    ProperSpace.isCompact_closedBall _ _
-  have hu : UniformContinuousOn (fun A : Matrix (κ ×ₗ Fin 2) (κ ×ₗ Fin 2) 𝕜 ↦ A.pfaffian) B :=
-    hB.uniformContinuousOn_of_continuous continuous_id.matrix_pfaffian.continuousOn
-  refine hu.comp_tendstoUniformlyOn_eventually ?_ (fun x hx ↦ ?_) ?_
-  · have hb (σ τ : Fin 2) := (h σ τ).eventually_forall_norm_le_add_one
-      fun p hp ↦ hc _ hp.1 _ hp.2 σ τ
-    filter_upwards [eventually_all.2 fun σ ↦ eventually_all.2 (hb σ)] with i hi x hx p _ q _
-    simpa [kernelPairMatrix_apply] using hi (ofLex p).2 (ofLex q).2 (x (ofLex p).1, x (ofLex q).1)
-      ⟨hx _ (Set.mem_univ _), hx _ (Set.mem_univ _)⟩
-  · refine fun p _ q _ ↦ ?_
-    simpa [kernelPairMatrix_apply] using (hc _ (hx (ofLex p).1 (Set.mem_univ _)) _
-      (hx (ofLex q).1 (Set.mem_univ _)) (ofLex p).2 (ofLex q).2).trans (lt_add_one c).le
-  · refine tendstoUniformlyOn_iff_tendstoUniformlyOnFilter.2 <|
-      tendstoUniformlyOnFilter_pi_iff.2 fun p ↦ tendstoUniformlyOnFilter_pi_iff.2 fun q ↦ ?_
-    refine tendstoUniformlyOn_iff_tendstoUniformlyOnFilter.1 ?_
-    simp only [kernelPairMatrix_apply]
-    exact ((h (ofLex p).2 (ofLex q).2).comp fun x : κ → E ↦ (x (ofLex p).1, x (ofLex q).1)).mono
-      fun x hx ↦ ⟨hx _ (Set.mem_univ _), hx _ (Set.mem_univ _)⟩
 
 section Tendsto
 

@@ -19,7 +19,7 @@ uniformly in the other variables and eventually in `i`: on an interval of length
 bounded by `M` whose derivative is `(C, β)`-Hölder has derivative at most `2 M / δ + C δ ^ β`
 (`HolderOnWith.norm_le_of_hasDerivWithinAt_Icc`), so the derivatives tend to `0`
 locally uniformly on `X × ℝ`
-(`TendstoLocallyUniformly.hasDerivAt_zero_of_holderOnWith`).
+(`TendstoLocallyUniformly.deriv_zero_of_hasDerivAt_of_holderOnWith`).
 
 Applied to differences `F i - f`, this passes from the locally uniform convergence of a family of
 kernels to that of its partial derivatives.
@@ -37,7 +37,7 @@ variable {X F ι : Type*} [TopologicalSpace X] [NormedAddCommGroup F] [NormedSpa
 `X × ℝ`, and the partial derivatives `D' i` of `D i` in the real variable are `β`-Hölder in that
 variable with a positive exponent `β`, with a constant that near each point can be chosen
 eventually independent of `i`, then `D' i → 0` locally uniformly on `X × ℝ`. -/
-theorem TendstoLocallyUniformly.hasDerivAt_zero_of_holderOnWith {β : ℝ≥0} (hβ : 0 < β)
+theorem TendstoLocallyUniformly.deriv_zero_of_hasDerivAt_of_holderOnWith {β : ℝ≥0} (hβ : 0 < β)
     (hD : TendstoLocallyUniformly D 0 l)
     (hderiv : ∀ᶠ i in l, ∀ x y, HasDerivAt (fun y ↦ D i (x, y)) (D' i (x, y)) y)
     (hhol : ∀ p, ∃ C : ℝ≥0, ∃ t ∈ 𝓝 p, ∀ᶠ i in l, ∀ x,
