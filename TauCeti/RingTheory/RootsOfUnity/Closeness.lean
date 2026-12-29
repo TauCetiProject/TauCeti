@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
+import TauCeti.RingTheory.Ideal.Quotient.LocalHom
 import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.Jacobson.Polynomial
 import TauCeti.RingTheory.RootsOfUnity.PPower
@@ -103,10 +104,8 @@ theorem pow_ordProj_sub_pow_ordProj_mem (hpI : (p : B) ∈ I.jacobson) (hp : p.P
     {N : ℕ} (hN : N ≠ 0) (hab : a ^ N = b ^ N) (hsub : a - b ∈ I.jacobson) :
     a ^ ordProj[p] N - b ^ ordProj[p] N ∈ I := by
   let π := Ideal.Quotient.mk I
-  have hJ {z : B} (hz : z ∈ I.jacobson) : π z ∈ Ring.jacobson (B ⧸ I) := by
-    rwa [← Ideal.jacobson_bot, ← Ideal.mem_comap,
-      Ideal.comap_jacobson_of_surjective Ideal.Quotient.mk_surjective, ← RingHom.ker_eq_comap_bot,
-      Ideal.mk_ker]
+  have hJ {z : B} (hz : z ∈ I.jacobson) : π z ∈ Ring.jacobson (B ⧸ I) :=
+    (Ideal.comap_ringJacobson_quotient_mk I).ge hz
   have hm : IsUnit ((ordCompl[p] N : ℕ) : B ⧸ I) :=
     Ring.isUnit_natCast_of_coprime_of_mem_jacobson (by simpa using hJ hpI)
       (Nat.coprime_ordCompl hp hN)
