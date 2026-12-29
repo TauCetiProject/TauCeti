@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Algebra.Exact.Basic
+-- Unfold initialBlockModule to identify its scalar action with the pullback action.
+import all TauCeti.RepresentationTheory.KLR.Cyclotomic.Concatenation.Basic
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Concatenation.LastStrand
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Concatenation.Grading
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Actions
@@ -58,10 +60,8 @@ local instance initialBlockLeftAction : Module small middle :=
 
 private theorem initialBlockLeft_smul (a : small) (x : middle) : a • x = inc a * x := (rfl)
 
-local instance : SMulCommClass middle smallᵐᵒᵖ middle where
-  smul_comm a b x := by
-    simpa only [initialBlockModule_smul, MulOpposite.smul_eq_mul_unop, unop_op] using
-      smul_comm a (op (inc (unop b))) x
+local instance : SMulCommClass middle smallᵐᵒᵖ middle :=
+  SMul.comp.smulCommClass' (α := middle) (β := middle) (inc).toRingHom.op
 
 local instance : SMulCommClass small middleᵐᵒᵖ middle :=
   SMul.comp.smulCommClass (α := middle) (β := middleᵐᵒᵖ) (inc).toRingHom
@@ -203,7 +203,6 @@ theorem lastCrossingMap_tmul (i j : I) (a b : middle) :
 /-- The last-crossing map intertwines the outer left actions. -/
 theorem lastCrossingMap_smul (i j : I) (c : middle) (x : initialBlockTensor P Λ n) :
     lastCrossingMap P Λ n i j (c • x) = place c * lastCrossingMap P Λ n i j x := by
-  let _ : Module middle large := Module.compHom large (place).toRingHom
   unfold lastCrossingMap
   refine BalancedTensorProduct.lift_smul_left middle _ _ (fun s a b ↦ ?_) c x
   -- The bilinear map inserts the cut crossing, and the left actions multiply by
@@ -214,9 +213,9 @@ theorem lastCrossingMap_smul (i j : I) (c : middle) (x : initialBlockTensor P Λ
 /-- The last-crossing map intertwines the outer right actions. -/
 theorem lastCrossingMap_op_smul (i j : I) (c : middle) (x : initialBlockTensor P Λ n) :
     lastCrossingMap P Λ n i j (op c • x) = lastCrossingMap P Λ n i j x * place c := by
-  let _ : Module middleᵐᵒᵖ large := Module.compHom large (place).toRingHom.op
   unfold lastCrossingMap
-  refine BalancedTensorProduct.lift_smul_right middleᵐᵒᵖ _ _ (fun s a b ↦ ?_) (op c) x
+  refine BalancedTensorProduct.lift_smul_right (P := large) middleᵐᵒᵖ _ _
+    (fun s a b ↦ ?_) (op c) x
   -- The bilinear map inserts the cut crossing, and the opposite actions multiply on
   -- the right by the unwrapped scalar on the source and by its placed image on the target.
   change place a * _ * place (b * unop s) = (place a * _ * place b) * place (unop s)
