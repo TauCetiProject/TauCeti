@@ -50,6 +50,9 @@ every commutative ring this gives the formal Faa di Bruno formula for the compos
 * `MvPolynomial.eval_completeBell`: `Yₙ(c)` is the block-product sum `TauCeti.blockProductSum c n`.
 * `MvPolynomial.completeBell_succ`: `Y_{n+1} = ∑ₖ (n choose k) x_{k+1} Y_{n-k}`.
 * `MvPolynomial.eval_completeBell_add`: `Yₙ(x + y) = ∑ₖ (n choose k) Yₖ(x) Y_{n-k}(y)`.
+* `MvPolynomial.factorial_smul_egf_partialBell`, `MvPolynomial.egf_completeBell`: over a
+  `ℚ`-algebra, with `G = ∑_{m ≥ 1} xₘ tᵐ/m!`, the exponential generating functions of the Bell
+  polynomials are `∑ₙ B_{n,k} tⁿ/n! = Gᵏ/k!` and `∑ₙ Yₙ tⁿ/n! = exp G`.
 * `PowerSeries.factorial_mul_coeff_pow`: if `g(0) = 0`, then `n! [tⁿ] gᵏ = k! B_{n,k}(g₁, g₂, …)`.
 * `PowerSeries.factorial_mul_coeff_subst`: the Faa di Bruno formula: if `g(0) = 0`, then
   `n! [tⁿ] f(g) = ∑ₖ k! [tᵏ] f · B_{n,k}(g₁, g₂, …)`.
@@ -57,7 +60,7 @@ every commutative ring this gives the formal Faa di Bruno formula for the compos
 ## References
 
 * L. Comtet, *Advanced Combinatorics*, revised and enlarged edition, Reidel, 1974, §3.3, [3a'],
-  p. 133, Theorem 3.3A and [3c], p. 134, p. 135, and Theorem 3.4A, [4c], p. 137.
+  p. 133, Theorem 3.3A and [3b]–[3c], p. 134, p. 135, and Theorem 3.4A, [4c], p. 137.
 * Ch. A. Charalambides, *Enumerative Combinatorics*, Chapman & Hall/CRC, 2002, Theorem 11.2,
   (11.10)–(11.11), pp. 414–415, and Theorem 11.4, (11.18), p. 420.
 * J. Pitman, *Combinatorial Stochastic Processes*, Lecture Notes in Mathematics 1875, Springer,
@@ -311,6 +314,49 @@ theorem eval_completeBell_add (x y : ℕ → R) (n : ℕ) :
       exact sum_congr rfl fun j _ ↦ by rw [ih (n - j) (by omega)]
 
 end Bell
+
+section ExponentialGeneratingFunction
+
+open TauCeti
+open scoped Nat
+
+/-- `B_{n,k}` is its own value at the sequence `0, X 1, X 2, …`, since blocks are nonempty. -/
+private theorem eval_ite_X_partialBell (R : Type*) [CommSemiring R] (n k : ℕ) :
+    eval (fun m ↦ if m = 0 then 0 else X m) (partialBell (MvPolynomial ℕ R) n k) =
+      partialBell R n k := by
+  rw [eval_partialBell, partialBell_def]
+  exact sum_congr rfl fun P _ ↦ prod_congr rfl fun B hB ↦
+    ite_eq_right (P.nonempty_of_mem_parts hB).card_ne_zero
+
+/-- **The columns of the partial Bell polynomials, evaluated.** If `c 0 = 0`, the exponential
+generating function of the values `B_{n,k}(c₁, c₂, …)` is `(∑ₘ cₘ tᵐ/m!)ᵏ/k!`. -/
+theorem factorial_smul_egf_eval_partialBell {R : Type*} [CommSemiring R] [Algebra ℚ R]
+    (c : ℕ → R) (hc : c 0 = 0) (k : ℕ) :
+    (k ! : ℚ) • egf (fun n ↦ eval c (partialBell R n k)) = egf c ^ k := by
+  rw [← PowerSeries.egf_factorial_mul_coeff (egf c ^ k), ← egf_smul, egf_inj]
+  ext n
+  rw [factorial_mul_coeff_egf_pow c hc, ← eval_partialBell, Pi.smul_apply, Nat.cast_smul_eq_nsmul,
+    nsmul_eq_mul]
+
+/-- **The columns of the partial Bell polynomials** (Comtet, [3a'], p. 133): over a `ℚ`-algebra,
+`∑ₙ B_{n,k} tⁿ/n! = (∑_{m ≥ 1} xₘ tᵐ/m!)ᵏ/k!`. -/
+theorem factorial_smul_egf_partialBell (R : Type*) [CommSemiring R] [Algebra ℚ R] (k : ℕ) :
+    (k ! : ℚ) • egf (fun n ↦ partialBell R n k) =
+      egf (fun m ↦ if m = 0 then 0 else (X m : MvPolynomial ℕ R)) ^ k := by
+  rw [← factorial_smul_egf_eval_partialBell _ (by simp)]
+  simp only [eval_ite_X_partialBell]
+
+/-- **The exponential generating function of the complete Bell polynomials** (Comtet, [3b],
+p. 134): over a `ℚ`-algebra, `∑ₙ Yₙ tⁿ/n! = exp (∑_{m ≥ 1} xₘ tᵐ/m!)`. The evaluated form is
+`TauCeti.egf_blockProductSum`, by `MvPolynomial.eval_completeBell`. -/
+theorem egf_completeBell (R : Type*) [CommRing R] [Algebra ℚ R] :
+    egf (completeBell R) = (PowerSeries.exp (MvPolynomial ℕ R)).subst
+      (egf fun m ↦ if m = 0 then 0 else (X m : MvPolynomial ℕ R)) := by
+  rw [← egf_blockProductSum _ (by simp), egf_inj]
+  ext n : 1
+  simp only [← eval_completeBell, completeBell_def, map_sum, eval_ite_X_partialBell]
+
+end ExponentialGeneratingFunction
 
 end MvPolynomial
 
