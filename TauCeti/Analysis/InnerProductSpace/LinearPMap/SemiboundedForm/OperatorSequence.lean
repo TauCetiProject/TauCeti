@@ -85,8 +85,8 @@ private theorem tendsto_add_mul_iff_cauchySeq (hd : Dense (q.domain : Set H)) {�
 private theorem tendsto_coe_of_tendsto_toFormSpace {β : ℝ} (hβ : q.IsAdmissibleShift β)
     {f : ℕ → q.domain} {u : q.domain}
     (hf : Tendsto (fun n ↦ q.toFormSpace hβ (f n)) atTop (𝓝 (q.toFormSpace hβ u))) :
-    Tendsto (fun n ↦ (f n : H)) atTop (𝓝 (u : H)) :=
-  ((q.inclusion hβ).continuous.tendsto _).comp hf
+    Tendsto (fun n ↦ (f n : H)) atTop (𝓝 (u : H)) := by
+  simpa [Function.comp_def] using ((q.inclusion hβ).continuous.tendsto _).comp hf
 
 /-- In a closed form, a sequence that is Cauchy in a form space and converges in `H` converges in
 the form space, to the same vector. -/

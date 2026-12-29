@@ -85,7 +85,7 @@ theorem dense_domain_operator (hq : q.IsClosed) (hd : Dense (q.domain : Set H)) 
   refine ((q.denseRange_inclusion hα hd).comp (denseRange_toFormSpace_domain_operator hq hd hα)
     (q.inclusion hα).continuous).mono ?_
   rintro _ ⟨x, rfl⟩
-  exact x.property
+  simp only [Function.comp_apply, inclusion_toFormSpace, SetLike.mem_coe, x.property]
 
 /-- **Lower bounds of a closed form are those of its operator.** -/
 theorem isLowerBound_iff_forall_operator (hq : q.IsClosed)
