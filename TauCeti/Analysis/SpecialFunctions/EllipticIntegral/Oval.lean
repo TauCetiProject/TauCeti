@@ -267,7 +267,7 @@ theorem imaginaryBranch_one (m : ℝ) : imaginaryBranch m 1 = 0 := by
   simp [imaginaryBranch_def]
 
 @[simp]
-theorem imaginaryBranch_inv (m : ℝ) : imaginaryBranch m m⁻¹ = 0 := by
+theorem imaginaryBranch_inv_self (m : ℝ) : imaginaryBranch m m⁻¹ = 0 := by
   by_cases hm : m = 0
   · simp [hm, imaginaryBranch_def]
   · simp [imaginaryBranch_def, mul_inv_cancel₀ hm]
@@ -458,7 +458,7 @@ theorem det_ovalMatrix_one_half : (ovalMatrix 2⁻¹).det = 4 * π * I := by
 
 /-- Comparing the last inverse entry with the imaginary oval integral, instead of
 the real one, gives `-1/(4π)`. -/
-theorem inv_ovalMatrix_one_half_one_one_div_eq_neg_inv_four_pi :
+theorem inv_ovalMatrix_one_half_one_one_div_ovalMatrix_one_half_one_zero_eq_neg_one_div_four_pi :
     (ovalMatrix 2⁻¹)⁻¹ 1 1 / ovalMatrix 2⁻¹ 1 0 = ↑(-1 / (4 * π) : ℝ) := by
   have hk := legendreK_pos (k := (√2)⁻¹) (by norm_num)
   rw [inv_ovalMatrix (by norm_num) (by norm_num), ovalMatrix_one_half]
@@ -470,9 +470,9 @@ theorem inv_ovalMatrix_one_half_one_one_div_eq_neg_inv_four_pi :
 
 /-- At `m = 1/2`, the ratio of the bottom-right inverse entry to the imaginary first-kind
 oval integral `ovalMatrix 2⁻¹ 1 0` is `-1/(4π)`, hence irrational. -/
-theorem inv_ovalMatrix_one_half_one_one_div_ne_ratCast (q : ℚ) :
+theorem inv_ovalMatrix_one_half_one_one_div_ovalMatrix_one_half_one_zero_ne_ratCast (q : ℚ) :
     (ovalMatrix 2⁻¹)⁻¹ 1 1 / ovalMatrix 2⁻¹ 1 0 ≠ (q : ℂ) := by
-  rw [inv_ovalMatrix_one_half_one_one_div_eq_neg_inv_four_pi,
+  rw [inv_ovalMatrix_one_half_one_one_div_ovalMatrix_one_half_one_zero_eq_neg_one_div_four_pi,
     ← Complex.ofReal_ratCast, Ne, Complex.ofReal_inj]
   have h : Irrational (-1 / (4 * π)) := by
     rw [neg_div, one_div]
