@@ -112,6 +112,8 @@ discs into the energy of a whole PSS plane.
   curvature vanishes beyond the collar.
 * `TauCeti.SmoothTwoForm.setIntegral_hamiltonianCurvature_pssPlanePerturbation_closedBall`: for
   `R ≥ 2` the integral of the curvature over the disc `D_R` is its integral over the plane.
+* `TauCeti.SmoothTwoForm.det_mul_hamiltonianCurvature_realChart`: the curvature times the Jacobian
+  of the end lift is `ε β'(ε s - 1) H(t)`.
 * `TauCeti.SmoothTwoForm.integrable_hamiltonianCurvature_pssPlanePerturbation`: along a continuous
   map the curvature is integrable over the plane.
 * `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_pssPlanePerturbation_closedBall`: the
@@ -943,9 +945,10 @@ private theorem intervalIntegral_realChart {X : Type*} {H : ℝ → X → ℝ} (
   simp only [realChart_apply, Complex.equivRealProdCLM_symm_apply]
   exact hper.intervalIntegral_neg_div_two_eq
 
-/-- In end coordinates, the curvature of the perturbation along `u`, times the Jacobian of the end
-lift, is `ε β'(ε s - 1) H(t)`. -/
-private theorem det_mul_hamiltonianCurvature_realChart (ω : SmoothTwoForm I M) (hH : Periodic H 1)
+/-- **The curvature pulled back along the end lift.** The curvature of the perturbation of a PSS
+plane at the image of `(s, t)`, times the Jacobian of the end lift there, is `ε β'(ε s - 1) H(t)`,
+for the sign `ε` of the end and the cutoff `β`. -/
+theorem det_mul_hamiltonianCurvature_realChart (ω : SmoothTwoForm I M) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) (w : ℝ × ℝ) (x : M) :
     (fderiv ℝ (realChart p.cylindricalEndLift) w).det * ω.hamiltonianCurvature
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)

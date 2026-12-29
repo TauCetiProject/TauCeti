@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Action
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Area.PuncturedDisc
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
@@ -44,6 +46,13 @@ whole plane is `ε a - ∫_ℂ R_K(u)`
 the energy bound for PSS planes with prescribed end action, which compactness arguments start
 from, and the one-sided action bound on the orbits that solutions on the planes can reach.
 
+The curvature term is computed exactly in the end coordinates, where the curvature is
+`ε β'(ε s - 1) H(t)` with `β' ≥ 0` of integral one
+(`SymplecticForm.integral_hamiltonianCurvature_pssPlanePerturbation_eq`). So `B` can be replaced by
+a one-sided bound of `H` along `u`: if `-ε H(t, u) ≤ h(t)`, the energy is at most `ε a + ∫₀¹ h`, and
+`-∫₀¹ h ≤ ε a`. For the negative plane this reads `H(t, u) ≤ h(t)` and `a ≤ ∫₀¹ h`: the output
+action is at most the integral of the maxima of `H(t)`.
+
 ## Main results
 
 * `integral_floerEnergyDensity_pssPlanePerturbation_closedBall_eq_endSign_mul_hamiltonianAction`
@@ -57,6 +66,11 @@ from, and the one-sided action bound on the orbits that solutions on the planes 
   over the whole plane, and its bound.
 * `SymplecticForm.neg_le_endSign_mul_of_tendsto_hamiltonianAction_pssPlanePerturbation`: the
   action bound for the limiting action.
+* `SymplecticForm.integral_hamiltonianCurvature_pssPlanePerturbation_eq`: the integrated curvature
+  in end coordinates.
+* `SymplecticForm.lintegral_floerEnergyDensity_pssPlanePerturbation_le_of_forall_le` and
+  `SymplecticForm.neg_integral_le_endSign_mul_of_tendsto_hamiltonianAction_pssPlanePerturbation`:
+  the energy bound and the action bound for a one-sided bound of `H` along the solution.
 
 ## References
 
@@ -70,6 +84,7 @@ from, and the one-sided action bound on the orbits that solutions on the planes 
 public section
 
 open Set Real Function MeasureTheory Filter
+open TauCeti.Complex (realChart contDiff_realChart)
 open scoped Topology
 
 namespace TauCeti
@@ -283,6 +298,136 @@ theorem neg_le_endSign_mul_of_tendsto_hamiltonianAction_pssPlanePerturbation
   ge_of_tendsto (ha.const_mul _) <| eventually_atTop.2 ⟨2, fun _ hR ↦
     neg_le_endSign_mul_hamiltonianAction_pssPlanePerturbation ω hH hHs hB hu hR
       (fun z _ ↦ hJ z) fun z _ ↦ hfloer z⟩
+
+/-! ### One-sided bounds of the Hamiltonian along the plane -/
+
+/-- **The integrated curvature in end coordinates.** Let `K` be the perturbation of a PSS plane
+given by a period-one `C¹` Hamiltonian `H`. For every map `u` from the plane, the integral of the
+curvature `R_K(z, u(z))` over the plane is the integral of `ε β'(ε s - 1) H(t, u(φ(s, t)))` over
+`ℝ × [0, 1]`, for the end lift `φ`, the sign `ε` of the end and the cutoff `β`. -/
+theorem integral_hamiltonianCurvature_pssPlanePerturbation_eq (ω : SymplecticForm V)
+    (hH : Periodic H 1) (hHs : ContDiff ℝ 1 (uncurry H)) (u : ℝ × ℝ → V) :
+    ∫ z, ω.hamiltonianCurvature
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) =
+      ∫ ζ in univ ×ˢ Icc (0 : ℝ) 1, p.endSign * deriv smoothTransition (p.endSign * ζ.1 - 1) *
+        H ζ.2 (u (realChart p.cylindricalEndLift ζ)) := by
+  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
+  have hinj : InjOn (realChart p.cylindricalEndLift) (univ ×ˢ Ico (0 : ℝ) 1) := by
+    simpa using p.injOn_realChart_cylindricalEndLift 0
+  -- The end lift maps the strip onto the plane without the pole.
+  have himage : realChart p.cylindricalEndLift '' (univ ×ˢ Ico (0 : ℝ) 1) =ᵐ[volume] univ := by
+    refine eventuallyEqSet_univ.2 (mem_of_superset (compl_mem_ae_iff.2 (measure_singleton 0))
+      fun z hz ↦ ?_)
+    have hz' : 0 < ‖Complex.equivRealProdCLM.symm z‖ := by simpa using hz
+    obtain ⟨R, hR⟩ := exists_lt (Real.log ‖Complex.equivRealProdCLM.symm z‖ / (2 * π))
+    obtain ⟨ζ, -, hζ, rfl⟩ := p.exists_realChart_cylindricalEndLift_eq (T := R) (z := z) <| by
+      rwa [← Real.lt_log_iff_exp_lt hz', mul_comm, ← lt_div_iff₀ Real.two_pi_pos]
+    exact ⟨ζ, ⟨mem_univ _, hζ⟩, rfl⟩
+  have hstrip : (univ ×ˢ Ico (0 : ℝ) 1 : Set (ℝ × ℝ)) =ᵐ[volume] univ ×ˢ Icc (0 : ℝ) 1 := by
+    rw [Measure.volume_eq_prod]
+    exact Measure.set_prod_ae_eq (Eventually.of_forall fun _ ↦ Iff.rfl) Ico_ae_eq_Icc
+  rw [← setIntegral_univ, ← setIntegral_congr_set himage,
+    integral_image_eq_integral_abs_det_fderiv_smul volume
+      (MeasurableSet.univ.prod measurableSet_Ico)
+      (fun ζ _ ↦ ((contDiff_realChart (n := 1)
+        p.contDiff_cylindricalEndLift).differentiable one_ne_zero ζ).hasFDerivAt.hasFDerivWithinAt)
+      hinj, setIntegral_congr_set hstrip]
+  refine integral_congr_ae (ae_of_all _ fun ζ ↦ ?_)
+  simpa only [smul_eq_mul, abs_of_pos (p.det_fderiv_realChart_cylindricalEndLift_pos ζ),
+    hamiltonianCurvature_constSmooth] using
+    ω.constSmooth.det_mul_hamiltonianCurvature_realChart (p := p) hH
+      (contMDiff_prod_modelWithCornersSelf_iff.2 hHs.contMDiff) ζ
+        (u (realChart p.cylindricalEndLift ζ))
+
+/-- **The integrated curvature under a one-sided bound.** Let `K` be the perturbation of a PSS plane
+given by a period-one `C¹` Hamiltonian `H`, and let `ε` be the sign of its end. If
+`-ε H(t, u) ≤ h(t)` along a continuous map `u`, then `-∫_ℂ R_K(u) ≤ ∫₀¹ h(t) dt`. -/
+theorem neg_integral_hamiltonianCurvature_pssPlanePerturbation_le (ω : SymplecticForm V)
+    (hH : Periodic H 1) (hHs : ContDiff ℝ 1 (uncurry H)) {u : ℝ × ℝ → V} (hu : Continuous u)
+    {h : ℝ → ℝ} (hh : IntervalIntegrable h volume 0 1)
+    (hle : ∀ t ∈ Icc (0 : ℝ) 1, ∀ z, -(p.endSign * H t (u z)) ≤ h t) :
+    -∫ z, ω.hamiltonianCurvature
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) ≤
+      ∫ t in (0 : ℝ)..1, h t := by
+  have hHs' := contMDiff_prod_modelWithCornersSelf_iff.2 hHs.contMDiff
+  have hβ : Integrable fun s ↦ deriv smoothTransition (p.endSign * s - 1) :=
+    (smoothTransition.integrable_deriv.comp_sub_right 1).comp_mul_left' p.endSign_ne_zero
+  have hh' : IntegrableOn h (Icc 0 1) :=
+    (intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).1 hh
+  have hint : IntegrableOn (fun ζ : ℝ × ℝ ↦ p.endSign *
+      deriv smoothTransition (p.endSign * ζ.1 - 1) * H ζ.2 (u (realChart p.cylindricalEndLift ζ)))
+      (univ ×ˢ Icc (0 : ℝ) 1) :=
+    (p.integrableOn_det_mul_comp_realChart_cylindricalEndLift
+      (ω.constSmooth.integrable_hamiltonianCurvature_pssPlanePerturbation (p := p) hH hHs' hu)
+      MeasurableSet.univ).congr <| ae_of_all _ fun ζ ↦
+        ω.constSmooth.det_mul_hamiltonianCurvature_realChart (p := p) hH hHs' ζ _
+  calc _ = ∫ ζ in univ ×ˢ Icc (0 : ℝ) 1, deriv smoothTransition (p.endSign * ζ.1 - 1) *
+        -(p.endSign * H ζ.2 (u (realChart p.cylindricalEndLift ζ))) := by
+        rw [integral_hamiltonianCurvature_pssPlanePerturbation_eq ω hH hHs, ← integral_neg]
+        exact integral_congr_ae (ae_of_all _ fun ζ ↦ by ring)
+    _ ≤ ∫ ζ in univ ×ˢ Icc (0 : ℝ) 1, deriv smoothTransition (p.endSign * ζ.1 - 1) * h ζ.2 := by
+        refine setIntegral_mono_on (hint.neg.congr (ae_of_all _ fun ζ ↦ ?_)) ?_
+          (MeasurableSet.univ.prod measurableSet_Icc) fun ζ hζ ↦
+            mul_le_mul_of_nonneg_left (hle _ hζ.2 _) (smoothTransition.deriv_nonneg _)
+        · simp only [Pi.neg_apply]
+          ring
+        · rw [IntegrableOn, Measure.volume_eq_prod, ← Measure.prod_restrict, Measure.restrict_univ]
+          exact hβ.mul_prod hh'
+    _ = _ := by
+        rw [Measure.volume_eq_prod,
+          setIntegral_prod_mul (fun s ↦ deriv smoothTransition (p.endSign * s - 1)) h,
+          setIntegral_univ, smoothTransition.integral_deriv_mul_sub, abs_endSign, inv_one, one_mul,
+          integral_Icc_eq_integral_Ioc, intervalIntegral.integral_of_le zero_le_one]
+
+/-- **The energy bound for a PSS plane, one-sided.** Under the hypotheses of
+`SymplecticForm.lintegral_floerEnergyDensity_pssPlanePerturbation_eq`, if moreover
+`-ε H(t, u) ≤ h(t)` along `u`, then the energy of `u` is at most `ε a + ∫₀¹ h(t) dt`. -/
+theorem lintegral_floerEnergyDensity_pssPlanePerturbation_le_of_forall_le (ω : SymplecticForm V)
+    (hH : Periodic H 1) (hHs : ContDiff ℝ 1 (uncurry H)) {u : ℝ × ℝ → V} (hu : ContDiff ℝ 2 u)
+    {h : ℝ → ℝ} (hh : IntervalIntegrable h volume 0 1)
+    (hle : ∀ t ∈ Icc (0 : ℝ) 1, ∀ z, -(p.endSign * H t (u z)) ≤ h t)
+    {J : ℝ × ℝ → AlmostComplexStructure V} (hJ : ∀ z, ω.Tames (J z))
+    (hfloer : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+      (ω.perturbedFDeriv
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+        u z : ℝ × ℝ →ₗ[ℝ] V))
+    {a : ℝ} (ha : Tendsto (fun R ↦ ω.hamiltonianAction H (fun t ↦ u (Complex.equivRealProdCLM
+      (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I))))) atTop (𝓝 a)) :
+    ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≤
+      ENNReal.ofReal (p.endSign * a + ∫ t in (0 : ℝ)..1, h t) := by
+  rw [lintegral_floerEnergyDensity_pssPlanePerturbation_eq ω hH hHs hu hJ hfloer ha, sub_eq_add_neg]
+  gcongr
+  exact neg_integral_hamiltonianCurvature_pssPlanePerturbation_le ω hH hHs hu.continuous hh hle
+
+/-- **The action bound for a PSS plane, one-sided.** Under the hypotheses of
+`SymplecticForm.lintegral_floerEnergyDensity_pssPlanePerturbation_eq`, if moreover
+`-ε H(t, u) ≤ h(t)` along `u`, then the limiting action `a` of the end satisfies
+`-∫₀¹ h(t) dt ≤ ε a`. On the negative plane, if `H(t, u) ≤ h(t)`, this is `a ≤ ∫₀¹ h(t) dt`. -/
+theorem neg_integral_le_endSign_mul_of_tendsto_hamiltonianAction_pssPlanePerturbation
+    (ω : SymplecticForm V) (hH : Periodic H 1) (hHs : ContDiff ℝ 1 (uncurry H))
+    {u : ℝ × ℝ → V} (hu : ContDiff ℝ 2 u)
+    {h : ℝ → ℝ} (hh : IntervalIntegrable h volume 0 1)
+    (hle : ∀ t ∈ Icc (0 : ℝ) 1, ∀ z, -(p.endSign * H t (u z)) ≤ h t)
+    {J : ℝ × ℝ → AlmostComplexStructure V} (hJ : ∀ z, ω.Tames (J z))
+    (hfloer : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+      (ω.perturbedFDeriv
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+        u z : ℝ × ℝ →ₗ[ℝ] V))
+    {a : ℝ} (ha : Tendsto (fun R ↦ ω.hamiltonianAction H (fun t ↦ u (Complex.equivRealProdCLM
+      (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I))))) atTop (𝓝 a)) :
+    -(∫ t in (0 : ℝ)..1, h t) ≤ p.endSign * a := by
+  -- The energies over the discs are nonnegative, and so is their limit.
+  have h₀ := ge_of_tendsto' (tendsto_integral_floerEnergyDensity_closedBall ω hH hHs hu ha) fun _ ↦
+    setIntegral_nonneg (Metric.isClosed_closedBall.measurableSet.preimage
+      Complex.equivRealProdCLM.symm.continuous.measurable) fun z _ ↦
+        ω.floerEnergyDensity_nonneg (hJ z) (hfloer z)
+  linarith [neg_integral_hamiltonianCurvature_pssPlanePerturbation_le ω hH hHs hu.continuous hh hle]
 
 end SymplecticForm
 
