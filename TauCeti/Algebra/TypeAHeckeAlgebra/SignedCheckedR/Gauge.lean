@@ -30,10 +30,15 @@ open scoped lp ENNReal
 
 namespace TauCeti
 
-variable {𝕜 ι : Type*} [RCLike 𝕜] [LinearOrder ι] {n m : ℕ}
+variable {𝕜 ι : Type*} [LinearOrder ι] {n m : ℕ}
+
+section
+
+variable [NontriviallyNormedField 𝕜]
 
 /-- The diagonal operator multiplying each basis word by its inversion sign. -/
-noncomputable def inversionGauge (𝕜 ι : Type*) [RCLike 𝕜] [LinearOrder ι] (n : ℕ) :
+noncomputable def inversionGauge (𝕜 ι : Type*) [NontriviallyNormedField 𝕜] [LinearOrder ι]
+    (n : ℕ) :
     ℓ²(Fin n → ι, 𝕜) →L[𝕜] ℓ²(Fin n → ι, 𝕜) :=
   lp.diagonalCLM ⟨fun w ↦ (-1 : 𝕜) ^ #(univ.inversions w), memℓp_infty_iff.2 ⟨1, by
     rintro _ ⟨w, rfl⟩
@@ -55,17 +60,6 @@ theorem inversionGauge_mul_self :
     inversionGauge 𝕜 ι n * inversionGauge 𝕜 ι n = 1 := by
   ext x w
   simp [← mul_assoc, ← pow_add, ← two_mul, pow_mul]
-
-/-- The inversion gauge is self-adjoint. -/
-theorem isSelfAdjoint_inversionGauge : IsSelfAdjoint (inversionGauge 𝕜 ι n) := by
-  unfold inversionGauge
-  apply (lp.isSelfAdjoint_diagonalCLM_iff _).2
-  intro w
-  simp [star_pow]
-
-/-- The inversion gauge is unitary on the entire Hilbert word space. -/
-theorem inversionGauge_mem_unitary : inversionGauge 𝕜 ι n ∈ unitary _ := by
-  simp [Unitary.mem_iff, isSelfAdjoint_inversionGauge.star_eq]
 
 /-- The inversion gauge commutes with every bounded diagonal operator on the word space.
 In particular, conjugation fixes bounded product densities and site colour projections. -/
@@ -125,6 +119,21 @@ theorem inversionGauge_mul_mul_inversionGauge_single_apply_append
   · simp [hab]
 
 end Coefficients
+
+end
+
+variable [RCLike 𝕜]
+
+/-- The inversion gauge is self-adjoint. -/
+theorem isSelfAdjoint_inversionGauge : IsSelfAdjoint (inversionGauge 𝕜 ι n) := by
+  unfold inversionGauge
+  apply (lp.isSelfAdjoint_diagonalCLM_iff _).2
+  intro w
+  simp [star_pow]
+
+/-- The inversion gauge is unitary on the entire Hilbert word space. -/
+theorem inversionGauge_mem_unitary : inversionGauge 𝕜 ι n ∈ unitary _ := by
+  simp [Unitary.mem_iff, isSelfAdjoint_inversionGauge.star_eq]
 
 variable (pos : ι → Prop) [DecidablePred pos] (s : 𝕜) {j k : Fin n}
 

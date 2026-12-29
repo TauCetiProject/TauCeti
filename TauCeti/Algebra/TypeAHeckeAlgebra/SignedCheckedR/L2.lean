@@ -114,31 +114,6 @@ theorem l2SignedCheckedR_apply (s : 𝕜) (j k : Fin n) (v : ℓ²(Fin n → ι,
     Equiv.arrowCongr_symm, Equiv.refl_symm, Equiv.symm_swap, Equiv.arrowCongr_refl_right_apply]
   split_ifs <;> ring
 
-/-- Complementing the generator reverses the order, exchanges the signs of the letters
-and negates the scale. -/
-theorem sub_l2SignedCheckedR (s : 𝕜) (j k : Fin n) :
-    (s ^ 2 - 1) • (1 : ℓ²(Fin n → ι, 𝕜) →L[𝕜] _) - l2SignedCheckedR pos s j k =
-      @l2SignedCheckedR 𝕜 _ ι (inferInstanceAs (LinearOrder ιᵒᵈ))
-        (fun a ↦ ¬ pos a) _ n (-s) j k := by
-  ext x w
-  -- Order duality only reverses the comparison of the two letters.
-  simp only [sub_apply, smul_apply, one_apply_eq_self, smul_eq_mul, l2SignedCheckedR_apply,
-    neg_sq, ite_not]
-  split_ifs <;> try ring1
-  · rename_i _ hab hba
-    exact (hab.not_gt hba).elim
-  · rename_i hne hab hba
-    exact (hba (lt_of_le_of_ne (le_of_not_gt hab) (Ne.symm hne))).elim
-
-/-- Scaling by the negative reciprocal of the quadratic parameter exchanges the signs
-of the letters and replaces the scale by its negative reciprocal. -/
-theorem neg_inv_sq_smul_l2SignedCheckedR (s : 𝕜) (j k : Fin n) (hs : s ≠ 0) :
-    (-(s ^ 2)⁻¹) • l2SignedCheckedR pos s j k =
-      l2SignedCheckedR (fun a ↦ ¬ pos a) (-s⁻¹) j k := by
-  ext x w
-  simp only [smul_apply, smul_eq_mul, l2SignedCheckedR_apply, neg_sq, ite_not]
-  split_ifs <;> field
-
 /-- **The signed checked R-matrix on `ℓ²` extends the algebraic one**: on a finitely supported
 vector it agrees with `TauCeti.signedCheckedR`. -/
 @[simp]
@@ -146,6 +121,30 @@ theorem l2SignedCheckedR_toLp (s : 𝕜) (j k : Fin n) (f : (Fin n → ι) →�
     l2SignedCheckedR pos s j k (toLp 2 f) = toLp 2 (signedCheckedR pos s j k f) := by
   ext u
   simp only [l2SignedCheckedR_apply, coeFn_toLp, signedCheckedR_apply]
+
+/-- Complementing the generator reverses the order, exchanges the signs of the letters
+and negates the scale. -/
+theorem sub_l2SignedCheckedR (s : 𝕜) (j k : Fin n) :
+    (s ^ 2 - 1) • (1 : ℓ²(Fin n → ι, 𝕜) →L[𝕜] _) - l2SignedCheckedR pos s j k =
+      @l2SignedCheckedR 𝕜 _ ι (inferInstanceAs (LinearOrder ιᵒᵈ))
+        (fun a ↦ ¬ pos a) _ n (-s) j k := by
+  refine lp.ext_continuousLinearMap_toLp (by simp) fun f ↦ ?_
+  have h := congr($(sub_signedCheckedR pos s j k) f)
+  simp only [LinearMap.sub_apply, LinearMap.smul_apply, one_apply_eq_self] at h
+  -- Both statements use inferInstanceAs for the dual order. Their separately generated
+  -- comparison functions must unfold to identify the two LinearOrder structures.
+  simpa only [_root_.sub_apply, _root_.smul_apply, one_apply_eq_self, l2SignedCheckedR_toLp,
+    map_sub, toLp_smul] using! congrArg (toLp 2) h
+
+/-- Scaling by the negative reciprocal of the quadratic parameter exchanges the signs
+of the letters and replaces the scale by its negative reciprocal. -/
+theorem neg_inv_sq_smul_l2SignedCheckedR (s : 𝕜) (j k : Fin n) (hs : s ≠ 0) :
+    (-(s ^ 2)⁻¹) • l2SignedCheckedR pos s j k =
+      l2SignedCheckedR (fun a ↦ ¬ pos a) (-s⁻¹) j k := by
+  refine lp.ext_continuousLinearMap_toLp (by simp) fun f ↦ ?_
+  have h := congr($(neg_inv_sq_smul_signedCheckedR pos (Units.mk0 s hs) j k) f)
+  simp only [LinearMap.smul_apply, Units.val_inv_eq_inv_val, Units.val_mk0, inv_pow] at h
+  simp only [_root_.smul_apply, l2SignedCheckedR_toLp, ← h, toLp_smul]
 
 /-- The value of the signed checked R-matrix on `ℓ²` on a basis word, as for the algebraic
 operator (`TauCeti.signedCheckedR_single_one`). -/
