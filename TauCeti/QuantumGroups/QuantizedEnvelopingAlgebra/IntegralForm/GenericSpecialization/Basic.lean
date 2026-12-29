@@ -413,8 +413,8 @@ private theorem genericSpecializationEquiv_symm_eq_viaLocalization
   ((viaLocalization_leftInverse D K hq).eq_rightInverse
     (genericSpecializationEquiv D K hq).rightInverse_symm).symm
 
-/-- The inverse comparison on the entire localized form agrees with specialization
-through the triangular decomposition. -/
+/-- For `u ∈ R ⊗_A U_A`, the inverse sends its image in `U_K` to the specialization in `U_q`
+of the element of `U_R` corresponding to `u` under `integralFormLocalizationEquiv`. -/
 @[simp]
 theorem genericSpecializationEquiv_symm_specializedMap [Algebra 𝓡 K] [IsScalarTower 𝓐 𝓡 K]
     (u : IntegralFormBaseChange D 𝓡) :
@@ -455,8 +455,8 @@ theorem genericSpecializationEquiv_symm_tmul [Algebra 𝓡 K] [IsScalarTower �
       simpleToralBinomial D (laurentParameter K) i n :=
   (AlgEquiv.symm_apply_eq _).2 (genericSpecialization_simpleToralBinomial D K hq i n).symm
 
-/-- The inverse carries each shifted toral binomial at a natural power of the parameter
-to the corresponding binomial in the presentation. -/
+/-- The inverse sends the specialized toral binomial `[K_(d y); c choose n]` in `v^d` to
+the same binomial in `q^d` formed in `U_q`. -/
 @[simp]
 theorem genericSpecializationEquiv_symm_specializedToralBinomialPow
     (d : ℕ) (y : Y) (c : ℤ) (n : ℕ) :

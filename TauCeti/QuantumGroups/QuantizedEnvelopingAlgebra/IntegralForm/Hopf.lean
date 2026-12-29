@@ -128,13 +128,13 @@ factors through the principal ideal domain `ℚ[v, v⁻¹]`. -/
 instance [Algebra ℚ R] : IsIntegralFormTensorSeparated D R :=
   .of_rat_algebra (span_integralForm_fractionRing_eq_top D) R
 
-/-- The Serre coefficient ring is a principal ideal domain obtained by localization. -/
+/-- Tensor separation holds over the Serre coefficient ring for every Cartan datum. -/
 instance : IsIntegralFormTensorSeparated D SerreCoefficientRing :=
   .of_isDedekindDomain D _ (Algebra.algebraMapSubmonoid ℤ[T;T⁻¹] serreCoefficientDenominators)
 
 open SerreCoefficientRing in
-/-- At a generic parameter the Hopf operations descend to the specialized integral form
-by base change from the Serre coefficient ring. -/
+/-- Tensor separation holds over every field of any characteristic in which the Laurent
+parameter has infinite multiplicative order. -/
 theorem IsIntegralFormTensorSeparated.of_isGenericQuantumParameter
     (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K]
     (h : IsGenericQuantumParameter (laurentParameter K)) : IsIntegralFormTensorSeparated D K := by
