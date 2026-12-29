@@ -14,6 +14,7 @@ public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Meeting
 public import TauCeti.Order.Partition.Fibre
 import Mathlib.Data.Sym.Card
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.Algebra.GroupAction.Prod
 import TauCeti.Combinatorics.Enumerative.ExponentialFormula.SetPartitions
 import TauCeti.Combinatorics.Enumerative.Partition.Basic
 import TauCeti.Data.Fintype.Fiber.Basic
@@ -106,34 +107,10 @@ theorem relabelAction_smul_def (p : (Equiv.Perm N)ᵈᵐᵃ × Equiv.Perm X) (f 
 
 /-- A pair of permutations acts on a map by precomposing with the first and postcomposing with the
 second. -/
+@[simp]
 theorem relabelAction_smul_apply (p : (Equiv.Perm N)ᵈᵐᵃ × Equiv.Perm X) (f : N → X) (a : N) :
     (p • f) a = p.2 (f (DomMulAct.mk.symm p.1 a)) :=
   rfl
-
-/-- Two maps in one orbit of the permutations of the source lie in one orbit of the relabelling
-action. -/
-theorem orbitRel_relabel_of_domMulAct {f g : N → X} (h : orbitRel (Equiv.Perm N)ᵈᵐᵃ (N → X) f g) :
-    orbitRel ((Equiv.Perm N)ᵈᵐᵃ × Equiv.Perm X) (N → X) f g := by
-  obtain ⟨u, rfl⟩ := h
-  exact ⟨(u, 1), by beta_reduce; rw [relabelAction_smul_def, one_smul]⟩
-
-/-- Two maps in one orbit of the permutations of the target lie in one orbit of the relabelling
-action. -/
-theorem orbitRel_relabel_of_perm {f g : N → X} (h : orbitRel (Equiv.Perm X) (N → X) f g) :
-    orbitRel ((Equiv.Perm N)ᵈᵐᵃ × Equiv.Perm X) (N → X) f g := by
-  obtain ⟨v, rfl⟩ := h
-  exact ⟨(1, v), by beta_reduce; rw [relabelAction_smul_def, one_smul]⟩
-
-/-- Two maps lie in one orbit of the relabelling action exactly when one of them lies in the orbit
-of the permutations of the source of a map in the orbit of the other under the permutations of the
-target. -/
-theorem orbitRel_relabel_iff {f g : N → X} :
-    orbitRel ((Equiv.Perm N)ᵈᵐᵃ × Equiv.Perm X) (N → X) f g ↔
-      ∃ h : N → X,
-        orbitRel (Equiv.Perm N)ᵈᵐᵃ (N → X) f h ∧ orbitRel (Equiv.Perm X) (N → X) h g := by
-  refine ⟨fun ⟨⟨u, v⟩, huv⟩ => ⟨v • g, ⟨u, (relabelAction_smul_def (u, v) g).symm.trans huv⟩,
-    ⟨v, rfl⟩⟩, fun ⟨h, hfh, hhg⟩ => ?_⟩
-  exact (orbitRel _ _).trans (orbitRel_relabel_of_domMulAct hfh) (orbitRel_relabel_of_perm hhg)
 
 end Action
 
@@ -226,11 +203,8 @@ theorem exists_equiv_orbits_target :
       {P : Finpartition (univ : Finset N) // #P.parts ≤ Fintype.card X}))
     (fun f g => by rw [orbitRel_perm_iff_fibrePartition_eq, Subtype.ext_iff])
     fun ⟨P, hP⟩ => by
-      -- Label the blocks of `P` injectively by elements of `X`.
-      obtain ⟨ι⟩ := Function.Embedding.nonempty_of_card_le (α := P.parts) (β := X)
-        (by rwa [Fintype.card_coe])
-      exact ⟨Finpartition.labelMap ι,
-        Subtype.ext (Finpartition.fibrePartition_labelMap ι.injective)⟩
+      obtain ⟨f, hf⟩ := exists_fibrePartition_eq_iff.2 hP
+      exact ⟨f, Subtype.ext hf⟩
   exact ⟨e, fun f => by rw [he]⟩
 
 omit [DecidableEq N] [DecidableEq X] in
@@ -274,7 +248,7 @@ the relabelling action exactly when they have the same fibre sizes. -/
 theorem orbitRel_relabel_iff_fibreSizes_eq {f g : N → X} :
     orbitRel ((Equiv.Perm N)ᵈᵐᵃ × Equiv.Perm X) (N → X) f g ↔ fibreSizes f = fibreSizes g := by
   classical
-  rw [orbitRel_relabel_iff]
+  rw [MulAction.orbitRel_prodOfSMulCommClass_iff]
   refine ⟨fun ⟨h, hfh, hhg⟩ => ?_, fun hfg => ?_⟩
   · rw [fibreSizes_eq_of_map_univ_eq (orbitRel_domMulAct_iff_map_univ_eq.1 hfh),
       fibreSizes_eq_of_fibrePartition_eq (orbitRel_perm_iff_fibrePartition_eq.1 hhg)]
@@ -306,7 +280,8 @@ theorem exists_equiv_orbits_both :
         {p : (Fintype.card N).Partition // p.parts.card ≤ Fintype.card X},
       ∀ f : N → X, (e (Quotient.mk _ f)).val.parts = fibreSizes f := by
   obtain ⟨e, he⟩ := MulAction.exists_equiv_orbitRelQuotient (G := (Equiv.Perm N)ᵈᵐᵃ × Equiv.Perm X)
-    (f := fun f : N → X => (⟨fibreSizesPartition f, card_fibreSizes_le f⟩ :
+    (f := fun f : N → X => (⟨fibreSizesPartition f, by
+      rw [parts_fibreSizesPartition]; exact card_fibreSizes_le f⟩ :
       {p : (Fintype.card N).Partition // p.parts.card ≤ Fintype.card X}))
     (fun f g => by
       rw [orbitRel_relabel_iff_fibreSizes_eq, Subtype.ext_iff, Nat.Partition.ext_iff,
@@ -314,7 +289,7 @@ theorem exists_equiv_orbits_both :
     fun ⟨μ, hμ⟩ => by
       obtain ⟨f, hf⟩ := exists_fibreSizes_eq_iff.2
         ⟨fun h => (μ.parts_pos h).ne rfl, μ.parts_sum, hμ⟩
-      exact ⟨f, Subtype.ext (Nat.Partition.ext hf)⟩
+      exact ⟨f, Subtype.ext (Nat.Partition.ext ((parts_fibreSizesPartition f).trans hf))⟩
   exact ⟨e, fun f => by rw [he, parts_fibreSizesPartition]⟩
 
 omit [DecidableEq X] in

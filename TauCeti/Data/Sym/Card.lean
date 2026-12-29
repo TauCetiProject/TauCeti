@@ -36,10 +36,12 @@ theorem natCard_nodup (α : Type*) (n : ℕ) :
     Nat.card {s : Sym α n // (s : Multiset α).Nodup} = (Nat.card α).choose n := by
   rw [← Set.powersetCard.card]
   exact Nat.card_congr
-    { toFun s := ⟨⟨s.val, s.property⟩, s.val.property⟩
-      invFun t := ⟨⟨t.val.val, t.property⟩, t.val.nodup⟩
-      left_inv _ := rfl
-      right_inv _ := rfl }
+    { toFun s := ⟨⟨s.val, s.property⟩,
+        Set.powersetCard.mem_iff.2 (card_mk.trans s.val.card_coe)⟩
+      invFun t := ⟨Sym.mk t.val.val ((card_val _).trans (Set.powersetCard.card_eq t)), by
+        rw [Sym.coe_mk]; exact t.val.nodup⟩
+      left_inv s := Subtype.ext (Sym.ext (Sym.coe_mk _ _))
+      right_inv t := Subtype.ext <| eq_of_veq <| by dsimp only; rw [Sym.coe_mk] }
 
 /-- The multisets of `n` elements of `α` containing every element of `α` are `univ` plus a
 multiset of `n - #α` elements; there are none if `n < #α`. -/
@@ -54,12 +56,14 @@ theorem natCard_forall_mem (α : Type*) [Fintype α] (n : ℕ) :
   split_ifs with hn
   · rw [← Sym.card_sym_eq_multichoose, ← Nat.card_eq_fintype_card]
     refine Nat.card_congr
-      { toFun s := ⟨(s.val : Multiset α) - univ.val, by
-          rw [Multiset.card_sub ((hle _).1 s.property), Sym.card_coe, card_val, card_univ]⟩
-        invFun t := ⟨⟨univ.val + (t : Multiset α), by rw [Multiset.card_add, Sym.card_coe,
-          card_val, card_univ, Nat.add_sub_cancel' hn]⟩, (hle _).2 (Multiset.le_add_right _ _)⟩
-        left_inv s := Subtype.ext (Sym.ext (add_tsub_cancel_of_le ((hle _).1 s.property)))
-        right_inv t := Sym.ext (add_tsub_cancel_left _ _) }
+      { toFun s := Sym.mk ((s.val : Multiset α) - univ.val) (by
+          rw [Multiset.card_sub ((hle _).1 s.property), Sym.card_coe, card_val, card_univ])
+        invFun t := ⟨Sym.mk (univ.val + (t : Multiset α)) (by rw [Multiset.card_add, Sym.card_coe,
+          card_val, card_univ, Nat.add_sub_cancel' hn]), (hle _).2 (by
+            rw [Sym.coe_mk]; exact Multiset.le_add_right _ _)⟩
+        left_inv s := Subtype.ext <| Sym.ext <| by
+          rw [Sym.coe_mk, Sym.coe_mk, add_tsub_cancel_of_le ((hle _).1 s.property)]
+        right_inv t := Sym.ext <| by rw [Sym.coe_mk, Sym.coe_mk, add_tsub_cancel_left] }
   · have : IsEmpty {s : Sym α n // ∀ a, a ∈ (s : Multiset α)} := ⟨fun s => hn <| by
       have h := Multiset.card_le_card ((hle _).1 s.property)
       rwa [Sym.card_coe, card_val, card_univ] at h⟩

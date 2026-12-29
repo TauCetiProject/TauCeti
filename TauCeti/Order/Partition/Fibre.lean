@@ -52,6 +52,8 @@ the number of blocks, which reduces the count of such maps to a count of set par
   `TauCeti.card_parts_fibrePartition_eq_card_iff` and `TauCeti.card_fibreSizes_eq_card_iff`: a map
   is injective exactly when its fibres are singletons, and surjective exactly when it has as many
   fibres as its target has elements.
+* `TauCeti.exists_fibrePartition_eq_iff`: the fibre partitions of the maps `α → ι` are the
+  partitions of `α` into at most `#ι` blocks.
 * `TauCeti.exists_fibreSizes_eq_iff`: the fibre sizes of the maps `α → ι` are the multisets of at
   most `#ι` positive integers with sum `#α`.
 * `TauCeti.card_fibrePartition_eq_descFactorial_mul_card`: the number of maps whose fibre partition
@@ -141,14 +143,7 @@ theorem card_parts_fibrePartition (f : α → ι) :
 injective. -/
 @[simp]
 theorem fibrePartition_eq_bot_iff {f : α → ι} : fibrePartition f = ⊥ ↔ Function.Injective f := by
-  refine ⟨fun h a b hab => ?_, fun hf => Finpartition.ext_of_part fun a ha => ?_⟩
-  · have hb : b ∈ (fibrePartition f).part a := by
-      rw [part_fibrePartition, mem_filter_univ, hab]
-    rw [h, Finpartition.part_bot (mem_univ a), mem_singleton] at hb
-    exact hb.symm
-  · ext b
-    rw [part_fibrePartition, Finpartition.part_bot ha, mem_filter_univ, mem_singleton,
-      hf.eq_iff]
+  rw [fibrePartition_eq_comap_bot, Finpartition.comap_bot_eq_bot_iff, coe_univ, Set.injOn_univ]
 
 variable [Fintype ι]
 
@@ -243,13 +238,10 @@ theorem card_fibreSizes_eq_card_iff {f : α → ι} :
 /-- A map is injective exactly when all its fibre sizes are `1`. -/
 theorem injective_iff_forall_mem_fibreSizes_eq_one {f : α → ι} :
     Function.Injective f ↔ ∀ j ∈ fibreSizes f, j = 1 := by
-  refine ⟨fun hf j hj => ?_, fun h a b hab => ?_⟩
-  · obtain ⟨hj0, i, rfl⟩ := mem_fibreSizes.1 hj
-    refine le_antisymm (card_le_one.2 fun a ha b hb => hf ?_) (Nat.one_le_iff_ne_zero.2 hj0)
-    rw [(mem_filter_univ a).1 ha, (mem_filter_univ b).1 hb]
-  · have hpos : 0 < #{c | f c = f a} := card_pos.2 ⟨a, (mem_filter_univ a).2 rfl⟩
-    have h1 := h _ (mem_fibreSizes.2 ⟨hpos.ne', f a, rfl⟩)
-    exact card_le_one.1 h1.le a ((mem_filter_univ a).2 rfl) b ((mem_filter_univ b).2 hab.symm)
+  classical
+  rw [← fibrePartition_eq_bot_iff, Finpartition.eq_bot_iff_forall_card_eq_one,
+    ← map_card_parts_fibrePartition]
+  simp only [Multiset.forall_mem_map_iff, mem_val]
 
 /-- Maps with the same multiset of values have the same fibre sizes. -/
 theorem fibreSizes_eq_of_map_univ_eq {f g : α → ι} (h : univ.val.map f = univ.val.map g) :
@@ -431,6 +423,18 @@ namespace TauCeti
 
 variable {α ι : Type*} [Fintype α] [DecidableEq α] [Fintype ι] [DecidableEq ι]
 
+/-- A partition of `α` is the fibre partition of a map `α → ι` exactly when it has at most `#ι`
+blocks. -/
+theorem exists_fibrePartition_eq_iff {P : Finpartition (univ : Finset α)} :
+    (∃ f : α → ι, fibrePartition f = P) ↔ #P.parts ≤ Fintype.card ι := by
+  refine ⟨?_, fun hP => ?_⟩
+  · rintro ⟨f, rfl⟩
+    exact card_parts_fibrePartition_le f
+  -- Label the blocks of `P` injectively by elements of `ι`.
+  obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le (α := P.parts) (β := ι)
+    (by rwa [Fintype.card_coe])
+  exact ⟨Finpartition.labelMap e, Finpartition.fibrePartition_labelMap e.injective⟩
+
 omit [DecidableEq α] in
 /-- A multiset `μ` consists of the fibre sizes of a map `α → ι` exactly when its entries are
 positive, add up to `#α`, and number at most `#ι`. -/
@@ -441,13 +445,11 @@ theorem exists_fibreSizes_eq_iff {μ : Multiset ℕ} :
   refine ⟨?_, fun ⟨h0, hsum, hcard⟩ => ?_⟩
   · rintro ⟨f, rfl⟩
     exact ⟨fun h => (pos_of_mem_fibreSizes h).ne rfl, sum_fibreSizes f, card_fibreSizes_le f⟩
-  -- Label the blocks of a partition with block sizes `μ` injectively by elements of `ι`.
+  -- A partition with block sizes `μ` has at most `#ι` blocks, so it is a fibre partition.
   obtain ⟨p, rfl⟩ := Setoid.exists_sizes_eq_iff.2 ⟨h0, hsum.trans Nat.card_eq_fintype_card.symm⟩
   rw [Setoid.sizes_def, Multiset.card_map, card_val] at hcard
-  obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le (α := p.blocks.parts) (β := ι)
-    (by rwa [Fintype.card_coe])
-  exact ⟨Finpartition.labelMap e, by rw [← map_card_parts_fibrePartition,
-    Finpartition.fibrePartition_labelMap e.injective, Setoid.sizes_def]⟩
+  obtain ⟨f, hf⟩ := exists_fibrePartition_eq_iff.2 hcard
+  exact ⟨f, by rw [← map_card_parts_fibrePartition, hf, Setoid.sizes_def]⟩
 
 /-- If all partitions of `α` with property `p` have `k` blocks, the maps `α → ι` whose fibre
 partition has property `p` number `m(m - 1)⋯(m - k + 1)` times the number of these partitions,
