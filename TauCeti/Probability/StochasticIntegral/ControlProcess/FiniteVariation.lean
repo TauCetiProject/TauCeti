@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Process.FiniteVariation
 public import TauCeti.Probability.Process.Stieltjes.VectorMeasure
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Basic
 
 /-!
 # Control processes of processes with finite variation
 
-Let `X` be a strongly adapted process with right-continuous paths of locally bounded variation, and
+Let `X` be a strongly adapted process with finite variation (`TauCeti.HasFiniteVariation`), and
 `|X|` its variation process `TauCeti.variationProcess X ⊥`. This file proves that `‖B‖ |X|` is a
 control process of `X` for every continuous bilinear map `B`
 (`ContinuousLinearMap.IsControlProcess`), and so is `‖B‖ (1 + |X|)`, whose left value at a time
@@ -27,9 +28,9 @@ process `V`, and not only for the elementary integrals of simple processes.
 
 ## Main statements
 
-* `MeasureTheory.StronglyAdapted.isControlProcess_variationProcess`: `‖B‖ |X|` is a control process
-  of a strongly adapted process `X` with finite variation.
-* `MeasureTheory.StronglyAdapted.isControlProcess_one_add_variationProcess`: so is `‖B‖ (1 + |X|)`.
+* `TauCeti.HasFiniteVariation.isControlProcess`: `‖B‖ |X|` is a control process of a strongly
+  adapted process `X` with finite variation.
+* `TauCeti.HasFiniteVariation.isControlProcess_one_add`: so is `‖B‖ (1 + |X|)`.
 * `TauCeti.lintegral_iSup_eNorm_setIntegral_stieltjesMeasure_sq_le`: the control inequality of
   `‖B‖ |X|` for the pathwise Stieltjes integrals against `X`.
 
@@ -59,56 +60,56 @@ variable {ι Ω E F G : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace 
 variable [CompactIccSpace ι] [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
 
-/-! ### Processes with finite variation -/
-
-namespace MeasureTheory.StronglyAdapted
+namespace TauCeti
 
 variable {X : ι → Ω → F}
 
-/-- **Control process of a process with finite variation.** If `X` is strongly adapted, with
-right-continuous paths of locally bounded variation, and `|X|` is its variation process from `⊥`,
-then `‖B‖ |X|` is a control process of `X`. -/
-theorem isControlProcess_variationProcess (hX : StronglyAdapted 𝓕 X)
-    (hX_bv : ∀ ω, LocallyBoundedVariationOn (X · ω) univ) (hX_rc : ∀ ω, IsRightContinuous (X · ω))
+namespace HasFiniteVariation
+
+/-- **Control process of a process with finite variation.** If `X` is strongly adapted with finite
+variation, and `|X|` is its variation process from `⊥`, then `‖B‖ |X|` is a control process of
+`X`. -/
+theorem isControlProcess (hX : HasFiniteVariation X) (hX_adapted : StronglyAdapted 𝓕 X)
     (B : E →L[ℝ] F →L[ℝ] G) (P : Measure Ω) :
     B.IsControlProcess X (fun t ω ↦ ‖B‖ * TauCeti.variationProcess X ⊥ t ω) 𝓕 P := by
-  refine Adapted.isControlProcess_of_norm_sub_le (fun t ↦ (hX.variationProcess hX_rc t).measurable)
-    (fun t ω ↦ variationProcess_nonneg bot_le) (fun ω ↦ (hX_bv ω).monotone_variationProcess ⊥)
-    (fun ω ↦ (hX_bv ω).isRightContinuous_variationProcess (hX_rc ω) ⊥)
+  have hV : HasFiniteVariation (TauCeti.variationProcess X ⊥) := hX.variationProcess ⊥
+  have h_mono (ω : Ω) := (hX.locallyBoundedVariationOn ω).monotone_variationProcess ⊥
+  refine Adapted.isControlProcess_of_norm_sub_le
+    (fun t ↦ (hX_adapted.variationProcess hX.isRightContinuous t).measurable)
+    (fun t ω ↦ variationProcess_nonneg bot_le) h_mono hV.isRightContinuous
     (ae_of_all _ fun ω s t hst ↦ ?_) B
-  have h := (hX_bv ω).edist_le_ofReal_variationProcess_sub ⊥ hst
-  rwa [edist_comm, edist_dist, ENNReal.ofReal_le_ofReal_iff
-    (sub_nonneg.2 ((hX_bv ω).monotone_variationProcess ⊥ hst)), dist_eq_norm] at h
+  have h := (hX.locallyBoundedVariationOn ω).edist_le_ofReal_variationProcess_sub ⊥ hst
+  rwa [edist_comm, edist_dist, ENNReal.ofReal_le_ofReal_iff (sub_nonneg.2 (h_mono ω hst)),
+    dist_eq_norm] at h
 
-/-- If `X` is strongly adapted, with right-continuous paths of locally bounded variation, and `|X|`
-is its variation process from `⊥`, then `‖B‖ (1 + |X|)` is a control process of `X`. Its left value
-at a time `τ > ⊥` is at least `‖B‖`, by `TauCeti.ofReal_le_leftValue_const_mul_one_add`. -/
-theorem isControlProcess_one_add_variationProcess (hX : StronglyAdapted 𝓕 X)
-    (hX_bv : ∀ ω, LocallyBoundedVariationOn (X · ω) univ) (hX_rc : ∀ ω, IsRightContinuous (X · ω))
+/-- If `X` is strongly adapted with finite variation, and `|X|` is its variation process from `⊥`,
+then `‖B‖ (1 + |X|)` is a control process of `X`. Its left value at a time `τ > ⊥` is at least
+`‖B‖`, by `TauCeti.ofReal_le_leftValue_const_mul_one_add`. -/
+theorem isControlProcess_one_add (hX : HasFiniteVariation X) (hX_adapted : StronglyAdapted 𝓕 X)
     (B : E →L[ℝ] F →L[ℝ] G) (P : Measure Ω) :
     B.IsControlProcess X (fun t ω ↦ ‖B‖ * (1 + TauCeti.variationProcess X ⊥ t ω)) 𝓕 P := by
   simpa only [mul_add, mul_one, add_comm] using
-    (hX.isControlProcess_variationProcess hX_bv hX_rc B P).add_const (norm_nonneg B)
+    (hX.isControlProcess hX_adapted B P).add_const (norm_nonneg B)
 
-end MeasureTheory.StronglyAdapted
+end HasFiniteVariation
 
-namespace TauCeti
-
-/-- **The control inequality for pathwise Stieltjes integrals.** Let `X` have right-continuous paths
-of locally bounded variation, and `|X|` be its variation process from `⊥`. For every process `V` and
-every random time `τ`, `E[sup_{t < τ} ‖∫_{(⊥, t]} B(V, dX)‖²]` is at most the squared control
-seminorm of `V` for `‖B‖ |X|`. The integral at time `t` is taken against the Stieltjes measure of
-the path of `X` stopped at `t`. No measurability is required: both sides are lower Lebesgue
-integrals, and a pathwise integral is `0` where `V` is not integrable. -/
-theorem lintegral_iSup_eNorm_setIntegral_stieltjesMeasure_sq_le [CompleteSpace F] {X : ι → Ω → F}
-    (hX_bv : ∀ ω, LocallyBoundedVariationOn (X · ω) univ) (hX_rc : ∀ ω, IsRightContinuous (X · ω))
-    (B : E →L[ℝ] F →L[ℝ] G) (P : Measure Ω) (V : ι → Ω → E) (τ : Ω → WithTop ι) :
+/-- **The control inequality for pathwise Stieltjes integrals.** Let `X` have paths of locally
+bounded variation, almost surely right-continuous, and `|X|` be its variation process from `⊥`. For
+every process `V` and every random time `τ`, `E[sup_{t < τ} ‖∫_{(⊥, t]} B(V, dX)‖²]` is at most the
+squared control seminorm of `V` for `‖B‖ |X|`. The integral at time `t` is taken against the
+Stieltjes measure of the path of `X` stopped at `t`. No measurability is required: both sides are
+lower Lebesgue integrals, and a pathwise integral is `0` where `V` is not integrable. -/
+theorem lintegral_iSup_eNorm_setIntegral_stieltjesMeasure_sq_le [CompleteSpace F]
+    (hX_bv : ∀ ω, LocallyBoundedVariationOn (X · ω) univ)
+    (hX_rc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) (B : E →L[ℝ] F →L[ℝ] G) (V : ι → Ω → E)
+    (τ : Ω → WithTop ι) :
     ∫⁻ ω, ⨆ (t : ι) (_ : (t : WithTop ι) < τ ω),
         ‖∫ᵛ s in Ioc ⊥ t, V s ω
           ∂[B; ((hX_bv ω).boundedVariationOn_comp_min t).stieltjesMeasure]‖ₑ ^ 2 ∂P ≤
-      P.controlNormSq (fun t ω ↦ ‖B‖ * variationProcess X ⊥ t ω) τ V :=
-  Measure.lintegral_iSup_le_controlNormSq_const_mul (norm_nonneg B) (ae_of_all _ fun ω t ↦ by
-    rw [ofReal_norm]
-    exact (hX_bv ω).eNorm_setIntegral_stieltjesMeasure_sq_le (hX_rc ω) _ (V · ω) B) τ
+      P.controlNormSq (fun t ω ↦ ‖B‖ * variationProcess X ⊥ t ω) τ V := by
+  refine Measure.lintegral_iSup_le_controlNormSq_const_mul (norm_nonneg B) ?_ τ
+  filter_upwards [hX_rc] with ω hω t
+  rw [ofReal_norm]
+  exact (hX_bv ω).eNorm_setIntegral_stieltjesMeasure_sq_le hω _ (V · ω) B
 
 end TauCeti
