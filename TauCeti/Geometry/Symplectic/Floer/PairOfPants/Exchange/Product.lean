@@ -142,7 +142,8 @@ theorem floerDegree_exchangeOrbitZero (y : ω.periodicOrbitsIn (H one) B) :
     floerDegree (contDiff_uncurry_exchangeEndData hH zero) (ω.exchangeOrbitZero H B y) =
       floerDegree (hH one) y := by
   rw [floerDegree_def, floerDegree_def]
-  exact congrArg _ (ω.orbitConleyZehnderIndex_congr _ _ _ _ (exchangeEndData_zero H) rfl)
+  exact congrArg _ (ω.orbitConleyZehnderIndex_congr _ _ _ _ (exchangeEndData_zero H)
+    (coe_exchangeOrbitZero y))
 
 /-- The orbits of `H_0` keep their degree as orbits at the input `1`. -/
 @[simp]
@@ -150,7 +151,8 @@ theorem floerDegree_exchangeOrbitOne (x : ω.periodicOrbitsIn (H zero) B) :
     floerDegree (contDiff_uncurry_exchangeEndData hH one) (ω.exchangeOrbitOne H B x) =
       floerDegree (hH zero) x := by
   rw [floerDegree_def, floerDegree_def]
-  exact congrArg _ (ω.orbitConleyZehnderIndex_congr _ _ _ _ (exchangeEndData_one H) rfl)
+  exact congrArg _ (ω.orbitConleyZehnderIndex_congr _ _ _ _ (exchangeEndData_one H)
+    (coe_exchangeOrbitOne x))
 
 /-- The rotation by half a period preserves the degree of the output orbits, if `H_∞` has period
 one in time. -/
@@ -158,7 +160,8 @@ theorem floerDegree_exchangeOrbitInf (hHp : Periodic (H inf) 1) (z : ω.periodic
     floerDegree (contDiff_uncurry_exchangeEndData hH inf) (ω.exchangeOrbitInf H B z) =
       floerDegree (hH inf) z := by
   rw [← floerDegree_rotate (hH := hH inf) hHp (1 / 2) z, floerDegree_def, floerDegree_def]
-  exact congrArg _ (ω.orbitConleyZehnderIndex_congr _ _ _ _ (exchangeEndData_inf H) rfl)
+  exact congrArg _ (ω.orbitConleyZehnderIndex_congr _ _ _ _ (exchangeEndData_inf H)
+    ((coe_exchangeOrbitInf z).trans (periodicOrbitsIn.coe_rotate (1 / 2) z).symm))
 
 /-- **The output complex of the exchanged end data.** For `H_∞` of period one in time, the rotation
 of the output orbits by half a period carries the matrix of the mod-two Floer differential of
@@ -183,7 +186,7 @@ omit [FiniteDimensional ℝ V] in
 /-- At the inputs the exchange matches the convergence conditions of the two problems. -/
 private theorem tendsto_input_iff {G G' : Puncture → ℝ → V → ℝ} {q r : Puncture}
     (hq : q.endSign = 1) (hr : r.endSign = 1) (hG : G' q = G r) {φ φ' : ℝ × ℝ → ℝ × ℝ}
-    (hφ : ∀ ζ, (1, 0) - φ' ζ = φ ζ) (u : ℝ × ℝ → V) (x : ℝ → V) :
+    (hφ : ∀ ζ, (1, 0) - φ' ζ = φ ζ) (u : ℝ × ℝ → V) {x x' : ℝ → V} (hx' : x' = x) :
     (Tendsto (fun s ↦ ω.hamiltonianAction (positiveEndHamiltonian G' q)
         (fun t ↦ ((fun w ↦ u ((1, 0) - w)) ∘ φ') (s, t))) atTop
         (𝓝 (ω.hamiltonianAction (positiveEndHamiltonian G' q) fun t ↦ x (q.endSign * t))) ∧
@@ -191,8 +194,9 @@ private theorem tendsto_input_iff {G G' : Puncture → ℝ → V → ℝ} {q r :
         (fun t ↦ x (q.endSign * t)) atTop) ↔
       Tendsto (fun s ↦ ω.hamiltonianAction (positiveEndHamiltonian G r)
         (fun t ↦ (u ∘ φ) (s, t))) atTop
-        (𝓝 (ω.hamiltonianAction (positiveEndHamiltonian G r) fun t ↦ x (r.endSign * t))) ∧
-      TendstoUniformly (fun s t ↦ (u ∘ φ) (s, t)) (fun t ↦ x (r.endSign * t)) atTop := by
+        (𝓝 (ω.hamiltonianAction (positiveEndHamiltonian G r) fun t ↦ x' (r.endSign * t))) ∧
+      TendstoUniformly (fun s t ↦ (u ∘ φ) (s, t)) (fun t ↦ x' (r.endSign * t)) atTop := by
+  subst hx'
   have hH : positiveEndHamiltonian G' q = positiveEndHamiltonian G r := by
     funext t x
     rw [positiveEndHamiltonian_apply, positiveEndHamiltonian_apply, hq, hr, hG]
@@ -270,16 +274,21 @@ theorem comp_one_sub_mem_floerPairsOfPantsWithEnds_recenteredEndChart_one_iff
   have hσ : MapsTo (fun w : ℝ × ℝ ↦ (1, 0) - w) thricePuncturedSphereReal
       thricePuncturedSphereReal := fun w ↦ (const_sub_mem_thricePuncturedSphereReal_iff w).2
   have hσd : ContDiff ℝ 1 fun w : ℝ × ℝ ↦ (1, 0) - w := contDiff_const.sub contDiff_id
-  -- The reflection at `1` is `σ`, since `Complex.equivRealProdCLM 1` is `(1, 0)`.
-  have hc : Complex.equivRealProdCLM 1 = ((1, 0) : ℝ × ℝ) := by simp
+  have hP (v : ℂ) := component_eq_neg_comp_one_sub hK v
   have hU : (fun w : ℝ × ℝ ↦ (1, 0) - w) ⁻¹' thricePuncturedSphereReal =
       thricePuncturedSphereReal := by
     ext w
     rw [mem_preimage, const_sub_mem_thricePuncturedSphereReal_iff]
-  have hE := ω.setLIntegral_floerEnergyDensity_comp_const_sub hK u thricePuncturedSphereReal
+  have hE := ω.setLIntegral_floerEnergyDensity_comp_const_sub
+    (Ks := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+    (Kt := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u (1, 0)
+    thricePuncturedSphereReal (fun w ↦ congrFun (congrFun (hP 1) w))
+    fun w ↦ congrFun (congrFun (hP Complex.I) w)
   have hiff (z : ℝ × ℝ) (J₀ : AlmostComplexStructure V) :=
-    ω.isComplexLinearMap_perturbedFDeriv_comp_const_sub_iff hK u z J₀
-  simp only [hc] at hE hiff
+    ω.isComplexLinearMap_perturbedFDeriv_comp_const_sub_iff
+      (Ks := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (Kt := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u (1, 0) z J₀
+      (fun w ↦ congrFun (congrFun (hP 1) w)) fun w ↦ congrFun (congrFun (hP Complex.I) w)
   rw [hU] at hE
   rw [mem_floerPairsOfPantsWithEnds, mem_floerPairsOfPantsWithEnds, hE]
   refine and_congr ⟨fun h ↦ ?_, fun h ↦ h.comp hσd.contDiffOn hσ⟩ (and_congr
@@ -295,9 +304,9 @@ theorem comp_one_sub_mem_floerPairsOfPantsWithEnds_recenteredEndChart_one_iff
     have hφ₁ (ζ : ℝ × ℝ) : (1, 0) - recenteredEndChart 1 one ζ = positiveEndChart zero ζ := by
       rw [recenteredEndChart_apply_of_ne_inf (by decide), const_sub_positiveEndChart_one]
     have h₀ := tendsto_input_iff (ω := ω) (G' := H) (G := exchangeEndData H) endSign_zero
-      endSign_one (exchangeEndData_one H).symm hφ₀ u x.val
+      endSign_one (exchangeEndData_one H).symm hφ₀ u (coe_exchangeOrbitOne x)
     have h₁ := tendsto_input_iff (ω := ω) (G' := H) (G := exchangeEndData H) endSign_one
-      endSign_zero (exchangeEndData_zero H).symm hφ₁ u y.val
+      endSign_zero (exchangeEndData_zero H).symm hφ₁ u (coe_exchangeOrbitZero y)
     have h₂ := tendsto_output_iff (ω := ω) hHp u (periodicOrbitsIn.periodic z)
       (coe_exchangeOrbitInf z)
     constructor

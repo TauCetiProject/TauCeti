@@ -54,10 +54,10 @@ the input-exchange family. The main results are:
 * `TauCeti.Floer.contMDiffAt_cappedExchangeAlmostComplex`: for period-one `C^n` end families and
   `L > 4`, the family is `C^n` jointly in the parameter `-1 < c < 2`, the point of the capped
   domain `ℂ ∖ {1}` and the point `x`.
-* `TauCeti.Floer.isComplexLinearMap_perturbedFDeriv_cappedExchange_one`: for a symplectic vector
-  space target, solutions of the Floer equation for the capping data at `1` with exchanged
-  Hamiltonians and end structures, composed with `w ↦ 1 - w`, solve the Floer equation for the
-  member `c = 1`.
+* `TauCeti.Floer.isComplexLinearMap_perturbedFDeriv_cappedExchange_one_iff`: for a symplectic
+  vector space target, composition with `w ↦ 1 - w` identifies the solutions of the Floer equation
+  for the capping data at `1` with exchanged Hamiltonians and end structures with the solutions for
+  the member `c = 1`.
 
 ## References
 
@@ -317,17 +317,25 @@ variable [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
 /-- **Solutions at the end of the family.** Let `σ(z) = (1, 0) - z` be the exchange `w ↦ 1 - w` in
 the real coordinates `ℝ × ℝ ≃ ℂ`, let the output Hamiltonian `H_∞` and the output structure `J_∞`
-have period one, and let `L ≥ 2`. If `u` solves the Floer equation at `σ(z)` for the data obtained
-by plumbing the negative plane with Hamiltonian `H_0` and end structure `J_0` into the end at `1` of
-the pair of pants with exchanged data, then `u ∘ σ` solves the Floer equation at `z` for the member
-`c = 1` of the input-exchange family capped at `0`: the perturbation
+have period one, and let `L ≥ 2`. Then `u ∘ σ` solves the Floer equation at `z` for the member
+`c = 1` of the input-exchange family capped at `0`, the perturbation
 `TauCeti.Floer.cappedExchangePerturbation H L 1` with the almost complex structure
-`TauCeti.Floer.cappedExchangeAlmostComplex h₀ J hJ L 1` at `u(σ(z))`. -/
-theorem isComplexLinearMap_perturbedFDeriv_cappedExchange_one (h₀ : ω.Compatible J₀)
+`TauCeti.Floer.cappedExchangeAlmostComplex h₀ J hJ L 1` at `u(σ(z))`, exactly when `u` solves the
+Floer equation at `σ(z)` for the data obtained by plumbing the negative plane with Hamiltonian `H_0`
+and end structure `J_0` into the end at `1` of the pair of pants with exchanged data. -/
+theorem isComplexLinearMap_perturbedFDeriv_cappedExchange_one_iff (h₀ : ω.Compatible J₀)
     (hH : Periodic (H inf) 1) (hJp : Periodic (J inf) 1)
     (hJ' : ∀ q t x, ω.Tames (exchangeEndData J q t x)) (hL : 2 ≤ L)
-    {u : ℝ × ℝ → V} {z : ℝ × ℝ}
-    (h : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+    (u : ℝ × ℝ → V) (z : ℝ × ℝ) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (cappedExchangeAlmostComplex h₀ J hJ L 1 (Complex.equivRealProdCLM.symm z)
+        (u ((1, 0) - z)))
+      (ω.perturbedFDeriv
+        (fun z x ↦ cappedExchangePerturbation H L 1 (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ cappedExchangePerturbation H L 1 (Complex.equivRealProdCLM.symm z) x
+          Complex.I)
+        (fun w ↦ u ((1, 0) - w)) z : ℝ × ℝ →ₗ[ℝ] V) ↔
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (plumbedAlmostComplex h₀ h₀ (update (fun _ _ _ => J₀) inf (J zero)) (exchangeEndData J)
         (tames_update_inf h₀.tames (hJ zero)) hJ' one L
         (Complex.equivRealProdCLM.symm ((1, 0) - z)) (u ((1, 0) - z)))
@@ -336,27 +344,13 @@ theorem isComplexLinearMap_perturbedFDeriv_cappedExchange_one (h₀ : ω.Compati
           (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ plumbedPerturbation (Pi.single inf (H zero)) (exchangeEndData H) one L
           (Complex.equivRealProdCLM.symm z) x Complex.I)
-        u ((1, 0) - z) : ℝ × ℝ →ₗ[ℝ] V)) :
-    IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (cappedExchangeAlmostComplex h₀ J hJ L 1 (Complex.equivRealProdCLM.symm z)
-        (u ((1, 0) - z)))
-      (ω.perturbedFDeriv
-        (fun z x ↦ cappedExchangePerturbation H L 1 (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedExchangePerturbation H L 1 (Complex.equivRealProdCLM.symm z) x
-          Complex.I)
-        (u ∘ fun z ↦ (1, 0) - z) z : ℝ × ℝ →ₗ[ℝ] V) := by
-  set e := Complex.equivRealProdCLM.symm
-  have hσ : e ((1, 0) - z) = 1 - e z := by
-    apply Complex.ext <;> simp [e]
+        u ((1, 0) - z) : ℝ × ℝ →ₗ[ℝ] V) := by
   -- The structure at `z` is the exchanged capping structure at `σ(z)`.
-  rw [cappedExchangeAlmostComplex_one h₀ hJp hJ', ← hσ]
-  -- At `c = 1` the reflection is `σ`, since `Complex.equivRealProdCLM 1` is `(1, 0)`.
-  have hc : Complex.equivRealProdCLM 1 = ((1, 0) : ℝ × ℝ) := by simp
-  have hiff := ω.isComplexLinearMap_perturbedFDeriv_comp_const_sub_iff
-    (cappedExchangePerturbation_one hH hL) u z
-  rw [hc] at hiff
-  rw [comp_def]
-  exact (hiff _).2 h
+  rw [cappedExchangeAlmostComplex_one h₀ hJp hJ', Complex.equivRealProdCLM_symm_prodMk_zero_sub,
+    Complex.ofReal_one]
+  have hP (v : ℂ) := component_eq_neg_comp_one_sub (cappedExchangePerturbation_one hH hL) v
+  exact ω.isComplexLinearMap_perturbedFDeriv_comp_const_sub_iff u (1, 0) z _
+    (fun w ↦ congrFun (congrFun (hP 1) w)) fun w ↦ congrFun (congrFun (hP Complex.I) w)
 
 end Solutions
 

@@ -55,10 +55,10 @@ main results are:
   is `C^n` jointly in the parameter `-1 < c < 2`, the domain point of `S` and the point `x`; for a
   normed space `V`, `TauCeti.Floer.contDiffAt_exchangeAlmostComplex` is the same statement with the
   domain point read in real coordinates.
-* `TauCeti.Floer.isComplexLinearMap_perturbedFDeriv_exchange_one`: for a symplectic vector space
-  target, if `u` solves the Floer equation at `σ(z)` for the pair-of-pants data with exchanged
-  inputs, then `u ∘ σ` solves it at `z` for the member `c = 1` of the family, perturbation and
-  almost complex structure together.
+* `TauCeti.Floer.isComplexLinearMap_perturbedFDeriv_exchange_one_iff`: for a symplectic vector
+  space target, `u ∘ σ` solves the Floer equation at `z` for the member `c = 1` of the family,
+  perturbation and almost complex structure together, exactly when `u` solves it at `σ(z)` for the
+  pair-of-pants data with exchanged inputs.
 
 Together with `TauCeti.Floer.exchangePerturbation_zero`, the members `c = 0` and `c = 1` of the
 family of Floer data `(K_c, J_c)` are therefore the pair-of-pants problem and the problem with
@@ -346,15 +346,20 @@ variable [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
 /-- **Solutions at the end of the family.** Let `σ(z) = (1, 0) - z` be the exchange `w ↦ 1 - w` in
 the real coordinates `ℝ × ℝ ≃ ℂ`, and let the output Hamiltonian `H_∞` and the output structure
-`J_∞` have period one. If `u` solves the Floer equation at `σ(z)` for the pair-of-pants data with
-exchanged inputs, then `u ∘ σ` solves the Floer equation at `z` for the member `c = 1` of the
-input-exchange family: the perturbation
-`TauCeti.Floer.exchangePerturbation H 1` with the almost complex structure
-`TauCeti.Floer.exchangeAlmostComplex h₀ J hJ 1` at `u(σ(z))`. -/
-theorem isComplexLinearMap_perturbedFDeriv_exchange_one (h₀ : ω.Compatible J₀)
+`J_∞` have period one. Then `u ∘ σ` solves the Floer equation at `z` for the member `c = 1` of the
+input-exchange family, the perturbation `TauCeti.Floer.exchangePerturbation H 1` with the almost
+complex structure `TauCeti.Floer.exchangeAlmostComplex h₀ J hJ 1` at `u(σ(z))`, exactly when `u`
+solves the Floer equation at `σ(z)` for the pair-of-pants data with exchanged inputs. -/
+theorem isComplexLinearMap_perturbedFDeriv_exchange_one_iff (h₀ : ω.Compatible J₀)
     (hH : Periodic (H inf) 1) (hJp : Periodic (J inf) 1)
-    (hJ' : ∀ q t x, ω.Tames (exchangeEndData J q t x)) {u : ℝ × ℝ → V} {z : ℝ × ℝ}
-    (h : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+    (hJ' : ∀ q t x, ω.Tames (exchangeEndData J q t x)) (u : ℝ × ℝ → V) (z : ℝ × ℝ) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (exchangeAlmostComplex h₀ J hJ 1 (Complex.equivRealProdCLM.symm z) (u ((1, 0) - z)))
+      (ω.perturbedFDeriv
+        (fun z x ↦ exchangePerturbation H 1 (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ exchangePerturbation H 1 (Complex.equivRealProdCLM.symm z) x Complex.I)
+        (fun w ↦ u ((1, 0) - w)) z : ℝ × ℝ →ₗ[ℝ] V) ↔
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (pairOfPantsAlmostComplex h₀ (exchangeEndData J) hJ'
         (Complex.equivRealProdCLM.symm ((1, 0) - z)) (u ((1, 0) - z)))
       (ω.perturbedFDeriv
@@ -362,25 +367,13 @@ theorem isComplexLinearMap_perturbedFDeriv_exchange_one (h₀ : ω.Compatible J�
           (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation (exchangeEndData H)
           (Complex.equivRealProdCLM.symm z) x Complex.I)
-        u ((1, 0) - z) : ℝ × ℝ →ₗ[ℝ] V)) :
-    IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (exchangeAlmostComplex h₀ J hJ 1 (Complex.equivRealProdCLM.symm z) (u ((1, 0) - z)))
-      (ω.perturbedFDeriv
-        (fun z x ↦ exchangePerturbation H 1 (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ exchangePerturbation H 1 (Complex.equivRealProdCLM.symm z) x Complex.I)
-        (u ∘ fun z ↦ (1, 0) - z) z : ℝ × ℝ →ₗ[ℝ] V) := by
-  set e := Complex.equivRealProdCLM.symm
-  have hσ : e ((1, 0) - z) = 1 - e z := by
-    apply Complex.ext <;> simp [e]
+        u ((1, 0) - z) : ℝ × ℝ →ₗ[ℝ] V) := by
   -- The structure at `z` is the exchanged pair-of-pants structure at `σ(z)`.
-  rw [exchangeAlmostComplex_one h₀ hJp hJ', ← hσ]
-  -- At `c = 1` the reflection is `σ`, since `Complex.equivRealProdCLM 1` is `(1, 0)`.
-  have hc : Complex.equivRealProdCLM 1 = ((1, 0) : ℝ × ℝ) := by simp
-  have hiff := ω.isComplexLinearMap_perturbedFDeriv_comp_const_sub_iff
-    (exchangePerturbation_one hH) u z
-  rw [hc] at hiff
-  rw [comp_def]
-  exact (hiff _).2 h
+  rw [exchangeAlmostComplex_one h₀ hJp hJ', Complex.equivRealProdCLM_symm_prodMk_zero_sub,
+    Complex.ofReal_one]
+  have hP (v : ℂ) := component_eq_neg_comp_one_sub (exchangePerturbation_one hH) v
+  exact ω.isComplexLinearMap_perturbedFDeriv_comp_const_sub_iff u (1, 0) z _
+    (fun w ↦ congrFun (congrFun (hP 1) w)) fun w ↦ congrFun (congrFun (hP Complex.I) w)
 
 end Solutions
 

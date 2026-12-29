@@ -126,8 +126,8 @@ theorem natCard_connectingModuliSpace_comp_add_right (hH : Periodic H 1) (a : �
         rw [mem_connectingTrajectorySpace, mem_connectingTrajectorySpace, Homeomorph.coe_toEquiv,
           hcoe]
         exact (isConnectingTrajectory_comp_rotate_iff hH a).symm
-  have he (u) (z : ℝ × ℝ) : (e u).val z = u.val (z + (0, a)) :=
-    congrFun (hcoe u.val) z
+  have he (u) (z : ℝ × ℝ) : (e u).val z = u.val (z + (0, a)) := by
+    simp only [e, Equiv.subtypeEquiv_apply, Homeomorph.coe_toEquiv, hcoe]
   refine (Nat.card_congr (Quotient.congr e fun u v ↦ ?_)).symm
   rw [← Quotient.eq, ← Quotient.eq, ConnectingModuliSpace.mk_eq_mk_iff,
     ConnectingModuliSpace.mk_eq_mk_iff]

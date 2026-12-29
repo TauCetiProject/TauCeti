@@ -20,8 +20,8 @@ map `U` onto itself and preserve `ρ`. Since `r` is the holomorphic map `w ↦ c
 derivative `-1`, it pulls Floer data `(J, K_s, K_t)` back to `(J ∘ r, -K_s ∘ r, -K_t ∘ r)`: a
 perturbation one-form `K` pulls back to `-K ∘ r`. If `u` solves the Floer equation for the data,
 then `u ∘ r` solves it for the pulled-back data
-(`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_const_sub_iff`, with the centre
-in complex coordinates). This file shows that the linearized operators correspond as well.
+(`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_const_sub_iff`). This file shows
+that the linearized operators correspond as well.
 
 * The zeroth-order part of the linearized operator of the pulled-back data along `u ∘ r` is minus
   the reflected zeroth-order part, `C'(z) = -C(c - z)`

@@ -63,7 +63,8 @@ domain.
   `w ↦ c + a w` it is the datum `w ↦ P(c + a w) ∘ (a ·)`
   (`TauCeti.Floer.perturbationPullback_realChart_add_mul`).
 * `TauCeti.Floer.perturbationPullback_one_sub`: the pullback of a datum `P` on `ℂ` along the
-  exchange `w ↦ 1 - w` is `-P` at `1 - w`.
+  exchange `w ↦ 1 - w` is `-P` at `1 - w`; `TauCeti.Floer.component_eq_neg_comp_one_sub` gives its
+  components in real coordinates.
 * `TauCeti.Floer.exists_eq_mul_of_perturbationPullback`: if the pullback along a map with
   nonzero complex-linear derivative is `h dt` at a point, then the components of the datum at the
   image point are constant multiples of `h`.
@@ -352,6 +353,16 @@ theorem perturbationPullback_one_sub (P : ℂ → X → ℂ →L[ℝ] ℝ) (v w 
   simp only [neg_apply, ContinuousLinearMap.id_apply, Prod.fst_neg,
     Prod.snd_neg, map_add, map_smul, smul_eq_mul]
   ring
+
+/-- **Data pulled back along the exchange, in real coordinates.** If `P'(w) = -P(1 - w)`, then for
+every direction `v` the component `z ↦ P'(z)(·)(v)` of `P'` in the real coordinates `ℝ × ℝ ≃ ℂ` is
+minus the component of `P` at the exchanged point `(1, 0) - z`. -/
+theorem component_eq_neg_comp_one_sub {P P' : ℂ → X → ℂ →L[ℝ] ℝ}
+    (hP : ∀ w x, P' w x = -P (1 - w) x) (v : ℂ) :
+    (fun z x ↦ P' (Complex.equivRealProdCLM.symm z) x v) =
+      fun z ↦ -fun x ↦ P (Complex.equivRealProdCLM.symm ((1, 0) - z)) x v := by
+  funext z x
+  simp [hP, Complex.equivRealProdCLM_symm_prodMk_zero_sub]
 
 /-- **A perturbation whose pullback is cylindrical.** If the derivative of `ψ` at `ζ` is complex
 linear and nonzero, and the pullback of `(K_s, K_t)` along `ψ` at `ζ` is `(0, h)`, then the
