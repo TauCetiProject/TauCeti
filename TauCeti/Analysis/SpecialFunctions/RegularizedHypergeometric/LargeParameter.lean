@@ -25,6 +25,8 @@ order.
 
 ## Main results
 
+* `Complex.norm_Gamma_mul_regularizedHGFun_zero_singleton_le`:
+  `|Γ(s) ₀F₁(; s; w)| ≤ e^{|w|}` for `Re s ≥ 1`.
 * `Complex.tendsto_Gamma_mul_regularizedHGFun_zero_singleton_add_natCast`:
   `Γ(c + n) ₀F₁(; c + n; w) → 1`.
 * `Complex.eventually_regularizedHGFun_zero_singleton_add_natCast_ne_zero`:
@@ -92,6 +94,17 @@ private theorem norm_Gamma_mul_regularizedHGFunCoeff_zero_singleton_le {s : ℂ}
     calc _ ≤ ‖Gamma s * regularizedHGFunCoeff 0 {s} k‖ / (1 * ((k : ℝ) + 1)) := by gcongr
       _ ≤ (k ! : ℝ)⁻¹ / (1 * ((k : ℝ) + 1)) := by gcongr
       _ = _ := by ring
+
+/-- For `Re s ≥ 1`, `|Γ(s) ₀F₁(; s; w)| ≤ e^{|w|}`. -/
+theorem norm_Gamma_mul_regularizedHGFun_zero_singleton_le {s : ℂ} (hs : 1 ≤ s.re) (w : ℂ) :
+    ‖Gamma s * regularizedHGFun 0 {s} w‖ ≤ Real.exp ‖w‖ := by
+  have hexp := NormedSpace.expSeries_div_hasSum_exp ‖w‖
+  rw [← Real.exp_eq_exp_ℝ] at hexp
+  refine ((hasSum_regularizedHGFun (a := 0) (b := {s}) (by simp) w).mul_left
+    (Gamma s)).norm_le_of_bounded hexp fun k => ?_
+  rw [← mul_assoc, norm_mul, norm_pow, div_eq_inv_mul]
+  exact mul_le_mul_of_nonneg_right
+    (norm_Gamma_mul_regularizedHGFunCoeff_zero_singleton_le hs k) (by positivity)
 
 /-- For fixed `k`, the `k`-th coefficient of `Γ(c + n) ₀F₁(; c + n; ·)` tends to `1` for `k = 0`
 and to `0` otherwise. -/
