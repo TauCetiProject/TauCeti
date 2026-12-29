@@ -200,7 +200,7 @@ theorem of_forall_exists_continuousOn_eq_add_of_locallyConnectedSpace {A : Type*
 
 /-- **Cocycle criterion for normal spaces.** For a normal space `X`, the criterion
 `UnicoherentSpace.of_forall_exists_continuousOn_eq_add` needs no continuity of the addition of `A`:
-two closed sets `s` and `t` covering `X` whose intersection is not connected lie in open sets `U`
+two closed sets `s` and `t` covering `X` whose intersection is not preconnected lie in open sets `U`
 and `V` whose intersection is the union of two disjoint open sets, both meeting `s ∩ t`. If `s` and
 `t` are connected, then `a` is constant on `s` and `b` is constant on `t`. -/
 theorem of_forall_exists_continuousOn_eq_add_of_normalSpace {A : Type*} [Add A] [IsLeftCancelAdd A]
