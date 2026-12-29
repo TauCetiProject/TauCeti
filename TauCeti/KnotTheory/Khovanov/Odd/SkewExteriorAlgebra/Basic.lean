@@ -9,7 +9,7 @@ public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.Algebra.RingQuot
 public import Mathlib.RingTheory.TensorProduct.Maps
 
-import Mathlib.Algebra.DualNumber
+import TauCeti.Algebra.DualNumber.Basic
 import TauCeti.Algebra.Group.Action.SemiconjBy
 
 /-!
@@ -23,7 +23,7 @@ thought of as the circles of a resolution of a link diagram. The *skew exterior 
 For `p ^ 2 = 1` it is the algebra which Putyra's unified Khovanov homology attaches to a
 resolution, in the presentation of Migdail and Wehrli. The universal case is `R = ℤ[π]/(π² − 1)` and
 `p = π`; the case `p = 1` is the commutative algebra `R[s : s ∈ S]/(s²)` of Khovanov homology, and
-`p = -1` is the exterior algebra of odd Khovanov homology.
+over a commutative ring the case `p = -1` is the exterior algebra of odd Khovanov homology.
 
 This file contains the presentation and its formal consequences: the universal property, the
 functoriality in `S`, which gives the merge maps of the theory, the commutation rule for monomials,
@@ -137,9 +137,11 @@ theorem induction {P : SkewExteriorAlgebra R p S → Prop} (algebraMap : ∀ r, 
 
 /-- The generators generate the skew exterior algebra. -/
 @[simp]
-theorem adjoin_range_gen : Algebra.adjoin R (Set.range (gen R p (S := S))) = ⊤ :=
-  top_unique fun x _ ↦ induction (Subalgebra.algebraMap_mem _)
-    (fun i ↦ Algebra.subset_adjoin ⟨i, rfl⟩) (fun _ _ ↦ mul_mem) (fun _ _ ↦ add_mem) x
+theorem adjoin_range_gen : Algebra.adjoin R (Set.range (gen R p (S := S))) = ⊤ := by
+  let q := RingQuot.mkAlgHom R (SkewRel R p S)
+  have hq : q.range = ⊤ := (AlgHom.range_eq_top q).2 (RingQuot.mkAlgHom_surjective R _)
+  rw [← hq, ← Algebra.map_top, ← FreeAlgebra.adjoin_range_ι, AlgHom.map_adjoin]
+  simp only [← Set.range_comp, Function.comp_def, q, mkAlgHom_ι]
 
 section Lift
 
@@ -200,7 +202,7 @@ theorem gen_injective [Nontrivial R] :
         · simp [hk]
   have hf : (DualNumber.eps : DualNumber R) = 0 := by
     simpa [f, Ne.symm hij] using congrArg f h
-  simpa using congrArg TrivSqZeroExt.snd hf
+  exact DualNumber.eps_ne_zero hf
 
 end Lift
 
@@ -244,14 +246,13 @@ theorem map_injective {f : S → T} (hf : Function.Injective f) :
     Function.Injective (map R p f) := by
   classical
   -- A left inverse sends the generators outside the image of `f` to zero.
-  let r : T → SkewExteriorAlgebra R p S := fun t ↦ if h : ∃ i, f i = t then gen R p h.choose else 0
-  have hr (i : S) : r (f i) = gen R p i := by
-    have h : ∃ j, f j = f i := ⟨i, rfl⟩
-    simp only [r, dite_eq_left h, hf h.choose_spec]
+  let r : T → SkewExteriorAlgebra R p S := Function.extend f (gen R p) (fun _ ↦ 0)
+  have hr (i : S) : r (f i) = gen R p i := hf.extend_apply _ _ i
   have hsq (t : T) : r t * r t = 0 := by
-    by_cases h : ∃ i, f i = t <;> simp [r, h]
+    by_cases h : ∃ i, f i = t <;> simp [r, Function.extend_def, h]
   have hcomm (t t' : T) : r t * r t' = p • (r t' * r t) := by
-    by_cases h : ∃ i, f i = t <;> by_cases h' : ∃ i, f i = t' <;> simp [r, h, h', ← gen_mul_gen]
+    by_cases h : ∃ i, f i = t <;> by_cases h' : ∃ i, f i = t' <;>
+      simp [r, Function.extend_def, h, h', ← gen_mul_gen]
   have h : (lift r hsq fun t t' _ ↦ hcomm t t').comp (map R p f) = AlgHom.id R _ := by
     ext
     simp [hr]

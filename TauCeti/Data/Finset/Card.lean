@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Algebra.Ring.Parity
-public import Mathlib.Data.Finset.Prod
 public import Mathlib.Data.Finset.Union
 public import Mathlib.Data.Fintype.Card
 import Mathlib.Algebra.BigOperators.Ring.Finset
@@ -56,8 +55,6 @@ import Mathlib.Data.Rat.Cast.Order
 * `Finset.card_sdiff_insert_add_one`: adding an element `a ∈ T \ S` to `S` lowers the number of
   elements of `T` outside `S` by one.
 * `Finset.card_insert_erase`: exchanging an element of `s` for one outside `s` keeps `#s`.
-* `Finset.card_filter_insert_product`: the pairs in `insert a s ×ˢ t` satisfying a predicate are
-  counted by those with first entry `a` and those in `s ×ˢ t`.
 * `Finset.card_inter_insert_erase`: exchanging `a ∈ t` for `b ∉ t` changes `#(s ∩ t)` by `+1` if
   `b ∈ s` and by `-1` if `a ∈ s`.
 * `Finset.subset_induction`: downward induction on `S ⊆ T`, from `T` itself and steps from
@@ -230,13 +227,6 @@ theorem card_filter_insert_erase (s : Finset ι) {a b : ι} (p : ι → Prop) [D
   · rw [ite_eq_left hp]
     exact card_insert_erase (mem_filter.mpr ⟨ha, h.mpr hp⟩) fun hx ↦ hb (mem_filter.mp hx).1
   · rw [ite_eq_right hp, erase_eq_of_notMem fun hx ↦ hp (h.mp (mem_filter.mp hx).2)]
-
-/-- For `a ∉ s`, the pairs in `insert a s ×ˢ t` satisfying `p` are those with first entry `a` and
-those in `s ×ˢ t`. -/
-theorem card_filter_insert_product {κ : Type*} {s : Finset ι} {a : ι} (ha : a ∉ s) (t : Finset κ)
-    (p : ι × κ → Prop) [DecidablePred p] :
-    #{x ∈ insert a s ×ˢ t | p x} = #{b ∈ t | p (a, b)} + #{x ∈ s ×ˢ t | p x} := by
-  simp only [card_filter, sum_product, sum_insert ha]
 
 /-- Exchanging an element `a ∈ t` for an element `b ∉ t` changes the size of the intersection with
 a set `s` by `+1` if `b ∈ s` and by `-1` if `a ∈ s`. -/

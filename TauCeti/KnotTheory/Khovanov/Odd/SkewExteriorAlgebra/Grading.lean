@@ -10,10 +10,9 @@ public import TauCeti.KnotTheory.Khovanov.Odd.SkewExteriorAlgebra.Basis
 public import TauCeti.RingTheory.GradedAlgebra.Generators
 
 import Mathlib.Data.Set.PowersetCard
-import Mathlib.Dynamics.PeriodicPts.Defs
 import Mathlib.LinearAlgebra.Matrix.Nonsingular
-import Mathlib.SetTheory.Cardinal.Order
 import TauCeti.Algebra.Module.GradedModule.Basis
+import TauCeti.RingTheory.GradedAlgebra.Generators.WordSpan
 import TauCeti.RingTheory.GradedAlgebra.Supercommutativity.Generators
 
 /-!
@@ -26,7 +25,7 @@ specializations used in Khovanov-type theories:
 
 * the *length grading* by `ℕ`, with every generator in degree `1`;
 * the *superdegree*, the length modulo two, for which homogeneous elements of superdegrees `a` and
-  `b` commute up to `p ^ (a * b)`;
+  `b` commute up to `p ^ (a * b).val`;
 * the *quantum grading* by `ℤ`, in which a monomial of length `b` on `c` circles has degree
   `c - 2 * b`. It is a grading of the module: products are additive for the quantum degree minus
   `c`.
@@ -145,8 +144,8 @@ theorem mem_superGrading_of_mem_lengthGrading {n : ℕ} {x : SkewExteriorAlgebra
   simpa using map_mem_of_mem_wordSpan (AlgHom.id R _) (Nat.castAddMonoidHom (ZMod 2))
     (fun i ↦ by simpa using mem_wordSpan_self (R := R) (gen R p) (fun _ ↦ (1 : ZMod 2)) i) hx
 
-/-- The scalar `p ^ (k * l)` for commuting monomials of lengths `k` and `l` only depends on `k * l`
-modulo two. -/
+/-- When commuting monomials of lengths `k` and `l`, the exponent in the scalar acting on the
+reversed product can be reduced from `k * l` modulo two. -/
 private theorem prod_mul_prod_eq_pow_mod_two (l m : List S) :
     (l.map (gen R p)).prod * (m.map (gen R p)).prod =
       p ^ (l.length * m.length % 2) • ((m.map (gen R p)).prod * (l.map (gen R p)).prod) := by
@@ -179,7 +178,7 @@ theorem mul_eq_pow_smul_mul_of_mem_lengthGrading {m n : ℕ} {x y : SkewExterior
     (mem_wordSpan_self (gen R p) _) (by simpa using gen_mul_gen) hx hy
 
 /-- **Skew commutativity.** Homogeneous elements of superdegrees `a` and `b` commute up to
-`p ^ (a * b)`: they commute unless both are odd, and then they commute up to `p`. -/
+`p ^ (a * b).val`: they commute if either is even, and if both are odd they commute up to `p`. -/
 theorem mul_eq_pow_smul_mul_of_mem_superGrading {a b : ZMod 2} {x y : SkewExteriorAlgebra R p S}
     (hx : x ∈ superGrading R p S a) (hy : y ∈ superGrading R p S b) :
     x * y = p ^ (a * b).val • (y * x) :=

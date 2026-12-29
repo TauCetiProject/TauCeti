@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.GradedAlgebra.AlgHom
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.Algebra.Group.AddChar
-public import TauCeti.Algebra.BigOperators.Finset.OrderedProd
 public import TauCeti.RingTheory.GradedAlgebra.DirectSum
 public import Mathlib.Data.Finsupp.Weight
 public import TauCeti.Data.Finsupp.Multiset
@@ -50,9 +49,6 @@ algebra is graded as soon as it sends each generator into the piece of the gener
   degree, with `wordSpan_gradedMonoid`, `iSup_wordSpan`, `map_mem_of_mem_wordSpan`, and
   `algHom_apply_of_mem_wordSpan`; `unop_map_mem_of_mem_wordSpan` is the version for algebra
   anti-homomorphisms, which reverse words.
-* `TauCeti.GradedAlgebra.mul_eq_smul_mul_of_mem_wordSpan`: commutation up to a fixed scalar extends
-  from the words of two degrees to their word spans.
-* `TauCeti.GradedAlgebra.orderedProd_mem_wordSpan`: the degree of an ordered product of generators.
 * `AlgHom.apply_eq_smul_of_mem_wordSpan`: a generator scaling given by a character of the degrees
   acts on each word span by the character of its total degree.
 * `TauCeti.GradedAlgebra.isInternal_wordSpan_of_algHom`: the word spans form an internal direct sum
@@ -158,37 +154,10 @@ theorem wordSpan_induction {e : S → A} {deg : S → Γ} {n : Γ} {x : A}
     (smul : ∀ (r : R) x hx, P x hx → P (r • x) (Submodule.smul_mem _ r hx)) : P x hx :=
   Submodule.span_induction (by rintro _ ⟨l, hl, rfl⟩; exact word l hl) zero add smul hx
 
-/-- If the words of degree `m` in `e` commute with those of degree `n` in `e'` up to the action of
-the same scalar `c`, then so do all elements of the two word spans. -/
-theorem mul_eq_smul_mul_of_mem_wordSpan {M S' Γ' : Type*} [AddMonoid Γ'] [DistribSMul M A]
-    [SMulCommClass R M A] {c : M} {e : S → A} {e' : S' → A} {deg : S → Γ} {deg' : S' → Γ'}
-    {m : Γ} {n : Γ'}
-    (h : ∀ (l : List S) (l' : List S'), (l.map deg).sum = m → (l'.map deg').sum = n →
-      (l.map e).prod * (l'.map e').prod = c • ((l'.map e').prod * (l.map e).prod))
-    {x y : A} (hx : x ∈ wordSpan R e deg m) (hy : y ∈ wordSpan R e' deg' n) :
-    x * y = c • (y * x) := by
-  induction hx using wordSpan_induction with
-  | word l hl =>
-    induction hy using wordSpan_induction with
-    | word l' hl' => exact h l l' hl hl'
-    | zero => simp
-    | add y z _ _ hy hz => simp only [mul_add, add_mul, smul_add, hy, hz]
-    | smul r y _ hy => rw [mul_smul_comm, smul_mul_assoc, hy, smul_comm]
-  | zero => simp
-  | add x z _ _ hx hz => simp only [mul_add, add_mul, smul_add, hx, hz]
-  | smul r x _ hx => rw [mul_smul_comm, smul_mul_assoc, hx, smul_comm]
-
 /-- Each generator `e s` lies in `wordSpan R e deg (deg s)`. -/
 theorem mem_wordSpan_self (e : S → A) (deg : S → Γ) (s : S) :
     e s ∈ wordSpan R e deg (deg s) := by
   simpa using prod_mem_wordSpan e deg [s]
-
-/-- For degrees in a commutative monoid, the ordered product of the generators in a finite set `T`
-lies in the word span of the sum of their degrees. -/
-theorem orderedProd_mem_wordSpan {Γ : Type*} [AddCommMonoid Γ] [LinearOrder S] (e : S → A)
-    (deg : S → Γ) (T : Finset S) : orderedProd e T ∈ wordSpan R e deg (∑ i ∈ T, deg i) := by
-  rw [orderedProd_def]
-  exact prod_mem_wordSpan_of_eq (by rw [← orderedSum_def, orderedSum_eq_sum])
 
 /-- The image of a word span under an algebra homomorphism is the word span of the images
 of its generators, with the same degrees. -/

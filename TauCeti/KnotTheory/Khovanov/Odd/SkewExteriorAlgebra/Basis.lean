@@ -9,11 +9,12 @@ public import Mathlib.LinearAlgebra.Dimension.Free
 public import TauCeti.Algebra.BigOperators.Finset.OrderedProd
 public import TauCeti.KnotTheory.Khovanov.Odd.SkewExteriorAlgebra.Basic
 
-import Mathlib.Data.Fintype.Powerset
 import Mathlib.LinearAlgebra.Matrix.Nonsingular
-import Mathlib.SetTheory.Cardinal.Order
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
-import TauCeti.Data.Finset.Card
+import TauCeti.Data.Finset.Basic
+import TauCeti.Data.Finset.ProdSlice
+import TauCeti.GroupTheory.GroupAction.Involution
+import TauCeti.LinearAlgebra.Span.GroupAction
 
 /-!
 # The monomial basis of the skew exterior algebra
@@ -124,16 +125,12 @@ theorem span_range_orderedProd :
     (adjoin_range_gen (R := R) (p := p) ▸ Algebra.mem_top)
     (Submodule.subset_span ⟨∅, orderedProd_empty _⟩)
   rintro _ ⟨i, rfl⟩ y hy
-  induction hy using Submodule.span_induction with
-  | mem _ h =>
-    obtain ⟨T, rfl⟩ := h
-    rw [smul_eq_mul, gen_mul_orderedProd]
-    split_ifs
-    · exact Submodule.zero_mem _
-    · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨insert i T, rfl⟩)
-  | zero => simp
-  | add y z _ _ hy hz => simpa only [smul_add] using Submodule.add_mem _ hy hz
-  | smul r y _ hy => simpa only [smul_comm _ r] using Submodule.smul_mem _ r hy
+  refine TauCeti.smul_mem_span_of_forall_smul_mem ?_ hy
+  rintro _ ⟨T, rfl⟩
+  rw [smul_eq_mul, gen_mul_orderedProd]
+  split_ifs
+  · exact Submodule.zero_mem _
+  · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨insert i T, rfl⟩)
 
 /-! ### The action on the free module on the finite subsets -/
 
@@ -165,21 +162,17 @@ private theorem genOp_mul_genOp (hp : p ^ 2 = 1) (i j : S) :
   · by_cases hj : j ∈ T <;> simp [genOp_single, hi, hj]
   by_cases hj : j ∈ T
   · simp [genOp_single, hi, hj]
-  -- The operators insert `i` and `j` in either order. Only the larger of the two sees the other.
-  have hcard (a b : S) (hb : b ∉ T) :
-      #{t ∈ insert b T | t < a} = #{t ∈ T | t < a} + if b < a then 1 else 0 := by
-    split_ifs with h <;> simp [filter_insert, h, hb]
-  simp only [genOp_single, hi, hj, hij, hij.symm, hcard, insert_comm i j T, LinearMap.comp_apply,
+  simp only [genOp_single, hi, hj, hij, hij.symm, insert_comm i j T, LinearMap.comp_apply,
     mul_apply_eq_comp, LinearMap.smul_apply, Finsupp.lsingle_apply, Finsupp.smul_single,
-    smul_eq_mul, mem_insert, or_false, ite_false, not_false_eq_true, one_mul]
+    smul_eq_mul, mem_insert, or_false, ite_false, one_mul]
   congr 1
-  obtain h | h := hij.lt_or_gt
-  · simp only [h, h.not_gt, ite_true, ite_false, add_zero]
-    calc p ^ #{t ∈ T | t < j} * p ^ #{t ∈ T | t < i}
-        = p ^ 2 * (p ^ #{t ∈ T | t < j} * p ^ #{t ∈ T | t < i}) := by rw [hp, one_mul]
-      _ = p * (p ^ #{t ∈ T | t < i} * p ^ (#{t ∈ T | t < j} + 1)) := by ring
-  · simp only [h, h.not_gt, ite_true, ite_false, add_zero]
-    ring
+  have hsign := (Finset.neg_one_pow_card_filter_lt_mul_insert_insert (R := ℤˣ) hj hi hij.symm).trans
+    (neg_eq_neg_one_mul _)
+  have hp' : p * p = 1 := by simpa only [sq] using hp
+  let signHom : ℤˣ →* R := intUnitsHomOfMulSelfEqOne p hp'
+  have hneg : signHom (-1) = p := intUnitsHomOfMulSelfEqOne_neg_one p hp'
+  rw [← hneg]
+  simpa only [map_mul, map_pow] using congrArg signHom hsign
 
 /-- The action of the skew exterior algebra on the free module on the finite subsets. -/
 private noncomputable def finsetAction (hp : p ^ 2 = 1) :
