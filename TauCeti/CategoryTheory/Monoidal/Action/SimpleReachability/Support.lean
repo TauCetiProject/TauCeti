@@ -12,11 +12,11 @@ public import Mathlib.CategoryTheory.Monoidal.Action.LinearFunctor
 # Vanishing of module functors on action components
 
 Let `M` be an exact module category over a rigid monoidal category `C` with enough projectives,
-and let `F : M ⥤ N` be an epi-preserving lax left-linear functor into a `C`-module category `N`
-with zero morphisms. If `Y` is action-reachable from `X`, the functor `actionRight C Y` preserves
-epimorphisms and `F` vanishes at `X`, then `F` vanishes at `Y`. If `X` is simple, `Y` is nonzero
-and both `actionRight C X` and `actionRight C Y` preserve epimorphisms, then `F` vanishes at `X`
-if and only if it vanishes at `Y`. In particular, the vanishing of `F` on simple objects is
+and let `F : M ⥤ N` be an epi-preserving lax left-linear functor into a `C`-module category `N`.
+If `Y` is action-reachable from `X`, the functor `actionRight C Y` preserves epimorphisms and `F`
+vanishes at `X`, then `F` vanishes at `Y`. If `Y` is action-reachable from `X`, `X` is simple,
+`Y` is nonzero and both `actionRight C X` and `actionRight C Y` preserve epimorphisms, then `F`
+vanishes at `X` if and only if it vanishes at `Y`. In particular, the vanishing of `F` on simple objects is
 constant on the action components of `M`. This is the support propagation used with EGNO
 Lemma 7.6.6 in the component argument of Proposition 7.6.7 and the dual-unit criterion of
 Lemma 7.12.6.
@@ -40,7 +40,7 @@ namespace TauCeti.ActionReachable
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C] [RigidCategory C]
   [EnoughProjectives C] {M : Type u₂} [Category.{v₂} M] [Abelian M]
   [MonoidalLeftAction C M] [IsExactModule C M]
-  {N : Type u₃} [Category.{v₃} N] [HasZeroMorphisms N] [MonoidalLeftAction C N]
+  {N : Type u₃} [Category.{v₃} N] [MonoidalLeftAction C N]
   {X Y : M}
   [(MonoidalLeftAction.actionRight C Y).PreservesEpimorphisms]
 
@@ -49,6 +49,8 @@ epimorphisms, then an epi-preserving lax left-linear functor vanishing at `X` va
 The objects need not be simple. -/
 theorem isZero_obj (h : ActionReachable C X Y) (F : M ⥤ N) [F.LaxLeftLinear C]
     [F.PreservesEpimorphisms] (hX : IsZero (F.obj X)) : IsZero (F.obj Y) := by
+  -- The zero object `F.obj X` supplies the zero morphisms of `N` used below.
+  let : HasZeroMorphisms N := hX.hasZeroMorphisms
   obtain ⟨A, f, hf⟩ := iff_exists_epi.mp h
   have hAX : IsZero (A ⊙ₗ F.obj X) :=
     (MonoidalLeftAction.actionLeft N A).map_isZero hX

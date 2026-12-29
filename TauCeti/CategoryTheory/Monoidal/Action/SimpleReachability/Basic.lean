@@ -15,13 +15,14 @@ import TauCeti.CategoryTheory.Adjunction.Additive
 # Subquotient reachability in exact module categories
 
 An object `Y` is action-reachable from `X` when it has a chosen subquotient presentation
-inside `A ⊙ₗ X` for some acting object `A`. Reachability is reflexive, and over a rigid
-monoidal category it is transitive.
+inside `A ⊙ₗ X` for some acting object `A`. Reachability is reflexive, and it is transitive
+whenever every action functor `A ⊙ₗ -` preserves monomorphisms and epimorphisms, in particular
+over a rigid monoidal category.
 
 Let `M` be an exact module category over a rigid monoidal category `C` with enough projectives,
 and suppose that the functor `actionRight C Y` preserves epimorphisms. Then `Y` is reachable from
-`X` if and only if `Y` is a quotient of an action object `A ⊙ₗ X`. If moreover `X` is simple and
-`Y` is nonzero, then `X` is reachable from `Y`. When `actionRight C m` preserves epimorphisms for
+`X` if and only if `Y` is a quotient of an action object `A ⊙ₗ X`. If moreover `Y` is reachable
+from `X`, `X` is simple and `Y` is nonzero, then `X` is reachable from `Y`. When `actionRight C m` preserves epimorphisms for
 every simple object `m`, reachability is therefore an equivalence relation on simple objects.
 
 ## Main definitions and results
@@ -84,6 +85,23 @@ variable {X Y Z : M}
 @[simp]
 theorem refl (X : M) : ActionReachable C X X := (Iso.refl X).actionReachable
 
+/-- Reachability is transitive when every action functor preserves monomorphisms and
+epimorphisms; this holds in particular over a rigid monoidal category. -/
+theorem trans [∀ A : C, (MonoidalLeftAction.actionLeft M A).PreservesMonomorphisms]
+    [∀ A : C, (MonoidalLeftAction.actionLeft M A).PreservesEpimorphisms]
+    (hXY : ActionReachable C X Y) (hYZ : ActionReachable C Y Z) :
+    ActionReachable C X Z := by
+  -- Act by `B` on the presentation of `Y` in `A ⊙ₗ X` and compose with the presentation of
+  -- `Z` in `B ⊙ₗ Y`, reassociating through the action associator.
+  obtain ⟨A, ⟨Q⟩⟩ := hXY
+  obtain ⟨B, ⟨R⟩⟩ := hYZ
+  have : Mono (B ⊴ₗ Q.Z.arrow) := (MonoidalLeftAction.actionLeft M B).map_mono Q.Z.arrow
+  have : Epi (B ⊴ₗ Q.π) := (MonoidalLeftAction.actionLeft M B).map_epi Q.π
+  let S : SubquotientPresentation ((B ⊗ A) ⊙ₗ X) (B ⊙ₗ Y) :=
+    (SubquotientPresentation.ofMono ((B ⊴ₗ Q.Z.arrow) ≫ (αₗ B A X).inv)).trans
+      (SubquotientPresentation.ofEpiTop (B ⊴ₗ Q.π))
+  exact ⟨B ⊗ A, ⟨S.trans R⟩⟩
+
 variable [RigidCategory C] [EnoughProjectives C] [IsExactModule C M]
   [(MonoidalLeftAction.actionRight C Y).PreservesEpimorphisms]
 
@@ -109,33 +127,6 @@ theorem iff_exists_epi : ActionReachable C X Y ↔
     exact exists_epi_of_presentation A Q
   · rintro ⟨A, f, hf⟩
     exact of_epi A f
-
-/-- Epimorphisms witnessing two reachability steps, together with an epimorphism witnessing the
-composite step: the action associator followed by `B ⊴ₗ f` and `g`. -/
-theorem exists_epi_comp [(MonoidalLeftAction.actionRight C Z).PreservesEpimorphisms]
-    (hXY : ActionReachable C X Y) (hYZ : ActionReachable C Y Z) :
-    ∃ (A B : C) (f : A ⊙ₗ X ⟶ Y) (g : B ⊙ₗ Y ⟶ Z),
-      Epi f ∧ Epi g ∧ Epi ((αₗ B A X).hom ≫ B ⊴ₗ f ≫ g) := by
-  obtain ⟨A, f, hf⟩ := iff_exists_epi.mp hXY
-  obtain ⟨B, g, hg⟩ := iff_exists_epi.mp hYZ
-  have : Epi (B ⊴ₗ f) := (MonoidalLeftAction.actionLeft M B).map_epi f
-  exact ⟨A, B, f, g, hf, hg, inferInstance⟩
-
-omit [EnoughProjectives C] [IsExactModule C M]
-  [(MonoidalLeftAction.actionRight C Y).PreservesEpimorphisms] in
-/-- Over a rigid monoidal category, reachability is transitive. -/
-theorem trans (hXY : ActionReachable C X Y) (hYZ : ActionReachable C Y Z) :
-    ActionReachable C X Z := by
-  -- Act by `B` on the presentation of `Y` in `A ⊙ₗ X` and compose with the presentation of
-  -- `Z` in `B ⊙ₗ Y`, reassociating through the action associator.
-  obtain ⟨A, ⟨Q⟩⟩ := hXY
-  obtain ⟨B, ⟨R⟩⟩ := hYZ
-  have : Mono (B ⊴ₗ Q.Z.arrow) := (MonoidalLeftAction.actionLeft M B).map_mono Q.Z.arrow
-  have : Epi (B ⊴ₗ Q.π) := (MonoidalLeftAction.actionLeft M B).map_epi Q.π
-  let S : SubquotientPresentation ((B ⊗ A) ⊙ₗ X) (B ⊙ₗ Y) :=
-    (SubquotientPresentation.ofMono ((B ⊴ₗ Q.Z.arrow) ≫ (αₗ B A X).inv)).trans
-      (SubquotientPresentation.ofEpiTop (B ⊴ₗ Q.π))
-  exact ⟨B ⊗ A, ⟨S.trans R⟩⟩
 
 /-- In an exact module, if `Y` is reachable from a simple object `X` and `Y` is nonzero, then
 `X` is reachable from `Y`, provided that `actionRight C Y` preserves epimorphisms. -/
