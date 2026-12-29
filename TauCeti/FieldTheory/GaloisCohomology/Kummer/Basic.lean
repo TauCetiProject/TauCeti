@@ -17,7 +17,6 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.DeltaNatur
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LongExact
 public import TauCeti.RingTheory.Norm.Units
 public import TauCeti.Topology.Algebra.ConstMulAction
-import TauCeti.Algebra.Algebra.Units.Action
 import TauCeti.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
@@ -155,14 +154,6 @@ Nothing in this section needs `n` to be invertible in `K`: the input is a chosen
 given unit, and invertibility of `n` is only what produces one. -/
 
 variable {a : Kˣ} {α β : (SeparableClosure K)ˣ}
-
-/-- **The Kummer ratio is an `n`th root of unity**: if `αⁿ = a` with `a` in the base field, then
-`(g α / α)ⁿ = g a / a = 1`. -/
-theorem smul_mul_inv_mem_rootsOfUnity
-    (hα : α ^ n = Units.map (algebraMap K (SeparableClosure K)).toMonoidHom a)
-    (g : AbsoluteGaloisGroup K) : g • α * α⁻¹ ∈ rootsOfUnity n (SeparableClosure K) := by
-  rw [mem_rootsOfUnity, mul_pow, ← smul_pow', inv_pow, hα, RingHom.toMonoidHom_eq_coe,
-    AlgEquiv.smul_units_map_algebraMap, mul_inv_cancel]
 
 /-- **The Kummer cocycle** `g ↦ g α / α` of a unit `a` of `K` and a choice of `n`th root `α` of
 `a` in `Kˢ`. Its class is the Kummer class of `a` (`TauCeti.kummerMap_eq_kummerCocycleClass`) and
