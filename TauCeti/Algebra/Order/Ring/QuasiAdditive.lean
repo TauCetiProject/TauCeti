@@ -34,9 +34,9 @@ factors grow at most polynomially in `N`, so they do not survive `N`-th roots as
   `κ ≥ 0` is at most `κ ^ j * B` at a sum of at most `2 ^ j` terms on which it is at most `B`, if it
   is at most `B` at `0`.
 * `TauCeti.pow_map_add_map_le`: the lower bound for `f (x + y) ^ N`, with values in any ordered
-  commutative semiring.
+  semiring.
 * `TauCeti.pow_map_add_le`: the upper bound for `f (x + y) ^ N`, with values in any linearly ordered
-  commutative semiring.
+  semiring.
 * `TauCeti.map_add_of_map_add_le_mul_max`: for real values, additivity up to a constant factor
   implies additivity on nonnegative elements.
 
@@ -77,17 +77,17 @@ theorem map_sum_le_pow_mul_of_card_le_two_pow {α S T : Type*} [AddCommMonoid S]
     · exact ih (by omega) fun i hi => hz i (sdiff_subset hi)
     · exact ih (by omega) fun i hi => hz i (hts hi)
 
-variable {S T : Type*} [CommSemiring S] [CommSemiring T]
+variable {S T : Type*} [CommSemiring S] [Semiring T]
 
-/-- **The binomial lower bound.** For a multiplicative `f` between ordered commutative semirings
-that is monotone on nonnegative elements, with `f n = n` on natural numbers, and for `x, y ≥ 0`,
-`(f x + f y) ^ N ≤ (N + 1) * f (x + y) ^ N`. -/
+/-- **The binomial lower bound.** For a multiplicative `f` from an ordered commutative semiring
+to an ordered semiring that is monotone on nonnegative elements, with `f n = n` on natural numbers,
+and for `x, y ≥ 0`, `(f x + f y) ^ N ≤ (N + 1) * f (x + y) ^ N`. -/
 theorem pow_map_add_map_le [PartialOrder S] [IsOrderedRing S] [PartialOrder T] [IsOrderedRing T]
     {f : S →* T} (hmono : MonotoneOn f (Set.Ici 0)) (hnat : ∀ n : ℕ, f n = n) {x y : S}
     (hx : 0 ≤ x) (hy : 0 ≤ y) (N : ℕ) : (f x + f y) ^ N ≤ (N + 1) * f (x + y) ^ N := by
   have hterm (m : ℕ) : 0 ≤ x ^ m * y ^ (N - m) * (N.choose m : S) := by positivity
   calc (f x + f y) ^ N = ∑ m ∈ range (N + 1), f (x ^ m * y ^ (N - m) * N.choose m) := by
-        simp only [add_pow, map_mul, map_pow, hnat]
+        simp only [((Commute.all x y).map f).add_pow, map_mul, map_pow, hnat]
     _ ≤ #(range (N + 1)) • f ((x + y) ^ N) := sum_le_card_nsmul _ _ _ fun m hm =>
         hmono (hterm m) (pow_nonneg (add_nonneg hx hy) N) <| by
           rw [add_pow]
@@ -95,8 +95,8 @@ theorem pow_map_add_map_le [PartialOrder S] [IsOrderedRing S] [PartialOrder T] [
     _ = (N + 1) * f (x + y) ^ N := by simp
 
 /-- **The binomial upper bound.** For a multiplicative `f` from a commutative semiring to a linearly
-ordered one with `f n = n` on natural numbers and `f (x + y) ≤ κ * max (f x) (f y)`, and for `x`
-and `y` at which `f` is nonnegative,
+ordered semiring with `f n = n` on natural numbers and `f (x + y) ≤ κ * max (f x) (f y)`, and for
+`x` and `y` at which `f` is nonnegative,
 `f (x + y) ^ N ≤ κ ^ (⌊log₂ N⌋ + 1) * (f x + f y) ^ N`. -/
 theorem pow_map_add_le [LinearOrder T] [IsOrderedRing T] {f : S →* T} (hnat : ∀ n : ℕ, f n = n)
     {κ : T} (hadd : ∀ x y, f (x + y) ≤ κ * max (f x) (f y)) {x y : S} (hx : 0 ≤ f x)
@@ -108,7 +108,7 @@ theorem pow_map_add_le [LinearOrder T] [IsOrderedRing T] {f : S →* T} (hnat : 
     fun m hm => ?_
   · rw [card_range]
     exact Nat.lt_pow_succ_log_self one_lt_two N
-  · simp only [map_mul, map_pow, hnat, add_pow]
+  · simp only [map_mul, map_pow, hnat, ((Commute.all x y).map f).add_pow]
     exact single_le_sum (f := fun i => f x ^ i * f y ^ (N - i) * (N.choose i : T))
       (fun i _ => by positivity) hm
 
