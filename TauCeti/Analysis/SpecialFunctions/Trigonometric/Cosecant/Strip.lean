@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-import Mathlib.Algebra.Order.Round
-import TauCeti.Analysis.Complex.HorizontalStrip
+public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
+import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 
 /-!
-# A central strip for lattice sums of cosecants
+# Zeros and strip estimates for lattice sums of cosecants
 
 Translations by integer multiples of `τ` cover the plane with copies of the strip
 `|Im t| < 3 Im τ/4` when `Im τ > 0`. On its closure the imaginary parts of the noncentral
@@ -21,35 +22,18 @@ public section
 
 open scoped Real
 
-namespace TauCeti
-
-/-- The open horizontal strip of points at distance less than `c` from the real axis. -/
-def symmHorizontalStrip (c : ℝ) : Set ℂ := {t | |t.im| < c}
-
-@[simp] theorem mem_symmHorizontalStrip {c : ℝ} {t : ℂ} :
-    t ∈ symmHorizontalStrip c ↔ |t.im| < c := (Iff.rfl)
-
-theorem zero_mem_symmHorizontalStrip {c : ℝ} (hc : 0 < c) : (0 : ℂ) ∈ symmHorizontalStrip c := by
-  simp [hc]
-
-theorem isOpen_symmHorizontalStrip (c : ℝ) : IsOpen (symmHorizontalStrip c) :=
-  isOpen_setOf_abs_im_lt c
-
-end TauCeti
-
 namespace Complex
 
-/-- Subtracting a suitable multiple of `τ` puts any point within `Im τ/2` of the real axis. -/
-theorem exists_abs_im_sub_intCast_mul_le {τ : ℂ} (hτ : 0 < τ.im) (t : ℂ) :
-    ∃ j : ℤ, |(t - j * τ).im| ≤ 1 / 2 * τ.im := by
-  refine ⟨round (t.im / τ.im), ?_⟩
-  have h := abs_sub_round (t.im / τ.im)
-  have he : (t - (round (t.im / τ.im) : ℂ) * τ).im =
-      τ.im * (t.im / τ.im - round (t.im / τ.im)) := by
-    simp only [sub_im, mul_im, intCast_re, intCast_im, zero_mul, add_zero]
-    field_simp
-  rw [he, abs_mul, abs_of_pos hτ]
-  nlinarith
+/-- The zeros of the translated sines `sin(π(z − nτ))` together form `ℤ + τℤ`. -/
+theorem exists_sin_pi_mul_sub_eq_zero_iff {τ z : ℂ} :
+    (∃ n : ℤ, sin (π * (z - n * τ)) = 0) ↔ ∃ m n : ℤ, z = m + n * τ := by
+  constructor
+  · rintro ⟨n, hn⟩
+    obtain ⟨m, hm⟩ := sin_eq_zero_iff.1 hn
+    exact ⟨m, n, sub_eq_iff_eq_add.mp
+      (mul_left_cancel₀ (ofReal_ne_zero.2 Real.pi_ne_zero) (hm.trans (mul_comm _ _)))⟩
+  · rintro ⟨m, n, rfl⟩
+    exact ⟨n, by rw [add_sub_cancel_right, mul_comm, sin_int_mul_pi]⟩
 
 /-- The point `π(t − nτ)` has `|Im| ≥ π(|n| Im τ − |Im t|)`. -/
 lemma le_abs_im_pi_mul_sub (τ t : ℂ) (n : ℤ) :
@@ -74,3 +58,20 @@ lemma le_abs_im_pi_mul_sub_of_abs_im_le {τ : ℂ} (n : ℤ) {t : ℂ}
     mul_le_mul_of_nonneg_left ht Real.pi_pos.le]
 
 end Complex
+
+namespace UpperHalfPlane
+
+open Complex
+
+/-- The half-integers `k + 1/2` lie off the lattice `ℤ + τℤ`. -/
+lemma sin_pi_mul_intCast_add_half_sub_ne_zero (τ : ℍ) (k n : ℤ) :
+    sin (π * ((k + 1 / 2 : ℂ) - n * τ)) ≠ 0 := by
+  intro h
+  obtain ⟨j, l, hjl⟩ := Complex.exists_sin_pi_mul_sub_eq_zero_iff.mp ⟨n, h⟩
+  apply τ.periodPair.ω₂_div_two_notMem_lattice
+  rw [periodPair_ω₂, show (1 : ℂ) / 2 = l * τ + ↑(j - k) by
+    push_cast
+    linear_combination hjl]
+  exact intCast_mul_add_intCast_mem_lattice_periodPair τ l (j - k)
+
+end UpperHalfPlane

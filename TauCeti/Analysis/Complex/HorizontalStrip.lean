@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Convex.Basic
+import Mathlib.Algebra.Order.Round
 import Mathlib.Analysis.Complex.Convex
 import TauCeti.Analysis.Complex.ReProdIm
 import TauCeti.Topology.Frontier
@@ -42,6 +43,22 @@ says that `u z` tends to `V` as `|ℜ z| → ∞`
 
 public section
 
+namespace Complex
+
+/-- Subtracting a suitable multiple of `τ` puts any point within `Im τ/2` of the real axis. -/
+theorem exists_abs_im_sub_intCast_mul_le {τ : ℂ} (hτ : 0 < τ.im) (t : ℂ) :
+    ∃ j : ℤ, |(t - j * τ).im| ≤ 1 / 2 * τ.im := by
+  refine ⟨round (t.im / τ.im), ?_⟩
+  have h := abs_sub_round (t.im / τ.im)
+  have he : (t - (round (t.im / τ.im) : ℂ) * τ).im =
+      τ.im * (t.im / τ.im - round (t.im / τ.im)) := by
+    simp only [sub_im, mul_im, intCast_re, intCast_im, zero_mul, add_zero]
+    field_simp
+  rw [he, abs_mul, abs_of_pos hτ]
+  nlinarith
+
+end Complex
+
 namespace TauCeti
 
 open Complex Set
@@ -57,6 +74,20 @@ theorem bijOn_ofReal_mul_add_horizontalStrip {s : ℝ} (hs : 0 < s) (c : ℂ) (l
 /-- The horizontal strip `|Im z| < a` is open. -/
 theorem isOpen_setOf_abs_im_lt (a : ℝ) : IsOpen {z : ℂ | |z.im| < a} :=
   isOpen_lt (continuous_abs.comp continuous_im) continuous_const
+
+/-- The open horizontal strip of points at distance less than `c` from the real axis. -/
+def symmHorizontalStrip (c : ℝ) : Set ℂ := {t | |t.im| < c}
+
+theorem symmHorizontalStrip_def (c : ℝ) : symmHorizontalStrip c = {t : ℂ | |t.im| < c} := (rfl)
+
+@[simp] theorem mem_symmHorizontalStrip {c : ℝ} {t : ℂ} :
+    t ∈ symmHorizontalStrip c ↔ |t.im| < c := (Iff.rfl)
+
+theorem zero_mem_symmHorizontalStrip {c : ℝ} (hc : 0 < c) : (0 : ℂ) ∈ symmHorizontalStrip c := by
+  simp [hc]
+
+theorem isOpen_symmHorizontalStrip (c : ℝ) : IsOpen (symmHorizontalStrip c) :=
+  isOpen_setOf_abs_im_lt c
 
 /-- The set `|r Im z + c| < a` is convex: a horizontal strip for `r ≠ 0`, and empty or the whole
 plane for `r = 0`. -/

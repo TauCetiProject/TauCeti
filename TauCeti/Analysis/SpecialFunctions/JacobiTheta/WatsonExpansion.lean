@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.Calculus.DSlope.Basic
+import TauCeti.Analysis.Complex.HorizontalStrip
 import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Liouville
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic

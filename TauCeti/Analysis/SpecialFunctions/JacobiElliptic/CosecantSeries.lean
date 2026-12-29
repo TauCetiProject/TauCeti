@@ -10,6 +10,7 @@ import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
 import TauCeti.Algebra.Ring.Parity
+import TauCeti.Analysis.Complex.HorizontalStrip
 import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 import TauCeti.Analysis.Contour.Residue.Germ
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Liouville
@@ -315,28 +316,6 @@ private lemma tendsto_mul_glaisher_s (hr : r ≠ .s) (τ : ℍ) :
 
 /-! ### Liouville's theorem -/
 
-/-- A point at which some `sin(π(z − nτ))` vanishes is a lattice point `m + nτ`. -/
-private lemma exists_eq_of_not_forall_sin_ne_zero {τ z : ℂ}
-    (hz : ¬ ∀ n : ℤ, sin (π * (z - n * τ)) ≠ 0) : ∃ m n : ℤ, z = m + n * τ := by
-  simp only [ne_eq, not_forall, not_not] at hz
-  obtain ⟨n, hn⟩ := hz
-  obtain ⟨m, hm⟩ := sin_eq_zero_iff.1 hn
-  refine ⟨m, n, ?_⟩
-  have := mul_left_cancel₀ (ofReal_ne_zero.2 Real.pi_ne_zero) (hm.trans (mul_comm _ _))
-  linear_combination this
-
-/-- The half-integers `k + 1/2` lie off the lattice `ℤ + τℤ`. -/
-private lemma sin_pi_mul_intCast_add_half_sub_ne_zero (τ : ℍ) (k n : ℤ) :
-    sin (π * ((k + 1 / 2 : ℂ) - n * τ)) ≠ 0 := by
-  intro h
-  obtain ⟨j, l, hjl⟩ := exists_eq_of_not_forall_sin_ne_zero (τ := τ) (z := k + 1 / 2)
-    (fun h' ↦ h' n h)
-  apply τ.periodPair.ω₂_div_two_notMem_lattice
-  rw [periodPair_ω₂, show (1 : ℂ) / 2 = l * τ + ↑(j - k) by
-    push_cast
-    linear_combination hjl]
-  exact intCast_mul_add_intCast_mem_lattice_periodPair τ l (j - k)
-
 /-- The difference of `2K rs(2K·)` and the cosecant series picks up the factor `(−1)^{m + bj}`
 under translation by `m + jτ`. -/
 private lemma glaisher_s_sub_tsum_add (hr : r = .n ∧ b = 0 ∨ r = .d ∧ b = 1) (τ t : ℂ)
@@ -370,7 +349,8 @@ private lemma meromorphicOrderAt_glaisher_s_sub_tsum_nonneg
   · exact ((analyticAt_glaisher_s r τ hz).sub
       (analyticAt_tsum_cosecTerm b τ hz)).meromorphicOrderAt_nonneg
   -- at a lattice point `m + nτ`, translate to `0`
-  obtain ⟨m, n, rfl⟩ := exists_eq_of_not_forall_sin_ne_zero hz
+  push Not at hz
+  obtain ⟨m, n, rfl⟩ := exists_sin_pi_mul_sub_eq_zero_iff.mp hz
   have e : H ∘ (· + (m + n * τ)) = ((-1 : ℂ) ^ m * (-1) ^ (b * n)) • H := by
     funext t
     simp only [Function.comp_apply, Pi.smul_apply, smul_eq_mul, hH, glaisher_s_sub_tsum_add hr]
@@ -427,7 +407,8 @@ private lemma hasSum_cosecTerm_glaisher_s (hr : r = .n ∧ b = 0 ∨ r = .d ∧ 
   by_cases ht : ∀ n : ℤ, sin (π * (t - n * τ)) ≠ 0
   · exact sub_eq_zero.1 ((hval t ht).trans hc0)
   -- at a lattice point `m + nτ` both sides are `0`
-  obtain ⟨m, n, rfl⟩ := exists_eq_of_not_forall_sin_ne_zero ht
+  push Not at ht
+  obtain ⟨m, n, rfl⟩ := exists_sin_pi_mul_sub_eq_zero_iff.mp ht
   have h := tsum_cosecTerm_add b τ 0 m n
   rw [zero_add, tsum_cosecTerm_zero, mul_zero] at h
   rw [h, jacobiGlaisherTau_def, ((nevilleTheta_eq_zero_iff τ.im_pos _).1).2 ⟨m, n, by ring⟩,
