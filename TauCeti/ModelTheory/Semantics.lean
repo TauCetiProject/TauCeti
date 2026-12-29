@@ -44,6 +44,10 @@ bound variables of a context, as happens when a formula is substituted into a sc
 generalizes Mathlib's `Formula.realize_relabel_sumInr`, which sends all free variables to bound
 ones.
 
+`FirstOrder.Language.Formula.realize_relabel_comp_of_leftInvOn` says that renaming the free
+variables of a formula by a map with a left inverse on them does not change its truth value, when
+the valuation is composed with the left inverse.
+
 `FirstOrder.Language.Sentence.realize_relabel` says that a sentence read as a formula with free
 variables holds under every assignment exactly when the sentence holds.
 
@@ -209,6 +213,15 @@ theorem Formula.boundedFormula_realize_relabel {L : Language} {α β M : Type*} 
     (BoundedFormula.relabel (k := 0) g φ).Realize v xs ↔ φ.Realize (Sum.elim v xs ∘ g) := by
   rw [BoundedFormula.realize_relabel, Fin.castAdd_zero, Fin.cast_refl, Function.comp_id]
   exact Formula.boundedFormula_realize_eq_realize _ _ _
+
+/-- Renaming the free variables of a formula `φ` by a map `g` with a left inverse `h` on them does
+not change its truth value: the renamed formula holds at `v ∘ h` exactly when `φ` holds at `v`. -/
+theorem Formula.realize_relabel_comp_of_leftInvOn {L : Language} {α β M : Type*} [L.Structure M]
+    [DecidableEq α] {φ : L.Formula α} {g : α → β} {h : β → α}
+    (hgh : Set.LeftInvOn h g φ.freeVarFinset) {v : α → M} :
+    (φ.relabel g).Realize (v ∘ h) ↔ φ.Realize v := by
+  rw [Formula.realize_relabel]
+  exact BoundedFormula.realize_congr_freeVarFinset (fun a ha ↦ congrArg v (hgh ha)) _
 
 /-- A sentence, read as a formula with free variables in `α`, holds under an assignment exactly
 when the sentence holds. -/
