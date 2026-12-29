@@ -85,7 +85,7 @@ theorem exists_isGreatest_killedSubobject {A : C} [IsNoetherianObject A] {Y : D}
     ∃ S : Subobject A, IsGreatest {T | F.map T.arrow ≫ e = 0} S :=
   have h : SupClosed {T : Subobject A | F.map T.arrow ≫ e = 0} := fun S hS T hT ↦
     F.map_sup_arrow_comp_eq_zero e S T hS hT
-  h.directedOn.exists_isGreatest ⟨⊥, by simp⟩
+  h.directedOn.exists_isGreatest_of_wellFoundedGT ⟨⊥, by simp⟩
 
 variable {A : C} [IsNoetherianObject A] {Y : D}
 

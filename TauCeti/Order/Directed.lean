@@ -32,8 +32,9 @@ member is finite: a member with the fewest elements lies inside every other memb
 ## Main results
 
 * `Directed.of_forall_exists`: a family mutually cofinal with a directed family is directed.
-* `DirectedOn.exists_isLeast` and `DirectedOn.exists_isGreatest`: a nonempty downward-directed set
-  in a preorder with `WellFoundedLT` has a least element, and dually.
+* `DirectedOn.exists_isLeast_of_wellFoundedLT` and
+  `DirectedOn.exists_isGreatest_of_wellFoundedGT`: a nonempty downward-directed set in a preorder
+  with `WellFoundedLT` has a least element, and dually.
 * `Directed.exists_eq_iInf`: a nonempty downward-directed family in a partial order with
   `WellFoundedLT` and an `OrderInfSet` structure attains its infimum.
 * `Directed.exists_eq_iInter_of_finite`: a downward-directed family of sets with a finite member
@@ -54,14 +55,14 @@ theorem Directed.of_forall_exists {α : Type*} {r : α → α → Prop} [IsTrans
   exact ⟨n, _root_.trans hi (_root_.trans him hn), _root_.trans hi' (_root_.trans him' hn)⟩
 
 /-- Under the ascending chain condition, a nonempty upward-directed set has a greatest element. -/
-theorem DirectedOn.exists_isGreatest {α : Type*} [Preorder α] [WellFoundedGT α] {s : Set α}
-    (hs : DirectedOn (· ≤ ·) s) (hne : s.Nonempty) : ∃ a, IsGreatest s a :=
+theorem DirectedOn.exists_isGreatest_of_wellFoundedGT {α : Type*} [Preorder α] [WellFoundedGT α]
+    {s : Set α} (hs : DirectedOn (· ≤ ·) s) (hne : s.Nonempty) : ∃ a, IsGreatest s a :=
   have ⟨a, ha⟩ := WellFoundedGT.exists_maximal inferInstance s hne
   ⟨a, hs.maximal_iff_isGreatest.1 ha⟩
 
 /-- Under the descending chain condition, a nonempty downward-directed set has a least element. -/
-theorem DirectedOn.exists_isLeast {α : Type*} [Preorder α] [WellFoundedLT α] {s : Set α}
-    (hs : DirectedOn (· ≥ ·) s) (hne : s.Nonempty) : ∃ a, IsLeast s a :=
+theorem DirectedOn.exists_isLeast_of_wellFoundedLT {α : Type*} [Preorder α] [WellFoundedLT α]
+    {s : Set α} (hs : DirectedOn (· ≥ ·) s) (hne : s.Nonempty) : ∃ a, IsLeast s a :=
   have ⟨a, ha⟩ := WellFoundedLT.exists_minimal inferInstance s hne
   ⟨a, hs.minimal_iff_isLeast.1 ha⟩
 
@@ -75,7 +76,7 @@ Nonemptiness of the index is needed: over an empty index there is no member to a
 infimum. (In a complete meet-semilattice that empty infimum is the top element.) -/
 theorem Directed.exists_eq_iInf {α : Type*} [PartialOrder α] [OrderInfSet α] [WellFoundedLT α]
     {ι : Sort*} [Nonempty ι] {f : ι → α} (hf : Directed (· ≥ ·) f) : ∃ i, f i = ⨅ j, f j := by
-  obtain ⟨a, h⟩ := hf.directedOn_range.exists_isLeast (Set.range_nonempty f)
+  obtain ⟨a, h⟩ := hf.directedOn_range.exists_isLeast_of_wellFoundedLT (Set.range_nonempty f)
   obtain ⟨i, rfl⟩ := h.1
   exact ⟨i, h.isGLB.iInf_eq.symm⟩
 

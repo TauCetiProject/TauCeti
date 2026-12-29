@@ -48,7 +48,7 @@ theorem exists_isGreatest_subobject [P.ContainsZero] (X : C) [IsNoetherianObject
   obtain ⟨Z, hZ, hPZ⟩ := P.exists_prop_of_containsZero
   have := hZ.isTerminal.mono_from (hZ.to_ X)
   have h : SupClosed {T : Subobject X | P (T : C)} := fun _ h _ h' ↦ P.prop_subobject_sup h h'
-  exact h.directedOn.exists_isGreatest
+  exact h.directedOn.exists_isGreatest_of_wellFoundedGT
     ⟨Subobject.mk (hZ.to_ X), P.prop_of_iso (Subobject.underlyingIso _).symm hPZ⟩
 
 end CategoryTheory.ObjectProperty
