@@ -27,13 +27,15 @@ through annihilators.
   of the dual, directed downwards and with trivial intersection. So the dual is the projective limit
   of its quotients by them
   (`Subgroup.isClosedEmbedding_pi_mk_pontryaginAnnihilator_of_directed`).
-* If the `K i` are compact subgroups of a Hausdorff group `G`, directed downwards and with trivial
-  intersection, their annihilators are open subgroups of the dual, directed upwards, and their union
-  is the whole dual (`Subgroup.iSup_pontryaginAnnihilator_eq_top`). The reason is that the circle
-  has no small subgroups, while the `K i` become arbitrarily small.
+* If the `K i` are compact subgroups of a Hausdorff group `G`, directed downwards, their
+  annihilators are open subgroups of the dual, directed upwards, and their union is the annihilator
+  of the intersection of the `K i` (`Subgroup.pontryaginAnnihilator_iInf_of_directed`). If the
+  intersection is trivial, this is the whole dual (`Subgroup.iSup_pontryaginAnnihilator_eq_top`).
+  The reason is that the circle has no small subgroups, while the `K i` become arbitrarily close to
+  their intersection.
 
-Trivial intersection cannot be omitted in the second statement: for the circle and the constant
-family `{1, -1}`, the annihilator is the group of even characters, not the whole dual.
+Trivial intersection cannot be omitted for the union to be the whole dual: for the circle and the
+constant family `{1, -1}`, the annihilator is the group of even characters.
 -/
 
 public section
@@ -190,15 +192,27 @@ theorem isClosedEmbedding_pi_mk_pontryaginAnnihilator_of_directed [SeparatelyCon
     (fun i ↦ isCompact_pontryaginAnnihilator_of_isOpen (hopen i))
     (iInf_pontryaginAnnihilator_eq_bot hSup)
 
-/-- **Every character is trivial on some member of the family.** Let `K` be a family of closed
-subgroups, directed downwards, with trivial intersection and at least one of them compact. Then
-every character of `G` lies in the annihilator of some `K i`. -/
+/-- **A character trivial on the intersection is trivial on some member of the family.** Let `K` be
+a family of closed subgroups, directed downwards and at least one of them compact. Then every
+character in the annihilator of the intersection lies in the annihilator of some `K i`. -/
 theorem exists_mem_pontryaginAnnihilator_of_directed (hdir : Directed (· ≥ ·) K)
     (hclosed : ∀ i, IsClosed (K i : Set G)) (hcomp : IsCompact (K i₀ : Set G))
-    (hinf : ⨅ i, K i = ⊥) (χ : PontryaginDual G) : ∃ i, χ ∈ (K i).pontryaginAnnihilator := by
-  simp only [mem_pontryaginAnnihilator_iff_le_ker]
+    {χ : PontryaginDual G} (hχ : χ ∈ (⨅ i, K i).pontryaginAnnihilator) :
+    ∃ i, χ ∈ (K i).pontryaginAnnihilator := by
+  simp only [mem_pontryaginAnnihilator_iff_le_ker] at hχ ⊢
   exact ContinuousMonoidHom.exists_le_ker_of_directed_of_hasNoSmallSubgroups (χ : G →ₜ* Circle)
-    Circle.hasNoSmallSubgroups hdir hclosed hcomp hinf
+    Circle.hasNoSmallSubgroups hdir hclosed hcomp hχ
+
+/-- **The annihilator of a directed intersection.** Let `K` be a family of closed subgroups,
+directed downwards and at least one of them compact. Then the annihilator of their intersection is
+the supremum of their annihilators. See `Subgroup.pontryaginAnnihilator_iSup` for suprema. -/
+theorem pontryaginAnnihilator_iInf_of_directed (hdir : Directed (· ≥ ·) K)
+    (hclosed : ∀ i, IsClosed (K i : Set G)) (hcomp : IsCompact (K i₀ : Set G)) :
+    (⨅ i, K i).pontryaginAnnihilator = ⨆ i, (K i).pontryaginAnnihilator := by
+  refine le_antisymm (fun χ hχ ↦ ?_)
+    (iSup_le fun i ↦ pontryaginAnnihilator_anti (iInf_le K i))
+  obtain ⟨i, hi⟩ := exists_mem_pontryaginAnnihilator_of_directed hdir hclosed hcomp hχ
+  exact mem_iSup_of_mem i hi
 
 /-- **The dual of a projective limit by compact subgroups is a directed union.** Let `K` be a family
 of closed subgroups, directed downwards, with trivial intersection and at least one of them compact.
@@ -208,8 +222,6 @@ are compact, by `Subgroup.isOpen_pontryaginAnnihilator`. -/
 theorem iSup_pontryaginAnnihilator_eq_top (hdir : Directed (· ≥ ·) K)
     (hclosed : ∀ i, IsClosed (K i : Set G)) (hcomp : IsCompact (K i₀ : Set G))
     (hinf : ⨅ i, K i = ⊥) : ⨆ i, (K i).pontryaginAnnihilator = ⊤ := by
-  refine eq_top_iff.2 fun χ _ ↦ ?_
-  obtain ⟨i, hi⟩ := exists_mem_pontryaginAnnihilator_of_directed hdir hclosed hcomp hinf χ
-  exact mem_iSup_of_mem i hi
+  rw [← pontryaginAnnihilator_iInf_of_directed hdir hclosed hcomp, hinf, pontryaginAnnihilator_bot]
 
 end Subgroup
