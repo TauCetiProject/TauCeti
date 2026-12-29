@@ -56,6 +56,8 @@ Let `Z : G → Ω → ℝ` be a real random field on an additive commutative gro
   intrinsically stationary field is translation invariant, `d(s + h, t + h) = d(s, t)`.
 * `TauCeti.IsSecondOrderStationary.sub_const`: over a probability measure, subtracting a
   constant preserves second-order stationarity.
+* `TauCeti.IsSecondOrderStationary.variance_eq`: a second-order stationary field has constant
+  variance `C(0)`.
 * `TauCeti.IsSecondOrderStationary.isIntrinsicallyStationary`: a second-order stationary field
   over a finite measure is intrinsically stationary, with `γ(h) = C(0) - C(h)`.
 * `TauCeti.IsSecondOrderStationary.integral_sq_sub`: over a finite measure, the increments have
@@ -335,6 +337,11 @@ theorem covariance_eq (hZ : IsSecondOrderStationary Z P) (s t : G) :
     cov[Z s, Z t; P] = stationaryCov Z P (s - t) := by
   simpa [stationaryCov_def] using hZ.covariance_add_add (s - t) 0 t
 
+/-- A second-order stationary field has constant variance `C(0)`. -/
+theorem variance_eq (hZ : IsSecondOrderStationary Z P) (t : G) :
+    Var[Z t; P] = stationaryCov Z P 0 := by
+  rw [← covariance_self (hZ.isSecondOrderField.memLp t).aestronglyMeasurable.aemeasurable,
+    hZ.covariance_eq, sub_self]
 
 /-- The stationary covariance is even: `C(-h) = C(h)`. -/
 theorem stationaryCov_neg (hZ : IsSecondOrderStationary Z P) (h : G) :

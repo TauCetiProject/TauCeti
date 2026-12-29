@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Data.Set.Card
 public import Mathlib.Topology.Connected.Basic
 public import TauCeti.Probability.RandomField.Excursion.Upcrossings
+import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Order.Interval.Set.Basic
 import TauCeti.Topology.ConnectedComponents
@@ -44,6 +45,12 @@ The hypothesis `g 0 ≠ u` cannot be dropped: for `g t = t`, `u = 0` and `L = 1`
 * `TauCeti.LevelCrossing.encard_excursionComponents_eq_of_continuousOn`: the component count
   for `g` continuous on `[0, L]`.
 * `TauCeti.LevelCrossing.encard_excursionComponents_eq`: the same for `C¹` functions.
+* `TauCeti.LevelCrossing.encard_excursionComponents_const`: the number of components for a constant
+  function.
+* `TauCeti.LevelCrossing.encard_excursionComponents_comp_const_sub`: reversing the interval does not
+  change the number of components.
+* `TauCeti.LevelCrossing.encard_levelSet_add_eq_two_mul_encard_upcrossings_add`: up to the values at
+  the two ends of the interval, half of the points on the level are upcrossings.
 
 ## References
 
@@ -186,6 +193,97 @@ theorem encard_excursionComponents_eq (hg : ContDiff ℝ 1 g) (hL : 0 ≤ L) (h0
     (excursionComponents g u L).encard =
       (if u ≤ g 0 then 1 else 0) + (upcrossings g u L).encard :=
   encard_excursionComponents_eq_of_continuousOn hg.continuous.continuousOn hL h0 hreg
+
+/-- The excursion set of a constant function `c` in `[0, L]`, `L ≥ 0`, has one component if `u ≤ c`
+and none otherwise. -/
+theorem encard_excursionComponents_const (c u : ℝ) (hL : 0 ≤ L) :
+    (excursionComponents (fun _ ↦ c) u L).encard = if u ≤ c then 1 else 0 := by
+  split_ifs with h
+  · rw [encard_eq_one]
+    refine ⟨Icc 0 L, ?_⟩
+    ext s
+    simp only [mem_excursionComponents, h, and_true, ofPred_mem_eq, mem_singleton_iff]
+    constructor
+    · rintro ⟨t, ht, rfl⟩
+      exact isPreconnected_Icc.connectedComponentIn ht
+    · rintro rfl
+      have h0 := left_mem_Icc.2 hL
+      exact ⟨0, h0, (isPreconnected_Icc.connectedComponentIn h0).symm⟩
+  · rw [encard_eq_zero, eq_empty_iff_forall_notMem]
+    rintro s hs
+    obtain ⟨t, ht, -⟩ := mem_excursionComponents.1 hs
+    exact h ht.2
+
+/-! ### Reversal of the interval -/
+
+/-- Reversing the interval `[0, L]` does not change the number of components of the excursion
+set. -/
+theorem encard_excursionComponents_comp_const_sub (g : ℝ → ℝ) (u L : ℝ) :
+    (excursionComponents (fun t ↦ g (L - t)) u L).encard = (excursionComponents g u L).encard := by
+  let ρ := Homeomorph.subLeft L
+  have hS : {t ∈ Icc 0 L | u ≤ g (L - t)} = ρ '' {t ∈ Icc 0 L | u ≤ g t} := by
+    ext t
+    simp only [ρ, Homeomorph.coe_subLeft, mem_image, mem_ofPred_eq, mem_Icc]
+    refine ⟨fun h ↦ ⟨L - t, ⟨⟨by linarith [h.1.2], by linarith [h.1.1]⟩, h.2⟩, by ring⟩, ?_⟩
+    rintro ⟨s, h, rfl⟩
+    exact ⟨⟨by linarith [h.1.2], by linarith [h.1.1]⟩, by simpa using h.2⟩
+  have himg : excursionComponents (fun t ↦ g (L - t)) u L =
+      image ρ '' excursionComponents g u L := by
+    ext c
+    simp only [mem_excursionComponents, hS, mem_image]
+    constructor
+    · rintro ⟨_, ⟨t, ht, rfl⟩, rfl⟩
+      exact ⟨_, ⟨t, ht, rfl⟩, ρ.image_connectedComponentIn ht⟩
+    · rintro ⟨_, ⟨t, ht, rfl⟩, rfl⟩
+      exact ⟨_, ⟨t, ht, rfl⟩, ρ.image_connectedComponentIn ht⟩
+  rw [himg, (image_injective.2 ρ.injective).encard_image]
+
+/-- **Upcrossings and level points.** Let `g` be continuous on `[0, L]`, with `g 0 ≠ u`, `g L ≠ u`
+and a nonzero derivative at every point of `[0, L]` on the level `u`. Up to the values at the two
+ends, half of these points are upcrossings: with `N` the number of points of `[0, L]` on the level
+`u`, `N + 1_{u ≤ g L} = 2 #upcrossings + 1_{u ≤ g 0}`. -/
+theorem encard_levelSet_add_eq_two_mul_encard_upcrossings_add (hg : ContinuousOn g (Icc 0 L))
+    (hL : 0 ≤ L) (h0 : g 0 ≠ u) (hgL : g L ≠ u) (hreg : ∀ t ∈ Icc 0 L, g t = u → deriv g t ≠ 0) :
+    {t ∈ Icc 0 L | g t = u}.encard + (if u ≤ g L then 1 else 0) =
+      2 * (upcrossings g u L).encard + if u ≤ g 0 then 1 else 0 := by
+  have hmaps : MapsTo (fun t ↦ L - t) (Icc 0 L) (Icc 0 L) := fun t ht ↦
+    ⟨by linarith [ht.2], by linarith [ht.1]⟩
+  have hder (t : ℝ) (ht : t ∈ Icc 0 L) (hgt : g t = u) : HasDerivAt g (deriv g t) t :=
+    (differentiableAt_of_deriv_ne_zero (hreg t ht hgt)).hasDerivAt
+  -- The downcrossings are the upcrossings of the reversed function.
+  let D := {t ∈ Icc 0 L | g t = u ∧ deriv g t < 0}
+  have hrev : upcrossings (fun t ↦ g (L - t)) u L = (fun t ↦ L - t) ⁻¹' D := by
+    ext t
+    refine ⟨fun h ↦ ?_, fun ⟨ht, hgt, hneg⟩ ↦ ?_⟩
+    · have ht := hmaps (upcrossings_subset_Icc _ _ _ h)
+      have hgt : g (L - t) = u := (mem_upcrossings.1 h).2.1
+      have hnn := nonneg_of_hasDerivAt_of_mem_upcrossings ((hder _ ht hgt).comp_const_sub L t) h
+      exact ⟨ht, hgt, (neg_nonneg.1 hnn).lt_of_ne (hreg _ ht hgt)⟩
+    · refine mem_upcrossings_of_hasDerivAt (by simpa using hmaps ht) hgt
+        ((hder _ ht hgt).comp_const_sub L t) (neg_pos.2 hneg)
+  have hD : (upcrossings (fun t ↦ g (L - t)) u L).encard = D.encard := by
+    rw [hrev]
+    exact encard_preimage_of_bijective (Equiv.subLeft L).bijective D
+  have hlevel : {t ∈ Icc 0 L | g t = u} = upcrossings g u L ∪ D := by
+    ext t
+    refine ⟨fun ⟨ht, hgt⟩ ↦ ?_, ?_⟩
+    · rcases (hreg t ht hgt).lt_or_gt with h | h
+      · exact Or.inr ⟨ht, hgt, h⟩
+      · exact Or.inl (mem_upcrossings_of_hasDerivAt ht hgt (hder t ht hgt) h)
+    · rintro (h | h)
+      · exact ⟨upcrossings_subset_Icc _ _ _ h, apply_eq_of_mem_upcrossings h⟩
+      · exact ⟨h.1, h.2.1⟩
+  have hdisj : Disjoint (upcrossings g u L) D := disjoint_left.2 fun t ht hD ↦
+    (nonneg_of_hasDerivAt_of_mem_upcrossings (hder t hD.1 hD.2.1) ht).not_gt hD.2.2
+  -- Count the components of the excursion set from the left and from the right.
+  have hleft := encard_excursionComponents_eq_of_continuousOn hg hL h0 hreg
+  have hright := encard_excursionComponents_eq_of_continuousOn (g := fun t ↦ g (L - t)) (u := u)
+    (hg.comp (by fun_prop) hmaps) hL (by simpa using hgL) fun t ht hgt ↦ by
+      rw [deriv_comp_const_sub]
+      exact neg_ne_zero.2 (hreg _ (hmaps ht) hgt)
+  rw [encard_excursionComponents_comp_const_sub, hleft, hD, sub_zero] at hright
+  rw [hlevel, encard_union_eq hdisj, add_assoc, add_comm D.encard, ← hright, two_mul]
+  ring
 
 end LevelCrossing
 
