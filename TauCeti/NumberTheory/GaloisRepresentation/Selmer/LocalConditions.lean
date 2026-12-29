@@ -28,13 +28,17 @@ coefficients can all be cut out by one set of relations. A *relation* is a finit
 * `TauCeti.GaloisRep.SelmerDatum.localRelations`: the `placeRelations` at all `w ∣ ℓ`, pushed from
   the decomposition groups to `G_E`.
 * `TauCeti.GaloisRep.SelmerDatum.classRelations`: the local conditions together with vanishing at
-  `γ_* = T.γ`, which picks out one cocycle in each cohomology class.
+  `γ_* = T.γ`, which picks out one cocycle in each cohomology class (see
+  `TauCeti.cocycleSelmerModuleEquivInsertSingleProd` in
+  `TauCeti/RepresentationTheory/Homological/GroupCohomology/Cocycle/Selmer/Normalized.lean`).
 
 ## Main results
 
 * `TauCeti.GaloisRep.SelmerDatum.mem_placeRelations_iff`,
   `TauCeti.GaloisRep.SelmerDatum.mem_localRelations_iff`,
-  `TauCeti.GaloisRep.SelmerDatum.mem_classRelations_iff`: membership in the three sets of relations.
+  `TauCeti.GaloisRep.SelmerDatum.mem_classRelations_iff`: membership in the three sets of relations,
+  together with `TauCeti.GaloisRep.SelmerDatum.classRelations_def` exposing `classRelations` as an
+  `insert` on `localRelations`.
 * `TauCeti.GaloisRep.SelmerDatum.mem_relationSolutions_localRelations_iff`: a function obeys the
   local conditions exactly when, at each `w ∣ ℓ`, its restriction to the decomposition group obeys
   `placeRelations`.
@@ -100,6 +104,7 @@ noncomputable def localRelations : Set ((Ω ≃ₐ[E] Ω) →₀ Matrix n n O) :
 
 /-- A relation belongs to `T.localRelations` if and only if it is the pushforward to `G_E` of a
 relation in `T.placeRelations w` for some `w ∣ ℓ`. -/
+@[simp]
 theorem mem_localRelations_iff {R : (Ω ≃ₐ[E] Ω) →₀ Matrix n n O} :
     R ∈ T.localRelations ↔
       ∃ w : {w : T.places // (ℓ : 𝓞 E) ∈ w.val.asIdeal}, ∃ R₀ ∈ T.placeRelations w,
@@ -131,14 +136,23 @@ theorem length_relationSolutions_placeRelations_le {B : Type*} [AddCommGroup B] 
     fun _ hcc R hR ↦ mem_relationSolutions_iff.1 hcc R hR
 
 /-- The local conditions of `T` together with vanishing at `γ_* = T.γ`, which picks out one cocycle
-in each cohomology class. -/
+in each cohomology class (see `TauCeti.cocycleSelmerModuleEquivInsertSingleProd` in
+`TauCeti/RepresentationTheory/Homological/GroupCohomology/Cocycle/Selmer/Normalized.lean`). -/
 noncomputable def classRelations : Set ((Ω ≃ₐ[E] Ω) →₀ Matrix n n O) :=
-  T.localRelations ∪ {Finsupp.single T.γ 1}
+  insert (Finsupp.single T.γ 1) T.localRelations
 
-/-- A relation belongs to `T.classRelations` if and only if it belongs to `T.localRelations` or is
-the relation `c(γ_*) = 0`. -/
+/-- `T.classRelations` is `T.localRelations` with the normalisation relation `Finsupp.single T.γ 1`
+inserted, matching the form expected by
+`TauCeti/RepresentationTheory/Homological/GroupCohomology/Cocycle/Selmer/Normalized.lean`. -/
+theorem classRelations_def :
+    T.classRelations = insert (Finsupp.single T.γ 1) T.localRelations := by
+  rfl
+
+/-- A relation belongs to `T.classRelations` if and only if it is the relation `c(γ_*) = 0` or
+belongs to `T.localRelations`. -/
+@[simp]
 theorem mem_classRelations_iff {R : (Ω ≃ₐ[E] Ω) →₀ Matrix n n O} :
-    R ∈ T.classRelations ↔ R ∈ T.localRelations ∨ R = Finsupp.single T.γ 1 :=
+    R ∈ T.classRelations ↔ R = Finsupp.single T.γ 1 ∨ R ∈ T.localRelations :=
   Iff.rfl
 
 /-- A function `c : G_E → V` into a module over `Mₙ(O)`, for instance `V = Bⁿ`, obeys the class
@@ -149,9 +163,8 @@ theorem mem_relationSolutions_classRelations_iff {V : Type*} [AddCommMonoid V]
     {cc : (Ω ≃ₐ[E] Ω) → V} :
     cc ∈ relationSolutions O V T.classRelations ↔
       cc ∈ relationSolutions O V T.localRelations ∧ cc T.γ = 0 := by
-  rw [classRelations, relationSolutions_union, Submodule.mem_inf]
-  simp only [mem_relationSolutions_iff, Set.forall_mem_singleton, Finsupp.linearCombination_single,
-    one_smul]
+  simp only [mem_relationSolutions_iff, mem_classRelations_iff, forall_eq_or_imp,
+    Finsupp.linearCombination_single, one_smul, and_comm]
 
 end SelmerDatum
 
