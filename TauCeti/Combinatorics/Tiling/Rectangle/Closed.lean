@@ -37,7 +37,8 @@ Finiteness is needed. The tiles `[1 - 1 / n, 1 - 1 / (n + 1)) × [0, 1)` with `n
 `[0, 1) × [0, 1)`, but the closed tiles miss the side `{1} × [0, 1]` of the closed square.
 
 The coordinates of the tiles enter only through `Set.iUnion_Ico_prod_Ico_eq_iff`, which compares
-the two unions, and through the endpoint criteria for two intervals to be disjoint.
+the two unions, and `Set.disjoint_interior_Icc_prod_Icc_iff`, which compares the two disjointness
+conditions.
 
 ## References
 
@@ -55,14 +56,6 @@ namespace TauCeti
 namespace RectTiling
 
 variable {ι : Type*}
-
-/-- Two nondegenerate half-open rectangles are disjoint exactly when the closed rectangles with
-the same sides have disjoint interiors. -/
-private theorem disjoint_interior_Icc_prod_Icc_iff {x x' y y' a a' b b' : ℝ} :
-    Disjoint (interior (Icc x (x + a) ×ˢ Icc y (y + b)))
-        (interior (Icc x' (x' + a') ×ˢ Icc y' (y' + b'))) ↔
-      Disjoint (Ico x (x + a) ×ˢ Ico y (y + b)) (Ico x' (x' + a') ×ˢ Ico y' (y' + b')) := by
-  simp only [interior_prod_eq, interior_Icc, disjoint_prod, Ioo_disjoint_Ioo, Ico_disjoint_Ico]
 
 /-! ### Closing the tiles of a tiling -/
 
